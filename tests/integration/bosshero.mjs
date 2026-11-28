@@ -65,8 +65,8 @@ out('\n== the shaders and main.js ==');
   const pipe = fs.readFileSync(`${ROOT}/src/render/pipeline.js`, 'utf8');
   assert(/gLine = uBossLike\.z > 0\.5 \? max\(uHeroPx\.x, uSelfPx\) : uHeroPx\.x;/.test(pipe), "the outline: a boss's ink lines at the hero's line width (uSelfPx), his letter cell (gCell) his own");
   const main = fs.readFileSync(`${ROOT}/src/main.js`, 'utf8');
-  assert(/heroPrint\(level\.id\)/.test(main) && /uBossLike\?\.value\.set\(on, on, on && hp\.lines \? 1 : 0, 0\)/.test(main) && /uBossHero\.value\.set\(on \? hp\.shade : 0/.test(main),
-    'main.js writes both every frame from heroPrint(level.id), only with ?bossPrint on');
+  assert(/heroPrint\(level\.id\)/.test(main) && /uBossLike\?\.value\.set\(on, on, on && hp\.lines \? 1 : 0, 0\)/.test(main) && /shade = Math\.max\(hp\.shade, \+\(kit\?\.printShade \?\? 0\) \|\| 0\)/.test(main) && /uBossHero\.value\.set\(on \? shade : 0, on \? own : 0/.test(main),
+    'main.js writes both every frame from heroPrint(level.id) (a kit may add its printShade / printOwn, ADR-295), only with ?bossPrint on');
 }
 
 out('\n== every boss still builds, his materials sharing the lever ==');

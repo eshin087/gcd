@@ -92,6 +92,42 @@ export function oneMovesNow() {
 export const oneRefNow = () => lookOf('oneRef', '0') !== '0';
 export const oneRefMoveNow = () => lookOf('oneRefMove', '0') !== '0';
 
+/** His colours on the reference look (`?oneRefInk=0|a|b|c`, ADR-295; read when his rig is built, the kit's
+ *  printOwn / printShade live; on `?oneRef=a` only, PENDING). The bosses' print (ADR-194) lifts every cloth
+ *  and hair fill to a lit mid-grey, so his black coat and black hair printed silver, one tone with his face:
+ *  the owner, 2026-11-28, "way too silver like and can barely see any of his details". The options keep his
+ *  own fills (`own`: main.js -> uBossHero.y) in the sheet's values: a black coat in dim grey letters, black
+ *  hair with the grey streak, a warm face and hands, bright jade:
+ *    a  Charcoal: the sheet's values
+ *    b  Charcoal, lit: a shaded as the hero is (lit from the upper left, the shoulders brighter, darker
+ *       down the body: uBossHero.x)
+ *    c  Slate: a with the coat a step lighter (between a and the silver), for a dark floor
+ *    0  the silver of the last pass (the lift) */
+export const REF_INK = Object.freeze({
+  a: Object.freeze({ own: 1, shade: 0, coat: [0.2, 0.22, 0.22] }),
+  b: Object.freeze({ own: 1, shade: 1, coat: [0.26, 0.28, 0.28] }),
+  c: Object.freeze({ own: 1, shade: 0, coat: [0.3, 0.33, 0.33] }),
+});
+export function oneRefInkNow() {
+  if (!oneRefNow()) return '0';
+  const o = lookOf('oneRefInk', 'a');
+  return REF_INK[o] ? o : '0';
+}
+/** His build on the reference look (`?oneRefBuild=0|a`, ADR-295; read when his rig is built; on `?oneRef=a`
+ *  only, PENDING): a (the default) a fuller man inside the same skeleton (the owner, 2026-11-28: "seems a bit
+ *  lanky"): the head a little larger, squared coat shoulders instead of round caps, a broader chest, fuller
+ *  sleeves and trousers, the coat's fronts hanging closer (less bare leg) over a wider hem; '0' the slim
+ *  build of ADR-285. The joints, the reach and every hit are the same (only the meshes change). */
+export const oneRefBuildNow = () => oneRefNow() && lookOf('oneRefBuild', 'a') !== '0';
+/** The reference look's fills under its ink (the coat from REF_INK; linear). */
+export const REF_TINT = Object.freeze({
+  shirt: [0.08, 0.09, 0.09], pants: [0.12, 0.13, 0.13], armor: [0.13, 0.14, 0.14],
+  hair: [0.09, 0.09, 0.1], hairTip: [0.62, 0.64, 0.64],
+  skin: [1.0, 0.56, 0.35], eye: [0.02, 0.05, 0.04],
+  facing: [0.28, 0.95, 0.56], piping: [0.28, 0.95, 0.56],
+  skinFill: 0.92,
+});
+
 /** His letter cell's bias (kit.letterBias: steps along the hero's cells; pipeline.js
  *  _updateBossLetters applies it only where the hero's rule rests on its floor cell: a small screen). */
 export function oneLetterBias() {
@@ -274,10 +310,16 @@ export function tintOne(M) {
     setFill(M.piping, 0.2, 0.52, 0.34);
     setFill(M.hairTip, 0.3, 0.32, 0.33);
   }
+  // (ADR-295, `?oneRefInk`: his own dark fills, kept by the print; the face warm, the jade bright)
+  const ink = REF_INK[oneRefInkNow()];
+  if (ink) {
+    for (const k of ['coat', 'collar', 'lining', 'collarIn']) setFill(M[k], ink.coat[0], ink.coat[1], ink.coat[2]);
+    for (const k in REF_TINT) if (Array.isArray(REF_TINT[k])) setFill(M[k], REF_TINT[k][0], REF_TINT[k][1], REF_TINT[k][2]);
+  }
   const quiet = onePrintNow() !== '0';
   // (the quiet print: the face and hands held down as Tian Lei's were, ADR-155: lit, they printed as a
   // shaded 3D face; they stay the palest thing on him)
-  if (quiet) M.skin?.uniforms?.uArtFill?.value.multiplyScalar(QUIET.skinFill);
+  if (quiet) M.skin?.uniforms?.uArtFill?.value.multiplyScalar(ink ? REF_TINT.skinFill : QUIET.skinFill);
   // the bright cells glow in jade-white (the flask part's own ink is amber for every rig); in the quiet
   // print they are plain bright letters (no glow, nothing over the bloom threshold)
   const fu = M.flask?.uniforms;

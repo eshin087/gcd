@@ -23,7 +23,7 @@ import { BEHIND } from './poses.js';
 // the stagger and the reeling bigger (T2.5 / T2.6), the Bend arched further back (S3.4), the Stop's palm
 // out straighter (S1.2); in phase 1 gear 1 the left hand behind his back through all of them.
 
-const REF = { sink: 0.05, lean: 0.06, rear: 0.05, floor: -0.42 };
+const REF = { sink: 0.05, lean: 0.06, rear: 0.05, floor: -0.42, soft: -0.06 };
 /** The hand blows that land into the lunge. */
 const HANDS = new Set(['jab', 'cross', 'palm', 'double', 'backfist', 'hook', 'elbow', 'uppercut']);
 // (a key already lower than `floor` keeps its own height: a crouch is not pushed deeper)
@@ -64,9 +64,11 @@ function refKey(u, k, b, ctx) {
     const two = b.blow === 'double';
     if (hit || follow) {
       const f = hit ? 1 : 0.85;
-      Object.assign(o, { bY: Math.max(k.bY ?? 0, -0.12), pitch: 0.08, lF: [0.16, 0.38], rF: [-0.18, -0.36] });
-      o.rH = two ? [0.1, 0.04, 0.54 * f] : [0.06, 0.05, 0.57 * f];
-      if (two) o.lH = [-0.1, 0.04, 0.54 * f];
+      // (ADR-295: into a real lunge, the lead knee bent over the foot, leaning into the push: upright with the
+      // feet under him it read as a mannequin pushing a door)
+      Object.assign(o, { bY: Math.max(k.bY ?? 0, two ? -0.2 : -0.16), pitch: two ? 0.15 : 0.12, lF: [0.16, 0.44], rF: [-0.18, -0.42] });
+      o.rH = two ? [0.1, 0.04, 0.52 * f] : [0.06, 0.05, 0.55 * f];
+      if (two) o.lH = [-0.1, 0.04, 0.52 * f];
     } else if (u >= 0.6) {
       o.bY = Math.max(k.bY ?? 0, -0.16);
       o.rH = [0.08, 0.06, 0.12];
@@ -97,7 +99,8 @@ function refKey(u, k, b, ctx) {
     o[st] = [st === 'lF' ? 0.14 : -0.14, 0.06];
     o.rH = [0.06, -0.52, 0.34];
   }
-  if (b.beckon && Array.isArray(k.rH)) o.rH = [k.rH[0] - 0.02, k.rH[1] + 0.02, k.rH[2] * 1.12];
+  // (ADR-295: the beckon's hand out and open, the elbow soft and down: not an arm locked out level)
+  if (b.beckon && Array.isArray(k.rH)) Object.assign(o, { rH: [k.rH[0] - 0.05, k.rH[1] - 0.06, k.rH[2] * 0.98], rP: [-0.5, -0.85, -0.1] });
   if (b.iron === 'reload') {
     // A4.5: both arms thrown wide (the guns tossed), the hands into the coat at his hips, the new pair low
     if (u > 0.2 && u < 0.45) Object.assign(o, { bY: -0.08, rH: [-0.5, 0.02, 0.14], rP: [-0.9, -0.2, -0.3], lH: [0.5, 0.02, 0.14], lP: [0.9, -0.2, -0.3], hdX: -0.06 });
@@ -118,7 +121,8 @@ function refKey(u, k, b, ctx) {
   }
   if (b.rise && (hit || follow)) {
     // S2.1: straight up, the hands low at his sides (no arms thrown wide)
-    Object.assign(o, { rH: [-0.2, -0.42, 0.06], rP: [-0.9, -0.1, -0.3], lH: [0.2, -0.42, 0.06], lP: [0.9, -0.1, -0.3] });
+    // (ADR-295: the arms a little out and the elbows soft, the head lifted, a slight arch: not a post)
+    Object.assign(o, { rH: [-0.27, -0.33, 0.05], rP: [-0.6, -0.5, -0.6], lH: [0.25, -0.36, 0.0], lP: [0.6, -0.5, -0.6], pitch: (k.pitch ?? 0) - 0.06, hdX: -0.08 });
   }
   if (b.fist && u >= 1 - 1e-6 && k.bY != null) o.bY = Math.min(k.bY, -0.62); // S2.2: down on the fist, low
   if (b.fist && Math.abs(u - 0.4) < 1e-6) {
@@ -175,10 +179,17 @@ function refKey(u, k, b, ctx) {
   }
   if (b.stance) {
     // S1.6: the Still Hand raised flat from an upright, narrow stance, the arm out straighter
-    if (k.bY != null) o.bY = k.bY + 0.1;
-    for (const f of ['rF', 'lF']) if (Array.isArray(k[f]) && k[f].length === 2) o[f] = [k[f][0] * 0.7, k[f][1] * 0.7];
-    if (u >= 0.8 - 1e-6) o.rH = [0.04, 0.12, 0.56];
+    // (ADR-295: the knees soft, the stance staggered, a slight lean back from the raised hand, the elbow not
+    // locked, the free hand easy by his thigh: upright with the heels together and the arm out level was stiff)
+    if (k.bY != null) o.bY = k.bY + 0.04;
+    for (const f of ['rF', 'lF']) if (Array.isArray(k[f]) && k[f].length === 2) o[f] = [k[f][0] * 0.85, k[f][1] * 0.9];
+    o.pitch = (k.pitch ?? 0) - 0.04;
+    if (u >= 0.8 - 1e-6) Object.assign(o, { rH: [0.04, 0.1, 0.5], rP: [-0.6, -0.75, -0.2] });
+    if (Array.isArray(k.lH)) Object.assign(o, { lH: [0.13, -0.42, 0.08], lP: [0.4, -0.3, -1] });
   }
+  // (ADR-295: soft knees: a grounded key standing near straight-legged sinks a little, never at a contact and
+  // never where a shot or a bolt leaves (their shoulders stay where they were drawn)
+  if (grounded && !hit && !b.stance && !b.send && !b.beckon && Number.isFinite(k.bY) && o.bY > REF.soft) o.bY = REF.soft;
   if (ctx.oneHand) {
     o.lH = BEHIND.lH;
     o.lP = BEHIND.lP;

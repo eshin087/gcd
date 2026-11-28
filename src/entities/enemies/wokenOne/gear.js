@@ -7,7 +7,7 @@ import {
   gridGeometry, shellGeometry, bandGeometry, boxGeometry, mergeGeometries, sub, foldLines, lerp, limb, gripFist, orient,
   orientTo, clumpGeometry, partGeometry,
 } from '../../player/heroGeo.js';
-import { oneLookNow, onePrintNow, oneBodyNow, oneRefNow, dressOf, at } from './look.js';
+import { oneLookNow, onePrintNow, oneBodyNow, oneRefNow, oneRefBuildNow, dressOf, at } from './look.js';
 
 // Xin Yi's gear: the hero's skeleton (built by the same buildHero(U, loadout), driven by the same
 // animator) in the hero's ink-line art, bare-handed as Tian Lei (no weapon: the right fist hangs on the
@@ -167,6 +167,8 @@ function bandGlassesGeometry(DIM) {
 
 function buildHead(ctx) {
   const { head, M, DIM, mesh } = ctx;
+  // (ADR-295, the fuller build: the head a little larger: 7.3 heads tall was a pin head on his long coat)
+  if (fullFig()) head.scale.multiplyScalar(1.06);
   const H = hairGeometry(DIM);
   mesh(head, H.cap, M.hair);
   mesh(head, H.back, M.hair);
@@ -218,10 +220,22 @@ const SHELL_REF = [
   { rx: -0.006, rz: 0.0 },
   { rx: -0.004, rz: 0.0 },
 ];
-/** The reference's figure is on (the look switch, on `?oneBody`'s redraws). */
+/** `?oneRefBuild=a` (ADR-295): the fuller build: the shoulders broad and square (the coat's), the chest
+ *  deeper, the waist as the slim one's. */
+const SHELL_FULL = [
+  { rx: -0.014, rz: -0.006 },
+  { rx: -0.008, rz: -0.002 },
+  { rx: 0.004, rz: 0.004 },
+  { rx: 0.016, rz: 0.008 },
+  { rx: 0.03, rz: 0.01 },
+  { rx: 0.036, rz: 0.01 },
+  { rx: 0.012, rz: 0.002 },
+];
+/** The reference's figure is on (the look switch, on `?oneBody`'s redraws); ... and its fuller build. */
 const refFig = () => oneRefNow() && oneBodyNow() !== '0';
+const fullFig = () => refFig() && oneRefBuildNow();
 const shellOf = () => (oneBodyNow() === '0' ? SHELL : SHELL.map((r, i) => {
-  const A = refFig() ? SHELL_REF[i] : SHELL_MAN[i];
+  const A = refFig() ? (fullFig() ? SHELL_FULL : SHELL_REF)[i] : SHELL_MAN[i];
   return { ...r, rx: r.rx + A.rx, rz: r.rz + A.rz };
 }));
 /** The open coat's V: wide at the collar, closing at the belt line (half-chord, m). */
@@ -407,13 +421,19 @@ function buildArms(ctx) {
     const { upper, fore } = arms[side < 0 ? 'R' : 'L'];
     if (slim) {
       const y1 = -DIM.foreArm + 0.06;
+      // (ADR-295, the fuller build: a coat sleeve over the arm, and a squared shoulder: a cap wide and
+      // flat, pushed out past the joint, instead of a round ball over it)
+      const fu = fullFig() ? 1 : 0;
+      const cap = fu
+        ? ellipsoidGeometry(BODY.deltoid[0] + 0.012, BODY.deltoid[1] - 0.012, BODY.deltoid[2] + 0.006, { widthSegs: 12, heightSegs: 8 }).translate(side * 0.014, -0.006, 0)
+        : ellipsoidGeometry(BODY.deltoid[0] + 0.003, BODY.deltoid[1] + 0.002, BODY.deltoid[2] + 0.003, { widthSegs: 12, heightSegs: 8 }).translate(side * 0.004, -0.014, 0);
       mesh(upper, mergeGeometries([
-        sub(limb({ length: DIM.upperArm, r0: ua0 + 0.002, r1: ua1 + 0.004, bulge: 0.004 }), 1),
-        sub(ellipsoidGeometry(BODY.deltoid[0] + 0.003, BODY.deltoid[1] + 0.002, BODY.deltoid[2] + 0.003, { widthSegs: 12, heightSegs: 8 }).translate(side * 0.004, -0.014, 0), 0),
+        sub(limb({ length: DIM.upperArm, r0: ua0 + 0.002 + fu * 0.01, r1: ua1 + 0.004 + fu * 0.008, bulge: 0.004 }), 1),
+        sub(cap, 0),
       ]), M.coat);
       mesh(fore, mergeGeometries([
-        sub(limb({ length: 0.09, r0: ua1 + 0.004, r1: ua1 + 0.002 }), 1),
-        sub(limb({ length: -y1 - 0.03, r0: fa0 + 0.006, r1: fa1 + 0.016, radial: 12, rings: 3, bulge: 0.002 }).translate(0, -0.05, 0), 0),
+        sub(limb({ length: 0.09, r0: ua1 + 0.004 + fu * 0.008, r1: ua1 + 0.002 + fu * 0.006 }), 1),
+        sub(limb({ length: -y1 - 0.03, r0: fa0 + 0.006 + fu * 0.006, r1: fa1 + 0.016 + fu * 0.004, radial: 12, rings: 3, bulge: 0.002 }).translate(0, -0.05, 0), 0),
         sub(limb({ length: 0.04, r0: fa1 + 0.02, r1: fa1 + 0.026, radial: 12, rings: 1, capSegs: 1 }).translate(0, y1 + 0.03, 0), 1),
       ]), M.coat);
       mesh(fore, sub(limb({ length: 0.018, r0: fa1 + 0.029, r1: fa1 + 0.029, radial: 12, rings: 1, capSegs: 1 }).translate(0, y1 + 0.006, 0), 0), M.facing);
@@ -477,10 +497,11 @@ function buildLegs(ctx) {
   mesh(pelvis, orient.up(ellipsoidGeometry(hx + 0.008, hz + 0.008, hy + 0.01)), M.pants, ...BODY.hips.c);
   const [th0, th1] = BODY.thigh, [sh0, sh1] = BODY.shin, Ft = BODY.foot;
   const bootTop = -0.24;
+  const fu = fullFig() ? 1 : 0; // (ADR-295, the fuller build: fuller trousers)
   for (const side of [-1, 1]) {
     const { thigh, shin, foot } = legs[side < 0 ? 'R' : 'L'];
-    mesh(thigh, limb({ length: DIM.thigh, r0: th0 + 0.01, r1: th1 + 0.012, bulge: 0.01 }), M.pants);
-    mesh(shin, limb({ length: -bootTop + 0.03, r0: th1 + 0.012, r1: sh0 + 0.006, bulge: 0.006 }), M.pants);
+    mesh(thigh, limb({ length: DIM.thigh, r0: th0 + 0.01 + fu * 0.01, r1: th1 + 0.012 + fu * 0.008, bulge: 0.01 }), M.pants);
+    mesh(shin, limb({ length: -bootTop + 0.03, r0: th1 + 0.012 + fu * 0.008, r1: sh0 + 0.006 + fu * 0.006, bulge: 0.006 }), M.pants);
     const t = lerp(sh0, sh1, Math.min(1, -bootTop / DIM.shin));
     mesh(shin, sub(limb({ length: DIM.shin + bootTop, r0: t + 0.01, r1: sh1 + 0.008, radial: 12, rings: 3, capSegs: 1 }).translate(0, bootTop, 0), 1), M.armor);
     mesh(foot, ellipsoidGeometry(Ft.r[0] * 0.98, Ft.r[1] * 0.92, Ft.r[2] * 0.98, { widthSegs: 10, heightSegs: 6 }).translate(Ft.c[0], Ft.c[1] - 0.003, Ft.c[2]), M.armor);
@@ -541,13 +562,23 @@ const COAT_REF = [
   { az: -1.7, w: [0.16, 0.22, 0.3], len: [0.47, 0.51], out: 0.012, cone: 0.2, jag: 0 },
   { az: Math.PI, w: [0.3, 0.44, 0.6], len: [0.47, 0.52], out: 0.0, tail: true, cone: 0.2, jag: 0 },
 ];
+/** `?oneRefBuild=a` (ADR-295): the fuller build's coat: the fronts hang closer (thrown open less, their
+ *  inner edges drifting out less: a strip of trousers, not the whole leg), the sides and the back wider
+ *  at the hem (the A of the sheet's front view). */
+const COAT_FULL = [
+  { ...COAT_REF[0], open: 0.84, w: [0.13, 0.18, 0.25], skew: 1.22, len: [0.47, 0.49] },
+  { ...COAT_REF[1], open: -0.84, w: [0.13, 0.18, 0.25], skew: -1.22, len: [0.47, 0.49] },
+  { ...COAT_REF[2], w: [0.17, 0.24, 0.35], out: 0.016, len: [0.47, 0.49] },
+  { ...COAT_REF[3], w: [0.17, 0.24, 0.35], out: 0.016, len: [0.47, 0.49] },
+  { ...COAT_REF[4], w: [0.32, 0.47, 0.66], len: [0.47, 0.5] },
+]; // (2 cm shorter than ADR-285's: the softer knees of ADR-295's guards stand him lower)
 COAT_MAN.c = COAT_MAN.a.map((p) => ({ ...p, len: [0.42, p.tail ? 0.29 : 0.28] }));
 
 function buildCoat(ctx) {
   const look = oneLookNow(), body = oneBodyNow();
   const D = dressOf(ctx.root, look);
   // (fresh defs per rig: look.js writes their flare and stir, and turns the front panels)
-  const defs = (body !== '0' ? (oneRefNow() && body !== 'c' ? COAT_REF : COAT_MAN[body]) : look === 'b' ? COAT_B : COAT_A).map((p) => ({ ...p, strips: [], fork: [], flare: 0.06, breeze: 0, idleFlare: 0 }));
+  const defs = (body !== '0' ? (oneRefNow() && body !== 'c' ? (fullFig() ? COAT_FULL : COAT_REF) : COAT_MAN[body]) : look === 'b' ? COAT_B : COAT_A).map((p) => ({ ...p, strips: [], fork: [], flare: 0.06, breeze: 0, idleFlare: 0 }));
   const { coat } = panelSkirt(ctx, defs, { seed: 900 });
   // a coat of heavy cloth: one or two soft folds down each panel instead of the skirt's pleats
   // (panelSkirt's fold field, redrawn: x across the panel = aGUV x, m)

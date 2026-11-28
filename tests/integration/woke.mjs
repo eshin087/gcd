@@ -33,7 +33,7 @@ const { createScriptHall, HALL, SLOTS, SCENES } = await imp('src/world/scriptHal
 const { Destructibles } = await imp('src/world/destructibles.js');
 const { Scars } = await imp('src/world/scars.js');
 const { Player } = await imp('src/entities/player/player.js');
-const { WokenOne } = await imp('src/entities/enemies/wokenOne/wokenOne.js');
+const { WokenOne, WOKEN_KIT } = await imp('src/entities/enemies/wokenOne/wokenOne.js');
 const { MOVES, MOVE_NAMES, CLIP, TRANSITIONS, realise, DEJAVU_MOVES } = await imp('src/entities/enemies/wokenOne/moves.js');
 const { TUNING } = await imp('src/entities/enemies/wokenOne/tuning.js');
 const { Hud } = await imp('src/ui/hud.js');
@@ -1584,7 +1584,22 @@ async function scenarioOneRef() {
     assert(seen.every(Boolean) && D.ref === true && D.guns.length === 4 && low > 0.02 && low < 0.2,
       `?oneRef=a builds and fights in phases 1 - 3 (nothing NaN); the reference's pieces on (${D.ref}); four gun pieces kept (${D.guns.length}); standing, the coat's hem ${low.toFixed(2)} m over the floor (0.02 - 0.2: to the floor, not through it)`);
   }
-  assert(LS.PENDING.includes('oneRef') && LS.PENDING.includes('oneRefMove') && !('oneRef' in LS.PICKED) && !('oneRefMove' in LS.PICKED), 'both switches wait for the owner (PENDING, not PICKED): the default draws him as shipped');
+  assert(['oneRef', 'oneRefMove', 'oneRefInk', 'oneRefBuild'].every((n) => LS.PENDING.includes(n) && !(n in LS.PICKED)), 'the four switches wait for the owner (PENDING, not PICKED): the default draws him as shipped');
+  // (ADR-295) his ink keeps his own dark fill only on the reference look: off, the kit asks for nothing
+  {
+    const K = WOKEN_KIT;
+    const off = [K.printOwn, K.printShade];
+    LS.setLook('oneRef', 'a');
+    const on = [K.printOwn, K.printShade];
+    LS.setLook('oneRefInk', 'b');
+    const lit = [K.printOwn, K.printShade];
+    LS.setLook('oneRefInk', '0');
+    const silver = [K.printOwn, K.printShade];
+    LS.setLook('oneRefInk', null);
+    LS.setLook('oneRef', null);
+    assert(off.join() === '0,0' && on.join() === '1,0' && lit.join() === '1,1' && silver.join() === '0,0',
+      `?oneRefInk (ADR-295): his own dark fill only on ?oneRef=a (off ${off}, a ${on}, b ${lit}, 0 ${silver})`);
+  }
 }
 
 // ================================================================== scenario: looks

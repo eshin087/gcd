@@ -73,19 +73,40 @@ export const GEAR2_POSES = createDuelPoses(GEAR2_GUARD, { breath: { k: 1.0, peri
 //   T1.11  phase 2: both guns held low at his sides, the arms near straight, the muzzles down
 //   T1.12  phase 3: upright, the open hands a little out from his sides and forward (the hover is the flight's)
 // Only the poses: the feet's spacing near today's (the planner keeps them planted), no root field.
+// Loosened (ADR-295; the owner, 2026-11-28: "a lot of stiff unnatural poses"): no arm locked straight at the
+// shoulder's height, the elbows hanging back and down instead of winged out, the knees soft, the weight on
+// one leg (the hips tilted over it, the shoulders the other way, the head a little off square), the two hands
+// never mirror images, and a slower, deeper breath.
 export const GUARDS_REF = Object.freeze([
-  Object.freeze({ ...GUARDS[0], bY: -0.03, yaw: -0.24, spX: -0.04, hdY: 0.22, rH: [-0.08, -0.08, 0.47], rP: [-0.9, -0.5, -0.1], sw: [0.3, 0.6] }),
+  // T1.9: the offer low and to his side, the elbow soft and hanging, the palm up; the weight on the rear leg
   Object.freeze({
-    ...GUARDS[1], bY: -0.06, yaw: -0.1, hdY: 0.1, rH: [-0.07, -0.45, 0.13], rP: [-0.8, -0.1, -0.6], lH: [0.07, -0.45, 0.13], lP: [0.8, -0.1, -0.6],
-    rF: [-0.17, ANK, -0.08], lF: [0.17, ANK, 0.1], rK: [-0.3, 0, 1], lK: [0.3, 0, 1], sw: [0.0, -0.9],
+    ...GUARDS[0], bY: -0.08, yaw: -0.26, roll: 0.025, hipX: 0.03, spX: -0.03, spZ: -0.05, hdY: 0.2, hdZ: 0.05,
+    rH: [-0.2, -0.24, 0.36], rP: [-0.5, -0.85, -0.1], rK: [-0.3, 0, 1], lK: [0.4, 0, 0.9], sw: [0.3, 0.6],
   }),
+  // T1.11: the guns hanging low at his sides, the elbows back (not out), the muzzles down; the right a little
+  // ahead of the left, the weight on the left leg
   Object.freeze({
-    ...GUARDS[2], bY: -0.01, pitch: -0.03, rH: [-0.15, -0.44, 0.13], rP: [-0.9, -0.1, -0.4], lH: [0.15, -0.44, 0.13], lP: [0.9, -0.1, -0.4], sw: [0.0, -1.0],
+    ...GUARDS[1], bY: -0.1, yaw: -0.14, roll: -0.02, hipX: -0.025, spZ: 0.04, hdY: 0.12, hdZ: -0.04,
+    rH: [-0.11, -0.44, 0.15], rP: [-0.3, -0.25, -1], lH: [0.1, -0.47, 0.07], lP: [0.3, -0.25, -1],
+    rF: [-0.17, ANK, -0.08], lF: [0.17, ANK, 0.1], rK: [-0.35, 0, 0.95], lK: [0.3, 0, 1], sw: [0.0, -0.9],
+  }),
+  // T1.12: the hands open and easy, the right a little forward and turned up, the left hanging by his thigh;
+  // the elbows hanging, the weight on the right leg
+  Object.freeze({
+    ...GUARDS[2], bY: -0.05, pitch: -0.02, roll: 0.02, hipX: 0.025, spZ: -0.04, hdZ: 0.04,
+    rH: [-0.12, -0.36, 0.22], rP: [-0.4, -0.6, -0.7], lH: [0.11, -0.48, 0.05], lP: [0.35, -0.2, -1],
+    rK: [-0.3, 0, 1], lK: [0.35, 0, 0.95], sw: [0.0, -1.0],
   }),
 ]);
-export const GEAR2_GUARD_REF = Object.freeze({ ...GEAR2_GUARD, bY: -0.07, yaw: -0.3, hdY: 0.28, rH: [0.12, 0.02, 0.16], lH: [0.04, 0.16, 0.5], lP: [0.8, -0.8, 0.0] });
-export const PHASE_POSES_REF = GUARDS_REF.map((G, i) => createDuelPoses(G, { breath: { k: 1.0, period: 3.6 }, run: RUN[i] }));
-export const GEAR2_POSES_REF = createDuelPoses(GEAR2_GUARD_REF, { breath: { k: 1.0, period: 3.2 }, run: { hand: [-0.04, -0.3, 0.1], pole: [-0.8, -0.4, -0.4], blade: [0.2, 0.8], flat: [0, 0, 1] } });
+// T1.10: the lead (left) hand open forward at the chest's height with the elbow bent and down (not an arm
+// held out level), the rear (right) hand at the chest
+export const GEAR2_GUARD_REF = Object.freeze({
+  ...GEAR2_GUARD, bY: -0.1, yaw: -0.3, roll: 0.02, spZ: -0.03, hdY: 0.28, hdZ: 0.03,
+  rH: [0.12, 0.0, 0.16], rP: [-0.7, -0.7, -0.2], lH: [0.06, 0.04, 0.38], lP: [0.6, -0.9, 0.0],
+});
+const BREATH_REF = { k: 1.5, period: 4.0 };
+export const PHASE_POSES_REF = GUARDS_REF.map((G, i) => createDuelPoses(G, { breath: BREATH_REF, run: RUN[i] }));
+export const GEAR2_POSES_REF = createDuelPoses(GEAR2_GUARD_REF, { breath: { k: 1.5, period: 3.4 }, run: { hand: [-0.04, -0.3, 0.1], pole: [-0.8, -0.4, -0.4], blade: [0.2, 0.8], flat: [0, 0, 1] } });
 
 /** The pose set he moves with: `set` 4 = phase 1's gear 2 (wokenOne.js pilot.pset); the reference's while
  *  `?oneRefMove` is on. */
