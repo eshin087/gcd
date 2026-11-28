@@ -5,6 +5,23 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
+## 2026-11-28 — Xin Yi after the reference pack, fourth pass: his own dark colours, a fuller build, looser poses (ADR-295)
+
+**Owner:** "he looks way too silver like and can barely see any of his details ... a bit lanky and a lot of stiff
+unnatural poses". **Found:** the bosses' print (ADR-194) lifts every cloth and hair fill to a lit grey, so his black
+coat and hair printed silver, one tone with his face. **Changed (behind `?oneRef=a` / `?oneRefMove=a`):**
+- A kit hook, `kit.printOwn` / `kit.printShade` (main.js -> `uBossHero.y` / `.x`, materials.js), keeps his own dark
+  fill; `?oneRefInk=a|b|c|0` (a Charcoal, the default; b lit like the hero; c Slate; 0 the silver). The face warm,
+  the hair black with a pale streak, the jade bright.
+- `?oneRefBuild=a|0`: the head x1.06, squared shoulders (not balls), a broader chest, fuller sleeves and trousers,
+  the coat's fronts closer over a wider hem.
+- Looser guards (no arm locked level, elbows back, soft knees, weight on one leg, uneven hands, a deeper breath);
+  the double palm into a lunge, a softer beckon, the Still Hand and the rise loosened, soft knees on every
+  non-contact grounded key that fires nothing.
+**Checked:** `woke.mjs . oneref` passes (timing, blows, effects, shots 0.0 cm); stills only
+(`docs/art/character-packs-v04/xin-yi/films/pass4-options.png`, local). **Open:** the owner's pick of a / b / c;
+the jade seam is under a letter wide at the game camera; the gun aims and bolt pushes keep ADR-285's limit.
+
 ## 2026-11-28 — Xin Yi after the reference pack, third pass: the aerials, the guns, the Source (ADR-285)
 
 **Owner:** "Yes, continue" (after the redo below). Still behind `?oneRefMove=a` (and `?oneRef=a` for the hands):

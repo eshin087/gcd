@@ -32,7 +32,14 @@ One hundred and forty-seven pieces of work since 0.4.0:
   The left hand opens too (phase 3, gear 2's guard), turns palm-out for both-palm blows and closes for the
   mirrored punches and the chain punches; phase 1's first gear keeps it closed behind his back. Shots and bolts
   leave from exactly the same point at the same speed (the body and the firing arm are left as drawn at the
-  release).
+  release). *Fourth pass (ADR-295):* he printed silver (the bosses' print lifts every cloth fill to grey):
+  `?oneRefInk=a` keeps his own dark fills (a black coat in dim grey letters, black hair with a pale streak, a warm
+  face and hands, bright jade; b the same lit like the hero, c a lighter slate coat, 0 the silver), through a new
+  kit hook (`printOwn`, `printShade`) no other boss sets. `?oneRefBuild=a` makes him fuller in the same skeleton
+  (a slightly larger head, squared shoulders, a broader chest, fuller sleeves and trousers, the coat closer over a
+  wider hem). `?oneRefMove=a` loosens his guards (no arm locked out level, the elbows hanging, soft knees, the
+  weight on one leg, uneven hands, a deeper breath), the double palm and the palm into a real lunge, and softens
+  the beckon, the Still Hand and the rise. The Lab's `oneRefInk` and `oneRefBuild` rows.
 - **The deathblow is not cut short** (2026-11-28, ADR-280). *Fixed:* pressing guard during a deathblow ended it at
   once with nothing dealt; the press now waits and the guard comes up as the finisher ends. A perfect parry of a
   boss's blue blow that would cross the blades now gives the deathblow (he recoils, the combo follows) instead of

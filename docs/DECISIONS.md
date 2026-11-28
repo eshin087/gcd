@@ -8173,3 +8173,37 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
   on the left wrist (gear.js), swapped in by dressOne after the animator (which shows the free hand's fist every
   frame); `handNow` returns both hands (a mirrored blow closes the left, the chain punches both). The `oneref` shot
   check now names the first shot that differs.
+
+## ADR-295 — Xin Yi's reference look in his own dark colours, a fuller build and looser poses (`?oneRefInk`, `?oneRefBuild`) (2026-11-28)
+
+- **Context:** the owner tried ADR-285's preview: "he looks way too silver like and can barely see any of his
+  details. we need his features to stand out better with the ascii art and make sure his proportions look good
+  too. seems a bit lanky and a lot of stiff unnatural poses". The cause of the silver: the bosses' print
+  (ADR-194, materials.js `uBossPrint`) lifts every cloth, hair and plate fill to a lit mid-grey (a floor of about
+  0.3 whatever the fill), so his black coat, his black hair and his trousers printed one silver tone with his
+  face. His face (part 1, not lifted) was held down by the quiet print and nearly white, so it read as grey too.
+- **Decision (all behind `?oneRef=a`, PENDING, as ADR-285):**
+  - `?oneRefInk=0|a|b|c` (default a on the reference look): a kit may keep its own cloth fill instead of the lift:
+    `kit.printOwn` (0..1) -> main.js -> `U.uBossHero.y` -> materials.js `artFill = mix(lifted, uArtFill, y)`, and
+    ask for the hero's shading with `kit.printShade` (max with the level's `?<boss>Hero` switch, `uBossHero.x`).
+    Every other kit leaves both undefined (0: no change). His fills (look.js `REF_INK`, `REF_TINT`): a Charcoal, the
+    sheet's (a black coat in dim grey letters, black hair with a pale streak, a warm face and hands at
+    [1, 0.56, 0.35] x 0.92: the art pass keeps a hue only past about 0.25 saturation, and the hall's green light
+    greyed a paler one; bright jade at the seam and cuffs); b Charcoal lit (a plus the hero's shading); c Slate (the
+    coat a step lighter); 0 the silver of ADR-285.
+  - `?oneRefBuild=0|a` (default a): a fuller man in the same skeleton: the head x1.06, the shoulders squared (a
+    wide, flat cap pushed out past the joint instead of a round ball), the chest broader (`SHELL_FULL`), the
+    sleeves and trousers fuller, the coat's fronts thrown open less (0.84 rad) and drifting out less so a strip of
+    trousers shows instead of the whole leg, a wider hem, the panels 2 cm shorter (the softer knees stand him
+    lower). No joint, reach or hurt sphere moves.
+  - `?oneRefMove=a` loosened: the guards (poses.js `GUARDS_REF`) with no arm locked level, the elbows hanging back,
+    soft knees, the weight on one leg (`roll`, `hipX`, `spZ`, `hdZ`), the two hands never mirrored, a slower,
+    deeper breath; the double palm and the palm into a real lunge; the beckon's elbow soft; the Still Hand with
+    soft knees, a staggered stance, a slight lean back and the free hand by his thigh; the rise with the arms a
+    little out and the head lifted; every grounded key that is not a contact and fires nothing sinks to at least
+    `REF.soft` (-0.06).
+- **Kept:** every effect, projectile, cue and number. `woke.mjs . oneref`: 1944 realisations time the same; seeded
+  fights in every phase fire the same blows, effects and shots (0.0 cm, the same speeds). The gun and bolt
+  releases keep their body and firing arm as drawn (ADR-285's constraint).
+- **Open:** the owner picks among a / b / c and says whether the build and the poses land; at the game camera (about
+  33 px tall) the jade seam is under a letter wide and does not show.
