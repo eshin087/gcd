@@ -8245,6 +8245,20 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
   spring toward a point circling him, set back along his travel, faster, closer and brighter while he strikes, drawn
   as written letters with a tail of its last places. Measured: cloth in the body 1.4 %, the hand near a sheet 0.3 %,
   tips under the grass 3 frames, 24.8k triangles.
+- **Seventh pass (the owner: the cape not aligned with the end of the hood; the side parts back, but not "the same
+  uniformed straight clean bend": different shades and folds, natural; running left the bottom right separated;
+  wavy with the wind and the direction):** measured, the hood's rim stood 7 cm behind the cloak's top at the same
+  height and the mantle flared out under the rim like a ruff. The cloak's root now sits at the rim (`REF11_CLOAK`:
+  y 0.247, z -0.215 chest-space, the cone's radius 0.2, the rim's curve), the mantle is two tiers, the top one lying on
+  the rim and sloping in one long fall over the shoulders, the cloak's top flush under the lower tier at his back.
+  Folds: `skirtSheet` `fold[4]` and a sheet's `irr` (irregular folds: two wandering sines and a broad billow that
+  deepens down the cloth, the drawn fold lines the same). The followers no longer copy the leader's angles (that
+  twisted the cone: a panel facing his side swung its hem the wrong way, and the hem parted): the leader's swing
+  away from its rest, as a displacement of its hem in its own frame, is turned by the follower's `phi` round the
+  cloak's curve into the follower's frame (anim.js), so the panels' hems move together in the world; measured
+  running left, right and turning, their edges stay within 3 cm of their rest distance (12 - 15 cm apart before). A
+  small wave (`PANEL_WAVE`) runs across the followers, its size with his speed and the wind. Measured: cloth in the
+  body 2.6 %, the hand near a sheet 0.1 %, the tips under the grass 3 frames, 24.7k triangles.
 
 ## ADR-292 — gcd's light combo polished: the cloak held calm, the left hand in sight, the ending slash on the sword's path, a chiburi and a prouder bearing (2026-11-28)
 

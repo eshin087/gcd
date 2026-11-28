@@ -1194,7 +1194,7 @@ the end of its lower sheet, `fadeFrom` with the `fade` material a step before it
 with `mats.fade` alike, either may be a list of steps; a sheet's `pleat` / `foldK` soften its pleats; a panel's
 `lagK` / `flutK` its share of the swing and the flutter, anim.js `_coat`; a streamer's `windPush` [x, z] the wind
 on its hem, anim.js `_streamers`, set by `presence.js`, an outfit's presence behind `?presence=`; a sheet's `stiff` / `lagS`
-[upper, lower] its springs' stiffness and trail, `upper: false` its upper segment not drawn; a sheet's `follow` an earlier sheet whose swing it copies; a streamer's `tips` torn
+[upper, lower] its springs' stiffness and trail, `upper: false` its upper segment not drawn; a sheet's `follow` an earlier sheet whose swing it takes, turned into its frame by its `phi`; a sheet's `irr` irregular folds; a streamer's `tips` torn
 points on its lower segment that anim.js `_tips` swings, `len0` / `ext` its reach shortening as they fold), `mat` a panel in another HERO_INK cloth; `cone` (default 0.25) how fast it widens down its length, `jag` (default
 0.006) its hem's raggedness). `heroGeo.js` `shellGeometry(rings, { arc: [a0, a1] })` builds one arc
 of a shell (rad: 0 = his front, + = his left). `model.js` `tintHero(M, tint)` recolours ONE rig's

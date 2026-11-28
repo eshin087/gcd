@@ -37,6 +37,7 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [x] Fifth pass: the hem torn into broad uneven points on springs of their own, two sections under the cloak, a heavier top and a freer hem; combo A's free hand in a guard
 - [x] Sixth pass: one connected cloak (the side panels follow the middle), narrower, joined under the mantle; the mantle off the arms
 - [x] Presence picked: the sway and one orbiting wisp, costume 11's own by default
+- [x] Seventh pass: hood, mantle and cloak in one line; the side panels back; irregular folds; the panels' swing turned into their own frames (one sheet in any direction) with a wave across them
 - [ ] The owner's verdict on the preview; if picked, it becomes the default loadout
 ## M1.5 — Look pass from the v0.2 review
 - [x] Calm, world-anchored v0.1-style grass (no swimming ground)

@@ -57,7 +57,15 @@ One hundred and forty-eight pieces of work since 0.4.0:
   cloak's sway, stronger (a slow swell and gusts on the hem, so it is always moving and shows from the side), and ONE
   wisp, a small clump of lavender letters with a short tail that circles him at shoulder height, falls behind when
   he runs and swirls in, brighter, when he strikes (`?presence=wisp`). Cloth in the body 1.4 %, the free hand near a
-  sheet 0.3 %, 24.8k triangles.
+  sheet 0.3 %, 24.8k triangles. *Seventh pass:* hood, mantle and cloak in one line (the cloak hangs from just under the
+  hood's rim, on the rim's own curve; the mantle's top tier lies on the rim and slopes down over the shoulders in one
+  long fall instead of a ruff under it; the cloak's top flush under the mantle's edge); the side panels back to their
+  width; irregular folds and fold lines (narrow and wide, deep and shallow, wandering and fanning down the cloth, a
+  broad billow) for natural shades; the side panels take the middle one's swing turned round the cloak's curve into
+  their own frames (a cloak blown one way lifts one side out and swings the other in), so it stays one sheet running
+  left, right or turning (their edges move ≤ 3 cm from rest where they had parted 12 - 15 cm), with a small wave running
+  across the panels with his speed and the wind. Cloth in the body 2.6 %, the free hand near a sheet 0.1 %, 24.7k
+  triangles.
 - **gcd's combo polished: a calm cloak, a visible left hand, slashes on the sword's path, a chiburi and a prouder bearing** (2026-11-28, ADR-292). *Fixed:* in the light chain's fifth hit the torn drape on gcd's left upper
   arm stood straight out from his shoulder as both hands took the grip (its pale torn points a wing at shoulder height
   from behind, at its swing limit every finisher); a sheet on an arm now hangs from the shoulder as that arm lifts or

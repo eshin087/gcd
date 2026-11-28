@@ -75,6 +75,14 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
   (cloth in the body 1.4 %, hand near 0.3 %), `presence`, the hero suites, the full `npm test`; rest views and
   full-speed idle-from-the-side, run/stop and turn takes beside the last preview. Open: a raised sword arm still
   passes through the mantle's shell (656 of 1479 frames, about today's look's 756).
+- **Seventh pass (same day).** Owner: the cape not aligned with the hood's end; the side parts back with natural,
+  uneven folds and shades; running left the bottom right separated; wavy with the wind. Measured the rim (7 cm behind
+  the cloak's top) and the panels' hem edges in a run (12 - 15 cm apart). Done: the cloak rooted at the rim on its
+  curve, a two-tier mantle lying on the rim; side panels back; irregular folds (`irr`); followers' swing turned into
+  their own frames (edges within 3 cm) and a wave across them. Checked: `looks` (cloth in the body 2.6 %, hand near
+  0.1 %), `presence`, the hero suites, the full `npm test`; the rim and the gaps measured, rest views, full-speed
+  run-left, turn and idle-from-the-side takes beside the last preview. Open: the raised sword arm through the mantle
+  (753 of 1479 frames, today's look 756).
 
 ---
 
