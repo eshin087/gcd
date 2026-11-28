@@ -285,9 +285,17 @@ function buildWaist(ctx) {
  *  so the whole cape swings as one; heavy (`lag` < 1, `max`: it trails ~50° back at most in a blow); DEPTH
  *  (the owner: "add depth"): it bells out behind him (`flare`), hung off his back (`out`), in deep folds
  *  (`fold`: [top, bottom] amplitude m of its upper and lower segment, one fold per ~0.2 m). */
+// HOW IT MOVES (the owner: "his cape looks really bad in terms of wave air movement and sometimes the cape
+// goes in front of him"; measured over a 20 s fight: the hem in front of his chest 652 frames of 1200, its
+// top swung 66° in toward him, 70° to the side, on the ribbons' bouncy springs): `inMax` keeps its top at
+// least 0.12 rad out from his back and its lower half from folding in past 0.25, `side` holds its sideways
+// swing to ~25°, `wob` calms the ribbons' side-to-side, `spring` is a heavy cloth's (slower, damped near
+// critical: no bounce), `bend` keeps its two halves within 20° of each other (one curve, not a hinge),
+// `cols` draws its folds round (40 columns, not 16: the folds printed as planks), and `ripple` runs a swell from the shoulders to the hem (anim.js _streamers).
 export const REF_CAPE = {
-  lag: 1.0, max: 1.15, breeze: [0.08, 1.2],
-  sheets: [{ at: [0, 0.23, -0.13], ry: Math.PI, w: [0.58, 0.84, 1.08], len: [0.62, 0.72], out: 0.2, wrap: 0.24, flare: 0.5, seed: 5, fold: [[0.03, 0.08], [0.09, 0.16]] }],
+  lag: 1.0, max: 1.15, breeze: [0.04, 0.9],
+  inMax: [-0.12, 0.25], side: 0.45, wob: 0.35, spring: [[30, 7.5], [22, 6.4]], bend: 0.35, ripple: [0.05, 0.14, 1.7, 1.1],
+  sheets: [{ at: [0, 0.23, -0.13], ry: Math.PI, w: [0.58, 0.84, 1.08], len: [0.62, 0.72], out: 0.2, wrap: 0.24, flare: 0.5, seed: 5, fold: [[0.03, 0.08], [0.09, 0.16]], cols: 40, lap: 0.07 }],
 };
 const TORN = new Set([0]);
 
@@ -312,15 +320,16 @@ function buildCape(ctx) {
     // few, deep folds: the heavy cloth of the sheets (one wave per ~0.24 m)
     const nF = Math.max(1, Math.round(w2 / 0.2)) + 0.5, ph = i * 1.9 + 0.4, fl = d.flare ?? 0.12;
     const s0 = joint(base);
-    const g0 = sub(skirtSheet(L0, w0, w1, d.wrap, fl, 0, d.seed, [...(d.fold?.[0] ?? [0.015, 0.045]), nF, ph]), 0);
+    // (the upper half runs `lap` m past the seam, over the lower: a bend never opens a gap between them)
+    const g0 = sub(skirtSheet(L0 + (d.lap ?? 0), w0, w1, d.wrap, fl, 0, d.seed, [...(d.fold?.[0] ?? [0.015, 0.045]), nF, ph], 0, 1, 0, w0, 0, d.cols ?? 16), 0);
     mesh(s0, g0, M.coat);
     mesh(s0, g0, M.lining);
     const s1 = joint(s0, 0, -L0, 0);
     const R1 = d.wrap + fl * L0, fold = [...(d.fold?.[1] ?? [0.045, 0.08]), nF, ph];
-    const g1 = sub(skirtSheet(L1, w1, w2, R1, fl, 0.02, d.seed + 7, fold, 0, 0.7), 0);
+    const g1 = sub(skirtSheet(L1, w1, w2, R1, fl, 0.02, d.seed + 7, fold, 0, 0.7, 0, w1, 0, d.cols ?? 16), 0);
     mesh(s1, g1, M.coat);
     mesh(s1, g1, M.lining);
-    const g2 = sub(skirtSheet(L1, w1, w2, R1, fl, 0.03, d.seed + 7, fold, 0.7, 1), 0);
+    const g2 = sub(skirtSheet(L1, w1, w2, R1, fl, 0.03, d.seed + 7, fold, 0.7, 1, 0, w1, 0, d.cols ?? 16), 0);
     const h0 = mesh(s1, g2, M.coat), h1 = mesh(s1, g2, M.lining);
     if (TORN.has(i)) {
       // phase 3: the lower edge torn away, three tatters in its place
@@ -339,7 +348,7 @@ function buildCape(ctx) {
         keep.push(t);
       }
     }
-    const S = { segs: [s0, s1], len: d.len, out: d.out, lag: REF_CAPE.lag, max: REF_CAPE.max, w: d.w, arm: 0, breeze: REF_CAPE.breeze };
+    const S = { segs: [s0, s1], len: d.len, out: d.out, lag: REF_CAPE.lag, max: REF_CAPE.max, w: d.w, arm: 0, breeze: REF_CAPE.breeze, inMax: REF_CAPE.inMax, side: REF_CAPE.side, wob: REF_CAPE.wob, spring: REF_CAPE.spring, bend: REF_CAPE.bend, ripple: REF_CAPE.ripple };
     streamers.push(S);
   });
   return { streamers, keep };
