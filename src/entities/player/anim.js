@@ -2857,7 +2857,7 @@ const STREAM_A = 2.6, STREAM_B = 1.3;
 const TIP = { z: 0.35, acc: 60, out: 0.6, in: 0.12, side: 0.4, fold: 1.4 };
 // a following panel's wave (anim.js _streamers `follow`): its most (rad, at a run or in a wind), its rate (rad/s), and
 // how far behind the leader it runs per radian round the cloak
-const PANEL_WAVE = { wave: 0.03, rate: 3.4, k: 1.6 };
+const PANEL_WAVE = { wave: 0.03, rate: 3.4, k: 1.6, up: 0.5 }; // (`up`: its share on the upper segments, a little ahead)
 // a streamer with `floor` (a head ribbon, a long scarf) keeps its segments' ends this high (m, world)
 // while he rolls or falls: the forward roll puts his crown at the grass
 const STREAM_FLOOR = 0.02;
@@ -5288,9 +5288,13 @@ export class HeroAnimator {
         const wk = PANEL_WAVE.wave * Math.min(1, vv / 3 + (Ls.windPush ? Math.hypot(Ls.windPush[0], Ls.windPush[1]) * 3 : 0));
         for (let s = 0; s < 2; s++) {
           const c = st.segs[s], l = Lf.segs[s], dx = l.x - xr, dz = l.z;
-          const wv = s ? wk * (Math.sin(this.time * PANEL_WAVE.rate - ph * PANEL_WAVE.k) - Math.sin(this.time * PANEL_WAVE.rate)) : 0;
+          const wv = wk * (s ? 1 : PANEL_WAVE.up) * (Math.sin(this.time * PANEL_WAVE.rate - ph * PANEL_WAVE.k - s * 0.9) - Math.sin(this.time * PANEL_WAVE.rate - s * 0.9));
           c.x = xr + dz * sp + dx * cp + wv * 0.5;
           c.z = dz * cp - dx * sp + wv;
+          // (its own bound on swinging in toward him, standing: the turned swing can carry a side panel in where the
+          // leader's own was bounded)
+          const imf = lying ? undefined : S.inMax?.[s];
+          if (imf != null && c.x > imf) c.x = imf;
           c.vx = l.vx;
           c.vz = l.vz;
           if (!Number.isFinite(c.x + c.z)) c.x = c.z = 0;

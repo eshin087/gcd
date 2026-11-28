@@ -27,6 +27,7 @@ import { skirtSheet, tatterStrip, foldLines, ribbonCrease, lerp, sheetOffset, sh
  *   edge?          { s: -1 | 1, w: 0..1, mat? }: down that edge of the lower segment (its local -X / +X), a band `w`
  *                  of its width in `mats.fade` (or the fade's first), above the hem: the worn grey reaching up the
  *                  sheet's outer edge
+ *   foldUp? (1)    the upper segment's folds deeper by this (and twice that at the root)
  *   irr? (0)       0..1: irregular folds and fold lines (different widths and depths, wandering and fanning down the
  *                  sheet, a broad billow), as cloth hangs, not even pleats
  *   upper? (true)  false: the upper segment not drawn (a sheet hung under another, only its lower half seen)
@@ -64,8 +65,11 @@ export function hangSheet({ joint, mesh }, parent, d, mats) {
       return 0.5 + 0.62 * pk * (Math.sin(g) + 0.3 * Math.sin(g * 2.3 + 1.7) + 0.35 * ir * Math.sin(g * 0.47 + dd * 3)) - 0.9 * Math.max(0, 1 - dd / 0.14);
     };
     const ir = d.irr ?? 0;
-    if (d.upper !== false) put(s0, foldLines(skirtSheet(L0, w0, w1, d.wrap, 0.25, 0, seed, [0.004 * fk, 0.018 * fk, nF, ph, ir]), pleat(0)), mats.face);
-    const R1 = d.wrap + 0.25 * L0, fold = [0.018 * fk, 0.04 * fk, nF, ph, ir];
+    // (`foldUp`: the upper segment's folds deeper, from the root: a full drape off the shoulders, not a flat back)
+    const fu = d.foldUp ?? 1;
+    if (d.upper !== false) put(s0, foldLines(skirtSheet(L0, w0, w1, d.wrap, 0.25, 0, seed, [0.004 * fk * fu * 2, 0.018 * fk * fu, nF, ph, ir]), pleat(0)), mats.face);
+    // (the lower segment's folds start as deep as the upper's end, so no step shows where they meet)
+    const R1 = d.wrap + 0.25 * L0, fold = [0.018 * fk * fu, 0.04 * fk * Math.max(1, fu * 0.5), nF, ph, ir];
     // the stretches down the lower segment: the face, the fade steps, the hem
     const fm = mats.fade ? [].concat(mats.fade) : [], ff = d.fadeFrom != null && fm.length ? [].concat(d.fadeFrom).slice(0, fm.length).map((f) => Math.min(f, hf)) : [];
     const tj = ff.length ? d.tear ?? 0.03 : 0, cuts = [0, ...ff, hf, 1], ms = [mats.face, ...fm.slice(0, ff.length), mats.hem];

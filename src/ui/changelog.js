@@ -28,7 +28,7 @@ export const RELEASES = [
           'His free hand stays up in a guard through his one-handed cuts.',
           'The cloak is one connected drape now, always swaying a little in the wind so you see it from the side, and a small wisp circles him, swirling in when he strikes.',
           'Hood, shoulder cape and cloak flow into each other; the cloak has natural, uneven folds and stays one piece when he runs or turns, rippling with the wind.',
-          'The cloak is wider and a little longer, covering part of his arms from behind, with worn grey edges and softly shaded folds down his back.',
+          'The cloak is wider and a little longer, covering part of his arms from behind, with worn grey edges and softly shaded folds down his back; its upper half hangs fuller and moves with him.',
           'Add heroLook=ref11 to the address to try it, or pick Costume 11 in the Lab.',
         ],
       },

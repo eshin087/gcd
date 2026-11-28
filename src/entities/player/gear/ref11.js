@@ -227,9 +227,12 @@ export const REF11_CLOAK = { y: 0.247, z: -0.215, R: 0.256, side: 0.85 };
 const cloakSheet = (phi, w, seed, { len = [0.53, 0.41], follow, edge } = {}) => {
   const C = REF11_CLOAK, R = phi ? C.R + 0.01 : C.R, cz = C.z + C.R;
   return {
-    at: [Math.sin(phi) * R, C.y, cz - Math.cos(phi) * R], ry: Math.PI - phi, w, len, out: 0.03, wrap: R, lag: 0.42, max: 1.35,
-    inMax: [-0.0, 0.22], floor: true, fadeFrom: [0.06], hemFrom: 0.58, tear: 0.014, pleat: 0.75, foldK: 0.8, irr: 1,
-    stiff: [1.35, 0.9], lagS: [0.8, 1.08], follow, phi, edge, seed,
+    at: [Math.sin(phi) * R, C.y, cz - Math.cos(phi) * R], ry: Math.PI - phi, w, len, out: 0.06, wrap: R, lag: 0.42, max: 1.35,
+    inMax: [-0.0, 0.22], floor: true, fadeFrom: [0.06], hemFrom: 0.58, tear: 0.014, pleat: 0.75, foldK: 0.8, foldUp: 2.4, irr: 1,
+    // (the ninth pass, the owner: "the top middle seems flat and no movement and stuck to the player": the upper half
+    // stands a little further off his back (`out`), its folds deeper from the root down (`foldUp`), its spring softer
+    // and trailing more (`stiff`, `lagS`), the wave across the panels reaching it too (anim.js))
+    stiff: [1.15, 0.88], lagS: [0.92, 1.08], follow, phi, edge, seed,
   };
 };
 export const REF11_SHEETS = [
