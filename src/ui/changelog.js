@@ -24,7 +24,7 @@ export const RELEASES = [
           'Parry any blue blow of a boss (every boss but the Cinder Wyrm) and your hero answers with a deathblow, wherever the blow came in his combo. Blue things that are thrown or fired at you still fly back instead.',
           "Halcyon's blue flying blows count too: a parry knocks him out of the air in front of you and the deathblow follows, instead of crashing him into cover.",
           'No more DEFLECT: every parry reads PARRY, and parries in a row count up as PARRY ×N. Parrying every blow of a long combo shows PERFECT PARRY ×N.',
-          'The deathblow lands harder: each blow freezes a little longer than the last and drives him back further, the last one is wound up and held, and his blood is thrown out of his back. The bright streaks across the screen are gone, and the screen no longer changes colour during it.',
+          'The deathblow lands harder: each blow freezes a little longer than the last and drives him back further, the last one is wound up and held, and his blood is thrown out of his back. The bright streaks across the screen are gone, the screen no longer changes colour during it, and the camera barely moves in, so everything keeps its ASCII look.',
         ],
       },
       {

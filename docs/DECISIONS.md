@@ -8455,7 +8455,9 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
   0.24 s, the finisher's 0.55 s, its wind-up 0.34 s, a slow follow-through, shoves 0.28 → 0.55 m, camera kick x 0.85
   → 1.4); the contact draws only deathblowFx's own: a short bite of steel letters where the blade crosses him, a small
   heat flash, the tip out of his back and his blood thrown out of it to land as pools. The hero's ordinary contact
-  burst, edge flash and cleave ring are skipped for its blows, and the screen takes no cold cast.
+  burst, edge flash and cleave ring are skipped for its blows, and the screen takes no cold cast. The camera leans
+  only `weight.zoom` (-4 m of 36; -12 before): the owner, "make sure the camera doesnt zoom in too much and makes the
+  player lose the ascii look".
 - **Consequences:** `?dbfx=b` (Shatter Web, the timing before) and `?parryRiposte=old` keep the old answers. Tests:
   `duel deathblow` (w) holds the weight's numbers and the missing cast, (a)-(h) run on `b`; `city pass` holds the blue
   pass's deathblow (him on the floor at the first blow) and the crash with `old`; `dbfx` knows look e. Not done: the

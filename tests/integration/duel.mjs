@@ -4451,7 +4451,7 @@ async function scenarioDeathblow() {
       if (nm === 'player:hurt') t.hurt++;
       if (nm === 'player:streak') t.streaks.push(e.count);
       if (nm === 'dragon:stagger') t.reeled = true;
-      if (nm === 'game:cinematic' && e?.kind === 'deathblow') t.cine = { ...e };
+      if (nm === 'game:cinematic' && e?.kind === 'deathblow') t.cine = { ...e, zoom: game.flow?.cine?.zoom };
     };
     d.debug.trigger(move);
     const lead = o.perfect === false ? TUNING.flashLead - PLAIN_LEAD - DT : TUNING.flashLead - 0.04 - DT;
@@ -4685,6 +4685,7 @@ async function scenarioDeathblow() {
     assert(Math.abs(H[0] - W.hold[0]) < 1e-3 && Math.abs(H[n - 2] - W.hold[1]) < 1e-3 && H.slice(1, n - 1).every((h, i) => h >= H[i] - 1e-6), `(w) the hit-pause grows ${W.hold[0]} → ${W.hold[1]} (${H.map((h) => h.toFixed(2)).join(' ')})`);
     assert(Math.abs(H[n - 1] - W.finHold) < 1e-3 && Math.abs(t.winds[n - 1] - W.finWind) < 1e-6, `(w) the finisher: held ${W.finHold} s, wound up ${W.finWind} s`);
     assert(t.ghost < 0.05, `(w) no cold cast on the screen (grade.ghost ${t.ghost.toFixed(2)})`);
+    assert(t.cine && t.cine.zoom === W.zoom && W.zoom >= -4, `(w) the camera leans at most 4 m in, the letters keep their size (zoom ${t.cine?.zoom})`);
     DBFX.setDbFx('b');
   }
   DBFX.setDbFx(DBFX.DBFX_DEFAULT);

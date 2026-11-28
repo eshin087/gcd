@@ -443,7 +443,7 @@ function startCombo(P, att) {
   P.parryRun = 0; // spent
   // the camera leans in on him for the whole combo, as the dodge's flurry does (no slow motion: the owner
   // asked for a faster combo; the zoom in metres at the desktop distance, scaled for the phone's camera)
-  g.flow?.cinematic?.({ x: tp.x, z: tp.z, slowmo: D.slow.slowmo, dur: deathblowDuration(S.n, S.rb) + D.slow.dur, zoom: D.slow.zoom, weight: D.slow.weight, ease: [0.12, 0.3], kind: 'deathblow' });
+  g.flow?.cinematic?.({ x: tp.x, z: tp.z, slowmo: D.slow.slowmo, dur: deathblowDuration(S.n, S.rb) + D.slow.dur, zoom: dbWeight() ? D.weight.zoom : D.slow.zoom, weight: D.slow.weight, ease: [0.12, 0.3], kind: 'deathblow' });
   AT[0] = deathblowWind(0, S.n, S.rb);
   AT[1] = AT[0] + D.active + D.gap;
   P._emit('player:flurry', {

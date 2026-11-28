@@ -17,7 +17,8 @@ One hundred and fifty-one pieces of work since 0.4.0:
   0.55 s hold on the finisher, wound up 0.34 s and followed through slowly; every blow drives him back further (0.28 →
   0.55 m) and kicks the camera harder; at the contact only a short bite of letters where the blade crosses him, a small
   flash, the tip out of his back and his blood thrown out of it to land as pools; no contact burst, edge flash or cleave
-  ring, no cold cast on the screen. `?dbfx=b` gives back Shatter Web and the timing before.
+  ring, no cold cast on the screen, and the camera leans only 4 m in (12 before: closer, the letters grew and the
+  print read as a picture). `?dbfx=b` gives back Shatter Web and the timing before.
 - **The Cinder Wyrm's feet stay planted as it dies and as it wakes** (2026-11-28, ADR-293). *Fixed (the owner: "fix the death and wake foot sliding next"):* while
   the body sank to lie down in the death or rose in the wake, its hind toes slid up to 0.3 m forward and back over
   the ground (0.6 m in all in the death, 0.4 m in the wake) and a forepaw settled 0.1 m off where it stood. The

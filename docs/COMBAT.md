@@ -525,7 +525,7 @@ Against a duelist (`?parryRiposte=deathblow`, the default; `planted` / `old` the
   where the hero stands (0.6 m at most): his own cuts, a new order each time, the finisher a big one. THE WEIGHT
   (`?dbfx=e`, the default, ADR-294): every contact holds longer than the last (0.10 → 0.24 s, the finisher wound up
   0.34 s and held 0.55 s, then a slow follow-through), every blow drives him back further (0.28 → 0.55 m), no cast
-  on the screen (`?dbfx=b`: 0.16 - 0.2 s, the finisher 0.38 s, under the cold cast); 22 + 2N a blow, 40 + 15N
+  on the screen, the camera only 4 m nearer (the letters keep their size) (`?dbfx=b`: 0.16 - 0.2 s, the finisher 0.38 s, under the cold cast); 22 + 2N a blow, 40 + 15N
   the finisher, final; he cannot be hurt; after a break he stays broken. A guard press does not end it (it waits,
   and the guard comes up in the finisher's tail); attack, heavy and dodge presses are dropped (ADR-280).
 - A **perfect** parry of a blue blow marked `lock` would also cross the blades: the deathblow takes it (he recoils,

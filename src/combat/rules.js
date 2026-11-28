@@ -416,8 +416,11 @@ export const DEFENSE = Object.freeze({
     // THE WEIGHT (`?dbfx=e`, the default; ADR-294; deathblow.js reads it): a hit-pause that grows blow by blow
     // (`hold` first .. last non-final, `finHold` the finisher's), every blow drives him back `shove[0]` .. `shove[1]` m,
     // the finisher wound up `finWind` s and followed through slowly (`finEase`: the time at `scale`, back to 1 over
-    // `dur` real s), each blow a little heavier on the camera (`kick` x the shake and punch, first .. finisher)
+    // `dur` real s), each blow a little heavier on the camera (`kick` x the shake and punch, first .. finisher); the
+    // camera leans only `zoom` m in (of 36: the owner, "make sure the camera doesnt zoom in too much and makes the
+    // player lose the ascii look": closer, the letters grow and the print reads as a picture)
     weight: Object.freeze({
+      zoom: -4,
       hold: Object.freeze([0.1, 0.24]), finHold: 0.55, shove: Object.freeze([0.28, 0.55]), finWind: 0.34,
       finEase: Object.freeze({ scale: 0.22, dur: 0.38 }), kick: Object.freeze([0.85, 1.4]),
     }),
