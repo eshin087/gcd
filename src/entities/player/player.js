@@ -1002,7 +1002,7 @@ export class Player {
     if (L.held && (!inp.act('heavy') || L.t >= CHARGE.maxHold)) L.held = false; // released (or auto-release)
 
     // block (RMB): hold = block; a press counts as a parry attempt only `parryRearm` s after the press before
-    // it (anti-mash: every press restarts the wait). Counted from the press, not the release (ADR-278): a
+    // it (anti-mash: every press restarts the wait). Counted from the press, not the release (ADR-299): a
     // guard held and let go never makes the next press wait, so hold, release and tap on time parries. A
     // successful deflect re-arms at once (Rb.chain), so a string can be deflected hit after hit even with
     // the guard held between blows; quick presses that parry nothing keep the wait, so mashing still fails.

@@ -4,7 +4,11 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change).
 
 ## [Unreleased]
-One hundred and fifty-six pieces of work since 0.4.0:
+One hundred and fifty-seven pieces of work since 0.4.0:
+- **The parry answers when you press it** (2026-11-28, ADR-299). *Fixed:* letting go of a held guard made the next
+  parry press do nothing for 0.25 s, so holding the guard, releasing and tapping on time took the full hit. The
+  anti-mash wait now counts from your last press, so a released guard never delays a parry; quick taps that parry
+  nothing still wait 0.25 s, so mashing still fails.
 - **Xin Yi after the reference pack** (2026-11-28, ADR-296). *Added (options, off by default: the owner
   picks):* `?oneRef=a` draws Xin Yi after the owner's reference pack (`docs/art/character-packs-v04/xin-yi`): the
   coat open in every phase and down to the floor with a wider hem, a taller collar split in front over a pale inner

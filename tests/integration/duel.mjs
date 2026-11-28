@@ -6087,7 +6087,7 @@ async function scenarioOneParry() {
   return G;
 }
 
-// ================================================================== scenario: parryrearm (ADR-278)
+// ================================================================== scenario: parryrearm (ADR-299)
 // The anti-mash wait counts from the PRESS, not the release: a guard held and let go never makes the next press wait
 // (hold, release, tap on time: a parry), a single tap on time parries, a second quick tap after one that parried
 // nothing still waits DEFENSE.parryRearm, and a mash of presses 0.1 s apart parries nothing.
