@@ -143,7 +143,13 @@ export function skirtSheet(len, wTop, wBot, R0, flare = 0.3, jag = 0, seed = 1, 
   // slant: the sheet runs this much longer at its outer edge (the side its skew flares to), so the
     // hem slopes down from the vent / front edge to the outer point
     const y = -t * (len + 0.02 + slant * (skew < 0 ? 1 - s : s)) + (tt === 1 && t1 === 1 ? jitter[Math.round(s * cols)] : 0) + (tt === 0 && t0 > 0 ? bj(Math.round(s * cols), t, true) : tt === 1 && t1 < 1 ? bj(Math.round(s * cols), t, false) : 0);
-    const f = lerp(fold[0], fold[1], t) * Math.sin(s * Math.PI * 2 * fold[2] + ph) * Math.sin(Math.PI * Math.min(1, s * 6) * 0.5) * Math.sin(Math.PI * Math.min(1, (1 - s) * 6) * 0.5);
+    // (`fold[4]` irr > 0: irregular folds, as cloth hangs: narrow and wide folds of different depths whose lines wander
+    // and fan as they fall, and one broad billow that deepens down the sheet; 0 the even folds as before)
+    const irr = fold[4] ?? 0, fw = Math.PI * 2 * fold[2];
+    const wave = irr > 0
+      ? (0.55 * Math.sin(s * fw + ph + 0.9 * Math.sin(s * 3.1 + t * 2.2 + ph)) + 0.3 * Math.sin(s * fw * 1.7 + ph * 2.3 - t * 1.6) + 0.5 * Math.sin(s * Math.PI * 1.8 + ph * 0.7) * (0.5 + t)) * irr + Math.sin(s * fw + ph) * (1 - irr)
+      : Math.sin(s * fw + ph);
+    const f = lerp(fold[0], fold[1], t) * wave * Math.sin(Math.PI * Math.min(1, s * 6) * 0.5) * Math.sin(Math.PI * Math.min(1, (1 - s) * 6) * 0.5);
     o[0] = Math.sin(a) * (R + f);
     o[1] = y;
     o[2] = (Math.cos(a) - 1) * R + Math.cos(a) * f;

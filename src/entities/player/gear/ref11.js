@@ -19,7 +19,7 @@ import { shapedHand } from './handShape.js';
 // stone `facing`. The owner's third pass (2026-11-28, the sheet "LAYERED WANDERER / ALTERNATIVE 13": "more like
 // this"): silver only on the gauntlets (and the boots, the belt and the clasp, as the sheet draws them); no strap,
 // no line down the back; the skirts the tunic's own black cloth, so they do not read as a second cloak; the mantle
-// over the shoulders in three torn tiers; the long cloak one wide drape whose black passes through a dusk step
+// over the shoulders in two tiers lying on the hood's rim; the long cloak one wide drape whose black passes through a dusk step
 // (`collar`) into the lavender rags; gold hair at the sides of the shadowed face; the free hand a
 // closed gauntlet fist. The sword draws in armor / trim / leather / blade / bladeTip / gem: none is tinted.
 //   head   ref11.hood    the deep hood (hidesHair, shadowsFace)
@@ -214,20 +214,25 @@ function buildSkirt(ctx) {
  *  the stiffer and trails less, the lower the freer (`stiff`, `lagS`: anim.js). `inMax`: the roots held a little out,
  *  the lower halves free to wrap in so a roll lifts them off the grass (`floor`). Its life when he stands is the
  *  presence's sway (presence.js, on by default for this look: a slow swell and the wind on the hem). */
-export const REF11_CLOAK = { y: 0.23, z: -0.155, R: 0.32, side: 0.56 };
+// (the owner, 2026-11-28, the seventh pass: "the cape is still not aligned with the end of the hood": the cloak's top
+// stood 7 cm inside the hood's rim and the mantle flared out under the rim like a ruff. The cloak now hangs from just
+// under the rim (its root at the rim's own height and depth, its cone's curve the rim's), the mantle's top tier lies on
+// the rim, and the mantle's lowest edge meets the cloak at his back: hood, mantle and cloak one line. The side sheets
+// are back at their width ("add the removed cloak parts on the left and the right"), on the rim's tighter curve.)
+export const REF11_CLOAK = { y: 0.247, z: -0.215, R: 0.2, side: 0.8 };
 const cloakSheet = (phi, w, seed, { len = [0.51, 0.41], follow } = {}) => {
   const C = REF11_CLOAK, R = phi ? C.R + 0.01 : C.R, cz = C.z + C.R;
   return {
-    at: [Math.sin(phi) * R, C.y, cz - Math.cos(phi) * R], ry: Math.PI - phi, w, len, out: 0.08, wrap: R, lag: 0.42, max: 1.35,
-    inMax: phi ? [-0.06, 0.12] : [-0.04, 0.3], floor: true, fadeFrom: [0.14], hemFrom: 0.62, tear: 0.014, pleat: 0.3, foldK: 0.3,
-    stiff: [1.35, 0.9], lagS: [0.8, 1.08], follow, seed,
+    at: [Math.sin(phi) * R, C.y, cz - Math.cos(phi) * R], ry: Math.PI - phi, w, len, out: 0.03, wrap: R, lag: 0.42, max: 1.35,
+    inMax: [-0.0, 0.3], floor: true, fadeFrom: [0.14], hemFrom: 0.62, tear: 0.014, pleat: 0.55, foldK: 0.6, irr: 1,
+    stiff: [1.35, 0.9], lagS: [0.8, 1.08], follow, phi, seed,
   };
 };
 export const REF11_SHEETS = [
-  cloakSheet(0, [0.3, 0.4, 0.5], 7),
+  cloakSheet(0, [0.22, 0.36, 0.5], 7),
   // (the side sheets' lower halves 2 cm shorter: their points make up the length, the hem curving up from the middle)
-  cloakSheet(REF11_CLOAK.side, [0.18, 0.23, 0.28], 13, { len: [0.51, 0.39], follow: 0 }),
-  cloakSheet(-REF11_CLOAK.side, [0.18, 0.23, 0.28], 19, { len: [0.51, 0.39], follow: 0 }),
+  cloakSheet(REF11_CLOAK.side, [0.17, 0.26, 0.34], 13, { len: [0.51, 0.39], follow: 0 }),
+  cloakSheet(-REF11_CLOAK.side, [0.17, 0.26, 0.34], 19, { len: [0.51, 0.39], follow: 0 }),
 ];
 /** The torn points along each sheet's hem, left to right across it (as REF11_SHEETS): [width, length, lean] in m
  *  (lean: the point's tip set off sideways). The widths fill the hem edge to edge, so the points' sides meet in V
@@ -235,8 +240,8 @@ export const REF11_SHEETS = [
  *  point of each side sheet gone with its width). */
 export const REF11_POINTS = [
   [[0.15, 0.14, 0.015], [0.1, 0.08, -0.01], [0.17, 0.2, 0.025], [0.12, 0.11, -0.02]],
-  [[0.15, 0.17, 0.02], [0.12, 0.08, -0.01]],
-  [[0.12, 0.1, 0.01], [0.15, 0.18, -0.02]],
+  [[0.1, 0.1, 0.01], [0.14, 0.18, 0.03], [0.1, 0.07, -0.01]],
+  [[0.085, 0.08, 0.01], [0.15, 0.19, -0.03], [0.105, 0.11, -0.015]],
 ];
 /** One torn point hanging -Y from its joint: `w` wide at the cut, tapering to a sharp tip `L` down, the tip set off
  *  `lean` sideways, its two sides bitten in here and there (bites a few centimetres deep: frayed threads alone are
@@ -262,16 +267,19 @@ function tornPoint(L, w, lean, seed) {
     o[4] = y;
   }, true);
 }
-/** The mantle over the shoulders: three short capes one over another (the sheet's layered hood and shoulders), each
+/** The mantle over the shoulders: two capes one over another (the sheet's layered hood and shoulders), each
  *  a shell open at the throat with a scalloped lower edge (soft rounded lobes, `lobes` round it: points read as
  *  feathers), the lowest the widest and longest, over the shoulders and no further (lower, the upper arms swung
  *  through it; wide at its edge so a hanging arm stays inside it) (world idle heights; rx / rz the half
  *  widths, cz the centre's shift, gap the opening at the throat). Each tier starts outside the one under it where
  *  they overlap, so every edge shows. `tear`: how deep its scallops go. */
 export const REF11_MANTLE = [
-  { tear: 0.022, ph: 0, lobes: 7, side: 0.06, rings: [[1.32, 0.312, 0.218, -0.03, 0.12], [1.37, 0.296, 0.208, -0.026, 0.09], [1.43, 0.262, 0.19, -0.02, 0.07]] },
-  { tear: 0.02, ph: 1, lobes: 6, side: 0.045, rings: [[1.36, 0.318, 0.226, -0.026, 0.1], [1.41, 0.288, 0.207, -0.022, 0.08], [1.47, 0.222, 0.166, -0.012, 0.056]] },
-  { tear: 0.018, ph: 2, lobes: 5, rings: [[1.41, 0.3, 0.215, -0.02, 0.085], [1.46, 0.262, 0.19, -0.012, 0.064], [1.495, 0.19, 0.146, -0.004, 0.046], [1.522, 0.12, 0.1, 0, 0.034]] },
+  // the lower tier: under the top one, its edge a little lower, riding up over the arms
+  { tear: 0.016, ph: 0, lobes: 7, side: 0.06, rings: [[1.29, 0.318, 0.205, -0.03, 0.12], [1.34, 0.31, 0.2, -0.028, 0.1], [1.4, 0.28, 0.19, -0.022, 0.08]] },
+  // the top tier: from inside the hood, out along the hood's rim (at its height as wide and as deep, a hair outside)
+  // and down over the shoulders in one long gentle slope: the hood runs on into the mantle (three short tiers
+  // stacked under the rim read as a ruff round the neck, apart from the hood)
+  { tear: 0.014, ph: 2, lobes: 6, side: 0.05, rings: [[1.33, 0.322, 0.214, -0.026, 0.1], [1.38, 0.302, 0.208, -0.024, 0.085], [1.43, 0.262, 0.205, -0.02, 0.07], [1.47, 0.215, 0.168, -0.01, 0.05], [1.52, 0.12, 0.1, 0, 0.034]] },
 ];
 
 function buildCloak(ctx) {

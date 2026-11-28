@@ -2855,6 +2855,9 @@ const STREAM_A = 2.6, STREAM_B = 1.3;
 // a sheet's torn points (_tips): damping ratio, the most angular acceleration they feel (rad/s²), and how far each may
 // swing out / in (rad, + = in toward the wearer) and sideways, and how far they fold in under the sheet in a roll
 const TIP = { z: 0.35, acc: 60, out: 0.6, in: 0.12, side: 0.4, fold: 1.4 };
+// a following panel's wave (anim.js _streamers `follow`): its most (rad, at a run or in a wind), its rate (rad/s), and
+// how far behind the leader it runs per radian round the cloak
+const PANEL_WAVE = { wave: 0.03, rate: 3.4, k: 1.6 };
 // a streamer with `floor` (a head ribbon, a long scarf) keeps its segments' ends this high (m, world)
 // while he rolls or falls: the forward roll puts his crown at the grass
 const STREAM_FLOOR = 0.02;
@@ -5261,16 +5264,25 @@ export class HeroAnimator {
     for (let i = 0; i < r.streamers.length; i++) {
       const S = r.streamers[i], st = this.streamState[i];
       const j0 = S.segs[0];
-      // (`follow`: a panel of one cloak with another, an earlier sheet: it takes that sheet's swing as its own, so the
-      // panels move as one cloth and their overlaps never open)
+      // (`follow`: a panel of one cloak with another, an earlier sheet: it takes that sheet's swing, so the panels move
+      // as one cloth and their overlaps never open. The swing is the leader's away from its rest (a flare out of its
+      // face and a sideways sway), turned round the cloak's curve by `phi` into this panel's own frame: a cloak blown
+      // to his right lifts the left panel out and swings the right one in, as one sheet would, where the leader's
+      // angles copied as they were twisted the panels apart at the hem. And a small wave runs across the panels,
+      // stronger with his speed and the wind: the cloth ripples, its overlaps hold.)
       const Lf = S.follow != null && S.follow < i ? this.streamState[S.follow] : null;
       if (Lf) {
+        const Ls = r.streamers[S.follow], ph = S.phi ?? 0, cp = Math.cos(ph), sp = Math.sin(ph);
+        const xr = -Math.atan(Ls.out ?? STREAM_OUT), vv = Lf.vel ? Math.hypot(Lf.vel.x, Lf.vel.z) : 0;
+        const wk = PANEL_WAVE.wave * Math.min(1, vv / 3 + (Ls.windPush ? Math.hypot(Ls.windPush[0], Ls.windPush[1]) * 3 : 0));
         for (let s = 0; s < 2; s++) {
-          const c = st.segs[s], l = Lf.segs[s];
-          c.x = l.x;
-          c.z = l.z;
+          const c = st.segs[s], l = Lf.segs[s], dx = l.x - xr, dz = l.z;
+          const wv = s ? wk * (Math.sin(this.time * PANEL_WAVE.rate - ph * PANEL_WAVE.k) - Math.sin(this.time * PANEL_WAVE.rate)) : 0;
+          c.x = xr + dz * sp + dx * cp + wv * 0.5;
+          c.z = dz * cp - dx * sp + wv;
           c.vx = l.vx;
           c.vz = l.vz;
+          if (!Number.isFinite(c.x + c.z)) c.x = c.z = 0;
           S.segs[s].rotation.set(c.x, 0, c.z);
         }
         if (S.tips?.length) this._tips(S, st, dt, steps, h, lying, tumble);

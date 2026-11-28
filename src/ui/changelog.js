@@ -27,6 +27,7 @@ export const RELEASES = [
           'The cloak hangs as one smooth drape and shows from every side; short charcoal skirts under it; an open plated hand. Try presence=wisps, sway or aura for his presence.',
           'His free hand stays up in a guard through his one-handed cuts.',
           'The cloak is one connected drape now, always swaying a little in the wind so you see it from the side, and a small wisp circles him, swirling in when he strikes.',
+          'Hood, shoulder cape and cloak flow into each other; the cloak has natural, uneven folds and stays one piece when he runs or turns, rippling with the wind.',
           'Add heroLook=ref11 to the address to try it, or pick Costume 11 in the Lab.',
         ],
       },

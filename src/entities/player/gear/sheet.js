@@ -24,10 +24,13 @@ import { skirtSheet, tatterStrip, foldLines, ribbonCrease, lerp, sheetOffset, sh
  *                  `crease` = the drawn crease's phase (default seed × 0.7)
  *   floor?         rolling or falling, its ends stay over the grass (anim.js; a head ribbon, a long scarf)
  *   pleat? (1), foldK? (1)  the drawn pleats' strength and the folds' depth (a smoother drape below 1)
+ *   irr? (0)       0..1: irregular folds and fold lines (different widths and depths, wandering and fanning down the
+ *                  sheet, a broad billow), as cloth hangs, not even pleats
  *   upper? (true)  false: the upper segment not drawn (a sheet hung under another, only its lower half seen)
  *   stiff?, lagS?  [upper, lower]: the segments' spring stiffness and trail (× anim.js's; a heavy top, a free hem)
- *   follow?        the index (in the outfit's streamers, an earlier one) of a sheet whose swing this one copies: panels
- *                  of one cloak that move as one cloth (anim.js)
+ *   follow?, phi?  the index (in the outfit's streamers, an earlier one) of a sheet whose swing this one takes: panels
+ *                  of one cloak that move as one cloth (anim.js), `phi` (rad, + = his left) how far round the cloak's
+ *                  curve from that sheet this one hangs
  *   seed           the folds' and the tears' seed
  * `mats` = { face, back | null, hem, fade? }: the outer face, the inner face (a BackSide material, or null
  * for a ribbon in a DoubleSide one), the pale hem, the step between them. Returns the streamer record.
@@ -54,10 +57,12 @@ export function hangSheet({ joint, mesh }, parent, d, mats) {
     const pleat = (d0) => (x, y, z, u, gy) => {
       const dd = d0 - gy, w = wAt(dd);
       const f = Math.PI * 2 * nF * (u / w + 0.5 + 0.05 * Math.sin(dd * 8 + ph * 1.7)) + ph + Math.PI;
-      return 0.5 + 0.62 * pk * (Math.sin(f) + 0.3 * Math.sin(f * 2.3 + 1.7)) - 0.9 * Math.max(0, 1 - dd / 0.14);
+      const ir = d.irr ?? 0, g = f + ir * (1.1 * Math.sin((u / w) * 3.3 + dd * 2.1 + ph) + 0.6 * Math.sin(dd * 5.3 - ph));
+      return 0.5 + 0.62 * pk * (Math.sin(g) + 0.3 * Math.sin(g * 2.3 + 1.7) + 0.35 * ir * Math.sin(g * 0.47 + dd * 3)) - 0.9 * Math.max(0, 1 - dd / 0.14);
     };
-    if (d.upper !== false) put(s0, foldLines(skirtSheet(L0, w0, w1, d.wrap, 0.25, 0, seed, [0.004 * fk, 0.018 * fk, nF, ph]), pleat(0)), mats.face);
-    const R1 = d.wrap + 0.25 * L0, fold = [0.018 * fk, 0.04 * fk, nF, ph];
+    const ir = d.irr ?? 0;
+    if (d.upper !== false) put(s0, foldLines(skirtSheet(L0, w0, w1, d.wrap, 0.25, 0, seed, [0.004 * fk, 0.018 * fk, nF, ph, ir]), pleat(0)), mats.face);
+    const R1 = d.wrap + 0.25 * L0, fold = [0.018 * fk, 0.04 * fk, nF, ph, ir];
     // the stretches down the lower segment: the face, the fade steps, the hem
     const fm = mats.fade ? [].concat(mats.fade) : [], ff = d.fadeFrom != null && fm.length ? [].concat(d.fadeFrom).slice(0, fm.length).map((f) => Math.min(f, hf)) : [];
     const tj = ff.length ? d.tear ?? 0.03 : 0, cuts = [0, ...ff, hf, 1], ms = [mats.face, ...fm.slice(0, ff.length), mats.hem];
@@ -73,7 +78,7 @@ export function hangSheet({ joint, mesh }, parent, d, mats) {
     wrap: d.ribbon ? 0.02 : d.wrap,
     floor: !!d.floor,
     inMax: im == null ? undefined : typeof im === 'number' ? [im, im] : im,
-    stiff: d.stiff, lagS: d.lagS, follow: d.follow,
+    stiff: d.stiff, lagS: d.lagS, follow: d.follow, phi: d.phi ?? 0,
   };
 }
 
