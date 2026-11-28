@@ -24,6 +24,9 @@ import { skirtSheet, tatterStrip, foldLines, ribbonCrease, lerp, sheetOffset, sh
  *                  `crease` = the drawn crease's phase (default seed × 0.7)
  *   floor?         rolling or falling, its ends stay over the grass (anim.js; a head ribbon, a long scarf)
  *   pleat? (1), foldK? (1)  the drawn pleats' strength and the folds' depth (a smoother drape below 1)
+ *   edge?          { s: -1 | 1, w: 0..1, mat? }: down that edge of the lower segment (its local -X / +X), a band `w`
+ *                  of its width in `mats.fade` (or the fade's first), above the hem: the worn grey reaching up the
+ *                  sheet's outer edge
  *   irr? (0)       0..1: irregular folds and fold lines (different widths and depths, wandering and fanning down the
  *                  sheet, a broad billow), as cloth hangs, not even pleats
  *   upper? (true)  false: the upper segment not drawn (a sheet hung under another, only its lower half seen)
@@ -67,9 +70,16 @@ export function hangSheet({ joint, mesh }, parent, d, mats) {
     const fm = mats.fade ? [].concat(mats.fade) : [], ff = d.fadeFrom != null && fm.length ? [].concat(d.fadeFrom).slice(0, fm.length).map((f) => Math.min(f, hf)) : [];
     const tj = ff.length ? d.tear ?? 0.03 : 0, cuts = [0, ...ff, hf, 1], ms = [mats.face, ...fm.slice(0, ff.length), mats.hem];
     const jag = (t) => (!tj || t <= 0 || t >= 1 ? 0 : Math.abs(t - hf) < 1e-6 ? tj : 0.014);
+    // (`edge`: the stretches above the hem split across their width, a band down the outer edge in the fade's cloth)
+    const E = d.edge, eM = E ? E.mat ?? fm[0] : null;
+    const bands = E && eM ? (E.s < 0 ? [[0, E.w, eM], [E.w, 1, null]] : [[0, 1 - E.w, null], [1 - E.w, 1, eM]]) : [[0, 1, null]];
     for (let k = 0; k < ms.length; k++) {
       const t0 = Math.max(0, cuts[k]), t1 = Math.min(1, cuts[k + 1]);
-      if (t1 > t0) put(s1, foldLines(skirtSheet(L1, w1, w2, R1, 0.25, 0.008, seed + 7, fold, t0, t1, 0, w1, 0, [jag(t0), jag(t1)]), pleat(L0)), ms[k]);
+      if (!(t1 > t0)) continue;
+      const hem = ms[k] === mats.hem;
+      for (const [b0, b1, bm] of hem ? [[0, 1, null]] : bands) {
+        put(s1, foldLines(skirtSheet(L1, w1, w2, R1, 0.25, 0.008, seed + 7, fold, t0, t1, 0, w1, 0, [jag(t0), jag(t1)], b0 === 0 && b1 === 1 ? null : [b0, b1]), pleat(L0)), bm ?? ms[k]);
+      }
     }
   }
   const im = d.inMax;

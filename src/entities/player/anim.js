@@ -2953,6 +2953,7 @@ const _sf = new THREE.Vector3(), _cf = new THREE.Vector3(); // a `floor` streame
 const _cR = new THREE.Vector3(), _cV = new THREE.Vector3(), _cC = new THREE.Quaternion(), _cA = new THREE.Quaternion();
 const _cS = new THREE.Quaternion(), _cT = new THREE.Quaternion();
 const PAULDRON_FOLLOW = 0.35; // how much of the sword arm's swing the shoulder armour follows
+const _fD = new THREE.Vector3(), _fR = new THREE.Vector3(), _fQ = new THREE.Quaternion(); // (an outfit's `follows`)
 // the charge's updraft (× A.updraft 0..1): extra outward flare of the coat panels and the
 // torn strips (rad), and an upward pull on the hair tips (m of tip displacement)
 const UPDRAFT_COAT = 0.3, UPDRAFT_STRIP = 0.35, UPDRAFT_HAIR = 0.12;
@@ -4110,6 +4111,16 @@ export class HeroAnimator {
     if (this.freeHand) this._wristL(r, p, two, lk);
     // the pauldron rides on the shoulder, following part of the sword arm's swing
     r.pauldron.quaternion.slerpQuaternions(_qId, r.arms.R.upper.quaternion, PAULDRON_FOLLOW);
+    // an outfit's joints that follow part of an arm (model.js `follows`: a shoulder cape's sides): turned `k` of the way
+    // from his arm's hanging line to where the upper arm points now (its swing, never its twist)
+    for (const F of r.follows ?? []) {
+      const up = r.arms[F.arm]?.upper;
+      if (!up || !F.joint) continue;
+      _fD.set(0, -1, 0).applyQuaternion(up.quaternion);
+      _fR.set(F.arm === 'L' ? 0.12 : -0.12, -1, 0).normalize();
+      _fQ.setFromUnitVectors(_fR, _fD);
+      F.joint.quaternion.slerpQuaternions(_qId, _fQ, F.k);
+    }
     this._leg(r.legs.R, p, P.rF, P.rK, P.rFy, P.rFf);
     this._leg(r.legs.L, p, P.lF, P.lK, P.lFy, P.lFf);
 

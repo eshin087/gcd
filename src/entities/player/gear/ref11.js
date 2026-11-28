@@ -219,20 +219,25 @@ function buildSkirt(ctx) {
 // under the rim (its root at the rim's own height and depth, its cone's curve the rim's), the mantle's top tier lies on
 // the rim, and the mantle's lowest edge meets the cloak at his back: hood, mantle and cloak one line. The side sheets
 // are back at their width ("add the removed cloak parts on the left and the right"), on the rim's tighter curve.)
-export const REF11_CLOAK = { y: 0.247, z: -0.215, R: 0.2, side: 0.8 };
-const cloakSheet = (phi, w, seed, { len = [0.51, 0.41], follow } = {}) => {
+// (the eighth pass, the owner: "the cape is too short on the width ... the arms should be partially covered from the
+// width of the cloak and make it a little longer": a flatter, wider curve (radius 0.256 through the rim's back, its
+// centre further forward) so the side sheets pass BEHIND the arms and wrap round their outer side, the cloak's
+// edges out past the arms from behind; 2 cm longer, the lower half swinging in no more than 0.22 rad)
+export const REF11_CLOAK = { y: 0.247, z: -0.215, R: 0.256, side: 0.85 };
+const cloakSheet = (phi, w, seed, { len = [0.53, 0.41], follow, edge } = {}) => {
   const C = REF11_CLOAK, R = phi ? C.R + 0.01 : C.R, cz = C.z + C.R;
   return {
     at: [Math.sin(phi) * R, C.y, cz - Math.cos(phi) * R], ry: Math.PI - phi, w, len, out: 0.03, wrap: R, lag: 0.42, max: 1.35,
-    inMax: [-0.0, 0.3], floor: true, fadeFrom: [0.14], hemFrom: 0.62, tear: 0.014, pleat: 0.55, foldK: 0.6, irr: 1,
-    stiff: [1.35, 0.9], lagS: [0.8, 1.08], follow, phi, seed,
+    inMax: [-0.0, 0.22], floor: true, fadeFrom: [0.06], hemFrom: 0.58, tear: 0.014, pleat: 0.75, foldK: 0.8, irr: 1,
+    stiff: [1.35, 0.9], lagS: [0.8, 1.08], follow, phi, edge, seed,
   };
 };
 export const REF11_SHEETS = [
-  cloakSheet(0, [0.22, 0.36, 0.5], 7),
-  // (the side sheets' lower halves 2 cm shorter: their points make up the length, the hem curving up from the middle)
-  cloakSheet(REF11_CLOAK.side, [0.17, 0.26, 0.34], 13, { len: [0.51, 0.39], follow: 0 }),
-  cloakSheet(-REF11_CLOAK.side, [0.17, 0.26, 0.34], 19, { len: [0.51, 0.39], follow: 0 }),
+  cloakSheet(0, [0.26, 0.42, 0.56], 7),
+  // (the side sheets' lower halves 2 cm shorter: their points make up the length, the hem curving up from the middle;
+  // their outer edges worn grey down the lower half (`edge`: the owner liked the hem's grey "transition and shading")
+  cloakSheet(REF11_CLOAK.side, [0.2, 0.3, 0.38], 13, { len: [0.53, 0.39], follow: 0, edge: { s: -1, w: 0.3 } }),
+  cloakSheet(-REF11_CLOAK.side, [0.2, 0.3, 0.38], 19, { len: [0.53, 0.39], follow: 0, edge: { s: 1, w: 0.3 } }),
 ];
 /** The torn points along each sheet's hem, left to right across it (as REF11_SHEETS): [width, length, lean] in m
  *  (lean: the point's tip set off sideways). The widths fill the hem edge to edge, so the points' sides meet in V
@@ -282,8 +287,54 @@ export const REF11_MANTLE = [
   { tear: 0.014, ph: 2, lobes: 6, side: 0.05, rings: [[1.33, 0.322, 0.214, -0.026, 0.1], [1.38, 0.302, 0.208, -0.024, 0.085], [1.43, 0.262, 0.205, -0.02, 0.07], [1.47, 0.215, 0.168, -0.01, 0.05], [1.52, 0.12, 0.1, 0, 0.034]] },
 ];
 
+/** A PREVIEW for the owner (2026-11-28: "show me a preview of what happens if we make the shoulder cape move with the
+ *  arms"), `?capeArms=1` (`setCapeArms` for tests): the mantle's sides over each shoulder are cut off its middle (with
+ *  an overlap, the sides a hair outside it, so no seam opens) and hung on a joint at that shoulder that follows
+ *  `k` of the arm's swing (model.js `follows`, anim.js): a raised arm lifts the cape over it instead of going through.
+ *  Off by default. */
+export const CAPE_ARMS = { x: 0.1, lap: 0.05, k: 0.8, out: 1.012 };
+let capeArms = (() => {
+  try {
+    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('capeArms') === '1';
+  } catch {
+    return false;
+  }
+})();
+export const capeArmsOn = () => capeArms;
+export function setCapeArms(on) {
+  capeArms = !!on;
+  return capeArms;
+}
+/** The triangles of a (non-indexed) geometry whose centroid passes `keep(cx, cy, cz)`, as a new geometry with every
+ *  attribute kept. */
+function pickTris(g, keep) {
+  const src = g.index ? g.toNonIndexed() : g, P = src.attributes.position, n = P.count / 3, idx = [];
+  for (let t = 0; t < n; t++) {
+    const a = 3 * t;
+    const cx = (P.getX(a) + P.getX(a + 1) + P.getX(a + 2)) / 3, cy = (P.getY(a) + P.getY(a + 1) + P.getY(a + 2)) / 3, cz = (P.getZ(a) + P.getZ(a + 1) + P.getZ(a + 2)) / 3;
+    if (keep(cx, cy, cz)) idx.push(a, a + 1, a + 2);
+  }
+  const out = new src.constructor();
+  for (const name in src.attributes) {
+    const A = src.attributes[name], k = A.itemSize, arr = new A.array.constructor(idx.length * k);
+    idx.forEach((v, i) => {
+      for (let c = 0; c < k; c++) arr[i * k + c] = A.array[v * k + c];
+    });
+    out.setAttribute(name, new A.constructor(arr, k, A.normalized));
+  }
+  return out;
+}
+
 function buildCloak(ctx) {
-  const { chest, M, REST, mesh, joint } = ctx;
+  const { chest, M, REST, mesh, joint, DIM } = ctx;
+  const follows = [];
+  const sides = capeArms
+    ? [-1, 1].map((sd) => {
+      const j = joint(chest, sd * DIM.shoulder[0], DIM.shoulder[1], DIM.shoulder[2]);
+      follows.push({ joint: j, arm: sd < 0 ? 'R' : 'L', k: CAPE_ARMS.k });
+      return { sd, j };
+    })
+    : [];
   const yCh = (h) => h - REST.chest;
   {
     const COLS = 27;
@@ -307,8 +358,22 @@ function buildCloak(ctx) {
         }
       }
       g.computeVertexNormals();
-      mesh(chest, g, M.coat);
-      mesh(chest, g, M.lining);
+      if (sides.length) {
+        // the middle (his back and front) stays on the chest; each side, out past `x` (and an overlap in), on its
+        // shoulder's joint, a hair larger so it lies over the middle where they overlap
+        const C = CAPE_ARMS, mid = pickTris(g, (x) => Math.abs(x) < C.x + C.lap * 0.5);
+        mesh(chest, mid, M.coat);
+        mesh(chest, mid, M.lining);
+        for (const { sd, j } of sides) {
+          const sg = pickTris(g, (x) => sd * x > C.x - C.lap * 0.5);
+          sg.scale(C.out, C.out, C.out).translate(-j.position.x, -j.position.y, -j.position.z);
+          mesh(j, sg, M.coat);
+          mesh(j, sg, M.lining);
+        }
+      } else {
+        mesh(chest, g, M.coat);
+        mesh(chest, g, M.lining);
+      }
     }
     const roll = [
       { y: yCh(1.45), rx: 0.17, rz: 0.15, cz: 0.0, gap: 0.05 },
@@ -347,7 +412,7 @@ function buildCloak(ctx) {
     return S;
   };
   const streamers = REF11_SHEETS.map((d, si) => hang(chest, d, si));
-  return { streamers };
+  return { streamers, follows };
 }
 
 export const REF11_ITEMS = [
@@ -377,11 +442,14 @@ export const REF11_SLASH = Object.freeze({
 });
 
 export const REF11_TINT = {
+  // the cloak's and the hood's black a little lifted, so the back shows its folds and shades (the owner: "have the back
+  // show some shading and folds subtly as well instead of it being just pure black")
+  coat: { fill: [0.15, 0.142, 0.165] },
   shirt: { fill: [0.075, 0.07, 0.1] },
   pants: { fill: [0.12, 0.115, 0.13] },
   // the cloak's dusk step: `collar`, the coat's own ink part, so the art pass draws no line where the black turns
   // to it (a step in another part drew a line across the cloak: another layer's edge)
-  collar: { fill: [0.165, 0.135, 0.23] },
+  collar: { fill: [0.19, 0.16, 0.26] },
   welt: { fill: [0.07, 0.07, 0.08] },
   hem: { fill: [0.27, 0.22, 0.38], ink: [0.5, 0.42, 0.68] },
   spike: { fill: [0.5, 0.52, 0.58], sub: 0.55, spec: [1.3, 22] },

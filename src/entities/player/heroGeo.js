@@ -115,7 +115,7 @@ export function sheetOffset(w, w0, skew = 0) {
 /** A coat-skirt sheet hanging −Y from its joint: width wTop → wBot over `len`, curved around the
  *  hips with a radius that grows down the panel (R0 + flare × depth) so neighbours form a cone.
  *  Local +Z = outward; the front face points out (the lining is the back face). */
-export function skirtSheet(len, wTop, wBot, R0, flare = 0.3, jag = 0, seed = 1, fold = [0, 0, 0], t0 = 0, t1 = 1, skew = 0, w0 = wTop, slant = 0, bJag = 0) {
+export function skirtSheet(len, wTop, wBot, R0, flare = 0.3, jag = 0, seed = 1, fold = [0, 0, 0], t0 = 0, t1 = 1, skew = 0, w0 = wTop, slant = 0, bJag = 0, sr = null) {
   const r = rng(seed);
   const cols = 16, rows = Math.max(3, Math.round(8 * (t1 - t0)));
   const jitter = Array.from({ length: cols + 1 }, () => (r() - 0.5) * jag);
@@ -126,7 +126,9 @@ export function skirtSheet(len, wTop, wBot, R0, flare = 0.3, jag = 0, seed = 1, 
   // side, so the other edge hangs straight (|skew| 1: a front panel's opening) or drifts out a little
   // (|skew| > 1: a tail's vent edge, the vent opens downward) while this one flares out (sheetOffset)
   const ph = fold[3] ?? r() * Math.PI * 2;
-  return gridGeometry(cols, rows, (s, tt, o) => {
+  // `sr` [s0, s1]: build only that share of the width (a band down one edge in another cloth), the same sheet
+  return gridGeometry(cols, rows, (sq, tt, o) => {
+    const s = sr ? sr[0] + (sr[1] - sr[0]) * sq : sq;
     const t = lerp(t0, t1, tt);
     const w = lerp(wTop, wBot, t);
     const u = (s - 0.5) * w + sheetOffset(w, w0, skew);
