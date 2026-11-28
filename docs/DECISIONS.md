@@ -8493,6 +8493,15 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
      ~0.2 m, 3 - 16 cm). Colours: look.js outfit 'd' (navy suit and plates, the gold in the gold-ink `hair`
      part, the blond in `hairTip`). His eyes a dim red until they kindle to the same full glow. 95 drawn meshes
      against 90: more objects, only under the switch, so no seeded fight shifts with it off.
+     SIXTH PASS (the owner: "his cape looks really bad in terms of wave air movement and sometimes the cape
+     goes in front of him"): measured over a seeded 20 s fight in his chest's frame, the hem sat in front of
+     his chest 632 frames of 1200 (up to 1.26 m), its top swung 66° in toward him and 70° to the side, on the
+     ribbons' bouncy springs, and it hinged at its seam. The streamers gained opt-in fields (anim.js
+     `_streamers`; none set = exactly as before, every other cloth untouched): `spring`, `side`, `wob`,
+     `bend`, `ripple`; REF_CAPE sets them with `inMax` [-0.12, 0.25] (its top always out from his back), a
+     heavy cloth's damped springs, a 26° side limit, a 20° bend and a swell running down it; its sheet is
+     built 40 columns across (skirtSheet `cols`; 16 printed the folds as planks) and its upper half laps
+     7 cm over the seam. After: 0 frames in front (the hem at least 7 cm behind his chest), side 0.45 rad.
   3. THE POSES, never the timing (`?halRefMove=a`): the sheets' leg language over the owner's `?halMotion=b` arms.
      (a) The hover: the right knee drawn up, the left hanging, the toes pointed (01 B7, B8), in place of `b`'s long
      hanging legs. (b) The blows (02): through the windup the right knee drawn up high, the left hanging; from the

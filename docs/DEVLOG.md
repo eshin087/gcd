@@ -5,6 +5,18 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
+## 2026-11-28 — Halcyon's cape: it stays behind him and moves as one heavy cloth (ADR-289; `halcyon-ref-look`)
+
+**Owner:** "his cape looks really bad in terms of wave air movement and sometimes the cape goes in front of him".
+
+- **Measured** (a seeded 20 s fight, his chest's frame): the hem in front of his chest 632 frames of 1200, up to
+  1.26 m; the top swung 66° into him, 70° sideways; the ribbons' bouncy springs; a hinge at the seam.
+- **Fixed** with opt-in streamer fields (anim.js `_streamers`: `spring`, `side`, `wob`, `bend`, `ripple`; none set
+  = as before) plus `inMax`, a 40-column sheet (skirtSheet `cols`) and a 7 cm lap over the seam. After: 0 frames
+  in front, side swing 26° at most.
+- **Film:** `docs/art/character-packs-v04/halcyon/implementation/cape-motion-v1.mp4` (before | after, half speed).
+- **Open:** the owner's verdict on the motion.
+
 ## 2026-11-28 — Halcyon's size, print and flight; his super speed (ADR-289, ADR-295; `halcyon-ref-look`)
 
 **Owner:** "add depth, his legs look too long. he doesn't seem to have the ascii look like the main character
