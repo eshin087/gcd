@@ -70,7 +70,11 @@ One hundred and forty-eight pieces of work since 0.4.0:
   (a sheet's `edge` band) and the hem's grey reaching higher; the black lifted a little and the folds deeper, so the
   back shows its folds and shades. *Added (a preview, off by default):* `?capeArms=1`, the shoulder cape's sides on
   joints that follow 80 % of each arm's swing (an outfit's `follows`, anim.js): in the light chain and a run the cape
-  goes into the upper arms on 21 % of frames instead of 42 %. Cloth in the body 2.9 %, 25.5k triangles.
+  goes into the upper arms on 21 % of frames instead of 42 %. Cloth in the body 2.9 %, 25.5k triangles. *Ninth pass:*
+  the cloak's upper half fuller and alive (it read flat and stuck to his back): it stands a little further off his back,
+  its folds deeper from the shoulders down (a sheet's `foldUp`; the lower half's folds start as deep where they meet),
+  its spring softer and trailing more, and the wave across the panels reaches it; the side panels keep their own bound
+  on swinging in toward his legs. Cloth in the body 2.6 %.
 - **gcd's combo polished: a calm cloak, a visible left hand, slashes on the sword's path, a chiburi and a prouder bearing** (2026-11-28, ADR-292). *Fixed:* in the light chain's fifth hit the torn drape on gcd's left upper
   arm stood straight out from his shoulder as both hands took the grip (its pale torn points a wing at shoulder height
   from behind, at its swing limit every finisher); a sheet on an arm now hangs from the shoulder as that arm lifts or

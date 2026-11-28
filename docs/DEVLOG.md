@@ -89,6 +89,12 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
   (cloth in the body 2.9 %, tips under the grass 6 frames: at their bounds), the hero suites, the full `npm test`;
   rest views, run-left and from-behind takes, the cape preview against today's in the chain (21 % of frames in the
   arms against 42 %). Open: the owner's call on the preview; its seams up close.
+- **Ninth pass (same day).** Owner: a side-by-side of the cape preview, a close-up of the attack for the left hand,
+  and a richer, livelier cloak (the top middle flat and stuck). Done: the upper half fuller, deeper-folded, softer, the
+  wave reaching it; the followers' own inward bound. Filmed: the cape fixed against following the arms at the closest
+  zoom from two angles; the combo close up from the front and both sides; posed close-ups of the guard (seen: the
+  guard hand comes up before the chest but its fingers point ahead and palm down, not up as `guard` asks: open for
+  the owner); the upper back before and after. Checked: `looks` (cloth in the body 2.6 %), the full `npm test`.
 
 ---
 

@@ -39,7 +39,9 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [x] Presence picked: the sway and one orbiting wisp, costume 11's own by default
 - [x] Seventh pass: hood, mantle and cloak in one line; the side panels back; irregular folds; the panels' swing turned into their own frames (one sheet in any direction) with a wave across them
 - [x] Eighth pass: wider (over the arms from behind) and a little longer; grey worn edges; a shaded back
+- [x] Ninth pass: the upper cloak fuller, deeper folds, softer and moving
 - [ ] The owner's call on `?capeArms=1` (the shoulder cape following the arms)
+- [ ] The owner's review of the guard hand (its fingers point ahead and palm down, not up)
 - [ ] The owner's verdict on the preview; if picked, it becomes the default loadout
 ## M1.5 — Look pass from the v0.2 review
 - [x] Calm, world-anchored v0.1-style grass (no swimming ground)

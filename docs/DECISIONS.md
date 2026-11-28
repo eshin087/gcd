@@ -8271,6 +8271,13 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
   mantle's sides off its middle (with an overlap) onto joints at the shoulders that follow 80 % of each arm's swing
   (model.js `follows`, anim.js: the arm's line from hanging, never its twist): the cape in the upper arms on 21 % of
   frames (42 % fixed); the cut edges show as jagged seams up close. Off by default, for the owner's call.
+- **Ninth pass (the owner: "I want the cloak to feel more rich and dynamic. The top middle seems flat and no movement
+  and stuck to the player"; and a side-by-side of the cape preview, a close-up of the attack for the left hand):** the
+  upper half: `out` 0.06 (0.03), `foldUp` 2.4 (a sheet's upper folds that much deeper, twice at the root; the lower's
+  folds start as deep, or a step shows where they meet), `stiff` [1.15, 0.88] and `lagS` [0.92, 1.08] (1.0 / 1.1 put the
+  cloth in the body on 3.4 % of frames), the panel wave on the upper segments at half its size. Found on the way: a
+  following panel took its turned swing without its own `inMax`, so in the chain the right panel could swing into the
+  thigh; anim.js now holds it to its own bound (cloth in the body 2.6 %).
 
 ## ADR-292 — gcd's light combo polished: the cloak held calm, the left hand in sight, the ending slash on the sword's path, a chiburi and a prouder bearing (2026-11-28)
 
