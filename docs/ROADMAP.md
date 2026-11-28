@@ -34,6 +34,7 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [x] Third pass after the "Layered Wanderer / Alternative 13" sheet: silver only on the gauntlets (boots, belt, clasp), a tiered mantle, plain tunic skirts, one wide cloak through two dusk steps, gold hair, a gauntlet fist
 - [x] Fourth pass: one cone for the cloak (smooth from behind, seen from the side and front), scalloped mantle, a softer hem, short charcoal skirts, an open gauntlet hand
 - [x] `?presence=wisps|sway|aura` for costume 11 (presence.js, integ `presence`), off by default
+- [x] Fifth pass: the hem torn into broad uneven points on springs of their own, two sections under the cloak, a heavier top and a freer hem; combo A's free hand in a guard
 - [ ] The owner's pick of a presence (or none)
 - [ ] The owner's verdict on the preview; if picked, it becomes the default loadout
 ## M1.5 — Look pass from the v0.2 review

@@ -54,6 +54,19 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
   wisps / sway / aura behind `?presence=` (the Lab's row), off by default. Checked: `looks` (cloth in the body
   0.6 %, hand near 1.5 %, 24.9k triangles, 19 draws), `presence`, `heropolish`, `offhand`, `heroidles`, the full
   `npm test`; close-ups, a turnaround, films of the combo and of the presences. Open: the owner's presence pick.
+- **Fifth pass (same day).** Owner's brief: a more tattered cloak, an irregular hem of broad points with uneven V
+  gaps, layers under it that separate in motion with different delays, a heavier top and a freer bottom, the worn
+  grey carried onto the points; rear and side views at rest and full-speed clips of running, stopping and turning;
+  and the left hand in a guard in the one-handed attacks. Done: `REF11_POINTS` + `tornPoint` + anim.js `_tips` (each
+  point a damped pendulum on the hem, folding in a roll); `stiff` / `lagS` per sheet and segment; two under
+  sections hung from the middle sheet (from the chest they swung into the thighs: 6.8 % in the body); shorter lower
+  halves where the points carry the length (a crouching roll put the tips under the grass); `offHand.js` `guard` as
+  combo A's hand. Checked: `looks` (cloth in the body 2.6 %, hand near 1.8 %, tips under the grass 6 frames, 26.4k
+  triangles: all at their bounds), `presence`, `heropolish`, `offhand`, `heroidles`, `combos`, the full `npm test`;
+  rest views, full-speed run/stop, turn and toward-camera takes at the closest gameplay zoom beside the last
+  preview, the guard through the combo. Open: the owner's verdict; at the game camera the layers read as a busier
+  torn edge more than as separate sheets (the figure is ~200 px tall); this outfit has no headroom left in its
+  bounds for more cloth.
 
 ---
 

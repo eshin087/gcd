@@ -40,7 +40,15 @@ One hundred and forty-eight pieces of work since 0.4.0:
   `?presence=wisps|sway|aura` (the Lab's `presence` row; `src/entities/player/presence.js`), for costume 11: faint
   lavender letters drifting off the cloak's hem on the wind; a heavy cloak swelling slowly and pushed by the wind;
   a dark-violet pulse of tiny letters on heavy hits and the chain's finisher. Cloth in the body 0.6 %, the free hand
-  near a sheet 1.5 %, 24.9k triangles, 19 draws.
+  near a sheet 1.5 %, 24.9k triangles, 19 draws. *Fifth pass, a tattered cloak:* the hem is cut into broad torn
+  points of different widths and lengths (a few long tapered ones among short torn edges, uneven V gaps between
+  them, bitten edges, in the worn lavender), each on a small spring of its own that trails the cloak and settles
+  back (anim.js `_tips`; they fold in under the cloak in a roll); two narrower sections hang under the middle of the
+  cloak, a little longer, slipping out of step with it in a run or a turn; the upper cloak stiffer and trailing
+  less, the lower halves freer, each sheet a little differently (a sheet's `stiff` / `lagS`); the side sheets' lower
+  halves shorter, so the hem curves up from the middle. *Changed:* combo A's free hand is held up in a guard before
+  his chest through the one-handed cuts (`?offhand=guard`, the default now; `out` the counterweight before it).
+  Cloth in the body 2.6 %, the free hand near a sheet 1.8 %, 26.4k triangles, 19 draws.
 - **gcd's combo polished: a calm cloak, a visible left hand, slashes on the sword's path, a chiburi and a prouder bearing** (2026-11-28, ADR-292). *Fixed:* in the light chain's fifth hit the torn drape on gcd's left upper
   arm stood straight out from his shoulder as both hands took the grip (its pale torn points a wing at shoulder height
   from behind, at its swing limit every finisher); a sheet on an arm now hangs from the shoulder as that arm lifts or

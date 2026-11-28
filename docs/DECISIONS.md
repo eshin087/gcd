@@ -8213,6 +8213,24 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
   `?presence=` for a look with `presence: true` (costume 11), off by default: wisps and the aura print in the
   living world's tiny letters (a LetterBatch, a seeded stream, the wind), the sway sets the streamers' `breeze`
   and a new `windPush` (anim.js) and takes them off again. Test: integ `presence`.
+- **Fifth pass, the tattered cloak (the owner's brief: an irregular hem of broad triangular points of different
+  lengths and widths with uneven V gaps, a few long tapered points among short tears, the upper back continuous over
+  the belt, a few overlapping sections beneath, offset in length, separating with different delays in a run or a
+  turn and settling back, a heavier top and a freer bottom, glimpses of the lining, no wide fan, the existing
+  springs; the worn grey kept and carried onto the points; cuts big enough for the game camera; and the left hand
+  in a guard in the one-handed attacks):** the points are hand-laid per sheet (`REF11_POINTS`: width, length, lean;
+  widths filling the hem so the V gaps fall where neighbours meet), drawn by `tornPoint` (a tapering triangle, its
+  sides bitten a few centimetres deep), each on a joint at the hem that anim.js `_tips` swings as a damped pendulum
+  driven by the lower segment's angular acceleration (its own spring by its length), folded in under the sheet as
+  he tumbles. The streamer springs take a sheet's `stiff` / `lagS` per segment (not while tumbling, where the floor
+  bound must lift a free hem as fast as before). The two under sections (`REF11_UNDER`) hang from the middle sheet's
+  upper segment, not the chest: hung from the chest inside the cloak they swung into the thighs (6.8 % of frames).
+  The side sheets' lower halves are 4 cm shorter and the middle's 2 cm, their points making up the length, so a
+  crouching roll keeps the points off the grass (the looks bound: 6 frames). The reach the floor bound and the
+  tests see includes a share of the points (`S.ext`, shortening as they fold). The guard: `offHand.js` `guard`
+  (the open hand before the chest, fingers up, palm to the foe, elbow down), combo A's hand. Measured: cloth in the
+  body 2.6 % (bound 3 %), the hand near a sheet 1.8 % (2 %), the tips under the grass 6 frames (6), 26.4k
+  triangles (27k): this outfit is at its bounds.
 
 ## ADR-292 — gcd's light combo polished: the cloak held calm, the left hand in sight, the ending slash on the sword's path, a chiburi and a prouder bearing (2026-11-28)
 
