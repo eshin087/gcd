@@ -21,9 +21,9 @@ import { dressOf, at } from './look.js';
 // fight, is untouched).
 
 /** The head drawn smaller than the rig's (its meshes only). */
-const HEAD_K = 0.86;
+const HEAD_K = 0.95;
 /** Slimmer limbs than the rig's athletic build (the sheets' long, lean man): radius multipliers. */
-const SLIM = { arm: 0.8, leg: 0.84 };
+const SLIM = { arm: 0.9, leg: 0.96 };
 
 const ySp = (h) => h - 1.035; // world idle height → spine space
 const yPv = (h) => h - 0.955; // → pelvis space
@@ -282,10 +282,12 @@ function buildWaist(ctx) {
 /** ONE CLOTH (the sheets draw one soft red mass behind him, never a fan of panels): a single wide sheet
  *  curved round his back from clasp to clasp (`w`: its width at the top, the knee, the hem; `wrap`: the
  *  curve's radius at the top, `flare` its growth down the cape), long (to the heels: ~1.3 m), on one spring,
- *  so the whole cape swings as one; heavy (`lag` < 1, `max`: it trails ~50° back at most in a blow). */
+ *  so the whole cape swings as one; heavy (`lag` < 1, `max`: it trails ~50° back at most in a blow); DEPTH
+ *  (the owner: "add depth"): it bells out behind him (`flare`), hung off his back (`out`), in deep folds
+ *  (`fold`: [top, bottom] amplitude m of its upper and lower segment, one fold per ~0.2 m). */
 export const REF_CAPE = {
   lag: 1.0, max: 1.15, breeze: [0.08, 1.2],
-  sheets: [{ at: [0, 0.23, -0.13], ry: Math.PI, w: [0.58, 0.84, 1.08], len: [0.62, 0.72], out: 0.24, wrap: 0.24, flare: 0.4, seed: 5 }],
+  sheets: [{ at: [0, 0.23, -0.13], ry: Math.PI, w: [0.58, 0.84, 1.08], len: [0.62, 0.72], out: 0.2, wrap: 0.24, flare: 0.5, seed: 5, fold: [[0.03, 0.08], [0.09, 0.16]] }],
 };
 const TORN = new Set([0]);
 
@@ -308,13 +310,13 @@ function buildCape(ctx) {
     base.rotation.y = d.ry;
     const [w0, w1, w2] = d.w, [L0, L1] = d.len;
     // few, deep folds: the heavy cloth of the sheets (one wave per ~0.24 m)
-    const nF = Math.max(1, Math.round(w2 / 0.24)) + 0.5, ph = i * 1.9 + 0.4, fl = d.flare ?? 0.12;
+    const nF = Math.max(1, Math.round(w2 / 0.2)) + 0.5, ph = i * 1.9 + 0.4, fl = d.flare ?? 0.12;
     const s0 = joint(base);
-    const g0 = sub(skirtSheet(L0, w0, w1, d.wrap, fl, 0, d.seed, [0.015, 0.045, nF, ph]), 0);
+    const g0 = sub(skirtSheet(L0, w0, w1, d.wrap, fl, 0, d.seed, [...(d.fold?.[0] ?? [0.015, 0.045]), nF, ph]), 0);
     mesh(s0, g0, M.coat);
     mesh(s0, g0, M.lining);
     const s1 = joint(s0, 0, -L0, 0);
-    const R1 = d.wrap + fl * L0, fold = [0.045, 0.08, nF, ph];
+    const R1 = d.wrap + fl * L0, fold = [...(d.fold?.[1] ?? [0.045, 0.08]), nF, ph];
     const g1 = sub(skirtSheet(L1, w1, w2, R1, fl, 0.02, d.seed + 7, fold, 0, 0.7), 0);
     mesh(s1, g1, M.coat);
     mesh(s1, g1, M.lining);

@@ -143,14 +143,17 @@ export const HAL_BRIGHT = {
 /** The anchor's own print (`?halRef=a`): the fill each part keeps (linear, before the key light) and its ink
  *  lines' colour, so he reads solid as on the sheets: a navy suit, navy-blue plates, gold, a crimson cape,
  *  the blond, the skin. */
+/** 0: his materials go through the bosses' print (ADR-194, the lit letters); 1: their own flat fill. */
+export const HAL_OWN_PRINT = 0;
+
 export const HAL_OWN = {
   pants: { fill: [0.07, 0.1, 0.34], ink: [0.3, 0.38, 0.8] },
   armor: { fill: [0.11, 0.15, 0.48], ink: [0.55, 0.65, 1.1] },
   collar: { fill: [0.07, 0.1, 0.34], ink: [0.3, 0.38, 0.8] },
   hair: { fill: [0.75, 0.48, 0.08], ink: [1.1, 0.75, 0.2] },
   hairTip: { fill: [1.0, 0.72, 0.3], ink: [1.2, 0.9, 0.45] },
-  coat: { fill: [1.0, 0.07, 0.06], ink: [1.0, 0.14, 0.1], outline: 0.12 },
-  lining: { fill: [0.95, 0.06, 0.05], ink: [1.0, 0.14, 0.1], outline: 0.12 },
+  coat: { fill: [1.0, 0.07, 0.06], ink: [1.0, 0.14, 0.1], outline: 0.12, own: 0.5 },
+  lining: { fill: [0.95, 0.06, 0.05], ink: [1.0, 0.14, 0.1], outline: 0.12, own: 0.5 },
   skin: { fill: [0.4, 0.21, 0.15], ink: [0.6, 0.34, 0.24] },
 };
 /** ?halCape=1 and up: the cape's own rim (the cool moonlit edge turned the red pink) and the lift. */
@@ -183,7 +186,9 @@ export function tintHalcyon(M) {
     for (const k in HAL_OWN) {
       const u = M[k]?.uniforms;
       if (!u) continue;
-      if (u.uArtOwn) u.uArtOwn.value = 1;
+      // (HAL_OWN_PRINT: printed through the bosses' lit-letter print like every boss and the hero, in his
+      // own colours; 1 opts him out of it, the flat solid print the owner turned down)
+      if (u.uArtOwn) u.uArtOwn.value = HAL_OWN[k].own ?? HAL_OWN_PRINT;
       u.uArtFill?.value.setRGB(...HAL_OWN[k].fill);
       if (HAL_OWN[k].ink) u.uInk?.value.setRGB(...HAL_OWN[k].ink);
       if (HAL_OWN[k].outline != null && u.uOutline) u.uOutline.value = HAL_OWN[k].outline;

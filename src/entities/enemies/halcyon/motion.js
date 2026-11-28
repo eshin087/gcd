@@ -110,6 +110,8 @@ export const halLimbsOn = () => lookOf('halMotion', '0') === 'b';
 //   4. WHAT HE HOLDS (terrain.js): the car on his right palm (03 row 4), the statue's arm thrown from his
 //      right hand (03 row 7).
 export const halRefMoveOn = () => lookOf('halRefMove', '0') !== '0';
+/** (ADR-295) `?halZip=a`: super speed (TUNING.zip; lookSwitch PENDING, '0' as today). */
+export const halZipOn = () => lookOf('halZip', '0') !== '0';
 
 /** The reactions he takes in the air (the hover): their keys flown. */
 export const HOVER_REACT = Object.freeze(['ward', 'wardR', 'wardHigh', 'clash', 'deflect', 'wardHold', 'flinch', 'backstep', 'sidestep', 'lock']);
@@ -149,7 +151,7 @@ function refLegs(p, beat, strike) {
  *  boxer's guard, the knuckles forward; the striking hand there too before its windup and once it has
  *  come back (`u` past REF_GUARD.back); a punch leans the body into it. Hand offsets from the shoulder,
  *  body axes (limbs.js aimHand). Poses only: no key time moves. */
-const REF_GUARD = { rH: [0.11, 0.04, 0.24], lH: [-0.11, 0.04, 0.24], rP: [-0.9, -0.3, -0.5], lP: [0.9, -0.3, -0.5], back: 1.6, lean: 0.18 };
+const REF_GUARD = { rH: [0.11, 0.04, 0.24], lH: [-0.11, 0.04, 0.24], rP: [-0.9, -0.3, -0.5], lP: [0.9, -0.3, -0.5], back: 1.6, lean: 0.08 };
 function refArms(p, beat, u) {
   const o = { ...p };
   const kick = beat.mo?.fam === 'kick';

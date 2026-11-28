@@ -19,6 +19,15 @@ export const RELEASES = [
     entries: [
       {
         date: '2026-11-28',
+        title: "Halcyon's super speed, to try",
+        notes: [
+          'Halcyon can now zip between his attacks about three times as fast, flying up over the street when he dashes at you from afar.',
+          'At speed he flies like a flier, body forward, one fist out and his legs stretched behind him. His attacks and their warnings are the same.',
+          'Add halZip=a to the address to try it.',
+        ],
+      },
+      {
+        date: '2026-11-28',
         title: 'Halcyon after the reference pack, to try',
         notes: [
           'Halcyon rebuilt after his reference sheets, to try before it becomes his own: a tall build in navy armour plates edged in gold, blond hair, bare hands, gold-capped boots and a crimson cape to his heels.',
