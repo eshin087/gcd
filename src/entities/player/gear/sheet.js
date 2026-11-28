@@ -26,6 +26,8 @@ import { skirtSheet, tatterStrip, foldLines, ribbonCrease, lerp, sheetOffset, sh
  *   pleat? (1), foldK? (1)  the drawn pleats' strength and the folds' depth (a smoother drape below 1)
  *   upper? (true)  false: the upper segment not drawn (a sheet hung under another, only its lower half seen)
  *   stiff?, lagS?  [upper, lower]: the segments' spring stiffness and trail (× anim.js's; a heavy top, a free hem)
+ *   follow?        the index (in the outfit's streamers, an earlier one) of a sheet whose swing this one copies: panels
+ *                  of one cloak that move as one cloth (anim.js)
  *   seed           the folds' and the tears' seed
  * `mats` = { face, back | null, hem, fade? }: the outer face, the inner face (a BackSide material, or null
  * for a ribbon in a DoubleSide one), the pale hem, the step between them. Returns the streamer record.
@@ -71,7 +73,7 @@ export function hangSheet({ joint, mesh }, parent, d, mats) {
     wrap: d.ribbon ? 0.02 : d.wrap,
     floor: !!d.floor,
     inMax: im == null ? undefined : typeof im === 'number' ? [im, im] : im,
-    stiff: d.stiff, lagS: d.lagS,
+    stiff: d.stiff, lagS: d.lagS, follow: d.follow,
   };
 }
 

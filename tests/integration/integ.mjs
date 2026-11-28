@@ -6487,12 +6487,12 @@ async function scenarioOffHand() {
 // (the old `enemy` place hung it END.ahead out), its ends finite and its length within SWEEP.len. (d) the bearing: standing at
 // ease the head is lifted (hdX lower than with `?bearing=0`).
 // ================================================================== scenario: an outfit's presence (?presence=)
-// presence.js (ADR-291's fourth pass): wisps / sway / aura, only for a look that asks (costume 11). Each mode run
-// through the light chain to its finisher and a still beat: wisps spawn letters off the cloak's hem, the aura fires
-// one pulse on the finisher, the sway hangs a breeze and a wind push on the cloak's streamers (and takes them off
-// again), and nothing is built or spawned while off or on a look that does not ask; the rig stays finite.
+// presence.js (ADR-291): sway / wisp / wisps / aura, only for a look that asks (costume 11: its own, `look`, the
+// sway and one wisp). Each run through the light chain to its finisher and a still beat: the sway hangs a breeze and a
+// wind push on the cloak's streamers, the wisp draws itself every frame, the wisps spawn letters off the hem, the aura
+// fires one pulse on the finisher; nothing is built or drawn while off or on a look that does not ask; the rig finite.
 async function scenarioPresence() {
-  out('\n== scenario PRESENCE (an outfit\'s presence: ?presence=wisps|sway|aura, costume 11 only: presence.js) ==');
+  out('\n== scenario PRESENCE (an outfit\'s presence: ?presence=look|off|sway|wisp|wisps|aura, costume 11 only: presence.js) ==');
   const PR = await imp('src/entities/player/presence.js');
   const m0 = PR.presenceMode();
   let last = null;
@@ -6515,20 +6515,23 @@ async function scenarioPresence() {
       }
     }
     const P = p.presence;
-    return { spawned: P.spawned, pulses: P.pulses, built: !!P.lb, sway, bad, mode: P.mode() };
+    return { spawned: P.spawned, pulses: P.pulses, built: !!P.lb, sway, bad, mode: P.mode(), wisp: P.wispFrames, wp: P.wp };
   };
   try {
     const r = {};
     for (const m of PR.PRESENCE_IDS) r[m] = run('ref11', m);
-    const other = run('shroud', 'aura');
-    for (const m of PR.PRESENCE_IDS) out(`   ref11 ${m}: ${r[m].spawned} letters, ${r[m].pulses} pulses, sway frames ${r[m].sway}, built ${r[m].built}, bad ${r[m].bad}`);
-    out(`   shroud with ?presence=aura: ${other.spawned} letters, ${other.pulses} pulses, built ${other.built}`);
-    assert(PR.PRESENCE_IDS.join() === 'off,wisps,sway,aura' && r.off.mode === 'off' && !r.off.built && r.off.spawned === 0 && r.off.sway === 0,
-      `off: nothing built, nothing spawned, no sway (${r.off.spawned} letters, built ${r.off.built})`);
+    const other = run('shroud', 'look'), other2 = run('shroud', 'aura');
+    for (const m of PR.PRESENCE_IDS) out(`   ref11 ${m} (${r[m].mode}): ${r[m].spawned} letters, ${r[m].pulses} pulses, sway frames ${r[m].sway}, wisp frames ${r[m].wisp}, built ${r[m].built}, bad ${r[m].bad}`);
+    out(`   shroud: ${other.spawned + other2.spawned} letters, ${other.wisp + other2.wisp} wisp frames, built ${other.built || other2.built}`);
+    assert(PR.PRESENCE_IDS.join() === 'look,off,sway,wisp,wisps,aura' && r.look.mode === 'sway+wisp' && r.look.sway > 0 && r.look.wisp > 100 && r.look.spawned === 0,
+      `costume 11's own (look): the sway and the wisp (${r.look.mode}; ${r.look.sway} sway frames, ${r.look.wisp} wisp frames)`);
+    assert(r.off.mode === 'off' && !r.off.built && r.off.spawned === 0 && r.off.sway === 0 && r.off.wisp === 0,
+      `off: nothing built, nothing drawn, no sway (${r.off.spawned} letters, built ${r.off.built})`);
+    assert(r.wisp.wisp > 100 && r.wisp.sway === 0 && r.wisp.wp.on && Math.hypot(r.wisp.wp.x, r.wisp.wp.z) < 1e4, `wisp: drawn every frame (${r.wisp.wisp}), no sway`);
     assert(r.wisps.spawned > 40 && r.wisps.pulses === 0 && r.wisps.sway === 0, `wisps: letters drift off the hem (${r.wisps.spawned} > 40), no pulse, no sway`);
     assert(r.aura.pulses === 1 && r.aura.spawned > 40 && r.aura.sway === 0, `aura: one pulse on the chain's finisher (${r.aura.pulses}), ${r.aura.spawned} letters`);
     assert(r.sway.sway > 0 && r.sway.spawned === 0 && !r.sway.built, `sway: the cloak's streamers take the breeze and the wind (${r.sway.sway} frames), no letters`);
-    assert(other.mode === 'off' && other.spawned === 0 && !other.built, `a look that does not ask (today's): ?presence= does nothing (${other.spawned} letters)`);
+    assert([other, other2].every((o) => o.mode === 'off' && o.spawned === 0 && o.wisp === 0 && !o.built), `a look that does not ask (today's): nothing, whatever ?presence= says`);
     assert(Object.values(r).every((x) => x.bad === 0), 'the cloak finite in every mode');
   } finally {
     PR.setPresence(m0);

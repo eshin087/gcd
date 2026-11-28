@@ -5261,6 +5261,21 @@ export class HeroAnimator {
     for (let i = 0; i < r.streamers.length; i++) {
       const S = r.streamers[i], st = this.streamState[i];
       const j0 = S.segs[0];
+      // (`follow`: a panel of one cloak with another, an earlier sheet: it takes that sheet's swing as its own, so the
+      // panels move as one cloth and their overlaps never open)
+      const Lf = S.follow != null && S.follow < i ? this.streamState[S.follow] : null;
+      if (Lf) {
+        for (let s = 0; s < 2; s++) {
+          const c = st.segs[s], l = Lf.segs[s];
+          c.x = l.x;
+          c.z = l.z;
+          c.vx = l.vx;
+          c.vz = l.vz;
+          S.segs[s].rotation.set(c.x, 0, c.z);
+        }
+        if (S.tips?.length) this._tips(S, st, dt, steps, h, lying, tumble);
+        continue;
+      }
       const calmS = calm && !!S.calm;
       if (S.arm && st.rest) {
         // a sheet on an arm: carried by the chest as the arm lifts off hanging (the build's turn on the arm,
