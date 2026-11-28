@@ -38,6 +38,8 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [x] Sixth pass: one connected cloak (the side panels follow the middle), narrower, joined under the mantle; the mantle off the arms
 - [x] Presence picked: the sway and one orbiting wisp, costume 11's own by default
 - [x] Seventh pass: hood, mantle and cloak in one line; the side panels back; irregular folds; the panels' swing turned into their own frames (one sheet in any direction) with a wave across them
+- [x] Eighth pass: wider (over the arms from behind) and a little longer; grey worn edges; a shaded back
+- [ ] The owner's call on `?capeArms=1` (the shoulder cape following the arms)
 - [ ] The owner's verdict on the preview; if picked, it becomes the default loadout
 ## M1.5 — Look pass from the v0.2 review
 - [x] Calm, world-anchored v0.1-style grass (no swimming ground)

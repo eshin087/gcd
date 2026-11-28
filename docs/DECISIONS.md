@@ -8259,6 +8259,18 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
   running left, right and turning, their edges stay within 3 cm of their rest distance (12 - 15 cm apart before). A
   small wave (`PANEL_WAVE`) runs across the followers, its size with his speed and the wind. Measured: cloth in the
   body 2.6 %, the hand near a sheet 0.1 %, the tips under the grass 3 frames, 24.7k triangles.
+- **Eighth pass (the owner: the cape too narrow, "the arms should be partially covered from the width of the cloak",
+  a little longer, the grey "transition and shading" at the edges they liked, the back shaded and folded instead of
+  pure black; and a preview of the shoulder cape moving with the arms):** the cloak's cone is flatter (radius 0.256
+  through the rim's back, the centre further forward), so the side sheets pass behind the arms and wrap round their
+  outer side; the sheets wider; 2 cm longer in the upper half only (4 cm longer, or the lower half allowed to swing
+  in further, put the tips under the grass in a crouching roll or the right panel into the thigh in the chain: the
+  bounds 6 frames and 3 %); the lower half's inward swing capped at 0.22 rad. A sheet's `edge` band (`skirtSheet`'s
+  `sr`, a share of the width) wears the side panels' outer edges grey down the lower half; the fade starts higher; this
+  rig's `coat` is lifted to 0.15 and the folds deepened (`pleat` 0.75, `foldK` 0.8). The preview: `?capeArms=1` cuts the
+  mantle's sides off its middle (with an overlap) onto joints at the shoulders that follow 80 % of each arm's swing
+  (model.js `follows`, anim.js: the arm's line from hanging, never its twist): the cape in the upper arms on 21 % of
+  frames (42 % fixed); the cut edges show as jagged seams up close. Off by default, for the owner's call.
 
 ## ADR-292 — gcd's light combo polished: the cloak held calm, the left hand in sight, the ending slash on the sword's path, a chiburi and a prouder bearing (2026-11-28)
 

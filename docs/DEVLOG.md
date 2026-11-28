@@ -83,6 +83,12 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
   0.1 %), `presence`, the hero suites, the full `npm test`; the rim and the gaps measured, rest views, full-speed
   run-left, turn and idle-from-the-side takes beside the last preview. Open: the raised sword arm through the mantle
   (753 of 1479 frames, today's look 756).
+- **Eighth pass (same day).** Owner: wider (the arms partly covered), a little longer, grey worn edges, a shaded back;
+  a preview of the cape moving with the arms. Done: a flatter, wider cone behind the arms; 2 cm longer (4 cm broke the
+  roll and thigh bounds); `edge` bands; a lifted coat and deeper folds; `?capeArms=1` (`follows`). Checked: `looks`
+  (cloth in the body 2.9 %, tips under the grass 6 frames: at their bounds), the hero suites, the full `npm test`;
+  rest views, run-left and from-behind takes, the cape preview against today's in the chain (21 % of frames in the
+  arms against 42 %). Open: the owner's call on the preview; its seams up close.
 
 ---
 
