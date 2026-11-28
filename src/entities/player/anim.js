@@ -2852,6 +2852,9 @@ const STRIP_A = [-1.5, 0.8], STRIP_B = 0.8, STRIP_FLOOR = 0.03;
 // sleeve streamers: two-segment springs that stream back almost horizontally when running
 const STREAM_K = [55, 40], STREAM_C = [6, 4.5], STREAM_LAG = [0.3, 0.4], STREAM_OUT = 0.36;
 const STREAM_A = 2.6, STREAM_B = 1.3;
+// a sheet's torn points (_tips): damping ratio, the most angular acceleration they feel (rad/s²), and how far each may
+// swing out / in (rad, + = in toward the wearer) and sideways, and how far they fold in under the sheet in a roll
+const TIP = { z: 0.35, acc: 60, out: 0.6, in: 0.12, side: 0.4, fold: 1.4 };
 // a streamer with `floor` (a head ribbon, a long scarf) keeps its segments' ends this high (m, world)
 // while he rolls or falls: the forward roll puts his crown at the grass
 const STREAM_FLOOR = 0.02;
@@ -5321,7 +5324,7 @@ export class HeroAnimator {
       if (fl) _sf.copy(_w);
       for (let s = 0; s < 2; s++) {
         const c = st.segs[s], j = S.segs[s];
-        const lag = STREAM_LAG[s] * lg * (1 + 0.08 * sp);
+        const lag = STREAM_LAG[s] * lg * (1 + 0.08 * sp) * (tumble > 0 ? 1 : S.lagS?.[s] ?? 1); // (`lagS`: a sheet's own trail per segment; not tumbling)
         const wob = (0.08 + 0.12 * Math.min(1, sp / 4) + 0.1 * bw) * Math.sin(ph + s * 1.4);
         // (`windPush` [x, z]: the wind on a heavy cloak's hem, more on the lower segment; presence.js sets it)
         const wp = S.windPush, wk = wp ? (s ? 1 : 0.4) * bwAll : 0;
@@ -5349,7 +5352,9 @@ export class HeroAnimator {
         if (lying) tA = this._layFlat(tA, S.len[s], mA);
         else if (fl) tA = this._offFloor(tA, S.len[s] * ws, lo, hi);
         const tB = clamp(Math.asin(clamp(_v.x, -1, 1)), -STREAM_B, STREAM_B);
-        const K = STREAM_K[s], Cd = STREAM_C[s];
+        // (`stiff`: a sheet's own stiffness per segment, the damping kept in step: a heavy top, a free hem; in a roll or a
+        // fall as any sheet, so the floor bound lifts a free hem off the grass as fast as before)
+        const sk = tumble > 0 ? 1 : S.stiff?.[s] ?? 1, K = STREAM_K[s] * sk, Cd = STREAM_C[s] * Math.sqrt(sk);
         for (let n = 0; n < steps; n++) {
           c.vx += (K * (tA - c.x) - Cd * c.vx) * h;
           c.vz += (K * (tB - c.z) - Cd * c.vz) * h;
@@ -5394,8 +5399,45 @@ export class HeroAnimator {
         _so.add(_cq.set(0, -S.len[s], 0).applyQuaternion(_q0)); // the next segment's root
         if (fl) _sf.add(_cf.set(0, -S.len[s] * ws, 0).applyQuaternion(_q0));
       }
+      if (S.tips?.length) this._tips(S, st, dt, steps, h, lying, tumble);
     }
     this.streamInit = true;
+  }
+
+  /** A sheet's torn points (`S.tips`: joints on its lower segment, gear/ref11.js): each a small damped pendulum
+   *  carried by the segment, swung the other way by the segment's own swing as it speeds up or slows (its angular
+   *  acceleration, × the point's `g`), its own spring `k`, so the points trail the hem by different delays and
+   *  settle back in line. Rolling or falling they fold in under the sheet (`TIP.fold` × how far he tumbles) and the
+   *  sheet's reach (`S.len[1]`, the floor bound's) shortens by their share (`S.ext`); lying, they hang in line. */
+  _tips(S, st, dt, steps, h, lying, tumble) {
+    const tf = Math.min(1, 2 * tumble); // (folded by halfway into a tumble: a roll's ground comes early)
+    if (S.ext > 0 && S.len0 > 0) S.len[1] = S.len0 + S.ext * (1 - tf);
+    const still = lying, x0 = lying ? 0 : TIP.fold * tf, hi = TIP.in + x0;
+    const c = st.segs[1];
+    st.tp ??= [c.vx, c.vz];
+    const ax = dt > 1e-4 ? clamp((c.vx - st.tp[0]) / dt, -TIP.acc, TIP.acc) : 0, az = dt > 1e-4 ? clamp((c.vz - st.tp[1]) / dt, -TIP.acc, TIP.acc) : 0;
+    st.tp[0] = c.vx;
+    st.tp[1] = c.vz;
+    for (const T of S.tips) {
+      const k = Math.max(6, T.k), cd = 2 * TIP.z * Math.sqrt(k);
+      if (still) {
+        T.x *= Math.exp(-8 * dt);
+        T.z *= Math.exp(-8 * dt);
+        T.vx = T.vz = 0;
+      } else {
+        for (let n = 0; n < steps; n++) {
+          T.vx += (-k * (T.x - x0) - cd * T.vx - ax * T.g) * h;
+          T.vz += (-k * T.z - cd * T.vz - az * T.g) * h;
+          T.x += T.vx * h;
+          T.z += T.vz * h;
+        }
+      }
+      if (!Number.isFinite(T.x + T.z + T.vx + T.vz)) T.x = T.z = T.vx = T.vz = 0;
+      T.x = clamp(T.x, -TIP.out, hi);
+      T.z = clamp(T.z, -TIP.side, TIP.side);
+      T.j.rotation.x = T.x;
+      T.j.rotation.z = T.z;
+    }
   }
 
   /** World height of the end of a `floor` streamer's segment `L` (drawn m) long swung `x`: its frame

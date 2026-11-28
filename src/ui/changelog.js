@@ -25,6 +25,7 @@ export const RELEASES = [
           'His long cloak turns to torn lavender rags below the knee, with a line of pale glyphs down his back.',
           'Redrawn after the Layered Wanderer sheet: a three-tier mantle, one wide cloak fading to lavender rags, gold hair under the hood, silver gauntlets and a lavender slash.',
           'The cloak hangs as one smooth drape and shows from every side; short charcoal skirts under it; an open plated hand. Try presence=wisps, sway or aura for his presence.',
+          'The cloak is torn into broad uneven points with layers under it that slip apart when he runs or turns; his free hand stays up in a guard through his one-handed cuts.',
           'Add heroLook=ref11 to the address to try it, or pick Costume 11 in the Lab.',
         ],
       },

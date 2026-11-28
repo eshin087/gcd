@@ -6433,7 +6433,7 @@ async function scenarioOffHand() {
   const off0 = OH.offHandMode();
   let last = null, prodStep = 0;
   try {
-    for (const mode of ['0', 'side', 'back', 'quiet', 'out', 'sign']) {
+    for (const mode of ['0', 'side', 'back', 'quiet', 'out', 'sign', 'guard']) {
       OH.setOffHand(mode);
       const G = (last = build());
       fightSetup(G);

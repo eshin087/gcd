@@ -1,7 +1,7 @@
 import { ellipsoidGeometry } from '../../../render/glyphGeometry.js';
 import {
   shellGeometry, gridGeometry, bandGeometry, boxGeometry, kiteGeometry, mergeGeometries, sub, foldLines, lerp, limb, gripFist, arcPlate, orient,
-  tatterStrip, ribbonCrease, sheetOffset,
+  ribbonCrease, sheetOffset,
 } from '../heroGeo.js';
 import { hangSheet, panelSkirt } from './sheet.js';
 import { buildFreeHand } from './hands.js';
@@ -201,29 +201,76 @@ function buildSkirt(ctx) {
 }
 
 // ---------------------------------------------------------------- back: the tiered mantle, the clasp, the long cloak
-/** The cloak's sheets (hangSheet, on the chest): one down the middle of his back and one each side, all three on
- *  ONE cone (the same centre in front of the root, the same curve and flare: the side sheets' roots stand round
- *  that circle at ±`REF11_CLOAK.side` rad, a centimetre outside it so where they overlap the middle one they lie
- *  over it), so the cloak reads as one drape (the owner, 2026-11-28: parts "protruding" from the middle of the back
- *  like feathers: each sheet fanned out its own pleats on its own curve), wrapping round to his sides so it shows
- *  from the side and the front. The same flare (`out`) for all three; soft pleats (`pleat`, `foldK`). Black, then
- *  a dusk step from `fadeFrom` of the lower sheet (`collar`, the coat's own ink part: no line where it turns) into the lavender from `hemFrom` along
- *  a gently torn line (`tear`), a few short torn points. `inMax`: the roots held a little out, the lower halves
- *  free to wrap in so a roll lifts them off the grass (`floor`). */
+/** The cloak (hangSheet, on the chest). THE MAIN CLOAK: three sheets on ONE cone (the side sheets' roots on the middle
+ *  one's circle at ±`side` rad, a centimetre out, the same curve, flare and `out`), so its upper back reads as one
+ *  drape over the belt; soft pleats (`pleat`, `foldK`); black, a dusk step from `fadeFrom` of the lower sheet
+ *  (`collar`, the coat's own ink part: no line where it turns), the worn lavender from `hemFrom` along a gently torn
+ *  line. Its HEM is cut into broad torn points (REF11_POINTS: triangles of different widths and lengths, a few long
+ *  tapered ones among short torn edges, uneven V gaps between them, in the hem's worn ink), each on its own small
+ *  spring (anim.js `tips`), so they trail the cloak by different delays and settle back. UNDER IT: two narrower
+ *  sections (REF11_UNDER), a little longer, their points showing in the gaps and as the cloak lifts. The upper segments are stiffer
+ *  and trail less, the lower ones freer (`stiff`, `lagS`: anim.js), each sheet a little differently, so the lower
+ *  third separates in a run or a turn and closes again (the owner, 2026-11-28: "more tattered and visually
+ *  interesting, especially along the bottom ... not a flat rectangle or one stiff sheet while running"). `inMax`:
+ *  the roots held a little out, the lower halves free to wrap in so a roll lifts them off the grass (`floor`). */
 export const REF11_CLOAK = { y: 0.2, z: -0.155, R: 0.32, side: 0.68 };
-const cloakSheet = (phi, w, strips, fork, seed) => {
+const cloakSheet = (phi, w, seed, { stiff = [1.35, 0.9], lagS = [0.8, 1.08], len = [0.48, 0.43] } = {}) => {
   const C = REF11_CLOAK, R = phi ? C.R + 0.01 : C.R, cz = C.z + C.R;
   return {
-    at: [Math.sin(phi) * R, C.y, cz - Math.cos(phi) * R], ry: Math.PI - phi, w, len: [0.48, 0.43], out: 0.08, wrap: R, lag: 0.42, max: 1.35,
+    at: [Math.sin(phi) * R, C.y, cz - Math.cos(phi) * R], ry: Math.PI - phi, w, len, out: 0.08, wrap: R, lag: 0.42, max: 1.35,
     inMax: phi ? [-0.06, 0.12] : [-0.04, 0.3], floor: true, fadeFrom: [0.14], hemFrom: 0.62, tear: 0.016, pleat: 0.45, foldK: 0.5,
-    strips, fork, seed,
+    stiff, lagS, seed,
   };
 };
 export const REF11_SHEETS = [
-  cloakSheet(0, [0.3, 0.4, 0.5], [0.08, 0.06, 0.09, 0.07], [0, 1, 0, 0], 7),
-  cloakSheet(REF11_CLOAK.side, [0.2, 0.27, 0.34], [0.07, 0.06], [0, 1], 13),
-  cloakSheet(-REF11_CLOAK.side, [0.2, 0.27, 0.34], [0.06, 0.07], [1, 0], 19),
+  cloakSheet(0, [0.3, 0.4, 0.5], 7, { len: [0.48, 0.41] }),
+  // (the side sheets' lower halves 4 cm shorter: their points make up the length, the hem curving up from the middle)
+  cloakSheet(REF11_CLOAK.side, [0.2, 0.27, 0.34], 13, { stiff: [1.3, 0.86], lagS: [0.85, 1.1], len: [0.48, 0.39] }),
+  cloakSheet(-REF11_CLOAK.side, [0.2, 0.27, 0.34], 19, { stiff: [1.3, 0.82], lagS: [0.85, 1.12], len: [0.48, 0.39] }),
 ];
+/** The two sections under the cloak: hung from the middle sheet's upper segment itself (so they keep the cloak's
+ *  distance from his legs: hung from the chest inside it they swung into the thighs), just inside it at its seam,
+ *  `u` m across it from its middle, a little longer than its lower half (`len[1]`), each on a freer spring of its own
+ *  (`stiff`, `lagS`), so they lie under it at rest and slip out of step with it when he runs or turns. */
+export const REF11_UNDER = [
+  { u: 0.11, w: [0.17, 0.2, 0.26], len: [0.02, 0.47], stiff: [1, 0.74], lagS: [1, 1.16], seed: 23 },
+  { u: -0.12, w: [0.17, 0.21, 0.27], len: [0.02, 0.46], stiff: [1, 0.7], lagS: [1, 1.2], seed: 29 },
+];
+/** The torn points along each sheet's hem, left to right across it (as REF11_SHEETS): [width, length, lean] in m
+ *  (lean: the point's tip set off sideways). The widths fill the hem edge to edge, so the points' sides meet in V
+ *  gaps as deep as the shorter neighbour; drawn by hand, never evenly spaced: a few long tapered points (0.2 - 0.3)
+ *  among short torn edges (0.05 - 0.1). `k`: each point's spring (rad/s²), its own delay. */
+export const REF11_POINTS = [
+  [[0.12, 0.19, 0.02], [0.065, 0.07, -0.01], [0.15, 0.27, 0.035], [0.055, 0.06, 0], [0.11, 0.16, -0.025]],
+  [[0.1, 0.11, 0.01], [0.14, 0.19, 0.03], [0.1, 0.07, -0.01]],
+  [[0.085, 0.09, 0.01], [0.15, 0.22, -0.03], [0.105, 0.12, -0.015]],
+  [[0.13, 0.15, 0.02], [0.15, 0.21, -0.02]],
+  [[0.16, 0.19, 0.025], [0.12, 0.1, -0.01]],
+];
+/** One torn point hanging -Y from its joint: `w` wide at the cut, tapering to a sharp tip `L` down, the tip set off
+ *  `lean` sideways, its two sides bitten in here and there (bites a few centimetres deep: frayed threads alone are
+ *  lost at the game camera), curling a little outward (+Z). aGUV x across, y down. Seeded. */
+function tornPoint(L, w, lean, seed) {
+  let q = (seed * 2654435761) >>> 0;
+  const r = () => ((q = (Math.imul(q, 1664525) + 1013904223) >>> 0) / 4294967296);
+  const rows = 6, cols = 4;
+  const biteL = Array.from({ length: rows + 1 }, (_, j) => (j > 0 && j < rows && r() < 0.4 ? (0.25 + 0.5 * r()) * w * 0.32 : 0));
+  const biteR = Array.from({ length: rows + 1 }, (_, j) => (j > 0 && j < rows && r() < 0.4 ? (0.25 + 0.5 * r()) * w * 0.32 : 0));
+  const curl = 0.12 + 0.1 * r();
+  return gridGeometry(cols, rows, (s, t, o) => {
+    const j = Math.round(t * rows), i = Math.round(s * cols);
+    const hw = 0.5 * w * Math.pow(1 - t, 0.9);
+    let x = (s - 0.5) * 2 * hw + lean * Math.pow(t, 1.4);
+    if (i === 0) x += biteL[j] * (1 - t);
+    if (i === cols) x -= biteR[j] * (1 - t);
+    const y = -t * L;
+    o[0] = x;
+    o[1] = y;
+    o[2] = curl * t * t * L;
+    o[3] = x;
+    o[4] = y;
+  }, true);
+}
 /** The mantle over the shoulders: three short capes one over another (the sheet's layered hood and shoulders), each
  *  a shell open at the throat with a scalloped lower edge (soft rounded lobes, `lobes` round it: points read as
  *  feathers), the lowest the widest and longest, down over the upper arms (world idle heights; rx / rz the half
@@ -268,19 +315,44 @@ function buildCloak(ctx) {
     mesh(cl, kiteGeometry(0.019, 0.019, 0.006).translate(0, 0, 0.006), M.bevel);
     mesh(cl, mergeGeometries([boxGeometry(0.004, 0.016, 0.003, -0.003, 0, 0.011), boxGeometry(0.01, 0.003, 0.003, 0.001, 0.004, 0.011)]), M.welt);
   }
-  const streamers = REF11_SHEETS.map((d) => {
-    const S = hangSheet(ctx, chest, d, { face: M.coat, back: M.lining, hem: M.hem, fade: [M.collar] });
-    // the torn points along its hem, rigid on the lower sheet, in the lavender
-    const [w0, , w2] = d.w, [L0, L1] = d.len, n = d.strips.length;
-    const R1 = d.wrap + 0.25 * L0, R2 = R1 + 0.25 * L1, wr = w2 / Math.max(1, n);
-    for (let k = 0; k < n; k++) {
-      const u = ((k + 0.5) / n - 0.5) * w2 + sheetOffset(w2, w0, 0), a = u / R2;
-      const sw = Math.max(0.06, wr * 1.25);
-      const m = mesh(S.segs[1], foldLines(tatterStrip(d.strips[k], sw, { fork: !!d.fork[k], curl: 0.18, seed: 700 + d.seed * 13 + k * 7 }), ribbonCrease(sw, d.seed * 0.9 + k * 1.3)), M.hem, Math.sin(a) * R2, -L1 + 0.012, (Math.cos(a) - 1) * R2);
-      m.rotation.y = a;
-    }
+  const hang = (parent, d, si) => {
+    const S = hangSheet(ctx, parent, d, { face: M.coat, back: M.lining, hem: M.hem, fade: [M.collar] });
+    // the torn points along its hem: each on a joint of its own at the hem (anim.js springs it: `tips`), in the
+    // worn lavender, their widths filling the hem edge to edge (the V gaps between them)
+    const [w0, , w2] = d.w, [L0, L1] = d.len, P = REF11_POINTS[si] ?? [];
+    const R1 = d.wrap + 0.25 * L0, R2 = R1 + 0.25 * L1, sum = P.reduce((a, p) => a + p[0], 0) || 1;
+    let u0 = -0.5 * w2 + sheetOffset(w2, w0, 0), most = 0;
+    S.tips = [];
+    P.forEach(([pw, pl, lean], k) => {
+      const ww = (pw / sum) * w2, u = u0 + ww / 2, a = u / R2;
+      u0 += ww;
+      const tj = joint(S.segs[1], Math.sin(a) * R2, -L1 + 0.012, (Math.cos(a) - 1) * R2);
+      tj.rotation.y = a;
+      mesh(tj, foldLines(tornPoint(pl, ww * 1.06, lean, 701 + d.seed * 13 + k * 7), ribbonCrease(ww, d.seed * 0.9 + k * 1.3)), M.hem);
+      // (its spring: the longer the point, the slower; a little different for each)
+      S.tips.push({ j: tj, a, k: 30 - 40 * pl + 6 * Math.sin(k * 2.3 + si), g: 0.7 + 0.25 * Math.sin(k * 1.7 + si * 0.9), x: 0, z: 0, vx: 0, vz: 0 });
+      most = Math.max(most, pl);
+    });
+    // (the floor bound and the tests see the lower segment reach on to the points, less as they fold in a roll)
+    S.len0 = L1;
+    S.ext = 0.25 * most;
+    S.len = [L0, L1 + S.ext];
     return S;
-  });
+  };
+  const streamers = REF11_SHEETS.map((d, si) => hang(chest, d, si));
+  {
+    // the under sections: on the middle sheet's upper segment at its seam, just inside it (its local -Z), turned
+    // to its curve there
+    const D = REF11_SHEETS[0], top = streamers[0].segs[0], R1 = D.wrap + 0.25 * D.len[0];
+    REF11_UNDER.forEach((U, k) => {
+      const a = U.u / R1, Ru = R1 - 0.014;
+      const d = {
+        at: [Math.sin(a) * Ru, -D.len[0] + 0.04, (Math.cos(a) - 1) * R1 - 0.014], ry: a, w: U.w, len: U.len, out: 0, wrap: Ru, lag: 0.42, max: 1.2,
+        inMax: [-0.02, 0.2], floor: true, fadeFrom: [0.1], hemFrom: 0.58, tear: 0.016, pleat: 0.45, foldK: 0.5, upper: false, stiff: U.stiff, lagS: U.lagS, seed: U.seed,
+      };
+      streamers.push(hang(top, d, REF11_SHEETS.length + k));
+    });
+  }
   return { streamers };
 }
 

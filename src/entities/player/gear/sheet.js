@@ -24,6 +24,8 @@ import { skirtSheet, tatterStrip, foldLines, ribbonCrease, lerp, sheetOffset, sh
  *                  `crease` = the drawn crease's phase (default seed × 0.7)
  *   floor?         rolling or falling, its ends stay over the grass (anim.js; a head ribbon, a long scarf)
  *   pleat? (1), foldK? (1)  the drawn pleats' strength and the folds' depth (a smoother drape below 1)
+ *   upper? (true)  false: the upper segment not drawn (a sheet hung under another, only its lower half seen)
+ *   stiff?, lagS?  [upper, lower]: the segments' spring stiffness and trail (× anim.js's; a heavy top, a free hem)
  *   seed           the folds' and the tears' seed
  * `mats` = { face, back | null, hem, fade? }: the outer face, the inner face (a BackSide material, or null
  * for a ribbon in a DoubleSide one), the pale hem, the step between them. Returns the streamer record.
@@ -52,7 +54,7 @@ export function hangSheet({ joint, mesh }, parent, d, mats) {
       const f = Math.PI * 2 * nF * (u / w + 0.5 + 0.05 * Math.sin(dd * 8 + ph * 1.7)) + ph + Math.PI;
       return 0.5 + 0.62 * pk * (Math.sin(f) + 0.3 * Math.sin(f * 2.3 + 1.7)) - 0.9 * Math.max(0, 1 - dd / 0.14);
     };
-    put(s0, foldLines(skirtSheet(L0, w0, w1, d.wrap, 0.25, 0, seed, [0.004 * fk, 0.018 * fk, nF, ph]), pleat(0)), mats.face);
+    if (d.upper !== false) put(s0, foldLines(skirtSheet(L0, w0, w1, d.wrap, 0.25, 0, seed, [0.004 * fk, 0.018 * fk, nF, ph]), pleat(0)), mats.face);
     const R1 = d.wrap + 0.25 * L0, fold = [0.018 * fk, 0.04 * fk, nF, ph];
     // the stretches down the lower segment: the face, the fade steps, the hem
     const fm = mats.fade ? [].concat(mats.fade) : [], ff = d.fadeFrom != null && fm.length ? [].concat(d.fadeFrom).slice(0, fm.length).map((f) => Math.min(f, hf)) : [];
@@ -69,6 +71,7 @@ export function hangSheet({ joint, mesh }, parent, d, mats) {
     wrap: d.ribbon ? 0.02 : d.wrap,
     floor: !!d.floor,
     inMax: im == null ? undefined : typeof im === 'number' ? [im, im] : im,
+    stiff: d.stiff, lagS: d.lagS,
   };
 }
 

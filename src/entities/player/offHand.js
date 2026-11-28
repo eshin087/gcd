@@ -53,12 +53,19 @@ export const OFFHAND = {
     ...COMMON, hang: [0.16, -0.15, 0.29], thigh: [0, 0, 0], hip: 0, near: 0.3, w: 11, z: 0.5, k: 0.65, sway: 0.12, thighR: 0, tuck: [0.06, -0.3, 0.16], easeIn: 0.22, vIn: 2.6,
     pole: [0.45, -0.85, -0.25], ld: [-0.08, 0.12, 1], ln: [-1, 0, 0], lw: 0.85, hs: 1, keep: 0,
   },
+  // (the owner, 2026-11-28: "make the left hand be in a guard pose during the one hand attack animations")
+  //   guard  the open hand raised before his chest, a little left of the middle, fingers up and the palm toward the
+  //          foe, the elbow down at his side: the guarding hand of a one-handed swordsman, held through the cuts
+  guard: {
+    ...COMMON, hang: [-0.05, -0.2, 0.25], thigh: [0, 0, 0], hip: 0, near: 0.28, w: 11, z: 0.55, k: 0.4, sway: 0.07, thighR: 0, tuck: [0.0, -0.24, 0.2], easeIn: 0.2, vIn: 2.8,
+    pole: [0.55, -0.82, 0.05], ld: [0.06, 0.95, 0.3], ln: [-0.3, -0.1, 0.95], lw: 0.85, hs: 0, keep: 0,
+  },
   quiet: {
     ...COMMON, hang: [0.1, -0.5, 0.1], thigh: [0.14, -0.02, 0.08], hip: 0.4, near: 0.3, w: 11, z: 0.5, k: 0.3, sway: 0.05,
     pole: null, ld: null, ln: null, lw: 0, hs: null, keep: 0.35,
   },
 };
-export const OFFHAND_IDS = ['auto', '0', 'side', 'back', 'quiet', 'out', 'sign'];
+export const OFFHAND_IDS = ['auto', '0', 'side', 'back', 'quiet', 'out', 'sign', 'guard'];
 let offNow = 'auto';
 /** The free hand's look now ('auto': the swings' feel's own hand, feel.js, or production's without a feel; '0'
  *  production's; or an OFFHAND key). */

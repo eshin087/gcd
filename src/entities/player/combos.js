@@ -23,8 +23,9 @@ const FIN = { kind: 'light', heavy: true, contact: 'sweep' }; // a finisher that
 export const COMBOS = {
   a: {
     // (the hand: `out` since ADR-292, the owner: "the left arm and hand seems to be missing during the light attack
-    // combos"; `back`, behind his back, was under the cloak from the game camera. `?offhand=back|side|sign` the others)
-    name: 'Iai', feel: 'snap', hand: 'out',
+    // combos"; `back`, behind his back, was under the cloak from the game camera. Then `guard`, the owner: "make the
+    // left hand be in a guard pose during the one hand attack animations". `?offhand=out|back|side|sign` the others)
+    name: 'Iai', feel: 'snap', hand: 'guard',
     hits: [
       hit('drawCut', 0.09, 0.1, 0.28, 0.28, { turn: 0.3 }),
       hit('flatBackhand', 0.09, 0.1, 0.28, 0.28, { turn: -0.4 }),
