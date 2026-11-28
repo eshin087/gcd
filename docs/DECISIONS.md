@@ -8231,6 +8231,20 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
   (the open hand before the chest, fingers up, palm to the foe, elbow down), combo A's hand. Measured: cloth in the
   body 2.6 % (bound 3 %), the hand near a sheet 1.8 % (2 %), the tips under the grass 6 frames (6), 26.4k
   triangles (27k): this outfit is at its bounds.
+- **Sixth pass (the owner, after the fifth's films: a gap opened in the run where the "feathered" cloak parted;
+  "i dont want the cloak to be like feathers from mid to bottom and should be one connected cloak"; the cloak too
+  wide; not joined to the hood; the arms through it; the sway kept so it always moves and shows from the side; one
+  wisp that stays around him; asked, they picked narrower side panels and an orbiting companion):** the fifth pass's
+  separate motion is undone: no under sections, no point pendulums (`_tips` stays, unused here); the side panels
+  `follow` the middle one (anim.js copies its swing: one cloth on one cone, the overlaps never open). The panels
+  narrower (±0.56 rad, 0.28 m hems), their roots 3 cm higher under the mantle, the pleats softer. The mantle's lowest
+  tier ends higher and its edges ride up over the arms (`side`): the right upper arm in the cape on 656 of 1479
+  frames (769 before; today's mantle 756): a rigid shell on the chest still meets a raised arm. Presence: a look's
+  `presence` is now its own list (costume 11: ['sway', 'wisp']) worn by default (`?presence=look`); the sway's swell
+  and wind stronger, with slow gusts along the wind (or behind him in still air); the wisp (`_wisp`): a damped
+  spring toward a point circling him, set back along his travel, faster, closer and brighter while he strikes, drawn
+  as written letters with a tail of its last places. Measured: cloth in the body 1.4 %, the hand near a sheet 0.3 %,
+  tips under the grass 3 frames, 24.8k triangles.
 
 ## ADR-292 — gcd's light combo polished: the cloak held calm, the left hand in sight, the ending slash on the sword's path, a chiburi and a prouder bearing (2026-11-28)
 

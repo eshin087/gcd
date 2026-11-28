@@ -48,7 +48,16 @@ One hundred and forty-eight pieces of work since 0.4.0:
   less, the lower halves freer, each sheet a little differently (a sheet's `stiff` / `lagS`); the side sheets' lower
   halves shorter, so the hem curves up from the middle. *Changed:* combo A's free hand is held up in a guard before
   his chest through the one-handed cuts (`?offhand=guard`, the default now; `out` the counterweight before it).
-  Cloth in the body 2.6 %, the free hand near a sheet 1.8 %, 26.4k triangles, 19 draws.
+  Cloth in the body 2.6 %, the free hand near a sheet 1.8 %, 26.4k triangles, 19 draws. *Sixth pass, one connected
+  cloak:* the side panels follow the middle one's springs (a sheet's `follow`), so the cloak moves as one cloth and no
+  gap opens in a run; no sections under it and no points on springs of their own (they read as feathers); softer
+  pleats; a few broad torn points that are part of the hem; the side panels narrower and closer to his back; the
+  cloak's roots high under the mantle, so it runs on from the hood; the mantle's lowest tier off the upper arms (its
+  edge riding higher over them). *Changed:* costume 11's presence is its own by default (`?presence=look`): the
+  cloak's sway, stronger (a slow swell and gusts on the hem, so it is always moving and shows from the side), and ONE
+  wisp, a small clump of lavender letters with a short tail that circles him at shoulder height, falls behind when
+  he runs and swirls in, brighter, when he strikes (`?presence=wisp`). Cloth in the body 1.4 %, the free hand near a
+  sheet 0.3 %, 24.8k triangles.
 - **gcd's combo polished: a calm cloak, a visible left hand, slashes on the sword's path, a chiburi and a prouder bearing** (2026-11-28, ADR-292). *Fixed:* in the light chain's fifth hit the torn drape on gcd's left upper
   arm stood straight out from his shoulder as both hands took the grip (its pale torn points a wing at shoulder height
   from behind, at its swing limit every finisher); a sheet on an arm now hangs from the shoulder as that arm lifts or

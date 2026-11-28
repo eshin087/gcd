@@ -67,6 +67,14 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
   preview, the guard through the combo. Open: the owner's verdict; at the game camera the layers read as a busier
   torn edge more than as separate sheets (the figure is ~200 px tall); this outfit has no headroom left in its
   bounds for more cloth.
+- **Sixth pass (same day).** Owner: no feathers, one connected cloak (a gap opened in the run), narrower, joined to
+  the hood, the arms out of it; the sway on so it always moves and shows from the side; one wisp around him. Asked:
+  narrower side panels; an orbiting companion. Done: the side panels follow the middle one's springs (`follow`), the
+  under sections and point springs gone, softer pleats, narrower panels rooted higher under the mantle, the mantle off
+  the arms; `presence: ['sway', 'wisp']` on by default, the sway stronger with gusts, the wisp. Checked: `looks`
+  (cloth in the body 1.4 %, hand near 0.3 %), `presence`, the hero suites, the full `npm test`; rest views and
+  full-speed idle-from-the-side, run/stop and turn takes beside the last preview. Open: a raised sword arm still
+  passes through the mantle's shell (656 of 1479 frames, about today's look's 756).
 
 ---
 
