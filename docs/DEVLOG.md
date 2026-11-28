@@ -5,6 +5,26 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
+## 2026-11-28 — Halcyon's size, print and flight; his super speed (ADR-289, ADR-295; `halcyon-ref-look`)
+
+**Owner:** "add depth, his legs look too long. he doesn't seem to have the ascii look like the main character
+and other bosses ... his punching looks weird, make his flying animation and movement look good ... make him
+zip much faster to show his super speed".
+
+- **Size:** measured: his drawn scale is Tian Lei's and Bai Wuji's (1.21 against the hero's 1.08); kept (it
+  places his hurt spheres). What read long: the head x0.86 and the legs x0.84 (now x0.95 / x0.96, arms x0.9),
+  and the fight's duel stance planting both feet on the air between blows (the hover's drawn-up knee was in
+  the footwork pose only, which a fight never plays). `halDuel` hangs the hover legs there.
+- **Print:** back through the bosses' lit-letter print (the flat solid print read as not ASCII); the cape at
+  `uArtOwn` 0.5: the print without the pale hem.
+- **Cape depth:** it bells out and folds deeper.
+- **Punches:** they land 1.1 m from the hero at chest-to-head height (measured); the extra lean into them
+  halved (it bowed him over the hero). Side-on they read as the sheet's.
+- **Super speed (`?halZip=a`, ADR-295):** 7 / 22 / 34 m/s, a long dash flown up off the street (2.4 m at most,
+  only while out of reach anyway), flown pitched with the fist out and the legs long behind. Filmed: 24 m in
+  ~0.7 s.
+- **Open:** the owner's verdict; the cape from the side is still flatter than the sheet's.
+
 ## 2026-11-28 — Halcyon's cape as one cloth, the sheets' lunge (ADR-289; `halcyon-ref-look`)
 
 **Owner**, asked "rebuild his cape as one soft cloth next, or fix the poses first?": "Both".

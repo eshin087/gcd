@@ -8480,7 +8480,17 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
      clasp to clasp, flaring to the heels, on one spring (REF_CAPE), so it swings as one mass (71 meshes against 95); the
      strikes keep the sheets' chin guard (the hand that does not strike up at the chin, a punch leaning in:
      motion.js `refArms`) and from the strike the sheets' lunge (the right knee up, the left leg long behind:
-     REF_HIT). Colours: look.js outfit 'd' (navy suit and plates, the gold in the gold-ink `hair`
+     REF_HIT). FIFTH PASS (the owner: "add depth, his legs look too long. he doesn't seem to have the
+     ascii look like the main character and other bosses ... looks anatomically good"): his drawn size is
+     Tian Lei's and Bai Wuji's (scale 1.21), so the scale stays (it places his hurt spheres); what read
+     long was the head drawn x0.86 and the legs slimmed x0.84 (now x0.95 and x0.96, the arms x0.9) and, above
+     all, the DUEL STANCE between his blows in a fight planting both feet on the air (the hover's drawn-up
+     knee lived only in the footwork pose the fight never plays): poses.js `halDuel` hangs the sheets' hover
+     legs there (pilot.halFoot, eased, footwork only) and stands him upright over them. THE PRINT: back
+     through the bosses' lit-letter print like every boss (look.js `HAL_OWN_PRINT` 0; the solid flat print
+     read as not ASCII), in his own colours; the cape at `uArtOwn` 0.5 (materials.js: the print without the
+     pale hem, crimson to its edge). THE CAPE'S DEPTH: it bells out (flare 0.5), deep folds (one per
+     ~0.2 m, 3 - 16 cm). Colours: look.js outfit 'd' (navy suit and plates, the gold in the gold-ink `hair`
      part, the blond in `hairTip`). His eyes a dim red until they kindle to the same full glow. 95 drawn meshes
      against 90: more objects, only under the switch, so no seeded fight shifts with it off.
   3. THE POSES, never the timing (`?halRefMove=a`): the sheets' leg language over the owner's `?halMotion=b` arms.
@@ -8511,3 +8521,28 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
   face's features and the cape's cloth detail are under a letter at 720p, and the cape is five sheets on springs,
   not cloth. The first pass's recolour of the shipped gear is gone (the rebuild replaced it). Open: what the owner
   names from the comparison sheets and the preview.
+
+## ADR-295 — Halcyon's super speed, behind a switch (`?halZip=a`) (2026-11-28)
+
+- **Context:** the owner: "make his flying animation and movement look good and look like hes flying and show
+  off the 3d world. make him zip much faster to show his super speed". His footwork glided at 3.4 / 8.5 / 12 m/s
+  (the hero sprints at 7.2), upright, at the hover's 0.5 m, so he never read as a flier with super speed. ADR-289
+  promised no balance change for the reference pack; this one is a change the owner asked for, so it is its own
+  switch and its own record.
+- **Decision:** `?halZip=a` (lookSwitch PENDING, the Lab's `halZip` row; read when he is built: the kit's
+  `TUNING` getter hands the brain TUNING_ZIP):
+  1. His footwork's speeds from TUNING.zip: circling 7 m/s, closing 22, sprinting 34 (from 4.2 m), turning
+     faster; a 24 m gap is crossed in about 0.7 s.
+  2. A long dash at the hero is FLOWN UP OFF THE STREET: from 12 m/s the hover lifts 0.12 m per m/s, 2.4 m at
+     most, only while he is more than his band's far edge + 1.2 m away (ramped over 4 m), so he is out of
+     sword reach only where the hero could not reach him anyway; he drops back to the hover as he arrives
+     (flight.js `_zipRise`, eased at `zip.lift`).
+  3. He FLIES it: past 9 m/s forward (all of it by 22) pitched along his line, the lead fist out, the other arm
+     along his side, the legs long behind him (poses.js `zipFly`, from pilot.halFly, eased, footwork only, in
+     both the footwork pose and the fight's duel stance).
+- **Kept:** every move, its windup, cue, zone, damage and travel; his band (he circles inside sword reach);
+  the hover rule between his blows. With the switch off nothing differs (`city.mjs . halref` and the seeded
+  fights run with it off).
+- **Consequences:** he closes far faster: the pace meter's cue rate may rise with it (city PACE runs with the
+  switch off). The owner picks it from the preview.
+

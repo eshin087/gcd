@@ -4,7 +4,12 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change).
 
 ## [Unreleased]
-One hundred and fifty-one pieces of work since 0.4.0:
+One hundred and fifty-two pieces of work since 0.4.0:
+- **Halcyon's super speed, to try** (2026-11-28, ADR-295). *Added (an option, off by default: the owner
+  picks):* `?halZip=a`: Halcyon glides between his blows about three times as fast (closing at 22 m/s, sprinting
+  at 34), flies a long dash at the hero up off the street in an arc, and flies it like a flier: pitched along his
+  line, the lead fist out, the legs long behind. His blows, windups, cues and zones are unchanged. The Lab's
+  `halZip` row.
 - **Halcyon after the reference pack, to try** (2026-11-28, ADR-289). *Added (options, off by default: the owner
   picks):* `?halRef=a` rebuilds Halcyon after the owner's character pack (`docs/art/character-packs-v04/halcyon`):
   a lean, long-legged man (about 8 heads) printed solid in his own colours, in navy plates (chest, abdomen,
