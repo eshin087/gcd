@@ -1,7 +1,7 @@
 import { ellipsoidGeometry } from '../../../render/glyphGeometry.js';
 import {
   shellGeometry, gridGeometry, bandGeometry, boxGeometry, kiteGeometry, mergeGeometries, sub, foldLines, lerp, limb, gripFist, arcPlate, orient,
-  ribbonCrease, sheetOffset,
+  ribbonCrease, sheetOffset, place,
 } from '../heroGeo.js';
 import { hangSheet, panelSkirt } from './sheet.js';
 import { buildFreeHand } from './hands.js';
@@ -228,20 +228,58 @@ export const REF11_HAND = { k: 1.22, curl: 0.32 };
  *  make sure it looks good on all angles and looks like a hand/fist from the player camera perspective"): the open
  *  hand's palm and fanned fingers taper to a point, a wedge in every view. `?glove=`:
  *    fist   a closed fist by its overall shape (handShape fistHand, the bare hand's default since ADR-204), plated,
- *           a flared cuff over the wrist, `k` its size: the default
+ *           a flared cuff over the wrist, `k` its size
+ *    fist2  (the default, after the next playtest) the fist by its outline: a knuckle row, a thumb off the front, a dark
+ *           wrist (fist2Parts, REF11_WRIST); `paddle` the hand relaxed with its thumb out; `bright` fist2 in the
+ *           brightest silver
  *    plate  the same with a raised plate over the knuckles
  *    curl   the jointed hand curled shut (`curl` 0.95)
  *    open   the open hand before (REF11_HAND) */
-export const REF11_GLOVE_IDS = ['fist', 'plate', 'curl', 'open'];
+export const REF11_GLOVE_IDS = ['fist', 'plate', 'curl', 'open', 'fist2', 'paddle', 'bright'];
 export const REF11_GLOVE = (() => {
   try {
     const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('glove') : null;
-    return REF11_GLOVE_IDS.includes(q) ? q : 'fist';
+    return REF11_GLOVE_IDS.includes(q) ? q : 'fist2';
   } catch {
-    return 'fist';
+    return 'fist2';
   }
 })();
-export const REF11_FIST = { k: 1.26, cuff: 1, curlK: 1.12, curl: 0.95 };
+export const REF11_FIST = { k: 1.26, cuff: 1, curlK: 1.12, curl: 0.95, k2: 1.25 };
+/** The gloves after the next playtest read by their OUTLINE (the owner: "the fist/hand area doesn't have a good hand
+ *  outline from the players perspective"): at the game camera the hand is 3 - 4 letters across, so no finger shows;
+ *  what reads is a wrist narrower than the hand (REF11_WRIST: a dark band of the sleeve's cloth over the bracer's end,
+ *  so the bright hand stands apart from the bright bracer) and a hand outline with a thumb standing off it.
+ *  In fore space (fistHand's frame: the arm down -Y, the wrist at y = -len, the palm toward -X, the thumb +Z). */
+export const REF11_WRIST = { h: 0.045, r: 0.012 };
+/** fist2: the closed fist, its knuckle row the widest part (four rolls, a line between each), the fingers folded
+ *  under, and a big thumb standing forward off its front, so its outline has a thumb from the side and the front. */
+function fist2Parts(len, k) {
+  const y0 = -len, Z = [0.031, 0.0105, -0.0105, -0.031], parts = [];
+  // the back of the hand, wrist → knuckles: flatter than the knuckle row
+  parts.push(ellipsoidGeometry(0.024 * k, 0.048 * k, 0.044 * k, { widthSegs: 12, heightSegs: 7 }).translate(0.002 * k, y0 - 0.044 * k, 0));
+  // the knuckle row: four rolls across the bottom, a little apart (a line between each)
+  Z.forEach((z, i) => parts.push(sub(ellipsoidGeometry(0.029 * k, 0.022 * k, 0.0118 * k, { widthSegs: 8, heightSegs: 5 }).translate(-0.004 * k, y0 - 0.087 * k, z * k), (i & 1) + 1)));
+  // the fingers folded in under the palm
+  Z.forEach((z) => parts.push(ellipsoidGeometry(0.013 * k, 0.025 * k, 0.0115 * k, { widthSegs: 7, heightSegs: 4 }).translate(-0.024 * k, y0 - 0.068 * k, z * k)));
+  // the thumb: thick, laid down the front edge and standing forward off it
+  parts.push(sub(place(ellipsoidGeometry(0.019 * k, 0.036 * k, 0.019 * k, { widthSegs: 8, heightSegs: 6 }), -0.012 * k, y0 - 0.056 * k, 0.05 * k, -0.35, 0, -0.3), 1));
+  return parts;
+}
+/** paddle: the hand relaxed, the fingers together and square at their ends (four capsules side by side, a line between
+ *  each, a little curled), the palm under them, and the thumb out forward and down: a mitten's outline, no point. */
+function paddleParts(len, k) {
+  const y0 = -len, parts = [];
+  parts.push(ellipsoidGeometry(0.018 * k, 0.042 * k, 0.047 * k, { widthSegs: 12, heightSegs: 7 }).translate(-0.003 * k, y0 - 0.04 * k, 0));
+  [[0.031, 0.05], [0.0105, 0.056], [-0.0105, 0.054], [-0.031, 0.046]].forEach(([z, l], i) => {
+    const r = 0.0115 * k, g = limb({ length: l * k, r0: r, r1: r * 0.94, radial: 8, rings: 3, capSegs: 2 });
+    place(g, 0, 0, 0, 0, 0, -0.28);
+    parts.push(sub(g.translate(-0.004 * k, y0 - 0.068 * k, z * k), (i & 1) + 1));
+  });
+  const th = limb({ length: 0.044 * k, r0: 0.0135 * k, r1: 0.011 * k, radial: 8, rings: 2, capSegs: 2 });
+  place(th, 0, 0, 0, -0.75, 0, -0.25);
+  parts.push(sub(th.translate(-0.008 * k, y0 - 0.026 * k, 0.04 * k), 1));
+  return parts;
+}
 // (`?gloveK=` sizes the fist to compare, 0.9 - 1.5)
 try {
   const q = typeof location !== 'undefined' ? Number(new URLSearchParams(location.search).get('gloveK')) : NaN;
@@ -251,8 +289,10 @@ try {
 }
 function gauntletHand(len, wp) {
   const G = REF11_GLOVE, F = REF11_FIST;
-  let parts;
-  if (G === 'fist' || G === 'plate') {
+  let parts = null;
+  if (G === 'fist2' || G === 'bright') parts = fist2Parts(len, F.k2);
+  else if (G === 'paddle') parts = paddleParts(len, F.k2);
+  else if (G === 'fist' || G === 'plate') {
     const H = fistHand(len, 1, F.k, F.cuff);
     parts = [H.palm, H.fingers, H.tips, H.thumb];
     // (the knuckle plate: a raised plate over the back of the knuckle row, fistHand's frame: the palm toward -X)
@@ -300,6 +340,15 @@ function buildArms(ctx) {
   if (open) {
     open.geometry.dispose();
     open.geometry = gauntletHand(DIM.foreArm - 0.03, arms.L.wrist?.position);
+    // (the brightest silver for `bright`: the hand apart from the bracer by its tone too)
+    if (REF11_GLOVE === 'bright') open.material = M.bevel;
+  }
+  // the dark wrist (the new gloves): a band of the sleeve's cloth over the bracer's last few cm, on the forearm (it
+  // stays when the hand takes the grip; one mesh with the sleeve)
+  if (REF11_GLOVE === 'fist2' || REF11_GLOVE === 'paddle' || REF11_GLOVE === 'bright') {
+    const W = REF11_WRIST, fa1 = BODY.foreArm[1];
+    // (the free hand's only: the sword hand's plated wrist stays as it was)
+    mesh(arms.L.fore, limb({ length: W.h, r0: fa1 + W.r, r1: fa1 + W.r, radial: 12, rings: 2, capSegs: 1 }).translate(0, -DIM.foreArm + 0.03 + W.h, 0), M.coat);
   }
   return out;
 }
