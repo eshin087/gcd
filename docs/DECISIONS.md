@@ -8502,6 +8502,13 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
      heavy cloth's damped springs, a 26° side limit, a 20° bend and a swell running down it; its sheet is
      built 40 columns across (skirtSheet `cols`; 16 printed the folds as planks) and its upper half laps
      7 cm over the seam. After: 0 frames in front (the hem at least 7 cm behind his chest), side 0.45 rad.
+     SEVENTH PASS (the owner: "make him look more ascii like to hide the imperfections of the 3d modeling and
+     animations"): `?halAscii=0|a|b|c` (look.js `HAL_ASCII`; PENDING, the owner picks from
+     docs/art/character-packs-v04/halcyon/implementation/ascii-options-v1.png): graded steps of one idea, bigger
+     letters carry him instead of the model's shading. a: his letters one cell bolder than the hero's rule on
+     every screen (a new kit field `letterBold`, main.js -> pipeline.bossLetterBold, stepped along HERO_CELLS
+     after the small-frame `letterBias`; undefined = 0, every other boss as before); b: two cells; c: b and a
+     flat light (no glints, no fold shadows, the rim x0.35). Nothing else of him changes.
   3. THE POSES, never the timing (`?halRefMove=a`): the sheets' leg language over the owner's `?halMotion=b` arms.
      (a) The hover: the right knee drawn up, the left hanging, the toes pointed (01 B7, B8), in place of `b`'s long
      hanging legs. (b) The blows (02): through the windup the right knee drawn up high, the left hanging; from the

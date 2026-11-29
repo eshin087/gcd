@@ -5,6 +5,16 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
+## 2026-11-28 — Halcyon more ASCII, three steps to pick from (ADR-289; `halcyon-ref-look`)
+
+**Owner:** "make him look more ascii like to hide the imperfections of the 3d modeling and animations".
+
+- `?halAscii=a|b|c` (off by default): a his letters a cell bolder on every screen (kit `letterBold`, pipeline.js),
+  b two cells, c b plus a flat light (no glints, no fold shadows, a quiet rim). At b and c his outlines and the
+  cape's folds print as rows of letters instead of smooth shaded faces.
+- **Sheet:** `docs/art/character-packs-v04/halcyon/implementation/ascii-options-v1.png` (game camera at 2x, 8 m, 5 m).
+- **Open:** the owner's pick.
+
 ## 2026-11-28 — Halcyon's cape: it stays behind him and moves as one heavy cloth (ADR-289; `halcyon-ref-look`)
 
 **Owner:** "his cape looks really bad in terms of wave air movement and sometimes the cape goes in front of him".
