@@ -65,7 +65,7 @@
   "through": 0,
   "popIn": 0,
   "popOut": 9,
-  "spike": 5,
+  "spike": 8,
   "slide": 16,
   "unplayed": 0
  },
@@ -114,14 +114,14 @@
  "the Starless Lord": {
   "elbowFold": 0,
   "kneeFold": 0,
-  "elbowFwd": 13,
+  "elbowFwd": 15,
   "legTwist": 1,
   "spineTwist": 0,
   "neckTwist": 0,
   "through": 2,
   "popIn": 0,
   "popOut": 14,
-  "spike": 8,
+  "spike": 12,
   "slide": 38,
   "unplayed": 0
  }

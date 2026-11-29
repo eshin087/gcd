@@ -12,9 +12,11 @@ export const bossMotionOn = () => lookOf('bossMotion', 'a') !== '0';
 export const BOSS_MOTION = Object.freeze({
   // rad/s: the most the sword forearm's side of the blade turns (anim.js _gripAlign, a duelist with gripMax).
   // Near the blade's back line the forearm flipped to the blade's other side in one frame and the sword hand
-  // jumped 0.25 - 0.35 m (Shen Hui's Hesitating Blade 0.31 m, the Starless Lord's strings); at this rate the
-  // forearm comes round the blade in ~0.3 s instead
-  gripRate: 10,
+  // jumped 0.25 - 0.35 m (Shen Hui's Hesitating Blade 0.31 m, the Starless Lord's strings).
+  // At 25 rad/s it comes round the blade in ~0.13 s (8 frames); 10 - 18 rad/s smoothed Hesitating Blade fully but
+  // was still turning through the Lord's held blue cock in Scissor (0.13 - 0.26 m: lord `swordmotion`: a held
+  // tell must not move), so a one-frame forearm snap stays in Hesitating Blade, its hand jump 0.31 -> 0.07 m
+  gripRate: 25,
   // rad: the furthest ahead of his side an elbow points while its upper arm hangs below the shoulder (anim.js
   // _elbowAhead): Shen Hui's and the Starless Lord's sword elbows pointed 60 - 80° ahead with the arm down, the
   // forearm then behind the upper arm (the approved hero's worst is 52°)

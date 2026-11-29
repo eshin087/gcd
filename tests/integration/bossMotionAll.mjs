@@ -10,7 +10,7 @@
 // A level whose boss has no audit fails: a new boss gets its suite's `bossmotion` line and a row in tests/changed.mjs
 // BOSSES. The wyrm (Cinderwood) has its own audit (integ.mjs `wyrmmotion`, wyrmMotion.mjs).
 //
-// usage: node tests/integration/bossMotionAll.mjs <repoRoot> [update | suite,suite]
+// usage: node tests/integration/bossMotionAll.mjs <repoRoot> [suite,suite | update [suite,suite]]
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import fs from 'node:fs';
@@ -20,7 +20,7 @@ import path from 'node:path';
 const ROOT = process.argv[2] || '.';
 const arg = process.argv[3] ?? '';
 const UPDATE = arg === 'update';
-const only = arg && !UPDATE ? arg.split(',') : null;
+const only = UPDATE ? (process.argv[4] ? process.argv[4].split(',') : null) : arg ? arg.split(',') : null;
 const { LEVELS } = await import(pathToFileURL(`${ROOT}/src/levels/index.js`).href);
 const { BOSSES } = await import(pathToFileURL(`${ROOT}/tests/changed.mjs`).href);
 const { HARD } = await import(pathToFileURL(`${ROOT}/tests/integration/motionAudit.mjs`).href);
