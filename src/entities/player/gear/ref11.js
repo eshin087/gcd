@@ -289,7 +289,19 @@ function buildArms(ctx) {
  *  ankle (`top`, `cuff` the radius added at the cuff, `ankle` at the ankle, `calf` its swell), a bright rim on the cuff,
  *  a knee cop over the knee with a point rising from it, a pointed plate up the shin's front with a ridge down it,
  *  lames at the ankle; the foot in plate with lames over the instep and a capped toe. The trousers end tucked into it. */
-export const REF11_BOOT = { top: -0.075, cuff: 0.03, ankle: 0.017, calf: 0.012, lames: [0.13, 0.095, 0.06], instep: [-0.01, 0.03, 0.07] };
+// (the owner, 2026-11-29: "shorten the boots height a bit. right now it looks like the boots come up to gcd's knees":
+// the greave starts 16 cm under the knee (was 7.5), the shin's ridge with it (`ridge`: its place under the top and its
+// length), and the knee cop is gone (`knee`); `?boots=knee` the boots as before)
+const REF11_BOOT_KNEE = (() => {
+  try {
+    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('boots') === 'knee';
+  } catch {
+    return false;
+  }
+})();
+export const REF11_BOOT = REF11_BOOT_KNEE
+  ? { top: -0.075, cuff: 0.03, ankle: 0.017, calf: 0.012, lames: [0.13, 0.095, 0.06], instep: [-0.01, 0.03, 0.07], ridge: [0.17, 0.15], knee: true }
+  : { top: -0.16, cuff: 0.024, ankle: 0.017, calf: 0.008, lames: [0.13, 0.095, 0.06], instep: [-0.01, 0.03, 0.07], ridge: [0.1, 0.1], knee: false };
 function buildLegs({ pelvis, legs, M, DIM, BODY, mesh }) {
   {
     const [hx, hy, hz] = BODY.hips.r;
@@ -328,16 +340,16 @@ function buildLegs({ pelvis, legs, M, DIM, BODY, mesh }) {
     // its bright rim, the ridge down the shin, the pointed plate rising to the knee, the ankle's lames
     mesh(shin, mergeGeometries([
       bandGeometry(rS(B.top) + B.cuff + 0.005, rS(B.top) + B.cuff + 0.005, 0.012, 18).translate(0, B.top - 0.004, 0),
-      kiteGeometry(0.01, 0.15, 0.007).translate(0, B.top - 0.17, rG(B.top - 0.17) + 0.003),
+      kiteGeometry(0.01, B.ridge[1], 0.007).translate(0, B.top - B.ridge[0], rG(B.top - B.ridge[0]) + 0.003),
       ...B.lames.map((d) => arcPlate(-DIM.shin + d, -DIM.shin + d - 0.009, rG(-DIM.shin + d) + 0.005, rG(-DIM.shin + d) + 0.005, 0, 1.7, 8)),
     ]), M.bevel);
     mesh(shin, kiteGeometry(0.052, 0.085, 0.014, { zNeg: 0.4 }).translate(0, B.top + 0.012, rG(B.top) + 0.006), M.spike);
-    // the knee cop: a rounded plate over the knee, a point rising from it up the thigh's front, a rim
-    mesh(shin, mergeGeometries([
+    // the knee cop: a rounded plate over the knee, a point rising from it up the thigh's front, a rim (`?boots=knee`)
+    if (B.knee) mesh(shin, mergeGeometries([
       sub(ellipsoidGeometry(0.058, 0.052, 0.036, { widthSegs: 10, heightSegs: 6 }).translate(0, -0.01, sh0 + 0.03), 1),
       kiteGeometry(0.03, 0.05, 0.01, { zNeg: 0.4 }).translate(0, 0.05, sh0 + 0.04),
     ]), M.spike);
-    mesh(shin, bandGeometry(0.058, 0.04, 0.006, 12).rotateX(Math.PI / 2).translate(0, -0.012, sh0 + 0.052), M.bevel);
+    if (B.knee) mesh(shin, bandGeometry(0.058, 0.04, 0.006, 12).rotateX(Math.PI / 2).translate(0, -0.012, sh0 + 0.052), M.bevel);
     // the sabaton: the foot in plate, the instep plate, the toe cap and the heel; lames over the instep (bright rings
     // across the foot); the sole's welt
     mesh(foot, mergeGeometries([
