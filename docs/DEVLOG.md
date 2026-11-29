@@ -23,7 +23,8 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
   flitting fairy. Checked: hero, reach, herohand, heroweight, heroarms, heroref, herolook, looks, instantslash,
   combos, heropolish, presence, training, thump, deflect.
 - Then, from the owner's concept guide, the hood and collar read (`?collar=0`); the build before it kept as the local
-  branch `player/slash-ready` (all 49 suites green there).
+  branch `player/slash-ready` (all 49 suites green there). Then the hair: the left lock clipped through the slimmer
+  hood (measured); the hood's own strands inside its opening instead (`?hoodHair=old`).
 - Open: the glove at the game camera (fist2 default; paddle, bright to compare).
 
 ## 2026-11-29 — Changes are shown on a local server; a Vercel preview is the exception (`docs/local-first-testing`)

@@ -65,6 +65,7 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [x] The charged cleave's line before him; Piercing Gale level; Whirling Tempest's back near upright
 - [x] L-L-H a new attack, Horizon Cleave (a level two-handed sweep); costume 11's wisp a small flitting fairy
 - [x] The hood and collar read: charcoal inner walls, a raised collar with two folds, the mantle's faint highlights (`?collar=0`)
+- [x] The hair kept inside the hood, a fringe and face-framing locks of its own (`?hoodHair=old`)
 - [x] The slam's impact: rings of steel letters, no big 'A' crystals
 - [x] Costume 11: boots to mid-shin, the fist2 glove with a dark wrist, head 1.0 and a slimmer hood
 - [ ] The owner's pick among the glove switches after play

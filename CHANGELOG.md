@@ -19,7 +19,10 @@ One hundred and sixty pieces of work since 0.4.0:
   is a small fairy: one twinkling star with a dot beside it and a short sparkle trail, flitting round him (`?wispLook=old`
   the clump of letters). Its hood and neck read apart: the hood's inner walls in a faint charcoal, a raised cloth collar
   under the hidden chin with two faint grey folds (on the chest: the head turns in it, a dark gap between them), and
-  faint grey where the mantle meets the collar and lies on the chest (`?collar=0` as before). The slam's impact is a
+  faint grey where the mantle meets the collar and lies on the chest (`?collar=0` as before). His gold hair no longer
+  pokes out through the hood's side (the body's left lock stood outside the slimmer hood); the hood builds its own gold
+  strands inside its opening, a spiky fringe of five and two locks a side framing the face, so it reads as hair
+  (`?hoodHair=old` as before). The slam's impact is a
   white flash and two rings of small steel letters racing out over the floor, with cracks and letter dust, instead of
   the big 'A' crystals. Costume 11: boots to mid-shin (no knee plate), a closed gauntlet fist with a thumb and a dark
   wrist band (`?glove=paddle|bright|fist|...`), the head at 1.0 (1.08 for other outfits) and a hood 12 % slimmer over

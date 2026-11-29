@@ -9148,6 +9148,12 @@ gcd's knees", the left glove "a triangle", the head "a bobble head".
   on the chest (the head turns in it; the shirt-black face above leaves the dark gap), two fold lines on it and the
   same charcoal where the top tier meets it and on its front over the chest (in the silver-grey `piping`, three, they
   read as a white ladder down his throat). One mesh more: 127 of 127, 26,692 triangles. `?collar=0` as before.
+- *The hair under the hood (ref11.js REF11_HOOD_HAIR; the owner: "make the yellow hair not clip through the hood ...
+  his hair is barely visible right now too and hard to tell if its hair"):* measured in head space at rest, the body's
+  left lock stood 90 of its 150 tip points and 16 of 204 others outside the slimmer hood; the cap and fringe were
+  inside, a gold mass under the brow. The hood keeps only the body's cap and builds its own strands (shroud.js
+  buildHoodHair), all inside the front opening: five spiky ones from under the brow, two a side framing the face. Two
+  meshes fewer: 125, 26,110 triangles. `?hoodHair=old` as before.
 - *Whirling Tempest's pose (swings.js heavySpin; the owner: "something about the spin looks really unnatural ... make
   it not look like hes breaking his back"):* measured per frame, the chest folded up to 18.5 degrees forward on the
   hips (keys sx 0.2 - 0.32) over a 0.22 - 0.3 m crouch while twisted up to 24 degrees on them (sy -0.42) and leaning
