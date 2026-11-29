@@ -8211,7 +8211,7 @@ async function scenarioHeroHand() {
     const span = (k) => Math.max(...ends.map((e) => e[k])) - Math.min(...ends.map((e) => e[k]));
     assert(ends.length >= 13 && span('y') >= 0.4 && span('z') >= 0.4, `the finishes are not one template: across ${ends.length} looks the free hand ends ${span('y').toFixed(2)} m apart in height and ${span('z').toFixed(2)} m fore and aft (each ≥ 0.40, chest frame)`);
     // (by design: tucked through the turn; converging on the point; the heavy branches are two-handed)
-    const EXEMPT = new Set(['whirl', 'risingWhirl', 'risingThrust', 'heavyThrust', 'heavyRise', 'heavySpin', 'heavyCrush']);
+    const EXEMPT = new Set(['whirl', 'risingWhirl', 'risingThrust', 'heavyThrust', 'heavyRise', 'heavySpin', 'heavySweep', 'heavyCrush']);
     const late = order.filter((c) => !EXEMPT.has(c) && !(looks[c].prog >= 0.45));
     assert(order.filter((c) => !EXEMPT.has(c)).length >= 10 && !late.length, `at contact the free hand is ≥ 45 % of the way from its coil to its finish in every look (${late.map((c) => `${c} ${(looks[c].prog * 100).toFixed(0)} %`).join(', ') || 'all'})`);
   }

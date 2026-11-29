@@ -136,7 +136,8 @@ export const LIGHT = [
  *   0 Piercing Gale      a dashing two-handed thrust: the gap closer (`dash`, `travel` m)
  *   1 Rising Crescent    L-H: a rising two-handed cut from the left hip: it throws a duelist out of
  *                        what he is doing (`reel` 2: the stagger a flurry's last blow gives)
- *   2 Whirling Tempest   L-L-H: a full two-handed turn (`spin`): the blade sweeps all round him
+ *   2 Horizon Cleave     L-L-H: a wide level two-handed sweep across his front at chest height, a step in
+ *                        (Whirling Tempest's full turn until 2026-11-29, ADR-300: "replace this attack")
  *   3 Mountain Splitter  L-L-L-H: a falling diagonal from over the left shoulder whose posture
  *                        (`poise` 50) crushes a duelist's raised guard (TUNING.guard.crushPoise 48)
  *   4 Earthbreaker       L-L-L-L-H: the slam with a higher leap, more damage and a wider ring of
@@ -160,10 +161,10 @@ export const HEAVY = [
     anim: { kind: 'clip', clip: 'heavyRise' },
   },
   {
-    name: 'whirlingTempest', label: 'Whirling Tempest', kind: 'heavy', button: 'heavy', combo: 2, damage: 52, poise: 30, heavy: true,
-    windup: 0.28, active: 0.18, recovery: 0.44, chain: 0.35, lunge: 0.6, reach: 2.4,
+    name: 'horizonCleave', label: 'Horizon Cleave', kind: 'heavy', button: 'heavy', combo: 2, damage: 52, poise: 30, heavy: true,
+    windup: 0.28, active: 0.16, recovery: 0.44, chain: 0.35, lunge: 0.7, reach: 2.4,
     hitstop: 0.1, shake: 0.32, bite: 1.2, contact: 'sweep', punch: 1.1, kick: 0.15,
-    anim: { kind: 'clip', clip: 'heavySpin', spin: -1, spinFeet: 'hop', spinLean: 0.4 },
+    anim: { kind: 'clip', clip: 'heavySweep' },
   },
   {
     name: 'mountainSplitter', label: 'Mountain Splitter', kind: 'heavy', button: 'heavy', combo: 3, damage: 62, poise: 50, heavy: true,

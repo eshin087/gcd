@@ -484,8 +484,22 @@ export class SlashFx {
     let s = i0;
     while (s < i1 && S[s + 1] < SWEEP.tipFast * top) s++;
     const pt = (i, o) => o.set(Bb[i * 3] + (Bt[i * 3] - Bb[i * 3]) * f, Bb[i * 3 + 1] + (Bt[i * 3 + 1] - Bb[i * 3 + 1]) * f, Bb[i * 3 + 2] + (Bt[i * 3 + 2] - Bb[i * 3 + 2]) * f);
+    // (only the stretch of it before him: a cut that wraps from behind one side to behind the other, Horizon Cleave's
+    // level sweep, drew its chord behind him from the point's first place to its last)
+    let ie = i1;
+    {
+      const P = this.p, fx = Math.sin(P.yaw ?? 0), fz = Math.cos(P.yaw ?? 0), Q = P.position, fm = SWEEP.front * (P.drawScale || 1);
+      const fwd = (i) => (pt(i, _sp).x - Q.x) * fx + (_sp.z - Q.z) * fz;
+      // (only when it ends behind his front, wrapped round him: a cut that ends before him (the slam) keeps its whole
+      // path, the cut at his front after it is laid does the rest)
+      if (fwd(ie) < fm) {
+        while (s < ie && fwd(s) < fm) s++;
+        while (ie > s && fwd(ie) < fm) ie--;
+        if (!(ie > s)) return false;
+      }
+    }
     pt(s, _sa);
-    pt(i1, _sb);
+    pt(ie, _sb);
     _sp.addVectors(_sa, _sb).multiplyScalar(0.5).project(cam);
     const z = _sp.z, asp = cam.aspect || 1;
     if (!(Math.abs(z) < 1)) return false;

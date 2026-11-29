@@ -432,6 +432,26 @@ export const SWINGS = {
       { u: 2.45, h: [-0.2, -0.16, 0.22], a: [-112, -14], two: 1, by: -0.18, bz: 0.03, hip: -0.4, sy: -0.26, sx: 0.08 },
     ],
   },
+  /** Horizon Cleave (HEAVY[2], after the backhand, which leaves the blade high on his right; the owner, 2026-11-29, of
+   *  Whirling Tempest's turn: "lets just replace this attack with some different slash attack"): both hands wind the
+   *  blade back level behind his right hip, the hips drive it across his front at chest height, the arms long at the
+   *  middle of it, a step in under it, and he finishes wrapped to his left with the blade level behind his left hip. The
+   *  back stays near upright (the turn is the hips'); the heavy branches' other cuts are diagonals, a thrust and a slam.
+   *  (Whirling Tempest's turn, heavySpin, stays for the deathblow's spinning finish.) */
+  heavySweep: {
+    line: 'flat',
+    home: 0.385,
+    keys: [
+      { u: 0.6, by: -0.16, bz: -0.05, bx: -0.04, hip: -0.5, sy: -0.32, sx: 0.06 },
+      { u: 1.0, h: [-0.3, -0.06, 0.04], a: [-138, 4], two: 1, lp: [0.7, -0.6, 0.3], by: -0.18, bz: -0.05, bx: -0.04, hip: -0.52, sy: -0.32, sx: 0.06, hs: 0 },
+      { u: 1.3, h: [-0.22, -0.05, 0.3], a: [-72, 2] },
+      { u: 1.55, h: [0.0, -0.04, 0.48], a: [0, 0], two: 1, by: -0.21, bz: 0.08, bx: 0.0, hip: 0.0, sy: 0.0, sx: 0.09 },
+      { u: 1.8, h: [0.2, -0.05, 0.36], a: [72, -2] },
+      { u: 2.0, h: [0.3, -0.07, 0.12], a: [132, -4], two: 1, by: -0.2, bz: 0.08, bx: 0.04, hip: 0.5, sy: 0.3, sx: 0.07 },
+      { u: 2.15, by: -0.19, bz: 0.08, bx: 0.05, hip: 0.54, sy: 0.32, sx: 0.06 },
+      { u: 2.55, h: [0.28, -0.08, 0.1], a: [136, -5], two: 1, by: -0.18, bz: 0.06, bx: 0.04, hip: 0.5, sy: 0.3, sx: 0.06 },
+    ],
+  },
   /** Mountain Splitter (HEAVY[3], after the third light): both hands carry the blade over the LEFT
    *  shoulder (the slam's comes from over the right) and he steps through one falling diagonal across
    *  his chest to the right hip, sinking deep, and holds the finish. Its posture crushes a guard. */

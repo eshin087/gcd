@@ -18,6 +18,14 @@ import { LetterBatch } from '../../world/life/letterBatch.js';
 import { HERO_LOOKS } from './gear/looks.js';
 
 export const PRESENCE_IDS = Object.freeze(['look', 'off', 'sway', 'wisp', 'wisps', 'aura']);
+/** `?wispLook=old`: the wisp as the clump it was (PRESENCE.wisp). */
+function WISP_OLD() {
+  try {
+    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('wispLook') === 'old';
+  } catch {
+    return false;
+  }
+}
 /** Its numbers. wisps: letters a second standing / at a run, life (s), rise (m/s), the wind's share, the colour
  *  and its end, alpha. sway: the flare's swell [extra out, rate] and the wind's push on the hem. aura: letters in
  *  the ring and rising, the ring's speed (m/s), life, colours, alpha. */
@@ -26,7 +34,12 @@ export const PRESENCE = {
   sway: { breeze: [0.2, 0.6], push: 0.14, gust: [0.09, 0.8, 2.1] },
   // the wisp: its circle (radius, height, rad/s idle / striking), its spring (rad/s), how far behind his travel it
   // falls (s), its bob (m, rad/s), the core's letters and size (m), the tail's letters (one a frame), colours
-  wisp: { r: 0.8, y: 1.5, spin: [0.65, 2.6], k: 7, behind: 0.28, bob: [0.07, 1.7], core: 11, size: 0.07, tail: 14, hot: [0.86, 0.76, 1.22], color: [0.6, 0.5, 0.94], end: [0.18, 0.12, 0.34], alpha: 0.9 },
+  // (the owner, 2026-11-29: "make the wisp following around much smaller and look like a ascii dot/fairy": the
+  // FAIRY, the default: one bright twinkling star with a dot at its side and a short sparkle trail, flitting (`flit`:
+  // m and rad/s of three small wanders on its circle) and twinkling (`twinkle`: the share of its light that pulses,
+  // rad/s); `?wispLook=old` the clump of 11 letters with a 14-letter tail as before)
+  wisp: WISP_OLD() ? { r: 0.8, y: 1.5, spin: [0.65, 2.6], k: 7, behind: 0.28, bob: [0.07, 1.7], core: 11, size: 0.07, tail: 14, hot: [0.86, 0.76, 1.22], color: [0.6, 0.5, 0.94], end: [0.18, 0.12, 0.34], alpha: 0.9, flit: null, twinkle: null }
+    : { r: 0.75, y: 1.55, spin: [0.7, 2.4], k: 9, behind: 0.24, bob: [0.05, 1.9], core: 2, size: 0.028, tail: 6, hot: [1.0, 0.92, 1.3], color: [0.7, 0.6, 1.0], end: [0.24, 0.18, 0.4], alpha: 0.95, flit: [0.07, 3.3, 0.05, 4.1, 0.07, 2.7], twinkle: [0.3, 9] },
   aura: { ring: 56, rise: 22, speed: [2.2, 3.4], life: [0.42, 0.7], color: [0.62, 0.32, 1.05], end: [0.12, 0.04, 0.26], alpha: 0.8 },
 };
 const CHARS = ".,'`~:*";
@@ -230,9 +243,18 @@ export class Presence {
     w.lit += ((striking ? 1 : 0) - w.lit) * Math.min(1, dt * (striking ? 10 : 2.5));
     w.th = (w.th + dt * (W.spin[0] + (W.spin[1] - W.spin[0]) * w.lit)) % TAU;
     const v = P.vel ?? { x: 0, z: 0 }, wd = this._wind(), r = W.r * (1 - 0.35 * w.lit);
-    const tx = p.x + Math.sin(w.th) * r - v.x * W.behind + wd.x * 0.08;
-    const tz = p.z + Math.cos(w.th) * r - v.z * W.behind + wd.z * 0.08;
-    const ty = p.y + W.y + W.bob[0] * Math.sin(this.t * W.bob[1]) + 0.12 * w.lit;
+    const tx0 = p.x + Math.sin(w.th) * r - v.x * W.behind + wd.x * 0.08;
+    const tz0 = p.z + Math.cos(w.th) * r - v.z * W.behind + wd.z * 0.08;
+    let ty = p.y + W.y + W.bob[0] * Math.sin(this.t * W.bob[1]) + 0.12 * w.lit;
+    // (the fairy flits: three small wanders on its circle, at rates that never line up)
+    let fx = 0, fz = 0;
+    if (W.flit) {
+      const F = W.flit, t = this.t;
+      fx = F[0] * Math.sin(t * F[1]);
+      ty += F[2] * Math.sin(t * F[3] + 1.1);
+      fz = F[4] * Math.cos(t * F[5] + 0.4);
+    }
+    const tx = tx0 + fx, tz = tz0 + fz;
     if (!w.on) {
       w.x = tx;
       w.y = ty;
@@ -263,7 +285,7 @@ export class Presence {
     T[this.tn * 3 + 1] = w.y;
     T[this.tn * 3 + 2] = w.z;
     // the core: a small clump of letters round its centre, turning, the brightest in the middle
-    const sz = W.size * (1 + 0.4 * w.lit), al = W.alpha;
+    const sz = W.size * (1 + 0.4 * w.lit), al = W.alpha * (W.twinkle ? 1 - W.twinkle[0] * (0.5 + 0.5 * Math.sin(this.t * W.twinkle[1])) : 1);
     for (let i = 0; i < W.core; i++) {
       const u = i / W.core, ang = u * TAU * 2.3 + this.t * (1.3 + 0.9 * (i & 1)), rr = sz * (i === 0 ? 0 : 0.35 + 0.65 * ((i * 0.618) % 1));
       const x = w.x + Math.cos(ang) * rr, y = w.y + Math.sin(ang * 1.3) * rr * 0.8, z = w.z + Math.sin(ang) * rr;
