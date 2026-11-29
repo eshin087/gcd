@@ -330,7 +330,8 @@ Render helpers for creature modules:
     `HALCYON_KIT`, a getter behind `?halLetters=a`, the owner's pick, ADR-166; and Xin Yi's `WOKEN_KIT`, the same getter
     behind `?oneLetters=a`; a kit's optional `letterBias` (Xin Yi's `?onePrint=b`) steps his cell that many `HERO_CELLS`
     bolder on a frame under `BOSS_BIAS_H` (540) px tall: main.js `pipeline.bossLetterBias`, `_updateBossLetters` keeps
-    the rule's own cell in `_bossBase`; undefined = 0) has the bosses' cell `uHeroCell`, its atlas `tHeroArt` and its line width `uHeroPx.x`
+    the rule's own cell in `_bossBase`; undefined = 0; a kit's optional `letterBold` steps it that many cells bolder on EVERY frame, Halcyon's `?halAscii`:
+    `pipeline.bossLetterBold`) has the bosses' cell `uHeroCell`, its atlas `tHeroArt` and its line width `uHeroPx.x`
     set each frame from HIS depth by the hero's rule: main.js sets `pipeline.bossLetters`
     (`!!game.dragon?.kit?.letters && lookOf('foxLetters', 'b') === 'b'`), `Pipeline._updateBossLetters(U.uBossScreen)`
     takes the depth 1 m above his feet and picks the cell with `_letterCell(z, cur)` (the cell choice
@@ -5617,6 +5618,8 @@ data and a subclass with a few hooks.
   blade's way home is predicted while it still flies out), (d) `expect`. Queries: `conflict(at, ans, sep,
   ...)`, `clearShift(at, ans, sep, max, ...)`, `pending(ans, horizon)`, `liveHazards()`, `travel(b)`. Fixed
   pools; nothing allocated per frame.
+- `materials.js` hero-art materials carry `uArtOwn` (0; 1 keeps a material's own fill under the bosses' print, no shared tone, no pale
+  hem, no shadow falloff, `uBossPrint`; 0.5 the print without its pale hem: only Halcyon's `?halRef=a` cape sets it, ADR-289).
 - `lookSwitch.js` (ADR-122): the look options behind URL switches (STYLE.md "The look switches").
   `PICKED` (the owner's picks, 2026-11-16: name → option; the Skybreak Ring's of 2026-11-21: `ring`,
   `ascLook`, `ascAura`, `ascBeam`, `ascLift`, all 'a'). `lookOf(name, def = '0', pick = 'a')` → the

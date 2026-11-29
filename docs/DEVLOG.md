@@ -41,6 +41,145 @@ after films on the real GPU (headless Edge, the world hidden) of the plunge deat
 as it sweeps (as before; not the raise); the strike's one-frame stall at the fire's first frame (12 m/s) is the
 measured neck's solve; the governor could serve other moves (a tail swipe's head) if the owner sees the same there.
 
+## 2026-11-28 — Halcyon's rebuild and super speed shipped (ADR-289, ADR-295; `halcyon-ref-look`)
+
+**Owner:** "ok push out the pr with super speed".
+
+- `halRef` a, `halRefMove` a and `halZip` a are now the owner's picks (lookSwitch PICKED): his reference body, poses,
+  cape and super speed are how he ships; `?halRef=0`, `?halRefMove=0`, `?halZip=0` give each back. Merged main
+  (ADR-294, the one blue rule). The PR leaves draft and auto-merges on a green `test-and-build`.
+
+## 2026-11-28 — Halcyon more ASCII, three steps to pick from (ADR-289; `halcyon-ref-look`)
+
+**Owner:** "make him look more ascii like to hide the imperfections of the 3d modeling and animations".
+
+- `?halAscii=a|b|c` (off by default): a his letters a cell bolder on every screen (kit `letterBold`, pipeline.js),
+  b two cells, c b plus a flat light (no glints, no fold shadows, a quiet rim). At b and c his outlines and the
+  cape's folds print as rows of letters instead of smooth shaded faces.
+- **Sheet:** `docs/art/character-packs-v04/halcyon/implementation/ascii-options-v1.png` (game camera at 2x, 8 m, 5 m).
+- **Picked:** b (the owner, 2026-11-28): now the default (lookSwitch PICKED), for his shipped body and the reference one.
+
+## 2026-11-28 — Halcyon's cape: it stays behind him and moves as one heavy cloth (ADR-289; `halcyon-ref-look`)
+
+**Owner:** "his cape looks really bad in terms of wave air movement and sometimes the cape goes in front of him".
+
+- **Measured** (a seeded 20 s fight, his chest's frame): the hem in front of his chest 632 frames of 1200, up to
+  1.26 m; the top swung 66° into him, 70° sideways; the ribbons' bouncy springs; a hinge at the seam.
+- **Fixed** with opt-in streamer fields (anim.js `_streamers`: `spring`, `side`, `wob`, `bend`, `ripple`; none set
+  = as before) plus `inMax`, a 40-column sheet (skirtSheet `cols`) and a 7 cm lap over the seam. After: 0 frames
+  in front, side swing 26° at most.
+- **Film:** `docs/art/character-packs-v04/halcyon/implementation/cape-motion-v1.mp4` (before | after, half speed).
+- **Open:** the owner's verdict on the motion.
+
+## 2026-11-28 — Halcyon's size, print and flight; his super speed (ADR-289, ADR-295; `halcyon-ref-look`)
+
+**Owner:** "add depth, his legs look too long. he doesn't seem to have the ascii look like the main character
+and other bosses ... his punching looks weird, make his flying animation and movement look good ... make him
+zip much faster to show his super speed".
+
+- **Size:** measured: his drawn scale is Tian Lei's and Bai Wuji's (1.21 against the hero's 1.08); kept (it
+  places his hurt spheres). What read long: the head x0.86 and the legs x0.84 (now x0.95 / x0.96, arms x0.9),
+  and the fight's duel stance planting both feet on the air between blows (the hover's drawn-up knee was in
+  the footwork pose only, which a fight never plays). `halDuel` hangs the hover legs there.
+- **Print:** back through the bosses' lit-letter print (the flat solid print read as not ASCII); the cape at
+  `uArtOwn` 0.5: the print without the pale hem.
+- **Cape depth:** it bells out and folds deeper.
+- **Punches:** they land 1.1 m from the hero at chest-to-head height (measured); the extra lean into them
+  halved (it bowed him over the hero). Side-on they read as the sheet's.
+- **Super speed (`?halZip=a`, ADR-295):** 7 / 22 / 34 m/s, a long dash flown up off the street (2.4 m at most,
+  only while out of reach anyway), flown pitched with the fist out and the legs long behind. Filmed: 24 m in
+  ~0.7 s.
+- **Open:** the owner's verdict; the cape from the side is still flatter than the sheet's.
+
+## 2026-11-28 — Halcyon's cape as one cloth, the sheets' lunge (ADR-289; `halcyon-ref-look`)
+
+**Owner**, asked "rebuild his cape as one soft cloth next, or fix the poses first?": "Both".
+
+- **The cape (`refGear.js` REF_CAPE, `?halRef=a`):** the five spring sheets (they fanned out in a blow like
+  planks) replaced by ONE wide sheet curved round his back from clasp to clasp, flaring to the heels, on one
+  spring: it swings as one mass, its edges at his sides (as sheet 01's front view), hung a little off his back
+  so his legs do not poke through; phase 3 tears its lower edge into five tatters along its curve. 71 meshes (95 before).
+- **The strikes (`motion.js` REF_HIT, `?halRefMove=a`):** from the strike the right knee stays forward and up
+  and the left leg stretches long behind him (sheet 02's lunge in the air), where both legs trailed folded.
+  Poses only (`city.mjs . halref`).
+- **Comparisons (local):** `implementation/strikes-compare-v3.png` (sheet 02 / now, side-on).
+- **Open:** seen side-on the cape is a strip trailing at an angle, where the sheet's billows into a wide
+  mass behind him (a cloth with depth, not one curved sheet); a small kink shows where its two segments meet.
+
+## 2026-11-28 — Halcyon's strikes after sheet 02: the chin guard, the lean (ADR-289; `halcyon-ref-look`)
+
+**Owner**, on the third rebuild: "Yes, keep going".
+
+- **Strikes:** under `?halRefMove=a` every builder blow keeps the hand that does not strike up at the chin
+  (a boxer's guard, sheet 02's every row), the striking hand there too before its windup and after it
+  comes back, and a punch leans the body into it (motion.js `refArms`, REF_GUARD). Poses only:
+  `city.mjs . halref` green (every beat times the same).
+- **Cape:** its silhouette line dimmed under `?halRef=a` (look.js HAL_OWN `outline`), so the five sheets
+  stop printing as pale-edged planks.
+- **Comparison (local):** `docs/art/character-packs-v04/halcyon/implementation/strikes-compare-v3.png`.
+- **Open:** the cape is still five stiff spring sheets that fan out in a blow; the sheet draws one soft
+  mass trailing behind him: the next step is one cloth. The camera of the capture follows his pelvis.
+
+## 2026-11-28 — Halcyon rebuilt by code a third time, to read as the sheet (ADR-289; `halcyon-ref-look`)
+
+**Owner**, shown the second pass: "it doesn't seem like the new look has any resemblance to the reference
+art"; then "build it by code first and dont worry about face details since its ascii".
+
+- **Why the second pass missed:** the details changed (gold edges, clasps, plates) on the shared rig's stocky
+  proportions, a helmet of hair over the face, and the bosses' print (a dim shared tone, bright outlines, a dark
+  falloff), so he read as the same mannequin.
+- **Now:** the drawn meshes slimmed (arms, legs, hips, deltoids, cuffs, hands), the head drawn x0.86, the hair a
+  swept cap with the face clear, flat knees and pectorals, the plate lines pale blue (gold only where the sheet
+  has it), the cape without drawn fold lines, and `uArtOwn` (materials.js): his materials keep their own fill
+  under the bosses' print, solid navy / crimson / gold / blond (look.js `HAL_OWN`). Bones, timing and hitboxes
+  untouched (`city.mjs . halref` green; 95 meshes).
+- **Comparison (local):** `docs/art/character-packs-v04/halcyon/implementation/look-compare-v3.png` (sheet 01,
+  the second pass, now; four views).
+- **Open:** the owner's verdict; the cape is five spring sheets (their seams show as faint lines); phase 1's
+  folded arms read as hands on the hips from the front.
+
+## 2026-11-28 — Halcyon rebuilt after the reference sheet, and his attacks (ADR-289, second pass; `halcyon-ref-look`)
+
+**Owner**, shown the first pass beside sheet 01: "rebuild him to look identical to the reference sheet and same with
+his attacks".
+
+- **The body (`halcyon/refGear.js`, `?halRef=a`):** a V-tapered torso with flat pectoral plates (a first try read as
+  breasts: flattened and squared), six ab plates, smaller shoulders under pauldrons, limb plates and greaves, every
+  plate edged in gold; collar, clasps, belt, cuffs, gold-capped boots; a square jaw; three rows of swept locks. The
+  cape: a mantle over the shoulders and five overlapping sheets to the heels, swinging less. Its lower third printed
+  lavender: the bosses' pale hem (ADR-194); a per-material `uArtNoHem` keeps it crimson (0 for everything else; renamed `uArtOwn` in the third pass).
+- **The attacks (`?halRefMove=a`):** sheet 02's legs (the right knee drawn up in the windup, bent and trailing from
+  the strike, a kick's other knee tucked), the hover and the hover reactions the same; `?halMotion=b`'s straight
+  arms kept. Timing identity re-checked (`halref`), the city suite green with both switches forced.
+- **Comparisons (local, beside the pack, `implementation/`):** `look-compare-v2.png` (sheet 01 / today / rebuilt,
+  four views), `strikes-compare-v2.png` (sheet 02's eight strikes at its four stages / today / after, side-on).
+- **Removed:** the first pass's recolour inside gear.js and the cape-size override (`lookExplicit`): the rebuild
+  replaced them.
+- **Open:** the owner's verdict; the blows still aim down at the hero where the sheet's punches are level (gameplay).
+
+## 2026-11-28 — Halcyon after the reference pack, behind `?halRef` / `?halRefMove` (ADR-289; `halcyon-ref-look`)
+
+**Owner:** implement Halcyon's selected look and animation references (`docs/art/character-packs-v04/halcyon`: the
+anchor 00 and the corrected sheets 01 - 07), on the shared rig, with no balance change; final approval is theirs.
+
+- **Reconciled:** the inventory's 24 moves and 21 clips match the source. Most of the sheets' flight already ships
+  (ADR-254's long legs and level pass; the eyes' beams; Crossed Glare's opposing sweeps; the left-hand grab; the
+  knee-supported death). What did not: the look (dark hair, gloves, a bright blue suit, red boots), and his ward /
+  clash / flinch / backstep / sidestep / lock reactions planted on air at the hover.
+- **Captured first:** turnaround and game-camera sheets of today's Halcyon, every move and reaction filmed at the
+  game camera (scratch rig: headless Edge, `__tick`, one seed per take).
+- **Stage 1, the look (`?halRef=a`):** outfit 'd' in gear.js / look.js: blond, navy and gold, a chest strap, diamond
+  clasps, bare hands, gold toes, a long red cape one red to its edge, eyes dim until they kindle. No new object.
+- **Stage 2, the poses (`?halRefMove=a`, live):** the ten hover reactions flown (limbs.js `legsFor`); the brake and
+  the bank; Meteor's three-point landing; the car on the right palm and the statue's arm thrown from the right hand.
+- **Verified:** `city.mjs . halref` (new: timing identity over 1088 realisations, a seeded fight, the legs, Meteor,
+  the outfit); the requested city scenarios with both switches forced (`GCD_LOOK`, now read for the whole run);
+  films before / after at full speed and slowed with flash / contact / active-end / follow-end markers, timing
+  identical on all 14 filmed items; stills at 720p / 1440p / 4K from four sides. HEROLIKE's mesh-count check now
+  compares a cape size with its own look's count (86 under `?halRef`, 90 shipped).
+- **Open:** the owner picks from the films; the pack's airborne stagger / recoil / reeling / trampled stay on the
+  floor (his height is gameplay); the strap and clasps are under a letter at 720p.
+
 ## 2026-11-28 — One blue rule, no deflect, the deathblow's weight (ADR-294; branch `combat/one-parry-deathblow`)
 
 **Owner:** in the Halcyon fight blue blows read DEFLECT and gave no deathblow; "every blue attack except the dragon
