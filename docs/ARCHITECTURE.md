@@ -1183,7 +1183,9 @@ only the cap and builds its own gold strands, `HOOD_HAIR` in `gear/shroud.js`: a
 locks and a strand a side onto the collarbone), `hidesHair: true` builds none; the five hair joints
 stay either way. `shadowsFace: true` on a head item (the hood, ADR-056) builds the face, ears and neck
 in the shirt's near-black and leaves the eyes out (`shadeMat`: another HERO_INK cloth's name for it, the
-shirt's when absent; costume 11's hood, ADR-291). The hair is gold (ADR-049). `buildHero(U, loadout = DEFAULT_LOADOUT, { self = false } = {})`
+shirt's when absent; costume 11's hood, ADR-291). A material named in `INLAY_ONLY_MATS` (gear/inlay.js: costume 11's
+white inlays, HERO_INK `inlay`) is made only when `?inlay=1|2` is on, as the hand looks' are (every material draws a
+uuid from Math.random, which the seeded sims replay). The hair is gold (ADR-049). `buildHero(U, loadout = DEFAULT_LOADOUT, { self = false } = {})`
 (`self`: the player's own rig, see "Scene alpha" and ADR-130; a boss never passes it)
 builds each slot's item (an empty chest / arms /
 legs slot gets the `base.*` undersuit), merges static meshes per joint + material + slot, and
@@ -1207,7 +1209,7 @@ with `mats.fade` alike, either may be a list of steps; a sheet's `pleat` / `fold
 on its hem, anim.js `_streamers`, set by `presence.js`, an outfit's presence behind `?presence=`; a sheet's `stiff` / `lagS`
 [upper, lower] its springs' stiffness and trail, `runFlap` [rad, rad/s] its lower segment lifted further back and
 dropped again as he runs (ADR-291), `upper: false` its upper segment not drawn; a sheet's `follow` an earlier sheet whose swing it takes, turned into its frame by its `phi`; a sheet's `irr` irregular folds, `edge` a band down one edge in the fade's cloth; an outfit item may hand back `follows` ({ joint, arm, k }: joints on the chest that anim.js turns `k` of the way along the arm's swing); a streamer's `tips` torn
-points on its lower segment that anim.js `_tips` swings, `len0` / `ext` its reach shortening as they fold), `mat` a panel in another HERO_INK cloth; `cone` (default 0.25) how fast it widens down its length, `jag` (default
+points on its lower segment that anim.js `_tips` swings, `len0` / `ext` its reach shortening as they fold), `mat` a panel in another HERO_INK cloth; `inlay` { mat, off, dashes } short strokes on its lower sheet in another cloth; `cone` (default 0.25) how fast it widens down its length, `jag` (default
 0.006) its hem's raggedness). `heroGeo.js` `shellGeometry(rings, { arc: [a0, a1] })` builds one arc
 of a shell (rad: 0 = his front, + = his left). `model.js` `tintHero(M, tint)` recolours ONE rig's
 material instances (`{ <HERO_INK name>: { fill?, ink?, emissive?, spec?, rim?, sub?, inkGlow?,

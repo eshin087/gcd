@@ -35,6 +35,7 @@ export const RELEASES = [
           'Silver knight boots, trousers and robe that are no longer pitch black, a soft white slash, and a cloak with shaded folds and a lining.',
           'His trousers and robe are now in the same cloth as his cloak, and running sideways the cloak hangs heavier and swings instead of standing out like wings.',
           'His hood is reshaped after the reference: lower, reaching forward over his face and sloping down at the back, with softer folds, a grey-edged opening, faint shading inside and his gold hair a little clearer.',
+          'To try: white glowing inlays on his chest, trousers and robe panels (add inlay=1, or inlay=2 for bolder lines, to the address).',
           'Add heroLook=ref11 to the address to try it, or pick Costume 11 in the Lab.',
         ],
       },

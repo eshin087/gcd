@@ -8381,6 +8381,26 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
     before the hair), the top narrows (half-widths 0.13 / 0.104 / 0.068) to a soft tip falling back at 0.281, 1.7 cm
     over the hair. Rendered beside the pass before at the game camera: a letter lower, the top sloping down to the
     back.
+- **The inlay pass (the owner, with their "white-ink study 16": "Match the attached reference's white lighting design on
+  gcd's shirt, pants and front robe panels only. Add restrained white glowing ASCII glyphs along the angular chest seams
+  and trouser lines, with smaller, quieter accents on the front panels. Keep the fabric dark and the layers distinct.
+  Make the accents readable at gameplay zoom without excessive bloom"; "Show front, side and running previews before
+  making it the default"):** behind `?inlay=1|2`, off by default (gear/inlay.js).
+  - *The lines* (REF11_INLAY): jagged polylines of straight strokes, each stroke a strip just off the cloth
+    (`inlayLine`), so the corners stay sharp. Three on the tunic over the chest's seams (in world height and angle
+    round the body, mapped on the shell's rings; the shoulder cape hides their tops); two down each trouser leg on
+    the inner front, the only part of the trousers the robe panels and side skirts leave in sight; three short dashes
+    on each front robe panel's lower sheet, on the panel's own joints and folds (sheet.js panelSkirt `inlay`).
+  - *The cloth:* every material that can glow was already on the rig (the leather and the trim are the sword's grip
+    and guard: tinting them white would have changed the sword), and the free ones are the skin, the eyes and the
+    collar's inside. So a new HERO_INK `inlay` on the trim's part (its part values the trim's own, listed before it, so
+    the trim's win), the silver letters as a fine row of dashes, white, `glowMask` 1 with a modest `emissive`. It is
+    made only with the switch on (`INLAY_ONLY_MATS`, model.js): every material draws a uuid from Math.random, which
+    the seeded fight sims replay, so a rig without the inlays builds exactly as before.
+  - *Width:* 1.1 cm printed only as outlines; 2.2 - 2.6 cm prints white letters up close; at the game camera a letter
+    cell spans about 5 cm of him, so they are a few lighter letters there; 4 cm reads a little more there and is
+    heavy up close. Both are offered: `?inlay=1` 2.6 cm, `?inlay=2` 4 cm.
+  - *Cost:* 192 triangles drawn. Costume 11 is at 26,980 of its 27,000: making them the default needs a trim first.
 
 ## ADR-292 — gcd's light combo polished: the cloak held calm, the left hand in sight, the ending slash on the sword's path, a chiburi and a prouder bearing (2026-11-28)
 
