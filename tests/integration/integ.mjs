@@ -6621,7 +6621,7 @@ async function scenarioHeroPolish() {
     // that swing (a turn draws three cuts round him, a thrust runs on off the point)
     const near = (place) => {
       SL.setPlace(place);
-      let far = 0, n = 0, bad = 0;
+      let far = 0, n = 0, bad = 0, over = 0;
       for (const deg of [0, 90, 180, 270]) {
         const G = setup(), p = G.game.player;
         const a = (deg * Math.PI) / 180;
@@ -6639,6 +6639,16 @@ async function scenarioHeroPolish() {
           let best = Infinity;
           for (const q of [...prev, ...path]) best = Math.min(best, Math.hypot(q[0] - mx, q[1] - my, q[2] - mz));
           far = Math.max(far, best);
+          // (never over him on the screen: the line as drawn needs no more moving off his body, slashFx _clear)
+          if (place === 'sweep' && SL.SWEEP.body > 0 && G.game.camera?.matrixWorld) {
+            const A = { x: ax, y: ay, z: az }, B = { x: bx, y: by, z: bz };
+            const va = new p.rig.sword.position.constructor(ax, ay, az), vb = new p.rig.sword.position.constructor(bx, by, bz);
+            const ahead = p.slashFx.ahead;
+            p.slashFx.ahead = 0;
+            const ok = p.slashFx._clear(va, vb);
+            p.slashFx.ahead = ahead;
+            if (ok && Math.hypot(va.x - A.x, va.y - A.y, va.z - A.z) + Math.hypot(vb.x - B.x, vb.y - B.y, vb.z - B.z) > 0.02) over++;
+          }
         };
         chain(G, () => {
           aim();
@@ -6649,11 +6659,13 @@ async function scenarioHeroPolish() {
         });
         p.slashFx.onLine = null;
       }
-      return { far, n, bad };
+      return { far, n, bad, over };
     };
+    // (the owner, 2026-11-29: "the slashes and the character should never overlap": the line lies out past the drawn
+    // point and steps off his body, so it is farther from the blade's path than the 0.9 m it was held to before)
     const sw = near('sweep'), en = near('enemy');
-    assert(sw.n >= 16 && sw.bad === 0 && sw.far <= 0.9 && en.far > sw.far + 0.3,
-      `the slash from four facings on a whiff: ${sw.n} slashes, every middle within ${sw.far.toFixed(2)} m of where the blade passed (≤ 0.9; the old enemy place ${en.far.toFixed(2)} m), ${sw.bad} too long or not finite`);
+    assert(sw.n >= 16 && sw.bad === 0 && sw.far <= 1.6 && en.far > sw.far && sw.over === 0,
+      `the slash from four facings on a whiff: ${sw.n} slashes, every middle within ${sw.far.toFixed(2)} m of where the blade passed (≤ 1.6; the old enemy place ${en.far.toFixed(2)} m), ${sw.bad} too long or not finite, ${sw.over} over his body on the screen`);
     // (d) the bearing
     const head = (on) => {
       BE.setBearing(on);
