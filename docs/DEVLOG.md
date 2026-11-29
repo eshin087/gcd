@@ -22,7 +22,7 @@ fire's first frame threw the goal 6.5 m forward and down with the aim unlimited 
 kicked the head back up at the same instant.
 
 **What:** the death's throe is calm (`DEATH_THROE`, ai.js): the resting S leaves at 3/s (`pose.restOut`, new), the
-head goal at rate 4, the gaze from where it looked; and a roll governor on the neck (`Rig._governNeckRoll`, new pose
+head goal at rate 4; and a roll governor on the neck (`Rig._governNeckRoll`, new pose
 fields `neckRollMax` / `neckRollBleed`): no joint nor the head rolls about its own bone faster than 1.8 rad/s, the
 excess held as an offset and let go at 0.6 rad/s (a twist about a bone moves no point: hit and hurt spheres
 unchanged). The breath (`BREATH_POSE`, attacks.js): the head rears within the neck's reach, the neck leaning back in
@@ -30,7 +30,8 @@ one curve and the snout lifted to the sky (0.32 → 0.5 rad); the strike starts 
 0.32 s, the goal swinging round the neck's base (a straight line passed half a neck from it and the solve shook),
 followed at a rate that rises and falls; its recoil kicks once the strike lands; the recovery eases in.
 `?deathNeck=arc` / `?breathRear=0` give each back. I tried keeping the head's heading in the throe (rearing to the
-side it looked): it rolled the neck more, dropped.
+side it looked): it rolled the neck more, dropped. Holding its gaze where it looked while the neck rose bent the
+head 48 - 50° off the neck's end, past ADR-274's 40 (CI's `integ pawtells` / `wyrmfix`): dropped too.
 
 **Verified:** `integ wyrmneckfix` (new, default run): five deaths ≤ 103°/s (main: 359 - 7850) and the breath's head
 pop 11.9 m/s (46.4), fastest 34 m/s (44), hinged 55° (64); the full probe grid (29 deaths, both breaths); before /

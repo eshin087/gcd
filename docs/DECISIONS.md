@@ -8606,7 +8606,7 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
   carried the minimal-rotation joint frames round. The breath's windup stood the neck as a pole under a head bent 64°
   off it; its fire's first frame threw the head 6.5 m with the aim unlimited and kicked it back up at once.
 - **Decision:** (1) the death's throe (`DEATH_THROE`, ai.js): the resting S leaves at 3/s (a new pose field `restOut`,
-  default 9), the head goal at rate 4 until it falls, the gaze turning from where it looked over 0.45 s. (2) A roll
+  default 9), the head goal at rate 4 until it falls, the look's rate 6. (2) A roll
   governor in the rig (`Rig._governNeckRoll`, pose fields `neckRollMax` (rad/s, default Infinity = off) and
   `neckRollBleed`): each neck joint and the head, after the solve, may roll about its own +Z at most `neckRollMax`;
   the excess is an offset about that bone let go at `neckRollBleed` (0.6 rad/s: a flip in the solve is not paid back
@@ -8622,5 +8622,6 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
 - **Consequences:** `?deathNeck=arc` gives the death before (`?deathNeck=0` still the straight line before ADR-274),
   `?breathRear=0` the breath before. `integ wyrmneckfix` (default run) holds five deaths ≤ 110°/s and the breath's
   head (pop < 20 m/s, fastest < 40, hinge < 58°); the opt-in probe `integ wyrmneck` runs the whole grid. Tried and
-  dropped: rearing the throe toward the side the head looked (it rolled the neck more). Not done: the breath's P2 rake
+  dropped: rearing the throe toward the side the head looked (it rolled the neck more), and holding its gaze where it
+  looked as the neck rose (the head bent 48 - 50° off the neck's end, past ADR-274's 40). Not done: the breath's P2 rake
   (330 - 500°/s, as before), the governor on other moves.

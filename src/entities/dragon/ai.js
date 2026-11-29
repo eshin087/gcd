@@ -51,13 +51,14 @@ const DEATH_ARC = DEATH_NECK !== '0';
  * up within ~0.1 s, and the neck's joints wrung round their own bones at 650 - 1300°/s, the head flipping
  * over at up to 3000°/s (9500°/s killed mid-leap): "spins its neck and head like its breaking its neck"
  * (2026-11-28; integ.mjs `wyrmneck`). Now: the head goal's rate until it falls (1/s), how fast the resting
- * S leaves (pose.restOut: 9 swapped the neck's shape in ~0.1 s), the s its gaze takes to turn from where it
- * looked to up along its neck and the look's rate, and the fastest any neck joint or the head may roll
- * about its own bone the whole death (rad/s, pose.neckRollMax, ~100°/s: the body's own fall onto its side
- * rolls them ~40° in all, under that), what it holds back let go at `bleed` rad/s (pose.neckRollBleed).
+ * S leaves (pose.restOut: 9 swapped the neck's shape in ~0.1 s), the look's rate, and the fastest any neck
+ * joint or the head may roll about its own bone the whole death (rad/s, pose.neckRollMax, ~100°/s: the
+ * body's own fall onto its side rolls them ~40° in all, under that), what it holds back let go at `bleed`
+ * rad/s (pose.neckRollBleed). (Its gaze held where it looked while the neck rose bent the head 48 - 50° off
+ * the neck's end, past ADR-274's 40: it looks along its neck from the start, as before.)
  */
 const DEATH_CALM = DEATH_ARC && DEATH_NECK !== 'arc';
-const DEATH_THROE = { headRate: 4, restOut: 3, look: 0.45, lookRate: 6, roll: 1.8, bleed: 0.6 };
+const DEATH_THROE = { headRate: 4, restOut: 3, lookRate: 6, roll: 1.8, bleed: 0.6 };
 const DEATH_REACH = [0.86, 1.05]; // the head's distance from the neck's base at most, x the neck's length: in the throe, on the ground
 const _qI = new THREE.Quaternion();
 const _lookG = new THREE.Vector3();
@@ -90,9 +91,6 @@ function deathPose(d, a, T) {
     if (DEATH_ARC) d.rootPt(a.head0, 0, 5.4, 3.2);
     else d.rootPt(a.head0, 0, 6.1, 2.1);
     d.rootPt(a.head1, -2.4, 0.72, 4.3);
-    // (and it goes on looking where it looked, a moment: the look jumped to the sky in one frame)
-    a.look0 = new THREE.Vector3().copy(d.rig.lookPos ?? a.head0);
-    if (!Number.isFinite(a.look0.x + a.look0.y + a.look0.z)) a.look0.copy(a.head0);
     a.dir0 = new THREE.Vector3().subVectors(a.head0, nb);
     a.r0 = a.dir0.length();
     a.dir0.multiplyScalar(1 / Math.max(1e-6, a.r0));
@@ -131,8 +129,6 @@ function deathPose(d, a, T) {
     const along = a.arcD.subVectors(pose.head, nb).normalize();
     d.rootPt(_lookG, -5.5, 0, 9.5);
     pose.look.copy(pose.head).addScaledVector(along, 10 * S).lerp(_lookG, smoothstep(0.55, 1, v));
-    // (from where it looked: the throe turns its gaze up over DEATH_THROE.look s)
-    if (DEATH_CALM) pose.look.lerp(a.look0, 1 - smoothstep(0, DEATH_THROE.look, T));
     pose.lookRate = DEATH_CALM ? DEATH_THROE.lookRate : 14;
   } else d.rootPt(pose.look, -5.5, 0, 9.5); // (far ahead: a target the falling head passes over flipped its aim)
   pose.jaw = T < 0.5 ? 1 : lerp(0.8, 0.42, smoothstep(0.5, 1.8, T));
