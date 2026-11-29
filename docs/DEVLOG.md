@@ -5,6 +5,17 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
+## 2026-11-29 — GEMINI.md: the guest rules, trimmed and committed
+
+**Owner:** does GEMINI.md restrict Gemini / Antigravity, and is it needed when every change goes through a PR.
+**Found:** the file lived only in the root checkout (never committed, so worktrees from `main` lacked it), its
+section 0 was a stale handoff from 2026-11-22, half of it repeated CLAUDE.md, and it told Gemini "the owner merges"
+while `automerge.yml` merges every non-draft PR on green (ADR-185), so a Gemini PR would have shipped unreviewed.
+PRs protect `main`; they do not protect the root checkout's untracked work, other worktrees, or what goes inside a PR.
+**Changed:** a short `GEMINI.md` at the repo root: CLAUDE.md applies in full; work in a `gemini/` worktree, never the
+root checkout or `.claude/worktrees/`; **always open PRs as drafts**, the owner marking one ready is the approval;
+the things a revert cannot undo need the owner's OK first; the rollback recipe. **Next:** none.
+
 ## 2026-11-28 — Why so many PR checks were red: the runner lost the last task's output
 
 **Owner:** "a lot of the prs checks are failing ... more than usual". **Looked at** the CI runs of 2026-11-26 to 29
