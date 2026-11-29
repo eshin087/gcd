@@ -17,7 +17,9 @@ One hundred and sixty pieces of work since 0.4.0:
   attack, Horizon Cleave: a wide level two-handed sweep across his front at chest height with a step in, in place of
   Whirling Tempest's full turn (whose back, straightened, stays for the deathblow's spinning finish). Costume 11's wisp
   is a small fairy: one twinkling star with a dot beside it and a short sparkle trail, flitting round him (`?wispLook=old`
-  the clump of letters). The slam's impact is a
+  the clump of letters). Its hood and neck read apart: the hood's inner walls in a faint charcoal, a raised cloth collar
+  under the hidden chin with two faint grey folds (on the chest: the head turns in it, a dark gap between them), and
+  faint grey where the mantle meets the collar and lies on the chest (`?collar=0` as before). The slam's impact is a
   white flash and two rings of small steel letters racing out over the floor, with cracks and letter dust, instead of
   the big 'A' crystals. Costume 11: boots to mid-shin (no knee plate), a closed gauntlet fist with a thumb and a dark
   wrist band (`?glove=paddle|bright|fist|...`), the head at 1.0 (1.08 for other outfits) and a hood 12 % slimmer over

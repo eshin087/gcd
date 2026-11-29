@@ -9142,6 +9142,12 @@ gcd's knees", the left glove "a triangle", the head "a bobble head".
 - *Costume 11's wisp a fairy (presence.js PRESENCE.wisp; the owner: "make the wisp following around much smaller and
   look like a ascii dot/fairy"):* 2 letters (a twinkling star, a dot beside it) and a 6-letter sparkle trail (were 11
   and 14), flitting on its circle (three small wanders) and twinkling; `?wispLook=old` the clump.
+- *The hood and collar read (ref11.js REF11_COLLAR; the owner, with a concept guide: "Improve only the hood/neck
+  readability"):* the hood's inside a copy of its shell turned inside out in a faint charcoal (`pants` at 0.23: the
+  charcoal draws front faces, and drawn as is it greyed the whole hood); the neck roll raised into a collar to 1.562 m
+  on the chest (the head turns in it; the shirt-black face above leaves the dark gap), two fold lines on it and the
+  same charcoal where the top tier meets it and on its front over the chest (in the silver-grey `piping`, three, they
+  read as a white ladder down his throat). One mesh more: 127 of 127, 26,692 triangles. `?collar=0` as before.
 - *Whirling Tempest's pose (swings.js heavySpin; the owner: "something about the spin looks really unnatural ... make
   it not look like hes breaking his back"):* measured per frame, the chest folded up to 18.5 degrees forward on the
   hips (keys sx 0.2 - 0.32) over a 0.22 - 0.3 m crouch while twisted up to 24 degrees on them (sy -0.42) and leaning
