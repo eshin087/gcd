@@ -3,8 +3,39 @@
 gcd draws everything in characters. This document sets out the look and how this codebase
 produces it.
 
+## How to read the rules in this guide (ADR-303)
+
+Not every "never" here weighs the same. The full text is `docs/ANIMATION.md` → "How to read the rules
+here: three kinds (ADR-303)"; this is how it applies to the art direction.
+
+- **[hard]** Protects the game; not crossed, only the owner changes it. Here: the house style for anything
+  NEW (a background object through the prop art path, a creature through the wyrm's art path, a burning or
+  glowing effect as heat in the fire field, a ground or floor through the dragon print; no new glyph style,
+  letter size, ramp or font; no plain shaded meshes; no big glowing glyph sprites; ADR-093, ADR-100, and a
+  top rule of `CLAUDE.md`: only the owner reopens it); only world-atlas glyphs (`gi()`, `npm test`); look
+  code never on a game stream; do not restyle what exists unless the owner asks; a look change is shown
+  before / after and the owner picks first. If one is in your way, tell the owner.
+- **[contract]** A shader uniform, a material factory, a flag, an API another module relies on (the new
+  grid ramp's `RAMP_ROWS` + `GRID_ROW`, the dragon print's four upgrade hooks, `lookOf`). It may change,
+  but only in one commit that updates this doc and every user of it.
+- **[owner, date: what it was about]** A pick the owner made about ONE look: the wyrm's lean build
+  (2026-11-20), the blackout b (2026-11-27), a row's Shipped cell in "The look switches". It binds that one
+  thing as the default, not its neighbours, and a new idea shown on film or a sheet may reopen it. The
+  owner has reversed picks before (Lu Wusheng's print went a, 2, a), so read the tag's scope narrowly.
+- **Untagged is guidance, tuning or description.** Colour values, sizes, densities and shader numbers are
+  tuning unless the owner picked them. An untagged "never / always" sentence DESCRIBES how something is
+  drawn today ("the cloak never catches the rim light"); it is not a ban.
+
+The house style is hard for new things; each individual look in it (a boss's outfit, a palette, the hero's
+letter count, an option a / b / c) is an owner's pick with a narrow scope.
+
+**When a rule blocks a fix,** build the fix as an option behind a switch, render it before | after, and tell
+the owner which rule it bends. When the owner turns something down, write down why it failed, not only that
+it did. **Keep this guide true:** when the owner reverses a pick, correct the line here in the same PR.
+
 ## The house style: the dragon look (read this first)
 
+**[hard]** (the owner's standing art direction for everything NEW; only the owner reopens it)
 **The rule (the owner, 2026-11-15):** the Cinder Wyrm as it ships is "the perfect ascii look im
 aiming for. Apply this design to all the background objects as well", and every future background
 object and character follows it. This section is that design. If something new does not look like
@@ -15,7 +46,7 @@ the wyrm next to it, it is wrong, however good it looks alone.
    6x9 at 1080p, 4x6 on a phone; `wyrmArtFont`). One letter size for everything in this look at
    a given zoom: when the player zooms out past the default, every art letter (and the trees'
    screen grid) steps down the same ladder of fonts together, so an object keeps about the letters
-   it has at the default distance (`?zoomArt=b`, the owner's pick of three, 2026-11-16, ADR-120;
+   it has at the default distance (**[owner, 2026-11-16: letters that follow the zoom]** `?zoomArt=b`, the owner's pick of three, 2026-11-16, ADR-120;
    `a` the fixed letters of before, `c` half way). Zooming in never grows them; a phone keeps its
    4x6 letters.
 2. **Brightness draws the shape, not letter density.** The same three letter sets everywhere
@@ -29,7 +60,7 @@ the wyrm next to it, it is wrong, however good it looks alone.
 6. **Its own colour, kept low.** Stone blue-grey, bone pale, bronze, a red column: the digit takes
    the object's hue. Saturated light stays for fire, blades and tells.
 
-**Which path draws what:**
+**[hard]** for anything new; the factories and flags named are **[contract]**. **Which path draws what:**
 
 | You are adding | Use | Do not use |
 |---|---|---|
@@ -40,7 +71,7 @@ the wyrm next to it, it is wrong, however good it looks alone.
 | Something small that flies on its own (an ember, a spark, dust, a chip) | glyph particles (`fx.add` / `fx.alpha`), about one letter cell | meshes |
 | A ground, a floor, a paving, a mark or a print on them | the dragon print (`render/dragonPrint.js`, below): `createCarvedGlyphMaterial` prints it on floors, look b of `world/ground.js` on the ground; a print INTO the floor (a footprint, a leaf) is a shared uniforms chunk the surfaces read (`render/dragonStep.js`) | sprites lying on the floor, new floor shaders |
 
-**What is NOT in this look, on purpose (do not "fix" it):**
+**[hard]** (do not restyle what exists unless the owner asks) **What is NOT in this look, on purpose (do not "fix" it):**
 - **The hero and the human bosses** keep their own print (the bosses printed the hero's way, ADR-194).
 - Until 2026-11-25 the floors (carved glyphs), the trees (the screen grid's round letters) and the grass
   and soil (3D strokes) were kept out of this look too. The owner then picked the dragon print for all of
@@ -48,6 +79,9 @@ the wyrm next to it, it is wrong, however good it looks alone.
   looks before stay behind `?dragon=0`.
 
 ### The dragon print: the ground, the floors, the grass, the props and trees (2026-11-25, ADR-198)
+*Kind: **[owner, 2026-11-25: the dragon print for ground, floors, grass, props and trees]**, and each
+named option (dgCut b, tufts a, the leaf, the prints) the owner's pick for that one piece; a new ground or
+floor printing through it is **[hard]** (the Rules bullet); the numbers in it are tuning.*
 The owner, shown four ground looks: "i really like the dragon ground look ... it allows the ground to look
 3d, can help with background shadows"; then, having played every piece on at once, "i like 'everything on'
 (grass A) much better ... make all the maps use the dragon ground style". The default in every level;
@@ -89,10 +123,11 @@ The owner, shown four ground looks: "i really like the dragon ground look ... it
   dragon-printed floor the floor's own cells under the foot's oval turn to code letters, flash
   white-green heel to toe, re-roll as they cool to code green and are gone in 0.75 s. `?prints=0` the
   prints before (a dark `0` on ash for 14 s, the owner: "very ugly").
-- **Rules:** a new floor or ground prints through this (never a new floor shader); a mark INTO it is a
+- **[hard]** **Rules:** a new floor or ground prints through this (never a new floor shader); **[contract]** a mark INTO it is a
   shared uniforms chunk the surfaces read (`DP_STEP_U` is the example), not sprites lying on it; every
   dragon-printed surface calls the four upgrade hooks the way look b does; keep it calm (the hero and the
-  boss stay the brightest things; no background colour change).
+  boss stay the brightest things; no background colour change, except the blackout of a black blow, the
+  owner's exception of 2026-11-27, ADR-271).
 
 **Checklist for a new object or character:**
 - Low-poly with FLAT facets: each facet is one tone, and the spread of tones is what prints as form.
@@ -103,15 +138,16 @@ The owner, shown four ground looks: "i really like the dragon ground look ... it
   degrees: upright things are squashed (statues are drawn 1.3x taller than built), and anything on a
   level's north rim is off the top of the frame unless the hero is near.
 - Thin parts (a rib, a rail) are narrower than a letter: they print as outline strokes only.
-- Render a before / after sheet and let the owner pick before finishing.
+- **[hard]** Render a before / after sheet and let the owner pick before finishing.
 
+**[hard]** (the house style applied to breaking; each look below is the owner's pick for that piece)
 **How things break (ADR-107).** Destruction is drawn with the same means, never with new ones:
 - A breakable piece is the same geometry through the same two set materials (the screen grid for
   trees, prop art for stone and metal), drawn from a rigid batch so it can fall, fly or vanish. In
   Cinderwood every tree, the Cinder Tree and the Elder Wyrm's and the nest's bones stay in the set's
   own meshes (2026-11-16, ADR-120): a piece is a run of their vertices, rewritten to drop a part, to
   shudder, lean, fall or fly; whole, they look exactly as they did.
-- **Things wear down before they go** (2026-11-16, ADR-120; the owner: "slowly crumble and break"):
+- **[owner, 2026-11-16: trees and bones wear down before they break]** **Things wear down before they go** (2026-11-16, ADR-120; the owner: "slowly crumble and break"):
   a tree sheds its outer crown, then half of it (a pine its top first), then leans, then falls; the
   Elder Wyrm's skeleton comes apart rib by rib and run by run of its spine, the Cinder Tree loses its
   boughs and then breaks to a charred stump, the nest loses its ribs and skull. Wind from the wyrm
@@ -122,7 +158,7 @@ The owner, shown four ground looks: "i really like the dragon ground look ... it
   dark green and splinters in bark brown, a bone in its own dull bone (not white), a burning crown
   charred leaves with a few small sparks (no yellow blobs). A broken bone leaves a heap of shards in
   the bone's hue (wreckage, below).
-- Debris, dust, embers, the red strip under a falling piece and the marks a blow leaves are
+- **[hard]** Debris, dust, embers, the red strip under a falling piece and the marks a blow leaves are
   **glyph particles** from the world atlas; the flames are heat in the fire field (below). No
   debris meshes, no decals, no textures.
 - **Wreckage** (2026-11-15, ADR-119: felled trunks, burnt logs, rubble piles and, since ADR-120,
@@ -132,7 +168,7 @@ The owner, shown four ground looks: "i really like the dragon ground look ... it
   is full the oldest piece sinks into the ground. A crater (a blow of power 1.2 or more) is a rim of
   thrown-up earth glyphs and a charred disc of the scorch map. Burning wood lights only a local glow
   (5 m) so the fire on the ground stays readable.
-- **The blade's passage** (2026-11-23, ADR-177; the owner: "make the terrain get damaged and show chip
+- **[owner, 2026-11-23: the blade goes clean through and chips]** **The blade's passage** (2026-11-23, ADR-177; the owner: "make the terrain get damaged and show chip
   damage. make it look natural and good"). The hero's blade goes clean through a rock or a tree it does
   not fell; what shows the cut is the piece. Its bricks fall as letters where the steel crossed, thrown
   on ALONG the cut and out of the face (never back at him); steel on stone or metal throws a short spray
@@ -141,7 +177,7 @@ The owner, shown four ground looks: "i really like the dragon ground look ... it
   them. One small jolt of the camera a swing, under a landed cut's. A faint pale line across the face
   where the edge crossed exists and is off (`BREAK.chip.pass.line`). `?cutStop=1` is the blade that stops
   (ADR-132's freeze, sparks and bounce).
-- **Floor marks** (2026-11-23, ADR-177; `?marks=0` the floor as before). Every boss attack that meets the
+- **[owner, 2026-11-23: floor marks of each blow's kind]** **Floor marks** (2026-11-23, ADR-177; `?marks=0` the floor as before). Every boss attack that meets the
   ground leaves a mark of its KIND, and the marks stay until the fight resets, so after a fight the arena
   says what was fought there:
   - a **slam** (a fist, a tail, a foot, a landing): a shallow crater, a ring of grit `. , : ;`, a crushed
@@ -168,7 +204,7 @@ The owner, shown four ground looks: "i really like the dragon ground look ... it
   fight happened here", but the KINDS read only zoomed in (a 1.5 m gash is ~28 px at the game camera) and
   they are weakest on grass; the lip's brightness and the pale arcs and trenches are the owner's to judge
   (open).
-- **Grass the sword cuts** (2026-11-23, ADR-180; `?mow=0` the grass as before). The owner asked for a
+- **[owner, 2026-11-23 to 2026-11-25: grass the sword cuts, the thrown tops, the code spray]** **Grass the sword cuts** (2026-11-23, ADR-180; `?mow=0` the grass as before). The owner asked for a
   world that answers the fight; the meadow is the biggest thing in it. Three looks, each kept distinct:
   - **Cut** (the hero's blade; 2026-11-24, the owner's fourth look at it): the grass is cut UNDER THE
     SWORD'S DRAWN ARC, blade by blade, on the frame the arc passes over it, so the cut travels with the
@@ -202,21 +238,21 @@ The owner, shown four ground looks: "i really like the dragon ground look ... it
   crisp; after a long fight the burnt ground dominates both. The calm of the look (the strip's width,
   how many tops lie, how pale the cut) is the owner's to judge (open); the flurry does not mow.
 
-**Effects (ADR-113).** Anything that burns, glows or strikes as a body is HEAT IN THE FIRE FIELD
+**[hard]** **Effects (ADR-113).** Anything that burns, glows or strikes as a body is HEAT IN THE FIRE FIELD
 (`game.fx.fire`), printed in the same small letters as the wyrm: never a big glyph sprite. Read
 "The fire field" below before making an effect. Only small things that fly on their own (an
 ember, a spark, dust, a chip of debris) are glyph particles, about one letter cell in size.
 - Debris keeps the piece's own dim hue (`BREAK.mats`): a breaking stone must not flash white.
   Saturated light stays for fire and for the red danger strip.
 - Fire on grass is flame glyphs over the scorch map's ember glow; burned grass is the scorch map's
-  ash. A danger marker is red strokes, never heat (heat means fire).
+  ash. **[hard]** (one cue, one meaning) A danger marker is red strokes, never heat (heat means fire).
 - At the game camera a debris glyph must be at least ~0.4 m to read as a character (a 0.2 m glyph is
   a dot).
-- **A broken piece bursts into the characters it is drawn in** (the owner's pick of three filmed
+- **[owner, 2026-11-15: what a broken piece bursts into]** **A broken piece bursts into the characters it is drawn in** (the owner's pick of three filmed
   looks, 2026-11-15): prop art's digits for stone and metal, a tree's round leaves and strokes for
   wood. Bigger lumps (`# % & @`) and long thrown strokes were shown and turned down.
 
-**Tried and turned down by the owner (do not propose again):** debris as big lumps or as long
+**[owner, 2026-11-14 to 2026-11-15: each look named here, as tried then]** **Tried and turned down by the owner (do not propose again):** debris as big lumps or as long
 shards (2026-11-15: digits were picked); a typed lattice ground and a
 "terminal" post-process finish (2026-11-14: "scrap everything"); large bold symbols on the wyrm
 (ADR-092: "way too flashy ... too big"); carved glyphs filled to every cell on pillars and floors
@@ -225,6 +261,7 @@ shards (2026-11-15: digits were picked); a typed lattice ground and a
 and lose their poses; the owner chose the dragon look).
 
 ## The founding look (v0.1)
+*Kind: history and description of where the look started; untagged, it binds nothing new.*
 
 **Camera.** Steep top-down *perspective* (≈55–65° pitch), fixed yaw (north up), fairly high.
 Characters are tiny (≈3–5 % of screen height) with small white monospace name tags above them.
@@ -269,6 +306,7 @@ straight on the game with a dark halo.
   read, not glanced at.
 
 ## How this codebase does it (v0.3)
+*Kind: history, the techniques table and rules of thumb: guidance and description unless a line is tagged.*
 
 History matters here:
 - **v0.1:** the owner loved the trees ("perfect ASCII feel"). The 3D-quad grass looked great but
@@ -324,7 +362,8 @@ Rules of thumb:
   per screen cell as the camera moves reads as swimming.
 - **Gaps matter.** Dark gaps between glyphs make shapes legible (grid props: slab colour ≈ cell
   colour × 0.1–0.16; creatures: base 0.01–0.15 by material; carved stones: albedo × (light × 0.12
-  + 0.006)). Never fill every cell.
+  + 0.006)). Never fill every cell (v0.3's grid props; the dragon look fills every cell of a shape, rule 5
+  of the house style).
 - **Contrast drives glyph density.** Lit faces climb to dense glyphs; shadow sides drop to dots.
 - **Glyph size beats glyph count.** A surface glyph must stay ≥ ~6 screen px at the default camera
   (~35–50 px/m). Smaller cells blur into a solid grey texture: that was v0.1's "too solid" hero
@@ -349,6 +388,7 @@ Rules of thumb:
   jitter). A per-frame boil of 40–60 % of the cells reads as noise.
 
 ### Colour rules (all shader colours are LINEAR; final pass applies ACES + gamma)
+*Kind: tuning; the values are where things sit today, not picks.*
 - Dark skin/base between glyphs: 0.01–0.03. Glyph ink: 0.3–0.7 (lighting multiplies it).
 - HDR emissive fire: 2–5 (blooms). Embers 1.5–3. Moonlit white sparks: 1.5–2.5.
 - Keep saturation low except fire. Steel = cold blue-grey `[0.55,0.6,0.68]`. Cloth = deep crimson
@@ -424,13 +464,13 @@ Rules of thumb:
 - Colour carries material; glyph carries form. Keep inks desaturated except glow/fire.
 - Red dodge-only tells drive `uWarn` on every wyrm material (a red glow on glyphs + rim). Hit flashes
   use `uFlash`.
-- New grid ramps go into `glyphs.js` `RAMP_ROWS` + `GRID_ROW`, and the pass must index them.
+- **[contract]** New grid ramps go into `glyphs.js` `RAMP_ROWS` + `GRID_ROW`, and the pass must index them.
 
 ### Available glyphs (world atlas)
 ```
  .,'`:;-~_=+*^<>/\|!ilIjtYVvXxyoOcaeszr0Q@#%&8$BNMWwmnuqpdbkh{}()[]?"1234567890ACDEFGHJKLPRSTUZ·•°×
 ```
-`gi(ch)` throws if a glyph is missing — stick to this set.
+**[hard]** (`npm test`'s glyph check holds it) `gi(ch)` throws if a glyph is missing — stick to this set.
 
 ### Creature ASCII art (v0.4; reference match 2026-11-08)
 - **Look:** the owner's references are classic image-to-text art. They are a fixed grid of upright
@@ -443,7 +483,7 @@ Rules of thumb:
 - *Superseded:* the single density-sorted `ART_CHARS` ramp for both creatures (`createArtAtlas`,
   `artCell`), the hero's edge darkening (`uArtHeroEdge`) and black depth gaps, `uArtBlack.x` 0.04.
 
-**The hero's letters follow his size (2026-11-21, ADR-130).** The owner's reference for the hero is a
+**[owner, 2026-11-21: the hero's letter count and his dark blade]** **The hero's letters follow his size (2026-11-21, ADR-130).** The owner's reference for the hero is a
 picture of him at the game camera on a 720p frame: about 9 letters across the cloak and 13 rows of
 them, "not too detailed but has enough ascii features and style". That count is the look, not the
 4 px cell that happened to give it there:
@@ -460,15 +500,16 @@ them, "not too detailed but has enough ascii features and style". That count is 
   front, where the open cloak shows them.
 - **The steel is dark until it cuts.** At rest and on the run the blade is drawn like his armour;
   it lights white through a strike, with the charge, in the flurry and the plunge. No halo of dots
-  at rest. The swing's arc is the crescent as it was (the owner kept it).
+  at rest. The swing's arc was the crescent (the owner kept it then); since 2026-11-26 the owner's pick
+  is one straight line that hangs a moment (`player/slashFx.js`, `'line'`; `?slash=arc` the crescent).
 - **The human bosses are not part of this** (the owner: "hero only for now"): they keep the fixed
   cell and `HERO_INK` as it is. What is the hero's alone lives in `HERO_SELF` and `TUNE.bladeLook`.
 
 **The wyrm (the red-black dragon reference; fine digits, ADR-093).**
-- **Letters:** fine pixel-font digits, each glyph one pixel wide with a soft 0.24 halo and a black gap
+- **[owner, 2026-11-15: the wyrm's letter size, "B, medium" of three]** **Letters:** fine pixel-font digits, each glyph one pixel wide with a soft 0.24 halo and a black gap
   round it, in cells about 1/90 of the screen height: a 4x6 font in 5x8 px cells at 720p (the owner's
   pick "B, medium" of three sizes, 2026-11-15), a 5x7 font in 6x9 cells at 1080p, 3x5 in 4x6 on a
-  393 px phone, the 4x6 font doubled at 1440p (`wyrmArtFont`). Never a bold browser font. Zoomed
+  393 px phone, the 4x6 font doubled at 1440p (`wyrmArtFont`). **[hard]** Never a bold browser font. Zoomed
   out past the default, the cell steps down to the next smaller of these fonts (at 1080p 6x9 → 5x8
   → 4x6 px; `wyrmArtLadder`, ADR-120), each step's letters brightened by the ink they lose
   (`uArtInk`) so the body keeps its tone.
@@ -499,7 +540,7 @@ them, "not too detailed but has enough ascii features and style". That count is 
   they light the letters over them; orange-lit chest and throat scales with gold rims; crimson
   mottled sails with torn edges, holes, orange bone streaks and ember specks; spikes dark at the root,
   bright at the tip.
-- **The build** (2026-11-20, ADR-123): the owner turned down three full redraws of the wyrm in one
+- **[owner, 2026-11-20: the wyrm's lean build]** **The build** (2026-11-20, ADR-123): the owner turned down three full redraws of the wyrm in one
   day (new palettes, plates, a halo, recoloured fire) and asked for the same wyrm "more menacing,
   a bit more slender". The surface above stays as it is. The shape is build c (`dragon/looks.js`):
   a tucked waist under an unchanged back line, thinner neck, limbs and tail, longer talons, a
@@ -515,12 +556,12 @@ them, "not too detailed but has enough ascii features and style". That count is 
   the fire at the back of the throat (a lit orange mouth read as a painted board); the neck's quills
   stop short of the skull so its outline is free. At the game camera the head is a wedge with two
   burning eyes; the detail is for close shots.
-- **The drake from above** (2026-11-24, ADR-189): from the game camera its pale bone (brow, horns, cheek
+- **[owner, 2026-11-24: the drake's head from above, top c]** **The drake from above** (2026-11-24, ADR-189): from the game camera its pale bone (brow, horns, cheek
   fins) read as one big pale V and the eye glints as round pupils. The head now has no glints (the burning
   slits are the eyes), the horns, fins and brow are dark obsidian lit only at the edges and tips (`mats.horn`),
   the horns slimmer and swept tighter, a dark crest down the skull. `?wyrmTop=0|a|b` keep the head before and
   the two options passed on.
-- **Heads kept for later** (2026-11-16, ADR-120): three sculpted heads (`skull`, `loong` with two
+- **[owner, 2026-11-16: passing on the three sculpted heads, for now]** **Heads kept for later** (2026-11-16, ADR-120): three sculpted heads (`skull`, `loong` with two
   springy whiskers, `demon`; `dragon/heads.js`) were built and filmed: lofted skulls with sockets,
   brow ridges and cheekbones, drawn with flat facets and smaller scales (`FACE_ART`) so the form
   prints through the key light. The owner: "lets pass on the remake of the dragon head for now". The
@@ -534,6 +575,9 @@ them, "not too detailed but has enough ascii features and style". That count is 
   orange 22 / red 37 % (round 2 measured 43 / 23 / 35).
 
 **The hero (the "Shadow Swordsman" line-art reference).**
+*Kind: description of the hero as the passes of 2026-11-08 to 2026-11-09 built him; untagged. Parts are
+superseded: his outfit is costume 11 since ADR-291 (`player/gear/looks.js` `GAME_LOOK`), and the blade is
+dark until it cuts (ADR-130, above). Check the code before relying on a number here.*
 - **Ink lines, traced per pixel:** bright one-pixel lines on his silhouette, on the nearer side of
   every depth step and on part edges (the higher part draws), plus piece edges up close; a dimmer
   second pixel up close gives the reference's ~2 px anti-aliased ink. A line breaks at the letter
@@ -625,6 +669,7 @@ them, "not too detailed but has enough ascii features and style". That count is 
   and leaned toward the camera (ADR-017). Close-ups (Lab model viewer) show the full reference look.
 
 ### Background objects in the dragon's look (2026-11-15, ADR-100)
+*Kind: the house style's prop path, **[hard]** for anything new (see the top); the numbers in it are tuning.*
 The owner: "all 3 levels need all the background objects like the pillars and structures to look
 completely made of ascii characters. Right now it looks like a normal object with random ascii
 pattern stickers put on top of it." What made the carved-glyph objects read as stickers: a lit slab
@@ -649,6 +694,7 @@ each glyph smeared into solid bars.
   fade-near-player dither on a letter grid.
 
 ### The hero seen through what covers him (2026-11-15, ADR-106)
+*Kind: **[owner, 2026-11-15: the hero's ink ghost]** (the window and the rim were turned down); the cyan line below is **[hard]**.*
 The owner: "while fighting the dragon the player disappears and cant see whats going on if its
 behind the dragon". The wyrm fills a third of the screen and the camera never turns, so a hero
 north of its body, under a wing, behind it while it rears or under it while it flies was simply
@@ -659,7 +705,7 @@ gone.
   their look; a hero half under a wing is half ghost.
 - **Only while covered.** Nothing lasts on screen: the ghost is exactly the covered pixels of
   that frame, and in the open the frame is identical to the one without the pass.
-- **Cyan is his.** Neither the wyrm's fire nor a tell uses it (red glow: dodge; white glint:
+- **[hard]** (one cue, one meaning; blue / cyan never on a boss's tell) **Cyan is his.** Neither the wyrm's fire nor a tell uses it (red glow: dodge; white glint:
   parry), and the ghost darkens only his own figure and a 4 px gap, so a glowing chest behind
   him still reads. Do not give an enemy, an effect or a tell this cyan.
 - **It acts on anything** that hides him and is drawn into the scene with depth: trees, pillars,
@@ -673,6 +719,9 @@ gone.
 The owner: "the dragon fire attacks look meh ... make it look like real fire and more threatening
 and detailed". Fire used to be separate large glyph sprites with glow on top, outside the letter
 grid. Now (`render/fireField.js`, `render/firePalettes.js`):
+*Kind: the fire field is the house style for effects, **[hard]** for anything new that burns, glows or strikes
+as a body; its kinds and `game.fx.fire` are **[contract]**; the numbers and rules of thumb are tuning and
+guidance unless tagged.*
 - **You place heat; density draws the fire.** An emitter spawns soft blobs (metres across, a heat
   each). They add up in a buffer with one texel per letter cell. The summed heat h picks the letter
   and its colour: below ~0.24 red strokes `| / \` (the tips of tongues), ~0.45 to 1 digits in orange,
@@ -684,7 +733,7 @@ grid. Now (`render/fireField.js`, `render/firePalettes.js`):
   fire boils). Tongues always climb up the screen.
 - **A dark backing** sits behind every letter of a flame (the house style: a dark body with brighter
   digits), which keeps fire readable over lit grass.
-- **Calm.** `hdr` 0.6: the owner called big bright letters "way too flashy" (ADR-093), and above
+- **[owner, 2026-11-15: the fire field's calm]** **Calm.** `hdr` 0.6: the owner called big bright letters "way too flashy" (ADR-093), and above
   about 1 the bloom swallows the digits. Do not raise it without showing the owner options.
 - **Kinds:** `fire`; `void` (the Starless Lord: violet body, pale heart); `steel` (crisp, no
   turbulence: a thin line of it prints as the stroke that runs along it, so a bolt, a cut or a
@@ -696,12 +745,12 @@ grid. Now (`render/fireField.js`, `render/firePalettes.js`):
   rows of cells: write crisp lines on the grid (`DuelFx._ink`, one blob per cell). Heat re-drawn
   every frame goes through the one-copy frame clock (`_frame` / `_dot`), or it stacks in slow
   motion. Fire spawned behind a figure (as the camera sees it) wreathes it without covering it.
-- **Warnings are not fire.** Ground warnings stay glyph specks on the ground (ADR-052) and draw over
+- **[hard]** (one cue, one meaning) **Warnings are not fire.** Ground warnings stay glyph specks on the ground (ADR-052) and draw over
   the field; air and sound rings (the roar, the nova's charge, the bell's tolls) are `steel`.
-- **Look code has its own random stream** (ADR-122): an effect's jitter comes from a seeded stream or a
+- **[hard]** (the seeded suites hold it) **Look code has its own random stream** (ADR-122): an effect's jitter comes from a seeded stream or a
   hash of its own, never from a stream game code reads (an fx object's `rnd()` / `rand()`) or
   `Math.random`, so a look can never move where something lands (*The duelists' effects*, below).
-- **Timing cues, one design for every boss** (COMBAT.md "Tell presentation"): a white cross written
+- **[hard]** (one cue, one meaning) **Timing cues, one design for every boss** (COMBAT.md "Tell presentation"): a white cross written
   on the grid; a larger eight-point star with a ring; a ragged red blaze with no straight line in it.
 - **What stays a glyph particle:** embers, sparks, dust, rocks, debris, about one cell in size (0.2
   to 0.4) and few. Also, for now: the hero's effects, the wyrm's red orbs (their colour is a signal;
@@ -713,6 +762,8 @@ grid. Now (`render/fireField.js`, `render/firePalettes.js`):
   step they are smaller; not yet looked at in phase 3.
 
 ### The blackout, the red trail and the black impact (2026-11-27, ADR-271)
+*Kind: **[owner, 2026-11-27: the blackout b, the red trail a, the black impact a]**; the numbers are tuning
+(`TELL_STYLE.black`).*
 The owner's Phantom Blade Zero reference (a boss fight, 2026-11-27). The owner picked from the films: the
 blackout **b** and the red trail **a** are the defaults (`?black=0`, `?redTrail=0`: the looks before).
 - **The blackout (`?black=a|b|c`, `combat/blackout.js`).** The one place a background's colour changes
@@ -744,7 +795,7 @@ blackout **b** and the red trail **a** are the defaults (`?black=0`, `?redTrail=
   frame. Calm in colour (dust and pale steel, no new colour), big in size and in the shake.
 
 ### Text effects (2026-11-15, ADR-113)
-Things only a world made of letters can do. One rule for all of them: **a loose letter is always
+Things only a world made of letters can do. **[hard]** (no new letter size) One rule for all of them: **a loose letter is always
 one art cell, pixel-snapped, from the wyrm's own atlas: never a scaled sprite.**
 - **Heat haze:** the letters of the wyrm and of objects within about nine cells above and three
   beside a flame re-roll on the fire's beat, slide a pixel sideways in a climbing wave and take a
@@ -775,7 +826,7 @@ one art cell, pixel-snapped, from the wyrm's own atlas: never a scaled sprite.**
 (Since ADR-113 the bodies of fire below are heat in the fire field, above; what this section says
 of shapes, timings and warnings still holds, the glyph and colour lists do not.)
 Every effect below is glyph particles (`fx.add`, additive HDR, for fire and light; `fx.alpha` for
-smoke and dust) using world-atlas glyphs only (`gi()` throws on others; `npm test`'s glyph check).
+smoke and dust) using **[hard]** world-atlas glyphs only (`gi()` throws on others; `npm test`'s glyph check).
 Fire stays the only saturated warm light: white-yellow HDR cores `[4.6,3.5,1.5]` cooling through
 orange `[3.4,1.4,0.28]` to a dying red `[0.8,0.08,0.012]`; lava `[3.3,1.9,0.55]` → `[2.5,0.8,0.13]`;
 smoke `[0.045,0.04,0.036]` in alpha. Code: `dragon/fx.js` (the "fire hazards, spells and flight"
@@ -790,7 +841,7 @@ section), `player/fx.js` (the plunge).
     steps (bands), hashed per warning: nothing rotates or marches; a slow flicker.
   - **Colour is heat:** dark ember `[0.35,0.08,0.02]` at spawn → orange `[1.7,0.55,0.09]` by k 0.6
     → white-orange `[3.1,1.75,0.6]` at impact; alpha 0.22 → 0.7, density 35 % → 100 %; sparks
-    `. ' `` rising from k 0.6. Never `TELL_STYLE.red`.
+    `. ' `` rising from k 0.6. **[hard]** (one cue, one meaning) Never `TELL_STYLE.red`.
   - **The world glows too:** the scorch map's heat channel is stamped under it every 0.12 s (heat
     0.2 → 0.65, no char), so the soil and grass glyphs themselves glow orange; it cools over ~1.5 s
     when the warning is gone.
@@ -800,7 +851,7 @@ section), `player/fx.js` (the plunge).
   - The live fire's leading edges (flame ring, wall) are a thin hot line in the fire field and the
     roar's ring is a shock front (*Shock fronts, the breath and the sky*, below): fire orange and
     dust, never tell red.
-  - **Thrown terrain shows nothing on the ground** (ADR-119, the owner's choice): its cue is the flare
+  - **[owner, 2026-11-15: thrown terrain's cue is the flare on the piece]** **Thrown terrain shows nothing on the ground** (ADR-119, the owner's choice): its cue is the flare
     drawn on the flying piece. Ambient cinders, eruption pools and every other hazard keep the heat.
 - **Meteors** (2026-11-15, `skyFx.js`): the head is a body of fire, cooler blobs tumbling round a
   small heart, with a long hanging tail and smoke, over a visible fall; the strike is a ball of fire,
@@ -820,7 +871,7 @@ section), `player/fx.js` (the plunge).
   (the great one 2.4×) and fall on a slant from the sky above the wyrm. **Three looks** behind
   `?apoc=a|b|c` (`skyFx.APOC_LOOK`): a the salvo of columns (the default), b one sustained pillar
   roared straight up with the ceiling spreading from its top (`skyPillar`), c it takes off and tears
-  the salvo up from the air in a wider fan, the deck right over it. **The owner kept a** (2026-11-16;
+  the salvo up from the air in a wider fan, the deck right over it. **[owner, 2026-11-16: Armageddon's look a]** **The owner kept a** (2026-11-16;
   b and c stay behind the switch).
 - **Lava pillars:** before the eruption the ground cracks glow and spit sparks (`~ ^ ,`), faster as
   it nears; then a column of molten `# % @ & ! |`, droplets (`. o •`) and a `~` splash ring.
@@ -872,7 +923,7 @@ section), `player/fx.js` (the plunge).
   cut, two crossing on the last blow, and the frame dips dark for a blink before it flashes.
 - **The afterimage and the blink** (2026-11-15, ADR-101; `player/fx.js` `_afterimage`, `blinkStream`,
 `blinkIn`). Every blink (the Ghostep, the plunge's vanish, each cut and art of a flurry, the
-riposte's return) leaves the hero behind as he stood, **printed in fine digits**: one character to
+riposte's return) **[owner, 2026-11-15: the blink's afterimage, "Digits"]** leaves the hero behind as he stood, **printed in fine digits**: one character to
 a cell of a 0.13 m grid on the screen (his own coat's cell), in rows and columns, cold blue (a few
 brighter), where his body was (420 points of his own meshes, `player._sampleBody`). It falls apart
 from the feet up in 0.25–0.7 s. A character never lies on another: stacked, they bloom into a white
@@ -904,7 +955,7 @@ engines in `dragon/fx.js` draw them all, in the fire field, and new effects go t
 - **Three looks of the ring** behind `?ring=a|b|c`: a a rolling wall of fire with a wall of dust behind
   it (the default); b a pressure front written in crisp strokes on the ground, a dust skirt and echo
   ripples; c the ground heaves: a ring of thrown earth, clods and stones running out, no fire but
-  where it started. **The owner kept a** (2026-11-16; b and c stay behind the switch).
+  where it started. **[owner, 2026-11-16: the wyrm's shock ring a]** **The owner kept a** (2026-11-16; b and c stay behind the switch).
 - **One breath** (`breathBody`) for every fire the wyrm breathes: the breath, the fire snap of its
   strings, the strafe and the flying combos' passes (only the reach, the cone and the rate differ). It
   fills its hit cone: a rod of small hot blobs at the jaws (the white heart, kept small), a body that
@@ -914,7 +965,7 @@ engines in `dragon/fx.js` draw them all, in the fire field, and new effects go t
   beads. While it burns, the grass fire under the cone is hushed (`world.fire.hush`): the two fires
   added up into white knots. **Three looks** behind `?breath=a|b|c`: a a torrent (the default), b
   five lashing tongues that whip across the cone, c liquid fire: an arc that rains down onto the
-  ground and spreads there as a carpet of flame. **The owner kept a** (2026-11-16; b and c stay
+  ground and spreads there as a carpet of flame. **[owner, 2026-11-16: the wyrm's breath a]** **The owner kept a** (2026-11-16; b and c stay
   behind the switch).
 - **The sky** of the apocalypse (`skyFx.js`): the columns, the burning deck and the meteors (above,
   *Fire, hazards and the plunge* → Armageddon). Like the eclipse of a charged blow, it is drawn by
@@ -938,6 +989,7 @@ engines in `dragon/fx.js` draw them all, in the fire field, and new effects go t
   Nothing is drawn on the ground before it lands.
 
 ### The wyrm ablaze (2026-11-16, ADR-120; `dragon/ablaze.js`, `tuningAblaze.js`)
+*Kind: **[owner, 2026-11-16: the wyrm ablaze, b]**; the numbers are tuning.*
 In phase 3 the Cinder Wyrm sets itself on fire. Three strengths were filmed behind `?ablaze=a|b|c`;
 the owner picked **b** (trailing fire), the default (`?ablaze=off`: none).
 - **The ignition** is a beat of the phase-3 roar: 0.45 s after the ring (calm in this roar: its
@@ -1012,7 +1064,8 @@ signal the field has no kind for); sparks, peeling embers and motes are glyph pa
 Everything here is heat in the fire field (`game.fx.fire`) in the wyrm's own letters; embers, sparks
 and grit are glyph particles one cell in size; the dust and splinters a firestorm draws in are many
 tiny faint letters in one `LetterBatch`, on the one wind. Look noise from each module's own stream.
-The looks are behind switches (the table above); the owner has not picked any of them yet.
+The looks are behind switches (the table above); **[owner, 2026-11-25: the defaults of ADR-197's looks
+kept]** the owner kept every default (ROADMAP.md; the Shipped column of "The look switches").
 - **The incantation is the dragon script drawn on the letter grid** (`incantation.js`, `DuelFx._ink`:
   one blob per cell the line crosses), not a font: a table of small shapes of 2 - 5 strokes (a claw,
   a fang, an eye, a flame, a horn, a crossing, a hook, ...) round a ring, a {7/3} star inside, the band
@@ -1044,7 +1097,7 @@ The looks are behind switches (the table above); the owner has not picked any of
     was dropped).
 
 ### The Obsidian Throne and the blades of red light (2026-11-13, ADR-069, ADR-070; the open crater: 2026-11-15, ADR-112)
-- **The crater** (the owner's pick "A, Starfall" of three rendered open arenas; it replaced a walled
+- **[owner, 2026-11-15: the open crater, "A, Starfall"]** **The crater** (the owner's pick "A, Starfall" of three rendered open arenas; it replaced a walled
   hall: "the walls are also adding a visibility issue so make it more open") has a made floor: rings
   of fused obsidian plates round the seal (carved glyphs, the calm paving look, sparser and dimmer
   than the courtyard's) whose seams draw faint rings and spokes; toward the rim the plates tilt and
@@ -1072,7 +1125,7 @@ The looks are behind switches (the table above); the owner has not picked any of
   from his casting hand. Nothing is drawn where it will land (ADR-122; until then a red ring, drawn
   strong from the moment it left him): the cue is the flare on the flying piece. A floor plate in his
   hands is a chunk about 0.85 m across (a crater plate's 1.2 x), never the whole plate.
-- **Outside** (2026-11-22, ADR-133; `world/starfallProps.js`): what those who came for him left round
+- **[owner, 2026-11-22: the outskirts, c]** **Outside** (2026-11-22, ADR-133; `world/starfallProps.js`): what those who came for him left round
   the crater, in the prop art path (the dragon look): graves of swords stuck in the earth (a red
   tassel on one), spears with a torn red banner, wanderers' cairns (flat stones, a plank marker, a
   straw hat, a sword), wrecked carts on their sides, a few steles on stone turtles, split boulders.
@@ -1089,7 +1142,7 @@ The looks are behind switches (the table above); the owner has not picked any of
   every second one), and one red point light that follows it and lights the floor round him. The
   sweep trail is the duelist's, in red. Void lightning is the only other colour he owns: violet-white
   jagged strokes with a light of the same hue, so a bolt never reads as a blade.
-- **The lord's harness** (2026-11-14, ADR-084): black plate reads in the hero-art pass as dim fill
+- **[owner, 2026-11-14: the Lord's hood, of three heads]** **The lord's harness** (2026-11-14, ADR-084): black plate reads in the hero-art pass as dim fill
   inside bright ink lines, so every plate is its own piece (alternating ink sub-ids between lames) or
   a drawn fold line (the cuirass's chevrons, the yoke's bands). What carries him at the fight camera
   is the silhouette: a hooded head, a yoke wider than his shoulders, and the cape, a triangle of black
@@ -1109,6 +1162,8 @@ The looks are behind switches (the table above); the owner has not picked any of
   screen and stretched to its length (`LordFx._stroke`).
 
 ### The duelists' effects (2026-11-16, ADR-122)
+*Kind: each look is **[owner, 2026-11-16: the duelists' effects, the picks in "The look switches"]**; `DuelFx`'s
+methods are **[contract]**; the look-stream line is **[hard]**; the counts are tuning.*
 The two human bosses' second pass redrew what they do in the house style: everything that strikes,
 burns, glows or breaks as a body is heat in the fire field, in the small letters; glyph particles
 only for one-cell things that fly on their own (embers, sparks, ash, grit). Code: `duelist/fx.js`
@@ -1155,7 +1210,7 @@ each is drawn: *The look switches*, below.
   colours are unchanged: red from his blades and his will, violet-white from the sky and the dark.
 - **Terrain.** The Lord's terrain windups gather the Void in his hand, a held piece is wrapped in void
   heat and each throw leaves a stroke of it; Shen Hui's cut through a pillar, his kick's fan and a
-  piece's crossing streak are heat in the field; dust and grit are one-cell glyphs. **A thrown piece
+  piece's crossing streak are heat in the field; dust and grit are one-cell glyphs. **[owner, 2026-11-16: a thrown piece's cue]** **A thrown piece
   draws nothing where it will land**: its cue is the flare on the piece (COMBAT.md "Core rules").
 - **The floors** (`world/floor.js`): a cracked slab is two to four pieces pulled apart over a dark
   seam of earth, each a little tilted and a tone apart, a moonlit chamfer along every seam; a broken
@@ -1170,7 +1225,7 @@ each is drawn: *The look switches*, below.
   faceplate split. One big, certain change a step (a missing hat reads at 30 m; a trim would not); no
   new material (the ember is the rig's unused flask instance). Option `a`, the same figure through the
   wyrm's art path (`bodyArt.js`), read as a block of digits at 30 m and was not picked.
-- **Look code draws from its own random stream** (a seeded `lr()` or a steady hash), never from the
+- **[hard]** (the seeded suites hold it) **Look code draws from its own random stream** (a seeded `lr()` or a steady hash), never from the
   fx object's `rnd()` / `rand()` (game code reads that stream: the storm's scatter, a throw's spread)
   nor `Math.random` (the seeded suites replay the AI from it). A look option, a blob count or an extra
   light can never move where something lands or a test's outcome. `LordFx` wraps every drawing method
@@ -1181,6 +1236,7 @@ each is drawn: *The look switches*, below.
   phase 3 about 700 – 1400.
 
 ### The city's light (Halcyon Plaza, 2026-11-22, ADR-159)
+*Kind: description; the city's look is **[owner, 2026-11-23: Halcyon Plaza's light, Neon Rain]** (`?city=a`).*
 Four kinds of heat, each on purpose, and no other light: `steel` the city's neon tubes and screen faces
 (a screen is a pale rectangle of heat with his head and shoulders left dark: his face on every screen);
 `void`, re-paletted to his crimson (`?glare=`), his eyes, his beams and, from his phase 2, every screen;
@@ -1191,6 +1247,10 @@ paint are cut finer so the stripes read); the towers' fronts carry rows of windo
 Rain is one-cell glyph particles. Two point lights of its own, at most.
 
 ### The look switches (2026-11-16, ADR-122)
+*Kind: `lookOf`, `PICKED`, `PENDING` and `?looks=old|new` are **[contract]** (`duelist/lookSwitch.js`); each
+row's Shipped cell is **[owner, its date: that one switch]**, binding that switch's default only; a row
+marked awaiting / not picked is the author's default, open. The code's `PICKED` table is the truth: when a
+row and the code disagree, fix the row.*
 Every new look and every redraw of this pass was shown to the owner as two or three options on one
 rendered sheet, behind a URL switch (`duelist/lookSwitch.js` `lookOf`; COMBAT.md / ARCHITECTURE.md
 name the code). **The owner picked on 2026-11-16, and with no parameter the game draws the picks.**
@@ -1224,7 +1284,7 @@ is the look as it was before the option existed, `a` its author's proposal, `b` 
 | `?ashLook=` | Shen Hui's body (read when his rig is built) | today's figure | the dragon look (the wyrm's art path) | today's figure dressed by phase | both | **b** |
 | `?lordLook=` | Varr Nihil's body (read when his rig is built) | today's figure | the dragon look | today's figure dressed by form | both | **b** |
 | `?lordRef=` | Varr Nihil after the reference pack (ADR-277; read when his rig is built; over `?lordLook`) | as shipped | his body whole in every form (no dressing), every blade split (two rails of light, a dark slit), a cross-guard, the sash and clasp, the cape standing off him and lagging further, a stronger crimson | - | - | awaiting |
-| `?oneRef=` | Xin Yi after the reference pack (ADR-296; read when his rig is built; on `?oneBody`'s figure) | as shipped | the coat open in every phase to the floor, a tall split collar over a pale inner band, the offset jade-grey seam, jade cuffs, the glasses' jade temples, a grey streak, squarer guns | - | - | awaiting |
+| `?oneRef=` | Xin Yi after the reference pack (ADR-296; read when his rig is built; on `?oneBody`'s figure) | as shipped | the coat open in every phase to the floor, a tall split collar over a pale inner band, the offset jade-grey seam, jade cuffs, the glasses' jade temples, a grey streak, squarer guns | - | - | **a**, the owner's pick (2026-11-28, ADR-296 / ADR-298) |
 | `?outskirts=` | what lies round the Obsidian Throne's crater (ADR-133; read when the level is built; `m` all of them) | the felled forest | the shrine the star fell on | the star's debris | those who came for him | **c** |
 | `?ring=` | the Skybreak Ring's arena (ADR-129; read when the level is built) | - | the flats: a dry lake bed, banners, a drum, a gong, a judges' dais | the quarry: terraces of cut stone round the ring | the crown: the ring on a butte's top, the badlands 40 m below | **a** |
 | `?ascLook=` | Tian Lei's body (read when his rig is built) | - | the tunic and the topknot | set aside, not offered (a bare-chested look too close to a franchise's) | the wandering monk and the braid; `d` = a through the wyrm's art path; the homages (2026-11-22, ADR-150): `h` an orange gi over blue, blue wristbands, sash and boots, black spikes turning gold; `g` a purple gi and red sash, form 3 the swept-up gold hair with one lock over the brow and a torn sleeve; `v` a blue bodysuit, white chest armour, gloves and boots, a tall flame of hair; the gi with wraps (2026-11-23, ADR-155: h's cut, wrapped forearms and shins, soft boots, a dark undershirt, longer sash tails): `e` ember, a burnt-red gi, black for the blue, off-white wraps; `r` a crimson top over charcoal trousers; `w` bone, an unbleached gi, black sash, charcoal wraps | **e** (2026-11-23; was h, before that a) |
@@ -1252,11 +1312,11 @@ is the look as it was before the option existed, `a` its author's proposal, `b` 
 | `?onePrint=` | Xin Yi's print (ADR-170; read when his rig is built) | as he shipped: lifted (ink gains 1.6: his jade edge full at any distance; skin fill lifted; a glowing glint; inner seams; the glasses' arms and bridge, two collar faces, lapel facings) | the hero's quieter print: every ink / rim gain <= 1.5 (the edge fades with distance), the jade edge at 0.55 of 0, no far line, the skin at `HERO_INK.skin` (its fill x 0.62), no glow; simpler shapes (the glasses one dark band, one collar, a flat shirt V); the coat stirs from phase 1 and its panels are clamped (75 deg out, 20 in) | a, and one letter cell bolder on him on a frame under 540 px tall (the phone: `kit.letterBias`) | - | **a** (2026-11-23, "Print a") |
 | `?hall=` | the Hall of Falling Script (ADR-157; read when the set is built) | - | pale marble, green-black inlay | dark basalt, jade-lit edges | - | not picked yet (a drawn) |
 | `?script=` | the script wave's strength by scene (ADR-157) | - | a shimmer (0.2) and the full turn in the Source | nothing until the Source | strong (0.5) from the start | not picked yet (a drawn) |
-| `?sheathArt=` | Lu Wusheng's print, five graded steps (ADR-152; read when his rig is built; `1` - `a` wear his reworked body) | the wyrm's digits and his body as he shipped | `2` the digits in his palette, lit and outlined harder; `1` the same, dimmer | `3` the ink-line art flattened: no fold or crease lines, no glints, half the rim; `a` the hero's ink-line art, lifted | - | **2** (the owner's pick, 2026-11-23, of five; `a`, the pick before, read as a 3D model at fight distance) |
+| `?sheathArt=` | Lu Wusheng's print, five graded steps (ADR-152; read when his rig is built; `1` - `a` wear his reworked body) | the wyrm's digits and his body as he shipped | `2` the digits in his palette, lit and outlined harder; `1` the same, dimmer | `3` the ink-line art flattened: no fold or crease lines, no glints, half the rim; `a` the hero's ink-line art, lifted | - | **a** (the owner's pick, 2026-11-24, with the bosses' print, ADR-194; before that **2**, the owner's pick, 2026-11-23, of five; `a`, the pick before, read as a 3D model at fight distance) |
 | `?sheathTone=` | the Wanderer's palette in the ink-line art (ADR-152) | - | indigo and sand: a faded indigo robe, charcoal trousers, a sand scarf | pale and cold: a bone-white robe, slate trousers, a blue-grey scarf | moss and rust: a moss-green robe, dark brown trousers, a rust scarf | **a** |
 | `?sheathMark=` | a mark of his own (ADR-152; the Wanderer only) | none | a long torn strip of unbleached cloth tied below the scabbard's mouth: it trails when he moves, snaps on the draw | a white streak from the left temple through the high tail | - | not picked yet (a drawn) |
-| `?halRef=` | Halcyon after the reference pack (ADR-289; read when his rig is built; over `?halLook`) | as shipped | his body rebuilt after the sheets (refGear.js): a V-tapered man in sculpted navy plates edged in gold, the chest strap, square clasps, bare hands, gold-capped boots, a square jaw, blond swept hair, a crimson mantle and a cape to his heels (drawn slim, the head x0.95; through the bosses' lit-letter print in his own colours, `HAL_OWN`; the cape one cloth, `uArtOwn` 0.5: no pale hem) | - | - | awaiting |
-| `?halRefMove=` | Halcyon's poses after the reference pack (ADR-289; live) | as shipped | the sheets' legs (a knee drawn up) in the hover, the blows and the hover reactions, the brake and the bank, Meteor's three-point landing, the car on the right palm | - | - | awaiting |
+| `?halRef=` | Halcyon after the reference pack (ADR-289; read when his rig is built; over `?halLook`) | as shipped | his body rebuilt after the sheets (refGear.js): a V-tapered man in sculpted navy plates edged in gold, the chest strap, square clasps, bare hands, gold-capped boots, a square jaw, blond swept hair, a crimson mantle and a cape to his heels (drawn slim, the head x0.95; through the bosses' lit-letter print in his own colours, `HAL_OWN`; the cape one cloth, `uArtOwn` 0.5: no pale hem) | - | - | **a**, the owner's pick (2026-11-28, ADR-289) |
+| `?halRefMove=` | Halcyon's poses after the reference pack (ADR-289; live) | as shipped | the sheets' legs (a knee drawn up) in the hover, the blows and the hover reactions, the brake and the bank, Meteor's three-point landing, the car on the right palm | - | - | **a**, the owner's pick (2026-11-28, ADR-289) |
 | `?halLook=` | Halcyon's body (ADR-161; read when his rig is built; ink-line art) | - | a deep blue armoured suit, a long red cape, a gold belt and cuffs, red boots, dark slick hair, eyes two red points, pale neon seams, a plain gold clasp at each shoulder (the owner's answer) | the idol: a navy suit, gold shoulder pieces of his own shape, white gloves, a cape with a bright lining, blond hair | tomorrow's tyrant: black and chrome, a crimson cape, white hair | **a**, the owner's pick (2026-11-23) |
 | `?halCape=` | Halcyon's cape and colours at game size (ADR-164; read when his rig is built; graded steps) | `0`: as first built | `1`: a clean red cape inside and out, a brighter blue suit, a bigger gold that prints gold | `2`: + the cape wider, spread off the shoulders so it frames him from the front, longer | `3`: + a gentle billow while he hovers, a longer trail in a pass (the default, recommended) | **3**, the owner's pick (2026-11-23) |
 | `?halLetters=` | Halcyon's letters (ADR-166; live) | the bosses' fixed fine cell | his letters follow his size by the hero's rule (the hero's cell) | - | - | **a** (the owner's pick, 2026-11-23) |
@@ -1306,8 +1366,8 @@ shipped" clears every look parameter (the picks), "before this pass" reloads wit
 no "all proposals" button any more. Older switches of the same kind: `?flare=` (ADR-118), the wyrm's
 `?ring=` and `?breath=` (ADR-119). **The Skybreak Ring's five** (ADR-129) are things new to the game, so
 `?looks=old` leaves them at their picks. The owner picked arena a, body a, aura a and beam a on
-2026-11-21 ("Your picks"); `ascLift` a (the figure lifted, against the body as it shipped) is recorded
-in `PICKED` beside them. The losing options stay behind their switches; the bare-chested outfit was
+2026-11-21 ("Your picks"); `ascLift` a (the figure lifted, against the body as it shipped) was recorded
+in `PICKED` beside them (since 2026-11-23, ADR-155, `PICKED` holds body e and `ascLift` b: the rows above). The losing options stay behind their switches; the bare-chested outfit was
 removed. Note the name: the Skybreak Ring's `?ring=` and the wyrm's older `?ring=` (its shock ring) read
 the same URL parameter; each level is its own page and only one of the two is ever drawn, so a value
 set for one level does nothing visible on the other.
@@ -1333,7 +1393,7 @@ changes, and what is seen is what it falls on.
   ring, east, west and just past its north edge. A top that comes off leaves its foot. Slender hoodoos
   (a banded column narrowing to a neck under a cap stone) stand between them. The landmarks' gain is
   0.92 (it was 1.1: they read fairly bright orange).
-- **The arenas** (`?ring=`, the owner's pick a): a the flats (a dry lake bed of cracked clay plates,
+- **[owner, 2026-11-21: the Skybreak Ring's arena, a]** **The arenas** (`?ring=`, the owner's pick a): a the flats (a dry lake bed of cracked clay plates,
   deep red banners east and west, a war drum, a gong, a judges' dais, boulders, a few dead trees on the
   screen grid), b the quarry (three terraces of dark cut stone stepping up round the ring, stacks of
   blocks, a timber derrick), c the crown (the ring on the flat top of a butte, cliffs falling into the
@@ -1350,7 +1410,7 @@ changes, and what is seen is what it falls on.
   `dim(k)` pulls the whole ring's light down through the great beam's charge.
 
 ### Gold in the fire field (2026-11-21, ADR-129)
-Tian Lei's energy is GOLD, and the fire field has four kinds and no gold (`fire`, `void`, `steel`,
+**[contract]** (the field's four kinds, its four heat channels, `FireField.setPalette`) Tian Lei's energy is GOLD, and the fire field has four kinds and no gold (`fire`, `void`, `steel`,
 `smoke`). The Skybreak Ring **swaps the void slot's palette** for `FIRE_PALETTES.gold`
 (`FireField.setPalette('void', ...)`, as his effects are built): on this level every void blob prints
 gold, the Lord's inherited draws included, and the heat haze beside it turns gold (`uHazeVoid`). Not a
@@ -1365,7 +1425,8 @@ no red-orange glow (that read as fire).
 
 ### Tian Lei's figure (2026-11-21, ADR-129; `ascendant/gear.js`, `look.js`)
 - **Drawn in the hero's ink-line art**, as Shen Hui and Varr Nihil are (`buildHero` on the hero's
-  skeleton, the hero's animator), 1.12 × the hero's size. The owner's pick, outfit a: a sleeveless
+  skeleton, the hero's animator), 1.12 × the hero's size. The owner's pick of 2026-11-21, outfit a (since
+  2026-11-23 the gi in ember, `?ascLook=e`, last bullet): a sleeveless
   crimson tunic with a crossed collar and a short split skirt, a black sash whose tails fly, pale grey
   trousers gathered into off-white shin wraps, soft boots, wrapped wrists. No weapon: the right fist
   hangs on the sword joint. Option c (a slate-blue monk's robe, prayer beads) and d (outfit a through
@@ -1385,7 +1446,7 @@ no red-orange glow (that read as fire).
   game camera, form 1 above all, so his instances' fills are lighter (the tunic × 1.4, the trousers
   × 1.5, the skin × 1.2, the sash × 1.8, the dark hair × 1.6) and the cool edge of light along his
   silhouette is × 3.2. It helps a little: the fighters are still small in the frame.
-- **Printed like the hero** (2026-11-23, ADR-155; the owner: "the character is too detailed and is showing
+- **[owner, 2026-11-23: Tian Lei's print, letters, hair and gi in ember]** **Printed like the hero** (2026-11-23, ADR-155; the owner: "the character is too detailed and is showing
   its flaws in 3d. make it more ascii like, like the main character, to hide its flaws"). His letters
   follow his size on screen as the hero's do (`?ascLetters=a`; ARCHITECTURE "The bosses' letters"): at
   1080p and up he had twice the hero's letters across him, which drew his limbs as shaded tubes; now
@@ -1400,7 +1461,7 @@ no red-orange glow (that read as fire).
 ### Tian Lei's effects (2026-11-21, ADR-129; `ascendant/fx.js` `AscFx`, `fxBeam.js`)
 Everything that strikes, glows or bursts is gold heat in the fire field, in the small letters; dust,
 grit, chips and sparks are one-cell glyph particles. Look code draws from its own streams.
-- **The aura** (forms 2 and 3; `?ascAura=a`, the owner's pick): a tall flame standing round him,
+- **[owner, 2026-11-21: Tian Lei's aura, a]** **The aura** (forms 2 and 3; `?ascAura=a`, the owner's pick): a tall flame standing round him,
   tapering above his head, over a wheel of light on the floor. It is spawned BEHIND him as the camera
   sees him (0.7 m back toward the far side), so the field's depth fade hides the heat his body covers:
   it licks round his outline and never covers his limbs; it is hollow where he stands. Grit and small
@@ -1449,6 +1510,7 @@ gate) faces the camera. The gate's dull red is the strongest hue in the set, dul
 posts' paper strips are faint at 30 m.
 
 ### Wen Yao's figure (2026-11-21, bare-handed 2026-11-22, ADR-147; redrawn ADR-154; `thousandFox/gear.js`, `bodyArt.js`, `look.js`)
+*Kind: description; his look switches are not picked yet (`PENDING`): the defaults are the author's, open.*
 **Since ADR-154 he is drawn in the hero's INK-LINE art, not the wyrm's** (the owner: "its hard to see the new
 boss character. make it look detailed like the main character"): in the art path he printed as a thin
 dark figure with a few orange digits beside a hero who is a dense body of letters. `?foxLook=h1` (the
@@ -1467,7 +1529,7 @@ switch; what follows describes them.
 A bare-handed fist fighter: the right fist on the sword joint with its knuckles wrapped (Tian Lei's),
 the forearms bare and wrapped, the left hand open, palm up (`PALM_TURN`). Flat facets with a few tones
 far apart; the big dark cloth on a low gain and a soft key (`dark()`), the bright colours on `loud()`.
-`?foxLook=`: **b, the Wild Fox (the default the fight draws; the owner's pick still open)**: a short
+`?foxLook=`: **b, the Wild Fox (the art path's default before ADR-154; `h1` draws today; the owner's pick still open)**: a short
 sleeveless burnt-amber jacket with a stand collar over a dark undershirt, near-black trousers, wrapped
 shins, an untamed crest of dark red-brown hair swept up and back, a kitsune half-mask pushed to the
 side of the head, a long vermilion scarf streaming behind (the `fox.back` item), a fox-tail charm at
@@ -1548,7 +1610,7 @@ art path at 720p he is still about 12 letter rows; b survives it by its colour, 
   1596 of 6000 blobs, on the Moon-Swallowing Pearl, where the engine's black charge and flare alone take
   about 1500; the volley 1020, the drive 676.
 - **Sound:** a short dry quiet paper tear on `dragon:clone` (softer for a spawn), synth, its jitter on
-  sfx.js's own stream (never `Math.random`: a pop must not shift the seeded suite).
+  sfx.js's own stream (**[hard]** never `Math.random`: a pop must not shift the seeded suite).
 
 ### The Windless Grove and the Sheathed (2026-11-22, ADR-145; `world/windlessGrove.js`, `enemies/sheathed/`)
 - **The grove.** Bamboo is drawn through the prop art path (`paint(.., { flag: FLAG.ART_PROP })` on the screen
@@ -1563,7 +1625,7 @@ art path at 720p he is still about 12 letter rows; b survives it by its colour, 
   `?grove=b` grey dawn fog, `c` first snow. The canes sway as the trees always have; while the living
   world's wind piece is on they stand dead still (the grove has no wind of its own: only the air of a
   blow, a roar's front or a burst, moves them).
-- **His print, five steps (2026-11-23).** The owner found the ink-line print TOO detailed at fight distance ("reads as a 3D
+- **[owner, 2026-11-24: Lu Wusheng's print, `a`]** **His print, five steps (2026-11-23).** The owner found the ink-line print TOO detailed at fight distance ("reads as a 3D
   model": smooth shaded cloth, clean outlines; body flaws the digits hid) and asked for steps between it and the
   digits: `?sheathArt=0` the digits as he shipped (his old body), `1` the digits in his palette (`SHEATH_STEP` ink x
   0.42, the trousers and wraps a step darker, a stroke outline reaching in to fresnel 0.3 in a paler ink), `2` the
@@ -1571,9 +1633,9 @@ art path at 720p he is still about 12 letter rows; b survives it by its colour, 
   ink-line art flattened (every cloth piece one piece: no fold or crease lines; no glints or fold shading; half the
   rim), `a` the ink-line art below. Prints `1` - `a` wear his reworked body (`sheathTuned`): full sleeves (no thin
   stiff arm, no gap at the side), the long robe, one deep roll of scarf, plain gaiters, no wrist bands. The owner
-  picked `2` (2026-11-23); it is in `PICKED`. Measured at 1280 x 720 on the grove with its new bamboo (his pixels / the floor): 0 37.0 / 20.3,
+  picked `2` (2026-11-23), then `a` again with the bosses' print (2026-11-24, ADR-194); `a` is in `PICKED`. Measured at 1280 x 720 on the grove with its new bamboo (his pixels / the floor): 0 37.0 / 20.3,
   1 26.5 / 20.2, 2 36.1 / 20.3, 3 31.2 / 20.1, a 35.1 / 20.2 (the hero about 25 / 16).
-- **His figure in print `a`** (the owner's pick before `2`; kept behind the switch) is printed in the hero's ink-line art (ADR-152, `?sheathArt=a`: the way
+- **His figure in print `a`** (the owner's pick before `2`, and again since 2026-11-24: the default) is printed in the hero's ink-line art (ADR-152, `?sheathArt=a`: the way
   the hero and Shen Hui are drawn; `?sheathArt=0` keeps the wyrm's digits he shipped in, `toDragonLook` with
   `SHEATH_ART[look]`). The Wanderer (body d) takes his palette from `sheathed/look.js` `SHEATH_TONE`
   (`?sheathTone=a|b|c`) and a lift (`SHEATH_LIFT`: the screen-left rim × 3, the scarf and the mark × 3.6): his
@@ -1598,6 +1660,8 @@ art path at 720p he is still about 12 letter rows; b survives it by its colour, 
   at waist height.
 
 ### The living world (2026-11-23, ADR-163; `world/life/`, `world/hang.js`, `?life=`)
+*Kind: **[owner, 2026-11-23: the living world on by default]**; its layer contract and `LetterBatch` are
+**[contract]** (ARCHITECTURE.md "The living world"); the counts, sizes and alphas are tuning.*
 One wind per level, and what lives in it: the grass and the trees lean and are swept by gust fronts,
 leaves (ash, paper, grit) fall and lie, footsteps answer the ground, slow weather, small creatures,
 banners and paper that hang in the wind; since ADR-177 flocks and small animals that flee the fight, a
@@ -1610,7 +1674,7 @@ plateau wind, dust devils and far dry lightning before the fight; the Foxfire Te
 with real pauses; the Windless Grove holds its breath (no wind at all).
 
 **The rules this pass learned** (each from a film that did not read, or from the owner's verdict):
-- **The air is CLUMPS OF MANY TINY FAINT LETTERS** (the owner, 2026-11-23, on the first preview: "the
+- **[hard]** for anything new that drifts or lives in the air (`CLAUDE.md`; from the owner's verdict of 2026-11-23) **The air is CLUMPS OF MANY TINY FAINT LETTERS** (the owner, 2026-11-23, on the first preview: "the
   ascii characters should also not be so big and be tiny feint and clearly many ascii characters clumped
   up"). Every letter of the wind and the weather prints in the house letter: one cell of the wyrm's
   pixel font (5 x 8 px at 720p, whatever its distance; `world/life/letterBatch.js`), dim, at most 0.5
@@ -1663,7 +1727,7 @@ what lies under it; a running hero kicks what is at his feet; a blow throws it.
 
 **Prints and the trodden grass.** A step on earth or ash leaves a print: a dim stretched `0` lying on the
 floor (earth 0.2 m, gone in 5 s; ash 0.3 m, darker than the ash, filling in over 14 s), turned to the way
-he walked. The obsidian answers with a dim red glint (`'`, `*` or a backtick, 0.26 m, 0.75 s; before the fight only, so no red sits beside a red tell), never dust. Grass BENDS ROUND HIS
+he walked. The obsidian answers with a dim red glint (`'`, `*` or a backtick, 0.26 m, 0.75 s; before the fight only, so no red sits beside a red tell), never dust. **[owner, 2026-11-25: the wake's bend, b]** Grass BENDS ROUND HIS
 WAKE (2026-11-25, ADR-193, `?bend=`): as he runs, the blades within about 0.9 m bend along his way and out
 from the path, lie down a moment and rise again over 2 - 3 s (b, the default), at most 10 % darker while
 bent, with no edge of a map cell anywhere; a sprint or a landing presses a wider wake. The owner turned
@@ -1791,7 +1855,7 @@ Dark grit on the obsidian (invisible: the star's cinders instead). Sparks orbiti
 or a stray bright letter). The first pass at the subtle end: the front read as a slow lighter wash, a
 lying leaf as a speck, the Throne's "all" as today; the visibility pass made the band and its lift
 stronger, the streaks runs of strokes along the edge, the lying letters bodied, the leaves bigger, the
-mist banks letters of their own. **Turned down by the owner (2026-11-23, the first preview)**: the
+mist banks letters of their own. **[owner, 2026-11-23: the first preview's wind, as built then]** **Turned down by the owner (2026-11-23, the first preview)**: the
 wind read as a wave taking over the whole screen, its letters too big (the rule above). Gone with it:
 the front's BAND through the grass (laid over up to 0.9 of the blade and drawn lighter behind its edge:
 `grass.lift`), the streaks (runs of 2 - 4 `~ = -` strokes 0.8 - 1.0 m tall riding the edge), the mist
@@ -1805,6 +1869,7 @@ answer at the game camera on Ashfall and in the Grove; after the owner's verdict
 faint, the Ring's devils need luck to be in view, and the Foxfire Terrace's calm shows little.
 
 ### The bosses printed the hero's way (2026-11-24, ADR-194; `?bossPrint=`, default b)
+*Kind: **[owner, 2026-11-24: the human bosses printed the hero's way, b]**; `uBossPrint` / `uBossLike` are **[contract]**.*
 The owner's rule since then: a human boss looks "all built with ascii" like the hero. In the ink-line art
 that takes a lit letter body, not a dark fill inside an outline or a flat bright colour: every cloth part of
 a boss prints at about the hero's coat brightness (0.1 - 0.24 linear before the lift), in its own hue at 75 %
@@ -1814,6 +1879,7 @@ breaks into the hero's pale dotted hem along a ragged line (materials.js `uBossP
 hue, not for brightness. The face, the eyes and what glows (parts 1, 2, 17 - 19) keep their own fill.
 
 ### The bosses drawn in the hero's style (2026-11-26, ADR-220; `?ashHero=` / `lordHero` / `ascHero` / `sheathHero` / `halHero`)
+*Kind: **[owner, 2026-11-26: the human bosses in the hero's style, not his colours]**; the picks per boss below.*
 On top of ADR-194's print, each human boss is drawn in the hero's style, never in his colours or his clothes (the
 owner: "i didnt mean make it the same color or cloth texture as the main character. i meant the style and engine
 look"):
@@ -1835,7 +1901,7 @@ down"), and none of it touches the hero, the boss or the HUD.
   Tian Lei's gold is): a dark green rim, a jade body, a pale mint-white heart, no red; it boils fast and hardly
   climbs. Every effect of his prints in it (the shots and their trails, the bolts, the Bend's rings, the stop's
   stilled air, the afterimages, the transitions' rings, the front). Gold, violet and white glyphs and lights of
-  the inherited draws turn green ONLY inside his own drawing methods; **tells keep their colours** (the white
+  the inherited draws turn green ONLY inside his own drawing methods; **[hard]** (one cue, one meaning) **tells keep their colours** (the white
   cross, the blue star, the red, the black eclipse): nothing green is ever a cue.
 - **The falling script** (the set's ambience, one additive glyph batch, 320 at most, 140 on LOW): columns of
   one-cell digits falling down the walls' and the screens' faces near the camera's focus, a bright head and a
@@ -1865,7 +1931,7 @@ down"), and none of it touches the hero, the boss or the HUD.
   one bright cell. At ~40 px the homage is the silhouette: the long coat to the ankles with split tails that
   stream behind him when he runs (from phase 2), the high collar. `?oneLook=a` the Long Coat, `b` the Cassock,
   `c` the Grey Coat.
-- **His figure rebuilt** (2026-11-26, ADR-221; `?oneBody=a|b|c`, the owner picked **b**, the open coat; '0' as above). Filmed
+- **[owner, 2026-11-26: Xin Yi's open coat, b]** **His figure rebuilt** (2026-11-26, ADR-221; `?oneBody=a|b|c`, the owner picked **b**, the open coat; '0' as above). Filmed
   beside the hero at the game camera he read as a hollow bottle: a bright jade outline round a near-black fill, a
   skirt flaring from the chest past narrow shoulders, a three-letter head. The redraws print him the hero's way
   (look.js `BODY_INK`: HERO_INK's cloth rules in his jade-grey, the dim dotted rim, no ink gain over 1.5, far fills
@@ -1879,6 +1945,7 @@ down"), and none of it touches the hero, the boss or the HUD.
   ragged hem; it swings 30 degrees out at most, so it stays one coat through his flips.
 
 ### The Veiled Crossing and Bai Wuji (2026-11-26, ADR-241; `world/veiledCrossing.js`, `enemies/untouched/`, `?level=veil`)
+*Kind: description; the looks named are **[owner, 2026-11-25: Bai Wuji and the crossing, each switch's pick]**.*
 - **The crossing** (prop art throughout): a rubble plain, not a standing city (Halcyon Plaza is that): cracked
   asphalt with the scramble's white bars carved in its slabs, craters, an old wide trench, the fallen tower
   lying across the north, tower stumps and low ruins, wrecks; nothing tall south of the fight. `?wjCity=a` ash
@@ -1949,7 +2016,7 @@ down"), and none of it touches the hero, the boss or the HUD.
   and the beams' bodies. The fire slot draws what burns, the molten steel and every RED cue (the marks, the sight
   line's cross, the locked reticle); `steel` the white-hot cores. Small things that fly are glyph particles of one
   letter cell: sparks, shell chips, brass casings, grit. Nothing is a big glowing sprite.
-- **Cyan is cosmetic only** (the owner's v04 rule): his sensors and his shell's sparks are tiny cyan glyph particles
+- **[hard]** (blue / cyan never on a boss's tell) **Cyan is cosmetic only** (the owner's v04 rule): his sensors and his shell's sparks are tiny cyan glyph particles
   and a small light, never heat, never brightening with an attack. Blue means parry here, so nothing of his that
   signals an attack is cyan or blue: the sight lines are pale white with a red cross, the pass lines pale white, the
   marks red (`?fsMark`). The engine's white contact glint stays the brightest thing at a contact.
@@ -1957,7 +2024,7 @@ down"), and none of it touches the hero, the boss or the HUD.
   1.0 / 1.65 / 2.3 s, flickering first), the power-down's sound.
 
 ### The Training Room (2026-11-15, ADR-099; `world/trainingRoom.js`, `?stage=lab`)
-A lab stage for any boss: a dark dojo of light (the owner's pick of three looks: "Holo", over a
+**[owner, 2026-11-15: the Training Room's look, "Holo"]** A lab stage for any boss: a dark dojo of light (the owner's pick of three looks: "Holo", over a
 pale "Grid" and a starry "Void"). Great 2 m tiles of near-black glass in a two-shade checker (carved
 glyphs, calm and sparse); a cyan measuring grid of glyph particles in one additive batch of its own
 (a line every 2 m out to 22 m, brighter every 10 m); magenta rings round the duel's centre at 3, 6,
@@ -2015,7 +2082,7 @@ the body.
 - **Budgets** (additive pool, desktop): light 19, sweep 23, point 22, slam 59, cleave 61 - 69,
   execute 63 spawns; a crit at most 11 more; the LOW preset trims the sparks, motes and ring to 0.65
   (the line, the tick and the core stay). A thin ring opens on heavy blows (two on the execution).
-- **The look is the owner's pick** (the Lab's 'cut' row, `?cutfx=fan`): 'gash' (the line, default)
+- **[owner, 2026-11-14: the landed cut's look, 'gash']** **The look is the owner's pick** (the Lab's 'cut' row, `?cutfx=fan`): 'gash' (the line, default)
   or 'fan' (no line or tick: a wider fan of sparks, the nearest to the look before).
 - **The shudder:** through the freeze a struck duelist's drawn figure flickers +-0.045 m (a heavy
   0.07 m) side to side along the cut, fading: 2 - 3 px at 36 m, while the hero holds the frame. Drawn
@@ -2027,7 +2094,7 @@ the body.
   bodies. A slit that grows, opens at its heart and splits into two thin lines a cell apart, then a
   few specks (light, sweep, cleave; the cleave longer, growing with the charge, with a cross); an
   entry mark and two rings for a thrust; a plus, an eight-point star and a ring that breaks up for
-  the slam; a puncture and two rings for the execution. A crit x1.2 with the cross, cold blue. Human
+  the slam; a puncture and two rings for the execution. A crit x1.2 with the cross, cold blue. **[owner, 2026-11-22: the stamp on human bosses only]** Human
   bosses only (the owner's pick: on the wyrm it does not read). The rules it was found by:
   - **Snap to cells.** One 12 px blob of steel per letter cell, centred on the cell, every offset a
     whole number of cells, re-snapped every frame through the shake. A blob 4 px off a cell centre
@@ -2043,7 +2110,7 @@ the body.
     on or inside the body to nothing; 1 m was enough on a man, not on the wyrm).
   - `?stamp=instead` draws it in place of the slash line and its cross (the sparks stay); the
     default draws both.
-- **Calm at the contact** (2026-11-22, ADR-149; `combat/impactCalm.js`): the light at the contact is
+- **[owner, 2026-11-22: the contact's calm, level 1]** **Calm at the contact** (2026-11-22, ADR-149; `combat/impactCalm.js`): the light at the contact is
   dimmed at the hit, level 1 by default (the owner's pick; `?calm=0` = as before, 2 and 3 calmer):
   the struck boss's white hurt flash and the hero's lit steel are what bleached the contact, not
   the cut's core. The arc is dimmed only near a fresh contact and only for the swing that landed.
@@ -2054,6 +2121,7 @@ the body.
 ### The sword's green flame (2026-11-24, ADR-182; `player/swordMystic.js`; on by default, `?mystic=0` off)
 The owner: "a fiery subtle flame cool ascii effect on the sword", "matrix green", "enveloping the sword", "the glow is
 way too big, make the ascii characters much more smaller". What ships:
+*Kind: **[owner, 2026-11-24: the sword's green flame]**; the colours are tuning (`GREEN` is the knob).*
 - **A tight envelope of burning marks round the steel, in Matrix green.** Every cell touching the steel on the
   screen burns on its own beat (never the steel's own cell; at most one below it), its mark re-rolling as fire
   boils; tongues climb off the top and break away; strokes lick off the steel and climb cell by cell. Already there at
@@ -2075,16 +2143,18 @@ way too big, make the ascii characters much more smaller". What ships:
 On top of the gold mark, a perfect parry of a blow throws what real steel throws: a FEW sparks (12 - 16), FAST,
 SHORT-LIVED, ORANGE, most along the blade that glanced off. Each is one house letter: a stroke laid along its screen
 motion while fast, `'` then `.` as it slows, yellow-orange to dark red, never above the bloom threshold (a crisp letter,
-never a glow, never white). The owner's rules from the passes turned down on the way: the background never changes
-colour or print for a combat moment; no fireworks (many bright streaks), no glints that run, no soft light; detail
+never a glow, never white). **[owner, 2026-11-23 to 2026-11-24: the perfect parry's effect]** The owner's rules from the passes turned down on the way: the background never changes
+colour or print for a combat moment (since 2026-11-27 except the blackout of a black blow, ADR-271); no fireworks (many bright streaks), no glints that run, no soft light; detail
 over size.
 
 ### The streak and a single perfect defence (2026-11-23, ADR-167; `combat/perfectFx.js`, `player/flurryFx.js`, `player/flurryBurst.js`, `player/streakFx.js`, `ui/streakCounter.js`)
+*Kind: each piece's default is the owner's pick for that piece (tagged); "lines, not light" and the rest are
+guidance, description and tuning from these passes.*
 The rule of the pass: **lines, not light**, and one idea a piece that grows by tier (a streak of 3 /
 5 / 7 / 10 / 15), never a new effect per count. Everything that marks a moment is written in the fire
 field's letters the way the impact stamp is (above): snapped to cells, hexagon rings, stepped frames,
 ink on black, never over the hero.
-- **The perfect marks** (sharp, the default; cinema): a perfect parry prints a short gold cross along
+- **[owner, 2026-11-23: the perfect marks, sharp]** **The perfect marks** (sharp, the default; cinema): a perfect parry prints a short gold cross along
   the two blades round a hot heart, which snaps to a hexagon ring and breaks into specks (sharp: 5
   frames, about 50 blobs; cinema bigger, 9 frames, an echo ring). Each frame is held 0.04 s of REAL
   time (cinema 0.065 s), so a mark does not stretch in the slow motion round it. Tint zone 800101,
@@ -2092,7 +2162,7 @@ ink on black, never over the hero.
   one digit to a cell, for 0.1 s (cinema 0.3 s), then tears into its letters along the way he left;
   one clean line of cold steel from where he was to where he is (4 frames; cinema 5); cinema adds an
   arrival ring round his chest. The old blink streams are not drawn in these looks.
-- **The burst levels** (`?burst=0..3`, the owner's 2): 0 the white bloom as before; 1 the lights and
+- **[owner, 2026-11-23: the flurry's burst, level 2]** **The burst levels** (`?burst=0..3`, the owner's 2): 0 the white bloom as before; 1 the lights and
   blooms halved, thin long lines on top; 2 lines first, the target and the hero visible through it; 3
   only lines, a blink of darkness round the star. Each hanging cut flares out thin to 1.35 / 1.6 /
   1.85 × its length for a few frames. The same level calms a storm cut's centre (on the wyrm the
@@ -2121,15 +2191,15 @@ ink on black, never over the hero.
   gusts), a ring of the floor's own bits at his feet (grass motes, the courtyard's ash, stone grit by
   level), letters rising slowly at tiers 4 - 5. Calm and brief: no red, nothing on the ground that
   stays, nothing that looks like a warning.
-- **The counter** (HUD, `?streakCount=lines`, the owner's pick): a small number in the HUD's font at
+- **[owner, 2026-11-23: the streak counter, lines]** **The counter** (HUD, `?streakCount=lines`, the owner's pick): a small number in the HUD's font at
   the hero's chest, on his side clear of the boss: plain and dim at tiers 0 - 1, brighter with a thin
   underline at 2 - 3, thin strokes either side at 4, pale gold with longer strokes at 5 (13 - 17 px).
   It pops in about four frames with no overshoot and fades; never a glow, never a shake. A tier's word
   (TRIPLE ... THOUSANDFOLD) sits under it once, in small spaced gold capitals. A lost streak: grey,
   struck through in red, the digits parting as they fall. The flurry's banner at tiers 4 - 5 gains
   thin gold rules, never size.
-- **The time rip** (2026-11-24, `player/timeRip.js`, `?rip=`; four looks for the owner to pick from
-  film, `tear` until then): what each flash cut of the flurry does to the picture, always exactly on
+- **[owner, 2026-11-24: the time rip, `strip`]** **The time rip** (2026-11-24, `player/timeRip.js`, `?rip=`; four looks filmed side by
+  side, the owner picked `strip`, the default): what each flash cut of the flurry does to the picture, always exactly on
   the line the blade travelled, steel-white, never a colour change or a brightening outside the cut's
   thin band, never a blob. All its frames are held in REAL time (a cut's freeze does not stretch them).
   - `tear`, the delayed tear: on the contact only a hairline of dim steel specks (heat 0.36) hangs on
