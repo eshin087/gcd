@@ -9079,3 +9079,44 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
   motion audit's brief was widened (it first answers whether the stiffness is in the shared engine, and may propose
   an engine-level fix on film). Only `ANIMATION.md` is tagged; `COMBAT.md`, `STYLE.md` and `ARCHITECTURE.md` hold
   over 500 more "never / must / always" lines and are not sorted. Nothing in the game changes.
+
+## ADR-304 — The False Saint's chrome: the reveal driven by damage, polished chrome in the letters, weapon forms as keyed attachments (2026-11-29)
+
+- **Context:** the owner's v04 pack gained a chrome reveal sheet (five milestones: human, glimpse, reveal, exposed,
+  frame), a weapon materialization sheet (the shotgun hand, the machine-gun arm, the shoulder launcher: rest, gather,
+  shape, lock, retract), a palms-only sheet and a heavy-guns sheet (one cannon over the shoulder, a twin-barrel
+  forearm module), with a handoff asking for the reveal to grow with damage, the metal to read as chrome at the game
+  camera, and the forms to change his silhouette, keyed on the existing moves without changing their mechanics. The
+  shipped body (ADR-286) already had one rig with two layers and a shell that chips where a cut lands, up to a
+  limit per phase; its metal was matte titanium and its weapons small (an iris, a barrel, petals, back tubes).
+- **Decision:** (1) **The story** (`shell.js` APPROACH, `?fsReveal`): each phase's floors move from where the phase
+  starts them toward an approach state as its share of the bar goes (reached at 90 %), and nothing takes a part past
+  that phase's approach: phase 1 only the right cheek, the right forearm and the left collarbone; phase 2 the right
+  shoulder, chest and shin; phase 3 the rest; phase 4 the bare frame. A cut still picks the nearest OPEN part. The
+  change is the big step; its pieces fall off him (look.js `fallStart`: the shard's meshes re-parented to a pooled
+  group in the scene, thrown out and up, spun, dropped, shrunk out, then hung back hidden on their joint). (2)
+  **Chrome** (`?fsMetal`): a matcap in the hero-art fill (materials.js `uArtChrome`: a wide dark band, cool silver,
+  a narrow near-white streak on the key side, lit tops), tuned to the letter pass's response (pipeline.js: the ramp
+  saturates near a source brightness of 0.5, so a brighter metal reads the same as the old titanium); 0 on every
+  other material, so nothing else changes. (3) **The forms** (`forms.js`, `?fsForms`): chrome pieces on his own
+  joints (the right forearm, the left palm's group, the chest joint for the shoulder pieces so they turn with the
+  torso, never the arm), driven by a progress keyed on the move's own clock: from the start of the first beat that
+  needs the form to a lock 75 % of the way to its impact (0.25 – 0.7 s, at least 0.1 s before the release); the
+  stages played backward to retract. Which form a move takes is a fixed table by phase (the palm cannon: the shotgun
+  before the full frame, the palm form after; the bolts: the gun arm, then the heavy form; the missiles: the
+  launcher, then the heavy form; the barrage: the heavy form). The effects' points (`partPoint` palmR, gunR,
+  shoulderR / L, mortar) follow the drawn muzzles; the shots' own origins (`handPoint`) and every number stay.
+- **Consequences:** `saint.mjs` gains `chromeStory`, `chromeForms` (every form locks before its release; the realised
+  beats identical with the forms off), `chromeCannon` (9.2 cm clear of the helmet at worst, the barrel 0.00° off the
+  torso's forward) and `chromeAlloc`; the old shell and weapon checks run with the switches at 0. Kyrie braces
+  upright with the forms (its tubes' bow would aim the cannon at the floor): a pose change only, same keys and times.
+  The shotgun and the gun arm's drawn muzzles sit 20 – 21 cm ahead of the wrist the shots leave from (a bolt's first
+  frame is inside the gun). At the game camera the chrome reads as more contrast (darker and brighter letters) on a
+  body about 80 px tall at 720p, not as a new colour; Absolution's shotgun forms while the hand is drawn back at the
+  hip (its existing windup pose), so the gather is seen best from his right. Two cyan tells were never in play: the
+  metal is grey with a cool cast, the cores amber, the visor's cyan cosmetic.
+- **Alternatives turned down:** a reflection by world height (horizon bands): from the high game camera every
+  vertical surface reflects the floor, one flat tone; brighter metal: the letter ramp saturates; a damage-only reveal
+  with no location: a cut would no longer show where it landed; forms on the arm joint for the cannon: it would swing
+  with the arm, off the torso's forward; new move timings for the forms: the handoff forbids it, and the windups (0.92
+  – 1.7 s to the first release) leave room. The shield and blade studies (optional) are not built.

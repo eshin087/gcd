@@ -3321,6 +3321,15 @@ the hero's blade burst them.
 for the hero's middle); each row is laid so a lane's middle is within half a spacing of where the hero stands, the
 next row's lanes off the last's: a safe spot is always within 2.35 m (a roll is 4.2 m). One ledger handle a row.
 
+**His weapon forms are a look, not a rule** (ADR-304). The shotgun hand, the gun arm, the shoulder launcher, the palm
+form and the heavy form (forearm module, shoulder cannon) are drawn on his body from his moves' own clocks: each
+LOCKS at least 0.1 s before its move's first release (measured 0.22 – 1.0 s), and none changes a windup, a tell, a
+cue's time, a reach, a hitbox or damage. The beams and the bolts still leave from his hand (`handPoint`); the effects
+are drawn from the forms' muzzles, and the missiles and shells now rise from the launcher's or the cannon's mouth
+(`partPoint`) with their marks, lanes and landing times as before. `saint.mjs chromeForms` holds every move's
+realised beats identical with `?fsForms=0`. His metal's reflections are grey with a cool cast and
+his palm cores amber: no blue or red that could read as a tell.
+
 **The bolts' return** (Triptych). Blue: a parry or a block answers a bolt (a parry nicks his posture 18). A PERFECT
 parry sends it home: it flies back into his chest at 30 m/s, 70 damage and 110 posture (`dragon:returned`).
 

@@ -5,6 +5,31 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
+## 2026-11-29 — The False Saint's chrome reveal and weapon forms (ADR-304; `enemies/saint-chrome`)
+
+**Owner:** develop his damage-driven chrome reveal and weapon transformations from the v04 pack's new sheets
+(chrome-reveal-v01, weapon-materialization-v02, shield-blade-transformations-v01, cyborg-palms-only-v01,
+cyborg-heavy-guns-v03, cyborg-weapon-forms-v01): fully human at the start, cheek and forearm patches as he takes
+damage, shoulder, chest and shin later, bigger pieces at each change, the lean chrome frame with its cyan visor at
+the end; chrome obvious at the game camera; the shotgun hand, the machine-gun arm and the shoulder launcher before the
+full frame, the palm form and the heavy form after; the existing moves' timings, anchors, root motion, hitboxes and
+cues kept. The handoff said no implementation existed: it did (PR 213, merged the day before), so this builds on his
+rig, his phase gates and his moves.
+**Done (one session, Opus):** the story reveal (`shell.js` APPROACH, `progress`, caps; saint.js `_story` every
+frame), falling pieces at a change (look.js), polished chrome in the hero-art fill (`uArtChrome`, his frame only), the
+five forms (`forms.js`, built in gear.js, driven by look.js), the effects' points on the drawn muzzles, Kyrie's
+upright brace with the forms, four new scenarios (`saint chrome` task) and the old checks moved behind the switches.
+**Measured:** every form locks 0.22 – 1.0 s before its move's first release (Triptych in phase 4 the closest); no
+move's realised beats change with the forms off; the cannon 9.2 cm clear of the helmet at worst, its barrel 0.00° off
+the torso's forward; the forms allocate nothing per frame; the exposure by step 0 / 0.02 / 0.04 / 0.21 / 0.32 / 0.65
+/ 0.85 / 0.94 / 1.00 (P1 100 %, 87 %, its gate; P2's change, its gate; P3's change, 20.5 %; P4's change, 1 %).
+**Seen (captures in the PR):** the forms read from four facings up close; at the game camera he is ~80 px tall at
+720p, and the chrome reads as more contrast, not as a new colour; the change's own burst covers most of the falling
+pieces at the game camera.
+**Open:** the owner's look (held PR): the chrome's strength, the forms' shapes; the shield and blade studies (optional)
+not built; Absolution's shotgun gathers while the hand is drawn back at the hip (its windup pose); the shotgun's and
+the gun arm's muzzles are drawn 20 cm ahead of the wrist the shots leave from.
+
 ## 2026-11-29 — The animation guide's rules carry their kind (ADR-303; `docs/animation-rule-kinds`)
 
 **Owner:** can the docs (ANIMATION.md and the like) lock agents out of ever finding or fixing a motion problem.

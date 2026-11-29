@@ -6548,7 +6548,24 @@ beat, move or tuning field is prefixed `fs` (`saint.mjs . data` checks it agains
   k) → took`, `strip(k, point?) → took`, `setPhase(n)`, `reset()`, `version`, `phase`, `limit`, `last { part, x, y, z,
   k, version }`, `force(k)` (debug), `state()`. Parts `headR, headL, chestR, chestL, armR, foreR, handR, armL, foreL,
   handL, hip, legR, shinR, legL, shinL`; `FLOORS` by phase, limits `TUNING.fsShell.limit` [0.08, 0.3, 0.68, 0.97];
-  `perCut` 0.12, `heavyK` 1.6, `spill` 0.35.
+  `perCut` 0.12, `heavyK` 1.6, `spill` 0.35. The story (ADR-304, `?fsReveal=a`): `APPROACH` by phase, `progress(f)`
+  (saint.js `_story` every frame: f the share of the shell's phase's bar gone; the floors move f / 0.9 of the way from
+  FLOORS to APPROACH), `cap(name)` (nothing takes a part past APPROACH in its phase; a cut picks the nearest OPEN part),
+  `story` / `setStory(on)`.
+- **The weapon forms** (`forms.js`; LOOK ONLY, ADR-304, `?fsForms=a`): built by gear.js (`buildArmForms` on the right
+  forearm, `buildHandCore` on the left open hand, `buildShoulderForms` on the chest joint), driven by look.js
+  (`formsFrame(d, D, dt)` from dressSaint). The record `D.forms`: `list` / `by[name]` { `p` 0..1, `stage` 'gather' |
+  'shape' | 'lock' | '' } for `shotgun`, `mg`, `launcher`, `palm`, `heavy` (and the heavy form's rigs `heavyArm`,
+  `cannon`), `pin { name, p }` (debug: hold a form), `act / t0 / t1` (the act clock's formation window). A form is
+  asked by the move's first beat that needs it (`fsCannon` / `fsLance` / `fsBolt` / `fsMissile` / `fsMortar`, by
+  phase) or by a value alone (d.fsGunK ...: Crucible's gun, the Lab), from phase 2. `FORM_TIME` { share 0.75, form
+  [0.25, 0.7], lead 0.1, retract 0.34, free 0.45 }, `FORM_STAGES`, `CANNON` (mount, lift, lengths, `clear` 0.05 m).
+  On `D`: `formHideR` (the right hand replaced), `formHand` ('open' in the palm form), `bareR` (chrome fingers from
+  then on), `bareShoulderL` (the launcher's patch: that shard forced gone), `palmLit`. `formPoint(D, name)` gives the
+  drawn muzzle `partPoint` returns for palmR / gunR / shoulderR / shoulderL / mortar while a form is out. The falling
+  pieces: look.js `FALL` { small 0.5 s, big 1.0 s, ... } and a pool of `fs.fall` groups in the scene (a shard's meshes
+  re-parented there while they fall, back on their joint hidden after). The chrome: materials.js `uArtChrome` [k,
+  brightness, tilt, width] (0 on every material but his frame's, set by tintSaint from `FS_ART.chrome`).
 - **The body's fields on `d`** (`gear.js` head: the body contract; `look.js` reads them): `d.dressPhase` 1..4; the
   weapons' values 0..1 (`FS_WEAPON_KEYS`): `fsJetK` (both elbow boosters), `fsJetR` / `fsJetL`, `fsPalmK` (the palm's
   iris), `fsGunK` (the forearm gun), `fsPetalK` (the shoulder cells), `fsThrustK` (the back and calf thrusters),
@@ -6559,7 +6576,8 @@ beat, move or tuning field is prefixed `fs` (`saint.mjs . data` checks it agains
   handler clears only its own, 0.24 s after its beat). `eyePoint(out)`, `handPoint(side, out)`, `partPoint(name, out)`
   (as drawn, world): `palmR palmL handR handL elbowR elbowL shoulderR shoulderL back backR backL calfR calfL core
   mortar gunR eye head chest`; `tellPoint` also takes `core`, `mortar`, `back`, `shoulderR`, `shoulderL`, `palms`,
-  `eyes`, `feet`. `?fsLook=a|b` (build time), `?fsLetters=a|0` (live).
+  `eyes`, `feet`. `?fsLook=a|b` (build time), `?fsLetters=a|0` (live), `?fsMetal=a|0` (when coloured),
+  `?fsReveal=a|0`, `?fsForms=a|0` (live; Kyrie's pose at load).
 - **The effects**, `d.fx` (`FsFx`; its head lists every method, per frame (C) or once (1)): the body (`jet`, `jetBurst`,
   `afterimage`, `dashTrail`, `sensor`, `sensorOut`, `shellFlake`, `palmHit`, `footPlant`, `shellStrip`, `coreVent`,
   `transition`, `transitionBurst`), the lasers (`sightLine`, `laser`, `scar`, `passLine`), the cannons

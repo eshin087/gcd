@@ -273,7 +273,13 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
       pass (the face, the hair, the colours, open hands by the beat); his effects in the fire field (`saint`), 35 sounds
 - [x] The Lab (LOOKS `fsLook`, `fsLetters`, `fsMark`; his FIGHT buttons), the Training's roles, `saint.mjs`, the
       tuning pass (whole fights against four mortal bots, the pace meter)
-- [ ] The owner's picks: `?fsLook`, `?fsLetters`, `?fsMark` (sheets in `docs/looks/foundry/`)
+- [x] The chrome pack (ADR-304): the reveal driven by damage (cheek and forearm first), the pieces falling at a
+      change, polished chrome in the letters, the weapon forms (shotgun hand, gun arm, shoulder launcher; the palm
+      form; the heavy form's forearm module and shoulder cannon), every move's timing unchanged
+- [ ] The owner's picks: `?fsLook`, `?fsLetters`, `?fsMark` (sheets in `docs/looks/foundry/`); `?fsMetal`,
+      `?fsReveal`, `?fsForms` (ADR-304's captures)
+- [ ] The pack's optional forearm shield and blade studies (shield-blade-transformations-v01), after the owner's
+      look at the forms
 - [ ] The owner's playtest, on the iPhone too
 - [ ] His reward: the owner has not chosen one; his own music (the Obsidian Throne's for now)
 - [ ] The arsenal's and the terrain's poses audited at the game camera; the press's ram stroke; Anathema's and

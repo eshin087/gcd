@@ -4,7 +4,31 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change).
 
 ## [Unreleased]
-One hundred and fifty-nine pieces of work since 0.4.0:
+One hundred and sixty pieces of work since 0.4.0:
+- **The False Saint turns to chrome and forms his weapons** (2026-11-29, ADR-304). *Changed (the owner's reference
+  pack: chrome-reveal-v01, weapon-materialization-v02, cyborg-palms-only-v01, cyborg-heavy-guns-v03; held for the
+  owner's look):* the reveal follows the damage in the reference's order. The fight opens fully human; phase 1's
+  damage opens only the right cheek and the right forearm (and a crack at the left collarbone near its end); phase 2's
+  grows them into the right shoulder, the chest and the right shin; phase 3's takes the rest; phase 4 ends on the bare
+  frame (`shell.js` APPROACH; a cut still chooses where inside what is open). At each change the larger pieces of the
+  disguise fall off him (out, up, spinning, down) instead of vanishing. His frame is printed as polished chrome: a
+  view-space reflection (a matcap) in the letters: a wide dark band, cool silver, a narrow near-white streak on the
+  key side, lit tops (`uArtChrome`, 0 on every other material). *Added:* the weapon forms (`forms.js`), keyed
+  attachments on his own joints that gather, change his silhouette, lock and retract on the move's own clock (each
+  locks at least 0.1 s before its move's first release; measured 0.22 – 1.0 s before): before the full frame, the
+  shotgun hand (Absolution: two bands of mercury roll onto the wrist, the fingers fold in like a fan, a broad
+  twin-bore block replaces the hand), the machine-gun arm (Triptych, Crucible's gun: a seam opens, three plates
+  slide in sequence over the hand, a square muzzle locks out) and the shoulder launcher (Choir: three plates peel up
+  off a bared patch of the left shoulder and wrap a short tube; both hands free); in the full frame, the palm form
+  (Absolution, Verdict, Revelation: both hands open, then the small amber cores light; shoulders and forearms flush)
+  and the heavy form (Triptych, Choir, Kyrie: a twin-barrel module unfolds on the right forearm and one cannon lifts
+  on a strut over the left shoulder's cap, 9 cm clear of the helmet, its barrel on the torso's forward throughout).
+  A replaced hand comes back as chrome fingers; the launcher's patch stays bare. The shots are drawn from the forms'
+  muzzles (the effects' points); the old petals, forearm barrel and back mortar tubes are not drawn with the forms (the
+  back stays slim), and Kyrie braces upright for the cannon instead of bowing for the tubes. Look only: no timing,
+  tell, damage, reach, hitbox or cue changed (`saint.mjs chromeForms`: every move's realised beats identical with the
+  forms off). The switches: `?fsMetal=0`, `?fsReveal=0`, `?fsForms=0` give each back as it shipped. Not done: the
+  shield and blade studies (optional in the pack).
 - **The parry answers when you press it** (2026-11-28, ADR-299). *Fixed:* letting go of a held guard made the next
   parry press do nothing for 0.25 s, so holding the guard, releasing and tapping on time took the full hit. The
   anti-mash wait now counts from your last press, so a released guard never delays a parry; quick taps that parry
