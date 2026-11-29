@@ -8508,7 +8508,8 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
      letters carry him instead of the model's shading. a: his letters one cell bolder than the hero's rule on
      every screen (a new kit field `letterBold`, main.js -> pipeline.bossLetterBold, stepped along HERO_CELLS
      after the small-frame `letterBias`; undefined = 0, every other boss as before); b: two cells; c: b and a
-     flat light (no glints, no fold shadows, the rim x0.35). Nothing else of him changes.
+     flat light (no glints, no fold shadows, the rim x0.35). Nothing else of him changes. The owner picked b
+     (2026-11-28): lookSwitch PICKED, so it is his print with or without ?halRef.
   3. THE POSES, never the timing (`?halRefMove=a`): the sheets' leg language over the owner's `?halMotion=b` arms.
      (a) The hover: the right knee drawn up, the left hanging, the toes pointed (01 B7, B8), in place of `b`'s long
      hanging legs. (b) The blows (02): through the windup the right knee drawn up high, the left hanging; from the

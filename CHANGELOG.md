@@ -4,7 +4,12 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change).
 
 ## [Unreleased]
-One hundred and fifty-two pieces of work since 0.4.0:
+One hundred and fifty-three pieces of work since 0.4.0:
+- **Halcyon in bolder letters** (2026-11-28, ADR-289). *Changed (the owner: "make him look more ascii like to hide
+  the imperfections of the 3d modeling and animations"; their pick, b, of three):* Halcyon's letters are printed
+  two cells bolder than the hero's rule on every screen (his kit's new `letterBold`, pipeline.js), so his outlines
+  and his cape's folds print as rows of letters and the model's shading stops showing. `?halAscii=0` his letters
+  as before, `a` one cell bolder, `c` b with a flat light. The Lab's `halAscii` row.
 - **Halcyon's super speed, to try** (2026-11-28, ADR-295). *Added (an option, off by default: the owner
   picks):* `?halZip=a`: Halcyon glides between his blows about three times as fast (closing at 22 m/s, sprinting
   at 34), flies a long dash at the hero up off the street in an arc, and flies it like a flier: pitched along his

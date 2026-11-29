@@ -13,7 +13,7 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
   b two cells, c b plus a flat light (no glints, no fold shadows, a quiet rim). At b and c his outlines and the
   cape's folds print as rows of letters instead of smooth shaded faces.
 - **Sheet:** `docs/art/character-packs-v04/halcyon/implementation/ascii-options-v1.png` (game camera at 2x, 8 m, 5 m).
-- **Open:** the owner's pick.
+- **Picked:** b (the owner, 2026-11-28): now the default (lookSwitch PICKED), for his shipped body and the reference one.
 
 ## 2026-11-28 — Halcyon's cape: it stays behind him and moves as one heavy cloth (ADR-289; `halcyon-ref-look`)
 
