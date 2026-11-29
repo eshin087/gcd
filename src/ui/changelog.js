@@ -19,6 +19,14 @@ export const RELEASES = [
     entries: [
       {
         date: '2026-11-28',
+        title: 'The Cinder Wyrm no longer wrings its neck as it dies, and rears before it breathes fire',
+        notes: [
+          'When the Cinder Wyrm dies, its neck no longer twists round like it is breaking, wherever its head was turned and whatever it was doing (a deathblow, a swipe, a leap).',
+          'Before its fire breath it rears its head back with its snout to the sky, then strikes down into the flames, instead of folding its neck straight up and snapping its head down.',
+        ],
+      },
+      {
+        date: '2026-11-28',
         title: 'Every blue blow ends in a deathblow, with weight',
         notes: [
           'Parry any blue blow of a boss (every boss but the Cinder Wyrm) and your hero answers with a deathblow, wherever the blow came in his combo. Blue things that are thrown or fired at you still fly back instead.',
