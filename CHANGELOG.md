@@ -4,7 +4,16 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change).
 
 ## [Unreleased]
-One hundred and fifty-one pieces of work since 0.4.0:
+One hundred and fifty-two pieces of work since 0.4.0:
+- **The Cinder Wyrm no longer wrings its neck as it dies, and rears before it breathes fire** (2026-11-28, ADR-295).
+  *Fixed (the owner: "the dragons death spins its neck and head like its breaking its neck ... when it raised its
+  head to shoot out fire, it looks weird too"):* killed with its head turned, mid-move or as the deathblow's plunge
+  held its head down, the neck wrung round its own bones in the first fraction of a second (360 - 1300°/s, the head
+  flipping at up to 3000°/s; 7850 killed mid-leap). The throe now lifts the head from where it lies, the neck
+  leaving its resting curve slowly, and no part of the neck or the head turns about itself faster than ~100°/s.
+  The breath: the head rears back in one curve of the neck with its snout to the sky (before: the neck stood as a
+  pole under a head bent 64° off it), then strikes down into the stream in 0.3 s on a swing round the neck's base
+  (before: one frame, 46 m/s), the fire's kick after it lands. `?deathNeck=arc` / `?breathRear=0` as before.
 - **Every blue blow ends in a deathblow, with weight** (2026-11-28, ADR-294). *Changed (the owner: "every blue attack
   except the dragon to do a deathblow", "get rid of the deflect", the deathblow "weighty, impactful and going through"):*
   a parry of any BLUE blow of a body or a blade, from every boss but the wyrm and wherever in a string it comes, is

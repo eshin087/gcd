@@ -102,6 +102,8 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [x] The wyrm's motion audit: wings, teleports, the head on its neck, the tail, turns, landings fixed (ADR-281)
 - [ ] The wyrm's tail sweeps and whips: an aimed spin instead of ~700°/s (ADR-281)
 - [x] The wyrm's feet pinned in the death and the wake (ADR-293)
+- [x] The wyrm's death no longer wrings its neck; the breath rears and strikes (ADR-295)
+- [ ] The wyrm's breath P2 rake rolls the neck 330 - 500°/s as it sweeps (ADR-295)
 - [ ] The wyrm presses in when the hero stands out among the trees (it fights at range there)
 - [x] Hero motion: world-planted feet, blade paths, portrait idle, new windups, two-step dash,
       sliding kneel, crescent trails (ADR-023)
