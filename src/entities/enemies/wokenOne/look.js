@@ -99,6 +99,7 @@ export const oneRefMoveNow = () => lookOf('oneRefMove', '0') !== '0';
  *  own fills (`own`: main.js -> uBossHero.y) in the sheet's values: a black coat in dim grey letters, black
  *  hair with the grey streak, a warm face and hands, bright jade:
  *    a  Charcoal: the sheet's values
+ *    (b is the owner's pick, 2026-11-28: lookSwitch.js PICKED)
  *    b  Charcoal, lit: a shaded as the hero is (lit from the upper left, the shoulders brighter, darker
  *       down the body: uBossHero.x)
  *    c  Slate: a with the coat a step lighter (between a and the silver), for a dark floor
