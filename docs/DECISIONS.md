@@ -9104,14 +9104,21 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
   needs the form to a lock 75 % of the way to its impact (0.25 – 0.7 s, at least 0.1 s before the release); the
   stages played backward to retract. Which form a move takes is a fixed table by phase (the palm cannon: the shotgun
   before the full frame, the palm form after; the bolts: the gun arm, then the heavy form; the missiles: the
-  launcher, then the heavy form; the barrage: the heavy form). The effects' points (`partPoint` palmR, gunR,
-  shoulderR / L, mortar) follow the drawn muzzles; the shots' own origins (`handPoint`) and every number stay.
+  launcher, then the heavy form; the barrage: the heavy form). The effects' own points follow the drawn muzzles
+  (look.js `drawPoint`: the beam's drawn origin, the gun's flash); every shot's and flight's anchor stays as shipped
+  (`partPoint`, `handPoint`): moving the missiles' to the launcher raised their arc over the 3.5 m a blade can reach
+  (the `arChoir` cut failed), so the handoff's "preserve the muzzle anchors" is read literally.
 - **Consequences:** `saint.mjs` gains `chromeStory`, `chromeForms` (every form locks before its release; the realised
   beats identical with the forms off), `chromeCannon` (9.2 cm clear of the helmet at worst, the barrel 0.00° off the
   torso's forward) and `chromeAlloc`; the old shell and weapon checks run with the switches at 0. Kyrie braces
   upright with the forms (its tubes' bow would aim the cannon at the floor): a pose change only, same keys and times.
-  The shotgun and the gun arm's drawn muzzles sit 20 – 21 cm ahead of the wrist the shots leave from (a bolt's first
-  frame is inside the gun). At the game camera the chrome reads as more contrast (darker and brighter letters) on a
+  The drawn muzzles sit away from the anchors the shots leave from: the shotgun 24 cm and the gun arm 28 cm ahead of
+  the wrist, the launcher 21 cm from the left shoulder's anchor (66 cm from the right one's: half the missiles rise
+  from a bare shoulder), the cannon 93 cm from the back's mortar anchor (Kyrie's shells rise from behind him). Moving
+  the shells' anchor to the cannon would change nothing a player meets (nothing cuts a shell; their marks, lanes and
+  landing times are fixed), but it is the owner's call. The falling pieces' groups are made on a random stream of
+  their own (three draws a uuid from Math.random: made on the seeded stream they moved the jet step's zig-zag and a
+  pace gap). At the game camera the chrome reads as more contrast (darker and brighter letters) on a
   body about 80 px tall at 720p, not as a new colour; Absolution's shotgun forms while the hand is drawn back at the
   hip (its existing windup pose), so the gather is seen best from his right. Two cyan tells were never in play: the
   metal is grey with a cool cast, the cores amber, the visor's cyan cosmetic.

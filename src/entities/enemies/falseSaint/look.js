@@ -143,7 +143,18 @@ function fallStart(d, D, e, big) {
   for (const x of P) if (!x.on) f = x;
   if (!f) {
     if (P.length >= FALL.max) return false;
-    f = { on: false, g: new Object3D(), meshes: [], v: new Vector3(), w: new Vector3(), t: 0, dur: 1 };
+    // (three draws an object's uuid from Math.random: on a stream of its own, so a seeded fight is never
+    // shifted by a piece falling: memory note seeded-rng-shifts-with-new-objects)
+    const mr = Math.random;
+    let s = (D.fallSeed = ((D.fallSeed ?? 0x6a09e667) + 0x9e3779b1) >>> 0);
+    Math.random = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
+    let o;
+    try {
+      o = new Object3D();
+    } finally {
+      Math.random = mr;
+    }
+    f = { on: false, g: o, meshes: [], v: new Vector3(), w: new Vector3(), t: 0, dur: 1 };
     f.g.name = 'fs.fall';
     scene.add(f.g);
     P.push(f);
@@ -556,16 +567,22 @@ export function handPoint(d, side, out) {
   return out.set(p.x + Math.cos(y) * 0.3 * s, p.y + 1.0, p.z - Math.sin(y) * 0.3 * s);
 }
 
+/** Where an EFFECT is drawn from (ADR-304): a weapon form's muzzle while it is out (the shotgun's bores, the gun
+ *  arm's or the module's muzzle, the launcher's or the cannon's mouth: forms.js formPoint), else partPoint. The
+ *  effects' own points only (the beam's drawn origin, the flashes, the launch smoke): the shots and flights keep
+ *  partPoint / handPoint, the anchors they shipped with (a missile's arc decides where a blade can cut it). */
+export function drawPoint(d, name, out) {
+  const fp = formPoint(d?.rig?.root?.userData?.fsDress, name);
+  if (fp && at(fp, out)) return out;
+  return partPoint(d, name, out);
+}
+
 /** Where a weapon of his frame is, as drawn (world): out a Vector3; finite whatever the rig (gear.js
  *  header lists the names). */
 export function partPoint(d, name, out) {
   if (name === 'handR') return handPoint(d, 'R', out);
   if (name === 'handL') return handPoint(d, 'L', out);
   if (name === 'eye') return eyePoint(d, out);
-  // (a weapon form out: its muzzle as drawn (the shotgun's bores, the gun arm's or the module's muzzle, the
-  // launcher's or the cannon's mouth); the shots still leave on their own clock: forms.js formPoint)
-  const fp = formPoint(d?.rig?.root?.userData?.fsDress, name);
-  if (fp && at(fp, out)) return out;
   if (at(pt(d, name), out)) return out;
   if (name === 'palmR') return handPoint(d, 'R', out);
   if (name === 'palmL') return handPoint(d, 'L', out);

@@ -6562,7 +6562,9 @@ beat, move or tuning field is prefixed `fs` (`saint.mjs . data` checks it agains
   [0.25, 0.7], lead 0.1, retract 0.34, free 0.45 }, `FORM_STAGES`, `CANNON` (mount, lift, lengths, `clear` 0.05 m).
   On `D`: `formHideR` (the right hand replaced), `formHand` ('open' in the palm form), `bareR` (chrome fingers from
   then on), `bareShoulderL` (the launcher's patch: that shard forced gone), `palmLit`. `formPoint(D, name)` gives the
-  drawn muzzle `partPoint` returns for palmR / gunR / shoulderR / shoulderL / mortar while a form is out. The falling
+  drawn muzzle for palmR / gunR / shoulderR / shoulderL / mortar while a form is out; only `d.drawPoint(name, out)`
+  (look.js: the effects' points, fx.js and fxArsenal's beam origin) answers it: `partPoint` / `handPoint` (the shots'
+  and flights' anchors) never do. The falling
   pieces: look.js `FALL` { small 0.5 s, big 1.0 s, ... } and a pool of `fs.fall` groups in the scene (a shard's meshes
   re-parented there while they fall, back on their joint hidden after). The chrome: materials.js `uArtChrome` [k,
   brightness, tilt, width] (0 on every material but his frame's, set by tintSaint from `FS_ART.chrome`).

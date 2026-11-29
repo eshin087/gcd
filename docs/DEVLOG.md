@@ -27,8 +27,12 @@ the torso's forward; the forms allocate nothing per frame; the exposure by step 
 720p, and the chrome reads as more contrast, not as a new colour; the change's own burst covers most of the falling
 pieces at the game camera.
 **Open:** the owner's look (held PR): the chrome's strength, the forms' shapes; the shield and blade studies (optional)
-not built; Absolution's shotgun gathers while the hand is drawn back at the hip (its windup pose); the shotgun's and
-the gun arm's muzzles are drawn 20 cm ahead of the wrist the shots leave from.
+not built; Absolution's shotgun gathers while the hand is drawn back at the hip (its windup pose); the shots keep
+their anchors, so the drawn muzzles sit off them (the gun arm 28 cm, the launcher 21 / 66 cm from the two shoulders'
+anchors, the cannon 93 cm from the back's: Kyrie's shells rise from behind him); moving the shells to the cannon is
+the owner's call. **Lessons:** three's uuids draw from Math.random, so objects made mid-fight (the falling pieces'
+groups) shifted the seeded fight (a jet step's zig-zag, a pace gap): made on a stream of their own; moving the
+missiles' launch to the launcher raised their arc over the cut's 3.5 m ceiling: anchors kept.
 
 ## 2026-11-29 — The animation guide's rules carry their kind (ADR-303; `docs/animation-rule-kinds`)
 

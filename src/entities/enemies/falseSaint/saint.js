@@ -10,7 +10,7 @@ import { boostLoco } from './posesBoost.js';
 import { MOVES, MOVE_NAMES, CLIP, TRANSITIONS, REACT, OPEN, realise, HANDLERS, COUNTERS, STREAKS } from './moves.js';
 import { TUNING, perPhase } from './tuning.js';
 import { LINKS } from './links.js';
-import { tintSaint, dressSaint, fsLettersOn, fsRevealOn, eyePoint, handPoint, partPoint } from './look.js';
+import { tintSaint, dressSaint, fsLettersOn, fsRevealOn, eyePoint, handPoint, partPoint, drawPoint } from './look.js';
 import { FsFx } from './fx.js';
 import { FsShell } from './shell.js';
 import * as FX_DEBUG from './fxDebug.js';
@@ -562,6 +562,10 @@ export class FalseSaint extends Duelist {
   }
   partPoint(name, out) {
     return partPoint(this, name, out);
+  }
+  /** Where an effect is drawn from: a weapon form's muzzle while it is out, else partPoint (look.js; ADR-304). */
+  drawPoint(name, out) {
+    return drawPoint(this, name, out);
   }
 
   // ---------------------------------------------------------------- his limbs (bare hands)

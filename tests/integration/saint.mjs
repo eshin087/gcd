@@ -3853,7 +3853,7 @@ async function scenarioChromeForms() {
         if (first && pAtRelease === null && act.t >= first.impact - 1e-6) {
           pAtRelease = f.p;
           if (pt) {
-            d.partPoint(pt, v);
+            d.drawPoint(pt, v);
             const m = form === 'heavy' ? (pt === 'gunR' ? F.by.heavyArm.muzzle : F.by.cannon.muzzle) : f.muzzle;
             m.getWorldPosition(w);
             ptGap = v.distanceTo(w);
@@ -3878,7 +3878,19 @@ async function scenarioChromeForms() {
     void G, a;
   }
   for (const r of rows) out(`     ${r}`);
-  assert(!bad.length, `every form gathers, shapes and locks at least ${FORM_TIME.lead} s before its move's first release, is drawn where the shot is drawn from, hides a replaced hand and retracts after (${bad.join(' | ') || `${rows.length} moves`})`);
+  assert(!bad.length, `every form gathers, shapes and locks at least ${FORM_TIME.lead} s before its move's first release, gives the effects its muzzle (drawPoint), hides a replaced hand and retracts after (${bad.join(' | ') || `${rows.length} moves`})`);
+  // the shots' and flights' anchors are the ones he shipped with (partPoint never answers a form's muzzle)
+  {
+    const G = build();
+    duel(G, { dist: 6, form: 4 });
+    const d = G.game.dragon, F = d.rig.root.userData.fsDress.forms;
+    const a = new THREE.Vector3(), b = new THREE.Vector3();
+    F.pin = { name: 'heavy', p: 1 };
+    run(G, 2 / 60);
+    const moved = ['mortar', 'shoulderR', 'shoulderL', 'gunR'].filter((n) => { d.partPoint(n, a); d.drawPoint(n, b); return a.distanceTo(b) < 1e-6; });
+    F.pin = null;
+    assert(moved.length === 0, `the gameplay anchors stay where they were with a form out (partPoint vs drawPoint differ for every form point${moved.length ? `; same: ${moved}` : ''})`);
+  }
   // look only: the same moves realise the same beats with the forms off
   const sig = (off) => {
     setLook('fsForms', off ? '0' : null);

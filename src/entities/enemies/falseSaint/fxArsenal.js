@@ -417,7 +417,9 @@ export function cannonCharge(F, S, part, k) {
   const d = F.d;
   if (!F.fire || !d?.partPoint || !Number.isFinite(k)) return;
   k = clamp01(k);
-  const P = d.partPoint(part === 'core' ? 'core' : part === 'palmL' ? 'palmL' : 'palmR', F._partV);
+  // (the shotgun's bores while it is out: look.js drawPoint, ADR-304)
+  const pn = part === 'core' ? 'core' : part === 'palmL' ? 'palmL' : 'palmR';
+  const P = d.drawPoint ? d.drawPoint(pn, F._partV) : d.partPoint(pn, F._partV);
   if (!P || !Number.isFinite(P.x + P.y + P.z)) return;
   const x = P.x, y = P.y, z = P.z, big = part === 'core' ? 1.6 : 1;
   const dt = Math.max(0, fin(F.game.fxDt, F.game.dt ?? 0.016)), t = now(F);

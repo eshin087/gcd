@@ -24,7 +24,7 @@ export const RELEASES = [
           'He starts the fight fully human. Your damage opens small patches of polished chrome on his right cheek and forearm first, then his shoulder, chest and shin; at each phase change bigger pieces of his disguise fall away, until the bare chrome frame with its cyan visor.',
           'His metal is now polished chrome: dark reflection bands, cool silver and narrow bright highlights.',
           'Before his true form his weapons take shape on him: his hand folds into a twin-bore shotgun for the palm cannon, his forearm into a machine gun for the bolts, and a launcher rises from his left shoulder for the missiles. Each retracts after, leaving chrome behind.',
-          'In his true form his palms open and their amber cores light up, or a twin-barrel gun unfolds on his forearm and a cannon rises over his left shoulder for the bolts, the missiles and the barrage.',
+          'In his true form his palms open and their amber cores light up, or a twin-barrel gun unfolds on his forearm and a cannon rises over his left shoulder.',
           'Every attack keeps its old timing, tells and damage: the weapons always lock before they fire.',
         ],
       },

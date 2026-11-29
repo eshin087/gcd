@@ -260,7 +260,8 @@ export class FsFx extends AscFx {
   _part(name, out = this._partV) {
     const d = this.d;
     if (!d?.partPoint) return null;
-    const P = d.partPoint(name, out);
+    // (a weapon form's muzzle while it is out: look.js drawPoint, ADR-304)
+    const P = d.drawPoint ? d.drawPoint(name, out) : d.partPoint(name, out);
     return P && Number.isFinite(P.x + P.y + P.z) ? P : null;
   }
   /** His forward (x, z) from his yaw (a reused record). */

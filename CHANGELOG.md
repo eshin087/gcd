@@ -23,11 +23,14 @@ One hundred and sixty pieces of work since 0.4.0:
   (Absolution, Verdict, Revelation: both hands open, then the small amber cores light; shoulders and forearms flush)
   and the heavy form (Triptych, Choir, Kyrie: a twin-barrel module unfolds on the right forearm and one cannon lifts
   on a strut over the left shoulder's cap, 9 cm clear of the helmet, its barrel on the torso's forward throughout).
-  A replaced hand comes back as chrome fingers; the launcher's patch stays bare. The shots are drawn from the forms'
-  muzzles (the effects' points); the old petals, forearm barrel and back mortar tubes are not drawn with the forms (the
-  back stays slim), and Kyrie braces upright for the cannon instead of bowing for the tubes. Look only: no timing,
-  tell, damage, reach, hitbox or cue changed (`saint.mjs chromeForms`: every move's realised beats identical with the
-  forms off). The switches: `?fsMetal=0`, `?fsReveal=0`, `?fsForms=0` give each back as it shipped. Not done: the
+  A replaced hand comes back as chrome fingers; the launcher's patch stays bare. The effects (the beam's drawn
+  origin, the gun's flash) come from the forms' muzzles (`drawPoint`); every shot and flight keeps the anchor it
+  shipped with (a missile's arc decides where a blade can cut it), so the bolts leave 28 cm behind the gun arm's
+  muzzle, half the missiles from the bare right shoulder and Kyrie's shells from the back, 93 cm from the cannon (open
+  for the owner). The old petals, forearm barrel and back mortar tubes are not drawn with the forms (the back stays
+  slim), and Kyrie braces upright for the cannon instead of bowing for the tubes. Look only: no timing, tell, damage,
+  reach, hitbox, anchor or cue changed (`saint.mjs chromeForms`: every move's realised beats identical with the forms
+  off). The switches: `?fsMetal=0`, `?fsReveal=0`, `?fsForms=0` give each back as it shipped. Not done: the
   shield and blade studies (optional in the pack).
 - **The parry answers when you press it** (2026-11-28, ADR-299). *Fixed:* letting go of a held guard made the next
   parry press do nothing for 0.25 s, so holding the guard, releasing and tapping on time took the full hit. The
