@@ -8207,5 +8207,6 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
   releases keep their body and firing arm as drawn (ADR-285's constraint).
 - **Picked:** the owner chose b, Charcoal lit (2026-11-28): `PICKED.oneRefInk = 'b'`, out of PENDING; `?oneRef` itself still
   awaits the owner, so the default game draws him as shipped.
-- **Open:** whether the build and the poses land; at the game camera (about
+- **Kept:** the owner kept the fuller build and the looser poses (same day): `PICKED.oneRefBuild = 'a'`.
+- **Open:** at the game camera (about
   33 px tall) the jade seam is under a letter wide and does not show.

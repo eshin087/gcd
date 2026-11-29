@@ -19,7 +19,7 @@ coat and hair printed silver, one tone with his face. **Changed (behind `?oneRef
   the double palm into a lunge, a softer beckon, the Still Hand and the rise loosened, soft knees on every
   non-contact grounded key that fires nothing.
 **Checked:** `woke.mjs . oneref` passes (timing, blows, effects, shots 0.0 cm); stills only
-(`docs/art/character-packs-v04/xin-yi/films/pass4-options.png`, local). **Picked:** b, Charcoal lit (the owner, same day; `PICKED.oneRefInk`). **Open:**
+(`docs/art/character-packs-v04/xin-yi/films/pass4-options.png`, local). **Picked:** b, Charcoal lit (the owner, same day; `PICKED.oneRefInk`); the fuller build and the looser poses kept (`PICKED.oneRefBuild`). **Open:**
 the jade seam is under a letter wide at the game camera; the gun aims and bolt pushes keep ADR-285's limit.
 
 ## 2026-11-28 — Xin Yi after the reference pack, third pass: the aerials, the guns, the Source (ADR-285)
