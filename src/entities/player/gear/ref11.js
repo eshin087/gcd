@@ -7,6 +7,7 @@ import { hangSheet, panelSkirt } from './sheet.js';
 import { buildFreeHand } from './hands.js';
 import { shapedHand, fistHand } from './handShape.js';
 import { INLAY_ON, INLAY_MODE } from './inlay.js';
+import { BODY as BODY0 } from '../heroDims.js';
 
 // OUTFIT OPTION "Costume 11" (gear/looks.js `ref11`, ADR-291; the owner's "COSTUME REFERENCE / 11", 2026-11-28:
 // "Make the character where this design from the reference art. Make it have the same look and vibe to test out
@@ -55,6 +56,22 @@ const REF11_HOOD_OPEN = (() => {
 /** The opening's half-widths per ring before the hood pass (0.066 - 0.084, read at the lowered rings' heights). */
 const REF11_HOOD_GAP_OLD = [0.075, 0.066, 0.08, 0.084, 0.072, 0.049, 0.027, 0.012, 0.001];
 
+// gcd's head and hood (the owner, 2026-11-29: "i also feel like gcd's head size seems much bigger in scaling/proportion
+// and kinda feels like a bobble head. analyze and make it a bit smaller and ensure the proportions look good"). The hood
+// stood 0.32 m across at the skull (rx 0.15 - 0.16 x the head's 1.08) round a hair cap 0.23 m across, against shoulders
+// 0.52 m: half his shoulders wide, a hooded figure reads as a head and a half. REF11_HEAD: `k` the head joint's scale
+// for this outfit (BODY.headScale 1.08 for the others), `hood` the hood's rings' girth over the skull (the cowl on the
+// shoulders keeps its width, `from` its height index where the slimming starts, all of it from `full`). `?headK=`,
+// `?hoodK=` to compare (1.08 / 1 the head and hood before).
+const urlNum = (key, lo, hi) => {
+  try {
+    const q = typeof location !== 'undefined' ? Number(new URLSearchParams(location.search).get(key)) : NaN;
+    return q >= lo && q <= hi ? q : null;
+  } catch {
+    return null;
+  }
+};
+export const REF11_HEAD = { k: urlNum('headK', 0.8, 1.2) ?? 1.0, hood: urlNum('hoodK', 0.7, 1.1) ?? 0.88, from: 1, full: 3 };
 export const REF11_HOOD = [
   { y: -0.07, rx: 0.225, rz: 0.18, cz: -0.03, gap: 0.075 },
   { y: 0.0, rx: 0.178, rz: 0.158, cz: -0.016, gap: 0.07 },
@@ -67,6 +84,14 @@ export const REF11_HOOD = [
   { y: 0.281, rx: 0.022, rz: 0.03, cz: -0.045, gap: 0.001 },
 ];
 if (!REF11_HOOD_OPEN) REF11_HOOD.forEach((r, i) => { r.gap = REF11_HOOD_GAP_OLD[i] ?? r.gap; });
+// (slimmer over the skull, REF11_HEAD.hood: the girth and the opening, eased in from the cowl; the cowl itself keeps
+// the size it had at the old head scale, where the mantle and the cloak meet it)
+REF11_HOOD.forEach((r, i) => {
+  const H = REF11_HEAD, t = Math.min(1, Math.max(0, (i - H.from) / (H.full - H.from))), keep = BODY0.headScale / H.k, k = keep + (H.hood - keep) * t;
+  r.rx *= k;
+  r.rz *= k;
+  r.gap *= k;
+});
 /** The crown's irregular folds: a radial offset (m) round the hood, none below `y0`, all of `amp` from `y1` up, made of a
  *  few waves round it ([count, phase, weight]) that wander with the height (`drift` rad/m): folds of different widths
  *  and depths, not an even fluting; never more than `inMax` in (the hair under it). */
@@ -746,7 +771,7 @@ export const REF11_ITEMS = [
   // (the sheet's gold locks at the sides of the shadowed face: the cap, the fringe and the left lock under the hood)
   // (`shadeMat`: the hood pass drew the face in its shadow in the old trouser cloth, tinted charcoal (REF11_TINT.pants);
   // undone by the owner, 2026-11-29 (REF11_HOOD_OPEN): the shirt's cloth again; `?hoodFace=open` the charcoal)
-  { id: 'ref11.hood', slot: 'head', name: 'Deep Hood', hair: ['cap', 'fringe', 'left'], shadowsFace: true, shadeMat: REF11_HOOD_OPEN ? 'pants' : undefined, build: buildHood },
+  { id: 'ref11.hood', slot: 'head', name: 'Deep Hood', headScale: REF11_HEAD.k, hair: ['cap', 'fringe', 'left'], shadowsFace: true, shadeMat: REF11_HOOD_OPEN ? 'pants' : undefined, build: buildHood },
   // (`mats`: the white inlays' own material, made for this rig only while they are on: gear/inlay.js)
   { id: 'ref11.tunic', slot: 'chest', name: 'Wrap Tunic and Plate Belt', mats: REF11_INLAY_ON ? ['inlay'] : [], build: buildTunic },
   { id: 'ref11.arms', slot: 'arms', name: 'Loose Sleeves and Silver Gauntlets', build: buildArms },

@@ -137,7 +137,7 @@ export const SWEEP_OLD = { along: [0.25, 0.6, 1], fast: 0.35, ext: 0.18, len: [[
 // across the screen (the sweep, 2.4 - 3.8 m), not the heavy's chord: "the 5th attack looks a bit off when attacking
 // upwards with back to the camera (its way too far to the right). 5th attack attacking to the left motion doesnt match
 // with the blade")
-export const SWEEP_NEW = { along: [0.5, 0.85, 1.2], fast: 0.35, ext: 0.3, len: [[1.4, 2.9], [4.4, 6.6], [2.4, 3.8]], thrust: 1.5, heavyThrust: 2.6, finisher: true, beside: { off: 0.17, len: [[1.3, 1.35], [1.9, 1.8]], at: 0.75 }, lift: 1.4, tipAt: 0.85, tipExt: 0.15, cleaveNudge: 4, chordLead: 0.6, out: [0.22, 0.3, 0.08], root: true, lead: 0.8, front: 0.2, chord: true, body: 0.36, gap: [0.3, 0.3, 0.12], feet: 0.12, crown: 0.3, nudge: 0.8 };
+export const SWEEP_NEW = { along: [0.5, 0.85, 1.2], fast: 0.35, ext: 0.3, len: [[1.4, 2.9], [4.4, 6.6], [2.4, 3.8]], thrust: 1.5, heavyThrust: 2.6, finisher: true, beside: { off: 0.17, len: [[1.3, 1.35], [1.9, 1.8]], at: 0.75 }, lift: 1.4, tipAt: 0.85, tipExt: 0.15, tipFast: 0.15, cleaveNudge: 4, frontal: { f: 1.3, side: 0.5, y: [0.7, 1.4], len: 0.8, fwd: 0.6 }, chordLead: 0.6, out: [0.22, 0.3, 0.08], root: true, lead: 0.8, front: 0.2, chord: true, body: 0.36, gap: [0.3, 0.3, 0.12], feet: 0.12, crown: 0.3, nudge: 0.8 };
 export const SWEEP = (() => {
   try {
     return typeof location !== 'undefined' && new URLSearchParams(location.search).get('slashSpace') === 'old' ? SWEEP_OLD : SWEEP_NEW;
@@ -152,9 +152,9 @@ export const SWEEP = (() => {
 const CLEAVE_LINE = (() => {
   try {
     const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cleaveLine') : null;
-    return q === 'sweep' || q === 'chord' ? q : 'tip';
+    return q === 'sweep' || q === 'chord' || q === 'tip' ? q : 'front';
   } catch {
-    return 'tip';
+    return 'front';
   }
 })();
 const _sa = new THREE.Vector3(), _sb = new THREE.Vector3(), _sp = new THREE.Vector3(), _ca = new THREE.Vector3(), _cb = new THREE.Vector3();
@@ -289,7 +289,11 @@ export class SlashFx {
       const C = an?.clip ? SWINGS[an.clip] : null;
       this.kind = d.kind === 'thrust' || an?.kind === 'thrust' || C?.line === 'point' ? 2 : an?.spin ? 1 : 0;
       this.camLift = C?.camLift > 0; // (a thrust that turns up toward the camera: its streak foreshortened, _streak)
-      this.look = d.heavy ? (SWEEP.finisher && d.combo === 5 && d.button !== 'heavy' ? 2 : 1) : 0;
+      // (the finisher's one line: the light chain's 5th hit and the heavy branches off it, Rising Crescent ...
+      // Earthbreaker, their cuts and Whirling Tempest's turn; the owner, after the playtest: "the heavy attack slashes
+      // input during a light attack slashes all look wrong"; the charged cleave and the thrusts keep the heavy's)
+      const thrustD = d.kind === 'thrust' || an?.kind === 'thrust' || C?.line === 'point';
+      this.look = d.heavy ? (SWEEP.finisher && ((d.combo === 5 && d.button !== 'heavy') || (d.button === 'heavy' && (d.combo | 0) >= 1 && d.kind !== 'cleave' && !thrustD)) ? 2 : 1) : 0;
     }
     const W = d.windup, Ac = d.active, R = d.recovery, t = at.t;
     // (the point is followed from late in the windup; a frozen frame, the hit-pause, moves nothing)
@@ -396,8 +400,13 @@ export class SlashFx {
         const i0 = Math.round(a + ((e - a) * (j - 1)) / k), i1 = Math.round(a + ((e - a) * j) / k);
         if (i1 > i0) this._swing(i0, i1, j === 1, (j - 1) * END.reveal * END.step);
       }
-    } else if (this.look === 2 && SWEEP.finisher) this._tipLine(a, e, true);
-    else if (SWEEP.root && d.kind === 'cleave' && CLEAVE_LINE === 'tip') {
+    } else if (this.look === 2 && SWEEP.finisher) {
+      // (a cut that ends over or behind him, Rising Crescent facing the camera: the blade's path on the screen)
+      if (!this._tipLine(a, e, true)) this._swing(a, e, true, 0);
+    }
+    else if (SWEEP.root && d.kind === 'cleave' && CLEAVE_LINE === 'front') {
+      if (!this._frontal(a, e, true)) this._chord(a, e, true);
+    } else if (SWEEP.root && d.kind === 'cleave' && CLEAVE_LINE === 'tip') {
       // (moved aside, not cut, when it would cross him: it runs on beside him the way the blade went)
       this._nudgeK = SWEEP.cleaveNudge;
       const ok = this._tipLine(a, e, true);
@@ -408,6 +417,51 @@ export class SlashFx {
       // (a cut that never comes before him, e.g. Rising Crescent ending over his shoulder: the screen's sweep)
       if (!this._chord(a, e, true)) this._swing(a, e, true, 0);
     } else this._swing(a, e, true, 0);
+  }
+
+  /** THE CHARGED CLEAVE'S LINE (`front`, the default; after the playtest: "while facing down to the camera, the heavy
+   *  hold slash looks a bit off ... the very short charged heavy slash spawns randomly behind the tower"): in his own
+   *  frame, where he stopped, in the upright plane SWEEP.frontal.f m before him: the way the point crossed his front
+   *  (its side-to-side and its up-down, the chord from where it began its cut to where it stopped; its run forward
+   *  dropped), through the middle of that chord's height and side, held to the heavy's length and lifted off the floor.
+   *  Laid on the screen or moved round him, the line could land metres off: behind him, or behind a building near him. */
+  _frontal(i0, i1, kick) {
+    const P = this.p, Bt = this.buf, Bb = this.base, S = this.spd, f = SWEEP.tipAt, F = SWEEP.frontal;
+    if (!(i1 > i0) || !P?.position) return false;
+    let top = 0;
+    for (let i = i0 + 1; i <= i1; i++) top = Math.max(top, S[i]);
+    let s0 = i0;
+    while (s0 < i1 && S[s0 + 1] < SWEEP.tipFast * top) s0++;
+    const pt = (i, o) => o.set(Bb[i * 3] + (Bt[i * 3] - Bb[i * 3]) * f, Bb[i * 3 + 1] + (Bt[i * 3 + 1] - Bb[i * 3 + 1]) * f, Bb[i * 3 + 2] + (Bt[i * 3 + 2] - Bb[i * 3 + 2]) * f);
+    pt(s0, _sa);
+    pt(i1, _sb);
+    const sc = P.drawScale || 1, Q = P.position, fx = Math.sin(P.yaw ?? 0), fz = Math.cos(P.yaw ?? 0);
+    // (his frame: f forward, r to his right (the facing turned a quarter clockwise seen from above), y up)
+    const rx = fz, rz = -fx;
+    const sa = (_sa.x - Q.x) * rx + (_sa.z - Q.z) * rz, sb = (_sb.x - Q.x) * rx + (_sb.z - Q.z) * rz;
+    const fa = (_sa.x - Q.x) * fx + (_sa.z - Q.z) * fz, fb = (_sb.x - Q.x) * fx + (_sb.z - Q.z) * fz;
+    // (its run forward kept in part, F.fwd: from the side the line slants the way the cut went, not a bar)
+    let ds = sb - sa, dy = _sb.y - _sa.y, df = (fb - fa) * F.fwd;
+    const dl = Math.hypot(ds, dy, df);
+    if (!(dl > 1e-3)) return false;
+    ds /= dl;
+    dy /= dl;
+    df /= dl;
+    const L = SWEEP.len[this.look][0] * sc * F.len;
+    const cs = clampN((sa + sb) / 2, -F.side * sc, F.side * sc), cy = clampN((_sa.y + _sb.y) / 2, F.y[0] * sc, F.y[1] * sc), cf = F.f * sc;
+    let y0 = cy - (dy * L) / 2, y1 = cy + (dy * L) / 2;
+    const lo = Math.min(y0, y1), want = SLASH.floor + 0.12 * sc;
+    if (lo < want) {
+      y0 += want - lo;
+      y1 += want - lo;
+    }
+    const s0w = cs - (ds * L) / 2, s1w = cs + (ds * L) / 2, f0w = Math.max(SWEEP.front * sc, cf - (df * L) / 2), f1w = Math.max(SWEEP.front * sc, cf + (df * L) / 2);
+    const x0 = Q.x + fx * f0w + rx * s0w, z0 = Q.z + fz * f0w + rz * s0w, x1 = Q.x + fx * f1w + rx * s1w, z1 = Q.z + fz * f1w + rz * s1w;
+    if (!Number.isFinite(x0 + y0 + z0 + x1 + y1 + z1)) return false;
+    this._front = true;
+    this._end(x0, Q.y + y0, z0, x1, Q.y + y1, z1, false, kick);
+    this._front = false;
+    return true;
   }
 
   /** THE FINISHER'S LINE (the 5th hit): where the blade's point went on the screen, from where it began its fast cut
@@ -421,7 +475,7 @@ export class SlashFx {
     let top = 0;
     for (let i = i0 + 1; i <= i1; i++) top = Math.max(top, S[i]);
     let s = i0;
-    while (s < i1 && S[s + 1] < SWEEP.fast * top) s++;
+    while (s < i1 && S[s + 1] < SWEEP.tipFast * top) s++;
     const pt = (i, o) => o.set(Bb[i * 3] + (Bt[i * 3] - Bb[i * 3]) * f, Bb[i * 3 + 1] + (Bt[i * 3 + 1] - Bb[i * 3 + 1]) * f, Bb[i * 3 + 2] + (Bt[i * 3 + 2] - Bb[i * 3 + 2]) * f);
     pt(s, _sa);
     pt(i1, _sb);
@@ -461,7 +515,9 @@ export class SlashFx {
       }
     }
     if (_sa.y < SLASH.floor && _sb.y < SLASH.floor) return false;
+    this._front = true;
     this._end(_sa.x, _sa.y, _sa.z, _sb.x, _sb.y, _sb.z, false, kick);
+    this._front = false;
     return true;
   }
 
@@ -645,7 +701,8 @@ export class SlashFx {
     _sa.set(ax, ay, z).unproject(cam);
     _sb.set(bx, by, z).unproject(cam);
     if (!Number.isFinite(_sa.x + _sa.y + _sa.z + _sb.x + _sb.y + _sb.z)) return;
-    const sc = this.p.drawScale || 1, [lo, hi] = SWEEP.len[this.look], d = _sa.distanceTo(_sb);
+    // (a turn's cuts, Whirling Tempest's, as long as a light cut's: at the finisher's they drew a great triangle round him)
+    const sc = this.p.drawScale || 1, [lo, hi] = SWEEP.len[this.kind === 1 ? 0 : this.look], d = _sa.distanceTo(_sb);
     if (!(d > 1e-4)) return;
     const L = clampN(d, lo * sc, hi * sc);
     if (L !== d) {
@@ -816,6 +873,16 @@ export class SlashFx {
       _ca.set(ax, ay, az);
       _cb.set(bx, by, bz);
       if (!this._clear(_ca, _cb)) return;
+      // (a line that must stay before him, _tipLine: cut again at his front after the move off his body, which may
+      // carry it back past it)
+      if (this._front) {
+        const P = this.p, fx = Math.sin(P.yaw ?? 0), fz = Math.cos(P.yaw ?? 0), Q = P.position, fm = SWEEP.front * (P.drawScale || 1);
+        const fa = (_ca.x - Q.x) * fx + (_ca.z - Q.z) * fz, fb = (_cb.x - Q.x) * fx + (_cb.z - Q.z) * fz;
+        if (fa < fm && fb < fm) return;
+        if (fa < fm) _ca.lerp(_cb, (fm - fa) / (fb - fa));
+        else if (fb < fm) _cb.lerp(_ca, (fm - fb) / (fa - fb));
+        if (_ca.distanceTo(_cb) < 0.3) return;
+      }
       ax = _ca.x;
       ay = _ca.y;
       az = _ca.z;

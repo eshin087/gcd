@@ -30,9 +30,10 @@ export const SLAM_FX = {
       return 'shock';
     }
   })(),
-  ring: { n: 40, r0: 0.3, y: 0.06, speed: [6.5, 8.5], life: 0.34, size: [0.42, 0.16], heat: [1.6, 0], drag: 2.4 },
-  cracks: { n: 7, seg: 7, y: 0.05, len: [1.4, 2.6], life: [0.42, 0.6], size: [0.26, 0.14], heat: [1.4, 0], drag: 9 },
-  flash: { y: 0.35, life: 0.13, size: [1.0, 0.35], heat: [2.4, 0.4] },
+  ring: { n: 56, r0: 0.3, y: 0.06, speed: [7.5, 9.5], life: 0.4, size: [0.55, 0.22], heat: [2.6, 0.2], drag: 2.2 },
+  inner: { n: 32, r0: 0.2, y: 0.08, speed: [3.2, 4.2], life: 0.5, size: [0.6, 0.3], heat: [2.2, 0], drag: 2.6 },
+  cracks: { n: 8, seg: 10, y: 0.05, len: [2.0, 3.4], life: [0.55, 0.8], size: [0.34, 0.18], heat: [2.4, 0.1], drag: 9 },
+  flash: { y: 0.4, life: 0.14, size: [1.2, 0.4], heat: [2.4, 0.4] },
   dust: 0.8,
 };
 const SHOCK = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0.3, size: 0.3, sizeEnd: 0.2, heat: 1, heatEnd: 0, kind: 0, drag: 0, gravity: 0 };
@@ -570,8 +571,8 @@ export class PlayerFx {
       const o = SHOCK;
       o.kind = kind;
       o.gravity = 0;
-      // the ring
-      const RG = S.ring;
+      // the rings: the fast one racing out, a slower one behind it
+      for (const RG of [S.ring, S.inner])
       for (let i = 0; i < RG.n; i++) {
         const a = ((i + R(-0.2, 0.2)) / RG.n) * Math.PI * 2, sp = R(RG.speed[0], RG.speed[1]), ca = Math.cos(a), sa = Math.sin(a);
         o.x = x + ca * RG.r0;
