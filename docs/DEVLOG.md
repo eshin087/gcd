@@ -127,7 +127,7 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
   - Checked: `looks`, `herolife`, `combos`, `instantslash`, `heroweight`, `offhand`, `presence`, `heropolish`, the
     full `npm test`. Filmed beside the last preview: the side runs both ways (game zoom and close), the thrust facing
     the camera and three-quarter front, gameplay-zoom stills.
-  - Open: the owner's verdict.
+  - The owner's pick of the side-run cloak: "Keep hang" (the default). Open: their verdict on the rest.
 
 ---
 

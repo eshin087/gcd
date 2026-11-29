@@ -8348,6 +8348,8 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
       hangs and swings.
     - `old`: the eleventh pass's (`lagS` [0.92, 1.08], no flap).
     Cloth in the body 2.4 % (2.8 before), the tips under the grass 6 frames (the bound).
+  - *The owner's pick (same day):* "Keep hang". `hang` stays the default; `billow` and `old` stay behind
+    `?runCloak=` for comparison.
 
 ## ADR-292 — gcd's light combo polished: the cloak held calm, the left hand in sight, the ending slash on the sword's path, a chiburi and a prouder bearing (2026-11-28)
 
