@@ -9,7 +9,10 @@ One hundred and fifty-nine pieces of work since 0.4.0:
   parry press do nothing for 0.25 s, so holding the guard, releasing and tapping on time took the full hit. The
   anti-mash wait now counts from your last press, so a released guard never delays a parry; quick taps that parry
   nothing still wait 0.25 s, so mashing still fails.
-- **Costume 11 for gcd, to try** (2026-11-28, ADR-291). *Added (an option, off by default: the owner picks):* `?heroLook=ref11` (the Lab's
+- **Costume 11, gcd's outfit** (2026-11-28, ADR-291). *Changed (the owner: "make it the default"):* the game starts
+  in costume 11 when the address names no outfit; `?heroLook=shroud` (the Lab's OUTFIT row, "Wanderer") the Wanderer
+  as before. The code's base rig, which every headless suite builds, stays the Wanderer (`DEFAULT_LOOK`; the game's is
+  `GAME_LOOK`). *Added (first as an option):* `?heroLook=ref11` (the Lab's
   OUTFIT row, "Costume 11") dresses gcd after the owner's costume reference 11: a deep hood over a face in shadow, a
   heavy cowl over both shoulders pinned by a square silver clasp at the left collarbone, a black wrap tunic with a
   dark strap across the chest and a silver plate belt with a green stone, loose black sleeves into silver gauntlets

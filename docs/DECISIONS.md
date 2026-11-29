@@ -8411,6 +8411,13 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
     Measured: 127 meshes, 26,992 triangles, 21 materials and draws (the bound 21). The `inlay` material is now made
     per rig, for the items that ask for it (an item's `mats`, model.js `createHeroMaterials` `extra`): the default
     outfit and every other rig build exactly as before, so the seeded fights do not move.
+- **Costume 11 the default (the owner, same day: "make it the default"):** the game starts in costume 11 when the URL
+  names no outfit (looks.js `GAME_LOOK = 'ref11'`: `heroLookFromSearch`'s answer for none, and the look `heroLookUrl`
+  leaves out of the address); `?heroLook=shroud` the Wanderer. ADR-291 had planned to make REF11_LOADOUT the
+  DEFAULT_LOADOUT; not done: `DEFAULT_LOOK` stays the Wanderer, the rig a Player wears when given no look, which every
+  headless suite builds. An outfit changes no gameplay, and another rig there would move every seeded fight (each
+  object draws a uuid from Math.random; one more object on it has turned timing checks red before). Costume 11 keeps
+  its own checks (integ `looks`: its cost, its cloth, its route).
 
 ## ADR-292 — gcd's light combo polished: the cloak held calm, the left hand in sight, the ending slash on the sword's path, a chiburi and a prouder bearing (2026-11-28)
 

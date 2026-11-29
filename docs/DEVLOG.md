@@ -179,6 +179,9 @@ woke `pace` all green (seed 99 P2 longest gap 1.85 s). **Next:** the parry's loo
     two a panel), the clasp's inner plate in its outer's silver, 24 tunic columns and 12 rim rows. The inlay material
     is made per rig (an item's `mats`). Checked: `looks`, `heroref`, `herolook`, the full `npm test`.
   - Open: readable at the game camera may need another way than strips (a screen-grid line).
+- **Costume 11 the default (same day).** Owner: "make it the default". `GAME_LOOK = 'ref11'` is what the game starts
+  in without `?heroLook=`; `DEFAULT_LOOK` stays the Wanderer for every headless suite (another rig would move the
+  seeded fights; an outfit changes no gameplay). `?heroLook=shroud` the Wanderer. Checked: `looks`, the doc checks.
 
 ---
 
