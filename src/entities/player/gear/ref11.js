@@ -71,6 +71,31 @@ const urlNum = (key, lo, hi) => {
     return null;
   }
 };
+// THE HOOD AND COLLAR READ (the owner, 2026-11-29, with a concept guide, "HOOD AND COLLAR READABILITY": "Add faint
+// charcoal-grey glyph shading along the inner hood walls. Define a raised cloth collar beneath the hidden chin with 2-3
+// subtle grey fold highlights. Keep a narrow dark gap between the head and collar so they read as separate shapes. Add
+// restrained highlights where the shoulder mantle overlaps the collar and chest. Keep the face concealed"):
+//   inner   the hood's inside in its own faint charcoal (`pants`, REF11_TINT), not the cloak's dusk lining
+//   collar  the neck roll raised into a collar standing up under the chin (on the chest: the head turns in it), its
+//           rings (world idle heights, half widths, the centre's shift); its top stays `gap` m under the chin
+//   folds   faint grey fold lines round it (`pants`), and the same grey on the top tier's ring where the mantle meets the
+//           collar and on its front where it lies over the chest (`over`: the arc, rad either side of the front)
+// `?collar=0` the hood and neck as before (the roll at 1.45 - 1.525 m, the lining inside, no fold lines).
+export const REF11_COLLAR_ON = (() => {
+  try {
+    return typeof location === 'undefined' || new URLSearchParams(location.search).get('collar') !== '0';
+  } catch {
+    return true;
+  }
+})();
+export const REF11_COLLAR = {
+  rings: [[1.45, 0.155, 0.135, 0.0], [1.5, 0.118, 0.108, 0.006], [1.54, 0.098, 0.094, 0.012], [1.562, 0.092, 0.09, 0.014]],
+  // (in the hood's faint charcoal, `pants`: in the robe edge's silver-grey, three, they drew a white ladder down his
+  // throat and the front's arc a bright smile across his chest)
+  folds: [[1.5, 0.004], [1.532, 0.0035]], // height, the band's half height
+  meet: [1.505, 0.0035], // the top tier's ring where the collar stands out of it
+  over: { y: 1.43, h: 0.004, arc: 0.55 },
+};
 export const REF11_HEAD = { k: urlNum('headK', 0.8, 1.2) ?? 1.0, hood: urlNum('hoodK', 0.7, 1.1) ?? 0.88, from: 1, full: 3 };
 export const REF11_HOOD = [
   { y: -0.07, rx: 0.225, rz: 0.18, cz: -0.03, gap: 0.075 },
@@ -144,11 +169,45 @@ function hoodRim() {
   return mergeGeometries([strip(1), strip(-1)]);
 }
 
+/** A geometry turned inside out (its triangles wound the other way, its normals reversed): its front faces face in. */
+function insideOut(g) {
+  if (g.index) {
+    const I = g.index.array;
+    for (let i = 0; i + 2 < I.length; i += 3) {
+      const t = I[i + 1];
+      I[i + 1] = I[i + 2];
+      I[i + 2] = t;
+    }
+    g.index.needsUpdate = true;
+  } else {
+    for (const name in g.attributes) {
+      const A = g.attributes[name], k = A.itemSize, arr = A.array;
+      for (let v = 0; v + 2 < A.count; v += 3) {
+        for (let c = 0; c < k; c++) {
+          const t = arr[(v + 1) * k + c];
+          arr[(v + 1) * k + c] = arr[(v + 2) * k + c];
+          arr[(v + 2) * k + c] = t;
+        }
+      }
+      A.needsUpdate = true;
+    }
+  }
+  const N = g.attributes.normal;
+  if (N) {
+    for (let i = 0; i < N.array.length; i++) N.array[i] = -N.array[i];
+    N.needsUpdate = true;
+  }
+  return g;
+}
+
 function buildHood({ head, M, mesh }) {
   // heavy folds falling from the crown, more of them low on the cowl (the cloth gathers on the shoulders)
   const g = foldLines(foldHood(shellGeometry(REF11_HOOD, { sub: 2, cols: 24 })), (x, y, z, u) => 0.5 + 0.55 * Math.sin(u * 38 + y * 9 + 0.6 * Math.sin(u * 11)) - 0.8 * Math.max(0, (y - 0.25) / 0.05));
   mesh(head, g, M.coat);
-  mesh(head, g, M.lining);
+  // (its inside in its own faint charcoal: the hood and collar read, REF11_COLLAR; the charcoal draws front faces, so
+  // a copy turned inside out: drawn as is it lay over the outside too and greyed the whole hood)
+  if (REF11_COLLAR_ON) mesh(head, insideOut(g.clone()), M.pants);
+  else mesh(head, g, M.lining);
   if (REF11_HOOD_OPEN) mesh(head, hoodRim(), M.piping);
 }
 
@@ -708,12 +767,44 @@ function buildCloak(ctx) {
         mesh(chest, g, M.lining);
       }
     }
-    const roll = [
-      { y: yCh(1.45), rx: 0.17, rz: 0.15, cz: 0.0, gap: 0.05 },
-      { y: yCh(1.49), rx: 0.15, rz: 0.13, cz: 0.004, gap: 0.042 },
-      { y: yCh(1.525), rx: 0.11, rz: 0.1, cz: 0.006, gap: 0.034 },
-    ];
+    const roll = REF11_COLLAR_ON
+      ? REF11_COLLAR.rings.map(([y, rx, rz, cz]) => ({ y: yCh(y), rx, rz, cz, gap: 0.001 }))
+      : [
+        { y: yCh(1.45), rx: 0.17, rz: 0.15, cz: 0.0, gap: 0.05 },
+        { y: yCh(1.49), rx: 0.15, rz: 0.13, cz: 0.004, gap: 0.042 },
+        { y: yCh(1.525), rx: 0.11, rz: 0.1, cz: 0.006, gap: 0.034 },
+      ];
     mesh(chest, foldLines(sub(shellGeometry(roll, { sub: 1, cols: 24 }), 1), (x, y, z, u) => 0.5 + 0.6 * Math.sin(u * 22 - y * 30)), M.coat);
+    if (REF11_COLLAR_ON) {
+      // the collar's fold lines, a hair outside it, and the grey where the mantle meets the collar and lies on the chest
+      const C = REF11_COLLAR, R = C.rings, at = (y) => {
+        let k = 0;
+        while (k < R.length - 2 && R[k + 1][0] < y) k++;
+        const A = R[k], B = R[k + 1], u = Math.min(1, Math.max(0, (y - A[0]) / (B[0] - A[0])));
+        return [lerp(A[1], B[1], u), lerp(A[2], B[2], u), lerp(A[3], B[3], u)];
+      };
+      const bands = C.folds.map(([y, h]) => {
+        const [rx, rz, cz] = at(y);
+        return bandGeometry(rx * 1.04, rz * 1.04, 2 * h, 20).translate(0, yCh(y), cz);
+      });
+      {
+        const [y, h] = C.meet, T = REF11_MANTLE[1].rings, k = T.findIndex((r) => r[0] >= y), A = T[Math.max(0, k - 1)], B = T[k], u = (y - A[0]) / (B[0] - A[0] || 1);
+        bands.push(bandGeometry(lerp(A[1], B[1], u) * 1.01, lerp(A[2], B[2], u) * 1.01, 2 * h, 24).translate(0, yCh(y), lerp(A[3], B[3], u)));
+      }
+      {
+        const O = C.over, T = REF11_MANTLE[1].rings, k = T.findIndex((r) => r[0] >= O.y), A = T[Math.max(0, k - 1)], B = T[k], u = (O.y - A[0]) / (B[0] - A[0] || 1);
+        const rx = lerp(A[1], B[1], u) * 1.012, rz = lerp(A[2], B[2], u) * 1.012, cz = lerp(A[3], B[3], u);
+        bands.push(gridGeometry(14, 1, (s, t, o) => {
+          const a = (s - 0.5) * 2 * O.arc;
+          o[0] = Math.sin(a) * rx;
+          o[1] = yCh(O.y) + (t - 0.5) * 2 * O.h;
+          o[2] = Math.cos(a) * rz + cz;
+          o[3] = a * rx;
+          o[4] = o[1];
+        }));
+      }
+      mesh(chest, mergeGeometries(bands), M.pants);
+    }
     // the clasp at the left collarbone, on the top tier: a square silver plate set on its point, a smaller one in
     // it, a mark
     const cl = joint(chest, 0.112, yCh(1.43), 0.15);
@@ -813,7 +904,8 @@ export const REF11_TINT = {
   piping: { fill: [0.36, 0.35, 0.42] },
   // (the hood pass: the face inside the hood in faint charcoal letters (the hood's `shadeMat`); the gold strands under
   // the brow a little brighter and with less glow on their letters: "slightly clearer ... without making them glow")
-  pants: { fill: [0.24, 0.232, 0.255] },
+  // (the hood's inside since the hood and collar read, REF11_COLLAR: a faint charcoal; the face stays the shirt's black)
+  pants: { fill: [0.23, 0.222, 0.245] },
   // (the white inlays, `?inlay=1`: white glyphs with a modest glow, "readable at gameplay zoom without excessive bloom")
   inlay: { fill: [0.95, 0.95, 1.0], ink: [1.3, 1.3, 1.4], inkGlow: 0.7, emissive: [1.1, 1.1, 1.2] },
   hair: { fill: [0.72, 0.5, 0.13], inkGlow: 0.12 },
