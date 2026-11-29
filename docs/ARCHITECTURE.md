@@ -1217,7 +1217,7 @@ only the cap and builds its own gold strands, `HOOD_HAIR` in `gear/shroud.js`: a
 locks and a strand a side onto the collarbone), `hidesHair: true` builds none; the five hair joints
 stay either way. `shadowsFace: true` on a head item (the hood, ADR-056) builds the face, ears and neck
 in the shirt's near-black and leaves the eyes out (`shadeMat`: another HERO_INK cloth's name for it, the
-shirt's when absent; costume 11's hood, ADR-291). A material named in `INLAY_ONLY_MATS` (gear/inlay.js: costume 11's
+shirt's when absent; costume 11's hood, ADR-291). A head item's `headScale` (a number) is the head joint's scale for that rig (`BODY.headScale` when absent; costume 11's hood 1.0, ADR-300). A material named in `INLAY_ONLY_MATS` (gear/inlay.js: costume 11's
 white inlays, HERO_INK `inlay`) is made only for a rig whose worn items ask for it (a gear item's `mats`: names,
 `createHeroMaterials(U, { extra })`) while the inlays are on (`?inlay=0` off), as the hand looks' are (every material
 draws a uuid from Math.random, which the seeded sims replay). The hair is gold (ADR-049). `buildHero(U, loadout = DEFAULT_LOADOUT, { self = false } = {})`
