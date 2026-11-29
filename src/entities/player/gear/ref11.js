@@ -32,9 +32,12 @@ import { shapedHand } from './handShape.js';
 
 // ---------------------------------------------------------------- head: the deep hood
 /** Hood rings in head space (y above the neck-base joint, before BODY.headScale; the hair's top is at 0.264): a broad
- *  cowl at the shoulders, up round the head, the crown low over the skull (1.6 cm over the hair) and sloping back from
- *  the brow as the skull does (its front 3 - 6 cm before the hair, its peak 7.5 cm behind the skull's centre), a soft
- *  point falling back; the opening a little wider than the brow above it.
+ *  cowl at the shoulders, up round the head, the brow reaching forward over the face (5 - 6 cm before the hair), the
+ *  crown low over the skull (1.7 cm over the hair) with a soft tip falling back, and the back sloping down from it to
+ *  the nape as the reference's hood does; the opening a little wider than the brow above it.
+ *  (The owner, of the hood pass's renders, arrowing the top-back corner: "i meant make this crown tip lower. i want
+ *  the hood to look like the referenced attached image shape". The back stood at -0.165 m from the cowl to 0.26 m up,
+ *  a wall with a corner on top: a tall box from the side. It now slopes in from -0.142 at 0.19 to -0.06 at 0.272.)
  *  (The hood pass, the owner: "Lower and soften the crown's peak. Make it follow the skull with a few irregular cloth
  *  folds, not a tall cone or a perfectly round dome"; "slightly widen the opening". It rose to 0.298, 3.4 cm over
  *  the hair, a tall dome from the side; the opening's half-widths 0.066 - 0.084 are now 0.07 - 0.096.) */
@@ -43,11 +46,11 @@ export const REF11_HOOD = [
   { y: 0.0, rx: 0.178, rz: 0.158, cz: -0.016, gap: 0.07 },
   { y: 0.07, rx: 0.162, rz: 0.16, cz: -0.002, gap: 0.09 },
   { y: 0.135, rx: 0.16, rz: 0.164, cz: 0.002, gap: 0.096 },
-  { y: 0.19, rx: 0.15, rz: 0.158, cz: -0.008, gap: 0.084 },
-  { y: 0.23, rx: 0.132, rz: 0.146, cz: -0.024, gap: 0.054 },
-  { y: 0.256, rx: 0.108, rz: 0.124, cz: -0.04, gap: 0.022 },
-  { y: 0.272, rx: 0.072, rz: 0.09, cz: -0.058, gap: 0.006 },
-  { y: 0.28, rx: 0.024, rz: 0.04, cz: -0.075, gap: 0.001 },
+  { y: 0.19, rx: 0.15, rz: 0.157, cz: 0.014, gap: 0.084 },
+  { y: 0.23, rx: 0.13, rz: 0.134, cz: 0.018, gap: 0.054 },
+  { y: 0.256, rx: 0.104, rz: 0.1, cz: 0.014, gap: 0.022 },
+  { y: 0.272, rx: 0.068, rz: 0.06, cz: 0, gap: 0.006 },
+  { y: 0.281, rx: 0.022, rz: 0.03, cz: -0.045, gap: 0.001 },
 ];
 /** The crown's irregular folds: a radial offset (m) round the hood, none below `y0`, all of `amp` from `y1` up, made of a
  *  few waves round it ([count, phase, weight]) that wander with the height (`drift` rad/m): folds of different widths
