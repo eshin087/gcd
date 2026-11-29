@@ -5,6 +5,30 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
+## 2026-11-28 — Why so many PR checks were red: the runner lost the last task's output
+
+**Owner:** "a lot of the prs checks are failing ... more than usual". **Looked at** the CI runs of 2026-11-26 to 29
+(200 runs, 38 red) and every red run's full job log. **Found:**
+- The rate did not climb: about 17 % of runs were red on 11-26 and 11-27, 20 % on 11-28. The count doubled because
+  the runs did (91 on 11-28, against about 50 a day before): more agents, more pushes.
+- 11 of the 38 red runs showed no reason at all. The failing task was the last to end (integ in shard 1 or 2, whose
+  output is hundreds of KiB), and the log held exactly its first 65 536 bytes, cut mid-line, with no summary after.
+  `tests/run.mjs` ended with `process.exit()`: on Linux a pipe takes 64 KiB and Node queues the rest, and
+  `process.exit()` drops the queue. An agent saw a red check it could not read and pushed again blind.
+- The red runs that did show a reason were nearly all real: a PR's own change broke a check, often several pushes in
+  a row on one branch (motion-audit-fixes 3, aimed-tail-spin 3, one-parry 2, attack-anim-planted 2; duel's "every
+  call site draws the pick" 4 times on 11-27). The tests did their job.
+- Noise: one runner shutdown (saint, SIGKILL, 11-28), and integ's "no allocation a frame" read 1028 / 1047 bytes
+  against 1024 twice on one branch (a heap delta, borderline; watch it).
+
+**Changed:** `tests/run.mjs` exits from the last write's callback, once stdout is flushed, and the summary repeats
+each failed task's `FAIL` lines (or its last 15 lines, for a crash or a kill) under `----- why <task> failed -----`,
+so a red run names its checks at the bottom of the log. **Checked:** a fake root with a task printing 300 KB and two
+FAIL lines and one that throws, piped through a slow reader: every byte arrives, both reasons are listed; the real
+records / autoq / glyphcheck / changelogcheck pass. The Linux side is proven by this PR's own CI: every share's log
+now ends with `ALL n PASSED` (it was missing whenever the last task printed more than 64 KiB). **Open:** the
+allocation check's 1 KB margin, if it flakes again.
+
 ## 2026-11-28 — The parry press, rebased and shipped (ADR-299)
 
 **Owner:** why is #207 a draft, did another PR cover it, can it ship. **Found:** held for two reasons: it was stacked on
