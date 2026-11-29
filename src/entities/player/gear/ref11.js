@@ -42,6 +42,19 @@ import { INLAY_ON, INLAY_MODE } from './inlay.js';
  *  (The hood pass, the owner: "Lower and soften the crown's peak. Make it follow the skull with a few irregular cloth
  *  folds, not a tall cone or a perfectly round dome"; "slightly widen the opening". It rose to 0.298, 3.4 cm over
  *  the hair, a tall dome from the side; the opening's half-widths 0.066 - 0.084 are now 0.07 - 0.096.) */
+// The hood's face (the owner, 2026-11-29, of the hood pass's opening and inside: "Looks like a big hole instead of it
+// looking like a face area now"): the opening as narrow as before that pass, no grey rim, the face in the shirt's
+// cloth; the lowered crown kept. `?hoodFace=open` the hood pass's wider opening, grey rim and charcoal inside.
+const REF11_HOOD_OPEN = (() => {
+  try {
+    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('hoodFace') === 'open';
+  } catch {
+    return false;
+  }
+})();
+/** The opening's half-widths per ring before the hood pass (0.066 - 0.084, read at the lowered rings' heights). */
+const REF11_HOOD_GAP_OLD = [0.075, 0.066, 0.08, 0.084, 0.072, 0.049, 0.027, 0.012, 0.001];
+
 export const REF11_HOOD = [
   { y: -0.07, rx: 0.225, rz: 0.18, cz: -0.03, gap: 0.075 },
   { y: 0.0, rx: 0.178, rz: 0.158, cz: -0.016, gap: 0.07 },
@@ -53,6 +66,7 @@ export const REF11_HOOD = [
   { y: 0.272, rx: 0.068, rz: 0.06, cz: 0, gap: 0.006 },
   { y: 0.281, rx: 0.022, rz: 0.03, cz: -0.045, gap: 0.001 },
 ];
+if (!REF11_HOOD_OPEN) REF11_HOOD.forEach((r, i) => { r.gap = REF11_HOOD_GAP_OLD[i] ?? r.gap; });
 /** The crown's irregular folds: a radial offset (m) round the hood, none below `y0`, all of `amp` from `y1` up, made of a
  *  few waves round it ([count, phase, weight]) that wander with the height (`drift` rad/m): folds of different widths
  *  and depths, not an even fluting; never more than `inMax` in (the hair under it). */
@@ -110,7 +124,7 @@ function buildHood({ head, M, mesh }) {
   const g = foldLines(foldHood(shellGeometry(REF11_HOOD, { sub: 2, cols: 24 })), (x, y, z, u) => 0.5 + 0.55 * Math.sin(u * 38 + y * 9 + 0.6 * Math.sin(u * 11)) - 0.8 * Math.max(0, (y - 0.25) / 0.05));
   mesh(head, g, M.coat);
   mesh(head, g, M.lining);
-  mesh(head, hoodRim(), M.piping);
+  if (REF11_HOOD_OPEN) mesh(head, hoodRim(), M.piping);
 }
 
 // ---------------------------------------------------------------- the white inlays (to try: `?inlay=1`)
@@ -633,10 +647,9 @@ function buildCloak(ctx) {
 
 export const REF11_ITEMS = [
   // (the sheet's gold locks at the sides of the shadowed face: the cap, the fringe and the left lock under the hood)
-  // (`shadeMat`: the face in the hood's shadow drawn in the old trouser cloth, tinted charcoal (REF11_TINT.pants): faint
-  // grey letters inside the hood for its depth, no features; the hood pass: "Add faint charcoal-grey glyph shading inside
-  // to suggest depth instead of an empty black hole. Keep facial features concealed")
-  { id: 'ref11.hood', slot: 'head', name: 'Deep Hood', hair: ['cap', 'fringe', 'left'], shadowsFace: true, shadeMat: 'pants', build: buildHood },
+  // (`shadeMat`: the hood pass drew the face in its shadow in the old trouser cloth, tinted charcoal (REF11_TINT.pants);
+  // undone by the owner, 2026-11-29 (REF11_HOOD_OPEN): the shirt's cloth again; `?hoodFace=open` the charcoal)
+  { id: 'ref11.hood', slot: 'head', name: 'Deep Hood', hair: ['cap', 'fringe', 'left'], shadowsFace: true, shadeMat: REF11_HOOD_OPEN ? 'pants' : undefined, build: buildHood },
   // (`mats`: the white inlays' own material, made for this rig only while they are on: gear/inlay.js)
   { id: 'ref11.tunic', slot: 'chest', name: 'Wrap Tunic and Plate Belt', mats: REF11_INLAY_ON ? ['inlay'] : [], build: buildTunic },
   { id: 'ref11.arms', slot: 'arms', name: 'Loose Sleeves and Silver Gauntlets', build: buildArms },
