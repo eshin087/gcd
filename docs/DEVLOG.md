@@ -5,6 +5,177 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
+## 2026-11-28 — Costume 11 for gcd, to try (ADR-291; `player/hero-ref11-anim`)
+
+**Owner:** dress gcd after "COSTUME REFERENCE / 11", the same look and vibe, to test separately.
+
+- **Built:** `gear/ref11.js`, six items, the look `ref11` (`?heroLook=ref11`, Lab OUTFIT "Costume 11"). From the sheet:
+  the deep hood (face in shadow), the heavy cowl with a square silver clasp, the wrap tunic, the cross strap, the plate
+  belt with its green stone, loose sleeves into silver gauntlets, plated boots with a pointed shin plate, layered
+  skirts and the long cloak, black above and torn lavender rags below, the pale glyph line down the back.
+- **Fitted by measuring (integ `looks`):** five cloak sheets to the ankle -> three to mid-calf (flank sheets: 56
+  in-body frames and the free hand's near passes; the length went 13 cm under the grass in the roll); the left back
+  sheet turned further back (the free hand passed within 6 cm of it on 2.1 % of frames -> 1.4 %); 16 skirt strips -> 12
+  (the cost bound); the hood lowered and the cowl lengthened after the first turnaround; the rags' ink more violet
+  after the game-camera frames (they read white).
+- **Checked:** the `looks` suite (cloth in the body 1.0 %, today's 30 %; hand near 1.4 %; 24.4k triangles), the full
+  `npm test`; turnarounds, six game-camera poses at 1440p, three films beside today's look.
+- **Open:** the owner's verdict; the phone; the sheet's ankle-length cloak and flank drapes left out for the fight.
+- **Second pass (same day).** Owner: the cloak reads as two layers and makes him plump from behind and the side,
+  its side tips look apart; more details and layers like an ASCII armour reel (separate pieces in their own letters
+  and tones) instead of one clump of black; the rags too white, wants a subtler change; the slash white; the left hand
+  poor in the auto attack. Found: the cowl ended mid-back and the cloak stood 16-32 cm off his back under it (two
+  tiers); the back skirts' rags hung level with the cloak's (a second torn row); the white on the cut was the blade's
+  own flare as much as the slash; the hand was combo A's `back` hand behind him. Done: a shorter, slimmer cowl, the
+  cloak close under its edge with overlapping side sheets of one length; shorter back skirts; a plum quilted vest with
+  rivets, arm lames, a violet front tabard, silver edging; a dusk step before dimmer rags (soft line into it, torn line
+  out of it); a lavender slash and the steel's light at 0.3; PR 217 merged in for the `out` hand. Checked: `looks`
+  (cloth in the body 1.3 %, hand near 1.7 %, 25.8k triangles, 19 draws), `heropolish`, `offhand`, `heroidles`;
+  before/after stills at the game camera and two films. Open: the owner's verdict; the sword's own colour unchanged
+  by rule, so its lines still read pale on the cut.
+- **Third pass (same day).** Owner sent the sheet "LAYERED WANDERER / ALTERNATIVE 13": more like it; no white line in
+  the back, no silver slash on the front, silver only on the gloves; the first layer must not read as another cloak;
+  layers on the shoulders; the left hand a real fist; a stunning cloak. Done: the second pass's trim out (vest,
+  rivets, lames, edging) with the strap and the glyph line; the skirts in the tunic's black, plain hems; a mantle of
+  three torn tiers; the cloak wider, through two dusk steps into the rags (the first step off the hip seam); gold
+  locks under the hood; a gauntlet fist from the sword hand's finger rolls. Kept the lavender slash. Found on the
+  way: the main checkout's node_modules was emptied at 11:37 by someone else; this worktree's junction to it broke
+  the page, so the worktree has its own install now. Checked: `looks` (cloth in the body 0.9 %, hand near 1.8 %,
+  25.3k triangles, 20 draws), the full `npm test`, turnarounds against the last preview, the fist up close, two films.
+  Open: the owner's verdict; the cloak still ends at mid-calf (the sheet's is longer: the roll).
+- **Fourth pass (same day).** Owner: feather-like parts sticking out mid-back; no cloak from the side or front;
+  the left hand stubby; the skirts read as another cloak running left; more mystique and power. Asked four
+  questions (their picks: a softer hem fade; short fitted charcoal skirts; an open gauntlet hand; show the wisps,
+  sway and aura presences). Found: each cloak sheet fanned its own pleats on its own curve; the first dusk step's
+  material (`collarIn`) draws only back faces, so a band of the cloak was missing from outside, which read as a
+  second layer; a step in another ink part draws a line across the cloak. Done: one cone for the three sheets,
+  softer pleats, scalloped mantle edges, one dusk step in `collar` and a gently torn line into the lavender with
+  fewer points; short charcoal skirts that barely move (`lagK` / `flutK`); the open hand; `presence.js` with
+  wisps / sway / aura behind `?presence=` (the Lab's row), off by default. Checked: `looks` (cloth in the body
+  0.6 %, hand near 1.5 %, 24.9k triangles, 19 draws), `presence`, `heropolish`, `offhand`, `heroidles`, the full
+  `npm test`; close-ups, a turnaround, films of the combo and of the presences. Open: the owner's presence pick.
+- **Fifth pass (same day).** Owner's brief: a more tattered cloak, an irregular hem of broad points with uneven V
+  gaps, layers under it that separate in motion with different delays, a heavier top and a freer bottom, the worn
+  grey carried onto the points; rear and side views at rest and full-speed clips of running, stopping and turning;
+  and the left hand in a guard in the one-handed attacks. Done: `REF11_POINTS` + `tornPoint` + anim.js `_tips` (each
+  point a damped pendulum on the hem, folding in a roll); `stiff` / `lagS` per sheet and segment; two under
+  sections hung from the middle sheet (from the chest they swung into the thighs: 6.8 % in the body); shorter lower
+  halves where the points carry the length (a crouching roll put the tips under the grass); `offHand.js` `guard` as
+  combo A's hand. Checked: `looks` (cloth in the body 2.6 %, hand near 1.8 %, tips under the grass 6 frames, 26.4k
+  triangles: all at their bounds), `presence`, `heropolish`, `offhand`, `heroidles`, `combos`, the full `npm test`;
+  rest views, full-speed run/stop, turn and toward-camera takes at the closest gameplay zoom beside the last
+  preview, the guard through the combo. Open: the owner's verdict; at the game camera the layers read as a busier
+  torn edge more than as separate sheets (the figure is ~200 px tall); this outfit has no headroom left in its
+  bounds for more cloth.
+- **Sixth pass (same day).** Owner: no feathers, one connected cloak (a gap opened in the run), narrower, joined to
+  the hood, the arms out of it; the sway on so it always moves and shows from the side; one wisp around him. Asked:
+  narrower side panels; an orbiting companion. Done: the side panels follow the middle one's springs (`follow`), the
+  under sections and point springs gone, softer pleats, narrower panels rooted higher under the mantle, the mantle off
+  the arms; `presence: ['sway', 'wisp']` on by default, the sway stronger with gusts, the wisp. Checked: `looks`
+  (cloth in the body 1.4 %, hand near 0.3 %), `presence`, the hero suites, the full `npm test`; rest views and
+  full-speed idle-from-the-side, run/stop and turn takes beside the last preview. Open: a raised sword arm still
+  passes through the mantle's shell (656 of 1479 frames, about today's look's 756).
+- **Seventh pass (same day).** Owner: the cape not aligned with the hood's end; the side parts back with natural,
+  uneven folds and shades; running left the bottom right separated; wavy with the wind. Measured the rim (7 cm behind
+  the cloak's top) and the panels' hem edges in a run (12 - 15 cm apart). Done: the cloak rooted at the rim on its
+  curve, a two-tier mantle lying on the rim; side panels back; irregular folds (`irr`); followers' swing turned into
+  their own frames (edges within 3 cm) and a wave across them. Checked: `looks` (cloth in the body 2.6 %, hand near
+  0.1 %), `presence`, the hero suites, the full `npm test`; the rim and the gaps measured, rest views, full-speed
+  run-left, turn and idle-from-the-side takes beside the last preview. Open: the raised sword arm through the mantle
+  (753 of 1479 frames, today's look 756).
+- **Eighth pass (same day).** Owner: wider (the arms partly covered), a little longer, grey worn edges, a shaded back;
+  a preview of the cape moving with the arms. Done: a flatter, wider cone behind the arms; 2 cm longer (4 cm broke the
+  roll and thigh bounds); `edge` bands; a lifted coat and deeper folds; `?capeArms=1` (`follows`). Checked: `looks`
+  (cloth in the body 2.9 %, tips under the grass 6 frames: at their bounds), the hero suites, the full `npm test`;
+  rest views, run-left and from-behind takes, the cape preview against today's in the chain (21 % of frames in the
+  arms against 42 %). Open: the owner's call on the preview; its seams up close.
+- **Ninth pass (same day).** Owner: a side-by-side of the cape preview, a close-up of the attack for the left hand,
+  and a richer, livelier cloak (the top middle flat and stuck). Done: the upper half fuller, deeper-folded, softer, the
+  wave reaching it; the followers' own inward bound. Filmed: the cape fixed against following the arms at the closest
+  zoom from two angles; the combo close up from the front and both sides; posed close-ups of the guard (seen: the
+  guard hand comes up before the chest but its fingers point ahead and palm down, not up as `guard` asks: open for
+  the owner); the upper back before and after. Checked: `looks` (cloth in the body 2.6 %), the full `npm test`.
+- **The owner picked the arm-following cape** ("yes follow arms"): on by default for costume 11, `?capeArms=0` fixed.
+  Checked: `looks`, `presence`, the full `npm test`.
+- **Tenth pass (same day).** The liked version tagged `costume11-v9` (its preview deployment kept as a link). Front
+  robe panels, looser trousers, a more layered cloak (points on springs, under sections, `lagF`). Each addition went
+  over a bound first (27.2k triangles; the body 3.5 %; the tips under the grass 8 frames) and was pared back to fit.
+  Checked: `looks`, `presence`, the hero suites, the full `npm test`; rest views, gameplay-zoom stills and full-speed
+  run and turn takes beside the saved version. Open: the owner's verdict.
+- **Eleventh pass (same day).** Owner: "this is good a few more changes", then knight boots, legs that are not pitch
+  black, a white slash that is not too bright, a straight fourth thrust from every side, a livelier cloak in the run.
+  - The first boots hid under the tenth pass's looser trousers. The fix: tuck a short shin trouser into a flared
+    greave.
+  - The thrust measured at full reach: 5.7 degrees (was 32.8). It is in `combos.js`, so it applies to every outfit.
+    Filmed facing the camera, the level thrust drew down to his feet (ADR-077), so the clip turns up as he faces the
+    camera (`camLift`) and its streak is foreshortened.
+  - The budget is now nearly full: 26.9k of 27k triangles, the tips under the grass at the bound (6 frames).
+  - Checked: `looks`, `combos`, `heropolish`, `instantslash`, `offhand`, `heroweight` (it checks the new clip's data
+    too), `herohand`, the full `npm test`. Filmed: the thrust from four sides, the run and the turn, the combo from the
+    front and both sides beside the tenth pass, gameplay-zoom stills.
+  - Open: the owner's verdict; facing the camera the thrust is a short stub with a flash (a thrust at the viewer).
+- **Twelfth pass (same day).** Owner: the thrust facing down still read as an upward stab; the pants too black, match
+  the cloak; the side run's cloak lifting.
+  - The upward stab was the arm: `camLift` turned the hand up to his face. Now the blade alone turns up, 14 degrees,
+    and from the front it points forward, down the picture.
+  - The trousers had the cloak's tint already but not its part: `pants` keeps 35 % of its fill at the game camera,
+    `coat` 80 %. Costume 11's trousers, hips, skirts and robe panels are now drawn in `M.coat`.
+  - The side run: measured the cloak's swing (upper 24 degrees, lower 12 more, still), and rendered it: one board
+    from the hood to the hem. A new `runFlap`; two settings behind `?runCloak=`. The first (`billow`, the upper half
+    on the back) still read as a wedge once rendered, since the run leans his back; `hang` (heavier, swinging) is the
+    default.
+  - Checked: `looks`, `herolife`, `combos`, `instantslash`, `heroweight`, `offhand`, `presence`, `heropolish`, the
+    full `npm test`. Filmed beside the last preview: the side runs both ways (game zoom and close), the thrust facing
+    the camera and three-quarter front, gameplay-zoom stills.
+  - The owner's pick of the side-run cloak: "Keep hang" (the default). Open: their verdict on the rest.
+- **Shipping (same day, the owner: "lets ship this for now").** Main merged in twice (Halcyon's rebuild and five more
+  PRs, then the wyrm's death and breath). The streamer loop took both sides' cloth options (`spring` / `wob` / `side`
+  / `ripple` / `bend` and `lagS` / `stiff` / `windPush` / `runFlap`; the windPush share renamed `wpk`); `skirtSheet`
+  takes main's `cols` 14th and this branch's `bJag`, `sr` after it.
+  - CI failed one check after the second merge: WRECKAGE, "24 pieces burnt through in the fight (<= 20)", seed 1337.
+    Alone the same seed burnt 12 (four seeds: 12, 1, 11, 5; main 13, 6, 10, 6). Bisected: after SFX it burnt 24, after
+    the other audio scenarios 12. SFX restores its mode; what it leaves that changes the fight was not found (the
+    audio's streams reach no game code). WRECKAGE now runs as a process of its own (`tests/run.mjs`, `integ
+    wreckage`), the fight its bounds were tuned on. Open: what SFX leaves behind.
+
+---
+
+## 2026-11-28 — gcd's combo polished: a calm cloak, a visible left hand, slashes on the sword's path, a chiburi, a prouder bearing (ADR-292; `player/hero-anim-polish`)
+
+**Owner:** in the fifth light hit the bottom-left feathered part of the cloak appears and flaps too much; the left arm
+and hand seem missing in the light combo; the instant slashes do not match the sword swing from every camera view;
+make gcd feel like an anime main character. Asked: the left hand as options to pick from; for confidence a blade flick
+after the combo and a taller, chin-up posture.
+
+- **Found by filming combo A at the game camera from four sides, then measuring:** the flapping "feathers" were the
+  torn drape on his LEFT UPPER ARM (shroud sheet 3): in the two-handed finisher the arm crosses his chest and the drape
+  stood out level off his shoulder (1.45 rad, its limit), its pale hem a wing from behind; hiding it alone removed
+  the defect. Every cloak sheet trailed its root's own speed: 6 - 9 m/s in a swing (arms, chest turn) against 4.7 at
+  a run. The left hand: combo A's `back` hand sits under the cloak from the camera behind him. The slash: on a whiff
+  `enemy` placed it 1.9 m ahead, drawn above his head from behind, 3.6 - 5.6 m long, along the hand's path.
+- **The cloak (`clothCalm.js`, `?cloth=old`):** an arm's sheet hangs from the shoulder as the arm lifts; the whip of the
+  arms and the chest's turn is held out of every sheet's swing (his travel kept whole, not while tumbling); a sheet is
+  eased onto a bound that jumps when the blade crosses it (production's backhand snapped the drape 0.7 rad in a frame).
+  Only today's cloak (the shroud's sheets carry `calm`): the kept outfits keep their tuning (the robe's cloth test).
+  The drape's widest swing in the finisher 1.45 -> 0.33 rad, its fastest step 0.11 - 0.18 -> 0.04 rad a frame.
+- **The left hand (`offHand.js`):** `out` (counterweight out from his left side, the combo A default for now) and `sign`
+  (sword fingers held out at the foe), both tucked in through a turning swing (`tuck`: held out, a whirl swept them
+  18 - 26 cm a frame). Films of out / sign / back / side for the owner's pick.
+- **The slash (`slashFx.js` `?endslash=sweep`, the default):** way, length and place from three points along the blade
+  as the camera projects them (speed²-weighted), through the contact when it lands, laid in the screen's plane.
+- **Confidence (`bearing.js`):** the chest 0.05 - 0.06 rad up and the chin 0.06 - 0.09 rad up standing and from the end
+  of each swing's active frames (`?bearing=0`); after combo A's fifth hit, standing still, the chiburi (the idle flick
+  on a 1.7 s clock as an idle action of its own; any move, guard or attack cuts it; `?flick=0`). Not after the slam:
+  armed there (the sims' chain), the flick pushed the robe's cloth test from 37 to 71 clipped frames.
+- **Tests:** new integ `heropolish` (the drape under its bound and every sheet's step under 0.13 rad a frame, `old` at
+  1.45; the flick played and cut by a step within 0.17 s, none with `?flick=0`; four facings on a whiff, every slash
+  within 0.86 m of the blade's path, `enemy` 1.71 m; the bearing lifts the chin); `offhand` runs `out` and `sign`
+  (13.0 / 16.5 cm a frame against production's 25.0); the sword ribbon's rest bound 25° -> 28° (the bearing: 24° -> 27°,
+  measured with it off and on).
+- **Open:** the owner's pick of the hand and their playtest on the preview; the flick is not shown after other combos'
+  slam finishers (combo c); the phone not filmed.
+
+---
 ## 2026-11-28 — Xin Yi after the reference pack, fourth pass: his own dark colours, a fuller build, looser poses (ADR-298)
 
 **Owner:** "he looks way too silver like and can barely see any of his details ... a bit lanky and a lot of stiff
@@ -83,6 +254,8 @@ preview to test.
 **Open / next:** the owner picks from the films and the preview; per-move corrections on what they name. Known
 limits: the grey streak reads faintly; the gear-2 opening and the wall-step take-off jolt a little more out of the new guards; Long Lesson slides its feet a little more; the right hand is a fist mesh (the open offer reads as a forward fist at 720p); the pose layer is broad, not a per-move re-key of all 122 beats.
 
+
+---
 ## 2026-11-28 — The wyrm's death no longer wrings its neck; the breath rears and strikes (ADR-297; branch `dragon/neck-death-breath`)
 
 **Owner:** "the dragons death spins its neck and head like its breaking its neck ... also when it raised its head to
@@ -119,6 +292,8 @@ after films on the real GPU (headless Edge, the world hidden) of the plunge deat
 **Open / next:** the owner's verdict in game (the preview); the breath's P2 rake still rolls the neck 330 - 500°/s
 as it sweeps (as before; not the raise); the strike's one-frame stall at the fire's first frame (12 m/s) is the
 measured neck's solve; the governor could serve other moves (a tail swipe's head) if the owner sees the same there.
+
+---
 
 ## 2026-11-28 — Halcyon's rebuild and super speed shipped (ADR-289, ADR-295; `halcyon-ref-look`)
 
@@ -417,6 +592,7 @@ rule of ADR-276 (PR 201): no full `npm test` on this machine; the lead runs the 
 music; the press's stroke; an audit of the arsenal and terrain poses at the game camera.
 
 ---
+
 ## 2026-11-28 — Swipe to dodge on touch, the guard on the left to try (ADR-278; `ui/touch-swipe-dodge`)
 
 **Owner:** too slow to parry or dodge on the phone compared with mouse / keyboard / controller; picked "guard on the

@@ -19,6 +19,26 @@ export const RELEASES = [
     entries: [
       {
         date: '2026-11-28',
+        title: 'Costume 11 for gcd, to try',
+        notes: [
+          'A new outfit for gcd after the costume reference: a deep hood with his face in shadow, a heavy cowl with a silver clasp, silver gauntlets and plated boots, a silver belt with a green stone.',
+          'His long cloak turns to torn lavender rags below the knee, with a line of pale glyphs down his back.',
+          'Redrawn after the Layered Wanderer sheet: a three-tier mantle, one wide cloak fading to lavender rags, gold hair under the hood, silver gauntlets and a lavender slash.',
+          'The cloak hangs as one smooth drape and shows from every side; short charcoal skirts under it; an open plated hand. Try presence=wisps, sway or aura for his presence.',
+          'His free hand stays up in a guard through his one-handed cuts.',
+          'The cloak is one connected drape now, always swaying a little in the wind so you see it from the side, and a small wisp circles him, swirling in when he strikes.',
+          'Hood, shoulder cape and cloak flow into each other; the cloak has natural, uneven folds and stays one piece when he runs or turns, rippling with the wind.',
+          'The cloak is wider and a little longer, covering part of his arms from behind, with worn grey edges and softly shaded folds down his back; its upper half hangs fuller and moves with him.',
+          'The shoulder cape now lifts with his arms instead of his arms passing through it.',
+          'The fourth light attack is now a straight thrust at the enemy instead of a stab upward.',
+          'Long dark robe panels in front over looser trousers, and a more layered, torn cloak whose lower edge moves less like one sheet.',
+          'Silver knight boots, trousers and robe that are no longer pitch black, a soft white slash, and a cloak with shaded folds and a lining.',
+          'His trousers and robe are now in the same cloth as his cloak, and running sideways the cloak hangs heavier and swings instead of standing out like wings.',
+          'Add heroLook=ref11 to the address to try it, or pick Costume 11 in the Lab.',
+        ],
+      },
+      {
+        date: '2026-11-28',
         title: 'Xin Yi after the reference pack',
         notes: [
           'A new look for Xin Yi to try before it becomes his own: the long coat open in every phase down to the floor, a tall split collar, a jade-grey seam down his front and jade at his cuffs and glasses.',
@@ -42,6 +62,16 @@ export const RELEASES = [
         title: 'Halcyon in bolder letters',
         notes: [
           'Halcyon is printed in bigger letters, so his outlines and the folds of his cape read as rows of ASCII rather than a shaded model.',
+        ],
+      },
+      {
+        date: '2026-11-28',
+        title: "gcd's combo polished: a calm cloak, a visible left hand, slashes on the sword's path, a chiburi and a prouder bearing",
+        notes: [
+          'The torn cloth on his left arm no longer sticks out from his shoulder in the fifth light hit, and the whole cloak flaps less in his swings.',
+          'His left hand stays in sight through the light combo: held out from his side as a counterweight instead of hidden behind his back.',
+          'The slash after each swing now lies along the path the sword took on screen, from any side, instead of floating ahead of him.',
+          'Stop after the last light hit and he flicks the blood off his blade. He also stands taller, chest up and chin raised.',
         ],
       },
       {

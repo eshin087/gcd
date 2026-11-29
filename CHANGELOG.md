@@ -4,7 +4,115 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change).
 
 ## [Unreleased]
-One hundred and fifty-six pieces of work since 0.4.0:
+One hundred and fifty-eight pieces of work since 0.4.0:
+- **Costume 11 for gcd, to try** (2026-11-28, ADR-291). *Added (an option, off by default: the owner picks):* `?heroLook=ref11` (the Lab's
+  OUTFIT row, "Costume 11") dresses gcd after the owner's costume reference 11: a deep hood over a face in shadow, a
+  heavy cowl over both shoulders pinned by a square silver clasp at the left collarbone, a black wrap tunic with a
+  dark strap across the chest and a silver plate belt with a green stone, loose black sleeves into silver gauntlets
+  (both hands in silver), dark trousers into silver plated boots with a pointed plate over each shin, layered skirts
+  and a long cloak, black at the shoulders and torn into lavender rags below the knee, with a line of pale glyphs
+  down the middle of the back. The sword is unchanged. `src/entities/player/gear/ref11.js`. Departures from the sheet,
+  for the fight: the cloak ends at mid-calf (longer, its ends went under the grass in rolls) and has no sheet over
+  the flanks (the thighs and the free hand went into them); the skirts cover his sides. Its cloth goes into his body
+  on 1.0 % of the route's frames (today's cloak: 30 %), near the free hand on 1.4 % (3.7 %); 24.4k triangles and 16
+  draws (today's ~26.6k and 18). *Second pass, after the owner's notes:* the cloak no longer reads as a second layer
+  standing off his back under the cowl (a shorter, slimmer cowl; the three cloak sheets close to the back, the side
+  ones overlapping the middle one so the hem runs on as one, all the same length; the back skirts end above the
+  cloak's hem instead of drawing a second row of rags under it); more layers over the black (a quilted plum vest
+  open down the front with silver rivets, two silver lames on each upper arm, the front skirts a violet tabard,
+  silver edging down the cloak's sides); the rags dimmer, reached through a dusk violet step along a torn line (no
+  longer near white at the bottom); its slash drawn in lavender and its steel's light on the cut at 0.3 of today's
+  (`HERO_LOOKS.ref11.slash` / `bladeLit`; the sword keeps its colours). Built on the combo polish (ADR-292), so the
+  left hand stays in sight through the light combo. Cloth in the body 1.3 %, the free hand near a sheet 1.7 %, 25.8k
+  triangles, 19 draws. *Third pass, after the owner's sheet "Layered Wanderer / Alternative 13":* silver only on the
+  gauntlets (with the boots, the belt and the clasp the sheet draws in silver): the vest, its rivets, the arm lames
+  and the cloak's edging are gone, and so are the strap across the chest and the line of glyphs down the back; the
+  skirts are the tunic's own black with plain hems (they read as a second cloak); the mantle over the shoulders is
+  three torn tiers; the cloak one wide drape, black through two dusk steps into the lavender rags; gold locks at the
+  sides of the shadowed face; the free hand a closed gauntlet fist. Cloth in the body 0.9 %, the free hand near a
+  sheet 1.8 %, 25.3k triangles, 20 draws. *Fourth pass:* the cloak's three sheets stand on one cone, so it hangs as
+  one smooth drape from behind and wraps round to show from the side and the front (each had fanned its own pleats:
+  "feather looking parts"); softer pleats; the mantle's edges soft scallops; one dusk step in the coat's own ink
+  part (a step in another part drew a line across the cloak, and its first step had drawn only its inside face), a
+  gently torn line into the lavender, fewer and shorter torn points; the skirts short, fitted and charcoal, slow to
+  swing and barely fluttering (`lagK` / `flutK`), so they no longer read as a second cloak when he runs; the free
+  hand an open gauntlet with jointed plated fingers. *Added (options, off by default: the owner picks):*
+  `?presence=wisps|sway|aura` (the Lab's `presence` row; `src/entities/player/presence.js`), for costume 11: faint
+  lavender letters drifting off the cloak's hem on the wind; a heavy cloak swelling slowly and pushed by the wind;
+  a dark-violet pulse of tiny letters on heavy hits and the chain's finisher. Cloth in the body 0.6 %, the free hand
+  near a sheet 1.5 %, 24.9k triangles, 19 draws. *Fifth pass, a tattered cloak:* the hem is cut into broad torn
+  points of different widths and lengths (a few long tapered ones among short torn edges, uneven V gaps between
+  them, bitten edges, in the worn lavender), each on a small spring of its own that trails the cloak and settles
+  back (anim.js `_tips`; they fold in under the cloak in a roll); two narrower sections hang under the middle of the
+  cloak, a little longer, slipping out of step with it in a run or a turn; the upper cloak stiffer and trailing
+  less, the lower halves freer, each sheet a little differently (a sheet's `stiff` / `lagS`); the side sheets' lower
+  halves shorter, so the hem curves up from the middle. *Changed:* combo A's free hand is held up in a guard before
+  his chest through the one-handed cuts (`?offhand=guard`, the default now; `out` the counterweight before it).
+  Cloth in the body 2.6 %, the free hand near a sheet 1.8 %, 26.4k triangles, 19 draws. *Sixth pass, one connected
+  cloak:* the side panels follow the middle one's springs (a sheet's `follow`), so the cloak moves as one cloth and no
+  gap opens in a run; no sections under it and no points on springs of their own (they read as feathers); softer
+  pleats; a few broad torn points that are part of the hem; the side panels narrower and closer to his back; the
+  cloak's roots high under the mantle, so it runs on from the hood; the mantle's lowest tier off the upper arms (its
+  edge riding higher over them). *Changed:* costume 11's presence is its own by default (`?presence=look`): the
+  cloak's sway, stronger (a slow swell and gusts on the hem, so it is always moving and shows from the side), and ONE
+  wisp, a small clump of lavender letters with a short tail that circles him at shoulder height, falls behind when
+  he runs and swirls in, brighter, when he strikes (`?presence=wisp`). Cloth in the body 1.4 %, the free hand near a
+  sheet 0.3 %, 24.8k triangles. *Seventh pass:* hood, mantle and cloak in one line (the cloak hangs from just under the
+  hood's rim, on the rim's own curve; the mantle's top tier lies on the rim and slopes down over the shoulders in one
+  long fall instead of a ruff under it; the cloak's top flush under the mantle's edge); the side panels back to their
+  width; irregular folds and fold lines (narrow and wide, deep and shallow, wandering and fanning down the cloth, a
+  broad billow) for natural shades; the side panels take the middle one's swing turned round the cloak's curve into
+  their own frames (a cloak blown one way lifts one side out and swings the other in), so it stays one sheet running
+  left, right or turning (their edges move ≤ 3 cm from rest where they had parted 12 - 15 cm), with a small wave running
+  across the panels with his speed and the wind. Cloth in the body 2.6 %, the free hand near a sheet 0.1 %, 24.7k
+  triangles. *Eighth pass:* the cloak wider and 2 cm longer, on a flatter curve that passes behind the arms and round
+  their outer side, so from behind it covers them in part; its side panels' outer edges worn grey down the lower half
+  (a sheet's `edge` band) and the hem's grey reaching higher; the black lifted a little and the folds deeper, so the
+  back shows its folds and shades. *Added (a preview, off by default):* `?capeArms=1`, the shoulder cape's sides on
+  joints that follow 80 % of each arm's swing (an outfit's `follows`, anim.js): in the light chain and a run the cape
+  goes into the upper arms on 21 % of frames instead of 42 %. Cloth in the body 2.9 %, 25.5k triangles. *Ninth pass:*
+  the cloak's upper half fuller and alive (it read flat and stuck to his back): it stands a little further off his back,
+  its folds deeper from the shoulders down (a sheet's `foldUp`; the lower half's folds start as deep where they meet),
+  its spring softer and trailing more, and the wave across the panels reaches it; the side panels keep their own bound
+  on swinging in toward his legs. Cloth in the body 2.6 %. *Changed:* the shoulder cape follows the arms by default
+  (the owner's pick; `?capeArms=0` keeps it fixed on the chest). *Tenth pass (the version before it is kept: tag
+  `costume11-v9`):* long front robe panels under the belt over the trousers (the tunic's black, broad, narrowing to the
+  knee with the hem slanting up to an opening between the legs, clean edges, slow), looser trousers; the cloak more
+  layered: deeper, more uneven torn points on gentle springs of their own again, two sections under its middle (hung
+  from it) and the side panels' lower halves a little behind the middle's swing (a sheet's `lagF`), so the hem is not
+  one rigid sheet. Cloth in the body 2.8 %, 26.8k triangles. *Eleventh pass:* knight boots: silver greaves from the
+  foot up to the line under the knee (a flared cuff, a ridge and a pointed plate down the shin, a pointed knee cop,
+  lames over the ankle, a plated sabaton with banded instep), the trousers tucked into them; the legs no longer pitch
+  black (charcoal trousers with creases, the tunic and the robe panels a dark grey-violet, a silver-grey edge down the
+  robe's opening); his slash line a soft white instead of lavender, well under today's white-hot; the cloak's folds
+  shaded deeper and its inside a dusk violet-grey, so it is not one flat black as it runs. *Every outfit:* combo A's
+  fourth hit is a straight thrust (`straightThrust`) instead of the rising thrust, which read as an awkward upward stab
+  from every side but the back: level from the side (6 degrees; the rising one drew 46 degrees up the screen), and as
+  he faces the camera the arm and the blade turn up (a clip's `camLift`, 30 degrees) and the thrust's streak is
+  foreshortened, so it reads as a stab at the viewer instead of a blade planted in the ground. 26.9k triangles.
+  *Twelfth pass:* facing down the screen the thrust no longer reads as an upward stab: the arm stays level and only
+  the blade tips up a little (`camLift` 14 degrees, the blade alone), so it points forward, down the picture, without
+  reaching past his feet. The trousers, the hips and the short skirts and the front robe panels are now in the
+  cloak's own cloth (its colour, its letters and its brightness at the game camera; they were a separate cloth that
+  kept only 35 % of its fill there), creases kept, the silver edge down the robe's opening kept. In a side run the
+  cloak no longer stands out from the hood as one stiff board, like folded wings: it hangs heavier down his back and
+  its hem swings up and down with the run (`?runCloak=hang`, the default; `billow` the upper half on his back and
+  the lower flaring from the hips; `old` as before; a sheet's new `runFlap`).
+- **gcd's combo polished: a calm cloak, a visible left hand, slashes on the sword's path, a chiburi and a prouder bearing** (2026-11-28, ADR-292). *Fixed:* in the light chain's fifth hit the torn drape on gcd's left upper
+  arm stood straight out from his shoulder as both hands took the grip (its pale torn points a wing at shoulder height
+  from behind, at its swing limit every finisher); a sheet on an arm now hangs from the shoulder as that arm lifts or
+  crosses his chest, and every cloak sheet keeps the whip of the arms and the chest's turn out of its swing (his own
+  travel streams it as before), so the cloak moves about as much in a cut as at a run (`?cloth=old` as before). The
+  left hand no longer disappears in hits 1 - 4: combo A tucked it behind his back, under the cloak from the game camera;
+  it is now held out from his left side as a counterweight (`?offhand=out`, the default; `?offhand=sign` sword fingers
+  held out at the foe, `back` / `side` the others), drawn in toward him through a turning swing. *Changed:* the ending
+  slash lies on the sword's own path across the screen, from every side (`?endslash=sweep`, the default): its way,
+  length and place come from three points along the blade as the camera sees them, through what it hit; on a whiff
+  it no longer floats 1.9 m ahead of him (above his head from behind) and no longer runs 3.6 - 5.6 m past the steel
+  (`?endslash=enemy` as before). *Added:* after the chain's last hit, when he stops there, gcd flicks the blade clean
+  (a chiburi: up, a snap down and out to his right, a held beat, the free hand to the hilt; any move, guard or attack
+  cuts it; `?flick=0` none); and a prouder bearing: chest carried up and chin lifted standing and between hits
+  (`?bearing=0` as before). The Lab's `offhand`, `endslash`, `cloth`, `bearing` and `flick` rows.
 - **Xin Yi after the reference pack** (2026-11-28, ADR-296). *Added (options, off by default: the owner
   picks):* `?oneRef=a` draws Xin Yi after the owner's reference pack (`docs/art/character-packs-v04/xin-yi`): the
   coat open in every phase and down to the floor with a wider hem, a taller collar split in front over a pale inner

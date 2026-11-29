@@ -617,7 +617,7 @@ export function buildHero(U, loadout = DEFAULT_LOADOUT, { self = false } = {}) {
   // each equipped item hangs its meshes on the skeleton (gear/README.md: the item contract) and
   // may hand back the handles the animator needs
   const skeleton = { root, body, pelvis, spine, chest, head, arms, legs, pauldron, sword };
-  const handles = { coat: [], streamers: [], keep: [], gem: null, flask: null, offHand: null };
+  const handles = { coat: [], streamers: [], keep: [], gem: null, flask: null, offHand: null, follows: [] };
   const equipped = {};
   for (const { slot, item } of worn) {
     equipped[slot] = item ? item.id : null;
@@ -629,6 +629,7 @@ export function buildHero(U, loadout = DEFAULT_LOADOUT, { self = false } = {}) {
     if (h?.gem) handles.gem = h.gem;
     if (h?.flask) handles.flask = h.flask;
     if (h?.offHand) handles.offHand = h.offHand;
+    if (h?.follows) handles.follows.push(...h.follows);
   }
   // what an empty slot leaves the animator and the player (they read these every frame): no coat
   // panels, no streamers, the gem's marker joint at its usual spot on the weapon joint (its glow
@@ -656,6 +657,8 @@ export function buildHero(U, loadout = DEFAULT_LOADOUT, { self = false } = {}) {
     // sword hand, and (optional) the sword fingers; open and fingers hang on arms.L.wrist. The
     // animator shows one of them (`twoHand` and the grip gap, `hs`; gear/README.md)
     offHand: handles.offHand,
+    // joints on the chest that follow part of an arm's swing ({ joint, arm: 'L' | 'R', k }: anim.js, as the pauldron)
+    follows: handles.follows,
     loadout: equipped,
     slots,
     materials: M,
