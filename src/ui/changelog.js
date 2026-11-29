@@ -19,6 +19,13 @@ export const RELEASES = [
     entries: [
       {
         date: '2026-11-28',
+        title: 'Halcyon in bolder letters',
+        notes: [
+          'Halcyon is printed in bigger letters, so his outlines and the folds of his cape read as rows of ASCII rather than a shaded model.',
+        ],
+      },
+      {
+        date: '2026-11-28',
         title: "Halcyon's super speed, to try",
         notes: [
           'Halcyon can now zip between his attacks about three times as fast, flying up over the street when he dashes at you from afar.',

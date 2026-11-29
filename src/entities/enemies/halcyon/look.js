@@ -82,10 +82,11 @@ export function halCapeNow() {
  *  of the model's shading. a: his letters one cell bolder than the hero's rule (on every screen; his kit's
  *  `letterBold`, pipeline.js); b: two cells bolder; c: b's letters and a flat light (no glints, no fold
  *  shadows, a quiet rim: the facets of the plates and the cape's folds stop catching light, the letters'
- *  density alone draws him). The letters read live; c's light when his rig is built (a reload). */
+ *  density alone draws him). The letters read live; c's light when his rig is built (a reload). The owner picked
+ *  b (2026-11-28; lookSwitch PICKED). */
 export const HAL_ASCII = Object.freeze({ a: { bold: 1 }, b: { bold: 2 }, c: { bold: 2, flat: true } });
 export function halAsciiNow() {
-  const o = lookOf('halAscii', '0');
+  const o = lookOf('halAscii', 'b');
   return HAL_ASCII[o] ? o : '0';
 }
 /** c's flat light: the glints off, no fold shadow, the rim x this. */
