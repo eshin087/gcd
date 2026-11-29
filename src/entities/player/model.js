@@ -584,7 +584,8 @@ export function buildHero(U, loadout = DEFAULT_LOADOUT, { self = false } = {}) {
   // shirt and the eyes are left out (at the game camera the ASCII never resolves a face; a pale one
   // under gold hair read as a gold mask)
   const shade = !!headItem?.shadowsFace;
-  const faceMat = shade ? M.shirt : M.skin;
+  // (`shadeMat`: another HERO_INK cloth for that shadow, by name; the shirt's when absent or unknown)
+  const faceMat = shade ? M[headItem.shadeMat] ?? M.shirt : M.skin;
   {
     const [sx, sy, sz] = DIM.skull;
     mesh(head, limb({ length: 0.12, r0: BODY.neck[0], r1: BODY.neck[1], radial: 8, rings: 2, capSegs: 1 }), faceMat, 0, 0.1, 0.0);

@@ -148,6 +148,20 @@ woke `pace` all green (seed 99 P2 longest gap 1.85 s). **Next:** the parry's loo
     the other audio scenarios 12. SFX restores its mode; what it leaves that changes the fight was not found (the
     audio's streams reach no game code). WRECKAGE now runs as a process of its own (`tests/run.mjs`, `integ
     wreckage`), the fight its bounds were tuned on. Open: what SFX leaves behind.
+- **The hood pass (same day, its own PR on `player/ref11-hood-playtest`, now on main after PR 219).** Owner: the hood only:
+  a lower, softer crown that follows the skull with irregular folds; a slightly wider opening with a muted grey rim;
+  faint charcoal shading inside, the face still hidden; the gold strands a little clearer, no glow.
+  - Measured the hair inside the hood first (its top at 0.264, 0.087 forward at 0.23) so the lower crown clears it.
+  - The first lowering kept the front high and read as a lower dome from the side; the front moved back over the
+    forehead.
+  - The inner shading: a head item's `shadeMat`. Filmed at three strengths; 0.30 showed the head's shape up close,
+    0.24 kept.
+  - Checked: `looks` (the face-in-shadow check now reads `shadeMat`), the full `npm test`. Before / after: close up
+    from four sides and at the game camera from the front, three-quarter and side.
+  - Open: the owner's verdict. At the game camera the rim and the inner shading are a few cells.
+  - The owner's correction: the crown's tip is the top-back corner (the back stood straight up to it); the hood
+    after their reference image. The back now slopes down from a low soft tip, the brow reaches forward, the top
+    narrows.
 
 ---
 
