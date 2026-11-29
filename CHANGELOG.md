@@ -101,8 +101,9 @@ One hundred and fifty-nine pieces of work since 0.4.0:
   kept only 35 % of its fill there), creases kept, the silver edge down the robe's opening kept. In a side run the
   cloak no longer stands out from the hood as one stiff board, like folded wings: it hangs heavier down his back and
   its hem swings up and down with the run (`?runCloak=hang`, the default; `billow` the upper half on his back and
-  the lower flaring from the hips; `old` as before; a sheet's new `runFlap`). *The hood:* its crown lower (1.6 cm
-  over the hair, not 3.4) and sloping back over the skull with a few irregular folds, not a tall dome; the opening a
+  the lower flaring from the hips; `old` as before; a sheet's new `runFlap`). *The hood:* shaped after the owner's
+  reference: the brow reaching forward over the face, a low soft peak (1.7 cm over the hair, not 3.4) and the back
+  sloping down from it to the nape, with a few irregular folds, not a tall dome with a corner at the back; the opening a
   little wider, edged with a thin band of muted silver-grey letters; the face inside in faint charcoal letters
   instead of a black hole (no features: a head item's new `shadeMat`); the gold strands under the brow a little
   brighter, with less glow on their letters.

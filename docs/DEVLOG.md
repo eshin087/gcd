@@ -159,6 +159,9 @@ woke `pace` all green (seed 99 P2 longest gap 1.85 s). **Next:** the parry's loo
   - Checked: `looks` (the face-in-shadow check now reads `shadeMat`), the full `npm test`. Before / after: close up
     from four sides and at the game camera from the front, three-quarter and side.
   - Open: the owner's verdict. At the game camera the rim and the inner shading are a few cells.
+  - The owner's correction: the crown's tip is the top-back corner (the back stood straight up to it); the hood
+    after their reference image. The back now slopes down from a low soft tip, the brow reaches forward, the top
+    narrows.
 
 ---
 
