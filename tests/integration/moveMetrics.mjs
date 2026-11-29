@@ -184,6 +184,7 @@ function measure(rec, cam) {
   const speedRel = (i, k) => (i > 0 ? dist(rel(i, k), rel(i - 1, k)) / DT : 0);
   const speedBody = (i, k) => (i > 0 ? dist(body(i, k), body(i - 1, k)) / DT : 0);
   const air = (i) => F[i].air || (i > 0 && F[i - 1].air);
+  const jumped = (i) => F[i].jump || F[i - 1].jump || (i > 1 && F[i - 2].jump);
   const row = { actor: rec.actor, move: rec.move, form: rec.form, frames: i1 - i0 + 1, secs: r2((i1 - i0 + 1) * DT), beats: beats.length, scale: r2(rec.scale), blade: !!rec.hasBlade, note: rec.note ?? null, m: {}, at: {} };
   const M = row.m;
   // the ready stance: the frame before the move (its pelvis height, its pose)
@@ -192,13 +193,14 @@ function measure(rec, cam) {
   // ---------------------------------------------------------------- joins (every row)
   const pop = (i) => {
     // the largest second difference (mm a frame²) of a tracked point (rel) or the root (world), at frame i
-    if (i < 2 || i >= n || air(i) || air(i - 1)) return [0, ''];
+    if (i < 2 || i >= n || jumped(i)) return [0, ''];
     let best = 0, k0 = '';
     for (const k of POPPTS) {
       const a = rel(i, k), b = rel(i - 1, k), c = rel(i - 2, k);
       const j = len([a[0] - 2 * b[0] + c[0], a[1] - 2 * b[1] + c[1], a[2] - 2 * b[2] + c[2]]) * 1000;
       if (j > best) { best = j; k0 = k; }
     }
+    if (air(i) || F[i - 2].air) return [best, k0]; // (the root's own jolt only on the ground)
     const a = F[i].P, b = F[i - 1].P, c = F[i - 2].P;
     const jr = len([a[0] - 2 * b[0] + c[0], a[1] - 2 * b[1] + c[1], a[2] - 2 * b[2] + c[2]]) * 1000;
     if (jr > best) { best = jr; k0 = 'root'; }
@@ -206,7 +208,7 @@ function measure(rec, cam) {
   };
   const popIn = (lo, hi) => { let b = 0, k = '', at = 0; for (let i = Math.max(2, lo); i <= Math.min(n - 1, hi); i++) { const [j, kk] = pop(i); if (j > b) { b = j; k = kk; at = i; } } return [b, k, at]; };
   const vJump = (i) => {
-    if (i < 2 || i >= n || air(i) || air(i - 1)) return 0;
+    if (i < 2 || i >= n || jumped(i)) return 0;
     const a = rel(i, 'hand'), b = rel(i - 1, 'hand'), c = rel(i - 2, 'hand');
     return len([a[0] - 2 * b[0] + c[0], a[1] - 2 * b[1] + c[1], a[2] - 2 * b[2] + c[2]]) / DT;
   };

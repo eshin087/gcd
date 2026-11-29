@@ -162,6 +162,7 @@ function printOne(r, S, base = null) {
 const TAGS = { stiff: 'stiff', robotic: 'stiff', 'no-weight': 'weight', 'no weight': 'weight', weight: 'weight', 'hard-to-read': 'read', 'hard to read': 'read', read: 'read', 'broken-anatomy': 'anatomy', 'broken anatomy': 'anatomy', anatomy: 'anatomy', pops: 'joins', 'pops at the join': 'joins', joins: 'joins', pop: 'joins' };
 function readRatings(file) {
   const j = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (/made up/i.test(String(j._comment ?? '')) && !readRatings.noted) (readRatings.noted = true) && out(`  NOTE: ${file} says it is MADE UP (not the owner's ratings): the numbers below only test the path`);
   const list = Array.isArray(j.ratings) ? j.ratings : Array.isArray(j) ? j : Object.entries(j).flatMap(([actor, mv]) => (typeof mv === 'object' && mv ? Object.entries(mv).map(([move, v]) => ({ actor, move, ...(typeof v === 'string' ? { rating: v } : v) })) : []));
   return list.map((x) => ({ actor: String(x.actor), move: String(x.move), rating: String(x.rating ?? x.verdict ?? '').toLowerCase(), tags: (x.tags ?? x.reasons ?? []).map((t) => TAGS[String(t).toLowerCase()] ?? String(t).toLowerCase()), note: x.note ?? '' }));
 }
@@ -203,7 +204,7 @@ function printRatings(ratings, rows) {
       if (s) res.push([k, d, s]);
     }
     res.sort((a, b) => b[2].auc - a[2].auc);
-    for (const [k, d, s] of res) out(`   ${(d.group === g ? '*' : ' ')}${k.padEnd(12)} AUC ${s.auc.toFixed(2)}  ${s.dir === 'hi' ? 'worse above' : 'worse below'} ${fmt(+s.cut?.toFixed?.(3), 7)}  accuracy ${s.acc != null ? s.acc.toFixed(2) : '-'}  (n ${s.nGood} good / ${s.nBad} bad)${d.bad && s.auc < 0.5 ? '  (the wrong way round)' : ''}`);
+    for (const [k, d, s] of res) out(`   ${(d.group === g ? '*' : ' ')}${k.padEnd(12)} AUC ${s.auc.toFixed(2)}  ${s.cut == null ? 'one value for all  ' : (s.dir === 'hi' ? 'worse above' : 'worse below') + ' ' + fmt(+s.cut.toFixed(3), 7)}  accuracy ${s.acc != null ? s.acc.toFixed(2) : '-'}  (n ${s.nGood} good / ${s.nBad} bad)${d.bad && s.auc < 0.5 ? '  (the wrong way round)' : ''}`);
   }
   out('  (* = a metric of this symptom’s own group; a bar is only worth fitting when its AUC holds up on more ratings)');
 }

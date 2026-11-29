@@ -167,6 +167,9 @@ export function makeRecorder(H) {
       px = d.position.x;
       pz = d.position.z;
       const gv = Math.hypot(d.pilot?.groundVel?.x ?? 0, d.pilot?.groundVel?.z ?? 0);
+      // jump: a one-frame teleport (a blink: the body's pops across it are not motion); air: off the ground or
+      // carried (a leap, a dash, a flier's hover: the root's own jolt and the feet's slide are not read)
+      s.jump = jump;
       s.air = jump || d.position.y > 0.05 || !!d.brain.leap || gv > 6 || (inAct && beats.some((b) => b.dash && A.t >= b.start && A.t <= b.end + 0.1));
       if (inAct) for (const b of beats) {
         if (b.iStart < 0 && A.t >= b.start - 1e-6) b.iStart = frames.length - 1;
@@ -248,6 +251,7 @@ export function makeRecorder(H) {
       const jump = Math.hypot(p.position.x - px, p.position.z - pz) > 0.4;
       px = p.position.x;
       pz = p.position.z;
+      s.jump = jump;
       s.air = jump || p.position.y > 0.05;
       frames.push(s);
       return s;
