@@ -115,7 +115,7 @@ export function sheetOffset(w, w0, skew = 0) {
 /** A coat-skirt sheet hanging −Y from its joint: width wTop → wBot over `len`, curved around the
  *  hips with a radius that grows down the panel (R0 + flare × depth) so neighbours form a cone.
  *  Local +Z = outward; the front face points out (the lining is the back face). */
-export function skirtSheet(len, wTop, wBot, R0, flare = 0.3, jag = 0, seed = 1, fold = [0, 0, 0], t0 = 0, t1 = 1, skew = 0, w0 = wTop, slant = 0, cols = 16) {
+export function skirtSheet(len, wTop, wBot, R0, flare = 0.3, jag = 0, seed = 1, fold = [0, 0, 0], t0 = 0, t1 = 1, skew = 0, w0 = wTop, slant = 0, cols = 16, bJag = 0, sr = null) {
   // (`cols`: the columns across; a wide sheet in many folds needs more, or its folds print as planks)
   const r = rng(seed);
   const rows = Math.max(3, Math.round(8 * (t1 - t0)));
@@ -127,16 +127,32 @@ export function skirtSheet(len, wTop, wBot, R0, flare = 0.3, jag = 0, seed = 1, 
   // side, so the other edge hangs straight (|skew| 1: a front panel's opening) or drifts out a little
   // (|skew| > 1: a tail's vent edge, the vent opens downward) while this one flares out (sheetOffset)
   const ph = fold[3] ?? r() * Math.PI * 2;
-  return gridGeometry(cols, rows, (s, tt, o) => {
+  // `sr` [s0, s1]: build only that share of the width (a band down one edge in another cloth), the same sheet
+  return gridGeometry(cols, rows, (sq, tt, o) => {
+    const s = sr ? sr[0] + (sr[1] - sr[0]) * sq : sq;
     const t = lerp(t0, t1, tt);
     const w = lerp(wTop, wBot, t);
     const u = (s - 0.5) * w + sheetOffset(w, w0, skew);
     const R = R0 + flare * t * len;
     const a = u / R;
-    // slant: the sheet runs this much longer at its outer edge (the side its skew flares to), so the
+    // bJag (m, or [top, bottom]): a stretch's top / bottom edge inside the sheet (t0 > 0 / t1 < 1) ragged by up to this much, the
+  // same at the same height whichever stretch draws it (the two meet without a gap): a colour change down the
+  // sheet that runs along a torn line, not a ruled one
+  const bjA = Array.isArray(bJag) ? bJag : [bJag, bJag];
+  const bj = (c, t, top) => {
+    const v = Math.sin(c * 12.9898 + Math.round(t * 1000) * 78.233) * 43758.5453;
+    return (v - Math.floor(v) - 0.5) * 2 * bjA[top ? 0 : 1];
+  };
+  // slant: the sheet runs this much longer at its outer edge (the side its skew flares to), so the
     // hem slopes down from the vent / front edge to the outer point
-    const y = -t * (len + 0.02 + slant * (skew < 0 ? 1 - s : s)) + (tt === 1 && t1 === 1 ? jitter[Math.round(s * cols)] : 0);
-    const f = lerp(fold[0], fold[1], t) * Math.sin(s * Math.PI * 2 * fold[2] + ph) * Math.sin(Math.PI * Math.min(1, s * 6) * 0.5) * Math.sin(Math.PI * Math.min(1, (1 - s) * 6) * 0.5);
+    const y = -t * (len + 0.02 + slant * (skew < 0 ? 1 - s : s)) + (tt === 1 && t1 === 1 ? jitter[Math.round(s * cols)] : 0) + (tt === 0 && t0 > 0 ? bj(Math.round(s * cols), t, true) : tt === 1 && t1 < 1 ? bj(Math.round(s * cols), t, false) : 0);
+    // (`fold[4]` irr > 0: irregular folds, as cloth hangs: narrow and wide folds of different depths whose lines wander
+    // and fan as they fall, and one broad billow that deepens down the sheet; 0 the even folds as before)
+    const irr = fold[4] ?? 0, fw = Math.PI * 2 * fold[2];
+    const wave = irr > 0
+      ? (0.55 * Math.sin(s * fw + ph + 0.9 * Math.sin(s * 3.1 + t * 2.2 + ph)) + 0.3 * Math.sin(s * fw * 1.7 + ph * 2.3 - t * 1.6) + 0.5 * Math.sin(s * Math.PI * 1.8 + ph * 0.7) * (0.5 + t)) * irr + Math.sin(s * fw + ph) * (1 - irr)
+      : Math.sin(s * fw + ph);
+    const f = lerp(fold[0], fold[1], t) * wave * Math.sin(Math.PI * Math.min(1, s * 6) * 0.5) * Math.sin(Math.PI * Math.min(1, (1 - s) * 6) * 0.5);
     o[0] = Math.sin(a) * (R + f);
     o[1] = y;
     o[2] = (Math.cos(a) - 1) * R + Math.cos(a) * f;

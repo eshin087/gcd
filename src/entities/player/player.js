@@ -23,6 +23,7 @@ import { newDeathblowState, armDeathblow, tickDeathblow, deathblowTakeHit, death
 import { deathblowFxUpdate, deathblowFxClear } from '../../combat/deathblowFx.js';
 import { deathblowMatrixUpdate, deathblowMatrixClear } from '../../combat/deathblowMatrix.js';
 import { SwordMystic } from './swordMystic.js';
+import { Presence } from './presence.js';
 import { BREAK, SCAR } from '../../world/breakTuning.js';
 import { chipLook, cutStops } from '../../world/destructibles.js';
 import { mowSwing } from '../../world/grass.js';
@@ -368,6 +369,7 @@ export class Player {
     this.fx = new PlayerFx(game, this.rig);
     this.slashFx = new SlashFx(this); // every swing's instant slash line (slashFx.js; ?slash=arc: the crescent)
     this.mystic = new SwordMystic(this); // the sword's green flame (on by default; ?mystic=0 = nothing drawn)
+    this.presence = new Presence(this); // an outfit's presence, ?presence= (presence.js; nothing unless the look asks)
     this.flurry = new Flurry(this, TUNE);
     // camera lean (model.js LEAN): visual only; hits and the dragon's aim use unleaned positions
     this.lean = installLean(this.object3d, this.drawScale);
@@ -4194,6 +4196,7 @@ export class Player {
       }
     }
     this.mystic?.update(dt); // (swordMystic.js; returns at once with ?mystic=0)
+    this.presence?.update(dt); // (presence.js; returns at once when off)
   }
 
   _updateMaterials(dt) {
@@ -4316,11 +4319,13 @@ export class Player {
       if (!Number.isFinite(hot)) hot = 0;
       this.bladeHot = hot >= this.bladeHot ? hot : dt > 0 ? damp(this.bladeHot, hot, F.cool, dt) : this.bladeHot;
       const heavyLit = st === 'charge' || flurrying || plunging || !!a?.def?.heavy;
-      const g0 = this.alive ? 1 + (heavyLit ? F.strike[1] : F.strike[0]) * this.bladeHot + this.bladeFlare : 1;
+      // (an outfit may light its steel less on the cut: HERO_LOOKS[...].bladeLit, the share of the strike's light)
+      const lit = (heavyLit ? F.strike[1] : F.strike[0]) * (HERO_LOOKS[this.look]?.bladeLit ?? 1);
+      const g0 = this.alive ? 1 + lit * this.bladeHot + this.bladeFlare : 1;
       // calm at the contact (combat/impactCalm.js, read at the hit: fx.calmBlade / calmFlare): the lit
       // part of the gain dimmed while the hit's flare is held; exactly g0 today and on a missed swing
       const cb = this.fx.calmBlade?.(this.bladeFlare / F.hit[0]) ?? 1, cf = this.fx.calmFlare?.(this.bladeFlare) ?? this.bladeFlare;
-      const g = !this.alive || (cb === 1 && cf === this.bladeFlare) ? g0 : 1 + ((heavyLit ? F.strike[1] : F.strike[0]) * this.bladeHot + cf) * cb;
+      const g = !this.alive || (cb === 1 && cf === this.bladeFlare) ? g0 : 1 + (lit * this.bladeHot + cf) * cb;
       if (Number.isFinite(g)) {
         // the streak (player/streakFx.js `bladeLine`, the aura piece): the steel's ink and rim lines held
         // a little lit at rest, more at each tier; its flats stay dark (0 = today, exactly)

@@ -25,6 +25,7 @@ buildHero(U, {});                                         // the plain undersuit
 | `hands.js` | `buildFreeHand(ctx)`: the free hand every `arms` item that draws hands calls (one hand for every outfit) |
 | `sheet.js` | `hangSheet(ctx, parent, d, mats)`: one cloth sheet or ribbon on the streamer springs, from data; `panelSkirt(ctx, PANELS, { seed })`: a skirt of coat panels on the pelvis |
 | `looks.js` | the outfit options (kept for later use: the owner, 2026-11-14, keeps today's look as the default): `HERO_LOOKS` (id → `{ id, name, loadout, tint, of? }`; each new look also as `<id>-shade`, its face in shadow, `of` = the lit look), `LOOK_IDS`, `DEFAULT_LOOK`, `getLook`, `heroLookFromSearch`, `heroLookUrl`. Read by `main.js` (`?heroLook=`) and `player.js`; nothing in `gear/` imports it |
+| `ref11.js` | the owner's costume reference 11 as an outfit option (ADR-291, `?heroLook=ref11`, Lab OUTFIT "Costume 11"): hood, tunic, arms, legs, skirt and cloak items, `REF11_LOADOUT`, `REF11_TINT`; hooded (the face in shadow, no lit twin) |
 | `moon.js`, `swallow.js`, `warden.js` | the three outfit options' items, loadouts (`MOON_LOADOUT`, ...) and colours (`MOON_TINT`, ...): the Moonlit Robe, the Swallow, the Moon Warden |
 | `../heroGeo.js` | the geometry builders every item is made of |
 | `../heroDims.js` | `DIM`, `BODY`, `REST`, `HAIR_CLUSTERS` (the body's measurements) |
@@ -170,7 +171,8 @@ any item:
   `{ joint, len, rest, phase }`. The idle breeze has per-panel values for the first six panels
   (`BREEZE` / `IDLE_FLARE`); later ones get none unless they set their own. `COAT_PANELS` in
   `wanderer.js` is the worked example; `panelSkirt` (`sheet.js`) builds a skirt from such a table
-  (plus `hemFrom`: 0..1 down the lower sheet where the pale `hem` takes over).
+  (plus `hemFrom`: 0..1 down the lower sheet where the pale `hem` takes over; `fadeFrom` with the option
+  `fade`: a step between the coat and the hem along torn lines; `mat`: the panel in another HERO_INK cloth).
 - **Streamers** (`streamers`). Two-segment springs: `segs[0]` at the root, `segs[1]` at
   `−len[0]` below it; `out` is the resting outward flare; `lag` (default 1) scales how far the
   sheet trails the motion: 1 is a light ribbon that streams out level at a run, the cloak uses 0.5;

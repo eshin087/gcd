@@ -3,9 +3,11 @@ import { clamp, lerp, smoothstep, damp, easeOutCubic, wrapAngle, TAU } from '../
 import { DIM, BODY, HAIR_CLUSTERS, HERO_SCALE, sheetOffset } from './model.js';
 import { SWINGS, FH } from './swings.js';
 import { atEase, fencerGuard } from './stances.js';
-import { idlesOld, idlesRef, idlesMode, easeArms, guardArms, newRests, tickRests, pickEase, actStart, lowRest, toLowRest, trailing, easeRests, fightRests, stowHidden, EASE_HABITS, EASE_TRICKS, FIGHT_ACTS, FIGHT_ACTS_REF, EASE_REF_EXTRA, IDLES } from './idles.js';
+import { idlesOld, idlesRef, idlesMode, easeArms, guardArms, newRests, tickRests, pickEase, actStart, lowRest, toLowRest, trailing, easeRests, fightRests, stowHidden, EASE_HABITS, EASE_TRICKS, FIGHT_ACTS, FIGHT_ACTS_REF, EASE_REF_EXTRA, IDLES, COMBO_FLICK } from './idles.js';
 import { refStand, refReady, refGuard, guardMode, REF_GUARD, HOLDS, holdMode, holdHabits } from './refStance.js';
 import { offHandLook } from './offHand.js';
+import { CLOTH, clothMode } from './clothCalm.js';
+import { BEARING, FLICK, bearingOn, flickOn } from './bearing.js';
 import { feelLook, warpPhase } from './feel.js';
 
 // Procedural animation for the Wanderer, keyed to the owner's concept sheets ("Movement" / "Combat
@@ -822,6 +824,7 @@ function swingClip(name) {
       autoR: has('h') && !has('rp'), autoL: has('l') && !has('lp'), autoHy: !has('hy'), autoHx: !has('hx'), keyedF: has('f'),
       two: keys.some((k) => k.two > 0), // (a two-handed clip keeps its free hand: offHand.js)
       flat: Array.isArray(def.flat) ? def.flat : SW_UP,
+      camLift: Number.isFinite(def.camLift) ? def.camLift * SW_DEG : 0, // (camLift(): degrees in swings.js)
       rF: def.rF ?? null, lF: def.lF ?? null, step: def.step ?? null, drag: def.drag ?? 0.22, home: def.home ?? SW_HOME,
       lead: Array.isArray(def.lead) ? def.lead : SW_LEAD, fy: Array.isArray(def.fy) ? def.fy : null,
       fold: Number.isFinite(def.fold) ? def.fold : 1, // × the bite's chest fold and head nod (attackPose)
@@ -955,6 +958,23 @@ function swingPhase(t, W, Ac, R) {
   return u0 + (-2 * x3 + 3 * x2) + (x3 - 2 * x2 + x) * h * a + (x3 - x2) * h * b;
 }
 
+/** A clip's `camLift` (rad): the blade (not the arm) turned up by that much as he faces the game camera (it looks
+ *  north from the south, 58 degrees down, never turning; the drawn facing `visYaw`, weighted by the square of how much
+ *  it is toward the camera, none sideways or away), through the clip (in by the coil, out by its end). A level point
+ *  aimed at that camera is drawn straight down the screen past his feet, as if planted (ADR-077); a little up it
+ *  draws shorter, still forward (down the picture) from a level arm. From the side or behind it stays level as keyed.
+ *  (The arm turned up with it, 30 degrees, read to the owner as an upward stab: the hand rose to his face.) */
+function camLift(p, A, lift, u) {
+  const f = Math.cos(fin(A.visYaw)), k = f > 0 ? f * f * smoothstep(0.3, 1, u) * (1 - smoothstep(2.55, 3, u)) : 0;
+  if (!(k > 1e-3)) return;
+  const L = lift * k, cl = Math.cos(L), sl = Math.sin(L);
+  for (const [o, off] of [[p, P.swD], [SW_V, 0]]) {
+    const y = o[off + 1], z = o[off + 2];
+    o[off + 1] = y * cl + z * sl;
+    o[off + 2] = z * cl - y * sl;
+  }
+}
+
 /** A swings.js clip at attack time t (windup W, active Ac, recovery R). */
 function swingPose(p, A, k, t, W, Ac, R) {
   const C = swingClip(k.clip);
@@ -1000,6 +1020,7 @@ function swingPose(p, A, k, t, W, Ac, R) {
     // the flat: its keyed (or resting) normal while the blade is slow; the plane of the swing as it
     // turns (the edge leads the cut), on the side of the clip's `flat`
     swingDir(C, F, u + 0.04, SW_V, 0);
+    if (C.camLift > 0) camLift(p, A, C.camLift, u);
     const dx = p[P.swD], dy = p[P.swD + 1], dz = p[P.swD + 2];
     const nx = dy * SW_V[2] - dz * SW_V[1], ny = dz * SW_V[0] - dx * SW_V[2], nz = dx * SW_V[1] - dy * SW_V[0];
     const nl = Math.hypot(nx, ny, nz), w = smoothstep(SW_FLAT[0], SW_FLAT[1], nl / 0.04);
@@ -2681,9 +2702,11 @@ const FIGHT_LIST = FIGHT_ACTS.map(withP);
 // habits that keep both hands on the grip
 const EASE_LIST_REF = [...EASE_LIST, ...EASE_REF_EXTRA.map(withP)];
 const FIGHT_LIST_REF = FIGHT_ACTS_REF.map(withP);
-/** The list an idle action's index refers to (A.fidget.pool: 0 the old ones, 1 at ease, 2 the fight; of
- *  the mode drawn now: _idleLife cuts an action when the mode changes under it). */
-const actList = (pool) => (pool === 1 ? (idlesRef() ? EASE_LIST_REF : EASE_LIST) : pool === 2 ? (idlesRef() ? FIGHT_LIST_REF : FIGHT_LIST) : FIDGETS);
+// (pool 3: the chiburi after the chain, bearing.js FLICK: in either stance, never picked as an idle action)
+const FLICK_LIST = [withP(COMBO_FLICK)];
+/** The list an idle action's index refers to (A.fidget.pool: 0 the old ones, 1 at ease, 2 the fight, 3 the
+ *  flick after the chain; of the mode drawn now: _idleLife cuts an action when the mode changes under it). */
+const actList = (pool) => (pool === 1 ? (idlesRef() ? EASE_LIST_REF : EASE_LIST) : pool === 2 ? (idlesRef() ? FIGHT_LIST_REF : FIGHT_LIST) : pool === 3 ? FLICK_LIST : FIDGETS);
 /** The current idle action's layer (A.fidget, timed in HeroAnimator._idleLife). */
 function idleLife(p, A) {
   const F = A.fidget;
@@ -2848,6 +2871,12 @@ const STRIP_A = [-1.5, 0.8], STRIP_B = 0.8, STRIP_FLOOR = 0.03;
 // sleeve streamers: two-segment springs that stream back almost horizontally when running
 const STREAM_K = [55, 40], STREAM_C = [6, 4.5], STREAM_LAG = [0.3, 0.4], STREAM_OUT = 0.36;
 const STREAM_A = 2.6, STREAM_B = 1.3;
+// a sheet's torn points (_tips): damping ratio, the most angular acceleration they feel (rad/s²), and how far each may
+// swing out / in (rad, + = in toward the wearer) and sideways, and how far they fold in under the sheet in a roll
+const TIP = { z: 0.35, acc: 60, out: 0.6, in: 0.12, side: 0.4, fold: 1.4 };
+// a following panel's wave (anim.js _streamers `follow`): its most (rad, at a run or in a wind), its rate (rad/s), and
+// how far behind the leader it runs per radian round the cloak
+const PANEL_WAVE = { wave: 0.03, rate: 3.4, k: 1.6, up: 0.5 }; // (`up`: its share on the upper segments, a little ahead)
 // a streamer with `floor` (a head ribbon, a long scarf) keeps its segments' ends this high (m, world)
 // while he rolls or falls: the forward roll puts his crown at the grass
 const STREAM_FLOOR = 0.02;
@@ -2906,6 +2935,8 @@ export const OFF_SNAP = [0.035, 0.05, 0.08];
 // elbow of ~155°), eased in from SIDE_FOLD (a hand held folded at the chest is not thrown out in a frame);
 // its lag on the way in (no limit: it falls from wherever it was). The nearest: the look's `near`
 const SIDE_HZ = 240, SIDE_SNAP = 0.1, SIDE_REACH = 0.58, SIDE_FOLD = 0.25, SIDE_FREE = 1.5;
+// … and how long a look's `tuck` (offHand.js) takes to draw it in for a turning swing and let it out again (s)
+const SIDE_TUCK = 0.12;
 const _shR = new THREE.Vector3(), _shO = new THREE.Vector3(), _shQ = new THREE.Vector3(), _shG = new THREE.Vector3(), _shA = new THREE.Vector3(), _shB = new THREE.Vector3(), _shC = new THREE.Vector3();
 // × the arm's length: the free elbow on the grip keeps ≥ 23° of bend (the cleave locked it at 176°)
 const LOCK_REACH = 0.98;
@@ -2937,7 +2968,11 @@ const COL_ARM = new Uint8Array(COL_N); // 0 the blade, 1 the right arm, 2 the le
 const COL_BND = new Float32Array(2); // _sheetBound's result: the least / most outward swing allowed
 const _so = new THREE.Vector3(), _cq = new THREE.Vector3(), _qS = new THREE.Quaternion();
 const _sf = new THREE.Vector3(), _cf = new THREE.Vector3(); // a `floor` streamer's segment root (world, drawn lengths)
+// (the cloak's calm, clothCalm.js: his root, its speed, the chest's and an arm's turn, the sheet's turn on each)
+const _cR = new THREE.Vector3(), _cV = new THREE.Vector3(), _cC = new THREE.Quaternion(), _cA = new THREE.Quaternion();
+const _cS = new THREE.Quaternion(), _cT = new THREE.Quaternion();
 const PAULDRON_FOLLOW = 0.35; // how much of the sword arm's swing the shoulder armour follows
+const _fD = new THREE.Vector3(), _fR = new THREE.Vector3(), _fQ = new THREE.Quaternion(); // (an outfit's `follows`)
 // the charge's updraft (× A.updraft 0..1): extra outward flare of the coat panels and the
 // torn strips (rad), and an upward pull on the hair tips (m of tip displacement)
 const UPDRAFT_COAT = 0.3, UPDRAFT_STRIP = 0.35, UPDRAFT_HAIR = 0.12;
@@ -3105,10 +3140,13 @@ export class HeroAnimator {
     this.coatState = rig.coat.map(() => [{ x: 0, vx: 0, z: 0, vz: 0 }, { x: 0, vx: 0, z: 0, vz: 0 }]);
     this.coatSide = new Uint8Array(rig.coat.length).fill(1); // per panel: the steel 1 outside it, 2 under it
     this.stripState = rig.coat.map((C) => C.strips.map(() => ({ x: 0, vx: 0, z: 0, vz: 0 })));
-    this.streamState = (rig.streamers ?? []).map(() => ({
+    this.streamState = (rig.streamers ?? []).map((S) => ({
       segs: [{ x: 0, vx: 0, z: 0, vz: 0 }, { x: 0, vx: 0, z: 0, vz: 0 }], prev: new THREE.Vector3(), vel: new THREE.Vector3(),
       side: new Int8Array(2 * COL_N), // per segment and collision sphere: 1 came from inside, −1 from outside, 0 away
+      rest: S.segs[0].parent.quaternion.clone(), // its hanging joint's turn as built (clothCalm.js: on an arm)
     }));
+    this.clothRoot = new THREE.Vector3(); // his root last frame and its speed (clothCalm.js `rel`)
+    this.clothVel = new THREE.Vector3();
     this.streamInit = false;
     this.coatPrev = rig.coat.map(() => new THREE.Vector3());
     this.coatVel = rig.coat.map(() => new THREE.Vector3());
@@ -3440,6 +3478,7 @@ export class HeroAnimator {
     this._idleLife(dt, sp);
     this.target[P.sd] = 0; // (only a one-handed swing's pose hangs the free hand: attackPose, offHand.js)
     this.poses[this.key](this.target, this);
+    if (this.freeHand) this._bearing(dt);
     if (this.blendT < this.blendDur) {
       this.blendT += dt;
       const u = clamp(this.blendT / this.blendDur, 0, 1);
@@ -3535,6 +3574,20 @@ export class HeroAnimator {
     // (also locked on: the small habits of the guard), never while the stance is changing
     const pool = old ? (still && !pl.lockOn && !(this.fightW > 0.05) ? 0 : -1) : still && this.fightW > 0.95 ? (holdHabits() || !idlesRef() ? 2 : -1) : still && !pl.lockOn && this.fightW < 0.05 ? 1 : -1;
     const calm = pool >= 0;
+    // the chiburi after the chain (bearing.js FLICK): armed by the chain's last hit, it starts once he stands
+    // still after it (within FLICK.within s), in either stance, not while the stance changes; anything else
+    // he does first disarms it
+    const steady = still && (this.fightW > 0.95 || this.fightW < 0.05);
+    // (the chain's fifth when it is a light finisher, the game's combo A: combos.js; not the slam, a leap whose
+    // landing the flick's raise would follow, nor a heavy branch)
+    const d5 = pl.atk?.def;
+    if ((pl.state === 'attack' || pl.state === 'heavy') && d5?.combo === 5 && d5.kind === 'light') {
+      this.flickArm = flickOn();
+      this.flickT = 0;
+    } else if (this.flickArm) {
+      this.flickT = fin(this.flickT) + dt;
+      if (pl.state !== 'idle' || this.flickT > FLICK.within + 1) this.flickArm = false;
+    }
     if (!old) {
       if (!this.rests) this.rests = newRests();
       // a rest changes only standing still with no action running (idles.js)
@@ -3545,7 +3598,7 @@ export class HeroAnimator {
       // that swings the blade (at ease: never in a fight), a block, a drink or a charge brings the blade
       // home over IDLES.cutFade s at least: from a blade behind his back their own fade whipped the point
       // up to 1.4 m a frame
-      if (F.pool === 1 && actList(1)[F.k]?.blade && CUT_SLOW.has(this.key) && this.blendT < this.blendDur) this.blendDur = Math.max(this.blendDur, IDLES.cutFade);
+      if ((F.pool === 1 || F.pool === 3) && actList(F.pool)[F.k]?.blade && CUT_SLOW.has(this.key) && this.blendT < this.blendDur) this.blendDur = Math.max(this.blendDur, IDLES.cutFade);
       F.k = -1;
       F.w = 0;
     } else if (!old && this.key !== this.idleKey && this.idleKey === 'loco' && CUT_SLOW.has(this.key) && this.fightW < 0.05 && trailing(this) && this.blendT < this.blendDur) {
@@ -3565,7 +3618,7 @@ export class HeroAnimator {
       const D = actList(F.pool)[F.k];
       F.t += dt;
       const env = smoothstep(0, IDLE_LIFE.fadeIn, F.t) * (1 - smoothstep(D.dur - IDLE_LIFE.fadeOut, D.dur, F.t));
-      if (!calm || pool !== F.pool) F.cut = true;
+      if (F.pool === 3 ? !steady : !calm || pool !== F.pool) F.cut = true;
       // (one that swings the blade lets go a little slower: cut in 0.16 s, a trick's blade swept 0.5 m a frame)
       F.w = F.cut ? Math.max(0, Math.min(env, F.w - dt / (D.blade ? IDLES.cancelBlade : IDLE_LIFE.cancel))) : env;
       if (D.spell) {
@@ -3580,10 +3633,20 @@ export class HeroAnimator {
         F.w = 0;
         F.name = '';
         F.still = 0;
-        const gap = F.pool === 1 ? IDLES.gapEase : F.pool === 2 ? IDLES.gapFight : IDLE_LIFE.gap;
+        const gap = F.pool === 1 ? IDLES.gapEase : F.pool === 2 || F.pool === 3 ? IDLES.gapFight : IDLE_LIFE.gap;
         F.wait = lerp(gap[0], gap[1], F.pool ? this.idleNoise() : this.noise());
       }
       return;
+    }
+    if (this.flickArm && steady && !old) {
+      if (this.flickT <= FLICK.within) {
+        this.flickArm = false;
+        Object.assign(F, { k: 0, pool: 3, t: 0, w: 0, cut: false, name: COMBO_FLICK.name, queued: '' });
+        F.count++;
+        actStart();
+        return;
+      }
+      this.flickArm = false;
     }
     if (!calm) {
       F.still = 0;
@@ -3629,6 +3692,40 @@ export class HeroAnimator {
     F.count++;
     F.name = list[k].name;
     actStart();
+  }
+
+  /** THE BEARING (bearing.js, ADR-292): the chest carried up and the chin lifted, standing and between the hits
+   *  of a chain (from the end of a swing's active frames). On the target pose; its weight eased in and out. */
+  _bearing(dt) {
+    const pl = this.player, t = this.target;
+    let w = 0, ch = 0, hd = 0;
+    if (bearingOn()) {
+      if (this.key === 'loco') {
+        const f = clamp(fin(this.fightW), 0, 1), still = 1 - clamp(fin(this.moveW), 0, 1);
+        // (an idle action poses the chest and the head itself: the bearing gives way to it, the flick included)
+        const F = this.fidget, act = F && F.k >= 0 ? clamp(fin(F.w), 0, 1) : 0;
+        w = still * (1 - act);
+        ch = lerp(BEARING.chest.ease, BEARING.chest.fight, f);
+        hd = lerp(BEARING.head.ease, BEARING.head.fight, f);
+      } else if (this.key === 'attack' && pl?.atk?.def) {
+        const d = pl.atk.def, a = fin(d.windup) + fin(d.active);
+        w = smoothstep(a, a + BEARING.ease[0], fin(pl.atk.t));
+        ch = BEARING.chest.swing;
+        hd = BEARING.head.swing;
+      }
+    }
+    // (the weight follows: in over BEARING.ease[0] s, out over [1]; the amounts with it)
+    const B = (this.bear ??= { w: 0, ch: 0, hd: 0 });
+    const k = 1 - Math.exp(-dt / Math.max(1e-3, w > B.w ? BEARING.ease[0] / 3 : BEARING.ease[1] / 3));
+    B.w += (w - B.w) * k;
+    if (w > 0) {
+      B.ch += (ch - B.ch) * k;
+      B.hd += (hd - B.hd) * k;
+    }
+    if (!Number.isFinite(B.w + B.ch + B.hd)) B.w = B.ch = B.hd = 0;
+    if (B.w < 1e-4) return;
+    t[P.spX] -= B.ch * B.w;
+    t[P.hdX] -= B.hd * B.w;
   }
 
   /** ADR-186's idles draw on a stream of their own: on the animator's (`noise`, which also picks an attack's
@@ -4033,6 +4130,16 @@ export class HeroAnimator {
     if (this.freeHand) this._wristL(r, p, two, lk);
     // the pauldron rides on the shoulder, following part of the sword arm's swing
     r.pauldron.quaternion.slerpQuaternions(_qId, r.arms.R.upper.quaternion, PAULDRON_FOLLOW);
+    // an outfit's joints that follow part of an arm (model.js `follows`: a shoulder cape's sides): turned `k` of the way
+    // from his arm's hanging line to where the upper arm points now (its swing, never its twist)
+    for (const F of r.follows ?? []) {
+      const up = r.arms[F.arm]?.upper;
+      if (!up || !F.joint) continue;
+      _fD.set(0, -1, 0).applyQuaternion(up.quaternion);
+      _fR.set(F.arm === 'L' ? 0.12 : -0.12, -1, 0).normalize();
+      _fQ.setFromUnitVectors(_fR, _fD);
+      F.joint.quaternion.slerpQuaternions(_qId, _fQ, F.k);
+    }
     this._leg(r.legs.R, p, P.rF, P.rK, P.rFy, P.rFf);
     this._leg(r.legs.L, p, P.lF, P.lK, P.lFy, P.lFf);
 
@@ -4219,10 +4326,16 @@ export class HeroAnimator {
     // the anchor: under the shoulder (the chest's yaw), drawn toward beside the hip (the pelvis's)
     {
       const yc = Math.atan2(e[8], e[10]), H = SIDE.hang, c = Math.cos(yc), s = Math.sin(yc);
+      // (a look held away from the body, `tuck`: drawn in toward it through a turning swing, arms in through the
+      // turns: held out, a whirl swept it 18 - 26 cm a frame. Eased in and out over SIDE_TUCK s)
+      const tw = SIDE.tuck ? (this.key === 'attack' && this.atkAnim?.spin ? 1 : 0) : 0;
+      S.tk = fin(S.tk) + clamp(tw - fin(S.tk), -dt / SIDE_TUCK, dt / SIDE_TUCK);
+      const T = SIDE.tuck, tk = S.tk * S.tk * (3 - 2 * S.tk);
+      const hx = tk > 0 ? lerp(H[0], T[0], tk) : H[0], hy = tk > 0 ? lerp(H[1], T[1], tk) : H[1], hz = tk > 0 ? lerp(H[2], T[2], tk) : H[2];
       _shA.setFromMatrixPosition(r.arms.L.upper.matrixWorld).sub(_shO);
-      _shA.x += sc * (H[0] * c + H[2] * s);
-      _shA.y += sc * H[1];
-      _shA.z += sc * (-H[0] * s + H[2] * c);
+      _shA.x += sc * (hx * c + hz * s);
+      _shA.y += sc * hy;
+      _shA.z += sc * (-hx * s + hz * c);
       const Lg = r.legs?.L, k = SIDE.hip;
       if (Lg && k > 0) {
         const pe = r.pelvis.matrixWorld.elements, yp = Math.atan2(pe[8], pe[10]), T = SIDE.thigh, cp = Math.cos(yp), sp = Math.sin(yp);
@@ -4916,8 +5029,9 @@ export class HeroAnimator {
       let parentA = 0, parentB = 0;
       for (let s = 0; s < 2; s++) {
         const c = st[s];
-        const lag = COAT_LAG[s] * (1 + COAT_LAG_V * vs);
-        const fl = (D.flap ? 0.05 : D.flare ?? COAT_FLARE) + (breeze + (D.idleFlare ?? IDLE_FLARE[i] ?? 0) * (s ? 0.7 : 1)) * still + Math.sin(this.time * 9 + i * 1.7 + s * 1.3) * 0.07 * flut + UPDRAFT_COAT * this.updraft * (s ? 1.3 : 1);
+        // (`lagK` / `flutK`: a panel's own share of the swing and the flutter; a short fitted skirt barely moves)
+        const lag = COAT_LAG[s] * (1 + COAT_LAG_V * vs) * (D.lagK ?? 1);
+        const fl = (D.flap ? 0.05 : D.flare ?? COAT_FLARE) + (breeze + (D.idleFlare ?? IDLE_FLARE[i] ?? 0) * (s ? 0.7 : 1)) * still + Math.sin(this.time * 9 + i * 1.7 + s * 1.3) * 0.07 * flut * (D.flutK ?? 1) + UPDRAFT_COAT * this.updraft * (s ? 1.3 : 1);
         let hx = _g.x + nx * fl - _v.x * lag;
         let hy = _g.y - _v.y * lag * 0.5;
         let hz = _g.z + nz * fl - _v.z * lag;
@@ -5167,14 +5281,81 @@ export class HeroAnimator {
     // how far the torso is from upright (0 standing … 1 at 70° or more)
     const tumble = smoothstep(0.75, 0.3, _e.set(0, 1, 0).applyQuaternion(r.chest.getWorldQuaternion(_q1)).y);
     const lying = tumble >= 1 && LYING_KEYS.has(this.key);
+    // the calm (clothCalm.js): his body's own travel, the part of a sheet's speed it keeps whole
+    const calm = clothMode() === 'calm';
+    r.root.getWorldPosition(_cR);
+    if (this.streamInit && dt > 1e-4) {
+      _cV.subVectors(_cR, this.clothRoot).divideScalar(dt);
+      if (_cV.lengthSq() > 900) _cV.setLength(30);
+      this.clothVel.copy(_cV);
+    } else this.clothVel.set(0, 0, 0);
+    this.clothRoot.copy(_cR);
+    if (calm) r.chest.getWorldQuaternion(_cC);
     for (let i = 0; i < r.streamers.length; i++) {
       const S = r.streamers[i], st = this.streamState[i];
       const j0 = S.segs[0];
+      // (`follow`: a panel of one cloak with another, an earlier sheet: it takes that sheet's swing, so the panels move
+      // as one cloth and their overlaps never open. The swing is the leader's away from its rest (a flare out of its
+      // face and a sideways sway), turned round the cloak's curve by `phi` into this panel's own frame: a cloak blown
+      // to his right lifts the left panel out and swings the right one in, as one sheet would, where the leader's
+      // angles copied as they were twisted the panels apart at the hem. And a small wave runs across the panels,
+      // stronger with his speed and the wind: the cloth ripples, its overlaps hold.)
+      const Lf = S.follow != null && S.follow < i ? this.streamState[S.follow] : null;
+      if (Lf) {
+        const Ls = r.streamers[S.follow], ph = S.phi ?? 0, cp = Math.cos(ph), sp = Math.sin(ph);
+        const xr = -Math.atan(Ls.out ?? STREAM_OUT), vv = Lf.vel ? Math.hypot(Lf.vel.x, Lf.vel.z) : 0;
+        const wk = PANEL_WAVE.wave * Math.min(1, vv / 3 + (Ls.windPush ? Math.hypot(Ls.windPush[0], Ls.windPush[1]) * 3 : 0));
+        for (let s = 0; s < 2; s++) {
+          const c = st.segs[s], l = Lf.segs[s], dx = l.x - xr, dz = l.z;
+          const wv = wk * (s ? 1 : PANEL_WAVE.up) * (Math.sin(this.time * PANEL_WAVE.rate - ph * PANEL_WAVE.k - s * 0.9) - Math.sin(this.time * PANEL_WAVE.rate - s * 0.9));
+          const tx = xr + dz * sp + dx * cp + wv * 0.5, tz = dz * cp - dx * sp + wv;
+          // (`lagF`: its lower half eased toward that, a little behind the leader, so the hem is not one rigid sheet)
+          const ef = s && S.lagF > 0 && dt > 0 && !(tumble > 0) ? 1 - Math.exp(-S.lagF * dt) : 1;
+          c.x += (tx - c.x) * ef;
+          c.z += (tz - c.z) * ef;
+          // (its own bound on swinging in toward him, standing: the turned swing can carry a side panel in where the
+          // leader's own was bounded)
+          const imf = lying ? undefined : S.inMax?.[s];
+          if (imf != null && c.x > imf) c.x = imf;
+          c.vx = l.vx;
+          c.vz = l.vz;
+          if (!Number.isFinite(c.x + c.z)) c.x = c.z = 0;
+          S.segs[s].rotation.set(c.x, 0, c.z);
+        }
+        if (S.tips?.length) this._tips(S, st, dt, steps, h, lying, tumble);
+        continue;
+      }
+      const calmS = calm && !!S.calm;
+      if (S.arm && st.rest) {
+        // a sheet on an arm: carried by the chest as the arm lifts off hanging (the build's turn on the arm,
+        // laid on the chest as the upper arm is laid in the bind pose: hanging straight under the shoulder)
+        const base = j0.parent, arm = base.parent;
+        let k = 0;
+        if (calmS && arm) {
+          arm.getWorldQuaternion(_cA);
+          const c = _cD.set(0, -1, 0).applyQuaternion(_cA).dot(_cE.set(0, -1, 0).applyQuaternion(_cC));
+          k = CLOTH.hold * smoothstep(CLOTH.lift[0], CLOTH.lift[1], Math.acos(clamp(c, -1, 1)));
+        }
+        if (k > 1e-4) {
+          _cS.copy(_cA).multiply(st.rest);
+          _cT.copy(_cC).multiply(st.rest);
+          _cS.slerp(_cT, k);
+          base.quaternion.copy(_cA.invert()).multiply(_cS);
+        } else base.quaternion.copy(st.rest);
+      }
       j0.parent.getWorldQuaternion(_q0); // also refreshes the arm's matrixWorld
       _w.copy(j0.position).applyMatrix4(j0.parent.matrixWorld);
       if (this.streamInit && dt > 1e-4) {
         _v.subVectors(_w, st.prev).divideScalar(dt);
         if (_v.lengthSq() > 900) _v.setLength(30);
+        if (calmS && !(tumble > 0)) {
+          // the whip of the arms and the chest's turn kept under its bound; his travel whole (not tumbling: a
+          // roll's or a fall's turn of the body is the cloth's to follow, a ribbon's floor bound counts on it)
+          _v.sub(this.clothVel);
+          const rm = CLOTH.rel[S.arm ? 1 : 0];
+          if (_v.lengthSq() > rm * rm) _v.setLength(rm);
+          _v.add(this.clothVel);
+        }
         st.vel.lerp(_v, 1 - Math.exp(-12 * dt));
       }
       st.prev.copy(_w);
@@ -5191,14 +5372,14 @@ export class HeroAnimator {
       // … and its own billow (`breeze`: [extra out, rate]; a streamer without it is untouched): a slow
       // swell of the flare while the wearer is near still, gone at a run (Halcyon's cape hovering)
       const bz = S.breeze;
-      const bw = bz ? 1 - Math.min(1, sp / 4) : 0;
+      const bwAll = 1 - Math.min(1, sp / 4), bw = bz ? bwAll : 0;
       const so = (S.out ?? STREAM_OUT) + this.updraft * UPDRAFT_STREAM[0] * lerp(UPDRAFT_STREAM[1], 1, right) + (bz ? bz[0] * bw * (0.5 + 0.5 * Math.sin(this.time * bz[1] + i * 1.3)) : 0);
       // a sheet's own weight: `lag` < 1 trails less (the heavy cloak hangs ~40° back at a run, where
       // a light ribbon streams out level)
       const lg = S.lag ?? 1;
       // … and its own swing limit: `max` rad from hanging (a ribbon may whip up past level, 2.6;
       // the cloak stops near level, so a whirl or a lunge never stands a sheet up over his head)
-      const mA = S.max ?? STREAM_A;
+      const mA = calmS && S.arm ? Math.min(S.max ?? STREAM_A, CLOTH.armMax) : S.max ?? STREAM_A;
       _so.copy(_w); // this segment's root (world)
       // `floor`: rolling or falling (not lying: _layFlat), the segments' ends stay over the grass. In
       // drawn metres (the root's world scale: the hero is drawn larger than his model)
@@ -5212,10 +5393,12 @@ export class HeroAnimator {
       const SP = S.spring, wk = S.wob ?? 1, sB = S.side ?? STREAM_B, rp = S.ripple;
       for (let s = 0; s < 2; s++) {
         const c = st.segs[s], j = S.segs[s];
-        const lag = STREAM_LAG[s] * lg * (1 + 0.08 * sp);
+        const lag = STREAM_LAG[s] * lg * (1 + 0.08 * sp) * (tumble > 0 ? 1 : S.lagS?.[s] ?? 1); // (`lagS`: a sheet's own trail per segment; not tumbling)
         const wob = wk * (0.08 + 0.12 * Math.min(1, sp / 4) + 0.1 * bw) * Math.sin(ph + s * 1.4);
         const sr = rp ? so + lerp(rp[0], rp[1], Math.min(1, sp / 8)) * (0.5 + 0.5 * Math.sin(this.time * rp[2] * (1 + Math.min(1, sp / 8)) + i * 1.3 - s * rp[3])) : so;
-        _v.set(ox * sr - vel.x * lag - oz * wob, -1 - vel.y * lag * 0.5 + Math.abs(wob) * 0.5, oz * sr - vel.z * lag + ox * wob);
+        // (`windPush` [x, z]: the wind on a heavy cloak's hem, more on the lower segment; presence.js sets it)
+        const wp = S.windPush, wpk = wp ? (s ? 1 : 0.4) * bwAll : 0;
+        _v.set(ox * sr - vel.x * lag - oz * wob + (wp ? wp[0] * wpk : 0), -1 - vel.y * lag * 0.5 + Math.abs(wob) * 0.5, oz * sr - vel.z * lag + ox * wob + (wp ? wp[1] * wpk : 0));
         _v.normalize().applyQuaternion(_qInv2.copy(_q0).invert());
         if (tumble > 0) {
           // tumbling (a roll, a fall, lying down): the cloth stays wrapped along the body instead of
@@ -5240,12 +5423,19 @@ export class HeroAnimator {
           lo = Math.min(Math.max(lo, -S.bend), hi);
         }
         let tA = Math.min(Math.max(clamp(Math.atan2(-_v.z, -_v.y), -mA, mA), lo), hi);
+        // (`runFlap` [rad, rad/s]: a heavy cloak's lower half lifting further back and dropping again as he runs, near its
+        // own spring's beat, each sheet a little apart (gear/ref11.js): it billows instead of standing out as one
+        // board. Up to `runFlap[0]` more swing back, with his speed (none standing, all from 4 m/s); not tumbling)
+        if (s && S.runFlap && !(tumble > 0)) tA -= S.runFlap[0] * Math.min(1, sp / 4) * (0.5 + 0.5 * Math.sin(this.time * S.runFlap[1] + i * 1.7));
         // lying on the ground (knocked down, dead) a sheet obeys gravity (ADR-083): "wrapped along
         // the body" stood a sleeve's sheet up in the air with an upper arm that pointed up
         if (lying) tA = this._layFlat(tA, S.len[s], mA);
         else if (fl) tA = this._offFloor(tA, S.len[s] * ws, lo, hi);
         const tB = clamp(Math.asin(clamp(_v.x, -1, 1)), -sB, sB);
-        const K = SP ? SP[s][0] : STREAM_K[s], Cd = SP ? SP[s][1] : STREAM_C[s];
+        // (`stiff`: a sheet's own stiffness per segment, the damping kept in step: a heavy top, a free hem; in a roll or a
+        // fall as any sheet, so the floor bound lifts a free hem off the grass as fast as before; on a sheet's own
+        // `spring` too)
+        const sk = tumble > 0 ? 1 : S.stiff?.[s] ?? 1, K = (SP ? SP[s][0] : STREAM_K[s]) * sk, Cd = (SP ? SP[s][1] : STREAM_C[s]) * Math.sqrt(sk);
         for (let n = 0; n < steps; n++) {
           c.vx += (K * (tA - c.x) - Cd * c.vx) * h;
           c.vz += (K * (tB - c.z) - Cd * c.vz) * h;
@@ -5258,11 +5448,14 @@ export class HeroAnimator {
           c.vx = c.vz = 0;
         }
         c.x = clamp(c.x, -mA, mA);
+        // (a calm sheet, clothCalm.js `push`: eased onto a bound that jumps, the steel crossing it, at most that
+        // fast; set onto it at once, the drape snapped 0.7 rad in a frame as a backhand's blade went by)
+        const pm = calmS ? CLOTH.push * dt : Infinity;
         if (c.x > hi) {
-          c.x = hi;
+          c.x = Math.max(hi, c.x - pm);
           if (c.vx > 0) c.vx = 0;
         } else if (c.x < lo) {
-          c.x = lo;
+          c.x = Math.min(lo, c.x + pm);
           if (c.vx < 0) c.vx = 0;
         }
         // the grass pushes a lagging end back out (the target clears it): toward the least swing that
@@ -5287,8 +5480,45 @@ export class HeroAnimator {
         _so.add(_cq.set(0, -S.len[s], 0).applyQuaternion(_q0)); // the next segment's root
         if (fl) _sf.add(_cf.set(0, -S.len[s] * ws, 0).applyQuaternion(_q0));
       }
+      if (S.tips?.length) this._tips(S, st, dt, steps, h, lying, tumble);
     }
     this.streamInit = true;
+  }
+
+  /** A sheet's torn points (`S.tips`: joints on its lower segment, gear/ref11.js): each a small damped pendulum
+   *  carried by the segment, swung the other way by the segment's own swing as it speeds up or slows (its angular
+   *  acceleration, × the point's `g`), its own spring `k`, so the points trail the hem by different delays and
+   *  settle back in line. Rolling or falling they fold in under the sheet (`TIP.fold` × how far he tumbles) and the
+   *  sheet's reach (`S.len[1]`, the floor bound's) shortens by their share (`S.ext`); lying, they hang in line. */
+  _tips(S, st, dt, steps, h, lying, tumble) {
+    const tf = Math.min(1, 2 * tumble); // (folded by halfway into a tumble: a roll's ground comes early)
+    if (S.ext > 0 && S.len0 > 0) S.len[1] = S.len0 + S.ext * (1 - tf);
+    const still = lying, x0 = lying ? 0 : TIP.fold * tf, hi = TIP.in + x0;
+    const c = st.segs[1];
+    st.tp ??= [c.vx, c.vz];
+    const ax = dt > 1e-4 ? clamp((c.vx - st.tp[0]) / dt, -TIP.acc, TIP.acc) : 0, az = dt > 1e-4 ? clamp((c.vz - st.tp[1]) / dt, -TIP.acc, TIP.acc) : 0;
+    st.tp[0] = c.vx;
+    st.tp[1] = c.vz;
+    for (const T of S.tips) {
+      const k = Math.max(6, T.k), cd = 2 * TIP.z * Math.sqrt(k);
+      if (still) {
+        T.x *= Math.exp(-8 * dt);
+        T.z *= Math.exp(-8 * dt);
+        T.vx = T.vz = 0;
+      } else {
+        for (let n = 0; n < steps; n++) {
+          T.vx += (-k * (T.x - x0) - cd * T.vx - ax * T.g) * h;
+          T.vz += (-k * T.z - cd * T.vz - az * T.g) * h;
+          T.x += T.vx * h;
+          T.z += T.vz * h;
+        }
+      }
+      if (!Number.isFinite(T.x + T.z + T.vx + T.vz)) T.x = T.z = T.vx = T.vz = 0;
+      T.x = clamp(T.x, -TIP.out, hi);
+      T.z = clamp(T.z, -TIP.side, TIP.side);
+      T.j.rotation.x = T.x;
+      T.j.rotation.z = T.z;
+    }
   }
 
   /** World height of the end of a `floor` streamer's segment `L` (drawn m) long swung `x`: its frame

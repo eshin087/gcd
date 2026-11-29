@@ -8151,6 +8151,241 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
   guard mashed through a combo, and (h), a perfect parry of Falling Ash under both modes. Not filmed: the visible
   change is a combo where a lock was.
 
+## ADR-291 — Costume 11: gcd dressed after the owner's costume reference, as an outfit option (`?heroLook=ref11`) (2026-11-28)
+
+- **Context:** the owner sent "COSTUME REFERENCE / 11" (a front three-quarter, side and rear view, the hood, fists,
+  hem, belt and boots) with: "Make the character where this design from the reference art. Make it have the same look
+  and vibe to test out separately". An earlier outfit from design sheet 06 (PR 211, `?heroLook=cloak`) was closed;
+  its file was the template for this one's structure and its lessons held (an ankle-length cloak goes under the
+  grass in the roll; a sheet hung on an arm swings through the body).
+- **Decision:** a set of six items in `gear/ref11.js` (hood, tunic, arms, legs, skirt, cloak) worn by the look `ref11`
+  (`HERO_LOOKS`, `hooded`: the face in shadow by design, no lit twin), off by default. Built from `heroGeo.js` shells and
+  sheets and the shared cloth builders (`hangSheet`, `panelSkirt`, `buildFreeHand`), printed through the hero's own
+  art; its colours a tint on its own materials (`REF11_TINT`: the torn cloth is the hero's `hem` ink, paler and more
+  violet; silver plate `spike` / `bevel`; the strap `welt`; the green stone `facing`; the sword's materials untouched).
+  `panelSkirt` panels may draw their torn strips in the hem's ink (`stripHem`). Fitted to the fight: the cloak is three
+  sheets down the back to mid-calf (not five to the ankle: flank sheets under the arms took 56 in-body frames and
+  most of the free hand's near passes, and the full length went under the grass in rolls), the skirts twelve strips.
+- **Consequences:** the default look is unchanged; nothing costs more until the owner picks it (then `REF11_LOADOUT`
+  becomes `DEFAULT_LOADOUT` with its tint). The `looks` suite walks it with the others: cloth in the body 1.0 % of
+  frames, the free hand near a sheet 1.4 %, the cloth's ends above the grass but for 5 frames of a roll, 24.4k
+  triangles. Open: the owner's verdict, the phone.
+- **Second pass (the owner, the same day, after an ASCII armour reel they pointed to):** "the cloak looks like there
+  are 2 layers and makes his back and side view too plumpy ... the left and right tips of the cloak seems
+  disconnected ... more details and layers on his outfit ... instead of just one big clump of black ... the bottom
+  gray tattered look ... too white at the bottom ... the front slash also looks weird cause its white ... his left
+  hand also doesn't look good during the auto attack swing". The cowl is shorter and slimmer and the cloak hangs
+  close under its edge (out 0.07 / 0.12, not 0.16 / 0.32), its side sheets overlapping the middle one, one length;
+  the back skirts end above its hem. Layers by value and texture, not by more black: a quilted vest (`collar`,
+  plum) with silver rivets, lames on the upper arms, the front skirts a violet tabard (`piping`; `panelSkirt` panels
+  take a `mat`), silver edging (`bevel`) down the cloak's sides. The cloth builders gained a step before the hem
+  (`fadeFrom` + a `fade` material, `collarIn` here) and torn colour lines (`skirtSheet`'s `bJag`): the change into
+  the step barely ragged (a torn edge there read as another layer's hem), the one into the rags torn. An outfit may
+  draw its slash in its own colours (`HERO_LOOKS[...].slash`, read by slashFx.js) and light its steel less on the
+  cut (`bladeLit`, player.js); it still never tints the sword (the looks test forbids it). The left hand: this
+  branch carries the combo polish (ADR-292, its `out` hand), merged in.
+- **Third pass (the owner's sheet "LAYERED WANDERER / ALTERNATIVE 13": "more like this. no white line in the back.
+  no silver slash on the front. make only his gloves and silver. make his 1st layer not look like another cloak layer
+  ... show the different layers on the top shoulder area ... his left hand doesn't look like a fist ... make the
+  cloak look stunning and beautiful"):** layers by the sheet's own pieces, not by added trim. Out: the vest and its
+  rivets, the arm lames, the cloak's silver edging, the glyph line down the back and the chest strap (the "silver
+  slash on the front": its bright lines; the wrap's crossing edge stays as a fold of the tunic's black). Silver is
+  left on the gauntlets and, as the sheet draws them, the boots, the belt and the clasp. The skirts take the tunic's
+  cloth (`mat: 'shirt'`) with plain hems and no rags. The cowl became three torn tiers (`REF11_MANTLE`), each
+  starting outside the one under it so every edge shows. The cloak is wider at the hem and passes through two dusk
+  steps (`fadeFrom` may now be a list, `mats.fade` a list as long) into the rags; the first step starts below the
+  hip seam (at the seam it drew a straight line, a second layer again). The hood keeps the cap, the fringe and the
+  left lock (the sheet's gold under the hood). The free hand is a gauntlet's fist made of the sword hand's finger
+  rolls (`gauntletFist`): the default fist is a smooth lump in plate. The lavender slash stays (the owner saw it).
+- **Fourth pass (the owner: "near the middle of the back of the cloak there are some feather looking parts
+  protruding ... make sure it looks smooth like a cloak. same with the side angles, doesnt seem like theres a cloak
+  from the side or front ... the left hand looks very stubby ... when i'm running left the bottom layer looks like
+  another layer of the cloak ... somehow make him feel mystique and powerful"; asked, they picked: a softer hem
+  fade, short fitted charcoal skirts, an open gauntlet hand, and to see three presences: wisps, sway, aura):** the
+  cloak's sheets now share one cone (`REF11_CLOAK`: the side sheets' roots on the middle one's circle, 1 cm out,
+  the same curve, flare and `out`), so the three read as one drape and wrap to ±57° from his back; their pleats
+  softened (`hangSheet` `pleat` / `foldK`). The mantle's tiers end in scallops, not points. The fade is one dusk
+  step in `collar` (the coat's ink part 6: the art pass draws a line at every part boundary, so a step in another
+  part drew a stripe across the cloak; and `collarIn`, used before, is a BackSide material: the band was missing
+  from outside, the "second layer" at the hip). The skirts: the trousers' charcoal, above the knee, `lagK` 0.45 /
+  `flutK` 0.25 (anim.js `_coat`: a panel's share of the swing and the flutter; 1 = as before). The free hand: the
+  reshaped open hand (handShape.js) at 1.22x, curl 0.32, in steel. The presences: `presence.js`, behind
+  `?presence=` for a look with `presence: true` (costume 11), off by default: wisps and the aura print in the
+  living world's tiny letters (a LetterBatch, a seeded stream, the wind), the sway sets the streamers' `breeze`
+  and a new `windPush` (anim.js) and takes them off again. Test: integ `presence`.
+- **Fifth pass, the tattered cloak (the owner's brief: an irregular hem of broad triangular points of different
+  lengths and widths with uneven V gaps, a few long tapered points among short tears, the upper back continuous over
+  the belt, a few overlapping sections beneath, offset in length, separating with different delays in a run or a
+  turn and settling back, a heavier top and a freer bottom, glimpses of the lining, no wide fan, the existing
+  springs; the worn grey kept and carried onto the points; cuts big enough for the game camera; and the left hand
+  in a guard in the one-handed attacks):** the points are hand-laid per sheet (`REF11_POINTS`: width, length, lean;
+  widths filling the hem so the V gaps fall where neighbours meet), drawn by `tornPoint` (a tapering triangle, its
+  sides bitten a few centimetres deep), each on a joint at the hem that anim.js `_tips` swings as a damped pendulum
+  driven by the lower segment's angular acceleration (its own spring by its length), folded in under the sheet as
+  he tumbles. The streamer springs take a sheet's `stiff` / `lagS` per segment (not while tumbling, where the floor
+  bound must lift a free hem as fast as before). The two under sections (`REF11_UNDER`) hang from the middle sheet's
+  upper segment, not the chest: hung from the chest inside the cloak they swung into the thighs (6.8 % of frames).
+  The side sheets' lower halves are 4 cm shorter and the middle's 2 cm, their points making up the length, so a
+  crouching roll keeps the points off the grass (the looks bound: 6 frames). The reach the floor bound and the
+  tests see includes a share of the points (`S.ext`, shortening as they fold). The guard: `offHand.js` `guard`
+  (the open hand before the chest, fingers up, palm to the foe, elbow down), combo A's hand. Measured: cloth in the
+  body 2.6 % (bound 3 %), the hand near a sheet 1.8 % (2 %), the tips under the grass 6 frames (6), 26.4k
+  triangles (27k): this outfit is at its bounds.
+- **Sixth pass (the owner, after the fifth's films: a gap opened in the run where the "feathered" cloak parted;
+  "i dont want the cloak to be like feathers from mid to bottom and should be one connected cloak"; the cloak too
+  wide; not joined to the hood; the arms through it; the sway kept so it always moves and shows from the side; one
+  wisp that stays around him; asked, they picked narrower side panels and an orbiting companion):** the fifth pass's
+  separate motion is undone: no under sections, no point pendulums (`_tips` stays, unused here); the side panels
+  `follow` the middle one (anim.js copies its swing: one cloth on one cone, the overlaps never open). The panels
+  narrower (±0.56 rad, 0.28 m hems), their roots 3 cm higher under the mantle, the pleats softer. The mantle's lowest
+  tier ends higher and its edges ride up over the arms (`side`): the right upper arm in the cape on 656 of 1479
+  frames (769 before; today's mantle 756): a rigid shell on the chest still meets a raised arm. Presence: a look's
+  `presence` is now its own list (costume 11: ['sway', 'wisp']) worn by default (`?presence=look`); the sway's swell
+  and wind stronger, with slow gusts along the wind (or behind him in still air); the wisp (`_wisp`): a damped
+  spring toward a point circling him, set back along his travel, faster, closer and brighter while he strikes, drawn
+  as written letters with a tail of its last places. Measured: cloth in the body 1.4 %, the hand near a sheet 0.3 %,
+  tips under the grass 3 frames, 24.8k triangles.
+- **Seventh pass (the owner: the cape not aligned with the end of the hood; the side parts back, but not "the same
+  uniformed straight clean bend": different shades and folds, natural; running left the bottom right separated;
+  wavy with the wind and the direction):** measured, the hood's rim stood 7 cm behind the cloak's top at the same
+  height and the mantle flared out under the rim like a ruff. The cloak's root now sits at the rim (`REF11_CLOAK`:
+  y 0.247, z -0.215 chest-space, the cone's radius 0.2, the rim's curve), the mantle is two tiers, the top one lying on
+  the rim and sloping in one long fall over the shoulders, the cloak's top flush under the lower tier at his back.
+  Folds: `skirtSheet` `fold[4]` and a sheet's `irr` (irregular folds: two wandering sines and a broad billow that
+  deepens down the cloth, the drawn fold lines the same). The followers no longer copy the leader's angles (that
+  twisted the cone: a panel facing his side swung its hem the wrong way, and the hem parted): the leader's swing
+  away from its rest, as a displacement of its hem in its own frame, is turned by the follower's `phi` round the
+  cloak's curve into the follower's frame (anim.js), so the panels' hems move together in the world; measured
+  running left, right and turning, their edges stay within 3 cm of their rest distance (12 - 15 cm apart before). A
+  small wave (`PANEL_WAVE`) runs across the followers, its size with his speed and the wind. Measured: cloth in the
+  body 2.6 %, the hand near a sheet 0.1 %, the tips under the grass 3 frames, 24.7k triangles.
+- **Eighth pass (the owner: the cape too narrow, "the arms should be partially covered from the width of the cloak",
+  a little longer, the grey "transition and shading" at the edges they liked, the back shaded and folded instead of
+  pure black; and a preview of the shoulder cape moving with the arms):** the cloak's cone is flatter (radius 0.256
+  through the rim's back, the centre further forward), so the side sheets pass behind the arms and wrap round their
+  outer side; the sheets wider; 2 cm longer in the upper half only (4 cm longer, or the lower half allowed to swing
+  in further, put the tips under the grass in a crouching roll or the right panel into the thigh in the chain: the
+  bounds 6 frames and 3 %); the lower half's inward swing capped at 0.22 rad. A sheet's `edge` band (`skirtSheet`'s
+  `sr`, a share of the width) wears the side panels' outer edges grey down the lower half; the fade starts higher; this
+  rig's `coat` is lifted to 0.15 and the folds deepened (`pleat` 0.75, `foldK` 0.8). The preview: `?capeArms=1` cuts the
+  mantle's sides off its middle (with an overlap) onto joints at the shoulders that follow 80 % of each arm's swing
+  (model.js `follows`, anim.js: the arm's line from hanging, never its twist): the cape in the upper arms on 21 % of
+  frames (42 % fixed); the cut edges show as jagged seams up close. Off by default, for the owner's call.
+- **Ninth pass (the owner: "I want the cloak to feel more rich and dynamic. The top middle seems flat and no movement
+  and stuck to the player"; and a side-by-side of the cape preview, a close-up of the attack for the left hand):** the
+  upper half: `out` 0.06 (0.03), `foldUp` 2.4 (a sheet's upper folds that much deeper, twice at the root; the lower's
+  folds start as deep, or a step shows where they meet), `stiff` [1.15, 0.88] and `lagS` [0.92, 1.08] (1.0 / 1.1 put the
+  cloth in the body on 3.4 % of frames), the panel wave on the upper segments at half its size. Found on the way: a
+  following panel took its turned swing without its own `inMax`, so in the chain the right panel could swing into the
+  thigh; anim.js now holds it to its own bound (cloth in the body 2.6 %).
+- **The owner's pick (same day):** "yes follow arms": `capeArms` is on by default for costume 11; `?capeArms=0` the cape
+  fixed on the chest as before.
+- **Tenth pass (the owner: keep the liked version to revert to; then front robe panels under the belt, looser
+  trousers, a more layered cloak with deeper irregular tears and lower sections that separate a little, the worn grey
+  and the wind kept):** the liked version is the git tag `costume11-v9` (60fa284c). The front skirt pair became robe
+  panels (`mat` 'shirt', w [0.21, 0.22, 0.15], 0.58 m long, skew to an opening, slant, jag 0.002, `lagK` 0.3, `flutK`
+  0.1); the trousers 1.4 - 2 cm fuller. The cloak's points on springs again (gentler `g`), a little longer and more
+  uneven; REF11_UNDER back, hung from the middle sheet, kept from swinging in (in the strafe and the chain they took
+  15 frames into the body); a follower's `lagF` (anim.js: its lower half eased toward the turned swing, 9 / 16 per s).
+  To stay inside the bounds: the side panels' lower inward swing 0.15, the middle's lower half 0.40 m, the tear
+  points 5x3 cells, the mantle 24 columns. Measured: cloth in the body 2.8 %, the tips under the grass 6 frames (the
+  bound), 26.8k triangles (27k).
+- **Eleventh pass (the owner: "make his shoes into boots and make it silver up to the next line near his foot to make
+  it look knight boots ... epic and cool"; "the pants area is way too pitch black"; the instant slash "from purple to
+  white but not too bright"; "the 4th light attack needs to be a straight thrust in all angles"; in the run "everything
+  on the black cloak has the same color ... make it look a bit more different and alive"):**
+  - *Boots* (`REF11_BOOT`, `buildLegs`): the looser trousers of the tenth pass were wider than the greave and hid it,
+    so the boots read as shoes. Now the shin's trouser is short and ends inside the boot, and a greave flares from the
+    ankle to a cuff 7.5 cm under the knee (the "next line"): a cuff band, a ridge and a pointed plate down the shin, a
+    knee cop with a point, three lames over the ankle, a sabaton with three instep bands and a welt. All in the
+    gauntlets' silver (`spike`, lines in `bevel`).
+  - *The legs' black:* `pants` a charcoal [0.15, 0.145, 0.168] with creases (`foldLines`), `shirt` (the tunic and the
+    robe panels) a dark grey-violet [0.1, 0.095, 0.125], a silver-grey `piping` down each robe panel's inner edge.
+  - *The slash* (`REF11_SLASH`): a soft white, hot 1.55 and core 1.0 (today's white-hot line is brighter), cooling
+    to a blue-grey.
+  - *Combo A's fourth hit* (`combos.js`, every outfit): `straightThrust` (swings.js) replaces `risingThrust`. The
+    point draws back level at the ribs and drives out at shoulder height, the arm and the blade one line, in a low
+    lunge. Measured at full reach: 5.7 degrees above level from behind and the side (the rising thrust: 33 - 41).
+    On screen from the side: 6 degrees (the rising thrust: 46 up).
+  - *Facing the camera* (ADR-077's problem: a level point aimed at the game camera, which looks north 58 degrees
+    down and never turns, is drawn straight down the screen to his feet, as if planted). Filmed: the level thrust did
+    exactly that. So a clip may declare `camLift` (degrees; anim.js `camLift()`): the blade and the sword hand turn
+    up round the shoulder by up to that much, weighted by the square of how much his drawn facing points at the
+    camera (none sideways or away), in by the coil and out by the clip's end. `straightThrust` takes 30: at full
+    reach 51 degrees facing the camera (a short stub), 24 at three-quarter front (15 degrees down the screen,
+    forward perspective), 6 from the side and behind. And slashFx's thrust streak, laid in the screen's plane at full
+    length, ran on down the picture even with the blade a stub; for a `camLift` clip its length is scaled by the
+    share of the blade across the picture (`_fore`, floored at 0.3), in both the `sweep` and the other placements.
+    Every other look's streak is unchanged. The base def's `lunge` / `risingThrust` looks (combo 0) are unchanged.
+  - *The cloak in the run:* the coat's folds shaded deeper (`sub` 0.85) and its inside a violet-grey lining of its
+    own, seen as it lifts and turns.
+  - *Budget:* the tunic's shell at sub 2 / 26 columns pays for the boots. 26.9k triangles of 27k, 20 draws, cloth in
+    the body 2.8 %.
+- **Twelfth pass (the owner: "the thrust when facing downwards ... still looks like its doing an upwards stab"; "the
+  pants are way too black still. add some texture and match it with the cloak color"; "something about the side run
+  cloak lifting and animation i don't like"):**
+  - *The thrust facing the camera:* `camLift` turned the arm up with the blade (30 degrees), and the hand rose to his
+    face: an upward stab. Now only the blade turns up (anim.js `camLift()`, the hand level), 14 degrees. Measured at
+    full reach facing the camera (720p): 0 degrees drew 25 px straight down the picture, toward his feet; 14 draws 17
+    px, 22 draws 11 px, all down the picture (forward for a figure facing down it). From the side it is 32 px. The
+    test bound: a `camLift` between 8 and 20 degrees.
+  - *The legs' black:* the trousers had the tint of the cloak, but their HERO_INK part (`pants`, `farFill` 0.35)
+    keeps a third of its fill at the game camera, the cloak's (`coat`) 0.8; part tables are shared, an outfit cannot
+    set them. So costume 11 draws its trousers, its hips, its short skirts and its front robe panels in `M.coat`: the
+    cloak's colour, letters and brightness, the creases (`foldLines`) and the robe's silver-grey edge kept. The
+    tunic stays `shirt`. One material fewer.
+  - *The side run:* measured at 4.6 m/s, the cloak's upper half trailed 24 degrees and its lower half only 12 more,
+    nearly still (the angles moved 2 degrees): one straight board from the hood to the hem, in profile a bird's
+    folded wings. A sheet's new `runFlap` [rad, rad/s] (anim.js, the lower segment only, with his speed up to 4 m/s,
+    not tumbling) lifts it further back and drops it again near its spring's own beat, each sheet a little apart
+    (the sections under it at 7.3 and 5.9 rad/s). Two settings were filmed against the old one, behind `?runCloak=`
+    (REF11_RUN):
+    - `billow`: `lagS` [0.4, 1.0], `runFlap` [0.22, 6.5]: the upper half on his back, the lower flaring 34 - 52
+      degrees from it. Rendered, it kept the wedge: the run leans his back forward, so the hood-to-hem line stayed
+      diagonal, and the hem stood out further.
+    - `hang` (default): `lagS` [0.3, 0.55], `runFlap` [0.25, 6.5]: a heavy cloak, the upper half 1 degree off his
+      back, the lower swinging between 15 and 34 degrees and back with the run. In profile a narrower cloak that
+      hangs and swings.
+    - `old`: the eleventh pass's (`lagS` [0.92, 1.08], no flap).
+    Cloth in the body 2.4 % (2.8 before), the tips under the grass 6 frames (the bound).
+  - *The owner's pick (same day):* "Keep hang". `hang` stays the default; `billow` and `old` stay behind
+    `?runCloak=` for comparison.
+
+## ADR-292 — gcd's light combo polished: the cloak held calm, the left hand in sight, the ending slash on the sword's path, a chiburi and a prouder bearing (2026-11-28)
+
+- **Context:** the owner: "the bottom left part of the cloak feathered part appears during the 5th light attack combo
+  and makes it look bad ... its flapping too much", "the left arm and hand seems to be missing during the light attack
+  combos", "the instant slashes coming from the auto attacks don't look accurate based on the sword swing. make sure it
+  looks good and accurate no matter which camera view the player is facing", and "make gcd feel like the main
+  character of an anime in terms of vibe and confidence". Asked, they wanted the left hand as options to pick from,
+  and two confidence touches: a blade flick after the combo and a taller, chin-up posture. Measured on combo A (the
+  game's chain, ADR-240) at the game camera from four sides: (1) the cloak's drape on the left upper arm (gear/shroud.js
+  SHROUD_SHEETS[3]) turned with the arm; in the two-handed finisher the arm crosses the chest to the grip and the drape
+  stood out level, at its 1.45 rad limit, its torn hem a pale wing at shoulder height; hiding it removed the defect.
+  Every sheet trails its own root's speed (anim.js `_streamers`), and in a swing the roots move 6 - 9 m/s with the arms
+  and the chest's turn against 4.7 at a run. (2) Combo A's free hand (`back`) sits on the small of his back, under the
+  cloak from the camera behind him. (3) On a whiff the ending slash (`enemy`) was placed END.ahead (1.9 m) in front of
+  him at the cut's height, which the camera behind him draws above his head, 3.6 - 5.6 m long, along the hand's path.
+- **Decision:** (1) `clothCalm.js` (`?cloth=old`): a sheet hung on an arm is carried by the chest as the arm lifts off
+  hanging (the angle between the arm's down and the chest's down, 0.4 - 1.0 rad), at most 0.95 rad from hanging; the
+  part of every sheet's root speed that is not his body's travel is held under 1.6 m/s (0.8 on an arm), not while
+  tumbling (a roll's and a fall's turn stay the cloth's: the Warden ribbon's floor bound counts on it). The drape's
+  widest swing in the finisher went 1.45 -> 0.33 rad, its fastest step 0.11 - 0.18 -> 0.04 rad a frame. (2) Two hand
+  looks in offHand.js, `out` (the counterweight out from his left side, open, palm back) and `sign` (sword fingers held
+  out at the foe), both drawn in toward him through a turning swing (`tuck`: a whirl swept a hand held out 18 - 26 cm a
+  frame); combo A wears `out`. (3) `?endslash=sweep`, the default: the line's way is the speed²-weighted sum of the
+  screen steps of three points along the blade, its place along that way from the first to the last place the steel
+  reached moving fast (+18 % each end), across it the speed-weighted middle, at the depth of the blade's middle at the
+  fastest frame or of the contact, which it is moved across to run through; 1.1 - 2.6 m light, 1.6 - 3.4 m heavy; laid in
+  the screen's plane. (4) `bearing.js`: the chest 0.05 - 0.06 rad up and the head 0.06 - 0.09 rad up standing (giving
+  way to an idle action) and from the end of a swing's active frames (`?bearing=0`); after the chain's fifth hit, if he
+  stands still within 0.45 s, the idle flick (idles.js trickFlick) on a 1.7 s clock as an idle action of its own
+  (pool 3: either stance, never picked at random; anything he does cuts it) (`?flick=0`).
+- **Consequences:** the sims keep production's chain (combo '0'), so the flick (armed by a light `combo === 5`) and the
+  new hands are checked there by scenario: `offhand` now runs `out` and `sign` (both under 0.7 of production's fastest
+  free-hand frame: 13.0 and 16.5 cm against 25.0). The hand is the owner's pick to make; `out` is the default until
+  then. The bearing moves the standing pose a little in every stance, which the stance and idle suites bound.
+
 ## ADR-279 — One parry: every parry is a perfect parry (`?parry=one|two`) (2026-11-28)
 
 - **Context:** the owner: not every parry shows the parry spark, and parries should read clearly. An audit wrapping

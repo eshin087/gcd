@@ -27,6 +27,31 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [x] Anime-style (SAO-inspired) black-coat swordsman protagonist
 - [x] ASCII-ify creatures and grass; more detailed stone ASCII; bigger dragon (×1.25)
 
+## M1.105 — Costume 11, an outfit to try (2026-11-28, `player/hero-ref11-anim`, ADR-291)
+- [x] `gear/ref11.js`: hood, cowl and clasp, tunic, strap and belt, sleeves and gauntlets, boots, skirts, the long torn cloak and its glyph line
+- [x] `?heroLook=ref11` / the Lab's OUTFIT row; the `looks` suite walks it (cloth, hand, grass, cost)
+- [x] Second pass after the owner's notes: one slim cloak, layers (vest, rivets, arm lames, tabard, edging), a softer hem, a lavender slash, the left hand (on ADR-292)
+- [x] Third pass after the "Layered Wanderer / Alternative 13" sheet: silver only on the gauntlets (boots, belt, clasp), a tiered mantle, plain tunic skirts, one wide cloak through two dusk steps, gold hair, a gauntlet fist
+- [x] Fourth pass: one cone for the cloak (smooth from behind, seen from the side and front), scalloped mantle, a softer hem, short charcoal skirts, an open gauntlet hand
+- [x] `?presence=wisps|sway|aura` for costume 11 (presence.js, integ `presence`), off by default
+- [x] Fifth pass: the hem torn into broad uneven points on springs of their own, two sections under the cloak, a heavier top and a freer hem; combo A's free hand in a guard
+- [x] Sixth pass: one connected cloak (the side panels follow the middle), narrower, joined under the mantle; the mantle off the arms
+- [x] Presence picked: the sway and one orbiting wisp, costume 11's own by default
+- [x] Seventh pass: hood, mantle and cloak in one line; the side panels back; irregular folds; the panels' swing turned into their own frames (one sheet in any direction) with a wave across them
+- [x] Eighth pass: wider (over the arms from behind) and a little longer; grey worn edges; a shaded back
+- [x] Ninth pass: the upper cloak fuller, deeper folds, softer and moving
+- [x] The owner's call: the shoulder cape follows the arms by default (`?capeArms=0` fixed)
+- [ ] The owner's review of the guard hand (its fingers point ahead and palm down, not up)
+- [x] Tenth pass: front robe panels, looser trousers, a more layered cloak (the liked version tagged `costume11-v9`)
+- [x] The owner's verdict on the tenth pass ("this is good a few more changes")
+- [x] Eleventh pass: knight boots, the legs lifted from black, a soft white slash, a straight fourth thrust, a shaded
+  cloak with a lining
+- [x] The owner's notes on the eleventh pass (the front thrust, the legs' black, the side run)
+- [x] Twelfth pass: the thrust's arm level facing the camera, the legs in the cloak's cloth, a side-run cloak that
+  hangs on the back and billows from the hips
+- [x] The owner's pick of the side-run cloak: `hang` ("Keep hang"; `?runCloak=billow|old` kept to compare)
+- [ ] The owner's verdict on the rest of the twelfth pass (the front thrust, the legs)
+- [ ] The owner's verdict on the preview; if picked, it becomes the default loadout
 ## M1.5 — Look pass from the v0.2 review
 - [x] Calm, world-anchored v0.1-style grass (no swimming ground)
 - [x] Crisp surface-glyph hero and wyrm; moonlit outline on the hero
@@ -223,6 +248,13 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [x] Only the drawn letters uploaded, empty batches out of the frame; the step flash and the wake return outside their reach (`?lifeFast=0` = before)
 - [x] BENCH (`?perf`) reads the living world's share
 - [ ] The owner's BENCH on the iPhone and the laptop; the trees' wind vertex cost on a quiet GPU
+## M1.104 — gcd's combo polished: cloak, left hand, slashes, chiburi, bearing (2026-11-28, `player/hero-anim-polish`, ADR-292)
+- [x] The finisher's drape held to the shoulder, the cloak's flap from swings calmed (`clothCalm.js`, `?cloth=old`)
+- [x] The left hand in sight: `?offhand=out` (default) / `sign`, tucked through turns; scenario `offhand` runs both
+- [x] The ending slash on the sword's on-screen path from every side (`?endslash=sweep`)
+- [x] A chiburi after the chain and a chin-up bearing (`bearing.js`, `?flick=0`, `?bearing=0`)
+- [ ] The owner's pick of the left hand (`out` / `sign` / `back` / `side`) and their playtest on the preview
+
 ## M1.103 — A tenth level: the Last Foundry and the False Saint (2026-11-28, `enemies/false-saint`, ADR-285 – ADR-288)
 - [x] `?level=foundry`: a steel mill at night, the casting floor's 400 plates, the pour, four ladles on jib cranes,
       the press, the line of unfinished frames, the furnace, gas tanks that burst; 492 breakables; the hazard surface
