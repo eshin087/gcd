@@ -1,0 +1,195 @@
+// The moves the sheet can film (in-page, imported by page.js). A move:
+//   { what, dist, pre, max, tail, setup(ctx), start(ctx) → false when refused, frame(ctx, f), done(ctx, f),
+//     focus: { hit } | null }
+// `f` counts frames from the start (60 a second). `ctx` = { g, T, actor, other, spec, setAim, frame, ev }.
+// The hero's moves press the same virtual buttons the touch controls press (core/input.js); a boss's
+// moves go through his Lab hooks (dragon.debug.trigger, brain.startReact). Nothing here changes the game.
+
+const press = (g, code) => g.input.setVirtual(code, true);
+const free = (g, code) => g.input.setVirtual(code, false);
+const busy = (p) => p.state === 'attack' || p.state === 'heavy' || p.state === 'charge';
+
+// ------------------------------------------------------------------ staging
+/** The two fighters side by side across the screen, the subject on the left facing right (east):
+ *  the hero west of the boss for his own moves, east of him for the boss's. Held there for 50 frames
+ *  so the boss turns to him and the hero settles into his stance. */
+function stage(ctx, dist = 3) {
+  const { g, T, actor } = ctx;
+  const p = g.player, d = g.dragon;
+  const heroSubject = actor === p;
+  const bx = d.position.x, bz = d.position.z;
+  const hx = heroSubject ? bx - dist : bx + dist;
+  p.debug.teleport(hx, bz);
+  g.input.releaseVirtual();
+  for (let i = 0; i < 50; i++) {
+    p.debug.teleport(hx, bz);
+    p.yaw = Math.atan2(bx - hx, 0);
+    ctx.setAim({ x: bx, z: bz });
+    p.hp = p.maxHp;
+    T(1);
+  }
+  for (let i = 0; i < 10; i++) T(1);
+}
+
+// ------------------------------------------------------------------ the hero
+/** A light chain to hit n (the shipped combo; hit 5 is its ending slash). focus: the sheet shows hit n
+ *  only (`from` > 0: from hit `from`, a join). */
+function chain(n, from = n, what = '') {
+  return {
+    what, dist: 5, max: 4.5, tail: 8,
+    focus: { from, to: n },
+    start: (c) => {
+      c.hits = 0;
+      c.lastAtk = null;
+      c.g.player._buffer('light');
+    },
+    frame: (c) => {
+      if (c.hits < n && (c.g.player.atk || c.hits === 0)) c.g.player._buffer('light');
+    },
+    // (after the frame's step: the hit this frame belongs to)
+    after: (c) => {
+      const p = c.g.player;
+      if (p.atk && p.atk !== c.lastAtk) {
+        c.lastAtk = p.atk;
+        c.hits++;
+      }
+      c.tag = c.hits;
+    },
+    done: (c) => c.hits >= n && !busy(c.g.player),
+  };
+}
+
+const HERO = {
+  idle: { what: 'standing in the fight stance (3 s)', dist: 5, max: 3.2, start: () => true, done: (c, f) => f >= 180, tail: 0 },
+  run: {
+    what: 'a run to screen-left and the stop', dist: 6, max: 3, freeAim: true, tail: 30,
+    start: (c) => { c.setAim(null); c.g.input.setVirtualAxis(-1, 0); },
+    frame: (c, f) => { if (f === 75) c.g.input.setVirtualAxis(0, 0); },
+    done: (c, f) => f >= 75 && c.g.player.groundVel && Math.hypot(c.g.player.groundVel.x, c.g.player.groundVel.z) < 0.2,
+  },
+  light1: chain(1, 1, 'light hit 1 of the shipped combo'),
+  light2: chain(2, 2, 'light hit 2 (after hit 1)'),
+  light3: chain(3, 3, 'light hit 3'),
+  light4: chain(4, 4, 'light hit 4'),
+  light5: chain(5, 5, 'hit 5, the ending slash'),
+  join12: chain(2, 1, 'the join: hit 1 into hit 2'),
+  join45: chain(5, 4, 'the join: hit 4 into the ending slash'),
+  combo: chain(5, 1, 'the whole light combo, mashed'),
+  heavy: {
+    what: 'a heavy (tapped)', dist: 5, max: 3, tail: 16,
+    start: (c) => press(c.g, '@heavy'),
+    frame: (c, f) => { if (f === 1) free(c.g, '@heavy'); },
+    done: (c, f) => f > 5 && !busy(c.g.player),
+  },
+  dodge: {
+    what: 'a dodge roll up the screen (away from the camera)', dist: 5, max: 2.5, tail: 16,
+    start: (c) => { c.g.input.setVirtualAxis(0, 1); press(c.g, '@dodge'); },
+    frame: (c, f) => {
+      if (f === 1) free(c.g, '@dodge');
+      if (f === 3) c.g.input.setVirtualAxis(0, 0);
+    },
+    done: (c, f) => f > 5 && c.g.player.state !== 'roll',
+  },
+  backstep: {
+    what: 'the backstep (dodge with no direction)', dist: 5, max: 2, tail: 16,
+    start: (c) => press(c.g, '@dodge'),
+    frame: (c, f) => { if (f === 1) free(c.g, '@dodge'); },
+    done: (c, f) => f > 5 && c.g.player.state !== 'roll',
+  },
+  guard: {
+    what: 'the guard raised, held 1 s, lowered', dist: 5, max: 2.5, tail: 24,
+    start: (c) => press(c.g, '@block'),
+    frame: (c, f) => { if (f === 60) free(c.g, '@block'); },
+    done: (c, f) => f > 60 && c.g.player.state !== 'block',
+  },
+  parry: parry(0.1, 'a parry of the boss\'s first normal / blue blow'),
+  perfectParry: parry(0.04, 'a perfect parry (the press 0.04 s before the blow)'),
+};
+
+/** The hero parries a boss blow: the boss's first normal (or blue) move at him, the block tapped
+ *  `lead` s before its first real beat lands. */
+function parry(lead, what) {
+  return {
+    what, dist: 2.6, max: 4, tail: 20,
+    setup: (c) => {
+      const ab = c.g.dragon.debug.abilities?.() ?? [];
+      const ph = c.g.dragon.phase ?? 1;
+      const pick = c.spec.with ?? (ab.find((a) => a.tell === 'normal' && (a.phase ?? 1) <= ph) ?? ab.find((a) => a.tell === 'blue' && (a.phase ?? 1) <= ph))?.name;
+      c.withMove = pick;
+    },
+    start: (c) => {
+      c.pressed = -1;
+      c.parried = -1;
+      return !!c.withMove && c.g.dragon.debug.trigger(c.withMove);
+    },
+    frame: (c, f) => {
+      const d = c.g.dragon, a = d.brain?.act;
+      const b = a?.beats?.find((x) => !x.feint);
+      if (c.pressed < 0 && b && b.impact - a.t <= lead) {
+        press(c.g, '@block');
+        c.pressed = f;
+      }
+      if (c.pressed >= 0 && f === c.pressed + 3) free(c.g, '@block');
+      if (c.parried < 0 && c.ev.includes('player:parry')) c.parried = f;
+      c.tag = c.withMove;
+    },
+    done: (c, f) => c.pressed >= 0 && f > c.pressed + 10 && c.g.player.state !== 'parry' && c.g.dragon.mode !== 'act',
+  };
+}
+
+// ------------------------------------------------------------------ the bosses
+/** A boss's moves: every Lab ability, plus a walk, circling, standing, and each reaction clip. */
+function bossList(d) {
+  const out = {};
+  const kind = d.rig?.pt ? 'wyrm' : d.kit ? 'duelist' : 'other';
+  for (const a of d.debug?.abilities?.() ?? []) {
+    out[a.name] = {
+      what: `${a.label ?? a.name} (${a.tell} tell, phase ${a.phase ?? 1})`, dist: kind === 'wyrm' ? 11 : 3, max: kind === 'wyrm' ? 7 : 6, tail: 20,
+      setup: (c) => toPhase(c, a.phase ?? 1),
+      start: (c) => c.g.dragon.debug.trigger(a.name),
+      done: (c, f) => f > 2 && (kind === 'wyrm' ? !c.g.dragon.brain?.action : c.g.dragon.mode !== 'act'),
+    };
+  }
+  if (kind !== 'duelist') return out;
+  out.idle = { what: 'his guard, standing (3 s)', dist: 3, max: 3.2, start: () => true, done: (c, f) => f >= 180, tail: 0 };
+  // his footwork with the AI on and no move chosen (brain.gapT held off): a walk in from 9 m, circling at 3 m
+  const foot = (dist, secs, what) => ({
+    what, dist, max: secs + 0.5, tail: 0,
+    start: (c) => { c.g.dragon.debug.setAI(true); hold(c); },
+    frame: (c) => hold(c),
+    done: (c, f) => {
+      if (f >= secs * 60) { c.g.dragon.debug.setAI(false); return true; }
+      return false;
+    },
+  });
+  out.walk = foot(9, 2.2, 'his approach from 9 m (the AI on, no move chosen)');
+  out.circle = foot(3, 3, 'circling in reach (the AI on, no move chosen)');
+  for (const k of Object.keys(d.brain?.C ?? {})) {
+    if (!REACTS.has(k)) continue;
+    out[`react:${k}`] = {
+      what: `his reaction clip '${k}'`, dist: 3, max: 4, tail: 20,
+      start: (c) => c.g.dragon.brain.startReact(k),
+      done: (c, f) => f > 2 && c.g.dragon.mode !== 'react',
+    };
+  }
+  return out;
+}
+const REACTS = new Set(['flinch', 'stagger', 'recoil', 'parried', 'guardHit', 'block', 'knockdown', 'broken', 'hurt', 'deflect', 'staggerHeavy']);
+const hold = (c) => {
+  const b = c.g.dragon.brain;
+  b.gapT = 1e9;
+  if (b.counter) b.counter.pending = false;
+};
+
+/** Put a duelist in phase / form n (the change not played, as the Lab's `_skipToPhase`) before a move of that phase. */
+function toPhase(c, n) {
+  const d = c.g.dragon;
+  if (!(n > (d.phase ?? 1))) return;
+  if (typeof d.debug?.setForm === 'function') d.debug.setForm(n);
+  else d.enterPhase?.(n);
+  c.T(30);
+}
+
+export const MOVES = { hero: { stage }, boss: { stage } };
+export const heroMoves = () => HERO;
+export const bossMoves = (d) => bossList(d);
