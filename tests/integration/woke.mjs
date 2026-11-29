@@ -1265,6 +1265,10 @@ async function scenarioRebuild() {
   const LS = await imp('src/entities/enemies/duelist/lookSwitch.js');
   const MM = await imp('src/entities/enemies/wokenOne/moves.js');
   const LK = await imp('src/entities/enemies/wokenOne/look.js');
+  // (the moves and figures this checks as built, under the reference pack's pose and look layer: that layer is
+  // ONEREF's, ADR-296 / ADR-295, his default since the owner's pick)
+  LS.setLook('oneRef', '0');
+  LS.setLook('oneRefMove', '0');
   assert(LS.PICKED?.oneBody === 'b' && !LS.PENDING.includes('oneBody'), '?oneBody= is the owner\'s pick, b, the open coat (PICKED, not PENDING; 2026-11-26)');
   // ---- the figure
   for (const v of ['a', 'b', 'c']) {
@@ -1439,6 +1443,8 @@ async function scenarioRebuild() {
     }
   } catch (e) { assert(false, `the rebuilt moves: ${e.stack}`); }
   LS.setLook('oneMoves', null);
+  LS.setLook('oneRef', null);
+  LS.setLook('oneRefMove', null);
 }
 
 // ================================================================== scenario: oneref (ADR-296: the reference pack)
@@ -2697,6 +2703,10 @@ function gunAudit(list = ['twoThunders', 'ironRain', 'ironLeap', 'closeIron', 't
 async function scenarioLine() {
   out('\n== scenario LINE (?oneMoves=b: straight blows on the line, kicks held straight, short blows that reach, the sweep, the guns) ==');
   const LS = await imp('src/entities/enemies/duelist/lookSwitch.js');
+  // (the moves and figures this checks as built, under the reference pack's pose and look layer: that layer is
+  // ONEREF's, ADR-296 / ADR-295, his default since the owner's pick)
+  LS.setLook('oneRef', '0');
+  LS.setLook('oneRefMove', '0');
   try {
     // the timings: b plays every move as a does
     const diff = [];
@@ -2764,6 +2774,8 @@ async function scenarioLine() {
     assert(false, `LINE: ${e.stack}`);
   }
   LS.setLook('oneMoves', null);
+  LS.setLook('oneRef', null);
+  LS.setLook('oneRefMove', null);
 }
 
 /** GUNFX (ADR-253): the redrawn shots and bolts (`?oneGunFx`, `?oneBoltFx`) draw without a bad number, on

@@ -23,7 +23,7 @@ import { BEHIND } from './poses.js';
 // the stagger and the reeling bigger (T2.5 / T2.6), the Bend arched further back (S3.4), the Stop's palm
 // out straighter (S1.2); in phase 1 gear 1 the left hand behind his back through all of them.
 
-const REF = { sink: 0.05, lean: 0.06, rear: 0.05, floor: -0.42, soft: -0.06 };
+const REF = { sink: 0.05, lean: 0.06, rear: 0.05, floor: -0.42, soft: -0.06, land: -0.32 }; // (land: -0.44 jolted the tornado's take-off, 537 mm/f²)
 /** The hand blows that land into the lunge. */
 const HANDS = new Set(['jab', 'cross', 'palm', 'double', 'backfist', 'hook', 'elbow', 'uppercut']);
 // (a key already lower than `floor` keeps its own height: a crouch is not pushed deeper)
@@ -53,10 +53,9 @@ function refKey(u, k, b, ctx) {
     const f = hit ? 1 : 0.5;
     if (k.bY != null) o.bY = sinkTo(k.bY, REF.sink * f);
     o.pitch = (k.pitch ?? 0) + REF.lean * f;
-    if (hit) {
-      o.rF = rearLong(k.rF, REF.rear);
-      o.lF = rearLong(k.lF, REF.rear);
-    }
+    // (the rear foot stays back through the follow: put back on the next key, it popped)
+    o.rF = rearLong(k.rF, REF.rear * f);
+    o.lF = rearLong(k.lF, REF.rear * f);
   }
   if (grounded && (b.blow === 'palm' || b.blow === 'double')) {
     // A1.5 / A1.6: the palm (or both) pushed out straight at his chest's height from an upright, long stance
@@ -66,7 +65,8 @@ function refKey(u, k, b, ctx) {
       const f = hit ? 1 : 0.85;
       // (ADR-295: into a real lunge, the lead knee bent over the foot, leaning into the push: upright with the
       // feet under him it read as a mannequin pushing a door)
-      Object.assign(o, { bY: Math.max(k.bY ?? 0, two ? -0.2 : -0.16), pitch: two ? 0.15 : 0.12, lF: [0.16, 0.44], rF: [-0.18, -0.42] });
+      Object.assign(o, { bY: Math.max(k.bY ?? 0, two ? -0.2 : -0.16), pitch: two ? 0.15 : 0.12 });
+      Object.assign(o, { lF: [0.16, 0.44], rF: [-0.18, -0.42] });
       o.rH = two ? [0.1, 0.04, 0.52 * f] : [0.06, 0.05, 0.55 * f];
       if (two) o.lH = [-0.1, 0.04, 0.52 * f];
     } else if (u >= 0.6) {
@@ -75,12 +75,13 @@ function refKey(u, k, b, ctx) {
       if (two) o.lH = [-0.08, 0.06, 0.12];
     }
   }
-  if (b.blow === 'front' && (hit || follow)) {
+  const kickUp = hit || (follow && u < 2 - 1e-6); // (ADR-295: the beat's last key as drawn: raised, the leg dropped into the next beat's windup, 838 mm/f²)
+  if (b.blow === 'front' && kickUp) {
     // A2.1: the snap kick to the head's height, the body leaning back over the support leg
     for (const f of ['rF', 'lF']) if (Array.isArray(k[f]) && k[f].length === 3 && k[f][1] > 0.4) o[f] = [k[f][0], k[f][1] + (hit ? 0.24 : 0.16), k[f][2]];
     o.pitch = (k.pitch ?? 0) - 0.08;
   }
-  if ((b.blow === 'round' || b.blow === 'side') && (hit || follow)) {
+  if ((b.blow === 'round' || b.blow === 'side') && kickUp) {
     // A2.2 / A2.3: the kick at the chest's height, not the hip's
     for (const f of ['rF', 'lF']) if (Array.isArray(k[f]) && k[f].length === 3 && k[f][1] > 0.4) o[f] = [k[f][0], k[f][1] + (hit ? 0.14 : 0.1), k[f][2]];
   }
@@ -136,7 +137,7 @@ function refKey(u, k, b, ctx) {
   const aero = AIR.has(b.blow) || (b.air && String(b.part ?? '').startsWith('knee') && b.dash);
   if (aero && u >= 2 - 1e-6) {
     // A3.x's return: he lands low and long (the lead leg bent, the rear one out behind), not half standing
-    o.bY = Math.min(k.bY ?? 0, -0.44);
+    o.bY = Math.min(k.bY ?? 0, REF.land);
     o.pitch = leanTo(k.pitch, 0.26);
     for (const f of ['rF', 'lF']) {
       const v = k[f];
@@ -145,7 +146,7 @@ function refKey(u, k, b, ctx) {
   }
   if (aero && u < (b.cock ?? 0.5) * 0.5 + 1e-6 && (b.blow === 'tornado' || b.blow === 'aerial' || b.blow === 'butterfly')) {
     // A3.1 / A3.2 / A3.4's anticipation: sunk deep into the lunge before the jump
-    o.bY = Math.min(k.bY ?? 0, -0.44);
+    o.bY = Math.min(k.bY ?? 0, REF.land);
     o.pitch = leanTo(k.pitch, 0.28);
   }
   if (aero && !AIR.has(b.blow) && u > (b.cock ?? 0.6) + 1e-6 && u <= 1 + 1e-6) {

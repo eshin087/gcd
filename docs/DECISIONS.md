@@ -8559,6 +8559,11 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
   awaits the owner, so the default game draws him as shipped.
 - **Kept:** the owner kept the fuller build and the looser poses (same day): `PICKED.oneRefBuild = 'a'`.
 - **Promoted:** the owner then made the reference look and motion his default ("Yes, make default"): `PICKED.oneRef =
-  'a'`, `PICKED.oneRefMove = 'a'`, out of PENDING; `?oneRef=0` / `?oneRefMove=0` draw him as before.
+  'a'`, `PICKED.oneRefMove = 'a'`, out of PENDING; `?oneRef=0` / `?oneRefMove=0` draw him as before. As the default, his
+  string audit (`woke.mjs` MOTIONFIX) measured the layer's pops: the front / round / side kick's raise held to its last
+  key dropped the leg into the next beat's windup (Long Lesson 838 mm/f², over the 700 bound), and the take-off
+  crouch (-0.44) jolted Sky Turns (537). The raise now ends at the follow (the last key as drawn), the crouch is
+  `REF.land` (-0.32), the lunge's rear foot stays back through the follow: 545 and 328 (323 / 328 on `oneMoves=0`,
+  under its 480). LINE and REBUILD check the moves and figures as built, under this layer, so they pin it off.
 - **Open:** at the game camera (about
   33 px tall) the jade seam is under a letter wide and does not show.
