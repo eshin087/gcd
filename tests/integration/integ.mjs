@@ -690,6 +690,10 @@ function steadyDefender(G) {
           stats.guards++;
         }
       }
+      // (the bot only guards: its presses keep the anti-mash wait from the release, the rule before ADR-299,
+      // so a re-press soon after letting go blocks as it did and never parries by accident, which sent the
+      // seeded fights another way; the player's own rule is checked by duel `parryrearm`)
+      if (g.player?.debug) g.player.debug.rearmFromUp = true;
       if (guardUntil > t) input.press(1);
       else if (guardUntil > 0) { guardUntil = -1; input.up(1); }
       return guardUntil > t;

@@ -1017,7 +1017,7 @@ a blue one reaches `DEFENSE.deathblow.close.reach` m (the first blow runs in). I
 `player:plunge` / `player:plungeHit`. The animator's clip `flurry` reads `player.flurryAnim`
 ({ pose: 'cut' | 'coil' | 'raise' | 'crouch' | 'flip', clip, u, air, k }): a flash cut plays one of
 the hero's own swing clips through its active frames. Lab / tests: `player.debug.flurry(strikes,
-art)`, `.streak(n)`, `.flurryArt`, `.noRiposte`.
+art)`, `.streak(n)`, `.flurryArt`, `.noRiposte`, `.rearmFromUp` (the anti-mash wait from the release, the rule before ADR-299: the tests' guard-only bots).
 **The shared streak, the riposte, weight** (ADR-094). `_streakUp()` is also called by `_parry` (not
 a bullet's), `_trade` and `_mikiri`. A parry whose hit says `last !== false` and `melee === true`
 (the attacker's word: the wyrm's `hitPlayer` and a duelist's both give them) arms `player.riposte`;

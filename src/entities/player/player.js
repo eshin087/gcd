@@ -357,6 +357,7 @@ export class Player {
       // hand, and a flurry of `strikes` blows on the boss now (`art`: for this one only)
       flurryArt: null,
       noRiposte: false, // true: a parried last blow is not answered with the riposte
+      rearmFromUp: false, // true: the anti-mash wait counts from the release, the rule before ADR-299 (the tests' guard-only bots)
       flurryAny: false, // true: every perfect dodge is answered with the flurry (DEFENSE.flurry.on 'any')
       streak: (n) => this._debugStreak(n),
       flurry: (strikes = 3, art = null) => this._debugFlurry(strikes, art),
@@ -1007,7 +1008,8 @@ export class Player {
     // successful deflect re-arms at once (Rb.chain), so a string can be deflected hit after hit even with
     // the guard held between blows; quick presses that parry nothing keep the wait, so mashing still fails.
     if (inp.actPressed('block')) {
-      if (Rb.chain || this.time - Rb.pressT >= DEFENSE.parryRearm) Rb.parryT = this.time;
+      const since = this.time - (this.debug.rearmFromUp ? Rb.upT : Rb.pressT);
+      if (Rb.chain || since >= DEFENSE.parryRearm) Rb.parryT = this.time;
       Rb.pressT = this.time;
       Rb.chain = false;
       Rb.held = true;
