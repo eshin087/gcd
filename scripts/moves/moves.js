@@ -67,13 +67,16 @@ const HERO = {
     frame: (c, f) => { if (f === 75) c.g.input.setVirtualAxis(0, 0); },
     done: (c, f) => f >= 75 && c.g.player.groundVel && Math.hypot(c.g.player.groundVel.x, c.g.player.groundVel.z) < 0.2,
   },
-  light1: chain(1, 1, 'light hit 1 of the shipped combo'),
-  light2: chain(2, 2, 'light hit 2 (after hit 1)'),
-  light3: chain(3, 3, 'light hit 3'),
-  light4: chain(4, 4, 'light hit 4'),
-  light5: chain(5, 5, 'hit 5, the ending slash'),
-  join12: chain(2, 1, 'the join: hit 1 into hit 2'),
-  join45: chain(5, 4, 'the join: hit 4 into the ending slash'),
+  // (the names of the shipped combo's hits, combo a, ADR-240 / ADR-292: shared with tests/integration/moveChecks.mjs)
+  hit1_drawCut: chain(1, 1, 'light hit 1 of the shipped combo: the draw cut'),
+  hit2_flatBackhand: chain(2, 2, 'light hit 2 (after hit 1): the flat backhand'),
+  hit3_risingSlash: chain(3, 3, 'light hit 3: the rising slash'),
+  hit4_straightThrust: chain(4, 4, 'light hit 4: the straight thrust'),
+  hit5_heavyCrush: chain(5, 5, 'hit 5, the ending slash: the two-handed falling cut'),
+  join1to2: chain(2, 1, 'the join: hit 1 into hit 2'),
+  join2to3: chain(3, 2, 'the join: hit 2 into hit 3'),
+  join3to4: chain(4, 3, 'the join: hit 3 into hit 4'),
+  join4to5: chain(5, 4, 'the join: hit 4 into the ending slash'),
   combo: chain(5, 1, 'the whole light combo, mashed'),
   heavy: {
     what: 'a heavy (tapped)', dist: 5, max: 3, tail: 16,
@@ -190,6 +193,17 @@ function toPhase(c, n) {
   c.T(30);
 }
 
+/** Other names the hero's moves answer to. */
+export const HERO_ALIAS = {
+  light1: 'hit1_drawCut', light2: 'hit2_flatBackhand', light3: 'hit3_risingSlash', light4: 'hit4_straightThrust', light5: 'hit5_heavyCrush',
+  ending: 'hit5_heavyCrush', join12: 'join1to2', join23: 'join2to3', join34: 'join3to4', join45: 'join4to5', hold: 'idle', single_drawCut: 'hit1_drawCut',
+};
+
 export const MOVES = { hero: { stage }, boss: { stage } };
-export const heroMoves = () => HERO;
+export const heroMoves = () => {
+  const out = { ...HERO };
+  for (const [a, k] of Object.entries(HERO_ALIAS)) out[a] = HERO[k];
+  return out;
+};
+export const heroNames = () => Object.keys(HERO);
 export const bossMoves = (d) => bossList(d);

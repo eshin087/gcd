@@ -9,7 +9,7 @@
 //
 // Every run of the same spec on the same code gives the same frames: the start is staged the same way
 // each time (positions set, the AI off, the aim pinned), and the page is reloaded per pass by the tool.
-import { MOVES, heroMoves, bossMoves } from './moves.js';
+import { MOVES, heroMoves, heroNames, bossMoves, HERO_ALIAS } from './moves.js';
 
 const g = window.__game;
 const THREE = g.THREE;
@@ -74,7 +74,8 @@ export function info() {
     level: g.level?.id ?? new URLSearchParams(location.search).get('level') ?? 'cinderwood',
     boss: d.name ?? d.constructor?.name,
     kind,
-    hero: Object.keys(heroMoves()),
+    hero: heroNames(),
+    heroAlias: HERO_ALIAS,
     moves: Object.keys(bossMoves(d)),
     abilities: abil.map((a) => ({ name: a.name, tell: a.tell, phase: a.phase, label: a.label })),
   };

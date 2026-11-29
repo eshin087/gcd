@@ -19,6 +19,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import url from 'node:url';
+import { HERO_ALIAS } from './moves.js';
 
 const TOOL = path.dirname(url.fileURLToPath(import.meta.url));
 const ROOT = path.resolve(TOOL, '..', '..');
@@ -330,8 +331,8 @@ export function makePlan(run, mv) {
 // ------------------------------------------------------------------ one move
 /** Capture one move into outDir (relative to the rig's output root). Returns its summary. */
 export async function captureMove(rig, o) {
-  const { root = ROOT, level, subject, move, out, query = '', sides = true, clip = true, dist, withMove } = o;
-  const spec = { subject, move, dist: dist != null ? Number(dist) : undefined, with: withMove };
+  const { root = ROOT, level, subject, out, query = '', sides = true, clip = true, dist, withMove } = o;
+  let move = o.move;
   const outDir = path.join(rig.outRoot, out);
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });
@@ -339,8 +340,10 @@ export async function captureMove(rig, o) {
   const log = (s) => process.stdout.write(s);
   log(`moves: ${subject === 'hero' ? 'hero' : level} ${move} → ${outDir}\n  pass 1 (data) ...`);
   await rig.load(root, level, query);
-  const meta = await rig.eval(`(() => { const M = window.__M; const i = M.info(); const mv = (${JSON.stringify(subject)} === 'hero' ? i.hero : i.moves).includes(${JSON.stringify(move)}); return { ...i, has: mv }; })()`);
-  if (!meta.has) throw new Error(`'${move}' is not a move of ${subject === 'hero' ? 'the hero' : meta.boss} on ${meta.level}; --list shows them`);
+  const meta = await rig.eval('window.__M.info()');
+  if (subject === 'hero') move = meta.heroAlias?.[move] ?? move;
+  if (!(subject === 'hero' ? meta.hero : meta.moves).includes(move)) throw new Error(`'${move}' is not a move of ${subject === 'hero' ? 'the hero' : meta.boss} on ${meta.level}; --list shows them`);
+  const spec = { subject, move, dist: dist != null ? Number(dist) : undefined, with: withMove };
   const mvMeta = await rig.eval(`import('/__moves/moves.js').then((m) => { const d = ${JSON.stringify(subject)} === 'hero' ? m.heroMoves()[${JSON.stringify(move)}] : m.bossMoves(window.__game.dragon)[${JSON.stringify(move)}]; return { what: d.what, focus: d.focus ?? null }; })`);
   const r1 = await rig.eval(`window.__M.take(${JSON.stringify(spec)})`);
   if (!r1.started) throw new Error(`the move did not start (${move}: busy, refused, or no blow to parry)`);
@@ -491,7 +494,7 @@ async function list(rig, actor, query) {
     if (!actor || actor === 'hero') {
       if (!out.hero) {
         out.hero = { moves: i.hero };
-        console.log(`hero (any level; --level ${lv} by default):\n  ${i.hero.join(' ')}\n`);
+        console.log(`hero (any level; --level ${lv} by default):\n  ${i.hero.join(' ')}\n  (also: ${Object.entries(i.heroAlias ?? {}).map(([a, k]) => `${a} = ${k}`).join(', ')})\n`);
       }
     }
     if (actor !== 'hero') {
@@ -562,7 +565,7 @@ async function main() {
     process.exit(2);
   }
   const { subject, level } = await resolveActor(a.actor, a.level);
-  const moves = a.move.split(',').map((m) => m.trim()).filter(Boolean);
+  const moves = a.move.split(',').map((m) => m.trim()).filter(Boolean).map((m) => (subject === 'hero' ? HERO_ALIAS[m] ?? m : m));
   if (a.out && moves.length > 1) throw new Error("--out names one move's folder; with several moves use --out-root");
   const outRoot = path.resolve(a.out ? path.dirname(path.resolve(a.out)) : a['out-root'] ?? path.join(ROOT, '.moves'));
   const opts = { level, subject, query: a.query ?? '', sides: !a.flags.has('no-sides'), clip: !a.flags.has('no-clip'), dist: a.dist, withMove: a.with, keepFrames: a.flags.has('keep-frames'), keepParts: a.flags.has('keep-parts') };
