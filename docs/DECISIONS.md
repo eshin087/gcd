@@ -8280,6 +8280,16 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
   thigh; anim.js now holds it to its own bound (cloth in the body 2.6 %).
 - **The owner's pick (same day):** "yes follow arms": `capeArms` is on by default for costume 11; `?capeArms=0` the cape
   fixed on the chest as before.
+- **Tenth pass (the owner: keep the liked version to revert to; then front robe panels under the belt, looser
+  trousers, a more layered cloak with deeper irregular tears and lower sections that separate a little, the worn grey
+  and the wind kept):** the liked version is the git tag `costume11-v9` (60fa284c). The front skirt pair became robe
+  panels (`mat` 'shirt', w [0.21, 0.22, 0.15], 0.58 m long, skew to an opening, slant, jag 0.002, `lagK` 0.3, `flutK`
+  0.1); the trousers 1.4 - 2 cm fuller. The cloak's points on springs again (gentler `g`), a little longer and more
+  uneven; REF11_UNDER back, hung from the middle sheet, kept from swinging in (in the strafe and the chain they took
+  15 frames into the body); a follower's `lagF` (anim.js: its lower half eased toward the turned swing, 9 / 16 per s).
+  To stay inside the bounds: the side panels' lower inward swing 0.15, the middle's lower half 0.40 m, the tear
+  points 5x3 cells, the mantle 24 columns. Measured: cloth in the body 2.8 %, the tips under the grass 6 frames (the
+  bound), 26.8k triangles (27k).
 
 ## ADR-292 — gcd's light combo polished: the cloak held calm, the left hand in sight, the ending slash on the sword's path, a chiburi and a prouder bearing (2026-11-28)
 

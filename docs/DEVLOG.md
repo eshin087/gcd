@@ -97,6 +97,11 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
   the owner); the upper back before and after. Checked: `looks` (cloth in the body 2.6 %), the full `npm test`.
 - **The owner picked the arm-following cape** ("yes follow arms"): on by default for costume 11, `?capeArms=0` fixed.
   Checked: `looks`, `presence`, the full `npm test`.
+- **Tenth pass (same day).** The liked version tagged `costume11-v9` (its preview deployment kept as a link). Front
+  robe panels, looser trousers, a more layered cloak (points on springs, under sections, `lagF`). Each addition went
+  over a bound first (27.2k triangles; the body 3.5 %; the tips under the grass 8 frames) and was pared back to fit.
+  Checked: `looks`, `presence`, the hero suites, the full `npm test`; rest views, gameplay-zoom stills and full-speed
+  run and turn takes beside the saved version. Open: the owner's verdict.
 
 ---
 

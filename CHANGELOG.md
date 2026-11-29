@@ -75,7 +75,12 @@ One hundred and forty-eight pieces of work since 0.4.0:
   its folds deeper from the shoulders down (a sheet's `foldUp`; the lower half's folds start as deep where they meet),
   its spring softer and trailing more, and the wave across the panels reaches it; the side panels keep their own bound
   on swinging in toward his legs. Cloth in the body 2.6 %. *Changed:* the shoulder cape follows the arms by default
-  (the owner's pick; `?capeArms=0` keeps it fixed on the chest).
+  (the owner's pick; `?capeArms=0` keeps it fixed on the chest). *Tenth pass (the version before it is kept: tag
+  `costume11-v9`):* long front robe panels under the belt over the trousers (the tunic's black, broad, narrowing to the
+  knee with the hem slanting up to an opening between the legs, clean edges, slow), looser trousers; the cloak more
+  layered: deeper, more uneven torn points on gentle springs of their own again, two sections under its middle (hung
+  from it) and the side panels' lower halves a little behind the middle's swing (a sheet's `lagF`), so the hem is not
+  one rigid sheet. Cloth in the body 2.8 %, 26.8k triangles.
 - **gcd's combo polished: a calm cloak, a visible left hand, slashes on the sword's path, a chiburi and a prouder bearing** (2026-11-28, ADR-292). *Fixed:* in the light chain's fifth hit the torn drape on gcd's left upper
   arm stood straight out from his shoulder as both hands took the grip (its pale torn points a wing at shoulder height
   from behind, at its swing limit every finisher); a sheet on an arm now hangs from the shoulder as that arm lifts or

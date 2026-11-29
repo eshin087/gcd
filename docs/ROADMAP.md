@@ -42,6 +42,8 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [x] Ninth pass: the upper cloak fuller, deeper folds, softer and moving
 - [x] The owner's call: the shoulder cape follows the arms by default (`?capeArms=0` fixed)
 - [ ] The owner's review of the guard hand (its fingers point ahead and palm down, not up)
+- [x] Tenth pass: front robe panels, looser trousers, a more layered cloak (the liked version tagged `costume11-v9`)
+- [ ] The owner's verdict on the tenth pass against `costume11-v9`
 - [ ] The owner's verdict on the preview; if picked, it becomes the default loadout
 ## M1.5 — Look pass from the v0.2 review
 - [x] Calm, world-anchored v0.1-style grass (no swimming ground)
