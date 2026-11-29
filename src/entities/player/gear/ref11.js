@@ -290,17 +290,17 @@ export const REF11_MANTLE = [
   { tear: 0.014, ph: 2, lobes: 6, side: 0.05, rings: [[1.33, 0.322, 0.214, -0.026, 0.1], [1.38, 0.302, 0.208, -0.024, 0.085], [1.43, 0.262, 0.205, -0.02, 0.07], [1.47, 0.215, 0.168, -0.01, 0.05], [1.52, 0.12, 0.1, 0, 0.034]] },
 ];
 
-/** A PREVIEW for the owner (2026-11-28: "show me a preview of what happens if we make the shoulder cape move with the
- *  arms"), `?capeArms=1` (`setCapeArms` for tests): the mantle's sides over each shoulder are cut off its middle (with
+/** The shoulder cape follows the arms (the owner, 2026-11-28, shown a preview: "yes follow arms"); `?capeArms=0` the
+ *  cape fixed on the chest as before (`setCapeArms` for tests): the mantle's sides over each shoulder are cut off its middle (with
  *  an overlap, the sides a hair outside it, so no seam opens) and hung on a joint at that shoulder that follows
  *  `k` of the arm's swing (model.js `follows`, anim.js): a raised arm lifts the cape over it instead of going through.
- *  Off by default. */
+ *  On by default. */
 export const CAPE_ARMS = { x: 0.1, lap: 0.05, k: 0.8, out: 1.012 };
 let capeArms = (() => {
   try {
-    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('capeArms') === '1';
+    return typeof location === 'undefined' || new URLSearchParams(location.search).get('capeArms') !== '0';
   } catch {
-    return false;
+    return true;
   }
 })();
 export const capeArmsOn = () => capeArms;
