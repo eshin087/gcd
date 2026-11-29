@@ -9132,6 +9132,12 @@ gcd's knees", the left glove "a triangle", the head "a bobble head".
   Tried and set aside (each behind the switch): `chord`, laid across the screen through the cut's middle (facing the
   camera it ran off the bottom of the picture); `tip`, the point's path moved aside (from the side it ended behind him).
 - *Piercing Gale (swings.js heavyThrust):* level at 6 degrees with `camLift` 14, as combo A's straight thrust.
+- *Whirling Tempest's pose (swings.js heavySpin; the owner: "something about the spin looks really unnatural ... make
+  it not look like hes breaking his back"):* measured per frame, the chest folded up to 18.5 degrees forward on the
+  hips (keys sx 0.2 - 0.32) over a 0.22 - 0.3 m crouch while twisted up to 24 degrees on them (sy -0.42) and leaning
+  into the turn (spinTurn). Now sx 0.07 - 0.1, sy a third smaller, the crouch 0.16 - 0.2 m, the hips turned a little
+  more, and the turn's drop and lean x 0.4 (the anim block's new `spinLean`; the light whirl keeps 1): the bend peaks
+  at about 6 degrees, the hips sit 13 cm higher at their lowest.
 - *The slam's impact (fx.js `slamShock`, SLAM_FX; `?slamFx=old` the crystals):* heat in the fire field printed as
   steel: two rings racing out over the floor, eight crack rays, a short white-hot flash, the flurry's white-steel
   letter dust. The 18 big 'A^V' sprites (up to 0.6 m) were also outside the house style.

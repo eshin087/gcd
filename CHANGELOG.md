@@ -13,7 +13,9 @@ One hundred and sixty pieces of work since 0.4.0:
   in the heavy's colours where the blade's point went on the screen (Whirling Tempest's three cuts are light-length and
   ring him). The charged cleave draws its line in front of where his dash stops, at the cut's angle, so it can never
   land behind him or behind a building. Every swing is read in his own frame (a dash or a lunge no longer lays its
-  travel into the cut). Piercing Gale is a level thrust (it rose 30 - 36 degrees at the sky). The slam's impact is a
+  travel into the cut). Piercing Gale is a level thrust (it rose 30 - 36 degrees at the sky). Whirling Tempest turns
+  from the hips with his back near upright (it folded 14 - 18 degrees forward over a deep crouch while twisted and
+  leaning into the turn: "like hes breaking his back"). The slam's impact is a
   white flash and two rings of small steel letters racing out over the floor, with cracks and letter dust, instead of
   the big 'A' crystals. Costume 11: boots to mid-shin (no knee plate), a closed gauntlet fist with a thumb and a dark
   wrist band (`?glove=paddle|bright|fist|...`), the head at 1.0 (1.08 for other outfits) and a hood 12 % slimmer over

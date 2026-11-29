@@ -1417,7 +1417,8 @@ follow-through runs into the return without a stop. `spinTurn` (the whirl) also 
 him into the turn and turns his head back toward the target, then ahead of the body (`SPIN_SPOT`);
 the hips run ahead of the turn and the chest trails it (`SPIN_LEAD`), and its momentum carries him
 ~14° past the full turn before he settles back (`SPIN_OV`, a damped spring let go at the turn's last
-speed; the feet pivot on their balls). The anim block's `spinFeet` picks the feet: `'carry'` (the
+speed; the feet pivot on their balls). The anim block's `spinLean` (default 1) scales the drop into the turn and the
+lean to its inside (Whirling Tempest 0.4, ADR-300). The anim block's `spinFeet` picks the feet: `'carry'` (the
 default: the stance spots carried round the root in two quick pivot steps) or `'hop'` (the whirls:
 each foot leaves the grass from where lungeFeet has it over `SPIN_HOP.up` of the turn and is
 carried round with the body, moving across it round its own side from the spot it left (`anim.hop
