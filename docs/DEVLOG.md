@@ -5,6 +5,17 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
+## 2026-11-28 — The parry press, rebased and shipped (ADR-299)
+
+**Owner:** why is #207 a draft, did another PR cover it, can it ship. **Found:** held for two reasons: it was stacked on
+#203 (merged since), and woke `pace` seed 99 phase 2 was red (4.08 s against 3.5 s). No other PR covered it: main still
+counted the anti-mash wait from the release (`Rb.upT`); #208 (one parry) changed the window, not the re-arm.
+**Changed:** the two commits rebased onto main; ADR-278 went to the swipe dodge, so this is ADR-299. The parry's
+sparks audit from the first branch is in #208's look note. **Verified:** duel `parryrearm` and `oneparry` green;
+woke `pace` all green (seed 99 P2 longest gap 1.85 s). **Next:** the parry's look pass (open since #208).
+
+---
+
 ## 2026-11-28 — Costume 11 for gcd, to try (ADR-291; `player/hero-ref11-anim`)
 
 **Owner:** dress gcd after "COSTUME REFERENCE / 11", the same look and vibe, to test separately.
@@ -656,7 +667,7 @@ to cancel it; the streak's flurry teleports gcd with no cue.
   `training` now reseeds it per situation, beside `Math.random`.
 - **Also on main, fixed here:** duel `parryfx`'s "ten in a row: at most 48 sparks" failed on main too (51): it
   reads the live hero's streak through `?parryGrow=a` (cap 104 from tier 1). It now asks for the base spit (`grow: '0'`).
-- **The parry press and the parry sparks:** a second PR (`fix/parry-press`, ADR-275).
+- **The parry press and the parry sparks:** a second PR (#207, ADR-299).
 - **One parry (ADR-279; `player/one-parry`, stacked on this PR):** asked the difference between a parry and a perfect
   parry (0 - 0.20 s vs 0.20 - 0.22 s early; only the perfect one pays posture x1.5, the counter cut, a returned shot,
   the deathblow's count and the freeze), the owner said keep one type. `?parry=one`, the default: every parry is

@@ -8965,3 +8965,24 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
   under its 480). LINE and REBUILD check the moves and figures as built, under this layer, so they pin it off.
 - **Open:** at the game camera (about
   33 px tall) the jade seam is under a letter wide and does not show.
+
+## ADR-299 — The parry press: the anti-mash wait counts from the press, so a released guard is free (2026-11-28)
+
+- **Context:** the owner: the parry seems not instant like the dodge, "i dont parry until my guard animation
+  completes". The check never waits for an animation: the press time is stored the instant it comes and the blow
+  reads it. The anti-mash rule did it: a press counted only once the button had been UP `parryRearm` (0.25 s). Sims
+  on the Ash Disciple: a single tap 0.03 - 0.21 s before the blow parried; a guard held and let go 0.3 / 0.2 /
+  0.12 s before, then a tap on time, took the full hit (holding on would have blocked it), and so did a second tap
+  0.2 s after an early one. The dodge has no such rule. Offered: release free (the recommendation), every press
+  counts, or a mash only plain. The owner picked release free.
+- **Decision:** the wait counts from the last PRESS (`rmb.pressT`), not the release; every press restarts it, and a
+  successful parry still re-arms at once (ADR-032). Holding the guard any length and letting go never makes the next
+  press wait. `parryRearm` stays 0.25 s: the option as offered said 0.12 s, but at 0.12 s a steady eight taps a
+  second would count every press, and a 0.22 s window per press would parry every blow.
+- **Consequences:** hold, release and tap on time parries; a second tap 0.2 s after one that parried nothing still
+  waits (0.3 s apart parries); a mash 0.1 s apart parries nothing. The tap's own hold no longer adds to the wait
+  (presses are a few frames more forgiving than before). Checked by duel `parryrearm`; the strings' minimum gap
+  (`minHitGap` 0.45 s) is unchanged.
+  - **Settled on the rebase:** on the first branch woke `pace` seed 99 phase 2 failed its longest-gap band
+    (4.08 s against 3.5 s: the bot's re-press perfect-parried his shots and sent them back). Rebased onto main after
+    Xin Yi's rebuild (ADR-296, ADR-298) and one blue rule (ADR-294) it passes: 1.85 s, every seed green.

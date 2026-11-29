@@ -1017,7 +1017,7 @@ a blue one reaches `DEFENSE.deathblow.close.reach` m (the first blow runs in). I
 `player:plunge` / `player:plungeHit`. The animator's clip `flurry` reads `player.flurryAnim`
 ({ pose: 'cut' | 'coil' | 'raise' | 'crouch' | 'flip', clip, u, air, k }): a flash cut plays one of
 the hero's own swing clips through its active frames. Lab / tests: `player.debug.flurry(strikes,
-art)`, `.streak(n)`, `.flurryArt`, `.noRiposte`.
+art)`, `.streak(n)`, `.flurryArt`, `.noRiposte`, `.rearmFromUp` (the anti-mash wait from the release, the rule before ADR-299: the tests' guard-only bots).
 **The shared streak, the riposte, weight** (ADR-094). `_streakUp()` is also called by `_parry` (not
 a bullet's), `_trade` and `_mikiri`. A parry whose hit says `last !== false` and `melee === true`
 (the attacker's word: the wyrm's `hitPlayer` and a duelist's both give them) arms `player.riposte`;
@@ -1058,8 +1058,9 @@ none missed calls `_break()`. Lab / tests: `dragon.debug.streak(n)`, `.flurry(n)
 recovery, `_tryExecution`) with the head within `DEFENSE.plunge.execRange` 9 m starts the same move
 at HANG with `execution: true` (`execDamage`, no slow-mo, no perfect-dodge events); the press is
 spent.
-**Parry and the deflect chain** (player side): an RMB press counts as a parry attempt only once RMB
-has been up `DEFENSE.parryRearm` (anti-mash), except right after a successful parry: `_parry` sets
+**Parry and the deflect chain** (player side): an RMB press counts as a parry attempt only
+`DEFENSE.parryRearm` after the press before it (`rmb.pressT`; anti-mash, every press restarts it; from
+the press, not the release, ADR-278), except right after a successful parry: `_parry` sets
 `rmb.chain`, so the next press counts as soon as RMB was released; every press clears it, so a whiffed
 press needs the full re-arm again (ADR-032). Parries ≤ `TUNE.deflectChainGap` (1.1 s) apart count up
 `deflect.n` (the blade snaps to alternating sides, the clash grows, `player:parry {chain}` raises
