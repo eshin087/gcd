@@ -809,7 +809,8 @@ export class SlashFx {
       if (v > hi) hi = v;
     }
     const mUp = Math.max(0, R + hi), mDn = Math.max(0, R - lo);
-    const m = Math.min(mUp, mDn), sgn = mUp <= mDn ? 1 : -1;
+    // (a hair past the edge: so the line drawn needs no more moving)
+    const m = Math.min(mUp, mDn) + 0.03 * R, sgn = mUp <= mDn ? 1 : -1;
     if (m <= SWEEP.nudge * R) {
       _sa.set((ax + nx * sgn * m) / asp, ay + ny * sgn * m, za).unproject(cam);
       _sb.set((bx + nx * sgn * m) / asp, by + ny * sgn * m, zb).unproject(cam);
@@ -830,7 +831,13 @@ export class SlashFx {
     const L = a.distanceTo(b);
     // (the end's part: past him, the way the sword went; the start's when it is more than twice as long)
     const endSide = 1 - t1 >= 0.5 * t0;
-    const t = endSide ? Math.min(1, t1 + 1 / N) : Math.max(0, t0 - 1 / N);
+    // (its start stepped out, along it, until it is clear by a hair: the samples are 1 / N apart)
+    let t = endSide ? Math.min(1, t1 + 1 / N) : Math.max(0, t0 - 1 / N);
+    for (let k = 0; k < 8; k++) {
+      const x = ax + ux * t, y = ay + uy * t;
+      if (dist(x, y, x, y) >= R * 1.03) break;
+      t = endSide ? Math.min(1, t + 0.25 / N) : Math.max(0, t - 0.25 / N);
+    }
     _pv.subVectors(b, a);
     _sa.copy(a).addScaledVector(_pv, t);
     _pv.normalize().multiplyScalar(L * (endSide ? 1 : -1));
