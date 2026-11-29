@@ -117,6 +117,8 @@ const TASKS = [
   ['records', ['tests/integration/records.mjs', '.', 'all'], {}, 1],
   ['autoq', ['tests/integration/autoq.mjs', '.', 'all'], {}, 1],
   ['bosshero', ['tests/integration/bosshero.mjs', '.'], {}, 3],
+  // every level's boss through its suite's `bossmotion` with the hard bars asserted, one suite at a time (ADR-302)
+  ['bossmotion', ['tests/integration/bossMotionAll.mjs', '.'], {}, 200],
   ['cost', ['tests/integration/cost.mjs', '.', 'all'], {}, 12],
   ['glyphcheck', ['tests/glyphcheck.mjs', '.'], {}, 1],
   ['changelogcheck', ['tests/changelogcheck.mjs', '.'], {}, 1],

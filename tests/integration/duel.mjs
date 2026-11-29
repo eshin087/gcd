@@ -6145,7 +6145,14 @@ async function scenarioParryRearm() {
   return G;
 }
 
+/** BOSSMOTION (opt-in; ADR-302): every move, the stand, the footwork, his reactions and the death on the rig (motionAudit.mjs). */
+async function scenarioBossMotion() {
+  const { bossMotion } = await import('./motionAudit.mjs');
+  await bossMotion({ THREE, imp, build, duel, place, run, DT, out, assert, boss: 'Shen Hui' });
+  return { counts: {}, payload: new Set() };
+}
 const SCENARIOS = {
+  bossmotion: scenarioBossMotion,
   motion: scenarioMotion,
   react: scenarioReact,
   strategy: scenarioStrategy,
@@ -6257,7 +6264,7 @@ const SCENARIOS = {
   }
 }
 const runs = [];
-const OPT_IN = new Set(['probe', 'strategy', 'bots', 'ranged', 'answer', 'audit']); // run only when named
+const OPT_IN = new Set(['probe', 'strategy', 'bots', 'ranged', 'answer', 'audit', 'bossmotion']); // run only when named
 // `all`, one scenario or a comma list; GCD_SKIP (a comma list) leaves scenarios out of `all`
 // (tests/run.mjs runs the long ones as processes of their own, so a new scenario lands in `all`)
 const SKIP = new Set((process.env.GCD_SKIP ?? '').split(',').map((s) => s.trim()).filter(Boolean));

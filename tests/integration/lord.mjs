@@ -2721,7 +2721,8 @@ async function scenarioFormAudit() {
   }
   if (process.env.GCD_AUDIT_JSON) fs.writeFileSync(process.env.GCD_AUDIT_JSON, JSON.stringify(rowsAll, null, 1));
 }
-const OPT_IN = { strategy: scenarioStrategy, probe: scenarioProbe, defend: scenarioDefend, audit: scenarioAudit, formaudit: scenarioFormAudit }; // run only when named
+// (BOSSMOTION, opt-in; ADR-302: every move, the stand, the footwork, his reactions and the death on the rig, motionAudit.mjs)
+const OPT_IN = { bossmotion: async () => { const { bossMotion } = await import('./motionAudit.mjs'); await bossMotion({ THREE, imp, build, duel, place, run, DT, out, assert, boss: 'the Starless Lord' }); }, strategy: scenarioStrategy, probe: scenarioProbe, defend: scenarioDefend, audit: scenarioAudit, formaudit: scenarioFormAudit }; // run only when named
 // `all`, one scenario or a comma list; GCD_SKIP (a comma list) leaves scenarios out of `all`
 // (tests/run.mjs runs the long ones as processes of their own, so a new scenario lands in `all`)
 const SKIP = new Set((process.env.GCD_SKIP ?? '').split(',').map((s) => s.trim()).filter(Boolean));

@@ -4112,7 +4112,8 @@ const S = {
   }
 }
 // --- tune (opt-in: run only when named)
-const OPT_IN = { shotcost: scenarioShotCost, picks: scenarioPicks, probe: scenarioProbe, defend: scenarioDefend, audit: scenarioAudit, auditfight: scenarioAuditFight, whiff: scenarioWhiff,
+// (BOSSMOTION, opt-in; ADR-302: every move, the stand, the footwork, his reactions and the death on the rig, motionAudit.mjs)
+const OPT_IN = { bossmotion: async () => { const { bossMotion } = await import('./motionAudit.mjs'); await bossMotion({ THREE, imp, build, duel, place, run, DT, out, assert, boss: 'Tian Lei' }); }, shotcost: scenarioShotCost, picks: scenarioPicks, probe: scenarioProbe, defend: scenarioDefend, audit: scenarioAudit, auditfight: scenarioAuditFight, whiff: scenarioWhiff,
   // (the bench, tests/integration/bench.mjs: the same mortal bots as veil.mjs)
   bench: async () => { const { benchScenario } = await import('./bench.mjs'); return benchScenario({ build, duel, run, TUNING, TELL, DT, THREE, out, mulberry32 }, 'asc'); } };
 // GCD_SKIP (a comma list) leaves scenarios out of `all` (tests/run.mjs runs the long ones as

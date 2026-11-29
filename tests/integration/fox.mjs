@@ -1963,7 +1963,9 @@ const S = {
   }
 }
 // (smoke is opt-in: a minute per phase of a fight, for a quick look)
-const OPT_IN = new Set(['smoke', 'cost', 'audit', 'anatomy']);
+// (BOSSMOTION, opt-in; ADR-302: every move, the stand, the footwork, his reactions and the death on the rig, motionAudit.mjs)
+S.bossmotion = async () => { const { bossMotion } = await import('./motionAudit.mjs'); await bossMotion({ THREE, imp, build, duel, place, run, DT, out, assert, boss: 'Wen Yao' }); };
+const OPT_IN = new Set(['bossmotion', 'smoke', 'cost', 'audit', 'anatomy']);
 const list = SCEN === 'all' ? Object.keys(S).filter((k) => !OPT_IN.has(k)) : SCEN.split(',');
 for (const k of list) {
   if (!S[k]) { out(`unknown scenario ${k}`); process.exit(2); }

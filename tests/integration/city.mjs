@@ -1923,7 +1923,9 @@ const S = {
 };
 // (the bench, tests/integration/bench.mjs: the same mortal bots as veil.mjs, opt-in)
 S.bench = async () => { const { benchScenario } = await import('./bench.mjs'); return benchScenario({ build, duel, run, TUNING, TELL, DT, THREE, out, mulberry32 }, 'city'); };
-const OPT_IN = new Set(['smoke', 'audit', 'bench']);
+// (BOSSMOTION, opt-in; ADR-302: every move, the stand, the footwork, his reactions and the death on the rig, motionAudit.mjs)
+S.bossmotion = async () => { const { bossMotion } = await import('./motionAudit.mjs'); await bossMotion({ THREE, imp, build, duel, place, run, DT, out, assert, boss: 'Halcyon' }); };
+const OPT_IN = new Set(['bossmotion', 'smoke', 'audit', 'bench']);
 // GCD_SKIP (a comma list) leaves scenarios out of `all` (tests/run.mjs runs pace and win as processes of their own)
 const SKIP = new Set((process.env.GCD_SKIP ?? '').split(',').map((x) => x.trim()).filter(Boolean));
 // (GCD_LOOK='halRef=a,halRefMove=a': look switches forced for the whole run, as asc.mjs; the audit reads it too)

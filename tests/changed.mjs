@@ -46,13 +46,14 @@ export const RULES = [
   // (suiteRule, before these rules); a test file no suite reads falls through to ALL
   [dir('tests/integration/life'), ['life']],
   [file('tests/cost-baseline.json'), ['cost']],
+  [file('tests/bossmotion-baseline.json'), ['bossmotion']],
   [file('tests/glyphcheck.mjs'), ['glyphcheck']],
   [file('tests/changelogcheck.mjs'), ['changelogcheck']],
   [/^tests\/(changed|changedcheck)\.mjs$/, ['changedcheck']],
 
   // one boss: his folder, his level, his set
   ...BOSSES.flatMap((b) => [
-    [dir(`src/entities/enemies/${b.enemy}`), [b.suite]],
+    [dir(`src/entities/enemies/${b.enemy}`), [b.suite, 'bossmotion']],
     [file(`src/levels/${b.level}.js`), [b.suite, 'world']],
     ...b.sets.map((s) => [file(`src/world/${s}.js`), [b.suite, 'world']]),
   ]),

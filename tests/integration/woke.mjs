@@ -3185,7 +3185,9 @@ const S = {
   herolike: scenarioHeroLike,
   scenes: scenarioScenes,
 };
-const OPT_IN = new Set(['smoke', 'cost', 'strategy', 'audit', 'guns', 'probe']);
+// (BOSSMOTION, opt-in; ADR-302: every move, the stand, the footwork, his reactions and the death on the rig, motionAudit.mjs)
+S.bossmotion = async () => { const { bossMotion } = await import('./motionAudit.mjs'); await bossMotion({ THREE, imp, build, duel, place, run, DT, out, assert, boss: 'Xin Yi' }); };
+const OPT_IN = new Set(['bossmotion', 'smoke', 'cost', 'strategy', 'audit', 'guns', 'probe']);
 const list = SCEN === 'all' ? Object.keys(S).filter((k) => !OPT_IN.has(k)) : SCEN.split(',');
 if (process.env.GCD_LOOKS) {
   const { setLook } = await imp('src/entities/enemies/duelist/lookSwitch.js');
