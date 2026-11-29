@@ -27,6 +27,10 @@ Not every "never" in this guide weighs the same. Before you let a line stop you,
   notes. They are starting points. When a measurement or a film says otherwise, the film wins: say which
   line you set aside and why.
 
+`COMBAT.md`, `STYLE.md` and `ARCHITECTURE.md` are sorted the same way, each with its own opening section,
+and add a fourth kind: **[contract]**, a cross-module API, event name or payload. A contract is yours to
+change, in one commit that updates the doc and every producer and consumer.
+
 **When a rule blocks a fix you believe in,** do not drop the fix and do not quietly work round the rule.
 Measure the problem, build the fix as an option behind a switch, film it before | after at the game camera,
 and tell the owner which rule it bends. A [hard] rule you raise; the other two kinds you may challenge.

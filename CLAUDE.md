@@ -34,12 +34,17 @@ Read this file first, every session.
    - `docs/COMBAT.md` — combat rules: attack tells, block / parry / perfect dodge, balance numbers.
    - `docs/ANIMATION.md` — how to animate poses, swings, boss beats and hit feel well: the research
      (timing, overlap, posing, tells, hit-stop, springs) turned into rules for this engine and the owner's
-     checklist. **Read it before animating anything.** Its rules carry their kind (ADR-303): `[hard]` is not
-     crossed; `[owner, date]` is a pick about one thing that a film may reopen; untagged lines are guidance.
-     A rule that blocks a fix is not a reason to drop the fix: build it as an option, film it, say which rule
-     it bends.
+     checklist. **Read it before animating anything.**
    - `docs/ROADMAP.md` — where the project is going; pick work from here when unsure.
    - `docs/DECISIONS.md` — architecture decision records (why things are the way they are).
+
+   **The rules in ARCHITECTURE, STYLE, COMBAT and ANIMATION carry their kind (ADR-303);** each doc opens with
+   how to read its own. `[hard]`: not crossed, only the owner changes it. `[contract]`: yours to change, in one
+   commit with the doc and every producer and consumer. `[owner, date: scope]`: a pick about one thing; it
+   binds that thing, not its neighbours, and a film may reopen it. Untagged: guidance, tuning or a description
+   of today's behaviour. A rule that blocks a fix is not a reason to drop the fix: build it as an option
+   behind a switch, film it, say which rule it bends. Record why a rejected thing failed, and correct the doc
+   in the same PR when a pick or a contract changes.
 3. `npm install` if `node_modules/` is missing.
 
 ## Commands
@@ -79,13 +84,14 @@ the cut) are on: `?chip=0` turns them off (ADR-132); `?cutStop=1` gives back the
 kind until the reset; ADR-177): `?marks=0` leaves today's cracks only; `?coolRubble=0|1` lays metal rubble orange or cold grey in any level (grey on the Crossing and Halcyon Plaza; ADR-243). Grass the sword cuts (the hero's
 blade mows what it passes low through, every floor mark tears the grass out in its shape; ADR-180):
 `?mow=0` leaves the grass as before. The grove's bamboo: `?bamboo=0|b` (a, the owner's pick: five kinds of cane mixed in clumps;
-0 = the grove before; ADR-151). The fire-and-forest pass (ADR-197; defaults first, none picked yet): `?incant=a|b`,
+0 = the grove before; ADR-151). The fire-and-forest pass (ADR-197; defaults first: the owner kept every default, 2026-11-25): `?incant=a|b`,
 `?incantInk=script|fire|blood`, `?drakeling=a|b`, `?serpent=a|b`, `?vortex=a|b`, `?forestEnd=a|b|c`,
 `?meteorSource=b|a|off`, `?wallSource=a|b|off`, `?crack=off`, `?fireTrail=off` (every fire trail as before). The living world (ADR-163): `?life=off|all|<pieces>` (a comma list of
 `wind, litter, steps, weather, creatures, air, arrival, answer`) and `?lifeK=0.25..2` its strength; ON by
 default (the owner's pick; `?life=off` turns it all off; Lab: WORLD → the 'life' rows and the layers' buttons).
-The attack sounds (cues only on blue / red blows, recorded where loaded; every boss's blade or fist
-through the air): `?sfx=old` plays the sounds before (a tick on every tell, all synth; Lab: the 'sfx' row).
+The attack sounds: the default plays the first synth sounds (a tick on every tell, all synth; the owner's
+"start from baseline", ADR-176); `?sfx=new` plays the recorded and designed ones (cues only on blue / red
+blows, every boss's blade or fist through the air; Lab: the 'sfx' row).
 The duelists' look switches (`?kindle=`, `?qi=`, `?ashLook=`, `?lordLook=`, `?floor=` ...; ADR-122): no
 parameter draws the owner's picks, `?looks=old` the looks before that pass, one switch its option
 (Lab: LOOKS); the table is STYLE.md → "The look switches". In the dev server: append `?lab` to the URL (or press **F1**) for the **Lab** — trigger any boss

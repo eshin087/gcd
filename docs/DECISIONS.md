@@ -9077,5 +9077,29 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
   owner reverses is corrected in the guide in the same PR.
 - **Consequences:** the two stale lines are corrected, each owner's pick names its date and its scope, and the
   motion audit's brief was widened (it first answers whether the stiffness is in the shared engine, and may propose
-  an engine-level fix on film). Only `ANIMATION.md` is tagged; `COMBAT.md`, `STYLE.md` and `ARCHITECTURE.md` hold
-  over 500 more "never / must / always" lines and are not sorted. Nothing in the game changes.
+  an engine-level fix on film). Nothing in the game changes.
+- **Extended the same day (the owner: "do the same sorting for combat.md, style.md and architecture.md"):** each
+  of the three opens with how to read its own rules, and a fourth kind is named, **[contract]**: a cross-module
+  API, event name, payload or frame order, which any agent MAY change in one commit with the doc and every producer
+  and consumer. It is the untagged default of `ARCHITECTURE.md` (15 [hard] and 33 [owner] tags there; about 250
+  hard-worded lines stay ordinary contracts). `COMBAT.md`: 27 [hard], 3 [contract], 69 [owner]. `STYLE.md`: 28
+  [hard] (the house style for anything new is hard: only the owner reopens it), 9 [contract], 51 [owner]. A whole
+  section of one kind carries one *Kind:* line under its heading. A sentence that DESCRIBES today's behaviour ("he
+  never leaves the ring") is left untagged on purpose: it is not a rule against changing it. An [owner] tag with no
+  date found carries none; no date was invented.
+- **Stale lines found by checking every tagged default against `src/`, and corrected (26):** in `ARCHITECTURE.md`
+  the hero's default outfit (costume 11, `GAME_LOOK`), the run's free arm (`a`, not `e`) and sword carry (`g2`, not
+  `trail`), Tian Lei's look and print (`e` / `b`); in `STYLE.md` the hero's slash (the straight line), the
+  background rule's missing blackout exception (twice), three switches listed as "awaiting" that are picked
+  (`?oneRef`, `?halRef`, `?halRefMove`), Lu Wusheng's print (`a`, not `2`), the time rip (`strip`), Wen Yao's drawn
+  look (`h1`), ADR-197's looks (the defaults kept, 2026-11-25), and a v0.3 "never fill every cell" that contradicted
+  house-style rule 5; in `COMBAT.md` the blue glint (the small blue cross, `?blueTell=a`, in the prose and the tell
+  table), the counter of a blue flare blow (the wyrm's only: a duelist's parried blue blow starts the deathblow,
+  ADR-294, in three places) and the blade lock's perfect window (0.20 s); in `CLAUDE.md` the attack sounds (synth is
+  the default, `?sfx=new` the recordings) and ADR-197's "none picked yet".
+- **Known stale, not corrected** (each needs more than a line): STYLE's hero description block (it predates costume
+  11 and the dark blade; marked as history) and a garbled paragraph under the look-switch table; COMBAT's "One
+  design for every boss (ADR-113)" bullet (the red blaze and the duelists' red floor ring, superseded by the flare),
+  the sharp perfect parry's gold-mark details, and two "perfect within 0.08 s" lines about a bullet's return
+  (`bullets.js` has its own 0.05 / 0.08 s lead: not verified either way); ARCHITECTURE's Lab row listing
+  `ascLook` a / c / d without `e`.

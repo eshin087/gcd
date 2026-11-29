@@ -5,6 +5,21 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
+## 2026-11-29 — COMBAT, STYLE and ARCHITECTURE sorted by rule kind; 26 stale lines corrected (ADR-303; `docs/rule-kinds`)
+
+**Owner:** "do the same sorting for combat.md, style.md and architecture.md". **Changed:** each doc opens with how
+to read its rules; [hard], [owner, date: scope] and a new [contract] kind (changeable, in one commit with every
+producer and consumer: ARCHITECTURE's untagged default) are tagged inline or by one *Kind:* line under a heading
+(COMBAT 27 / 3 / 69, STYLE 28 / 9 / 51, ARCHITECTURE 15 hard and 33 owner). Descriptions of today's behaviour stay
+untagged on purpose. Every tagged line naming a default or a switch was checked against `src/`: 26 lines were stale
+and are corrected (the list is in ADR-303), two of them in CLAUDE.md (the attack sounds' default is synth,
+`?sfx=new` the recordings; ADR-197's looks: the defaults kept). CLAUDE.md's checklist says how to read the tags.
+**Verified:** no heading changed, the event catalogue parses to the same 106 names as on `main`, glyphcheck,
+changelogcheck and changedcheck green (CI passes a docs-only PR without running them). Three Opus agents did the
+sorting, one file each; the lead checked each stale fix's evidence. **Open:** the stale spots that need a rewrite,
+listed in ADR-303 (STYLE's hero description, COMBAT's ADR-113 bullet and the bullet return's window, a garbled
+paragraph under the look switches); six owner tags have no date.
+
 ## 2026-11-29 — The animation guide's rules carry their kind (ADR-303; `docs/animation-rule-kinds`)
 
 **Owner:** can the docs (ANIMATION.md and the like) lock agents out of ever finding or fixing a motion problem.
