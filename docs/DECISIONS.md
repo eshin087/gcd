@@ -9054,3 +9054,28 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
   - **Settled on the rebase:** on the first branch woke `pace` seed 99 phase 2 failed its longest-gap band
     (4.08 s against 3.5 s: the bot's re-press perfect-parried his shots and sent them back). Rebased onto main after
     Xin Yi's rebuild (ADR-296, ADR-298) and one blue rule (ADR-294) it passes: 1.85 s, every seed green.
+
+## ADR-303 — The animation guide's rules carry their kind: hard, the owner's pick, or guidance (2026-11-29)
+
+- **Context:** the owner asked whether docs such as `ANIMATION.md` can lock agents out of ever finding or fixing a
+  motion problem. Read against `main`, yes: (1) the guide was written once (2026-11-26) and two lines of its owner's
+  checklist were already wrong: "the curved arc trail is kept" (the straight slash has been the default since the
+  same day) and "the background never changes colour" (the owner asked for the blackout, ADR-271); (2) a fairness
+  floor, a published animator's number and one taste call from one film were all written as "never" / "must", so an
+  agent could not tell which it may question; (3) a rejected attempt was recorded as a ban with no reason, and a
+  diagnosis went with it (the sword arm keyed as three unrelated curves, from closed PR 166); (4) the same day's
+  brief for the boss motion audit told it to keep every move's design and repair joints, which steers away from a
+  shared cause. (ADR-300 to ADR-302 are taken by the three boss sessions running the same day.)
+- **Decision:** every rule in `ANIMATION.md` is one of three kinds, stated at its top. **[hard]**: protects the game
+  or the player's trust (the timing floors, one cue one meaning, the hit matching the picture, never freeze the
+  frame); not crossed, raised with the owner. **[owner, date: what it was about]**: a pick made on a film about one
+  thing; it binds that thing as the default, not its neighbours, and a new idea on film may reopen it. **Untagged**:
+  guidance from sources and working notes; a measurement or a film overrules it. A rule that blocks a fix is not
+  dropped or worked round: the fix is measured, built as an option behind a switch, filmed, and the owner told which
+  rule it bends. "Change only what the owner named" limits what ships as the default, not diagnosis. A rejection
+  is recorded with WHY it failed; findings that outlive their attempt are kept under "Diagnoses on file". A pick the
+  owner reverses is corrected in the guide in the same PR.
+- **Consequences:** the two stale lines are corrected, each owner's pick names its date and its scope, and the
+  motion audit's brief was widened (it first answers whether the stiffness is in the shared engine, and may propose
+  an engine-level fix on film). Only `ANIMATION.md` is tagged; `COMBAT.md`, `STYLE.md` and `ARCHITECTURE.md` hold
+  over 500 more "never / must / always" lines and are not sorted. Nothing in the game changes.

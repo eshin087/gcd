@@ -12,10 +12,48 @@ whip, the free hand).
 
 ---
 
+## How to read the rules here: three kinds (ADR-303)
+
+Not every "never" in this guide weighs the same. Before you let a line stop you, check which kind it is.
+
+- **[hard]** A rule that protects the game or the player's trust: the fairness floors, one cue one
+  meaning, the hit matching the picture, never freezing the frame, hit frames that tests hold. Do not cross
+  it. If it is in your way, tell the owner; only they change it.
+- **[owner, date: what it was about]** A pick the owner made, on a film, about one thing, on one day. It
+  binds THAT thing as the default. It is not a ban on the idea next to it, and it is not forever: taste
+  moves, and several of these have already been reversed by the owner. A new idea shown on film may reopen
+  one.
+- **Everything untagged is guidance.** Numbers and advice from published sources, and our own working
+  notes. They are starting points. When a measurement or a film says otherwise, the film wins: say which
+  line you set aside and why.
+
+**When a rule blocks a fix you believe in,** do not drop the fix and do not quietly work round the rule.
+Measure the problem, build the fix as an option behind a switch, film it before | after at the game camera,
+and tell the owner which rule it bends. A [hard] rule you raise; the other two kinds you may challenge.
+
+**Look for the cause, not only the symptom.** "Change only what the owner named" is about what ships as the
+default. It does not stop you from finding out why the named thing looks wrong. If a stiff move comes from
+how poses are blended, from a joint the rig does not have, or from how the clip is keyed, say so with
+numbers and offer the root fix as an option, beside the narrow fix that was asked for.
+
+**When something is turned down, write down WHY, not only that it was.** "Rejected" with no diagnosis
+turns into "never try this again", and the next session cannot tell a bad idea from a bad first attempt.
+Keep the finding even when its film is scrapped (see "Diagnoses on file" in section 3).
+
+**Keep this guide true.** When the owner reverses a pick, change the line here in the same PR. A stale
+rule is worse than no rule: on 2026-11-29 this guide still said the curved slash trail was kept and that the
+background never changes colour, days after the owner had replaced the first and asked for the second.
+
+---
+
 ## 0. Why copying reference footage failed (ours)
 
-Four tries at animating from reference films (2026-11, ADR-236) all came back "stiff" or "meh", and the
-owner scrapped the approach. Do not bring it back unless the owner asks. The research explains why it fails:
+**[owner, 2026-11-26 and 2026-11-27: animating by copying footage]** Four tries at animating from
+reference films (2026-11, ADR-236) all came back "stiff" or "meh", and the owner scrapped the approach. Do
+not bring it back unless the owner asks. What this binds: tracking, fitting or keying poses FROM a film.
+What it does not bind: the owner sending a film to show an effect or a feel they want (they did on
+2026-11-27, for the blackout and the red trails), or the principles below, which come from the same craft.
+The research explains why copying fails:
 
 - **Copying gives every joint the same timing.** Frame-by-frame poses carry the source's timing evenly. They
   lose the hand-keyed breakdown, the eases that favour the ends, and the holds. Those are exactly what make
@@ -48,10 +86,12 @@ So: **author poses by hand, for our camera, and judge them on films of our own g
 6. **Film it at the game camera, at full speed, in a loop.** Also check it from all four sides and close up
    (section 8). Measure, don't eyeball (arm snaps, hand speed, pops).
 7. **Show the owner one narrow change at a time**, on film at the game camera, against what ships today. A
-   taste call gets 2–3 graded options, not one. **(ours)**
+   taste call gets 2–3 graded options, not one. **[owner, 2026-11-23: how they review]**
 
-Change only what the owner named. A pass that "improves" everything at once loses what already worked
-**(ours: the attack-pace and combo history)**.
+**[owner, 2026-11-26 to 2026-11-28: the hero's attacks]** Change only what the owner named. A pass that
+"improves" everything at once loses what already worked (the attack-pace and combo history). This is about
+what becomes the default. It is not a limit on diagnosis: if what they named has a cause somewhere else,
+report it and show the root fix as an option (see "How to read the rules here").
 
 ---
 
@@ -93,7 +133,7 @@ faster than over 5 (Cooper).
 
 Heavier weapons get longer holds on the anticipation and the follow-through, not a slower strike.
 
-**The owner's pace (ours):** 0.25 s per light hit was too fast and 0.42 s too slow. Combo A ships with a
+**The owner's pace [owner, 2026-11: the hero's light chain]:** 0.25 s per light hit was too fast and 0.42 s too slow. Combo A ships with a
 ~0.09–0.10 s windup, ~0.1 s active, ~0.28 s recovery. Try a pace in the Lab (the `atk` slider) before you
 change it.
 
@@ -102,7 +142,19 @@ change it.
 ## 3. Overlap: what fixes "stiff"
 
 The owner's word "stiff" means **joints that don't change**, or **every part starting and stopping
-together** **(ours)**.
+together**. That is OUR reading of their word, not their definition: they have also said "weird stiff
+angles" of the bosses (2026-11-29), which may be joints bent the wrong way, limbs locked straight, or
+snaps. Check your reading against their eye early, with a film of what you think they mean.
+
+**Diagnoses on file** (findings that outlived the attempt they came from; re-measure before you rely on one):
+
+- *The hero's sword arm.* A closed PR (166, 2026-11-26) reported that the swing clips key the grip, the
+  blade and the elbow as three unrelated curves, so the wrist takes whatever angle is left over, which reads
+  as a stiff arm. The attempt built on it (a joint-posed arm) was closed for how it looked; the finding was
+  never disproved and is not fixed on `main`. Not verified since.
+- *Stiffness on many bosses at once* (asked 2026-11-29) points at something shared before it points at
+  single moves: how the duelist engine blends between pose keys, whether anything staggers the joints, what
+  the rig cannot do. The boss motion audit (ADR-302) is measuring this.
 
 - **Successive breaking of joints.** Motion unrolls as a wave through the chain: hips → chest → upper arm →
   forearm → hand → blade. Juniors start and stop every part at once, which is the classic stiff look
@@ -138,7 +190,7 @@ together** **(ours)**.
   for the legs to reach planted feet (`HOLD_REACH`, the toe drag).
 - **Contrapposto.** Hips turned against shoulders reads as weight.
 - **No twinning.** Never mirror both arms or both legs, and stagger their timing. For the free hand:
-  **(ours, the owner)** it must not flail, go rigid, or park on the hip. It answers the blade: gather and
+  **[owner, 2026-11-26: the hero's free hand]** it must not flail, go rigid, or park on the hip. It answers the blade: gather and
   split, opposition, out of the blade's path, arms in through turns and out as the brake, the fingers
   leading the point (`swings.js` free-hand notes; `offHand.js`).
 - **Character and weapon are one shape.** Plan the blade's path with the body's, not after it (Moss 2).
@@ -179,13 +231,16 @@ together** **(ours)**.
   of them needs a longer readable windup (Claypool; Nottingham).
 - For Honor's floor: ~300 ms of indicator on a 400 ms attack, ~200 ms to react. 233 ms was "hard to react
   to".
-- **Our floor (ours, COMBAT.md):** windups ≥ 0.7 s in phase 1, hits of a string ≥ 0.45 s apart, the timing
-  cue 0.35 s before impact. These rules win over any number above.
+- **Our floor [hard] (COMBAT.md):** windups ≥ 0.7 s in phase 1, hits of a string ≥ 0.45 s apart, the timing
+  cue 0.35 s before impact. These rules win over any number above. (One boss holds an exception the owner
+  picked on film: Wen Yao's 0.42 s windups, ADR-249. An exception is the owner's to give, per boss.)
 
 **Fairness.**
 
-- **One cue, one meaning, always** (Game Developer ARPG readability).
-- **The hitbox matches the visual**: a tell that looks more dodgeable than it is breaks trust (Riot).
+- **[hard] One cue, one meaning, always** (Game Developer ARPG readability). A flare shown is always
+  followed by its blow.
+- **[hard] The hitbox matches the visual**: a tell that looks more dodgeable than it is breaks trust (Riot),
+  and so does a blow that lands while its drawn weapon is short of the hero (ADR-259, ADR-300).
 - **A delayed attack is fair only if the delay is always the same** and the telegraph is clear (the Elden
   Ring meme).
 - **Use several cues at once**: pose, sound, the fire field. Players learn rhythm by ear (DS3; Sekiro's
@@ -242,8 +297,12 @@ together** **(ours)**.
 - The shake is trauma² (or ³), driven by Perlin noise, not random jitter.
 - Scale it with the blow, and shake along the force (Nijman, "The Art of Screenshake").
 
-**Effects stay at the blade (ours, the owner).** Sparks and marks go at the contact. The background never
-changes colour. One idea at a time, shown big.
+**Effects stay at the blade [owner, 2026-11-23: a single perfect parry or perfect dodge].** Sparks and
+marks go at the contact, and for those two moments the background does not change colour. One idea at a
+time, shown big. This pick was about those moments, not about the screen in general: the owner has since
+ASKED for the whole picture to go dark through a black blow's charge (the blackout, ADR-271, 2026-11-27,
+the default: `BLACK_DEFAULT` in `combat/blackout.js`), and the flurry keeps its cold cast. Do not read
+"never the background" into a new moment; show it on film and ask.
 
 ---
 
@@ -268,8 +327,11 @@ changes colour. One idea at a time, shown big.
   Dota grades its heroes darkest at the feet and lightest at the head (Dota character art guide; Riot).
 - **With few frames, effects carry the motion.** Dead Cells' effects carry much of the movement and impact.
   Riot treats clarity as one bucket that animation, VFX and sound share. Keep the slash trail on the strike
-  only, gated by blade speed, with the impact at the contact point along the cut. Our curved arc trail is
-  the owner's pick **(ours)**.
+  only, gated by blade speed, with the impact at the contact point along the cut. **[owner, 2026-11-26: the
+  hero's slash]** The hero's cut draws ONE STRAIGHT LINE that hangs for a moment (`player/slashFx.js`,
+  `'line'` the default); the owner replaced the curved crescent with it (`?slash=arc` draws the crescent as
+  before). On the deathblow combo they also turned down big blade arcs as distracting (2026-11-27). Both
+  picks are about the hero's own cuts; a boss's trails are their own (the red trails, ADR-271).
 - **One smear frame is usually enough**, on the strike only, never on the anticipation or recovery
   (Slynyrd 9).
 - **Expect thin parts to flicker.** Thin limbs and blades will pop letter to letter. Dead Cells lived with
@@ -315,7 +377,7 @@ responsiveness into the physics first, with poses on top.
   - Clamp `dt`.
   - Spring in the parent's space, so the body's own motion is not fed in twice.
   - Ignore tiny targets: a lean under 0.5° is noise.
-- **Never allocate per frame** (CLAUDE.md). Springs keep their state in preallocated arrays, as `anim.js`'s
+- **[hard] Never allocate per frame** (CLAUDE.md). Springs keep their state in preallocated arrays, as `anim.js`'s
   do.
 
 ### 7.2 Interpolating rotations
@@ -363,8 +425,8 @@ responsiveness into the physics first, with poses on top.
 - **Elbow and knee flips.** A bend axis from `cross(hip→heel, hip→knee)` is unstable when the limb is nearly
   straight. Use a stable pole (`rp` / `lp` in `swings.js`, or the joint's forward axis), and keep a few
   degrees of bend.
-- **Clamp the reach.** Keep it to `[ε, L1 + L2 − ε]`, and clamp every `acos` input to [−1, 1]. NaN freezes
-  the frame (CLAUDE.md).
+- **[hard] Clamp the reach.** Keep it to `[ε, L1 + L2 − ε]`, and clamp every `acos` input to [−1, 1]. NaN
+  freezes the frame (CLAUDE.md).
 - **Hands on the weapon.** Solve the sword hand, then put the free hand on a socket on the grip (`two`,
   `offAt`). When it's out of reach, move the weapon or the chest, never stretch the arm.
 
@@ -392,17 +454,29 @@ responsiveness into the physics first, with poses on top.
 
 ### The owner's checklist (ours)
 
+The kinds are those of "How to read the rules here". An [owner] line is their pick as it stands today, for
+the thing named; check `main` and the latest ADRs before you lean on one.
+
 - [ ] Every joint changes through the move; nothing starts and stops together.
-- [ ] The free hand answers the blade: it doesn't flail, go rigid, or park on the hip.
-- [ ] No twirls or flourishes the owner didn't ask for.
+- [ ] **[owner: the hero]** The free hand answers the blade: it doesn't flail, go rigid, or park on the hip.
+- [ ] **[owner: the hero]** No twirls or flourishes the owner didn't ask for.
 - [ ] Cuts are diagonals at the game camera, not upright bars.
-- [ ] The pace sits between 0.25 s (too fast) and 0.42 s (too slow) per light hit, unless the owner moved it.
-- [ ] The curved arc trail is kept; effects stay at the blade; the background never changes colour.
-- [ ] Defensive play is never punished by the animation (a guard that drops, a dodge that can't be
-      cancelled).
-- [ ] A boss's tell reads at the game camera inside COMBAT.md's windows; one cue, one meaning.
+- [ ] **[owner: the hero's light chain]** The pace sits between 0.25 s (too fast) and 0.42 s (too slow) per
+      light hit, unless the owner moved it.
+- [ ] **[owner: the hero's slash; a single perfect parry or dodge]** The hero's cut draws the straight line
+      (`?slash=arc` is the old crescent); effects sit at the contact; a single perfect parry or dodge does
+      not change the background. The blackout on a black blow is the owner's own request.
+- [ ] **[owner, 2026-11-14]** Defensive play is never punished by the animation (a guard that drops, a
+      dodge that can't be cancelled).
+- [ ] **[hard]** A boss's tell reads at the game camera inside COMBAT.md's windows; one cue, one meaning;
+      the blow lands where it is drawn.
+- [ ] **[hard]** Nothing per frame throws, allocates heavily or makes a NaN.
 - [ ] Shown on film at the game camera, one narrow change, 2–3 options for a taste call; the default is
       what the owner tried and approved.
+- [ ] If a rule in this guide stopped you from fixing something, the report says which rule, and a film of
+      the fix as an option is attached.
+- [ ] If the owner turned something down, the report says why it failed, and this guide was updated where
+      a pick changed.
 
 ---
 

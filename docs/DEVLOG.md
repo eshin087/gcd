@@ -5,6 +5,20 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
+## 2026-11-29 — The animation guide's rules carry their kind (ADR-303; `docs/animation-rule-kinds`)
+
+**Owner:** can the docs (ANIMATION.md and the like) lock agents out of ever finding or fixing a motion problem.
+**Found:** yes. ANIMATION.md was never edited after 2026-11-26 and two checklist lines were wrong on `main` ("the
+curved arc trail is kept": the straight slash is the default; "the background never changes colour": the blackout,
+ADR-271); every rule read equally hard; rejections were recorded without the reason, and one diagnosis (the sword
+arm keyed as three unrelated curves, closed PR 166) was lost with its attempt; the motion audit's brief of the same
+day limited it to repairing joints. **Changed:** ANIMATION.md opens with the three kinds ([hard], [owner, date:
+scope], untagged guidance), what to do when a rule blocks a fix, and "write down why"; each owner's pick is tagged
+with its date and scope; the stale lines are corrected; "Diagnoses on file" keeps the two open findings; the
+checklist gained two lines; CLAUDE.md's pointer says so. The motion audit session was told to look for a shared
+cause first. Docs only. **Next:** the same sorting for COMBAT.md, STYLE.md and ARCHITECTURE.md if the owner wants
+it (500+ hard-worded lines, not done); the sword-arm finding re-measured.
+
 ## 2026-11-29 — GEMINI.md: the guest rules, trimmed and committed
 
 **Owner:** does GEMINI.md restrict Gemini / Antigravity, and is it needed when every change goes through a PR.

@@ -34,7 +34,10 @@ Read this file first, every session.
    - `docs/COMBAT.md` — combat rules: attack tells, block / parry / perfect dodge, balance numbers.
    - `docs/ANIMATION.md` — how to animate poses, swings, boss beats and hit feel well: the research
      (timing, overlap, posing, tells, hit-stop, springs) turned into rules for this engine and the owner's
-     checklist. **Read it before animating anything.**
+     checklist. **Read it before animating anything.** Its rules carry their kind (ADR-303): `[hard]` is not
+     crossed; `[owner, date]` is a pick about one thing that a film may reopen; untagged lines are guidance.
+     A rule that blocks a fix is not a reason to drop the fix: build it as an option, film it, say which rule
+     it bends.
    - `docs/ROADMAP.md` — where the project is going; pick work from here when unsure.
    - `docs/DECISIONS.md` — architecture decision records (why things are the way they are).
 3. `npm install` if `node_modules/` is missing.
