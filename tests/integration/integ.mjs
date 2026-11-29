@@ -6641,7 +6641,8 @@ async function scenarioHeroPolish() {
           if (look === 'heavy') farH = Math.max(farH, best);
           else far = Math.max(far, best);
           // (never over him on the screen: the line as drawn needs no more moving off his body, slashFx _clear)
-          if (place === 'sweep' && SL.SWEEP.body > 0 && G.game.camera?.matrixWorld) {
+          // (a thrust's streak lies beside its blade, which may cross him: not held to it)
+          if (place === 'sweep' && SL.SWEEP.body > 0 && !th && G.game.camera?.matrixWorld) {
             const A = { x: ax, y: ay, z: az }, B = { x: bx, y: by, z: bz };
             const va = new p.rig.sword.position.constructor(ax, ay, az), vb = new p.rig.sword.position.constructor(bx, by, bz);
             const ahead = p.slashFx.ahead;
