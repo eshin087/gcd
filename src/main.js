@@ -348,7 +348,10 @@ async function boot() {
       // (U.uBossHero.x), outlined at his line width (uBossLike.z)
       const hp = heroPrint(level.id);
       pipeline.asciiMat?.uniforms?.uBossLike?.value.set(on, on, on && hp.lines ? 1 : 0, 0);
-      U.uBossHero.value.set(on ? hp.shade : 0, 0, 0, 0);
+      // (a kit may keep his cloth's own dark fill instead of the lift, and ask for the shading: `kit.printOwn`,
+      // `kit.printShade`, 0..1, read live; undefined = 0 / the level's switch; Xin Yi's ?oneRef ink, ADR-298)
+      const kit = game.dragon?.kit, own = +(kit?.printOwn ?? 0) || 0, shade = Math.max(hp.shade, +(kit?.printShade ?? 0) || 0);
+      U.uBossHero.value.set(on ? shade : 0, on ? own : 0, 0, 0);
     }
   };
 

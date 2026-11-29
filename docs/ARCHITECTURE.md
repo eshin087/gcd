@@ -331,7 +331,9 @@ Render helpers for creature modules:
     behind `?oneLetters=a`; a kit's optional `letterBias` (Xin Yi's `?onePrint=b`) steps his cell that many `HERO_CELLS`
     bolder on a frame under `BOSS_BIAS_H` (540) px tall: main.js `pipeline.bossLetterBias`, `_updateBossLetters` keeps
     the rule's own cell in `_bossBase`; undefined = 0; a kit's optional `letterBold` steps it that many cells bolder on EVERY frame, Halcyon's `?halAscii`:
-    `pipeline.bossLetterBold`) has the bosses' cell `uHeroCell`, its atlas `tHeroArt` and its line width `uHeroPx.x`
+    `pipeline.bossLetterBold`; a kit's optional `printOwn` / `printShade` (0..1, read every frame: Xin Yi's `?oneRefInk`,
+    ADR-298) keep his own cloth fill instead of the bosses' lift (`U.uBossHero.y`) and shade him as the hero is
+    (`U.uBossHero.x`, the max with the level's `?<boss>Hero` switch); undefined = 0) has the bosses' cell `uHeroCell`, its atlas `tHeroArt` and its line width `uHeroPx.x`
     set each frame from HIS depth by the hero's rule: main.js sets `pipeline.bossLetters`
     (`!!game.dragon?.kit?.letters && lookOf('foxLetters', 'b') === 'b'`), `Pipeline._updateBossLetters(U.uBossScreen)`
     takes the depth 1 m above his feet and picks the cell with `_letterCell(z, cur)` (the cell choice

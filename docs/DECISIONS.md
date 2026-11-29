@@ -8860,3 +8860,108 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
   dropped: rearing the throe toward the side the head looked (it rolled the neck more), and holding its gaze where it
   looked as the neck rose (the head bent 48 - 50° off the neck's end, past ADR-274's 40). Not done: the breath's P2 rake
   (330 - 500°/s, as before), the governor on other moves.
+
+## ADR-296 — Xin Yi after the reference pack: his look and his poses behind two switches (`?oneRef`, `?oneRefMove`) (2026-11-28)
+
+- **Context:** the owner generated a reference pack for Xin Yi (`docs/art/character-packs-v04/xin-yi`, not in the
+  repo: an original anchor, ten sheets T1 - T2, A1 - A5, S1 - S3, a handoff, a coverage table of 42 moves / 122 beat
+  alternatives / 21 clips) and asked for his appearance and his character animation to follow it, with one override
+  above everything in the pack: **every existing spell, weapon and special effect stays exactly as it is** (look,
+  timing, trajectory, attachment, trigger); the sheets inform the character's body, pose, clothing and equipment
+  only. Balance (damage, reach, zones, windows, windups, holds, cues, root motion, cooldowns, weights) unchanged.
+- **Source drift:** the pack was inventoried before PR 184 (ADR-253) landed; its `oneMoves=a` baseline is now `b`
+  (the owner's pick). The pose layer runs over whichever `?oneMoves` set is picked, so it applies to 0, a and b alike.
+- **Decision:** ADR-277's pattern (Varr Nihil). Two switches, `0` (as shipped) until the owner picks (PENDING):
+  - `?oneRef=a`, the look (gear.js / look.js, read when his rig is built): on `?oneBody`'s figure, the coat's torso
+    open in every phase (the shirt in its V), the skirt to the floor (hem ~9 cm up standing) falling in a wider A, a
+    taller collar split in front over a pale inner band, the offset jade-grey seam (a strip down his left side of the
+    V, and piping down his left front panel's inner edge), jade cuff bands, short jade temples on the glasses, a
+    faint grey streak lying on his crown, squarer guns. The jade-grey pieces are the rig's `facing` / `piping`
+    materials, parts 7 and 9, inked by look.js (REF_JADE: no ink gain over 1.5, printed as his cloth). The guns'
+    muzzle cells are untouched (gunAim.js leaves the shots from their centres).
+  - `?oneRefMove=a`, the poses (refMoves.js, poses.js; live from his next move): the turnaround's guards (T1.9 - 12:
+    the right arm out in the offer, the left hand behind his back; gear 2's lead hand high; the guns low at his sides;
+    the open hands of the Source), so every clip and move starts and ends in them; a key layer through the
+    realiser's `keysOf` (the same key times, eases and cock: the realiser times a beat from its windup, never its
+    poses): grounded hand blows land into a lunge (lower, leaning in, the rear foot back), the beckon further out,
+    the reload's arms thrown wide, Unwriting's lifted palms, the Dive Within long and low, the rise off the floor
+    hands-low, the Falling Fist landing low; reaction clips (refClipKey): leans, recoils and the Bend bigger, the
+    Stop's palm out straight; phase 1 gear 1's left hand behind his back through every key and clip. No root field
+    is written (bX / bZ, travel, lift, dash). Not touched: the guns' aims, the bolts' and shots' release poses, the
+    transitions' kneel and rising, the hover and the pass.
+- **Verification:** `woke.mjs . oneref`: 1944 realisations (every move, phase, gear, branch, hold draw, mirror,
+  flurry count, under `?oneMoves=0|a|b`) time every beat identically on and off; seeded 20 s fights in phase 1 (both
+  gears), 2 and 3 land the same blows at the same times AND make the same calls into his effects at the same times
+  (every fx entry point, by name) and the same shots / bolts (time, kind, speed, heading, first point within 0 cm);
+  the look builds and fights in every phase. The mechanic scenarios pass with both switches on.
+- **Consequences:** the default is unchanged until the owner picks from the films and the preview. Drawn-follow
+  effects (a limb's trail, the palms' cue point) follow the new poses as they always followed the limbs. Known
+  limits are in the DEVLOG entry; per-move corrections wait for the owner's notes.
+- **Redo (the same day, after the owner: "im not really seeing much was changed"):** the first pass kept his
+  rebuild's silhouette and only added details; the sheets differ most in the figure and the hands. `?oneRef=a` now
+  builds the pack's figure on `?oneBody`'s rig: the torso slimmer (SHELL_REF), slim sleeves with a flared cuff, no
+  padded shoulder; the coat open from the collar to the hem (V_GAP_REF; no coat belt, the trousers' belt in the
+  opening), its fronts turned open in every phase with their inner edges drifting out (skew 1.5) and a wider A hem
+  (cone 0.2); the jade seam wider and inked brighter (REF_JADE); fourteen hair locks swept back (refLocks). The
+  right hand: a second, open hand on the right forearm and a palm bent back at the wrist; look.js `handNow` shows
+  the open hand, the palm (palm / double blows, the palms' beats) or the fist (fist blows, elbows, the Falling Fist,
+  the Still Hand, the guns) for the beat in progress. The fist stays on the sword joint: his blade segment
+  (ONE_FIST) and every hit are unchanged. `?oneRefMove=a` adds per-primitive contact poses from A1 / A2: palm
+  blows upright and straight-armed at chest height from a long stance (A1.5 / A1.6), the front kick to head
+  height (A2.1), round and side kicks to chest height (A2.2 / A2.3), the low sweep in a deep crouch with the leg
+  along the floor (A2.5). Still no root field is written; `woke.mjs . oneref` passes unchanged.
+- **Third pass (A3, A4, S1 - S2, the left hand; same day, the owner: "Yes, continue"):** refMoves.js keys the
+  acrobatic kicks' anticipation deeper (tornado, butterfly, aerial) and every take-off kick's landing low and long
+  (`leanTo` keeps a flip's whole turns in the pitch), the flying knee's fist up by the head, the drop heel upright
+  on a near heel (A2.6), the rise's crouch with a hand on the floor (S2.1), the Falling Fist's chamber (S2.2), the
+  Still Hand upright and narrow (S1.6). **The firing poses change only the legs and the free hand** (A4.1 / A4.2 /
+  A4.4: a wider stance; S1.1 / S1.3: a shorter one, the free hand down): a heavy shot's speed is set from where it
+  leaves, and the pushing arm is at full stretch, so a body raised or sunk round a "fixed" hand target still moved
+  the release 3.7 - 4.4 cm and the speed 1.5 % (tried, measured, dropped). The left hand: an open hand and a palm
+  on the left wrist (gear.js), swapped in by dressOne after the animator (which shows the free hand's fist every
+  frame); `handNow` returns both hands (a mirrored blow closes the left, the chain punches both). The `oneref` shot
+  check now names the first shot that differs.
+
+## ADR-298 — Xin Yi's reference look in his own dark colours, a fuller build and looser poses (`?oneRefInk`, `?oneRefBuild`) (2026-11-28)
+
+- **Context:** the owner tried ADR-296's preview: "he looks way too silver like and can barely see any of his
+  details. we need his features to stand out better with the ascii art and make sure his proportions look good
+  too. seems a bit lanky and a lot of stiff unnatural poses". The cause of the silver: the bosses' print
+  (ADR-194, materials.js `uBossPrint`) lifts every cloth, hair and plate fill to a lit mid-grey (a floor of about
+  0.3 whatever the fill), so his black coat, his black hair and his trousers printed one silver tone with his
+  face. His face (part 1, not lifted) was held down by the quiet print and nearly white, so it read as grey too.
+- **Decision (all behind `?oneRef=a`, PENDING, as ADR-296):**
+  - `?oneRefInk=0|a|b|c` (default a on the reference look): a kit may keep its own cloth fill instead of the lift:
+    `kit.printOwn` (0..1) -> main.js -> `U.uBossHero.y` -> materials.js `artFill = mix(lifted, uArtFill, y)`, and
+    ask for the hero's shading with `kit.printShade` (max with the level's `?<boss>Hero` switch, `uBossHero.x`).
+    Every other kit leaves both undefined (0: no change). His fills (look.js `REF_INK`, `REF_TINT`): a Charcoal, the
+    sheet's (a black coat in dim grey letters, black hair with a pale streak, a warm face and hands at
+    [1, 0.56, 0.35] x 0.92: the art pass keeps a hue only past about 0.25 saturation, and the hall's green light
+    greyed a paler one; bright jade at the seam and cuffs); b Charcoal lit (a plus the hero's shading); c Slate (the
+    coat a step lighter); 0 the silver of ADR-296.
+  - `?oneRefBuild=0|a` (default a): a fuller man in the same skeleton: the head x1.06, the shoulders squared (a
+    wide, flat cap pushed out past the joint instead of a round ball), the chest broader (`SHELL_FULL`), the
+    sleeves and trousers fuller, the coat's fronts thrown open less (0.84 rad) and drifting out less so a strip of
+    trousers shows instead of the whole leg, a wider hem, the panels 2 cm shorter (the softer knees stand him
+    lower). No joint, reach or hurt sphere moves.
+  - `?oneRefMove=a` loosened: the guards (poses.js `GUARDS_REF`) with no arm locked level, the elbows hanging back,
+    soft knees, the weight on one leg (`roll`, `hipX`, `spZ`, `hdZ`), the two hands never mirrored, a slower,
+    deeper breath; the double palm and the palm into a real lunge; the beckon's elbow soft; the Still Hand with
+    soft knees, a staggered stance, a slight lean back and the free hand by his thigh; the rise with the arms a
+    little out and the head lifted; every grounded key that is not a contact and fires nothing sinks to at least
+    `REF.soft` (-0.06).
+- **Kept:** every effect, projectile, cue and number. `woke.mjs . oneref`: 1944 realisations time the same; seeded
+  fights in every phase fire the same blows, effects and shots (0.0 cm, the same speeds). The gun and bolt
+  releases keep their body and firing arm as drawn (ADR-296's constraint).
+- **Picked:** the owner chose b, Charcoal lit (2026-11-28): `PICKED.oneRefInk = 'b'`, out of PENDING; `?oneRef` itself still
+  awaits the owner, so the default game draws him as shipped.
+- **Kept:** the owner kept the fuller build and the looser poses (same day): `PICKED.oneRefBuild = 'a'`.
+- **Promoted:** the owner then made the reference look and motion his default ("Yes, make default"): `PICKED.oneRef =
+  'a'`, `PICKED.oneRefMove = 'a'`, out of PENDING; `?oneRef=0` / `?oneRefMove=0` draw him as before. As the default, his
+  string audit (`woke.mjs` MOTIONFIX) measured the layer's pops: the front / round / side kick's raise held to its last
+  key dropped the leg into the next beat's windup (Long Lesson 838 mm/f², over the 700 bound), and the take-off
+  crouch (-0.44) jolted Sky Turns (537). The raise now ends at the follow (the last key as drawn), the crouch is
+  `REF.land` (-0.32), the lunge's rear foot stays back through the follow: 545 and 328 (323 / 328 on `oneMoves=0`,
+  under its 480). LINE and REBUILD check the moves and figures as built, under this layer, so they pin it off.
+- **Open:** at the game camera (about
+  33 px tall) the jade seam is under a letter wide and does not show.

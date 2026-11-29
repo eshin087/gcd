@@ -80,6 +80,55 @@ export function oneMovesNow() {
   return o === 'a' || o === 'b' ? o : '0';
 }
 
+/** Xin Yi after the reference pack (docs/art/character-packs-v04/xin-yi, ADR-296): two switches, each '0'
+ *  (as shipped) until the owner picks (lookSwitch.js PENDING; the Lab's LOOKS rows):
+ *    ?oneRef=a      his look (read when his rig is built: gear.js, and the ink on every phase change): the tall
+ *                   split collar with its pale inner band, the coat open in every phase down to the floor with a
+ *                   wider hem, the offset jade-grey seam down his left front, jade cuffs, the glasses' jade
+ *                   temples, a grey streak swept back in his hair, squarer guns (the muzzles where they were)
+ *    ?oneRefMove=a  his motion (read live, as each move is realised and each frame's guard is posed:
+ *                   refMoves.js, poses.js): the poses only, never a time, a zone, a root curve or an effect
+ */
+export const oneRefNow = () => lookOf('oneRef', '0') !== '0';
+export const oneRefMoveNow = () => lookOf('oneRefMove', '0') !== '0';
+
+/** His colours on the reference look (`?oneRefInk=0|a|b|c`, ADR-298; read when his rig is built, the kit's
+ *  printOwn / printShade live; on `?oneRef=a` only, PENDING). The bosses' print (ADR-194) lifts every cloth
+ *  and hair fill to a lit mid-grey, so his black coat and black hair printed silver, one tone with his face:
+ *  the owner, 2026-11-28, "way too silver like and can barely see any of his details". The options keep his
+ *  own fills (`own`: main.js -> uBossHero.y) in the sheet's values: a black coat in dim grey letters, black
+ *  hair with the grey streak, a warm face and hands, bright jade:
+ *    a  Charcoal: the sheet's values
+ *    (b is the owner's pick, 2026-11-28: lookSwitch.js PICKED)
+ *    b  Charcoal, lit: a shaded as the hero is (lit from the upper left, the shoulders brighter, darker
+ *       down the body: uBossHero.x)
+ *    c  Slate: a with the coat a step lighter (between a and the silver), for a dark floor
+ *    0  the silver of the last pass (the lift) */
+export const REF_INK = Object.freeze({
+  a: Object.freeze({ own: 1, shade: 0, coat: [0.2, 0.22, 0.22] }),
+  b: Object.freeze({ own: 1, shade: 1, coat: [0.26, 0.28, 0.28] }),
+  c: Object.freeze({ own: 1, shade: 0, coat: [0.3, 0.33, 0.33] }),
+});
+export function oneRefInkNow() {
+  if (!oneRefNow()) return '0';
+  const o = lookOf('oneRefInk', 'a');
+  return REF_INK[o] ? o : '0';
+}
+/** His build on the reference look (`?oneRefBuild=0|a`, ADR-298; read when his rig is built; on `?oneRef=a`
+ *  only, PENDING): a (the default) a fuller man inside the same skeleton (the owner, 2026-11-28: "seems a bit
+ *  lanky"): the head a little larger, squared coat shoulders instead of round caps, a broader chest, fuller
+ *  sleeves and trousers, the coat's fronts hanging closer (less bare leg) over a wider hem; '0' the slim
+ *  build of ADR-296. The joints, the reach and every hit are the same (only the meshes change). */
+export const oneRefBuildNow = () => oneRefNow() && lookOf('oneRefBuild', 'a') !== '0';
+/** The reference look's fills under its ink (the coat from REF_INK; linear). */
+export const REF_TINT = Object.freeze({
+  shirt: [0.08, 0.09, 0.09], pants: [0.12, 0.13, 0.13], armor: [0.13, 0.14, 0.14],
+  hair: [0.09, 0.09, 0.1], hairTip: [0.62, 0.64, 0.64],
+  skin: [1.0, 0.56, 0.35], eye: [0.02, 0.05, 0.04],
+  facing: [0.28, 0.95, 0.56], piping: [0.28, 0.95, 0.56],
+  skinFill: 0.92,
+});
+
 /** His letter cell's bias (kit.letterBias: steps along the hero's cells; pipeline.js
  *  _updateBossLetters applies it only where the hero's rule rests on its floor cell: a small screen). */
 export function oneLetterBias() {
@@ -88,7 +137,7 @@ export function oneLetterBias() {
 
 /** The dressing record on his rig (gear.js registers the switched pieces in it). */
 export function dressOf(root, look = 'a') {
-  return (root.userData.dress ??= { kind: 'one', look, print: onePrintNow(), body: oneBodyNow(), phase: 0, at: [], guns: [], fronts: [], panels: [], inked: false, reload: false });
+  return (root.userData.dress ??= { kind: 'one', look, print: onePrintNow(), body: oneBodyNow(), ref: oneRefNow(), phase: 0, at: [], guns: [], fronts: [], panels: [], inked: false, reload: false });
 }
 /** Show mesh `m` from phase `from` to phase `to` (hidden until then; phase 1 is the build's state). */
 export function at(D, m, from, to = 9) {
@@ -215,14 +264,20 @@ function bodyTable(look, phase) {
   };
 }
 
+/** The reference's jade (ADR-296): parts 7 and 9, the seam's bright line (no ink gain over 1.5: printed as his cloth is). */
+export const REF_JADE = Object.freeze({ ink: [0.42, 1.3, 0.78, 1.4], rim: [0.5, 1.35, 0.85, 1.3], fill: [1.2, 8, 0, 0.9] });
+
 /** The table his parts are written with (tests, the Lab). */
 export const oneInkTable = (look, phase, print, body) => inkTable(look, phase, print, body);
 
 /** Write his parts' ink into the shared per-part tables (the boss rigs' only: the player reads his own). */
-function writeInk(U, look, phase, print, body = '0') {
+function writeInk(U, look, phase, print, body = '0', ref = false) {
   const I = U?.uHeroPartInk?.value, R = U?.uHeroPartRim?.value, F = U?.uHeroPartFill?.value;
   if (!I || !R || !F) return false;
   const T = inkTable(look, phase, print, body);
+  // (ADR-296, `?oneRef`: the jade-grey pieces: the seam, the cuffs, the collar's inner band (7, `facing`)
+  // and the front panel's seam (9, `piping`): a jade line round a dim jade-grey fill, printed as his cloth)
+  if (ref) T[7] = T[9] = REF_JADE;
   for (const p in T) {
     const t = T[p];
     I[p]?.set(t.ink[0], t.ink[1], t.ink[2], t.ink[3]);
@@ -250,10 +305,22 @@ export function tintOne(M) {
     if (c) setFill(M.lining, c.r, c.g, c.b);
     for (const k of ['coat', 'lining']) if (M[k]?.uniforms?.uArtPart) M[k].uniforms.uArtPart.value = 10;
   }
+  // (ADR-296, `?oneRef`: the jade-grey seam, cuffs and inner band; the grey streak in his hair)
+  if (oneRefNow()) {
+    setFill(M.facing, 0.2, 0.52, 0.34);
+    setFill(M.piping, 0.2, 0.52, 0.34);
+    setFill(M.hairTip, 0.3, 0.32, 0.33);
+  }
+  // (ADR-298, `?oneRefInk`: his own dark fills, kept by the print; the face warm, the jade bright)
+  const ink = REF_INK[oneRefInkNow()];
+  if (ink) {
+    for (const k of ['coat', 'collar', 'lining', 'collarIn']) setFill(M[k], ink.coat[0], ink.coat[1], ink.coat[2]);
+    for (const k in REF_TINT) if (Array.isArray(REF_TINT[k])) setFill(M[k], REF_TINT[k][0], REF_TINT[k][1], REF_TINT[k][2]);
+  }
   const quiet = onePrintNow() !== '0';
   // (the quiet print: the face and hands held down as Tian Lei's were, ADR-155: lit, they printed as a
   // shaded 3D face; they stay the palest thing on him)
-  if (quiet) M.skin?.uniforms?.uArtFill?.value.multiplyScalar(QUIET.skinFill);
+  if (quiet) M.skin?.uniforms?.uArtFill?.value.multiplyScalar(ink ? REF_TINT.skinFill : QUIET.skinFill);
   // the bright cells glow in jade-white (the flask part's own ink is amber for every rig); in the quiet
   // print they are plain bright letters (no glow, nothing over the bloom threshold)
   const fu = M.flask?.uniforms;
@@ -286,6 +353,40 @@ COAT_QUIET.c = COAT_QUIET.a;
 const fin = (x, d = 0) => (Number.isFinite(x) ? x : d);
 /** How long into his reload the guns are gone (s: thrown away, the next pair not yet drawn). */
 const RELOAD_EMPTY = 0.32;
+
+/** The blows thrown with the right hand closed (A1.1 - A1.4, the Falling Fist); the rest open (ADR-296). */
+const FIST_BLOWS = new Set(['cross', 'backfist', 'hook', 'jab', 'uppercut', 'hammer']);
+/** In gear 2's opening (the left hand comes out from behind his back). */
+function inSecondHand(A) {
+  const B = A?.beats;
+  if (!B) return false;
+  for (const b of B) if (b.def?.secondHand && fin(A.t, 0) <= b.end + 0.25) return true;
+  return false;
+}
+/** The [right, left] hand records handNow returns (no allocation per frame). */
+const HANDS = ['open', 'palm', 'fist'];
+const HAND_OUT = Object.fromEntries(HANDS.map((r) => [r, Object.fromEntries(HANDS.map((l) => [l, { r, l }]))]));
+/** His hands now: 'fist' through a fist blow (the hand that throws it; both through the chain punches),
+ *  'palm' through a palm blow (and the Source's palms), else 'open' (the guard's offer, kicks, reactions):
+ *  through the beat in progress, from its windup on. A mirrored blow (its part on the left) closes the left. */
+function handNow(A) {
+  const B = A?.beats;
+  if (!B?.length) return HAND_OUT.open.open;
+  const t = fin(A.t, 0);
+  let b = B[B.length - 1];
+  for (const x of B) if (t <= x.end) { b = x; break; }
+  if (t > b.end + 0.25) return HAND_OUT.open.open; // (into the recovery: the hands open again)
+  const f = b.def ?? {}, part = String(f.part ?? ''), fk = f.flurry?.kind;
+  const lead = part.endsWith('L') ? 'l' : 'r';
+  const fistBlow = FIST_BLOWS.has(f.blow) || part.startsWith('elbow'), palmBlow = f.blow === 'palm';
+  const both = f.blow === 'double' || part === 'palms';
+  // (the Still Hand's raised flat palm and the bolt's push are palms: S1.6, S1.1)
+  const r = (lead === 'r' && fistBlow) || f.fist || f.iron || fk === 'chain' || fk === 'right' ? 'fist'
+    : (lead === 'r' && palmBlow) || both || f.stance || f.bolt ? 'palm' : 'open';
+  const l = (lead === 'l' && (fistBlow || (part === 'fistL' && !palmBlow))) || fk === 'chain' ? 'fist'
+    : (lead === 'l' && palmBlow) || both ? 'palm' : 'open';
+  return HAND_OUT[r][l];
+}
 
 /** A coat anchor turned to `az` round the pelvis (sheet.js panelSkirt's placement, the same numbers). */
 function turnFront(F, az) {
@@ -346,14 +447,14 @@ export function dressOne(d, dt) {
   const D = d?.rig?.root?.userData?.dress;
   if (!D || D.kind !== 'one') return;
   const n = Math.min(3, Math.max(1, fin(d.dressPhase ?? d.phase, 1) | 0));
-  if (!D.inked || n !== D.phase) D.inked = writeInk(d.game?.U, D.look, n, D.print, D.body);
+  if (!D.inked || n !== D.phase) D.inked = writeInk(d.game?.U, D.look, n, D.print, D.body, !!D.ref);
   if (n !== D.phase) {
     D.phase = n;
     for (const e of D.at) e.m.visible = n >= e.from && n <= e.to;
     const TAB = D.print === '0' && D.body === '0' ? COAT_DRESS : COAT_QUIET;
     const S0 = (TAB[D.look] ?? TAB.a)[n];
     // (the Open Coat and the Duster stand open from phase 1: the legs walk in the split)
-    const S = (D.body === 'b' || D.body === 'c') && !S0.open ? { ...S0, open: true, front: 0.8 } : S0;
+    const S = (D.body === 'b' || D.body === 'c' || (D.ref && D.body !== '0')) && !S0.open ? { ...S0, open: true, front: 0.8 } : S0;
     const fk = S.front ?? 1;
     for (const F of D.fronts) turnFront(F, S.open ? F.open : F.closed);
     for (const P of D.panels) {
@@ -364,6 +465,32 @@ export function dressOne(d, dt) {
     D.reload = !D.reload; // (re-read the guns below)
   }
   if (D.print !== '0' || D.body !== '0') clampCoat(d, D.body !== '0' ? COAT_SWING_ONE : COAT_SWING);
+  // (ADR-296: the reference's right hand: open, a fist only through a fist blow and with the guns)
+  if (D.rOpen) {
+    const act = d.brain?.act, H = n === 2 ? HAND_OUT.fist.fist : handNow(act), h = H.r;
+    if (h !== D.rHand) {
+      D.rHand = h;
+      D.rOpen.visible = h === 'open';
+      if (D.rPalm) D.rPalm.visible = h === 'palm';
+      for (const m of D.rFist) m.visible = h === 'fist';
+    }
+    // the left: phase 1's first gear keeps it closed behind his back (open only as it comes out: the Second
+    // Hand); else as handNow says. The animator shows its fist every frame (offHand.open): hidden here after it
+    if (D.lOpen) {
+      const g1 = n === 1 && fin(d.gear, 1) < 2 && !inSecondHand(act);
+      const l = g1 ? 'fist' : H.l, O = d.rig?.offHand;
+      if (l !== 'fist' && O?.open) {
+        O.open.visible = false;
+        if (O.grip) O.grip.visible = false;
+        if (O.fingers) O.fingers.visible = false;
+      }
+      if (l !== D.lHand) {
+        D.lHand = l;
+        D.lOpen.visible = l === 'open';
+        D.lPalm.visible = l === 'palm';
+      }
+    }
+  }
   // the guns: phase 2 only; gone from the start of his reload until he draws the next pair
   const empty = !!d.iron?.reloading && fin(d.brain?.act?.t, 1) < RELOAD_EMPTY;
   if (empty !== D.reload) {
