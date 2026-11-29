@@ -63,7 +63,7 @@ function refKey(u, k, b, ctx) {
     const two = b.blow === 'double';
     if (hit || follow) {
       const f = hit ? 1 : 0.85;
-      // (ADR-295: into a real lunge, the lead knee bent over the foot, leaning into the push: upright with the
+      // (ADR-298: into a real lunge, the lead knee bent over the foot, leaning into the push: upright with the
       // feet under him it read as a mannequin pushing a door)
       Object.assign(o, { bY: Math.max(k.bY ?? 0, two ? -0.2 : -0.16), pitch: two ? 0.15 : 0.12 });
       Object.assign(o, { lF: [0.16, 0.44], rF: [-0.18, -0.42] });
@@ -75,7 +75,7 @@ function refKey(u, k, b, ctx) {
       if (two) o.lH = [-0.08, 0.06, 0.12];
     }
   }
-  const kickUp = hit || (follow && u < 2 - 1e-6); // (ADR-295: the beat's last key as drawn: raised, the leg dropped into the next beat's windup, 838 mm/f²)
+  const kickUp = hit || (follow && u < 2 - 1e-6); // (ADR-298: the beat's last key as drawn: raised, the leg dropped into the next beat's windup, 838 mm/f²)
   if (b.blow === 'front' && kickUp) {
     // A2.1: the snap kick to the head's height, the body leaning back over the support leg
     for (const f of ['rF', 'lF']) if (Array.isArray(k[f]) && k[f].length === 3 && k[f][1] > 0.4) o[f] = [k[f][0], k[f][1] + (hit ? 0.24 : 0.16), k[f][2]];
@@ -100,7 +100,7 @@ function refKey(u, k, b, ctx) {
     o[st] = [st === 'lF' ? 0.14 : -0.14, 0.06];
     o.rH = [0.06, -0.52, 0.34];
   }
-  // (ADR-295: the beckon's hand out and open, the elbow soft and down: not an arm locked out level)
+  // (ADR-298: the beckon's hand out and open, the elbow soft and down: not an arm locked out level)
   if (b.beckon && Array.isArray(k.rH)) Object.assign(o, { rH: [k.rH[0] - 0.05, k.rH[1] - 0.06, k.rH[2] * 0.98], rP: [-0.5, -0.85, -0.1] });
   if (b.iron === 'reload') {
     // A4.5: both arms thrown wide (the guns tossed), the hands into the coat at his hips, the new pair low
@@ -122,7 +122,7 @@ function refKey(u, k, b, ctx) {
   }
   if (b.rise && (hit || follow)) {
     // S2.1: straight up, the hands low at his sides (no arms thrown wide)
-    // (ADR-295: the arms a little out and the elbows soft, the head lifted, a slight arch: not a post)
+    // (ADR-298: the arms a little out and the elbows soft, the head lifted, a slight arch: not a post)
     Object.assign(o, { rH: [-0.27, -0.33, 0.05], rP: [-0.6, -0.5, -0.6], lH: [0.25, -0.36, 0.0], lP: [0.6, -0.5, -0.6], pitch: (k.pitch ?? 0) - 0.06, hdX: -0.08 });
   }
   if (b.fist && u >= 1 - 1e-6 && k.bY != null) o.bY = Math.min(k.bY, -0.62); // S2.2: down on the fist, low
@@ -180,7 +180,7 @@ function refKey(u, k, b, ctx) {
   }
   if (b.stance) {
     // S1.6: the Still Hand raised flat from an upright, narrow stance, the arm out straighter
-    // (ADR-295: the knees soft, the stance staggered, a slight lean back from the raised hand, the elbow not
+    // (ADR-298: the knees soft, the stance staggered, a slight lean back from the raised hand, the elbow not
     // locked, the free hand easy by his thigh: upright with the heels together and the arm out level was stiff)
     if (k.bY != null) o.bY = k.bY + 0.04;
     for (const f of ['rF', 'lF']) if (Array.isArray(k[f]) && k[f].length === 2) o[f] = [k[f][0] * 0.85, k[f][1] * 0.9];
@@ -188,7 +188,7 @@ function refKey(u, k, b, ctx) {
     if (u >= 0.8 - 1e-6) Object.assign(o, { rH: [0.04, 0.1, 0.5], rP: [-0.6, -0.75, -0.2] });
     if (Array.isArray(k.lH)) Object.assign(o, { lH: [0.13, -0.42, 0.08], lP: [0.4, -0.3, -1] });
   }
-  // (ADR-295: soft knees: a grounded key standing near straight-legged sinks a little, never at a contact and
+  // (ADR-298: soft knees: a grounded key standing near straight-legged sinks a little, never at a contact and
   // never where a shot or a bolt leaves (their shoulders stay where they were drawn)
   if (grounded && !hit && !b.stance && !b.send && !b.beckon && Number.isFinite(k.bY) && o.bY > REF.soft) o.bY = REF.soft;
   if (ctx.oneHand) {

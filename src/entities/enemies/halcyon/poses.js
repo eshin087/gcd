@@ -54,6 +54,14 @@ export function hoverLoco(p, A) {
   p[P.pitch] += Math.max(-0.25, Math.min(0.45, fwd * 0.045)) * (0.4 + 0.6 * k);
   p[P.roll] += Math.max(-0.3, Math.min(0.3, -side * 0.03));
   p[P.bodyY] = -0.02;
+  // (ADR-289, `?halRefMove=a`) the brake and the bank: his acceleration in his own axes (pilot.halAcc,
+  // halcyon.js; zero with the switch off): slowing, he leans back (the long legs of `?halMotion=b` swing
+  // forward with the lean, hoverLegs); in a turn he banks into it
+  const ac = pl.halAcc;
+  if (ac && (ac.f || ac.s)) {
+    p[P.pitch] += Math.max(-0.32, Math.min(0.2, ac.f * 0.022));
+    p[P.roll] += Math.max(-0.26, Math.min(0.26, -ac.s * 0.02));
+  }
   // the arms folded (phase 1), or down and open
   const f = Math.max(0, Math.min(1, pl.armsK ?? 1));
   if (f > 0) {
@@ -69,7 +77,37 @@ export function hoverLoco(p, A) {
     to3(p, P.lH, 0.1, -0.36, -0.3, g);
     p[P.pitch] += 0.25 * g;
   }
-  if (lookOf('halMotion', '0') === 'b') hoverLegs(p, t);
+  zipFly(p, A);
+  // (ADR-289, `?halRefMove=a`: the sheets' hover (01 B7, B8), the right knee drawn up, the left hanging, as above)
+  if (lookOf('halMotion', '0') === 'b' && lookOf('halRefMove', 'a') === '0') hoverLegs(p, t);
+}
+
+// (zipFly's scratch: the leg channels it blends)
+const LEG_CH = [P.rF, P.rF + 1, P.rF + 2, P.lF, P.lF + 1, P.lF + 2, P.rK, P.rK + 1, P.rK + 2, P.lK, P.lK + 1, P.lK + 2, P.footFlat, P.rFy, P.lFy];
+const _legs = new Float64Array(LEG_CH.length);
+
+/** (ADR-295, `?halZip=a`) His footwork at super speed flown: in the hover's pose and in the duel stance
+ *  between his blows (no clip playing). No allocation. */
+function zipFly(p, A) {
+  // (ADR-295, `?halZip=a`) at speed he FLIES: pitched along his line, the lead fist out ahead, the other
+  // arm along his side, the legs long behind him (the pass's line, moves.js FLY), from `fly.from` m/s
+  // forward, all of it by `fly.full`: a flier, not a man gliding upright
+  const Z = TUNING.zip;
+  if (!Z || lookOf('halZip', 'a') === '0') return;
+  // (A.player.halFly: halcyon.js, his speed forward in footwork, eased)
+  const z = Math.max(0, Math.min(1, A.player?.halFly ?? 0));
+  if (z > 1e-3) {
+    p[P.pitch] += Z.fly.pitch * z;
+    p[P.hdX] += -0.5 * z;
+    to3(p, P.rH, 0.1, 0.42, 0.42, z);
+    to3(p, P.rP, -0.8, 0.2, -0.3, z);
+    to3(p, P.lH, -0.02, -0.4, -0.2, z);
+    to3(p, P.lP, 0.8, -0.5, -0.3, z);
+    // the legs long behind him along the body's line (hoverLegs: the trail follows the pitch), by z
+    for (let i = 0; i < LEG_CH.length; i++) _legs[i] = p[LEG_CH[i]];
+    hoverLegs(p, A.time ?? 0);
+    for (let i = 0; i < LEG_CH.length; i++) p[LEG_CH[i]] = _legs[i] + (p[LEG_CH[i]] - _legs[i]) * z;
+  }
 }
 
 const LEG = DIM.thigh + DIM.shin;
@@ -97,5 +135,26 @@ function hoverLegs(p, t) {
   p[P.lFy] = 0.08;
 }
 
+/** The duel key: his clips, and between them (footwork in a fight: no clip) the stance, flown at speed. */
+function halDuel(p, A) {
+  K.POSES.duel(p, A);
+  // (ADR-289, `?halRefMove=a`) between his blows the sheets' hover (01 B7, B8): the right knee drawn up,
+  // the left hanging, the toes pointed, not a stance planted on the air (A.player.halFoot, eased)
+  const h = Math.max(0, Math.min(1, A.player?.halFoot ?? 0));
+  if (h > 1e-3) {
+    const t = A.time ?? 0;
+    to3(p, P.rF, -0.1, ANK + 0.34, 0.12, h);
+    to3(p, P.lF, 0.12, ANK - 0.02 + 0.02 * Math.sin(t * 1.3), -0.06, h);
+    to3(p, P.rK, -0.1, 0.4, 1, h);
+    to3(p, P.lK, 0.1, 0, 1, h);
+    p[P.footFlat] += (0.2 - p[P.footFlat]) * h;
+    p[P.rFy] += (-0.12 - p[P.rFy]) * h;
+    p[P.lFy] += (0.1 - p[P.lFy]) * h;
+    // (upright over the drawn-up knee: the stance's lean back read as a plank tipping over)
+    p[P.pitch] += 0.1 * h;
+  }
+  zipFly(p, A);
+}
+
 /** The pose table HeroAnimator takes for him. */
-export const HAL_POSES = Object.freeze({ loco: hoverLoco, duel: K.POSES.duel });
+export const HAL_POSES = Object.freeze({ loco: hoverLoco, duel: halDuel });

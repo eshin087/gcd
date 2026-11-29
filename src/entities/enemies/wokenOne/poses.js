@@ -73,7 +73,7 @@ export const GEAR2_POSES = createDuelPoses(GEAR2_GUARD, { breath: { k: 1.0, peri
 //   T1.11  phase 2: both guns held low at his sides, the arms near straight, the muzzles down
 //   T1.12  phase 3: upright, the open hands a little out from his sides and forward (the hover is the flight's)
 // Only the poses: the feet's spacing near today's (the planner keeps them planted), no root field.
-// Loosened (ADR-295; the owner, 2026-11-28: "a lot of stiff unnatural poses"): no arm locked straight at the
+// Loosened (ADR-298; the owner, 2026-11-28: "a lot of stiff unnatural poses"): no arm locked straight at the
 // shoulder's height, the elbows hanging back and down instead of winged out, the knees soft, the weight on
 // one leg (the hips tilted over it, the shoulders the other way, the head a little off square), the two hands
 // never mirror images, and a slower, deeper breath.

@@ -167,7 +167,7 @@ function bandGlassesGeometry(DIM) {
 
 function buildHead(ctx) {
   const { head, M, DIM, mesh } = ctx;
-  // (ADR-295, the fuller build: the head a little larger: 7.3 heads tall was a pin head on his long coat)
+  // (ADR-298, the fuller build: the head a little larger: 7.3 heads tall was a pin head on his long coat)
   if (fullFig()) head.scale.multiplyScalar(1.06);
   const H = hairGeometry(DIM);
   mesh(head, H.cap, M.hair);
@@ -220,7 +220,7 @@ const SHELL_REF = [
   { rx: -0.006, rz: 0.0 },
   { rx: -0.004, rz: 0.0 },
 ];
-/** `?oneRefBuild=a` (ADR-295): the fuller build: the shoulders broad and square (the coat's), the chest
+/** `?oneRefBuild=a` (ADR-298): the fuller build: the shoulders broad and square (the coat's), the chest
  *  deeper, the waist as the slim one's. */
 const SHELL_FULL = [
   { rx: -0.014, rz: -0.006 },
@@ -421,7 +421,7 @@ function buildArms(ctx) {
     const { upper, fore } = arms[side < 0 ? 'R' : 'L'];
     if (slim) {
       const y1 = -DIM.foreArm + 0.06;
-      // (ADR-295, the fuller build: a coat sleeve over the arm, and a squared shoulder: a cap wide and
+      // (ADR-298, the fuller build: a coat sleeve over the arm, and a squared shoulder: a cap wide and
       // flat, pushed out past the joint, instead of a round ball over it)
       const fu = fullFig() ? 1 : 0;
       const cap = fu
@@ -497,7 +497,7 @@ function buildLegs(ctx) {
   mesh(pelvis, orient.up(ellipsoidGeometry(hx + 0.008, hz + 0.008, hy + 0.01)), M.pants, ...BODY.hips.c);
   const [th0, th1] = BODY.thigh, [sh0, sh1] = BODY.shin, Ft = BODY.foot;
   const bootTop = -0.24;
-  const fu = fullFig() ? 1 : 0; // (ADR-295, the fuller build: fuller trousers)
+  const fu = fullFig() ? 1 : 0; // (ADR-298, the fuller build: fuller trousers)
   for (const side of [-1, 1]) {
     const { thigh, shin, foot } = legs[side < 0 ? 'R' : 'L'];
     mesh(thigh, limb({ length: DIM.thigh, r0: th0 + 0.01 + fu * 0.01, r1: th1 + 0.012 + fu * 0.008, bulge: 0.01 }), M.pants);
@@ -562,7 +562,7 @@ const COAT_REF = [
   { az: -1.7, w: [0.16, 0.22, 0.3], len: [0.47, 0.51], out: 0.012, cone: 0.2, jag: 0 },
   { az: Math.PI, w: [0.3, 0.44, 0.6], len: [0.47, 0.52], out: 0.0, tail: true, cone: 0.2, jag: 0 },
 ];
-/** `?oneRefBuild=a` (ADR-295): the fuller build's coat: the fronts hang closer (thrown open less, their
+/** `?oneRefBuild=a` (ADR-298): the fuller build's coat: the fronts hang closer (thrown open less, their
  *  inner edges drifting out less: a strip of trousers, not the whole leg), the sides and the back wider
  *  at the hem (the A of the sheet's front view). */
 const COAT_FULL = [
@@ -571,7 +571,7 @@ const COAT_FULL = [
   { ...COAT_REF[2], w: [0.17, 0.24, 0.35], out: 0.016, len: [0.47, 0.49] },
   { ...COAT_REF[3], w: [0.17, 0.24, 0.35], out: 0.016, len: [0.47, 0.49] },
   { ...COAT_REF[4], w: [0.32, 0.47, 0.66], len: [0.47, 0.5] },
-]; // (2 cm shorter than ADR-296's: the softer knees of ADR-295's guards stand him lower)
+]; // (2 cm shorter than ADR-296's: the softer knees of ADR-298's guards stand him lower)
 COAT_MAN.c = COAT_MAN.a.map((p) => ({ ...p, len: [0.42, p.tail ? 0.29 : 0.28] }));
 
 function buildCoat(ctx) {

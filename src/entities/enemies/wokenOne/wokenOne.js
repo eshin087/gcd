@@ -83,7 +83,7 @@ export const WOKEN_KIT = Object.freeze({
   get letterBias() {
     return oneLetterBias();
   },
-  // ... and on the reference look (`?oneRefInk`, ADR-295) his cloth keeps its own dark fill (the bosses'
+  // ... and on the reference look (`?oneRefInk`, ADR-298) his cloth keeps its own dark fill (the bosses'
   // print lifts it to grey: main.js -> uBossHero.y), shaded as the hero is on its option b (uBossHero.x)
   get printOwn() {
     return REF_INK[oneRefInkNow()]?.own ?? 0;

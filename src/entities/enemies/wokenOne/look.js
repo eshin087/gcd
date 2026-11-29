@@ -92,7 +92,7 @@ export function oneMovesNow() {
 export const oneRefNow = () => lookOf('oneRef', '0') !== '0';
 export const oneRefMoveNow = () => lookOf('oneRefMove', '0') !== '0';
 
-/** His colours on the reference look (`?oneRefInk=0|a|b|c`, ADR-295; read when his rig is built, the kit's
+/** His colours on the reference look (`?oneRefInk=0|a|b|c`, ADR-298; read when his rig is built, the kit's
  *  printOwn / printShade live; on `?oneRef=a` only, PENDING). The bosses' print (ADR-194) lifts every cloth
  *  and hair fill to a lit mid-grey, so his black coat and black hair printed silver, one tone with his face:
  *  the owner, 2026-11-28, "way too silver like and can barely see any of his details". The options keep his
@@ -114,7 +114,7 @@ export function oneRefInkNow() {
   const o = lookOf('oneRefInk', 'a');
   return REF_INK[o] ? o : '0';
 }
-/** His build on the reference look (`?oneRefBuild=0|a`, ADR-295; read when his rig is built; on `?oneRef=a`
+/** His build on the reference look (`?oneRefBuild=0|a`, ADR-298; read when his rig is built; on `?oneRef=a`
  *  only, PENDING): a (the default) a fuller man inside the same skeleton (the owner, 2026-11-28: "seems a bit
  *  lanky"): the head a little larger, squared coat shoulders instead of round caps, a broader chest, fuller
  *  sleeves and trousers, the coat's fronts hanging closer (less bare leg) over a wider hem; '0' the slim
@@ -311,7 +311,7 @@ export function tintOne(M) {
     setFill(M.piping, 0.2, 0.52, 0.34);
     setFill(M.hairTip, 0.3, 0.32, 0.33);
   }
-  // (ADR-295, `?oneRefInk`: his own dark fills, kept by the print; the face warm, the jade bright)
+  // (ADR-298, `?oneRefInk`: his own dark fills, kept by the print; the face warm, the jade bright)
   const ink = REF_INK[oneRefInkNow()];
   if (ink) {
     for (const k of ['coat', 'collar', 'lining', 'collarIn']) setFill(M[k], ink.coat[0], ink.coat[1], ink.coat[2]);
