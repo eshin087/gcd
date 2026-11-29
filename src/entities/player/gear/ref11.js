@@ -93,7 +93,7 @@ function foldHood(g) {
 /** The opening's rim band (REF11_HOOD_RIM), both edges, with the crown's folds as the cloth under it. */
 function hoodRim() {
   const H = REF11_HOOD_RIM;
-  const strip = (side) => gridGeometry(1, 16, (s, t, o) => {
+  const strip = (side) => gridGeometry(1, 12, (s, t, o) => {
     const r = hoodRing(t * H.top), a0 = Math.asin(Math.min(0.95, Math.max(0.004, r.gap) / r.rx));
     const a = side > 0 ? a0 + (s * H.w) / r.rx : Math.PI * 2 - a0 - (s * H.w) / r.rx, d = hoodFold(r.y, a);
     o[0] = Math.sin(a) * (r.rx * H.out + d);
@@ -120,11 +120,11 @@ function buildHood({ head, M, mesh }) {
  *  distinct. Make the accents readable at gameplay zoom without excessive bloom"; "Show front, side and running
  *  previews before making it the default"): jagged lines of straight strokes, each a strip `w` m wide just off the
  *  cloth (`off`; 2.6 cm with `?inlay=1`, 4 cm with `?inlay=2`), in their own white-glyph cloth (model.js `inlay`: the silver letters on the trim's part, white, with
- *  a modest glow; REF11_TINT). Off by default; `?inlay=1` draws them (gear/inlay.js).
+ *  a modest glow; REF11_TINT). The owner picked the fine ones: on by default; `?inlay=2` bold, `?inlay=0` none (gear/inlay.js).
  *  - `chest`: on the tunic, [world height m, angle round the body rad (0 his front, + his left)] per corner;
  *  - `thigh`: on each trouser leg, [m down the thigh, angle (0 his front, + outward)], mirrored for the right leg: on
  *    the inner front, in the opening between the robe panels (the panels and the side skirts hide the rest);
- *  - `dash`: short strokes on the front robe panels' lower sheets, [s0, s1 across it (about 2 cm), t0, t1 down it], mirrored by
+ *  - `dash`: short strokes on the front robe panels' lower sheets, in the robe edge's silver-grey (quieter), [s0, s1 across it (about 2 cm), t0, t1 down it], mirrored by
  *    the panel's edge side (sheet.js panelSkirt `inlay`). */
 export const REF11_INLAY = {
   w: INLAY_MODE === '2' ? 0.04 : 0.026, off: 0.004,
@@ -137,7 +137,7 @@ export const REF11_INLAY = {
     [[0.12, -0.42], [0.22, -0.46], [0.25, -0.62], [0.36, -0.66], [0.39, -0.52], [0.45, -0.5]],
     [[0.24, -0.9], [0.3, -0.94], [0.33, -0.8], [0.42, -0.84]],
   ],
-  dash: [[0.6, 0.7, 0.12, 0.34], [0.46, 0.55, 0.46, 0.6], [0.66, 0.75, 0.7, 0.8]],
+  dash: [[0.6, 0.7, 0.12, 0.34], [0.46, 0.55, 0.46, 0.6]],
 };
 export const REF11_INLAY_ON = INLAY_ON;
 /** A jagged line of straight strokes on a surface, each a strip `w` wide, a little past its corners so they join:
@@ -178,7 +178,8 @@ function buildTunic({ spine, M, BODY, REST, mesh }) {
   // left shoulder down to his right hip in front), straight down at the back
   const rings = [...SHELL, { y: top.y + 0.02, rx: 0.06, rz: 0.058 }].map((r) => ({ ...r, rx: r.rx + 0.008, rz: r.rz + 0.008, gap: 0, y: ySp(r.y) }));
   const wrap = (x, y, z) => (z > 0 ? 0.5 + 0.6 * Math.sin(40 * (x * 0.8 - (y - ySp(1.3)) * 0.6)) : 0.5 + 0.5 * Math.sin(34 * x));
-  mesh(spine, foldLines(shellGeometry(rings, { sub: 2, cols: 26 }), wrap), M.shirt);
+  // (24 columns: 26 before the white inlays, 28 before the boots; the outfit's triangle budget)
+  mesh(spine, foldLines(shellGeometry(rings, { sub: 2, cols: 24 }), wrap), M.shirt);
   // the wrap's crossing edge: a narrow raised fold running round the body as it rises
   {
     const W = REF11_WRAP;
@@ -357,7 +358,9 @@ export const REF11_PANELS = [
 
 function buildSkirt(ctx) {
   // (the white inlays' dashes on the two front robe panels, `?inlay=1`: REF11_INLAY.dash, mirrored by the edge side)
-  const P = REF11_INLAY_ON ? REF11_PANELS.map((Pn) => (Pn.edge ? { ...Pn, inlay: { mat: 'inlay', off: REF11_INLAY.off, dashes: REF11_INLAY.dash } } : Pn)) : REF11_PANELS;
+  // (in the robe's silver-grey edge cloth, `piping`, on the joints its edge is on: one mesh with it, and quieter than the
+  // chest's and the trousers' white, as the owner asked of the panels)
+  const P = REF11_INLAY_ON ? REF11_PANELS.map((Pn) => (Pn.edge ? { ...Pn, inlay: { mat: 'piping', off: REF11_INLAY.off, dashes: REF11_INLAY.dash } } : Pn)) : REF11_PANELS;
   return panelSkirt(ctx, P, { seed: 11 });
 }
 
@@ -581,7 +584,9 @@ function buildCloak(ctx) {
     cl.rotation.y = 0.55;
     cl.rotation.x = -0.25;
     mesh(cl, kiteGeometry(0.03, 0.03, 0.008), M.spike);
-    mesh(cl, kiteGeometry(0.019, 0.019, 0.006).translate(0, 0, 0.006), M.bevel);
+    // (the inner plate in the outer's silver, one mesh with it: the white inlays' budget, the inlay pass; its raised edge
+    // still draws its line)
+    mesh(cl, kiteGeometry(0.019, 0.019, 0.006).translate(0, 0, 0.006), M.spike);
     mesh(cl, mergeGeometries([boxGeometry(0.004, 0.016, 0.003, -0.003, 0, 0.011), boxGeometry(0.01, 0.003, 0.003, 0.001, 0.004, 0.011)]), M.welt);
   }
   const hang = (parent, d, si) => {
@@ -632,9 +637,10 @@ export const REF11_ITEMS = [
   // grey letters inside the hood for its depth, no features; the hood pass: "Add faint charcoal-grey glyph shading inside
   // to suggest depth instead of an empty black hole. Keep facial features concealed")
   { id: 'ref11.hood', slot: 'head', name: 'Deep Hood', hair: ['cap', 'fringe', 'left'], shadowsFace: true, shadeMat: 'pants', build: buildHood },
-  { id: 'ref11.tunic', slot: 'chest', name: 'Wrap Tunic and Plate Belt', build: buildTunic },
+  // (`mats`: the white inlays' own material, made for this rig only while they are on: gear/inlay.js)
+  { id: 'ref11.tunic', slot: 'chest', name: 'Wrap Tunic and Plate Belt', mats: REF11_INLAY_ON ? ['inlay'] : [], build: buildTunic },
   { id: 'ref11.arms', slot: 'arms', name: 'Loose Sleeves and Silver Gauntlets', build: buildArms },
-  { id: 'ref11.legs', slot: 'legs', name: 'Silver Plated Boots', build: buildLegs },
+  { id: 'ref11.legs', slot: 'legs', name: 'Silver Plated Boots', mats: REF11_INLAY_ON ? ['inlay'] : [], build: buildLegs },
   { id: 'ref11.skirt', slot: 'waist', name: 'Short Fitted Skirts', build: buildSkirt },
   { id: 'ref11.cloak', slot: 'back', name: 'Tiered Mantle and Long Torn Cloak', build: buildCloak },
 ];

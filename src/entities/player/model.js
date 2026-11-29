@@ -266,7 +266,7 @@ export function heroPartValues(h) {
   return [l, [h.fillGain ?? 1, (h.dotted ? 1 : h.solid ? 2 : 0) + (h.open ? 4 : 0) + (h.rimDotted ? 8 : 0), h.farLine ?? 0, h.farFill ?? 1], h.rimLine ?? l];
 }
 
-export function createHeroMaterials(U, { self = false } = {}) {
+export function createHeroMaterials(U, { self = false, extra = [] } = {}) {
   const S = (o, opts = {}) => ({ o, opts });
   const make = (name, o, { max = null, lockX = false, fixed = false, zoomNear = null } = {}) => {
     const heroArt = HERO_INK[name];
@@ -442,7 +442,8 @@ export function createHeroMaterials(U, { self = false } = {}) {
   }
   // (the free hand's looks under consideration: their materials only when that look is drawn)
   const hl = handLook().mat;
-  return Object.fromEntries(Object.entries(specs).filter(([name]) => (!HAND_ONLY_MATS.includes(name) || name === hl) && (!INLAY_ONLY_MATS.includes(name) || INLAY_ON)).map(([name, s]) => [name, make(name, s.o, s.opts)]));
+  // (`extra`: the materials only some rigs make, by name, asked for by their worn items' `mats`: costume 11's inlays)
+  return Object.fromEntries(Object.entries(specs).filter(([name]) => (!HAND_ONLY_MATS.includes(name) || name === hl) && (!INLAY_ONLY_MATS.includes(name) || (INLAY_ON && extra.includes(name)))).map(([name, s]) => [name, make(name, s.o, s.opts)]));
 }
 
 /**
@@ -517,7 +518,8 @@ function mergeStatic(root, keep) {
  */
 export function buildHero(U, loadout = DEFAULT_LOADOUT, { self = false } = {}) {
   // `self`: the player's own rig (the art pass prints it on its own letter cell; materials.js HERO_ART)
-  const M = createHeroMaterials(U, { self });
+  // (the materials the worn items ask for beyond the shared set: an item's `mats`)
+  const M = createHeroMaterials(U, { self, extra: resolveLoadout(loadout).flatMap(({ item }) => item?.mats ?? []) });
 
   // joint / mesh helpers for one owner: a gear slot, or null for the skeleton and the body
   const helpers = (slot) => ({
