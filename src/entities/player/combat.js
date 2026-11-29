@@ -163,7 +163,7 @@ export const HEAVY = [
     name: 'whirlingTempest', label: 'Whirling Tempest', kind: 'heavy', button: 'heavy', combo: 2, damage: 52, poise: 30, heavy: true,
     windup: 0.28, active: 0.18, recovery: 0.44, chain: 0.35, lunge: 0.6, reach: 2.4,
     hitstop: 0.1, shake: 0.32, bite: 1.2, contact: 'sweep', punch: 1.1, kick: 0.15,
-    anim: { kind: 'clip', clip: 'heavySpin', spin: -1, spinFeet: 'hop' },
+    anim: { kind: 'clip', clip: 'heavySpin', spin: -1, spinFeet: 'hop', spinLean: 0.4 },
   },
   {
     name: 'mountainSplitter', label: 'Mountain Splitter', kind: 'heavy', button: 'heavy', combo: 3, damage: 62, poise: 50, heavy: true,

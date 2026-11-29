@@ -419,12 +419,17 @@ export const SWINGS = {
   heavySpin: {
     line: 'flat',
     home: 0.385,
+    // (the owner, 2026-11-29: "something about the spin looks really unnatural ... make it not look like hes breaking his
+    // back": the chest folded 14 - 18° forward on the hips (sx 0.2 - 0.32) over a 0.22 - 0.3 m crouch while twisted up to
+    // 24° on them (sy -0.42) and leaning into the turn: hunched, wrung and tipped at once. The turn is driven from the hips
+    // now, the back near upright (sx 0.06 - 0.1), the twist a third smaller and the crouch shallower; was
+    // by -0.24 / -0.22 / -0.26 / -0.3 / -0.26, sy -0.3 / -0.16 / -0.22 / -0.42, sx 0.24 / 0.2 / 0.26 / 0.32 / 0.26)
     keys: [
-      { u: 0.5, by: -0.24, sx: 0.24 },
-      { u: 1.0, h: [-0.22, -0.08, 0.12], a: [-124, 8], two: 1, lp: [0.7, -0.6, 0.3], by: -0.22, hip: -0.2, sy: -0.3, sx: 0.2, bx: -0.04, hs: 0 },
-      { u: 1.5, h: [-0.18, -0.1, 0.26], a: [-96, 2], two: 1, by: -0.26, hip: -0.12, sy: -0.16, sx: 0.26 },
-      { u: 2.0, h: [-0.12, -0.14, 0.36], a: [-60, -6], two: 1, by: -0.3, bz: 0.06, hip: -0.14, sy: -0.22, sx: 0.32, bx: 0.05 },
-      { u: 2.45, h: [-0.2, -0.2, 0.2], a: [-112, -14], two: 1, by: -0.26, bz: 0.05, hip: -0.34, sy: -0.42, sx: 0.26 },
+      { u: 0.5, by: -0.17, sx: 0.08 },
+      { u: 1.0, h: [-0.22, -0.04, 0.14], a: [-124, 8], two: 1, lp: [0.7, -0.6, 0.3], by: -0.16, hip: -0.26, sy: -0.18, sx: 0.07, bx: -0.04, hs: 0 },
+      { u: 1.5, h: [-0.18, -0.06, 0.28], a: [-96, 2], two: 1, by: -0.18, hip: -0.16, sy: -0.1, sx: 0.08 },
+      { u: 2.0, h: [-0.12, -0.1, 0.38], a: [-60, -6], two: 1, by: -0.2, bz: 0.04, hip: -0.18, sy: -0.13, sx: 0.1, bx: 0.04 },
+      { u: 2.45, h: [-0.2, -0.16, 0.22], a: [-112, -14], two: 1, by: -0.18, bz: 0.03, hip: -0.4, sy: -0.26, sx: 0.08 },
     ],
   },
   /** Mountain Splitter (HEAVY[3], after the third light): both hands carry the blade over the LEFT
