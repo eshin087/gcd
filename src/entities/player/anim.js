@@ -824,6 +824,7 @@ function swingClip(name) {
       autoR: has('h') && !has('rp'), autoL: has('l') && !has('lp'), autoHy: !has('hy'), autoHx: !has('hx'), keyedF: has('f'),
       two: keys.some((k) => k.two > 0), // (a two-handed clip keeps its free hand: offHand.js)
       flat: Array.isArray(def.flat) ? def.flat : SW_UP,
+      camLift: Number.isFinite(def.camLift) ? def.camLift * SW_DEG : 0, // (camLift(): degrees in swings.js)
       rF: def.rF ?? null, lF: def.lF ?? null, step: def.step ?? null, drag: def.drag ?? 0.22, home: def.home ?? SW_HOME,
       lead: Array.isArray(def.lead) ? def.lead : SW_LEAD, fy: Array.isArray(def.fy) ? def.fy : null,
       fold: Number.isFinite(def.fold) ? def.fold : 1, // × the bite's chest fold and head nod (attackPose)
@@ -957,6 +958,22 @@ function swingPhase(t, W, Ac, R) {
   return u0 + (-2 * x3 + 3 * x2) + (x3 - 2 * x2 + x) * h * a + (x3 - x2) * h * b;
 }
 
+/** A clip's `camLift` (rad): the blade and the sword hand turned up round the shoulder by that much as he faces the
+ *  game camera (it looks north from the south, 58 degrees down, never turning; the drawn facing `visYaw`, weighted by
+ *  the square of how much it is toward the camera, none sideways or away), through the clip (in by the coil, out by
+ *  its end). A level point aimed at that camera is drawn straight down the screen to his feet, as if planted
+ *  (ADR-077); turned up it reads as a thrust at the viewer, and from the side or behind it stays level as keyed. */
+function camLift(p, A, lift, u) {
+  const f = Math.cos(fin(A.visYaw)), k = f > 0 ? f * f * smoothstep(0.3, 1, u) * (1 - smoothstep(2.55, 3, u)) : 0;
+  if (!(k > 1e-3)) return;
+  const L = lift * k, cl = Math.cos(L), sl = Math.sin(L);
+  for (const [o, off] of [[p, P.swD], [SW_V, 0], [p, P.rH]]) {
+    const y = o[off + 1], z = o[off + 2];
+    o[off + 1] = y * cl + z * sl;
+    o[off + 2] = z * cl - y * sl;
+  }
+}
+
 /** A swings.js clip at attack time t (windup W, active Ac, recovery R). */
 function swingPose(p, A, k, t, W, Ac, R) {
   const C = swingClip(k.clip);
@@ -1002,6 +1019,7 @@ function swingPose(p, A, k, t, W, Ac, R) {
     // the flat: its keyed (or resting) normal while the blade is slow; the plane of the swing as it
     // turns (the edge leads the cut), on the side of the clip's `flat`
     swingDir(C, F, u + 0.04, SW_V, 0);
+    if (C.camLift > 0) camLift(p, A, C.camLift, u);
     const dx = p[P.swD], dy = p[P.swD + 1], dz = p[P.swD + 2];
     const nx = dy * SW_V[2] - dz * SW_V[1], ny = dz * SW_V[0] - dx * SW_V[2], nz = dx * SW_V[1] - dy * SW_V[0];
     const nl = Math.hypot(nx, ny, nz), w = smoothstep(SW_FLAT[0], SW_FLAT[1], nl / 0.04);

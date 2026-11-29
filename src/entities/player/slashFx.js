@@ -27,7 +27,7 @@ import { ARC_TONE } from './fx.js';
 import { HERO_LOOKS } from './gear/looks.js';
 import * as THREE from 'three';
 
-const _pv = new THREE.Vector3(), _OUT = [0, 0, 0];
+const _pv = new THREE.Vector3(), _fw = new THREE.Vector3(), _OUT = [0, 0, 0];
 const clampN = (x, a, b) => (x < a ? a : x > b ? b : x);
 
 /** 'line' (the default): the instant slash; 'arc': the curved crescent as before. */
@@ -146,6 +146,7 @@ export class SlashFx {
     this.rec = null; // the attack record the line belongs to
     this.kind = 0; // 0 a cut, 1 a turn, 2 a thrust
     this.look = 0;
+    this.camLift = false; // (_fore: the streak of a thrust that turns up toward the camera)
     this.st = 0; // 0 following the swing, 2 drawn
     this.T = [0, 0, 0];
     this.H = [0, 0, 0];
@@ -220,6 +221,7 @@ export class SlashFx {
       const an = P.anim?.atkDef === d && P.anim.atkAnim ? P.anim.atkAnim : d.anim;
       const C = an?.clip ? SWINGS[an.clip] : null;
       this.kind = d.kind === 'thrust' || an?.kind === 'thrust' || C?.line === 'point' ? 2 : an?.spin ? 1 : 0;
+      this.camLift = C?.camLift > 0; // (a thrust that turns up toward the camera: its streak foreshortened, _streak)
       this.look = d.heavy ? 1 : 0;
     }
     const W = d.windup, Ac = d.active, R = d.recovery, t = at.t;
@@ -257,7 +259,7 @@ export class SlashFx {
     let s = 0;
     while (s < this.pi && this.spd[s] < SWING.start * this.peak) s++;
     const a = Math.max(0, s - 1), e = this.nb - 1;
-    if (this.kind === 2) this._streak(SLASH.thrust * (this.look ? 1.4 : 1));
+    if (this.kind === 2) this._streak(SLASH.thrust * (this.look ? 1.4 : 1) * this._fore());
     else if (this.kind === 1) {
       // a turn: three straight cuts between points evenly along the stretch
       const k = SLASH.ring;
@@ -443,6 +445,20 @@ export class SlashFx {
   }
 
   /** A thrust: a short streak straight on off the point, along the blade. */
+  /** A camera-lifted thrust's streak (swings.js `camLift`): the share of its blade that lies across the picture (the
+   *  sine of its angle to the camera's view), floored at 0.3. Laid in the screen's plane at full length, the streak
+   *  of a thrust aimed at the camera ran down the picture to his feet, though the blade itself was a short stub;
+   *  every other look keeps its full length (1). */
+  _fore() {
+    const cam = this.game?.camera, T = this.T, H = this.H;
+    if (!this.camLift || !cam) return 1;
+    cam.getWorldDirection(_fw);
+    const dx = T[0] - H[0], dy = T[1] - H[1], dz = T[2] - H[2], l = Math.hypot(dx, dy, dz);
+    if (!(l > 1e-4)) return 1;
+    const c = (dx * _fw.x + dy * _fw.y + dz * _fw.z) / l, k = Math.sqrt(Math.max(0, 1 - c * c));
+    return Number.isFinite(k) ? Math.max(0.3, k) : 1;
+  }
+
   _streak(len) {
     const T = this.T, H = this.H, cam = this.game?.camera;
     if (placeNow !== 'blade' && cam) {
@@ -470,7 +486,7 @@ export class SlashFx {
     if (placeNow === 'sweep' && thrust) {
       const l = Math.hypot(bx - ax, by - ay, bz - az);
       if (l > 1e-4) {
-        const k = (SWEEP.thrust * (this.p.drawScale || 1) * (this.look ? 1.4 : 1)) / l;
+        const k = (SWEEP.thrust * (this.p.drawScale || 1) * (this.look ? 1.4 : 1) * this._fore()) / l;
         bx = ax + (bx - ax) * k;
         by = ay + (by - ay) * k;
         bz = az + (bz - az) * k;

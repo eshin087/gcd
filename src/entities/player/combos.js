@@ -30,7 +30,8 @@ export const COMBOS = {
       hit('drawCut', 0.09, 0.1, 0.28, 0.28, { turn: 0.3 }),
       hit('flatBackhand', 0.09, 0.1, 0.28, 0.28, { turn: -0.4 }),
       hit('risingSlash', 0.1, 0.11, 0.28, 0.28, { hop: 0.12 }),
-      hit('risingThrust', 0.09, 0.09, 0.28, 0.28),
+      // (a straight thrust, level at the foe from every side, not the rising thrust: the owner, 2026-11-28)
+      hit('straightThrust', 0.09, 0.09, 0.28, 0.28),
       hit('heavyCrush', 0.24, 0.13, 0.45, 0.3, null, FIN),
     ],
   },

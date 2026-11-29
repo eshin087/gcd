@@ -72,7 +72,7 @@ function buildTunic({ spine, M, BODY, REST, mesh }) {
   // left shoulder down to his right hip in front), straight down at the back
   const rings = [...SHELL, { y: top.y + 0.02, rx: 0.06, rz: 0.058 }].map((r) => ({ ...r, rx: r.rx + 0.008, rz: r.rz + 0.008, gap: 0, y: ySp(r.y) }));
   const wrap = (x, y, z) => (z > 0 ? 0.5 + 0.6 * Math.sin(40 * (x * 0.8 - (y - ySp(1.3)) * 0.6)) : 0.5 + 0.5 * Math.sin(34 * x));
-  mesh(spine, foldLines(shellGeometry(rings, { sub: 3, cols: 28 }), wrap), M.shirt);
+  mesh(spine, foldLines(shellGeometry(rings, { sub: 2, cols: 26 }), wrap), M.shirt);
   // the wrap's crossing edge: a narrow raised fold running round the body as it rises
   {
     const W = REF11_WRAP;
@@ -151,35 +151,53 @@ function buildArms(ctx) {
 }
 
 // ---------------------------------------------------------------- legs: trousers, silver boots
+/** The knight boots (the eleventh pass, the owner: "make his shoes into boots and make it silver up to the next line
+ *  near his foot to make it look knight boots ... epic and cool"; the looser trousers of the tenth pass had covered the
+ *  greaves but for the feet): on the shin joint (y from the knee, m) a greave from a flared cuff under the knee to the
+ *  ankle (`top`, `cuff` the radius added at the cuff, `ankle` at the ankle, `calf` its swell), a bright rim on the cuff,
+ *  a knee cop over the knee with a point rising from it, a pointed plate up the shin's front with a ridge down it,
+ *  lames at the ankle; the foot in plate with lames over the instep and a capped toe. The trousers end tucked into it. */
+export const REF11_BOOT = { top: -0.075, cuff: 0.03, ankle: 0.017, calf: 0.012, lames: [0.13, 0.095, 0.06], instep: [-0.01, 0.03, 0.07] };
 function buildLegs({ pelvis, legs, M, DIM, BODY, mesh }) {
   {
     const [hx, hy, hz] = BODY.hips.r;
     mesh(pelvis, orient.up(ellipsoidGeometry(hx, hz, hy)), M.pants, ...BODY.hips.c);
   }
-  const [th0, th1, thB] = BODY.thigh, [sh0, sh1, shB] = BODY.shin, F = BODY.foot;
+  const [th0, th1, thB] = BODY.thigh, [sh0, sh1, shB] = BODY.shin, F = BODY.foot, B = REF11_BOOT;
   const rS = (y) => lerp(sh0, sh1, -y / DIM.shin) + shB * Math.sin(Math.PI * Math.min(1, -y / DIM.shin));
-  const top = -0.1; // the greave's top, a hand under the knee (≈ 0.5 m)
+  // (the trousers' creases: soft diagonal folds, deeper at the knee, so the legs are not one flat black)
+  const crease = (x, y, z, u) => 0.5 + 0.55 * Math.sin(u * 26 + y * 9) + 0.25 * Math.sin(u * 61 - y * 17);
   for (const side of [-1, 1]) {
     const { thigh, shin, foot } = legs[side < 0 ? 'R' : 'L'];
-    // (looser trousers, the tenth pass: "some loose trouser volume so the legs don't look so thin")
-    mesh(thigh, limb({ length: DIM.thigh, r0: th0 + 0.02, r1: th1 + 0.022, bulge: thB + 0.016 }), M.pants);
-    mesh(shin, limb({ length: DIM.shin - 0.02, r0: sh0 + 0.016, r1: sh1 + 0.008, bulge: shB + 0.008 }), M.pants, 0, -0.01, 0);
-    // the greave: silver plate from under the knee to the ankle, a pointed plate rising over the shin's front
-    // (as on the sheet's boots), two lames' edges near the ankle
-    mesh(shin, sub(limb({ length: DIM.shin + top - 0.01, r0: rS(top) + 0.016, r1: sh1 + 0.014, radial: 14, rings: 4 }), 1), M.spike, 0, top, 0);
-    mesh(shin, kiteGeometry(0.05, 0.075, 0.012, { zNeg: 0.4 }).translate(0, top + 0.01, rS(top) + 0.012), M.spike);
+    // (looser trousers, the tenth pass: "some loose trouser volume so the legs don't look so thin"), creased, the shin
+    // part short: it ends inside the boot's cuff
+    mesh(thigh, foldLines(limb({ length: DIM.thigh, r0: th0 + 0.02, r1: th1 + 0.022, bulge: thB + 0.016 }), crease), M.pants);
+    mesh(shin, foldLines(limb({ length: -B.top + 0.04, r0: sh0 + 0.016, r1: rS(B.top) + B.cuff - 0.006, radial: 12, rings: 2 }), crease), M.pants, 0, -0.005, 0);
+    // the greave: a flared cuff under the knee, the calf's swell, down to the ankle
+    const gl = DIM.shin + B.top - 0.008, rG = (y) => lerp(rS(B.top) + B.cuff, sh1 + B.ankle, (B.top - y) / gl) + B.calf * Math.sin(Math.PI * Math.min(1, (B.top - y) / gl));
+    mesh(shin, sub(limb({ length: gl, r0: rS(B.top) + B.cuff, r1: sh1 + B.ankle, bulge: B.calf, radial: 14, rings: 5 }), 1), M.spike, 0, B.top, 0);
+    // its bright rim, the ridge down the shin, the pointed plate rising to the knee, the ankle's lames
     mesh(shin, mergeGeometries([
-      bandGeometry(rS(top) + 0.021, rS(top) + 0.021, 0.008, 16).translate(0, top - 0.004, 0),
-      arcPlate(-DIM.shin + 0.13, -DIM.shin + 0.122, sh1 + 0.02, sh1 + 0.02, 0, 1.6, 8),
-      arcPlate(-DIM.shin + 0.085, -DIM.shin + 0.077, sh1 + 0.02, sh1 + 0.02, 0, 1.6, 8),
+      bandGeometry(rS(B.top) + B.cuff + 0.005, rS(B.top) + B.cuff + 0.005, 0.012, 18).translate(0, B.top - 0.004, 0),
+      kiteGeometry(0.01, 0.15, 0.007).translate(0, B.top - 0.17, rG(B.top - 0.17) + 0.003),
+      ...B.lames.map((d) => arcPlate(-DIM.shin + d, -DIM.shin + d - 0.009, rG(-DIM.shin + d) + 0.005, rG(-DIM.shin + d) + 0.005, 0, 1.7, 8)),
     ]), M.bevel);
-    // the sabaton: the foot in plate, an instep plate, the toe cap and the heel; the sole's welt
-    mesh(foot, mergeGeometries([
-      ellipsoidGeometry(F.r[0] + 0.006, F.r[1] + 0.004, F.r[2] + 0.006, { widthSegs: 10, heightSegs: 6 }).translate(...F.c),
-      sub(ellipsoidGeometry(0.048, 0.024, 0.044, { widthSegs: 8, heightSegs: 4 }).translate(0, F.c[1] + F.r[1] - 0.012, 0.064), 1),
-      sub(boxGeometry(0.066, 0.036, 0.054, 0, -0.052, -0.062), 1),
+    mesh(shin, kiteGeometry(0.052, 0.085, 0.014, { zNeg: 0.4 }).translate(0, B.top + 0.012, rG(B.top) + 0.006), M.spike);
+    // the knee cop: a rounded plate over the knee, a point rising from it up the thigh's front, a rim
+    mesh(shin, mergeGeometries([
+      sub(ellipsoidGeometry(0.058, 0.052, 0.036, { widthSegs: 10, heightSegs: 6 }).translate(0, -0.01, sh0 + 0.03), 1),
+      kiteGeometry(0.03, 0.05, 0.01, { zNeg: 0.4 }).translate(0, 0.05, sh0 + 0.04),
     ]), M.spike);
-    mesh(foot, ellipsoidGeometry(F.r[0] + 0.01, 0.008, F.r[2] + 0.011, { widthSegs: 14, heightSegs: 3 }), M.welt, 0, -0.062, F.c[2]);
+    mesh(shin, bandGeometry(0.058, 0.04, 0.006, 12).rotateX(Math.PI / 2).translate(0, -0.012, sh0 + 0.052), M.bevel);
+    // the sabaton: the foot in plate, the instep plate, the toe cap and the heel; lames over the instep (bright rings
+    // across the foot); the sole's welt
+    mesh(foot, mergeGeometries([
+      ellipsoidGeometry(F.r[0] + 0.008, F.r[1] + 0.006, F.r[2] + 0.008, { widthSegs: 10, heightSegs: 6 }).translate(...F.c),
+      sub(ellipsoidGeometry(0.05, 0.026, 0.05, { widthSegs: 8, heightSegs: 4 }).translate(0, F.c[1] + F.r[1] - 0.01, 0.07), 1),
+      sub(boxGeometry(0.068, 0.04, 0.056, 0, -0.05, -0.062), 1),
+    ]), M.spike);
+    mesh(foot, mergeGeometries(B.instep.map((z) => bandGeometry(F.r[0] + 0.012, F.r[1] + 0.01, 0.006, 14).rotateX(Math.PI / 2).translate(F.c[0], F.c[1] + 0.004, F.c[2] + z))), M.bevel);
+    mesh(foot, ellipsoidGeometry(F.r[0] + 0.012, 0.008, F.r[2] + 0.012, { widthSegs: 14, heightSegs: 3 }), M.welt, 0, -0.062, F.c[2]);
   }
 }
 
@@ -193,8 +211,8 @@ export const REF11_PANELS = [
   // the trousers ... broad angled shapes tapering toward the knees, with an opening between the legs ... darker
   // fabric, cleaner edges, less movement, and no pale tattered hem"): the tunic's own black, overlapping at the belt,
   // narrowing to the knee with the hem slanting up toward the opening, clean (`jag`), slow (`lagK`, `flutK`)
-  { az: 0.44, w: [0.21, 0.22, 0.15], len: [0.28, 0.3], strips: [], fork: [], out: 0.012, flare: 0.06, cone: 0.11, skew: -1, slant: 0.08, jag: 0.002, mat: 'shirt', lagK: 0.3, flutK: 0.1 },
-  { az: -0.44, w: [0.21, 0.22, 0.15], len: [0.28, 0.3], strips: [], fork: [], out: 0.016, flare: 0.06, cone: 0.11, skew: 1, slant: 0.08, jag: 0.002, mat: 'shirt', lagK: 0.3, flutK: 0.1 },
+  { az: 0.44, w: [0.21, 0.22, 0.15], len: [0.28, 0.3], strips: [], fork: [], out: 0.012, flare: 0.06, cone: 0.11, skew: -1, slant: 0.08, jag: 0.002, mat: 'shirt', lagK: 0.3, flutK: 0.1, edge: 1 },
+  { az: -0.44, w: [0.21, 0.22, 0.15], len: [0.28, 0.3], strips: [], fork: [], out: 0.016, flare: 0.06, cone: 0.11, skew: 1, slant: 0.08, jag: 0.002, mat: 'shirt', lagK: 0.3, flutK: 0.1, edge: -1 },
   { az: 1.35, w: [0.15, 0.18, 0.21], len: [0.24, 0.15], strips: [], fork: [], out: 0, flare: 0.08, cone: 0.12, jag: 0.006, mat: 'pants', lagK: 0.45, flutK: 0.25 },
   { az: -1.35, w: [0.15, 0.18, 0.21], len: [0.24, 0.15], strips: [], fork: [], out: 0, flare: 0.08, cone: 0.12, jag: 0.006, mat: 'pants', lagK: 0.45, flutK: 0.25 },
   { az: 2.6, w: [0.16, 0.19, 0.22], len: [0.22, 0.12], strips: [], fork: [], out: 0.004, flare: 0.08, cone: 0.12, jag: 0.006, mat: 'pants', lagK: 0.45, flutK: 0.25 },
@@ -470,18 +488,27 @@ export const REF11_LOADOUT = Object.freeze({
  *  near white at the bottom, a subtle change); bright silver plate (`spike`: gauntlets, boots, belt, clasp) and its
  *  lines (`bevel`); the clasp's mark near black (`welt`); the belt's green stone self-lit (`facing`). */
 /** Its slash line's colours (slashFx.js, HERO_LOOKS.ref11.slash): the flash, the line, what it cools to, the heavy
- *  line's side rows; lavender to violet, under today's white-hot. */
+ *  line's side rows; a soft white, under today's white-hot. */
 export const REF11_SLASH = Object.freeze({
-  light: { hot: [1.7, 1.25, 2.6], core: [0.9, 0.55, 1.6], end: [0.22, 0.06, 0.5] },
-  heavy: { hot: [1.6, 1.0, 2.6], core: [0.85, 0.4, 1.7], end: [0.3, 0.05, 0.6], edge: [0.6, 0.2, 1.3] },
+  // (the eleventh pass, the owner: "make the instant slash color from purple to white but not too bright": a soft
+  // white, well under the white-hot of today's line, cooling to a grey)
+  light: { hot: [1.55, 1.55, 1.65], core: [1.0, 1.0, 1.08], end: [0.24, 0.24, 0.3] },
+  heavy: { hot: [1.5, 1.5, 1.62], core: [0.95, 0.95, 1.05], end: [0.26, 0.26, 0.32], edge: [0.6, 0.6, 0.68] },
 });
 
 export const REF11_TINT = {
   // the cloak's and the hood's black a little lifted, so the back shows its folds and shades (the owner: "have the back
   // show some shading and folds subtly as well instead of it being just pure black")
-  coat: { fill: [0.15, 0.142, 0.165] },
-  shirt: { fill: [0.075, 0.07, 0.1] },
-  pants: { fill: [0.12, 0.115, 0.13] },
+  // (the eleventh pass, the owner, of the run: "everything on the black cloak has the same color ... make it look a bit
+  // more different and alive": its folds shaded deeper (`sub`), its inside a dusk violet-grey of its own (`lining`),
+  // seen as it lifts and turns)
+  coat: { fill: [0.15, 0.142, 0.165], sub: 0.85 },
+  lining: { fill: [0.13, 0.11, 0.17] },
+  // (the eleventh pass: "the pants area is way too pitch black": the tunic and the robe panels lifted from near-black,
+  // the trousers a lighter charcoal with creases, a silver-grey edge down the robe's opening (`piping`))
+  shirt: { fill: [0.1, 0.095, 0.125] },
+  piping: { fill: [0.36, 0.35, 0.42] },
+  pants: { fill: [0.15, 0.145, 0.168] },
   // the cloak's dusk step: `collar`, the coat's own ink part, so the art pass draws no line where the black turns
   // to it (a step in another part drew a line across the cloak: another layer's edge)
   collar: { fill: [0.19, 0.16, 0.26] },

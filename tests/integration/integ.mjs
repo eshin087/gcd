@@ -6944,7 +6944,11 @@ async function scenarioHeroLife() {
       fxa.spawn = spawn0;
     }
     const thrusts = Object.entries(SWINGS).filter(([, C]) => C.line === 'point').map(([n, C]) => [n, Math.max(...C.keys.filter((k) => k.u > 1.5 && k.u <= 2.001).map((k) => k.a[1]))]);
-    assert(thrusts.length >= 2 && thrusts.every(([, el]) => el >= 30), `the thrusts drive upward: the point ≥ 30° above level at full reach (${thrusts.map(([n, el]) => `${n} ${el}°`).join(', ')})`);
+    // (a thrust with a `camLift` is level by the owner's call, 2026-11-28, ADR-291: combo A's straight thrust, "a straight
+    // thrust in all angles"; it turns up only as he faces the camera, where a level point would draw down the screen)
+    const rising = thrusts.filter(([n]) => !(SWINGS[n].camLift > 0)), level = thrusts.filter(([n]) => SWINGS[n].camLift > 0);
+    assert(rising.length >= 2 && rising.every(([, el]) => el >= 30), `the thrusts drive upward: the point ≥ 30° above level at full reach (${rising.map(([n, el]) => `${n} ${el}°`).join(', ')})`);
+    assert(level.every(([n, el]) => el <= 12 && SWINGS[n].camLift >= 20), `a camera-lifted thrust drives level (≤ 12° at full reach) and turns up ≥ 20° toward the camera (${level.map(([n, el]) => `${n} ${el}° / ${SWINGS[n].camLift}°`).join(', ') || 'none'})`);
   }
 
   // (1e1) a cut that lands (combat/cutFx.js, fx.contact): a tapered line across the body along the
@@ -8521,7 +8525,8 @@ async function scenarioHeroWeight() {
     const bad = [];
     const has = (k, f) => k[f] != null;
     const nohand = (k) => !has(k, 'h') && !has(k, 'a');
-    for (const name of [...L10, 'sprintSlash']) {
+    // (and combo A's fourth hit, the straight thrust: not among the base def's looks, so checked here as data)
+    for (const name of [...L10, 'sprintSlash', 'straightThrust']) {
       const C = SWINGS[name], ks = C.keys;
       if (name !== 'sprintSlash') {
         const coil = ks.find((k) => k.u >= 0.9 && k.u <= 1 && has(k, 'hip')), ant = ks.find((k) => k.u >= 0.5 && k.u <= 0.8 && has(k, 'hip') && nohand(k));

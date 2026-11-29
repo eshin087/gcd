@@ -277,6 +277,25 @@ export const SWINGS = {
       { u: 2.45, h: [0.14, 0.08, 0.44], a: [0, 33], by: -0.25, bz: 0.12, hip: 0.22, sy: 0.3, sx: 0.37, fh: 'tail', bx: 0.03 },
     ],
   },
+  /** The straight thrust (combo A's fourth hit; the owner, 2026-11-28: "the 4th light attack needs to be a straight
+   *  thrust in all angles. right now besides the backview, it shows as a awkward thrust upwards"): the point drawn back
+   *  level at the ribs, then driven straight out at the foe at shoulder height, the arm and the blade one line, barely
+   *  above level (6°, not the rising thrust's 35-45°), the body behind it in a low lunge. Facing the game camera the
+   *  arm and the blade turn up together by up to `camLift` degrees (anim.js camLift): a level point aimed at the
+   *  camera is drawn straight down the screen into the ground (ADR-077). */
+  straightThrust: {
+    line: 'point', camLift: 30,
+    rF: [-0.17, -0.5], fy: [0.1, -0.8], drag: 0.12,
+    lF: [0.14, 0.58],
+    keys: [
+      { u: 0.7, by: -0.2, bz: -0.1, bx: -0.05, hip: -0.42, sy: -0.52, sx: 0.08 },
+      { u: 1.0, h: [-0.05, -0.2, -0.1], a: [4, 7], by: -0.19, bz: -0.08, hip: -0.34, sy: -0.46, sx: 0.1, bx: -0.04 },
+      { u: 1.45, h: [0.06, -0.1, 0.28], a: [2, 6], by: -0.2, bz: 0.06, hip: -0.04, sy: -0.06, sx: 0.18 },
+      { u: 1.9, h: [0.12, -0.03, 0.5], a: [0, 6], by: -0.19, bz: 0.15, hip: 0.24, sy: 0.32, sx: 0.2, bx: 0.04 },
+      { u: 2.1, by: -0.2, bz: 0.16, bx: 0.04, hip: 0.27, sy: 0.35, sx: 0.22 },
+      { u: 2.45, h: [0.11, -0.05, 0.46], a: [0, 6], by: -0.18, bz: 0.11, hip: 0.22, sy: 0.3, sx: 0.18, bx: 0.03 },
+    ],
+  },
   /** The rising thrust: out of a crouch, the whole body rising behind the point as it drives up
    *  steeply into the target. */
   risingThrust: {
