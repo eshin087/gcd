@@ -177,6 +177,14 @@ export const RELEASES = [
         ],
       },
       {
+        date: '2026-11-29',
+        title: 'The bosses move without snapping',
+        notes: [
+          'Every boss was measured move by move for joints that bend the wrong way, limbs that snap in a single frame and feet that jump.',
+          'Sword hands no longer jump in a frame, heads no longer turn round backwards in a spin, knees no longer flip to the other side, and elbows bend the way an arm can.',
+        ],
+      },
+      {
         date: '2026-11-28',
         title: 'The parry answers when you press it',
         notes: [

@@ -18,6 +18,7 @@ import { calmBossFlash } from '../../../combat/impactCalm.js';
 import { HitReact } from './react.js';
 import { CONTACT as STRIKE, ContactBody, contactOn, contactReach, contactStep, findContact } from '../../../combat/contact.js';
 import { clashNext, clashMult, clashRegenK } from '../../../combat/clashDance.js';
+import { bossMotionOn, BOSS_MOTION, bossAnimOpts } from './bossMotion.js';
 
 // A duelist: a human boss on the hero's skeleton and animator (the Ash Disciple; the Starless Lord).
 // It fills a level's boss slot (game.dragon === game.boss) and offers the Dragon contract's surface
@@ -140,7 +141,7 @@ export class Duelist {
       groundVel: { x: 0, z: 0 }, kb: { x: 0, z: 0 }, chargeK: 0, releaseK: 0, recoil: 0, lockOn: false, guardHold: 0,
     };
     // (kit.animOpts: a boss's own animator options, e.g. its feet's release ease; ADR-223. None: as before)
-    this.anim = new HeroAnimator(this.rig, this.pilot, kit.poses, kit.animOpts);
+    this.anim = new HeroAnimator(this.rig, this.pilot, kit.poses, bossAnimOpts(kit.animOpts));
     // his drawn size (kit.scale; HERO_SCALE by default): visual only, as the hero's
     this.drawScale = kit.scale > 0 ? kit.scale : HERO_SCALE;
     this.pilot.drawScale = this.drawScale;
@@ -1252,8 +1253,14 @@ export class Duelist {
     if (this.kit.motion) {
       const M = this.kit.motion();
       this.anim.gripMax = M?.gripMax ?? 0;
+      // (the grip's side turned at a rate, not flipped in a frame: the boss motion audit, ADR-302)
+      this.anim.gripRate = bossMotionOn() ? BOSS_MOTION.gripRate : 0;
       this.anim.armSoft = M?.armSoft ?? undefined;
     }
+    // (every duelist: no elbow pointing ahead with the upper arm down; the boss motion audit, ADR-302)
+    this.anim.elbowAhead = bossMotionOn() ? BOSS_MOTION.elbowAhead : 0;
+    this.anim.neckMax = bossMotionOn() ? BOSS_MOTION.neckMax : 0;
+    this.anim.kneeRate = bossMotionOn() ? BOSS_MOTION.kneeRate : 0;
     this.anim.update(dt);
     this._gameplayPoints();
     // CONTACT (brain.pinAt): his blow drawn where it met the hero, a moment behind (or ahead of) its clip;
