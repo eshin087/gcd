@@ -8350,6 +8350,29 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
     Cloth in the body 2.4 % (2.8 before), the tips under the grass 6 frames (the bound).
   - *The owner's pick (same day):* "Keep hang". `hang` stays the default; `billow` and `old` stay behind
     `?runCloak=` for comparison.
+- **The hood pass (the owner, the hood only: "Lower and soften the crown's peak. Make it follow the skull with a few
+  irregular cloth folds, not a tall cone or a perfectly round dome"; "slightly widen the opening and brighten its inner
+  rim with muted grey ASCII glyphs"; "faint charcoal-grey glyph shading inside to suggest depth instead of an empty
+  black hole. Keep facial features concealed"; "make the small yellow hair strands slightly clearer beneath the brow
+  without making them glow"):**
+  - *The crown:* REF11_HOOD's top rings lowered (the peak 0.28, was 0.298; the hair's top is 0.264) and moved back
+    over the skull (the front 3 - 6 cm before the hair, the soft point 7.5 cm behind the skull's centre), so the
+    side view slopes back from the brow instead of rising as a dome. `REF11_HOOD_FOLDS`: a radial offset round the
+    shell above y 0.1, up to 9 mm from y 0.25, four waves of different counts and weights that wander with the
+    height; never more than 4 mm in (measured: the hair clears every ring).
+  - *The opening:* its half-widths 0.07 - 0.096 (were 0.066 - 0.084). `REF11_HOOD_RIM`: a band 1.6 cm wide a hair
+    outside the cloth round both edges, from the cowl's front up over the brow, in `piping` (the robe's silver-grey
+    edge), with the crown's folds under it. It is drawn on the outside of the edge: from the front and from the game
+    camera above, the edge's outer face is what shows.
+  - *Inside:* a head item's new `shadeMat` (model.js; ARCHITECTURE.md) names the HERO_INK cloth the face in its
+    shadow is drawn in (`shadowsFace`; the shirt's when absent). The hood takes `pants`, which costume 11 no longer
+    uses since the twelfth pass, tinted charcoal [0.24, 0.232, 0.255] (it keeps 35 % of that at the game camera).
+    Filmed at 0.17, 0.24 and 0.30: at 0.30 a close-up showed the head's shape; at the game camera all three are
+    faint.
+  - *The hair:* `hair` fill [0.72, 0.5, 0.13] and `hairTip` [0.92, 0.68, 0.24] (this rig's tint; the materials'
+    own are 0.62 / 0.85 gold), their letters' glow 0.12 / 0.14 (0.26 / 0.34): brighter, glowing less.
+  - *Budget:* the rim band at 16 rows a side (28 put costume 11 at 27,028 triangles, over the 27,000 bound): 26,980
+    triangles, 20 draws (the face's charcoal cloth is one more material again).
 
 ## ADR-292 — gcd's light combo polished: the cloak held calm, the left hand in sight, the ending slash on the sword's path, a chiburi and a prouder bearing (2026-11-28)
 

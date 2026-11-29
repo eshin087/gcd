@@ -1182,7 +1182,8 @@ item); `WANDERER_LOADOUT` is the outfit before it. A head item may keep only par
 only the cap and builds its own gold strands, `HOOD_HAIR` in `gear/shroud.js`: a spiky fringe, cheek
 locks and a strand a side onto the collarbone), `hidesHair: true` builds none; the five hair joints
 stay either way. `shadowsFace: true` on a head item (the hood, ADR-056) builds the face, ears and neck
-in the shirt's near-black and leaves the eyes out. The hair is gold (ADR-049). `buildHero(U, loadout = DEFAULT_LOADOUT, { self = false } = {})`
+in the shirt's near-black and leaves the eyes out (`shadeMat`: another HERO_INK cloth's name for it, the
+shirt's when absent; costume 11's hood, ADR-291). The hair is gold (ADR-049). `buildHero(U, loadout = DEFAULT_LOADOUT, { self = false } = {})`
 (`self`: the player's own rig, see "Scene alpha" and ADR-130; a boss never passes it)
 builds each slot's item (an empty chest / arms /
 legs slot gets the `base.*` undersuit), merges static meshes per joint + material + slot, and

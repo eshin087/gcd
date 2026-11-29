@@ -51,6 +51,9 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
   hangs on the back and billows from the hips
 - [x] The owner's pick of the side-run cloak: `hang` ("Keep hang"; `?runCloak=billow|old` kept to compare)
 - [ ] The owner's verdict on the rest of the twelfth pass (the front thrust, the legs)
+- [x] The hood pass: a lower crown with irregular folds, a wider opening with a grey rim, faint shading inside,
+  clearer gold strands
+- [ ] The owner's verdict on the hood
 - [ ] The owner's verdict on the preview; if picked, it becomes the default loadout
 ## M1.5 — Look pass from the v0.2 review
 - [x] Calm, world-anchored v0.1-style grass (no swimming ground)
