@@ -800,7 +800,7 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
   - [x] Xin Yi after the reference pack (ADR-285): the open coat to the floor, the split collar, the jade seam and
         cuffs; the turnaround's guards and the strips' poses over the same timing and effects (`?oneRef=a`, `?oneRefMove=a`)
   - [x] His own dark colours, a fuller build, looser guards and poses (ADR-295: the owner picked `?oneRefInk=b`, Charcoal lit, and kept `?oneRefBuild=a` and the poses)
-  - [ ] The owner picks `?oneRef` / `?oneRefMove` from the stills and the preview; a per-move pass on what they name
+  - [x] The owner made `?oneRef` / `?oneRefMove` his default (ADR-295)
 
 ## M1.45 — The wyrm ablaze, a forest that breaks, letters that follow the zoom (2026-11-16, `dragon/menace-and-ruin`, ADR-120)
 - [x] Every tree of Cinderwood is a breakable that wears down in stages (664 breakables on 228 bones)

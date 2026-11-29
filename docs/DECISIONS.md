@@ -8208,5 +8208,7 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
 - **Picked:** the owner chose b, Charcoal lit (2026-11-28): `PICKED.oneRefInk = 'b'`, out of PENDING; `?oneRef` itself still
   awaits the owner, so the default game draws him as shipped.
 - **Kept:** the owner kept the fuller build and the looser poses (same day): `PICKED.oneRefBuild = 'a'`.
+- **Promoted:** the owner then made the reference look and motion his default ("Yes, make default"): `PICKED.oneRef =
+  'a'`, `PICKED.oneRefMove = 'a'`, out of PENDING; `?oneRef=0` / `?oneRefMove=0` draw him as before.
 - **Open:** at the game camera (about
   33 px tall) the jade seam is under a letter wide and does not show.

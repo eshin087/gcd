@@ -39,7 +39,9 @@ One hundred and forty-seven pieces of work since 0.4.0:
   (a slightly larger head, squared shoulders, a broader chest, fuller sleeves and trousers, the coat closer over a
   wider hem). `?oneRefMove=a` loosens his guards (no arm locked out level, the elbows hanging, soft knees, the
   weight on one leg, uneven hands, a deeper breath), the double palm and the palm into a real lunge, and softens
-  the beckon, the Still Hand and the rise. The Lab's `oneRefInk` and `oneRefBuild` rows; the owner picked b, Charcoal lit, and kept the fuller build and the looser poses.
+  the beckon, the Still Hand and the rise. The Lab's `oneRefInk` and `oneRefBuild` rows; the owner picked b, Charcoal lit, and kept the fuller build and the looser poses. *Changed:* the owner made the
+  reference look and motion his default (`PICKED.oneRef = 'a'`, `PICKED.oneRefMove = 'a'`; `?oneRef=0` /
+  `?oneRefMove=0` or `?looks=old` draw him as before).
 - **The deathblow is not cut short** (2026-11-28, ADR-280). *Fixed:* pressing guard during a deathblow ended it at
   once with nothing dealt; the press now waits and the guard comes up as the finisher ends. A perfect parry of a
   boss's blue blow that would cross the blades now gives the deathblow (he recoils, the combo follows) instead of

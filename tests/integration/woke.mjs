@@ -1584,11 +1584,12 @@ async function scenarioOneRef() {
     assert(seen.every(Boolean) && D.ref === true && D.guns.length === 4 && low > 0.02 && low < 0.2,
       `?oneRef=a builds and fights in phases 1 - 3 (nothing NaN); the reference's pieces on (${D.ref}); four gun pieces kept (${D.guns.length}); standing, the coat's hem ${low.toFixed(2)} m over the floor (0.02 - 0.2: to the floor, not through it)`);
   }
-  assert(['oneRef', 'oneRefMove'].every((n) => LS.PENDING.includes(n) && !(n in LS.PICKED)), 'both switches wait for the owner (PENDING, not PICKED): the default draws him as shipped');
+  assert(LS.PICKED.oneRef === 'a' && LS.PICKED.oneRefMove === 'a' && !LS.PENDING.includes('oneRef') && !LS.PENDING.includes('oneRefMove'), `the reference look and motion are his default, the owner's pick (${LS.PICKED.oneRef}, ${LS.PICKED.oneRefMove}; ADR-295)`);
   assert(LS.PICKED.oneRefInk === 'b' && LS.PICKED.oneRefBuild === 'a' && !LS.PENDING.includes('oneRefInk') && !LS.PENDING.includes('oneRefBuild'), `his ink and build on the reference look are the owner's picks, b Charcoal lit and a the fuller build (${LS.PICKED.oneRefInk}, ${LS.PICKED.oneRefBuild}; ADR-295)`);
   // (ADR-295) his ink keeps his own dark fill only on the reference look: off, the kit asks for nothing
   {
     const K = WOKEN_KIT;
+    LS.setLook('oneRef', '0');
     const off = [K.printOwn, K.printShade];
     LS.setLook('oneRef', 'a');
     const on = [K.printOwn, K.printShade];

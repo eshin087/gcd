@@ -26,7 +26,7 @@ export const RELEASES = [
           'Redone closer to the sheets: a taller, slimmer Xin Yi, the coat open from the collar to the floor with no belt, swept-back hair, a bright jade seam, and an open right hand (a palm turned out for his palm strikes, a fist only for his punches). Palm strikes land upright at chest height, the front kick goes head high, and the low sweep drops into a deep crouch.',
           'Third pass: his jumping kicks crouch deeper and land low, the drop heel lands upright, the guns fire from a wider stance, the Still Hand and the palm push stand taller, and his left hand opens and closes like the right.',
           'Fourth pass: he is no longer silver. His black coat and hair keep their dark colour, his face is warm and the jade stands out; he is a little fuller (a squarer coat shoulder, a slightly larger head), and he stands and moves looser, with soft knees and relaxed arms.',
-          'Add oneRef=a and oneRefMove=a to the address to try them.',
+          'Now his look in the game: the new Xin Yi is the one you fight.',
         ],
       },
       {
