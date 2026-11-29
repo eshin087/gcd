@@ -31,26 +31,82 @@ import { shapedHand } from './handShape.js';
 // Heights in comments are metres in the idle stance. Built from heroGeo.js sheets and shells, nothing sculpted.
 
 // ---------------------------------------------------------------- head: the deep hood
-/** Hood rings in head space (y above the neck-base joint, before BODY.headScale; the crown is at ~0.22): a broad
- *  cowl at the shoulders, up round the head, a full rounded crown with a soft point falling back (no tall peak),
- *  the opening deep and narrow so the brow overhangs the face. */
+/** Hood rings in head space (y above the neck-base joint, before BODY.headScale; the hair's top is at 0.264): a broad
+ *  cowl at the shoulders, up round the head, the crown low over the skull (1.6 cm over the hair) and sloping back from
+ *  the brow as the skull does (its front 3 - 6 cm before the hair, its peak 7.5 cm behind the skull's centre), a soft
+ *  point falling back; the opening a little wider than the brow above it.
+ *  (The hood pass, the owner: "Lower and soften the crown's peak. Make it follow the skull with a few irregular cloth
+ *  folds, not a tall cone or a perfectly round dome"; "slightly widen the opening". It rose to 0.298, 3.4 cm over
+ *  the hair, a tall dome from the side; the opening's half-widths 0.066 - 0.084 are now 0.07 - 0.096.) */
 export const REF11_HOOD = [
   { y: -0.07, rx: 0.225, rz: 0.18, cz: -0.03, gap: 0.075 },
-  { y: 0.0, rx: 0.178, rz: 0.158, cz: -0.016, gap: 0.066 },
-  { y: 0.07, rx: 0.162, rz: 0.16, cz: -0.002, gap: 0.08 },
-  { y: 0.135, rx: 0.16, rz: 0.168, cz: 0.008, gap: 0.084 },
-  { y: 0.19, rx: 0.152, rz: 0.166, cz: 0.004, gap: 0.072 },
-  { y: 0.235, rx: 0.132, rz: 0.15, cz: -0.012, gap: 0.046 },
-  { y: 0.268, rx: 0.1, rz: 0.12, cz: -0.034, gap: 0.016 },
-  { y: 0.288, rx: 0.058, rz: 0.08, cz: -0.06, gap: 0.004 },
-  { y: 0.298, rx: 0.016, rz: 0.03, cz: -0.086, gap: 0.001 },
+  { y: 0.0, rx: 0.178, rz: 0.158, cz: -0.016, gap: 0.07 },
+  { y: 0.07, rx: 0.162, rz: 0.16, cz: -0.002, gap: 0.09 },
+  { y: 0.135, rx: 0.16, rz: 0.164, cz: 0.002, gap: 0.096 },
+  { y: 0.19, rx: 0.15, rz: 0.158, cz: -0.008, gap: 0.084 },
+  { y: 0.23, rx: 0.132, rz: 0.146, cz: -0.024, gap: 0.054 },
+  { y: 0.256, rx: 0.108, rz: 0.124, cz: -0.04, gap: 0.022 },
+  { y: 0.272, rx: 0.072, rz: 0.09, cz: -0.058, gap: 0.006 },
+  { y: 0.28, rx: 0.024, rz: 0.04, cz: -0.075, gap: 0.001 },
 ];
+/** The crown's irregular folds: a radial offset (m) round the hood, none below `y0`, all of `amp` from `y1` up, made of a
+ *  few waves round it ([count, phase, weight]) that wander with the height (`drift` rad/m): folds of different widths
+ *  and depths, not an even fluting; never more than `inMax` in (the hair under it). */
+export const REF11_HOOD_FOLDS = { y0: 0.1, y1: 0.25, amp: 0.009, inMax: 0.004, drift: 9, waves: [[3, 0.7, 0.55], [5, 2.1, 0.35], [8, 0.4, 0.22], [2, 4.0, 0.3]] };
+/** The opening's rim (the hood pass: "brighten its inner rim with muted grey ASCII glyphs"): a band `w` m wide round the
+ *  opening, `out` x the cloth's radius (a hair outside it), from the cowl's front up both sides and over the brow to
+ *  the ring `top`, in the robe's silver-grey edge (`piping`). */
+export const REF11_HOOD_RIM = { w: 0.016, out: 1.008, top: 7 };
+
+/** A ring of REF11_HOOD at height index f (0 ... rings - 1), as shellGeometry interpolates it. */
+const hoodRing = (f) => {
+  const R = REF11_HOOD, k = Math.min(R.length - 2, Math.max(0, Math.floor(f))), u = f - k, A = R[k], B = R[k + 1];
+  return { y: lerp(A.y, B.y, u), rx: lerp(A.rx, B.rx, u), rz: lerp(A.rz, B.rz, u), cz: lerp(A.cz, B.cz, u), gap: lerp(A.gap, B.gap, u) };
+};
+/** The crown's fold offset at height y and angle a (0 = his front). */
+const hoodFold = (y, a) => {
+  const F = REF11_HOOD_FOLDS, k = F.amp * Math.min(1, Math.max(0, (y - F.y0) / (F.y1 - F.y0))) ** 2;
+  if (!(k > 0)) return 0;
+  let w = 0;
+  for (const [n, ph, wt] of F.waves) w += wt * Math.sin(n * a + ph + y * F.drift);
+  return Math.max(-F.inMax, k * w);
+};
+/** Push the shell's points out (or in) along the ring's radius by the crown's folds. */
+function foldHood(g) {
+  const p = g.attributes.position, R = REF11_HOOD;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    let f = 0;
+    while (f < R.length - 2 && R[f + 1].y < y) f++;
+    const A = R[f], B = R[f + 1], r = hoodRing(f + Math.min(1, Math.max(0, (y - A.y) / (B.y - A.y || 1))));
+    const a = Math.atan2(x / r.rx, (z - r.cz) / r.rz), d = hoodFold(y, a);
+    if (d) p.setXYZ(i, x + Math.sin(a) * d, y, z + Math.cos(a) * d);
+  }
+  p.needsUpdate = true;
+  g.computeVertexNormals();
+  return g;
+}
+/** The opening's rim band (REF11_HOOD_RIM), both edges, with the crown's folds as the cloth under it. */
+function hoodRim() {
+  const H = REF11_HOOD_RIM;
+  const strip = (side) => gridGeometry(1, 16, (s, t, o) => {
+    const r = hoodRing(t * H.top), a0 = Math.asin(Math.min(0.95, Math.max(0.004, r.gap) / r.rx));
+    const a = side > 0 ? a0 + (s * H.w) / r.rx : Math.PI * 2 - a0 - (s * H.w) / r.rx, d = hoodFold(r.y, a);
+    o[0] = Math.sin(a) * (r.rx * H.out + d);
+    o[1] = r.y;
+    o[2] = Math.cos(a) * (r.rz * H.out + d) + r.cz;
+    o[3] = (a - Math.PI) * 0.15;
+    o[4] = r.y;
+  }, side < 0);
+  return mergeGeometries([strip(1), strip(-1)]);
+}
 
 function buildHood({ head, M, mesh }) {
   // heavy folds falling from the crown, more of them low on the cowl (the cloth gathers on the shoulders)
-  const g = foldLines(shellGeometry(REF11_HOOD, { sub: 2, cols: 24 }), (x, y, z, u) => 0.5 + 0.55 * Math.sin(u * 38 + y * 9 + 0.6 * Math.sin(u * 11)) - 0.8 * Math.max(0, (y - 0.27) / 0.06));
+  const g = foldLines(foldHood(shellGeometry(REF11_HOOD, { sub: 2, cols: 24 })), (x, y, z, u) => 0.5 + 0.55 * Math.sin(u * 38 + y * 9 + 0.6 * Math.sin(u * 11)) - 0.8 * Math.max(0, (y - 0.25) / 0.05));
   mesh(head, g, M.coat);
   mesh(head, g, M.lining);
+  mesh(head, hoodRim(), M.piping);
 }
 
 // ---------------------------------------------------------------- chest: the wrap tunic and the belt
@@ -495,7 +551,10 @@ function buildCloak(ctx) {
 
 export const REF11_ITEMS = [
   // (the sheet's gold locks at the sides of the shadowed face: the cap, the fringe and the left lock under the hood)
-  { id: 'ref11.hood', slot: 'head', name: 'Deep Hood', hair: ['cap', 'fringe', 'left'], shadowsFace: true, build: buildHood },
+  // (`shadeMat`: the face in the hood's shadow drawn in the old trouser cloth, tinted charcoal (REF11_TINT.pants): faint
+  // grey letters inside the hood for its depth, no features; the hood pass: "Add faint charcoal-grey glyph shading inside
+  // to suggest depth instead of an empty black hole. Keep facial features concealed")
+  { id: 'ref11.hood', slot: 'head', name: 'Deep Hood', hair: ['cap', 'fringe', 'left'], shadowsFace: true, shadeMat: 'pants', build: buildHood },
   { id: 'ref11.tunic', slot: 'chest', name: 'Wrap Tunic and Plate Belt', build: buildTunic },
   { id: 'ref11.arms', slot: 'arms', name: 'Loose Sleeves and Silver Gauntlets', build: buildArms },
   { id: 'ref11.legs', slot: 'legs', name: 'Silver Plated Boots', build: buildLegs },
@@ -534,6 +593,11 @@ export const REF11_TINT = {
   // cloak's own cloth, `coat` above, so they need no tint of their own)
   shirt: { fill: [0.1, 0.095, 0.125] },
   piping: { fill: [0.36, 0.35, 0.42] },
+  // (the hood pass: the face inside the hood in faint charcoal letters (the hood's `shadeMat`); the gold strands under
+  // the brow a little brighter and with less glow on their letters: "slightly clearer ... without making them glow")
+  pants: { fill: [0.24, 0.232, 0.255] },
+  hair: { fill: [0.72, 0.5, 0.13], inkGlow: 0.12 },
+  hairTip: { fill: [0.92, 0.68, 0.24], inkGlow: 0.14 },
   // the cloak's dusk step: `collar`, the coat's own ink part, so the art pass draws no line where the black turns
   // to it (a step in another part drew a line across the cloak: another layer's edge)
   collar: { fill: [0.19, 0.16, 0.26] },

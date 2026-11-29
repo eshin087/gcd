@@ -9717,16 +9717,17 @@ async function scenarioLooks() {
       const fist = r.sword.children.some((o) => o.isMesh && o.userData.slot === 'arms');
       assert(keys === offKeys0 && keys.includes('open') && fist, `${id}: the free hand (${keys}) as today's, the sword hand's fist on the grip`);
     }
-    // the face: lit (skin, the eyes) or, on a shaded twin, in shadow (the shirt's near-black, no eyes),
-    // the head item's own meshes the same either way. A twin's body is its lit look's: its route is
-    // not run again
+    // the face: lit (skin, the eyes) or, on a shaded twin, in shadow (the shirt's near-black, or the head item's
+    // `shadeMat` cloth; no eyes), the head item's own meshes the same either way. A twin's body is its lit look's:
+    // its route is not run again
     {
       let skin = 0, eye = 0, shade = 0, own = 0;
+      const shadeM = M[getItem(L.loadout.head)?.shadeMat] ?? M.shirt;
       r.head.traverse((o) => {
         if (!o.isMesh) return;
         if (o.material === M.skin) skin++;
         if (o.material === M.eye) eye++;
-        if (o.parent === r.head && !o.userData.slot && o.material === M.shirt) shade++;
+        if (o.parent === r.head && !o.userData.slot && o.material === shadeM) shade++;
         if (o.userData.slot === 'head') own++;
       });
       headSlot[id] = own;
@@ -9735,7 +9736,7 @@ async function scenarioLooks() {
         continue;
       }
       // (a hooded look, costume 11: the face in the hood's shadow by design, no lit twin)
-      if (isNew && L.hooded) assert(skin === 0 && eye === 0 && shade > 0, `${id}: the face in the hood's shadow (${shade} face meshes in the shirt's black, ${skin} skin, ${eye} eyes)`);
+      if (isNew && L.hooded) assert(skin === 0 && eye === 0 && shade > 0, `${id}: the face in the hood's shadow (${shade} face meshes in its shade cloth, ${skin} skin, ${eye} eyes)`);
       else if (isNew) assert(skin > 0 && eye > 0 && shade === 0, `${id}: the face lit (${skin} skin, ${eye} eye meshes)`);
     }
     // the cloth over the sword shoulder (today's mantle, the Warden's capelet: back-slot coat on the
