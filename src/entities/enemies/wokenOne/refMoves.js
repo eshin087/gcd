@@ -1,6 +1,6 @@
 import { BEHIND } from './poses.js';
 
-// Xin Yi's motion after the reference pack (docs/art/character-packs-v04/xin-yi, ADR-285), behind
+// Xin Yi's motion after the reference pack (docs/art/character-packs-v04/xin-yi, ADR-296), behind
 // `?oneRefMove=a` (look.js oneRefMoveNow; '0' = as shipped). A pose layer over whatever keys the shipped
 // switches chose (`?oneMoves=0|a|b`): the same key times, the same eases, the same cock, so every windup,
 // hold, impact, active window, zone, flash, cue and effect lands where it did (the realiser times a beat

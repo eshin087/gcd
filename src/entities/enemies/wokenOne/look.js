@@ -80,7 +80,7 @@ export function oneMovesNow() {
   return o === 'a' || o === 'b' ? o : '0';
 }
 
-/** Xin Yi after the reference pack (docs/art/character-packs-v04/xin-yi, ADR-285): two switches, each '0'
+/** Xin Yi after the reference pack (docs/art/character-packs-v04/xin-yi, ADR-296): two switches, each '0'
  *  (as shipped) until the owner picks (lookSwitch.js PENDING; the Lab's LOOKS rows):
  *    ?oneRef=a      his look (read when his rig is built: gear.js, and the ink on every phase change): the tall
  *                   split collar with its pale inner band, the coat open in every phase down to the floor with a
@@ -118,7 +118,7 @@ export function oneRefInkNow() {
  *  only, PENDING): a (the default) a fuller man inside the same skeleton (the owner, 2026-11-28: "seems a bit
  *  lanky"): the head a little larger, squared coat shoulders instead of round caps, a broader chest, fuller
  *  sleeves and trousers, the coat's fronts hanging closer (less bare leg) over a wider hem; '0' the slim
- *  build of ADR-285. The joints, the reach and every hit are the same (only the meshes change). */
+ *  build of ADR-296. The joints, the reach and every hit are the same (only the meshes change). */
 export const oneRefBuildNow = () => oneRefNow() && lookOf('oneRefBuild', 'a') !== '0';
 /** The reference look's fills under its ink (the coat from REF_INK; linear). */
 export const REF_TINT = Object.freeze({
@@ -264,7 +264,7 @@ function bodyTable(look, phase) {
   };
 }
 
-/** The reference's jade (ADR-285): parts 7 and 9, the seam's bright line (no ink gain over 1.5: printed as his cloth is). */
+/** The reference's jade (ADR-296): parts 7 and 9, the seam's bright line (no ink gain over 1.5: printed as his cloth is). */
 export const REF_JADE = Object.freeze({ ink: [0.42, 1.3, 0.78, 1.4], rim: [0.5, 1.35, 0.85, 1.3], fill: [1.2, 8, 0, 0.9] });
 
 /** The table his parts are written with (tests, the Lab). */
@@ -275,7 +275,7 @@ function writeInk(U, look, phase, print, body = '0', ref = false) {
   const I = U?.uHeroPartInk?.value, R = U?.uHeroPartRim?.value, F = U?.uHeroPartFill?.value;
   if (!I || !R || !F) return false;
   const T = inkTable(look, phase, print, body);
-  // (ADR-285, `?oneRef`: the jade-grey pieces: the seam, the cuffs, the collar's inner band (7, `facing`)
+  // (ADR-296, `?oneRef`: the jade-grey pieces: the seam, the cuffs, the collar's inner band (7, `facing`)
   // and the front panel's seam (9, `piping`): a jade line round a dim jade-grey fill, printed as his cloth)
   if (ref) T[7] = T[9] = REF_JADE;
   for (const p in T) {
@@ -305,7 +305,7 @@ export function tintOne(M) {
     if (c) setFill(M.lining, c.r, c.g, c.b);
     for (const k of ['coat', 'lining']) if (M[k]?.uniforms?.uArtPart) M[k].uniforms.uArtPart.value = 10;
   }
-  // (ADR-285, `?oneRef`: the jade-grey seam, cuffs and inner band; the grey streak in his hair)
+  // (ADR-296, `?oneRef`: the jade-grey seam, cuffs and inner band; the grey streak in his hair)
   if (oneRefNow()) {
     setFill(M.facing, 0.2, 0.52, 0.34);
     setFill(M.piping, 0.2, 0.52, 0.34);
@@ -354,7 +354,7 @@ const fin = (x, d = 0) => (Number.isFinite(x) ? x : d);
 /** How long into his reload the guns are gone (s: thrown away, the next pair not yet drawn). */
 const RELOAD_EMPTY = 0.32;
 
-/** The blows thrown with the right hand closed (A1.1 - A1.4, the Falling Fist); the rest open (ADR-285). */
+/** The blows thrown with the right hand closed (A1.1 - A1.4, the Falling Fist); the rest open (ADR-296). */
 const FIST_BLOWS = new Set(['cross', 'backfist', 'hook', 'jab', 'uppercut', 'hammer']);
 /** In gear 2's opening (the left hand comes out from behind his back). */
 function inSecondHand(A) {
@@ -465,7 +465,7 @@ export function dressOne(d, dt) {
     D.reload = !D.reload; // (re-read the guns below)
   }
   if (D.print !== '0' || D.body !== '0') clampCoat(d, D.body !== '0' ? COAT_SWING_ONE : COAT_SWING);
-  // (ADR-285: the reference's right hand: open, a fist only through a fist blow and with the guns)
+  // (ADR-296: the reference's right hand: open, a fist only through a fist blow and with the guns)
   if (D.rOpen) {
     const act = d.brain?.act, H = n === 2 ? HAND_OUT.fist.fist : handNow(act), h = H.r;
     if (h !== D.rHand) {

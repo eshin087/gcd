@@ -31,6 +31,64 @@ export const RELEASES = [
       },
       {
         date: '2026-11-28',
+        title: 'Every blue blow ends in a deathblow, with weight',
+        notes: [
+          'Parry any blue blow of a boss (every boss but the Cinder Wyrm) and your hero answers with a deathblow, wherever the blow came in his combo. Blue things that are thrown or fired at you still fly back instead.',
+          "Halcyon's blue flying blows count too: a parry knocks him out of the air in front of you and the deathblow follows, instead of crashing him into cover.",
+          'No more DEFLECT: every parry reads PARRY, and parries in a row count up as PARRY ×N. Parrying every blow of a long combo shows PERFECT PARRY ×N.',
+          'The deathblow lands harder: each blow freezes a little longer than the last and drives him back further, the last one is wound up and held, and his blood is thrown out of his back. The bright streaks across the screen are gone, the screen no longer changes colour during it, and the camera barely moves in, so everything keeps its ASCII look.',
+        ],
+      },
+      {
+        date: '2026-11-28',
+        title: "The Cinder Wyrm's feet stay planted as it dies and as it wakes",
+        notes: [
+          'When the Cinder Wyrm falls dead or gets up from its sleep, its feet stay where they stand instead of sliding over the ground.',
+        ],
+      },
+      {
+        date: '2026-11-28',
+        title: 'The Cinder Wyrm moves like a living animal',
+        notes: [
+          "The Cinder Wyrm's wings no longer pass through the ground, and its claws, feet and head no longer jump from one place to the next between blows.",
+          'Its head stays in line with its neck when it bites or dives, its tail curves smoothly along the ground, and it eases into its turns instead of snapping round.',
+          'The circle of burning script it draws for a spell now always stays on the ground under it.',
+        ],
+      },
+      {
+        date: '2026-11-28',
+        title: 'One kind of parry',
+        notes: [
+          'Every parry is now a perfect parry: the same sparks, freeze and rewards every time you parry on time.',
+          'A parry pressed a touch early no longer counts as a weaker, different-looking parry.',
+          "So Bai Wuji's barrier now opens on every parry, and every bullet you parry flies back at whoever fired it.",
+        ],
+      },
+      {
+        date: '2026-11-28',
+        title: 'A tenth level: the Last Foundry and the False Saint',
+        notes: [
+          'A new level, the Last Foundry: a steel mill at the end of a war with the machines, at night, still running with no one left to feed it. Pick it on the title screen.',
+          'Its boss is Anselm, the False Saint: a calm man in a charcoal jacket, kneeling at the edge of the molten pour as if in prayer. His skin is a shell over a machine. Your cuts chip it away where they land, and each phase bares more of the frame under it.',
+          'He is the fastest and hardest-hitting boss in the game, and every blow is still told: open-hand strings, a grab that throws you through the scenery, booster punches that cross the floor in a blink, lasers, cannons, missiles and an artillery barrage with safe lanes between its rows.',
+          'Everything in the mill breaks, and he uses it: he kicks gas tanks at you, shoots a ladle down so molten steel pours where you stand, throws girders and slams the forging press into a shock across the whole floor.',
+          'Molten steel burns him too: bring a ladle down on him.',
+          'At 74 % his skin breaks, at 46 % his weapons come free, at 20 % he shows his true frame. Below 8 % he tries one last embrace: dodge it and he stands wide open.',
+        ],
+      },
+      {
+        date: '2026-11-28',
+        title: 'Swipe to dodge on touch',
+        notes: [
+          'Touch: flick your thumb on the right half of the screen and the hero dodges that way at once (SWIPE DODGE in the pause menu turns it off).',
+          'With LEFT BLOCK on, a BLOCK button sits right by the stick, and its own padlock lets you drag it where your left thumb wants it. A second BLOCK can sit under ATTACK for the right thumb.',
+          'The left GUARD and the padlocks are drawn fainter so the controls stay out of your way.',
+          'Both guard buttons are now called BLOCK, without the line under them, and the ATTACK dagger points down. The stick and the left BLOCK are drawn as plain symbols, no frames.',
+          'New in the pause menu on touch: LEFT BLOCK and RIGHT BLOCK switches (hide either one), and PAD LAYOUT picks whether BLOCK sits beside or under ATTACK.',
+        ],
+      },
+      {
+        date: '2026-11-28',
         title: 'Varr Nihil after the reference pack, to try',
         notes: [
           'A new look for Varr Nihil to try before it becomes his own: his hood, helm, armour and whole cape kept in every form, and every blade split into two red-white rails with a dark slit between them.',

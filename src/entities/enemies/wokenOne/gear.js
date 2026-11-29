@@ -28,7 +28,7 @@ import { oneLookNow, onePrintNow, oneBodyNow, oneRefNow, oneRefBuildNow, dressOf
 //              in the weapon slot (it is what he holds, and it hangs on the sword joint)
 // The options (`?oneLook=a|b|c`, look.js oneLookNow; read when his rig is built): a the Long Coat,
 // b the Cassock (narrow, closed, floor-length, it barely stirs), c the Grey Coat (a's cut; look.js colours).
-// After the reference pack (`?oneRef=a`, ADR-285, look.js oneRefNow; read when his rig is built), on the
+// After the reference pack (`?oneRef=a`, ADR-296, look.js oneRefNow; read when his rig is built), on the
 // figure of `?oneBody=`: the collar tall and split in front over a pale inner band, the coat's torso open in
 // every phase, the offset jade-grey seam down his left front (the torso's V edge and the front panel's
 // inner edge), jade cuffs, the glasses' jade temples, a grey streak swept back over his right temple, the
@@ -69,7 +69,7 @@ function hairGeometry(DIM) {
     const crown = ellipsoidGeometry(0.1, 0.085, 0.112, { widthSegs: 16, heightSegs: 10 }).translate(sx, sy + 0.05, sz - 0.012);
     const back = ellipsoidGeometry(0.098, 0.104, 0.1, { widthSegs: 16, heightSegs: 10 }).translate(sx, sy + 0.006, sz - 0.03);
     if (!oneRefNow()) return { cap: sub(crown, 0), back: sub(back, 1) };
-    // (ADR-285: a grey streak swept back from over his right temple: a band lying ON the crown, from the
+    // (ADR-296: a grey streak swept back from over his right temple: a band lying ON the crown, from the
     // hairline over the top toward the back, a little to his right (-X))
     const band = (flip) => gridGeometry(3, 10, (u, t, o) => {
       const be = lerp(0.36, 0.62, u), ph = lerp(0.3, 2.1, t), k = 1.025;
@@ -86,7 +86,7 @@ function hairGeometry(DIM) {
   return { cap: partGeometry('hair.cap'), back: sub(back, 1) };
 }
 
-/** The reference's hair (ADR-285, head space): not a cap but swept-back, uneven locks: spikes off the crown
+/** The reference's hair (ADR-296, head space): not a cap but swept-back, uneven locks: spikes off the crown
  *  raked back, longer ones over the back of the skull to the collar, a few over the ears, two loose ones
  *  falling over his brow (T1, the anchor's face). Each a tapered clump (heroGeo clumpGeometry) rooted just
  *  inside the scalp, curling away from it. */
@@ -178,7 +178,7 @@ function buildHead(ctx) {
   mesh(head, G.band, M.eye);
   mesh(head, G.glint, M.flask);
   if (oneRefNow()) {
-    // (ADR-285: the glasses' jade temples: a short bright bar back from each end of the band)
+    // (ADR-296: the glasses' jade temples: a short bright bar back from each end of the band)
     const [sx, sy, sz] = DIM.skull;
     const tp = [];
     for (const s of [-1, 1]) tp.push(boxGeometry(0.005, 0.007, 0.03, sx + s * 0.071, sy - 0.008, sz + 0.046, 0, s * 0.5, 0));
@@ -209,7 +209,7 @@ const SHELL_MAN = [
   { rx: 0.042, rz: 0.012 },
   { rx: 0.02, rz: 0.004 },
 ];
-/** `?oneRef=a` (ADR-285): the pack's tall, slim build (shoulders 0.26 of his height, A2's proportion
+/** `?oneRef=a` (ADR-296): the pack's tall, slim build (shoulders 0.26 of his height, A2's proportion
  *  chart): the shipped torso drawn in a little at the chest and the waist, the shoulders unpadded. */
 const SHELL_REF = [
   { rx: -0.016, rz: -0.008 },
@@ -310,7 +310,7 @@ function trouserBelt() {
   });
 }
 
-/** The offset seam (ADR-285, spine space): a narrow strip down his LEFT side of the open V, `off` m outside
+/** The offset seam (ADR-296, spine space): a narrow strip down his LEFT side of the open V, `off` m outside
  *  its edge, on the coat's surface, from the collar line to the belt. */
 function seamGeometry(off = 0.008, w = 0.022) {
   const R = shellOf(), n = R.length;
@@ -335,7 +335,7 @@ function chestCoat(ctx) {
   const D = dressOf(ctx.root, oneLookNow());
   const closed = mesh(spine, foldLines(shellGeometry(rings(0.012), { sub: 3, cols: 28 }), coatSeams), M.coat);
   const open = mesh(spine, foldLines(shellGeometry(rings(0.012, vGap()), { sub: 3, cols: 28 }), coatSeams), M.coat);
-  // (ADR-285, `?oneRef`: one OPEN coat in every phase, the shirt showing in its V)
+  // (ADR-296, `?oneRef`: one OPEN coat in every phase, the shirt showing in its V)
   const ref = oneRefNow() && oneBodyNow() !== '0';
   at(D, closed, ref ? 9 : 1, ref ? 9 : 1);
   at(D, open, ref ? 1 : 2, 3);
@@ -416,7 +416,7 @@ function buildArms(ctx) {
   const { arms, sword, M, DIM, BODY, mesh } = ctx;
   const [ua0, ua1] = BODY.upperArm, [fa0, fa1] = BODY.foreArm, HK = BODY.hand;
   const pad = oneBodyNow() === '0' ? 0 : 0.01; // (the redraws: a coat's squared shoulder over the arm)
-  const slim = refFig(); // (ADR-285: the reference's long slim sleeves, the shoulder unpadded, a flared cuff)
+  const slim = refFig(); // (ADR-296: the reference's long slim sleeves, the shoulder unpadded, a flared cuff)
   for (const side of [-1, 1]) {
     const { upper, fore } = arms[side < 0 ? 'R' : 'L'];
     if (slim) {
@@ -450,7 +450,7 @@ function buildArms(ctx) {
       sub(limb({ length: -y1 - 0.03, r0: fa0 + 0.01, r1: fa1 + 0.014, radial: 12, rings: 3, bulge: 0.004 }).translate(0, -0.05, 0), 0),
       sub(limb({ length: 0.035, r0: fa1 + 0.018, r1: fa1 + 0.017, radial: 12, rings: 1, capSegs: 1 }).translate(0, y1 + 0.03, 0), 1),
     ]), M.coat);
-    // (ADR-285: a jade band round the cuff)
+    // (ADR-296: a jade band round the cuff)
     if (oneRefNow()) mesh(fore, sub(limb({ length: 0.016, r0: fa1 + 0.021, r1: fa1 + 0.021, radial: 12, rings: 1, capSegs: 1 }).translate(0, y1 + 0.012, 0), 0), M.facing);
   }
   // the right fist on the sword joint; the wrist under it
@@ -459,7 +459,7 @@ function buildArms(ctx) {
   mesh(arms.R.fore, ellipsoidGeometry(0.032 * HK, 0.04 * HK, 0.036 * HK, { widthSegs: 10, heightSegs: 6 }), M.skin, 0, -DIM.foreArm + 0.025, 0.004);
   const free = buildFreeHand(ctx, M.skin);
   if (!refFig()) return { offHand: free.offHand, keep: free.keep };
-  // (ADR-285: the reference's open right hand (T1.9's offer, A1.5's palm, the Source's open hands): a second
+  // (ADR-296: the reference's open right hand (T1.9's offer, A1.5's palm, the Source's open hands): a second
   // hand on the right forearm, shown instead of the fist except through a fist blow and while he holds the
   // guns (look.js dressOne: D.rOpen / D.rFist). The fist stays on the sword joint: his blade is unchanged.)
   const D = dressOf(ctx.root, oneLookNow());
@@ -550,7 +550,7 @@ const COAT_MAN = {
   ],
 };
 COAT_MAN.b = COAT_MAN.a;
-/** `?oneRef=a` (ADR-285): the reference's coat: b's five panels to the floor, the hem wider (the coat falls
+/** `?oneRef=a` (ADR-296): the reference's coat: b's five panels to the floor, the hem wider (the coat falls
  *  in an A from the belt), the offset seam down the inner edge of his left front panel (`edge`: piping). */
 const COAT_REF = [
   // the fronts: thrown open (look.js turns them to `open` in every phase), their inner edges drifting out
@@ -571,7 +571,7 @@ const COAT_FULL = [
   { ...COAT_REF[2], w: [0.17, 0.24, 0.35], out: 0.016, len: [0.47, 0.49] },
   { ...COAT_REF[3], w: [0.17, 0.24, 0.35], out: 0.016, len: [0.47, 0.49] },
   { ...COAT_REF[4], w: [0.32, 0.47, 0.66], len: [0.47, 0.5] },
-]; // (2 cm shorter than ADR-285's: the softer knees of ADR-295's guards stand him lower)
+]; // (2 cm shorter than ADR-296's: the softer knees of ADR-295's guards stand him lower)
 COAT_MAN.c = COAT_MAN.a.map((p) => ({ ...p, len: [0.42, p.tail ? 0.29 : 0.28] }));
 
 function buildCoat(ctx) {
@@ -605,7 +605,7 @@ function buildCoat(ctx) {
  *  points the way the knuckles do. */
 function gunGeometry(HK) {
   const zTop = 0.034 * HK + 0.03; // over the index finger's roll
-  // (ADR-285, `?oneRef`: the reference's compact squared pistol: a deeper slide, the grip near upright, a
+  // (ADR-296, `?oneRef`: the reference's compact squared pistol: a deeper slide, the grip near upright, a
   // squared trigger guard; the muzzle cell where it was: the shots leave from its centre, gunAim.js)
   const body = oneRefNow() ? mergeGeometries([
     sub(boxGeometry(0.15, 0.03, 0.04, 0.035, 0, zTop + 0.002), 1),

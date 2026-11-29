@@ -2136,7 +2136,7 @@ async function scenarioStreakHud() {
     C.ghostep(4);
     C.riposte(5);
     C.chain(3);
-    assert(callText('ghostep') === 'GHOSTEP ×4' && callText('riposte') === 'RIPOSTE ×5' && callText('chain') === 'DEFLECT ×3', `counter off: the call-outs keep their counts (${callText('ghostep')} / ${callText('riposte')} / ${callText('chain')})`);
+    assert(callText('ghostep') === 'GHOSTEP ×4' && callText('riposte') === 'RIPOSTE ×5' && callText('chain') === 'PARRY ×3', `counter off: the call-outs keep their counts (${callText('ghostep')} / ${callText('riposte')} / ${callText('chain')})`);
     C.count(1, pt);
     frames(DT);
     const it0 = C.nums.find((c) => c.active && c.kind === 'count');
@@ -2201,7 +2201,7 @@ async function scenarioStreakHud() {
     C.ghostep(4);
     C.riposte(5);
     C.chain(3);
-    assert(callText('ghostep') === 'GHOSTEP' && callText('riposte') === 'RIPOSTE' && callText('chain') === 'DEFLECT ×3', `counter on: GHOSTEP / RIPOSTE keep their word, the streak's number is the counter's; DEFLECT keeps its string's count (${callText('ghostep')} / ${callText('riposte')} / ${callText('chain')})`);
+    assert(callText('ghostep') === 'GHOSTEP' && callText('riposte') === 'RIPOSTE' && callText('chain') === 'PARRY ×3', `counter on: GHOSTEP / RIPOSTE keep their word, the streak's number is the counter's; DEFLECT keeps its string's count (${callText('ghostep')} / ${callText('riposte')} / ${callText('chain')})`);
     // a flurry: the counter lets go of the hero and fades; its cut count ticks without a new pop
     p.debug.streak(4);
     frames(DT * 2);
@@ -3714,10 +3714,10 @@ async function scenarioDeflect() {
     assert(s.res.length === 5 && s.res.every((x) => x === RESULT.PARRIED) && s.hurt === 0, `every blow of the string deflected (taps of ${hold} s)`);
     assert(s.chains.join(',') === '1,2,3,4,5', `player:parry counts the chain up (${s.chains.join(',')})`);
   }
-  // the HUD turns the parry call-out into "DEFLECT ×N"
+  // the HUD turns the parry call-out into "PARRY ×N"
   const calls = ui.findAll((e) => e.classList?.contains('ab-call') && e.classList?.contains('on')).map((e) => e.textContent);
   out('   call-outs:', JSON.stringify(calls));
-  assert(calls.some((t) => /DEFLECT ×5/.test(t)), 'combat:deflectChain → a "DEFLECT ×N" call-out');
+  assert(calls.some((t) => /PARRY ×5/.test(t)), 'combat:deflectChain → a "PARRY ×N" call-out');
   // a successful deflect re-arms at once (player.rmb.chain): two blows only 0.3 s apart, each tapped in
   // time with the guard held 0.2 s, both deflect. Mashing (whiffed presses) still needs the full
   // re-arm: scenario PARRY's mashed RMB.
@@ -4736,7 +4736,9 @@ async function scenarioAblaze() {
   // firestorm, drakelings, wisps; no existing attack changed: without them it still hashes to 103cbc42)
   // (3c37e8c0 since ADR-223: the table gained the quick Snap swipe (its weight read through its switch, the
   // owner's pick a); no existing attack changed: without it it still hashes to c08725a9)
-  const BASE_ATTACKS = '3c37e8c0';
+  // (4838366d since ADR-281: the wisps cast their circle round the wyrm's feet, its r 2.6 → 10 m, as the
+  // drakelings'; no other attack changed: with the wisps' r at 2.6 it still hashes to 3c37e8c0)
+  const BASE_ATTACKS = '4838366d';
   const table0 = JSON.stringify(TUNING.attacks);
   M.setAblazeLook('b');
   const G = build();
@@ -6320,7 +6322,9 @@ async function scenarioCombos() {
         p.slashFx.onLine = () => lines++;
         for (let k = 0; k < n; k++) {
           if (k === n - 1) {
-            p.debug.teleport(c.x + fx * (c.r + 2), c.z + fz * (c.r + 2));
+            // (1.5 m off the body's front sphere, inside every hit's reach (2.1 - 2.3 m): at 2 m combo a's
+            // fifth hit only grazed the head 9 m up, and a 4 cm change of the wyrm's idle head made it miss)
+            p.debug.teleport(c.x + fx * (c.r + 1.5), c.z + fz * (c.r + 1.5));
             p.yaw = Math.atan2(c.x - p.position.x, c.z - p.position.z);
             lines = 0;
             G.watch = (nn, e) => { if (nn === 'player:hitDragon' && !hit) hit = { combo: p.atk?.def?.combo, t: p.atk?.t ?? NaN, def: p.atk?.def, guarded: e.guarded }; };
@@ -10133,13 +10137,24 @@ async function scenarioTouch() {
     {
       const guard = B('guard'), root = cls('tc-root');
       assert(!!guard && !guard.classList.contains('tc-tile') && t.layout === 'classic' && t.holdAttack === false && t.padPoint('guard') === null, 'the default: one thumb (no GUARD on the left), no held attack');
+      assert(t.cyclePad('lguard') === true && t.padPoint('guard') !== null, 'LEFT GUARD → on: a GUARD beside the stick (the arrangement unchanged)');
       const lay = t.cyclePad('layout'), Gd = t.padPoint('guard'), A2 = t.padPoint('attack'), D2 = t.padPoint('dodge');
-      assert(lay === 'split' && root.classList.contains('split') && !t.padGeo.tiles.block && !!D2 && t.padPoint('block') === null, 'PAD LAYOUT → split: the cluster keeps ATTACK / HEAVY / DODGE, no BLOCK tile');
-      assert(Gd && Gd.x < innerWidth * 0.4 && Gd.x - t.guardGeo.w / 2 > t.stick.ox + 62 && near(A2.x, A.x, 1e-6), `GUARD stands right of the stick's ring (its middle ${Gd?.x.toFixed(0)} px in), ATTACK where it was`);
+      const Bs = t.padPoint('block');
+      assert(lay === 'split' && root.classList.contains('split') && !!t.padGeo.tiles.block && !!D2 && !!Bs && near(Bs.x, A2.x, 1) && Bs.y > A2.y + 40, 'PAD LAYOUT → split: ATTACK / HEAVY / DODGE and a second guard (BLOCK) right under ATTACK');
+      // (ADR-278: close by the ring, its left edge just over the ring's glyphs)
+      const gEdge = Gd ? Gd.x - t.guardGeo.w / 2 : NaN, ringEdge = t.stick.ox + 62 * t.fit;
+      assert(Gd && Gd.x < innerWidth * 0.4 && gEdge > ringEdge - 10 && gEdge <= ringEdge + 2 && near(A2.x, A.x, 1e-6), `GUARD stands right against the stick's ring (its left edge ${gEdge.toFixed(0)} px, the ring's ${ringEdge.toFixed(0)}), ATTACK where it was`);
       P('pointerdown', 50, Bk.x, Bk.y);
       assert(!held('@block') && (held('@heavy') || held('@dodge')), 'a touch where BLOCK stood goes to the nearest tile left, never to a guard');
       P('pointerup', 50, Bk.x, Bk.y);
       frames(1.4);
+      // the second guard under ATTACK (ADR-278) guards like the left one, and the thumb slides to it from ATTACK
+      P('pointerdown', 56, A2.x, A2.y);
+      P('pointermove', 56, Bs.x, Bs.y);
+      assert(held('@block') && B('block').classList.contains('on') && !held('@attack'), 'the second GUARD under ATTACK: a slide from ATTACK raises the guard');
+      P('pointerup', 56, Bs.x, Bs.y);
+      assert(!held('@block'), 'lifted: the guard drops');
+      frames(1.2);
       // the right thumb is on ATTACK, the left one taps GUARD: both held, and the guard has the hero
       settle(G); place(G, 6);
       const s0 = c('player:attack');
@@ -10160,6 +10175,38 @@ async function scenarioTouch() {
       assert(guard.classList.contains('low'), 'GUARD carries the guard meter too');
       p.guard = p.maxGuard;
       p.guardWait = 0;
+      // the padlock drags GUARD too (ADR-278; kept, RESET puts it back)
+      {
+        assert(!!cls('tc-guardlock'), 'GUARD has a padlock of its own');
+        cls('tc-guardlock').dispatch('pointerdown', { pointerType: 'touch', pointerId: 70 });
+        assert(t.editing, 'its padlock opens the lock');
+        const g0 = t.padPoint('guard');
+        touch('pointerdown', guard, 71, g0.x, g0.y);
+        touch('pointermove', guard, 71, g0.x + 30, g0.y - 20);
+        assert(!held('@block'), 'open: a drag on GUARD raises no guard');
+        touch('pointerup', guard, 71, g0.x + 30, g0.y - 20);
+        const g1 = t.padPoint('guard');
+        assert(near(g1.x, g0.x + 30, 1) && near(g1.y, g0.y - 20, 1), `GUARD followed the drag (${g0.x.toFixed(0)},${g0.y.toFixed(0)} → ${g1.x.toFixed(0)},${g1.y.toFixed(0)})`);
+        cls('tc-guardlock').dispatch('pointerdown', { pointerType: 'touch', pointerId: 72 });
+        const kept = JSON.parse(globalThis.localStorage?.getItem?.('gcd.touchPad') ?? 'null')?.goff ?? [t.guardOff.x, t.guardOff.y];
+        assert(!t.editing && kept[0] > 20, `shut: GUARD kept where it was dragged (${JSON.stringify(kept)})`);
+        touch('pointerdown', guard, 73, g1.x, g1.y);
+        assert(held('@block'), 'shut: GUARD guards again, where it now is');
+        touch('pointerup', guard, 73, g1.x, g1.y);
+        t.resetPadOffset();
+        assert(near(t.padPoint('guard').x, g0.x, 1e-6), 'RESET puts GUARD back too');
+        frames(0.5);
+      }
+      // each guard can be turned off (ADR-278); one always stays; the arrangement can be swapped back
+      {
+        assert(t.cyclePad('rguard') === false && !t.padGeo.tiles.block && t.padPoint('block') === null && B('block').style.display === 'none' && !!t.padPoint('guard'), 'RIGHT GUARD → off: no BLOCK tile in the cluster, the left GUARD stays');
+        assert(t.cyclePad('lguard') === false && t.rightGuard === true && !!t.padGeo.tiles.block && t.padPoint('guard') === null, 'LEFT GUARD → off while the right is off: the right comes back (one always stays)');
+        assert(t.cyclePad('layout') === 'classic' && t.padPoint('block').x < t.padPoint('attack').x - 40 && near(t.padPoint('block').y, t.padPoint('attack').y, 1), 'PAD LAYOUT → classic: BLOCK beside ATTACK again');
+        t.cyclePad('layout');
+        t.cyclePad('lguard');
+        assert(t.layout === 'split' && t.leftGuard && t.rightGuard, 'both guards and the split arrangement restored');
+        frames(0.3);
+      }
       // ---- HOLD ATTACK: off, a held ATTACK is one cut; on, the thumb rests there and he keeps cutting
       settle(G); place(G, 6);
       let n0 = c('player:attack');
@@ -10206,6 +10253,7 @@ async function scenarioTouch() {
       frames(0.6);
       assert(c('player:attack') === n0 && !held('@attack'), 'ATTACK lifted: the string ends');
       t.cyclePad('hold');
+      t.cyclePad('lguard');
       assert(t.cyclePad('layout') === 'classic' && !root.classList.contains('split') && !!t.padGeo.tiles.block && t.padPoint('guard') === null && !t.holdAttack, 'cycled back: one thumb, no held attack');
     }
   }
@@ -10273,6 +10321,48 @@ async function scenarioTouch() {
   fireWin('pointerup', { pointerType: 'touch', pointerId: 31 });
   fireWin('pointerup', { pointerType: 'touch', pointerId: 32 });
   assert(rig.targetDistance < z1 - 3 && rig.targetDistance >= CONFIG.camera.mobileMinDistance, `pinch apart → closer (${z1} → ${rig.targetDistance.toFixed(1)} m)`);
+  // SWIPE DODGE (ADR-271): off by default; on, a quick flick on the bare right half dodges the way it
+  // flicked (over the stick), once per flick; the left half, a slow drag and a pinch do nothing
+  {
+    const flick = (id, x0, y0, dx, dy) => {
+      fireWin('pointerdown', { pointerType: 'touch', pointerId: id, target: G.canvas, clientX: x0, clientY: y0 });
+      fireWin('pointermove', { pointerType: 'touch', pointerId: id, clientX: x0 + dx * 0.3, clientY: y0 + dy * 0.3 });
+      fireWin('pointermove', { pointerType: 'touch', pointerId: id, clientX: x0 + dx, clientY: y0 + dy });
+      fireWin('pointermove', { pointerType: 'touch', pointerId: id, clientX: x0 + dx * 2, clientY: y0 + dy * 2 });
+      fireWin('pointerup', { pointerType: 'touch', pointerId: id });
+    };
+    frames(0.6);
+    const r0 = c('player:roll');
+    assert(t.swipeDodge === true, 'SWIPE DODGE: on by default (the owner, ADR-278)');
+    flick(42, 600, 200, -60, 0);
+    frames(0.05);
+    const d = p.rollDir;
+    assert(c('player:roll') === r0 + 1 && p.state === 'roll' && d.x < -0.95, `a flick left on the right half → one dodge, left (${c('player:roll') - r0}, ${p.state}, dir ${d.x.toFixed(2)},${d.z.toFixed(2)})`);
+    frames(1.0);
+    flick(43, 600, 200, 0, 60);
+    frames(0.05);
+    assert(c('player:roll') === r0 + 2 && p.rollDir.z > 0.95, `a flick down → a dodge toward the camera (dir ${p.rollDir.x.toFixed(2)},${p.rollDir.z.toFixed(2)})`);
+    frames(1.0);
+    flick(44, 200, 200, -60, 0); // (the left half of the bare screen)
+    frames(0.05);
+    assert(c('player:roll') === r0 + 2, 'the left half: no dodge');
+    fireWin('pointerdown', { pointerType: 'touch', pointerId: 45, target: G.canvas, clientX: 600, clientY: 200 });
+    fireWin('pointermove', { pointerType: 'touch', pointerId: 45, clientX: 610, clientY: 200 });
+    fireWin('pointerdown', { pointerType: 'touch', pointerId: 46, target: G.canvas, clientX: 700, clientY: 200 });
+    fireWin('pointermove', { pointerType: 'touch', pointerId: 45, clientX: 540, clientY: 200 });
+    fireWin('pointerup', { pointerType: 'touch', pointerId: 45 });
+    fireWin('pointerup', { pointerType: 'touch', pointerId: 46 });
+    frames(0.05);
+    assert(c('player:roll') === r0 + 2, 'a second finger (a pinch) is no swipe');
+    assert(t.cyclePad('swipe') === false, 'the pause switch turns it off');
+    frames(0.6);
+    flick(47, 600, 200, -60, 0);
+    frames(0.1);
+    assert(c('player:roll') === r0 + 2, 'off: a flick does not dodge');
+    t.cyclePad('swipe');
+    frames(1.0);
+    rig.targetDistance = z1;
+  }
   // explore at the bonfire: the "[E] Rest" prompt is a tap target
   assert(game.flow.debug.toState('explore') === true, 'toState(explore)');
   frames(0.3);
@@ -10952,6 +11042,11 @@ async function scenarioBroodBusy() {
   const { BULLET, CUE } = await imp('src/entities/dragon/bullets.js');
   const answerOf = (tell) => (tell === TELL.RED || tell === TELL.BLACK ? 'dodge' : 'guard');
   const lead = TUNING.flashLead, HM = BROOD.hold.max, LT = BROOD.late;
+  // (the motion before ADR-281's fixes, `?wyrmFix=0`: this scripted spell was tuned so one cue's hold runs
+  // out under it; the fixes' eased turns move the moves a frame or two and no cue waits out its hold. The
+  // brood's scheduling is the subject here, not the wyrm's motion)
+  const { setLook } = await imp('src/entities/enemies/duelist/lookSwitch.js');
+  setLook('wyrmFix', '0');
   const G = build();
   const { game } = G;
   fightSetup(G);
@@ -11065,6 +11160,7 @@ async function scenarioBroodBusy() {
   assert(ember === CUE.CLASH && orb === CUE.NEW, 'a red brood cue bars embers due beside it (a dud: CLASH), not orbs (they cue themselves)');
   B.clear();
   G.watch = null;
+  setLook('wyrmFix', null);
   return G;
 }
 
@@ -11166,7 +11262,16 @@ async function scenarioBrood() {
   circle = null;
   assert(d.debug.trigger('wisps') === true, 'Lab: wisps forced');
   run(G, 0.05, { passive: true });
-  assert(circle && circle.kind === 'jaws', 'the wisps incantation hangs before its jaws');
+  assert(circle && circle.kind === 'ground' && circle.under, 'the wisps incantation is a circle on the ground under the wyrm (no longer a seal hanging before its jaws)');
+  {
+    // it stays under the wyrm while it burns: the wyrm moved 3 m, the circle with it
+    const I2 = game.dragon.incantation, at = {};
+    game.dragon.position.x += 3;
+    run(G, 0.05, { passive: true });
+    const ok = I2.at(circle.id, at) && Math.hypot(at.x - game.dragon.position.x, at.z - game.dragon.position.z) < 0.05;
+    game.dragon.position.x -= 3;
+    assert(ok, `the circle follows the wyrm while it burns (${JSON.stringify(at)})`);
+  }
   const nw = BROOD.wisp.count[1];
   run(G, 10, { passive: true }, () => { p.hp = p.maxHp; return B.count('wisp') === 0 && spawns.length > 0; });
   G.watch = null;
@@ -15686,6 +15791,57 @@ async function scenarioWyrmMotion() {
   return G;
 }
 
+// ================================================================== scenario: wyrmfix (2026-11-28, ADR-281)
+// The motion audit's fixes (motionFix.js), held: a few of the worst offenders through the audit
+// (tests/integration/wyrmMotion.mjs), each limit the fix set; and `?wyrmFix=0` gives the motion before back.
+async function scenarioWyrmFix() {
+  out('\n== scenario WYRMFIX (the motion audit fixes: wings out of the ground, no teleports, the head on its neck, a smooth tail, planted landings) ==');
+  const { makeWyrmMotion } = await import(pathToFileURL(`${ROOT}/tests/integration/wyrmMotion.mjs`).href);
+  const { setLook } = await imp('src/entities/enemies/duelist/lookSwitch.js');
+  const { ATTACKS } = await imp('src/entities/dragon/attacks.js');
+  const G = build();
+  fightSetup(G);
+  const { game } = G;
+  const d = game.dragon, p = game.player;
+  p.debug.noRiposte = true;
+  p.debug.god = true;
+  const A = makeWyrmMotion({ THREE, G, DT, SCALE, place, settle });
+  const move = (name, dist = 5.5, ang = 0.1) => A.measure(name, () => {
+    settle(G);
+    const ph = Math.max(1, TUNING.attacks[name]?.phase ?? ATTACKS[name].phase ?? 1);
+    if (d.phase !== ph) d.enterPhase(ph);
+    d.hazards?.clear?.();
+    d.brood?.clear?.();
+    place(G, dist, ang);
+    d.brain.startAction(ATTACKS[name]);
+  }, { secs: 14, done: () => !d.brain.action });
+  // 1. the wing buffet: before, its finger tips went 3 m under the ground; the switch gives that back
+  setLook('wyrmFix', '0');
+  const wb0 = move('wingBuffet');
+  setLook('wyrmFix', null);
+  const wb = move('wingBuffet');
+  out(`  wingBuffet: under the ground ${wb0.under.toFixed(2)} m before, ${wb.under.toFixed(2)} m now (${wb.underK}); wing pop ${wb0.pop.wing.toFixed(0)} -> ${wb.pop.wing.toFixed(0)} m/s`);
+  assert(wb0.under > 1 && wb.under <= 0.15, `the wing buffet's wings stay out of the ground (${wb.under.toFixed(2)} m; ?wyrmFix=0: ${wb0.under.toFixed(2)} m)`);
+  // 2. a string of claws and bites: no paw or head teleports, the head on its neck, the tail smooth
+  const cf = move('cinderFlurry');
+  out(`  cinderFlurry: pops head ${cf.pop.head.toFixed(0)} paw ${cf.pop.paw.toFixed(0)} foot ${cf.pop.foot.toFixed(0)} m/s, hinge ${cf.hinge.toFixed(0)}°, tail ${cf.tailK.toFixed(0)}°`);
+  assert(cf.pop.head < 80 && cf.pop.paw < 140 && cf.pop.foot < 80 && cf.hinge < 72 && cf.tailK < 50 && cf.under <= 0.15, `the cinder flurry: no teleport (head ${cf.pop.head.toFixed(0)} < 80, paw ${cf.pop.paw.toFixed(0)} < 140, foot ${cf.pop.foot.toFixed(0)} < 80 m/s), the head on its neck (${cf.hinge.toFixed(0)}° < 72), a smooth tail (${cf.tailK.toFixed(0)}° < 50)`);
+  // 3. a dive: the snout above the ground, the feet planted on landing
+  const db = move('diveBomb', 11, 0);
+  out(`  diveBomb: under ${db.under.toFixed(2)} m (${db.underK}), slide ${db.slide.toFixed(2)} m, hinge ${db.hinge.toFixed(0)}°`);
+  assert(db.under <= 0.15 && db.slide <= 0.2 && db.hinge < 72, `the dive bomb: the snout clear of the ground (${db.under.toFixed(2)}), the feet plant on landing (slide ${db.slide.toFixed(2)} m)`);
+  // 4. the death: nothing through the ground, the neck whole
+  const de = A.measure('death', () => { settle(G); place(G, 9, 0.3); d.debug.kill(); }, { secs: 3 });
+  out(`  death: under ${de.under.toFixed(2)} m, hinge ${de.hinge.toFixed(0)}°, slide ${de.slide.toFixed(2)} m`);
+  assert(de.under <= 0.15 && de.hinge < 45, `the death: nothing through the ground (${de.under.toFixed(2)} m), the head on its neck (${de.hinge.toFixed(0)}°)`);
+  // 5. the feet stay planted while the body sinks to lie down or rises (the hock / wrist a bone's length
+  // from the toe): before, the death's hind toe slid 0.6 m out and back, the wake's 0.4 m
+  const wk = A.measure('wake', () => { d.debug.reset(); run(G, 0.5, { passive: true }); place(G, 12, 0); d.debug.wake(); }, { secs: 6, done: () => d.state === 'combat' && !d.brain.action });
+  out(`  wake: slide ${wk.slide.toFixed(2)} m (${wk.at.slideFoot ?? '-'})`);
+  assert(de.slide <= 0.15 && wk.slide <= 0.15, `the death's and the wake's feet stay planted (slide ${de.slide.toFixed(2)} / ${wk.slide.toFixed(2)} m ≤ 0.15)`);
+  return G;
+}
+
 const SCENARIOS = {
   wyrmmotion: scenarioWyrmMotion,
   wyrmhead: scenarioWyrmHead,
@@ -15772,9 +15928,28 @@ const SCENARIOS = {
   breach: scenarioBreach,
   forestedge: scenarioForestEdge,
   probe: scenarioProbe,
-  // (last: its Math.random draws shift no other scenario's seeded run)
+  // (last: their Math.random draws shift no other scenario's seeded run)
   pawtells: scenarioPawTells,
+  wyrmfix: scenarioWyrmFix,
 };
+// (one parry, ADR-279: ?parry=one, the default, makes every parry perfect. These scenarios press a PLAIN parry on purpose
+// (a perfect one would lock the blades, break him, or send a shot back): they run with ?parry=two)
+{
+  const RULES = await imp('src/combat/rules.js');
+  for (const k of ['timestep', 'bullets']) {
+    const f = SCENARIOS[k];
+    if (typeof f !== 'function') continue;
+    SCENARIOS[k] = async () => {
+      const m0 = RULES.PARRY_KIND.mode;
+      RULES.setParryKind('two');
+      try {
+        return await f();
+      } finally {
+        RULES.setParryKind(m0);
+      }
+    };
+  }
+}
 const runs = [];
 const OPT_IN = new Set(['probe', 'strategy', 'wyrmaudit', 'wyrmanatomy', 'wyrmhead', 'wyrmmotion']); // run only when named
 // GCD_SKIP: scenarios left out of `all` because the caller runs them beside this process

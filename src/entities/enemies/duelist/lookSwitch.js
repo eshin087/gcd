@@ -75,8 +75,8 @@ export const PICKED = Object.freeze({
   oneBody: 'b', // his figure: the open coat, printed like the hero on a man's build, one coat (the owner's pick, 2026-11-26, ADR-221; 0 as he shipped, a closed, c the duster)
   oneMoves: 'b', // his moves: a (straight kicks, long punches, held blue / red windups, the side-on aim, two fast strings; ADR-221) with the limbs on the line and the guns on the line of fire (the owner's pick, 2026-11-27, ADR-253; a before that, 0 as he shipped)
   oneGunFx: 'b', // his gun shots: the script, a curtain of falling digits behind each slug (the owner's pick, 2026-11-27, ADR-253; 0 as before, a the tracer)
-  oneRef: 'a', // his look after the reference pack (the owner's pick, 2026-11-28, ADR-285 / ADR-295; 0 as he shipped before)
-  oneRefMove: 'a', // his motion after the reference pack (the owner's pick, 2026-11-28, ADR-285 / ADR-295; 0 as he moved before)
+  oneRef: 'a', // his look after the reference pack (the owner's pick, 2026-11-28, ADR-296 / ADR-295; 0 as he shipped before)
+  oneRefMove: 'a', // his motion after the reference pack (the owner's pick, 2026-11-28, ADR-296 / ADR-295; 0 as he moved before)
   oneRefBuild: 'a', // his build on the reference look: fuller in the same skeleton (the owner kept it, 2026-11-28, ADR-295; 0 the slim build)
   oneRefInk: 'b', // his colours on the reference look: Charcoal lit, his own dark fills shaded as the hero is (the owner's pick, 2026-11-28, ADR-295; a Charcoal, c Slate, 0 the silver)
   oneBoltFx: 'a', // his palm bolts: the seed, a hot core in turning rings of digits (the owner's pick, 2026-11-27, ADR-253; 0 as before, b the fold)
@@ -108,6 +108,7 @@ export const PICKED = Object.freeze({
   wyrmQuick: 'a', // Snap swipe
   // the wyrm's paw blows told apart (ADR-274; the owner's picks, 2026-11-28, from the films: "the leap and the scythe look good")
   pawBlue: 'a', // the blue paw: the scythe (wound out wide and back, swept across); 0 the overhead as shipped
+  wyrmFix: 'a', // the wyrm's motion audit fixes (ADR-281; the owner: "Yes, fix them all", 2026-11-28); 0 the wyrm before them
   pawRed: 'a', // the red stomp: the leap (off the ground with a wing beat, down on both paws); 0 the rear-up as shipped
   wyrmHead: 'a', // the meteors' roar: the head up and forward, never tipped back past upright (the owner asked, 2026-11-27; ADR-258)
   wyrmStrike: 'a', // the wyrm's bites: the body surges first, the head snaps onto the beat (the owner's pick, 2026-11-27, from the films; ADR-257)
@@ -135,7 +136,7 @@ export const PICKED = Object.freeze({
 /** Switches the owner has not picked yet (their rendered options wait for the owner): in the Lab's LOOKS
  *  rows, deliberately NOT in PICKED; each draws its call site's default until picked. When the
  *  owner picks, the switch moves from here into PICKED. */
-export const PENDING = Object.freeze(['foxLook', 'foxfire', 'clones', 'foxLetters', 'foxFire3', 'foxSpirit', 'oneLook', 'hall', 'script', 'lordRef', 'lordRefMove']); // Wen Yao (ADR-147, ADR-154); Xin Yi and his hall (ADR-156, ADR-157; his figure and moves rebuilt and picked, ADR-221); Halcyon and his city: all picked (ADR-161, ADR-164, ADR-166); Varr Nihil after the reference pack, his look and his motion (ADR-277); Xin Yi's: picked (ADR-285, ADR-295)
+export const PENDING = Object.freeze(['foxLook', 'foxfire', 'clones', 'foxLetters', 'foxFire3', 'foxSpirit', 'oneLook', 'hall', 'script', 'lordRef', 'lordRefMove']); // Wen Yao (ADR-147, ADR-154); Xin Yi and his hall (ADR-156, ADR-157; his figure and moves rebuilt and picked, ADR-221); Halcyon and his city: all picked (ADR-161, ADR-164, ADR-166); Varr Nihil after the reference pack, his look and his motion (ADR-277); Xin Yi's: picked (ADR-296, ADR-295)
 
 const fromUrl = new Map();
 const forced = new Map();

@@ -64,7 +64,7 @@ export const GEAR2_GUARD = Object.freeze({
 });
 export const GEAR2_POSES = createDuelPoses(GEAR2_GUARD, { breath: { k: 1.0, period: 3.2 }, run: { hand: [-0.04, -0.3, 0.1], pole: [-0.8, -0.4, -0.4], blade: [0.2, 0.8], flat: [0, 0, 1] } });
 
-// ---------------------------------------------------------------- after the reference pack (ADR-285)
+// ---------------------------------------------------------------- after the reference pack (ADR-296)
 // `?oneRefMove=a` (look.js oneRefMoveNow; '0' = as shipped): the guards of the pack's turnaround sheet
 // (docs/art/character-packs-v04/xin-yi T1), so every clip, move and step starts and ends in them:
 //   T1.9   phase 1, gear 1: tall, the right arm out before him at the chest's height, open (the offer), the

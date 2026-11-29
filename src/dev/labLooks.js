@@ -58,7 +58,7 @@ export const LOOK_SWITCHES = Object.freeze([
   // --- Varr Nihil after the reference pack (ADR-277; awaiting: the owner picks from the films)
   ['lordRef', ['0', 'a'], '0', 'a', true, ['starless'], 'Varr Nihil after the reference pack (a reload): a every blade split (two red-white rails, a dark slit), a cross-guard, the crimson sash and clasp, the hood, helm, plate and the whole cape kept in every form, the cape standing off him and lagging further; 0 as shipped', 'awaiting'],
   ['lordRefMove', ['0', 'a'], '0', 'a', false, ['starless'], 'Varr Nihil\'s motion after the reference pack (live from his next move): a lower, wider stances, deeper strikes, the free fist out in opposition, the staff held wide, form 4 upright with the hands under the guard, a deeper glide; the same timing, zones and root motion; 0 as shipped', 'awaiting'],
-  // --- Xin Yi after the reference pack (ADR-285; awaiting: the owner picks from the films)
+  // --- Xin Yi after the reference pack (ADR-296; awaiting: the owner picks from the films)
   ['oneRef', ['0', 'a'], '0', 'a', true, ['code'], "Xin Yi after the reference pack (a reload): a the tall split collar over a pale inner band, the coat open in every phase down to the floor, the offset jade-grey seam down his left front, jade cuffs, the glasses' jade temples, a grey streak in his hair, squarer guns (the owner's pick, ADR-295); 0 as he shipped before"],
   ['oneRefInk', ['0', 'a', 'b', 'c'], 'a', 'a', true, ['code'], "Xin Yi's colours on ?oneRef=a (a reload): a Charcoal, the sheet's values (a black coat in dim grey letters, black hair with a grey streak, a warm face and hands, bright jade); b Charcoal lit from the upper left as the hero is (the owner's pick, ADR-295); c Slate, the coat a step lighter; 0 the silver of the first look (the bosses' print lifting every fill to grey)"],
   ['oneRefBuild', ['0', 'a'], 'a', 'a', true, ['code'], "Xin Yi's build on ?oneRef=a (a reload): a fuller in the same skeleton (the head a little larger, squared coat shoulders, a broader chest, fuller sleeves and trousers, the coat's fronts closer over a wider hem); 0 the slim build of the first look (a: the owner's pick, ADR-295)"],
@@ -109,6 +109,7 @@ export const LOOK_SWITCHES = Object.freeze([
   ['wyrmMotion', ['0', 'a', 'b'], '0', 'a', false, ['cinderwood'], "the wyrm's blue / red blows in its strings: 0 as shipped; a held at the cock, blue rears its head up, red sinks low, tail up; b held only"],
   ['wyrmQuick', ['0', 'a'], '0', 'a', false, ['cinderwood'], 'Snap swipe: a quick white paw from its stance (a: in its moves)'],
   ['wyrmStrike', ['0', 'a'], '0', 'a', false, ['cinderwood'], "the wyrm's strikes (ADR-257): a in every bite its body surges first and the head snaps onto the beat (the owner's pick); 0 as shipped"],
+  ['wyrmFix', ['0', 'a'], '0', 'a', false, ['cinderwood'], "the wyrm's motion audit fixes (motionFix.js, ADR-281): a the wings out of the ground, no teleporting paws / feet / head, the head on its neck, turns that speed up, a smooth tail, planted landings (the owner asked for them all, the default); 0 the wyrm before them"],
   ['pawBlue', ['0', 'a', 'b', 'c'], '0', 'a', false, ['cinderwood'], "the wyrm's BLUE paw blow (pawTells.js; the owner, 2026-11-27: the blue and red paw blows must be completely different): 0 the overhead as shipped; a the scythe (wound out wide and back, swept across; the owner's pick, the default); b the jab (crouched, the paw tucked under, a straight punch); c the uppercut (claws dragged low, swept up)"],
   ['pawRed', ['0', 'a', 'b'], '0', 'a', false, ['cinderwood'], "the wyrm's RED stomp (pawTells.js): 0 the rear-up as shipped; a the leap (crouch, the whole body jumps up with a wing beat, falls on both paws; the owner's pick, the default); b the quake (sunk low, wings flat, paws pressed wide, a shudder, then the heave and the slam)"],
   ['wyrmHead', ['0', 'a'], '0', 'a', false, ['cinderwood'], "the meteors' roar (ADR-258): a the neck rises up and forward, the snout to the sky ahead of it; 0 the head tipped back past upright"],
@@ -139,6 +140,11 @@ export const LOOK_SWITCHES = Object.freeze([
   // Bai Wuji: world rows
   ['wjCity', ['a', 'b', 'c'], 'a', 'a', true, ['veil'], 'the crossing: a ash moon (cold moonlit ash-grey), b last lamps (sodium amber, dead screens), c black wet (wet black asphalt, pale bars) (a reload)'],
   ['wjVoid', ['a', 'b', 'c'], 'b', 'b', true, ['veil'], 'the void: a drifts (star clumps only), b the ring (a great pale ring on the floor round the fight), c the fall (stars falling as streaks, a line of light where the floor ends) (a reload)'],
+  // --- foundry: the Last Foundry and the False Saint (ADR-286; awaiting the owner's picks: each draws its call
+  // site's default until then)
+  ['fsLook', ['a', 'b'], 'a', 'a', true, ['foundry'], 'the False Saint\'s third milestone: a both legs plated (the second sheet\'s 03), b the right leg plated, the left trouser whole until phase 4 (the first sheet\'s 03) (a reload)', 'awaiting'],
+  ['fsLetters', ['0', 'a'], 'a', 'a', false, ['foundry'], 'his letters: a they follow his size on screen as the hero\'s do, 0 the bosses\' fixed fine cell (live)', 'awaiting'],
+  ['fsMark', ['disc', 'ring'], 'disc', 'disc', false, ['foundry'], 'the marks of his missiles and shells on the floor: disc a dim red disc under the ring that fills as it comes, ring a ring of red blobs and a ring closing in (live)', 'awaiting'],
 
   ['halMotion', ['0', 'a', 'b'], '0', 'a', false, ['city'], 'Halcyon\'s motion: b (ADR-254, the default) a plus straight punches on the line to the hero, straight kicks, long trailing legs, a level fly-by at chest height; a (ADR-225) a flier\'s legs in his blows, each blow aimed down at the hero (he dips into it), his arms open at the end, the held windups, his snap blows (Flick, Tap); 0 as before (live, from his next move)'],
   ['halEyes', ['0', 'a', 'b'], '0', 'a', false, ['city'], 'Halcyon\'s eye beams (ADR-254): a heat vision (the default), twin threads meeting in one hard crimson line, a shimmer rising, a molten spot spitting sparks; b the crimson pulse, rings racing down it, a scorch ring on the beat; 0 Tian Lei\'s beam in crimson (live)'],
@@ -155,7 +161,7 @@ export const LOOK_SWITCHES = Object.freeze([
   ['sheathHero', ['0', 'a', 'b', 'c'], '0', 'c', false, ['grove'], 'Lu Wusheng in the style of the hero: a his shading, b his outline, c both (his colours and outfit kept)'],
   ['halHero', ['0', 'a', 'b', 'c'], '0', 'a', false, ['city'], 'Halcyon in the style of the hero: a his shading, b his outline, c both (his colours and outfit kept)'],
   // --- the title (ADR-196)
-  ['menu', ['0', 'a', 'b', 'c'], '0', 'c', true, ['cinderwood', 'ash', 'starless', 'ring', 'fox', 'grove', 'code', 'city', 'veil'], 'the title: c the sword\'s path (the default), a the world list, b the campfire grid, 0 the title before (a reload)'],
+  ['menu', ['0', 'a', 'b', 'c'], '0', 'c', true, ['cinderwood', 'ash', 'starless', 'ring', 'fox', 'grove', 'code', 'city', 'veil', 'foundry'], 'the title: c the sword\'s path (the default), a the world list, b the campfire grid, 0 the title before (a reload)'],
 ]);
 
 const NAMES = LOOK_SWITCHES.map((s) => s[0]);

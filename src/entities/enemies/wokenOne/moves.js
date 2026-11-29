@@ -694,7 +694,7 @@ export const CLIPS_BY_PHASE = PHASE_POSES.map((P) => {
   return out;
 });
 export const CLIP = CLIPS_BY_PHASE[0];
-/** ... in the reference's poses (ADR-285, `?oneRefMove=a`: refMoves.js refClipKey; phase 1's with the left
+/** ... in the reference's poses (ADR-296, `?oneRefMove=a`: refMoves.js refClipKey; phase 1's with the left
  *  hand behind his back through every clip). */
 const compileRefClips = (P, oneHand) => {
   const out = Object.fromEntries(Object.entries(CLIPS).map(([k, c]) => [k, P.compileClip(c.keys.map(([t, pose]) => ({ t, ...refClipKey(k, pose, oneHand) })), c.dur, { hold: !!c.hold })]));
@@ -730,7 +730,7 @@ const REALISE_G2_A = makeRealise({ TUNING, MOVES: MOVES_A, compileClip: (keys, d
 const REALISERS_B = PHASE_POSES.map((P, i) => makeRealise({ TUNING, MOVES: i === 0 ? MOVES_P1_B : MOVES_B, compileClip: (keys, dur) => P.compileClip(keys, dur), completeBeat: P.completeBeat }));
 const REALISE_G2_B = makeRealise({ TUNING, MOVES: MOVES_B, compileClip: (keys, dur) => GEAR2_POSES.compileClip(keys, dur), completeBeat: GEAR2_POSES.completeBeat });
 
-/** ... and each of them in the reference's poses (ADR-285, `?oneRefMove=a`): the same MOVES tables, compiled
+/** ... and each of them in the reference's poses (ADR-296, `?oneRefMove=a`): the same MOVES tables, compiled
  *  round the reference's guards, every beat's keys through refMoves.js (the same key times: the timing
  *  is the shipped switches'). */
 const refRealise = (P, MV, oneHand) => makeRealise({

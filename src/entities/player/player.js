@@ -3,7 +3,7 @@ import { CONFIG } from '../../core/config.js';
 import { clamp, damp, dampAngle, turnToward, wrapAngle, smoothstep, lerp } from '../../core/math.js';
 import { markCaster } from '../../render/pipeline.js';
 import { batchRigid } from '../../render/rigidBatch.js';
-import { TELL, RESULT, DEFENSE, GUARD, tellDefaults, facingDelta, dodgeOnly, tellOf } from '../../combat/rules.js';
+import { TELL, RESULT, DEFENSE, GUARD, tellDefaults, facingDelta, dodgeOnly, tellOf, perfectParryWindow } from '../../combat/rules.js';
 import { buildHero, setHeroGlyphScale, installLean, tintHero, LEAN, PLAYER_SCALE, BLADE_BASE, HERO_INK, DIM } from './model.js';
 import { HERO_LOOKS, DEFAULT_LOOK, LOOK_IDS, getLook } from './gear/looks.js';
 import { HeroAnimator, ROLL_SLIDE } from './anim.js';
@@ -19,7 +19,7 @@ import { HitReact } from '../enemies/duelist/react.js';
 import { impactK } from '../../combat/impact.js';
 import { Flurry } from './flurry.js';
 import { riposteMode, startRiposteCut, riposteTakeHit, riposteCutLanded, riposteContact } from './riposteCut.js';
-import { newDeathblowState, armDeathblow, tickDeathblow, deathblowTakeHit, deathblowLanded, deathblowClaims } from './deathblow.js';
+import { newDeathblowState, armDeathblow, tickDeathblow, deathblowTakeHit, deathblowLanded, deathblowClaims, dbWeight } from './deathblow.js';
 import { deathblowFxUpdate, deathblowFxClear } from '../../combat/deathblowFx.js';
 import { deathblowMatrixUpdate, deathblowMatrixClear } from '../../combat/deathblowMatrix.js';
 import { SwordMystic } from './swordMystic.js';
@@ -271,6 +271,7 @@ export class Player {
     this.rollBack = false;
     this.rollLean = false; // (a backstep that is the Long Second: TUNE.lean)
     this.rollDir = { x: 0, z: -1 };
+    this.rollAim = { x: 0, z: 0, set: false }; // a buffered dodge's own direction (a touch swipe; ADR-271)
     this.healApplied = false;
     this.burnT = 0;
     this.burnAcc = 0;
@@ -538,7 +539,7 @@ export class Player {
       this.time - this.rmb.parryT <= DEFENSE.parryWindow &&
       (hit.around || this._inArc(DEFENSE.parryArc, hasFrom, fx, fz, hasAtk ? ap : null))
     ) {
-      const perfect = this.time - this.rmb.parryT <= DEFENSE.perfectParryWindow;
+      const perfect = this.time - this.rmb.parryT <= perfectParryWindow(); // (?parry=one, the default: every parry; ADR-279)
       this._parry(tell, attack, hasSrc ? sx : NaN, hasSrc ? sz : NaN, !!hit.light, perfect, hit);
       return RESULT.PARRIED;
     }
@@ -971,7 +972,16 @@ export class Player {
     I.z = -fin(m?.y); // W = north = −Z
     I.len = Math.hypot(I.x, I.z);
     I.sprint = inp.act('sprint');
-    if (inp.actPressed('dodge')) this._buffer('roll');
+    if (inp.actPressed('dodge')) {
+      this._buffer('roll');
+      // a swipe says where to dodge (input.dodgeToward): it rides with the buffered press, over the stick
+      const a = inp.dodgeAim, R = this.rollAim;
+      R.set = !!a?.set;
+      if (R.set) {
+        R.x = fin(a.x);
+        R.z = -fin(a.y);
+      }
+    }
     if (inp.actPressed('flask')) this._buffer('heal');
     if (inp.actPressed('lockOn')) this._toggleLock();
 
@@ -1403,7 +1413,10 @@ export class Player {
       const att = hit?.attacker ?? null, R = this.riposte;
       // (the deathblow: a flare moment is a blue parry, and the combo answers it: no counter cut of its own)
       R.att = !db && (last || moment) && att && hit?.melee === true && !this.debug.noRiposte ? att : null;
-      if (db && !this.debug.noRiposte) armDeathblow(this, att, attack, tell, tell === TELL.BLUE);
+      // (ONE PARRY, ADR-294: every parried BLUE blow of a body or a blade answers with the combo, wherever in a
+      // string it came; a thrown or fired thing (a projectile, a beam, a cast: `ranged`) never does)
+      const blueBody = tell === TELL.BLUE && hit?.melee === true && !hit?.ranged;
+      if (db && !this.debug.noRiposte) armDeathblow(this, att, attack, tell, blueBody);
       R.counter = moment;
       R.t = 0;
       R.attack = attack;
@@ -2846,7 +2859,9 @@ export class Player {
   }
 
   _startRoll() {
-    const I = this.intent;
+    const A = this.rollAim;
+    const I = A.set ? { x: A.x, z: A.z, len: 1 } : this.intent;
+    A.set = false;
     const back = I.len <= 0.1;
     // THE LONG SECOND (ADR-158): from a held guard, no direction: the lean in place
     const lean = back && (this.state === 'block' || this.rmb.held) && !!this.game.unlocks?.has?.('longSecond');
@@ -3897,9 +3912,12 @@ export class Player {
     if (pm > 0) this.game.punch?.(pm);
     const km = feel(d.kick, k) * (crit ? HF.kick : 1);
     if (km > 0 && C) this.game.kick?.(C.cx, C.cy, C.cz, km);
-    if (!viaShards) this.fx.contact(point, d.contact ?? 'light', C, crit || dr.broken === true, k, !!(a.rip?.db && this.db.rc)); // (the deathblow's clean contact: the light burst)
-    if (C) this._edgeFlash(C, heavy, crit, d.glint === 'ridge');
-    if (d.kind === 'cleave') this.fx.cleaveImpact(point.x, point.y, point.z, C ? C.gx : dir.x, C ? C.gz : dir.z, k, crit, true);    if (a.rip) (a.rip.db ? deathblowLanded : riposteCutLanded)(this, dealt);
+    // (the deathblow's weight, ADR-294: its blows draw only their own hit, combat/deathblowFx.js: no burst of white
+    // strokes, no edge flash, no cleave ring at the contact)
+    const quiet = !!a.rip?.db && dbWeight();
+    if (!viaShards && !quiet) this.fx.contact(point, d.contact ?? 'light', C, crit || dr.broken === true, k, !!(a.rip?.db && this.db.rc)); // (the deathblow's clean contact: the light burst)
+    if (C && !quiet) this._edgeFlash(C, heavy, crit, d.glint === 'ridge');
+    if (d.kind === 'cleave' && !quiet) this.fx.cleaveImpact(point.x, point.y, point.z, C ? C.gx : dir.x, C ? C.gz : dir.z, k, crit, true);    if (a.rip) (a.rip.db ? deathblowLanded : riposteCutLanded)(this, dealt);
   }
 
   /**

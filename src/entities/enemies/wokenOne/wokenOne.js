@@ -99,7 +99,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3();
  *  and deja vu's replay. */
 class WokenBrain extends DuelBrain {
   get C() {
-    return clipsOf(clamp(this.d.phase | 0, 1, CLIPS_BY_PHASE.length), this.d.gear); // (ADR-285: the reference's while ?oneRefMove is on)
+    return clipsOf(clamp(this.d.phase | 0, 1, CLIPS_BY_PHASE.length), this.d.gear); // (ADR-296: the reference's while ?oneRefMove is on)
   }
   set C(v) {} // (the base constructor assigns the kit's set: his is per phase)
 
