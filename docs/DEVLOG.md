@@ -5,6 +5,84 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
+## 2026-11-28 — Xin Yi after the reference pack, fourth pass: his own dark colours, a fuller build, looser poses (ADR-298)
+
+**Owner:** "he looks way too silver like and can barely see any of his details ... a bit lanky and a lot of stiff
+unnatural poses". **Found:** the bosses' print (ADR-194) lifts every cloth and hair fill to a lit grey, so his black
+coat and hair printed silver, one tone with his face. **Changed (behind `?oneRef=a` / `?oneRefMove=a`):**
+- A kit hook, `kit.printOwn` / `kit.printShade` (main.js -> `uBossHero.y` / `.x`, materials.js), keeps his own dark
+  fill; `?oneRefInk=a|b|c|0` (a Charcoal, the default; b lit like the hero; c Slate; 0 the silver). The face warm,
+  the hair black with a pale streak, the jade bright.
+- `?oneRefBuild=a|0`: the head x1.06, squared shoulders (not balls), a broader chest, fuller sleeves and trousers,
+  the coat's fronts closer over a wider hem.
+- Looser guards (no arm locked level, elbows back, soft knees, weight on one leg, uneven hands, a deeper breath);
+  the double palm into a lunge, a softer beckon, the Still Hand and the rise loosened, soft knees on every
+  non-contact grounded key that fires nothing.
+**Checked:** `woke.mjs . oneref` passes (timing, blows, effects, shots 0.0 cm); stills only
+(`docs/art/character-packs-v04/xin-yi/films/pass4-options.png`, local). **Picked:** b, Charcoal lit (the owner, same day; `PICKED.oneRefInk`); the fuller build and the looser poses kept (`PICKED.oneRefBuild`); then the whole reference look and motion made his default (`PICKED.oneRef`, `PICKED.oneRefMove`). As the default the
+string audit caught two pops of the layer (a kick's raised last key dropping into the next windup: Long Lesson 838
+mm/f²; the take-off crouch: Sky Turns 537): fixed (545, 328); LINE and REBUILD pin the layer off (they check the moves
+as built). **Open:**
+the jade seam is under a letter wide at the game camera; the gun aims and bolt pushes keep ADR-296's limit.
+
+## 2026-11-28 — Xin Yi after the reference pack, third pass: the aerials, the guns, the Source (ADR-296)
+
+**Owner:** "Yes, continue" (after the redo below). Still behind `?oneRefMove=a` (and `?oneRef=a` for the hands):
+- A3: deeper anticipation before the tornado, butterfly and aerial; every take-off kick lands low and long; the
+  flying knee's fist drawn up by the head, the other hand reaching ahead. A2.6: the drop heel lands upright on a
+  heel planted just ahead (it split his legs a metre).
+- A4: the guns fired from a wider stance. S1.1 / S1.3: the bolt and the send from a shorter stance, the free hand
+  down. S1.6: the Still Hand upright and narrow. S2.1: the rise from a deep crouch, a hand on the floor. S2.2: the
+  Falling Fist chambered by the ear.
+- The left hand: open in phase 3 and gear 2's guard, palm-out for both-palm blows, a fist for mirrored punches and
+  the chain punches, closed behind his back in phase 1 gear 1.
+**Constraint found:** sinking or raising the body round a compensated hand target moved the shots and bolts 3.7 -
+4.4 cm (the arm is at full stretch) and a heavy shot's speed 1.5 %; so at the release only the legs and the free
+hand change. `woke.mjs . oneref`: shots and bolts 0.0 cm apart, same speeds, same fx calls; the whole `woke` suite
+passes. Stills: `docs/art/character-packs-v04/xin-yi/films/pass3-*.png` (local, not in the repo).
+**Open:** the gun aims and the bolt push are not upright as on the sheets (the release must not move); the
+turning wheel's handstand and the butterfly's arms are the first pass's; the owner's notes from the preview.
+
+## 2026-11-28 — Xin Yi after the reference pack, redone closer to the sheets (ADR-296)
+
+**Owner:** "im not really seeing much was changed to look like the reference image": the first pass (below) kept
+the rebuild's silhouette and poses and only added details. Redone, still behind `?oneRef=a` / `?oneRefMove=a`:
+- the figure: a slimmer torso and sleeves (flared cuffs, no padded shoulders), the coat open from the collar to the
+  floor with no belt (the fronts part the whole way down; the trousers' belt shows), a wider hem, the jade seam and
+  cuffs bright enough to read at the game camera, swept-back uneven hair instead of a cap;
+- the right hand: open in his guard (T1.9's offer), a palm turned out through palm blows, a fist only through fist
+  blows and with the guns (look.js handNow; the fist stays on the sword joint, so his blade is unchanged);
+- the attacks: palm blows upright and straight-armed at chest height (they were a deep crouch at belly height), the
+  front kick head high, round / side kicks chest high, the low sweep in a deep crouch.
+Checked with stills (guards from four sides, anticipation / contact frames per primitive, hand close-ups) instead
+of films; `woke.mjs . oneref` and the whole `woke` suite pass. **Open:** the aerial kicks (A3), the gun poses (A4)
+and the Source's spells (S1 - S3) are still the first pass's; the drop heel's contact differs from A2.6 (his
+legs split, the sheet's heel planted); mirrored moves throw with the left hand open.
+
+
+**Owner:** implement Xin Yi's selected appearance and character animation from the reference pack
+(`docs/art/character-packs-v04/xin-yi`) on the existing rig; keep every spell, weapon and special effect exactly
+as it is (the sheets inform the body only); balance untouched; the candidate behind a switch for comparison, a
+preview to test.
+
+**Done:** two switches, off by default (PENDING; the Lab's `oneRef` / `oneRefMove` rows):
+- `?oneRef=a` (gear.js, look.js): the coat open in every phase down to the floor in a wider A, a taller collar
+  split in front over a pale inner band, the offset jade-grey seam (his left side of the V, his left front panel's
+  inner edge), jade cuffs, the glasses' jade temples, a faint grey streak lying on the crown, squarer guns (muzzle
+  cells untouched). Parts 7 / 9 inked jade-grey (REF_JADE).
+- `?oneRefMove=a` (refMoves.js, poses.js, moves.js): the turnaround's four guards; a key layer through the
+  realiser's `keysOf` (same key times): hand blows into a lunge, the beckon out further, the reload's arms wide,
+  Unwriting's palms lifted, a long low Dive Within, a hands-low rise, a low Falling Fist landing; reaction clips
+  bigger (leans, recoils, stagger, reeling, the Bend) and the Stop's palm straight; phase 1 gear 1's left hand
+  behind his back everywhere. Runs over whichever `?oneMoves` is picked.
+- Source drift reconciled: the pack's `oneMoves=a` baseline predates ADR-253; today's pick is `b`, so the films
+  compare against `b` (the shipped default) and the layer covers 0 / a / b.
+
+**Verification:** `woke.mjs . oneref` all passed (1944 realisations timed identically; phase 1 g1 / g2, 2, 3 fights: same blows, same fx triggers, same shots and bolts). With both switches on: data, timing, wall, flight, gear, bend, stop, dejavu, flurry, stance, rising, herolike all passed. Motion audit off / on: total jolt +1.4 %, foot slide 101.7 / 107.5 m. Films: current vs candidate at the game camera, the same seed per move.
+
+**Open / next:** the owner picks from the films and the preview; per-move corrections on what they name. Known
+limits: the grey streak reads faintly; the gear-2 opening and the wall-step take-off jolt a little more out of the new guards; Long Lesson slides its feet a little more; the right hand is a fist mesh (the open offer reads as a forward fist at 720p); the pose layer is broad, not a per-move re-key of all 122 beats.
+
 ## 2026-11-28 — The wyrm's death no longer wrings its neck; the breath rears and strikes (ADR-297; branch `dragon/neck-death-breath`)
 
 **Owner:** "the dragons death spins its neck and head like its breaking its neck ... also when it raised its head to

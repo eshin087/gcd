@@ -4,7 +4,44 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change).
 
 ## [Unreleased]
-One hundred and fifty-five pieces of work since 0.4.0:
+One hundred and fifty-six pieces of work since 0.4.0:
+- **Xin Yi after the reference pack** (2026-11-28, ADR-296). *Added (options, off by default: the owner
+  picks):* `?oneRef=a` draws Xin Yi after the owner's reference pack (`docs/art/character-packs-v04/xin-yi`): the
+  coat open in every phase and down to the floor with a wider hem, a taller collar split in front over a pale inner
+  band, the offset jade-grey seam down his left front, jade cuffs, the glasses' jade temples, a faint grey streak
+  in his hair, squarer guns (the muzzles where they were). `?oneRefMove=a` poses him after the sheets: the
+  turnaround's guards (the right arm out in the offer with the left hand behind his back, gear 2's lead hand high,
+  the guns held low at his sides, the open hands of the Source), hand blows landing into a lunge, the beckon
+  further out, the reload's arms thrown wide, Unwriting's lifted palms, a longer, lower Dive Within, a hands-low
+  rise off the floor, bigger leans and recoils, a deeper Bend. Every effect, projectile, cue and number is as
+  before: the same timing, zones, damage, root motion and effects (`woke.mjs . oneref` checks every move, phase,
+  gear, branch and count, and that seeded fights fire the same effects and shots at the same times). The Lab's
+  `oneRef` and `oneRefMove` rows. *Redone after the owner's note that little had changed:* `?oneRef=a` now also
+  builds the pack's tall, slim figure (the torso drawn in, slim sleeves with a flared cuff, no padded shoulder),
+  the coat open from the collar to the hem with no belt (its fronts parting down to the floor, the legs and the
+  trousers' belt in the opening, a wider A hem), the jade seam and cuffs bright enough to read, swept-back uneven
+  hair over the crown and the collar, and an open right hand: open in his guard (the offer), a palm turned out
+  through palm blows, a fist only through fist blows and with the guns. `?oneRefMove=a` lands palm blows upright
+  with the arm straight at the chest's height (it was a deep crouch, the hand at the belly), kicks the front kick
+  to the head's height and the round kick to the chest's, and drops the low sweep into a deep crouch. *Third
+  pass:* the acrobatic kicks (A3) sink deeper before they jump and land low and long; the flying knee draws its
+  fist up by the head with the other hand reaching ahead; the drop heel lands upright on a heel planted just ahead
+  (A2.6; it split his legs a metre); the guns are fired from a wider stance (A4.1 / A4.2 / A4.4); the palm bolt
+  from a shorter stance with the free hand at his side (S1.1); the Still Hand upright and narrow (S1.6); the rise
+  off the floor from a deep crouch with a hand on the floor (S2.1); the Falling Fist chambered by the ear (S2.2).
+  The left hand opens too (phase 3, gear 2's guard), turns palm-out for both-palm blows and closes for the
+  mirrored punches and the chain punches; phase 1's first gear keeps it closed behind his back. Shots and bolts
+  leave from exactly the same point at the same speed (the body and the firing arm are left as drawn at the
+  release). *Fourth pass (ADR-298):* he printed silver (the bosses' print lifts every cloth fill to grey):
+  `?oneRefInk=a` keeps his own dark fills (a black coat in dim grey letters, black hair with a pale streak, a warm
+  face and hands, bright jade; b the same lit like the hero, c a lighter slate coat, 0 the silver), through a new
+  kit hook (`printOwn`, `printShade`) no other boss sets. `?oneRefBuild=a` makes him fuller in the same skeleton
+  (a slightly larger head, squared shoulders, a broader chest, fuller sleeves and trousers, the coat closer over a
+  wider hem). `?oneRefMove=a` loosens his guards (no arm locked out level, the elbows hanging, soft knees, the
+  weight on one leg, uneven hands, a deeper breath), the double palm and the palm into a real lunge, and softens
+  the beckon, the Still Hand and the rise. The Lab's `oneRefInk` and `oneRefBuild` rows; the owner picked b, Charcoal lit, and kept the fuller build and the looser poses. *Changed:* the owner made the
+  reference look and motion his default (`PICKED.oneRef = 'a'`, `PICKED.oneRefMove = 'a'`; `?oneRef=0` /
+  `?oneRefMove=0` or `?looks=old` draw him as before).
 - **The Cinder Wyrm no longer wrings its neck as it dies, and rears before it breathes fire** (2026-11-28, ADR-297).
   *Fixed (the owner: "the dragons death spins its neck and head like its breaking its neck ... when it raised its
   head to shoot out fire, it looks weird too"):* killed with its head turned, mid-move or as the deathblow's plunge

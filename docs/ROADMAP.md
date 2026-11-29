@@ -828,6 +828,10 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
   - [x] Varr Nihil after the reference pack (ADR-277): his body whole in every form, split blades, the sash, the cape;
         the poses after the strips over the same timing (`?lordRef=a`, `?lordRefMove=a`)
   - [ ] The owner picks `?lordRef` / `?lordRefMove` from the films; a per-move pass on what they name
+  - [x] Xin Yi after the reference pack (ADR-296): the open coat to the floor, the split collar, the jade seam and
+        cuffs; the turnaround's guards and the strips' poses over the same timing and effects (`?oneRef=a`, `?oneRefMove=a`)
+  - [x] His own dark colours, a fuller build, looser guards and poses (ADR-298: the owner picked `?oneRefInk=b`, Charcoal lit, and kept `?oneRefBuild=a` and the poses)
+  - [x] The owner made `?oneRef` / `?oneRefMove` his default (ADR-298)
   - [x] Halcyon after the reference pack (ADR-289): the anchor's outfit; the hover reactions flown, the brake and
         bank, Meteor's landing, the car on his palm, over the same timing (`?halRef=a`, `?halRefMove=a`)
   - [ ] The owner picks `?halRef` / `?halRefMove` from the films; a per-move pass on what they name

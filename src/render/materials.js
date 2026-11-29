@@ -1011,6 +1011,9 @@ export function createSurfaceGlyphMaterial(U, o = {}) {
             vec3 fGrey = (vec3(tl * 0.65) + hueB * (tl * 0.4375)) * 1.8;
             vec3 fOwn = (vec3(tl * 0.425) + hueB * (tl * 1.6575)) * 1.5;
             artFill = mix(fGrey, fOwn, uBossPrint.y);
+            // (a boss whose kit keeps his own cloth fill, uBossHero.y (kit.printOwn, 0 for every boss but
+            // Xin Yi's reference look, ADR-298): his dark fills as the hero's own print uses them, not lifted)
+            artFill = mix(artFill, uArtFill, uBossHero.y);
             // the hem: every part but the trousers, the hair, the plate and the crest (5, 11, 12, 15)
             // (uArtOwn 0.5: the print without the hem, Halcyon's cape under ?halRef: crimson to its edge)
             if (uArtOwn < 0.25 && abs(pidB - 5.0) > 0.5 && abs(pidB - 11.0) > 0.5 && abs(pidB - 12.0) > 0.5 && abs(pidB - 15.0) > 0.5) {
