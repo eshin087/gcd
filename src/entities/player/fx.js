@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { FIRE_KIND } from '../../render/firePalettes.js';
 import { DIM } from './model.js';
 import { CLASH, clashBurst, axes } from '../../combat/clashFx.js';
 import { cutBurst } from '../../combat/cutFx.js';
@@ -20,6 +21,21 @@ import { parryFxSpec, parrySparks } from '../../combat/parrySparks.js';
 let fseed = 0x51ed270b;
 const rnd = () => (fseed = (Math.imul(fseed, 1664525) + 1013904223) >>> 0) / 4294967296;
 const R = (a, b) => a + rnd() * (b - a);
+/** The slam's impact (fx.slamShock; numbers m, s, heat): `?slamFx=old` the big crystal shards as before. */
+export const SLAM_FX = {
+  mode: (() => {
+    try {
+      return typeof location !== 'undefined' && new URLSearchParams(location.search).get('slamFx') === 'old' ? 'old' : 'shock';
+    } catch {
+      return 'shock';
+    }
+  })(),
+  ring: { n: 40, r0: 0.3, y: 0.06, speed: [6.5, 8.5], life: 0.34, size: [0.42, 0.16], heat: [1.6, 0], drag: 2.4 },
+  cracks: { n: 7, seg: 7, y: 0.05, len: [1.4, 2.6], life: [0.42, 0.6], size: [0.26, 0.14], heat: [1.4, 0], drag: 9 },
+  flash: { y: 0.35, life: 0.13, size: [1.0, 0.35], heat: [2.4, 0.4] },
+  dust: 0.8,
+};
+const SHOCK = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0.3, size: 0.3, sizeEnd: 0.2, heat: 1, heatEnd: 0, kind: 0, drag: 0, gravity: 0 };
 
 const COL = {
   trail: [0.4, 1.25, 2.3], trailEnd: [0.02, 0.14, 0.45], // icy cyan arcs
@@ -472,12 +488,15 @@ export class PlayerFx {
     }
   }
 
-  /** The slam's ground impact: 10–14 kite crystal shards fanned up and out across ~160° (mostly in
-   *  the plane facing the camera), a few big crystals standing for a moment, dark rock debris, a
-   *  cyan ground ring ~1.2 m across, a cold flash + light. */
-  slamShards(x, z, crit = false) {
+  /** The slam's ground impact (SLAM_FX): today the shock (slamShock): a ring of steel heat racing out over the floor,
+   *  cracks shot out of it, a white-hot flash where the blade went in and white-steel letter dust, all in the fire
+   *  field's small letters. `?slamFx=old` the shards as before: 10–14 kite crystal shards fanned up and out across
+   *  ~160° (mostly in the plane facing the camera), a few big crystals standing for a moment, a cyan ground ring
+   *  ~1.2 m across, a cold flash; both throw the dark rock debris and the light. (dx, dz): the blow's way. */
+  slamShards(x, z, crit = false, dx = 0, dz = 1) {
     const fx = this.add;
-    if (fx) {
+    if (SLAM_FX.mode !== 'old') this.slamShock(x, z, crit, dx, dz);
+    else if (fx) {
       const c0 = crit ? COL.crit : COL.shard, c1 = crit ? COL.critEnd : COL.shardEnd;
       // the fan of kite shards
       const nS = 12;
@@ -533,6 +552,80 @@ export class PlayerFx {
     }
     this.dust(x, z, 10, 1.3);
     this._light({ x, y: 0.6, z, color: [0.35, 0.75, 1.5], intensity: 4.5, radius: 7, life: 0.35, fade: 0.3 });
+  }
+
+  /** THE SLAM'S SHOCK (the owner, 2026-11-29: "get rid of the impact As on the heavy attack after 4 light attacks.
+   *  replace that with something cooler looking than random big As appearing to show the impact in ascii"; the big
+   *  glyph sprites were also out of the house style, STYLE.md "The fire field"): heat in the fire field, printed in
+   *  its small letters as steel (crisp, no flame tongues):
+   *    ring    blobs round a circle racing out over the floor: a shock ring of letters that widens and thins
+   *    cracks  rays of blobs flung out from the point along the floor, each to its own length (the drag stops it
+   *            there): lines of letters splitting the ground
+   *    flash   a white-hot heart where the blade went in, for a few frames
+   *    dust    the flurry's white-steel letter dust thrown along the blow (flurryFx.js DUST)
+   *  The ground's own crack is the world's (world.impact, player.js _slamImpact). */
+  slamShock(x, z, crit, dx, dz) {
+    const F = this.game.fx?.fire, S = SLAM_FX, kind = FIRE_KIND.steel;
+    if (F?.spawn) {
+      const o = SHOCK;
+      o.kind = kind;
+      o.gravity = 0;
+      // the ring
+      const RG = S.ring;
+      for (let i = 0; i < RG.n; i++) {
+        const a = ((i + R(-0.2, 0.2)) / RG.n) * Math.PI * 2, sp = R(RG.speed[0], RG.speed[1]), ca = Math.cos(a), sa = Math.sin(a);
+        o.x = x + ca * RG.r0;
+        o.y = RG.y;
+        o.z = z + sa * RG.r0;
+        o.vx = ca * sp;
+        o.vy = 0;
+        o.vz = sa * sp;
+        o.life = RG.life * R(0.85, 1.15);
+        o.size = RG.size[0];
+        o.sizeEnd = RG.size[1];
+        o.heat = RG.heat[0] * (crit ? 1.2 : 1);
+        o.heatEnd = RG.heat[1];
+        o.drag = RG.drag;
+        F.spawn(o);
+      }
+      // the cracks
+      const CR = S.cracks, base = Math.atan2(dz, dx);
+      for (let c = 0; c < CR.n; c++) {
+        const a = base + ((c + R(-0.3, 0.3)) / CR.n) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), len = R(CR.len[0], CR.len[1]);
+        for (let j = 1; j <= CR.seg; j++) {
+          const d = (len * j) / CR.seg;
+          o.x = x + ca * 0.1;
+          o.y = CR.y;
+          o.z = z + sa * 0.1;
+          // (flung out to d: a drag of `drag` stops a blob after v / drag m)
+          o.vx = ca * d * CR.drag;
+          o.vy = 0;
+          o.vz = sa * d * CR.drag;
+          o.life = R(CR.life[0], CR.life[1]) * (1 - (0.4 * j) / CR.seg);
+          o.size = CR.size[0] + (CR.size[1] - CR.size[0]) * (j / CR.seg);
+          o.sizeEnd = o.size * 0.6;
+          o.heat = CR.heat[0];
+          o.heatEnd = CR.heat[1];
+          o.drag = CR.drag;
+          F.spawn(o);
+        }
+      }
+      // the flash
+      const FL = S.flash;
+      o.x = x;
+      o.y = FL.y;
+      o.z = z;
+      o.vx = o.vy = o.vz = 0;
+      o.life = FL.life;
+      o.size = FL.size[0];
+      o.sizeEnd = FL.size[1];
+      o.heat = FL.heat[0];
+      o.heatEnd = FL.heat[1];
+      o.drag = 0;
+      F.spawn(o);
+    }
+    const l = Math.hypot(dx, dz) || 1;
+    this.game.player?.flurry?.fx?.dust?.(x, 0.05, z, dx / l, dz / l, S.dust);
   }
 
   /** A small violet four-point glint ON the gem (s 0..1 = size / brightness): a white-hot core
