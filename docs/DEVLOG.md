@@ -167,6 +167,44 @@ after the combo and a taller, chin-up posture.
   slam finishers (combo c); the phone not filmed.
 
 ---
+## 2026-11-28 — The wyrm's death no longer wrings its neck; the breath rears and strikes (ADR-297; branch `dragon/neck-death-breath`)
+
+**Owner:** "the dragons death spins its neck and head like its breaking its neck ... also when it raised its head to
+shoot out fire, it looks weird too. review and fix that".
+
+**Found** (a new probe, opt-in `integ wyrmneck`: every neck joint's and the head's roll about its own bone, frame by
+frame; the motion audit only measured bends): a plain death from idle rolled the neck at most 110°/s (the body's own
+fall onto its side), but a death with the head turned (a hero at its side 360°/s, behind 560), mid-move (a tail swipe
+1170, a leap 7850) and above all inside the deathblow's plunge (head slammed down: 650 - 1300°/s, the head flipping at
+up to 3000) wrung the neck round in the first 0.1 - 0.3 s. Causes: the throe swapped the neck's whole shape
+(`s.rest` left at 9/s), flung the head goal up and the look to the sky in one frame, and the body's own unwinding
+(a swipe's spin, a combo's twist) carried the joints' frames round. The breath: the windup put the head goal straight
+over the neck's base (a vertical pole) while the head looked level at the hero, bent 64° off the neck's end; the
+fire's first frame threw the goal 6.5 m forward and down with the aim unlimited (46 m/s in a frame), and its recoil
+kicked the head back up at the same instant.
+
+**What:** the death's throe is calm (`DEATH_THROE`, ai.js): the resting S leaves at 3/s (`pose.restOut`, new), the
+head goal at rate 4; and a roll governor on the neck (`Rig._governNeckRoll`, new pose
+fields `neckRollMax` / `neckRollBleed`): no joint nor the head rolls about its own bone faster than 1.8 rad/s, the
+excess held as an offset and let go at 0.6 rad/s (a twist about a bone moves no point: hit and hurt spheres
+unchanged). The breath (`BREATH_POSE`, attacks.js): the head rears within the neck's reach, the neck leaning back in
+one curve and the snout lifted to the sky (0.32 → 0.5 rad); the strike starts 0.16 s before the fire and takes
+0.32 s, the goal swinging round the neck's base (a straight line passed half a neck from it and the solve shook),
+followed at a rate that rises and falls; its recoil kicks once the strike lands; the recovery eases in.
+`?deathNeck=arc` / `?breathRear=0` give each back. I tried keeping the head's heading in the throe (rearing to the
+side it looked): it rolled the neck more, dropped. Holding its gaze where it looked while the neck rose bent the
+head 48 - 50° off the neck's end, past ADR-274's 40 (CI's `integ pawtells` / `wyrmfix`): dropped too.
+
+**Verified:** `integ wyrmneckfix` (new, default run): five deaths ≤ 103°/s (main: 359 - 7850) and the breath's head
+pop 11.9 m/s (46.4), fastest 34 m/s (44), hinged 55° (64); the full probe grid (29 deaths, both breaths); before /
+after films on the real GPU (headless Edge, the world hidden) of the plunge death, the side death and the breath.
+`integ timing`, `world`, `integ hero + world` and the full suite: see the PR.
+
+**Open / next:** the owner's verdict in game (the preview); the breath's P2 rake still rolls the neck 330 - 500°/s
+as it sweeps (as before; not the raise); the strike's one-frame stall at the fire's first frame (12 m/s) is the
+measured neck's solve; the governor could serve other moves (a tail swipe's head) if the owner sees the same there.
+
+---
 
 ## 2026-11-28 — Halcyon's rebuild and super speed shipped (ADR-289, ADR-295; `halcyon-ref-look`)
 

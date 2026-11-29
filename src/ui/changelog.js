@@ -39,6 +39,14 @@ export const RELEASES = [
       },
       {
         date: '2026-11-28',
+        title: 'The Cinder Wyrm no longer wrings its neck as it dies, and rears before it breathes fire',
+        notes: [
+          'When the Cinder Wyrm dies, its neck no longer twists round like it is breaking, wherever its head was turned and whatever it was doing (a deathblow, a swipe, a leap).',
+          'Before its fire breath it rears its head back with its snout to the sky, then strikes down into the flames, instead of folding its neck straight up and snapping its head down.',
+        ],
+      },
+      {
+        date: '2026-11-28',
         title: 'Halcyon in bolder letters',
         notes: [
           'Halcyon is printed in bigger letters, so his outlines and the folds of his cape read as rows of ASCII rather than a shaded model.',

@@ -4,7 +4,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change).
 
 ## [Unreleased]
-One hundred and fifty-six pieces of work since 0.4.0:
+One hundred and fifty-seven pieces of work since 0.4.0:
 - **Costume 11 for gcd, to try** (2026-11-28, ADR-291). *Added (an option, off by default: the owner picks):* `?heroLook=ref11` (the Lab's
   OUTFIT row, "Costume 11") dresses gcd after the owner's costume reference 11: a deep hood over a face in shadow, a
   heavy cowl over both shoulders pinned by a square silver clasp at the left collarbone, a black wrap tunic with a
@@ -113,6 +113,15 @@ One hundred and fifty-six pieces of work since 0.4.0:
   (a chiburi: up, a snap down and out to his right, a held beat, the free hand to the hilt; any move, guard or attack
   cuts it; `?flick=0` none); and a prouder bearing: chest carried up and chin lifted standing and between hits
   (`?bearing=0` as before). The Lab's `offhand`, `endslash`, `cloth`, `bearing` and `flick` rows.
+- **The Cinder Wyrm no longer wrings its neck as it dies, and rears before it breathes fire** (2026-11-28, ADR-297).
+  *Fixed (the owner: "the dragons death spins its neck and head like its breaking its neck ... when it raised its
+  head to shoot out fire, it looks weird too"):* killed with its head turned, mid-move or as the deathblow's plunge
+  held its head down, the neck wrung round its own bones in the first fraction of a second (360 - 1300°/s, the head
+  flipping at up to 3000°/s; 7850 killed mid-leap). The throe now lifts the head from where it lies, the neck
+  leaving its resting curve slowly, and no part of the neck or the head turns about itself faster than ~100°/s.
+  The breath: the head rears back in one curve of the neck with its snout to the sky (before: the neck stood as a
+  pole under a head bent 64° off it), then strikes down into the stream in 0.3 s on a swing round the neck's base
+  (before: one frame, 46 m/s), the fire's kick after it lands. `?deathNeck=arc` / `?breathRear=0` as before.
 - **Halcyon in bolder letters** (2026-11-28, ADR-289). *Changed (the owner: "make him look more ascii like to hide
   the imperfections of the 3d modeling and animations"; their pick, b, of three):* Halcyon's letters are printed
   two cells bolder than the hero's rule on every screen (his kit's new `letterBold`, pipeline.js), so his outlines
