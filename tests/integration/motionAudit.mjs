@@ -71,7 +71,7 @@ export function makeAudit({ THREE, G, DT, place, prep = null }) {
       s.t = a.t;
       s.yaw = d.yaw;
       s.toHero = Math.atan2(p.position.x - d.position.x, p.position.z - d.position.z);
-      s.fast = Math.hypot(d.pilot?.groundVel?.x ?? 0, d.pilot?.groundVel?.z ?? 0) > 6 || d.position.y > 0.03 || !!drive.fast?.();
+      s.fast = Math.hypot(d.pilot?.groundVel?.x ?? 0, d.pilot?.groundVel?.z ?? 0) > 6 || d.position.y > 0.03;
       F.push(s);
       const tk = globalThis.process?.env?.GCD_TRACE;
       if (tk && s.B[tk]) { const w = s.W[tk], b = s.B[tk]; globalThis.process.stdout.write(`    t ${a.t.toFixed(3)} ${tk} own [${b.x.toFixed(2)},${b.y.toFixed(2)},${b.z.toFixed(2)}] world [${w.x.toFixed(2)},${w.y.toFixed(2)},${w.z.toFixed(2)}] root [${d.position.x.toFixed(2)},${d.position.z.toFixed(2)}] yaw ${d.yaw.toFixed(2)} clip ${d.anim?.clip?.name ?? '-'}
@@ -417,7 +417,7 @@ export function makeBodyAudit({ THREE, DIM, DT, P = null }) {
       s.dt = game.dt ?? DT;
       s.ph = phase;
       s.t = phase === 'take' ? drive.clock?.() ?? game.time : game.time;
-      s.fast = Math.hypot(d.pilot?.groundVel?.x ?? 0, d.pilot?.groundVel?.z ?? 0) > 6 || d.position.y > 0.03;
+      s.fast = Math.hypot(d.pilot?.groundVel?.x ?? 0, d.pilot?.groundVel?.z ?? 0) > 6 || d.position.y > 0.03 || !!drive.fast?.();
       s.root = new THREE.Vector3(d.position.x, d.position.y, d.position.z);
       s.yaw = d.yaw;
       F.push(s);
