@@ -16,7 +16,7 @@ import { REF11_LOADOUT, REF11_TINT, REF11_SLASH } from './ref11.js';
 // owner's "gold face", Session 16), so the owner picks the face from renders, not from text.
 
 export const HERO_LOOKS = Object.freeze({
-  shroud: Object.freeze({ id: 'shroud', name: 'Wanderer (today)', loadout: DEFAULT_LOADOUT, tint: null }),
+  shroud: Object.freeze({ id: 'shroud', name: 'Wanderer', loadout: DEFAULT_LOADOUT, tint: null }),
   robe: Object.freeze({ id: 'robe', name: 'Moonlit Robe', loadout: MOON_LOADOUT, tint: MOON_TINT }),
   'robe-shade': Object.freeze({ id: 'robe-shade', name: 'Robe (shaded)', loadout: MOON_SHADED_LOADOUT, tint: MOON_TINT, of: 'robe' }),
   swallow: Object.freeze({ id: 'swallow', name: 'Swallow', loadout: SWALLOW_LOADOUT, tint: SWALLOW_TINT }),
@@ -31,13 +31,19 @@ export const HERO_LOOKS = Object.freeze({
   // ?presence= shows another
   ref11: Object.freeze({ id: 'ref11', name: 'Costume 11', loadout: REF11_LOADOUT, tint: REF11_TINT, hooded: true, slash: REF11_SLASH, bladeLit: 0.3, presence: ['sway', 'wisp'] }),
 });
+// DEFAULT_LOOK: the code's base rig (DEFAULT_LOADOUT, no tint), what a Player wears when it is given no look: every
+// headless suite builds it. GAME_LOOK: the outfit the game starts in when the URL names none (the owner, 2026-11-28,
+// of costume 11: "make it the default"; ADR-291). They differ on purpose: an outfit changes no gameplay, and another rig
+// in the suites would move every seeded fight (each object draws a uuid from Math.random); costume 11 has its own
+// checks (integ `looks`). `?heroLook=shroud` the Wanderer as before.
 export const DEFAULT_LOOK = 'shroud';
+export const GAME_LOOK = 'ref11';
 export const LOOK_IDS = Object.keys(HERO_LOOKS);
 
 /** The look registered under `id`, or null. */
 export const getLook = (id) => (typeof id === 'string' && Object.hasOwn(HERO_LOOKS, id) ? HERO_LOOKS[id] : null);
 
-/** The look a URL query asks for (`?heroLook=robe`, case-insensitive); the default when absent or unknown. */
+/** The look a URL query asks for (`?heroLook=robe`, case-insensitive); the game's (GAME_LOOK) when absent or unknown. */
 export function heroLookFromSearch(search) {
   let id = null;
   try {
@@ -47,14 +53,14 @@ export function heroLookFromSearch(search) {
     id = null;
   }
   const k = typeof id === 'string' ? id.trim().toLowerCase() : '';
-  return getLook(k) ? k : DEFAULT_LOOK;
+  return getLook(k) ? k : GAME_LOOK;
 }
 
-/** `href` with `?heroLook=<id>` set (removed for the default); other params kept. */
+/** `href` with `?heroLook=<id>` set (removed for the game's, GAME_LOOK); other params kept. */
 export function heroLookUrl(id, href) {
   const u = new URL(href);
   u.searchParams.delete('herolook');
-  if (id === DEFAULT_LOOK) u.searchParams.delete('heroLook');
+  if (id === GAME_LOOK) u.searchParams.delete('heroLook');
   else u.searchParams.set('heroLook', id);
   return u.toString();
 }

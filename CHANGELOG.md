@@ -9,7 +9,10 @@ One hundred and fifty-nine pieces of work since 0.4.0:
   parry press do nothing for 0.25 s, so holding the guard, releasing and tapping on time took the full hit. The
   anti-mash wait now counts from your last press, so a released guard never delays a parry; quick taps that parry
   nothing still wait 0.25 s, so mashing still fails.
-- **Costume 11 for gcd, to try** (2026-11-28, ADR-291). *Added (an option, off by default: the owner picks):* `?heroLook=ref11` (the Lab's
+- **Costume 11, gcd's outfit** (2026-11-28, ADR-291). *Changed (the owner: "make it the default"):* the game starts
+  in costume 11 when the address names no outfit; `?heroLook=shroud` (the Lab's OUTFIT row, "Wanderer") the Wanderer
+  as before. The code's base rig, which every headless suite builds, stays the Wanderer (`DEFAULT_LOOK`; the game's is
+  `GAME_LOOK`). *Added (first as an option):* `?heroLook=ref11` (the Lab's
   OUTFIT row, "Costume 11") dresses gcd after the owner's costume reference 11: a deep hood over a face in shadow, a
   heavy cowl over both shoulders pinned by a square silver clasp at the left collarbone, a black wrap tunic with a
   dark strap across the chest and a silver plate belt with a green stone, loose black sleeves into silver gauntlets
@@ -106,7 +109,11 @@ One hundred and fifty-nine pieces of work since 0.4.0:
   sloping down from it to the nape, with a few irregular folds, not a tall dome with a corner at the back; the opening a
   little wider, edged with a thin band of muted silver-grey letters; the face inside in faint charcoal letters
   instead of a black hole (no features: a head item's new `shadeMat`); the gold strands under the brow a little
-  brighter, with less glow on their letters.
+  brighter, with less glow on their letters. *White inlays (the owner picked the fine ones: on by default; `?inlay=2`
+  bold, `?inlay=0` none):* after the owner's "white-ink study 16", jagged lines of white glyphs along the chest's
+  seams and down the trousers in the robe's opening, in a white cloth of their own with a modest glow, and two short
+  silver-grey dashes on each front robe panel. Up close they read; at the game camera they are a few lighter letters.
+  To stay in the outfit's budget the clasp's inner plate is the outer's silver and the tunic has 24 columns.
 - **gcd's combo polished: a calm cloak, a visible left hand, slashes on the sword's path, a chiburi and a prouder bearing** (2026-11-28, ADR-292). *Fixed:* in the light chain's fifth hit the torn drape on gcd's left upper
   arm stood straight out from his shoulder as both hands took the grip (its pale torn points a wing at shoulder height
   from behind, at its swing limit every finisher); a sheet on an arm now hangs from the shoulder as that arm lifts or

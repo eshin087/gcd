@@ -19,7 +19,7 @@ export const RELEASES = [
     entries: [
       {
         date: '2026-11-28',
-        title: 'Costume 11 for gcd, to try',
+        title: "Costume 11, gcd's outfit",
         notes: [
           'A new outfit for gcd after the costume reference: a deep hood with his face in shadow, a heavy cowl with a silver clasp, silver gauntlets and plated boots, a silver belt with a green stone.',
           'His long cloak turns to torn lavender rags below the knee, with a line of pale glyphs down his back.',
@@ -35,7 +35,8 @@ export const RELEASES = [
           'Silver knight boots, trousers and robe that are no longer pitch black, a soft white slash, and a cloak with shaded folds and a lining.',
           'His trousers and robe are now in the same cloth as his cloak, and running sideways the cloak hangs heavier and swings instead of standing out like wings.',
           'His hood is reshaped after the reference: lower, reaching forward over his face and sloping down at the back, with softer folds, a grey-edged opening, faint shading inside and his gold hair a little clearer.',
-          'Add heroLook=ref11 to the address to try it, or pick Costume 11 in the Lab.',
+          'White glowing inlays along the seams of his chest and down his trousers, and quiet silver dashes on his robe panels.',
+          'Costume 11 is now what gcd wears. For the Wanderer as before, add heroLook=shroud to the address or pick it in the Lab.',
         ],
       },
       {

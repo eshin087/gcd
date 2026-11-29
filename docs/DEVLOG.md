@@ -186,6 +186,26 @@ woke `pace` all green (seed 99 P2 longest gap 1.85 s). **Next:** the parry's loo
   - The owner's correction: the crown's tip is the top-back corner (the back stood straight up to it); the hood
     after their reference image. The back now slopes down from a low soft tip, the brow reaches forward, the top
     narrows.
+- **White inlays (same day, `player/ref11-inlay-playtest`, on the hood branch).** Owner: white glowing glyphs along the
+  chest's seams and the trousers' lines, quieter dashes on the front panels, readable at the game camera, previews
+  first.
+  - Built as strips just off the cloth, in a new `inlay` material made only with `?inlay=1|2` (the glow-capable ones on
+    the rig are the sword's; a new material on every rig would shift the seeded sims).
+  - Found on the way: the chest strokes faced into the body (culled), fixed with `flip`; the trousers show only in
+    the robe's opening; the panels' first dashes were 8 mm wide; the capture script rebuilt the rig (`pickHeroLook`),
+    undoing a hide toggle and the idle habits' switch (`j_game12` keeps them off).
+  - At the game camera a letter cell is about 5 cm of him: the 2.6 cm lines are a few lighter letters; 4 cm a little
+    more and heavy up close. Both offered.
+  - Checked: `looks` (the default rig unchanged), the doc checks. Filmed: off / fine / bold standing at the game camera
+    (front, three-quarter, side), close up, and running to the side, toward the camera and close.
+  - The owner's pick: "lets go with the fine lines and push it out". On by default it went over the outfit's bound
+    (130 meshes of 127, 27,076 triangles of 27,000): fitted by putting the panel dashes in the robe edge's cloth (and
+    two a panel), the clasp's inner plate in its outer's silver, 24 tunic columns and 12 rim rows. The inlay material
+    is made per rig (an item's `mats`). Checked: `looks`, `heroref`, `herolook`, the full `npm test`.
+  - Open: readable at the game camera may need another way than strips (a screen-grid line).
+- **Costume 11 the default (same day).** Owner: "make it the default". `GAME_LOOK = 'ref11'` is what the game starts
+  in without `?heroLook=`; `DEFAULT_LOOK` stays the Wanderer for every headless suite (another rig would move the
+  seeded fights; an outfit changes no gameplay). `?heroLook=shroud` the Wanderer. Checked: `looks`, the doc checks.
 
 ---
 

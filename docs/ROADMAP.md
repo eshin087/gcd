@@ -54,6 +54,9 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [x] The hood pass: a lower crown with irregular folds, a wider opening with a grey rim, faint shading inside,
   clearer gold strands
 - [ ] The owner's verdict on the hood
+- [x] White inlays to try (`?inlay=1` fine, `?inlay=2` bold): chest seams, trousers in the robe's opening, panel dashes
+- [x] The owner's pick of the inlays: fine, on by default (fitted in the outfit's budget: 127 meshes, 26,992 triangles)
+- [x] Costume 11 the game's default outfit (`GAME_LOOK`; the suites keep the Wanderer, `DEFAULT_LOOK`)
 - [ ] The owner's verdict on the preview; if picked, it becomes the default loadout
 ## M1.5 — Look pass from the v0.2 review
 - [x] Calm, world-anchored v0.1-style grass (no swimming ground)

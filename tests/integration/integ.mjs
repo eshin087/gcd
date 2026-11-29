@@ -9606,7 +9606,7 @@ async function heroRunSword() {
 // hand by design).
 async function scenarioLooks() {
   out('\n== scenario LOOKS (outfit options behind ?heroLook=: switch, registry, each look built and worn through the route, the Lab row) ==');
-  const { HERO_LOOKS, LOOK_IDS, DEFAULT_LOOK, heroLookFromSearch, heroLookUrl } = await imp('src/entities/player/gear/looks.js');
+  const { HERO_LOOKS, LOOK_IDS, DEFAULT_LOOK, GAME_LOOK, heroLookFromSearch, heroLookUrl } = await imp('src/entities/player/gear/looks.js');
   const { DEFAULT_LOADOUT, BASE_LOADOUT, SLOTS, resolveLoadout, getItem } = await imp('src/entities/player/gear/index.js');
   const { BODY, HERO_INK, sheetOffset, tintHero } = await imp('src/entities/player/model.js');
   const { SWALLOW_TINT } = await imp('src/entities/player/gear/swallow.js');
@@ -9652,11 +9652,11 @@ async function scenarioLooks() {
   {
     const f = heroLookFromSearch;
     const u1 = new URL(heroLookUrl('robe', 'http://x/?level=ash&lab'));
-    const u2 = new URL(heroLookUrl('shroud', u1.toString()));
+    const u2 = new URL(heroLookUrl(GAME_LOOK, u1.toString()));
     assert(f('?heroLook=robe') === 'robe' && f('?level=ash&heroLook=SWALLOW&lab') === 'swallow' && f('?herolook=warden') === 'warden' && f('?heroLook=Warden-Shade') === 'warden-shade'
-      && ['?heroLook=nope', '', undefined, '%%%'].every((s) => f(s) === DEFAULT_LOOK)
+      && ['?heroLook=nope', '', undefined, '%%%'].every((s) => f(s) === GAME_LOOK) && f('?heroLook=shroud') === 'shroud'
       && u1.searchParams.get('heroLook') === 'robe' && u1.searchParams.get('level') === 'ash' && u1.searchParams.has('lab') && !u2.searchParams.has('heroLook') && u2.searchParams.get('level') === 'ash',
-      `?heroLook= picks an outfit (case-insensitive; unknown or absent: ${DEFAULT_LOOK}); heroLookUrl sets / clears it and keeps the other params`);
+      `?heroLook= picks an outfit (case-insensitive; unknown or absent: the game's, ${GAME_LOOK}); heroLookUrl sets / clears it and keeps the other params`);
   }
   // (B) the registry and its data: every loadout resolves, every tint names a cloth / metal part (never
   // the skin, the eyes, the blade, the gem or the flask) with sane numbers, the sword is the hero's
@@ -9684,7 +9684,7 @@ async function scenarioLooks() {
         for (const k of ['rim', 'sub', 'inkGlow', 'glowK']) if (t[k] != null && !Number.isFinite(t[k])) bad.push(`${id}: ${name}.${k}`);
       }
     }
-    assert(!bad.length && HERO_LOOKS.shroud.loadout === DEFAULT_LOADOUT && HERO_LOOKS.shroud.tint === null && LOOK_IDS.join() === 'shroud,robe,robe-shade,swallow,swallow-shade,warden,warden-shade,ref11' && DEFAULT_LOOK === 'shroud',
+    assert(!bad.length && HERO_LOOKS.shroud.loadout === DEFAULT_LOADOUT && HERO_LOOKS.shroud.tint === null && LOOK_IDS.join() === 'shroud,robe,robe-shade,swallow,swallow-shade,warden,warden-shade,ref11' && DEFAULT_LOOK === 'shroud' && GAME_LOOK === 'ref11',
       `the outfit options: ${LOOK_IDS.map((id) => `${id} "${HERO_LOOKS[id].name}"`).join(', ')}; every loadout resolves and every tint is a cloth / metal part (${bad.join('; ') || 'ok'})`);
   }
 

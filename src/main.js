@@ -65,7 +65,7 @@ async function boot() {
   const rush = new Rush(ss, location.search);
   const level = withStage((rush.active && getLevel(rush.level)) || levelFromSearch(location.search), location.search);
   applyLevel(level);
-  // the hero's outfit option (`?heroLook=robe`; gear/looks.js: kept for later use, today's look is the default)
+  // the hero's outfit (`?heroLook=shroud`; gear/looks.js: costume 11 when the URL names none, GAME_LOOK)
   const heroLook = heroLookFromSearch(location.search);
 
   const canvas = document.getElementById('game');
