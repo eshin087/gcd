@@ -4820,21 +4820,6 @@ export class HeroAnimator {
     this.rig.sword.position.copy(_w);
   }
 
-  /** Limit how fast an elbow swings round its shoulder → hand line (ELBOW_RATE): `pole` (chest
-   *  space) is turned back toward where the elbow was last frame when the pose asks for more. The
-   *  hand still reaches its target; only the elbow's side changes over a few frames instead of one.
-   *  (The poles come from the pose: a hand passing close to the shoulder, or a pole switching as a
-   *  clip starts, flipped the elbow 50-135° in a single frame: "arms snapping between positions".) */
-  /** A wrong-way elbow (ADR-302; `this.elbowAhead` rad, set by a duelist): with the upper arm hanging below the
-   *  shoulder and the arm bent, an elbow pointing ahead of his side plane sends the forearm back behind the upper
-   *  arm, which the shoulder cannot turn to (the audit: Shen Hui's and the Lord's sword elbows 60 - 80° ahead).
-   *  The pole (chest space) is turned round the shoulder → hand line, the short way, until the elbow points at
-   *  most elbowAhead ahead; the hand still reaches T. The limit eases in as the upper arm drops and the arm
-   *  bends, so it never switches on in one frame. Allocates nothing. */
-  /** The head's turn on the chest for a duelist with `neckMax` (ADR-302): a clip that keeps his eyes on the
-   *  opponent through a spin (hdY against the spine's whole turn) turned the head 170 - 175° on the chest (Wen
-   *  Yao's Sweeping Brush, Xin Yi's Idle Hand). Held to ±neckMax; where the spin carries it past, it whips round
-   *  to the other side at NECK_WHIP rad/s (a dancer's spotting) instead of in one frame. */
   /** A hinge's side swung at most `rate` rad/s round its limb's line (ADR-302; the knees of a duelist): S → E
    *  the limb's line, K the hinge as solved, all in one parent's space; `st` { v, ok } its side last frame.
    *  Writes the side to use to `out` (a pole) and returns true when it had to turn it back. */
@@ -4871,6 +4856,10 @@ export class HeroAnimator {
     return turned;
   }
 
+  /** The head's turn on the chest for a duelist with `neckMax` (ADR-302): a clip that keeps his eyes on the
+   *  opponent through a spin (hdY against the spine's whole turn) turned the head 170 - 175° on the chest (Wen
+   *  Yao's Sweeping Brush, Xin Yi's Idle Hand). Held to ±neckMax; where the spin carries it past, it whips round
+   *  to the other side at NECK_WHIP rad/s (a dancer's spotting) instead of in one frame. */
   _neckYaw(hy) {
     const want = clamp(wrapAngle(fin(hy)), -this.neckMax, this.neckMax), st = this.neckYaw, dt = this.frameDt;
     if (st.ok && dt > 0) st.v += clamp(want - st.v, -NECK_WHIP * dt, NECK_WHIP * dt);
@@ -4879,6 +4868,12 @@ export class HeroAnimator {
     return st.v;
   }
 
+  /** A wrong-way elbow (ADR-302; `this.elbowAhead` rad, set by a duelist): with the upper arm hanging below the
+   *  shoulder and the arm bent, an elbow pointing ahead of his side plane sends the forearm back behind the upper
+   *  arm, which the shoulder cannot turn to (the audit: Shen Hui's and the Lord's sword elbows 60 - 80° ahead).
+   *  The pole (chest space) is turned round the shoulder → hand line, the short way, until the elbow points at
+   *  most elbowAhead ahead; the hand still reaches T. The limit eases in as the upper arm drops and the arm
+   *  bends, so it never switches on in one frame. Allocates nothing. */
   _elbowAhead(S, T, pole) {
     _eA.subVectors(T, S);
     const d = _eA.length(), L1 = DIM.upperArm, L2 = DIM.foreArm;
@@ -4906,6 +4901,11 @@ export class HeroAnimator {
     pole.copy(_eW).multiplyScalar(Math.cos(th)).addScaledVector(_eC, Math.sin(th));
   }
 
+  /** Limit how fast an elbow swings round its shoulder → hand line (ELBOW_RATE): `pole` (chest
+   *  space) is turned back toward where the elbow was last frame when the pose asks for more. The
+   *  hand still reaches its target; only the elbow's side changes over a few frames instead of one.
+   *  (The poles come from the pose: a hand passing close to the shoulder, or a pole switching as a
+   *  clip starts, flipped the elbow 50-135° in a single frame: "arms snapping between positions".) */
   _elbow(arm, S, T, pole) {
     const st = arm === this.rig.arms.R ? this.elbowR : this.elbowL, dt = this.frameDt;
     _eA.subVectors(T, S);
