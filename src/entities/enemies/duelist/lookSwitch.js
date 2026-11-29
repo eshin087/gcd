@@ -75,6 +75,7 @@ export const PICKED = Object.freeze({
   oneBody: 'b', // his figure: the open coat, printed like the hero on a man's build, one coat (the owner's pick, 2026-11-26, ADR-221; 0 as he shipped, a closed, c the duster)
   oneMoves: 'b', // his moves: a (straight kicks, long punches, held blue / red windups, the side-on aim, two fast strings; ADR-221) with the limbs on the line and the guns on the line of fire (the owner's pick, 2026-11-27, ADR-253; a before that, 0 as he shipped)
   oneGunFx: 'b', // his gun shots: the script, a curtain of falling digits behind each slug (the owner's pick, 2026-11-27, ADR-253; 0 as before, a the tracer)
+  oneRefBuild: 'a', // his build on the reference look (?oneRef=a, itself still awaiting): fuller in the same skeleton (the owner kept it, 2026-11-28, ADR-295; 0 the slim build)
   oneRefInk: 'b', // his colours on the reference look (?oneRef=a, itself still awaiting): Charcoal lit, his own dark fills shaded as the hero is (the owner's pick, 2026-11-28, ADR-295; a Charcoal, c Slate, 0 the silver)
   oneBoltFx: 'a', // his palm bolts: the seed, a hot core in turning rings of digits (the owner's pick, 2026-11-27, ADR-253; 0 as before, b the fold)
   // the sword motion pass (ADR-226; the owner's pick, 2026-11-26, from the before / after films)
@@ -132,7 +133,7 @@ export const PICKED = Object.freeze({
 /** Switches the owner has not picked yet (their rendered options wait for the owner): in the Lab's LOOKS
  *  rows, deliberately NOT in PICKED; each draws its call site's default until picked. When the
  *  owner picks, the switch moves from here into PICKED. */
-export const PENDING = Object.freeze(['foxLook', 'foxfire', 'clones', 'foxLetters', 'foxFire3', 'foxSpirit', 'oneLook', 'hall', 'script', 'lordRef', 'lordRefMove', 'oneRef', 'oneRefMove', 'oneRefBuild']); // Wen Yao (ADR-147, ADR-154); Xin Yi and his hall (ADR-156, ADR-157; his figure and moves rebuilt and picked, ADR-221); Halcyon and his city: all picked (ADR-161, ADR-164, ADR-166); Varr Nihil after the reference pack, his look and his motion (ADR-277); Xin Yi's (ADR-285; his build on it, ADR-295; his ink picked)
+export const PENDING = Object.freeze(['foxLook', 'foxfire', 'clones', 'foxLetters', 'foxFire3', 'foxSpirit', 'oneLook', 'hall', 'script', 'lordRef', 'lordRefMove', 'oneRef', 'oneRefMove']); // Wen Yao (ADR-147, ADR-154); Xin Yi and his hall (ADR-156, ADR-157; his figure and moves rebuilt and picked, ADR-221); Halcyon and his city: all picked (ADR-161, ADR-164, ADR-166); Varr Nihil after the reference pack, his look and his motion (ADR-277); Xin Yi's (ADR-285; his ink and build on it picked, ADR-295)
 
 const fromUrl = new Map();
 const forced = new Map();
