@@ -8205,5 +8205,7 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
 - **Kept:** every effect, projectile, cue and number. `woke.mjs . oneref`: 1944 realisations time the same; seeded
   fights in every phase fire the same blows, effects and shots (0.0 cm, the same speeds). The gun and bolt
   releases keep their body and firing arm as drawn (ADR-285's constraint).
-- **Open:** the owner picks among a / b / c and says whether the build and the poses land; at the game camera (about
+- **Picked:** the owner chose b, Charcoal lit (2026-11-28): `PICKED.oneRefInk = 'b'`, out of PENDING; `?oneRef` itself still
+  awaits the owner, so the default game draws him as shipped.
+- **Open:** whether the build and the poses land; at the game camera (about
   33 px tall) the jade seam is under a letter wide and does not show.
