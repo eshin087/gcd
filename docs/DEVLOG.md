@@ -128,6 +128,15 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
     full `npm test`. Filmed beside the last preview: the side runs both ways (game zoom and close), the thrust facing
     the camera and three-quarter front, gameplay-zoom stills.
   - The owner's pick of the side-run cloak: "Keep hang" (the default). Open: their verdict on the rest.
+- **Shipping (same day, the owner: "lets ship this for now").** Main merged in twice (Halcyon's rebuild and five more
+  PRs, then the wyrm's death and breath). The streamer loop took both sides' cloth options (`spring` / `wob` / `side`
+  / `ripple` / `bend` and `lagS` / `stiff` / `windPush` / `runFlap`; the windPush share renamed `wpk`); `skirtSheet`
+  takes main's `cols` 14th and this branch's `bJag`, `sr` after it.
+  - CI failed one check after the second merge: WRECKAGE, "24 pieces burnt through in the fight (<= 20)", seed 1337.
+    Alone the same seed burnt 12 (four seeds: 12, 1, 11, 5; main 13, 6, 10, 6). Bisected: after SFX it burnt 24, after
+    the other audio scenarios 12. SFX restores its mode; what it leaves that changes the fight was not found (the
+    audio's streams reach no game code). WRECKAGE now runs as a process of its own (`tests/run.mjs`, `integ
+    wreckage`), the fight its bounds were tuned on. Open: what SFX leaves behind.
 
 ---
 

@@ -44,6 +44,10 @@ const INTEG = 'tests/integration/integ.mjs';
 // about half of it) run as a second process. `integ` runs `all` without them, so a new scenario
 // lands there by itself, and it keeps the checks across scenarios (the event catalogue).
 const INTEG_2 = ['hero', 'herolife', 'herolook', 'herohand', 'heroweight', 'heroarms', 'herorun', 'herostance', 'heroidles', 'heroref', 'looks', 'terrain', 'fire', 'bullets'];
+// WRECKAGE (a whole seeded AI fight on the clearing, its bounds on what stands and what burns) in a process of its
+// own: after the scenarios before it in `integ` (SFX's audio state: the same seed burnt 24 pieces through after it,
+// 12 alone, 2026-11-28), its fight was a different fight. Alone it is the fight its bounds were tuned on.
+const INTEG_OWN = ['wreckage'];
 // lord's longest scenarios, each a process of its own (`fxlooks` replays SPELLS and TERRAIN under four
 // looks: about half the suite; `pace` plays every form for minutes per seed). `lord` runs the rest.
 const LORD = 'tests/integration/lord.mjs';
@@ -73,7 +77,8 @@ const LIFE_OWN = [['core', 'steps', 'answer', 'hang'], ['weather', 'creatures', 
 // parts scaled from local timings; four tasks beside each other on a 4-core runner); it only deals the shares, a stale one costs balance,
 // never coverage. Slowest first, so the long ones start at once when there are fewer cores than tasks.
 const TASKS = [
-  ['integ', [INTEG, '.', 'all'], { GCD_SKIP: ['timing', ...INTEG_2].join(',') }, 295],
+  ['integ', [INTEG, '.', 'all'], { GCD_SKIP: ['timing', ...INTEG_2, ...INTEG_OWN].join(',') }, 235],
+  ['integ wreckage', [INTEG, '.', INTEG_OWN.join(',')], {}, 60],
   ['lord', [LORD, '.', 'all'], { GCD_SKIP: LORD_OWN.join(',') }, 255],
   ['woke', ['tests/integration/woke.mjs', '.', 'all'], {}, 245],
   ['asc', ['tests/integration/asc.mjs', '.', 'all'], {}, 225],
