@@ -27,6 +27,7 @@ export const RELEASES = [
           'Two lights then heavy is a new attack, Horizon Cleave: a wide level sweep across his front, in place of the spin.',
           'His wisp is now a tiny twinkling fairy that flits around him.',
           'His hood and collar read apart: faint grey inside the hood, and a raised cloth collar under his hidden face.',
+          'His gold hair no longer pokes through the hood, and shows as a spiky fringe and locks framing his face.',
           'The slam hits the ground with a flash and rings of small steel letters racing out, in place of the big A crystals.',
           'Costume 11: boots to mid-shin, a gauntlet that reads as a fist with a thumb, and a smaller head and slimmer hood.',
         ],

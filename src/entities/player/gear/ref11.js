@@ -4,6 +4,7 @@ import {
   ribbonCrease, sheetOffset, place,
 } from '../heroGeo.js';
 import { hangSheet, panelSkirt } from './sheet.js';
+import { buildHoodHair } from './shroud.js';
 import { buildFreeHand } from './hands.js';
 import { shapedHand, fistHand } from './handShape.js';
 import { INLAY_ON, INLAY_MODE } from './inlay.js';
@@ -95,6 +96,29 @@ export const REF11_COLLAR = {
   folds: [[1.5, 0.004], [1.532, 0.0035]], // height, the band's half height
   meet: [1.505, 0.0035], // the top tier's ring where the collar stands out of it
   over: { y: 1.43, h: 0.004, arc: 0.55 },
+};
+// THE HAIR UNDER THE HOOD (the owner, 2026-11-29: "make the yellow hair not clip through the hood ... his hair is
+// barely visible right now too and hard to tell if its hair"). Measured in head space at rest: the body's left lock
+// stood 90 of its 150 tip points and 16 of its 204 others outside the slimmer hood (out through his left side at
+// head height, behind the cheek), and the fringe and cap sat inside, a gold mass under the brow. Now the hood builds
+// its own gold strands (shroud.js buildHoodHair: [x, y, z of the root, direction x, y, z, length, half-width, curl];
+// `sides` mirrored), all inside its front opening: a spiky fringe of five from under the brow across the forehead and
+// two locks a side framing the face, strands with a line between neighbours; the body's cap stays under the crown.
+// `?hoodHair=old` the cap, the fringe and the left lock as before.
+export const REF11_HAIR_OLD = (() => {
+  try {
+    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('hoodHair') === 'old';
+  } catch {
+    return false;
+  }
+})();
+export const REF11_HOOD_HAIR = {
+  fringe: [
+    [-0.046, 0.226, 0.082, -0.16, -1, 0.42, 0.098, 0.015, 0.22], [-0.023, 0.232, 0.088, -0.07, -1, 0.46, 0.112, 0.016, 0.22],
+    [0.0, 0.234, 0.09, 0.02, -1, 0.48, 0.118, 0.016, 0.22], [0.023, 0.232, 0.088, 0.09, -1, 0.46, 0.108, 0.016, 0.22],
+    [0.046, 0.226, 0.082, 0.18, -1, 0.42, 0.094, 0.015, 0.22],
+  ],
+  sides: [[0.062, 0.2, 0.07, 0.1, -1, 0.18, 0.13, 0.015, 0.18], [0.066, 0.15, 0.064, 0.08, -1, 0.1, 0.12, 0.014, 0.16]],
 };
 export const REF11_HEAD = { k: urlNum('headK', 0.8, 1.2) ?? 1.0, hood: urlNum('hoodK', 0.7, 1.1) ?? 0.88, from: 1, full: 3 };
 export const REF11_HOOD = [
@@ -209,6 +233,8 @@ function buildHood({ head, M, mesh }) {
   if (REF11_COLLAR_ON) mesh(head, insideOut(g.clone()), M.pants);
   else mesh(head, g, M.lining);
   if (REF11_HOOD_OPEN) mesh(head, hoodRim(), M.piping);
+  // (its own gold strands inside the opening: REF11_HOOD_HAIR)
+  if (!REF11_HAIR_OLD) buildHoodHair(head, M, mesh, REF11_HOOD_HAIR);
 }
 
 // ---------------------------------------------------------------- the white inlays (to try: `?inlay=1`)
@@ -862,7 +888,7 @@ export const REF11_ITEMS = [
   // (the sheet's gold locks at the sides of the shadowed face: the cap, the fringe and the left lock under the hood)
   // (`shadeMat`: the hood pass drew the face in its shadow in the old trouser cloth, tinted charcoal (REF11_TINT.pants);
   // undone by the owner, 2026-11-29 (REF11_HOOD_OPEN): the shirt's cloth again; `?hoodFace=open` the charcoal)
-  { id: 'ref11.hood', slot: 'head', name: 'Deep Hood', headScale: REF11_HEAD.k, hair: ['cap', 'fringe', 'left'], shadowsFace: true, shadeMat: REF11_HOOD_OPEN ? 'pants' : undefined, build: buildHood },
+  { id: 'ref11.hood', slot: 'head', name: 'Deep Hood', headScale: REF11_HEAD.k, hair: REF11_HAIR_OLD ? ['cap', 'fringe', 'left'] : ['cap'], shadowsFace: true, shadeMat: REF11_HOOD_OPEN ? 'pants' : undefined, build: buildHood },
   // (`mats`: the white inlays' own material, made for this rig only while they are on: gear/inlay.js)
   { id: 'ref11.tunic', slot: 'chest', name: 'Wrap Tunic and Plate Belt', mats: REF11_INLAY_ON ? ['inlay'] : [], build: buildTunic },
   { id: 'ref11.arms', slot: 'arms', name: 'Loose Sleeves and Silver Gauntlets', build: buildArms },
