@@ -30,6 +30,7 @@ export const RELEASES = [
           'Hood, shoulder cape and cloak flow into each other; the cloak has natural, uneven folds and stays one piece when he runs or turns, rippling with the wind.',
           'The cloak is wider and a little longer, covering part of his arms from behind, with worn grey edges and softly shaded folds down his back; its upper half hangs fuller and moves with him.',
           'The shoulder cape now lifts with his arms instead of his arms passing through it.',
+          'Long dark robe panels in front over looser trousers, and a more layered, torn cloak whose lower edge moves less like one sheet.',
           'Add heroLook=ref11 to the address to try it, or pick Costume 11 in the Lab.',
         ],
       },

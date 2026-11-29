@@ -5289,8 +5289,11 @@ export class HeroAnimator {
         for (let s = 0; s < 2; s++) {
           const c = st.segs[s], l = Lf.segs[s], dx = l.x - xr, dz = l.z;
           const wv = wk * (s ? 1 : PANEL_WAVE.up) * (Math.sin(this.time * PANEL_WAVE.rate - ph * PANEL_WAVE.k - s * 0.9) - Math.sin(this.time * PANEL_WAVE.rate - s * 0.9));
-          c.x = xr + dz * sp + dx * cp + wv * 0.5;
-          c.z = dz * cp - dx * sp + wv;
+          const tx = xr + dz * sp + dx * cp + wv * 0.5, tz = dz * cp - dx * sp + wv;
+          // (`lagF`: its lower half eased toward that, a little behind the leader, so the hem is not one rigid sheet)
+          const ef = s && S.lagF > 0 && dt > 0 && !(tumble > 0) ? 1 - Math.exp(-S.lagF * dt) : 1;
+          c.x += (tx - c.x) * ef;
+          c.z += (tz - c.z) * ef;
           // (its own bound on swinging in toward him, standing: the turned swing can carry a side panel in where the
           // leader's own was bounded)
           const imf = lying ? undefined : S.inMax?.[s];

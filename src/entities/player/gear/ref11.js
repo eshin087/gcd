@@ -161,8 +161,9 @@ function buildLegs({ pelvis, legs, M, DIM, BODY, mesh }) {
   const top = -0.1; // the greave's top, a hand under the knee (≈ 0.5 m)
   for (const side of [-1, 1]) {
     const { thigh, shin, foot } = legs[side < 0 ? 'R' : 'L'];
-    mesh(thigh, limb({ length: DIM.thigh, r0: th0 + 0.006, r1: th1 + 0.008, bulge: thB + 0.006 }), M.pants);
-    mesh(shin, limb({ length: DIM.shin - 0.02, r0: sh0 + 0.004, r1: sh1 + 0.004, bulge: shB }), M.pants, 0, -0.01, 0);
+    // (looser trousers, the tenth pass: "some loose trouser volume so the legs don't look so thin")
+    mesh(thigh, limb({ length: DIM.thigh, r0: th0 + 0.02, r1: th1 + 0.022, bulge: thB + 0.016 }), M.pants);
+    mesh(shin, limb({ length: DIM.shin - 0.02, r0: sh0 + 0.016, r1: sh1 + 0.008, bulge: shB + 0.008 }), M.pants, 0, -0.01, 0);
     // the greave: silver plate from under the knee to the ankle, a pointed plate rising over the shin's front
     // (as on the sheet's boots), two lames' edges near the ankle
     mesh(shin, sub(limb({ length: DIM.shin + top - 0.01, r0: rS(top) + 0.016, r1: sh1 + 0.014, radial: 14, rings: 4 }), 1), M.spike, 0, top, 0);
@@ -188,8 +189,12 @@ function buildLegs({ pelvis, legs, M, DIM, BODY, mesh }) {
  *  cloak flows (the owner, 2026-11-28: "when i'm running left the bottom layer looks like another layer of the
  *  cloak": they were long, black and swung like it). */
 export const REF11_PANELS = [
-  { az: 0.4, w: [0.15, 0.18, 0.21], len: [0.25, 0.17], strips: [], fork: [], out: 0.004, flare: 0.06, cone: 0.12, skew: 0.8, slant: 0.04, jag: 0.006, mat: 'pants', lagK: 0.45, flutK: 0.25 },
-  { az: -0.4, w: [0.15, 0.18, 0.21], len: [0.25, 0.18], strips: [], fork: [], out: 0.008, flare: 0.06, cone: 0.12, skew: -0.8, slant: 0.04, jag: 0.006, mat: 'pants', lagK: 0.45, flutK: 0.25 },
+  // the front robe panels (the tenth pass, the owner: "the missing overlapping front robe panels beneath the belt, over
+  // the trousers ... broad angled shapes tapering toward the knees, with an opening between the legs ... darker
+  // fabric, cleaner edges, less movement, and no pale tattered hem"): the tunic's own black, overlapping at the belt,
+  // narrowing to the knee with the hem slanting up toward the opening, clean (`jag`), slow (`lagK`, `flutK`)
+  { az: 0.44, w: [0.21, 0.22, 0.15], len: [0.28, 0.3], strips: [], fork: [], out: 0.012, flare: 0.06, cone: 0.11, skew: -1, slant: 0.08, jag: 0.002, mat: 'shirt', lagK: 0.3, flutK: 0.1 },
+  { az: -0.44, w: [0.21, 0.22, 0.15], len: [0.28, 0.3], strips: [], fork: [], out: 0.016, flare: 0.06, cone: 0.11, skew: 1, slant: 0.08, jag: 0.002, mat: 'shirt', lagK: 0.3, flutK: 0.1 },
   { az: 1.35, w: [0.15, 0.18, 0.21], len: [0.24, 0.15], strips: [], fork: [], out: 0, flare: 0.08, cone: 0.12, jag: 0.006, mat: 'pants', lagK: 0.45, flutK: 0.25 },
   { az: -1.35, w: [0.15, 0.18, 0.21], len: [0.24, 0.15], strips: [], fork: [], out: 0, flare: 0.08, cone: 0.12, jag: 0.006, mat: 'pants', lagK: 0.45, flutK: 0.25 },
   { az: 2.6, w: [0.16, 0.19, 0.22], len: [0.22, 0.12], strips: [], fork: [], out: 0.004, flare: 0.08, cone: 0.12, jag: 0.006, mat: 'pants', lagK: 0.45, flutK: 0.25 },
@@ -224,32 +229,42 @@ function buildSkirt(ctx) {
 // centre further forward) so the side sheets pass BEHIND the arms and wrap round their outer side, the cloak's
 // edges out past the arms from behind; 2 cm longer, the lower half swinging in no more than 0.22 rad)
 export const REF11_CLOAK = { y: 0.247, z: -0.215, R: 0.256, side: 0.85 };
-const cloakSheet = (phi, w, seed, { len = [0.53, 0.41], follow, edge } = {}) => {
+const cloakSheet = (phi, w, seed, { len = [0.53, 0.41], follow, edge, lagF } = {}) => {
   const C = REF11_CLOAK, R = phi ? C.R + 0.01 : C.R, cz = C.z + C.R;
   return {
     at: [Math.sin(phi) * R, C.y, cz - Math.cos(phi) * R], ry: Math.PI - phi, w, len, out: 0.06, wrap: R, lag: 0.42, max: 1.35,
-    inMax: [-0.0, 0.22], floor: true, fadeFrom: [0.06], hemFrom: 0.58, tear: 0.014, pleat: 0.75, foldK: 0.8, foldUp: 2.4, irr: 1,
+    inMax: [-0.0, phi ? 0.15 : 0.22], floor: true, fadeFrom: [0.06], hemFrom: 0.58, tear: 0.014, pleat: 0.75, foldK: 0.8, foldUp: 2.4, irr: 1,
     // (the ninth pass, the owner: "the top middle seems flat and no movement and stuck to the player": the upper half
     // stands a little further off his back (`out`), its folds deeper from the root down (`foldUp`), its spring softer
     // and trailing more (`stiff`, `lagS`), the wave across the panels reaching it too (anim.js))
-    stiff: [1.15, 0.88], lagS: [0.92, 1.08], follow, phi, edge, seed,
+    stiff: [1.15, 0.88], lagS: [0.92, 1.08], follow, phi, edge, lagF, seed,
   };
 };
 export const REF11_SHEETS = [
-  cloakSheet(0, [0.26, 0.42, 0.56], 7),
+  cloakSheet(0, [0.26, 0.42, 0.56], 7, { len: [0.53, 0.4] }),
   // (the side sheets' lower halves 2 cm shorter: their points make up the length, the hem curving up from the middle;
   // their outer edges worn grey down the lower half (`edge`: the owner liked the hem's grey "transition and shading")
-  cloakSheet(REF11_CLOAK.side, [0.2, 0.3, 0.38], 13, { len: [0.53, 0.39], follow: 0, edge: { s: -1, w: 0.3 } }),
-  cloakSheet(-REF11_CLOAK.side, [0.2, 0.3, 0.38], 19, { len: [0.53, 0.39], follow: 0, edge: { s: 1, w: 0.3 } }),
+  // (`lagF`: the lower half reaches the middle's swing at this rate (1/s), a little behind it, each side differently:
+  // the hem no longer moves as one rectangle)
+  cloakSheet(REF11_CLOAK.side, [0.2, 0.3, 0.38], 13, { len: [0.53, 0.39], follow: 0, edge: { s: -1, w: 0.3 }, lagF: 9 }),
+  cloakSheet(-REF11_CLOAK.side, [0.2, 0.3, 0.38], 19, { len: [0.53, 0.39], follow: 0, edge: { s: 1, w: 0.3 }, lagF: 16 }),
+];
+/** The two sections under the cloak's middle: `u` m across the middle sheet from its centre, a little longer than its
+ *  lower half, each on a freer spring (`stiff`, `lagS`). */
+export const REF11_UNDER = [
+  { u: 0.12, w: [0.17, 0.2, 0.25], len: [0.02, 0.37], stiff: [1, 0.74], lagS: [1, 1.16], seed: 23 },
+  { u: -0.13, w: [0.17, 0.21, 0.26], len: [0.02, 0.36], stiff: [1, 0.7], lagS: [1, 1.2], seed: 29 },
 ];
 /** The torn points along each sheet's hem, left to right across it (as REF11_SHEETS): [width, length, lean] in m
  *  (lean: the point's tip set off sideways). The widths fill the hem edge to edge, so the points' sides meet in V
  *  gaps as deep as the shorter neighbour; a few broad points of different lengths, never evenly spaced (the outer
  *  point of each side sheet gone with its width). */
 export const REF11_POINTS = [
-  [[0.15, 0.14, 0.015], [0.1, 0.08, -0.01], [0.17, 0.2, 0.025], [0.12, 0.11, -0.02]],
-  [[0.1, 0.1, 0.01], [0.14, 0.18, 0.03], [0.1, 0.07, -0.01]],
-  [[0.085, 0.08, 0.01], [0.15, 0.19, -0.03], [0.105, 0.11, -0.015]],
+  [[0.12, 0.17, 0.02], [0.06, 0.07, -0.01], [0.15, 0.24, 0.035], [0.05, 0.05, 0], [0.11, 0.19, -0.025]],
+  [[0.1, 0.12, 0.015], [0.15, 0.22, 0.035], [0.08, 0.06, -0.01]],
+  [[0.08, 0.07, 0.01], [0.15, 0.23, -0.035], [0.11, 0.13, -0.02]],
+  [[0.13, 0.16, 0.02], [0.15, 0.21, -0.02]],
+  [[0.16, 0.2, 0.025], [0.12, 0.1, -0.01]],
 ];
 /** One torn point hanging -Y from its joint: `w` wide at the cut, tapering to a sharp tip `L` down, the tip set off
  *  `lean` sideways, its two sides bitten in here and there (bites a few centimetres deep: frayed threads alone are
@@ -257,7 +272,7 @@ export const REF11_POINTS = [
 function tornPoint(L, w, lean, seed) {
   let q = (seed * 2654435761) >>> 0;
   const r = () => ((q = (Math.imul(q, 1664525) + 1013904223) >>> 0) / 4294967296);
-  const rows = 6, cols = 4;
+  const rows = 5, cols = 3;
   const biteL = Array.from({ length: rows + 1 }, (_, j) => (j > 0 && j < rows && r() < 0.4 ? (0.25 + 0.5 * r()) * w * 0.32 : 0));
   const biteR = Array.from({ length: rows + 1 }, (_, j) => (j > 0 && j < rows && r() < 0.4 ? (0.25 + 0.5 * r()) * w * 0.32 : 0));
   const curl = 0.12 + 0.1 * r();
@@ -340,7 +355,7 @@ function buildCloak(ctx) {
     : [];
   const yCh = (h) => h - REST.chest;
   {
-    const COLS = 27;
+    const COLS = 24;
     for (const T of REF11_MANTLE) {
       const rings = T.rings.map(([y, rx, rz, cz, gap]) => ({ y: yCh(y), rx, rz, cz, gap }));
       const g = foldLines(sub(shellGeometry(rings, { sub: 2, cols: COLS }), T.ph & 1), (x, y, z, u) => 0.5 + 0.6 * Math.sin(u * 30 + y * 14 + T.ph * 1.7));
@@ -400,21 +415,38 @@ function buildCloak(ctx) {
     const [w0, , w2] = d.w, [L0, L1] = d.len, P = REF11_POINTS[si] ?? [];
     const R1 = d.wrap + 0.25 * L0, R2 = R1 + 0.25 * L1, sum = P.reduce((a, p) => a + p[0], 0) || 1;
     let u0 = -0.5 * w2 + sheetOffset(w2, w0, 0), most = 0;
+    S.tips = [];
     P.forEach(([pw, pl, lean], k) => {
       const ww = (pw / sum) * w2, u = u0 + ww / 2, a = u / R2;
       u0 += ww;
       const tj = joint(S.segs[1], Math.sin(a) * R2, -L1 + 0.012, (Math.cos(a) - 1) * R2);
       tj.rotation.y = a;
       mesh(tj, foldLines(tornPoint(pl, ww * 1.06, lean, 701 + d.seed * 13 + k * 7), ribbonCrease(ww, d.seed * 0.9 + k * 1.3)), M.hem);
+      // (each on a gentle spring of its own, the tenth pass: the points trail the hem a little, by their length)
+      S.tips.push({ j: tj, a, k: 34 - 40 * pl + 5 * Math.sin(k * 2.3 + si), g: 0.45 + 0.15 * Math.sin(k * 1.7 + si * 0.9), x: 0, z: 0, vx: 0, vz: 0 });
       most = Math.max(most, pl);
     });
     // (the floor bound and the tests see the lower segment reach on to the points)
     S.len0 = L1;
-    S.ext = 0.25 * most;
+    S.ext = 0.22 * most;
     S.len = [L0, L1 + S.ext];
     return S;
   };
   const streamers = REF11_SHEETS.map((d, si) => hang(chest, d, si));
+  {
+    // the overlapping sections under the cloak's middle (the tenth pass: "overlapping lower sections that separate
+    // naturally while running and turning"): hung from the middle sheet's upper segment at its seam, just inside it,
+    // each on a freer spring of its own, their points showing in the gaps and as the cloak lifts
+    const D = REF11_SHEETS[0], top = streamers[0].segs[0], R1 = D.wrap + 0.25 * D.len[0];
+    REF11_UNDER.forEach((U, k) => {
+      const a = U.u / R1, Ru = R1 - 0.006;
+      const d = {
+        at: [Math.sin(a) * Ru, -D.len[0] + 0.04, (Math.cos(a) - 1) * R1 - 0.006], ry: a, w: U.w, len: U.len, out: 0.05, wrap: Ru, lag: 0.42, max: 1.2,
+        inMax: [-0.03, -0.02], floor: true, fadeFrom: [0.1], hemFrom: 0.58, tear: 0.016, pleat: 0.45, foldK: 0.5, upper: false, stiff: U.stiff, lagS: U.lagS, seed: U.seed,
+      };
+      streamers.push(hang(top, d, REF11_SHEETS.length + k));
+    });
+  }
   return { streamers, follows };
 }
 
