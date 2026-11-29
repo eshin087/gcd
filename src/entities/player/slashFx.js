@@ -29,7 +29,7 @@ import * as THREE from 'three';
 
 const _pv = new THREE.Vector3(), _fw = new THREE.Vector3(), _OUT = [0, 0, 0];
 const clampN = (x, a, b) => (x < a ? a : x > b ? b : x);
-const _AX = new Float32Array(16); // (_clear: his body's axes on the screen)
+const _AX = new Float32Array(24); // (_clear: his body's lines on the screen, feet / chest / crown)
 /** The distance between two segments in the plane (p0 p1, q0 q1). */
 function segDist(p0x, p0y, p1x, p1y, q0x, q0y, q1x, q1y) {
   const pt = (x, y, ax, ay, bx, by) => {
@@ -126,8 +126,12 @@ const NP = 24; // ending slashes' pieces waiting for their time
 // heavy longer (3.2 - 5.4) and drawn on the chord of the blade's own cut (_chord, as the cleave's), its thrust's streak
 // `heavyThrust` x the light's; every line kept clear of his body on the screen (`body` m round the line from his feet
 // to the top of his head, `gap` m more; _clear))
-export const SWEEP_OLD = { along: [0.25, 0.6, 1], fast: 0.35, ext: 0.18, len: [[1.1, 2.6], [1.6, 3.4]], thrust: 1.2, heavyThrust: 1.4, out: [0, 0], root: false, lead: 0.5, front: 0, chord: false, body: 0, gap: 0, nudge: 0 };
-export const SWEEP_NEW = { along: [0.5, 0.85, 1.2], fast: 0.35, ext: 0.3, len: [[1.4, 2.9], [3.2, 5.4]], thrust: 1.5, heavyThrust: 1.8, out: [0.22, 0.3], root: true, lead: 0.8, front: 0.2, chord: true, body: 0.36, gap: 0.3, feet: 0.12, head: 2.05, nudge: 0.8 };
+export const SWEEP_OLD = { along: [0.25, 0.6, 1], fast: 0.35, ext: 0.18, len: [[1.1, 2.6], [1.6, 3.4]], thrust: 1.2, heavyThrust: 1.4, out: [0, 0], root: false, lead: 0.5, front: 0, chord: false, body: 0, gap: 0, nudge: 0, beside: null, lift: 0, chordLead: 0.5 };
+// (the owner, after the next playtest: "the 4th thrust slash needs to show up next to the blade not in front. the heavy
+// slash make it longer, still too short": a light thrust's streak lies beside the blade (`beside`: `off` m across on the
+// screen, on the side away from him; as long as the blade x `len[1]`, at least `len[0]` m; centred `at` along it from
+// the hand), the heavy lines 4.4 - 6.6 m (were 3.2 - 5.4), a heavy thrust's streak x 2.6 the light's (1.8))
+export const SWEEP_NEW = { along: [0.5, 0.85, 1.2], fast: 0.35, ext: 0.3, len: [[1.4, 2.9], [4.4, 6.6]], thrust: 1.5, heavyThrust: 2.6, beside: { off: 0.17, len: [1.3, 1.35], at: 0.75 }, lift: 1.4, chordLead: 0.6, out: [0.22, 0.3], root: true, lead: 0.8, front: 0.2, chord: true, body: 0.36, gap: 0.3, feet: 0.12, crown: 0.3, nudge: 0.8 };
 export const SWEEP = (() => {
   try {
     return typeof location !== 'undefined' && new URLSearchParams(location.search).get('slashSpace') === 'old' ? SWEEP_OLD : SWEEP_NEW;
@@ -393,16 +397,32 @@ export class SlashFx {
     }
     const d = _sa.distanceTo(_sb);
     if (!(d > 1e-3)) return false;
-    const L = clampN(d, lo * sc, hi * sc), fl = SLASH.floor;
-    let k = L > d ? SWEEP.lead : 0.5;
-    // (grown into the floor, the far end is lost: the growth it would lose goes to the start instead, up the cut)
-    if (L > d && _sb.y > fl && _sb.y < _sa.y) {
-      const yb = _sb.y + ((_sb.y - _sa.y) * (L - d) * k) / d;
-      if (yb < fl) k = Math.max(0, (k * (_sb.y - fl)) / (_sb.y - yb));
+    const L = clampN(d, lo * sc, hi * sc), fl = SLASH.floor, cam = this.game?.camera;
+    // (laid across the screen: through the cut's middle, the way the cut crossed the picture, at full length in the
+    // screen's plane. Grown along the cut itself, a cut toward the camera (the cleave facing it) ran its length off the
+    // bottom of the picture and drew nothing in sight; SWEEP.chordLead of the growth goes the way the sword went)
+    _sp.addVectors(_sa, _sb).multiplyScalar(0.5);
+    let way = false;
+    if (cam) {
+      _ca.copy(_sa).project(cam);
+      _cb.copy(_sb).project(cam);
+      way = this._screen((_cb.x - _ca.x) * (cam.aspect || 1), _cb.y - _ca.y);
     }
-    _pv.subVectors(_sb, _sa).multiplyScalar((L - d) / d);
-    _sa.addScaledVector(_pv, -(1 - k));
-    _sb.addScaledVector(_pv, k);
+    if (way) _pv.set(_OUT[0], _OUT[1], _OUT[2]);
+    else _pv.subVectors(_sb, _sa).normalize();
+    const k = SWEEP.chordLead;
+    _sa.copy(_sp).addScaledVector(_pv, -L * (1 - k));
+    _sb.copy(_sp).addScaledVector(_pv, L * k);
+    // (a cut down into the floor keeps its length and its angle: it is lifted, at most SWEEP.lift m, to end just over
+    // the floor; cut off there, the cleave's steep line came out 2.4 - 2.9 m, the owner: "still too short")
+    {
+      const lo2 = Math.min(_sa.y, _sb.y), want = fl + 0.12 * sc;
+      if (lo2 < want) {
+        const up = Math.min(SWEEP.lift * sc, want - lo2);
+        _sa.y += up;
+        _sb.y += up;
+      }
+    }
     // (grown back up the cut, still never behind his front: cut there again)
     {
       const fx = Math.sin(P.yaw ?? 0), fz = Math.cos(P.yaw ?? 0), Q = P.position, fm = SWEEP.front * sc;
@@ -638,6 +658,7 @@ export class SlashFx {
 
   _streak(len) {
     const T = this.T, H = this.H, cam = this.game?.camera;
+    if (placeNow === 'sweep' && SWEEP.beside && this.look === 0 && cam && this._beside()) return;
     if (placeNow !== 'blade' && cam) {
       // (the blade's way across the screen, through the camera's projection)
       _pv.set(H[0], H[1], H[2]).project(cam);
@@ -654,6 +675,33 @@ export class SlashFx {
     dy /= l;
     dz /= l;
     this._end(T[0], T[1], T[2], T[0] + dx * len, T[1] + dy * len, T[2] + dz * len, true, true);
+  }
+
+  /** A light thrust's streak BESIDE the blade (SWEEP.beside): along the blade's way across the screen, laid in the
+   *  screen's plane at the blade's depth, SWEEP.beside.off m across it on the side away from his chest; then kept
+   *  clear of him as every line (_end). False when there is no way across the screen (drawn as before). */
+  _beside() {
+    const cam = this.game?.camera, T = this.T, H = this.H, S = SWEEP.beside, P = this.p, sc = P.drawScale || 1;
+    _pv.set(H[0], H[1], H[2]).project(cam);
+    const hx = _pv.x, hy = _pv.y;
+    _pv.set(T[0], T[1], T[2]).project(cam);
+    if (!this._screen((_pv.x - hx) * (cam.aspect || 1), _pv.y - hy)) return false;
+    const dx = _OUT[0], dy = _OUT[1], dz = _OUT[2], C = cam.matrixWorld.elements;
+    const bl = Math.hypot(T[0] - H[0], T[1] - H[1], T[2] - H[2]);
+    const L = Math.max(S.len[0] * sc, bl * S.len[1]) * this._fore();
+    // across: the screen's normal to the way (the way x the camera's back axis), signed away from his chest
+    let qx = dy * C[10] - dz * C[9], qy = dz * C[8] - dx * C[10], qz = dx * C[9] - dy * C[8];
+    const ql = Math.hypot(qx, qy, qz);
+    if (!(ql > 1e-6)) return false;
+    qx /= ql;
+    qy /= ql;
+    qz /= ql;
+    const mx = H[0] + (T[0] - H[0]) * S.at, my = H[1] + (T[1] - H[1]) * S.at, mz = H[2] + (T[2] - H[2]) * S.at;
+    const ch = P.rig?.chest?.matrixWorld?.elements;
+    const sgn = ch && (mx - ch[12]) * qx + (my - ch[13]) * qy + (mz - ch[14]) * qz < 0 ? -1 : 1, o = S.off * sc * sgn;
+    const cx = mx + qx * o, cy = my + qy * o, cz = mz + qz * o, h = L / 2;
+    this._end(cx - dx * h, cy - dy * h, cz - dz * h, cx + dx * h, cy + dy * h, cz + dz * h, false, true);
+    return true;
   }
 
   /** The ending slash: the cut's line (a → b) moved to its place (placeNow) at the cut's angle, kept off the
@@ -767,35 +815,66 @@ export class SlashFx {
    *             much the longer), carried on outward from him to the length it had: beside him, where the cut ended.
    *  False when there is no camera or nothing finite (the line is not drawn). */
   _clear(a, b) {
+    // (twice: under the camera where it will settle on him, then as it is now. The camera only slides after him
+    // (cameraRig: its follow is damped, it never turns), and the slash and he are at different depths, so a slash
+    // clear of him as a dash ends crossed his hood once the camera caught up)
+    const cam = this.game?.camera, rig = this.game?.cameraRig, B = rig?._base, Q = this.p?.position;
+    if (cam && B && Q && Number.isFinite(B.x + B.z + Q.x + Q.z)) {
+      const dx = Q.x - B.x, dz = Q.z - B.z;
+      if (dx * dx + dz * dz > 0.04) {
+        cam.position.x += dx;
+        cam.position.z += dz;
+        cam.updateMatrixWorld(true);
+        const ok = this._clear1(a, b);
+        cam.position.x -= dx;
+        cam.position.z -= dz;
+        cam.updateMatrixWorld(true);
+        if (!ok) return false;
+      }
+    }
+    return this._clear1(a, b);
+  }
+
+  /** _clear under the camera as it is. */
+  _clear1(a, b) {
     const cam = this.game?.camera, P = this.p;
     if (!cam || !P?.position) return Number.isFinite(a.x + a.y + a.z + b.x + b.y + b.z);
     const asp = cam.aspect || 1, sc = P.drawScale || 1, Q = P.position;
-    // his body on the screen: his axis where he stands and where the attack still carries him (this.ahead, along his
-    // facing: NA axes from here to there), each from his feet to the top of his head; its radius read at his middle's
-    // depth, along the screen's right
-    const C = cam.matrixWorld.elements, rm = (SWEEP.body + SWEEP.gap) * sc, ym = Q.y + 1.1 * sc;
-    const yw = P.yaw ?? 0, ah = this.ahead || 0, NA = ah > 0.05 ? 4 : 1, X = _AX;
+    // his body on the screen: from his feet up through his chest to the top of his head, as he is posed (a lunge
+    // leans his head a long way past his feet), where he stands and where the attack still carries him (this.ahead,
+    // along his facing: NA copies from here to there); its radius read at his middle's depth, along the screen's right
+    const C = cam.matrixWorld.elements, rm = (SWEEP.body + SWEEP.gap) * sc, X = _AX;
+    const ce = P.rig?.chest?.matrixWorld?.elements, he = P.rig?.head?.matrixWorld?.elements;
+    const cx0 = ce ? ce[12] : Q.x, cy0 = ce ? ce[13] : Q.y + 1.2 * sc, cz0 = ce ? ce[14] : Q.z;
+    const hx0 = he ? he[12] : Q.x, hy0 = (he ? he[13] : Q.y + 1.6 * sc) + SWEEP.crown * sc, hz0 = he ? he[14] : Q.z;
+    const yw = P.yaw ?? 0, ah = this.ahead || 0, NA = ah > 0.05 ? 4 : 1;
     for (let k = 0; k < NA; k++) {
-      const f = NA > 1 ? (ah * k) / (NA - 1) : 0, px = Q.x + Math.sin(yw) * f, pz = Q.z + Math.cos(yw) * f;
-      _sp.set(px, Q.y + SWEEP.feet * sc, pz).project(cam);
-      X[k * 4] = _sp.x * asp;
-      X[k * 4 + 1] = _sp.y;
-      _sp.set(px, Q.y + SWEEP.head * sc, pz).project(cam);
-      X[k * 4 + 2] = _sp.x * asp;
-      X[k * 4 + 3] = _sp.y;
+      const f = NA > 1 ? (ah * k) / (NA - 1) : 0, ox = Math.sin(yw) * f, oz = Math.cos(yw) * f, o = k * 6;
+      _sp.set(Q.x + ox, Q.y + SWEEP.feet * sc, Q.z + oz).project(cam);
+      X[o] = _sp.x * asp;
+      X[o + 1] = _sp.y;
+      _sp.set(cx0 + ox, cy0, cz0 + oz).project(cam);
+      X[o + 2] = _sp.x * asp;
+      X[o + 3] = _sp.y;
+      _sp.set(hx0 + ox, hy0, hz0 + oz).project(cam);
+      X[o + 4] = _sp.x * asp;
+      X[o + 5] = _sp.y;
     }
-    _sp.set(Q.x, ym, Q.z).project(cam);
+    _sp.set(cx0, cy0, cz0).project(cam);
     const mx = _sp.x * asp, my = _sp.y;
-    _sp.set(Q.x + C[0] * rm, ym + C[1] * rm, Q.z + C[2] * rm).project(cam);
+    _sp.set(cx0 + C[0] * rm, cy0 + C[1] * rm, cz0 + C[2] * rm).project(cam);
     const R = Math.hypot(_sp.x * asp - mx, _sp.y - my);
     _sa.copy(a).project(cam);
     _sb.copy(b).project(cam);
     const za = _sa.z, zb = _sb.z;
     let ax = _sa.x * asp, ay = _sa.y, bx = _sb.x * asp, by = _sb.y;
-    if (!Number.isFinite(ax + ay + bx + by + R + X[0] + X[1] + X[2] + X[3]) || !(Math.abs(za) < 1) || !(Math.abs(zb) < 1)) return false;
+    if (!Number.isFinite(ax + ay + bx + by + R + X[0] + X[1] + X[2] + X[3] + X[4] + X[5]) || !(Math.abs(za) < 1) || !(Math.abs(zb) < 1)) return false;
     const dist = (x0, y0, x1, y1) => {
       let m = Infinity;
-      for (let k = 0; k < NA; k++) m = Math.min(m, segDist(x0, y0, x1, y1, X[k * 4], X[k * 4 + 1], X[k * 4 + 2], X[k * 4 + 3]));
+      for (let k = 0; k < NA; k++) {
+        const o = k * 6;
+        m = Math.min(m, segDist(x0, y0, x1, y1, X[o], X[o + 1], X[o + 2], X[o + 3]), segDist(x0, y0, x1, y1, X[o + 2], X[o + 3], X[o + 4], X[o + 5]));
+      }
       return m;
     };
     const ux = bx - ax, uy = by - ay, ul = Math.hypot(ux, uy);
@@ -803,7 +882,7 @@ export class SlashFx {
     // nudged: to the nearer side, by what puts every axis's feet and head R past it
     const nx = -uy / ul, ny = ux / ul;
     let lo = Infinity, hi = -Infinity;
-    for (let k = 0; k < NA * 2; k++) {
+    for (let k = 0; k < NA * 3; k++) {
       const v = (X[k * 2] - ax) * nx + (X[k * 2 + 1] - ay) * ny;
       if (v < lo) lo = v;
       if (v > hi) hi = v;

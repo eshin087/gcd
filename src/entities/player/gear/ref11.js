@@ -5,7 +5,7 @@ import {
 } from '../heroGeo.js';
 import { hangSheet, panelSkirt } from './sheet.js';
 import { buildFreeHand } from './hands.js';
-import { shapedHand } from './handShape.js';
+import { shapedHand, fistHand } from './handShape.js';
 import { INLAY_ON, INLAY_MODE } from './inlay.js';
 
 // OUTFIT OPTION "Costume 11" (gear/looks.js `ref11`, ADR-291; the owner's "COSTUME REFERENCE / 11", 2026-11-28:
@@ -237,9 +237,45 @@ function buildTunic({ spine, M, BODY, REST, mesh }) {
  *  fist", then the fist made of finger rolls "looks very stubby from the player's perspective ... make it show more
  *  like a hand": an open hand, the owner's pick of three.) */
 export const REF11_HAND = { k: 1.22, curl: 0.32 };
+/** The free gauntlet's shape (the owner, 2026-11-29, of the open gauntlet hand above at the game camera: "the left
+ *  hand/glove needs to be fixed ... makes it look like a triangle and not like a hand and looks weird in many angles.
+ *  make sure it looks good on all angles and looks like a hand/fist from the player camera perspective"): the open
+ *  hand's palm and fanned fingers taper to a point, a wedge in every view. `?glove=`:
+ *    fist   a closed fist by its overall shape (handShape fistHand, the bare hand's default since ADR-204), plated,
+ *           a flared cuff over the wrist, `k` its size: the default
+ *    plate  the same with a raised plate over the knuckles
+ *    curl   the jointed hand curled shut (`curl` 0.95)
+ *    open   the open hand before (REF11_HAND) */
+export const REF11_GLOVE_IDS = ['fist', 'plate', 'curl', 'open'];
+export const REF11_GLOVE = (() => {
+  try {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('glove') : null;
+    return REF11_GLOVE_IDS.includes(q) ? q : 'fist';
+  } catch {
+    return 'fist';
+  }
+})();
+export const REF11_FIST = { k: 1.26, cuff: 1, curlK: 1.12, curl: 0.95 };
+// (`?gloveK=` sizes the fist to compare, 0.9 - 1.5)
+try {
+  const q = typeof location !== 'undefined' ? Number(new URLSearchParams(location.search).get('gloveK')) : NaN;
+  if (q >= 0.9 && q <= 1.5) REF11_FIST.k = q;
+} catch {
+  /* the default size */
+}
 function gauntletHand(len, wp) {
-  const H = shapedHand(len, 1, REF11_HAND.k, REF11_HAND.curl);
-  const g = mergeGeometries([H.palm, H.fingers, H.tips, H.thumb]);
+  const G = REF11_GLOVE, F = REF11_FIST;
+  let parts;
+  if (G === 'fist' || G === 'plate') {
+    const H = fistHand(len, 1, F.k, F.cuff);
+    parts = [H.palm, H.fingers, H.tips, H.thumb];
+    // (the knuckle plate: a raised plate over the back of the knuckle row, fistHand's frame: the palm toward -X)
+    if (G === 'plate') parts.push(ellipsoidGeometry(0.009 * F.k, 0.019 * F.k, 0.05 * F.k, { widthSegs: 8, heightSegs: 5 }).translate(0.021 * F.k, -len - 0.082 * F.k, 0.002));
+  } else {
+    const H = G === 'curl' ? shapedHand(len, 1, F.curlK, F.curl) : shapedHand(len, 1, REF11_HAND.k, REF11_HAND.curl);
+    parts = [H.palm, H.fingers, H.tips, H.thumb];
+  }
+  const g = mergeGeometries(parts);
   if (wp) g.translate(-wp.x, -wp.y, -wp.z);
   return g;
 }

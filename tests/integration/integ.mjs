@@ -6621,7 +6621,7 @@ async function scenarioHeroPolish() {
     // that swing (a turn draws three cuts round him, a thrust runs on off the point)
     const near = (place) => {
       SL.setPlace(place);
-      let far = 0, n = 0, bad = 0, over = 0;
+      let far = 0, farH = 0, n = 0, bad = 0, over = 0;
       for (const deg of [0, 90, 180, 270]) {
         const G = setup(), p = G.game.player;
         const a = (deg * Math.PI) / 180;
@@ -6638,7 +6638,8 @@ async function scenarioHeroPolish() {
           const th = p.slashFx.kind === 2, mx = th ? ax : (ax + bx) / 2, my = th ? ay : (ay + by) / 2, mz = th ? az : (az + bz) / 2;
           let best = Infinity;
           for (const q of [...prev, ...path]) best = Math.min(best, Math.hypot(q[0] - mx, q[1] - my, q[2] - mz));
-          far = Math.max(far, best);
+          if (look === 'heavy') farH = Math.max(farH, best);
+          else far = Math.max(far, best);
           // (never over him on the screen: the line as drawn needs no more moving off his body, slashFx _clear)
           if (place === 'sweep' && SL.SWEEP.body > 0 && G.game.camera?.matrixWorld) {
             const A = { x: ax, y: ay, z: az }, B = { x: bx, y: by, z: bz };
@@ -6659,13 +6660,15 @@ async function scenarioHeroPolish() {
         });
         p.slashFx.onLine = null;
       }
-      return { far, n, bad, over };
+      return { far, farH, n, bad, over };
     };
     // (the owner, 2026-11-29: "the slashes and the character should never overlap": the line lies out past the drawn
-    // point and steps off his body, so it is farther from the blade's path than the 0.9 m it was held to before)
+    // point and steps off his body, so it is farther from the blade's path than the 0.9 m it was held to before; a
+    // heavy one is 4.4 - 6.6 m, laid across the screen through its cut's middle and lifted off the floor: its middle
+    // within 3.2 m)
     const sw = near('sweep'), en = near('enemy');
-    assert(sw.n >= 16 && sw.bad === 0 && sw.far <= 1.6 && en.far > sw.far && sw.over === 0,
-      `the slash from four facings on a whiff: ${sw.n} slashes, every middle within ${sw.far.toFixed(2)} m of where the blade passed (≤ 1.6; the old enemy place ${en.far.toFixed(2)} m), ${sw.bad} too long or not finite, ${sw.over} over his body on the screen`);
+    assert(sw.n >= 16 && sw.bad === 0 && sw.far <= 1.6 && sw.farH <= 3.2 && en.far > sw.far && sw.over === 0,
+      `the slash from four facings on a whiff: ${sw.n} slashes, every light one's middle within ${sw.far.toFixed(2)} m of where the blade passed (≤ 1.6; the old enemy place ${en.far.toFixed(2)} m), every heavy one's ${sw.farH.toFixed(2)} m (≤ 3.2), ${sw.bad} too long or not finite, ${sw.over} over his body on the screen`);
     // (d) the bearing
     const head = (on) => {
       BE.setBearing(on);
