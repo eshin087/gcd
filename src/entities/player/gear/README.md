@@ -182,6 +182,12 @@ any item:
   falls (a head ribbon: the forward roll puts his crown at the grass; a lagging end is eased back
   out, never snapped); `breeze` ([extra out, rate]) swells the flare slowly by up to that much while
   the wearer is near still (fading out by 4 m/s), so a cape never hangs dead (Halcyon's, `?halCape=3`).
+  A heavy cloth may set its own motion (none set: the ribbons' springs exactly; Halcyon's `?halRef=a`
+  cape, `REF_CAPE`, is the worked example): `spring` ([[K, C] root, [K, C] tip]: slower and damped
+  near critical, no bounce), `side` (its sideways swing limit, rad; default 1.3), `wob` (x the
+  side-to-side wobble), `bend` (rad: how far the lower segment may turn from the upper either way, so
+  it curves as one cloth instead of hinging at its seam) and `ripple` ([out m at rest, out m at speed,
+  rate, phase per segment]: a swell that runs from the root to the hem).
   Any slot may return streamers.
   `weapon: true` marks a weapon's own streamer (the moon ribbon off the pommel): the tests count
   the cloak's sheets without it.

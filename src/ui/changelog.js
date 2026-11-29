@@ -19,6 +19,29 @@ export const RELEASES = [
     entries: [
       {
         date: '2026-11-28',
+        title: 'Halcyon in bolder letters',
+        notes: [
+          'Halcyon is printed in bigger letters, so his outlines and the folds of his cape read as rows of ASCII rather than a shaded model.',
+        ],
+      },
+      {
+        date: '2026-11-28',
+        title: "Halcyon's super speed",
+        notes: [
+          'Halcyon can now zip between his attacks about three times as fast, flying up over the street when he dashes at you from afar.',
+          'At speed he flies like a flier, body forward, one fist out and his legs stretched behind him. His attacks and their warnings are the same.',
+        ],
+      },
+      {
+        date: '2026-11-28',
+        title: 'Halcyon rebuilt after his reference pack',
+        notes: [
+          'Halcyon is rebuilt after his reference sheets: a tall build in navy armour plates edged in gold, blond hair, bare hands, gold-capped boots and a crimson cape to his heels.',
+          'And new poses: a knee drawn up as he hovers, strikes and takes blows in the air instead of standing on nothing, leans into his stops and turns, Meteor landed on one knee, the car carried on one palm. His timing and damage are exactly as before.',
+        ],
+      },
+      {
+        date: '2026-11-28',
         title: 'Every blue blow ends in a deathblow, with weight',
         notes: [
           'Parry any blue blow of a boss (every boss but the Cinder Wyrm) and your hero answers with a deathblow, wherever the blow came in his combo. Blue things that are thrown or fired at you still fly back instead.',

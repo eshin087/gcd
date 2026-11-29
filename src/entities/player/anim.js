@@ -5205,11 +5205,17 @@ export class HeroAnimator {
       const fl = !!S.floor && tumble > 0 && !lying;
       const ws = fl ? _cf.setFromMatrixColumn(j0.parent.matrixWorld, 1).length() : 1;
       if (fl) _sf.copy(_w);
+      // a heavy cloth's own spring (`spring`: [[K, C] root, [K, C] tip]; else STREAM_K / STREAM_C), its
+      // sideways sway (`wob`: x the wobble; `side`: its sideways limit, rad, else STREAM_B) and a wave
+      // travelling down it (`ripple`: [out m at rest, out m at speed, rate, phase per segment]: each
+      // segment's flare swells in turn, so the swell runs from the shoulders to the hem). None set: as before
+      const SP = S.spring, wk = S.wob ?? 1, sB = S.side ?? STREAM_B, rp = S.ripple;
       for (let s = 0; s < 2; s++) {
         const c = st.segs[s], j = S.segs[s];
         const lag = STREAM_LAG[s] * lg * (1 + 0.08 * sp);
-        const wob = (0.08 + 0.12 * Math.min(1, sp / 4) + 0.1 * bw) * Math.sin(ph + s * 1.4);
-        _v.set(ox * so - vel.x * lag - oz * wob, -1 - vel.y * lag * 0.5 + Math.abs(wob) * 0.5, oz * so - vel.z * lag + ox * wob);
+        const wob = wk * (0.08 + 0.12 * Math.min(1, sp / 4) + 0.1 * bw) * Math.sin(ph + s * 1.4);
+        const sr = rp ? so + lerp(rp[0], rp[1], Math.min(1, sp / 8)) * (0.5 + 0.5 * Math.sin(this.time * rp[2] * (1 + Math.min(1, sp / 8)) + i * 1.3 - s * rp[3])) : so;
+        _v.set(ox * sr - vel.x * lag - oz * wob, -1 - vel.y * lag * 0.5 + Math.abs(wob) * 0.5, oz * sr - vel.z * lag + ox * wob);
         _v.normalize().applyQuaternion(_qInv2.copy(_q0).invert());
         if (tumble > 0) {
           // tumbling (a roll, a fall, lying down): the cloth stays wrapped along the body instead of
@@ -5226,14 +5232,20 @@ export class HeroAnimator {
         // it at least that far OUT). Default its max. Not lying (ADR-083: there gravity rules it)
         // (no `inMax`: the bound as it was, exactly; COL_BND is float32, so min(…, mA) would move it)
         const im = lying ? undefined : S.inMax?.[s];
-        const hi = im === undefined ? COL_BND[1] : Math.min(COL_BND[1], im), lo = im === undefined ? COL_BND[0] : Math.min(COL_BND[0], hi);
+        let hi = im === undefined ? COL_BND[1] : Math.min(COL_BND[1], im), lo = im === undefined ? COL_BND[0] : Math.min(COL_BND[0], hi);
+        // `bend` (rad): how far the lower segment may turn from the upper either way, so a heavy cape
+        // curves as one cloth instead of folding at its seam like a hinge (not lying)
+        if (s === 1 && S.bend !== undefined && !lying) {
+          hi = Math.min(hi, S.bend);
+          lo = Math.min(Math.max(lo, -S.bend), hi);
+        }
         let tA = Math.min(Math.max(clamp(Math.atan2(-_v.z, -_v.y), -mA, mA), lo), hi);
         // lying on the ground (knocked down, dead) a sheet obeys gravity (ADR-083): "wrapped along
         // the body" stood a sleeve's sheet up in the air with an upper arm that pointed up
         if (lying) tA = this._layFlat(tA, S.len[s], mA);
         else if (fl) tA = this._offFloor(tA, S.len[s] * ws, lo, hi);
-        const tB = clamp(Math.asin(clamp(_v.x, -1, 1)), -STREAM_B, STREAM_B);
-        const K = STREAM_K[s], Cd = STREAM_C[s];
+        const tB = clamp(Math.asin(clamp(_v.x, -1, 1)), -sB, sB);
+        const K = SP ? SP[s][0] : STREAM_K[s], Cd = SP ? SP[s][1] : STREAM_C[s];
         for (let n = 0; n < steps; n++) {
           c.vx += (K * (tA - c.x) - Cd * c.vx) * h;
           c.vz += (K * (tB - c.z) - Cd * c.vz) * h;
@@ -5269,7 +5281,7 @@ export class HeroAnimator {
             if (c.vx * push < 0) c.vx = 0; // no swing left driving it back into the grass
           }
         }
-        c.z = clamp(c.z, -STREAM_B, STREAM_B);
+        c.z = clamp(c.z, -sB, sB);
         j.rotation.set(c.x, 0, c.z);
         _q0.multiply(_qs.setFromEuler(_eul.set(c.x, 0, c.z, 'YXZ')));
         _so.add(_cq.set(0, -S.len[s], 0).applyQuaternion(_q0)); // the next segment's root

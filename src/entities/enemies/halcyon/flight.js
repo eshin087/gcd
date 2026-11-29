@@ -3,7 +3,7 @@ import { clamp } from '../../../core/math.js';
 import { TELL, RESULT } from '../../../combat/rules.js';
 import { perPhase } from '../duelist/realise.js';
 import { TUNE as HERO_TUNE } from '../../player/player.js';
-import { halMotionOn, halLimbsOn } from './motion.js';
+import { halMotionOn, halLimbsOn, halZipOn } from './motion.js';
 
 // Halcyon's flight (ADR-160): the rule that keeps a sword fight fair, the pass, the crash, the carry.
 //
@@ -86,7 +86,7 @@ export class Flight {
         return 6 + (F.hover - 6) * ease(u);
       }
       case 'foot':
-        return F.hover;
+        return F.hover + this._zipRise();
       case 'act': {
         const a = br.act;
         if (a?.def?.transition) {
@@ -104,6 +104,19 @@ export class Flight {
       default:
         return 0;
     }
+  }
+
+  /** (ADR-295, `?halZip=a`) A long dash at the hero flown up off the street: from `riseFrom` m/s his
+   *  glide lifts him `riseK` m per m/s over it, `rise` m at most, only while he is further than his band's
+   *  far edge + `far` (out of sword reach only where the hero could not reach him anyway); 0 otherwise. */
+  _zipRise() {
+    const Z = this.T.zip;
+    if (!Z || !halZipOn()) return 0;
+    const d = this.d, v = d.pilot?.groundVel, pl = this.game?.player?.position;
+    if (!v || !pl) return 0;
+    const sp = Math.hypot(fin(v.x), fin(v.z)), dist = Math.hypot(pl.x - d.position.x, pl.z - d.position.z);
+    const far = clamp((dist - this.T.move.band[1] - Z.far) / 4, 0, 1);
+    return Math.min(Z.rise, Math.max(0, sp - Z.riseFrom) * Z.riseK) * far;
   }
 
   /** (ADR-225, `?halMotion=a`) A builder's blow (a punch, a kick: beat.def.mo) dips him from the hover to
@@ -134,7 +147,9 @@ export class Flight {
       const F = this.T.fly;
       this._t += dt;
       const bob = want > 0.2 ? F.bob * Math.sin(this._t * F.bobHz * Math.PI * 2) : 0;
-      const k = 1 - Math.exp(-dt * (want < p.y ? F.ease * 1.6 : F.ease));
+      // (`?halZip=a`: he flies his dashes' arcs fast, up and down, at `zip.lift`)
+      const ez = halZipOn() && this.T.zip ? Math.max(F.ease, this.T.zip.lift) : F.ease;
+      const k = 1 - Math.exp(-dt * (want < p.y ? ez * 1.6 : ez));
       p.y += (want + bob - p.y) * k;
       if (!(p.y >= 0)) p.y = 0;
     }
