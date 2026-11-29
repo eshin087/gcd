@@ -114,6 +114,20 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
     too), `herohand`, the full `npm test`. Filmed: the thrust from four sides, the run and the turn, the combo from the
     front and both sides beside the tenth pass, gameplay-zoom stills.
   - Open: the owner's verdict; facing the camera the thrust is a short stub with a flash (a thrust at the viewer).
+- **Twelfth pass (same day).** Owner: the thrust facing down still read as an upward stab; the pants too black, match
+  the cloak; the side run's cloak lifting.
+  - The upward stab was the arm: `camLift` turned the hand up to his face. Now the blade alone turns up, 14 degrees,
+    and from the front it points forward, down the picture.
+  - The trousers had the cloak's tint already but not its part: `pants` keeps 35 % of its fill at the game camera,
+    `coat` 80 %. Costume 11's trousers, hips, skirts and robe panels are now drawn in `M.coat`.
+  - The side run: measured the cloak's swing (upper 24 degrees, lower 12 more, still), and rendered it: one board
+    from the hood to the hem. A new `runFlap`; two settings behind `?runCloak=`. The first (`billow`, the upper half
+    on the back) still read as a wedge once rendered, since the run leans his back; `hang` (heavier, swinging) is the
+    default.
+  - Checked: `looks`, `herolife`, `combos`, `instantslash`, `heroweight`, `offhand`, `presence`, `heropolish`, the
+    full `npm test`. Filmed beside the last preview: the side runs both ways (game zoom and close), the thrust facing
+    the camera and three-quarter front, gameplay-zoom stills.
+  - Open: the owner's verdict.
 
 ---
 

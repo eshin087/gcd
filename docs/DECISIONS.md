@@ -8321,6 +8321,33 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
     own, seen as it lifts and turns.
   - *Budget:* the tunic's shell at sub 2 / 26 columns pays for the boots. 26.9k triangles of 27k, 20 draws, cloth in
     the body 2.8 %.
+- **Twelfth pass (the owner: "the thrust when facing downwards ... still looks like its doing an upwards stab"; "the
+  pants are way too black still. add some texture and match it with the cloak color"; "something about the side run
+  cloak lifting and animation i don't like"):**
+  - *The thrust facing the camera:* `camLift` turned the arm up with the blade (30 degrees), and the hand rose to his
+    face: an upward stab. Now only the blade turns up (anim.js `camLift()`, the hand level), 14 degrees. Measured at
+    full reach facing the camera (720p): 0 degrees drew 25 px straight down the picture, toward his feet; 14 draws 17
+    px, 22 draws 11 px, all down the picture (forward for a figure facing down it). From the side it is 32 px. The
+    test bound: a `camLift` between 8 and 20 degrees.
+  - *The legs' black:* the trousers had the tint of the cloak, but their HERO_INK part (`pants`, `farFill` 0.35)
+    keeps a third of its fill at the game camera, the cloak's (`coat`) 0.8; part tables are shared, an outfit cannot
+    set them. So costume 11 draws its trousers, its hips, its short skirts and its front robe panels in `M.coat`: the
+    cloak's colour, letters and brightness, the creases (`foldLines`) and the robe's silver-grey edge kept. The
+    tunic stays `shirt`. One material fewer.
+  - *The side run:* measured at 4.6 m/s, the cloak's upper half trailed 24 degrees and its lower half only 12 more,
+    nearly still (the angles moved 2 degrees): one straight board from the hood to the hem, in profile a bird's
+    folded wings. A sheet's new `runFlap` [rad, rad/s] (anim.js, the lower segment only, with his speed up to 4 m/s,
+    not tumbling) lifts it further back and drops it again near its spring's own beat, each sheet a little apart
+    (the sections under it at 7.3 and 5.9 rad/s). Two settings were filmed against the old one, behind `?runCloak=`
+    (REF11_RUN):
+    - `billow`: `lagS` [0.4, 1.0], `runFlap` [0.22, 6.5]: the upper half on his back, the lower flaring 34 - 52
+      degrees from it. Rendered, it kept the wedge: the run leans his back forward, so the hood-to-hem line stayed
+      diagonal, and the hem stood out further.
+    - `hang` (default): `lagS` [0.3, 0.55], `runFlap` [0.25, 6.5]: a heavy cloak, the upper half 1 degree off his
+      back, the lower swinging between 15 and 34 degrees and back with the run. In profile a narrower cloak that
+      hangs and swings.
+    - `old`: the eleventh pass's (`lagS` [0.92, 1.08], no flap).
+    Cloth in the body 2.4 % (2.8 before), the tips under the grass 6 frames (the bound).
 
 ## ADR-292 — gcd's light combo polished: the cloak held calm, the left hand in sight, the ending slash on the sword's path, a chiburi and a prouder bearing (2026-11-28)
 

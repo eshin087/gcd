@@ -90,6 +90,14 @@ One hundred and forty-eight pieces of work since 0.4.0:
   from every side but the back: level from the side (6 degrees; the rising one drew 46 degrees up the screen), and as
   he faces the camera the arm and the blade turn up (a clip's `camLift`, 30 degrees) and the thrust's streak is
   foreshortened, so it reads as a stab at the viewer instead of a blade planted in the ground. 26.9k triangles.
+  *Twelfth pass:* facing down the screen the thrust no longer reads as an upward stab: the arm stays level and only
+  the blade tips up a little (`camLift` 14 degrees, the blade alone), so it points forward, down the picture, without
+  reaching past his feet. The trousers, the hips and the short skirts and the front robe panels are now in the
+  cloak's own cloth (its colour, its letters and its brightness at the game camera; they were a separate cloth that
+  kept only 35 % of its fill there), creases kept, the silver edge down the robe's opening kept. In a side run the
+  cloak no longer stands out from the hood as one stiff board, like folded wings: it hangs heavier down his back and
+  its hem swings up and down with the run (`?runCloak=hang`, the default; `billow` the upper half on his back and
+  the lower flaring from the hips; `old` as before; a sheet's new `runFlap`).
 - **gcd's combo polished: a calm cloak, a visible left hand, slashes on the sword's path, a chiburi and a prouder bearing** (2026-11-28, ADR-292). *Fixed:* in the light chain's fifth hit the torn drape on gcd's left upper
   arm stood straight out from his shoulder as both hands took the grip (its pale torn points a wing at shoulder height
   from behind, at its swing limit every finisher); a sheet on an arm now hangs from the shoulder as that arm lifts or

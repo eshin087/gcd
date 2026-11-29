@@ -1194,7 +1194,8 @@ the end of its lower sheet, `fadeFrom` with the `fade` material a step before it
 with `mats.fade` alike, either may be a list of steps; a sheet's `pleat` / `foldK` soften its pleats; a panel's
 `lagK` / `flutK` its share of the swing and the flutter, anim.js `_coat`; a streamer's `windPush` [x, z] the wind
 on its hem, anim.js `_streamers`, set by `presence.js`, an outfit's presence behind `?presence=`; a sheet's `stiff` / `lagS`
-[upper, lower] its springs' stiffness and trail, `upper: false` its upper segment not drawn; a sheet's `follow` an earlier sheet whose swing it takes, turned into its frame by its `phi`; a sheet's `irr` irregular folds, `edge` a band down one edge in the fade's cloth; an outfit item may hand back `follows` ({ joint, arm, k }: joints on the chest that anim.js turns `k` of the way along the arm's swing); a streamer's `tips` torn
+[upper, lower] its springs' stiffness and trail, `runFlap` [rad, rad/s] its lower segment lifted further back and
+dropped again as he runs (ADR-291), `upper: false` its upper segment not drawn; a sheet's `follow` an earlier sheet whose swing it takes, turned into its frame by its `phi`; a sheet's `irr` irregular folds, `edge` a band down one edge in the fade's cloth; an outfit item may hand back `follows` ({ joint, arm, k }: joints on the chest that anim.js turns `k` of the way along the arm's swing); a streamer's `tips` torn
 points on its lower segment that anim.js `_tips` swings, `len0` / `ext` its reach shortening as they fold), `mat` a panel in another HERO_INK cloth; `cone` (default 0.25) how fast it widens down its length, `jag` (default
 0.006) its hem's raggedness). `heroGeo.js` `shellGeometry(rings, { arc: [a0, a1] })` builds one arc
 of a shell (rad: 0 = his front, + = his left). `model.js` `tintHero(M, tint)` recolours ONE rig's
@@ -1287,8 +1288,8 @@ look holds the hand (`P.sd`), the free wrist is `BLADE_PTS[13]` in the coat's sh
 `comboMode`, `?combo=`, the Lab's `combo` row): `setCombo` writes a combo's `anim`, `variants`, timings and a
 finisher's `kind` / `heavy` / `contact` onto `LIGHT` (production's kept in `BASE` and restored by '0'), and sets
 its feel and hand (`feel.js` `setFeel`, `setFeelHand`). Imported by player.js for the URL. A clip's `camLift`
-(degrees, swings.js; anim.js `camLift()`, ADR-291): its blade and sword hand turned up round the shoulder by up to
-that much as his drawn facing points at the fixed game camera (the square of it; none sideways or away), and
+(degrees, swings.js; anim.js `camLift()`, ADR-291): its blade (not the arm) turned up by up to that much as his
+drawn facing points at the fixed game camera (the square of it; none sideways or away), and
 slashFx's thrust streak foreshortened to match (`_fore`): a level point aimed at the camera would draw straight down
 the screen (ADR-077). Today only `straightThrust` (combo A's fourth hit) has one.
 duelists' footwork: the hero's free-arm numbers in them are gated on `A.freeHand`. **Swing clips** (ADR-071, `player/swings.js`): every light swing (the chain's hits 1–4 and

@@ -46,7 +46,10 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [x] The owner's verdict on the tenth pass ("this is good a few more changes")
 - [x] Eleventh pass: knight boots, the legs lifted from black, a soft white slash, a straight fourth thrust, a shaded
   cloak with a lining
-- [ ] The owner's verdict on the eleventh pass
+- [x] The owner's notes on the eleventh pass (the front thrust, the legs' black, the side run)
+- [x] Twelfth pass: the thrust's arm level facing the camera, the legs in the cloak's cloth, a side-run cloak that
+  hangs on the back and billows from the hips
+- [ ] The owner's verdict on the twelfth pass, and the pick of `?runCloak=hang|billow|old`
 - [ ] The owner's verdict on the preview; if picked, it becomes the default loadout
 ## M1.5 — Look pass from the v0.2 review
 - [x] Calm, world-anchored v0.1-style grass (no swimming ground)
