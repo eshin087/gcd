@@ -5,6 +5,17 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
+## 2026-11-28 — The parry press, rebased and shipped (ADR-299)
+
+**Owner:** why is #207 a draft, did another PR cover it, can it ship. **Found:** held for two reasons: it was stacked on
+#203 (merged since), and woke `pace` seed 99 phase 2 was red (4.08 s against 3.5 s). No other PR covered it: main still
+counted the anti-mash wait from the release (`Rb.upT`); #208 (one parry) changed the window, not the re-arm.
+**Changed:** the two commits rebased onto main; ADR-278 went to the swipe dodge, so this is ADR-299. The parry's
+sparks audit from the first branch is in #208's look note. **Verified:** duel `parryrearm` and `oneparry` green;
+woke `pace` all green (seed 99 P2 longest gap 1.85 s). **Next:** the parry's look pass (open since #208).
+
+---
+
 ## 2026-11-28 — Xin Yi after the reference pack, fourth pass: his own dark colours, a fuller build, looser poses (ADR-298)
 
 **Owner:** "he looks way too silver like and can barely see any of his details ... a bit lanky and a lot of stiff

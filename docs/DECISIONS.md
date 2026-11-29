@@ -8748,8 +8748,6 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
   waits (0.3 s apart parries); a mash 0.1 s apart parries nothing. The tap's own hold no longer adds to the wait
   (presses are a few frames more forgiving than before). Checked by duel `parryrearm`; the strings' minimum gap
   (`minHitGap` 0.45 s) is unchanged.
-  - **Open:** woke `pace` seed 99 phase 2 fails its longest-gap band (4.08 s against 3.5 s). Its steady defender
-    raises the guard on each flash and lets go 0.2 s after the blow; its re-press now counts, so it perfect-parries
-    4 of Xin Yi's shots (main: 1) and sends them back, and his cues pause. It is the hero's answer measured as his
-    pace. Two bot changes (holding the guard 0.35 s, for every blow or only for shots) moved the phase-2 cue ratio
-    under its 0.82 floor instead, so they were not kept. main fails the same suite on seeds 1, 2, 3 and 5.
+  - **Settled on the rebase:** on the first branch woke `pace` seed 99 phase 2 failed its longest-gap band
+    (4.08 s against 3.5 s: the bot's re-press perfect-parried his shots and sent them back). Rebased onto main after
+    Xin Yi's rebuild (ADR-296, ADR-298) and one blue rule (ADR-294) it passes: 1.85 s, every seed green.
