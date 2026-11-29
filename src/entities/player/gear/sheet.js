@@ -1,4 +1,4 @@
-import { skirtSheet, tatterStrip, foldLines, ribbonCrease, lerp, sheetOffset, sheetEdge } from '../heroGeo.js';
+import { skirtSheet, tatterStrip, foldLines, ribbonCrease, lerp, sheetOffset, sheetEdge, mergeGeometries } from '../heroGeo.js';
 
 // Cloth builders the outfits share (gear/README.md): one streamer sheet (hangSheet) and a skirt of
 // coat panels on the pelvis (panelSkirt). Each returns the handle the animator springs (anim.js
@@ -145,6 +145,16 @@ export function panelSkirt({ pelvis, M, DIM, mesh, joint }, PANELS, { seed = 0, 
     if (Pn.edge) {
       mesh(s0, sheetEdge(L0, Pn.w[0], Pn.w[1], R0, Pn.edge, 1, cone, sk, w0), M.piping);
       mesh(s1, sheetEdge(L1, Pn.w[1], Pn.w[2], R1, Pn.edge, 1, cone, sk, w0), M.piping);
+    }
+    // (`inlay` { mat, off, dashes: [[s0, s1, t0, t1], ...] }: short strokes on the lower sheet in another cloth, on
+    // its folds, `off` m out from it; mirrored across it when the panel's edge is on its other side (edge < 0))
+    if (Pn.inlay && M[Pn.inlay.mat]) {
+      const I = Pn.inlay, mir = (Pn.edge ?? 1) < 0;
+      const parts = I.dashes.map(([a0, a1, t0, t1]) => {
+        const sr = mir ? [1 - a1, 1 - a0] : [a0, a1];
+        return skirtSheet(L1, Pn.w[1], Pn.w[2], R1, cone, 0, 91 + seed + i, [0.008, 0.016, nF, fph], t0, t1, sk, w0, sl, 1, 0, sr).translate(0, 0, I.off ?? 0.004);
+      });
+      mesh(s1, mergeGeometries(parts), M[Pn.inlay.mat]);
     }
     const strips = [];
     const n = Pn.strips.length, R2 = R1 + cone * L1, wr = Pn.w[2] / Math.max(1, n);

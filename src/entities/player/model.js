@@ -5,6 +5,7 @@ import { DIM, BODY, REST, HAIR_CLUSTERS } from './heroDims.js';
 import { mergeGeometries, sub, partGeometry, orient, limb, swordTip } from './heroGeo.js';
 import { SLOTS, DEFAULT_LOADOUT, resolveLoadout } from './gear/index.js';
 import { handLook, HAND_ONLY_MATS } from './gear/handLook.js';
+import { INLAY_ON, INLAY_ONLY_MATS } from './gear/inlay.js';
 
 // The Wanderer, "Shadow Swordsman" (owner concept sheets; build spec docs/art/hero.md; the lean
 // reference match of 2026-11-09, ADR-034, filled out to an athletic build by ADR-040): a 1.80 m
@@ -233,6 +234,9 @@ export const HERO_INK = {
   spike: { part: 13, fill: [0.2, 0.2, 0.24], spec: 0.8, specPow: 16, line: [1, 1, 1, 0.9], rimLine: [1, 1, 1, 1.0], fillGain: 1.05, farLine: 0.55, farFill: 0.9 },
   bevel: { part: 14, fill: [0.3, 0.31, 0.38], spec: 0.5, line: [1, 1, 1, 0.8], fillGain: 1.1, farLine: 0.5, farFill: 0.85 },
   welt: { part: 15, fill: [0.3, 0.31, 0.36] },
+  // costume 11's white inlays (`?inlay=1`, gear/inlay.js; its material is made only then): on the trim's part, its
+  // values the trim's own (listed before it: a part's lines are the last entry's), white letters of its own below
+  inlay: { part: 16, fill: [0.24, 0.25, 0.3], spec: 0.8, line: [1, 1, 1, 0.85], fillGain: 1.0, farLine: 0.55, farFill: 0.95 },
   trim: { part: 16, fill: [0.24, 0.25, 0.3], spec: 0.8, line: [1, 1, 1, 0.85], fillGain: 1.0, farLine: 0.55, farFill: 0.95 },
   blade: { part: 17, fill: [0.2, 0.42, 0.72], spec: 0.6, glow: 0.45, line: [0.8, 1.15, 1.4, 1.6], fillGain: 1.0, solid: true, farLine: 1, farFill: 1.5 },
   bladeTip: { part: 17, fill: [0.62, 0.86, 1.05], glow: 0.8, line: [1.0, 1.2, 1.4, 1.7], fillGain: 1.0, solid: true, farLine: 1, farFill: 1.5 },
@@ -359,6 +363,9 @@ export function createHeroMaterials(U, { self = false } = {}) {
     }, { max: [0.03, 0.045], zoomNear: Z }),
     // silver hardware: buckles, rings, the gem frame — the brightest small metal
     trim: S({ ...silver, cell: [0.05, 0.045], gain: 0.85, rim: 0.12, outline: 0.1, inkGlow: 0.34, seed: 2.7 }, { max: [0.035, 0.03] }),
+    // costume 11's white inlays (`?inlay=1`): the silver letters, a fine row of dashes, white and lit from within (a
+    // modest glow: "without excessive bloom")
+    inlay: S({ ...silver, glyphs: '-=-=', cell: [0.035, 0.03], ink: [1.1, 1.1, 1.2], gain: 1.0, rim: 0.1, outline: 0.08, inkGlow: 0.5, emissive: [0.5, 0.5, 0.56], glowMask: 1, seed: 3.7 }, { max: [0.03, 0.025] }),
     // silver plate bevels (pauldron, vambrace, shin lames, knee guards): thin bright lines
     bevel: S({ ...silver, glyphs: '-=-=', cell: [0.04, 0.02], ink: [0.72, 0.76, 0.9], gain: 1.0, rim: 0.1, outline: 0.08, inkGlow: 0.3, glowMask: 0, seed: 2.9 }, { max: [0.03, 0.014] }),
     // the boots' sole welt: a quiet silver line (no light-up sneakers)
@@ -435,7 +442,7 @@ export function createHeroMaterials(U, { self = false } = {}) {
   }
   // (the free hand's looks under consideration: their materials only when that look is drawn)
   const hl = handLook().mat;
-  return Object.fromEntries(Object.entries(specs).filter(([name]) => !HAND_ONLY_MATS.includes(name) || name === hl).map(([name, s]) => [name, make(name, s.o, s.opts)]));
+  return Object.fromEntries(Object.entries(specs).filter(([name]) => (!HAND_ONLY_MATS.includes(name) || name === hl) && (!INLAY_ONLY_MATS.includes(name) || INLAY_ON)).map(([name, s]) => [name, make(name, s.o, s.opts)]));
 }
 
 /**

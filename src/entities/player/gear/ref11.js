@@ -6,6 +6,7 @@ import {
 import { hangSheet, panelSkirt } from './sheet.js';
 import { buildFreeHand } from './hands.js';
 import { shapedHand } from './handShape.js';
+import { INLAY_ON, INLAY_MODE } from './inlay.js';
 
 // OUTFIT OPTION "Costume 11" (gear/looks.js `ref11`, ADR-291; the owner's "COSTUME REFERENCE / 11", 2026-11-28:
 // "Make the character where this design from the reference art. Make it have the same look and vibe to test out
@@ -112,6 +113,52 @@ function buildHood({ head, M, mesh }) {
   mesh(head, hoodRim(), M.piping);
 }
 
+// ---------------------------------------------------------------- the white inlays (to try: `?inlay=1`)
+/** White inlays (the owner, after their "white-ink study 16": "Match the attached reference's white lighting design on
+ *  gcd's shirt, pants and front robe panels only. Add restrained white glowing ASCII glyphs along the angular chest
+ *  seams and trouser lines, with smaller, quieter accents on the front panels. Keep the fabric dark and the layers
+ *  distinct. Make the accents readable at gameplay zoom without excessive bloom"; "Show front, side and running
+ *  previews before making it the default"): jagged lines of straight strokes, each a strip `w` m wide just off the
+ *  cloth (`off`; 2.6 cm with `?inlay=1`, 4 cm with `?inlay=2`), in their own white-glyph cloth (model.js `inlay`: the silver letters on the trim's part, white, with
+ *  a modest glow; REF11_TINT). Off by default; `?inlay=1` draws them (gear/inlay.js).
+ *  - `chest`: on the tunic, [world height m, angle round the body rad (0 his front, + his left)] per corner;
+ *  - `thigh`: on each trouser leg, [m down the thigh, angle (0 his front, + outward)], mirrored for the right leg: on
+ *    the inner front, in the opening between the robe panels (the panels and the side skirts hide the rest);
+ *  - `dash`: short strokes on the front robe panels' lower sheets, [s0, s1 across it (about 2 cm), t0, t1 down it], mirrored by
+ *    the panel's edge side (sheet.js panelSkirt `inlay`). */
+export const REF11_INLAY = {
+  w: INLAY_MODE === '2' ? 0.04 : 0.026, off: 0.004,
+  chest: [
+    [[1.45, 0.52], [1.41, 0.4], [1.385, 0.44], [1.34, 0.28], [1.31, 0.31], [1.26, 0.14], [1.235, 0.17], [1.19, 0.04]],
+    [[1.43, -0.5], [1.39, -0.42], [1.36, -0.46], [1.31, -0.33], [1.28, -0.37], [1.24, -0.27]],
+    [[1.27, 0.5], [1.23, 0.43], [1.205, 0.46]],
+  ],
+  thigh: [
+    [[0.12, -0.42], [0.22, -0.46], [0.25, -0.62], [0.36, -0.66], [0.39, -0.52], [0.45, -0.5]],
+    [[0.24, -0.9], [0.3, -0.94], [0.33, -0.8], [0.42, -0.84]],
+  ],
+  dash: [[0.6, 0.7, 0.12, 0.34], [0.46, 0.55, 0.46, 0.6], [0.66, 0.75, 0.7, 0.8]],
+};
+export const REF11_INLAY_ON = INLAY_ON;
+/** A jagged line of straight strokes on a surface, each a strip `w` wide, a little past its corners so they join:
+ *  `map(a, b, out)` puts a surface point (a: round the body, rad; b: along it, m) into `out`; `ka(b)` is the metres
+ *  per radian round it at b. `flip`: the strokes' faces turned over (a surface whose `b` runs up, as the tunic's
+ *  height: built as they are, they faced into the body). */
+function inlayLine(pts, map, ka, w, flip = false) {
+  const parts = [];
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const [a0, b0] = pts[i], [a1, b1] = pts[i + 1], k0 = ka((b0 + b1) / 2);
+    const dx = (a1 - a0) * k0, dy = b1 - b0, l = Math.hypot(dx, dy) || 1, ext = (0.5 * w) / l;
+    parts.push(gridGeometry(1, 1, (s, t, o) => {
+      const u = lerp(-ext, 1 + ext, t), b = lerp(b0, b1, u), k = ka(b), e = (s - 0.5) * w;
+      map(lerp(a0, a1, u) + ((-dy / l) * e) / k, b + (dx / l) * e, o);
+      o[3] = s * 0.1;
+      o[4] = b;
+    }, flip));
+  }
+  return mergeGeometries(parts);
+}
+
 // ---------------------------------------------------------------- chest: the wrap tunic and the belt
 /** The wrap's crossing edge on the chest (world idle heights; its centre's angle round the body, rad: 0 = his
  *  front, + = his left): from his right hip up over his left breast to the left shoulder, a raised fold of the
@@ -144,6 +191,17 @@ function buildTunic({ spine, M, BODY, REST, mesh }) {
       o[4] = ySp(h);
     }), 1);
     mesh(spine, g, M.shirt);
+  }
+  // (the white inlays along the chest's angular seams, `?inlay=1`: REF11_INLAY)
+  if (REF11_INLAY_ON) {
+    const I = REF11_INLAY, put = (a, h, o) => {
+      const r = at(h);
+      o[0] = Math.sin(a) * (r[0] + 0.008 + I.off);
+      o[1] = ySp(h);
+      o[2] = Math.cos(a) * (r[1] + 0.008 + I.off) + r[2];
+    };
+    // (the lines run in world height, b up: `put` takes the height)
+    mesh(spine, mergeGeometries(I.chest.map((P) => inlayLine(P.map(([h, a]) => [a, h]), put, (h) => at(h)[0] + 0.008, I.w, true))), M.inlay);
   }
   // the silver plate belt, its buckle and the green stone in it
   const B = at(1.16), front = B[1] + B[2] + 0.02;
@@ -234,6 +292,20 @@ function buildLegs({ pelvis, legs, M, DIM, BODY, mesh }) {
     // (looser trousers, the tenth pass: "some loose trouser volume so the legs don't look so thin"), creased, the shin
     // part short: it ends inside the boot's cuff
     mesh(thigh, foldLines(limb({ length: DIM.thigh, r0: th0 + 0.02, r1: th1 + 0.022, bulge: thB + 0.016 }), crease), M.coat);
+    // (the white inlays down the trousers, `?inlay=1`: REF11_INLAY, mirrored for the right leg)
+    if (REF11_INLAY_ON) {
+      const I = REF11_INLAY, rT = (b) => {
+        const t = Math.min(1, Math.max(0, b / DIM.thigh));
+        return lerp(th0 + 0.02, th1 + 0.022, t) + Math.sin(Math.PI * t) * (thB + 0.016) + I.off;
+      };
+      const put = (a, b, o) => {
+        const r = rT(b);
+        o[0] = Math.sin(a) * r;
+        o[1] = -b;
+        o[2] = Math.cos(a) * r;
+      };
+      mesh(thigh, mergeGeometries(I.thigh.map((P) => inlayLine(P.map(([b, a]) => [a * side, b]), put, rT, I.w))), M.inlay);
+    }
     mesh(shin, foldLines(limb({ length: -B.top + 0.04, r0: sh0 + 0.016, r1: rS(B.top) + B.cuff - 0.006, radial: 12, rings: 2 }), crease), M.coat, 0, -0.005, 0);
     // the greave: a flared cuff under the knee, the calf's swell, down to the ankle
     const gl = DIM.shin + B.top - 0.008, rG = (y) => lerp(rS(B.top) + B.cuff, sh1 + B.ankle, (B.top - y) / gl) + B.calf * Math.sin(Math.PI * Math.min(1, (B.top - y) / gl));
@@ -284,7 +356,9 @@ export const REF11_PANELS = [
 ];
 
 function buildSkirt(ctx) {
-  return panelSkirt(ctx, REF11_PANELS, { seed: 11 });
+  // (the white inlays' dashes on the two front robe panels, `?inlay=1`: REF11_INLAY.dash, mirrored by the edge side)
+  const P = REF11_INLAY_ON ? REF11_PANELS.map((Pn) => (Pn.edge ? { ...Pn, inlay: { mat: 'inlay', off: REF11_INLAY.off, dashes: REF11_INLAY.dash } } : Pn)) : REF11_PANELS;
+  return panelSkirt(ctx, P, { seed: 11 });
 }
 
 // ---------------------------------------------------------------- back: the tiered mantle, the clasp, the long cloak
@@ -599,6 +673,8 @@ export const REF11_TINT = {
   // (the hood pass: the face inside the hood in faint charcoal letters (the hood's `shadeMat`); the gold strands under
   // the brow a little brighter and with less glow on their letters: "slightly clearer ... without making them glow")
   pants: { fill: [0.24, 0.232, 0.255] },
+  // (the white inlays, `?inlay=1`: white glyphs with a modest glow, "readable at gameplay zoom without excessive bloom")
+  inlay: { fill: [0.95, 0.95, 1.0], ink: [1.3, 1.3, 1.4], inkGlow: 0.7, emissive: [1.1, 1.1, 1.2] },
   hair: { fill: [0.72, 0.5, 0.13], inkGlow: 0.12 },
   hairTip: { fill: [0.92, 0.68, 0.24], inkGlow: 0.14 },
   // the cloak's dusk step: `collar`, the coat's own ink part, so the art pass draws no line where the black turns
