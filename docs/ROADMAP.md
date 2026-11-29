@@ -63,6 +63,7 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [x] Swings read in his own frame; every slash kept clear of his body on the screen
 - [x] Light cuts out past the point; thrust streaks beside the blade; the finisher line for the 5th hit and the heavy branches
 - [x] The charged cleave's line before him; Piercing Gale level; Whirling Tempest's back near upright
+- [x] L-L-H a new attack, Horizon Cleave (a level two-handed sweep); costume 11's wisp a small flitting fairy
 - [x] The slam's impact: rings of steel letters, no big 'A' crystals
 - [x] Costume 11: boots to mid-shin, the fist2 glove with a dark wrist, head 1.0 and a slimmer hood
 - [ ] The owner's pick among the glove switches after play

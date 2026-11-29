@@ -18,6 +18,10 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
   herolook; the full `npm test`.
 - Then: Piercing Gale level (6 degrees, camLift 14); Whirling Tempest's cuts moved off him whole (the cut-and-extend
   threw one off its circle); Whirling Tempest's back straightened (measured: the bend 18.5 -> 6 degrees; `spinLean`).
+- Then the owner replaced the light-light-heavy: Horizon Cleave, a level two-handed sweep (its line only the stretch
+  before him; the blade is level, a level blade pointing away reads upright from the high camera); the wisp a small
+  flitting fairy. Checked: hero, reach, herohand, heroweight, heroarms, heroref, herolook, looks, instantslash,
+  combos, heropolish, presence, training, thump, deflect.
 - Open: the glove at the game camera (fist2 default; paddle, bright to compare).
 
 ## 2026-11-29 — Changes are shown on a local server; a Vercel preview is the exception (`docs/local-first-testing`)

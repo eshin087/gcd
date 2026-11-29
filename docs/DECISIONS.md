@@ -9132,6 +9132,16 @@ gcd's knees", the left glove "a triangle", the head "a bobble head".
   Tried and set aside (each behind the switch): `chord`, laid across the screen through the cut's middle (facing the
   camera it ran off the bottom of the picture); `tip`, the point's path moved aside (from the side it ended behind him).
 - *Piercing Gale (swings.js heavyThrust):* level at 6 degrees with `camLift` 14, as combo A's straight thrust.
+- *Horizon Cleave replaces Whirling Tempest (combat.js HEAVY[2], swings.js heavySweep; the owner, after the
+  straightened spin: "lets just replace this attack with some different slash attack"):* the heavy branches already
+  had a rising diagonal, a falling diagonal, a thrust and a slam; the new one is a wide LEVEL two-handed sweep: wound
+  back behind his right hip, driven by the hips across his front at chest height (the arms long at the middle), a step
+  in, finished wrapped to his left; the back near upright. Its line is the finisher's; a cut that ends behind him
+  (this sweep wraps from behind one side to behind the other) draws only the stretch of the point's path before him
+  (`_tipLine`). The turn (heavySpin) stays for the deathblow's spinning finish.
+- *Costume 11's wisp a fairy (presence.js PRESENCE.wisp; the owner: "make the wisp following around much smaller and
+  look like a ascii dot/fairy"):* 2 letters (a twinkling star, a dot beside it) and a 6-letter sparkle trail (were 11
+  and 14), flitting on its circle (three small wanders) and twinkling; `?wispLook=old` the clump.
 - *Whirling Tempest's pose (swings.js heavySpin; the owner: "something about the spin looks really unnatural ... make
   it not look like hes breaking his back"):* measured per frame, the chest folded up to 18.5 degrees forward on the
   hips (keys sx 0.2 - 0.32) over a 0.22 - 0.3 m crouch while twisted up to 24 degrees on them (sy -0.42) and leaning
