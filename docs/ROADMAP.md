@@ -43,7 +43,10 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [x] The owner's call: the shoulder cape follows the arms by default (`?capeArms=0` fixed)
 - [ ] The owner's review of the guard hand (its fingers point ahead and palm down, not up)
 - [x] Tenth pass: front robe panels, looser trousers, a more layered cloak (the liked version tagged `costume11-v9`)
-- [ ] The owner's verdict on the tenth pass against `costume11-v9`
+- [x] The owner's verdict on the tenth pass ("this is good a few more changes")
+- [x] Eleventh pass: knight boots, the legs lifted from black, a soft white slash, a straight fourth thrust, a shaded
+  cloak with a lining
+- [ ] The owner's verdict on the eleventh pass
 - [ ] The owner's verdict on the preview; if picked, it becomes the default loadout
 ## M1.5 — Look pass from the v0.2 review
 - [x] Calm, world-anchored v0.1-style grass (no swimming ground)

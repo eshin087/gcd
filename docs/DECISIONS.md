@@ -8290,6 +8290,37 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
   To stay inside the bounds: the side panels' lower inward swing 0.15, the middle's lower half 0.40 m, the tear
   points 5x3 cells, the mantle 24 columns. Measured: cloth in the body 2.8 %, the tips under the grass 6 frames (the
   bound), 26.8k triangles (27k).
+- **Eleventh pass (the owner: "make his shoes into boots and make it silver up to the next line near his foot to make
+  it look knight boots ... epic and cool"; "the pants area is way too pitch black"; the instant slash "from purple to
+  white but not too bright"; "the 4th light attack needs to be a straight thrust in all angles"; in the run "everything
+  on the black cloak has the same color ... make it look a bit more different and alive"):**
+  - *Boots* (`REF11_BOOT`, `buildLegs`): the looser trousers of the tenth pass were wider than the greave and hid it,
+    so the boots read as shoes. Now the shin's trouser is short and ends inside the boot, and a greave flares from the
+    ankle to a cuff 7.5 cm under the knee (the "next line"): a cuff band, a ridge and a pointed plate down the shin, a
+    knee cop with a point, three lames over the ankle, a sabaton with three instep bands and a welt. All in the
+    gauntlets' silver (`spike`, lines in `bevel`).
+  - *The legs' black:* `pants` a charcoal [0.15, 0.145, 0.168] with creases (`foldLines`), `shirt` (the tunic and the
+    robe panels) a dark grey-violet [0.1, 0.095, 0.125], a silver-grey `piping` down each robe panel's inner edge.
+  - *The slash* (`REF11_SLASH`): a soft white, hot 1.55 and core 1.0 (today's white-hot line is brighter), cooling
+    to a blue-grey.
+  - *Combo A's fourth hit* (`combos.js`, every outfit): `straightThrust` (swings.js) replaces `risingThrust`. The
+    point draws back level at the ribs and drives out at shoulder height, the arm and the blade one line, in a low
+    lunge. Measured at full reach: 5.7 degrees above level from behind and the side (the rising thrust: 33 - 41).
+    On screen from the side: 6 degrees (the rising thrust: 46 up).
+  - *Facing the camera* (ADR-077's problem: a level point aimed at the game camera, which looks north 58 degrees
+    down and never turns, is drawn straight down the screen to his feet, as if planted). Filmed: the level thrust did
+    exactly that. So a clip may declare `camLift` (degrees; anim.js `camLift()`): the blade and the sword hand turn
+    up round the shoulder by up to that much, weighted by the square of how much his drawn facing points at the
+    camera (none sideways or away), in by the coil and out by the clip's end. `straightThrust` takes 30: at full
+    reach 51 degrees facing the camera (a short stub), 24 at three-quarter front (15 degrees down the screen,
+    forward perspective), 6 from the side and behind. And slashFx's thrust streak, laid in the screen's plane at full
+    length, ran on down the picture even with the blade a stub; for a `camLift` clip its length is scaled by the
+    share of the blade across the picture (`_fore`, floored at 0.3), in both the `sweep` and the other placements.
+    Every other look's streak is unchanged. The base def's `lunge` / `risingThrust` looks (combo 0) are unchanged.
+  - *The cloak in the run:* the coat's folds shaded deeper (`sub` 0.85) and its inside a violet-grey lining of its
+    own, seen as it lifts and turns.
+  - *Budget:* the tunic's shell at sub 2 / 26 columns pays for the boots. 26.9k triangles of 27k, 20 draws, cloth in
+    the body 2.8 %.
 
 ## ADR-292 — gcd's light combo polished: the cloak held calm, the left hand in sight, the ending slash on the sword's path, a chiburi and a prouder bearing (2026-11-28)
 

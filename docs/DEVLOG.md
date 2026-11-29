@@ -102,6 +102,18 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
   over a bound first (27.2k triangles; the body 3.5 %; the tips under the grass 8 frames) and was pared back to fit.
   Checked: `looks`, `presence`, the hero suites, the full `npm test`; rest views, gameplay-zoom stills and full-speed
   run and turn takes beside the saved version. Open: the owner's verdict.
+- **Eleventh pass (same day).** Owner: "this is good a few more changes", then knight boots, legs that are not pitch
+  black, a white slash that is not too bright, a straight fourth thrust from every side, a livelier cloak in the run.
+  - The first boots hid under the tenth pass's looser trousers. The fix: tuck a short shin trouser into a flared
+    greave.
+  - The thrust measured at full reach: 5.7 degrees (was 32.8). It is in `combos.js`, so it applies to every outfit.
+    Filmed facing the camera, the level thrust drew down to his feet (ADR-077), so the clip turns up as he faces the
+    camera (`camLift`) and its streak is foreshortened.
+  - The budget is now nearly full: 26.9k of 27k triangles, the tips under the grass at the bound (6 frames).
+  - Checked: `looks`, `combos`, `heropolish`, `instantslash`, `offhand`, `heroweight` (it checks the new clip's data
+    too), `herohand`, the full `npm test`. Filmed: the thrust from four sides, the run and the turn, the combo from the
+    front and both sides beside the tenth pass, gameplay-zoom stills.
+  - Open: the owner's verdict; facing the camera the thrust is a short stub with a flash (a thrust at the viewer).
 
 ---
 

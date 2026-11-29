@@ -1286,7 +1286,11 @@ side. The swing's end waits out a landed blow's bite (`SWING.bite`). Defaults: `
 look holds the hand (`P.sd`), the free wrist is `BLADE_PTS[13]` in the coat's sheet test (`_bladePts`). **The light combos** (ADR-240, `combos.js` `COMBOS`, `setCombo` /
 `comboMode`, `?combo=`, the Lab's `combo` row): `setCombo` writes a combo's `anim`, `variants`, timings and a
 finisher's `kind` / `heavy` / `contact` onto `LIGHT` (production's kept in `BASE` and restored by '0'), and sets
-its feel and hand (`feel.js` `setFeel`, `setFeelHand`). Imported by player.js for the URL.
+its feel and hand (`feel.js` `setFeel`, `setFeelHand`). Imported by player.js for the URL. A clip's `camLift`
+(degrees, swings.js; anim.js `camLift()`, ADR-291): its blade and sword hand turned up round the shoulder by up to
+that much as his drawn facing points at the fixed game camera (the square of it; none sideways or away), and
+slashFx's thrust streak foreshortened to match (`_fore`): a level point aimed at the camera would draw straight down
+the screen (ADR-077). Today only `straightThrust` (combo A's fourth hit) has one.
 duelists' footwork: the hero's free-arm numbers in them are gated on `A.freeHand`. **Swing clips** (ADR-071, `player/swings.js`): every light swing (the chain's hits 1–4 and
 their looks, the sprint slash, the roll cut) and the charged cleave is a keyframed clip. An attack's
 `anim: { kind: 'clip', clip: '<name>' }` names a `SWINGS` entry: a list of keys over the attack's own
