@@ -283,6 +283,13 @@ async function run(task) {
   try { return await runTask(task); } finally { release(slot); }
 }
 
+// a failed task's reasons, for the summary: its FAIL lines, or (a crash, a throw, a kill) its last lines
+function whyFailed(text) {
+  const lines = text.split(/\r?\n/);
+  const fails = lines.filter((l) => /^FAIL\b/.test(l));
+  return (fails.length ? fails : lines.filter((l) => l.trim()).slice(-15)).map((l) => (l.length > 300 ? `${l.slice(0, 300)} ...` : l));
+}
+
 function runTask([name, argv, taskEnv]) {
   return new Promise((done) => {
     const t0 = Date.now();
@@ -298,8 +305,9 @@ function runTask([name, argv, taskEnv]) {
       children.delete(child);
       const secs = (Date.now() - t0) / 1000;
       process.stdout.write(`\n===== ${name} (${secs.toFixed(1)} s) ${code === 0 ? 'passed' : 'FAILED'}${note ? ` ${note}` : ''} =====\n`);
-      process.stdout.write(Buffer.concat(chunks));
-      done({ name, code, secs });
+      const output = Buffer.concat(chunks);
+      process.stdout.write(output);
+      done({ name, code, secs, why: code === 0 ? [] : whyFailed(output.toString('utf8')) });
     };
     child.on('error', (e) => end(1, `(could not start: ${e.message})`));
     child.on('close', (code, signal) => end(code ?? 1, signal ? `(signal ${signal})` : ''));
@@ -321,5 +329,12 @@ for (const [name] of [...tasks, ...alone]) {
   const r = results.find((x) => x.name === name);
   process.stdout.write(`  ${r.code === 0 ? 'ok  ' : 'FAIL'}  ${name.padEnd(18)} ${r.secs.toFixed(1).padStart(6)} s\n`);
 }
-process.stdout.write(failed.length ? `\n${failed.length} of ${results.length} FAILED: ${failed.map((r) => r.name).join(', ')}\n` : `\nALL ${results.length} PASSED\n`);
-process.exit(failed.length ? 1 : 0);
+// what failed, again at the bottom of the log, so a red run names its checks without a search
+for (const r of failed) process.stdout.write(`\n----- why ${r.name} failed -----\n${r.why.join('\n')}\n`);
+// Exit only once stdout has taken it all. On Linux a pipe takes 64 KiB at once and Node queues the
+// rest; process.exit() throws that queue away. On CI the last task to end (often integ, whose output
+// is hundreds of KiB) was printed as its first 64 KiB, its FAIL lines and the summary lost: 11 of 38
+// red runs (2026-11-26 - 28) showed no reason at all. A write's callback runs once it, and every
+// write queued before it, is flushed.
+const last = failed.length ? `\n${failed.length} of ${results.length} FAILED: ${failed.map((r) => r.name).join(', ')}\n` : `\nALL ${results.length} PASSED\n`;
+process.stdout.write(last, () => process.exit(failed.length ? 1 : 0));

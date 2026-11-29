@@ -1989,6 +1989,10 @@ One hundred and fifty-nine pieces of work since 0.4.0:
   its strike; a parry throws the head back on an arc; the tail is carried in the painting's arch.
 
 ### Fixed
+- Tests: a red CI run often showed no reason. The runner (`tests/run.mjs`) exited while Linux's pipe still held
+  the last task's output past its first 64 KiB, so integ's FAIL lines and the summary were lost (11 of 38 red runs,
+  2026-11-26 to 28). It now exits once stdout is flushed, and the summary repeats each failed task's FAIL lines
+  (or its last lines, for a crash) at the bottom of the log.
 - The charge pose's arms: the sword elbow stuck out level and the free arm folded across the belly.
 - Tests: the Armageddon timing check assumed a standing hero is hit on a blast's first frame; a blow
   chained within 0.3 s of another now may land inside the blast's 0.12 s.
