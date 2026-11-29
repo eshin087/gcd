@@ -11,7 +11,7 @@ import { MOVES, MOVE_NAMES, CLIP, TRANSITIONS, AFTER, REACT, OPEN, realise } fro
 import { halMotionOn, halLimbsOn, halRefMoveOn, halZipOn } from './motion.js';
 import { TUNING } from './tuning.js';
 import { LINKS } from './links.js';
-import { tintHalcyon, dressHalcyon, halLettersOn } from './look.js';
+import { tintHalcyon, dressHalcyon, halLettersOn, halAsciiNow, HAL_ASCII } from './look.js';
 import { HalFx } from './fx.js';
 import { Glare } from './glare.js';
 import { Flight } from './flight.js';
@@ -62,6 +62,10 @@ export const HALCYON_KIT = Object.freeze({
   // letters"; `?halLetters=0` the fixed cell; read live, ADR-166)
   get letters() {
     return halLettersOn();
+  },
+  // ?halAscii=a|b|c: his letters that many cells bolder on every screen (read live; ADR-289)
+  get letterBold() {
+    return HAL_ASCII[halAsciiNow()]?.bold ?? 0;
   },
 });
 

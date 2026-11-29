@@ -77,6 +77,20 @@ export function halCapeNow() {
   return Number.isInteger(n) && n >= 0 && n <= 3 ? n : Number(HAL_CAPE_STEP);
 }
 
+/** MORE ASCII (`?halAscii=0|a|b|c`, ADR-289; the owner: "make him look more ascii like to hide the imperfections
+ *  of the 3d modeling and animations"; PENDING): graded steps of one idea, bigger letters carry him instead
+ *  of the model's shading. a: his letters one cell bolder than the hero's rule (on every screen; his kit's
+ *  `letterBold`, pipeline.js); b: two cells bolder; c: b's letters and a flat light (no glints, no fold
+ *  shadows, a quiet rim: the facets of the plates and the cape's folds stop catching light, the letters'
+ *  density alone draws him). The letters read live; c's light when his rig is built (a reload). */
+export const HAL_ASCII = Object.freeze({ a: { bold: 1 }, b: { bold: 2 }, c: { bold: 2, flat: true } });
+export function halAsciiNow() {
+  const o = lookOf('halAscii', '0');
+  return HAL_ASCII[o] ? o : '0';
+}
+/** c's flat light: the glints off, no fold shadow, the rim x this. */
+export const HAL_FLAT = Object.freeze({ rim: 0.35 });
+
 /** The reference pack's look is on (`?halRef=a`, ADR-289; read when his rig is built). */
 export const halRefOn = () => lookOf('halRef', '0') !== '0';
 
@@ -192,6 +206,16 @@ export function tintHalcyon(M) {
       u.uArtFill?.value.setRGB(...HAL_OWN[k].fill);
       if (HAL_OWN[k].ink) u.uInk?.value.setRGB(...HAL_OWN[k].ink);
       if (HAL_OWN[k].outline != null && u.uOutline) u.uOutline.value = HAL_OWN[k].outline;
+    }
+  }
+  // ?halAscii=c: a flat light (no glints, no fold shadow, a quiet rim) on every part but the eyes
+  if (HAL_ASCII[halAsciiNow()]?.flat) {
+    for (const k in M) {
+      const u = M[k]?.uniforms;
+      if (!u || k === 'flask') continue;
+      if (u.uArtSpec) u.uArtSpec.value.x = 0;
+      if (u.uArtSub) u.uArtSub.value = 0;
+      if (u.uArtRim) u.uArtRim.value *= HAL_FLAT.rim;
     }
   }
   // the neon seams light themselves a little (their ink lines glow), the eyes burn
