@@ -1066,8 +1066,9 @@ export function createSurfaceGlyphMaterial(U, o = {}) {
         // polished chrome (uArtChrome.x, 0 on every material but the False Saint's frame: ADR-304): a
         // studio reflection read off the view-space normal (a matcap), so it reads the same from every
         // side and at the high game camera: across every limb and plate a narrow near-white streak on
-        // the key light's side, a wide dark filled reflection band right of the middle, cool silver
-        // between, the tops (shoulders, the helmet's crown) catching the sky and a bright grazing edge.
+        // the key light's side, a wide dark filled reflection band on the slope away from it, cool silver
+        // where it faces the camera, the tops (shoulders, the helmet's crown) catching the sky and a
+        // bright grazing edge.
         // A flat facet takes one value (the plates read as a mosaic of bright and dark metal). The
         // values are art-source brightness for the letter pass (pipeline.js: v = 1 - exp(-(luma - 0.06)
         // x 3)): the dark band ~0.06 prints sparse dim letters, the silver ~0.24 the middle of the ramp,
@@ -1077,7 +1078,7 @@ export function createSurfaceGlyphMaterial(U, o = {}) {
           float cxv = dot(n, uCamRight), cyv = dot(n, uCamUp);
           float e = cxv + uArtChrome.z * cyv;
           float hw = uArtChrome.w;
-          float bandDark = 1.0 - smoothstep(0.0, 0.08, abs(e - 0.2) - (0.12 + 1.5 * hw));
+          float bandDark = 1.0 - smoothstep(0.0, 0.08, abs(e - 0.32) - (0.1 + hw));
           float hiKey = 1.0 - smoothstep(0.0, 0.06, abs(e + 0.48) - hw);
           float hiTop = smoothstep(0.5, 0.78, cyv);
           float edgeC = smoothstep(0.78, 0.97, abs(e)) * (1.0 - bandDark);
