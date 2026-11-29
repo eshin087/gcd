@@ -18,6 +18,17 @@ export const RELEASES = [
     summary: 'Everything since 0.4.0. It reaches the site as each piece lands.',
     entries: [
       {
+        date: '2026-11-29',
+        title: "Slashes that follow the sword, a ring of letters on the slam, and gcd's fit",
+        notes: [
+          'Slash lines follow the sword and never cover gcd: light cuts sit out past the blade, thrusts streak beside it, and the 5th hit and the heavies after a light draw one clean line where the blade went.',
+          'The charged slash lands in front of where his dash stops, at the angle of the cut.',
+          'Piercing Gale drives level instead of stabbing at the sky.',
+          'The slam hits the ground with a flash and rings of small steel letters racing out, in place of the big A crystals.',
+          'Costume 11: boots to mid-shin, a gauntlet that reads as a fist with a thumb, and a smaller head and slimmer hood.',
+        ],
+      },
+      {
         date: '2026-11-28',
         title: "Costume 11, gcd's outfit",
         notes: [

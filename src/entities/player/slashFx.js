@@ -137,7 +137,7 @@ export const SWEEP_OLD = { along: [0.25, 0.6, 1], fast: 0.35, ext: 0.18, len: [[
 // across the screen (the sweep, 2.4 - 3.8 m), not the heavy's chord: "the 5th attack looks a bit off when attacking
 // upwards with back to the camera (its way too far to the right). 5th attack attacking to the left motion doesnt match
 // with the blade")
-export const SWEEP_NEW = { along: [0.5, 0.85, 1.2], fast: 0.35, ext: 0.3, len: [[1.4, 2.9], [4.4, 6.6], [2.4, 3.8]], thrust: 1.5, heavyThrust: 2.6, finisher: true, beside: { off: 0.17, len: [[1.3, 1.35], [1.9, 1.8]], at: 0.75 }, lift: 1.4, tipAt: 0.85, tipExt: 0.15, tipFast: 0.15, cleaveNudge: 4, frontal: { f: 1.3, side: 0.5, y: [0.7, 1.4], len: 0.8, fwd: 0.6 }, chordLead: 0.6, out: [0.22, 0.3, 0.08], root: true, lead: 0.8, front: 0.2, chord: true, body: 0.36, gap: [0.3, 0.3, 0.12], feet: 0.12, crown: 0.3, nudge: 0.8 };
+export const SWEEP_NEW = { along: [0.5, 0.85, 1.2], fast: 0.35, ext: 0.3, len: [[1.4, 2.9], [4.4, 6.6], [2.4, 3.8]], thrust: 1.5, heavyThrust: 2.6, finisher: true, beside: { off: 0.17, len: [[1.3, 1.35], [1.9, 1.8]], at: 0.75 }, lift: 1.4, tipAt: 0.85, tipExt: 0.15, tipFast: 0.15, cleaveNudge: 4, ringNudge: 6, frontal: { f: 1.3, side: 0.5, y: [0.7, 1.4], len: 0.8, fwd: 0.6 }, chordLead: 0.6, out: [0.22, 0.3, 0.08], root: true, lead: 0.8, front: 0.2, chord: true, body: 0.36, gap: [0.3, 0.3, 0.12], feet: 0.12, crown: 0.3, nudge: 0.8 };
 export const SWEEP = (() => {
   try {
     return typeof location !== 'undefined' && new URLSearchParams(location.search).get('slashSpace') === 'old' ? SWEEP_OLD : SWEEP_NEW;
@@ -395,11 +395,16 @@ export class SlashFx {
     if (this.kind === 2) this._streak(SLASH.thrust * (this.look ? 1.4 : 1) * this._fore());
     else if (this.kind === 1) {
       // a turn: three straight cuts between points evenly along the stretch
+      // (each moved off his body whole, not cut and carried on: cut, the one that passed before him (Whirling Tempest
+      // seen from behind or facing left) ran on a metre and a half off the circle the blade drew; the owner: "the heavy
+      // attack instant slash one of them looks off and not following the sword motion properly")
       const k = SLASH.ring;
+      this._nudgeK = SWEEP.ringNudge;
       for (let j = 1; j <= k; j++) {
         const i0 = Math.round(a + ((e - a) * (j - 1)) / k), i1 = Math.round(a + ((e - a) * j) / k);
         if (i1 > i0) this._swing(i0, i1, j === 1, (j - 1) * END.reveal * END.step);
       }
+      this._nudgeK = 0;
     } else if (this.look === 2 && SWEEP.finisher) {
       // (a cut that ends over or behind him, Rising Crescent facing the camera: the blade's path on the screen)
       if (!this._tipLine(a, e, true)) this._swing(a, e, true, 0);
@@ -409,8 +414,10 @@ export class SlashFx {
     } else if (SWEEP.root && d.kind === 'cleave' && CLEAVE_LINE === 'tip') {
       // (moved aside, not cut, when it would cross him: it runs on beside him the way the blade went)
       this._nudgeK = SWEEP.cleaveNudge;
+      this._preferBlade = true;
       const ok = this._tipLine(a, e, true);
       this._nudgeK = 0;
+      this._preferBlade = false;
       if (!ok) this._chord(a, e, true);
     }
     else if (SWEEP.root && ((d.kind === 'cleave' && CLEAVE_LINE === 'chord') || (SWEEP.chord && this.look === 1 && d.kind !== 'cleave'))) {
@@ -1054,7 +1061,7 @@ export class SlashFx {
     let m = Math.min(mUp, mDn) + 0.03 * R, sgn = mUp <= mDn ? 1 : -1;
     // (moved to the side where the blade ended when there is one to go by, _nudgeK: the cleave runs beside him on the
     // blade's side)
-    if (this._nudgeK > 0) {
+    if (this._nudgeK > 0 && this._preferBlade) {
       const T = this.T;
       _sp.set(T[0], T[1], T[2]).project(cam);
       const sd = (_sp.x * asp - mx) * nx + (_sp.y - my) * ny;

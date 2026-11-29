@@ -377,20 +377,23 @@ export const SWINGS = {
   // Two-handed, slower to gather, and each holds its finish (`home` 0.385, like the slam and the
   // cleave): the commitment a heavy is, readable from the camera behind him. Each starts on the side
   // the light before it leaves the blade.
-  /** Piercing Gale (HEAVY[0]): both hands draw the grip back to the right ribs, the point already up;
-   *  the dash (combat.js `dash`) carries him in as the arms drive the point forward and up. */
+  /** Piercing Gale (HEAVY[0]): both hands draw the grip back to the right ribs, the point level; the dash (combat.js
+   *  `dash`) carries him in as the arms drive the point straight out at the foe. (The owner, 2026-11-29: "the heavy quick
+   *  charge thrust attack doesn't look like a thrust in the other angles ... its awkardly stabbing the sky at an angle":
+   *  it drove forward AND up, 30-36° at reach; now level as combo A's straight thrust, 6°, and facing the camera the
+   *  blade alone turns up `camLift` degrees, anim.js camLift. The old line: [-0.24 / 22°, -0.1 / 30°, 0.08 / 36°].) */
   heavyThrust: {
-    line: 'point',
+    line: 'point', camLift: 14,
     home: 0.385,
     rF: [-0.17, -0.52], fy: [0.1, -0.8], drag: 0.12,
     lF: [0.14, 0.6],
     keys: [
       { u: 0.6, by: -0.2, bz: -0.12, bx: -0.05, hip: -0.5, sy: -0.62, sx: 0.12 },
-      { u: 1.0, h: [-0.02, -0.24, -0.08], a: [4, 22], two: 1, lp: [0.7, -0.6, 0.3], by: -0.24, bz: -0.1, hip: -0.42, sy: -0.56, sx: 0.16, bx: -0.04, hs: 0 },
-      { u: 1.45, h: [0.08, -0.1, 0.28], a: [2, 30], two: 1, by: -0.26, bz: 0.06, hip: -0.06, sy: -0.08, sx: 0.3, bx: 0.0 },
-      { u: 1.9, h: [0.13, 0.08, 0.5], a: [0, 36], two: 1, by: -0.3, bz: 0.18, hip: 0.2, sy: 0.3, sx: 0.44, bx: 0.04 },
+      { u: 1.0, h: [-0.04, -0.2, -0.1], a: [4, 7], two: 1, lp: [0.7, -0.6, 0.3], by: -0.24, bz: -0.1, hip: -0.42, sy: -0.56, sx: 0.16, bx: -0.04, hs: 0 },
+      { u: 1.45, h: [0.07, -0.1, 0.28], a: [2, 6], two: 1, by: -0.26, bz: 0.06, hip: -0.06, sy: -0.08, sx: 0.3, bx: 0.0 },
+      { u: 1.9, h: [0.13, -0.03, 0.5], a: [0, 6], two: 1, by: -0.3, bz: 0.18, hip: 0.2, sy: 0.3, sx: 0.44, bx: 0.04 },
       { u: 2.1, by: -0.32, bz: 0.2, bx: 0.04, hip: 0.24, sy: 0.34, sx: 0.48 },
-      { u: 2.55, h: [0.13, 0.06, 0.46], a: [0, 34], two: 1, by: -0.28, bz: 0.14, hip: 0.2, sy: 0.28, sx: 0.42, bx: 0.03 },
+      { u: 2.55, h: [0.13, -0.05, 0.46], a: [0, 6], two: 1, by: -0.28, bz: 0.14, hip: 0.2, sy: 0.28, sx: 0.42, bx: 0.03 },
     ],
   },
   /** Rising Crescent (HEAVY[1], after the first light, which leaves the blade low on his left): both
