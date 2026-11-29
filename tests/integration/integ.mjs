@@ -15791,7 +15791,7 @@ async function scenarioWyrmMotion() {
   return G;
 }
 
-// ================================================================== scenario: wyrmneck (opt-in probe, ADR-295)
+// ================================================================== scenario: wyrmneck (opt-in probe, ADR-297)
 // The neck's roll about its own bones, every frame, over the death from every start (the hero at its side,
 // behind it, a posture break, the plunge, mid-move) and the breath (tests/integration/wyrmNeckProbe.mjs):
 // GCD_MOVES=a,b one row each, GCD_SERIES=1 the frames (GCD_EVERY=n, GCD_ALLF=1 the hit-stop frames too),
@@ -15831,7 +15831,7 @@ async function scenarioWyrmNeck() {
   return G;
 }
 
-// ================================================================== scenario: wyrmneckfix (2026-11-28, ADR-295)
+// ================================================================== scenario: wyrmneckfix (2026-11-28, ADR-297)
 // The owner: "the dragons death spins its neck and head like its breaking its neck ... when it raised its head
 // to shoot out fire, it looks weird too". Killed with its head turned, mid-move or in the plunge, the neck's
 // joints rolled about their own bones at 250 - 1300°/s and the head flipped at up to 9500°/s; the breath's

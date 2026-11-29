@@ -35,7 +35,7 @@ const DEATH = {
   breath: [1.75, 2.9], // the last heave of the chest
 };
 // the head swings round the neck's base as it falls (`?deathNeck=0`: the straight line before, 2026-11-27;
-// `?deathNeck=arc`: the arc with the throe's snap and the free neck roll before ADR-295)
+// `?deathNeck=arc`: the arc with the throe's snap and the free neck roll before ADR-297)
 const DEATH_NECK = (() => {
   try {
     return String(new URLSearchParams(globalThis.location?.search ?? '').get('deathNeck') ?? '');
@@ -45,7 +45,7 @@ const DEATH_NECK = (() => {
 })();
 const DEATH_ARC = DEATH_NECK !== '0';
 /**
- * The calm throe (ADR-295; `?deathNeck=arc` gives the one before). Killed with its head turned (a hero at
+ * The calm throe (ADR-297; `?deathNeck=arc` gives the one before). Killed with its head turned (a hero at
  * its side or behind it), mid-move (a tail swipe's spin, a combo's twist) or, most often, as the deathblow's
  * plunge holds its head slammed to the ground, the throe swapped the neck's whole shape and flung the head
  * up within ~0.1 s, and the neck's joints wrung round their own bones at 650 - 1300°/s, the head flipping

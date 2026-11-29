@@ -1201,7 +1201,7 @@ export class Rig {
   }
 
   /**
-   * The neck's roll governor (ADR-295): with pose.neckRollMax set (rad/s; the death, the breath's rear), no
+   * The neck's roll governor (ADR-297): with pose.neckRollMax set (rad/s; the death, the breath's rear), no
    * neck joint and not the head turns about its own bone faster than that. A neck whose shape changes fast
    * (the death's throe from a turned head, a tail swipe's spin stopped dead, a slumped neck flung up, the
    * solve flipping as a dying body falls out of a leap) carries its joints' frames round with it: the

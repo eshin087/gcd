@@ -5,7 +5,7 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
-## 2026-11-28 — The wyrm's death no longer wrings its neck; the breath rears and strikes (ADR-295; branch `dragon/neck-death-breath`)
+## 2026-11-28 — The wyrm's death no longer wrings its neck; the breath rears and strikes (ADR-297; branch `dragon/neck-death-breath`)
 
 **Owner:** "the dragons death spins its neck and head like its breaking its neck ... also when it raised its head to
 shoot out fire, it looks weird too. review and fix that".

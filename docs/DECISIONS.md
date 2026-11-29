@@ -8463,7 +8463,7 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
   pass's deathblow (him on the floor at the first blow) and the crash with `old`; `dbfx` knows look e. Not done: the
   internal renames, a test of a parried blue projectile per boss.
 
-## ADR-295 — The wyrm's death: a calm throe and a roll governor on the neck; the breath rears and strikes (2026-11-28)
+## ADR-297 — The wyrm's death: a calm throe and a roll governor on the neck; the breath rears and strikes (2026-11-28)
 - **Context:** the owner: "the dragons death spins its neck and head like its breaking its neck ... when it raised its
   head to shoot out fire, it looks weird too". ADR-274 had made the death's neck fall as one curve, but nothing measured
   a roll about the bones: a new probe (`integ wyrmneck`, tests/integration/wyrmNeckProbe.mjs) found the neck's joints

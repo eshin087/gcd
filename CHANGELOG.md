@@ -5,7 +5,7 @@ versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change)
 
 ## [Unreleased]
 One hundred and fifty-two pieces of work since 0.4.0:
-- **The Cinder Wyrm no longer wrings its neck as it dies, and rears before it breathes fire** (2026-11-28, ADR-295).
+- **The Cinder Wyrm no longer wrings its neck as it dies, and rears before it breathes fire** (2026-11-28, ADR-297).
   *Fixed (the owner: "the dragons death spins its neck and head like its breaking its neck ... when it raised its
   head to shoot out fire, it looks weird too"):* killed with its head turned, mid-move or as the deathblow's plunge
   held its head down, the neck wrung round its own bones in the first fraction of a second (360 - 1300°/s, the head

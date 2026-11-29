@@ -776,7 +776,7 @@ const stomp = {
 const BREATH_PITCH = 0.2; // front crouch (rad, nose down about the hips): the chest drops ~0.55 model
 const BREATH_FALL = 0.17; // the stream's downward angle (rad) from the low mouth
 /**
- * The breath's rear and strike (ADR-295; `?breathRear=0` gives the one before). The windup drew the head
+ * The breath's rear and strike (ADR-297; `?breathRear=0` gives the one before). The windup drew the head
  * straight up over the neck's base (the neck a vertical pole) while it went on looking level at him, the
  * head bent 64° off the neck's end (a periscope; from the game camera the head sank onto its shoulders),
  * then the fire's first frame threw the head goal 6.5 m forward and down with the aim unlimited: the head
