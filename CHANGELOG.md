@@ -4,7 +4,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change).
 
 ## [Unreleased]
-One hundred and forty-eight pieces of work since 0.4.0:
+One hundred and fifty-six pieces of work since 0.4.0:
 - **Costume 11 for gcd, to try** (2026-11-28, ADR-291). *Added (an option, off by default: the owner picks):* `?heroLook=ref11` (the Lab's
   OUTFIT row, "Costume 11") dresses gcd after the owner's costume reference 11: a deep hood over a face in shadow, a
   heavy cowl over both shoulders pinned by a square silver clasp at the left collarbone, a black wrap tunic with a
@@ -113,6 +113,98 @@ One hundred and forty-eight pieces of work since 0.4.0:
   (a chiburi: up, a snap down and out to his right, a held beat, the free hand to the hilt; any move, guard or attack
   cuts it; `?flick=0` none); and a prouder bearing: chest carried up and chin lifted standing and between hits
   (`?bearing=0` as before). The Lab's `offhand`, `endslash`, `cloth`, `bearing` and `flick` rows.
+- **Halcyon in bolder letters** (2026-11-28, ADR-289). *Changed (the owner: "make him look more ascii like to hide
+  the imperfections of the 3d modeling and animations"; their pick, b, of three):* Halcyon's letters are printed
+  two cells bolder than the hero's rule on every screen (his kit's new `letterBold`, pipeline.js), so his outlines
+  and his cape's folds print as rows of letters and the model's shading stops showing. `?halAscii=0` his letters
+  as before, `a` one cell bolder, `c` b with a flat light. The Lab's `halAscii` row.
+- **Halcyon's super speed** (2026-11-28, ADR-295). *Added (the owner: "push out the pr with super speed"; on
+  by default, `?halZip=0` the pace before):* Halcyon glides between his blows about three times as fast (closing at 22 m/s, sprinting
+  at 34), flies a long dash at the hero up off the street in an arc, and flies it like a flier: pitched along his
+  line, the lead fist out, the legs long behind. His blows, windups, cues and zones are unchanged. The Lab's
+  `halZip` row.
+- **Halcyon rebuilt after his reference pack** (2026-11-28, ADR-289). *Changed (the owner's pick, on by default;
+  `?halRef=0` / `?halRefMove=0` his body and poses before):* Halcyon is rebuilt after the owner's character pack (`docs/art/character-packs-v04/halcyon`):
+  a lean, long-legged man (about 8 heads) printed in his own colours, in navy plates (chest, abdomen,
+  shoulders, forearms, thighs, knees, shins) lined in pale blue, a gold strap across the chest, a high collar, square gold clasps, a gold belt and cuffs, bare hands, navy
+  boots with gold toe caps and heels, a square jaw, blond hair swept back, and a crimson mantle with one cape of cloth to his
+  heels, red to its edge, that stays behind him and swings as one heavy cloth with a slow swell running down it; his eyes dim until they kindle. He is posed after the sheets: in the hover,
+  his blows and the reactions he takes in the air the right knee drawn up and the left leg hanging (no planted
+  stance at the hover), in a punch the other fist up at the chin and the back leg long behind, a kick's other knee tucked, a lean as he brakes and a bank into a turn, Meteor's three-point
+  landing, the car on his right palm and the statue's arm thrown from his right hand. The same
+  timing, zones, damage and travel (`city.mjs . halref` checks every move, phase and branch). The Lab's `halRef` and
+  `halRefMove` rows.
+- **Every blue blow ends in a deathblow, with weight** (2026-11-28, ADR-294). *Changed (the owner: "every blue attack
+  except the dragon to do a deathblow", "get rid of the deflect", the deathblow "weighty, impactful and going through"):*
+  a parry of any BLUE blow of a body or a blade, from every boss but the wyrm and wherever in a string it comes, is
+  answered by the deathblow (a ring of force parried at its edge: the first blow runs in, up to 10 m); blue projectiles,
+  beams and casts are not (they fly back as before; a new hit field `ranged`). Halcyon's parried blue flying blows beat
+  him out of the air in front of the hero instead of the crash into cover (the crash stays for a perfect dodge of a red
+  one, and with `?parryRiposte=old`). The word DEFLECT is gone from the hero's side: a blue parry reads PARRY, parries in
+  a row PARRY ×N, the full deflect PERFECT PARRY ×N (the rules are unchanged: a white blow mid-string is parried and
+  the string goes on). The deathblow's new default look, `?dbfx=e` (WEIGHT): a hit-pause that grows 0.10 → 0.24 s, a
+  0.55 s hold on the finisher, wound up 0.34 s and followed through slowly; every blow drives him back further (0.28 →
+  0.55 m) and kicks the camera harder; at the contact only a short bite of letters where the blade crosses him, a small
+  flash, the tip out of his back and his blood thrown out of it to land as pools; no contact burst, edge flash or cleave
+  ring, no cold cast on the screen, and the camera leans only 4 m in (12 before: closer, the letters grew and the
+  print read as a picture). `?dbfx=b` gives back Shatter Web and the timing before.
+- **The Cinder Wyrm's feet stay planted as it dies and as it wakes** (2026-11-28, ADR-293). *Fixed (the owner: "fix the death and wake foot sliding next"):* while
+  the body sank to lie down in the death or rose in the wake, its hind toes slid up to 0.3 m forward and back over
+  the ground (0.6 m in all in the death, 0.4 m in the wake) and a forepaw settled 0.1 m off where it stood. The
+  hock and the wrist are now always a bone's length from the toe, so the toe drawn at the end of that bone lands on
+  its planted spot: the death's feet slide 0.05 m, the wake's 0.06 m. `?wyrmFix=0` as before.
+- **The Cinder Wyrm moves like a living animal** (2026-11-28, ADR-281). *Fixed (the owner: "fix them all", from a frame-by-frame audit of all
+  59 of its moves and states, `integ wyrmmotion`):* its wings no longer go through the ground (finger tips went up
+  to 3.2 m under it in the wing buffet, the sweeps, the slams, stagger and the posture break; 17 moves → 0); its
+  paws, hind feet and head no longer jump metres in one frame between blows (the feet's lead along a lunge was
+  eased; bites start their snap as the body surges, swung round the neck's base, still on the beat); the head
+  stays on its neck's line (75 - 104° off it in bites and the pivot lash → at most ~70°) and out of the ground and
+  its own chest in the dives; turns speed up instead of jumping to full speed; the tail no longer folds 70 - 90°
+  where it meets the ground (37 moves → 2); the resting neck has no kink; wing sweeps pivot at 170°/s, not 260;
+  the feet plant where they land instead of skating; a foreleg lying on the ground bends up, not through it; the
+  sky strafe's landing brakes from its pass speed. A bite connects no sooner than 0.06 s before its cue's impact
+  (as it already could not land later than 0.07 s after). The incantation of the kamikaze wisps is a circle on the
+  ground under the wyrm like every cast (it hung beside it before its jaws and followed the head about like a thing
+  of its own), and a circle cast round its feet stays under it while it burns. `?wyrmFix=0` moves it as before (the
+  Lab's `wyrmFix` row). Still to do: the tail sweeps and whips spin the body ~700°/s (a slower spin needs to be
+  aimed at the hero to keep its hit on the beat), and the feet still skate in the death and the wake (since fixed: ADR-293).
+- **One kind of parry** (2026-11-28, ADR-279). *Changed:* every parry is now a perfect parry, anywhere in the
+  parry window: the same look, freeze and rewards every time (more posture damage, the counter cut, a bullet sent
+  back, a count toward the deathblow). Before, a press 0.20 - 0.22 s early was a plain parry with a different look.
+  So Bai Wuji's barrier now opens on every parry, and every parried shot flies back at the one who fired it.
+  `?parry=two` gives the two kinds back (the Lab's `parry`).
+- **A tenth level: the Last Foundry and the False Saint** (2026-11-28, ADR-285 – ADR-288). *Added:* a tenth level,
+  `?level=foundry` (also `saint`, `falsesaint`, `anselm`, `mill`, `machine`; the title screen lists it and the boss
+  rush ends there). **The Last Foundry**: a steel mill at the end of a war with the machines, at night, still running
+  with no one left to feed it. A casting floor of 400 riveted steel plates, 30 m across; the pour, an open channel of
+  molten steel, along its north edge; four ladles of molten steel hung from jib cranes; a forging press; a conveyor
+  line carrying unfinished plated frames; the blast furnace beyond the pour; columns, pipe racks venting steam, gas
+  tanks, ingots, girders, slag heaps, a catwalk, broken walls and a wreck field past them. Everything breaks (492
+  pieces) but the bonfire, the furnace's body (it chips) and the pour's kerb. A ladle cut down or broken spills a
+  molten pool that burns whoever stands in it, him too; a broken gas tank burns 0.9 s (a red cue) and bursts. The
+  light follows his phase: a quiet furnace glow; cold, with warning lamps; red alarm light and a turning beacon; the
+  furnace roaring, sparks raining. **Anselm, the False Saint**: a calm man in a charcoal jacket who kneels at the edge
+  of the pour as if in prayer; his skin is a shell over a machine's frame. One bar (18000), four phases: at 74 % THE
+  SKIN BREAKS, at 46 % WEAPONS FREE, at 20 % TRUE FRAME. The hardest hitter in the game (x1.6) and the fastest, on
+  COMBAT.md's floors (a first windup of 0.7 s or more in phase 1, hits 0.45 s apart, the cue 0.35 s before the
+  impact): his speed is links, short recoveries and his boosters. 32 moves in four families: open-hand strings, a
+  sweep and a knee, a red grab that throws you through the nearest piece, the Long Walk that light cuts do not stop,
+  a counter for each phase and his flurry (melee); the booster punch (up to 10 m in a blink), Rosary (7 - 10 piston
+  blows, the last blue), the dive knee, two jet strings, Vespers (four jet passes and a dive), Last Rite under 8 %
+  (the boosters); the eye's cutting laser, the palm cannon, three bolts (a perfect parry sends one back into his
+  chest), a missile swarm, a strafing pass, a creeping barrage with safe lanes, a lance from the sky, the full burst
+  (the arsenal); a gas tank kicked at you, a ladle's chain shot, a girder or a frame thrown, a column cut down onto
+  you, the press slammed into a shock across the whole floor (the terrain). Every blow, shot and beam breaks what it
+  meets and marks the floor. From phase 2 a jet step closes on you. Nothing lands on him through a phase's change.
+  His shell chips where your cuts land and stays chipped; each phase bares more (the right cheek and forearm; half
+  the head, the chest, the arm and the legs; the faceted head with three sensors); a rest at the bonfire makes him
+  whole. Cyan on him is only looks: no tell of his is blue or cyan. He dies on one knee, his three sensors going out
+  one by one. No reward yet. 35 sounds of his own; the music borrows the Obsidian Throne's for now. His look switches
+  await the owner's picks (`?fsLook=a|b`, `?fsLetters=a|0`, `?fsMark=disc|ring`; the Lab's LOOKS rows); the Lab's
+  FIGHT buttons for him (a pool at your feet, the shell whole / half / bare, into each phase, every effect alone).
+  *Changed:* `audio.js` plays the `fs…` sounds as it plays Bai Wuji's `wj…`; the fire field gains the `saint` and
+  `foundry` palettes; `SCAR.thin.foundry`; the Training's roles for the foundry (and `saint` among the boss kinds);
+  every living-world tuning file, the air, the world's sounds and the arrival shot have a foundry block; a cost row.
 - **The deathblow is not cut short** (2026-11-28, ADR-280). *Fixed:* pressing guard during a deathblow ended it at
   once with nothing dealt; the press now waits and the guard comes up as the finisher ends. A perfect parry of a
   boss's blue blow that would cross the blades now gives the deathblow (he recoils, the combo follows) instead of

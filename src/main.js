@@ -333,6 +333,8 @@ async function boot() {
     // ... and a kit may ask for them a cell or two bolder on a small frame (`kit.letterBias`: Xin Yi's
     // ?onePrint=b; undefined = 0)
     pipeline.bossLetterBias = game.dragon?.kit?.letterBias | 0;
+    // ... or bolder on every frame (`kit.letterBold`: Halcyon's ?halAscii; undefined = 0)
+    pipeline.bossLetterBold = game.dragon?.kit?.letterBold | 0;
     // the human bosses printed the hero's way (ADR-194, `?bossPrint=0|a|b`; b, his own colours, the
     // owner's pick): the materials lift his fills and break his cloth into the hem below his knee
     // (shaderLib.js uBossPrint, the feet followed every frame), the art pass draws his ink lines with

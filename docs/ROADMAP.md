@@ -124,6 +124,9 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [x] The wyrm's death: the neck falls as one curve, the head in line (ADR-274)
 - [x] Every white / blue timing glint seen through the body and inside the frame (ADR-274)
 - [x] The wyrm's blue and red paw blows told apart: the scythe and the leap, the owner's picks (ADR-274)
+- [x] The wyrm's motion audit: wings, teleports, the head on its neck, the tail, turns, landings fixed (ADR-281)
+- [ ] The wyrm's tail sweeps and whips: an aimed spin instead of ~700°/s (ADR-281)
+- [x] The wyrm's feet pinned in the death and the wake (ADR-293)
 - [ ] The wyrm presses in when the hero stands out among the trees (it fights at range there)
 - [x] Hero motion: world-planted feet, blade paths, portrait idle, new windups, two-step dash,
       sliding kneel, crescent trails (ADR-023)
@@ -249,6 +252,27 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [x] The ending slash on the sword's on-screen path from every side (`?endslash=sweep`)
 - [x] A chiburi after the chain and a chin-up bearing (`bearing.js`, `?flick=0`, `?bearing=0`)
 - [ ] The owner's pick of the left hand (`out` / `sign` / `back` / `side`) and their playtest on the preview
+
+## M1.103 — A tenth level: the Last Foundry and the False Saint (2026-11-28, `enemies/false-saint`, ADR-285 – ADR-288)
+- [x] `?level=foundry`: a steel mill at night, the casting floor's 400 plates, the pour, four ladles on jib cranes,
+      the press, the line of unfinished frames, the furnace, gas tanks that burst; 492 breakables; the hazard surface
+      (`game.world.forest.foundry`: ladles, molten pools, tanks); the light by his phase; the `foundry` palette; the
+      living world's blocks; a cost row
+- [x] Anselm, the False Saint, on the duelist engine: one bar, four phases, 32 moves in four handlers (melee, boost,
+      arsenal, terrain) routed by `moves.js`, `footwork` / `takeHit` / `onMoment` hooks; COMBAT.md's floors; cyan
+      cosmetic; every projectile in the ledger (`fx.fly`); the pools burn him too
+- [x] His body: one rig, the disguise over the frame, the shell chipped where cuts land and never regrowing; the v04
+      pass (the face, the hair, the colours, open hands by the beat); his effects in the fire field (`saint`), 35 sounds
+- [x] The Lab (LOOKS `fsLook`, `fsLetters`, `fsMark`; his FIGHT buttons), the Training's roles, `saint.mjs`, the
+      tuning pass (whole fights against four mortal bots, the pace meter)
+- [ ] The owner's picks: `?fsLook`, `?fsLetters`, `?fsMark` (sheets in `docs/looks/foundry/`)
+- [ ] The owner's playtest, on the iPhone too
+- [ ] His reward: the owner has not chosen one; his own music (the Obsidian Throne's for now)
+- [ ] The arsenal's and the terrain's poses audited at the game camera; the press's ram stroke; Anathema's and
+      Thurible's pops
+- [ ] Verdict's ring after a perfect dodge of the pillar; a `fixed` Passing Bell the guard cannot clear; the tanks' and
+      the columns' damage through `d.hitPlayer`
+
 ## M1.102 — A new fight stance: the middle guard (2026-11-28, `player/stance-four`, ADR-275)
 - [x] Four fight holds as data behind `?hold=` (middle, high, sword fingers, low trailing), filmed close and far in one clip
 - [x] The owner's pick, A the middle guard, the default; ADR-207's hold `?hold=ref`; the Lab's `hold` row
@@ -487,6 +511,8 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [ ] The deathblow played on the iPhone; the wyrm's parry answer (it keeps the flurry riposte)
 - [x] The parry → deathblow exchange readable to a watcher: a break beat, space, a clean contact, filmed (`?dbread=`, ADR-264)
 - [x] The deathblow not cut short: a guard press waits, it takes a perfect blue parry from the blade lock (`?dbLock=`, ADR-280)
+- [x] One kind of parry: every parry is perfect (`?parry=one`, ADR-279)
+- [ ] The parry's look: the spark spit is small next to the boss's guard; options for the owner
 - [ ] The flurry's opening blink after a perfect dodge reads as a teleport with no cue: film it, options for the owner
 - [x] The owner's pick of `?dbread=` made the default (`all`)
 - [x] The parry's look: `?parryClash=c` (a pinpoint and sparks) and `?blueTell=a` (a small blue cross): the owner's pick, the defaults
@@ -832,6 +858,9 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
   - [x] Varr Nihil after the reference pack (ADR-277): his body whole in every form, split blades, the sash, the cape;
         the poses after the strips over the same timing (`?lordRef=a`, `?lordRefMove=a`)
   - [ ] The owner picks `?lordRef` / `?lordRefMove` from the films; a per-move pass on what they name
+  - [x] Halcyon after the reference pack (ADR-289): the anchor's outfit; the hover reactions flown, the brake and
+        bank, Meteor's landing, the car on his palm, over the same timing (`?halRef=a`, `?halRefMove=a`)
+  - [ ] The owner picks `?halRef` / `?halRefMove` from the films; a per-move pass on what they name
 
 ## M1.45 — The wyrm ablaze, a forest that breaks, letters that follow the zoom (2026-11-16, `dragon/menace-and-ruin`, ADR-120)
 - [x] Every tree of Cinderwood is a breakable that wears down in stages (664 breakables on 228 bones)
@@ -1480,6 +1509,7 @@ map, the cost budget, `npm run perf`); its open items stay there. This list is o
 - [~] Fixed rewards per boss: the first, One Breath (the Sheathed's draw-slash, ADR-146), and the second, the Long Second (Xin Yi's lean, ADR-158), ship; the rest (techniques, weapons, abilities, elements); weapons of other lengths
   - [ ] Halcyon's reward: the owner has not chosen one yet (ADR-161)
   - [ ] Bai Wuji's reward: the owner has not chosen one yet (ADR-241)
+  - [ ] The False Saint's reward: the owner has not chosen one yet (ADR-285)
   - [ ] The Thousand-Body Fox's Paper Double (a decoy the foe strikes instead of the hero): recorded on the level, not usable (ADR-148); needs the technique slot, a button on every input, a target indirection in every boss's AI
       (the animator, the hit segment and the blade FX read `DIM`)
 - [ ] A hub that links the levels (the bonfire)

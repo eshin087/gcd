@@ -68,6 +68,10 @@ export const PICKED = Object.freeze({
   halPace: '0', // his pace: the fast one he shipped with (the owner's pick, 2026-11-27, over a, rule 10's floor; ADR-254)
   halEyes: 'a', // his eye beams: heat vision, twin threads, a shimmer, a molten spot (the owner's pick, 2026-11-27, of three; ADR-254)
   halShock: 'a', // Applause / Meteor's landing: the thunderclap ring of air (the owner's pick, 2026-11-27, of three; ADR-254)
+  halRef: 'a', // his body rebuilt after the reference pack (the owner's pick, 2026-11-28: "push out the pr"; ADR-289)
+  halRefMove: 'a', // his poses after the reference pack (the owner's pick, 2026-11-28; ADR-289)
+  halZip: 'a', // his super speed (the owner's pick, 2026-11-28: "push out the pr with super speed"; ADR-295)
+  halAscii: 'b', // his letters two cells bolder on every screen: the letters, not the model's shading, carry him (the owner's pick, 2026-11-28, of three; ADR-289)
   halCapeSize: 'b', // the cape at about 65 %, past his knees (the owner's pick, 2026-11-23, of four; ADR-166)
   // the Hall of Falling Script and Xin Yi, the One Who Woke
   oneLetters: 'a', // his letters: the hero's size (the owner's pick, 2026-11-23, "Print a", ADR-170; 0 the bosses' fine cell)
@@ -104,6 +108,7 @@ export const PICKED = Object.freeze({
   wyrmQuick: 'a', // Snap swipe
   // the wyrm's paw blows told apart (ADR-274; the owner's picks, 2026-11-28, from the films: "the leap and the scythe look good")
   pawBlue: 'a', // the blue paw: the scythe (wound out wide and back, swept across); 0 the overhead as shipped
+  wyrmFix: 'a', // the wyrm's motion audit fixes (ADR-281; the owner: "Yes, fix them all", 2026-11-28); 0 the wyrm before them
   pawRed: 'a', // the red stomp: the leap (off the ground with a wing beat, down on both paws); 0 the rear-up as shipped
   wyrmHead: 'a', // the meteors' roar: the head up and forward, never tipped back past upright (the owner asked, 2026-11-27; ADR-258)
   wyrmStrike: 'a', // the wyrm's bites: the body surges first, the head snaps onto the beat (the owner's pick, 2026-11-27, from the films; ADR-257)
@@ -131,7 +136,7 @@ export const PICKED = Object.freeze({
 /** Switches the owner has not picked yet (their rendered options wait for the owner): in the Lab's LOOKS
  *  rows, deliberately NOT in PICKED; each draws its call site's default until picked. When the
  *  owner picks, the switch moves from here into PICKED. */
-export const PENDING = Object.freeze(['foxLook', 'foxfire', 'clones', 'foxLetters', 'foxFire3', 'foxSpirit', 'oneLook', 'hall', 'script', 'lordRef', 'lordRefMove']); // Wen Yao (ADR-147, ADR-154); Xin Yi and his hall (ADR-156, ADR-157; his figure and moves rebuilt and picked, ADR-221); Halcyon and his city: all picked (ADR-161, ADR-164, ADR-166); Varr Nihil after the reference pack, his look and his motion (ADR-277)
+export const PENDING = Object.freeze(['foxLook', 'foxfire', 'clones', 'foxLetters', 'foxFire3', 'foxSpirit', 'oneLook', 'hall', 'script', 'lordRef', 'lordRefMove']); // (halRef / halRefMove: Halcyon after his reference pack, ADR-289; halZip: his super speed, ADR-295); Wen Yao (ADR-147, ADR-154); Xin Yi and his hall (ADR-156, ADR-157; his figure and moves rebuilt and picked, ADR-221); Halcyon and his city: all picked (ADR-161, ADR-164, ADR-166); Varr Nihil after the reference pack, his look and his motion (ADR-277)
 
 const fromUrl = new Map();
 const forced = new Map();

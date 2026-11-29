@@ -76,6 +76,16 @@ export const TUNING = {
   ghostepBehind: 1.5,
   execution: { damage: 260 },
 
+  // ---- (ADR-295, `?halZip=a`) SUPER SPEED: his footwork's glide much faster (a blur between his blows,
+  // the hero's sprint is 7.2 m/s), and on a long dash at him he rises off the street in an arc (`rise` m at
+  // most, from `riseFrom` m/s, only while he is further than `far` m past his band: out of sword reach only
+  // when he could not be reached anyway), flown pitched along his line like a flier (poses.js hoverLoco).
+  // His blows, their windups, cues and zones are untouched; the circling stays inside his band.
+  zip: {
+    walk: 7, run: 22, sprint: 34, sprintAt: 4.2, turn: [14, 15, 16], trackTurn: [20, 22, 24],
+    rise: 2.4, riseFrom: 12, riseK: 0.12, far: 1.2, lift: 7, fly: { from: 9, full: 22, pitch: 0.75 },
+  },
+
   // ---- footwork: FLIGHT. He glides, he never walks (flight.js holds him at fly.hover between moves)
   move: {
     walk: 3.4, run: 8.5, sprint: 12, // (gliding: faster than the hero's 7.2 m/s sprint; kiting does not work)

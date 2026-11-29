@@ -168,6 +168,304 @@ after the combo and a taller, chin-up posture.
 
 ---
 
+## 2026-11-28 — Halcyon's rebuild and super speed shipped (ADR-289, ADR-295; `halcyon-ref-look`)
+
+**Owner:** "ok push out the pr with super speed".
+
+- `halRef` a, `halRefMove` a and `halZip` a are now the owner's picks (lookSwitch PICKED): his reference body, poses,
+  cape and super speed are how he ships; `?halRef=0`, `?halRefMove=0`, `?halZip=0` give each back. Merged main
+  (ADR-294, the one blue rule). The PR leaves draft and auto-merges on a green `test-and-build`.
+
+## 2026-11-28 — Halcyon more ASCII, three steps to pick from (ADR-289; `halcyon-ref-look`)
+
+**Owner:** "make him look more ascii like to hide the imperfections of the 3d modeling and animations".
+
+- `?halAscii=a|b|c` (off by default): a his letters a cell bolder on every screen (kit `letterBold`, pipeline.js),
+  b two cells, c b plus a flat light (no glints, no fold shadows, a quiet rim). At b and c his outlines and the
+  cape's folds print as rows of letters instead of smooth shaded faces.
+- **Sheet:** `docs/art/character-packs-v04/halcyon/implementation/ascii-options-v1.png` (game camera at 2x, 8 m, 5 m).
+- **Picked:** b (the owner, 2026-11-28): now the default (lookSwitch PICKED), for his shipped body and the reference one.
+
+## 2026-11-28 — Halcyon's cape: it stays behind him and moves as one heavy cloth (ADR-289; `halcyon-ref-look`)
+
+**Owner:** "his cape looks really bad in terms of wave air movement and sometimes the cape goes in front of him".
+
+- **Measured** (a seeded 20 s fight, his chest's frame): the hem in front of his chest 632 frames of 1200, up to
+  1.26 m; the top swung 66° into him, 70° sideways; the ribbons' bouncy springs; a hinge at the seam.
+- **Fixed** with opt-in streamer fields (anim.js `_streamers`: `spring`, `side`, `wob`, `bend`, `ripple`; none set
+  = as before) plus `inMax`, a 40-column sheet (skirtSheet `cols`) and a 7 cm lap over the seam. After: 0 frames
+  in front, side swing 26° at most.
+- **Film:** `docs/art/character-packs-v04/halcyon/implementation/cape-motion-v1.mp4` (before | after, half speed).
+- **Open:** the owner's verdict on the motion.
+
+## 2026-11-28 — Halcyon's size, print and flight; his super speed (ADR-289, ADR-295; `halcyon-ref-look`)
+
+**Owner:** "add depth, his legs look too long. he doesn't seem to have the ascii look like the main character
+and other bosses ... his punching looks weird, make his flying animation and movement look good ... make him
+zip much faster to show his super speed".
+
+- **Size:** measured: his drawn scale is Tian Lei's and Bai Wuji's (1.21 against the hero's 1.08); kept (it
+  places his hurt spheres). What read long: the head x0.86 and the legs x0.84 (now x0.95 / x0.96, arms x0.9),
+  and the fight's duel stance planting both feet on the air between blows (the hover's drawn-up knee was in
+  the footwork pose only, which a fight never plays). `halDuel` hangs the hover legs there.
+- **Print:** back through the bosses' lit-letter print (the flat solid print read as not ASCII); the cape at
+  `uArtOwn` 0.5: the print without the pale hem.
+- **Cape depth:** it bells out and folds deeper.
+- **Punches:** they land 1.1 m from the hero at chest-to-head height (measured); the extra lean into them
+  halved (it bowed him over the hero). Side-on they read as the sheet's.
+- **Super speed (`?halZip=a`, ADR-295):** 7 / 22 / 34 m/s, a long dash flown up off the street (2.4 m at most,
+  only while out of reach anyway), flown pitched with the fist out and the legs long behind. Filmed: 24 m in
+  ~0.7 s.
+- **Open:** the owner's verdict; the cape from the side is still flatter than the sheet's.
+
+## 2026-11-28 — Halcyon's cape as one cloth, the sheets' lunge (ADR-289; `halcyon-ref-look`)
+
+**Owner**, asked "rebuild his cape as one soft cloth next, or fix the poses first?": "Both".
+
+- **The cape (`refGear.js` REF_CAPE, `?halRef=a`):** the five spring sheets (they fanned out in a blow like
+  planks) replaced by ONE wide sheet curved round his back from clasp to clasp, flaring to the heels, on one
+  spring: it swings as one mass, its edges at his sides (as sheet 01's front view), hung a little off his back
+  so his legs do not poke through; phase 3 tears its lower edge into five tatters along its curve. 71 meshes (95 before).
+- **The strikes (`motion.js` REF_HIT, `?halRefMove=a`):** from the strike the right knee stays forward and up
+  and the left leg stretches long behind him (sheet 02's lunge in the air), where both legs trailed folded.
+  Poses only (`city.mjs . halref`).
+- **Comparisons (local):** `implementation/strikes-compare-v3.png` (sheet 02 / now, side-on).
+- **Open:** seen side-on the cape is a strip trailing at an angle, where the sheet's billows into a wide
+  mass behind him (a cloth with depth, not one curved sheet); a small kink shows where its two segments meet.
+
+## 2026-11-28 — Halcyon's strikes after sheet 02: the chin guard, the lean (ADR-289; `halcyon-ref-look`)
+
+**Owner**, on the third rebuild: "Yes, keep going".
+
+- **Strikes:** under `?halRefMove=a` every builder blow keeps the hand that does not strike up at the chin
+  (a boxer's guard, sheet 02's every row), the striking hand there too before its windup and after it
+  comes back, and a punch leans the body into it (motion.js `refArms`, REF_GUARD). Poses only:
+  `city.mjs . halref` green (every beat times the same).
+- **Cape:** its silhouette line dimmed under `?halRef=a` (look.js HAL_OWN `outline`), so the five sheets
+  stop printing as pale-edged planks.
+- **Comparison (local):** `docs/art/character-packs-v04/halcyon/implementation/strikes-compare-v3.png`.
+- **Open:** the cape is still five stiff spring sheets that fan out in a blow; the sheet draws one soft
+  mass trailing behind him: the next step is one cloth. The camera of the capture follows his pelvis.
+
+## 2026-11-28 — Halcyon rebuilt by code a third time, to read as the sheet (ADR-289; `halcyon-ref-look`)
+
+**Owner**, shown the second pass: "it doesn't seem like the new look has any resemblance to the reference
+art"; then "build it by code first and dont worry about face details since its ascii".
+
+- **Why the second pass missed:** the details changed (gold edges, clasps, plates) on the shared rig's stocky
+  proportions, a helmet of hair over the face, and the bosses' print (a dim shared tone, bright outlines, a dark
+  falloff), so he read as the same mannequin.
+- **Now:** the drawn meshes slimmed (arms, legs, hips, deltoids, cuffs, hands), the head drawn x0.86, the hair a
+  swept cap with the face clear, flat knees and pectorals, the plate lines pale blue (gold only where the sheet
+  has it), the cape without drawn fold lines, and `uArtOwn` (materials.js): his materials keep their own fill
+  under the bosses' print, solid navy / crimson / gold / blond (look.js `HAL_OWN`). Bones, timing and hitboxes
+  untouched (`city.mjs . halref` green; 95 meshes).
+- **Comparison (local):** `docs/art/character-packs-v04/halcyon/implementation/look-compare-v3.png` (sheet 01,
+  the second pass, now; four views).
+- **Open:** the owner's verdict; the cape is five spring sheets (their seams show as faint lines); phase 1's
+  folded arms read as hands on the hips from the front.
+
+## 2026-11-28 — Halcyon rebuilt after the reference sheet, and his attacks (ADR-289, second pass; `halcyon-ref-look`)
+
+**Owner**, shown the first pass beside sheet 01: "rebuild him to look identical to the reference sheet and same with
+his attacks".
+
+- **The body (`halcyon/refGear.js`, `?halRef=a`):** a V-tapered torso with flat pectoral plates (a first try read as
+  breasts: flattened and squared), six ab plates, smaller shoulders under pauldrons, limb plates and greaves, every
+  plate edged in gold; collar, clasps, belt, cuffs, gold-capped boots; a square jaw; three rows of swept locks. The
+  cape: a mantle over the shoulders and five overlapping sheets to the heels, swinging less. Its lower third printed
+  lavender: the bosses' pale hem (ADR-194); a per-material `uArtNoHem` keeps it crimson (0 for everything else; renamed `uArtOwn` in the third pass).
+- **The attacks (`?halRefMove=a`):** sheet 02's legs (the right knee drawn up in the windup, bent and trailing from
+  the strike, a kick's other knee tucked), the hover and the hover reactions the same; `?halMotion=b`'s straight
+  arms kept. Timing identity re-checked (`halref`), the city suite green with both switches forced.
+- **Comparisons (local, beside the pack, `implementation/`):** `look-compare-v2.png` (sheet 01 / today / rebuilt,
+  four views), `strikes-compare-v2.png` (sheet 02's eight strikes at its four stages / today / after, side-on).
+- **Removed:** the first pass's recolour inside gear.js and the cape-size override (`lookExplicit`): the rebuild
+  replaced them.
+- **Open:** the owner's verdict; the blows still aim down at the hero where the sheet's punches are level (gameplay).
+
+## 2026-11-28 — Halcyon after the reference pack, behind `?halRef` / `?halRefMove` (ADR-289; `halcyon-ref-look`)
+
+**Owner:** implement Halcyon's selected look and animation references (`docs/art/character-packs-v04/halcyon`: the
+anchor 00 and the corrected sheets 01 - 07), on the shared rig, with no balance change; final approval is theirs.
+
+- **Reconciled:** the inventory's 24 moves and 21 clips match the source. Most of the sheets' flight already ships
+  (ADR-254's long legs and level pass; the eyes' beams; Crossed Glare's opposing sweeps; the left-hand grab; the
+  knee-supported death). What did not: the look (dark hair, gloves, a bright blue suit, red boots), and his ward /
+  clash / flinch / backstep / sidestep / lock reactions planted on air at the hover.
+- **Captured first:** turnaround and game-camera sheets of today's Halcyon, every move and reaction filmed at the
+  game camera (scratch rig: headless Edge, `__tick`, one seed per take).
+- **Stage 1, the look (`?halRef=a`):** outfit 'd' in gear.js / look.js: blond, navy and gold, a chest strap, diamond
+  clasps, bare hands, gold toes, a long red cape one red to its edge, eyes dim until they kindle. No new object.
+- **Stage 2, the poses (`?halRefMove=a`, live):** the ten hover reactions flown (limbs.js `legsFor`); the brake and
+  the bank; Meteor's three-point landing; the car on the right palm and the statue's arm thrown from the right hand.
+- **Verified:** `city.mjs . halref` (new: timing identity over 1088 realisations, a seeded fight, the legs, Meteor,
+  the outfit); the requested city scenarios with both switches forced (`GCD_LOOK`, now read for the whole run);
+  films before / after at full speed and slowed with flash / contact / active-end / follow-end markers, timing
+  identical on all 14 filmed items; stills at 720p / 1440p / 4K from four sides. HEROLIKE's mesh-count check now
+  compares a cape size with its own look's count (86 under `?halRef`, 90 shipped).
+- **Open:** the owner picks from the films; the pack's airborne stagger / recoil / reeling / trampled stay on the
+  floor (his height is gameplay); the strap and clasps are under a letter at 720p.
+
+## 2026-11-28 — One blue rule, no deflect, the deathblow's weight (ADR-294; branch `combat/one-parry-deathblow`)
+
+**Owner:** in the Halcyon fight blue blows read DEFLECT and gave no deathblow; "every blue attack except the dragon
+to do a deathblow", "get rid of the deflect status symbol or rule. its just parry"; the deathblow should stop "adding
+the random instant slash effects" and be "weighty impactful and going through". Asked first: a white mid-string
+parry keeps the string going; blue projectiles excluded; a blue flying blow drops Halcyon (no crash); the full
+deflect kept, renamed.
+
+**What:** a blue parry of a body / blade blow arms the deathblow (`hit.ranged` excludes projectiles, casts, beams);
+the combo reaches a blue ring parried up to 10 m (the first blow runs in); Halcyon's blue `halCrash` blows recoil him
+out of the air when the combo answers; DEFLECT → PARRY / PARRY ×N / PERFECT PARRY ×N on the hero's side; the
+deathblow's default look `?dbfx=e` WEIGHT (`DEFENSE.deathblow.weight`; deathblowFx look e; the hero's own contact
+burst, edge flash and cleave ring skipped for its blows; no cold cast).
+
+**Verified:** city pass, duel deathblow (+ the new part w), dbfx, integ's call-outs; two films (headless Edge, the
+real game camera cropped 2x, and a close side camera) of a parried blue Fly-By into a 7-blow deathblow, sent to the
+owner. The full suite: CI.
+
+**Open / next:** the owner's verdict on the weight (numbers in `DEFENSE.deathblow.weight`, `DBFX_TUNE.weight`); the
+blood spray reaches 3 - 5 m at the game camera (may want less); internal deflect names kept; no per-boss test of a
+parried blue projectile.
+
+## 2026-11-28 — The wyrm's feet planted in the death and the wake (ADR-293; branch `dragon/planted-death-wake`)
+
+**Owner:** "fix the death and wake foot sliding next" (left by ADR-281).
+
+**What:** the hind hock's and the fore wrist's offsets from the toe are scaled to the bone that joins them, so the
+toe drawn at its end lands on the planted contact while the offsets blend from standing to lying. The audit names
+the skating foot and its time, and `GCD_FOOTDBG=0..3` traces one foot frame by frame.
+
+**Measured:** death slide 0.60 → 0.05 m, wake 0.38 → 0.06 m. The full audit before / after: no other row worse
+beyond the run-order noise (checked: the same subset with the old code gives the same spread).
+
+**Verified:** integ wyrmfix (a new death / wake slide check), pawtells, melee, reach, die, timing, strings, plunge,
+red, wyrmheld, flight, deflect. The full suite: CI.
+
+**Open / next:** the tail sweeps' ~700°/s spin (an aimed spin was tried and dropped by the owner: it kept tripping
+the seeded pressure fight); the measured neck at its bend limit in strikes; a film for the owner.
+
+## 2026-11-28 — The wyrm's motion audit and its fixes; the incantation under the wyrm (ADR-281; branch `dragon/motion-audit-fixes`)
+
+**Owner:** "there are still some weird dragon animations and movement that looks unnatural and off ... analyze all
+the movements and flag the ones to be fixed" → the flagged list → "Yes, fix them all"; and "the dragon incantation
+randomly appears not beneath him but next to him and moves like an object".
+
+**What:** a frame-by-frame motion audit of all 59 moves and states (`tests/integration/wyrmMotion.mjs`, opt-in
+`integ wyrmmotion`); four read-only investigations (wings, limbs, head, body) found the causes; the fixes behind one
+switch (`motionFix.js`, `?wyrmFix=0`, the Lab's `wyrmFix`): the wings' soft floor and hinge clamps, eased foot leads
+and plants, the bite snap spread over the lead on an arc (on the beat), the neck carrying the head at a rate, dives
+clear of the ground, turns that ramp, tail / neck kinks relaxed, slower wing sweeps, landings planted where drawn, a
+lying foreleg's elbow up, the sky strafe's braking glide. The wisps' incantation is a ground circle under the wyrm
+that follows it (`under`). Also: two stray latin-1 bytes in rig/anim.js (a comment of mine in PR 202) made UTF-8.
+
+**Measured** (before → after, 59 rows): under the ground 17 → 0, tail kinks > 50° 37 → 2, paw snaps 9 → 1, head off
+the neck > 70° 11 → 2, skating 10 → 2, snout in the chest 2 → 0. Integ timing: string contacts within ±85 ms (worst
+67; the spread snap first put four bites 100 - 133 ms early: `biteEarly`).
+
+**Verified:** integ wyrmfix (new), pawtells, brood, strings, timing, melee, reach, red, plunge, deflect, flight, die,
+wyrmheld; duel fxlooks. Not run here (the owner's new rule): the full suite; CI runs it.
+
+**CI after the rebase onto ADR-279:** integ failed 9 checks (pressure, combos, training, wreckage, broodbusy, ablaze),
+all passing with `GCD_NOFIX=1` and on main: the lone bite now waits for its impact (it landed 0.06 s early, a held
+guard became a parry), the attack table's base hash moved (the wisps' r), combos' hero stands 1.5 m off the body,
+broodbusy runs with the fixes off, the wreckage meter's `burnt` bound 12 → 20 (main itself burns 14 on seed 3)
+(ADR-281's last bullet).
+
+**Open / next:** the tail sweeps' ~700°/s spin (an aimed spin), the death / wake foot skating, the measured neck at
+its limit in strikes, the neck's resting curve (a look: the owner's call); a film of before / after for the owner.
+## 2026-11-28 — The tenth level: the Last Foundry and the False Saint (ADR-285 – ADR-288; enemies/false-saint)
+
+**Owner:** "let's make a new boss called the false saint and make it look like the reference image": a machine
+infiltrator in the spirit of a film, against an iconic place of that film, "make this boss very fast, strong, able to
+shoot lasers, missiles, crazy artillery attacks", moving with a cyborg disciple's booster movement; "make sure his
+attacks cause destruction in the background terrain. think of bunch of cool epic movesets for him and have opus build
+it out". Their concept sheet (`docs/art/false-saint-reference-v01`: the four milestones, a HANDOFF and a PROMPT), then
+two more sheets ("here are some more references if it helps": the milestones again, and a turnaround, the action row
+and the guard in all four states), and mid-build the v04 pack (`docs/art/character-packs-v04/the-false-saint`; its
+`anchor.png` is the visual authority; visual only: no new move from it, no "pulse"; cyan is cosmetic; COMBAT.md's
+floors). The art folders are in the main checkout, not in the repo. The source's names appear nowhere (the owner's
+homage rule; the suite's ban list).
+
+**How it was built.** Fable (the lead) planned it and reviewed: a brief (the place, the body, 23 moves in a table,
+the interfaces) and a core (wave 0: the level on a stand-in set, the boss folder with the routing contract and the
+four handlers' stubs, `saint.mjs`). Opus agents built it, each in its own worktree on the core: wave 1 world, body,
+effects, melee and boosters; wave 2 arsenal and terrain; then the v04 pass (the owner's pack) and the tuning pass.
+The lead merged each branch (main merged in at cf2130ee) and made the bridging edits: the boosters' jets on the
+body's values, the terrain handler's `onMoment` in `_moment`, one driver for the sensors' death, `beams.eyes` 0.
+
+**What.**
+- `?level=foundry` (`levels/foundry.js`; aliases `saint`, `falsesaint`, `anselm`, `mill`, `machine`), the set
+  `world/lastFoundry.js` + `world/foundryProps.js`: the casting floor (400 plates, 30 m), the pour, four ladles on
+  jib cranes, the press, the line (six conveyors, eight unfinished frames), the blast furnace, six columns under the
+  crane runway, four pipe racks venting steam, five gas tanks, ingots, girders, slag, a catwalk, twelve wall sections,
+  the static wreck field past 30 m. 492 breakables, 296 bones, 109.5k triangles. The hazard surface
+  (`game.world.forest.foundry`), the light by his phase, the `foundry` fire palette, `SCAR.thin.foundry`, a block in
+  every living-world tuning file (no creatures; soot and mill scale; furnace air drawn north), the air's 38 Hz drone,
+  the arrival shot; the music borrows the Obsidian Throne's.
+- `enemies/falseSaint/`: Anselm, the False Saint, on the duelist engine. One bar (18000), four phases (74 / 46 /
+  20 %), 32 moves in four handlers (melee 12 and the grab's lift, boost 7, arsenal 8, terrain 5) and three
+  transitions; `links.js` links them all by id. The shell (`shell.js`) and the body (`gear.js`, `look.js`,
+  `bodyArt.js`: the disguise over the frame, chipped where cuts land). The effects (`fx.js`, `fxArsenal.js`,
+  `fxDebug.js`: the `saint` palette, the flights' pool and ledger, 30 drivers) and 35 sounds (`audio/sfx.js`).
+- The Lab: LOOKS rows `fsLook`, `fsLetters`, `fsMark` (awaiting the owner), the level in the title's `menu` row, his
+  FIGHT buttons (a pool, the shell, his phases, every effect alone). The Training's roles (`ROLES.foundry`).
+- Tests: `tests/integration/saint.mjs` (one block of scenarios per agent; `tuneFight`, `tuneWreck`, `tuneFeet`
+  opt-in), `npm test`'s `saint` task, the world suite's sets row, the life suite's litter and hang tables, a cost row.
+- Sheets for the owner in `docs/looks/foundry/` (26: the arena, its four lights, a fight's wreck, a pool, the
+  arrival; the body's milestones, turnaround, reveal and weapons; every family's moves at the game camera over a 3x
+  crop; the effects; the v04 appearance, turnaround and moves before over after).
+
+**Decisions.** ADR-285 (the level, the boss, the four handlers and the routing contract, the homage rule), ADR-286
+(the shell: look only, one rig, two layers, never regrowing, the anchor, `?fsLook`), ADR-287 (COMBAT.md's floors
+although he is the fastest, cyan cosmetic, the ledger, the pools burn him too, the barrage's lanes), ADR-288 (the
+tuning: the phase scales kept with the settings x bots table, the jet step in place of a pick, FOLLOW links, the feet,
+the tanks spared, Dies Irae's plates, the pools' posture, Rosary's guard costs). The lead's own mistake, corrected:
+the brief's 0.42 s windup floor (COMBAT.md says 0.7 / 0.45 / 0.35). Changed from the brief by the agents (each said
+why): his hands open in every phase (the second sheet), Benediction's last palm the LEFT (the pack's B2), the jet step
+in TUNING.boost.step (`TUNING.fsJet` removed), more moves than the table (Interdict, Cast Out, Lauds, the counters
+Penance / Anathema / Requiem, Offertory, Prostration, Dies Irae), the tanks moved to the floor's corners.
+
+**Verified.** Each agent ran its own `saint.mjs` block and the suites it touched: world (`saint.mjs . world`,
+`world.mjs` sets and bite, the life suite's litter and hang, `cost.mjs`), body (`bodyReveal`, `bodyMilestones`,
+`bodyWeapons`, `bodyDeath`), effects (`fx`, `fxFlights`, `fxSounds`, `fxCost`; `?level=foundry` loads with no console
+error in headless Edge with the GPU), melee (`mlreach`, `mlgrab`, `mlwalk`, `mlworld`, `mllinks`), boosters (the
+`boost*` scenarios), arsenal (`ar*`, `arFair` on 10 seeds), terrain (`tr*`), v04 (`v04Timing` 36 of 36 moves timed as
+before, `v04Shell`, `v04Hands`, `v04Alloc`, `v04Motion`), tuning (`tunePace`, `tuneTraining`, `tuneFight`,
+`tuneWreck`, `tuneFeet`); the glyph check. `npm run perf` (the tuning agent, this RTX 4090): phase 1 GPU 1.63 ms at
+1080p, 2.04 ms at the phone's size, 3.89 ms at 4K, script 4.93 ms (p95 7.3); the heaviest moments phase 4 at rest
+(2.00 / 2.21 / 5.03 ms) and Revelation (script 5.83 ms, p95 8.9); the Veiled Crossing 1.96 / 2.67 / 5.09 ms, script
+3.98 ms. Fire field peaks: Kyrie 3309 blobs, Choir 1847, Verdict 1798 (of 6000); nothing drawn when idle. The test
+rule of ADR-276 (PR 201): no full `npm test` on this machine; the lead runs the changed set
+(`npm test -- --changed`, or `--only` with `saint`, `world`, `life`, `cost`, `glyphcheck`, `changelogcheck`,
+`changedcheck`) before the PR and CI runs the rest.
+
+**Open.**
+- His look switches await the owner (`?fsLook`: `a` follows the second sheet and the v04 pack, `b` the anchor's 03;
+  `?fsLetters`, `?fsMark`). His reward: none chosen. His music is the Obsidian Throne's.
+- The look: the close-up face is better after the v04 pass but still far from the anchor; at the game camera the
+  face is a few pixels and the phases read apart mostly by brightness and the level's light; the skirt is not seen in
+  fast moves; the rig is heavy (252 meshes, 43.6k triangles: sleeve rims and seeds could go); the palm's and the
+  foot's contacts and the shell's strip are faint at 36 m; the missiles' smoke is faint; the pools read red-orange
+  without a yellow heart; pale grit marks read white on the dark plates.
+- The motion: the poses of the arsenal and the terrain moves are unaudited (films only); Anathema's (0.67 m) and
+  Thurible's (1.46 m, the spun elbow's whole turn) pops and the gavel's hand (0.62 m) remain; Rebuke's slip is hard to
+  see; the grab's catch frame is not filmed; the fetch's jet hop runs ~35 m/s; the press has no ram stroke (a
+  `foundry.pressSlam()` would help).
+- The rules: a perfect dodge of Verdict's pillar starts the hero's flurry out of the ring's reach (the ring is then
+  not cued); a `fixed` Passing Bell the guard cannot clear becomes a feint; a tank's or a column's damage to the hero
+  goes through the world, not `d.hitPlayer`; the pace meter's floors are loose (phase 4 moved 8 cues a minute between
+  two builds); in the pace runs Crucible was never picked in phase 3, and the Long Walk, Relic and Prostration never in
+  phase 4; a bot that never strikes does not kill him in 480 s.
+- Not playtested by a human; not checked on the owner's iPhone (the world's phone camera was not applied in its
+  rig); the GPU numbers are this machine's.
+
+**Next.** The owner's picks from the sheets (`docs/looks/foundry/`) and a playtest on the preview; his reward; his own
+music; the press's stroke; an audit of the arsenal and terrain poses at the game camera.
+
+---
+
 ## 2026-11-28 — Swipe to dodge on touch, the guard on the left to try (ADR-278; `ui/touch-swipe-dodge`)
 
 **Owner:** too slow to parry or dodge on the phone compared with mouse / keyboard / controller; picked "guard on the
@@ -232,6 +530,10 @@ to cancel it; the streak's flurry teleports gcd with no cue.
 - **Also on main, fixed here:** duel `parryfx`'s "ten in a row: at most 48 sparks" failed on main too (51): it
   reads the live hero's streak through `?parryGrow=a` (cap 104 from tier 1). It now asks for the base spit (`grow: '0'`).
 - **The parry press and the parry sparks:** a second PR (`fix/parry-press`, ADR-275).
+- **One parry (ADR-279; `player/one-parry`, stacked on this PR):** asked the difference between a parry and a perfect
+  parry (0 - 0.20 s vs 0.20 - 0.22 s early; only the perfect one pays posture x1.5, the counter cut, a returned shot,
+  the deathblow's count and the freeze), the owner said keep one type. `?parry=one`, the default: every parry is
+  perfect. The plain-parry scenarios run with `two`; new duel `oneparry`. The parry's look itself is still open.
 - **Checked:** duel `deathblow` (new (g), (h)), `moments`, `clash`, `training`; fox `training`; asc `bare`; the full
   `npm test`.
 - **Open / next:** the flurry's opening blink. The owner means the START: right after the perfect dodge he vanishes

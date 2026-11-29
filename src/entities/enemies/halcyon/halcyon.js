@@ -8,10 +8,10 @@ import { wrapAngle } from '../../../core/math.js';
 import { HAL_LOADOUT, HAL_FIST } from './gear.js';
 import { HAL_POSES } from './poses.js';
 import { MOVES, MOVE_NAMES, CLIP, TRANSITIONS, AFTER, REACT, OPEN, realise } from './moves.js';
-import { halMotionOn, halLimbsOn } from './motion.js';
+import { halMotionOn, halLimbsOn, halRefMoveOn, halZipOn } from './motion.js';
 import { TUNING } from './tuning.js';
 import { LINKS } from './links.js';
-import { tintHalcyon, dressHalcyon, halLettersOn } from './look.js';
+import { tintHalcyon, dressHalcyon, halLettersOn, halAsciiNow, HAL_ASCII } from './look.js';
 import { HalFx } from './fx.js';
 import { Glare } from './glare.js';
 import { Flight } from './flight.js';
@@ -35,10 +35,20 @@ import { Terrain } from './terrain.js';
 // He is bare-handed: his "blade" (the engine's hilt → tip) is the striking limb of the moment, as Tian
 // Lei's and the Fox's are; 'eyes' is a part of his for the beams' cues.
 
+/** (ADR-295, `?halZip=a`) His tuning with super speed: the footwork's speeds and turns from TUNING.zip. */
+const TUNING_ZIP = Object.freeze({
+  ...TUNING,
+  move: Object.freeze({ ...TUNING.move, walk: TUNING.zip.walk, run: TUNING.zip.run, sprint: TUNING.zip.sprint, sprintAt: TUNING.zip.sprintAt, turn: TUNING.zip.turn, trackTurn: TUNING.zip.trackTurn }),
+});
+
 /** Everything the shared duelist needs to be him (duelist.js: kit). */
 export const HALCYON_KIT = Object.freeze({
   id: 'halcyon',
-  TUNING, MOVES, MOVE_NAMES, CLIP, realise,
+  // (`?halZip=a`: read when he is built, the brain and the duelist keep the one they got)
+  get TUNING() {
+    return halZipOn() ? TUNING_ZIP : TUNING;
+  },
+  MOVES, MOVE_NAMES, CLIP, realise,
   transitions: TRANSITIONS,
   counterMove: () => 'riposte',
   streakMove: () => 'streakFlurry',
@@ -52,6 +62,10 @@ export const HALCYON_KIT = Object.freeze({
   // letters"; `?halLetters=0` the fixed cell; read live, ADR-166)
   get letters() {
     return halLettersOn();
+  },
+  // ?halAscii=a|b|c: his letters that many cells bolder on every screen (read live; ADR-289)
+  get letterBold() {
+    return HAL_ASCII[halAsciiNow()]?.bold ?? 0;
   },
 });
 
@@ -383,10 +397,44 @@ export class Halcyon extends Duelist {
       const b = B && this.mode === 'act' ? beatNow(this.brain.act) : null;
       this.anim.kickStretch = b?.def?.mo?.fam === 'kick' ? B.kickStretch : null;
     }
+    this._halAcc(dt);
     this.glare.frame(dt);
     this.terrain.frame(dt);
     this.flight.frame(dt);
     this.pilot.armsK = (this.pilot.armsK ?? 1) + ((this.phase <= 1 ? 1 : 0) - (this.pilot.armsK ?? 1)) * Math.min(1, dt * 3);
+    // (ADR-295, `?halZip=a`) how much he FLIES his footwork now (poses.js zipFly): his speed forward over
+    // zip.fly.from .. full, in footwork only, eased in and out (no pop as a move takes over)
+    const Z = this.T.zip;
+    let fly = 0;
+    if (Z && halZipOn() && this.mode === 'foot') {
+      const v = this.pilot.groundVel, fwd = v.x * Math.sin(this.yaw) + v.z * Math.cos(this.yaw);
+      fly = Math.max(0, Math.min(1, (fwd - Z.fly.from) / (Z.fly.full - Z.fly.from)));
+    }
+    // (ADR-289, `?halRefMove=a`) how much his footwork in a fight hangs the sheets' hover legs (poses.js
+    // halDuel: the duel stance planted his feet on the air between his blows), eased in and out
+    const hk = this.pilot.halFoot ?? 0, hw = halRefMoveOn() && this.mode === 'foot' ? 1 : 0;
+    this.pilot.halFoot = hk + (hw - hk) * Math.min(1, dt * 6);
+    const fk = this.pilot.halFly ?? 0;
+    this.pilot.halFly = fk + (fly - fk) * Math.min(1, dt * (fly > fk ? 10 : 7));
+  }
+
+  /** (ADR-289, `?halRefMove=a`) His glide's acceleration in his own axes, smoothed (pilot.halAcc: the
+   *  hover's brake and bank, poses.js); { f: 0, s: 0 } with the switch off or out of his footwork. Drawn only. */
+  _halAcc(dt) {
+    const A = (this.pilot.halAcc ??= { f: 0, s: 0 }), v = this.pilot.groundVel;
+    const vx = fin(v?.x), vz = fin(v?.z);
+    if (!halRefMoveOn() || !(dt > 0) || this.mode !== 'foot') {
+      A.f = A.s = 0;
+      this._vPrev = null;
+      return;
+    }
+    const P = (this._vPrev ??= { x: vx, z: vz });
+    const ax = (vx - P.x) / dt, az = (vz - P.z) / dt;
+    P.x = vx;
+    P.z = vz;
+    const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), k = 1 - Math.exp(-dt * 6);
+    A.f += (fin(ax * sy + az * cy) - A.f) * k;
+    A.s += (fin(ax * cy - az * sy) - A.s) * k;
   }
 
   /** After the pose: his eyes' light, the trail off the striking limb through a blow, the stars of a break. */
@@ -424,10 +472,18 @@ export class Halcyon extends Duelist {
     return r;
   }
 
-  /** A parried flying blow (Fly-By's pass, Blink of an Eye's flying cross): THE CRASH, not a recoil. */
+  /** A parried flying blow (Fly-By's pass, Blink of an Eye's flying cross): THE CRASH, not a recoil. A BLUE one the
+   *  hero's deathblow answers (ADR-294: every blue blow of a body takes the combo) is beaten out of the air instead:
+   *  his pass stops where he is and he recoils as from any parried last blow (an open reaction: he drops, airFall),
+   *  in front of the hero, and the combo follows. The crash stays for a perfect dodge of a red flying blow. */
   onParried(info = {}) {
     const a = this.brain.act, b = a?.striking ?? null;
     if (!b?.def?.halCrash || this.mode !== 'act' || info?.tell === TELL.RED) return super.onParried(info);
+    const db = this.game.player?.db;
+    if (info?.tell === TELL.BLUE && db?.phase === 'watch' && db.blue === true && db.att === this) {
+      this.flight.pass.on = false;
+      return super.onParried(info);
+    }
     if (this.time - this._lastParry < 0.1) return;
     this._lastParry = this.time;
     const tell = info?.tell === TELL.BLUE ? TELL.BLUE : TELL.NORMAL;

@@ -115,9 +115,10 @@ export function sheetOffset(w, w0, skew = 0) {
 /** A coat-skirt sheet hanging −Y from its joint: width wTop → wBot over `len`, curved around the
  *  hips with a radius that grows down the panel (R0 + flare × depth) so neighbours form a cone.
  *  Local +Z = outward; the front face points out (the lining is the back face). */
-export function skirtSheet(len, wTop, wBot, R0, flare = 0.3, jag = 0, seed = 1, fold = [0, 0, 0], t0 = 0, t1 = 1, skew = 0, w0 = wTop, slant = 0, bJag = 0, sr = null) {
+export function skirtSheet(len, wTop, wBot, R0, flare = 0.3, jag = 0, seed = 1, fold = [0, 0, 0], t0 = 0, t1 = 1, skew = 0, w0 = wTop, slant = 0, cols = 16, bJag = 0, sr = null) {
+  // (`cols`: the columns across; a wide sheet in many folds needs more, or its folds print as planks)
   const r = rng(seed);
-  const cols = 16, rows = Math.max(3, Math.round(8 * (t1 - t0)));
+  const rows = Math.max(3, Math.round(8 * (t1 - t0)));
   const jitter = Array.from({ length: cols + 1 }, () => (r() - 0.5) * jag);
   // `fold` [amplitude at the top, at the bottom (m), waves across, phase]: the reference's coat
   // drapes in soft vertical folds that deepen toward the hem (a flat sheet read as a plank).

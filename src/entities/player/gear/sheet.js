@@ -83,7 +83,7 @@ export function hangSheet({ joint, mesh }, parent, d, mats) {
       if (!(t1 > t0)) continue;
       const hem = ms[k] === mats.hem;
       for (const [b0, b1, bm] of hem ? [[0, 1, null]] : bands) {
-        put(s1, foldLines(skirtSheet(L1, w1, w2, R1, 0.25, 0.008, seed + 7, fold, t0, t1, 0, w1, 0, [jag(t0), jag(t1)], b0 === 0 && b1 === 1 ? null : [b0, b1]), pleat(L0)), bm ?? ms[k]);
+        put(s1, foldLines(skirtSheet(L1, w1, w2, R1, 0.25, 0.008, seed + 7, fold, t0, t1, 0, w1, 0, 16, [jag(t0), jag(t1)], b0 === 0 && b1 === 1 ? null : [b0, b1]), pleat(L0)), bm ?? ms[k]);
       }
     }
   }
@@ -135,7 +135,7 @@ export function panelSkirt({ pelvis, M, DIM, mesh, joint }, PANELS, { seed = 0, 
     const R1 = R0 + cone * L0, hf = Pn.hemFrom ?? 1;
     const ff = Pn.fadeFrom != null && fade ? Math.min(Pn.fadeFrom, hf) : hf, tj = ff < hf ? Pn.tear ?? 0.025 : 0;
     const bjOf = (t0, t1) => [t0 <= ff + 1e-6 ? 0.006 : tj, t1 <= ff + 1e-6 ? 0.006 : tj].map((v) => (tj ? v : 0));
-    const lower = (t0, t1) => foldLines(skirtSheet(L1, Pn.w[1], Pn.w[2], R1, cone, Pn.jag ?? 0.006, 91 + seed + i, [0.008, 0.016, nF, fph], t0, t1, sk, w0, sl, bjOf(t0, t1)), pleat(L0));
+    const lower = (t0, t1) => foldLines(skirtSheet(L1, Pn.w[1], Pn.w[2], R1, cone, Pn.jag ?? 0.006, 91 + seed + i, [0.008, 0.016, nF, fph], t0, t1, sk, w0, sl, 16, bjOf(t0, t1)), pleat(L0));
     for (const [t0, t1, m] of [[0, Math.min(1, ff), face], [Math.max(0, ff), Math.min(1, hf), fade], [Math.max(0, hf), 1, M.hem]]) {
       if (!(t1 > t0)) continue;
       const g1 = lower(t0, t1);
