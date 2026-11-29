@@ -161,7 +161,10 @@ export const REF11_BOOT = { top: -0.075, cuff: 0.03, ankle: 0.017, calf: 0.012, 
 function buildLegs({ pelvis, legs, M, DIM, BODY, mesh }) {
   {
     const [hx, hy, hz] = BODY.hips.r;
-    mesh(pelvis, orient.up(ellipsoidGeometry(hx, hz, hy)), M.pants, ...BODY.hips.c);
+    // (the twelfth pass, the owner: "the pants are way too black still. add some texture and match it with the cloak
+    // color": the trousers, the hips and the short skirts are the cloak's own cloth (`coat`: its colour, its letters,
+    // and its brightness at the game camera, where the trousers' part kept 35 %), the creases kept)
+    mesh(pelvis, orient.up(ellipsoidGeometry(hx, hz, hy)), M.coat, ...BODY.hips.c);
   }
   const [th0, th1, thB] = BODY.thigh, [sh0, sh1, shB] = BODY.shin, F = BODY.foot, B = REF11_BOOT;
   const rS = (y) => lerp(sh0, sh1, -y / DIM.shin) + shB * Math.sin(Math.PI * Math.min(1, -y / DIM.shin));
@@ -171,8 +174,8 @@ function buildLegs({ pelvis, legs, M, DIM, BODY, mesh }) {
     const { thigh, shin, foot } = legs[side < 0 ? 'R' : 'L'];
     // (looser trousers, the tenth pass: "some loose trouser volume so the legs don't look so thin"), creased, the shin
     // part short: it ends inside the boot's cuff
-    mesh(thigh, foldLines(limb({ length: DIM.thigh, r0: th0 + 0.02, r1: th1 + 0.022, bulge: thB + 0.016 }), crease), M.pants);
-    mesh(shin, foldLines(limb({ length: -B.top + 0.04, r0: sh0 + 0.016, r1: rS(B.top) + B.cuff - 0.006, radial: 12, rings: 2 }), crease), M.pants, 0, -0.005, 0);
+    mesh(thigh, foldLines(limb({ length: DIM.thigh, r0: th0 + 0.02, r1: th1 + 0.022, bulge: thB + 0.016 }), crease), M.coat);
+    mesh(shin, foldLines(limb({ length: -B.top + 0.04, r0: sh0 + 0.016, r1: rS(B.top) + B.cuff - 0.006, radial: 12, rings: 2 }), crease), M.coat, 0, -0.005, 0);
     // the greave: a flared cuff under the knee, the calf's swell, down to the ankle
     const gl = DIM.shin + B.top - 0.008, rG = (y) => lerp(rS(B.top) + B.cuff, sh1 + B.ankle, (B.top - y) / gl) + B.calf * Math.sin(Math.PI * Math.min(1, (B.top - y) / gl));
     mesh(shin, sub(limb({ length: gl, r0: rS(B.top) + B.cuff, r1: sh1 + B.ankle, bulge: B.calf, radial: 14, rings: 5 }), 1), M.spike, 0, B.top, 0);
@@ -202,21 +205,23 @@ function buildLegs({ pelvis, legs, M, DIM, BODY, mesh }) {
 }
 
 // ---------------------------------------------------------------- waist: the layered skirts
-/** The tunic's skirts on the pelvis (panelSkirt): short and fitted, to above the knee, in the trousers' charcoal
- *  (`mat` 'pants'), plain hems, slow to swing and barely fluttering (`lagK`, `flutK`: anim.js _coat), so only the
+/** The tunic's skirts on the pelvis (panelSkirt): short and fitted, to above the knee, in the cloak's cloth with the
+ *  trousers (`mat` 'coat', the twelfth pass), plain hems, slow to swing and barely fluttering (`lagK`, `flutK`: anim.js _coat), so only the
  *  cloak flows (the owner, 2026-11-28: "when i'm running left the bottom layer looks like another layer of the
  *  cloak": they were long, black and swung like it). */
 export const REF11_PANELS = [
   // the front robe panels (the tenth pass, the owner: "the missing overlapping front robe panels beneath the belt, over
   // the trousers ... broad angled shapes tapering toward the knees, with an opening between the legs ... darker
   // fabric, cleaner edges, less movement, and no pale tattered hem"): the tunic's own black, overlapping at the belt,
-  // narrowing to the knee with the hem slanting up toward the opening, clean (`jag`), slow (`lagK`, `flutK`)
-  { az: 0.44, w: [0.21, 0.22, 0.15], len: [0.28, 0.3], strips: [], fork: [], out: 0.012, flare: 0.06, cone: 0.11, skew: -1, slant: 0.08, jag: 0.002, mat: 'shirt', lagK: 0.3, flutK: 0.1, edge: 1 },
-  { az: -0.44, w: [0.21, 0.22, 0.15], len: [0.28, 0.3], strips: [], fork: [], out: 0.016, flare: 0.06, cone: 0.11, skew: 1, slant: 0.08, jag: 0.002, mat: 'shirt', lagK: 0.3, flutK: 0.1, edge: -1 },
-  { az: 1.35, w: [0.15, 0.18, 0.21], len: [0.24, 0.15], strips: [], fork: [], out: 0, flare: 0.08, cone: 0.12, jag: 0.006, mat: 'pants', lagK: 0.45, flutK: 0.25 },
-  { az: -1.35, w: [0.15, 0.18, 0.21], len: [0.24, 0.15], strips: [], fork: [], out: 0, flare: 0.08, cone: 0.12, jag: 0.006, mat: 'pants', lagK: 0.45, flutK: 0.25 },
-  { az: 2.6, w: [0.16, 0.19, 0.22], len: [0.22, 0.12], strips: [], fork: [], out: 0.004, flare: 0.08, cone: 0.12, jag: 0.006, mat: 'pants', lagK: 0.45, flutK: 0.25 },
-  { az: -2.6, w: [0.16, 0.19, 0.22], len: [0.22, 0.12], strips: [], fork: [], out: 0.004, flare: 0.08, cone: 0.12, jag: 0.006, mat: 'pants', lagK: 0.45, flutK: 0.25 },
+  // narrowing to the knee with the hem slanting up toward the opening, clean (`jag`), slow (`lagK`, `flutK`). (The
+  // twelfth pass: in the cloak's cloth with the trousers, "too black still"; the silver-grey edge down the opening
+  // keeps them apart from it.)
+  { az: 0.44, w: [0.21, 0.22, 0.15], len: [0.28, 0.3], strips: [], fork: [], out: 0.012, flare: 0.06, cone: 0.11, skew: -1, slant: 0.08, jag: 0.002, mat: 'coat', lagK: 0.3, flutK: 0.1, edge: 1 },
+  { az: -0.44, w: [0.21, 0.22, 0.15], len: [0.28, 0.3], strips: [], fork: [], out: 0.016, flare: 0.06, cone: 0.11, skew: 1, slant: 0.08, jag: 0.002, mat: 'coat', lagK: 0.3, flutK: 0.1, edge: -1 },
+  { az: 1.35, w: [0.15, 0.18, 0.21], len: [0.24, 0.15], strips: [], fork: [], out: 0, flare: 0.08, cone: 0.12, jag: 0.006, mat: 'coat', lagK: 0.45, flutK: 0.25 },
+  { az: -1.35, w: [0.15, 0.18, 0.21], len: [0.24, 0.15], strips: [], fork: [], out: 0, flare: 0.08, cone: 0.12, jag: 0.006, mat: 'coat', lagK: 0.45, flutK: 0.25 },
+  { az: 2.6, w: [0.16, 0.19, 0.22], len: [0.22, 0.12], strips: [], fork: [], out: 0.004, flare: 0.08, cone: 0.12, jag: 0.006, mat: 'coat', lagK: 0.45, flutK: 0.25 },
+  { az: -2.6, w: [0.16, 0.19, 0.22], len: [0.22, 0.12], strips: [], fork: [], out: 0.004, flare: 0.08, cone: 0.12, jag: 0.006, mat: 'coat', lagK: 0.45, flutK: 0.25 },
 ];
 
 function buildSkirt(ctx) {
@@ -247,6 +252,25 @@ function buildSkirt(ctx) {
 // centre further forward) so the side sheets pass BEHIND the arms and wrap round their outer side, the cloak's
 // edges out past the arms from behind; 2 cm longer, the lower half swinging in no more than 0.22 rad)
 export const REF11_CLOAK = { y: 0.247, z: -0.215, R: 0.256, side: 0.85 };
+/** How the cloak moves at a run (the twelfth pass, the owner: "something about the side run cloak lifting and animation
+ *  i don't like"; measured at 4.6 m/s, the eleventh pass's upper half trailed 24 degrees and its lower half only 12
+ *  more, nearly still: one board from the hood to the hem, a bird's folded wings in profile). `?runCloak=`:
+ *  `hang` (default) a heavy cloak: both halves trail far less, it hangs down his back and swings, its hem lifting and
+ *  dropping with the run; `billow` the upper half on his back, the lower flaring from the hips and billowing; `old` the
+ *  eleventh pass's. `lagS` the halves' trail, `runFlap` the hem's lift and beat (anim.js). */
+export const REF11_RUN = {
+  hang: { lagS: [0.3, 0.55], runFlap: [0.25, 6.5] },
+  billow: { lagS: [0.4, 1.0], runFlap: [0.22, 6.5] },
+  old: { lagS: [0.92, 1.08], runFlap: null },
+};
+export const REF11_RUN_PICK = (() => {
+  try {
+    const q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('runCloak');
+    return q && Object.hasOwn(REF11_RUN, q) ? q : 'hang';
+  } catch {
+    return 'hang';
+  }
+})();
 const cloakSheet = (phi, w, seed, { len = [0.53, 0.41], follow, edge, lagF } = {}) => {
   const C = REF11_CLOAK, R = phi ? C.R + 0.01 : C.R, cz = C.z + C.R;
   return {
@@ -255,7 +279,8 @@ const cloakSheet = (phi, w, seed, { len = [0.53, 0.41], follow, edge, lagF } = {
     // (the ninth pass, the owner: "the top middle seems flat and no movement and stuck to the player": the upper half
     // stands a little further off his back (`out`), its folds deeper from the root down (`foldUp`), its spring softer
     // and trailing more (`stiff`, `lagS`), the wave across the panels reaching it too (anim.js))
-    stiff: [1.15, 0.88], lagS: [0.92, 1.08], follow, phi, edge, lagF, seed,
+    // (the run: REF11_RUN, `?runCloak=`)
+    stiff: [1.15, 0.88], lagS: REF11_RUN[REF11_RUN_PICK].lagS, runFlap: REF11_RUN[REF11_RUN_PICK].runFlap ?? undefined, follow, phi, edge, lagF, seed,
   };
 };
 export const REF11_SHEETS = [
@@ -270,8 +295,8 @@ export const REF11_SHEETS = [
 /** The two sections under the cloak's middle: `u` m across the middle sheet from its centre, a little longer than its
  *  lower half, each on a freer spring (`stiff`, `lagS`). */
 export const REF11_UNDER = [
-  { u: 0.12, w: [0.17, 0.2, 0.25], len: [0.02, 0.37], stiff: [1, 0.74], lagS: [1, 1.16], seed: 23 },
-  { u: -0.13, w: [0.17, 0.21, 0.26], len: [0.02, 0.36], stiff: [1, 0.7], lagS: [1, 1.2], seed: 29 },
+  { u: 0.12, w: [0.17, 0.2, 0.25], len: [0.02, 0.37], stiff: [1, 0.74], lagS: [1, 1.16], runFlap: [0.2, 7.3], seed: 23 },
+  { u: -0.13, w: [0.17, 0.21, 0.26], len: [0.02, 0.36], stiff: [1, 0.7], lagS: [1, 1.2], runFlap: [0.2, 5.9], seed: 29 },
 ];
 /** The torn points along each sheet's hem, left to right across it (as REF11_SHEETS): [width, length, lean] in m
  *  (lean: the point's tip set off sideways). The widths fill the hem edge to edge, so the points' sides meet in V
@@ -460,7 +485,7 @@ function buildCloak(ctx) {
       const a = U.u / R1, Ru = R1 - 0.006;
       const d = {
         at: [Math.sin(a) * Ru, -D.len[0] + 0.04, (Math.cos(a) - 1) * R1 - 0.006], ry: a, w: U.w, len: U.len, out: 0.05, wrap: Ru, lag: 0.42, max: 1.2,
-        inMax: [-0.03, -0.02], floor: true, fadeFrom: [0.1], hemFrom: 0.58, tear: 0.016, pleat: 0.45, foldK: 0.5, upper: false, stiff: U.stiff, lagS: U.lagS, seed: U.seed,
+        inMax: [-0.03, -0.02], floor: true, fadeFrom: [0.1], hemFrom: 0.58, tear: 0.016, pleat: 0.45, foldK: 0.5, upper: false, stiff: U.stiff, lagS: U.lagS, runFlap: REF11_RUN[REF11_RUN_PICK].runFlap ? U.runFlap : undefined, seed: U.seed,
       };
       streamers.push(hang(top, d, REF11_SHEETS.length + k));
     });
@@ -504,11 +529,11 @@ export const REF11_TINT = {
   // seen as it lifts and turns)
   coat: { fill: [0.15, 0.142, 0.165], sub: 0.85 },
   lining: { fill: [0.13, 0.11, 0.17] },
-  // (the eleventh pass: "the pants area is way too pitch black": the tunic and the robe panels lifted from near-black,
-  // the trousers a lighter charcoal with creases, a silver-grey edge down the robe's opening (`piping`))
+  // (the eleventh pass: "the pants area is way too pitch black": the tunic lifted from near-black, a silver-grey edge
+  // down the robe's opening (`piping`); the twelfth pass put the trousers, the skirts and the robe panels in the
+  // cloak's own cloth, `coat` above, so they need no tint of their own)
   shirt: { fill: [0.1, 0.095, 0.125] },
   piping: { fill: [0.36, 0.35, 0.42] },
-  pants: { fill: [0.15, 0.145, 0.168] },
   // the cloak's dusk step: `collar`, the coat's own ink part, so the art pass draws no line where the black turns
   // to it (a step in another part drew a line across the cloak: another layer's edge)
   collar: { fill: [0.19, 0.16, 0.26] },

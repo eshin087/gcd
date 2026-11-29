@@ -93,7 +93,7 @@ export function hangSheet({ joint, mesh }, parent, d, mats) {
     wrap: d.ribbon ? 0.02 : d.wrap,
     floor: !!d.floor,
     inMax: im == null ? undefined : typeof im === 'number' ? [im, im] : im,
-    stiff: d.stiff, lagS: d.lagS, follow: d.follow, phi: d.phi ?? 0, lagF: d.lagF,
+    stiff: d.stiff, lagS: d.lagS, follow: d.follow, phi: d.phi ?? 0, lagF: d.lagF, runFlap: d.runFlap,
   };
 }
 

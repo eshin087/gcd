@@ -281,10 +281,10 @@ export const SWINGS = {
    *  thrust in all angles. right now besides the backview, it shows as a awkward thrust upwards"): the point drawn back
    *  level at the ribs, then driven straight out at the foe at shoulder height, the arm and the blade one line, barely
    *  above level (6°, not the rising thrust's 35-45°), the body behind it in a low lunge. Facing the game camera the
-   *  arm and the blade turn up together by up to `camLift` degrees (anim.js camLift): a level point aimed at the
-   *  camera is drawn straight down the screen into the ground (ADR-077). */
+   *  blade alone turns up by up to `camLift` degrees (anim.js camLift), the arm level: a level point aimed at the camera
+   *  is drawn straight down the screen past his feet (ADR-077); this one shorter, still forward. */
   straightThrust: {
-    line: 'point', camLift: 30,
+    line: 'point', camLift: 14,
     rF: [-0.17, -0.5], fy: [0.1, -0.8], drag: 0.12,
     lF: [0.14, 0.58],
     keys: [

@@ -958,16 +958,17 @@ function swingPhase(t, W, Ac, R) {
   return u0 + (-2 * x3 + 3 * x2) + (x3 - 2 * x2 + x) * h * a + (x3 - x2) * h * b;
 }
 
-/** A clip's `camLift` (rad): the blade and the sword hand turned up round the shoulder by that much as he faces the
- *  game camera (it looks north from the south, 58 degrees down, never turning; the drawn facing `visYaw`, weighted by
- *  the square of how much it is toward the camera, none sideways or away), through the clip (in by the coil, out by
- *  its end). A level point aimed at that camera is drawn straight down the screen to his feet, as if planted
- *  (ADR-077); turned up it reads as a thrust at the viewer, and from the side or behind it stays level as keyed. */
+/** A clip's `camLift` (rad): the blade (not the arm) turned up by that much as he faces the game camera (it looks
+ *  north from the south, 58 degrees down, never turning; the drawn facing `visYaw`, weighted by the square of how much
+ *  it is toward the camera, none sideways or away), through the clip (in by the coil, out by its end). A level point
+ *  aimed at that camera is drawn straight down the screen past his feet, as if planted (ADR-077); a little up it
+ *  draws shorter, still forward (down the picture) from a level arm. From the side or behind it stays level as keyed.
+ *  (The arm turned up with it, 30 degrees, read to the owner as an upward stab: the hand rose to his face.) */
 function camLift(p, A, lift, u) {
   const f = Math.cos(fin(A.visYaw)), k = f > 0 ? f * f * smoothstep(0.3, 1, u) * (1 - smoothstep(2.55, 3, u)) : 0;
   if (!(k > 1e-3)) return;
   const L = lift * k, cl = Math.cos(L), sl = Math.sin(L);
-  for (const [o, off] of [[p, P.swD], [SW_V, 0], [p, P.rH]]) {
+  for (const [o, off] of [[p, P.swD], [SW_V, 0]]) {
     const y = o[off + 1], z = o[off + 2];
     o[off + 1] = y * cl + z * sl;
     o[off + 2] = z * cl - y * sl;
@@ -5410,6 +5411,10 @@ export class HeroAnimator {
         const im = lying ? undefined : S.inMax?.[s];
         const hi = im === undefined ? COL_BND[1] : Math.min(COL_BND[1], im), lo = im === undefined ? COL_BND[0] : Math.min(COL_BND[0], hi);
         let tA = Math.min(Math.max(clamp(Math.atan2(-_v.z, -_v.y), -mA, mA), lo), hi);
+        // (`runFlap` [rad, rad/s]: a heavy cloak's lower half lifting further back and dropping again as he runs, near its
+        // own spring's beat, each sheet a little apart (gear/ref11.js): it billows instead of standing out as one
+        // board. Up to `runFlap[0]` more swing back, with his speed (none standing, all from 4 m/s); not tumbling)
+        if (s && S.runFlap && !(tumble > 0)) tA -= S.runFlap[0] * Math.min(1, sp / 4) * (0.5 + 0.5 * Math.sin(this.time * S.runFlap[1] + i * 1.7));
         // lying on the ground (knocked down, dead) a sheet obeys gravity (ADR-083): "wrapped along
         // the body" stood a sleeve's sheet up in the air with an upper arm that pointed up
         if (lying) tA = this._layFlat(tA, S.len[s], mA);

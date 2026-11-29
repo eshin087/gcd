@@ -6945,10 +6945,11 @@ async function scenarioHeroLife() {
     }
     const thrusts = Object.entries(SWINGS).filter(([, C]) => C.line === 'point').map(([n, C]) => [n, Math.max(...C.keys.filter((k) => k.u > 1.5 && k.u <= 2.001).map((k) => k.a[1]))]);
     // (a thrust with a `camLift` is level by the owner's call, 2026-11-28, ADR-291: combo A's straight thrust, "a straight
-    // thrust in all angles"; it turns up only as he faces the camera, where a level point would draw down the screen)
+    // thrust in all angles"; its blade turns up a little only as he faces the camera, where a level point would draw
+    // down the screen past his feet; more, with the arm, read as an upward stab)
     const rising = thrusts.filter(([n]) => !(SWINGS[n].camLift > 0)), level = thrusts.filter(([n]) => SWINGS[n].camLift > 0);
     assert(rising.length >= 2 && rising.every(([, el]) => el >= 30), `the thrusts drive upward: the point ≥ 30° above level at full reach (${rising.map(([n, el]) => `${n} ${el}°`).join(', ')})`);
-    assert(level.every(([n, el]) => el <= 12 && SWINGS[n].camLift >= 20), `a camera-lifted thrust drives level (≤ 12° at full reach) and turns up ≥ 20° toward the camera (${level.map(([n, el]) => `${n} ${el}° / ${SWINGS[n].camLift}°`).join(', ') || 'none'})`);
+    assert(level.every(([n, el]) => el <= 12 && SWINGS[n].camLift >= 8 && SWINGS[n].camLift <= 20), `a camera-lifted thrust drives level (≤ 12° at full reach) and its blade turns up 8-20° toward the camera (${level.map(([n, el]) => `${n} ${el}° / ${SWINGS[n].camLift}°`).join(', ') || 'none'})`);
   }
 
   // (1e1) a cut that lands (combat/cutFx.js, fx.contact): a tapered line across the body along the
