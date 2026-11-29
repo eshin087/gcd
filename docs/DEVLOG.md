@@ -95,6 +95,8 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
   zoom from two angles; the combo close up from the front and both sides; posed close-ups of the guard (seen: the
   guard hand comes up before the chest but its fingers point ahead and palm down, not up as `guard` asks: open for
   the owner); the upper back before and after. Checked: `looks` (cloth in the body 2.6 %), the full `npm test`.
+- **The owner picked the arm-following cape** ("yes follow arms"): on by default for costume 11, `?capeArms=0` fixed.
+  Checked: `looks`, `presence`, the full `npm test`.
 
 ---
 

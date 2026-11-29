@@ -8278,6 +8278,8 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
   cloth in the body on 3.4 % of frames), the panel wave on the upper segments at half its size. Found on the way: a
   following panel took its turned swing without its own `inMax`, so in the chain the right panel could swing into the
   thigh; anim.js now holds it to its own bound (cloth in the body 2.6 %).
+- **The owner's pick (same day):** "yes follow arms": `capeArms` is on by default for costume 11; `?capeArms=0` the cape
+  fixed on the chest as before.
 
 ## ADR-292 — gcd's light combo polished: the cloak held calm, the left hand in sight, the ending slash on the sword's path, a chiburi and a prouder bearing (2026-11-28)
 
