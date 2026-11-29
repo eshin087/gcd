@@ -15791,6 +15791,93 @@ async function scenarioWyrmMotion() {
   return G;
 }
 
+// ================================================================== scenario: wyrmneck (opt-in probe, ADR-297)
+// The neck's roll about its own bones, every frame, over the death from every start (the hero at its side,
+// behind it, a posture break, the plunge, mid-move) and the breath (tests/integration/wyrmNeckProbe.mjs):
+// GCD_MOVES=a,b one row each, GCD_SERIES=1 the frames (GCD_EVERY=n, GCD_ALLF=1 the hit-stop frames too),
+// GCD_DMOVES the moves it dies in, GCD_BDIST the breath's hero distance.
+async function scenarioWyrmNeck() {
+  out('\n== scenario WYRMNECK (opt-in probe: the neck and head rolling about their own bones, death and breath) ==');
+  const { makeNeckProbe } = await import(pathToFileURL(`${ROOT}/tests/integration/wyrmNeckProbe.mjs`).href);
+  const { ATTACKS } = await imp('src/entities/dragon/attacks.js');
+  const only = process.env.GCD_MOVES ? new Set(process.env.GCD_MOVES.split(',')) : null;
+  let G = null;
+  const go = (label, fn, o) => {
+    if (only && !only.has(label)) return;
+    G = build();
+    fightSetup(G);
+    const d = G.game.dragon, p = G.game.player;
+    p.debug.noRiposte = true;
+    p.debug.god = true;
+    const ff = (secs) => { for (let i = 0; i < Math.round(secs / DT); i++) G.tick(DT); };
+    const P = makeNeckProbe({ THREE, G, DT });
+    const r = P.measure(label, () => fn(G, d, ff), o);
+    P.print(out, r, !!process.env.GCD_SERIES);
+  };
+  const kill = (setup) => (G, d, ff) => { settle(G); setup(G, d, ff); d.debug.kill(); };
+  go('death', kill((G) => place(G, 9, 0.3)), { secs: 3.2, every: 2 });
+  go('deathSide', kill((G, d, ff) => { place(G, 9, 1.6); ff(0.8); }), { secs: 3.2, every: 2 });
+  go('deathLeft', kill((G, d, ff) => { place(G, 9, -1.6); ff(0.8); }), { secs: 3.2, every: 2 });
+  go('deathBehind', kill((G, d, ff) => { place(G, 9, 2.8); ff(0.8); }), { secs: 3.2, every: 2 });
+  go('deathNear', kill((G, d, ff) => { place(G, 3, 0.2); ff(0.8); }), { secs: 3.2, every: 2 });
+  go('deathBroken', kill((G, d, ff) => { place(G, 4, 0.2); d.debug.postureBreak(); ff(1.2); }), { secs: 3.2, every: 2 });
+  for (const at of [0.05, 0.3, 0.8, 1.4]) go(`deathPlunge${at}`, kill((G, d, ff) => { place(G, 5, 0.2); d.debug.postureBreak(); ff(0.8); d.brain.plunged({ heavy: true }); ff(at); }), { secs: 3.2, every: 2 });
+  go('deathP3', kill((G, d, ff) => { d.enterPhase(3); settle(G); place(G, 8, 0.4); ff(0.5); }), { secs: 3.2, every: 2 });
+  for (const mv of (process.env.GCD_DMOVES || 'breath,bite,clawCombo,fireball,tail').split(',')) {
+    if (!ATTACKS[mv]) continue;
+    for (const at of [0.4, 1.0, 1.6]) go(`death@${mv}${at}`, kill((G, d, ff) => { place(G, mv === 'tail' ? 6 : 8, mv === 'tail' ? 3 : 0.2); d.brain.startAction(ATTACKS[mv]); ff(at); }), { secs: 3.2, every: 2 });
+  }
+  for (const ph of [1, 2]) go('breath' + ph, (G, d) => { settle(G); if (d.phase !== ph) d.enterPhase(ph); settle(G); place(G, Number(process.env.GCD_BDIST || 11), 0.1); d.brain.startAction(ATTACKS.breath); }, { secs: 9, done: () => !G.game.dragon.brain.action, every: Number(process.env.GCD_EVERY || 3) });
+  return G;
+}
+
+// ================================================================== scenario: wyrmneckfix (2026-11-28, ADR-297)
+// The owner: "the dragons death spins its neck and head like its breaking its neck ... when it raised its head
+// to shoot out fire, it looks weird too". Killed with its head turned, mid-move or in the plunge, the neck's
+// joints rolled about their own bones at 250 - 1300°/s and the head flipped at up to 9500°/s; the breath's
+// windup stood the neck as a pole under a head bent 64° off it, then snapped the head down 46 m/s in a frame.
+async function scenarioWyrmNeckFix() {
+  out('\n== scenario WYRMNECKFIX (the death never wrings the neck; the breath rears and strikes without a snap) ==');
+  const { makeNeckProbe } = await import(pathToFileURL(`${ROOT}/tests/integration/wyrmNeckProbe.mjs`).href);
+  const { makeWyrmMotion } = await import(pathToFileURL(`${ROOT}/tests/integration/wyrmMotion.mjs`).href);
+  const { ATTACKS } = await imp('src/entities/dragon/attacks.js');
+  const fresh = () => {
+    const G = build();
+    fightSetup(G);
+    G.game.player.debug.noRiposte = true;
+    G.game.player.debug.god = true;
+    return G;
+  };
+  const ff = (G, secs) => { for (let i = 0; i < Math.round(secs / DT); i++) G.tick(DT); };
+  // where it dies from: before, the worst joint rolled 250 / 560 / 1050 / 1170 / 7850°/s
+  const CASES = [
+    ['at its side', (G) => { place(G, 9, 1.6); ff(G, 0.8); }],
+    ['behind it', (G) => { place(G, 9, 2.8); ff(G, 0.8); }],
+    ['in the plunge', (G, d) => { place(G, 5, 0.2); d.debug.postureBreak(); ff(G, 0.8); d.brain.plunged({ heavy: true }); ff(G, 0.3); }],
+    ['mid tail swipe', (G, d) => { place(G, 6, 3); d.brain.startAction(ATTACKS.tail); ff(G, 1.0); }],
+    ['mid leap', (G, d) => { place(G, 8, 0.2); d.brain.startAction(ATTACKS.leap); ff(G, 1.0); }],
+  ];
+  let G = null;
+  for (const [name, setup] of CASES) {
+    G = fresh();
+    const d = G.game.dragon;
+    const P = makeNeckProbe({ THREE, G, DT });
+    const r = P.measure(name, () => { settle(G); setup(G, d); d.debug.kill(); }, { secs: 3.2, print: false });
+    const worst = Math.max(...r.rollMax.map((v) => Math.abs(v)));
+    const path = Math.max(...r.path);
+    out(`  death ${name}: the worst joint rolled ${worst.toFixed(0)}°/s, ${path.toFixed(0)}° in all`);
+    assert(worst <= 110 && path <= 200, `killed ${name}, no neck joint nor the head rolls past 110°/s (${worst.toFixed(0)}) or 200° in all (${path.toFixed(0)})`);
+  }
+  // the breath: no snap of the head, the head on its neck (before: 46 m/s in a frame, hinged 64°)
+  G = fresh();
+  const d = G.game.dragon;
+  const A = makeWyrmMotion({ THREE, G, DT, SCALE, place, settle });
+  const br = A.measure('breath', () => { settle(G); place(G, 11, 0.1); d.brain.startAction(ATTACKS.breath); }, { secs: 9, done: () => !d.brain.action });
+  out(`  breath: head pop ${br.pop.head.toFixed(1)} m/s, fastest ${br.speed.head.toFixed(0)} m/s, hinged ${br.hinge.toFixed(0)}°`);
+  assert(br.pop.head < 20 && br.speed.head < 40 && br.hinge < 58, `the breath rears and strikes without a snap (head pop ${br.pop.head.toFixed(1)} < 20 m/s, fastest ${br.speed.head.toFixed(0)} < 40), the head on its neck (${br.hinge.toFixed(0)}° < 58)`);
+  return G;
+}
+
 // ================================================================== scenario: wyrmfix (2026-11-28, ADR-281)
 // The motion audit's fixes (motionFix.js), held: a few of the worst offenders through the audit
 // (tests/integration/wyrmMotion.mjs), each limit the fix set; and `?wyrmFix=0` gives the motion before back.
@@ -15844,6 +15931,7 @@ async function scenarioWyrmFix() {
 
 const SCENARIOS = {
   wyrmmotion: scenarioWyrmMotion,
+  wyrmneck: scenarioWyrmNeck,
   wyrmhead: scenarioWyrmHead,
   wyrmanatomy: scenarioWyrmAnatomy,
   wyrmaudit: scenarioWyrmAudit,
@@ -15931,6 +16019,7 @@ const SCENARIOS = {
   // (last: their Math.random draws shift no other scenario's seeded run)
   pawtells: scenarioPawTells,
   wyrmfix: scenarioWyrmFix,
+  wyrmneckfix: scenarioWyrmNeckFix,
 };
 // (one parry, ADR-279: ?parry=one, the default, makes every parry perfect. These scenarios press a PLAIN parry on purpose
 // (a perfect one would lock the blades, break him, or send a shot back): they run with ?parry=two)
@@ -15951,7 +16040,7 @@ const SCENARIOS = {
   }
 }
 const runs = [];
-const OPT_IN = new Set(['probe', 'strategy', 'wyrmaudit', 'wyrmanatomy', 'wyrmhead', 'wyrmmotion']); // run only when named
+const OPT_IN = new Set(['probe', 'strategy', 'wyrmaudit', 'wyrmanatomy', 'wyrmhead', 'wyrmmotion', 'wyrmneck']); // run only when named
 // GCD_SKIP: scenarios left out of `all` because the caller runs them beside this process
 const SKIP = new Set((process.env.GCD_SKIP || '').split(',').filter(Boolean));
 for (const name of SKIP) if (!SCENARIOS[name]) { out(`GCD_SKIP: unknown scenario '${name}'`); process.exit(2); }

@@ -34,14 +34,31 @@ const DEATH = {
   head1: 1.22, // the head hits the ground
   breath: [1.75, 2.9], // the last heave of the chest
 };
-// the head swings round the neck's base as it falls (`?deathNeck=0`: the straight line before, 2026-11-27)
-const DEATH_ARC = (() => {
+// the head swings round the neck's base as it falls (`?deathNeck=0`: the straight line before, 2026-11-27;
+// `?deathNeck=arc`: the arc with the throe's snap and the free neck roll before ADR-297)
+const DEATH_NECK = (() => {
   try {
-    return new URLSearchParams(globalThis.location?.search ?? '').get('deathNeck') !== '0';
+    return String(new URLSearchParams(globalThis.location?.search ?? '').get('deathNeck') ?? '');
   } catch {
-    return true;
+    return '';
   }
 })();
+const DEATH_ARC = DEATH_NECK !== '0';
+/**
+ * The calm throe (ADR-297; `?deathNeck=arc` gives the one before). Killed with its head turned (a hero at
+ * its side or behind it), mid-move (a tail swipe's spin, a combo's twist) or, most often, as the deathblow's
+ * plunge holds its head slammed to the ground, the throe swapped the neck's whole shape and flung the head
+ * up within ~0.1 s, and the neck's joints wrung round their own bones at 650 - 1300°/s, the head flipping
+ * over at up to 3000°/s (9500°/s killed mid-leap): "spins its neck and head like its breaking its neck"
+ * (2026-11-28; integ.mjs `wyrmneck`). Now: the head goal's rate until it falls (1/s), how fast the resting
+ * S leaves (pose.restOut: 9 swapped the neck's shape in ~0.1 s), the look's rate, and the fastest any neck
+ * joint or the head may roll about its own bone the whole death (rad/s, pose.neckRollMax, ~100°/s: the
+ * body's own fall onto its side rolls them ~40° in all, under that), what it holds back let go at `bleed`
+ * rad/s (pose.neckRollBleed). (Its gaze held where it looked while the neck rose bent the head 48 - 50° off
+ * the neck's end, past ADR-274's 40: it looks along its neck from the start, as before.)
+ */
+const DEATH_CALM = DEATH_ARC && DEATH_NECK !== 'arc';
+const DEATH_THROE = { headRate: 4, restOut: 3, lookRate: 6, roll: 1.8, bleed: 0.6 };
 const DEATH_REACH = [0.86, 1.05]; // the head's distance from the neck's base at most, x the neck's length: in the throe, on the ground
 const _qI = new THREE.Quaternion();
 const _lookG = new THREE.Vector3();
@@ -99,15 +116,20 @@ function deathPose(d, a, T) {
     } else pose.head = pose.headTarget.lerpVectors(a.head0, a.head1, e);
   } else pose.head = pose.headTarget.lerpVectors(a.head0, a.head1, e);
   pose.head.y += 0.32 * S * hb;
-  pose.headRate = T < DEATH.head0 ? 6.5 : 24;
+  pose.headRate = T < DEATH.head0 ? (DEATH_CALM ? DEATH_THROE.headRate : 6.5) : 24;
   pose.lookDown = 1.0;
+  if (DEATH_CALM) {
+    pose.restOut = DEATH_THROE.restOut;
+    pose.neckRollMax = DEATH_THROE.roll;
+    pose.neckRollBleed = DEATH_THROE.bleed;
+  }
   if (DEATH_ARC) {
     // it looks along its neck (up at the sky in the throe, down the way it falls), and only as it
     // lands at the ground ahead; the old far-ahead target held the snout level on a neck pointing up
     const along = a.arcD.subVectors(pose.head, nb).normalize();
     d.rootPt(_lookG, -5.5, 0, 9.5);
     pose.look.copy(pose.head).addScaledVector(along, 10 * S).lerp(_lookG, smoothstep(0.55, 1, v));
-    pose.lookRate = 14;
+    pose.lookRate = DEATH_CALM ? DEATH_THROE.lookRate : 14;
   } else d.rootPt(pose.look, -5.5, 0, 9.5); // (far ahead: a target the falling head passes over flipped its aim)
   pose.jaw = T < 0.5 ? 1 : lerp(0.8, 0.42, smoothstep(0.5, 1.8, T));
   pose.jawRate = 14;

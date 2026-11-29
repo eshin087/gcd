@@ -2226,6 +2226,13 @@ brain writes them):
   active frames are untouched (ADR-025).
 - `drape[2]` 0..1 per wing: the wing collapses onto the ground beside the body, in world space
   (dying; the chest frame rolls with the body).
+- `restOut` (1/s, default 9): how fast `s.rest` (the resting S, the head dip) leaves once something drives the head;
+  the death's throe sets 3 so the neck's shape does not swap in ~0.1 s (ADR-297).
+- `neckRollMax` (rad/s, default Infinity = off) and `neckRollBleed` (rad/s, default 0.6): the neck's roll governor
+  (`Rig._governNeckRoll`, run last in `_updateNeck`): no neck joint nor the head rolls about its own bone faster than
+  `neckRollMax`; the excess is held as an offset about that bone and let go at `neckRollBleed` (off: what is held goes
+  at `NECK_ROLL_LETGO`). A turn about a bone moves no point of the chain: hit / hurt spheres are unchanged. The death
+  sets 1.8 (ADR-297).
 
 Rig additions for the flights (2026-11-09; used with `alt` / `airborne` / `flap` / `flapHz`):
 - `hover` 0..1: hind legs hang straight down (swaying), forelegs reach down with the claws ready, the
