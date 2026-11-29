@@ -63,7 +63,8 @@ const VEIL_OWN = ['pace'];
 // 2026-11-28). Local seconds alone: tunePace 39, v04Shell 29, v04Motion 29, v04Hands 21, tuneTraining 15, arFair 14,
 // mllinks 13; the rest 157. `saint` runs `all` without them, so a new scenario lands there by itself.
 const SAINT = 'tests/integration/saint.mjs';
-const SAINT_OWN = ['tunePace', 'v04Shell', 'v04Motion', 'v04Hands', 'tuneTraining', 'arFair', 'mllinks'];
+const SAINT_CHROME = ['chromeStory', 'chromeForms', 'chromeCannon', 'chromeAlloc'];
+const SAINT_OWN = ['tunePace', 'v04Shell', 'v04Motion', 'v04Hands', 'tuneTraining', 'arFair', 'mllinks', ...SAINT_CHROME];
 // fxlooks' TERRAIN check (TERRAIN under '0', then under one look) was nearly all of it: about 9 min,
 // the whole CI run's wall. Each look is a process of its own (lord.mjs GCD_FX); the main fxlooks task
 // leaves those out, so a part added there runs in it by itself.
@@ -110,6 +111,7 @@ const TASKS = [
   ['saint training', [SAINT, '.', 'tuneTraining'], {}, 30],
   ['saint fair', [SAINT, '.', 'arFair'], {}, 30],
   ['saint links', [SAINT, '.', 'mllinks'], {}, 28],
+  ['saint chrome', [SAINT, '.', SAINT_CHROME.join(',')], {}, 100],
   ['groundfx', ['tests/integration/groundfx.mjs', '.', 'all'], {}, 15],
   ['dragonProps', ['tests/integration/dragonProps.mjs', '.', 'all'], {}, 15],
   ['dggrass', ['tests/integration/dgGrass.mjs', '.'], {}, 15],

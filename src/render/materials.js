@@ -183,6 +183,8 @@ function surfaceFeatures(o, cell) {
     defines.HERO_AS = HERO_ART.step.toFixed(4);
     uniforms.uArtFill = { value: new THREE.Color(...(h.fill ?? [0.1, 0.1, 0.11])) };
     uniforms.uArtSpec = { value: new THREE.Vector2(h.spec ?? 0, h.specPow ?? 20) };
+    // polished chrome (0 off: every material but the False Saint's frame; ADR-304): [k, brightness, tilt, width]
+    uniforms.uArtChrome = { value: new THREE.Vector4(0, 1, 0.3, 0.1) };
     uniforms.uArtRim = { value: h.rim ?? 1 };
     uniforms.uArtGlowK = { value: h.glow ?? 0 };
     uniforms.uArtSub = { value: h.sub ?? 0 }; // shade of a fold field's shadow side (model.js foldLines)
@@ -593,6 +595,7 @@ export function createSurfaceGlyphMaterial(U, o = {}) {
 #ifdef SG_HERO_ART
       uniform vec3 uArtFill;
       uniform vec2 uArtSpec;
+      uniform vec4 uArtChrome;
       uniform float uArtRim;
       uniform float uArtGlowK;
       uniform float uArtSub;
@@ -1060,6 +1063,34 @@ export function createSurfaceGlyphMaterial(U, o = {}) {
         float curv = length(fwidth(vN)) / max(length(fwidth(vW)), 1e-5);
         fillC += vec3(pow(max(dot(n, normalize(gd + V)), 0.0), uArtSpec.y) * uArtSpec.x * uArtHeroLight.w * smoothstep(2.0, 7.0, curv));
         fillC += uArtHeroRim * (pow(1.0 - facing, 2.0) * smoothstep(0.05, 0.75, dot(n, -uCamRight)) * uArtRim);
+        // polished chrome (uArtChrome.x, 0 on every material but the False Saint's frame: ADR-304): a
+        // studio reflection read off the view-space normal (a matcap), so it reads the same from every
+        // side and at the high game camera: across every limb and plate a narrow near-white streak on
+        // the key light's side, a wide dark filled reflection band right of the middle, cool silver
+        // between, the tops (shoulders, the helmet's crown) catching the sky and a bright grazing edge.
+        // A flat facet takes one value (the plates read as a mosaic of bright and dark metal). The
+        // values are art-source brightness for the letter pass (pipeline.js: v = 1 - exp(-(luma - 0.06)
+        // x 3)): the dark band ~0.06 prints sparse dim letters, the silver ~0.24 the middle of the ramp,
+        // the streak ~1.2 the densest. Grey with a cool cast only: no hue of a tell. y: its brightness,
+        // z: the bands' tilt (with the screen's up), w: the streak's half-width.
+        if (uArtChrome.x > 0.0) {
+          float cxv = dot(n, uCamRight), cyv = dot(n, uCamUp);
+          float e = cxv + uArtChrome.z * cyv;
+          float hw = uArtChrome.w;
+          float bandDark = 1.0 - smoothstep(0.0, 0.08, abs(e - 0.2) - (0.12 + 1.5 * hw));
+          float hiKey = 1.0 - smoothstep(0.0, 0.06, abs(e + 0.48) - hw);
+          float hiTop = smoothstep(0.5, 0.78, cyv);
+          float edgeC = smoothstep(0.78, 0.97, abs(e)) * (1.0 - bandDark);
+          float b = 0.24;
+          b = mix(b, 0.055, bandDark);
+          b = max(b, mix(b, 1.2, hiKey));
+          b = max(b, mix(b, 0.75, hiTop));
+          b = max(b, mix(b, 0.45, edgeC));
+          vec3 chromeC = vec3(0.93, 0.97, 1.05) * b * uArtChrome.y;
+          // (a share of the scene's light, so the furnace warms it as it warms the cloth)
+          chromeC *= 0.85 + 0.25 * min(L, 1.0);
+          fillC = mix(fillC, chromeC, uArtChrome.x);
+        }
         fillC = fillC * uTint + inkC * uInkGlow * uArtGlowK;
         col = mix(col, fillC, heroArt);
         if (uHeroSolid > 0.5) {

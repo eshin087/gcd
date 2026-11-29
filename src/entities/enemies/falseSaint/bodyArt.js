@@ -290,6 +290,15 @@ export const FS_ART = Object.freeze({
   spec: Object.freeze({ armor: [2.0, 30], spike: [1.1, 26], bevel: [1.6, 24], trim: [1.3, 22], welt: [0.5, 24] }),
   /** glowing parts: [ink rgb, emissive rgb] */
   glow: Object.freeze({ flask: [[0.46, 0.86, 1.0], [0.15, 0.48, 0.62]], gem: [[1.2, 1.1, 0.9], [1.4, 1.25, 0.95]] }),
+  /** the gem with the weapon forms (`?fsForms=a`; cyborg-palms-only-v01): the palms' small amber cores (and the
+   *  core slit with them), a warm yellow well away from a tell's red */
+  amber: Object.freeze([[1.3, 0.92, 0.42], [1.45, 0.86, 0.3]]),
+  /** the frame's polished chrome (`?fsMetal=a`; chrome-reveal-v01's "polished metal"; materials.js uArtChrome):
+   *  [k, brightness, the bands' tilt, the highlights' width]. The plates and the joints full chrome; the weapons'
+   *  metal a darker gunmetal chrome; the smoked ceramic only half (it stays the darker plate between) */
+  chrome: Object.freeze({
+    armor: [1, 1.2, 0.3, 0.12], bevel: [1, 1.38, 0.45, 0.14], trim: [1, 0.9, 0.3, 0.11], spike: [1, 0.75, 0.3, 0.1],
+  }),
   /** the part tables his rig shares with every boss rig on the page (written every frame by look.js; the
    *  plates' 12 - 16 are read from the player's own tables under the boss print, so they are not here):
    *  { ink, rim, fill: [fill gain, style, far line, far fill] } (model.js heroPartValues) */

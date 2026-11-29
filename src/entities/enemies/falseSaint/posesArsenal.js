@@ -1,4 +1,5 @@
 import { DIM } from '../../player/model.js';
+import { lookOf } from '../duelist/lookSwitch.js';
 
 // The False Saint's arsenal pose fragments and reaction clips (the ARSENAL AGENT's file). Merged by poses.js
 // (the router: its header has the rule). EVERY NAME HERE STARTS WITH `ar` (fragments and clips
@@ -95,13 +96,25 @@ const arBellLand = {
 // ---------------------------------------------------------------- KYRIE (the mortar)
 /** The tubes on his back raised: down in a deep brace, the torso pitched forward so the tubes point at the
  *  sky over his shoulders, the hands open before his knees, the head up on the hero. */
-const arMortar = {
+const arMortarTubes = {
   bY: -0.42, bZ: 0.02, pitch: 0.34, yaw: -0.08, spX: 0.06, hdX: -0.26,
   rH: [0.04, -0.4, 0.3], rP: [-0.8, -0.5, 0], lH: [-0.04, -0.4, 0.32], lP: [0.8, -0.5, 0], sw: PALM,
   rF: [-0.4, ANK, -0.24], lF: [0.38, ANK, 0.24], rK: [-0.78, 0, 0.62], lK: [0.74, 0, 0.66],
 };
-/** A salvo: the whole body driven down an inch by the tubes' kick. */
-const arMortarFire = { ...arMortar, bY: -0.47, pitch: 0.38 };
+/** With the weapon forms (`?fsForms`, ADR-304) the barrage leaves the shoulder cannon, whose barrel runs along
+ *  his torso's forward: he braces UPRIGHT (the tubes' bow would aim it at the floor), the left shoulder (the
+ *  cannon's) turned a little toward the hero, the head level on him, the hands low and open, the feet wide.
+ *  The same keys at the same times; only the pose they hold. */
+const arMortarForms = {
+  bY: -0.32, bZ: -0.02, pitch: -0.04, yaw: 0.22, spX: -0.04, spY: 0.08, hdX: 0.02,
+  rH: [-0.06, -0.38, 0.12], rP: [-0.8, -0.5, 0], lH: [0.04, -0.38, 0.16], lP: [0.8, -0.5, 0], sw: PALM,
+  rF: [-0.4, ANK, -0.28], lF: [0.38, ANK, 0.26], rK: [-0.74, 0, 0.66], lK: [0.7, 0, 0.7],
+};
+const FORMS = lookOf('fsForms', 'a') !== '0';
+const arMortar = FORMS ? arMortarForms : arMortarTubes;
+/** A salvo: the whole body driven down an inch by the tubes' kick; with the cannon, its recoil (the shoulders
+ *  kicked back). */
+const arMortarFire = FORMS ? { ...arMortarForms, bZ: -0.07, pitch: -0.1, bY: -0.35 } : { ...arMortarTubes, bY: -0.47, pitch: 0.38 };
 
 // ---------------------------------------------------------------- VERDICT (the sky lance)
 /** The call: the right arm raised STRAIGHT to the sky, the palm open, the left hand at his chest, the head
