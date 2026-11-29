@@ -8596,3 +8596,32 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
   pass's deathblow (him on the floor at the first blow) and the crash with `old`; `dbfx` knows look e. Not done: the
   internal renames, a test of a parried blue projectile per boss.
 
+## ADR-297 — The wyrm's death: a calm throe and a roll governor on the neck; the breath rears and strikes (2026-11-28)
+- **Context:** the owner: "the dragons death spins its neck and head like its breaking its neck ... when it raised its
+  head to shoot out fire, it looks weird too". ADR-274 had made the death's neck fall as one curve, but nothing measured
+  a roll about the bones: a new probe (`integ wyrmneck`, tests/integration/wyrmNeckProbe.mjs) found the neck's joints
+  wrung at 360 - 1300°/s and the head flipping at up to 3000°/s (7850 killed mid-leap) in the first 0.1 - 0.3 s of any
+  death that did not start from a head held ahead: the throe swapped the neck's shape (`s.rest` left at 9/s), flung
+  the head goal and the look in one frame, and the body unwinding (a swipe's spin, a combo's twist, the plunge's slam)
+  carried the minimal-rotation joint frames round. The breath's windup stood the neck as a pole under a head bent 64°
+  off it; its fire's first frame threw the head 6.5 m with the aim unlimited and kicked it back up at once.
+- **Decision:** (1) the death's throe (`DEATH_THROE`, ai.js): the resting S leaves at 3/s (a new pose field `restOut`,
+  default 9), the head goal at rate 4 until it falls, the look's rate 6. (2) A roll
+  governor in the rig (`Rig._governNeckRoll`, pose fields `neckRollMax` (rad/s, default Infinity = off) and
+  `neckRollBleed`): each neck joint and the head, after the solve, may roll about its own +Z at most `neckRollMax`;
+  the excess is an offset about that bone let go at `neckRollBleed` (0.6 rad/s: a flip in the solve is not paid back
+  as a slow wring), and once off what it holds goes at `NECK_ROLL_LETGO` (2.5 rad/s). A turn about a joint's own bone
+  moves no point of the chain, so hit and hurt spheres and the drawn neck's path are unchanged; the head's roll about
+  its snout is eased. The death sets 1.8 rad/s (~100°/s; the body's fall onto its side rolls the neck ~40° in all,
+  under that). (3) The breath (`BREATH_POSE`, attacks.js): the head goal rears round the neck's base within ~0.8 of
+  its reach, leaning back, the snout lifted 0.32 → 0.5 rad as it draws breath; the strike starts `lead` 0.16 s before
+  the fire (the tell's last frames) and takes `strike` 0.32 s, its goal swinging round the neck's base (a straight
+  line passed half a neck from it: the measured solve under its bend limits shook the head 13 - 35 m/s frame to frame)
+  at a rate rising to 16 and back, the exact aim only after it; the fire's kick waits for the strike to land and
+  rises over 0.1 s; the recovery's head rate eases in over 0.35 s (it left the stream at 15 m/s in a frame).
+- **Consequences:** `?deathNeck=arc` gives the death before (`?deathNeck=0` still the straight line before ADR-274),
+  `?breathRear=0` the breath before. `integ wyrmneckfix` (default run) holds five deaths ≤ 110°/s and the breath's
+  head (pop < 20 m/s, fastest < 40, hinge < 58°); the opt-in probe `integ wyrmneck` runs the whole grid. Tried and
+  dropped: rearing the throe toward the side the head looked (it rolled the neck more), and holding its gaze where it
+  looked as the neck rose (the head bent 48 - 50° off the neck's end, past ADR-274's 40). Not done: the breath's P2 rake
+  (330 - 500°/s, as before), the governor on other moves.

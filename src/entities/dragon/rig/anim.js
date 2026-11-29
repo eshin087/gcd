@@ -155,6 +155,9 @@ export function createPose() {
     headOffset: new THREE.Vector3(), // world offset added to the head goal (flinch, recoil)
     look: new THREE.Vector3(), // world point the head aims at
     lookRate: 7,
+    neckRollBleed: 0.6, // ... and how fast it lets go of a roll it held back (rad/s)
+    neckRollMax: Infinity, // the fastest a neck joint or the head may roll about its own bone (rad/s; _governNeckRoll)
+    restOut: 9, // how fast the resting S and head dip leave once something drives the head (1/s; the death's throe: slower)
     lookDown: 0.14, // max nose-down head pitch (rad): the head stays near level unless an attack frees it (rest: REST_POSE)
     headExact: false, // the head aims exactly (no turn-rate limit): hit spheres ride on the snout / mouth
     headLead: new THREE.Vector3(), // world offset of the SHOWN head only (a strike easing in before its active frames)
@@ -222,6 +225,9 @@ export function resetPose(p) {
   p.headRate = 6;
   p.headOffset.set(0, 0, 0);
   p.lookRate = 7;
+  p.restOut = 9;
+  p.neckRollMax = Infinity;
+  p.neckRollBleed = 0.6;
   p.lookDown = 0.14;
   p.headExact = false;
   p.headLead.set(0, 0, 0);
@@ -382,6 +388,9 @@ const HEAD_EXACT_RATE = 45;
 /** Waking, the resting S only fades in once the sleeping curl (s.sleep) is below this. */
 const WAKE_REST_SLEEP = 0.12;
 const UP = new THREE.Vector3(0, 1, 0);
+const _ZAX = new THREE.Vector3(0, 0, 1); // a joint's own bone (_governNeckRoll)
+/** The neck's roll governor, off: how fast it lets go of what it still holds (rad/s; _governNeckRoll). */
+const NECK_ROLL_LETGO = 2.5;
 /** Share of the way the driven visible neck is drawn to the measured shape each frame (_updateNeck). */
 const NECK_FOLLOW = 0.45;
 /** Below this resting blend the driven visible neck swings (s.rest; see _updateNeck). */
@@ -678,7 +687,7 @@ export class Rig {
     // resting S blended point by point with a neck still curled back along the flank spun the head
     // through ~330 degrees in half a second as the wyrm rose
     const restT = pose.head === null && pose.lookDown <= 0.14 + 1e-6 ? (1 - pose.stagger) * (1 - pose.sleep) * (1 - pose.dead) * (1 - pose.airborne) * clamp(1 - s.sleep / WAKE_REST_SLEEP, 0, 1) : 0;
-    s.rest = sm(s.rest, restT, restT > s.rest ? 2.5 : 9);
+    s.rest = sm(s.rest, restT, restT > s.rest ? 2.5 : pose.restOut);
     for (let k = 0; k < 2; k++) {
       s.spread[k] = fixOn() ? _spring(s.spread[k], pose.spread[k], pose.spreadRate, dt, (this._spV ??= [0, 0, 0]), k, snap) : sm(s.spread[k], pose.spread[k], pose.spreadRate);
       s.pawW[k] = sm(s.pawW[k], pose.pawOv[k].w, pose.pawOvRate);
@@ -1186,8 +1195,67 @@ export class Rig {
       m.head.quaternion.copy(this._q[9].copy(this._qNeckEnd).invert()).multiply(this._qHead);
       m.head.position.subVectors(neck.p[n], vis.p[n - 1]).applyQuaternion(this._q[9]).multiplyScalar(1 / S);
     } else m.head.position.set(0, 0, A.neckLen);
+    this._governNeckRoll(dt, pose, snap, qNeckBase);
     // idle: the jaw parts a little more on each exhale (embers in the maw breathe with it)
     m.jaw.rotation.x = (s.jaw + 0.06 * (0.5 - 0.5 * this._br) * s.idle) * 0.7;
+  }
+
+  /**
+   * The neck's roll governor (ADR-297): with pose.neckRollMax set (rad/s; the death, the breath's rear), no
+   * neck joint and not the head turns about its own bone faster than that. A neck whose shape changes fast
+   * (the death's throe from a turned head, a tail swipe's spin stopped dead, a slumped neck flung up, the
+   * solve flipping as a dying body falls out of a leap) carries its joints' frames round with it: the
+   * minimal rotation down a bending chain rolled the joints 300 - 1200°/s and the head up to 9500°/s, a
+   * neck being wrung ("like its breaking its neck", 2026-11-28). The excess is held as an offset about each
+   * bone and let go at pose.neckRollBleed (slow: a flip in the solve is not paid back as a slow wring), so
+   * it ends as it was solved. A turn about a joint's own bone moves no point of the chain (the next joint
+   * sits on that axis), so every point, hit sphere and hurt sphere stays where it was solved; only the
+   * head's roll about its snout is eased. Off (Infinity), what is still held is let go at
+   * NECK_ROLL_LETGO, then it only records the frames.
+   */
+  _governNeckRoll(dt, pose, snap, qNeckBase) {
+    const J = this.neck.joints, n = J.length, m = this.m;
+    const G = (this._nrg ??= { prev: Array.from({ length: n + 1 }, () => new THREE.Quaternion()), off: new Float64Array(n + 1), held: false, live: -1, qp: new THREE.Quaternion(), qr: new THREE.Quaternion(), qrp: new THREE.Quaternion(), qd: new THREE.Quaternion(), qz: new THREE.Quaternion(), qi: new THREE.Quaternion() });
+    const t = Number.isFinite(dt) && dt > 0 ? dt : 0;
+    const lim = pose.neckRollMax;
+    const gov = Number.isFinite(lim) && lim >= 0;
+    const live = !snap && G.live === this._frame - 1 && NECK_MODE !== '0';
+    if (!live || (!gov && !G.held)) G.off.fill(0);
+    const on = live && (gov || G.held);
+    const max = gov ? lim * t : Infinity;
+    const bleed = (gov ? pose.neckRollBleed : NECK_ROLL_LETGO) * t;
+    G.qp.copy(qNeckBase); // the shown parent's world rotation
+    G.qrp.copy(qNeckBase); // the solved parent's
+    let oPrev = 0, held = false;
+    for (let i = 0; i <= n; i++) {
+      const j = i < n ? J[i] : m.head;
+      G.qr.copy(G.qrp).multiply(j.quaternion); // the solved world rotation
+      let o = 0;
+      if (on) {
+        // its roll since the frame shown last (the twist about its own +Z), the shortest way round
+        const q = G.qd.copy(G.prev[i]).invert().multiply(G.qr);
+        if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w);
+        const tau = 2 * Math.atan2(q.z, q.w);
+        // last frame's offset, let go a little, then whatever keeps the roll within the limit
+        const o0 = G.off[i], want = o0 - clamp(o0, -bleed, bleed);
+        if (Number.isFinite(tau)) o = clamp(want, -tau - max, -tau + max);
+        if (!Number.isFinite(o)) o = 0;
+      }
+      G.off[i] = o;
+      if (Math.abs(o) > 1e-5) held = true;
+      G.qrp.copy(G.qr);
+      if (o !== 0) G.qr.multiply(G.qz.setFromAxisAngle(_ZAX, o));
+      if (on) {
+        j.quaternion.copy(G.qi.copy(G.qp).invert()).multiply(G.qr);
+        // (the head joint sits off the last bone's axis when pinned: keep it where it was solved)
+        if (i === n && oPrev !== 0) j.position.applyAxisAngle(_ZAX, -oPrev);
+      }
+      G.prev[i].copy(G.qr);
+      G.qp.copy(G.qr);
+      oPrev = o;
+    }
+    G.held = held;
+    G.live = this._frame;
   }
 
   /**
