@@ -8,6 +8,12 @@ import { lookOf } from './lookSwitch.js';
 // where it turns, a limb through the body). Each move keeps its design, timing, silhouette and contacts: only
 // joints and easing change. 'a' (the default while the owner looks) the repairs; '0' every boss as before.
 export const bossMotionOn = () => lookOf('bossMotion', 'a') !== '0';
+/** 'b': the repairs and the overlap (duelist/poses.js evalClip): the body reads its clip with the hips leading. */
+export const overlapOn = () => lookOf('bossMotion', 'a') === 'b';
+
+/** s: how far ahead (+) of the clip's clock a group of channels is read with the overlap on (ANIMATION.md 3: the
+ *  hero's swings lead the hips 0.033 s and the chest 0.017 s; a boss's windup is longer, so a little more). */
+export const BOSS_OVERLAP = Object.freeze({ hip: 0.06, chest: 0.03, head: -0.05, free: -0.04 });
 
 export const BOSS_MOTION = Object.freeze({
   // rad/s: the most the sword forearm's side of the blade turns (anim.js _gripAlign, a duelist with gripMax).

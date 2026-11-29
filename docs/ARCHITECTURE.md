@@ -370,7 +370,9 @@ Render helpers for creature modules:
     live); `bossAnimOpts(kit.animOpts)` wraps every duelist's options: with the switch on, a boss that eases a
     lifted foot (its own `liftEase`) eases a foot the planner is still stepping too (`liftFromStep`). The audit itself:
     `tests/integration/motionAudit.mjs` `bossMotion(H)` (every suite's opt-in `bossmotion`), `bossMotionAll.mjs`
-    (run.mjs `bossmotion`: every level's boss, the hard bars asserted).
+    (run.mjs `bossmotion`: every level's boss, the hard bars asserted). With `?bossMotion=b` the duelists' `evalClip`
+    (`duelist/poses.js`) reads each channel group at its own time (`BOSS_OVERLAP`; a track's `grp`, set in
+    `compileClip`); the striking arm, the blade, the feet and the body's height stay on the clip's clock.
   - **The bosses' letters** (ADR-154, ADR-155, ADR-170): a boss whose kit sets `letters` (today Wen Yao's `FOX_KIT`, behind
     `?foxLetters=b`, Tian Lei's `ASC_KIT`, a getter behind `?ascLetters=a`, **[owner, 2026-11-23: Tian Lei's letters]** the owner's pick; `0` the fixed cell; Halcyon's
     `HALCYON_KIT`, a getter behind `?halLetters=a`, **[owner, 2026-11-23: Halcyon's letters]** the owner's pick, ADR-166; and Xin Yi's `WOKEN_KIT`, the same getter

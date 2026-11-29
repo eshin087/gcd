@@ -23,6 +23,11 @@ stepping foot eases, no elbow ahead with the arm down, the neck held to 75°, th
 untouched (the fields are 0 for him). Tried and dropped: a default foot ease for bosses with none (Tian Lei's Golden
 Rain hop lagged and snapped).
 **Numbers (score summed over every take, before → after):** Shen Hui 2161 → 1586 (takes with a hard defect 49 → 38: elbows ahead 27 → 11, snaps 14 → 8), Wen Yao 1883 → 1384 (heads turned past a man's reach 4 → 0, snaps 4 → 0), the Starless Lord 4410 → 3801 (snaps 21 → 12, elbows ahead 18 → 15), Xin Yi 3718 → 2686 (55 → 46; snaps 43 → 28, heads 3 → 0), Bai Wuji 2162 → 2022, Tian Lei 1341 → 1290, Halcyon 580 → 575, Lu Wusheng 1237 → 1222, Anselm 2592 → 2518. Most improved: Wen Yao's Sweeping Brush 186 → 64, Xin Yi's Low Wind 157 → 63 and Idle Hand 107 → 22, Shen Hui's Twin Embers 67 → 19 and Hesitating Blade 50 → 27 (its hand jump 31 → 7 cm; a forearm snap stays), the Lord's Twin Cartwheel 109 → 53.
+**Systemic (the lead session's widened brief, same day):** yes. Every channel of a boss's move is read at one
+clip time and keyed together, so hips, chest and hand peak together (the hips' median lead over the hand 0 ms on
+six of nine bosses); holds freeze. `?bossMotion=b` adds the overlap (hips lead 0.06 s, chest 0.03 s, head and free
+hand trail): the hips then lead by 33 - 67 ms on every boss with the same hit times, but a few more joint defects
+(the hand is keyed in the chest's frame); filmed for the owner, not the default. ANIMATION.md "Diagnoses on file".
 **Bar:** `bossMotionAll.mjs` (run.mjs `bossmotion`) walks the level registry: a level with no audited boss fails, no
 owl's neck anywhere, and a ratchet per boss and measure (`tests/bossmotion-baseline.json`, as the cost budget).
 **Next / open:** the owner's look at the films; skating where the planner hands a foot to the clip (the Lord, Anselm);

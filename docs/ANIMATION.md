@@ -156,9 +156,30 @@ snaps. Check your reading against their eye early, with a film of what you think
   blade and the elbow as three unrelated curves, so the wrist takes whatever angle is left over, which reads
   as a stiff arm. The attempt built on it (a joint-posed arm) was closed for how it looked; the finding was
   never disproved and is not fixed on `main`. Not verified since.
-- *Stiffness on many bosses at once* (asked 2026-11-29) points at something shared before it points at
-  single moves: how the duelist engine blends between pose keys, whether anything staggers the joints, what
-  the rig cannot do. The boss motion audit (ADR-302) is measuring this.
+- *Stiffness on many bosses at once* (2026-11-29, ADR-302, measured on all nine duelists, every move): **it is
+  shared, in the duelist engine.**
+  - **Everything starts and stops together.** `duelist/poses.js` `evalClip` reads every channel at the same clip
+    time, and a move's keys set the hips, chest, arms and head at the same key times, so all of them arrive at
+    each pose at once. Median over every blow, how far the hips' and the chest's top speed comes ahead of the
+    striking hand's: 0 ms for Shen Hui, the Starless Lord, Halcyon, Anselm, Lu Wusheng and Bai Wuji; 17 ms for
+    Tian Lei and Xin Yi; 33 ms for Wen Yao. In about half of all moves the three peak within one frame of each
+    other. The hero's swings key a lead instead (`lead: [0.033, 0.017]`, below).
+  - **Holds freeze.** The breath lives only in the guard (`duelStance`); a keyed held windup has nothing moving.
+    Windups frozen 0.1 s or more: Anselm 24 of 72 moves, Bai Wuji 20 of 63, Lu Wusheng 19 of 51.
+  - **The animator's own limits** made most of the snaps and wrong-way joints: the sword grip's side flipping
+    (`_gripAlign`), knees flipping sides on a folded leg, no limit on the head's turn, poles that put an elbow
+    ahead with the arm down, a foot lifted mid-step snapping. Repaired behind `?bossMotion=a` (ADR-302).
+  - **What the rig cannot do at all:** no clavicle (the shoulders are fixed on the chest), two spine joints, one
+    neck joint, a free hand rigid on the forearm (its wrist stays at identity for every duelist), the sword wrist
+    only through the grip clamp, and arms that lock straight at full reach unless a boss sets `armSoft` (only
+    Tian Lei, Xin Yi, Halcyon and Wen Yao do). Channels are Euler angles, each eased on its own cubic.
+  - **Tried:** `?bossMotion=b`, the overlap: each group read off the clip at its own time (hips +0.06 s, chest
+    +0.03 s, head -0.05 s, free hand -0.04 s; the striking arm and the blade on time, so the hit frames do not
+    move). The hips then lead the hand by 33 - 67 ms on every boss, and peaking together falls from about half
+    of all moves to about a fifth. Its plain form adds a few joint defects: the hand's targets are keyed in the
+    chest's frame, so a chest that leads drags the hand off its path (Shen Hui's score 1586 -> 1817, Tian Lei's
+    1290 -> 1428; Bai Wuji, Xin Yi and Halcyon improve). A better form would hold the striking hand's path in his
+    own frame while the chest leads. On film to the owner; not the default.
 
 - **Successive breaking of joints.** Motion unrolls as a wave through the chain: hips → chest → upper arm →
   forearm → hand → blade. Juniors start and stop every part at once, which is the classic stiff look

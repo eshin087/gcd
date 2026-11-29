@@ -9099,6 +9099,16 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
 - **Consequences:** every take's score summed, before → after: Shen Hui 2161 → 1586 (takes with a hard defect 49 → 38: elbows ahead 27 → 11, snaps 14 → 8), Wen Yao 1883 → 1384 (heads turned past a man's reach 4 → 0, snaps 4 → 0), the Starless Lord 4410 → 3801 (snaps 21 → 12, elbows ahead 18 → 15), Xin Yi 3718 → 2686 (55 → 46; snaps 43 → 28, heads 3 → 0), Bai Wuji 2162 → 2022, Tian Lei 1341 → 1290, Halcyon 580 → 575, Lu Wusheng 1237 → 1222, Anselm 2592 → 2518. The hit frames come from the beats (unchanged) and every hand target is as before; the elbow, the grip and the knees move only where they snapped or bent the wrong way. Not repaired here (listed, ROADMAP M1.106): planted feet that skate where the planner hands a foot to the clip (the Lord, Anselm, Shen Hui, Wen Yao), pose data the shared repairs cannot reach (Anselm's back elbow through his ribs, Bai Wuji's axe heel folding the knee past his hip, the remaining elbows ahead, clip ends that stop dead), and the moves that need their set piece or a returned shot to start (Halcyon 8 takes, Anselm 8, Bai Wuji 6, Xin Yi 4: not played here). Left for the owner: whether `a` stays the default; the Starless Lord's free arm held dead straight through whole blows and Lu Wusheng's draws (one frame by design, ADR-144) read as stiff by the measures and are taste. Bars: `bossMotionAll.mjs` (run.mjs `bossmotion`) walks the level registry and
   runs each boss's audit with the hard bars asserted; a level with no audited boss fails; `ALLOW` lists the takes
   left past a bar on purpose, each with its reason.
+- **Systemic (asked by the lead session the same day, the brief widened with the owner's approval):** most of the
+  stiffness is shared, in the duelist engine, not in single moves. `evalClip` reads every channel at one clip
+  time and keys set them together, so the hips, chest and hand peak together (the hips' median lead over the hand
+  0 ms on six of nine bosses; about half of all moves within one frame); holds freeze (the breath lives only in
+  the guard). One engine change is built as its own option, `?bossMotion=b`, the overlap (`BOSS_OVERLAP`: the hips
+  read 0.06 s ahead, the chest 0.03 s, the head 0.05 s and the free hand 0.04 s behind; the striking arm and the
+  blade on time). It gives the hips a 33 - 67 ms lead on every boss and keeps every hit frame (filmed: the same hit
+  times), but its plain form adds a few joint defects (the hand keyed in the chest's frame is dragged by a leading
+  chest), so it is on film for the owner and not the default; the bar holds `a`. ANIMATION.md section 3,
+  "Diagnoses on file", has the numbers.
 
 ## ADR-303 — The animation guide's rules carry their kind: hard, the owner's pick, or guidance (2026-11-29)
 

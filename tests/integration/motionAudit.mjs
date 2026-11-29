@@ -521,6 +521,23 @@ export function makeBodyAudit({ THREE, DIM, DT, P = null }) {
         }
       }
       Object.assign(r, { spike: Math.round(sp), spikeAt: +spAt.toFixed(2), spikeK: spK, spin: Math.round(top), spinK: topK });
+      // the chain (successive breaking of joints): per blow, when the hips, the chest, the upper arm and the
+      // striking hand reach their top speed in the last 0.4 s before the impact; a body that leads its arm
+      // peaks the hips first. lead = the hand's peak minus the hips' / the chest's (s; ~0: all together)
+      const lead = { hip: [], chest: [], arm: [] };
+      for (const b of beats ?? []) {
+        if (b.feint) continue;
+        const idx = [];
+        for (let i = 2; i < F.length; i++) if (F[i].ph === 'take' && F[i].t >= b.impact - 0.4 && F[i].t <= b.impact + 0.02) idx.push(i);
+        if (idx.length < 8) continue;
+        const peak = (f) => { let v = -1, at = 0; for (const i of idx) { const x = f(i); if (x > v) { v = x; at = F[i].t; } } return at; };
+        const tH = peak((i) => Math.max(F[i].B.wrR.distanceTo(F[i - 1].B.wrR), F[i].B.wrL.distanceTo(F[i - 1].B.wrL)) / F[i].dt);
+        lead.hip.push(tH - peak((i) => w(i, 'pelvis')));
+        lead.chest.push(tH - peak((i) => w(i, 'chest')));
+        lead.arm.push(tH - peak((i) => Math.max(w(i, 'upR'), w(i, 'upL'))));
+      }
+      const med = (a) => (a.length ? +[...a].sort((x, y) => x - y)[Math.floor(a.length / 2)].toFixed(3) : null);
+      r.leadHip = med(lead.hip); r.leadChest = med(lead.chest); r.leadArm = med(lead.arm); r.leadN = lead.hip.length;
     }
     // frozen: nothing moving (his frame, and his root)
     const inWind = (t) => !!beats?.some((b) => !b.feint && t >= b.start - 1e-6 && t <= b.impact + 1e-6);

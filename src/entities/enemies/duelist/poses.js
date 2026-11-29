@@ -1,6 +1,7 @@
 import { P, N, v3, to3, dirLerp, loco, turnTwist } from '../../player/anim.js';
 import { DIM } from '../../player/model.js';
 import { clamp, lerp, smoothstep, TAU } from '../../../core/math.js';
+import { overlapOn, BOSS_OVERLAP } from './bossMotion.js';
 
 // A duelist's own animation on the hero's skeleton and animator (anim.js HeroAnimator with a
 // per-instance pose table: { loco, duel }). Nothing here mirrors the hero: each duelist has a guard
@@ -47,6 +48,12 @@ const VEC = { rH: P.rH, rP: P.rP, lH: P.lH, lP: P.lP, swF: P.swF, rK: P.rK, lK: 
 /** The blade-driven arms' channels (not pose channels: evalClip applies them; their guard values). */
 const ARM = { arm: 0, ext: 0.75, lead: 0, larm: 0, lext: 0.75, llead: 0 };
 const FEET = new Set(['rF', 'lF']);
+// THE OVERLAP (ADR-302, `?bossMotion=b`): a clip's keys set every field at one time, so the hips, the chest, the
+// arms and the head reached each pose together, the stiff look of a body that starts and stops as one piece. With
+// the option each group is read off the clip a little earlier or later (BOSS_OVERLAP): the hips lead, the chest
+// follows, the striking arm and the blade keep the clip's own clock (the impact frame is unchanged), the head and the
+// free hand trail. The feet, the knees and the body's height stay on the clip's clock (the ground does not move).
+const OVERLAP_GROUP = { yaw: 'hip', pitch: 'hip', roll: 'hip', hip: 'hip', hipZ: 'hip', hipX: 'hip', spX: 'chest', spY: 'chest', spZ: 'chest', hdX: 'head', hdY: 'head', hdZ: 'head', lH: 'free', lP: 'free' };
 // what a beat owns (completeBeat): everything but the blades' directions, which carry from cut to cut
 const BEAT_FIELDS = [...Object.keys(SCALAR), ...Object.keys(VEC), 'arm', 'larm'];
 const LEGS = [P.rF, P.rF + 1, P.rF + 2, P.lF, P.lF + 1, P.lF + 2, P.rK, P.rK + 1, P.rK + 2, P.lK, P.lK + 1, P.lK + 2, P.footFlat, P.rFy, P.lFy, P.rFf, P.lFf,
@@ -335,7 +342,7 @@ export function createDuelPoses(GUARD, opt = {}) {
       }
       const dim = f in VEC ? 3 : f === 'sw' || f === 'lsw' ? 2 : 0;
       const { MI, MO } = tangents(T, V, E, dim);
-      tracks.push({ f, T, V, E, MI, MO, vec: f in VEC, sw: f === 'sw', lsw: f === 'lsw', arm: f in ARM, ch: f in VEC ? VEC[f] : SCALAR[f] });
+      tracks.push({ f, grp: OVERLAP_GROUP[f] ?? null, T, V, E, MI, MO, vec: f in VEC, sw: f === 'sw', lsw: f === 'lsw', arm: f in ARM, ch: f in VEC ? VEC[f] : SCALAR[f] });
     }
     return { tracks, dur, kit: api };
   }
@@ -375,7 +382,12 @@ export function createDuelPoses(GUARD, opt = {}) {
       jolt(p, A);
       return;
     }
+    // (the overlap: a group read off the clip earlier (+) or later (-), within the clip; a two-handed grip keeps
+    // the free hand on the clip's clock)
+    const ov = overlapOn() && clip.dur > 0.2;
+    const t0 = t;
     for (const tr of clip.tracks) {
+      t = ov && tr.grp ? clamp(t0 + BOSS_OVERLAP[tr.grp], 0, clip.dur) : t0;
       const T = tr.T, n = T.length;
       let i = 1;
       while (i < n && t > T[i]) i++;

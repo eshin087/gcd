@@ -36,6 +36,9 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
       no elbow ahead with the arm down, the neck held to 75°, the knees' turn rate
 - [x] The bar across the level registry (`bossMotionAll.mjs`, run.mjs `bossmotion`): a ratchet per boss and measure
       (`tests/bossmotion-baseline.json`), no owl's neck anywhere, a level with no audited boss fails
+- [x] Systemic or not, measured: shared (every channel on one clock, holds frozen); ANIMATION.md "Diagnoses on file"
+- [x] One engine change as an option, `?bossMotion=b` (the overlap: hips lead, head and free hand trail), on film
+- [ ] The overlap in a form that keeps the striking hand's path (its plain form adds a few joint defects)
 - [ ] The owner's look at the films: keep `a` as the default, or not
 - [ ] Planted feet that skate when the planner hands a foot to the clip (the Starless Lord 38 takes, Anselm 40)
 - [ ] Pose fixes the shared repairs cannot make: Anselm's back elbow through his ribs, Bai Wuji's axe heel folding
