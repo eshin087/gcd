@@ -79,7 +79,7 @@ export function hoverLoco(p, A) {
   }
   zipFly(p, A);
   // (ADR-289, `?halRefMove=a`: the sheets' hover (01 B7, B8), the right knee drawn up, the left hanging, as above)
-  if (lookOf('halMotion', '0') === 'b' && lookOf('halRefMove', '0') === '0') hoverLegs(p, t);
+  if (lookOf('halMotion', '0') === 'b' && lookOf('halRefMove', 'a') === '0') hoverLegs(p, t);
 }
 
 // (zipFly's scratch: the leg channels it blends)
@@ -93,7 +93,7 @@ function zipFly(p, A) {
   // arm along his side, the legs long behind him (the pass's line, moves.js FLY), from `fly.from` m/s
   // forward, all of it by `fly.full`: a flier, not a man gliding upright
   const Z = TUNING.zip;
-  if (!Z || lookOf('halZip', '0') === '0') return;
+  if (!Z || lookOf('halZip', 'a') === '0') return;
   // (A.player.halFly: halcyon.js, his speed forward in footwork, eased)
   const z = Math.max(0, Math.min(1, A.player?.halFly ?? 0));
   if (z > 1e-3) {

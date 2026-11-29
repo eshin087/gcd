@@ -93,7 +93,7 @@ export function halAsciiNow() {
 export const HAL_FLAT = Object.freeze({ rim: 0.35 });
 
 /** The reference pack's look is on (`?halRef=a`, ADR-289; read when his rig is built). */
-export const halRefOn = () => lookOf('halRef', '0') !== '0';
+export const halRefOn = () => lookOf('halRef', 'a') !== '0';
 
 /** The outfit his rig is built in: 'a' | 'b' | 'c', or 'd' (the anchor: `?halRef=a`); an unknown value draws a. */
 export function halLookNow() {

@@ -4,28 +4,42 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change).
 
 ## [Unreleased]
-One hundred and fifty-three pieces of work since 0.4.0:
+One hundred and fifty-four pieces of work since 0.4.0:
 - **Halcyon in bolder letters** (2026-11-28, ADR-289). *Changed (the owner: "make him look more ascii like to hide
   the imperfections of the 3d modeling and animations"; their pick, b, of three):* Halcyon's letters are printed
   two cells bolder than the hero's rule on every screen (his kit's new `letterBold`, pipeline.js), so his outlines
   and his cape's folds print as rows of letters and the model's shading stops showing. `?halAscii=0` his letters
   as before, `a` one cell bolder, `c` b with a flat light. The Lab's `halAscii` row.
-- **Halcyon's super speed, to try** (2026-11-28, ADR-295). *Added (an option, off by default: the owner
-  picks):* `?halZip=a`: Halcyon glides between his blows about three times as fast (closing at 22 m/s, sprinting
+- **Halcyon's super speed** (2026-11-28, ADR-295). *Added (the owner: "push out the pr with super speed"; on
+  by default, `?halZip=0` the pace before):* Halcyon glides between his blows about three times as fast (closing at 22 m/s, sprinting
   at 34), flies a long dash at the hero up off the street in an arc, and flies it like a flier: pitched along his
   line, the lead fist out, the legs long behind. His blows, windups, cues and zones are unchanged. The Lab's
   `halZip` row.
-- **Halcyon after the reference pack, to try** (2026-11-28, ADR-289). *Added (options, off by default: the owner
-  picks):* `?halRef=a` rebuilds Halcyon after the owner's character pack (`docs/art/character-packs-v04/halcyon`):
-  a lean, long-legged man (about 8 heads) printed solid in his own colours, in navy plates (chest, abdomen,
+- **Halcyon rebuilt after his reference pack** (2026-11-28, ADR-289). *Changed (the owner's pick, on by default;
+  `?halRef=0` / `?halRefMove=0` his body and poses before):* Halcyon is rebuilt after the owner's character pack (`docs/art/character-packs-v04/halcyon`):
+  a lean, long-legged man (about 8 heads) printed in his own colours, in navy plates (chest, abdomen,
   shoulders, forearms, thighs, knees, shins) lined in pale blue, a gold strap across the chest, a high collar, square gold clasps, a gold belt and cuffs, bare hands, navy
   boots with gold toe caps and heels, a square jaw, blond hair swept back, and a crimson mantle with one cape of cloth to his
-  heels, red to its edge, that stays behind him and swings as one heavy cloth with a slow swell running down it; his eyes dim until they kindle. `?halAscii=a|b|c` prints him in bigger letters (a one cell bolder, b two, c two and a flat light) so the letters, not the model's shading, carry him. `?halRefMove=a` poses him after the sheets: in the hover,
+  heels, red to its edge, that stays behind him and swings as one heavy cloth with a slow swell running down it; his eyes dim until they kindle. He is posed after the sheets: in the hover,
   his blows and the reactions he takes in the air the right knee drawn up and the left leg hanging (no planted
   stance at the hover), in a punch the other fist up at the chin and the back leg long behind, a kick's other knee tucked, a lean as he brakes and a bank into a turn, Meteor's three-point
   landing, the car on his right palm and the statue's arm thrown from his right hand. The same
   timing, zones, damage and travel (`city.mjs . halref` checks every move, phase and branch). The Lab's `halRef` and
   `halRefMove` rows.
+- **Every blue blow ends in a deathblow, with weight** (2026-11-28, ADR-294). *Changed (the owner: "every blue attack
+  except the dragon to do a deathblow", "get rid of the deflect", the deathblow "weighty, impactful and going through"):*
+  a parry of any BLUE blow of a body or a blade, from every boss but the wyrm and wherever in a string it comes, is
+  answered by the deathblow (a ring of force parried at its edge: the first blow runs in, up to 10 m); blue projectiles,
+  beams and casts are not (they fly back as before; a new hit field `ranged`). Halcyon's parried blue flying blows beat
+  him out of the air in front of the hero instead of the crash into cover (the crash stays for a perfect dodge of a red
+  one, and with `?parryRiposte=old`). The word DEFLECT is gone from the hero's side: a blue parry reads PARRY, parries in
+  a row PARRY ×N, the full deflect PERFECT PARRY ×N (the rules are unchanged: a white blow mid-string is parried and
+  the string goes on). The deathblow's new default look, `?dbfx=e` (WEIGHT): a hit-pause that grows 0.10 → 0.24 s, a
+  0.55 s hold on the finisher, wound up 0.34 s and followed through slowly; every blow drives him back further (0.28 →
+  0.55 m) and kicks the camera harder; at the contact only a short bite of letters where the blade crosses him, a small
+  flash, the tip out of his back and his blood thrown out of it to land as pools; no contact burst, edge flash or cleave
+  ring, no cold cast on the screen, and the camera leans only 4 m in (12 before: closer, the letters grew and the
+  print read as a picture). `?dbfx=b` gives back Shatter Web and the timing before.
 - **The Cinder Wyrm's feet stay planted as it dies and as it wakes** (2026-11-28, ADR-293). *Fixed (the owner: "fix the death and wake foot sliding next"):* while
   the body sank to lie down in the death or rose in the wake, its hind toes slid up to 0.3 m forward and back over
   the ground (0.6 m in all in the death, 0.4 m in the wake) and a forepaw settled 0.1 m off where it stood. The

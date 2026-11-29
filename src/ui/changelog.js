@@ -26,20 +26,28 @@ export const RELEASES = [
       },
       {
         date: '2026-11-28',
-        title: "Halcyon's super speed, to try",
+        title: "Halcyon's super speed",
         notes: [
           'Halcyon can now zip between his attacks about three times as fast, flying up over the street when he dashes at you from afar.',
           'At speed he flies like a flier, body forward, one fist out and his legs stretched behind him. His attacks and their warnings are the same.',
-          'Add halZip=a to the address to try it.',
         ],
       },
       {
         date: '2026-11-28',
-        title: 'Halcyon after the reference pack, to try',
+        title: 'Halcyon rebuilt after his reference pack',
         notes: [
-          'Halcyon rebuilt after his reference sheets, to try before it becomes his own: a tall build in navy armour plates edged in gold, blond hair, bare hands, gold-capped boots and a crimson cape to his heels.',
+          'Halcyon is rebuilt after his reference sheets: a tall build in navy armour plates edged in gold, blond hair, bare hands, gold-capped boots and a crimson cape to his heels.',
           'And new poses: a knee drawn up as he hovers, strikes and takes blows in the air instead of standing on nothing, leans into his stops and turns, Meteor landed on one knee, the car carried on one palm. His timing and damage are exactly as before.',
-          'Add halRef=a and halRefMove=a to the address to try them.',
+        ],
+      },
+      {
+        date: '2026-11-28',
+        title: 'Every blue blow ends in a deathblow, with weight',
+        notes: [
+          'Parry any blue blow of a boss (every boss but the Cinder Wyrm) and your hero answers with a deathblow, wherever the blow came in his combo. Blue things that are thrown or fired at you still fly back instead.',
+          "Halcyon's blue flying blows count too: a parry knocks him out of the air in front of you and the deathblow follows, instead of crashing him into cover.",
+          'No more DEFLECT: every parry reads PARRY, and parries in a row count up as PARRY ×N. Parrying every blow of a long combo shows PERFECT PARRY ×N.',
+          'The deathblow lands harder: each blow freezes a little longer than the last and drives him back further, the last one is wound up and held, and his blood is thrown out of his back. The bright streaks across the screen are gone, the screen no longer changes colour during it, and the camera barely moves in, so everything keeps its ASCII look.',
         ],
       },
       {

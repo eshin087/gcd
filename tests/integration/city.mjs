@@ -32,6 +32,8 @@ const { Halcyon } = await imp('src/entities/enemies/halcyon/halcyon.js');
 const { MOVES, MOVE_NAMES, CLIP, TRANSITIONS, realise } = await imp('src/entities/enemies/halcyon/moves.js');
 const { TUNING } = await imp('src/entities/enemies/halcyon/tuning.js');
 const { Hud } = await imp('src/ui/hud.js');
+const { setRiposteMode, riposteMode } = await imp('src/entities/player/riposteCut.js');
+const { deathblowTotal } = await imp('src/entities/player/deathblow.js');
 const { Bindings, installActions } = await imp('src/core/bindings.js');
 const { TouchControls } = await imp('src/ui/touch.js');
 const { AudioEngine } = await imp('src/audio/audio.js');
@@ -626,7 +628,33 @@ async function scenarioGlare() {
 
 // ================================================================== scenario: pass (Fly-By, the crash)
 async function scenarioPass() {
-  out('\n== scenario PASS (Fly-By: a parry gives the crash into the first cover on his line; nothing there, the skid) ==');
+  out('\n== scenario PASS (Fly-By is blue: a parry beats him out of the air and the deathblow lands; with ?parryRiposte=old the crash into the first cover on his line, nothing there the skid) ==');
+  {
+    // ADR-294: every blue blow of a body takes the deathblow, his flying ones too: he drops in front of the hero, no crash
+    const G = build(SEED, true);
+    const { game } = G;
+    const d = game.dragon, p = game.player;
+    duel(G, { dist: 5 });
+    p.debug.god = true;
+    const step = parryAt(G, 'flyBy', false);
+    let crash = null, db = null, firstY = NaN, hits = 0;
+    const w = G.watch;
+    G.watch = (n, e) => {
+      w(n, e);
+      if (n === 'dragon:crash') crash = { ...e };
+      if (n === 'player:flurry' && e?.art === 'deathblow') db = { ...e };
+      if (n === 'player:flurryHit' && e?.planted) { if (!hits) firstY = d.position.y; hits++; }
+    };
+    const hp0 = d.hp;
+    d.debug.trigger('flyBy');
+    run(G, 6, step, () => db && p.db.phase === '' && hits > 0);
+    out(`     deathblow: ${JSON.stringify(db && { strikes: db.strikes })}, ${hits} blows, him at ${firstY.toFixed(2)} m at the first, ${hp0 - d.hp} damage, crash ${JSON.stringify(crash)}`);
+    assert(db && hits >= 1 && !crash && d.flight.stats.crashes === 0, 'a parried blue pass: the deathblow, no crash');
+    assert(hp0 - d.hp >= deathblowTotal(1) - 1, `the combo's damage lands on him (${hp0 - d.hp})`);
+    assert(firstY < 1.0, `he is out of the air when the first blow lands (${firstY.toFixed(2)} m)`);
+  }
+  const was = riposteMode();
+  setRiposteMode('old');
   for (const withCover of [true, false]) {
     const G = build(SEED, true);
     const { game } = G;
@@ -648,6 +676,7 @@ async function scenarioPass() {
     if (withCover) assert(crash && crash.why === 'parry' && crash.cover && hp0 - d.hp >= TUNING.crash.damage - 1, `a parried pass: THE CRASH into a ${crash?.cover} (${hp0 - d.hp} damage)`);
     else assert(crash && crash.cover === null && d.flight.stats.skids === 1, 'nothing on his line: he skids');
   }
+  setRiposteMode(was);
 }
 
 // ================================================================== scenario: car (Curbside, the fuses)
@@ -1230,6 +1259,8 @@ async function scenarioHeroLike() {
   const { Pipeline } = await imp('src/render/pipeline.js');
   const picks = { halLetters: 'a', halPrint: 'a', halCapeSize: 'b' };
   for (const [k, v] of Object.entries(picks)) assert(LS.PICKED?.[k] === v && !LS.PENDING.includes(k), `?${k}= is the owner's pick, ${v} (PICKED, not PENDING; 2026-11-23)`);
+  // (these are the switches of his body before the reference pack: ?halRef=0, a being the default since 2026-11-28)
+  LS.setLook('halRef', '0');
   const G = build();
   const d = G.game.dragon, kit = d.kit, on = {};
   for (const o of ['0', 'a']) { LS.setLook('halLetters', o); on[o] = !!kit.letters; }
@@ -1297,6 +1328,7 @@ async function scenarioHeroLike() {
     assert(ok && meshes === base && (base === 90 || LOOK.halRefOn()), `?halCapeSize=${o} builds, the same ${meshes} meshes as at its own size (${base}; no new object on his rig)`);
   }
   LS.setLook('halCapeSize', null);
+  LS.setLook('halRef', null);
 }
 
 // ================================================================== scenario: looks
@@ -1304,6 +1336,8 @@ async function scenarioLooks() {
   out('\n== scenario LOOKS (each ?halLook= / ?halCape= / ?glare= / ?city= builds; all four are the owner\'s picks, in PICKED) ==');
   const LS = await imp('src/entities/enemies/duelist/lookSwitch.js');
   const PICK = LS.PICKED ?? {};
+  // (his body before the reference pack, whose switches these are: ?halRef=0, a being the default since 2026-11-28)
+  LS.setLook('halRef', '0');
   assert(PICK.halLook === 'a' && !LS.PENDING.includes('halLook'), '?halLook= is the owner\'s pick, a (PICKED, not PENDING; 2026-11-23)');
   assert(PICK.city === 'a' && !LS.PENDING.includes('city'), '?city= is the owner\'s pick, a, Neon Rain (PICKED, not PENDING; 2026-11-23)');
   assert(PICK.glare === 'a' && !LS.PENDING.includes('glare'), '?glare= is the owner\'s pick, a, crimson with a white-hot core (PICKED, not PENDING; 2026-11-23)');
@@ -1369,6 +1403,7 @@ async function scenarioLooks() {
     assert(ok, `?city=${v} builds`);
   }
   LS.setLook('city', null);
+  LS.setLook('halRef', null);
 }
 
 // ================================================================== scenario: audit (opt-in)
@@ -1689,8 +1724,10 @@ async function scenarioHalRef() {
   LS.setLook('halRefMove', 'a');
   const served = flown.every((k) => CLIP[k] === HAL_REF_CLIPS.flown[k]) && ['stagger', 'recoil', 'reeling', 'trampled', 'broken', 'executed', 'death', 'crashed', 'blinded'].every((k) => CLIP[k] === HAL_REF_CLIPS.base[k]);
   const d0open = build(SEED).game.dragon.brain.open;
-  LS.setLook('halRefMove', null);
+  // (the shipped ones with it off: ?halRefMove=0, since a is the owner's pick and the default)
+  LS.setLook('halRefMove', '0');
   const back = flown.every((k) => CLIP[k] === HAL_REF_CLIPS.base[k]);
+  LS.setLook('halRefMove', null);
   assert(flown.length === HOVER_REACT.length && flown.length === 10 && !flown.some((k) => d0open.has(k)) && !clipBad.length && served && back, `${flown.length} reactions flown (${flown.join(', ')}; none the engine plays on the floor), each the same length and hold (${clipBad.join(', ') || 'all'}); served with the switch on, the floor's ones kept, the shipped ones with it off`);
   // the same seeded fight, the same blows
   const fight = (on) => {

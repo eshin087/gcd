@@ -109,9 +109,9 @@ export const halLimbsOn = () => lookOf('halMotion', '0') === 'b';
 //   3. METEOR'S LANDING: a three-point landing in the crater, held into the recovery (03 row 6, 06 row 5).
 //   4. WHAT HE HOLDS (terrain.js): the car on his right palm (03 row 4), the statue's arm thrown from his
 //      right hand (03 row 7).
-export const halRefMoveOn = () => lookOf('halRefMove', '0') !== '0';
+export const halRefMoveOn = () => lookOf('halRefMove', 'a') !== '0';
 /** (ADR-295) `?halZip=a`: super speed (TUNING.zip; lookSwitch PENDING, '0' as today). */
-export const halZipOn = () => lookOf('halZip', '0') !== '0';
+export const halZipOn = () => lookOf('halZip', 'a') !== '0';
 
 /** The reactions he takes in the air (the hover): their keys flown. */
 export const HOVER_REACT = Object.freeze(['ward', 'wardR', 'wardHigh', 'clash', 'deflect', 'wardHold', 'flinch', 'backstep', 'sidestep', 'lock']);
