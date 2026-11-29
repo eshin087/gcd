@@ -106,10 +106,11 @@ One hundred and fifty-nine pieces of work since 0.4.0:
   sloping down from it to the nape, with a few irregular folds, not a tall dome with a corner at the back; the opening a
   little wider, edged with a thin band of muted silver-grey letters; the face inside in faint charcoal letters
   instead of a black hole (no features: a head item's new `shadeMat`); the gold strands under the brow a little
-  brighter, with less glow on their letters. *White inlays, to try (`?inlay=1` fine, `?inlay=2` bold; off by
-  default):* after the owner's "white-ink study 16", jagged lines of white glyphs along the chest's seams, down the
-  trousers in the robe's opening, and short dashes on the front robe panels, in a white cloth of their own with a
-  modest glow; nothing else changes. Up close they read; at the game camera they are a few lighter letters.
+  brighter, with less glow on their letters. *White inlays (the owner picked the fine ones: on by default; `?inlay=2`
+  bold, `?inlay=0` none):* after the owner's "white-ink study 16", jagged lines of white glyphs along the chest's
+  seams and down the trousers in the robe's opening, in a white cloth of their own with a modest glow, and two short
+  silver-grey dashes on each front robe panel. Up close they read; at the game camera they are a few lighter letters.
+  To stay in the outfit's budget the clasp's inner plate is the outer's silver and the tunic has 24 columns.
 - **gcd's combo polished: a calm cloak, a visible left hand, slashes on the sword's path, a chiburi and a prouder bearing** (2026-11-28, ADR-292). *Fixed:* in the light chain's fifth hit the torn drape on gcd's left upper
   arm stood straight out from his shoulder as both hands took the grip (its pale torn points a wing at shoulder height
   from behind, at its swing limit every finisher); a sheet on an arm now hangs from the shoulder as that arm lifts or

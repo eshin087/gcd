@@ -174,7 +174,11 @@ woke `pace` all green (seed 99 P2 longest gap 1.85 s). **Next:** the parry's loo
     more and heavy up close. Both offered.
   - Checked: `looks` (the default rig unchanged), the doc checks. Filmed: off / fine / bold standing at the game camera
     (front, three-quarter, side), close up, and running to the side, toward the camera and close.
-  - Open: the owner's pick; readable at the game camera may need another way than strips (a screen-grid line).
+  - The owner's pick: "lets go with the fine lines and push it out". On by default it went over the outfit's bound
+    (130 meshes of 127, 27,076 triangles of 27,000): fitted by putting the panel dashes in the robe edge's cloth (and
+    two a panel), the clasp's inner plate in its outer's silver, 24 tunic columns and 12 rim rows. The inlay material
+    is made per rig (an item's `mats`). Checked: `looks`, `heroref`, `herolook`, the full `npm test`.
+  - Open: readable at the game camera may need another way than strips (a screen-grid line).
 
 ---
 

@@ -8401,6 +8401,16 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
     cell spans about 5 cm of him, so they are a few lighter letters there; 4 cm reads a little more there and is
     heavy up close. Both are offered: `?inlay=1` 2.6 cm, `?inlay=2` 4 cm.
   - *Cost:* 192 triangles drawn. Costume 11 is at 26,980 of its 27,000: making them the default needs a trim first.
+  - *The owner's pick (same day): "lets go with the fine lines and push it out"*: on by default, 2.6 cm (`?inlay=2`
+    bold, `?inlay=0` none). On by default they put costume 11 at 130 meshes (the bound is today's 127) and 27,076
+    triangles (27,000). Fitted, not raised:
+    - the panels' dashes in the robe edge's `piping` (on the joints that already carry it: one mesh with it, and
+      quieter, silver-grey, as the owner asked of the panels), two per panel instead of three;
+    - the clasp's inner plate in the outer plate's `spike` (one mesh; its raised edge still draws its line);
+    - the tunic's shell at 24 columns (26), the hood's rim band at 12 rows a side (16).
+    Measured: 127 meshes, 26,992 triangles, 21 materials and draws (the bound 21). The `inlay` material is now made
+    per rig, for the items that ask for it (an item's `mats`, model.js `createHeroMaterials` `extra`): the default
+    outfit and every other rig build exactly as before, so the seeded fights do not move.
 
 ## ADR-292 — gcd's light combo polished: the cloak held calm, the left hand in sight, the ending slash on the sword's path, a chiburi and a prouder bearing (2026-11-28)
 
