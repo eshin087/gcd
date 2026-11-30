@@ -19,6 +19,24 @@ let auto-merge act early); the build job folded into share 1. CLAUDE.md: open a 
 are expected, `gh pr ready` once.
 **Open (the owner's call):** a self-hosted runner, dropping the up-to-date rule, the fork, the GitHub plan.
 
+## 2026-11-30 — The guard keeps his feet; the roll's blade rises with the hand (`claude/hero-guard-feet-roll-rise`, ADR-308)
+
+**Owner (the 2026-11-30 clip ratings):** the guard: "its legs seem to move too much unncessary and looks unnatural"; the
+dodge: the roll is good, "the sword motion from roll to getup doesn't follow". **Measured** with the move sheet against
+main: each foot walks 1.27 m over one guard (the fight hold stands the right foot ahead, `REF_GUARD.feet` the left: the
+guard swapped them and swapped them back); the roll's point whips ~22 m/s at 0.37 - 0.42 s (its keys flip the blade
+from ahead to trailing back-down, 13° a frame against the spine) and again after it (the stance's settle swings the
+blade alone ~160° round his right side while the hand has been home since the 0.12 s cross-fade). **Also found:** a 5 cm
+lift-and-set-down of the rear foot in place at every guard in and out: the foot planner's wanted feet were one module
+array every `HeroAnimator` wrote (the Ash Disciple's too), and a clip switch seeded its cross-fade from the boss's.
+**Changed:** `settle.js`, `?guardFeet=a|b` (the feet stay in the stance he stands in; b the rear foot braces back 14 cm)
+and `?rollRise=a|b` (from the end of the turn the blade keeps its line in his upright frame, lands with the point ahead
+(a) or out at his side (b), and the get-up carries the sword hand with it over 0.28 s). **The owner picked `guardFeet=a`
+and `rollRise=b`** from the films (now the defaults; `today` keeps each as before; the Lab's `gFeet` / `rise` rows). The planner's wanted feet per animator, for everyone. The move sheet
+gained `guardHeld` (the held pose from four sides: a move's `middle: true`). **Verified:** the sheets (numbers in
+ADR-308); the neighbours `run`, `idle`, `hit1_drawCut`, `backstep` filmed against main with today's switches.
+**Next:** the owner's playtest of the picks in game.
+
 ---
 
 ## 2026-11-30 — Shen Hui's and Varr Nihil's left hand on a wrist (`?freeWrist`, ADR-311; a side session of the move sheet)

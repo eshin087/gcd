@@ -105,6 +105,11 @@ const HERO = {
     frame: (c, f) => { if (f === 60) free(c.g, '@block'); },
     done: (c, f) => f > 60 && c.g.player.state !== 'block',
   },
+  guardHeld: {
+    what: 'the guard held 2 s (its PEAK key frame: the middle, the held pose)', dist: 5, max: 3, tail: 0, middle: true,
+    start: (c) => press(c.g, '@block'),
+    done: (c, f) => f >= 120,
+  },
   parry: parry(0.1, 'a parry of the boss\'s first normal / blue blow'),
   perfectParry: parry(0.04, 'a perfect parry (the press 0.04 s before the blow)'),
 };

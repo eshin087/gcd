@@ -306,7 +306,7 @@ export function makePlan(run, mv) {
   else {
     kind = 'motion';
     const moving = win.filter((i) => i > run.pre);
-    contact = /idle/.test(run.move) || !moving.length ? win[Math.floor(win.length / 2)] : argmax(moving, (i) => sp[i].pelvis ?? 0);
+    contact = /idle/.test(run.move) || mv.middle || !moving.length ? win[Math.floor(win.length / 2)] : argmax(moving, (i) => sp[i].pelvis ?? 0);
   }
   // anticipation: the stillest frame of the effector in the second half of the way from the move's (or the
   // focused hit's) start to contact: the coil, the cocked hold of a tell
@@ -360,7 +360,7 @@ export async function captureMove(rig, o) {
   if (subject === 'hero') move = meta.heroAlias?.[move] ?? move;
   if (!(subject === 'hero' ? meta.hero : meta.moves).includes(move)) throw new Error(`'${move}' is not a move of ${subject === 'hero' ? 'the hero' : meta.boss} on ${meta.level}; --list shows them`);
   const spec = { subject, move, dist: dist != null ? Number(dist) : undefined, with: withMove };
-  const mvMeta = await rig.eval(`import('/__moves/moves.js').then((m) => { const d = ${JSON.stringify(subject)} === 'hero' ? m.heroMoves()[${JSON.stringify(move)}] : m.bossMoves(window.__game.dragon)[${JSON.stringify(move)}]; return { what: d.what, focus: d.focus ?? null }; })`);
+  const mvMeta = await rig.eval(`import('/__moves/moves.js').then((m) => { const d = ${JSON.stringify(subject)} === 'hero' ? m.heroMoves()[${JSON.stringify(move)}] : m.bossMoves(window.__game.dragon)[${JSON.stringify(move)}]; return { what: d.what, focus: d.focus ?? null, middle: !!d.middle }; })`);
   const r1 = await rig.eval(`window.__M.take(${JSON.stringify(spec)})`);
   if (!r1.started) throw new Error(`the move did not start (${move}: busy, refused, or no blow to parry)`);
   r1.move = move;
