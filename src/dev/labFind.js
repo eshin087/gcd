@@ -124,14 +124,15 @@ export function shareUrl({ level, show, answer = null, speed = 1, live = true })
 }
 
 export function isLocalHost(h) {
-  return h === 'localhost' || h === '127.0.0.1' || h === '[::1]' || /\.localhost$/.test(h ?? '') || /^192\.168\./.test(h ?? '') || /^10\./.test(h ?? '');
+  return h === 'localhost' || h === '127.0.0.1' || h === '[::1]' || /\.localhost$/.test(h ?? '') || /^192\.168\./.test(h ?? '') || /^10\./.test(h ?? '') || /^172\.(1[6-9]|2\d|3[01])\./.test(h ?? '');
 }
 
 /** Copy text; resolves true when it reached the clipboard. */
 export async function copyText(text) {
   try {
-    await globalThis.navigator?.clipboard?.writeText?.(text);
-    return !!globalThis.navigator?.clipboard?.writeText;
+    if (typeof globalThis.navigator?.clipboard?.writeText !== 'function') throw new Error('no clipboard api');
+    await globalThis.navigator.clipboard.writeText(text);
+    return true;
   } catch {
     // (an http page that is not localhost, or no permission): the old way
     try {

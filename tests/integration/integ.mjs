@@ -4560,6 +4560,11 @@ async function scenarioLab() {
       out(`  lab.find threw: ${err?.message}`);
     }
     assert(ok, 'find: lab.find() runs on the panel');
+    assert(F.isLocalHost('172.20.1.2') && F.isLocalHost('192.168.1.5') && !F.isLocalHost('172.32.0.1') && !F.isLocalHost('thegcd.vercel.app'), 'find: every private LAN range is a dev host');
+    // a stale ?show= changes nothing (not the speed, not the loop)
+    lab._show = F.showRequest('?show=move-removed&speed=0.1');
+    G.tick(DT);
+    assert(lab._show === null && game.debugTimeScale === 1 && lab.training.loop === false, 'a stale ?show= leaves the speed and the loop alone');
     // a shared link plays its situation once a boss stands
     const ab = d.debug.abilities?.()?.[0]?.name;
     lab._show = F.showRequest(`?show=move-${ab}&answer=block`);

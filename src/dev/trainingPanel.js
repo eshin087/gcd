@@ -374,6 +374,8 @@ export class TrainingPanel {
   }
 
   _play() {
+    // (a row the search hides is not on screen: Enter on "nothing matches" plays nothing)
+    if (!this._visible(this.sel)) return;
     const s = this.items?.[this.sel];
     if (s) this.T.run(s.id);
   }

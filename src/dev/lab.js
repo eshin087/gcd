@@ -944,13 +944,16 @@ export class Lab {
     if (!want || !this.target?.debug) return;
     this._show = null;
     const T = this.training;
-    if (typeof want.answer === 'string' && want.answer) T.moveAnswer = want.answer;
-    T.loop = want.loop;
-    if (want.speed !== 1) this.setTimeScale(want.speed);
-    if (!T.run(want.show)) {
+    // (resolved first: a stale id, or another boss's, must not leave the speed or the loop changed)
+    const sit = T.find(want.show);
+    if (!sit) {
       console.warn(`[lab] ?show=${want.show}: no such situation for this boss`);
       return;
     }
+    if (typeof want.answer === 'string' && want.answer) T.moveAnswer = want.answer;
+    T.loop = want.loop;
+    if (want.speed !== 1) this.setTimeScale(want.speed);
+    T.run(sit);
     this.trainingPanel.watching = true; // the banner tells the watcher how to open the menu
     this.trainingPanel.ensureBuilt?.();
     this.trainingPanel.refresh?.();
