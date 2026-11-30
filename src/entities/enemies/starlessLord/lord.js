@@ -6,6 +6,7 @@ import { DIM } from '../../player/model.js';
 import { Duelist } from '../duelist/duelist.js';
 import { DuelBrain } from '../duelist/brain.js';
 import { perPhase } from '../duelist/realise.js';
+import { freeWristMode } from '../duelist/freeWrist.js';
 import { LORD_LOADOUT, SABER, buildOffSaber } from './gear.js';
 import { formPoses, glidePose } from './poses.js';
 import { MOVES, MOVE_NAMES, CLIP, CLIPS_BY_FORM, clipsOf, TRANSITIONS, COUNTERS, STREAKS, realise, formOn } from './moves.js';
@@ -106,7 +107,8 @@ export const LORD_KIT = Object.freeze({
   motion: () => (lookOf('lordMotion', '0') === '0' ? null : formOn() ? TUNING.formMotion : TUNING.motion),
   // (ADR-251's form: a planted foot its clip lifts eases off its spot, as Shen Hui's does (ADR-250), so the
   // step keyed into a cut leaves where the foot stood instead of jumping to the key)
-  animOpts: Object.freeze({ liftEase: () => (formOn() ? TUNING.formMotion.liftEase : 0) }),
+  // (his free hand on a wrist: duelist/freeWrist.js, ADR-311, `?freeWrist=`)
+  animOpts: Object.freeze({ liftEase: () => (formOn() ? TUNING.formMotion.liftEase : 0), freeWrist: freeWristMode }),
 });
 
 /** His mind: the duelist's, with each form's own reaction clips. */

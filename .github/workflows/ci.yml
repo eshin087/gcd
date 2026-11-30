@@ -6,12 +6,12 @@ name: CI
 #
 # The tests run as four parallel jobs, each on its own runner (`tests/run.mjs --shard I/4` deals every
 # task to one of them); share 1 also builds the release file and the store build (ADR-153, ADR-310,
-# ADR-311). `test-and-build` waits for them all and is the one result branch protection reads. A PR that
+# ADR-313). `test-and-build` waits for them all and is the one result branch protection reads. A PR that
 # only changes docs (docs/, *.md, .claude/) skips the tests and the build, and `test-and-build` passes
 # at once.
 #
 # A DRAFT PR runs nothing but the gate, which fails with a note: push to a draft as often as you like,
-# and mark it ready (`gh pr ready <n>`) for the full run (ADR-311). The gate fails rather than skips on
+# and mark it ready (`gh pr ready <n>`) for the full run (ADR-313). The gate fails rather than skips on
 # a draft because a skipped required check counts as passed, and auto-merge (set when a draft is made
 # ready) could act on that before the ready run's own gate exists.
 on:

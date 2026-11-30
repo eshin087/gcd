@@ -5,7 +5,7 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
-## 2026-11-29 — CI and the cost of going private; drafts run nothing (ADR-311)
+## 2026-11-29 — CI and the cost of going private; drafts run nothing (ADR-313)
 
 **Owner:** worried about the game being copied before launch; asked what CI/CD runs on a push, the current
 numbers, what going private changes and costs, and what to change. Then "Yes, open PR" for the low-risk savings.
@@ -21,6 +21,25 @@ are expected, `gh pr ready` once.
 
 ---
 
+## 2026-11-30 — Shen Hui's and Varr Nihil's left hand on a wrist (`?freeWrist`, ADR-311; a side session of the move sheet)
+
+**Owner (ratings, 2026-11-30):** Shen Hui's Plum Thrust and walk and Varr Nihil's Starless Lunge good, but "the left
+hand anatomy is wrong and clipping through the chest". **Measured:** the move sheet's films; close renders of the
+plain geometry from six sides (a scratch probe on the sheet's page hooks); the hand's vertices against the ribs'
+outline every frame of every move of Shen Hui, the Lord, Lu Wusheng and Xin Yi. **Causes (shared):** the loose hand
+built on the forearm joint (no wrist: the duelists skip `_wristL`), and the walk's free arm lerped straight past the
+shoulder from the run's swing to the raised guard (12 frames with the hand up to 6.6 cm in his flank, then 0.36 m to
+his face in one frame). The Plum Thrust and the Lunge put no hand vertex in the ribs: at the coil the forearm lies
+across the front of the chest, drawn over it from the game camera (the pose; open, for the owner).
+**Changed (behind `?freeWrist=0|a|b`, PENDING, `0` until the owner picks):** the hand on `arms.L.wrist`
+(`duelist/freeWrist.js` `hangFreeHand`), `HeroAnimator` `opts.freeWrist` → `_bossWrist` (fingertips out of the ribs
+and hips; `b` cocks a raised hand toward the foe), `duelLoco`'s `arcHand` + `freeArmK` (round the shoulder, at an
+arm's pace). Walk after: 0 frames in the body, the largest wrist jump 0.11 m a frame.
+**Verified:** the move sheet's before / after against `origin/main` (`--base`, `--query freeWrist=b`) of the three
+moves; close renders at the key frames, options 0 / a / b; duel and lord suites (below). The walk's four-sides pass
+of `sheet.mjs` hung (pass 3 never wrote a side view, 15 min): filmed with `--no-sides`, the sides by the probe.
+**Next:** the owner's pick; the coil's pose if that was the plum thrust's "clipping"; Lu Wusheng's scabbard hand and
+Xin Yi's (measured, not named).
 ## 2026-11-29 — A security review: the site's headers, the page's policy, the build's notices (ADR-310)
 
 **Owner:** a security review of the game before it is sold, a PR for what it finds, and what protects the code.
