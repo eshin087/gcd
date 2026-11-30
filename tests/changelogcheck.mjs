@@ -5,7 +5,7 @@
 // - The fragments (changes/, docs/devlog/, docs/adr/, docs/roadmap/) are well formed; a change's WHAT'S
 //   NEW notes follow the same rules as the entries written in changelog.js.
 // - The big files are closed: no new entry in DEVLOG.md, DECISIONS.md, CHANGELOG.md [Unreleased],
-//   changelog.js LATEST, no new ROADMAP.md section; no ADR number past ADR-321; every ADR-<slug> cited
+//   changelog.js LATEST, no new ROADMAP.md section; no ADR number past ADR-325; every ADR-<slug> cited
 //   is a file in docs/adr/.
 // Usage: node tests/changelogcheck.mjs <repo root>
 import { readFileSync } from 'node:fs';

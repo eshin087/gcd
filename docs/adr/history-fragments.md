@@ -23,7 +23,7 @@
     version's heading). The hand-kept line is gone.
   - **ADR ids:** a new ADR is `ADR-<slug>`, its file `docs/adr/<slug>.md`. A name cannot be claimed
     twice without git seeing it (two PRs adding the same file conflict), and `changelogcheck` fails on
-    an ADR number past 321 anywhere and on a cited `ADR-<slug>` with no file. ADR-001 – ADR-321 stay
+    an ADR number past 325 anywhere and on a cited `ADR-<slug>` with no file. ADR-001 – ADR-325 stay
     where they are and keep their numbers (code and docs cite them). Turned down: numbers kept and
     checked for uniqueness by a test (the up-to-date rule would catch a clash before the merge, but
     every agent picks the next free number, so clashes would stay routine and each one is a rename
@@ -31,7 +31,7 @@
     number); a bot that numbers at merge (more machinery for a label).
   - **The big files are closed, not moved.** Their entries stay; `changelogcheck` fails if one gets a
     new entry at the top (DEVLOG.md, CHANGELOG.md [Unreleased], changelog.js LATEST: the top entry must
-    stay the one it was at the close), an ADR number past 321, or a new `## ` section in ROADMAP.md (114
+    stay the one it was at the close), an ADR number past 325, or a new `## ` section in ROADMAP.md (114
     at the close), and says where the entry goes. Moving 18 000 lines of DEVLOG and DECISIONS into files
     would conflict with every PR open against them, for no gain in conflicts after.
   - **The ROADMAP's boxes stay** in place: ticking one edits one existing line, and two PRs rarely tick

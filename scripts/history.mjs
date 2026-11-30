@@ -40,11 +40,11 @@ export const WHATS_NEW_PATH = '/src/ui/whatsNew.gen.js';
  * entry of each stays this one until a release moves [Unreleased] / LATEST under a version.
  */
 export const CLOSED = {
-  adrMax: 321,
-  devlogTop: "## 2026-11-29 — Three stage block-outs for the False Saint's fight (prototype; `level/saint-stage-proto`)",
-  changelogTop: 'The Nave of Glass: the False Saint in a cathedral that breaks',
-  whatsNewTop: 'The Nave of Glass: the False Saint in a cathedral that breaks',
-  roadmapSections: 114,
+  adrMax: 325,
+  devlogTop: '## 2026-11-30 — Keep moving: a bot updates the waiting PRs one at a time (`claude/awesome-villani-a68a7f`, ADR-325)',
+  changelogTop: "gcd's sword turns to crystal",
+  whatsNewTop: 'gcd plays with his sword and his fairy while he waits',
+  roadmapSections: 116,
 };
 
 /** The line CHANGELOG.md → [Unreleased] opens with: where the new pieces are (no hand-kept count). */

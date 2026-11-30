@@ -266,7 +266,7 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
      (`npm run history -- changelog` computes it);
   3. for a significant design choice, `docs/adr/<slug>.md`, first line `## ADR-<slug> — <title>
      (<date>)`, then Context / Decision / Consequences, cited in code and docs as `ADR-<slug>`. The
-     numbers stopped at ADR-321: never claim a new number (`npm test` fails on one), and never renumber
+     numbers stopped at ADR-325: never claim a new number (`npm test` fails on one), and never renumber
      an old one;
   4. for a new ROADMAP section (a milestone, follow-ups left open), `docs/roadmap/<YYYY-MM-DD>-<slug>.md`
      (a `## ` heading and the checklist, no milestone number); ticking a box that already exists, in

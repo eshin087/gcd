@@ -38,7 +38,7 @@ is a draft. So:
   behind a URL parameter and a Lab row, today's behaviour as the default, so the owner can compare.
 - History is one new file per entry (ADR-history-fragments; CLAUDE.md "Keep history"):
   `docs/devlog/<date>-<slug>.md`, `changes/<date>-<slug>.md` (CHANGELOG headline + `## What's new`),
-  `docs/adr/<slug>.md` cited as `ADR-<slug>` (never a new ADR number: they stop at ADR-321),
+  `docs/adr/<slug>.md` cited as `ADR-<slug>` (never a new ADR number: they stop at ADR-325),
   `docs/roadmap/<date>-<slug>.md`. Do not add entries to DEVLOG.md, DECISIONS.md, CHANGELOG.md,
   src/ui/changelog.js or new ROADMAP.md sections: `npm test` fails on it.
 
