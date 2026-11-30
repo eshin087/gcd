@@ -4541,6 +4541,35 @@ async function scenarioLab() {
   G.input.tap('Backquote');
   run(G, 1, { passive: true });
   assert(lab.open === false && !!cls('lab-badge'), 'backquote closes the panel; badge shows the active cheat');
+  // the search and the share links (labFind.js, ADR-lab-find)
+  {
+    const F = await import(pathToFileURL(`${ROOT}/src/dev/labFind.js`).href);
+    const s = { id: 'move-tail', cat: 'BOSS MOVES', name: 'Tail Sweep', desc: 'a wide sweep', move: 'tail', tell: 'red' };
+    assert(F.situationHits(s, 'sweep TAIL') && F.situationHits(s, '') && !F.situationHits(s, 'tail parry'), 'find: every word must match, any order, any case');
+    const q = F.showRequest('?level=fox&show=move-twinPearl&answer=perfect&speed=0.5');
+    assert(q?.show === 'move-twinPearl' && q.answer === 'perfect' && q.speed === 0.5 && q.loop && F.showRequest('?level=fox') === null && F.showRequest('?show=x&speed=99').speed === 1, 'find: ?show= is read (answer, speed clamped)');
+    const u = new URL(F.shareUrl({ level: 'fox', show: 'move-twinPearl', answer: 'parry', speed: 0.25, live: false }));
+    assert(u.searchParams.get('show') === 'move-twinPearl' && u.searchParams.get('level') === 'fox' && u.searchParams.get('speed') === '0.25' && !u.searchParams.has('lab') && !u.searchParams.has('training'), `find: the share link (${u.search})`);
+    assert(F.isTyping({ target: { tagName: 'INPUT', type: 'search' } }) && !F.isTyping({ target: { tagName: 'INPUT', type: 'range' } }) && !F.isTyping({ target: null }), 'find: a text box is typing, a slider is not');
+    let ok = true;
+    try {
+      lab.find('stagger');
+      lab.find('');
+    } catch (err) {
+      ok = false;
+      out(`  lab.find threw: ${err?.message}`);
+    }
+    assert(ok, 'find: lab.find() runs on the panel');
+    // a shared link plays its situation once a boss stands
+    const ab = d.debug.abilities?.()?.[0]?.name;
+    lab._show = F.showRequest(`?show=move-${ab}&answer=block`);
+    G.tick(DT);
+    assert(lab.training.cur?.id === `move-${ab}` && lab.training.moveAnswer === 'block' && lab.training.loop === true && lab._show === null, `?show=move-${ab} runs the situation looped (${lab.training.cur?.id})`);
+    lab.training.stop();
+    lab.training.loop = false;
+    lab.training.moveAnswer = 'parry';
+    flow.debug.toState('explore');
+  }
   return G;
 }
 
