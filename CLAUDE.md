@@ -66,6 +66,7 @@ npm run perf     # what a frame costs on THIS machine's GPU: draw calls / triang
 npm run build    # single-file dist/index.html (what Vercel serves)
 npm run build:store  # the build that is sold: no Lab, no ?tech=, no console aids (STORE_BUILD; ADR-310)
 npm run hero-parts  # regenerate src/entities/player/heroParts.js (needs Blender 4.2+; ADR-037)
+node scripts/keep-moving.mjs --dry  # which waiting PR the Keep moving bot would update next, and why (reads only; ADR-325)
 ```
 Levels: `?level=ash` loads the Ashfall Courtyard, `?level=starless` the Obsidian Throne, `?level=ring` the Skybreak Ring, `?level=fox` the Foxfire Terrace, `?level=grove` the Windless Grove (`?tech=draw`: One Breath without the kill), `?level=code` the Hall of Falling Script (`?tech=lean`: the Long Second without the kill), `?level=city` Halcyon Plaza, `?level=veil` the Veiled Crossing, `?level=foundry` the Last Foundry (default:
 Cinderwood); the title screen and the Lab pick one too. The hero's idles and guard after the owner's reference footage (ADR-207): `?idles=new|old`
