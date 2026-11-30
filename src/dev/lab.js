@@ -57,6 +57,7 @@ import { RUN_ARM_IDS, RUN_ARM_NAMES, runArmMode, setRunArm } from '../entities/p
 import { RUN_SWORD_IDS, RUN_SWORD_NAMES, runSwordMode, setRunSword } from '../entities/player/runSword.js';
 import { HAND_LOOK_IDS, HAND_LOOK_NAMES, handLook } from '../entities/player/gear/handLook.js';
 import { buildLooks } from './labLooks.js';
+import { filterLab, isTyping, keepKeys, shareUrl, copyText, showRequest, isLocalHost } from './labFind.js';
 import { lookOf, setLook } from '../entities/enemies/duelist/lookSwitch.js';
 import { LIFE, setLife, setLifeK } from '../world/life/lifeSwitch.js';
 
@@ -153,6 +154,11 @@ export class Lab {
     this._hadNext = false;
     this._postUpdated = false;
     this._errors = 0;
+    // the search, the pins and the recents (labFind.js, ADR-lab-find)
+    if (!Array.isArray(this.prefs.pins)) this.prefs.pins = [];
+    if (!Array.isArray(this.prefs.recent)) this.prefs.recent = [];
+    this._query = '';
+    this._show = showRequest(); // ?show=: a shared clip to play once a boss stands (_showFromUrl)
 
     this._onKey = (e) => {
       try {
@@ -341,6 +347,7 @@ export class Lab {
       this.viewer.pinAim(); // before the player reads game.mouseGround
       this.trainer.trackInput();
       if (this.loop.on) this._tickLoop();
+      if (this._show) this._showFromUrl();
       this.training.update(rdt);
     } catch (err) {
       this._fail('tick', err);
@@ -695,12 +702,29 @@ export class Lab {
 
   _key(e) {
     const code = e?.code;
+    if (isTyping(e)) {
+      // a text box (the search) keeps its keys; only F1 still toggles
+      if (code === 'F1') {
+        e.preventDefault?.();
+        if (!e.repeat) this.toggle();
+      }
+      return;
+    }
     if (code === 'F1' || code === 'Backquote') {
       e.preventDefault?.();
       if (!e.repeat) this.toggle();
       return;
     }
     if (!this.open || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (code === 'Slash' && this.ui.find) {
+      // `/`: into the search
+      e.preventDefault?.();
+      e.stopPropagation?.();
+      this.root?.scrollTo?.(0, 0);
+      this.ui.find.focus?.();
+      this.ui.find.select?.();
+      return;
+    }
     const m = LAB_KEY.exec(code ?? '');
     if (!m) return;
     e.stopPropagation?.(); // a Lab key while open: not a game key (repeats included)
@@ -757,9 +781,10 @@ export class Lab {
       const head = el('div', 'lab-head', null, root);
       el('span', 'lab-title', 'LAB', head);
       button(head, 'TRAINING', () => this.trainingPanel.toggle(), 'lab-trn').title = 'every situation, one click each (F4)';
-      el('span', 'lab-hint', 'F1 / ` toggle · 1-9 abilities · [ ] time', head);
+      el('span', 'lab-hint', 'F1 · / find', head);
       button(head, '×', () => this.setOpen(false), 'lab-close').title = 'close the Lab (F1)';
       this.ui.status = el('div', 'lab-status', 'ready', root);
+      this._buildFind(root);
 
       this._buildLevel(root);
       this._buildOutfit(root);
@@ -772,12 +797,166 @@ export class Lab {
       this._buildStates(root);
       this._buildView(root);
       this._buildReadout(root);
+      this._syncStrips(); // (the pins and recents point at buttons built just now)
     } catch (err) {
       console.error('[lab] build failed', err);
       this.root?.remove?.();
       this.root = null;
       this.ui = {};
     }
+  }
+
+  // ---------------------------------------------------------------- find, pins, recents (labFind.js)
+  /** The search row, then the pinned and recent strips; the panel's clicks feed the recents. */
+  _buildFind(root) {
+    const row = el('div', 'lab-find', null, root);
+    const q = el('input', 'lab-find-q', null, row);
+    q.type = 'search';
+    q.placeholder = 'find a move, a switch, a section…  ( / )';
+    q.spellcheck = false;
+    q.autocomplete = 'off';
+    keepKeys(q);
+    this.ui.find = q;
+    q.addEventListener('input', () => this.find(q.value));
+    q.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault?.();
+        const b = this.root?.querySelector?.('.lab-find-first');
+        if (b) {
+          const name = b.textContent;
+          b.click();
+          this._status(`ran: ${name}`, 'ok');
+        }
+        else this._status(`nothing matches "${q.value}"`, 'warn');
+      } else if (e.key === 'Escape') {
+        e.preventDefault?.();
+        if (q.value) {
+          q.value = '';
+          this.find('');
+        } else q.blur?.();
+      }
+    });
+    const all = (closed) => {
+      for (const sec of this.root?.querySelectorAll?.('.lab-sec') ?? []) {
+        sec._labSet?.(closed);
+        if (sec.dataset?.key) this.prefs.collapsed[sec.dataset.key] = closed;
+      }
+      this._savePrefs();
+    };
+    button(row, '−', () => all(true), 'lab-find-b').title = 'close every section';
+    button(row, '+', () => all(false), 'lab-find-b').title = 'open every section';
+    this.ui.pinRow = el('div', 'lab-strip lab-hidden', null, root);
+    this.ui.recentRow = el('div', 'lab-strip lab-hidden', null, root);
+    // every Lab button pressed (not the strips' own, not the header's) goes to the recents; a right
+    // click (a long press on a phone) pins it
+    root.addEventListener('click', (e) => this._remember(e.target, false));
+    root.addEventListener('contextmenu', (e) => this._remember(e.target, true));
+  }
+
+  /** Filter the panel (labFind.js filterLab); the empty query puts it back. Returns the first match's label. */
+  find(query) {
+    this._query = String(query ?? '');
+    if (!this.root) return null;
+    if (this.ui.find && this.ui.find.value !== this._query) this.ui.find.value = this._query;
+    const first = filterLab(this.root, this._query);
+    setClass(this.root, 'lab-finding', !!this._query.trim());
+    if (this._query.trim()) this._status(first ? `Enter: ${first.textContent}` : `nothing matches "${this._query}"`, first ? 'ok' : 'warn');
+    else this._status('ready');
+    return first?.textContent ?? null;
+  }
+
+  /** A button's address in the panel: its section and its tooltip (stable when its text changes). */
+  _addr(b) {
+    const sec = b?.closest?.('.lab-sec');
+    const key = sec?.dataset?.key;
+    if (!key) return null;
+    return { sec: key, id: b.title || b.textContent, label: b.textContent };
+  }
+
+  _remember(target, pin) {
+    const b = target?.closest?.('.lab-btn');
+    if (!b || b.closest('.lab-strip') || b.closest('.lab-find')) return;
+    const a = this._addr(b);
+    if (!a) return;
+    const same = (x) => x.sec === a.sec && x.id === a.id;
+    if (pin) {
+      const i = this.prefs.pins.findIndex(same);
+      if (i >= 0) this.prefs.pins.splice(i, 1);
+      else this.prefs.pins.push(a);
+      this.prefs.pins = this.prefs.pins.slice(-12);
+      this._status(i >= 0 ? `unpinned ${a.label}` : `pinned ${a.label} (right-click it again to unpin)`, 'ok');
+    } else {
+      this.prefs.recent = [a, ...this.prefs.recent.filter((x) => !same(x))].slice(0, 6);
+    }
+    this._savePrefs();
+    this._syncStrips();
+  }
+
+  /** The live button an address points at (null: not on this level). */
+  _resolve(a) {
+    for (const sec of this.root?.querySelectorAll?.('.lab-sec') ?? []) {
+      if (sec.dataset?.key !== a?.sec) continue;
+      for (const b of sec.querySelectorAll('.lab-btn')) if ((b.title || b.textContent) === a.id) return b;
+    }
+    return null;
+  }
+
+  _syncStrips() {
+    const fill = (host, label, list, cls) => {
+      if (!host) return;
+      host.textContent = '';
+      const live = list.map((a) => ({ a, b: this._resolve(a) })).filter((x) => x.b);
+      setClass(host, 'lab-hidden', !live.length);
+      if (!live.length) return;
+      el('span', 'lab-lbl', label, host);
+      for (const { a, b } of live) {
+        const s = button(host, b.textContent || a.label, () => {
+          b.click();
+          this._syncStrips(); // (a toggle's text changed)
+        }, `lab-strip-b ${cls}`.trim());
+        s.title = `${a.sec.toUpperCase()} · ${a.id}`;
+      }
+    };
+    fill(this.ui.pinRow, '★', this.prefs.pins, 'pin');
+    fill(this.ui.recentRow, 'recent', this.prefs.recent, '');
+  }
+
+  /** A link that shows ability `name` (BOSS MOVES' situation `move-<name>`), copied. */
+  async share(name = this.selected) {
+    if (!name) {
+      this._status('share: pick an ability first (click it)', 'warn');
+      return null;
+    }
+    const url = shareUrl({ level: this.game.level?.id, show: `move-${name}`, answer: this.training.moveAnswer, speed: finite(this.game.debugTimeScale, 1) || 1 });
+    if (this.ui.shareOut) {
+      this.ui.shareOut.value = url;
+      setClass(this.ui.shareOut, 'lab-hidden', false);
+    }
+    const ok = await copyText(url);
+    const live = isLocalHost(globalThis.location?.hostname) ? ' (the live site: the move must be on main)' : '';
+    this._status(ok ? `link copied: ${name}${live}` : 'copy the link below', ok ? 'ok' : 'warn');
+    return url;
+  }
+
+  /** `?show=<situation>`: once a boss stands, the situation plays (looped), every panel closed. */
+  _showFromUrl() {
+    const want = this._show;
+    if (!want || !this.target?.debug) return;
+    this._show = null;
+    const T = this.training;
+    // (resolved first: a stale id, or another boss's, must not leave the speed or the loop changed)
+    const sit = T.find(want.show);
+    if (!sit) {
+      this._status(`?show=${want.show}: no such situation for this boss`, 'warn'); // (not console.warn: the suites count those)
+      return;
+    }
+    if (typeof want.answer === 'string' && want.answer) T.moveAnswer = want.answer;
+    T.loop = want.loop;
+    if (want.speed !== 1) this.setTimeScale(want.speed);
+    T.run(sit);
+    this.trainingPanel.watching = true; // the banner tells the watcher how to open the menu
+    this.trainingPanel.ensureBuilt?.();
+    this.trainingPanel.refresh?.();
   }
 
   _section(root, key, title) {
@@ -1009,6 +1188,10 @@ export class Lab {
       this._abSig = '';
       this._syncAbilities();
     }).title = 're-read dragon.debug.abilities()';
+    button(row2, 'share', () => this.share(), 'lab-share').title = 'copy a link that plays the selected ability (looped, answered with the Training answer, at this speed)';
+    this.ui.shareOut = keepKeys(el('input', 'lab-share-out lab-hidden', null, body));
+    this.ui.shareOut.readOnly = true;
+    this.ui.shareOut.addEventListener('focus', () => this.ui.shareOut.select?.());
     el('div', 'lab-note', 'click = trigger + select for Loop · chip = tell (white / blue parry / red dodge)', body);
   }
 
@@ -2048,6 +2231,8 @@ export class Lab {
       this._abButtons.push({ name: a.name, el: b });
     });
     this._markSelected();
+    if (this._query.trim()) this.find(this._query);
+    this._syncStrips();
   }
 
   _markSelected() {

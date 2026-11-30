@@ -229,6 +229,25 @@ html.gcd-touch .lab-hint { display: none; }
   .lab-hint { display: none; }
   html.gcd-touch .lab-root { left: 6px; top: 86px; max-height: calc(100% - 92px); }
 }
+/* the search, the pins and the recents (labFind.js, ADR-lab-find) */
+.lab-find { display: flex; gap: 4px; padding: 5px 8px; border-bottom: 1px solid var(--lab-line); position: sticky; top: 0; z-index: 2; background: rgba(6, 9, 14, 0.96); }
+.lab-find-q, .lab-share-out {
+  flex: 1; min-width: 0; padding: 3px 6px; font: inherit; font-size: 11px; color: var(--lab-ink);
+  background: rgba(0, 0, 0, 0.4); border: 1px solid var(--lab-line); border-radius: 2px; outline: none;
+  user-select: text; -webkit-user-select: text;
+}
+.lab-find-q:focus { border-color: var(--lab-ember); box-shadow: 0 0 6px rgba(255, 138, 61, 0.3); }
+.lab-find .lab-find-b { flex: 0 0 22px; padding: 0; }
+.lab-share-out { display: block; width: 100%; margin-top: 4px; font-size: 10px; color: var(--lab-mid); }
+.lab-share-out.lab-hidden { display: none; }
+.lab-strip { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; padding: 4px 8px; border-bottom: 1px solid var(--lab-line); }
+.lab-strip.lab-hidden { display: none; }
+.lab-strip .lab-lbl { color: var(--lab-dim); font-size: 9px; margin-right: 2px; }
+.lab-strip .lab-strip-b { flex: 0 1 auto; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 6px; font-size: 10px; }
+.lab-strip .lab-strip-b.pin { border-color: rgba(232, 193, 112, 0.55); color: var(--lab-mid); }
+.lab-find-hide { display: none !important; }
+.lab-root .lab-sec.lab-find-open .lab-sec-b { display: block; }
+.lab-btn.lab-find-first { border-color: var(--lab-ember); box-shadow: 0 0 0 1px var(--lab-ember) inset; }
 `;
 
 const styleId = 'gcd-lab-style'; // (not an UPPER_CASE const: the glyph check reads those as glyph strings)
