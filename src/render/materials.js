@@ -186,6 +186,10 @@ function surfaceFeatures(o, cell) {
     uniforms.uArtRim = { value: h.rim ?? 1 };
     uniforms.uArtGlowK = { value: h.glow ?? 0 };
     uniforms.uArtSub = { value: h.sub ?? 0 }; // shade of a fold field's shadow side (model.js foldLines)
+    // cloth shaded as a surface (`shade` [flat, key, ridge], default [0, 1, 0]: as before): x flat light added to
+    // uArtHeroLight.x (the cloth's plane shows on every side, not only where the key light falls), y the key light's
+    // share, z a fold field's lit side lifted by this much (a broad highlight on the ridge, away from its line)
+    uniforms.uArtShade = { value: new THREE.Vector3(...(h.shade ?? [0, 1, 0])) };
     uniforms.uArtOwn = { value: 0 }; // 1: this material keeps its own fill under the bosses' print (uBossPrint: no shared tone, no pale hem, no falloff); 0.5: the print without its pale hem (Halcyon's ?halRef cape, ADR-289)
     uniforms.uArtPart = { value: part * 2 };
     // cloth folds: [bands per metre across aGUV x (rad), depth 0..1, wander down aGUV y]
@@ -596,6 +600,7 @@ export function createSurfaceGlyphMaterial(U, o = {}) {
       uniform float uArtRim;
       uniform float uArtGlowK;
       uniform float uArtSub;
+      uniform vec3 uArtShade;
       uniform float uArtOwn;
       uniform float uArtPart;
       uniform vec4 uBossPrint;
@@ -1026,7 +1031,7 @@ export function createSurfaceGlyphMaterial(U, o = {}) {
           }
         }
 #endif
-        vec3 fillC = artFill * (uArtHeroLight.x + uArtHeroLight.y * kn + L * uArtHeroLight.z);
+        vec3 fillC = artFill * (uArtHeroLight.x + uArtShade.x + uArtHeroLight.y * uArtShade.y * kn + L * uArtHeroLight.z);
 #ifndef SG_HERO_SELF
         // shaded like the hero (ADR-220, uBossHero.x; a boss's cloth / hair / plate only): his own colours
         // and brightness where the key light (upper left) catches him and on his shoulders, falling off
@@ -1053,6 +1058,8 @@ export function createSurfaceGlyphMaterial(U, o = {}) {
         // drawn folds (model.js foldLines): the valley side of a fold field's ink line falls in shadow;
         // a plain sub-piece (aPart exactly 1) is left alone
         fillC *= 1.0 - uArtSub * smoothstep(0.5, 0.8, vPart) * step(vPart, 0.95);
+        // ... and its lit side a broad ridge (uArtShade.z; 0 for every material that does not ask)
+        fillC *= 1.0 + uArtShade.z * (1.0 - smoothstep(0.08, 0.42, vPart));
         // glints from a light well off the view axis (upper left), only where the surface curves
         // (normal change per metre: domes, rims, cylinders): the reference's streaks of white on
         // the armour, never a whole flat plate lit up

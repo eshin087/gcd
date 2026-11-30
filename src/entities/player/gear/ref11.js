@@ -102,11 +102,17 @@ export const REF11_FIT_ON = (() => {
 // the folds shallower on the outside of the elbow / knee, deeper inside the bend, and the last one gathered over the
 // bracer / the boot's cuff. REF11_CLOTH: per tube the radii over the limb's at its two ends [r0, r1], `folds`, their
 // depth `amp`, `bulge`, and `end` (the radius it is tucked to over the plate, over the plate's own).
+// (the silhouette and cloth target, the owner: "replace rounded sleeve bulges with moderately loose fabric and broad
+// overlapping angular folds"; "naturally draped loose trousers, knee folds, and gathers above boots": the folds had
+// been rings of round rolls, an arm of stacked tyres. Now each tube hangs a little loose and straight, its folds
+// DIAGONAL (`twist` of them start round the limb: a helix) and ANGULAR (a flat rise to an edge, `skew` of the way
+// down a fold, and a short tuck under it), each one fading round the limb; `rows` down it. The shin's are the
+// gathers over the boot: rounder, nearly level, the cloth bloused out over the cuff (`bulge`).)
 export const REF11_CLOTH = {
-  upper: { r: [0.008, 0.014], folds: 3, amp: 0.012, cols: 10 },
-  fore: { r: [0.014, 0.02], folds: 2, amp: 0.011, cols: 10, end: 0.012 },
-  thigh: { r: [0.03, 0.03], folds: 3, amp: 0.014, bulge: 0.012, cols: 12 },
-  shin: { r: [0.03, 0.018], folds: 2, amp: 0.014, cols: 12, end: -0.004 },
+  upper: { r: [0.012, 0.02], folds: 2, twist: 2, amp: 0.014, skew: 0.72, cols: 12, rows: 10 },
+  fore: { r: [0.02, 0.024], folds: 1, twist: 1, amp: 0.012, skew: 0.66, cols: 12, rows: 6, end: 0.012 },
+  thigh: { r: [0.02, 0.04], folds: 2, twist: 2, amp: 0.017, skew: 0.74, bulge: 0.004, cols: 12, rows: 10 },
+  shin: { r: [0.04, 0.034], folds: 2, twist: 1, amp: 0.012, skew: 0.6, round: true, bulge: 0.011, bulgeP: 1.4, cols: 12, rows: 8, end: -0.004 },
 };
 export const REF11_FIT = {
   sleeve: REF11_FIT_ON
@@ -115,8 +121,13 @@ export const REF11_FIT = {
   cowl: REF11_FIT_ON ? [{ rx: 0.205, rz: 0.15, cz: -0.014 }, { rx: 0.172, rz: 0.146, cz: -0.01 }] : null,
   // (the cloak broad again below the fitted mantle: "match option A's broad, continuous silhouette and substantial
   // drape. Keep the shoulder mantle fitted close to the upper back, then widen the fabric below it")
-  side: REF11_FIT_ON ? [0.2, 0.34, 0.48] : [0.2, 0.3, 0.38],
-  mid: REF11_FIT_ON ? [0.26, 0.46, 0.62] : [0.26, 0.42, 0.56],
+  // (the silhouette target: "restore A's broad continuous drape ... Keep it wide and substantial without inflating the
+  // shoulders": wider again toward the hem, and its lower half held out from the upper's line (`flare`, rad, the middle's
+  // and the sides': an A from the hips down, the upper back fitted); a few BROAD folds (`foldW` m each at the hem; they
+  // were 11 cm pleats, fifteen strips across his back, narrower than one of his letters at the game camera) and deeper)
+  side: REF11_FIT_ON ? [0.2, 0.4, 0.64] : [0.2, 0.3, 0.38],
+  mid: REF11_FIT_ON ? [0.26, 0.5, 0.76] : [0.26, 0.42, 0.56],
+  flare: [0.1, 0.2], foldW: 0.2, foldK: 1.2, foldUp: 1.0, pleat: 0.9, rag: 0.03,
   // (the sleeves in the tunic's cloth, not the cloak's: another ink part, so the art pass draws a line round the arm
   // where it lies on the cloak and it reads apart from it)
   cloth: REF11_FIT_ON ? 'shirt' : 'coat',
@@ -193,6 +204,42 @@ REF11_HOOD.forEach((r, i) => {
   r.rz *= k;
   r.gap *= k;
 });
+// THE COMPACT HOOD (the owner, 2026-11-30, the sheet "SILHOUETTE & CLOTH TARGET", its "HOOD PROFILE (TARGET)": "shorten
+// the tall, smooth shape into the reference's compact ruffled hood, with a forward brim, folded back, hidden face, and
+// small blond fringe"; the sheet: "short, ruffled hood; modest forward brim; compressed, angular folds at back; head
+// sized naturally"). Measured: the hood ran as one smooth cone from a cowl 0.41 m across on the shoulders (1.46 m) to
+// its tip (1.82 m), 36 cm of cloth with no neck in it, the brow 4.7 cm before the skull. Its own rings now (head
+// space, as they are: no slimming on top): tucked in at the neck inside the mantle's top (the head and the shoulders
+// two shapes with a neck between), full round the back of the skull where the cloth gathers, the brow reaching 6.5 cm
+// before the skull over the opening, the crown low. REF11_HOOD_RUFF: the cloth gathered at the back in three folds
+// stacked up from the nape (`rows`: [height, its part in a fold: 1 a fold's edge, standing `amp` m out; below 0 the
+// tuck under an edge; between, the cloth running back in above it]), each along a row of the hood's mesh so its
+// edge is a clean line with its shadow under it; all of a fold at the back, `back` of it at the sides, none within
+// `rim` rad of the opening (the brim's edge stays clean) or over the crown.
+export const REF11_HOOD_RUFF = {
+  amp: 0.02, rim: [0.6, 1.2], back: 0.2, zig: 0.013,
+  rows: [[-0.05, 0], [-0.028, 0.85], [0.006, 0.25], [0.03, -0.45], [0.046, 1], [0.08, 0.3], [0.1, -0.3], [0.116, 0.5], [0.158, 0.15], [0.2, 0], [0.228, 0], [0.255, 0], [0.276, 0], [0.285, 0]],
+};
+if (REF11_FIT_ON) {
+  const KEY = [
+    { y: -0.05, rx: 0.124, rz: 0.118, cz: -0.012, gap: 0.05 },
+    { y: 0.02, rx: 0.13, rz: 0.128, cz: -0.014, gap: 0.062 },
+    { y: 0.09, rx: 0.143, rz: 0.15, cz: -0.016, gap: 0.078 },
+    { y: 0.155, rx: 0.146, rz: 0.164, cz: -0.004, gap: 0.078 },
+    { y: 0.2, rx: 0.136, rz: 0.162, cz: 0.02, gap: 0.056 },
+    { y: 0.228, rx: 0.114, rz: 0.15, cz: 0.03, gap: 0.022 },
+    { y: 0.255, rx: 0.084, rz: 0.124, cz: 0.016, gap: 0.008 },
+    { y: 0.276, rx: 0.046, rz: 0.078, cz: -0.006, gap: 0.003 },
+    { y: 0.285, rx: 0.012, rz: 0.024, cz: -0.03, gap: 0.001 },
+  ];
+  REF11_HOOD.length = 0;
+  for (const [y, f] of REF11_HOOD_RUFF.rows) {
+    let k = 0;
+    while (k < KEY.length - 2 && KEY[k + 1].y <= y) k++;
+    const A = KEY[k], B = KEY[k + 1], u = Math.min(1, Math.max(0, (y - A.y) / (B.y - A.y)));
+    REF11_HOOD.push({ y, rx: A.rx + (B.rx - A.rx) * u, rz: A.rz + (B.rz - A.rz) * u, cz: A.cz + (B.cz - A.cz) * u, gap: A.gap + (B.gap - A.gap) * u, f });
+  }
+}
 /** The crown's irregular folds: a radial offset (m) round the hood, none below `y0`, all of `amp` from `y1` up, made of a
  *  few waves round it ([count, phase, weight]) that wander with the height (`drift` rad/m): folds of different widths
  *  and depths, not an even fluting; never more than `inMax` in (the hair under it). */
@@ -207,8 +254,26 @@ const hoodRing = (f) => {
   const R = REF11_HOOD, k = Math.min(R.length - 2, Math.max(0, Math.floor(f))), u = f - k, A = R[k], B = R[k + 1];
   return { y: lerp(A.y, B.y, u), rx: lerp(A.rx, B.rx, u), rz: lerp(A.rz, B.rz, u), cz: lerp(A.cz, B.cz, u), gap: lerp(A.gap, B.gap, u) };
 };
+/** The compact hood's gathered folds at height y and angle a (0 = his front): [its part in a fold there (the rows'
+ *  `f`, between them), how much of a fold there is at that angle 0..1, the fold's shade (as foldLines: an edge lit, the
+ *  tuck under it dark)] (REF11_HOOD_RUFF). */
+const hoodRuff = (y, a) => {
+  const F = REF11_HOOD_RUFF, R = REF11_HOOD, st = (e0, e1, v) => Math.min(1, Math.max(0, (v - e0) / (e1 - e0)));
+  let b = Math.abs(a) % (Math.PI * 2);
+  if (b > Math.PI) b = Math.PI * 2 - b; // 0 his front ... pi his back
+  let i = 0;
+  while (i < R.length - 2 && R[i + 1].y <= y + 1e-6) i++;
+  const u = st(R[i].y, R[i + 1].y, y), sh = (f) => (f >= 0.45 ? 0.04 : f < 0 ? 0.5 - f * 0.6 : f > 0 ? 0.36 : 0.44);
+  // (each fold a little fuller here and there round it: an edge that wanders, not a hoop)
+  const k = st(F.rim[0], F.rim[1], b) * (F.back + (1 - F.back) * st(0.8, 2.4, b)) * (0.78 + 0.22 * Math.sin(3 * a + (i + u) * 1.9));
+  return [lerp(R[i].f ?? 0, R[i + 1].f ?? 0, u), k, lerp(sh(R[i].f ?? 0), sh(R[i + 1].f ?? 0), u)];
+};
 /** The crown's fold offset at height y and angle a (0 = his front). */
 const hoodFold = (y, a) => {
+  if (REF11_FIT_ON) {
+    const [f, k] = hoodRuff(y, a);
+    return REF11_HOOD_RUFF.amp * k * f;
+  }
   const F = REF11_HOOD_FOLDS, k = F.amp * Math.min(1, Math.max(0, (y - F.y0) / (F.y1 - F.y0))) ** 2;
   if (!(k > 0)) return 0;
   let w = 0;
@@ -224,7 +289,14 @@ function foldHood(g) {
     while (f < R.length - 2 && R[f + 1].y < y) f++;
     const A = R[f], B = R[f + 1], r = hoodRing(f + Math.min(1, Math.max(0, (y - A.y) / (B.y - A.y || 1))));
     const a = Math.atan2(x / r.rx, (z - r.cz) / r.rz), d = hoodFold(y, a);
-    if (d) p.setXYZ(i, x + Math.sin(a) * d, y, z + Math.cos(a) * d);
+    // (the compact hood's folds: each edge and tuck runs in angles up and down round the back, `zig` m: creased cloth,
+    // not hoops)
+    let dy = 0;
+    if (REF11_FIT_ON && A.f && Math.abs(y - A.y) < 1e-5 && f > 0) {
+      const [, k] = hoodRuff(y, a), q = ((a * 3) / Math.PI + f * 0.7 + 400) % 2;
+      dy = REF11_HOOD_RUFF.zig * Math.min(1, k * 1.5) * (q < 1 ? 2 * q - 1 : 3 - 2 * q);
+    }
+    if (d || dy) p.setXYZ(i, x + Math.sin(a) * d, y + dy, z + Math.cos(a) * d);
   }
   p.needsUpdate = true;
   g.computeVertexNormals();
@@ -278,7 +350,14 @@ function insideOut(g) {
 
 function buildHood({ head, M, mesh }) {
   // heavy folds falling from the crown, more of them low on the cowl (the cloth gathers on the shoulders)
-  const g = foldLines(foldHood(shellGeometry(REF11_HOOD, { sub: 2, cols: 24 })), (x, y, z, u) => 0.5 + 0.55 * Math.sin(u * 38 + y * 9 + 0.6 * Math.sin(u * 11)) - 0.8 * Math.max(0, (y - 0.25) / 0.05));
+  // (the compact hood: its ruffle's own shade, a lit edge on each fold and the tuck under it dark; plain cloth where
+  // there is no fold)
+  const g = foldLines(foldHood(shellGeometry(REF11_HOOD, { sub: REF11_FIT_ON ? 1 : 2, cols: 24 })), REF11_FIT_ON
+    ? (x, y, z) => {
+      const [, k, f] = hoodRuff(y, Math.atan2(x, z));
+      return lerp(0.44, f, Math.min(1, k * 1.8));
+    }
+    : (x, y, z, u) => 0.5 + 0.55 * Math.sin(u * 38 + y * 9 + 0.6 * Math.sin(u * 11)) - 0.8 * Math.max(0, (y - 0.25) / 0.05));
   mesh(head, g, M.coat);
   // (its inside in its own faint charcoal: the hood and collar read, REF11_COLLAR; the charcoal draws front faces, so
   // a copy turned inside out: drawn as is it lay over the outside too and greyed the whole hood)
@@ -489,6 +568,7 @@ function gauntletHand(len, wp) {
  *  far end; `capTop` / `capBot` rows close it in a dome `capH` high (over a joint). Each fold: a lit ridge, an ink line
  *  under its overhang and a shadowed valley (aPart, as foldLines). Returns { g, rad(t, a) }. */
 function clothTube(len, r0, r1, o = {}) {
+  if (o.twist != null) return drapeTube(len, r0, r1, o);
   const { cols = 10, folds = 3, per = 4, amp = 0.012, bulge = 0, bend = 0, comp = 0.5, compAt = 1, wob = 0.005, tilt = 0.34, seed = 0, end = null, capTop = 0, capBot = 0, capH = 0.03 } = o;
   const rows = folds * per, R = capTop + rows + capBot, SH = [0, 0.6, 0.9, 1];
   const rad = (t, a) => {
@@ -536,6 +616,68 @@ function clothTube(len, r0, r1, o = {}) {
   return { g, rad };
 }
 
+/** clothTube with diagonal, angular folds (REF11_CLOTH `twist`): `folds` down the limb and `twist` starting round it (a
+ *  helix), each a flat rise over `skew` of its height to an edge and a tuck under it (`round`: a rounder swell, the
+ *  gathers over a boot), fading round the limb, shallower by `comp` on the side away from `bend` toward the end
+ *  `compAt`; `rows` down it. The fold's shade (aPart): the rise lit toward its edge, the tuck under it dark. */
+function drapeTube(len, r0, r1, o) {
+  const { cols = 12, rows = 12, folds = 3, twist = 2, amp = 0.012, skew = 0.7, round = false, bulge = 0, bulgeP = 1, bend = 0, comp = 0.5, compAt = 1, seed = 0, end = null, capTop = 0, capBot = 0, capH = 0.03 } = o;
+  const R = capTop + rows + capBot, TAU = Math.PI * 2;
+  // where in its fold a point is (0 the top of a rise ... skew its edge ... 1 the end of the tuck), and which fold
+  const phase = (t, a) => folds * t + (twist * a) / TAU + seed * 0.37 + 0.1 * Math.sin(a + seed * 2.1);
+  const swell = (s) => {
+    const w = s < skew ? s / skew : (1 - s) / (1 - skew);
+    return round ? Math.sin(w * Math.PI * 0.5) : w;
+  };
+  const rad = (t, a) => {
+    const base = lerp(r0, r1, t) + bulge * Math.sin(Math.PI * Math.pow(t, bulgeP));
+    if (t >= 1 - 1e-6) return end ?? base;
+    const ph = phase(t, a), s = ph - Math.floor(ph), near = compAt ? t : 1 - t;
+    // (each fold fuller on one side, the next one's full side turned from it; the same point a turn on is `twist` folds
+    // further, so the angle's rate makes the two agree)
+    const part = 0.5 + 0.5 * Math.sin(a * (1 - (2.3 * twist) / TAU) + seed * 1.3 + Math.floor(ph) * 2.3);
+    // (the folds grow in from the joint above and die out at the tuck below)
+    const env = Math.min(1, t * 5) * Math.min(1, (1 - t) * 6);
+    return base + amp * swell(s) * env * (0.4 + 0.6 * part) * (1 - comp * near * (0.5 - 0.5 * Math.cos(a - bend)));
+  };
+  const g = gridGeometry(cols, R, (s, tt, out) => {
+    const a = s * TAU, v = tt * R;
+    let r, y;
+    if (v < capTop) {
+      const q = (v / capTop) * Math.PI * 0.5;
+      r = rad(0, a) * Math.max(0.04, Math.sin(q));
+      y = capH * Math.cos(q);
+    } else if (v <= capTop + rows + 1e-6) {
+      const t = Math.min(1, (v - capTop) / rows);
+      r = rad(t, a);
+      y = -len * t;
+    } else {
+      const q = ((v - capTop - rows) / capBot) * Math.PI * 0.5;
+      r = rad(1, a) * Math.max(0.04, Math.cos(q));
+      y = -len - capH * Math.sin(q);
+    }
+    out[0] = Math.sin(a) * r;
+    out[1] = y;
+    out[2] = Math.cos(a) * r;
+    out[3] = a * r0;
+    out[4] = y;
+  }, true);
+  const part = new Float32Array((cols + 1) * (R + 1));
+  for (let j = 0; j <= R; j++) {
+    const m = j - capTop;
+    for (let i = 0; i <= cols; i++) {
+      let f = 0.44;
+      if (m > 0 && m < rows) {
+        const t = m / rows, ph = phase(t, (i / cols) * TAU), s = ph - Math.floor(ph);
+        f = s < skew ? lerp(0.44, 0.03, s / skew) : lerp(0.9, 0.44, (s - skew) / (1 - skew));
+      }
+      part[j * (cols + 1) + i] = f;
+    }
+  }
+  g.setAttribute('aPart', new THREE.BufferAttribute(part, 1));
+  return { g, rad };
+}
+
 function buildArms(ctx) {
   const { arms, sword, M, DIM, BODY, mesh } = ctx;
   const [ua0, ua1] = BODY.upperArm, [fa0, fa1] = BODY.foreArm, HK = BODY.hand;
@@ -554,10 +696,10 @@ function buildArms(ctx) {
       // forearm, the last gathered over the bracer's top; the shoulder cap under the mantle
       const CU = REF11_CLOTH.upper, CF = REF11_CLOTH.fore, rBr = lerp(fa0, fa1, -cuffY / DIM.foreArm) + SL.bracer + 0.004;
       mesh(upper, mergeGeometries([
-        clothTube(DIM.upperArm, ua0 + CU.r[0], ua1 + CU.r[1], { cols: CU.cols, folds: CU.folds, amp: CU.amp, bend: 0, comp: 0.6, compAt: 1, seed: side, capBot: 2, capH: 0.03 }).g,
-        foldLines(ellipsoidGeometry(...BODY.deltoid.map((v) => v + SL.cap), { widthSegs: 10, heightSegs: 6 }).translate(side * 0.008, SL.capY, 0), () => 0.15),
+        clothTube(DIM.upperArm, ua0 + CU.r[0], ua1 + CU.r[1], { ...CU, bend: 0, comp: 0.5, compAt: 1, seed: side, capBot: 2, capH: 0.03 }).g,
+        foldLines(ellipsoidGeometry(...BODY.deltoid.map((v) => v + SL.cap), { widthSegs: 10, heightSegs: 6 }).translate(side * 0.008, SL.capY, 0), () => 0.44),
       ]), M[REF11_FIT.cloth]);
-      mesh(fore, clothTube(-cuffY + 0.02, fa0 + CF.r[0], lerp(fa0, fa1, 0.5) + CF.r[1], { cols: CF.cols, folds: CF.folds, amp: CF.amp, bend: 0, comp: 0.6, compAt: 0, seed: 2 + side, end: rBr + CF.end, capTop: 2, capH: 0.028 }).g, M[REF11_FIT.cloth]);
+      mesh(fore, clothTube(-cuffY + 0.02, fa0 + CF.r[0], lerp(fa0, fa1, 0.5) + CF.r[1], { ...CF, bend: 0, comp: 0.5, compAt: 0, seed: 2 + side, end: rBr + CF.end, capTop: 2, capH: 0.028 }).g, M[REF11_FIT.cloth]);
     } else {
     // the loose sleeve: fuller than the arm, gathered at the elbow, a wide cuff over the bracer's top
     mesh(upper, mergeGeometries([
@@ -634,7 +776,7 @@ function buildLegs({ pelvis, legs, M, DIM, BODY, mesh }) {
     // (the loose trousers, REF11_CLOTH: three broad folds down a fuller thigh, compressed behind the knee; the inlays
     // ride just over the folds' crests)
     const CT = REF11_CLOTH.thigh;
-    if (REF11_FIT_ON) mesh(thigh, clothTube(DIM.thigh, th0 + CT.r[0], th1 + CT.r[1], { cols: CT.cols, folds: CT.folds, amp: CT.amp, bulge: thB + CT.bulge, bend: Math.PI, comp: 0.6, compAt: 1, seed: 4 + side, capTop: 2, capBot: 2, capH: 0.035 }).g, M.coat);
+    if (REF11_FIT_ON) mesh(thigh, clothTube(DIM.thigh, th0 + CT.r[0], th1 + CT.r[1], { ...CT, bulge: thB + CT.bulge, bend: Math.PI, comp: 0.5, compAt: 1, seed: 4 + side, capTop: 2, capBot: 2, capH: 0.035 }).g, M.coat);
     else mesh(thigh, foldLines(limb({ length: DIM.thigh, r0: th0 + 0.02, r1: th1 + 0.022, bulge: thB + 0.016 }), crease), M.coat);
     // (the white inlays down the trousers, `?inlay=1`: REF11_INLAY, mirrored for the right leg)
     if (REF11_INLAY_ON) {
@@ -653,7 +795,7 @@ function buildLegs({ pelvis, legs, M, DIM, BODY, mesh }) {
     }
     // (below the knee: two folds, the lower gathered over the boot's cuff)
     const CS = REF11_CLOTH.shin;
-    if (REF11_FIT_ON) mesh(shin, clothTube(-B.top + 0.02, sh0 + CS.r[0], rS(B.top) + B.cuff + CS.r[1], { cols: CS.cols, folds: CS.folds, amp: CS.amp, bend: Math.PI, comp: 0.6, compAt: 0, seed: 7 + side, end: rS(B.top) + B.cuff + CS.end, capTop: 2, capH: 0.035 }).g, M.coat);
+    if (REF11_FIT_ON) mesh(shin, clothTube(-B.top + 0.02, sh0 + CS.r[0], rS(B.top) + B.cuff + CS.r[1], { ...CS, bend: Math.PI, comp: 0.4, compAt: 0, seed: 7 + side, end: rS(B.top) + B.cuff + CS.end, capTop: 2, capH: 0.035 }).g, M.coat);
     else mesh(shin, foldLines(limb({ length: -B.top + 0.04, r0: sh0 + 0.016, r1: rS(B.top) + B.cuff - 0.006, radial: 12, rings: 2 }), crease), M.coat, 0, -0.005, 0);
     // the greave: a flared cuff under the knee, the calf's swell, down to the ankle
     const gl = DIM.shin + B.top - 0.008, rG = (y) => lerp(rS(B.top) + B.cuff, sh1 + B.ankle, (B.top - y) / gl) + B.calf * Math.sin(Math.PI * Math.min(1, (B.top - y) / gl));
@@ -737,7 +879,7 @@ function buildSkirt(ctx) {
 // (the fitted mantle, REF11_FIT: from under the mantle's lower edge at his shoulder blades (1.36 m; it hung from the
 // hood's rim at 1.47, one straight line from the hood to the hem), 5 cm off his back; `len` the sheets' halves, the hem
 // where it was)
-export const REF11_CLOAK = REF11_FIT_ON ? { y: 0.135, z: -0.162, R: 0.25, side: 0.74, len: [0.44, 0.4], lenS: [0.44, 0.38] } : { y: 0.247, z: -0.215, R: 0.256, side: 0.85 };
+export const REF11_CLOAK = REF11_FIT_ON ? { y: 0.135, z: -0.156, R: 0.25, side: 0.74, len: [0.44, 0.4], lenS: [0.44, 0.38] } : { y: 0.247, z: -0.215, R: 0.256, side: 0.85 };
 /** How the cloak moves at a run (the twelfth pass, the owner: "something about the side run cloak lifting and animation
  *  i don't like"; measured at 4.6 m/s, the eleventh pass's upper half trailed 24 degrees and its lower half only 12
  *  more, nearly still: one board from the hood to the hem, a bird's folded wings in profile). `?runCloak=`:
@@ -766,7 +908,8 @@ const cloakSheet = (phi, w, seed, { len = [0.53, 0.41], follow, edge, lagF } = {
   return {
     at: [Math.sin(phi) * R, C.y, cz - Math.cos(phi) * R], ry: Math.PI - phi, w, len, out: REF11_FIT.out, wrap: R, lag: 0.42, max: 1.35,
     // (the fitted cloak's side sheets, closer to him and broader: their lower halves swing in less, off his thighs)
-    inMax: [-0.0, phi ? (REF11_FIT_ON ? 0.04 : 0.15) : 0.22], floor: true, fadeFrom: [0.06], hemFrom: 0.58, tear: 0.014, pleat: 0.75, foldK: 0.8, foldUp: 2.4, irr: 1,
+    inMax: [-0.0, REF11_FIT_ON ? -REF11_FIT.flare[phi ? 1 : 0] : phi ? 0.15 : 0.22], floor: true, fadeFrom: [0.06], hemFrom: 0.58, tear: REF11_FIT_ON ? 0.05 : 0.014,
+    pleat: REF11_FIT_ON ? REF11_FIT.pleat : 0.75, foldK: REF11_FIT_ON ? REF11_FIT.foldK : 0.8, foldUp: REF11_FIT_ON ? REF11_FIT.foldUp : 2.4, foldW: REF11_FIT_ON ? REF11_FIT.foldW : undefined, foldMid: REF11_FIT_ON ? 0.38 : undefined, irr: 1,
     // (the ninth pass, the owner: "the top middle seems flat and no movement and stuck to the player": the upper half
     // stands a little further off his back (`out`), its folds deeper from the root down (`foldUp`), its spring softer
     // and trailing more (`stiff`, `lagS`), the wave across the panels reaching it too (anim.js))
@@ -832,8 +975,8 @@ function tornPoint(L, w, lean, seed) {
  *  they overlap, so every edge shows. `tear`: how deep its scallops go. */
 export const REF11_MANTLE = REF11_FIT_ON ? [
   // (the fitted mantle, REF11_FIT: compact, over the upper shoulders, its back 5 - 6 cm off his)
-  { tear: 0.014, ph: 0, lobes: 7, side: 0.04, rings: [[1.315, 0.27, 0.162, -0.012, 0.12], [1.355, 0.264, 0.16, -0.012, 0.1], [1.4, 0.246, 0.156, -0.01, 0.08]] },
-  { tear: 0.012, ph: 2, lobes: 6, side: 0.035, rings: [[1.34, 0.276, 0.168, -0.01, 0.1], [1.385, 0.262, 0.164, -0.01, 0.085], [1.43, 0.258, 0.158, -0.008, 0.07], [1.47, 0.224, 0.142, -0.006, 0.05], [1.52, 0.12, 0.1, 0, 0.034]] },
+  { tear: 0.014, ph: 0, lobes: 7, side: 0.04, rings: [[1.315, 0.27, 0.17, -0.014, 0.12], [1.355, 0.264, 0.164, -0.012, 0.1], [1.4, 0.246, 0.156, -0.01, 0.08]] },
+  { tear: 0.012, ph: 2, lobes: 6, side: 0.035, rings: [[1.34, 0.276, 0.174, -0.012, 0.1], [1.385, 0.262, 0.166, -0.01, 0.085], [1.43, 0.258, 0.158, -0.008, 0.07], [1.47, 0.224, 0.142, -0.006, 0.05], [1.52, 0.114, 0.098, 0, 0.034]] },
 ] : [
   // the lower tier: under the top one, its edge a little lower, riding up over the arms
   { tear: 0.016, ph: 0, lobes: 7, side: 0.06, rings: [[1.29, 0.318, 0.205, -0.03, 0.12], [1.34, 0.31, 0.2, -0.028, 0.1], [1.4, 0.28, 0.19, -0.022, 0.08]] },
@@ -896,12 +1039,17 @@ function buildCloak(ctx) {
     const COLS = 24;
     for (const T of REF11_MANTLE) {
       const rings = T.rings.map(([y, rx, rz, cz, gap]) => ({ y: yCh(y), rx, rz, cz, gap }));
-      const g = foldLines(sub(shellGeometry(rings, { sub: 2, cols: COLS }), T.ph & 1), (x, y, z, u) => 0.5 + 0.6 * Math.sin(u * 30 + y * 14 + T.ph * 1.7));
+      // (the cloth as shaded surfaces: each fold's lit side the broader, its shadow a narrow valley)
+      const g = foldLines(sub(shellGeometry(rings, { sub: 2, cols: COLS }), T.ph & 1), REF11_FIT_ON
+        ? (x, y, z, u) => 0.3 + 0.42 * Math.sin(u * 46 + y * 22 + T.ph * 1.7 + 0.8 * Math.sin(u * 13 + T.ph))
+        : (x, y, z, u) => 0.5 + 0.6 * Math.sin(u * 30 + y * 14 + T.ph * 1.7));
       // its scalloped lower edge: rounded lobes round it, each tier's set turned a little from the one under it
       const p = g.attributes.position;
       for (let i = 0; i <= COLS; i++) {
         const c = Math.cos((i / COLS) * Math.PI * 2 * T.lobes + T.ph * 1.9);
-        p.setY(i, p.getY(i) - T.tear * (0.5 + 0.5 * c) * (0.75 + 0.25 * Math.abs(c)));
+        // (the silhouette target's mantle: a torn edge, each column's point a different length, over the soft lobes)
+        const h = Math.sin(i * 127.1 + T.ph * 311.7) * 43758.5453, rag = REF11_FIT_ON ? REF11_FIT.rag * (h - Math.floor(h)) * (i % 2 ? 1 : 0.35) : 0;
+        p.setY(i, p.getY(i) - T.tear * (0.5 + 0.5 * c) * (0.75 + 0.25 * Math.abs(c)) - rag);
       }
       // over the arms its edge rides higher (`side` m at his flanks, nothing at his back and front, less up the tier):
       // the upper arms swing out and up through a cape that hangs over them
@@ -1053,18 +1201,45 @@ export const REF11_SLASH = Object.freeze({
   heavy: { hot: [1.5, 1.5, 1.62], core: [0.95, 0.95, 1.05], end: [0.26, 0.26, 0.32], edge: [0.6, 0.6, 0.68] },
 });
 
+// THE CLOTH AS SHADED SURFACES (the owner, 2026-11-30, with the sheet "gcd / A / SILHOUETTE & CLOTH TARGET": "Reduce
+// the thin bright outlines that make the outfit look like wireframe. Make cloth readable through shaded surfaces:
+// charcoal fabric, dark fold valleys, and broad muted-gray ridge highlights"). Measured: the cloth's fill was its
+// colour x (0.2 + 0.95 x the key light), so every side the key (the camera's upper left) does not reach printed
+// black, and at the game camera the figure was a lit left rim round a black middle; its folds only darkened (a fold
+// field's shadow side), nothing lit a ridge; and up close each fold, pleat and layer edge drew a line 2 - 4 times
+// brighter than the letters under it. REF11_SHADE (model.js tintHero `shade` [flat, key, ridge], `sub`, `rim`): the
+// cloth's plane lit on every side, less of the key, each fold field's ridge lifted and its valley dark; REF11_PARTS
+// (model.js partsHero): the cloth's own lines down to the tone of its lit letters, so a fold reads by its shade.
+const REF11_SHADE = {
+  // (the cloth's own colours as they were: the cloak's black, its dusk step and the hem's lavender; what changes is
+  // how they are lit. At these numbers a lit ridge is 1.4 x the old lit cloth, a lit plane 0.85 x, a side the key
+  // light does not reach prints charcoal letters where it printed none, and a valley stays near black on both.)
+  coat: { fill: [0.15, 0.143, 0.172], sub: 0.65, shade: [0.5, 0.34, 0.7], rim: 0.6 },
+  collar: { fill: [0.19, 0.16, 0.26], sub: 0.62, shade: [0.5, 0.34, 0.7], rim: 0.6 },
+  shirt: { fill: [0.1, 0.095, 0.125], sub: 0.55, shade: [0.5, 0.34, 0.6], rim: 0.6 },
+  hem: { fill: [0.27, 0.22, 0.38], ink: [0.5, 0.42, 0.68], sub: 0.5, shade: [0.4, 0.4, 0.5] },
+};
+export const REF11_PARTS = REF11_FIT_ON ? {
+  coat: { line: [0.85, 0.85, 1.0, 0.2], rimLine: [0.6, 0.64, 1.0, 0.6], farFill: 0.85 },
+  collar: { line: [0.85, 0.85, 1.0, 0.2], rimLine: [0.6, 0.64, 1.0, 0.6], farFill: 0.85 },
+  shirt: { line: [0.9, 0.9, 1.0, 0.18], rimLine: [0.6, 0.64, 1.0, 0.55], farFill: 0.6 },
+  lining: { line: [0.8, 0.78, 1.0, 0.28] },
+  hem: { line: [0.8, 0.78, 1.0, 0.15], rimLine: [0.72, 0.72, 1.0, 0.8] },
+  piping: { line: [0.95, 0.93, 1.0, 0.55] },
+} : null;
+
 export const REF11_TINT = {
   // the cloak's and the hood's black a little lifted, so the back shows its folds and shades (the owner: "have the back
   // show some shading and folds subtly as well instead of it being just pure black")
   // (the eleventh pass, the owner, of the run: "everything on the black cloak has the same color ... make it look a bit
   // more different and alive": its folds shaded deeper (`sub`), its inside a dusk violet-grey of its own (`lining`),
   // seen as it lifts and turns)
-  coat: { fill: [0.15, 0.142, 0.165], sub: 0.85 },
+  coat: REF11_FIT_ON ? REF11_SHADE.coat : { fill: [0.15, 0.142, 0.165], sub: 0.85 },
   lining: { fill: [0.13, 0.11, 0.17] },
   // (the eleventh pass: "the pants area is way too pitch black": the tunic lifted from near-black, a silver-grey edge
   // down the robe's opening (`piping`); the twelfth pass put the trousers, the skirts and the robe panels in the
   // cloak's own cloth, `coat` above, so they need no tint of their own)
-  shirt: { fill: [0.1, 0.095, 0.125] },
+  shirt: REF11_FIT_ON ? REF11_SHADE.shirt : { fill: [0.1, 0.095, 0.125] },
   piping: { fill: [0.36, 0.35, 0.42] },
   // (the hood pass: the face inside the hood in faint charcoal letters (the hood's `shadeMat`); the gold strands under
   // the brow a little brighter and with less glow on their letters: "slightly clearer ... without making them glow")
@@ -1076,9 +1251,9 @@ export const REF11_TINT = {
   hairTip: { fill: [0.92, 0.68, 0.24], inkGlow: 0.14 },
   // the cloak's dusk step: `collar`, the coat's own ink part, so the art pass draws no line where the black turns
   // to it (a step in another part drew a line across the cloak: another layer's edge)
-  collar: { fill: [0.19, 0.16, 0.26] },
+  collar: REF11_FIT_ON ? REF11_SHADE.collar : { fill: [0.19, 0.16, 0.26] },
   welt: { fill: [0.07, 0.07, 0.08] },
-  hem: { fill: [0.27, 0.22, 0.38], ink: [0.5, 0.42, 0.68] },
+  hem: REF11_FIT_ON ? REF11_SHADE.hem : { fill: [0.27, 0.22, 0.38], ink: [0.5, 0.42, 0.68] },
   spike: { fill: [0.5, 0.52, 0.58], sub: 0.55, spec: [1.3, 22] },
   bevel: { fill: [0.72, 0.74, 0.82] },
   facing: { fill: [0.12, 0.6, 0.22], ink: [0.4, 1.35, 0.5], inkGlow: 0.5, glowK: 0.7 },
