@@ -115,10 +115,16 @@ export function sheetOffset(w, w0, skew = 0) {
 /** A coat-skirt sheet hanging −Y from its joint: width wTop → wBot over `len`, curved around the
  *  hips with a radius that grows down the panel (R0 + flare × depth) so neighbours form a cone.
  *  Local +Z = outward; the front face points out (the lining is the back face). */
-export function skirtSheet(len, wTop, wBot, R0, flare = 0.3, jag = 0, seed = 1, fold = [0, 0, 0], t0 = 0, t1 = 1, skew = 0, w0 = wTop, slant = 0, cols = 16, bJag = 0, sr = null) {
+export function skirtSheet(len, wTop, wBot, R0, flare = 0.3, jag = 0, seed = 1, fold = [0, 0, 0], t0 = 0, t1 = 1, skew = 0, w0 = wTop, slant = 0, cols = 16, bJag = 0, sr = null, tShift = null, opt = null) {
   // (`cols`: the columns across; a wide sheet in many folds needs more, or its folds print as planks)
+  // (`opt` { rowsK, fray: [m, seed] }: rowsK x the rows down it; `fray` the two side edges bitten in, row by row, by up
+  // to `m` x t^1.4 (small frays high up, larger toward the hem), each row its own bite, some none)
   const r = rng(seed);
-  const rows = Math.max(3, Math.round(8 * (t1 - t0)));
+  const rows = Math.max(3, Math.round(8 * (t1 - t0) * (opt?.rowsK ?? 1)));
+  const fr = opt?.fray, fray = (t, side) => {
+    const v = Math.sin((fr[1] + side * 17.3) * 12.9898 + Math.round(t * 997) * 78.233) * 43758.5453, q = v - Math.floor(v);
+    return q < 0.3 ? 0 : fr[0] * Math.pow(Math.max(0, t), 1.4) * (q - 0.3) / 0.7;
+  };
   const jitter = Array.from({ length: cols + 1 }, () => (r() - 0.5) * jag);
   // `fold` [amplitude at the top, at the bottom (m), waves across, phase]: the reference's coat
   // drapes in soft vertical folds that deepen toward the hem (a flat sheet read as a plank).
@@ -128,11 +134,14 @@ export function skirtSheet(len, wTop, wBot, R0, flare = 0.3, jag = 0, seed = 1, 
   // (|skew| > 1: a tail's vent edge, the vent opens downward) while this one flares out (sheetOffset)
   const ph = fold[3] ?? r() * Math.PI * 2;
   // `sr` [s0, s1]: build only that share of the width (a band down one edge in another cloth), the same sheet
+  // `tShift` [top, bottom]: functions of s (or null) moving the stretch's top / bottom edge by that much t, column by
+  // column (a colour change along an uneven line: the stretch that meets it there gets the same function)
   return gridGeometry(cols, rows, (sq, tt, o) => {
     const s = sr ? sr[0] + (sr[1] - sr[0]) * sq : sq;
-    const t = lerp(t0, t1, tt);
+    const t = tShift ? lerp(t0 + (tShift[0] ? tShift[0](s) : 0), t1 + (tShift[1] ? tShift[1](s) : 0), tt) : lerp(t0, t1, tt);
     const w = lerp(wTop, wBot, t);
-    const u = (s - 0.5) * w + sheetOffset(w, w0, skew);
+    let u = (s - 0.5) * w + sheetOffset(w, w0, skew);
+    if (fr && (s <= 1e-6 || s >= 1 - 1e-6)) u += (s < 0.5 ? 1 : -1) * fray(t, s < 0.5 ? 0 : 1);
     const R = R0 + flare * t * len;
     const a = u / R;
     // bJag (m, or [top, bottom]): a stretch's top / bottom edge inside the sheet (t0 > 0 / t1 < 1) ragged by up to this much, the

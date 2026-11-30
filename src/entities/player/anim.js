@@ -11,7 +11,7 @@ import { CLOTH, clothMode } from './clothCalm.js';
 import { BEARING, FLICK, bearingOn, flickOn, flickFromFinish } from './bearing.js';
 import { feelLook, warpPhase } from './feel.js';
 import { parryMoveDef } from './parryMove.js';
-import { atkFeetKeep, atkLevelK, ATK_LEVEL_AT } from './lightStep.js';
+import { atkFeetKeep, atkLevelK, ATK_LEVEL_AT, comboCloakOn } from './lightStep.js';
 import { anticsList, anticsKey, ANTICS } from './antics.js';
 
 // Procedural animation for the Wanderer, keyed to the owner's concept sheets ("Movement" / "Combat
@@ -3582,7 +3582,7 @@ export class HeroAnimator {
       st.segs[1].vz += k * L.side * side;
     }
   }
-  kickCoat(power = 1, rnd = Math.random) {
+  kickCoat(power = 1, rnd = Math.random, streams = true) {
     const k = clamp(fin(power), 0, 3);
     for (let i = 0; i < this.coatState.length; i++) {
       const st = this.coatState[i];
@@ -3594,9 +3594,13 @@ export class HeroAnimator {
         c.vz += k * (rnd() - 0.5) * 4;
       }
     }
+    // (`streams` false: the cloak left alone, the skirts flicked: lightStep.js `?comboCloak=`. The draws are still made,
+    // so the noise's sequence is the same either way)
     for (const st of this.streamState) {
-      st.segs[0].vx += k * (rnd() - 0.5) * 6;
-      st.segs[1].vx += k * (rnd() - 0.5) * 8;
+      const a = k * (rnd() - 0.5) * 6, b = k * (rnd() - 0.5) * 8;
+      if (!streams) continue;
+      st.segs[0].vx += a;
+      st.segs[1].vx += b;
     }
   }
 
@@ -5779,7 +5783,22 @@ export class HeroAnimator {
       this.clothVel.copy(_cV);
     } else this.clothVel.set(0, 0, 0);
     this.clothRoot.copy(_cR);
-    if (calm) r.chest.getWorldQuaternion(_cC);
+    // (the cloak's air, gear/ref11.js `?capeAir=`: the shared uniform the cloth's vertices billow by (render/materials.js
+    // clothD): time, billow and folds by his speed, none as he tumbles or lies)
+    const S0 = r.streamers[0];
+    if (S0?.clothU && S0.clothAir) {
+      const run = Math.min(1, Math.hypot(this.clothVel.x, this.clothVel.z) / 4), on = lying ? 0 : 1 - Math.min(1, Math.max(0, tumble));
+      const CA = S0.clothAir;
+      S0.clothU.value.set(this.time % 1000, lerp(CA.billow[0], CA.billow[1], run) * on, lerp(CA.folds[0], CA.folds[1], run) * on, 0);
+    }
+    // (lightStep.js `?comboCloak=`: through a light chain and half a second after it, the cloak's sheets are held to the
+    // calm cloth's bound too: his travel moves them whole, the twist of his chest on each cut no more than CLOTH.rel, so
+    // the cloak no longer swings left and right with every cut)
+    const pa = this.player?.atk?.def;
+    if (pa?.kind === 'light') this._comboCalmT = 0.5;
+    else if (this._comboCalmT > 0) this._comboCalmT -= dt;
+    const comboCalm = comboCloakOn() && this._comboCalmT > 0;
+    if (calm || comboCalm) r.chest.getWorldQuaternion(_cC);
     for (let i = 0; i < r.streamers.length; i++) {
       const S = r.streamers[i], st = this.streamState[i];
       const j0 = S.segs[0];
@@ -5811,10 +5830,11 @@ export class HeroAnimator {
           if (!Number.isFinite(c.x + c.z)) c.x = c.z = 0;
           S.segs[s].rotation.set(c.x, 0, c.z);
         }
+        if (S.capeBend) this._capeBend(S, st, i, dt, tumble, lying);
         if (S.tips?.length) this._tips(S, st, dt, steps, h, lying, tumble);
         continue;
       }
-      const calmS = calm && !!S.calm;
+      const calmS = (calm && !!S.calm) || (comboCalm && !S.arm && S.wrap > 0.05);
       if (S.arm && st.rest) {
         // a sheet on an arm: carried by the chest as the arm lifts off hanging (the build's turn on the arm,
         // laid on the chest as the upper arm is laid in the bind pose: hanging straight under the shoulder)
@@ -5969,9 +5989,62 @@ export class HeroAnimator {
         _so.add(_cq.set(0, -S.len[s], 0).applyQuaternion(_q0)); // the next segment's root
         if (fl) _sf.add(_cf.set(0, -S.len[s] * ws, 0).applyQuaternion(_q0));
       }
+      if (S.capeBend) this._capeBend(S, st, i, dt, tumble, lying);
       if (S.tips?.length) this._tips(S, st, dt, steps, h, lying, tumble);
     }
     this.streamInit = true;
+  }
+
+  /** The cloak bending in the middle of each half, and its air (gear/ref11.js `?capeBend=`, REF11_BEND; gear/sheet.js
+   *  `mid`: each half split, its lower part on a joint of its own, `S.mids`). The springs still swing the two halves.
+   *  At each split a bend on a spring of its own (`w`, `zeta` < 1: it overshoots once and settles: a stop, a turn)
+   *  follows `share` of the lower half's swing (the turn at the seam spread into a curve; the lower half gives that part
+   *  back, so the hem hangs where its spring put it) plus the air: a slow gust per sheet out from his back, standing a
+   *  breath, moving more, reaching the lower bend `delay` s later, each sheet on its own swells (`phi`, its index), so
+   *  the cloth lifts, billows and falls without two sheets in step. A billow carries the cloth below it out with it (a
+   *  lift, not a hump). Never in toward him past 0.02 rad (the body). The whole cloak lifts a little at its root (`root`,
+   *  out only). Nothing as he tumbles (the floor bound counts on the halves) or lying. */
+  _capeBend(S, st, i, dt, tumble, lying) {
+    const B = S.capeBend, M = S.mids, c0 = st.segs[0], c1 = st.segs[1];
+    if (!M || !c0 || !c1) return;
+    const on = lying ? 0 : 1 - Math.min(1, Math.max(0, tumble));
+    const sp = Math.hypot(this.clothVel.x, this.clothVel.z), run = Math.min(1, sp / 4);
+    const t = this.time, ph = (S.phi ?? 0) * 1.3 + i * 0.9;
+    // the air: 0..1, three slow swells that never line up (a gust, never a beat)
+    const air = (lag) => {
+      const u = t - lag;
+      return 0.5 + 0.5 * (0.5 * Math.sin(u * 0.83 + ph) + 0.3 * Math.sin(u * 1.37 + ph * 1.7 + 1.3) + 0.2 * Math.sin(u * 2.11 + ph * 2.3 + 0.4));
+    };
+    const amp = lerp(B.air[0], B.air[1], run);
+    const C = (st.cb ??= { x: [0, 0], vx: [0, 0], z: [0, 0], vz: [0, 0] });
+    const h = dt > 0 && dt < 0.25 ? dt : 0, n = h ? Math.max(1, Math.ceil(h / (1 / 120))) : 0, hh = n ? h / n : 0;
+    for (let k = 0; k < 2; k++) {
+      if (!M[k]) continue;
+      const dl = B.delay[k] * (1 + 0.15 * Math.sin(ph * 2.1 + k)), a2 = amp * B.air2[k];
+      const tx = B.share[k] * c1.x - a2 * air(dl), tz = B.share[k] * c1.z + a2 * B.side * (2 * air(dl + 0.9) - 1);
+      const w = B.w[k] * (1 + 0.08 * Math.sin(ph + k)), K = w * w, Cd = 2 * B.zeta * w;
+      for (let s = 0; s < n; s++) {
+        C.vx[k] += (K * (tx - C.x[k]) - Cd * C.vx[k]) * hh;
+        C.x[k] += C.vx[k] * hh;
+        C.vz[k] += (K * (tz - C.z[k]) - Cd * C.vz[k]) * hh;
+        C.z[k] += C.vz[k] * hh;
+      }
+      if (!Number.isFinite(C.x[k] + C.z[k] + C.vx[k] + C.vz[k])) C.x[k] = C.z[k] = C.vx[k] = C.vz[k] = 0;
+      if (C.x[k] > 0.02) {
+        C.x[k] = 0.02;
+        if (C.vx[k] > 0) C.vx[k] = 0;
+      }
+      C.x[k] = Math.max(-0.8, C.x[k]);
+      C.z[k] = clamp(C.z[k], -0.5, 0.5);
+    }
+    if (B.root) S.segs[0].rotation.x -= lerp(B.root[0], B.root[1], run) * air(-0.35) * on;
+    if (M[0]) {
+      M[0].rotation.set(C.x[0] * on, 0, C.z[0] * on);
+      // (the lower half gives back the spread part of its own swing only: the air's lift carries it out)
+      S.segs[1].rotation.x -= B.share[0] * c1.x * on;
+      S.segs[1].rotation.z -= B.share[0] * c1.z * on;
+    }
+    if (M[1]) M[1].rotation.set(C.x[1] * on, 0, C.z[1] * on);
   }
 
   /** A sheet's torn points (`S.tips`: joints on its lower segment, gear/ref11.js): each a small damped pendulum

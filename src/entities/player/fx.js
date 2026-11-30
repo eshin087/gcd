@@ -659,8 +659,10 @@ export class PlayerFx {
     this.gemGlowAcc += dt;
     if (this.gemGlowAcc >= 0.03) {
       this.gemGlowAcc = 0;
-      const s = 0.22 + 0.04 * Math.min(1, k);
-      fx.spawn({ x, y, z, vx, vy, vz, life: 0.06, size: s, sizeEnd: s, glyph: '•', color: COL.gemGlow, colorEnd: COL.gemGlow, alpha: 0.5, alphaEnd: 0.35 });
+      // (below k 0.35, the resting glow, the point smaller and fainter: an outfit's `gemK`, player.js; at or above it as
+      // before. At gemK 0.35 a 10 cm point on the gem, not a 23 cm disc over the whole fist: costume 11's `?swordHand=`)
+      const dim = Math.min(1, k / 0.35), s = (0.22 + 0.04 * Math.min(1, k)) * (0.15 + 0.85 * dim), a = 0.5 + 0.5 * dim;
+      fx.spawn({ x, y, z, vx, vy, vz, life: 0.06, size: s, sizeEnd: s, glyph: '•', color: COL.gemGlow, colorEnd: COL.gemGlow, alpha: 0.5 * a, alphaEnd: 0.35 * a });
     }
     this.gemAcc += dt * (8 + 30 * k);
     while (this.gemAcc >= 1) {
