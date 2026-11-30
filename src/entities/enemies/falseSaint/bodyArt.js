@@ -317,7 +317,7 @@ export const FS_ART = Object.freeze({
     9: { ink: [0.95, 0.93, 0.88, 0.9], rim: [0.95, 0.93, 0.88, 0.9], fill: [1.2, 0, 0.6, 1.0] },
     11: { ink: [0.3, 0.3, 0.33, 0.7], rim: [0.46, 0.47, 0.52, 0.8], fill: [1.0, 8, 0.3, 0.8] },
     18: { ink: [1.2, 1.1, 0.9, 1.3], rim: [1.2, 1.1, 0.9, 1.3], fill: [1, 2, 1, 1.3] },
-    // the chrome (ADR-304, `?fsMetal` on: chromePart): a high fill gain, so the reflection's bright cells print
+    // the chrome (ADR-314, `?fsMetal` on: chromePart): a high fill gain, so the reflection's bright cells print
     // near white and its dark bands stay dark (the metal's contrast IS the look); dim inner lines, letters lit up
     // to the edges (style 4: open), a crisp white silhouette
     // (2.3 / 2.1 bloomed: a white halo round him at the game camera, read as a glow, not metal)

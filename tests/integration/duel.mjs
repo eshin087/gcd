@@ -6145,7 +6145,14 @@ async function scenarioParryRearm() {
   return G;
 }
 
+/** BOSSMOTION (opt-in; ADR-302): every move, the stand, the footwork, his reactions and the death on the rig (motionAudit.mjs). */
+async function scenarioBossMotion() {
+  const { bossMotion } = await import('./motionAudit.mjs');
+  await bossMotion({ THREE, imp, build, duel, place, run, DT, out, assert, boss: 'Shen Hui' });
+  return { counts: {}, payload: new Set() };
+}
 const SCENARIOS = {
+  bossmotion: scenarioBossMotion,
   motion: scenarioMotion,
   react: scenarioReact,
   strategy: scenarioStrategy,
@@ -6230,6 +6237,20 @@ const SCENARIOS = {
   audit: scenarioAudit,
   swordmotion: scenarioSwordMotion,
   ashform: scenarioAshForm,
+  reachbar: async () => {
+    out('\n== scenario REACHBAR (no blow lands more than 0.25 m short of the hero, the median under 0.1 m; ADR-304) ==');
+    const { reachBar } = await import('./contactCheck.mjs');
+    return reachBar({ THREE, imp, build, duel, place, run, settle, DT, out, RESULT, assert, boss: 'ash', level: 'ash' });
+  },
+  // the reach audit (ADR-304, ?reach=): every move's landed blows, the drawn striker's gap to the hero
+  reach: async () => {
+    out('\n== scenario REACH (every move: the drawn striker against the hero on the frame a blow lands; ADR-304) ==');
+    const { reachAudit, reachTable } = await import('./reachAudit.mjs');
+    const R = await reachAudit({ THREE, imp, build, duel, place, run, settle, DT, out, RESULT, boss: 'ash', reach: process.env.GCD_REACH ?? null });
+    reachTable(R.rows, out);
+    if (process.env.GCD_REACH_OUT) fs.writeFileSync(process.env.GCD_REACH_OUT, JSON.stringify(R.rows));
+    return R.G;
+  },
   // the contact pass (ADR-259, ?contact=a): the rules unmoved, the blows drawn on what they strike
   contact: async () => {
     out('\n== scenario CONTACT (blows drawn ON what they strike; the rules unmoved; ADR-259) ==');
@@ -6257,7 +6278,12 @@ const SCENARIOS = {
   }
 }
 const runs = [];
-const OPT_IN = new Set(['probe', 'strategy', 'bots', 'ranged', 'answer', 'audit']); // run only when named
+// (the bench, tests/integration/bench.mjs: the same mortal bots as veil.mjs, opt-in; ADR-304 measured the reach pass on it)
+SCENARIOS.bench = async () => {
+  await (await import('./bench.mjs')).benchScenario({ build, duel, run, TUNING, TELL, DT, THREE, out, mulberry32 }, 'ash');
+  return build(); // (the suite's closing checks read a game's counts)
+};
+const OPT_IN = new Set(['probe', 'strategy', 'bots', 'ranged', 'answer', 'audit', 'bossmotion', 'reach', 'bench', 'reachbar']); // run only when named
 // `all`, one scenario or a comma list; GCD_SKIP (a comma list) leaves scenarios out of `all`
 // (tests/run.mjs runs the long ones as processes of their own, so a new scenario lands in `all`)
 const SKIP = new Set((process.env.GCD_SKIP ?? '').split(',').map((s) => s.trim()).filter(Boolean));

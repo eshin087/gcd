@@ -3,7 +3,7 @@ import { limbGeometry, ellipsoidGeometry } from '../../../render/glyphGeometry.j
 import { boxGeometry, sub } from '../../player/heroGeo.js';
 import { facet, merge } from './bodyArt.js';
 
-// THE WEAPON FORMS (ADR-304; `?fsForms=a`, the default; `?fsForms=0` the small weapons as they shipped): the
+// THE WEAPON FORMS (ADR-314; `?fsForms=a`, the default; `?fsForms=0` the small weapons as they shipped): the
 // owner's v04 weapon sheets (docs/art/character-packs-v04/the-false-saint: weapon-materialization-v02,
 // cyborg-palms-only-v01, cyborg-heavy-guns-v03) on his rig, as keyed attachments: chrome pieces on his own
 // joints that gather, change the silhouette, lock and retract. LOOK ONLY: no hitbox, damage, timing, reach

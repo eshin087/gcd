@@ -4,7 +4,8 @@ import { DIM, BODY, HAIR_CLUSTERS, HERO_SCALE, sheetOffset } from './model.js';
 import { SWINGS, FH } from './swings.js';
 import { atEase, fencerGuard } from './stances.js';
 import { idlesOld, idlesRef, idlesMode, easeArms, guardArms, newRests, tickRests, pickEase, actStart, lowRest, toLowRest, trailing, easeRests, fightRests, stowHidden, EASE_HABITS, EASE_TRICKS, FIGHT_ACTS, FIGHT_ACTS_REF, EASE_REF_EXTRA, IDLES, COMBO_FLICK } from './idles.js';
-import { refStand, refReady, refGuard, guardMode, REF_GUARD, HOLDS, holdMode, holdHabits } from './refStance.js';
+import { refStand, refReady, refGuard, guardMode, REF_GUARD, REF_STAND, REF_READY, HOLDS, holdMode, holdHabits } from './refStance.js';
+import { guardFeetMode, guardFeet, rollRiseMode, ROLL_LINE, rollLineK, rollLineU, uprightToBody, bodyToUpright } from './settle.js';
 import { offHandLook } from './offHand.js';
 import { CLOTH, clothMode } from './clothCalm.js';
 import { BEARING, FLICK, bearingOn, flickOn } from './bearing.js';
@@ -214,7 +215,6 @@ function bodyPointTo(p, i, x, y, z, t) {
 
 const SCRATCH = new Float32Array(N);
 const SCR_LEGS = new Float32Array(N);
-const FEET_WANT = new Float32Array(8); // foot planner: [x, y, z, yaw] the clip wants, right then left
 const SW_T = new Float32Array(3); // loco: the moving blade's target direction
 
 // ---------------------------------------------------------------- poses
@@ -404,7 +404,7 @@ export function stand(p, A) {
  *  written over guard()'s low blade and hand; entered from the fencer's guard, the cross-fade swung
  *  the steel 100° in three frames, up to 1.7 m a frame at the point, and dipped the hand 25 cm.
  *  Coming back to the guard out of a roll it rose 74 cm a frame: LOCO_SETTLE.) */
-const SWORD_ENTRY = 0.16, LOCO_SETTLE = 0.24; // s
+const SWORD_ENTRY = 0.16, LOCO_SETTLE = 0.24, ROLL_RISE_SETTLE = 0.28; // s
 function swordFromEntry(p, A, dur, arm = true) {
   if (!A.freeHand || !A.from) return;
   const e = 1 - smoothstep(0, dur, A.t);
@@ -1073,7 +1073,7 @@ function attackPose(p, A) {
     lungeFeet(p, A, st ? phaseTime(st[0], W, Ac, R) : 0.03, st ? phaseTime(st[1], W, Ac, R) : W + Ac * 0.45, C?.drag ?? 0.22, true, follow);
     if (C) A.pathCh = C.chFeet;
   }
-  if (k.spin) spinTurn(p, A, k.spin, t, W, Ac, k.spinFeet ?? 'carry');
+  if (k.spin) spinTurn(p, A, k.spin, t, W, Ac, k.spinFeet ?? 'carry', Number.isFinite(k.spinLean) ? k.spinLean : 1);
   if (k.turn) {
     // a partial pivot carried through the follow-through (the feet turn with it), turning back late
     // in the recovery. It starts at mid-strike: turning the body while the blade is hit-tested moved
@@ -1215,7 +1215,7 @@ function pivotYaw(p, yaw) {
  *              lungeFeet: A.spots) by SPIN_HOP.up, are carried round in the air and land on the
  *              stance spots by SPIN_HOP.down, planted from there; the rest of the turn is taken on
  *              the balls of the feet. */
-function spinTurn(p, A, dir, t, W, Ac, mode = 'carry') {
+function spinTurn(p, A, dir, t, W, Ac, mode = 'carry', lean = 1) {
   const t0 = W - 0.1, t1 = W + Ac, hop = mode === 'hop';
   if (t <= t0) return;
   const H = SPIN_HOP, S = A.spots, tr = A.trav;
@@ -1315,12 +1315,16 @@ function spinTurn(p, A, dir, t, W, Ac, mode = 'carry') {
   // he drops into the turn and leans to the inside of it (he stood bolt upright through it, turning
   // like a figure on a turntable), and his head SPOTS: it stays on the target while the body turns
   // away, comes round ahead of the body and finds the target again before the shoulders do
-  p[P.bodyY] -= 0.07 * w;
-  p[P.spZ] -= dir * 0.13 * w;
-  p[P.spX] += 0.06 * w;
+  // (`lean` x the drop and the lean, combat.js `spinLean`: Whirling Tempest's two-handed level turn keeps its back
+  // nearer upright, the owner: "make it not look like hes breaking his back")
+  p[P.bodyY] -= 0.07 * w * lean;
+  p[P.spZ] -= dir * 0.13 * w * lean;
+  p[P.spX] += 0.06 * w * lean;
   p[P.hdY] = clamp(p[P.hdY] - dir * SPIN_SPOT * Math.sin(TAU * e) - dir * 0.1 * w, -NECK_TURN, NECK_TURN);
 }
 const NECK_TURN = 1.0; // rad: the most the head turns on the chest in a whirl (it reached 76°)
+const _kA = new THREE.Vector3(), _kW = new THREE.Vector3(), _kP = new THREE.Vector3(), _kC = new THREE.Vector3();
+const NECK_WHIP = 14; // rad/s: a duelist's head whipping round to the other side in a spin (_neckYaw, ADR-302)
 const SPIN_SPOT = 0.6; // rad: how far the head turns back toward the target (and then ahead of the body) in a whirl
 const SPIN_OV = { tau: 0.033, len: 0.2 }; // the whirl's overshoot: its spring's time constant (peak ~14° at 2 frames), how long it runs (s)
 const SPIN_LEAD = [0.22, 0.12]; // rad (× sin over the turn): the hips run ahead of the whirl, the chest trails it
@@ -1639,6 +1643,8 @@ function chargePose(p, A) {
  *  across his back from behind and across his front from ahead.
  *  Before Session 14: one hand at the right ribs, the blade 25° up across the belly.) */
 const BLOCK_FEET = [-0.22, -0.33, 0.14, 0.34]; // the stance it settles into: right x, z; left x, z
+const GUARD_FEET = [0, 0, 0, 0, 0, 0], STAND_TOES = [-0.3, 0.25]; // (settle.js guardFeet; refStand's toes)
+const GUARD_HIP = -0.25; // refGuard's hips
 function blockPose(p, A) {
   guard(p, A);
   // (ADR-207: the hero's guard after the owner's reference footage, refStance.js; `?guard=ward` the cross
@@ -1680,11 +1686,23 @@ function blockPose(p, A) {
   }
   // a tap of the guard (a parry attempt) keeps the feet where they are; held, the stance settles
   // into the block's after ~0.2 s (each tap used to cost two settle steps in and two out again)
-  const E = A.entry, fw = smoothstep(0.16, 0.4, A.t), BF = ref ? REF_GUARD.feet : BLOCK_FEET;
+  // (`?guardFeet=a|b`, settle.js, ADR-308: the feet stay in the stance he stands in, the hips keep its turn)
+  const gfm = ref ? guardFeetMode() : 'today';
+  let BF = ref ? REF_GUARD.feet : BLOCK_FEET, toeR = ref ? -0.7 : -0.75, toeL = ref ? 0.15 : 0.1;
+  if (gfm !== 'today') {
+    const f = clamp(fin(A.fightW), 0, 1);
+    BF = guardFeet(GUARD_FEET, f, REF_STAND, REF_READY, STAND_TOES, HOLDS[holdMode()]?.toes ?? STAND_TOES, gfm);
+    toeR = BF[4];
+    toeL = BF[5];
+    const hip = lerp(GUARD_HIP, REF_READY.hip, f * f * (3 - 2 * f));
+    p[P.spY] += p[P.pelvY] - hip; // the chest keeps the guard's turn
+    p[P.pelvY] = hip;
+  }
+  const E = A.entry, fw = smoothstep(0.16, 0.4, A.t);
   v3(p, P.rF, lerp(E[0], BF[0], fw), ANK, lerp(E[2], BF[1], fw));
   v3(p, P.lF, lerp(E[3], BF[2], fw), ANK, lerp(E[5], BF[3], fw));
-  p[P.rFy] = lerp(E[6], ref ? -0.7 : -0.75, fw);
-  p[P.lFy] = lerp(E[7], ref ? 0.15 : 0.1, fw);
+  p[P.rFy] = lerp(E[6], toeR, fw);
+  p[P.lFy] = lerp(E[7], toeL, fw);
   p[P.footFlat] = 0.92;
   const r = A.recoil;
   if (r > 0.001) {
@@ -1867,7 +1885,30 @@ function rollPose(p, A) {
   to3(p, P.rK, -0.2, 0.5, 1, tuck);
   to3(p, P.lK, 0.2, 0.5, 1, tuck);
   p[P.footFlat] = lerp(0.9, 0, tuck);
+  rollLine(p, A, t);
   swordFromEntry(p, A, SWORD_ENTRY);
+}
+/** `?rollRise=a|b` (settle.js, ADR-308): from the end of the turn the blade stops turning over with him and keeps
+ *  its line in his upright frame, eased from the roll's own direction at ROLL_LINE.at onto the landing line; the
+ *  flat goes with it. The keys' path is handed over smoothly (rollLineK), so the launch and the ball are today's. */
+const RL_NOW = [0, 0, 0], RL_AT = [0, 0, 0], RL_F = [0, 0, 0], RL_SCR = new Float32Array(3);
+function rollLine(p, A, t) {
+  const m = rollRiseMode();
+  if (m === 'today' || A.freeHand !== true) return;
+  const K = rollLineK(t);
+  if (!(K > 0)) return;
+  const L = ROLL_LINE[m], pitch = p[P.pitch];
+  bodyToUpright(RL_NOW, p[P.swD], p[P.swD + 1], p[P.swD + 2], pitch);
+  bodyToUpright(RL_F, p[P.swF], p[P.swF + 1], p[P.swF + 2], pitch);
+  // the roll's own direction at `at` (a constant of the keys)
+  kdir(RL_SCR, 0, ROLL_LINE.at, ROLL.sw);
+  bodyToUpright(RL_AT, RL_SCR[0], RL_SCR[1], RL_SCR[2], lin(ROLL_LINE.at, ROLL.pitch));
+  dirLerp(RL_SCR, 0, RL_AT[0], RL_AT[1], RL_AT[2], L[0], L[1], L[2], rollLineU(t));
+  dirLerp(RL_SCR, 0, RL_NOW[0], RL_NOW[1], RL_NOW[2], RL_SCR[0], RL_SCR[1], RL_SCR[2], K);
+  uprightToBody(p, P.swD, RL_SCR[0], RL_SCR[1], RL_SCR[2], pitch);
+  // the flat: up off the grass, as it is once he is upright (0.2, 1, 0.2)
+  dirLerp(RL_SCR, 0, RL_F[0], RL_F[1], RL_F[2], 0.2, 1, 0.2, K);
+  uprightToBody(p, P.swF, RL_SCR[0], RL_SCR[1], RL_SCR[2], pitch);
 }
 /** Backstep (0.4 s): a short crouched hop backward. The feet push off the grass (held on their
  *  spots for the first frames while the root moves), fly with the knees up, and land a little
@@ -2491,7 +2532,10 @@ function bouncePose(p, A) {
  *  between taps instead of dropping to the low ready guard and back for every blow. */
 function locoGuard(p, A) {
   loco(p, A);
-  swordFromEntry(p, A, LOCO_SETTLE, false); // the blade settles into the stance (a roll's end, a guard let down)
+  // the blade settles into the stance (a roll's end, a guard let down); out of a roll with `?rollRise=a|b`
+  // (settle.js) the sword hand comes with it, over the same time: the two rise together into the hold
+  const rise = A.fromKey === 'roll' && A.freeHand === true && rollRiseMode() !== 'today';
+  swordFromEntry(p, A, rise ? ROLL_RISE_SETTLE : LOCO_SETTLE, rise);
   idleLife(p, A);
   const g = clamp(fin(A.player?.guardHold), 0, 1);
   if (g < 0.001) return;
@@ -2942,6 +2986,14 @@ const _shR = new THREE.Vector3(), _shO = new THREE.Vector3(), _shQ = new THREE.V
 const LOCK_REACH = 0.98;
 const _hG = new THREE.Vector3(), _hd = new THREE.Vector3(), _hn = new THREE.Vector3(), _hy = new THREE.Vector3(), _hp = new THREE.Vector3();
 const _hz = new THREE.Vector3(), _hq1 = new THREE.Quaternion(), _hq2 = new THREE.Quaternion(), _hqs = new THREE.Quaternion();
+// THE BOSSES' FREE WRIST (a duelist's animator with opts.freeWrist; ADR-311): the loose hand hangs on arms.L.wrist and
+// is turned by the hero's wrist (_wristL, its range and spring) from a rule, not from keys. The fingertips (BOSS_TIP m
+// past the wrist) stay BOSS_CLEAR m outside the ribs' outline (TORSO_R, from BOSS_SPAN[0] above the shoulder to
+// BOSS_SPAN[1] below it, so the hips too): a forearm aimed at the body turns the fingers out along it, not into it
+// ('a' and 'b'). 'b' also cocks a raised hand toward the foe: by how far the forearm points up (BOSS_RAISE, its y in
+// the chest's axes), the fingers turn from the forearm's line toward BOSS_AIM (body axes: ahead and a little up).
+const BOSS_TIP = 0.11, BOSS_CLEAR = 0.02, BOSS_SPAN = [0.05, 0.7], BOSS_RAISE = [-0.15, 0.75], BOSS_AIM = [0, 0.45, 1], BOSS_COCK = 0.85;
+const _bwE = new THREE.Vector3(), _bwW = new THREE.Vector3(), _bwF = new THREE.Vector3(), _bwT = new THREE.Vector3(), _bwA = new THREE.Vector3();
 // the cloak in the charge's updraft: extra outward flare (tan) at full charge of a sheet on his
 // right, the sword side, where the drawn-back blade and arms are; [1] of it for one on his left.
 // Off (Session 14 follow-up, owner: "the back cape is too floaty now and makes the character look
@@ -3006,6 +3058,9 @@ export class HeroAnimator {
   constructor(rig, player, poses = null, opts = {}) {
     // (before reset(): it poses the rig once)
     this.freeHand = !!(opts?.freeHand && rig.arms?.L?.wrist);
+    /** () => '0' | 'a' | 'b' (read live: the boss's ?freeWrist), or null: a duelist's free wrist (ADR-311,
+     *  _bossWrist; BOSS_TIP above). Never with freeHand (the hero's wrist is keyed). '0': rigid, as before. */
+    this.freeWrist = !this.freeHand && rig.arms?.L?.wrist && typeof opts?.freeWrist === 'function' ? opts.freeWrist : null;
     /** [where the arm's reach starts to give, the most it opens] as fractions of its length, or null
      *  for ARM_SOFT (an elbow of ~130° at a full stretch; the hero's arms take HERO_SOFT). A boss whose
      *  blows are his fists sets it (ADR-162). */
@@ -3019,8 +3074,8 @@ export class HeroAnimator {
     /** With liftEase: a foot the clip lifts while the foot planner is still STEPPING it (mode 1: a root
      *  that closes in left it behind) eases from where it is drawn too, not only a planted one (Wen Yao's
      *  Hand to Hand jab: it jumped 0.43 m in a frame; ADR-249). Off: as before (a stepping foot is the
-     *  clip's at once). */
-    this.liftFromStep = !!opts?.liftFromStep;
+     *  clip's at once). A function: read live (a duelist's ?bossMotion, ADR-302). */
+    this.liftFromStep = typeof opts?.liftFromStep === 'function' ? opts.liftFromStep : opts?.liftFromStep ? () => true : null;
     /** [from, to, add, lift0, lift1] or null: a boss whose kicks land with the leg straight (Xin Yi,
      *  ADR-221; _leg). A lifted foot asked for past `from` of the leg's length is carried out, by up to
      *  `add` of it at `to`, so the leg reaches its full length at a kick's extension. */
@@ -3066,6 +3121,22 @@ export class HeroAnimator {
     // the elbows' last directions off their shoulder → hand lines (chest space; _elbow), this frame's dt
     this.elbowR = { v: new THREE.Vector3(), ok: false };
     this.elbowL = { v: new THREE.Vector3(), ok: false };
+    // (a duelist's grip, ADR-302: the side of the blade its sword forearm was turned to last frame, chest
+    // space, and the most that side turns, rad/s; 0 = at once, as before)
+    this.gripSide = { v: new THREE.Vector3(), ok: false };
+    this.gripRate = 0;
+    // (a duelist's elbows, ADR-302: rad, the furthest ahead of his side an elbow may point while its upper arm
+    // hangs below the shoulder; 0 = no limit, as before)
+    this.elbowAhead = 0;
+    // (a duelist's neck, ADR-302: rad, the most the head turns on the chest, and the head's turn as drawn last
+    // frame; 0 = no limit, as before)
+    this.neckMax = 0;
+    this.neckYaw = { v: 0, ok: false };
+    // (a duelist's knees, ADR-302: rad/s, the most a knee swings round its hip → ankle line, and each knee's
+    // side last frame (pelvis space); 0 = at once, as before)
+    this.kneeRate = 0;
+    this.kneeR = { v: new THREE.Vector3(), ok: false };
+    this.kneeL = { v: new THREE.Vector3(), ok: false };
     this.frameDt = 0;
     this.updraft = 0; // the charge's updraft on the coat and hair (0..1, eased)
     // idle life: the action playing (k = FIDGETS index, -1 none), its time, weight, whether it was
@@ -3095,7 +3166,11 @@ export class HeroAnimator {
     this.speedS = 0; // the speed through a critically damped spring (posture terms; no kinks)
     this.speedSV = 0;
     this.backW = 0; // 0..1 eased: moving backward relative to the facing (the blade guards forward)
-    this.wantOK = false; // FEET_WANT holds this frame's wanted feet (the planner ran)
+    this.wantOK = false; // feetWant holds this frame's wanted feet (the planner ran)
+    // the foot planner's [x, y, z, yaw] the clip wants, right then left: this animator's own (ADR-308: one array
+    // shared by every animator handed a clip switch the feet another figure had wanted last, the Ash Disciple's
+    // for the hero, and the cross-fade's first frame stepped a foot that stood where it should)
+    this.feetWant = new Float32Array(8);
     this.fadeMem = { d: 0, ok: false }; // the cross-fade's blade sweep (see dirLerp)
     this.accF = 0;
     this.accS = 0;
@@ -3214,7 +3289,7 @@ export class HeroAnimator {
       // the foot planner keeps running across this switch and re-applies its corrections (planted
       // spots, swing offsets) to whatever the clip wants: fade from what the old clip WANTED, not
       // from its corrected output, or a swinging foot gets its offset twice (a one-frame jump)
-      const W = FEET_WANT, F = this.from;
+      const W = this.feetWant, F = this.from;
       F[P.rF] = W[0];
       F[P.rF + 1] = W[1];
       F[P.rF + 2] = W[2];
@@ -3224,6 +3299,7 @@ export class HeroAnimator {
       F[P.lF + 2] = W[6];
       F[P.lFy] = W[7];
     }
+    this.fromKey = this.key; // (the clip this one cross-fades out of: locoGuard's rise out of a roll)
     this.key = key;
     if (key === 'attack') this._pickVariant();
     this.fadeMem.ok = false; // the new fade picks its own way round
@@ -3814,7 +3890,7 @@ export class HeroAnimator {
     const kb = pl.kb ? Math.hypot(fin(pl.kb.x), fin(pl.kb.z)) : 0;
     const skid = kb > 0.8;
     // where the clip wants each foot (read before either is overwritten)
-    const W = FEET_WANT;
+    const W = this.feetWant;
     for (let fi = 0; fi < 2; fi++) {
       const i = fi ? P.lF : P.rF, iy = fi ? P.lFy : P.rFy, o = fi * 4;
       W[o] = cur[i];
@@ -3929,7 +4005,7 @@ export class HeroAnimator {
     const sp = pl.groundVel ? Math.hypot(fin(pl.groundVel.x), fin(pl.groundVel.z)) : 0;
     const off = fin(pl.position.y) > 0.03 || sp > S.free;
     if (this.stepCool > 0) this.stepCool -= dt;
-    const W = FEET_WANT;
+    const W = this.feetWant;
     for (let fi = 0; fi < 2; fi++) {
       const i = fi ? P.lF : P.rF, iy = fi ? P.lFy : P.rFy, o = fi * 4;
       W[o] = cur[i];
@@ -3966,7 +4042,7 @@ export class HeroAnimator {
           F.mode = 3;
           F.s = 0;
           F.dur = ease;
-        } else if (this.liftFromStep && F.mode === 1 && ease > 0 && !off) {
+        } else if (this.liftFromStep?.() && F.mode === 1 && ease > 0 && !off) {
           // (mid-step: from where it was drawn last frame, its height too; model space, as the step's)
           F.rx = fin(F.ox, dx);
           F.rz = fin(F.oz, dz);
@@ -4063,7 +4139,8 @@ export class HeroAnimator {
     r.body.rotation.set(p[P.pitch], p[P.yaw], p[P.roll]);
     r.pelvis.rotation.set(p[P.pelvX], p[P.pelvY], p[P.pelvZ]);
     r.spine.rotation.set(p[P.spX], p[P.spY], p[P.spZ]);
-    r.head.rotation.set(p[P.hdX], p[P.hdY], p[P.hdZ]);
+    r.head.rotation.set(p[P.hdX], this.neckMax > 0 ? this._neckYaw(p[P.hdY]) : p[P.hdY], p[P.hdZ]);
+    if (!(this.neckMax > 0)) this.neckYaw.ok = false;
     r.root.updateMatrixWorld(true);
     // ground clamp: lift the whole body if a head/torso proxy sphere dips below the ground
     // (keeps the roll's tucked ball, falls and the corpse on top of the grass)
@@ -4128,6 +4205,7 @@ export class HeroAnimator {
     // (chest local, model metres: the measure of the tests' offGap)
     this.gripGap = two > 0.001 ? _end.distanceTo(_G) : 1;
     if (this.freeHand) this._wristL(r, p, two, lk);
+    else if (this.freeWrist) this._bossWrist(r, p, two);
     // the pauldron rides on the shoulder, following part of the sword arm's swing
     r.pauldron.quaternion.slerpQuaternions(_qId, r.arms.R.upper.quaternion, PAULDRON_FOLLOW);
     // an outfit's joints that follow part of an arm (model.js `follows`: a shoulder cape's sides): turned `k` of the way
@@ -4556,6 +4634,57 @@ export class HeroAnimator {
     W.rotation.set(S.x, S.y, S.z);
   }
 
+  /** A duelist's free wrist (opts.freeWrist, ADR-311; BOSS_TIP above): the fingers' way from the solved free arm
+   *  (chest local), written into the pose's lD / lN (body axes; a duelist's clips never key them) and turned by
+   *  _wristL. '0' leaves the hand rigid on the forearm, as before. Allocates nothing, never throws. */
+  _bossWrist(r, p, two) {
+    const W = r.arms.L.wrist, mode = this.freeWrist();
+    if (mode !== 'a' && mode !== 'b') {
+      if (W.rotation.x !== 0 || W.rotation.y !== 0 || W.rotation.z !== 0) W.rotation.set(0, 0, 0);
+      this.wristL.ok = false;
+      return;
+    }
+    const L = r.arms.L, S = L.upper.position;
+    _hq1.copy(L.upper.quaternion).multiply(L.fore.quaternion);
+    _bwF.set(0, -1, 0).applyQuaternion(_hq1); // the forearm's line, elbow → wrist
+    _bwE.set(0, -DIM.upperArm, 0).applyQuaternion(L.upper.quaternion).add(S);
+    _bwW.copy(_bwE).addScaledVector(_bwF, -W.position.y); // the wrist joint
+    _hd.copy(_bwF);
+    if (mode === 'b') {
+      // a raised forearm cocks the hand toward the foe (ahead and a little up, in the body's axes)
+      const k = smoothstep(BOSS_RAISE[0], BOSS_RAISE[1], _bwF.y) * BOSS_COCK;
+      if (k > 1e-3) {
+        _bwA.set(BOSS_AIM[0], BOSS_AIM[1], BOSS_AIM[2]).normalize().applyQuaternion(_qBC);
+        _hd.lerp(_bwA, k);
+        if (_hd.lengthSq() < 1e-6) _hd.copy(_bwF);
+        _hd.normalize();
+      }
+    }
+    // … and the fingertips never in the ribs or the hips: a tip inside the outline goes out to it, the way it lies
+    const rx = TORSO_R[0] + BOSS_CLEAR, rz = TORSO_R[1] + BOSS_CLEAR;
+    for (let i = 0; i < 2; i++) {
+      _bwT.copy(_bwW).addScaledVector(_hd, BOSS_TIP);
+      if (_bwT.y > S.y + BOSS_SPAN[0] || _bwT.y < S.y - BOSS_SPAN[1]) break;
+      const e = (_bwT.x / rx) ** 2 + (_bwT.z / rz) ** 2;
+      if (!(e < 1) || e < 1e-4) break;
+      const s = 1 / Math.sqrt(e);
+      _bwT.x *= s;
+      _bwT.z *= s;
+      _hd.subVectors(_bwT, _bwW);
+      if (_hd.lengthSq() < 1e-8) {
+        _hd.copy(_bwF);
+        break;
+      }
+      _hd.normalize();
+    }
+    if (!Number.isFinite(_hd.x + _hd.y + _hd.z)) _hd.copy(_bwF);
+    // chest local → body axes: what _wristL reads
+    _hd.applyQuaternion(_hqs.copy(_qBC).invert());
+    v3(p, P.lD, _hd.x, _hd.y, _hd.z);
+    v3(p, P.lN, 0, 0, 0);
+    this._wristL(r, p, two, 0);
+  }
+
   /** Keep the blade tip out of the ground: raise _bz's world pitch just enough. */
   _tipFloor(r) {
     r.body.localToWorld(_w.copy(r.sword.position));
@@ -4719,6 +4848,7 @@ export class HeroAnimator {
       this.rig.chest.worldToLocal(_T.copy(_w));
     }
     _pole.set(p[pi], p[pi + 1], p[pi + 2]).applyQuaternion(_qBC);
+    if (this.elbowAhead > 0) this._elbowAhead(_S, _T, _pole);
     this._elbow(arm, _S, _T, _pole);
     let beta = solveTwoBone(_S, _T, _pole, DIM.upperArm, DIM.foreArm, 1, arm.upper.quaternion, _end);
     // … and an elbow never sinks into the ground (lying on his back the poles point into it)
@@ -4749,7 +4879,10 @@ export class HeroAnimator {
     if (!(_gD.lengthSq() > 1e-8)) return;
     _gD.normalize();
     const c = clamp(_gF.dot(_gD), -1, 1);
-    if (c >= Math.cos(max)) return;
+    if (c >= Math.cos(max)) {
+      this.gripSide.ok = false;
+      return;
+    }
     _gW.copy(_gF).addScaledVector(_gD, -c);
     if (!(_gW.lengthSq() > 1e-8)) {
       // (the forearm straight against the blade: turn it away from the upper arm's side)
@@ -4757,6 +4890,25 @@ export class HeroAnimator {
       if (!(_gW.lengthSq() > 1e-8)) return;
     }
     _gW.normalize();
+    // (gripRate, ADR-302: near the blade's back line the side above flips from one frame to the next and the
+    // hand went with it, 0.25 - 0.35 m in a frame: it turns round the blade from where it was, at most
+    // gripRate rad/s, as _elbow turns an elbow)
+    const gs = this.gripSide, dt = this.frameDt;
+    if (this.gripRate > 0 && gs.ok && dt > 0) {
+      _gU.copy(gs.v).addScaledVector(_gD, -gs.v.dot(_gD));
+      const ul = _gU.length();
+      if (ul > 1e-3) {
+        _gU.multiplyScalar(1 / ul);
+        const ang = Math.acos(clamp(_gU.dot(_gW), -1, 1)), lim = this.gripRate * dt;
+        if (ang > lim) {
+          _gT.crossVectors(_gD, _gU);
+          const sg = _gT.dot(_gW) < 0 ? -1 : 1;
+          _gW.copy(_gU).multiplyScalar(Math.cos(lim)).addScaledVector(_gT, sg * Math.sin(lim));
+        }
+      }
+    }
+    gs.v.copy(_gW);
+    gs.ok = this.gripRate > 0;
     _gF.copy(_gD).multiplyScalar(Math.cos(max)).addScaledVector(_gW, Math.sin(max)); // the forearm wanted
     // … folded no tighter than GRIP_FOLD at the elbow: between the forearm and the elbow → shoulder line
     _gU.subVectors(S, _gE).normalize();
@@ -4776,6 +4928,87 @@ export class HeroAnimator {
     this.rig.chest.localToWorld(_w.copy(_end));
     this.rig.body.worldToLocal(_w);
     this.rig.sword.position.copy(_w);
+  }
+
+  /** A hinge's side swung at most `rate` rad/s round its limb's line (ADR-302; the knees of a duelist): S → E
+   *  the limb's line, K the hinge as solved, all in one parent's space; `st` { v, ok } its side last frame.
+   *  Writes the side to use to `out` (a pole) and returns true when it had to turn it back. */
+  _hingeRate(st, S, E, K, rate, out) {
+    const dt = this.frameDt;
+    _kA.subVectors(E, S);
+    const al = _kA.length();
+    if (!(al > 1e-4)) return false;
+    _kA.multiplyScalar(1 / al);
+    _kW.subVectors(K, S);
+    _kW.addScaledVector(_kA, -_kW.dot(_kA));
+    const wl = _kW.length();
+    if (!(wl > 1e-3)) return false; // (a straight limb: no side to keep)
+    _kW.multiplyScalar(1 / wl);
+    let turned = false;
+    if (st.ok && dt > 0) {
+      _kP.copy(st.v).addScaledVector(_kA, -st.v.dot(_kA));
+      const pl = _kP.length();
+      if (pl > 1e-3) {
+        _kP.multiplyScalar(1 / pl);
+        const ang = Math.acos(clamp(_kP.dot(_kW), -1, 1)), max = rate * dt;
+        if (ang > max) {
+          _kC.crossVectors(_kA, _kP);
+          // (a turn past 100° goes round through his front, +z: a knee swung the other way points backward)
+          const sg = ang > 1.75 ? (_kC.z >= 0 ? 1 : -1) : _kC.dot(_kW) < 0 ? -1 : 1;
+          _kW.copy(_kP).multiplyScalar(Math.cos(max)).addScaledVector(_kC, sg * Math.sin(max));
+          out.copy(_kW);
+          turned = true;
+        }
+      }
+    }
+    st.v.copy(_kW);
+    st.ok = true;
+    return turned;
+  }
+
+  /** The head's turn on the chest for a duelist with `neckMax` (ADR-302): a clip that keeps his eyes on the
+   *  opponent through a spin (hdY against the spine's whole turn) turned the head 170 - 175° on the chest (Wen
+   *  Yao's Sweeping Brush, Xin Yi's Idle Hand). Held to ±neckMax; where the spin carries it past, it whips round
+   *  to the other side at NECK_WHIP rad/s (a dancer's spotting) instead of in one frame. */
+  _neckYaw(hy) {
+    const want = clamp(wrapAngle(fin(hy)), -this.neckMax, this.neckMax), st = this.neckYaw, dt = this.frameDt;
+    if (st.ok && dt > 0) st.v += clamp(want - st.v, -NECK_WHIP * dt, NECK_WHIP * dt);
+    else st.v = want;
+    st.ok = true;
+    return st.v;
+  }
+
+  /** A wrong-way elbow (ADR-302; `this.elbowAhead` rad, set by a duelist): with the upper arm hanging below the
+   *  shoulder and the arm bent, an elbow pointing ahead of his side plane sends the forearm back behind the upper
+   *  arm, which the shoulder cannot turn to (the audit: Shen Hui's and the Lord's sword elbows 60 - 80° ahead).
+   *  The pole (chest space) is turned round the shoulder → hand line, the short way, until the elbow points at
+   *  most elbowAhead ahead; the hand still reaches T. The limit eases in as the upper arm drops and the arm
+   *  bends, so it never switches on in one frame. Allocates nothing. */
+  _elbowAhead(S, T, pole) {
+    _eA.subVectors(T, S);
+    const d = _eA.length(), L1 = DIM.upperArm, L2 = DIM.foreArm;
+    if (!(d > 1e-4)) return;
+    _eA.multiplyScalar(1 / d);
+    _eW.copy(pole).addScaledVector(_eA, -pole.dot(_eA)); // the elbow's side of the line
+    const wl = _eW.length();
+    if (!(wl > 1e-4)) return;
+    _eW.multiplyScalar(1 / wl);
+    // the elbow as the solve will put it: how low the upper arm hangs, how bent the arm is
+    const dc = Math.min(d, L1 + L2 - 1e-4), d1 = clamp((L1 * L1 - L2 * L2 + dc * dc) / (2 * dc), -L1, L1), h = Math.sqrt(Math.max(0, L1 * L1 - d1 * d1));
+    const uy = (_eA.y * d1 + _eW.y * h) / L1;
+    const bend = Math.acos(clamp((L1 * L1 + L2 * L2 - dc * dc) / (2 * L1 * L2), -1, 1)); // the interior angle
+    const k = smoothstep(-0.05, -0.4, uy) * smoothstep(2.75, 2.45, bend);
+    if (!(k > 0)) return;
+    const lim = Math.sin(lerp(Math.PI / 2, this.elbowAhead, k));
+    if (_eW.z <= lim) return;
+    // turn round the line: z(θ) = e.z cos θ + c.z sin θ, c = line × e; the smallest θ with z(θ) = lim
+    _eC.crossVectors(_eA, _eW);
+    const R = Math.hypot(_eW.z, _eC.z);
+    if (!(R > lim)) return;
+    const ph = Math.atan2(_eC.z, _eW.z), a = Math.acos(clamp(lim / R, -1, 1));
+    const t1 = wrapAngle(ph + a), t2 = wrapAngle(ph - a), th = Math.abs(t1) < Math.abs(t2) ? t1 : t2;
+    if (!Number.isFinite(th)) return;
+    pole.copy(_eW).multiplyScalar(Math.cos(th)).addScaledVector(_eC, Math.sin(th));
   }
 
   /** Limit how fast an elbow swings round its shoulder → hand line (ELBOW_RATE): `pole` (chest
@@ -4892,6 +5125,14 @@ export class HeroAnimator {
     if (this._hingeFloor(r.pelvis, _S, _end, _hK, KNEE_FLOOR, _pole, leg === r.legs.L ? 1 : -1)) {
       beta = solveTwoBone(_S, _T, _pole, DIM.thigh, DIM.shin, -1, leg.thigh.quaternion, _end);
     }
+    // … and (a duelist with kneeRate, ADR-302) it swings round the leg's line no faster than kneeRate: on a
+    // folded leg the pole, or the floor's short way above, flipped the knee to the leg's other side in one frame
+    // (Xin Yi's Low Wind: 0.78 m as he spun over a kneeling leg)
+    const kst = leg === r.legs.L ? this.kneeL : this.kneeR;
+    if (this.kneeRate > 0) {
+      _hK.set(0, -DIM.thigh, 0).applyQuaternion(leg.thigh.quaternion).add(_S);
+      if (this._hingeRate(kst, _S, _end, _hK, this.kneeRate, _pole)) beta = solveTwoBone(_S, _T, _pole, DIM.thigh, DIM.shin, -1, leg.thigh.quaternion, _end);
+    } else kst.ok = false;
     leg.shin.rotation.set(beta, 0, 0);
     // ankle: keep the sole level with the ground by footFlat (0 = rigid with the shin)
     _q1.copy(_qPelvis).multiply(leg.thigh.quaternion).multiply(leg.shin.quaternion);

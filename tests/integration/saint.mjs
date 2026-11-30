@@ -15,7 +15,7 @@ import { attachMarks, marksCheck } from './marks.mjs';
 
 const ROOT = process.argv[2];
 const SCEN = process.argv[3] || 'all';
-// (GCD_FSSTAGE=nave: every scenario on the Nave of Glass, ADR-312; the foundry's own layout checks then fail by design)
+// (GCD_FSSTAGE=nave: every scenario on the Nave of Glass, ADR-315; the foundry's own layout checks then fail by design)
 let STAGE = process.env.GCD_FSSTAGE ?? '';
 const imp = (p) => import(pathToFileURL(`${ROOT}/${p}`).href);
 const THREE = await import(pathToFileURL(`${ROOT}/node_modules/three/build/three.module.js`).href);
@@ -464,7 +464,7 @@ async function scenarioLevels() {
   assert(!!SCORE.levels.foundry?.explore && SCORE.levels.foundry.phases.length === 4 && allTrackFiles().includes(SCORE.levels.foundry.explore.file), 'the level has its score (borrowed files)');
 }
 
-// ================================================================== the Nave of Glass (ADR-312)
+// ================================================================== the Nave of Glass (ADR-315)
 // The same fight dressed as a roofless cathedral (`?fsStage=nave`, world/naveSet.js): each of his terrain moves finds
 // its piece in its nave body, a blow along the floor passes under the chandeliers, a wall's glass takes the blows
 // first, the candles burn. (GCD_FSSTAGE=nave runs every other scenario on it too.)
@@ -2875,7 +2875,7 @@ async function scenarioArChoir() {
   const s = A.M.find((x) => A._alive(x));
   let ok = false;
   if (s) {
-    // (out of the launcher and coming down within a blade's reach: ADR-304's missiles wait in the launcher first)
+    // (out of the launcher and coming down within a blade's reach: ADR-314's missiles wait in the launcher first)
     run(G, 3, null, () => !A._alive(s) || (s.rec.t > s.rec.T * (s.rec.hold || 0) && s.rec.y < 3.2 && s.rec.t > s.rec.T * 0.85));
     const m = s.rec, h = m.cue, sw0 = p.isSwinging, sv = p.sweep.valid, a0 = p.sweep.a.clone(), b0 = p.sweep.b.clone();
     p.isSwinging = () => true;
@@ -3830,9 +3830,9 @@ async function scenarioTuneTraining() {
   assert((only || L.length >= 20) && !bad.length, `every situation plays out and shows what it promises (${L.length - bad.length} of ${L.length}${bad.length ? `; not: ${bad.join(', ')}` : ''})`);
 }
 
-// ================================================================== chrome: the reveal and the weapon forms (ADR-304)
+// ================================================================== chrome: the reveal and the weapon forms (ADR-314)
 async function scenarioChromeStory() {
-  out('\n== scenario CHROME STORY (ADR-304: the reveal driven by damage in the reference\'s order; each change the big step; the pieces fall and come back hidden; the full frame at the end; the chrome on his frame only) ==');
+  out('\n== scenario CHROME STORY (ADR-314: the reveal driven by damage in the reference\'s order; each change the big step; the pieces fall and come back hidden; the full frame at the end; the chrome on his frame only) ==');
   const { PART_NAMES, FLOORS, APPROACH } = await imp('src/entities/enemies/falseSaint/shell.js');
   const { FALL } = await imp('src/entities/enemies/falseSaint/look.js');
   const badT = [];
@@ -3914,7 +3914,7 @@ const CHROME_MOVES = [
 ];
 
 async function scenarioChromeForms() {
-  out('\n== scenario CHROME FORMS (ADR-304: every form gathers, takes shape and LOCKS before its move\'s release, by the move\'s own clock; a replaced hand comes back chrome; the shots drawn from the forms\' muzzles; no timing changed) ==');
+  out('\n== scenario CHROME FORMS (ADR-314: every form gathers, takes shape and LOCKS before its move\'s release, by the move\'s own clock; a replaced hand comes back chrome; the shots drawn from the forms\' muzzles; no timing changed) ==');
   const { FORM_TIME, FORM_STAGES } = await imp('src/entities/enemies/falseSaint/forms.js');
   const { setLook } = await imp('src/entities/enemies/duelist/lookSwitch.js');
   const rows = [], bad = [];
@@ -3986,7 +3986,7 @@ async function scenarioChromeForms() {
 }
 
 async function scenarioChromeCannon() {
-  out('\n== scenario CHROME CANNON (ADR-304: the heavy form\'s shoulder cannon clears the helmet and keeps the torso\'s forward through stowage, lift, extension and retraction; the back stays slim) ==');
+  out('\n== scenario CHROME CANNON (ADR-314: the heavy form\'s shoulder cannon clears the helmet and keeps the torso\'s forward through stowage, lift, extension and retraction; the back stays slim) ==');
   const { CANNON } = await imp('src/entities/enemies/falseSaint/forms.js');
   const G = build();
   const d = G.game.dragon;
@@ -4153,14 +4153,38 @@ const S = {
   v04Hands: scenarioV04Hands,
   v04Alloc: scenarioV04Alloc,
   v04Motion: scenarioV04Motion,
-  // --- chrome (ADR-304)
+  // --- chrome (ADR-314)
   chromeStory: scenarioChromeStory,
   chromeForms: scenarioChromeForms,
   chromeCannon: scenarioChromeCannon,
   chromeAlloc: scenarioChromeAlloc,
 };
 // (opt-in scenarios: listed here, run only by name; tests/run.mjs may run one as a process of its own)
-const OPT_IN = new Set(['tuneFight', 'tuneWreck', 'tuneFeet']);
+// the reach audit (ADR-304, ?reach=): every move's landed blows, the drawn striker's gap to the hero (opt-in, printed)
+// the reach bar (ADR-304; tests/run.mjs runs it as a task of its own): no blow of his lands drawn short of the hero
+const scenarioReachBar = async () => {
+  out('\n== scenario REACHBAR (no blow lands more than 0.25 m short of the hero, the median under 0.1 m; ADR-304) ==');
+  const { reachBar } = await import('./contactCheck.mjs');
+  return reachBar({ THREE, imp, build, duel, place, run, settle, DT, out, RESULT, assert, boss: 'saint', level: 'foundry' });
+};
+const scenarioReach = async () => {
+  out('\n== scenario REACH (every move: the drawn striker against the hero on the frame a blow lands; ADR-304) ==');
+  const { reachAudit, reachTable } = await import('./reachAudit.mjs');
+  const R = await reachAudit({ THREE, imp, build, duel, place, run, settle, DT, out, RESULT, boss: 'saint', reach: process.env.GCD_REACH ?? null });
+  reachTable(R.rows, out);
+  if (process.env.GCD_REACH_OUT) fs.writeFileSync(process.env.GCD_REACH_OUT, JSON.stringify(R.rows));
+  return R.G;
+};
+// (BOSSMOTION, opt-in; ADR-302: every move, the stand, the footwork, his reactions and the death on the rig, motionAudit.mjs)
+S.bossmotion = async () => { const { bossMotion } = await import('./motionAudit.mjs'); await bossMotion({ THREE, imp, build, duel, place, run, DT, out, assert, boss: 'Anselm' }); };
+const OPT_IN = new Set(['bossmotion', 'tuneFight', 'tuneWreck', 'tuneFeet']);
+S.reach = scenarioReach;
+OPT_IN.add('reach');
+S.reachbar = scenarioReachBar;
+OPT_IN.add('reachbar');
+// (the bench, tests/integration/bench.mjs: the same mortal bots as veil.mjs, opt-in; ADR-304 measured the reach pass on it)
+S.bench = async () => (await import('./bench.mjs')).benchScenario({ build, duel, run, TUNING, TELL, DT, THREE, out, mulberry32 }, 'saint');
+OPT_IN.add('bench');
 const SKIP = new Set((process.env.GCD_SKIP ?? '').split(',').map((x) => x.trim()).filter(Boolean));
 const list = SCEN === 'all' ? Object.keys(S).filter((k) => !OPT_IN.has(k) && !SKIP.has(k)) : SCEN.split(',');
 for (const k of list) {

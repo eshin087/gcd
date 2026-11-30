@@ -24,7 +24,7 @@ buildHero(U, {});                                         // the plain undersuit
 | `moonblade.js` | the moon looks, for the owner's pick (2026-11-14): `moon.sheet` (the sheet's blade, built in code from a profile, `bladeGeometry(spec)`, on the longsword's swept guard with a silver rim round the pommel), `moon.ribbon` (the same with an unforked strip of the cloak's hem off the pommel: it echoes the Ash Disciple's tassel), `moon.crescent` (a silver crescent moon cradling the star gem in place of the swept quillons: it echoes the Starless Lord's crescents). `SWORD_LOOKS`, `SWORD_PARAM`, `MOONBLADE_ITEMS`. Each keeps the longsword's `dims` and its materials (part 17 flares). `?sword=today\|sheet\|ribbon\|crescent` (`swordFromUrl`, player.js) and the Lab's 'sword' row wear one. After the pick the winner becomes `wanderer.sword` (its build replaces `buildSword`) and the others, `SWORD_PARAM` and `swordFromUrl` go; a winner that is not today's also drops the `blade.*` parts from hero_parts.py / heroParts.js |
 | `hands.js` | `buildFreeHand(ctx)`: the free hand every `arms` item that draws hands calls (one hand for every outfit) |
 | `sheet.js` | `hangSheet(ctx, parent, d, mats)`: one cloth sheet or ribbon on the streamer springs, from data; `panelSkirt(ctx, PANELS, { seed })`: a skirt of coat panels on the pelvis |
-| `looks.js` | the outfit options: `HERO_LOOKS` (id → `{ id, name, loadout, tint, of? }`; each new look also as `<id>-shade`, its face in shadow, `of` = the lit look), `LOOK_IDS`, `DEFAULT_LOOK` (the base rig: what a Player wears given no look, and every headless suite builds), `GAME_LOOK` (what the game starts in without `?heroLook=`: costume 11, the owner's pick, ADR-291), `getLook`, `heroLookFromSearch`, `heroLookUrl`. Read by `main.js` (`?heroLook=`) and `player.js`; nothing in `gear/` imports it |
+| `looks.js` | the outfit options: `HERO_LOOKS` (id → `{ id, name, loadout, tint, parts?, of? }`; each new look also as `<id>-shade`, its face in shadow, `of` = the lit look), `LOOK_IDS`, `DEFAULT_LOOK` (the base rig: what a Player wears given no look, and every headless suite builds), `GAME_LOOK` (what the game starts in without `?heroLook=`: costume 11, the owner's pick, ADR-291), `getLook`, `heroLookFromSearch`, `heroLookUrl`. Read by `main.js` (`?heroLook=`) and `player.js`; nothing in `gear/` imports it |
 | `ref11.js` | the owner's costume reference 11 as an outfit option (ADR-291, `?heroLook=ref11`, Lab OUTFIT "Costume 11"): hood, tunic, arms, legs, skirt and cloak items, `REF11_LOADOUT`, `REF11_TINT`; hooded (the face in shadow, no lit twin) |
 | `moon.js`, `swallow.js`, `warden.js` | the three outfit options' items, loadouts (`MOON_LOADOUT`, ...) and colours (`MOON_TINT`, ...): the Moonlit Robe, the Swallow, the Moon Warden |
 | `../heroGeo.js` | the geometry builders every item is made of |
@@ -33,8 +33,11 @@ buildHero(U, {});                                         // the plain undersuit
 ### Outfit options (kept for later; today's look is the default)
 
 An outfit option is a loadout plus its colours: a `tint` (`{ <HERO_INK name>: { fill?, ink?,
-emissive?, spec?, rim?, sub?, inkGlow?, glowK? } }`) that `tintHero(rig.materials, tint)` (`model.js`)
-writes on ONE rig's material instances. A tint never names `skin`, `eye`, `blade`, `bladeTip`, `gem`
+emissive?, spec?, rim?, sub?, shade?, inkGlow?, glowK? } }`) that `tintHero(rig.materials, tint)` (`model.js`)
+writes on ONE rig's material instances. `shade` [flat, key, ridge] lights its cloth as a surface (ARCHITECTURE.md,
+"The hero's source"); `parts` (`{ <HERO_INK name>: { line?, rimLine?, farFill?, ... } }`, `partsHero`) are its own
+ink lines and letter gains per part, on the player's tables only (costume 11: its cloth's lines dimmed to the tone of
+its letters, ADR-309). A tint never names `skin`, `eye`, `blade`, `bladeTip`, `gem`
 or `flask`, and never touches the shared `U.*` (the per-part ink every rig on the page reads; the
 bosses build from `HERO_INK` too). To add one: a file here with its items (`<set>.<piece>` ids, built
 from `heroGeo.js`, `sheet.js` and `hands.js`), registered in `index.js`'s loop; a `HERO_LOOKS` entry
@@ -109,7 +112,7 @@ Axes: the hero faces +Z, Y is up, his RIGHT is −X. Limb joints point down −Y
 from `y = 0` to `−DIM.upperArm`, the forearm to `−DIM.foreArm` (the grip centre), the thigh to
 `−DIM.thigh`, the shin to `−DIM.shin`; the foot joint is the ankle, `DIM.ankle` above the sole. The
 weapon joint's origin is the grip centre, the blade runs along +Z with its flats facing ±Y.
-The `head` joint is scaled by `BODY.headScale`, so head gear is modelled at 1.0 and grows with it.
+The `head` joint is scaled by `BODY.headScale` (or the head item's own `headScale`, costume 11's hood: 1.0), so head gear is modelled at 1.0 and grows with it.
 
 `build` may return handles the animator and the player need:
 

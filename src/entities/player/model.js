@@ -464,8 +464,27 @@ export function tintHero(M, tint) {
     if (t.spec && u.uArtSpec) u.uArtSpec.value.set(t.spec[0], t.spec[1]);
     if (t.rim != null && u.uArtRim) u.uArtRim.value = t.rim;
     if (t.sub != null && u.uArtSub) u.uArtSub.value = t.sub;
+    if (t.shade && u.uArtShade) u.uArtShade.value.set(t.shade[0], t.shade[1], t.shade[2]);
     if (t.inkGlow != null && u.uInkGlow) u.uInkGlow.value = t.inkGlow;
     if (t.glowK != null && u.uArtGlowK) u.uArtGlowK.value = t.glowK;
+  }
+}
+
+/**
+ * An outfit's own ink lines and letter gains per part, on the PLAYER's tables only (U.uSelfPart*; no boss's rig reads
+ * a cloth part of them): `parts` = { <HERO_INK name>: { line?, rimLine?, fillGain?, farFill?, farLine?, dotted?,
+ * rimDotted?, open?, solid? } } over HERO_INK and HERO_SELF. Call it after every build of his rig (a build rewrites the
+ * tables from HERO_INK), with null / nothing for an outfit that has none.
+ */
+export function partsHero(U, parts) {
+  if (!U || !parts) return;
+  for (const name in parts) {
+    const h = HERO_INK[name];
+    if (!h || !parts[name]) continue;
+    const [l, f, r] = heroPartValues({ ...h, ...(HERO_SELF[name] ?? {}), ...parts[name] });
+    U.uSelfPartInk?.value?.[h.part]?.set(l[0], l[1], l[2], l[3]);
+    U.uSelfPartFill?.value?.[h.part]?.set(f[0], f[1], f[2], f[3]);
+    U.uSelfPartRim?.value?.[h.part]?.set(r[0], r[1], r[2], r[3]);
   }
 }
 
@@ -587,6 +606,8 @@ export function buildHero(U, loadout = DEFAULT_LOADOUT, { self = false } = {}) {
   // closed helm). The hair joints stay either way (the animator springs them)
   const worn = resolveLoadout(loadout);
   const headItem = worn.find(({ slot }) => slot === 'head')?.item;
+  // (a head item may draw the head at its own scale: `headScale`, costume 11's hood; BODY.headScale when absent)
+  if (Number.isFinite(headItem?.headScale)) head.scale.setScalar(headItem.headScale);
   const hairKeep = headItem?.hidesHair ? new Set() : Array.isArray(headItem?.hair) ? new Set(headItem.hair) : null;
   const hairOn = (name) => !hairKeep || hairKeep.has(name);
   // a deep hood can put the face in shadow (`shadowsFace`): the face takes the near-black of the

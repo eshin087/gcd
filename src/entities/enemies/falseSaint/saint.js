@@ -400,7 +400,7 @@ export class FalseSaint extends Duelist {
     this._each((h) => h.frame?.(dt));
   }
 
-  /** The reveal's story (shell.js APPROACH; ADR-304): each part's floor by the share of this phase's bar
+  /** The reveal's story (shell.js APPROACH; ADR-314): each part's floor by the share of this phase's bar
    *  gone. The shell's own phase (set at a change's impact), so a gate crossed before the change holds
    *  the approach until the change itself takes the big step. `?fsReveal=0`: the shell as it shipped. */
   _story() {
@@ -564,7 +564,7 @@ export class FalseSaint extends Duelist {
   partPoint(name, out) {
     return partPoint(this, name, out);
   }
-  /** Where an effect is drawn from: a weapon form's muzzle while it is out, else partPoint (look.js; ADR-304). */
+  /** Where an effect is drawn from: a weapon form's muzzle while it is out, else partPoint (look.js; ADR-314). */
   drawPoint(name, out) {
     return drawPoint(this, name, out);
   }
@@ -636,7 +636,7 @@ export class FalseSaint extends Duelist {
     }
     if (part === 'feet') return out.set(this.position.x, this.position.y + 0.6, this.position.z);
     if (part === 'core' || part === 'mortar' || part === 'back' || part === 'shoulderR' || part === 'shoulderL') return this.partPoint(part, out);
-    // (a gun form out on the right arm: the cue pops at its muzzle, where the shot leaves; ADR-304)
+    // (a gun form out on the right arm: the cue pops at its muzzle, where the shot leaves; ADR-314)
     if ((part ?? 'fistR') === 'fistR') {
       const D = this.rig?.root?.userData?.fsDress, m = formPoint(D, 'gunR') ?? formPoint(D, 'palmR');
       if (m?.matrixWorld) {

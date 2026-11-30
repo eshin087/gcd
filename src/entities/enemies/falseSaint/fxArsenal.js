@@ -419,7 +419,7 @@ export function cannonCharge(F, S, part, k) {
   const d = F.d;
   if (!F.fire || !d?.partPoint || !Number.isFinite(k)) return;
   k = clamp01(k);
-  // (the shotgun's bores while it is out: look.js drawPoint, ADR-304)
+  // (the shotgun's bores while it is out: look.js drawPoint, ADR-314)
   const pn = part === 'core' ? 'core' : part === 'palmL' ? 'palmL' : 'palmR';
   const P = d.drawPoint ? d.drawPoint(pn, F._partV) : d.partPoint(pn, F._partV);
   if (!P || !Number.isFinite(P.x + P.y + P.z)) return;
@@ -807,7 +807,7 @@ export function shellMark(F, S, x, z, r, k) {
   }
 }
 
-/** An aiming laser (every frame; ADR-304): a thin red line from the weapon (a, the palm or the gun's muzzle) to
+/** An aiming laser (every frame; ADR-314): a thin red line from the weapon (a, the palm or the gun's muzzle) to
  *  where it aims (b), a small hot dot where it meets the floor, a faint shimmer along it; `k` 0..1 its strength;
  *  `locked`: brighter and blinking (the shot is coming). Red: it belongs to a red attack, and it is drawn thin so
  *  the attack's own cue (the flash) stays the loudest red on screen. */

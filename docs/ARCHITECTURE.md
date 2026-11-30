@@ -6,6 +6,40 @@ This file is the **source of truth for cross-module APIs and event names** (cont
 the bullet-hell round of 2026-11-09 on top of v0.5's epic wyrm fight: strings and the deflect chain,
 the plunge, three phases, fire hazards, keep-in-view camera, and now the bullet field).
 
+## How to read the rules here (ADR-303)
+The full text of the three kinds is `docs/ANIMATION.md` → "How to read the rules here: three kinds (ADR-303)".
+This doc is different from the others: nearly everything in it is a contract, and a contract is not a wall.
+- **Contract: the default, untagged.** A cross-module API, a signature, an event name, a payload, the frame
+  order, a field of the `game` context, a URL switch and its default. Any agent MAY change one, in ONE commit
+  that updates this doc and every producer and consumer (grep them all; CLAUDE.md "Contracts first"). The
+  event names in "Event catalogue" are read by the tests: change one there and in the code together.
+- **[hard]**: not crossed; only the owner changes it. Raise it, do not route round it. In this doc:
+  - Never freeze the frame: per-frame code does not throw, guards optional references (`?.`), makes no NaN
+    and allocates nothing heavy per frame; `main.js` `safe(name, fn)` isolates a module's error (logs its
+    first three). Code in the world's step is stable at a 42 ms step (world test `worldstep`).
+  - Determinism the seeded suites replay: no `Math.random` in code the sims run where a module's own stream
+    exists (`anim.noise`, `life.rand`, a set's own rng, a look's own stream), GPU objects built mid-fight
+    through a swapped stream (`life.build`); the living world is off headless. No wall-clock in the sim.
+  - Only glyphs in the world atlas (`gi()` throws on any other; `npm test`'s glyph check).
+  - The living world's rules for a new layer ("The living world" → "A layer"; the `life` suite's `core`):
+    GPU objects only through `life.build`, never `Math.random`, nothing on screen and no uniform written with
+    its piece off, no new event, one wind (`life.wind`) for everything that drifts.
+  - The destruction checklist for a new object ("Destruction" → "Making a new object destructible"; world
+    test `bite`): listed in `breakables`, non-indexed triangles, what hits calls the world. NOT the list of
+    objects that stay whole: that is an owner's pick (step 7).
+  - The performance budget per level (ADR-206; `tests/integration/cost.mjs`, `tests/cost-baseline.json`).
+  - Any rule a test in `tests/` holds as an invariant, where this doc names the suite.
+- **[owner, date: what it was about]**: narrow, each about one thing (nearly all the default of a look
+  switch; also which objects stay whole, a feel the owner chose on a film). It binds that one thing as the default; a new idea shown
+  on film may reopen it. Most of them say "the owner's pick" beside a switch's default.
+- **A description of today's behaviour** ("the brain never picks a move whose first blow cannot reach")
+  says what the code does now. It is covered by the contract default: it is not a rule against changing it.
+
+**When a rule blocks a fix:** build the fix as an option behind a switch, measure and film it, and tell the
+owner which rule it bends. When the owner turns something down, write down WHY it failed, not only that it did.
+
+**Keep this doc true:** correct it in the same PR whenever a contract changes or the owner changes a pick.
+
 ## Conventions
 - Units: meters, seconds, radians. **Y up**, ground plane y = 0 (flat).
 - Camera looks north: **screen-up = world −Z**, screen-right = +X. Fixed yaw, ~58° pitch.
@@ -54,14 +88,14 @@ the game time, FX time and real time of the steps since its last run (`game.dt`,
 the world, on the same time); at 30 fps the world steps once with 33 ms, at 20 fps twice; its longest
 step is 41.7 ms. A slow machine so pays twice for the fighters only (the world and the effects were
 about 40 % of a step). New per-frame code that is not part of the duel's timing goes in the world's
-step, not in `simulate`; anything in it must be stable at a 42 ms step (world test `worldstep`).
+step, not in `simulate`; **[hard]** anything in it must be stable at a 42 ms step (world test `worldstep`).
 **View override** (`game.viewOverride`, Lab model viewer only): when it is
 `{ pos, target, focus? }` (Vector3-likes, world metres), main.js places the camera at `pos` looking
 at `target` right after the rig update, and the fog centre (`U.uFocus`), the light-pool selection
 and the shadow box follow `focus` (default `target`) instead of the player / rig focus.
 `uCamPos`, `uCamRight/Up`, `uPlayerScreen`, `uBossScreen` and the ASCII pass are all derived from the overridden
 camera, so lighting, rim / outline, particles and the glyph grid work from any angle. The rig keeps
-updating underneath; `null` snaps back to the game camera. A missing, non-finite or degenerate
+updating underneath; `null` snaps back to the game camera. **[hard]** A missing, non-finite or degenerate
 override is skipped for that frame (never throws, never feeds NaN).
 `dt = realDt × game.timeScale × game.debugTimeScale × hit-stop`. `realDt` is unscaled.
 **`fxDt`** (`game.fxDt`): what the particles and the light pool advance by. Equal to `dt`, except
@@ -124,7 +158,7 @@ ADR-120).
 | `world` | `resolve(pos, radius, bound, soft = false, who = null)` circle collision (`who` 'hero': on a set with an edge the hero's ground replaces the `bound` circle; `edge` is that edge or null and `heroBound(x, z)` how far out he may stand that way: Destruction → "The edge of the open ground", ADR-125; `soft`: pass through the circles marked `soft`, the trunks and stumps of breakable wood: the wyrm's body, ADR-119); `setQuality(k)` (the destruction's phone budget 0.3 .. 1; `setGrassQuality` sets it from the preset, `QUALITY` in breakTuning.js); `setPusher(slot, x, y, z, r)` grass trample (slot 0 = player, 1–9 = dragon; y > 1.5 = airborne, ignored); `clearPushers(from, to)`; `gust(x, z, strength 0..2, radius)` (also `life.gust`: the living world's air takes the same push); `scorch.burnCircle(x, z, r, burn 0..1, heat 0..1)`, `scorch.reset()`; the scorch map's channels: R burn, G heat, B **trample** (`scorch.trample(x, z, r, k)` max-blended, `scorch.trampleAt(x, z)`; the living world's steps write it with `?bend=0` only, the grass lies flatter and darker by it, it stands up over `STEPS.trample.decay` s; with the wake on (ADR-193) `world.trail` bends the grass instead: `update(dt, P)`, `press(x, z, r)`, `clear()`, `bendAt`, `count`; GLSL `scorch3At(xz)`, `trampleAt(xz)` in COMMON_GLSL), A **torn** (2026-11-23, ADR-180: grass the sword mowed or a blow's mark tore out, 0..1, kept until `scorch.reset()`; `scorch.tear(x, z, r, k)`, `scorch.tearLine(ax, az, bx, bz, w, k, k2)`, `scorch.tornAt(x, z)`, `scorch.tornCells`; `?mow=0` none (`mowOn()` in scorch.js); GLSL `scorch4At(xz)` (all four channels, the same single fetch) and `tornAt(xz)`; see Destruction → "Grass the sword cuts"); `grass` (`createGrass`'s record: `mesh`, `total`, `setCount(c)`, and since ADR-180 `densityAt(x, z)` 0..1 and `heightAt(x, z)` the meadow's typical blade height there, m: the mow reads them); **`life`** (`world/life/life.js` `LivingWorld`, `?life=`; null if it failed to build: see "The living world"); `colliders.blocked(ax,az,bx,bz)`; `setGrassQuality(count)` (instanced grass blades drawn; main.js applies the quality preset); **destruction** (ADR-107, see Destruction): `impact(x, z, r, power, o)`, `ignite(x, z, r, k, grass = true)` (both also reach the living world: `life.impact` / `life.ignite`, ADR-177), `groundBlow(x, z, o)` (a blow met the floor: a mark of its kind, `scars.mark`, and `life.impact`; it damages nothing; ADR-177), `restore()`, `destructibles`, `fire`, `scars` (the tests' world mocks lack them: every caller outside `src/world` guards with `?.`); `bonfire {x,z}`; `nest {x,z}`; `atmosphere` (the bonfire's flames, smoke and embers; the default night's fireflies, low mist and falling leaves, or a set's `ash` / `ambience`: with the living world on, it skips the leaves, fireflies, mist or ash a layer draws itself, `life.takes(what)`, and while the wind piece is on its smoke, embers, mist, leaves and ash drift on `life.wind.at` instead of their fixed drift; their Math.random draws are unchanged); `atmosphere.setBonfireLit(bool)`; `atmosphere.skyGlow(k 0..1)` (the sky over the clearing glows orange: warms the shared ambient and fog colours; call every frame while it should show, it eases in and out and lets go 0.2 s after the last call; Armageddon, ADR-053); Lab only: `debug.setVisible(bool)` hides / restores the environment (ground, grass, forest group = trees, stones, flagstones, nest bones, bonfire; atmosphere paused and in-flight particles in `fx.*` dropped; the exact previous `visible` flags come back; lights, scorch and colliders untouched), `debug.visible` |
 | `player`, `dragon`, `hud`, `audio`, `flow`, `lab` | the modules below. `dragon` is **the boss slot** (the wyrm in Cinderwood, the Ash Disciple in Ashfall; see Levels and the boss slot); `boss` is the same object |
 | `level`, `levels`, `pickLevel(id)` | the level this page load built (`levels/index.js` definition), every level as `{ id, name }` (the title's stage picker, the Lab's LEVEL row), and a reload into another one (`?level=<id>`, other parameters kept). Tests may leave them out: flow falls back to Cinderwood's lines |
-| `heroLook`, `heroLooks`, `pickHeroLook(id)` | the hero's outfit option (kept for later use: the owner, 2026-11-14, keeps today's look as the default; `player/gear/looks.js`): the id main.js read from `?heroLook=` (the Player wears it), every option as `{ id, name }` (the Lab's OUTFIT row), and a live switch (`player.setLook(id)`, the URL updated in place; `pickLevel` keeps the parameter). Tests may leave them out: the Player wears the default look |
+| `heroLook`, `heroLooks`, `pickHeroLook(id)` | the hero's outfit option (**[owner, 2026-11-28: the hero's default outfit]** costume 11, `ref11` = `GAME_LOOK`, is the game's outfit when the URL names none, ADR-291; `DEFAULT_LOOK` `shroud` is what a Player given no look wears, the headless suites; `player/gear/looks.js`): the id main.js read from `?heroLook=` (the Player wears it), every option as `{ id, name }` (the Lab's OUTFIT row), and a live switch (`player.setLook(id)`, the URL updated in place; `pickLevel` keeps the parameter). Tests may leave them out: the Player wears the default look |
 | `state` | owned by flow: `'title' | 'explore' | 'bossIntro' | 'boss' | 'dead' | 'victory' | 'paused'` |
 | `time`, `realTime`, `dt`, `realDt`, `timeScale`, `fps` | clocks (`dt` / `realDt` / `fxDt`: of the running simulation step) |
 | `frameDt`, `simSteps` | the rendered frame's real time and the number of simulation steps it was cut into (Frame order) |
@@ -201,7 +235,7 @@ Render helpers for creature modules:
     halo; `ink` = the set letters' mean coverage of their cell (0..1). `setSize` rebuilds it when the
     font or scale changes (`tArt`, `uArtCell`, `uWyrmAtlas`).
   - **The letters follow the zoom** (2026-11-16, ADR-120; `?zoomArt=a|b|c`, read once into
-    `pipeline.js` `ZOOM_ART`, default `b`, the owner's pick; `a` the fixed letters of before, `c` half
+    `pipeline.js` `ZOOM_ART`, default `b`, **[owner, 2026-11-16: the letters follow the zoom]** the owner's pick; `a` the fixed letters of before, `c` half
     way): past the player's default zoom the art cell (the wyrm, prop art, the fire field) and the
     screen grid (the trees) step down a **ladder** of fonts so an object keeps about the letters it has
     at the default distance; zooming in never grows them. `wyrmArtLadder(H)` → `[{ font, s, cell }]`:
@@ -259,6 +293,11 @@ Render helpers for creature modules:
     into pieces the pass outlines up close (coat panels, hair locks, the blade's two halves).
     `foldLines(geometry, fn)` (ADR-036) writes a smooth 0..0.9 field instead: the pass prints its
     0.5 contour as a drawn crease and `sub` (`HERO_INK`, `uArtSub`) darkens the side above 0.5.
+  - `shade` [flat, key, ridge] (`HERO_INK` / a tint, `uArtShade`, default [0, 1, 0]: as before; ADR-309): cloth
+    shaded as a surface. `flat` is added to the fill's flat light (its plane shows on every side, not only where the
+    key light falls), `key` scales the key light's share, `ridge` lifts a fold field's lit side (all of it below 0.08,
+    none from 0.42 up): a broad highlight on the fold's ridge. A geometry without a fold field reads 0, a ridge all
+    over: give plain cloth on such a material a field of about 0.44.
   - `folds`: dark fold bands in the fill up close (gone between 8 and 16 m).
 - **Per-part pass data** (`U.uHeroPartInk[20]`, `U.uHeroPartFill[20]`, vec4, shared; filled once by
   `createHeroMaterials` from `HERO_INK`): ink = line tint rgb × gain (`line`; > 1 blooms: the cyan
@@ -325,9 +364,30 @@ Render helpers for creature modules:
     Nihil: their `TUNING.motion` while `?ashMotion` / `?lordMotion` is on, else null: the animator as before).
     Their moves marked `motionOnly` are weighed 0 by the actor's `weigh` while the switch is off; a beat marked
     `quick` (a normal tell) may wind up `TUNING.minQuickWindup` instead of `minFirstWindup` (the data rule).
+  - **The boss motion audit's repairs** (ADR-302; `duelist/bossMotion.js`, `?bossMotion=0|a`, default `a`): four
+    `HeroAnimator` fields, 0 = off (the hero and every boss with the switch at `0`), set every frame by `duelist.js`
+    `_animate` for every duelist: `gripRate` (rad/s: `_gripAlign`'s side of the blade turns at most this fast; it
+    flipped in one frame and the hand jumped 0.25 - 0.35 m), `elbowAhead` (rad: `_elbowAhead` turns an arm's pole
+    round its shoulder → hand line so an elbow never points further ahead of his side plane while the upper arm
+    hangs; the hand's target is untouched), `neckMax` (rad: `_neckYaw` holds the head's turn on the chest, whipping
+    round at `NECK_WHIP` where a spin carries it past) and `kneeRate` (rad/s: `_hingeRate` swings a knee round its
+    hip → ankle line no faster, a big turn round through his front). `opts.liftFromStep` may now be a function (read
+    live); `bossAnimOpts(kit.animOpts)` wraps every duelist's options: with the switch on, a boss that eases a
+    lifted foot (its own `liftEase`) eases a foot the planner is still stepping too (`liftFromStep`). The audit itself:
+    `tests/integration/motionAudit.mjs` `bossMotion(H)` (every suite's opt-in `bossmotion`), `bossMotionAll.mjs`
+    (run.mjs `bossmotion`: every level's boss, the hard bars asserted). With `?bossMotion=b` the duelists' `evalClip`
+    (`duelist/poses.js`) reads each channel group at its own time (`BOSS_OVERLAP`; a track's `grp`, set in
+    `compileClip`); the striking arm, the blade, the feet and the body's height stay on the clip's clock.
+  - **The duelists' free wrist** (ADR-311; `duelist/freeWrist.js`, `?freeWrist=0|a|b`, awaiting the owner, `0` until
+    then): `HeroAnimator` `opts.freeWrist` (`() => '0' | 'a' | 'b'`, read live; ignored with `opts.freeHand`) turns
+    `rig.arms.L.wrist` after the free arm's solve (`_bossWrist`): it writes the fingers' way into the pose's `lD`
+    (zeroes `lN`) and runs the hero's `_wristL`. Shen Hui's and Varr Nihil's kits pass `freeWristMode`; their gear
+    hangs the loose hand on the wrist (`hangFreeHand`, the cuff on the forearm made on a private random stream). With
+    it on, `duelLoco` moves the walking free arm round the shoulder (`arcHand`, `freeArmK`; state on the animator,
+    `A.freeArm`). `0`: the wrist at identity, the straight lerp, as before.
   - **The bosses' letters** (ADR-154, ADR-155, ADR-170): a boss whose kit sets `letters` (today Wen Yao's `FOX_KIT`, behind
-    `?foxLetters=b`, Tian Lei's `ASC_KIT`, a getter behind `?ascLetters=a`, the owner's pick; `0` the fixed cell; Halcyon's
-    `HALCYON_KIT`, a getter behind `?halLetters=a`, the owner's pick, ADR-166; and Xin Yi's `WOKEN_KIT`, the same getter
+    `?foxLetters=b`, Tian Lei's `ASC_KIT`, a getter behind `?ascLetters=a`, **[owner, 2026-11-23: Tian Lei's letters]** the owner's pick; `0` the fixed cell; Halcyon's
+    `HALCYON_KIT`, a getter behind `?halLetters=a`, **[owner, 2026-11-23: Halcyon's letters]** the owner's pick, ADR-166; and Xin Yi's `WOKEN_KIT`, the same getter
     behind `?oneLetters=a`; a kit's optional `letterBias` (Xin Yi's `?onePrint=b`) steps his cell that many `HERO_CELLS`
     bolder on a frame under `BOSS_BIAS_H` (540) px tall: main.js `pipeline.bossLetterBias`, `_updateBossLetters` keeps
     the rule's own cell in `_bossBase`; undefined = 0; a kit's optional `letterBold` steps it that many cells bolder on EVERY frame, Halcyon's `?halAscii`:
@@ -459,7 +519,7 @@ Render helpers for creature modules:
     `''`) is an empty cell. Overrides `glyphs`. Level = `floor(clamp(light × lumScale + jitter) ×
     count)` like the 4-glyph ramp, but the light is extrapolated to the **cell centre**, so every
     glyph is drawn whole (the 4-glyph ramp picks per pixel and can cut a glyph at a light step).
-    Every glyph goes through `gi()` (throws if missing from the world atlas), and `npm test`'s glyph
+    **[hard]** Every glyph goes through `gi()` (throws if missing from the world atlas), and `npm test`'s glyph
     check scans `levels: [...]` keys and `*_LEVELS` / `*_GLYPHS` / `*_RAMP` array constants.
     Uploaded once as `uLvGlyph` (vec4[12]), `uLvCount` (float[6]), `uLvN`.
   - `levelInk: [[r,g,b], ...]`: ink per light level (dark → bright, last repeats), replacing `ink`
@@ -663,7 +723,7 @@ Render helpers for creature modules:
   `userData.lifeBatch`, the wind (`uWind` 0), the step flash and the wake left out together; the report
   prints it as its own line (it overlaps the steps above) and everything is put back. The lamps' flames
   stay (they are heat in a fire field that already burns).
-- **The lite world** (ADR-216, the owner's pick C of three rendered options): `game.liteWorld` (main.js, each
+- **[owner, 2026-11-26: the lite world's look]** **The lite world** (ADR-216, the owner's pick C of three rendered options): `game.liteWorld` (main.js, each
   frame) is true on a touch device with AUTO on once `game.autoQ.wantsLess` (render/autoQuality.js: a slow
   window came while AUTO had no step down left; kept for the page load, so the look does not flicker), or
   always with `?lite=1` (never with `?lite=0`). world/groundFx.js then holds the dragon print's four upgrades
@@ -1183,7 +1243,7 @@ only the cap and builds its own gold strands, `HOOD_HAIR` in `gear/shroud.js`: a
 locks and a strand a side onto the collarbone), `hidesHair: true` builds none; the five hair joints
 stay either way. `shadowsFace: true` on a head item (the hood, ADR-056) builds the face, ears and neck
 in the shirt's near-black and leaves the eyes out (`shadeMat`: another HERO_INK cloth's name for it, the
-shirt's when absent; costume 11's hood, ADR-291). A material named in `INLAY_ONLY_MATS` (gear/inlay.js: costume 11's
+shirt's when absent; costume 11's hood, ADR-291). A head item's `headScale` (a number) is the head joint's scale for that rig (`BODY.headScale` when absent; costume 11's hood 1.0, ADR-300). A material named in `INLAY_ONLY_MATS` (gear/inlay.js: costume 11's
 white inlays, HERO_INK `inlay`) is made only for a rig whose worn items ask for it (a gear item's `mats`: names,
 `createHeroMaterials(U, { extra })`) while the inlays are on (`?inlay=0` off), as the hand looks' are (every material
 draws a uuid from Math.random, which the seeded sims replay). The hair is gold (ADR-049). `buildHero(U, loadout = DEFAULT_LOADOUT, { self = false } = {})`
@@ -1209,18 +1269,23 @@ with `mats.fade` alike, either may be a list of steps; a sheet's `pleat` / `fold
 `lagK` / `flutK` its share of the swing and the flutter, anim.js `_coat`; a streamer's `windPush` [x, z] the wind
 on its hem, anim.js `_streamers`, set by `presence.js`, an outfit's presence behind `?presence=`; a sheet's `stiff` / `lagS`
 [upper, lower] its springs' stiffness and trail, `runFlap` [rad, rad/s] its lower segment lifted further back and
-dropped again as he runs (ADR-291), `upper: false` its upper segment not drawn; a sheet's `follow` an earlier sheet whose swing it takes, turned into its frame by its `phi`; a sheet's `irr` irregular folds, `edge` a band down one edge in the fade's cloth; an outfit item may hand back `follows` ({ joint, arm, k }: joints on the chest that anim.js turns `k` of the way along the arm's swing); a streamer's `tips` torn
+dropped again as he runs (ADR-291), `upper: false` its upper segment not drawn; a sheet's `foldW` (m, default 0.11) a fold's width at its hem (fewer, broader folds above it) and `foldMid` (default 0.5) the drawn folds' middle (lower: a broader lit side, a narrower shadow; ADR-309); a sheet's `follow` an earlier sheet whose swing it takes, turned into its frame by its `phi`; a sheet's `irr` irregular folds, `edge` a band down one edge in the fade's cloth; an outfit item may hand back `follows` ({ joint, arm, k }: joints on the chest that anim.js turns `k` of the way along the arm's swing); a streamer's `tips` torn
 points on its lower segment that anim.js `_tips` swings, `len0` / `ext` its reach shortening as they fold), `mat` a panel in another HERO_INK cloth; `inlay` { mat, off, dashes } short strokes on its lower sheet in another cloth; `cone` (default 0.25) how fast it widens down its length, `jag` (default
 0.006) its hem's raggedness). `heroGeo.js` `shellGeometry(rings, { arc: [a0, a1] })` builds one arc
 of a shell (rad: 0 = his front, + = his left). `model.js` `tintHero(M, tint)` recolours ONE rig's
-material instances (`{ <HERO_INK name>: { fill?, ink?, emissive?, spec?, rim?, sub?, inkGlow?,
-glowK? } }`), never the shared `U.*`. `player.setLoadout` puts the shared per-part ink
+material instances (`{ <HERO_INK name>: { fill?, ink?, emissive?, spec?, rim?, sub?, shade?, inkGlow?,
+glowK? } }`), never the shared `U.*`. `model.js` `partsHero(U, parts)` writes an outfit's own ink lines and letter
+gains per part (`{ <HERO_INK name>: { line?, rimLine?, fillGain?, farFill?, farLine?, dotted?, rimDotted?, open?,
+solid? } }` over `HERO_INK` and `HERO_SELF`) on the PLAYER's tables only (`U.uSelfPartInk` / `uSelfPartFill` /
+`uSelfPartRim`; no boss's rig reads a cloth part of them); the Player calls it after every build of his rig with his
+look's `parts` (a build rewrites the tables, so a look without any gets the defaults back; ADR-309). `player.setLoadout` puts the shared per-part ink
 (`U.uHeroPartInk` / `uHeroPartFill` / `uHeroPartRim`, rewritten by every `buildHero`) back as it was
 after the build, also when the build throws: a boss's own part ink (the Starless Lord's red part 19)
-survives a hero rebuild. **Outfit options** (kept for later use: the owner, 2026-11-14, keeps today's look as the default; the URL switch
+survives a hero rebuild. **Outfit options** (**[owner, 2026-11-28: the hero's default outfit]** costume 11 is the game's default since ADR-291, the others kept for later use; the URL switch
 `?heroLook=`; the old head switch `?lordLook=` of ADR-084 is gone, and since ADR-122 that name switches
-the Starless Lord's body: STYLE.md "The look switches"): `player/gear/looks.js` `HERO_LOOKS` = id → `{ id, name, loadout, tint, of? }` (`shroud`
-"Wanderer (today)" = `DEFAULT_LOADOUT`, no tint, the default; `robe` "Moonlit Robe", `swallow`
+the Starless Lord's body: STYLE.md "The look switches"): `player/gear/looks.js` `HERO_LOOKS` = id → `{ id, name, loadout, tint, parts?, of? }` (`shroud`
+"Wanderer" = `DEFAULT_LOADOUT`, no tint, `DEFAULT_LOOK`; `ref11` "Costume 11" (`gear/ref11.js`, `GAME_LOOK`:
+what `heroLookFromSearch` gives when the URL names none); `robe` "Moonlit Robe", `swallow`
 "Swallow", `warden` "Moon Warden": `gear/moon.js`, `gear/swallow.js`, `gear/warden.js`; each of the
 three also as `<id>-shade`, "<look> (shaded)": the same loadout and tint with the head item's
 `shadowsFace` twin, `of` = the lit look's id, so the owner picks the face from renders), `LOOK_IDS`,
@@ -1237,7 +1302,7 @@ a panel overrides it with `idleFlare`); the pauldron joint is the right shoulder
 own hilt unchanged without options). `gear/index.js` exports `SWORD_PARAM` (today, sheet, ribbon,
 crescent → item id) and `swordFromUrl()`: the Player's constructor wears `?sword=`'s weapon over
 the outfit's loadout (none, or no `location`: the outfit's sword); the Lab's 'sword' row equips one. A
-weapon's own streamer (the ribbon) carries `weapon: true`. Kept as options like the outfits (the owner, 2026-11-14): today's sword is the
+weapon's own streamer (the ribbon) carries `weapon: true`. **[owner, 2026-11-14: the hero's sword look]** Kept as options like the outfits (the owner, 2026-11-14): today's sword is the
 default. If one is picked later it becomes `wanderer.sword` and the switch can go.
 **Hands** (ADR-041, `heroGeo.js`): the sword hand is `gripFist`, four finger rolls, a thumb and a
 knuckle ridge round the grip, hung on the `sword` joint by the `arms` item so it closes round the
@@ -1382,7 +1447,8 @@ follow-through runs into the return without a stop. `spinTurn` (the whirl) also 
 him into the turn and turns his head back toward the target, then ahead of the body (`SPIN_SPOT`);
 the hips run ahead of the turn and the chest trails it (`SPIN_LEAD`), and its momentum carries him
 ~14° past the full turn before he settles back (`SPIN_OV`, a damped spring let go at the turn's last
-speed; the feet pivot on their balls). The anim block's `spinFeet` picks the feet: `'carry'` (the
+speed; the feet pivot on their balls). The anim block's `spinLean` (default 1) scales the drop into the turn and the
+lean to its inside (0.4: the deathblow's spinning finish, Whirling Tempest's turn, ADR-300). The anim block's `spinFeet` picks the feet: `'carry'` (the
 default: the stance spots carried round the root in two quick pivot steps) or `'hop'` (the whirls:
 each foot leaves the grass from where lungeFeet has it over `SPIN_HOP.up` of the turn and is
 carried round with the body, moving across it round its own side from the spot it left (`anim.hop
@@ -1431,8 +1497,8 @@ on the move (`FIGHT_RUN`; a sprint trails the blade); a roll and a backstep ease
 of the pose they began in (`swordFromEntry`, `SWORD_ENTRY` 0.16 s) and the loco clip settles the
 blade into the stance over `LOCO_SETTLE` (0.24 s).
 **The run's free arm** (ADR-187, `runArms.js`): in the hero's `loco()` the free (left) arm is
-`runArm(p, P, A, phase, armF, sprint, runK, moveW, mz)`'s: one of its carries (`?runArm=a|b|c|d|e|f|old`,
-`runArmMode()` / `setRunArm(id)`, default `e`, the owner's pick, ADR-229; `d` the full pump, ADR-204; `e` / `f` the pump
+`runArm(p, P, A, phase, armF, sprint, runK, moveW, mz)`'s: one of its carries (`?runArm=a|b|c|d|e|f|g|h|old`,
+`runArmMode()` / `setRunArm(id)`, default `a`, **[owner, 2026-11-26: the run's free arm]** the owner's pick, ADR-229 amended 2026-11-26 (`e` before it); `d` the full pump, ADR-204; `e` / `f` the pump
 opened out from his side), written as joint angles (`RUN_ARMS`: the shoulder's swing, how
 far the arm stands off his side, the elbow, the forearm's cross) and posed by forward kinematics into `lH`, `lP`,
 `lD`, `lN` and `hs`, with weight `moveW`. `a` swings like a runner (a pump at a sprint), `b` holds the dash (swept
@@ -1442,7 +1508,7 @@ the sprint builds. The dash's weight eases on `A.time` (`A.runArmS`), so `loco()
 **The run's sword arm** (ADR-204, `runSword.js`): `runSword(OUT, phase, armF, sprint, tilt)` fills the sword
 hand's targets on the run (`OUT.h` → `rH`, `OUT.p` → `rP`, `OUT.d` the blade, `OUT.f` its flat → `swF`) from joint
 angles (`RUN_SWORDS`) posed by forward kinematics against the torso's line, turned by its lean `tilt`;
-`?runSword=hip|trail|swept|side|old`, `runSwordMode()` / `setRunSword(id)`, default `trail` (the owner's pick, ADR-229; `hip` the blade forward at the
+`?runSword=g2|g1|g3|…|hip|trail|swept|side|old` (all in `RUN_SWORD_IDS`), `runSwordMode()` / `setRunSword(id)`, default `g2` (**[owner, 2026-11-26: the run's sword carry]** the owner's pick, ADR-229 amended 2026-11-26; `trail` before it; `hip` the blade forward at the
 hip, ADR-204); `trail`, `swept`, `side` carry the blade on from the forearm's line behind him and down (`trailing()`:
 lifted `tilt` off the line, turned `yaw` out, its slant held in `down`). `old` returns false and `loco()` keeps the
 carry before. `loco()` blends the backpedal, the fight carry and the sprint over it. A block, a parry, the flask or a
@@ -1651,7 +1717,7 @@ uniform. The Lab's PLAYER row `mystic` (off / flame) sits after `sword`.
   tier; `floor` by level id) are exported. It steps aside while the hero is in `flurry` or `plunge`,
   dead, or while `player.ghostFx` > 0.5. Its own seeded stream.
 - *The time rip* (`player/timeRip.js` `class TimeRip`, `game.fx.rip`, built in main.js after the
-  streak fx; `?rip=off|tear|strip|ghosts|negative`, default `strip`, the owner's pick):
+  streak fx; `?rip=off|tear|strip|ghosts|negative`, default `strip`, **[owner, 2026-11-24: the flurry's time rip]** the owner's pick):
   `TIME_RIP.mode` is live (read at every cut; `ripMode()` / `setRipMode(m)`, the Lab's `rip` button in
   the streak row), `RIP_LOOK` holds every number per mode, `RIP_STAT` counts (tests), `RIP_GLYPHS` the
   ghosts' digits. It listens to the flurry's start, blow and end events (no new event): on a blow it
@@ -1709,7 +1775,7 @@ Animator ↔ player hooks (`anim.js` is private to the player module):
   `_updateFx` calls `fx.skid` for the right shin (slot 0) and the planted left foot (slot 1), and
   `fx.scrape` while the blade point is below 0.14 m. The root speed is unchanged.
 - `anim.kickCoat(power, rnd = Math.random)` throws the coat panels and strips out. `anim.noise()` is
-  the animator's own LCG (0..1): cosmetic kicks in code the integration sims run pass `anim.noise`,
+  the animator's own LCG (0..1): **[hard]** cosmetic kicks in code the integration sims run pass `anim.noise`,
   never `Math.random` (the sims seed it and the wyrm's AI rolls on it). The light sweeps kick 0.32 on
   their first active frame (`player.atk.flared`, a new flag on the attack record), the slam's impact
   0.6.
@@ -2097,7 +2163,7 @@ third of its tail (`tailFrom` 0.66) with a larger flame at its tip; look c adds 
 from `heads.js` `HORN_TIPS` through `headVis.matrixWorld`) and the spine's crest. Every flame is heat
 in the fire field (`game.fx.fire.spawn`, keeping `inherit` 0.18 of the part's velocity, so a fast
 move leaves fire along its path); embers are glyph particles.
-- Looks: `?ablaze=off|a|b|c` (read once; default `b`, the owner's pick), `ablazeLook()`,
+- Looks: `?ablaze=off|a|b|c` (read once; default `b`, **[owner, 2026-11-16: the wyrm's phase-3 fire]** the owner's pick), `ablazeLook()`,
   `setAblazeLook(k)`, `dragon.debug.ablaze(look)`, the Lab's "Ablaze" button (FIGHT section). `ABLAZE.looks[k]` holds
   `k`, `rate`, `size`, `life`, `rise`, `trail` (b, c: extra fire along a part moving faster than 7 /
   6 m/s), `prints` (b, c: burning footprints and the tail's drag), `horns`, `crest`, `embers`, `light`.
@@ -2143,7 +2209,7 @@ Visual-only geometry on gameplay joints: every head mesh hangs on `model.headVis
 charge spheres, the breath / fireball origin) are unscaled; `rig.pt.eyes`, `pt.nostrils` and
 `pt.jawTip` follow the drawn head. The drawn tail radius (`tailRV`) is thicker than
 `model.tailRadii`, which stays the chain's ground clearance (read by the rig and the tail sweep).
-**The build** (2026-11-20, ADR-123; `looks.js`): `?wyrmLook=0|a|b|c` (read once; default `c`, the
+**The build** (2026-11-20, ADR-123; `looks.js`): `?wyrmLook=0|a|b|c` (read once; default `c`, **[owner, 2026-11-20: the wyrm's build]** the
 owner's pick: lean, a fierce head carried high, a mane of quills; `0` = the wyrm before, `a` / `b`
 the steps between). Exports: `WYRM_LOOKS`, `WYRM_LOOK_SHIPPED`, `wyrmLookId()`, `wyrmLook()` (the
 build's numbers or null for `0`), `setWyrmLook(k)` (the NEXT built wyrm; tests, `GCD_WYRMLOOK`).
@@ -2162,7 +2228,7 @@ ellipsoid); the drake's is. **Model built** (ADR-127): `Dragon` and `Player` cal
 `game.onModelBuilt?.('dragon' | 'player')` right after building their model; nothing in the game sets
 it, the headless sims (`integ.mjs`) reseed their random stream there.
 **The face** (2026-11-20, ADR-124; `heads.js` + `faces.js`): `?wyrmFace=` (read once; default `drake`,
-`WYRM_FACE_SHIPPED`, the owner's pick; `old` = the head before, `model.js` `buildOldHead`; `skull`,
+`WYRM_FACE_SHIPPED`, **[owner, 2026-11-20: the wyrm's face]** the owner's pick; `old` = the head before, `model.js` `buildOldHead`; `skull`,
 `loong`, `demon` (ADR-120) and `tyrant`, `viper`, `revenant` were shown and passed on). `faces.js`
 holds the four faces of 2026-11-20 and registers them into `heads.js` `HEADS` / `FACE_ART` at import
 (`model.js` imports it). A sculpted head's data may carry `paint` / `paintJaw` (rules that move loft
@@ -2497,7 +2563,7 @@ fall out of `skyFrom`.
   shell plunges, the wyrm crashes, and `hazards.cancel` takes back what that combo had not breathed
   or spat yet. Each part emits `dragon:spell {name: key, part, x, z}`.
 - **Armageddon** (`meteorRain`; 2026-11-15 rework): the performance and the sky come in three looks,
-  `skyFx.APOC_LOOK` from `?apoc=a|b|c` (read once at load; default `a`, the look the owner kept, 2026-11-16):
+  `skyFx.APOC_LOOK` from `?apoc=a|b|c` (read once at load; default `a`, **[owner, 2026-11-16: Armageddon's look]** the look the owner kept, 2026-11-16):
   `a` the salvo of columns from the ground, `b` one sustained pillar roared up, `c` cast from the air
   (its own `windup`, `rise`, `descend`, `recovery`, `alt`). `meteorRain.looks[k]` holds `deckAt`,
   `deckGrow`, `menace`, `drop`, `cone` per look. Through the cast it asks `game.cameraRig.keep(...)`
@@ -2531,7 +2597,7 @@ most of what the wyrm does, and a new effect should go through them.
   every stream the wyrm breathes (the breath, the fire snap through `meleeFx.snapFire`, the strafe and
   the combos' passes), shaped to reach R m within ±HA rad, at k × the breath's rate; the caller adds
   its own lights, smoke, sparks and scorch (`breathEmit` = `breathBody` + the breath's own).
-- **Looks the owner picked from** (read once from the URL; headless runs have no location): `?ring=a|b|c`
+- **[owner, 2026-11-16: the wyrm's fire ring and breath]** **Looks the owner picked from** (read once from the URL; headless runs have no location): `?ring=a|b|c`
   (`ringLook()` / `setRingLook(k)`) and `?breath=a|b|c` (`breathLook()` / `setBreathLook(k)`),
   plus `?apoc=` above. `a` is the default of each and the look the owner kept for all three
   (2026-11-16, ADR-119); `b` and `c` stay behind the switches and in the FXLOOKS scenario.
@@ -2628,7 +2694,7 @@ torrent (`brain.queued`, `fanVolley.chain`).
 **Terrain moves** (ADR-110; second pass 2026-11-15, ADR-119; `terrainAttacks.js` `TERRAIN_MOVES`,
 numbers `tuningTerrain.js` `TERRAIN_ATTACKS` + `TERRAIN`, spread into `ATTACKS` like `FIRE`; the same
 action shape): `hurl` (Uproot and hurl), `tailBat`, `fireBrand`. The pieces are the world's
-("Destruction" below); the wyrm's side is `terrain.js`. **Nothing is drawn on the ground before a
+("Destruction" below); the wyrm's side is `terrain.js`. **[owner, 2026-11-15: no mark on the ground before a thrown piece]** **Nothing is drawn on the ground before a
 piece arrives** (the owner's choice; it supersedes ADR-110 and ADR-118 for thrown pieces): one
 `combat:tell` at the start of the move, and the flare drawn on the flying piece `flashLead` s before
 it lands (the beat's part is `'piece'`). The aim is fixed at the release, on where the hero is
@@ -2945,7 +3011,7 @@ Owns `game.state`, title → explore → bossIntro → boss → dead/victory, pa
 retry after death (respawn at bonfire, `dragon.reset()`, `world.scorch.reset()`), F2 quality,
 M mute, H help, F3 fps. Boss framing (`boss` state, `TUNE.bossCam`): the override focuses on the
 box of the hero + `dragon.hurtSpheres` (tall parts leaned up-screen) and adds at most 5 m of zoom
-(`maxZoom`; kept small so the hero stays readable, which is the owner's priority). The hero is
+(`maxZoom`; **[owner: the boss framing keeps the hero readable]** kept small so the hero stays readable, which is the owner's priority). The hero is
 always kept inside the view, and the far end of the wyrm crops first. It fades out when the hero is > 16–36 m from the body or has wheel-zoomed in
 (Lab Showroom; "zoomed in" is measured against the rig's own profile, `rig.minDistance` →
 `rig.defaultDistance`). On a phone (`cameraRig.mobile`) `TUNE.bossCamMobile` overrides it: weight
@@ -2989,7 +3055,7 @@ that is not a heavy one × `HEAVY`), on the sfx bus (Ghostep muffles it), spatia
 `peak_ms` lined up with the impact (`impactIn` / the game's time scale), two blows never within
 `BLOWS.gap`; the wyrm's swipe → `beast-claw` / `beast-tail` by name (`BEAST`), names in neither and
 `RX_OWN_SOUND` as before; the hero's LIGHT swing → `sword-light` at `HERO.rate` (above the bosses), each
-combo step higher (`HERO_SLOT`: his heavy cut and the execution's thrust play the synth `swing`, the
+combo step higher (**[owner, 2026-11-23: the hero's heavy cut and thrust sounds]** `HERO_SLOT`: his heavy cut and the execution's thrust play the synth `swing`, the
 owner's pick of 2026-11-23). `cue-blue` and `time-blue` have no file: the synth `tellBlue` / `flash`.
 - `engine.samples` (a `SampleBank`, built with the graph) fetches + decodes every file of
   `SAMPLE_FILES` (generated by `scripts/audio/build-sfx.py` from the owner's picks,
@@ -3163,7 +3229,7 @@ label). A switch read at draw time flips live through `setLook`; one read at bui
 `lordLook`, `floor`) reloads the page with its parameter. The Skybreak Ring's rows (ADR-129), each group
 under its own heading comment: `ring` a / b / c (the arena; a reload), `ascLook` a / c / d (his body; a
 reload), `ascLift` 0 / a (his figure lifted off the floor; a reload), `ascAura` a / b / c, `ascBeam`
-a / b and `ascOrb` a / b (the great orb, the third wave; live); all picked 'a' (STYLE.md "The look
+a / b and `ascOrb` a / b (the great orb, the third wave; live); all picked 'a', then `ascLook` 'e' and `ascLift` 'b' (2026-11-23, ADR-155) (STYLE.md "The look
 switches"). "as shipped" clears every look parameter (the
 owner's picks), "before this pass" reloads with `?looks=old` ("all proposals" is gone: `?looks=new` now
 equals the default). A later phase's or form's move, and the
@@ -3410,7 +3476,7 @@ default; `?pad=split|classic` and `?hold=1|0` set them for one page load):
   raises it. The left GUARD is drawn like the tiles (their corner brackets, a fainter frame, resting opacity
   0.4) and the padlocks are bare icons at 0.34 (0.9 open), with no disc or frame: nothing of the layer should
   pull the eye in play.
-  **The guard switches** (ADR-278, the owner: "options in settings to remove either left or right guard button ...
+  **[owner, 2026-11-28: the touch guard buttons]** **The guard switches** (ADR-278, the owner: "options in settings to remove either left or right guard button ...
   change the button layout"): three pause-menu entries, kept in `gcd.touchPad`. PAD LAYOUT (`layout`) is only the
   right cluster's arrangement now: `classic` BLOCK beside ATTACK and DODGE under it, `split` DODGE beside and BLOCK
   under (`pad.tiles` / `pad.split.tiles`, both with a `block`). LEFT GUARD (`leftGuard`, `lg`, off by default)
@@ -3425,7 +3491,7 @@ default; `?pad=split|classic` and `?hold=1|0` set them for one page load):
   is a switch for the owner to pick (`?leftLook=a|b|c`, `touch.leftLook`, `.tc-root.look-*`): `a` quiet (a faint
   ring, a bare knob, BLOCK in corner brackets only), `b` a pair of tiles (the stick in a square tile of the pad's
   brackets, the ring dotted, BLOCK the same height against its edge), `c` glyphs only (the ring's four arrows at
-  rest, no frames). The owner picked `c`, the default. `?pad=split` now only turns the left BLOCK on (the owner
+  rest, no frames). **[owner, 2026-11-28: the touch stick's look]** The owner picked `c`, the default. `?pad=split` now only turns the left BLOCK on (the owner
   swapped DODGE and BLOCK back: BLOCK beside ATTACK, DODGE under it, the default arrangement); `?pad=under` is
   the BLOCK UNDER arrangement, `?pad=classic` the left BLOCK off. The saved pad carries `v: 2`; an older save's
   `layout` is ignored (it was `split` for the left guard), so it takes BLOCK beside ATTACK.
@@ -3433,7 +3499,7 @@ default; `?pad=split|classic` and `?hold=1|0` set them for one page load):
   touches the bare screen right of `swipe.from` (half the width) during play and travels `dist` px (30, × the
   fit) within `time` s (0.2) dodges the way it went (`input.dodgeToward`), once per touch, at that moment (not
   on the lift); a slower drag and a second bare finger (a pinch) are no swipe. A short ASCII streak (`.tc-swipe`)
-  fades where it went. The DODGE tile stays. On by default (the owner's pick); kept as `sw` in `gcd.touchPad`
+  fades where it went. The DODGE tile stays. **[owner, 2026-11-28: swipe dodge on by default]** On by default (the owner's pick); kept as `sw` in `gcd.touchPad`
   (a new key, so the default reaches a player who saved the pad before).
 - HOLD ATTACK (`holdAttack`, `cyclePad('hold')`; `CONFIG.touch.hold`). While a finger rests on ATTACK
   the layer sends one press edge of the attack action (`input.pulse('@attack')`) `after` s into the
@@ -3485,7 +3551,7 @@ piece's structure, but at least `brushMin` 0.4 of itself (a body that keeps push
 in a couple of seconds; a turn only shakes it), once per `brushRehit` 0.3 s, and a flat stone (a
 flagstone, lower than `brushFlat` 0.3 m) takes nothing from it.
 
-**Making a new object destructible** (the rule for every level, ADR-107 / ADR-132; CLAUDE.md "The
+**[hard]** **Making a new object destructible** (the rule for every level, ADR-107 / ADR-132; CLAUDE.md "The
 world breaks"). Every background object in a level breaks, and since ADR-132 a hit takes its letters
 off where it lands. For a new object, a new set or a new level:
 1. **List it.** Push a definition into the set's `breakables` (the table below) instead of merging it
@@ -3523,7 +3589,7 @@ off where it lands. For a new object, a new set or a new level:
    game without bites, for a before / after).
    A set whose scenes morph (ADR-157: `scenes`, the Hall of Falling Script) tags each piece of a scene
    `scene: '<id>'`; `bite` visits every scene of such a set.
-7. **Leaving something whole is a decision**, the owner's, written in DECISIONS.md: the bonfires (a
+7. **[owner, 2026-11-15 to 2026-11-28: which objects stay whole]** **Leaving something whole is a decision**, the owner's, written in DECISIONS.md: the bonfires (a
    checkpoint), the sect gate, the bell (it only rings: `hp: Infinity`), the throne and its dais, the
    fallen star and the seal, the Hall of Falling Script's bonfire, the Last Foundry's bonfire, its blast
    furnace's body (listed with `hp: Infinity`: it chips, never breaks), the pour's kerb and crust (not listed: the
@@ -3726,7 +3792,7 @@ leaning one the way it leans, which was turned outward when it leaned), and wher
 trees behind at `domino` 1.4 × its weight (0.7 elsewhere).
 
 **Bites** (2026-11-21, ADR-132; `BREAK.chip`; the look switch `?chip=`, `chipLook()`: on (`a`) by
-default since the owner's pick the same day, `?chip=0` turns them off). A piece is the BRICKS it is drawn with: its triangles, two that
+default since **[owner, 2026-11-21: bites on]** the owner's pick the same day, `?chip=0` turns them off). A piece is the BRICKS it is drawn with: its triangles, two that
 share their longest edge and lie flat together (cosine >= 0.9: the halves of a face of a trunk, a
 pillar, a stone) being one brick; foliage stays single triangles. A blow that takes structure from a
 piece (`_hit` -> `_bite`) takes bricks from it where it struck: of the bricks within the blow's reach
@@ -3776,7 +3842,7 @@ section is used up as the piece's structure runs out.
 - The bricks a bite takes are knocked OUT of their face (`_drop`: away from the piece's axis and back
   against the blow, harder for a blow that took more; a blade passing through, `o.tx / tz`: on along
   its cut), then fall.
-- **The blade goes clean through** (2026-11-23, ADR-177, the owner: "allow the player to swing their
+- **[owner, 2026-11-23: the blade goes clean through]** **The blade goes clean through** (2026-11-23, ADR-177, the owner: "allow the player to swing their
   attack animation through it"; `BREAK.chip.pass`; player.js `_cutWorld` / `_cutPasses`, fx.js
   `cutPass`; it supersedes ADR-132's stop). The hero's swing never rewinds, freezes or bounces on a
   piece: its clock, its pose and its reach run exactly as in open air, frame for frame (the integration
@@ -3847,7 +3913,7 @@ wyrm (`dragon.boundAt` / `arenaAt`, below), the wall's quiet-fall rule, the mini
 Every trunk out to `outer` + 3 m has a collider now (it was 42 m), so the stumps of the opened ground
 stand in the hero's way as the clearing's do.
 
-**The walk edge** (2026-11-25, ADR-197, the owner: "no invisible walls: if it looks like the player is
+**[owner, 2026-11-25: no invisible walls]** **The walk edge** (2026-11-25, ADR-197, the owner: "no invisible walls: if it looks like the player is
 able to walk there"; Cinderwood's set today). A set's `edge: { base, walk: { at(angle) } }` (angle =
 `atan2(z, x)`; Cinderwood: `ridgeAt(a) + RIDGE.inset`, the rock ridge's line ~48.5 m, `forestTuning.js`)
 puts the Edge in WALK mode: the hero's ground is the whole forest out to the set's end from the start,
@@ -3969,7 +4035,7 @@ marks costs nothing per frame. No allocation once the records exist (they are re
 **Floor marks** (2026-11-23, ADR-177; `scars.mark`, numbers `SCAR.mark`; the switch `?marks=`,
 `marksOn()` in scars.js, read per blow: `?marks=0` is the floor as before, today's cracks and crater rims
 only). Every boss attack that meets the ground leaves a mark of its KIND, and the marks stay until the
-fight's reset (the owner's pick): after a fight the arena shows what was fought there. `mark(x, z, o)`,
+fight's reset (**[owner, 2026-11-23: floor marks last until the reset]** the owner's pick): after a fight the arena shows what was fought there. `mark(x, z, o)`,
 `o` `{ kind, power, r, dx, dz, len, by, hot, claws, spread, arc }`:
 | kind | the blow | the mark (`SCAR.mark[kind]`) |
 |---|---|---|
@@ -4000,7 +4066,7 @@ fight's reset (the owner's pick): after a fight the arena shows what was fought 
   (at least `floor` 0.2; past 6 none), so a hundred blows on one spot do not turn it to noise; the same
   blow told twice (by its actor and by the engine) within `merge.twice` 0.35 s and a quarter of that
   reach is drawn once. Beams are not merged.
-- **No Math.random.** The marks' cosmetic noise is the module's own LCG: a mark never moves the seeded
+- **[hard]** **No Math.random.** The marks' cosmetic noise is the module's own LCG: a mark never moves the seeded
   fights (world test `marks` counts the draws: 0). They damage nothing and set nothing alight.
 - **The char** (`_char`, `char.blast` 0.5, `char.beam` 0.75): a hot blast or a beam chars the scorch map
   ONLY where no grass grows (the cells' fuel is under `FIRE.minFuel`: the paving, bare earth), so no fire
@@ -4070,7 +4136,7 @@ shape, so the marks read on a meadow too. Cosmetic only: no hit, no clock, no da
   (`size` 0.1 – 0.16) letters `/ \ ' , |` in `COL.grassBit`, thrown along the blade's travel and up, falling
   fast, from the fx module's own stream. The flurry's cuts do not mow (state 'flurry' is not a swing
   of `_combat`'s; open). **All of this bullet is the first round's cut, kept only for `?mowLook=r1`:**
-  with any other look `mowSwing` writes no A (the owner turned it down: a blotch round the steel, and
+  with any other look `mowSwing` writes no A (**[owner: the first round's mow look, turned down]** the owner turned it down: a blotch round the steel, and
   most of the drawn arc cut nothing). The sword's cut today is the next two bullets.
 - **The cut follows the drawn arc** (`world/mowFx.js` `MowFx`, built by `scorch.js` as `scorch.tops` where
   grass grows and `mowOn()` and the look is not `r1`). `player/fx.js` `trail()` hands every stroke of the
@@ -4182,6 +4248,7 @@ lean, through `hang.js` `hangKick(U, x, z, amp, reach)` into the shared uniform 
 piece, `hangKickSettle(U)` frees spent slots. Under "The living world" → The tremor.
 
 ## The living world (2026-11-23, ADR-163): one wind, and what lives in it
+*Kind: **[hard]** for a new layer: the rules under "A layer" below (and `rand` / `build` in THE CONTRACT) are held by the `life` suite; one wind for all that drifts (CLAUDE.md "The world is alive, by one wind"). The rest is contract; the default "every piece on" is the owner's pick.*
 Files: `src/world/life/` (`life.js` the hub, THE CONTRACT in its header; `lifeSwitch.js` the switch; one
 `<layer>.js` + `<layer>Tuning.js` per layer: wind, weather, litter, steps, creatures, answer, and since
 ADR-177 tremor and aftermath, since ADR-180 lamps; the fauna: `flock.js`, `animals.js`, `faunaTuning.js`,
@@ -4197,7 +4264,7 @@ world"; the fight's side: COMBAT.md "Tell presentation".
 **The switch** (`lifeSwitch.js`, read once from the URL at load). `?life=off | all | <pieces>` (a comma
 list of `wind, litter, steps, weather, creatures, air, arrival, answer`; an unknown word counts as off),
 `?lifeK=0.25..2` the strength of all of it (`LIFE.k`, clamped; 1 = as tuned). A page with no `?life=` gets
-**every piece on** (the owner's pick, 2026-11-23; `lifeFromSearch(search)` is the parser); headless (no
+**every piece on** (**[owner, 2026-11-23: the living world on by default]** the owner's pick, 2026-11-23; `lifeFromSearch(search)` is the parser); **[hard]** headless (no
 `location`) it is **off**, and so is `setLife()` with no spec, so the seeded suites are untouched (the
 `life` suite turns pieces on with `setLife(spec)` / `setLifeK(k)`). `LIFE = { pieces, on, k }` (the Lab
 flips `LIFE.on[piece]` live), `lifeOn(piece)`, `lifeAny()`. The training room (`?stage=lab`, level id
@@ -4215,8 +4282,8 @@ it failed). THE CONTRACT every layer and outside reader may rely on:
 | `levelId`, `set`, `t` | 'cinderwood' / 'ash' / 'starless' / 'ring' / 'fox' / 'grove' / 'lab'; the level's set (`world.forest`); seconds of living world this page load (the layers' clock) |
 | `calm` | 1 before the fight; eases to `LIFE_TUNE.fightCalm` 0.4 while `game.state` is 'bossIntro' or 'boss' (time constant `calmDown` 1.2 s; back up over `calmUp` 4 s, and only once `hush` is under `calmHush` 0.5, so the victory's lull holds first). Every ambient RATE multiplies by it |
 | `hush`, `hushFor(sec, k)` | 0..1, the world holds its breath (a great blow winds up): held for `sec` s at depth `k` (rising with a 0.25 s time constant), then let go over `hushRelease` 1.5 s. The wind, the creatures and the air go quiet by it |
-| `rand()`, `range(a, b)` | the living world's own random stream (an LCG). Never `Math.random`: the seeded sims replay it |
-| `build(fn)` | make GPU objects through this: while `fn` runs `Math.random` is swapped for `life.rand` (three.js draws a uuid for every geometry / material / mesh), so a pool built mid-fight never moves the seeded fights |
+| `rand()`, `range(a, b)` | the living world's own random stream (an LCG). **[hard]** Never `Math.random`: the seeded sims replay it |
+| `build(fn)` | **[hard]** make GPU objects through this: while `fn` runs `Math.random` is swapped for `life.rand` (three.js draws a uuid for every geometry / material / mesh), so a pool built mid-fight never moves the seeded fights |
 | `focus`, `hero` | the camera's focus on the ground (`U.uFocus.value`: spawn round it); `{ x, z, vx, vz, speed, moving }` the hero this frame (`moving` above 0.8 m/s; a jump over 40 m/s counts as a teleport: velocity 0) |
 | `takes(what)` | true when a running layer draws `what` itself, so atmosphere.js skips its own: 'leaves' / 'fireflies' / 'mist' / 'ash' |
 | `gust(x, z, strength, radius)` | `world.gust()` calls it: `wind.burst` and `answer.gust` (both only while their piece is on) |
@@ -4233,7 +4300,7 @@ the Lab hides the world), `setVisible(on)` (`world.debug.setVisible`; hiding als
 **A layer** is a class `{ constructor(life), update(dt), clear(why), setVisible(on), takes(what) }` (and, if
 it answers blows or fire, `impact(x, z, r, power, o)` / `ignite(x, z, r, k)`), built in the order wind,
 weather, litter, steps, creatures, answer, tremor, aftermath, lamps, updated in that order (`ORDER`). `_call` passes
-up to five arguments. The rules:
+up to five arguments. **[hard]** The rules (the `life` suite's `core` holds them):
 - `update(dt)` runs every frame, piece on or off: off, it returns at once and leaves NOTHING on screen
   (a layer that was on wipes its letters, its pool and its uniforms the first frame it is off).
 - GPU objects (an own pool) are made on the first update with the piece on, never at build, and through
@@ -4849,7 +4916,7 @@ switching (`fadeIn` 1.2, `fadeOut` 0.8 s); nodes dropped once silent. Its own LC
 
 ### The living world's sounds — `audio/lifeSfx.js` (`lifeSfxTuning.js`; 2026-11-23, ADR-180)
 One-shot sounds for the new life: a flock's wings, an animal bolting, a tree's shudder and creak, dust
-and pebbles, leaves skittering, a lantern catching, guttering, dying. Synthesized only (the owner turned
+and pebbles, leaves skittering, a lantern catching, guttering, dying. Synthesized only (**[owner, 2026-11-23: the living world's sounds synthesized]** the owner turned
 recorded ambience down as noisy), short, quiet, under the fight; heard only with the piece **`air`** on
 (`life.sound`), whichever piece makes the event.
 - **`LIFE_SFX`** (the recipes; the format of sfx.js: `{ prio, rev, gap, falloff, gain, play(v, t, o, E) }`,
@@ -4925,6 +4992,7 @@ not alarm the birds; nothing in the grove). Numbers: Cinderwood looks at (0.8, 1
 zoom 3, weight 1.
 
 ### Tests — the cost budget, and `npm run perf` (ADR-206)
+*Kind: **[hard]**: the per-level budget (over by 3 % + its slack fails) is not crossed; it moves only on purpose, with `update`, said in the PR (CLAUDE.md "Performance is a budget").*
 
 `tests/integration/cost.mjs` builds every level's set (`LEVELS[i].buildSet`, wired like `world.js`: colliders,
 `Destructibles`, so the rigid batch exists) and counts what the renderer would draw, never a time: visible meshes,
@@ -4955,7 +5023,7 @@ run to run (the `phone` check failed about one run in a hundred). One file per p
 arrival, hang, and since ADR-177 tremor, aftermath, since ADR-180 lamps; a missing or broken file fails the suite); after each scenario the switch goes back to off.
 The suite's world mock forwards `impact`, `groundBlow` and `ignite` to `life.impact` / `life.ignite` as
 world.js does (`world.impacts` counts them).
-**`core`** enforces the contract on every level: `off` (no own pool, takes nothing, still air, clear
+**[hard]** **`core`** enforces the contract on every level: `off` (no own pool, takes nothing, still air, clear
 weather, nothing lying), `all` (every piece on for a minute with the hero running: no throw, no
 Math.random, Math.random handed back after the pools are built, inside the budget of +700 fx.alpha, +500
 fx.add, +400 fire, 1400 own letters; calm 1 then 0.4 in the fight; the hush holds and lets go), `alone`
@@ -5284,7 +5352,7 @@ nothing yet (the Foxfire Terrace's `paperDouble`).
   `scarInk`, a dry `grass`, `floorCarry` (a torn-up tile's colour), `sky` (the dusk palette) and
   `ambience`. Four rng streams (the ring and floor layout, the props, the badlands, the floor's
   remains); the ambience has its own.
-  - **Three arenas behind a build-time switch**, `?ring=a|b|c` (`lookOf('ring', 'a')`; a reload; the
+  - **Three arenas behind a build-time switch**, `?ring=a|b|c` (`lookOf('ring', 'a')`; a reload; **[owner, 2026-11-21: the Skybreak Ring's arena]** the
     owner's pick a, 2026-11-21): a the flats (a dry lake bed of cracked clay plates, banners east and
     west, a war drum, a gong, a judges' dais to the north, boulders, buttes and hoodoos), b the quarry
     (three terraces of cut stone east, west and north, drawn as props with colliders: the play surface
@@ -5484,6 +5552,28 @@ data and a subclass with a few hooks.
   `_applyHit` (his drawn steel on the boss's drawn body: `ContactBody.fromRig` on a duelist, `fromSpheres` on the
   wyrm) and from `d._guardClash` (on the boss's blade, before the crossing is read); `player._limbNear(dr)`
   names the part for the boss's HitReact (`takeHit({ limb })`: 'head' | 'body' | 'armR' | 'armL' | 'legR' | 'legL').
+- **THE REACH** (ADR-304, `combat/reach.js`, `?reach=0|a|b`, `a` the default, `b` = `a` + the wyrm, the Lab's `reach`
+  row): `reachMode()`, `reachOn()` (`a` or `b`), `reachWyrm()` (`b`), `setReachMode(m)` (live: every registered move table is mended or restored in place, the beat objects
+  keep their identity), `registerReach(boss, MOVES)` (each boss's `moves.js`, at its end, once per table it builds:
+  Wen Yao's long-limb copies and Xin Yi's six tables included), `reachFixed(boss)`. The data: `combat/reachTuning.js`
+  `REACH_FIX[boss][move][beatIndex]` = `{ close, knockback, dash: {...}, zone: {...}, flit: {...}, blink: {...} }`
+  (numbers replace the beat's own, objects are merged over it; the index is the beat's place in the move's `beats`).
+  Headless: the suites run with it off (as `contact.js`) unless `GCD_REACH=a|b` or a scenario sets it (the audit and
+  its bars do). `d.strikeSeg(beat, a, e, limbSeg?)` → `'edge' | 'fist' | 'foot'`, the
+  striker of that beat as he is posed NOW, its root into `a` and its end into `e` (world, drawn; allocates nothing):
+  the engine's is the kit's `_part` limb (a bare-handed boss: its end, the fist or foot, as the contact pass always
+  read it; `limbSeg` the whole limb, for the audit), a swordsman's kick or knee (the beat's `part` a foot, the
+  feet, a knee or a calf: that lower leg, the one nearer the hero), else the blade; `lord.js` overrides it (a `left`
+  cut in form 2: the off-hand saber; form 3: the nearer of the staff's two blades). With the reach on,
+  `strikeContact` and `_reachStep` read the striking beat's `strikeSeg` (`brain.act.striking`) instead of the
+  main blade. The wyrm (`attacks.js`): `sweepHit(d, a, key, pos, r, body?)` / `sphereHitsPlayer(p, x, y, z, r,
+  body?)` (`body`: the hero's radius it meets, default his `radius`); `hr(part, old)` the drawn-size radius with
+  `reachWyrm()` (`dragon/tuningReach.js` `WYRM_REACH.r`); a rake's arc is aimed (`rakeAim` as it begins, `rakeSteer` each
+  active frame to the arc's middle, at most `WYRM_REACH.aim` model units); the tail sweep hits only with its drawn
+  links (`WYRM_REACH.tailArc` false; true: the arc test read at the link as far out as the hero, out to the drawn
+  tail's end). The audit and the bar: `tests/integration/reachAudit.mjs` (`reachAudit`, `wyrmReachAudit`, `reachBar`,
+  `wyrmReachBar`, `REACH_SUITES`, `REACH_OPEN`), each suite's `reach` (printed) / `reachbar` (asserted; `npm test`'s
+  `<suite> reach` tasks) and integ's `wyrmreach` / `wyrmreachbar`.
 - A parried blow is HELD at the contact (ADR-079): `d.parryContact(chest, last, blade?)` steps his pose back
   along the strike (≤ 0.06 s of clip time) to the last pose before the blade crossed the hero's
   centre line in which it is still 0.34 m clear, or sets a thrust 0.4 m aside; `brain.back.off` keeps
@@ -5501,7 +5591,7 @@ data and a subclass with a few hooks.
   `onBlow(b, s, a)` (the impact hook: a phase-2 transition → the Kindling; a red / black or knockdown ring
   beat → a shock; in phase 3 an afterimage per blade beat), `kindleCharge`, `ashWind(d, dt, k)`, `ashLook()`.
   The fields the fairness guard writes keep their meaning: `strikes[].at`, `shots[].delay` / `.done`,
-  `crescents[].alive`. **Look code draws from its own seeded stream** (`lr()` or a hash), never from `rnd()` /
+  `crescents[].alive`. **[hard]** **Look code draws from its own seeded stream** (`lr()` or a hash), never from `rnd()` /
   `rand()` (game code reads that stream) nor `Math.random` (the seeded suites replay it). Two more
   guards of the seeded fights (ADR-122): `render/lights.js` seeds a light's flicker from a stream of
   its own, and `duel.mjs` / `lord.mjs` `build()` build the boss on a stream of its own (`seed + 0x5eed`,
@@ -5638,8 +5728,8 @@ data and a subclass with a few hooks.
 - `materials.js` hero-art materials carry `uArtOwn` (0; 1 keeps a material's own fill under the bosses' print, no shared tone, no pale
   hem, no shadow falloff, `uBossPrint`; 0.5 the print without its pale hem: only Halcyon's `?halRef=a` cape sets it, ADR-289).
 - `lookSwitch.js` (ADR-122): the look options behind URL switches (STYLE.md "The look switches").
-  `PICKED` (the owner's picks, 2026-11-16: name → option; the Skybreak Ring's of 2026-11-21: `ring`,
-  `ascLook`, `ascAura`, `ascBeam`, `ascLift`, all 'a'). `lookOf(name, def = '0', pick = 'a')` → the
+  `PICKED` (**[owner, 2026-11-16 and later: the duelists' looks]** the owner's picks, 2026-11-16: name → option; the Skybreak Ring's of 2026-11-21: `ring`,
+  `ascLook`, `ascAura`, `ascBeam`, `ascLift`, all 'a'; since 2026-11-23, ADR-155, `ascLook` 'e' and `ascLift` 'b'). `lookOf(name, def = '0', pick = 'a')` → the
   option to draw, in this order: a look forced by `setLook(name, v)` (the Lab, the tests, the film rig;
   null gives it back); the URL's own parameter; `'0'` under `?looks=old` when the call site's `def` is
   `'0'` (a REDRAW: the look before this pass; a thing new in this pass keeps its pick, even one with a
@@ -6072,7 +6162,7 @@ it shows in (`look.js` `at(D, m, from, to)` on the rig's `userData.dress`). `loo
 built; d = outfit a through the wyrm's art path, `bodyArt.js` `ASC_ART`; `KUNG_LOOKS` e / r / w = base `k`,
 the gi with wraps, tinted e / r / w, ADR-155), `ASC_TINT` (per `tint`, his material instances' fills),
 `ASC_LIFT` (`fill` multipliers per part and `rim` × 3.2 on `rimOn`: his figure lifted off the floor;
-`?ascLift=0` = as the body shipped) and `ASC_QUIET` (`?ascLift=b`, the owner's pick: the hero's quieter
+`?ascLift=0` = as the body shipped) and `ASC_QUIET` (`?ascLift=b`, **[owner, 2026-11-23: Tian Lei's print]** the owner's pick: the hero's quieter
 print, the skin × 0.62, rim × 1.5), `ascLettersOn()` (the kit's `letters`), `tintAscendant(M)` (the
 class's `_tint`: the fills, the lift, the light's ink),
 `dressAscendant(d, dt)` (the kit's `dress`: on a change of `d.dressPhase` it flips the pieces' `visible`
@@ -6548,11 +6638,11 @@ beat, move or tuning field is prefixed `fs` (`saint.mjs . data` checks it agains
   k) → took`, `strip(k, point?) → took`, `setPhase(n)`, `reset()`, `version`, `phase`, `limit`, `last { part, x, y, z,
   k, version }`, `force(k)` (debug), `state()`. Parts `headR, headL, chestR, chestL, armR, foreR, handR, armL, foreL,
   handL, hip, legR, shinR, legL, shinL`; `FLOORS` by phase, limits `TUNING.fsShell.limit` [0.08, 0.3, 0.68, 0.97];
-  `perCut` 0.12, `heavyK` 1.6, `spill` 0.35. The story (ADR-304, `?fsReveal=a`): `APPROACH` by phase, `progress(f)`
+  `perCut` 0.12, `heavyK` 1.6, `spill` 0.35. The story (ADR-314, `?fsReveal=a`): `APPROACH` by phase, `progress(f)`
   (saint.js `_story` every frame: f the share of the shell's phase's bar gone; the floors move f / 0.9 of the way from
   FLOORS to APPROACH), `cap(name)` (nothing takes a part past APPROACH in its phase; a cut picks the nearest OPEN part),
   `story` / `setStory(on)`.
-- **The weapon forms** (`forms.js`; LOOK ONLY, ADR-304, `?fsForms=a`): built by gear.js (`buildArmForms` on the right
+- **The weapon forms** (`forms.js`; LOOK ONLY, ADR-314, `?fsForms=a`): built by gear.js (`buildArmForms` on the right
   forearm, `buildHandCore` on the left open hand, `buildShoulderForms` on the chest joint), driven by look.js
   (`formsFrame(d, D, dt)` from dressSaint). The record `D.forms`: `list` / `by[name]` { `p` 0..1, `stage` 'gather' |
   'shape' | 'lock' | '' } for `shotgun`, `mg`, `launcher`, `palm`, `heavy` (and the heavy form's rigs `heavyArm`,
@@ -6619,7 +6709,7 @@ so the shapes and rules here are its contract. Modules (all `src/game/`): `rank.
 (the grade), `records.js` (the run record and the store), `eligibility.js` (whether a run counts),
 `rush.js` (the boss rush's state across page loads), `recorder.js` (`flow.recorder`: between GameFlow
 and the three). The screens: `ui/recordLooks.js` (the grade and the bests, behind `?gradeLook=` /
-`?recLook=`; the owner's picks ship: `a` / `b`), `ui/screens.js` (`TitleScreen` records argument, `StatsPanel.show(rows, head)`),
+`?recLook=`; **[owner: the record screens' looks]** the owner's picks ship: `a` / `b`), `ui/screens.js` (`TitleScreen` records argument, `StatsPanel.show(rows, head)`),
 `ui/minimap.js` (the rush's line under the disc).
 
 **The run record** (`buildRecord(o)` is the one function that writes one; version `v: 1`):
@@ -6708,6 +6798,38 @@ under the minimap (no panel; none on the record screen).
 **The seam**: `game:record {kind, record, newBestTime, newBestGrade}` is emitted once per stored record
 (an eligible won fight; after a rush's last fight, the rush's record too). A future uploader subscribes to
 it, or drains `records.recent()` at boot; neither changes what is stored.
+
+## The release page and the site's headers (2026-11-29, ADR-310)
+
+- `scripts/build.mjs` writes `dist/`: `index.html` (one file: the stylesheet and the minified bundle inside it),
+  `assets/`, `LICENSE.txt` and `THIRD-PARTY-NOTICES.txt`. `scripts/page.mjs` puts the page together (pure
+  functions, shared with `tests/pagecheck.mjs`): `assemble({ shell, css, js, notice })`, `contentPolicy(html)`,
+  `inlineScripts(html)`, `hashOf(text)`, `inlineHandlers(html)`, `noticeLines({ pkg, license, commit })`, `POLICY`.
+- **The policy** is a `<meta http-equiv="Content-Security-Policy">` right under the charset: `POLICY`, with one
+  `'sha256-...'` per inline script of the built page. Only the built page has it (the dev page has none).
+  - No inline handler (`onclick="..."`) and no `javascript:` link in `index.html`: set handlers from a script.
+  - No `eval`, no `new Function`, no handler set as text (`setAttribute('onclick', ...)`) in `src/`.
+  - A new outside host (a CDN, an API, a tracker) is added to `POLICY`, and checked on the built page:
+    `npm run build`, then `/dist/index.html` through the dev server.
+  - `assemble` throws (the build fails) on an inline handler, a missing marker, or a script a browser would end
+    somewhere else than the build reads it to end.
+- **The headers** are `vercel.json`'s `headers` (every path): who may frame the page (`frame-ancestors 'self'`,
+  `X-Frame-Options`), who may read its files from a page (`Access-Control-Allow-Origin`: the site itself;
+  `Cross-Origin-Resource-Policy`), `X-Content-Type-Options`, `Referrer-Policy`, `Cross-Origin-Opener-Policy`,
+  `Permissions-Policy` (a browser feature the game starts to use must not be turned off there: fullscreen and
+  gamepads are on).
+- **The notice** (`noticeLines`): the version, the commit on Vercel, `LICENSE`'s first line and the terms in short;
+  a comment under the doctype and the bundle's `/*! ... */` banner.
+- **The site lock** (`scripts/sitelock.mjs`): `lockHosts({ pkg, env, sites })` → `{ hosts, spans, home }`,
+  `allowsHost(host, protocol, hosts, spans)`, `siteLockJs(lock)` (the script text the bundle opens with),
+  `SITES` (more hosts, by hand). On a host that is not allowed the page shows one line with `home` and the
+  bundle throws: nothing of the game runs. Only the built page has it. A new place the game is served from
+  (a domain, a store's web player) is added to `SITES`, or the game does not start there.
+- **The store build** (`npm run build:store`): `STORE_BUILD` (`src/core/build.js`) is true only there
+  (`__GCD_STORE__`, set by the build). In it `dev/lab.js` is `dev/labStub.js` (what the game reads of the Lab
+  outside `src/dev`: `open`, `viewer`, `update`, `postUpdate`, `postRender`), `Unlocks` does not read
+  `?tech=`, and `main.js` sets no `window.__*` aid. A new dev aid or cheat checks `STORE_BUILD`; a new member
+  of the Lab read outside `src/dev` is added to the stand-in (`tests/pagecheck.mjs` fails until both are done).
 
 ## Event catalogue (exact names — producers → consumers)
 Player → hud/audio/fx/flow:

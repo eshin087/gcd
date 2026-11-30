@@ -17,7 +17,9 @@ import { impactK } from '../../../combat/impact.js';
 import { calmBossFlash } from '../../../combat/impactCalm.js';
 import { HitReact } from './react.js';
 import { CONTACT as STRIKE, ContactBody, contactOn, contactReach, contactStep, findContact } from '../../../combat/contact.js';
+import { reachOn } from '../../../combat/reach.js';
 import { clashNext, clashMult, clashRegenK } from '../../../combat/clashDance.js';
+import { bossMotionOn, BOSS_MOTION, bossAnimOpts } from './bossMotion.js';
 
 // A duelist: a human boss on the hero's skeleton and animator (the Ash Disciple; the Starless Lord).
 // It fills a level's boss slot (game.dragon === game.boss) and offers the Dragon contract's surface
@@ -140,7 +142,7 @@ export class Duelist {
       groundVel: { x: 0, z: 0 }, kb: { x: 0, z: 0 }, chargeK: 0, releaseK: 0, recoil: 0, lockOn: false, guardHold: 0,
     };
     // (kit.animOpts: a boss's own animator options, e.g. its feet's release ease; ADR-223. None: as before)
-    this.anim = new HeroAnimator(this.rig, this.pilot, kit.poses, kit.animOpts);
+    this.anim = new HeroAnimator(this.rig, this.pilot, kit.poses, bossAnimOpts(kit.animOpts));
     // his drawn size (kit.scale; HERO_SCALE by default): visual only, as the hero's
     this.drawScale = kit.scale > 0 ? kit.scale : HERO_SCALE;
     this.pilot.drawScale = this.drawScale;
@@ -715,8 +717,12 @@ export class Duelist {
     if (!contactOn() || typeof meet !== 'function' || this.mode !== 'act' || !this.brain.act || !this._tipOk) return null;
     const b = this.brain, B = b.back;
     if (B.off > 0 || B.t > 0) return null; // (a parried blow already held at its contact)
-    const limb = typeof this._part === 'string' && this._part !== 'sword';
-    const r = limb ? (/foot|feet|knee|leg|shin/i.test(this._part) ? STRIKE.foot : STRIKE.fist) : STRIKE.edge;
+    // (?reach=a, ADR-304: the striker of the beat that strikes, not always the main blade: strikeSeg)
+    const sb = reachOn() ? (b.act.striking ?? null) : null;
+    const SG = (this._sgAB ??= [new THREE.Vector3(), new THREE.Vector3()]);
+    const kind0 = sb ? this.strikeSeg(sb, SG[0], SG[1]) : null;
+    const limb = kind0 ? kind0 !== 'edge' : typeof this._part === 'string' && this._part !== 'sword';
+    const r = kind0 ? (kind0 === 'foot' ? STRIKE.foot : kind0 === 'fist' ? STRIKE.fist : STRIKE.edge) : limb ? (/foot|feet|knee|leg|shin/i.test(this._part) ? STRIKE.foot : STRIKE.fist) : STRIKE.edge;
     const bite = Number.isFinite(biteAt) ? biteAt : limb ? STRIKE.fistBite : STRIKE.bite;
     const P = this._meetAt ?? (this._meetAt = new THREE.Vector3());
     const h = this._hilt, tp = this._tip, t1 = b.clipT;
@@ -724,12 +730,21 @@ export class Duelist {
     const rx = fin(this._reach?.x, 0), rz = fin(this._reach?.z, 0);
     const at = (t) => {
       this._poseAt(t);
+      // (the beat's own striker, a limb as a segment: its root to its end)
+      if (kind0) this.strikeSeg(sb, SG[0], SG[1]);
       if (rx !== 0 || rz !== 0) {
         h.x += rx;
         h.z += rz;
         tp.x += rx;
         tp.z += rz;
+        if (kind0) {
+          SG[0].x += rx;
+          SG[0].z += rz;
+          SG[1].x += rx;
+          SG[1].z += rz;
+        }
       }
+      if (kind0) return meet(SG[0], SG[1], r, P);
       return limb ? meet(tp, tp, r, P) : meet(h, tp, r, P);
     };
     let tc = NaN;
@@ -777,9 +792,10 @@ export class Duelist {
       if (beat && s && b._inZone(beat.def.zone, s, !!beat.def.air)) {
         const B = (this._heroBody ??= new ContactBody(THREE));
         if (B.fromRig(p.rig, p.drawScale || 1)) {
-          const limb = typeof this._part === 'string' && this._part !== 'sword';
-          const r = limb ? (/foot|feet|knee|leg|shin/i.test(this._part) ? STRIKE.foot : STRIKE.fist) : STRIKE.edge;
-          const bite = limb ? STRIKE.fistBite : STRIKE.bite;
+          // (?reach=a, ADR-304: the beat's own striker, read once it is posed at the impact below)
+          const own = reachOn();
+          let limb = typeof this._part === 'string' && this._part !== 'sword';
+          let r = limb ? (/foot|feet|knee|leg|shin/i.test(this._part) ? STRIKE.foot : STRIKE.fist) : STRIKE.edge;
           // (the probe poses him at the impact: his drawn points are kept as they were, so the trails and
           // the next frame's strokes never see it)
           const sv = (this._reachSave ??= [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]);
@@ -788,10 +804,22 @@ export class Duelist {
           sv[2].copy(this._hiltPrev);
           sv[3].copy(this._tipPrev);
           this._poseAt(b.clipT + (beat.impact - A.t));
-          const h = this._hilt, t = this._tip, Q = (this._reachQ ??= new THREE.Vector3()), M = (this._reachM ??= new THREE.Vector3());
-          const g = limb ? B.gap(t, t, r, Q) : B.gap(h, t, r, Q);
+          let h = this._hilt, t = this._tip;
+          const Q = (this._reachQ ??= new THREE.Vector3()), M = (this._reachM ??= new THREE.Vector3());
+          let seg = false;
+          if (own) {
+            const SG = (this._sgR ??= [new THREE.Vector3(), new THREE.Vector3()]);
+            const k = this.strikeSeg(beat, SG[0], SG[1]);
+            h = SG[0];
+            t = SG[1];
+            seg = true;
+            limb = k !== 'edge';
+            r = k === 'foot' ? STRIKE.foot : k === 'fist' ? STRIKE.fist : STRIKE.edge;
+          }
+          const bite = limb ? STRIKE.fistBite : STRIKE.bite;
+          const g = limb && !seg ? B.gap(t, t, r, Q) : B.gap(h, t, r, Q);
           // (the striker's point nearest the body: the gap is closed along the line from it to the body)
-          if (limb) M.copy(t);
+          if (limb && !seg) M.copy(t);
           else closestOnSegments(h, t, Q, Q, M, this._cp[3]);
           const gx = Q.x - M.x, gz = Q.z - M.z, gl = Math.hypot(Q.x - M.x, Q.y - M.y, Q.z - M.z);
           this._hilt.copy(sv[0]);
@@ -833,6 +861,50 @@ export class Duelist {
     const px = R.x * pk, pz = R.z * pk;
     const S = this.drawScale || 1, cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
     this.hitReact.setReach((px * cy - pz * sy) / S, 0, (px * sy + pz * cy) / S);
+  }
+
+  /**
+   * THE REACH (combat/reach.js, ADR-304): the striker of beat `b` as he is posed now, its root into `a` and its end
+   * into `e` (world, drawn), and its kind: 'edge' (a blade), 'fist' or 'foot'. The engine's: the limb his kit names
+   * this frame (`_part`, a bare-handed boss: its end, the fist or foot; with `limbSeg` its root to its end); a swordsman's kick or knee (the beat's `part` a
+   * foot, the feet, a knee or a calf: the lower leg, or the thigh for a knee, nearer the hero); else his blade. A kit
+   * with more than one blade says which strikes (starlessLord/lord.js). Allocates nothing.
+   */
+  strikeSeg(b, a, e, limbSeg = false) {
+    if (typeof this._part === 'string' && this._part !== 'sword') {
+      // (a bare-handed boss: the fist or foot at the limb's end, as the contact pass always read it; `limbSeg`: the
+      // whole drawn limb, its root to its end (the reach audit measures that))
+      a.copy(limbSeg ? this._hilt : this._tip);
+      e.copy(this._tip);
+      return /foot|feet|knee|leg|shin|calf/i.test(this._part) ? 'foot' : 'fist';
+    }
+    const part = b?.def?.part;
+    const L = this.rig?.legs;
+    if (typeof part === 'string' && /foot|feet|knee|calf|shin/i.test(part) && L?.R && L?.L) {
+      const p = this.game.player?.position, knee = /knee/i.test(part);
+      const T = (this._sgLeg ??= [new THREE.Vector3(), new THREE.Vector3()]);
+      let best = Infinity;
+      for (const s of /L$/.test(part) ? ['L'] : /R$/.test(part) ? ['R'] : ['R', 'L']) {
+        const G = L[s];
+        if (knee) {
+          T[0].setFromMatrixPosition(G.thigh.matrixWorld);
+          T[1].setFromMatrixPosition(G.shin.matrixWorld);
+        } else {
+          T[1].setFromMatrixPosition(G.foot.matrixWorld);
+          T[0].setFromMatrixPosition(G.shin.matrixWorld).lerp(T[1], 0.5);
+        }
+        const dd = p ? Math.hypot(T[1].x - p.x, T[1].z - p.z) : 0;
+        if (dd < best) {
+          best = dd;
+          a.copy(T[0]);
+          e.copy(T[1]);
+        }
+      }
+      return 'foot';
+    }
+    a.copy(this._hilt);
+    e.copy(this._tip);
+    return 'edge';
   }
 
   /** CONTACT (combat/contact.js): his guard nudged onto the hero's blade where it was stopped (pilot.guardNudge,
@@ -1252,8 +1324,14 @@ export class Duelist {
     if (this.kit.motion) {
       const M = this.kit.motion();
       this.anim.gripMax = M?.gripMax ?? 0;
+      // (the grip's side turned at a rate, not flipped in a frame: the boss motion audit, ADR-302)
+      this.anim.gripRate = bossMotionOn() ? BOSS_MOTION.gripRate : 0;
       this.anim.armSoft = M?.armSoft ?? undefined;
     }
+    // (every duelist: no elbow pointing ahead with the upper arm down; the boss motion audit, ADR-302)
+    this.anim.elbowAhead = bossMotionOn() ? BOSS_MOTION.elbowAhead : 0;
+    this.anim.neckMax = bossMotionOn() ? BOSS_MOTION.neckMax : 0;
+    this.anim.kneeRate = bossMotionOn() ? BOSS_MOTION.kneeRate : 0;
     this.anim.update(dt);
     this._gameplayPoints();
     // CONTACT (brain.pinAt): his blow drawn where it met the hero, a moment behind (or ahead of) its clip;

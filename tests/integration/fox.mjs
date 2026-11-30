@@ -1963,7 +1963,31 @@ const S = {
   }
 }
 // (smoke is opt-in: a minute per phase of a fight, for a quick look)
-const OPT_IN = new Set(['smoke', 'cost', 'audit', 'anatomy']);
+// the reach audit (ADR-304, ?reach=): every move's landed blows, the drawn striker's gap to the hero (opt-in, printed)
+// the reach bar (ADR-304; tests/run.mjs runs it as a task of its own): no blow of his lands drawn short of the hero
+const scenarioReachBar = async () => {
+  out('\n== scenario REACHBAR (no blow lands more than 0.25 m short of the hero, the median under 0.1 m; ADR-304) ==');
+  const { reachBar } = await import('./contactCheck.mjs');
+  return reachBar({ THREE, imp, build, duel, place, run, settle, DT, out, RESULT, assert, boss: 'fox', level: 'fox' });
+};
+const scenarioReach = async () => {
+  out('\n== scenario REACH (every move: the drawn striker against the hero on the frame a blow lands; ADR-304) ==');
+  const { reachAudit, reachTable } = await import('./reachAudit.mjs');
+  const R = await reachAudit({ THREE, imp, build, duel, place, run, settle, DT, out, RESULT, boss: 'fox', reach: process.env.GCD_REACH ?? null });
+  reachTable(R.rows, out);
+  if (process.env.GCD_REACH_OUT) fs.writeFileSync(process.env.GCD_REACH_OUT, JSON.stringify(R.rows));
+  return R.G;
+};
+// (BOSSMOTION, opt-in; ADR-302: every move, the stand, the footwork, his reactions and the death on the rig, motionAudit.mjs)
+S.bossmotion = async () => { const { bossMotion } = await import('./motionAudit.mjs'); await bossMotion({ THREE, imp, build, duel, place, run, DT, out, assert, boss: 'Wen Yao' }); };
+const OPT_IN = new Set(['bossmotion', 'smoke', 'cost', 'audit', 'anatomy']);
+S.reach = scenarioReach;
+OPT_IN.add('reach');
+S.reachbar = scenarioReachBar;
+OPT_IN.add('reachbar');
+// (the bench, tests/integration/bench.mjs: the same mortal bots as veil.mjs, opt-in; ADR-304 measured the reach pass on it)
+S.bench = async () => (await import('./bench.mjs')).benchScenario({ build, duel, run, TUNING, TELL, DT, THREE, out, mulberry32 }, 'fox');
+OPT_IN.add('bench');
 const list = SCEN === 'all' ? Object.keys(S).filter((k) => !OPT_IN.has(k)) : SCEN.split(',');
 for (const k of list) {
   if (!S[k]) { out(`unknown scenario ${k}`); process.exit(2); }

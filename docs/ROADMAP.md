@@ -27,6 +27,38 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [x] Anime-style (SAO-inspired) black-coat swordsman protagonist
 - [x] ASCII-ify creatures and grass; more detailed stone ASCII; bigger dragon (×1.25)
 
+## M1.107 — The guard's feet and the roll's get-up, from the owner's clip ratings (2026-11-30, `claude/hero-guard-feet-roll-rise`, ADR-308)
+- [x] The cause of each, measured on the move sheet: the guard swapped the feet (1.27 m a foot); the roll's blade flipped
+      at the end of the turn and swung ~160° round a still fist after it
+- [x] `?guardFeet=a|b` and `?rollRise=a|b` (settle.js; the Lab's `gFeet` / `rise` rows), filmed against main
+- [x] The foot planner's wanted feet per animator (a shared array stepped a planted foot at clip switches beside a duelist)
+- [x] The owner's picks: `guardFeet=a`, `rollRise=b` (the defaults)
+
+## M1.109 — The duelists' free wrist: Shen Hui's and Varr Nihil's left hand (2026-11-30, `claude/elastic-keller-1179e3`, ADR-311)
+- [x] The cause measured: the loose hand built on the forearm (no wrist), the walk's free arm lerped past the shoulder
+- [x] The hand on a wrist joint, the fingertips out of the ribs and hips, the walk's arm round the shoulder (`?freeWrist=a`)
+- [x] A raised hand cocked toward the foe (`?freeWrist=b`); before / after films of the Plum Thrust, the walk, the Lunge
+- [ ] The owner's pick (`0` draws until then; the switch moves from PENDING to PICKED)
+- [ ] Lu Wusheng's hand on the scabbard (5 - 7 cm into his hip) and Xin Yi's: measured, not named, left as they are
+
+## M1.106 — Every boss's motion audited on the rig; five shared repairs (2026-11-29, `claude/enemies-boss-motion-audit-bd271f`, ADR-302)
+- [x] The audit for all nine duelists (`bossmotion` in every suite): joints' fold and wrong-way bends, the spine's
+      and neck's twist, limbs and the blade through the body, one-frame pops and snaps, dead holds, locked limbs,
+      skating; every move in every phase, the stand, footwork, stagger, break, death; ranked per boss
+- [x] The worst ten on film to the owner; the bars set just past the approved hero's own worst
+- [x] Five shared repairs behind `?bossMotion=0|a` (the Lab's LOOKS row): the grip's side, a stepping foot eased,
+      no elbow ahead with the arm down, the neck held to 75°, the knees' turn rate
+- [x] The bar across the level registry (`bossMotionAll.mjs`, run.mjs `bossmotion`): a ratchet per boss and measure
+      (`tests/bossmotion-baseline.json`), no owl's neck anywhere, a level with no audited boss fails
+- [x] Systemic or not, measured: shared (every channel on one clock, holds frozen); ANIMATION.md "Diagnoses on file"
+- [x] One engine change as an option, `?bossMotion=b` (the overlap: hips lead, head and free hand trail), on film
+- [ ] The overlap in a form that keeps the striking hand's path (its plain form adds a few joint defects)
+- [x] The owner's look at the films: `a` kept as the default (2026-11-29); `b` stays an option
+- [ ] Planted feet that skate when the planner hands a foot to the clip (the Starless Lord 38 takes, Anselm 40)
+- [ ] Pose fixes the shared repairs cannot make: Anselm's back elbow through his ribs, Bai Wuji's axe heel folding
+      the knee past his hip, the Lord's and Shen Hui's remaining elbows ahead, dead-stop clip ends (`swallow`)
+- [ ] The wyrm in the same bar (its own audit: integ `wyrmmotion`); its tail spins stay on M1's list (ADR-281)
+
 ## M1.105 — Costume 11, an outfit to try (2026-11-28, `player/hero-ref11-anim`, ADR-291)
 - [x] `gear/ref11.js`: hood, cowl and clasp, tunic, strap and belt, sleeves and gauntlets, boots, skirts, the long torn cloak and its glyph line
 - [x] `?heroLook=ref11` / the Lab's OUTFIT row; the `looks` suite walks it (cloth, hand, grass, cost)
@@ -53,11 +85,30 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [ ] The owner's verdict on the rest of the twelfth pass (the front thrust, the legs)
 - [x] The hood pass: a lower crown with irregular folds, a wider opening with a grey rim, faint shading inside,
   clearer gold strands
-- [ ] The owner's verdict on the hood
+- [x] The owner's verdict on the hood: the crown kept; the wider opening, grey rim and charcoal inside undone (`?hoodFace=open`)
 - [x] White inlays to try (`?inlay=1` fine, `?inlay=2` bold): chest seams, trousers in the robe's opening, panel dashes
 - [x] The owner's pick of the inlays: fine, on by default (fitted in the outfit's budget: 127 meshes, 26,992 triangles)
 - [x] Costume 11 the game's default outfit (`GAME_LOOK`; the suites keep the Wanderer, `DEFAULT_LOOK`)
 - [ ] The owner's verdict on the preview; if picked, it becomes the default loadout
+
+## M1.106 — Slashes that follow the sword; the slam's ring; costume 11's fit (2026-11-29, `player/slash-spacing-playtest`, ADR-300)
+- [x] Swings read in his own frame; every slash kept clear of his body on the screen
+- [x] Light cuts out past the point; thrust streaks beside the blade; the finisher line for the 5th hit and the heavy branches
+- [x] The charged cleave's line before him; Piercing Gale level; Whirling Tempest's back near upright
+- [x] L-L-H a new attack, Horizon Cleave (a level two-handed sweep); costume 11's wisp a small flitting fairy
+- [x] The hood and collar read: charcoal inner walls, a raised collar with two folds, the mantle's faint highlights (`?collar=0`)
+- [x] The hair kept inside the hood, a fringe and face-framing locks of its own (`?hoodHair=old`)
+- [x] The slam's impact: rings of steel letters, no big 'A' crystals
+- [x] Costume 11: boots to mid-shin, the fist2 glove with a dark wrist, head 1.0 and a slimmer hood
+- [ ] The owner's pick among the glove switches after play
+
+## M1.107 — Costume 11's cloth as shaded surfaces (2026-11-29, `player/ref11-fitted-mantle`, ADR-309)
+- [x] The cloth lit on every side, a ridge and a valley per fold, its lines down to its letters' tone (`shade`, `parts`)
+- [x] A compact hood with a forward brim and gathered folds; the mantle and cowl close to his back (`?fit=old`)
+- [x] Loose sleeves and trousers in diagonal, angular folds; the cloak in a few broad folds, flaring from the hips
+- [x] The cloth from grey toward black (`?dark=0..3`, 2 shipped)
+- [x] One diamond clasp on the centre of the chest where the mantle's edges meet, a clean chest, charcoal sleeves (`?front=0`)
+- [ ] Against the reference: the cloak to the ankle (the roll's grass bound), a third ruffled mantle tier, a glow round the clasp
 ## M1.5 — Look pass from the v0.2 review
 - [x] Calm, world-anchored v0.1-style grass (no swimming ground)
 - [x] Crisp surface-glyph hero and wyrm; moonlit outline on the hero
@@ -273,11 +324,11 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
       pass (the face, the hair, the colours, open hands by the beat); his effects in the fire field (`saint`), 35 sounds
 - [x] The Lab (LOOKS `fsLook`, `fsLetters`, `fsMark`; his FIGHT buttons), the Training's roles, `saint.mjs`, the
       tuning pass (whole fights against four mortal bots, the pace meter)
-- [x] The chrome pack (ADR-304): the reveal driven by damage (cheek and forearm first), the pieces falling at a
+- [x] The chrome pack (ADR-314): the reveal driven by damage (cheek and forearm first), the pieces falling at a
       change, polished chrome in the letters, the weapon forms (shotgun hand, gun arm, shoulder launcher; the palm
       form; the heavy form's forearm module and shoulder cannon), every move's timing unchanged
 - [ ] The owner's picks: `?fsLook`, `?fsLetters`, `?fsMark` (sheets in `docs/looks/foundry/`); `?fsMetal`,
-      `?fsReveal`, `?fsForms` (ADR-304's captures)
+      `?fsReveal`, `?fsForms` (ADR-314's captures)
 - [ ] The pack's optional forearm shield and blade studies (shield-blade-transformations-v01), after the owner's
       look at the forms
 - [ ] The owner's playtest, on the iPhone too
@@ -1408,6 +1459,16 @@ options (the project rule); each pass is shown as zoomed sheets and film strips,
   - [x] Second round: the execution's and plunge's bursts at the wound, the wyrm's bite drawn onto the hero, `?contact=c`
   - [ ] Next: the wyrm's poses on its blows (its jaws still short when its hit spheres connect), the execution's
         thrust and the plunge, blows whose hit zone outreaches the drawn limb (move data, the boss sessions')
+- [x] The reach (ADR-304, `?reach=a`): no boss blow lands with its drawn striker short of the hero. The reach audit
+      (every boss, move, beat and phase), the striker that strikes posed (the Lord's off-hand and staff blades, the
+      swordsmen's kicks), 94 beats' move data mended (zones in, their reach given back as step-in); the wyrm's
+      drawn-size spheres and aimed rakes behind `?reach=b`; the bar in `npm test` walks the level registry; draft PR,
+      films sent
+  - [ ] The owner's pick from the films (`a` is the draft's default)
+  - [ ] The open list (tests/integration/reachAudit.mjs `REACH_OPEN`): poses that never reach (Lu Wusheng's draws, the
+        Lord's wide arcs, a few short uppercuts and knees), the motion pass's
+  - [ ] The wyrm (`b` → the default): its AI bands past its drawn reach (empty-air's `airWatch` / `ai.js`; integ
+        `timing` with `b`), its tail and wings, then a per-blow bar instead of WYRM_BAR's totals
 
 ### P3 — Arenas that are part of the fight, better backgrounds, cooler destruction
 - [ ] Arenas the fight uses: cover a boss's shot breaks, pillars a blow brings down, ledges and

@@ -27,6 +27,24 @@ export const RELEASES = [
         ],
       },
       {
+        date: '2026-11-30',
+        title: "Shen Hui's and Varr Nihil's left hand on a wrist",
+        notes: [
+          'Their free hand now bends at the wrist instead of standing stiff off the forearm, and it no longer goes into their body.',
+          "Shen Hui's free arm no longer jumps through his side to his face as he slows from a run.",
+          'To try: freeWrist=a keeps the hand clear, freeWrist=b also cocks a raised hand toward you.',
+        ],
+      },
+      {
+        date: '2026-11-30',
+        title: 'A planted guard and a roll that rises with the sword',
+        notes: [
+          'Raising the guard keeps his feet where they stand instead of swapping them.',
+          'At the end of the dodge roll the sword keeps its line, held out at his side, and comes round into his guard with his hands.',
+          'Fixed: a foot that hopped in place as he raised or lowered his guard beside a boss.',
+        ],
+      },
+      {
         date: '2026-11-29',
         title: 'The False Saint turns to chrome and forms his weapons',
         notes: [
@@ -35,6 +53,52 @@ export const RELEASES = [
           'Before his true form his weapons take shape on him: his hand folds into a twin-bore shotgun for the palm cannon, his forearm into a machine gun for the bolts, and a launcher rises from his left shoulder for the missiles. Each retracts after, leaving chrome behind.',
           'In his true form his palms open and their amber cores light up, or a twin-barrel gun unfolds on his forearm and a cannon rises over his left shoulder.',
           'Every attack keeps its old timing, tells and damage: the weapons always lock before they fire.',
+        ],
+      },
+      {
+        date: '2026-11-29',
+        title: 'The site is locked down, and the build carries its notices',
+        notes: [
+          "The game's site now tells your browser to run only the game's own code and to talk only to the game's own site.",
+          'Other websites can no longer show the game inside their own pages, and a copy of the game put on another site points back to the real one.',
+          'The licences of what the game is built with, and its music and sound credits, are published beside it.',
+        ],
+      },
+      {
+        date: '2026-11-29',
+        title: "gcd's cloth reads as cloth: shaded folds, a compact hood, a diamond clasp",
+        notes: [
+          "gcd's cloth is shaded like cloth: charcoal fabric with dark fold valleys and soft grey ridges, in place of bright outlines round every fold.",
+          'His hood is compact, with a brim reaching forward over his hidden face and folds gathered at the back.',
+          'Sleeves and trousers hang a little loose in angular folds, the trousers bloused over his boots.',
+          'The cloak is fitted across his upper back and flares wide from the hips in a few broad folds.',
+          "One diamond clasp sits on the centre of his chest where the cloak's edges meet, and his chest is clean.",
+          'His cloth is a darker black overall, and his upper arms are no longer flat black.',
+        ],
+      },
+      {
+        date: '2026-11-29',
+        title: 'No boss blow lands short of you',
+        notes: [
+          "A boss's blow no longer hits you while the blade, fist, foot or jaws that strike are still short of you: what hits you is drawn on you.",
+          "The Starless Lord's off-hand blade and his staff's second blade, and the swordsmen's kicks, are now the ones you see landing.",
+          'Many bosses now stand where their blow can reach you, and step after you when a blow has thrown you back.',
+          "To try: reach=b also makes the Cinder Wyrm's jaws, claws and tail hit only where they are drawn, its claws raking at you.",
+        ],
+      },
+      {
+        date: '2026-11-29',
+        title: "Slashes that follow the sword, a ring of letters on the slam, and gcd's fit",
+        notes: [
+          'Slash lines follow the sword and never cover gcd: light cuts sit out past the blade, thrusts streak beside it, and the 5th hit and the heavies after a light draw one clean line where the blade went.',
+          'The charged slash lands in front of where his dash stops, at the angle of the cut.',
+          'Piercing Gale drives level instead of stabbing at the sky.',
+          'Two lights then heavy is a new attack, Horizon Cleave: a wide level sweep across his front, in place of the spin.',
+          'His wisp is now a tiny twinkling fairy that flits around him.',
+          'His hood and collar read apart: faint grey inside the hood, and a raised cloth collar under his hidden face.',
+          'His gold hair no longer pokes through the hood, and shows as a spiky fringe and locks framing his face.',
+          'The slam hits the ground with a flash and rings of small steel letters racing out, in place of the big A crystals.',
+          'Costume 11: boots to mid-shin, a gauntlet that reads as a fist with a thumb, and a smaller head and slimmer hood.',
         ],
       },
       {
@@ -194,6 +258,14 @@ export const RELEASES = [
         notes: [
           'In a fight gcd now holds his sword in a middle guard: both hands on the grip before him, the blade pointed at the boss, the knees bent.',
           'At the game camera it reads as a sword aimed at your foe, not one raised up and out to the side.',
+        ],
+      },
+      {
+        date: '2026-11-29',
+        title: 'The bosses move without snapping',
+        notes: [
+          'Every boss was measured move by move for joints that bend the wrong way, limbs that snap in a single frame and feet that jump.',
+          'Sword hands no longer jump in a frame, heads no longer turn round backwards in a spin, knees no longer flip to the other side, and elbows bend the way an arm can.',
         ],
       },
       {

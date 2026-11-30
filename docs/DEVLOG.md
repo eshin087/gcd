@@ -19,7 +19,7 @@ scripted fight (his real moves, the AI off): `.claude/chrome-review/stages/` (un
 letter by letter with no engine change; phase 4's core vent (every piece within 16 m struck) levels a floor of
 0.5 - 0.9 hp pieces at once; the shelves fall like dominoes from phase 3's blast on; fire does not take (his blasts
 call `world.impact` only, his beams' `ignite` runs down the open lane, and a lit shelf falls before it spreads).
-**Owner:** picked A, the nave. **Built (same session, Opus 5.5; ADR-312):** `?fsStage=nave` is the Nave of Glass on the
+**Owner:** picked A, the nave. **Built (same session, Opus 5.5; ADR-315):** `?fsStage=nave` is the Nave of Glass on the
 foundry's systems (world/naveSet.js, naveProps.js): every hazard role in a nave body under the foundry's kinds (a
 chandelier is a `ladle`, an urn a `tank`, a pillar a `column`, the organ the `press`, a wall bay holds its `window`),
 Relic throws pews, statues and candle stands, its own light and candles, glass bursting from a broken window. Tests:
@@ -29,7 +29,7 @@ pass). **Lesson:** a strike is a disc that also reaches a piece hung over its ta
 owner's playtest), Crucible running out of chandeliers after the changes (2 of 4 left after the three in the middle),
 the arcade's height filling the screen's sides at the game camera, its sounds, score, living-world blocks, perf numbers.
 
-## 2026-11-29 — The False Saint's chrome reveal and weapon forms (ADR-304; `enemies/saint-chrome`)
+## 2026-11-29 — The False Saint's chrome reveal and weapon forms (ADR-314; `enemies/saint-chrome`)
 
 **Owner:** develop his damage-driven chrome reveal and weapon transformations from the v04 pack's new sheets
 (chrome-reveal-v01, weapon-materialization-v02, shield-blade-transformations-v01, cyborg-palms-only-v01,
@@ -63,7 +63,7 @@ missiles' launch to the launcher raised their arc over the cut's 3.5 m ceiling: 
   up onto the chain, the tracer at the recoil at 42 m/s, the ladle drops, a gob from the ladle to the splash's mark).
   The review: `v04Motion` for the numbers, then a review sheet per move (scratch job: 12 tiles sampled on HIS act
   clock, since a hit-stop slows it against the ticks; plain shading; a side camera following the chest marker).
-  Fixed six (ADR-304's fourth pass: Benediction's third windup, Genuflect's late knee, the brake's snap, Choir's
+  Fixed six (ADR-314's fourth pass: Benediction's third windup, Genuflect's late knee, the brake's snap, Choir's
   plank, Kyrie's lean, Passing Bell's seated landing). **Lessons:** a foot keyed off the floor from a planted pose
   arrives `FS_FEET.ease` (0.2 s) late: peel it in the windup; a side sheet can overstate a lean when an arm hangs
   behind the body (Choir's torso measured 7° back on the bones and looked like more), so measure before re-posing.
@@ -71,6 +71,269 @@ missiles' launch to the launcher raised their arc over the cut's 3.5 m ceiling: 
   ~0.45 m further north per metre of height), so measure a pose across his line to the hero or in the body's frame.
   **Not filmed:** Offertory, Prostration (they need a piece in reach). Review clips:
   `.claude/chrome-review/audit3/` (untracked).
+## 2026-11-30 — The guard keeps his feet; the roll's blade rises with the hand (`claude/hero-guard-feet-roll-rise`, ADR-308)
+
+**Owner (the 2026-11-30 clip ratings):** the guard: "its legs seem to move too much unncessary and looks unnatural"; the
+dodge: the roll is good, "the sword motion from roll to getup doesn't follow". **Measured** with the move sheet against
+main: each foot walks 1.27 m over one guard (the fight hold stands the right foot ahead, `REF_GUARD.feet` the left: the
+guard swapped them and swapped them back); the roll's point whips ~22 m/s at 0.37 - 0.42 s (its keys flip the blade
+from ahead to trailing back-down, 13° a frame against the spine) and again after it (the stance's settle swings the
+blade alone ~160° round his right side while the hand has been home since the 0.12 s cross-fade). **Also found:** a 5 cm
+lift-and-set-down of the rear foot in place at every guard in and out: the foot planner's wanted feet were one module
+array every `HeroAnimator` wrote (the Ash Disciple's too), and a clip switch seeded its cross-fade from the boss's.
+**Changed:** `settle.js`, `?guardFeet=a|b` (the feet stay in the stance he stands in; b the rear foot braces back 14 cm)
+and `?rollRise=a|b` (from the end of the turn the blade keeps its line in his upright frame, lands with the point ahead
+(a) or out at his side (b), and the get-up carries the sword hand with it over 0.28 s). **The owner picked `guardFeet=a`
+and `rollRise=b`** from the films (now the defaults; `today` keeps each as before; the Lab's `gFeet` / `rise` rows). The planner's wanted feet per animator, for everyone. The move sheet
+gained `guardHeld` (the held pose from four sides: a move's `middle: true`). **Verified:** the sheets (numbers in
+ADR-308); the neighbours `run`, `idle`, `hit1_drawCut`, `backstep` filmed against main with today's switches.
+**Next:** the owner's playtest of the picks in game.
+
+---
+
+## 2026-11-30 — Shen Hui's and Varr Nihil's left hand on a wrist (`?freeWrist`, ADR-311; a side session of the move sheet)
+
+**Owner (ratings, 2026-11-30):** Shen Hui's Plum Thrust and walk and Varr Nihil's Starless Lunge good, but "the left
+hand anatomy is wrong and clipping through the chest". **Measured:** the move sheet's films; close renders of the
+plain geometry from six sides (a scratch probe on the sheet's page hooks); the hand's vertices against the ribs'
+outline every frame of every move of Shen Hui, the Lord, Lu Wusheng and Xin Yi. **Causes (shared):** the loose hand
+built on the forearm joint (no wrist: the duelists skip `_wristL`), and the walk's free arm lerped straight past the
+shoulder from the run's swing to the raised guard (12 frames with the hand up to 6.6 cm in his flank, then 0.36 m to
+his face in one frame). The Plum Thrust and the Lunge put no hand vertex in the ribs: at the coil the forearm lies
+across the front of the chest, drawn over it from the game camera (the pose; open, for the owner).
+**Changed (behind `?freeWrist=0|a|b`, PENDING, `0` until the owner picks):** the hand on `arms.L.wrist`
+(`duelist/freeWrist.js` `hangFreeHand`), `HeroAnimator` `opts.freeWrist` → `_bossWrist` (fingertips out of the ribs
+and hips; `b` cocks a raised hand toward the foe), `duelLoco`'s `arcHand` + `freeArmK` (round the shoulder, at an
+arm's pace). Walk after: 0 frames in the body, the largest wrist jump 0.11 m a frame.
+**Verified:** the move sheet's before / after against `origin/main` (`--base`, `--query freeWrist=b`) of the three
+moves; close renders at the key frames, options 0 / a / b; duel and lord suites (below). The walk's four-sides pass
+of `sheet.mjs` hung (pass 3 never wrote a side view, 15 min): filmed with `--no-sides`, the sides by the probe.
+**Next:** the owner's pick; the coil's pose if that was the plum thrust's "clipping"; Lu Wusheng's scabbard hand and
+Xin Yi's (measured, not named).
+## 2026-11-29 — A security review: the site's headers, the page's policy, the build's notices (ADR-310)
+
+**Owner:** a security review of the game before it is sold, a PR for what it finds, and what protects the code.
+**Reviewed:** the game's code (no `innerHTML` with dynamic text, no `eval`, every stored value checked when read,
+every URL the game builds stays on its own site), the repository and its history (no secret tracked or ever
+committed; `.env.local` is ignored), the dev server (this PC only since #234), the build, CI and the workflows'
+tokens, `npm audit` (0 known vulnerabilities), the live site's response headers, GitHub's and Vercel's settings.
+**Found and fixed here:** the live site sent no security header (any site could frame the game, or fetch its files
+from a page: `Access-Control-Allow-Origin: *`); the page had no Content-Security-Policy; the minified bundle shipped
+three.js without its MIT notice and carried no copyright notice of its own; `LICENSE` named only the source code;
+CI's actions were pinned to movable tags and a checkout left its token in `.git/config` for `npm ci`.
+**Changed:** `vercel.json` headers; `scripts/page.mjs` (the page's assembly, its policy with a hash per inline
+script, the notice) used by `scripts/build.mjs`, which also writes `dist/LICENSE.txt` and
+`dist/THIRD-PARTY-NOTICES.txt`; `index.html` adds the fonts' stylesheet from a script (no inline `onload`);
+`LICENSE`; `.github/workflows/ci.yml`; `tests/pagecheck.mjs` (in `npm test`, and in `--changed`'s rules).
+**Verified:** the built page served with `vercel.json`'s headers (a scratch server) in the browser pane: the title,
+Cinderwood, `?lab&level=ash`, `?level=code` at the phone size; fonts loaded, music fetched, no policy violation
+(a listener on `securitypolicyviolation` and the console). Not checked on Vercel itself: the headers are read by
+Vercel only on a deployment (after the merge: `curl -sI https://thegcd.vercel.app`).
+**The owner's picks (asked the same session), built here too:** a **site lock** (`scripts/sitelock.mjs`, at the
+top of the bundle: on a host that is not the live site, this project's Vercel addresses, this PC, the home network
+or a file from disk, the page shows one line with the real address and the bundle throws before the game starts);
+a **store-build switch** (`npm run build:store`: `STORE_BUILD` in `src/core/build.js`, the Lab swapped for
+`src/dev/labStub.js` by an esbuild plugin, `?tech=` not read, no `window.__*` dev aid; the live site's build is
+unchanged until the owner sells); the new `LICENSE` text. Verified in the browser pane: the lock on `127.0.0.2`
+(this PC under a name the lock does not know) and not on `film.localhost`; the store build with
+`?lab&level=grove&tech=draw`: no Lab node, F1 does nothing, no global, the grove plays at 68 frames a second.
+**Open, the owner's calls:** the repository is public (the whole source and every design doc; one outside fork syncs
+from it every 12 hours): the owner asked for the plan first, since CI is free only while public (a run is ~45
+runner-minutes, 380 runs that week) and a private repo's protected main and auto-merge need a paid plan. The fonts
+come from Google (self-hosting them drops the last outside host). Vercel's preview toolbar is not on the policy's
+list. The copyright line names "gcd", not a person or a company: a legal name before the sale.
+
+## 2026-11-29 — Disk cleanup, and a rule to keep the E drive clear
+
+**Owner:** "go through the project folder to see what files and folders are no longer required to clear up space on
+the E drive", then "help me understand what is causing the E drive to get big".
+**Found:** the project was ~15 GB; the drive's growth was session scratch beside it (`E:\Vibe Coding\.claude-temp`,
+269 GB of 336 GB used, almost all PNG frame sequences from capture rigs, 30 - 50 GB a day). Nothing cleans it.
+**Done (with the owner's yes):** deleted scratch older than two days (230 GB) and 52 stale worktrees (their branches
+kept), unlinking `node_modules` junctions first. A daily scheduled cleanup was tried and turned down: the owner wants
+agents to tidy up when it makes sense, not a task. CLAUDE.md → "Go easy on the owner's PC" now says how.
+**Left for the owner:** gcdAtlas `tools/cache` (13 GB, an ignored download cache), Codex's thread history (9.4 GB),
+old Claude transcripts (9.5 GB), the nine `saint-*` worktrees (1.1 GB, until that work lands).
+
+---
+
+## 2026-11-29 — Costume 11's cloth as shaded surfaces: a compact hood, angular folds, a flaring cloak, a diamond clasp (ADR-309)
+
+**Owner (five rounds on local builds, each with a reference sheet):** of the side run, "the arms look really fat, and
+the cape upper back area looks off" (the sheet "FITTED MANTLE"); of the first fitted build, "the current arms and legs
+look skin-tight, and the cloak has become too narrow" (three cloth-depth sheets); then "Correct the silhouette and cloth
+shading rather than simply increasing thickness ... Reduce the thin bright outlines that make the outfit look like
+wireframe" (the sheet "SILHOUETTE & CLOTH TARGET"); then "make the color overall from gray to more darker black"; then the
+sheet "CLOAK & CLASP MATERIAL": a clean chest, one diamond clasp on the centre of the upper chest, upper arms that
+"aren't flat pitch black". Then: "lets make a pr and ship this".
+**Measured first (shape and letter shading apart: the Lab's solid, source and lines views):** the cloth's fill was its
+colour x (0.2 + 0.95 x the key light), so every side the key does not reach printed black, and at the game camera the
+figure was a lit left rim round a black middle; a fold field only darkened its shadow side; every fold, pleat and layer
+edge drew a line 2 - 4 x brighter than the letters under it; the hood ran as one smooth cone, 36 cm from a cowl 0.41 m
+across on the shoulders to its tip; the mantle's back stood 13 cm off his; the cloak hung in fifteen 11 cm pleats,
+narrower than one of his letters at the game camera.
+**Changed (`gear/ref11.js`; `?fit=old` the outfit as before, `?front=0` the front before the clasp pass, `?dark=0..3`):**
+- *Shading:* a hero-art material's own `shade` [flat, key, ridge] (`materials.js` `uArtShade`, default [0, 1, 0]: no
+  other material changes); `model.js` `tintHero` takes it, `partsHero` writes an outfit's own part lines on the
+  player's tables only (`looks.js` `parts`, `player.js` after every build). `REF11_SHADE` / `REF11_PARTS`: the cloth's
+  plane lit on every side, a fold's ridge lifted and its valley dark, its lines down to the tone of its lit letters;
+  `REF11_DARK` the cloth's own colours x 0.62 (the hem and the dusk step by half as much).
+- *Shape:* the hood on its own rings (a neck inside the mantle, the brow 7 cm before the skull, an arch from the front,
+  three folds gathered up the back along the mesh's rows); the mantle and cowl 5 - 6 cm off his back; sleeves and
+  trousers a little loose in diagonal, angular folds (`drapeTube`), the trousers bloused over the boot; the cloak from
+  under the mantle in a few broad folds (`sheet.js` `foldW`, `foldMid`), wider at the hem and its lower half held out
+  from the upper's line; the mantle's edge torn.
+- *Front:* one diamond clasp on the centre of the upper chest where the mantle's two edges meet (`REF11_CLASP`), its
+  crystal in the white inlays' cloth; the chest's inlay lines and the grey arc across it gone; the sleeves in the
+  cloak's cloth with their plane lifted (in the tunic's they shared the face's shadow and printed nothing once dark).
+**A mistake of mine, corrected to the owner:** the first two rounds' "gameplay scale" sheets were shot at a 14 m
+camera, the phone's closest zoom and the art pass's transition look. The game runs at 36 m (24 - 54), where he is about
+16 letters tall; every sheet since is 36 m and 24 m at 1440p and says so. The first shaded pass also simply lit
+everything and read too bright: the numbers kept leave the lit side's average near what shipped.
+**Verification:** each round rendered before | after beside the owner's sheet (front, side, rear, both runs; close and at
+the game camera); integ `looks,heroref,herolook,hero,herorun,heroarms,herohand,heroweight,presence` (424 checks);
+costume 11 at 124 meshes, 25,694 triangles (125 and 26,110 on main), 21 draws; cloth in his body on 25 of 1,479 frames (37
+on main), cloth tips under the grass on 5 frames (the bound is 6); full `npm test`. `npm run perf` (Cinderwood and Ashfall, the outfit before through `--query fit=old` against the default, one tree, an RTX 4090): GPU 1.90 → 1.44 ms and 1.98 → 1.86 ms at 1080p, 2.24 → 1.68 and 2.17 → 1.81 ms at the phone's size; script 7.04 → 5.15 and 5.01 → 4.94 ms. All inside the run-to-run spread: no cost added (the hero's own pass is 22 draws and 26k triangles both ways).
+**Open (against the reference, told to the owner):** the cloak ends at mid-calf, not the ankle (the roll's grass bound);
+standing, the wind carries it to one side of him; the mantle is two plain tiers, not three ruffled ones; lavender only
+near the hem (the hem palette was to be kept); the clasp is one pale letter at 36 m and has no bloom (the art pass lets
+only a saturated colour past its white). The owner named no darkness level: level 2 ("B") is what they played and shipped.
+**Next:** the owner's further changes on top.
+
+## 2026-11-29 — The reach: no boss blow lands short of the hero (`?reach=a`, ADR-304; the short-blows session)
+
+**Owner:** no boss blow may hit the hero while the drawn weapon / fist / foot / jaws are visibly short of him (one of
+three boss-combat sessions that day, beside empty-air and motion-audit; file fences between them).
+**Measured first:** a reach audit (`tests/integration/reachAudit.mjs`, each suite's opt-in `reach`, integ's
+`wyrmreach`): every move a fight brings, every beat and phase, three distances, standing and blocking, the drawn
+striker's gap to the hero's drawn body on the frozen frame. The duelists' median blow already met him; 1 - 19 % of a
+boss's blows landed 0.25 m+ short; the wyrm's median blow was 1.04 m short. Found a cause ADR-259 could not see: the
+contact pass read the main blade for every blow (the Lord's off-hand and staff blades, the swordsmen's kicks).
+**Changed:** `duelist.strikeSeg` (+ the Lord's override) names the striker the contact pass poses and reaches with;
+`combat/reach.js` + `reachTuning.js` mend 94 beats' move data in place (87 zones in to what the limb draws, each
+giving back its reach as step-in, 6 dash stops; a fitter on the audit's rows, kept only where it helped); the wyrm
+(`?reach=b`, opt-in: its AI still throws some attacks out of its drawn reach) with drawn-size spheres, aimed rakes
+and its tail by its drawn links (`dragon/tuningReach.js`); a `reach` Lab row; the bar in
+`npm test` (10 `<suite> reach` tasks). Six before | after films at the game camera (the Saint's Rosary, Sky Hammer, the
+wyrm's Claw Combo and Black Maw, Comet Heel and One Roof, the last three already meeting).
+**CI on the first push:** integ `timing` (the wyrm's AI picks missed with its drawn-size spheres: moved to `b`),
+saint `tunePace` (phase 4's cues: the trims now give back their reach as step-in; Thurible and Requiem kept), woke
+`line` (Close Iron's trim bent his gun arm: kept). ADR-300 was taken on main meanwhile: this is ADR-304.
+**CI on the second push:** with the reach on in every suite, two pace bands, the motion audit's slides and two scripted
+exchanges moved, and Wen Yao's snap jab whiffed from its band (its trim and the knee's reverted). The headless suites
+now run with the reach off (as ADR-259's contact), the audit and bars switch it on; the moved checks are listed in
+COMBAT.md "The reach" for the owner's pick.
+**Numbers:** COMBAT.md "The reach" (the table per boss, the worst 30), ADR-304 (the balance).
+**Open:** `REACH_OPEN`: Lu Wusheng's draws (no frame of the cut on him), the Lord's wide arcs, a few short limbs with
+the bodies touching (poses: the motion pass's); the wyrm's tail, wings and far rakes past its drawn reach where its
+AI throws them (empty-air's `airWatch`). Notes for both sessions in the shared notes folder.
+**Next:** the owner's pick from the films; then the open list as the motion pass and empty-air land.
+
+## 2026-11-29 — The dev server answers this PC only; `--lan` for the phone; private files refused (`build/dev-server-local-only`)
+
+**Owner:** "yes fix it" (the open item of the entry below). **Changed:** `scripts/serve.mjs` listens on 127.0.0.1 and
+::1; `--lan` (or `LAN=1`) also answers the home network and prints the phone's link. On every address it refuses
+`.env*`, `.git`, `.vercel`, `.npmrc` and `settings.local.json`: by the name asked for and by the name the disk really
+has (case, a trailing dot, a Windows short name, a link), and any path with a `:` (a file's other streams). A port
+something already answers on stops the server with exit 1 and a line saying so (Windows would otherwise let a
+127.0.0.1 server share the port with an older all-addresses one). A request it cannot decode gets 400 instead of
+stopping the process. **Test:** `tests/servecheck.mjs` (task `servecheck`, rule in `tests/changed.mjs`) runs the real
+server and asks for 12 private paths on this PC and, with `--lan`, on the machine's outside address; without `--lan`
+that address must refuse the connection. **Corrected:** `CLAUDE.md` said (since #178, repeated in #233) that Vercel
+builds a branch only when its name or last commit message holds "motion", "anim", "playtest" or "[preview]". The
+day's deployments say otherwise: every push whose last commit touched code built a preview, with or without those
+words, and every canceled one was a docs- or tests-only tip. The only gate is `vercel.json`'s `ignoreCommand`. The
+**The gate (the owner: "yes add the gate"):** `vercel.json`'s `ignoreCommand` now runs `scripts/vercel-ignore.mjs`:
+a branch push builds only when its last commit message holds "[preview]" (an empty commit will do); main deploys
+as before, unless the commit is docs / tests only; with no branch name from Vercel it falls back to that same
+diff. `tests/gatecheck.mjs` (task `gatecheck`). The gate is read from the pushed commit, so a branch cut before it
+still builds on every push of code until it takes main. **Two more rules, the owner's:** every link handed to
+them uses the PC's home-network address (a `--lan` server), so it opens from the phone; and "archive this chat"
+means stop what the chat started, check nothing unsaved would be lost, delete what the chat made, then archive
+(`CLAUDE.md` → "Go easy on the owner's PC"). **Not checked:** the `--lan` link on the owner's phone itself; a
+push that asks with "[preview]" (it would cost a build: the skip side is checked on this PR's own pushes).
+
+## 2026-11-29 — Slashes that follow the sword, the slam's ring, costume 11's fit (ADR-300)
+- The owner played local builds (no Vercel previews from now on: near the $20 cap) and steered round by round:
+  spacing and length, never over him, thrusts beside the blade, the 5th hit one line, the heavy branches, the
+  charged slash from every side, Piercing Gale level, the slam's 'A's, boots, glove, head.
+- Found: a dash laid its travel into the cut (the cleave's line ran flat and began behind him); the sweep's
+  speed-weighted way flattened arcs (the slam from behind rode the top of the arc); the clearance's cut-and-extend
+  threw Whirling Tempest's middle cut 1.5 m off its circle; the camera's slide after a dash put a clear line over his
+  hood; the hood stood 0.32 m across on 0.52 m shoulders.
+- Measured per hit with a capture rig that logs the frame each line is drawn (old vs new, four facings).
+- Checked: integ instantslash, heropolish (light 1.56 m, heavy 1.77 m, 0 over him), combos, chain, looks, heroref,
+  herolook; the full `npm test`.
+- Then: Piercing Gale level (6 degrees, camLift 14); Whirling Tempest's cuts moved off him whole (the cut-and-extend
+  threw one off its circle); Whirling Tempest's back straightened (measured: the bend 18.5 -> 6 degrees; `spinLean`).
+- Then the owner replaced the light-light-heavy: Horizon Cleave, a level two-handed sweep (its line only the stretch
+  before him; the blade is level, a level blade pointing away reads upright from the high camera); the wisp a small
+  flitting fairy. Checked: hero, reach, herohand, heroweight, heroarms, heroref, herolook, looks, instantslash,
+  combos, heropolish, presence, training, thump, deflect.
+- Then, from the owner's concept guide, the hood and collar read (`?collar=0`); the build before it kept as the local
+  branch `player/slash-ready` (all 49 suites green there). Then the hair: the left lock clipped through the slimmer
+  hood (measured); the hood's own strands inside its opening instead (`?hoodHair=old`).
+- Open: the glove at the game camera (fist2 default; paddle, bright to compare).
+
+## 2026-11-29 — Changes are shown on a local server; a Vercel preview is the exception (`docs/local-first-testing`)
+
+**Owner:** the Vercel plan is near its monthly limit "due to all the deployments": agents should spin a change up
+locally, and preview only when a check on the phone really matters. **Changed:** `CLAUDE.md`'s "Vercel preview
+builds" section is now "Showing the owner a change": a local server per checkout on its own port with full links, the
+PC's home-network address for the phone, a preview only when the owner asks or the home link cannot do it, and the
+trigger words kept out of branch names. `GEMINI.md` points at it. **Measured:** of the last 100 deployments (about a
+day, two projects), 40 were built previews of this game, 30 of them because the branch's NAME held "anim" or
+"playtest" (every push builds). A dev server is an idle `node` of about 50 MB; what costs the PC is a page drawing
+the game, a capture, or a test run. **Open:** `scripts/serve.mjs` listens on every network interface and serves its
+whole folder, so a server run from the root checkout answers the home network for `.env.local` and `.git/config`
+(checked: both 200). The rule keeps other devices on worktree servers; the fix is to listen on this PC only unless
+asked, and to refuse those paths (the owner's call, not in this PR).
+
+## 2026-11-29 — The boss motion audit: every boss measured, five shared repairs (ADR-302)
+
+**Owner:** "audit all the bosses moves, animation, attacks, spells, etc to make sure they look realistic look good. i
+still see a lot of bosses with weird stiff angles and movement". One of three boss sessions that day (short blows,
+empty air, this one), each in its own files.
+**Built:** `motionAudit.mjs` `bossMotion` (an opt-in `bossmotion` in all nine duelist suites): every move in every phase,
+the stand, footwork, a stagger, a break, the death, measured each frame for folded or wrong-way joints, the spine's
+and neck's twist, limbs and the blade through the body, one-frame pops and snaps, dead holds, locked limbs and
+skating; ranked per boss. Bars just past the approved hero's own worst (the same measures on his combo). Three of my
+first measures misread the approved hero (a twist chart singular where a sword arm crosses the chest, pops that were
+fast cut starts, the feet in his own frame) and were replaced before any fix. The worst ten went to the owner on
+film (game camera beside his hidden side, a 1/4-speed replay of each flagged moment).
+**Found:** nearly every hard defect came from five shared causes in the animator, not from one move's keys (ADR-302
+lists them). **Fixed** behind `?bossMotion=0|a` (default `a`, the Lab's LOOKS row): the grip's side turns, a
+stepping foot eases, no elbow ahead with the arm down, the neck held to 75°, the knees' turn rate. The hero is
+untouched (the fields are 0 for him). Tried and dropped: a default foot ease for bosses with none (Tian Lei's Golden
+Rain hop lagged and snapped).
+**Numbers (score summed over every take, before → after):** Shen Hui 2161 → 1586 (takes with a hard defect 49 → 38: elbows ahead 27 → 11, snaps 14 → 8), Wen Yao 1883 → 1384 (heads turned past a man's reach 4 → 0, snaps 4 → 0), the Starless Lord 4410 → 3801 (snaps 21 → 12, elbows ahead 18 → 15), Xin Yi 3718 → 2686 (55 → 46; snaps 43 → 28, heads 3 → 0), Bai Wuji 2162 → 2022, Tian Lei 1341 → 1290, Halcyon 580 → 575, Lu Wusheng 1237 → 1222, Anselm 2592 → 2518. Most improved: Wen Yao's Sweeping Brush 186 → 64, Xin Yi's Low Wind 157 → 63 and Idle Hand 107 → 22, Shen Hui's Twin Embers 67 → 19 and Hesitating Blade 50 → 27 (its hand jump 31 → 7 cm; a forearm snap stays), the Lord's Twin Cartwheel 109 → 53.
+**Systemic (the lead session's widened brief, same day):** yes. Every channel of a boss's move is read at one
+clip time and keyed together, so hips, chest and hand peak together (the hips' median lead over the hand 0 ms on
+six of nine bosses); holds freeze. `?bossMotion=b` adds the overlap (hips lead 0.06 s, chest 0.03 s, head and free
+hand trail): the hips then lead by 33 - 67 ms on every boss with the same hit times, but a few more joint defects
+(the hand is keyed in the chest's frame); filmed for the owner, not the default. The owner kept `a` (2026-11-29). ANIMATION.md "Diagnoses on file".
+**Bar:** `bossMotionAll.mjs` (run.mjs `bossmotion`) walks the level registry: a level with no audited boss fails, no
+owl's neck anywhere, and a ratchet per boss and measure (`tests/bossmotion-baseline.json`, as the cost budget).
+**Next / open:** the owner's look at the films; skating where the planner hands a foot to the clip (the Lord, Anselm);
+pose fixes the shared repairs cannot make (Anselm's back elbow through his ribs, Bai Wuji's axe heel past his hip,
+the remaining elbows ahead, dead-stop clip ends); moves that need their set piece or a returned shot were not played
+here (Halcyon's tower and curb moves, some of Bai Wuji's, Xin Yi's counters); the wyrm stays on its own audit.
+
+
+## 2026-11-29 — COMBAT, STYLE and ARCHITECTURE sorted by rule kind; 26 stale lines corrected (ADR-303; `docs/rule-kinds`)
+
+**Owner:** "do the same sorting for combat.md, style.md and architecture.md". **Changed:** each doc opens with how
+to read its rules; [hard], [owner, date: scope] and a new [contract] kind (changeable, in one commit with every
+producer and consumer: ARCHITECTURE's untagged default) are tagged inline or by one *Kind:* line under a heading
+(COMBAT 27 / 3 / 69, STYLE 28 / 9 / 51, ARCHITECTURE 15 hard and 33 owner). Descriptions of today's behaviour stay
+untagged on purpose. Every tagged line naming a default or a switch was checked against `src/`: 26 lines were stale
+and are corrected (the list is in ADR-303), two of them in CLAUDE.md (the attack sounds' default is synth,
+`?sfx=new` the recordings; ADR-197's looks: the defaults kept). CLAUDE.md's checklist says how to read the tags.
+**Verified:** no heading changed, the event catalogue parses to the same 106 names as on `main`, glyphcheck,
+changelogcheck and changedcheck green (CI passes a docs-only PR without running them). Three Opus agents did the
+sorting, one file each; the lead checked each stale fix's evidence. **Open:** the stale spots that need a rewrite,
+listed in ADR-303 (STYLE's hero description, COMBAT's ADR-113 bullet and the bullet return's window, a garbled
+paragraph under the look switches); six owner tags have no date.
 
 ## 2026-11-29 — The animation guide's rules carry their kind (ADR-303; `docs/animation-rule-kinds`)
 

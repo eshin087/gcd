@@ -34,17 +34,23 @@ Read this file first, every session.
    - `docs/COMBAT.md` — combat rules: attack tells, block / parry / perfect dodge, balance numbers.
    - `docs/ANIMATION.md` — how to animate poses, swings, boss beats and hit feel well: the research
      (timing, overlap, posing, tells, hit-stop, springs) turned into rules for this engine and the owner's
-     checklist. **Read it before animating anything.** Its rules carry their kind (ADR-303): `[hard]` is not
-     crossed; `[owner, date]` is a pick about one thing that a film may reopen; untagged lines are guidance.
-     A rule that blocks a fix is not a reason to drop the fix: build it as an option, film it, say which rule
-     it bends.
+     checklist. **Read it before animating anything.**
    - `docs/ROADMAP.md` — where the project is going; pick work from here when unsure.
    - `docs/DECISIONS.md` — architecture decision records (why things are the way they are).
+
+   **The rules in ARCHITECTURE, STYLE, COMBAT and ANIMATION carry their kind (ADR-303);** each doc opens with
+   how to read its own. `[hard]`: not crossed, only the owner changes it. `[contract]`: yours to change, in one
+   commit with the doc and every producer and consumer. `[owner, date: scope]`: a pick about one thing; it
+   binds that thing, not its neighbours, and a film may reopen it. Untagged: guidance, tuning or a description
+   of today's behaviour. A rule that blocks a fix is not a reason to drop the fix: build it as an option
+   behind a switch, film it, say which rule it bends. Record why a rejected thing failed, and correct the doc
+   in the same PR when a pick or a contract changes.
 3. `npm install` if `node_modules/` is missing.
 
 ## Commands
 ```bash
-npm run dev      # http://localhost:5173 (zero-dependency static server, no build step)
+npm run dev      # http://localhost:5173 (zero-dependency static server, no build step; this PC only.
+                 # `-- --lan` also answers the home network, for the owner's phone, and prints the link)
 npm test         # headless integration sims (real game modules, mocked DOM/WebGL) + glyph check,
                  # side by side (tests/run.mjs; --serial or --jobs N after `npm test --`;
                  #  --shard I/N one of CI's parallel shares, --list shows the shares; ADR-153)
@@ -58,12 +64,13 @@ npm test         # headless integration sims (real game modules, mocked DOM/WebG
 npm run perf     # what a frame costs on THIS machine's GPU: draw calls / triangles by pass, GPU ms at 1080p and the phone's size,
                  # script ms by module (--all, --levels ash,city, --4k, --save a baseline, --check; ADR-206)
 npm run build    # single-file dist/index.html (what Vercel serves)
+npm run build:store  # the build that is sold: no Lab, no ?tech=, no console aids (STORE_BUILD; ADR-310)
 npm run hero-parts  # regenerate src/entities/player/heroParts.js (needs Blender 4.2+; ADR-037)
 ```
 Levels: `?level=ash` loads the Ashfall Courtyard, `?level=starless` the Obsidian Throne, `?level=ring` the Skybreak Ring, `?level=fox` the Foxfire Terrace, `?level=grove` the Windless Grove (`?tech=draw`: One Breath without the kill), `?level=code` the Hall of Falling Script (`?tech=lean`: the Long Second without the kill), `?level=city` Halcyon Plaza, `?level=veil` the Veiled Crossing, `?level=foundry` the Last Foundry (default:
 Cinderwood); the title screen and the Lab pick one too. The hero's idles and guard after the owner's reference footage (ADR-207): `?idles=new|old`
 (ADR-186's rests, habits and tricks / the hand on the belt; default `ref`: the one-handed stand, the two-handed fight hold, the put-away
-and draw) and `?guard=ward` (the cross ward; default `ref`: the braced guard, the blade across his face); the fight stance `?hold=ref|b|c|d` (ADR-275; default `a`, the owner's pick: the middle guard, the blade at the foe; `ref` ADR-207's hold, b-d turned down) (Lab: `idles`, `guard`, `hold`, `idle ▸`).
+and draw) and `?guard=ward` (the cross ward; default `ref`: the braced guard, the blade across his face); the fight stance `?hold=ref|b|c|d` (ADR-275; default `a`, the owner's pick: the middle guard, the blade at the foe; `ref` ADR-207's hold, b-d turned down) (Lab: `idles`, `guard`, `hold`, `idle ▸`). The guard's feet `?guardFeet=today|b` (default `a`, the owner's pick: they stay where he stands; `b` the rear one braces back; `today` the swap before) and the roll's get-up `?rollRise=today|a` (default `b`, the owner's pick: the blade keeps its line out at his side and rises with the hand; `a` the point ahead; `today` before) (ADR-308; Lab: `gFeet`, `rise`).
 The hero wears costume 11 by default (ADR-291, `GAME_LOOK`; the headless suites build the Wanderer, `DEFAULT_LOOK`):
 `?heroLook=shroud` the Wanderer as before; kept for later use (ADR-089): `?heroLook=robe|swallow|warden`
 (`-shade`: the face in shadow) and `?sword=sheet|ribbon|crescent` dress the hero (Lab: OUTFIT, sword);
@@ -79,13 +86,14 @@ the cut) are on: `?chip=0` turns them off (ADR-132); `?cutStop=1` gives back the
 kind until the reset; ADR-177): `?marks=0` leaves today's cracks only; `?coolRubble=0|1` lays metal rubble orange or cold grey in any level (grey on the Crossing and Halcyon Plaza; ADR-243). Grass the sword cuts (the hero's
 blade mows what it passes low through, every floor mark tears the grass out in its shape; ADR-180):
 `?mow=0` leaves the grass as before. The grove's bamboo: `?bamboo=0|b` (a, the owner's pick: five kinds of cane mixed in clumps;
-0 = the grove before; ADR-151). The fire-and-forest pass (ADR-197; defaults first, none picked yet): `?incant=a|b`,
+0 = the grove before; ADR-151). The fire-and-forest pass (ADR-197; defaults first: the owner kept every default, 2026-11-25): `?incant=a|b`,
 `?incantInk=script|fire|blood`, `?drakeling=a|b`, `?serpent=a|b`, `?vortex=a|b`, `?forestEnd=a|b|c`,
 `?meteorSource=b|a|off`, `?wallSource=a|b|off`, `?crack=off`, `?fireTrail=off` (every fire trail as before). The living world (ADR-163): `?life=off|all|<pieces>` (a comma list of
 `wind, litter, steps, weather, creatures, air, arrival, answer`) and `?lifeK=0.25..2` its strength; ON by
 default (the owner's pick; `?life=off` turns it all off; Lab: WORLD → the 'life' rows and the layers' buttons).
-The attack sounds (cues only on blue / red blows, recorded where loaded; every boss's blade or fist
-through the air): `?sfx=old` plays the sounds before (a tick on every tell, all synth; Lab: the 'sfx' row).
+The attack sounds: the default plays the first synth sounds (a tick on every tell, all synth; the owner's
+"start from baseline", ADR-176); `?sfx=new` plays the recorded and designed ones (cues only on blue / red
+blows, every boss's blade or fist through the air; Lab: the 'sfx' row).
 The duelists' look switches (`?kindle=`, `?qi=`, `?ashLook=`, `?lordLook=`, `?floor=` ...; ADR-122): no
 parameter draws the owner's picks, `?looks=old` the looks before that pass, one switch its option
 (Lab: LOOKS); the table is STYLE.md → "The look switches". In the dev server: append `?lab` to the URL (or press **F1**) for the **Lab** — trigger any boss
@@ -161,6 +169,17 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   `life` suite walks the level registry.
 - **Combat must be readable.** Every enemy attack declares a tell type (`normal` / `blue` parry /
   `red` perfect-dodge) and a windup long enough to react to. See `docs/COMBAT.md`.
+- **The site's page has a policy (ADR-310).** The built page carries a Content-Security-Policy
+  (`scripts/page.mjs`): it runs only the scripts it was built with, talks only to its own site and loads
+  fonts only from Google Fonts. So: no inline handler in `index.html` (`onclick="..."`; set it from a
+  script), no `eval` / `new Function`, and a new outside host (a CDN, an API) is added to `POLICY` there.
+  The dev page has no policy, so check a change of this kind on the built page (`npm run build`, then
+  `/dist/index.html` through the dev server). `vercel.json` sends the site's headers (no other site may
+  frame the game or read its files). The built game starts only on the owner's sites (the site lock,
+  `scripts/sitelock.mjs`: a new host it is served from goes in `SITES`). A new dev aid or cheat (a switch
+  that gives what a fight should earn, a `window.__*` global) checks `STORE_BUILD` (`src/core/build.js`) so
+  it stays out of the build that is sold. `tests/pagecheck.mjs` holds all of it; `docs/ARCHITECTURE.md` →
+  "The release page and the site's headers".
 - **Never freeze the frame.** Per-frame code must not throw; `main.js` isolates module errors, but
   guard optional references and avoid NaN. No heavy per-frame allocations.
 - **Verify visually.** Rendering/feel changes need a browser check (dev server + screenshots, the
@@ -187,7 +206,41 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
     check whether it is still running (and wait for it or stop it) before running it again.
   - Run long test commands in the background and wait for them; do not start another meanwhile.
   - Before you finish, stop every dev server, preview (`preview_stop`) and background process you
-    started. Leave nothing running that no one will read.
+    started. Leave nothing running that no one will read. The one that stays: a local server the owner
+    is testing on ("Showing the owner a change", below), until they have answered.
+  - Keep the E drive clear. Nothing cleans session scratch (`E:\Vibe Coding\.claude-temp`) on its own,
+    and the owner wants no scheduled cleanup task: agents tidy up when it makes sense. (On 2026-11-29
+    it held 269 GB, almost all PNG frames left behind by capture rigs.)
+    - When a clip, sheet or screenshot is made, delete the frames and scratch copies it came from. Keep
+      only what the owner still needs, in the project if it must last.
+    - When a worktree's work is done (its PR merged or closed), remove it with `git worktree remove`.
+      The branch stays.
+    - When the scratch folder has grown to tens of GB, delete other sessions' folders whose newest file
+      is days old, never one written in the last day.
+      `E:\Vibe Coding\Claude Code\Custom Scripts\clean-claude-temp.ps1 -Days 3` does this (run it with
+      `-DryRun` first).
+    - Before deleting any scratch or worktree folder recursively, unlink its junctions
+      (`[IO.Directory]::Delete(path, $false)` on each). Scratch checkouts link `node_modules` to the
+      real checkouts, and following that link empties them.
+- **"Archive this chat" means: clean up, then archive** (the owner's call, 2026-11-30). When the owner
+  says it, in any words, do all of this without being asked for each part, then report in a few lines
+  what you removed, what you kept and why:
+  1. **Stop what this chat started:** dev servers, previews (`preview_stop`), background commands,
+     headless browsers, captures, watchers, scheduled wake-ups. Then look at what is still running for
+     this repo (`node` with `serve.mjs` or `tests/run.mjs`, headless Edge, `ffmpeg`): stop anything of
+     this chat's that is left, and name any other that looks abandoned (its folder, how long it has run).
+     Never stop another chat's process.
+  2. **Check that nothing would be lost:** uncommitted changes, commits that were never pushed, an open
+     PR, a stash of this chat's. Any of these is reported and kept, and you ask what to do with it.
+     Nothing unsaved is deleted on the word "archive".
+  3. **Delete what this chat made and no one needs:** its worktrees (`git worktree remove`, then
+     `git worktree prune`) and their local branches once merged or pushed, its scratch files (review
+     pages under `.claude/`, screenshots, films, logs, a temporary `launch.json` entry) and the files it
+     left untracked in the root checkout. Only what this chat created: never another chat's worktree,
+     the owner's own untracked files or art, `.env.local`, or the memory folder.
+  4. **Leave the history right:** the DEVLOG entry is written, and what is worth knowing next time is
+     saved to memory.
+  5. **Archive the chat** with the app's archive action, or say it is ready to archive when you cannot.
 - **Keep history.** Every working session ends by:
   1. adding a dated entry to `docs/DEVLOG.md` (what changed, why, what's next, open issues),
   2. updating `CHANGELOG.md` `[Unreleased]` (Added / Changed / Fixed / Removed), and giving each new
@@ -201,8 +254,8 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
 - **Every change goes through a PR — `main` is protected** (no direct pushes, even for admins;
   required check `test-and-build` = `npm test` (four parallel `tests I/4` jobs) + `npm run build` on
   an up-to-date branch, passed at once for a docs-only PR (docs/, *.md, .claude/; ADR-153); linear
-  history, squash/rebase merge, branches auto-delete). Flow: branch → push → `gh pr create` → CI +
-  Vercel preview deployment on the PR → squash-merge → Vercel deploys `main` to production
+  history, squash/rebase merge, branches auto-delete). Flow: branch → push → `gh pr create` → CI
+  (no Vercel preview unless one is called for: "Showing the owner a change", below) → squash-merge → Vercel deploys `main` to production
   (thegcd.vercel.app). Never bypass the protection. The squash commit takes the PR's title and
   description, so write them as the commit message. Every PR auto-merges: `.github/workflows/automerge.yml` sets squash
   auto-merge when a PR is opened (the owner's call, ADR-185), so it merges as soon as `test-and-build` is
@@ -211,17 +264,46 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
 - **Deployment hygiene (Vercel storage):** the project keeps deployments 30 days (preview,
   production, canceled, errored). `vercel.json` `ignoreCommand` skips deployments for commits that
   only touch docs / *.md / tests / .github / .claude — keep doc-only work in its own commits.
-  It only diffs the pushed tip against its parent (HEAD^..HEAD), so on a PR branch make the LAST
-  pushed commit a code commit when you need a fresh preview. Don't create manual CLI deployments (`vercel deploy`); let the Git integration deploy.
+  It only diffs the pushed tip against its parent (HEAD^..HEAD), and only on main: a branch push builds
+  only when asked ("Showing the owner a change", below). Don't create manual CLI deployments (`vercel deploy`); let the Git integration deploy.
 - **Releases**: bump `version` in `package.json` and `GAME_VERSION` in `src/ui/changelog.js`, move
   `[Unreleased]` to a version heading in the changelog (and the LATEST release in `changelog.js` to
   that version), tag `vX.Y.Z`.
 
-## Vercel preview builds (cost control)
-* Vercel only builds a branch preview when the branch name or the latest commit message contains "motion", "anim", "playtest", or "[preview]". Pushes to main always deploy. All other branch pushes are skipped on purpose to keep Vercel usage under the $20 monthly credit.
-* When the owner asks for a preview, or a change needs a playtest (animation work, anything they want to try in the browser), push an empty commit on that branch: `git commit --allow-empty -m "chore: preview [preview]"`, then push. A preview URL appears a few seconds later.
-* Do not push extra commits just to refresh a preview. Batch changes and push less often. Do not add "[preview]" to ordinary commits.
-* If a branch push shows a skipped or canceled deployment on Vercel, that is expected, not a failure.
+## Showing the owner a change: a local server first, a Vercel preview last (cost control)
+The owner's Vercel plan has a monthly limit and every preview build spends it (the owner's call, 2026-11-29).
+* **Show a change on a local server, not on a preview build.** Serve YOUR checkout on a port of its own, in
+  the background (5173 may be another checkout's server, and `preview_start` `gcd-dev` serves the root
+  checkout), check that the page comes from your folder, and iterate there. Push the branch once the
+  owner has approved.
+* **Every link you hand the owner opens from the phone too** (the owner's call, 2026-11-30: they read the
+  chat on the phone and click). The server whose links go to the owner is started with `--lan`
+  (`PORT=5200 node scripts/serve.mjs --lan`): it then also answers the home network and prints the PC's
+  address there (the `Ethernet` line; it can change, so read it each time). Write every link with that
+  address, never `localhost`, as a full markdown link, one per line, one per variant, every switch
+  spelled out: `[Ashfall, the cross ward](http://192.168.1.79:5200/?level=ash&guard=ward)`. The same link
+  opens on the PC. Say once that the links work on the home Wi-Fi while your server runs.
+  - A server for your own checks runs without `--lan`: it answers this PC only.
+  - On every address the server refuses `.env*`, `.git`, `.vercel`, `.npmrc` and `settings.local.json`
+    (`tests/servecheck.mjs`); everything else in the folder is readable by the home network while `--lan`
+    is up, so stop that server once the owner has answered.
+* **A Vercel preview only when** the owner asks for one, or a check on the phone matters and the home link
+  cannot do it (the owner is away from home, or the link does not load on the phone). Say why in one line
+  before you push it.
+* A server the owner has a link to stays up until they have answered; stop it then. The server itself costs
+  the PC nothing (an idle `node`, about 50 MB). A page that is drawing the game costs GPU: close your own
+  preview tab (`preview_stop`) as soon as you have your proof, and run one capture (headless Edge, `ffmpeg`,
+  `npm run perf`) at a time.
+* **A branch push builds nothing unless its last commit message holds `[preview]`** (the gate:
+  `vercel.json`'s `ignoreCommand` runs `scripts/vercel-ignore.mjs`; `tests/gatecheck.mjs`). A push to main
+  deploys, unless its last commit touches only docs / *.md / tests / .github / .claude. The words
+  "motion", "anim" and "playtest" in a branch name or a message decide nothing.
+  - When a preview is called for (the rule above):
+    `git commit --allow-empty -m "chore: preview [preview]"`, then push. Never add `[preview]` to an
+    ordinary commit, and do not push again just to refresh a preview.
+  - The gate is read from the pushed commit: a branch cut before 2026-11-30 does not have it, and every
+    push of code from it still builds. Bring the branch up to date with main before you push it.
+  - A canceled deployment on a branch push is the gate at work, not a failure.
 
 ## Layout
 ```

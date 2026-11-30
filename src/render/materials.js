@@ -183,7 +183,7 @@ function surfaceFeatures(o, cell) {
     defines.HERO_AS = HERO_ART.step.toFixed(4);
     uniforms.uArtFill = { value: new THREE.Color(...(h.fill ?? [0.1, 0.1, 0.11])) };
     uniforms.uArtSpec = { value: new THREE.Vector2(h.spec ?? 0, h.specPow ?? 20) };
-    // polished chrome (0 off: every material but the False Saint's frame; ADR-304): [k, brightness, tilt, width]
+    // polished chrome (0 off: every material but the False Saint's frame; ADR-314): [k, brightness, tilt, width]
     uniforms.uArtChrome = { value: new THREE.Vector4(0, 1, 0.3, 0.1) };
     // the chrome's mirror bands [count, hardness, tint share, -] and its tint (0 / unused off the False Saint)
     uniforms.uArtChromeB = { value: new THREE.Vector4(0, 0.25, 0, 0) };
@@ -191,6 +191,10 @@ function surfaceFeatures(o, cell) {
     uniforms.uArtRim = { value: h.rim ?? 1 };
     uniforms.uArtGlowK = { value: h.glow ?? 0 };
     uniforms.uArtSub = { value: h.sub ?? 0 }; // shade of a fold field's shadow side (model.js foldLines)
+    // cloth shaded as a surface (`shade` [flat, key, ridge], default [0, 1, 0]: as before): x flat light added to
+    // uArtHeroLight.x (the cloth's plane shows on every side, not only where the key light falls), y the key light's
+    // share, z a fold field's lit side lifted by this much (a broad highlight on the ridge, away from its line)
+    uniforms.uArtShade = { value: new THREE.Vector3(...(h.shade ?? [0, 1, 0])) };
     uniforms.uArtOwn = { value: 0 }; // 1: this material keeps its own fill under the bosses' print (uBossPrint: no shared tone, no pale hem, no falloff); 0.5: the print without its pale hem (Halcyon's ?halRef cape, ADR-289)
     uniforms.uArtPart = { value: part * 2 };
     // cloth folds: [bands per metre across aGUV x (rad), depth 0..1, wander down aGUV y]
@@ -604,6 +608,7 @@ export function createSurfaceGlyphMaterial(U, o = {}) {
       uniform float uArtRim;
       uniform float uArtGlowK;
       uniform float uArtSub;
+      uniform vec3 uArtShade;
       uniform float uArtOwn;
       uniform float uArtPart;
       uniform vec4 uBossPrint;
@@ -1034,7 +1039,7 @@ export function createSurfaceGlyphMaterial(U, o = {}) {
           }
         }
 #endif
-        vec3 fillC = artFill * (uArtHeroLight.x + uArtHeroLight.y * kn + L * uArtHeroLight.z);
+        vec3 fillC = artFill * (uArtHeroLight.x + uArtShade.x + uArtHeroLight.y * uArtShade.y * kn + L * uArtHeroLight.z);
 #ifndef SG_HERO_SELF
         // shaded like the hero (ADR-220, uBossHero.x; a boss's cloth / hair / plate only): his own colours
         // and brightness where the key light (upper left) catches him and on his shoulders, falling off
@@ -1061,6 +1066,8 @@ export function createSurfaceGlyphMaterial(U, o = {}) {
         // drawn folds (model.js foldLines): the valley side of a fold field's ink line falls in shadow;
         // a plain sub-piece (aPart exactly 1) is left alone
         fillC *= 1.0 - uArtSub * smoothstep(0.5, 0.8, vPart) * step(vPart, 0.95);
+        // ... and its lit side a broad ridge (uArtShade.z; 0 for every material that does not ask)
+        fillC *= 1.0 + uArtShade.z * (1.0 - smoothstep(0.08, 0.42, vPart));
         // glints from a light well off the view axis (upper left), only where the surface curves
         // (normal change per metre: domes, rims, cylinders): the reference's streaks of white on
         // the armour, never a whole flat plate lit up
@@ -1068,7 +1075,7 @@ export function createSurfaceGlyphMaterial(U, o = {}) {
         float curv = length(fwidth(vN)) / max(length(fwidth(vW)), 1e-5);
         fillC += vec3(pow(max(dot(n, normalize(gd + V)), 0.0), uArtSpec.y) * uArtSpec.x * uArtHeroLight.w * smoothstep(2.0, 7.0, curv));
         fillC += uArtHeroRim * (pow(1.0 - facing, 2.0) * smoothstep(0.05, 0.75, dot(n, -uCamRight)) * uArtRim);
-        // polished chrome (uArtChrome.x, 0 on every material but the False Saint's frame: ADR-304): a
+        // polished chrome (uArtChrome.x, 0 on every material but the False Saint's frame: ADR-314): a
         // studio reflection read off the view-space normal (a matcap), so it reads the same from every
         // side and at the high game camera: across every limb and plate a narrow near-white streak on
         // the key light's side, a wide dark filled reflection band on the slope away from it, cool silver

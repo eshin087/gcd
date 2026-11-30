@@ -9055,6 +9055,63 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
     (4.08 s against 3.5 s: the bot's re-press perfect-parried his shots and sent them back). Rebased onto main after
     Xin Yi's rebuild (ADR-296, ADR-298) and one blue rule (ADR-294) it passes: 1.85 s, every seed green.
 
+## ADR-302 — The boss motion audit: every boss measured on the rig, five shared repairs in the duelist animator (`?bossMotion`) (2026-11-29)
+
+- **Context:** the owner, 2026-11-29: "audit all the bosses moves, animation, attacks, spells, etc to make sure they look
+  realistic look good. i still see a lot of bosses with weird stiff angles and movement". No boss or move was named.
+  Earlier passes measured one boss each (ADR-223, ADR-226, ADR-248 - 252, ADR-255, ADR-281); Shen Hui, the Starless
+  Lord, Bai Wuji, Anselm and every spell, reaction and death had never been measured, and no measure read a joint's
+  range, a limb through the body or a one-frame snap of a joint.
+- **Decision (the audit):** `tests/integration/motionAudit.mjs` `bossMotion(H)`, an opt-in `bossmotion` scenario in
+  each of the nine duelists' suites, plays every move in every phase it is used in, the stand, the footwork, a
+  stagger, a posture break and the death, and reads every frame in his own frame (hit-stop frames dropped): the
+  elbows' and knees' fold, a wrong-way elbow (the arm down, bent, the elbow pointing ahead of his side plane), a
+  knee turned past the hip's reach (a bent leg he stands on), the spine's and the neck's twist and bend, the sword
+  wrist, a forearm / hand / knee / shin / the blade inside his own torso, head, thighs or the other leg, a pop (a
+  point that jumps off its path and back, or jumps and stays: two opposed second differences in a row, so a cut
+  that starts fast is not one), the pop at a move's first and last frames, a joint's one-frame snap (deg/s above
+  both neighbouring frames), dead holds, a limb locked straight through a blow, and planted feet sliding outside a
+  dash or a blink. Each take gets a score (each measure past 70 % of its bar, a hard one double); the table ranks
+  them. The bars sit just past the approved hero's own worst (`GCD_BM_HERO=1` measures him the same way): elbow
+  ahead 60° (his 52°), through 9 cm (his 8), snap 3000°/s (his 2455), pops 12 cm (his 11). A chart for the upper
+  arm's turn about itself read the hero's approved swings as broken (it is singular where a sword arm crosses the
+  chest), so the arm is judged by the elbow's side instead; the thigh's turn is read only on a bent leg he stands
+  on. Lu Wusheng's draw is one frame at the cock and the next at the end of the cut by design (ADR-144): a draw
+  beat's impact frames are left out.
+- **Found:** the worst ten were on film to the owner the same day. Nearly every hard defect came from five shared
+  causes in the animator every duelist runs on, not from one move's keys:
+  1. `_gripAlign` (ADR-226): near the blade's back line the side the sword forearm turns to flipped in one frame and
+     the hand jumped 0.25 - 0.35 m (Shen Hui's Hesitating Blade 31 cm, 5900°/s).
+  2. A foot the clip lifts while the planner is stepping it snapped to the clip's key (0.4 - 0.75 m in a frame):
+     only Wen Yao and Anselm had `liftFromStep` (Shen Hui's Twin Embers 0.66 m, the Lord's Leaping Spin 0.52 m).
+  3. An arm's pole put the elbow ahead of him with the upper arm hanging (Shen Hui's and the Lord's sword elbows
+     60 - 80°: the forearm behind the upper arm).
+  4. Clips that keep the eyes on the hero through a spin (`hdY` against the spine's whole turn) turned the head
+     170 - 175° on the chest (Wen Yao's sweeps, Xin Yi's Idle Hand).
+  5. On a folded leg the knee flipped to the leg's other side in one frame (the pole, or `_hingeFloor`'s "short way"
+     as he spun over a kneeling leg): 0.5 - 0.8 m (Xin Yi's Low Wind, Wen Yao's sweeps, Bai Wuji's kicks).
+- **Decision (the repairs, `?bossMotion=a`, the default while the owner looks; `0` every boss as before; the Lab's
+  LOOKS row):** `gripRate` 25 rad/s (the grip's side turns over ~8 frames, never flips in one; 10 rad/s smoothed Hesitating Blade fully but still turned the forearm through the Lord's held blue cock in Scissor, and a held tell must not move: lord `swordmotion`), `liftFromStep` for every duelist that eases
+  a lifted foot at all (a default ease for the others made a fast foot-swapping hop lag and snap: tried, dropped), `elbowAhead` 45° (the pole turned round the shoulder → hand line; the hand
+  reaches the same target, so blows land where they did), `neckMax` 75° (the head whips round at 14 rad/s where a
+  spin carries it past, as a dancer spots), `kneeRate` 30 rad/s (a spin turns a planted knee ~21 rad/s; a turn past
+  100° goes round through his front). All in `HeroAnimator`, all 0 for the hero: his motion is unchanged.
+- **Consequences:** every take's score summed, before → after: Shen Hui 2161 → 1586 (takes with a hard defect 49 → 38: elbows ahead 27 → 11, snaps 14 → 8), Wen Yao 1883 → 1384 (heads turned past a man's reach 4 → 0, snaps 4 → 0), the Starless Lord 4410 → 3801 (snaps 21 → 12, elbows ahead 18 → 15), Xin Yi 3718 → 2686 (55 → 46; snaps 43 → 28, heads 3 → 0), Bai Wuji 2162 → 2022, Tian Lei 1341 → 1290, Halcyon 580 → 575, Lu Wusheng 1237 → 1222, Anselm 2592 → 2518. The hit frames come from the beats (unchanged) and every hand target is as before; the elbow, the grip and the knees move only where they snapped or bent the wrong way. Not repaired here (listed, ROADMAP M1.106): planted feet that skate where the planner hands a foot to the clip (the Lord, Anselm, Shen Hui, Wen Yao), pose data the shared repairs cannot reach (Anselm's back elbow through his ribs, Bai Wuji's axe heel folding the knee past his hip, the remaining elbows ahead, clip ends that stop dead), and the moves that need their set piece or a returned shot to start (Halcyon 8 takes, Anselm 8, Bai Wuji 6, Xin Yi 4: not played here). Left for the owner: whether `a` stays the default; the Starless Lord's free arm held dead straight through whole blows and Lu Wusheng's draws (one frame by design, ADR-144) read as stiff by the measures and are taste. Bars: `bossMotionAll.mjs` (run.mjs `bossmotion`) walks the level registry and
+  runs each boss's audit with the hard bars asserted; a level with no audited boss fails; `ALLOW` lists the takes
+  left past a bar on purpose, each with its reason.
+- **Systemic (asked by the lead session the same day, the brief widened with the owner's approval):** most of the
+  stiffness is shared, in the duelist engine, not in single moves. `evalClip` reads every channel at one clip
+  time and keys set them together, so the hips, chest and hand peak together (the hips' median lead over the hand
+  0 ms on six of nine bosses; about half of all moves within one frame); holds freeze (the breath lives only in
+  the guard). One engine change is built as its own option, `?bossMotion=b`, the overlap (`BOSS_OVERLAP`: the hips
+  read 0.06 s ahead, the chest 0.03 s, the head 0.05 s and the free hand 0.04 s behind; the striking arm and the
+  blade on time). It gives the hips a 33 - 67 ms lead on every boss and keeps every hit frame (filmed: the same hit
+  times), but its plain form adds a few joint defects (the hand keyed in the chest's frame is dragged by a leading
+  chest), so it is on film for the owner and not the default; the bar holds `a`. ANIMATION.md section 3,
+  "Diagnoses on file", has the numbers.
+- **The owner's pick (2026-11-29, from the films):** keep `a`, the repairs, as the default. `b` stays a Lab option;
+  why it was not taken is above (its plain form adds joint defects), so the overlap idea itself stays open.
+
 ## ADR-303 — The animation guide's rules carry their kind: hard, the owner's pick, or guidance (2026-11-29)
 
 - **Context:** the owner asked whether docs such as `ANIMATION.md` can lock agents out of ever finding or fixing a
@@ -9080,7 +9137,7 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
   an engine-level fix on film). Only `ANIMATION.md` is tagged; `COMBAT.md`, `STYLE.md` and `ARCHITECTURE.md` hold
   over 500 more "never / must / always" lines and are not sorted. Nothing in the game changes.
 
-## ADR-304 — The False Saint's chrome: the reveal driven by damage, polished chrome in the letters, weapon forms as keyed attachments (2026-11-29)
+## ADR-314 — The False Saint's chrome: the reveal driven by damage, polished chrome in the letters, weapon forms as keyed attachments (2026-11-29)
 
 - **Context:** the owner's v04 pack gained a chrome reveal sheet (five milestones: human, glimpse, reveal, exposed,
   frame), a weapon materialization sheet (the shotgun hand, the machine-gun arm, the shoulder launcher: rest, gather,
@@ -9172,7 +9229,7 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
   with the arm, off the torso's forward; new move timings for the forms: the handoff forbids it, and the windups (0.92
   – 1.7 s to the first release) leave room. The shield and blade studies (optional) are not built.
 
-## ADR-312 — The Nave of Glass: the False Saint's fight in a roofless cathedral, built on the foundry's systems (2026-11-29)
+## ADR-315 — The Nave of Glass: the False Saint's fight in a roofless cathedral, built on the foundry's systems (2026-11-29)
 
 - **Context.** The owner: the boss's stage should take far more collateral damage from his missiles and attacks; "suggest
   3 different stages ... where the missiles and attacks will create great looking destruction and make the stage fun
@@ -9215,3 +9272,360 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
 - **Not done.** Its own score, sounds (glass, the organ's chord), the living world's blocks (it reads the foundry's), a
   cost baseline row (the budget measures the default build), the `npm run perf` numbers for it, the default (waits on
   the owner's playtest).
+  an engine-level fix on film). Nothing in the game changes.
+- **Extended the same day (the owner: "do the same sorting for combat.md, style.md and architecture.md"):** each
+  of the three opens with how to read its own rules, and a fourth kind is named, **[contract]**: a cross-module
+  API, event name, payload or frame order, which any agent MAY change in one commit with the doc and every producer
+  and consumer. It is the untagged default of `ARCHITECTURE.md` (15 [hard] and 33 [owner] tags there; about 250
+  hard-worded lines stay ordinary contracts). `COMBAT.md`: 27 [hard], 3 [contract], 69 [owner]. `STYLE.md`: 28
+  [hard] (the house style for anything new is hard: only the owner reopens it), 9 [contract], 51 [owner]. A whole
+  section of one kind carries one *Kind:* line under its heading. A sentence that DESCRIBES today's behaviour ("he
+  never leaves the ring") is left untagged on purpose: it is not a rule against changing it. An [owner] tag with no
+  date found carries none; no date was invented.
+- **Stale lines found by checking every tagged default against `src/`, and corrected (26):** in `ARCHITECTURE.md`
+  the hero's default outfit (costume 11, `GAME_LOOK`), the run's free arm (`a`, not `e`) and sword carry (`g2`, not
+  `trail`), Tian Lei's look and print (`e` / `b`); in `STYLE.md` the hero's slash (the straight line), the
+  background rule's missing blackout exception (twice), three switches listed as "awaiting" that are picked
+  (`?oneRef`, `?halRef`, `?halRefMove`), Lu Wusheng's print (`a`, not `2`), the time rip (`strip`), Wen Yao's drawn
+  look (`h1`), ADR-197's looks (the defaults kept, 2026-11-25), and a v0.3 "never fill every cell" that contradicted
+  house-style rule 5; in `COMBAT.md` the blue glint (the small blue cross, `?blueTell=a`, in the prose and the tell
+  table), the counter of a blue flare blow (the wyrm's only: a duelist's parried blue blow starts the deathblow,
+  ADR-294, in three places) and the blade lock's perfect window (0.20 s); in `CLAUDE.md` the attack sounds (synth is
+  the default, `?sfx=new` the recordings) and ADR-197's "none picked yet".
+- **Known stale, not corrected** (each needs more than a line): STYLE's hero description block (it predates costume
+  11 and the dark blade; marked as history) and a garbled paragraph under the look-switch table; COMBAT's "One
+  design for every boss (ADR-113)" bullet (the red blaze and the duelists' red floor ring, superseded by the flare),
+  the sharp perfect parry's gold-mark details, and two "perfect within 0.08 s" lines about a bullet's return
+  (`bullets.js` has its own 0.05 / 0.08 s lead: not verified either way); ARCHITECTURE's Lab row listing
+  `ascLook` a / c / d without `e`.
+
+## ADR-300 — Slashes that follow the sword and never cover him; the slam's ring of letters; costume 11's fit (2026-11-29)
+
+**Context.** The owner played the light combo, the heavies and the charged cleave over several local builds
+(2026-11-29) and asked, in turn: the slashes "way too close to the sword and character ... a bit too short", "the
+slashes and the character should never overlap", the 4th thrust's and the heavy thrust's slash "next to the blade not
+in front", the 5th hit "3 lines is too much ... more subtle stronger looking", the heavies after a light "all look
+wrong", the charged slash not "behind the character", not off "facing down to the camera" or "behind the tower",
+Piercing Gale "awkardly stabbing the sky", the slam's "random big As" replaced, and for costume 11 the boots "up to
+gcd's knees", the left glove "a triangle", the head "a bobble head".
+
+**Decisions (slashFx.js SWEEP_NEW; `?slashSpace=old` the sweep of ADR-292 as it was).**
+- *His own frame:* every kept frame of the swing is carried by how far he has moved and turned since, and the swing's
+  speed is read the same way; a dashing attack (the cleave) is drawn once the dash stops. A dash laid its 2 - 3.6 m
+  into the cut: the cleave's line ran flat along the dash and began behind him, and the swing "ended" halfway down.
+- *Never over him (`_clear`):* on the screen, his body is the line from his feet through his chest to the top of his
+  head as posed (a lunge leans the head far past the feet), plus where the attack still carries him, with `body` +
+  `gap` m round it; checked under the camera as it is and as it will settle (the camera only slides). A line nearer is
+  moved across its way (to the nearer side) when that is short, else cut to the part past him where the sword went and
+  carried on outward. Whirling Tempest's cuts are only ever moved, whole.
+- *Placement by kind:* light cuts the screen sweep, read out past the point (0.5 / 0.85 / 1.2 of the blade), 1.4 - 2.9
+  m; thrusts a streak beside the blade, one line, not moved off him (the blade itself crosses him); the 5th light hit
+  and the heavy branches a `finisher` look (the heavy's colours, one 0.17 m line) on the screen line from where the
+  point began its cut to where it stopped (`_tipLine`; the sweep's speed-weighted way flattened arcs), never behind
+  him; Whirling Tempest's three cuts light-length; the charged cleave (`?cleaveLine=front`, the default) in the upright
+  plane 1.3 m before him at the cut's side-to-side and up-down angle with 60 % of its run forward, lifted off the floor.
+  Tried and set aside (each behind the switch): `chord`, laid across the screen through the cut's middle (facing the
+  camera it ran off the bottom of the picture); `tip`, the point's path moved aside (from the side it ended behind him).
+- *Piercing Gale (swings.js heavyThrust):* level at 6 degrees with `camLift` 14, as combo A's straight thrust.
+- *Horizon Cleave replaces Whirling Tempest (combat.js HEAVY[2], swings.js heavySweep; the owner, after the
+  straightened spin: "lets just replace this attack with some different slash attack"):* the heavy branches already
+  had a rising diagonal, a falling diagonal, a thrust and a slam; the new one is a wide LEVEL two-handed sweep: wound
+  back behind his right hip, driven by the hips across his front at chest height (the arms long at the middle), a step
+  in, finished wrapped to his left; the back near upright. Its line is the finisher's; a cut that ends behind him
+  (this sweep wraps from behind one side to behind the other) draws only the stretch of the point's path before him
+  (`_tipLine`). The turn (heavySpin) stays for the deathblow's spinning finish.
+- *Costume 11's wisp a fairy (presence.js PRESENCE.wisp; the owner: "make the wisp following around much smaller and
+  look like a ascii dot/fairy"):* 2 letters (a twinkling star, a dot beside it) and a 6-letter sparkle trail (were 11
+  and 14), flitting on its circle (three small wanders) and twinkling; `?wispLook=old` the clump.
+- *The hood and collar read (ref11.js REF11_COLLAR; the owner, with a concept guide: "Improve only the hood/neck
+  readability"):* the hood's inside a copy of its shell turned inside out in a faint charcoal (`pants` at 0.23: the
+  charcoal draws front faces, and drawn as is it greyed the whole hood); the neck roll raised into a collar to 1.562 m
+  on the chest (the head turns in it; the shirt-black face above leaves the dark gap), two fold lines on it and the
+  same charcoal where the top tier meets it and on its front over the chest (in the silver-grey `piping`, three, they
+  read as a white ladder down his throat). One mesh more: 127 of 127, 26,692 triangles. `?collar=0` as before.
+- *The hair under the hood (ref11.js REF11_HOOD_HAIR; the owner: "make the yellow hair not clip through the hood ...
+  his hair is barely visible right now too and hard to tell if its hair"):* measured in head space at rest, the body's
+  left lock stood 90 of its 150 tip points and 16 of 204 others outside the slimmer hood; the cap and fringe were
+  inside, a gold mass under the brow. The hood keeps only the body's cap and builds its own strands (shroud.js
+  buildHoodHair), all inside the front opening: five spiky ones from under the brow, two a side framing the face. Two
+  meshes fewer: 125, 26,110 triangles. `?hoodHair=old` as before.
+- *Whirling Tempest's pose (swings.js heavySpin; the owner: "something about the spin looks really unnatural ... make
+  it not look like hes breaking his back"):* measured per frame, the chest folded up to 18.5 degrees forward on the
+  hips (keys sx 0.2 - 0.32) over a 0.22 - 0.3 m crouch while twisted up to 24 degrees on them (sy -0.42) and leaning
+  into the turn (spinTurn). Now sx 0.07 - 0.1, sy a third smaller, the crouch 0.16 - 0.2 m, the hips turned a little
+  more, and the turn's drop and lean x 0.4 (the anim block's new `spinLean`; the light whirl keeps 1): the bend peaks
+  at about 6 degrees, the hips sit 13 cm higher at their lowest.
+- *The slam's impact (fx.js `slamShock`, SLAM_FX; `?slamFx=old` the crystals):* heat in the fire field printed as
+  steel: two rings racing out over the floor, eight crack rays, a short white-hot flash, the flurry's white-steel
+  letter dust. The 18 big 'A^V' sprites (up to 0.6 m) were also outside the house style.
+
+**Costume 11 (ADR-291).** Boots: the greave from 16 cm under the knee, no knee cop (`?boots=knee`). Glove: `fist2` (a
+knuckle row, a thumb standing off the front) with a dark band of the sleeve's cloth over the bracer's end, so the hand
+stands apart from the bright bracer at 3 - 4 letters across (`?glove=paddle|bright|fist|plate|curl|open`, `?gloveK=`);
+the open gauntlet's palm and fanned fingers tapered to a point. Head: a head item may carry its own `headScale`
+(model.js); the hood's is 1.0 (BODY.headScale 1.08 elsewhere) and its rings 0.88 over the skull, the cowl kept at its
+world size where the mantle and cloak meet it (`?headK=`, `?hoodK=`): the hood stood 0.32 m across on 0.52 m shoulders.
+
+**Consequences.** The whiff test (integ HEROPOLISH) holds light middles within 1.6 m of the blade's path (heavy 3.2)
+and counts lines over his body (0). Costume 11 costs 126 meshes, 26,488 triangles. Open: the hand's read at the game
+camera is the owner's call among the glove switches.
+
+## ADR-304 — The reach: no boss blow lands with its drawn striker short of the hero (`?reach=0|a|b`) (2026-11-29)
+
+- **Context:** the owner (2026-11-29): no boss blow may hit the hero while the drawn weapon, fist, foot or jaws are
+  visibly short of him. ADR-259's contact pass poses a blow on what it strikes when the striker comes within 0.16 m,
+  and its reach eases the drawn body 0.3 m in; it left "47 % of landed blows 10 cm+ short" and named two causes (a
+  string's later blows after a knockback, zones outreaching the limb). Measured again with a reach audit over every
+  boss, every move a fight brings, every beat and phase, three distances, the hero standing and blocking: the
+  duelists' median blow already met him (−0.03 to +0.03 m), but 1 - 19 % of each boss's blows landed more than
+  0.25 m short (worst 0.38 - 1.58 m), and the wyrm's median blow was 1.04 m short (77 % beyond 0.25 m, worst 9 m). A
+  third cause the earlier pass could not see: the contact pass read the MAIN blade for every blow (the Lord's
+  off-hand cuts and his staff's second blade, a swordsman's kicks), so it posed and reached with a blade that was
+  not striking. (ADR-300 was taken on `main` the same day by the hero's slashes; this is ADR-304.)
+- **Decision:** `?reach=a` (the draft's default; `0` as before; `b` = `a` and the wyrm, opt-in; the Lab's `reach`
+  row, live):
+  (1) `duelist.strikeSeg(beat)` names the striker the contact pass poses and reaches with (a kit's fist or foot as
+  before, a swordsman's lower leg or thigh for a kick or a knee, the Lord's off-hand saber and the nearer staff blade);
+  (2) move data mended per beat in `combat/reachTuning.js`, applied in place to each boss's move tables at load and
+  restored live (`registerReach`): 94 beats of eight duelists. 87 zones brought in to what the limb draws (the
+  zone's ideal distance comes in with it, so the close-in stands him where the blow lands), each giving back as
+  step-in what it took where the beat steps (85 step-ins: the beat's whole reach, the brain's string-reach test and
+  the pressure stay as authored; without that, saint `tunePace`'s phase-4 floor failed: fewer cues as strings broke
+  off), 6 dashes stopped further out (a hero inside the blade's arc). Found by a fitter on the audit's rows and kept
+  only where the beat came under the bar or improved 10 cm or more. The brief's order (step-in, then knockback, then
+  the zone) was followed per beat: no knockback needed changing; most gaps were a zone whose ideal stood the hero
+  beyond the drawn limb, which no step-in fixes. Kept as authored though short: Xin Yi's Close Iron (closer, his gun
+  arm bent off the shot line: woke `line`), the Saint's Thurible and Requiem (his phase 4 asked too few cues) and Wen
+  Yao's snap jab and knee (no step: trimmed, they whiffed from his AI's band: fox `timing`). The headless suites run
+  with the reach off (as ADR-259's contact pass), the audit and its bars switch it on; with it on, CI's first runs moved
+  two pace bands' longest gap (Shen Hui P3 3.77 - 3.90 s against 3.7, Tian Lei F2 4.73 against 3.8), the motion audit's
+  slides (Shen Hui 16 → 18, Anselm 31 → 35) and two scripted exchanges (saint, duel): listed for the owner's pick;
+  (3) the wyrm, `?reach=b` (`dragon/tuningReach.js`): bite, claw, charge and tail spheres the drawn part's size, its
+  rake's arc aimed at the hero and steered through the strike (≤ 1.6 model units), its tail hitting only with its
+  drawn links. Opt-in: its AI still throws some attacks from where the drawn part cannot reach (integ `timing`: ~500
+  first hits missed with it on);
+  (4) the bar in `npm test` (each suite's `reachbar`, integ's `wyrmreachbar` holding `b` to its totals;
+  `REACH_SUITES` walks the level registry): no melee blow more than 0.25 m short but the listed open ones
+  (`REACH_OPEN`, shrink-only), the median under 0.1 m.
+- **Consequences:** blows over 0.25 m short, before → after: Shen Hui 2 → 1 %, the Lord 5 → 2 %, Tian Lei 11 → 0 %,
+  Wen Yao 13 → 7 %, Xin Yi 1 → 1 %, Halcyon 3 → 3 %, Bai Wuji 10 → 2 %, the False Saint 19 → 9 %, Lu Wusheng 15 %
+  (his draws: a pose question); the wyrm with `b` 77 → 34 % (median 1.04 → 0.01 m), and it lands fewer blows where
+  its AI throws them (279 → 181 met in the audit). Open, with reasons: Lu Wusheng's draws (no frame of the cut on the
+  hero, ADR-144), the Lord's wide arcs and short limbs with the bodies touching (poses: the motion pass), the kept
+  blows above, the wyrm's tail, wings and far rakes (its AI bands reach past its drawn reach). The balance on the bench's mortal bots (four fights a boss a setting:
+  noisy): fight lengths within 5 % but the Lord's (92 → 72 s); damage taken a minute within 10 % but Shen Hui −19 %,
+  the Lord −16 %, Wen Yao −13 %, Tian Lei +12 %. COMBAT.md "The reach".
+  - **Rejected:** a smaller body for the wyrm's hits (0.25 m, the hero's drawn torso, instead of his 0.45 m cylinder):
+    a fifth of its hits gone, its claws no closer. Lu Wusheng's draws with their dash stopped further out: worse.
+    Zones trimmed where the bodies already touch: no gain, reverted. The forearm as a bare-handed boss's striker in
+    the contact pass (it changed Xin Yi's gun lean: the fist, as before).
+
+## ADR-309 — Costume 11's cloth as shaded surfaces: a material's own `shade`, an outfit's own part lines, folds broad enough to read (2026-11-29)
+
+**Context.** Over five rounds on local builds, each with a reference sheet, the owner asked of costume 11: the side
+run's "arms look really fat, and the cape upper back area looks off" ("FITTED MANTLE"); then "the current arms and legs
+look skin-tight, and the cloak has become too narrow" (three cloth-depth sheets); then "Correct the silhouette and cloth
+shading rather than simply increasing thickness ... Reduce the thin bright outlines that make the outfit look like
+wireframe. Make cloth readable through shaded surfaces: charcoal fabric, dark fold valleys, and broad muted-gray ridge
+highlights. Inspect geometry and material/ASCII shading separately" ("SILHOUETTE & CLOTH TARGET"); then "make the
+color overall from gray to more darker black"; then a clean chest, "one diamond clasp" on the centre of the upper
+chest and upper arms that "aren't flat pitch black" ("CLOAK & CLASP MATERIAL").
+
+Inspected apart (the Lab's solid, source and lines views), the wireframe had three causes in the shading and two in
+the shape. Shading: a hero-art cloth's fill is its colour x (0.2 + 0.95 x the key light from the camera's upper
+left), so every side the key does not reach prints black; a fold field only darkens its shadow side, nothing lights a
+ridge; and each fold, pleat and layer edge draws a line 2 - 4 x brighter than the letters under it. Shape: the hood
+was one smooth cone from a cowl on the shoulders to its tip, and the cloak hung in fifteen 11 cm pleats, each narrower
+than one of his letters at the game camera (0.115 m), so no fold could print there.
+
+**Decisions.**
+- *A material's own `shade` [flat, key, ridge]* (`materials.js` `uArtShade`, `HERO_INK` / `tintHero`; default
+  [0, 1, 0], so no other material, outfit or boss changes): flat light added to the fill's, the key light's share,
+  and a fold field's lit side lifted (all of it below 0.08, none from 0.42 up). The existing `sub` stays the valley.
+  A fold is then three tones on every side of him: ridge, plane, valley.
+- *An outfit's own part lines* (`model.js` `partsHero`, a look's `parts`, written by `player.js` after every build):
+  on the PLAYER's part tables only (`U.uSelfPart*`), which no boss reads for a cloth part and every build of his rig
+  rewrites from `HERO_INK`. Costume 11 dims its cloth's lines to the tone of its lit letters (gain 0.5 → 0.12); the
+  silhouette's rim, silver, the inlays, the hair and the blade keep theirs.
+- *The numbers keep the lit side where it was.* A first pass that simply lit the cloth read too bright (the owner
+  later: "from gray to more darker black"). At `REF11_SHADE` a lit ridge is about 1.4 x the old lit cloth and a lit
+  plane 0.85 x; `REF11_DARK` then scales the cloth's own colours (levels 1, 0.8, 0.62, 0.46 behind `?dark=0..3`; the
+  hem and the dusk step by half as much, so the cloak still pales toward its hem). The owner named no level: 2 is what
+  they played and shipped.
+- *Folds broad enough to read, shaded along the mesh.* The cloak's folds are 0.2 m at the hem (`sheet.js` `foldW`;
+  0.11 before) with a broader lit side (`foldMid`); the sleeves' and trousers' are a helix of flat rises to an edge
+  with a tuck under it (`drapeTube`: diagonal and angular, where rings of round rolls read as stacked tyres); the
+  hood's gathered folds each run along a row of its mesh. A first hood whose folds crossed the rows shaded as dark
+  spots: a fold narrower than a mesh row has no vertex in its valley.
+- *The hood on its own rings:* tucked in at the neck inside the mantle's top (head and shoulders two shapes), the brow
+  7 cm before the skull, narrower across the crown (an arch from the front, as high as before: the owner had the
+  crown lowered in ADR-300's pass), three folds gathered up the back.
+- *The cloak flares from the hips:* its lower half is held out from the upper's line (`inMax` below zero), so the
+  upper back stays fitted and the hem is wide; wider side sheets also took the cloth out of his thighs (it was in
+  his body on 2.5 % of the test's frames, now 1.7 %).
+- *The front:* one diamond clasp on the centre of the upper chest (`REF11_CLASP`), the mantle's two edges closing to
+  it and parting below; its crystal in the white inlays' cloth, lifted by that cloth's `shade` ridge on the crystal
+  alone (the trousers' inlays carry a fold shade just under a line and stay as they were): no new material, the
+  outfit is at its 21. The chest's inlay lines go. The sleeves return to the cloak's cloth with their plane lifted:
+  in the tunic's cloth they shared the face's shadow, and darkened with it they printed no letters.
+- *Switches:* `?fit=old` the outfit as on main before this ADR, `?front=0` the front before the clasp pass,
+  `?dark=0..3`.
+
+**Consequences.**
+- Costume 11 is 416 triangles and 1 mesh lighter (25,694 / 124); the shader gains one uniform and two multiplies
+  per hero-art fragment.
+- Not matched to the sheets, and why: the cloak ends at mid-calf (an ankle-length one goes under the grass in rolls;
+  the test's bound is 6 frames and it is at 5); the mantle has two plain tiers (the sheets draw three ruffled ones);
+  lavender only near the hem (the hem's palette was to be kept); at the 36 m camera the clasp is under one letter cell,
+  a pale letter that can shimmer, and it has no bloom (the art pass lets only a saturated colour past its white, the
+  blade's and the gems'). A halo would need a small light of its own.
+- A geometry without a fold field reads 0, a ridge all over, on a material that has a `shade` ridge: plain cloth on
+  such a material carries a field of about 0.44.
+- For captures: "gameplay scale" is the 36 m camera (24 - 54) at 1440p, where he is about 16 letters tall. The first
+  two rounds' sheets were shot at 14 m, the phone's closest zoom and the pass's transition look; the owner was told.
+
+## ADR-308 — The guard keeps his feet; the roll's blade keeps its line and rises with the hand (`?guardFeet`, `?rollRise`) (2026-11-30)
+
+- **Context:** the owner rated 22 clips of today's moves on 2026-11-30 (the move sheet, `scripts/moves/`). The guard:
+  "its legs seem to move too much unncessary and looks unnatural". The dodge: the roll is good, but "from roll to
+  combat pose ... the sword motion from roll to getup doesn't follow accurately". Measured on the sheets (main,
+  standing, side on, the Ash Disciple 5 m off): each foot travels 1.27 m over a guard raised, held 1 s and let down;
+  the blade's point whips ~22 m/s at 0.37 - 0.42 s and again ~19 m/s at 0.62 - 0.83 s.
+- **Causes:** (1) the fight hold (ADR-275's middle guard) stands the right foot ahead and `REF_GUARD.feet` the left:
+  every guard swapped the feet in two steps and swapped them back in two more. (2) The foot planner's wanted feet
+  lived in one module array (`FEET_WANT`) every `HeroAnimator` wrote, the hero's, each duelist's and Wen Yao's copies:
+  a walking-clip switch (`play()`) seeded its cross-fade from whichever figure ran last, so the first frame wanted the
+  rear foot 8 cm off and turned 0.26 rad, past the planner's 0.1 re-plant line, and it stepped (5 cm up and down in
+  place at every guard in and out, under any `?guardFeet`). (3) The roll's last turn keys (0.32 -> 0.42 s) flip the
+  blade, held in body axes, from out ahead of him to trailing back-down for the slide while the body's pitch spins
+  140° (13° a frame against the spine), and the stance after the roll eases the blade alone over 0.24 s
+  (`swordFromEntry(..., LOCO_SETTLE, false)`, the shortest way in azimuth: round his right side) while the hand
+  arrives with the 0.12 s cross-fade: the steel swings ~160° round a fist that has stopped.
+- **Decision:** `src/entities/player/settle.js`, two switches (the Lab's `gFeet` and `rise` rows); the defaults are
+  the owner's picks from the films (2026-11-30): **`guardFeet=a`** and **`rollRise=b`**; `today` keeps each as before:
+  - `?guardFeet=a`: the guard's feet are the stance he stands in (the hold's in a fight, the stand's at ease, blended by
+    the fight weight), the hips keep that stance's turn and the chest the guard's (`spY` takes the difference), the
+    crouch, the knees out and the lean make the brace. 0 steps; the feet move 0 cm standing. `b`: as `a`, and the rear
+    foot braces back 14 cm and out 3 cm (one short step in, one out). Not the cross ward (`?guard=ward`).
+  - `?rollRise=a`: from 0.24 s the roll's own blade keys hand over (by 0.32 s) to a line held in his upright frame,
+    eased from the keys' direction at 0.30 s onto the landing line by 0.46 s (the point on the grass ahead at his
+    right, the slide's scrape on it); the flat comes up with it. The get-up out of the roll then carries the sword hand
+    with the blade over the same 0.28 s (`swordFromEntry(..., ROLL_RISE_SETTLE, true)`), a short lift into the hold.
+    `b`: the same, the line out to his right, low. The launch and the ball (0 - 0.24 s) are today's.
+  - The planner's wanted feet are per animator (`this.feetWant`), unconditionally: a plain defect, not a look.
+- **Measured (the move sheet, the same staging):** guard `a` right foot 0.00 m, left 0.00 m (was 1.27 / 1.28);
+  `b` 0.00 / 0.38 m (the rear foot's brace in and out). Dodge `a`: the point peaks 12.7 m/s at the end of the turn (was 23), the blade turns ≤ 7° a frame
+  (was 22), the get-up ≤ 4.7° a frame (was 17) with the hand moving alongside (up to 3 m/s; it was still);
+  `b` the get-up ≤ 7° a frame.
+- **Not changed:** the guard's upper body, its timing and the tap's parry; the roll's launch, ball, timing, feet and
+  slide; the backstep; every other clip (the per-animator wanted feet only removes the false step).
+- **The owner's pick (2026-11-30, from the films `guard-a/b-vs-today`, `dodge-a-vs-b`):** "lets do guard a and dodge b".
+  `guardFeet=b` (the brace step) and `rollRise=a` (the point ahead) stay as switches.
+- **Tests:** heroref's guard asserts the braced stance's spread (≥ 0.6 m) only with `guardFeet=today`; with the stance
+  kept it reads the stand's 0.58 m and the hold's 0.56 m (≥ 0.5). integ `pressure` replays its seeded fights with both
+  switches at `today`, as it pins the flurry's figure: the new defaults step his feet less and scrape the grass
+  elsewhere, both draw Math.random, and seed 1337's phase 1 ran another way (a 5.99 s gap for 4.07, the same director).
+  integ `breach` pins them the same way, as it pins the flurry's tempo (on CI its seeded fight left the hero 34.8 m
+  out at the reset, 30.55 the bound; pinned, 25.6).
+
+## ADR-310 — The site's headers, the release page's policy and the build's notices (2026-11-29)
+
+- **Context:** the owner plans to sell the game and asked for a security review. The game's own code held up (no
+  dynamic HTML, no `eval`, stored values checked on read, no secret in the repository or its history), but the site
+  around it sent no security header: any site could frame the game or fetch its files from a page, and the page
+  had no Content-Security-Policy. The minified bundle dropped three.js's MIT notice (the licence asks that it travel
+  with every copy) and said nowhere whose the game is.
+- **Decision:**
+  - **Headers** (`vercel.json`, every path): `frame-ancestors 'self'` and `X-Frame-Options: SAMEORIGIN` (no
+    other site shows the game in a frame), `Access-Control-Allow-Origin` the site itself and
+    `Cross-Origin-Resource-Policy: same-origin` (no other site's page reads or embeds its files),
+    `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Cross-Origin-Opener-Policy`, and a
+    `Permissions-Policy` that turns off what the game never uses (camera, microphone, location, payment, USB ...;
+    fullscreen and gamepads stay on).
+  - **The page's policy** (`scripts/page.mjs`, a `<meta>` the build writes): `default-src 'self'`; scripts only
+    from the site and the page's own inline scripts, each allowed by its SHA-256 (no `'unsafe-inline'`, no
+    `'unsafe-eval'`); connections only to the site; fonts only from Google Fonts; no plugins, no `<base>`, no forms.
+    It is a `<meta>` because the hashes exist only after the bundle is built; `frame-ancestors` cannot be a
+    `<meta>`, so it is a header. Only the built page carries it: the dev page stays as it was.
+  - **The rules this sets:** no inline handler in `index.html` (the fonts' stylesheet is now added by a script, its
+    `onload` / `onerror` set as properties), no `eval` / `new Function` in `src/`, and a new outside host is
+    named in `POLICY`. The build fails rather than write a page that would not start (an inline handler, a missing
+    marker, a script a browser would end elsewhere).
+  - **Notices:** a copyright notice as a comment under the doctype and as the bundle's banner (`/*! ... */`, kept
+    by the minifier; with the commit on Vercel), its rights line read from `LICENSE`; `dist/LICENSE.txt` and
+    `dist/THIRD-PARTY-NOTICES.txt` (three.js's MIT text, the fonts, the audio credits) beside the page.
+    `LICENSE` names the whole game (code, art, writing, characters, levels), forbids re-hosting, embedding and
+    training on it, and leaves third-party work under its own licences.
+  - **CI:** `actions/checkout` and `actions/setup-node` pinned to a commit (a tag can be moved), and
+    `persist-credentials: false` (the token is not left in `.git/config` for `npm ci`'s install scripts).
+  - **The site lock** (`scripts/sitelock.mjs`, the owner's pick): the bundle opens with a check of the page's
+    host. Allowed: `package.json`'s `homepage`, `SITES` (a host added by hand: a domain of the owner's,
+    itch.io's `html-classic.itch.zone`), this project's addresses on Vercel (read from Vercel's build environment:
+    the deployment, its branch, and every `<project>...-<scope>.vercel.app`), localhost, `*.localhost`, private
+    network addresses, and `file:`. Anywhere else the page is cleared for one line with the real address and the
+    bundle throws before any of the game runs. It stops the common theft (a portal re-hosting the built file); a
+    copier who edits the file removes it.
+  - **The store build** (`npm run build:store`, `--store` or `GCD_STORE=1`; the owner's pick: a switch now, on
+    when the game is sold): `STORE_BUILD` (`src/core/build.js`) is true in that bundle only. The Lab is swapped
+    for `src/dev/labStub.js` by an esbuild plugin, so the Lab, the training panel and what only they import are
+    not in the file; `?tech=` is not read; `main.js` sets none of its `window.__*` dev aids. The build fails if
+    the Lab is still in a store bundle. The live site's build is unchanged.
+  - `tests/pagecheck.mjs` (in `npm test`) assembles the page from the real `index.html` with a stand-in bundle
+    and holds the policy, the notice, the headers, the lock (hosts allowed and refused, the script run against
+    both) and the store build's switches (the stand-in has every member the game reads of the Lab; every
+    `window.__*` set in `src/` checks `STORE_BUILD`). CI builds both builds.
+- **Consequences:** a page on another site can no longer frame the game or pull its files into itself; a script that
+  reaches the page by any road other than the build does not run. Vercel's preview toolbar (`vercel.live`) is not
+  on the policy's list and stays off on previews. A pinned action gets no fixes by itself: update the pin by hand
+  (the comment in `ci.yml` says how).
+  - **Not decided here (the owner's calls):** the repository's visibility (public today: the plan first, since CI
+    is free only while public and a private repo's protected main and auto-merge need a paid plan); when the live
+    site becomes the store build; self-hosted fonts; a legal name in the copyright line.
+  - **Rejected:** `script-src 'unsafe-inline'` (simpler, no hashes, but it allows any injected inline script);
+    the policy as a header (it would need the hashes before the build); obfuscating the bundle (it costs frame time,
+    and it only slows a copier down).
+## ADR-311 — The duelists' free wrist: Shen Hui's and Varr Nihil's loose hand on a wrist joint (`?freeWrist=0|a|b`) (2026-11-30)
+
+- **Context:** the owner rated the move sheet's clips (2026-11-30): Shen Hui's Plum Thrust and his walk, and Varr
+  Nihil's Starless Lunge, good but for one thing: "the left hand anatomy is wrong and clipping through the chest".
+  Measured on the rig (the hand's vertices against the ribs' outline the arm solver uses, `TORSO_R`, every frame of
+  every move of the four sword duelists; and close renders of the plain geometry from six sides):
+  (1) **No wrist.** Their loose free hand (`heroGeo.js looseHand`) was built on the FOREARM joint, so it only ever
+  continued the forearm's line. The hero's hand hangs on `arms.L.wrist` and `_wristL` turns it; every duelist's
+  animator skipped that (`opts.freeHand` is the hero's), and Shen Hui's, the Lord's and Lu Wusheng's gear hung the
+  hand on the forearm anyway. Raised behind the head at the thrust (both bosses' lunges key the same free hand,
+  `lH ≈ [0.2, 0, −0.3]`) it was a flat paddle standing straight off a vertical forearm.
+  (2) **The walk's straight path past the shoulder.** Slowing from a run, `duelLoco` lerped the free hand from the
+  run's swing (by the hip) to the guard's (over the head) in a straight line that passed 0.18 m from the shoulder,
+  where the arm folds to its limit (`ARM_NEAR`): 92 % of the hand's vertices went 6.6 cm into his left flank, and the
+  next frame the hand flipped over the shoulder to his face, 0.36 m in one frame (the move sheet's walk: the left
+  elbow's 37 cm spike). The arm solver's keep-out holds only the wrist POINT out of the ribs, so fingers aimed at
+  the body went in. Outside the walk Shen Hui's hand never entered his ribs; the Lord's barely (≤ 6 cm on 4 of his
+  ~50 moves). (ADR-309 and ADR-310 were taken meanwhile, by costume 11's cloth on `main` and an open PR: this is
+  ADR-311.)
+- **Decision:** `?freeWrist` (`duelist/freeWrist.js`, the Lab's LOOKS row; awaiting the owner's pick, so `0` draws
+  until then), for Shen Hui and Varr Nihil (their kit's `animOpts.freeWrist`):
+  - their gear hangs the loose hand on `arms.L.wrist` (`hangFreeHand`; Shen Hui's bare-wrist cuff stays on the
+    forearm as its own mesh, made on a private random stream so the seeded suites roll as before);
+  - `HeroAnimator` `opts.freeWrist` (a function, read live; never with `freeHand`): `_bossWrist` writes the fingers'
+    way into the pose's `lD` (no palm twist) and turns the wrist with the hero's `_wristL` (its range and spring).
+    `a`: the fingertips (`BOSS_TIP` 0.11 m past the wrist) kept `BOSS_CLEAR` 0.02 m outside the ribs' outline from
+    just above the shoulder to 0.7 m below it (the hips too); otherwise the forearm's line, as before. `b`: `a`, and
+    a raised forearm cocks the hand toward the foe (`BOSS_AIM` ahead and a little up, by how far the forearm points
+    up: the jian's sword-finger hand over the head, the Lord's casting hand); a level or hanging forearm keeps its line;
+  - with either, `duelLoco` takes the walking free arm round the shoulder (`arcHand`: a curve on the directions out
+    of the shoulder bowed out to his left and ahead, never nearer than 0.36 m mid-way) at an arm's pace
+    (`freeArmK`: its blend changes ≤ 2.5 / s; a run starts in a few frames and the arc alone crossed 0.59 m in one);
+  - `0`: the hand rigid on the forearm and the straight path, exactly as before.
+- **Consequences:** Shen Hui's walk: hand-in-body frames 12 → 0, the largest wrist jump 0.36 → 0.11 m a frame (the
+  run's own arm swing), the elbow's 0.40 → 0.08 m. The Plum Thrust and the Lunge keep every key, the timing and the
+  arm; with `b` only the raised hand's wrist bends. The default suites build the same objects on the main stream.
+  Lu Wusheng (the grove) and Xin Yi (code) were measured too and left as they are: Lu Wusheng's hand enters his hip
+  5 - 7 cm on many moves where it grips the scabbard, Xin Yi's mostly where it rests behind his back (his stance);
+  neither was named. Films: the move sheet's before / after (`--base`, `--query freeWrist=b`) of the three moves,
+  close renders of the hand from four sides at the key frames.
+  - **Open:** in the Plum Thrust and the Lunge no hand vertex enters the ribs on any frame; at the coil the free
+    forearm lies level across the front of the chest (the hand 0.42 m ahead of it), drawn over the chest from the
+    game camera. If that is the "clipping" the owner saw there, it is the pose (`COIL.lH`), not this switch.
+  - **Not tried:** the palm's turn (`lN`), a sword-finger hand shape (a new mesh: the owner's call), the hand on
+    the other duelists.

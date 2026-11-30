@@ -1,6 +1,7 @@
 import { P, N, v3, to3, dirLerp, loco, turnTwist } from '../../player/anim.js';
 import { DIM } from '../../player/model.js';
 import { clamp, lerp, smoothstep, TAU } from '../../../core/math.js';
+import { overlapOn, BOSS_OVERLAP } from './bossMotion.js';
 
 // A duelist's own animation on the hero's skeleton and animator (anim.js HeroAnimator with a
 // per-instance pose table: { loco, duel }). Nothing here mirrors the hero: each duelist has a guard
@@ -47,6 +48,12 @@ const VEC = { rH: P.rH, rP: P.rP, lH: P.lH, lP: P.lP, swF: P.swF, rK: P.rK, lK: 
 /** The blade-driven arms' channels (not pose channels: evalClip applies them; their guard values). */
 const ARM = { arm: 0, ext: 0.75, lead: 0, larm: 0, lext: 0.75, llead: 0 };
 const FEET = new Set(['rF', 'lF']);
+// THE OVERLAP (ADR-302, `?bossMotion=b`): a clip's keys set every field at one time, so the hips, the chest, the
+// arms and the head reached each pose together, the stiff look of a body that starts and stops as one piece. With
+// the option each group is read off the clip a little earlier or later (BOSS_OVERLAP): the hips lead, the chest
+// follows, the striking arm and the blade keep the clip's own clock (the impact frame is unchanged), the head and the
+// free hand trail. The feet, the knees and the body's height stay on the clip's clock (the ground does not move).
+const OVERLAP_GROUP = { yaw: 'hip', pitch: 'hip', roll: 'hip', hip: 'hip', hipZ: 'hip', hipX: 'hip', spX: 'chest', spY: 'chest', spZ: 'chest', hdX: 'head', hdY: 'head', hdZ: 'head', lH: 'free', lP: 'free' };
 // what a beat owns (completeBeat): everything but the blades' directions, which carry from cut to cut
 const BEAT_FIELDS = [...Object.keys(SCALAR), ...Object.keys(VEC), 'arm', 'larm'];
 const LEGS = [P.rF, P.rF + 1, P.rF + 2, P.lF, P.lF + 1, P.lF + 2, P.rK, P.rK + 1, P.rK + 2, P.lK, P.lK + 1, P.lK + 2, P.footFlat, P.rFy, P.lFy, P.rFf, P.lFf,
@@ -139,6 +146,54 @@ function offArm(p, w, ext, lead, az, el) {
   to3(p, P.lP, lerp(0.85, 0.35, e), lerp(-0.4, -0.95, e), lerp(-0.3, -0.4, e), w);
   const tw = clamp(az, -2.2, 2.3);
   p[P.spY] += tw * 0.1 * w;
+}
+
+/**
+ * The free hand (lH: its offset from the shoulder, body axes) from where the pose has it toward (x, y, z) by `k`,
+ * round the shoulder (ADR-311): the way is a curve on the directions out of the shoulder, bowed through ARC_VIA
+ * (out to his left and ahead), its length eased between the ends but never nearer the shoulder than ARC_MIN
+ * mid-way. A straight lerp from a hand over the head to one by the hip passed ~0.18 m from the shoulder, where
+ * the arm folds to its limit and the elbow flips: the hand went into the flank and then over to the face.
+ */
+const ARC_VIA = [0.6, 0, 0.8], ARC_MIN = 0.36;
+/** 1/s: the most the free arm's run blend changes in a second (its way from the guard to the swing takes >= 0.4 s). */
+const ARC_RATE = 2.5;
+/** The free arm's run blend, eased toward `k` at ARC_RATE on the animator's clock (A.time; a second evaluation in
+ *  the same frame reads the same value; a jump of the clock or a first call takes `k` as it is). */
+function freeArmK(A, k) {
+  let S = A.freeArm;
+  if (!S) S = A.freeArm = { k, t: A.time };
+  const dt = A.time - S.t;
+  if (dt === 0) return S.k;
+  S.t = A.time;
+  if (!(dt > 0) || dt > 0.25 || !Number.isFinite(S.k)) S.k = k;
+  else S.k += clamp(k - S.k, -ARC_RATE * dt, ARC_RATE * dt);
+  return S.k;
+}
+function arcHand(p, x, y, z, k) {
+  if (!(k > 1e-4)) return;
+  if (k >= 0.9999) {
+    v3(p, P.lH, x, y, z);
+    return;
+  }
+  const ax = p[P.lH], ay = p[P.lH + 1], az = p[P.lH + 2];
+  const la = Math.hypot(ax, ay, az), lb = Math.hypot(x, y, z);
+  if (!(la > 1e-3) || !(lb > 1e-3)) {
+    to3(p, P.lH, x, y, z, k);
+    return;
+  }
+  const a0 = (1 - k) * (1 - k), a1 = 2 * k * (1 - k), a2 = k * k;
+  let ux = (a0 * ax) / la + a1 * ARC_VIA[0] + (a2 * x) / lb;
+  let uy = (a0 * ay) / la + a1 * ARC_VIA[1] + (a2 * y) / lb;
+  let uz = (a0 * az) / la + a1 * ARC_VIA[2] + (a2 * z) / lb;
+  const ul = Math.hypot(ux, uy, uz);
+  if (!(ul > 1e-4)) {
+    to3(p, P.lH, x, y, z, k);
+    return;
+  }
+  let L = lerp(la, lb, k);
+  L += Math.max(0, ARC_MIN - L) * 4 * k * (1 - k);
+  v3(p, P.lH, (ux / ul) * L, (uy / ul) * L, (uz / ul) * L);
 }
 
 const T_LIM = 2.2; // the steepest tangent (× the segment's own slope) a cubic takes without overshooting
@@ -260,9 +315,18 @@ export function createDuelPoses(GUARD, opt = {}) {
       const o = A.off;
       if (o) setOff(A, lerp(o.az, -RUN.blade[0], k), lerp(o.el, RUN.blade[1], k));
     } else {
-      // the free arm: it comes down to swing with the stride at a run
-      to3(p, P.lH, SCR[P.lH], SCR[P.lH + 1], SCR[P.lH + 2], k);
-      to3(p, P.lP, SCR[P.lP], SCR[P.lP + 1], SCR[P.lP + 2], k);
+      // the free arm: it comes down to swing with the stride at a run (with the free wrist, ADR-311: round the
+      // shoulder, not in a straight line past it: Shen Hui's raised guard hand went through his flank and over to
+      // his face in one frame, 0.36 m, as he slowed from a run)
+      // … and at a pace an arm swings: a run starts in a few frames, and the hand crossed half its way in one)
+      if (A.freeWrist && A.freeWrist() !== '0') {
+        const ka = freeArmK(A, k);
+        arcHand(p, SCR[P.lH], SCR[P.lH + 1], SCR[P.lH + 2], ka);
+        to3(p, P.lP, SCR[P.lP], SCR[P.lP + 1], SCR[P.lP + 2], ka);
+      } else {
+        to3(p, P.lH, SCR[P.lH], SCR[P.lH + 1], SCR[P.lH + 2], k);
+        to3(p, P.lP, SCR[P.lP], SCR[P.lP + 1], SCR[P.lP + 2], k);
+      }
     }
     raiseWard(p, A);
     turnTwist(p, A);
@@ -335,7 +399,7 @@ export function createDuelPoses(GUARD, opt = {}) {
       }
       const dim = f in VEC ? 3 : f === 'sw' || f === 'lsw' ? 2 : 0;
       const { MI, MO } = tangents(T, V, E, dim);
-      tracks.push({ f, T, V, E, MI, MO, vec: f in VEC, sw: f === 'sw', lsw: f === 'lsw', arm: f in ARM, ch: f in VEC ? VEC[f] : SCALAR[f] });
+      tracks.push({ f, grp: OVERLAP_GROUP[f] ?? null, T, V, E, MI, MO, vec: f in VEC, sw: f === 'sw', lsw: f === 'lsw', arm: f in ARM, ch: f in VEC ? VEC[f] : SCALAR[f] });
     }
     return { tracks, dur, kit: api };
   }
@@ -375,7 +439,12 @@ export function createDuelPoses(GUARD, opt = {}) {
       jolt(p, A);
       return;
     }
+    // (the overlap: a group read off the clip earlier (+) or later (-), within the clip; a two-handed grip keeps
+    // the free hand on the clip's clock)
+    const ov = overlapOn() && clip.dur > 0.2;
+    const t0 = t;
     for (const tr of clip.tracks) {
+      t = ov && tr.grp ? clamp(t0 + BOSS_OVERLAP[tr.grp], 0, clip.dur) : t0;
       const T = tr.T, n = T.length;
       let i = 1;
       while (i < n && t > T[i]) i++;

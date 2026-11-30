@@ -22,7 +22,7 @@ import { setFormsSwitch, formsOn, formsFrame, formPoint, formsReset } from './fo
 // every frame it writes his part inks (a few Vector4 sets: the tables are shared by every boss rig on the
 // page), the sensors' glow, and mirrors the free hand the animator picked. No allocation.
 
-//   ?fsMetal=c|b|a|0  his frame in polished chrome (ADR-304; a reload): c (the default proposal) a mirror of hard
+//   ?fsMetal=c|b|a|0  his frame in polished chrome (ADR-314; a reload): c (the default proposal) a mirror of hard
 //                   black and near-white bands in cool steel, b the same in neutral silver, a the first pass (one
 //                   dark band, silver, a narrow streak), 0 the matte titanium he shipped with
 //   ?fsReveal=a|0   the reveal driven by damage in the reference's order (a: shell.js APPROACH, the pieces
@@ -74,7 +74,7 @@ export function tintSaint(M) {
     u.uInk?.value.setRGB(...G[0]);
     u.uEmissive?.value.setRGB(...G[1]);
   }
-  // the frame's polished chrome (ADR-304): [k, brightness, tilt, highlight width] per material
+  // the frame's polished chrome (ADR-314): [k, brightness, tilt, highlight width] per material
   if (fsChromeOn()) {
     const opt = fsLook('fsMetal'), mirror = opt === 'b' || opt === 'c';
     for (const k in A.chrome) {
@@ -142,7 +142,7 @@ function reveal(d, D, sh, all) {
   D.handsDirty = true;
 }
 
-// ---------------------------------------------------------------- the falling pieces (ADR-304)
+// ---------------------------------------------------------------- the falling pieces (ADR-314)
 /** A piece of the disguise that goes falls off him: out from his body and up, spinning, down under gravity,
  *  shrinking out at its end (the house's letters: it keeps his materials). A change's pieces (`big`) go
  *  farther and longer. At most `max` at once (the rest simply go). No Math.random (a fixed hash per shard). */
@@ -581,7 +581,7 @@ export function handPoint(d, side, out) {
   return out.set(p.x + Math.cos(y) * 0.3 * s, p.y + 1.0, p.z - Math.sin(y) * 0.3 * s);
 }
 
-/** Where a shot or an effect leaves from (ADR-304): a weapon form's muzzle while it is out (the shotgun's bores,
+/** Where a shot or an effect leaves from (ADR-314): a weapon form's muzzle while it is out (the shotgun's bores,
  *  the palm cores, the gun arm's or the module's muzzle, the launcher's or the cannon's mouth: forms.js formPoint),
  *  else partPoint. */
 export function drawPoint(d, name, out) {

@@ -27,6 +27,10 @@ Not every "never" in this guide weighs the same. Before you let a line stop you,
   notes. They are starting points. When a measurement or a film says otherwise, the film wins: say which
   line you set aside and why.
 
+`COMBAT.md`, `STYLE.md` and `ARCHITECTURE.md` are sorted the same way, each with its own opening section,
+and add a fourth kind: **[contract]**, a cross-module API, event name or payload. A contract is yours to
+change, in one commit that updates the doc and every producer and consumer.
+
 **When a rule blocks a fix you believe in,** do not drop the fix and do not quietly work round the rule.
 Measure the problem, build the fix as an option behind a switch, film it before | after at the game camera,
 and tell the owner which rule it bends. A [hard] rule you raise; the other two kinds you may challenge.
@@ -148,13 +152,66 @@ snaps. Check your reading against their eye early, with a film of what you think
 
 **Diagnoses on file** (findings that outlived the attempt they came from; re-measure before you rely on one):
 
+- *The hero's guard and his roll's get-up* (2026-11-30, ADR-308, measured with the move sheet). **The guard swapped
+  his feet:** the fight hold stands the right foot ahead, the braced guard's `REF_GUARD.feet` the left, so every guard
+  raised and let down walked each foot ~0.6 m and back (1.27 m a foot over one guard). **The foot planner's wanted feet
+  were one array shared by every animator** (`FEET_WANT`): a clip switch copied the feet another figure (the duelist
+  beside him) had wanted last into the cross-fade's start, and the planner stepped a foot that stood where it should
+  (a 5 cm lift and set-down at every guard in and out, in place); fixed for everyone, each animator has its own.
+  **The roll's blade broke from the body twice:** at the end of the turn its keys flipped it from ahead to trailing
+  back-down (13° a frame against the spine, the point ~22 m/s), and after the roll the stance's settle
+  (`swordFromEntry`, the blade alone over 0.24 s) swung it ~160° round his right side while the sword hand had been
+  home since the 0.12 s cross-fade. A blade eased on its own clock round a still fist reads as "doesn't follow".
+  **[owner, 2026-11-30: the guard's feet and the roll's get-up]** picked `?guardFeet=a` (the feet stay) and
+  `?rollRise=b` (the point out at his side) from the films; `today`, `guardFeet=b` and `rollRise=a` kept as switches
+  (settle.js), not turned down as ideas.
 - *The hero's sword arm.* A closed PR (166, 2026-11-26) reported that the swing clips key the grip, the
   blade and the elbow as three unrelated curves, so the wrist takes whatever angle is left over, which reads
   as a stiff arm. The attempt built on it (a joint-posed arm) was closed for how it looked; the finding was
   never disproved and is not fixed on `main`. Not verified since.
-- *Stiffness on many bosses at once* (asked 2026-11-29) points at something shared before it points at
-  single moves: how the duelist engine blends between pose keys, whether anything staggers the joints, what
-  the rig cannot do. The boss motion audit (ADR-302) is measuring this.
+- *Stiffness on many bosses at once* (2026-11-29, ADR-302, measured on all nine duelists, every move): **it is
+  shared, in the duelist engine.**
+  - **Everything starts and stops together.** `duelist/poses.js` `evalClip` reads every channel at the same clip
+    time, and a move's keys set the hips, chest, arms and head at the same key times, so all of them arrive at
+    each pose at once. Median over every blow, how far the hips' and the chest's top speed comes ahead of the
+    striking hand's: 0 ms for Shen Hui, the Starless Lord, Halcyon, Anselm, Lu Wusheng and Bai Wuji; 17 ms for
+    Tian Lei and Xin Yi; 33 ms for Wen Yao. In about half of all moves the three peak within one frame of each
+    other. The hero's swings key a lead instead (`lead: [0.033, 0.017]`, below).
+  - **Holds freeze.** The breath lives only in the guard (`duelStance`); a keyed held windup has nothing moving.
+    Windups frozen 0.1 s or more: Anselm 24 of 72 moves, Bai Wuji 20 of 63, Lu Wusheng 19 of 51.
+  - **The animator's own limits** made most of the snaps and wrong-way joints: the sword grip's side flipping
+    (`_gripAlign`), knees flipping sides on a folded leg, no limit on the head's turn, poles that put an elbow
+    ahead with the arm down, a foot lifted mid-step snapping. Repaired behind `?bossMotion=a` (ADR-302).
+  - **What the rig cannot do at all:** no clavicle (the shoulders are fixed on the chest), two spine joints, one
+    neck joint, a free hand rigid on the forearm (its wrist stays at identity for every duelist; Shen Hui's and
+    Varr Nihil's now turn behind `?freeWrist`, ADR-311, below), the sword wrist
+    only through the grip clamp, and arms that lock straight at full reach unless a boss sets `armSoft` (only
+    Tian Lei, Xin Yi, Halcyon and Wen Yao do). Channels are Euler angles, each eased on its own cubic.
+  - **Tried:** `?bossMotion=b`, the overlap: each group read off the clip at its own time (hips +0.06 s, chest
+    +0.03 s, head -0.05 s, free hand -0.04 s; the striking arm and the blade on time, so the hit frames do not
+    move). The hips then lead the hand by 33 - 67 ms on every boss, and peaking together falls from about half
+    of all moves to about a fifth. Its plain form adds a few joint defects: the hand's targets are keyed in the
+    chest's frame, so a chest that leads drags the hand off its path (Shen Hui's score 1586 -> 1817, Tian Lei's
+    1290 -> 1428; Bai Wuji, Xin Yi and Halcyon improve). A better form would hold the striking hand's path in his
+    own frame while the chest leads. **[owner, 2026-11-29: the boss motion default]** kept `a` (the repairs) over `b`;
+    the overlap was not turned down as an idea, only its plain form, for the defects above.
+- *A duelist's free hand: "the left hand anatomy is wrong and clipping through the chest"* (the owner on Shen Hui's
+  Plum Thrust and walk and Varr Nihil's Starless Lunge, 2026-11-30; ADR-311). **Two shared causes:**
+  - **No wrist.** The loose hand was built on the forearm joint, so it only continued the forearm's line: a flat
+    paddle standing off a raised forearm, and fingers driven into the body wherever the forearm aimed at it (the arm
+    solver's `TORSO_R` keep-out holds only the wrist point). Fix: the hand on `arms.L.wrist`, turned by the hero's
+    `_wristL` from a rule (`_bossWrist`): fingertips out of the ribs and hips (`a`), and a raised hand cocked toward
+    the foe (`b`). A duelist's keys still never name the hand's way; a pose that wants a particular hand would need
+    `lD` keys (not built).
+  - **A straight blend past the shoulder.** `duelLoco` lerped the free hand between the run's swing and the
+    guard's raised hand in a straight line 0.18 m from the shoulder: the arm folded to its limit, the hand went into
+    the flank, then flipped to the face in one frame (0.36 m). Any blend between two hand targets on opposite sides
+    of a shoulder does this; `arcHand` takes it round, at an arm's pace (`freeArmK`).
+  - Measure with the hand's VERTICES, not the wrist joint, and every frame: the walk's clip is 12 frames of 148.
+  - **Open:** in the Plum Thrust (and the Lunge) no hand vertex enters the ribs on any frame. At the coil the free
+    forearm lies level across the front of the chest at shoulder height (the hand 0.42 m ahead of it), so from the
+    game camera, above and in front of him, the hand is drawn over the chest. That may be the "clipping" seen there;
+    it is the pose (`COIL.lH`), untouched by `?freeWrist`, and left for the owner.
 
 - **Successive breaking of joints.** Motion unrolls as a wave through the chain: hips → chest → upper arm →
   forearm → hand → blade. Juniors start and stop every part at once, which is the classic stiff look

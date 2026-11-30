@@ -184,7 +184,7 @@ function buildFoundry(U, colliders, PROTO = '') {
   const floor = [];
   const breakables = [];
   const vents = [];
-  // (`?fsStage=`: 'nave' the Nave of Glass (world/naveSet.js, ADR-312); 'saints' / 'script' block-outs on the casting
+  // (`?fsStage=`: 'nave' the Nave of Glass (world/naveSet.js, ADR-315); 'saints' / 'script' block-outs on the casting
   // floor (world/stageProto.js); '' = the foundry as it ships)
   const NAVE = PROTO === 'nave';
 
@@ -228,7 +228,7 @@ function buildFoundry(U, colliders, PROTO = '') {
   colliders.add(BF.x, BF.z, 0.75, 'bonfire');
   bare.push({ x: BF.x, z: BF.z, r: 2.4 });
 
-  // ---- the dressing: the foundry as it ships, or the Nave of Glass on its systems (world/naveSet.js, ADR-312)
+  // ---- the dressing: the foundry as it ships, or the Nave of Glass on its systems (world/naveSet.js, ADR-315)
   const ladles = [], beacons = [], press = [], tanks = [];
   let furnace = FOUNDRY.furnace, nave = null;
   if (NAVE) {

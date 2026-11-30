@@ -5,7 +5,7 @@ versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change)
 
 ## [Unreleased]
 One hundred and sixty pieces of work since 0.4.0:
-- **The Nave of Glass: the False Saint in a cathedral that breaks** (2026-11-29, ADR-312). *Added (behind
+- **The Nave of Glass: the False Saint in a cathedral that breaks** (2026-11-29, ADR-315). *Added (behind
   `?fsStage=nave`; held for the owner's playtest):* his fight in a roofless cathedral whose windows are still whole:
   pews, an arcade of pillars and arches, sixteen bays of buttressed wall with stained glass, chandeliers full of lamp oil,
   bronze oil urns, the organ, a chapel of saints, candle stands, the chancel's candles, the rood loft, the reredos and its
@@ -14,7 +14,7 @@ One hundred and sixty pieces of work since 0.4.0:
   a chandelier down into a pool of burning oil, Offertory kicks an urn, Relic throws a pew, a statue or a candle stand,
   Prostration fells a pillar, Dies Irae sounds the organ. No timing, tell or damage changed; without the parameter the
   Last Foundry is as it was. *(Prototypes, not built: `?fsStage=saints` and `?fsStage=script`.)*
-- **The False Saint turns to chrome and forms his weapons** (2026-11-29, ADR-304). *Changed (the owner's reference
+- **The False Saint turns to chrome and forms his weapons** (2026-11-29, ADR-314). *Changed (the owner's reference
   pack: chrome-reveal-v01, weapon-materialization-v02, cyborg-palms-only-v01, cyborg-heavy-guns-v03; held for the
   owner's look):* the reveal follows the damage in the reference's order. The fight opens fully human; phase 1's
   damage opens only the right cheek and the right forearm (and a crack at the left collarbone near its end); phase 2's
@@ -56,6 +56,104 @@ One hundred and sixty pieces of work since 0.4.0:
   snapping to it; Choir is a bent-knee brace, not a backward plank; Passing Bell lands on three points. The switches: `?fsMetal=0`, `?fsReveal=0`,
   `?fsForms=0` give each back as it shipped. Not done: the
   shield and blade studies (optional in the pack).
+One hundred and sixty-six pieces of work since 0.4.0:
+- **A planted guard and a roll that rises with the sword** (2026-11-30, ADR-308; the owner's notes on the move clips,
+  and their picks from the films). *Changed:* raising the guard no longer swaps his feet (each walked ~0.6 m in and out
+  again); he crouches into it where he stands (`?guardFeet=a`, the default; `b` the rear foot braces back one short
+  step; `today` as before). At the end of the dodge roll the sword keeps its line instead of flipping behind him; he
+  lands with the point held out at his side and brings it round into his guard with his hands, the two together (it
+  swung ~160° round his still fist before) (`?rollRise=b`, the default; `a` the point ahead; `today` as before; the
+  Lab's `gFeet` and `rise` rows). *Fixed:* a foot that lifted and set down in place as he raised or let down the guard (or started a
+  drink or a charge) beside a duelist: the foot planner read the feet the boss's animator had wanted last.
+- **Shen Hui's and Varr Nihil's left hand on a wrist** (2026-11-30, ADR-311). *Added (`?freeWrist=a|b`, awaiting the
+  owner's pick; `0`, as before, draws until then; the Lab's `freeWrist` row):* their free hand was built rigid on the
+  forearm, a flat paddle standing off a raised arm, and in Shen Hui's walk it went 6.6 cm into his flank and then
+  jumped to his face in one frame as he slowed from a run. With `a` the hand hangs on a wrist that keeps the fingertips
+  out of the chest and hips, and the walking free arm goes round the shoulder at an arm's pace (no frame of the walk
+  with the hand in the body; its largest jump 0.36 m to 0.11 m a frame). `b` is `a` with a raised hand cocked toward
+  the foe at the wrist (the jian's raised sword hand, the Lord's casting hand). The Plum Thrust, the Lunge and the
+  walk keep their keys and timing.
+- **The site is locked down, and the build carries its notices** (2026-11-29, ADR-310). *Changed, after a security
+  review of the project:* the live site now answers with security headers (`vercel.json`): no other site may show the
+  game in a frame or read its files from a page, the browser does not guess file types, and the camera, microphone,
+  location and payment features are off for the page. The built page carries a Content-Security-Policy
+  (`scripts/page.mjs`): it runs only the scripts it was built with (each inline script allowed by its SHA-256, no
+  `eval`), talks only to its own site and loads fonts only from Google Fonts; the fonts' stylesheet is added by a
+  script, since the policy refuses inline handlers. The build puts a copyright notice in the page and in the script
+  and publishes `LICENSE.txt` and `THIRD-PARTY-NOTICES.txt` beside the game (three.js is MIT: its notice must travel
+  with it, and the minified bundle had dropped it). `LICENSE` now names the whole game, not only its source code.
+  CI: the actions are pinned to a commit and a checkout leaves no token behind. *Added, the owner's picks:* a
+  **site lock** (`scripts/sitelock.mjs`): the built game runs on the live site, this project's Vercel addresses,
+  this PC, the home network and from disk; a copy put on another website shows one line that points to the real
+  site and does not start (`SITES` adds a host: a domain of your own, itch.io). And a **store build**
+  (`npm run build:store`; `src/core/build.js` `STORE_BUILD`): the build that is sold has no Lab (swapped for a
+  stand-in, so its code is not in the file: 177 KB less), does not read `?tech=` and sets no console aid
+  (`__game`, `__tick` ...); the live site's build is as before. `tests/pagecheck.mjs` holds the policy, the
+  notice, the headers, the lock and the store build's switches (in `npm test`), and CI builds both builds.
+  Checked on the built page served with the site's headers: the title, levels, the Lab, the phone layout, the
+  music, with no policy violation; the lock on a stand-in for another site; a few seconds of play in the store
+  build with `?lab&tech=draw` in the address (no Lab, no global, 68 frames a second).
+- **gcd's cloth reads as cloth: shaded folds, a compact hood, a diamond clasp** (2026-11-29, ADR-309; the owner played it on five local
+  builds, each against a reference sheet). *Changed (costume 11; `?fit=old` the outfit as before, `?front=0` its front
+  before the clasp, `?dark=0..3` how black the cloth is, 2 the default):* gcd's cloth is lit on every side and shaded
+  by its folds: charcoal fabric, a muted grey highlight on each fold's ridge and black in its valley, where bright lines
+  ran round every fold, pleat and layer and every side away from the light printed black. His hood is compact: tucked
+  in at the neck, a brim reaching 7 cm forward over the hidden face, an arch from the front, the cloth gathered in
+  three folds at the back. The mantle lies 5 - 6 cm off his upper back (it stood 13 cm off). Sleeves and trousers hang a
+  little loose in diagonal, angular folds, the trousers bloused over the boots in two gathers. The cloak hangs from
+  under the mantle in a few broad folds (it was fifteen narrow pleats), wider at the hem and flaring from the hips; the
+  mantle's edge is torn. One diamond clasp sits on the centre of his upper chest where the mantle's two edges meet (it
+  was a square plate on the left collarbone), its crystal the brightest white on him; the chest is clean (its white
+  lines and the grey arc across it are gone; the trousers' and the panels' stay). The upper arms are charcoal with a
+  highlight along each fold, not flat black. The cloth is a darker black overall. *For developers:* a hero-art
+  material's own `shade` [flat, key, ridge] (`tintHero`), an outfit's own part lines (`partsHero`, a look's `parts`), a
+  sheet's `foldW` / `foldMid`. The costume is 416 triangles lighter and its cloth goes into his body on 1.7 % of the
+  test's frames (2.5 % before). Not matched to the sheets: the cloak ends at mid-calf, the mantle has two plain tiers,
+  and at the default camera the clasp is one pale letter with no glow around it.
+- **No boss blow lands short of you** (2026-11-29, ADR-304). *Fixed (`?reach=a`, the default in this draft; `?reach=0`
+  as before; `?reach=b` also the Cinder Wyrm; the Lab's `reach` row):* a boss's blow no longer hits you while the
+  blade, fist, foot or jaws that strike are drawn short of you. The Starless Lord's off-hand and staff blades and the
+  swordsmen's kicks are now the ones drawn on you (the game read the main blade for every blow); 94 blows of eight
+  bosses reach where they land (their hit zone brought in to what the limb draws, the boss stepping in as far as
+  before, a dash that stops before you instead of inside the swing). Measured on every boss's every move: blows more
+  than 25 cm short fell from 2 - 19 % to 0 - 9 % of a duelist's blows (Lu Wusheng's draws 15 %, by design). With `b`, the wyrm's jaws, claws and tail hit
+  where they are drawn and its rakes are aimed at you (77 % of its blows short before, 34 % after; opt-in until it
+  stops picking attacks from too far). Still short, listed with why: Lu Wusheng's draws, a few wide arcs and short
+  limbs (their poses). A test in `npm test` fails any new blow that lands short.
+- **Slashes that follow the sword, a ring of letters on the slam, and gcd's fit** (2026-11-29, ADR-300; the owner played it on several local
+  builds). *Changed:* every slash line keeps clear of gcd's body on the screen (moved off him, or cut to the part past
+  him where the sword went), checked against his pose and where the camera settles after a dash; the light lines are
+  1.4 - 2.9 m and lie out past the blade's point. The 4th light thrust and Piercing Gale draw their streak beside the
+  blade. The 5th light hit and the heavies off the light chain (Rising Crescent ... Earthbreaker) draw one finer line
+  in the heavy's colours where the blade's point went on the screen (Whirling Tempest's three cuts are light-length and
+  ring him). The charged cleave draws its line in front of where his dash stops, at the cut's angle, so it can never
+  land behind him or behind a building. Every swing is read in his own frame (a dash or a lunge no longer lays its
+  travel into the cut). Piercing Gale is a level thrust (it rose 30 - 36 degrees at the sky). Light-light-heavy is a new
+  attack, Horizon Cleave: a wide level two-handed sweep across his front at chest height with a step in, in place of
+  Whirling Tempest's full turn (whose back, straightened, stays for the deathblow's spinning finish). Costume 11's wisp
+  is a small fairy: one twinkling star with a dot beside it and a short sparkle trail, flitting round him (`?wispLook=old`
+  the clump of letters). Its hood and neck read apart: the hood's inner walls in a faint charcoal, a raised cloth collar
+  under the hidden chin with two faint grey folds (on the chest: the head turns in it, a dark gap between them), and
+  faint grey where the mantle meets the collar and lies on the chest (`?collar=0` as before). His gold hair no longer
+  pokes out through the hood's side (the body's left lock stood outside the slimmer hood); the hood builds its own gold
+  strands inside its opening, a spiky fringe of five and two locks a side framing the face, so it reads as hair
+  (`?hoodHair=old` as before). The slam's impact is a
+  white flash and two rings of small steel letters racing out over the floor, with cracks and letter dust, instead of
+  the big 'A' crystals. Costume 11: boots to mid-shin (no knee plate), a closed gauntlet fist with a thumb and a dark
+  wrist band (`?glove=paddle|bright|fist|...`), the head at 1.0 (1.08 for other outfits) and a hood 12 % slimmer over
+  the skull. Switches to compare: `?slashSpace=old`, `?cleaveLine=chord|tip|sweep`, `?slamFx=old`, `?boots=knee`,
+  `?headK=`, `?hoodK=`.
+- **The bosses move without snapping** (2026-11-29, ADR-302). *Added:* the boss motion audit
+  (`tests/integration/motionAudit.mjs` `bossMotion`, an opt-in `bossmotion` scenario in all nine duelists' suites):
+  every move in every phase, the stand, the footwork, a stagger, a break and the death, measured on the rig for
+  joints folded or bent the wrong way, the spine and neck twisted past a body's reach, limbs or the blade through
+  the body, one-frame pops and snaps, dead holds, locked limbs and skating feet, ranked per boss; and its bar
+  across the level registry (`bossMotionAll.mjs`, run.mjs `bossmotion`, `tests/bossmotion-baseline.json`).
+  *Fixed (behind `?bossMotion=0|a`, `a` the default while the owner looks; the Lab's LOOKS row):* five shared causes
+  in the animator every duelist runs on: a sword hand that jumped 25 - 35 cm in a frame as the grip flipped sides,
+  a foot lifted mid-step that jumped up to 66 cm, elbows pointing ahead with the arm down, heads turned 170°+ on
+  the chest through a spin, knees that flipped to the leg's other side in a frame (up to 80 cm). The hero is
+  untouched; every blow's timing and target are as before.
 - **The parry answers when you press it** (2026-11-28, ADR-299). *Fixed:* letting go of a held guard made the next
   parry press do nothing for 0.25 s, so holding the guard, releasing and tapping on time took the full hit. The
   anti-mash wait now counts from your last press, so a released guard never delays a parry; quick taps that parry

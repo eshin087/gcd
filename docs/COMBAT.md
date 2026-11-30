@@ -6,11 +6,41 @@ attack tells, read from the enemy itself rather than from HUD text, and by Sekir
 exchanges: an enemy's combo is met blow by blow. Numbers live in `src/combat/rules.js` (shared) and
 each actor's `tuning`.
 
+## How to read the rules here (ADR-303)
+Not every "never" in this doc weighs the same. The full text is `docs/ANIMATION.md` → "How to read the rules
+here: three kinds (ADR-303)"; this is how the kinds apply to combat. A tag is bold text at the start of a rule,
+or one *Kind:* line under a heading for a whole section.
+
+- **[hard]** Protects the game or the player's trust; not crossed, only the owner changes it. Here: every enemy
+  attack declares a tell and is read from the attacker, never from HUD text (rule 2); the timing floors (a first
+  melee windup ≥ 0.7 s in phase 1, a string's hits ≥ 0.45 s apart, the cue ~0.35 s before impact: rules 2 and
+  10); one cue, one meaning (normal and blue ask a guard or a parry, red and black a dodge; two different
+  answers never land within 0.3 s); a flash shown is always followed by its blow (a glintless swing is a feint);
+  never freeze the frame (no throw, no NaN, no heavy per-frame allocation: CLAUDE.md); what a suite in `tests/`
+  holds (STRINGS, TIMING, duel FLARE, BULLETS ...). A boss whose section runs under the floors does so by the
+  owner's word for that boss (Shen Hui's PBZ speed, Wen Yao's pace, Lu Wusheng's and Halcyon's shipped paces):
+  an exception for that boss, not a precedent for a new one.
+- **[contract]** A cross-module API, event name, payload or hook (`takeHit`, `RESULT`, `combat:tell` /
+  `combat:flash`, `dragon:parried {hit, last}` ...). It may change, but only in one commit that updates
+  ARCHITECTURE.md, this doc and every producer and consumer (CLAUDE.md "Contracts first").
+- **[owner, date: what it was about]** A pick the owner made, on a film or in a playtest, about one thing
+  (`?contact=b`, the clash dance as the default, Wen Yao's limbs, the blackout `b`). It binds THAT thing as the
+  default, not its neighbours, and a new idea shown on film may reopen it.
+- **Untagged is guidance, tuning or description.** Untagged numbers (damage, health, posture, windups above the
+  floors, cooldowns, the pressure meters) are tuning: change them with a measurement from the benches
+  (`duel.mjs . pace`, `bots`, `strategy` ...) and say what moved. Untagged "never / always / must" sentences
+  describe how the game behaves today ("he keeps to the crater's floor"); they are not rules for you.
+
+**When a rule blocks a fix you believe in,** build the fix as an option behind a switch, film it before | after
+at the game camera, and tell the owner which rule it bends; a [hard] rule you raise, the others you may challenge.
+**When the owner turns something down, write down why it failed**, not only that it did.
+**When the owner reverses a pick, correct its line here in the same PR**: a stale line is worse than none.
+
 ## Core rules
 1. **No stamina.** Attacking, rolling, sprinting and blocking are free; pacing comes from attack
    recovery, roll recovery and the enemy's patterns. Blows met on a held guard wear the **guard
    meter** (*The guard meter*, below): nothing the hero does spends it, and it refills by itself.
-2. **Every enemy attack has a tell** declared in its data: `normal`, `blue`, `red` or `black`
+2. **[hard]** **Every enemy attack has a tell** declared in its data: `normal`, `blue`, `red` or `black`
    (`TELL` in `rules.js`); every hit of a combo string has its own. Tells are **read from the
    attacker, never from HUD text or icons** (no PARRY / DODGE labels, no marks or rings over the
    enemy, no off-screen arrows). Every hit has a **timing cue ~0.35 s before impact**
@@ -24,11 +54,11 @@ each actor's `tuning`.
    |---|---|---|---|
    | `normal` — white glint | no damage, costs guard (damage × 1), small pushback | full negate, posture dmg; a string goes on | i-frames; perfect → a streak pip and slow-mo where you stand |
    | `blue` — big white glint (heavy blow) | no damage, costs guard (damage × 1.5), big pushback | full negate, **big** posture dmg; a string goes on | i-frames; perfect → a streak pip and slow-mo where you stand |
-   | `blue` + `flare` — **the blue flare** (a parry moment) | as `blue` | full negate, big posture, his string **ends**, and the hero **counters by himself** | as `blue` |
+   | `blue` + `flare` — **the blue flare** (a parry moment) | as `blue` | full negate, big posture, his string **ends**, and the hero **counters by himself** (the wyrm; a duelist's parried blue blow starts the deathblow instead, ADR-294) | as `blue` |
    | `red` — **the red flare** | **fails** (full dmg, knockdown) | **fails** | **only answer**; perfect → the flurry / the plunge (a fire hazard: in place) |
    | `black` — darkness gathers through a long windup, then **the black flare** | stopped, no damage, but **the whole guard meter is gone** and the guard is knocked open (0.8 s) | the same as a block | **only clean answer**; perfect → the flurry / the plunge |
 
-   The guard's pose (ADR-207, the owner's reference footage; `?guard=ward` keeps the cross ward, ADR-073): a
+   **[owner, 2026-11-25: the hero's guard pose]** The guard's pose (ADR-207, the owner's reference footage; `?guard=ward` keeps the cross ward, ADR-073): a
    braced crouch, the feet wide, leaning in, both hands on the grip raised before his right shoulder with the
    elbows out, the blade rising ~32° across his face to his left, the flat to the foe; it reads as upright from
    his side. The hands come up with the clip's 0.08 s cross-fade, the body sinks into the crouch over ~0.3 s.
@@ -45,7 +75,7 @@ each actor's `tuning`.
    (`player:parry.perfect`): a perfectly parried bullet comes back as a damaging shot (ADR-051,
    *Bullets* below); a perfectly parried blow of the body or the blade deals × 1.5 posture and readies
    the **counter cut** (the first light started within 0.9 s winds up twice as fast and crits; ADR-102).
-   **One parry (ADR-279, `?parry=one`, the default):** every parry is a perfect parry, anywhere in the 0.22 s
+   **[owner, 2026-11-28: one kind of parry]** **One parry (ADR-279, `?parry=one`, the default):** every parry is a perfect parry, anywhere in the 0.22 s
    window, with the perfect parry's look, freeze and rewards; there is no plain parry. (Since ADR-227 nearly
    every parry was perfect already: a plain parry was only a press 0.20 – 0.22 s early, and it drew the big
    clash while the perfect one drew small sparks, so parries looked inconsistent. `?parry=two` gives the
@@ -102,7 +132,7 @@ each actor's `tuning`.
    as it nears; the exact edge in the last 0.35 s). They are red: block and parry fail, i-frames or leaving the area avoid them,
    and a perfect dodge of one never plunges (slow-mo + crits in place). A burning strip's lingering
    fire deals small blockable contact ticks, never while you roll (ADR-029).
-10. **Fairness checklist for every new attack:** tell type set (per hit for strings) · windup
+10. **[hard]** **Fairness checklist for every new attack:** tell type set (per hit for strings) · windup
     ≥ 0.7 s (melee; a string's first hit) and readable from the animation alone (parryable hits get
     no colour before the glint) · flash ~0.35 s before impact · string follow-ups ≥ 0.45 s apart ·
     hitbox matches the visual · recovery window to punish · no unavoidable damage (AoE red attacks
@@ -115,7 +145,8 @@ each actor's `tuning`.
     that asks for a guard waits while meteors or a chase fall and one that asks for a dodge while
     bullets fly; inside one pattern an ember that would land beside an orb fizzles instead
     (`TUNING.bullets.clashSep` 0.35 s, the torrent's `orbSep` 0.4 s); the duelists' engine does the
-    same with its fairness guard: *The duelists' pressure and the fairness guard*). The one exception
+    same with its fairness guard: *The duelists' pressure and the fairness guard*).
+    **[owner, 2026-11-15 and 2026-11-16: thrown terrain pieces, no landing mark]** The one exception
     to "what lands away from the boss marks its ground": **a thrown piece of the terrain shows no
     landing mark** (the owner's choice: the wyrm's, ADR-119; the duelists' kicked and hurled pieces,
     ADR-122): the flare on the flying piece is its cue, and a roll at it always dodges. What topples
@@ -130,7 +161,7 @@ The riskier the answer, the more it pays. From safest to riskiest:
 | Dodge | everything | nothing |
 | Perfect dodge | white, heavy | a streak pip, slow-mo where you stand; the string goes on |
 | Parry | white, heavy | posture (26 / 48), guard back, a streak pip; the last blow: his recoil and the riposte |
-| Parry | a blue flare blow (a parry moment) | the same, wherever in his string it came: his string ends, and the counter: the streak's flash cuts, the last one the counter blow (64 damage, 30 posture) |
+| Parry | a blue flare blow (a parry moment) | the same, wherever in his string it came: his string ends, and the counter: the streak's flash cuts, the last one the counter blow (64 damage, 30 posture). That is the wyrm's today: against a duelist a parried blue blow starts the deathblow instead (ADR-211, ADR-294) |
 | Perfect dodge | red, black | the flurry (the plunge on the wyrm): as many blows as the streak counts, the crit window |
 | Perfect parry (≤ 0.20 s; ADR-227) | white, heavy | posture × 1.5, the counter cut; a blade lock on a `lock` blow; a bullet returned |
 | Flash counter (attack ≤ ~0.14 s before his blow) | a blade's white or heavy blow | 70 damage and 60 posture at once, he reels, the crit window; too late and his blow lands |
@@ -164,6 +195,7 @@ dodge the dodge bot still beat the wyrm in 63 s on crits alone: that window is 0
 The old rule is one switch away: `DEFENSE.flurry.on: 'any'`, or `player.debug.flurryAny` in the console.
 
 ## The flare, the counter and the charged blow (2026-11-15, ADR-118)
+*Kind: **[owner, 2026-11-15: the moments, the flare cue and the black charged blow]**; the numbers in it are tuning.*
 Owner: "add more perfect parry / perfect dodge moments into the game from the bosses ... a red
 flash to give you a tell/sign to dodge at that exact moment and if you do dodge it in time, it will do
 a cool animation of the dodge/parry and do a counter attack ... a black charged up attack ... the
@@ -187,7 +219,9 @@ bosses.
   posture**, a heavier freeze, COUNTER on the banner. He ends where he parried, free at once. Only
   when the target is in the riposte's range (the wyrm's head within 11 m, a duelist within 6 m). A
   perfect parry of a `lock` blow still crosses the blades first (the blade lock). A heavy blow that is
-  not marked keeps the white star and the plain deflect.
+  not marked keeps the white star and the plain deflect. Today this counter is the wyrm's: against a duelist
+  (`?parryRiposte=deathblow`, the default) a parried blue blow, flare or not, starts the deathblow instead and
+  there is no counter cut of its own (*The deathblow*, ADR-211, ADR-294).
 - **The charged blow** is the one thing a held guard is wrong for: a defensive player loses nothing
   by blocking anything else (ADR-095), and here the charge is the warning, 1.5 s of it.
 - **The moments each boss has** (`flare: true` on a blue beat / hit; `tell: black`):
@@ -206,6 +240,7 @@ bosses.
   were not re-run), and how readable the flare is on a phone.
 
 ## The guard meter (2026-11-14, ADR-095)
+*Kind: **[owner, 2026-11-14: the guard meter, never a chore, defensive play not punished]**; the numbers in it are tuning.*
 The hero has a guard meter of 100 (`GUARD` in `rules.js`; a thin steel bar under his HP bar, and a
 gauge along the foot of the touch BLOCK tile). It makes a held guard something to manage without
 making defence a chore: it is not stamina.
@@ -233,8 +268,10 @@ or a cut of your own gets it knocked open, and a parry or a hit between them res
 red    animation only                        THE RED FLARE through the striking part, a red light,
        audio: the red warning (cue-red)      body spike 1.6 gone in 0.25 s, red screen-edge flash,
                                              audio: the red timing sound (time-red)
-blue   animation only                        a white eight-point star 1.6x as big, with a ring,
-       audio: the blue warning (cue-blue)    audio: the blue timing sound (time-blue)
+blue   animation only                        a small blue cross on the striking part (?blueTell=a,
+       audio: the blue warning (cue-blue)    the default; ?blueTell=0: a white eight-point star
+                                             1.6x as big, with a ring),
+                                             audio: the blue timing sound (time-blue)
  +flare (a parry moment)                     THE BLUE FLARE instead, a blue light, blue screen edge
 black  darkness gathers on the striking      THE BLACK FLARE (a dark bar round a white-hot thread),
        part (an eclipse that grows), the     the screen edge goes dark
@@ -244,7 +281,7 @@ normal animation only (no cue sound: the    a white cross on the letter grid (no
 hazard the ground heats up from its spawn     its edge shows, the heat flares, a warm light
        audio: a lighter hazard cue           no screen-edge flash
 ```
-- **The flare (ADR-118; owner: "exactly like Phantom Blade Zero ... a red flash to give you a
+- **[owner, 2026-11-15: the flare, drawn as the streak]** **The flare (ADR-118; owner: "exactly like Phantom Blade Zero ... a red flash to give you a
   tell/sign to dodge at that exact moment").** The cue of a moment is one wide streak of light
   through the striking part, across the screen, with a white-hot heart: a row of `-` strokes written
   on the letter grid (three rows thick near the heart, a short upright stroke through it, a soft
@@ -255,7 +292,7 @@ hazard the ground heats up from its spawn     its edge shows, the heat flares, a
   thrown out along it, the HUD's screen edge in its colour for 0.25 s. Data: `TELL_FLARE` in
   `enemies/duelist/fx.js` (the owner picked the streak from a sheet of three; the star and the lance stay behind `?flare=star|lance`; `?flare=blaze` draws the
   old red blaze); the wyrm draws it 1.5x as big, and one streak for a blow of both forefeet.
-- **Nothing before the cue.** A red blow no longer glows through its windup (`TELL_STYLE.red.warn`
+- **[hard]** **Nothing before the cue.** A red blow no longer glows through its windup (`TELL_STYLE.red.warn`
   `from` = `to` = 0; it ramped 0.1 → 0.38) and a boss's own red area no longer marks the floor
   (`TELL_STYLE.red.floor: false`: a duelist's ring of red letters, the ground heating under the
   wyrm's stomp, pounce, leap, dive and nova). The windup is read from the animation and the audio
@@ -263,7 +300,7 @@ hazard the ground heats up from its spawn     its edge shows, the heat flares, a
   **What lands away from the boss keeps its ground mark** (a flare on him cannot say where): meteors,
   chase pillars, burning strips, the hover barrage's shells, the wyrm's ambient cinders, the Lord's
   sky bolts, Dark Star and thrown stones, a felled pillar's strip (*Hazards*, ADR-052). Armageddon's
-  rear-up still glows. **Not the wyrm's thrown terrain** (ADR-119, the owner: "don't show exactly
+  rear-up still glows. **[owner, 2026-11-15: the wyrm's thrown terrain unmarked]** **Not the wyrm's thrown terrain** (ADR-119, the owner: "don't show exactly
   where the terrain will land"): nothing on the ground, the flare drawn on the flying piece 0.35 s
   before it lands (until then the landing glowed and followed the hero until the throw, ADR-110).
 - **The charge (`black`).** A black blow is wound up for about 1.5 s plus a held beat that is never
@@ -271,7 +308,7 @@ hazard the ground heats up from its spawn     its edge shows, the heat flares, a
   on it (a disc of blacked-out cells with a pale corona), motes of pale light pulled in from all
   round, the body darkening (`TELL_STYLE.black.warn`), the screen edge dimming (`combat:charge`).
   The levels are dark, so black is drawn by what rings it. Then the black flare.
-- **The blackout (`?black=a|b|c`, ADR-271; the owner picked b, the default; `?black=0` = the violet look).** The Phantom Blade
+- **[owner, 2026-11-27: the blackout, `b`]** **The blackout (`?black=a|b|c`, ADR-271; the owner picked b, the default; `?black=0` = the violet look).** The Phantom Blade
   Zero reference: instead of the violet look, the whole picture drains toward dark grey and dims as a
   black blow charges, the boss stays lit with a white point on the striking part, the black flare is a
   white-hot streak, and colour snaps back on the strike. a: the dark drops in over the last 0.3 s
@@ -280,11 +317,11 @@ hazard the ground heats up from its spawn     its edge shows, the heat flares, a
   whatever draws the charge each frame (`DuelFx.charge`: every duelist and the wyrm; the Fox's Howl),
   and the black `combat:flash`; it clears on every path the charge clears on (below), a cancelled
   charge over 0.25 s. STYLE.md "The blackout and the red trail".
-- **The red trail (`?redTrail=a|b`, ADR-271; the owner picked a, the default; `?redTrail=0` = none).** From a red blow's flare on, a blade's
+- **[owner, 2026-11-27: the red trail, `a`]** **The red trail (`?redTrail=a|b`, ADR-271; the owner picked a, the default; `?redTrail=0` = none).** From a red blow's flare on, a blade's
   cut leaves a thin red crescent just outside its white edge, so every cut of a red string reads red;
   nothing before the cue, nothing on a white or blue blow. a: thin, ~0.2 s; b: longer, ~0.45 s. Blades
   only (Shen Hui, the Starless Lord, Lu Wusheng); the bare-handed bosses and the wyrm are left out.
-- **The black impact (`?blackImpact=a`, the default; ADR-271).** The owner: every black blow ends with a
+- **[owner, 2026-11-27: the black impact]** **The black impact (`?blackImpact=a`, the default; ADR-271).** The owner: every black blow ends with a
   devastating impact even if it misses, one of the strongest, most felt blows a boss has. Hit or miss, where its
   striking part comes down: a blast on the world (a crater and its scorch; every breakable within 3.2 m struck
   at power 1.8, so what stands there breaks), a ragged shock front of dust out 6.5 m (x 1.8 on the wyrm), the grass
@@ -293,13 +330,16 @@ hazard the ground heats up from its spawn     its edge shows, the heat flares, a
   no extra damage: the blow's own damage and knock-down are unchanged. A blow cancelled before its impact
   (stagger, posture break, death, a Lab interrupt) never lands it. `combat/blackImpact.js`, numbers
   `TELL_STYLE.black.impact`; `?blackImpact=0` lands the blow as before.
-- **Parryable (`normal`, `blue`) — the animation is the tell.** No colour coding during the windup
+- **[hard]** **Parryable (`normal`, `blue`) — the animation is the tell.** No colour coding during the windup
   (audio: the blue warning for `blue`; nothing for `normal`). On the cue a brief **white cross** pops at
   the striking part (a `blue` one with the blue timing sound): one row of `-` (13 cells) through one column of `|`
   (7 cells), white-hot digits where they meet, written on the letter grid (0.2 s; it opens at full
   size on the cue frame and draws back into its heart). `blue` (heavy, big-posture) gets the same
   cross 1.6x as big (21 x 11 cells) with diagonals, an **eight-point star**, and a thin ring of
-  strokes opening round it (0.28 s) — still white, never blue. **Always seen (ADR-274):** a glint's letters
+  strokes opening round it (0.28 s), still white: that is `?blueTell=0`. **[owner, 2026-11-27: the blue
+  glint, `?blueTell=a`]** The default since ADR-264 is a small cross on the striking part (no rays, no ring,
+  held as long) dyed blue by a tint zone, with a blue sparkle and light; a thrown thing's blue cue keeps the
+  white star (`hazardFlash`). **Always seen (ADR-274):** a glint's letters
   are drawn over the scene (no depth fade: the wyrm's paw, foreleg and wings hid its claw glints) and its heart
   is kept inside the frame like the flare's (`?glintSeen=0` as before).
 - **The sounds (2026-11-22; owner: "it should only have the sound played for red/blue attacks").**
@@ -310,7 +350,7 @@ hazard the ground heats up from its spawn     its edge shows, the heat flares, a
   thrust, the Sheathed's draw), a bare-handed boss's fist or kick, the wyrm's claws and tail; the
   hero's own light cut is pitched a little above theirs (his heavy cut and thrust are the synth's).
   Hazards and bullets keep their cues.
-  Off by default since ADR-178: the default is the original synth (a tick on every tell, the ping on every
+  **[owner, 2026-11-23: every sound effect back to its first synth]** Off by default since ADR-178: the default is the original synth (a tick on every tell, the ping on every
   flash, all synth); `?sfx=new` turns these sounds on.
   ARCHITECTURE.md → Audio, "The attack sounds".
 - **The combat core's sounds (2026-11-23, round 2).** The parry of a blade is a recorded steel clash
@@ -343,7 +383,7 @@ hazard the ground heats up from its spawn     its edge shows, the heat flares, a
   windup, a duelist's area ringed the floor in red letters, and the cue was a ragged red blaze
   (`TELL_BLAZE`). The owner asked for the flare instead of "a red circular area of where the attack
   will land".
-- The glow clears the moment the windup is cancelled: stagger, posture break, parry recoil, the
+- **[hard]** The glow clears the moment the windup is cancelled: stagger, posture break, parry recoil, the
   plunge's reaction, death, reset, or a Lab interrupt replacing the attack. So does the blackout
   (checked by duel `blackout` and integ `flare`).
 - After-the-fact feedback (PARRY / DEFLECT / DEFLECT ×N / GHOSTEP / EXECUTION / GUARD BROKEN
@@ -365,6 +405,7 @@ hazard the ground heats up from its spawn     its edge shows, the heat flares, a
   is 1; the Throne's breath goes with the weather's spell, within its 10 s).
 
 ## Contract (summary — full signatures in ARCHITECTURE.md)
+*Kind: **[contract]**: the calls, results and events here change only in one commit with ARCHITECTURE.md and every producer and consumer; how the hero falls (the second bullet) is description.*
 - Attacker → defender: `defender.takeHit({ damage, from, knockback, knockdown, kind, burn, tell,
   parryable, blockable, attack, attacker, plunge, steel, last, melee, around })` returns a `RESULT` (`hit` / `blocked` / `clashed` /
   `parried` / `dodged` / `perfectDodge` / `ignored`). `plunge: false` keeps a perfect dodge of that
@@ -412,7 +453,7 @@ window). A red or black blow lands on him in the stance. Not learned, the same i
 | Roll cut | LMB out of a forward roll | 0.10 / 0.11 / 0.26 s | 34 | 6 | a low cut rising out of the crouch, right → left; counts as hit 1. A backstep (Space with no direction) starts the plain chain |
 | Cleave — charged | hold HEAVY ≥ 0.3 s, release (ADR-115; it was the attack button's) | 0.08 / 0.24 / 0.45 s | 70–110 by charge (full at 1.2 s) | 12–20 | a deep stance coiled away from the target, both hands on the grip held out before the right side of his chest, the sword elbow lifted out to the side and the off forearm across the chest (ADR-078), the blade standing nearly upright out to his right, a hand's width clear of his hood (ADR-090: it stood beside the ear and crossed his face) (moves at ×0.4; lightning crawls on the blade past half charge); the release dashes 2.2–3.6 m along the facing with the blade still cocked and carves one two-handed diagonal, high right to past the left hip, as the dash dies out (the blade crosses his front over the last 45 % of the active frames), sinking into a long low lunge that he holds, the free hand letting go and snapping into sword fingers at the foe while the blade trails low behind; a wide crescent that hangs in the air (cooling to violet), and on a hit a 0.15–0.2 s freeze, a doubled slash line with a tick across it, a ring, a fan of streaks along the cut, a 0.14–0.24 m kick and a 1.2–2.0 m punch (ADR-072; it was a lunging thrust) |
 
-- **Heavy branches** (ADR-115; owner: heavy branches off the chain; numbers in `combat.js` `HEAVY`, a
+- **[owner, 2026-11-15: heavy branches off the chain]** **Heavy branches** (ADR-115; owner: heavy branches off the chain; numbers in `combat.js` `HEAVY`, a
   first pass to tune from play): HEAVY (RMB / R2 / the HEAVY tile) pressed on its own, or in the
   recovery of the n-th light (from its `chain`, or buffered through its cut), is that point's own
   heavy. Each is two-handed and holds its finish; each ends the chain (the next light is hit 1).
@@ -423,7 +464,7 @@ window). A red or black blow lands on him in the stance. Not learned, the same i
   |---|---|---|---|---|---|
   | H | Piercing Gale | 0.30 / 0.14 / 0.42 | 54 | 34 | a two-handed thrust on a 2.8 m dash: the gap closer |
   | L-H | Rising Crescent | 0.28 / 0.14 / 0.42 | 50 | 36 | rises from the left hip to high right; staggers a duelist (`reel` 2) |
-  | L-L-H | Whirling Tempest | 0.28 / 0.18 / 0.44 | 52 | 30 | a full two-handed turn: the blade all round him |
+  | L-L-H | Horizon Cleave | 0.28 / 0.16 / 0.44 | 52 | 30 | a wide level two-handed sweep across his front at chest height, a step in (Whirling Tempest's full turn until ADR-300) |
   | L-L-L-H | Mountain Splitter | 0.34 / 0.14 / 0.46 | 62 | 50 | a falling diagonal from over the left shoulder; its poise (50 ≥ crushPoise 48) crushes a raised guard |
   | L-L-L-L-H | Earthbreaker | 0.32 / 0.13 / 0.50 | 84 | 52 | the slam with a higher leap and shards in 2.6 m (the plain slam: 1.7) |
 
@@ -454,7 +495,7 @@ window). A red or black blow lands on him in the stance. Not learned, the same i
   cancelled before it lands does not land. A flask still waits for 35 % of the recovery, movement
   for 60 %. (Until 2026-11-14 the guard came out of windups and recoveries only and a dodge only
   after 35 % of a recovery: a hero mid-swing could not answer a counter.)
-- Pacing (ADR-075): a light is a short gather, a quick cut and a held finish (0.11 / 0.12 s, then
+- **[owner: the hero's light-chain pace, between 0.25 s and 0.42 s a hit]** Pacing (ADR-075): a light is a short gather, a quick cut and a held finish (0.11 / 0.12 s, then
   the next light may start 30 % into the recovery: `chain`), so a mashed chain lands a hit every
   ~0.32 s. History: 0.25 s a hit until Session 25, where the owner found the swings "too fast to
   follow" and they went to 0.42 s with a 0.18 s cut; then "its too slow right now" (Session 26). The
@@ -476,7 +517,7 @@ window). A red or black blow lands on him in the stance. Not learned, the same i
   plants (0.45 of the active frames) and he stands still as the cut ends (it was an even glide to
   the end of the active frames, the body sliding on past the planted foot); a light held past a
   click and released before the coil steps all of it from the release.
-  Result (`npm test` → scenario REACH): all five chain hits and the cleave connect from the front
+  **[hard]** Result (`npm test` → scenario REACH): all five chain hits and the cleave connect from the front
   of an idle wyrm from contact out to 3.5 m from its chest surface.
 - **Chain pacing (ADR-041, ADR-071, ADR-075):** the five hits deal 194 damage in 2.76 s of full
   swings (70 per second; at the slow pace 237 in 3.79 s, 63). Mashed, the whole chain lands 194 in
@@ -516,6 +557,7 @@ deals its damage; a dying wyrm can't be plunged. Numbers: `DEFENSE.plunge` (`rul
 `TUNING.plunged` (dragon).
 
 ## The deathblow (2026-11-26, ADR-211)
+*Kind: **[owner, 2026-11-26: the deathblow against a duelist, its Flesh sound and the growing parry sparks]** and **[owner, 2026-11-28: one blue rule and the deathblow's weight, `?dbfx=e`]**; the numbers in it are tuning.*
 Against a duelist (`?parryRiposte=deathblow`, the default; `planted` / `old` the earlier answers; the wyrm keeps the flurry):
 - Parries fill his **posture** (26, 48 for a blue blow, a perfect parry x1.5) and bank perfect parries in
   `player.parryRun` (spent by a combo; back to 0 when he is hurt or the posture has drained), **not** the dodge streak.
@@ -543,7 +585,7 @@ Against a duelist (`?parryRiposte=deathblow`, the default; `planted` / `old` the
 - A chain of perfect parries grows (`?parryGrow=a`): more sparks a tier, embers, a short heat flash.
 
 ## The streak and the flurry (2026-11-14, ADR-091)
-Owner: "more different perfect dodge animations instead of the same one ... if the player keeps doing
+**[owner, 2026-11-14: the streak answered blow for blow]** Owner: "more different perfect dodge animations instead of the same one ... if the player keeps doing
 more successful perfect dodges in a streak, make the attack also hit the # of attacks the player is
 on a streak ... epic anime". Numbers: `DEFENSE.flurry` (`rules.js`), the arts in
 `player/flurry.js` `ARTS`.
@@ -608,7 +650,7 @@ the streak, 7 at most (`max`; the streak itself counts on):
   has 4500 HP), 60 + 28 × (N − 1) against a duelist (88 at two, 228 at seven; Shen Hui 3000, a
   form of the Starless Lord 1400).
 
-**Weight** (ADR-094; owner: "add some weight, hitstun impact to the teleport attacks"). Every flash
+**[owner, 2026-11-15: weight on the flash cuts]** **Weight** (ADR-094; owner: "add some weight, hitstun impact to the teleport attacks"). Every flash
 cut freezes the hero on the contact (0.065 s), kicks and punches the camera harder with each cut,
 and is followed by a beat (0.09 s) in which the world runs at 60 % instead of 7 %: the target is
 SEEN to reel under it (a duelist is thrown as by a heavy blow and shoved along the cut; the wyrm's
@@ -633,7 +675,7 @@ row); with a piece off the game plays as before. **Tiers:** a streak of 3 / 5 / 
 1 / 2 / 3 / 4 / 5 (tier 3 is the full flurry). **Looks only:** the flurry still strikes at most 7
 blows for the same damage however long the streak; a streak of 15 strikes the same 7 blows for the
 same 258 damage in the same time as a streak of 7 (integ `storm`).
-- **The storm** (the owner's "Accelerating storm"). The first 3 flash cuts round the wyrm's head (2
+- **[owner, 2026-11-23: the accelerating storm]** **The storm** (the owner's "Accelerating storm"). The first 3 flash cuts round the wyrm's head (2
   on a man: `shown`) are paced as above. Each later cut takes 56 % of the time of the one before
   (`fall`), never less than 12 % of a shown cut (`floor`), so the last land a few frames apart. A storm
   cut has no wind-up seen (he is in the cut already); its contact freeze is its pace's share of the
@@ -646,7 +688,7 @@ same 258 damage in the same time as a streak of 7 (integ `storm`).
   blows 6, 17, 16, 14, 8, 4 frames apart; 4 blows or fewer unchanged (3 or fewer on a man). A riposte
   (all flash cuts) follows the same rule. This rule is still one switch away (`?tempo=0`, the Lab's
   `tempo` button); by default the storm runs on its tempo:
-- **The tempo** (2026-11-24; `DEFENSE.flurry.tempo`, `STREAK_FX.tempo`; only with the storm piece on).
+- **[owner, 2026-11-24: the storm's tempo, heavy first]** **The tempo** (2026-11-24; `DEFENSE.flurry.tempo`, `STREAK_FX.tempo`; only with the storm piece on).
   Owner: the storm "looks too fast in the early streaks ... not epic". One rule, **heavy first, then
   faster by ratio**. The first flash cut is a HEAVY BEAT that can be read: hidden 0.06 s, SEEN wound up
   where he appears 0.11 s (0.08 round the head: the air cut has its wind-up now too), the pass as fast
@@ -663,7 +705,7 @@ same 258 damage in the same time as a streak of 7 (integ `storm`).
   101 (gaps 27, 14, 7, 5, 4 / 24, 11, 6, 4, 4); 3 blows 14, 45, last 101 / 12, 39, last 90. Damage, the
   blows, the world's hold, the crit window and where he ends are as before (integ `storm`, duel
   `tempo`).
-- **The chain** (2026-11-24; `DEFENSE.flurry.chain`, `STREAK_FX.chain`; `?chain=0` and the Lab's
+- **[owner, 2026-11-24: the flurry's chained passes and their figures]** **The chain** (2026-11-24; `DEFENSE.flurry.chain`, `STREAK_FX.chain`; `?chain=0` and the Lab's
   `chain` button give the paths above exactly). Owner: "the 2 streak the character should quickly move
   2 times from A - B - C but right now it goes back to the original A location"; "make sure all the
   white slashes ... is accurate to how the character moved". **Every pass starts where the one before
@@ -716,7 +758,7 @@ same 258 damage in the same time as a streak of 7 (integ `storm`).
   down into a drift that thins out in 0.6 - 0.9 s) instead of the slam's big 'A' shards; round the
   head the art's shards are dust too. Damage, the blows and their frames, the world's hold and the
   crit window are as before (duel / integ `chain`).
-- **The dodge looks** (2026-11-25; `?dodgefx=a|b|c|d`, the Lab's `dodgefx`; **default a**, the owner's pick of 2026-11-26; `?dodgefx=off`: as above). Owner: the
+- **[owner, 2026-11-26: the dodge looks, `a`]** **The dodge looks** (2026-11-25; `?dodgefx=a|b|c|d`, the Lab's `dodgefx`; **default a**, the owner's pick of 2026-11-26; `?dodgefx=off`: as above). Owner: the
   flurry's blinks and arts stay, but it should read as a dash, after their reference footage. Against a man on
   the ground (not a riposte; the wyrm's flurry, the plunge, the riposte and the counter are unchanged) every
   variant adds three shared pieces, and the blows, the frames they land on and the damage stay the flurry's
@@ -746,7 +788,7 @@ same 258 damage in the same time as a streak of 7 (integ `storm`).
   on the last blow they split away and rings open where they cross. The banner names the full flurry
   of a tier-4 / 5 streak HUNDREDFOLD FLASH / THOUSANDFOLD FLASH (SEVENFOLD below), a rule more, never
   bigger.
-- **The last blow as lines** (`?burst=0..3`, default 2: the owner's pick; `player/flurryBurst.js`):
+- **[owner, 2026-11-23: the last blow as lines, `?burst=2`]** **The last blow as lines** (`?burst=0..3`, default 2: the owner's pick; `player/flurryBurst.js`):
   the burst's lights, flares, stars, the screen's flash and the boss's white flash turned down, the
   hanging cuts flaring out as thin long lines. Presentation only: no timing, damage, hit-stop or hit
   test moves. 0 is the burst as before.
@@ -756,7 +798,7 @@ same 258 damage in the same time as a streak of 7 (integ `storm`).
   streak pass").
 
 ### A foe's streak and his flurry (ADR-094, the duelists)
-Owner: "give the streak system and attacks to bosses as well ... if the boss is on a high streak, the
+**[owner, 2026-11-15: a foe's streak and his flurry]** Owner: "give the streak system and attacks to bosses as well ... if the boss is on a high streak, the
 player needs to parry / block the total # of attacks". Numbers: `DEFENSE.foeStreak`.
 - **His streak** counts the strikes of the hero's that his guard turns, in a row (pips after his
   name on the boss bar, lit red from three). A strike that lands on him ends it.
@@ -779,11 +821,11 @@ player needs to parry / block the total # of attacks". Numbers: `DEFENSE.foeStre
 of N hits, each with its own kind (performance), tell, windup (+ an optional random `hold` that baits
 an early parry), active, impact, damage and knockback; a hit with `chance` < 1 may be rolled out.
 Every hit announces itself (`combat:tell` at its windup start) and flashes `flashLead` (0.35 s)
-before its real impact, holds included. Data rules (checked by `npm test` → STRINGS, all phases): a
+before its real impact, holds included. **[hard]** Data rules (checked by `npm test` → STRINGS, all phases): a
 tell per hit, the first windup ≥ 0.7 s, the flash after the tell, ≥ `minHitGap` 0.45 s from one
 impact to the next (time to release and re-press RMB). The seventeen strings are in *Current numbers*
 (the seven of the whole body also in *The whole body*, below).
-**Verifier** (`npm test` → TIMING): every string and single melee attack, started through the AI's
+**[hard]** **Verifier** (`npm test` → TIMING): every string and single melee attack, started through the AI's
 own start path from every placement the AI picks it at (phases 1–3, the hero standing still), lands
 each contact within ±85 ms of its flash + lead (worst 67 ms on the merged build), and every pick
 lands its first hit. Later hits can whiff a hero who doesn't move (the TIMING table counts them).
@@ -793,7 +835,7 @@ ADR-124: Cataclysm's held bite caught a hero 3 m away 102 ms after its flash).
 **Deflect chain** (contract 1): parrying a hit that is not its string's last does not cancel the
 string: the posture damage applies (`POSTURE.parry`), the struck paw / head is knocked back for
 0.14 s (visual only) and the next hit comes on schedule. Parrying the last hit (or a single melee
-attack) recoils the wyrm as before (the punish window). `dragon:parried` carries `{hit, last}`;
+attack) recoils the wyrm as before (the punish window). **[contract]** `dragon:parried` carries `{hit, last}`;
 `combat:deflectChain {count}` fires from the 2nd parry in a row within one string (a hit that lands
 or is blocked resets the count; dodges keep it) and shows as "DEFLECT ×N" over the hero. On the
 hero's side each parry in rhythm (≤ 1.1 s apart) snaps the blade to the other side, slides him back
@@ -803,6 +845,7 @@ the plunge, which cancels the string). Rending flurry parried hit by hit: `drago
 [1, f], [2, f], [3, true], chain 2 → 3 → 4, +148 posture, no damage (STRINGS scenario).
 
 ## The clash dance (2026-11-26, ADR-247; the default since 2026-11-27, the owner's pick from the film; `?clash=0` off)
+*Kind: **[owner, 2026-11-27: the clash dance as the default]**; the numbers in it are tuning.*
 From research into Sekiro's deflects: the ring of the steel is the fight's rhythm, and parries close together pay
 more than the same parries spread out. The duelists only (`duelist.js` and every boss built on it; the wyrm keeps
 its own); every number is `DEFENSE.clashDance` (`combat/rules.js`), the logic `combat/clashDance.js`.
@@ -827,12 +870,13 @@ ADR-211), red blows rolled, the same strings both ways (the film, 2026-11-26): S
 from an empty bar breaks Shen Hui either way (the full deflect's bonus).
 
 ## Where blows meet (2026-11-27, ADR-259; `?contact=0|a|b`, `b` the default: the owner's pick from the films)
+*Kind: **[owner, 2026-11-27: where blows meet, `?contact=b`]**; the numbers and the audit in it are tuning and measurement.*
 The owner: every hit, deflect, guard, parry and deadly blow should look like it really strikes the part it hits,
 cleanly, from the player's camera, and whoever is hit should react to where and how hard. Measured first (the
 contact audit, every duelist's every move on the hero standing, blocking and parrying, and the hero's cuts): at the
 frame a blow was decided, the drawn steel or fist was as often 10 - 75 cm short of what it struck as 10 - 40 cm
 through it, the hit-stop held that frame, and the sparks sat on the hero's chest or the middle of his blade rather
-than where the two met. Parries already met cleanly (ADR-079). The rules (every result, damage, window and clock)
+than where the two met. Parries already met cleanly (ADR-079). **[hard]** The rules (every result, damage, window and clock)
 are untouched with any setting: the duel and asc `contact` scenarios play one scripted exchange three ways and
 compare every result. The logic is `combat/contact.js`; the numbers `CONTACT` there.
 
@@ -865,7 +909,7 @@ compare every result. The logic is `combat/contact.js`; the numbers `CONTACT` th
   lunges its head onto him over 0.06 s of real time through the freeze (`pose.headContact` on the solved neck), held,
   let go; its neck's reach limits it (the snout 1.27 → 1.06 m off). `?contact=c`: `b`, and past the reach his whole
   drawn body steps in (≤ 0.45 m more): measured, it closes little (short hits 56 → 55 %, blocks 24 → 21 %).
-- **Still short, move data** (the boss sessions'): a string's later blows that still hit a hero its first blow knocked
+- **Still short, move data** (the boss sessions'; most mended since by the reach, ADR-304, "The reach" below): a string's later blows that still hit a hero its first blow knocked
   a metre back (Xin Yi's One Roof and Hundred Hands 0.5 - 1.3 m, Tian Lei's Tiger and Comet Heel 0.7 - 1.3 m); the
   wyrm's bite hit sphere reaching 1 - 1.8 m past its drawn jaws. Not changed: the parry and the trade clash (they
   already met), the flurry's cuts. The deathblow's combo cuts land as any cut of the hero's.
@@ -887,6 +931,138 @@ stays short is a blow whose hit zone outreaches the drawn limb by more than 0.3 
 0.8 - 1.3 m): move data. The wyrm's jaws, claws and tail are 0.3 - 1.5 m off the hero when its hit spheres connect
 (its hurt is now drawn on him where they pointed).
 
+## The reach: no blow lands short (2026-11-29, ADR-304; `?reach=0|a|b`, `a` the draft's default, awaiting the owner's pick)
+*Kind: **[hard]** the hit matching the picture (ANIMATION.md); the numbers, the audit and the move data are tuning and measurement.*
+The owner (2026-11-29): no boss blow may hit the hero while the drawn weapon, fist, foot or jaws are visibly short of
+him. Measured first (the reach audit, `tests/integration/reachAudit.mjs`): every boss's every move a fight can bring,
+in every phase it is used, from the near edge, the middle and the far edge of its first blow's zone, on the hero
+standing (where each blow's knockback leaves him) and blocking; on the frozen frame of each landed or blocked melee
+blow, the gap between the DRAWN striker and the hero's drawn body (on a block his blade, or the shell before his
+body), measured as the contact pass measures it, with the game's default contact (`b`). The wyrm: each attack from
+the near, middle and far of the band its own AI throws it in. Thrown and cast things, beams and pulls are not
+counted; a ring blow (a stomp's or a heel's shock round him, drawn as a red ring and a shock front) has its own
+column. What it found, beside ADR-259's two causes:
+- **The wrong striker.** The contact pass and its reach read the main blade for every blow: the Starless Lord's
+  off-hand cuts (form 2, `left: true`) and his staff's second blade (form 3) were posed and reached for with a blade
+  that was not striking, and a swordsman's kicks (Shen Hui's Kick Brand and Glide Kick: the beat's `part` a foot)
+  with his sword. Read on the other blade, the Lord's off-hand cuts looked up to 1.5 m short; on the blade that
+  strikes, his worst blow was 0.68 m short before anything was mended.
+- **The hero stood where the limb never reaches.** A zone's ideal distance (where the close-in stops him: 0.66 of a
+  sector's reach) was further than the drawn limb: Tian Lei's uppercut never comes within 0.44 m of a hero at 1.13 m,
+  where his close-in leaves him (`GCD_REACH_PROBE=<move>` prints it frame by frame).
+- **A string's later blows after a knockback** (ADR-259's): the step-in did not carry him after the hero.
+- **The wyrm's spheres:** 1.4 - 3.2 m round a paw or a snout, the hero's 0.45 m cylinder on top; its rake's arc is
+  fixed in front of it (not aimed); its tail hit wherever its arc crossed his bearing out to 18 m.
+
+**With the reach on (`a`, the Lab's `reach` row; `0` = every move and pose as before; `b` = `a` and the wyrm, opt-in):**
+- **The striker that strikes** (`duelist.strikeSeg`): the contact pass poses, and its reach reaches with, the beat's
+  own striker: a bare-handed boss's fist or foot (as before), a swordsman's lower leg for a kick or his thigh for a knee
+  (the one nearer the hero), the Lord's off-hand saber for a `left` cut and the nearer of his staff's two blades.
+- **The move data mended** (`combat/reachTuning.js`, 94 beats of eight duelists): 87 zones brought in to what the
+  limb draws (the ideal distance moves in with them, so the close-in stands him where the blow lands), each giving
+  back as step-in what it took where the beat steps (85 step-ins: the beat's whole reach, the brain's string-reach
+  test and the pressure stay as authored), 6 dashes stopped further out (a hero inside the blade's arc). Found by a
+  fitter on the audit's rows and kept only where the beat came under the bar or improved by 10 cm or more. No
+  knockback was changed. Kept as authored though short: Xin Yi's Close Iron (closer, his gun arm bent off the
+  shot's line), the Saint's Thurible and Requiem (his phase 4 then asked fewer cues than its floor) and Wen Yao's
+  quick jab and knee (no step: trimmed, they whiffed from the band his AI throws them from).
+- **The other suites, with the reach on.** The headless suites run with the reach OFF (as the contact pass's, ADR-259), unless `GCD_REACH` or a scenario asks: the audit and its bars switch it on. Played with it on (CI's first runs of this branch), these checks moved: the pace meter's longest gap between cues (Shen Hui P3 3.77 - 3.90 s against 3.7; Tian Lei F2 4.73 s against 3.8), the motion audit's planted-feet slides (Shen Hui 16 → 18 takes, Anselm 31 → 35: more step-in, more sliding under it), a scripted exchange whose straight no longer lands (saint) and one Shen Hui lunge's knees (duel); Wen Yao's quick jab whiffed from its own band (its trim is reverted). The owner's pick of `a` would bring those bands with it.
+- **The wyrm, `b`** (`dragon/tuningReach.js`; opt-in: its AI still throws some attacks from where the drawn part
+  cannot reach, about 500 first hits missed in integ `timing` with it on): its bite, claw, charge and tail spheres the size of the drawn part (the
+  hero's cylinder is the allowance); a rake's arc aimed at the hero as it begins and steered through the strike (at
+  most 1.6 model units: its legs reach what they can); the tail hits only with its drawn links. The wings keep their
+  spheres (their membrane is drawn between the bones the spheres ride on).
+- Nothing else moves: no tell, windup, timing, damage or answer. The bar (`npm test`, each suite's `reachbar` task,
+  integ's `wyrmreachbar`) walks the level registry: a new level fails until its boss has a bar, and a new move that
+  lands short fails it. The wyrm's bar holds `b` to its totals.
+
+Measured (before `?reach=0` → after `?reach=a`; every move a fight brings, every phase, three distances, standing
+and blocking; melee blows met; "short" = the drawn striker that far off the hero's drawn body on the frozen frame):
+
+| boss | blows met (before → after) | median short, m | > 0.25 m short | > 0.10 m short | worst, m | ring blows > 0.25 m |
+|---|---|---|---|---|---|---|
+| Shen Hui | 1278 → 1278 | -0.02 → -0.02 | 2 % → 1 % | 9 % → 6 % | 0.85 → 0.63 | 53 % → 52 % |
+| the Starless Lord | 1041 → 1041 | -0.01 → -0.01 | 5 % → 2 % | 15 % → 11 % | 0.68 → 0.68 | 69 % → 69 % |
+| Tian Lei | 740 → 737 | -0.01 → -0.01 | 11 % → 0 % | 17 % → 9 % | 1.58 → 0.26 | 60 % → 60 % |
+| Wen Yao | 276 → 276 | -0.01 → -0.01 | 13 % → 7 % | 21 % → 16 % | 0.87 → 0.87 | 31 % → 31 % |
+| Lu Wusheng | 354 → 354 | -0.03 → -0.02 | 15 % → 15 % | 19 % → 19 % | 1.56 → 1.56 | 100 % → 100 % |
+| Xin Yi | 1092 → 1092 | -0.01 → -0.01 | 1 % → 1 % | 5 % → 3 % | 0.92 → 0.92 | 79 % → 79 % |
+| Halcyon | 198 → 198 | -0.01 → -0.01 | 3 % → 3 % | 16 % → 15 % | 0.38 → 0.38 | 56 % → 56 % |
+| Bai Wuji | 325 → 325 | 0.03 → 0.02 | 10 % → 2 % | 19 % → 12 % | 0.81 → 0.70 | 98 % → 98 % |
+| the False Saint | 402 → 405 | 0.00 → -0.00 | 19 % → 9 % | 28 % → 14 % | 1.23 → 1.22 | 65 % → 65 % |
+| the Cinder Wyrm | 279 → 181 | 1.04 → 0.01 | 77 % → 34 % | 82 % → 44 % | 9.07 → 1.82 | - |
+
+The worst before, the duelists (each beat at its worst case; after: the same beat's worst):
+
+| # | duelist, move#beat | before, m | after, m | where |
+|---|---|---|---|---|
+| 1 | Tian Lei, gates#5 (fistR) | 1.58 | 0.17 | p1 stand, 0.72 |
+| 2 | Lu Wusheng, refusalDraw#3 (blade) | 1.56 | 1.56 | p3 stand, 0.97 |
+| 3 | the False Saint, rosary#5 (fistR) | 1.23 | -0.01 | p2 stand, 0.72 |
+| 4 | the False Saint, rosary#6 (fistR) | 1.22 | 0.06 | p2 stand, 0.45 |
+| 5 | the False Saint, thurible#1 (footR) | 1.22 | 1.22 | p3 stand, 0.97 |
+| 6 | the False Saint, rosary#3 (fistR) | 1.19 | 0.04 | p2 stand, 0.97 |
+| 7 | Lu Wusheng, answerDraw#1 (blade) | 1.15 | 1.15 | p3 stand, 0.97 |
+| 8 | Lu Wusheng, threeAutumns#0 (blade) | 1.14 | 1.14 | p3 stand, 0.72 |
+| 9 | the False Saint, rosary#4 (fistR) | 1.10 | 0.00 | p2 stand, 0.72 |
+| 10 | Tian Lei, heavenEarth#3 (palms) | 1.05 | 0.00 | p3 block, 0.45 |
+| 11 | the False Saint, rosary#2 (fistR) | 1.04 | 0.06 | p2 stand, 0.97 |
+| 12 | Lu Wusheng, lightless#0 (blade) | 1.01 | 1.01 | p2 stand, 0.72 |
+| 13 | Lu Wusheng, moonRise#0 (blade) | 0.95 | 0.95 | p3 stand, 0.97 |
+| 14 | Tian Lei, snapHook#0 (fistR) | 0.93 | 0.13 | p3 stand, 0.97 |
+| 15 | Xin Yi, closeIron#3 (fistR) | 0.92 | 0.92 | p2 stand, 0.45 |
+| 16 | Xin Yi, closeIronM#3 (fistL) | 0.89 | 0.89 | p3 stand, 0.45 |
+| 17 | Wen Yao, snapKnee#0 (kneeR) | 0.87 | 0.49 | p1 stand, 0.97 |
+| 18 | Shen Hui, chaseRain#6 (blade) | 0.85 | 0.63 | p1 block, 0.45 |
+| 19 | the False Saint, rosary#1 (fistR) | 0.82 | 0.04 | p2 stand, 0.97 |
+| 20 | Bai Wuji, fourSides#0 (fistR) | 0.81 | 0.70 | p2 stand, 0.97 |
+
+The worst before, the wyrm (with `?reach=b`; 'not thrown / not met': it no longer lands there):
+
+| # | boss, move#beat | before, m (worst case) | after, m | where |
+|---|---|---|---|---|
+| 1 | the Cinder Wyrm, rearGuard#1 (tail) | 9.07 | not thrown / not met | p1 block, 7 |
+| 2 | the Cinder Wyrm, tail#0 (tail) | 7.51 | not thrown / not met | p1 stand, 7 |
+| 3 | the Cinder Wyrm, pivotLash#3 (tail) | 5.52 | not thrown / not met | p1 stand, 7 |
+| 4 | the Cinder Wyrm, pivotLash#0 (tail) | 4.47 | not thrown / not met | p1 stand, 7 |
+| 5 | the Cinder Wyrm, frenzy#0 (swipe) | 2.76 | 0.29 | p3 stand, 5.5 |
+| 6 | the Cinder Wyrm, frenzy#1 (swipe) | 2.76 | 0.23 | p3 stand, 4 |
+| 7 | the Cinder Wyrm, frenzy#4 (swipe) | 2.70 | 0.25 | p3 stand, 5.5 |
+| 8 | the Cinder Wyrm, clawCombo#1 (swipe) | 2.65 | 0.41 | p1 stand, 5.5 |
+| 9 | the Cinder Wyrm, cinderFlurry#1 (swipe) | 2.61 | 0.35 | p2 stand, 5.5 |
+| 10 | the Cinder Wyrm, frenzy#3 (swipe) | 2.58 | 1.25 | p3 stand, 4 |
+
+**Still short, and why** (`REACH_OPEN` in the audit; an entry that stops falling short fails the bar, so it only
+shrinks): Lu Wusheng's draws (by design the cut has no pose between the held cock and the follow-through, ADR-144:
+no frame shows the blade on him; 0.95 - 1.56 m); the Starless Lord's wide arcs (Grinding Wheel, Red Eclipse, Hollow
+Crown, Judgment, Veiled Hand, Eclipse: 0.28 - 0.68 m, the blade's arc does not come in to a hero at 1.1 - 1.8 m);
+short limbs with the bodies touching (Wen Yao's knee and uppercut, Bai Wuji's Four Sides, the Saint's Thurible and
+Genuflect, Tian Lei's Heaven and Earth: 0.3 - 0.7 m: nothing can step him closer); the kept blows above. These are poses (the motion pass's). The wyrm: its
+tail and wings and the far end of its rake band are past its drawn reach where its AI throws them (empty-air's
+`airWatch`); its bar is on its totals (`WYRM_BAR`: median, share short, worst) until they are mended. Ring blows are
+drawn as a shock and not counted: 30 - 100 % of them are more than 0.25 m from the striking foot, unchanged.
+
+The balance (the bench's mortal bots, `<suite> . bench`, fencing and "good", seeds 4242 and 7, fights capped at
+300 s: four fights a boss a setting; a 6-seed run was stopped by the shared machine's load, so these are noisy):
+
+| boss | fight, s (mean of 4: fencing + good, seeds 4242 / 7) | hero damage taken a minute | deaths of 4 |
+|---|---|---|---|
+| Shen Hui | 54 → 56 (+4 %) | 84 → 67 (-19 %) | 0 → 0 |
+| the Starless Lord | 92 → 72 (-22 %) | 74 → 63 (-16 %) | 1 → 0 |
+| Tian Lei | 78 → 79 (+2 %) | 81 → 93 (+15 %) | 1 → 1 |
+| Wen Yao | 66 → 67 (+1 %) | 124 → 113 (-9 %) | 0 → 0 |
+| Lu Wusheng | 53 → 53 (+0 %) | 112 → 112 (+0 %) | 1 → 1 |
+| Xin Yi | 100 → 93 (-7 %) | 47 → 49 (+5 %) | 0 → 0 |
+| Halcyon | 222 → 222 (+0 %) | 54 → 54 (+0 %) | 0 → 0 |
+| Bai Wuji | 108 → 114 (+5 %) | 90 → 81 (-10 %) | 1 → 1 |
+| the False Saint | 210 → 201 (-4 %) | 119 → 116 (-2 %) | 1 → 1 |
+
+The wyrm (integ `strategy`, god mode, one seed): mixed 73 → 80 s (12 → 45 damage taken), parry-only 120 → 110 s
+(167 → 87), dodge-only 145 → 132 s (92 → 110). Within about 10 % but for the Starless Lord's fight (shorter: the bot
+no longer died to Red Eclipse in one seed) and the damage taken from Shen Hui (−19 %), the Lord (−16 %) and Tian Lei
+(+15 %), each on four fights. The wyrm lands fewer blows where its AI throws them (279 → 181 met in the audit's
+placements): a rake or a tail that only grazed him with its sphere now misses.
+
 ## Three phases (2026-11-09, ADR-028; the pressure: 2026-11-15, ADR-119)
 P1 100–66 %, P2 66–33 %, P3 33–0 % of 4500 HP, each threshold a gate until its transition roar
 (always phase-1 timings; the red shock ring, 12 damage, which also clears the hazards). Later phases
@@ -906,7 +1082,7 @@ waits for a plunge reaction to finish. A new phase's abilities unlock one by one
 1.5 + 1.6 × i + 0–1.5 s, in a random order; not the nova, not the roar: `pressure.unlockSkip`, nor an
 attack tuned `unlock: false`), not all at once after the roar.
 
-**Harder means more pressure at the same damage** (the owner's answer, ADR-119): a mistake costs what
+**[owner, 2026-11-15: harder means more pressure, not more damage, every boss]** **Harder means more pressure at the same damage** (the owner's answer, ADR-119): a mistake costs what
 it did before (no damage band was added), but the fight gives fewer pauses to recover in. How:
 - **Shorter pauses.** Between two moves the wyrm waits `idleGap` [0.25 – 0.5, 0.25 – 0.5, 0.05 – 0.25]
   s (v0.6: 1.0 – 1.7, 0.7 – 1.2, 0.35 – 0.7). **The hero's openings keep the old pause**
@@ -939,7 +1115,7 @@ it did before (no damage band was added), but the fight gives fewer pauses to re
   string that scatters embers, never while bullets fly, and only where at least 6 of 17 spots (his and
   16 a roll away) stay clear of every blast due in the next 1.4 s. When none may fall near him they
   fall 8 – 13 m away: scenery, no cue, no blow.
-- **Fairness is enforced** (rule 10): the 0.3 s rule between cues of different answers, held melee
+- **[hard]** **Fairness is enforced** (rule 10): the 0.3 s rule between cues of different answers, held melee
   blows (up to 0.5 s), patterns and spells that do not layer, moves of the other answer that wait.
 
 **The shape of each phase** (what the weights, links and floors add up to):
@@ -1005,7 +1181,7 @@ it in one breath. The embers a slam scatters drop on the hero one by one a beat 
 Frenzy's fourth are now a wing scythe (the Storm flurry's overhead from the side he is on, 2.4 model
 units of lunge), and the Frenzy is weighted 1.8 in phase 3 (was 3.4).
 
-**The breath has a body** (the owner: "him breathing out a cone of fire and circling looks bad"): its
+**[owner, 2026-11-15: the wyrm's breath, no turntable]** **The breath has a body** (the owner: "him breathing out a cone of fire and circling looks bad"): its
 aim is a heavy spring (`breath.track`: stiffness 9, damping 5, at most 1.6 rad/s² and 32°/s, 50°/s for
 the phase-2 rake), the neck carries it within `neckArc` 0.45 rad of the facing, and only past that
 does the body shuffle round, at `bodyTurn` 0.7 rad/s (it was 1.2: a turntable). The fire kicks back
@@ -1064,7 +1240,7 @@ on 124 of 174; the tail slam's raised arch barely reads.
   contact ticks, never while rolling: walk out). 1.2 s after the last wave one great meteor falls on
   you (r 7, a 2 s warning). **Three looks** of the move exist behind `?apoc=a|b|c` (a: the salvo of
   columns from the ground, the default; b: one sustained pillar roared up; c: cast from the air, out of
-  reach); **the owner kept `a`** (2026-11-16; b and c stay behind the switch). **Fire eruptions** (lava pillars in a line toward you; in
+  reach); **[owner, 2026-11-16: Armageddon's look, `?apoc=a`]** **the owner kept `a`** (2026-11-16; b and c stay behind the switch). **Fire eruptions** (lava pillars in a line toward you; in
   phase 3 they may chase you instead; from phase 2 every pillar leaves a burning pool, r 1.9 m, for
   [–, 2.2, 3.2] s: 3 per 0.25 s, blockable, never while rolling), **Flame ring** (expands from the
   wyrm: roll through it or be beyond 20 m; **[1, 2, 3] rings by phase, one behind the other 0.95 s
@@ -1073,8 +1249,8 @@ on 124 of 174; the tail slam's raised arch barely reads.
   then an arena-sized blast: flee beyond 22 m or perfect-dodge it).
 - Every blow is red. Hazard-dealt blows never plunge, except fire breathed or spat from the air; the
   dive's crash and the nova's blast may (the wyrm is on the ground for both).
-- Flash timing (`npm test` → FIRE, FLIGHT): every blow lands within 17 ms of its flash + lead.
-- **Every fire comes from the wyrm** (2026-11-25, ADR-197; the owner: "some of the dragon fire attacks
+- **[hard]** Flash timing (`npm test` → FIRE, FLIGHT): every blow lands within 17 ms of its flash + lead.
+- **[owner, 2026-11-25: every wyrm fire travels from it; its `a` / `b` looks are not picked]** **Every fire comes from the wyrm** (2026-11-25, ADR-197; the owner: "some of the dragon fire attacks
   seem to come out of nowhere. all the fire should be coming from the dragon itself"). Nothing burns
   away from it any more without visibly travelling there from it:
   - **Fire eruptions** run on a glowing crack from between its forefeet's slam. Phase 2's line: the
@@ -1149,7 +1325,7 @@ of this one's to run).
   **gathers for 1.15 s (red: the tell as it starts; it stops, narrows, spins faster, burns brighter)**
   and **bursts in a ring (r 7: 30, burn 2.5, kb 7)**, flinging what it held 13 m out. **Its wall burns
   on contact**: ticks of 5 (burn 1) every 0.3 s inside its reach, blockable, never while you roll.
-- **The brood's cues are kept clear of the wyrm's.** A drakeling's lunge is not started while a dodge
+- **[hard]** **The brood's cues are kept clear of the wyrm's.** A drakeling's lunge is not started while a dodge
   cue is due near its impact. Any brood cue whose flash is due waits (its creature holds, up to 1.8 s)
   while a cue of the other answer, the wyrm's own (its running move's blows, told or still to come,
   a string's later hits included), a hazard's or a bullet's, is due within 0.5 s of it; a red one also
@@ -1171,7 +1347,8 @@ The wyrm's bullet-hell patterns (`bullets.js`, `bulletAttacks.js`; numbers `tuni
 the arena with small fire projectiles that fly at the hero's chest height, and drive fire along the
 ground in tongues. **Every bullet is breathed** (ADR-050): it leaves the wyrm's jaws along the way
 its head points, at mouth height, and comes down to chest height before it reaches you (the head
-draws in over a close hero so the stream is not fired over him). Nothing comes out of the body or the
+draws in over a close hero so the stream is not fired over him). **[owner, 2026-11-15: the wyrm's bullets, no
+homing, no spinning]** Nothing comes out of the body or the
 wings, and **nothing homes**: the blue wisp swarm was removed (the owner: "remove the dragons blue fire
 homing attacks as it looks bad"). **No spinning** (the owner: "his animation circling around looks
 comedic"): while it breathes a pattern, the neck and the head do the aiming and the body never turns
@@ -1192,7 +1369,7 @@ phase-3 pirouette and the Scouring breath's turntable (the whole body spun at 12
   most 120 HP in all (`returnBudget`, ~8 % of a phase: four embers); past that a perfect parry is a
   plain deflect, so returns never out-damage the sword.
 - **Deflect.** A parried ember flies back to the wyrm's head (24 m/s) and adds 5 posture. It is a
-  *light* clash (`player:parry {light: true}`: hit-stop 0.03 s, a quarter of the push back, a small
+  *light* clash (**[contract]** `player:parry {light: true}`: hit-stop 0.03 s, a quarter of the push back, a small
   shake), so a stream of them does not freeze the game; it counts in the hero's own parry rhythm
   (`chain`) but never recoils the wyrm and is not part of a string's `DEFLECT ×N`
   (`dragon:parried {bullet: true}`, no `onParried`).
@@ -1202,7 +1379,7 @@ phase-3 pirouette and the Scouring breath's turntable (the whole body spun at 12
   (`Player.isSwinging()`, the sweep segment). **Roll.** Rolling through a small bullet is a plain
   dodge (`hit.perfect === false`: no Ghostep, no slow-mo); the bullet flies on. An orb or a tongue can
   be perfect-dodged like any red blow (slow-mo in place; bullets never start the plunge).
-- **The cue (the fairness rule).** Every bullet that is going to hit announces itself `flashLead`
+- **[hard]** **The cue (the fairness rule).** Every bullet that is going to hit announces itself `flashLead`
   (0.35 s) before impact: a glint on the bullet and a paired `combat:tell` + `combat:flash`
   `{hazard: true, bullet: true}` (a ping, no music dip). Impacts within 0.3 s of an announced one ride
   on that cue. A bullet that could only be announced later than 0.24 s before impact fizzles on
@@ -1262,7 +1439,7 @@ stayed fair to perfect reads. Whether a person can read a P3 torrent with orbs i
 shows: a human playtest is owed.
 
 ## The Ash Disciple (2026-11-12, ADR-060 – ADR-063; the second pass: 2026-11-16, ADR-122; `?level=ash`)
-A duelist at **PBZ-boss speed** (owner, 2026-11-12): a move's first hit winds up 0.42–0.6 s (red
+**[owner, 2026-11-12: Shen Hui at PBZ-boss speed, under rule 2's floors]** A duelist at **PBZ-boss speed** (owner, 2026-11-12): a move's first hit winds up 0.42–0.6 s (red
 0.52–0.7 s), a string's later hits wind up 0.30–0.37 s, every strike a ~0.1 s snap out of its cock. The
 tell rules hold at that speed: every hit cued by its flash `flashLead` 0.3 s before impact, a move's
 first windup ≥ 0.42 s in every phase, a string's impacts ≥ 0.32 s apart (so each flash comes after
@@ -1304,7 +1481,7 @@ player can rely on through it: *The duelists' pressure and the fairness guard*, 
   him 0.14 / 0.32 m along the blow. It never cancels a windup. In footwork a blow makes him flinch
   (after 2 within 1.6 s he backsteps); **in his recovery** a light blow makes him flinch and a heavy one
   staggers him.
-- **Feints never glint:** a feint has no tell and no flash. Only real impacts are cued. (A blow the
+- **[hard]** **Feints never glint:** a feint has no tell and no flash. Only real impacts are cued. (A blow the
   fairness guard turns into a feint is the same: no tell, no glint, no hit.)
 - **Posture break → execution:** broken for 3.2 s on one knee (hits crit ×1.5); an attack within
   3.2 m runs him through: the execution thrust (a cinematic moment), 260 final damage, the break
@@ -1318,7 +1495,7 @@ player can rely on through it: *The duelists' pressure and the fairness guard*, 
   phases: below.
 
 ### Three phases (2026-11-16, ADR-122)
-The owner's ask for every boss: harder means more pressure, not more damage; each phase busier and
+**[owner, 2026-11-16: harder means more pressure, not more damage, every boss]** The owner's ask for every boss: harder means more pressure, not more damage; each phase busier and
 more chaotic than the last. No damage, health or posture number went up (the worst blow is still
 Black Tide's 38 before `damageScale`); his pauses are shorter, his strings longer and they move, and
 he mixes the blade, his feet, the qi and the courtyard.
@@ -1339,7 +1516,7 @@ he mixes the blade, his feet, the qi and the courtyard.
   one; 6.5–16 m), and the courtyard's flagstones thrown in a fan. Footwork 0.03–0.12 s, flow 0.82, 7
   in a row. More blows from more places, not faster ones (the 0.42 s / 0.32 s floors hold).
 
-**The sword motion pass** (ADR-226, the owner's pick; `?ashMotion=0` as before): the jian held in line
+**[owner, 2026-11-26: Shen Hui's sword motion pass]** **The sword motion pass** (ADR-226, the owner's pick; `?ashMotion=0` as before): the jian held in line
 with his forearm (≤ ~40°, the hand moved, never the blade's path) and his arm open at the end of a blow; every blue
 blade blow wound into a HELD pose from 0.36 to 0.8 of its windup (a cut: the blade raised high over his sword
 shoulder, the point to the sky; a thrust: drawn back level by his cheek, the point on you), every red one into the
@@ -1351,7 +1528,7 @@ out of his guard: **Darting Needle** (the pointed jian drawn a hand's width back
 and **Flicking Willow** (the point flicks up and cuts down across you; a 2.1 m sector). Block or parry them; each runs
 into a string.
 
-**His form** (ADR-250; the owner's pick, `?ashForm=0` as before): the same moves, windups,
+**[owner, 2026-11-26: Shen Hui's form, Ember Whirl `b`, Heaven-Splitting Fall `b`]** **His form** (ADR-250; the owner's pick, `?ashForm=0` as before): the same moves, windups,
 cues and zones, posed better. A thrust lands on a straight arm (~160°) with the point on the arm's line, out of a
 lunge whose front shin stands over its foot and whose back leg is long; an overhead (Falling Ash, the strings' held
 overhead, Three Tolls' last) comes down ONE-handed on a steep diagonal across you from high over his sword shoulder
@@ -1379,7 +1556,7 @@ vertical cut or a thrust), the way he came (a glide), or a ring of arcs round wh
 alive per phase (one more puts the oldest out). **It is ground to step off, not a blow: it has no
 cue.** It burns by the rule of fire on grass: 5 HP every 0.55 s to a hero standing in it after its
 first 0.45 s, never while he rolls, and not until 0.35 s after the last blow of the string that laid
-it (the hero defends where he stands, then moves). **Against a held guard it costs the guard meter,
+it (the hero defends where he stands, then moves). **[owner, 2026-11-16: burning ground on a held guard]** **Against a held guard it costs the guard meter,
 never health** (the owner: "Guard meter, no health"): each tick is a blocked blow that drains 34 of
 the meter (no shove); a full meter takes two ticks and the third knocks the guard open, about 1.6 s
 into a line; from then on it burns him as an unguarded hero. Wood it touches catches
@@ -1408,7 +1585,7 @@ bell aside), so they thin out as the duel goes on; the reset puts every piece ba
 he may leave his bound (12.5 m) by up to 9.5 m for the length of the move; after it the bound draws
 him back in at 5 m/s. Numbers: `ashDisciple/tuning.js` `TUNING.terrain`; code: `ashDisciple/terrain.js`.
 
-**A thrown piece shows the flare only** (the owner, ADR-122; this supersedes ADR-111's landing marks
+**[owner, 2026-11-16: Shen Hui's thrown pieces, the flare only]** **A thrown piece shows the flare only** (the owner, ADR-122; this supersedes ADR-111's landing marks
 for thrown pieces, as ADR-119 did for the wyrm's): a kicked lantern or flagstone draws NOTHING on the
 ground where it will land; its flare is drawn on the flying piece 0.3 s before it lands (blue, with
 `flare: true`: the HUD's blue edge glow and the parry ping), and a roll at the flare always dodges it.
@@ -1441,7 +1618,7 @@ with three rings on screen. **Not filmed after the last tuning commit:** the thr
 pursuits.
 
 ### Pressure: how he closes (ADR-063)
-(owner: "it shouldn't be attacking if it's not near the player or able to hit them ... it should
+**[owner, 2026-11-12: he closes in and is never kited]** (owner: "it shouldn't be attacking if it's not near the player or able to hit them ... it should
 sprint and catch up ... instead of the player able to kite it out easily")
 - **Striking range only.** He circles (guard up, 2.2 m/s) only inside 1.8–3.2 m, for a breather of
   `idleGap` P1 0.1–0.3 s / P2 0.06–0.2 s / P3 0.03–0.12 s (after an opening of the hero's: the old
@@ -1478,7 +1655,7 @@ Sekiro / Phantom Blade Zero beats, each read from his data (`moves.js` beat flag
   and the moment plays in slow motion. (Hundred Petals and Ten Thousand Ashes end on a perilous
   thrust, so their climax is the mikiri instead; a string with a red blow inside cannot be fully
   deflected.)
-- **Blade lock** — a **perfect** parry (≤ `perfectParryWindow` 0.08 s before the impact) of a blow
+- **Blade lock** — a **perfect** parry (≤ `perfectParryWindow` 0.20 s before the impact; 0.08 s until ADR-227) of a blow
   marked `lock` (every `lock` in the moves table below: Falling Ash, Falling Star, Crane Spins' leaping
   chop, the overhead cut in Rain of Ashes and Hundred Petals, and a blue blow in most of the new
   strings) crosses the blades: "BLADE LOCK", the camera closes in (7 m, no slow
@@ -1718,7 +1895,7 @@ The Riposte comes only from his guard or after he wins a blade lock; Scattering 
 (*A foe's streak and his flurry*). The heaviest blow is still Black Tide's 38 (43.7 as dealt); no new
 blow is above 26.
 
-**His look and motion (owner picks, 2026-11-12):** a small straw hat (r 0.235 m), a long slender jian
+**[owner, 2026-11-12: Shen Hui's hat, jian and guard]** **His look and motion (owner picks, 2026-11-12):** a small straw hat (r 0.235 m), a long slender jian
 (a 1.28 m blade from the guard, tapering to 60 %, bevelled edges and a ridge, disc guard and pommel,
 a banded grip, a red tassel) held in **the classic jian guard** (pick "A" of three stances): side-on
 and sunk, the right foot forward, the blade at chest height pointing straight at the hero, the free
@@ -1729,7 +1906,7 @@ Numbers (`tuning.js`): HP 3000, phases at [1, 0.64, 0.36]; posture max [320, 380
 2.5 s at 20 / s, parries `POSTURE.parry` (26 / 48), weapon hits 5 / 16 that land, guarded 8 / 20, a
 parried Ash Crescent 8; the moments above. Part multipliers head 1.3, body 1, legs 0.9. Every blow he
 deals (the table's damage, the crescents, the shove) × `damageScale` 1.15 (a 26 lands as 30). None of
-these changed in the second pass. **His body, dressed by phase** (the owner's pick, ADR-122; `?ashLook=`,
+these changed in the second pass. **[owner, 2026-11-16: Shen Hui dressed by phase, `?ashLook=b`]** **His body, dressed by phase** (the owner's pick, ADR-122; `?ashLook=`,
 STYLE.md "The look switches"): in phase 2 the robe's hem and the free sleeve's cuff smoulder; in phase 3
 the hat is gone, his hair hangs loose and the robe is burnt pale with a frayed hem.
 
@@ -1777,7 +1954,7 @@ deflect chain, the blade lock, the mikiri, the full deflect, the Ghostep behind 
 hit stun are all as written above; his pressure and its fairness guard: *The duelists' pressure and
 the fairness guard*, below), with these differences.
 
-**The sword motion pass** (ADR-226, the owner's pick; `?lordMotion=0` as before): as Shen Hui's (above:
+**[owner, 2026-11-26: the Lord's sword motion pass]** **The sword motion pass** (ADR-226, the owner's pick; `?lordMotion=0` as before): as Shen Hui's (above:
 the blades in line with his forearms, his arms opening, every blue / red blade blow held in its tell pose from 0.36
 to 0.8 of its windup with the same timings; the spells keep their own raised hands), and each string's end is a
 shake of the steel, held a beat (both blades in form 2, the staff swept level in form 3), where it was a roll of
@@ -1786,7 +1963,7 @@ the blade round the wrist. Two **quick blows**, normal tells, a fixed 0.30 s win
 you; a 2.3 m sector) and **Vigil's Fall** (form 4: the blade standing upright before his face falls on you, both
 hands; 2.6 m). Block or parry them; each runs into a string.
 
-**His form** (ADR-251, the owner's pick; `?lordForm=0` as before): the same moves, windups,
+**[owner, 2026-11-27: the Lord's form, his readable pace `?lordPace=a`, Void Lightning `c`, the ignition `a`]** **His form** (ADR-251, the owner's pick; `?lordForm=0` as before): the same moves, windups,
 cues and zones in all four forms, posed better. A thrust lands on a long arm (~155°) with the point on the arm's
 line, out of a lunge whose front shin stands over its foot and whose back leg is long; a two-handed overhead
 (Falling Star, Grasp and Sever's chop, Severance, the strings' held chops, Judgment's, the Void Waltz's, Thunder
@@ -1802,7 +1979,7 @@ the air, `0` as before) and a form's ignition `?igniteFx=a` (a column of violet 
 kneel and bursts out flat; `b` the new steel written in light, `c` a ring of dark whose red rim stands up, `0` as
 before).
 
-**Four forms, four bars, a deathblow each** (the owner's pick):
+**[owner, 2026-11-13: the Lord's four forms, four bars]** **Four forms, four bars, a deathblow each** (the owner's pick):
 | Form | Blades | Reach | A string's follow-up windup | Recovery × |
 |---|---|---|---|---|
 | 1 | one blade, the free hand casts | 2.3 m | 0.34 s | 0.9 |
@@ -1840,7 +2017,7 @@ before).
   **Not fixed:** behind the throne (z -28 … -39) nothing of his reaches (his floor ends at z -10.6,
   nothing he throws flies past 16 m): a hero can hide there.
 - Every blow × `damageScale` 1.1. Health (1400 a form), posture and damage are as before the second
-  pass. **His body, dressed by form** (the owner's pick, ADR-122; `?lordLook=`, STYLE.md "The look
+  pass. **[owner, 2026-11-16: the Lord dressed by form, `?lordLook=b`]** **His body, dressed by form** (the owner's pick, ADR-122; `?lordLook=`, STYLE.md "The look
   switches"): the cape torn away sheet by sheet, cracks of red light, in form 4 the hood thrown back
   and the faceplate split.
 
@@ -1894,7 +2071,7 @@ ADR-122):
 
 **He uses the crater** (ADR-109; the floor and thrown pieces: ADR-122; `starlessLord/terrain.js`,
 numbers `TUNING.terrain`). Five moves on the pieces of his level, chosen only while there is a piece
-for them. **A thrown piece shows the flare only** (the owner, ADR-122; this supersedes ADR-109's
+for them. **[owner, 2026-11-16: the Lord's thrown pieces, the flare only]** **A thrown piece shows the flare only** (the owner, ADR-122; this supersedes ADR-109's
 landing rings for thrown pieces, as ADR-119 did for the wyrm's): nothing is drawn where it will land;
 its red flare is drawn on the flying piece 0.26 s before it lands and a roll at the flare always goes
 through it. Crown Fall's toppled piece keeps the world's marked strip. Through each windup the Void
@@ -2093,7 +2270,7 @@ Ghostep, his flurry, hit stun, the director and the fairness guard are as writte
 duelists' pressure and the fairness guard*, below), with these differences. Code: ARCHITECTURE.md
 "Tian Lei, the Last Ascendant"; the moveset the owner approved: the lead's `MOVES.md`.
 
-**He never strikes the air** (2026-11-23, ADR-162; the owner: "make the boss also stop attacking empty
+**[owner, 2026-11-23: Tian Lei breaks off a blow at empty air]** **He never strikes the air** (2026-11-23, ADR-162; the owner: "make the boss also stop attacking empty
 air if the player moves out of the distance"). Step or run out of what a blow can still reach while he
 winds it up and he breaks it off before its flash (no flash, no hit: a flash is always a blow) and comes
 after you: a far / away link, his dash, his blink. A hero backing away is chased with a longer step-in
@@ -2120,7 +2297,7 @@ and dash from form 2. Staying in reach changes nothing: the blow lands as before
 - A break nobody answers: he rises with 20 % of the bar back (if it was empty) and half the meter.
 - **Posture, the Sekiro rule** (as the Lord's): gains × 0.45 on a full bar rising to × 1.25 on an empty
   one, recovery × 1.5 down to × 0.5 (22 / s after 2.2 s). Meter [900, 1000, 1100] by form.
-- **Speed:** harder forms mean MORE PRESSURE, NOT MORE DAMAGE (the owner's standing answer): windups ×
+- **[owner, 2026-11-15: harder means more pressure, not more damage, every boss]** **Speed:** harder forms mean MORE PRESSURE, NOT MORE DAMAGE (the owner's standing answer): windups ×
   [1, 0.93, 0.86] (not `fixed` beats), so a string's follow-up blows come 0.34 s apart in form 1 and
   ~0.29 s in form 3; the glint 0.26 s before every impact (`flashLead`); breathers (`idleGap`) [0.1 –
   0.3, 0.05 – 0.16, 0.04 – 0.13] s, after an opening of the hero's [0.14 – 0.4, 0.1 – 0.32, 0.08 –
@@ -2187,7 +2364,7 @@ a guard from any side** (as the Lord's).
 | **Instant Wave** (form 3; 2026-11-22, ADR-150) | red | the sign (two fingers to the brow), and he is 4 m to your side (1.25 rad off your facing, a side drawn), both hands cupped at his hip with the light gathering between them; the line is fixed at 80 % of the 1.45 s windup (0.94 s after he arrives), then a beam 12 x 1.6 m lit 0.5 s (24, knockdown, thrown 6 m; ticks 8); always the cupped hands | roll or sprint off the line at its cue; a held guard pays guard only |
 | **Heaven-Splitting Tide** (form 3, the great spell) | blue (FLARE) | 14 s into form 3 at the earliest, then at most every 35 s: he vanishes to the ring's edge farthest from you; a 2.4 s charge (the light of the whole ring dims, stones rise, a short close look at him); at 80 % of it the line is fixed (its thread runs out); then both palms: a beam 26 × 3.4 m lit 2.2 s that follows you one way at 30°/s up to 40°. Its head: 26, knockdown, thrown 8 m; ticks 12 | **perfect-parry the head: THE CLASH** (below); a plain parry or a block holds it as a block; leave its line before the head (its head is not perfect-dodgeable: a roll through it is a plain dodge); a held guard pays guard only and slides ~3 m/s along it |
 
-**The beams' rules** (`kiBeam.js`). The line is fixed at the cue, never after: from the flare the hero
+**The beams' rules** (`kiBeam.js`). **[hard]** The line is fixed at the cue, never after: from the flare the hero
 has the whole 0.26 s to leave it. The drawn beam ends at a butte on its line (and its strip with it) or
 at a raised guard. The FIRST CONTACT comes in the 0.1 s active window only; after it a TICK every 0.18 s
 on a hero still in the strip and not knocked down: a stream (dealt in parts under the stagger floor, no
@@ -2201,7 +2378,7 @@ s, 3 s, won at the end if at least 0.55); the camera draws back to frame both, h
 the beam grinding on the blade. **Won:** the beam splits past the hero and dies, his posture takes 2 × a
 won lock's (2 × 110 before the Sekiro factor), the blade lock's cinematic, he REELS for 4 s (the hero
 needs ~2.3 s to cross 17 m to him). **Lost:** the beam breaks through: 40 damage, knockdown, thrown 12 m
-along it. The clash is never mandatory: leaving the line is always an answer.
+along it. **[hard]** The clash is never mandatory: leaving the line is always an answer.
 
 **THE PUSH** (the third wave, 2026-11-22). A PERFECT parry of Heaven's Lantern's orb stops it on the
 blade: the same blade lock at range (start 0.5, +0.085 a press, -0.3 / s, 2.6 s, won at the end if at
@@ -2240,6 +2417,8 @@ written. Damage before `damageScale` 1.1. A move is listed under the form it fir
 weights per form [1 / 2 / 3] (- = not in that form); `cat` is the director's category (a move's own
 `cat` or the derived one). His links: `ascendant/links.js` (`PURSUE` and `CLOSE` shared by his melee,
 `AFTER_RED`, `AFTER_VOLLEY`, `AFTER_BEAM`; *The duelists' pressure*, below).
+
+*Kind (kept out of the generated block, which a re-run rewrites): its closing "The motion pass" is **[owner, 2026-11-26: Tian Lei's motion pass]** and "The audit" **[owner, 2026-11-27: Tian Lei's straight limbs, readable pace `?ascPace=a` and sun blast]**; the move tables are tuning.*
 
 <!-- asc:moves:begin -->
 *Form 1, the Challenger*
@@ -2486,10 +2665,11 @@ east.
 
 ## The Thousand-Body Fox (2026-11-21, ADR-147; `?level=fox`)
 
-Wen Yao, a masked BARE-HANDED fist fighter (thousandFox/; the owner, 2026-11-22: "a fist fighter, no
+**[owner, 2026-11-22: Wen Yao fights bare-handed]** Wen Yao, a masked BARE-HANDED fist fighter (thousandFox/; the owner, 2026-11-22: "a fist fighter, no
 sword"). One health bar, three phases (at 66 % and 33 %), each opened by a red ring blow (1.6 s, 10, r 6,
 knockback 6). Shen Hui's numbers (tells, posture, guard, trade, hit stun, the execution, the moments)
-except: hp 3000, bound 12.2, no burning ground, no terrain. PBZ-fast as Shen Hui: `flashLead` 0.3,
+except: hp 3000, bound 12.2, no burning ground, no terrain. **[owner, 2026-11-27: Wen Yao's fast pace kept,
+under rule 2's floors]** PBZ-fast as Shen Hui: `flashLead` 0.3,
 first windups at least 0.42 s, hits 0.32 s apart at least, `windupScale` [1, 0.92, 0.92]. Phase 3 is no
 faster than phase 2: it asks more. His blows are Tian Lei's strike builders (punch, kick, elbow); the
 limb that strikes is what the hero's parry meets (as Tian Lei's).
@@ -2544,7 +2724,7 @@ springboard off a standing self (the Burial is its pack), Paper Punch.
   adds 6 to the real one's posture; popped, its blow never lands (its ledger entry goes). His own bursts
   tear them too; his posture break pops them all and calls off every pack still to come; a phase change
   takes them back; a reset leaves none.
-- **The rules hold for every pack** (`fox.mjs data`): a body shows at least 0.42 s before its blow, the
+- **[hard]** **The rules hold for every pack** (`fox.mjs data`): a body shows at least 0.42 s before its blow, the
   move's cues (his and the pack's) at least 0.32 s apart, a red cue after a guard's at least 0.36 s
   later.
 - **The real one is always findable:** the lock-on, the boss bar, the name tag and the minimap follow
@@ -2598,6 +2778,7 @@ The terrace's pieces (COMBAT "The world breaks"): the charm posts are wood and b
 floor as the courtyard's; the great fox and the spirit gate only chip, and the gate stops nothing.
 
 ### The limbs at the contact and one cue, one meaning (2026-11-26, ADR-249; `?foxLimbs=0|a`, `?foxCues=0|a`; the owner's picks: `a`, the default)
+*Kind: **[owner, 2026-11-27: Wen Yao's limbs and cues, `a`]**; the measurements in it are description.*
 
 The boss motion audit (the owner: "kicks aren't straight during the attack and still bended", "weird arm
 angles"). Measured on the rig (`fox.mjs . anatomy`: every blow's striking limb at its contact, in his own
@@ -2619,7 +2800,7 @@ frame), before → after:
   (on it, the animator took it for a planted foot and walked it after the clip: it stalled and drifted in).
   Bent blows keep a bend (a hook's hand 0.78, an uppercut's 0.8 x the arm). Leaps that strike ahead of him come
   down short (`leap.stop`, brain.js).
-- **One cue, one meaning** (`?foxCues=a`): his uppercut was white in Paper Rain and the blue flare in Hand to Hand.
+- **[hard]** **One cue, one meaning** (`?foxCues=a`): his uppercut was white in Paper Rain and the blue flare in Hand to Hand.
   Paper Rain now ends on a backfist (white, the same windup and damage); the uppercut is only ever blue.
 - Every timing, tell, window and number is as before; `0` on either switch plays the fox as he was.
 
@@ -2709,6 +2890,7 @@ phase 3 dipped under its phase 2 (0.93), the mean's ramp is 1.09. Slower than Sh
 within 0 ms of its flash + 0.3 s. Not measured: a human on the phone; the draw's read at the phone's camera
 was judged from stills only.
 ### The audit (2026-11-27, ADR-252; the owner's picks: the form `a`, the default; `?sheathPace=a` and `?drawFx=a|b|c` kept as options, `0` the default)
+*Kind: **[owner, 2026-11-27: Lu Wusheng's form `a`, his shipped pace `?sheathPace=0` (under rule 10's floor) and the draw's one white line `?drawFx=0`]**; the measurements are description.*
 Measured at every impact (`node tests/integration/sheath.mjs . form`; sheathAudit.mjs) before -> with `?sheathForm=a`:
 
 | | before | form |
@@ -2731,7 +2913,7 @@ letters and blobs over a whole draw).
 
 ## The One Who Woke (2026-11-22, ADR-156 – ADR-158; `?level=code`)
 
-Xin Yi, a BARE-HANDED fighter in a long black coat (wokenOne/): a recognizable homage to the hero of the
+**[owner, 2026-11-22: Xin Yi, a homage under his own name and moves]** Xin Yi, a BARE-HANDED fighter in a long black coat (wokenOne/): a recognizable homage to the hero of the
 source film, under his own name and his own moves (the owner's answers, 2026-11-22). TWO BARS, THREE
 PHASES: bar 1 (3400) holds phase 1 (the Sparring Hall: one hand, the left behind his back) and phase 2 (the
 Pillared Hall: two guns) behind the gate at half; bar 1 empty breaks him and the deathblow is THE FALL; he
@@ -2794,7 +2976,7 @@ damage. His blows are Tian Lei's strike builders; the limb that strikes is what 
   director (never two back to back).
 - **Borrowed Wall** reads from the spring: a flying side kick (blue flare: parry; parried, he is thrown back
   off the blade and open) or a drop heel (red: roll). The kick-off bites the upright.
-- **THE BULLETS' RULE** (phase 2; `woke.mjs nolock` proves it): after any bullet of his hits the hero, the hero
+- **[hard]** **THE BULLETS' RULE** (phase 2; `woke.mjs nolock` proves it): after any bullet of his hits the hero, the hero
   can act (guard, parry, roll) for at least 0.25 s before the next thing of his that can hurt him arrives, and a
   bullet never re-staggers a hero who is flinching from a bullet. A burst's first slug that lands is a 0.18 s
   flinch that keeps the input buffer (a press during it fires as it ends); every slug carries that flinch whatever the burst's
@@ -2826,7 +3008,7 @@ damage. His blows are Tian Lei's strike builders; the limb that strikes is what 
   on its own, a link back to it (0.3 in phase 2, 0.45 in phase 3: mirrored left for right): the hall
   stutters and he replays the string exactly as he threw it (the same holds and picks). Never after a
   string parried into a recoil.
-- **Fairness**: every shot, bolt and brick asks the fairness guard before it flies (it hangs a moment or
+- **[hard]** **Fairness**: every shot, bolt and brick asks the fairness guard before it flies (it hangs a moment or
   goes uncued and harmless); everything in the air is in the cue ledger.
 
 ### The Long Second (his reward, ADR-158)
@@ -2847,6 +3029,7 @@ STRATEGY (opt-in, god mode, seeds 4242 and 7): mixed 75 – 84 s, parry 95 – 9
 
 
 ### The rebuild (`?oneMoves=a`, 2026-11-26, ADR-221; the owner's pick, the default; `?oneMoves=0` as before)
+*Kind: **[owner, 2026-11-26: Xin Yi's moves rebuilt, `a`, which `b` below builds on]**; the numbers in it are tuning.*
 - **Held windups.** Every blue, red and black blow reaches its coil in 0.75 of the time its draw had and HOLDS it
   (the realiser's bait-hold rule: the cocked pose keyed again) until 0.84 of the windup at most, the strike keeping
   0.7 of its time (`TUNING.held`). The windup, the cue and the impact are where they were; only the shape inside
@@ -2868,6 +3051,7 @@ STRATEGY (opt-in, god mode, seeds 4242 and 7): mixed 75 – 84 s, parry 95 – 9
   it flies a little slower), so its cue always counts (a shot cued under 0.2 s fizzles, the shots' own rule).
 
 ### The limbs on the line (`?oneMoves=b`, 2026-11-27, ADR-253; the owner's pick, the default; `?oneMoves=a` as before)
+*Kind: **[owner, 2026-11-27: Xin Yi's limbs and guns on the line, `?oneMoves=b`, `?oneGunFx=b`, `?oneBoltFx=a`]**; the measurements are description.*
 `a` and these, every timing as `a` (windups, cues, impacts; the LINE test compares every realisation):
 - **Straight blows on the line**: the cross, jab, palm, double palms and the back-fist land with the hand on the line
   from its shoulder to his centre line, the arm long (elbows 164 - 169 at contact), reaching the hero (they were 22 -
@@ -2903,13 +3087,13 @@ at most 2.6 / 2.2 / 2.2 s by phase (tests FLIGHT: measured 0 / 0 / 1.9 s over a 
 footwork). Struck out of the air he drops; a posture break, a crash or a returned Stare put him on the
 floor: the only times his feet touch it are the ones the hero earned.
 
-**His motion (2026-11-26, ADR-225; the owner's pick, `?halMotion=0` plays it as before).** In a punch or a kick his
+**[owner, 2026-11-26: Halcyon's motion, a flier]** **His motion (2026-11-26, ADR-225; the owner's pick, `?halMotion=0` plays it as before).** In a punch or a kick his
 root dips from the hover to `motion.dip` (0.2 m) through the strike and back up after its follow-through, and
 the blow is aimed down at the hero (his fists met the air over the hero's head at 1.9 - 2.0 m; now 1.3 - 1.7 m),
 his legs a flier's (trailing behind him, never a planted stance in the air), his arm opening at the end;
 Tian Lei's held windups for his blue and red blows; the snap blows Flick and Tap (below). Timings unchanged.
 
-**His limbs (2026-11-27, ADR-254; the owner's picks: `b`, his fast pace kept, the eyes `a`, the shock `a`; `?halMotion=a`
+**[owner, 2026-11-27: Halcyon's limbs `b`, his shipped pace `?halPace=0` (under rule 10's floor), the eyes `a`, the shock `a`]** **His limbs (2026-11-27, ADR-254; the owner's picks: `b`, his fast pace kept, the eyes `a`, the shock `a`; `?halMotion=a`
 plays ADR-225's motion).** `?halMotion=b` is `a` with a
 flier's limbs, poses only (every timing as `a`; city.mjs `limbs`; `halcyon/limbs.js`). Measured at each blow's
 contact in his upright frame (city.mjs `audit`, `GCD_AUDIT_IMPACT=1`; the drawn body is sheared toward the
@@ -3000,6 +3184,7 @@ WIN (the fencing bot in god mode): 157 - 164 s on three seeds (the plan asked 15
 for it: 3400 hp gave 40 - 46 s (a crash is a long opening), 7000 / 700 posture 81 s.
 
 ## Held tells and quick blows (2026-11-26, ADR-223; the owner's picks: `a` and every quick blow, the default)
+*Kind: **[owner, 2026-11-26: held tells `a` and the quick blows for Lu Wusheng, Wen Yao and the wyrm]**; the numbers in it are tuning.*
 The owner asked for every boss's motion to be audited, for every blue and red blow to have a **readable held
 windup pose**, and for a few **much faster normal blows**. This pass covers Lu Wusheng, Wen Yao and the Cinder
 Wyrm (`?sheathMotion=` `?foxMotion=` `?wyrmMotion=` `0|a|b`, `?sheathQuick=` `?foxQuick=` `?wyrmQuick=` `0|a`;
@@ -3046,6 +3231,7 @@ starts; read from the stance, no gather; close range; light; exempt from the fir
 the wyrm's ground; a drakeling's dive released onto a blow after its longest wait is ADR-237's (on `main`).
 
 ### The wyrm's bites (2026-11-27, ADR-257; the owner's pick, the default; `?wyrmStrike=0` as shipped)
+*Kind: **[owner, 2026-11-27: the wyrm's bites, `?wyrmStrike=a`]**; the measurements are description.*
 The motion audit's second pass on the wyrm measured each blow AT ITS CONTACT (`node tests/integration/integ.mjs .
 wyrmanatomy`; `GCD_LOOKS=wyrmStrike=a` for the pass, `GCD_MOVES=` a list, `GCD_TRACE=1` the frames round a blow):
 
@@ -3085,19 +3271,19 @@ no stagger, no posture, never his last HP; the number prints where the blade sto
 patch of the shell where it landed (`?wjStrike`, STYLE.md).
 While it is open every cut of the hero's that is not `exact` deals x2.5 (`wjBarrier.openDamage`,
 `barrier.scaled`; no mark of its own: the open ring and the numbers read it).
-Open, it shows no floor sign (ADR-266: the owner took the ring off; `?wjSign=1` draws it); it closes on the timer,
+**[owner, 2026-11-28: no floor ring on the open barrier]** Open, it shows no floor sign (ADR-266: the owner took the ring off; `?wjSign=1` draws it); it closes on the timer,
 never while a cut that landed is still in its active frames. Two strikes on the shell inside 2.2 s bring his
 counter (Not Even Close). The first cut that lands through an open barrier surprises him (once a fight).
 
 **Weight.** Every blow of his that lands throws the hero (2.5 - 12 m); a throw of 3 m or more goes through
 the breakable pieces behind him (each takes a `world.impact`, power 3.2; the slide keeps 0.6 of its speed;
 6 damage, never the last HP; at most six pieces). A BLOCK costs no health, but slides the hero 3.4 m (a
-beat's own `blockPush` wins) and costs 45 % of the guard meter: two blocks in a row leave 10, the THIRD knocks
+beat's own `blockPush` wins) and costs 45 % of the guard meter: **[owner, 2026-11-26: Bai Wuji, the third block opens the guard]** two blocks in a row leave 10, the THIRD knocks
 the guard open (the owner's "3 blocks"; it holds for blocks up to about 1 s apart: 1.3 s apart, the meter's regen
 puts back 27 between). His strings follow the slide (a step-in of up to 4.6 m or a blink to his side late in the
 windup).
 
-**Patience.** He waits for the hero to come to him (the owner: a defender who never attacks must not outlast
+**[owner, 2026-11-26: Bai Wuji's patience, a pure defender must not outlast him]** **Patience.** He waits for the hero to come to him (the owner: a defender who never attacks must not outlast
 him). If no cut of the hero's has reached him for 20 s (a cut that lands, one stopped on the barrier, the
 flurry), with the fight on and him himself (not in a transition, a break or the domain's hold), he STOPS
 WAITING: one cue, his eyes burning 1.2 s (through the band in phase 1 too) and the unveiling's sound; then,
@@ -3172,7 +3358,7 @@ at least; more likely when the hero is far or has been guarding.
   blockable, block push 4) and flattens what stands within 8 m.
 - **The Measureless (30 %)**: the domain, above.
 
-**His motion (ADR-250).** `?wjMotion=b`, the glide (the owner's pick; `0` as first shipped, `a` pocket kicks,
+**[owner, 2026-11-27: Bai Wuji's glide, `?wjMotion=b`]** **His motion (ADR-250).** `?wjMotion=b`, the glide (the owner's pick; `0` as first shipped, `a` pocket kicks,
 `c` turned away; `untouched/motion.js`): normal blows snap out of the stance (windups cut toward the engine's
 floors), blue / red ones hold a readable pose from 0.28 of the windup, recoveries x0.66, every later beat of a
 string out of a short blink round the hero (his flank, behind, the other flank). His hands stay in his pockets
@@ -3182,7 +3368,7 @@ take '0''s; the take's floors are checked by `veil.mjs` MOTION.
 **His motion audit (ADR-255, 2026-11-27).** Measured on the rig (`veil.mjs . anatomy`: every blow's limb at its
 contact, an arm's line to the hero, the largest one-frame jump), over the glide. Kicks land straight (knee 166 -
 175 deg at the contact; 107 - 132 before round 3); straight hand blows land open (elbow 152 - 169 deg). Two
-fixes, `?wjPolish=a` (the owner's pick; `0` = round 3 as built; no tell, timing, zone or damage moves):
+fixes, **[owner, 2026-11-27: Bai Wuji's motion fixes `?wjPolish=a` and the casting hand `?wjCastHand=a`]** `?wjPolish=a` (the owner's pick; `0` = round 3 as built; no tell, timing, zone or damage moves):
 - **On the line.** The palm, the poke, Dark Spark's fist and the Yank's fist crossed past his centreline at the
   contact, 12 - 31 deg off the line from his shoulder to the hero's chest (Dark Spark's fist passed the hero by
   most of a metre): now 1 - 10 deg.
@@ -3227,7 +3413,7 @@ closers and his jet step: **under COMBAT.md's floors no boss is faster.** His wi
 phase-1 first windup 0.72 s; the least gap between two hits 0.46 s, Rosary's fixed pistons; 0.51 s in the melee
 strings); every arsenal first windup is 0.9 s or more, every terrain windup fixed at 0.7 s or more.
 
-**Cyan is only looks.** His sensors and his shell's sparks are cyan; nothing of his that signals an attack is cyan
+**[hard]** **Cyan is only looks.** His sensors and his shell's sparks are cyan; nothing of his that signals an attack is cyan
 or blue (blue means parry): the sight lines are pale white with a red cross, the marks red, the beams white-hot, and
 his sensors never brighten with a charge (`TUNING.arsenal.beams.eyes` 0).
 
@@ -3321,7 +3507,7 @@ the hero's blade burst them.
 for the hero's middle); each row is laid so a lane's middle is within half a spacing of where the hero stands, the
 next row's lanes off the last's: a safe spot is always within 2.35 m (a roll is 4.2 m). One ledger handle a row.
 
-**His weapon forms are a look, not a rule** (ADR-304). The shotgun hand, the gun arm, the shoulder launcher, the palm
+**His weapon forms are a look, not a rule** (ADR-314). The shotgun hand, the gun arm, the shoulder launcher, the palm
 form and the heavy form (forearm module, shoulder cannon) are drawn on his body from his moves' own clocks: each
 LOCKS at least 0.1 s before its move's first release (measured 0.22 – 1.0 s), and none changes a windup, a tell, a
 cue's time, a reach, a hitbox, damage or where a shot leaves from: the beams and bolts from his hand (`handPoint`),
@@ -3343,7 +3529,7 @@ Dodged or missed he stands wide open (his posture breaks: a free deathblow); cau
 line and scars the plates; a shell craters the floor. By the end of a fight the floor is cratered and scarred, the
 ladles are down and the line is scrap.
 
-**Fairness** (ADR-287). Every projectile flies through `fx.fly` with its own ledger handle (`brain.expect`) that the
+**[hard]** **Fairness** (ADR-287). Every projectile flies through `fx.fly` with its own ledger handle (`brain.expect`) that the
 fairness guard may move later (`brain.fairDelay`) or drop (not fired); a beam is a `selfHit` beat the brain cues,
 holds and ledgers; a thrown piece's landing is asked of the guard. Measured (`saint.mjs . arFair`, 10 seeds x 24 s of
 phases 3 and 4 with the swarm and the barrage likely): 341 missiles and shells landed against 171 guarding cues,
@@ -3372,7 +3558,8 @@ three (ADR-288's table).
 
 ## The duelists' pressure and the fairness guard (2026-11-16, ADR-122)
 The human bosses run one engine (`enemies/duelist/`: `brain.js`, `director.js`, `ledger.js`;
-ARCHITECTURE.md "Duelists"), so the same rules keep them attacking and keep them fair. The owner's
+ARCHITECTURE.md "Duelists"), so the same rules keep them attacking and keep them fair. **[owner, 2026-11-16:
+harder means more pressure, not more damage, every boss]** The owner's
 answer, as for the wyrm (ADR-119): **harder means more pressure, not more damage**. Their numbers are
 per boss, per phase or form (`tuning.js` `idleGap`, `chain`, `openingGap`, `pressure`; the tables of
 each boss's section above).
@@ -3405,7 +3592,7 @@ each boss's section above).
   execution and the posture break end in the old pause (`openingGap`), whatever the pace. Only a move
   that ended on its own links: one that was parried into a recoil, staggered, broken, or answered by
   the hero's flurry or counter does not.
-- **Never two different answers within 0.3 s.** Two cues that need different answers (a guard or a
+- **[hard]** **Never two different answers within 0.3 s.** Two cues that need different answers (a guard or a
   parry for white and blue; a dodge for red and black) never land within 0.3 s of each other, from
   any two sources: his blade, what he threw or called, the world's falling pieces (+ 0.06 s of margin;
   the Lord keeps a red and a white cue 0.4 s apart). Two cues that ask the SAME answer may come
@@ -3414,7 +3601,7 @@ each boss's section above).
 - **A blow may hang at its cock.** If a blade blow would break that rule it waits at the cock, as an
   authored bait hold does, up to 0.5 s; its flash, its impact, the later blows and the recovery move
   with it. Read the glint, not the swing.
-- **A glintless swing is a feint.** A blow no hold can clear is not thrown: no tell, no glint, no hit,
+- **[hard]** **A glintless swing is a feint.** A blow no hold can clear is not thrown: no tell, no glint, no hit,
   exactly as an authored feint (never inside his flurry). A blow at risk is announced only once the
   guard clears it at its cue (its tell and its glint go out together), so a blow that turns into a
   feint was never announced; only something that appears after the tell (a world piece felled in the
@@ -3429,11 +3616,11 @@ each boss's section above).
 - **The world's falling pieces win.** Against a piece of the level falling on the hero, his own uncued
   things give way: a crescent fizzles, a stone shatters, the blade passes uncued, a kicked lantern or
   flagstone is grounded in the air.
-- **Every cue is honest.** Each blow keeps its tell and its timing (`flashLead` before the impact; a
+- **[hard]** **Every cue is honest.** Each blow keeps its tell and its timing (`flashLead` before the impact; a
   move's first windup and a string's spacing at their floors); only WHEN it comes moves.
 
 **What the third duelist added (Tian Lei, 2026-11-21, ADR-129).** The same rules, three more:
-- **A lit beam is one long cue.** A beam beat (`sustain`) counts in the cue ledger from its impact to
+- **[hard]** **A lit beam is one long cue.** A beam beat (`sustain`) counts in the cue ledger from its impact to
   the end of its lit window as ONE interval: nothing that asks the other answer is cued inside it, and
   **while one of his beams is lit he starts no move with a blow that asks a guard** (a white or blue
   blow; `_beamBars`: weighed 0 and refused; a transformation still goes). A beam's head, a stream held
@@ -3466,7 +3653,8 @@ busier than the one before it on every seed: within about 2 % of the tables abov
 blade hanging at its turn, the footwork's seek. **Not measured:** how a person reads a held blow.
 
 ## The world breaks (2026-11-15, ADR-107; the clearing breaks: 2026-11-15, ADR-119; the whole forest wears down: 2026-11-16, ADR-120; the duel arenas: 2026-11-16, ADR-122; the wall opens: 2026-11-21, ADR-125; the Skybreak Ring: 2026-11-21, ADR-129)
-What stands in a level can be chipped, broken, felled, burned and thrown. In Cinderwood **the whole
+What stands in a level can be chipped, broken, felled, burned and thrown. **[owner, 2026-11-15 and 2026-11-16:
+every level's world breaks]** In Cinderwood **the whole
 clearing breaks** (the owner, ADR-119: "the terrain itself is barely destructible"), and since
 2026-11-16 **the whole forest round it** (ADR-120): 664 breakables (183 before): 502 trees and 37 dead
 trees out to the forest's edge (74 m; it was those within 42 m), 10 stones of the circle, 20 boulders,
@@ -3508,7 +3696,7 @@ stands again when the fight resets (a death, a rest at the bonfire, the Lab's Re
   that meets the ground leaves a mark of its kind (a slam's crater, a blade's gash, a thrust's nick, a
   dash's furrow, a blast's scorched round, a beam's trench, a heavy footprint), and so do the hero's
   heavy blows (the charged cleave's end, the plunge, the slam; light cuts leave nothing). They stay until
-  the fight resets. **Floor marks change nothing in the fight**: no damage, no fire, no hazard, no draw
+  the fight resets. **[hard]** **Floor marks change nothing in the fight**: no damage, no fire, no hazard, no draw
   from the seeded random stream (the seeded fights replay exactly with and without them); they are dim
   grey, never red, so they never read as a tell. The blows near them shake the set and send the birds
   and animals off (STYLE.md "A fight the world feels"); that changes nothing in the fight either. Nor
@@ -3516,7 +3704,7 @@ stands again when the fight resets (a death, a rest at the bonfire, the Lab's Re
   light, gutter and go dark, or the living world's sounds: no hit, no swing's clock, no damage, no fire,
   no draw from the seeded stream, and a lantern's light takes only the light slots the fight's own
   leave free (when the fight needs one back, the lantern's fades out of it over 0.3 s first).
-- **Bites: a piece loses its letters where it was struck** (2026-11-21, ADR-132; on: the owner's
+- **[owner, 2026-11-21: bites]** **Bites: a piece loses its letters where it was struck** (2026-11-21, ADR-132; on: the owner's
   pick; `?chip=0` or the Lab's WORLD -> Bites turns them off). Every tree, stone, boulder, pillar, statue,
   bone and landmark piece is made of bricks, the blocks of letters it is drawn with (about one letter
   cell each at the game camera). A blow takes the bricks nearest where it landed, as many as the
@@ -3527,7 +3715,7 @@ stands again when the fight resets (a death, a rest at the bonfire, the Lab's Re
   grows where a blade keeps biting, and the tree falls as its structure there runs out. Nothing
   about how much a piece takes, when it falls or what it deals has changed: it is the same
   structure, shown where the blows went. Floor slabs keep their cracked and broken looks.
-  **The blade goes clean through whatever it does not fell** (2026-11-23, ADR-177; the owner: "the
+  **[owner, 2026-11-23: the hero's blade through what it does not fell]** **The blade goes clean through whatever it does not fell** (2026-11-23, ADR-177; the owner: "the
   sword gets stopped and i dont like this feeling. lets allow the player to swing their attack
   animation through it"; it supersedes ADR-132's stop). The swing's clock, pose and reach are those of
   open air, frame for frame: a swing through a rock or a tree ends when it would have ended and still
@@ -3580,7 +3768,7 @@ stands again when the fight resets (a death, a rest at the bonfire, the Lab's Re
   hero** (no blow, no fire on his ground, no tell; every attack is unchanged). Measured (headless, five
   seeds, 80 s a phase): the wall's front rows (32 – 46 m) worn or down at the end 37 – 57 % (mean
   45 %), 8 – 18 % by phase 1's end; falling trees struck the hero on none of the five.
-- **The wall opens** (2026-11-21, ADR-125; the owner: "the outer tree border ring should slowly crumble
+- **[owner, 2026-11-21: the wall of trees opens]** **The wall opens** (2026-11-21, ADR-125; the owner: "the outer tree border ring should slowly crumble
   and allow the dragon and player to move outside"). The hero used to be held on a circle 31 m from
   the centre and the wyrm's root on one of 24 m, whatever had happened to the trees. Now **the ground
   ends at the trees that still stand**. Until a tree of the wall is down nothing moves: the fight
@@ -3601,7 +3789,7 @@ stands again when the fight resets (a death, a rest at the bonfire, the Lab's Re
   the end of phase 1 and 88 / 86 / 90 by the end, the furthest 51 / 54 / 51 m out; the hero's ground
   grows by 1664 / 1828 / 1415 m2 on a circle of 3019. With a gap torn 25 m deep and the hero standing
   in it the wyrm's root went 50.8 m out and it kept 78 % of its cues a minute (35 against 45).
-- **Walk into the forest** (2026-11-25, ADR-197; the owner: "make the map not have invisible walls. if
+- **[owner, 2026-11-25: Cinderwood without invisible walls]** **Walk into the forest** (2026-11-25, ADR-197; the owner: "make the map not have invisible walls. if
   it looks like the player is able to walk there"). In Cinderwood the hero's ground is now **the whole
   forest from the start**, out to a rock ridge about 48.5 m from the centre (`?forestEnd=b|c`: a
   thicket wall of dead trunks or a deadfall of giant trunks instead): no wall of air anywhere; the
@@ -3619,7 +3807,7 @@ stands again when the fight resets (a death, a rest at the bonfire, the Lab's Re
 - **The floors break** (ADR-122; `BREAK.floor`, `world/floor.js`). Each slab of the courtyard's paving
   and each plate of the crater is a breakable piece with three states that read at the game camera:
   **whole**; **cracked** (its structure under 0.8 of itself: the slab drawn split into two to four
-  pieces pulled apart over a dark seam of earth, each a little tilted); **broken** (the owner's pick
+  pieces pulled apart over a dark seam of earth, each a little tilted); **[owner, 2026-11-16: a broken slab, `?floor=a`]** **broken** (the owner's pick
   "a, rubble on earth": bare earth that prints in dim warm letters, a ragged edge, chunks of stone
   lying on it; `?floor=b` heaves the shards into a low mound). A blow's power on the floor falls off
   from its centre (full within 0.8 m, 0.35 of it at the rim) and a blow drawn along the floor (an
@@ -3640,7 +3828,7 @@ stands again when the fight resets (a death, a rest at the bonfire, the Lab's Re
   leaves big carved blocks (4). Shen Hui's Severed Pillar takes a colossus too.
 - **A vent flares** when its ring of stones breaks (the crater's four vents burn on, with a burst of
   flame as the rim goes).
-- **Wreckage is scenery you walk over** (the owner's answer, ADR-119; until then a felled trunk came
+- **[owner, 2026-11-15: wreckage is scenery you walk over]** **Wreckage is scenery you walk over** (the owner's answer, ADR-119; until then a felled trunk came
   apart where it landed): a felled tree's trunk lies where it fell, a broken stone or boulder leaves a
   rubble pile, burnt wood lies black and smoulders, a thrown piece leaves its remains where it lands,
   a colossus leaves big carved blocks and a slab torn out of a floor leaves flat shards where it is
@@ -3701,6 +3889,7 @@ stands again when the fight resets (a death, a rest at the bonfire, the Lab's Re
   debris letters, flames, wreckage, fires and floor marks at once. The rules do not change with it.
 
 ### The wyrm uses the ground (2026-11-15, ADR-110; fast and unmarked: 2026-11-15, ADR-119)
+*Kind: **[owner, 2026-11-15: the wyrm's terrain throws, fast and unmarked]**; the numbers in it are tuning.*
 Three moves take what stands in the clearing. The wyrm only starts one with a piece in reach, a
 piece it throws is gone until the fight resets, and it never takes the tree you stand against. The
 owner: "the dragon looks very unnatural when it picks up the terrain and it gives too much time for
@@ -3770,6 +3959,7 @@ measured:** what breakables, the spread and the wreckage do to the fights' diffi
 played with them yet.
 
 ## Current numbers (v0.6 "bullet hell", 2026-11-09; the wyrm's second pass, 2026-11-15, ADR-119)
+*Kind: tuning and history; where a number here differs from a section above or from the code, they win.*
 Source of truth: `rules.js` (`DEFENSE`, `POSTURE`), `player.js` `TUNE`, `tuning.js` (with
 `TUNING.pressure`), `tuningFire.js` (with `FLIGHT`), `tuningBullets.js`, `tuningTerrain.js`,
 `tuningLinks.js`, `world/breakTuning.js`.

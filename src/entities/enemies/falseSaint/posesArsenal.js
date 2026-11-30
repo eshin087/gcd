@@ -108,7 +108,7 @@ const arMortarTubes = {
   rH: [0.04, -0.4, 0.3], rP: [-0.8, -0.5, 0], lH: [-0.04, -0.4, 0.32], lP: [0.8, -0.5, 0], sw: PALM,
   rF: [-0.4, ANK, -0.24], lF: [0.38, ANK, 0.24], rK: [-0.78, 0, 0.62], lK: [0.74, 0, 0.66],
 };
-/** With the weapon forms (`?fsForms`, ADR-304) the barrage leaves the shoulder cannon, whose barrel runs along
+/** With the weapon forms (`?fsForms`, ADR-314) the barrage leaves the shoulder cannon, whose barrel runs along
  *  his torso's forward: he braces UPRIGHT (the tubes' bow would aim it at the floor), the left shoulder (the
  *  cannon's) turned a little toward the hero, the head level on him, the hands low and open, the feet wide.
  *  The same keys at the same times; only the pose they hold. */
@@ -127,7 +127,7 @@ const arMortar = FORMS ? arMortarForms : arMortarTubes;
 const arMortarFire = FORMS ? { ...arMortarForms, bZ: -0.1, pitch: -0.28, bY: -0.41 } : { ...arMortarTubes, bY: -0.47, pitch: 0.38 };
 
 // ---------------------------------------------------------------- VERDICT (the sky lance)
-/** The aim (ADR-304, the owner's review: "the palms and orientation on the boss looks wrong"; it was the right
+/** The aim (ADR-314, the owner's review: "the palms and orientation on the boss looks wrong"; it was the right
  *  arm raised straight to the sky): the right arm out and down at the target on the floor, straight, the open
  *  palm (its amber core) on it, the left hand bracing under the right forearm, the head down along the arm; the
  *  red laser runs from the palm to the reticle as it homes in on the hero. */
@@ -157,7 +157,7 @@ const arBurstTwin = {
   rH: [0.16, 0.04, 0.52], rP: [-0.9, -0.3, -0.2], lH: [-0.16, 0.04, 0.52], lP: [0.9, -0.3, -0.2],
 };
 /** The core cannon: the arms flung wide and back, the chest thrown forward at the hero (the core slit is
- *  the gun), the rear leg straight against it. (ADR-304: the arms nearly straight, out and a little down, the
+ *  the gun), the rear leg straight against it. (ADR-314: the arms nearly straight, out and a little down, the
  *  elbows' poles down and back: with the hands 0.4 m out at shoulder height and the poles up, both elbows folded
  *  up over the shoulders, a W the owner saw as "all weird".) */
 const arBurstCore = {

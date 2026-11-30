@@ -119,10 +119,23 @@ const TASKS = [
   ['records', ['tests/integration/records.mjs', '.', 'all'], {}, 1],
   ['autoq', ['tests/integration/autoq.mjs', '.', 'all'], {}, 1],
   ['bosshero', ['tests/integration/bosshero.mjs', '.'], {}, 3],
+  // every level's boss through its suite's `bossmotion` with the hard bars asserted (ADR-302), in three parts of three
+  // bosses so the shares can spread them: as one task (~8 min on a shared CI runner) it pushed a share past the
+  // 20-minute job limit. Each part checks the whole level registry. (Check `--shard I/4 --list` when you change an
+  // estimate here: one deal put lord, duel and two lord fxlooks tasks side by side and the runner was shut down.)
+  ['bossmotion 1/3', ['tests/integration/bossMotionAll.mjs', '.', 'lord,saint,fox'], {}, 140],
+  ['bossmotion 2/3', ['tests/integration/bossMotionAll.mjs', '.', 'duel,veil,city'], {}, 120],
+  ['bossmotion 3/3', ['tests/integration/bossMotionAll.mjs', '.', 'woke,asc,sheath'], {}, 120],
   ['cost', ['tests/integration/cost.mjs', '.', 'all'], {}, 12],
   ['glyphcheck', ['tests/glyphcheck.mjs', '.'], {}, 1],
   ['changelogcheck', ['tests/changelogcheck.mjs', '.'], {}, 1],
   ['changedcheck', ['tests/changedcheck.mjs', '.'], {}, 1],
+  ['servecheck', ['tests/servecheck.mjs', '.'], {}, 1],
+  ['gatecheck', ['tests/gatecheck.mjs', '.'], {}, 1],
+  ['pagecheck', ['tests/pagecheck.mjs', '.'], {}, 1],
+  // the reach bar (ADR-304): every boss's blows on the hero, drawn where they land; each suite's `reachbar` on its own
+  ...[['duel', 40], ['lord', 45], ['asc', 30], ['fox', 20], ['sheath', 20], ['woke', 35], ['city', 15], ['veil', 25], ['saint', 45]].map(([s, est]) => [`${s} reach`, [`tests/integration/${s}.mjs`, '.', 'reachbar'], {}, est]),
+  ['integ reach', [INTEG, '.', 'wyrmreachbar'], {}, 40],
 ];
 // Run on their own once the tasks above are done, one at a time: checks that read wall-clock time.
 // world's `budget` times 3600 frames of the forest's destruction and reads the 99.9th percentile (the
