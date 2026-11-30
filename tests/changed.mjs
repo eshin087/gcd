@@ -38,6 +38,8 @@ const PRINT = ['dpfloor', 'dragonProps', 'dggrass', 'groundfx', 'world'];
 export const RULES = [
   // docs and repo housekeeping: CI passes a docs-only PR at once; the WHAT'S NEW check reads CHANGELOG.md
   [file('CHANGELOG.md'), ['changelogcheck']],
+  [/^(scripts\/serve|tests\/servecheck)\.mjs$/, ['servecheck']], // the dev server: this PC only, no private files
+  [/^(scripts\/vercel-ignore\.mjs|tests\/gatecheck\.mjs|vercel\.json)$/, ['gatecheck']], // what Vercel builds
   [/^(docs|\.claude|\.github|scripts)\//, []],
   [/\.md$/, []],
   [/^(LICENSE|vercel\.json|\.gitignore|\.gitattributes)$/, []],
