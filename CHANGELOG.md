@@ -2099,7 +2099,7 @@ One hundred and seventy-two pieces of work since 0.4.0:
   builds nothing on Vercel, so a day of parallel PRs costs one production build instead of one per merge
   (each bills a whole minute on 4 vCPUs, about $0.014; 15 - 30 merges a day were $6 - 12 a month). No
   schedule: the site changes only when someone asks.
-- **CI's four test shares dealt evenly, minding memory** (2026-11-30, ADR-323): every task's `est` in
+- **CI's four test shares dealt evenly, minding memory** (2026-11-30, ADR-324): every task's `est` in
   `tests/run.mjs` is its measured CI seconds again (stale ones had left one share 6 min long and another
   14 - 18); the deal and each share's runner keep the heavy suites (PEAK_GB: up to 9.5 GB each) from
   stacking past a 16 GB runner; `saint`'s training-room scenarios and three more `life` files run as

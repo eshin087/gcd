@@ -114,12 +114,12 @@ itself (it runs only from `main` once merged) and the first `live` build on Verc
 
 ---
 
-## 2026-11-30 — CI's shares dealt on measured seconds and memory; the long simulations kept whole (ADR-323; `claude/test-shorter-sims-9f1c2d`)
+## 2026-11-30 — CI's shares dealt on measured seconds and memory; the long simulations kept whole (ADR-324; `claude/test-shorter-sims-9f1c2d`)
 
 **Goal:** make every PR's CI faster by shortening the longest headless simulations without weakening a check.
 **Measured:** CI logs time whole tasks only (output is held per task), so a full local run stamped every scenario's start
 (4,180 local s in all; CI is ~2.2x). The shares on main took 6 / 10 / 14 / 18 min because most `est` were 2-4x stale.
-**Tried and turned down** (ADR-323 has the numbers): pace meters at 60 s (lord, asc and the wyrm go red; duel / fox /
+**Tried and turned down** (ADR-324 has the numbers): pace meters at 60 s (lord, asc and the wyrm go red; duel / fox /
 city stay green but lose their rarest gaps for ~2 % of the CPU), integ TIMING's settle shorter (changes which placements
 are AI picks), integ PRESSURE alone (integ's later fight changes: `world.restore()` red), fxlooks a + b in one process
 (11.3 GB), a reused set in `life` (the set's ambience is stateful). **Changed:** `tests/run.mjs` only: every `est` from

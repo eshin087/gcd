@@ -10088,7 +10088,7 @@ default.
   phone measurement (the owner tests on an iPhone Pro; the nave is 59 % heavier in triangles than the foundry, and AUTO
   quality is the safety net).
 
-## ADR-323 — CI: the shares dealt on measured seconds and peak memory; the long simulations kept whole (2026-11-30)
+## ADR-324 — CI: the shares dealt on measured seconds and peak memory; the long simulations kept whole (2026-11-30)
 
 - **Context:** the owner finds PRs slow to merge. A PR's four CI shares took 6, 10, 14 and 18 minutes (PR #249's and
   #242's runs, 2026-11-30): most `est` numbers in `tests/run.mjs` were from 2026-11-24 and 2 - 4x stale (`life` 150 →

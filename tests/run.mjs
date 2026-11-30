@@ -66,24 +66,24 @@ const SAINT = 'tests/integration/saint.mjs';
 const SAINT_CHROME = ['chromeStory', 'chromeForms', 'chromeCannon', 'chromeAlloc'];
 const SAINT_OWN = ['tunePace', 'v04Shell', 'v04Motion', 'v04Hands', 'tuneTraining', 'arFair', 'mllinks', ...SAINT_CHROME];
 // the training room's scenarios (tr*), a process of their own: still the longest task with them in `saint`
-// (about 600 s on CI, 2026-11-30; they are about a third of it). ADR-323
+// (about 600 s on CI, 2026-11-30; they are about a third of it). ADR-324
 const SAINT_TR = ['trData', 'trRefuse', 'trPools', 'trCrucible', 'trRelic', 'trOffertory', 'trProstration', 'trDiesIrae', 'trChange', 'trUse'];
 // fxlooks' TERRAIN check (TERRAIN under '0', then under one look) was nearly all of it: about 9 min,
 // the whole CI run's wall. Each look is a process of its own (lord.mjs GCD_FX); the main fxlooks task
 // leaves those out, so a part added there runs in it by itself. (Each plays TERRAIN under '0' again as its
 // reference. 'a' and 'b' in one process would play it once less, but the process peaked at 11.3 GB, against
-// 7.6 GB for one look: every replay of the real crater keeps its memory. ADR-323)
+// 7.6 GB for one look: every replay of the real crater keeps its memory. ADR-324)
 const FX_TERRAIN = ['a', 'b', 'ship'].map((l) => `same-terrain@${l}`);
 // life's files in three processes (GCD_SKIP leaves the first two groups out of `life`, so a new file
 // lands there by itself); as one, it was the longest task after fxlooks (about 7 min)
 const LIFE = 'tests/integration/life.mjs';
-// (a third group, 2026-11-30: `life` alone was still the longest task, 658 s on CI; ADR-323)
+// (a third group, 2026-11-30: `life` alone was still the longest task, 658 s on CI; ADR-324)
 const LIFE_OWN = [['core', 'steps', 'answer', 'hang'], ['weather', 'creatures', 'lamps', 'tremor'], ['air', 'arrival', 'fast']];
 
 // [name, node args, env, est]. est: seconds in a CI share (2026-11-30: the mean of two green runs, PR #242's and
 // #249's; a part split off since, its share of the task by local scenario seconds; four tasks beside each other on a
 // 4-core runner). It only deals the shares: a stale one costs balance, never coverage (stale ones left one share
-// 6 min long and another 18, 2026-11-30; ADR-323). Each task's log ends with its scenarios' seconds, longest first.
+// 6 min long and another 18, 2026-11-30; ADR-324). Each task's log ends with its scenarios' seconds, longest first.
 const TASKS = [
   ['integ', [INTEG, '.', 'all'], { GCD_SKIP: ['timing', ...INTEG_2, ...INTEG_OWN].join(',') }, 590],
   ['integ wreckage', [INTEG, '.', INTEG_OWN.join(',')], {}, 39],
@@ -167,7 +167,7 @@ const NARROWING = ['GCD_SKIP', 'GCD_TM', 'GCD_TM_SHARD', 'GCD_FX'];
 // The heavy suites' peak memory (GB, maxRSS, measured 2026-11-30 with every task run once; the rest stay under
 // 2.2 GB). A share's tasks run four at a time, longest first, so its heavy suites run side by side: dealt on time
 // alone, life, lord, fox and a fxlooks look landed in one share (26 GB summed), and a 16 GB runner has been shut down
-// by such a mix four times (main's deal, which runs, peaks at 20). So (ADR-323):
+// by such a mix four times (main's deal, which runs, peaks at 20). So (ADR-324):
 //   - the deal keeps each share's heavy suites under SHARE_GB summed (a task goes to the lightest share in seconds
 //     that it fits; the lightest of all when none does);
 //   - on CI a run starts a heavy task only while the heavy ones running beside it stay under MEM_GB (it starts a
@@ -358,7 +358,7 @@ function runTask([name, argv, taskEnv]) {
     children.add(child);
     if (LOCAL && child.pid) { try { setPriority(child.pid, constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* not allowed */ } }
     // each scenario's seconds, from when its header arrived (the output is held, so the log's own
-    // timestamps cannot tell them): printed after the output as one `scenario seconds` line (ADR-323)
+    // timestamps cannot tell them): printed after the output as one `scenario seconds` line (ADR-324)
     const marks = [];
     child.stdout.on('data', (c) => {
       chunks.push(c);
