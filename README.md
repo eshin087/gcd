@@ -112,3 +112,9 @@ src/dev       the Lab (debug mode)
 tests/        headless integration sims + glyph check
 docs/         ARCHITECTURE, STYLE, COMBAT, ROADMAP, DECISIONS, DEVLOG
 ```
+
+## Licence
+gcd is not open source. The code, art, writing, characters and levels are © their owner, all rights
+reserved: the repository is public to read, not to copy, re-host, sell or train on. See [LICENSE](LICENSE).
+Third-party work keeps its own licence: three.js (MIT), the music and recorded sounds
+([CC0, credits](assets/audio/CREDITS.md)).
