@@ -305,6 +305,16 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   then `gh run watch` and check https://thegcd.vercel.app. There is no schedule (the owner's call,
   2026-11-30). Never push to `live` by hand, and never deploy with the Vercel CLI (`vercel deploy`).
   Retention: the owner chose the shortest Vercel offers for preview, canceled and errored deployments.
+- **Testing what is merged: `play-latest` (the owner's call, 2026-11-30).** Before the owner presses Deploy
+  live they play the newest `main` locally. The way is the script `E:\Vibe Coding\play-latest.cmd` (it
+  runs `play-latest.ps1` beside it, outside the repo, so it works with no PR): it clones or resets
+  `E:\Vibe Coding\gcd-latest` to `origin/main`, runs `npm install` and serves it on
+  **http://localhost:5180/** (`?level=foundry` and the rest as usual). Two servers never mix: 5173 is the
+  work-in-progress dev server, 5180 is latest main. When the owner asks to see or test what is merged, or
+  "the latest", point them to it. Never tell them to `git pull` in the main checkout (`E:\Vibe Coding\Claude
+  Code\gcdAbyss`): it often holds someone's unfinished edits and the pull refuses. Never edit, commit in or
+  start work from `gcd-latest`: the script resets it to `main` every run (`checkout -f`, `clean`), so
+  anything there is lost. If you change how the script works, change the file and this bullet together.
 - **Releases**: `npm run history -- release X.Y.Z [--summary "..."]` folds `changes/` into `CHANGELOG.md`
   (`[Unreleased]` becomes `## [X.Y.Z] - date` with its count) and `src/ui/changelog.js` (the LATEST
   release becomes that version), bumps `version` in `package.json` and `GAME_VERSION`, and empties
