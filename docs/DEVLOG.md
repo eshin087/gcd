@@ -5,6 +5,20 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
+## 2026-11-29 — Disk cleanup, and a rule to keep the E drive clear
+
+**Owner:** "go through the project folder to see what files and folders are no longer required to clear up space on
+the E drive", then "help me understand what is causing the E drive to get big".
+**Found:** the project was ~15 GB; the drive's growth was session scratch beside it (`E:\Vibe Coding\.claude-temp`,
+269 GB of 336 GB used, almost all PNG frame sequences from capture rigs, 30 - 50 GB a day). Nothing cleans it.
+**Done (with the owner's yes):** deleted scratch older than two days (230 GB) and 52 stale worktrees (their branches
+kept), unlinking `node_modules` junctions first. A daily scheduled cleanup was tried and turned down: the owner wants
+agents to tidy up when it makes sense, not a task. CLAUDE.md → "Go easy on the owner's PC" now says how.
+**Left for the owner:** gcdAtlas `tools/cache` (13 GB, an ignored download cache), Codex's thread history (9.4 GB),
+old Claude transcripts (9.5 GB), the nine `saint-*` worktrees (1.1 GB, until that work lands).
+
+---
+
 ## 2026-11-29 — Costume 11's cloth as shaded surfaces: a compact hood, angular folds, a flaring cloak, a diamond clasp (ADR-309)
 
 **Owner (five rounds on local builds, each with a reference sheet):** of the side run, "the arms look really fat, and
