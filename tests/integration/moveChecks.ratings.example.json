@@ -1,0 +1,25 @@
+{
+  "_comment": "MADE UP. Not the owner's ratings: an invented file to build and test moveChecks.mjs --ratings. Its verdicts and tags were picked by the agent who built the checks, not by anyone who watched the moves. Replace it with the owner's ratings.json.",
+  "ratings": [
+    { "actor": "hero", "move": "hit1_drawCut", "rating": "good", "tags": [], "note": "made up" },
+    { "actor": "hero", "move": "hit2_flatBackhand", "rating": "good", "tags": [], "note": "made up" },
+    { "actor": "hero", "move": "hit3_risingSlash", "rating": "good", "tags": [], "note": "made up" },
+    { "actor": "hero", "move": "hit5_heavyCrush", "rating": "good", "tags": [], "note": "made up" },
+    { "actor": "hero", "move": "run", "rating": "good", "tags": [], "note": "made up" },
+    { "actor": "ash", "move": "fallingAsh", "rating": "good", "tags": [], "note": "made up" },
+    { "actor": "ring", "move": "gates", "rating": "good", "tags": [], "note": "made up" },
+    { "actor": "starless", "move": "lunge", "rating": "good", "tags": [], "note": "made up" },
+    { "actor": "fox", "move": "foxBite", "rating": "good", "tags": [], "note": "made up" },
+    { "actor": "grove", "move": "knock", "rating": "bad", "tags": ["stiff", "hard to read"], "note": "made up" },
+    { "actor": "grove", "move": "tapStone", "rating": "bad", "tags": ["stiff"], "note": "made up" },
+    { "actor": "grove", "move": "shutDoor", "rating": "bad", "tags": ["stiff", "no weight"], "note": "made up" },
+    { "actor": "code", "move": "lesson", "rating": "bad", "tags": ["pops at the join"], "note": "made up" },
+    { "actor": "city", "move": "backhand", "rating": "bad", "tags": ["no-weight", "hard-to-read"], "note": "made up" },
+    { "actor": "veil", "move": "flick", "rating": "bad", "tags": ["stiff", "pops"], "note": "made up" },
+    { "actor": "foundry", "move": "benediction", "rating": "bad", "tags": ["broken anatomy"], "note": "made up" },
+    { "actor": "ash", "move": "lotus", "rating": "bad", "tags": ["pops", "no weight"], "note": "made up" },
+    { "actor": "starless", "move": "reap", "rating": "bad", "tags": ["hard to read"], "note": "made up" },
+    { "actor": "cinderwood", "move": "bite", "rating": "bad", "tags": ["stiff"], "note": "made up" },
+    { "actor": "fox", "move": "snapKnee", "rating": "bad", "tags": ["broken-anatomy", "stiff"], "note": "made up" }
+  ]
+}
