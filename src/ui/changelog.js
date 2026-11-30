@@ -27,6 +27,15 @@ export const RELEASES = [
         ],
       },
       {
+        date: '2026-11-30',
+        title: 'A planted guard and a roll that rises with the sword',
+        notes: [
+          'Raising the guard keeps his feet where they stand instead of swapping them.',
+          'At the end of the dodge roll the sword keeps its line, held out at his side, and comes round into his guard with his hands.',
+          'Fixed: a foot that hopped in place as he raised or lowered his guard beside a boss.',
+        ],
+      },
+      {
         date: '2026-11-29',
         title: 'The site is locked down, and the build carries its notices',
         notes: [

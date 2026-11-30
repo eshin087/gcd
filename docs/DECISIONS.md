@@ -9385,6 +9385,50 @@ than one of his letters at the game camera (0.115 m), so no fold could print the
 - For captures: "gameplay scale" is the 36 m camera (24 - 54) at 1440p, where he is about 16 letters tall. The first
   two rounds' sheets were shot at 14 m, the phone's closest zoom and the pass's transition look; the owner was told.
 
+## ADR-308 — The guard keeps his feet; the roll's blade keeps its line and rises with the hand (`?guardFeet`, `?rollRise`) (2026-11-30)
+
+- **Context:** the owner rated 22 clips of today's moves on 2026-11-30 (the move sheet, `scripts/moves/`). The guard:
+  "its legs seem to move too much unncessary and looks unnatural". The dodge: the roll is good, but "from roll to
+  combat pose ... the sword motion from roll to getup doesn't follow accurately". Measured on the sheets (main,
+  standing, side on, the Ash Disciple 5 m off): each foot travels 1.27 m over a guard raised, held 1 s and let down;
+  the blade's point whips ~22 m/s at 0.37 - 0.42 s and again ~19 m/s at 0.62 - 0.83 s.
+- **Causes:** (1) the fight hold (ADR-275's middle guard) stands the right foot ahead and `REF_GUARD.feet` the left:
+  every guard swapped the feet in two steps and swapped them back in two more. (2) The foot planner's wanted feet
+  lived in one module array (`FEET_WANT`) every `HeroAnimator` wrote, the hero's, each duelist's and Wen Yao's copies:
+  a walking-clip switch (`play()`) seeded its cross-fade from whichever figure ran last, so the first frame wanted the
+  rear foot 8 cm off and turned 0.26 rad, past the planner's 0.1 re-plant line, and it stepped (5 cm up and down in
+  place at every guard in and out, under any `?guardFeet`). (3) The roll's last turn keys (0.32 -> 0.42 s) flip the
+  blade, held in body axes, from out ahead of him to trailing back-down for the slide while the body's pitch spins
+  140° (13° a frame against the spine), and the stance after the roll eases the blade alone over 0.24 s
+  (`swordFromEntry(..., LOCO_SETTLE, false)`, the shortest way in azimuth: round his right side) while the hand
+  arrives with the 0.12 s cross-fade: the steel swings ~160° round a fist that has stopped.
+- **Decision:** `src/entities/player/settle.js`, two switches (the Lab's `gFeet` and `rise` rows); the defaults are
+  the owner's picks from the films (2026-11-30): **`guardFeet=a`** and **`rollRise=b`**; `today` keeps each as before:
+  - `?guardFeet=a`: the guard's feet are the stance he stands in (the hold's in a fight, the stand's at ease, blended by
+    the fight weight), the hips keep that stance's turn and the chest the guard's (`spY` takes the difference), the
+    crouch, the knees out and the lean make the brace. 0 steps; the feet move 0 cm standing. `b`: as `a`, and the rear
+    foot braces back 14 cm and out 3 cm (one short step in, one out). Not the cross ward (`?guard=ward`).
+  - `?rollRise=a`: from 0.24 s the roll's own blade keys hand over (by 0.32 s) to a line held in his upright frame,
+    eased from the keys' direction at 0.30 s onto the landing line by 0.46 s (the point on the grass ahead at his
+    right, the slide's scrape on it); the flat comes up with it. The get-up out of the roll then carries the sword hand
+    with the blade over the same 0.28 s (`swordFromEntry(..., ROLL_RISE_SETTLE, true)`), a short lift into the hold.
+    `b`: the same, the line out to his right, low. The launch and the ball (0 - 0.24 s) are today's.
+  - The planner's wanted feet are per animator (`this.feetWant`), unconditionally: a plain defect, not a look.
+- **Measured (the move sheet, the same staging):** guard `a` right foot 0.00 m, left 0.00 m (was 1.27 / 1.28);
+  `b` 0.00 / 0.38 m (the rear foot's brace in and out). Dodge `a`: the point peaks 12.7 m/s at the end of the turn (was 23), the blade turns ≤ 7° a frame
+  (was 22), the get-up ≤ 4.7° a frame (was 17) with the hand moving alongside (up to 3 m/s; it was still);
+  `b` the get-up ≤ 7° a frame.
+- **Not changed:** the guard's upper body, its timing and the tap's parry; the roll's launch, ball, timing, feet and
+  slide; the backstep; every other clip (the per-animator wanted feet only removes the false step).
+- **The owner's pick (2026-11-30, from the films `guard-a/b-vs-today`, `dodge-a-vs-b`):** "lets do guard a and dodge b".
+  `guardFeet=b` (the brace step) and `rollRise=a` (the point ahead) stay as switches.
+- **Tests:** heroref's guard asserts the braced stance's spread (≥ 0.6 m) only with `guardFeet=today`; with the stance
+  kept it reads the stand's 0.58 m and the hold's 0.56 m (≥ 0.5). integ `pressure` replays its seeded fights with both
+  switches at `today`, as it pins the flurry's figure: the new defaults step his feet less and scrape the grass
+  elsewhere, both draw Math.random, and seed 1337's phase 1 ran another way (a 5.99 s gap for 4.07, the same director).
+  integ `breach` pins them the same way, as it pins the flurry's tempo (on CI its seeded fight left the hero 34.8 m
+  out at the reset, 30.55 the bound; pinned, 25.6).
+
 ## ADR-310 — The site's headers, the release page's policy and the build's notices (2026-11-29)
 
 - **Context:** the owner plans to sell the game and asked for a security review. The game's own code held up (no

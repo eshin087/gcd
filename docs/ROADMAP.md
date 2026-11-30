@@ -27,6 +27,13 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [x] Anime-style (SAO-inspired) black-coat swordsman protagonist
 - [x] ASCII-ify creatures and grass; more detailed stone ASCII; bigger dragon (×1.25)
 
+## M1.107 — The guard's feet and the roll's get-up, from the owner's clip ratings (2026-11-30, `claude/hero-guard-feet-roll-rise`, ADR-308)
+- [x] The cause of each, measured on the move sheet: the guard swapped the feet (1.27 m a foot); the roll's blade flipped
+      at the end of the turn and swung ~160° round a still fist after it
+- [x] `?guardFeet=a|b` and `?rollRise=a|b` (settle.js; the Lab's `gFeet` / `rise` rows), filmed against main
+- [x] The foot planner's wanted feet per animator (a shared array stepped a planted foot at clip switches beside a duelist)
+- [x] The owner's picks: `guardFeet=a`, `rollRise=b` (the defaults)
+
 ## M1.109 — The duelists' free wrist: Shen Hui's and Varr Nihil's left hand (2026-11-30, `claude/elastic-keller-1179e3`, ADR-311)
 - [x] The cause measured: the loose hand built on the forearm (no wrist), the walk's free arm lerped past the shoulder
 - [x] The hand on a wrist joint, the fingertips out of the ribs and hips, the walk's arm round the shoulder (`?freeWrist=a`)

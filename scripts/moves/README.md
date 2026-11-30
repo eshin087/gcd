@@ -149,7 +149,7 @@ acceleration in the middle of a fast cut. They are hints for where to look, not 
 `--list` prints them from the checkout itself. The hero's (`scripts/moves/moves.js`):
 `hit1_drawCut` .. `hit5_heavyCrush` (the shipped combo's hits; hit 5 is the ending slash; each filmed in a
 chain, the sheet about that hit), `join1to2` .. `join4to5` (two hits and the join between them), `combo`
-(all five), `heavy`, `dodge` (a roll up the screen), `backstep`, `guard` (up, held 1 s, down), `parry` /
+(all five), `heavy`, `dodge` (a roll up the screen), `backstep`, `guard` (up, held 1 s, down), `guardHeld` (held 2 s; its PEAK key frame is the middle, the held pose: a move's `middle: true`), `parry` /
 `perfectParry` (the block tapped 0.1 / 0.04 s before the boss's first real beat lands), `run` (to screen-left
 1.25 s, then the stop), `idle` (3 s of the fight stance). Aliases: `light1`..`light5`, `join12`..., `hold`.
 The hit names follow combo `a` (`?combo=` changes the cuts, not the names).

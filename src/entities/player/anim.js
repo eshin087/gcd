@@ -4,7 +4,8 @@ import { DIM, BODY, HAIR_CLUSTERS, HERO_SCALE, sheetOffset } from './model.js';
 import { SWINGS, FH } from './swings.js';
 import { atEase, fencerGuard } from './stances.js';
 import { idlesOld, idlesRef, idlesMode, easeArms, guardArms, newRests, tickRests, pickEase, actStart, lowRest, toLowRest, trailing, easeRests, fightRests, stowHidden, EASE_HABITS, EASE_TRICKS, FIGHT_ACTS, FIGHT_ACTS_REF, EASE_REF_EXTRA, IDLES, COMBO_FLICK } from './idles.js';
-import { refStand, refReady, refGuard, guardMode, REF_GUARD, HOLDS, holdMode, holdHabits } from './refStance.js';
+import { refStand, refReady, refGuard, guardMode, REF_GUARD, REF_STAND, REF_READY, HOLDS, holdMode, holdHabits } from './refStance.js';
+import { guardFeetMode, guardFeet, rollRiseMode, ROLL_LINE, rollLineK, rollLineU, uprightToBody, bodyToUpright } from './settle.js';
 import { offHandLook } from './offHand.js';
 import { CLOTH, clothMode } from './clothCalm.js';
 import { BEARING, FLICK, bearingOn, flickOn } from './bearing.js';
@@ -214,7 +215,6 @@ function bodyPointTo(p, i, x, y, z, t) {
 
 const SCRATCH = new Float32Array(N);
 const SCR_LEGS = new Float32Array(N);
-const FEET_WANT = new Float32Array(8); // foot planner: [x, y, z, yaw] the clip wants, right then left
 const SW_T = new Float32Array(3); // loco: the moving blade's target direction
 
 // ---------------------------------------------------------------- poses
@@ -404,7 +404,7 @@ export function stand(p, A) {
  *  written over guard()'s low blade and hand; entered from the fencer's guard, the cross-fade swung
  *  the steel 100° in three frames, up to 1.7 m a frame at the point, and dipped the hand 25 cm.
  *  Coming back to the guard out of a roll it rose 74 cm a frame: LOCO_SETTLE.) */
-const SWORD_ENTRY = 0.16, LOCO_SETTLE = 0.24; // s
+const SWORD_ENTRY = 0.16, LOCO_SETTLE = 0.24, ROLL_RISE_SETTLE = 0.28; // s
 function swordFromEntry(p, A, dur, arm = true) {
   if (!A.freeHand || !A.from) return;
   const e = 1 - smoothstep(0, dur, A.t);
@@ -1643,6 +1643,8 @@ function chargePose(p, A) {
  *  across his back from behind and across his front from ahead.
  *  Before Session 14: one hand at the right ribs, the blade 25° up across the belly.) */
 const BLOCK_FEET = [-0.22, -0.33, 0.14, 0.34]; // the stance it settles into: right x, z; left x, z
+const GUARD_FEET = [0, 0, 0, 0, 0, 0], STAND_TOES = [-0.3, 0.25]; // (settle.js guardFeet; refStand's toes)
+const GUARD_HIP = -0.25; // refGuard's hips
 function blockPose(p, A) {
   guard(p, A);
   // (ADR-207: the hero's guard after the owner's reference footage, refStance.js; `?guard=ward` the cross
@@ -1684,11 +1686,23 @@ function blockPose(p, A) {
   }
   // a tap of the guard (a parry attempt) keeps the feet where they are; held, the stance settles
   // into the block's after ~0.2 s (each tap used to cost two settle steps in and two out again)
-  const E = A.entry, fw = smoothstep(0.16, 0.4, A.t), BF = ref ? REF_GUARD.feet : BLOCK_FEET;
+  // (`?guardFeet=a|b`, settle.js, ADR-308: the feet stay in the stance he stands in, the hips keep its turn)
+  const gfm = ref ? guardFeetMode() : 'today';
+  let BF = ref ? REF_GUARD.feet : BLOCK_FEET, toeR = ref ? -0.7 : -0.75, toeL = ref ? 0.15 : 0.1;
+  if (gfm !== 'today') {
+    const f = clamp(fin(A.fightW), 0, 1);
+    BF = guardFeet(GUARD_FEET, f, REF_STAND, REF_READY, STAND_TOES, HOLDS[holdMode()]?.toes ?? STAND_TOES, gfm);
+    toeR = BF[4];
+    toeL = BF[5];
+    const hip = lerp(GUARD_HIP, REF_READY.hip, f * f * (3 - 2 * f));
+    p[P.spY] += p[P.pelvY] - hip; // the chest keeps the guard's turn
+    p[P.pelvY] = hip;
+  }
+  const E = A.entry, fw = smoothstep(0.16, 0.4, A.t);
   v3(p, P.rF, lerp(E[0], BF[0], fw), ANK, lerp(E[2], BF[1], fw));
   v3(p, P.lF, lerp(E[3], BF[2], fw), ANK, lerp(E[5], BF[3], fw));
-  p[P.rFy] = lerp(E[6], ref ? -0.7 : -0.75, fw);
-  p[P.lFy] = lerp(E[7], ref ? 0.15 : 0.1, fw);
+  p[P.rFy] = lerp(E[6], toeR, fw);
+  p[P.lFy] = lerp(E[7], toeL, fw);
   p[P.footFlat] = 0.92;
   const r = A.recoil;
   if (r > 0.001) {
@@ -1871,7 +1885,30 @@ function rollPose(p, A) {
   to3(p, P.rK, -0.2, 0.5, 1, tuck);
   to3(p, P.lK, 0.2, 0.5, 1, tuck);
   p[P.footFlat] = lerp(0.9, 0, tuck);
+  rollLine(p, A, t);
   swordFromEntry(p, A, SWORD_ENTRY);
+}
+/** `?rollRise=a|b` (settle.js, ADR-308): from the end of the turn the blade stops turning over with him and keeps
+ *  its line in his upright frame, eased from the roll's own direction at ROLL_LINE.at onto the landing line; the
+ *  flat goes with it. The keys' path is handed over smoothly (rollLineK), so the launch and the ball are today's. */
+const RL_NOW = [0, 0, 0], RL_AT = [0, 0, 0], RL_F = [0, 0, 0], RL_SCR = new Float32Array(3);
+function rollLine(p, A, t) {
+  const m = rollRiseMode();
+  if (m === 'today' || A.freeHand !== true) return;
+  const K = rollLineK(t);
+  if (!(K > 0)) return;
+  const L = ROLL_LINE[m], pitch = p[P.pitch];
+  bodyToUpright(RL_NOW, p[P.swD], p[P.swD + 1], p[P.swD + 2], pitch);
+  bodyToUpright(RL_F, p[P.swF], p[P.swF + 1], p[P.swF + 2], pitch);
+  // the roll's own direction at `at` (a constant of the keys)
+  kdir(RL_SCR, 0, ROLL_LINE.at, ROLL.sw);
+  bodyToUpright(RL_AT, RL_SCR[0], RL_SCR[1], RL_SCR[2], lin(ROLL_LINE.at, ROLL.pitch));
+  dirLerp(RL_SCR, 0, RL_AT[0], RL_AT[1], RL_AT[2], L[0], L[1], L[2], rollLineU(t));
+  dirLerp(RL_SCR, 0, RL_NOW[0], RL_NOW[1], RL_NOW[2], RL_SCR[0], RL_SCR[1], RL_SCR[2], K);
+  uprightToBody(p, P.swD, RL_SCR[0], RL_SCR[1], RL_SCR[2], pitch);
+  // the flat: up off the grass, as it is once he is upright (0.2, 1, 0.2)
+  dirLerp(RL_SCR, 0, RL_F[0], RL_F[1], RL_F[2], 0.2, 1, 0.2, K);
+  uprightToBody(p, P.swF, RL_SCR[0], RL_SCR[1], RL_SCR[2], pitch);
 }
 /** Backstep (0.4 s): a short crouched hop backward. The feet push off the grass (held on their
  *  spots for the first frames while the root moves), fly with the knees up, and land a little
@@ -2495,7 +2532,10 @@ function bouncePose(p, A) {
  *  between taps instead of dropping to the low ready guard and back for every blow. */
 function locoGuard(p, A) {
   loco(p, A);
-  swordFromEntry(p, A, LOCO_SETTLE, false); // the blade settles into the stance (a roll's end, a guard let down)
+  // the blade settles into the stance (a roll's end, a guard let down); out of a roll with `?rollRise=a|b`
+  // (settle.js) the sword hand comes with it, over the same time: the two rise together into the hold
+  const rise = A.fromKey === 'roll' && A.freeHand === true && rollRiseMode() !== 'today';
+  swordFromEntry(p, A, rise ? ROLL_RISE_SETTLE : LOCO_SETTLE, rise);
   idleLife(p, A);
   const g = clamp(fin(A.player?.guardHold), 0, 1);
   if (g < 0.001) return;
@@ -3126,7 +3166,11 @@ export class HeroAnimator {
     this.speedS = 0; // the speed through a critically damped spring (posture terms; no kinks)
     this.speedSV = 0;
     this.backW = 0; // 0..1 eased: moving backward relative to the facing (the blade guards forward)
-    this.wantOK = false; // FEET_WANT holds this frame's wanted feet (the planner ran)
+    this.wantOK = false; // feetWant holds this frame's wanted feet (the planner ran)
+    // the foot planner's [x, y, z, yaw] the clip wants, right then left: this animator's own (ADR-308: one array
+    // shared by every animator handed a clip switch the feet another figure had wanted last, the Ash Disciple's
+    // for the hero, and the cross-fade's first frame stepped a foot that stood where it should)
+    this.feetWant = new Float32Array(8);
     this.fadeMem = { d: 0, ok: false }; // the cross-fade's blade sweep (see dirLerp)
     this.accF = 0;
     this.accS = 0;
@@ -3245,7 +3289,7 @@ export class HeroAnimator {
       // the foot planner keeps running across this switch and re-applies its corrections (planted
       // spots, swing offsets) to whatever the clip wants: fade from what the old clip WANTED, not
       // from its corrected output, or a swinging foot gets its offset twice (a one-frame jump)
-      const W = FEET_WANT, F = this.from;
+      const W = this.feetWant, F = this.from;
       F[P.rF] = W[0];
       F[P.rF + 1] = W[1];
       F[P.rF + 2] = W[2];
@@ -3255,6 +3299,7 @@ export class HeroAnimator {
       F[P.lF + 2] = W[6];
       F[P.lFy] = W[7];
     }
+    this.fromKey = this.key; // (the clip this one cross-fades out of: locoGuard's rise out of a roll)
     this.key = key;
     if (key === 'attack') this._pickVariant();
     this.fadeMem.ok = false; // the new fade picks its own way round
@@ -3845,7 +3890,7 @@ export class HeroAnimator {
     const kb = pl.kb ? Math.hypot(fin(pl.kb.x), fin(pl.kb.z)) : 0;
     const skid = kb > 0.8;
     // where the clip wants each foot (read before either is overwritten)
-    const W = FEET_WANT;
+    const W = this.feetWant;
     for (let fi = 0; fi < 2; fi++) {
       const i = fi ? P.lF : P.rF, iy = fi ? P.lFy : P.rFy, o = fi * 4;
       W[o] = cur[i];
@@ -3960,7 +4005,7 @@ export class HeroAnimator {
     const sp = pl.groundVel ? Math.hypot(fin(pl.groundVel.x), fin(pl.groundVel.z)) : 0;
     const off = fin(pl.position.y) > 0.03 || sp > S.free;
     if (this.stepCool > 0) this.stepCool -= dt;
-    const W = FEET_WANT;
+    const W = this.feetWant;
     for (let fi = 0; fi < 2; fi++) {
       const i = fi ? P.lF : P.rF, iy = fi ? P.lFy : P.rFy, o = fi * 4;
       W[o] = cur[i];

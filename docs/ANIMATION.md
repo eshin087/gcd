@@ -152,6 +152,19 @@ snaps. Check your reading against their eye early, with a film of what you think
 
 **Diagnoses on file** (findings that outlived the attempt they came from; re-measure before you rely on one):
 
+- *The hero's guard and his roll's get-up* (2026-11-30, ADR-308, measured with the move sheet). **The guard swapped
+  his feet:** the fight hold stands the right foot ahead, the braced guard's `REF_GUARD.feet` the left, so every guard
+  raised and let down walked each foot ~0.6 m and back (1.27 m a foot over one guard). **The foot planner's wanted feet
+  were one array shared by every animator** (`FEET_WANT`): a clip switch copied the feet another figure (the duelist
+  beside him) had wanted last into the cross-fade's start, and the planner stepped a foot that stood where it should
+  (a 5 cm lift and set-down at every guard in and out, in place); fixed for everyone, each animator has its own.
+  **The roll's blade broke from the body twice:** at the end of the turn its keys flipped it from ahead to trailing
+  back-down (13° a frame against the spine, the point ~22 m/s), and after the roll the stance's settle
+  (`swordFromEntry`, the blade alone over 0.24 s) swung it ~160° round his right side while the sword hand had been
+  home since the 0.12 s cross-fade. A blade eased on its own clock round a still fist reads as "doesn't follow".
+  **[owner, 2026-11-30: the guard's feet and the roll's get-up]** picked `?guardFeet=a` (the feet stay) and
+  `?rollRise=b` (the point out at his side) from the films; `today`, `guardFeet=b` and `rollRise=a` kept as switches
+  (settle.js), not turned down as ideas.
 - *The hero's sword arm.* A closed PR (166, 2026-11-26) reported that the swing clips key the grip, the
   blade and the elbow as three unrelated curves, so the wrist takes whatever angle is left over, which reads
   as a stiff arm. The attempt built on it (a joint-posed arm) was closed for how it looked; the finding was
