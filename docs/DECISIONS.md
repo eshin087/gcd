@@ -9345,6 +9345,63 @@ than one of his letters at the game camera (0.115 m), so no fold could print the
   such a material carries a field of about 0.44.
 - For captures: "gameplay scale" is the 36 m camera (24 - 54) at 1440p, where he is about 16 letters tall. The first
   two rounds' sheets were shot at 14 m, the phone's closest zoom and the pass's transition look; the owner was told.
+
+## ADR-310 — The site's headers, the release page's policy and the build's notices (2026-11-29)
+
+- **Context:** the owner plans to sell the game and asked for a security review. The game's own code held up (no
+  dynamic HTML, no `eval`, stored values checked on read, no secret in the repository or its history), but the site
+  around it sent no security header: any site could frame the game or fetch its files from a page, and the page
+  had no Content-Security-Policy. The minified bundle dropped three.js's MIT notice (the licence asks that it travel
+  with every copy) and said nowhere whose the game is.
+- **Decision:**
+  - **Headers** (`vercel.json`, every path): `frame-ancestors 'self'` and `X-Frame-Options: SAMEORIGIN` (no
+    other site shows the game in a frame), `Access-Control-Allow-Origin` the site itself and
+    `Cross-Origin-Resource-Policy: same-origin` (no other site's page reads or embeds its files),
+    `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Cross-Origin-Opener-Policy`, and a
+    `Permissions-Policy` that turns off what the game never uses (camera, microphone, location, payment, USB ...;
+    fullscreen and gamepads stay on).
+  - **The page's policy** (`scripts/page.mjs`, a `<meta>` the build writes): `default-src 'self'`; scripts only
+    from the site and the page's own inline scripts, each allowed by its SHA-256 (no `'unsafe-inline'`, no
+    `'unsafe-eval'`); connections only to the site; fonts only from Google Fonts; no plugins, no `<base>`, no forms.
+    It is a `<meta>` because the hashes exist only after the bundle is built; `frame-ancestors` cannot be a
+    `<meta>`, so it is a header. Only the built page carries it: the dev page stays as it was.
+  - **The rules this sets:** no inline handler in `index.html` (the fonts' stylesheet is now added by a script, its
+    `onload` / `onerror` set as properties), no `eval` / `new Function` in `src/`, and a new outside host is
+    named in `POLICY`. The build fails rather than write a page that would not start (an inline handler, a missing
+    marker, a script a browser would end elsewhere).
+  - **Notices:** a copyright notice as a comment under the doctype and as the bundle's banner (`/*! ... */`, kept
+    by the minifier; with the commit on Vercel), its rights line read from `LICENSE`; `dist/LICENSE.txt` and
+    `dist/THIRD-PARTY-NOTICES.txt` (three.js's MIT text, the fonts, the audio credits) beside the page.
+    `LICENSE` names the whole game (code, art, writing, characters, levels), forbids re-hosting, embedding and
+    training on it, and leaves third-party work under its own licences.
+  - **CI:** `actions/checkout` and `actions/setup-node` pinned to a commit (a tag can be moved), and
+    `persist-credentials: false` (the token is not left in `.git/config` for `npm ci`'s install scripts).
+  - **The site lock** (`scripts/sitelock.mjs`, the owner's pick): the bundle opens with a check of the page's
+    host. Allowed: `package.json`'s `homepage`, `SITES` (a host added by hand: a domain of the owner's,
+    itch.io's `html-classic.itch.zone`), this project's addresses on Vercel (read from Vercel's build environment:
+    the deployment, its branch, and every `<project>...-<scope>.vercel.app`), localhost, `*.localhost`, private
+    network addresses, and `file:`. Anywhere else the page is cleared for one line with the real address and the
+    bundle throws before any of the game runs. It stops the common theft (a portal re-hosting the built file); a
+    copier who edits the file removes it.
+  - **The store build** (`npm run build:store`, `--store` or `GCD_STORE=1`; the owner's pick: a switch now, on
+    when the game is sold): `STORE_BUILD` (`src/core/build.js`) is true in that bundle only. The Lab is swapped
+    for `src/dev/labStub.js` by an esbuild plugin, so the Lab, the training panel and what only they import are
+    not in the file; `?tech=` is not read; `main.js` sets none of its `window.__*` dev aids. The build fails if
+    the Lab is still in a store bundle. The live site's build is unchanged.
+  - `tests/pagecheck.mjs` (in `npm test`) assembles the page from the real `index.html` with a stand-in bundle
+    and holds the policy, the notice, the headers, the lock (hosts allowed and refused, the script run against
+    both) and the store build's switches (the stand-in has every member the game reads of the Lab; every
+    `window.__*` set in `src/` checks `STORE_BUILD`). CI builds both builds.
+- **Consequences:** a page on another site can no longer frame the game or pull its files into itself; a script that
+  reaches the page by any road other than the build does not run. Vercel's preview toolbar (`vercel.live`) is not
+  on the policy's list and stays off on previews. A pinned action gets no fixes by itself: update the pin by hand
+  (the comment in `ci.yml` says how).
+  - **Not decided here (the owner's calls):** the repository's visibility (public today: the plan first, since CI
+    is free only while public and a private repo's protected main and auto-merge need a paid plan); when the live
+    site becomes the store build; self-hosted fonts; a legal name in the copyright line.
+  - **Rejected:** `script-src 'unsafe-inline'` (simpler, no hashes, but it allows any injected inline script);
+    the policy as a header (it would need the hashes before the build); obfuscating the bundle (it costs frame time,
+    and it only slows a copier down).
 ## ADR-311 — The duelists' free wrist: Shen Hui's and Varr Nihil's loose hand on a wrist joint (`?freeWrist=0|a|b`) (2026-11-30)
 
 - **Context:** the owner rated the move sheet's clips (2026-11-30): Shen Hui's Plum Thrust and his walk, and Varr

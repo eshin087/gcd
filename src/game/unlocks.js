@@ -4,6 +4,9 @@
 // `?tech=draw` turns One Breath on without the kill, `?tech=none` off (this page load only).
 //   has(id) · grant(id) → true when it is new · all() → [ids] · clear()
 // Ids: 'oneBreath' (the Sheathed's draw-slash), 'longSecond' (Xin Yi's lean; ADR-158: ?tech=lean).
+// The store build does not read `?tech=` (core/build.js STORE_BUILD): there a technique is earned.
+import { STORE_BUILD } from '../core/build.js';
+
 export const UNLOCK_KEY = 'gcd.unlocks.v1';
 const TECH = { draw: 'oneBreath', lean: 'longSecond' };
 
@@ -21,7 +24,7 @@ export class Unlocks {
     }
     this.forced = null; // id → true / false for this page load (?tech=)
     try {
-      const t = new URLSearchParams(search).get('tech');
+      const t = STORE_BUILD ? null : new URLSearchParams(search).get('tech');
       if (t === 'none') this.forced = false;
       else if (t && TECH[t]) this.forced = TECH[t];
     } catch {
