@@ -3553,6 +3553,20 @@ export class HeroAnimator {
 
   /** Throw the coat panels outward (Ghostep reappear, guard break, the slam's impact). `rnd` (0..1
    *  noise) defaults to Math.random; new kicks pass this.noise so they leave the game's RNG alone. */
+  /** The cloak thrown OUT by a cut (lightStep.js `?cloakKick=`): its free sheets (the ones that follow none) swing out
+   *  from his back, the lower half the most, and sideways by `side` (+: toward his left), `k` × the look's numbers. */
+  kickCloak(k, side, L) {
+    if (!L || !(k > 0)) return;
+    const r = this.rig;
+    for (let i = 0; i < this.streamState.length; i++) {
+      const S = r.streamers?.[i], st = this.streamState[i];
+      if (!S || (S.follow != null && S.follow < i)) continue;
+      st.segs[0].vx -= k * L.out * 0.5;
+      st.segs[1].vx -= k * L.out;
+      st.segs[0].vz += k * L.side * side * 0.5;
+      st.segs[1].vz += k * L.side * side;
+    }
+  }
   kickCoat(power = 1, rnd = Math.random) {
     const k = clamp(fin(power), 0, 3);
     for (let i = 0; i < this.coatState.length; i++) {

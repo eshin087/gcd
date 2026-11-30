@@ -86,3 +86,14 @@ const thrust = urlPick('atkThrust', ATK_THRUST, 'a');
 export const atkThrustMode = () => thrust;
 /** The clip combo A's fourth hit plays. */
 export const atkThrustClip = () => ATK_THRUST[thrust];
+
+// CLOAK DRAMA (`?cloakKick=0|a|b`; the owner, 2026-11-29, ticked "Cloak drama" among ways to make gcd look cool,
+// mysterious and powerful: "the cloak snaps out with each cut and settles slowly afterwards"). Today a light cut gives the
+// cloak only a small random flick (anim.js kickCoat's ±1 rad/s on the streamers). Here every cut (the chain's and the
+// heavies) throws the cloak's free sheets OUT from his back (`out` rad/s on the lower half, half that on the upper)
+// and toward the side the body turns from (`side`), and the cloak's own springs bring it down. a modest, b strong.
+export const CLOAK_KICK = Object.freeze({ 0: null, a: { out: 3.2, side: 2.2 }, b: { out: 5.5, side: 3.6 } });
+const cloakKick = urlPick('cloakKick', CLOAK_KICK);
+export const cloakKickMode = () => cloakKick;
+/** The kick's numbers now, or null (none). */
+export const cloakKickLook = () => CLOAK_KICK[cloakKick];

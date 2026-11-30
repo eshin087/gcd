@@ -7,7 +7,7 @@ import { TELL, RESULT, DEFENSE, GUARD, tellDefaults, facingDelta, dodgeOnly, tel
 import { buildHero, setHeroGlyphScale, installLean, tintHero, partsHero, LEAN, PLAYER_SCALE, BLADE_BASE, HERO_INK, DIM } from './model.js';
 import { HERO_LOOKS, DEFAULT_LOOK, LOOK_IDS, getLook } from './gear/looks.js';
 import { HeroAnimator, ROLL_SLIDE } from './anim.js';
-import { atkStepK, setLightChain } from './lightStep.js';
+import { atkStepK, setLightChain, cloakKickLook } from './lightStep.js';
 import { flickFromFinish } from './bearing.js';
 import { LIGHT, HEAVY, heavyAfter, SPRINT_ATK, ROLL_ATK, THRUST, CLEAVE, ONE_BREATH, CHARGE, REACH, HIT_FEEL, feel, chargeStats, bandHit, SwordSweep } from './combat.js';
 import { PlayerFx, EDGE_GLINT } from './fx.js';
@@ -2969,10 +2969,26 @@ export class Player {
     return true;
   }
 
+  /** The cloak thrown out by a cut (lightStep.js `?cloakKick=`; none by default): toward the side his body turns FROM,
+   *  read off the cut's blade across his front (its tip's travel along his right this frame). */
+  _kickCloak(k) {
+    const L = cloakKickLook();
+    if (!L || !this.anim?.kickCloak) return;
+    const sw = this.sweep, rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
+    let side = 0;
+    if (sw?.b && sw?.pb) {
+      const v = (sw.b.x - sw.pb.x) * rx + (sw.b.z - sw.pb.z) * rz;
+      // (rx, rz is his LEFT: a blade sweeping to his left turns him left, and the cloak swings out to his right)
+      side = Math.abs(v) > 1e-4 ? -Math.sign(v) : 0;
+    }
+    this.anim.kickCloak(k, side, L);
+  }
+
   /** A swing really starts (a held light only once it is released): announce it, glint the gem. */
   _swingStarted(def, charge) {
     this._emit('player:attack', { kind: def.kind, combo: def.combo, charge, name: def.name ?? null });
     if (def.kind !== 'light') this.anim.kickCoat(def.dash ? 0.5 + 0.5 * charge : 0.45);
+    if (def.kind !== 'light') this._kickCloak(def.dash ? 1 + 0.4 * charge : 1.2);
     this.rig.gem.getWorldPosition(this._gem);
     const gv = this.gemVel;
     this.fx.gemGlint(this._gem.x, this._gem.y, this._gem.z, def.kind === 'light' ? 0.6 : 1, gv.x, gv.z, gv.y);
@@ -3624,6 +3640,7 @@ export class Player {
         if (d.kind === 'light' && !a.flared) {
           a.flared = true;
           this.anim.kickCoat(0.32, this.anim.noise);
+          this._kickCloak(1);
         }
       }
       // the grass the blade passes through low is mown, from the active window into the follow-through
