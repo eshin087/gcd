@@ -6,6 +6,7 @@ import {
 } from '../../player/heroGeo.js';
 import { ASH_ART, toDragonLook } from './bodyArt.js';
 import { ashLookNow, dressHat, dressSleeves, dressSkirt } from './look.js';
+import { hangFreeHand } from '../duelist/freeWrist.js';
 
 // The Ash Disciple's outfit (docs/specs/ash-disciple.md §3): gear items on the hero's skeleton, so
 // he is built by the same buildHero(U, loadout) and driven by the same animator. A small straw douli
@@ -120,11 +121,10 @@ function buildSleeves({ arms, sword, M, DIM, BODY, mesh }) {
       const sg = foldLines(sl, (x, y, z) => 0.5 + 0.6 * Math.sin(Math.atan2(x, z) * 4 + y * 6));
       mesh(fore, sg, M.coat);
       mesh(fore, sg, M.lining);
-      const H = looseHand(DIM.foreArm - 0.03, side, HK);
-      mesh(fore, mergeGeometries([
-        limb({ length: 0.07, r0: fa1 - 0.006, r1: fa1 - 0.004, radial: 8, rings: 2, capSegs: 1 }).translate(0, -DIM.foreArm + 0.085, 0),
-        H.palm, H.fingers, H.tips, H.thumb,
-      ]), M.skin);
+      // (the hand on the wrist joint, the bare wrist on the forearm: duelist/freeWrist.js, ADR-311)
+      const cuff = limb({ length: 0.07, r0: fa1 - 0.006, r1: fa1 - 0.004, radial: 8, rings: 2, capSegs: 1 }).translate(0, -DIM.foreArm + 0.085, 0);
+      const H = looseHand(0, side, HK);
+      hangFreeHand({ arms, DIM, mesh }, mergeGeometries([H.palm, H.fingers, H.tips, H.thumb]), M.skin, cuff);
     }
   }
 }

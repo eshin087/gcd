@@ -91,7 +91,20 @@ html { background: #04060a; }
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- (the web fonts' stylesheet does not hold back the first paint, so the loading screen shows at once;
      main.js waits for it before the glyph atlas is drawn: ui/bootLoader.js fontSheetReady) -->
-<link id="gcd-fonts" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Cinzel:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" onerror="this.setAttribute('data-failed', '1')">
+<!-- (added by a script, its handlers set as properties: the release page's Content-Security-Policy
+     refuses inline handlers such as onload="..."; scripts/page.mjs) -->
+<script>
+(function () {
+  var l = document.createElement('link');
+  l.id = 'gcd-fonts';
+  l.rel = 'stylesheet';
+  l.media = 'print';
+  l.onload = function () { l.media = 'all'; };
+  l.onerror = function () { l.setAttribute('data-failed', '1'); };
+  l.href = 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Cinzel:wght@500;700&display=swap';
+  document.head.appendChild(l);
+})();
+</script>
 <link rel="stylesheet" href="./src/style.css">
 <script type="importmap">
 {

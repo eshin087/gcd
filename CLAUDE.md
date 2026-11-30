@@ -64,12 +64,13 @@ npm test         # headless integration sims (real game modules, mocked DOM/WebG
 npm run perf     # what a frame costs on THIS machine's GPU: draw calls / triangles by pass, GPU ms at 1080p and the phone's size,
                  # script ms by module (--all, --levels ash,city, --4k, --save a baseline, --check; ADR-206)
 npm run build    # single-file dist/index.html (what Vercel serves)
+npm run build:store  # the build that is sold: no Lab, no ?tech=, no console aids (STORE_BUILD; ADR-310)
 npm run hero-parts  # regenerate src/entities/player/heroParts.js (needs Blender 4.2+; ADR-037)
 ```
 Levels: `?level=ash` loads the Ashfall Courtyard, `?level=starless` the Obsidian Throne, `?level=ring` the Skybreak Ring, `?level=fox` the Foxfire Terrace, `?level=grove` the Windless Grove (`?tech=draw`: One Breath without the kill), `?level=code` the Hall of Falling Script (`?tech=lean`: the Long Second without the kill), `?level=city` Halcyon Plaza, `?level=veil` the Veiled Crossing, `?level=foundry` the Last Foundry (default:
 Cinderwood); the title screen and the Lab pick one too. The hero's idles and guard after the owner's reference footage (ADR-207): `?idles=new|old`
 (ADR-186's rests, habits and tricks / the hand on the belt; default `ref`: the one-handed stand, the two-handed fight hold, the put-away
-and draw) and `?guard=ward` (the cross ward; default `ref`: the braced guard, the blade across his face); the fight stance `?hold=ref|b|c|d` (ADR-275; default `a`, the owner's pick: the middle guard, the blade at the foe; `ref` ADR-207's hold, b-d turned down); the parry's motion `?parryMove=old|a` (ADR-307; default `b`, the owner's pick: he meets the blow in front, steps in and beats it down and away; `old` the parry before, `a` a smaller knock) (Lab: `idles`, `guard`, `hold`, `parry`, `idle ▸`).
+and draw) and `?guard=ward` (the cross ward; default `ref`: the braced guard, the blade across his face); the fight stance `?hold=ref|b|c|d` (ADR-275; default `a`, the owner's pick: the middle guard, the blade at the foe; `ref` ADR-207's hold, b-d turned down) (Lab: `idles`, `guard`, `hold`, `idle ▸`). The parry's motion `?parryMove=old|a` (ADR-307; default `b`, the owner's pick: he meets the blow in front, steps in and beats it down and away; `old` the parry before, `a` a smaller knock) (Lab: `parry`). The guard's feet `?guardFeet=today|b` (default `a`, the owner's pick: they stay where he stands; `b` the rear one braces back; `today` the swap before) and the roll's get-up `?rollRise=today|a` (default `b`, the owner's pick: the blade keeps its line out at his side and rises with the hand; `a` the point ahead; `today` before) (ADR-308; Lab: `gFeet`, `rise`).
 The hero wears costume 11 by default (ADR-291, `GAME_LOOK`; the headless suites build the Wanderer, `DEFAULT_LOOK`):
 `?heroLook=shroud` the Wanderer as before; kept for later use (ADR-089): `?heroLook=robe|swallow|warden`
 (`-shade`: the face in shadow) and `?sword=sheet|ribbon|crescent` dress the hero (Lab: OUTFIT, sword);
@@ -168,6 +169,17 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   `life` suite walks the level registry.
 - **Combat must be readable.** Every enemy attack declares a tell type (`normal` / `blue` parry /
   `red` perfect-dodge) and a windup long enough to react to. See `docs/COMBAT.md`.
+- **The site's page has a policy (ADR-310).** The built page carries a Content-Security-Policy
+  (`scripts/page.mjs`): it runs only the scripts it was built with, talks only to its own site and loads
+  fonts only from Google Fonts. So: no inline handler in `index.html` (`onclick="..."`; set it from a
+  script), no `eval` / `new Function`, and a new outside host (a CDN, an API) is added to `POLICY` there.
+  The dev page has no policy, so check a change of this kind on the built page (`npm run build`, then
+  `/dist/index.html` through the dev server). `vercel.json` sends the site's headers (no other site may
+  frame the game or read its files). The built game starts only on the owner's sites (the site lock,
+  `scripts/sitelock.mjs`: a new host it is served from goes in `SITES`). A new dev aid or cheat (a switch
+  that gives what a fight should earn, a `window.__*` global) checks `STORE_BUILD` (`src/core/build.js`) so
+  it stays out of the build that is sold. `tests/pagecheck.mjs` holds all of it; `docs/ARCHITECTURE.md` →
+  "The release page and the site's headers".
 - **Never freeze the frame.** Per-frame code must not throw; `main.js` isolates module errors, but
   guard optional references and avoid NaN. No heavy per-frame allocations.
 - **Verify visually.** Rendering/feel changes need a browser check (dev server + screenshots, the
@@ -196,6 +208,20 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   - Before you finish, stop every dev server, preview (`preview_stop`) and background process you
     started. Leave nothing running that no one will read. The one that stays: a local server the owner
     is testing on ("Showing the owner a change", below), until they have answered.
+  - Keep the E drive clear. Nothing cleans session scratch (`E:\Vibe Coding\.claude-temp`) on its own,
+    and the owner wants no scheduled cleanup task: agents tidy up when it makes sense. (On 2026-11-29
+    it held 269 GB, almost all PNG frames left behind by capture rigs.)
+    - When a clip, sheet or screenshot is made, delete the frames and scratch copies it came from. Keep
+      only what the owner still needs, in the project if it must last.
+    - When a worktree's work is done (its PR merged or closed), remove it with `git worktree remove`.
+      The branch stays.
+    - When the scratch folder has grown to tens of GB, delete other sessions' folders whose newest file
+      is days old, never one written in the last day.
+      `E:\Vibe Coding\Claude Code\Custom Scripts\clean-claude-temp.ps1 -Days 3` does this (run it with
+      `-DryRun` first).
+    - Before deleting any scratch or worktree folder recursively, unlink its junctions
+      (`[IO.Directory]::Delete(path, $false)` on each). Scratch checkouts link `node_modules` to the
+      real checkouts, and following that link empties them.
 - **"Archive this chat" means: clean up, then archive** (the owner's call, 2026-11-30). When the owner
   says it, in any words, do all of this without being asked for each part, then report in a few lines
   what you removed, what you kept and why:

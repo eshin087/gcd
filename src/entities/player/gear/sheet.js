@@ -24,6 +24,8 @@ import { skirtSheet, tatterStrip, foldLines, ribbonCrease, lerp, sheetOffset, sh
  *                  `crease` = the drawn crease's phase (default seed × 0.7)
  *   floor?         rolling or falling, its ends stay over the grass (anim.js; a head ribbon, a long scarf)
  *   pleat? (1), foldK? (1)  the drawn pleats' strength and the folds' depth (a smoother drape below 1)
+ *   foldW? (0.11)  a fold's width at the hem (m): fewer, broader folds above it
+ *   foldMid? (0.5) the drawn folds' middle: lower, the lit side of each fold is the broader and its shadow the narrower
  *   edge?          { s: -1 | 1, w: 0..1, mat? }: down that edge of the lower segment (its local -X / +X), a band `w`
  *                  of its width in `mats.fade` (or the fade's first), above the hem: the worn grey reaching up the
  *                  sheet's outer edge
@@ -57,13 +59,13 @@ export function hangSheet({ joint, mesh }, parent, d, mats) {
     put(s1, foldLines(tatterStrip(L1, w1, { fork: !!d.fork, tip: true, curl: 0.12, seed: seed + 5 }), ribbonCrease(w1, cr + 1.3)), hf < 1 ? mats.hem : mats.face);
   } else {
     // drawn folds fanning down the sheet (as on the cloak's sheets, shroud.js)
-    const nF = Math.max(1, Math.round(w2 / 0.11)) + 0.5, ph = seed * 0.37, pk = d.pleat ?? 1, fk = d.foldK ?? 1;
+    const nF = Math.max(1, Math.round(w2 / (d.foldW ?? 0.11))) + 0.5, ph = seed * 0.37, pk = d.pleat ?? 1, fk = d.foldK ?? 1;
     const wAt = (dd) => (dd < L0 ? lerp(w0, w1, dd / L0) : lerp(w1, w2, Math.min(1, (dd - L0) / L1)));
     const pleat = (d0) => (x, y, z, u, gy) => {
       const dd = d0 - gy, w = wAt(dd);
       const f = Math.PI * 2 * nF * (u / w + 0.5 + 0.05 * Math.sin(dd * 8 + ph * 1.7)) + ph + Math.PI;
       const ir = d.irr ?? 0, g = f + ir * (1.1 * Math.sin((u / w) * 3.3 + dd * 2.1 + ph) + 0.6 * Math.sin(dd * 5.3 - ph));
-      return 0.5 + 0.62 * pk * (Math.sin(g) + 0.3 * Math.sin(g * 2.3 + 1.7) + 0.35 * ir * Math.sin(g * 0.47 + dd * 3)) - 0.9 * Math.max(0, 1 - dd / 0.14);
+      return (d.foldMid ?? 0.5) + 0.62 * pk * (Math.sin(g) + 0.3 * Math.sin(g * 2.3 + 1.7) + 0.35 * ir * Math.sin(g * 0.47 + dd * 3)) - 0.9 * Math.max(0, 1 - dd / 0.14);
     };
     const ir = d.irr ?? 0;
     // (`foldUp`: the upper segment's folds deeper, from the root: a full drape off the shoulders, not a flat back)

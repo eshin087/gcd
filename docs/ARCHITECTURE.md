@@ -293,6 +293,11 @@ Render helpers for creature modules:
     into pieces the pass outlines up close (coat panels, hair locks, the blade's two halves).
     `foldLines(geometry, fn)` (ADR-036) writes a smooth 0..0.9 field instead: the pass prints its
     0.5 contour as a drawn crease and `sub` (`HERO_INK`, `uArtSub`) darkens the side above 0.5.
+  - `shade` [flat, key, ridge] (`HERO_INK` / a tint, `uArtShade`, default [0, 1, 0]: as before; ADR-309): cloth
+    shaded as a surface. `flat` is added to the fill's flat light (its plane shows on every side, not only where the
+    key light falls), `key` scales the key light's share, `ridge` lifts a fold field's lit side (all of it below 0.08,
+    none from 0.42 up): a broad highlight on the fold's ridge. A geometry without a fold field reads 0, a ridge all
+    over: give plain cloth on such a material a field of about 0.44.
   - `folds`: dark fold bands in the fill up close (gone between 8 and 16 m).
 - **Per-part pass data** (`U.uHeroPartInk[20]`, `U.uHeroPartFill[20]`, vec4, shared; filled once by
   `createHeroMaterials` from `HERO_INK`): ink = line tint rgb × gain (`line`; > 1 blooms: the cyan
@@ -373,6 +378,13 @@ Render helpers for creature modules:
     (run.mjs `bossmotion`: every level's boss, the hard bars asserted). With `?bossMotion=b` the duelists' `evalClip`
     (`duelist/poses.js`) reads each channel group at its own time (`BOSS_OVERLAP`; a track's `grp`, set in
     `compileClip`); the striking arm, the blade, the feet and the body's height stay on the clip's clock.
+  - **The duelists' free wrist** (ADR-311; `duelist/freeWrist.js`, `?freeWrist=0|a|b`, awaiting the owner, `0` until
+    then): `HeroAnimator` `opts.freeWrist` (`() => '0' | 'a' | 'b'`, read live; ignored with `opts.freeHand`) turns
+    `rig.arms.L.wrist` after the free arm's solve (`_bossWrist`): it writes the fingers' way into the pose's `lD`
+    (zeroes `lN`) and runs the hero's `_wristL`. Shen Hui's and Varr Nihil's kits pass `freeWristMode`; their gear
+    hangs the loose hand on the wrist (`hangFreeHand`, the cuff on the forearm made on a private random stream). With
+    it on, `duelLoco` moves the walking free arm round the shoulder (`arcHand`, `freeArmK`; state on the animator,
+    `A.freeArm`). `0`: the wrist at identity, the straight lerp, as before.
   - **The bosses' letters** (ADR-154, ADR-155, ADR-170): a boss whose kit sets `letters` (today Wen Yao's `FOX_KIT`, behind
     `?foxLetters=b`, Tian Lei's `ASC_KIT`, a getter behind `?ascLetters=a`, **[owner, 2026-11-23: Tian Lei's letters]** the owner's pick; `0` the fixed cell; Halcyon's
     `HALCYON_KIT`, a getter behind `?halLetters=a`, **[owner, 2026-11-23: Halcyon's letters]** the owner's pick, ADR-166; and Xin Yi's `WOKEN_KIT`, the same getter
@@ -1263,17 +1275,21 @@ with `mats.fade` alike, either may be a list of steps; a sheet's `pleat` / `fold
 `lagK` / `flutK` its share of the swing and the flutter, anim.js `_coat`; a streamer's `windPush` [x, z] the wind
 on its hem, anim.js `_streamers`, set by `presence.js`, an outfit's presence behind `?presence=`; a sheet's `stiff` / `lagS`
 [upper, lower] its springs' stiffness and trail, `runFlap` [rad, rad/s] its lower segment lifted further back and
-dropped again as he runs (ADR-291), `upper: false` its upper segment not drawn; a sheet's `follow` an earlier sheet whose swing it takes, turned into its frame by its `phi`; a sheet's `irr` irregular folds, `edge` a band down one edge in the fade's cloth; an outfit item may hand back `follows` ({ joint, arm, k }: joints on the chest that anim.js turns `k` of the way along the arm's swing); a streamer's `tips` torn
+dropped again as he runs (ADR-291), `upper: false` its upper segment not drawn; a sheet's `foldW` (m, default 0.11) a fold's width at its hem (fewer, broader folds above it) and `foldMid` (default 0.5) the drawn folds' middle (lower: a broader lit side, a narrower shadow; ADR-309); a sheet's `follow` an earlier sheet whose swing it takes, turned into its frame by its `phi`; a sheet's `irr` irregular folds, `edge` a band down one edge in the fade's cloth; an outfit item may hand back `follows` ({ joint, arm, k }: joints on the chest that anim.js turns `k` of the way along the arm's swing); a streamer's `tips` torn
 points on its lower segment that anim.js `_tips` swings, `len0` / `ext` its reach shortening as they fold), `mat` a panel in another HERO_INK cloth; `inlay` { mat, off, dashes } short strokes on its lower sheet in another cloth; `cone` (default 0.25) how fast it widens down its length, `jag` (default
 0.006) its hem's raggedness). `heroGeo.js` `shellGeometry(rings, { arc: [a0, a1] })` builds one arc
 of a shell (rad: 0 = his front, + = his left). `model.js` `tintHero(M, tint)` recolours ONE rig's
-material instances (`{ <HERO_INK name>: { fill?, ink?, emissive?, spec?, rim?, sub?, inkGlow?,
-glowK? } }`), never the shared `U.*`. `player.setLoadout` puts the shared per-part ink
+material instances (`{ <HERO_INK name>: { fill?, ink?, emissive?, spec?, rim?, sub?, shade?, inkGlow?,
+glowK? } }`), never the shared `U.*`. `model.js` `partsHero(U, parts)` writes an outfit's own ink lines and letter
+gains per part (`{ <HERO_INK name>: { line?, rimLine?, fillGain?, farFill?, farLine?, dotted?, rimDotted?, open?,
+solid? } }` over `HERO_INK` and `HERO_SELF`) on the PLAYER's tables only (`U.uSelfPartInk` / `uSelfPartFill` /
+`uSelfPartRim`; no boss's rig reads a cloth part of them); the Player calls it after every build of his rig with his
+look's `parts` (a build rewrites the tables, so a look without any gets the defaults back; ADR-309). `player.setLoadout` puts the shared per-part ink
 (`U.uHeroPartInk` / `uHeroPartFill` / `uHeroPartRim`, rewritten by every `buildHero`) back as it was
 after the build, also when the build throws: a boss's own part ink (the Starless Lord's red part 19)
 survives a hero rebuild. **Outfit options** (**[owner, 2026-11-28: the hero's default outfit]** costume 11 is the game's default since ADR-291, the others kept for later use; the URL switch
 `?heroLook=`; the old head switch `?lordLook=` of ADR-084 is gone, and since ADR-122 that name switches
-the Starless Lord's body: STYLE.md "The look switches"): `player/gear/looks.js` `HERO_LOOKS` = id → `{ id, name, loadout, tint, of? }` (`shroud`
+the Starless Lord's body: STYLE.md "The look switches"): `player/gear/looks.js` `HERO_LOOKS` = id → `{ id, name, loadout, tint, parts?, of? }` (`shroud`
 "Wanderer" = `DEFAULT_LOADOUT`, no tint, `DEFAULT_LOOK`; `ref11` "Costume 11" (`gear/ref11.js`, `GAME_LOOK`:
 what `heroLookFromSearch` gives when the URL names none); `robe` "Moonlit Robe", `swallow`
 "Swallow", `warden` "Moon Warden": `gear/moon.js`, `gear/swallow.js`, `gear/warden.js`; each of the
@@ -2003,6 +2019,13 @@ move needs to know:
   `action.answered`) never links: the pause is `pressure.openingGap` (the old idle gap: [1.0 – 1.7,
   0.7 – 1.2, 0.35 – 0.7] s). Otherwise the pause is `TUNING.idleGap` ([0.25 – 0.5, 0.25 – 0.5, 0.05
   – 0.25] s). `brain.queued` is also how a P3 Cinder burst runs into an Ember torrent.
+- **The air watch** (ADR-301, `?air=a`, the default; `pressure.airWatch`): `Brain._airWatch(a)`, run in
+  `_tick` before the beats: a MELEE attack's hit in its windup (a string's later hits from the first
+  frame, its first and a single bite / swipe from `after` s; never once its flash is due) with the hero
+  led `lead` s (at most to the impact) farther from the root than `reach[kind] + margin` (m; `single`
+  names a single blow's kind, `fallback` the rest) is not thrown: `stopAction(true)` (its announced cues
+  leave the ledger, no link), `queued` cleared, the chain reset, and `idleTimer` = `chase` s with the
+  hero running away (> `away` m/s) or rolling, else a breather of `idleGap`. `stats.airStops` counts them.
 - **The fairness guard** (`pressure.guard`: `sep` 0.3, `margin` 0.05, `maxHold` 0.5, `safeMin` 6,
   `horizon` 1.4, `roll` 4.2). The brain subscribes to `combat:tell` and `combat:flash` (sources
   'dragon' and 'world') and keeps a ring of 32 upcoming impacts with the answer each asks for (the
@@ -5484,6 +5507,19 @@ data and a subclass with a few hooks.
   (per phase); a leap lands `leapLead` s and an actor's blink `blinkLead` s ahead of where the hero is
   going (`blinkKeep`: never in front of him); director.js weighs a move whose first blow cannot reach
   where the hero will be x `miss`. Not a counter, a flurry, a stance, a draw or a transformation.
+  **The air watch** (ADR-301; `combat/air.js`, `?air=0|a`, `a` the default, the Lab's `air` row, read
+  live): every boss keeps a pursuit, `brain.PU` (a getter: `?air=0` → the kit's `pressure.pursue` or
+  null, as before; `a` → `AIR_PURSUE` (brain.js, exported) under `pressure.pursue` under
+  `pressure.airWatch`, a frozen merge cached per block; director.js `reaches` / `prepareChoose` /
+  `directWeight` / `linkUsable` read `br.PU` too). With the watch on the reach watch covers a counter and
+  a flurry's blows (one that flits: once he has flitted), opens at the first frame of a string's later
+  blows (`after` waits on the first only), and a break-off goes through `brain._airBreak(a, b, s, PU)`:
+  a flurry fails (`d.onStreakBlow(a, b, null, false)`), then a `far` / `away` link, else footwork for
+  max(`gap` with the hero running away or rolling, else a breather of `idleGap`; the string's time left
+  x `keep`, at most `keepMax` s, once a blow of the move was thrown). Against a hero past the circle he keeps
+  to, the pick's forecast wants `hyst` m more room than the watch. `stats.stops` counts every break-off,
+  `stats.airBreaks` those that went to footwork. Xin Yi's `airWatch` keeps no hold (`keep: 0`). A subclass that
+  overrides `_outOfReach` / `_reach` (FsBrain, the ascendant's, Halcyon's ...) is read through them.
 - `realise.js`: `makeRealise({ TUNING, MOVES, compileClip, completeBeat, keysOf, recoveryKeysOf })` → `realise(name, phase, rnd, opts)` (`opts.count`:
   a `streak` move, his flurry, plays that many beats); `perPhase`. `keysOf(beat)` (optional; ADR-225, ADR-226) gives the pose keys a beat plays this time (null: `beat.keys`): a beat's `motionKeys` (its held
   tell pose, `duelist/tellPose.js` `tellKeys` / `motionize`: Shen Hui and Varr Nihil, `?ashMotion` / `?lordMotion`, on by
@@ -6768,6 +6804,38 @@ under the minimap (no panel; none on the record screen).
 **The seam**: `game:record {kind, record, newBestTime, newBestGrade}` is emitted once per stored record
 (an eligible won fight; after a rush's last fight, the rush's record too). A future uploader subscribes to
 it, or drains `records.recent()` at boot; neither changes what is stored.
+
+## The release page and the site's headers (2026-11-29, ADR-310)
+
+- `scripts/build.mjs` writes `dist/`: `index.html` (one file: the stylesheet and the minified bundle inside it),
+  `assets/`, `LICENSE.txt` and `THIRD-PARTY-NOTICES.txt`. `scripts/page.mjs` puts the page together (pure
+  functions, shared with `tests/pagecheck.mjs`): `assemble({ shell, css, js, notice })`, `contentPolicy(html)`,
+  `inlineScripts(html)`, `hashOf(text)`, `inlineHandlers(html)`, `noticeLines({ pkg, license, commit })`, `POLICY`.
+- **The policy** is a `<meta http-equiv="Content-Security-Policy">` right under the charset: `POLICY`, with one
+  `'sha256-...'` per inline script of the built page. Only the built page has it (the dev page has none).
+  - No inline handler (`onclick="..."`) and no `javascript:` link in `index.html`: set handlers from a script.
+  - No `eval`, no `new Function`, no handler set as text (`setAttribute('onclick', ...)`) in `src/`.
+  - A new outside host (a CDN, an API, a tracker) is added to `POLICY`, and checked on the built page:
+    `npm run build`, then `/dist/index.html` through the dev server.
+  - `assemble` throws (the build fails) on an inline handler, a missing marker, or a script a browser would end
+    somewhere else than the build reads it to end.
+- **The headers** are `vercel.json`'s `headers` (every path): who may frame the page (`frame-ancestors 'self'`,
+  `X-Frame-Options`), who may read its files from a page (`Access-Control-Allow-Origin`: the site itself;
+  `Cross-Origin-Resource-Policy`), `X-Content-Type-Options`, `Referrer-Policy`, `Cross-Origin-Opener-Policy`,
+  `Permissions-Policy` (a browser feature the game starts to use must not be turned off there: fullscreen and
+  gamepads are on).
+- **The notice** (`noticeLines`): the version, the commit on Vercel, `LICENSE`'s first line and the terms in short;
+  a comment under the doctype and the bundle's `/*! ... */` banner.
+- **The site lock** (`scripts/sitelock.mjs`): `lockHosts({ pkg, env, sites })` → `{ hosts, spans, home }`,
+  `allowsHost(host, protocol, hosts, spans)`, `siteLockJs(lock)` (the script text the bundle opens with),
+  `SITES` (more hosts, by hand). On a host that is not allowed the page shows one line with `home` and the
+  bundle throws: nothing of the game runs. Only the built page has it. A new place the game is served from
+  (a domain, a store's web player) is added to `SITES`, or the game does not start there.
+- **The store build** (`npm run build:store`): `STORE_BUILD` (`src/core/build.js`) is true only there
+  (`__GCD_STORE__`, set by the build). In it `dev/lab.js` is `dev/labStub.js` (what the game reads of the Lab
+  outside `src/dev`: `open`, `viewer`, `update`, `postUpdate`, `postRender`), `Unlocks` does not read
+  `?tech=`, and `main.js` sets no `window.__*` aid. A new dev aid or cheat checks `STORE_BUILD`; a new member
+  of the Lab read outside `src/dev` is added to the stand-in (`tests/pagecheck.mjs` fails until both are done).
 
 ## Event catalogue (exact names — producers → consumers)
 Player → hud/audio/fx/flow:

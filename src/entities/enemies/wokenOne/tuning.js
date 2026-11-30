@@ -140,6 +140,10 @@ export const TUNING = {
     // of breaks off before its glint (no swing at air; a glint is always followed by a blow) and he chases; a
     // hero backing away is chased with closeK x the step-in and dashK x a dash's length, by phase
     pursue: { margin: 0.5, after: 0.06, gap: 0.06, closeK: [1.0, 1.6, 1.6], dashK: [1.0, 1.5, 1.5], away: 1.2, leapLead: 0.35, blinkLead: 0.4, blinkKeep: 0.6, miss: 0, lead: 0.6, habit: 0.6, habitMax: 3, habitDecay: 0.1 },
+    // the air watch (ADR-301, ?air=a): his pursuit above already chases at once (ADR-168) and the meter found no
+    // blow of his at air before it; the chase hold after a break-off (keep) cost his two-gun phase 4.5 cues a
+    // minute (88.5 -> 84.0, `woke.mjs . pace`), so he keeps none
+    airWatch: { keep: 0 },
     // what tests/integration/woke.mjs PACE asserts, per STAGE [phase 1 gear 1, phase 1 gear 2, phase 2, phase 3]
     // (the rework, ADR-168; measured 2026-11-23 on the real set, three seeds 4242 7 99 x 60 s a stage, the WORST
     // seed with a margin): cues a minute (seed means) 85.2 / 87.3 / 74.9 /
