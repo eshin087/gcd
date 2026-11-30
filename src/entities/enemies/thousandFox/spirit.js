@@ -132,7 +132,7 @@ export class FoxSpirit {
     root.name = 'nineTailedFox';
     let seed = 71.3;
     const mat = (spec, name, side = THREE.FrontSide) => {
-      const m = createSurfaceGlyphMaterial(U, { flag: FLAG.ART, wyrm: spec, side, seed: (seed += 6.1), glowMask: 1, ink: spec.ink, emissive: spec.emit ?? fire.emit });
+      const m = createSurfaceGlyphMaterial(U, { flag: FLAG.ART, wyrm: spec, dissolve: false, side, seed: (seed += 6.1), glowMask: 1, ink: spec.ink, emissive: spec.emit ?? fire.emit });
       m.name = `foxSpirit:${name}`;
       return m;
     };

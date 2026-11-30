@@ -4,7 +4,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change).
 
 ## [Unreleased]
-One hundred and seventy pieces of work since 0.4.0:
+One hundred and seventy-one pieces of work since 0.4.0:
 - **A dense bamboo grove Lu Wusheng's blows cut down, and no one-shot** (2026-11-29, ADR-316; the owner tried it on local builds).
   *Changed:* a draw you fail to parry or roll is his heaviest blow, 75 of your 160 health and a knockdown, not a kill
   (the owner: "remove the 1 shot attacks from this boss as its not fun"; the kill stays behind the Lab's `Lethal draw`
@@ -62,6 +62,12 @@ One hundred and seventy pieces of work since 0.4.0:
   with the hand in the body; its largest jump 0.36 m to 0.11 m a frame). `b` is `a` with a raised hand cocked toward
   the foe at the wrist (the jian's raised sword hand, the Lord's casting hand). The Plum Thrust, the Lunge and the
   walk keep their keys and timing.
+- **Faster floors, grass and ASCII rendering** (2026-11-29, ADR-312). *Changed:* opaque floors and non-fading
+  objects no longer compile player-fade `discard` (restoring hardware Early-Z / TBDR hidden-surface removal),
+  flat paving and asphalt slabs bake their world-fixed relief slopes once on the GPU (`?bake=0` disables both
+  ground and floor bakes), ground/grass/light/print shaders skip redundant noise and zero-padded light/fighter
+  slots with direct WebGL2 array indexing, and the ASCII post-pass skips boss/wyrm taps outside their screen
+  bounds while reusing a single scene sample per pixel. Visuals and gameplay are unchanged.
 - **The site is locked down, and the build carries its notices** (2026-11-29, ADR-310). *Changed, after a security
   review of the project:* the live site now answers with security headers (`vercel.json`): no other site may show the
   game in a frame or read its files from a page, the browser does not guess file types, and the camera, microphone,

@@ -107,7 +107,7 @@ float dpContact(vec2 xz) {
   if (uv.x > 0.0 && uv.y > 0.0 && uv.x < 1.0 && uv.y < 1.0) k = textureLod(uDpContactTex, uv, 0.0).r;
   for (int i = 0; i < DP_FIGHTERS; i++) {
     vec4 F = uDpFighters[i];
-    if (F.w <= 0.0) continue;
+    if (F.w <= 0.0) break;
     float f = 1.0 - clamp((length(q - F.xy) - F.z) / (F.z * uDpContactK.x + uDpContactK.y), 0.0, 1.0);
     k = max(k, F.w * f * f);
   }
@@ -129,9 +129,7 @@ float dpRipple(vec2 xz, float h) {
 }
 
 float dpRidgeGlyph(int i) {
-  float r = uDpRidgeGlyphs[0];
-  for (int k = 0; k < ${DP_RIDGE_CHARS.length}; k++) if (k == i) r = uDpRidgeGlyphs[k];
-  return r;
+  return uDpRidgeGlyphs[clamp(i, 0, ${DP_RIDGE_CHARS.length - 1})];
 }
 
 // the moon's share on a slope (dh/dx, dh/dz), its normal steepened by uDpRidgeK.y as the surface's is

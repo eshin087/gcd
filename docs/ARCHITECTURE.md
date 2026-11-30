@@ -152,7 +152,7 @@ ADR-120).
 | `hitstop(sec, scale=0.04)` | brief time-scale dip measured in real seconds (also the perfect-dodge slow-mo, the plunge's included: `hitstop(0.6, 0.3)`) |
 | `debugTimeScale` | Lab multiplier on game time (1 = normal). Only the Lab writes it. |
 | `viewOverride` | `null` or `{ pos, target, focus? }` — camera override applied by main.js after the rig (see Frame order). Only the Lab model viewer writes it. |
-| `lights` | `add({x,y,z,color:[r,g,b],intensity,radius,life,fade,fadeIn,flicker,low,slotFade})` → light (mutable `x,y,z`, `.set()`, `.kill()`). The pool (`render/lights.js` `LightPool`) fills the shader's `MAX_PL` slots with the best-scoring lights (intensity × radius over distance to the focus). A **low** light (`low: true`, 2026-11-23, ADR-180: the living world's lanterns, the Skybreak Ring's braziers) takes only the slots the others leave free: its rank among the low lights (without the flicker; one holding a slot keeps it against a light only up to 1.25 × better) picks which; it fades INTO a slot it is given and OUT of one it must give up over `slotFade` s (default 0.3; it holds the slot while fading, so for that moment the least of the others waits), never a pop. With no low light alive the pool picks exactly as before. `pool.used` / `pool.usedLow`: slots the last update wrote, all and low (tests, the Lab) |
+| `lights` | `add({x,y,z,color:[r,g,b],intensity,radius,life,fade,fadeIn,flicker,low,slotFade})` → light (mutable `x,y,z`, `.set()`, `.kill()`). The pool (`render/lights.js` `LightPool`) fills the shader's `MAX_PL` slots with the best-scoring lights (intensity × radius over distance to the focus). A **low** light (`low: true`, 2026-11-23, ADR-180: the living world's lanterns, the Skybreak Ring's braziers) takes only the slots the others leave free: its rank among the low lights (without the flicker; one holding a slot keeps it against a light only up to 1.25 × better) picks which; it fades INTO a slot it is given and OUT of one it must give up over `slotFade` s (default 0.3; it holds the slot while fading, so for that moment the least of the others waits), never a pop. With no low light alive the pool picks exactly as before. `pool.used` / `pool.usedLow`: slots the last update wrote, all and low (tests, the Lab). **Contiguous packing contract (ADR-312):** `LightPool.update` packs active slots (`current > 0.001 && radius > 0`) contiguously from index `0` and zeroes all trailing `uPLRad[i] = 0`; `pointLights()` in `render/shaderLib.js` breaks on the first `r <= 0.0` (a zero radius ends the active list), so any writer to `uPLRad` must keep zero radii strictly at the end |
 | `fx.add` / `fx.alpha` | glyph particles, additive-HDR / alpha-blended. `spawn({x,y,z,vx,vy,vz,life,size,sizeEnd,glyph,color,colorEnd,alpha,alphaEnd,gravity,drag,spin,rot,flicker,stretch})`. `glyph`: char, string of chars (random pick) or atlas index. |
 | `fx.ripple` / `fx.stamp` | the impact pass (ADR-149): `fx.ripple` = `ImpactRipple` (`render/impactRipple.js`: `hit(x, y, z, o, k)`, `update(dt)`, `clear()`, `write(pipeline)`; `n`, `live`), `fx.stamp` = `{ clear }` (`combat/impactStamp.js`: `stampHit`, `stampUpdate`, `stampClear`). Both run on fx time and are cleared on a level reset (flow, `world.debug.setVisible`) |
 | `world` | `resolve(pos, radius, bound, soft = false, who = null)` circle collision (`who` 'hero': on a set with an edge the hero's ground replaces the `bound` circle; `edge` is that edge or null and `heroBound(x, z)` how far out he may stand that way: Destruction → "The edge of the open ground", ADR-125; `soft`: pass through the circles marked `soft`, the trunks and stumps of breakable wood: the wyrm's body, ADR-119); `setQuality(k)` (the destruction's phone budget 0.3 .. 1; `setGrassQuality` sets it from the preset, `QUALITY` in breakTuning.js); `setPusher(slot, x, y, z, r)` grass trample (slot 0 = player, 1–9 = dragon; y > 1.5 = airborne, ignored); `clearPushers(from, to)`; `gust(x, z, strength 0..2, radius)` (also `life.gust`: the living world's air takes the same push); `scorch.burnCircle(x, z, r, burn 0..1, heat 0..1)`, `scorch.reset()`; the scorch map's channels: R burn, G heat, B **trample** (`scorch.trample(x, z, r, k)` max-blended, `scorch.trampleAt(x, z)`; the living world's steps write it with `?bend=0` only, the grass lies flatter and darker by it, it stands up over `STEPS.trample.decay` s; with the wake on (ADR-193) `world.trail` bends the grass instead: `update(dt, P)`, `press(x, z, r)`, `clear()`, `bendAt`, `count`; GLSL `scorch3At(xz)`, `trampleAt(xz)` in COMMON_GLSL), A **torn** (2026-11-23, ADR-180: grass the sword mowed or a blow's mark tore out, 0..1, kept until `scorch.reset()`; `scorch.tear(x, z, r, k)`, `scorch.tearLine(ax, az, bx, bz, w, k, k2)`, `scorch.tornAt(x, z)`, `scorch.tornCells`; `?mow=0` none (`mowOn()` in scorch.js); GLSL `scorch4At(xz)` (all four channels, the same single fetch) and `tornAt(xz)`; see Destruction → "Grass the sword cuts"); `grass` (`createGrass`'s record: `mesh`, `total`, `setCount(c)`, and since ADR-180 `densityAt(x, z)` 0..1 and `heightAt(x, z)` the meadow's typical blade height there, m: the mow reads them); **`life`** (`world/life/life.js` `LivingWorld`, `?life=`; null if it failed to build: see "The living world"); `colliders.blocked(ax,az,bx,bz)`; `setGrassQuality(count)` (instanced grass blades drawn; main.js applies the quality preset); **destruction** (ADR-107, see Destruction): `impact(x, z, r, power, o)`, `ignite(x, z, r, k, grass = true)` (both also reach the living world: `life.impact` / `life.ignite`, ADR-177), `groundBlow(x, z, o)` (a blow met the floor: a mark of its kind, `scars.mark`, and `life.impact`; it damages nothing; ADR-177), `restore()`, `destructibles`, `fire`, `scars` (the tests' world mocks lack them: every caller outside `src/world` guards with `?.`); `bonfire {x,z}`; `nest {x,z}`; `atmosphere` (the bonfire's flames, smoke and embers; the default night's fireflies, low mist and falling leaves, or a set's `ash` / `ambience`: with the living world on, it skips the leaves, fireflies, mist or ash a layer draws itself, `life.takes(what)`, and while the wind piece is on its smoke, embers, mist, leaves and ash drift on `life.wind.at` instead of their fixed drift; their Math.random draws are unchanged); `atmosphere.setBonfireLit(bool)`; `atmosphere.skyGlow(k 0..1)` (the sky over the clearing glows orange: warms the shared ambient and fog colours; call every frame while it should show, it eases in and out and lets go 0.2 s after the last call; Armageddon, ADR-053); Lab only: `debug.setVisible(bool)` hides / restores the environment (ground, grass, forest group = trees, stones, flagstones, nest bones, bonfire; atmosphere paused and in-flight particles in `fx.*` dropped; the exact previous `visible` flags come back; lights, scorch and colliders untouched), `debug.visible` |
@@ -339,7 +339,17 @@ Render helpers for creature modules:
     only inside it does the pass look for his pixels). The hero branch is one GLSL function,
     `heroArtCell(px)`, run for him (`gSelf`, `gCell` = `uSelfCell`, `gLine` = `uSelfPx`), then for
     the bosses (`uHeroCell`, `uHeroPx.x`); `isWho` is the window of the one being drawn. The whole
-    pass reads its textures at level 0 by name (`textureLod`; none has mip levels).
+    pass reads its textures at level 0 by name (`textureLod`; none has mip levels). **Actor screen-box
+    early-outs (ADR-312; `Pipeline._updateActorBoxes()`):** before each ASCII pass, `uBossBox` /
+    `uWyrmBox` (`vec4(x0, y0, x1, y1)` px, padded for cell/line width and active impact-ripple shove)
+    and `uHasHumanBoss` / `uHasWyrm` (`0` or `1`) are updated from the bone spheres of every visible
+    `RigidBatchSet` in `this.scene` (falling back to full-screen bounds on near-plane clipping,
+    non-perspective/offset projections, `?nobatch`, or exhausted slots). `cellMain()` skips the
+    human-boss `heroArtCell` branch outside `uBossBox` (or when `uHasHumanBoss == 0`) and the wyrm
+    branch outside `uWyrmBox` (or when `uHasWyrm == 0`), and fetches `tScene(px / uRes)` once per
+    pixel for reuse across branches. **Rigid-batch actor contract:** `_updateActorBoxes()` discovers
+    creatures via `RigidBatchSet` meshes — any future unbatched `FLAG.ART` creature must register its
+    bounds there or force full-screen bounds, otherwise pixels outside the box skip its ASCII branch.
   - **A boss's arms and legs** (ADR-162): `HeroAnimator.armSoft` / `legSoft` (`[where the reach starts
     to give, the most it opens]` as fractions of the limb's length; null = as always: `ARM_SOFT`, an elbow of
     ~130° at a full stretch, and a leg that reaches straight). Tian Lei sets both in `_setup` from
@@ -538,13 +548,21 @@ Render helpers for creature modules:
   - `seamAxis: 'both' | 'y' | 'x'`: `'y'` = seams run along aGUV y only (between columns, e.g.
     radiating wing veins; use `rowShift: 0` so they stay continuous), `'x'` = along x only (between
     rows). With `crack: 'voronoi'` it stretches the plates 3× along that axis instead.
+  - `dissolve` (default `true`; ADR-312): `SG_DISSOLVE` compiles the `uDissolve` fragment `discard`
+    only when `dissolve !== false`. Kept enabled by default for hero, duelists, fox clones, and wyrm;
+    creatures that never drive `uDissolve` (e.g. Wen Yao's `FoxSpirit`) pass `dissolve: false` so the
+    compiled fragment shader has no `discard` and retains hardware Early-Z / TBDR HSR.
 - `limbGeometry`, `ellipsoidGeometry`, `hornGeometry`, `cylindricalGUV`, `planarGUV` (`render/glyphGeometry.js`).
 - `createPropArtMaterial(U, opts)` (`render/materials.js`) — **prop art: background objects in the
   dragon's look** (ADR-100; the rule for every new object: STYLE.md "The house style"). Writes the
   smooth lit source of a static object with alpha `FLAG.ART_PROP`; the art pass prints it. Geometry
   baked in world space with the carved attribute set (`aCol`, `aAO`, `aEdge`; `aMoss` / `aInk` may be
   present, ignored), so a set's `stones` geometries need no change. Options: `gain` (1), `key`
-  (camera-fixed key light, 0.5), `edge` (1), `fadeNearPlayer`, `side`. A prop in a set's screen-grid
+  (camera-fixed key light, 0.5), `edge` (1), `fadeNearPlayer`, `side`. Across `createAsciiObjectMaterial`,
+  `createDragonObjectMaterial`, `createPropArtMaterial`, and `createCarvedGlyphMaterial`, `fadeNearPlayer`
+  compiles the player-dither `discard` behind `#ifdef FADE_NEAR_PLAYER` only when truthy (ADR-312), so
+  opaque floors and non-fading props keep Early-Z / TBDR HSR; `createAsciiObjectMaterial` /
+  `createDragonObjectMaterial` also skip vertex wind trig when `aSway <= 0.001`. A prop in a set's screen-grid
   `props` mesh (`createAsciiObjectMaterial`) joins the same look with `flag: FLAG.ART_PROP` in
   `paint()`.
   - **The pass's prop branch** (`pipeline.js`): the wyrm's atlas and cell (`tArt`, `uArtCell`), cells
@@ -5246,8 +5264,9 @@ today's; `a` / `c` / `d` the first round's other looks), `dgGrass`, `dpFloor`, `
   + `reliefB` x (0.3 + d): the meadow's share `d` stays live. `?bake=0`, a renderer with no float targets
   and the headless tests keep the shader working it out per pixel (`DP_BAKE` 0: the same picture). A change
   to the relief's GLSL (`RELIEF_GLSL`) changes both at once; a new use of the relief at another offset
-  needs its own baked value. The floors' relief is NOT baked: a floor cell is lit on its facet, whose
-  height varies from slab to slab, so its sample point is not a function of the cell alone. Per cell: the
+  needs its own baked value. Flat horizontal floor slabs are baked separately (ADR-312; see
+  `render/dragonFloor.js` below), while tilted/vertical faces and unbaked slab heights stay analytic per
+  pixel; `?bake=0` disables both the ground relief bake and the flat-slab floor relief bake. Per cell: the
   meadow's density
   (`setMeadow`: the grass's density baked into a texture by world.js), the relief `groundRelief(p, d)` and
   its normal, then in this order: `[grass]` `dgGrass(...)` (world/dragonGrass.js), `[fx]` `dpCloud` on the
@@ -5275,7 +5294,15 @@ today's; `a` / `c` / `d` the first round's other looks), `dgGrass`, `dpFloor`, `
   `aRim` (per vertex: the distance to the edge of a slab's top; `addSlabRim(geo, crack)`, `addSlabRims(group,
   mat)` at a set's build; `lazySlabRim` on the first draw for Cinderwood's flagstones) prints the lit lip;
   `CRACK_RIM` marks a cracked piece's edges as seams. A set passes its palette in `dp: { k, sat, top, sky, wet,
-  rimW }`. Calls the four fx hooks and `dpStep`.
+  rimW }`. Calls the four fx hooks and `dpStep`. **Flat-slab baked relief (`floorFlatPlan` + `bakeFloorRelief`,
+  `DP_FLOOR_BAKE` 1; ADR-312):** right after `buildSet`, `world.js` calls `floorFlatPlan(group, slabMat)` to scan
+  intact (non-`foldAway`) slab meshes for up to two dominant horizontal heights (center-weighted toward the
+  combat origin, e.g. `y = 0.03` asphalt + `y = 0.12` sidewalks on Halcyon Plaza and Veiled Crossing) and runs
+  `bakeFloorRelief(renderer, mat, plan)` (skipped under `?bake=0` or headless / non-float renderers; re-baked on
+  `webglcontextrestored`; sets `world.floorBaked`). Both height tiers are packed vertically into one pair of
+  Float32/HalfFloat RGBA targets (`uFloorReliefN` for the 2D slopes, `uFloorReliefR` for `rough == 0` ridge
+  neighbour deltas, plus `uFloorBakeBox`, `uFloorBakeY`, `uFloorBakeSpan`). Tilted/vertical faces, other slab
+  heights, `uDpLite`, and non-zero `rough` ridges fall back per fragment to analytic `floorRelief`.
 - **Props and trees — `render/dragonProps.js`** + the art pass's prop branch (`render/pipeline.js`
   `propKind` / `dpSample`). A dragon-printed source writes its relief's tone into alpha inside the props'
   window (`DP_TONE`: props 0.556 + t x 0.0105, leaves 0.62 + t x 0.16), clear of every `FLAG`; the art pass

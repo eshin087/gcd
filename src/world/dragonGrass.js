@@ -317,24 +317,12 @@ vec4 dgTussock(vec2 p, out float q) {
 void dgGrass(vec2 cw, float h, float d, float burn, float torn, inout vec3 N, inout vec3 body, inout float tone, inout float idx) {
 #if DG_MODE == 1
   if (d < 0.02 && torn < 0.004) return;
-  // THE TUFTS: little fans of blades (dgTuftN), their images over the print (dgCover); clumps stand taller
+  // THE TUFTS: clumps stand taller (apply clump tone first; early-out bare/mown/cut/laid before dgCover)
   float clump = dgClump(cw);
-  float show = dgShow(d);
-  float hk = dgHk(d, clump);
-  float dxb, nb, hb;
-  float seg = dgCover(cw, hk, show, dxb, nb, hb);
-#if DG_STAND == 1
-  // (a3d3: the tufts stand as billboards, world/dragonTufts.js; the ground keeps the soil, its shade, the
-  // stubble and the laid grass under them)
-  seg = -1.0;
-#endif
   // this cell's own state: mown / torn out (the scorch map's A), laid by the wake (or trodden, ?bend=0)
   float h3 = fract(h * 3.17 + 0.37);
   float mown = step(h3 * 0.92 + 0.04, torn * ${B.gain.toFixed(3)});
   float bare = smoothstep(${B.bare[0].toFixed(3)}, ${B.bare[1].toFixed(3)}, torn);
-  vec4 tb = trailBend(cw, fract(h * 5.71 + 0.11));
-  float bk = clamp(max(tb.w, scorch4At(cw).z * 0.8), 0.0, 1.0);
-  vec2 P = length(tb.xy) > 1e-4 ? normalize(tb.xy) : dgComb(cw);
   tone += (clump - 0.5) * ${S.clumpTone.toFixed(2)} * d;
   if (bare > 0.5) {
     // torn out: bare earth
@@ -375,9 +363,12 @@ void dgGrass(vec2 cw, float h, float d, float burn, float torn, inout vec3 N, in
     return;
   }
 #endif
+  vec4 tb = trailBend(cw, fract(h * 5.71 + 0.11));
+  float bk = clamp(max(tb.w, scorch4At(cw).z * 0.8), 0.0, 1.0);
   if (bk > ${T.layAt[0].toFixed(2)} + ${T.layAt[1].toFixed(2)} * fract(h * 7.9)) {
     // laid by the wake: the blades lie along his way and out from his path, catching the moon by their lay
     // (toward it brighter, away darker) and a sheen where they lie away from the eye; the spring raises them
+    vec2 P = length(tb.xy) > 1e-4 ? normalize(tb.xy) : dgComb(cw);
     vec2 away = normalize(cw - uCamPos.xz + vec2(0.0, 1e-3));
     vec2 t2 = P * ${T.laid.toFixed(2)} * bk;
     N = normalize(vec3(N.x + t2.x, N.y, N.z + t2.y));
@@ -385,6 +376,16 @@ void dgGrass(vec2 cw, float h, float d, float burn, float torn, inout vec3 N, in
     if (burn < 0.35) idx = dgLaid(P);
     return;
   }
+  float show = dgShow(d);
+  float hk = dgHk(d, clump);
+  float dxb = 0.0, nb = 0.0, hb = 0.0;
+#if DG_STAND == 1
+  // (a3d3: the tufts stand as billboards, world/dragonTufts.js; the ground keeps the soil, its shade, the
+  // stubble and the laid grass under them)
+  float seg = -1.0;
+#else
+  float seg = dgCover(cw, hk, show, dxb, nb, hb);
+#endif
   if (seg < 0.0) {
     // the floor between the tufts, in their shade (and in the short shadow a tuft throws beside it)
     tone -= ${T.floor.toFixed(2)} * d;
@@ -398,7 +399,10 @@ void dgGrass(vec2 cw, float h, float d, float burn, float torn, inout vec3 N, in
   float top = nb - 1.0;
   float s = top > 0.0 ? seg / top : 1.0;
   vec2 lean = seg >= top && nb >= 2.0 ? vec2(clamp(dxb, -1.0, 1.0) * ${T.lean.toFixed(2)}, -0.2) : vec2(0.0, -0.1 * s);
-  lean = mix(lean, P * ${T.laid.toFixed(2)}, bk);
+  if (bk > 0.0) {
+    vec2 P = length(tb.xy) > 1e-4 ? normalize(tb.xy) : dgComb(cw);
+    lean = mix(lean, P * ${T.laid.toFixed(2)}, bk);
+  }
   N = normalize(vec3(N.x + lean.x, N.y, N.z + lean.y));
   tone += (s - 0.5) * ${S.tip.toFixed(2)};
 #if DG_DEPTH == 1

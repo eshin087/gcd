@@ -243,6 +243,45 @@ moves; close renders at the key frames, options 0 / a / b; duel and lord suites 
 of `sheet.mjs` hung (pass 3 never wrote a side view, 15 min): filmed with `--no-sides`, the sides by the probe.
 **Next:** the owner's pick; the coil's pose if that was the plum thrust's "clipping"; Lu Wusheng's scabbard hand and
 Xin Yi's (measured, not named).
+
+## 2026-11-29 — GPU shader optimization: Early-Z opaque paths, flat-slab floor relief bake, shader early-outs, and ASCII actor boxes (ADR-312; `gemini/perf-gpu-shaders`)
+
+**Goal:** cut GPU fragment cost in `dp_floor` (76–80% of 4K `scene` on Halcyon Plaza / Veiled Crossing),
+`ground_baked` (46.5% on Windless Grove), and `letters (ascii)` (4.5 ms on iPhone Cinderwood) with zero pixel
+or gameplay change.
+**Changed:**
+- `src/render/materials.js`, `src/entities/enemies/thousandFox/spirit.js`: gated player-fade `discard` behind
+  compile-time `#ifdef FADE_NEAR_PLAYER` (restoring Early-Z / Apple TBDR HSR on all opaque floors and non-fading
+  props/objects), gated `uDissolve` behind `#ifdef SG_DISSOLVE` (`dissolve: false` on `FoxSpirit`), and skipped
+  vertex wind trig when `aSway <= 0.001`.
+- `src/render/dragonFloor.js`, `src/world/world.js`: added 2-tier flat-slab GPU relief bake (`floorFlatPlan` +
+  `bakeFloorRelief`, respecting `?bake=0` and re-baking on `webglcontextrestored`) covering 94–100% of flat slabs
+  on Halcyon Plaza, Veiled Crossing, Script Hall, Last Foundry, and Training Room with exact analytic fallback;
+  guarded `dpRidge` with `dpT >= uDpRidge.y`, early-outed unused moss/crack noise, and replaced `dpAshAt` linear
+  loop with WebGL2 indexing.
+- `src/world/ground.js`, `src/world/dragonGrass.js`, `src/render/lights.js`, `src/render/shaderLib.js`,
+  `src/render/dragonPrint.js`, `src/render/dragonPrintFx.js`, `src/render/dragonStep.js`: wrapped unused `Lg` in
+  `#if GROUND_LOOK == 1 || GROUND_LOOK == 4` and guarded `uReliefR` with `t >= uDpRidge.y`; deferred `dgCover`
+  and `dgComb` past bare/mown/cut/laid early returns (and `dgComb` to `bk > 0`); guaranteed contiguous packing in
+  `LightPool.update` and switched `pointLights`/`dpContact` to early `break`; replaced WebGL1 linear array loops
+  with clamped direct WebGL2 indexing.
+- `src/render/pipeline.js`: added conservative screen-pixel AABBs (`uBossBox`, `uWyrmBox`, `uHasHumanBoss`,
+  `uHasWyrm`) in `Pipeline._updateActorBoxes()` from visible rigid-batch bone spheres (handling multi-clone Wen
+  Yao, summoned FoxSpirit, impact ripple shove, and near-plane fallback), and reused a single `tScene(px / uRes)`
+  fetch across `cellMain()`.
+- `tests/integration/dpfloor.mjs`: added `shaders` scenario verifying zero opaque `discard`, flat-slab bake plans
+  and headless fallback, shader early-outs, contiguous `LightPool` packing, and ASCII actor boxes.
+- `docs/ARCHITECTURE.md`: documented the flat-slab floor relief bake (`?bake=0`), `dissolve: false` / compile-time
+  `discard` defines, ASCII actor-box uniforms (and rigid-batch actor contract), and `LightPool` contiguous packing.
+**Verified:** full `npm test` (49/49 PASS) plus post-polish `dpfloor`, `cost`, `glyphcheck`, `changelogcheck`,
+`changedcheck`, and `npm run build` green. Real-GPU WebGL2 check in headless Chrome: zero shader/GL errors or warnings
+across `cinderwood`, `fox`, `grove`, `city`, `veil`, `code`; literal `0 / 921,600` pixel diff on all 5 ASCII actor-box
+checks and on `city` / `veil` floor relief bake (`2 / 921,600`, `maxCh=1` on `code`). Interleaved same-clock 4K
+`EXT_disjoint_timer_query_webgl2` A/B: floor bake cuts `scene` by −34.3% on `city` (`6.857 → 4.505 ms`) and
+−20.1% on `veil` (`8.075 → 6.450 ms`); ASCII actor boxes cut `ascii` by −74.2% on `cinderwood`
+(`1.657 → 0.428 ms`), −76.5% on `fox` (`0.740 → 0.174 ms`), −57.2% on `grove` (`1.086 → 0.465 ms`), −24.4% on
+`city`, and −26.1% on `veil`. Rebased onto `origin/main` as ADR-312.
+
 ## 2026-11-29 — A security review: the site's headers, the page's policy, the build's notices (ADR-310)
 
 **Owner:** a security review of the game before it is sold, a PR for what it finds, and what protects the code.
@@ -481,7 +520,6 @@ owl's neck anywhere, and a ratchet per boss and measure (`tests/bossmotion-basel
 pose fixes the shared repairs cannot make (Anselm's back elbow through his ribs, Bai Wuji's axe heel past his hip,
 the remaining elbows ahead, dead-stop clip ends); moves that need their set piece or a returned shot were not played
 here (Halcyon's tower and curb moves, some of Bai Wuji's, Xin Yi's counters); the wyrm stays on its own audit.
-
 
 ## 2026-11-29 — COMBAT, STYLE and ARCHITECTURE sorted by rule kind; 26 stale lines corrected (ADR-303; `docs/rule-kinds`)
 
