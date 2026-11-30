@@ -16,6 +16,7 @@ import {
   buildTank, buildTankWreck, buildIngots, buildGirder, buildPipeRack, buildCatwalk, buildFurnace, buildWall, buildSlagHeap,
   buildPourKerb, buildHusk, buildHulk, buildMound,
 } from './foundryProps.js';
+import { stageProtoOf, buildStageProto } from './stageProto.js';
 
 // THE LAST FOUNDRY (`?level=foundry`; ADR-285): a steel mill at the end of a war with the machines, at
 // night, still running with no one left to feed it. The game camera looks down at 58 degrees from the
@@ -181,6 +182,8 @@ function buildFoundry(U, colliders) {
   const floor = [];
   const breakables = [];
   const vents = [];
+  // (a stage PROTOTYPE on the casting floor, `?fsStage=`: world/stageProto.js; '' = the foundry as it ships)
+  const PROTO = stageProtoOf();
 
   const addSlab = (sl, x, z, col, kind, walk = true) => {
     slabGeos.push(sl.geo);
@@ -232,7 +235,7 @@ function buildFoundry(U, colliders) {
 
   // ---- the jib cranes and their ladles (a post holds its arm; the ladle hangs from the arm's tip)
   const ladles = [];
-  for (const L of FOUNDRY.ladles) {
+  for (const L of PROTO ? [] : FOUNDRY.ladles) {
     const side = Math.sign(L.x), px = side * FOUNDRY.jibPostX, reach = Math.abs(px - L.x);
     const armY = L.top + 0.27; // (the arm's underside: the trolley's hook block sits under it)
     const jibGeos = buildJib(pr, px, L.z, armY, reach, side > 0 ? Math.PI : 0);
@@ -291,28 +294,30 @@ function buildFoundry(U, colliders) {
     }
   }
   // two frames fallen off the line onto the floor's west edge (in his reach: `relic`)
-  for (const [x, z, yaw, fk] of [[-13.9, -9.6, 0.4, 0], [-14.1, 2.2, -0.3, 2]]) {
+  for (const [x, z, yaw, fk] of PROTO ? [] : [[-13.9, -9.6, 0.4, 0], [-14.1, 2.2, -0.3, 2]]) {
     breakables.push({ kind: 'frame', mat: 'metal', look: 'prop', x, z, r: 0.75, h: 0.5, geos: buildFrame(pr, x, 0, z, yaw, fk, { lie: 1 }), colliders: [], hp: T.frame, weight: 0.8, topples: false, cover: false, lift: 1, wreck: false, broken: null });
   }
 
   // ---- the gas tanks (they burst: the ambience's fuses)
   const tanks = [];
-  for (const { x, z } of FOUNDRY.tanks) {
+  for (const { x, z } of PROTO ? [] : FOUNDRY.tanks) {
     const yaw = Math.atan2(-x, -z);
     const def = piece('tank', x, z, 0.75, buildTank(pr, x, z, yaw), { cr: 0.62, hp: T.tankHp, weight: 1, topples: false, cover: true, lift: 1, broken: { geos: buildTankWreck(br, x, z, yaw), r: 0 }, wreck: false });
     tanks.push(def);
   }
 
   // ---- ingot stacks, loose girders, slag heaps (round the floor's edges: his throwables)
-  for (const [x, z, yaw] of [[13.7, -9.2, 0.3], [13.9, 8.9, -0.2], [-9.2, 14.2, 0.1], [9.6, -14.3, 1.2]]) {
+  for (const [x, z, yaw] of PROTO ? [] : [[13.7, -9.2, 0.3], [13.9, 8.9, -0.2], [-9.2, 14.2, 0.1], [9.6, -14.3, 1.2]]) {
     piece('ingots', x, z, 0.72, buildIngots(pr, x, z, yaw), { cr: 0.62, hp: T.ingots, weight: 1.4, topples: false, cover: false, lift: 1, broken: { geos: buildIngots(br, x, z, yaw, 1), r: 0 }, wreck: false });
   }
-  for (const [x, z, yaw] of [[-13.6, 8.4, 0.25], [8.4, 14.3, Math.PI / 2 + 0.15], [-8.2, -14.4, Math.PI / 2 - 0.1], [14.0, -2.6, 0.08]]) {
+  for (const [x, z, yaw] of PROTO ? [] : [[-13.6, 8.4, 0.25], [8.4, 14.3, Math.PI / 2 + 0.15], [-8.2, -14.4, Math.PI / 2 - 0.1], [14.0, -2.6, 0.08]]) {
     piece('girder', x, z, 1.3, buildGirder(pr, x, z, yaw), { cr: 0, hp: T.girder, weight: 1.6, topples: false, cover: false, lift: 1, stub: false, wreck: false });
   }
   for (const [x, z, rr] of [[-17.6, -21.5, 1.6], [16.4, -22.6, 1.4], [-9.4, 22.6, 1.2], [22.6, 13.2, 1.5]]) {
     piece('slag', x, z, rr, buildSlagHeap(pr, x, z, rr), { cr: rr * 0.7, mat: 'stone', hp: T.slag, weight: 1.2, topples: false, cover: false, wreck: false, broken: { geos: buildRubble(br, x, z, rr * 0.6, { col: FD_COL.slag, h: 0.25 }), r: 0 } });
   }
+
+  if (PROTO) buildStageProto(PROTO, { piece, pr, br });
 
   // ---- the pipe racks (east, south-east), venting steam
   for (const [x, z, yaw] of [[21.6, 0.2, 0], [21.6, 4.8, 0], [18.6, 19.2, Math.PI / 2], [23.2, 19.2, Math.PI / 2]]) {
