@@ -501,7 +501,7 @@ export class FsTerrain {
     d.yaw = turnToward(d.yaw, Math.atan2(L.x - me.x, L.z - me.z), 9 * dt);
     this._gun(clamp(u / 0.25, 0, 1));
     const g = this._gunAt(), cy = L.h + 1.5;
-    // (ADR-314; the owner, twice: "the red laser motion needs to look realistic", then "a really fast 2nd projectile
+    // (ADR-320; the owner, twice: "the red laser motion needs to look realistic", then "a really fast 2nd projectile
     // that doesn't match the animation". ONE shot, at the recoil: the aiming laser leaves the gun's muzzle, swings
     // up off the floor in front of him onto the ladle's chain as his arm comes up (u 0.1 - 0.35), holds there and
     // blinks before the shot; nothing leaves the gun before the impact)
@@ -764,7 +764,7 @@ export class FsTerrain {
       F.molten?.add?.(P.mx, P.mz, { r: K.splash.r, life: K.splash.life, why: 'boss' });
       this.stats.splashes++;
       // (the steel thrown out of the burst crucible: ONE gob of it arcs from the ladle down onto the splash's
-      // mark, landing as that pool starts to burn (`arm` s on), a spray of heat after it; drawn only. ADR-314:
+      // mark, landing as that pool starts to burn (`arm` s on), a spray of heat after it; drawn only. ADR-320:
       // the owner wanted what lands in a circle seen travelling there)
       const fx = d.fx;
       fx?.fly?.({ kind: 'shell', x: L.x, y: L.h, z: L.z, tx: P.mx, tz: P.mz, T: Math.max(0.3, fin(this.T.molten?.arm, 0.55)), arc: 1.2, mark: false, expect: false, burst: false, attack: 'crucible' });

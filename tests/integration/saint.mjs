@@ -16,7 +16,7 @@ import { attachMarks, marksCheck } from './marks.mjs';
 const ROOT = process.argv[2];
 const SCEN = process.argv[3] || 'all';
 // (The suite's scenarios were written on the Last Foundry: they run on it (`?fsStage=foundry`) unless GCD_FSSTAGE says
-// otherwise; `nave` runs every scenario on the Nave of Glass, the game's default stage since ADR-315, where the
+// otherwise; `nave` runs every scenario on the Nave of Glass, the game's default stage since ADR-321, where the
 // foundry's own layout checks fail by design. The `nave` scenario and the terrain moves on it run in their own task.)
 let STAGE = process.env.GCD_FSSTAGE ?? '';
 globalThis.__fsStage = STAGE || 'foundry'; // (not a `location`: other switches read it, and headless they differ from a page's)
@@ -467,7 +467,7 @@ async function scenarioLevels() {
   assert(!!SCORE.levels.foundry?.explore && SCORE.levels.foundry.phases.length === 4 && allTrackFiles().includes(SCORE.levels.foundry.explore.file), 'the level has its score (borrowed files)');
 }
 
-// ================================================================== the Nave of Glass (ADR-315)
+// ================================================================== the Nave of Glass (ADR-321)
 // The same fight dressed as a roofless cathedral (`?fsStage=nave`, world/naveSet.js): each of his terrain moves finds
 // its piece in its nave body, a blow along the floor passes under the chandeliers, a wall's glass takes the blows
 // first, the candles burn. (GCD_FSSTAGE=nave runs every other scenario on it too.)
@@ -1264,7 +1264,13 @@ async function scenarioMlLinks() {
     const names = new Set();
     G.watch = (n, e) => { if (n === 'combat:flash' && e?.source === 'dragon') names.add(e.attack); };
     run(G, 40, () => {
-      const g = G.game, dx = d.position.x - p.position.x, dz = d.position.z - p.position.z, dist = Math.hypot(dx, dz);
+      const g = G.game;
+      // (the pair is played in the open: a hero who walks back in each time he is thrown off drives them both to the
+      // foundry's rim, where he stands up to 3 m beyond his floor (bound 13.8 m) and no blow can meet him: with the
+      // reach (ADR-304) the trimmed zones cannot, where before the longer ones sometimes did. The rim is
+      // ADR-304's open item, not what this check is about: it asks whether he goes from move to move)
+      if (Math.hypot(d.position.x, d.position.z) > d.bound - 2.5) { d.position.set(0, 0, 0); p.position.set(0, 0, 3); }
+      const dx = d.position.x - p.position.x, dz = d.position.z - p.position.z, dist = Math.hypot(dx, dz);
       g.mouseGround.set(d.position.x, 0, d.position.z);
       G.input.axis = dist > 2.6 ? { x: dx / dist, y: -dz / dist } : { x: 0, y: 0 };
       if (Math.floor(g.time / 5) % 2) G.input.press(1); else G.input.up(1);
@@ -2878,7 +2884,7 @@ async function scenarioArChoir() {
   const s = A.M.find((x) => A._alive(x));
   let ok = false;
   if (s) {
-    // (out of the launcher and coming down within a blade's reach: ADR-314's missiles wait in the launcher first)
+    // (out of the launcher and coming down within a blade's reach: ADR-320's missiles wait in the launcher first)
     run(G, 3, null, () => !A._alive(s) || (s.rec.t > s.rec.T * (s.rec.hold || 0) && s.rec.y < 3.2 && s.rec.t > s.rec.T * 0.85));
     const m = s.rec, h = m.cue, sw0 = p.isSwinging, sv = p.sweep.valid, a0 = p.sweep.a.clone(), b0 = p.sweep.b.clone();
     p.isSwinging = () => true;
@@ -3840,9 +3846,9 @@ async function scenarioTuneTraining() {
   assert((only || L.length >= 20) && !bad.length, `every situation plays out and shows what it promises (${L.length - bad.length} of ${L.length}${bad.length ? `; not: ${bad.join(', ')}` : ''})`);
 }
 
-// ================================================================== chrome: the reveal and the weapon forms (ADR-314)
+// ================================================================== chrome: the reveal and the weapon forms (ADR-320)
 async function scenarioChromeStory() {
-  out('\n== scenario CHROME STORY (ADR-314: the reveal driven by damage in the reference\'s order; each change the big step; the pieces fall and come back hidden; the full frame at the end; the chrome on his frame only) ==');
+  out('\n== scenario CHROME STORY (ADR-320: the reveal driven by damage in the reference\'s order; each change the big step; the pieces fall and come back hidden; the full frame at the end; the chrome on his frame only) ==');
   const { PART_NAMES, FLOORS, APPROACH } = await imp('src/entities/enemies/falseSaint/shell.js');
   const { FALL } = await imp('src/entities/enemies/falseSaint/look.js');
   const badT = [];
@@ -3924,7 +3930,7 @@ const CHROME_MOVES = [
 ];
 
 async function scenarioChromeForms() {
-  out('\n== scenario CHROME FORMS (ADR-314: every form gathers, takes shape and LOCKS before its move\'s release, by the move\'s own clock; a replaced hand comes back chrome; the shots drawn from the forms\' muzzles; no timing changed) ==');
+  out('\n== scenario CHROME FORMS (ADR-320: every form gathers, takes shape and LOCKS before its move\'s release, by the move\'s own clock; a replaced hand comes back chrome; the shots drawn from the forms\' muzzles; no timing changed) ==');
   const { FORM_TIME, FORM_STAGES } = await imp('src/entities/enemies/falseSaint/forms.js');
   const { setLook } = await imp('src/entities/enemies/duelist/lookSwitch.js');
   const rows = [], bad = [];
@@ -3996,7 +4002,7 @@ async function scenarioChromeForms() {
 }
 
 async function scenarioChromeCannon() {
-  out('\n== scenario CHROME CANNON (ADR-314: the heavy form\'s shoulder cannon clears the helmet and keeps the torso\'s forward through stowage, lift, extension and retraction; the back stays slim) ==');
+  out('\n== scenario CHROME CANNON (ADR-320: the heavy form\'s shoulder cannon clears the helmet and keeps the torso\'s forward through stowage, lift, extension and retraction; the back stays slim) ==');
   const { CANNON } = await imp('src/entities/enemies/falseSaint/forms.js');
   const G = build();
   const d = G.game.dragon;
@@ -4163,7 +4169,7 @@ const S = {
   v04Hands: scenarioV04Hands,
   v04Alloc: scenarioV04Alloc,
   v04Motion: scenarioV04Motion,
-  // --- chrome (ADR-314)
+  // --- chrome (ADR-320)
   chromeStory: scenarioChromeStory,
   chromeForms: scenarioChromeForms,
   chromeCannon: scenarioChromeCannon,

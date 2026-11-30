@@ -7,7 +7,7 @@ import {
 } from './naveProps.js';
 import { buildRubble } from './forest.js';
 
-// THE NAVE OF GLASS (`?level=foundry&fsStage=nave`, ADR-315): the False Saint's fight in a cathedral with its roof
+// THE NAVE OF GLASS (`?level=foundry&fsStage=nave`, ADR-321): the False Saint's fight in a cathedral with its roof
 // long gone and its windows still whole, candles burning on the chancel steps for no one; built so that what he
 // fires wrecks it. It stands on the Last Foundry's systems (world/lastFoundry.js calls `dressNave` in place of the
 // foundry's dressing): the same floor of 400 breakable stones, the same hazards and the same roles his terrain

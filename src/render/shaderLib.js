@@ -290,7 +290,7 @@ vec3 pointLights(vec3 wp, vec3 n, float wrap) {
   vec3 acc = vec3(0.0);
   for (int i = 0; i < MAX_PL; i++) {
     float r = uPLRad[i];
-    if (r <= 0.0) continue;
+    if (r <= 0.0) break;
     vec3 d = uPLPos[i] - wp;
     float dist = length(d);
     if (dist >= r) continue;

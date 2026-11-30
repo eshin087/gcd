@@ -27,6 +27,27 @@ export const RELEASES = [
         ],
       },
       {
+        date: '2026-11-29',
+        title: 'Lower CPU cost, memory footprint and mid-fight spikes',
+        notes: [
+          'Smoother frame times and fewer mid-fight stutters when automatic quality steps resolution up or down, with glyph atlases cached across resolution changes and HUD flashes no longer forcing layout.',
+          'Lower memory use by allocating the occlusion buffer only when needed, plus an opt-in lazy grass mode to skip unused 3D grass blades on printed meadows.',
+          'Lighter per-frame CPU work across particles, fire, bone uploads, ground contact shadows, colliders, ambient effects and catch-up frames, with identical visuals and combat feel.',
+        ],
+      },
+      {
+        date: '2026-11-29',
+        title: "gcd's light combo: planted feet, a straight thrust, a guarding hand, a cloak that flares",
+        notes: [
+          "Through the light combo gcd's front foot changes once instead of on every hit, and he bobs less.",
+          'The fourth hit lands as a real thrust, the arm out.',
+          'His free hand guards beside his chest in one-handed cuts.',
+          'After the last hit he holds the finish, his free hand comes to the hilt, and the sword goes home once.',
+          'His cloak flares out with each cut and settles.',
+          'At a perfect parry, a perfect dodge, the combo finisher or a deathblow, the clasp on his chest glints.',
+        ],
+      },
+      {
         date: '2026-11-30',
         title: 'The parry knocks the blade away',
         notes: [
@@ -65,6 +86,13 @@ export const RELEASES = [
       },
       {
         date: '2026-11-29',
+        title: 'Faster floors, grass and ASCII rendering',
+        notes: [
+          'Flat stone and asphalt floors now pre-bake their surface relief once on load, and the grass, lighting and ASCII passes skip unnecessary per-pixel work with no change to how the game looks.',
+        ],
+      },
+      {
+        date: '2026-11-29',
         title: 'The site is locked down, and the build carries its notices',
         notes: [
           "The game's site now tells your browser to run only the game's own code and to talk only to the game's own site.",
@@ -91,6 +119,16 @@ export const RELEASES = [
           'Bosses no longer swing at empty air: roll or run out of reach mid-combo and the rest of the combo is not thrown.',
           'Instead they come after you: a dash, a leap or a ranged move of their own, or a sprint. If you are down, they reset.',
           'A blow whose flash has shown still comes, so what you see is always what lands.',
+        ],
+      },
+      {
+        date: '2026-11-29',
+        title: "A dense bamboo grove Lu Wusheng's blows cut down, and no one-shot",
+        notes: [
+          'His sword draw is no longer a one-hit kill. Fail to parry or roll it and it is still his heaviest blow: about half your health, and it knocks you down.',
+          'The Windless Grove is now a dense bamboo forest of thin canes standing in tight bundles, right up to the stones in the middle. It bends aside as you walk through it.',
+          'Every blow of his throws its air the moment it lands: a faint trembling ripple you see as it passes, bending and cutting down the bamboo it hits. His draws throw the most, more with each phase.',
+          'To try: bamboo=f for an even thicker forest, bamboo=a for the grove before.',
         ],
       },
       {

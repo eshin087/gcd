@@ -32,7 +32,7 @@ export const DRAGON_STEP_GLSL = /* glsl */ `
 uniform vec4 uDpSteps[${DP_STEPS}];
 uniform vec4 uDpStepK, uDpStepF, uDpStepB;
 uniform float uDpCode[${DP_CODE.length}];
-float dpCodeAt(int i) { float r = uDpCode[0]; for (int k = 0; k < ${DP_CODE.length}; k++) if (k == i) r = uDpCode[k]; return r; }
+float dpCodeAt(int i) { return uDpCode[clamp(i, 0, ${DP_CODE.length - 1})]; }
 vec3 dpStep(vec2 xz, float h) {
   if (uDpStepK.w < 0.5) return vec3(0.0);
   // (the fast path: outside the circle round every print no print reaches it: the loop would find nothing)

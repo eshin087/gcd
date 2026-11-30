@@ -802,7 +802,7 @@ export class FsArsenal {
   _origin(B, kind) {
     const d = this.d;
     // (with the forms: the drawn palm (the shotgun's bores, the palm's core) itself, never pushed out in front of
-    // him: the owner's review, "the projectile is spawning out of nowhere"; ADR-314)
+    // him: the owner's review, "the projectile is spawning out of nowhere"; ADR-320)
     const palm = kind === 'core' ? null : this._palm('R');
     const P = kind === 'core' ? d.partPoint('core', this._v) : palm ?? d.handPoint('R', this._v);
     const fx = Math.sin(d.yaw), fz = Math.cos(d.yaw);
@@ -875,7 +875,7 @@ export class FsArsenal {
     B.hx = F.hx;
     B.hz = F.hz;
     B.w = this.T.revelation.twin.w;
-    // (a flash at each palm the beams leave from, not in the air before his chest: ADR-314)
+    // (a flash at each palm the beams leave from, not in the air before his chest: ADR-320)
     for (const side of ['R', 'L']) {
       const P = this._palm(side) ?? d.handPoint(side, this._v);
       d.fx.gunFlash?.(P.x, P.y, P.z, Math.sin(B.yaw), Math.cos(B.yaw));
@@ -938,7 +938,7 @@ export class FsArsenal {
     b._fsShot = true;
     const slot = this.Bo.find((x) => !this._alive(x));
     if (!slot) return;
-    // (out of the gun arm's / the module's muzzle while it is out: ADR-314; else his hand as shipped)
+    // (out of the gun arm's / the module's muzzle while it is out: ADR-320; else his hand as shipped)
     const P = this._muzzle('gunR') ?? d.handPoint('R', this._v);
     const ox = P.x, oy = clamp(fin(P.y, 1.3), 0.7, 2.2), oz = P.z;
     const T = Math.max(0.05, left);
@@ -1166,7 +1166,7 @@ export class FsArsenal {
       const o = this._fly('missile', sh.x, sh.y + 0.15, sh.z, tx, tz, T, 'choir', TELL.RED, true, this._mLand, slot);
       o.apex = CH.apex[0] + (CH.apex[1] - CH.apex[0]) * ((i * 0.618) % 1);
       o.r = CH.r;
-      // (it waits in the launcher and flies the last `fly` s: the same landing, a fast missile; ADR-314)
+      // (it waits in the launcher and flies the last `fly` s: the same landing, a fast missile; ADR-320)
       o.hold = clamp01(1 - CH.fly / Math.max(1e-3, T));
       // (a tracker's mark walks after him until `track.stop` s before it lands: then it holds, and reads)
       o.track = tr ? clamp01((T - CH.track.stop) / T) : 0;
@@ -1443,7 +1443,7 @@ export class FsArsenal {
     L.ringOn = false;
     L.pool = 0;
     this.stats.lances++;
-    // the shot (ADR-314; the owner: "the laser from the sky to the ground makes no sense"): a slug of light leaves
+    // the shot (ADR-320; the owner: "the laser from the sky to the ground makes no sense"): a slug of light leaves
     // his palm at the lock and crosses the floor along the aiming laser, arriving AT the pillar's time; drawn only
     // (the hit, the world, the ring are the lance's, as before)
     const P = this._palm('R') ?? d.handPoint('R', this._v);
@@ -1488,7 +1488,7 @@ export class FsArsenal {
           if (r === RESULT.HIT) this.stats.lanceHits++;
         }
         this._blast(L.x, L.z, VD.worldR, VD.power, true, 1.0);
-        // (the slug from his palm bursts where it lands: the pillar of light is gone, ADR-314)
+        // (the slug from his palm bursts where it lands: the pillar of light is gone, ADR-320)
         d.fx.shellBurst?.(L.x, L.z, VD.r * 1.3, 2.4);
         this.game.world?.forest?.ambience?.flare?.(1);
         this.game.shake?.(0.55);
@@ -1544,7 +1544,7 @@ export class FsArsenal {
   }
 
   /** The reticle, and the aiming laser from his palm to it (homing while it tracks, blinking once locked, gone as
-   *  the slug lands): ADR-314, after the owner's review (the pillar of light from the sky is not drawn). */
+   *  the slug lands): ADR-320, after the owner's review (the pillar of light from the sky is not drawn). */
   _lanceDraw() {
     const L = this.L, d = this.d, fx = d.fx;
     if (L.phase !== 'track' && L.phase !== 'fall') return;

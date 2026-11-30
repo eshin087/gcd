@@ -7,7 +7,7 @@ import { bx, cy, rod, place } from './foundryProps.js';
 // PROTOTYPE, NOT A LEVEL: block-out stages for the False Saint's fight, shown to the owner so his missiles, beams
 // and blasts could be seen wrecking each one before any was built (`?fsStage=saints|script`; no parameter: the Last
 // Foundry as it ships). The owner picked the third, the nave (2026-11-29): it is built for real in world/naveSet.js
-// (`?fsStage=nave`, ADR-315); these two stay as they were shown. world/lastFoundry.js calls `buildStageProto` in place of what
+// (`?fsStage=nave`, ADR-321); these two stay as they were shown. world/lastFoundry.js calls `buildStageProto` in place of what
 // stands ON its casting floor (the cranes and ladles, the tanks, the ingots, the girders, the fallen frames);
 // the floor's plates, the hall round it and every system of the fight are the foundry's. Shapes and layout
 // only: boxes and cylinders through the prop art path, every piece a breakable (bites, topples, fire on wood).
@@ -148,7 +148,7 @@ function script({ piece, pr, br }) {
 const STAGES = { saints, script };
 /** Every stage the switch knows: the built nave and the block-outs. */
 export const STAGE_PROTOS = Object.freeze(['nave', ...Object.keys(STAGES)]);
-/** The False Saint's stage (`?fsStage=`): the Nave of Glass by default (the owner's pick, 2026-11-29, ADR-315);
+/** The False Saint's stage (`?fsStage=`): the Nave of Glass by default (the owner's pick, 2026-11-29, ADR-321);
  *  `foundry` (or `0`) gives the Last Foundry as it was, `saints` / `script` the block-outs. '' is the foundry. */
 export function stageProtoOf() {
   let v = globalThis.__fsStage ?? 'nave'; // (a test pins one: tests/integration/saint.mjs)

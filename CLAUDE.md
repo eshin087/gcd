@@ -11,7 +11,7 @@ fire, in a forest you can walk into), the Ashfall Courtyard (the Ash Disciple,
 a three-phase human duelist), the Obsidian Throne (the Starless Lord, a four-form duelist with Void spells)
 the Skybreak Ring (Tian Lei, the Last Ascendant: a bare-handed three-form duelist with ki blasts and beams)
 the Foxfire Terrace (Wen Yao, the Thousand-Body Fox: a bare-handed fighter who fights beside paper copies of himself)
-the Windless Grove (Lu Wusheng, the Sheathed: one draw to parry or roll; his reward, One Breath, is the
+the Windless Grove (Lu Wusheng, the Sheathed: one draw to parry or roll, each felling the bamboo behind its cut; his reward, One Breath, is the
 hero's first learned technique, `game/unlocks.js`), the Hall of Falling Script (Xin Yi, the One Who Woke:
 two bars, one hand, then two guns, then the Source, in a hall whose three scenes morph; his reward, the Long
 Second, is the second learned technique), Halcyon Plaza (Halcyon, the Last Saviour: a flier who
@@ -22,7 +22,7 @@ skin is a shell over a machine, four phases of open hands, boosters, lasers, mis
 steel mill; no reward yet).
 Read this file first, every session.
 
-- Repo: https://github.com/eshin087/gcd · Live: https://thegcd.vercel.app (auto-deploys `main`)
+- Repo: https://github.com/eshin087/gcd · Live: https://thegcd.vercel.app (updates when the owner presses **Deploy live**, not on every merge; ADR-319)
 - Stack: Three.js 0.180 (WebGL2), plain ES modules, no framework, esbuild only for the release bundle.
 
 ## Start-of-session checklist
@@ -85,8 +85,10 @@ the cut) are on: `?chip=0` turns them off (ADR-132); `?cutStop=1` gives back the
 (ADR-177; Lab: WORLD → Blade). Floor marks (every boss blow that meets the ground leaves a mark of its
 kind until the reset; ADR-177): `?marks=0` leaves today's cracks only; `?coolRubble=0|1` lays metal rubble orange or cold grey in any level (grey on the Crossing and Halcyon Plaza; ADR-243). Grass the sword cuts (the hero's
 blade mows what it passes low through, every floor mark tears the grass out in its shape; ADR-180):
-`?mow=0` leaves the grass as before. The grove's bamboo: `?bamboo=0|b` (a, the owner's pick: five kinds of cane mixed in clumps;
-0 = the grove before; ADR-151). The fire-and-forest pass (ADR-197; defaults first: the owner kept every default, 2026-11-25): `?incant=a|b`,
+`?mow=0` leaves the grass as before. The grove's bamboo: the dense grove `e` by default (the owner's pick: thin canes in tight
+bundles across irregular stands up to the paving, swaying aside from a body; ADR-316), `?bamboo=f` near-continuous,
+`?bamboo=a|b|0` the groves before (ADR-151). Lu Wusheng's blows throw air that fells the bamboo, unseen until it moves:
+`?airPulse=0` the draw's crescent lines before and no air from his other blows; `?fan=0` no air at all. The fire-and-forest pass (ADR-197; defaults first: the owner kept every default, 2026-11-25): `?incant=a|b`,
 `?incantInk=script|fire|blood`, `?drakeling=a|b`, `?serpent=a|b`, `?vortex=a|b`, `?forestEnd=a|b|c`,
 `?meteorSource=b|a|off`, `?wallSource=a|b|off`, `?crack=off`, `?fireTrail=off` (every fire trail as before). The living world (ADR-163): `?life=off|all|<pieces>` (a comma list of
 `wind, litter, steps, weather, creatures, air, arrival, answer`) and `?lifeK=0.25..2` its strength; ON by
@@ -256,8 +258,8 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   `npm run build`) on an up-to-date branch, passed at once for a docs-only PR (docs/, *.md, .claude/;
   ADR-153), red on a draft (ADR-313); linear
   history, squash/rebase merge, branches auto-delete). Flow: branch → push → `gh pr create` → CI
-  (no Vercel preview unless one is called for: "Showing the owner a change", below) → squash-merge → Vercel deploys `main` to production
-  (thegcd.vercel.app). Never bypass the protection. The squash commit takes the PR's title and
+  (no Vercel preview unless one is called for: "Showing the owner a change", below) → squash-merge into `main`
+  (the live site, thegcd.vercel.app, updates only through **Deploy live**, below). Never bypass the protection. The squash commit takes the PR's title and
   description, so write them as the commit message. Every PR auto-merges: `.github/workflows/automerge.yml` sets squash
   auto-merge when a PR is opened (the owner's call, ADR-185), so it merges as soon as `test-and-build` is
   green on an up-to-date branch. To hold one back for the owner to look first, open it as a draft or with
@@ -267,11 +269,14 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   (review fixes, a branch still in progress), open it with `gh pr create --draft` and push freely; when
   it is finished, `gh pr ready <n>`: the full run starts then and auto-merge is set. Batch your fixes
   into one push. `gh pr update-branch` on a ready PR is a full run too: do it once, when it can merge.
-- **Deployment hygiene (Vercel storage):** the project keeps deployments 30 days (preview,
-  production, canceled, errored). `vercel.json` `ignoreCommand` skips deployments for commits that
-  only touch docs / *.md / tests / .github / .claude — keep doc-only work in its own commits.
-  It only diffs the pushed tip against its parent (HEAD^..HEAD), and only on main: a branch push builds
-  only when asked ("Showing the owner a change", below). Don't create manual CLI deployments (`vercel deploy`); let the Git integration deploy.
+- **Deploy live: the site updates only when the owner asks (ADR-319).** Vercel's production branch is
+  `live`, not `main`: a merge to `main` builds and deploys nothing. The **Deploy live** workflow
+  (`.github/workflows/deploy-live.yml`) points `live` at the newest `main` and Vercel builds it, about a
+  minute. The owner presses it (the repo's Actions tab → Deploy live → Run workflow, on the PC or the
+  GitHub app); an agent runs it ONLY when the owner asks for a deploy: `gh workflow run deploy-live.yml`,
+  then `gh run watch` and check https://thegcd.vercel.app. There is no schedule (the owner's call,
+  2026-11-30). Never push to `live` by hand, and never deploy with the Vercel CLI (`vercel deploy`).
+  Retention: the owner chose the shortest Vercel offers for preview, canceled and errored deployments.
 - **Releases**: bump `version` in `package.json` and `GAME_VERSION` in `src/ui/changelog.js`, move
   `[Unreleased]` to a version heading in the changelog (and the LATEST release in `changelog.js` to
   that version), tag `vX.Y.Z`.
@@ -301,8 +306,8 @@ The owner's Vercel plan has a monthly limit and every preview build spends it (t
   preview tab (`preview_stop`) as soon as you have your proof, and run one capture (headless Edge, `ffmpeg`,
   `npm run perf`) at a time.
 * **A branch push builds nothing unless its last commit message holds `[preview]`** (the gate:
-  `vercel.json`'s `ignoreCommand` runs `scripts/vercel-ignore.mjs`; `tests/gatecheck.mjs`). A push to main
-  deploys, unless its last commit touches only docs / *.md / tests / .github / .claude. The words
+  `vercel.json`'s `ignoreCommand` runs `scripts/vercel-ignore.mjs`; `tests/gatecheck.mjs`). A merge to
+  `main` builds nothing either; `live` (moved only by Deploy live, above) always builds. The words
   "motion", "anim" and "playtest" in a branch name or a message decide nothing.
   - When a preview is called for (the rule above):
     `git commit --allow-empty -m "chore: preview [preview]"`, then push. Never add `[preview]` to an

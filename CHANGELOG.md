@@ -5,7 +5,7 @@ versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change)
 
 ## [Unreleased]
 One hundred and sixty pieces of work since 0.4.0:
-- **The Nave of Glass: the False Saint in a cathedral that breaks** (2026-11-29, ADR-315). *Changed (the owner
+- **The Nave of Glass: the False Saint in a cathedral that breaks** (2026-11-29, ADR-321). *Changed (the owner
   picked it from three filmed stages; `?fsStage=foundry` gives the Last Foundry back):* his fight is in a roofless cathedral whose windows are still whole:
   pews, an arcade of pillars and arches, sixteen bays of buttressed wall with stained glass, chandeliers full of lamp oil,
   bronze oil urns, the organ, a chapel of saints, candle stands, the chancel's candles, the rood loft, the reredos and its
@@ -16,7 +16,7 @@ One hundred and sixty pieces of work since 0.4.0:
   Last Foundry is as it was. The level's cost budget rose on purpose (174k triangles against 110k, 527 breakables
   against 492; measured 1.48 ms GPU at 1080p and 5.6 ms script, no more than the foundry). *(Prototypes, not built:
   `?fsStage=saints` and `?fsStage=script`.)*
-- **The False Saint turns to chrome and forms his weapons** (2026-11-29, ADR-314). *Changed (the owner's reference
+- **The False Saint turns to chrome and forms his weapons** (2026-11-29, ADR-320). *Changed (the owner's reference
   pack: chrome-reveal-v01, weapon-materialization-v02, cyborg-palms-only-v01, cyborg-heavy-guns-v03; held for the
   owner's look):* the reveal follows the damage in the reference's order. The fight opens fully human; phase 1's
   damage opens only the right cheek and the right forearm (and a crack at the left collarbone near its end); phase 2's
@@ -60,6 +60,42 @@ One hundred and sixty pieces of work since 0.4.0:
 One hundred and sixty-six pieces of work since 0.4.0:
 One hundred and sixty-seven pieces of work since 0.4.0:
 One hundred and sixty-eight pieces of work since 0.4.0:
+
+One hundred and seventy-two pieces of work since 0.4.0:
+- **Lower CPU cost, memory footprint and mid-fight spikes** (2026-11-29, ADR-317). *Changed:* particle, fire-field,
+  shed-digit and cut-grass batches upload only live instances via reused update ranges and skip empty draws once compiled;
+  redundant rig `updateMatrixWorld` traversals, unchanged `rigidBatch` bone texture uploads, and idle `groundFx`
+  destructible scans (`Destructibles.stateVersion`) are skipped; the seen-through render target (`seenRT`) allocates
+  lazily and `?lazyGrass=1` (default off; Lab WORLD toggle) opts into lazy 3D grass (~10.5 MB saved when enabled);
+  `pipeline.setSize()` caches glyph atlases across dynamic resolution changes; `dom.js` `flashClass()` restarts classes
+  without forced layout reflow; `Colliders` uses a bitwise-equivalent 2D spatial grid; `aftermath.js`, `litter.js`, and
+  `lights.js` trim per-frame work and allocations; and multi-step catch-up frames defer purely secondary cloth, hair,
+  whisker and membrane work to the rendered step while material timers still tick every step. Zero visual or gameplay
+  change.
+- **A dense bamboo grove Lu Wusheng's blows cut down, and no one-shot** (2026-11-29, ADR-316; the owner tried it on local builds).
+  *Changed:* a draw you fail to parry or roll is his heaviest blow, 75 of your 160 health and a knockdown, not a kill
+  (the owner: "remove the 1 shot attacks from this boss as its not fun"; the kill stays behind the Lab's `Lethal draw`
+  button). *Changed (the owner's pick of three, `?bamboo=a` the grove before):* the Windless Grove is a dense bamboo
+  forest: today's thin canes in bundles of 1 - 7 standing almost touching, across stands of every shape that reach
+  right up to the paving in the middle, with clearings between; no grid and nothing repeated (noise fields decide
+  where the forest is thick or open, which kinds of cane grow together, how tall they stand; every bundle and cane its
+  own height, lean and crown). The leaves sit on the top third of each cane, so the stems read as bamboo below them.
+  Walking into it bends the canes aside; your swings and his blows cut them down; the bamboo turns see-through round
+  you and round him. (`?bamboo=f`: near-continuous forest.) *Added:* every blow of his throws its air, and the air
+  cuts the bamboo down. You never see it coming: nothing is drawn ahead of it (the owner: "i dont want to see the
+  actual projectiles of the sonic waves and it foreshadowing where its going"; "you only see it when it hits the
+  trees"; "some subtle ascii vibration effect of the shockwave traveling"). The air is a thin band of dim letters that
+  trembles as it runs, with a fainter echo behind it; you see the rest in the bamboo, the canes bending along its way
+  as it passes and every cane it reaches sliced and falling. It leaves the moment the
+  blow lands (a draw's too: no longer on the click of his re-sheathe); a draw's runs 15 / 20 / 25 m past the blade,
+  widening to 2.6 / 4.4 / 6.4 m a side by phase; every other blow's is sized by the blow (a knock a few metres, the black blow up to 15), a
+  ring for his ankle sweep and his phase changes. It touches wood only and never you. `?airPulse=0`: the draw's
+  crescent lines before and no air from his other blows. Measured on this machine (`npm run perf -- --levels
+  grove`): 354 k triangles before, 248 k now; GPU 2.0 -> 1.4 ms and script 4.8 -> 5.0 ms a frame at 1080p (inside the
+  run-to-run noise: not heavier); the level's
+  cost budget is lighter in triangles (-41 %), shadow triangles (-53 %), colliders (-84 %) and memory (-33 %), with
+  7 % more breakable pieces (bundles). A phase 3 draw felling 74 bundles keeps every frame under 9 ms; the first draw
+  of a fight has one slow frame (17.5 ms before).
 - **The parry knocks the blade away** (2026-11-30, ADR-307; the owner: "it should look like its knocking the sword
   away not retreating", and their pick the same day: `b`). *Changed:* gcd meets the boss's blade out in front, on the
   front of his blade (the parry before laid gcd's steel on its far half, already past him, and pulled his sword hand
@@ -67,6 +103,15 @@ One hundred and sixty-eight pieces of work since 0.4.0:
   leans into it instead of rocking back, then steps in and beats the blow down and away, the free hand out, the hips
   leading the hand. The parry's timing, length, pushback and rewards are unchanged. `?parryMove=old` is the parry
   before, `?parryMove=a` the smaller knock up and out that was turned down (Lab: the `parry` row).
+- **gcd's light combo: planted feet, a straight thrust, a guarding hand, a cloak that flares** (2026-11-29, ADR-314; the owner's picks from films of each). *Changed:* through the
+  light combo his front foot changes once, at the third hit, instead of on every hit, and his hips rise and fall less
+  (`?atkFeet=0&atkLevel=0` as before). The fourth hit's thrust lands with the arm out (it landed folded at the ribs and
+  straightened after; `?atkThrust=0`). His free hand guards beside his chest in one-handed cuts, not on it
+  (`?offhand=guard` before; `ready` another option). After the last hit the chiburi starts from where the cut ends: the
+  blade held there, the chin up, the free hand to the hilt, one way home (it went up to the guard, down again and up
+  again; `?flickFrom=guard`). Every cut throws his cloak out from his back and it settles on its own (`?cloakKick=0`
+  none, `b` further). At a perfect parry or dodge, the combo's last hit landing or a deathblow, the diamond clasp on his
+  chest glints once (`?claspGlint=0` none, `b` bigger). Also to try: `?atkStep=a|b|c`, a shorter step on each light hit.
 - **A planted guard and a roll that rises with the sword** (2026-11-30, ADR-308; the owner's notes on the move clips,
   and their picks from the films). *Changed:* raising the guard no longer swaps his feet (each walked ~0.6 m in and out
   again); he crouches into it where he stands (`?guardFeet=a`, the default; `b` the rear foot braces back one short
@@ -83,6 +128,12 @@ One hundred and sixty-eight pieces of work since 0.4.0:
   with the hand in the body; its largest jump 0.36 m to 0.11 m a frame). `b` is `a` with a raised hand cocked toward
   the foe at the wrist (the jian's raised sword hand, the Lord's casting hand). The Plum Thrust, the Lunge and the
   walk keep their keys and timing.
+- **Faster floors, grass and ASCII rendering** (2026-11-29, ADR-312). *Changed:* opaque floors and non-fading
+  objects no longer compile player-fade `discard` (restoring hardware Early-Z / TBDR hidden-surface removal),
+  flat paving and asphalt slabs bake their world-fixed relief slopes once on the GPU (`?bake=0` disables both
+  ground and floor bakes), ground/grass/light/print shaders skip redundant noise and zero-padded light/fighter
+  slots with direct WebGL2 array indexing, and the ASCII post-pass skips boss/wyrm taps outside their screen
+  bounds while reusing a single scene sample per pixel. Visuals and gameplay are unchanged.
 - **The site is locked down, and the build carries its notices** (2026-11-29, ADR-310). *Changed, after a security
   review of the project:* the live site now answers with security headers (`vercel.json`): no other site may show the
   game in a frame or read its files from a page, the browser does not guess file types, and the camera, microphone,
@@ -129,7 +180,7 @@ One hundred and sixty-eight pieces of work since 0.4.0:
   higher). `?air=0` (the Lab's `air` row) is as
   before. *Added:* `tests/integration/whiff.mjs`, the meter and its `npm test` bar: every level, under 4 % and no
   two air blows in a row.
-- **No boss blow lands short of you** (2026-11-29, ADR-304). *Fixed (`?reach=a`, the default in this draft; `?reach=0`
+- **No boss blow lands short of you** (2026-11-29, ADR-304). *Fixed (`?reach=a`, the default; `?reach=0`
   as before; `?reach=b` also the Cinder Wyrm; the Lab's `reach` row):* a boss's blow no longer hits you while the
   blade, fist, foot or jaws that strike are drawn short of you. The Starless Lord's off-hand and staff blades and the
   swordsmen's kicks are now the ones drawn on you (the game read the main blade for every blow); 94 blows of eight
@@ -138,7 +189,10 @@ One hundred and sixty-eight pieces of work since 0.4.0:
   than 25 cm short fell from 2 - 19 % to 0 - 9 % of a duelist's blows (Lu Wusheng's draws 15 %, by design). With `b`, the wyrm's jaws, claws and tail hit
   where they are drawn and its rakes are aimed at you (77 % of its blows short before, 34 % after; opt-in until it
   stops picking attacks from too far). Still short, listed with why: Lu Wusheng's draws, a few wide arcs and short
-  limbs (their poses). A test in `npm test` fails any new blow that lands short.
+  limbs (their poses). A test in `npm test` fails any new blow that lands short. *Fixed after the merge:* the False
+  Saint's Long Walk had been cut to a 4 m walk, so from further out he stopped short and his straight met nothing;
+  he walks the whole way again. Shen Hui's lunge at the end of Ash Rain keeps a straight back leg. The tests now
+  play the game with this fix on, as it ships.
 - **Slashes that follow the sword, a ring of letters on the slam, and gcd's fit** (2026-11-29, ADR-300; the owner played it on several local
   builds). *Changed:* every slash line keeps clear of gcd's body on the screen (moved off him, or cut to the part past
   him where the sword went), checked against his pose and where the camera settles after a dash; the light lines are
@@ -2024,6 +2078,12 @@ One hundred and sixty-eight pieces of work since 0.4.0:
   thuds onto its side, the head slaps down last and the wings crumple).
 
 ### Changed
+- **The live site updates when the owner presses Deploy live, not on every merge** (2026-11-30, ADR-319):
+  Vercel's production branch becomes `live`; the new **Deploy live** workflow (the repo's Actions tab →
+  Run workflow, or `gh workflow run deploy-live.yml`) points it at the newest `main`. A merge to `main`
+  builds nothing on Vercel, so a day of parallel PRs costs one production build instead of one per merge
+  (each bills a whole minute on 4 vCPUs, about $0.014; 15 - 30 merges a day were $6 - 12 a month). No
+  schedule: the site changes only when someone asks.
 - **CI: a draft PR runs nothing; the build rides on a test job** (2026-11-29, ADR-313): on a draft,
   `test-and-build` fails at once with a note and the tests and build do not run; marking it ready
   (`gh pr ready <n>`) starts the full run. The separate build job is gone: the first test share runs

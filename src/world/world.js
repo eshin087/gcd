@@ -1,9 +1,10 @@
 import { CONFIG } from '../core/config.js';
 import { MAX_PUSH } from '../render/shaderLib.js';
+import { bakeFloorRelief } from '../render/dragonFloor.js';
 import { Colliders } from './colliders.js';
 import { createGround } from './ground.js';
 import { createForest } from './forest.js';
-import { createGrass, meadowDensity, meadowHeight } from './grass.js';
+import { createGrass, createLazyGrass, lazyGrassOn, meadowDensity, meadowHeight } from './grass.js';
 import { Scorch } from './scorch.js';
 import { GrassTrail } from './grassTrail.js';
 import { GroundFx } from './groundFx.js';
@@ -87,6 +88,23 @@ export class World {
     const buildSet = typeof game.level?.buildSet === 'function' ? game.level.buildSet : createForest;
     this.forest = buildSet(U, this.colliders);
     game.scene.add(this.forest.group);
+    // the dragon floor's relief on flat slabs, worked out once per cell on the GPU (dragonFloor.js
+    // bakeFloorRelief, ADR-312; `?bake=0` leaves the shader analytic as before); again on context restore
+    this.floorBaked = false;
+    if (lookOf('bake', 'a') !== '0' && this.forest.slabMaterial?.defines?.DP_FLOOR > 0) {
+      let floorState = null;
+      const bakeFloor = () => {
+        try {
+          const res = bakeFloorRelief(game.renderer, this.forest.slabMaterial, this.forest.group, floorState);
+          if (res) floorState = res;
+          this.floorBaked = !!floorState;
+        } catch (err) {
+          console.warn('floor: the relief was not baked', err);
+        }
+      };
+      bakeFloor();
+      game.renderer?.domElement?.addEventListener?.('webglcontextrestored', bakeFloor);
+    }
     // a set may lower the ground plane (`groundY`: the Skybreak Ring's butte crown stands far above
     // the badlands; the set draws its own walkable top)
     if (Number.isFinite(this.forest.groundY) && this.forest.groundY !== 0) this.ground.position.y = this.forest.groundY;
@@ -105,12 +123,15 @@ export class World {
     const height = hk === 1 ? meadowHeight : (x, z, rng) => meadowHeight(x, z, rng) * hk;
     const q = CONFIG.quality[CONFIG.quality.length - 1];
     const look = this.ground.userData.look;
-    this.grass = createGrass(U, { count: q.grass, extent, density, height, ash: G?.ash ?? 0, lattice: look === 'c' ? [0.24, 0.27, 0.42 * hk] : null });
+    const hideGrass = !!(look && look !== 'c' && !(look === 'b' && dgGrassLook() === 'b'));
+    const grassOpts = { count: q.grass, extent, density, height, ash: G?.ash ?? 0, lattice: look === 'c' ? [0.24, 0.27, 0.42 * hk] : null };
+    // opt-in (`?lazyGrass=1`, default off): skip generating 260k hidden 3D grass blades (~8 MB) when the ground prints the meadow itself (ADR-317)
+    this.grass = hideGrass && lazyGrassOn() ? createLazyGrass(U, grassOpts) : createGrass(U, grassOpts);
     game.scene.add(this.grass.mesh);
     // `?ground=a|b|d` print the meadow in the ground itself (world/ground.js): no 3D blades
     this.ground.userData.setMeadow?.(density, extent, G?.ash ?? 0);
     // (look b with dgGrass 'b': the standing digit blades stay; world/dragonGrass.js)
-    if (look && look !== 'c' && !(look === 'b' && dgGrassLook() === 'b')) this.grass.mesh.visible = false;
+    if (hideGrass) this.grass.mesh.visible = false;
     // destruction: what burns (the grass is the fuel), what breaks (the set's `breakables`), what is left
     this.fire = new GroundFire(game, this, density);
     this.scars = new Scars(game, this.forest.scarInk);

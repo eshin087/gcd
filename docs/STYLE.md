@@ -1344,11 +1344,11 @@ is the look as it was before the option existed, `a` its author's proposal, `b` 
 | `?wjSign=` | the ring on the floor counting his barrier's opening down (ADR-266) | off (the owner's call) | the ring | - | - | **0** |
 | `?fsLook=` | the False Saint's third milestone (ADR-286; read when his rig is built) | - | both legs plated in phase 3 (the second sheet's 03, the v04 pack) | the right leg plated, the left trouser whole until phase 4 (the first sheet's 03: the anchor) | - | awaiting the owner (a drawn) |
 | `?fsLetters=` | the False Saint's letters (live) | the bosses' fixed fine cell | they follow his size on screen by the hero's rule | - | - | awaiting the owner (a drawn) |
-| `?fsMark=` | the marks of his missiles and shells on the floor (live; the values are `target`, `disc` and `ring`) | - | `disc`: a dim red disc under the ring, filling as the shot comes | `ring`: a ring of red blobs and a ring closing in | `target` (ADR-314, the owner asked for subtler marks): a thin dotted ring, four brackets closing in, a centre dot | awaiting the owner (target drawn) |
-| `?fsMetal=` | the False Saint's frame (ADR-314; read when his rig is coloured; option c the default proposal: a mirror of hard black and near-white bands in cool steel) | the matte titanium he shipped with | one wide dark band, cool silver, a narrow near-white streak, lit tops (`uArtChrome`) | the mirror: hard alternating black / near-white bands in neutral silver (`uArtChromeB`) | (c) the mirror in cool steel | awaiting the owner (c drawn) |
-| `?fsStage=` | the False Saint's stage (ADR-315; read when the level is built) | `foundry`: the Last Foundry as it was | `nave`: the Nave of Glass (world/naveSet.js) | `saints`: a hall of clay saints (a block-out) | `script`: a burning scriptorium (a block-out) | **nave** (the owner's pick, 2026-11-29) |
-| `?fsReveal=` | how his disguise goes (ADR-314; live) | a cut chips where it lands, up to the phase's limit; the pieces vanish | driven by damage in the reference's order (cheek and forearm, then shoulder, chest and shin, then the rest); a cut picks inside what is open; at a change the pieces fall | - | - | awaiting the owner (a drawn) |
-| `?fsForms=` | his weapons (ADR-314; live, Kyrie's pose at load) | the small weapons he shipped with (the iris, the forearm barrel, the petals, the back tubes) | the weapon forms (`forms.js`): the shotgun hand, the gun arm, the shoulder launcher; the palm form and the heavy form (twin-barrel module, the cannon over the left shoulder) | - | - | awaiting the owner (a drawn) |
+| `?fsMark=` | the marks of his missiles and shells on the floor (live; the values are `target`, `disc` and `ring`) | - | `disc`: a dim red disc under the ring, filling as the shot comes | `ring`: a ring of red blobs and a ring closing in | `target` (ADR-320, the owner asked for subtler marks): a thin dotted ring, four brackets closing in, a centre dot | awaiting the owner (target drawn) |
+| `?fsMetal=` | the False Saint's frame (ADR-320; read when his rig is coloured; option c the default proposal: a mirror of hard black and near-white bands in cool steel) | the matte titanium he shipped with | one wide dark band, cool silver, a narrow near-white streak, lit tops (`uArtChrome`) | the mirror: hard alternating black / near-white bands in neutral silver (`uArtChromeB`) | (c) the mirror in cool steel | awaiting the owner (c drawn) |
+| `?fsStage=` | the False Saint's stage (ADR-321; read when the level is built) | `foundry`: the Last Foundry as it was | `nave`: the Nave of Glass (world/naveSet.js) | `saints`: a hall of clay saints (a block-out) | `script`: a burning scriptorium (a block-out) | **nave** (the owner's pick, 2026-11-29) |
+| `?fsReveal=` | how his disguise goes (ADR-320; live) | a cut chips where it lands, up to the phase's limit; the pieces vanish | driven by damage in the reference's order (cheek and forearm, then shoulder, chest and shin, then the rest); a cut picks inside what is open; at a change the pieces fall | - | - | awaiting the owner (a drawn) |
+| `?fsForms=` | his weapons (ADR-320; live, Kyrie's pose at load) | the small weapons he shipped with (the iris, the forearm barrel, the petals, the back tubes) | the weapon forms (`forms.js`): the shotgun hand, the gun arm, the shoulder launcher; the palm form and the heavy form (twin-barrel module, the cannon over the left shoulder) | - | - | awaiting the owner (a drawn) |
 | `?gradeLook=` | the record screen's grade (ADR-179; `ui/recordLooks.js`; sheet `docs/looks/records/grade-options.jpg`) | - | the grade in block letters over its time, marks and the best before | the block letters beside those lines | the banners' plain `#` letters, the time beside | **a**, the owner's pick (2026-11-24) |
 | `?recLook=` | the title's best under each level (ADR-179; sheet `docs/looks/records/title-options.jpg`) | - | a small line under each button: grade and time | the grade in the button after the name, the time on a second line | one line under the picker for the button the mouse or pad is on | **b**, the owner's pick (2026-11-24; sheet `docs/looks/records/title-shipped.jpg`) |
 | `?incant=` | the wyrm's seal of burning script, opening each roar-cast move (ADR-197; read once; no Lab row) | - | **the seal (default)**: rings, a band of sigils, a seven-point star and a small ring at its heart, all flat on the ground (a seal before the jaws stands upright, facing the camera) | the rings and star flat, the sigils standing up on the ring as burning letters 2 m tall that face the camera (they read at the game camera, where flat ones are 2 - 3 rows tall); `c` (script streaming off its body as motes) was dropped in round 2 | - | **a**, the owner’s pick (2026-11-25: the defaults kept) |
@@ -1637,6 +1637,40 @@ art path at 720p he is still about 12 letter rows; b survives it by its colour, 
   `?grove=b` grey dawn fog, `c` first snow. The canes sway as the trees always have; while the living
   world's wind piece is on they stand dead still (the grove has no wind of its own: only the air of a
   blow, a roar's front or a burst, moves them).
+- **[owner, 2026-11-29: the dense grove, `e`]** **The dense grove (2026-11-29, ADR-316; `world/denseBamboo.js`,
+  `?bamboo=e|f`; `e` the default, `?bamboo=a` the grove before).** The owner turned down a first round of thick timber canes ("C and D made
+  everything thicker and not look like bamboo") and asked for THIN canes bundled close together, "a dense bamboo
+  real lookin forest", placed with no pattern and nothing identical; he likes today's canes. His answers: the forest
+  reaches the fight (only the paving is open), a full canopy see-through near the fighters, canes that sway aside
+  from a body. What e / f do:
+  - **Today's canes** (`bambooStalkOf`: five kinds, thin, jointed, bowed), three-sided and fewer rows (a cane under
+    one letter prints as strokes whatever its sides), 5 - 9.5 m (the old grove 6 - 12.5: from this camera a tall
+    cane south of a cut lays its whole height up the screen across it).
+  - **The leaves on the top third** of each cane, printed as a CROWN (`FLAG.LEAF`: soft masses of digits, no
+    outline), the stems a quarter brighter: below the crowns the canes read as bundles of vertical strokes. With the
+    sprays from half way up, printed as outlined props, the dense grove read as green hatching, not bamboo.
+  - **Where they stand:** a noise field (a broad scale and a finer one ragging the edges) makes stands of every
+    shape; inside a stand, bundles of 1 - 7 canes a hand apart, placed by dart throwing with a spacing that tightens
+    toward a stand's core; a kind field makes patches of gold, black, green, mixed at the seams, with odd canes in
+    every bundle; a height field, then per bundle and per cane; canes lean out of a stand at its edge and out of
+    their bundle, a dead one now and then across the others; young canes, shoots, canes lying on the ground. `e`:
+    56 % of the ground forest, with clearings; `f`: 76 %, near-continuous.
+  - **A body in the bamboo:** the set's material bends what sways away from the pushers (the hero's slot 0, the
+    boss's slot 1: `push`, `uPushK`), and the bamboo is see-through round the boss as round the hero (`fadeBoss`).
+  - The far wall (23 - 50 m, in the fog) is cheap canes in a mesh of its own that casts no shadow.
+- **[owner, 2026-11-29: the air, a trembling band seen as it passes]** **The air of his blows (ADR-316, `SheathFx.airFront`,
+  sheathed/fan.js).** The owner: "i dont want to see the actual projectiles of the sonic waves and it foreshadowing
+  where its going. i want it to show in cool air pulse movement cutting down the trees". So nothing is drawn where
+  the air has not reached: no crescent, no line hanging, no wake past the blade. Then, of a first air that drew a
+  shimmer and grit across its whole front, "the shockwave itself should not be clearly visible and you only see it when it hits the trees ... a subtle invisible border of the wave"; "it needs to spawn as soon as the attack starts": the air itself is all but invisible. It shows in the
+  trees: the dense grove's canes bent along its way as it passes (the material's `uAirWave`: up to 1.5 m at their tops,
+  a sharp rise at the front, springing back behind it) and what it cuts falling (their own debris). On its border only
+  a band (then "need the air to ripple as it travels with some subtle ascii vibration effect of the shockwave traveling instead of it being completely invisible"): a thin band of dim pale letters along its front
+  (`AIR_BAND`: a point every 0.35 m, heat 0.36, each placed afresh every frame up to 0.14 m off the front and at
+  0.5 - 1.9 m, so the band trembles as it runs; thinning toward a fan's ends and as it runs out) and a fainter echo 0.9
+  m behind (heat 0.19): the ripple. Only where the front is this frame: nothing ahead of it, nothing left behind;
+  nothing thrown off open ground. A ring blow's is the same round him. `?airPulse=0`: the lines before (a bright bow flying out at the cut, pale lines down its edges
+  until the click, the bow running out again).
 - **[owner, 2026-11-24: Lu Wusheng's print, `a`]** **His print, five steps (2026-11-23).** The owner found the ink-line print TOO detailed at fight distance ("reads as a 3D
   model": smooth shaded cloth, clean outlines; body flaws the digits hid) and asked for steps between it and the
   digits: `?sheathArt=0` the digits as he shipped (his old body), `1` the digits in his palette (`SHEATH_STEP` ink x
@@ -2022,7 +2056,7 @@ down"), and none of it touches the hero, the boss or the HUD.
   and matte, the titanium brighter and cooler, the rims paler and the sensors dimmer. His hands are open in every
   phase (reach on a palm's contact, the half-curled guard otherwise, a fist only on the booster punch). At the game
   camera the face is a few pixels and the phases read apart mostly by brightness and the level's light.
-- **The chrome** (ADR-314; `?fsMetal`, `?fsReveal`, `?fsForms`; the pack's chrome-reveal-v01, weapon-materialization-v02,
+- **The chrome** (ADR-320; `?fsMetal`, `?fsReveal`, `?fsForms`; the pack's chrome-reveal-v01, weapon-materialization-v02,
   cyborg-palms-only-v01, cyborg-heavy-guns-v03): his frame is POLISHED CHROME in the letters, a view-space reflection
   in the hero-art fill (`uArtChrome`, materials.js): a wide dark filled band, cool silver, a narrow near-white streak
   on the key side, the tops lit; grey with a cool cast only (no tell's hue); tuned to the letter ramp (pipeline.js),

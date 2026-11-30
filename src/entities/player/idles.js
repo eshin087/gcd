@@ -38,7 +38,7 @@ import { dirLerp, kf } from './anim.js';
 import { onTheBelt, standLife } from './stances.js';
 import { DIM } from './heroDims.js';
 import { REF_STAND, REF_READY, FLAT_ROLL } from './refStance.js';
-import { FLICK } from './bearing.js';
+import { FLICK, flickFromFinish } from './bearing.js';
 
 const DEG = Math.PI / 180;
 // a sword-hand offset → the same point as a free-hand offset (x): the two shoulders' spacing (anim.js's own)
@@ -775,14 +775,17 @@ function spellBreath(p, P, A, u, e) {
  *  FLICK.snap of the way in), the eyes kept on the foe instead of turned down to the blade, the chin up through
  *  the hold. Played in either stance, only as the chain ends (anim.js _idleLife). */
 function comboFlick(p, P, A, u, e) {
-  const s = FLICK.snap, v = u < s ? (u / s) * 0.45 : 0.45 + ((u - s) / (1 - s)) * 0.55;
+  // (`?flickFrom=finish`: from the snap's end on, the cut having put the blade there)
+  const s = FLICK.snap, v = FROM_FINISH ? 0.45 + u * 0.55 : u < s ? (u / s) * 0.45 : 0.45 + ((u - s) / (1 - s)) * 0.55;
   trickFlick(p, P, A, v, e);
   const snap = smoothstep(0.38, 0.45, v), back = smoothstep(0.62, 0.86, v), hold = snap * (1 - back) * e;
   p[P.hdY] += 0.16 * hold;
   p[P.hdX] -= 0.06 * hold;
   p[P.spX] -= 0.03 * hold;
 }
-export const COMBO_FLICK = Object.freeze({ name: 'comboFlick', dur: FLICK.dur, fn: comboFlick, trick: true, blade: true });
+const FROM_FINISH = flickFromFinish();
+// (from the finish: the rest of the flick, on its own clock, faded in at once over the cut's own end: anim.js `fadeIn`)
+export const COMBO_FLICK = Object.freeze({ name: 'comboFlick', dur: FROM_FINISH ? FLICK.dur * (1 - FLICK.snap) : FLICK.dur, fadeIn: FROM_FINISH ? 0.12 : undefined, fn: comboFlick, trick: true, blade: true });
 
 export const EASE_TRICKS = [
   { name: 'spin', dur: 2.4, fn: trickSpin, trick: true, blade: true },

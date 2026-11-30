@@ -9297,8 +9297,8 @@ camera is the owner's call among the glove switches.
   the zone) was followed per beat: no knockback needed changing; most gaps were a zone whose ideal stood the hero
   beyond the drawn limb, which no step-in fixes. Kept as authored though short: Xin Yi's Close Iron (closer, his gun
   arm bent off the shot line: woke `line`), the Saint's Thurible and Requiem (his phase 4 asked too few cues) and Wen
-  Yao's snap jab and knee (no step: trimmed, they whiffed from his AI's band: fox `timing`). The headless suites run
-  with the reach off (as ADR-259's contact pass), the audit and its bars switch it on; with it on, CI's first runs moved
+  Yao's snap jab and knee (no step: trimmed, they whiffed from his AI's band: fox `timing`). The headless suites ran
+  with the reach off at first (changed the same day: "The suites play it as it ships" below); with it on, CI's first runs moved
   two pace bands' longest gap (Shen Hui P3 3.77 - 3.90 s against 3.7, Tian Lei F2 4.73 against 3.8), the motion audit's
   slides (Shen Hui 16 → 18, Anselm 31 → 35) and two scripted exchanges (saint, duel): listed for the owner's pick;
   (3) the wyrm, `?reach=b` (`dragon/tuningReach.js`): bite, claw, charge and tail spheres the drawn part's size, its
@@ -9320,6 +9320,38 @@ camera is the owner's call among the glove switches.
     a fifth of its hits gone, its claws no closer. Lu Wusheng's draws with their dash stopped further out: worse.
     Zones trimmed where the bodies already touch: no gain, reverted. The forearm as a bare-handed boss's striker in
     the contact pass (it changed Xin Yi's gun lean: the fist, as before).
+- **The suites play it as it ships (the same day, after the merge).** #235 merged with the game on `a` and the
+  headless suites on `0`: a rules change that only its own ten bars tested, and the checks it moved were listed, not
+  settled. The lead's review named the gap and the owner said to close it. `reach.js` now starts every run, headless or
+  not, at `REACH_DEFAULT` (`GCD_REACH=0|a|b` still plays a whole run with another). What the suites then showed, each
+  settled by its cause:
+  - *A fault of the fit:* the False Saint's Long Walk. Its fitted `close: 4` REPLACED the walk's own 7.5 m step-in
+    (every other fitted step-in is the engine's default plus what the trim took; this one beat had its own), so from
+    7 m he stopped 3 m short and the straight met nothing. In the game since the merge. Now 7.69 m. A fitter that
+    writes `close` must take the larger of the beat's own and its fit.
+  - *A trim eased:* Shen Hui's Ash Rain #5 from r 1.7 / close 1.9 to 1.9 / 1.7: the thrust after it began too near
+    and its lunge folded the back knee to 130° (ADR-250's form asks 140°), and from 1.75 to 1.89 its front foot was
+    still in the air at the impact; now knee 163°, foot down, the cut 0.27 m short at worst (0.38 m before the reach).
+  - *Two pace ceilings re-pinned* (ten seeds, off and on; cues a minute unchanged): Shen Hui phase 3's longest gap
+    2.46 → 3.90 s in two seeds of ten, traced by switching single fixes off to the dash thrusts that now stop 1.46 m
+    from the hero and not 0.8 m (from there he picks two spells in a row); ceiling 3.7 → 4.4 s by that file's own
+    rule (half a second over the longest seen). Tian Lei form 2: worst seed 3.90 → 4.73 s, means 2.51 → 2.83 s; one
+    seed was already over the 3.8 s ceiling with the reach off; ceiling 5.0 s.
+  - *The motion baseline re-pinned:* planted feet slide more under the longer step-in (Shen Hui 16 → 18 takes,
+    Anselm 31 → 35; Rosary's feet 0.3 - 0.5 → 0.8 - 1.0 m). That is the reach's cost and it is not repaired here.
+  - *A blind spot the reach opens, found through Wen Yao's training situation `foeBlock`* (block his whole flurry
+    and he breaks: 3 of 5 blows met, no break; green alone, red in the whole suite). Traced blow by blow: 77
+    situations in a row had walked the pair to the terrace's rim, where the hero stood 1.8 m BEYOND Wen Yao's floor
+    (his `bound` 12.2 m; the hero's reaches further). He spent his whole step-in against his own bound, and a fist
+    trimmed to r 0.8 - 1.28 could not cross the rest; before the reach the 1.7 m zones did, from 1.7 - 2.2 m away,
+    which is the picture the owner asked to end. The catalogue check now plays each situation in the open (the pair
+    is put back at the middle when the boss stands within 4 m of his bound). OPEN, not repaired here: a hero on the
+    rim past a boss's floor is out of reach of that boss's trimmed blows. Each level's hero bound against its
+    boss's is the thing to measure next (the empty-air pass meets the same hero: its `edge` bot). After #240 merged the
+    same rim broke the False Saint's `links` check (hero up to 3 m beyond his 13.8 m floor); it too now plays at the middle.
+  - **Rejected:** putting the dash stops back to 0.8 m to keep Shen Hui's 3.7 s ceiling (the point runs through the
+    hero again); leaving the suites on `0` (the shipped rules untested); a nearer `flit` for Paper Rain's trimmed
+    blows (tried on a first, wrong reading of `foeBlock`: it changed nothing, the bound held him).
 
 ## ADR-309 — Costume 11's cloth as shaded surfaces: a material's own `shade`, an outfit's own part lines, folds broad enough to read (2026-11-29)
 
@@ -9485,6 +9517,7 @@ than one of his letters at the game camera (0.115 m), so no fold could print the
   - **Rejected:** `script-src 'unsafe-inline'` (simpler, no hashes, but it allows any injected inline script);
     the policy as a header (it would need the hashes before the build); obfuscating the bundle (it costs frame time,
     and it only slows a copier down).
+
 ## ADR-311 — The duelists' free wrist: Shen Hui's and Varr Nihil's loose hand on a wrist joint (`?freeWrist=0|a|b`) (2026-11-30)
 
 - **Context:** the owner rated the move sheet's clips (2026-11-30): Shen Hui's Plum Thrust and his walk, and Varr
@@ -9608,8 +9641,228 @@ than one of his letters at the game camera (0.115 m), so no fold could print the
 - **Consequences:** a draft shows a red `test-and-build` until it is marked ready; a code PR shows five
   checks (six before). Saved: one billed minute per code run, plus every full run an agent's draft
   would have paid. While the repo is public the minutes stay free; the change is ready for the switch.
+## ADR-314 — The hero review: the light chain's footwork, a straight thrust, the fence guard, the chiburi from the finish, cloak drama, the clasp's glint (2026-11-29)
 
-## ADR-314 — The False Saint's chrome: the reveal driven by damage, polished chrome in the letters, weapon forms as keyed attachments (2026-11-29)
+**Context.** The owner asked for a review of the hero's motion and how to make him "cool, mysterious, and powerful", less
+forward momentum on the light auto attack, and better legs in attacks; they answered multi-selects with what bothered
+them, then picked each change from films of today against two or three options at the game camera.
+
+**Decisions** (switches in `player/lightStep.js` unless named; each URL value is the game's default, the headless suites
+get '0' from `urlPick` without `location`, so no seeded fight moves):
+- `?atkFeet=0|a|b` (b): the hits that keep their front foot (play() picks the FRONT foot as lungeFeet's stepping foot, the
+  rear follows); b keeps one change, at hit 3 (an earlier owner note disliked "the same thing every hit"). `?atkLevel=0|a|b`
+  (a): bodyY keeps 0.6 of its swing about -0.2; hit 3's skip shrinks with it.
+- `?atkThrust=0|a` (a): `swings.js straightThrustB`, the same poses with the drive in the windup. The cause was timing,
+  not the pose: the long blade touches as the active window opens and the hit-stop freezes the frame it touched.
+- Combo A's hand `fence` (offHand.js; `ready` kept): the guard's fist beside the chest, its narrow side to the foe.
+- `?flickFrom=guard|finish` (finish; bearing.js): the chain's last light cut never goes home inside its recovery, and the
+  chiburi (idles.js COMBO_FLICK) starts at its hold with its own 0.12 s fade-in (`fadeIn` on an idle action, anim.js).
+- `?cloakKick=0|a|b` (a): anim.js `kickCloak(k, side, L)`: the cloak's free sheets (the ones that follow none) thrown out
+  from his back and toward the side his body turns from, on every cut (player.js `_kickCloak`).
+- `?claspGlint=0|a|b` (a): fx.js `claspGlint`, a small white star of letters, 12 cm toward the camera from the crystal,
+  at a perfect parry or dodge, the chain's last cut landing, or a deathblow (player.js `_emit`); the outfit's clasp joint
+  is named `clasp`.
+- Not taken: `?atkStep=a|b|c` (a shorter own step; kept); the walk near bosses (the owner: "Skip the walk"); the sword at
+  rest ("Both are fine").
+
+**Consequences.** No geometry is added; one particle pair at a big moment. A light chain is no shorter: the step was not
+picked. The thrust against a guarding foe still bounces back (59 degrees at contact, 40 before).
+
+## ADR-312 — Zero-visual-diff GPU shader optimization: Early-Z opaque paths, flat-slab floor relief bake, shader early-outs, and ASCII post-pass actor boxes (2026-11-29)
+
+- **Context:** iPhone profiling (Apple GPU, dpr 3, 1338×1638, Cinderwood) showed `world` at 21.0 ms and
+  `letters (ascii)` at 4.5 ms during boss phase 2, while 4K GPU ablation (RTX 4090) showed `dp_floor` taking
+  76.1% of `scene` on Halcyon Plaza (2.07 / 2.73 ms) and 80.3% on the Veiled Crossing (2.23 / 2.78 ms), and
+  `ground_baked` taking 46.5% on the Windless Grove (0.74 / 1.59 ms). All four bottlenecks were driven by
+  redundant fragment work that could be removed with zero visual change:
+  1. `createCarvedGlyphMaterial`, `createPropArtMaterial`, `createAsciiObjectMaterial`, and
+     `createDragonObjectMaterial` compiled the `uFadeOn` player-dither `discard` unconditionally even when
+     `fadeNearPlayer` was false (every floor in the game), disabling hardware Early-Z and Apple TBDR Hidden
+     Surface Removal. `createSurfaceGlyphMaterial` also compiled `uDissolve` `discard` unconditionally even on
+     non-dissolving creatures (e.g. Wen Yao's Nine-Tailed Fox spirit). Static vertices (`aSway <= 0.001`) still
+     evaluated wind trig when wind was off.
+  2. `DP_FLOOR` evaluated 18 `dpVnoise` lookups for the normal and 24 more unconditionally for `dpRidge` (42 per
+     pixel) on flat paving/asphalt slabs where `floorRelief(cw.xz, rough) = A(c)*wear + B(c)*grain*(0.7+rough)`
+     is world-fixed per lattice cell.
+  3. `ground.js` evaluated an unused `Lg` (`pointLights`) in `GROUND_LOOK == 2` and sampled `uReliefR` even when
+     `t < uDpRidge.y`; `dragonGrass.js` ran the 3×3 `dgCover` loop and `dgComb` (`dpFbm`) before bare/mown/cut/laid
+     early-returns and when `bk == 0`; `shaderLib.js` `pointLights()` and `dragonPrintFx.js` `dpContact()` used
+     `continue` instead of `break` on zero-padded uniform arrays; five shaders kept WebGL1 linear-search loops for
+     small uniform arrays.
+  4. `pipeline.js` `asciiMat` `cellMain()` ran the 6-tap human-boss `heroArtCell` on every pixel even on
+     Cinderwood (no human boss), ran the 4-tap Wyrm loop on every pixel even on pure human-boss levels, and
+     fetched `tScene(px / uRes)` up to three times per plain ground/floor pixel.
+- **Decision:** keep every optimization strictly bit-identical (zero pixel difference on Float32 targets;
+  respects `?bake=0` for floor bake A/B comparison alongside ground bake):
+  1. Gate player-fade dither behind compile-time `#ifdef FADE_NEAR_PLAYER` (only defined when `fadeNearPlayer`
+     is truthy), gate `uDissolve` behind `#ifdef SG_DISSOLVE` (default on; `dissolve: false` for non-dissolving
+     creatures like `FoxSpirit`), and skip vertex wind work in `createAsciiObjectMaterial` when `aSway <= 0.001`.
+  2. Add `floorFlatPlan` + `bakeFloorRelief` (`src/render/dragonFloor.js`, invoked by `src/world/world.js`
+     under `?bake=a` and on `webglcontextrestored`): scans intact slab meshes for up to 2 dominant flat heights
+     (e.g. asphalt `y = 0.03` + sidewalks `y = 0.12` on Halcyon Plaza and Veiled Crossing; paving on Script Hall,
+     Last Foundry, Training Room), bakes 2D slopes (`uFloorReliefN`) and `rough == 0` ridge neighbor deltas
+     (`uFloorReliefR`) into one pair of Float32/HalfFloat render targets, and falls back to analytic
+     `floorRelief` on tilted faces, other heights, `uDpLite`, non-zero `rough` ridges, or headless renderers.
+     Also guard `dpRidge` with `dpT >= uDpRidge.y` and early-out unused moss/crack noise.
+  3. Wrap `Lg` in `#if GROUND_LOOK == 1 || GROUND_LOOK == 4` and guard `uReliefR` with `t >= uDpRidge.y` in
+     `ground.js`; reorder `dragonGrass.js` `dgGrass` so `dgCover` and `dgComb` run only after bare/mown/cut/laid
+     early returns (and `dgComb` only when `bk > 0`); guarantee hole-free contiguous packing in `LightPool.update`
+     and switch `pointLights` / `dpContact` to early `break`; replace WebGL1 linear-search array helpers with
+     clamped WebGL2 direct indexing (`dpAshAt`, `pick5/6/16`, `dpDigit`, `dpRidgeGlyph`, `dpCodeAt`).
+  4. Add conservative screen-pixel AABBs (`uBossBox`, `uWyrmBox`) and presence flags (`uHasHumanBoss`,
+     `uHasWyrm`) in `Pipeline._updateActorBoxes()` computed from visible `RigidBatchSet` bone spheres (with
+     impact-ripple shove padding and near-plane full-screen fallback), skipping unused boss/wyrm taps in
+     `cellMain()`, and sample `cPx = texture2D(tScene, px / uRes)` once and reuse it across all branches.
+- **Consequences:** restores Early-Z / TBDR HSR on all opaque floors, eliminates up to 42 `dpVnoise` lookups per
+  flat floor pixel, skips `dgCover`/`dgComb`/`Lg` on grass/ground pixels, and cuts plain-pixel RGBA16F `tScene`
+  fetches in the ASCII post-pass from 18 down to 6 — with zero visual, gameplay, or cost-budget regression.
+  Checked by the new `shaders` scenario in `tests/integration/dpfloor.mjs`, `glyphcheck`, `changelogcheck`,
+  `cost`, and `world`.
+
+## ADR-316 — The grove falls to the air of his blows; the dense grove (`e`); the draw no longer kills (2026-11-29)
+
+- **Context:** the owner (2026-11-29) asked for three things in the Windless Grove: bamboo that is "more detailed
+  more variations, some of them clumped together vey closely"; "the bosses's attacks to do crazy cuts and damage to
+  the trees as the fight goes on ... a shockwave or big slash where the trees behind the cut get cut down in a cool
+  way"; and "remove the 1 shot attacks from this boss as its not fun"; with "make sure the background change
+  doesn't cause performance issues". Asked first, he chose: an unanswered draw about half health (of a third, a
+  half, two thirds); every sword draw throws the big slash (of the draws, the black blow, the phase changes, a new
+  move); all four of thick jointed canes, leaf tufts, tight tangled clumps, old and broken canes; most of the grove
+  down by the end of a fight. Where things stood: ADR-144 made the draw a kill and ADR-145 / ADR-151 the grove; a
+  draw felled a lane 1 m wide and 10 m long on the click; the grove drew 225 k triangles of bamboo, 145 k of them a
+  static wall mostly in the fog.
+- **Decision:**
+  1. **The draw is his heaviest blow, not a kill.** `TUNING.draw` { lethal: false, damage: 75, knockdown: true }.
+     Everything else of ADR-144's rule stands (parry, perfect dodge, the held guard knocked open, the honor gate,
+     the chain that goes on only past a dodge). The kill stays in the code behind `draw.lethal` and the Lab's button.
+  2. **The fan** (`sheathed/fan.js`, `TUNING.world.fan`). Every draw's cut flies on past the blade's end as a
+     widening crescent (15 / 20 / 25 m long, 2.6 / 4.4 / 6.4 m to each side at its end, by phase). It keeps ADR-144's
+     timing: nothing falls at the cut; the air hangs cut along one slanting plane; on the click of the re-sheathe a
+     front runs outward at 30 m/s and each cane it passes is sliced at the plane's height, the two halves of the fan
+     falling apart to their own sides. Built on the engine as it is: one or two `world.destructibles.sweep` calls a
+     frame with tilted heights and `only: 'wood'`; the pieces are light (ADR-145), so nothing new can cue, hurt or
+     hold up a blow, and no event is added.
+  3. **The dense grove** (`world/denseBamboo.js`, `e` the default: the owner's pick of `a` / `e` / `f` from sheets and
+     clips; `?bamboo=a` the grove before). A first round of
+     thick timber canes (`c` / `d`) was turned down ("C and D made everything thicker and not look like bamboo") and
+     removed; he asked for thin canes bundled close, a dense real-looking forest with no pattern, and kept today's
+     cane look; the forest reaches the fight, the canopy is full but see-through near both fighters, a body walking in
+     bends the canes aside. Built: today's canes, cheaper, 5 - 9.5 m; bundles of 1 - 7 canes as ONE breakable piece
+     each with no collider; stands, kinds and heights from noise fields, spacing by dart throwing; the leaves on the
+     top third printed as a crown so the stems read; the material bends what sways from the pushers and fades round
+     the boss too. The fan starts where his cut starts, so it clears the bamboo beside the fight too.
+  4. **The air, unseen until it moves, for every blow** (the owner, shown the crescent: "i dont want to see the actual
+     projectiles of the sonic waves and it foreshadowing where its going ... cool air pulse movement ... do that for
+     all the boss's moves"). The draw's fan keeps its timing (held until the click) but is no longer drawn while held
+     or flying out; every other beat with a zone throws a pulse at its impact, sized by the blow; rings for ring
+     blows and The Held Breath. What shows: the front only (a faint shimmer, grit and leaves), and the dense grove's
+     canes bending along the air's way as it passes (a shared material uniform, `uAirWave`). The lines stay behind
+     `?airPulse=0`. The hanging cuts' red lines are kept: they are an attack's tell (COMBAT.md's readability rule),
+     not the air.
+  5. **The air leaves with the blow and shows only in the trees** (the owner, on the clips: "the shockwave itself should not be clearly visible and you only see it when it hits the trees ... a subtle invisible border of the wave"; "it needs to spawn as soon as the attack starts"). A draw's
+     lane and fan, and The Held Breath's ring, are released at the cut, no longer on the click: this replaces ADR-144's
+     "the grove falls on the click" (kept behind `?airPulse=0`). The air's own look is a sparse flicker of the dimmest
+     letters on its border; the shimmer across its front and the grit it threw are gone. Then ("need the air to ripple as it travels with some subtle ascii vibration effect of the shockwave traveling instead of it being completely invisible") the border
+     became a thin band of dim letters re-placed every frame along the front (it trembles) with a fainter echo
+     behind: subtle, but the air's travel is seen, not only its effect on the trees.
+- **Consequences:** the fight's signature moment no longer ends a run, and the grove records the fight: by phase 3
+  much of what stood round the fight is stumps. Either dense look draws fewer triangles than today (354 k; e 272 k,
+  f 327 k; one draw call more), at about 0.3 / 0.5 ms more GPU at 1080p on the machine measured, script within the
+  noise; a phase 3 fan in f stays under 9 ms a frame; the first draw of a fight has one slow frame (17.5 ms today,
+  about 25 ms in f). Two shared material options were added, off by default (`push`, `fadeBoss`): every other
+  level draws as before. With the bamboo out of the colliders a body walks through it; the fight's footing changes,
+  so the pace meter is re-measured on whichever look is picked.
+  - **Rejected:** felling at the cut instead of the click (it would break ADR-144's "the grove falls on the click",
+    the beat the whole draw is built on); a fan that also chips stone (every draw would shred the stele and the
+    lanterns: the lane down its middle still does, as before); thick timber canes (round 1, turned down by the
+    owner); each cane its own piece (five times the pieces for canes no blade separates); bamboo that blocks
+    (the owner chose sway: a wall would stop his dashes and the hero's rolls); the leaves from half way up as
+    outlined props (the dense grove printed as green hatching); canes 6.5 - 12.5 m (a tall cane south of a cut
+    covered it on the screen); a new big move, the black blow and the phase changes throwing fans too (the owner
+    chose the draws only).
+  - Also rejected: air from the other blows released at the click like the draw's (it would cut long after the blow
+    it came from); rings as big as a fan's reach (a phase 1 sweep flattened the whole frame); a visible wave line or
+    ring drawn ahead of the air (the owner's no to foreshadowing). **Not measured:** a phone; a human's read of
+    the cut at the phone's camera.
+
+## ADR-317 — Zero-visual-sacrifice CPU, memory and spike optimizations (2026-11-29)
+
+- **Context:** iPhone bench logs (Cinderwood, iPhone OS 18.7) and desktop V8 CPU profiles showed ~50% of per-frame script
+  time spent in `pipeline.render`, matrix-world walks, whole-buffer instance uploads (~616 KB/frame), unconditional bone
+  texture uploads, per-frame destructible scans (`groundFx._standing`), and hot loops (`colliders.resolve`, `aftermath`,
+  `litter`), plus mid-fight spikes during `AUTO` DPR transitions (12–13 ms `pipeline.setSize()` rebuilding/re-uploading
+  glyph atlases), `flashClass()` forced synchronous layout reflows (`void node.offsetWidth`), and `x6` catch-up step
+  spirals (running secondary cloth, whiskers, and wing membrane updates six times per frame). Memory profiles also showed
+  ~10.5 MB spent on 260,000 hidden 3D grass blades (`world.js` + `mowFx.js`) under the default dragon-print ground and
+  25–36 MB on a full-resolution `seenRT` allocated upfront even before any occlusion pass ran.
+- **Decision:** ship purely internal, zero-visual-change and zero-gameplay-change CPU, memory and spike fixes without
+  altering any combat timing, hitbox, determinism stream, or visual appearance (with lazy 3D grass gated behind an opt-in
+  switch so default cut-grass spray stays unchanged):
+  1. **Partial instance buffer uploads & empty-draw skipping** (`particles.js`, `fireField.js`, `shedDigits.js`,
+     `mowFx.js`): upload only `[0, count * itemSize]` via a single reused `updateRanges` record guarded against V8 array
+     reallocation (`R.length !== 1 || R[0] !== range`); keep each batch drawn (`visible = true` / `layers.mask = 1`)
+     until its `onAfterRender` latch fires once so WebGL2 compiles its program at boot/frame 1 rather than stalling on
+     the first cut or burst; thereafter hide empty meshes (`visible = w > 0`, or `layers.mask = 0` in `mowFx.js` to
+     preserve child `tufts`) and skip `blobScene` draws on `fireField` warm-tail frames when no blobs are live.
+  2. **Redundant matrix walks, dirty bone sync & zero-alloc shadow gather** (`player/anim.js`, `player/player.js`,
+     `enemies/duelist/duelist.js`, `dragon/rig/anim.js`, `rigidBatch.js`, `shadowCache.js`): skip duplicate
+     `updateMatrixWorld(true)` calls right before caller updates, refresh only the 12 dragon torso/limb anchor bones
+     before IK (`_updateAnchors`) instead of walking ~220 child meshes, gate `RigidBones.texture.needsUpdate` on actual
+     bone motion or slot changes, and replace per-frame recursive closures in `ShadowCache._gather` with an iterative
+     stack and bound prune callback.
+  3. **Event-driven ground contact shadows** (`destructibles.js`, `veiledCrossing.js`, `groundFx.js`): increment
+     `Destructibles.stateVersion` on every piece state/absence transition (including direct `b.state` mutations such as
+     `veiledCrossing._stump`) so `GroundFx._contact` skips scanning all breakables when unchanged (~0.4 us per idle frame
+     on Cinderwood's 1,632 pieces).
+  4. **Opt-in lazy 3D grass allocation (`?lazyGrass=1`, default off)** (`grass.js`, `world.js`, `mowFx.js`, `lab.js`):
+     today's 3D grass blades remain built by default so cut-grass spray (`mowFx.js`) is unchanged. With `?lazyGrass=1`
+     (or the Lab WORLD `Lazy grass` toggle), when the ground shader prints the meadow itself (`hideGrass`), build
+     `createLazyGrass()` (0 blades, full `densityAt`/`heightAt`/`setCount`/`materialize(scene)` API) and skip `MowFx`'s
+     3D blade index (~2.5 MB) while preserving code-chip emission off shorn printed tufts.
+  5. **Atlas caching across DPR changes & lazy `seenRT` sizing** (`pipeline.js`): cache `wyrmArt`, `grid`, and `heroArt`
+     atlases in bounded maps across `setSize()` calls so `AUTO` DPR transitions reuse already-uploaded GPU textures
+     without synchronous canvas rebuilds/uploads; skip RT resizing when pixel dimensions are unchanged; keep `seenRT` at
+     1×1 until `_renderSeen()` first passes its visibility/probe checks.
+  6. **Eliminate layout reflow, allocations, O(N) collider scans & catch-up spiral** (`dom.js`, `lights.js`,
+     `colliders.js`, `aftermath.js`, `litter.js`, `timestep.js`, `main.js`, `player.js`, `dragon.js`): replace
+     `void node.offsetWidth` in `flashClass` with WeakMap-tracked rAF class restart (cancelling and rescheduling cleanly
+     if triggered twice in one frame; synchronous fallback when rAF is absent); reuse swap array in `LightPool.update`
+     and preallocated `Vector3` in `main.js`; back `Colliders` with a CSR 2D spatial grid with padded query + ascending
+     index sort + overflow fallback guaranteeing bitwise equivalence to linear scan; hoist invariants and LUT `Math.pow`
+     in `aftermath.js` and `litter.js`; pass `(dt, stepIdx, stepCount)` from `runFrame` so `game.visualStep` defers
+     purely secondary visual work (cloth, hair, streamers, whiskers, wing membranes, grass pushers, embers, and hit-react
+     draws) to the final step of multi-step catch-up frames while every gameplay, physics, IK, hitbox, and material/flash/
+     glow/flare timer still ticks on every simulation step.
+- **Consequences:** zero visual or gameplay divergence (all seeded combat, `pressure`, `wreckage`, `life`, `groundfx`,
+  `dgGrass`, `asc`, and `cost` checks pass verbatim, and `ablaze` stays under its 1 KB/frame allocation budget). Covered
+  by the `cpuopt` scenario in `tests/integration/world.mjs` (including `game.visualStep = false`, `MowFx` first-render
+  compile guard, and `?lazyGrass=1`). One opt-in URL/Lab switch (`?lazyGrass=1`, default off); no `localStorage` changes.
+
+## ADR-319 — The live site deploys from `live`, on the owner's button, not on every merge (2026-11-30)
+
+- **Context:** the owner is near the $20 Vercel plan with many PRs in flight. The branch gate
+  (`scripts/vercel-ignore.mjs`, PR 234) stopped branch pushes from building: after it, ~50 branch pushes
+  in a morning were all canceled in ~7 s and build CPU fell from 476 to 112 minutes a day. What was left
+  was a production build per auto-merged PR (10 in 5.5 hours). Each takes ~12 s but bills a whole minute
+  on 4 vCPUs (Vercel's Elastic build machine already picks its smallest size for this build, so a
+  "Standard" machine would save nothing): about $0.014 a build, $6 - 12 a month at 15 - 30 merges a day,
+  plus a stored production deployment each.
+- **Decision:** Vercel's production branch is `live`. `.github/workflows/deploy-live.yml` (manual only,
+  `workflow_dispatch`, main only) moves `live` to the newest `main` through the API. The gate builds every
+  push to `live` (it may carry many merges, so the last commit's docs-only diff no longer decides
+  anything) and skips `main` like any other branch unless its message holds `[preview]`. Asked "a nightly
+  deploy plus the button, or the button only?", the owner chose the button only.
+- **Consequences:** the live site lags `main` until someone presses Deploy live; agents run it only when
+  the owner asks. Local work, CI and auto-merge are unchanged. `tests/gatecheck.mjs` holds the gate and the
+  workflow's shape (button only, main only). `live` was created at `main` with this PR (the gate then in
+  `main` skipped it), so the owner can switch Vercel's production branch (Settings → Environments → Production →
+  Branch Tracking) at once; the first Deploy live after the merge puts the newest `main` on the site.
+  - Rejected: a nightly schedule (the owner's pick); a fixed "Standard" build machine (no saving: Elastic
+    already bills 4 vCPUs); deploying with the Vercel CLI or a deploy hook (a token to keep, and outside
+    the Git integration the docs rely on).
+
+
+## ADR-320 — The False Saint's chrome: the reveal driven by damage, polished chrome in the letters, weapon forms as keyed attachments (2026-11-29)
 
 - **Context:** the owner's v04 pack gained a chrome reveal sheet (five milestones: human, glimpse, reveal, exposed,
   frame), a weapon materialization sheet (the shotgun hand, the machine-gun arm, the shoulder launcher: rest, gather,
@@ -9706,7 +9959,7 @@ than one of his letters at the game camera (0.115 m), so no fold could print the
   with the arm, off the torso's forward; new move timings for the forms: the handoff forbids it, and the windups (0.92
   – 1.7 s to the first release) leave room. The shield and blade studies (optional) are not built.
 
-## ADR-315 — The Nave of Glass: the False Saint's fight in a roofless cathedral, built on the foundry's systems (2026-11-29)
+## ADR-321 — The Nave of Glass: the False Saint's fight in a roofless cathedral, built on the foundry's systems (2026-11-29)
 
 - **Context.** The owner: the boss's stage should take far more collateral damage from his missiles and attacks; "suggest
   3 different stages ... where the missiles and attacks will create great looking destruction and make the stage fun

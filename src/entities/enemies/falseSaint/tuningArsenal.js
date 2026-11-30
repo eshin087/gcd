@@ -108,7 +108,7 @@ export const TUNING_ARSENAL = {
   // drops it).
   kyrie: {
     // (arc: how high each shell's arc rises over its ends, m: out of the cannon's mouth onto its mark, the whole way
-    // seen; ADR-314)
+    // seen; ADR-320)
     windup: 1.2, cock: 0.75, rows: 4, per: 5, r: 1.25, lane: 2.2, step: 2.7, along: [-2, -1, 0, 1], T: 1.5, rowGap: 0.85, arc: 4,
     damage: 16, knockback: 4, power: 2.2, worldR: 1.9,
     great: { windup: 0.9, T: 1.7, r: 3.0, damage: 28, knockback: 7, power: 3.4, worldR: 3.6 },

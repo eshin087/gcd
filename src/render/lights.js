@@ -22,6 +22,7 @@ export class LightPool {
   constructor(U) {
     this.U = U;
     this.lights = [];
+    this._live = [];
     this.t = 0;
     /** the low lights eligible this frame (reused) */
     this._lows = [];
@@ -56,9 +57,13 @@ export class LightPool {
 
   update(dt, focus) {
     this.t += dt;
-    const live = [];
+    const prev = this.lights;
+    const live = this._live;
+    live.length = 0;
     let lowN = 0;
-    for (const l of this.lights) {
+    const fx = focus.x, fz = focus.z;
+    for (let j = 0; j < prev.length; j++) {
+      const l = prev[j];
       l.age += dt;
       if (l.age >= l.life) {
         l.dead = true;
@@ -74,7 +79,8 @@ export class LightPool {
         k *= 1 - l.flicker * (0.5 + 0.5 * n) * 0.6;
       }
       l.current = l.intensity * k;
-      const d = Math.hypot(l.x - focus.x, l.z - focus.z);
+      const dx = l.x - fx, dz = l.z - fz;
+      const d = Math.sqrt(dx * dx + dz * dz);
       l.score = (l.current * l.radius) / (1 + Math.max(0, d - l.radius) * 0.5);
       if (l.low) {
         lowN++;
@@ -85,21 +91,23 @@ export class LightPool {
       live.push(l);
     }
     this.lights = live;
+    this._live = prev;
+    prev.length = 0;
     live.sort((a, b) => b.score - a.score);
     const { uPLPos, uPLCol, uPLRad } = this.U;
     if (lowN === 0) {
       let used = 0;
-      for (let i = 0; i < MAX_PL; i++) {
-        const l = live[i];
-        if (l && l.current > 0.001) {
-          uPLPos.value[i].set(l.x, l.y, l.z);
-          uPLCol.value[i].set(l.color[0] * l.current, l.color[1] * l.current, l.color[2] * l.current);
-          uPLRad.value[i] = l.radius;
+      const lim = Math.min(MAX_PL, live.length);
+      for (let k = 0; k < lim; k++) {
+        const l = live[k];
+        if (l.current > 0.001 && l.radius > 0) {
+          uPLPos.value[used].set(l.x, l.y, l.z);
+          uPLCol.value[used].set(l.color[0] * l.current, l.color[1] * l.current, l.color[2] * l.current);
+          uPLRad.value[used] = l.radius;
           used++;
-        } else {
-          uPLRad.value[i] = 0;
         }
       }
+      for (let i = used; i < MAX_PL; i++) uPLRad.value[i] = 0;
       this.used = used;
       this.usedLow = 0;
       return;
@@ -126,7 +134,7 @@ export class LightPool {
     let i = 0;
     for (const l of live) {
       if (i >= room) break;
-      if (l.low || !(l.current > 0.001)) continue;
+      if (l.low || !(l.current > 0.001) || !(l.radius > 0)) continue;
       uPLPos.value[i].set(l.x, l.y, l.z);
       uPLCol.value[i].set(l.color[0] * l.current, l.color[1] * l.current, l.color[2] * l.current);
       uPLRad.value[i] = l.radius;
@@ -135,7 +143,7 @@ export class LightPool {
     const hiUsed = i;
     for (const l of lows) {
       if (i >= MAX_PL) break;
-      if (!(l.slot > 0)) continue;
+      if (!(l.slot > 0) || !(l.radius > 0)) continue;
       const c = l.current * l.slot;
       uPLPos.value[i].set(l.x, l.y, l.z);
       uPLCol.value[i].set(l.color[0] * c, l.color[1] * c, l.color[2] * c);

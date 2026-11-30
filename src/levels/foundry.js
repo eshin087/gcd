@@ -8,7 +8,7 @@ import { TUNING as BOSS_TUNING } from '../entities/enemies/falseSaint/tuning.js'
 // The casting floor is centred on the origin; the bonfire waits in the south. No reward yet (the owner has
 // not chosen one).
 const F = FOUNDRY;
-// (`?fsStage=nave`, ADR-315: the same fight in the Nave of Glass, world/naveSet.js; its own name and lines)
+// (`?fsStage=nave`, ADR-321: the same fight in the Nave of Glass, world/naveSet.js; its own name and lines)
 const NAVE = stageProtoOf() === 'nave';
 
 export const FOUNDRY_LEVEL = Object.freeze({

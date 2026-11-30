@@ -16,11 +16,17 @@ const ROOT = process.argv[2];
 const SCEN = process.argv[3] || 'all';
 const imp = (p) => import(pathToFileURL(`${ROOT}/${p}`).href);
 const THREE = await imp('node_modules/three/build/three.module.js');
-const { createSharedUniforms } = await imp('src/render/shaderLib.js');
-const { createCarvedGlyphMaterial } = await imp('src/render/materials.js');
-const { addSlabRim, addSlabRims, lazySlabRim, RIM_MAX, CRACK_RIM, DP_FLOOR, dpFloorLook } = await imp('src/render/dragonFloor.js');
-const { DP_FX_U } = await imp('src/render/dragonPrintFx.js');
-const { DP_STEP_U } = await imp('src/render/dragonStep.js');
+const { createSharedUniforms, COMMON_GLSL } = await imp('src/render/shaderLib.js');
+const { LightPool } = await imp('src/render/lights.js');
+const { createCarvedGlyphMaterial, createPropArtMaterial, createAsciiObjectMaterial, createDragonObjectMaterial, createSurfaceGlyphMaterial, FLAG } = await imp('src/render/materials.js');
+const { addSlabRim, addSlabRims, lazySlabRim, floorFlatPlan, bakeFloorRelief, RIM_MAX, CRACK_RIM, DP_FLOOR, DP_FLOOR_GLSL, DP_FLOOR_MAIN, dpFloorLook } = await imp('src/render/dragonFloor.js');
+const { DRAGON_PRINT_GLSL } = await imp('src/render/dragonPrint.js');
+const { DP_FX_U, DRAGON_PRINT_FX_GLSL } = await imp('src/render/dragonPrintFx.js');
+const { DP_STEP_U, DRAGON_STEP_GLSL } = await imp('src/render/dragonStep.js');
+const { Pipeline } = await imp('src/render/pipeline.js');
+const { batchRigid } = await imp('src/render/rigidBatch.js');
+const { createGround } = await imp('src/world/ground.js');
+const { dgGrassGlsl } = await imp('src/world/dragonGrass.js');
 const { setLook } = await imp('src/entities/enemies/duelist/lookSwitch.js');
 const { Colliders } = await imp('src/world/colliders.js');
 const { slabGeometry, carve, createForest, STONE } = await imp('src/world/forest.js');
@@ -32,6 +38,7 @@ const { createWindlessGrove } = await imp('src/world/windlessGrove.js');
 const { createScriptHall } = await imp('src/world/scriptHall.js');
 const { createHalcyonPlaza } = await imp('src/world/halcyonPlaza.js');
 const { createVeiledCrossing } = await imp('src/world/veiledCrossing.js');
+const { createLastFoundry } = await imp('src/world/lastFoundry.js');
 const { createTrainingRoom } = await imp('src/world/trainingRoom.js');
 
 const out = (...a) => process.stdout.write(a.join(' ') + '\n');
@@ -185,7 +192,155 @@ function lazy() {
   assert(list.every((m) => !!m.geometry.attributes.aRim), `addSlabRims gives every flagstone mesh its rim (${list.length})`);
 }
 
-const RUN = { rim, sets, off, lazy };
+/** Strip disabled `#ifdef` / `#ifndef` blocks for a simple compile-time discard check. */
+function compiledLines(src, defs = {}) {
+  const stack = [true], active = () => stack.every(Boolean), out = [];
+  for (const line of src.split('\n')) {
+    const t = line.trim();
+    const mIf = /^#ifdef\s+(\w+)/.exec(t);
+    const mNif = /^#ifndef\s+(\w+)/.exec(t);
+    if (mIf) { stack.push(defs[mIf[1]] !== undefined); continue; }
+    if (mNif) { stack.push(defs[mNif[1]] === undefined); continue; }
+    if (/^#if\b/.test(t)) { stack.push(true); continue; }
+    if (/^#else\b/.test(t)) { stack[stack.length - 1] = !stack[stack.length - 1]; continue; }
+    if (/^#endif\b/.test(t)) { if (stack.length > 1) stack.pop(); continue; }
+    if (active()) out.push(line);
+  }
+  return out.join('\n');
+}
+
+function shaders() {
+  out('\n== SHADER & FLOOR BAKE & ASCII EARLY-OUT INVARIANTS (ADR-312)');
+  const U = createSharedUniforms();
+  // 1. Opaque materials with !fadeNearPlayer compile ZERO discard (restores Early-Z / Apple TBDR HSR)
+  for (const [name, mat] of [
+    ['carved floor (dp)', createCarvedGlyphMaterial(U, {})],
+    ['carved floor (off)', createCarvedGlyphMaterial(U, { dpFloor: '0' })],
+    ['prop art (dp)', createPropArtMaterial(U, { dp: 'a' })],
+    ['prop art (plain)', createPropArtMaterial(U, { dp: '0' })],
+    ['ascii object', createAsciiObjectMaterial(U, {})],
+    ['dragon object', createDragonObjectMaterial(U, { props: 'a', trees: 'a' })],
+    ['surface glyph (dissolve: false)', createSurfaceGlyphMaterial(U, { dissolve: false })],
+  ]) {
+    const compiled = compiledLines(mat.fragmentShader, mat.defines ?? {});
+    assert(!/\bdiscard\b/.test(compiled), `${name}: compiles with zero discard`);
+  }
+  // ... while fadeNearPlayer: true and default dissolve keep their discard intact
+  for (const [name, mat] of [
+    ['carved floor (fadeNearPlayer)', createCarvedGlyphMaterial(U, { fadeNearPlayer: true })],
+    ['prop art (fadeNearPlayer)', createPropArtMaterial(U, { fadeNearPlayer: true })],
+    ['dragon object (fadeNearPlayer)', createDragonObjectMaterial(U, { fadeNearPlayer: true })],
+    ['surface glyph (default dissolve)', createSurfaceGlyphMaterial(U, {})],
+  ]) {
+    const compiled = compiledLines(mat.fragmentShader, mat.defines ?? {});
+    assert(/\bdiscard\b/.test(compiled), `${name}: retains discard when enabled`);
+  }
+  // static vertex wind skip
+  const treeMat = createDragonObjectMaterial(U, { trees: 'a' });
+  assert(treeMat.vertexShader.includes('if (s > 0.001)'), 'createDragonObjectMaterial vertex shader skips wind work when aSway <= 0.001');
+
+  // 2. Floor relief bake plan & headless fallback
+  for (const [name, make, wantY, wantY1] of [
+    ['Halcyon Plaza', createHalcyonPlaza, 0.03, 0.12],
+    ['Veiled Crossing', createVeiledCrossing, 0.03, 0.12],
+    ['Hall of Falling Script', createScriptHall, 0.04, null],
+    ['Last Foundry', createLastFoundry, 0.035, null],
+    ['Training Room', createTrainingRoom, 0.03, null],
+  ]) {
+    const set = make(createSharedUniforms(), new Colliders());
+    assert(set.slabMaterial.defines.FADE_NEAR_PLAYER === undefined, `${name}: floor material has no FADE_NEAR_PLAYER discard`);
+    const plan = floorFlatPlan(set.group, set.slabMaterial, set.slabMaterial.uniforms.uDpView.value.x);
+    const tier1Ok = wantY1 === null ? true : (!!plan?.tier1 && near(plan.tier1.y0, wantY1, 1e-3));
+    assert(!!plan && near(plan.y0, wantY, 1e-3) && tier1Ok && plan.width > 10 && plan.height > 10 && plan.width <= 2048 && plan.height <= 2048,
+      `${name}: floorFlatPlan y0=${plan?.y0?.toFixed(3)} (want ${wantY})${plan?.tier1 ? `, y1=${plan.tier1.y0.toFixed(3)}` : ''}, ${plan?.width}x${plan?.height} tex (${((plan?.totalCoverage ?? 0) * 100).toFixed(0)}% flat)`);
+    assert(bakeFloorRelief(null, set.slabMaterial, set.group) === null && set.slabMaterial.defines.DP_FLOOR_BAKE === 0,
+      `${name}: bakeFloorRelief falls back cleanly on headless renderer (DP_FLOOR_BAKE 0)`);
+  }
+  assert(DP_FLOOR_MAIN.includes('uDpFxOn[3] > 0.5 && dpT >= uDpRidge.y'), 'DP_FLOOR_MAIN guards dpRidge with dpT >= uDpRidge.y');
+  assert(!/for\s*\(/.test(DP_FLOOR_GLSL.slice(DP_FLOOR_GLSL.indexOf('dpAshAt'), DP_FLOOR_GLSL.indexOf('dpAshAt') + 120)), 'dpAshAt uses direct WebGL2 indexing');
+
+  // 3. Ground, grass, print, light shader optimizations
+  const gMesh = createGround(createSharedUniforms(), 'b');
+  const gfs = gMesh.material.fragmentShader;
+  assert(gfs.includes('#if GROUND_LOOK == 1 || GROUND_LOOK == 4') && gfs.includes('uDpFxOn[3] > 0.5 && t >= uDpRidge.y'), 'ground.js guards Lg and dpRidge');
+  assert(!/for\s*\(/.test(gfs.slice(gfs.indexOf('pick6'), gfs.indexOf('vnoise'))), 'ground.js pick5/pick6/pick16 use direct WebGL2 indexing');
+  const gg = dgGrassGlsl('a', 'b');
+  assert(gg.indexOf('dgCover(cw') > gg.indexOf('if (dgCutAt(cw) > 0.5)'), 'dragonGrass.js calls dgCover after bare/mown/dgCutAt early returns');
+  assert(COMMON_GLSL.includes('if (r <= 0.0) break;'), 'shaderLib pointLights breaks on zero radius');
+  assert(DRAGON_PRINT_FX_GLSL.includes('if (F.w <= 0.0) break;'), 'dragonPrintFx dpContact breaks on zero fighter weight');
+  assert(!/for\s*\(/.test(DRAGON_PRINT_GLSL) && !/for\s*\(/.test(DRAGON_STEP_GLSL.slice(0, DRAGON_STEP_GLSL.indexOf('vec3 dpStep'))), 'dragonPrint / dragonStep use direct WebGL2 indexing');
+  // LightPool contiguous packing guarantee (even with dim/zero-radius lights ahead of live lights)
+  const lpU = createSharedUniforms();
+  const lp = new LightPool(lpU);
+  lp.add({ x: 0, y: 1, z: 0, intensity: 0.0005, radius: 100 }); // dim: skipped, must not leave hole at slot 0
+  lp.add({ x: 0, y: 1, z: 0, intensity: 5, radius: 0 }); // zero radius: skipped
+  lp.add({ x: 5, y: 1, z: 5, intensity: 2, radius: 8 });
+  lp.add({ x: -3, y: 1, z: 2, intensity: 3, radius: 6 });
+  lp.update(1 / 60, new THREE.Vector3(0, 0, 0));
+  const rads = lpU.uPLRad.value;
+  assert(lp.used === 2 && rads[0] > 0 && rads[1] > 0 && rads.slice(2).every((v) => v === 0), `LightPool packs active lights contiguously with no holes (${rads.join(',')})`);
+
+  // 4. ASCII post-pass uBossBox / uWyrmBox / uHasHumanBoss / uHasWyrm
+  const mockRenderer = {
+    extensions: { has: () => true },
+    setPixelRatio() {}, setSize() {}, setRenderTarget() {}, setClearColor() {}, clear() {}, render() {},
+    domElement: { addEventListener() {} },
+  };
+  const pU = createSharedUniforms();
+  const scene = new THREE.Scene(), fxScene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(45, 16 / 9, 0.5, 200);
+  cam.position.set(0, 20, 20);
+  cam.lookAt(0, 0, 0);
+  cam.updateMatrixWorld(true);
+  const pipe = new Pipeline(mockRenderer, scene, fxScene, cam, pU);
+  pipe.width = 1280; pipe.height = 720;
+  pipe.asciiMat.uniforms.uRes.value.set(1280, 720);
+  // empty scene (no rigid sets): conservative full-screen fallback
+  pipe._updateActorBoxes();
+  const au = pipe.asciiMat.uniforms;
+  assert(au.uHasHumanBoss.value === 1 && au.uHasWyrm.value === 1 && au.uBossBox.value.x < -1e6, 'ASCII boxes fall back to full-screen when no rigid sets exist');
+  // helper to register a batched actor in scene
+  const makeActor = (mat, x, y, z) => {
+    const root = new THREE.Group();
+    root.position.set(x, y, z);
+    const geo = new THREE.BoxGeometry(1, 2, 1).toNonIndexed();
+    geo.setAttribute('aGUV', new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2));
+    root.add(new THREE.Mesh(geo, mat));
+    scene.add(root);
+    const b = batchRigid(pU, root);
+    scene.updateMatrixWorld(true);
+    return { root, b };
+  };
+  const selfActor = makeActor(createSurfaceGlyphMaterial(pU, { flag: FLAG.ART_HERO, heroArt: { part: 1 }, heroSelf: true }), 0, 1, 4);
+  const wyrmActor = makeActor(createSurfaceGlyphMaterial(pU, { flag: FLAG.ART, wyrm: { ink: [0.3, 0.3, 0.3] } }), 0, 1, -2);
+  pipe._updateActorBoxes();
+  assert(au.uHasHumanBoss.value === 0 && au.uHasWyrm.value === 1 && au.uWyrmBox.value.x > 0 && au.uWyrmBox.value.z < 1280,
+    `Cinderwood-like scene (player + wyrm): uHasHumanBoss=0, uHasWyrm=1, box=[${au.uWyrmBox.value.toArray().map((n) => Math.round(n)).join(',')}]`);
+  // swap wyrm hidden, add human boss + clone
+  wyrmActor.root.visible = false;
+  const bossActor = makeActor(createSurfaceGlyphMaterial(pU, { flag: FLAG.ART_HERO, heroArt: { part: 2 }, heroSelf: false }), -3, 1, -2);
+  const cloneActor = makeActor(createSurfaceGlyphMaterial(pU, { flag: FLAG.ART_HERO, heroArt: { part: 2 }, heroSelf: false }), 5, 1, -2);
+  pipe._updateActorBoxes();
+  const unionW = au.uBossBox.value.z - au.uBossBox.value.x;
+  assert(au.uHasHumanBoss.value === 1 && au.uHasWyrm.value === 0 && unionW > 150,
+    `Human boss + visible clone: uHasWyrm=0, uHasHumanBoss=1, union box width=${Math.round(unionW)} px`);
+  // hide clone: box shrinks to boss alone; show FoxSpirit (wyrmActor): uHasWyrm turns back on
+  cloneActor.root.visible = false;
+  wyrmActor.root.visible = true;
+  pipe._updateActorBoxes();
+  const singleW = au.uBossBox.value.z - au.uBossBox.value.x;
+  assert(au.uHasHumanBoss.value === 1 && singleW < unionW && au.uHasWyrm.value === 1,
+    `Hidden clone shrinks boss box (${Math.round(singleW)} < ${Math.round(unionW)} px) and visible FoxSpirit enables uHasWyrm=1`);
+  // near-plane touch -> conservative full-screen fallback
+  wyrmActor.root.position.set(0, 20, 19.5);
+  scene.updateMatrixWorld(true);
+  pipe._updateActorBoxes();
+  assert(au.uHasWyrm.value === 1 && au.uWyrmBox.value.x < -1e6, 'Actor touching camera near plane falls back conservatively to full-screen');
+  // clean up batches
+  selfActor.b.dispose(); wyrmActor.b.dispose(); bossActor.b.dispose(); cloneActor.b.dispose();
+}
+
+const RUN = { rim, sets, off, lazy, shaders };
 for (const [k, f] of Object.entries(RUN)) if (SCEN === 'all' || SCEN === k) f();
 out(fails ? `\n${fails} dp floor check(s) FAILED` : '\nall dp floor checks passed');
 process.exit(fails ? 1 : 0);

@@ -7,6 +7,8 @@ import { TELL, RESULT, DEFENSE, GUARD, tellDefaults, facingDelta, dodgeOnly, tel
 import { buildHero, setHeroGlyphScale, installLean, tintHero, partsHero, LEAN, PLAYER_SCALE, BLADE_BASE, HERO_INK, DIM } from './model.js';
 import { HERO_LOOKS, DEFAULT_LOOK, LOOK_IDS, getLook } from './gear/looks.js';
 import { HeroAnimator, ROLL_SLIDE } from './anim.js';
+import { atkStepK, setLightChain, cloakKickLook, claspGlintOn, claspGlintK } from './lightStep.js';
+import { flickFromFinish } from './bearing.js';
 import { LIGHT, HEAVY, heavyAfter, SPRINT_ATK, ROLL_ATK, THRUST, CLEAVE, ONE_BREATH, CHARGE, REACH, HIT_FEEL, feel, chargeStats, bandHit, SwordSweep } from './combat.js';
 import { PlayerFx, EDGE_GLINT } from './fx.js';
 import { SlashFx, slashMode } from './slashFx.js';
@@ -188,6 +190,7 @@ const PL_BLEND = [0.02, 0.03, 0.05, 0.025, 0.06, 0.05];
 // every build; setLoadout puts it back)
 const PART_UNIFORMS = ['uHeroPartInk', 'uHeroPartFill', 'uHeroPartRim'];
 
+setLightChain(LIGHT); // (lightStep.js: the chain's own step, footwork and level, `?atkStep=`, `?atkFeet=`, `?atkLevel=`)
 const GHOST_PTS = 420; // points of his body an afterimage is drawn from (_sampleBody)
 
 export class Player {
@@ -932,7 +935,8 @@ export class Player {
     this.lean.on = false;
     this.hitReact.restore(); // (CONTACT: last frame's drawn reaction off his joints)
     // (the flurry runs on real time while the world is held: so do his pose and his cloth)
-    this.anim.update(this.state === 'flurry' ? this.flurry.animDt : dt);
+    const visual = g.visualStep !== false;
+    this.anim.update(this.state === 'flurry' ? this.flurry.animDt : dt, false, visual);
     this.lean.on = true;
     this.object3d.updateMatrixWorld(true);
     this._combat();
@@ -941,7 +945,7 @@ export class Player {
       this.lean.on = false;
       this.hitReact.apply(dt);
       this.lean.on = true;
-      this.object3d.updateMatrixWorld(true);
+      if (visual) this.object3d.updateMatrixWorld(true);
     }
     this._updateFx(dt);
     this._updateMaterials(dt);
@@ -2966,10 +2970,26 @@ export class Player {
     return true;
   }
 
+  /** The cloak thrown out by a cut (lightStep.js `?cloakKick=`; none by default): toward the side his body turns FROM,
+   *  read off the cut's blade across his front (its tip's travel along his right this frame). */
+  _kickCloak(k) {
+    const L = cloakKickLook();
+    if (!L || !this.anim?.kickCloak) return;
+    const sw = this.sweep, rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
+    let side = 0;
+    if (sw?.b && sw?.pb) {
+      const v = (sw.b.x - sw.pb.x) * rx + (sw.b.z - sw.pb.z) * rz;
+      // (rx, rz is his LEFT: a blade sweeping to his left turns him left, and the cloak swings out to his right)
+      side = Math.abs(v) > 1e-4 ? -Math.sign(v) : 0;
+    }
+    this.anim.kickCloak(k, side, L);
+  }
+
   /** A swing really starts (a held light only once it is released): announce it, glint the gem. */
   _swingStarted(def, charge) {
     this._emit('player:attack', { kind: def.kind, combo: def.combo, charge, name: def.name ?? null });
     if (def.kind !== 'light') this.anim.kickCoat(def.dash ? 0.5 + 0.5 * charge : 0.45);
+    if (def.kind !== 'light') this._kickCloak(def.dash ? 1 + 0.4 * charge : 1.2);
     this.rig.gem.getWorldPosition(this._gem);
     const gv = this.gemVel;
     this.fx.gemGlint(this._gem.x, this._gem.y, this._gem.z, def.kind === 'light' ? 0.6 : 1, gv.x, gv.z, gv.y);
@@ -3089,7 +3109,8 @@ export class Player {
    * touch — never shorter than def.lunge nor longer than def.lunge + max.
    */
   _lungeFor(def) {
-    const base = Math.max(0, fin(def.lunge, 0));
+    // (a light hit of the chain takes `atkStepK()` of its own step: lightStep.js, `?atkStep=`; 1 as before)
+    const base = Math.max(0, fin(def.lunge, 0)) * (LIGHT.includes(def) ? atkStepK() : 1);
     const dr = this.game.dragon, A = REACH.assist;
     if (!this._dragonTargetable(dr) || !Array.isArray(dr.hurtSpheres)) return base;
     const p = this.position, fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
@@ -3214,7 +3235,9 @@ export class Player {
     }
     if (t >= W + A + R) {
       if (this.rmb.held) this._startBlock(0.14);
-      else this._toLoco(0.16);
+      // (the chain's last cut with its chiburi from the finish, `?flickFrom=finish`: the blade is still where the cut
+      // put it, so it goes home slower if the chiburi does not take over)
+      else this._toLoco(flickFromFinish() && d.combo === 5 && d.kind === 'light' ? 0.32 : 0.16);
     }
   }
 
@@ -3618,6 +3641,7 @@ export class Player {
         if (d.kind === 'light' && !a.flared) {
           a.flared = true;
           this.anim.kickCoat(0.32, this.anim.noise);
+          this._kickCloak(1);
         }
       }
       // the grass the blade passes through low is mown, from the active window into the follow-through
@@ -4407,5 +4431,35 @@ export class Player {
 
   _emit(name, data) {
     this.game.events?.emit(name, data);
+    // (the clasp's glint at a big moment, lightStep.js `?claspGlint=`: a perfect parry or dodge, the chain's last cut
+    // landing, a deathblow)
+    if (claspGlintOn()) {
+      const big = (name === 'player:parry' && data?.perfect) || name === 'player:perfectDodge'
+        || (name === 'player:hitDragon' && !data?.guarded && (data?.kind === 'execute' || data?.kind === 'plunge' || (data?.combo === 5 && data?.heavy)));
+      if (big) this._claspGlint((name === 'player:hitDragon' ? 1.1 : 0.9) * claspGlintK());
+    }
+  }
+
+  /** The clasp's glint (fx.claspGlint) on the outfit's clasp joint, found by name (gear/ref11.js); none without one. */
+  _claspGlint(k) {
+    if (this._claspRig !== this.rig) {
+      this._claspRig = this.rig;
+      this._clasp = this.rig?.root?.getObjectByName?.('clasp') ?? null;
+    }
+    const c = this._clasp;
+    if (!c || !this.fx?.claspGlint) return;
+    c.updateWorldMatrix(true, false);
+    const e = c.matrixWorld.elements;
+    // (12 cm toward the camera: its letters are not lost inside the cloth the crystal sits on; from behind him that is
+    // inside his chest, and the glint is hidden, as a glint on his chest should be)
+    const cam = this.game.camera?.position;
+    let ox = 0, oy = 0, oz = 0;
+    if (cam) {
+      const dx = cam.x - e[12], dy = cam.y - e[13], dz = cam.z - e[14], l = Math.hypot(dx, dy, dz) || 1;
+      ox = (dx / l) * 0.12;
+      oy = (dy / l) * 0.12;
+      oz = (dz / l) * 0.12;
+    }
+    this.fx.claspGlint(e[12] + ox, e[13] + oy, e[14] + oz, k, fin(this.groundVel?.x, 0), fin(this.groundVel?.z, 0));
   }
 }

@@ -56,7 +56,7 @@ export function dragonPrintUniforms() {
 
 export const DRAGON_PRINT_GLSL = /* glsl */ `
 uniform float uDigs[${DP_RAMP.length}];
-float dpDigit(int i) { float r = uDigs[0]; for (int k = 0; k < ${DP_RAMP.length}; k++) if (k == i) r = uDigs[k]; return r; }
+float dpDigit(int i) { return uDigs[clamp(i, 0, ${DP_RAMP.length - 1})]; }
 float dpVnoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   f = f * f * (3.0 - 2.0 * f);

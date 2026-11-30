@@ -60,12 +60,29 @@ export const OFFHAND = {
     ...COMMON, hang: [-0.05, -0.2, 0.25], thigh: [0, 0, 0], hip: 0, near: 0.28, w: 11, z: 0.55, k: 0.4, sway: 0.07, thighR: 0, tuck: [0.0, -0.24, 0.2], easeIn: 0.2, vIn: 2.8,
     pole: [0.55, -0.82, 0.05], ld: [0.06, 0.95, 0.3], ln: [-0.3, -0.1, 0.95], lw: 0.85, hs: 0, keep: 0,
   },
+  // (the owner, 2026-11-29, ticked "the free hand in cuts" in a review of the hero: of hit 2, "the left hand looks really
+  // fat". Measured: the guard holds the fist 23 cm before the middle of his chest, so from the front its bright plate
+  // lies on the dark chest as one lump the size of his head, and from behind it is hidden by his back. Two guards that
+  // keep it a guard and take it off his chest:)
+  //   fence  the fist up beside his chest, out past his left shoulder, the forearm upright and the elbow down and out,
+  //          its narrow thumb side to the foe: a raised guard whose outline stands off his body from the front and
+  //          from behind
+  //   ready  the fist low before his left hip, the knuckles forward and the elbow back: a hand ready to come up, the
+  //          chest clear
+  fence: {
+    ...COMMON, hang: [0.11, -0.12, 0.17], thigh: [0, 0, 0], hip: 0, near: 0.28, w: 11, z: 0.55, k: 0.4, sway: 0.07, thighR: 0, tuck: [0.03, -0.22, 0.18], easeIn: 0.2, vIn: 2.8,
+    pole: [0.7, -0.7, -0.1], ld: [0.05, 0.9, 0.42], ln: [-1, 0, 0.1], lw: 0.85, hs: 0, keep: 0,
+  },
+  ready: {
+    ...COMMON, hang: [0.08, -0.4, 0.2], thigh: [0, 0, 0], hip: 0, near: 0.3, w: 11, z: 0.55, k: 0.45, sway: 0.08, thighR: 0, tuck: [0.04, -0.4, 0.12], easeIn: 0.2, vIn: 2.8,
+    pole: [0.5, -0.6, -0.6], ld: [0.1, -0.3, 0.95], ln: [-0.7, -0.6, 0.2], lw: 0.85, hs: 0, keep: 0,
+  },
   quiet: {
     ...COMMON, hang: [0.1, -0.5, 0.1], thigh: [0.14, -0.02, 0.08], hip: 0.4, near: 0.3, w: 11, z: 0.5, k: 0.3, sway: 0.05,
     pole: null, ld: null, ln: null, lw: 0, hs: null, keep: 0.35,
   },
 };
-export const OFFHAND_IDS = ['auto', '0', 'side', 'back', 'quiet', 'out', 'sign', 'guard'];
+export const OFFHAND_IDS = ['auto', '0', 'side', 'back', 'quiet', 'out', 'sign', 'guard', 'fence', 'ready'];
 let offNow = 'auto';
 /** The free hand's look now ('auto': the swings' feel's own hand, feel.js, or production's without a feel; '0'
  *  production's; or an OFFHAND key). */

@@ -1161,6 +1161,7 @@ function buildCloak(ctx) {
       // setting and a faceted crystal standing out of it in the white inlays' cloth (the brightest silver without them)
       const K = REF11_CLASP, cl = joint(chest, 0, yCh(K.y), K.z);
       cl.rotation.x = K.tilt;
+      cl.name = 'clasp'; // (player.js finds it by name: the clasp's glint at big moments, lightStep.js `?claspGlint=`)
       mesh(cl, kiteGeometry(K.w, K.h, 0.006), M.spike);
       mesh(cl, kiteGeometry(K.w * K.gem[0], K.h * K.gem[1], K.gem[2]).translate(0, 0, 0.003), M.inlay ?? M.bevel);
     } else {

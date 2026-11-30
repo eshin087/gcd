@@ -17,7 +17,7 @@
 //   setPhase(n)       phase n: its floor (FLOORS[n]) is the least each part shows, its limit TUNING
 //                     .fsShell.limit[n - 1] the most the body may; never lowers a part
 //   reset()           whole again: every part 0, phase 1
-//   progress(f)       the story (APPROACH below; ADR-314): f the share of this phase's bar gone; each part's
+//   progress(f)       the story (APPROACH below; ADR-320): f the share of this phase's bar gone; each part's
 //                     floor moves f / 0.9 of the way from FLOORS[phase] to APPROACH[phase] (saint.js, every frame)
 //   cap(name)         the most a part may show in this phase (APPROACH; 1 without the story)
 //   story, setStory(on)  the story on (the default, `?fsReveal=a`) or off (the shell as it shipped)
@@ -71,7 +71,7 @@ export const FLOORS = Object.freeze({
 });
 
 /**
- * THE STORY (ADR-314; `?fsReveal=a`, the default; `?fsReveal=0` the shell as it shipped: a cut chips any
+ * THE STORY (ADR-320; `?fsReveal=a`, the default; `?fsReveal=0` the shell as it shipped: a cut chips any
  * part up to the phase's limit). Damage drives the reveal: through phase n each part's floor rises from
  * where the phase starts it (FLOORS[n]) toward APPROACH[n] as the phase's share of his bar goes
  * (progress(f), f 0 at the phase's start ... 1 at its gate), and nothing (a cut, molten steel, a blast)

@@ -296,6 +296,26 @@ export const SWINGS = {
       { u: 2.45, h: [0.11, -0.05, 0.46], a: [0, 6], by: -0.18, bz: 0.11, hip: 0.22, sy: 0.3, sx: 0.18, bx: 0.03 },
     ],
   },
+  /** The straight thrust with the arm out as it lands (`?atkThrust=a`, lightStep.js; the owner, 2026-11-29, of hit 4:
+   *  "right arm doesnt look like a thrust motion", and ticked it again in the hand and sword review). Measured on the
+   *  clip above against a foe in reach: the long blade touches as the active window opens, with the hand still at the
+   *  ribs (elbow 40 degrees, the hand 8 cm before the shoulder), the hit's freeze holds that folded arm, and the arm
+   *  only straightens in the recovery. Here the draw back and the drive are in the windup, so the window opens on the
+   *  straight arm and he pushes on through it. Same poses, earlier. */
+  straightThrustB: {
+    line: 'point', camLift: 14,
+    rF: [-0.17, -0.5], fy: [0.1, -0.8], drag: 0.12,
+    lF: [0.14, 0.58],
+    keys: [
+      { u: 0.4, by: -0.2, bz: -0.1, bx: -0.05, hip: -0.42, sy: -0.52, sx: 0.08 },
+      { u: 0.55, h: [-0.05, -0.2, -0.1], a: [4, 7], by: -0.19, bz: -0.08, hip: -0.34, sy: -0.46, sx: 0.1, bx: -0.04 },
+      { u: 0.82, h: [0.06, -0.1, 0.28], a: [2, 6], by: -0.2, bz: 0.06, hip: -0.04, sy: -0.06, sx: 0.18 },
+      { u: 1.05, h: [0.12, -0.03, 0.5], a: [0, 6], by: -0.19, bz: 0.15, hip: 0.24, sy: 0.32, sx: 0.2, bx: 0.04 },
+      { u: 1.9, h: [0.12, -0.03, 0.52], a: [0, 6], by: -0.19, bz: 0.17, hip: 0.27, sy: 0.35, sx: 0.21, bx: 0.04 },
+      { u: 2.1, by: -0.2, bz: 0.16, bx: 0.04, hip: 0.27, sy: 0.35, sx: 0.22 },
+      { u: 2.45, h: [0.11, -0.05, 0.46], a: [0, 6], by: -0.18, bz: 0.11, hip: 0.22, sy: 0.3, sx: 0.18, bx: 0.03 },
+    ],
+  },
   /** The rising thrust: out of a crouch, the whole body rising behind the point as it drives up
    *  steeply into the target. */
   risingThrust: {

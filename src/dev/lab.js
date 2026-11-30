@@ -1060,6 +1060,19 @@ export class Lab {
         this._status(stops() ? 'the blade stops on what it does not fell (?cutStop=1, as before)' : 'the blade goes clean through (the default)', 'ok');
       });
       b.title = 'the hero\'s blade on a rock or a tree it does not fell: clean through, the piece chipped along the cut (default), or it stops there and bounces back (?cutStop=1, the old feel)';
+      // opt-in lazy 3D grass (`?lazyGrass=1`, default off, ADR-317): skips building 260k hidden 3D blades on dragon-print ground
+      const lg = lookOf('lazyGrass', '0') === '1';
+      button(grid, `Lazy grass ${lg ? 'on' : 'off'}`, () => {
+        try {
+          const u = new URL(globalThis.location.href);
+          if (lg) u.searchParams.delete('lazyGrass');
+          else u.searchParams.set('lazyGrass', '1');
+          u.searchParams.set('lab', '');
+          globalThis.location.assign(u.toString());
+        } catch (err) {
+          console.error('[lab] lazyGrass reload failed', err);
+        }
+      }).title = 'skip building 260k hidden 3D grass blades when the ground prints the meadow itself (?lazyGrass=1, default off; reloads)';
     }
     // (2026-11-16: the tree wall wears down in stages; the landmarks break in pieces)
     const nearestWall = (at) => {

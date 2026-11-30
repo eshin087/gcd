@@ -1,5 +1,6 @@
 import { DuelFx, K_STEEL, K_SMOKE } from '../duelist/fx.js';
 import { lookOf } from '../duelist/lookSwitch.js';
+import { airPulseOn } from './fan.js';
 
 // Lu Wusheng's effects (STYLE.md → "The Sheathed"): all heat in the fire field, in the same small
 // letters, no glyph sprite. Look code draws from the looks' stream (`lr()`), never `rnd()` or
@@ -12,12 +13,22 @@ import { lookOf } from '../duelist/lookSwitch.js';
 //   hairline     between the cut and the click: a hair-thin pale line at cut height where the wake passed
 //   woodSweep    a scabbard blow's trail: dull wood, not steel
 //   lateLine     a hanging cut of phase 3 (lateCuts.js): marked on the ground until it cuts
+//   airFront     THE AIR OF HIS BLOWS (ADR-316, fan.js; the default): subtle: a thin band of the dimmest letters
+//                trembling along its front, a fainter echo a step behind, only where the front is this frame; and the
+//                bamboo bending and falling as it passes (the material's uAirWave, the cuts)
+//   fanFly / fanHang / fanFront   (`?airPulse=0`, the draws' fans as before) the crescent a draw's cut throws on past the
+//                blade's end: a bright bow that flies out at the cut, a dotted pale line down each of its edges
+//                while it hangs, the bow running out again as the grove falls on the click
 const PALE = 0.34;
 const TAU = Math.PI * 2;
 // the draw's looks (ADR-252, `?drawFx=a|b|c`, '0' = as shipped; awaiting the owner's pick from the films): the
 // letters' colours (the add pool: above 1 a letter glows), pale steel, never blue (the blue flare is the cue)
 const AIR = [0.8, 0.85, 1.0], AIR_HOT = [2.2, 2.3, 2.6], LEAF = [1.0, 1.05, 0.95], LEAF_END = [0.45, 0.48, 0.42];
 const HANG = 110; // b: the letters left hanging along a cut (dropped on the click)
+const FAN_FLY = 0.24; // s the fan's crescent takes to fly to its end (ADR-316)
+// the air's rippling border (airFront): its bands [m behind the front, heat, share of points lit a frame] (heat 0.36: dim
+// dimmest letters), a point every `step` m (at most `max`), each `jitter` m off the front at `y` m, `size` m across
+const AIR_BAND = Object.freeze({ bands: [[0, 0.36, 0.85], [0.9, 0.19, 0.55]], step: 0.35, max: 64, jitter: 0.14, y: [0.5, 1.9], size: 0.36 });
 
 export class SheathFx extends DuelFx {
   constructor(d) {
@@ -94,7 +105,8 @@ export class SheathFx extends DuelFx {
     this._ink(ax, ay, az, bx, by, bz, 0.5, 1.8, 0.3, 1.6);
     // a second, cooler line a hair below it: the edge reads thick for the frame it lands
     this._ink(ax, ay - 0.05, az, bx, by - 0.05, bz, 0.22, 1.0, 0, 0.9);
-    this._ink(bx, by, bz, cx, cy, cz, 0.6, 0.5, 0.06, 0.3, 1);
+    // (the wake past the blade's end: `?airPulse=0` only; the air is not drawn before it moves, ADR-316)
+    if (!airPulseOn()) this._ink(bx, by, bz, cx, cy, cz, 0.6, 0.5, 0.06, 0.3, 1);
     // a breath of cut air along it
     const n = 10;
     for (let i = 0; i < n; i++) {
@@ -197,6 +209,109 @@ export class SheathFx extends DuelFx {
   hairline(ax, ay, az, bx, by, bz, k = 1) {
     if (!Number.isFinite(ax + ay + az + bx + by + bz)) return;
     this._ink(ax, ay, az, bx, by, bz, 0, PALE * k, 0, PALE * k * 0.6);
+  }
+
+  // ---------------------------------------------------------------- THE FAN (ADR-316, fan.js)
+  /** The fan's chevron `d` m along it, written on the letter grid at the plane's height: its middle, and
+   *  its two ends a little behind. `life` 0 = this frame only. */
+  _fanChevron(f, fan, d, life, heat, heatEnd = 0) {
+    const F = this.d.T.world.fan, hw = fan.half(f, d), back = hw * (F.bulge ?? 0.3);
+    const nx = f.uz, nz = -f.ux, cx = f.ox + f.ux * d, cz = f.oz + f.uz * d, cy = fan.height(f, 0);
+    for (let side = -1; side <= 1; side += 2) {
+      // (two pieces a side: the front reads as a bow, not a V)
+      const mx = cx - f.ux * back * 0.3 + nx * side * hw * 0.55, mz = cz - f.uz * back * 0.3 + nz * side * hw * 0.55, my = fan.height(f, side * hw * 0.55);
+      const ex = cx - f.ux * back + nx * side * hw, ez = cz - f.uz * back + nz * side * hw, ey = fan.height(f, side * hw);
+      this._ink(cx, cy, cz, mx, my, mz, life, heat, heatEnd, heat * 0.85, side > 0 ? 1 : 0);
+      this._ink(mx, my, mz, ex, ey, ez, life, heat * 0.85, heatEnd, heat * 0.4, 1);
+    }
+  }
+
+  /** The cut throws it: a breath of pale light where it leaves the blade (the crescent itself flies in
+   *  fanHang's first frames). */
+  fanFly(f) {
+    if (!Number.isFinite(f.ox + f.oz + f.y)) return;
+    this._lookLight?.({ x: f.ox + f.ux * 2, y: f.y, z: f.oz + f.uz * 2, color: [0.9, 0.95, 1.05], intensity: 2.2, radius: 9, life: 0.22 });
+  }
+
+  /** Between the cut and the click (every frame): for FAN_FLY s the crescent flies out to its end, a
+   *  bright bow that pales as it goes; then the air hangs cut, a dotted pale line down each edge at the
+   *  plane's height (the left edge low and the right high, or the other way: the slant shows). */
+  fanHang(f, fan) {
+    if (!Number.isFinite(f.ox + f.oz + f.len + f.t)) return;
+    const u = f.t / FAN_FLY;
+    if (u < 1) {
+      const d = f.len * (1 - (1 - u) * (1 - u)); // (fast off the blade, easing at its end)
+      this._fanChevron(f, fan, d, 0.07, 1.5 - 0.7 * u, 0.2);
+      return;
+    }
+    const life = this._frame();
+    if (!(life > 0)) return;
+    const nx = f.uz, nz = -f.ux, n = Math.max(2, Math.round(f.len / 0.9)), k = Math.max(0.35, 1 - (f.t - FAN_FLY) * 0.5);
+    for (let i = 1; i <= n; i++) {
+      const d = (i / n) * f.len, hw = fan.half(f, d), h = PALE * 0.75 * k * (1 - 0.5 * (i / n));
+      for (let side = -1; side <= 1; side += 2) {
+        this._blob(f.ox + f.ux * d + nx * side * hw, fan.height(f, side * hw), f.oz + f.uz * d + nz * side * hw, 0, 0, 0, life, 0.2, 0.2, h, h, K_STEEL);
+      }
+    }
+  }
+
+  /** The fall runs outward (every frame of it): the front as a bright bow that leaves a short tail, and
+   *  the cut air thrown out to both sides behind it. `d` m along the fan. */
+  fanFront(f, fan, d) {
+    if (!Number.isFinite(f.ox + f.oz + d)) return;
+    const k = 1 - 0.5 * (d / Math.max(0.01, f.len));
+    this._fanChevron(f, fan, d, 0.045, 1.45 * k, 0.3);
+    const nx = f.uz, nz = -f.ux, hw = fan.half(f, d);
+    for (let i = 0; i < 3; i++) {
+      const s = this.lrand(-1, 1) * hw, side = s < 0 ? -1 : 1;
+      const o = this._rec(f.ox + f.ux * d + nx * s, fan.height(f, s) + this.lrand(-0.15, 0.15), f.oz + f.uz * d + nz * s, this.lrand(0.25, 0.5), this.lrand(0.11, 0.15), 0.04, "'-.", AIR_HOT, AIR);
+      o.vx = f.ux * this.lrand(2, 6) + nx * side * this.lrand(1, 4);
+      o.vy = this.lrand(-0.3, 1.4);
+      o.vz = f.uz * this.lrand(2, 6) + nz * side * this.lrand(1, 4);
+      o.drag = 2.4;
+      o.gravity = -2;
+      this._spawn(this.add, o);
+    }
+  }
+
+  /** THE AIR OF HIS BLOWS (fan.js): the front of pulse `f` moved from d0 to d1 m this frame. Subtle (the owner: "you
+   *  only see it when it hits the trees", then "need the air to ripple as it travels with some subtle ascii vibration
+   *  effect of the shockwave traveling instead of it being completely invisible"): a thin band of the dimmest letters
+   *  along its front, every one placed afresh each frame a hair off the front (across, along, up and down), so the
+   *  band trembles as it runs; a fainter echo of it a step behind (the ripple); both thinning to nothing at its ends
+   *  and as it runs out. Only where the front is this frame: nothing ahead of it, nothing left behind. The bamboo
+   *  bending and falling (the material's uAirWave, the cuts) is still most of what shows it. */
+  airFront(f, fan, d0, d1) {
+    if (!Number.isFinite(f.ox + f.oz + d1)) return;
+    const life = this._frame();
+    if (!(life > 0)) return;
+    const A = AIR_BAND, ring = f.kind === 'ring', k = Math.max(0.35, 1 - 0.65 * (d1 / Math.max(0.01, f.len)));
+    const nx = f.uz, nz = -f.ux;
+    for (let e = 0; e < A.bands.length; e++) {
+      const [lag, heat, share] = A.bands[e];
+      const d = d1 - lag;
+      if (!(d > 0.3)) continue;
+      const hw = ring ? 0 : fan.half(f, d), back = hw * 0.35;
+      const n = ring ? Math.min(A.max, Math.round((6.283 * d) / A.step)) : Math.max(2, Math.min(A.max, Math.round((2 * hw) / A.step)));
+      for (let i = 0; i < n; i++) {
+        if (this.lr() > share) continue;
+        const u = (i + this.lr()) / n, j = this.lrand(-A.jitter, A.jitter), y = this.lrand(A.y[0], A.y[1]);
+        let x, z, h = heat * k;
+        if (ring) {
+          const a = u * 6.283, r = d + j;
+          x = f.ox + Math.cos(a) * r;
+          z = f.oz + Math.sin(a) * r;
+        } else {
+          const s = (u * 2 - 1) * hw, sb = Math.abs(s) / Math.max(0.01, hw);
+          // (a chevron: its ends a little behind its middle; the band thins toward them)
+          x = f.ox + f.ux * (d - back * sb + j) + nx * (s + this.lrand(-A.jitter, A.jitter));
+          z = f.oz + f.uz * (d - back * sb + j) + nz * (s + this.lrand(-A.jitter, A.jitter));
+          h *= 1 - 0.7 * sb * sb;
+        }
+        this._blob(x, y, z, 0, 0, 0, life, A.size, A.size, h, h, K_STEEL);
+      }
+    }
+    void d0;
   }
 
   /** A scabbard blow's trail: the weapon's tip path at a low heat (lacquered wood, no steel's wash). */

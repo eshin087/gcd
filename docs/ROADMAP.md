@@ -27,6 +27,14 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [x] Anime-style (SAO-inspired) black-coat swordsman protagonist
 - [x] ASCII-ify creatures and grass; more detailed stone ASCII; bigger dragon (×1.25)
 
+## M1.110 — The hero review: feet, thrust, hand, chiburi, cloak, glint (2026-11-29, `player/light-attack-step`, ADR-314)
+- [x] The light chain's footwork: one lead change, steadier hips (`?atkFeet`, `?atkLevel`); a shorter step to try (`?atkStep`)
+- [x] Hit 4's thrust with the arm out at contact (`?atkThrust`)
+- [x] Combo A's free hand: the fence guard beside the chest (`?offhand=fence`)
+- [x] The chiburi from where the last cut ends (`?flickFrom`)
+- [x] Cloak drama on every cut (`?cloakKick`); the clasp's glint at big moments (`?claspGlint`)
+- [ ] The walk near bosses (the owner skipped it)
+
 ## M1.107 — The guard's feet and the roll's get-up, from the owner's clip ratings (2026-11-30, `claude/hero-guard-feet-roll-rise`, ADR-308)
 - [x] The cause of each, measured on the move sheet: the guard swapped the feet (1.27 m a foot); the roll's blade flipped
       at the end of the turn and swung ~160° round a still fist after it
@@ -326,11 +334,11 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
       pass (the face, the hair, the colours, open hands by the beat); his effects in the fire field (`saint`), 35 sounds
 - [x] The Lab (LOOKS `fsLook`, `fsLetters`, `fsMark`; his FIGHT buttons), the Training's roles, `saint.mjs`, the
       tuning pass (whole fights against four mortal bots, the pace meter)
-- [x] The chrome pack (ADR-314): the reveal driven by damage (cheek and forearm first), the pieces falling at a
+- [x] The chrome pack (ADR-320): the reveal driven by damage (cheek and forearm first), the pieces falling at a
       change, polished chrome in the letters, the weapon forms (shotgun hand, gun arm, shoulder launcher; the palm
       form; the heavy form's forearm module and shoulder cannon), every move's timing unchanged
 - [ ] The owner's picks: `?fsLook`, `?fsLetters`, `?fsMark` (sheets in `docs/looks/foundry/`); `?fsMetal`,
-      `?fsReveal`, `?fsForms` (ADR-314's captures)
+      `?fsReveal`, `?fsForms` (ADR-320's captures)
 - [ ] The pack's optional forearm shield and blade studies (shield-blade-transformations-v01), after the owner's
       look at the forms
 - [ ] The owner's playtest, on the iPhone too
@@ -696,6 +704,21 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
   - [ ] The Nine-Tailed Fox at the game camera reads only when looked for (its head sits at the frame's corner, ~100 px): a bigger head, fewer tails or a pale throat if the owner wants it scarier
   - [ ] The phone: the Howl pulls the camera back to ~55 m to hold the hero and the fox's head; the frame rate with a pack of five out; both on the owner's iPhone
   - [ ] The Moon Wheel (phase 3, a thrown Pearl that opens into a dome of cutting wind): cut first by the plan's order, not built
+## M1.94 — The grove falls to the air of his blows; the dense grove; no one-shot (2026-11-29, `world/grove-cuts`, ADR-316)
+- [x] Lu Wusheng's draw is his heaviest blow (75 of 160, a knockdown), not a kill; the kill behind the Lab's switch
+- [x] The fan: every draw's cut flies on as a widening crescent; on the click the bamboo inside it falls along one
+      slanting plane, a wave outward; longer and wider by phase (`TUNING.world.fan`)
+- [x] Round 1, the timber grove (`c` / `d`): turned down by the owner, removed
+- [x] The dense grove behind `?bamboo=e|f`: today's thin canes in bundles across irregular stands up to the paving,
+      bending aside from a body, see-through round both fighters; fewer triangles than today
+- [x] sheath.mjs `fan` (the fall at the click, wood only, one plane; the dense grove's pieces and material)
+- [x] The owner picked `e`: the default; the cost baseline moved (lighter but for +7 % pieces); `eligibility.js`
+- [x] The air of every blow, unseen until it moves (no crescent, no hanging lines; the canes bend as it passes),
+      for all his moves; `?airPulse=0` the lines before
+- [x] The air leaves with the blow (a draw's too, not on the click) and shows only in the bamboo it hits
+- [ ] The first draw's slow frame (about 25 ms in f on this PC): a warm-up or the lane's fall spread over frames
+- [ ] Follow-ups: the cut read at the phone's camera; a sound for the fan's front; stumps that keep a lean
+
 ## M1.63 — The grove's bamboo sliced in one stroke, in clumps (2026-11-22, `world/bamboo-slice`, ADR-151)
 - [x] One blade or blow slices a stalk where it bit; the top slides off the cut at once and goes over
 - [x] Five kinds of cane, three thicknesses, fanning clumps with shoots (`?bamboo=a|b`; `0` the old grove)
@@ -1466,7 +1489,14 @@ options (the project rule); each pass is shown as zoomed sheets and film strips,
       swordsmen's kicks), 94 beats' move data mended (zones in, their reach given back as step-in); the wyrm's
       drawn-size spheres and aimed rakes behind `?reach=b`; the bar in `npm test` walks the level registry; draft PR,
       films sent
-  - [ ] The owner's pick from the films (`a` is the draft's default)
+  - [x] The owner's pick: merged with `a` as the default (2026-11-29, PR 235)
+  - [x] The suites play it as it ships (they ran with it off): the Long Walk's step-in restored (the fit had cut it
+        to 4 m), Ash Rain's trim eased for its lunge, two pace ceilings and the motion baseline re-pinned with why
+  - [ ] The rim: a hero standing past a boss's floor (Wen Yao's bound is 12.2 m, the False Saint's 13.8 m; the floors are narrower than where the hero can stand) is out of
+        reach of that boss's trimmed blows; measure every level's hero bound against its boss's, then widen the
+        boss's floor or let those blows keep their length at the rim
+  - [ ] Feet that slide under the longer step-in (Anselm's Rosary 0.8 - 1.0 m, the Long Walk 0.7 m; Shen Hui's
+        Mirror Feint): the foot planning under a step-in, with M1.106's skating feet
   - [ ] The open list (tests/integration/reachAudit.mjs `REACH_OPEN`): poses that never reach (Lu Wusheng's draws, the
         Lord's wide arcs, a few short uppercuts and knees), the motion pass's
   - [ ] The wyrm (`b` → the default): its AI bands past its drawn reach (empty-air's `airWatch` / `ai.js`; integ

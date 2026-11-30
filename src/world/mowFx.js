@@ -87,36 +87,45 @@ export class MowFx {
     this.dropped = 0;
     this.arcCut = 0; // blades the drawn arc cut (the tests', the Lab's)
     this._frag = gis(F.shred.glyphs);
-    // the blades: a bucket grid of instance indices on the scorch map's cells (CSR)
+    // the blades: a bucket grid of instance indices on the scorch map's cells (CSR).
+    // skipped when 3D grass blades are lazy/empty (N === 0, ?lazyGrass=1, ADR-317), saving ~2.5 MB + boot work.
     const B = grass.blades, S = scorch.size, N = B.n;
-    // the blade's top has left (255; cleared with the map): also a texture the grass shader reads by its
-    // instance (a blade the sword's arc cut is a stub, exactly the blades it crossed, not a cell's share)
-    const TW = GRASS.arc.tex;
-    this.cut = new Uint8Array(TW * Math.ceil(N / TW));
-    this.cutTex = new THREE.DataTexture(this.cut, TW, this.cut.length / TW, THREE.RedFormat, THREE.UnsignedByteType);
-    this.cutTex.magFilter = this.cutTex.minFilter = THREE.NearestFilter;
-    this.cutTex.generateMipmaps = false;
-    this.cutTex.needsUpdate = true;
-    this._texDirty = false;
     const gu = grass.mesh.material.uniforms;
-    if (gu.uCutTex) {
-      gu.uCutTex.value = this.cutTex;
-      gu.uCutOn.value = 1;
-    }
+    this._texDirty = false;
     this._cutAny = false;
-    const cnt = new Int32Array(S * S + 1);
-    const cellOf = new Int32Array(N);
-    for (let i = 0; i < N; i++) {
-      const c = scorch._idx(B.root[i * 4], B.root[i * 4 + 1]);
-      cellOf[i] = c;
-      if (c >= 0) cnt[c + 1]++;
+    if (N > 0) {
+      // the blade's top has left (255; cleared with the map): also a texture the grass shader reads by its
+      // instance (a blade the sword's arc cut is a stub, exactly the blades it crossed, not a cell's share)
+      const TW = GRASS.arc.tex;
+      this.cut = new Uint8Array(TW * Math.ceil(N / TW));
+      this.cutTex = new THREE.DataTexture(this.cut, TW, this.cut.length / TW, THREE.RedFormat, THREE.UnsignedByteType);
+      this.cutTex.magFilter = this.cutTex.minFilter = THREE.NearestFilter;
+      this.cutTex.generateMipmaps = false;
+      this.cutTex.needsUpdate = true;
+      if (gu.uCutTex) {
+        gu.uCutTex.value = this.cutTex;
+        gu.uCutOn.value = 1;
+      }
+      const cnt = new Int32Array(S * S + 1);
+      const cellOf = new Int32Array(N);
+      for (let i = 0; i < N; i++) {
+        const c = scorch._idx(B.root[i * 4], B.root[i * 4 + 1]);
+        cellOf[i] = c;
+        if (c >= 0) cnt[c + 1]++;
+      }
+      for (let c = 0; c < S * S; c++) cnt[c + 1] += cnt[c];
+      this.start = cnt;
+      this.idx = new Int32Array(N);
+      const fill = Int32Array.from(cnt.subarray(0, S * S));
+      for (let i = 0; i < N; i++) if (cellOf[i] >= 0) this.idx[fill[cellOf[i]]++] = i;
+      this._seen = new Uint32Array(S * S);
+    } else {
+      this.cut = null;
+      this.cutTex = null;
+      this.start = null;
+      this.idx = null;
+      this._seen = null;
     }
-    for (let c = 0; c < S * S; c++) cnt[c + 1] += cnt[c];
-    this.start = cnt;
-    this.idx = new Int32Array(N);
-    const fill = Int32Array.from(cnt.subarray(0, S * S));
-    for (let i = 0; i < N; i++) if (cellOf[i] >= 0) this.idx[fill[cellOf[i]]++] = i;
-    this._seen = new Uint32Array(S * S);
     this._stamp = 0;
     // the batch: one quad per piece, billboarded as the blades are
     const quad = new THREE.BufferGeometry();
@@ -140,6 +149,11 @@ export class MowFx {
     this.aT = new THREE.InstancedBufferAttribute(new Float32Array(MI), 1).setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('aT', this.aT);
     geo.setAttribute('aK', this.aK);
+    this._rP = { start: 0, count: 0 };
+    this._rS = { start: 0, count: 0 };
+    this._rC = { start: 0, count: 0 };
+    this._rK = { start: 0, count: 0 };
+    this._rT = { start: 0, count: 0 };
     geo.instanceCount = 0;
     this.geo = geo;
     const U = game.U;
@@ -214,6 +228,13 @@ export class MowFx {
     });
     this.mesh = new THREE.Mesh(geo, mat);
     this.mesh.frustumCulled = false;
+    // keep on layer 1 until rendered once so WebGL2 compiles the program on frame 1 instead of
+    // stalling on the first sword cut through grass (ADR-317)
+    this._drawn = false;
+    this.mesh.onAfterRender = () => {
+      this._drawn = true;
+      delete this.mesh.onAfterRender;
+    };
     this.mesh.name = 'grassTops';
     this._fling = { on: false, ux: 0, uz: 0, k: 1 };
     // the grass spray (round 5, `?grassSpray=`): letters thrown off what the arc cuts; c cuts a bolder line
@@ -321,6 +342,12 @@ export class MowFx {
           k -= 1;
           made++;
           this._tuftChip(x, z, n * C.cell[1] * 0.9, rnd() < 0.75 ? this._tipG[Math.floor(rnd() * 3)] : this._digG[Math.floor(rnd() * 4)], ux, uz);
+        }
+        // when 3D grass blades were lazily skipped (?lazyGrass=1, ADR-317), still throw code/spray chips off shorn tufts
+        if (!this.idx) {
+          const th = Math.max(0.25, n * C.cell[1]);
+          if (this.spray) this.spray.cut(x, th, z, ux, uz);
+          else if (this.chips) this._chipAt(x, z, th, ux, uz, this._digG[Math.floor(rnd() * 4)], fract(hr * 13.7), 0);
         }
       }
     }
@@ -436,7 +463,7 @@ export class MowFx {
    * no swing gives one); `out`: a blow that tears the grass out (thrown harder, from the root).
    */
   cells(list, n, cx, cz) {
-    if (!n || this.look === 'r1') return;
+    if (!n || this.look === 'r1' || !this.idx) return;
     const sc = this.sc, S = sc.size, B = this.grass.blades, G = GRASS.blade, BA = G.bare;
     const visible = Math.min(B.n, this.grass.mesh.geometry.instanceCount);
     const stamp = ++this._stamp;
@@ -501,9 +528,14 @@ export class MowFx {
    * lie a moment and thin away. A phone throws more a blade (GRASS.spray.lowQ).
    */
   _chip(i, x, z, ux, uz) {
-    const T = this.chips, S = GRASS.spray, B = this.grass.blades, q = this._q();
+    const B = this.grass.blades;
+    this._chipAt(x, z, B.root[i * 4 + 2], ux, uz, B.data[i * 4], B.data[i * 4 + 2], B.data[i * 4 + 1]);
+  }
+
+  _chipAt(x, z, h, ux, uz, glyph, colv, tilt) {
+    const T = this.chips, S = GRASS.spray, q = this._q();
     this._chipAcc += T.per * Math.pow(1 / Math.max(0.4, q), S.lowQ);
-    const h = B.root[i * 4 + 2], G = GRASS.blade;
+    const G = GRASS.blade;
     while (this._chipAcc >= 1) {
       this._chipAcc -= 1;
       const j = this._slot();
@@ -531,15 +563,15 @@ export class MowFx {
       this.grav[j] = S.gravity;
       this.lit0[j] = T.lit[0];
       this.lit1[j] = T.lit[1];
-      this.glyph[j] = this._code ? this._codeGlyph() : B.data[i * 4];
+      this.glyph[j] = this._code ? this._codeGlyph() : glyph;
       this.code[j] = this._code ? 1 : 0;
       this.flipT[j] = R((this._cc.flip0 ?? this._cc.flip)[0], (this._cc.flip0 ?? this._cc.flip)[1]);
-      this.colv[j] = B.data[i * 4 + 2];
+      this.colv[j] = colv;
       this.fade[j] = 0;
       this.age[j] = 0;
       this.born[j] = this.game.time ?? 0;
       // (a code glyph stays near upright, as the rain's do: it flickers rather than tumbles)
-      this.rot[j] = this.rot0[j] = this._code ? R(-0.15, 0.15) : B.data[i * 4 + 1] + R(-0.5, 0.5);
+      this.rot[j] = this.rot0[j] = this._code ? R(-0.15, 0.15) : tilt + R(-0.5, 0.5);
       this.y0[j] = this.py[j];
       this.lieRot[j] = (rnd() < 0.5 ? -1 : 1) * (Math.PI * 0.5 + R(-0.6, 0.6));
       const fl = R(S.fling[0], S.fling[1]), side = R(-1, 1) * S.side;
@@ -630,7 +662,7 @@ export class MowFx {
     this.n = 0;
     this.geo.instanceCount = 0;
     this.spray?.clear();
-    if (this._cutAny) {
+    if (this._cutAny && this.cut) {
       this.cut.fill(0);
       this._texDirty = true;
     }
@@ -682,30 +714,32 @@ export class MowFx {
     f.ux = f.on ? ex / el : 0;
     f.uz = f.on ? ez / el : 0;
     f.k = 1;
-    const visible = Math.min(B.n, this.grass.mesh.geometry.instanceCount);
-    const i0 = Math.max(0, Math.floor((Math.min(ax, bx) - hw - this.sc.min) / cs)), i1 = Math.min(S - 1, Math.floor((Math.max(ax, bx) + hw - this.sc.min) / cs));
-    const j0 = Math.max(0, Math.floor((Math.min(az, bz) - hw - this.sc.min) / cs)), j1 = Math.min(S - 1, Math.floor((Math.max(az, bz) + hw - this.sc.min) / cs));
     let n = 0;
-    const cap = Math.round(GRASS.fly.perTear * this._q());
-    for (let j = j0; j <= j1; j++) {
-      for (let i = i0; i <= i1; i++) {
-        const c = j * S + i;
-        for (let p = this.start[c], e = this.start[c + 1]; p < e; p++) {
-          const k = this.idx[p];
-          if (this.cut[k] || k >= visible || B.data[k * 4 + 3] > 0.5) continue;
-          const x = B.root[k * 4], z = B.root[k * 4 + 1];
-          const t = l2 > 1e-9 ? Math.min(1, Math.max(0, ((x - ax) * ex + (z - az) * ez) / l2)) : 0;
-          const dx = ax + ex * t - x, dz = az + ez * t - z;
-          if (dx * dx + dz * dz > hw * hw) continue;
-          this.cut[k] = 255;
-          this._cutAny = true;
-          this._texDirty = true;
-          if (this.sc.burnAt(x, z) > 0.55) continue;
-          if (this.spray) this.spray.cut(x, B.root[k * 4 + 2], z, f.ux, f.uz);
-          else if (this.chips) this._chip(k, x, z, f.ux, f.uz);
-          const r2 = fract(B.root[k * 4 + 3] * 7.31);
-          const stubK = r2 < G.low ? 0.04 : G.stub + G.jitter * (r2 - 0.5) * 2;
-          if (n++ < cap) this._spawn(k, x, z, G.ink[0] + (G.ink[1] - G.ink[0]) * stubK, ax, az, 0);
+    if (this.idx && B.n > 0) {
+      const visible = Math.min(B.n, this.grass.mesh.geometry.instanceCount);
+      const i0 = Math.max(0, Math.floor((Math.min(ax, bx) - hw - this.sc.min) / cs)), i1 = Math.min(S - 1, Math.floor((Math.max(ax, bx) + hw - this.sc.min) / cs));
+      const j0 = Math.max(0, Math.floor((Math.min(az, bz) - hw - this.sc.min) / cs)), j1 = Math.min(S - 1, Math.floor((Math.max(az, bz) + hw - this.sc.min) / cs));
+      const cap = Math.round(GRASS.fly.perTear * this._q());
+      for (let j = j0; j <= j1; j++) {
+        for (let i = i0; i <= i1; i++) {
+          const c = j * S + i;
+          for (let p = this.start[c], e = this.start[c + 1]; p < e; p++) {
+            const k = this.idx[p];
+            if (this.cut[k] || k >= visible || B.data[k * 4 + 3] > 0.5) continue;
+            const x = B.root[k * 4], z = B.root[k * 4 + 1];
+            const t = l2 > 1e-9 ? Math.min(1, Math.max(0, ((x - ax) * ex + (z - az) * ez) / l2)) : 0;
+            const dx = ax + ex * t - x, dz = az + ez * t - z;
+            if (dx * dx + dz * dz > hw * hw) continue;
+            this.cut[k] = 255;
+            this._cutAny = true;
+            this._texDirty = true;
+            if (this.sc.burnAt(x, z) > 0.55) continue;
+            if (this.spray) this.spray.cut(x, B.root[k * 4 + 2], z, f.ux, f.uz);
+            else if (this.chips) this._chip(k, x, z, f.ux, f.uz);
+            const r2 = fract(B.root[k * 4 + 3] * 7.31);
+            const stubK = r2 < G.low ? 0.04 : G.stub + G.jitter * (r2 - 0.5) * 2;
+            if (n++ < cap) this._spawn(k, x, z, G.ink[0] + (G.ink[1] - G.ink[0]) * stubK, ax, az, 0);
+          }
         }
       }
     }
@@ -720,7 +754,7 @@ export class MowFx {
   }
 
   update(dt) {
-    if (this._texDirty) {
+    if (this._texDirty && this.cutTex) {
       this.cutTex.needsUpdate = true;
       this._texDirty = false;
     }
@@ -814,14 +848,14 @@ export class MowFx {
     const tr = this.chips?.trail | 0;
     const ni = tr > 0 ? this._trails(n, tr) : n;
     this.geo.instanceCount = ni;
+    // skip empty draw after first compile/render without hiding child `this.tufts` (layers are not inherited in three.js)
+    this.mesh.layers.mask = ni > 0 || !this._drawn ? 1 : 0;
     if (ni) {
-      this._up(this.aP, ni);
-      this._up(this.aS, ni);
-      this._up(this.aC, ni);
-      this._up(this.aK, ni);
-      this.aT.clearUpdateRanges();
-      this.aT.addUpdateRange(0, ni);
-      this.aT.needsUpdate = true;
+      this._up(this.aP, this._rP, ni);
+      this._up(this.aS, this._rS, ni);
+      this._up(this.aC, this._rC, ni);
+      this._up(this.aK, this._rK, ni);
+      this._up(this.aT, this._rT, ni);
     }
   }
 
@@ -868,9 +902,14 @@ export class MowFx {
     return w;
   }
 
-  _up(a, n) {
-    a.clearUpdateRanges();
-    a.addUpdateRange(0, n * 4);
+  _up(a, r, n) {
+    r.start = 0;
+    r.count = n * a.itemSize;
+    const R = a.updateRanges;
+    if (R.length !== 1 || R[0] !== r) {
+      R.length = 0;
+      R.push(r);
+    }
     a.needsUpdate = true;
   }
 

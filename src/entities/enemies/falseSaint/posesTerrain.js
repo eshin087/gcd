@@ -70,7 +70,7 @@ export const FRAGS = Object.freeze({
     rF: [-0.1, 0.32, 0.78], rK: [-0.2, 0.2, 1], lF: [0.16, ANK, -0.1], lFy: 0.4, lK: [0.4, 0, 0.9], flat: 1,
   }),
   // (the arm raised straight at the ladle's chain / the press's ram, the left hand bracing under the gun arm, the
-  // feet set; the shot kicks the arm up and the shoulders back: one shot, at the recoil: ADR-314)
+  // feet set; the shot kicks the arm up and the shoulders back: one shot, at the recoil: ADR-320)
   trAim: Object.freeze({
     bY: -0.18, pitch: -0.04, yaw: 0.08, spY: 0.04, hdX: -0.18, hdY: 0.02,
     rH: [0.06, 0.3, 0.46], rP: [-0.9, -0.2, -0.2], sw: [0, 0.6], lH: [-0.12, 0.08, 0.36], lP: [0.9, -0.45, -0.1],
