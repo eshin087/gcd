@@ -3275,7 +3275,19 @@ postRender()               // main.js calls it right after the frame is drawn (s
 open: boolean
 showroom()                 // look-dev preset: fight on, AI off, god mode, hero 7 m in front, camera close
 modelView(opts | null)     // model viewer (below)
+find(query)                // the search (labFind.js): filters every section, returns the first match's label ('' = all back)
+share(name?)               // copies the link that plays ability `name` (default: the selected one); returns the URL
 ```
+**Find, pins, recents, share links** (ADR-lab-find, `dev/labFind.js`): a search box tops the Lab and the
+Training panel (`/` jumps into it, Enter presses / plays the first match, Esc clears). Every word must
+be in a button's text, tooltip, row label or section title (Training: a situation's name, category,
+description or move). Keys typed in a box stop there (`keepKeys`, `isTyping`): the game and the panels'
+keys never see them. A right click on a Lab button pins it to the `★` strip; the last six pressed fill
+the `recent` strip (both in `gcd.lab.v1`, found again by section + tooltip). **`?show=<situation id>`**
+(`move-<ability>` for a boss move; `&answer=`, `&speed=`, the page's other switches kept) plays that
+Training situation looped on load with both panels shut, its banner saying F4 / F1; the Lab's
+ABILITIES `share` and the Training bar's `SHARE` copy such a link (on a dev host the live site's
+address, `LIVE_ORIGIN`). Not in the store build (no Lab there).
 **Floating toggle** (`.lab-badge.lab-toggle`, bottom centre: the boss's rows hold the top centre): shown whenever
 the Lab exists in the page (`?lab`, or opened once) or a Lab cheat is active; a tap / click opens or
 closes the panel (phones have no F1). Closed it reads `LAB` (+ `· god · x0.25 …` while cheats run),

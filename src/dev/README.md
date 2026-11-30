@@ -19,6 +19,13 @@ status line instead of throwing.
 - While the panel is closed, an ember badge at the top centre (`LAB · god · x0.25`) reminds you
   of active cheats (god mode, infinite flasks, attack speed, the cut's fan look, the shudder off,
   time scale, loop, AI off). Click it to reopen.
+- **Find** (ADR-lab-find, `labFind.js`): the box under the status line filters every section (each word in a
+  button's text, tooltip, row label or section title). `/` jumps into it, Enter presses the first match (ringed in
+  ember), Esc clears, a second Esc leaves. **−** / **+** close / open every section. Right click a button to pin it
+  to the **★** strip (again to unpin); the last six pressed show as **recent**.
+- **Share a move:** select an ability, then ABILITIES → **share**: a link (`?level=<id>&show=move-<name>&answer=...`)
+  is copied and shown below. Opened, it plays that move looped (the Training runner, panels shut). Training's
+  **SHARE** does the same for any situation. Made on localhost the link points at the live site.
 - Section collapse state, the hitbox toggle and the loop period persist in `localStorage`
   (`gcd.lab.v1`). Storage is optional, so private mode works.
 

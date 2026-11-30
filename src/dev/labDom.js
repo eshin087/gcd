@@ -79,6 +79,7 @@ export function slider(parent, { min, max, step, value }, onInput) {
 /** Collapsible section: returns { sec, body }. `onToggle(key, collapsed)` persists the choice. */
 export function section(parent, key, title, collapsed, onToggle) {
   const sec = el('div', 'lab-sec', null, parent);
+  if (sec.dataset) sec.dataset.key = key;
   const head = el('div', 'lab-sec-h', null, sec);
   el('span', '', title, head);
   const caret = el('span', 'lab-caret', null, head);
@@ -88,6 +89,7 @@ export function section(parent, key, title, collapsed, onToggle) {
     caret.textContent = c ? '+' : '-';
   };
   set(!!collapsed);
+  sec._labSet = set; // (the search's open all / close all)
   head.addEventListener('click', () => {
     const c = !sec.classList.contains('closed');
     set(c);
