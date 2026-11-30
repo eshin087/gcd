@@ -64,7 +64,7 @@ npm test         # headless integration sims (real game modules, mocked DOM/WebG
 npm run perf     # what a frame costs on THIS machine's GPU: draw calls / triangles by pass, GPU ms at 1080p and the phone's size,
                  # script ms by module (--all, --levels ash,city, --4k, --save a baseline, --check; ADR-206)
 npm run build    # single-file dist/index.html (what Vercel serves)
-npm run build:store  # the build that is sold: no Lab, no ?tech=, no console aids (STORE_BUILD; ADR-308)
+npm run build:store  # the build that is sold: no Lab, no ?tech=, no console aids (STORE_BUILD; ADR-310)
 npm run hero-parts  # regenerate src/entities/player/heroParts.js (needs Blender 4.2+; ADR-037)
 ```
 Levels: `?level=ash` loads the Ashfall Courtyard, `?level=starless` the Obsidian Throne, `?level=ring` the Skybreak Ring, `?level=fox` the Foxfire Terrace, `?level=grove` the Windless Grove (`?tech=draw`: One Breath without the kill), `?level=code` the Hall of Falling Script (`?tech=lean`: the Long Second without the kill), `?level=city` Halcyon Plaza, `?level=veil` the Veiled Crossing, `?level=foundry` the Last Foundry (default:
@@ -169,7 +169,7 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   `life` suite walks the level registry.
 - **Combat must be readable.** Every enemy attack declares a tell type (`normal` / `blue` parry /
   `red` perfect-dodge) and a windup long enough to react to. See `docs/COMBAT.md`.
-- **The site's page has a policy (ADR-308).** The built page carries a Content-Security-Policy
+- **The site's page has a policy (ADR-310).** The built page carries a Content-Security-Policy
   (`scripts/page.mjs`): it runs only the scripts it was built with, talks only to its own site and loads
   fonts only from Google Fonts. So: no inline handler in `index.html` (`onclick="..."`; set it from a
   script), no `eval` / `new Function`, and a new outside host (a CDN, an API) is added to `POLICY` there.

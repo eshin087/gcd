@@ -1,4 +1,4 @@
-// What kind of build this is (ADR-308).
+// What kind of build this is (ADR-310).
 //
 // STORE_BUILD is true only in the build that is sold: `npm run build:store` (scripts/build.mjs --store,
 // or GCD_STORE=1) sets __GCD_STORE__ and swaps the Lab for its stand-in (dev/labStub.js). That build has

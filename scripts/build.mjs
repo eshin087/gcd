@@ -1,5 +1,5 @@
 // Bundles the game into ONE self-contained HTML file (dist/index.html) that runs by double-click.
-// The page carries its Content-Security-Policy and a copyright notice (scripts/page.mjs, ADR-308), the
+// The page carries its Content-Security-Policy and a copyright notice (scripts/page.mjs, ADR-310), the
 // bundle opens with the site lock (scripts/sitelock.mjs: a copy on another website does not start), and
 // the licences of what it is built with are published beside it (dist/LICENSE.txt,
 // dist/THIRD-PARTY-NOTICES.txt).

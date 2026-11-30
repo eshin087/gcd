@@ -4,8 +4,8 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change).
 
 ## [Unreleased]
-One hundred and sixty-three pieces of work since 0.4.0:
-- **The site is locked down, and the build carries its notices** (2026-11-29, ADR-308). *Changed, after a security
+One hundred and sixty-four pieces of work since 0.4.0:
+- **The site is locked down, and the build carries its notices** (2026-11-29, ADR-310). *Changed, after a security
   review of the project:* the live site now answers with security headers (`vercel.json`): no other site may show the
   game in a frame or read its files from a page, the browser does not guess file types, and the camera, microphone,
   location and payment features are off for the page. The built page carries a Content-Security-Policy

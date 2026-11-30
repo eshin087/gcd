@@ -19,7 +19,7 @@ concurrency:
 # The jobs only read the code: their token gets no write access to the repo, and a checkout does not
 # leave it behind for the steps after it (persist-credentials: false; `npm ci` runs packages' own install
 # scripts). The actions are pinned to a commit, not a tag that can be moved: to update one, look up the
-# new release's commit (gh api repos/actions/checkout/git/ref/tags/<tag>) and change both (ADR-308).
+# new release's commit (gh api repos/actions/checkout/git/ref/tags/<tag>) and change both (ADR-310).
 permissions:
   contents: read
 
@@ -79,7 +79,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      # the build that is sold (no Lab, no cheats): built here so the switch cannot rot (ADR-308)
+      # the build that is sold (no Lab, no cheats): built here so the switch cannot rot (ADR-310)
       - run: npm run build:store
 
   # The required check. Green when every share and the build passed, or when the PR is docs only.

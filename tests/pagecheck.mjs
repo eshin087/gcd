@@ -1,4 +1,4 @@
-// The release page and the site's headers (ADR-308). scripts/page.mjs puts dist/index.html together
+// The release page and the site's headers (ADR-310). scripts/page.mjs puts dist/index.html together
 // with its Content-Security-Policy (every inline script allowed by its hash) and its copyright notice;
 // vercel.json sends the response headers. This holds both to what they promise, without building:
 // the real index.html and style.css, a stand-in for the bundle. `node tests/pagecheck.mjs .`

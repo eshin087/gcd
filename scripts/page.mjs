@@ -1,7 +1,7 @@
 // The release page (dist/index.html): how scripts/build.mjs puts it together, and the
 // Content-Security-Policy it carries. Pure functions, no file access: tests/pagecheck.mjs calls them too.
 //
-// THE POLICY (ADR-308). The page runs only the scripts it was built with: every inline script is named
+// THE POLICY (ADR-310). The page runs only the scripts it was built with: every inline script is named
 // by its SHA-256, so a script that gets into the page later does not run, and there is no eval. It talks
 // only to the site it came from, and loads its fonts only from Google Fonts. It is a <meta> in the page,
 // because the hashes are known only once the bundle is built. Who may put the page in a frame

@@ -1,4 +1,4 @@
-// The site lock (ADR-308): the built game runs on the owner's sites only. A copy of dist/index.html put
+// The site lock (ADR-310): the built game runs on the owner's sites only. A copy of dist/index.html put
 // on another website shows one line that points to the real site, and the game does not start.
 //
 // What it stops: the common theft of a browser game, a portal that copies the built file and hosts it

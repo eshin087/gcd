@@ -9346,7 +9346,7 @@ than one of his letters at the game camera (0.115 m), so no fold could print the
 - For captures: "gameplay scale" is the 36 m camera (24 - 54) at 1440p, where he is about 16 letters tall. The first
   two rounds' sheets were shot at 14 m, the phone's closest zoom and the pass's transition look; the owner was told.
 
-## ADR-308 — The site's headers, the release page's policy and the build's notices (2026-11-29)
+## ADR-310 — The site's headers, the release page's policy and the build's notices (2026-11-29)
 
 - **Context:** the owner plans to sell the game and asked for a security review. The game's own code held up (no
   dynamic HTML, no `eval`, stored values checked on read, no secret in the repository or its history), but the site

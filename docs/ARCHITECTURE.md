@@ -6772,7 +6772,7 @@ under the minimap (no panel; none on the record screen).
 (an eligible won fight; after a rush's last fight, the rush's record too). A future uploader subscribes to
 it, or drains `records.recent()` at boot; neither changes what is stored.
 
-## The release page and the site's headers (2026-11-29, ADR-308)
+## The release page and the site's headers (2026-11-29, ADR-310)
 
 - `scripts/build.mjs` writes `dist/`: `index.html` (one file: the stylesheet and the minified bundle inside it),
   `assets/`, `LICENSE.txt` and `THIRD-PARTY-NOTICES.txt`. `scripts/page.mjs` puts the page together (pure

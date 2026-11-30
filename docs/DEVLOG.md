@@ -5,7 +5,7 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
-## 2026-11-29 — A security review: the site's headers, the page's policy, the build's notices (ADR-308)
+## 2026-11-29 — A security review: the site's headers, the page's policy, the build's notices (ADR-310)
 
 **Owner:** a security review of the game before it is sold, a PR for what it finds, and what protects the code.
 **Reviewed:** the game's code (no `innerHTML` with dynamic text, no `eval`, every stored value checked when read,
