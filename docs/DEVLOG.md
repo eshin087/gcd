@@ -25,7 +25,16 @@ hand out, home by 0.3 s. No rule moved: windows, `parryDur`, the riposte cancel,
 camera reads as dropping); every part easing out at once (hips, chest, hand and point all peaked on one frame); a's
 return eased to 0.38 s (cut by the idle clip's blend: a hitch, 23 → 4 → 15 cm a frame). Stopped after three loops
 on the knock's speed (the animate-move skill): a's return (~25 cm a frame at the point) is faster than its knock (14).
-**Test:** `duel.mjs . parrymove`.
+**Test:** `duel.mjs . parrymove` (a and b: 10 of 10 blows parried with the blades within 0.2 m, today 8; the largest
+sword-hand step round the contact 19 cm, today 75). **Films** (plum thrust, perfect parry, crane, each against main):
+the worst one-frame jump 60 → 15 - 18 cm; on the crane cut the hand at the contact sits 0.21 m ahead of the chest
+(today 0.08). On the plum thrust his hilt is beside gcd, so the contact stays beside him under every option.
+**Blind watcher** (three fresh agents, the plum-thrust sheets, no names): today's was tagged "pops at the join" at
+the contact (0.48 - 0.50 s); a's and b's were not (their one red bar, 0.92 s, is the parry → idle join that today's
+has too). a read as "a guard or parry reaction, not an attack", contact at 0.50 s (right). All three found the
+knock hard to see in this staging (the boss stands over gcd, the flash covers #7 - #9; a's knock "lasts about 3
+frames"), read the pelvis drifting back (the pushback slide), and two read the return to the upright guard after
+the parry (0.7 - 1.05 s, today's too: `locoGuard`) as a sweep of his own.
 **Next:** the owner's pick; the pushback slide is the next thing if the knock still reads as backing off (gameplay).
 
 ---
