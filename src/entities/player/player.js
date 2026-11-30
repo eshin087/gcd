@@ -935,7 +935,8 @@ export class Player {
     this.lean.on = false;
     this.hitReact.restore(); // (CONTACT: last frame's drawn reaction off his joints)
     // (the flurry runs on real time while the world is held: so do his pose and his cloth)
-    this.anim.update(this.state === 'flurry' ? this.flurry.animDt : dt);
+    const visual = g.visualStep !== false;
+    this.anim.update(this.state === 'flurry' ? this.flurry.animDt : dt, false, visual);
     this.lean.on = true;
     this.object3d.updateMatrixWorld(true);
     this._combat();
@@ -944,7 +945,7 @@ export class Player {
       this.lean.on = false;
       this.hitReact.apply(dt);
       this.lean.on = true;
-      this.object3d.updateMatrixWorld(true);
+      if (visual) this.object3d.updateMatrixWorld(true);
     }
     this._updateFx(dt);
     this._updateMaterials(dt);

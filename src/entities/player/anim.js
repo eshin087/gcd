@@ -3585,7 +3585,7 @@ export class HeroAnimator {
     }
   }
 
-  update(dt) {
+  update(dt, updateWorld = true, visual = true) {
     const pl = this.player;
     this.frameDt = dt;
     this.time += dt;
@@ -3741,10 +3741,16 @@ export class HeroAnimator {
     }
     gripNudge(this.cur, this.player?.guardNudge); // (CONTACT: a guard nudged onto the blow it meets)
     this.apply(this.cur);
-    this._coat(dt);
-    this._hair(dt);
-    this._streamers(dt);
-    this.rig.root.updateMatrixWorld(true);
+    if (visual) {
+      const vdt = this._visDt > 0 ? Math.min(0.1, dt + this._visDt) : dt;
+      this._visDt = 0;
+      this._coat(vdt);
+      this._hair(vdt);
+      this._streamers(vdt);
+    } else {
+      this._visDt = (this._visDt || 0) + dt;
+    }
+    if (updateWorld) this.rig.root.updateMatrixWorld(true);
   }
 
   /** The look of the attack starting now: its `anim` or one of its `variants` (combat.js), at

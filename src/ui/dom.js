@@ -104,12 +104,32 @@ export function fillNumberText(target, text) {
   }
 }
 
-/** Restart a one-shot CSS animation class (forces one reflow; only used on rare events). */
+const FLASH_RAF = new WeakMap();
+
+/** Restart a one-shot CSS animation class without forcing a synchronous layout reflow (ADR-317). */
 export function flashClass(node, cls = 'flash') {
-  if (!node) return;
+  if (!node?.classList) return;
+  let pending = FLASH_RAF.get(node);
+  const hadPending = !!pending?.has(cls);
+  if (hadPending) {
+    globalThis.cancelAnimationFrame?.(pending.get(cls));
+    pending.delete(cls);
+  }
+  if (!hadPending && !node.classList.contains(cls)) {
+    node.classList.add(cls);
+    return;
+  }
   node.classList.remove(cls);
-  void node.offsetWidth;
-  node.classList.add(cls);
+  if (typeof globalThis.requestAnimationFrame === 'function') {
+    if (!pending) FLASH_RAF.set(node, (pending = new Map()));
+    const id = globalThis.requestAnimationFrame(() => {
+      pending.delete(cls);
+      node.classList.add(cls);
+    });
+    pending.set(cls, id);
+  } else {
+    node.classList.add(cls);
+  }
 }
 
 /** A HUD button that never keeps focus (Space/Enter must stay game keys). */

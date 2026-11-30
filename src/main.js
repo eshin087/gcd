@@ -133,6 +133,7 @@ async function boot() {
     time: 0,
     realTime: 0,
     timeScale: 1,
+    visualStep: true, // true on the final sim step of a frame (intermediate catch-up steps skip visual-only work; ADR-305)
     debugTimeScale: 1, // Lab-only multiplier on game time
     hitstopTimer: 0,
     hitstopScale: 1,
@@ -234,6 +235,7 @@ async function boot() {
   const ndc = new THREE.Vector2();
   const focus = new THREE.Vector3();
   const tmp = new THREE.Vector3();
+  const tmp2 = new THREE.Vector3();
   const camFwd = new THREE.Vector3();
   const lock = new THREE.Vector3();
 
@@ -317,14 +319,14 @@ async function boot() {
     tmp.copy(game.player.position);
     tmp.y += 1.0;
     camera.getWorldDirection(camFwd);
-    const depth = tmp.clone().sub(camera.position).dot(camFwd);
+    const depth = tmp2.subVectors(tmp, camera.position).dot(camFwd);
     tmp.project(camera);
     U.uPlayerScreen.value.set(tmp.x * 0.5 + 0.5, tmp.y * 0.5 + 0.5, depth, 0);
     // ... and the boss's root (the wyrm's letter grid travels with it)
     const bp = game.dragon?.position;
     if (bp && Number.isFinite(bp.x + bp.y + bp.z)) {
       tmp.copy(bp);
-      const bd = tmp.clone().sub(camera.position).dot(camFwd);
+      const bd = tmp2.subVectors(tmp, camera.position).dot(camFwd);
       tmp.project(camera);
       if (Number.isFinite(tmp.x + tmp.y)) U.uBossScreen.value.set(tmp.x * 0.5 + 0.5, tmp.y * 0.5 + 0.5, bd, 1);
     } else U.uBossScreen.value.w = 0;
@@ -457,7 +459,8 @@ async function boot() {
   // then the frame presents once.
   let lightsAt = null; // where the light pool looked last frame (the view override's focus, if any)
   let worldDt = 0, worldFxDt = 0, worldRealDt = 0; // the time the world has yet to live (simulateWorld)
-  const simulate = (stepDt) => {
+  const simulate = (stepDt, stepIdx = 0, stepCount = 1) => {
+    game.visualStep = stepIdx >= stepCount - 1;
     let scale = game.timeScale;
     let fxScale = scale;
     if (game.hitstopTimer > 0) {

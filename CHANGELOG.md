@@ -4,7 +4,17 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change).
 
 ## [Unreleased]
-One hundred and seventy-one pieces of work since 0.4.0:
+One hundred and seventy-two pieces of work since 0.4.0:
+- **Lower CPU cost, memory footprint and mid-fight spikes** (2026-11-29, ADR-317). *Changed:* particle, fire-field,
+  shed-digit and cut-grass batches upload only live instances via reused update ranges and skip empty draws once compiled;
+  redundant rig `updateMatrixWorld` traversals, unchanged `rigidBatch` bone texture uploads, and idle `groundFx`
+  destructible scans (`Destructibles.stateVersion`) are skipped; the seen-through render target (`seenRT`) allocates
+  lazily and `?lazyGrass=1` (default off; Lab WORLD toggle) opts into lazy 3D grass (~10.5 MB saved when enabled);
+  `pipeline.setSize()` caches glyph atlases across dynamic resolution changes; `dom.js` `flashClass()` restarts classes
+  without forced layout reflow; `Colliders` uses a bitwise-equivalent 2D spatial grid; `aftermath.js`, `litter.js`, and
+  `lights.js` trim per-frame work and allocations; and multi-step catch-up frames defer purely secondary cloth, hair,
+  whisker and membrane work to the rendered step while material timers still tick every step. Zero visual or gameplay
+  change.
 - **A dense bamboo grove Lu Wusheng's blows cut down, and no one-shot** (2026-11-29, ADR-316; the owner tried it on local builds).
   *Changed:* a draw you fail to parry or roll is his heaviest blow, 75 of your 160 health and a knockdown, not a kill
   (the owner: "remove the 1 shot attacks from this boss as its not fun"; the kill stays behind the Lab's `Lethal draw`
@@ -29,7 +39,6 @@ One hundred and seventy-one pieces of work since 0.4.0:
   cost budget is lighter in triangles (-41 %), shadow triangles (-53 %), colliders (-84 %) and memory (-33 %), with
   7 % more breakable pieces (bundles). A phase 3 draw felling 74 bundles keeps every frame under 9 ms; the first draw
   of a fight has one slow frame (17.5 ms before).
-
 - **The parry knocks the blade away** (2026-11-30, ADR-307; the owner: "it should look like its knocking the sword
   away not retreating", and their pick the same day: `b`). *Changed:* gcd meets the boss's blade out in front, on the
   front of his blade (the parry before laid gcd's steel on its far half, already past him, and pulled his sword hand
