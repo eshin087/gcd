@@ -1,5 +1,6 @@
 import { el, setText, setClass, button } from './labDom.js';
 import { CATEGORIES, ANSWERS } from './training.js';
+import { isTyping, keepKeys, situationHits, shareUrl, copyText, isLocalHost } from './labFind.js';
 
 // The Training panel (ADR-099): a fighting game's training menu over the game. Every situation of
 // training.js for the boss loaded, by category; one click runs it (the runner plays the hero's side),
@@ -48,6 +49,14 @@ const CSS = `
 .trn-tell.red { background: #ff4a3a; }
 .trn-desc { padding: 7px 10px; border-top: 1px solid rgba(110, 230, 255, 0.2); color: #b9c8d6; min-height: 44px; background: rgba(0, 0, 0, 0.25); }
 .trn-desc b { color: #8ff0ff; font-weight: 700; }
+.trn-find { display: flex; gap: 4px; padding: 6px 8px; border-bottom: 1px solid rgba(110, 230, 255, 0.15); }
+.trn-q, .trn-link { flex: 1; min-width: 0; padding: 3px 6px; border: 1px solid rgba(110, 230, 255, 0.3); background: rgba(0, 0, 0, 0.35); color: #e8fbff;
+  font: inherit; font-size: 11px; border-radius: 2px; outline: none; user-select: text; -webkit-user-select: text; }
+.trn-q:focus { border-color: #8ff0ff; box-shadow: 0 0 6px rgba(110, 230, 255, 0.35); }
+.trn-link { display: block; width: 100%; margin-top: 5px; font-size: 10px; color: #ffd27a; }
+.trn-none { padding: 10px; color: #7f93a8; }
+.trn-row.hide, .trn-cat.hide, .trn-link.hide, .trn-none.hide { display: none; }
+.trn-banner .h { display: block; margin-top: 4px; font-size: 9px; color: #7f93a8; letter-spacing: 0.2em; }
 .trn-banner { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); z-index: 39; pointer-events: none; text-align: center;
   font: 800 13px/1.2 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.28em; color: #e8fbff; opacity: 0; transition: opacity 0.2s; }
 .trn-banner.on { opacity: 1; }
@@ -103,6 +112,8 @@ export class TrainingPanel {
     this.rows = [];
     this.shut = new Set();
     this.results = new Map(); // id → ok
+    this.query = ''; // the search (labFind.js situationHits)
+    this.watching = false; // a shared link (?show=) is playing: the banner says how to open the menu
     this.T.onChange = () => this.refresh();
     this._onKey = (e) => {
       try {
@@ -140,6 +151,7 @@ export class TrainingPanel {
       this.bK = el('span', 'k', '', this.banner);
       this.bT = el('span', 't', '', this.banner);
       this.bR = el('span', 'r', '', this.banner);
+      this.bH = el('span', 'h', '', this.banner);
       this.pill = el('button', 'trn-open trn-hidden', 'TRAINING', host);
       this.pill.addEventListener('click', () => this.setOpen(true));
       const root = el('div', 'trn-root trn-hidden', null, host);
@@ -164,6 +176,29 @@ export class TrainingPanel {
         this.refresh();
       });
       this.loopBtn.title = 'replay the situation again and again';
+      this._btn(bar, 'SHARE', () => this.share()).title = 'copy a link that plays the selected situation (looped, this answer, this speed)';
+      // the search
+      const fd = el('div', 'trn-find', null, null);
+      root.insertBefore(fd, bar);
+      this.q = keepKeys(el('input', 'trn-q', null, fd));
+      this.q.type = 'search';
+      this.q.placeholder = 'find a situation or a move…  ( / )';
+      this.q.spellcheck = false;
+      this.q.autocomplete = 'off';
+      this.q.addEventListener('input', () => this.find(this.q.value));
+      this.q.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault?.();
+          this._play();
+        } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault?.();
+          this._move(e.key === 'ArrowDown' ? 1 : -1);
+        } else if (e.key === 'Escape') {
+          e.preventDefault?.();
+          if (this.q.value) this.find('');
+          else this.q.blur?.();
+        }
+      });
       // speed
       const sp = el('div', 'trn-bar', null, root);
       el('span', 'trn-lbl', 'SPEED', sp);
@@ -195,6 +230,10 @@ export class TrainingPanel {
 
       this.list = el('div', 'trn-list', null, root);
       this.desc = el('div', 'trn-desc', '', root);
+      this.descBody = el('div', '', null, this.desc);
+      this.link = keepKeys(el('input', 'trn-link hide', null, this.desc));
+      this.link.readOnly = true;
+      this.link.addEventListener('focus', () => this.link.select?.());
     } catch (err) {
       console.error('[training] panel build failed', err);
       this.root?.remove?.();
@@ -212,6 +251,7 @@ export class TrainingPanel {
     this.items = L;
     this.list.textContent = '';
     this.rows = [];
+    this.cats = [];
     const lvl = this.game.level;
     setText(this.sub, `${this.game.dragon?.name ?? lvl?.name ?? ''} · ${L.length} situations`);
     let n = 0;
@@ -219,14 +259,16 @@ export class TrainingPanel {
       const items = L.filter((s) => s.cat === cat);
       if (!items.length) continue;
       const h = el('div', 'trn-cat', `${cat}  (${items.length})`, this.list);
+      this.cats.push({ h, box: null, items });
       setClass(h, 'shut', this.shut.has(cat));
       const box = el('div', '', null, this.list);
+      this.cats[this.cats.length - 1].box = box;
       box.style.display = this.shut.has(cat) ? 'none' : '';
       h.addEventListener('click', () => {
         if (this.shut.has(cat)) this.shut.delete(cat);
         else this.shut.add(cat);
         setClass(h, 'shut', this.shut.has(cat));
-        box.style.display = this.shut.has(cat) ? 'none' : '';
+        box.style.display = this.shut.has(cat) && !this.query.trim() ? 'none' : '';
       });
       for (const s of items) {
         const i = L.indexOf(s);
@@ -243,15 +285,92 @@ export class TrainingPanel {
         this.rows[i] = { r, res, s };
       }
     }
+    this.none = el('div', 'trn-none hide', '', this.list);
     this.sel = Math.min(this.sel, Math.max(0, L.length - 1));
+    this.find(this.query);
+  }
+
+  /** Filter the list (every word in a situation's name, category, description or move); the
+   *  categories open while searching; the selection moves onto the first match. */
+  find(query) {
+    this.query = String(query ?? '');
+    if (this.q && this.q.value !== this.query) this.q.value = this.query;
+    const on = !!this.query.trim();
+    let firstHit = -1, n = 0;
+    for (const [i, row] of this.rows.entries()) {
+      if (!row) continue;
+      const ok = situationHits(row.s, this.query);
+      setClass(row.r, 'hide', !ok);
+      if (ok) {
+        n++;
+        if (firstHit < 0) firstHit = i;
+      }
+    }
+    for (const c of this.cats ?? []) {
+      const any = c.items.some((s) => situationHits(s, this.query));
+      setClass(c.h, 'hide', on && !any);
+      if (c.box) c.box.style.display = on ? '' : this.shut.has(c.items[0]?.cat) ? 'none' : '';
+    }
+    if (this.none) {
+      setClass(this.none, 'hide', !on || n > 0);
+      setText(this.none, `nothing matches "${this.query}"`);
+    }
+    if (on && firstHit >= 0 && !this._visible(this.sel)) this.sel = firstHit;
+    setText(this.sub, `${this.game.dragon?.name ?? this.game.level?.name ?? ''} · ${on ? `${n} of ` : ''}${this.items?.length ?? 0} situations`);
     this.refresh();
   }
 
+  _visible(i) {
+    const row = this.rows[i];
+    return !!row && situationHits(row.s, this.query);
+  }
+
+  /** The selection one visible row up / down (wraps; nothing runs). */
+  _move(dir) {
+    const n = this.items?.length ?? 0;
+    if (!n) return;
+    let i = this.sel;
+    for (let k = 0; k < n; k++) {
+      i = (i + dir + n) % n;
+      if (this._visible(i)) break;
+    }
+    this.sel = i;
+    this.refresh();
+  }
+
+  /** A link that plays the selected situation (labFind.js shareUrl), copied and shown under it. */
+  async share() {
+    const s = this.items?.[this.sel];
+    if (!s) return null;
+    const url = shareUrl({
+      level: this.game.level?.id, show: s.id, answer: s.cat === 'BOSS MOVES' ? this.T.moveAnswer : null,
+      speed: this.game.debugTimeScale ?? 1,
+    });
+    if (this.link) {
+      this.link.value = url;
+      setClass(this.link, 'hide', false);
+    }
+    const ok = await copyText(url);
+    const live = isLocalHost(globalThis.location?.hostname) ? ' · the live site\'s address' : '';
+    setText(this.sub, ok ? `link copied: ${s.name}${live}` : 'copy the link below');
+    return url;
+  }
+
+  /** Built without opening (a shared link plays with the menu shut: the banner and its pill only). */
+  ensureBuilt() {
+    if (!this.root) this._build();
+    if (this.root && !this.open) setClass(this.pill, 'trn-hidden', false);
+    if (this.root && !this.items) this._fill();
+  }
+
   _describe(s) {
-    if (!this.desc || !s) return;
-    this.desc.textContent = '';
-    el('b', '', s.name, this.desc);
-    el('div', '', s.desc ?? '', this.desc);
+    if (!this.descBody || !s) return;
+    if (this._described === s) return;
+    this._described = s;
+    this.descBody.textContent = '';
+    el('b', '', s.name, this.descBody);
+    el('div', '', s.desc ?? '', this.descBody);
+    setClass(this.link, 'hide', true); // (a link shown was the situation before's)
   }
 
   _play() {
@@ -260,9 +379,7 @@ export class TrainingPanel {
   }
 
   _step(dir) {
-    const n = this.items?.length ?? 0;
-    if (!n) return;
-    this.sel = (this.sel + dir + n) % n;
+    this._move(dir);
     this._play();
   }
 
@@ -305,6 +422,7 @@ export class TrainingPanel {
         setText(this.bR, r ? (r.ok ? `✓ ${r.secs} s` : `✗ not seen: ${r.missing.join(', ')}`) : T.ph === 'run' ? '' : '· · ·');
         setClass(this.bR, 'ok', !!r?.ok);
         setClass(this.bR, 'bad', !!r && !r.ok);
+        setText(this.bH, this.watching && !this.open ? 'F4 · the training menu    F1 · the lab' : '');
       }
     }
   }
@@ -316,15 +434,13 @@ export class TrainingPanel {
       this.toggle();
       return;
     }
-    if (!this.open || e.repeat) return;
+    if (!this.open || e.repeat || isTyping(e)) return;
     let used = true;
-    if (e.code === 'ArrowDown') {
-      this.sel = (this.sel + 1) % Math.max(1, this.items?.length ?? 1);
-      this.refresh();
-    } else if (e.code === 'ArrowUp') {
-      const n = Math.max(1, this.items?.length ?? 1);
-      this.sel = (this.sel - 1 + n) % n;
-      this.refresh();
+    if (e.code === 'ArrowDown') this._move(1);
+    else if (e.code === 'ArrowUp') this._move(-1);
+    else if (e.code === 'Slash' && this.q && !this.lab?.open) {
+      this.q.focus?.();
+      this.q.select?.();
     } else if (e.code === 'Enter' || e.code === 'NumpadEnter') this._play();
     else if (e.code === 'KeyR') this.T.replay();
     else if (e.code === 'Escape' && this.T.running) this.T.stop();
