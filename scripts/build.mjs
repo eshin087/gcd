@@ -1,12 +1,18 @@
 // Bundles the game into ONE self-contained HTML file (dist/index.html) that runs by double-click.
-// The page carries its Content-Security-Policy and a copyright notice (scripts/page.mjs, ADR-308), and
+// The page carries its Content-Security-Policy and a copyright notice (scripts/page.mjs, ADR-308), the
+// bundle opens with the site lock (scripts/sitelock.mjs: a copy on another website does not start), and
 // the licences of what it is built with are published beside it (dist/LICENSE.txt,
 // dist/THIRD-PARTY-NOTICES.txt).
+//
+//   node scripts/build.mjs           the build the live site serves (npm run build)
+//   node scripts/build.mjs --store   the build that is sold (npm run build:store, or GCD_STORE=1): no Lab,
+//                                    no `?tech=`, no console aids (src/core/build.js STORE_BUILD)
 import { build } from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
 import url from 'node:url';
 import { assemble, noticeLines } from './page.mjs';
+import { lockHosts, siteLockJs } from './sitelock.mjs';
 
 const root = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '..');
 process.chdir(root);
@@ -15,6 +21,17 @@ process.chdir(root);
 const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 const license = fs.readFileSync('LICENSE', 'utf8').replace(/\r\n?/g, '\n');
 const NOTICE = noticeLines({ pkg, license, commit: process.env.VERCEL_GIT_COMMIT_SHA || '' });
+const LOCK = lockHosts({ pkg, env: process.env });
+
+// The store build: STORE_BUILD is true in the bundle, and the Lab is swapped for its stand-in, so the
+// Lab and everything only it imports are not in the file at all.
+const STORE = process.argv.includes('--store') || process.env.GCD_STORE === '1';
+const storePlugin = {
+  name: 'gcd-store',
+  setup(b) {
+    b.onResolve({ filter: /[\\/]dev[\\/]lab\.js$/ }, () => ({ path: path.join(root, 'src', 'dev', 'labStub.js') }));
+  },
+};
 
 const result = await build({
   entryPoints: ['src/main.js'],
@@ -25,19 +42,28 @@ const result = await build({
   target: 'es2022',
   // (the libraries' licence comments are not kept in the bundle: their licences ship whole, below)
   legalComments: 'none',
-  banner: { js: `/*! ${NOTICE.join(' | ')} */` },
+  // the notice first, then the site lock: it runs before any of the game does
+  banner: { js: [`/*! ${NOTICE.join(' | ')} */`, siteLockJs(LOCK)].join('\n') },
+  define: STORE ? { __GCD_STORE__: 'true' } : {},
+  plugins: STORE ? [storePlugin] : [],
 });
+const bundle = result.outputFiles[0].text;
+// (what only the Lab's own code holds: its panel's class names)
+const hasLab = /lab-hint|lab-close/.test(bundle);
+if (STORE && hasLab) throw new Error('the store build still holds the Lab (does something outside src/dev import it?)');
+if (!STORE && !hasLab) throw new Error("the build has no Lab: the store build's check (lab-hint, lab-close) no longer tells them apart");
 
 const html = assemble({
   shell: fs.readFileSync('index.html', 'utf8'),
   css: fs.readFileSync('src/style.css', 'utf8'),
-  js: result.outputFiles[0].text,
+  js: bundle,
   notice: NOTICE.map((l) => `  ${l}`).join('\n'),
 });
 
 fs.mkdirSync('dist', { recursive: true });
 fs.writeFileSync('dist/index.html', html);
-console.log(`Built dist/index.html (${(html.length / 1024).toFixed(0)} KB)`);
+console.log(`Built dist/index.html (${(html.length / 1024).toFixed(0)} KB)${STORE ? ', the store build: no Lab, no ?tech=, no console aids' : ''}`);
+console.log(`  runs on: ${LOCK.hosts.join(', ')}${LOCK.spans.map(([a, b]) => `, ${a}*${b}`).join('')}, this PC and the home network`);
 
 // the recorded music (ADR-117) is fetched next to the page: dist/assets/audio/. Opened
 // from disk (file://) the game cannot fetch it and plays its synthesised score instead.

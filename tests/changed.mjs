@@ -41,7 +41,8 @@ export const RULES = [
   [/^(scripts\/serve|tests\/servecheck)\.mjs$/, ['servecheck']], // the dev server: this PC only, no private files
   [file('vercel.json'), ['gatecheck', 'pagecheck']], // what Vercel builds, and the headers it answers with
   [/^(scripts\/vercel-ignore\.mjs|tests\/gatecheck\.mjs)$/, ['gatecheck']],
-  [/^(scripts\/(build|page)\.mjs|tests\/pagecheck\.mjs|LICENSE)$/, ['pagecheck']], // the release page: its policy, its notice
+  // the release page: its policy, its notice, the site lock, the store build's stand-ins
+  [/^(scripts\/(build|page|sitelock)\.mjs|tests\/pagecheck\.mjs|LICENSE|src\/dev\/labStub\.js)$/, ['pagecheck']],
   [/^(docs|\.claude|\.github|scripts)\//, []],
   [/\.md$/, []],
   [/^(\.gitignore|\.gitattributes)$/, []],

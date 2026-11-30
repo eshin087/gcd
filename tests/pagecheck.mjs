@@ -131,6 +131,85 @@ for (const f of ['camera', 'microphone', 'geolocation', 'payment']) check(new Re
 // (the game goes fullscreen and reads gamepads: ui/screens.js, ui/gamepad.js)
 for (const f of ['fullscreen', 'gamepad']) check(!new RegExp(`(^|,\\s*)${f}=\\(\\)`).test(pp), `Permissions-Policy leaves ${f} on`);
 
+// 8. the site lock (scripts/sitelock.mjs): the built game runs on the owner's sites, this PC and the home network
+const { allowsHost, lockHosts, siteLockJs } = await import(pathToFileURL(path.join(ROOT, 'scripts', 'sitelock.mjs')).href);
+const home = new URL(pkg.homepage).host;
+const project = home.split('.')[0];
+const bare = lockHosts({ pkg });
+check(bare.hosts.includes(home) && bare.spans.length === 0 && bare.home === pkg.homepage, 'the lock knows the live site from package.json');
+check(throws(() => lockHosts({ pkg: { ...pkg, homepage: undefined } })), 'a build without a homepage has no lock to make, and fails');
+// (as Vercel names them: the deployment, its branch, the project's other addresses in the same scope)
+const L = lockHosts({ pkg, env: { VERCEL_URL: `${project}-62rivi9qv-some-team.vercel.app`, VERCEL_BRANCH_URL: `${project}-git-fix-x-some-team.vercel.app` }, sites: ['Play.Example.com'] });
+const ok = (h, proto = 'https:') => allowsHost(h, proto, L.hosts, L.spans);
+for (const h of [home, 'play.example.com', 'localhost', '127.0.0.1', '[::1]', 'film.localhost', '192.168.1.79', '10.0.0.4', '172.20.1.1',
+  `${project}-62rivi9qv-some-team.vercel.app`, `${project}-git-fix-x-some-team.vercel.app`, `${project}-git-main-some-team.vercel.app`, `${project}-some-team.vercel.app`]) {
+  check(ok(h), `the game runs on ${h}`);
+}
+for (const h of ['evil.example.com', `${home}.evil.com`, `x${home}`, `${project}-evil.vercel.app`, `${project}x-some-team.vercel.app`, `${project}-x-other-team.vercel.app`,
+  'some-team.vercel.app', '127.0.0.2', '172.32.0.1', '11.0.0.1', '192.169.1.1', 'localhost.evil.com', 'notlocalhost', '']) {
+  check(!ok(h), `the game does not run on "${h}"`);
+}
+check(ok('', 'file:') && ok('anything', 'file:'), 'the game runs from disk (file:)');
+check(!allowsHost(`${project}-some-team.vercel.app`, 'https:', bare.hosts, bare.spans), "another project's address is not allowed off Vercel's own build");
+// the script the bundle opens with, run against a page that is and is not the game's
+const lockJs = siteLockJs(L);
+check(!/<\/script|<!--/i.test(lockJs), 'the lock holds no closing script tag and no comment opener');
+const vm = await import('node:vm');
+const runLock = (hostname, protocol = 'https:') => {
+  const made = [];
+  const el = () => ({ style: {}, children: [], appendChild(c) { this.children.push(c); } });
+  const body = { children: ['canvas', 'ui'], get firstChild() { return this.children[0]; }, removeChild(c) { this.children.splice(this.children.indexOf(c), 1); }, appendChild(c) { this.children.push(c); } };
+  const win = { failed: 0, __gcdLoad: { fail() { win.failed++; } } };
+  const ctx = { location: { hostname, protocol }, window: win, document: { body, createElement: () => { const e = el(); made.push(e); return e; } } };
+  let stopped = false;
+  try {
+    vm.runInNewContext(lockJs, ctx);
+  } catch {
+    stopped = true;
+  }
+  return { stopped, body, made, failed: win.failed };
+};
+const there = runLock(home);
+check(!there.stopped && there.body.children.length === 2 && there.failed === 0, 'on its own site the lock does nothing');
+const away = runLock('games.example.com');
+check(away.stopped, 'on another site the lock stops the bundle (it throws before the game starts)');
+check(away.failed === 1 && away.body.children.length === 1, 'on another site the loading screen goes and the page is cleared for one line');
+check(away.made.some((e) => e.href === pkg.homepage && e.textContent === pkg.homepage), 'on another site the page links to the real one');
+check(!runLock('', 'file:').stopped && !runLock('192.168.1.79', 'http:').stopped, 'the lock lets a file from disk and the home network run');
+check(/siteLockJs\(/.test(build) && /banner:[^\n]*siteLockJs/.test(build), 'the build opens the bundle with the lock');
+
+// 9. the store build (src/core/build.js STORE_BUILD; scripts/build.mjs --store): no Lab, no ?tech=, no console aids
+const { STORE_BUILD } = await import(pathToFileURL(path.join(ROOT, 'src', 'core', 'build.js')).href);
+check(STORE_BUILD === false, 'STORE_BUILD is false outside the store build');
+check(/__GCD_STORE__:\s*'true'/.test(build) && /labStub\.js/.test(build) && /--store/.test(build) && pkg.scripts?.['build:store'] === 'node scripts/build.mjs --store', 'npm run build:store sets the flag and swaps the Lab for its stand-in');
+const { Lab: LabStub } = await import(pathToFileURL(path.join(ROOT, 'src', 'dev', 'labStub.js')).href);
+const stub = new LabStub({});
+const labReads = new Set();
+const globalsSet = [];
+const scan = (d) => {
+  for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+    const p = path.join(d, e.name);
+    const rel = path.relative(ROOT, p).replace(/\\/g, '/');
+    if (e.isDirectory()) {
+      if (rel !== 'src/dev') scan(p);
+    } else if (/\.js$/.test(e.name)) {
+      const text = fs.readFileSync(p, 'utf8');
+      for (const m of text.matchAll(/\.lab\??\.([A-Za-z_]\w*)/g)) labReads.add(m[1]);
+      text.split('\n').forEach((l, i) => {
+        if (/\b(window|globalThis)\.__\w+\s*=[^=]/.test(l) && !/^\s*(\/\/|\*)/.test(l)) globalsSet.push([`${rel}:${i + 1}`, l.trim()]);
+      });
+    }
+  }
+};
+scan(path.join(ROOT, 'src'));
+check(labReads.size >= 3, `the game reads the Lab outside src/dev (found ${[...labReads].join(', ')})`);
+for (const name of labReads) check(name in stub, `the store build's Lab stand-in (src/dev/labStub.js) lacks .${name}, which the game reads`);
+for (const name of ['update', 'postUpdate', 'postRender']) check(typeof stub[name] === 'function' && stub[name]() === undefined, `the stand-in's ${name}() does nothing`);
+check(globalsSet.length >= 4, `the dev aids on window are found (${globalsSet.length})`);
+for (const [where, line] of globalsSet) check(/STORE_BUILD/.test(line), `${where} sets a console global the store build would carry (check STORE_BUILD): ${line.slice(0, 60)}`);
+check(/STORE_BUILD \? null : new URLSearchParams\(search\)\.get\('tech'\)/.test(read('src/game/unlocks.js')), 'the store build does not read ?tech=');
+check(/npm run build:store/.test(read('.github/workflows/ci.yml')), 'CI builds the store build too, so the switch cannot rot');
+
 if (fails.length) {
   console.error(`pagecheck: ${fails.length} failed`);
   for (const f of fails) console.error(`  ✗ ${f}`);

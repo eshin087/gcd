@@ -4,6 +4,7 @@
   "scripts": {
     "dev": "node scripts/serve.mjs",
     "build": "node scripts/build.mjs",
+    "build:store": "node scripts/build.mjs --store",
     "hero-parts": "node scripts/blender/build-hero-parts.mjs",
     "test": "node tests/run.mjs .",
     "perf": "node scripts/perf.mjs"

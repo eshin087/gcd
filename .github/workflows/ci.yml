@@ -79,6 +79,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # the build that is sold (no Lab, no cheats): built here so the switch cannot rot (ADR-308)
+      - run: npm run build:store
 
   # The required check. Green when every share and the build passed, or when the PR is docs only.
   test-and-build:
