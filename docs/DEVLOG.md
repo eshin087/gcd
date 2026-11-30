@@ -5,7 +5,7 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
-## 2026-11-30 — The parry as a knock: two options behind `?parryMove=` (`claude/lucid-curran-6c143d`, ADR-307)
+## 2026-11-30 — The parry knocks the blade away: `?parryMove=b`, the owner's pick, the default (`claude/hero-parry-knock`, ADR-307)
 
 **Owner** (rating 22 clips, 2026-11-30): "doesnt look like the player is parrying. the motion should look like its
 knocking the sword away not retreating." **Measured** (the move sheet, `scripts/moves/sheet.mjs --actor hero --move
@@ -15,7 +15,7 @@ Disciple's blade already runs past gcd (a probe of eight moves: his point up to 
 hero's steel was laid on its far half (`_meetBlade`, 0.4 .. 1 of it), so the grip nudge pulled the hand back to
 it (`deflect.nz` at its −0.3 limit on every blow), and `deflectPose` rocked the chest back. The jump is the freeze:
 the contact is posed on the blow's frame and the hit-stop holds the game clock.
-**Changed (behind the switch; the default is today's):** `player/parryMove.js` (`PARRY_MOVES`, `?parryMove=`, the Lab's
+**Changed (first behind the switch; "today's" below is the parry before, `?parryMove=old`):** `player/parryMove.js` (`PARRY_MOVES`, `?parryMove=`, the Lab's
 `parry` row); `_meetBlade` meets the FRONT of his blade (0.12 .. 0.6) for a parry (`deflect.knock`; a trade clash
 keeps today's); `HeroAnimator.arrive`: the contact reached over the freeze's first three REAL frames (the legs
 stay the clip's); `deflectKnock` in anim.js: lean in, then the knock once the freeze lets go, the hips leading the
@@ -35,9 +35,12 @@ has too). a read as "a guard or parry reaction, not an attack", contact at 0.50 
 knock hard to see in this staging (the boss stands over gcd, the flash covers #7 - #9; a's knock "lasts about 3
 frames"), read the pelvis drifting back (the pushback slide), and two read the return to the upright guard after
 the parry (0.7 - 1.05 s, today's too: `locoGuard`) as a sweep of his own.
-**Next:** the owner's pick; the pushback slide is the next thing if the knock still reads as backing off (gameplay).
+**The owner's pick (2026-11-30, from the films and the two options described side by side): `b`, now the default**
+(`PARRY_MOVE_DEFAULT`); the old parry's switch value is `old`. A deflected bullet keeps the small snap (the knock was
+filmed on blows only). **Next:** the owner's play of it in the game; the pushback slide is the next thing if the knock still reads as backing off (gameplay).
 
 ---
+
 ## 2026-11-29 — The reach: no boss blow lands short of the hero (`?reach=a`, ADR-304; the short-blows session)
 
 **Owner:** no boss blow may hit the hero while the drawn weapon / fist / foot / jaws are visibly short of him (one of

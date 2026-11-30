@@ -1262,9 +1262,9 @@ export class Lab {
       b.title = `?guard=${m}: ${GUARD_NAMES[m]}`;
       return { m, el: b };
     });
-    // the hero's parry motion (player/parryMove.js; ?parryMove=): today's, or a knock that drives the blow off
+    // the hero's parry motion (player/parryMove.js; ?parryMove=): the beat (b, the owner's pick, the default), the small knock (a) or the parry before (old)
     const pmr = el('div', 'lab-row', null, body);
-    el('span', 'lab-lbl', 'parry', pmr).title = "the hero's parry motion: today's (met beside him, rocks back), a (met in front, the blade knocks the blow out to its side) or b (a step in and a wide beat down and away)";
+    el('span', 'lab-lbl', 'parry', pmr).title = "the hero's parry motion: b (the default: met in front, a step in and a wide beat down and away), a (met in front, a small knock up and out to its side) or old (the parry before: met beside him, rocks back)";
     const pmg = el('div', 'lab-grid', null, pmr);
     pmg.style.flex = '1';
     this.ui.parryMoveBtns = PARRY_MOVE_IDS.map((m) => {

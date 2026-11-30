@@ -2375,7 +2375,7 @@ function plungePose(p, A) {
 // the cross ward's body (blockPose's `?guard=ward`): a deflect's snap is posed from it (below)
 const WARD_BODY = [P.bodyX, 0, P.bodyY, -0.17, P.bodyZ, -0.02, P.pelvX, 0, P.pelvY, -0.36, P.pelvZ, 0, P.spX, 0.2, P.spY, -0.12, P.spZ, 0, P.hdX, -0.03, P.hdY, 0.42];
 function deflectPose(p, A) {
-  const K = A.freeHand === true && A.player?.deflect?.knock ? parryMoveDef() : null; // (?parryMove=a|b: the hero's parry; a duelist's animator and a trade clash keep today's)
+  const K = A.freeHand === true && A.player?.deflect?.knock ? parryMoveDef() : null; // (?parryMove: the hero's parry, b by default; a duelist's animator, a trade clash and ?parryMove=old keep the pose below)
   if (K) return deflectKnock(p, A, K);
   blockPose(p, A);
   const t = A.t, D = A.player?.deflect;
@@ -2445,7 +2445,7 @@ function deflectPose(p, A) {
   p[P.hdX] -= 0.08 * push;
 }
 
-/** ?parryMove=a|b (parryMove.js, the numbers `K`): the deflect as a KNOCK. The contact is today's pose on the
+/** ?parryMove=a|b (parryMove.js, the numbers `K`; b is the default): the deflect as a KNOCK. The contact is deflectPose's on the
  *  blow's side (the blade on his steel, raised for a blow from above, hung for a low cut, the grip nudged onto
  *  the crossing), but met out in front (player.js asks parryContact about a point ahead of the chest) and with
  *  the chest leaning into it, not rocked back. Once the freeze lets go (t > 0) the blade drives the blow off:

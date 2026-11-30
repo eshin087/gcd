@@ -1375,7 +1375,8 @@ export class Player {
     // light: a deflected bullet (hit.light). The same clash, without the weight of a claw behind it
     this._setKb(nx, nz, TUNE.deflectPush * (tell === TELL.BLUE ? 1.6 : 1) * (light ? 0.25 : 1));
     // the blow's steel is met (a duelist's blade: _meetBlade); else the clash sits in front of the guard
-    const M = this._meetBlade(!light && hit?.steel ? hit.attacker : null, hit?.last !== false, nx, nz, true);
+    // (the knock, ?parryMove, is a blow's: a deflected bullet keeps the small snap, `light`)
+    const M = this._meetBlade(!light && hit?.steel ? hit.attacker : null, hit?.last !== false, nx, nz, !light);
     const cv = this._v, e1 = M.e1, e2 = M.e2, spray = M.spray, met = M.met;
     const last = hit?.last !== false; // (a string's non-final blow says `last: false`)
     const big = tell === TELL.BLUE;
@@ -1509,8 +1510,8 @@ export class Player {
    */
   _meetBlade(att, last, nx, nz, knock = false) {
     const D = this.deflect, M = this._met ?? (this._met = { met: false, e1: null, e2: null, spray: null });
-    // (?parryMove=a|b, a parry's only: the blow met on the front of his blade, the knock after it, the contact
-    // reached over the freeze's first real frames; parryMove.js. A trade clash keeps today's)
+    // (?parryMove, b by default, a parry's only: the blow met on the front of his blade, the knock after it, the
+    // contact reached over the freeze's first real frames; parryMove.js. A trade clash and ?parryMove=old: as before)
     const PMV = knock ? parryMoveDef() : null;
     D.knock = !!PMV;
     this.anim.arrive?.(0);

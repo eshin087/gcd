@@ -869,8 +869,8 @@ isInvulnerable(): boolean              // roll i-frames, the whole plunge, Ghost
 // same call (_poseNow: the freeze holds it) and the grip nudged (deflect.nx / ny / nz) onto his
 // steel; fx.parry (combat/clashFx.js) draws one clash on the crossing. deflect.gap0 / gap = how far
 // apart the blades were before / after the nudge. The hero's steel is laid on the far half of his blade
-// (0.4 .. 1 of it); ?parryMove=a|b (player/parryMove.js, ADR-307; a parry, not a trade clash:
-// deflect.knock) on its front (PARRY_MOVES.meet, 0.12 .. 0.6: near his hands, in front of the hero), the
+// (0.4 .. 1 of it) in a trade clash and with ?parryMove=old; a parry (deflect.knock; player/parryMove.js,
+// ADR-307, ?parryMove=b the default, the owner's pick, a the smaller knock) lays it on its front (PARRY_MOVES.meet, 0.12 .. 0.6: near his hands, in front of the hero), the
 // deflect clip is anim.js deflectKnock (the knock after the freeze), and the contact pose is reached over
 // the freeze's first real frames: HeroAnimator.arrive(dur, u0), which _meetBlade arms after measuring the
 // contact and poses again (the gap, the clash point and the sparks are the contact pose's).

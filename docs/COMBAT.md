@@ -63,6 +63,11 @@ at the game camera, and tell the owner which rule it bends; a [hard] rule you ra
    elbows out, the blade rising ~32° across his face to his left, the flat to the foe; it reads as upright from
    his side. The hands come up with the clip's 0.08 s cross-fade, the body sinks into the crouch over ~0.3 s.
    Only the look changed: the block, the parry and their windows and costs are as above.
+   **[owner, 2026-11-30: the hero's parry motion]** A parried blow is knocked away, not backed off from (ADR-307;
+   `?parryMove=old` the parry before, `a` a smaller knock): the hero's steel meets the front of the boss's blade,
+   out before him, reached over the freeze's first three frames; he leans in, steps in and beats the blow down and
+   away, then comes home to the guard inside the parry's 0.3 s. A deflected bullet keeps the small snap. Only the
+   look changed: the windows, the length, the riposte cancel and the pushback are as below.
 
    A blocked contact stream (the fire breath's ticks, burning ground, a bullet) is no blow: it
    chips HP as before (−80 % / −50 %) and costs no guard.

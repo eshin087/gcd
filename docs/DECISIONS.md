@@ -9281,7 +9281,7 @@ camera is the owner's call among the glove switches.
     a fifth of its hits gone, its claws no closer. Lu Wusheng's draws with their dash stopped further out: worse.
     Zones trimmed where the bodies already touch: no gain, reverted. The forearm as a bare-handed boss's striker in
     the contact pass (it changed Xin Yi's gun lean: the fist, as before).
-## ADR-307 — The hero's parry as a knock: met in front, the blade drives the blow off (`?parryMove=a|b`) (2026-11-30)
+## ADR-307 — The hero's parry as a knock: met in front, the blade drives the blow off (`?parryMove=old|a|b`, b the default) (2026-11-30)
 
 - **Context:** the owner rated today's parry on film (2026-11-30): "doesnt look like the player is parrying. the
   motion should look like its knocking the sword away not retreating." Measured with the move sheet
@@ -9296,7 +9296,11 @@ camera is the owner's call among the glove switches.
   (−0.12 rad) for 0.2 s. The one-frame jump is `_enter('parry', 'parry', 0)`: the freeze holds the game clock, so a
   game-time cross-fade would show the guard and no contact (the 2026-11-14 note in `deflectPose`).
 - **Decision:** two options behind `?parryMove=` (`player/parryMove.js`, the numbers in `PARRY_MOVES`; Lab: the
-  `parry` row), today's kept as the default until the owner picks:
+  `parry` row), filmed against the parry before (`?parryMove=old`; "today" below is that parry).
+  **[owner, 2026-11-30: the hero's parry motion]** picked `b`, the default ("Yes, make b default", after the films,
+  the two options described side by side and the recommendation of b: its knock is the move's fastest beat and he
+  steps in). `a` was not turned down for a fault of its own: its knock is small (three frames) and its return to the
+  guard is faster than the knock, so the accent is not on the knock.
   - **a, meet + knock:** the hero's steel is laid on the FRONT of his blade (`meet` 0.12 .. 0.6, near his hands): the
     blade's base ends 0.38 - 0.61 m ahead of the chest on four of the eight blows probed (today 0.20 - 0.48 on the same
     four); on the plum thrust and the closest cuts, where his hilt is within 0.3 m, it stays beside him. The blades
@@ -9325,5 +9329,8 @@ camera is the owner's call among the glove switches.
 - **Probe and test:** `duel.mjs . parrymove` (two strings parried under each mode: every blow still parried, the
   blades within 0.2 m on 7 of 10 or more, no sword-hand step over 25 cm a frame from the frame before the contact to
   three after; today's is reported).
-- **Open:** the owner's pick of today / a / b. The pushback slide (14 cm back after the freeze) stays a rule; if the
+- **A bullet** (a `light` parry) keeps the small snap of the parry before: the knock was filmed on blows only.
+  A blow with no blade to meet (the wyrm's claws) takes the knock from the old contact pose.
+- **Open:** the pushback slide (14 cm back after the freeze) stays a rule; if the
   knock still reads as backing off, the slide is the next thing to look at, and it is gameplay (`TUNE.deflectPush`).
+  The owner picked from films and a description; their play of it in the game is still to come.

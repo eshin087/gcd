@@ -19,11 +19,10 @@ export const RELEASES = [
     entries: [
       {
         date: '2026-11-30',
-        title: 'The parry as a knock, two options to try',
+        title: 'The parry knocks the blade away',
         notes: [
-          'Two new parry motions to try (?parryMove=a or b, or the Lab): gcd meets the blade in front of him and knocks it away instead of stepping back from it.',
-          'a: a small, crisp knock up and out. b: a heavier beat down and away, with a step in.',
-          "The parry plays exactly as before: only how it looks changes, and today's stays until a pick is made.",
+          'A parry now looks like one: gcd meets the blade in front of him, steps in and beats it down and away, instead of pulling back from it.',
+          'It plays exactly as before: the timing and the rewards are the same, only the motion changed.',
         ],
       },
       {

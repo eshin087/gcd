@@ -1,7 +1,8 @@
-// The hero's parry motion (`?parryMove=`; the owner, 2026-11-30, on today's parry: "doesnt look like the
-// player is parrying. the motion should look like its knocking the sword away not retreating").
+// The hero's parry motion (`?parryMove=`; the owner, 2026-11-30, on the parry before: "doesnt look like the
+// player is parrying. the motion should look like its knocking the sword away not retreating"). Their pick the
+// same day, from the films: `b`, the default (ADR-307).
 //
-// What today's does (measured with the move sheet, scripts/moves): the blow is met beside his chest, so on the
+// What the parry before did (`old`; measured with the move sheet, scripts/moves): the blow is met beside his chest, so on the
 // contact frame the sword hand jumps ~45 cm BACK (and 30 cm to his right, 25 cm down) from the guard, the chest
 // rocks back 10 cm, the freeze holds that, and then the hand comes forward again to the guard. Every part of
 // the move goes backward: it reads as shrinking away from the blow. The cause is where the blades meet: at the
@@ -10,36 +11,36 @@
 // and the hero's steel is laid on its far half (0.4 .. 1 of it), beside or behind his chest, so the grip is
 // nudged back to it (deflect.nz at its −0.3 limit on every blow tried).
 //
-//   today  the parry before this switch (the default until the owner picks).
+//   old    the parry before this switch (`?parryMove=old`).
 //   a      MEET + KNOCK: the blow is met out in front of him, on the front of HIS blade (near his hands), the
 //          contact reached over the freeze's first three real frames (no one-frame jump), the chest leaning INTO
 //          it; once the freeze lets go the blade knocks the blow up and out to its own side (fast out, 0.06 s;
 //          the hand ~16 cm out, 12 up and 12 ahead, the point thrown up and wide, the chest turning with it),
-//          holds a beat, and eases home to the guard by 0.38 s.
-//   b      THE BEAT: a's contact, a bigger, heavier knock (0.08 s): he steps in behind it (the lead foot and the
+//          holds a beat, and eases home to the guard by 0.34 s. Turned down for b.
+//   b      THE BEAT (the default, the owner's pick): a's contact, a bigger, heavier knock (0.08 s): he steps in behind it (the lead foot and the
 //          hips forward), the blade beats the blow down and away, the free hand pushes out for balance.
 //
 // Nothing of the rules moves: the parry's windows, its length (TUNE.parryDur), the riposte cancel, the
 // pushback (deflectPush), the guard given back, the boss's side. Only the hero's poses and where on the boss's
-// blade the two are drawn meeting. A trade clash (which shares _meetBlade) keeps today's (deflect.knock).
+// blade the two are drawn meeting. A trade clash (which shares _meetBlade) keeps the old pose (deflect.knock).
 // Every writer only reads numbers here: no allocation, never throws.
 
-const IDS = ['today', 'a', 'b'];
+const IDS = ['old', 'a', 'b'];
 export const PARRY_MOVE_IDS = Object.freeze(IDS.slice());
 export const PARRY_MOVE_NAMES = Object.freeze({
-  today: 'the parry before (met beside him, the body rocks back)',
+  old: 'the parry before (met beside him, the body rocks back)',
   a: 'meet + knock: met in front, the blade knocks the blow out to its side',
-  b: 'the beat: met in front, a step in and a wide beat down and away',
+  b: 'the beat (the default): met in front, a step in and a wide beat down and away',
 });
-export const PARRY_MOVE_DEFAULT = 'today';
+export const PARRY_MOVE_DEFAULT = 'b'; // (the owner's pick, 2026-11-30)
 
 // Content is data. Body axes: x his left, y up, z ahead (model m); hand offsets are added to the sword hand's
 // target (anim.js rH, from the shoulder). Times are the parry clip's own (game s from the contact; the freeze
 // holds t at ~0, so the contact pose is what the freeze shows).
 //   meet    [from, to]: the stretch of HIS blade (0 = his hilt, 1 = its point) the hero's steel is laid on
-//           (today: 0.4 .. 1, its far half)
+//           (old: 0.4 .. 1, its far half)
 //   arrive  REAL s over which the contact pose is reached from the pose before it, through the parry's freeze
-//           (anim.arrive; today: none, a one-frame jump); arrive0: the share shown on the contact frame itself
+//           (anim.arrive; old: none, a one-frame jump); arrive0: the share shown on the contact frame itself
 //           (0.34 of 0.05 s: three even steps of about a third)
 //   out     s: the knock's travel (easeOutCubic: fast out of the contact, slow into its end)
 //   lead    s: the hand and the blade start the knock this much after the hips (the chest half of it)
@@ -49,11 +50,11 @@ export const PARRY_MOVE_DEFAULT = 'today';
 //   dir     the blade's way at the knock's end [out to the blow's side, up, ahead] (normalised by dirTo);
 //           high / low its y; turn: how far the blade turns there (0..1)
 //   twist   rad: the chest turns with the knock (the hips 40 % of it)
-//   lean    rad forward at the contact and through the knock (today rocks 0.12 back)
+//   lean    rad forward at the contact and through the knock (old rocks 0.12 back)
 //   in      m: the body forward (bodyZ) through the knock
 //   step    m: the lead foot forward through the knock (b; the pushback slides him back ~0.14 m meanwhile,
 //           so the foot reads planted while the hips go in)
-//   free    [x, y, z]: the free hand pushed out for balance (null: today's, the fingers at the foe)
+//   free    [x, y, z]: the free hand pushed out for balance (null: the old one, the fingers at the foe)
 //   perfect amplitude × on a perfect parry
 export const PARRY_MOVES = {
   a: {
@@ -78,9 +79,9 @@ const q = (name) => {
   }
 };
 const PICK = { mode: IDS.includes(q('parryMove')) ? q('parryMove') : PARRY_MOVE_DEFAULT };
-/** The parry motion drawn now: 'today' | 'a' | 'b'. */
+/** The parry motion drawn now: 'old' | 'a' | 'b'. */
 export const parryMove = () => PICK.mode;
-/** The numbers of the motion drawn now (null: today's). */
+/** The numbers of the motion drawn now (null: the old parry). */
 export const parryMoveDef = () => PARRY_MOVES[PICK.mode] ?? null;
 /** Lab / tests: switch live. Returns the id now set. */
 export function setParryMove(id) {

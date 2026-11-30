@@ -1018,7 +1018,7 @@ async function scenarioClash() {
 // ================================================================== scenario: parrymove
 // (2026-11-30, ADR-307) ?parryMove=a|b: the hero's parry met on the front of his blade and knocked off, the contact
 // reached over the freeze's first real frames. The blades must still meet, and the sword hand must not jump on the
-// contact frame (today's: 45 - 60 cm in one frame, reported). The rules are untouched: every blow is still parried.
+// contact frame (the old parry's: 45 - 75 cm in one frame, reported; b is the default). The rules are untouched: every blow is still parried.
 async function scenarioParryMove() {
   out('\n== scenario PARRYMOVE (?parryMove=a|b: met in front, knocked off; the blades meet, no one-frame jump; ADR-307) ==');
   const PM = await imp('src/entities/player/parryMove.js');
@@ -1032,7 +1032,7 @@ async function scenarioParryMove() {
   const hand = new THREE.Vector3(), rel = new THREE.Vector3(), last = new THREE.Vector3();
   const seen = {};
   try {
-    for (const mode of ['today', 'a', 'b']) {
+    for (const mode of ['old', 'a', 'b']) {
       PM.setParryMove(mode);
       const gaps = [], jumps = [];
       let parries = 0, track = -1, worst = 0;
@@ -1074,10 +1074,10 @@ async function scenarioParryMove() {
       const met = gaps.filter((g) => g <= 0.2).length, J = Math.max(0, ...jumps);
       seen[mode] = { parries, met, J };
       const line = `${mode}: ${parries} parried, ${met} of ${gaps.length} with the blades within 0.2 m (${gaps.map((g) => g.toFixed(2)).join(', ')}); the sword hand's largest step from a frame before the contact to three after: ${(J * 100).toFixed(0)} cm`;
-      if (mode === 'today') out(`   ${line} (reported)`);
+      if (mode === 'old') out(`   ${line} (reported)`);
       else {
-        assert(parries === seen.today.parries && met >= 7, `?parryMove=${line}`);
-        assert(J <= 0.25, `?parryMove=${mode}: no one-frame jump at the contact (largest ${(J * 100).toFixed(0)} cm a frame, at most 25; today's ${(seen.today.J * 100).toFixed(0)})`);
+        assert(parries === seen.old.parries && met >= 7, `?parryMove=${line}`);
+        assert(J <= 0.25, `?parryMove=${mode}: no one-frame jump at the contact (largest ${(J * 100).toFixed(0)} cm a frame, at most 25; the old parry's ${(seen.old.J * 100).toFixed(0)})`);
       }
     }
   } finally {

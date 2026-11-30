@@ -1442,8 +1442,9 @@ options (the project rule); each pass is shown as zoomed sheets and film strips,
   - [ ] The wyrm (`b` → the default): its AI bands past its drawn reach (empty-air's `airWatch` / `ai.js`; integ
         `timing` with `b`), its tail and wings, then a per-blow bar instead of WYRM_BAR's totals
 - [x] The hero's parry as a knock (ADR-307; the owner's rating of 2026-11-30): met in front, on the front of the
-      boss's blade, reached over the freeze's first frames, then the blade drives the blow off; `?parryMove=a|b`
-  - [ ] The owner's pick of today / a / b as the default
+      boss's blade, reached over the freeze's first frames, then the blade drives the blow off; `?parryMove=old|a|b`
+  - [x] The owner's pick (2026-11-30): `b`, the default
+  - [ ] If it still reads as backing off in play: the pushback slide (`TUNE.deflectPush`, a rule)
 
 ### P3 — Arenas that are part of the fight, better backgrounds, cooler destruction
 - [ ] Arenas the fight uses: cover a boss's shot breaks, pillars a blow brings down, ledges and
