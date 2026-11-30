@@ -93,7 +93,8 @@ export const atkThrustClip = () => ATK_THRUST[thrust];
 // heavies) throws the cloak's free sheets OUT from his back (`out` rad/s on the lower half, half that on the upper)
 // and toward the side the body turns from (`side`), and the cloak's own springs bring it down. a modest, b strong.
 export const CLOAK_KICK = Object.freeze({ 0: null, a: { out: 3.2, side: 2.2 }, b: { out: 5.5, side: 3.6 } });
-const cloakKick = urlPick('cloakKick', CLOAK_KICK);
+// (the owner, 2026-11-29, of the side-by-side film: "Cloak A": a the game's default; `?cloakKick=0` none)
+const cloakKick = urlPick('cloakKick', CLOAK_KICK, 'a');
 export const cloakKickMode = () => cloakKick;
 /** The kick's numbers now, or null (none). */
 export const cloakKickLook = () => CLOAK_KICK[cloakKick];
@@ -104,7 +105,8 @@ export const cloakKickLook = () => CLOAK_KICK[cloakKick];
 // that turns and is gone in 0.3 s (fx.js claspGlint). Only an outfit with a clasp (costume 11). None by default.
 // (a: faint, 0.3 s; b: bigger and longer, 0.5 s)
 export const CLASP_GLINT = Object.freeze({ 0: 0, a: 1, b: 1.7 });
-const claspGlint = urlPick('claspGlint', CLASP_GLINT);
+// (the owner, 2026-11-29, of the side-by-side film: "glint A": a the game's default; `?claspGlint=0` none)
+const claspGlint = urlPick('claspGlint', CLASP_GLINT, 'a');
 export const claspGlintMode = () => claspGlint;
 export const claspGlintOn = () => CLASP_GLINT[claspGlint] > 0;
 /** Its size and length (× the faint one's). */
