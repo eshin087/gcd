@@ -909,7 +909,7 @@ compare every result. The logic is `combat/contact.js`; the numbers `CONTACT` th
   lunges its head onto him over 0.06 s of real time through the freeze (`pose.headContact` on the solved neck), held,
   let go; its neck's reach limits it (the snout 1.27 → 1.06 m off). `?contact=c`: `b`, and past the reach his whole
   drawn body steps in (≤ 0.45 m more): measured, it closes little (short hits 56 → 55 %, blocks 24 → 21 %).
-- **Still short, move data** (the boss sessions'): a string's later blows that still hit a hero its first blow knocked
+- **Still short, move data** (the boss sessions'; most mended since by the reach, ADR-304, "The reach" below): a string's later blows that still hit a hero its first blow knocked
   a metre back (Xin Yi's One Roof and Hundred Hands 0.5 - 1.3 m, Tian Lei's Tiger and Comet Heel 0.7 - 1.3 m); the
   wyrm's bite hit sphere reaching 1 - 1.8 m past its drawn jaws. Not changed: the parry and the trade clash (they
   already met), the flurry's cuts. The deathblow's combo cuts land as any cut of the hero's.
@@ -966,7 +966,7 @@ column. What it found, beside ADR-259's two causes:
   knockback was changed. Kept as authored though short: Xin Yi's Close Iron (closer, his gun arm bent off the
   shot's line), the Saint's Thurible and Requiem (his phase 4 then asked fewer cues than its floor) and Wen Yao's
   quick jab and knee (no step: trimmed, they whiffed from the band his AI throws them from).
-- **[the other suites, with the reach on]** The headless suites run with the reach OFF (as the contact pass's, ADR-259), unless `GCD_REACH` or a scenario asks: the audit and its bars switch it on. Played with it on (CI's first runs of this branch), these checks moved: the pace meter's longest gap between cues (Shen Hui P3 3.77 - 3.90 s against 3.7; Tian Lei F2 4.73 s against 3.8), the motion audit's planted-feet slides (Shen Hui 16 → 18 takes, Anselm 31 → 35: more step-in, more sliding under it), a scripted exchange whose straight no longer lands (saint) and one Shen Hui lunge's knees (duel); Wen Yao's quick jab whiffed from its own band (its trim is reverted). The owner's pick of `a` would bring those bands with it.
+- **The other suites, with the reach on.** The headless suites run with the reach OFF (as the contact pass's, ADR-259), unless `GCD_REACH` or a scenario asks: the audit and its bars switch it on. Played with it on (CI's first runs of this branch), these checks moved: the pace meter's longest gap between cues (Shen Hui P3 3.77 - 3.90 s against 3.7; Tian Lei F2 4.73 s against 3.8), the motion audit's planted-feet slides (Shen Hui 16 → 18 takes, Anselm 31 → 35: more step-in, more sliding under it), a scripted exchange whose straight no longer lands (saint) and one Shen Hui lunge's knees (duel); Wen Yao's quick jab whiffed from its own band (its trim is reverted). The owner's pick of `a` would bring those bands with it.
 - **The wyrm, `b`** (`dragon/tuningReach.js`; opt-in: its AI still throws some attacks from where the drawn part
   cannot reach, about 500 first hits missed in integ `timing` with it on): its bite, claw, charge and tail spheres the size of the drawn part (the
   hero's cylinder is the allowance); a rake's arc aimed at the hero as it begins and steered through the strike (at
