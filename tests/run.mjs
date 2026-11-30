@@ -134,7 +134,9 @@ const TASKS = [
   ...[['duel', 40], ['lord', 45], ['asc', 30], ['fox', 20], ['sheath', 20], ['woke', 35], ['city', 15], ['veil', 25], ['saint', 45]].map(([s, est]) => [`${s} reach`, [`tests/integration/${s}.mjs`, '.', 'reachbar'], {}, est]),
   ['integ reach', [INTEG, '.', 'wyrmreachbar'], {}, 40],
   // the air meter's bar (ADR-301): every level of the registry, a process each, against the runner and the roller
-  ['whiff', ['tests/integration/whiff.mjs', '.', 'all', 'bar'], {}, 200],
+  // (est 280: about 4 min alone on this PC; at 200 the deal put three of lord fxlooks' four parts in one share,
+  // and that runner was shut down mid-job twice)
+  ['whiff', ['tests/integration/whiff.mjs', '.', 'all', 'bar'], {}, 280],
 ];
 // Run on their own once the tasks above are done, one at a time: checks that read wall-clock time.
 // world's `budget` times 3600 frames of the forest's destruction and reads the 99.9th percentile (the
