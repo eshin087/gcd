@@ -108,9 +108,37 @@ export const REF11_FIT_ON = (() => {
 // DIAGONAL (`twist` of them start round the limb: a helix) and ANGULAR (a flat rise to an edge, `skew` of the way
 // down a fold, and a short tuck under it), each one fading round the limb; `rows` down it. The shin's are the
 // gathers over the boot: rounder, nearly level, the cloth bloused out over the cuff (`bulge`).)
+// THE FRONT (the owner, 2026-11-30, with the sheet "I. COSTUME DETAIL IDENTITY - CLOAK & CLASP MATERIAL": "Match the
+// front outfit design to the attached reference sheet, including its clean chest fabric and small diamond cloak clasp
+// centered on the upper chest. Move the existing cloak button down to this position, give it a subtle white glow, and
+// let the cloak's front folds meet naturally at the clasp"; "Improve the upper arms so they aren't flat pitch black:
+// use a dark charcoal fabric base, muted gray highlights along broad folds, and deep black only in creases"). The
+// sheet: "lowered cloak fastening; one diamond clasp; subtle white glow; draped cloak edges (no neck button)".
+//   clasp   REF11_CLASP: one diamond on the centre of his upper chest (it was a square plate on the left collarbone):
+//           a silver setting `w` x `h` (half sizes, m) and a faceted crystal in it in the white inlays' glowing cloth
+//   mantle  its two edges meet at the clasp (the opening closed to a hair there; it was 14 - 20 cm open down the whole
+//           front), open above it in a narrow V at the neck and parting again below it; its folds fan from the clasp
+//   chest   clean: the white inlays' lines on the chest gone (the trousers' and the panels' stay), no grey arc where
+//           the mantle lay on it
+//   sleeves in the cloak's cloth again and their cloth's plane lifted (`plane`, the fold shade a plain stretch of the
+//           tube takes: lower is lighter): a charcoal base, a muted highlight on each fold's edge, black only in its
+//           tuck. In the tunic's cloth they went with the face's shadow: darkened with the rest they printed no
+//           letters at all.
+// `?front=0` the front as before this pass.
+export const REF11_FRONT = REF11_FIT_ON && (() => {
+  try {
+    return typeof location === 'undefined' || new URLSearchParams(location.search).get('front') !== '0';
+  } catch {
+    return true;
+  }
+})();
+// (its crystal the brightest white on him: `lit`, the inlay cloth's lift on the crystal alone (model.js tintHero
+// `shade`'s ridge: the crystal is plain cloth, the trousers' inlays carry a fold shade just under a line and stay as
+// they were). No bloom: the art pass lets only a saturated colour past its white, the blade's and the gems'.)
+export const REF11_CLASP = { y: 1.392, z: 0.166, w: 0.03, h: 0.046, tilt: -0.08, gem: [0.72, 0.72, 0.015], lit: 1.6 };
 export const REF11_CLOTH = {
-  upper: { r: [0.012, 0.02], folds: 2, twist: 2, amp: 0.014, skew: 0.72, cols: 12, rows: 10 },
-  fore: { r: [0.02, 0.024], folds: 1, twist: 1, amp: 0.012, skew: 0.66, cols: 12, rows: 6, end: 0.012 },
+  upper: { r: [0.012, 0.02], folds: 2, twist: 2, amp: 0.014, skew: 0.72, cols: 12, rows: 10, plane: REF11_FRONT ? 0.3 : 0.44 },
+  fore: { r: [0.02, 0.024], folds: 1, twist: 1, amp: 0.012, skew: 0.66, cols: 12, rows: 6, end: 0.012, plane: REF11_FRONT ? 0.3 : 0.44 },
   thigh: { r: [0.02, 0.04], folds: 2, twist: 2, amp: 0.017, skew: 0.74, bulge: 0.004, cols: 12, rows: 10 },
   shin: { r: [0.04, 0.034], folds: 2, twist: 1, amp: 0.012, skew: 0.6, round: true, bulge: 0.011, bulgeP: 1.4, cols: 12, rows: 8, end: -0.004 },
 };
@@ -130,7 +158,7 @@ export const REF11_FIT = {
   flare: [0.1, 0.2], foldW: 0.2, foldK: 1.2, foldUp: 1.0, pleat: 0.9, rag: 0.03,
   // (the sleeves in the tunic's cloth, not the cloak's: another ink part, so the art pass draws a line round the arm
   // where it lies on the cloak and it reads apart from it)
-  cloth: REF11_FIT_ON ? 'shirt' : 'coat',
+  cloth: REF11_FIT_ON && !REF11_FRONT ? 'shirt' : 'coat',
   out: REF11_FIT_ON ? 0.03 : 0.06,
 };
 // THE HOOD AND COLLAR READ (the owner, 2026-11-29, with a concept guide, "HOOD AND COLLAR READABILITY": "Add faint
@@ -449,7 +477,7 @@ function buildTunic({ spine, M, BODY, REST, mesh }) {
     mesh(spine, g, M.shirt);
   }
   // (the white inlays along the chest's angular seams, `?inlay=1`: REF11_INLAY)
-  if (REF11_INLAY_ON) {
+  if (REF11_INLAY_ON && !REF11_FRONT) {
     const I = REF11_INLAY, put = (a, h, o) => {
       const r = at(h);
       o[0] = Math.sin(a) * (r[0] + 0.008 + I.off);
@@ -621,7 +649,7 @@ function clothTube(len, r0, r1, o = {}) {
  *  gathers over a boot), fading round the limb, shallower by `comp` on the side away from `bend` toward the end
  *  `compAt`; `rows` down it. The fold's shade (aPart): the rise lit toward its edge, the tuck under it dark. */
 function drapeTube(len, r0, r1, o) {
-  const { cols = 12, rows = 12, folds = 3, twist = 2, amp = 0.012, skew = 0.7, round = false, bulge = 0, bulgeP = 1, bend = 0, comp = 0.5, compAt = 1, seed = 0, end = null, capTop = 0, capBot = 0, capH = 0.03 } = o;
+  const { cols = 12, rows = 12, folds = 3, twist = 2, amp = 0.012, skew = 0.7, round = false, plane = 0.44, bulge = 0, bulgeP = 1, bend = 0, comp = 0.5, compAt = 1, seed = 0, end = null, capTop = 0, capBot = 0, capH = 0.03 } = o;
   const R = capTop + rows + capBot, TAU = Math.PI * 2;
   // where in its fold a point is (0 the top of a rise ... skew its edge ... 1 the end of the tuck), and which fold
   const phase = (t, a) => folds * t + (twist * a) / TAU + seed * 0.37 + 0.1 * Math.sin(a + seed * 2.1);
@@ -666,10 +694,10 @@ function drapeTube(len, r0, r1, o) {
   for (let j = 0; j <= R; j++) {
     const m = j - capTop;
     for (let i = 0; i <= cols; i++) {
-      let f = 0.44;
+      let f = plane;
       if (m > 0 && m < rows) {
         const t = m / rows, ph = phase(t, (i / cols) * TAU), s = ph - Math.floor(ph);
-        f = s < skew ? lerp(0.44, 0.03, s / skew) : lerp(0.9, 0.44, (s - skew) / (1 - skew));
+        f = s < skew ? lerp(plane, 0.03, s / skew) : lerp(0.9, plane, (s - skew) / (1 - skew));
       }
       part[j * (cols + 1) + i] = f;
     }
@@ -697,7 +725,7 @@ function buildArms(ctx) {
       const CU = REF11_CLOTH.upper, CF = REF11_CLOTH.fore, rBr = lerp(fa0, fa1, -cuffY / DIM.foreArm) + SL.bracer + 0.004;
       mesh(upper, mergeGeometries([
         clothTube(DIM.upperArm, ua0 + CU.r[0], ua1 + CU.r[1], { ...CU, bend: 0, comp: 0.5, compAt: 1, seed: side, capBot: 2, capH: 0.03 }).g,
-        foldLines(ellipsoidGeometry(...BODY.deltoid.map((v) => v + SL.cap), { widthSegs: 10, heightSegs: 6 }).translate(side * 0.008, SL.capY, 0), () => 0.44),
+        foldLines(ellipsoidGeometry(...BODY.deltoid.map((v) => v + SL.cap), { widthSegs: 10, heightSegs: 6 }).translate(side * 0.008, SL.capY, 0), () => CU.plane),
       ]), M[REF11_FIT.cloth]);
       mesh(fore, clothTube(-cuffY + 0.02, fa0 + CF.r[0], lerp(fa0, fa1, 0.5) + CF.r[1], { ...CF, bend: 0, comp: 0.5, compAt: 0, seed: 2 + side, end: rBr + CF.end, capTop: 2, capH: 0.028 }).g, M[REF11_FIT.cloth]);
     } else {
@@ -791,7 +819,8 @@ function buildLegs({ pelvis, legs, M, DIM, BODY, mesh }) {
         o[1] = -b;
         o[2] = Math.cos(a) * r;
       };
-      mesh(thigh, mergeGeometries(I.thigh.map((P) => inlayLine(P.map(([b, a]) => [a * side, b]), put, rT, I.w))), M.inlay);
+      // (their fold shade just under a line: the clasp's crystal alone takes the inlay cloth's lift, REF11_CLASP.lit)
+      mesh(thigh, foldLines(mergeGeometries(I.thigh.map((P) => inlayLine(P.map(([b, a]) => [a * side, b]), put, rT, I.w))), () => 0.45), M.inlay);
     }
     // (below the knee: two folds, the lower gathered over the boot's cuff)
     const CS = REF11_CLOTH.shin;
@@ -975,8 +1004,9 @@ function tornPoint(L, w, lean, seed) {
  *  they overlap, so every edge shows. `tear`: how deep its scallops go. */
 export const REF11_MANTLE = REF11_FIT_ON ? [
   // (the fitted mantle, REF11_FIT: compact, over the upper shoulders, its back 5 - 6 cm off his)
-  { tear: 0.014, ph: 0, lobes: 7, side: 0.04, rings: [[1.315, 0.27, 0.17, -0.014, 0.12], [1.355, 0.264, 0.164, -0.012, 0.1], [1.4, 0.246, 0.156, -0.01, 0.08]] },
-  { tear: 0.012, ph: 2, lobes: 6, side: 0.035, rings: [[1.34, 0.276, 0.174, -0.012, 0.1], [1.385, 0.262, 0.166, -0.01, 0.085], [1.43, 0.258, 0.158, -0.008, 0.07], [1.47, 0.224, 0.142, -0.006, 0.05], [1.52, 0.114, 0.098, 0, 0.034]] },
+  // (the front, REF11_FRONT: the last number of a ring, the opening's half width, closes to the clasp at 1.385 m)
+  { tear: 0.014, ph: 0, lobes: 7, side: 0.04, rings: [[1.315, 0.27, 0.17, -0.014, REF11_FRONT ? 0.165 : 0.12], [1.355, 0.264, 0.164, -0.012, REF11_FRONT ? 0.1 : 0.1], [1.4, 0.246, 0.156, -0.01, REF11_FRONT ? 0.02 : 0.08]] },
+  { tear: 0.012, ph: 2, lobes: 6, side: 0.035, rings: [[1.34, 0.276, 0.174, -0.012, REF11_FRONT ? 0.135 : 0.1], [1.385, 0.262, 0.166, -0.01, REF11_FRONT ? 0.008 : 0.085], [1.43, 0.258, 0.158, -0.008, REF11_FRONT ? 0.014 : 0.07], [1.47, 0.224, 0.142, -0.006, REF11_FRONT ? 0.026 : 0.05], [1.52, 0.114, 0.098, 0, 0.034]] },
 ] : [
   // the lower tier: under the top one, its edge a little lower, riding up over the arms
   { tear: 0.016, ph: 0, lobes: 7, side: 0.06, rings: [[1.29, 0.318, 0.205, -0.03, 0.12], [1.34, 0.31, 0.2, -0.028, 0.1], [1.4, 0.28, 0.19, -0.022, 0.08]] },
@@ -1040,9 +1070,18 @@ function buildCloak(ctx) {
     for (const T of REF11_MANTLE) {
       const rings = T.rings.map(([y, rx, rz, cz, gap]) => ({ y: yCh(y), rx, rz, cz, gap }));
       // (the cloth as shaded surfaces: each fold's lit side the broader, its shadow a narrow valley)
-      const g = foldLines(sub(shellGeometry(rings, { sub: 2, cols: COLS }), T.ph & 1), REF11_FIT_ON
-        ? (x, y, z, u) => 0.3 + 0.42 * Math.sin(u * 46 + y * 22 + T.ph * 1.7 + 0.8 * Math.sin(u * 13 + T.ph))
-        : (x, y, z, u) => 0.5 + 0.6 * Math.sin(u * 30 + y * 14 + T.ph * 1.7));
+      // (the front: across his front the folds fan from the clasp, up over each shoulder and down to the edge)
+      const yc = yCh(REF11_CLASP.y), plain = (u, y) => 0.3 + 0.42 * Math.sin(u * 46 + y * 22 + T.ph * 1.7 + 0.8 * Math.sin(u * 13 + T.ph));
+      const g = foldLines(sub(shellGeometry(rings, { sub: 2, cols: COLS }), T.ph & 1), REF11_FRONT
+        ? (x, y, z, u) => {
+          const af = Math.PI - Math.abs(u) / 0.15, w = Math.min(1, Math.max(0, (1.7 - af) / 0.7)), b = plain(u, y);
+          if (!(w > 0)) return b;
+          const th = Math.atan2(y - yc, af * 0.26 + 0.02);
+          return b + (0.36 + 0.56 * Math.sin(th * 9 + T.ph * 1.3 + 0.5) - b) * w;
+        }
+        : REF11_FIT_ON
+          ? (x, y, z, u) => plain(u, y)
+          : (x, y, z, u) => 0.5 + 0.6 * Math.sin(u * 30 + y * 14 + T.ph * 1.7));
       // its scalloped lower edge: rounded lobes round it, each tier's set turned a little from the one under it
       const p = g.attributes.position;
       for (let i = 0; i <= COLS; i++) {
@@ -1103,7 +1142,7 @@ function buildCloak(ctx) {
         const [y, h] = C.meet, T = REF11_MANTLE[1].rings, k = T.findIndex((r) => r[0] >= y), A = T[Math.max(0, k - 1)], B = T[k], u = (y - A[0]) / (B[0] - A[0] || 1);
         bands.push(bandGeometry(lerp(A[1], B[1], u) * 1.01, lerp(A[2], B[2], u) * 1.01, 2 * h, 24).translate(0, yCh(y), lerp(A[3], B[3], u)));
       }
-      {
+      if (!REF11_FRONT) {
         const O = C.over, T = REF11_MANTLE[1].rings, k = T.findIndex((r) => r[0] >= O.y), A = T[Math.max(0, k - 1)], B = T[k], u = (O.y - A[0]) / (B[0] - A[0] || 1);
         const rx = lerp(A[1], B[1], u) * 1.012, rz = lerp(A[2], B[2], u) * 1.012, cz = lerp(A[3], B[3], u);
         bands.push(gridGeometry(14, 1, (s, t, o) => {
@@ -1117,6 +1156,14 @@ function buildCloak(ctx) {
       }
       mesh(chest, mergeGeometries(bands), M.pants);
     }
+    if (REF11_FRONT) {
+      // the clasp (REF11_CLASP): one diamond on the centre of his upper chest where the mantle's edges meet, a silver
+      // setting and a faceted crystal standing out of it in the white inlays' cloth (the brightest silver without them)
+      const K = REF11_CLASP, cl = joint(chest, 0, yCh(K.y), K.z);
+      cl.rotation.x = K.tilt;
+      mesh(cl, kiteGeometry(K.w, K.h, 0.006), M.spike);
+      mesh(cl, kiteGeometry(K.w * K.gem[0], K.h * K.gem[1], K.gem[2]).translate(0, 0, 0.003), M.inlay ?? M.bevel);
+    } else {
     // the clasp at the left collarbone, on the top tier: a square silver plate set on its point, a smaller one in
     // it, a mark
     const cl = joint(chest, 0.112, yCh(1.43), 0.15);
@@ -1127,6 +1174,7 @@ function buildCloak(ctx) {
     // still draws its line)
     mesh(cl, kiteGeometry(0.019, 0.019, 0.006).translate(0, 0, 0.006), M.spike);
     mesh(cl, mergeGeometries([boxGeometry(0.004, 0.016, 0.003, -0.003, 0, 0.011), boxGeometry(0.01, 0.003, 0.003, 0.001, 0.004, 0.011)]), M.welt);
+    }
   }
   const hang = (parent, d, si) => {
     const S = hangSheet(ctx, parent, d, { face: M.coat, back: M.lining, hem: M.hem, fade: [M.collar] });
@@ -1180,7 +1228,8 @@ export const REF11_ITEMS = [
   { id: 'ref11.arms', slot: 'arms', name: 'Loose Sleeves and Silver Gauntlets', build: buildArms },
   { id: 'ref11.legs', slot: 'legs', name: 'Silver Plated Boots', mats: REF11_INLAY_ON ? ['inlay'] : [], build: buildLegs },
   { id: 'ref11.skirt', slot: 'waist', name: 'Short Fitted Skirts', build: buildSkirt },
-  { id: 'ref11.cloak', slot: 'back', name: 'Tiered Mantle and Long Torn Cloak', build: buildCloak },
+  // (`mats`: the clasp's crystal is in the white inlays' cloth)
+  { id: 'ref11.cloak', slot: 'back', name: 'Tiered Mantle and Long Torn Cloak', mats: REF11_INLAY_ON && REF11_FRONT ? ['inlay'] : [], build: buildCloak },
 ];
 
 export const REF11_LOADOUT = Object.freeze({
@@ -1232,7 +1281,9 @@ const REF11_SHADE = {
   // light does not reach prints charcoal letters where it printed none, and a valley stays near black on both.)
   coat: { fill: dk([0.15, 0.143, 0.172]), sub: 0.65, shade: [0.5, 0.34, 0.7], rim: 0.6 * DK },
   collar: { fill: dk([0.19, 0.16, 0.26], DKH), sub: 0.62, shade: [0.5, 0.34, 0.7], rim: 0.6 * DKH },
-  shirt: { fill: dk([0.1, 0.095, 0.125]), sub: 0.55, shade: [0.5, 0.34, 0.6], rim: 0.6 * DK },
+  // (the tunic and the face's shadow: darkened by half as much with the front pass, REF11_FRONT, so the clean chest
+  // keeps faint letters where it is lit; the face stays without any)
+  shirt: { fill: dk([0.1, 0.095, 0.125], REF11_FRONT ? DKH : DK), sub: 0.55, shade: [0.5, 0.34, 0.6], rim: 0.6 * DK },
   hem: { fill: dk([0.27, 0.22, 0.38], DKH), ink: [0.5, 0.42, 0.68], sub: 0.5, shade: [0.4, 0.4, 0.5] },
 };
 export const REF11_PARTS = REF11_FIT_ON ? {
@@ -1262,7 +1313,7 @@ export const REF11_TINT = {
   // (the hood's inside since the hood and collar read, REF11_COLLAR: a faint charcoal; the face stays the shirt's black)
   pants: { fill: dk([0.23, 0.222, 0.245]) },
   // (the white inlays, `?inlay=1`: white glyphs with a modest glow, "readable at gameplay zoom without excessive bloom")
-  inlay: { fill: [0.95, 0.95, 1.0], ink: [1.3, 1.3, 1.4], inkGlow: 0.7, emissive: [1.1, 1.1, 1.2] },
+  inlay: { fill: [0.95, 0.95, 1.0], ink: [1.3, 1.3, 1.4], inkGlow: 0.7, emissive: [1.1, 1.1, 1.2], shade: REF11_FRONT ? [0, 1, REF11_CLASP.lit] : undefined },
   hair: { fill: [0.72, 0.5, 0.13], inkGlow: 0.12 },
   hairTip: { fill: [0.92, 0.68, 0.24], inkGlow: 0.14 },
   // the cloak's dusk step: `collar`, the coat's own ink part, so the art pass draws no line where the black turns
