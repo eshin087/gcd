@@ -52,8 +52,9 @@ check(!/pull_request_target/.test(km), 'keep-moving never runs on a PR event wit
 check(/ref: main/.test(km) && /sparse-checkout: scripts\/keep-moving\.mjs/.test(km), "keep-moving runs main's script only, never a PR's code");
 check(/^\s*workflow_dispatch:\s*\n\s*inputs:\s*\n\s*pr:/m.test(ci), 'ci.yml can be started by the bot with a PR number');
 check(ci.includes('github.event.pull_request.number || inputs.pr'), "a dispatched CI run shares its PR's concurrency group");
+check(/statuses: write/.test(ci) && /repos\/\$REPO\/statuses\/\$SHA/.test(ci) && /context=test-and-build/.test(ci), 'a dispatched CI run reports test-and-build as a commit status (branch protection does not read its check runs)');
 for (const [f, text] of [['keep-moving.yml', km], ['ci.yml', ci]]) {
-  for (const m of text.matchAll(/uses:\s*(\S+)/g)) check(/@[0-9a-f]{40}$/.test(m[1]), `${f}: ${m[1]} is pinned to a commit`);
+  for (const m of text.matchAll(/^\s*-?\s*uses:\s*(\S+)/gm)) check(/@[0-9a-f]{40}$/.test(m[1]), `${f}: ${m[1]} is pinned to a commit`);
 }
 
 if (fails.length) {
