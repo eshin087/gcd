@@ -5536,21 +5536,22 @@ data and a subclass with a few hooks.
   `_applyHit` (his drawn steel on the boss's drawn body: `ContactBody.fromRig` on a duelist, `fromSpheres` on the
   wyrm) and from `d._guardClash` (on the boss's blade, before the crossing is read); `player._limbNear(dr)`
   names the part for the boss's HitReact (`takeHit({ limb })`: 'head' | 'body' | 'armR' | 'armL' | 'legR' | 'legL').
-- **THE REACH** (ADR-304, `combat/reach.js`, `?reach=0|a`, `a` the default, the Lab's `reach` row): `reachMode()`,
-  `reachOn()`, `setReachMode(m)` (live: every registered move table is mended or restored in place, the beat objects
+- **THE REACH** (ADR-304, `combat/reach.js`, `?reach=0|a|b`, `a` the default, `b` = `a` + the wyrm, the Lab's `reach`
+  row): `reachMode()`, `reachOn()` (`a` or `b`), `reachWyrm()` (`b`), `setReachMode(m)` (live: every registered move table is mended or restored in place, the beat objects
   keep their identity), `registerReach(boss, MOVES)` (each boss's `moves.js`, at its end, once per table it builds:
   Wen Yao's long-limb copies and Xin Yi's six tables included), `reachFixed(boss)`. The data: `combat/reachTuning.js`
   `REACH_FIX[boss][move][beatIndex]` = `{ close, knockback, dash: {...}, zone: {...}, flit: {...}, blink: {...} }`
   (numbers replace the beat's own, objects are merged over it; the index is the beat's place in the move's `beats`).
-  Headless: `GCD_REACH=0` plays a run as before. `d.strikeSeg(beat, a, e)` → `'edge' | 'fist' | 'foot'`, the striker
-  of that beat as he is posed NOW, its root into `a` and its end into `e` (world, drawn; allocates nothing): the
-  engine's is the kit's `_part` limb (a bare-handed boss), a swordsman's kick or knee (the beat's `part` a foot, the
+  Headless: `GCD_REACH=0` plays a run as before. `d.strikeSeg(beat, a, e, limbSeg?)` → `'edge' | 'fist' | 'foot'`, the
+  striker of that beat as he is posed NOW, its root into `a` and its end into `e` (world, drawn; allocates nothing):
+  the engine's is the kit's `_part` limb (a bare-handed boss: its end, the fist or foot, as the contact pass always
+  read it; `limbSeg` the whole limb, for the audit), a swordsman's kick or knee (the beat's `part` a foot, the
   feet, a knee or a calf: that lower leg, the one nearer the hero), else the blade; `lord.js` overrides it (a `left`
   cut in form 2: the off-hand saber; form 3: the nearer of the staff's two blades). With the reach on,
   `strikeContact` and `_reachStep` read the striking beat's `strikeSeg` (`brain.act.striking`) instead of the
   main blade. The wyrm (`attacks.js`): `sweepHit(d, a, key, pos, r, body?)` / `sphereHitsPlayer(p, x, y, z, r,
-  body?)` (`body`: the hero's radius it meets, default his `radius`); `hr(part, old)` the drawn-size radius with the
-  reach on (`dragon/tuningReach.js` `WYRM_REACH.r`); a rake's arc is aimed (`rakeAim` as it begins, `rakeSteer` each
+  body?)` (`body`: the hero's radius it meets, default his `radius`); `hr(part, old)` the drawn-size radius with
+  `reachWyrm()` (`dragon/tuningReach.js` `WYRM_REACH.r`); a rake's arc is aimed (`rakeAim` as it begins, `rakeSteer` each
   active frame to the arc's middle, at most `WYRM_REACH.aim` model units); the tail sweep hits only with its drawn
   links (`WYRM_REACH.tailArc` false; true: the arc test read at the link as far out as the hero, out to the drawn
   tail's end). The audit and the bar: `tests/integration/reachAudit.mjs` (`reachAudit`, `wyrmReachAudit`, `reachBar`,

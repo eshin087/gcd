@@ -1433,13 +1433,14 @@ options (the project rule); each pass is shown as zoomed sheets and film strips,
         thrust and the plunge, blows whose hit zone outreaches the drawn limb (move data, the boss sessions')
 - [x] The reach (ADR-304, `?reach=a`): no boss blow lands with its drawn striker short of the hero. The reach audit
       (every boss, move, beat and phase), the striker that strikes posed (the Lord's off-hand and staff blades, the
-      swordsmen's kicks), 101 beats' move data mended, the wyrm's spheres drawn-size and its rakes aimed; the bar in
-      `npm test` walks the level registry; draft PR, films sent
+      swordsmen's kicks), 96 beats' move data mended (zones in, their reach given back as step-in); the wyrm's
+      drawn-size spheres and aimed rakes behind `?reach=b`; the bar in `npm test` walks the level registry; draft PR,
+      films sent
   - [ ] The owner's pick from the films (`a` is the draft's default)
   - [ ] The open list (tests/integration/reachAudit.mjs `REACH_OPEN`): poses that never reach (Lu Wusheng's draws, the
         Lord's wide arcs, a few short uppercuts and knees), the motion pass's
-  - [ ] The wyrm's tail, wings and the far end of its rake band: its AI bands past the drawn reach (empty-air's
-        `airWatch` / `ai.js`), then a per-blow bar instead of WYRM_BAR's totals
+  - [ ] The wyrm (`b` → the default): its AI bands past its drawn reach (empty-air's `airWatch` / `ai.js`; integ
+        `timing` with `b`), its tail and wings, then a per-blow bar instead of WYRM_BAR's totals
 
 ### P3 — Arenas that are part of the fight, better backgrounds, cooler destruction
 - [ ] Arenas the fight uses: cover a boss's shot breaks, pillars a blow brings down, ledges and

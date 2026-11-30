@@ -5,6 +5,31 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
+## 2026-11-29 — The reach: no boss blow lands short of the hero (`?reach=a`, ADR-304; the short-blows session)
+
+**Owner:** no boss blow may hit the hero while the drawn weapon / fist / foot / jaws are visibly short of him (one of
+three boss-combat sessions that day, beside empty-air and motion-audit; file fences between them).
+**Measured first:** a reach audit (`tests/integration/reachAudit.mjs`, each suite's opt-in `reach`, integ's
+`wyrmreach`): every move a fight brings, every beat and phase, three distances, standing and blocking, the drawn
+striker's gap to the hero's drawn body on the frozen frame. The duelists' median blow already met him; 1 - 19 % of a
+boss's blows landed 0.25 m+ short; the wyrm's median blow was 1.04 m short. Found a cause ADR-259 could not see: the
+contact pass read the main blade for every blow (the Lord's off-hand and staff blades, the swordsmen's kicks).
+**Changed:** `duelist.strikeSeg` (+ the Lord's override) names the striker the contact pass poses and reaches with;
+`combat/reach.js` + `reachTuning.js` mend 96 beats' move data in place (89 zones in to what the limb draws, each
+giving back its reach as step-in, 6 dash stops; a fitter on the audit's rows, kept only where it helped); the wyrm
+(`?reach=b`, opt-in: its AI still throws some attacks out of its drawn reach) with drawn-size spheres, aimed rakes
+and its tail by its drawn links (`dragon/tuningReach.js`); a `reach` Lab row; the bar in
+`npm test` (10 `<suite> reach` tasks). Six before | after films at the game camera (the Saint's Rosary, Sky Hammer, the
+wyrm's Claw Combo and Black Maw, Comet Heel and One Roof, the last three already meeting).
+**CI on the first push:** integ `timing` (the wyrm's AI picks missed with its drawn-size spheres: moved to `b`),
+saint `tunePace` (phase 4's cues: the trims now give back their reach as step-in; Thurible and Requiem kept), woke
+`line` (Close Iron's trim bent his gun arm: kept). ADR-300 was taken on main meanwhile: this is ADR-304.
+**Numbers:** COMBAT.md "The reach" (the table per boss, the worst 30), ADR-304 (the balance).
+**Open:** `REACH_OPEN`: Lu Wusheng's draws (no frame of the cut on him), the Lord's wide arcs, a few short limbs with
+the bodies touching (poses: the motion pass's); the wyrm's tail, wings and far rakes past its drawn reach where its
+AI throws them (empty-air's `airWatch`). Notes for both sessions in the shared notes folder.
+**Next:** the owner's pick from the films; then the open list as the motion pass and empty-air land.
+
 ## 2026-11-29 — The dev server answers this PC only; `--lan` for the phone; private files refused (`build/dev-server-local-only`)
 
 **Owner:** "yes fix it" (the open item of the entry below). **Changed:** `scripts/serve.mjs` listens on 127.0.0.1 and

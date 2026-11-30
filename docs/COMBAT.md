@@ -931,7 +931,7 @@ stays short is a blow whose hit zone outreaches the drawn limb by more than 0.3 
 0.8 - 1.3 m): move data. The wyrm's jaws, claws and tail are 0.3 - 1.5 m off the hero when its hit spheres connect
 (its hurt is now drawn on him where they pointed).
 
-## The reach: no blow lands short (2026-11-29, ADR-304; `?reach=0|a`, `a` the draft's default, awaiting the owner's pick)
+## The reach: no blow lands short (2026-11-29, ADR-304; `?reach=0|a|b`, `a` the draft's default, awaiting the owner's pick)
 *Kind: **[hard]** the hit matching the picture (ANIMATION.md); the numbers, the audit and the move data are tuning and measurement.*
 The owner (2026-11-29): no boss blow may hit the hero while the drawn weapon, fist, foot or jaws are visibly short of
 him. Measured first (the reach audit, `tests/integration/reachAudit.mjs`): every boss's every move a fight can bring,
@@ -954,23 +954,25 @@ column. What it found, beside ADR-259's two causes:
 - **The wyrm's spheres:** 1.4 - 3.2 m round a paw or a snout, the hero's 0.45 m cylinder on top; its rake's arc is
   fixed in front of it (not aimed); its tail hit wherever its arc crossed his bearing out to 18 m.
 
-**With the reach on (`a`, the Lab's `reach` row; `0` = every move and pose as before):**
+**With the reach on (`a`, the Lab's `reach` row; `0` = every move and pose as before; `b` = `a` and the wyrm, opt-in):**
 - **The striker that strikes** (`duelist.strikeSeg`): the contact pass poses, and its reach reaches with, the beat's
-  own striker: a bare-handed boss's limb (as before), a swordsman's lower leg for a kick or his thigh for a knee
+  own striker: a bare-handed boss's fist or foot (as before), a swordsman's lower leg for a kick or his thigh for a knee
   (the one nearer the hero), the Lord's off-hand saber for a `left` cut and the nearer of his staff's two blades.
-- **The move data mended** (`combat/reachTuning.js`, 101 beats of eight duelists; Halcyon one): 94 zones brought in
-  to what the limb draws (the ideal distance moves in with them, so the close-in stands him where the blow lands),
-  18 step-ins raised (the follow-through after a hero the last blow threw back), 6 dashes stopped further out (a
-  hero inside the blade's arc). Found by a fitter on the audit's rows and kept only where the beat came under the
-  bar or improved by 10 cm or more. No knockback was changed: where a string's later blow fell short, the step-in
-  carrying him after it closed it.
-- **The wyrm** (`dragon/tuningReach.js`): its bite, claw, charge and tail spheres the size of the drawn part (the
+- **The move data mended** (`combat/reachTuning.js`, 96 beats of eight duelists): 89 zones brought in to what the
+  limb draws (the ideal distance moves in with them, so the close-in stands him where the blow lands), each giving
+  back as step-in what it took where the beat steps (85 step-ins: the beat's whole reach, the brain's string-reach
+  test and the pressure stay as authored), 6 dashes stopped further out (a hero inside the blade's arc). Found by a
+  fitter on the audit's rows and kept only where the beat came under the bar or improved by 10 cm or more. No
+  knockback was changed. Kept as authored though short: Xin Yi's Close Iron (closer, his gun arm bent off the
+  shot's line) and the Saint's Thurible and Requiem (his phase 4 then asked fewer cues than its floor).
+- **The wyrm, `b`** (`dragon/tuningReach.js`; opt-in: its AI still throws some attacks from where the drawn part
+  cannot reach, about 500 first hits missed in integ `timing` with it on): its bite, claw, charge and tail spheres the size of the drawn part (the
   hero's cylinder is the allowance); a rake's arc aimed at the hero as it begins and steered through the strike (at
   most 1.6 model units: its legs reach what they can); the tail hits only with its drawn links. The wings keep their
   spheres (their membrane is drawn between the bones the spheres ride on).
 - Nothing else moves: no tell, windup, timing, damage or answer. The bar (`npm test`, each suite's `reachbar` task,
   integ's `wyrmreachbar`) walks the level registry: a new level fails until its boss has a bar, and a new move that
-  lands short fails it.
+  lands short fails it. The wyrm's bar holds `b` to its totals.
 
 Measured (before `?reach=0` → after `?reach=a`; every move a fight brings, every phase, three distances, standing
 and blocking; melee blows met; "short" = the drawn striker that far off the hero's drawn body on the frozen frame):
@@ -979,41 +981,41 @@ and blocking; melee blows met; "short" = the drawn striker that far off the hero
 |---|---|---|---|---|---|---|
 | Shen Hui | 1278 → 1278 | -0.02 → -0.02 | 2 % → 1 % | 9 % → 6 % | 0.85 → 0.63 | 53 % → 52 % |
 | the Starless Lord | 1041 → 1041 | -0.01 → -0.01 | 5 % → 2 % | 15 % → 11 % | 0.68 → 0.68 | 69 % → 69 % |
-| Tian Lei | 740 → 737 | -0.01 → -0.01 | 11 % → 0 % | 17 % → 4 % | 1.58 → 0.25 | 60 % → 54 % |
-| Wen Yao | 276 → 276 | -0.01 → -0.01 | 13 % → 3 % | 21 % → 9 % | 0.87 → 0.64 | 31 % → 31 % |
+| Tian Lei | 740 → 737 | -0.01 → -0.01 | 11 % → 0 % | 17 % → 9 % | 1.58 → 0.26 | 60 % → 60 % |
+| Wen Yao | 276 → 276 | -0.01 → -0.01 | 13 % → 4 % | 21 % → 13 % | 0.87 → 0.67 | 31 % → 31 % |
 | Lu Wusheng | 354 → 354 | -0.03 → -0.02 | 15 % → 15 % | 19 % → 19 % | 1.56 → 1.56 | 100 % → 100 % |
-| Xin Yi | 1092 → 1092 | -0.01 → -0.00 | 1 % → 0 % | 5 % → 4 % | 0.92 → 0.20 | 79 % → 79 % |
-| Halcyon | 198 → 198 | -0.01 → -0.01 | 3 % → 3 % | 16 % → 13 % | 0.38 → 0.43 | 56 % → 48 % |
-| Bai Wuji | 325 → 325 | 0.03 → 0.02 | 10 % → 2 % | 19 % → 11 % | 0.81 → 0.70 | 98 % → 95 % |
-| the False Saint | 402 → 405 | 0.00 → 0.01 | 19 % → 4 % | 28 % → 20 % | 1.23 → 0.53 | 65 % → 60 % |
+| Xin Yi | 1092 → 1092 | -0.01 → -0.01 | 1 % → 1 % | 5 % → 3 % | 0.92 → 0.92 | 79 % → 79 % |
+| Halcyon | 198 → 198 | -0.01 → -0.01 | 3 % → 3 % | 16 % → 15 % | 0.38 → 0.38 | 56 % → 56 % |
+| Bai Wuji | 325 → 325 | 0.03 → 0.02 | 10 % → 2 % | 19 % → 12 % | 0.81 → 0.70 | 98 % → 98 % |
+| the False Saint | 402 → 405 | 0.00 → -0.00 | 19 % → 9 % | 28 % → 14 % | 1.23 → 1.22 | 65 % → 65 % |
 | the Cinder Wyrm | 279 → 181 | 1.04 → 0.01 | 77 % → 34 % | 82 % → 44 % | 9.07 → 1.82 | - |
 
 The worst before, the duelists (each beat at its worst case; after: the same beat's worst):
 
 | # | duelist, move#beat | before, m | after, m | where |
 |---|---|---|---|---|
-| 1 | Tian Lei, gates#5 (fistR) | 1.58 | 0.07 | p1 stand, 0.72 |
+| 1 | Tian Lei, gates#5 (fistR) | 1.58 | 0.17 | p1 stand, 0.72 |
 | 2 | Lu Wusheng, refusalDraw#3 (blade) | 1.56 | 1.56 | p3 stand, 0.97 |
 | 3 | the False Saint, rosary#5 (fistR) | 1.23 | -0.01 | p2 stand, 0.72 |
 | 4 | the False Saint, rosary#6 (fistR) | 1.22 | 0.06 | p2 stand, 0.45 |
-| 5 | the False Saint, thurible#1 (footR) | 1.22 | 0.53 | p3 stand, 0.97 |
+| 5 | the False Saint, thurible#1 (footR) | 1.22 | 1.22 | p3 stand, 0.97 |
 | 6 | the False Saint, rosary#3 (fistR) | 1.19 | 0.04 | p2 stand, 0.97 |
 | 7 | Lu Wusheng, answerDraw#1 (blade) | 1.15 | 1.15 | p3 stand, 0.97 |
 | 8 | Lu Wusheng, threeAutumns#0 (blade) | 1.14 | 1.14 | p3 stand, 0.72 |
-| 9 | the False Saint, rosary#4 (fistR) | 1.10 | -0.00 | p2 stand, 0.72 |
+| 9 | the False Saint, rosary#4 (fistR) | 1.10 | 0.00 | p2 stand, 0.72 |
 | 10 | Tian Lei, heavenEarth#3 (palms) | 1.05 | 0.00 | p3 block, 0.45 |
-| 11 | the False Saint, rosary#2 (fistR) | 1.04 | 0.05 | p2 stand, 0.97 |
+| 11 | the False Saint, rosary#2 (fistR) | 1.04 | 0.06 | p2 stand, 0.97 |
 | 12 | Lu Wusheng, lightless#0 (blade) | 1.01 | 1.01 | p2 stand, 0.72 |
 | 13 | Lu Wusheng, moonRise#0 (blade) | 0.95 | 0.95 | p3 stand, 0.97 |
-| 14 | Tian Lei, snapHook#0 (fistR) | 0.93 | 0.19 | p3 stand, 0.97 |
-| 15 | Xin Yi, closeIron#3 (fistR) | 0.92 | 0.04 | p2 stand, 0.45 |
-| 16 | Xin Yi, closeIronM#3 (fistL) | 0.89 | 0.09 | p3 stand, 0.45 |
+| 14 | Tian Lei, snapHook#0 (fistR) | 0.93 | 0.13 | p3 stand, 0.97 |
+| 15 | Xin Yi, closeIron#3 (fistR) | 0.92 | 0.92 | p2 stand, 0.45 |
+| 16 | Xin Yi, closeIronM#3 (fistL) | 0.89 | 0.89 | p3 stand, 0.45 |
 | 17 | Wen Yao, snapKnee#0 (kneeR) | 0.87 | 0.49 | p1 stand, 0.97 |
 | 18 | Shen Hui, chaseRain#6 (blade) | 0.85 | 0.63 | p1 block, 0.45 |
 | 19 | the False Saint, rosary#1 (fistR) | 0.82 | 0.04 | p2 stand, 0.97 |
 | 20 | Bai Wuji, fourSides#0 (fistR) | 0.81 | 0.70 | p2 stand, 0.97 |
 
-The worst before, the wyrm ('not met': with the reach it no longer lands there):
+The worst before, the wyrm (with `?reach=b`; 'not thrown / not met': it no longer lands there):
 
 | # | boss, move#beat | before, m (worst case) | after, m | where |
 |---|---|---|---|---|
@@ -1032,8 +1034,8 @@ The worst before, the wyrm ('not met': with the reach it no longer lands there):
 shrinks): Lu Wusheng's draws (by design the cut has no pose between the held cock and the follow-through, ADR-144:
 no frame shows the blade on him; 0.95 - 1.56 m); the Starless Lord's wide arcs (Grinding Wheel, Red Eclipse, Hollow
 Crown, Judgment, Veiled Hand, Eclipse: 0.28 - 0.68 m, the blade's arc does not come in to a hero at 1.1 - 1.8 m);
-short limbs with the bodies touching (Wen Yao's knee and uppercut, Bai Wuji's Four Sides, the Saint's Thurible, Tian
-Lei's Heaven and Earth: 0.3 - 0.7 m: nothing can step him closer). These are poses (the motion pass's). The wyrm: its
+short limbs with the bodies touching (Wen Yao's knee and uppercut, Bai Wuji's Four Sides, the Saint's Thurible and
+Genuflect, Tian Lei's Heaven and Earth: 0.3 - 0.7 m: nothing can step him closer); the kept blows above. These are poses (the motion pass's). The wyrm: its
 tail and wings and the far end of its rake band are past its drawn reach where its AI throws them (empty-air's
 `airWatch`); its bar is on its totals (`WYRM_BAR`: median, share short, worst) until they are mended. Ring blows are
 drawn as a shock and not counted: 30 - 100 % of them are more than 0.25 m from the striking foot, unchanged.

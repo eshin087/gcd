@@ -9112,47 +9112,6 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
 - **The owner's pick (2026-11-29, from the films):** keep `a`, the repairs, as the default. `b` stays a Lab option;
   why it was not taken is above (its plain form adds joint defects), so the overlap idea itself stays open.
 
-## ADR-304 — The reach: no boss blow lands with its drawn striker short of the hero (`?reach=0|a`) (2026-11-29)
-
-- **Context:** the owner (2026-11-29): no boss blow may hit the hero while the drawn weapon, fist, foot or jaws are
-  visibly short of him. ADR-259's contact pass poses a blow on what it strikes when the striker comes within 0.16 m,
-  and its reach eases the drawn body 0.3 m in; it left "47 % of landed blows 10 cm+ short" and named two causes (a
-  string's later blows after a knockback, zones outreaching the limb). Measured again with a reach audit over every
-  boss, every move a fight brings, every beat and phase, three distances, the hero standing and blocking: the
-  duelists' median blow already met him (−0.03 to +0.03 m), but 1 - 19 % of each boss's blows landed more than
-  0.25 m short (worst 0.38 - 1.58 m), and the wyrm's median blow was 1.04 m short (77 % beyond 0.25 m, worst 9 m). A
-  third cause the earlier pass could not see: the contact pass read the MAIN blade for every blow (the Lord's
-  off-hand cuts and his staff's second blade, a swordsman's kicks), so it posed and reached with a blade that was
-  not striking.
-- **Decision:** `?reach=a` (the draft's default; `0` as before; the Lab's `reach` row, live):
-  (1) `duelist.strikeSeg(beat)` names the striker the contact pass poses and reaches with (a kit's limb, a
-  swordsman's lower leg or thigh for a kick or a knee, the Lord's off-hand saber and the nearer staff blade);
-  (2) move data mended per beat in `combat/reachTuning.js`, applied in place to each boss's move tables at load and
-  restored live (`registerReach`): a zone brought in to what the limb draws (its ideal distance comes in with it, so
-  the close-in stands him where the blow lands), a step-in raised where a string's later blow must follow a hero the
-  last one threw back, a dash stopped further out where it left him inside the blade's arc; 101 beats, found by a
-  fitter on the audit's rows and kept only where the beat came under the bar or improved 10 cm or more. The brief's
-  preferred order (step-in first, then knockback, then the zone) was followed per beat: no knockback needed changing,
-  because where the follow-through could close the gap the step-in did, and most remaining gaps were a zone whose
-  ideal stood the hero beyond the drawn limb, which no step-in fixes;
-  (3) the wyrm (`dragon/tuningReach.js`): bite, claw, charge and tail spheres the drawn part's size, its rake's arc
-  aimed at the hero and steered through the strike (≤ 1.6 model units), its tail hitting only with its drawn links;
-  (4) the bar in `npm test` (each suite's `reachbar`, integ's `wyrmreachbar`; `REACH_SUITES` walks the level
-  registry): no melee blow more than 0.25 m short but the listed open ones, the median under 0.1 m; the wyrm on its
-  totals (`WYRM_BAR`) until its tail, wings and far rakes are mended.
-- **Consequences:** blows over 0.25 m short, before → after: Shen Hui 2 → 1 %, the Lord 5 → 2 %, Tian Lei 11 → 0 %,
-  Wen Yao 13 → 3 %, Xin Yi 1 → 0 %, Halcyon 3 → 3 %, Bai Wuji 10 → 2 %, the False Saint 19 → 4 %, Lu Wusheng 15 % (his
-  draws: a pose question), the wyrm 77 → 34 % (median 1.04 → 0.01 m). Open, with reasons (`REACH_OPEN`, shrink-only):
-  Lu Wusheng's draws (no frame of the cut on the hero, ADR-144), the Lord's wide arcs and a few short limbs with the
-  bodies touching (poses: the motion pass), the wyrm's tail, wings and far rakes (its AI bands reach past its drawn
-  reach: the empty-air pass). The wyrm lands fewer blows where its AI throws them (279 → 181 met in the audit): a
-  rake or a tail that only grazed him with a sphere now misses. The balance on the bench's mortal bots (four fights a boss a setting: noisy): fight lengths within
-  10 % but the Lord's (92 → 72 s); damage taken a minute within 10 % but Shen Hui −19 %, the Lord −16 %, Tian Lei +15 %;
-  the wyrm's god-mode strategy runs 73 → 80 s mixed, 120 → 110 parry, 145 → 132 dodge. COMBAT.md "The reach".
-  - **Rejected:** a smaller body for the wyrm's hits (0.25 m, the hero's drawn torso, instead of his 0.45 m cylinder):
-    a fifth of its hits gone, its claws no closer. Lu Wusheng's draws with their dash stopped further out: worse
-    (the blade still never drawn on him). Zones trimmed where the bodies already touch: no gain, reverted.
-
 ## ADR-303 — The animation guide's rules carry their kind: hard, the owner's pick, or guidance (2026-11-29)
 
 - **Context:** the owner asked whether docs such as `ANIMATION.md` can lock agents out of ever finding or fixing a
@@ -9272,3 +9231,49 @@ world size where the mantle and cloak meet it (`?headK=`, `?hoodK=`): the hood s
 **Consequences.** The whiff test (integ HEROPOLISH) holds light middles within 1.6 m of the blade's path (heavy 3.2)
 and counts lines over his body (0). Costume 11 costs 126 meshes, 26,488 triangles. Open: the hand's read at the game
 camera is the owner's call among the glove switches.
+
+## ADR-304 — The reach: no boss blow lands with its drawn striker short of the hero (`?reach=0|a|b`) (2026-11-29)
+
+- **Context:** the owner (2026-11-29): no boss blow may hit the hero while the drawn weapon, fist, foot or jaws are
+  visibly short of him. ADR-259's contact pass poses a blow on what it strikes when the striker comes within 0.16 m,
+  and its reach eases the drawn body 0.3 m in; it left "47 % of landed blows 10 cm+ short" and named two causes (a
+  string's later blows after a knockback, zones outreaching the limb). Measured again with a reach audit over every
+  boss, every move a fight brings, every beat and phase, three distances, the hero standing and blocking: the
+  duelists' median blow already met him (−0.03 to +0.03 m), but 1 - 19 % of each boss's blows landed more than
+  0.25 m short (worst 0.38 - 1.58 m), and the wyrm's median blow was 1.04 m short (77 % beyond 0.25 m, worst 9 m). A
+  third cause the earlier pass could not see: the contact pass read the MAIN blade for every blow (the Lord's
+  off-hand cuts and his staff's second blade, a swordsman's kicks), so it posed and reached with a blade that was
+  not striking. (ADR-300 was taken on `main` the same day by the hero's slashes; this is ADR-304.)
+- **Decision:** `?reach=a` (the draft's default; `0` as before; `b` = `a` and the wyrm, opt-in; the Lab's `reach`
+  row, live):
+  (1) `duelist.strikeSeg(beat)` names the striker the contact pass poses and reaches with (a kit's fist or foot as
+  before, a swordsman's lower leg or thigh for a kick or a knee, the Lord's off-hand saber and the nearer staff blade);
+  (2) move data mended per beat in `combat/reachTuning.js`, applied in place to each boss's move tables at load and
+  restored live (`registerReach`): 96 beats of eight duelists. 89 zones brought in to what the limb draws (the
+  zone's ideal distance comes in with it, so the close-in stands him where the blow lands), each giving back as
+  step-in what it took where the beat steps (85 step-ins: the beat's whole reach, the brain's string-reach test and
+  the pressure stay as authored; without that, saint `tunePace`'s phase-4 floor failed: fewer cues as strings broke
+  off), 6 dashes stopped further out (a hero inside the blade's arc). Found by a fitter on the audit's rows and kept
+  only where the beat came under the bar or improved 10 cm or more. The brief's order (step-in, then knockback, then
+  the zone) was followed per beat: no knockback needed changing; most gaps were a zone whose ideal stood the hero
+  beyond the drawn limb, which no step-in fixes. Kept as authored though short: Xin Yi's Close Iron (closer, his gun
+  arm bent off the shot line: woke `line`) and the Saint's Thurible and Requiem (his phase 4 asked too few cues);
+  (3) the wyrm, `?reach=b` (`dragon/tuningReach.js`): bite, claw, charge and tail spheres the drawn part's size, its
+  rake's arc aimed at the hero and steered through the strike (≤ 1.6 model units), its tail hitting only with its
+  drawn links. Opt-in: its AI still throws some attacks from where the drawn part cannot reach (integ `timing`: ~500
+  first hits missed with it on);
+  (4) the bar in `npm test` (each suite's `reachbar`, integ's `wyrmreachbar` holding `b` to its totals;
+  `REACH_SUITES` walks the level registry): no melee blow more than 0.25 m short but the listed open ones
+  (`REACH_OPEN`, shrink-only), the median under 0.1 m.
+- **Consequences:** blows over 0.25 m short, before → after: Shen Hui 2 → 1 %, the Lord 5 → 2 %, Tian Lei 11 → 0 %,
+  Wen Yao 13 → 4 %, Xin Yi 1 → 1 %, Halcyon 3 → 3 %, Bai Wuji 10 → 2 %, the False Saint 19 → 9 %, Lu Wusheng 15 %
+  (his draws: a pose question); the wyrm with `b` 77 → 34 % (median 1.04 → 0.01 m), and it lands fewer blows where
+  its AI throws them (279 → 181 met in the audit). Open, with reasons: Lu Wusheng's draws (no frame of the cut on the
+  hero, ADR-144), the Lord's wide arcs and short limbs with the bodies touching (poses: the motion pass), the kept
+  blows above, the wyrm's tail, wings and far rakes (its AI bands reach past its drawn reach). The balance on the bench's mortal bots (four fights a boss a setting:
+  noisy): fight lengths within 5 % but the Lord's (92 → 72 s); damage taken a minute within 10 % but Shen Hui −19 %,
+  the Lord −16 %, Wen Yao −13 %, Tian Lei +12 %. COMBAT.md "The reach".
+  - **Rejected:** a smaller body for the wyrm's hits (0.25 m, the hero's drawn torso, instead of his 0.45 m cylinder):
+    a fifth of its hits gone, its claws no closer. Lu Wusheng's draws with their dash stopped further out: worse.
+    Zones trimmed where the bodies already touch: no gain, reverted. The forearm as a bare-handed boss's striker in
+    the contact pass (it changed Xin Yi's gun lean: the fist, as before).
