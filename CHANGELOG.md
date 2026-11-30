@@ -4,7 +4,24 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change).
 
 ## [Unreleased]
-One hundred and sixty-two pieces of work since 0.4.0:
+One hundred and sixty-three pieces of work since 0.4.0:
+- **gcd's cloth reads as cloth: shaded folds, a compact hood, a diamond clasp** (2026-11-29, ADR-309; the owner played it on five local
+  builds, each against a reference sheet). *Changed (costume 11; `?fit=old` the outfit as before, `?front=0` its front
+  before the clasp, `?dark=0..3` how black the cloth is, 2 the default):* gcd's cloth is lit on every side and shaded
+  by its folds: charcoal fabric, a muted grey highlight on each fold's ridge and black in its valley, where bright lines
+  ran round every fold, pleat and layer and every side away from the light printed black. His hood is compact: tucked
+  in at the neck, a brim reaching 7 cm forward over the hidden face, an arch from the front, the cloth gathered in
+  three folds at the back. The mantle lies 5 - 6 cm off his upper back (it stood 13 cm off). Sleeves and trousers hang a
+  little loose in diagonal, angular folds, the trousers bloused over the boots in two gathers. The cloak hangs from
+  under the mantle in a few broad folds (it was fifteen narrow pleats), wider at the hem and flaring from the hips; the
+  mantle's edge is torn. One diamond clasp sits on the centre of his upper chest where the mantle's two edges meet (it
+  was a square plate on the left collarbone), its crystal the brightest white on him; the chest is clean (its white
+  lines and the grey arc across it are gone; the trousers' and the panels' stay). The upper arms are charcoal with a
+  highlight along each fold, not flat black. The cloth is a darker black overall. *For developers:* a hero-art
+  material's own `shade` [flat, key, ridge] (`tintHero`), an outfit's own part lines (`partsHero`, a look's `parts`), a
+  sheet's `foldW` / `foldMid`. The costume is 416 triangles lighter and its cloth goes into his body on 1.7 % of the
+  test's frames (2.5 % before). Not matched to the sheets: the cloak ends at mid-calf, the mantle has two plain tiers,
+  and at the default camera the clasp is one pale letter with no glow around it.
 - **No boss blow lands short of you** (2026-11-29, ADR-304). *Fixed (`?reach=a`, the default in this draft; `?reach=0`
   as before; `?reach=b` also the Cinder Wyrm; the Lab's `reach` row):* a boss's blow no longer hits you while the
   blade, fist, foot or jaws that strike are drawn short of you. The Starless Lord's off-hand and staff blades and the
