@@ -4,8 +4,8 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change).
 
 ## [Unreleased]
-One hundred and sixty-three pieces of work since 0.4.0:
-- **A dense bamboo grove Lu Wusheng's blows cut down, and no one-shot** (2026-11-29, ADR-314; not pushed: shown to the owner on local builds).
+One hundred and sixty-nine pieces of work since 0.4.0:
+- **A dense bamboo grove Lu Wusheng's blows cut down, and no one-shot** (2026-11-29, ADR-314; the owner tried it on local builds).
   *Changed:* a draw you fail to parry or roll is his heaviest blow, 75 of your 160 health and a knockdown, not a kill
   (the owner: "remove the 1 shot attacks from this boss as its not fun"; the kill stays behind the Lab's `Lethal draw`
   button). *Changed (the owner's pick of three, `?bamboo=a` the grove before):* the Windless Grove is a dense bamboo
@@ -30,6 +30,75 @@ One hundred and sixty-three pieces of work since 0.4.0:
   7 % more breakable pieces (bundles). A phase 3 draw felling 74 bundles keeps every frame under 9 ms; the first draw
   of a fight has one slow frame (17.5 ms before).
 
+- **The parry knocks the blade away** (2026-11-30, ADR-307; the owner: "it should look like its knocking the sword
+  away not retreating", and their pick the same day: `b`). *Changed:* gcd meets the boss's blade out in front, on the
+  front of his blade (the parry before laid gcd's steel on its far half, already past him, and pulled his sword hand
+  45 cm back to it in one frame), reaches the contact over the freeze's first three frames instead of jumping there,
+  leans into it instead of rocking back, then steps in and beats the blow down and away, the free hand out, the hips
+  leading the hand. The parry's timing, length, pushback and rewards are unchanged. `?parryMove=old` is the parry
+  before, `?parryMove=a` the smaller knock up and out that was turned down (Lab: the `parry` row).
+- **A planted guard and a roll that rises with the sword** (2026-11-30, ADR-308; the owner's notes on the move clips,
+  and their picks from the films). *Changed:* raising the guard no longer swaps his feet (each walked ~0.6 m in and out
+  again); he crouches into it where he stands (`?guardFeet=a`, the default; `b` the rear foot braces back one short
+  step; `today` as before). At the end of the dodge roll the sword keeps its line instead of flipping behind him; he
+  lands with the point held out at his side and brings it round into his guard with his hands, the two together (it
+  swung ~160° round his still fist before) (`?rollRise=b`, the default; `a` the point ahead; `today` as before; the
+  Lab's `gFeet` and `rise` rows). *Fixed:* a foot that lifted and set down in place as he raised or let down the guard (or started a
+  drink or a charge) beside a duelist: the foot planner read the feet the boss's animator had wanted last.
+- **Shen Hui's and Varr Nihil's left hand on a wrist** (2026-11-30, ADR-311). *Added (`?freeWrist=a|b`, awaiting the
+  owner's pick; `0`, as before, draws until then; the Lab's `freeWrist` row):* their free hand was built rigid on the
+  forearm, a flat paddle standing off a raised arm, and in Shen Hui's walk it went 6.6 cm into his flank and then
+  jumped to his face in one frame as he slowed from a run. With `a` the hand hangs on a wrist that keeps the fingertips
+  out of the chest and hips, and the walking free arm goes round the shoulder at an arm's pace (no frame of the walk
+  with the hand in the body; its largest jump 0.36 m to 0.11 m a frame). `b` is `a` with a raised hand cocked toward
+  the foe at the wrist (the jian's raised sword hand, the Lord's casting hand). The Plum Thrust, the Lunge and the
+  walk keep their keys and timing.
+- **The site is locked down, and the build carries its notices** (2026-11-29, ADR-310). *Changed, after a security
+  review of the project:* the live site now answers with security headers (`vercel.json`): no other site may show the
+  game in a frame or read its files from a page, the browser does not guess file types, and the camera, microphone,
+  location and payment features are off for the page. The built page carries a Content-Security-Policy
+  (`scripts/page.mjs`): it runs only the scripts it was built with (each inline script allowed by its SHA-256, no
+  `eval`), talks only to its own site and loads fonts only from Google Fonts; the fonts' stylesheet is added by a
+  script, since the policy refuses inline handlers. The build puts a copyright notice in the page and in the script
+  and publishes `LICENSE.txt` and `THIRD-PARTY-NOTICES.txt` beside the game (three.js is MIT: its notice must travel
+  with it, and the minified bundle had dropped it). `LICENSE` now names the whole game, not only its source code.
+  CI: the actions are pinned to a commit and a checkout leaves no token behind. *Added, the owner's picks:* a
+  **site lock** (`scripts/sitelock.mjs`): the built game runs on the live site, this project's Vercel addresses,
+  this PC, the home network and from disk; a copy put on another website shows one line that points to the real
+  site and does not start (`SITES` adds a host: a domain of your own, itch.io). And a **store build**
+  (`npm run build:store`; `src/core/build.js` `STORE_BUILD`): the build that is sold has no Lab (swapped for a
+  stand-in, so its code is not in the file: 177 KB less), does not read `?tech=` and sets no console aid
+  (`__game`, `__tick` ...); the live site's build is as before. `tests/pagecheck.mjs` holds the policy, the
+  notice, the headers, the lock and the store build's switches (in `npm test`), and CI builds both builds.
+  Checked on the built page served with the site's headers: the title, levels, the Lab, the phone layout, the
+  music, with no policy violation; the lock on a stand-in for another site; a few seconds of play in the store
+  build with `?lab&tech=draw` in the address (no Lab, no global, 68 frames a second).
+- **gcd's cloth reads as cloth: shaded folds, a compact hood, a diamond clasp** (2026-11-29, ADR-309; the owner played it on five local
+  builds, each against a reference sheet). *Changed (costume 11; `?fit=old` the outfit as before, `?front=0` its front
+  before the clasp, `?dark=0..3` how black the cloth is, 2 the default):* gcd's cloth is lit on every side and shaded
+  by its folds: charcoal fabric, a muted grey highlight on each fold's ridge and black in its valley, where bright lines
+  ran round every fold, pleat and layer and every side away from the light printed black. His hood is compact: tucked
+  in at the neck, a brim reaching 7 cm forward over the hidden face, an arch from the front, the cloth gathered in
+  three folds at the back. The mantle lies 5 - 6 cm off his upper back (it stood 13 cm off). Sleeves and trousers hang a
+  little loose in diagonal, angular folds, the trousers bloused over the boots in two gathers. The cloak hangs from
+  under the mantle in a few broad folds (it was fifteen narrow pleats), wider at the hem and flaring from the hips; the
+  mantle's edge is torn. One diamond clasp sits on the centre of his upper chest where the mantle's two edges meet (it
+  was a square plate on the left collarbone), its crystal the brightest white on him; the chest is clean (its white
+  lines and the grey arc across it are gone; the trousers' and the panels' stay). The upper arms are charcoal with a
+  highlight along each fold, not flat black. The cloth is a darker black overall. *For developers:* a hero-art
+  material's own `shade` [flat, key, ridge] (`tintHero`), an outfit's own part lines (`partsHero`, a look's `parts`), a
+  sheet's `foldW` / `foldMid`. The costume is 416 triangles lighter and its cloth goes into his body on 1.7 % of the
+  test's frames (2.5 % before). Not matched to the sheets: the cloak ends at mid-calf, the mantle has two plain tiers,
+  and at the default camera the clasp is one pale letter with no glow around it.
+- **No blows at empty air** (2026-11-29, ADR-301). *Changed:* every boss watches you through each blow's windup.
+  When you roll or run out of his reach mid-combo, the blows he can no longer land are not thrown. He breaks the
+  string off and comes after you with a gap closer or a ranged move of his own, a sprint or a dash, or he resets
+  if you are down. A blow whose flash has shown still lands where it was aimed. Against a hero who runs or rolls
+  away, the share of boss blows at empty air fell from 10 - 31 % to 0 - 2 % (Lu Wusheng 5 %), with no two in a
+  row. His pace is the same or a little lower, and so are the hits a hero who leaves takes (the Lord's a little
+  higher). `?air=0` (the Lab's `air` row) is as
+  before. *Added:* `tests/integration/whiff.mjs`, the meter and its `npm test` bar: every level, under 4 % and no
+  two air blows in a row.
 - **No boss blow lands short of you** (2026-11-29, ADR-304). *Fixed (`?reach=a`, the default in this draft; `?reach=0`
   as before; `?reach=b` also the Cinder Wyrm; the Lab's `reach` row):* a boss's blow no longer hits you while the
   blade, fist, foot or jaws that strike are drawn short of you. The Starless Lord's off-hand and staff blades and the

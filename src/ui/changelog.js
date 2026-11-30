@@ -18,6 +18,62 @@ export const RELEASES = [
     summary: 'Everything since 0.4.0. It reaches the site as each piece lands.',
     entries: [
       {
+        date: '2026-11-30',
+        title: 'The parry knocks the blade away',
+        notes: [
+          'A parry now looks like one: gcd meets the blade in front of him, steps in and beats it down and away, instead of pulling back from it.',
+          'It plays exactly as before: the timing and the rewards are the same, only the motion changed.',
+        ],
+      },
+      {
+        date: '2026-11-30',
+        title: "Shen Hui's and Varr Nihil's left hand on a wrist",
+        notes: [
+          'Their free hand now bends at the wrist instead of standing stiff off the forearm, and it no longer goes into their body.',
+          "Shen Hui's free arm no longer jumps through his side to his face as he slows from a run.",
+          'To try: freeWrist=a keeps the hand clear, freeWrist=b also cocks a raised hand toward you.',
+        ],
+      },
+      {
+        date: '2026-11-30',
+        title: 'A planted guard and a roll that rises with the sword',
+        notes: [
+          'Raising the guard keeps his feet where they stand instead of swapping them.',
+          'At the end of the dodge roll the sword keeps its line, held out at his side, and comes round into his guard with his hands.',
+          'Fixed: a foot that hopped in place as he raised or lowered his guard beside a boss.',
+        ],
+      },
+      {
+        date: '2026-11-29',
+        title: 'The site is locked down, and the build carries its notices',
+        notes: [
+          "The game's site now tells your browser to run only the game's own code and to talk only to the game's own site.",
+          'Other websites can no longer show the game inside their own pages, and a copy of the game put on another site points back to the real one.',
+          'The licences of what the game is built with, and its music and sound credits, are published beside it.',
+        ],
+      },
+      {
+        date: '2026-11-29',
+        title: "gcd's cloth reads as cloth: shaded folds, a compact hood, a diamond clasp",
+        notes: [
+          "gcd's cloth is shaded like cloth: charcoal fabric with dark fold valleys and soft grey ridges, in place of bright outlines round every fold.",
+          'His hood is compact, with a brim reaching forward over his hidden face and folds gathered at the back.',
+          'Sleeves and trousers hang a little loose in angular folds, the trousers bloused over his boots.',
+          'The cloak is fitted across his upper back and flares wide from the hips in a few broad folds.',
+          "One diamond clasp sits on the centre of his chest where the cloak's edges meet, and his chest is clean.",
+          'His cloth is a darker black overall, and his upper arms are no longer flat black.',
+        ],
+      },
+      {
+        date: '2026-11-29',
+        title: 'No blows at empty air',
+        notes: [
+          'Bosses no longer swing at empty air: roll or run out of reach mid-combo and the rest of the combo is not thrown.',
+          'Instead they come after you: a dash, a leap or a ranged move of their own, or a sprint. If you are down, they reset.',
+          'A blow whose flash has shown still comes, so what you see is always what lands.',
+        ],
+      },
+      {
         date: '2026-11-29',
         title: "A dense bamboo grove Lu Wusheng's blows cut down, and no one-shot",
         notes: [

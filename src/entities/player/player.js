@@ -4,7 +4,7 @@ import { clamp, damp, dampAngle, turnToward, wrapAngle, smoothstep, lerp } from 
 import { markCaster } from '../../render/pipeline.js';
 import { batchRigid } from '../../render/rigidBatch.js';
 import { TELL, RESULT, DEFENSE, GUARD, tellDefaults, facingDelta, dodgeOnly, tellOf, perfectParryWindow } from '../../combat/rules.js';
-import { buildHero, setHeroGlyphScale, installLean, tintHero, LEAN, PLAYER_SCALE, BLADE_BASE, HERO_INK, DIM } from './model.js';
+import { buildHero, setHeroGlyphScale, installLean, tintHero, partsHero, LEAN, PLAYER_SCALE, BLADE_BASE, HERO_INK, DIM } from './model.js';
 import { HERO_LOOKS, DEFAULT_LOOK, LOOK_IDS, getLook } from './gear/looks.js';
 import { HeroAnimator, ROLL_SLIDE } from './anim.js';
 import { LIGHT, HEAVY, heavyAfter, SPRINT_ATK, ROLL_ATK, THRUST, CLEAVE, ONE_BREATH, CHARGE, REACH, HIT_FEEL, feel, chargeStats, bandHit, SwordSweep } from './combat.js';
@@ -23,6 +23,7 @@ import { newDeathblowState, armDeathblow, tickDeathblow, deathblowTakeHit, death
 import { deathblowFxUpdate, deathblowFxClear } from '../../combat/deathblowFx.js';
 import { deathblowMatrixUpdate, deathblowMatrixClear } from '../../combat/deathblowMatrix.js';
 import { SwordMystic } from './swordMystic.js';
+import { parryMoveDef } from './parryMove.js';
 import { Presence } from './presence.js';
 import { BREAK, SCAR } from '../../world/breakTuning.js';
 import { chipLook, cutStops } from '../../world/destructibles.js';
@@ -204,6 +205,7 @@ export class Player {
     this.rig = buildHero(game.U, sword ? { ...lo, weapon: sword } : lo, { self: true });
     game.onModelBuilt?.('player'); // (see Dragon: the headless sims reseed their random stream here)
     tintHero(this.rig.materials, HERO_LOOKS[this.look].tint);
+    partsHero(game.U, HERO_LOOKS[this.look].parts);
     this.object3d = this.rig.root;
     this.position = this.object3d.position;
     this.radius = 0.45;
@@ -326,7 +328,7 @@ export class Player {
     // side / high / nudge: where the deflect pose puts the blade (anim.js deflectPose): on the side
     // the blow's steel is, raised for a blow from above (high > 0) or hung point-down for a low cut
     // (high < 0), the grip moved (nx, ny, nz, body axes, model metres) until the two blades touch
-    this.deflect = { n: 0, t: -Infinity, side: 1, perfect: false, high: 0, nx: 0, ny: 0, nz: 0, gap0: 0, gap: 0 };
+    this.deflect = { n: 0, t: -Infinity, side: 1, perfect: false, high: 0, nx: 0, ny: 0, nz: 0, gap0: 0, gap: 0, knock: false };
     this._cp = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
     this.tradeT = -Infinity; // when the last trade clash was (DEFENSE.trade.rearm)
     this.quickUntil = -Infinity; // a light started before this is the counter cut (DEFENSE.perfectParry)
@@ -825,6 +827,7 @@ export class Player {
       saved.forEach((a, i) => a && U[PART_UNIFORMS[i]].value.forEach((v, j) => a[j] && v.copy(a[j])));
     }
     tintHero(rig.materials, HERO_LOOKS[this.look]?.tint);
+    partsHero(U, HERO_LOOKS[this.look]?.parts);
     const root = this.object3d, old = this.rig;
     this.batch?.dispose(); // the old rig's rigid batches (their bone slots are reused below)
     for (const c of [...root.children]) root.remove(c);
@@ -1374,7 +1377,8 @@ export class Player {
     // light: a deflected bullet (hit.light). The same clash, without the weight of a claw behind it
     this._setKb(nx, nz, TUNE.deflectPush * (tell === TELL.BLUE ? 1.6 : 1) * (light ? 0.25 : 1));
     // the blow's steel is met (a duelist's blade: _meetBlade); else the clash sits in front of the guard
-    const M = this._meetBlade(!light && hit?.steel ? hit.attacker : null, hit?.last !== false, nx, nz);
+    // (the knock, ?parryMove, is a blow's: a deflected bullet keeps the small snap, `light`)
+    const M = this._meetBlade(!light && hit?.steel ? hit.attacker : null, hit?.last !== false, nx, nz, !light);
     const cv = this._v, e1 = M.e1, e2 = M.e2, spray = M.spray, met = M.met;
     const last = hit?.last !== false; // (a string's non-final blow says `last: false`)
     const big = tell === TELL.BLUE;
@@ -1506,8 +1510,13 @@ export class Player {
    * point in this._v and returns { met, e1, e2 (the two blades' directions), spray (the turned
    * blade's way) }. (nx, nz) = from the blow toward the hero.
    */
-  _meetBlade(att, last, nx, nz) {
+  _meetBlade(att, last, nx, nz, knock = false) {
     const D = this.deflect, M = this._met ?? (this._met = { met: false, e1: null, e2: null, spray: null });
+    // (?parryMove, b by default, a parry's only: the blow met on the front of his blade, the knock after it, the
+    // contact reached over the freeze's first real frames; parryMove.js. A trade clash and ?parryMove=old: as before)
+    const PMV = knock ? parryMoveDef() : null;
+    D.knock = !!PMV;
+    this.anim.arrive?.(0);
     M.met = false;
     M.e1 = M.e2 = M.spray = null;
     const C = this._cp, cv = this._v;
@@ -1521,9 +1530,12 @@ export class Player {
       }
     }
     if (B) {
-      // the point of his blade nearest the hero's chest (from mid-blade to the tip)
-      C[0].set(B.ax + (B.bx - B.ax) * 0.4, B.ay + (B.by - B.ay) * 0.4, B.az + (B.bz - B.az) * 0.4);
-      C[1].set(B.bx, B.by, B.bz);
+      // the point of his blade nearest the hero's chest (from mid-blade to the tip; ?parryMove=a|b: on the
+      // front of his blade, near his hands: at the parry his blade already runs past the hero, its point
+      // behind him, so its far half is met beside or behind the chest, and the grip was pulled back to it)
+      const m0 = PMV ? PMV.meet[0] : 0.4, m1 = PMV ? PMV.meet[1] : 1;
+      C[0].set(B.ax + (B.bx - B.ax) * m0, B.ay + (B.by - B.ay) * m0, B.az + (B.bz - B.az) * m0);
+      C[1].set(B.ax + (B.bx - B.ax) * m1, B.ay + (B.by - B.ay) * m1, B.az + (B.bz - B.az) * m1);
       closestOnSegments(C[0], C[1], cv, cv, C[2], C[3]);
       // (+x of the body is his left: left = (cos yaw, −sin yaw))
       const lat = (C[2].x - cv.x) * Math.cos(this.yaw) - (C[2].z - cv.z) * Math.sin(this.yaw);
@@ -1567,6 +1579,11 @@ export class Player {
       cv.x += -nx * 0.42 + nz * D.side * 0.12;
       cv.z += -nz * 0.42 - nx * D.side * 0.12;
       if (!Number.isFinite(cv.x + cv.y + cv.z)) this._bladePoint(0.62, cv);
+    }
+    // (everything above was measured on the contact pose; the frame shown now is part of the way there)
+    if (PMV && this.anim.arrive) {
+      this.anim.arrive(PMV.arrive, PMV.arrive0);
+      this._poseNow();
     }
     return M;
   }

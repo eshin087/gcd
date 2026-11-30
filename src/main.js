@@ -29,6 +29,7 @@ import { GamepadControls } from './ui/gamepad.js';
 import { AudioEngine } from './audio/audio.js';
 import { GameFlow } from './game/flow.js';
 import { Lab } from './dev/lab.js';
+import { STORE_BUILD } from './core/build.js';
 import { Unlocks } from './game/unlocks.js';
 import { lookOf } from './entities/enemies/duelist/lookSwitch.js';
 import { heroPrint } from './entities/enemies/duelist/heroPrint.js';
@@ -405,7 +406,7 @@ async function boot() {
   // null (and nothing timed) without it
   const perf = perfFromSearch(location.search) ? new PerfReadout(game) : null;
   game.perf = perf;
-  window.__perfReport = () => perf?.report() ?? 'add ?perf to the address';
+  if (!STORE_BUILD) window.__perfReport = () => perf?.report() ?? 'add ?perf to the address';
   const frame = (now) => {
     requestAnimationFrame(frame);
     pacer.on = fpsCapOn(game);
@@ -550,7 +551,8 @@ async function boot() {
   // window.__tick(1 / 60, 120) runs two seconds of game time. Each frame is ONE step of dt (a film
   // strip's exact step); `asFrame`: each is a rendered frame of dt, cut into steps as the real loop
   // cuts it (window.__tick(1 / 30, 30, true): a second at 30 fps, two steps a frame).
-  window.__tick = (dt = 1 / 60, frames = 1, asFrame = false) => {
+  // (none of these dev aids is in the store build: core/build.js)
+  if (!STORE_BUILD) window.__tick = (dt = 1 / 60, frames = 1, asFrame = false) => {
     game.eligibility?.void?.('tick'); // a run stepped by hand is not a record (game/eligibility.js)
     for (let i = 0; i < frames; i++) tick(Math.min(asFrame ? FRAME_MAX : 0.05, dt), !asFrame);
     return { state: game.state, time: +game.time.toFixed(2), steps: game.simSteps };
@@ -559,7 +561,7 @@ async function boot() {
   // Dev aid: window.__telemetry() prints and returns this level's stored move table (what each boss
   // move did to the hero, every attempt added up; game/telemetry.js), the deadliest move first.
   // __telemetry('all') returns every level's raw totals; __telemetry('clear') forgets them.
-  window.__telemetry = (cmd) => {
+  if (!STORE_BUILD) window.__telemetry = (cmd) => {
     const M = game.flow.moves;
     if (cmd === 'clear') {
       M.clear();
@@ -584,7 +586,7 @@ async function boot() {
       c.getContext('2d').drawImage(renderer.domElement, x, y, w, h, 0, 0, w, h);
     },
   };
-  window.__inspect = (x, y, w, h) => {
+  if (!STORE_BUILD) window.__inspect = (x, y, w, h) => {
     if (x === undefined) {
       inspect.rect = null;
       inspect.canvas?.remove();
@@ -599,7 +601,7 @@ async function boot() {
     inspect.rect = [x, y, w, h];
     return [renderer.domElement.width, renderer.domElement.height];
   };
-  window.__game = game; // handy for debugging in the console
+  if (!STORE_BUILD) window.__game = game; // handy for debugging in the console
 }
 
 boot().catch((err) => {

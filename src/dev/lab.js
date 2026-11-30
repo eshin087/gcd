@@ -43,9 +43,12 @@ import { COMBO_IDS, COMBOS, comboMode, setCombo } from '../entities/player/combo
 import { COUNTER_IDS, counterMode, setCounterMode } from '../combat/flashChain.js';
 import { CONTACT_IDS, contactMode, setContactMode } from '../combat/contact.js';
 import { REACH_IDS, reachMode, setReachMode } from '../combat/reach.js';
+import { AIR_IDS, airMode, setAirMode } from '../combat/air.js';
 import { PLACE_IDS, placeMode, setPlace, BEAT_IDS, beatMode, setBeat } from '../entities/player/slashFx.js';
 import { IDLES_IDS, IDLES_NAMES, idlesMode, setIdles, EASE_RESTS, FIGHT_RESTS, EASE_HABITS, EASE_TRICKS, EASE_REF_EXTRA, FIGHT_ACTS, syncStandArm } from '../entities/player/idles.js';
 import { GUARD_IDS, GUARD_NAMES, guardMode, setGuard, HOLD_IDS, HOLD_NAMES, holdMode, setHold } from '../entities/player/refStance.js';
+import { GUARD_FEET_IDS, GUARD_FEET_NAMES, guardFeetMode, setGuardFeet, ROLL_RISE_IDS, ROLL_RISE_NAMES, rollRiseMode, setRollRise } from '../entities/player/settle.js';
+import { PARRY_MOVE_IDS, PARRY_MOVE_NAMES, parryMove, setParryMove } from '../entities/player/parryMove.js';
 import { CLASH_IDS, clashMode, setClashMode } from '../combat/clashDance.js';
 import { RUN_ARM_IDS, RUN_ARM_NAMES, runArmMode, setRunArm } from '../entities/player/runArms.js';
 import { RUN_SWORD_IDS, RUN_SWORD_NAMES, runSwordMode, setRunSword } from '../entities/player/runSword.js';
@@ -838,7 +841,10 @@ export class Lab {
   _syncIdleBtns() {
     for (const { m, el: b } of this.ui.idleBtns ?? []) setClass(b, 'on', idlesMode() === m);
     for (const { m, el: b } of this.ui.guardBtns ?? []) setClass(b, 'on', guardMode() === m);
+    for (const { m, el: b } of this.ui.parryMoveBtns ?? []) setClass(b, 'on', parryMove() === m);
     for (const { m, el: b } of this.ui.holdBtns ?? []) setClass(b, 'on', holdMode() === m);
+    for (const { m, el: b } of this.ui.guardFeetBtns ?? []) setClass(b, 'on', guardFeetMode() === m);
+    for (const { m, el: b } of this.ui.rollRiseBtns ?? []) setClass(b, 'on', rollRiseMode() === m);
   }
 
   _syncStanceBtns() {
@@ -1260,6 +1266,37 @@ export class Lab {
       b.title = `?guard=${m}: ${GUARD_NAMES[m]}`;
       return { m, el: b };
     });
+    // the guard's feet and the roll's get-up (player/settle.js, ADR-308; ?guardFeet= / ?rollRise=, the owner's picks
+    // a and b the defaults)
+    const settleRow = (lbl, tip, ids, names, param, set) => {
+      const r = el('div', 'lab-row', null, body);
+      el('span', 'lab-lbl', lbl, r).title = tip;
+      const g = el('div', 'lab-grid', null, r);
+      g.style.flex = '1';
+      return ids.map((m) => {
+        const b = button(g, m, () => {
+          set(m);
+          this._syncIdleBtns();
+        });
+        b.title = `?${param}=${m}: ${names[m]}`;
+        return { m, el: b };
+      });
+    };
+    this.ui.guardFeetBtns = settleRow('gFeet', "the guard's feet: a they stay where he stands (the default), b they stay and the rear foot braces back, today the swap into the braced guard before (?guardFeet=)", GUARD_FEET_IDS, GUARD_FEET_NAMES, 'guardFeet', setGuardFeet);
+    this.ui.rollRiseBtns = settleRow('rise', "the roll's get-up: b the point out at his side, rising with the hand (the default), a the point ahead, today the blade flipping back before (?rollRise=)", ROLL_RISE_IDS, ROLL_RISE_NAMES, 'rollRise', setRollRise);
+    // the hero's parry motion (player/parryMove.js; ?parryMove=): the beat (b, the owner's pick, the default), the small knock (a) or the parry before (old)
+    const pmr = el('div', 'lab-row', null, body);
+    el('span', 'lab-lbl', 'parry', pmr).title = "the hero's parry motion: b (the default: met in front, a step in and a wide beat down and away), a (met in front, a small knock up and out to its side) or old (the parry before: met beside him, rocks back)";
+    const pmg = el('div', 'lab-grid', null, pmr);
+    pmg.style.flex = '1';
+    this.ui.parryMoveBtns = PARRY_MOVE_IDS.map((m) => {
+      const b = button(pmg, m, () => {
+        setParryMove(m);
+        this._syncIdleBtns();
+      });
+      b.title = `?parryMove=${m}: ${PARRY_MOVE_NAMES[m]}`;
+      return { m, el: b };
+    });
     const idp = el('div', 'lab-row', null, body);
     el('span', 'lab-lbl', 'idle ▸', idp).title = 'play one now (stand still; at ease or in the fight stance: the stance row holds either; a rest or a moment of another idles mode says so)';
     const idpg = el('div', 'lab-grid', null, idp);
@@ -1590,6 +1627,7 @@ export class Lab {
       ['clash', CLASH_IDS, setClashMode, 'clashBtns', "the clash dance against the duelists (?clash=): dance = parries in a row inside one of his moves pay more posture each (x1, x1.25, x1.5, x1.75), their ring rises a little, and his posture recovers more slowly as his health drops; dance is the default; old = the numbers before (?clash=0). Read at each parry", (m) => (m === '0' ? 'old' : m)],
       ['contact', CONTACT_IDS, setContactMode, 'contactBtns', "where blows meet (?contact=, ADR-259): a = every hit, block and guard is drawn ON what it strikes (the edge bites in, a fist lands on the body; held through the freeze, a heavy longer, then the swing carries on), the sparks at the meeting, and the body hit answers by where it was struck; b = a, and a boss's blow that would fall short is reached into (his drawn body eases into it, feet planted): the default, the owner's pick; c = b, and past the reach his whole drawn body steps in; old = as before. Read at each contact", (m) => (m === '0' ? 'old' : m === 'b' ? 'b reach' : m === 'c' ? 'c step' : m)],
       ['reach', REACH_IDS, setReachMode, 'reachBtns', "no blow lands short (?reach=, ADR-304): a = every boss blow meets the hero where it is drawn: the blade, fist, foot or knee that strikes is the one posed on him (the Lord's off-hand and staff blades, a swordsman's kicks), a string's later blows follow a hero the last one threw back, and hit zones that reached past the drawn limb are trimmed to it; the default; b = a, and the wyrm's jaws, claws and tail hit where they are drawn, its rakes aimed (opt-in: its AI still throws some where they cannot reach); old = as before. Read at the next move", (m) => (m === '0' ? 'old' : m === 'b' ? 'b +wyrm' : m)],
+      ['air', AIR_IDS, setAirMode, 'airBtns', "blows at empty air (?air=, ADR-301): a = every boss watches the hero through each blow's windup, up to its glint, and a blow that could no longer reach where he is going is not thrown: the string stops and he links into a move that reaches, sprints or dashes after a hero who runs, or resets (the default); old = as before (only four duelists watched, from 0.06 s into a windup; the wyrm played its strings out). Read live", (m) => (m === '0' ? 'old' : 'a watch')],
     ]) {
       const r = el('div', 'lab-row', null, body);
       el('span', 'lab-lbl', lbl, r).title = tip;
@@ -1728,6 +1766,7 @@ export class Lab {
     for (const { m, el: b } of this.ui.clashBtns ?? []) setClass(b, 'on', clashMode() === m);
     for (const { m, el: b } of this.ui.contactBtns ?? []) setClass(b, 'on', contactMode() === m);
     for (const { m, el: b } of this.ui.reachBtns ?? []) setClass(b, 'on', reachMode() === m);
+    for (const { m, el: b } of this.ui.airBtns ?? []) setClass(b, 'on', airMode() === m);
     if (this.ui.perfectBtn) this.ui.perfectBtn.textContent = `perfect: ${perfectMode()}`;
     if (this.ui.parryFxBtn) this.ui.parryFxBtn.textContent = `parryFx ${parryFxMode()}`;
     if (this.ui.parryGrowBtn) this.ui.parryGrowBtn.textContent = `parryGrow ${parryGrowMode()}`;

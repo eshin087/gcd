@@ -152,6 +152,19 @@ snaps. Check your reading against their eye early, with a film of what you think
 
 **Diagnoses on file** (findings that outlived the attempt they came from; re-measure before you rely on one):
 
+- *The hero's guard and his roll's get-up* (2026-11-30, ADR-308, measured with the move sheet). **The guard swapped
+  his feet:** the fight hold stands the right foot ahead, the braced guard's `REF_GUARD.feet` the left, so every guard
+  raised and let down walked each foot ~0.6 m and back (1.27 m a foot over one guard). **The foot planner's wanted feet
+  were one array shared by every animator** (`FEET_WANT`): a clip switch copied the feet another figure (the duelist
+  beside him) had wanted last into the cross-fade's start, and the planner stepped a foot that stood where it should
+  (a 5 cm lift and set-down at every guard in and out, in place); fixed for everyone, each animator has its own.
+  **The roll's blade broke from the body twice:** at the end of the turn its keys flipped it from ahead to trailing
+  back-down (13° a frame against the spine, the point ~22 m/s), and after the roll the stance's settle
+  (`swordFromEntry`, the blade alone over 0.24 s) swung it ~160° round his right side while the sword hand had been
+  home since the 0.12 s cross-fade. A blade eased on its own clock round a still fist reads as "doesn't follow".
+  **[owner, 2026-11-30: the guard's feet and the roll's get-up]** picked `?guardFeet=a` (the feet stay) and
+  `?rollRise=b` (the point out at his side) from the films; `today`, `guardFeet=b` and `rollRise=a` kept as switches
+  (settle.js), not turned down as ideas.
 - *The hero's sword arm.* A closed PR (166, 2026-11-26) reported that the swing clips key the grip, the
   blade and the elbow as three unrelated curves, so the wrist takes whatever angle is left over, which reads
   as a stiff arm. The attempt built on it (a joint-posed arm) was closed for how it looked; the finding was
@@ -170,7 +183,8 @@ snaps. Check your reading against their eye early, with a film of what you think
     (`_gripAlign`), knees flipping sides on a folded leg, no limit on the head's turn, poles that put an elbow
     ahead with the arm down, a foot lifted mid-step snapping. Repaired behind `?bossMotion=a` (ADR-302).
   - **What the rig cannot do at all:** no clavicle (the shoulders are fixed on the chest), two spine joints, one
-    neck joint, a free hand rigid on the forearm (its wrist stays at identity for every duelist), the sword wrist
+    neck joint, a free hand rigid on the forearm (its wrist stays at identity for every duelist; Shen Hui's and
+    Varr Nihil's now turn behind `?freeWrist`, ADR-311, below), the sword wrist
     only through the grip clamp, and arms that lock straight at full reach unless a boss sets `armSoft` (only
     Tian Lei, Xin Yi, Halcyon and Wen Yao do). Channels are Euler angles, each eased on its own cubic.
   - **Tried:** `?bossMotion=b`, the overlap: each group read off the clip at its own time (hips +0.06 s, chest
@@ -181,6 +195,31 @@ snaps. Check your reading against their eye early, with a film of what you think
     1290 -> 1428; Bai Wuji, Xin Yi and Halcyon improve). A better form would hold the striking hand's path in his
     own frame while the chest leads. **[owner, 2026-11-29: the boss motion default]** kept `a` (the repairs) over `b`;
     the overlap was not turned down as an idea, only its plain form, for the defects above.
+- *A duelist's free hand: "the left hand anatomy is wrong and clipping through the chest"* (the owner on Shen Hui's
+  Plum Thrust and walk and Varr Nihil's Starless Lunge, 2026-11-30; ADR-311). **Two shared causes:**
+  - **No wrist.** The loose hand was built on the forearm joint, so it only continued the forearm's line: a flat
+    paddle standing off a raised forearm, and fingers driven into the body wherever the forearm aimed at it (the arm
+    solver's `TORSO_R` keep-out holds only the wrist point). Fix: the hand on `arms.L.wrist`, turned by the hero's
+    `_wristL` from a rule (`_bossWrist`): fingertips out of the ribs and hips (`a`), and a raised hand cocked toward
+    the foe (`b`). A duelist's keys still never name the hand's way; a pose that wants a particular hand would need
+    `lD` keys (not built).
+  - **A straight blend past the shoulder.** `duelLoco` lerped the free hand between the run's swing and the
+    guard's raised hand in a straight line 0.18 m from the shoulder: the arm folded to its limit, the hand went into
+    the flank, then flipped to the face in one frame (0.36 m). Any blend between two hand targets on opposite sides
+    of a shoulder does this; `arcHand` takes it round, at an arm's pace (`freeArmK`).
+  - Measure with the hand's VERTICES, not the wrist joint, and every frame: the walk's clip is 12 frames of 148.
+  - **Open:** in the Plum Thrust (and the Lunge) no hand vertex enters the ribs on any frame. At the coil the free
+    forearm lies level across the front of the chest at shoulder height (the hand 0.42 m ahead of it), so from the
+    game camera, above and in front of him, the hand is drawn over the chest. That may be the "clipping" seen there;
+    it is the pose (`COIL.lH`), untouched by `?freeWrist`, and left for the owner.
+- *The hero's parry reads as backing away* (2026-11-30, ADR-307; the owner: "the motion should look like its
+  knocking the sword away not retreating"). The cause is where the blades are drawn meeting, not the pose's keys:
+  at the parry a duelist's blade already runs past the hero (his point up to 1.2 m behind the hero's chest), the
+  hero's steel was laid on its far half, so the grip was nudged back to it (45 cm back on the contact frame), and the
+  chest rocked back after. The jump itself is the freeze: the contact is posed on the frame the blow lands and the
+  hit-stop holds the game clock, so a game-time blend shows no contact; `HeroAnimator.arrive` blends on real time
+  instead. `?parryMove=a|b` meet on the front of his blade and knock it off. **[owner, 2026-11-30: the hero's parry
+  motion]** picked `b` (a step in, the blow beaten down and away), the default; `?parryMove=old` is the parry before.
 
 - **Successive breaking of joints.** Motion unrolls as a wave through the chain: hips → chest → upper arm →
   forearm → hand → blade. Juniors start and stop every part at once, which is the classic stiff look

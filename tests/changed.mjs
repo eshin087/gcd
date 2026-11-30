@@ -39,10 +39,13 @@ export const RULES = [
   // docs and repo housekeeping: CI passes a docs-only PR at once; the WHAT'S NEW check reads CHANGELOG.md
   [file('CHANGELOG.md'), ['changelogcheck']],
   [/^(scripts\/serve|tests\/servecheck)\.mjs$/, ['servecheck']], // the dev server: this PC only, no private files
-  [/^(scripts\/vercel-ignore\.mjs|tests\/gatecheck\.mjs|vercel\.json)$/, ['gatecheck']], // what Vercel builds
+  [file('vercel.json'), ['gatecheck', 'pagecheck']], // what Vercel builds, and the headers it answers with
+  [/^(scripts\/vercel-ignore\.mjs|tests\/gatecheck\.mjs)$/, ['gatecheck']],
+  // the release page: its policy, its notice, the site lock, the store build's stand-ins
+  [/^(scripts\/(build|page|sitelock)\.mjs|tests\/pagecheck\.mjs|LICENSE|src\/dev\/labStub\.js)$/, ['pagecheck']],
   [/^(docs|\.claude|\.github|scripts)\//, []],
   [/\.md$/, []],
-  [/^(LICENSE|vercel\.json|\.gitignore|\.gitattributes)$/, []],
+  [/^(\.gitignore|\.gitattributes)$/, []],
 
   // the tests themselves: a suite's own file runs that suite, a helper the suites that import it
   // (suiteRule, before these rules); a test file no suite reads falls through to ALL
@@ -55,12 +58,12 @@ export const RULES = [
 
   // one boss: his folder, his level, his set
   ...BOSSES.flatMap((b) => [
-    [dir(`src/entities/enemies/${b.enemy}`), [b.suite, 'bossmotion']],
+    [dir(`src/entities/enemies/${b.enemy}`), [b.suite, 'bossmotion', 'whiff']], // (whiff: the air meter's bar walks every level, ADR-301)
     [file(`src/levels/${b.level}.js`), [b.suite, 'world']],
     ...b.sets.map((s) => [file(`src/world/${s}.js`), [b.suite, 'world']]),
   ]),
   // the wyrm and Cinderwood
-  [dir('src/entities/dragon'), ['integ']],
+  [dir('src/entities/dragon'), ['integ', 'whiff']],
   [file('src/levels/cinderwood.js'), ['integ', 'world']],
   [/^src\/world\/(forest|forestTuning|undergrowth)\.js$/, ['integ', 'world']],
 
