@@ -39,10 +39,13 @@ export const RULES = [
   // docs and repo housekeeping: CI passes a docs-only PR at once; the WHAT'S NEW check reads CHANGELOG.md
   [file('CHANGELOG.md'), ['changelogcheck']],
   [/^(scripts\/serve|tests\/servecheck)\.mjs$/, ['servecheck']], // the dev server: this PC only, no private files
-  [/^(scripts\/vercel-ignore\.mjs|tests\/gatecheck\.mjs|vercel\.json)$/, ['gatecheck']], // what Vercel builds
+  [file('vercel.json'), ['gatecheck', 'pagecheck']], // what Vercel builds, and the headers it answers with
+  [/^(scripts\/vercel-ignore\.mjs|tests\/gatecheck\.mjs)$/, ['gatecheck']],
+  // the release page: its policy, its notice, the site lock, the store build's stand-ins
+  [/^(scripts\/(build|page|sitelock)\.mjs|tests\/pagecheck\.mjs|LICENSE|src\/dev\/labStub\.js)$/, ['pagecheck']],
   [/^(docs|\.claude|\.github|scripts)\//, []],
   [/\.md$/, []],
-  [/^(LICENSE|vercel\.json|\.gitignore|\.gitattributes)$/, []],
+  [/^(\.gitignore|\.gitattributes)$/, []],
 
   // the tests themselves: a suite's own file runs that suite, a helper the suites that import it
   // (suiteRule, before these rules); a test file no suite reads falls through to ALL

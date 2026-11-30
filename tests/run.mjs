@@ -130,13 +130,15 @@ const TASKS = [
   ['changedcheck', ['tests/changedcheck.mjs', '.'], {}, 1],
   ['servecheck', ['tests/servecheck.mjs', '.'], {}, 1],
   ['gatecheck', ['tests/gatecheck.mjs', '.'], {}, 1],
+  ['pagecheck', ['tests/pagecheck.mjs', '.'], {}, 1],
   // the reach bar (ADR-304): every boss's blows on the hero, drawn where they land; each suite's `reachbar` on its own
   ...[['duel', 40], ['lord', 45], ['asc', 30], ['fox', 20], ['sheath', 20], ['woke', 35], ['city', 15], ['veil', 25], ['saint', 45]].map(([s, est]) => [`${s} reach`, [`tests/integration/${s}.mjs`, '.', 'reachbar'], {}, est]),
   ['integ reach', [INTEG, '.', 'wyrmreachbar'], {}, 40],
   // the air meter's bar (ADR-301): every level of the registry, a process each, against the runner and the roller
-  // (est 280: about 4 min alone on this PC; at 200 the deal put three of lord fxlooks' four parts in one share,
-  // and that runner was shut down mid-job twice)
-  ['whiff', ['tests/integration/whiff.mjs', '.', 'all', 'bar'], {}, 280],
+  // (est 350: it ran 354 s in a CI share. At 200 the deal put three of lord fxlooks' four parts with lord and duel
+  // in one share, at 280 lord with asc, life and lord fxlooks: each time that runner was shut down mid-job, out of
+  // memory most likely, while every task in it passed alone)
+  ['whiff', ['tests/integration/whiff.mjs', '.', 'all', 'bar'], {}, 350],
 ];
 // Run on their own once the tasks above are done, one at a time: checks that read wall-clock time.
 // world's `budget` times 3600 frames of the forest's destruction and reads the 99.9th percentile (the

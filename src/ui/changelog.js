@@ -19,6 +19,15 @@ export const RELEASES = [
     entries: [
       {
         date: '2026-11-29',
+        title: 'The site is locked down, and the build carries its notices',
+        notes: [
+          "The game's site now tells your browser to run only the game's own code and to talk only to the game's own site.",
+          'Other websites can no longer show the game inside their own pages, and a copy of the game put on another site points back to the real one.',
+          'The licences of what the game is built with, and its music and sound credits, are published beside it.',
+        ],
+      },
+      {
+        date: '2026-11-29',
         title: "gcd's cloth reads as cloth: shaded folds, a compact hood, a diamond clasp",
         notes: [
           "gcd's cloth is shaded like cloth: charcoal fabric with dark fold valleys and soft grey ridges, in place of bright outlines round every fold.",
