@@ -3822,9 +3822,31 @@ const S = {
   v04Motion: scenarioV04Motion,
 };
 // (opt-in scenarios: listed here, run only by name; tests/run.mjs may run one as a process of its own)
+// the reach audit (ADR-304, ?reach=): every move's landed blows, the drawn striker's gap to the hero (opt-in, printed)
+// the reach bar (ADR-304; tests/run.mjs runs it as a task of its own): no blow of his lands drawn short of the hero
+const scenarioReachBar = async () => {
+  out('\n== scenario REACHBAR (no blow lands more than 0.25 m short of the hero, the median under 0.1 m; ADR-304) ==');
+  const { reachBar } = await import('./contactCheck.mjs');
+  return reachBar({ THREE, imp, build, duel, place, run, settle, DT, out, RESULT, assert, boss: 'saint', level: 'foundry' });
+};
+const scenarioReach = async () => {
+  out('\n== scenario REACH (every move: the drawn striker against the hero on the frame a blow lands; ADR-304) ==');
+  const { reachAudit, reachTable } = await import('./reachAudit.mjs');
+  const R = await reachAudit({ THREE, imp, build, duel, place, run, settle, DT, out, RESULT, boss: 'saint', reach: process.env.GCD_REACH ?? null });
+  reachTable(R.rows, out);
+  if (process.env.GCD_REACH_OUT) fs.writeFileSync(process.env.GCD_REACH_OUT, JSON.stringify(R.rows));
+  return R.G;
+};
 // (BOSSMOTION, opt-in; ADR-302: every move, the stand, the footwork, his reactions and the death on the rig, motionAudit.mjs)
 S.bossmotion = async () => { const { bossMotion } = await import('./motionAudit.mjs'); await bossMotion({ THREE, imp, build, duel, place, run, DT, out, assert, boss: 'Anselm' }); };
 const OPT_IN = new Set(['bossmotion', 'tuneFight', 'tuneWreck', 'tuneFeet']);
+S.reach = scenarioReach;
+OPT_IN.add('reach');
+S.reachbar = scenarioReachBar;
+OPT_IN.add('reachbar');
+// (the bench, tests/integration/bench.mjs: the same mortal bots as veil.mjs, opt-in; ADR-304 measured the reach pass on it)
+S.bench = async () => (await import('./bench.mjs')).benchScenario({ build, duel, run, TUNING, TELL, DT, THREE, out, mulberry32 }, 'saint');
+OPT_IN.add('bench');
 const SKIP = new Set((process.env.GCD_SKIP ?? '').split(',').map((x) => x.trim()).filter(Boolean));
 const list = SCEN === 'all' ? Object.keys(S).filter((k) => !OPT_IN.has(k) && !SKIP.has(k)) : SCEN.split(',');
 for (const k of list) {

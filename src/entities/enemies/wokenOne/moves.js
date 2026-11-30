@@ -1,5 +1,6 @@
 import { TELL } from '../../../combat/rules.js';
 import { makeRealise } from '../duelist/realise.js';
+import { registerReach } from '../../../combat/reach.js';
 import { X as ASC, CLIPS as ASC_CLIPS } from '../ascendant/moves.js';
 import { PHASE_POSES, GEAR2_POSES, PHASE_POSES_REF, GEAR2_POSES_REF, BEHIND } from './poses.js';
 import { TUNING, GEARED } from './tuning.js';
@@ -775,3 +776,11 @@ export function realise(name, phase = 1, rnd = Math.random, opts = null) {
   }
   return A;
 }
+
+// THE REACH (combat/reach.js, ADR-304): the beats its move data mends (reachTuning.js), every table built above
+registerReach('code', MOVES);
+registerReach('code', MOVES_A);
+registerReach('code', MOVES_B);
+registerReach('code', MOVES_P1);
+registerReach('code', MOVES_P1_A);
+registerReach('code', MOVES_P1_B);

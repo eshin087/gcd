@@ -3,6 +3,7 @@ import { DIM } from '../../player/model.js';
 import { compileClip, completeBeat, GUARD } from './poses.js';
 import { TUNING } from './tuning.js';
 import { makeRealise } from '../duelist/realise.js';
+import { registerReach } from '../../../combat/reach.js';
 import { GUARD_CLIPS } from '../duelist/guard.js';
 import { makeHeldKeys } from '../duelist/heldTells.js';
 import { lookOf } from '../duelist/lookSwitch.js';
@@ -570,3 +571,6 @@ export function realise(name, phase = 1, rnd = Math.random, opts = null) {
 }
 
 export { GUARD, ANK };
+
+// THE REACH (combat/reach.js, ADR-304): the beats its move data mends (reachTuning.js), every table built above
+registerReach('grove', MOVES);

@@ -51,12 +51,12 @@ const expect = (files, want) => {
 };
 expect(['src/entities/enemies/halcyon/halcyon.js'], 'bossmotion,changelogcheck,city,cost,glyphcheck');
 expect(['docs/DEVLOG.md', 'CHANGELOG.md'], 'changelogcheck');
-expect(['src/levels/veil.js', 'tests/integration/veil.mjs'], 'changelogcheck,cost,glyphcheck,veil,veil pace,world');
+expect(['src/levels/veil.js', 'tests/integration/veil.mjs'], 'changelogcheck,cost,glyphcheck,veil,veil pace,veil reach,world');
 expect(['src/world/life/wind.js'], 'changelogcheck,cost,glyphcheck,life');
 expect(['src/combat/rules.js'], ALL);
 expect(['src/entities/player/player.js'], ALL);
 expect(['tests/run.mjs'], ALL);
-expect(['tests/integration/swordAudit.mjs'], 'changelogcheck,duel,lord,lord fxlooks,lord fxlooks a,lord fxlooks b,lord fxlooks ship,lord pace');
+expect(['tests/integration/swordAudit.mjs'], 'changelogcheck,duel,duel reach,lord,lord fxlooks,lord fxlooks a,lord fxlooks b,lord fxlooks ship,lord pace,lord reach');
 expect(['src/levels/index.js'], ALL);
 expect([], '');
 

@@ -2,6 +2,7 @@ import { TELL } from '../../../combat/rules.js';
 import { compileClip, completeBeat, GUARD, FOLDED } from './poses.js';
 import { TUNING } from './tuning.js';
 import { makeRealise } from '../duelist/realise.js';
+import { registerReach } from '../../../combat/reach.js';
 import { X as ASC, CLIPS as ASC_CLIPS } from '../ascendant/moves.js';
 import { halKeys, halRefMoveOn, HOVER_REACT, flyReactKeys } from './motion.js';
 import { buildPace, paceCue, paceOn } from './pace.js';
@@ -358,3 +359,6 @@ export function realise(name, phase = 1, rnd = Math.random, opts = null) {
 
 /** The guard pose (for tools). */
 export { GUARD };
+
+// THE REACH (combat/reach.js, ADR-304): the beats its move data mends (reachTuning.js), every table built above
+registerReach('city', MOVES);

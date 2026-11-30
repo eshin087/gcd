@@ -1,6 +1,7 @@
 import { TELL } from '../../../combat/rules.js';
 import { DIM } from '../../player/model.js';
 import { makeRealise } from '../duelist/realise.js';
+import { registerReach } from '../../../combat/reach.js';
 import { GUARD_CLIPS } from '../duelist/guard.js';
 import { lookOf } from '../duelist/lookSwitch.js';
 import { motionize } from '../duelist/tellPose.js';
@@ -1591,3 +1592,6 @@ export function realise(name, phase = 1, rnd = Math.random, opts = null) {
   if (A && paceOn()) paceCue(A, TUNING);
   return A;
 }
+
+// THE REACH (combat/reach.js, ADR-304): the beats its move data mends (reachTuning.js), every table built above
+registerReach('starless', MOVES);

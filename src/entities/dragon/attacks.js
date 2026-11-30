@@ -14,6 +14,13 @@ import { WYRM_HELD } from './tuningMotion.js';
 import { biteLead, biteSnap } from './strike.js';
 import { fixOn } from './motionFix.js';
 import { pawBlueOf, pawRedOf, blueWindup, blueAim, blueActive, blueEnd, redWindup } from './pawTells.js';
+import { reachWyrm } from '../../combat/reach.js';
+import { WYRM_REACH } from './tuningReach.js';
+
+/** THE REACH (combat/reach.js, ADR-304; tuningReach.js): a hit sphere's radius (x S), drawn-size with the reach on. */
+const hr = (part, old) => (reachWyrm() ? WYRM_REACH.r[part] ?? old : old) * S;
+/** ... and the hero's body it meets: his drawn torso with the reach on (WYRM_REACH.body m), his 0.45 m cylinder without. */
+const hb = () => (reachWyrm() && WYRM_REACH.body > 0 ? WYRM_REACH.body : NaN);
 
 /** Wing spread the actions return to (the mantled HALF sails, TUNING.rest). */
 const REST_SPREAD = TUNING.rest.spread;
@@ -73,10 +80,10 @@ export function wyrmMark(d, x, z, kind, power, dx, dz, len = NaN, claws = 0, r =
 }
 
 /** Sphere (x,y,z,r) vs the player's vertical cylinder (radius = player.radius, height 1.8). */
-export function sphereHitsPlayer(player, x, y, z, r) {
+export function sphereHitsPlayer(player, x, y, z, r, body = NaN) {
   const p = player?.position;
   if (!p) return false;
-  const pr = player.radius ?? 0.45;
+  const pr = Number.isFinite(body) ? body : player.radius ?? 0.45;
   const dh = Math.max(0, Math.hypot(x - p.x, z - p.z) - pr);
   const cy = Math.min(Math.max(y, p.y), p.y + 1.8);
   const dy = y - cy;
@@ -84,7 +91,7 @@ export function sphereHitsPlayer(player, x, y, z, r) {
 }
 
 /** Swept sphere test from the previous frame's position (stored on the action under `key`). */
-export function sweepHit(d, a, key, pos, r) {
+export function sweepHit(d, a, key, pos, r, body = NaN) {
   const prevMap = (a.prev ||= {});
   let prev = prevMap[key];
   if (!prev) prev = prevMap[key] = V().copy(pos);
@@ -104,7 +111,7 @@ export function sweepHit(d, a, key, pos, r) {
   let hit = false;
   for (let i = 1; i <= steps && !hit; i++) {
     _c.lerpVectors(prev, pos, i / steps);
-    hit = sphereHitsPlayer(player, _c.x, _c.y, _c.z, r);
+    hit = sphereHitsPlayer(player, _c.x, _c.y, _c.z, r, body);
   }
   prev.copy(pos);
   return hit;
@@ -326,7 +333,7 @@ function biteRecover(d, st, k) {
 function biteHit(d, a, spec) {
   if (a.hitDone) return;
   const pt = d.rig.pt;
-  if (sweepHit(d, a, 'snout', pt.snout, 1.05 * S) || sweepHit(d, a, 'head', pt.head, 0.75 * S)) {
+  if (sweepHit(d, a, 'snout', pt.snout, hr('snout', 1.05), hb()) || sweepHit(d, a, 'head', pt.head, hr('head', 0.75), hb())) {
     d.strike(a, { damage: spec.damage, knockback: spec.knockback, kind: 'bite', from: pt.head, point: pt.snout });
   }
 }
@@ -403,10 +410,81 @@ function swipeWindup(d, w, k, dt, turn = 0.5) {
   pose.jaw = 0.25;
 }
 
+/**
+ * THE REACH (ADR-304, tuningReach.js `aim`): as a rake begins, its arc is bent toward the hero, so the paw that hits
+ * is drawn on him (the spheres are the drawn paw's size). Its path is predicted through the active (the turn
+ * w.side x 0.6 rad and the lunge it makes) and the nearest point found; the arc's two later control points shift
+ * by what brings that point onto him, at most WYRM_REACH.aim model units (the leg reaches what it can). Once per rake.
+ */
+function rakeAim(d, w) {
+  w.aimed = true;
+  w.dp = null;
+  const p = d.game.player?.position;
+  if (!reachWyrm() || !p) return;
+  const y0 = d.yaw, x0 = d.position.x, z0 = d.position.z;
+  let best = Infinity, bk = 0, bx = 0, bz = 0;
+  for (let i = 0; i <= 20; i++) {
+    const k = i / 20, e = easeInOutSine(k), u = 1 - e, yaw = y0 + w.side * 0.6 * k, c = Math.cos(yaw), sn = Math.sin(yaw);
+    const x = (u * u * w.p0[0] + 2 * u * e * w.p1[0] + e * e * w.p2[0]) * S, z = (u * u * w.p0[2] + 2 * u * e * w.p1[2] + e * e * w.p2[2]) * S + SWIPE_LUNGE * S * k;
+    const wx = x0 + x * c + z * sn, wz = z0 - x * sn + z * c, dd = Math.hypot(p.x - wx, p.z - wz);
+    if (dd < best) {
+      best = dd;
+      bk = k;
+      bx = p.x - wx;
+      bz = p.z - wz;
+    }
+  }
+  // (the miss, in the root frame of that moment, in model units; the later control points carry (1 - u^2) of it)
+  const yaw = y0 + w.side * 0.6 * bk, c = Math.cos(yaw), sn = Math.sin(yaw), e = easeInOutSine(bk), g = Math.max(0.35, 1 - (1 - e) * (1 - e));
+  let ax = (bx * c - bz * sn) / S / g, az = (bx * sn + bz * c) / S / g;
+  const l = Math.hypot(ax, az), M = WYRM_REACH.aim;
+  if (l > M) {
+    ax *= M / l;
+    az *= M / l;
+  }
+  w.dp = { p1: [w.p1[0] + ax, w.p1[1], w.p1[2] + az], p2: [w.p2[0] + ax, w.p2[1], w.p2[2] + az], ax, az, k: 0 };
+}
+
+/** ... and steered through the strike (each active frame up to the arc's middle, from where the body has really
+ *  turned and lunged to): the nearest the rest of the arc passes him, a share of the miss taken in, the whole shift
+ *  still at most WYRM_REACH.aim. A hero who rolls away is not followed past it. */
+function rakeSteer(d, w, k) {
+  const D = w.dp, p = d.game.player?.position;
+  if (!D || !p || k > 0.7) return;
+  const y0 = d.yaw, x0 = d.position.x, z0 = d.position.z;
+  let best = Infinity, bk = k, bx = 0, bz = 0;
+  for (let i = 0; i <= 10; i++) {
+    const kk = k + ((1 - k) * i) / 10, e = easeInOutSine(kk), u = 1 - e, yaw = y0 + w.side * 0.6 * (kk - k), c = Math.cos(yaw), sn = Math.sin(yaw);
+    const x = (u * u * w.p0[0] + 2 * u * e * D.p1[0] + e * e * D.p2[0]) * S, z = (u * u * w.p0[2] + 2 * u * e * D.p1[2] + e * e * D.p2[2]) * S + SWIPE_LUNGE * S * (kk - k);
+    const wx = x0 + x * c + z * sn, wz = z0 - x * sn + z * c, dd = Math.hypot(p.x - wx, p.z - wz);
+    if (dd < best) {
+      best = dd;
+      bk = kk;
+      bx = p.x - wx;
+      bz = p.z - wz;
+    }
+  }
+  const yaw = y0 + w.side * 0.6 * (bk - k), c = Math.cos(yaw), sn = Math.sin(yaw), e = easeInOutSine(bk), g = Math.max(0.35, 1 - (1 - e) * (1 - e));
+  let ax = D.ax + (0.6 * (bx * c - bz * sn)) / S / g, az = D.az + (0.6 * (bx * sn + bz * c)) / S / g;
+  const l = Math.hypot(ax, az), M = WYRM_REACH.aim;
+  if (l > M) {
+    ax *= M / l;
+    az *= M / l;
+  }
+  D.p1[0] = w.p1[0] + ax;
+  D.p1[2] = w.p1[2] + az;
+  D.p2[0] = w.p2[0] + ax;
+  D.p2[2] = w.p2[2] + az;
+  D.ax = ax;
+  D.az = az;
+}
+
 function swipeActive(d, w, k, dt, dur) {
   const pose = d.pose, ov = pose.pawOv[w.wi];
   ov.w = 1;
-  rootBezier(d, ov.pos, w.p0, w.p1, w.p2, easeInOutSine(k));
+  if (!w.aimed) rakeAim(d, w);
+  else rakeSteer(d, w, k);
+  rootBezier(d, ov.pos, w.p0, w.dp?.p1 ?? w.p1, w.dp?.p2 ?? w.p2, easeInOutSine(k));
   pose.pawOvRate = 30;
   pose.spread[w.wi] = 0.4;
   pose.twist = w.side * 0.35;
@@ -456,9 +534,9 @@ function swipeHit(d, a, w, spec) {
   _b.lerpVectors(ap.elbow, ap.wrist, 0.5);
   // the paw sphere covers the four claws around the toe; plus the wrist and the forearm
   if (
-    sweepHit(d, a, 'paw', ap.toe, 1.1 * S) ||
-    sweepHit(d, a, 'wrist', ap.wrist, 0.8 * S) ||
-    sweepHit(d, a, 'forearm', _b, 0.75 * S)
+    sweepHit(d, a, 'paw', ap.toe, hr('paw', 1.1), hb()) ||
+    sweepHit(d, a, 'wrist', ap.wrist, hr('wrist', 0.8), hb()) ||
+    sweepHit(d, a, 'forearm', _b, hr('forearm', 0.75), hb())
   ) {
     d.strike(a, { damage: spec.damage, knockback: spec.knockback, kind: 'swipe', from: ap.shoulder, point: ap.toe });
   }
@@ -568,6 +646,26 @@ function tailSweepHit(d, a, st, spec, stage, k) {
   const ang = Math.atan2(mid.x - d.position.x, mid.z - d.position.z);
   const prevAng = st.tailAng ?? ang;
   st.tailAng = ang;
+  // (THE REACH, ADR-304: the arc is read at the link as far from the root as the hero stands, and only within the
+  // drawn tail's length: the tail crosses HIM, not his bearing anywhere out to spec.reach. Every link's angle is kept)
+  const R = reachWyrm(), p0 = d.game.player?.position;
+  let li = -1, lAng = ang, lPrev = ang, lDist = 0;
+  if (R) {
+    const A = (st.linkAng ??= new Float32Array(64)), seen = st.linkSeen ?? false, pd0 = p0 ? Math.hypot(p0.x - d.position.x, p0.z - d.position.z) : 0;
+    let best = Infinity;
+    for (let i = 4; i <= chain.n && i < 64; i++) {
+      const q = chain.p[i], rd = Math.hypot(q.x - d.position.x, q.z - d.position.z), an = Math.atan2(q.x - d.position.x, q.z - d.position.z);
+      if (Math.abs(rd - pd0) < best) {
+        best = Math.abs(rd - pd0);
+        li = i;
+        lAng = an;
+        lPrev = seen ? A[i] : an;
+      }
+      lDist = Math.max(lDist, rd);
+      A[i] = an;
+    }
+    st.linkSeen = true;
+  }
   if (a.hitDone) return;
   if (stage !== 'active' && !(stage === 'recovery' && k < 0.15)) return;
   const tip = chain.p[chain.n];
@@ -575,18 +673,20 @@ function tailSweepHit(d, a, st, spec, stage, k) {
   const p = d.game.player?.position;
   if (p) {
     const pd = Math.hypot(p.x - d.position.x, p.z - d.position.z);
-    const delta = angleDiff(prevAng, ang);
-    const rel = angleDiff(prevAng, Math.atan2(p.x - d.position.x, p.z - d.position.z));
-    const tol = (0.9 * S) / Math.max(1, pd);
+    const a0 = R ? lPrev : prevAng, a1 = R ? lAng : ang;
+    const delta = angleDiff(a0, a1);
+    const rel = angleDiff(a0, Math.atan2(p.x - d.position.x, p.z - d.position.z));
+    const tol = ((R ? WYRM_REACH.tailTol : 0.9) * S) / Math.max(1, pd);
     const crossed = Math.abs(delta) > 1e-4 && rel * delta >= -tol * Math.abs(delta) && Math.abs(rel) <= Math.abs(delta) + tol;
-    if (crossed && pd >= spec.minReach && pd <= spec.reach) {
+    const most = R ? Math.min(spec.reach, lDist + WYRM_REACH.tailEnd * S) : spec.reach;
+    if (crossed && pd >= spec.minReach && pd <= most && (!R || (WYRM_REACH.tailArc && li >= 0))) {
       d.strike(a, { damage: spec.damage, knockback: spec.knockback, kind: 'tail', from: d.position, point: tip });
       return;
     }
   }
   for (let i = 4; i <= chain.n; i++) {
-    const r = ((radii[Math.min(i, radii.length - 1)] ?? 0.2) + 0.4) * S;
-    if (sweepHit(d, a, keys[i], chain.p[i], r)) {
+    const r = Math.max(0.03, (radii[Math.min(i, radii.length - 1)] ?? 0.2) + (reachWyrm() ? WYRM_REACH.r.tailPad : 0.4)) * S;
+    if (sweepHit(d, a, keys[i], chain.p[i], r, hb())) {
       d.strike(a, { damage: spec.damage, knockback: spec.knockback, kind: 'tail', from: d.position, point: tip });
       return;
     }
@@ -1255,7 +1355,7 @@ const charge = {
   hit(d, a) {
     if (a.phase !== 'active' || a.hitDone) return;
     const pt = d.rig.pt;
-    if (sweepHit(d, a, 'snout', pt.snout, 1.15 * S) || sweepHit(d, a, 'chest', pt.chest, 1.7 * S)) {
+    if (sweepHit(d, a, 'snout', pt.snout, hr('chargeSnout', 1.15), hb()) || sweepHit(d, a, 'chest', pt.chest, hr('chest', 1.7), hb())) {
       d.strike(a, { damage: T.charge.damage, knockback: T.charge.knockback, knockdown: true, kind: 'charge', from: d.position, point: pt.snout });
     }
   },
@@ -1882,10 +1982,10 @@ const WING = {
     const w = d.rig.pt.wings[h.wi];
     // the wing's bones: wrist, the four knuckles, the middle of the three outer fingers and their
     // tips (the membrane spans them)
-    let hit = sweepHit(d, a, 'ww', w.wrist, 0.75 * S);
-    for (let i = 0; i < 4 && !hit; i++) hit = sweepHit(d, a, WING_KEYS_K[i], w.knuckles[i], 0.7 * S);
-    for (let i = 0; i < 4 && !hit; i++) hit = sweepHit(d, a, WING_KEYS_M[i], _h.lerpVectors(w.knuckles[i], w.tips[i], 0.5), 0.65 * S);
-    for (let i = 0; i < 4 && !hit; i++) hit = sweepHit(d, a, WING_KEYS_T[i], w.tips[i], 0.55 * S);
+    let hit = sweepHit(d, a, 'ww', w.wrist, hr('wing', 0.75));
+    for (let i = 0; i < 4 && !hit; i++) hit = sweepHit(d, a, WING_KEYS_K[i], w.knuckles[i], hr('wing', 0.7));
+    for (let i = 0; i < 4 && !hit; i++) hit = sweepHit(d, a, WING_KEYS_M[i], _h.lerpVectors(w.knuckles[i], w.tips[i], 0.5), hr('wing', 0.65));
+    for (let i = 0; i < 4 && !hit; i++) hit = sweepHit(d, a, WING_KEYS_T[i], w.tips[i], hr('wing', 0.55));
     if (hit) d.strike(a, { damage: h.spec.damage, knockback: h.spec.knockback, kind: 'wing', from: d.rig.pt.chest, point: w.knuckles[1] });
   },
 };
@@ -2280,10 +2380,10 @@ function giveGround(d, spec, k, dt) {
 function wingBonesHit(d, a, h) {
   if (a.hitDone) return;
   const w = d.rig.pt.wings[h.wi];
-  let hit = sweepHit(d, a, 'ww', w.wrist, 0.75 * S);
-  for (let i = 0; i < 4 && !hit; i++) hit = sweepHit(d, a, WING_KEYS_K[i], w.knuckles[i], 0.7 * S);
-  for (let i = 0; i < 4 && !hit; i++) hit = sweepHit(d, a, WING_KEYS_M[i], _h.lerpVectors(w.knuckles[i], w.tips[i], 0.5), 0.65 * S);
-  for (let i = 0; i < 4 && !hit; i++) hit = sweepHit(d, a, WING_KEYS_T[i], w.tips[i], 0.55 * S);
+  let hit = sweepHit(d, a, 'ww', w.wrist, hr('wing', 0.75));
+  for (let i = 0; i < 4 && !hit; i++) hit = sweepHit(d, a, WING_KEYS_K[i], w.knuckles[i], hr('wing', 0.7));
+  for (let i = 0; i < 4 && !hit; i++) hit = sweepHit(d, a, WING_KEYS_M[i], _h.lerpVectors(w.knuckles[i], w.tips[i], 0.5), hr('wing', 0.65));
+  for (let i = 0; i < 4 && !hit; i++) hit = sweepHit(d, a, WING_KEYS_T[i], w.tips[i], hr('wing', 0.55));
   if (hit) d.strike(a, { damage: h.spec.damage, knockback: h.spec.knockback, kind: 'wing', from: d.rig.pt.chest, point: w.knuckles[1] });
 }
 
