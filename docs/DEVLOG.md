@@ -23,8 +23,12 @@ on main need one hand `gh pr update-branch` (the bot comments); this PR itself i
 merge made by auto-merge starts the `push` trigger is unknown (the job waits for a green PR's merge to cover it).
 
 **After the merge:** a merge made by auto-merge is pushed by `github-actions` and starts no `push` run (confirmed: #256's
-own merge started none), so the CI-run trigger and the wait for a green PR's merge carry the chain. The first run, by
-hand, left one conflict note each on #258 and #259 and found nothing else to move.
+own merge started none). The first run, by hand, left one conflict note each on #258 and #259. **Live check (#262 and
+#263, two docs PRs opened together):** #263 merged, #262 fell behind; the bot (run 46409796620, woken by #263's CI)
+updated it `c249d58` → `e35b7bc` and dispatched CI (46409845270), which set the `test-and-build` status; #262
+auto-merged 30 s later. **But** the end of that dispatched run fired no `workflow_run` (a run the bot starts wakes
+nothing), so a third PR in line would have waited: the follow-up PR makes a dispatched CI run start Keep moving at its
+end, and ignores the ghost `pull_request` run the bot's update leaves (no jobs, failure).
 
 ---
 
