@@ -97,3 +97,15 @@ const cloakKick = urlPick('cloakKick', CLOAK_KICK);
 export const cloakKickMode = () => cloakKick;
 /** The kick's numbers now, or null (none). */
 export const cloakKickLook = () => CLOAK_KICK[cloakKick];
+
+// HIDDEN POWER: THE CLASP'S GLINT (`?claspGlint=0|a`; the owner, 2026-11-29, ticked "Hidden power" among ways to make gcd
+// look cool, mysterious and powerful, and picked "The diamond clasp" for where it shows): at a big moment (a perfect parry
+// or dodge, the chain's last cut landing, a deathblow) the crystal on his chest glints once, a small white star of letters
+// that turns and is gone in 0.3 s (fx.js claspGlint). Only an outfit with a clasp (costume 11). None by default.
+// (a: faint, 0.3 s; b: bigger and longer, 0.5 s)
+export const CLASP_GLINT = Object.freeze({ 0: 0, a: 1, b: 1.7 });
+const claspGlint = urlPick('claspGlint', CLASP_GLINT);
+export const claspGlintMode = () => claspGlint;
+export const claspGlintOn = () => CLASP_GLINT[claspGlint] > 0;
+/** Its size and length (× the faint one's). */
+export const claspGlintK = () => CLASP_GLINT[claspGlint];

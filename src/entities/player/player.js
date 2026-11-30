@@ -7,7 +7,7 @@ import { TELL, RESULT, DEFENSE, GUARD, tellDefaults, facingDelta, dodgeOnly, tel
 import { buildHero, setHeroGlyphScale, installLean, tintHero, partsHero, LEAN, PLAYER_SCALE, BLADE_BASE, HERO_INK, DIM } from './model.js';
 import { HERO_LOOKS, DEFAULT_LOOK, LOOK_IDS, getLook } from './gear/looks.js';
 import { HeroAnimator, ROLL_SLIDE } from './anim.js';
-import { atkStepK, setLightChain, cloakKickLook } from './lightStep.js';
+import { atkStepK, setLightChain, cloakKickLook, claspGlintOn, claspGlintK } from './lightStep.js';
 import { flickFromFinish } from './bearing.js';
 import { LIGHT, HEAVY, heavyAfter, SPRINT_ATK, ROLL_ATK, THRUST, CLEAVE, ONE_BREATH, CHARGE, REACH, HIT_FEEL, feel, chargeStats, bandHit, SwordSweep } from './combat.js';
 import { PlayerFx, EDGE_GLINT } from './fx.js';
@@ -4430,5 +4430,35 @@ export class Player {
 
   _emit(name, data) {
     this.game.events?.emit(name, data);
+    // (the clasp's glint at a big moment, lightStep.js `?claspGlint=`: a perfect parry or dodge, the chain's last cut
+    // landing, a deathblow)
+    if (claspGlintOn()) {
+      const big = (name === 'player:parry' && data?.perfect) || name === 'player:perfectDodge'
+        || (name === 'player:hitDragon' && !data?.guarded && (data?.kind === 'execute' || data?.kind === 'plunge' || (data?.combo === 5 && data?.heavy)));
+      if (big) this._claspGlint((name === 'player:hitDragon' ? 1.1 : 0.9) * claspGlintK());
+    }
+  }
+
+  /** The clasp's glint (fx.claspGlint) on the outfit's clasp joint, found by name (gear/ref11.js); none without one. */
+  _claspGlint(k) {
+    if (this._claspRig !== this.rig) {
+      this._claspRig = this.rig;
+      this._clasp = this.rig?.root?.getObjectByName?.('clasp') ?? null;
+    }
+    const c = this._clasp;
+    if (!c || !this.fx?.claspGlint) return;
+    c.updateWorldMatrix(true, false);
+    const e = c.matrixWorld.elements;
+    // (12 cm toward the camera: its letters are not lost inside the cloth the crystal sits on; from behind him that is
+    // inside his chest, and the glint is hidden, as a glint on his chest should be)
+    const cam = this.game.camera?.position;
+    let ox = 0, oy = 0, oz = 0;
+    if (cam) {
+      const dx = cam.x - e[12], dy = cam.y - e[13], dz = cam.z - e[14], l = Math.hypot(dx, dy, dz) || 1;
+      ox = (dx / l) * 0.12;
+      oy = (dy / l) * 0.12;
+      oz = (dz / l) * 0.12;
+    }
+    this.fx.claspGlint(e[12] + ox, e[13] + oy, e[14] + oz, k, fin(this.groundVel?.x, 0), fin(this.groundVel?.z, 0));
   }
 }
