@@ -78,6 +78,8 @@ const HERO = {
   join3to4: chain(4, 3, 'the join: hit 3 into hit 4'),
   join4to5: chain(5, 4, 'the join: hit 4 into the ending slash'),
   combo: chain(5, 1, 'the whole light combo, mashed'),
+  // (the last hit and what follows it, 2.5 s: the way back to the stance, the chiburi after combo A)
+  comboRest: { ...chain(5, 5, 'the light combo last hit and his return to rest'), tail: 150 },
   heavy: {
     what: 'a heavy (tapped)', dist: 5, max: 3, tail: 16,
     start: (c) => press(c.g, '@heavy'),

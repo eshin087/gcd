@@ -9608,3 +9608,29 @@ than one of his letters at the game camera (0.115 m), so no fold could print the
 - **Consequences:** a draft shows a red `test-and-build` until it is marked ready; a code PR shows five
   checks (six before). Saved: one billed minute per code run, plus every full run an agent's draft
   would have paid. While the repo is public the minutes stay free; the change is ready for the switch.
+## ADR-314 — The hero review: the light chain's footwork, a straight thrust, the fence guard, the chiburi from the finish, cloak drama, the clasp's glint (2026-11-29)
+
+**Context.** The owner asked for a review of the hero's motion and how to make him "cool, mysterious, and powerful", less
+forward momentum on the light auto attack, and better legs in attacks; they answered multi-selects with what bothered
+them, then picked each change from films of today against two or three options at the game camera.
+
+**Decisions** (switches in `player/lightStep.js` unless named; each URL value is the game's default, the headless suites
+get '0' from `urlPick` without `location`, so no seeded fight moves):
+- `?atkFeet=0|a|b` (b): the hits that keep their front foot (play() picks the FRONT foot as lungeFeet's stepping foot, the
+  rear follows); b keeps one change, at hit 3 (an earlier owner note disliked "the same thing every hit"). `?atkLevel=0|a|b`
+  (a): bodyY keeps 0.6 of its swing about -0.2; hit 3's skip shrinks with it.
+- `?atkThrust=0|a` (a): `swings.js straightThrustB`, the same poses with the drive in the windup. The cause was timing,
+  not the pose: the long blade touches as the active window opens and the hit-stop freezes the frame it touched.
+- Combo A's hand `fence` (offHand.js; `ready` kept): the guard's fist beside the chest, its narrow side to the foe.
+- `?flickFrom=guard|finish` (finish; bearing.js): the chain's last light cut never goes home inside its recovery, and the
+  chiburi (idles.js COMBO_FLICK) starts at its hold with its own 0.12 s fade-in (`fadeIn` on an idle action, anim.js).
+- `?cloakKick=0|a|b` (a): anim.js `kickCloak(k, side, L)`: the cloak's free sheets (the ones that follow none) thrown out
+  from his back and toward the side his body turns from, on every cut (player.js `_kickCloak`).
+- `?claspGlint=0|a|b` (a): fx.js `claspGlint`, a small white star of letters, 12 cm toward the camera from the crystal,
+  at a perfect parry or dodge, the chain's last cut landing, or a deathblow (player.js `_emit`); the outfit's clasp joint
+  is named `clasp`.
+- Not taken: `?atkStep=a|b|c` (a shorter own step; kept); the walk near bosses (the owner: "Skip the walk"); the sword at
+  rest ("Both are fine").
+
+**Consequences.** No geometry is added; one particle pair at a big moment. A light chain is no shorter: the step was not
+picked. The thrust against a guarding foe still bounces back (59 degrees at contact, 40 before).

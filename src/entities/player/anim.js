@@ -8,9 +8,10 @@ import { refStand, refReady, refGuard, guardMode, REF_GUARD, REF_STAND, REF_READ
 import { guardFeetMode, guardFeet, rollRiseMode, ROLL_LINE, rollLineK, rollLineU, uprightToBody, bodyToUpright } from './settle.js';
 import { offHandLook } from './offHand.js';
 import { CLOTH, clothMode } from './clothCalm.js';
-import { BEARING, FLICK, bearingOn, flickOn } from './bearing.js';
+import { BEARING, FLICK, bearingOn, flickOn, flickFromFinish } from './bearing.js';
 import { feelLook, warpPhase } from './feel.js';
 import { parryMoveDef } from './parryMove.js';
+import { atkFeetKeep, atkLevelK, ATK_LEVEL_AT } from './lightStep.js';
 
 // Procedural animation for the Wanderer, keyed to the owner's concept sheets ("Movement" / "Combat
 // key poses"). Every frame a target POSE (a flat Float32Array) is built for the current clip as a
@@ -1005,6 +1006,10 @@ function swingPose(p, A, k, t, W, Ac, R) {
       if (g !== 1) p[T.ch] *= 1 + (g - 1) * gIn;
     }
   }
+  // (the light chain's level, lightStep.js `?atkLevel=`: the hips keep a share of their rise and fall about the cuts'
+  // own mid crouch)
+  const lvK = atkLevelK(A.player?.atk?.def);
+  if (lvK !== 1) p[P.bodyY] = ATK_LEVEL_AT + (p[P.bodyY] - ATK_LEVEL_AT) * lvK;
   const H = C.hand;
   if (H && u < H.U[1]) {
     // the sword hand's way to the coil comes round in FRONT of his chest: a straight line from one
@@ -1083,21 +1088,24 @@ function attackPose(p, A) {
   }
   if (k.hop) {
     // a skip: off the ground through the windup's end and the strike's start, landing in the cut
-    const h = k.hop * Math.sin(Math.PI * clamp((t - W * 0.35) / (W * 0.65 + Ac * 0.55), 0, 1));
+    const lvK = atkLevelK(A.player?.atk?.def); // (the chain's level: the skip shrinks with it)
+    const h = k.hop * lvK * Math.sin(Math.PI * clamp((t - W * 0.35) / (W * 0.65 + Ac * 0.55), 0, 1));
     p[P.bodyY] += h;
     // (`tuck`: how far the feet lift, × the hop. Under 1 the legs hang; over 1 the knees draw up
     // under him, the rear foot more than the front: a leap, not a hover)
     const tuck = k.tuck ?? 0.7;
     p[P.rF + 1] += h * tuck;
     p[P.lF + 1] += h * tuck * (tuck > 1 ? 0.8 : 1);
-    p[P.footFlat] = lerp(p[P.footFlat], 0.4, clamp(h / k.hop, 0, 1));
+    p[P.footFlat] = lerp(p[P.footFlat], 0.4, clamp(h / (k.hop * lvK), 0, 1));
   }
   const rec = (t - W - Ac) / R;
   // the fraction of the recovery after which he starts home. A clip's last keys are still moving
   // then, so the follow-through runs into the way home without a stop (it was held to 0.5 of the
   // recovery, past the last key: the blade stood still for two frames and then snapped home in 0.12 s,
   // as fast as the cut)
-  const home = k.kind === 'clip' ? swingClip(k.clip)?.home ?? SW_HOME : 0.315;
+  // (the chain's last light cut, its chiburi from the finish, bearing.js `?flickFrom=finish`: no way home inside the
+  // recovery, the blade stays where the cut put it and the chiburi carries on from there)
+  const home = flickFromFinish() && d.combo === 5 && d.kind === 'light' ? 1.01 : k.kind === 'clip' ? swingClip(k.clip)?.home ?? SW_HOME : 0.315;
   if (rec > home) {
     // back toward the ready stance: the rear foot stays planted, the foot that stepped draws back
     // home in a recovery step (the foot planner settles the rest), and the sword hand comes round in
@@ -3375,6 +3383,9 @@ export class HeroAnimator {
     // the foot that steps in an attack: the one further back along his facing (lungeFeet; a clip's
     // `bx` is toward it; the way home draws it back)
     this.stepL = E[5] <= E[2];
+    // (a hit of the light chain that keeps its front foot, lightStep.js `?atkFeet=`: the foot in FRONT steps on and
+    // the rear one follows)
+    if (atkFeetKeep(this.player?.atk?.def)) this.stepL = E[5] > E[2];
     this.leadK = 1;
     this.coilHold = 0;
     this.follow.on = -1;
@@ -3542,6 +3553,20 @@ export class HeroAnimator {
 
   /** Throw the coat panels outward (Ghostep reappear, guard break, the slam's impact). `rnd` (0..1
    *  noise) defaults to Math.random; new kicks pass this.noise so they leave the game's RNG alone. */
+  /** The cloak thrown OUT by a cut (lightStep.js `?cloakKick=`): its free sheets (the ones that follow none) swing out
+   *  from his back, the lower half the most, and sideways by `side` (+: toward his left), `k` × the look's numbers. */
+  kickCloak(k, side, L) {
+    if (!L || !(k > 0)) return;
+    const r = this.rig;
+    for (let i = 0; i < this.streamState.length; i++) {
+      const S = r.streamers?.[i], st = this.streamState[i];
+      if (!S || (S.follow != null && S.follow < i)) continue;
+      st.segs[0].vx -= k * L.out * 0.5;
+      st.segs[1].vx -= k * L.out;
+      st.segs[0].vz += k * L.side * side * 0.5;
+      st.segs[1].vz += k * L.side * side;
+    }
+  }
   kickCoat(power = 1, rnd = Math.random) {
     const k = clamp(fin(power), 0, 3);
     for (let i = 0; i < this.coatState.length; i++) {
@@ -3826,7 +3851,7 @@ export class HeroAnimator {
     if (F.k >= 0) {
       const D = actList(F.pool)[F.k];
       F.t += dt;
-      const env = smoothstep(0, IDLE_LIFE.fadeIn, F.t) * (1 - smoothstep(D.dur - IDLE_LIFE.fadeOut, D.dur, F.t));
+      const env = smoothstep(0, D.fadeIn ?? IDLE_LIFE.fadeIn, F.t) * (1 - smoothstep(D.dur - IDLE_LIFE.fadeOut, D.dur, F.t));
       if (F.pool === 3 ? !steady : !calm || pool !== F.pool) F.cut = true;
       // (one that swings the blade lets go a little slower: cut in 0.16 s, a trick's blade swept 0.5 m a frame)
       F.w = F.cut ? Math.max(0, Math.min(env, F.w - dt / (D.blade ? IDLES.cancelBlade : IDLE_LIFE.cancel))) : env;

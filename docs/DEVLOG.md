@@ -55,6 +55,36 @@ filmed on blows only). **Next:** the owner's play of it in the game; the pushbac
 
 ---
 
+## 2026-11-29 — The hero review: planted feet, a straight thrust, the fence guard, the chiburi, cloak drama, the clasp's glint (ADR-314)
+
+**Owner:** "review the character and suggest where it can be improved in terms of animation, poses, movement, attack
+animations ... especially the hand and sword placements. also how the character can be modified to look cool,
+mysterious, and powerful"; less forward momentum on the light auto attack; "something about the leg motions during the
+attacks can be improved". Asked with multi-selects (their ticks): legs "Feet swap every hit" + "Too much bobbing"; all
+four hand / sword items; presence "Cloak drama", "Hidden power" (then "The diamond clasp"), "Unhurried walk" (then "Skip
+the walk"); the sword at rest "Both are fine".
+**Measured (the move sheet, `scripts/moves/`):** each light hit steps 0.55 - 0.8 m of its own (3.35 m a chain in reach);
+every hit was a passing step (a foot 1.4 - 1.7 m a hit); the pelvis between 0.63 and 1.0 m high; hit 4's long blade
+touched as its active window opened with the elbow at 40 degrees and the hit-stop froze that; combo A's guard fist sat
+23 cm before the middle of his chest; after the last cut the blade went low-right, up, down to the same spot (the
+chiburi's snap, the tip at 40 m/s), up again.
+**Shipped (each the owner's pick from films of today against two or three options; `lightStep.js` holds the switches):**
+`?atkFeet=b` + `?atkLevel=a` ("go with option 2": the front foot changes once, at hit 3; the hips keep 0.6 of their
+rise and fall), `?atkThrust=a` ("Keep new thrust": straightThrustB, the drive in the windup, 149 degrees at contact),
+combo A's hand `fence` ("A, fence": offHand.js), `?flickFrom=finish` ("Keep the new one": bearing.js; the recovery
+keeps the blade where the cut ends and the chiburi carries on from its hold; one way home, the tip at most 5 m/s),
+`?cloakKick=a` ("Cloak A": the cloak's lower half out to 0.82 rad from 0.42), `?claspGlint=a` ("glint A": fx.claspGlint
+at a perfect parry or dodge, the chain's last cut landing, a deathblow). Not picked, kept as switches: `?atkStep=a|b|c`
+(a shorter step), `?offhand=ready`, `?cloakKick=b`, `?claspGlint=b`. The headless suites keep every one off (lightStep's
+`urlPick` gives '0' without `location`), so no seeded fight moves.
+**Verification:** films before / after at the 24 m and 36 m cameras for each; integ
+`hero,chain,combos,feel,offhand,heropolish,heroidles,looks,herorun,heroarms,heroweight,presence` (635 checks); full
+`npm test`. `npm run perf` (Cinderwood and Ashfall; the changes off through `--query` against the defaults, one tree, an RTX 4090): Ashfall GPU 2.16 → 2.27 ms at 1080p, script 5.09 → 4.57 ms, the same 81 draws and 232k triangles; Cinderwood's two runs staged the wyrm's fight differently (92 / 90 draws), its numbers 3.06 → 2.13 ms GPU and 9.76 → 5.28 ms script. Inside the run-to-run spread: no cost added (nothing drawn but one particle pair at a big moment).
+**Lessons:** a `node_modules` junction to another worktree broke when that worktree was removed (link to the main
+checkout's); a capture rig that sets the boss's AI off after 60 ticks lets it act first (set it at once); the
+move sheet now has `comboRest` (the last hit and 2.5 s after).
+**Open:** the walk near bosses (skipped); the guard against a blocking foe still bounces the thrust's arm back to 59 degrees.
+
 ## 2026-11-30 — The guard keeps his feet; the roll's blade rises with the hand (`claude/hero-guard-feet-roll-rise`, ADR-308)
 
 **Owner (the 2026-11-30 clip ratings):** the guard: "its legs seem to move too much unncessary and looks unnatural"; the

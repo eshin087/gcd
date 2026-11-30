@@ -65,6 +65,7 @@ const COL = {
   halo: [0.2, 0.6, 1.0], haloEnd: [0.02, 0.1, 0.25], // the blade's dot halo
   tipStreak: [0.4, 1.1, 1.9], // the edge-wave past the point
   gemGlow: [0.6, 0.15, 1.4], // the gem's always-on glow point
+  claspCore: [3.0, 3.1, 3.6], clasp: [1.4, 1.45, 1.75], claspEnd: [0.3, 0.32, 0.42], // the clasp's white glint
 };
 
 // The sword arc's look (ADR-077): a thin crescent, pointed at both ends. The arc is drawn off the
@@ -638,6 +639,16 @@ export class PlayerFx {
     const k = Math.max(0.2, Math.min(1.2, s));
     fx.spawn({ x, y, z, vx, vy, vz, life: 0.16, size: 0.22 * k + 0.08, sizeEnd: 0.05, glyph: '+', color: COL.gemCore, colorEnd: COL.gem, alpha: 1, alphaEnd: 0, rot: 0.785, spin: 3 });
     fx.spawn({ x, y, z, vx, vy, vz, life: 0.1, size: 0.12 * k + 0.06, sizeEnd: 0.18 * k + 0.08, glyph: '°', color: COL.gem, colorEnd: COL.gemEnd, alpha: 0.5, alphaEnd: 0 });
+  }
+
+  /** The clasp's glint at a big moment (lightStep.js `?claspGlint=`): a small white four-point star of letters on the
+   *  crystal, turning as it shrinks, and a faint ring, both gone in 0.3 s. `k` 0.5 .. 1.2 the moment's weight. */
+  claspGlint(x, y, z, k = 1, vx = 0, vz = 0) {
+    const fx = this.add;
+    if (!fx || !Number.isFinite(x + y + z + vx + vz)) return;
+    const s = Math.max(0.5, Math.min(2.2, k)), L = Math.max(1, Math.min(1.7, s));
+    fx.spawn({ x, y, z, vx, vy: 0, vz, life: 0.3 * L, size: 0.12 * s + 0.05, sizeEnd: 0.03, glyph: '+', color: COL.claspCore, colorEnd: COL.clasp, alpha: 1, alphaEnd: 0, rot: 0, spin: 4 });
+    fx.spawn({ x, y, z, vx, vy: 0, vz, life: 0.18 * L, size: 0.06 * s + 0.04, sizeEnd: 0.16 * s + 0.06, glyph: '°', color: COL.clasp, colorEnd: COL.claspEnd, alpha: 0.45, alphaEnd: 0 });
   }
 
   /** The gem's steady glow: an always-on violet glow point (~0.24 m: a 3–4 px violet dot at the

@@ -27,6 +27,14 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [x] Anime-style (SAO-inspired) black-coat swordsman protagonist
 - [x] ASCII-ify creatures and grass; more detailed stone ASCII; bigger dragon (×1.25)
 
+## M1.110 — The hero review: feet, thrust, hand, chiburi, cloak, glint (2026-11-29, `player/light-attack-step`, ADR-314)
+- [x] The light chain's footwork: one lead change, steadier hips (`?atkFeet`, `?atkLevel`); a shorter step to try (`?atkStep`)
+- [x] Hit 4's thrust with the arm out at contact (`?atkThrust`)
+- [x] Combo A's free hand: the fence guard beside the chest (`?offhand=fence`)
+- [x] The chiburi from where the last cut ends (`?flickFrom`)
+- [x] Cloak drama on every cut (`?cloakKick`); the clasp's glint at big moments (`?claspGlint`)
+- [ ] The walk near bosses (the owner skipped it)
+
 ## M1.107 — The guard's feet and the roll's get-up, from the owner's clip ratings (2026-11-30, `claude/hero-guard-feet-roll-rise`, ADR-308)
 - [x] The cause of each, measured on the move sheet: the guard swapped the feet (1.27 m a foot); the roll's blade flipped
       at the end of the turn and swung ~160° round a still fist after it
