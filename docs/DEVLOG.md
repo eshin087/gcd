@@ -5,6 +5,24 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
+## 2026-11-29 — The dev server answers this PC only; `--lan` for the phone; private files refused (`build/dev-server-local-only`)
+
+**Owner:** "yes fix it" (the open item of the entry below). **Changed:** `scripts/serve.mjs` listens on 127.0.0.1 and
+::1; `--lan` (or `LAN=1`) also answers the home network and prints the phone's link. On every address it refuses
+`.env*`, `.git`, `.vercel`, `.npmrc` and `settings.local.json`: by the name asked for and by the name the disk really
+has (case, a trailing dot, a Windows short name, a link), and any path with a `:` (a file's other streams). A port
+something already answers on stops the server with exit 1 and a line saying so (Windows would otherwise let a
+127.0.0.1 server share the port with an older all-addresses one). A request it cannot decode gets 400 instead of
+stopping the process. **Test:** `tests/servecheck.mjs` (task `servecheck`, rule in `tests/changed.mjs`) runs the real
+server and asks for 12 private paths on this PC and, with `--lan`, on the machine's outside address; without `--lan`
+that address must refuse the connection. **Corrected:** `CLAUDE.md` said (since #178, repeated in #233) that Vercel
+builds a branch only when its name or last commit message holds "motion", "anim", "playtest" or "[preview]". The
+day's deployments say otherwise: every push whose last commit touched code built a preview, with or without those
+words, and every canceled one was a docs- or tests-only tip. The only gate is `vercel.json`'s `ignoreCommand`. The
+rule now says so: push once, and end a push with a docs or tests commit when no preview is wanted. **Open (the
+owner's call, `vercel.json`):** a real gate, skipping every branch push unless its message holds "[preview]".
+**Not checked:** the `--lan` link on the owner's phone itself.
+
 ## 2026-11-29 — Changes are shown on a local server; a Vercel preview is the exception (`docs/local-first-testing`)
 
 **Owner:** the Vercel plan is near its monthly limit "due to all the deployments": agents should spin a change up

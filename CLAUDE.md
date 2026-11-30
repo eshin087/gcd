@@ -49,7 +49,8 @@ Read this file first, every session.
 
 ## Commands
 ```bash
-npm run dev      # http://localhost:5173 (zero-dependency static server, no build step)
+npm run dev      # http://localhost:5173 (zero-dependency static server, no build step; this PC only.
+                 # `-- --lan` also answers the home network, for the owner's phone, and prints the link)
 npm test         # headless integration sims (real game modules, mocked DOM/WebGL) + glyph check,
                  # side by side (tests/run.mjs; --serial or --jobs N after `npm test --`;
                  #  --shard I/N one of CI's parallel shares, --list shows the shares; ADR-153)
@@ -231,12 +232,13 @@ The owner's Vercel plan has a monthly limit and every preview build spends it (t
   server, and `preview_start` `gcd-dev` serves the root checkout), check that the page comes from your
   folder, and hand over full clickable links, one per variant, every switch spelled out:
   `http://localhost:5200/?level=ash&guard=ward`. Iterate there. Push the branch once the owner has approved.
-* **The owner's phone, at home:** the same server answers on the PC's address on the home network:
-  `http://<the PC's IPv4>:5200/...` (PowerShell:
-  `(Get-NetIPAddress -AddressFamily IPv4 -InterfaceAlias Ethernet).IPAddress`). Give that link as well when
-  the change is about touch, the phone's layout or the phone's frame rate. For a link another device opens,
-  serve a worktree, never the root checkout: the server shows its whole folder to the network, and the
-  root holds `.env.local` and `.git`.
+* **The owner's phone, at home:** the server answers this PC only. Started with `--lan`
+  (`PORT=5200 node scripts/serve.mjs --lan`) it also answers the home network and prints the link to open
+  on the phone (`http://<the PC's address>:5200`, the `Ethernet` line). Do that, and give that link as
+  well, when the change is about touch, the phone's layout or the phone's frame rate; stop that server
+  once the owner has answered. On every address the server refuses `.env*`, `.git`, `.vercel`, `.npmrc`
+  and `settings.local.json` (`tests/servecheck.mjs`); everything else in the folder is readable by the
+  home network while `--lan` is up.
 * **A Vercel preview only when** the owner asks for one, or a check on the phone matters and the home link
   cannot do it (the owner is away from home, or the link does not load on the phone). Say why in one line
   before you push it.
@@ -244,15 +246,16 @@ The owner's Vercel plan has a monthly limit and every preview build spends it (t
   the PC nothing (an idle `node`, about 50 MB). A page that is drawing the game costs GPU: close your own
   preview tab (`preview_stop`) as soon as you have your proof, and run one capture (headless Edge, `ffmpeg`,
   `npm run perf`) at a time.
-* How a preview gets built: Vercel builds a branch only when the branch name or the latest commit message
-  contains "motion", "anim", "playtest", or "[preview]". Pushes to main always deploy. Every other branch
-  push is skipped on purpose.
-  - **Keep those words out of branch names.** A branch named `...-anim` or `...-playtest` builds a preview
-    on EVERY push (30 of the 40 previews built on 2026-11-29 came from the branch's name). Name it for the
-    thing (`player/hero-run-arms`).
-  - When a preview is called for (the rule above), push one commit whose message ends with `[preview]`,
-    and make it a code commit: `vercel.json` ignores a commit that only touches docs / tests, an empty one
-    too. Do not add "[preview]" to ordinary commits, and do not push again just to refresh a preview.
+* **Every push of code to any branch builds a preview** (measured 2026-11-29: all 40 previews built that
+  day were pushes whose last commit touched code; the words "motion", "anim", "playtest" and "[preview]"
+  in a branch name or a commit message decide nothing today, whatever this file said before). The one
+  gate is `vercel.json`'s `ignoreCommand`: a push is skipped when its LAST commit touches only docs /
+  *.md / tests / .github / .claude. Pushes to main always deploy. So:
+  - Push a branch once, when the owner has approved, not after every step. Do not push to save work, and
+    do not push again to refresh a preview.
+  - When you do push and no preview is called for, make the last commit of the push a docs or tests one
+    (the DEVLOG entry, the test): the push then builds nothing. When a preview IS called for (the rule
+    above), make the last commit a code commit.
   - A skipped or canceled deployment on a branch push is expected, not a failure.
 
 ## Layout
