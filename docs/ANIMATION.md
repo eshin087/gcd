@@ -181,6 +181,13 @@ snaps. Check your reading against their eye early, with a film of what you think
     1290 -> 1428; Bai Wuji, Xin Yi and Halcyon improve). A better form would hold the striking hand's path in his
     own frame while the chest leads. **[owner, 2026-11-29: the boss motion default]** kept `a` (the repairs) over `b`;
     the overlap was not turned down as an idea, only its plain form, for the defects above.
+- *The hero's parry reads as backing away* (2026-11-30, ADR-307; the owner: "the motion should look like its
+  knocking the sword away not retreating"). The cause is where the blades are drawn meeting, not the pose's keys:
+  at the parry a duelist's blade already runs past the hero (his point up to 1.2 m behind the hero's chest), the
+  hero's steel was laid on its far half, so the grip was nudged back to it (45 cm back on the contact frame), and the
+  chest rocked back after. The jump itself is the freeze: the contact is posed on the frame the blow lands and the
+  hit-stop holds the game clock, so a game-time blend shows no contact; `HeroAnimator.arrive` blends on real time
+  instead. `?parryMove=a|b` meet on the front of his blade and knock it off; the default is the owner's pick.
 
 - **Successive breaking of joints.** Motion unrolls as a wave through the chain: hips → chest → upper arm →
   forearm → hand → blade. Juniors start and stop every part at once, which is the classic stiff look

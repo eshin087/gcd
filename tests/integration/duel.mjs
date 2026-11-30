@@ -1015,6 +1015,78 @@ async function scenarioClash() {
   return G;
 }
 
+// ================================================================== scenario: parrymove
+// (2026-11-30, ADR-307) ?parryMove=a|b: the hero's parry met on the front of his blade and knocked off, the contact
+// reached over the freeze's first real frames. The blades must still meet, and the sword hand must not jump on the
+// contact frame (today's: 45 - 60 cm in one frame, reported). The rules are untouched: every blow is still parried.
+async function scenarioParryMove() {
+  out('\n== scenario PARRYMOVE (?parryMove=a|b: met in front, knocked off; the blades meet, no one-frame jump; ADR-307) ==');
+  const PM = await imp('src/entities/player/parryMove.js');
+  const m0 = PM.parryMove();
+  const G = build();
+  duel(G, { dist: 1.9 });
+  const { game } = G;
+  const d = game.dragon, p = game.player;
+  p.debug.god = true;
+  p.debug.noRiposte = true; // (a parried blue blow would answer with a deathblow combo: this is about the parry)
+  const hand = new THREE.Vector3(), rel = new THREE.Vector3(), last = new THREE.Vector3();
+  const seen = {};
+  try {
+    for (const mode of ['today', 'a', 'b']) {
+      PM.setParryMove(mode);
+      const gaps = [], jumps = [];
+      let parries = 0, track = -1, worst = 0;
+      for (const mv of ['swallow', 'ashRain']) {
+        home(G);
+        place(G, 2.2);
+        run(G, 0.3);
+        G.watch = (n) => {
+          if (n !== 'player:parry') return;
+          parries++;
+          gaps.push(p.deflect.gap);
+          track = 0;
+          worst = 0;
+        };
+        G.defend = makeDefender(G, { lead: PLAIN_LEAD });
+        d.brain.trigger(mv);
+        run(G, 5, (GG) => {
+          GG.game.mouseGround.set(d.position.x, 0, d.position.z);
+          GG.defend.act();
+        }, () => {
+          // (the sword hand from his root, so the pushback's slide is not counted: the frame before the parry,
+          // the contact frame and the three after it)
+          hand.setFromMatrixPosition(p.rig.sword.matrixWorld);
+          rel.copy(hand).sub(p.position);
+          if (track >= 0) {
+            worst = Math.max(worst, rel.distanceTo(last));
+            if (++track > 3) {
+              jumps.push(worst);
+              track = -1;
+            }
+          }
+          last.copy(rel);
+          return d.mode !== 'act';
+        });
+        G.defend = null;
+        G.watch = null;
+        settle(G, 8);
+      }
+      const met = gaps.filter((g) => g <= 0.2).length, J = Math.max(0, ...jumps);
+      seen[mode] = { parries, met, J };
+      const line = `${mode}: ${parries} parried, ${met} of ${gaps.length} with the blades within 0.2 m (${gaps.map((g) => g.toFixed(2)).join(', ')}); the sword hand's largest step from a frame before the contact to three after: ${(J * 100).toFixed(0)} cm`;
+      if (mode === 'today') out(`   ${line} (reported)`);
+      else {
+        assert(parries === seen.today.parries && met >= 7, `?parryMove=${line}`);
+        assert(J <= 0.25, `?parryMove=${mode}: no one-frame jump at the contact (largest ${(J * 100).toFixed(0)} cm a frame, at most 25; today's ${(seen.today.J * 100).toFixed(0)})`);
+      }
+    }
+  } finally {
+    PM.setParryMove(m0);
+    p.debug.noRiposte = false;
+  }
+  return G;
+}
+
 // ================================================================== scenario: trade
 // (2026-11-14, ADR-082) The trade clash: the hero's cut and his blow at the same moment. Neither lands.
 async function scenarioTrade() {
@@ -6200,6 +6272,7 @@ const SCENARIOS = {
   timing: scenarioTiming,
   guard: scenarioGuard,
   clash: scenarioClash,
+  parrymove: scenarioParryMove,
   trade: scenarioTrade,
   flashchain: scenarioFlashChain,
   clashdance: scenarioClashDance,
@@ -6263,7 +6336,7 @@ const SCENARIOS = {
 // (a perfect one would lock the blades, break him, or send a shot back): they run with ?parry=two)
 {
   const RULES = await imp('src/combat/rules.js');
-  for (const k of ['clash', 'parryfx', 'streak', 'impact', 'moments', 'perfect', 'deathblow', 'flare']) {
+  for (const k of ['clash', 'parrymove', 'parryfx', 'streak', 'impact', 'moments', 'perfect', 'deathblow', 'flare']) {
     const f = SCENARIOS[k];
     if (typeof f !== 'function') continue;
     SCENARIOS[k] = async () => {

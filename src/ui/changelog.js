@@ -18,6 +18,15 @@ export const RELEASES = [
     summary: 'Everything since 0.4.0. It reaches the site as each piece lands.',
     entries: [
       {
+        date: '2026-11-30',
+        title: 'The parry as a knock, two options to try',
+        notes: [
+          'Two new parry motions to try (?parryMove=a or b, or the Lab): gcd meets the blade in front of him and knocks it away instead of stepping back from it.',
+          'a: a small, crisp knock up and out. b: a heavier beat down and away, with a step in.',
+          "The parry plays exactly as before: only how it looks changes, and today's stays until a pick is made.",
+        ],
+      },
+      {
         date: '2026-11-29',
         title: 'No boss blow lands short of you',
         notes: [

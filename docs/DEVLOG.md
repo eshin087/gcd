@@ -5,6 +5,30 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
+## 2026-11-30 — The parry as a knock: two options behind `?parryMove=` (`claude/lucid-curran-6c143d`, ADR-307)
+
+**Owner** (rating 22 clips, 2026-11-30): "doesnt look like the player is parrying. the motion should look like its
+knocking the sword away not retreating." **Measured** (the move sheet, `scripts/moves/sheet.mjs --actor hero --move
+parry`): on the contact frame the sword hand jumps 60 cm, 45 of it BACK, the chest drops back 10 cm, the freeze holds
+it, then the hand comes forward again and the pushback slides him 14 cm back. **Cause:** at the parry the Ash
+Disciple's blade already runs past gcd (a probe of eight moves: his point up to 1.2 m behind gcd's chest), the
+hero's steel was laid on its far half (`_meetBlade`, 0.4 .. 1 of it), so the grip nudge pulled the hand back to
+it (`deflect.nz` at its −0.3 limit on every blow), and `deflectPose` rocked the chest back. The jump is the freeze:
+the contact is posed on the blow's frame and the hit-stop holds the game clock.
+**Changed (behind the switch; the default is today's):** `player/parryMove.js` (`PARRY_MOVES`, `?parryMove=`, the Lab's
+`parry` row); `_meetBlade` meets the FRONT of his blade (0.12 .. 0.6) for a parry (`deflect.knock`; a trade clash
+keeps today's); `HeroAnimator.arrive`: the contact reached over the freeze's first three REAL frames (the legs
+stay the clip's); `deflectKnock` in anim.js: lean in, then the knock once the freeze lets go, the hips leading the
+hand. `a`: a small knock up and out, home by 0.34 s. `b`: a heavier beat down and away with a step in and the free
+hand out, home by 0.3 s. No rule moved: windows, `parryDur`, the riposte cancel, the pushback, the boss's side.
+**Tried and dropped:** the knock thrown only sideways (from the sheet's high side camera a blade swung toward the
+camera reads as dropping); every part easing out at once (hips, chest, hand and point all peaked on one frame); a's
+return eased to 0.38 s (cut by the idle clip's blend: a hitch, 23 → 4 → 15 cm a frame). Stopped after three loops
+on the knock's speed (the animate-move skill): a's return (~25 cm a frame at the point) is faster than its knock (14).
+**Test:** `duel.mjs . parrymove`.
+**Next:** the owner's pick; the pushback slide is the next thing if the knock still reads as backing off (gameplay).
+
+---
 ## 2026-11-29 — The reach: no boss blow lands short of the hero (`?reach=a`, ADR-304; the short-blows session)
 
 **Owner:** no boss blow may hit the hero while the drawn weapon / fist / foot / jaws are visibly short of him (one of

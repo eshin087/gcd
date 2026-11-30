@@ -4,7 +4,14 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change).
 
 ## [Unreleased]
-One hundred and sixty-two pieces of work since 0.4.0:
+One hundred and sixty-three pieces of work since 0.4.0:
+- **The parry as a knock, two options to try** (2026-11-30, ADR-307; the owner: "it should look like its knocking the
+  sword away not retreating"). *Added:* `?parryMove=a|b` (Lab: the `parry` row); no parameter keeps today's parry
+  until the owner picks. Both meet the boss's blade out in front, on the front of his blade (today's laid gcd's steel
+  on its far half, already past him, and pulled his sword hand 45 cm back to it in one frame), reach the contact over
+  the freeze's first three frames instead of jumping there, and lean into it instead of rocking back. Then `a`: a
+  small, crisp knock up and out to the blow's side, the hips leading the hand. `b`: a heavier beat down and away with
+  a step in behind it and the free hand out. The parry's timing, length, pushback and rewards are unchanged.
 - **No boss blow lands short of you** (2026-11-29, ADR-304). *Fixed (`?reach=a`, the default in this draft; `?reach=0`
   as before; `?reach=b` also the Cinder Wyrm; the Lab's `reach` row):* a boss's blow no longer hits you while the
   blade, fist, foot or jaws that strike are drawn short of you. The Starless Lord's off-hand and staff blades and the

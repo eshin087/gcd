@@ -868,7 +868,12 @@ isInvulnerable(): boolean              // roll i-frames, the whole plunge, Ghost
 // (deflect.side), raised for a blow from above or hung for a low cut (deflect.high), posed in the
 // same call (_poseNow: the freeze holds it) and the grip nudged (deflect.nx / ny / nz) onto his
 // steel; fx.parry (combat/clashFx.js) draws one clash on the crossing. deflect.gap0 / gap = how far
-// apart the blades were before / after the nudge.
+// apart the blades were before / after the nudge. The hero's steel is laid on the far half of his blade
+// (0.4 .. 1 of it); ?parryMove=a|b (player/parryMove.js, ADR-307; a parry, not a trade clash:
+// deflect.knock) on its front (PARRY_MOVES.meet, 0.12 .. 0.6: near his hands, in front of the hero), the
+// deflect clip is anim.js deflectKnock (the knock after the freeze), and the contact pose is reached over
+// the freeze's first real frames: HeroAnimator.arrive(dur, u0), which _meetBlade arms after measuring the
+// contact and poses again (the gap, the clash point and the sparks are the contact pose's).
 canTrade(): boolean                    // swinging (not the execution) and DEFENSE.trade.rearm s past the last trade
 onTrade(att, { tell, attack, last }): { heavy, crush } | null
                                        // the trade clash, resolved by the attacker (ADR-082: the hero's cut connected
@@ -952,7 +957,8 @@ debug: { god: boolean, infiniteFlasks: boolean, heal(), teleport(x, z), kill(), 
 ```
 Module-private state the animator reads (anim.js): `plungeAnim { phase, u, t, exec, h }` (the plunge
 phase from the exported `PL` enum `{ VANISH, HANG, DIVE, RIDE, FLIP, LAND }`, progress through it,
-the lift), `deflect { n, t, side, perfect }` (the parry chain; `perfect` = the last parry was pressed
+the lift), `deflect { n, t, side, perfect, high, nx, ny, nz, gap0, gap, knock }` (the parry chain; `knock`: this
+parry is drawn by `?parryMove`'s knock, ADR-307; `perfect` = the last parry was pressed
 within `DEFENSE.perfectParryWindow`, read by an attacker that answers a perfect parry: bullets.js), `guardHold` 0..1 (the guard lingering between
 parries), `rmb { held, upT, parryT, edge, chain }`.
 Controls (only while `game.state` ∈ {`explore`,`bossIntro`,`boss`}): WASD move · mouse aim · LMB tap =
