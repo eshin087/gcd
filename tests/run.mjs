@@ -119,9 +119,9 @@ const TASKS = [
   ['saint training', [SAINT, '.', 'tuneTraining'], {}, 58],
   ['saint fair', [SAINT, '.', 'arFair'], {}, 34],
   ['saint links', [SAINT, '.', 'mllinks'], {}, 29],
-  ['saint chrome', [SAINT, '.', SAINT_CHROME.join(',')], {}, 100],
+  ['saint chrome', [SAINT, '.', SAINT_CHROME.join(',')], {}, 95],
   // his terrain moves on the Nave of Glass, the game's default stage (ADR-321); the rest of the suite runs on the Last Foundry
-  ['saint nave', [SAINT, '.', 'nave,trCrucible,trRelic,trOffertory,trProstration,trDiesIrae,trChange'], { GCD_FSSTAGE: 'nave' }, 60],
+  ['saint nave', [SAINT, '.', 'nave,trCrucible,trRelic,trOffertory,trProstration,trDiesIrae,trChange'], { GCD_FSSTAGE: 'nave' }, 70],
   ['groundfx', ['tests/integration/groundfx.mjs', '.', 'all'], {}, 37],
   ['dragonProps', ['tests/integration/dragonProps.mjs', '.', 'all'], {}, 39],
   ['dggrass', ['tests/integration/dgGrass.mjs', '.'], {}, 1],
@@ -174,9 +174,9 @@ const NARROWING = ['GCD_SKIP', 'GCD_TM', 'GCD_TM_SHARD', 'GCD_FX'];
 //     lighter task meanwhile; one always runs). ABYSS_MEM_GB sets it; the owner's machine has none unless set.
 // A heavy task added later: measure it (process.resourceUsage().maxRSS at exit) and list it here.
 const PEAK_GB = {
-  veil: 9.5, lord: 7.9, 'lord fxlooks a': 7.6, 'lord fxlooks b': 7.6, 'lord fxlooks ship': 7.6, saint: 7.4, 'life air +': 6.0, woke: 6.0,
+  veil: 9.5, lord: 7.9, 'lord fxlooks a': 7.6, 'lord fxlooks b': 7.6, 'lord fxlooks ship': 7.6, saint: 7.9, 'life air +': 6.0, woke: 6.0,
   asc: 5.2, city: 4.9, fox: 4.4, integ: 3.9, 'saint training room': 3.8, duel: 3.1, 'saint v04 shell': 2.9, 'saint v04 motion': 2.9,
-  sheath: 2.7,
+  sheath: 2.7, 'saint chrome': 4.0, 'saint nave': 3.2,
 };
 const SHARE_GB = 24;
 const MEM_GB = Number(process.env.ABYSS_MEM_GB) || (process.env.CI ? 18 : Infinity);
