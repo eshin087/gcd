@@ -17,9 +17,6 @@ guidance. The checks have **no pass / fail bars** yet.
 
 - `npm install` if `node_modules/` is missing (the sheet serves `three` from it; the checks import it).
 - The sheet needs Chrome or Edge, a GPU and `ffmpeg`. The checks need nothing else.
-- If `tests/integration/moveChecks.mjs` is not in your checkout yet, it is on PR 236's branch
-  (`claude/test-move-checks-6cdbe3`): run that worktree's copy with YOUR checkout as its first argument,
-  `node <that worktree>/tests/integration/moveChecks.mjs <your checkout> <actor> <move>`.
 - Names: `node tests/integration/moveChecks.mjs . list` (~4 s); the sheet's own `--list --actor <id>` loads the
   level (~50 s) and adds a boss's `idle`, `walk`, `circle`, `react:<kind>`. Actor = `hero` or a level id
   (`cinderwood ash starless ring fox grove code city veil foundry`). The hero's idle is `idle` in the sheet and
