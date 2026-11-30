@@ -114,6 +114,24 @@ itself (it runs only from `main` once merged) and the first `live` build on Verc
 
 ---
 
+## 2026-11-30 — CI's shares dealt on measured seconds and memory; the long simulations kept whole (ADR-324; `claude/test-shorter-sims-9f1c2d`)
+
+**Goal:** make every PR's CI faster by shortening the longest headless simulations without weakening a check.
+**Measured:** CI logs time whole tasks only (output is held per task), so a full local run stamped every scenario's start
+(4,180 local s in all; CI is ~2.2x). The shares on main took 6 / 10 / 14 / 18 min because most `est` were 2-4x stale.
+**Tried and turned down** (ADR-324 has the numbers): pace meters at 60 s (lord, asc and the wyrm go red; duel / fox /
+city stay green but lose their rarest gaps for ~2 % of the CPU), integ TIMING's settle shorter (changes which placements
+are AI picks), integ PRESSURE alone (integ's later fight changes: `world.restore()` red), fxlooks a + b in one process
+(11.3 GB), a reused set in `life` (the set's ambience is stateful). **Changed:** `tests/run.mjs` only: every `est` from
+the two latest green runs; `PEAK_GB` / `SHARE_GB` / `MEM_GB` keep heavy suites from stacking (the even deal put 26 GB side
+by side); `RUN_SECS` starts whiff early in its share (its est stays 1); `saint training room` and `life air +` split
+off (same check lines as before: 469 and 635); each task's log ends with its scenarios' seconds. **Verified:** two full
+local runs green (66 / 68 tasks); break-it: the pool arm shortened → `saint training room` red, a stray Math.random in
+`audio/air.js` → `life air +` red, both reverted. Simulated shares on CI seconds: 9.2 - 10.8 min (main: 6.2 - 15.7).
+**Next:** read the first CI run's `scenario seconds` lines and re-pin `est` / `PEAK_GB` if a share drifts; `integ`
+(590 s, one process because its scenarios share state) is now the floor, and its PRESSURE / TIMING are the next lever
+only with a way to keep their state the same.
+
 ## 2026-11-29 — CPU, memory and mid-fight spike optimizations (ADR-317; `gemini/perf-cpu-render`)
 
 **Goal:** Cut per-frame CPU overhead, memory waste and mid-fight frame spikes (iPhone bench & V8 CPU profile) with zero
