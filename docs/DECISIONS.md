@@ -1,7 +1,9 @@
 # Architecture Decision Records
 
-Short records of significant decisions. Append new ones; don't rewrite history — supersede instead.
+Short records of significant decisions. Don't rewrite history — supersede instead.
 Template: **Context** (why decide) · **Decision** · **Consequences**.
+**Closed at ADR-321 (ADR-history-fragments): new ADRs are files in `docs/adr/<slug>.md`, cited as
+`ADR-<slug>`** (`npm run history -- adr` lists them). Nothing is appended to this file.
 
 ## ADR-001 — Browser + Three.js, plain ES modules, no framework (2026-11-01)
 - **Context:** fastest iteration on a custom rendering style.

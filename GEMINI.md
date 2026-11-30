@@ -36,8 +36,11 @@ is a draft. So:
   off (if any), PRs that depend on it, and anything a revert would not undo (should be "nothing").
 - Prefer a switch to a replacement: anything that changes how the game looks, sounds or feels goes
   behind a URL parameter and a Lab row, today's behaviour as the default, so the owner can compare.
-- ADR and DEVLOG numbers collide with parallel work: check `gh pr list` as well as `main` before
-  claiming one. Expect to rebase and keep both sides in the history docs.
+- History is one new file per entry (ADR-history-fragments; CLAUDE.md "Keep history"):
+  `docs/devlog/<date>-<slug>.md`, `changes/<date>-<slug>.md` (CHANGELOG headline + `## What's new`),
+  `docs/adr/<slug>.md` cited as `ADR-<slug>` (never a new ADR number: they stop at ADR-321),
+  `docs/roadmap/<date>-<slug>.md`. Do not add entries to DEVLOG.md, DECISIONS.md, CHANGELOG.md,
+  src/ui/changelog.js or new ROADMAP.md sections: `npm test` fails on it.
 
 ## 3. Ask the owner first, because a revert does not undo these
 
@@ -67,5 +70,5 @@ gh pr list --state merged --limit 200 --json number,title,headRefName --jq '.[] 
 gh pr revert <number>   # opens the revert PR; it merges once CI is green
 ```
 
-Revert the newest first when several touch the same code; on a conflict in the history docs keep
-the other PRs' entries and drop only the reverted one's.
+Revert the newest first when several touch the same code. A PR's history is its own files
+(`changes/`, `docs/devlog/`, `docs/adr/`, `docs/roadmap/`), which the revert removes with it.

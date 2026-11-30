@@ -2,6 +2,8 @@
 
 Chronological session notes — newest first. Each entry: date, goal, what changed, decisions,
 verification, open issues / next steps. Keep entries short; link commits/PRs when available.
+**Closed 2026-11-30 (ADR-history-fragments): new entries are files in `docs/devlog/`, one each**
+(`npm run history -- devlog 5` prints the newest of both). Nothing is added to this file.
 
 ---
 

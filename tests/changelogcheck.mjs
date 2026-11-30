@@ -1,10 +1,17 @@
-// Static check: the in-game changelog (src/ui/changelog.js, the WHAT'S NEW panel) keeps up with
-// CHANGELOG.md. Every headline ("- **Title** (date ...)") in CHANGELOG.md → [Unreleased] above its
-// first "###" section must have an entry with the same title in RELEASES, and every entry must be
-// well formed. Usage: node tests/changelogcheck.mjs <repo root>
+// Static check: the history docs (ADR-history-fragments; scripts/history.mjs checkHistory).
+// - The in-game changelog (src/ui/changelog.js, the WHAT'S NEW panel) keeps up with CHANGELOG.md: every
+//   headline ("- **Title** (date ...)") in CHANGELOG.md → [Unreleased] above its first "###" section has
+//   an entry with the same title in RELEASES, and every entry is well formed.
+// - The fragments (changes/, docs/devlog/, docs/adr/, docs/roadmap/) are well formed; a change's WHAT'S
+//   NEW notes follow the same rules as the entries written in changelog.js.
+// - The big files are closed: no new entry in DEVLOG.md, DECISIONS.md, CHANGELOG.md [Unreleased],
+//   changelog.js LATEST, no new ROADMAP.md section; no ADR number past ADR-321; every ADR-<slug> cited
+//   is a file in docs/adr/.
+// Usage: node tests/changelogcheck.mjs <repo root>
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { checkHistory } from '../scripts/history.mjs';
 
 const root = resolve(process.argv[2] ?? '.');
 const { RELEASES, GAME_VERSION, entryId } = await import(pathToFileURL(join(root, 'src/ui/changelog.js')).href);
@@ -57,8 +64,20 @@ else {
   }
 }
 
+// the fragments, and the closed files
+const { errors: historyErrors, history } = await checkHistory(root);
+errors.push(...historyErrors);
+for (const c of history.changes) {
+  const id = entryId({ date: c.date, title: c.title });
+  if (ids.has(id)) errors.push(`${c.file}: duplicate WHAT'S NEW entry (same date and title)`);
+  ids.add(id);
+}
+
 if (errors.length) {
   console.error(`changelog check: ${errors.length} problem(s)\n  ${errors.join('\n  ')}`);
   process.exit(1);
 }
-console.log(`changelog check: ok (${ids.size} entries, ${n} CHANGELOG headlines matched)`);
+console.log(
+  `changelog check: ok (${ids.size} entries, ${n} CHANGELOG headlines matched; fragments: ${history.changes.length} changes, ` +
+    `${history.devlog.length} devlog, ${history.adr.length} ADRs, ${history.roadmap.length} roadmap)`,
+);
