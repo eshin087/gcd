@@ -5,6 +5,24 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
+## 2026-11-29 — Three stage block-outs for the False Saint's fight (prototype; `level/saint-stage-proto`)
+
+**Owner:** the stage should take more collateral damage from his missiles and attacks; suggest three stages to build
+where the destruction looks great and makes the fight fun. **Found:** the Last Foundry's casting floor is 30 m of
+bare plates with its pieces round the edges, so most of what he fires lands on plates. **Done (a prototype, not a
+level; nothing in the default build changes):** `world/stageProto.js` dresses the casting floor behind
+`?fsStage=nave|saints|script` (lastFoundry.js skips what stands on the floor and calls it): boxes and cylinders
+through the prop art path, every piece a breakable. A THE NAVE OF GLASS (80 pews, 10 pillars, 12 stained-glass
+windows, an organ, an altar); B THE HALL OF TEN THOUSAND SAINTS (116 clay saints in ranks, a colossus);
+C THE BURNING SCRIPTORIUM (68 bookshelves in rows, desks). Each filmed at the player's view through the same
+scripted fight (his real moves, the AI off): `.claude/chrome-review/stages/` (untracked). **Seen:** all three break
+letter by letter with no engine change; phase 4's core vent (every piece within 16 m struck) levels a floor of
+0.5 - 0.9 hp pieces at once; the shelves fall like dominoes from phase 3's blast on; fire does not take (his blasts
+call `world.impact` only, his beams' `ignite` runs down the open lane, and a lit shelf falls before it spreads).
+**Open (the owner's pick):** which stage; then its real art, its own level (not the foundry's hall and light), the
+terrain moves that need a piece (Crucible, Relic, Offertory, Dies Irae have none here), the pieces' hp against the
+phase changes, colliders that leave the hero lanes, and a cost baseline.
+
 ## 2026-11-29 — The False Saint's chrome reveal and weapon forms (ADR-304; `enemies/saint-chrome`)
 
 **Owner:** develop his damage-driven chrome reveal and weapon transformations from the v04 pack's new sheets
