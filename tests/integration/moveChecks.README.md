@@ -24,6 +24,7 @@ node tests/integration/moveChecks.mjs . ash                     # one actor, eve
 node tests/integration/moveChecks.mjs . ash fallingAsh          # ONE move: the one-screen report
 node tests/integration/moveChecks.mjs . hero hit5_heavyCrush    # a hero row (combo rows: hit1_.. hit5_, join1to2 ..)
 node tests/integration/moveChecks.mjs . ash --moves lotus,crane # some moves of one actor
+node tests/integration/moveChecks.mjs . show [--rows file.json] # the table again from saved rows (default: the last all), no simulation
 ```
 
 Flags (combine freely):
@@ -53,7 +54,10 @@ node tests/integration/moveChecks.mjs . <actor> <move> --base "E:/path/to/a/main
 
 Read the `Δ` column on the metrics of the symptom you were fixing, then check the other groups did not get
 worse. A flag `!` means the move is an outlier of the whole cast on the bad side (Tukey: past 1.5 IQR from
-the quartiles); `·` means it is past the good set's range on the bad side. Neither is a fail.
+the quartiles); `·` means it is past the good set's range on the bad side. Neither is a fail. The two disagree
+on purpose: `!` misses a fault the whole cast shares (today nearly every boss strike peaks on one frame, so
+none is an outlier on `peakSpread`); `·` shows it, and says nothing where the good set is itself extreme (the
+hero's cuts pop by design).
 
 ## What is played
 
@@ -180,7 +184,8 @@ striking part (the claw, the snout, the tail tip, a wing): `peakSpread`, `curveS
 its own chain (claw ← elbow ← shoulder ← chest ← hips; snout ← head ← neck base ← chest; tail tip ← tail middle
 ← hips), `held` (a part slower than 0.9 m/s × its scale, or 20 % of its own strike, as `wyrmAudit`), `antic`,
 `anticT`, `follow`, `contrast`, `tipV` (all in metres divided by its scale), `strokePx`, `depth`, `stillShare`,
-`slide` (its four feet) and the pops (divided by its scale). No elbows, wrists, blade or human ranges.
+`slide` (as `wyrmMotion.mjs`: a toe under 0.12 m, carried slower than 2.5 m/s; the worst of its four feet) and the
+pops (divided by its scale). No elbows, wrists, blade or human ranges.
 
 ## The JSON (`--json`)
 

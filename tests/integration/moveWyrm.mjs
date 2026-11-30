@@ -139,12 +139,13 @@ export function measureWyrm(rec, cam, MX) {
   let still = 0;
   for (let i = i0; i <= i1; i++) { let m = 0; for (const k of ['snout', 'chest', 'claw0', 'claw1', 'tailTip']) m = Math.max(m, sp(i, k)); if (m < STILL) still++; }
   M.stillShare = r2(still / (i1 - i0 + 1));
-  // the planted feet's slide (all four, a toe near its lowest), in m / SCALE
+  // the planted feet's slide, as wyrmMotion.mjs: a toe under 0.12 m this frame and the last, carried slower than
+  // 2.5 m/s; the worst foot, summed; in m / SCALE
   let slide = 0;
   for (const k of ['foot0', 'foot1', 'claw0', 'claw1']) {
-    let lo = 9;
-    for (let i = i0; i <= i1; i++) lo = Math.min(lo, F[i].pts[k][1]);
-    for (let i = i0 + 1; i <= i1; i++) { if (F[i].air) continue; const a = F[i].pts[k], b = F[i - 1].pts[k]; if (a[1] < lo + 0.06 * S && b[1] < lo + 0.06 * S) slide += Math.hypot(a[0] - b[0], a[2] - b[2]); }
+    let sum = 0;
+    for (let i = i0 + 1; i <= i1; i++) { const a = F[i].pts[k], b = F[i - 1].pts[k]; const dx = Math.hypot(a[0] - b[0], a[2] - b[2]); if (a[1] < 0.12 && b[1] < 0.12 && dx / DT < 2.5 && dx > 0.002) sum += dx; }
+    slide = Math.max(slide, sum);
   }
   M.slide = r2(slide / S);
   // per strike

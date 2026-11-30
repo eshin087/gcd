@@ -6,7 +6,7 @@
 // Read moveChecks.README.md for every metric, the commands and the JSON schema.
 //
 // usage: node tests/integration/moveChecks.mjs <repoRoot> <scenario> [move] [flags]
-//   scenario: list | all | good | <actor> | <actor> <move>
+//   scenario: list | all | good | show | <actor> | <actor> <move>
 //   flags: --json <file>  --base <other checkout>  --ratings <file> [--rows <file>]  --cast <file>  --moves a,b
 import fs from 'node:fs';
 import os from 'node:os';
@@ -114,25 +114,29 @@ function printSpread(S) {
     }
   }
 }
-/** Per symptom: the actors with the largest share of their moves flagged, and the moves with the most flags. */
+/** Per symptom: the actors with the largest share of their moves flagged, and the moves with the most flags.
+ *  Two counts: `!` outliers of the whole cast (Tukey), which miss a fault the whole cast shares, and `·` past the
+ *  good set's range on the bad side, which shows it (and says nothing where the good set itself is extreme:
+ *  the hero's cuts pop by design). */
 function printWorst(rows, S) {
-  out('\n  == worst by symptom (a move counts once per metric it is an outlier on; shares of each actor’s moves) ==');
+  out('\n  == by symptom: per actor, the share of its moves with at least one ! (cast outlier) / · (past the good set) on that symptom’s metrics ==');
   for (const g of GROUPS) {
     const keys = Object.keys(METRICS).filter((k) => METRICS[k].group === g && METRICS[k].bad);
     const per = new Map(), byMove = [];
     for (const r of rows) {
-      if (r.fail) continue;
-      const hits = keys.filter((k) => S[k]?.outliers.includes(`${r.actor}/${r.move}`));
-      const a = per.get(r.actor) ?? { n: 0, f: 0 };
+      if (r.fail || GOOD(r)) continue;
+      const ex = keys.filter((k) => flagOf(S, r, k) === '!'), past = keys.filter((k) => flagOf(S, r, k) !== ' ');
+      const a = per.get(r.actor) ?? { n: 0, o: 0, p: 0 };
       a.n++;
-      if (hits.length) a.f++;
+      if (ex.length) a.o++;
+      if (past.length) a.p++;
       per.set(r.actor, a);
-      if (hits.length) byMove.push([`${r.actor}/${r.move}`, hits]);
+      if (past.length) byMove.push([`${r.actor}/${r.move}`, ex, past]);
     }
-    byMove.sort((a, b) => b[1].length - a[1].length);
-    const actors = [...per.entries()].map(([k, v]) => [k, v.f / v.n, v.f, v.n]).sort((a, b) => b[1] - a[1]);
-    out(`  ${g.padEnd(8)} actors: ${actors.map(([k, sh, f, n]) => `${k} ${Math.round(sh * 100)}% (${f}/${n})`).join(', ')}`);
-    out(`  ${''.padEnd(8)} moves:  ${byMove.slice(0, 8).map(([m, h]) => `${m} [${h.join(',')}]`).join('  ')}`);
+    byMove.sort((a, b) => b[1].length - a[1].length || b[2].length - a[2].length);
+    const actors = [...per.entries()].sort((a, b) => b[1].p / b[1].n - a[1].p / a[1].n);
+    out(`  ${g.padEnd(8)} ${actors.map(([k, v]) => `${k} ${Math.round((v.o / v.n) * 100)}%! ${Math.round((v.p / v.n) * 100)}%·`).join(', ')}`);
+    out(`  ${''.padEnd(8)} most flagged: ${byMove.slice(0, 8).map(([m, ex, p]) => `${m} [${p.map((k) => (ex.includes(k) ? k + '!' : k)).join(',')}]`).join('  ')}`);
   }
 }
 function printOne(r, S, base = null) {
@@ -252,6 +256,17 @@ async function measureSel(sel) {
 async function main() {
   if (flags.ratings && flags.rows) {
     printRatings(readRatings(flags.ratings), JSON.parse(fs.readFileSync(flags.rows, 'utf8')).rows);
+    return;
+  }
+  if (SCEN === 'show') {
+    // the table, the spread and the worst of an earlier run's rows (--rows <file>, default: the last `all`), no simulation
+    const file = flags.rows ?? CAST;
+    const rows = JSON.parse(fs.readFileSync(file, 'utf8')).rows;
+    const S = spread(rows, GOOD);
+    out(`== move checks: ${rows.length} rows from ${file} ==`);
+    printTable(rows, S);
+    printSpread(S);
+    printWorst(rows, S);
     return;
   }
   if (SCEN === 'list') {
