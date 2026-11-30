@@ -64,6 +64,7 @@ npm test         # headless integration sims (real game modules, mocked DOM/WebG
 npm run perf     # what a frame costs on THIS machine's GPU: draw calls / triangles by pass, GPU ms at 1080p and the phone's size,
                  # script ms by module (--all, --levels ash,city, --4k, --save a baseline, --check; ADR-206)
 npm run build    # single-file dist/index.html (what Vercel serves)
+npm run build:store  # the build that is sold: no Lab, no ?tech=, no console aids (STORE_BUILD; ADR-308)
 npm run hero-parts  # regenerate src/entities/player/heroParts.js (needs Blender 4.2+; ADR-037)
 ```
 Levels: `?level=ash` loads the Ashfall Courtyard, `?level=starless` the Obsidian Throne, `?level=ring` the Skybreak Ring, `?level=fox` the Foxfire Terrace, `?level=grove` the Windless Grove (`?tech=draw`: One Breath without the kill), `?level=code` the Hall of Falling Script (`?tech=lean`: the Long Second without the kill), `?level=city` Halcyon Plaza, `?level=veil` the Veiled Crossing, `?level=foundry` the Last Foundry (default:
@@ -174,8 +175,11 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   script), no `eval` / `new Function`, and a new outside host (a CDN, an API) is added to `POLICY` there.
   The dev page has no policy, so check a change of this kind on the built page (`npm run build`, then
   `/dist/index.html` through the dev server). `vercel.json` sends the site's headers (no other site may
-  frame the game or read its files). `tests/pagecheck.mjs` holds both; `docs/ARCHITECTURE.md` → "The
-  release page and the site's headers".
+  frame the game or read its files). The built game starts only on the owner's sites (the site lock,
+  `scripts/sitelock.mjs`: a new host it is served from goes in `SITES`). A new dev aid or cheat (a switch
+  that gives what a fight should earn, a `window.__*` global) checks `STORE_BUILD` (`src/core/build.js`) so
+  it stays out of the build that is sold. `tests/pagecheck.mjs` holds all of it; `docs/ARCHITECTURE.md` →
+  "The release page and the site's headers".
 - **Never freeze the frame.** Per-frame code must not throw; `main.js` isolates module errors, but
   guard optional references and avoid NaN. No heavy per-frame allocations.
 - **Verify visually.** Rendering/feel changes need a browser check (dev server + screenshots, the

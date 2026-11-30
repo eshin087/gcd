@@ -9376,14 +9376,29 @@ than one of his letters at the game camera (0.115 m), so no fold could print the
     training on it, and leaves third-party work under its own licences.
   - **CI:** `actions/checkout` and `actions/setup-node` pinned to a commit (a tag can be moved), and
     `persist-credentials: false` (the token is not left in `.git/config` for `npm ci`'s install scripts).
+  - **The site lock** (`scripts/sitelock.mjs`, the owner's pick): the bundle opens with a check of the page's
+    host. Allowed: `package.json`'s `homepage`, `SITES` (a host added by hand: a domain of the owner's,
+    itch.io's `html-classic.itch.zone`), this project's addresses on Vercel (read from Vercel's build environment:
+    the deployment, its branch, and every `<project>...-<scope>.vercel.app`), localhost, `*.localhost`, private
+    network addresses, and `file:`. Anywhere else the page is cleared for one line with the real address and the
+    bundle throws before any of the game runs. It stops the common theft (a portal re-hosting the built file); a
+    copier who edits the file removes it.
+  - **The store build** (`npm run build:store`, `--store` or `GCD_STORE=1`; the owner's pick: a switch now, on
+    when the game is sold): `STORE_BUILD` (`src/core/build.js`) is true in that bundle only. The Lab is swapped
+    for `src/dev/labStub.js` by an esbuild plugin, so the Lab, the training panel and what only they import are
+    not in the file; `?tech=` is not read; `main.js` sets none of its `window.__*` dev aids. The build fails if
+    the Lab is still in a store bundle. The live site's build is unchanged.
   - `tests/pagecheck.mjs` (in `npm test`) assembles the page from the real `index.html` with a stand-in bundle
-    and holds the policy, the notice and the headers.
+    and holds the policy, the notice, the headers, the lock (hosts allowed and refused, the script run against
+    both) and the store build's switches (the stand-in has every member the game reads of the Lab; every
+    `window.__*` set in `src/` checks `STORE_BUILD`). CI builds both builds.
 - **Consequences:** a page on another site can no longer frame the game or pull its files into itself; a script that
   reaches the page by any road other than the build does not run. Vercel's preview toolbar (`vercel.live`) is not
   on the policy's list and stays off on previews. A pinned action gets no fixes by itself: update the pin by hand
   (the comment in `ci.yml` says how).
-  - **Not decided here (the owner's calls):** the repository's visibility; whether the Lab, `?tech=` and the console
-    aids ship in the public build; a site lock (the build refusing to run on another host); self-hosted fonts.
+  - **Not decided here (the owner's calls):** the repository's visibility (public today: the plan first, since CI
+    is free only while public and a private repo's protected main and auto-merge need a paid plan); when the live
+    site becomes the store build; self-hosted fonts; a legal name in the copyright line.
   - **Rejected:** `script-src 'unsafe-inline'` (simpler, no hashes, but it allows any injected inline script);
     the policy as a header (it would need the hashes before the build); obfuscating the bundle (it costs frame time,
     and it only slows a copier down).

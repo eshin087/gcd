@@ -22,7 +22,7 @@ export const RELEASES = [
         title: 'The site is locked down, and the build carries its notices',
         notes: [
           "The game's site now tells your browser to run only the game's own code and to talk only to the game's own site.",
-          'Other websites can no longer show the game inside their own pages.',
+          'Other websites can no longer show the game inside their own pages, and a copy of the game put on another site points back to the real one.',
           'The licences of what the game is built with, and its music and sound credits, are published beside it.',
         ],
       },

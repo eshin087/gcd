@@ -6793,6 +6793,16 @@ it, or drains `records.recent()` at boot; neither changes what is stored.
   gamepads are on).
 - **The notice** (`noticeLines`): the version, the commit on Vercel, `LICENSE`'s first line and the terms in short;
   a comment under the doctype and the bundle's `/*! ... */` banner.
+- **The site lock** (`scripts/sitelock.mjs`): `lockHosts({ pkg, env, sites })` → `{ hosts, spans, home }`,
+  `allowsHost(host, protocol, hosts, spans)`, `siteLockJs(lock)` (the script text the bundle opens with),
+  `SITES` (more hosts, by hand). On a host that is not allowed the page shows one line with `home` and the
+  bundle throws: nothing of the game runs. Only the built page has it. A new place the game is served from
+  (a domain, a store's web player) is added to `SITES`, or the game does not start there.
+- **The store build** (`npm run build:store`): `STORE_BUILD` (`src/core/build.js`) is true only there
+  (`__GCD_STORE__`, set by the build). In it `dev/lab.js` is `dev/labStub.js` (what the game reads of the Lab
+  outside `src/dev`: `open`, `viewer`, `update`, `postUpdate`, `postRender`), `Unlocks` does not read
+  `?tech=`, and `main.js` sets no `window.__*` aid. A new dev aid or cheat checks `STORE_BUILD`; a new member
+  of the Lab read outside `src/dev` is added to the stand-in (`tests/pagecheck.mjs` fails until both are done).
 
 ## Event catalogue (exact names — producers → consumers)
 Player → hud/audio/fx/flow:

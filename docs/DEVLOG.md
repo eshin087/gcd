@@ -24,9 +24,19 @@ script, the notice) used by `scripts/build.mjs`, which also writes `dist/LICENSE
 Cinderwood, `?lab&level=ash`, `?level=code` at the phone size; fonts loaded, music fetched, no policy violation
 (a listener on `securitypolicyviolation` and the console). Not checked on Vercel itself: the headers are read by
 Vercel only on a deployment (after the merge: `curl -sI https://thegcd.vercel.app`).
-**Open, the owner's calls (not in this PR):** the repository is public (the whole source and every design doc; one
-fork syncs from it); the Lab, `?tech=` and the `__game` console aids ship in the public build; the fonts come from
-Google (self-hosting them drops the last outside host); Vercel's preview toolbar is not on the policy's list.
+**The owner's picks (asked the same session), built here too:** a **site lock** (`scripts/sitelock.mjs`, at the
+top of the bundle: on a host that is not the live site, this project's Vercel addresses, this PC, the home network
+or a file from disk, the page shows one line with the real address and the bundle throws before the game starts);
+a **store-build switch** (`npm run build:store`: `STORE_BUILD` in `src/core/build.js`, the Lab swapped for
+`src/dev/labStub.js` by an esbuild plugin, `?tech=` not read, no `window.__*` dev aid; the live site's build is
+unchanged until the owner sells); the new `LICENSE` text. Verified in the browser pane: the lock on `127.0.0.2`
+(this PC under a name the lock does not know) and not on `film.localhost`; the store build with
+`?lab&level=grove&tech=draw`: no Lab node, F1 does nothing, no global, the grove plays at 68 frames a second.
+**Open, the owner's calls:** the repository is public (the whole source and every design doc; one outside fork syncs
+from it every 12 hours): the owner asked for the plan first, since CI is free only while public (a run is ~45
+runner-minutes, 380 runs that week) and a private repo's protected main and auto-merge need a paid plan. The fonts
+come from Google (self-hosting them drops the last outside host). Vercel's preview toolbar is not on the policy's
+list. The copyright line names "gcd", not a person or a company: a legal name before the sale.
 
 ## 2026-11-29 — Costume 11's cloth as shaded surfaces: a compact hood, angular folds, a flaring cloak, a diamond clasp (ADR-309)
 

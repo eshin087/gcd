@@ -14,9 +14,17 @@ One hundred and sixty-three pieces of work since 0.4.0:
   script, since the policy refuses inline handlers. The build puts a copyright notice in the page and in the script
   and publishes `LICENSE.txt` and `THIRD-PARTY-NOTICES.txt` beside the game (three.js is MIT: its notice must travel
   with it, and the minified bundle had dropped it). `LICENSE` now names the whole game, not only its source code.
-  CI: the actions are pinned to a commit and a checkout leaves no token behind. `tests/pagecheck.mjs` holds the
-  policy, the notice and the headers (in `npm test`). Checked on the built page served with the site's headers:
-  the title, a level, the Lab, the phone layout, the music, with no policy violation.
+  CI: the actions are pinned to a commit and a checkout leaves no token behind. *Added, the owner's picks:* a
+  **site lock** (`scripts/sitelock.mjs`): the built game runs on the live site, this project's Vercel addresses,
+  this PC, the home network and from disk; a copy put on another website shows one line that points to the real
+  site and does not start (`SITES` adds a host: a domain of your own, itch.io). And a **store build**
+  (`npm run build:store`; `src/core/build.js` `STORE_BUILD`): the build that is sold has no Lab (swapped for a
+  stand-in, so its code is not in the file: 177 KB less), does not read `?tech=` and sets no console aid
+  (`__game`, `__tick` ...); the live site's build is as before. `tests/pagecheck.mjs` holds the policy, the
+  notice, the headers, the lock and the store build's switches (in `npm test`), and CI builds both builds.
+  Checked on the built page served with the site's headers: the title, levels, the Lab, the phone layout, the
+  music, with no policy violation; the lock on a stand-in for another site; a few seconds of play in the store
+  build with `?lab&tech=draw` in the address (no Lab, no global, 68 frames a second).
 - **gcd's cloth reads as cloth: shaded folds, a compact hood, a diamond clasp** (2026-11-29, ADR-309; the owner played it on five local
   builds, each against a reference sheet). *Changed (costume 11; `?fit=old` the outfit as before, `?front=0` its front
   before the clasp, `?dark=0..3` how black the cloth is, 2 the default):* gcd's cloth is lit on every side and shaded
