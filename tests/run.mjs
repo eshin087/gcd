@@ -134,6 +134,12 @@ const TASKS = [
   // the reach bar (ADR-304): every boss's blows on the hero, drawn where they land; each suite's `reachbar` on its own
   ...[['duel', 40], ['lord', 45], ['asc', 30], ['fox', 20], ['sheath', 20], ['woke', 35], ['city', 15], ['veil', 25], ['saint', 45]].map(([s, est]) => [`${s} reach`, [`tests/integration/${s}.mjs`, '.', 'reachbar'], {}, est]),
   ['integ reach', [INTEG, '.', 'wyrmreachbar'], {}, 40],
+  // the air meter's bar (ADR-301): every level of the registry, a process each, against the runner and the roller
+  // (est 1, not its 354 s in a CI share, on purpose: dealt last, it leaves every other task where main's deal puts
+  // them. At 200, 280 and 350 the deal moved the heavy suites together (life alone peaks at 6.2 GB, lord all and
+  // lord fxlooks beside it) and a 16 GB runner was shut down mid-job four times while every task passed alone;
+  // whiff itself peaks at 2.2 GB, a level at a time)
+  ['whiff', ['tests/integration/whiff.mjs', '.', 'all', 'bar'], {}, 1],
 ];
 // Run on their own once the tasks above are done, one at a time: checks that read wall-clock time.
 // world's `budget` times 3600 frames of the forest's destruction and reads the 99.9th percentile (the

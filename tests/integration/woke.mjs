@@ -26,6 +26,7 @@ const { GlyphParticles } = await imp('src/render/particles.js');
 const { FireField } = await imp('src/render/fireField.js');
 const { Colliders } = await imp('src/world/colliders.js');
 const { TELL, RESULT, POSTURE, DEFENSE } = await imp('src/combat/rules.js');
+const AIR = await imp('src/combat/air.js');
 const DEFENSE_GHOST = DEFENSE.ghostep.slowmoTime;
 const UNLOCKS = await imp('src/game/unlocks.js');
 const { LEVELS, getLevel, levelFromSearch, applyLevel } = await imp('src/levels/index.js');
@@ -2963,8 +2964,12 @@ const meleeBeat = (b) => !b.feint && !!b.def.zone && !b.def.cast && !b.def.selfH
  *  glint: a blow once cued is thrown), the glints with no blow after them (the move left before the
  *  impact with him not hit out of it), the break-offs. `pursue: false`: the kit without pressure.pursue. */
 function whiffRun(seed, ph, mode, secs, pursue = true) {
-  const PU = TUNING.pressure.pursue;
-  if (!pursue) delete TUNING.pressure.pursue;
+  const PU = TUNING.pressure.pursue, air0 = AIR.airMode();
+  // (without the pursuit, as on main: the air watch off too, ADR-301; with it on every boss watches)
+  if (!pursue) {
+    delete TUNING.pressure.pursue;
+    AIR.setAirMode('0');
+  }
   try {
     const G = build(seed, true);
     const { game } = G;
@@ -3032,7 +3037,10 @@ function whiffRun(seed, ph, mode, secs, pursue = true) {
     d.hitPlayer = hp;
     return R;
   } finally {
-    if (!pursue) TUNING.pressure.pursue = PU;
+    if (!pursue) {
+      TUNING.pressure.pursue = PU;
+      AIR.setAirMode(air0);
+    }
   }
 }
 
@@ -3043,8 +3051,12 @@ function whiffRun(seed, ph, mode, secs, pursue = true) {
  * in the `after` s that followed. `pursue: false`: the kit without pressure.pursue.
  */
 function chaseCase(name, { ph = 1, dist = 1.8, hero = null, pursue = true, after = 1.5 } = {}) {
-  const PU = TUNING.pressure.pursue;
-  if (!pursue) delete TUNING.pressure.pursue;
+  const PU = TUNING.pressure.pursue, air0 = AIR.airMode();
+  // (without the pursuit, as on main: the air watch off too, ADR-301; with it on every boss watches)
+  if (!pursue) {
+    delete TUNING.pressure.pursue;
+    AIR.setAirMode('0');
+  }
   try {
     const G = build(SEED, true);
     const { game } = G;
@@ -3079,7 +3091,10 @@ function chaseCase(name, { ph = 1, dist = 1.8, hero = null, pursue = true, after
     d.hitPlayer = hp;
     return { G, d, A, flashes, hits: G.hits.slice(h0).filter((h) => h.attack === name), stops: (d.brain.stats.stops ?? 0) - s0, stopAt, stopDist, closest, air };
   } finally {
-    if (!pursue) TUNING.pressure.pursue = PU;
+    if (!pursue) {
+      TUNING.pressure.pursue = PU;
+      AIR.setAirMode(air0);
+    }
   }
 }
 

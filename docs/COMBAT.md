@@ -3642,6 +3642,81 @@ busier than the one before it on every seed: within about 2 % of the tables abov
 **Not filmed:** a feint made by the guard, a strike fading, a stone shattering on a world warning, the
 blade hanging at its turn, the footwork's seek. **Not measured:** how a person reads a held blow.
 
+## No blows at empty air (2026-11-29, ADR-301; `?air=0|a`, `a` the default)
+*Kind:* **[owner, 2026-11-29: a boss must not swing at a hero who is plainly out of his reach]** ("if they are mid
+combo and the player is really far, they look stupid ... hitting empty air and looks lame"). The numbers are tuning.
+
+**What every boss does.** Through each blow's windup, up to its glint, he leads the hero to the impact (his own
+movement, up to 0.5 s ahead) and checks what the blow can still reach. For the duelists that is the zone, the
+step-in left and the dash not yet spent. For the wyrm it is how far from its root that kind of hit has ever met
+the hero: claws 10.6 m, bites 12.2, the overhead and the wing slam 13, the tail 11.5 - 15.8, wings 15.5 (the most
+measured, `whiff.mjs` GCD_WREACH). Past it by the margin (0.5 m; the wyrm 0.6) the blow is **not thrown**: no
+glint, no hit, as an unthrown feint. The glint is the line (**[hard]**, rule 2): a blow whose cue has shown is
+always thrown, so a hero who leaves after the glint still sees that one blow land on empty air, but never the
+next. The later blows of a string are watched from the first frame of their windup. A counter and a flurry's
+blows are watched too (a flurry that flits: once he has flitted). Not watched: a draw, a counter stance, a
+transformation, a thrown or called thing, a beam he deals himself, a leap or a blink before it lands.
+
+**What he does instead** (it must read as a choice at the game camera):
+- the move's own `far` / `away` link, when it has one: a gap closer or a ranged move (Wen Yao's Fox Bite, the
+  Lord's Void Push);
+- else, with the hero running away or rolling, he sprints or dashes after him: his footwork, and his next pick
+  only takes a move whose first blow reaches where the hero is going (against a hero past his floor it wants
+  0.6 m more room than the watch, so a move he starts is not dropped a frame later);
+- else (the hero knocked down or thrown out of reach, or standing past it) the breather of a move's end: he does
+  not rush a hero on the ground.
+
+Once a blow of the move was thrown, the time the string would still have taken (at most 1.2 s) goes to that
+chase, not to another move, so the fight is not busier than before. A move dropped before its first glint keeps
+nothing: he only changed his mind. Xin Yi keeps no hold: his own pursuit already chased at once, and he swung at
+air 0 % of the time before. A flurry broken off fails, as one the hero left. The wyrm stops the string (its
+cues leave the ledger) and closes in for the string's time left (at most 1.2 s), then picks: a charge, a pounce,
+a leap or fire at a hero who ran; a breather at one who did not.
+
+**The bar** (`tests/integration/whiff.mjs`, the `npm test` task `whiff`): every level of the registry against the
+runner and the roller, 30 s a phase. Air blows must stay under 4 % of the boss's melee blows, and there must be no
+air string (two air blows in a row). An air blow is a melee blow whose active frames all run with the hero more
+than 1 m past its reach. The meter (`whiff.mjs . <level> meter`, opt-in) gave the table below. It runs five bots:
+stander, runner, roller, kiter, and a stander at the far edge of the boss's floor. Each fights 60 s a phase, seeds
+4242 and 7, every phase.
+
+| boss | runner + roller: air blows (share) | air strings | stander: air share | all five bots: air share | hits taken a minute (runner + roller) | cues a minute (stander) |
+|---|---|---|---|---|---|---|
+| the Cinder Wyrm | 10.5 % (23/220) → 2.0 % (4/198) | 3 → 0 | 13.5 → 6.2 % | 11.5 → 3.9 % | 26.0 → 22.6 | 50.6 → 50.1 |
+| Shen Hui | 27.4 % (145/530) → 1.0 % (2/200) | 24 → 0 | 19.6 → 0.6 % | 22.0 → 1.6 % | 20.6 → 11.7 | 55.0 → 40.7 |
+| the Starless Lord | 23.3 % (144/619) → 1.3 % (6/471) | 23 → 0 | 14.8 → 0.7 % | 17.8 → 1.3 % | 19.3 → 20.7 | 74.3 → 53.8 |
+| Tian Lei | 2.0 % (4/202) → 0.0 % (0/164) | 1 → 0 | 0.0 → 0.0 % | 0.8 → 0.3 % | 11.1 → 8.7 | 50.1 → 48.4 |
+| Wen Yao (+ selves) | 24.6 % (163/663) → 0.0 % (0/340) | 11 → 0 | 37.1 → 0.0 % | 22.9 → 0.1 % | 23.9 → 18.2 | 62.0 → 33.6 |
+| Lu Wusheng | 28.5 % (113/396) → 5.2 % (8/155) | 13 → 0 | 50.8 → 0.0 % | 26.7 → 2.6 % | 16.4 → 10.1 | 37.4 → 20.2 |
+| Xin Yi | 1.2 % (2/173) → 0.0 % (0/170) | 1 → 0 | 0.0 → 0.0 % | 0.4 → 0.0 % | 12.1 → 11.8 | 34.7 → 32.6 |
+| Halcyon | 30.5 % (62/203) → 1.9 % (1/54) | 9 → 0 | 33.3 → 2.5 % | 21.8 → 0.8 % | 14.5 → 9.2 | 17.6 → 13.8 |
+| Bai Wuji | 1.2 % (1/81) → 1.6 % (1/63) | 0 → 0 | 2.0 → 6.4 % | 2.7 → 3.7 % | 6.4 → 5.6 | 21.2 → 19.8 |
+| the False Saint | 0.0 % (0/131) → 1.0 % (1/104) | 0 → 0 | 1.2 → 0.0 % | 0.4 → 0.5 % | 10.9 → 10.3 | 26.7 → 26.3 |
+
+The stander's cues a minute fall where his blows at air were a large share of them (Shen Hui, the Lord, Wen Yao,
+Lu Wusheng). A blow that fell short after his own knockback, or a dash that stopped at the edge of his floor,
+counted as a cue before. The pace meters (`duel.mjs . pace`, `lord.mjs . pace`, `integ.mjs . pressure`: a guarding
+defender who roams 2.5 - 9 m) hold their bounds.
+- Shen Hui: 76.9 / 92.4 / 100.7 → 75.6 / 90.1 / 99.0 cues a minute, longest gap 3.33 / 2.39 / 2.29 → 3.22 /
+  2.73 / 2.57 s.
+- The Lord: 78.4 / 87.4 / 92.9 / 103.5 → 75.4 / 84.5 / 91.0 / 102.0.
+- The wyrm: 33.4 / 59.7 / 77.2 → 31.6 / 59.7 / 74.0, longest gaps 4.55 / 3.93 / 3.02 → 4.15 / 4.07 / 3.67 s
+  (on six seeds every gap stays under 4.8 s; its bound is 5.5 / 5 / 4.5).
+
+**What still swings at air, and why.** Against the runner and the roller every boss is at or under 2 % but one:
+- **Lu Wusheng, 5.2 %** (Three Steps of a Long Road and The Blade Goes Home against the runner, One Breath against
+  the kiter): a hero who bolts on the first frame of a windup. His first blows glint about 0.2 s in, before the
+  hero's run shows in where he is going; and The Blade Goes Home opens on a draw, which the watch leaves alone
+  (a draw is his honour-gated cut).
+- **The wyrm, 2.0 %, and 6 % against the stander:** Pivot Lash's opening tail whip. After its pivot the tail's arc
+  misses a hero 9 - 13 m off its flank by 2 - 4 m, while the same whip lands 14 - 15 m out in other fights. The
+  arc depends on the pivot, so a reach check cannot tell the two apart. That is the whip's geometry
+  (`attacks.js`), not the watch's.
+- **A blow whose glint has shown** always lands where it was aimed (a glint is always a blow), so a hero who
+  leaves after the glint still sees one blow at air, never two in a row.
+- **Bai Wuji against the stander, 6 %** (3 of 47 blows: Three Count, the Azure Yank): small samples. He watched
+  before this pass (ADR-241), and so did Tian Lei, Xin Yi and the False Saint.
+
 ## The world breaks (2026-11-15, ADR-107; the clearing breaks: 2026-11-15, ADR-119; the whole forest wears down: 2026-11-16, ADR-120; the duel arenas: 2026-11-16, ADR-122; the wall opens: 2026-11-21, ADR-125; the Skybreak Ring: 2026-11-21, ADR-129)
 What stands in a level can be chipped, broken, felled, burned and thrown. **[owner, 2026-11-15 and 2026-11-16:
 every level's world breaks]** In Cinderwood **the whole

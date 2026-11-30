@@ -9055,6 +9055,45 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
     (4.08 s against 3.5 s: the bot's re-press perfect-parried his shots and sent them back). Rebased onto main after
     Xin Yi's rebuild (ADR-296, ADR-298) and one blue rule (ADR-294) it passes: 1.85 s, every seed green.
 
+## ADR-301 — No blows at empty air: every boss watches each blow up to its glint (`?air=0|a`) (2026-11-29)
+- **Context:** the owner, 2026-11-29: "if they are mid combo and the player is really far, they look stupid ...
+  hitting empty air and looks lame". The reach watch of ADR-162 (`pressure.pursue`) existed for four bosses only
+  (Tian Lei, Xin Yi, Bai Wuji, the False Saint). It opened 0.06 s into a windup, so a string's later blows, whose
+  glints come 0.02 - 0.1 s into theirs, were rarely watched. It skipped counters and flurries. The wyrm played its
+  strings out. A meter that walks the level registry (`tests/integration/whiff.mjs`: the real brain against a
+  runner, a roller, a kiter, a stander and a stander at the edge of the floor) found these air shares against the
+  runner and the roller: Shen Hui 27 %, the Lord 23 %, Wen Yao 25 %, Lu Wusheng 29 %, Halcyon 31 %, the wyrm 11 %,
+  with strings of air blows. A hero who stood still got 15 - 51 % from the five bosses without a watch, from their
+  own knockback, from dashes that stop at the edge of their floor, and from glides that carry them past.
+- **Decision:** with `?air=a` (the default) every boss keeps a pursuit (`brain.PU`: `AIR_PURSUE` under his
+  `pressure.pursue` under his `pressure.airWatch`). The watch opens at the first frame of a string's later blows
+  and also covers counters and flurries. The glint stays the line: a blow whose cue showed is always thrown
+  (COMBAT rule 2), so the hero never sees a flare that does not come. On a break-off he takes the move's `far` /
+  `away` link, or chases a hero who runs (the pick only takes a move that reaches; against a hero past his floor
+  with 0.6 m of hysteresis against the watch), or rests if the hero is down or standing past his reach. The string's time left goes to the
+  chase (at most 1.2 s, only once a blow of it was thrown), so the fight is not busier. The wyrm gets the same in
+  `ai.js` (`_airWatch`), with a reach per kind of hit measured from seeded fights. `?air=0` is as before.
+- **Alternatives turned down:** (1) no chase hold, the next move picked at once. In the first measurement the
+  roller took 2 - 3 x the hits, and a hero past the courtyard's floor made Shen Hui start and drop every move he
+  had in turn: the hold and the hysteresis. (2) A 3 s hold: Shen Hui's pace meter read 7 s silences (two holds in
+  a row) and 11 % fewer cues: at most 1.2 s, and nothing held for a move dropped before its first glint. (3)
+  Breaking off after the glint: it breaks the cue's promise (a flare is always followed by its blow). (4) The
+  wyrm's chase at 0.1 s: the roller's hits doubled (18.6 to 38.9 a minute) and two seeds' phase-1 silences grew
+  past 5.5 s (an Ember Torrent at a close hero right after a stop): the same hold as the duelists. (5) The
+  hysteresis at every range: the False Saint stood 5 s at mid range with nothing to pick (a 9.4 s silence in his
+  pace meter), so it applies only past a boss's floor. (6) The hold for Xin Yi: his two-gun phase lost 4.5 cues a
+  minute (88.5 to 84.0) for no air saved, so his `airWatch` keeps none.
+- **Consequences:** against the runner and the roller every boss is at 0 - 2 % air blows with no air string,
+  except Lu Wusheng (5 %: a hero who bolts on the windup's first frame, and his draws, which the watch leaves
+  alone) and the wyrm's Pivot Lash, whose tail whip after the pivot misses a flank hero 9 - 13 m out by 2 - 4 m
+  (its arc, `attacks.js`; the whip lands 14 - 15 m out in other fights, so no reach check can tell them apart).
+  The fights are not harder: the hits the runner and the roller take fall or hold for nine bosses (the Lord's rise
+  7 %, 19.3 to 20.7 a minute), and the pace meters keep their bounds.
+  The cues a minute against a passive stander fall where air blows were a large share of them. `npm test` runs
+  the bar (task `whiff`, every level, under 4 % and no air string), so a new boss that swings at a hero who left
+  fails. `brain.PU` is a contract: director.js and the subclasses read it; `pressure.airWatch` is live only with
+  the watch on.
+
 ## ADR-302 — The boss motion audit: every boss measured on the rig, five shared repairs in the duelist animator (`?bossMotion`) (2026-11-29)
 
 - **Context:** the owner, 2026-11-29: "audit all the bosses moves, animation, attacks, spells, etc to make sure they look

@@ -22,6 +22,7 @@ const { GlyphParticles } = await imp('src/render/particles.js');
 const { FireField } = await imp('src/render/fireField.js');
 const { Colliders } = await imp('src/world/colliders.js');
 const { TELL, RESULT, POSTURE, DEFENSE: DEF } = await imp('src/combat/rules.js');
+const AIR = await imp('src/combat/air.js');
 const { LEVELS, getLevel, levelFromSearch, applyLevel } = await imp('src/levels/index.js');
 const { createSkybreakRing, RING } = await imp('src/world/skybreakRing.js');
 const { Destructibles } = await imp('src/world/destructibles.js');
@@ -3358,8 +3359,12 @@ async function scenarioWhiff() {
  * closest the boss came in the `after` s that followed.
  */
 function chaseCase(name, { form = 1, dist = 2.4, at = [0, -2], hero = null, pursue = true, after = 1.5 } = {}) {
-  const PU = TUNING.pressure.pursue;
-  if (!pursue) delete TUNING.pressure.pursue;
+  const PU = TUNING.pressure.pursue, air0 = AIR.airMode();
+  // (without the pursuit, as before: the air watch off too, ADR-301; with it on every boss watches)
+  if (!pursue) {
+    delete TUNING.pressure.pursue;
+    AIR.setAirMode('0');
+  }
   try {
     const G = build(SEED, true);
     const { game } = G;
@@ -3397,7 +3402,10 @@ function chaseCase(name, { form = 1, dist = 2.4, at = [0, -2], hero = null, purs
     d.hitPlayer = hp;
     return { G, d, p, A, flashes, hits, follow, stops: (d.brain.stats.stops ?? 0) - s0, stopAt, stopDist, closest, air: airAt };
   } finally {
-    if (!pursue) TUNING.pressure.pursue = PU;
+    if (!pursue) {
+      TUNING.pressure.pursue = PU;
+      AIR.setAirMode(air0);
+    }
   }
 }
 
