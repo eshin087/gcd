@@ -9109,6 +9109,8 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
   times), but its plain form adds a few joint defects (the hand keyed in the chest's frame is dragged by a leading
   chest), so it is on film for the owner and not the default; the bar holds `a`. ANIMATION.md section 3,
   "Diagnoses on file", has the numbers.
+- **The owner's pick (2026-11-29, from the films):** keep `a`, the repairs, as the default. `b` stays a Lab option;
+  why it was not taken is above (its plain form adds joint defects), so the overlap idea itself stays open.
 
 ## ADR-303 — The animation guide's rules carry their kind: hard, the owner's pick, or guidance (2026-11-29)
 

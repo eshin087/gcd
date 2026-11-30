@@ -27,7 +27,7 @@ Rain hop lagged and snapped).
 clip time and keyed together, so hips, chest and hand peak together (the hips' median lead over the hand 0 ms on
 six of nine bosses); holds freeze. `?bossMotion=b` adds the overlap (hips lead 0.06 s, chest 0.03 s, head and free
 hand trail): the hips then lead by 33 - 67 ms on every boss with the same hit times, but a few more joint defects
-(the hand is keyed in the chest's frame); filmed for the owner, not the default. ANIMATION.md "Diagnoses on file".
+(the hand is keyed in the chest's frame); filmed for the owner, not the default. The owner kept `a` (2026-11-29). ANIMATION.md "Diagnoses on file".
 **Bar:** `bossMotionAll.mjs` (run.mjs `bossmotion`) walks the level registry: a level with no audited boss fails, no
 owl's neck anywhere, and a ratchet per boss and measure (`tests/bossmotion-baseline.json`, as the cost budget).
 **Next / open:** the owner's look at the films; skating where the planner hands a foot to the clip (the Lord, Anselm);

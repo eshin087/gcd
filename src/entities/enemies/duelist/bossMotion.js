@@ -6,7 +6,8 @@ import { lookOf } from './lookSwitch.js';
 // boss's every move, stand, footwork, reaction and death on the rig; these are the repairs of what it found
 // that no one would dispute (a joint that snaps in one frame, a foot that jumps or skates, a joint bent past
 // where it turns, a limb through the body). Each move keeps its design, timing, silhouette and contacts: only
-// joints and easing change. 'a' (the default while the owner looks) the repairs; '0' every boss as before.
+// joints and easing change. 'a' the repairs (the owner kept it as the default, 2026-11-29, from the films); 'b' the
+// repairs and the overlap (not the default: its plain form adds a few joint defects); '0' every boss as before.
 export const bossMotionOn = () => lookOf('bossMotion', 'a') !== '0';
 /** 'b': the repairs and the overlap (duelist/poses.js evalClip): the body reads its clip with the hips leading. */
 export const overlapOn = () => lookOf('bossMotion', 'a') === 'b';

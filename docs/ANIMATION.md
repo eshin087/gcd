@@ -179,7 +179,8 @@ snaps. Check your reading against their eye early, with a film of what you think
     of all moves to about a fifth. Its plain form adds a few joint defects: the hand's targets are keyed in the
     chest's frame, so a chest that leads drags the hand off its path (Shen Hui's score 1586 -> 1817, Tian Lei's
     1290 -> 1428; Bai Wuji, Xin Yi and Halcyon improve). A better form would hold the striking hand's path in his
-    own frame while the chest leads. On film to the owner; not the default.
+    own frame while the chest leads. **[owner, 2026-11-29: the boss motion default]** kept `a` (the repairs) over `b`;
+    the overlap was not turned down as an idea, only its plain form, for the defects above.
 
 - **Successive breaking of joints.** Motion unrolls as a wave through the chain: hips → chest → upper arm →
   forearm → hand → blade. Juniors start and stop every part at once, which is the classic stiff look
