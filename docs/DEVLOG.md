@@ -22,6 +22,10 @@ commit. `tests/movecheck.mjs` (new task) holds the rule and the workflows' shape
 on main need one hand `gh pr update-branch` (the bot comments); this PR itself is such a change. Whether a
 merge made by auto-merge starts the `push` trigger is unknown (the job waits for a green PR's merge to cover it).
 
+**After the merge:** a merge made by auto-merge is pushed by `github-actions` and starts no `push` run (confirmed: #256's
+own merge started none), so the CI-run trigger and the wait for a green PR's merge carry the chain. The first run, by
+hand, left one conflict note each on #258 and #259 and found nothing else to move.
+
 ---
 
 ## 2026-11-30 — gcd's idle antics and the fairy's ways (ADR-322; branch `claude/hero-idle-antics-246965`)
