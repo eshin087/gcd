@@ -71,11 +71,22 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [ ] The owner's verdict on the rest of the twelfth pass (the front thrust, the legs)
 - [x] The hood pass: a lower crown with irregular folds, a wider opening with a grey rim, faint shading inside,
   clearer gold strands
-- [ ] The owner's verdict on the hood
+- [x] The owner's verdict on the hood: the crown kept; the wider opening, grey rim and charcoal inside undone (`?hoodFace=open`)
 - [x] White inlays to try (`?inlay=1` fine, `?inlay=2` bold): chest seams, trousers in the robe's opening, panel dashes
 - [x] The owner's pick of the inlays: fine, on by default (fitted in the outfit's budget: 127 meshes, 26,992 triangles)
 - [x] Costume 11 the game's default outfit (`GAME_LOOK`; the suites keep the Wanderer, `DEFAULT_LOOK`)
 - [ ] The owner's verdict on the preview; if picked, it becomes the default loadout
+
+## M1.106 — Slashes that follow the sword; the slam's ring; costume 11's fit (2026-11-29, `player/slash-spacing-playtest`, ADR-300)
+- [x] Swings read in his own frame; every slash kept clear of his body on the screen
+- [x] Light cuts out past the point; thrust streaks beside the blade; the finisher line for the 5th hit and the heavy branches
+- [x] The charged cleave's line before him; Piercing Gale level; Whirling Tempest's back near upright
+- [x] L-L-H a new attack, Horizon Cleave (a level two-handed sweep); costume 11's wisp a small flitting fairy
+- [x] The hood and collar read: charcoal inner walls, a raised collar with two folds, the mantle's faint highlights (`?collar=0`)
+- [x] The hair kept inside the hood, a fringe and face-framing locks of its own (`?hoodHair=old`)
+- [x] The slam's impact: rings of steel letters, no big 'A' crystals
+- [x] Costume 11: boots to mid-shin, the fist2 glove with a dark wrist, head 1.0 and a slimmer hood
+- [ ] The owner's pick among the glove switches after play
 ## M1.5 — Look pass from the v0.2 review
 - [x] Calm, world-anchored v0.1-style grass (no swimming ground)
 - [x] Crisp surface-glyph hero and wyrm; moonlit outline on the hero

@@ -1073,7 +1073,7 @@ function attackPose(p, A) {
     lungeFeet(p, A, st ? phaseTime(st[0], W, Ac, R) : 0.03, st ? phaseTime(st[1], W, Ac, R) : W + Ac * 0.45, C?.drag ?? 0.22, true, follow);
     if (C) A.pathCh = C.chFeet;
   }
-  if (k.spin) spinTurn(p, A, k.spin, t, W, Ac, k.spinFeet ?? 'carry');
+  if (k.spin) spinTurn(p, A, k.spin, t, W, Ac, k.spinFeet ?? 'carry', Number.isFinite(k.spinLean) ? k.spinLean : 1);
   if (k.turn) {
     // a partial pivot carried through the follow-through (the feet turn with it), turning back late
     // in the recovery. It starts at mid-strike: turning the body while the blade is hit-tested moved
@@ -1215,7 +1215,7 @@ function pivotYaw(p, yaw) {
  *              lungeFeet: A.spots) by SPIN_HOP.up, are carried round in the air and land on the
  *              stance spots by SPIN_HOP.down, planted from there; the rest of the turn is taken on
  *              the balls of the feet. */
-function spinTurn(p, A, dir, t, W, Ac, mode = 'carry') {
+function spinTurn(p, A, dir, t, W, Ac, mode = 'carry', lean = 1) {
   const t0 = W - 0.1, t1 = W + Ac, hop = mode === 'hop';
   if (t <= t0) return;
   const H = SPIN_HOP, S = A.spots, tr = A.trav;
@@ -1315,9 +1315,11 @@ function spinTurn(p, A, dir, t, W, Ac, mode = 'carry') {
   // he drops into the turn and leans to the inside of it (he stood bolt upright through it, turning
   // like a figure on a turntable), and his head SPOTS: it stays on the target while the body turns
   // away, comes round ahead of the body and finds the target again before the shoulders do
-  p[P.bodyY] -= 0.07 * w;
-  p[P.spZ] -= dir * 0.13 * w;
-  p[P.spX] += 0.06 * w;
+  // (`lean` x the drop and the lean, combat.js `spinLean`: Whirling Tempest's two-handed level turn keeps its back
+  // nearer upright, the owner: "make it not look like hes breaking his back")
+  p[P.bodyY] -= 0.07 * w * lean;
+  p[P.spZ] -= dir * 0.13 * w * lean;
+  p[P.spX] += 0.06 * w * lean;
   p[P.hdY] = clamp(p[P.hdY] - dir * SPIN_SPOT * Math.sin(TAU * e) - dir * 0.1 * w, -NECK_TURN, NECK_TURN);
 }
 const NECK_TURN = 1.0; // rad: the most the head turns on the chest in a whirl (it reached 76°)

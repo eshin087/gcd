@@ -109,7 +109,7 @@ Axes: the hero faces +Z, Y is up, his RIGHT is −X. Limb joints point down −Y
 from `y = 0` to `−DIM.upperArm`, the forearm to `−DIM.foreArm` (the grip centre), the thigh to
 `−DIM.thigh`, the shin to `−DIM.shin`; the foot joint is the ankle, `DIM.ankle` above the sole. The
 weapon joint's origin is the grip centre, the blade runs along +Z with its flats facing ±Y.
-The `head` joint is scaled by `BODY.headScale`, so head gear is modelled at 1.0 and grows with it.
+The `head` joint is scaled by `BODY.headScale` (or the head item's own `headScale`, costume 11's hood: 1.0), so head gear is modelled at 1.0 and grows with it.
 
 `build` may return handles the animator and the player need:
 

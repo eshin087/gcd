@@ -112,7 +112,8 @@ function pools() {
     rise = mv('rise', 'a low cut rising out of the crouch', ROLL_ATK, { clip: 'rollCut' }, 0.35),
     spin = mv('spin', 'a back-cut, a turn', L[2], { clip: 'whirl', spin: -1 }, 0),
     overhead = mv('overhead', 'an overhead cleave', H[4], { clip: 'slam' }, 0),
-    spinFin = mv('spinFin', 'a spinning cut', H[2], { clip: 'heavySpin', spin: -1 }, 0),
+    // (the turn of Whirling Tempest, the heavy branch it was until ADR-300; its back near upright, `spinLean`)
+    spinFin = mv('spinFin', 'a spinning cut', H[2], { clip: 'heavySpin', spin: -1, spinLean: 0.4 }, 0),
     thrust = Object.freeze({ id: 'thrust', name: 'a thrust through him', base: THRUST, anim: THRUST.anim, yaw: 0, kind: 'thrust' });
   POOLS = Object.freeze({
     open: [cutRL, cutLR, fallR, fallL, riseL, riseR],
