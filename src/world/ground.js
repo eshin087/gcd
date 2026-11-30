@@ -207,9 +207,9 @@ export function createGround(U, look = groundLook()) {
       varying vec3 vW;
       varying vec3 vN;
       varying vec2 vUv;
-      float pick6(float a[6], int i) { float r = a[0]; for (int k = 0; k < 6; k++) if (k == i) r = a[k]; return r; }
-      float pick5(float a[5], int i) { float r = a[0]; for (int k = 0; k < 5; k++) if (k == i) r = a[k]; return r; }
-      float pick16(float a[16], int i) { float r = a[0]; for (int k = 0; k < 16; k++) if (k == i) r = a[k]; return r; }
+      float pick6(float a[6], int i) { return a[clamp(i, 0, 5)]; }
+      float pick5(float a[5], int i) { return a[clamp(i, 0, 4)]; }
+      float pick16(float a[16], int i) { return a[clamp(i, 0, 15)]; }
       float vnoise(vec2 p) {
         vec2 i = floor(p), f = fract(p);
         f = f * f * (3.0 - 2.0 * f);
@@ -239,8 +239,10 @@ export function createGround(U, look = groundLook()) {
         float burn = sc.x, heat = sc.y;
         float sh = shadowAt(vW + vec3(0.0, 0.05, 0.0));
         vec3 L = ambientAt(vec3(0.0, 1.0, 0.0)) + uMoonColor * uMoonDir.y * sh * 0.85 + pointLights(vW + vec3(0.0, 0.05, 0.0), vec3(0.0, 1.0, 0.0), 0.0);
+#if GROUND_LOOK == 1 || GROUND_LOOK == 4
         // the grass's own light (world/grass.js): the printed meadow is as bright as the blades were
         vec3 Lg = uAmbient * 1.6 + uMoonColor * 0.62 * sh + pointLights(vW + vec3(0.0, 0.35, 0.0), vec3(0.0, 1.0, 0.0), 1.0);
+#endif
         vec3 col;
         float m = 0.0;
         float h = 0.0;
@@ -314,7 +316,7 @@ export function createGround(U, look = groundLook()) {
         if (idx < 0.0) idx = dpGlyph(clamp(t + rip * uDpRipP.x, 0.0, 1.0), hh);
         // [fx] a lit crest prints an outline stroke
         // (on the broad relief: the meadow's small tussocks would print a stroke round every one)
-        if (uDpFxOn[3] > 0.5) {
+        if (uDpFxOn[3] > 0.5 && t >= uDpRidge.y) {
 #if DP_BAKE == 1
           vec4 nb = texelFetch(uReliefR, rt, 0);
 #else

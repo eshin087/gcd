@@ -1,5 +1,6 @@
 import { CONFIG } from '../core/config.js';
 import { MAX_PUSH } from '../render/shaderLib.js';
+import { bakeFloorRelief } from '../render/dragonFloor.js';
 import { Colliders } from './colliders.js';
 import { createGround } from './ground.js';
 import { createForest } from './forest.js';
@@ -87,6 +88,23 @@ export class World {
     const buildSet = typeof game.level?.buildSet === 'function' ? game.level.buildSet : createForest;
     this.forest = buildSet(U, this.colliders);
     game.scene.add(this.forest.group);
+    // the dragon floor's relief on flat slabs, worked out once per cell on the GPU (dragonFloor.js
+    // bakeFloorRelief, ADR-312; `?bake=0` leaves the shader analytic as before); again on context restore
+    this.floorBaked = false;
+    if (lookOf('bake', 'a') !== '0' && this.forest.slabMaterial?.defines?.DP_FLOOR > 0) {
+      let floorState = null;
+      const bakeFloor = () => {
+        try {
+          const res = bakeFloorRelief(game.renderer, this.forest.slabMaterial, this.forest.group, floorState);
+          if (res) floorState = res;
+          this.floorBaked = !!floorState;
+        } catch (err) {
+          console.warn('floor: the relief was not baked', err);
+        }
+      };
+      bakeFloor();
+      game.renderer?.domElement?.addEventListener?.('webglcontextrestored', bakeFloor);
+    }
     // a set may lower the ground plane (`groundY`: the Skybreak Ring's butte crown stands far above
     // the badlands; the set draws its own walkable top)
     if (Number.isFinite(this.forest.groundY) && this.forest.groundY !== 0) this.ground.position.y = this.forest.groundY;

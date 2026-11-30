@@ -9485,6 +9485,7 @@ than one of his letters at the game camera (0.115 m), so no fold could print the
   - **Rejected:** `script-src 'unsafe-inline'` (simpler, no hashes, but it allows any injected inline script);
     the policy as a header (it would need the hashes before the build); obfuscating the bundle (it costs frame time,
     and it only slows a copier down).
+
 ## ADR-311 — The duelists' free wrist: Shen Hui's and Varr Nihil's loose hand on a wrist joint (`?freeWrist=0|a|b`) (2026-11-30)
 
 - **Context:** the owner rated the move sheet's clips (2026-11-30): Shen Hui's Plum Thrust and his walk, and Varr
@@ -9634,3 +9635,54 @@ get '0' from `urlPick` without `location`, so no seeded fight moves):
 
 **Consequences.** No geometry is added; one particle pair at a big moment. A light chain is no shorter: the step was not
 picked. The thrust against a guarding foe still bounces back (59 degrees at contact, 40 before).
+
+## ADR-312 — Zero-visual-diff GPU shader optimization: Early-Z opaque paths, flat-slab floor relief bake, shader early-outs, and ASCII post-pass actor boxes (2026-11-29)
+
+- **Context:** iPhone profiling (Apple GPU, dpr 3, 1338×1638, Cinderwood) showed `world` at 21.0 ms and
+  `letters (ascii)` at 4.5 ms during boss phase 2, while 4K GPU ablation (RTX 4090) showed `dp_floor` taking
+  76.1% of `scene` on Halcyon Plaza (2.07 / 2.73 ms) and 80.3% on the Veiled Crossing (2.23 / 2.78 ms), and
+  `ground_baked` taking 46.5% on the Windless Grove (0.74 / 1.59 ms). All four bottlenecks were driven by
+  redundant fragment work that could be removed with zero visual change:
+  1. `createCarvedGlyphMaterial`, `createPropArtMaterial`, `createAsciiObjectMaterial`, and
+     `createDragonObjectMaterial` compiled the `uFadeOn` player-dither `discard` unconditionally even when
+     `fadeNearPlayer` was false (every floor in the game), disabling hardware Early-Z and Apple TBDR Hidden
+     Surface Removal. `createSurfaceGlyphMaterial` also compiled `uDissolve` `discard` unconditionally even on
+     non-dissolving creatures (e.g. Wen Yao's Nine-Tailed Fox spirit). Static vertices (`aSway <= 0.001`) still
+     evaluated wind trig when wind was off.
+  2. `DP_FLOOR` evaluated 18 `dpVnoise` lookups for the normal and 24 more unconditionally for `dpRidge` (42 per
+     pixel) on flat paving/asphalt slabs where `floorRelief(cw.xz, rough) = A(c)*wear + B(c)*grain*(0.7+rough)`
+     is world-fixed per lattice cell.
+  3. `ground.js` evaluated an unused `Lg` (`pointLights`) in `GROUND_LOOK == 2` and sampled `uReliefR` even when
+     `t < uDpRidge.y`; `dragonGrass.js` ran the 3×3 `dgCover` loop and `dgComb` (`dpFbm`) before bare/mown/cut/laid
+     early-returns and when `bk == 0`; `shaderLib.js` `pointLights()` and `dragonPrintFx.js` `dpContact()` used
+     `continue` instead of `break` on zero-padded uniform arrays; five shaders kept WebGL1 linear-search loops for
+     small uniform arrays.
+  4. `pipeline.js` `asciiMat` `cellMain()` ran the 6-tap human-boss `heroArtCell` on every pixel even on
+     Cinderwood (no human boss), ran the 4-tap Wyrm loop on every pixel even on pure human-boss levels, and
+     fetched `tScene(px / uRes)` up to three times per plain ground/floor pixel.
+- **Decision:** keep every optimization strictly bit-identical (zero pixel difference on Float32 targets;
+  respects `?bake=0` for floor bake A/B comparison alongside ground bake):
+  1. Gate player-fade dither behind compile-time `#ifdef FADE_NEAR_PLAYER` (only defined when `fadeNearPlayer`
+     is truthy), gate `uDissolve` behind `#ifdef SG_DISSOLVE` (default on; `dissolve: false` for non-dissolving
+     creatures like `FoxSpirit`), and skip vertex wind work in `createAsciiObjectMaterial` when `aSway <= 0.001`.
+  2. Add `floorFlatPlan` + `bakeFloorRelief` (`src/render/dragonFloor.js`, invoked by `src/world/world.js`
+     under `?bake=a` and on `webglcontextrestored`): scans intact slab meshes for up to 2 dominant flat heights
+     (e.g. asphalt `y = 0.03` + sidewalks `y = 0.12` on Halcyon Plaza and Veiled Crossing; paving on Script Hall,
+     Last Foundry, Training Room), bakes 2D slopes (`uFloorReliefN`) and `rough == 0` ridge neighbor deltas
+     (`uFloorReliefR`) into one pair of Float32/HalfFloat render targets, and falls back to analytic
+     `floorRelief` on tilted faces, other heights, `uDpLite`, non-zero `rough` ridges, or headless renderers.
+     Also guard `dpRidge` with `dpT >= uDpRidge.y` and early-out unused moss/crack noise.
+  3. Wrap `Lg` in `#if GROUND_LOOK == 1 || GROUND_LOOK == 4` and guard `uReliefR` with `t >= uDpRidge.y` in
+     `ground.js`; reorder `dragonGrass.js` `dgGrass` so `dgCover` and `dgComb` run only after bare/mown/cut/laid
+     early returns (and `dgComb` only when `bk > 0`); guarantee hole-free contiguous packing in `LightPool.update`
+     and switch `pointLights` / `dpContact` to early `break`; replace WebGL1 linear-search array helpers with
+     clamped WebGL2 direct indexing (`dpAshAt`, `pick5/6/16`, `dpDigit`, `dpRidgeGlyph`, `dpCodeAt`).
+  4. Add conservative screen-pixel AABBs (`uBossBox`, `uWyrmBox`) and presence flags (`uHasHumanBoss`,
+     `uHasWyrm`) in `Pipeline._updateActorBoxes()` computed from visible `RigidBatchSet` bone spheres (with
+     impact-ripple shove padding and near-plane full-screen fallback), skipping unused boss/wyrm taps in
+     `cellMain()`, and sample `cPx = texture2D(tScene, px / uRes)` once and reuse it across all branches.
+- **Consequences:** restores Early-Z / TBDR HSR on all opaque floors, eliminates up to 42 `dpVnoise` lookups per
+  flat floor pixel, skips `dgCover`/`dgComb`/`Lg` on grass/ground pixels, and cuts plain-pixel RGBA16F `tScene`
+  fetches in the ASCII post-pass from 18 down to 6 — with zero visual, gameplay, or cost-budget regression.
+  Checked by the new `shaders` scenario in `tests/integration/dpfloor.mjs`, `glyphcheck`, `changelogcheck`,
+  `cost`, and `world`.

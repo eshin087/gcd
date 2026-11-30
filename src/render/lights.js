@@ -89,17 +89,17 @@ export class LightPool {
     const { uPLPos, uPLCol, uPLRad } = this.U;
     if (lowN === 0) {
       let used = 0;
-      for (let i = 0; i < MAX_PL; i++) {
-        const l = live[i];
-        if (l && l.current > 0.001) {
-          uPLPos.value[i].set(l.x, l.y, l.z);
-          uPLCol.value[i].set(l.color[0] * l.current, l.color[1] * l.current, l.color[2] * l.current);
-          uPLRad.value[i] = l.radius;
+      const lim = Math.min(MAX_PL, live.length);
+      for (let k = 0; k < lim; k++) {
+        const l = live[k];
+        if (l.current > 0.001 && l.radius > 0) {
+          uPLPos.value[used].set(l.x, l.y, l.z);
+          uPLCol.value[used].set(l.color[0] * l.current, l.color[1] * l.current, l.color[2] * l.current);
+          uPLRad.value[used] = l.radius;
           used++;
-        } else {
-          uPLRad.value[i] = 0;
         }
       }
+      for (let i = used; i < MAX_PL; i++) uPLRad.value[i] = 0;
       this.used = used;
       this.usedLow = 0;
       return;
@@ -126,7 +126,7 @@ export class LightPool {
     let i = 0;
     for (const l of live) {
       if (i >= room) break;
-      if (l.low || !(l.current > 0.001)) continue;
+      if (l.low || !(l.current > 0.001) || !(l.radius > 0)) continue;
       uPLPos.value[i].set(l.x, l.y, l.z);
       uPLCol.value[i].set(l.color[0] * l.current, l.color[1] * l.current, l.color[2] * l.current);
       uPLRad.value[i] = l.radius;
@@ -135,7 +135,7 @@ export class LightPool {
     const hiUsed = i;
     for (const l of lows) {
       if (i >= MAX_PL) break;
-      if (!(l.slot > 0)) continue;
+      if (!(l.slot > 0) || !(l.radius > 0)) continue;
       const c = l.current * l.slot;
       uPLPos.value[i].set(l.x, l.y, l.z);
       uPLCol.value[i].set(l.color[0] * c, l.color[1] * c, l.color[2] * c);

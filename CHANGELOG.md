@@ -4,7 +4,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change).
 
 ## [Unreleased]
-One hundred and sixty-nine pieces of work since 0.4.0:
+One hundred and seventy pieces of work since 0.4.0:
 - **The parry knocks the blade away** (2026-11-30, ADR-307; the owner: "it should look like its knocking the sword
   away not retreating", and their pick the same day: `b`). *Changed:* gcd meets the boss's blade out in front, on the
   front of his blade (the parry before laid gcd's steel on its far half, already past him, and pulled his sword hand
@@ -37,6 +37,12 @@ One hundred and sixty-nine pieces of work since 0.4.0:
   with the hand in the body; its largest jump 0.36 m to 0.11 m a frame). `b` is `a` with a raised hand cocked toward
   the foe at the wrist (the jian's raised sword hand, the Lord's casting hand). The Plum Thrust, the Lunge and the
   walk keep their keys and timing.
+- **Faster floors, grass and ASCII rendering** (2026-11-29, ADR-312). *Changed:* opaque floors and non-fading
+  objects no longer compile player-fade `discard` (restoring hardware Early-Z / TBDR hidden-surface removal),
+  flat paving and asphalt slabs bake their world-fixed relief slopes once on the GPU (`?bake=0` disables both
+  ground and floor bakes), ground/grass/light/print shaders skip redundant noise and zero-padded light/fighter
+  slots with direct WebGL2 array indexing, and the ASCII post-pass skips boss/wyrm taps outside their screen
+  bounds while reusing a single scene sample per pixel. Visuals and gameplay are unchanged.
 - **The site is locked down, and the build carries its notices** (2026-11-29, ADR-310). *Changed, after a security
   review of the project:* the live site now answers with security headers (`vercel.json`): no other site may show the
   game in a frame or read its files from a page, the browser does not guess file types, and the camera, microphone,
