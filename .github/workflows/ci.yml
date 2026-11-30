@@ -16,7 +16,10 @@ concurrency:
   group: ci-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
-# The jobs only read the code: their token gets no write access to the repo.
+# The jobs only read the code: their token gets no write access to the repo, and a checkout does not
+# leave it behind for the steps after it (persist-credentials: false; `npm ci` runs packages' own install
+# scripts). The actions are pinned to a commit, not a tag that can be moved: to update one, look up the
+# new release's commit (gh api repos/actions/checkout/git/ref/tags/<tag>) and change both (ADR-310).
 permissions:
   contents: read
 
@@ -27,9 +30,10 @@ jobs:
     outputs:
       code: ${{ steps.diff.outputs.code }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 2
+          persist-credentials: false
       # The checkout is the PR merged into its base: HEAD^1 is the base, so this lists the PR's own
       # changes. Anything outside the docs (tests/ and .github/ included) runs everything.
       - id: diff
@@ -50,8 +54,10 @@ jobs:
       matrix:
         shard: ['1/4', '2/4', '3/4', '4/4']
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -64,13 +70,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npm run build
+      # the build that is sold (no Lab, no cheats): built here so the switch cannot rot (ADR-310)
+      - run: npm run build:store
 
   # The required check. Green when every share and the build passed, or when the PR is docs only.
   test-and-build:
