@@ -117,8 +117,11 @@ const TASKS = [
   ['records', ['tests/integration/records.mjs', '.', 'all'], {}, 1],
   ['autoq', ['tests/integration/autoq.mjs', '.', 'all'], {}, 1],
   ['bosshero', ['tests/integration/bosshero.mjs', '.'], {}, 3],
-  // every level's boss through its suite's `bossmotion` with the hard bars asserted, one suite at a time (ADR-302)
-  ['bossmotion', ['tests/integration/bossMotionAll.mjs', '.'], {}, 200],
+  // every level's boss through its suite's `bossmotion` with the hard bars asserted, one suite at a time (ADR-302).
+  // (150, not its ~200 s: at 200 the deal put lord, duel and two of the lord fxlooks tasks in one share, four of the
+  // heaviest processes side by side, and the CI runner was shut down 4 min in, three runs in a row; at 150 the
+  // shares hold the lord tasks as main's do. Check `--shard I/4 --list` when you change an estimate here.)
+  ['bossmotion', ['tests/integration/bossMotionAll.mjs', '.'], {}, 150],
   ['cost', ['tests/integration/cost.mjs', '.', 'all'], {}, 12],
   ['glyphcheck', ['tests/glyphcheck.mjs', '.'], {}, 1],
   ['changelogcheck', ['tests/changelogcheck.mjs', '.'], {}, 1],
