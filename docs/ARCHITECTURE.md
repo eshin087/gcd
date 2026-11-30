@@ -378,6 +378,13 @@ Render helpers for creature modules:
     (run.mjs `bossmotion`: every level's boss, the hard bars asserted). With `?bossMotion=b` the duelists' `evalClip`
     (`duelist/poses.js`) reads each channel group at its own time (`BOSS_OVERLAP`; a track's `grp`, set in
     `compileClip`); the striking arm, the blade, the feet and the body's height stay on the clip's clock.
+  - **The duelists' free wrist** (ADR-311; `duelist/freeWrist.js`, `?freeWrist=0|a|b`, awaiting the owner, `0` until
+    then): `HeroAnimator` `opts.freeWrist` (`() => '0' | 'a' | 'b'`, read live; ignored with `opts.freeHand`) turns
+    `rig.arms.L.wrist` after the free arm's solve (`_bossWrist`): it writes the fingers' way into the pose's `lD`
+    (zeroes `lN`) and runs the hero's `_wristL`. Shen Hui's and Varr Nihil's kits pass `freeWristMode`; their gear
+    hangs the loose hand on the wrist (`hangFreeHand`, the cuff on the forearm made on a private random stream). With
+    it on, `duelLoco` moves the walking free arm round the shoulder (`arcHand`, `freeArmK`; state on the animator,
+    `A.freeArm`). `0`: the wrist at identity, the straight lerp, as before.
   - **The bosses' letters** (ADR-154, ADR-155, ADR-170): a boss whose kit sets `letters` (today Wen Yao's `FOX_KIT`, behind
     `?foxLetters=b`, Tian Lei's `ASC_KIT`, a getter behind `?ascLetters=a`, **[owner, 2026-11-23: Tian Lei's letters]** the owner's pick; `0` the fixed cell; Halcyon's
     `HALCYON_KIT`, a getter behind `?halLetters=a`, **[owner, 2026-11-23: Halcyon's letters]** the owner's pick, ADR-166; and Xin Yi's `WOKEN_KIT`, the same getter

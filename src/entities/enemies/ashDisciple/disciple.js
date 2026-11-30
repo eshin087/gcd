@@ -10,6 +10,7 @@ import { LINKS } from './links.js';
 import { AshMoveFx } from './moveFx.js';
 import { AshSpecialFx } from './specialFx.js';
 import { lookOf } from '../duelist/lookSwitch.js';
+import { freeWristMode } from '../duelist/freeWrist.js';
 import { dressFrame } from './look.js';
 import { TELL } from '../../../combat/rules.js';
 
@@ -38,7 +39,8 @@ export const ASH_KIT = Object.freeze({
   // (ADR-250's form: a planted foot its clip lifts eases off its spot, as Wen Yao's and Lu Wusheng's do,
   // so the step keyed into a cut leaves where the foot stood instead of jumping to the key; briefly: the
   // ease drags the foot along the stones, and theirs (0.12 s) slid it 1.2 m through Rain of Ashes)
-  animOpts: Object.freeze({ liftEase: () => (formOn() ? TUNING.formMotion.liftEase : 0) }),
+  // (his free hand on a wrist: duelist/freeWrist.js, ADR-311, `?freeWrist=`)
+  animOpts: Object.freeze({ liftEase: () => (formOn() ? TUNING.formMotion.liftEase : 0), freeWrist: freeWristMode }),
 });
 
 export class AshDisciple extends Duelist {
