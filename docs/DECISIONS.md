@@ -9132,6 +9132,22 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
   bands (`uArtChromeB`), `c` (the default proposal) the same in cool steel kept under the letter pass's saturation
   threshold (not a tell's blue). Revelation's core-cannon pose: the hands 0.4 m out at shoulder height with the
   elbows' poles up folded both arms into a W over his shoulders; now nearly straight, out and a little down.
+- **Third pass, the owner's audit of every transformation attack (2026-11-29):** every shot now leaves the weapon
+  drawn on him (`partPoint` mortar / shoulderR / shoulderL / gunR answer a form's muzzle; the beams leave the drawn
+  palms; the anchors decision above is reversed at the owner's word: "make sure every attack has some logic ... on
+  where its coming from"). Triptych: the bolt leaves the muzzle at the blue cue and flies 0.35 s (16 m/s, was ~0.2 s
+  at 30), drawn three times the size; the cue pops at the muzzle (`tellPoint`). Choir: each missile waits in the
+  launcher and flies its last `fly` 0.8 s (a fast climb and a steep dive; its landing, mark and cue unchanged; it
+  cannot be cut in the tube). Kyrie: the shells arc out of the cannon's mouth over the floor onto their marks
+  (`arc` 4 m), and he leans back into the brace so the cannon, still on the torso's forward, points along them.
+  Crucible: no red line up to the chain; an aiming laser from the gun's muzzle homes in on the hero across the
+  floor and holds on the splash's spot, a molten shell is lobbed from the gun onto it landing as the pool appears
+  (drawn only), the arm at a lob's angle, not straight up. Verdict: the arm out and down at the target, the palm on
+  it, a red aiming laser from the palm to the reticle as it homes in, a slug of light from the palm along it at the
+  lock arriving at the pillar's time (the pillar of light from the sky and the reticle's red column are not drawn).
+  Revelation: the twin beams and their flash at the palms (they were pushed out in front of him). The marks:
+  `?fsMark=target` (the default proposal): a thin dotted ring, four brackets closing in, a centre dot, still red
+  and blinking in the last fifth. No impact time, tell, cue, damage or reach changed.
 - **Alternatives turned down:** a reflection by world height (horizon bands): from the high game camera every
   vertical surface reflects the floor, one flat tone; brighter metal: the letter ramp saturates; a damage-only reveal
   with no location: a cut would no longer show where it landed; forms on the arm joint for the cannon: it would swing

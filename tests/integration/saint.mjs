@@ -2799,7 +2799,8 @@ async function scenarioArChoir() {
   const s = A.M.find((x) => A._alive(x));
   let ok = false;
   if (s) {
-    run(G, 0.4);
+    // (out of the launcher and coming down within a blade's reach: ADR-304's missiles wait in the launcher first)
+    run(G, 3, null, () => !A._alive(s) || (s.rec.t > s.rec.T * (s.rec.hold || 0) && s.rec.y < 3.2 && s.rec.t > s.rec.T * 0.85));
     const m = s.rec, h = m.cue, sw0 = p.isSwinging, sv = p.sweep.valid, a0 = p.sweep.a.clone(), b0 = p.sweep.b.clone();
     p.isSwinging = () => true;
     p.sweep.valid = true;
@@ -3879,7 +3880,9 @@ async function scenarioChromeForms() {
   }
   for (const r of rows) out(`     ${r}`);
   assert(!bad.length, `every form gathers, shapes and locks at least ${FORM_TIME.lead} s before its move's first release, gives the effects its muzzle (drawPoint), hides a replaced hand and retracts after (${bad.join(' | ') || `${rows.length} moves`})`);
-  // the shots' and flights' anchors are the ones he shipped with (partPoint never answers a form's muzzle)
+  // the shots and flights leave from the weapon that is out (the owner's review, 2026-11-29: "make sure every attack
+  // has some logic ... on where its coming from"): with the heavy form out the missiles, the shells and the gun's
+  // shots answer the cannon's / the module's muzzle
   {
     const G = build();
     duel(G, { dist: 6, form: 4 });
@@ -3887,9 +3890,9 @@ async function scenarioChromeForms() {
     const a = new THREE.Vector3(), b = new THREE.Vector3();
     F.pin = { name: 'heavy', p: 1 };
     run(G, 2 / 60);
-    const moved = ['mortar', 'shoulderR', 'shoulderL', 'gunR'].filter((n) => { d.partPoint(n, a); d.drawPoint(n, b); return a.distanceTo(b) < 1e-6; });
+    const off = [['mortar', F.by.cannon.muzzle], ['shoulderR', F.by.cannon.muzzle], ['shoulderL', F.by.cannon.muzzle], ['gunR', F.by.heavyArm.muzzle]].filter(([n, m]) => { d.partPoint(n, a); m.getWorldPosition(b); return a.distanceTo(b) > 1e-6; }).map(([n]) => n);
     F.pin = null;
-    assert(moved.length === 0, `the gameplay anchors stay where they were with a form out (partPoint vs drawPoint differ for every form point${moved.length ? `; same: ${moved}` : ''})`);
+    assert(off.length === 0, `with a form out every shot leaves its muzzle: the shells and missiles the cannon's, the bolts the module's (${off.length ? `not: ${off}` : 'all'})`);
   }
   // look only: the same moves realise the same beats with the forms off
   const sig = (off) => {

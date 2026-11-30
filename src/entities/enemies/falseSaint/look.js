@@ -581,10 +581,9 @@ export function handPoint(d, side, out) {
   return out.set(p.x + Math.cos(y) * 0.3 * s, p.y + 1.0, p.z - Math.sin(y) * 0.3 * s);
 }
 
-/** Where an EFFECT is drawn from (ADR-304): a weapon form's muzzle while it is out (the shotgun's bores, the gun
- *  arm's or the module's muzzle, the launcher's or the cannon's mouth: forms.js formPoint), else partPoint. The
- *  effects' own points only (the beam's drawn origin, the flashes, the launch smoke): the shots and flights keep
- *  partPoint / handPoint, the anchors they shipped with (a missile's arc decides where a blade can cut it). */
+/** Where a shot or an effect leaves from (ADR-304): a weapon form's muzzle while it is out (the shotgun's bores,
+ *  the palm cores, the gun arm's or the module's muzzle, the launcher's or the cannon's mouth: forms.js formPoint),
+ *  else partPoint. */
 export function drawPoint(d, name, out) {
   const fp = formPoint(d?.rig?.root?.userData?.fsDress, name);
   if (fp && at(fp, out)) return out;
@@ -597,6 +596,12 @@ export function partPoint(d, name, out) {
   if (name === 'handR') return handPoint(d, 'R', out);
   if (name === 'handL') return handPoint(d, 'L', out);
   if (name === 'eye') return eyePoint(d, out);
+  // (the owner's review, 2026-11-29: "make sure every attack has some logic ... on where its coming from": with a
+  // form out, the missiles leave the launcher / the cannon, the shells the cannon, the gun's shots its muzzle)
+  if (name === 'mortar' || name === 'shoulderR' || name === 'shoulderL' || name === 'gunR') {
+    const fp = formPoint(d?.rig?.root?.userData?.fsDress, name);
+    if (fp && at(fp, out)) return out;
+  }
   if (at(pt(d, name), out)) return out;
   if (name === 'palmR') return handPoint(d, 'R', out);
   if (name === 'palmL') return handPoint(d, 'L', out);

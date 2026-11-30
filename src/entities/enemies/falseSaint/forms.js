@@ -529,6 +529,8 @@ export function formPoint(D, name) {
   if (!F || !formsOn()) return null;
   const by = F.by;
   if (name === 'palmR' && (by.shotgun?.p ?? 0) > 0.5) return by.shotgun.muzzle;
+  // (the palm form: the left palm's amber core; the right's is the iris, partPoint's own palmR)
+  if (name === 'palmL' && (by.palm?.p ?? 0) > 0.3 && F.coreL?.pivot) return F.coreL.pivot;
   if (name === 'gunR') {
     if ((by.mg?.p ?? 0) > 0.5) return by.mg.muzzle;
     if ((by.heavy?.p ?? 0) > 0.5) return by.heavyArm?.muzzle ?? null;

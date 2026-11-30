@@ -52,16 +52,18 @@ export const FS_FX_ARSENAL = Object.freeze({
   scar: { life: 6.5, step: 0.32, heat: 0.24, steel: 0.5, smoke: 6, embers: 9 }, // life s at k 1; heat per blob (x GROUND_GAIN)
   trench: { life: 9, rows: 2, heat: 0.22 },
   cannon: { lick: 70, foot: 1.2, light: 4.5 },
-  mark: { step: 0.34, heat: 0.36, rise: 0.2, fill: 0.2, blink: 7, disc: [0.05, 0.09] }, // disc: the 'disc' style's fill heat at k 0 / added by k 1
-  missile: { apex: 5, r: 1.3, trailStep: 0.28, speedMin: 8 },
-  shell: { r: 1.6, top: 34, climb: 0.3 }, // top: the height it climbs out of view to; climb: share of the flight spent going up
+  // disc: the 'disc' style's fill heat at k 0 / added by k 1; target: the 'target' style (the default): the ring's and
+  // the brackets' heat (x the mark's), how far out the brackets start (x r), their turn (rad/s) and arc step (rad)
+  mark: { step: 0.34, heat: 0.36, rise: 0.2, fill: 0.2, blink: 7, disc: [0.05, 0.09], target: { ring: 0.6, bracket: 1.3, from: 1.35, spin: 1.2, arc: 0.09 } },
+  missile: { apex: 5, r: 1.3, trailStep: 0.28, speedMin: 8, climb: 0.28 }, // climb: share of its flight (after the hold) spent rising
+  shell: { r: 1.6, arc: 7 }, // arc: how far over the higher end its arc rises (m)
   reticle: { r0: 2.4, r1: 1.15, column: 7 },
   lance: { top: 28 },
 });
 const A_ = FS_FX_ARSENAL;
 /** The marks' look (`?fsMark=ring|disc`, read live): ring = a ring of red blobs and a ring closing in;
  *  disc = a dim red disc under the ring, the rim written on the letter grid. */
-const markStyle = () => lookOf('fsMark', 'disc');
+const markStyle = () => lookOf('fsMark', 'target');
 
 // ---------------------------------------------------------------- the pools
 /** One projectile of the flights' pool (fly). Valid while `alive` and its `id` is the one you were given. */
@@ -551,15 +553,25 @@ export function gunFlash(F, S, x, y, z, dx, dz) {
 export function bolt(F, S, b) {
   if (!F.fire || !b || !Number.isFinite(b.x + b.y + b.z + b.dx + b.dz)) return;
   const k = clamp01(fin(b.k, 1)), dy = fin(b.dy, 0), l = Math.hypot(b.dx, dy, b.dz) || 1;
-  const ux = b.dx / l, uy = dy / l, uz = b.dz / l, len = 0.9;
+  // (the owner's review: a bolt must read at the player's view: a fat white-hot slug, a long hot streak, a halo,
+  // sparks shed along its line)
+  const ux = b.dx / l, uy = dy / l, uz = b.dz / l, len = 1.9;
   const tx = b.x - ux * len, ty = b.y - uy * len, tz = b.z - uz * len;
-  F._ink(tx, ty, tz, b.x, b.y, b.z, 0, 0.55 * k, 0, 1.15 * k, 0, b.back ? K_FIRE : K_VOID);
+  F._ink(tx, ty, tz, b.x, b.y, b.z, 0, 0.8 * k, 0, 1.4 * k, 0, b.back ? K_FIRE : K_VOID);
+  F._ink(b.x - ux * 0.9, b.y - uy * 0.9, b.z - uz * 0.9, b.x, b.y, b.z, 0, 0.9 * k, 0, 1.6 * k, 0, K_STEEL);
   const life = F._frame();
   if (life > 0) {
-    F._blob(b.x, b.y, b.z, 0, 0, 0, life, 0.2, 0.2, 1.2 * k, 1.2 * k, K_STEEL);
-    F._blob(b.x - ux * 0.3, b.y - uy * 0.3, b.z - uz * 0.3, 0, 0, 0, life, 0.36, 0.36, 0.45 * k, 0.45 * k, b.back ? K_FIRE : K_VOID);
+    F._blob(b.x, b.y, b.z, 0, 0, 0, life, 0.34, 0.34, 1.6 * k, 1.6 * k, K_STEEL);
+    F._blob(b.x - ux * 0.35, b.y - uy * 0.35, b.z - uz * 0.35, 0, 0, 0, life, 0.62, 0.62, 0.7 * k, 0.7 * k, b.back ? K_FIRE : K_VOID);
   }
-  if (F.lr() < 0.35) F._blob(tx, ty, tz, F.lrand(-0.3, 0.3), F.lrand(0, 0.4), F.lrand(-0.3, 0.3), F.lrand(0.14, 0.22), 0.26, 0.12, 0.3 * k, 0, b.back ? K_FIRE : K_VOID, 2);
+  for (let i = 0; i < 2; i++) {
+    const o = F._rec(b.x - ux * F.lrand(0.2, 1.2), b.y, b.z - uz * F.lrand(0.2, 1.2), F.lrand(0.15, 0.3), 0.11, 0.03, "'+.", F.lr() < 0.5 ? WHITE : HOT, HOT_END);
+    o.vx = F.lrand(-1.5, 1.5);
+    o.vy = F.lrand(0, 2);
+    o.vz = F.lrand(-1.5, 1.5);
+    o.drag = 2;
+    F._spawn(F.add, o);
+  }
 }
 
 /** A bolt bites what it hits (once): a burst of sparks, a hot flash, a puff of grit. */
@@ -623,8 +635,13 @@ export function missile(F, S, m) {
   const sp = Math.hypot(m.vx, m.vy, m.vz) || 1, ux = m.vx / sp, uy = m.vy / sp, uz = m.vz / sp;
   const life = F._frame();
   if (F.fire && life > 0) {
-    F._blob(m.x, m.y, m.z, 0, 0, 0, life, 0.16, 0.16, 1.15, 1.15, K_STEEL);
-    F._blob(m.x - ux * 0.25, m.y - uy * 0.25, m.z - uz * 0.25, 0, 0, 0, life, 0.3, 0.3, 0.75 * k, 0.75 * k, K_FIRE);
+    F._blob(m.x, m.y, m.z, 0, 0, 0, life, 0.2, 0.2, 1.35, 1.35, K_STEEL);
+    F._blob(m.x - ux * 0.25, m.y - uy * 0.25, m.z - uz * 0.25, 0, 0, 0, life, 0.34, 0.34, 0.85 * k, 0.85 * k, K_FIRE);
+  }
+  // (its motor: a hard flame streak behind the head, the length of its speed)
+  if (F.fire) {
+    const fl = Math.min(1.4, 0.35 + sp * 0.05);
+    F._ink(m.x - ux * (0.2 + fl), m.y - uy * (0.2 + fl), m.z - uz * (0.2 + fl), m.x - ux * 0.15, m.y - uy * 0.15, m.z - uz * 0.15, 0, 0.55 * k, 0, 1.2 * k, 0, K_FIRE);
   }
   // the trail: tiny faint letters along the path flown this frame
   const back = Math.min(1.5, sp * dt), n = Math.max(1, Math.round(back / A_.missile.trailStep));
@@ -651,7 +668,29 @@ export function missileMark(F, S, x, z, r, k, cross = true) {
   const Q = A_.mark, t = now(F);
   const blink = k > 0.8 ? (Math.sin(t * Q.blink * TAU) > 0 ? 1.18 : 0.8) : 1;
   const n = Math.min(64, Math.max(14, Math.round((TAU * r) / Q.step))), h = (Q.heat + Q.rise * k) * GROUND_GAIN * blink;
-  if (markStyle() === 'disc') {
+  const style = markStyle();
+  if (style === 'target') {
+    // (the owner's review, 2026-11-29: "make the red circles more subtle and more like a cool target"): a thin
+    // dotted ring, four brackets turning and closing in from outside it as the shot comes, a centre dot growing;
+    // still red, still blinking in the last fifth (the tell)
+    const T_ = Q.target, nd = Math.min(48, Math.max(12, Math.round((TAU * r) / 0.42)));
+    for (let i = 0; i < nd; i++) {
+      const a = (i / nd) * TAU;
+      F._blob(x + Math.cos(a) * r, GROUND_Y, z + Math.sin(a) * r, 0, 0, 0, life, 0.15, 0.15, h * T_.ring, h * T_.ring, K_FIRE);
+    }
+    const rb = r * (T_.from - (T_.from - 1) * k), spin = t * T_.spin * (1 - k);
+    for (let q = 0; q < 4; q++) {
+      const a0 = spin + (q / 4) * TAU + Math.PI / 4;
+      for (let j = -2; j <= 2; j++) {
+        const b = a0 + j * T_.arc;
+        F._blob(x + Math.cos(b) * rb, GROUND_Y, z + Math.sin(b) * rb, 0, 0, 0, life, 0.2, 0.2, h * T_.bracket, h * T_.bracket, K_FIRE);
+      }
+    }
+    const cs = 0.14 + 0.22 * k;
+    F._blob(x, GROUND_Y, z, 0, 0, 0, life, cs, cs, h * (0.35 + 0.65 * k), h * (0.35 + 0.65 * k), K_FIRE);
+    return;
+  }
+  if (style === 'disc') {
     // a dim red disc over the whole area (it warms as it comes), its rim written on the letter grid
     for (let i = 0; i < 9; i++) {
       const rr = r * 0.62 * Math.sqrt((i + 0.5) / 9), a = i * 2.39996;
@@ -760,11 +799,54 @@ export function mortarFlash(F, S, x, y, z, n = 1) {
 export function shellMark(F, S, x, z, r, k) {
   if (!F.fire || !Number.isFinite(x + z + r + k) || !(r > 0)) return;
   missileMark(F, S, x, z, r, k, false);
+  if (markStyle() === 'target') return;
   const h = (A_.mark.heat + A_.mark.rise * clamp01(k)) * GROUND_GAIN;
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * TAU + Math.PI / 4, ca = Math.cos(a), sa = Math.sin(a);
     F._ink(x + ca * r * 1.08, GROUND_Y, z + sa * r * 1.08, x + ca * (r * 1.08 + 0.55), GROUND_Y, z + sa * (r * 1.08 + 0.55), 0, h, 0, h, 0, K_FIRE);
   }
+}
+
+/** An aiming laser (every frame; ADR-304): a thin red line from the weapon (a, the palm or the gun's muzzle) to
+ *  where it aims (b), a small hot dot where it meets the floor, a faint shimmer along it; `k` 0..1 its strength;
+ *  `locked`: brighter and blinking (the shot is coming). Red: it belongs to a red attack, and it is drawn thin so
+ *  the attack's own cue (the flash) stays the loudest red on screen. */
+export function aimLaser(F, S, ax, ay, az, bx, by, bz, k, locked = false) {
+  if (!F.fire || !Number.isFinite(ax + ay + az + bx + by + bz + k)) return;
+  k = clamp01(k);
+  const t = now(F), blink = locked ? (Math.sin(t * 9 * TAU) > -0.2 ? 1 : 0.35) : 0.75 + 0.25 * Math.sin(t * 31);
+  const h = (locked ? 0.55 : 0.28) * k * blink;
+  F._ink(ax, ay, az, bx, by, bz, 0, h, 0, h * 1.3, 0, K_FIRE);
+  const life = F._frame();
+  if (life > 0) {
+    F._blob(bx, by, bz, 0, 0, 0, life, 0.2, 0.2, h * 2.2, h * 2.2, K_FIRE);
+    F._blob(ax, ay, az, 0, 0, 0, life, 0.12, 0.12, h * 2, h * 2, K_STEEL);
+  }
+}
+
+/** A missile leaving its launcher (once): a spit of flame along its first heading, a puff of smoke. */
+function launchPuff(F, x, y, z, dx, dy, dz) {
+  if (!F.fire || !Number.isFinite(x + y + z)) return;
+  const l = Math.hypot(dx, dy, dz) || 1, ux = dx / l, uy = dy / l, uz = dz / l;
+  for (let i = 0; i < 4; i++) F._blob(x, y, z, ux * F.lrand(3, 6) + F.lrand(-0.5, 0.5), uy * F.lrand(3, 6), uz * F.lrand(3, 6) + F.lrand(-0.5, 0.5), 0.1, 0.22, 0.14, 1.0, 0, K_FIRE, 3);
+  for (let i = 0; i < 3; i++) F._blob(x + F.lrand(-0.1, 0.1), y, z + F.lrand(-0.1, 0.1), -ux * 0.6 + F.lrand(-0.4, 0.4), F.lrand(0.4, 1.2), -uz * 0.6 + F.lrand(-0.4, 0.4), F.lrand(0.6, 1.0), 0.3, 0.8, 0.45, 0, K_SMOKE, 1.2);
+}
+
+/** A shell in flight (every frame; u 0..1 of its flight): a hot head, a fire streak and smoke laid back along its
+ *  arc; its whistle as it comes down. */
+function shellFly(F, S, f, u) {
+  if (!Number.isFinite(f.x + f.y + f.z + f.vx + f.vy + f.vz)) return;
+  const sp = Math.hypot(f.vx, f.vy, f.vz) || 1, ux = f.vx / sp, uy = f.vy / sp, uz = f.vz / sp;
+  if (F.fire) {
+    F._ink(f.x - ux * 1.3, f.y - uy * 1.3, f.z - uz * 1.3, f.x, f.y, f.z, 0, 0.45, 0, 1.0, 0, K_FIRE);
+    const life = F._frame();
+    if (life > 0) {
+      F._blob(f.x, f.y, f.z, 0, 0, 0, life, 0.26, 0.26, 1.2, 1.2, K_STEEL);
+      F._blob(f.x - ux * 0.3, f.y - uy * 0.3, f.z - uz * 0.3, 0, 0, 0, life, 0.45, 0.45, 0.6, 0.6, K_FIRE);
+    }
+    if (F.lr() < 0.5) F._blob(f.x - ux * 0.6, f.y - uy * 0.6, f.z - uz * 0.6, F.lrand(-0.2, 0.2), F.lrand(0.1, 0.4), F.lrand(-0.2, 0.2), F.lrand(0.5, 0.9), 0.3, 0.7, 0.4, 0, K_SMOKE, 1.1);
+  }
+  if (u > 0.55 && fresh(F, S, 'shellFall', f.tx, f.tz, 1.2)) F._say('fsWhistle', f.tx, f.tz, Math.max(0.2, (1 - u) * 1.5));
 }
 
 /** A shell coming down (every frame; k 0..1 to its landing): a white streak falling, a hot head; its
@@ -854,7 +936,8 @@ export function reticle(F, S, x, z, k, locked = false) {
       const a = (i / n) * TAU;
       F._blob(x + Math.cos(a) * r * 1.35, GROUND_Y, z + Math.sin(a) * r * 1.35, 0, 0, 0, life, 0.28, 0.28, h * 0.8, h * 0.8, K_FIRE);
     }
-    F._ink(x, 0.4, z, x, Q.column, z, 0, 0.5 * blink, 0, 0.3 * blink, 0, K_FIRE);
+    // (no red column standing over it any more: the owner, "the laser from the sky to the ground also makes no
+    // sense"; the shot now comes from his palm along the aiming laser)
     F._keep('fsReticle', x, 1.5, z, L_RED, 1.6 * blink, 4, 0);
   } else F._keep('fsReticle', x, 1.2, z, L_HEAT, 0.6 + 0.8 * k, 3.5, 0);
 }
@@ -942,6 +1025,9 @@ export function fly(F, S, o = {}) {
   } else f.T = Math.max(0.2, fin(o.T, kind === 'shell' ? 2 : 1.4));
   f.t = 0;
   f.apex = fin(o.apex, A_.missile.apex);
+  f.hold = clamp01(fin(o.hold, 0));
+  f.arc = fin(o.arc, A_.shell.arc);
+  f.launched = false;
   f.r = fin(o.r, kind === 'shell' ? A_.shell.r : A_.missile.r);
   f.mark = kind === 'bolt' ? !!o.mark : o.mark !== false;
   f.markLead = fin(o.markLead, 99);
@@ -982,24 +1068,36 @@ function place(F, f, dt) {
   const u = clamp01(f.t / f.T);
   const px = f.x, py = f.y, pz = f.z;
   if (f.kind === 'missile') {
-    // up out of the cell first, over the apex, down onto the ring: a parabola over a straight ground path
-    const peak = Math.max(f.y0, 0) + f.apex;
+    // (the owner's review: "faster and cooler": its landing time is the ledger's, so it WAITS in the launcher
+    // (`hold`), then streaks out: a fast climb to the apex, a turn, a steep accelerating dive onto the ring)
+    const h = f.hold;
+    if (u < h) {
+      f.x = f.x0;
+      f.y = f.y0;
+      f.z = f.z0;
+    } else {
+      const v = (u - h) / Math.max(1e-3, 1 - h), peak = Math.max(f.y0, 0) + f.apex, c = A_.missile.climb;
+      let g;
+      if (v < c) {
+        const w = v / c;
+        f.y = f.y0 + (peak - f.y0) * Math.sin(w * Math.PI * 0.5);
+        g = 0.12 * w;
+      } else {
+        const w = (v - c) / (1 - c);
+        f.y = peak + (f.ty - peak) * w * w;
+        g = 0.12 + 0.88 * w * (0.35 + 0.65 * w);
+      }
+      f.x = f.x0 + (f.tx - f.x0) * g;
+      f.z = f.z0 + (f.tz - f.z0) * g;
+    }
+  } else if (f.kind === 'shell') {
+    // (the owner's review: "shows no weapon that's actually firing": out of the cannon's mouth on a high arc over
+    // the floor onto its mark, the whole way seen, instead of climbing out of view and dropping on the spot)
+    const top = Math.max(f.y0, f.ty) + f.arc;
+    const mid = 2 * top - 0.5 * (f.y0 + f.ty);
     f.x = f.x0 + (f.tx - f.x0) * u;
     f.z = f.z0 + (f.tz - f.z0) * u;
-    f.y = f.y0 * (1 - u) * (1 - u) + 2 * peak * u * (1 - u) + f.ty * u * u;
-  } else if (f.kind === 'shell') {
-    const c = A_.shell.climb, top = A_.shell.top;
-    if (u < c) {
-      const v = u / c;
-      f.x = f.x0 + (f.tx - f.x0) * v * 0.15;
-      f.z = f.z0 + (f.tz - f.z0) * v * 0.15;
-      f.y = f.y0 + (top - f.y0) * v * v;
-    } else {
-      const v = (u - c) / (1 - c);
-      f.x = f.tx;
-      f.z = f.tz;
-      f.y = top * (1 - v * v) + f.ty * v * v;
-    }
+    f.y = f.y0 * (1 - u) * (1 - u) + 2 * mid * u * (1 - u) + f.ty * u * u;
   } else {
     f.x = f.x0 + (f.tx - f.x0) * u;
     f.y = f.y0 + (f.ty - f.y0) * u;
@@ -1071,12 +1169,18 @@ export function update(F, S, dt, d) {
     }
     // the drawing
     if (f.kind === 'missile') {
-      F.missile(f);
+      if (u >= f.hold) {
+        // (out of the launcher: a spit of flame and smoke at the mouth, once)
+        if (!f.launched) {
+          f.launched = true;
+          launchPuff(F, f.x0, f.y0, f.z0, f.x - f.x0, f.y - f.y0, f.z - f.z0);
+        }
+        F.missile(f);
+      }
       if (f.mark && f.T - f.t <= f.markLead) F.missileMark(f.tx, f.tz, f.r, u);
     } else if (f.kind === 'shell') {
       if (f.mark && f.T - f.t <= f.markLead) F.shellMark(f.tx, f.tz, f.r, u);
-      if (u >= A_.shell.climb) F.shellFall(f.x, f.y, f.z, u);
-      else if (F.fire) F._ink(f.x, f.y - 1.2, f.z, f.x, f.y, f.z, 0, 0.3, 0, 0.9, 0, K_STEEL);
+      shellFly(F, S, f, u);
     } else F.bolt(f);
   }
   S.live = live;

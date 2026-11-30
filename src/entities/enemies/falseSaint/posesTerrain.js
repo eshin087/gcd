@@ -69,14 +69,16 @@ export const FRAGS = Object.freeze({
     rH: [0.12, -0.02, 0.2], rP: [-0.9, -0.3, -0.3], lH: [-0.12, 0.04, 0.3], lP: [0.9, -0.3, -0.2], sw: [0, 1.3],
     rF: [-0.1, 0.32, 0.78], rK: [-0.2, 0.2, 1], lF: [0.16, ANK, -0.1], lFy: 0.4, lK: [0.4, 0, 0.9], flat: 1,
   }),
+  // (ADR-304, the owner's review of Crucible: the arm raised at a lob's angle (~20 degrees) toward the target his
+  // aiming laser holds on the floor, no longer straight up at a chain the camera does not see)
   trAim: Object.freeze({
-    bY: -0.16, pitch: -0.04, yaw: 0.08, spY: 0.04, hdX: -0.18, hdY: 0.02,
-    rH: [0.06, 0.3, 0.46], rP: [-0.9, -0.2, -0.2], sw: [0, 0.6], lH: [-0.04, -0.06, 0.32], lP: [0.9, -0.45, -0.1],
+    bY: -0.18, pitch: 0.0, yaw: 0.08, spY: 0.04, hdX: 0.04, hdY: 0.02,
+    rH: [0.06, 0.16, 0.5], rP: [-0.9, -0.3, -0.2], sw: [0, 0.6], lH: [-0.1, -0.08, 0.34], lP: [0.9, -0.45, -0.1],
     rF: [-0.32, ANK, -0.24], lF: [0.3, ANK, 0.22],
   }),
   trShot: Object.freeze({
-    bY: -0.15, pitch: -0.08, yaw: 0.06, spY: 0.04, spX: -0.04, hdX: -0.24, hdY: 0.02,
-    rH: [0.06, 0.4, 0.38], rP: [-0.9, -0.1, -0.3], sw: [0, 0.7], lH: [-0.04, -0.06, 0.32], lP: [0.9, -0.45, -0.1],
+    bY: -0.17, pitch: -0.04, yaw: 0.06, spY: 0.04, spX: -0.04, hdX: 0.0, hdY: 0.02,
+    rH: [0.06, 0.27, 0.44], rP: [-0.9, -0.2, -0.3], sw: [0, 0.7], lH: [-0.1, -0.08, 0.34], lP: [0.9, -0.45, -0.1],
     rF: [-0.32, ANK, -0.26], lF: [0.3, ANK, 0.22],
   }),
   trSign: Object.freeze({

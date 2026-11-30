@@ -13,6 +13,7 @@ import { LINKS } from './links.js';
 import { tintSaint, dressSaint, fsLettersOn, fsRevealOn, eyePoint, handPoint, partPoint, drawPoint } from './look.js';
 import { FsFx } from './fx.js';
 import { FsShell } from './shell.js';
+import { formPoint } from './forms.js';
 import * as FX_DEBUG from './fxDebug.js';
 
 // Anselm, the False Saint: the boss of the Last Foundry (`?level=foundry`). A calm man in a charcoal jacket
@@ -635,6 +636,14 @@ export class FalseSaint extends Duelist {
     }
     if (part === 'feet') return out.set(this.position.x, this.position.y + 0.6, this.position.z);
     if (part === 'core' || part === 'mortar' || part === 'back' || part === 'shoulderR' || part === 'shoulderL') return this.partPoint(part, out);
+    // (a gun form out on the right arm: the cue pops at its muzzle, where the shot leaves; ADR-304)
+    if ((part ?? 'fistR') === 'fistR') {
+      const D = this.rig?.root?.userData?.fsDress, m = formPoint(D, 'gunR') ?? formPoint(D, 'palmR');
+      if (m?.matrixWorld) {
+        out.setFromMatrixPosition(m.matrixWorld);
+        if (Number.isFinite(out.x + out.y + out.z)) return out;
+      }
+    }
     this._limbSeg(part ?? 'fistR', _a, out);
     if (!Number.isFinite(out.x + out.y + out.z)) out.set(this.position.x, 1.3, this.position.z);
     return out;

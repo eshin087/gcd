@@ -33,7 +33,13 @@ One hundred and sixty pieces of work since 0.4.0:
   off). After the owner's review: his metal prints on part tables of its own (a boss printed the hero's way had
   read the hero's dim plate tables), so the chrome reads bright and banded against the dark jacket at the game
   camera; `?fsMetal=c|b|a|0` (c, the default proposal: a mirror of hard black and near-white bands in cool steel);
-  Revelation's core-cannon pose no longer folds both arms into a W. The switches: `?fsMetal=0`, `?fsReveal=0`,
+  Revelation's core-cannon pose no longer folds both arms into a W. After the owner's audit of every transformation
+  attack: every shot leaves the weapon drawn on him (Triptych's bolts the gun's muzzle, slower and three times the
+  size, the blue cue at the muzzle; Choir's missiles wait in the launcher and streak out fast; Kyrie's shells arc out
+  of the cannon, him leaning back into the brace; Crucible an aiming laser across the floor and a molten shell lobbed
+  from the gun, no red line up to the chain; Verdict the arm and palm on the target, a red aiming laser homing in, a
+  slug of light from the palm instead of a pillar from the sky; Revelation's beams from the palms); the marks are
+  subtle red targets (`?fsMark=target`). No impact time, tell, damage or reach changed. The switches: `?fsMetal=0`, `?fsReveal=0`,
   `?fsForms=0` give each back as it shipped. Not done: the
   shield and blade studies (optional in the pack).
 - **The parry answers when you press it** (2026-11-28, ADR-299). *Fixed:* letting go of a held guard made the next

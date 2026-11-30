@@ -152,6 +152,9 @@ export class FsTerrain {
       P.h.cancel?.();
       P.h = null;
     }
+    // (Crucible's lobbed shell, drawn only: it never lands on a pool that will not come)
+    if (P?.lob && P.lob.alive && P.lob.id === P.lobId) P.lob.cancel?.();
+    if (P) P.lob = null;
     if (this._dying()) {
       for (const R of this.fly) {
         if (!R.live) continue;
@@ -498,12 +501,23 @@ export class FsTerrain {
   /** CRUCIBLE through its windup: the gun on the chain, the sight line, the pools' places fixed and marked. */
   _aimLadle(P, u, dt) {
     const d = this.d, L = P.L, K = this.T.crucible, me = d.position;
-    d.yaw = turnToward(d.yaw, Math.atan2(L.x - me.x, L.z - me.z), 9 * dt);
+    // (he turns onto where his laser aims (the splash's spot / the ladle's), not the chain overhead)
+    const fxa = Number.isFinite(P.ax) ? P.ax : L.x, fza = Number.isFinite(P.az) ? P.az : L.z;
+    d.yaw = turnToward(d.yaw, Math.atan2(fxa - me.x, fza - me.z), 9 * dt);
     this._gun(clamp(u / 0.25, 0, 1));
-    const g = this._gunAt(), cy = L.h + 1.5;
-    // the sight line on the chain: thin red heat, blinking in the last fifth
-    const blink = u > 0.8 ? (Math.sin(fin(this.game.time) * 50) > 0 ? 1 : 0.25) : 1;
-    if (u > 0.1) d.fx?._ink?.(g.x, g.y, g.z, L.x, cy, L.z, 0, 0.24 * blink, 0, 0.34 * blink, 0, K_FIRE);
+    const g = this._gunAt(), H0 = this._hero();
+    // (ADR-304, the owner's review: "the red laser motion needs to look realistic ... the laser from the sky to the
+    // ground also makes no sense": no line up to the chain any more. An aiming laser from the gun's muzzle down to
+    // the floor homes in on the hero (a lag, as a hand tracks), and holds on the splash's spot once it is fixed)
+    if (!Number.isFinite(P.ax)) {
+      P.ax = d.position.x + Math.sin(d.yaw) * 2;
+      P.az = d.position.z + Math.cos(d.yaw) * 2;
+    }
+    const gx = P.fixed ? (P.splash ? P.mx : L.x) : H0.x, gz = P.fixed ? (P.splash ? P.mz : L.z) : H0.z;
+    const m = 1 - Math.exp(-Math.max(0, fin(dt)) * (P.fixed ? 14 : 6));
+    P.ax += (gx - P.ax) * m;
+    P.az += (gz - P.az) * m;
+    if (u > 0.1) d.fx?.aimLaser?.(g.x, g.y, g.z, P.ax, 0.06, P.az, clamp((u - 0.1) / 0.15, 0, 1), u > 0.8);
     if (!P.fixed && u >= K.fix) {
       P.fixed = true;
       const H = this._hero(), e = Math.hypot(H.x - L.x, H.z - L.z);
@@ -512,6 +526,15 @@ export class FsTerrain {
         const k = Math.min(e, K.splash.max) / (e || 1);
         P.mx = L.x + (H.x - L.x) * k;
         P.mz = L.z + (H.z - L.z) * k;
+        // the molten shell lobbed out of the gun onto the splash's spot, landing as the pool appears (the spill:
+        // this beat's impact, then the shot's flight to the chain); drawn only, the pool is the spill's
+        const a = d.brain?.act, b = a?.beats?.find((x) => x.def?.fsLadle);
+        if (a && b) {
+          const T = Math.max(0.2, b.impact - a.t + Math.hypot(L.x - g.x, L.h + 1.5 - g.y, L.z - g.z) / K.bolt);
+          const fl = d.fx?.fly?.({ kind: 'shell', x: g.x, y: g.y, z: g.z, tx: P.mx, tz: P.mz, T, arc: 3.5, mark: false, expect: false, attack: 'crucible', power: 0.9 });
+          P.lob = fl ?? null;
+          P.lobId = fl?.id ?? -1;
+        }
       }
     }
     if (P.fixed) {

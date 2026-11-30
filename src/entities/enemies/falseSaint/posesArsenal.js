@@ -105,8 +105,10 @@ const arMortarTubes = {
  *  his torso's forward: he braces UPRIGHT (the tubes' bow would aim it at the floor), the left shoulder (the
  *  cannon's) turned a little toward the hero, the head level on him, the hands low and open, the feet wide.
  *  The same keys at the same times; only the pose they hold. */
+// (the owner's review: "kyrie shows no weapon thats actually firing those upwards": the shells leave the cannon,
+// and he leans BACK into the brace so the torso, and the cannon on it, point up and forward along their arc)
 const arMortarForms = {
-  bY: -0.32, bZ: -0.02, pitch: -0.04, yaw: 0.22, spX: -0.04, spY: 0.08, hdX: 0.02,
+  bY: -0.34, bZ: -0.06, pitch: -0.3, yaw: 0.22, spX: -0.2, spY: 0.08, hdX: 0.2,
   rH: [-0.06, -0.38, 0.12], rP: [-0.8, -0.5, 0], lH: [0.04, -0.38, 0.16], lP: [0.8, -0.5, 0], sw: PALM,
   rF: [-0.4, ANK, -0.28], lF: [0.38, ANK, 0.26], rK: [-0.74, 0, 0.66], lK: [0.7, 0, 0.7],
 };
@@ -114,20 +116,22 @@ const FORMS = lookOf('fsForms', 'a') !== '0';
 const arMortar = FORMS ? arMortarForms : arMortarTubes;
 /** A salvo: the whole body driven down an inch by the tubes' kick; with the cannon, its recoil (the shoulders
  *  kicked back). */
-const arMortarFire = FORMS ? { ...arMortarForms, bZ: -0.07, pitch: -0.1, bY: -0.35 } : { ...arMortarTubes, bY: -0.47, pitch: 0.38 };
+const arMortarFire = FORMS ? { ...arMortarForms, bZ: -0.11, pitch: -0.36, bY: -0.37 } : { ...arMortarTubes, bY: -0.47, pitch: 0.38 };
 
 // ---------------------------------------------------------------- VERDICT (the sky lance)
-/** The call: the right arm raised STRAIGHT to the sky, the palm open, the left hand at his chest, the head
- *  back, looking up (the reticle walks after the hero below). */
+/** The aim (ADR-304, the owner's review: "the palms and orientation on the boss looks wrong"; it was the right
+ *  arm raised straight to the sky): the right arm out and down at the target on the floor, straight, the open
+ *  palm (its amber core) on it, the left hand bracing under the right forearm, the head down along the arm; the
+ *  red laser runs from the palm to the reticle as it homes in on the hero. */
 const arLanceUp = {
-  bY: -0.16, pitch: -0.08, yaw: -0.14, spX: -0.06, hdX: -0.42,
-  rH: [0.04, 0.54, 0.06], rP: [-0.9, 0.1, -0.2], lH: [-0.12, -0.08, 0.2], lP: [0.9, -0.4, 0], sw: PALM,
-  rF: [-0.3, ANK, -0.16], lF: [0.3, ANK, 0.18],
+  bY: -0.24, pitch: 0.06, yaw: -0.06, spX: 0.02, hdX: 0.22,
+  rH: [0.06, -0.16, 0.5], rP: [-0.9, -0.3, -0.2], lH: [-0.22, -0.18, 0.34], lP: [0.6, -0.7, 0.1], sw: PALM,
+  rF: [-0.32, ANK, -0.36], lF: [0.3, ANK, 0.3], rK: [-0.4, -0.1, 0.9], lK: [0.5, 0, 0.86],
 };
-/** The lock: the arm brought down onto the hero, straight, the palm on him. */
+/** The shot: the palm kicked up and back by its recoil, the shoulders set back. */
 const arLanceDown = {
-  bY: -0.24, pitch: 0.08, yaw: 0.0, spX: 0.02, hdX: 0.1,
-  rH: [0.12, 0.02, 0.54], rP: [-0.9, -0.3, -0.2], lH: [-0.1, -0.06, 0.22], lP: [0.9, -0.4, 0], sw: PALM,
+  bY: -0.26, bZ: -0.04, pitch: -0.02, yaw: 0.0, spX: -0.04, hdX: 0.14,
+  rH: [0.1, -0.04, 0.44], rP: [-0.9, -0.3, -0.2], lH: [-0.2, -0.16, 0.3], lP: [0.6, -0.7, 0.1], sw: PALM,
   rF: [-0.32, ANK, -0.4], lF: [0.3, ANK, 0.34], rK: [-0.4, -0.1, 0.9], lK: [0.5, 0, 0.86],
 };
 
