@@ -4,7 +4,15 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change).
 
 ## [Unreleased]
-One hundred and seventy-three pieces of work since 0.4.0:
+One hundred and seventy-four pieces of work since 0.4.0:
+- **gcd's cloak: a black robe with depth, a cloak that billows, a worn hem of sharp tips** (2026-11-30, ADR-323; the owner's picks from films of each). *Changed:* his robe
+  is black at the depth the navy test had, its folds' lit ridges as bright (`?robe=0` the robe before; also mid, soft,
+  dark, blue, navy). No white lines on his trousers or front panels (`?pantLines=1`). The cloak bends through its middle
+  and billows out from his back in slow gusts that run down to the hem, held at the shoulders (`?capeBend=0&capeAir=0`
+  the two stiff halves before). The worn grey sits near the bottom and climbs the raised folds in patches; the hem is
+  cut into many narrow sharp tips of unequal length that overlap and flutter, the side edges frayed (`?hemCut=0` the
+  hem before). Through a quick light combo the cloak no longer swings left and right with every cut
+  (`?comboCloak=0`). Also to try: `?belt=a|b` (the belt lower), `?swordHand=a|b` (a fist round the grip).
 - **gcd plays with his sword and his fairy while he waits** (2026-11-30, ADR-322; the owner's picks from films). *Added:*
   standing at ease he now and then tosses his sword up, lets it cartwheel twice over his head and catches it (step or
   strike while it is in the air and it vanishes in its green flame and is back in his hand); rests the blade on his

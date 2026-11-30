@@ -19,6 +19,17 @@ export const RELEASES = [
     entries: [
       {
         date: '2026-11-30',
+        title: "gcd's cloak: a black robe with depth, a cloak that billows, a worn hem of sharp tips",
+        notes: [
+          "gcd's robe is a deep black that keeps the detail of its folds.",
+          'No white lines on his trousers.',
+          'His cloak bends and billows away from his back in slow gusts, held at the shoulders.',
+          'The worn grey sits near the bottom of the cloak, and its hem is torn into sharp uneven tips that flutter.',
+          'The cloak flows through quick combos instead of swinging left and right.',
+        ],
+      },
+      {
+        date: '2026-11-30',
         title: 'gcd plays with his sword and his fairy while he waits',
         notes: [
           'Standing at ease, gcd now and then tosses his sword up, lets it cartwheel over his head and catches it. Move while it is in the air and it is back in his hand.',
