@@ -152,9 +152,6 @@ export class FsTerrain {
       P.h.cancel?.();
       P.h = null;
     }
-    // (Crucible's lobbed shell, drawn only: it never lands on a pool that will not come)
-    if (P?.lob && P.lob.alive && P.lob.id === P.lobId) P.lob.cancel?.();
-    if (P) P.lob = null;
     if (this._dying()) {
       for (const R of this.fly) {
         if (!R.live) continue;
@@ -501,23 +498,18 @@ export class FsTerrain {
   /** CRUCIBLE through its windup: the gun on the chain, the sight line, the pools' places fixed and marked. */
   _aimLadle(P, u, dt) {
     const d = this.d, L = P.L, K = this.T.crucible, me = d.position;
-    // (he turns onto where his laser aims (the splash's spot / the ladle's), not the chain overhead)
-    const fxa = Number.isFinite(P.ax) ? P.ax : L.x, fza = Number.isFinite(P.az) ? P.az : L.z;
-    d.yaw = turnToward(d.yaw, Math.atan2(fxa - me.x, fza - me.z), 9 * dt);
+    d.yaw = turnToward(d.yaw, Math.atan2(L.x - me.x, L.z - me.z), 9 * dt);
     this._gun(clamp(u / 0.25, 0, 1));
-    const g = this._gunAt(), H0 = this._hero();
-    // (ADR-304, the owner's review: "the red laser motion needs to look realistic ... the laser from the sky to the
-    // ground also makes no sense": no line up to the chain any more. An aiming laser from the gun's muzzle down to
-    // the floor homes in on the hero (a lag, as a hand tracks), and holds on the splash's spot once it is fixed)
-    if (!Number.isFinite(P.ax)) {
-      P.ax = d.position.x + Math.sin(d.yaw) * 2;
-      P.az = d.position.z + Math.cos(d.yaw) * 2;
+    const g = this._gunAt(), cy = L.h + 1.5;
+    // (ADR-304; the owner, twice: "the red laser motion needs to look realistic", then "a really fast 2nd projectile
+    // that doesn't match the animation". ONE shot, at the recoil: the aiming laser leaves the gun's muzzle, swings
+    // up off the floor in front of him onto the ladle's chain as his arm comes up (u 0.1 - 0.35), holds there and
+    // blinks before the shot; nothing leaves the gun before the impact)
+    if (u > 0.1) {
+      const s = clamp((u - 0.1) / 0.25, 0, 1), e = s * s * (3 - 2 * s);
+      const fx0 = me.x + Math.sin(d.yaw) * 3, fz0 = me.z + Math.cos(d.yaw) * 3;
+      d.fx?.aimLaser?.(g.x, g.y, g.z, fx0 + (L.x - fx0) * e, 0.1 + (cy - 0.1) * e, fz0 + (L.z - fz0) * e, clamp((u - 0.1) / 0.1, 0, 1), u > 0.8);
     }
-    const gx = P.fixed ? (P.splash ? P.mx : L.x) : H0.x, gz = P.fixed ? (P.splash ? P.mz : L.z) : H0.z;
-    const m = 1 - Math.exp(-Math.max(0, fin(dt)) * (P.fixed ? 14 : 6));
-    P.ax += (gx - P.ax) * m;
-    P.az += (gz - P.az) * m;
-    if (u > 0.1) d.fx?.aimLaser?.(g.x, g.y, g.z, P.ax, 0.06, P.az, clamp((u - 0.1) / 0.15, 0, 1), u > 0.8);
     if (!P.fixed && u >= K.fix) {
       P.fixed = true;
       const H = this._hero(), e = Math.hypot(H.x - L.x, H.z - L.z);
@@ -526,15 +518,6 @@ export class FsTerrain {
         const k = Math.min(e, K.splash.max) / (e || 1);
         P.mx = L.x + (H.x - L.x) * k;
         P.mz = L.z + (H.z - L.z) * k;
-        // the molten shell lobbed out of the gun onto the splash's spot, landing as the pool appears (the spill:
-        // this beat's impact, then the shot's flight to the chain); drawn only, the pool is the spill's
-        const a = d.brain?.act, b = a?.beats?.find((x) => x.def?.fsLadle);
-        if (a && b) {
-          const T = Math.max(0.2, b.impact - a.t + Math.hypot(L.x - g.x, L.h + 1.5 - g.y, L.z - g.z) / K.bolt);
-          const fl = d.fx?.fly?.({ kind: 'shell', x: g.x, y: g.y, z: g.z, tx: P.mx, tz: P.mz, T, arc: 3.5, mark: false, expect: false, attack: 'crucible', power: 0.9 });
-          P.lob = fl ?? null;
-          P.lobId = fl?.id ?? -1;
-        }
       }
     }
     if (P.fixed) {
@@ -565,8 +548,12 @@ export class FsTerrain {
     d.yaw = turnToward(d.yaw, Math.atan2(hd.x - me.x, hd.z - me.z), 9 * dt);
     this._gun(clamp(u / 0.25, 0, 1));
     const g = this._gunAt();
-    const blink = u > 0.8 ? (Math.sin(fin(this.game.time) * 50) > 0 ? 1 : 0.25) : 1;
-    if (u > 0.1) d.fx?._ink?.(g.x, g.y, g.z, hd.x, K.aimY, hd.z, 0, 0.24 * blink, 0, 0.34 * blink, 0, K_FIRE);
+    // (the same aiming laser as Crucible's: off the floor before him up onto the ram, blinking before the shot)
+    if (u > 0.1) {
+      const s = clamp((u - 0.1) / 0.25, 0, 1), e = s * s * (3 - 2 * s);
+      const fx0 = me.x + Math.sin(d.yaw) * 3, fz0 = me.z + Math.cos(d.yaw) * 3;
+      d.fx?.aimLaser?.(g.x, g.y, g.z, fx0 + (hd.x - fx0) * e, 0.1 + (K.aimY - 0.1) * e, fz0 + (hd.z - fz0) * e, clamp((u - 0.1) / 0.1, 0, 1), u > 0.8);
+    }
   }
 
   /** His forearm gun out (the body draws d.fsGunK). */
@@ -771,14 +758,19 @@ export class FsTerrain {
     if (!F || !L || this._dying()) return;
     if (!F.drop?.(L, 'boss')) return;
     this.stats.spills++;
+    // (the chain cut: sparks where the shot met it)
+    d.fx?.boltHit?.(L.x, L.h + 1.5, L.z, 1.2);
     if (P.splash && Number.isFinite(P.mx + P.mz)) {
       F.molten?.add?.(P.mx, P.mz, { r: K.splash.r, life: K.splash.life, why: 'boss' });
       this.stats.splashes++;
-      // (the steel thrown out of the burst crucible: heat flung from the ladle down onto the splash)
+      // (the steel thrown out of the burst crucible: ONE gob of it arcs from the ladle down onto the splash's
+      // mark, landing as that pool starts to burn (`arm` s on), a spray of heat after it; drawn only. ADR-304:
+      // the owner wanted what lands in a circle seen travelling there)
       const fx = d.fx;
+      fx?.fly?.({ kind: 'shell', x: L.x, y: L.h, z: L.z, tx: P.mx, tz: P.mz, T: Math.max(0.3, fin(this.T.molten?.arm, 0.55)), arc: 1.2, mark: false, expect: false, burst: false, attack: 'crucible' });
       if (fx?._blob) {
-        for (let i = 0; i < 18; i++) {
-          const k = (i + 0.5) / 18, sp = 0.6 + 0.5 * k;
+        for (let i = 0; i < 8; i++) {
+          const k = (i + 0.5) / 8, sp = 0.6 + 0.5 * k;
           const vx = ((P.mx - L.x) / 0.55) * sp + fx.lrand(-0.6, 0.6), vz = ((P.mz - L.z) / 0.55) * sp + fx.lrand(-0.6, 0.6);
           fx._blob(L.x + fx.lrand(-0.3, 0.3), L.h - 0.2, L.z + fx.lrand(-0.3, 0.3), vx, fx.lrand(0.5, 2.5), vz, fx.lrand(0.45, 0.65), 0.34, 0.24, 0.9, 0.5, K_FIRE, 0.4, -11);
         }

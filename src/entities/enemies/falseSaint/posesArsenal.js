@@ -64,13 +64,16 @@ const arGunKick = { ...arGun, rH: [0.12, 0.16, 0.46], spX: -0.05, bZ: -0.03 };
 // ---------------------------------------------------------------- CHOIR (the missile swarm)
 /** The petals open: the chest up and the shoulders drawn back (the cells on them face the sky), the open
  *  hands down and a little out, the head up, the feet wide. */
+// (the review of 2026-11-29: he leaned back like a plank about to fall, his arms hanging. Now a brace: sunk on
+// bent knees, the feet wide, the launcher's shoulder turned to the hero, the torso only a little back, the right
+// arm out low as a counterweight, the head on the hero)
 const arChoir = {
-  bY: -0.2, pitch: -0.16, yaw: -0.04, spX: -0.12, hdX: -0.24,
-  rH: [-0.12, -0.38, 0.0], rP: [-0.9, 0, 0.3], lH: [0.12, -0.38, 0.0], lP: [0.9, 0, 0.3], sw: PALM,
-  rF: [-0.36, ANK, -0.12], lF: [0.36, ANK, 0.14], rK: [-0.6, 0, 0.8], lK: [0.6, 0, 0.8],
+  bY: -0.3, pitch: -0.04, yaw: 0.2, spX: -0.06, spY: 0.06, hdX: 0.12,
+  rH: [-0.14, -0.3, 0.16], rP: [-0.9, -0.3, 0.1], lH: [0.16, -0.36, -0.08], lP: [0.9, -0.1, -0.3], sw: PALM,
+  rF: [-0.38, ANK, -0.2], lF: [0.38, ANK, 0.2], rK: [-0.7, 0, 0.7], lK: [0.66, 0, 0.74],
 };
-/** The launch: braced against the salvo, the chest thrown up harder for a moment. */
-const arChoirFire = { ...arChoir, pitch: -0.24, spX: -0.16, bY: -0.24, hdX: -0.18 };
+/** The launch: braced against the salvo, the shoulders kicked back for a moment. */
+const arChoirFire = { ...arChoir, pitch: -0.1, spX: -0.1, bY: -0.34, bZ: -0.04 };
 
 // ---------------------------------------------------------------- PASSING BELL (the strafing pass)
 /** The hang before the pass: up on the back thrusters, rigid, pitched toward his line, the legs together
@@ -87,10 +90,14 @@ const arBellPass = {
   rH: [-0.08, -0.4, -0.32], lH: [0.08, -0.4, -0.32],
 };
 /** The landing at the line's end: down on the planted feet, a hand down. */
+// (the review of 2026-11-29: a square squat, the thighs level, read from the side as a man sitting on a wall. Now
+// a landing on three points: the front shin upright under its knee, the rear knee down to the floor on its toes,
+// the torso pitched well over the front knee, the right fist down beside it, the left arm swept back and up, the
+// head up on the hero)
 const arBellLand = {
-  bY: -0.44, pitch: 0.24, yaw: -0.06, hdX: 0.06,
-  rF: [-0.34, ANK, -0.4], lF: [0.3, ANK, 0.36], rK: [-0.6, 0, 0.8], lK: [0.5, 0, 0.86],
-  rH: [0.06, -0.5, 0.3], lH: [-0.04, -0.02, 0.32],
+  bY: -0.5, bZ: 0.1, pitch: 0.58, yaw: -0.24, hip: -0.06, spX: 0.1, hdX: -0.5,
+  lF: [0.24, ANK, 0.4], lK: [0.3, 0, 0.95], rF: [-0.22, ANK + 0.03, -0.52], rK: [-0.2, -0.9, 0.45], lFy: 0.15, rFy: -0.3, flat: 0.5,
+  rH: [0.04, -0.48, 0.28], rP: [-0.9, -0.2, 0.2], lH: [0.3, -0.02, -0.38], lP: [0.8, 0.3, -0.5],
 };
 
 // ---------------------------------------------------------------- KYRIE (the mortar)
@@ -107,16 +114,17 @@ const arMortarTubes = {
  *  The same keys at the same times; only the pose they hold. */
 // (the owner's review: "kyrie shows no weapon thats actually firing those upwards": the shells leave the cannon,
 // and he leans BACK into the brace so the torso, and the cannon on it, point up and forward along their arc)
+// (the review of 2026-11-29: the lean a little less (he looked about to go over), the right hand set on the thigh)
 const arMortarForms = {
-  bY: -0.34, bZ: -0.06, pitch: -0.3, yaw: 0.22, spX: -0.2, spY: 0.08, hdX: 0.2,
-  rH: [-0.06, -0.38, 0.12], rP: [-0.8, -0.5, 0], lH: [0.04, -0.38, 0.16], lP: [0.8, -0.5, 0], sw: PALM,
-  rF: [-0.4, ANK, -0.28], lF: [0.38, ANK, 0.26], rK: [-0.74, 0, 0.66], lK: [0.7, 0, 0.7],
+  bY: -0.38, bZ: -0.05, pitch: -0.22, yaw: 0.22, spX: -0.16, spY: 0.08, hdX: 0.16,
+  rH: [-0.04, -0.4, 0.16], rP: [-0.8, -0.5, 0], lH: [0.06, -0.36, 0.1], lP: [0.8, -0.5, 0], sw: PALM,
+  rF: [-0.42, ANK, -0.3], lF: [0.4, ANK, 0.28], rK: [-0.74, 0, 0.66], lK: [0.7, 0, 0.7],
 };
 const FORMS = lookOf('fsForms', 'a') !== '0';
 const arMortar = FORMS ? arMortarForms : arMortarTubes;
 /** A salvo: the whole body driven down an inch by the tubes' kick; with the cannon, its recoil (the shoulders
  *  kicked back). */
-const arMortarFire = FORMS ? { ...arMortarForms, bZ: -0.11, pitch: -0.36, bY: -0.37 } : { ...arMortarTubes, bY: -0.47, pitch: 0.38 };
+const arMortarFire = FORMS ? { ...arMortarForms, bZ: -0.1, pitch: -0.28, bY: -0.41 } : { ...arMortarTubes, bY: -0.47, pitch: 0.38 };
 
 // ---------------------------------------------------------------- VERDICT (the sky lance)
 /** The aim (ADR-304, the owner's review: "the palms and orientation on the boss looks wrong"; it was the right

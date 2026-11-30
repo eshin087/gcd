@@ -43,7 +43,9 @@ export const TUNING_TERRAIN = {
   // from it, the SPLASH (`splash` r, `life`) where he stood (at most `splash.max` m from the ladle, along the
   // ladle -> hero line: the crucible bursts and its steel throws that way). The shot (a bolt `bolt` m/s) cuts
   // the chain (foundry.drop(L, 'boss')); the pools are cued as they land and burn `arm` s later.
-  crucible: { reach: 6.2, under: 2.4, fix: 0.3, bolt: 70, splash: { r: 1.9, life: 11, max: 4.6 }, selfK: 0.6 },
+  // (bolt: the shot's speed to the chain, m/s: 70 was a flicker of two or three frames the owner read as a stray
+  // fast projectile; at 42 it is a tracer seen leaving the gun at the recoil (the pools burn ~0.07 s later: ADR-304))
+  crucible: { reach: 6.2, under: 2.4, fix: 0.3, bolt: 42, splash: { r: 1.9, life: 11, max: 4.6 }, selfK: 0.6 },
 
   // ---- RELIC (P3+, blue, the flare on the piece): a frame / a girder / an ingot stack fetched, hoisted, and
   // thrown at where the hero will be `lead` s on, `speed` m/s (a flight of `time`, at least `minFlight`). It
