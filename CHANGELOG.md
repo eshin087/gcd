@@ -2021,6 +2021,12 @@ One hundred and seventy-two pieces of work since 0.4.0:
   thuds onto its side, the head slaps down last and the wings crumple).
 
 ### Changed
+- **The live site updates when the owner presses Deploy live, not on every merge** (2026-11-30, ADR-319):
+  Vercel's production branch becomes `live`; the new **Deploy live** workflow (the repo's Actions tab →
+  Run workflow, or `gh workflow run deploy-live.yml`) points it at the newest `main`. A merge to `main`
+  builds nothing on Vercel, so a day of parallel PRs costs one production build instead of one per merge
+  (each bills a whole minute on 4 vCPUs, about $0.014; 15 - 30 merges a day were $6 - 12 a month). No
+  schedule: the site changes only when someone asks.
 - **CI: a draft PR runs nothing; the build rides on a test job** (2026-11-29, ADR-313): on a draft,
   `test-and-build` fails at once with a note and the tests and build do not run; marking it ready
   (`gh pr ready <n>`) starts the full run. The separate build job is gone: the first test share runs

@@ -9837,3 +9837,26 @@ picked. The thrust against a guarding foe still bounces back (59 degrees at cont
   `dgGrass`, `asc`, and `cost` checks pass verbatim, and `ablaze` stays under its 1 KB/frame allocation budget). Covered
   by the `cpuopt` scenario in `tests/integration/world.mjs` (including `game.visualStep = false`, `MowFx` first-render
   compile guard, and `?lazyGrass=1`). One opt-in URL/Lab switch (`?lazyGrass=1`, default off); no `localStorage` changes.
+
+## ADR-319 — The live site deploys from `live`, on the owner's button, not on every merge (2026-11-30)
+
+- **Context:** the owner is near the $20 Vercel plan with many PRs in flight. The branch gate
+  (`scripts/vercel-ignore.mjs`, PR 234) stopped branch pushes from building: after it, ~50 branch pushes
+  in a morning were all canceled in ~7 s and build CPU fell from 476 to 112 minutes a day. What was left
+  was a production build per auto-merged PR (10 in 5.5 hours). Each takes ~12 s but bills a whole minute
+  on 4 vCPUs (Vercel's Elastic build machine already picks its smallest size for this build, so a
+  "Standard" machine would save nothing): about $0.014 a build, $6 - 12 a month at 15 - 30 merges a day,
+  plus a stored production deployment each.
+- **Decision:** Vercel's production branch is `live`. `.github/workflows/deploy-live.yml` (manual only,
+  `workflow_dispatch`, main only) moves `live` to the newest `main` through the API. The gate builds every
+  push to `live` (it may carry many merges, so the last commit's docs-only diff no longer decides
+  anything) and skips `main` like any other branch unless its message holds `[preview]`. Asked "a nightly
+  deploy plus the button, or the button only?", the owner chose the button only.
+- **Consequences:** the live site lags `main` until someone presses Deploy live; agents run it only when
+  the owner asks. Local work, CI and auto-merge are unchanged. `tests/gatecheck.mjs` holds the gate and the
+  workflow's shape (button only, main only). `live` was created at `main` with this PR (the gate then in
+  `main` skipped it), so the owner can switch Vercel's production branch (Settings → Environments → Production →
+  Branch Tracking) at once; the first Deploy live after the merge puts the newest `main` on the site.
+  - Rejected: a nightly schedule (the owner's pick); a fixed "Standard" build machine (no saving: Elastic
+    already bills 4 vCPUs); deploying with the Vercel CLI or a deploy hook (a token to keep, and outside
+    the Git integration the docs rely on).
