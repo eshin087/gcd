@@ -3654,7 +3654,10 @@ async function scenarioTunePace() {
           // 0.3 s, a molten pool's first burn `arm` after its cue)
           if (n === 'combat:flash' && (e?.source === 'dragon' || e?.source === 'world')) flashes.push([game.time, e.tell === TELL.RED || e.tell === TELL.BLACK ? 'D' : 'G', e.attack, game.time + (e.attack === 'molten' ? TUNING.terrain.molten.arm : e.source === 'world' ? 0.3 : TUNING.flashLead)]);
           if (n === 'dragon:windup' && e?.name) picks[e.name] = (picks[e.name] ?? 0) + 1;
+          // (GCD_TPDBG=1: what he did through the longest gap, below)
+          if (process.env.GCD_TPDBG && /dragon:windup|combat:flash|combat:tell/.test(n)) dbgT.push([game.time, `${n.split(':')[1]} ${e?.name ?? e?.attack ?? ''} [${d.mode} ${d.brain.act?.name ?? ''} stops ${d.brain.stats.stops ?? 0} dist ${flatDist(d.position, p.position).toFixed(1)}]`]);
         };
+        const dbgT = [];
         const roam = mulberry32(seed * 31 + ph), goal = { r: 2.5, a: 0, until: -1 };
         const t0 = game.time, s0 = { ...d.brain.stats }, st0 = B.stats.steps;
         for (let i = 0; i < Math.round(SECS / DT); i++) {
@@ -3673,6 +3676,7 @@ async function scenarioTunePace() {
           game.mouseGround.set(d.position.x, 0, d.position.z);
           G.tick(DT);
           if (d.brain.pendingPhase > ph) d.brain.pendingPhase = 0;
+          if (process.env.GCD_TPDBG && i % 30 === 0) dbgT.push([game.time, `· ${d.mode} ${d.brain.act?.name ?? ''} ${d.brain.react?.kind ?? ''} gapT ${(d.brain.gapT ?? 0).toFixed(2)} hero ${p.state} ${flatDist(d.position, p.position).toFixed(1)} m`]);
           const mk = d.mode === 'react' ? `react:${d.brain.react?.kind}` : d.mode === 'act' ? (d.brain.act && d.brain.act.t >= d.brain.act.recoveryStart ? 'recovery' : 'act') : d.mode === 'foot' ? (B.step ? 'step' : flatDist(d.position, p.position) > 5 ? 'foot:far' : 'foot') : d.mode;
           modeT[mk] = (modeT[mk] ?? 0) + game.dt;
         }
@@ -3681,7 +3685,10 @@ async function scenarioTunePace() {
         const T = game.time - t0;
         const ts = [t0, ...flashes.map((f) => f[0]), t0 + T];
         let gapMax = 0;
-        for (let i = 1; i < ts.length; i++) gapMax = Math.max(gapMax, ts[i] - ts[i - 1]);
+        for (let i = 1; i < ts.length; i++) {
+          if (process.env.GCD_TPDBG && ts[i] - ts[i - 1] > gapMax && ts[i] - ts[i - 1] > 4) out(`      GAP P${ph} seed ${seed} ${(ts[i] - ts[i - 1]).toFixed(2)} s at ${(ts[i - 1] - t0).toFixed(1)}: ${dbgT.filter((x) => x[0] > ts[i - 1] - 0.5 && x[0] < ts[i] + 0.1).map((x) => `${(x[0] - t0).toFixed(2)} ${x[1]}`).join(' | ')}`);
+          gapMax = Math.max(gapMax, ts[i] - ts[i - 1]);
+        }
         // (a molten pool laid by a blow of his near another cue is reported (`pools`), not counted: the set's
         // pools are not moved by the fairness guard: an open issue of the terrain handler's, see the report)
         let conflicts = 0, pools = 0;

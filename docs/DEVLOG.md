@@ -200,6 +200,36 @@ near the hem (the hem palette was to be kept); the clasp is one pale letter at 3
 only a saturated colour past its white). The owner named no darkness level: level 2 ("B") is what they played and shipped.
 **Next:** the owner's further changes on top.
 
+## 2026-11-29 — No blows at empty air (ADR-301; `?air=0|a`; branch `claude/enemies-no-empty-air`)
+
+**Owner:** "if they are mid combo and the player is really far, they look stupid ... hitting empty air and looks
+lame" (one of three boss-combat sessions that day; the others: blows that land while short, the motion audit).
+
+- **Measured first:** `tests/integration/whiff.mjs` builds any level from the registry with its real set and boss,
+  and drives five bots: stander, runner, roller, kiter, and edge (a stander at the far edge of the floor). It counts
+  air blows: a melee beat whose active frames all run with the hero more than 1 m past its reach. Against the
+  runner and the roller: the wyrm 11 %, Shen Hui 27 %, the Lord 23 %, Wen Yao 25 %, Lu Wusheng 29 %, Halcyon 31 %,
+  with strings of air blows. The four with ADR-162's pursuit: 0 - 2 %.
+- **Changed:** every boss watches (`brain.PU`), later blows from their first frame, counters and flurries too; a
+  break-off links, chases or rests, and holds the string's time left (at most 1.2 s) for the chase. The wyrm does
+  the same in `ai.js`, with a reach per kind of hit (`pressure.airWatch`). `?air=0` is as before, plus a Lab row.
+- **After:** 0 - 2 % against the runner and the roller, no air string; Lu Wusheng 5 %, the wyrm's Pivot Lash left
+  (COMBAT.md "No blows at empty air"). Pace held: Shen Hui 75.6 / 90.1 / 99.0 cues a minute (76.9 / 92.4 / 100.7),
+  the Lord 75.4 / 84.5 / 91.0 / 102.0 (78.4 / 87.4 / 92.9 / 103.5), the wyrm 31.6 / 59.7 / 74.0 (33.4 / 59.7 / 77.2).
+  The hits the runner and the roller take fall or hold, except the Lord's: 19.3 → 20.7 a minute (+7 %). `npm test`:
+  all 50 tasks pass.
+- **Dead ends:** an immediate re-pick (the roller took 2 - 3 x the hits, and a stutter of dropped moves at the
+  floor's edge); a 3 s hold (7 s silences); the wyrm's 0.1 s chase (twice the hits, long silences); the pick's
+  hysteresis at every range (the False Saint stood 5 s with nothing to pick); the hold for Xin Yi (his two-gun
+  phase lost 4.5 cues a minute).
+- **Films** (before | after at the game camera, labelled): Shen Hui's Chasing Rain, the Lord's Crimson Litany,
+  Wen Yao's Hand to Hand, the wyrm's Storm Flurry, each with the hero blocking the first blow, then rolling away.
+- **The owner's verdict (2026-11-29):** merge it; the wyrm's and Wen Yao's leftovers "are ok to leave as is, as long as
+  its not excessive and long" (the bar holds them under 4 % with no two in a row).
+- **Next / open:** Lu Wusheng's first blows against a hero who bolts at once.
+  Pivot Lash's whip arc (the short-blows session's fence). The stander is knocked out of reach by Shen Hui's and
+  Wen Yao's own blows (now they stop instead of swinging; the blows themselves are the short-blows session's).
+
 ## 2026-11-29 — The reach: no boss blow lands short of the hero (`?reach=a`, ADR-304; the short-blows session)
 
 **Owner:** no boss blow may hit the hero while the drawn weapon / fist / foot / jaws are visibly short of him (one of

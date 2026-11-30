@@ -59,6 +59,7 @@ One hundred and sixty pieces of work since 0.4.0:
   `?fsForms=0` give each back as it shipped. Not done: the
   shield and blade studies (optional in the pack).
 One hundred and sixty-six pieces of work since 0.4.0:
+One hundred and sixty-seven pieces of work since 0.4.0:
 - **A planted guard and a roll that rises with the sword** (2026-11-30, ADR-308; the owner's notes on the move clips,
   and their picks from the films). *Changed:* raising the guard no longer swaps his feet (each walked ~0.6 m in and out
   again); he crouches into it where he stands (`?guardFeet=a`, the default; `b` the rear foot braces back one short
@@ -112,6 +113,15 @@ One hundred and sixty-six pieces of work since 0.4.0:
   sheet's `foldW` / `foldMid`. The costume is 416 triangles lighter and its cloth goes into his body on 1.7 % of the
   test's frames (2.5 % before). Not matched to the sheets: the cloak ends at mid-calf, the mantle has two plain tiers,
   and at the default camera the clasp is one pale letter with no glow around it.
+- **No blows at empty air** (2026-11-29, ADR-301). *Changed:* every boss watches you through each blow's windup.
+  When you roll or run out of his reach mid-combo, the blows he can no longer land are not thrown. He breaks the
+  string off and comes after you with a gap closer or a ranged move of his own, a sprint or a dash, or he resets
+  if you are down. A blow whose flash has shown still lands where it was aimed. Against a hero who runs or rolls
+  away, the share of boss blows at empty air fell from 10 - 31 % to 0 - 2 % (Lu Wusheng 5 %), with no two in a
+  row. His pace is the same or a little lower, and so are the hits a hero who leaves takes (the Lord's a little
+  higher). `?air=0` (the Lab's `air` row) is as
+  before. *Added:* `tests/integration/whiff.mjs`, the meter and its `npm test` bar: every level, under 4 % and no
+  two air blows in a row.
 - **No boss blow lands short of you** (2026-11-29, ADR-304). *Fixed (`?reach=a`, the default in this draft; `?reach=0`
   as before; `?reach=b` also the Cinder Wyrm; the Lab's `reach` row):* a boss's blow no longer hits you while the
   blade, fist, foot or jaws that strike are drawn short of you. The Starless Lord's off-hand and staff blades and the

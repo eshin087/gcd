@@ -78,6 +78,15 @@ export const RELEASES = [
       },
       {
         date: '2026-11-29',
+        title: 'No blows at empty air',
+        notes: [
+          'Bosses no longer swing at empty air: roll or run out of reach mid-combo and the rest of the combo is not thrown.',
+          'Instead they come after you: a dash, a leap or a ranged move of their own, or a sprint. If you are down, they reset.',
+          'A blow whose flash has shown still comes, so what you see is always what lands.',
+        ],
+      },
+      {
+        date: '2026-11-29',
         title: 'No boss blow lands short of you',
         notes: [
           "A boss's blow no longer hits you while the blade, fist, foot or jaws that strike are still short of you: what hits you is drawn on you.",
