@@ -193,7 +193,8 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
     check whether it is still running (and wait for it or stop it) before running it again.
   - Run long test commands in the background and wait for them; do not start another meanwhile.
   - Before you finish, stop every dev server, preview (`preview_stop`) and background process you
-    started. Leave nothing running that no one will read.
+    started. Leave nothing running that no one will read. The one that stays: a local server the owner
+    is testing on ("Showing the owner a change", below), until they have answered.
 - **Keep history.** Every working session ends by:
   1. adding a dated entry to `docs/DEVLOG.md` (what changed, why, what's next, open issues),
   2. updating `CHANGELOG.md` `[Unreleased]` (Added / Changed / Fixed / Removed), and giving each new
@@ -207,8 +208,8 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
 - **Every change goes through a PR — `main` is protected** (no direct pushes, even for admins;
   required check `test-and-build` = `npm test` (four parallel `tests I/4` jobs) + `npm run build` on
   an up-to-date branch, passed at once for a docs-only PR (docs/, *.md, .claude/; ADR-153); linear
-  history, squash/rebase merge, branches auto-delete). Flow: branch → push → `gh pr create` → CI +
-  Vercel preview deployment on the PR → squash-merge → Vercel deploys `main` to production
+  history, squash/rebase merge, branches auto-delete). Flow: branch → push → `gh pr create` → CI
+  (no Vercel preview unless one is called for: "Showing the owner a change", below) → squash-merge → Vercel deploys `main` to production
   (thegcd.vercel.app). Never bypass the protection. The squash commit takes the PR's title and
   description, so write them as the commit message. Every PR auto-merges: `.github/workflows/automerge.yml` sets squash
   auto-merge when a PR is opened (the owner's call, ADR-185), so it merges as soon as `test-and-build` is
@@ -223,11 +224,36 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   `[Unreleased]` to a version heading in the changelog (and the LATEST release in `changelog.js` to
   that version), tag `vX.Y.Z`.
 
-## Vercel preview builds (cost control)
-* Vercel only builds a branch preview when the branch name or the latest commit message contains "motion", "anim", "playtest", or "[preview]". Pushes to main always deploy. All other branch pushes are skipped on purpose to keep Vercel usage under the $20 monthly credit.
-* When the owner asks for a preview, or a change needs a playtest (animation work, anything they want to try in the browser), push an empty commit on that branch: `git commit --allow-empty -m "chore: preview [preview]"`, then push. A preview URL appears a few seconds later.
-* Do not push extra commits just to refresh a preview. Batch changes and push less often. Do not add "[preview]" to ordinary commits.
-* If a branch push shows a skipped or canceled deployment on Vercel, that is expected, not a failure.
+## Showing the owner a change: a local server first, a Vercel preview last (cost control)
+The owner's Vercel plan has a monthly limit and every preview build spends it (the owner's call, 2026-11-29).
+* **Show a change on a local server, not on a preview build.** Serve YOUR checkout on a port of its own, in
+  the background (`PORT=5200 node scripts/serve.mjs` from your worktree; 5173 may be another checkout's
+  server, and `preview_start` `gcd-dev` serves the root checkout), check that the page comes from your
+  folder, and hand over full clickable links, one per variant, every switch spelled out:
+  `http://localhost:5200/?level=ash&guard=ward`. Iterate there. Push the branch once the owner has approved.
+* **The owner's phone, at home:** the same server answers on the PC's address on the home network:
+  `http://<the PC's IPv4>:5200/...` (PowerShell:
+  `(Get-NetIPAddress -AddressFamily IPv4 -InterfaceAlias Ethernet).IPAddress`). Give that link as well when
+  the change is about touch, the phone's layout or the phone's frame rate. For a link another device opens,
+  serve a worktree, never the root checkout: the server shows its whole folder to the network, and the
+  root holds `.env.local` and `.git`.
+* **A Vercel preview only when** the owner asks for one, or a check on the phone matters and the home link
+  cannot do it (the owner is away from home, or the link does not load on the phone). Say why in one line
+  before you push it.
+* A server the owner has a link to stays up until they have answered; stop it then. The server itself costs
+  the PC nothing (an idle `node`, about 50 MB). A page that is drawing the game costs GPU: close your own
+  preview tab (`preview_stop`) as soon as you have your proof, and run one capture (headless Edge, `ffmpeg`,
+  `npm run perf`) at a time.
+* How a preview gets built: Vercel builds a branch only when the branch name or the latest commit message
+  contains "motion", "anim", "playtest", or "[preview]". Pushes to main always deploy. Every other branch
+  push is skipped on purpose.
+  - **Keep those words out of branch names.** A branch named `...-anim` or `...-playtest` builds a preview
+    on EVERY push (30 of the 40 previews built on 2026-11-29 came from the branch's name). Name it for the
+    thing (`player/hero-run-arms`).
+  - When a preview is called for (the rule above), push one commit whose message ends with `[preview]`,
+    and make it a code commit: `vercel.json` ignores a commit that only touches docs / tests, an empty one
+    too. Do not add "[preview]" to ordinary commits, and do not push again just to refresh a preview.
+  - A skipped or canceled deployment on a branch push is expected, not a failure.
 
 ## Layout
 ```

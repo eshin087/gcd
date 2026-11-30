@@ -5,6 +5,20 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
+## 2026-11-29 — Changes are shown on a local server; a Vercel preview is the exception (`docs/local-first-testing`)
+
+**Owner:** the Vercel plan is near its monthly limit "due to all the deployments": agents should spin a change up
+locally, and preview only when a check on the phone really matters. **Changed:** `CLAUDE.md`'s "Vercel preview
+builds" section is now "Showing the owner a change": a local server per checkout on its own port with full links, the
+PC's home-network address for the phone, a preview only when the owner asks or the home link cannot do it, and the
+trigger words kept out of branch names. `GEMINI.md` points at it. **Measured:** of the last 100 deployments (about a
+day, two projects), 40 were built previews of this game, 30 of them because the branch's NAME held "anim" or
+"playtest" (every push builds). A dev server is an idle `node` of about 50 MB; what costs the PC is a page drawing
+the game, a capture, or a test run. **Open:** `scripts/serve.mjs` listens on every network interface and serves its
+whole folder, so a server run from the root checkout answers the home network for `.env.local` and `.git/config`
+(checked: both 200). The rule keeps other devices on worktree servers; the fix is to listen on this PC only unless
+asked, and to refuse those paths (the owner's call, not in this PR).
+
 ## 2026-11-29 — The boss motion audit: every boss measured, five shared repairs (ADR-302)
 
 **Owner:** "audit all the bosses moves, animation, attacks, spells, etc to make sure they look realistic look good. i
@@ -34,6 +48,7 @@ owl's neck anywhere, and a ratchet per boss and measure (`tests/bossmotion-basel
 pose fixes the shared repairs cannot make (Anselm's back elbow through his ribs, Bai Wuji's axe heel past his hip,
 the remaining elbows ahead, dead-stop clip ends); moves that need their set piece or a returned shot were not played
 here (Halcyon's tower and curb moves, some of Bai Wuji's, Xin Yi's counters); the wyrm stays on its own audit.
+
 
 ## 2026-11-29 — COMBAT, STYLE and ARCHITECTURE sorted by rule kind; 26 stale lines corrected (ADR-303; `docs/rule-kinds`)
 
