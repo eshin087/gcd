@@ -212,7 +212,9 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
   - [ ] Coat-crossing frames near the hilt; the torn strips and streamers vs the blade; the block's
         free hand on the flat
   - [ ] A real tail thrust for the tail lash (a tail-raise control in the rig)
-  - [ ] Widen the wing buffet's band; later string hits whiff a hero who stands still
+  - [ ] Widen the wing buffet's band
+  - [x] Later string hits whiff a hero who stands still or leaves: no boss throws a blow at a hero out of
+        its reach, the wyrm included (ADR-301, `?air=`); left: Pivot Lash's whip arc after its pivot
   - [ ] A readable overhead claw at the game camera; a stronger deflect knock-back
   - [x] A red windup glow for the meteor cast (Armageddon's rear-up glows red, ADR-053)
   - [ ] Teach the probe bot to heal (its death rates are pessimistic)

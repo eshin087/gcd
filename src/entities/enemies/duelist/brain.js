@@ -8,6 +8,28 @@ import { ATTACK_SOUND, beatSound } from './attackSound.js';
 import { answerOf, DODGE, prepareChoose, directWeight, booked, linkFor, linkUsable } from './director.js';
 import { newPin, pinAt, pinStep } from '../../../combat/contact.js';
 import { strikeGapFloor } from './strikeGap.js';
+import { airOn } from '../../../combat/air.js';
+
+/**
+ * THE AIR WATCH (ADR-301, `?air=a`, the default; combat/air.js): no blow at a hero plainly out of reach.
+ * Every boss keeps a pursuit (`brain.PU`): AIR_PURSUE under his own `pressure.pursue`, under his
+ * `pressure.airWatch` (the same fields, live only with the watch on). Over THE PURSUIT below it:
+ *   - every blow of a string is watched, the later ones from the first frame of their windup (`after`
+ *     waits on the first blow only: the pick has just read the hero), up to the glint (a glint is always a
+ *     blow): a counter (the riposte, the strike-back), a flurry's blows and a flurry that flits included
+ *     (a flit's reach is wherever the hero is until he has flitted);
+ *   - what he does then (_airBreak): a `far` / `away` link of the move; else with the hero running from
+ *     him (`away`) footwork after `gap` s (his sprint, his dash, his blink, a gap closer of the pick); else
+ *     (the hero knocked or thrown out of reach, or standing past it) the breather of a move's end: he
+ *     resets, he does not rush a hero who is down. A flurry broken off is a flurry the hero left (it fails).
+ *   - once a blow of the move was thrown, the time the string would still have taken (x `keep`, at most
+ *     `keepMax` s) is spent on that footwork, not on another move: he chases, he does not attack much
+ *     sooner than the string would have let him (no busier fight); a move dropped before its first glint
+ *     keeps nothing (he only changed his mind);
+ *   - against a hero past the circle he keeps to, the pick (director.js reaches) wants `hyst` m more room
+ *     than the watch: a hero just past his bound once made him start and drop every move he had in turn.
+ */
+export const AIR_PURSUE = Object.freeze({ margin: 0.5, after: 0.06, gap: 0.06, closeK: 1, dashK: 1, away: 1.2, leapLead: 0, blinkLead: 0, blinkKeep: 0.6, miss: 0, lead: 0.6, habit: 0, habitMax: 3, habitDecay: 0.1, hyst: 0.6, keep: 1, keepMax: 1.2 });
 
 // ---------------------------------------------------------------------------------------------------
 // THE SECOND PASS: the director, the links, the cue ledger and the fairness guard. The API other
@@ -221,6 +243,21 @@ export class DuelBrain {
     return this.T.pressure ?? null;
   }
 
+  /** The pursuit he keeps now (the reach watch, the chase, the pick's forecast), or null. `?air=0`: the
+   *  kit's `pressure.pursue` as before (none: no watch). `?air=a` (ADR-301): AIR_PURSUE, then the kit's
+   *  `pressure.pursue`, then its `pressure.airWatch` over it: every boss watches. */
+  get PU() {
+    const P = this.T.pressure;
+    if (!airOn()) return P?.pursue ?? null;
+    const a = P?.pursue ?? null, b = P?.airWatch ?? null;
+    if (!this._pu || this._puA !== a || this._puB !== b) {
+      this._puA = a;
+      this._puB = b;
+      this._pu = Object.freeze({ ...AIR_PURSUE, ...(a ?? {}), ...(b ?? {}) });
+    }
+    return this._pu;
+  }
+
   reset() {
     this.clock = 0;
     this.chainN = 0; // moves in a row with no footwork between (links and the flow)
@@ -339,7 +376,7 @@ export class DuelBrain {
       this._glaiveTurn();
     }
     if (this.raiseT > 0) this.raiseT -= dt;
-    if (this.runner > 0) this.runner = Math.max(0, this.runner - dt * (this.P?.pursue?.habitDecay ?? 0.1));
+    if (this.runner > 0) this.runner = Math.max(0, this.runner - dt * (this.PU?.habitDecay ?? 0.1));
     if (this.backCool > 0) this.backCool -= dt;
     if (this.sideCool > 0) this.sideCool -= dt;
     for (const k in this.cooldowns) if (this.cooldowns[k] > 0) this.cooldowns[k] -= dt;
@@ -1257,9 +1294,15 @@ export class DuelBrain {
     }
     // a string's next hit: if the hero is gone out of its reach (it can step in `close` m, dash its
     // `dash.max`), the string stops there and he gives chase instead of cutting at air
-    if (cur && !cur.checked && cur.hit > 0 && t >= cur.start && s && this.aiEnabled) {
+    if (cur && !cur.checked && cur.hit > 0 && t >= cur.start && s && this.aiEnabled && !(airOn() && cur.def.flit)) {
       cur.checked = true;
       if (s.dist > this._reach(cur) + 0.5) {
+        // (?air=a: the air watch's break-off; a blow that flits is read by the watch once he has flitted)
+        if (airOn() && this.PU) {
+          this.stats.stops++;
+          this._airBreak(a, cur, s, this.PU);
+          return;
+        }
         // (with a pressure block: a `far` / `away` link of the string is his pursuit)
         if (this.P && this._linkNow(a, s, true)) return;
         this._toFoot(0);
@@ -1267,11 +1310,16 @@ export class DuelBrain {
       }
     }
     // (pressure.pursue: the reach watch, through the windup up to the glint; see the header)
-    if (cur && s && this.P?.pursue && this.aiEnabled && this._outOfReach(a, cur, t, s)) {
+    const PU = this.PU;
+    if (cur && s && PU && this.aiEnabled && this._outOfReach(a, cur, t, s)) {
       this.stats.stops++;
-      this.runner = Math.min(this.P.pursue.habitMax ?? 3, this.runner + 1);
+      this.runner = Math.min(PU.habitMax ?? 3, this.runner + 1);
+      if (airOn()) {
+        this._airBreak(a, cur, s, PU);
+        return;
+      }
       if (this._linkNow(a, s, true)) return;
-      this._toFoot(this.P.pursue.gap ?? 0);
+      this._toFoot(PU.gap ?? 0);
       return;
     }
     if (cur) this._motion(cur, t, dt, s);
@@ -1454,6 +1502,26 @@ export class DuelBrain {
     return true;
   }
 
+  /**
+   * `?air=a` (ADR-301): blow `b` of move `a` could no longer reach the hero, so it is not thrown (no glint,
+   * no hit: as an unthrown feint) and he does something with it: a `far` / `away` link of the move; else,
+   * the hero running from him (or rolling), footwork after the pursuit's `gap` (his sprint, a dash, a gap
+   * closer of the next pick); else (knocked or thrown out of reach, or standing past it) a move's breather.
+   * A flurry broken off is one the hero left: it fails (duelist.onStreakBlow).
+   */
+  _airBreak(a, b, s, PU) {
+    const d = this.d;
+    if (a.streak) d.onStreakBlow(a, b, null, false);
+    if (this.act !== a) return;
+    if (this.P && this._linkNow(a, s, true)) return;
+    const running = this.forecast(s) > (PU.away ?? 1.2) || d.game.player?.state === 'roll';
+    // (a move that threw nothing yet has no string time to spend: he only changed his mind)
+    const thrown = a.beats.some((x) => !x.feint && x.flashed);
+    const keep = thrown ? Math.min(Math.max(0, a.end - a.t) * (PU.keep ?? 0), PU.keepMax ?? 1.2) : 0;
+    this.stats.airBreaks = (this.stats.airBreaks ?? 0) + 1;
+    this._toFoot(Math.max(running ? PU.gap ?? 0 : this._gap(this.T.idleGap), keep));
+  }
+
   /** A link out of a string the hero left (its pursuit: `far` / `away` links only), now. */
   _linkNow(a, s, pursuit) {
     if (!this._mayFlow(s) || this.chainN + 1 >= perPhase(this.P.chainDepth ?? 99, this.d.phase)) return false;
@@ -1481,7 +1549,7 @@ export class DuelBrain {
     if (b.close > 0 && L && u >= 0.15 && t < tc && !this.leap && !(D.blink?.sign && !b._blinked)) {
       const gap = L.dist - this._ideal(D.zone);
       // (pressure.pursue: a hero backing away is chased with closeK x the step-in)
-      const budget = b.close * (this._chasing(s) ? perPhase(this.P.pursue.closeK ?? 1, d.phase) : 1) - (b.closed ?? 0);
+      const budget = b.close * (this._chasing(s) ? perPhase(this.PU.closeK ?? 1, d.phase) : 1) - (b.closed ?? 0);
       if (gap > 0.02 && budget > 0) {
         const step = Math.min(Math.min(gap / Math.max(tc - t, dt), this.T.close.speed) * dt, budget, gap);
         b.closed = (b.closed ?? 0) + step;
@@ -1504,7 +1572,7 @@ export class DuelBrain {
         const l = Math.hypot(ax, az) || 1;
         if (s) d.yaw = Math.atan2(ax, az);
         // (pressure.pursue: a hero backing away: the length cap x dashK)
-        const cap = D.dash.max * (this._chasing(s) ? perPhase(this.P.pursue.dashK ?? 1, d.phase) : 1);
+        const cap = D.dash.max * (this._chasing(s) ? perPhase(this.PU.dashK ?? 1, d.phase) : 1);
         b._dash = { x: d.position.x, z: d.position.z, dx: ax / l, dz: az / l, len: clamp(dist - (D.dash.stop >= 0 ? Math.max(D.dash.stop, strikeGapFloor(d, D.zone)) : D.dash.stop), 0, cap), done: 0 }; // (?strikeGap: not a dash through him)
       }
       const k = ease(clamp((u - D.dash.from) / Math.max(1e-4, D.dash.to - D.dash.from), 0, 1));
@@ -1541,7 +1609,7 @@ export class DuelBrain {
 
   /** Is he chasing a hero who backs away (faster than pressure.pursue.away m/s)? */
   _chasing(s) {
-    const PU = this.P?.pursue;
+    const PU = this.PU;
     return !!PU && !!s && this.forecast(s) > (PU.away ?? 1.2);
   }
 
@@ -1553,7 +1621,7 @@ export class DuelBrain {
     if (D.leap || (D.release && !b.cut) || D.cast) return Infinity;
     // (a blink: wherever the hero is until he has gone; from where he arrives, the blow's own reach)
     if (D.blink ? !b._blinked : !Number.isFinite(this._reach(b))) return Infinity;
-    const z = D.zone, pr = this.d.game.player?.radius ?? 0.45, PU = this.P?.pursue ?? {};
+    const z = D.zone, pr = this.d.game.player?.radius ?? 0.45, PU = this.PU ?? {};
     const chase = this._chasing(s), left = Math.max(0, b.impact - t), ph = this.d.phase;
     const close = Math.min(Math.max(0, (b.close ?? 0) * (chase ? perPhase(PU.closeK ?? 1, ph) : 1) - (b.closed ?? 0)), this.T.close.speed * left);
     let dash = 0;
@@ -1564,10 +1632,14 @@ export class DuelBrain {
   /** The reach watch (pressure.pursue): beat b of move a, before its glint, with the hero led to its
    *  impact beyond what it can still reach by `margin` m. */
   _outOfReach(a, b, t, s) {
-    const PU = this.P.pursue, D = b.def;
-    if (b.feint || b.flashed || D.stance || D.draw || a.def.transition || a.def.counter || a.streak) return false;
-    if (t < b.start + (PU.after ?? 0.06) || t >= b.flash) return false;
+    const PU = this.PU, D = b.def, air = airOn();
+    if (b.feint || b.flashed || D.stance || D.draw || a.def.transition) return false;
+    // (?air=0: never a counter or a flurry; their later blows were never watched before the glint)
+    if (!air && (a.def.counter || a.streak)) return false;
+    if (t < b.start + (air && b.hit > 0 ? 0 : PU.after ?? 0.06) || t >= b.flash) return false;
     if (!D.zone || D.release || D.cast || D.selfHit) return false;
+    // (a flurry's blow that flits: wherever the hero is, until he has flitted)
+    if (air && D.flit && !b._flit) return false;
     const L = this._lead(s, b.impact - t), d = this.d, z = D.zone, m = PU.margin ?? 0.5;
     // (he keeps to his bound: a hero led past it by more than the zone's own reach is out of reach of
     // any step, dash, blink or leap of his)
@@ -1587,7 +1659,7 @@ export class DuelBrain {
     const J = this.leap;
     if (s && u < L.lock) {
       // the landing spot follows the hero, inside his bound (pressure.pursue.leapLead: where he is going)
-      const B = d.bound, ll = this.P?.pursue?.leapLead ?? 0, k = ll > 0 ? Math.min(ll, Math.max(0, b.impact - (this.act?.t ?? b.impact))) : 0;
+      const B = d.bound, ll = this.PU?.leapLead ?? 0, k = ll > 0 ? Math.min(ll, Math.max(0, b.impact - (this.act?.t ?? b.impact))) : 0;
       let tx = s.p.x + s.vx * k, tz = s.p.z + s.vz * k;
       const r = Math.hypot(tx, tz);
       if (r > B) {

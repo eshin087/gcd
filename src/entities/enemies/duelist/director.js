@@ -117,7 +117,7 @@ export function prepareChoose(br, dist) {
   br.forceCat = null;
   // (pressure.pursue: the hero's speed away from him and how far past his bound he stands, read once a
   // pick: the forecast below)
-  if (P.pursue) {
+  if (br.PU) {
     const s = br._sense();
     br._away = br.forecast(s);
     br._beyond = s ? Math.hypot(s.p.x, s.p.z) - (d.bound ?? Infinity) : 0;
@@ -176,10 +176,11 @@ export function directWeight(br, name, def, w, dist) {
     if (abs > after) w *= (P.floorBoost ?? 1) * Math.min(3, abs / after);
   }
   if (br.forceCat && cat !== br.forceCat) w *= 0.02;
-  if (P.pursue) {
-    if (!reaches(br, def, dist, br._away ?? 0, br._beyond ?? 0)) w *= P.pursue.miss ?? 1;
+  const PU = br.PU;
+  if (PU) {
+    if (!reaches(br, def, dist, br._away ?? 0, br._beyond ?? 0)) w *= PU.miss ?? 1;
     // (a hero who has been running from his blows: the moves that reach wherever he goes weigh more)
-    else if (br.runner > 0 && P.pursue.habit > 0 && longReach(br, def)) w *= 1 + P.pursue.habit * br.runner;
+    else if (br.runner > 0 && PU.habit > 0 && longReach(br, def)) w *= 1 + PU.habit * br.runner;
   }
   if (P.farDist > 0 && dist > P.farDist && (cat === 'closer' || def.gapCloser)) w *= P.closerBoost ?? 1;
   const L = br.ledger;
@@ -223,14 +224,16 @@ function firstBlow(br, def, ph) {
  * (TUNING.close.first) and its dash (x closeK / dashK when he is backing away). True without a pursuit.
  */
 export function reaches(br, def, dist, away, beyond = 0) {
-  const PU = br.P?.pursue;
+  const PU = br.PU;
   if (!PU) return true;
   const { b, at } = firstBlow(br, def, br.d.phase);
   if (!b || b.release || b.cast || b.selfHit || !b.zone) return true;
   const z = b.zone, pr = br.d.game.player?.radius ?? 0.45, m = PU.margin ?? 0.5, run = Math.max(0, away) * Math.min(at, PU.lead ?? 0.6);
   const own = z.r + Math.max(0, z.fwd || 0) + pr;
-  // (past his bound by more than the blow's own reach: no step, dash, blink or leap gets there)
-  if (beyond + run > own + m) return false;
+  // (past his bound by more than the blow's own reach: no step, dash, blink or leap gets there; `hyst`, ?air=a:
+  // the pick wants that much more room there than the watch, or a hero just past his bound has him start and
+  // drop every move he has in turn)
+  if (beyond + run > own + m - (PU.hyst ?? 0)) return false;
   if (b.blink || b.leap || !(away > 0)) return true;
   const chase = away > (PU.away ?? 1.2), ph = br.d.phase;
   const close = (b.close ?? (b.dash ? 0 : br.T.close?.first ?? 0)) * (chase ? perPhase(PU.closeK ?? 1, ph) : 1);
@@ -325,7 +328,7 @@ export function linkUsable(br, L, s) {
   if (d.weigh && !(d.weigh(L.to, def, 1, s.dist) > 0)) return false;
   // (pressure.pursue: no link into a move whose first blow could not reach where the hero is going)
   const P = br.P;
-  if (P?.pursue && !reaches(br, def, s.dist, br.forecast(s), Math.hypot(s.p.x, s.p.z) - (d.bound ?? Infinity))) return false;
+  if (br.PU && !reaches(br, def, s.dist, br.forecast(s), Math.hypot(s.p.x, s.p.z) - (d.bound ?? Infinity))) return false;
   // (the mixed-answers rule: no link into a move asking a guard while a dodge is due, or the other
   // way round; the pick only damps such a move, a link is not taken)
   if ((P?.mixed ?? 1) < 1) {

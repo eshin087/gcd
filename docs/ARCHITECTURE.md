@@ -1997,6 +1997,13 @@ move needs to know:
   `action.answered`) never links: the pause is `pressure.openingGap` (the old idle gap: [1.0 – 1.7,
   0.7 – 1.2, 0.35 – 0.7] s). Otherwise the pause is `TUNING.idleGap` ([0.25 – 0.5, 0.25 – 0.5, 0.05
   – 0.25] s). `brain.queued` is also how a P3 Cinder burst runs into an Ember torrent.
+- **The air watch** (ADR-301, `?air=a`, the default; `pressure.airWatch`): `Brain._airWatch(a)`, run in
+  `_tick` before the beats: a MELEE attack's hit in its windup (a string's later hits from the first
+  frame, its first and a single bite / swipe from `after` s; never once its flash is due) with the hero
+  led `lead` s (at most to the impact) farther from the root than `reach[kind] + margin` (m; `single`
+  names a single blow's kind, `fallback` the rest) is not thrown: `stopAction(true)` (its announced cues
+  leave the ledger, no link), `queued` cleared, the chain reset, and `idleTimer` = `chase` s with the
+  hero running away (> `away` m/s) or rolling, else a breather of `idleGap`. `stats.airStops` counts them.
 - **The fairness guard** (`pressure.guard`: `sep` 0.3, `margin` 0.05, `maxHold` 0.5, `safeMin` 6,
   `horizon` 1.4, `roll` 4.2). The brain subscribes to `combat:tell` and `combat:flash` (sources
   'dragon' and 'world') and keeps a ring of 32 upcoming impacts with the answer each asks for (the
@@ -5478,6 +5485,19 @@ data and a subclass with a few hooks.
   (per phase); a leap lands `leapLead` s and an actor's blink `blinkLead` s ahead of where the hero is
   going (`blinkKeep`: never in front of him); director.js weighs a move whose first blow cannot reach
   where the hero will be x `miss`. Not a counter, a flurry, a stance, a draw or a transformation.
+  **The air watch** (ADR-301; `combat/air.js`, `?air=0|a`, `a` the default, the Lab's `air` row, read
+  live): every boss keeps a pursuit, `brain.PU` (a getter: `?air=0` → the kit's `pressure.pursue` or
+  null, as before; `a` → `AIR_PURSUE` (brain.js, exported) under `pressure.pursue` under
+  `pressure.airWatch`, a frozen merge cached per block; director.js `reaches` / `prepareChoose` /
+  `directWeight` / `linkUsable` read `br.PU` too). With the watch on the reach watch covers a counter and
+  a flurry's blows (one that flits: once he has flitted), opens at the first frame of a string's later
+  blows (`after` waits on the first only), and a break-off goes through `brain._airBreak(a, b, s, PU)`:
+  a flurry fails (`d.onStreakBlow(a, b, null, false)`), then a `far` / `away` link, else footwork for
+  max(`gap` with the hero running away or rolling, else a breather of `idleGap`; the string's time left
+  x `keep`, at most `keepMax` s, once a blow of the move was thrown). Against a hero past the circle he keeps
+  to, the pick's forecast wants `hyst` m more room than the watch. `stats.stops` counts every break-off,
+  `stats.airBreaks` those that went to footwork. Xin Yi's `airWatch` keeps no hold (`keep: 0`). A subclass that
+  overrides `_outOfReach` / `_reach` (FsBrain, the ascendant's, Halcyon's ...) is read through them.
 - `realise.js`: `makeRealise({ TUNING, MOVES, compileClip, completeBeat, keysOf, recoveryKeysOf })` → `realise(name, phase, rnd, opts)` (`opts.count`:
   a `streak` move, his flurry, plays that many beats); `perPhase`. `keysOf(beat)` (optional; ADR-225, ADR-226) gives the pose keys a beat plays this time (null: `beat.keys`): a beat's `motionKeys` (its held
   tell pose, `duelist/tellPose.js` `tellKeys` / `motionize`: Shen Hui and Varr Nihil, `?ashMotion` / `?lordMotion`, on by

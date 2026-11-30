@@ -200,6 +200,20 @@ export const TUNING = {
     seek: { dist: [0, -3], ang: [-1, 0, 1.3, 2.2], max: [1.0, 0.9, 0.8], back: 0.6, every: 9 },
     approach: [12, 11, 10],
     lead: 0.6,
+    // THE AIR WATCH (ADR-301, `?air=a`; ai.js _airWatch): through each hit's windup of a melee string (its later
+    // hits from the first frame; the first from `after` s), up to its glint, the hero led `lead` s (at most to
+    // the impact) is set against how far from its root that kind of hit has ever met him (`reach`, m: the most
+    // measured over seeded fights, whiff.mjs GCD_WREACH, 2026-11-29) + `margin`; beyond it the hit is not
+    // thrown, the string ends there (its announced cues leave the ledger) and it does something with it: a
+    // hero running away is chased (the next pick in `chase` s: a charge, a pounce, a leap, fire), else the
+    // breather of a move's end (`idleGap`); once a hit of it was thrown, the string's time left (x `keep`, at
+    // most `keepMax` s) passes first, the wyrm turning and walking at him: not a busier fight.
+    airWatch: {
+      after: 0.1, lead: 0.5, margin: 0.6, chase: 0.1, away: 1.5, keep: 1, keepMax: 1.2,
+      reach: { claw: 10.6, overhead: 13, bite: 12.2, rearBite: 12.2, lungeBite: 12.2, wing: 15.5, wingSweep: 15.5, wingSlam: 13, tailJab: 11.5, tailSweep: 13.8, tailWhip: 15.5, tailSlam: 15.8, hop: 12.7, stomp: 12.7, fireSnap: 14, emberRake: 11 },
+      fallback: 12,
+      single: { bite: 'bite', swipe: 'claw' }, // (the single melee blows: the kind whose reach they have)
+    },
     strafe: [1.2, 1.5, 1.7], // (tuning: [2.2, 2.8, 3.2] m/s: a crab's scramble, three feet up at once)
     // AMBIENT FIRE (from phase 2): cinders shaken from its wings and spat from its jaws, falling near
     // the hero while it fights: self-announcing small blasts (their ground heats, red flash, roll).

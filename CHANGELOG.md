@@ -4,7 +4,16 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change).
 
 ## [Unreleased]
-One hundred and sixty-two pieces of work since 0.4.0:
+One hundred and sixty-three pieces of work since 0.4.0:
+- **No blows at empty air** (2026-11-29, ADR-301). *Changed:* every boss watches you through each blow's windup.
+  When you roll or run out of his reach mid-combo, the blows he can no longer land are not thrown. He breaks the
+  string off and comes after you with a gap closer or a ranged move of his own, a sprint or a dash, or he resets
+  if you are down. A blow whose flash has shown still lands where it was aimed. Against a hero who runs or rolls
+  away, the share of boss blows at empty air fell from 10 - 31 % to 0 - 2 % (Lu Wusheng 5 %), with no two in a
+  row. His pace is the same or a little lower, and so are the hits a hero who leaves takes (the Lord's a little
+  higher). `?air=0` (the Lab's `air` row) is as
+  before. *Added:* `tests/integration/whiff.mjs`, the meter and its `npm test` bar: every level, under 4 % and no
+  two air blows in a row.
 - **No boss blow lands short of you** (2026-11-29, ADR-304). *Fixed (`?reach=a`, the default in this draft; `?reach=0`
   as before; `?reach=b` also the Cinder Wyrm; the Lab's `reach` row):* a boss's blow no longer hits you while the
   blade, fist, foot or jaws that strike are drawn short of you. The Starless Lord's off-hand and staff blades and the

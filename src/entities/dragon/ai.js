@@ -7,6 +7,7 @@ import { TERRAIN_ATTACKS } from './tuningTerrain.js';
 import { resetPose } from './rig/anim.js';
 import { POSTURE, TELL, TELL_STYLE } from '../../combat/rules.js';
 import { clamp, damp, angleDiff, lerp, smoothstep } from '../../core/math.js';
+import { airOn } from '../../combat/air.js';
 
 // Boss brain: owns the action runner (attacks + scripted sequences, tell beats) and the combat
 // decision loop. Acts only while game.state === 'boss' and the AI is enabled; otherwise idles /
@@ -966,6 +967,7 @@ export class Brain {
       if (this.action !== a) return;
     }
     a.k = clamp(a.t / a.dur, 0, 1);
+    if (this._airWatch(a)) return;
     this._beats(a);
     this._warnZone(a, dt);
     this._charge(a, dt);
@@ -992,6 +994,53 @@ export class Brain {
     if (this._clashT + sep - at > GUARD.maxHold - (b.held ?? 0)) return false;
     if (!b.held) this.stats.holds++;
     b.held = (b.held ?? 0) + dt;
+    return true;
+  }
+
+  /**
+   * THE AIR WATCH (ADR-301, `?air=a`; TUNING.pressure.airWatch): a melee string's hit in its windup, before
+   * its glint, with the hero led out of what that kind of hit has ever reached: it is not thrown. The string
+   * ends there (stopAction(true): its announced cues leave the ledger, no link) and the wyrm chases a hero
+   * running away (its next pick in `chase` s) or takes a move's breather; once a hit was thrown, at least the
+   * string's time left (x `keep`, at most `keepMax` s) goes by before its next pick. True if it stopped.
+   */
+  _airWatch(a) {
+    const W = PR.airWatch;
+    if (!W || !airOn() || !this.aiEnabled || !MELEE.has(a.name) || !a.phase.startsWith('windup')) return false;
+    // (a string: the hit whose windup this is; a single blow, the bite or the swipe: its one beat)
+    const h = a.def.string ? a.list[a.i]?.[2] : null;
+    if (a.def.string && !h) return false;
+    let b = null;
+    if (h) {
+      for (const x of a.beats) if (x.hit === h.idx) b = x;
+    } else b = a.beats[0] ?? null;
+    if (!b || b.flashed) return false;
+    const idx = h ? h.idx : 0, kind = h ? h.spec.kind : W.single?.[a.name];
+    if (!kind) return false;
+    const imp = b.at + b.impactIn;
+    // (a glint is always a blow: never once its cue is due; the first hit: the pick has just read him)
+    if (a.T >= imp - TUNING.flashLead - 1e-6 || (idx === 0 && a.T < b.at + (W.after ?? 0.1))) return false;
+    const d = this.d, s = d.sense, k = clamp(imp - a.T, 0, W.lead ?? 0.5);
+    const dx = s.pos.x + s.vel.x * k - d.position.x, dz = s.pos.z + s.vel.z * k - d.position.z;
+    const dist = Math.hypot(dx, dz);
+    if (!(dist > (W.reach?.[kind] ?? W.fallback ?? 12) + (W.margin ?? 0.6))) return false;
+    const away = (s.vel.x * dx + s.vel.z * dz) / (dist || 1);
+    const running = away > (W.away ?? 1.5) || d.game?.player?.state === 'roll';
+    // (once a hit of the string was thrown, the time the string would still have taken, at most `keepMax` s,
+    // goes to closing in, not to another move: no busier fight; a string dropped before its first glint keeps
+    // nothing)
+    let left = 0;
+    for (let i = a.i; i < a.list.length; i++) left += a.list[i][1];
+    left -= a.t;
+    const thrown = a.beats.some((x) => x.flashed);
+    const keep = thrown ? clamp(left * (W.keep ?? 1), 0, W.keepMax ?? 1.2) : 0;
+    this.stats.airStops = (this.stats.airStops ?? 0) + 1;
+    this.queued = null;
+    this.chain = 0;
+    this.stopAction(true);
+    const g = perPhase(TUNING.idleGap, d.phase);
+    this.idleTimer = Math.max(running ? W.chase ?? 0.1 : rand(g[0], g[1]), keep);
+    this.strafeSide = Math.random() < 0.5 ? -1 : 1;
     return true;
   }
 

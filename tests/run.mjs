@@ -133,6 +133,8 @@ const TASKS = [
   // the reach bar (ADR-304): every boss's blows on the hero, drawn where they land; each suite's `reachbar` on its own
   ...[['duel', 40], ['lord', 45], ['asc', 30], ['fox', 20], ['sheath', 20], ['woke', 35], ['city', 15], ['veil', 25], ['saint', 45]].map(([s, est]) => [`${s} reach`, [`tests/integration/${s}.mjs`, '.', 'reachbar'], {}, est]),
   ['integ reach', [INTEG, '.', 'wyrmreachbar'], {}, 40],
+  // the air meter's bar (ADR-301): every level of the registry, a process each, against the runner and the roller
+  ['whiff', ['tests/integration/whiff.mjs', '.', 'all', 'bar'], {}, 200],
 ];
 // Run on their own once the tasks above are done, one at a time: checks that read wall-clock time.
 // world's `budget` times 3600 frames of the forest's destruction and reads the 99.9th percentile (the
