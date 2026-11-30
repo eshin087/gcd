@@ -87,6 +87,14 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [x] The slam's impact: rings of steel letters, no big 'A' crystals
 - [x] Costume 11: boots to mid-shin, the fist2 glove with a dark wrist, head 1.0 and a slimmer hood
 - [ ] The owner's pick among the glove switches after play
+
+## M1.107 — Costume 11's cloth as shaded surfaces (2026-11-29, `player/ref11-fitted-mantle`, ADR-309)
+- [x] The cloth lit on every side, a ridge and a valley per fold, its lines down to its letters' tone (`shade`, `parts`)
+- [x] A compact hood with a forward brim and gathered folds; the mantle and cowl close to his back (`?fit=old`)
+- [x] Loose sleeves and trousers in diagonal, angular folds; the cloak in a few broad folds, flaring from the hips
+- [x] The cloth from grey toward black (`?dark=0..3`, 2 shipped)
+- [x] One diamond clasp on the centre of the chest where the mantle's edges meet, a clean chest, charcoal sleeves (`?front=0`)
+- [ ] Against the reference: the cloak to the ankle (the roll's grass bound), a third ruffled mantle tier, a glow round the clasp
 ## M1.5 — Look pass from the v0.2 review
 - [x] Calm, world-anchored v0.1-style grass (no swimming ground)
 - [x] Crisp surface-glyph hero and wyrm; moonlit outline on the hero
