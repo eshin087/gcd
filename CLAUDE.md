@@ -208,6 +208,20 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   - Before you finish, stop every dev server, preview (`preview_stop`) and background process you
     started. Leave nothing running that no one will read. The one that stays: a local server the owner
     is testing on ("Showing the owner a change", below), until they have answered.
+  - Keep the E drive clear. Nothing cleans session scratch (`E:\Vibe Coding\.claude-temp`) on its own,
+    and the owner wants no scheduled cleanup task: agents tidy up when it makes sense. (On 2026-11-29
+    it held 269 GB, almost all PNG frames left behind by capture rigs.)
+    - When a clip, sheet or screenshot is made, delete the frames and scratch copies it came from. Keep
+      only what the owner still needs, in the project if it must last.
+    - When a worktree's work is done (its PR merged or closed), remove it with `git worktree remove`.
+      The branch stays.
+    - When the scratch folder has grown to tens of GB, delete other sessions' folders whose newest file
+      is days old, never one written in the last day.
+      `E:\Vibe Coding\Claude Code\Custom Scripts\clean-claude-temp.ps1 -Days 3` does this (run it with
+      `-DryRun` first).
+    - Before deleting any scratch or worktree folder recursively, unlink its junctions
+      (`[IO.Directory]::Delete(path, $false)` on each). Scratch checkouts link `node_modules` to the
+      real checkouts, and following that link empties them.
 - **"Archive this chat" means: clean up, then archive** (the owner's call, 2026-11-30). When the owner
   says it, in any words, do all of this without being asked for each part, then report in a few lines
   what you removed, what you kept and why:
