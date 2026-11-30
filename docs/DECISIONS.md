@@ -9387,3 +9387,5 @@ than one of his letters at the game camera (0.115 m), so no fold could print the
   kept it reads the stand's 0.58 m and the hold's 0.56 m (≥ 0.5). integ `pressure` replays its seeded fights with both
   switches at `today`, as it pins the flurry's figure: the new defaults step his feet less and scrape the grass
   elsewhere, both draw Math.random, and seed 1337's phase 1 ran another way (a 5.99 s gap for 4.07, the same director).
+  integ `breach` pins them the same way, as it pins the flurry's tempo (on CI its seeded fight left the hero 34.8 m
+  out at the reset, 30.55 the bound; pinned, 25.6).

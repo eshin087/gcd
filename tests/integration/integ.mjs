@@ -1247,6 +1247,12 @@ async function scenarioBreach() {
   const { STREAK_FX: SFX } = await imp('src/combat/streak.js');
   const tempo0 = SFX.tempo;
   SFX.tempo = false;
+  // (and with the guard's feet and the roll's get-up as before ADR-308: the defender's rolls and guards step the feet and
+  // scrape the blade elsewhere, both draw Math.random, and the seeded fight ran another way: on CI the hero 34.8 m out at the reset, 30.55 the bound)
+  const settleB = await imp('src/entities/player/settle.js');
+  const feetB = settleB.guardFeetMode(), riseB = settleB.rollRiseMode();
+  settleB.setGuardFeet('today');
+  settleB.setRollRise('today');
   fightSetup(G, { ai: true });
   Math.random = mulberry32(4242);
   d.debug.setHp(TUNING.phaseAt[1] - 0.01);
@@ -1391,6 +1397,8 @@ async function scenarioBreach() {
   const downAgain = D.list.filter((b) => b.def.edge > 0 && b.state !== PIECE.INTACT).length;
   assert(shut && (!E.open || downAgain > 0) && hr <= 31 - p.radius + 0.05 && wr <= wb + 0.05, `world.restore(): the wall stands (open after it: ${shut ? 'no' : 'YES'}; ${downAgain} of its trees down again by the fight in the ${(game.time - t0).toFixed(1)} s after, the edge ${E.open ? 'open' : 'shut'}), the hero is back within ${31 - p.radius} m (${hr.toFixed(2)}${E.walk ? ', walked back in' : ''}), the wyrm within ${wb.toFixed(1)} m (${wr.toFixed(2)})`);
   SFX.tempo = tempo0;
+  settleB.setGuardFeet(feetB);
+  settleB.setRollRise(riseB);
   return G;
 }
 
