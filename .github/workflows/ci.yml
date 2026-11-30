@@ -5,9 +5,10 @@ name: CI
 # tested: a second run on the push to `main` re-checked a known result and doubled every merge.
 #
 # The tests run as four parallel jobs, each on its own runner (`tests/run.mjs --shard I/4` deals every
-# task to one of them); share 1 also builds the release file (ADR-153, ADR-311). `test-and-build` waits
-# for them all and is the one result branch protection reads. A PR that only changes docs (docs/, *.md,
-# .claude/) skips the tests and the build, and `test-and-build` passes at once.
+# task to one of them); share 1 also builds the release file and the store build (ADR-153, ADR-310,
+# ADR-311). `test-and-build` waits for them all and is the one result branch protection reads. A PR that
+# only changes docs (docs/, *.md, .claude/) skips the tests and the build, and `test-and-build` passes
+# at once.
 #
 # A DRAFT PR runs nothing but the gate, which fails with a note: push to a draft as often as you like,
 # and mark it ready (`gh pr ready <n>`) for the full run (ADR-311). The gate fails rather than skips on
@@ -22,7 +23,10 @@ concurrency:
   group: ci-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
-# The jobs only read the code: their token gets no write access to the repo.
+# The jobs only read the code: their token gets no write access to the repo, and a checkout does not
+# leave it behind for the steps after it (persist-credentials: false; `npm ci` runs packages' own install
+# scripts). The actions are pinned to a commit, not a tag that can be moved: to update one, look up the
+# new release's commit (gh api repos/actions/checkout/git/ref/tags/<tag>) and change both (ADR-310).
 permissions:
   contents: read
 
@@ -34,9 +38,10 @@ jobs:
     outputs:
       code: ${{ steps.diff.outputs.code }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 2
+          persist-credentials: false
       # The checkout is the PR merged into its base: HEAD^1 is the base, so this lists the PR's own
       # changes. Anything outside the docs (tests/ and .github/ included) runs everything.
       - id: diff
@@ -57,21 +62,27 @@ jobs:
       matrix:
         shard: ['1/4', '2/4', '3/4', '4/4']
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: node tests/run.mjs . --shard ${{ matrix.shard }}
-      # The release build rides on share 1 (it takes seconds; a job of its own billed a whole minute
-      # and a second checkout and install). It runs even when that share's tests failed, so one red
-      # run shows both.
+      # The release build and the store build ride on share 1 (they take seconds; a job of their own
+      # billed a whole minute and a second checkout and install). They run even when that share's tests
+      # failed, so one red run shows both.
       - name: build (npm run build)
         if: ${{ matrix.shard == '1/4' && !cancelled() }}
         run: npm run build
+      # the build that is sold (no Lab, no cheats): built here so the switch cannot rot (ADR-310)
+      - name: store build (npm run build:store)
+        if: ${{ matrix.shard == '1/4' && !cancelled() }}
+        run: npm run build:store
 
-  # The required check. Green when every share (and the build in share 1) passed, or when the PR is docs
+  # The required check. Green when every share (and the builds in share 1) passed, or when the PR is docs
   # only. Red on a draft: the draft has not been checked yet.
   test-and-build:
     needs: [changes, tests]
@@ -89,6 +100,6 @@ jobs:
             echo "draft: not checked. CI runs in full when the PR is marked ready (gh pr ready <n>)."
             exit 1
           fi
-          echo "changes: $CHANGES (code: $CODE) · tests and build: $TESTS"
+          echo "changes: $CHANGES (code: $CODE) · tests and builds: $TESTS"
           [ "$CHANGES" = success ] || exit 1
           if [ "$CODE" = true ]; then [ "$TESTS" = success ] || exit 1; fi
