@@ -168,7 +168,12 @@ function readRatings(file) {
   const j = JSON.parse(fs.readFileSync(file, 'utf8'));
   if (/made up/i.test(String(j._comment ?? '')) && !readRatings.noted) (readRatings.noted = true) && out(`  NOTE: ${file} says it is MADE UP (not the owner's ratings): the numbers below only test the path`);
   const list = Array.isArray(j.ratings) ? j.ratings : Array.isArray(j) ? j : Object.entries(j).flatMap(([actor, mv]) => (typeof mv === 'object' && mv ? Object.entries(mv).map(([move, v]) => ({ actor, move, ...(typeof v === 'string' ? { rating: v } : v) })) : []));
-  return list.map((x) => ({ actor: String(x.actor), move: String(x.move), rating: String(x.rating ?? x.verdict ?? '').toLowerCase(), tags: (x.tags ?? x.reasons ?? []).map((t) => TAGS[String(t).toLowerCase()] ?? String(t).toLowerCase()), note: x.note ?? '' }));
+  // (the rating page, scripts/moves, gcd-move-ratings/1: `rating` null = not rated yet; `idle` = the fight hold;
+  // its old names light1..light5 / join12.. are the hit / join rows; `fine` is not a symptom)
+  const HERO_ALIAS = { idle: 'hold', light1: 'hit1_drawCut', light2: 'hit2_flatBackhand', light3: 'hit3_risingSlash', light4: 'hit4_straightThrust', light5: 'hit5_heavyCrush', join12: 'join1to2', join23: 'join2to3', join34: 'join3to4', join45: 'join4to5' };
+  return list
+    .filter((x) => x && x.rating != null && x.rating !== '')
+    .map((x) => ({ actor: String(x.actor), move: String(x.actor) === 'hero' ? HERO_ALIAS[x.move] ?? String(x.move) : String(x.move), rating: String(x.rating ?? x.verdict ?? '').toLowerCase(), tags: (x.tags ?? x.reasons ?? []).map((t) => TAGS[String(t).toLowerCase()] ?? String(t).toLowerCase()).filter((t) => t !== 'fine'), note: x.note ?? '' }));
 }
 /** How well a metric separates the moves rated good from those rated bad on a tag: the AUC (the chance a
  *  random bad move is worse on it than a random good one; 0.5 = no use, 1 = perfect) and the best single cut. */

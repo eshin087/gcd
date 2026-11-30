@@ -221,6 +221,11 @@ pops (divided by its scale). No elbows, wrists, blade or human ranges.
 or keyed `{ "<actor>": { "<move>": { "rating": "good" | "bad", "tags": [...] } } }`. Tags: `stiff` (also
 `robotic`), `no-weight`, `hard-to-read`, `broken-anatomy`, `pops` (also `pops at the join`); the spaced forms
 are accepted. Move names are the ones `list` prints (bosses: their `moves.js` keys; the hero: the row names).
+The rating page's file (`scripts/moves`, `schema: "gcd-move-ratings/1"`) is the list shape: an entry with
+`rating: null` (not rated yet) is skipped, the tag `fine` is ignored, and its hero names `idle` (= `hold`) and
+`light1` .. `light5` / `join12` .. are mapped to these rows. Its moves these checks do not record (`heavy`,
+`backstep`, `perfectParry`, a boss's `idle`, `walk`, `circle`, `react:<kind>`) are listed as "without a
+measured row".
 
 For each tag it prints every metric's **AUC** (the chance that a move rated bad with the tag is worse on the
 metric than a move rated good: 0.5 = no use, 1 = the metric alone sorts them), the best single cut and its
