@@ -4,7 +4,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change).
 
 ## [Unreleased]
-One hundred and sixty-nine pieces of work since 0.4.0:
+One hundred and seventy pieces of work since 0.4.0:
 - **A dense bamboo grove Lu Wusheng's blows cut down, and no one-shot** (2026-11-29, ADR-316; the owner tried it on local builds).
   *Changed:* a draw you fail to parry or roll is his heaviest blow, 75 of your 160 health and a knockdown, not a kill
   (the owner: "remove the 1 shot attacks from this boss as its not fun"; the kill stays behind the Lab's `Lethal draw`
@@ -37,6 +37,15 @@ One hundred and sixty-nine pieces of work since 0.4.0:
   leans into it instead of rocking back, then steps in and beats the blow down and away, the free hand out, the hips
   leading the hand. The parry's timing, length, pushback and rewards are unchanged. `?parryMove=old` is the parry
   before, `?parryMove=a` the smaller knock up and out that was turned down (Lab: the `parry` row).
+- **gcd's light combo: planted feet, a straight thrust, a guarding hand, a cloak that flares** (2026-11-29, ADR-314; the owner's picks from films of each). *Changed:* through the
+  light combo his front foot changes once, at the third hit, instead of on every hit, and his hips rise and fall less
+  (`?atkFeet=0&atkLevel=0` as before). The fourth hit's thrust lands with the arm out (it landed folded at the ribs and
+  straightened after; `?atkThrust=0`). His free hand guards beside his chest in one-handed cuts, not on it
+  (`?offhand=guard` before; `ready` another option). After the last hit the chiburi starts from where the cut ends: the
+  blade held there, the chin up, the free hand to the hilt, one way home (it went up to the guard, down again and up
+  again; `?flickFrom=guard`). Every cut throws his cloak out from his back and it settles on its own (`?cloakKick=0`
+  none, `b` further). At a perfect parry or dodge, the combo's last hit landing or a deathblow, the diamond clasp on his
+  chest glints once (`?claspGlint=0` none, `b` bigger). Also to try: `?atkStep=a|b|c`, a shorter step on each light hit.
 - **A planted guard and a roll that rises with the sword** (2026-11-30, ADR-308; the owner's notes on the move clips,
   and their picks from the films). *Changed:* raising the guard no longer swaps his feet (each walked ~0.6 m in and out
   again); he crouches into it where he stands (`?guardFeet=a`, the default; `b` the rear foot braces back one short

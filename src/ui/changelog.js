@@ -18,6 +18,18 @@ export const RELEASES = [
     summary: 'Everything since 0.4.0. It reaches the site as each piece lands.',
     entries: [
       {
+        date: '2026-11-29',
+        title: "gcd's light combo: planted feet, a straight thrust, a guarding hand, a cloak that flares",
+        notes: [
+          "Through the light combo gcd's front foot changes once instead of on every hit, and he bobs less.",
+          'The fourth hit lands as a real thrust, the arm out.',
+          'His free hand guards beside his chest in one-handed cuts.',
+          'After the last hit he holds the finish, his free hand comes to the hilt, and the sword goes home once.',
+          'His cloak flares out with each cut and settles.',
+          'At a perfect parry, a perfect dodge, the combo finisher or a deathblow, the clasp on his chest glints.',
+        ],
+      },
+      {
         date: '2026-11-30',
         title: 'The parry knocks the blade away',
         notes: [
