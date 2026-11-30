@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ellipsoidGeometry, limbGeometry, planarGUV } from '../../../render/glyphGeometry.js';
 import { DIM as HERO_DIM } from '../heroDims.js';
+import { BASE_DRAWN_TIP, stretchBladeZ } from '../bladeLook.js'; // (first: a ?blade= length is on DIM before SWORD_DIMS copies it)
 import {
   gridGeometry, shellGeometry, skirtSheet, tatterStrip, arcPlate, strapGeometry, boxGeometry, kiteGeometry, sheetEdge, starGeometry,
   mergeGeometries, sub, partGeometry, foldLines, ribbonCrease, spike, bandGeometry, place, sheetOffset, lerp, orient, ring, limb, wedge,
@@ -506,6 +507,17 @@ export const SWORD_DIMS = {
   steelTip: HERO_DIM.steelTip, drawnTip: HERO_DIM.drawnTip, bladeBase: HERO_DIM.bladeBase, bladeTip: HERO_DIM.bladeTip,
 };
 
+/** A sculpted blade part stretched along +Z past the forte to the drawn point (bladeLook.js); as it is at today's length. */
+function stretchBlade(geo) {
+  if (SWORD_DIMS.drawnTip === BASE_DRAWN_TIP) return geo;
+  const a = geo.attributes.position;
+  for (let i = 0; i < a.count; i++) a.setZ(i, stretchBladeZ(a.getZ(i)));
+  a.needsUpdate = true;
+  geo.computeBoundingSphere?.();
+  geo.computeBoundingBox?.();
+  return geo;
+}
+
 /** The longsword on the sword joint. Returns `gem`: the marker joint for the gem's glow sprite and
  *  glints (player.js). */
 function buildSword({ sword, M, mesh, joint }) {
@@ -519,8 +531,9 @@ function buildSword({ sword, M, mesh, joint }) {
     // the blade is sculpted (heroParts.js): a dark gunmetal forte, the barbed cyan-edged steel, the
     // arrowhead point; its two halves either side of the ridge carry ink sub-ids 0 / 1
     mesh(sword, partGeometry('blade.forte'), M.armor);
-    mesh(sword, partGeometry('blade.core'), M.blade);
-    mesh(sword, partGeometry('blade.edge'), M.bladeTip);
+    // (a crystal look, ?blade= (bladeLook.js), is a little longer: the steel past the forte stretched to DIM.drawnTip)
+    mesh(sword, stretchBlade(partGeometry('blade.core')), M.blade);
+    mesh(sword, stretchBlade(partGeometry('blade.edge')), M.bladeTip);
   }
   mesh(sword, limbGeometry({ length: 0.16, r0: 0.016, r1: 0.017, radial: 6, rings: 3 }), M.leather, 0, 0, -D.gripBack); // grip
   {

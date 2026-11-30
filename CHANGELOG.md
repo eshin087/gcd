@@ -4,7 +4,12 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change).
 
 ## [Unreleased]
-One hundred and seventy-two pieces of work since 0.4.0:
+One hundred and seventy-three pieces of work since 0.4.0:
+- **gcd's sword turns to crystal** (2026-11-29, ADR-318; the owner's pick of four). *Changed:* the whole blade is a
+  cold, glacier-blue crystal with a soft glow, inside the green flame it always had, and it is a little longer (1.24 m
+  with the pommel, from 1.12 m). It still flashes white through every cut. The reach is unchanged. `?blade=0` is the
+  dark steel before; `?blade=a|b|c` the three looks that were turned down (moon ice, frost, faceted; the Lab's `blade`
+  row), `?bladeLen=` its added length in metres.
 - **Lower CPU cost, memory footprint and mid-fight spikes** (2026-11-29, ADR-317). *Changed:* particle, fire-field,
   shed-digit and cut-grass batches upload only live instances via reused update ranges and skip empty draws once compiled;
   redundant rig `updateMatrixWorld` traversals, unchanged `rigidBatch` bone texture uploads, and idle `groundFx`

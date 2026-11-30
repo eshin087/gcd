@@ -19,6 +19,14 @@ export const RELEASES = [
     entries: [
       {
         date: '2026-11-29',
+        title: "gcd's sword turns to crystal",
+        notes: [
+          'The whole blade is now a cold, glacier-blue crystal with a soft glow, inside its green flame.',
+          'It is a little longer, and still flashes white through every cut. Its reach is the same.',
+        ],
+      },
+      {
+        date: '2026-11-29',
         title: 'Lower CPU cost, memory footprint and mid-fight spikes',
         notes: [
           'Smoother frame times and fewer mid-fight stutters when automatic quality steps resolution up or down, with glyph atlases cached across resolution changes and HUD flashes no longer forcing layout.',

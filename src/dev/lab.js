@@ -33,6 +33,7 @@ import { sfxMode, setSfxMode, chainMode, setChainMode, CHAIN_MODES } from '../au
 import { PARRY_CHAIN } from '../audio/parryChain.js';
 import { SWORD_PARAM } from '../entities/player/gear/index.js';
 import { MYSTIC_IDS, MYSTIC_NAMES, mysticMode, setMystic } from '../entities/player/swordMystic.js';
+import { BLADE_IDS, BLADE_NAMES, bladeId } from '../entities/player/bladeLook.js';
 import { SLASH_IDS, slashMode, setSlash } from '../entities/player/slashFx.js';
 import { OFFHAND_IDS, offHandMode, setOffHand } from '../entities/player/offHand.js';
 import { CLOTH_IDS, clothMode, setCloth } from '../entities/player/clothCalm.js';
@@ -1564,6 +1565,21 @@ export class Lab {
       b.title = `equip ${SWORD_PARAM[k]}`;
       return { k, el: b };
     });
+    // the crystal blade (player/bladeLook.js; the owner's pick, ?blade=): its length is build time, so a
+    // button reloads the page with the switch
+    const blr = el('div', 'lab-row', null, body);
+    el('span', 'lab-lbl', 'blade', blr).title = "the crystal blade for the owner's pick (?blade=; reloads the page): glacier = the owner's pick (the default), steel = the dark steel before, moon ice / frost / faceted = the other three crystal looks; each crystal a little longer";
+    const blGrid = el('div', 'lab-grid', null, blr);
+    blGrid.style.flex = '1';
+    for (const id of BLADE_IDS) {
+      const b = button(blGrid, BLADE_NAMES[id], () => {
+        const u = new URL(location.href);
+        u.searchParams.set('blade', id);
+        location.href = u.toString();
+      });
+      setClass(b, 'on', bladeId() === id);
+      b.title = `?blade=${id}`;
+    }
     // the free arm on the run (player/runArms.js, ADR-187, ADR-204, ADR-229; ?runArm=a|b|c|d|e|f|old), live
     const rar = el('div', 'lab-row', null, body);
     el('span', 'lab-lbl', 'run arm', rar).title = "the free (left) arm on the run (?runArm=): natural = a runner's swing, pumping at a sprint; full pump = a runner's pump, the fist before the belly and the elbow high behind him; dash = swept back behind him; by speed = natural, the dash at a sprint; open (the default, the owner's pick) / wider = the full pump opened out from his side, so from behind the arm shows past the coat; before = the swing before";
