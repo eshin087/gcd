@@ -9583,3 +9583,28 @@ than one of his letters at the game camera (0.115 m), so no fold could print the
 - **Open:** the pushback slide (14 cm back after the freeze) stays a rule; if the
   knock still reads as backing off, the slide is the next thing to look at, and it is gameplay (`TUNE.deflectPush`).
   The owner picked from films and a description; their play of it in the game is still to come.
+
+## ADR-313 — CI: a draft PR runs nothing, the build rides on a test share (2026-11-29)
+
+- **Context:** the owner plans to make the repo private, where GitHub-hosted minutes cost $0.006 each
+  after the plan's allowance (2,000 a month on Free, 3,000 on Pro) and the runners have 2 cores, not 4.
+  Measured over 1 - 29 Nov: a full run bills 32 minutes across 7 jobs, and a code branch ran the full
+  CI 2.5 times on average (fixes pushed after the PR opened, `update-branch` after `main` moved). At the
+  last week's pace that is about $280 - $550 a month once private. The owner read the cost report and
+  said yes to the low-risk savings.
+- **Decision:** (1) on a DRAFT PR the `changes` job skips (so the tests skip) and the gate
+  `test-and-build` FAILS with a note; `ready_for_review` starts the full run. An agent that expects to
+  push more than once opens the PR as a draft and runs `gh pr ready <n>` once (CLAUDE.md). (2) The
+  `build` job is gone: share 1 runs `npm run build` after its tests, even when they failed.
+- **Why this way:** a skipped job inside a run reports as a passed check. A gate that skipped on drafts
+  would leave a green `test-and-build` on the head commit; when the draft is made ready, automerge.yml
+  sets auto-merge at once and it could merge before the ready run's own gate exists. A failing gate
+  costs one billed minute and cannot be merged past. The build took seconds but billed a minute and a
+  second checkout and install of its own.
+- **Not done (each the owner's call):** a self-hosted runner (removes the per-minute bill); dropping
+  "branch must be up to date" (about 1 full run in 7; the risk is two green PRs breaking `main`
+  together); CI running only the suites a change touches (ADR-276's rules are a local pre-check).
+  Vercel's preview gate, also in the report, was already on `main` (PR #234).
+- **Consequences:** a draft shows a red `test-and-build` until it is marked ready; a code PR shows five
+  checks (six before). Saved: one billed minute per code run, plus every full run an agent's draft
+  would have paid. While the repo is public the minutes stay free; the change is ready for the switch.
