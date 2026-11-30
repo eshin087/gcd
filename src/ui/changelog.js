@@ -21,7 +21,7 @@ export const RELEASES = [
         date: '2026-11-29',
         title: 'The Nave of Glass: the False Saint in a cathedral that breaks',
         notes: [
-          'A new stage for the False Saint to try (add ?fsStage=nave to the address): a cathedral with no roof, its stained-glass windows still whole.',
+          'The False Saint now fights in a new stage, the Nave of Glass: a cathedral with no roof, its stained-glass windows still whole. (The old Last Foundry is still there: add ?fsStage=foundry to the address.)',
           'Everything in it breaks under his attacks: the glass bursts out of the walls, the pews splinter, pillars fall across the nave and the lamp oil burns.',
           'He uses it against you: he shoots down a chandelier into a pool of burning oil, kicks an oil urn, throws a pew, fells a pillar and sounds the organ.',
         ],

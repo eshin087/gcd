@@ -112,6 +112,8 @@ const TASKS = [
   ['saint fair', [SAINT, '.', 'arFair'], {}, 30],
   ['saint links', [SAINT, '.', 'mllinks'], {}, 28],
   ['saint chrome', [SAINT, '.', SAINT_CHROME.join(',')], {}, 100],
+  // his terrain moves on the Nave of Glass, the game's default stage (ADR-315); the rest of the suite runs on the Last Foundry
+  ['saint nave', [SAINT, '.', 'nave,trCrucible,trRelic,trOffertory,trProstration,trDiesIrae,trChange'], { GCD_FSSTAGE: 'nave' }, 60],
   ['groundfx', ['tests/integration/groundfx.mjs', '.', 'all'], {}, 15],
   ['dragonProps', ['tests/integration/dragonProps.mjs', '.', 'all'], {}, 15],
   ['dggrass', ['tests/integration/dgGrass.mjs', '.'], {}, 15],

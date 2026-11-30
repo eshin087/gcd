@@ -15,8 +15,11 @@ import { attachMarks, marksCheck } from './marks.mjs';
 
 const ROOT = process.argv[2];
 const SCEN = process.argv[3] || 'all';
-// (GCD_FSSTAGE=nave: every scenario on the Nave of Glass, ADR-315; the foundry's own layout checks then fail by design)
+// (The suite's scenarios were written on the Last Foundry: they run on it (`?fsStage=foundry`) unless GCD_FSSTAGE says
+// otherwise; `nave` runs every scenario on the Nave of Glass, the game's default stage since ADR-315, where the
+// foundry's own layout checks fail by design. The `nave` scenario and the terrain moves on it run in their own task.)
 let STAGE = process.env.GCD_FSSTAGE ?? '';
+globalThis.location = { search: `?fsStage=${STAGE || 'foundry'}` };
 const imp = (p) => import(pathToFileURL(`${ROOT}/${p}`).href);
 const THREE = await import(pathToFileURL(`${ROOT}/node_modules/three/build/three.module.js`).href);
 const { CONFIG } = await imp('src/core/config.js');

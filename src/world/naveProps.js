@@ -98,15 +98,15 @@ export function buildPillar(rng, x, z, h = 9, { stub = 0 } = {}) {
   const S = ashlar(C.stone), top = stub > 0 ? stub : h;
   const parts = [
     [bx(1.25, 0.42, 1.25), ashlar(C.stoneDark, 1.1)],
-    [cy(0.66, 0.54, 0.28, 0, 0.42, 0, 10), C.stone, 1.15],
-    [cy(0.42, 0.4, top - 0.7 - (stub ? 0 : 0.9), 0, 0.7, 0, 10), S],
+    [cy(0.66, 0.54, 0.28, 0, 0.42, 0, 8), C.stone, 1.15],
+    [cy(0.42, 0.4, top - 0.7 - (stub ? 0 : 0.9), 0, 0.7, 0, 6), S],
   ];
   for (let k = 0; k < 4; k++) {
     const a = k * (Math.PI / 2) + Math.PI / 4, sh = stub ? top - 0.7 - range(rng, 0, 0.5) : h - 1.6;
-    parts.push([cy(0.13, 0.13, sh, Math.cos(a) * 0.44, 0.7, Math.sin(a) * 0.44, 6), C.stoneLit, 1.05]);
+    parts.push([cy(0.13, 0.13, sh, Math.cos(a) * 0.44, 0.7, Math.sin(a) * 0.44, 4), C.stoneLit, 1.05]);
   }
   if (!stub) {
-    parts.push([cy(0.46, 0.7, 0.62, 0, h - 0.9, 0, 10), C.stoneLit, 1.15], [bx(1.5, 0.28, 1.5, 0, h - 0.28, 0), ashlar(C.stone, 1.12)]);
+    parts.push([cy(0.46, 0.7, 0.62, 0, h - 0.9, 0, 8), C.stoneLit, 1.15], [bx(1.5, 0.28, 1.5, 0, h - 0.28, 0), ashlar(C.stone, 1.12)]);
     // (the capital's carved leaves: four lobes)
     for (let k = 0; k < 4; k++) {
       const a = k * (Math.PI / 2);
@@ -162,7 +162,7 @@ function lancetParts(rng, w, hs, y0, { frame = false, hue = 0 } = {}) {
   const a = w / 2, R = 2 * a, apex = a * Math.sqrt(3);
   const hx = (y) => (y <= 0 ? a : Math.max(0, Math.sqrt(Math.max(0, R * R - y * y)) - (R - a)));
   const parts = [];
-  const cols = 6, cw = w / cols, ch = 0.42, H = hs + apex;
+  const cols = 5, cw = w / cols, ch = 0.6, H = hs + apex;
   // the tracery: the mullion down the middle, a transom at two thirds, the leads' backing
   parts.push([bx(0.09, hs + apex * 0.8, 0.1, 0, y0, 0), C.stoneDark, 1.15], [bx(w, 0.09, 0.1, 0, y0 + hs * 0.66, 0), C.stoneDark, 1.15]);
   if (frame) {
@@ -213,10 +213,10 @@ export function buildNaveWall(rng, x, z, yaw, len = 5.6, h = 8.6, low = false) {
     for (const s of [-1, 1]) parts.push([bx(1.05, h - 0.4, 0.72, s * (len / 2 - 0.525), 0.4, 0), S]);
     // the head: the stone over the arch, stepped in to its point
     const a = ow / 2, top = y0 + hs;
-    for (let k = 0; k < 5; k++) {
-      const yk = top + (k / 5) * a * Math.sqrt(3), half = Math.max(0, Math.sqrt(4 * a * a - ((k / 5) * a * Math.sqrt(3)) ** 2) - a);
+    for (let k = 0; k < 3; k++) {
+      const yk = top + (k / 3) * a * Math.sqrt(3), half = Math.max(0, Math.sqrt(4 * a * a - ((k / 3) * a * Math.sqrt(3)) ** 2) - a);
       const wing = a - half;
-      if (wing > 0.02) for (const s of [-1, 1]) parts.push([bx(wing, (a * Math.sqrt(3)) / 5 + 0.02, 0.72, s * (a - wing / 2), yk, 0), S]);
+      if (wing > 0.02) for (const s of [-1, 1]) parts.push([bx(wing, (a * Math.sqrt(3)) / 3 + 0.02, 0.72, s * (a - wing / 2), yk, 0), S]);
     }
     parts.push([bx(len, h - (top + a * Math.sqrt(3)) - 0.4, 0.72, 0, top + a * Math.sqrt(3), 0), S], [bx(len + 0.2, 0.4, 0.9, 0, h - 0.4, 0), D]);
     // the buttress outside, stepped

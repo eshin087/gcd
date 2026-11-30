@@ -16,7 +16,7 @@ import {
   buildTank, buildTankWreck, buildIngots, buildGirder, buildPipeRack, buildCatwalk, buildFurnace, buildWall, buildSlagHeap,
   buildPourKerb, buildHusk, buildHulk, buildMound,
 } from './foundryProps.js';
-import { stageProtoOf, buildStageProto } from './stageProto.js';
+import { stageProtoOf, buildStageProto, STAGE_PROTOS } from './stageProto.js';
 import { dressNave, naveFloorTone, NAVE_LIGHT } from './naveSet.js';
 import { NV_GLASS } from './naveProps.js';
 
@@ -167,7 +167,8 @@ export function createLastFoundry(U, colliders, opts = {}) {
   let s = 0x2f0d4a11;
   Math.random = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
   try {
-    return buildFoundry(U, colliders, opts.stage ?? stageProtoOf());
+    const st = opts.stage ?? stageProtoOf(); // ('foundry' or any unknown value: the Last Foundry)
+    return buildFoundry(U, colliders, STAGE_PROTOS.includes(st) ? st : '');
   } finally {
     Math.random = r;
   }
@@ -184,8 +185,8 @@ function buildFoundry(U, colliders, PROTO = '') {
   const floor = [];
   const breakables = [];
   const vents = [];
-  // (`?fsStage=`: 'nave' the Nave of Glass (world/naveSet.js, ADR-315); 'saints' / 'script' block-outs on the casting
-  // floor (world/stageProto.js); '' = the foundry as it ships)
+  // (`?fsStage=`: 'nave' the Nave of Glass, the default (world/naveSet.js, ADR-315); 'saints' / 'script' block-outs on
+  // the casting floor (world/stageProto.js); '' = the Last Foundry as it was, `?fsStage=foundry`)
   const NAVE = PROTO === 'nave';
 
   const addSlab = (sl, x, z, col, kind, walk = true) => {
