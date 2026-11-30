@@ -18,6 +18,15 @@ export const RELEASES = [
     summary: 'Everything since 0.4.0. It reaches the site as each piece lands.',
     entries: [
       {
+        date: '2026-11-30',
+        title: "Shen Hui's and Varr Nihil's left hand on a wrist",
+        notes: [
+          'Their free hand now bends at the wrist instead of standing stiff off the forearm, and it no longer goes into their body.',
+          "Shen Hui's free arm no longer jumps through his side to his face as he slows from a run.",
+          'To try: freeWrist=a keeps the hand clear, freeWrist=b also cocks a raised hand toward you.',
+        ],
+      },
+      {
         date: '2026-11-29',
         title: "gcd's cloth reads as cloth: shaded folds, a compact hood, a diamond clasp",
         notes: [

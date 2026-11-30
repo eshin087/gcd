@@ -2946,6 +2946,14 @@ const _shR = new THREE.Vector3(), _shO = new THREE.Vector3(), _shQ = new THREE.V
 const LOCK_REACH = 0.98;
 const _hG = new THREE.Vector3(), _hd = new THREE.Vector3(), _hn = new THREE.Vector3(), _hy = new THREE.Vector3(), _hp = new THREE.Vector3();
 const _hz = new THREE.Vector3(), _hq1 = new THREE.Quaternion(), _hq2 = new THREE.Quaternion(), _hqs = new THREE.Quaternion();
+// THE BOSSES' FREE WRIST (a duelist's animator with opts.freeWrist; ADR-311): the loose hand hangs on arms.L.wrist and
+// is turned by the hero's wrist (_wristL, its range and spring) from a rule, not from keys. The fingertips (BOSS_TIP m
+// past the wrist) stay BOSS_CLEAR m outside the ribs' outline (TORSO_R, from BOSS_SPAN[0] above the shoulder to
+// BOSS_SPAN[1] below it, so the hips too): a forearm aimed at the body turns the fingers out along it, not into it
+// ('a' and 'b'). 'b' also cocks a raised hand toward the foe: by how far the forearm points up (BOSS_RAISE, its y in
+// the chest's axes), the fingers turn from the forearm's line toward BOSS_AIM (body axes: ahead and a little up).
+const BOSS_TIP = 0.11, BOSS_CLEAR = 0.02, BOSS_SPAN = [0.05, 0.7], BOSS_RAISE = [-0.15, 0.75], BOSS_AIM = [0, 0.45, 1], BOSS_COCK = 0.85;
+const _bwE = new THREE.Vector3(), _bwW = new THREE.Vector3(), _bwF = new THREE.Vector3(), _bwT = new THREE.Vector3(), _bwA = new THREE.Vector3();
 // the cloak in the charge's updraft: extra outward flare (tan) at full charge of a sheet on his
 // right, the sword side, where the drawn-back blade and arms are; [1] of it for one on his left.
 // Off (Session 14 follow-up, owner: "the back cape is too floaty now and makes the character look
@@ -3010,6 +3018,9 @@ export class HeroAnimator {
   constructor(rig, player, poses = null, opts = {}) {
     // (before reset(): it poses the rig once)
     this.freeHand = !!(opts?.freeHand && rig.arms?.L?.wrist);
+    /** () => '0' | 'a' | 'b' (read live: the boss's ?freeWrist), or null: a duelist's free wrist (ADR-311,
+     *  _bossWrist; BOSS_TIP above). Never with freeHand (the hero's wrist is keyed). '0': rigid, as before. */
+    this.freeWrist = !this.freeHand && rig.arms?.L?.wrist && typeof opts?.freeWrist === 'function' ? opts.freeWrist : null;
     /** [where the arm's reach starts to give, the most it opens] as fractions of its length, or null
      *  for ARM_SOFT (an elbow of ~130° at a full stretch; the hero's arms take HERO_SOFT). A boss whose
      *  blows are his fists sets it (ADR-162). */
@@ -4149,6 +4160,7 @@ export class HeroAnimator {
     // (chest local, model metres: the measure of the tests' offGap)
     this.gripGap = two > 0.001 ? _end.distanceTo(_G) : 1;
     if (this.freeHand) this._wristL(r, p, two, lk);
+    else if (this.freeWrist) this._bossWrist(r, p, two);
     // the pauldron rides on the shoulder, following part of the sword arm's swing
     r.pauldron.quaternion.slerpQuaternions(_qId, r.arms.R.upper.quaternion, PAULDRON_FOLLOW);
     // an outfit's joints that follow part of an arm (model.js `follows`: a shoulder cape's sides): turned `k` of the way
@@ -4575,6 +4587,57 @@ export class HeroAnimator {
       S.ok = false;
     }
     W.rotation.set(S.x, S.y, S.z);
+  }
+
+  /** A duelist's free wrist (opts.freeWrist, ADR-311; BOSS_TIP above): the fingers' way from the solved free arm
+   *  (chest local), written into the pose's lD / lN (body axes; a duelist's clips never key them) and turned by
+   *  _wristL. '0' leaves the hand rigid on the forearm, as before. Allocates nothing, never throws. */
+  _bossWrist(r, p, two) {
+    const W = r.arms.L.wrist, mode = this.freeWrist();
+    if (mode !== 'a' && mode !== 'b') {
+      if (W.rotation.x !== 0 || W.rotation.y !== 0 || W.rotation.z !== 0) W.rotation.set(0, 0, 0);
+      this.wristL.ok = false;
+      return;
+    }
+    const L = r.arms.L, S = L.upper.position;
+    _hq1.copy(L.upper.quaternion).multiply(L.fore.quaternion);
+    _bwF.set(0, -1, 0).applyQuaternion(_hq1); // the forearm's line, elbow → wrist
+    _bwE.set(0, -DIM.upperArm, 0).applyQuaternion(L.upper.quaternion).add(S);
+    _bwW.copy(_bwE).addScaledVector(_bwF, -W.position.y); // the wrist joint
+    _hd.copy(_bwF);
+    if (mode === 'b') {
+      // a raised forearm cocks the hand toward the foe (ahead and a little up, in the body's axes)
+      const k = smoothstep(BOSS_RAISE[0], BOSS_RAISE[1], _bwF.y) * BOSS_COCK;
+      if (k > 1e-3) {
+        _bwA.set(BOSS_AIM[0], BOSS_AIM[1], BOSS_AIM[2]).normalize().applyQuaternion(_qBC);
+        _hd.lerp(_bwA, k);
+        if (_hd.lengthSq() < 1e-6) _hd.copy(_bwF);
+        _hd.normalize();
+      }
+    }
+    // … and the fingertips never in the ribs or the hips: a tip inside the outline goes out to it, the way it lies
+    const rx = TORSO_R[0] + BOSS_CLEAR, rz = TORSO_R[1] + BOSS_CLEAR;
+    for (let i = 0; i < 2; i++) {
+      _bwT.copy(_bwW).addScaledVector(_hd, BOSS_TIP);
+      if (_bwT.y > S.y + BOSS_SPAN[0] || _bwT.y < S.y - BOSS_SPAN[1]) break;
+      const e = (_bwT.x / rx) ** 2 + (_bwT.z / rz) ** 2;
+      if (!(e < 1) || e < 1e-4) break;
+      const s = 1 / Math.sqrt(e);
+      _bwT.x *= s;
+      _bwT.z *= s;
+      _hd.subVectors(_bwT, _bwW);
+      if (_hd.lengthSq() < 1e-8) {
+        _hd.copy(_bwF);
+        break;
+      }
+      _hd.normalize();
+    }
+    if (!Number.isFinite(_hd.x + _hd.y + _hd.z)) _hd.copy(_bwF);
+    // chest local → body axes: what _wristL reads
+    _hd.applyQuaternion(_hqs.copy(_qBC).invert());
+    v3(p, P.lD, _hd.x, _hd.y, _hd.z);
+    v3(p, P.lN, 0, 0, 0);
+    this._wristL(r, p, two, 0);
   }
 
   /** Keep the blade tip out of the ground: raise _bz's world pitch just enough. */

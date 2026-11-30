@@ -7,6 +7,7 @@ import {
 } from '../../player/heroGeo.js';
 import { toDragonLook } from '../ashDisciple/bodyArt.js';
 import { LORD_ART } from './bodyArt.js';
+import { hangFreeHand } from '../duelist/freeWrist.js';
 import { lordLookNow, dressHood, dressPlate, dressCape } from './look.js';
 import { refLook, splitBlade, splitQuillons, crossGuard, sashGeometry, CAPE_REF } from './refLook.js';
 
@@ -316,8 +317,9 @@ function buildArms({ arms, sword, M, DIM, BODY, mesh }) {
     if (R) {
       mesh(fore, ellipsoidGeometry(0.04 * HK, 0.044 * HK, 0.046 * HK, { widthSegs: 10, heightSegs: 6 }).translate(0, -DIM.foreArm + 0.022, 0.004), M.armor);
     } else {
-      const H = looseHand(DIM.foreArm - 0.03, side, HK);
-      open = mesh(fore, mergeGeometries([H.palm, H.fingers, H.tips, H.thumb]), M.armor);
+      // (on the wrist joint: duelist/freeWrist.js, ADR-311)
+      const H = looseHand(0, side, HK);
+      open = hangFreeHand({ arms, DIM, mesh }, mergeGeometries([H.palm, H.fingers, H.tips, H.thumb]), M.armor);
       open.name = 'lordOpenHand';
       const F = gripFist(HK);
       grip = mesh(sword, mergeGeometries([F.fingers, F.thumb, F.ridge]).translate(0, 0, -DIM.offGrip - 0.02), M.armor);
