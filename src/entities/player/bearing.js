@@ -34,10 +34,12 @@ const q = (name) => {
 // (the owner, 2026-11-29, ticked "the return after a combo" in a review of the hero. Measured: the chain's last cut ends
 // with the blade low out to his right, the recovery brings it up to the guard, then the chiburi lifts it, snaps it back
 // down to that same spot (2 degrees from where the cut ended), holds, and brings it up to the guard again: two trips
-// down and two up in 2.2 s. `?flickFrom=finish`: the chiburi starts from the cut's own end, the blade held where the
-// cut put it (the cut IS the snap), the chin up, the free hand to the hilt, then one way home; 'guard' (the default)
-// as before.)
-const S = { bearing: q('bearing') !== '0', flick: q('flick') !== '0', finish: q('flickFrom') === 'finish' };
+// down and two up in 2.2 s. `?flickFrom=finish` (the default): the chiburi starts from the cut's own end, the blade held
+// where the cut put it (the cut IS the snap), the chin up, the free hand to the hilt, then one way home; 'guard' as
+// before.)
+// (the owner, 2026-11-29, of the before / after film: "Keep the new one": from the finish is the game's default;
+// `?flickFrom=guard` as before. The headless suites, with no `location`, keep the flick as before.)
+const S = { bearing: q('bearing') !== '0', flick: q('flick') !== '0', finish: typeof location !== 'undefined' && q('flickFrom') !== 'guard' };
 /** The chiburi starts from the chain's last cut (`?flickFrom=finish`), not from the guard. */
 export const flickFromFinish = () => S.flick && S.finish;
 export const bearingOn = () => S.bearing;
