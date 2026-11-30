@@ -58,12 +58,12 @@ export const RULES = [
 
   // one boss: his folder, his level, his set
   ...BOSSES.flatMap((b) => [
-    [dir(`src/entities/enemies/${b.enemy}`), [b.suite, 'bossmotion']],
+    [dir(`src/entities/enemies/${b.enemy}`), [b.suite, 'bossmotion', 'whiff']], // (whiff: the air meter's bar walks every level, ADR-301)
     [file(`src/levels/${b.level}.js`), [b.suite, 'world']],
     ...b.sets.map((s) => [file(`src/world/${s}.js`), [b.suite, 'world']]),
   ]),
   // the wyrm and Cinderwood
-  [dir('src/entities/dragon'), ['integ']],
+  [dir('src/entities/dragon'), ['integ', 'whiff']],
   [file('src/levels/cinderwood.js'), ['integ', 'world']],
   [/^src\/world\/(forest|forestTuning|undergrowth)\.js$/, ['integ', 'world']],
 
