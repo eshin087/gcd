@@ -10087,3 +10087,46 @@ default.
 - **Not done.** Its own score, sounds (glass, the organ's chord), the living world's blocks (it reads the foundry's), a
   phone measurement (the owner tests on an iPhone Pro; the nave is 59 % heavier in triangles than the foundry, and AUTO
   quality is the safety net).
+
+## ADR-323 — CI: the shares dealt on measured seconds and peak memory; the long simulations kept whole (2026-11-30)
+
+- **Context:** the owner finds PRs slow to merge. A PR's four CI shares took 6, 10, 14 and 18 minutes (PR #249's and
+  #242's runs, 2026-11-30): most `est` numbers in `tests/run.mjs` were from 2026-11-24 and 2 - 4x stale (`life` 150 →
+  658 s, `saint` 310 → 596), so one share held 3,480 CI-seconds of tasks and another 1,320. The brief was to shorten
+  the longest headless simulations instead, without weakening any check. Measured first: per-scenario seconds over
+  the whole set (a local run with every scenario's start stamped; CI's log holds each task's output until it ends,
+  so its timestamps only time whole tasks).
+- **What was tried and turned down (the evidence is in the PR):**
+  - *The pace meters at 60 s a phase instead of 120:* the Starless Lord's (`the seeds' mean: P3 at least x1.035`) and
+    Tian Lei's (`seed 7 F3 79.2 cues a minute >= 80`) go red, and the wyrm's (integ PRESSURE: a category not picked,
+    moves that do not chain) too; their limits were pinned on 120 s. The three that stay green (duel, fox, city) would
+    save ~2 % of the run's CPU while their longest gaps fall (duel P1 2.90 → 2.49 s, city P2 4.10 → 3.81): a gap that
+    shows once in two minutes would no longer be seen. Kept at 120 s.
+  - *integ TIMING's settle per placement (0.5 s, 44 % of the scenario) at 0.25 / 0.1 s:* it passes, but the wyrm then
+    starts from another state: other placements count as AI picks (391 → 397) and the measured ms move. Not the same
+    check. Kept.
+  - *integ PRESSURE in a process of its own:* `integ`'s later fight changed with it gone (`world.restore(): the wall
+    stands` went red): its scenarios share state, as WRECKAGE's note already says. Kept in `integ`.
+  - *fxlooks' looks `a` and `b` in one process (TERRAIN under '0' played once less):* that process peaked at 11.3 GB
+    (one look: 7.6): every replay of the real crater keeps its memory. Kept apart.
+  - *Reusing a level's built set in `life` (builds are ~70 % of it):* the set's ambience (fireflies, embers, braziers)
+    is stateful and drawn from Math.random, so a reused set is another run. Not done.
+- **Decision:**
+  1. every `est` is the mean CI seconds of the two runs (a part split off since: its share by local scenario seconds);
+     `whiff` keeps its est of 1 for the deal, and `RUN_SECS` gives its real 220 s only to the order a share runs its
+     tasks in (run last, it was its share's 220 s tail);
+  2. peak memory is dealt too: `PEAK_GB` lists the heavy suites (maxRSS measured with every task run once; the rest
+     stay under 2.2 GB). The deal puts a task in the lightest share whose heavy suites stay under `SHARE_GB` (24)
+     summed; on CI a share's runner starts a heavy task only while the heavy ones running beside it stay under
+     `MEM_GB` (18; `ABYSS_MEM_GB`), starting lighter ones meanwhile. Dealt on time alone the even deal put life,
+     lord, fox and a fxlooks look side by side (26 GB summed; main's deal peaks at 20, and a 16 GB runner was shut
+     down by such a mix four times, ADR-301's note);
+  3. `saint`'s training-room scenarios (`tr*`) and `life`'s `air`, `arrival`, `fast` run as processes of their own (the
+     two longest tasks after `integ`); their check lines print the same as before;
+  4. each task's log ends with `scenario seconds, longest first`, from when each header arrived, so the next pass
+     can be measured from a CI log.
+- **Consequences:** every check runs as before (no scenario, assert, limit, seed or second changed). A simulation of
+  the shares on the measured seconds: the longest share ~10.8 min (main's deal, same model: 15.7; real 13 - 18), the
+  worst side-by-side peak 19.9 GB summed (main's: 19.6). `integ` (590 CI-seconds, one process because its scenarios
+  share state) is now the floor of a share. A new heavy suite should be measured and listed in `PEAK_GB`; a stale
+  `est` costs balance, never coverage.
