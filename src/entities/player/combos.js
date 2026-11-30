@@ -17,6 +17,7 @@
 
 import { LIGHT } from './combat.js';
 import { setFeel, setFeelHand } from './feel.js';
+import { atkThrustClip } from './lightStep.js';
 
 const hit = (clip, w, a, r, ch, extra = null, fin = null) => ({ anim: { kind: 'clip', clip, ...(extra ?? {}) }, windup: w, active: a, recovery: r, chain: ch, fin });
 const FIN = { kind: 'light', heavy: true, contact: 'sweep' }; // a finisher that is not the slam
@@ -31,7 +32,7 @@ export const COMBOS = {
       hit('flatBackhand', 0.09, 0.1, 0.28, 0.28, { turn: -0.4 }),
       hit('risingSlash', 0.1, 0.11, 0.28, 0.28, { hop: 0.12 }),
       // (a straight thrust, level at the foe from every side, not the rising thrust: the owner, 2026-11-28)
-      hit('straightThrust', 0.09, 0.09, 0.28, 0.28),
+      hit(atkThrustClip(), 0.09, 0.09, 0.28, 0.28),
       hit('heavyCrush', 0.24, 0.13, 0.45, 0.3, null, FIN),
     ],
   },

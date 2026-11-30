@@ -77,3 +77,10 @@ export function setAtkLevel(m) {
 export const atkFeetKeep = (def) => inChain(def) && ATK_FEET[feet].includes(def.combo);
 /** The share of the hips' rise and fall this hit keeps (1: as before). */
 export const atkLevelK = (def) => (inChain(def) ? ATK_LEVEL[level] : 1);
+
+// HIT 4'S THRUST ARM (`?atkThrust=0|a`; swings.js straightThrustB): the arm already straight as the hit lands. 0 today's.
+export const ATK_THRUST = Object.freeze({ 0: 'straightThrust', a: 'straightThrustB' });
+const thrust = urlPick('atkThrust', ATK_THRUST);
+export const atkThrustMode = () => thrust;
+/** The clip combo A's fourth hit plays. */
+export const atkThrustClip = () => ATK_THRUST[thrust];
