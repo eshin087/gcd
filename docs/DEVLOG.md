@@ -29,7 +29,9 @@ lame" (one of three boss-combat sessions that day; the others: blows that land w
   phase lost 4.5 cues a minute).
 - **Films** (before | after at the game camera, labelled): Shen Hui's Chasing Rain, the Lord's Crimson Litany,
   Wen Yao's Hand to Hand, the wyrm's Storm Flurry, each with the hero blocking the first blow, then rolling away.
-- **Next / open:** the owner's verdict on the films. Lu Wusheng's first blows against a hero who bolts at once.
+- **The owner's verdict (2026-11-29):** merge it; the wyrm's and Wen Yao's leftovers "are ok to leave as is, as long as
+  its not excessive and long" (the bar holds them under 4 % with no two in a row).
+- **Next / open:** Lu Wusheng's first blows against a hero who bolts at once.
   Pivot Lash's whip arc (the short-blows session's fence). The stander is knocked out of reach by Shen Hui's and
   Wen Yao's own blows (now they stop instead of swinging; the blows themselves are the short-blows session's).
 
