@@ -7,6 +7,7 @@ import { TELL, RESULT, DEFENSE, GUARD, tellDefaults, facingDelta, dodgeOnly, tel
 import { buildHero, setHeroGlyphScale, installLean, tintHero, partsHero, LEAN, PLAYER_SCALE, BLADE_BASE, HERO_INK, DIM } from './model.js';
 import { HERO_LOOKS, DEFAULT_LOOK, LOOK_IDS, getLook } from './gear/looks.js';
 import { HeroAnimator, ROLL_SLIDE } from './anim.js';
+import { atkStepK } from './lightStep.js';
 import { LIGHT, HEAVY, heavyAfter, SPRINT_ATK, ROLL_ATK, THRUST, CLEAVE, ONE_BREATH, CHARGE, REACH, HIT_FEEL, feel, chargeStats, bandHit, SwordSweep } from './combat.js';
 import { PlayerFx, EDGE_GLINT } from './fx.js';
 import { SlashFx, slashMode } from './slashFx.js';
@@ -3089,7 +3090,8 @@ export class Player {
    * touch — never shorter than def.lunge nor longer than def.lunge + max.
    */
   _lungeFor(def) {
-    const base = Math.max(0, fin(def.lunge, 0));
+    // (a light hit of the chain takes `atkStepK()` of its own step: lightStep.js, `?atkStep=`; 1 as before)
+    const base = Math.max(0, fin(def.lunge, 0)) * (LIGHT.includes(def) ? atkStepK() : 1);
     const dr = this.game.dragon, A = REACH.assist;
     if (!this._dragonTargetable(dr) || !Array.isArray(dr.hurtSpheres)) return base;
     const p = this.position, fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
