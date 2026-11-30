@@ -5253,6 +5253,12 @@ today's; `a` / `c` / `d` the first round's other looks), `dgGrass`, `dpFloor`, `
   prints it with the props' own pixel-font digits and strokes. `createPropArtMaterial` (its `dp` path),
   `createDragonObjectMaterial(U, o)` (= `createAsciiObjectMaterial` with the switches off: every set's
   props / trees and `destructibles.js`'s rigid batch use it). A dp crown's debris bursts into digits.
+  Two options of `createAsciiObjectMaterial(U, o)` (and so of it), off by default (ADR-314, the dense grove):
+  `o.push` (define `OBJ_PUSH`): a vertex whose `aSway` > 0 bends away from the pushers in slots 0 - 2 (`uPushers`,
+  the grass's: the hero 0, the boss 1), `uPushK` (reach = pusher r x .x + .y m, full .z m up, .w m), and along the
+  air waves of a boss's blows (`uAirWave`, `AIR_WAVE_LEN` vec4s made on the shared uniforms on demand; written by
+  sheathed/fan.js; a sharp rise at the front, nothing ahead of it, a slower return behind); `o.fadeBoss`
+  (`uFadeBoss`, `uBossScreen`): the near-player fade also round the boss.
 - **The upgrades — `render/dragonPrintFx.js` + `world/groundFx.js` (`world.groundFx`).** `DP_FX_U`: ONE shared
   uniforms object every dragon-printed material spreads in (`uDpFxOn[4]`, the cloud's drift, the contact
   texture and its box, `uDpFighters[DP_FIGHTERS]`, `uDpRip[DP_RIP_N]`, the ridge's numbers and glyphs).
@@ -6325,14 +6331,16 @@ them (the snap). Drawn only: no gameplay reads them.
 name = 'LU WUSHENG, THE SHEATHED';  kind = 'duelist'
 sheath: 'carry' | 'settled' | 'drawn'   // the sheath on the rig (below); 'dragon:sheath {state}' on a change
 sheathParts { carry, drawn, blade, off, offHilt }   // the meshes it shows / hides (gear.js names them)
-lethal                         // TUNING.draw.lethal at build; debug.lethal(on)
+lethal                         // TUNING.draw.lethal at build (false since ADR-314: no kill); debug.lethal(on)
 lastBlockedDraw                // his time of the last draw met on a held guard (the honor gate)
 stats { draws, honorFeints, blocked, parried, landed, clicks, wakes }
 late                           // LateCuts: cast(), frame(dt), busy, lines[], reset()
+fan                            // GroveFan (fan.js, ADR-314): lay(ox, oz, ux, uz, lead), fall(), frame(dt), busy, list[], stats, reset()
+                               // (brainFrame also writes his pusher, world.setPusher slot 1: the grass and the dense grove bend from him)
 mayCue(beat) → bool            // the honor gate (brain.js `_honor`): a `draw` beat waits for a hero who can answer
 onHonorFeint(act, beat)        // the gate gave up: the hand leaves the hilt (footwork)
 onStopOn(act, beat, r)         // a draw blocked (lastBlockedDraw) or landed ended the move
-hitPlayer(o)                   // a `draw` beat: damage maxHp x 1.5 (lethal) or draw.damage, unscaled, + breaksGuard
+hitPlayer(o)                   // a `draw` beat: draw.damage (75; with `lethal` maxHp x 1.5), unscaled, the beat's knockdown, + breaksGuard
 onParried(info)                // a parried draw: react 'caught' (draw.caught s) instead of 'recoil'
 tellPoint('hilt')              // the scabbard's mouth (the draw's flare)
 victoryNote()                  // 'YOU LEARNED ONE BREATH' after the fight that granted it (flow.js logs it)
@@ -6362,9 +6370,33 @@ against the segment he crossed and calls `brain._stopOn` itself.
 at spread angles, each placed by `brain.fairDelay` (or dropped) and told with `brain.expect` and a
 `combat:tell` (hazard); `frame(dt)` draws them, flashes each `T.late.lead` before it cuts (`combat:flash`
 hazard, red, at the point nearest the hero), cuts (`hitPlayer({ projectile: true })`, a world sweep).
-Its gameplay stream is its own. **The set** (world/windlessGrove.js, ADR-145): `createWindlessGrove`,
+Its gameplay stream is its own. **The air of his blows** (fan.js `GroveFan`, ADR-314; `TUNING.world.fan` { on, len[3],
+w0, w1[3], speed, y[2], tilt[2], bulge, splay, power, step, pulse { perDmg, redK, min, max, phaseK[3], wideK, wideMax,
+lineW, speed, ringSpeed, ringK, ringMax, lowY[2], amp } }; `?fan=0` off; `airPulseOn()`, `?airPulse=0` the lines
+before): PULSES, records { state 0 free / 1 held / 2 running, kind 'fan' | 'ring', ox, oz, ux, uz, len, w0, w1, y,
+tilt, t, dist, src, speed, power, amp, splay, draw, end }, a pool of 8. `lay(ox, oz, ux, uz, lead)`: a draw's, laid
+at the cut (from where the cut starts along it, its phase's length plus the cut's own) and run by `fall()`: `_cut`
+calls `_onClick()` itself right after (the lane, the fan and The Held Breath's ring leave WITH THE CUT; with
+`?airPulse=0` they wait for the click of the re-sheathe);
+`blow(beat)`: every other beat with a zone, at its impact (`onImpact`), sized by its damage and tell, shaped by its
+zone; `along(ax, az, bx, bz, w)`: the hanging cuts' (lateCuts.js); `ring(x, z, r0, r1, y, power)`: The Held Breath's
+click. `frame(dt)` (brainFrame) runs them: a fan's front advances and each slab is swept in two halves
+(`world.destructibles.sweep` with `ya` / `yb` on its plane, `only: 'wood'`, each half's own `dx, dz`), a ring strikes
+its growing disc (`strike`, `only: 'wood'`), one `src` a pulse so a piece is taken once; then the running pulses go
+into the dense grove's material (`U.uAirWave`, `AIR_WAVES` 4 slots: (ox, oz, ux, uz) [0, 0 a ring], (front, w0,
+growth per m, amp)). `half(f, d)` / `height(f, s)`. Its planes are drawn from its own stream (never Math.random,
+never the looks' stream); it emits no event, cues nothing, deals nothing; a dying or dead boss clears the pool.
+fx.js draws it: `airFront` (`AIR_BAND`: a thin band of dim letters re-placed every frame along its front, so it trembles, and a fainter echo behind; only where the front is this frame);
+with `?airPulse=0`, `fanFly`, `fanHang`, `fanFront` and the draw's wake and hairline as before.
+**The set** (world/windlessGrove.js, ADR-145): `createWindlessGrove`,
 `GROVE` (layout), `GROVE_LOOKS`, `groveOption()` (`?grove=a|b|c`, a reload); breakables: bamboo (range
-pieces of the `bamboo` mesh, stumps in `bambooStumps`, all `light`), graveSword (light, prop), paving and
+pieces of the `bamboo` mesh, stumps in `bambooStumps`, all `light`; in the dense grove, `?bamboo=e|f`,
+world/denseBamboo.js `denseBamboo(rng, br, L, look, ctx)`, `DENSE` (per look), `DENSE_GROVE`: a piece is a BUNDLE of
+1 - 7 thin canes (`canes` on its def; one footprint, NO collider: a body walks through, its stumps one run so a cut's
+plane runs through them all), plus `bambooLitter` (canes lying on the ground: light range pieces with no stump,
+`topples: false`), and the far wall is a mesh of its own, `bambooWall`, added after `markCaster`: drawn, no shadow;
+`denseGrove()` says it is on; `e` the default since the owner's pick of 2026-11-29; today's builders take `bambooStalkOf(.., { sides, segK, sprays, sprayAt, leafFlag,
+caneK, leafK })` and `bambooStump(.., sides, segs)`, their defaults today's grove exactly), graveSword (light, prop), paving and
 flagstone (world/floor.js), stele, lantern, boulder, post (light). Returns createForest's shape + `sky`,
 `grass`, `scarInk`, `option`.
 **Destruction's `light` def field** (ADR-145; destructibles.js): the record's `lightPiece`; its topple is

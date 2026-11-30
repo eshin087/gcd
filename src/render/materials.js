@@ -293,13 +293,23 @@ const HERO_ART_SHARED = ['uCamRight', 'uCamUp', 'uArtHeroLight', 'uArtHeroRim', 
  * aSway (float, 0 = rigid), aAO (float 0..1).
  * fadeNearPlayer: canopy/foreground occluders dither away around the player on screen.
  */
-export function createAsciiObjectMaterial(U, { fadeNearPlayer = false, side = THREE.FrontSide, rigid = false } = {}) {
+export function createAsciiObjectMaterial(U, { fadeNearPlayer = false, side = THREE.FrontSide, rigid = false, push = false, fadeBoss = false } = {}) {
   const mat = new THREE.ShaderMaterial({
+    // (push: what sways bends away from the bodies' pushers, the dense bamboo a body walks through; ADR-314)
+    defines: push ? { OBJ_PUSH: 1 } : {},
     uniforms: {
       ...pickShared(U, SHARED),
       uPlayerScreen: U.uPlayerScreen,
       uResolution: U.uResolution,
       uFadeOn: { value: fadeNearPlayer ? 1 : 0 },
+      // (fadeBoss: the fade round the boss too; push: the bend's reach = pusher r x .x + .y m, full at .z m up, .w m)
+      uFadeBoss: { value: fadeBoss ? 1 : 0 },
+      uBossScreen: U.uBossScreen ?? { value: new THREE.Vector4(0.5, 0.5, 1e9, 0) },
+      uPushers: U.uPushers ?? { value: [] },
+      uPushK: { value: new THREE.Vector4(1.4, 0.55, 3.0, 0.85) },
+      // (push: the air of a boss's blow running through it, AIR_WAVE_LEN vec4s on the shared uniforms, made here on
+      // demand: sheathed/fan.js writes them; all zero: nothing moves)
+      uAirWave: push ? (U.uAirWave ?? (U.uAirWave = { value: Array.from({ length: AIR_WAVE_LEN }, () => new THREE.Vector4(0, 0, 0, 0)) })) : { value: [] },
       uBoneTex: U.uBoneTex ?? { value: null }, // rigid batches' bone matrices (RIGID_VERT_GLSL)
       // the living world's wind (WIND_GLSL; an older uniforms object without it: the wind is off)
       uWind: U.uWind ?? { value: new THREE.Vector4(0, 0, 0, 0) },
@@ -313,6 +323,11 @@ export function createAsciiObjectMaterial(U, { fadeNearPlayer = false, side = TH
       attribute float aFlag;
       attribute float aSway;
       attribute float aAO;
+      #ifdef OBJ_PUSH
+      uniform vec4 uPushers[MAX_PUSH];
+      uniform vec4 uPushK;
+      uniform vec4 uAirWave[${AIR_WAVE_LEN}];
+      #endif
       varying vec3 vW;
       varying vec3 vN;
       varying vec3 vCol;
@@ -340,6 +355,45 @@ export function createAsciiObjectMaterial(U, { fadeNearPlayer = false, side = TH
           vec2 d = wd * (spN * (Tr.x + Tr.y * rock)) + fd * (fk * Tr.z) + vec2(-fd.y, fd.x) * (stir * fk * Tr.w);
           wp.xz += d * s;
         }
+        #ifdef OBJ_PUSH
+        // a body in it (the hero, slot 0; the boss, slots 1 - 2): what sways bends away from it, more the
+        // higher up it is, and springs back as the body moves on (grass.js does the same for the grass)
+        if (aSway > 0.0) {
+          float up = clamp(wp.y / uPushK.z, 0.0, 1.0);
+          for (int i = 0; i < 3; i++) {
+            vec4 P = uPushers[i];
+            if (P.w <= 0.0 || P.y > 1.5) continue;
+            vec2 pd = wp.xz - P.xz;
+            float pl = length(pd), reach = P.w * uPushK.x + uPushK.y;
+            if (pl < reach) {
+              float k = 1.0 - pl / reach;
+              k = k * k * (3.0 - 2.0 * k);
+              wp.xz += pd / max(pl, 1e-3) * (k * uPushK.w * up);
+              wp.y -= k * 0.1 * up;
+            }
+          }
+          // the air of a blow running through (sheathed/fan.js): bent along its way as its front passes, more
+          // the higher up, a sharp rise at the front (nothing moves ahead of it) and a slower return behind
+          for (int i = 0; i < ${AIR_WAVES}; i++) {
+            vec4 A = uAirWave[i * 2], B = uAirWave[i * 2 + 1];
+            if (B.w <= 0.0) continue;
+            vec2 rel = wp.xz - A.xy, dir;
+            float s;
+            if (dot(A.zw, A.zw) < 0.25) {
+              s = length(rel);
+              dir = rel / max(s, 1e-3);
+            } else {
+              s = dot(rel, A.zw);
+              float across = abs(rel.x * A.w - rel.y * A.z);
+              if (s < -0.5 || across > B.y + B.z * max(s, 0.0) + 0.8) continue;
+              dir = A.zw;
+            }
+            float x = s - B.x;
+            float k = x > 0.0 ? exp(-x * x * 6.0) : exp(-x * x * 0.22);
+            wp.xz += dir * (k * B.w * up);
+          }
+        }
+        #endif
         vW = wp.xyz;
         vN = normalize(mat3(mm) * normal);
         vCol = aCol;
@@ -353,6 +407,8 @@ export function createAsciiObjectMaterial(U, { fadeNearPlayer = false, side = TH
       uniform vec4 uPlayerScreen;
       uniform vec2 uResolution;
       uniform float uFadeOn;
+      uniform float uFadeBoss;
+      uniform vec4 uBossScreen;
       varying vec3 vW;
       varying vec3 vN;
       varying vec3 vCol;
@@ -366,6 +422,12 @@ export function createAsciiObjectMaterial(U, { fadeNearPlayer = false, side = TH
           if (viewDepth < uPlayerScreen.z - 1.5) {
             float t = smoothstep(0.17, 0.07, length(d));
             if (bayer4(gl_FragCoord.xy * 0.5) < t * 0.92) discard;
+          }
+          // (fadeBoss: the same round the boss, his root lifted to his middle on the screen)
+          if (uFadeBoss > 0.5 && uBossScreen.w > 0.5 && viewDepth < uBossScreen.z - 1.5) {
+            vec2 db = (sp - uBossScreen.xy - vec2(0.0, 0.03)) * vec2(uResolution.x / uResolution.y, 1.0);
+            float tb = smoothstep(0.17, 0.07, length(db));
+            if (bayer4(gl_FragCoord.xy * 0.5) < tb * 0.92) discard;
           }
         }
         vec3 n = normalize(gl_FrontFacing ? vN : -vN);
@@ -1496,6 +1558,8 @@ export function createDragonObjectMaterial(U, o = {}) {
       uniform vec4 uPlayerScreen;
       uniform vec2 uResolution;
       uniform float uFadeOn;
+      uniform float uFadeBoss;
+      uniform vec4 uBossScreen;
       uniform vec4 uDpRelief;
       uniform vec4 uDpCrack;
       uniform vec4 uDpLaw;
@@ -1522,6 +1586,12 @@ export function createDragonObjectMaterial(U, o = {}) {
           if (viewDepth < uPlayerScreen.z - 1.5) {
             float t = smoothstep(0.17, 0.07, length(d));
             if (bayer4(gl_FragCoord.xy * 0.5) < t * 0.92) discard;
+          }
+          // (fadeBoss: the same round the boss, his root lifted to his middle on the screen)
+          if (uFadeBoss > 0.5 && uBossScreen.w > 0.5 && viewDepth < uBossScreen.z - 1.5) {
+            vec2 db = (sp - uBossScreen.xy - vec2(0.0, 0.03)) * vec2(uResolution.x / uResolution.y, 1.0);
+            float tb = smoothstep(0.17, 0.07, length(db));
+            if (bayer4(gl_FragCoord.xy * 0.5) < tb * 0.92) discard;
           }
         }
         vec3 n = normalize(gl_FrontFacing ? vN : -vN);
@@ -1599,6 +1669,9 @@ function hangUniforms(U, h) {
 /** Kick slots in uHangKick (world/hang.js writes them) x 2 vec4 each: (x, z, t0, amp rad), (reach m, decay 1/s, rate rad/s, speed m/s). */
 export const HANG_KICKS = 2;
 export const HANG_KICK_LEN = HANG_KICKS * 2;
+/** The air waves of a boss's blows through the dense grove (`push` materials; sheathed/fan.js): 2 vec4 each. */
+export const AIR_WAVES = 4;
+export const AIR_WAVE_LEN = AIR_WAVES * 2;
 
 /**
  * What hangs answers the wind (prop art with `hang`; world/hang.js): `aHang` x = m below the line the

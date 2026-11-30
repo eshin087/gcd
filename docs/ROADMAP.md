@@ -666,6 +666,21 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
   - [ ] The Nine-Tailed Fox at the game camera reads only when looked for (its head sits at the frame's corner, ~100 px): a bigger head, fewer tails or a pale throat if the owner wants it scarier
   - [ ] The phone: the Howl pulls the camera back to ~55 m to hold the hero and the fox's head; the frame rate with a pack of five out; both on the owner's iPhone
   - [ ] The Moon Wheel (phase 3, a thrown Pearl that opens into a dome of cutting wind): cut first by the plan's order, not built
+## M1.94 — The grove falls to the air of his blows; the dense grove; no one-shot (2026-11-29, `world/grove-cuts`, ADR-314)
+- [x] Lu Wusheng's draw is his heaviest blow (75 of 160, a knockdown), not a kill; the kill behind the Lab's switch
+- [x] The fan: every draw's cut flies on as a widening crescent; on the click the bamboo inside it falls along one
+      slanting plane, a wave outward; longer and wider by phase (`TUNING.world.fan`)
+- [x] Round 1, the timber grove (`c` / `d`): turned down by the owner, removed
+- [x] The dense grove behind `?bamboo=e|f`: today's thin canes in bundles across irregular stands up to the paving,
+      bending aside from a body, see-through round both fighters; fewer triangles than today
+- [x] sheath.mjs `fan` (the fall at the click, wood only, one plane; the dense grove's pieces and material)
+- [x] The owner picked `e`: the default; the cost baseline moved (lighter but for +7 % pieces); `eligibility.js`
+- [x] The air of every blow, unseen until it moves (no crescent, no hanging lines; the canes bend as it passes),
+      for all his moves; `?airPulse=0` the lines before
+- [x] The air leaves with the blow (a draw's too, not on the click) and shows only in the bamboo it hits
+- [ ] The first draw's slow frame (about 25 ms in f on this PC): a warm-up or the lane's fall spread over frames
+- [ ] Follow-ups: the cut read at the phone's camera; a sound for the fan's front; stumps that keep a lean
+
 ## M1.63 — The grove's bamboo sliced in one stroke, in clumps (2026-11-22, `world/bamboo-slice`, ADR-151)
 - [x] One blade or blow slices a stalk where it bit; the top slides off the cut at once and goes over
 - [x] Five kinds of cane, three thicknesses, fanning clumps with shoots (`?bamboo=a|b`; `0` the old grove)

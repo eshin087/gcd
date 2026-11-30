@@ -9281,3 +9281,69 @@ camera is the owner's call among the glove switches.
     a fifth of its hits gone, its claws no closer. Lu Wusheng's draws with their dash stopped further out: worse.
     Zones trimmed where the bodies already touch: no gain, reverted. The forearm as a bare-handed boss's striker in
     the contact pass (it changed Xin Yi's gun lean: the fist, as before).
+
+## ADR-314 — The grove falls to the air of his blows; the dense grove (`e`); the draw no longer kills (2026-11-29)
+
+- **Context:** the owner (2026-11-29) asked for three things in the Windless Grove: bamboo that is "more detailed
+  more variations, some of them clumped together vey closely"; "the bosses's attacks to do crazy cuts and damage to
+  the trees as the fight goes on ... a shockwave or big slash where the trees behind the cut get cut down in a cool
+  way"; and "remove the 1 shot attacks from this boss as its not fun"; with "make sure the background change
+  doesn't cause performance issues". Asked first, he chose: an unanswered draw about half health (of a third, a
+  half, two thirds); every sword draw throws the big slash (of the draws, the black blow, the phase changes, a new
+  move); all four of thick jointed canes, leaf tufts, tight tangled clumps, old and broken canes; most of the grove
+  down by the end of a fight. Where things stood: ADR-144 made the draw a kill and ADR-145 / ADR-151 the grove; a
+  draw felled a lane 1 m wide and 10 m long on the click; the grove drew 225 k triangles of bamboo, 145 k of them a
+  static wall mostly in the fog.
+- **Decision:**
+  1. **The draw is his heaviest blow, not a kill.** `TUNING.draw` { lethal: false, damage: 75, knockdown: true }.
+     Everything else of ADR-144's rule stands (parry, perfect dodge, the held guard knocked open, the honor gate,
+     the chain that goes on only past a dodge). The kill stays in the code behind `draw.lethal` and the Lab's button.
+  2. **The fan** (`sheathed/fan.js`, `TUNING.world.fan`). Every draw's cut flies on past the blade's end as a
+     widening crescent (15 / 20 / 25 m long, 2.6 / 4.4 / 6.4 m to each side at its end, by phase). It keeps ADR-144's
+     timing: nothing falls at the cut; the air hangs cut along one slanting plane; on the click of the re-sheathe a
+     front runs outward at 30 m/s and each cane it passes is sliced at the plane's height, the two halves of the fan
+     falling apart to their own sides. Built on the engine as it is: one or two `world.destructibles.sweep` calls a
+     frame with tilted heights and `only: 'wood'`; the pieces are light (ADR-145), so nothing new can cue, hurt or
+     hold up a blow, and no event is added.
+  3. **The dense grove** (`world/denseBamboo.js`, `e` the default: the owner's pick of `a` / `e` / `f` from sheets and
+     clips; `?bamboo=a` the grove before). A first round of
+     thick timber canes (`c` / `d`) was turned down ("C and D made everything thicker and not look like bamboo") and
+     removed; he asked for thin canes bundled close, a dense real-looking forest with no pattern, and kept today's
+     cane look; the forest reaches the fight, the canopy is full but see-through near both fighters, a body walking in
+     bends the canes aside. Built: today's canes, cheaper, 5 - 9.5 m; bundles of 1 - 7 canes as ONE breakable piece
+     each with no collider; stands, kinds and heights from noise fields, spacing by dart throwing; the leaves on the
+     top third printed as a crown so the stems read; the material bends what sways from the pushers and fades round
+     the boss too. The fan starts where his cut starts, so it clears the bamboo beside the fight too.
+  4. **The air, unseen until it moves, for every blow** (the owner, shown the crescent: "i dont want to see the actual
+     projectiles of the sonic waves and it foreshadowing where its going ... cool air pulse movement ... do that for
+     all the boss's moves"). The draw's fan keeps its timing (held until the click) but is no longer drawn while held
+     or flying out; every other beat with a zone throws a pulse at its impact, sized by the blow; rings for ring
+     blows and The Held Breath. What shows: the front only (a faint shimmer, grit and leaves), and the dense grove's
+     canes bending along the air's way as it passes (a shared material uniform, `uAirWave`). The lines stay behind
+     `?airPulse=0`. The hanging cuts' red lines are kept: they are an attack's tell (COMBAT.md's readability rule),
+     not the air.
+  5. **The air leaves with the blow and shows only in the trees** (the owner, on the clips: "the shockwave itself should not be clearly visible and you only see it when it hits the trees ... a subtle invisible border of the wave"; "it needs to spawn as soon as the attack starts"). A draw's
+     lane and fan, and The Held Breath's ring, are released at the cut, no longer on the click: this replaces ADR-144's
+     "the grove falls on the click" (kept behind `?airPulse=0`). The air's own look is a sparse flicker of the dimmest
+     letters on its border; the shimmer across its front and the grit it threw are gone. Then ("need the air to ripple as it travels with some subtle ascii vibration effect of the shockwave traveling instead of it being completely invisible") the border
+     became a thin band of dim letters re-placed every frame along the front (it trembles) with a fainter echo
+     behind: subtle, but the air's travel is seen, not only its effect on the trees.
+- **Consequences:** the fight's signature moment no longer ends a run, and the grove records the fight: by phase 3
+  much of what stood round the fight is stumps. Either dense look draws fewer triangles than today (354 k; e 272 k,
+  f 327 k; one draw call more), at about 0.3 / 0.5 ms more GPU at 1080p on the machine measured, script within the
+  noise; a phase 3 fan in f stays under 9 ms a frame; the first draw of a fight has one slow frame (17.5 ms today,
+  about 25 ms in f). Two shared material options were added, off by default (`push`, `fadeBoss`): every other
+  level draws as before. With the bamboo out of the colliders a body walks through it; the fight's footing changes,
+  so the pace meter is re-measured on whichever look is picked.
+  - **Rejected:** felling at the cut instead of the click (it would break ADR-144's "the grove falls on the click",
+    the beat the whole draw is built on); a fan that also chips stone (every draw would shred the stele and the
+    lanterns: the lane down its middle still does, as before); thick timber canes (round 1, turned down by the
+    owner); each cane its own piece (five times the pieces for canes no blade separates); bamboo that blocks
+    (the owner chose sway: a wall would stop his dashes and the hero's rolls); the leaves from half way up as
+    outlined props (the dense grove printed as green hatching); canes 6.5 - 12.5 m (a tall cane south of a cut
+    covered it on the screen); a new big move, the black blow and the phase changes throwing fans too (the owner
+    chose the draws only).
+  - Also rejected: air from the other blows released at the click like the draw's (it would cut long after the blow
+    it came from); rings as big as a fan's reach (a phase 1 sweep flattened the whole frame); a visible wave line or
+    ring drawn ahead of the air (the owner's no to foreshadowing). **Not measured:** a phone; a human's read of
+    the cut at the phone's camera.

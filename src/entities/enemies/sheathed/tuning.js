@@ -106,7 +106,13 @@ export const TUNING = {
     // conflicts. Slower than Shen Hui (77 / 92 / 100) on purpose: the draws' long windups. At 60 s a phase one
     // seed's phase 3 can dip under its phase 2 (a run of draws and their caught recoils): the per-seed ramp
     // floor is 0.9, the mean's 1.04
-    meter: { ramp: [1, 1.08, 0.9], rampMean: [1, 1.15, 1.04], minRate: [49, 59, 65], maxGap: [3.8, 3.5, 3.3] },
+    // (2026-11-29, ADR-314, the dense grove `e`: the meter fights in the real grove, and the dense grove has no
+    // colliders (a body walks through the bamboo), so the seeded fights changed: the defender roams further and in
+    // phase 3 he draws more (12.0 draws a minute against 6.7 in the grove before; each a long windup). Seeds 4242 /
+    // 7 / 99: P1 56.0 / 60.9 / 53.9 (mean 56.9, was 50.9), P2 62.6 / 71.6 / 66.2 (66.8, was 72.2), P3 65.4 / 70.0 /
+    // 69.8 (68.4, was 79.1); longest gap 3.05 s. The mean's phase 3 ramp 1.04 -> 1.02 (it reads 1.024); every
+    // other floor as before)
+    meter: { ramp: [1, 1.08, 0.9], rampMean: [1, 1.15, 1.02], minRate: [49, 59, 65], maxGap: [3.8, 3.5, 3.3] },
   },
   punish: { weight: 4 },
 
@@ -123,8 +129,12 @@ export const TUNING = {
 
   // ---- THE DRAW (ADR-144): one rule for the whole fight (COMBAT.md "The Sheathed")
   draw: {
-    lethal: true, // an unanswered draw kills (maxHp × 1.5); off: `damage`
-    damage: 110,
+    // (2026-11-29, ADR-314: the owner, "remove the 1 shot attacks from this boss as its not fun") an unanswered
+    // draw is his heaviest blow and a knockdown, not a kill. `lethal: true` (the Lab's switch) gives back the
+    // kill: maxHp × 1.5
+    lethal: false,
+    damage: 75, // of the hero's 160: about half
+    knockdown: true,
     caught: 1.5, // s a parried draw recoils him (a parried blow: 1.0)
     wait: 0.6, // s a draw waits at the cock for a hero who cannot answer (knocked down, staggered, guard-open), then feints
     afterBlock: 1.1, // s: no draw is cued sooner than this after a blocked one
@@ -148,6 +158,22 @@ export const TUNING = {
     ringR: 9,
     late: 0.8, // the hanging cuts
     mark: 1.1, // the cut's gash on the floor (world.groundBlow `cut`: one clean line the length of the cut)
+    // THE FAN (ADR-314, fan.js; the owner: every sword draw throws the big slash that cuts down the bamboo
+    // behind it, and most of the grove is down by the end of a fight). Past the blade's end the cut flies on
+    // `len` m as a crescent `w0` m to each side at its start and `w1` at its end (by phase: lanes in phase
+    // 1, wide swaths in 2, the grove laid open in 3). On the click the wood inside it is cut along one
+    // slanting plane (`y` m at its middle line, `tilt` m per m across, either way), the front running out
+    // at `speed` m/s as a chevron (its ends `bulge` x its half-width behind its middle), each half falling
+    // `splay` rad out to its own side. `power` on wood only; `step` m of front a sweep at most
+    fan: {
+      on: true, len: [15, 20, 25], w0: 0.9, w1: [2.6, 4.4, 6.4], speed: 30, y: [0.8, 1.6], tilt: [0.1, 0.2], bulge: 0.35, splay: 0.55, power: 0.6, step: 1.1,
+      // THE AIR OF EVERY OTHER BLOW (ADR-314, the owner: "do that for all the boss's moves"; fan.js blow): a pulse
+      // past the blow's zone of its damage x `perDmg` m (a red or black blow x `redK`), within `min` .. `max`,
+      // x `phaseK`; a sector's fan opens to `wideK` x its angle's spread (at most `wideMax` m a side), a thrust's
+      // is `lineW` a side; a ring runs out at `ringSpeed`, `ringK` of a fan's reach past its zone (at most `ringMax` m). A blow at the feet cuts at `lowY` m. `amp`: how far
+      // the dense grove's canes bend as it passes (m, at a blow that reaches 8 m or more)
+      pulse: { perDmg: 0.42, redK: 1.3, min: 3.5, max: 15, phaseK: [1, 1.2, 1.4], wideK: 0.7, wideMax: 4.5, lineW: 1.2, speed: 26, ringSpeed: 22, ringK: 0.35, ringMax: 4.5, lowY: [0.3, 0.6], amp: 1.4 },
+    },
   },
   // the hanging cuts (lateCuts.js, phase 3's The Sound Arrives Late): lines of heat across the arena
   late: { len: 14, w: 1.0, count: [3, 4], first: 1.0, gap: 0.7, damage: 24, knockback: 2.2, lead: 0.3 },

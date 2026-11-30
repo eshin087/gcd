@@ -4,7 +4,32 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change).
 
 ## [Unreleased]
-One hundred and sixty-two pieces of work since 0.4.0:
+One hundred and sixty-three pieces of work since 0.4.0:
+- **A dense bamboo grove Lu Wusheng's blows cut down, and no one-shot** (2026-11-29, ADR-314; not pushed: shown to the owner on local builds).
+  *Changed:* a draw you fail to parry or roll is his heaviest blow, 75 of your 160 health and a knockdown, not a kill
+  (the owner: "remove the 1 shot attacks from this boss as its not fun"; the kill stays behind the Lab's `Lethal draw`
+  button). *Changed (the owner's pick of three, `?bamboo=a` the grove before):* the Windless Grove is a dense bamboo
+  forest: today's thin canes in bundles of 1 - 7 standing almost touching, across stands of every shape that reach
+  right up to the paving in the middle, with clearings between; no grid and nothing repeated (noise fields decide
+  where the forest is thick or open, which kinds of cane grow together, how tall they stand; every bundle and cane its
+  own height, lean and crown). The leaves sit on the top third of each cane, so the stems read as bamboo below them.
+  Walking into it bends the canes aside; your swings and his blows cut them down; the bamboo turns see-through round
+  you and round him. (`?bamboo=f`: near-continuous forest.) *Added:* every blow of his throws its air, and the air
+  cuts the bamboo down. You never see it coming: nothing is drawn ahead of it (the owner: "i dont want to see the
+  actual projectiles of the sonic waves and it foreshadowing where its going"; "you only see it when it hits the
+  trees"; "some subtle ascii vibration effect of the shockwave traveling"). The air is a thin band of dim letters that
+  trembles as it runs, with a fainter echo behind it; you see the rest in the bamboo, the canes bending along its way
+  as it passes and every cane it reaches sliced and falling. It leaves the moment the
+  blow lands (a draw's too: no longer on the click of his re-sheathe); a draw's runs 15 / 20 / 25 m past the blade,
+  widening to 2.6 / 4.4 / 6.4 m a side by phase; every other blow's is sized by the blow (a knock a few metres, the black blow up to 15), a
+  ring for his ankle sweep and his phase changes. It touches wood only and never you. `?airPulse=0`: the draw's
+  crescent lines before and no air from his other blows. Measured on this machine (`npm run perf -- --levels
+  grove`): 354 k triangles before, 248 k now; GPU 2.0 -> 1.4 ms and script 4.8 -> 5.0 ms a frame at 1080p (inside the
+  run-to-run noise: not heavier); the level's
+  cost budget is lighter in triangles (-41 %), shadow triangles (-53 %), colliders (-84 %) and memory (-33 %), with
+  7 % more breakable pieces (bundles). A phase 3 draw felling 74 bundles keeps every frame under 9 ms; the first draw
+  of a fight has one slow frame (17.5 ms before).
+
 - **No boss blow lands short of you** (2026-11-29, ADR-304). *Fixed (`?reach=a`, the default in this draft; `?reach=0`
   as before; `?reach=b` also the Cinder Wyrm; the Lab's `reach` row):* a boss's blow no longer hits you while the
   blade, fist, foot or jaws that strike are drawn short of you. The Starless Lord's off-hand and staff blades and the

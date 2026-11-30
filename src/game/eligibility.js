@@ -25,7 +25,7 @@ export const GAMEPLAY_SWITCHES = Object.freeze([
   ['cutStop', 'the blade stops on what it hits', ['0']],
   ['apoc', "the wyrm's meteor rain re-paced", ['a']],
   ['ring', 'another Skybreak arena', ['a']],
-  ['bamboo', "another grove's breakable bamboo", ['a']],
+  ['bamboo', "another grove's breakable bamboo", ['e']],
   ['outskirts', "the Throne's outskirts and their colliders", ['c']],
   ['looks', 'every redraw as before (the outskirts go)', ['new']],
   ['wyrmLook', "the wyrm's neck carried differently", ['c']],
