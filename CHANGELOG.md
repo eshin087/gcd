@@ -4,7 +4,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change).
 
 ## [Unreleased]
-One hundred and seventy-three pieces of work since 0.4.0:
+New pieces of work are written in `changes/`, one file each (CLAUDE.md "Keep history"); `npm run history -- changelog` prints this section with them, and its count.
 - **gcd's sword turns to crystal** (2026-11-29, ADR-318; the owner's pick of four). *Changed:* the whole blade is a
   cold, glacier-blue crystal with a soft glow, inside the green flame it always had, and it is a little longer (1.24 m
   with the pommel, from 1.12 m). It still flashes white through every cut. The reach is unchanged. `?blade=0` is the
@@ -19,7 +19,6 @@ One hundred and seventy-three pieces of work since 0.4.0:
   he strikes or is hit; it glides when he calls it. `?antics=` and `?fairy=` (Lab: the `antics` and `fairy` rows) also
   hold a kata, a stretch, the fairy on his palm, shooing it off, and sparkle bursts, turned down; `?fairyHide=1` hides
   it behind his body.
-One hundred and sixty pieces of work since 0.4.0:
 - **The Nave of Glass: the False Saint in a cathedral that breaks** (2026-11-29, ADR-321). *Changed (the owner
   picked it from three filmed stages; `?fsStage=foundry` gives the Last Foundry back):* his fight is in a roofless cathedral whose windows are still whole:
   pews, an arcade of pillars and arches, sixteen bays of buttressed wall with stained glass, chandeliers full of lamp oil,
@@ -72,11 +71,7 @@ One hundred and sixty pieces of work since 0.4.0:
   Choir is a bent-knee brace, not a backward plank; Kyrie leans less; Passing Bell lands on three points. The switches: `?fsMetal=0`, `?fsReveal=0`,
   `?fsForms=0` give each back as it shipped. Not done: the
   shield and blade studies (optional in the pack).
-One hundred and sixty-six pieces of work since 0.4.0:
-One hundred and sixty-seven pieces of work since 0.4.0:
-One hundred and sixty-eight pieces of work since 0.4.0:
 
-One hundred and seventy-two pieces of work since 0.4.0:
 - **Lower CPU cost, memory footprint and mid-fight spikes** (2026-11-29, ADR-317). *Changed:* particle, fire-field,
   shed-digit and cut-grass batches upload only live instances via reused update ranges and skip empty draws once compiled;
   redundant rig `updateMatrixWorld` traversals, unchanged `rigidBatch` bone texture uploads, and idle `groundFx`

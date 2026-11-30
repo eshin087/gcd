@@ -13,6 +13,7 @@ import path from 'node:path';
 import url from 'node:url';
 import { assemble, noticeLines } from './page.mjs';
 import { lockHosts, siteLockJs } from './sitelock.mjs';
+import { whatsNewEntries, whatsNewModule } from './history.mjs';
 
 const root = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '..');
 process.chdir(root);
@@ -33,6 +34,16 @@ const storePlugin = {
   },
 };
 
+// The WHAT'S NEW entries from changes/ (ADR-history-fragments): src/ui/changelog.js imports them as
+// ./whatsNew.gen.js, which is no file; the bundle gets the module scripts/history.mjs makes.
+const historyPlugin = {
+  name: 'gcd-history',
+  setup(b) {
+    b.onResolve({ filter: /whatsNew\.gen\.js$/ }, () => ({ path: 'whatsNew.gen.js', namespace: 'gcd-history' }));
+    b.onLoad({ filter: /.*/, namespace: 'gcd-history' }, () => ({ contents: whatsNewModule(root), loader: 'js' }));
+  },
+};
+
 const result = await build({
   entryPoints: ['src/main.js'],
   bundle: true,
@@ -45,9 +56,14 @@ const result = await build({
   // the notice first, then the site lock: it runs before any of the game does
   banner: { js: [`/*! ${NOTICE.join(' | ')} */`, siteLockJs(LOCK)].join('\n') },
   define: STORE ? { __GCD_STORE__: 'true' } : {},
-  plugins: STORE ? [storePlugin] : [],
+  plugins: STORE ? [storePlugin, historyPlugin] : [historyPlugin],
 });
 const bundle = result.outputFiles[0].text;
+// (the newest change's title is in the bundle: the WHAT'S NEW list did get changes/)
+// (its longest plain run: the minifier may quote and escape the rest its own way)
+const newest = whatsNewEntries(root)[0];
+const plain = (newest?.title.match(/[A-Za-z0-9 ,.]+/g) ?? []).sort((a, b) => b.length - a.length)[0] ?? '';
+if (plain.length >= 6 && !bundle.includes(plain)) throw new Error(`the build's WHAT'S NEW list lacks changes/ ("${newest.title}")`);
 // (what only the Lab's own code holds: its panel's class names)
 const hasLab = /lab-hint|lab-close/.test(bundle);
 if (STORE && hasLab) throw new Error('the store build still holds the Lab (does something outside src/dev import it?)');

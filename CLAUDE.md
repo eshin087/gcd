@@ -26,7 +26,9 @@ Read this file first, every session.
 - Stack: Three.js 0.180 (WebGL2), plain ES modules, no framework, esbuild only for the release bundle.
 
 ## Start-of-session checklist
-1. Read `docs/DEVLOG.md` (latest entries first) and `CHANGELOG.md` → `[Unreleased]` to see where work stands.
+1. See where work stands: `npm run history` (the newest of each history file), `npm run history -- devlog 5`
+   (the newest DEVLOG entries: `docs/devlog/`, then `docs/DEVLOG.md`) and `npm run history -- changelog`
+   (`CHANGELOG.md` → `[Unreleased]` with `changes/`).
 2. Read the docs relevant to your task:
    - `docs/ARCHITECTURE.md` — module contracts, `game` context, event catalogue, frame order. **Source of truth for cross-module APIs.**
    - `docs/STYLE.md` — the ASCII art direction. Its first section, "The house style", is the rule every
@@ -35,8 +37,9 @@ Read this file first, every session.
    - `docs/ANIMATION.md` — how to animate poses, swings, boss beats and hit feel well: the research
      (timing, overlap, posing, tells, hit-stop, springs) turned into rules for this engine and the owner's
      checklist. **Read it before animating anything.**
-   - `docs/ROADMAP.md` — where the project is going; pick work from here when unsure.
-   - `docs/DECISIONS.md` — architecture decision records (why things are the way they are).
+   - `docs/ROADMAP.md` + `docs/roadmap/` — where the project is going; pick work from here when unsure.
+   - `docs/DECISIONS.md` (ADR-001 – ADR-319) + `docs/adr/` (the newer ones, `ADR-<slug>`) — architecture
+     decision records (why things are the way they are).
 
    **The rules in ARCHITECTURE, STYLE, COMBAT and ANIMATION carry their kind (ADR-303);** each doc opens with
    how to read its own. `[hard]`: not crossed, only the owner changes it. `[contract]`: yours to change, in one
@@ -64,6 +67,7 @@ npm test         # headless integration sims (real game modules, mocked DOM/WebG
 npm run perf     # what a frame costs on THIS machine's GPU: draw calls / triangles by pass, GPU ms at 1080p and the phone's size,
                  # script ms by module (--all, --levels ash,city, --4k, --save a baseline, --check; ADR-206)
 npm run build    # single-file dist/index.html (what Vercel serves)
+npm run history  # the history files (changes/, docs/devlog|adr|roadmap/): -- changelog | devlog 5 | adr | check | release X.Y.Z
 npm run build:store  # the build that is sold: no Lab, no ?tech=, no console aids (STORE_BUILD; ADR-310)
 npm run hero-parts  # regenerate src/entities/player/heroParts.js (needs Blender 4.2+; ADR-037)
 node scripts/keep-moving.mjs --dry  # which waiting PR the Keep moving bot would update next, and why (reads only; ADR-325)
@@ -245,16 +249,30 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
      pages under `.claude/`, screenshots, films, logs, a temporary `launch.json` entry) and the files it
      left untracked in the root checkout. Only what this chat created: never another chat's worktree,
      the owner's own untracked files or art, `.env.local`, or the memory folder.
-  4. **Leave the history right:** the DEVLOG entry is written, and what is worth knowing next time is
+  4. **Leave the history right:** the DEVLOG entry is written (`docs/devlog/`), and what is worth knowing next time is
      saved to memory.
   5. **Archive the chat** with the app's archive action, or say it is ready to archive when you cannot.
-- **Keep history.** Every working session ends by:
-  1. adding a dated entry to `docs/DEVLOG.md` (what changed, why, what's next, open issues),
-  2. updating `CHANGELOG.md` `[Unreleased]` (Added / Changed / Fixed / Removed), and giving each new
-     headline a short player-facing entry in the game's WHAT'S NEW list (`src/ui/changelog.js`,
-     same title; `npm test` checks),
-  3. recording any significant design choice as a new ADR in `docs/DECISIONS.md`,
-  4. updating `docs/ROADMAP.md` checkboxes.
+- **Keep history: one NEW FILE per entry, never an edit to the shared lists** (ADR-history-fragments).
+  Every PR used to add its entry at the same spot in the same files, so any two open PRs conflicted. The
+  big files (`docs/DEVLOG.md`, `docs/DECISIONS.md`, `CHANGELOG.md` → `[Unreleased]`, the LATEST list in
+  `src/ui/changelog.js`, new sections of `docs/ROADMAP.md`) are closed: `npm test` (`changelogcheck`)
+  fails on a new entry in them and says where it goes. Every working session ends by adding:
+  1. `docs/devlog/<YYYY-MM-DD>-<slug>.md`: the DEVLOG entry, first line `## <date> — <title> (<branch>,
+     ADR-...)` (what changed, why, what's next, open issues);
+  2. `changes/<YYYY-MM-DD>-<slug>.md`: the CHANGELOG headline (`- **Title** (date, ADR-...). *Added:* ...
+     *Changed:* ... *Fixed:* ... *Removed:* ...`), then `## What's new` and the short player-facing notes
+     (plain text) the game's WHAT'S NEW list shows under the same title. The game reads the folder
+     through the dev server and the build; nothing to edit in `src/ui/changelog.js`. No count to update
+     (`npm run history -- changelog` computes it);
+  3. for a significant design choice, `docs/adr/<slug>.md`, first line `## ADR-<slug> — <title>
+     (<date>)`, then Context / Decision / Consequences, cited in code and docs as `ADR-<slug>`. The
+     numbers stopped at ADR-325: never claim a new number (`npm test` fails on one), and never renumber
+     an old one;
+  4. for a new ROADMAP section (a milestone, follow-ups left open), `docs/roadmap/<YYYY-MM-DD>-<slug>.md`
+     (a `## ` heading and the checklist, no milestone number); ticking a box that already exists, in
+     `docs/ROADMAP.md` or a file there, is an edit in place.
+  The formats with an example are in each folder's `README.md`; `npm run history -- check` checks them in
+  a second. Same date, same slug for the four files of one piece of work is the habit.
 - **Commits**: small, imperative subject (`combat: add parry window`), body explains why. Area
   prefixes: `render`, `world`, `player`, `dragon`, `enemies`, `level`, `combat`, `ui`, `flow`, `audio`,
   `lab`, `docs`, `build`, `test`.
@@ -287,9 +305,10 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   then `gh run watch` and check https://thegcd.vercel.app. There is no schedule (the owner's call,
   2026-11-30). Never push to `live` by hand, and never deploy with the Vercel CLI (`vercel deploy`).
   Retention: the owner chose the shortest Vercel offers for preview, canceled and errored deployments.
-- **Releases**: bump `version` in `package.json` and `GAME_VERSION` in `src/ui/changelog.js`, move
-  `[Unreleased]` to a version heading in the changelog (and the LATEST release in `changelog.js` to
-  that version), tag `vX.Y.Z`.
+- **Releases**: `npm run history -- release X.Y.Z [--summary "..."]` folds `changes/` into `CHANGELOG.md`
+  (`[Unreleased]` becomes `## [X.Y.Z] - date` with its count) and `src/ui/changelog.js` (the LATEST
+  release becomes that version), bumps `version` in `package.json` and `GAME_VERSION`, and empties
+  `changes/`; then `npm test -- --only changelogcheck`, commit, tag `vX.Y.Z`.
 
 ## Showing the owner a change: a local server first, a Vercel preview last (cost control)
 The owner's Vercel plan has a monthly limit and every preview build spends it (the owner's call, 2026-11-29).
@@ -343,5 +362,7 @@ src/levels     level registry (?level=): the set, the boss, the flow's lines per
 src/ui         HUD, menus, WHAT'S NEW (changelog.js)   src/game   flow (title, boss intro, death, victory)
 src/audio      procedural WebAudio  src/dev    Lab / debug tools
 tests/         headless integration sims + static checks
-docs/          ARCHITECTURE, STYLE, COMBAT, ROADMAP, DECISIONS, DEVLOG
+docs/          ARCHITECTURE, STYLE, COMBAT, ROADMAP, DECISIONS, DEVLOG (closed: new entries are files in
+               docs/devlog/, docs/adr/, docs/roadmap/)
+changes/       one file per CHANGELOG headline + its WHAT'S NEW notes (scripts/history.mjs reads them)
 ```

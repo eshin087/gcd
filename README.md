@@ -91,7 +91,8 @@ Dev console aids (dev server): `__game` (everything), `__tick(dt, frames)` (step
 ## Contributing
 `main` is protected: every change goes through a PR that must pass `test-and-build`; merging
 deploys to Vercel. Agents start with [CLAUDE.md](CLAUDE.md); history lives in
-[docs/DEVLOG.md](docs/DEVLOG.md) and [CHANGELOG.md](CHANGELOG.md).
+[docs/DEVLOG.md](docs/DEVLOG.md) + [docs/devlog/](docs/devlog/) and [CHANGELOG.md](CHANGELOG.md) +
+[changes/](changes/), one file per new entry (`npm run history`).
 
 ## Known limits of this demo
 - Audio is fully procedural and has not been tuned by ear yet — levels may need adjusting (M mutes).

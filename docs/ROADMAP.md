@@ -11,6 +11,9 @@ earlier vision, an open-world RPG with MMO-style systems, survives as the online
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 
+New sections are files in `docs/roadmap/`, one each (ADR-history-fragments; `npm run history -- roadmap`);
+ticking a box here is an edit in place.
+
 ## M0 — Vertical slice: the Cinder Wyrm (v0.1)
 - [x] ASCII rendering foundation (grid props, surface glyph creatures, glyph particles, fire light)
 - [x] Forest clearing zone, bonfire, boss arena

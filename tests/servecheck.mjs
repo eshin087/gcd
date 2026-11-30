@@ -66,7 +66,7 @@ const PRIVATE = [
   '/src/../.env.servecheck',
   '/..%2f..%2f.env.servecheck',
 ];
-const PUBLIC = ['/', '/index.html', '/package.json', '/src/main.js', '/.gitignore'];
+const PUBLIC = ['/', '/index.html', '/package.json', '/src/main.js', '/.gitignore', '/src/ui/whatsNew.gen.js']; // (the last: WHAT'S NEW from changes/, made by the server)
 
 const procs = [];
 try {
