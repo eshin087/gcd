@@ -299,7 +299,7 @@ const HERO_ART_SHARED = ['uCamRight', 'uCamUp', 'uArtHeroLight', 'uArtHeroRim', 
  */
 export function createAsciiObjectMaterial(U, { fadeNearPlayer = false, side = THREE.FrontSide, rigid = false, push = false, fadeBoss = false } = {}) {
   const mat = new THREE.ShaderMaterial({
-    // (push: what sways bends away from the bodies' pushers, the dense bamboo a body walks through; ADR-314)
+    // (push: what sways bends away from the bodies' pushers, the dense bamboo a body walks through; ADR-316)
     defines: push ? { OBJ_PUSH: 1 } : {},
     uniforms: {
       ...pickShared(U, SHARED),

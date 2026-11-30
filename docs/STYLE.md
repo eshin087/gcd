@@ -1633,7 +1633,7 @@ art path at 720p he is still about 12 letter rows; b survives it by its colour, 
   `?grove=b` grey dawn fog, `c` first snow. The canes sway as the trees always have; while the living
   world's wind piece is on they stand dead still (the grove has no wind of its own: only the air of a
   blow, a roar's front or a burst, moves them).
-- **[owner, 2026-11-29: the dense grove, `e`]** **The dense grove (2026-11-29, ADR-314; `world/denseBamboo.js`,
+- **[owner, 2026-11-29: the dense grove, `e`]** **The dense grove (2026-11-29, ADR-316; `world/denseBamboo.js`,
   `?bamboo=e|f`; `e` the default, `?bamboo=a` the grove before).** The owner turned down a first round of thick timber canes ("C and D made
   everything thicker and not look like bamboo") and asked for THIN canes bundled close together, "a dense bamboo
   real lookin forest", placed with no pattern and nothing identical; he likes today's canes. His answers: the forest
@@ -1654,7 +1654,7 @@ art path at 720p he is still about 12 letter rows; b survives it by its colour, 
   - **A body in the bamboo:** the set's material bends what sways away from the pushers (the hero's slot 0, the
     boss's slot 1: `push`, `uPushK`), and the bamboo is see-through round the boss as round the hero (`fadeBoss`).
   - The far wall (23 - 50 m, in the fog) is cheap canes in a mesh of its own that casts no shadow.
-- **[owner, 2026-11-29: the air, a trembling band seen as it passes]** **The air of his blows (ADR-314, `SheathFx.airFront`,
+- **[owner, 2026-11-29: the air, a trembling band seen as it passes]** **The air of his blows (ADR-316, `SheathFx.airFront`,
   sheathed/fan.js).** The owner: "i dont want to see the actual projectiles of the sonic waves and it foreshadowing
   where its going. i want it to show in cool air pulse movement cutting down the trees". So nothing is drawn where
   the air has not reached: no crescent, no line hanging, no wake past the blade. Then, of a first air that drew a

@@ -86,7 +86,7 @@ the cut) are on: `?chip=0` turns them off (ADR-132); `?cutStop=1` gives back the
 kind until the reset; ADR-177): `?marks=0` leaves today's cracks only; `?coolRubble=0|1` lays metal rubble orange or cold grey in any level (grey on the Crossing and Halcyon Plaza; ADR-243). Grass the sword cuts (the hero's
 blade mows what it passes low through, every floor mark tears the grass out in its shape; ADR-180):
 `?mow=0` leaves the grass as before. The grove's bamboo: the dense grove `e` by default (the owner's pick: thin canes in tight
-bundles across irregular stands up to the paving, swaying aside from a body; ADR-314), `?bamboo=f` near-continuous,
+bundles across irregular stands up to the paving, swaying aside from a body; ADR-316), `?bamboo=f` near-continuous,
 `?bamboo=a|b|0` the groves before (ADR-151). Lu Wusheng's blows throw air that fells the bamboo, unseen until it moves:
 `?airPulse=0` the draw's crescent lines before and no air from his other blows; `?fan=0` no air at all. The fire-and-forest pass (ADR-197; defaults first: the owner kept every default, 2026-11-25): `?incant=a|b`,
 `?incantInk=script|fire|blood`, `?drakeling=a|b`, `?serpent=a|b`, `?vortex=a|b`, `?forestEnd=a|b|c`,

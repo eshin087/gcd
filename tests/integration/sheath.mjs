@@ -429,7 +429,7 @@ async function scenarioDraw() {
     assert(x0 && x0.g === 0 && p2.hp === p2.maxHp && moved > 1.2, `the whole guard meter gone (${x0?.g}), full health, thrown back ${moved.toFixed(2)} m`);
     void p;
   }
-  // perfect dodge, dodge, nothing (ADR-314: his heaviest blow and a knockdown, no kill; the Lab's lethal switch), god mode
+  // perfect dodge, dodge, nothing (ADR-316: his heaviest blow and a knockdown, no kill; the Lab's lethal switch), god mode
   {
     const G = build();
     const R = answerDraw(G, 'oneBreath', 'perfect', { dist: 4.5 });
@@ -445,7 +445,7 @@ async function scenarioDraw() {
   }
   {
     const G = build();
-    // (ADR-314, the owner: no one-shot. An unanswered draw from full health: about half of it, knocked down, alive)
+    // (ADR-316, the owner: no one-shot. An unanswered draw from full health: about half of it, knocked down, alive)
     assert(TUNING.draw.lethal === false && TUNING.draw.damage >= 60 && TUNING.draw.damage <= 90, `the draw is no kill: lethal ${TUNING.draw.lethal}, damage ${TUNING.draw.damage} of 160`);
     const R = answerDraw(G, 'oneBreath', 'none', { dist: 4.5 });
     const landed = R.hits.some((x) => x.attack === 'oneBreath' && x.r === RESULT.HIT);
@@ -643,7 +643,7 @@ async function scenarioWorld() {
   void inLine;
   const felled = line.filter((b) => b.state !== 0).length;
   out(`     ${line.length} stalks in the wake's line: ${atImpact} down at the impact, ${felled} after the click`);
-  // (ADR-314: the air leaves with the cut: the lane falls at the impact, not on the click)
+  // (ADR-316: the air leaves with the cut: the lane falls at the impact, not on the click)
   assert(line.length === 0 || (atImpact === line.length && felled === line.length), `the wake fells the stalks in its line with the cut (${atImpact} at the impact, ${felled} of ${line.length})`);
   // the Held Breath's ring: every stalk within ringR falls on its click
   const hp0 = p.hp;
@@ -688,7 +688,7 @@ const segDist = (px, pz, ax, az, bx, bz) => {
   return Math.hypot(px - ax - ex * u, pz - az - ez * u);
 };
 
-// ================================================================== scenario: fan (ADR-314: every draw fells the grove behind its cut)
+// ================================================================== scenario: fan (ADR-316: every draw fells the grove behind its cut)
 async function scenarioFan() {
   out('\n== scenario FAN (the air of every draw leaves with the cut; the wood inside it falls as a wave, cut along one slanting plane; wider by phase; the air of every blow; the dense grove) ==');
   const F = TUNING.world.fan;
@@ -717,7 +717,7 @@ async function scenarioFan() {
     const hits0 = G.hits.length;
     d.debug.trigger('oneBreath');
     const A = d.brain.act;
-    // (the fan as it is laid, and what stands in it then: the air now leaves with the cut, ADR-314)
+    // (the fan as it is laid, and what stands in it then: the air now leaves with the cut, ADR-316)
     let f = null, inside = [], outside = [], stone = [], clickAt = -1, cutAt = -1;
     const side = (b) => {
       const rx = b.x - f.ox, rz = b.z - f.oz, along = rx * f.ux + rz * f.uz, across = rx * f.uz - rz * f.ux;

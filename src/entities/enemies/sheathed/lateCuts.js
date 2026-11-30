@@ -132,7 +132,7 @@ export class LateCuts {
           b.src = Dz.swing?.() ?? -1;
           Dz.sweep(l.ax, l.az, l.bx, l.bz, L.w * 0.5, d.T.world?.late ?? 0.8, b);
         }
-        // (its air runs along the line, ADR-314: the canes beside it bend and fall)
+        // (its air runs along the line, ADR-316: the canes beside it bend and fall)
         d.fan?.along?.(l.ax, l.az, l.bx, l.bz, 0.9);
         d.game.shake?.(0.18);
         if (pp && p.alive !== false && this._near(l, pp, o) <= L.w * 0.5 + (p.radius ?? 0.45)) {

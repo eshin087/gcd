@@ -5282,7 +5282,7 @@ today's; `a` / `c` / `d` the first round's other looks), `dgGrass`, `dpFloor`, `
   prints it with the props' own pixel-font digits and strokes. `createPropArtMaterial` (its `dp` path),
   `createDragonObjectMaterial(U, o)` (= `createAsciiObjectMaterial` with the switches off: every set's
   props / trees and `destructibles.js`'s rigid batch use it). A dp crown's debris bursts into digits.
-  Two options of `createAsciiObjectMaterial(U, o)` (and so of it), off by default (ADR-314, the dense grove):
+  Two options of `createAsciiObjectMaterial(U, o)` (and so of it), off by default (ADR-316, the dense grove):
   `o.push` (define `OBJ_PUSH`): a vertex whose `aSway` > 0 bends away from the pushers in slots 0 - 2 (`uPushers`,
   the grass's: the hero 0, the boss 1), `uPushK` (reach = pusher r x .x + .y m, full .z m up, .w m), and along the
   air waves of a boss's blows (`uAirWave`, `AIR_WAVE_LEN` vec4s made on the shared uniforms on demand; written by
@@ -6373,11 +6373,11 @@ them (the snap). Drawn only: no gameplay reads them.
 name = 'LU WUSHENG, THE SHEATHED';  kind = 'duelist'
 sheath: 'carry' | 'settled' | 'drawn'   // the sheath on the rig (below); 'dragon:sheath {state}' on a change
 sheathParts { carry, drawn, blade, off, offHilt }   // the meshes it shows / hides (gear.js names them)
-lethal                         // TUNING.draw.lethal at build (false since ADR-314: no kill); debug.lethal(on)
+lethal                         // TUNING.draw.lethal at build (false since ADR-316: no kill); debug.lethal(on)
 lastBlockedDraw                // his time of the last draw met on a held guard (the honor gate)
 stats { draws, honorFeints, blocked, parried, landed, clicks, wakes }
 late                           // LateCuts: cast(), frame(dt), busy, lines[], reset()
-fan                            // GroveFan (fan.js, ADR-314): lay(ox, oz, ux, uz, lead), fall(), frame(dt), busy, list[], stats, reset()
+fan                            // GroveFan (fan.js, ADR-316): lay(ox, oz, ux, uz, lead), fall(), frame(dt), busy, list[], stats, reset()
                                // (brainFrame also writes his pusher, world.setPusher slot 1: the grass and the dense grove bend from him)
 mayCue(beat) → bool            // the honor gate (brain.js `_honor`): a `draw` beat waits for a hero who can answer
 onHonorFeint(act, beat)        // the gate gave up: the hand leaves the hilt (footwork)
@@ -6412,7 +6412,7 @@ against the segment he crossed and calls `brain._stopOn` itself.
 at spread angles, each placed by `brain.fairDelay` (or dropped) and told with `brain.expect` and a
 `combat:tell` (hazard); `frame(dt)` draws them, flashes each `T.late.lead` before it cuts (`combat:flash`
 hazard, red, at the point nearest the hero), cuts (`hitPlayer({ projectile: true })`, a world sweep).
-Its gameplay stream is its own. **The air of his blows** (fan.js `GroveFan`, ADR-314; `TUNING.world.fan` { on, len[3],
+Its gameplay stream is its own. **The air of his blows** (fan.js `GroveFan`, ADR-316; `TUNING.world.fan` { on, len[3],
 w0, w1[3], speed, y[2], tilt[2], bulge, splay, power, step, pulse { perDmg, redK, min, max, phaseK[3], wideK, wideMax,
 lineW, speed, ringSpeed, ringK, ringMax, lowY[2], amp } }; `?fan=0` off; `airPulseOn()`, `?airPulse=0` the lines
 before): PULSES, records { state 0 free / 1 held / 2 running, kind 'fan' | 'ring', ox, oz, ux, uz, len, w0, w1, y,

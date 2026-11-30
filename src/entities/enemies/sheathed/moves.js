@@ -16,7 +16,7 @@ import { paceOn, buildPace, paceCue } from './pace.js';
 // right hand (kit.blade spans the scabbard): every blow but a draw is blunt, the scabbard, the pommel, a
 // shoulder, a foot. His own beat fields (sheathed.js reads them; the engine's are ADR-144's):
 //   draw: true      THE DRAW (ADR-144): always blue with the flare, `fixed`, wound up >= 0.9 s. The beat's
-//                   own hit is his heaviest and knocks down (TUNING.draw.damage; ADR-314: it was a kill, kept behind
+//                   own hit is his heaviest and knocks down (TUNING.draw.damage; ADR-316: it was a kill, kept behind
 //                   draw.lethal; sheathed.js hitPlayer); a held guard is knocked open
 //                   (takeHit's `breaksGuard`), never hurt. He waits at the cock for a hero who cannot answer
 //                   (the engine's honor gate, `mayCue`), and a chain of draws goes on only past a dodge
@@ -266,7 +266,7 @@ export const MOVES = {
 
   /** ONE BREATH: the draw (ADR-144). The settle, the stillness, the click (the blue flare through the
    *  scabbard's mouth), and the cut: one frame at the cock, the next at the end of a cut up to 4.5 m on.
-   *  Parry it or dodge it; a held guard is knocked open; anything else is his heaviest blow (ADR-314: no kill). */
+   *  Parry it or dodge it; a held guard is knocked open; anything else is his heaviest blow (ADR-316: no kill). */
   oneBreath: {
     label: 'One Breath', phase: 1, weight: [4.0, 1.2, 0.4], cooldown: [11, 8, 6], band: [2.2, 8], recovery: 1.15, recoverOpen: 1, cat: 'single',
     beats: [draw({ windup: 1.1, zone: { kind: 'line', r: 5.2, w: 1.3 }, dash: { from: 0.99, to: 1.0, stop: 1.4, max: 4.5 } })],

@@ -5,7 +5,7 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
-## 2026-11-29 — The grove falls to his draws; the dense grove; no one-shot (`world/grove-cuts`, ADR-314)
+## 2026-11-29 — The grove falls to his draws; the dense grove; no one-shot (`world/grove-cuts`, ADR-316)
 
 **Round 5:** "need the air to ripple as it travels with some subtle ascii vibration effect of the shockwave traveling instead of it being completely invisible". `airFront` draws `AIR_BAND`: a
 thin band of dim pale letters along the front (a point every 0.35 m, heat 0.36, 85 % of them lit each frame, each
@@ -121,7 +121,7 @@ in ~9 m. Cuts toward the camera or sideways are the ones a player sees whole. `_
 - The first draw's slow frame: worth a warm-up or spreading the lane's fall over frames if the phone shows it.
 - Not checked: the phone's camera and letters; a sound of its own for the fan's front (it has the click and the
   soft sounds of the falling pieces); the full `npm test` (run once before the PR).
-- Pushed as one PR once the owner said "Good, open the PR" (after five rounds on local builds). The ADR is 314: 308 - 313 were taken by work that landed or opened meanwhile.
+- Pushed as one PR once the owner said "Good, open the PR" (after five rounds on local builds). The ADR is 316: 308 - 315 were taken by work that landed or opened meanwhile.
 
 ---
 ## 2026-11-29 — CI and the cost of going private; drafts run nothing (ADR-313)

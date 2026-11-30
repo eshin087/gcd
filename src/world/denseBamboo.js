@@ -3,7 +3,7 @@ import { range, fbm2 } from '../core/rng.js';
 import { TAU } from '../core/math.js';
 import { FLAG } from '../render/materials.js';
 
-// THE DENSE GROVE (ADR-314; the Windless Grove's bamboo, looks e / f of `?bamboo=`). The owner, shown thick
+// THE DENSE GROVE (ADR-316; the Windless Grove's bamboo, looks e / f of `?bamboo=`). The owner, shown thick
 // timber canes (c / d, turned down: "C and D made everything thicker and not look like bamboo"), and a photo of
 // a grove of thin canes standing close: "i want it to be thin and clear its bamboo and meant bundled up close
 // together ... make the pattern of bamboo and placement not have a pattern or look identical. i want a dense
@@ -26,7 +26,7 @@ import { FLAG } from '../render/materials.js';
 //            bundle), thickness, lean (out of the stand at its edge, out of the bundle, a dead cane across
 //            the others), crown (more sprays at a stand's lit edge, fewer in its core); young canes, shoots,
 //            and canes lying where they fell.
-// Nothing collides (a body walks through: the material bends the canes away from the pushers, ADR-314), so a
+// Nothing collides (a body walks through: the material bends the canes away from the pushers, ADR-316), so a
 // draw, a swing and a roll all keep working inside the forest. The static wall past `out` is far canes in a
 // mesh of their own that casts no shadow. Never Math.random: the set's own seeded stream.
 

@@ -1,7 +1,7 @@
 import { perPhase } from '../duelist/realise.js';
 import { lookOf } from '../duelist/lookSwitch.js';
 
-// THE AIR OF HIS BLOWS (ADR-314; the owner: "the bosses's special should send like a shockwave or big slash
+// THE AIR OF HIS BLOWS (ADR-316; the owner: "the bosses's special should send like a shockwave or big slash
 // where the trees behind the cut get cut down in a cool way", then "i dont want to see the actual projectiles
 // of the sonic waves and it foreshadowing where its going. i want it to show in cool air pulse movement
 // cutting down the trees from the power of the sword strike air. do that for all the boss's moves").

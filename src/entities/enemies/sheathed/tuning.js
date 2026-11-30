@@ -106,7 +106,7 @@ export const TUNING = {
     // conflicts. Slower than Shen Hui (77 / 92 / 100) on purpose: the draws' long windups. At 60 s a phase one
     // seed's phase 3 can dip under its phase 2 (a run of draws and their caught recoils): the per-seed ramp
     // floor is 0.9, the mean's 1.04
-    // (2026-11-29, ADR-314, the dense grove `e`: the meter fights in the real grove, and the dense grove has no
+    // (2026-11-29, ADR-316, the dense grove `e`: the meter fights in the real grove, and the dense grove has no
     // colliders (a body walks through the bamboo), so the seeded fights changed: the defender roams further and in
     // phase 3 he draws more (12.0 draws a minute against 6.7 in the grove before; each a long windup). Seeds 4242 /
     // 7 / 99: P1 56.0 / 60.9 / 53.9 (mean 56.9, was 50.9), P2 62.6 / 71.6 / 66.2 (66.8, was 72.2), P3 65.4 / 70.0 /
@@ -129,7 +129,7 @@ export const TUNING = {
 
   // ---- THE DRAW (ADR-144): one rule for the whole fight (COMBAT.md "The Sheathed")
   draw: {
-    // (2026-11-29, ADR-314: the owner, "remove the 1 shot attacks from this boss as its not fun") an unanswered
+    // (2026-11-29, ADR-316: the owner, "remove the 1 shot attacks from this boss as its not fun") an unanswered
     // draw is his heaviest blow and a knockdown, not a kill. `lethal: true` (the Lab's switch) gives back the
     // kill: maxHp × 1.5
     lethal: false,
@@ -158,7 +158,7 @@ export const TUNING = {
     ringR: 9,
     late: 0.8, // the hanging cuts
     mark: 1.1, // the cut's gash on the floor (world.groundBlow `cut`: one clean line the length of the cut)
-    // THE FAN (ADR-314, fan.js; the owner: every sword draw throws the big slash that cuts down the bamboo
+    // THE FAN (ADR-316, fan.js; the owner: every sword draw throws the big slash that cuts down the bamboo
     // behind it, and most of the grove is down by the end of a fight). Past the blade's end the cut flies on
     // `len` m as a crescent `w0` m to each side at its start and `w1` at its end (by phase: lanes in phase
     // 1, wide swaths in 2, the grove laid open in 3). On the click the wood inside it is cut along one
@@ -167,7 +167,7 @@ export const TUNING = {
     // `splay` rad out to its own side. `power` on wood only; `step` m of front a sweep at most
     fan: {
       on: true, len: [15, 20, 25], w0: 0.9, w1: [2.6, 4.4, 6.4], speed: 30, y: [0.8, 1.6], tilt: [0.1, 0.2], bulge: 0.35, splay: 0.55, power: 0.6, step: 1.1,
-      // THE AIR OF EVERY OTHER BLOW (ADR-314, the owner: "do that for all the boss's moves"; fan.js blow): a pulse
+      // THE AIR OF EVERY OTHER BLOW (ADR-316, the owner: "do that for all the boss's moves"; fan.js blow): a pulse
       // past the blow's zone of its damage x `perDmg` m (a red or black blow x `redK`), within `min` .. `max`,
       // x `phaseK`; a sector's fan opens to `wideK` x its angle's spread (at most `wideMax` m a side), a thrust's
       // is `lineW` a side; a ring runs out at `ringSpeed`, `ringK` of a fan's reach past its zone (at most `ringMax` m). A blow at the feet cuts at `lowY` m. `amp`: how far

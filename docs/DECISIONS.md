@@ -9609,7 +9609,7 @@ than one of his letters at the game camera (0.115 m), so no fold could print the
   checks (six before). Saved: one billed minute per code run, plus every full run an agent's draft
   would have paid. While the repo is public the minutes stay free; the change is ready for the switch.
 
-## ADR-314 — The grove falls to the air of his blows; the dense grove (`e`); the draw no longer kills (2026-11-29)
+## ADR-316 — The grove falls to the air of his blows; the dense grove (`e`); the draw no longer kills (2026-11-29)
 
 - **Context:** the owner (2026-11-29) asked for three things in the Windless Grove: bamboo that is "more detailed
   more variations, some of them clumped together vey closely"; "the bosses's attacks to do crazy cuts and damage to

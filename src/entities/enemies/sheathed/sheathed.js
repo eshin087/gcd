@@ -16,7 +16,7 @@ import { lookOf } from '../duelist/lookSwitch.js';
 import { formOn } from './form.js';
 
 // Lu Wusheng, the Sheathed (ADR-144, ADR-145; COMBAT.md → "The Sheathed"): a wandering swordsman whose
-// blade stays in the scabbard until one blink-fast draw cut the hero must parry or roll (ADR-314: his
+// blade stays in the scabbard until one blink-fast draw cut the hero must parry or roll (ADR-316: his
 // heaviest blow, no longer a kill). A duelist on
 // the shared engine (duelist/duelist.js, brain.js) with his own kit. What only he does is here:
 //   THE SHEATH on the rig (`sheath`: 'carry' | 'settled' | 'drawn'): carried, the sheathed sword hangs in
@@ -28,7 +28,7 @@ import { formOn } from './form.js';
 //     leaves the blade out he re-sheathes before anything else (the manual move `resheathe`); he is
 //     always sheathed in footwork, after a reset and after a phase change; broken, he kneels on the
 //     drawn blade.
-//   THE DRAW'S RULE: hitPlayer for a `draw` beat sends draw.damage with a knockdown (ADR-314; with
+//   THE DRAW'S RULE: hitPlayer for a `draw` beat sends draw.damage with a knockdown (ADR-316; with
 //     TUNING.draw.lethal, the Lab's switch, a kill: maxHp × 1.5), unscaled, with `breaksGuard` (a held guard is knocked open, never hurt); he
 //     never draws on a hero who cannot answer (mayCue, the engine's honor gate) and no draw is cued within
 //     draw.afterBlock s of a blocked one; a chain of draws ends on a block or a landed draw (`stopOn`); a
@@ -36,7 +36,7 @@ import { formOn } from './form.js';
 //   THE CUT AND THE GROVE: the cut is one white line (fx.js drawLine); the grove falls on the CLICK of the
 //     re-sheathe, not on the cut (or the moment a parry, stagger or break interrupts it): the sweep along
 //     the blade's part (TUNING.world.draw) and the wake beyond it (world.wake, wakeLen, wakeW, at cutY).
-//     THE FAN (ADR-314, fan.js): every draw's cut flies on as a widening crescent; on the click the bamboo
+//     THE FAN (ADR-316, fan.js): every draw's cut flies on as a widening crescent; on the click the bamboo
 //     inside it falls along one slanting plane, a wave running outward (TUNING.world.fan).
 //   Phase 3's hanging cuts (lateCuts.js).
 
@@ -266,7 +266,7 @@ export class Sheathed extends Duelist {
     if (W.live) {
       W.live = false;
       this.stats.wakes++;
-      // THE FAN (ADR-314, fan.js): the grove inside the crescent the cut threw starts to fall, a wave outward
+      // THE FAN (ADR-316, fan.js): the grove inside the crescent the cut threw starts to fall, a wave outward
       this.fan?.fall();
       // (the draw's look on the click: `?drawFx=b|c`, ADR-252, fx.js)
       this.fx.drawClick?.(W.ax, W.az, W.cx, W.cz, T.cutY);
@@ -411,7 +411,7 @@ export class Sheathed extends Duelist {
     if ((D.draw || D.bare) && a) a._drew = true; // (the blade is out from here: the recovery is its re-sheathe)
     this.fx.onBlow?.(b, s, a);
     if (D.draw || (D.bare && D.zone && a?.def?.transition)) this._cut(b, s, a);
-    // THE AIR OF EVERY OTHER BLOW (ADR-314, fan.js blow): it runs out from him and fells the wood it passes
+    // THE AIR OF EVERY OTHER BLOW (ADR-316, fan.js blow): it runs out from him and fells the wood it passes
     else this.fan?.blow(b);
     if (D.selfHit && D.pathHit) this._pathHit(b, s, a);
   }
@@ -432,7 +432,7 @@ export class Sheathed extends Duelist {
       this._ring.x = this.position.x;
       this._ring.z = this.position.z;
       this.fx.drawLine(this.position.x - fz * 3, y, this.position.z + fx * 3, this.position.x + fz * 3, y, this.position.z - fx * 3, this.position.x + fz * 3, y, this.position.z - fx * 3);
-      // (the air leaves with the cut, ADR-314: the owner, "it needs to spawn as soon as the attack starts")
+      // (the air leaves with the cut, ADR-316: the owner, "it needs to spawn as soon as the attack starts")
       if (airPulseOn()) this._onClick();
       return;
     } else {
@@ -454,7 +454,7 @@ export class Sheathed extends Duelist {
     W.dx = ux;
     W.dz = uz;
     this.fx.drawLine(ax, y, az, bx, y, bz, W.cx, y, W.cz);
-    // THE FAN (ADR-314, fan.js): the cut's air runs on past the blade's end, widening, from where he started
+    // THE FAN (ADR-316, fan.js): the cut's air runs on past the blade's end, widening, from where he started
     // (narrow there: the bamboo beside the fight falls too). It leaves WITH THE CUT (the owner: "it needs to
     // spawn as soon as the attack starts"): the lane and the fan are released now, not on the click of the
     // re-sheathe (`?airPulse=0`: held until the click, as ADR-144 had it)
@@ -505,7 +505,7 @@ export class Sheathed extends Duelist {
     this.late?.frame(dt);
     this.fan?.frame(dt);
     // (his body in the grass and the bamboo: pusher slot 1, as the hero's slot 0; the dense grove's canes bend
-    // away from it, ADR-314. finishDeath clears it)
+    // away from it, ADR-316. finishDeath clears it)
     const pp = this.position;
     if (this.mode !== 'dead' && Number.isFinite(pp.x + pp.y + pp.z)) this.game.world?.setPusher?.(1, pp.x, pp.y, pp.z, 0.6);
   }

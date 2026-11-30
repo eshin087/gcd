@@ -690,7 +690,7 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
   - [ ] The Nine-Tailed Fox at the game camera reads only when looked for (its head sits at the frame's corner, ~100 px): a bigger head, fewer tails or a pale throat if the owner wants it scarier
   - [ ] The phone: the Howl pulls the camera back to ~55 m to hold the hero and the fox's head; the frame rate with a pack of five out; both on the owner's iPhone
   - [ ] The Moon Wheel (phase 3, a thrown Pearl that opens into a dome of cutting wind): cut first by the plan's order, not built
-## M1.94 — The grove falls to the air of his blows; the dense grove; no one-shot (2026-11-29, `world/grove-cuts`, ADR-314)
+## M1.94 — The grove falls to the air of his blows; the dense grove; no one-shot (2026-11-29, `world/grove-cuts`, ADR-316)
 - [x] Lu Wusheng's draw is his heaviest blow (75 of 160, a knockdown), not a kill; the kill behind the Lab's switch
 - [x] The fan: every draw's cut flies on as a widening crescent; on the click the bamboo inside it falls along one
       slanting plane, a wave outward; longer and wider by phase (`TUNING.world.fan`)

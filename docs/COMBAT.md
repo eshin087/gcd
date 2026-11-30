@@ -173,7 +173,7 @@ The riskier the answer, the more it pays. From safest to riskiest:
 | The flash chain (ADR-246; the default, `?counter=0` for the single counter above) | the same | links 1 and 2: 70 / 85 damage, 45 / 55 posture, he is thrown back and strikes back at once; link 3: 100 and 70, he reels, the crit window |
 | Held guard (ADR-144) | the Sheathed's draw | no health; the whole guard meter, the guard knocked open 0.8 s, thrown back; he re-sheathes unpunished |
 | Parry (ADR-144) | the Sheathed's draw | as any blue flare blow (the counter), and he is caught with the blade out for 1.5 s |
-| Nothing (ADR-144, ADR-314) | the Sheathed's draw | his heaviest blow, 75 of 160, and a knockdown (`TUNING.draw.damage`; a kill until 2026-11-29, kept behind `draw.lethal`, the Lab's switch) |
+| Nothing (ADR-144, ADR-316) | the Sheathed's draw | his heaviest blow, 75 of 160, and a knockdown (`TUNING.draw.damage`; a kill until 2026-11-29, kept behind `draw.lethal`, the Lab's switch) |
 | One Breath's draw counter (ADR-146, once learned: released ≤ ~0.12 s before) | a blade's white or heavy blow | 46 damage and 40 posture, he reels; no crit window |
 
 So the streak is **built** on white blows (parries, perfect dodges, clashes) and **cashed** on a red
@@ -2825,7 +2825,7 @@ blobs in the browser and 2350 headless with the hero standing in the beam (asser
 ## The Sheathed (2026-11-22, ADR-144 – ADR-146; `?level=grove`)
 Lu Wusheng, a wandering swordsman, kneels before a mound of swords in the Windless Grove. His blade
 stays in the scabbard until one blink-fast draw the hero must parry or roll (his heaviest blow; a kill
-until 2026-11-29, ADR-314). Everything else he does is
+until 2026-11-29, ADR-316). Everything else he does is
 blunt: the scabbard, the pommel, a shoulder, a foot. Three phases (`TUNING.phaseAt` [1, 0.66, 0.36]);
 harder means more pressure and more kinds of draw, never more damage (the draws are `fixed`; `damageScale` 1).
 
@@ -2887,7 +2887,7 @@ tell, zone or damage did:
 | The Sound Arrives Late | 3 | R x3 (x4) | a hazard | 24 each | lines across the ground cut one by one, each cued, told to the ledger, placed by the fairness guard |
 | The Held Breath | to 3 | R | 1.6 | 10 | ring 6.5, knockdown; on its click every stalk within 9 m falls |
 
-**The fan: every draw fells the grove behind its cut (ADR-314).** **[owner, 2026-11-29: every sword draw throws
+**The fan: every draw fells the grove behind its cut (ADR-316).** **[owner, 2026-11-29: every sword draw throws
 the big slash; most of the grove is down by the end of a fight]** ("i want the bosses's attacks to do crazy cuts
 and damage to the trees as the fight goes on ... a shockwave or big slash where the trees behind the cut get cut
 down in a cool way"; asked which blows, he picked every sword draw, not the black blow nor the phase changes). A
@@ -2927,7 +2927,7 @@ red, black and the draws; 60 s a phase, seeds 4242 / 7 / 99 / 1337 / 2024): 52.9
 phase 3 dipped under its phase 2 (0.93), the mean's ramp is 1.09. Slower than Shen Hui
 (77 / 92 / 100) on purpose. STRATEGY (god mode, seeds 4242 / 7): mixed 39 / 32 s, parry 41 / 43 s, dodge 76 /
 66 s, block-only 49 / 57 s; the block-only bot is never killed by a draw, mortal too (measured with the kill; since
-ADR-314 a draw is 75 and a knockdown, which only helps a mortal bot: not re-measured). TIMING: every contact
+ADR-316 a draw is 75 and a knockdown, which only helps a mortal bot: not re-measured). TIMING: every contact
 within 0 ms of its flash + 0.3 s. Not measured: a human on the phone; the draw's read at the phone's camera
 was judged from stills only.
 ### The audit (2026-11-27, ADR-252; the owner's picks: the form `a`, the default; `?sheathPace=a` and `?drawFx=a|b|c` kept as options, `0` the default)

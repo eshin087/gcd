@@ -29,7 +29,7 @@ import { denseBamboo } from './denseBamboo.js';
 // one bamboo mesh (as the forest's trees: no bone of the rigid batch); its stump is a run of the stump
 // mesh, cut where the blow bit (ADR-128).
 //
-// The dense grove (`?bamboo=e|f`, ADR-314; world/denseBamboo.js): today's thin canes in tight bundles across
+// The dense grove (`?bamboo=e|f`, ADR-316; world/denseBamboo.js): today's thin canes in tight bundles across
 // irregular stands that reach the paving, the canes bending away from a body in them, the bamboo see-through
 // round the hero and the boss. `e` is the default (the owner's pick, 2026-11-29); `?bamboo=a` the grove of ADR-151.
 //
@@ -171,9 +171,9 @@ function bambooStalk(rng, x, z, h, L, { r = 0.055, lean = null } = {}) {
  * fog; 'b' the same with every clump of ONE kind, so the golden and the black groves read as blocks.
  */
 export const bambooLook = () => {
-  // (e, the dense grove, the owner's pick of 2026-11-29: ADR-314; `?bamboo=a` the grove before it)
+  // (e, the dense grove, the owner's pick of 2026-11-29: ADR-316; `?bamboo=a` the grove before it)
   const o = lookOf('bamboo', 'e');
-  // (e / f, ADR-314: the dense grove, world/denseBamboo.js: today's thin canes in tight bundles across irregular
+  // (e / f, ADR-316: the dense grove, world/denseBamboo.js: today's thin canes in tight bundles across irregular
   // stands up to the paving; e stands with clearings between them, f a near-continuous forest)
   return o === '0' || o === 'b' || o === 'e' || o === 'f' ? o : 'a';
 };
@@ -667,7 +667,7 @@ export function createWindlessGrove(U, colliders) {
 
   // ---- meshes
   // (?dpProps / ?dpTrees: the dragon print's relief, render/dragonProps.js; both off: createAsciiObjectMaterial itself)
-  // (the dense grove, ADR-314: its canes bend away from a body walking in them, `push`, and it is see-through
+  // (the dense grove, ADR-316: its canes bend away from a body walking in them, `push`, and it is see-through
   // round the boss as round the hero, `fadeBoss`)
   const mat = createDragonObjectMaterial(U, { fadeNearPlayer: true, side: THREE.DoubleSide, push: dense, fadeBoss: dense });
   const bambooMesh = bamboo.finish(mat, 'bamboo');

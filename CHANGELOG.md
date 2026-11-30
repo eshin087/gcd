@@ -5,7 +5,7 @@ versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change)
 
 ## [Unreleased]
 One hundred and sixty-nine pieces of work since 0.4.0:
-- **A dense bamboo grove Lu Wusheng's blows cut down, and no one-shot** (2026-11-29, ADR-314; the owner tried it on local builds).
+- **A dense bamboo grove Lu Wusheng's blows cut down, and no one-shot** (2026-11-29, ADR-316; the owner tried it on local builds).
   *Changed:* a draw you fail to parry or roll is his heaviest blow, 75 of your 160 health and a knockdown, not a kill
   (the owner: "remove the 1 shot attacks from this boss as its not fun"; the kill stays behind the Lab's `Lethal draw`
   button). *Changed (the owner's pick of three, `?bamboo=a` the grove before):* the Windless Grove is a dense bamboo

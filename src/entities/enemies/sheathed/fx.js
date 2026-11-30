@@ -13,7 +13,7 @@ import { airPulseOn } from './fan.js';
 //   hairline     between the cut and the click: a hair-thin pale line at cut height where the wake passed
 //   woodSweep    a scabbard blow's trail: dull wood, not steel
 //   lateLine     a hanging cut of phase 3 (lateCuts.js): marked on the ground until it cuts
-//   airFront     THE AIR OF HIS BLOWS (ADR-314, fan.js; the default): subtle: a thin band of the dimmest letters
+//   airFront     THE AIR OF HIS BLOWS (ADR-316, fan.js; the default): subtle: a thin band of the dimmest letters
 //                trembling along its front, a fainter echo a step behind, only where the front is this frame; and the
 //                bamboo bending and falling as it passes (the material's uAirWave, the cuts)
 //   fanFly / fanHang / fanFront   (`?airPulse=0`, the draws' fans as before) the crescent a draw's cut throws on past the
@@ -25,7 +25,7 @@ const TAU = Math.PI * 2;
 // letters' colours (the add pool: above 1 a letter glows), pale steel, never blue (the blue flare is the cue)
 const AIR = [0.8, 0.85, 1.0], AIR_HOT = [2.2, 2.3, 2.6], LEAF = [1.0, 1.05, 0.95], LEAF_END = [0.45, 0.48, 0.42];
 const HANG = 110; // b: the letters left hanging along a cut (dropped on the click)
-const FAN_FLY = 0.24; // s the fan's crescent takes to fly to its end (ADR-314)
+const FAN_FLY = 0.24; // s the fan's crescent takes to fly to its end (ADR-316)
 // the air's rippling border (airFront): its bands [m behind the front, heat, share of points lit a frame] (heat 0.36: dim
 // dimmest letters), a point every `step` m (at most `max`), each `jitter` m off the front at `y` m, `size` m across
 const AIR_BAND = Object.freeze({ bands: [[0, 0.36, 0.85], [0.9, 0.19, 0.55]], step: 0.35, max: 64, jitter: 0.14, y: [0.5, 1.9], size: 0.36 });
@@ -105,7 +105,7 @@ export class SheathFx extends DuelFx {
     this._ink(ax, ay, az, bx, by, bz, 0.5, 1.8, 0.3, 1.6);
     // a second, cooler line a hair below it: the edge reads thick for the frame it lands
     this._ink(ax, ay - 0.05, az, bx, by - 0.05, bz, 0.22, 1.0, 0, 0.9);
-    // (the wake past the blade's end: `?airPulse=0` only; the air is not drawn before it moves, ADR-314)
+    // (the wake past the blade's end: `?airPulse=0` only; the air is not drawn before it moves, ADR-316)
     if (!airPulseOn()) this._ink(bx, by, bz, cx, cy, cz, 0.6, 0.5, 0.06, 0.3, 1);
     // a breath of cut air along it
     const n = 10;
@@ -211,7 +211,7 @@ export class SheathFx extends DuelFx {
     this._ink(ax, ay, az, bx, by, bz, 0, PALE * k, 0, PALE * k * 0.6);
   }
 
-  // ---------------------------------------------------------------- THE FAN (ADR-314, fan.js)
+  // ---------------------------------------------------------------- THE FAN (ADR-316, fan.js)
   /** The fan's chevron `d` m along it, written on the letter grid at the plane's height: its middle, and
    *  its two ends a little behind. `life` 0 = this frame only. */
   _fanChevron(f, fan, d, life, heat, heatEnd = 0) {
