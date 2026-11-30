@@ -162,7 +162,7 @@ export function hangSheet({ joint, mesh }, parent, d, mats) {
       })()
       : null;
     const shift = (t0, t1) => (rag && (Math.abs(t0 - hf) < 1e-6 || Math.abs(t1 - hf) < 1e-6) ? [Math.abs(t0 - hf) < 1e-6 ? rag : null, Math.abs(t1 - hf) < 1e-6 ? rag : null] : null);
-    const cols = rag ? 28 : 16, gopt = d.fray ? { rowsK: 2.5, fray: d.fray } : null;
+    const cols = rag ? 22 : 16, gopt = d.fray ? { rowsK: 1.6, fray: d.fray } : null;
     // (`edge`: the stretches above the hem split across their width, a band down the outer edge in the fade's cloth)
     const E = d.edge, eM = E ? E.mat ?? fm[0] : null;
     const bands = E && eM ? (E.s < 0 ? [[0, E.w, eM], [E.w, 1, null]] : [[0, 1 - E.w, null], [1 - E.w, 1, eM]]) : [[0, 1, null]];
@@ -182,7 +182,7 @@ export function hangSheet({ joint, mesh }, parent, d, mats) {
     if (WR && hf < 1) {
       const ta = Math.max(ff.length ? ff[ff.length - 1] + 0.04 : 0.04, hf - WR.from, m1 ? k1 + 0.01 : 0), tb = Math.min(0.97, hf + 0.12);
       const on = m1 ? m1 : s1, dy = on === m1 ? k1 * L1 : 0;
-      const g = foldLines(skirtSheet(L1, w1, w2, R1, 0.25, 0, seed + 7, fold, ta, tb, 0, w1, 0, 36, 0, null, null, { rowsK: 4 }), pleat(L0));
+      const g = foldLines(skirtSheet(L1, w1, w2, R1, 0.25, 0, seed + 7, fold, ta, tb, 0, w1, 0, 26, 0, null, null, { rowsK: 3 }), pleat(L0));
       const src = g.index ? g.toNonIndexed() : g, Pp = src.attributes.position, G = src.attributes.aGUV, keep = [];
       const q = (n) => {
         const v = Math.sin(n * 12.9898 + seed * 78.233) * 43758.5453;
