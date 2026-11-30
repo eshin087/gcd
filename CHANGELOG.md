@@ -5,6 +5,15 @@ versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change)
 
 ## [Unreleased]
 One hundred and sixty pieces of work since 0.4.0:
+- **The Nave of Glass: the False Saint in a cathedral that breaks** (2026-11-29, ADR-312). *Added (behind
+  `?fsStage=nave`; held for the owner's playtest):* his fight in a roofless cathedral whose windows are still whole:
+  pews, an arcade of pillars and arches, sixteen bays of buttressed wall with stained glass, chandeliers full of lamp oil,
+  bronze oil urns, the organ, a chapel of saints, candle stands, the chancel's candles, the rood loft, the reredos and its
+  rose window, a graveyard past the walls. Everything in it breaks under his attacks: the glass bursts out of the walls,
+  pews splinter, pillars fall across the nave with their arches, the oil burns. His terrain moves use it: Crucible shoots
+  a chandelier down into a pool of burning oil, Offertory kicks an urn, Relic throws a pew, a statue or a candle stand,
+  Prostration fells a pillar, Dies Irae sounds the organ. No timing, tell or damage changed; without the parameter the
+  Last Foundry is as it was. *(Prototypes, not built: `?fsStage=saints` and `?fsStage=script`.)*
 - **The False Saint turns to chrome and forms his weapons** (2026-11-29, ADR-304). *Changed (the owner's reference
   pack: chrome-reveal-v01, weapon-materialization-v02, cyborg-palms-only-v01, cyborg-heavy-guns-v03; held for the
   owner's look):* the reveal follows the damage in the reference's order. The fight opens fully human; phase 1's

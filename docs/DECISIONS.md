@@ -9171,3 +9171,47 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
   with no location: a cut would no longer show where it landed; forms on the arm joint for the cannon: it would swing
   with the arm, off the torso's forward; new move timings for the forms: the handoff forbids it, and the windups (0.92
   – 1.7 s to the first release) leave room. The shield and blade studies (optional) are not built.
+
+## ADR-312 — The Nave of Glass: the False Saint's fight in a roofless cathedral, built on the foundry's systems (2026-11-29)
+
+- **Context.** The owner: the boss's stage should take far more collateral damage from his missiles and attacks; "suggest
+  3 different stages ... where the missiles and attacks will create great looking destruction and make the stage fun
+  for the combat". The Last Foundry's casting floor is 30 m of plates with its pieces round the edges, so most of what he
+  fires lands on plates. Three block-outs were filmed in game under his real moves (`?fsStage=nave|saints|script`,
+  world/stageProto.js); the owner picked the nave.
+- **Decision.** `?fsStage=nave` dresses the same level as THE NAVE OF GLASS (world/naveSet.js lays it out,
+  world/naveProps.js draws it): a cathedral whose roof fell long ago and whose windows are still whole. Four rows of
+  pews either side of the aisle (36), an arcade of eight clustered pillars carrying their arches and the broken ribs of
+  the vault, sixteen bays of buttressed wall each holding a lancet of stained glass (14; two bays already fallen), four
+  iron chandeliers full of lamp oil on chains from the dark, five bronze oil urns, the organ in the east transept, a
+  chapel of saints in the west, iron candle stands, the chancel's steps lit by votive candles, the rood loft, the altar
+  and the reredos with its rose window; a graveyard past the walls (static). It stands on the foundry's systems: the
+  same floor of 400 breakable stones (a marble checker in the nave, plain stone and tomb slabs in the aisles), the same
+  hazards, light and fight. **The roles keep the foundry's kinds** (the boss's terrain moves, its tests and the set's
+  hazard code read them): a chandelier is a `ladle` (Crucible shoots its chain; it falls and the burning oil pools), an
+  urn a `tank` (Offertory kicks it; broken, it burns and bursts), a pillar a `column` holding its arches as `gantry`
+  (Prostration cuts its foot and it falls across the nave), the organ a `press` holding its pipes as `pressHead` (Dies
+  Irae: each shot a chord, the shock runs out), the rood loft a `catwalk`, the reredos the `furnace` (hp Infinity), a
+  wall bay a `wall` holding its `window` (`holds`: the glass takes the blows first, then the wall). Relic gains three
+  throwables: `pew`, `statue`, `candles` (tuningTerrain.js; the foundry has none of them). The light by phase: the moon
+  through the glass (cool blue), colder, red, the nave burning; four low coloured lights under the windows; the
+  chancel's, the altar's, the stands' and the chandeliers' candles as small flames in the fire field (the fire palette,
+  not the foundry's molten steel); a broken window bursts its glass out of the wall (glyph particles). The level's name
+  and lines follow the switch.
+- **Raised chandeliers.** A chandelier's piece starts at its finial's foot (`y0` 2.33 m), so a blow along the floor (the
+  shock's front, a pew struck under it) passes under it, as the foundry's ladles hang over theirs; a falling pillar, a
+  shot or a missile still bring it down. Found when the front, striking a pew, brought down the chandelier above the
+  hero and its pool burnt him (the Dies Irae roll test).
+- **Measured (`saint.mjs nave`, and `GCD_FSSTAGE=nave` for the rest).** Every role stands; each of his five terrain
+  moves finds its piece; Crucible, Relic (he throws a pew), Offertory, Prostration and Dies Irae pass their own scenarios
+  on the nave; a floor blow passes under a chandelier; a blast on a bay breaks only its glass; about 180 candle flames a
+  frame. The three changes in the middle of the floor leave 2 of 4 chandeliers, 3 of 5 urns, 16 of 36 pews and 10 of 14
+  windows: the change blasts (a ring round him, plates thrown) are collateral the stage is for, so Crucible can run out
+  of chandeliers late in a fight (owner's call). The default build is unchanged (no parameter: the foundry).
+- **Alternatives turned down.** A new level of its own: the fight, its tests and its hazards are the foundry's, and the
+  owner asked for the boss's background, not a new boss; renaming the role kinds (`ladle` -> `chandelier`): 123 lines of
+  the boss's tests and the set's hazard code read them, for no change on screen; the two other block-outs (the hall of
+  saints, the burning scriptorium: the shelves did not take fire under his blows) stay as they were shown.
+- **Not done.** Its own score, sounds (glass, the organ's chord), the living world's blocks (it reads the foundry's), a
+  cost baseline row (the budget measures the default build), the `npm run perf` numbers for it, the default (waits on
+  the owner's playtest).

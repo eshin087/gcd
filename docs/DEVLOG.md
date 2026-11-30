@@ -19,9 +19,15 @@ scripted fight (his real moves, the AI off): `.claude/chrome-review/stages/` (un
 letter by letter with no engine change; phase 4's core vent (every piece within 16 m struck) levels a floor of
 0.5 - 0.9 hp pieces at once; the shelves fall like dominoes from phase 3's blast on; fire does not take (his blasts
 call `world.impact` only, his beams' `ignite` runs down the open lane, and a lit shelf falls before it spreads).
-**Open (the owner's pick):** which stage; then its real art, its own level (not the foundry's hall and light), the
-terrain moves that need a piece (Crucible, Relic, Offertory, Dies Irae have none here), the pieces' hp against the
-phase changes, colliders that leave the hero lanes, and a cost baseline.
+**Owner:** picked A, the nave. **Built (same session, Opus 5.5; ADR-312):** `?fsStage=nave` is the Nave of Glass on the
+foundry's systems (world/naveSet.js, naveProps.js): every hazard role in a nave body under the foundry's kinds (a
+chandelier is a `ladle`, an urn a `tank`, a pillar a `column`, the organ the `press`, a wall bay holds its `window`),
+Relic throws pews, statues and candle stands, its own light and candles, glass bursting from a broken window. Tests:
+`saint.mjs nave`; `GCD_FSSTAGE=nave` runs any saint scenario on it (Crucible, Relic, Offertory, Prostration, Dies Irae
+pass). **Lesson:** a strike is a disc that also reaches a piece hung over its target unless the piece declares its
+`y0` (the shock's front through a pew brought the chandelier above down on the hero). **Open:** the default (the
+owner's playtest), Crucible running out of chandeliers after the changes (2 of 4 left after the three in the middle),
+the arcade's height filling the screen's sides at the game camera, its sounds, score, living-world blocks, perf numbers.
 
 ## 2026-11-29 — The False Saint's chrome reveal and weapon forms (ADR-304; `enemies/saint-chrome`)
 
