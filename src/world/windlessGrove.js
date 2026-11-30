@@ -10,6 +10,7 @@ import { buildGreatSword, carved } from './landmarks.js';
 import { breakableFloor } from './floor.js';
 import { addSlabRims } from '../render/dragonFloor.js';
 import { lookOf } from '../entities/enemies/duelist/lookSwitch.js';
+import { denseBamboo } from './denseBamboo.js';
 
 // The Windless Grove (ADR-145): a bamboo grove at night with a round clearing, where Lu Wusheng, the
 // Sheathed, kneels before a mound of planted swords. South to north (the hero walks north, -z): the
@@ -27,6 +28,10 @@ import { lookOf } from '../entities/enemies/duelist/lookSwitch.js';
 // stalk never cues, never hurts and never holds up one of his blows. A stalk is a 'range' piece of the
 // one bamboo mesh (as the forest's trees: no bone of the rigid batch); its stump is a run of the stump
 // mesh, cut where the blow bit (ADR-128).
+//
+// The dense grove (`?bamboo=e|f`, ADR-316; world/denseBamboo.js): today's thin canes in tight bundles across
+// irregular stands that reach the paving, the canes bending away from a body in them, the bamboo see-through
+// round the hero and the boss. `e` is the default (the owner's pick, 2026-11-29); `?bamboo=a` the grove of ADR-151.
 //
 // Three arenas behind a build-time switch (`?grove=a|b|c`, lookOf('grove', 'a'); a reload): a moonlit
 // night with mist (the default), b grey dawn fog, c first snow (pale litter on the ground, frost on the
@@ -166,8 +171,16 @@ function bambooStalk(rng, x, z, h, L, { r = 0.055, lean = null } = {}) {
  * fog; 'b' the same with every clump of ONE kind, so the golden and the black groves read as blocks.
  */
 export const bambooLook = () => {
-  const o = lookOf('bamboo', 'a');
-  return o === '0' || o === 'b' ? o : 'a';
+  // (e, the dense grove, the owner's pick of 2026-11-29: ADR-316; `?bamboo=a` the grove before it)
+  const o = lookOf('bamboo', 'e');
+  // (e / f, ADR-316: the dense grove, world/denseBamboo.js: today's thin canes in tight bundles across irregular
+  // stands up to the paving; e stands with clearings between them, f a near-continuous forest)
+  return o === '0' || o === 'b' || o === 'e' || o === 'f' ? o : 'a';
+};
+/** The dense grove is on (looks e / f). */
+export const denseGrove = () => {
+  const o = bambooLook();
+  return o === 'e' || o === 'f';
 };
 
 /**
@@ -196,14 +209,14 @@ const pickSpecies = (rng) => {
  * its upper joints (2 - 3 on a dry cane; a young shoot: a few leaves near its tip). `far`: a stalk of
  * the static wall far out (fewer segments and sprays). Returns [cane, ...sprays], world space.
  */
-function bambooStalkOf(rng, x, z, h, L, sp, { r = null, lean = null, shoot = false, far = false } = {}) {
+function bambooStalkOf(rng, x, z, h, L, sp, { r = null, lean = null, shoot = false, far = false, sides = 5, segK = null, sprays = null, sprayAt = null, leafFlag = FLAG.ART_PROP, caneK = 1, leafK = 1 } = {}) {
   const S = SPECIES[sp], parts = [];
   const rad = r ?? range(rng, S.r[0], S.r[1]);
   const lx = lean ? lean[0] : range(rng, -0.04, 0.04), lz = lean ? lean[1] : range(rng, -0.04, 0.04);
   const bow = range(rng, 0.35, 0.9);
   const bend = (y) => (y / h) * (y / h) * bow;
-  const segs = Math.max(4, Math.round(h * (far ? 0.7 : 1.4)));
-  const cane = prep(new THREE.CylinderGeometry(rad * (shoot ? 0.85 : 0.62), rad, h, 5, segs));
+  const segs = Math.max(4, Math.round(h * (segK ?? (far ? 0.7 : 1.4))));
+  const cane = prep(new THREE.CylinderGeometry(rad * (shoot ? 0.85 : 0.62), rad, h, sides, segs));
   cane.translate(0, h / 2, 0);
   const joint = range(rng, S.joint[0], S.joint[1]) * (shoot ? 0.6 : 1), ph = rng() * joint;
   const off = (y) => [lx * y + lx * bend(y) * 3, lz * y + lz * bend(y) * 3];
@@ -228,19 +241,19 @@ function bambooStalkOf(rng, x, z, h, L, sp, { r = null, lean = null, shoot = fal
         const a = Math.atan2(pz - z - off(py)[1], px - x - off(py)[0]);
         if (Math.cos(a - side - turnK * 1.57) > 0.55) c = S.stripe;
       }
-      return mul(tint(c), 0.72 + 0.56 * hash2(py * 3 + seed, seed));
+      return mul(tint(c), (0.72 + 0.56 * hash2(py * 3 + seed, seed)) * caneK);
     },
     flag: FLAG.ART_PROP,
     sway: (px, py) => 0.15 * (py / h),
     ao: (px, py) => 0.5 + 0.65 * Math.min(1, py / (h * 0.6)),
   });
   parts.push(cane);
-  const n = shoot ? 2 : far ? 2 + Math.floor(rng() * 2) : S.dry ? 2 + Math.floor(rng() * 2) : 4 + Math.floor(rng() * 5);
+  const n = sprays ?? (shoot ? 2 : far ? 2 + Math.floor(rng() * 2) : S.dry ? 2 + Math.floor(rng() * 2) : 4 + Math.floor(rng() * 5));
   for (let k = 0; k < n; k++) {
-    const y = h * (shoot ? range(rng, 0.75, 0.95) : range(rng, 0.5, 0.98));
+    const y = h * (shoot ? range(rng, 0.75, 0.95) : range(rng, sprayAt?.[0] ?? 0.5, sprayAt?.[1] ?? 0.98));
     const a = rng() * TAU, len = (shoot ? range(rng, 0.35, 0.6) : range(rng, 0.7, 1.6)) * (S.dry ? 0.75 : 1);
     const wide = range(rng, 0.22, 0.36);
-    const g = prep(new THREE.ConeGeometry(wide, len, 4, 1, true));
+    const g = prep(new THREE.ConeGeometry(wide, len, sides < 5 ? 3 : 4, 1, true));
     g.scale(1, 1, 0.3);
     g.translate(0, -len / 2, 0);
     g.rotateZ(Math.PI / 2 + range(rng, 0.25, 0.8)); // out and drooping
@@ -248,8 +261,8 @@ function bambooStalkOf(rng, x, z, h, L, sp, { r = null, lean = null, shoot = fal
     const [cx, cz] = off(y);
     g.translate(cx, y, cz);
     paint(g, {
-      col: (px, py, pz) => frost(mul(tint(S.leaf), 0.66 + 0.7 * fbm2(px * 2 + seed, pz * 2 + py, 2))),
-      flag: FLAG.ART_PROP,
+      col: (px, py, pz) => frost(mul(tint(S.leaf), (0.66 + 0.7 * fbm2(px * 2 + seed, pz * 2 + py, 2)) * leafK)),
+      flag: leafFlag,
       sway: 0.7,
       ao: (px, py, pz, nx, ny) => 0.6 + 0.5 * Math.max(0, ny),
     });
@@ -260,9 +273,9 @@ function bambooStalkOf(rng, x, z, h, L, sp, { r = null, lean = null, shoot = fal
 }
 
 /** A bamboo stump: a short cane (its top is cut where the blow bit: destructibles.js _shapeStub). */
-function bambooStump(rng, x, z, L, r = 0.055, col = null) {
+function bambooStump(rng, x, z, L, r = 0.055, col = null, sides = 5, segs = 4) {
   const h = 1.3;
-  const g = prep(new THREE.CylinderGeometry(r * 0.9, r, h, 5, 4));
+  const g = prep(new THREE.CylinderGeometry(r * 0.9, r, h, sides, segs));
   g.translate(0, h / 2, 0);
   paint(g, { col: mul(col ?? L.stalk, 0.9), flag: FLAG.ART_PROP, sway: 0, ao: (px, py) => 0.55 + 0.4 * Math.min(1, py / h) });
   g.translate(x, 0, z);
@@ -595,7 +608,13 @@ export function createWindlessGrove(U, colliders) {
       leafy: 0.5, lift: 0, hp: 0.5, cover: false, topples: true, wreck: false,
     });
   };
-  if (look !== '0') {
+  const dense = look === 'e' || look === 'f';
+  const farGeos = []; // (the dense grove's static wall: a mesh of its own, no shadow)
+  // (the footpath from the bonfire's path to the paving, left open in the dense grove)
+  const onTrail = (x, z) => z > C.pavingR - 1 && z < C.entryZ + 1 && Math.abs(x - pathX(z)) < 1.15;
+  if (dense) {
+    denseBamboo(rng, br, L, look, { C, bf, stalkAt, onPath, nearProp, onTrail, bamboo, stumps, breakables, colliders, wallGeos: farGeos, bambooStalkOf, bambooStump, SPECIES, pickSpecies });
+  } else if (look !== '0') {
     groveBamboo(rng, br, L, look, { C, bf, stalkAt, clearOf, onPath, nearProp, bamboo, stumps, breakables, colliders, propGeos });
   }
   // lone stalks and clumps of two or three inside the clearing (no cover, no collider)
@@ -648,7 +667,9 @@ export function createWindlessGrove(U, colliders) {
 
   // ---- meshes
   // (?dpProps / ?dpTrees: the dragon print's relief, render/dragonProps.js; both off: createAsciiObjectMaterial itself)
-  const mat = createDragonObjectMaterial(U, { fadeNearPlayer: true, side: THREE.DoubleSide });
+  // (the dense grove, ADR-316: its canes bend away from a body walking in them, `push`, and it is see-through
+  // round the boss as round the hero, `fadeBoss`)
+  const mat = createDragonObjectMaterial(U, { fadeNearPlayer: true, side: THREE.DoubleSide, push: dense, fadeBoss: dense });
   const bambooMesh = bamboo.finish(mat, 'bamboo');
   const stumpMesh = stumps.finish(mat, 'bambooStumps');
   stumpMesh.userData.autoHide = true; // (drawn only while a stump shows: RangeBody counts them)
@@ -663,6 +684,12 @@ export function createWindlessGrove(U, colliders) {
   slabMesh.name = 'paving';
   group.add(bambooMesh, stumpMesh, propMesh, stoneMesh, slabMesh);
   markCaster(group);
+  // (the dense grove's far wall stands in the fog past the forest: it is drawn, it casts no shadow)
+  if (farGeos.length) {
+    const farMesh = new THREE.Mesh(mergeGeometries(farGeos), mat);
+    farMesh.name = 'bambooWall';
+    group.add(farMesh);
+  }
   breakables.push(...breakableFloor({ slabs: floor, slabGeos, slabMesh, mat: slabMat, rng: fr, group }).defs);
   addSlabRims(group, slabMat); // (the dragon print's rims: only under ?dpFloor)
   for (const t of stalkAt) treeSpots.push({ x: t[0], z: t[1], r: 0.9 });

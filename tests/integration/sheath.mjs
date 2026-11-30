@@ -256,7 +256,7 @@ const quiet = (d) => d.mode === 'foot' && !d.late.busy && !d.fx.crescentsAlive;
 /** Trigger `name` on a hero `dist` m off and answer its draw beats with `how` at the click:
  *  'parry' (pressed `early` s before the impact), 'guard' (held from the cue), 'dodge' (a roll `early`
  *  s before), 'perfect' (a roll inside the perfect window), 'none'. Returns what happened. */
-function answerDraw(G, name, how, { dist = 4, phase = 1, early = 0.12, lethal = true, god = false } = {}) {
+function answerDraw(G, name, how, { dist = 4, phase = 1, early = 0.12, lethal = TUNING.draw.lethal, god = false } = {}) {
   const { game, input } = G;
   const d = game.dragon, p = game.player;
   duel(G, { dist });
@@ -429,7 +429,7 @@ async function scenarioDraw() {
     assert(x0 && x0.g === 0 && p2.hp === p2.maxHp && moved > 1.2, `the whole guard meter gone (${x0?.g}), full health, thrown back ${moved.toFixed(2)} m`);
     void p;
   }
-  // perfect dodge, dodge, nothing (lethal and not), god mode
+  // perfect dodge, dodge, nothing (ADR-316: his heaviest blow and a knockdown, no kill; the Lab's lethal switch), god mode
   {
     const G = build();
     const R = answerDraw(G, 'oneBreath', 'perfect', { dist: 4.5 });
@@ -445,11 +445,15 @@ async function scenarioDraw() {
   }
   {
     const G = build();
+    // (ADR-316, the owner: no one-shot. An unanswered draw from full health: about half of it, knocked down, alive)
+    assert(TUNING.draw.lethal === false && TUNING.draw.damage >= 60 && TUNING.draw.damage <= 90, `the draw is no kill: lethal ${TUNING.draw.lethal}, damage ${TUNING.draw.damage} of 160`);
     const R = answerDraw(G, 'oneBreath', 'none', { dist: 4.5 });
-    assert(!R.alive && R.hits.some((x) => x.attack === 'oneBreath' && x.r === RESULT.HIT), 'unanswered (lethal): the hero dies');
+    const landed = R.hits.some((x) => x.attack === 'oneBreath' && x.r === RESULT.HIT);
+    assert(R.alive && landed && Math.abs(R.hp0 - R.hp - TUNING.draw.damage) < 1e-6, `unanswered: the hero lives, ${R.hp0 - R.hp} damage (draw.damage ${TUNING.draw.damage})`);
+    assert(MOVE_NAMES.every((n) => flat(n).every((b) => !b.draw || b.knockdown === true)), 'every draw knocks down');
     const G2 = build();
-    const R2 = answerDraw(G2, 'oneBreath', 'none', { dist: 4.5, lethal: false });
-    assert(R2.alive && Math.abs(R2.hp0 - R2.hp - TUNING.draw.damage) < 1e-6, `unanswered, lethal off: ${R2.hp0 - R2.hp} damage (draw.damage ${TUNING.draw.damage})`);
+    const R2 = answerDraw(G2, 'oneBreath', 'none', { dist: 4.5, lethal: true });
+    assert(!R2.alive && R2.hits.some((x) => x.attack === 'oneBreath' && x.r === RESULT.HIT), "unanswered with the Lab's lethal switch on: the hero dies");
     const G3 = build();
     const R3 = answerDraw(G3, 'oneBreath', 'none', { dist: 4.5, god: true });
     assert(R3.alive && R3.hits.some((x) => x.attack === 'oneBreath' && x.r === RESULT.HIT), 'god mode: the draw lands and he lives');
@@ -458,7 +462,7 @@ async function scenarioDraw() {
   {
     const G = build();
     const R = answerDraw(G, 'oneBreath', 'parry', { dist: 4.5, early: -0.05 });
-    assert(!R.alive && R.parried === 0, 'a late press: no parry, dead');
+    assert(R.alive && R.parried === 0 && R.hp0 - R.hp >= TUNING.draw.damage - 1e-6, `a late press: no parry, the draw lands (${R.hp0 - R.hp} damage)`);
   }
   // the trade clash: the hero's cut meets it (steel): as any blade blow
   {
@@ -602,7 +606,7 @@ async function scenarioSheath() {
 
 // ================================================================== scenario: world (the grove falls on the click)
 async function scenarioWorld() {
-  out('\n== scenario WORLD (light pieces; the wake fells stalks at the click, not before; a felled stalk never cues nor hurts) ==');
+  out('\n== scenario WORLD (light pieces; the wake fells stalks with the cut; a felled stalk never cues nor hurts) ==');
   const G = build(SEED, true);
   const { game } = G;
   const d = game.dragon, p = game.player, D = game.world.destructibles;
@@ -639,7 +643,8 @@ async function scenarioWorld() {
   void inLine;
   const felled = line.filter((b) => b.state !== 0).length;
   out(`     ${line.length} stalks in the wake's line: ${atImpact} down at the impact, ${felled} after the click`);
-  assert(line.length === 0 || (atImpact === 0 && felled === line.length), `the wake fells the stalks in its line at the click, not before (${atImpact} → ${felled} of ${line.length})`);
+  // (ADR-316: the air leaves with the cut: the lane falls at the impact, not on the click)
+  assert(line.length === 0 || (atImpact === line.length && felled === line.length), `the wake fells the stalks in its line with the cut (${atImpact} at the impact, ${felled} of ${line.length})`);
   // the Held Breath's ring: every stalk within ringR falls on its click
   const hp0 = p.hp;
   d.position.set(0, 0, 0);
@@ -682,6 +687,147 @@ const segDist = (px, pz, ax, az, bx, bz) => {
   const u = Math.max(0, Math.min(1, ((px - ax) * ex + (pz - az) * ez) / ll));
   return Math.hypot(px - ax - ex * u, pz - az - ez * u);
 };
+
+// ================================================================== scenario: fan (ADR-316: every draw fells the grove behind its cut)
+async function scenarioFan() {
+  out('\n== scenario FAN (the air of every draw leaves with the cut; the wood inside it falls as a wave, cut along one slanting plane; wider by phase; the air of every blow; the dense grove) ==');
+  const F = TUNING.world.fan;
+  assert(F && F.on && F.len[2] > F.len[0] && F.w1[2] > F.w1[0] && F.w1[0] > F.w0, `the fan widens and lengthens by phase: len ${F.len}, w0 ${F.w0}, w1 ${F.w1}`);
+  for (const phase of [1, 3]) {
+    const G = build(SEED, true);
+    const { game } = G;
+    const d = game.dragon, p = game.player, D = game.world.destructibles;
+    duel(G, { dist: 4.5, ang: 0 });
+    p.debug.god = true;
+    if (phase > 1) { d.enterPhase(phase); d.phase = phase; }
+    // he cuts toward the thickest bamboo (the dense grove has clearings: a fixed way can find one)
+    let ux = -0.6, uz = -0.8, best = -1;
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2, vx = Math.sin(a), vz = Math.cos(a);
+      const n = D.list.filter((b) => b.kind === 'bamboo' && b.state === 0 && ((b.x - 3) * vx + (b.z - 4) * vz) > 4 && ((b.x - 3) * vx + (b.z - 4) * vz) < 18 && Math.abs((b.x - 3) * vz - (b.z - 4) * vx) > 0.9 && Math.abs((b.x - 3) * vz - (b.z - 4) * vx) < 2.0).length;
+      if (n > best) { best = n; ux = vx; uz = vz; }
+    }
+    d.position.set(3, 0, 4);
+    d.yaw = Math.atan2(ux, uz);
+    place(G, 4.5, 0);
+    run(G, 0.1);
+    d.yaw = Math.atan2(ux, uz);
+    const tells = [];
+    G.watch = (n, e) => { if ((n === 'combat:tell' || n === 'combat:flash') && e?.source === 'world') tells.push(n); };
+    const hits0 = G.hits.length;
+    d.debug.trigger('oneBreath');
+    const A = d.brain.act;
+    // (the fan as it is laid, and what stands in it then: the air now leaves with the cut, ADR-316)
+    let f = null, inside = [], outside = [], stone = [], clickAt = -1, cutAt = -1;
+    const side = (b) => {
+      const rx = b.x - f.ox, rz = b.z - f.oz, along = rx * f.ux + rz * f.uz, across = rx * f.uz - rz * f.ux;
+      return { along, across, half: d.fan.half(f, along) };
+    };
+    const lay0 = d.fan.lay.bind(d.fan);
+    d.fan.lay = (...args) => {
+      const r = lay0(...args);
+      if (r && !f) {
+        f = { ...r };
+        cutAt = game.time;
+        for (const b of D.list) {
+          if (b.state !== 0) continue;
+          const q = side(b);
+          if (q.along < 0.8 || q.along > f.len - 0.8) continue;
+          // (off the lane down its middle: the draw's own sweep, wakeW 0.5, cuts that at its own height)
+          if (Math.abs(q.across) < q.half * 0.85 - b.r && Math.abs(q.across) > 0.62 + b.r) (b.mat === 'wood' ? inside : stone).push(b);
+          else if (Math.abs(q.across) > q.half + b.r + 1.2 && Math.abs(q.across) < q.half + 6 && b.kind === 'bamboo') outside.push(b);
+        }
+        for (const b of stone) b._hp0 = b.hp;
+      }
+      return r;
+    };
+    const fellAt = new Map();
+    G.watch = (n, e) => {
+      if ((n === 'combat:tell' || n === 'combat:flash') && e?.source === 'world') tells.push(n);
+      if (n === 'dragon:sheath' && e?.state === 'click' && clickAt < 0) clickAt = game.time;
+    };
+    run(G, 5, () => { for (const b of inside) if (b.state !== 0 && !fellAt.has(b)) fellAt.set(b, game.time); }, () => d.mode === 'foot' && !d.fan.busy);
+    run(G, 0.4);
+    d.fan.lay = lay0;
+    const down = inside.filter((b) => b.state !== 0).length, far = outside.filter((b) => b.state !== 0).length;
+    out(`     phase ${phase}: fan ${f?.len} m x ${f?.w1} m, plane ${f?.y.toFixed(2)} m, tilt ${f?.tilt.toFixed(2)}; ${inside.length} stalks inside, ${outside.length} beside, ${stone.length} stones inside; ${d.fan.stats.cut} cut`);
+    assert(f && f.len >= F.len[phase - 1] && f.len < F.len[phase - 1] + 14 && Math.abs(f.w1 - F.w1[phase - 1]) < 1e-9, `phase ${phase}: the draw laid a fan of its phase's size (its cut's length more)`);
+    // it leaves with the cut: everything inside down before the click of the re-sheathe, the far end last (a wave)
+    const ts = inside.map((b) => [side(b).along, fellAt.get(b) ?? Infinity]).sort((x, y) => x[0] - y[0]);
+    const third = Math.max(1, Math.floor(ts.length / 3)), mean = (a) => a.reduce((x, y) => x + y[1], 0) / a.length;
+    const lastFall = Math.max(...ts.map((x) => x[1]));
+    assert(inside.length >= 3 && down === inside.length && clickAt > 0 && lastFall < clickAt, `phase ${phase}: the stalks inside the fan fall with the cut, before the click (${down} of ${inside.length} down ${(lastFall - cutAt).toFixed(2)} s after the cut; the click ${(clickAt - cutAt).toFixed(2)} s)`);
+    assert(ts.length < 3 || mean(ts.slice(-third)) > mean(ts.slice(0, third)), `phase ${phase}: a wave: the far third falls after the near third`);
+    assert(far === 0, `phase ${phase}: the stalks beside it stand (${far} of ${outside.length} fell)`);
+    assert(stone.every((b) => b.state === 0 && b.hp === b._hp0), `phase ${phase}: the fan cuts wood only (${stone.length} stones inside it untouched)`);
+    // one slanting plane: a stalk's cut is at the plane's height where it stood (within the stump's limits)
+    const cut = inside.filter((b) => b.slice && b.cutY > 0);
+    const off = cut.map((b) => { const q = side(b), want = Math.min(Math.max(0.25, b.h - 1.2), Math.max(0.25, d.fan.height(f, q.across))); return Math.abs(b.cutY - want); });
+    assert(cut.length >= 3 && off.every((e) => e < 0.45), `phase ${phase}: every cut lies on the fan's one plane (worst ${Math.max(...off).toFixed(2)} m off, ${cut.length} stalks)`);
+    const hs = cut.map((b) => b.cutY);
+    assert(Math.max(...hs) - Math.min(...hs) > 0.15, `phase ${phase}: the plane slants: cuts from ${Math.min(...hs).toFixed(2)} to ${Math.max(...hs).toFixed(2)} m`);
+    assert(tells.length === 0 && G.hits.slice(hits0).every((h) => h.attack === 'oneBreath'), `phase ${phase}: the fan never cues and never hurts (${tells.length} tells)`);
+    d.reset();
+    assert(!d.fan.busy, 'a reset clears the fans');
+  }
+  // THE AIR OF EVERY OTHER BLOW (fan.js blow): every beat with a zone throws a pulse at its impact, a ring for a ring
+  {
+    const G = build(SEED, true);
+    const { game } = G;
+    const d = game.dragon, p = game.player, D = game.world.destructibles;
+    duel(G, { dist: 2.5, ang: 0 });
+    p.debug.god = true;
+    const stone = D.list.filter((b) => b.mat === 'stone' && b.state === 0).map((b) => [b, b.hp]);
+    const want = { knock: 'fan', lintel: 'fan', reedCutter: 'ring', lightless: 'fan', tapStone: 'fan', shutDoor: 'fan' };
+    const got = {};
+    for (const mv of Object.keys(want)) {
+      const blows0 = d.fan.stats.blows, rings0 = d.fan.stats.rings;
+      place(G, 2.5, 0);
+      run(G, 0.2);
+      if (!d.debug.trigger(mv)) { got[mv] = 'no trigger'; continue; }
+      const kinds = new Set();
+      run(G, 4, () => { for (const f of d.fan.list) if (f.state === 2) kinds.add(f.kind); }, () => d.mode === 'foot' && !d.fan.busy);
+      got[mv] = `${d.fan.stats.blows - blows0} pulse(s) ${[...kinds].join('+')}${d.fan.stats.rings > rings0 ? ' (ring)' : ''}`;
+      assert(d.fan.stats.blows > blows0 && kinds.has(want[mv]), `${mv}: its blow throws air (${got[mv]})`);
+    }
+    assert(stone.every(([b, hp]) => b.state === 0 && b.hp >= hp - 1e-9 || b.kind === 'paving' || b.kind === 'flagstone'), 'the air cuts wood only: no stone piece lost anything to it');
+    // (nothing is drawn ahead of a front: the air's look draws only at its front; the hanging lines are `?airPulse=0`'s)
+    const { setLook: setAir } = await imp('src/entities/enemies/duelist/lookSwitch.js');
+    setAir('airPulse', '0');
+    const b0 = d.fan.stats.blows;
+    place(G, 2.5, 0);
+    d.debug.trigger('knock');
+    run(G, 3, null, () => d.mode === 'foot');
+    assert(d.fan.stats.blows === b0, '?airPulse=0: no air from the other blows');
+    setAir('airPulse', null);
+  }
+  // THE DENSE GROVE (looks e / f): today's thin canes in tight bundles across irregular stands up to the paving
+  const { setLook } = await imp('src/entities/enemies/duelist/lookSwitch.js');
+  for (const look of ['e', 'f']) {
+    setLook('bamboo', look);
+    const c = new Colliders();
+    const set = createWindlessGrove(createSharedUniforms(), c);
+    const B = set.breakables, cane = B.filter((b) => b.kind === 'bamboo'), litter = B.filter((b) => b.kind === 'bambooLitter');
+    const canes = cane.reduce((a, b) => a + b.canes, 0), sizes = cane.map((b) => b.canes).sort((x, y) => x - y);
+    const mesh = (n) => set.group.children.find((m) => m.name === n);
+    const tris = (n) => (mesh(n)?.geometry.attributes.position.count ?? 0) / 3;
+    out(`     look ${look}: ${cane.length} bundles of ${canes} canes (median ${sizes[sizes.length >> 1]}, most ${sizes[sizes.length - 1]}), ${litter.length} lying; ${Math.round(tris('bamboo'))} + wall ${Math.round(tris('bambooWall'))} triangles`);
+    assert(cane.length >= 400 && cane.every((b) => b.light && b.slice && b.look === 'range' && b.topples && b.broken?.range && b.canes >= 1 && Number.isFinite(b.x + b.z + b.r + b.h) && b.h > 2), `look ${look}: ${cane.length} bundles, each a light sliced range piece with its stumps`);
+    assert(canes >= 1800 && sizes[sizes.length >> 1] >= 2 && sizes[sizes.length - 1] <= 7, `look ${look}: ${canes} thin canes in bundles of 1 - 7`);
+    assert(cane.every((b) => b.colliders.length === 0) && litter.every((b) => b.colliders.length === 0), `look ${look}: no bamboo collides (a body walks through; the canes bend away)`);
+    const inner = cane.filter((b) => Math.hypot(b.x, b.z) < 9);
+    assert(inner.length >= 25 && cane.every((b) => Math.hypot(b.x, b.z) > GROVE.pavingR + 0.4), `look ${look}: the forest reaches the paving (${inner.length} bundles within 9 m of the middle, none on it)`);
+    // no pattern: the distance from a bundle to its nearest neighbour varies (a grid would not)
+    const nn = cane.map((b) => Math.min(...cane.filter((o) => o !== b && Math.abs(o.x - b.x) < 4 && Math.abs(o.z - b.z) < 4).map((o) => Math.hypot(o.x - b.x, o.z - b.z)), 9));
+    const m = nn.reduce((x, y) => x + y, 0) / nn.length, sd = Math.sqrt(nn.reduce((x, y) => x + (y - m) ** 2, 0) / nn.length);
+    assert(sd / m > 0.2, `look ${look}: irregular spacing (nearest neighbour ${m.toFixed(2)} m +- ${sd.toFixed(2)})`);
+    assert(tris('bamboo') + tris('bambooWall') < 225000, `look ${look}: the bamboo draws ${Math.round(tris('bamboo') + tris('bambooWall'))} triangles (today's grove: 225,420)`);
+    assert(mesh('bambooWall')?.layers.mask === 1, `look ${look}: the far wall is a mesh of its own that casts no shadow`);
+    const mat = mesh('bamboo').material;
+    assert(mat.defines?.OBJ_PUSH === 1 && mat.uniforms.uFadeBoss?.value === 1 && mat.uniforms.uPushers, `look ${look}: the canes bend from the pushers, the bamboo fades round the boss`);
+  }
+  setLook('bamboo', null);
+}
 
 // ================================================================== scenario: timing (flash → contact)
 async function scenarioTiming() {
@@ -1468,7 +1614,7 @@ async function scenarioFormPace() {
     `?drawFx=a|b|c: each draws more than '0', the same cue, the same outcome, the click (${JSON.stringify(cost)})`);
 }
 
-const S = { level: scenarioLevel, rules: scenarioRules, motion: scenarioMotion, formpace: scenarioFormPace, draw: scenarioDraw, honor: scenarioHonor, sheath: scenarioSheath, world: scenarioWorld, timing: scenarioTiming, phases: scenarioPhases, late: scenarioLate, pace: scenarioPace, training: scenarioTraining, reward: scenarioReward, win: scenarioWin, look: scenarioLook };
+const S = { level: scenarioLevel, rules: scenarioRules, motion: scenarioMotion, formpace: scenarioFormPace, draw: scenarioDraw, honor: scenarioHonor, sheath: scenarioSheath, world: scenarioWorld, fan: scenarioFan, timing: scenarioTiming, phases: scenarioPhases, late: scenarioLate, pace: scenarioPace, training: scenarioTraining, reward: scenarioReward, win: scenarioWin, look: scenarioLook };
 // the reach audit (ADR-304, ?reach=): every move's landed blows, the drawn striker's gap to the hero (opt-in, printed)
 // the reach bar (ADR-304; tests/run.mjs runs it as a task of its own): no blow of his lands drawn short of the hero
 const scenarioReachBar = async () => {

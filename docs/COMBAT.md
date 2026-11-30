@@ -173,7 +173,7 @@ The riskier the answer, the more it pays. From safest to riskiest:
 | The flash chain (ADR-246; the default, `?counter=0` for the single counter above) | the same | links 1 and 2: 70 / 85 damage, 45 / 55 posture, he is thrown back and strikes back at once; link 3: 100 and 70, he reels, the crit window |
 | Held guard (ADR-144) | the Sheathed's draw | no health; the whole guard meter, the guard knocked open 0.8 s, thrown back; he re-sheathes unpunished |
 | Parry (ADR-144) | the Sheathed's draw | as any blue flare blow (the counter), and he is caught with the blade out for 1.5 s |
-| Nothing (ADR-144) | the Sheathed's draw | death (`TUNING.draw.lethal`; off: 110) |
+| Nothing (ADR-144, ADR-316) | the Sheathed's draw | his heaviest blow, 75 of 160, and a knockdown (`TUNING.draw.damage`; a kill until 2026-11-29, kept behind `draw.lethal`, the Lab's switch) |
 | One Breath's draw counter (ADR-146, once learned: released ≤ ~0.12 s before) | a blade's white or heavy blow | 46 damage and 40 posture, he reels; no crit window |
 
 So the streak is **built** on white blows (parries, perfect dodges, clashes) and **cashed** on a red
@@ -2824,7 +2824,8 @@ blobs in the browser and 2350 headless with the hero standing in the beam (asser
 
 ## The Sheathed (2026-11-22, ADR-144 – ADR-146; `?level=grove`)
 Lu Wusheng, a wandering swordsman, kneels before a mound of swords in the Windless Grove. His blade
-stays in the scabbard until one blink-fast draw the hero must parry or die. Everything else he does is
+stays in the scabbard until one blink-fast draw the hero must parry or roll (his heaviest blow; a kill
+until 2026-11-29, ADR-316). Everything else he does is
 blunt: the scabbard, the pommel, a shoulder, a foot. Three phases (`TUNING.phaseAt` [1, 0.66, 0.36]);
 harder means more pressure and more kinds of draw, never more damage (the draws are `fixed`; `damageScale` 1).
 
@@ -2836,7 +2837,7 @@ harder means more pressure and more kinds of draw, never more damage (the draws 
 | Perfect dodge | clean; a streak pip and slow-mo where the hero stands; his re-sheathe is the opening |
 | Dodge (i-frames, or out of the line) | clean; nothing paid |
 | Held guard | no health lost; the whole guard meter gone, the guard knocked open 0.8 s, thrown back 2.4 m (`GUARD.black`); he re-sheathes unpunished |
-| Nothing, a late press, a swing that does not meet it | death (`TUNING.draw.lethal`: maxHp x 1.5; off: `draw.damage` 110 of 160) |
+| Nothing, a late press, a swing that does not meet it | 75 of the hero's 160 health and a knockdown (`TUNING.draw.damage`, `draw.knockdown`; unscaled). **[owner, 2026-11-29: no one-shot]** "remove the 1 shot attacks from this boss as its not fun"; he picked about half health of three sizes. The kill (maxHp x 1.5) stays behind `draw.lethal` (the Lab's `Lethal draw` button) |
 | The hero's own cut meeting it | the trade clash or the flash counter, as for any blade blow |
 
 He never draws on a hero who cannot answer: as a draw's cue comes due, a hero knocked down, staggered,
@@ -2872,26 +2873,61 @@ tell, zone or damage did:
 | Three Steps of a Long Road | 1 | N N N | 0.5 / 0.36 / 0.36 | 12 / 10 / 14 | glide, kick, the butt |
 | The Walking Staff | 1 | R, mikiri | 0.68 | 26 | the scabbard's butt like a spear |
 | A Knock in Reply | counter | N, B | 0.46 / 0.4 | 14 / 20 | out of a deflect |
-| **One Breath** | 1 | **B* draw** | 1.1 + 0.15 - 0.75 | lethal | a blink of up to 4.5 m, a 5.2 m line; cooldown 11 / 8 / 6 s |
-| Lightless Draw | 1 | K | 1.45 + 0.1 - 0.5 | 38 | the charged blow; the bare blade; never lethal |
+| **One Breath** | 1 | **B* draw** | 1.1 + 0.15 - 0.75 | 75, knockdown | a blink of up to 4.5 m, a 5.2 m line; cooldown 11 / 8 / 6 s |
+| Lightless Draw | 1 | K | 1.45 + 0.1 - 0.5 | 38 | the charged blow; the bare blade; not a draw |
 | Ten Thousand Leaves | flurry | N each | | 9 | his answer to a streak of guards |
-| Moon Leaves the Water | 2 | B* draw | 0.95 + 0.1 - 0.55 | lethal | a rising draw from a crouch, close |
-| A Thousand Li | 2 | B* draw | 1.2 + 0.15 - 0.6 | lethal | he crosses up to 13 m and ends 3 m past the hero, back turned; the hit covers the path |
-| No Fourth Refusal | 2 | N N N B* | 0.46 / 0.34 / 0.34 / 0.9 | 11 / 11 / 12 / lethal | |
+| Moon Leaves the Water | 2 | B* draw | 0.95 + 0.1 - 0.55 | 75, knockdown | a rising draw from a crouch, close |
+| A Thousand Li | 2 | B* draw | 1.2 + 0.15 - 0.6 | 75, knockdown | he crosses up to 13 m and ends 3 m past the hero, back turned; the hit covers the path |
+| No Fourth Refusal | 2 | N N N B* | 0.46 / 0.34 / 0.34 / 0.9 | 11 / 11 / 12 / 75 | |
 | The Hand That Does Not Draw | 2 | feint, N | 0.75, 0.46 | 14 | the stance, no click, no flare |
-| The Blade Goes Home | 2 | B*, B | as One Breath, + 0.62 | lethal / 18 | the second cut only past a dodge |
+| The Blade Goes Home | 2 | B*, B | as One Breath, + 0.62 | 75 / 18 | the second cut only past a dodge |
 | A Thumb's Width | to 2 | R | 1.7 | 10 | ring 6, knockback 6 |
-| The Vow Gives Way | counter, 3 | N, B* | 0.46 / 0.9 | 14 / lethal | |
-| Three Autumns | 3 | B* B* B* | 1.0 / 0.78 / 0.78 | lethal each | from three sides; re-sheathed in motion |
+| The Vow Gives Way | counter, 3 | N, B* | 0.46 / 0.9 | 14 / 75 | |
+| Three Autumns | 3 | B* B* B* | 1.0 / 0.78 / 0.78 | 75 each | from three sides; re-sheathed in motion |
 | The Sound Arrives Late | 3 | R x3 (x4) | a hazard | 24 each | lines across the ground cut one by one, each cued, told to the ledger, placed by the fairness guard |
 | The Held Breath | to 3 | R | 1.6 | 10 | ring 6.5, knockdown; on its click every stalk within 9 m falls |
+
+**The fan: every draw fells the grove behind its cut (ADR-316).** **[owner, 2026-11-29: every sword draw throws
+the big slash; most of the grove is down by the end of a fight]** ("i want the bosses's attacks to do crazy cuts
+and damage to the trees as the fight goes on ... a shockwave or big slash where the trees behind the cut get cut
+down in a cool way"; asked which blows, he picked every sword draw, not the black blow nor the phase changes). A
+draw's cut does not end at the blade: it flies on as a crescent that widens from where he started (narrow there,
+so the bamboo beside the fight falls too) to past the blade's end (`TUNING.world.fan`):
+
+| | phase 1 | phase 2 | phase 3 |
+|---|---|---|---|
+| length past the blade's end (m), plus the cut's own | 15 | 20 | 25 |
+| half-width where he started / at its end (m) | 0.9 / 2.6 | 0.9 / 4.4 | 0.9 / 6.4 |
+
+It harms nothing and no one (the draw's own zone is the blow; the fan only cuts wood), and what falls are light pieces (no cue, no blow, no hold-up: ADR-145). **Nothing of it is
+drawn before it moves** **[owner, 2026-11-29]** ("i dont want to see the actual projectiles of the sonic waves and
+it foreshadowing where its going. i want it to show in cool air pulse movement"; then "the shockwave itself should not be clearly visible and you only see it when it hits the trees ... a subtle invisible border of the wave"; "it needs to spawn as soon as the attack starts"): WITH THE CUT
+(the lane down its middle too: no longer on the click of the re-sheathe, ADR-144's beat) a front of air runs out at
+30 m/s, a chevron, along ONE slanting plane (0.8 - 1.6 m at its middle line, rising 0.1 - 0.2 m per m across, either
+way; a cut's own). It is subtle (then "need the air to ripple as it travels with some subtle ascii vibration effect of the shockwave traveling instead of it being completely invisible"): a thin band of dim letters trembling along its front with a fainter echo
+behind; the canes bending along its way as it passes and every cane it reaches sliced at the plane's height there,
+the left half falling out to the left of the cut's way and the right half to the right (0.55 rad). In a phase 3 draw everything in
+it is down about half a second after the cut. Wood only (`only: 'wood'`: the bamboo, the
+pavilion's posts); the stone in the lane down its middle is still the lane's (`world.wake`).
+
+**Every other blow throws its air too** **[owner, 2026-11-29: "do that for all the boss's moves"]**: at its impact a
+pulse runs out from him along his facing, sized by the blow (`fan.pulse`: past its zone by its damage x 0.42 m, a red
+or black blow x 1.3, 3.5 - 15 m, x 1 / 1.2 / 1.4 by phase): a sector blow a fan opening to 0.7 x its spread (at most
+4.5 m a side), a thrust a narrow one (1.2 m a side), a ring blow a ring (0.35 of that reach past its zone, at most
+4.5 m: Sweeping the Road, A Thumb's Width); a blow at the feet cuts at 0.3 - 0.6 m. The Held Breath's click is a ring
+of air out to 9 m (no longer every stalk at once), the hanging cuts' air runs along each line as it cuts. Their
+cues are unchanged: the red lines of The Sound Arrives Late are its attack's tell and stay drawn. `?airPulse=0`:
+the draw's crescent and pale lines drawn as before, its fan and lane held until the click, and no air from the
+other blows; `?fan=0` (or `fan.on: false`):
+no air at all, a draw fells its lane alone.
 
 **Measured** (sheath.mjs, 2026-11-22). PACE (a steady defender that guards white and blue blows and rolls
 red, black and the draws; 60 s a phase, seeds 4242 / 7 / 99 / 1337 / 2024): 52.9 - 58.5 / 64.7 - 76.3 / 71.0 -
 84.8 cues a minute (means 56.2 / 71.2 / 77.3), longest gap 3.30 / 2.97 / 2.77 s, 0 conflicting cues; one seed's
 phase 3 dipped under its phase 2 (0.93), the mean's ramp is 1.09. Slower than Shen Hui
 (77 / 92 / 100) on purpose. STRATEGY (god mode, seeds 4242 / 7): mixed 39 / 32 s, parry 41 / 43 s, dodge 76 /
-66 s, block-only 49 / 57 s; the block-only bot is never killed by a draw, mortal too. TIMING: every contact
+66 s, block-only 49 / 57 s; the block-only bot is never killed by a draw, mortal too (measured with the kill; since
+ADR-316 a draw is 75 and a knockdown, which only helps a mortal bot: not re-measured). TIMING: every contact
 within 0 ms of its flash + 0.3 s. Not measured: a human on the phone; the draw's read at the phone's camera
 was judged from stills only.
 ### The audit (2026-11-27, ADR-252; the owner's picks: the form `a`, the default; `?sheathPace=a` and `?drawFx=a|b|c` kept as options, `0` the default)

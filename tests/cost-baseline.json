@@ -90,22 +90,22 @@
     "geoMB": 27.75
   },
   "grove": {
-    "meshes": 5,
-    "tris": 247596,
-    "shadowTris": 247596,
+    "meshes": 6,
+    "tris": 146751,
+    "shadowTris": 116808,
     "bones": 208,
-    "breakables": 788,
-    "colliders": 674,
-    "geoMB": 45.1
+    "breakables": 847,
+    "colliders": 105,
+    "geoMB": 30.4
   },
   "grove@phone": {
-    "meshes": 5,
-    "tris": 247596,
-    "shadowTris": 247596,
+    "meshes": 6,
+    "tris": 146751,
+    "shadowTris": 116808,
     "bones": 208,
-    "breakables": 788,
-    "colliders": 674,
-    "geoMB": 45.1
+    "breakables": 847,
+    "colliders": 105,
+    "geoMB": 30.4
   },
   "code": {
     "meshes": 3,

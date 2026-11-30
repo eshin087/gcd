@@ -11,7 +11,7 @@ fire, in a forest you can walk into), the Ashfall Courtyard (the Ash Disciple,
 a three-phase human duelist), the Obsidian Throne (the Starless Lord, a four-form duelist with Void spells)
 the Skybreak Ring (Tian Lei, the Last Ascendant: a bare-handed three-form duelist with ki blasts and beams)
 the Foxfire Terrace (Wen Yao, the Thousand-Body Fox: a bare-handed fighter who fights beside paper copies of himself)
-the Windless Grove (Lu Wusheng, the Sheathed: one draw to parry or roll; his reward, One Breath, is the
+the Windless Grove (Lu Wusheng, the Sheathed: one draw to parry or roll, each felling the bamboo behind its cut; his reward, One Breath, is the
 hero's first learned technique, `game/unlocks.js`), the Hall of Falling Script (Xin Yi, the One Who Woke:
 two bars, one hand, then two guns, then the Source, in a hall whose three scenes morph; his reward, the Long
 Second, is the second learned technique), Halcyon Plaza (Halcyon, the Last Saviour: a flier who
@@ -85,8 +85,10 @@ the cut) are on: `?chip=0` turns them off (ADR-132); `?cutStop=1` gives back the
 (ADR-177; Lab: WORLD → Blade). Floor marks (every boss blow that meets the ground leaves a mark of its
 kind until the reset; ADR-177): `?marks=0` leaves today's cracks only; `?coolRubble=0|1` lays metal rubble orange or cold grey in any level (grey on the Crossing and Halcyon Plaza; ADR-243). Grass the sword cuts (the hero's
 blade mows what it passes low through, every floor mark tears the grass out in its shape; ADR-180):
-`?mow=0` leaves the grass as before. The grove's bamboo: `?bamboo=0|b` (a, the owner's pick: five kinds of cane mixed in clumps;
-0 = the grove before; ADR-151). The fire-and-forest pass (ADR-197; defaults first: the owner kept every default, 2026-11-25): `?incant=a|b`,
+`?mow=0` leaves the grass as before. The grove's bamboo: the dense grove `e` by default (the owner's pick: thin canes in tight
+bundles across irregular stands up to the paving, swaying aside from a body; ADR-316), `?bamboo=f` near-continuous,
+`?bamboo=a|b|0` the groves before (ADR-151). Lu Wusheng's blows throw air that fells the bamboo, unseen until it moves:
+`?airPulse=0` the draw's crescent lines before and no air from his other blows; `?fan=0` no air at all. The fire-and-forest pass (ADR-197; defaults first: the owner kept every default, 2026-11-25): `?incant=a|b`,
 `?incantInk=script|fire|blood`, `?drakeling=a|b`, `?serpent=a|b`, `?vortex=a|b`, `?forestEnd=a|b|c`,
 `?meteorSource=b|a|off`, `?wallSource=a|b|off`, `?crack=off`, `?fireTrail=off` (every fire trail as before). The living world (ADR-163): `?life=off|all|<pieces>` (a comma list of
 `wind, litter, steps, weather, creatures, air, arrival, answer`) and `?lifeK=0.25..2` its strength; ON by

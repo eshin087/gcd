@@ -1633,6 +1633,40 @@ art path at 720p he is still about 12 letter rows; b survives it by its colour, 
   `?grove=b` grey dawn fog, `c` first snow. The canes sway as the trees always have; while the living
   world's wind piece is on they stand dead still (the grove has no wind of its own: only the air of a
   blow, a roar's front or a burst, moves them).
+- **[owner, 2026-11-29: the dense grove, `e`]** **The dense grove (2026-11-29, ADR-316; `world/denseBamboo.js`,
+  `?bamboo=e|f`; `e` the default, `?bamboo=a` the grove before).** The owner turned down a first round of thick timber canes ("C and D made
+  everything thicker and not look like bamboo") and asked for THIN canes bundled close together, "a dense bamboo
+  real lookin forest", placed with no pattern and nothing identical; he likes today's canes. His answers: the forest
+  reaches the fight (only the paving is open), a full canopy see-through near the fighters, canes that sway aside
+  from a body. What e / f do:
+  - **Today's canes** (`bambooStalkOf`: five kinds, thin, jointed, bowed), three-sided and fewer rows (a cane under
+    one letter prints as strokes whatever its sides), 5 - 9.5 m (the old grove 6 - 12.5: from this camera a tall
+    cane south of a cut lays its whole height up the screen across it).
+  - **The leaves on the top third** of each cane, printed as a CROWN (`FLAG.LEAF`: soft masses of digits, no
+    outline), the stems a quarter brighter: below the crowns the canes read as bundles of vertical strokes. With the
+    sprays from half way up, printed as outlined props, the dense grove read as green hatching, not bamboo.
+  - **Where they stand:** a noise field (a broad scale and a finer one ragging the edges) makes stands of every
+    shape; inside a stand, bundles of 1 - 7 canes a hand apart, placed by dart throwing with a spacing that tightens
+    toward a stand's core; a kind field makes patches of gold, black, green, mixed at the seams, with odd canes in
+    every bundle; a height field, then per bundle and per cane; canes lean out of a stand at its edge and out of
+    their bundle, a dead one now and then across the others; young canes, shoots, canes lying on the ground. `e`:
+    56 % of the ground forest, with clearings; `f`: 76 %, near-continuous.
+  - **A body in the bamboo:** the set's material bends what sways away from the pushers (the hero's slot 0, the
+    boss's slot 1: `push`, `uPushK`), and the bamboo is see-through round the boss as round the hero (`fadeBoss`).
+  - The far wall (23 - 50 m, in the fog) is cheap canes in a mesh of its own that casts no shadow.
+- **[owner, 2026-11-29: the air, a trembling band seen as it passes]** **The air of his blows (ADR-316, `SheathFx.airFront`,
+  sheathed/fan.js).** The owner: "i dont want to see the actual projectiles of the sonic waves and it foreshadowing
+  where its going. i want it to show in cool air pulse movement cutting down the trees". So nothing is drawn where
+  the air has not reached: no crescent, no line hanging, no wake past the blade. Then, of a first air that drew a
+  shimmer and grit across its whole front, "the shockwave itself should not be clearly visible and you only see it when it hits the trees ... a subtle invisible border of the wave"; "it needs to spawn as soon as the attack starts": the air itself is all but invisible. It shows in the
+  trees: the dense grove's canes bent along its way as it passes (the material's `uAirWave`: up to 1.5 m at their tops,
+  a sharp rise at the front, springing back behind it) and what it cuts falling (their own debris). On its border only
+  a band (then "need the air to ripple as it travels with some subtle ascii vibration effect of the shockwave traveling instead of it being completely invisible"): a thin band of dim pale letters along its front
+  (`AIR_BAND`: a point every 0.35 m, heat 0.36, each placed afresh every frame up to 0.14 m off the front and at
+  0.5 - 1.9 m, so the band trembles as it runs; thinning toward a fan's ends and as it runs out) and a fainter echo 0.9
+  m behind (heat 0.19): the ripple. Only where the front is this frame: nothing ahead of it, nothing left behind;
+  nothing thrown off open ground. A ring blow's is the same round him. `?airPulse=0`: the lines before (a bright bow flying out at the cut, pale lines down its edges
+  until the click, the bow running out again).
 - **[owner, 2026-11-24: Lu Wusheng's print, `a`]** **His print, five steps (2026-11-23).** The owner found the ink-line print TOO detailed at fight distance ("reads as a 3D
   model": smooth shaded cloth, clean outlines; body flaws the digits hid) and asked for steps between it and the
   digits: `?sheathArt=0` the digits as he shipped (his old body), `1` the digits in his palette (`SHEATH_STEP` ink x

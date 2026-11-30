@@ -94,6 +94,16 @@ export const RELEASES = [
       },
       {
         date: '2026-11-29',
+        title: "A dense bamboo grove Lu Wusheng's blows cut down, and no one-shot",
+        notes: [
+          'His sword draw is no longer a one-hit kill. Fail to parry or roll it and it is still his heaviest blow: about half your health, and it knocks you down.',
+          'The Windless Grove is now a dense bamboo forest of thin canes standing in tight bundles, right up to the stones in the middle. It bends aside as you walk through it.',
+          'Every blow of his throws its air the moment it lands: a faint trembling ripple you see as it passes, bending and cutting down the bamboo it hits. His draws throw the most, more with each phase.',
+          'To try: bamboo=f for an even thicker forest, bamboo=a for the grove before.',
+        ],
+      },
+      {
+        date: '2026-11-29',
         title: 'No boss blow lands short of you',
         notes: [
           "A boss's blow no longer hits you while the blade, fist, foot or jaws that strike are still short of you: what hits you is drawn on you.",
