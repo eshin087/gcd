@@ -57,6 +57,13 @@ export const RELEASES = [
       },
       {
         date: '2026-11-29',
+        title: 'Faster floors, grass and ASCII rendering',
+        notes: [
+          'Flat stone and asphalt floors now pre-bake their surface relief once on load, and the grass, lighting and ASCII passes skip unnecessary per-pixel work with no change to how the game looks.',
+        ],
+      },
+      {
+        date: '2026-11-29',
         title: 'The site is locked down, and the build carries its notices',
         notes: [
           "The game's site now tells your browser to run only the game's own code and to talk only to the game's own site.",

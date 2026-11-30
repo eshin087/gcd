@@ -309,6 +309,7 @@ export function createAsciiObjectMaterial(U, { fadeNearPlayer = false, side = TH
       uWind: U.uWind ?? { value: new THREE.Vector4(0, 0, 0, 0) },
       uWindFronts: U.uWindFronts ?? { value: Array.from({ length: WIND_FRONTS_LEN }, () => new THREE.Vector4()) },
     },
+    defines: fadeNearPlayer ? { FADE_NEAR_PLAYER: 1 } : {},
     vertexShader: /* glsl */ `
       ${COMMON_GLSL}
       ${RIGID_VERT_GLSL}
@@ -326,23 +327,25 @@ export function createAsciiObjectMaterial(U, { fadeNearPlayer = false, side = TH
         mat4 mm = rigidMatrix();
         vec4 wp = mm * vec4(position, 1.0);
         float s = aSway;
-        if (!windOn()) {
-          // (the living world's wind off: exactly the old sway)
-          wp.x += (sin(uTime * 0.9 + wp.z * 0.15 + wp.x * 0.05) * 0.6 + sin(uTime * 2.1 + wp.x * 0.4) * 0.25) * 0.14 * s;
-          wp.z += cos(uTime * 0.7 + wp.x * 0.13) * 0.08 * s;
-        } else if (s > 0.0) {
-          // the shared wind: lean and rock along it by its strength here; a front passing this point
-          // bends the bough further and stirs it crosswise (the upwind side of a canopy goes first)
-          vec4 Tr = uWindFronts[WIND_SLOTS * 2 + 3]; // lean, rock, front, stir
-          vec2 wd = windDirAt(wp.xz);
-          float spN = uWind.z / (uWind.z + 2.5);
-          vec2 fd;
-          float edge;
-          float fk = windFronts(wp.xz, fd, edge);
-          float rock = sin(uTime * 0.9 + wp.z * 0.15 + wp.x * 0.05) * 0.6 + sin(uTime * 2.1 + wp.x * 0.4) * 0.25;
-          float stir = sin(uTime * 3.4 + wp.y * 1.7 + wp.x * 0.9) + 0.5 * sin(uTime * 5.3 + wp.z * 1.3);
-          vec2 d = wd * (spN * (Tr.x + Tr.y * rock)) + fd * (fk * Tr.z) + vec2(-fd.y, fd.x) * (stir * fk * Tr.w);
-          wp.xz += d * s;
+        if (s > 0.001) {
+          if (!windOn()) {
+            // (the living world's wind off: exactly the old sway)
+            wp.x += (sin(uTime * 0.9 + wp.z * 0.15 + wp.x * 0.05) * 0.6 + sin(uTime * 2.1 + wp.x * 0.4) * 0.25) * 0.14 * s;
+            wp.z += cos(uTime * 0.7 + wp.x * 0.13) * 0.08 * s;
+          } else {
+            // the shared wind: lean and rock along it by its strength here; a front passing this point
+            // bends the bough further and stirs it crosswise (the upwind side of a canopy goes first)
+            vec4 Tr = uWindFronts[WIND_SLOTS * 2 + 3]; // lean, rock, front, stir
+            vec2 wd = windDirAt(wp.xz);
+            float spN = uWind.z / (uWind.z + 2.5);
+            vec2 fd;
+            float edge;
+            float fk = windFronts(wp.xz, fd, edge);
+            float rock = sin(uTime * 0.9 + wp.z * 0.15 + wp.x * 0.05) * 0.6 + sin(uTime * 2.1 + wp.x * 0.4) * 0.25;
+            float stir = sin(uTime * 3.4 + wp.y * 1.7 + wp.x * 0.9) + 0.5 * sin(uTime * 5.3 + wp.z * 1.3);
+            vec2 d = wd * (spN * (Tr.x + Tr.y * rock)) + fd * (fk * Tr.z) + vec2(-fd.y, fd.x) * (stir * fk * Tr.w);
+            wp.xz += d * s;
+          }
         }
         vW = wp.xyz;
         vN = normalize(mat3(mm) * normal);
@@ -363,6 +366,7 @@ export function createAsciiObjectMaterial(U, { fadeNearPlayer = false, side = TH
       varying float vFlag;
       varying float vAO;
       void main() {
+#ifdef FADE_NEAR_PLAYER
         if (uFadeOn > 0.5) {
           vec2 sp = gl_FragCoord.xy / uResolution;
           vec2 d = (sp - uPlayerScreen.xy) * vec2(uResolution.x / uResolution.y, 1.0);
@@ -372,6 +376,7 @@ export function createAsciiObjectMaterial(U, { fadeNearPlayer = false, side = TH
             if (bayer4(gl_FragCoord.xy * 0.5) < t * 0.92) discard;
           }
         }
+#endif
         vec3 n = normalize(gl_FrontFacing ? vN : -vN);
         float sh = shadowAt(vW + n * 0.18);
         vec3 L = lightAt(vW, n, 0.3, sh);
@@ -880,7 +885,9 @@ export function createSurfaceGlyphMaterial(U, o = {}) {
       void asciiMain() {
         vec2 wc = floor(vG / vec2(0.3, 0.3));
         float h = hash12(wc + uSeed);
+#ifdef SG_DISSOLVE
         if (uDissolve > 0.0 && h < uDissolve) discard;
+#endif
         vec3 n = normalize(gl_FrontFacing ? vN : -vN);
         float sh = shadowAt(vW + n * 0.1);
         vec3 L = lightAt(vW, n, 0.25, sh);
@@ -909,11 +916,13 @@ export function createSurfaceGlyphMaterial(U, o = {}) {
         vec2 cell = floor(g);
         vec2 f = fract(g);
         float h = hash12(cell + uSeed);
-#ifdef SG_WYRM
+#ifdef SG_DISSOLVE
+  #ifdef SG_WYRM
         // the wyrm lets go a whole letter cell of the art grid at a time, once its letter has fallen
         if (uDissolve > 0.0 && uDissolve >= letGoAt(floor((gl_FragCoord.xy - uWyrmGrid.zw) / uWyrmGrid.xy)) + LG_WINDOW) discard;
-#else
+  #else
         if (uDissolve > 0.0 && h < uDissolve) discard;
+  #endif
 #endif
 #ifdef SG_WYRM
         if (uArtSolid * step(0.46, uFlag) * step(uFlag, 0.55) > 0.5) { wyrmMain(); return; } // wyrm art source
@@ -1130,6 +1139,9 @@ export function createSurfaceGlyphMaterial(U, o = {}) {
     side: o.side ?? THREE.FrontSide,
     blending: THREE.NoBlending,
   });
+  // Only compile dissolve discard when this material can dissolve (default true so player/boss/wyrm
+  // keep full dissolve; non-dissolving creatures like FoxSpirit pass dissolve: false for Early-Z/HSR)
+  if (o.dissolve !== false) feat.defines.SG_DISSOLVE = '';
   if (Object.keys(feat.defines).length) mat.defines = feat.defines;
   // Rigid batching (rigidBatch.js): the vertex shader takes each vertex's matrix from the bone
   // texture when the geometry carries aRigid ≥ 1; a geometry without the attribute reads 0 = its own
@@ -1264,6 +1276,7 @@ export function createPropArtMaterial(U, o = {}) {
       ...scriptUniforms(U),
       ...(DP ? dragonPropUniforms(DP) : {}),
     },
+    defines: o.fadeNearPlayer ? { FADE_NEAR_PLAYER: 1 } : {},
     vertexShader: /* glsl */ `
       ${RIGID_VERT_GLSL}${hang ? HANG_VERT_GLSL : ''}
       ${SCRIPT_VERT}
@@ -1306,6 +1319,7 @@ export function createPropArtMaterial(U, o = {}) {
       varying float vAO;
       varying float vEdge;
       void main() {
+#ifdef FADE_NEAR_PLAYER
         if (uFadeOn > 0.5) {
           vec2 sp = gl_FragCoord.xy / uResolution;
           vec2 d = (sp - uPlayerScreen.xy) * vec2(uResolution.x / uResolution.y, 1.0);
@@ -1315,6 +1329,7 @@ export function createPropArtMaterial(U, o = {}) {
             if (bayer4(gl_FragCoord.xy * 0.5) < t * 0.92) discard;
           }
         }
+#endif
         vec3 n = normalize(gl_FrontFacing ? vN : -vN);
         float sh = shadowAt(vW + n * 0.12);
         vec3 L = lightAt(vW, n, 0.2, sh);
@@ -1411,6 +1426,7 @@ function dragonPropFrag() {
       varying vec3 vO;
       varying mat3 vR;
       void main() {
+#ifdef FADE_NEAR_PLAYER
         if (uFadeOn > 0.5) {
           vec2 sp = gl_FragCoord.xy / uResolution;
           vec2 d = (sp - uPlayerScreen.xy) * vec2(uResolution.x / uResolution.y, 1.0);
@@ -1420,6 +1436,7 @@ function dragonPropFrag() {
             if (bayer4(gl_FragCoord.xy * 0.5) < t * 0.92) discard;
           }
         }
+#endif
         vec3 n = normalize(gl_FrontFacing ? vN : -vN);
         // the relief, in the piece's own space (it rides with a carried or falling piece)
         vec3 no = normalize(transpose(vR) * n);
@@ -1522,6 +1539,7 @@ export function createDragonObjectMaterial(U, o = {}) {
       varying vec3 vO;
       varying mat3 vR;
       void main() {
+#ifdef FADE_NEAR_PLAYER
         if (uFadeOn > 0.5) {
           vec2 sp = gl_FragCoord.xy / uResolution;
           vec2 d = (sp - uPlayerScreen.xy) * vec2(uResolution.x / uResolution.y, 1.0);
@@ -1531,6 +1549,7 @@ export function createDragonObjectMaterial(U, o = {}) {
             if (bayer4(gl_FragCoord.xy * 0.5) < t * 0.92) discard;
           }
         }
+#endif
         vec3 n = normalize(gl_FrontFacing ? vN : -vN);
         bool leaf = abs(vFlag - ${FLAG.LEAF.toFixed(2)}) < 0.02;
         bool bark = vFlag > 0.9;
@@ -1763,7 +1782,7 @@ export function createCarvedGlyphMaterial(U, o = {}) {
       ...scriptUniforms(U),
       ...(dpLook ? dpFloorUniforms(dpLook, o.dp, pitch) : {}),
     },
-    defines: { DP_FLOOR: dpLook },
+    defines: { DP_FLOOR: dpLook, ...(dpLook ? { DP_FLOOR_BAKE: 0 } : {}), ...(o.fadeNearPlayer ? { FADE_NEAR_PLAYER: 1 } : {}) },
     vertexShader: /* glsl */ `
       ${SCRIPT_VERT}
       attribute vec3 aCol;
@@ -1845,6 +1864,7 @@ export function createCarvedGlyphMaterial(U, o = {}) {
       float pick4(vec4 g, float k) { return k < 0.5 ? g.x : k < 1.5 ? g.y : k < 2.5 ? g.z : g.w; }
 
       void main() {
+#ifdef FADE_NEAR_PLAYER
         if (uFadeOn > 0.5) {
           vec2 sp = gl_FragCoord.xy / uResolution;
           vec2 d = (sp - uPlayerScreen.xy) * vec2(uResolution.x / uResolution.y, 1.0);
@@ -1854,6 +1874,7 @@ export function createCarvedGlyphMaterial(U, o = {}) {
             if (bayer4(gl_FragCoord.xy * 0.5) < t * 0.92) discard;
           }
         }
+#endif
         vec3 n = normalize(gl_FrontFacing ? vN : -vN);
 #if DP_FLOOR > 0
         ${DP_FLOOR_MAIN}
