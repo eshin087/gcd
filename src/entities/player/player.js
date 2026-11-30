@@ -7,7 +7,7 @@ import { TELL, RESULT, DEFENSE, GUARD, tellDefaults, facingDelta, dodgeOnly, tel
 import { buildHero, setHeroGlyphScale, installLean, tintHero, partsHero, LEAN, PLAYER_SCALE, BLADE_BASE, HERO_INK, DIM } from './model.js';
 import { HERO_LOOKS, DEFAULT_LOOK, LOOK_IDS, getLook } from './gear/looks.js';
 import { HeroAnimator, ROLL_SLIDE } from './anim.js';
-import { atkStepK, setLightChain, cloakKickLook, claspGlintOn, claspGlintK } from './lightStep.js';
+import { atkStepK, setLightChain, cloakKickLook, claspGlintOn, claspGlintK, comboCloakOn, COMBO_CLOAK } from './lightStep.js';
 import { flickFromFinish } from './bearing.js';
 import { LIGHT, HEAVY, heavyAfter, SPRINT_ATK, ROLL_ATK, THRUST, CLEAVE, ONE_BREATH, CHARGE, REACH, HIT_FEEL, feel, chargeStats, bandHit, SwordSweep } from './combat.js';
 import { PlayerFx, EDGE_GLINT } from './fx.js';
@@ -2973,7 +2973,7 @@ export class Player {
 
   /** The cloak thrown out by a cut (lightStep.js `?cloakKick=`; none by default): toward the side his body turns FROM,
    *  read off the cut's blade across his front (its tip's travel along his right this frame). */
-  _kickCloak(k) {
+  _kickCloak(k, light = false) {
     const L = cloakKickLook();
     if (!L || !this.anim?.kickCloak) return;
     const sw = this.sweep, rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
@@ -2982,6 +2982,18 @@ export class Player {
       const v = (sw.b.x - sw.pb.x) * rx + (sw.b.z - sw.pb.z) * rz;
       // (rx, rz is his LEFT: a blade sweeping to his left turns him left, and the cloak swings out to his right)
       side = Math.abs(v) > 1e-4 ? -Math.sign(v) : 0;
+    }
+    if (light && comboCloakOn()) {
+      // (lightStep.js `?comboCloak=`: through a quick chain the kicks remember the ones before: no swing back the other
+      // way, the outward kick smaller each time, so the cloak flows out and stays out)
+      const C = COMBO_CLOAK, M = (this._cloakMem ??= { t: -9, side: 0, out: 0 }), now = this.anim.time ?? 0;
+      const decay = Math.exp(-Math.max(0, now - M.t) / C.mem), sm = M.side * decay, om = M.out * decay;
+      const s = sm * side < -0.05 ? 0 : Math.abs(sm) > 0.05 ? side * C.same : side;
+      k *= 1 - C.outLess * Math.min(1, om);
+      M.t = now;
+      M.side = sm + s;
+      M.out = om + 1;
+      side = s;
     }
     this.anim.kickCloak(k, side, L);
   }
@@ -3641,8 +3653,8 @@ export class Player {
         // the sweep's snap flares the coat tails (cosmetic: the animator's own noise, not the RNG)
         if (d.kind === 'light' && !a.flared) {
           a.flared = true;
-          this.anim.kickCoat(0.32, this.anim.noise);
-          this._kickCloak(1);
+          this.anim.kickCoat(0.32, this.anim.noise, !comboCloakOn());
+          this._kickCloak(1, true);
         }
       }
       // the grass the blade passes through low is mown, from the active window into the follow-through
@@ -4229,7 +4241,8 @@ export class Player {
     if (this.state !== 'dead' && this.object3d.visible !== false && !hidden && armed) {
       const charging = this.state === 'charge';
       // (put away: the timer runs on, as it draws on the animator's noise, but nothing is drawn)
-      if (!stowed) this.fx.gemTick(dt, this._gem.x, this._gem.y, this._gem.z, charging ? 0.5 + this.chargeK : 0.35, gv.x, gv.z, gv.y);
+      // (an outfit may glow its gem less at rest: HERO_LOOKS[...].gemK, costume 11's `?swordHand=b`, so the hand shows; the charge's glow stays whole)
+      if (!stowed) this.fx.gemTick(dt, this._gem.x, this._gem.y, this._gem.z, charging ? 0.5 + this.chargeK : 0.35 * (HERO_LOOKS[this.look]?.gemK ?? 1), gv.x, gv.z, gv.y);
       this.gemT -= dt;
       if (this.gemT <= 0) {
         // (the animator's own noise: a cosmetic timer must not move the AI's seeded Math.random)

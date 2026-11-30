@@ -552,6 +552,8 @@ export function createSurfaceGlyphMaterial(U, o = {}) {
           }
         : {}),
       ...(o.heroArt != null ? pickShared(U, HERO_ART_SHARED) : {}),
+      // (the cloak's air, one for the rig: anim.js sets it; zero = still)
+      ...(o.heroArt != null ? { uHeroCloth: (U.uHeroCloth ??= { value: new THREE.Vector4(0, 0, 0, 0) }) } : {}),
       ...feat.uniforms,
       uAsciiSet: { value: asciiSet },
       uBase: { value: new THREE.Color(...(o.base ?? [0.016, 0.014, 0.016])) },
@@ -596,13 +598,43 @@ export function createSurfaceGlyphMaterial(U, o = {}) {
 #ifdef SG_HERO_ART
       attribute float aPart;
       varying float vPart;
+      // the cloak's air (gear/sheet.js cloth, anim.js _capeBend): aCloth = (m down the cloth from the shoulders, m
+      // across the whole cloak, on 0/1, how far round the cloak this piece's frame is turned from its middle (rad));
+      // uHeroCloth = (time s, billow m, folds m, 0). A vertex with aCloth.z 0 (all but the cloak) is untouched.
+      attribute vec4 aCloth;
+      uniform vec4 uHeroCloth;
+      float clothD(float dd, float u, float ph) {
+        float t = uHeroCloth.x;
+        ph = 0.7;
+        // held at the shoulders, freer toward the hem
+        float w = smoothstep(0.02, 0.2, dd) * (0.5 + 0.5 * clamp(dd / 0.9, 0.0, 1.0));
+        // a gust: three slow swells that never line up, reaching the lower cloth later and each side at its own time
+        float a = t - dd * 1.1 + u * 0.9;
+        float air = 0.5 + 0.5 * (0.5 * sin(a * 0.83 + ph) + 0.3 * sin(a * 1.37 + ph * 1.7 + 1.3) + 0.2 * sin(a * 2.11 + ph * 2.3 + 0.4));
+        float swell = uHeroCloth.y * air * (0.8 + 0.2 * sin(u * 4.0 + ph));
+        // broad folds across it that wander and come and go as the air runs down
+        float folds = uHeroCloth.z * sin(u * 15.0 + 1.6 * sin(t * 0.45 + ph) + dd * 2.5) * (0.55 + 0.45 * sin(t * 1.1 - dd * 3.5 + ph));
+        return w * (swell + folds);
+      }
 #endif
       void main() {
         // the mesh's own matrix, or its bone's when it is drawn as part of a rigid batch
         mat4 mm = rigidMatrix();
-        vec4 wp = mm * vec4(position, 1.0);
+        vec3 pos = position, nrm = normal;
+#ifdef SG_HERO_ART
+        if (aCloth.z > 0.0 && (uHeroCloth.y > 0.0 || uHeroCloth.z > 0.0)) {
+          // out from his back, one way for the whole cloak (each piece's frame is turned aCloth.w from the middle's), so
+          // the sheets' overlaps hold; the normal tipped by the slope of the billow
+          float d0 = clothD(aCloth.x, aCloth.y, 0.0), e = 0.02;
+          float dV = (clothD(aCloth.x + e, aCloth.y, 0.0) - d0) / e, dU = (clothD(aCloth.x, aCloth.y + e, 0.0) - d0) / e;
+          pos += vec3(sin(aCloth.w), 0.0, cos(aCloth.w)) * d0 * aCloth.z;
+          float sn = nrm.z < 0.0 ? -1.0 : 1.0;
+          nrm = normalize(nrm + sn * aCloth.z * vec3(-dU, dV, 0.0));
+        }
+#endif
+        vec4 wp = mm * vec4(pos, 1.0);
         vW = wp.xyz;
-        vN = normalize(mat3(mm) * normal);
+        vN = normalize(mat3(mm) * nrm);
         vG = aGUV;
 #ifdef SG_AXIS
         vNO = normal; // object space: glowAxis / inkAxis stay glued to the part
@@ -1258,7 +1290,10 @@ export function createSurfaceGlyphMaterial(U, o = {}) {
   mat.defaultAttributeValues = { ...mat.defaultAttributeValues, aRigid: [0] };
   mat.index0AttributeName = 'position'; // an attribute without an array never sits on location 0
   // a hero geometry without the aPart attribute reads sub-id 0
-  if (o.heroArt != null) mat.defaultAttributeValues.aPart = [0];
+  if (o.heroArt != null) {
+    mat.defaultAttributeValues.aPart = [0];
+    mat.defaultAttributeValues.aCloth = [0, 0, 0, 0];
+  }
   return mat;
 }
 
