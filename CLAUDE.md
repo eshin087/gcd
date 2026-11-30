@@ -22,7 +22,7 @@ skin is a shell over a machine, four phases of open hands, boosters, lasers, mis
 steel mill; no reward yet).
 Read this file first, every session.
 
-- Repo: https://github.com/eshin087/gcd · Live: https://thegcd.vercel.app (auto-deploys `main`)
+- Repo: https://github.com/eshin087/gcd · Live: https://thegcd.vercel.app (updates when the owner presses **Deploy live**, not on every merge; ADR-319)
 - Stack: Three.js 0.180 (WebGL2), plain ES modules, no framework, esbuild only for the release bundle.
 
 ## Start-of-session checklist
@@ -72,7 +72,7 @@ Cinderwood); the title screen and the Lab pick one too. The hero's idles and gua
 (ADR-186's rests, habits and tricks / the hand on the belt; default `ref`: the one-handed stand, the two-handed fight hold, the put-away
 and draw) and `?guard=ward` (the cross ward; default `ref`: the braced guard, the blade across his face); the fight stance `?hold=ref|b|c|d` (ADR-275; default `a`, the owner's pick: the middle guard, the blade at the foe; `ref` ADR-207's hold, b-d turned down) (Lab: `idles`, `guard`, `hold`, `idle ▸`). The parry's motion `?parryMove=old|a` (ADR-307; default `b`, the owner's pick: he meets the blow in front, steps in and beats it down and away; `old` the parry before, `a` a smaller knock) (Lab: `parry`). The guard's feet `?guardFeet=today|b` (default `a`, the owner's pick: they stay where he stands; `b` the rear one braces back; `today` the swap before) and the roll's get-up `?rollRise=today|a` (default `b`, the owner's pick: the blade keeps its line out at his side and rises with the hand; `a` the point ahead; `today` before) (ADR-308; Lab: `gFeet`, `rise`). The idle antics `?antics=0|all|<names>` (default `toss,shoulder,glance,perch`, the
 owner's picks; kata, stretch, palm, shoo behind it) and the fairy's ways `?fairy=0|all|<ways>` (default
-`loops,perch,explore,startle`; `burst` behind it), `?fairyHide=1` the fairy hidden behind him (ADR-319; Lab: `antics`, `fairy`).
+`loops,perch,explore,startle`; `burst` behind it), `?fairyHide=1` the fairy hidden behind him (ADR-320; Lab: `antics`, `fairy`).
 The hero wears costume 11 by default (ADR-291, `GAME_LOOK`; the headless suites build the Wanderer, `DEFAULT_LOOK`):
 `?heroLook=shroud` the Wanderer as before; kept for later use (ADR-089): `?heroLook=robe|swallow|warden`
 (`-shade`: the face in shadow) and `?sword=sheet|ribbon|crescent` dress the hero (Lab: OUTFIT, sword);
@@ -260,8 +260,8 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   `npm run build`) on an up-to-date branch, passed at once for a docs-only PR (docs/, *.md, .claude/;
   ADR-153), red on a draft (ADR-313); linear
   history, squash/rebase merge, branches auto-delete). Flow: branch → push → `gh pr create` → CI
-  (no Vercel preview unless one is called for: "Showing the owner a change", below) → squash-merge → Vercel deploys `main` to production
-  (thegcd.vercel.app). Never bypass the protection. The squash commit takes the PR's title and
+  (no Vercel preview unless one is called for: "Showing the owner a change", below) → squash-merge into `main`
+  (the live site, thegcd.vercel.app, updates only through **Deploy live**, below). Never bypass the protection. The squash commit takes the PR's title and
   description, so write them as the commit message. Every PR auto-merges: `.github/workflows/automerge.yml` sets squash
   auto-merge when a PR is opened (the owner's call, ADR-185), so it merges as soon as `test-and-build` is
   green on an up-to-date branch. To hold one back for the owner to look first, open it as a draft or with
@@ -271,11 +271,14 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   (review fixes, a branch still in progress), open it with `gh pr create --draft` and push freely; when
   it is finished, `gh pr ready <n>`: the full run starts then and auto-merge is set. Batch your fixes
   into one push. `gh pr update-branch` on a ready PR is a full run too: do it once, when it can merge.
-- **Deployment hygiene (Vercel storage):** the project keeps deployments 30 days (preview,
-  production, canceled, errored). `vercel.json` `ignoreCommand` skips deployments for commits that
-  only touch docs / *.md / tests / .github / .claude — keep doc-only work in its own commits.
-  It only diffs the pushed tip against its parent (HEAD^..HEAD), and only on main: a branch push builds
-  only when asked ("Showing the owner a change", below). Don't create manual CLI deployments (`vercel deploy`); let the Git integration deploy.
+- **Deploy live: the site updates only when the owner asks (ADR-319).** Vercel's production branch is
+  `live`, not `main`: a merge to `main` builds and deploys nothing. The **Deploy live** workflow
+  (`.github/workflows/deploy-live.yml`) points `live` at the newest `main` and Vercel builds it, about a
+  minute. The owner presses it (the repo's Actions tab → Deploy live → Run workflow, on the PC or the
+  GitHub app); an agent runs it ONLY when the owner asks for a deploy: `gh workflow run deploy-live.yml`,
+  then `gh run watch` and check https://thegcd.vercel.app. There is no schedule (the owner's call,
+  2026-11-30). Never push to `live` by hand, and never deploy with the Vercel CLI (`vercel deploy`).
+  Retention: the owner chose the shortest Vercel offers for preview, canceled and errored deployments.
 - **Releases**: bump `version` in `package.json` and `GAME_VERSION` in `src/ui/changelog.js`, move
   `[Unreleased]` to a version heading in the changelog (and the LATEST release in `changelog.js` to
   that version), tag `vX.Y.Z`.
@@ -305,8 +308,8 @@ The owner's Vercel plan has a monthly limit and every preview build spends it (t
   preview tab (`preview_stop`) as soon as you have your proof, and run one capture (headless Edge, `ffmpeg`,
   `npm run perf`) at a time.
 * **A branch push builds nothing unless its last commit message holds `[preview]`** (the gate:
-  `vercel.json`'s `ignoreCommand` runs `scripts/vercel-ignore.mjs`; `tests/gatecheck.mjs`). A push to main
-  deploys, unless its last commit touches only docs / *.md / tests / .github / .claude. The words
+  `vercel.json`'s `ignoreCommand` runs `scripts/vercel-ignore.mjs`; `tests/gatecheck.mjs`). A merge to
+  `main` builds nothing either; `live` (moved only by Deploy live, above) always builds. The words
   "motion", "anim" and "playtest" in a branch name or a message decide nothing.
   - When a preview is called for (the rule above):
     `git commit --allow-empty -m "chore: preview [preview]"`, then push. Never add `[preview]` to an

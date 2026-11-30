@@ -5,7 +5,7 @@ versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change)
 
 ## [Unreleased]
 One hundred and seventy-three pieces of work since 0.4.0:
-- **gcd plays with his sword and his fairy while he waits** (2026-11-30, ADR-319; the owner's picks from films). *Added:*
+- **gcd plays with his sword and his fairy while he waits** (2026-11-30, ADR-320; the owner's picks from films). *Added:*
   standing at ease he now and then tosses his sword up, lets it cartwheel twice over his head and catches it (step or
   strike while it is in the air and it vanishes in its green flame and is back in his hand); rests the blade on his
   shoulder, weight on one hip, and taps it twice; glances back over his shoulder; and holds the blade out for the fairy
@@ -2030,6 +2030,12 @@ One hundred and seventy-three pieces of work since 0.4.0:
   thuds onto its side, the head slaps down last and the wings crumple).
 
 ### Changed
+- **The live site updates when the owner presses Deploy live, not on every merge** (2026-11-30, ADR-319):
+  Vercel's production branch becomes `live`; the new **Deploy live** workflow (the repo's Actions tab →
+  Run workflow, or `gh workflow run deploy-live.yml`) points it at the newest `main`. A merge to `main`
+  builds nothing on Vercel, so a day of parallel PRs costs one production build instead of one per merge
+  (each bills a whole minute on 4 vCPUs, about $0.014; 15 - 30 merges a day were $6 - 12 a month). No
+  schedule: the site changes only when someone asks.
 - **CI: a draft PR runs nothing; the build rides on a test job** (2026-11-29, ADR-313): on a draft,
   `test-and-build` fails at once with a note and the tests and build do not run; marking it ready
   (`gh pr ready <n>`) starts the full run. The separate build job is gone: the first test share runs

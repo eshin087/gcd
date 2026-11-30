@@ -5,7 +5,7 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
-## 2026-11-30 — gcd's idle antics and the fairy's ways (ADR-319; branch `claude/hero-idle-antics-246965`)
+## 2026-11-30 — gcd's idle antics and the fairy's ways (ADR-320; branch `claude/hero-idle-antics-246965`)
 
 **Owner** (2026-11-29): "make gcd have way more dynamic cool fun idle poses and actions, same with the fairy. have it done
 fun cute cool cool stuff." Asked first: "cool with a wink", every fairy interaction and every fairy behaviour offered,
@@ -29,6 +29,23 @@ ship (80 cm, the salute into a light); the toss recalled into the hand in 0.067 
 ≤ 3.1 m/s; its own ways in 45 s; the startle; the hiding. `heroidles` (pose, life) and `presence` unchanged.
 **Open:** the fairy still draws over him when behind him by default (`?fairyHide=1`); a kata thrust end-on from the game
 camera (turned down anyway).
+## 2026-11-30 — Deploy live: the site updates on the owner's button (`build/deploy-live-button`, ADR-319)
+
+The owner asked how to lower the Vercel bill with many parallel PRs. Billing (one-day windows) showed build
+CPU at 476 min ($1.67) on 11/28 and 112 min on 11/29 after PR 234's branch gate; every build bills a whole
+minute x 4 vCPU (Elastic already on its smallest size; the owner asked whether "Standard" would help: no).
+What remains is a production build per merge. Now: Vercel's production branch is `live`; the Deploy live
+workflow (manual only, the owner's pick over a nightly run) moves it to `main`; the gate builds `live`
+always and `main` never (unless `[preview]`). `tests/gatecheck.mjs` updated (10 cases, the workflow's shape).
+The owner also agreed to the shortest retention for preview / canceled / errored deployments (a dashboard
+setting; Vercel's API through MCP cannot change it).
+
+`live` was pushed at `main` (skipped by the old gate, no build). **Next (the owner, in Vercel):** Settings →
+Environments → Production → Branch Tracking: `live`; after this merges, press Deploy live once. **Not verified:** the workflow
+itself (it runs only from `main` once merged) and the first `live` build on Vercel.
+
+---
+
 ## 2026-11-29 — CPU, memory and mid-fight spike optimizations (ADR-317; `gemini/perf-cpu-render`)
 
 **Goal:** Cut per-frame CPU overhead, memory waste and mid-fight frame spikes (iPhone bench & V8 CPU profile) with zero

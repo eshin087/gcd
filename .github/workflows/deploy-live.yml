@@ -1,0 +1,42 @@
+name: Deploy live
+
+# The one way the public site (thegcd.vercel.app) updates: Vercel's production branch is `live`, and
+# this workflow points `live` at the newest `main` when someone presses "Run workflow" (the owner's
+# call, 2026-11-30; ADR-319). Merges to `main` deploy nothing on their own, so a day of parallel PRs
+# costs one production build, not one per merge.
+#
+# Run it: the repo's Actions tab → "Deploy live" → "Run workflow" (branch: main), the GitHub app the
+# same way, or `gh workflow run deploy-live.yml`. Agents run it only when the owner asks.
+# There is no schedule on purpose: the site changes only when someone asks.
+on:
+  workflow_dispatch:
+
+# One deploy at a time; a second press waits for the first rather than racing it.
+concurrency:
+  group: deploy-live
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    # Only `main` goes live: picking another branch in the "Run workflow" menu does nothing.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # No checkout: the ref is moved through the API (a ref update is a push to GitHub, and Vercel's
+      # Git integration builds it). `live` only ever mirrors `main`, so the update is forced.
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          if gh api "repos/$REPO/git/ref/heads/live" --silent 2>/dev/null; then
+            gh api -X PATCH "repos/$REPO/git/refs/heads/live" -f sha="$SHA" -F force=true --silent
+          else
+            gh api -X POST "repos/$REPO/git/refs" -f ref=refs/heads/live -f sha="$SHA" --silent
+          fi
+          echo "live → ${SHA} ($(gh api "repos/$REPO/commits/$SHA" --jq '.commit.message | split("\n")[0]'))" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Vercel builds it now; https://thegcd.vercel.app updates about a minute later." >> "$GITHUB_STEP_SUMMARY"

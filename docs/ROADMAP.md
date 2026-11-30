@@ -27,7 +27,7 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [x] Anime-style (SAO-inspired) black-coat swordsman protagonist
 - [x] ASCII-ify creatures and grass; more detailed stone ASCII; bigger dragon (×1.25)
 
-## M1.111 — gcd's idle antics and the fairy's ways (2026-11-30, `claude/hero-idle-antics-246965`, ADR-319)
+## M1.111 — gcd's idle antics and the fairy's ways (2026-11-30, `claude/hero-idle-antics-246965`, ADR-320)
 - [x] Eight new idle actions at ease behind `?antics=` (toss, kata, shoulder, stretch, glance; perch, palm, shoo with the fairy)
 - [x] The toss: the sword joint off the hand, recalled through its flame when cut in the air
 - [x] The fairy's ways behind `?fairy=` (loops, perch, explore, burst, startle); its calls and returns glide

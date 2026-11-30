@@ -1591,7 +1591,7 @@ meshes (`rig.slots.weapon`) into the hilt by it and hides them at 1, restoring t
 added to the rig; the hit test is the swept joint). `swordMystic.js` reads `anim.stow`: the flame envelopes the
 steel still there and bursts along the part that goes or comes (`SPELL.stow`); player.js skips the blade halo and
 the gem's glow while it is > 0.5 (the gem's timer runs on: it draws on `anim.noise`).
-**The antics and the fairy's ways** (ADR-319, `antics.js`, `presence.js`; `?antics=`, `?fairy=`, each `'0'` with no
+**The antics and the fairy's ways** (ADR-320, `antics.js`, `presence.js`; `?antics=`, `?fairy=`, each `'0'` with no
 `location`). `antics.js` `ANTICS_LIST` (`toss`, `kata`, `shoulder`, `stretch`, `glance`, `perch`, `palm`, `shoo`; each
 `{ name, dur, fn(p, P, A, u, e), trick?, blade?, fairy?, toss? }`, written with `idles.js`'s exported helpers) joins the
 at-ease pool after the mode's own list (anim.js `easeList()`, cached by `anticsKey()` + the mode; a change of either
