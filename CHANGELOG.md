@@ -4,7 +4,16 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change).
 
 ## [Unreleased]
-One hundred and seventy-two pieces of work since 0.4.0:
+One hundred and seventy-three pieces of work since 0.4.0:
+- **gcd plays with his sword and his fairy while he waits** (2026-11-30, ADR-319; the owner's picks from films). *Added:*
+  standing at ease he now and then tosses his sword up, lets it cartwheel twice over his head and catches it (step or
+  strike while it is in the air and it vanishes in its green flame and is back in his hand); rests the blade on his
+  shoulder, weight on one hip, and taps it twice; glances back over his shoulder; and holds the blade out for the fairy
+  to land on its point and lifts it to look. The fairy now and then loops, draws a figure-eight or darts off and back,
+  lands on his shoulder or his head when he stands still, wanders off to look at the grass, and hides behind him when
+  he strikes or is hit; it glides when he calls it. `?antics=` and `?fairy=` (Lab: the `antics` and `fairy` rows) also
+  hold a kata, a stretch, the fairy on his palm, shooing it off, and sparkle bursts, turned down; `?fairyHide=1` hides
+  it behind his body.
 - **Lower CPU cost, memory footprint and mid-fight spikes** (2026-11-29, ADR-317). *Changed:* particle, fire-field,
   shed-digit and cut-grass batches upload only live instances via reused update ranges and skip empty draws once compiled;
   redundant rig `updateMatrixWorld` traversals, unchanged `rigidBatch` bone texture uploads, and idle `groundFx`

@@ -6516,6 +6516,249 @@ async function scenarioOffHand() {
 // sway and one wisp). Each run through the light chain to its finisher and a still beat: the sway hangs a breeze and a
 // wind push on the cloak's streamers, the wisp draws itself every frame, the wisps spawn letters off the hem, the aura
 // fires one pulse on the finisher; nothing is built or drawn while off or on a look that does not ask; the rig finite.
+async function scenarioHeroAntics() {
+  out('\n== scenario HEROANTICS (the new idle actions, ?antics=, and the fairy\'s ways, ?fairy=: antics.js, presence.js) ==');
+  const AN = await imp('src/entities/player/antics.js');
+  const PR = await imp('src/entities/player/presence.js');
+  const { DIM: HD, BODY, sheetOffset } = await imp('src/entities/player/model.js');
+  const a0 = AN.anticsKey(), f0 = PR.fairyWays().join(',');
+  let last = null;
+  try {
+    // (0) off (no location: the headless default): none of them in the pool, the fairy's mind does nothing
+    assert(a0 === '' && f0 === '', `the headless default: no antic (${a0 || 'none'}), no fairy way (${f0 || 'none'})`);
+    AN.setAntics('all');
+    PR.setFairy('all');
+    const G = (last = build({ heroLook: 'ref11' }));
+    const { game, input } = G;
+    run(G, 0.3);
+    assert(game.flow.debug.toState('explore') === true, 'flow.debug.toState(explore) from title');
+    const p = game.player, r = p.rig, A = p.anim, F = A.fidget, Pz = p.presence;
+    p.debug.god = true;
+    const LANE = [-10, 13];
+    p.debug.teleport(LANE[0], LANE[1]);
+    p.lean.on = false;
+    const DEG = 180 / Math.PI;
+    const v = new THREE.Vector3(), w = new THREE.Vector3(), qa = new THREE.Quaternion(), M = new THREE.Matrix4();
+    const go = (sec, each) => { for (let i = 0, n = Math.round(sec / DT); i < n; i++) { game.mouseGround.set(p.position.x, 0, p.position.z - 60); G.tick(DT); each?.(); } };
+    const kink = () => {
+      v.set(0, -1, 0).applyQuaternion(r.arms.R.fore.getWorldQuaternion(qa));
+      w.set(0, 0, 1).applyQuaternion(r.sword.getWorldQuaternion(qa));
+      return Math.acos(clamp(v.normalize().dot(w.normalize()), -1, 1)) * DEG;
+    };
+    const elbow = (s) => 180 - Math.abs(r.arms[s].fore.rotation.x) * DEG;
+    const { ell, cap, shell } = heroShapes(BODY, HD);
+    const parts = [
+      ['torso', r.spine, shell, 1], ['hips', r.pelvis, (q) => ell(q, BODY.hips.c, BODY.hips.r), 1], ['head', r.head, (q) => ell(q, BODY.head.c, BODY.head.r), 1],
+      ['left upper arm', r.arms.L.upper, (q) => cap(q, 0, HD.upperArm, BODY.upperArm[0], BODY.upperArm[1]), 0],
+      ['left forearm', r.arms.L.fore, (q) => cap(q, 0, HD.foreArm - 0.06, BODY.foreArm[0], BODY.foreArm[1]), 0],
+      ...['R', 'L'].flatMap((s) => [[`thigh ${s}`, r.legs[s].thigh, (q) => cap(q, 0, HD.thigh, BODY.thigh[0], BODY.thigh[1]), 1], [`shin ${s}`, r.legs[s].shin, (q) => cap(q, -0.02, HD.shin - 0.04, BODY.shin[0], BODY.shin[1]), 1]]),
+    ];
+    const tipZ = HD.drawnTip ?? HD.steelTip;
+    const near = () => {
+      let core = -9, arm = -9, at = '';
+      for (let z = 0.2; z <= tipZ + 1e-6; z += 0.05) {
+        v.set(0, 0, z).applyMatrix4(r.sword.matrixWorld);
+        for (const [name, J, f, c] of parts) {
+          const pen = f(J.worldToLocal(w.copy(v)));
+          if (c && pen > core) { core = pen; at = name; }
+          if (!c && pen > arm) arm = pen;
+        }
+      }
+      return { core, arm, at };
+    };
+    const tipY = () => v.set(0, 0, tipZ).applyMatrix4(r.sword.matrixWorld).y;
+    const PTS = [['right elbow', () => v.setFromMatrixPosition(r.arms.R.fore.matrixWorld)], ['free hand', () => v.setFromMatrixPosition((r.arms.L.wrist ?? r.arms.L.fore).matrixWorld)], ['head', () => v.setFromMatrixPosition(r.head.matrixWorld)], ['blade point', () => v.set(0, 0, tipZ).applyMatrix4(r.sword.matrixWorld)]];
+    const hist = PTS.map(() => [new THREE.Vector3(), new THREE.Vector3(), 0]);
+    const popReset = () => { for (const h of hist) h[2] = 0; };
+    const popStep = (rec) => {
+      M.copy(p.object3d.matrixWorld).invert();
+      PTS.forEach(([name, f], i) => {
+        const h = hist[i];
+        f().applyMatrix4(M);
+        if (h[2] >= 2) {
+          const a = Math.hypot(v.x - 2 * h[0].x + h[1].x, v.y - 2 * h[0].y + h[1].y, v.z - 2 * h[0].z + h[1].z);
+          if (a > rec.pop) { rec.pop = a; rec.popAt = name; }
+        }
+        if (h[2] >= 1 && name === 'blade point') rec.tip = Math.max(rec.tip, v.distanceTo(h[0]));
+        h[1].copy(h[0]);
+        h[0].copy(v);
+        h[2]++;
+      });
+    };
+    const settle = () => {
+      input.axis = { x: 0, y: 0 };
+      p.debug.fightStance = false;
+      F.wait = 1e9;
+      for (let i = 0; i < 600 && (F.k >= 0 || p.state !== 'idle'); i++) go(DT);
+      go(1.5);
+    };
+    settle();
+    const names = A.idleNames(false);
+    const missing = AN.ANTIC_NAMES.filter((n) => !names.acts.includes(n));
+    out(`   at ease with ?antics=all: ${names.acts.join(', ')} (tricks ${names.tricks.join(', ')}); the fairy drawn: ${Pz.wp.on}`);
+    assert(!missing.length && names.tricks.includes('toss') && names.tricks.includes('kata') && Pz.wp.on, `?antics=all: every antic in the pool at ease (${missing.join(', ') || 'none missing'}), the toss and the kata as tricks; the fairy drawn`);
+    // (1) every antic played, from two facings: the joints, the blade off the body, the point, pops; the fairy's
+    const rows = [];
+    for (const name of AN.ANTIC_NAMES) {
+      const D = AN.ANTICS_LIST.find((x) => x.name === name);
+      const rec = { pop: 0, popAt: '', tip: 0 };
+      let fly2 = 0, buzz = 0, played = 0, flight = 0, kMax = 0, kAt = 0, eR = 180, eL = 180, core = -9, arm = -9, at = '', tipLow = 9, cross = 0, frames = 0, called = 0, rise = 0;
+      const sit0 = Pz.sitFrames;
+      for (const yaw of [0, Math.PI / 2]) {
+        p.yaw = yaw;
+        F.wait = 1e9;
+        go(0.8);
+        if (!A.playIdle(name)) continue;
+        for (let i = 0; i < 240 && F.k < 0; i++) go(DT);
+        popReset();
+        go(D.dur + 0.3, () => {
+          if (F.k < 0 || F.name !== name) return;
+          played++;
+          frames++;
+          // (the toss: in the air the sword is off the hand, its wrist and its spin are not the arm's)
+          const fly = A.toss?.eff > 0.001;
+          if (fly) flight++;
+          const k = fly ? 0 : kink();
+          if (k > kMax) { kMax = k; kAt = F.t / D.dur; }
+          eR = Math.min(eR, elbow('R'));
+          eL = Math.min(eL, elbow('L'));
+          const n = near();
+          if (n.core > core) { core = n.core; at = `${n.at} @${(F.t / D.dur).toFixed(2)}`; }
+          arm = Math.max(arm, n.arm);
+          tipLow = Math.min(tipLow, tipY());
+          if (coatCrossOf(r, tipZ, sheetOffset, v, w)) cross++;
+          if (A.antic?.kind) called++;
+          // (its speed once the call has it, and on its way home after: the glides)
+          // (the buzz itself, a zigzag before his face, is meant to be quick: measured apart)
+          const vf = Math.hypot(Pz.wp.vx, Pz.wp.vy, Pz.wp.vz);
+          if (D.fairy === 'buzz' && Pz.fm.leg === 'in') buzz = Math.max(buzz, vf);
+          else if (Pz.fm.mode === 'call' || Pz.fm.mode === 'home') fly2 = Math.max(fly2, vf);
+          // (the toss: how high the grip rose off the hand)
+          if (name === 'toss') {
+            v.setFromMatrixPosition(r.sword.matrixWorld);
+            w.setFromMatrixPosition(r.arms.R.fore.matrixWorld);
+            rise = Math.max(rise, v.y - w.y);
+          }
+          if (fly) popReset();
+          else popStep(rec);
+        });
+      }
+      const sat = Pz.sitFrames - sit0;
+      rows.push({ name, D, fly2, played, flight, kMax, kAt, eR, eL, core, arm, at, tipLow, cross, frames, called, sat, rise, ...rec });
+      out(`   ${name.padEnd(9)} ${played} frames; wrist ≤ ${kMax.toFixed(0)}° (@${kAt.toFixed(2)}), elbows ≥ R ${eR.toFixed(0)}° L ${eL.toFixed(0)}°, blade ${(-core * 100).toFixed(1)} cm off the ${at} / ${(-arm * 100).toFixed(1)} off the free arm, coat ${cross}/${frames}, point ≥ ${tipLow.toFixed(2)} m, pop ${(rec.pop * 100).toFixed(2)} cm (${rec.popAt}), point ≤ ${(rec.tip * 100).toFixed(1)} cm/frame${D.fairy ? `; the fairy called ${called} frames, sat ${sat}, at most ${fly2.toFixed(2)} m/s${buzz ? ` (buzzing ${buzz.toFixed(2)})` : ''}` : ''}${name === 'toss' ? `; the sword ${rise.toFixed(2)} m over the elbow at most` : ''}`);
+    }
+    for (const R of rows) {
+      const where = `antic ${R.name}`;
+      // (the blade on the shoulder: the sword hand above the shoulder folds the elbow shut, as a real arm does)
+      const eBar = R.name === 'shoulder' ? 35 : 55;
+      assert(R.played > 60 && R.eR >= eBar && R.eL >= 35 && R.kMax <= 65, `${where}: plays (${R.played} frames); elbows ≥ R ${R.eR.toFixed(0)}° (${eBar}) L ${R.eL.toFixed(0)}° (35); the sword wrist ≤ ${R.kMax.toFixed(0)}° off the forearm (65${R.flight ? `; ${R.flight} frames in the air not counted` : ''})`);
+      assert(R.core <= -0.06 && R.tipLow >= 0.08 && R.cross <= R.frames * 0.03, `${where}: the blade ${(-R.core * 100).toFixed(1)} cm off his body (≥ 6: the ${R.at}), the point ≥ ${R.tipLow.toFixed(2)} m over the grass, through the coat in ${R.cross} of ${R.frames} frames (≤ 3 %)`);
+      assert(R.pop <= 0.1, `${where}: no pop (${(R.pop * 100).toFixed(1)} cm, ${R.popAt}; ≤ 10)`);
+      // (the owner, of the first films: it flew onto the point, in and out of the palm and away from his face "too fast":
+      // 6-9 m/s then; it glides now)
+      if (R.D.fairy) assert(R.fly2 <= 3.2, `${where}: the fairy glides, at most ${R.fly2.toFixed(2)} m/s (≤ 3.2)`);
+      if (R.D.fairy) assert(R.called > 60 && R.sat > (R.D.fairy === 'buzz' ? -1 : 30), `${where}: the fairy is called (${R.called} frames) and ${R.D.fairy === 'buzz' ? 'buzzes his face' : `sits on the ${R.D.fairy} (${R.sat} frames ≥ 30)`}`);
+      if (R.name === 'toss') assert(R.rise > 0.8, `the toss: the sword leaves the hand (${R.rise.toFixed(2)} m over the elbow at the top, > 0.8)`);
+    }
+    // (2) cut at a third and two thirds by a step, a light and a block: the pop into it (the blade comes home)
+    const MOVES = { run: [() => { input.axis = { x: 0, y: 1 }; }, () => { input.axis = { x: 0, y: 0 }; }], light: [() => input.click(0), () => {}], block: [() => input.press(1), () => input.up(1)] };
+    let worst = { pop: 0, at: '' }, tossBack = 9, tossWhole = 9;
+    // (the bar: the tricks that ship, raised blades among them, measured the same way)
+    const I = await imp('src/entities/player/idles.js');
+    const REF = ['salute', 'rite', 'breath', 'spin', 'flick'];
+    let ref = { pop: 0, at: '' };
+    for (const name of [...REF, ...AN.ANTIC_NAMES]) {
+      const D = AN.ANTICS_LIST.find((x) => x.name === name) ?? I.EASE_TRICKS.find((x) => x.name === name);
+      const isRef = REF.includes(name);
+      for (const u of [0.33, 0.45, 0.66]) {
+        for (const [key, [on, offF]] of Object.entries(MOVES)) {
+          settle();
+          p.debug.teleport(LANE[0], LANE[1]);
+          if (!A.playIdle(name)) continue;
+          for (let i = 0; i < 240 && F.k < 0; i++) go(DT);
+          go(D.dur * u);
+          const rec = { pop: 0, popAt: '', tip: 0 };
+          popReset();
+          popStep(rec);
+          on();
+          // (the toss cut in the air: the sword is recalled, gone where it is and grown back out of the hand: not a
+          // pop but a vanishing; measured instead: when it is back in the hand and whole)
+          const air = A.toss?.eff > 0.001;
+          let t = 0;
+          go(0.45, () => {
+            t += DT;
+            if (air) {
+              v.setFromMatrixPosition(r.sword.matrixWorld);
+              w.setFromMatrixPosition(r.arms.R.fore.matrixWorld);
+              if (v.distanceTo(w) < 0.4 && tossBack > 8) tossBack = t;
+              if (!(A.stow > 0.001) && !(A.toss?.eff > 0.001) && tossWhole > 8) tossWhole = t;
+              return;
+            }
+            popStep(rec);
+          });
+          offF();
+          const W = isRef ? ref : worst;
+          if (rec.pop > W.pop) { W.pop = rec.pop; W.at = `${name} @${u} into ${key} (${rec.popAt})`; }
+          go(0.3);
+          for (let i = 0; i < 300 && p.state !== 'idle'; i++) go(DT);
+        }
+      }
+    }
+    out(`   cut by a step, a light or a block: the worst pop ${(worst.pop * 100).toFixed(1)} cm (${worst.at}); the tricks that ship ${(ref.pop * 100).toFixed(1)} cm (${ref.at}); the tossed sword cut in the air: in the hand after ${tossBack.toFixed(3)} s, whole after ${tossWhole.toFixed(3)} s`);
+    const popBar = Math.max(0.4, ref.pop * 1.1);
+    assert(worst.pop <= popBar, `an antic cut by a step, a light or a block: the worst pop ${(worst.pop * 100).toFixed(1)} cm (${worst.at}) ≤ ${(popBar * 100).toFixed(1)} (the tricks that ship, the same way: ${(ref.pop * 100).toFixed(1)}, ${ref.at})`);
+    assert(tossBack <= 0.09 && tossWhole <= 0.12, `the toss cut in the air: the sword recalled into the hand within the quickest light's windup (${tossBack.toFixed(3)} s ≤ 0.09) and whole by ${tossWhole.toFixed(3)} s (≤ 0.12)`);
+    // (3) the fairy left alone, him standing still: its own moves (loops, a perch, a look round)
+    settle();
+    p.debug.teleport(LANE[0], LANE[1]);
+    A.fidget.wait = 1e9;
+    const m0 = Pz.fairyMoves, b0 = Pz.bursts, s0 = Pz.sitFrames, modes = new Set();
+    let far = 0, bad = 0;
+    go(45, () => {
+      modes.add(Pz.fm.mode);
+      far = Math.max(far, Math.hypot(Pz.wp.x - p.position.x, Pz.wp.z - p.position.z));
+      if (!Number.isFinite(Pz.wp.x + Pz.wp.y + Pz.wp.z)) bad++;
+    });
+    out(`   the fairy, 45 s beside him standing: ${Pz.fairyMoves - m0} moves (${[...modes].join(', ')}), ${Pz.bursts - b0} bursts, sat ${Pz.sitFrames - s0} frames, at most ${far.toFixed(2)} m off`);
+    assert(Pz.fairyMoves - m0 >= 4 && modes.size >= 3 && Pz.bursts - b0 >= 2 && far < 5 && !bad, `the fairy's own ways: ${Pz.fairyMoves - m0} moves in 45 s (≥ 4) of ${modes.size} kinds (≥ 3), ${Pz.bursts - b0} bursts (≥ 2), never more than ${far.toFixed(2)} m off (< 5), always finite`);
+    // (4) startled: a light sends it behind his back
+    settle();
+    let behind = 0;
+    input.click(0);
+    go(0.6, () => {
+      const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
+      if (Pz.fm.mode === 'startle' && (Pz.wp.x - p.position.x) * fx + (Pz.wp.z - p.position.z) * fz < -0.5) behind++;
+    });
+    assert(behind > 5, `startled by a light: it zips behind his back (${behind} frames there in 0.6 s)`);
+    // (4b) behind him it does not show (the owner: "the fairy still shows when its behind the player"): a point before
+    // his chest seen past his back from the camera is hidden, one beside him, over his head or on the camera's side shows
+    {
+      settle();
+      PR.setFairyHide(true);
+      const cam = game.camera.position, P0 = p.position;
+      const ax = P0.x - cam.x, az = P0.z - cam.z, al = Math.hypot(ax, az) || 1, ux = ax / al, uz = az / al; // away from the camera
+      const s = (dx, y, dz) => Pz._seen(P0.x + dx, P0.y + y, P0.z + dz);
+      const far = s(ux * 0.4, 1.3, uz * 0.4), near = s(-ux * 0.4, 1.3, -uz * 0.4), side = s(uz * 0.7, 1.3, -ux * 0.7), over = s(0, 2.1, 0), crown = s(ux * 0.05, 1.95, uz * 0.05);
+      out(`   the fairy seen (0..1): past his body ${far.toFixed(2)}, on the camera's side ${near.toFixed(2)}, beside him ${side.toFixed(2)}, over his head ${over.toFixed(2)}, on his crown ${crown.toFixed(2)}`);
+      assert(far < 0.05 && near > 0.99 && side > 0.99 && over > 0.99 && crown > 0.99, `the fairy hidden behind his body (${far.toFixed(2)}), shown beside him, above him and on the camera's side`);
+      PR.setFairyHide(false);
+      const off = s(ux * 0.4, 1.3, uz * 0.4);
+      assert(off > 0.99, `?fairyHide off (the default): drawn over him as before (${off.toFixed(2)})`);
+    }
+    // (5) off: none in the pool, the fairy circles as before
+    AN.setAntics('0');
+    PR.setFairy('0');
+    settle();
+    const n0 = A.idleNames(false).acts, m1 = Pz.fairyMoves;
+    go(20);
+    assert(!AN.ANTIC_NAMES.some((n) => n0.includes(n)) && Pz.fairyMoves === m1, `?antics=0 / ?fairy=0: no antic in the pool, the fairy makes no move of its own (${Pz.fairyMoves - m1})`);
+  } finally {
+    AN.setAntics(a0 || '0');
+    PR.setFairy(f0 || '0');
+  }
+  return last;
+}
+
 async function scenarioPresence() {
   out('\n== scenario PRESENCE (an outfit\'s presence: ?presence=look|off|sway|wisp|wisps|aura, costume 11 only: presence.js) ==');
   const PR = await imp('src/entities/player/presence.js');
@@ -16264,6 +16507,7 @@ const SCENARIOS = {
   offhand: scenarioOffHand,
   heropolish: scenarioHeroPolish,
   presence: scenarioPresence,
+  heroantics: scenarioHeroAntics,
   streakfx: scenarioStreakFx,
   timerip: scenarioTimeRip,
   swordmystic: scenarioSwordMystic,

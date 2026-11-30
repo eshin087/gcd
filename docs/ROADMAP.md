@@ -27,6 +27,14 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [x] Anime-style (SAO-inspired) black-coat swordsman protagonist
 - [x] ASCII-ify creatures and grass; more detailed stone ASCII; bigger dragon (×1.25)
 
+## M1.111 — gcd's idle antics and the fairy's ways (2026-11-30, `claude/hero-idle-antics-246965`, ADR-319)
+- [x] Eight new idle actions at ease behind `?antics=` (toss, kata, shoulder, stretch, glance; perch, palm, shoo with the fairy)
+- [x] The toss: the sword joint off the hand, recalled through its flame when cut in the air
+- [x] The fairy's ways behind `?fairy=` (loops, perch, explore, burst, startle); its calls and returns glide
+- [x] `?fairyHide=1`: the fairy hidden behind his body
+- [x] The owner's picks the defaults: toss, shoulder, glance, perch; loops, perch, explore, startle
+- [ ] Hide the fairy behind him by default, if the owner asks again (built, `?fairyHide=1`)
+
 ## M1.110 — The hero review: feet, thrust, hand, chiburi, cloak, glint (2026-11-29, `player/light-attack-step`, ADR-314)
 - [x] The light chain's footwork: one lead change, steadier hips (`?atkFeet`, `?atkLevel`); a shorter step to try (`?atkStep`)
 - [x] Hit 4's thrust with the arm out at contact (`?atkThrust`)

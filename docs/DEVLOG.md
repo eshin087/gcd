@@ -5,6 +5,30 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
+## 2026-11-30 — gcd's idle antics and the fairy's ways (ADR-319; branch `claude/hero-idle-antics-246965`)
+
+**Owner** (2026-11-29): "make gcd have way more dynamic cool fun idle poses and actions, same with the fairy. have it done
+fun cute cool cool stuff." Asked first: "cool with a wink", every fairy interaction and every fairy behaviour offered,
+the same rhythm as today. A side session of the hero-motion session.
+**Built.** `player/antics.js` (new): eight idle actions at ease written as code keys with `idles.js`'s helpers (now
+exported), mixed into the at-ease pool after the mode's list (`anim.js easeList()`): toss, kata, shoulder, stretch,
+glance, and perch / palm / shoo that call the fairy through `anim.antic`; the eyes follow it (`anim.fairyAt`). The toss
+moves the sword joint (`_tossSword`, before `_stowSword`) and is recalled through the put-away's fade when cut in the
+air. `presence.js`: the fairy's mind (`FAIRY_WAYS`: loops, perch, explore, burst, startle), the calls as glides, a
+stepped spring, `?fairyHide=1` (`_seen`). Lab: `antics` and `fairy` rows; the `idle ▸` row plays every antic.
+**Rounds with the owner** (films: the game camera at 2x beside a close camera; a LAN server for the phone): first films
+→ picked toss, shoulder, glance and the three fairy ones; kata and stretch off; the fairy too fast onto the point, the
+palm and away (measured 6-10 m/s: the springs; now glides, peak ≤ 2.4 m/s). Sparkles shown zoomed on / off: "No
+sparkles". Third round: a new shoo (flinch, three swats palm first), the palm out at his side, the fairy hidden behind
+him (its letters' soft depth test never saw his printed figure) → "lets just not ship these 3 and ship the rest":
+palm, shoo and the hiding stay behind their switches.
+**Measured** (`node tests/integration/integ.mjs . heroantics`, new, in INTEG_2): every antic from two facings, the sword
+wrist ≤ 41° off the forearm (the toss's flight not counted), elbows R ≥ 40° (the shoulder rest; the rest ≥ 72°), the blade
+≥ 14 cm off his body, no pop over 8 cm; cut at three points by a step, a light or a block no worse than the tricks that
+ship (80 cm, the salute into a light); the toss recalled into the hand in 0.067 s, whole in 0.1 s; the fairy's glides
+≤ 3.1 m/s; its own ways in 45 s; the startle; the hiding. `heroidles` (pose, life) and `presence` unchanged.
+**Open:** the fairy still draws over him when behind him by default (`?fairyHide=1`); a kata thrust end-on from the game
+camera (turned down anyway).
 ## 2026-11-29 — CPU, memory and mid-fight spike optimizations (ADR-317; `gemini/perf-cpu-render`)
 
 **Goal:** Cut per-frame CPU overhead, memory waste and mid-fight frame spikes (iPhone bench & V8 CPU profile) with zero

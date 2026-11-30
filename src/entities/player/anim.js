@@ -12,6 +12,7 @@ import { BEARING, FLICK, bearingOn, flickOn, flickFromFinish } from './bearing.j
 import { feelLook, warpPhase } from './feel.js';
 import { parryMoveDef } from './parryMove.js';
 import { atkFeetKeep, atkLevelK, ATK_LEVEL_AT } from './lightStep.js';
+import { anticsList, anticsKey, ANTICS } from './antics.js';
 
 // Procedural animation for the Wanderer, keyed to the owner's concept sheets ("Movement" / "Combat
 // key poses"). Every frame a target POSE (a flat Float32Array) is built for the current clip as a
@@ -2738,6 +2739,7 @@ function flurryPose(p, A) {
 const IDLE_LIFE = { after: 2.5, gap: [2.0, 4.5], fadeIn: 0.45, fadeOut: 0.55, cancel: 0.16 };
 const LEFT_FROM_RIGHT = -(DIM.shoulder[0] + DIM.gripShoulder[0]); // a sword-hand offset → the same point as a free-hand offset (x)
 const _fw = new THREE.Vector3(), _fa = new THREE.Vector3(), _fb = new THREE.Vector3();
+const _fy = new THREE.Vector3(), _fp = new THREE.Vector3(), _fz = new THREE.Vector3(0, 0, 1), _fq = new THREE.Quaternion(); // (the fairy seen, the toss)
 /** Turn the flat normal p[swF] about the blade p[swD] to angle `a` from its upward-facing side. */
 function flatTurn(p, a, w) {
   _fw.set(p[P.swD], p[P.swD + 1], p[P.swD + 2]).normalize();
@@ -2857,7 +2859,20 @@ const FIGHT_LIST_REF = FIGHT_ACTS_REF.map(withP);
 const FLICK_LIST = [withP(COMBO_FLICK)];
 /** The list an idle action's index refers to (A.fidget.pool: 0 the old ones, 1 at ease, 2 the fight, 3 the
  *  flick after the chain; of the mode drawn now: _idleLife cuts an action when the mode changes under it). */
-const actList = (pool) => (pool === 1 ? (idlesRef() ? EASE_LIST_REF : EASE_LIST) : pool === 2 ? (idlesRef() ? FIGHT_LIST_REF : FIGHT_LIST) : pool === 3 ? FLICK_LIST : FIDGETS);
+const actList = (pool) => (pool === 1 ? easeList() : pool === 2 ? (idlesRef() ? FIGHT_LIST_REF : FIGHT_LIST) : pool === 3 ? FLICK_LIST : FIDGETS);
+// the antics on (antics.js, `?antics=`): after the at-ease list of the mode drawn now; rebuilt only when the set or
+// the mode changes (never a frame's allocation)
+const EASE_ANT = { key: null, ref: null, list: null };
+function easeList() {
+  const base = idlesRef() ? EASE_LIST_REF : EASE_LIST, key = anticsKey();
+  if (!key) return base;
+  if (EASE_ANT.key !== key || EASE_ANT.ref !== base) {
+    EASE_ANT.key = key;
+    EASE_ANT.ref = base;
+    EASE_ANT.list = [...base, ...anticsList().map(withP)];
+  }
+  return EASE_ANT.list;
+}
 /** The current idle action's layer (A.fidget, timed in HeroAnimator._idleLife). */
 function idleLife(p, A) {
   const F = A.fidget;
@@ -3794,12 +3809,20 @@ export class HeroAnimator {
     // the spell playing (idles.js SPELLS; swordMystic.js draws it from this): its name, 0..1, weight
     const SP = (this.spell ??= { kind: '', u: 0, w: 0 });
     SP.w = 0;
+    // an antic that calls the fairy (antics.js: presence.js reads it) and the sword tossed off the hand (apply)
+    const AN = (this.antic ??= { kind: '', u: 0, w: 0 });
+    AN.kind = '';
+    AN.w = 0;
+    // (the toss: written while it plays, `live`; cut, the sword comes home over its own `back` s: _tossSword)
+    const TS = (this.toss ??= { w: 0, eff: 0, live: false, x: 0, y: 0, z: 0, ang: 0, piv: 0 });
+    TS.live = false;
+    this._fairySeen();
     // the put-away (idles.js STOW): how far the sword is gone, written below only while it plays and nothing
     // else does; every other frame the sword is whole (the swept blade is the hit test)
     this.stow = 0;
     const still = this.key === 'loco' && pl.state === 'idle' && sp < 0.1 && this.moveW < 0.05 && !(fin(pl.guardHold) > 0.001);
     const old = idlesOld();
-    if (this.idlesWas !== idlesMode()) {
+    if (this.idlesWas !== idlesMode() + anticsKey()) {
       // (the idles switched under an action: its index means another list now)
       if (this.idlesWas !== undefined && F.k >= 0) {
         F.k = -1;
@@ -3808,7 +3831,7 @@ export class HeroAnimator {
       }
       F.last = -1;
       F.queued = '';
-      this.idlesWas = idlesMode();
+      this.idlesWas = idlesMode() + anticsKey();
     }
     // which actions may play now (F.pool): the old ones at ease; ADR-186's at ease, or in the fight
     // (also locked on: the small habits of the guard), never while the stance is changing
@@ -3866,6 +3889,12 @@ export class HeroAnimator {
         SP.u = clamp(F.t / D.dur, 0, 1);
         SP.w = F.w;
       }
+      if (D.fairy) {
+        AN.kind = D.fairy;
+        AN.u = clamp(F.t / D.dur, 0, 1);
+        AN.w = F.w;
+      }
+      if (D.toss && this.key === 'loco' && !F.cut) D.toss(this, clamp(F.t / D.dur, 0, 1), F.w, TS); // (cut: recalled, _tossSword)
       // (cut, it is whole at once: he moves, guards or strikes with the sword in his hand)
       if (D.stow && !F.cut && this.key === 'loco') this.stow = stowHidden(clamp(F.t / D.dur, 0, 1));
       if (F.t >= D.dur || (F.cut && F.w <= 0)) {
@@ -3932,6 +3961,60 @@ export class HeroAnimator {
     F.count++;
     F.name = list[k].name;
     actStart();
+  }
+
+  /** The fairy (presence.js, costume 11's): whether it is drawn (`fairyOn`: antics.js's fairy actions play only
+   *  then) and where it is from his head, in his body's axes (`fairyAt`: their eyes follow it). Last frame's
+   *  places; no allocation. */
+  _fairySeen() {
+    const FA = (this.fairyAt ??= { x: 0, y: 0, z: 1, on: false });
+    const wp = this.player?.presence?.wp, r = this.rig;
+    FA.on = false;
+    this.fairyOn = !!(wp && wp.on);
+    if (!this.fairyOn || !r?.head || !r?.body) return;
+    r.head.getWorldPosition(_fy);
+    _fy.set(fin(wp.x) - _fy.x, fin(wp.y) - _fy.y, fin(wp.z) - _fy.z);
+    r.body.getWorldQuaternion(_fq).invert();
+    _fy.applyQuaternion(_fq);
+    if (!Number.isFinite(_fy.x + _fy.y + _fy.z)) return;
+    FA.x = _fy.x;
+    FA.y = _fy.y;
+    FA.z = _fy.z;
+    FA.on = true;
+  }
+
+  /** The sword tossed off the hand (antics.js toss; `this.toss`, written by _idleLife): after the pose is solved,
+   *  the sword joint lifted by (x, y, z) in his body's axes and turned `ang` round his body's forward axis about
+   *  the point `piv` m up the blade, all by w. The fists stay on the arms. Cut in the air (a step, a strike, a
+   *  block: the clip took over), the sword is RECALLED: over ANTICS.toss.back s it draws into its hilt where it
+   *  is (the put-away's fade, `stow`, which swordMystic.js answers with its flame), and grows back out of the
+   *  hand, inside the quickest swing's windup, so the swept blade is the hand's again by its active frames. */
+  _tossSword() {
+    const T = this.toss, s = this.rig?.sword;
+    if (!T || !s) return;
+    if (T.live) T.eff = clamp(fin(T.w), 0, 1);
+    else if (T.eff > 0) T.eff = Math.max(0, T.eff - fin(this.frameDt) / ANTICS.toss.back);
+    if (!(T.eff > 0.001)) {
+      T.eff = 0;
+      return;
+    }
+    let w = T.eff;
+    if (!T.live) {
+      // the recall: in the air and going (1 → 0.5), then in the hand and coming (0.5 → 0)
+      const r = 1 - T.eff;
+      this.stow = Math.max(fin(this.stow), r < 0.5 ? r / 0.5 : (1 - r) / 0.5);
+      if (r >= 0.5) return;
+      w = 1;
+    }
+    const ang = fin(T.ang) * w, piv = fin(T.piv);
+    _fy.set(0, 0, piv).applyQuaternion(s.quaternion); // the pivot, from the grip
+    _fq.setFromAxisAngle(_fz, ang);
+    _fp.copy(_fy).applyQuaternion(_fq); // the pivot turned
+    s.position.add(_fy).sub(_fp);
+    s.position.x += fin(T.x) * w;
+    s.position.y += fin(T.y) * w;
+    s.position.z += fin(T.z) * w;
+    s.quaternion.premultiply(_fq);
   }
 
   /** THE BEARING (bearing.js, ADR-292): the chest carried up and the chin lifted, standing and between the hits
@@ -4433,6 +4516,7 @@ export class HeroAnimator {
     const f = clamp(p[P.flask], 0, 1);
     r.flask.visible = f > 0.03;
     r.flask.scale.setScalar(Math.max(0.01, f));
+    if (this.freeHand) this._tossSword(); // (before the put-away's: a toss cut in the air recalls the sword through it)
     if (this.freeHand) this._stowSword(this.stow);
   }
 

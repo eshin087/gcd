@@ -43,7 +43,7 @@ const INTEG = 'tests/integration/integ.mjs';
 // The rest of integ is still the longest task, so these scenarios (the hero's model and the world:
 // about half of it) run as a second process. `integ` runs `all` without them, so a new scenario
 // lands there by itself, and it keeps the checks across scenarios (the event catalogue).
-const INTEG_2 = ['hero', 'herolife', 'herolook', 'herohand', 'heroweight', 'heroarms', 'herorun', 'herostance', 'heroidles', 'heroref', 'looks', 'terrain', 'fire', 'bullets'];
+const INTEG_2 = ['hero', 'herolife', 'herolook', 'herohand', 'heroweight', 'heroarms', 'herorun', 'herostance', 'heroidles', 'heroantics', 'heroref', 'looks', 'terrain', 'fire', 'bullets'];
 // WRECKAGE (a whole seeded AI fight on the clearing, its bounds on what stands and what burns) in a process of its
 // own: after the scenarios before it in `integ` (SFX's audio state: the same seed burnt 24 pieces through after it,
 // 12 alone, 2026-11-28), its fight was a different fight. Alone it is the fight its bounds were tuned on.
