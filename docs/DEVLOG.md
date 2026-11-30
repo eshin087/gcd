@@ -244,6 +244,36 @@ and `rollRise=b`** from the films (now the defaults; `today` keeps each as befor
 gained `guardHeld` (the held pose from four sides: a move's `middle: true`). **Verified:** the sheets (numbers in
 ADR-308); the neighbours `run`, `idle`, `hit1_drawCut`, `backstep` filmed against main with today's switches.
 **Next:** the owner's playtest of the picks in game.
+## 2026-11-29 — The reach, played by the tests as it ships; the Long Walk's step-in restored (ADR-304, extended)
+
+**Why:** #235 merged with the game on `?reach=a` and the headless suites on `0`. The lead's review of that PR named the
+gap; the owner: "Yes, do it" (switch the tests on, settle the limits on purpose). The short-blows session was archived,
+so this was done by the lead in a worktree from `main`.
+**Changed:** `combat/reach.js` starts every run at `REACH_DEFAULT` (`GCD_REACH=0|a|b` plays a run with another).
+With it on, eight checks moved in six suites. Each by its cause:
+- **A real fault, in the game since the merge:** the False Saint's Long Walk. The fit's `close: 4` replaced the
+  walk's own 7.5 m; from 7 m he stopped 3 m short and the straight met nothing (saint `mlwalk`). Now 7.69 m. Found by
+  comparing every fitted beat with its authored one (only this beat lost step-in; Genuflect #1 lost 0.6 m of zone with
+  nothing given back and is on the open list already).
+- Shen Hui's Ash Rain #5 eased to r 1.9 / close 1.7 (duel `ashform`: the next thrust's back knee 130° → 163°, its
+  front foot down; 1.75 - 1.89 left the foot in the air; the cut 0.27 m short at worst, 0.38 m before the reach).
+- Two pace ceilings (ten seeds each, off and on): Shen Hui phase 3 3.7 → 4.4 s, Tian Lei form 2 3.8 → 5.0 s. Cues a
+  minute are the same. Shen Hui's two long gaps were traced by switching single fixes off: his dash thrusts now stop
+  1.46 m out, and from there he picks two spells in a row.
+- The motion baseline: slides Shen Hui 16 → 18, Anselm 31 → 35 (feet carried further by the longer step-in).
+- fox `training` `foeBlock` (red in the whole suite, green alone): by then the hero stood on the terrace's rim, 1.8 m
+  beyond Wen Yao's floor (his bound 12.2 m), and a fist trimmed to what it draws cannot cross that. The catalogue check
+  now plays each situation in the open. The rim itself is a new blind spot of the reach: open.
+- After the empty-air pass (#240) merged I rebased and ran every suite once with both on. One check moved: saint
+  `links` phase 1 ("he fights on": 13 picks, 3 moves cued, 8 break-offs against 3 with the reach off). Traced: the
+  pair had reached the foundry's rim, the hero standing up to 3 m beyond the False Saint's floor (bound 13.8 m), where
+  the reach watch breaks every string off. Same blind spot as the terrace's, not a new fault of either pass. The check
+  now puts the pair back at the middle at the rim (as fox `training`); phase 1 then cues 4 moves with the reach on or off.
+**Open:** a hero on the rim past a boss's floor is out of reach of that boss's trimmed blows (seen on the Foxfire
+Terrace and the foundry; not measured on the other levels). The feet that slide under a step-in (Anselm's Rosary up
+to 1 m) are the reach's cost: ROADMAP.
+**Lesson:** a fitter that writes a beat's `close` must never write less than the beat's own. And a switch that
+changes rules is tested with it on, or it is not tested.
 
 ---
 
