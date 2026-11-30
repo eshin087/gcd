@@ -99,6 +99,18 @@ export const cloakKickMode = () => cloakKick;
 /** The kick's numbers now, or null (none). */
 export const cloakKickLook = () => CLOAK_KICK[cloakKick];
 
+// THE CLOAK THROUGH A QUICK COMBO (`?comboCloak=0|a`; the owner, 2026-11-30: "something about the cape motion during the
+// quick light attack combos is unnatural where it sways from left and right. the transition due to the quick attacks
+// doesn't make it look smooth and natural and flowing"). Each light cut threw the cloak out and toward the side the
+// blade swept from (above), and a random flick on top (anim.js kickCoat's streamers); the chain's cuts alternate, so
+// the cloak was thrown left, right, left every 0.3 s. a: a sideways kick that would undo the one before it (within
+// COMBO_CLOAK.mem s) is left out, and one the same way is a third as strong; the outward kick gives less the more
+// recent kicks there were, so the cloak stays out through the chain instead of snapping out on every cut; the light
+// cut's random flick leaves the cloak alone (the skirts keep theirs). '0' as before.
+export const COMBO_CLOAK = Object.freeze({ mem: 0.7, same: 0.35, outLess: 0.55 });
+const comboCloak = urlPick('comboCloak', { 0: 0, a: 1 }, 'a');
+export const comboCloakOn = () => comboCloak === 'a';
+
 // HIDDEN POWER: THE CLASP'S GLINT (`?claspGlint=0|a`; the owner, 2026-11-29, ticked "Hidden power" among ways to make gcd
 // look cool, mysterious and powerful, and picked "The diamond clasp" for where it shows): at a big moment (a perfect parry
 // or dodge, the chain's last cut landing, a deathblow) the crystal on his chest glints once, a small white star of letters

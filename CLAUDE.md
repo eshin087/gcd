@@ -75,7 +75,7 @@ node scripts/keep-moving.mjs --dry  # which waiting PR the Keep moving bot would
 Levels: `?level=ash` loads the Ashfall Courtyard, `?level=starless` the Obsidian Throne, `?level=ring` the Skybreak Ring, `?level=fox` the Foxfire Terrace, `?level=grove` the Windless Grove (`?tech=draw`: One Breath without the kill), `?level=code` the Hall of Falling Script (`?tech=lean`: the Long Second without the kill), `?level=city` Halcyon Plaza, `?level=veil` the Veiled Crossing, `?level=foundry` the Last Foundry (default:
 Cinderwood); the title screen and the Lab pick one too. The hero's idles and guard after the owner's reference footage (ADR-207): `?idles=new|old`
 (ADR-186's rests, habits and tricks / the hand on the belt; default `ref`: the one-handed stand, the two-handed fight hold, the put-away
-and draw) and `?guard=ward` (the cross ward; default `ref`: the braced guard, the blade across his face); the fight stance `?hold=ref|b|c|d` (ADR-275; default `a`, the owner's pick: the middle guard, the blade at the foe; `ref` ADR-207's hold, b-d turned down) (Lab: `idles`, `guard`, `hold`, `idle ▸`). The parry's motion `?parryMove=old|a` (ADR-307; default `b`, the owner's pick: he meets the blow in front, steps in and beats it down and away; `old` the parry before, `a` a smaller knock) (Lab: `parry`). The guard's feet `?guardFeet=today|b` (default `a`, the owner's pick: they stay where he stands; `b` the rear one braces back; `today` the swap before) and the roll's get-up `?rollRise=today|a` (default `b`, the owner's pick: the blade keeps its line out at his side and rises with the hand; `a` the point ahead; `today` before) (ADR-308; Lab: `gFeet`, `rise`). The idle antics `?antics=0|all|<names>` (default `toss,shoulder,glance,perch`, the
+and draw) and `?guard=ward` (the cross ward; default `ref`: the braced guard, the blade across his face); the fight stance `?hold=ref|b|c|d` (ADR-275; default `a`, the owner's pick: the middle guard, the blade at the foe; `ref` ADR-207's hold, b-d turned down) (Lab: `idles`, `guard`, `hold`, `idle ▸`). The parry's motion `?parryMove=old|a` (ADR-307; default `b`, the owner's pick: he meets the blow in front, steps in and beats it down and away; `old` the parry before, `a` a smaller knock) (Lab: `parry`). The guard's feet `?guardFeet=today|b` (default `a`, the owner's pick: they stay where he stands; `b` the rear one braces back; `today` the swap before) and the roll's get-up `?rollRise=today|a` (default `b`, the owner's pick: the blade keeps its line out at his side and rises with the hand; `a` the point ahead; `today` before) (ADR-308; Lab: `gFeet`, `rise`). The roll into a run `?rollRun=0|a` (ADR-roll-run; default `b`, the owner's pick: with the stick held the run comes in from the end of the roll's turn, the kneel skipped; `a` the run over the kneel; `0` the kneel, then the run after the lock) (Lab: `rRun`). The idle antics `?antics=0|all|<names>` (default `toss,shoulder,glance,perch`, the
 owner's picks; kata, stretch, palm, shoo behind it) and the fairy's ways `?fairy=0|all|<ways>` (default
 `loops,perch,explore,startle`; `burst` behind it), `?fairyHide=1` the fairy hidden behind him (ADR-322; Lab: `antics`, `fairy`).
 The sword is the crystal blade D, glacier (ADR-318; `?blade=0` the dark steel before, `a|b|c` the looks turned down,
@@ -305,6 +305,16 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   then `gh run watch` and check https://thegcd.vercel.app. There is no schedule (the owner's call,
   2026-11-30). Never push to `live` by hand, and never deploy with the Vercel CLI (`vercel deploy`).
   Retention: the owner chose the shortest Vercel offers for preview, canceled and errored deployments.
+- **Testing what is merged: `play-latest` (the owner's call, 2026-11-30).** Before the owner presses Deploy
+  live they play the newest `main` locally. The way is the script `E:\Vibe Coding\play-latest.cmd` (it
+  runs `play-latest.ps1` beside it, outside the repo, so it works with no PR): it clones or resets
+  `E:\Vibe Coding\gcd-latest` to `origin/main`, runs `npm install` and serves it on
+  **http://localhost:5180/** (`?level=foundry` and the rest as usual). Two servers never mix: 5173 is the
+  work-in-progress dev server, 5180 is latest main. When the owner asks to see or test what is merged, or
+  "the latest", point them to it. Never tell them to `git pull` in the main checkout (`E:\Vibe Coding\Claude
+  Code\gcdAbyss`): it often holds someone's unfinished edits and the pull refuses. Never edit, commit in or
+  start work from `gcd-latest`: the script resets it to `main` every run (`checkout -f`, `clean`), so
+  anything there is lost. If you change how the script works, change the file and this bullet together.
 - **Releases**: `npm run history -- release X.Y.Z [--summary "..."]` folds `changes/` into `CHANGELOG.md`
   (`[Unreleased]` becomes `## [X.Y.Z] - date` with its count) and `src/ui/changelog.js` (the LATEST
   release becomes that version), bumps `version` in `package.json` and `GAME_VERSION`, and empties

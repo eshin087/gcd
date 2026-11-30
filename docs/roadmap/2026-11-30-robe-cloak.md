@@ -1,0 +1,7 @@
+## Costume 11's robe, the cloak's air and its worn hem (2026-11-30, `player/robe-cloak-life`, ADR-robe-cloak)
+- [x] The robe in black at the navy test's depth (`?robe=ink`); no white lines on the trousers (`?pantLines=0`)
+- [x] The cloak bending through its middle and billowing as cloth (`?capeBend=a`, `?capeAir=a`)
+- [x] The worn hem: grey low and up the folds, sharp uneven tips, frayed sides (`?hemCut=e`)
+- [x] A calm cloak through quick light combos (`?comboCloak=a`)
+- [ ] The sword hand at the game camera (`?swordHand=a|b` built; the blade's angle to the forearm and the gem's glow)
+- [ ] The belt's height (`?belt=a|b` built, not picked)
