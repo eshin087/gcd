@@ -5,7 +5,7 @@ import { SWINGS, FH } from './swings.js';
 import { atEase, fencerGuard } from './stances.js';
 import { idlesOld, idlesRef, idlesMode, easeArms, guardArms, newRests, tickRests, pickEase, actStart, lowRest, toLowRest, trailing, easeRests, fightRests, stowHidden, EASE_HABITS, EASE_TRICKS, FIGHT_ACTS, FIGHT_ACTS_REF, EASE_REF_EXTRA, IDLES, COMBO_FLICK } from './idles.js';
 import { refStand, refReady, refGuard, guardMode, REF_GUARD, REF_STAND, REF_READY, HOLDS, holdMode, holdHabits } from './refStance.js';
-import { guardFeetMode, guardFeet, rollRiseMode, ROLL_LINE, rollLineK, rollLineU, uprightToBody, bodyToUpright } from './settle.js';
+import { guardFeetMode, guardFeet, rollRiseMode, rollKneeMode, ROLL_KNEE_AT, ROLL_KNEE_RELEASE, ROLL_KNEE_SHARE, ROLL_LINE, rollLineK, rollLineU, uprightToBody, bodyToUpright } from './settle.js';
 import { offHandLook } from './offHand.js';
 import { CLOTH, clothMode } from './clothCalm.js';
 import { BEARING, FLICK, bearingOn, flickOn, flickFromFinish } from './bearing.js';
@@ -1876,6 +1876,7 @@ function rollPose(p, A) {
   v3(p, P.lP, 0.6, -0.6, -0.5);
   kv3(p, P.rF, t, ROLL.rF);
   kv3(p, P.lF, t, ROLL.lF);
+  rollKneeSpots(p, t);
   kv3(p, P.rK, t, ROLL.rK);
   v3(p, P.lK, 0.25, 0, 1);
   p[P.rFy] = p[P.lFy] = 0;
@@ -1891,15 +1892,40 @@ function rollPose(p, A) {
     to3(p, P.lF, E[3] - tx, ANK + up, E[5] - tz, push);
   }
   // knees to the chest through the tuck and the roll
-  const tuck = smoothstep(0.06, 0.15, t) * (1 - smoothstep(0.34, 0.42, t));
+  const RL = rollKneeMode() === 'a' ? ROLL_KNEE_RELEASE : ROLL_TUCK_OFF;
+  const off = 1 - smoothstep(RL[0], RL[1], t);
+  const tuck = smoothstep(0.06, 0.15, t) * off;
   bodyPointTo(p, P.rF, -0.12, -0.42, 0.2, tuck);
-  bodyPointTo(p, P.lF, 0.12, -0.4, 0.22, Math.max(tuck, 0.8 * smoothstep(0.04, 0.1, t) * (1 - smoothstep(0.34, 0.42, t))));
+  bodyPointTo(p, P.lF, 0.12, -0.4, 0.22, Math.max(tuck, 0.8 * smoothstep(0.04, 0.1, t) * off));
   to3(p, P.rK, -0.2, 0.5, 1, tuck);
   to3(p, P.lK, 0.2, 0.5, 1, tuck);
   p[P.footFlat] = lerp(0.9, 0, tuck);
   rollLine(p, A, t);
   swordFromEntry(p, A, SWORD_ENTRY);
 }
+/** `?rollKnee=a` (settle.js, ADR-roll-knee): until the turn ends, the feet's kneel spots (model space) turn over
+ *  with him, rotated about his pivot by ROLL_KNEE_SHARE of the pitch still to come, so the tuck lets the feet go to the kneel BELOW
+ *  the hip; at the end of the turn (pitch 2π) the rotation is nothing and the spots are the ground's. */
+function rollKneeSpots(p, t, dst = p, ww = 1) {
+  if (rollKneeMode() !== 'a') return;
+  const w = smoothstep(ROLL_KNEE_AT[0], ROLL_KNEE_AT[1], t) * ww * ROLL_KNEE_SHARE;
+  const d = (p[P.pitch] - TAU) * w;
+  if (!(Math.abs(d) > 1e-5)) return;
+  _eul.set(d, p[P.yaw], 0, 'YXZ');
+  const ox = p[P.bodyX], oy = DIM.pivot + p[P.bodyY], oz = p[P.bodyZ], cy = Math.cos(p[P.yaw]), sy = Math.sin(p[P.yaw]);
+  // (dst: the roll's own feet, or the run's laid over the roll's tail, ?rollRun=, turned by the roll's pitch)
+  p = dst;
+  for (const i of RK_FEET) {
+    // into his yaw frame, turned by d about his x axis there, and back (_eul: yaw then the turn)
+    const x = p[i] - ox, z = p[i + 2] - oz;
+    _bv.set(x * cy - z * sy, p[i + 1] - oy, x * sy + z * cy).applyEuler(_eul);
+    p[i] = _bv.x + ox;
+    p[i + 1] = _bv.y + oy;
+    p[i + 2] = _bv.z + oz;
+  }
+}
+const RK_FEET = [P.rF, P.lF];
+const ROLL_TUCK_OFF = [0.34, 0.42]; // the tuck lets go (the roll before `?rollKnee=a`)
 /** `?rollRise=a|b` (settle.js, ADR-308): from the end of the turn the blade stops turning over with him and keeps
  *  its line in his upright frame, eased from the roll's own direction at ROLL_LINE.at onto the landing line; the
  *  flat goes with it. The keys' path is handed over smoothly (rollLineK), so the launch and the ball are today's. */
@@ -3486,6 +3512,11 @@ export class HeroAnimator {
     if (!(k > 1e-4)) return;
     const T = this.target;
     this.poses.loco(SCR_RR, this);
+    // (?rollKnee=a: the run's feet are spots on the ground too. The blended body keeps (1 - k) of the roll's turn
+    // still to come, so both sets of feet are turned by that much: the roll's back by k of the turn they were
+    // given, the run's by (1 - k) of it; blended after, the feet sit where the blended body's legs reach)
+    rollKneeSpots(T, t, T, -k);
+    rollKneeSpots(T, t, SCR_RR, 1 - k);
     for (const i of ANGLES) T[i] = wrapAngle(T[i]);
     blend(T, T, SCR_RR, k, this.rrMem);
   }

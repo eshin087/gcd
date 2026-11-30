@@ -22,6 +22,16 @@
 //     b       (the owner's pick, the default) the point out at his side: the same, the blade held out to his right, low, through the landing and
 //             the slide; the get-up brings it round to the front with the hand
 //
+//   ?rollKnee=   the roll's right knee (ADR-roll-knee). Measured: as the tuck let go (0.36 - 0.44 s) the feet were
+//                blended from points on his body (the tuck) to their kneel spots on the GROUND while the body was
+//                still turning over at ~20 rad/s, so in his own frame the right foot's target swept up through
+//                hip height behind him; the folded leg's knee swung ~180° round the leg's line in three frames
+//                (55°, 44°, 85°), falling 1 m, 0.54 m in one frame, and the floor clamp finished the flip.
+//     0       before
+//     a       (the default) the kneel spots turn over with him until the turn ends: through the tuck's release
+//             (now 0.30 - 0.42 s) each is rotated about his pivot by 3/4 of the pitch still to come, so the feet go
+//             from the tuck to the kneel below the hip; from 0.44 s (upright) the spots are the ground's, as before
+//
 // Every writer here only writes a pose: no allocation, never throws.
 import { smoothstep } from '../../core/math.js';
 
@@ -46,6 +56,12 @@ export const ROLL_RISE_NAMES = Object.freeze({
   a: 'the point ahead: the blade keeps its line, lands on the grass ahead, rises with the hand',
   b: 'the point out at his side through the slide, round to the front with the hand (the owner’s pick, the default)',
 });
+export const ROLL_KNEE_IDS = Object.freeze(['0', 'a']);
+export const ROLL_KNEE_NAMES = Object.freeze({
+  0: 'the feet swept up past the hip as the tuck let go: the right knee flipped round (before)',
+  a: 'the kneel spots turn over with him until he is upright: the knee comes down in front (the default)',
+});
+export const ROLL_KNEE_DEFAULT = 'a';
 /** The defaults: the owner's picks (2026-11-30, from the films: the guard's `a`, the roll's `b`; ADR-308). */
 export const GUARD_FEET_DEFAULT = 'a';
 export const ROLL_RISE_DEFAULT = 'b';
@@ -53,7 +69,22 @@ const pick = (ids, v, d) => (ids.includes(String(v)) ? String(v) : d);
 const S = {
   feet: pick(GUARD_FEET_IDS, q('guardFeet'), GUARD_FEET_DEFAULT),
   rise: pick(ROLL_RISE_IDS, q('rollRise'), ROLL_RISE_DEFAULT),
+  knee: pick(ROLL_KNEE_IDS, q('rollKnee'), ROLL_KNEE_DEFAULT),
 };
+export const rollKneeMode = () => S.knee;
+export function setRollKnee(id) {
+  S.knee = pick(ROLL_KNEE_IDS, id, ROLL_KNEE_DEFAULT);
+  return S.knee;
+}
+/** `?rollKnee=a`: the roll's clock (s) over which the kneel spots start turning over with him (the tuck still
+ *  holds the feet then, so the launch and the ball are untouched). */
+export const ROLL_KNEE_AT = [0.26, 0.34];
+/** `?rollKnee=a`: how much of the turn still to come the kneel spots turn by. All of it put the right knee on the
+ *  grass at 0.40 s with the body still 25° short of upright, and the robe's and the shroud's rear panel, pushed out
+ *  by that knee, under the grass (12 cm); 0.70 - 0.80 keeps the hem up (swept), under 0.7 the knee flips again. */
+export const ROLL_KNEE_SHARE = 0.75;
+/** `?rollKnee=a`: when the tuck lets the knees go (s; the roll before: 0.34 - 0.42). */
+export const ROLL_KNEE_RELEASE = [0.3, 0.42];
 export const guardFeetMode = () => S.feet;
 export const rollRiseMode = () => S.rise;
 /** Lab / tests: switch live. Return the id now set. */

@@ -175,6 +175,14 @@ snaps. Check your reading against their eye early, with a film of what you think
   phased to the feet it lands on, and the take-over skips what is already in.
   **[owner, 2026-11-30: the roll into a run]** picked `?rollRun=b` (from the end of the turn, the kneel skipped) of
   three films; `a` (over the kneel) and `0` kept as switches.
+- *The roll's knee whip* (2026-11-30, ADR-roll-knee). As the tuck let the feet go, they were blended from points on
+  the body to spots on the GROUND while the body was still turning over (~20 rad/s until 0.44 s): in his own frame the
+  right foot's target swept up through hip height, and the folded leg's knee swung ~180° round the leg in three
+  frames. **A foot target blended between a body-space point and a ground spot while the body turns fast sweeps
+  wherever the turn carries the ground spot**; turn the ground spot over with the body until the turn ends
+  (`rollKneeSpots`), so the blend runs in the body's terms. Measure a knee's turn round its own leg (the hip-ankle
+  line, in the pelvis's frame) to find a flip; its speed alone also counts the body's turn. Turning the spots by the whole turn
+  pushed the robe's hem under the grass (the knee down early holds the coat's rear panel out): 3/4 of it, swept.
 - *The hero's sword arm.* A closed PR (166, 2026-11-26) reported that the swing clips key the grip, the
   blade and the elbow as three unrelated curves, so the wrist takes whatever angle is left over, which reads
   as a stiff arm. The attempt built on it (a joint-posed arm) was closed for how it looked; the finding was
