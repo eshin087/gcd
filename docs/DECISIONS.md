@@ -9347,7 +9347,8 @@ camera is the owner's call among the glove switches.
     which is the picture the owner asked to end. The catalogue check now plays each situation in the open (the pair
     is put back at the middle when the boss stands within 4 m of his bound). OPEN, not repaired here: a hero on the
     rim past a boss's floor is out of reach of that boss's trimmed blows. Each level's hero bound against its
-    boss's is the thing to measure next (the empty-air pass meets the same hero: its `edge` bot).
+    boss's is the thing to measure next (the empty-air pass meets the same hero: its `edge` bot). After #240 merged the
+    same rim broke the False Saint's `links` check (hero up to 3 m beyond his 13.8 m floor); it too now plays at the middle.
   - **Rejected:** putting the dash stops back to 0.8 m to keep Shen Hui's 3.7 s ceiling (the point runs through the
     hero again); leaving the suites on `0` (the shipped rules untested); a nearer `flit` for Paper Rain's trimmed
     blows (tried on a first, wrong reading of `foeBlock`: it changed nothing, the bound held him).
