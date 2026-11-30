@@ -78,6 +78,7 @@ class RigidBones {
     this.batches = []; // their batches, flat: { mesh, root, slots, sources }
     /** True when the last sync found a visible actor that casts shadows (pipeline.render). */
     this.casting = false;
+    this._dirty = true;
     this._warned = false;
   }
 
@@ -116,6 +117,7 @@ class RigidBones {
   _release(slot) {
     this.data.fill(0, slot * 16, slot * 16 + 16);
     this.free.push(slot);
+    this._dirty = true;
   }
 
   /**
@@ -125,7 +127,7 @@ class RigidBones {
    */
   sync() {
     const d = this.data, S = this.sets;
-    let casting = false, wrote = false;
+    let casting = false, anyMoved = false;
     for (let s = 0; s < S.length; s++) {
       const set = S[s], root = set.root, B = set._batches;
       if (root.visible === false) continue; // three skips the whole actor
@@ -178,10 +180,13 @@ class RigidBones {
         shadow.layers.mask = cast ? RIGID_CASTER_BIT : 0;
         if (cast) casting = true;
       }
-      wrote = true;
+      if (moved) anyMoved = true;
     }
     this.casting = casting;
-    if (wrote) this.texture.needsUpdate = true;
+    if (anyMoved || this._dirty) {
+      this.texture.needsUpdate = true;
+      this._dirty = false;
+    }
   }
 }
 
@@ -452,6 +457,7 @@ class RigidBatchSet {
       m.layers = hidden;
     }
     this.registry.sets.push(this);
+    this.registry._dirty = true;
   }
 
   /**

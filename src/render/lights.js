@@ -22,6 +22,7 @@ export class LightPool {
   constructor(U) {
     this.U = U;
     this.lights = [];
+    this._live = [];
     this.t = 0;
     /** the low lights eligible this frame (reused) */
     this._lows = [];
@@ -56,9 +57,13 @@ export class LightPool {
 
   update(dt, focus) {
     this.t += dt;
-    const live = [];
+    const prev = this.lights;
+    const live = this._live;
+    live.length = 0;
     let lowN = 0;
-    for (const l of this.lights) {
+    const fx = focus.x, fz = focus.z;
+    for (let j = 0; j < prev.length; j++) {
+      const l = prev[j];
       l.age += dt;
       if (l.age >= l.life) {
         l.dead = true;
@@ -74,7 +79,8 @@ export class LightPool {
         k *= 1 - l.flicker * (0.5 + 0.5 * n) * 0.6;
       }
       l.current = l.intensity * k;
-      const d = Math.hypot(l.x - focus.x, l.z - focus.z);
+      const dx = l.x - fx, dz = l.z - fz;
+      const d = Math.sqrt(dx * dx + dz * dz);
       l.score = (l.current * l.radius) / (1 + Math.max(0, d - l.radius) * 0.5);
       if (l.low) {
         lowN++;
@@ -85,6 +91,8 @@ export class LightPool {
       live.push(l);
     }
     this.lights = live;
+    this._live = prev;
+    prev.length = 0;
     live.sort((a, b) => b.score - a.score);
     const { uPLPos, uPLCol, uPLRad } = this.U;
     if (lowN === 0) {

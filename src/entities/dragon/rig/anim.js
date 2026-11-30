@@ -600,6 +600,34 @@ export class Rig {
   _wp(obj, out) {
     return out.setFromMatrixPosition(obj.matrixWorld);
   }
+  /** Refresh one bone's matrixWorld from its already-current parent (avoids walking ~200 child meshes). */
+  _upd(o) {
+    if (!o) return;
+    o.updateMatrix();
+    if (o.parent) o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix);
+    else o.matrixWorld.copy(o.matrix);
+  }
+  /** Refresh only the torso/limb-root anchor bones read before IK solves (12 nodes instead of ~220). */
+  _updateAnchors() {
+    const m = this.m;
+    m.root.updateWorldMatrix(true, false);
+    this._upd(m.hips);
+    this._upd(m.chest);
+    this._upd(m.neckBase);
+    this._upd(m.tailBase);
+    for (let k = 0; k < 2; k++) {
+      this._upd(m.legs[k].hip);
+      this._upd(m.arms[k].shoulder);
+      this._upd(m.wings[k].root);
+      this._upd(m.wings[k].hipAttach);
+    }
+  }
+  /** Refresh only the neck-to-head chain (for intermediate catch-up steps where full mesh matrices are not drawn). */
+  _updateHeadChain() {
+    const m = this.m;
+    for (let i = 0; i < m.neck.length; i++) this._upd(m.neck[i]);
+    m.head.updateMatrixWorld(true);
+  }
 
   /** Root-frame point (x, y, z) -> world, using only root position + yaw. */
   _rootToWorld(out, x, y, z) {
@@ -634,7 +662,7 @@ export class Rig {
     return p;
   }
 
-  update(dt, pose) {
+  update(dt, pose, visual = true) {
     const s = this.s, m = this.m, pt = this.pt;
     const snap = this.needsSnap;
     this.needsSnap = false;
@@ -778,7 +806,7 @@ export class Rig {
     m.hips.position.set(0, A.hipY - lower + bob + s.alt / S, A.hipZ);
     m.hips.rotation.set(s.pitch + s.sleep * 0.08, s.twist * 0.3 + 0.025 * turnSway, s.roll + s.gaitRoll + s.dead * 0.75 + 0.02 * sway);
     m.chest.rotation.set(-br * 0.02 + s.stagger * 0.12 + s.frontDip * 0.022, s.twist * 0.7 + 0.035 * Math.sin(t * 0.43 - 0.2) * iw, -0.012 * sway);
-    m.root.updateMatrixWorld(true);
+    this._updateAnchors();
 
     const qHips = this._wq(m.hips, this._qHips);
     const qChest = this._wq(m.chest, this._qChest);
@@ -802,7 +830,8 @@ export class Rig {
     this._updateLegs(dt, pose, snap, lying, fwd, up, left, fwdFlat);
     this._updateWings(dt, lying, qChest, fwdFlat, up, snap);
 
-    m.root.updateMatrixWorld(true);
+    if (visual) m.root.updateMatrixWorld(true);
+    else this._updateHeadChain();
     this._wp(m.mouth, pt.mouth);
     this._wp(m.eyes[0], pt.eyes[0]);
     this._wp(m.eyes[1], pt.eyes[1]);
@@ -813,21 +842,26 @@ export class Rig {
     pt.snout.copy(pt.head).addScaledVector(pt.headFwd, 1.05 * S);
     const qJaw = this._wq(m.jaw, this._q[1]);
     this._wp(m.jaw, pt.jawTip).addScaledVector(this._v[0].set(0, 0, 1).applyQuaternion(qJaw), 1.15 * S);
-    if (this.whiskers.length) this._updateWhiskers(dt, snap);
-
-    // membranes (local to the root)
-    this._rootInv.copy(m.root.matrixWorld).invert();
-    for (let k = 0; k < 2; k++) {
-      const w = m.wings[k], wp = pt.wings[k];
-      this._wp(w.hipAttach, wp.attachH);
-      const mp = this._memPts;
-      mp.wrist = wp.wrist;
-      mp.elbow = wp.elbow;
-      mp.root = wp.root;
-      mp.hip = wp.attachH;
-      mp.tips = wp.tips;
-      mp.knuckles = wp.knuckles;
-      w.membrane.update(mp, this._rootInv);
+    if (visual) {
+      const wdt = this._visDt > 0 ? Math.min(0.1, dt + this._visDt) : dt;
+      this._visDt = 0;
+      if (this.whiskers.length) this._updateWhiskers(wdt, snap);
+      // membranes (local to the root): purely visual, skip on intermediate catch-up steps
+      this._rootInv.copy(m.root.matrixWorld).invert();
+      for (let k = 0; k < 2; k++) {
+        const w = m.wings[k], wp = pt.wings[k];
+        this._wp(w.hipAttach, wp.attachH);
+        const mp = this._memPts;
+        mp.wrist = wp.wrist;
+        mp.elbow = wp.elbow;
+        mp.root = wp.root;
+        mp.hip = wp.attachH;
+        mp.tips = wp.tips;
+        mp.knuckles = wp.knuckles;
+        w.membrane.update(mp, this._rootInv);
+      }
+    } else {
+      this._visDt = (this._visDt || 0) + dt;
     }
   }
 
@@ -1420,7 +1454,7 @@ export class Rig {
       sc.z = snap ? tz : damp(sc.z, tz, 9, dt);
       sc.y = -0.12 * Math.abs(sc.z) / 0.32;
       arm.shoulder.position.set(side * A.shoulder[0], A.shoulder[1] + sc.y, A.shoulder[2] + sc.z);
-      arm.shoulder.updateMatrixWorld(true);
+      this._upd(arm.shoulder);
     }
 
     // reach of every planted contact (fraction of what the leg can span horizontally at its height):

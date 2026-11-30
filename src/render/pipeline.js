@@ -197,7 +197,11 @@ export class Pipeline {
     this.zoomLadder = [];
     this.zoomStep = 0;
     this._zoomHs = [];
+    // Persistent atlas caches across setSize() calls: stepping DPR up/down mid-fight (AUTO quality)
+    // reuses already-rasterized & GPU-uploaded glyph atlases instead of stalling (ADR-317).
+    this._wyrmAtlasCache = new Map();
     this._gridCache = new Map();
+    this._heroAtlasCache = new Map();
     // the hero's own, finer grid: a 3x3 micro-font in square 4x4 cells (x2 from 2160 px tall): the
     // reference's dot matrix, and ~28 rows of it down his figure at the game camera
     this.heroCell = new THREE.Vector2(4, 4);
@@ -2040,6 +2044,8 @@ export class Pipeline {
     if (!(x1 > x0 && y1 > y0)) return false; // he is off screen
     if (!this._seenProbe(root, cx, ps.z)) return false; // nothing stands in front of him
     const seen = this.seenRT, sceneRT = this.sceneRT, prevClear = r.autoClear;
+    // Lazy allocation/resize: seenRT stays 1x1 (0 MB VRAM) until the hero is actually occluded (ADR-317)
+    if (seen.width !== W || seen.height !== H) seen.setSize(W, H);
     seen.scissor.set(x0, y0, x1 - x0, y1 - y0);
     sceneRT.scissor.set(x0, y0, x1 - x0, y1 - y0);
     try {
@@ -2159,16 +2165,19 @@ export class Pipeline {
     r.setSize(cssW, cssH, false);
     const W = Math.max(1, Math.floor(cssW * dpr));
     const H = Math.max(1, Math.floor(cssH * dpr));
+    const dimChanged = W !== this.width || H !== this.height;
     this.width = W;
     this.height = H;
-    this.sceneRT.setSize(W, H);
-    this.seenRT.setSize(W, H);
-    this.compRT.setSize(W, H);
-    this.brightRT.setSize(Math.max(1, W >> 1), Math.max(1, H >> 1));
-    this.blur[0].setSize(Math.max(1, W >> 2), Math.max(1, H >> 2));
-    this.blur[1].setSize(Math.max(1, W >> 2), Math.max(1, H >> 2));
-    this.blur[2].setSize(Math.max(1, W >> 3), Math.max(1, H >> 3));
-    this.blur[3].setSize(Math.max(1, W >> 3), Math.max(1, H >> 3));
+    if (dimChanged) {
+      this.sceneRT.setSize(W, H);
+      // seenRT is resized lazily in _renderSeen() on first occlusion hit (saves ~25-36 MB + DPR-step stall)
+      this.compRT.setSize(W, H);
+      this.brightRT.setSize(Math.max(1, W >> 1), Math.max(1, H >> 1));
+      this.blur[0].setSize(Math.max(1, W >> 2), Math.max(1, H >> 2));
+      this.blur[1].setSize(Math.max(1, W >> 2), Math.max(1, H >> 2));
+      this.blur[2].setSize(Math.max(1, W >> 3), Math.max(1, H >> 3));
+      this.blur[3].setSize(Math.max(1, W >> 3), Math.max(1, H >> 3));
+    }
     this.U.uResolution.value.set(W, H);
     this.asciiMat.uniforms.uRes.value.set(W, H);
     this.finalMat.uniforms.uAspect.value = W / H;
@@ -2182,44 +2191,71 @@ export class Pipeline {
     // least: the grid's canvas letters stop reading below it). Option a builds the first step only.
     const ladder = this.zoomArt === 'a' ? wyrmArtLadder(H).slice(0, 1) : wyrmArtLadder(H);
     const key = ladder.map((f) => `${f.font}x${f.s}`).join(',') + `|${cellW}x${cellH}`;
-    if (key !== this._ladderKey) {
-      for (const f of this.zoomLadder) f.atlas?.texture.dispose();
-      for (const g of this._gridCache.values()) g.texture.dispose();
-      this._gridCache.clear();
+    const ladderChanged = key !== this._ladderKey;
+    if (ladderChanged) {
       this.grid = null;
       this.art = null;
       this._ladderKey = key;
       const ch0 = ladder[0].cell[1];
+      const freshTextures = [];
       this.zoomLadder = ladder.map((f, i) => {
         const gh = i === 0 ? cellH : Math.max(9, Math.min(cellH, Math.round((cellH * f.cell[1]) / ch0)));
         const gw = i === 0 ? cellW : Math.max(5, Math.round(gh * 0.6));
         const gk = `${gw}x${gh}`;
-        if (!this._gridCache.has(gk)) this._gridCache.set(gk, createGridAtlas(gw, gh));
-        return { key: `${f.font}x${f.s}`, cell: f.cell, atlas: createWyrmArtAtlas(f.font, f.s), gridCell: [gw, gh], grid: this._gridCache.get(gk) };
+        let grid = this._gridCache.get(gk);
+        if (!grid) {
+          grid = createGridAtlas(gw, gh);
+          this._gridCache.set(gk, grid);
+          freshTextures.push(grid.texture);
+        }
+        const wk = `${f.font}x${f.s}`;
+        let atlas = this._wyrmAtlasCache.get(wk);
+        if (!atlas) {
+          atlas = createWyrmArtAtlas(f.font, f.s);
+          this._wyrmAtlasCache.set(wk, atlas);
+          freshTextures.push(atlas.texture);
+        }
+        return { key: wk, cell: f.cell, atlas, gridCell: [gw, gh], grid };
       });
       this._zoomHs = this.zoomLadder.map((f) => f.cell[1]);
       this.zoomStep = 0;
-      // upload every step's atlases now: the first frame drawn after a step must not upload one
-      for (const f of this.zoomLadder) {
-        this.renderer.initTexture?.(f.atlas.texture);
-        this.renderer.initTexture?.(f.grid.texture);
-      }
+      // upload only newly built atlases: cached DPR/ladder steps avoid synchronous mid-fight uploads
+      for (const tex of freshTextures) this.renderer.initTexture?.(tex);
+      // keep atlas caches bounded if a desktop window is resized across many arbitrary sizes
+      this._pruneAtlasCache(this._gridCache, 24, this.zoomLadder, 'grid');
+      this._pruneAtlasCache(this._wyrmAtlasCache, 24, this.zoomLadder, 'atlas');
     }
     const fin = this.zoomLadder[this.zoomLadder.length - 1].cell;
     this._minCell = (this._minCell ??= new THREE.Vector2()).set(fin[0], fin[1]);
-    this._applyZoomStep(Math.min(this.zoomStep, this.zoomLadder.length - 1), true);
+    this._applyZoomStep(Math.min(this.zoomStep, this.zoomLadder.length - 1), dimChanged || ladderChanged || !this.fire?._W);
     const hs = Math.max(1, Math.floor(H / 1080));
     const [heroW, heroH] = pixelArtCell(hs);
     if (!this.heroArt || heroW !== this.heroCell.x || heroH !== this.heroCell.y) {
-      this.heroArt?.texture.dispose();
+      let ha = this._heroAtlasCache.get(hs);
+      if (!ha) {
+        ha = createPixelArtAtlas(hs);
+        this._heroAtlasCache.set(hs, ha);
+        this.renderer.initTexture?.(ha.texture);
+      }
       this.heroCell.set(heroW, heroH);
-      this.heroArt = createPixelArtAtlas(hs);
-      this.asciiMat.uniforms.tHeroArt.value = this.heroArt.texture;
-      this.asciiMat.uniforms.uHeroCount.value = this.heroArt.count;
-      this.asciiMat.uniforms.uHeroCols.value = this.heroArt.cols;
+      this.heroArt = ha;
+      this.asciiMat.uniforms.tHeroArt.value = ha.texture;
+      this.asciiMat.uniforms.uHeroCount.value = ha.count;
+      this.asciiMat.uniforms.uHeroCols.value = ha.cols;
     }
     this.asciiMat.uniforms.uHeroPx.value.x = hs; // the ink lines are one font pixel wide
     this._heroPx = hs; // (_updateBossLetters gives it back when a boss's letters stop following his size)
+  }
+
+  _pruneAtlasCache(cache, max, ladder, field) {
+    if (cache.size <= max) return;
+    const live = new Set(ladder.map((f) => f[field]));
+    for (const [k, v] of cache) {
+      if (cache.size <= max) break;
+      if (live.has(v)) continue;
+      v.texture?.dispose?.();
+      cache.delete(k);
+    }
   }
 
   /** Resize the moon shadow map to `size` × `size` texels (quality presets; main.js applyQuality). */

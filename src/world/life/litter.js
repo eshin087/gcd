@@ -286,7 +286,9 @@ export class Litter {
 
   /** Is (x, z) inside something that stands (a stone, a trunk, a pillar)? */
   _inside(x, z) {
-    const C = this.life.world?.colliders?.circles;
+    const col = this.life.world?.colliders;
+    if (col?.contains) return col.contains(x, z, 0.9);
+    const C = col?.circles;
     if (!C) return false;
     for (let i = 0; i < C.length; i++) {
       const c = C[i];
@@ -676,18 +678,22 @@ export class Litter {
     if (this._acc > 1) this._acc = 0;
 
     // the letters
-    const H = L.hero, kick = LITTER.kick, kicking = H.speed >= kick.speed;
+    const H = L.hero, kick = LITTER.kick, kicking = H.speed >= kick.speed, kickR2 = kick.r * kick.r;
     const hx = H.speed > 1e-3 ? H.vx / H.speed : 0, hz = H.speed > 1e-3 ? H.vz / H.speed : 0;
     const every = LITTER.liftEvery, slot = this._frame % every;
     const band = Math.max(LITTER.band, moved * 2);
     const amp = L.k;
     const wind = L.wind;
     const w = this._w;
+    const kinds = this.kinds;
+    for (let ki = 0; ki < kinds.length; ki++) kinds[ki]._e = 1 - Math.exp(-dt / kinds[ki].K.tau);
+    const lieLerp = Math.min(1, dt * 1.5), airLerp = Math.min(1, dt * 2);
+    const shelter = T.shelter ?? 0, kb = T.kerb;
+    const leaves = this.leaves;
     let lying = 0;
-    for (let i = 0; i < this.leaves.length; i++) {
-      const f = this.leaves[i];
+    for (let i = 0, len = leaves.length; i < len; i++) {
+      const f = leaves[i];
       if (f.s === FREE) continue;
-      const K = this.kinds[f.k].K;
       // fading (in or out)
       if (f.fa !== 0) {
         f.a += f.fa * dt;
@@ -699,6 +705,8 @@ export class Litter {
           continue;
         }
       }
+      if (f.s === FADE) continue;
+      const kd = kinds[f.k], K = kd.K;
       if (f.s === LYING) {
         lying++;
         f.age += dt;
@@ -709,7 +717,7 @@ export class Litter {
           else if (f.x > B.x1) x1 = B.x0 + band;
           if (f.z < B.z0) z0 = B.z1 - band;
           else if (f.z > B.z1) z1 = B.z0 + band;
-          if (this._place(this.kinds[f.k], x0, x1, z0, z1, 16)) {
+          if (this._place(kd, x0, x1, z0, z1, 16)) {
             const age = f.age, last = f.last;
             this._dress(f, f.k);
             this._lie(f, this._pick.x, this._pick.z);
@@ -732,8 +740,7 @@ export class Litter {
         // the hero's feet
         if (kicking) {
           const dx = f.x - H.x, dz = f.z - H.z;
-          const d2 = dx * dx + dz * dz;
-          if (d2 < kick.r * kick.r) {
+          if (dx * dx + dz * dz < kickR2) {
             const side = dx * -hz + dz * hx >= 0 ? 1 : -1; // which side of his path
             const fw = H.speed * kick.forward * L.range(0.6, 1.2) * amp;
             const as = L.range(kick.aside[0], kick.aside[1]) * side * amp;
@@ -746,9 +753,10 @@ export class Litter {
         // the air over it
         if (i % every === slot && wind?.at) {
           wind.at(f.x, f.z, w);
-          const sp = Math.hypot(w.x, w.z);
-          const thr = f.lift * (1 + (T.shelter ?? 0) * f.pile * 2);
-          if (sp > thr && Number.isFinite(sp)) {
+          const sp2 = w.x * w.x + w.z * w.z;
+          const thr = f.lift * (1 + shelter * f.pile * 2);
+          if (sp2 > thr * thr && Number.isFinite(sp2)) {
+            const sp = Math.sqrt(sp2);
             const g = Math.min(2, sp / thr);
             this._lift(f, w.x * K.carry * 0.5, K.hop * L.range(0.35, 0.9) * g, w.z * K.carry * 0.5);
             lying--;
@@ -756,10 +764,7 @@ export class Litter {
           }
         }
         // (brightness settles to its lying value)
-        f.b += (K.lie - f.b) * Math.min(1, dt * 1.5);
-        continue;
-      }
-      if (f.s === FADE) {
+        f.b += (K.lie - f.b) * lieLerp;
         continue;
       }
       // AIR
@@ -771,7 +776,7 @@ export class Litter {
       const tx = wx * K.carry + Math.cos(f.sa) * sw;
       const tz = wz * K.carry + Math.sin(f.sa) * sw;
       const ty = -f.fall * (1 + 0.4 * Math.cos(2 * f.ph));
-      const e = 1 - Math.exp(-dt / K.tau);
+      const e = kd._e;
       f.vx += (tx - f.vx) * e;
       f.vz += (tz - f.vz) * e;
       f.vy += (ty - f.vy) * e;
@@ -781,7 +786,7 @@ export class Litter {
       f.y += f.vy * dt;
       f.z += f.vz * dt;
       f.rot += f.sp * dt;
-      f.b += (1 - f.b) * Math.min(1, dt * 2);
+      f.b += (1 - f.b) * airLerp;
       // gone out of the window in the air: let it go (out of view)
       const mg = 3;
       if (f.x < B.x0 - mg || f.x > B.x1 + mg || f.z < B.z0 - mg || f.z > B.z1 + mg || !(f.y > -5 && f.y < 40)) {
@@ -791,7 +796,6 @@ export class Litter {
       }
       if (f.y > 1.5) continue;
       // the ring's kerb stops what tumbles out across it (it piles there)
-      const kb = T.kerb;
       if (kb && f.y < f.gy + 0.6) {
         let hit = false;
         if (Math.abs(px) < kb && Math.abs(f.x) >= kb && Math.abs(f.z) < kb + 0.3) { f.x = Math.sign(f.x) * (kb - 0.05); hit = true; }
@@ -808,9 +812,11 @@ export class Litter {
       f.gy = gy;
       if (f.y > gy) continue;
       // down: it lies, unless the air is still fast enough to skip it on (a tumble)
-      const sp = Math.hypot(wx, wz);
       const thr = f.lift;
-      if (sp > thr * 0.85 && f.vy < 0) {
+      const thr85 = thr * 0.85;
+      const sp2 = wx * wx + wz * wz;
+      if (f.vy < 0 && sp2 > thr85 * thr85) {
+        const sp = Math.sqrt(sp2);
         f.y = gy + 0.01;
         f.vy = K.hop * L.range(0.2, 0.6) * Math.min(1.5, sp / thr);
         f.vx *= 0.7;
@@ -887,17 +893,23 @@ export class Litter {
     const P = pool?.iPos.array, D = pool?.iData.array, C = pool?.iColor.array;
     const max = pool ? pool.max : 0;
     const H = this.life.hero, hc = LITTER.heroClear;
+    const hx = H.x, hz = H.z, hc0 = hc[0], hc1 = hc[1], hc1sq = hc1 * hc1;
     let n = 0;
-    if (this.leaves && this.count > 0) {
-      for (const f of this.leaves) {
+    const leaves = this.leaves, liveCount = this.count;
+    if (leaves && liveCount > 0) {
+      const kinds = this.kinds;
+      let seen = 0;
+      for (let i = 0, len = leaves.length; i < len && seen < liveCount; i++) {
+        const f = leaves[i];
         if (f.s === FREE) continue;
-        const kd = this.kinds[f.k], K = kd.K;
+        seen++;
+        const kd = kinds[f.k], K = kd.K;
         let a = K.alpha * f.a;
         if (f.s !== AIR) {
           // not drawn over the hero's feet
-          const dx = f.x - H.x, dz = f.z - H.z;
+          const dx = f.x - hx, dz = f.z - hz;
           const d2 = dx * dx + dz * dz;
-          if (d2 < hc[1] * hc[1]) a *= smooth(hc[0], hc[1], Math.sqrt(d2));
+          if (d2 < hc1sq) a *= smooth(hc0, hc1, Math.sqrt(d2));
         }
         if (!(a > 0.002)) continue;
         const leafy = look !== '0' && kd.shape >= 0;
@@ -911,19 +923,20 @@ export class Litter {
         if (!pool || n >= max) continue;
         const b = f.b;
         const rot = f.s === AIR && K.spin > 0 ? f.rot + 0.6 * Math.sin(f.ph) : f.rot;
-        P[n * 3] = f.x; P[n * 3 + 1] = f.y; P[n * 3 + 2] = f.z;
+        const n3 = n * 3, n4 = n * 4;
+        P[n3] = f.x; P[n3 + 1] = f.y; P[n3 + 2] = f.z;
         if (leafy && kd.shape === LEAF_SHAPES.leaf) {
           // a leaf look's blade in the air: the lens glyph along it, turning over as it falls (it shows its
           // face, then its edge), in the print's colour (the pool is unlit: `airK` of it)
           const T = LITTER.print, sz = T.airW;
           const st = ((2 * f.pl * lk) / (T.lensInk * sz)) * (0.3 + 0.7 * Math.abs(Math.cos(f.ph * 0.7))) - 1;
-          D[n * 4] = sz; D[n * 4 + 1] = this._gLens; D[n * 4 + 2] = rot; D[n * 4 + 3] = Math.max(-0.6, st);
-          C[n * 4] = f.pr * T.airK * b; C[n * 4 + 1] = f.pg * T.airK * b; C[n * 4 + 2] = f.pb * T.airK * b; C[n * 4 + 3] = a;
+          D[n4] = sz; D[n4 + 1] = this._gLens; D[n4 + 2] = rot; D[n4 + 3] = Math.max(-0.6, st);
+          C[n4] = f.pr * T.airK * b; C[n4 + 1] = f.pg * T.airK * b; C[n4 + 2] = f.pb * T.airK * b; C[n4 + 3] = a;
           n++;
           continue;
         }
-        D[n * 4] = f.size; D[n * 4 + 1] = leafy ? f.ga : f.g; D[n * 4 + 2] = rot; D[n * 4 + 3] = 0;
-        C[n * 4] = f.cr * b; C[n * 4 + 1] = f.cg * b; C[n * 4 + 2] = f.cb * b; C[n * 4 + 3] = a;
+        D[n4] = f.size; D[n4 + 1] = leafy ? f.ga : f.g; D[n4 + 2] = rot; D[n4 + 3] = 0;
+        C[n4] = f.cr * b; C[n4 + 1] = f.cg * b; C[n4 + 2] = f.cb * b; C[n4 + 3] = a;
         n++;
       }
     }

@@ -51,7 +51,7 @@ export function runFrame(realDt, simulate, afterFirst, out = { n: 1, dt: 0 }, on
     out.dt = Number.isFinite(realDt) && realDt > 0 ? realDt : 0;
   } else simSteps(realDt, out);
   for (let i = 0; i < out.n; i++) {
-    simulate(out.dt);
+    simulate(out.dt, i, out.n);
     if (i === 0) afterFirst?.();
     if (world && ((i + 1) % STEP.world === 0 || i === out.n - 1)) world();
   }
