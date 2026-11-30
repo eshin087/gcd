@@ -1591,6 +1591,28 @@ meshes (`rig.slots.weapon`) into the hilt by it and hides them at 1, restoring t
 added to the rig; the hit test is the swept joint). `swordMystic.js` reads `anim.stow`: the flame envelopes the
 steel still there and bursts along the part that goes or comes (`SPELL.stow`); player.js skips the blade halo and
 the gem's glow while it is > 0.5 (the gem's timer runs on: it draws on `anim.noise`).
+**The antics and the fairy's ways** (ADR-322, `antics.js`, `presence.js`; `?antics=`, `?fairy=`, each `'0'` with no
+`location`). `antics.js` `ANTICS_LIST` (`toss`, `kata`, `shoulder`, `stretch`, `glance`, `perch`, `palm`, `shoo`; each
+`{ name, dur, fn(p, P, A, u, e), trick?, blade?, fairy?, toss? }`, written with `idles.js`'s exported helpers) joins the
+at-ease pool after the mode's own list (anim.js `easeList()`, cached by `anticsKey()` + the mode; a change of either
+cuts the action under way). `pickEase` skips one marked `fairy` while `anim.fairyOn` is false. [contract]
+`anim.antic = { kind, u, w }` (`kind` `'blade' | 'palm' | 'buzz'` while a `fairy` antic plays, `''` otherwise; written
+by `_idleLife`) is read by `presence.js`'s fairy (`Presence._call`): it flies onto the sword's point, the free palm, or
+round his face at the action's `u`. [contract] `anim.fairyOn` / `anim.fairyAt = { x, y, z, on }` (`_fairySeen`, at the
+top of `_idleLife`): whether `player.presence.wp.on`, and its place from his head in his body's axes (last frame's);
+the antics turn his head to it. [contract] `anim.toss = { w, eff, live, x, y, z, ang, piv }`: the toss's flight
+(`tossFlight`, uncut only), applied by `HeroAnimator._tossSword` in `apply` BEFORE `_stowSword` (the hero only): the
+sword joint lifted and turned round his body's forward axis about `piv` m up the blade; cut (`live` false) the sword is
+recalled over `ANTICS.toss.back` s (0.1: inside the quickest light's 0.09 s windup, before its active frames read the
+swept joint): drawn into its hilt where it is through `anim.stow` (so `swordMystic.js` answers with its flame), then
+grown back out of the hand. The fairy's own ways (`FAIRY_WAYS`: `loops`, `perch`, `explore`, `burst`, `startle`) run in
+`Presence._mind` (its `fm` state, `FAIRY_TUNING`), moving the wisp's spring target and stiffness (stepped so a stiff
+spring never throws it); the calls and every way home are glides (`_glide`: smootherstep legs whose length keeps the
+peak under `FAIRY_TUNING.call.vmax`); the bursts spawn the presence's own letters (`.,'*`), no new glyph, no Math.random.
+`?fairyHide=1` (`setFairyHide`, off by default) hides its letters behind his body (`Presence._seen`: the letter projected
+inside his projected body column `FAIRY_TUNING.body` and farther from the camera; the LetterBatch's soft depth test does
+not see his printed figure). Defaults in a page: `ANTICS_DEFAULT` `toss,shoulder,glance,perch`, `FAIRY_DEFAULT`
+`loops,perch,explore,startle`.
 **Idle** (`guard`, ADR-041; ADR-040 put the blade out to his side, where the game camera sees it):
 weight on the left leg, the right foot a shoulder's width out and forward with the knee soft, the
 upper arm hanging by the ribs with the elbow a little back, the grip beside the right hip and

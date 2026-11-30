@@ -96,7 +96,7 @@ function set3(p, i, x, y, z) {
   p[i + 1] = y;
   p[i + 2] = z;
 }
-function to3(p, i, x, y, z, t) {
+export function to3(p, i, x, y, z, t) {
   if (!(t > 0)) return;
   p[i] += (x - p[i]) * t;
   p[i + 1] += (y - p[i + 1]) * t;
@@ -110,13 +110,13 @@ export function actStart() {
   ACT.ok = false;
 }
 /** Turn the blade toward the unit vector at azimuth az (0 ahead, + his left) and elevation el (degrees) by t. */
-function aimTo(p, i, az, el, t) {
+export function aimTo(p, i, az, el, t) {
   if (!(t > 0)) return;
   const a = az * DEG, e = el * DEG, c = Math.cos(e);
   dirLerp(p, i, p[i], p[i + 1], p[i + 2], c * Math.sin(a), Math.sin(e), c * Math.cos(a), Math.min(1, t), ACT);
 }
 /** p[i..i+2] = the unit vector at az / el (degrees), times `len`. */
-function dir(p, i, az, el, len = 1) {
+export function dir(p, i, az, el, len = 1) {
   const a = az * DEG, e = el * DEG, c = Math.cos(e);
   p[i] = c * Math.sin(a) * len;
   p[i + 1] = Math.sin(e) * len;
@@ -124,12 +124,12 @@ function dir(p, i, az, el, len = 1) {
 }
 /** A free-hand offset (x, y, z, as the chest stands at ease) turned by the chest's yaw (the hand
  *  belongs to the body, which turns with it), toward by t. */
-function freeTo(p, i, x, y, z, yaw, t) {
+export function freeTo(p, i, x, y, z, yaw, t) {
   const c = Math.cos(yaw), s = Math.sin(yaw);
   to3(p, i, x * c + z * s, y, -x * s + z * c, t);
 }
 /** The flat's normal p[swF] about the blade p[swD], at angle a from its upward-facing side, toward by w. */
-function flatAt(p, P, a, w) {
+export function flatAt(p, P, a, w) {
   if (!(w > 0)) return;
   let bx = p[P.swD], by = p[P.swD + 1], bz = p[P.swD + 2];
   const bl = Math.hypot(bx, by, bz) || 1;
@@ -155,7 +155,7 @@ function flatAt(p, P, a, w) {
 }
 const sn = (t, per, ph = 0) => Math.sin((t * TAU) / per + ph);
 /** A 0..1 bump between a and d, up over a..b, held, down over c..d. */
-const bump = (u, a, b, c, d) => smoothstep(a, b, u) * (1 - smoothstep(c, d, u));
+export const bump = (u, a, b, c, d) => smoothstep(a, b, u) * (1 - smoothstep(c, d, u));
 
 // ---------------------------------------------------------------- the free hand's shapes
 /** The free hand hanging loose: fingers down, the palm toward the thigh (body axes, length = weight). */
@@ -401,7 +401,7 @@ function unitAzEl(az, el, o) {
  *  (stances.js atEase: the blade on the forearm's line) or the reference's stand (refStance.js REF_STAND:
  *  the wrist cocked, the blade forward). FIGHT_AIM / FIGHT_FLAT: the fight's blade [az, el] and its flat's
  *  angle from the blade's up side (idles.js flatAt), which the fight's habits move about. */
-const EASE_ELBOW = [0, 0, 0], EASE_AIM = [0, 0], EASE_BLADE = [0, 0], FIGHT_AIM = [0, 0], FIGHT_FLAT = [0];
+export const EASE_ELBOW = [0, 0, 0], EASE_AIM = [0, 0], EASE_BLADE = [0, 0], FIGHT_AIM = [0, 0], FIGHT_FLAT = [0];
 const ARM_NEW = { el: [-0.044, -0.257, -0.047], aim: [-56, -55], blade: [-56, -55], fight: [-9, 13], flat: 0.25 };
 /** The two-bone arm's elbow for a hand target h and pole p (offsets from the shoulder, body axes): where the
  *  animator's own solve puts it (anim.js _arm, inside the arm's reach). */
@@ -441,7 +441,7 @@ function refArm() {
 // REF_STAND.leadP; the stand's own elbow stands out off the ribs, and fading into a raise from that side the
 // sword wrist turned past 60°, ADR-207). Off with ADR-186's (the stand's own is theirs)
 const LEAD = { on: false, p: [0, 0, 0] };
-function leadArm(p, P, e) {
+export function leadArm(p, P, e) {
   if (LEAD.on && e > 0) to3(p, P.rP, LEAD.p[0], LEAD.p[1], LEAD.p[2], Math.min(1, e));
 }
 /** idles.js / anim.js: the standing arm of the mode drawn now (called by setIdles and at load). */
@@ -463,7 +463,7 @@ syncStandArm();
 export const standArm = () => ({ elbow: EASE_ELBOW.slice(), aim: EASE_AIM.slice(), blade: EASE_BLADE.slice(), fight: FIGHT_AIM.slice() });
 /** Toward by t: the elbow at (ex, ey, ez) (an offset from the sword shoulder, body axes), the forearm aimed
  *  at az / el (degrees), the hand a forearm's length on along it, the elbow bending toward where it is. */
-function armAlong(p, P, ex, ey, ez, az, el, t) {
+export function armAlong(p, P, ex, ey, ez, az, el, t) {
   if (!(t > 0)) return;
   unitAzEl(az, el, _ax);
   const hx = ex + _ax[0] * FORE, hy = ey + _ax[1] * FORE, hz = ez + _ax[2] * FORE;
@@ -986,7 +986,7 @@ export function pickEase(F, list, A) {
     return -1;
   }
   let n = 0;
-  const ok = (i) => !!list[i].trick === wantTrick && i !== F.last && (low || !list[i].blade);
+  const ok = (i) => !!list[i].trick === wantTrick && i !== F.last && (low || !list[i].blade) && (!list[i].fairy || !!A.fairyOn);
   for (let i = 0; i < list.length; i++) if (ok(i)) n++;
   let r = Math.floor(noise() * n);
   for (let i = 0; i < list.length; i++) {

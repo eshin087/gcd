@@ -16,6 +16,76 @@
 // while it is off or the look does not ask for it; no allocation a frame.
 import { LetterBatch } from '../../world/life/letterBatch.js';
 import { HERO_LOOKS } from './gear/looks.js';
+import { DIM } from './heroDims.js';
+
+// THE FAIRY'S WAYS (2026-11-29; the owner: "make gcd have way more dynamic cool fun idle poses and actions, same with
+// the fairy. have it done fun cute cool cool stuff"; asked, they ticked every one offered). `?fairy=0` none (the
+// circle as before), `all`, or a comma list of:
+//   loops    now and then a loop-the-loop, a figure-eight on its way round, or a dart away and back
+//   perch    standing still a while, he gets a visitor: it lands on his left shoulder or the top of his head and sits
+//            there twinkling slowly, and flies off when he moves, strikes or it has sat long enough
+//   explore  it wanders off a few metres to look at the grass, hovers there turning, and comes back
+//   burst    a little burst of its sparkle letters when it lands, takes off, ends a loop or is startled
+//   startle  when he strikes or is hit it zips away behind his back and hides there, then comes back
+// The hero's antics that call it (antics.js perch, palm, shoo: `anim.antic`) always take it where they say: onto the
+// blade's point, onto his palm, buzzing round his face. No `location` (the headless suites): none.
+export const FAIRY_WAYS = Object.freeze(['loops', 'perch', 'explore', 'burst', 'startle']);
+export const FAIRY_IDS = Object.freeze(['0', 'all', ...FAIRY_WAYS]);
+function fairyParse(v) {
+  if (v == null) return [];
+  const s = String(v).trim();
+  if (s === '' || s === '0' || s === 'off') return [];
+  if (s === 'all' || s === '1' || s === 'on') return FAIRY_WAYS.slice();
+  const want = s.split(',').map((x) => x.trim());
+  return FAIRY_WAYS.filter((n) => want.includes(n));
+}
+// (the owner's picks, 2026-11-29: every way but the bursts (`burst`, shown on film: turned down))
+export const FAIRY_DEFAULT = 'loops,perch,explore,startle';
+// (`hide`: hidden behind his body, `?fairyHide=1`; built when the owner asked, then left out of the defaults on
+// 2026-11-30: drawn over him as before)
+const FAIRY = { on: [], hide: false };
+try {
+  FAIRY.on = fairyParse(typeof location !== 'undefined' ? new URLSearchParams(location.search).get('fairy') ?? FAIRY_DEFAULT : '0');
+  FAIRY.hide = typeof location !== 'undefined' && new URLSearchParams(location.search).get('fairyHide') === '1';
+} catch {
+  FAIRY.on = [];
+}
+/** The fairy's ways on now (a list). */
+export const fairyWays = () => FAIRY.on;
+/** Lab / tests: '0', 'all', a way or a comma list. Returns the ways now on, joined ('' none). */
+export function setFairy(v) {
+  FAIRY.on = fairyParse(v);
+  return FAIRY.on.join(',');
+}
+const fairyHas = (w) => FAIRY.on.includes(w);
+/** Lab / tests: the fairy hidden behind his body (true) or drawn over him (false, the default). */
+export function setFairyHide(on) {
+  FAIRY.hide = !!on;
+  return FAIRY.hide;
+}
+export const fairyHide = () => FAIRY.hide;
+/** Its numbers: the gaps between its own moves (s), each move's length (s) and size (m), the springs (rad/s) it
+ *  follows with, the perch's places (his left shoulder's top in the chest's axes, his crown in the head's: m), the
+ *  calls' places (the circle round his head [r, rad/s, up], his face, the buzz's zigzag, where it sulks), the burst. */
+export const FAIRY_TUNING = {
+  gap: [3.5, 8],
+  loop: { dur: 1.0, r: 0.3, k: 24 },
+  eight: { dur: 1.5, r: 0.32, k: 22 },
+  dart: { out: 0.3, hold: 0.4, dist: [1.6, 2.4], up: 0.35, k: 20 },
+  perch: { after: 2.5, sit: [5, 8], k: [12, 45], shoulder: [0.02, 0.09, -0.01], crown: [0, 0.27, -0.01] },
+  explore: { dist: [2.4, 3.8], y: [0.3, 0.75], hover: [1.6, 2.6], r: 0.13, k: 4.5, far: 6.5 },
+  startle: { dur: 1.0, back: 1.5, side: 0.45, up: 0.45, k: 20 },
+  // (the calls glide: in (onto the point / the palm / to his face), off (round his head), away (the shoo): s; the arc's
+  // rise (m), the circle round his head [r, rad/s, up])
+  call: { k: [13, 45], glide: [1.1, 1.0, 1.3], arc: 0.12, circle: [0.4, 2.6, 0.14], face: [0, 0.15, 0.3], zig: [0.12, 8, 0.05, 6], away: [1.0, 1.8, 0.9], vmax: 2.4, home: 0.7 },
+  burst: { n: 14, speed: [0.5, 1.2], life: [0.3, 0.6] },
+  sitTwinkle: 0.35, // (the twinkle's rate while it sits: of its own)
+  // his body as the camera sees it, for hiding the fairy behind him (_seen): m from his feet [from, to], the radius of
+  // his body and of his head (above `neck`), the soft edge, and how far before the letter the body must stand
+  body: { y: [0.05, 1.86], r: 0.24, head: 0.13, neck: 1.6, soft: 0.05, gap: 0.08 },
+};
+const STARTLE_ON = new Set(['attack', 'heavy', 'charge', 'plunge', 'flurry', 'iai', 'stagger', 'knockdown', 'guardBreak']);
+const STRIKES = new Set(['attack', 'heavy']);
 
 export const PRESENCE_IDS = Object.freeze(['look', 'off', 'sway', 'wisp', 'wisps', 'aura']);
 /** `?wispLook=old`: the wisp as the clump it was (PRESENCE.wisp). */
@@ -66,6 +136,10 @@ const WIND = { x: 0, z: 0 };
 const NONE = Object.freeze([]);
 const ONE = Object.freeze({ sway: ['sway'], wisp: ['wisp'], wisps: ['wisps'], aura: ['aura'] });
 const TAU = Math.PI * 2;
+const _q = { x: 0, y: 0, z: 0 }, _q2 = { x: 0, y: 0, z: 0 };
+const smooth01 = (v) => { const s = v < 0 ? 0 : v > 1 ? 1 : v; return s * s * (3 - 2 * s); };
+const _can = [];
+const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const _o = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 1, col: 1, color: [1, 1, 1], colorEnd: [0, 0, 0], alpha: 1, alphaEnd: 0, drag: 0.6, gravity: 0, flicker: 0 };
 
 export class Presence {
@@ -85,6 +159,13 @@ export class Presence {
     this.tail = new Float32Array(PRESENCE.wisp.tail * 3);
     this.tn = 0;
     this.wispFrames = 0; // (tests)
+    // the fairy's mind (FAIRY_WAYS): what it is doing, for how long, where it is going; its target this frame
+    this.fm = { mode: 'orbit', t: 0, dur: 0, wait: FAIRY_TUNING.gap[0], ax: 0, ay: 0, az: 0, sat: false, still: 0, lastState: '', lastAtk: null, call: '', leg: '', gt: 0, gd: 0, gx: 0, gy: 0, gz: 0, side: 1, which: 0, done: false, landed: false, off: false, away: false };
+    this.ft = { x: 0, y: 0, z: 0, k: 9 };
+    this.twp = 0;
+    this.fairyMoves = 0; // (tests: its own moves started)
+    this.bursts = 0; // (tests)
+    this.sitFrames = 0; // (tests: frames it sat on him, on the blade or on the palm)
   }
 
   /** The modes in force for this hero now (a list): none unless his look asks for a presence; `look` its own. */
@@ -260,6 +341,8 @@ export class Presence {
       w.y = ty;
       w.z = tz;
       w.vx = w.vy = w.vz = 0;
+      this.fm.mode = 'orbit';
+      this.fm.sat = false;
       for (let i = 0; i < W.tail; i++) {
         this.tail[i * 3] = tx;
         this.tail[i * 3 + 1] = ty;
@@ -267,13 +350,23 @@ export class Presence {
       }
       w.on = true;
     }
-    const k = W.k, c = 2 * 0.7 * k;
-    w.vx += (k * k * (tx - w.x) - c * w.vx) * dt;
-    w.vy += (k * k * (ty - w.y) - c * w.vy) * dt;
-    w.vz += (k * k * (tz - w.z) - c * w.vz) * dt;
-    w.x += w.vx * dt;
-    w.y += w.vy * dt;
-    w.z += w.vz * dt;
+    // the fairy's own ways and the hero's calls may send it elsewhere (this.ft: its target and its spring)
+    const FT = this.ft;
+    FT.x = tx;
+    FT.y = ty;
+    FT.z = tz;
+    FT.k = W.k;
+    if (W.flit) this._mind(dt, FT);
+    // (in steps short enough for its stiffest spring: a frame's hitch never throws it)
+    const k = FT.k, c = 2 * 0.7 * k, n = Math.min(8, Math.max(1, Math.ceil((dt * k) / 0.25))), h = dt / n;
+    for (let s = 0; s < n; s++) {
+      w.vx += (k * k * (FT.x - w.x) - c * w.vx) * h;
+      w.vy += (k * k * (FT.y - w.y) - c * w.vy) * h;
+      w.vz += (k * k * (FT.z - w.z) - c * w.vz) * h;
+      w.x += w.vx * h;
+      w.y += w.vy * h;
+      w.z += w.vz * h;
+    }
     if (!Number.isFinite(w.x + w.y + w.z)) {
       w.on = false;
       return;
@@ -285,20 +378,381 @@ export class Presence {
     T[this.tn * 3 + 1] = w.y;
     T[this.tn * 3 + 2] = w.z;
     // the core: a small clump of letters round its centre, turning, the brightest in the middle
-    const sz = W.size * (1 + 0.4 * w.lit), al = W.alpha * (W.twinkle ? 1 - W.twinkle[0] * (0.5 + 0.5 * Math.sin(this.t * W.twinkle[1])) : 1);
+    const sz = W.size * (1 + 0.4 * w.lit), al = W.alpha * (W.twinkle ? 1 - W.twinkle[0] * (0.5 + 0.5 * Math.sin(this._twk(dt, W.twinkle[1]))) : 1);
     for (let i = 0; i < W.core; i++) {
       const u = i / W.core, ang = u * TAU * 2.3 + this.t * (1.3 + 0.9 * (i & 1)), rr = sz * (i === 0 ? 0 : 0.35 + 0.65 * ((i * 0.618) % 1));
       const x = w.x + Math.cos(ang) * rr, y = w.y + Math.sin(ang * 1.3) * rr * 0.8, z = w.z + Math.sin(ang) * rr;
       const hot = i < 3 ? 1 : 0;
-      lb.put(x, y, z, 1, lb.col(hot ? '*' : CHARS[(i * 3) % 6]), 0, hot ? W.hot : W.color, al * (hot ? 1 : 0.75 + 0.25 * w.lit));
+      const seen = this._seen(x, y, z);
+      if (seen > 0.01) lb.put(x, y, z, 1, lb.col(hot ? '*' : CHARS[(i * 3) % 6]), 0, hot ? W.hot : W.color, seen * al * (hot ? 1 : 0.75 + 0.25 * w.lit));
     }
     // the tail, fading, the newest nearest
     for (let j = 1; j < nT; j++) {
       const q = ((this.tn - j) % nT + nT) % nT, f = 1 - j / nT;
       const c3 = f > 0.5 ? W.color : W.end;
-      lb.put(T[q * 3], T[q * 3 + 1], T[q * 3 + 2], 1, lb.col(j & 1 ? '.' : "'"), 0, c3, al * 0.7 * f * f);
+      const seen = this._seen(T[q * 3], T[q * 3 + 1], T[q * 3 + 2]);
+      if (seen > 0.01) lb.put(T[q * 3], T[q * 3 + 1], T[q * 3 + 2], 1, lb.col(j & 1 ? '.' : "'"), 0, c3, seen * al * 0.7 * f * f);
     }
     this.wispFrames++;
+  }
+
+  /** How much of a letter at (x, y, z) shows (0..1): none where the hero's body stands between it and the camera (the
+   *  owner, 2026-11-29: "it seems like the fairy still shows when its behind the player, it should not show". The
+   *  letters' soft depth test does not see the hero's printed figure, so his body is a soft-edged column here: the
+   *  segment from the camera to the letter, its nearest approach to his axis; within FAIRY_TUNING.body's radius at a
+   *  height his body has, with the body nearer the camera than the letter, hidden). No allocation. */
+  _seen(x, y, z) {
+    const cam = this.game?.camera, P = this.player?.position, m = cam?.matrixWorldInverse?.elements;
+    if (!m || !P || !FAIRY.hide) return 1;
+    const B = FAIRY_TUNING.body;
+    // (view space: x right, y up, the depth -z; the projection is (x, y) / depth)
+    const lz = -(m[2] * x + m[6] * y + m[10] * z + m[14]);
+    if (!(lz > 0.05)) return 1;
+    const lx = (m[0] * x + m[4] * y + m[8] * z + m[12]) / lz, ly = (m[1] * x + m[5] * y + m[9] * z + m[13]) / lz;
+    // his body's column: from his feet to the top of his head, on his axis
+    const fx = P.x, fz = P.z, y0 = P.y + B.y[0], y1 = P.y + B.y[1];
+    const az = -(m[2] * fx + m[6] * y0 + m[10] * fz + m[14]), bz = -(m[2] * fx + m[6] * y1 + m[10] * fz + m[14]);
+    if (!(az > 0.05 && bz > 0.05)) return 1;
+    const ax = (m[0] * fx + m[4] * y0 + m[8] * fz + m[12]) / az, ay = (m[1] * fx + m[5] * y0 + m[9] * fz + m[13]) / az;
+    const bx = (m[0] * fx + m[4] * y1 + m[8] * fz + m[12]) / bz, by = (m[1] * fx + m[5] * y1 + m[9] * fz + m[13]) / bz;
+    const sx = bx - ax, sy = by - ay, ss = sx * sx + sy * sy;
+    const t = ss > 1e-12 ? Math.min(1, Math.max(0, ((lx - ax) * sx + (ly - ay) * sy) / ss)) : 0;
+    const dx = lx - (ax + sx * t), dy = ly - (ay + sy * t), dep = az + (bz - az) * t;
+    // (the letter must lie beyond his body there)
+    const ahead = lz - dep;
+    if (ahead < B.gap) return 1;
+    const R = (P.y + B.y[0] + (B.y[1] - B.y[0]) * t > P.y + B.neck ? B.head : B.r) / dep, soft = B.soft / dep;
+    const d = Math.sqrt(dx * dx + dy * dy);
+    const cover = 1 - Math.min(1, Math.max(0, (d - (R - soft)) / (2 * soft)));
+    const v = 1 - cover * Math.min(1, (ahead - B.gap) / B.soft);
+    return Number.isFinite(v) ? v : 1;
+  }
+
+  /** The twinkle's phase: its rate, slower while it sits. */
+  _twk(dt, rate) {
+    this.twp = (this.twp + dt * rate * (this.fm.sat ? FAIRY_TUNING.sitTwinkle : 1)) % (TAU * 1000);
+    return this.twp;
+  }
+
+  /** A point on the hero's rig (x, y, z in `joint`'s axes) in the world, into _q; false when it is not there. */
+  _rigAt(joint, x, y, z) {
+    const e = joint?.matrixWorld?.elements;
+    if (!e) return false;
+    _q.x = e[0] * x + e[4] * y + e[8] * z + e[12];
+    _q.y = e[1] * x + e[5] * y + e[9] * z + e[13];
+    _q.z = e[2] * x + e[6] * y + e[10] * z + e[14];
+    return Number.isFinite(_q.x + _q.y + _q.z);
+  }
+
+  /** A little burst of sparkle letters at (x, y, z) (the `burst` way). */
+  _burst(x, y, z) {
+    if (!fairyHas('burst') || !this.lb) return;
+    const B = FAIRY_TUNING.burst, W = PRESENCE.wisp, lb = this.lb;
+    this.bursts++;
+    for (let i = 0; i < B.n; i++) {
+      const a = (i / B.n) * TAU + rnd() * 0.4, el = (rnd() - 0.35) * 1.6, sp = B.speed[0] + (B.speed[1] - B.speed[0]) * rnd();
+      _o.x = x;
+      _o.y = y;
+      _o.z = z;
+      _o.vx = Math.cos(a) * Math.cos(el) * sp;
+      _o.vy = Math.sin(el) * sp;
+      _o.vz = Math.sin(a) * Math.cos(el) * sp;
+      _o.life = B.life[0] + (B.life[1] - B.life[0]) * rnd();
+      _o.col = lb.col(i % 3 === 0 ? '*' : i % 3 === 1 ? '.' : "'");
+      _o.color = W.hot;
+      _o.colorEnd = W.end;
+      _o.alpha = W.alpha;
+      _o.alphaEnd = 0;
+      _o.drag = 2.6;
+      _o.gravity = 0;
+      _o.flicker = 0.3;
+      if (!lb.spawn(_o)) break;
+      this.spawned++;
+    }
+  }
+
+  /** The fairy's mind (FAIRY_WAYS and the hero's calls): may move its target T (x, y, z) and its spring T.k. */
+  _mind(dt, T) {
+    const F = this.fm, FT = FAIRY_TUNING, P = this.player, p = P.position, w = this.wp, r = P.rig;
+    const v = P.vel, sp = v ? Math.hypot(v.x ?? 0, v.z ?? 0) : 0;
+    const yw = Number.isFinite(P.yaw) ? P.yaw : 0, fx = Math.sin(yw), fz = Math.cos(yw);
+    F.still = sp < 0.2 && P.state === 'idle' ? F.still + dt : 0;
+    F.t += dt;
+    // the hero's call (antics.js: the blade, the palm, his face): before anything of its own
+    const AN = P.anim?.antic, call = AN && AN.kind && AN.w > 0.05 ? AN.kind : '';
+    if (call) {
+      if (F.call !== call) {
+        F.call = call;
+        F.side = rnd() < 0.5 ? -1 : 1;
+        F.landed = F.off = F.away = F.sat = false;
+        F.leg = '';
+        F.mode = 'call';
+      }
+      if (this._call(call, AN.u, T, dt)) {
+        F.mode = 'call';
+        return;
+      }
+      // (a leg just ended: home from where it is, a glide)
+      if (F.leg) {
+        F.leg = '';
+        this._home();
+      }
+    } else if (F.call) {
+      F.call = '';
+      F.leg = '';
+      F.wait = FT.gap[0];
+    }
+    if (F.mode === 'call') this._home();
+    // startled: he strikes or is hit
+    const st = P.state, atk = P.atk ?? null;
+    const fresh = (st !== F.lastState && STARTLE_ON.has(st)) || (STRIKES.has(st) && atk && atk !== F.lastAtk);
+    F.lastState = st;
+    F.lastAtk = atk;
+    if (fresh && fairyHas('startle')) {
+      if (F.mode !== 'startle' || F.sat) this._burst(w.x, w.y, w.z);
+      if (F.mode !== 'startle') this.fairyMoves++;
+      F.mode = 'startle';
+      F.t = 0;
+      F.sat = false;
+      F.side = rnd() < 0.5 ? -1 : 1;
+    }
+    if (F.mode === 'startle') {
+      const S = FT.startle;
+      if (F.t > S.dur && !STARTLE_ON.has(st)) {
+        this._home();
+        F.wait = FT.gap[0] * 0.6;
+      } else {
+        T.x = p.x - fx * S.back + fz * S.side * F.side;
+        T.z = p.z - fz * S.back - fx * S.side * F.side;
+        T.y = p.y + PRESENCE.wisp.y + S.up + 0.05 * Math.sin(this.t * 13);
+        T.k = S.k;
+        return;
+      }
+    }
+    if (F.mode === 'home') {
+      F.gt += dt;
+      if (this._glide(T, T.x, T.y, T.z, FT.call.home, 0.06) >= 1) F.mode = 'orbit';
+      else return;
+    }
+    // its own moves, one every FT.gap s
+    if (F.mode === 'orbit') {
+      F.sat = false;
+      F.wait -= dt;
+      if (F.wait > 0) return;
+      F.wait = FT.gap[0] + (FT.gap[1] - FT.gap[0]) * rnd();
+      const can = _can;
+      can.length = 0;
+      if (fairyHas('loops')) can.push('loop', 'eight', 'dart');
+      if (fairyHas('perch') && F.still > FT.perch.after) can.push('perch', 'perch');
+      if (fairyHas('explore') && sp < 2.5) can.push('explore');
+      if (!can.length) return;
+      F.mode = can[(rnd() * can.length) | 0];
+      F.t = 0;
+      F.sat = F.done = false;
+      this.fairyMoves++;
+      if (F.mode === 'dart') {
+        const a = rnd() * TAU, d = FT.dart.dist[0] + (FT.dart.dist[1] - FT.dart.dist[0]) * rnd();
+        F.ax = w.x + Math.sin(a) * d;
+        F.az = w.z + Math.cos(a) * d;
+        F.ay = w.y + FT.dart.up;
+      } else if (F.mode === 'explore') {
+        const E = FT.explore, a = rnd() * TAU, d = E.dist[0] + (E.dist[1] - E.dist[0]) * rnd();
+        F.ax = p.x + Math.sin(a) * d;
+        F.az = p.z + Math.cos(a) * d;
+        F.ay = p.y + E.y[0] + (E.y[1] - E.y[0]) * rnd();
+        F.dur = E.hover[0] + (E.hover[1] - E.hover[0]) * rnd();
+      } else if (F.mode === 'perch') {
+        F.which = rnd() < 0.55 ? 0 : 1;
+        F.dur = FT.perch.sit[0] + (FT.perch.sit[1] - FT.perch.sit[0]) * rnd();
+      }
+    }
+    if (F.mode === 'loop' || F.mode === 'eight') {
+      // (drawn in the plane of its way round him: the circle's tangent)
+      const L = F.mode === 'loop' ? FT.loop : FT.eight, s = clamp01(F.t / L.dur), ph = TAU * s;
+      const tgx = Math.cos(w.th), tgz = -Math.sin(w.th);
+      const a = L.r * Math.sin(ph), b = F.mode === 'loop' ? L.r * (1 - Math.cos(ph)) : L.r * 0.6 * Math.sin(2 * ph);
+      T.x += tgx * a;
+      T.z += tgz * a;
+      T.y += b;
+      T.k = L.k;
+      if (s >= 1) {
+        F.mode = 'orbit';
+        this._burst(w.x, w.y, w.z);
+      }
+      return;
+    }
+    if (F.mode === 'dart') {
+      const D = FT.dart;
+      if (F.t >= D.out + D.hold) {
+        this._home();
+        return;
+      }
+      T.x = F.ax;
+      T.y = F.ay + 0.04 * Math.sin(this.t * 9);
+      T.z = F.az;
+      T.k = D.k;
+      if (!F.done && F.t >= D.out) {
+        F.done = true;
+        this._burst(w.x, w.y, w.z);
+      }
+      return;
+    }
+    if (F.mode === 'explore') {
+      const E = FT.explore, far = Math.hypot(F.ax - p.x, F.az - p.z);
+      if (!F.done && Math.hypot(w.x - F.ax, w.z - F.az) < 0.4) {
+        F.done = true;
+        F.t = 0;
+      }
+      if (far > E.far || STARTLE_ON.has(st) || (F.done && F.t > F.dur) || (!F.done && F.t > 6)) {
+        this._home();
+        return;
+      }
+      const a = this.t * 3, rr = F.done ? E.r : 0;
+      T.x = F.ax + Math.cos(a) * rr;
+      T.z = F.az + Math.sin(a) * rr;
+      T.y = F.ay + 0.05 * Math.sin(this.t * 2.3);
+      T.k = E.k;
+      return;
+    }
+    if (F.mode === 'perch') {
+      const Pe = FT.perch, U = r?.arms?.L?.upper?.position;
+      const at = F.which === 0 ? this._rigAt(r?.chest, (U?.x ?? DIM.shoulder[0]) + Pe.shoulder[0], (U?.y ?? DIM.shoulder[1]) + Pe.shoulder[1], Pe.shoulder[2]) : this._rigAt(r?.head, Pe.crown[0], Pe.crown[1], Pe.crown[2]);
+      if (!at || sp > 0.6 || st !== 'idle' || F.t > F.dur + 2) {
+        if (F.sat) {
+          this._burst(w.x, w.y, w.z);
+          w.vy += 1.4; // (a hop off)
+        }
+        F.sat = false;
+        F.mode = 'orbit';
+        return;
+      }
+      T.x = _q.x;
+      T.y = _q.y;
+      T.z = _q.z;
+      if (!F.sat && Math.hypot(w.x - _q.x, w.y - _q.y, w.z - _q.z) < 0.06) {
+        F.sat = true;
+        this._burst(w.x, w.y, w.z);
+      }
+      T.k = F.sat ? Pe.k[1] : Pe.k[0];
+      if (F.sat) this.sitFrames++;
+    }
+  }
+
+  /** Glide (the calls: the owner, 2026-11-29, of the first films: "the fairy speed is too fast going onto the point of
+   *  the sword ... it goes in and out of the palm too fast ... it jumps away from gcd too fast"): from where it was when
+   *  this leg began (F.gx/gy/gz) to (x, y, z), eased over `dur` s on a little arc `arc` m up, followed tightly. T set;
+   *  returns how far along (0..1). */
+  _glide(T, x, y, z, dur, arc) {
+    const F = this.fm;
+    // (the leg's length, set on its first frame: long enough that its fastest moment stays under call.vmax m/s, the
+    // smootherstep peaking at 1.875 x the mean)
+    if (!(F.gd > 0)) F.gd = Math.max(dur, (1.875 * Math.hypot(x - F.gx, y - F.gy, z - F.gz)) / FAIRY_TUNING.call.vmax);
+    const s = clamp01(F.gt / F.gd), e = s * s * s * (s * (s * 6 - 15) + 10);
+    T.x = F.gx + (x - F.gx) * e;
+    T.y = F.gy + (y - F.gy) * e + arc * Math.sin(Math.PI * s);
+    T.z = F.gz + (z - F.gz) * e;
+    T.k = FAIRY_TUNING.call.k[1];
+    return s;
+  }
+
+  /** Back to its circle round him (after a call, a look round the grass, a dart, a fright): a glide, not the spring's
+   *  pull (from 2-3 m off the spring threw it at 8-10 m/s). */
+  _home() {
+    const F = this.fm, w = this.wp;
+    F.mode = 'home';
+    F.gt = 0;
+    F.gd = 0;
+    F.gx = w.x;
+    F.gy = w.y;
+    F.gz = w.z;
+    F.sat = false;
+  }
+
+  /** Round his head (the calls' take-off), slowly: into _q2 (false when his head is not there). */
+  _circleAt() {
+    const C = FAIRY_TUNING.call;
+    if (!this._rigAt(this.player.rig?.head, 0, DIM.skull?.[1] ?? 0.14, 0)) return false;
+    const a = this.t * C.circle[1];
+    _q2.x = _q.x + Math.cos(a) * C.circle[0];
+    _q2.z = _q.z + Math.sin(a) * C.circle[0];
+    _q2.y = _q.y + C.circle[2];
+    return true;
+  }
+
+  /** The hero's call (antics.js, `anim.antic`): onto the blade's point ('blade'), his palm ('palm'), round his face
+   *  ('buzz'), at u of his action: each leg a glide (in, then off). Sets T and returns true while it says where;
+   *  false: its own way again. */
+  _call(kind, u, T, dt) {
+    const F = this.fm, C = FAIRY_TUNING.call, P = this.player, r = P.rig, w = this.wp;
+    const u0 = kind === 'blade' ? 0.16 : kind === 'palm' ? 0.14 : 0.06, u1 = kind === 'blade' ? 0.68 : kind === 'palm' ? 0.74 : 0.5;
+    if (u < u0) return false;
+    const leg = u < u1 ? 'in' : 'off';
+    if (F.leg !== leg) {
+      F.leg = leg;
+      F.gt = 0;
+      F.gd = 0;
+      F.gx = w.x;
+      F.gy = w.y;
+      F.gz = w.z;
+    }
+    F.gt += Number.isFinite(dt) ? dt : 0;
+    if (leg === 'off') {
+      if (!F.off) {
+        F.off = true;
+        F.sat = false;
+        this._burst(w.x, w.y, w.z);
+      }
+      if (kind !== 'buzz') {
+        // up off it and round his head, unhurried
+        if (u >= 0.95 || !this._circleAt()) return false;
+        this._glide(T, _q2.x, _q2.y, _q2.z, C.glide[1], C.arc);
+        return true;
+      }
+      // off it goes (a glide away, not a jump), sulks there a while, and comes back of its own
+      if (u >= 0.84) return false;
+      if (!F.away) {
+        F.away = true;
+        const yw = Number.isFinite(P.yaw) ? P.yaw : 0, fx = Math.sin(yw), fz = Math.cos(yw), p = P.position;
+        F.ax = p.x + fx * C.away[0] + fz * C.away[1] * F.side;
+        F.az = p.z + fz * C.away[0] - fx * C.away[1] * F.side;
+        F.ay = p.y + PRESENCE.wisp.y + C.away[2];
+      }
+      this._glide(T, F.ax + 0.05 * Math.sin(this.t * 2.1), F.ay + 0.04 * Math.sin(this.t * 3.3), F.az, C.glide[2], C.arc * 1.5);
+      return true;
+    }
+    let ok = false;
+    if (kind === 'blade') ok = this._rigAt(r?.sword, 0, 0, DIM.drawnTip ?? DIM.steelTip ?? 0.93);
+    else if (kind === 'palm') {
+      const L = r?.arms?.L, a = L?.wrist ?? L?.fore, b = L?.point;
+      if (a && this._rigAt(a, 0, 0, 0)) {
+        const ax = _q.x, ay = _q.y, az = _q.z;
+        if (b && this._rigAt(b, 0, 0, 0)) {
+          _q.x = ax + (_q.x - ax) * 0.45;
+          _q.y = ay + (_q.y - ay) * 0.45;
+          _q.z = az + (_q.z - az) * 0.45;
+        } else {
+          _q.x = ax;
+          _q.y = ay;
+          _q.z = az;
+        }
+        ok = true;
+      }
+    } else ok = this._rigAt(r?.head, C.face[0], C.face[1], C.face[2]);
+    if (!ok) return false;
+    if (kind === 'buzz') {
+      // (glides up to his face, then the zigzag grows in)
+      const Z = C.zig, yw = Number.isFinite(P.yaw) ? P.yaw : 0, g = smooth01(F.gt / C.glide[0]), o = g * Z[0] * Math.sin(this.t * Z[1]);
+      this._glide(T, _q.x + Math.cos(yw) * o, _q.y + g * Z[2] * Math.sin(this.t * Z[3]), _q.z - Math.sin(yw) * o, C.glide[0], C.arc);
+      return true;
+    }
+    const s = this._glide(T, _q.x, _q.y + 0.03, _q.z, C.glide[0], C.arc);
+    if (!F.landed && s >= 1 && Math.hypot(w.x - T.x, w.y - T.y, w.z - T.z) < 0.06) {
+      F.landed = true;
+      this._burst(w.x, w.y, w.z);
+    }
+    F.sat = F.landed;
+    if (F.sat) this.sitFrames++;
+    return true;
   }
 
   /** The heavy cloak: the streamers' `breeze` (a slow swell of their flare while near still) and `windPush` (the

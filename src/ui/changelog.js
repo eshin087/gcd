@@ -18,6 +18,15 @@ export const RELEASES = [
     summary: 'Everything since 0.4.0. It reaches the site as each piece lands.',
     entries: [
       {
+        date: '2026-11-30',
+        title: 'gcd plays with his sword and his fairy while he waits',
+        notes: [
+          'Standing at ease, gcd now and then tosses his sword up, lets it cartwheel over his head and catches it. Move while it is in the air and it is back in his hand.',
+          'He rests the blade on his shoulder, glances back over his shoulder, and holds the blade out for his fairy to land on.',
+          'The fairy loops, darts, lands on his shoulder or his head, wanders off to look around, and hides behind him when he strikes.',
+        ],
+      },
+      {
         date: '2026-11-29',
         title: 'The Nave of Glass: the False Saint in a cathedral that breaks',
         notes: [
