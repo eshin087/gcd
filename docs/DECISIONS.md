@@ -10130,3 +10130,35 @@ default.
   worst side-by-side peak 19.9 GB summed (main's: 19.6). `integ` (590 CI-seconds, one process because its scenarios
   share state) is now the floor of a share. A new heavy suite should be measured and listed in `PEAK_GB`; a stale
   `est` costs balance, never coverage.
+## ADR-325 — Keep moving: a bot brings the auto-merge PRs up to date with `main`, one at a time (2026-11-30)
+
+- **Context:** every PR auto-merges once `test-and-build` is green on a branch up to date with `main`
+  (ADR-185; branch protection `strict`, kept so `main` only ever gets a tested tree). With many agents'
+  PRs open, each merge leaves all the others BEHIND, and they waited until someone ran
+  `gh pr update-branch`; the owner kept asking chats to "merge again". GitHub's merge queue is for
+  organisation repos only. Updating every PR after every merge would rerun the four-share CI (~25 runner
+  minutes) on all of them each time, and once the repo is private each run costs money (ADR-313).
+- **Decision:** `.github/workflows/keep-moving.yml` runs `scripts/keep-moving.mjs` (from `main`, never a
+  PR's code) on a push to `main`, at the end of every CI run, and by hand. Among the open, non-draft PRs
+  with auto-merge on and no `hold` label: if one is up to date and its CI is running or green, nothing
+  else moves (a green one is waited for, three minutes at most, since a merge made by auto-merge is pushed
+  by the Actions bot and may start no `push` run); otherwise the oldest PR that is behind, green on its
+  last CI run and free of conflicts is updated (the API `update-branch`, a merge of `main` into it), and
+  CI is started on it with `workflow_dispatch`. A conflicting PR gets one comment per head commit; so does
+  a PR whose update GitHub refuses. `tests/movecheck.mjs` holds the rule and the workflows' shape.
+- **Why a dispatch, not a token:** a push made with the Actions token starts no `pull_request` run, but
+  `workflow_dispatch` is the exception GitHub allows. `ci.yml` accepts it (input `pr`): the run tests the
+  branch head (main already merged in), its `test-and-build` lands on that commit from the same GitHub
+  Actions app branch protection names, so it satisfies the required check, and it shares the PR's
+  concurrency group. Its `changes` job lists the branch's files with the compare API (no merge ref
+  exists), so a docs-only PR still passes at once. No secret to create or rotate.
+- **Consequences:** agents no longer update branches by hand (CLAUDE.md); one PR is in flight at a time,
+  oldest first, so a burst of N PRs lands in about N CI runs instead of N². A PR whose last run is red is
+  left to its author. The Actions token cannot push a change to `.github/workflows/`: when `main` changed
+  a workflow file, the bot's update of an older branch is refused and it comments asking for one hand
+  `gh pr update-branch` (rare: a few workflow changes a month). Each trigger costs one short job (well
+  under a minute; skipped for cancelled CI runs).
+  - Rejected: updating every behind PR at once (N² CI runs); a fine-grained token or a GitHub App
+    secret (would also cover workflow-file updates and `push` triggers, but the owner must create and
+    rotate it; kept as the fallback if the dispatch route fails); a schedule (minutes billed while
+    nothing waits, once the repo is private).

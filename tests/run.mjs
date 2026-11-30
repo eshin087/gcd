@@ -142,6 +142,7 @@ const TASKS = [
   ['changedcheck', ['tests/changedcheck.mjs', '.'], {}, 1],
   ['servecheck', ['tests/servecheck.mjs', '.'], {}, 1],
   ['gatecheck', ['tests/gatecheck.mjs', '.'], {}, 1],
+  ['movecheck', ['tests/movecheck.mjs', '.'], {}, 1],
   ['pagecheck', ['tests/pagecheck.mjs', '.'], {}, 1],
   // the reach bar (ADR-304): every boss's blows on the hero, drawn where they land; each suite's `reachbar` on its own
   ...[['duel', 35], ['lord', 32], ['asc', 29], ['fox', 23], ['sheath', 18], ['woke', 25], ['city', 16], ['veil', 36], ['saint', 53]].map(([s, est]) => [`${s} reach`, [`tests/integration/${s}.mjs`, '.', 'reachbar'], {}, est]),

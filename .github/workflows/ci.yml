@@ -14,13 +14,26 @@ name: CI
 # and mark it ready (`gh pr ready <n>`) for the full run (ADR-313). The gate fails rather than skips on
 # a draft because a skipped required check counts as passed, and auto-merge (set when a draft is made
 # ready) could act on that before the ready run's own gate exists.
+#
+# workflow_dispatch: the Keep moving bot (keep-moving.yml, ADR-325) merges main into a PR's branch with
+# the Actions token, and such a push starts no `pull_request` run; so it starts this one on the branch,
+# with the PR's number. The run tests the branch's head (main already merged in, so the same tree the
+# merge ref would give) and `test-and-build` lands on that commit, where branch protection reads it.
+# Anyone may start it the same way: `gh workflow run ci.yml --ref <branch> -f pr=<n>`.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: "The PR whose branch this run checks (its number): a new push to it cancels this run"
+        required: false
+        type: string
 
-# A new push to a PR cancels that PR's run still in progress (only the last commit's result counts).
+# A new push to a PR cancels that PR's run still in progress (only the last commit's result counts); a
+# dispatched run shares its PR's group.
 concurrency:
-  group: ci-${{ github.event.pull_request.number }}
+  group: ci-${{ github.event.pull_request.number || inputs.pr || github.ref }}
   cancel-in-progress: true
 
 # The jobs only read the code: their token gets no write access to the repo, and a checkout does not
@@ -36,18 +49,36 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      code: ${{ steps.diff.outputs.code }}
+      code: ${{ steps.diff.outputs.code || steps.compare.outputs.code }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - if: github.event_name == 'pull_request'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 2
           persist-credentials: false
       # The checkout is the PR merged into its base: HEAD^1 is the base, so this lists the PR's own
       # changes. Anything outside the docs (tests/ and .github/ included) runs everything.
       - id: diff
+        if: github.event_name == 'pull_request'
         run: |
           files=$(git diff --name-only HEAD^1 HEAD -- . ':(exclude)docs' ':(exclude)*.md' ':(exclude).claude')
           if [ -n "$files" ]; then echo "code=true" >> "$GITHUB_OUTPUT"; else echo "code=false" >> "$GITHUB_OUTPUT"; echo "docs only: tests and build skipped"; fi
+      # A dispatched run has no merge ref: the branch's own changes are what it holds that main lacks
+      # (the compare API from their merge base, the same list). 300 files or more, or no answer: run all.
+      - id: compare
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          if all=$(gh api "repos/$REPO/compare/main...$SHA" --jq '.files | length, (.[].filename)'); then
+            count=$(echo "$all" | head -n1)
+            files=$(echo "$all" | tail -n +2 | grep -vE '^(docs|\.claude)/|\.md$' || true)
+          else
+            count=300
+          fi
+          if [ -n "$files" ] || [ "$count" -ge 300 ]; then echo "code=true" >> "$GITHUB_OUTPUT"; else echo "code=false" >> "$GITHUB_OUTPUT"; echo "docs only: tests and build skipped"; fi
 
   tests:
     needs: changes
