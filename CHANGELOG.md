@@ -2096,7 +2096,8 @@ One hundred and seventy-two pieces of work since 0.4.0:
 - **The waiting PRs are brought up to date with `main` by a bot, one at a time** (2026-11-30, ADR-325): the
   new **Keep moving** workflow runs when `main` moves and when a CI run ends. If no auto-merge PR is in flight,
   it updates the oldest one that is behind `main`, green and free of conflicts, and starts its CI (`ci.yml`
-  now accepts `workflow_dispatch` with the PR's number, since a push by the Actions token starts no run); it
+  now accepts `workflow_dispatch` with the PR's number, since a push by the Actions token starts no run, and
+  such a run reports `test-and-build` as a commit status, the form branch protection reads); it
   merges by itself when green, and the next follows. A conflicting PR gets one comment asking an agent or
   the owner to resolve it. Agents no longer run `gh pr update-branch` (except where the bot asks: a branch
   that needs a workflow file from `main`).

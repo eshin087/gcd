@@ -10148,9 +10148,12 @@ default.
   a PR whose update GitHub refuses. `tests/movecheck.mjs` holds the rule and the workflows' shape.
 - **Why a dispatch, not a token:** a push made with the Actions token starts no `pull_request` run, but
   `workflow_dispatch` is the exception GitHub allows. `ci.yml` accepts it (input `pr`): the run tests the
-  branch head (main already merged in), its `test-and-build` lands on that commit from the same GitHub
-  Actions app branch protection names, so it satisfies the required check, and it shares the PR's
-  concurrency group. Its `changes` job lists the branch's files with the compare API (no merge ref
+  branch head (main already merged in) and shares the PR's concurrency group. Branch protection does NOT
+  read a dispatched run's check runs: on a probe PR (#257: up to date, its only `test-and-build` from a
+  dispatched run, green) the PR stayed BLOCKED, and GitHub's PR check list leaves that suite out, though
+  the suite is on the commit, from the GitHub Actions app the rule names. So the dispatched run's
+  `test-and-build` job also sets a commit status `test-and-build` (success or failure) on the commit it
+  tested, with the run's own token (`statuses: write`); that is what the rule reads. Its `changes` job lists the branch's files with the compare API (no merge ref
   exists), so a docs-only PR still passes at once. No secret to create or rotate.
 - **Consequences:** agents no longer update branches by hand (CLAUDE.md); one PR is in flight at a time,
   oldest first, so a burst of N PRs lands in about N CI runs instead of N². A PR whose last run is red is

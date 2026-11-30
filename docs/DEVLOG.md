@@ -12,7 +12,9 @@ Now `.github/workflows/keep-moving.yml` (on a push to main, at the end of every 
 `scripts/keep-moving.mjs`: with no PR in flight (up to date and running or green), it updates the oldest
 behind, green, conflict-free auto-merge PR and starts `ci.yml` on it with `workflow_dispatch` (a push by the
 Actions token starts no `pull_request` run; a dispatch does). `ci.yml` takes the dispatch (input `pr`, the PR's
-concurrency group; the `changes` job uses the compare API on a dispatch). Conflicts get one comment per head
+concurrency group; the `changes` job uses the compare API on a dispatch). **Found on probe PR #257:** branch
+protection ignores a dispatched run's check runs (up to date, dispatched `test-and-build` green, still BLOCKED), so
+a dispatched run also sets a commit status `test-and-build` on the commit it tested. Conflicts get one comment per head
 commit. `tests/movecheck.mjs` (new task) holds the rule and the workflows' shape. `node scripts/keep-moving.mjs
 --dry` shows what it would do (it found #252 and #253 both in flight, #255 conflicting, at the time).
 

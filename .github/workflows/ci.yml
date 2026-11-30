@@ -18,7 +18,8 @@ name: CI
 # workflow_dispatch: the Keep moving bot (keep-moving.yml, ADR-325) merges main into a PR's branch with
 # the Actions token, and such a push starts no `pull_request` run; so it starts this one on the branch,
 # with the PR's number. The run tests the branch's head (main already merged in, so the same tree the
-# merge ref would give) and `test-and-build` lands on that commit, where branch protection reads it.
+# merge ref would give); its `test-and-build` job also sets a commit status of that name on the commit,
+# since branch protection does not read a dispatched run's check runs (see that job).
 # Anyone may start it the same way: `gh workflow run ci.yml --ref <branch> -f pr=<n>`.
 on:
   pull_request:

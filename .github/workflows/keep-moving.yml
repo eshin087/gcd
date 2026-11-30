@@ -11,8 +11,9 @@ name: Keep moving
 #     only rerun the full four-share CI on a PR that falls behind again the moment the first merges);
 #   - otherwise it updates the OLDEST that is behind, green on its last run and free of conflicts (the
 #     same as `gh pr update-branch`), and starts CI on it with workflow_dispatch: a push made with the
-#     Actions token starts no `pull_request` run, but a dispatch does, and ci.yml's `test-and-build` lands
-#     on the PR's head commit, which is the check branch protection reads. Auto-merge then lands it.
+#     Actions token starts no `pull_request` run, but a dispatch does; the dispatched run sets a commit
+#     status `test-and-build` on the PR's head commit, which branch protection reads (it does not read a
+#     dispatched run's check runs). Auto-merge then lands it.
 #   - a CONFLICTING PR gets one comment (per head commit) saying it needs an agent or the owner.
 #   - an update GitHub refuses (when `main` changed a file under .github/workflows/, the Actions token may
 #     not push it into a branch) gets one comment asking for a hand `gh pr update-branch`.
