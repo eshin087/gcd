@@ -4177,7 +4177,8 @@ export class Player {
     // off the shin and the planted foot, cold sparks off the point dragging behind
     if (this.state === 'roll' && !this.rollBack && dt > 0) {
       const t = this.stateT, S = ROLL_SLIDE;
-      const k = smoothstep(S[0] - 0.02, S[0] + 0.03, t) * (1 - smoothstep(S[1] - 0.05, S[1], t));
+      // (none of it while he runs out of the roll instead of kneeling: ?rollRun=a|b, the anim's rrK)
+      const k = smoothstep(S[0] - 0.02, S[0] + 0.03, t) * (1 - smoothstep(S[1] - 0.05, S[1], t)) * (1 - clamp(fin(this.anim?.rrK), 0, 1));
       const gx = this.groundVel.x, gz = this.groundVel.z, sp = Math.hypot(gx, gz);
       if (k > 0.01 && sp > 0.3) {
         const dx = gx / sp, dz = gz / sp;

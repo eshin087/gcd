@@ -16441,6 +16441,64 @@ async function scenarioWyrmFix() {
   return G;
 }
 
+// ROLLRUN (ADR-roll-run): the roll into a run with the stick held. `?rollRun=b` (the owner's pick, the default in a
+// page; '0' headless) lays the run's pose over the roll's tail, so he is up in the stride well before the
+// state lets him run, with no pop at the hand-over, the roll's timings (gameplay) the same, and a stick let go
+// mid-roll still settling to the same stand.
+async function scenarioRollRun() {
+  out('\n== scenario ROLLRUN (?rollRun=: the roll runs out into the stride sooner, no pop, the roll\'s timings kept; ADR-roll-run) ==');
+  const RR = await imp('src/entities/player/rollRun.js');
+  const was = RR.rollRunMode();
+  const v = new THREE.Vector3();
+  let last = null;
+  const take = (mode, rel = -1) => {
+    RR.setRollRun(mode);
+    const G = (last = build());
+    const { game, input } = G;
+    fightSetup(G);
+    settle(G);
+    place(G, 14);
+    const p = game.player, R = p.rig;
+    const pts = () => [R.pelvis, R.head, R.sword, R.legs.R.foot, R.legs.L.foot, R.legs.R.shin, R.legs.L.shin];
+    const fr = [];
+    let rollEnd = -1;
+    input.axis = { x: 1, y: 0 };
+    input.tap('Space');
+    for (let i = 0; i < 100; i++) {
+      if (i === rel) input.axis = { x: 0, y: 0 };
+      aimAt(G);
+      G.tick(DT);
+      if (rollEnd < 0 && i > 2 && p.state !== 'roll') rollEnd = i;
+      const on = p.lean ? p.lean.on : false;
+      if (p.lean) p.lean.on = false;
+      R.root.updateMatrixWorld(true);
+      const P = p.position;
+      fr.push({ st: p.state, k: pts().map((o) => { v.set(0, 0, 0).applyMatrix4(o.matrixWorld); return [v.x - P.x, v.y - P.y, v.z - P.z]; }) });
+      if (p.lean) p.lean.on = on;
+    }
+    input.axis = { x: 0, y: 0 };
+    const pel = (i) => fr[i].k[0][1];
+    const ref = Math.min(...fr.slice(70).map((f) => f.k[0][1]));
+    let up = 0;
+    for (let i = fr.length - 1; i >= 0; i--) if (pel(i) < ref - 0.01) { up = i + 1; break; }
+    let pop = 0;
+    for (let i = 27; i < 72; i++) for (let j = 0; j < fr[i].k.length; j++) pop = Math.max(pop, Math.hypot(...fr[i].k[j].map((c, n) => c - fr[i - 1].k[j][n])));
+    return { up, pop, rollEnd, end: pel(99), st: fr[99].st };
+  };
+  try {
+    const A = take('0'), B = take('b');
+    out(`     today: up in the run's band at ${(A.up * DT * 1000).toFixed(0)} ms, biggest step ${A.pop.toFixed(3)} m; b: ${(B.up * DT * 1000).toFixed(0)} ms, ${B.pop.toFixed(3)} m`);
+    assert(B.rollEnd === A.rollEnd && A.rollEnd > 0, `the roll's state ends on the same frame (${A.rollEnd} / ${B.rollEnd}): its timings are gameplay, untouched`);
+    assert(B.up <= A.up - 6, `b is up in the stride at least 0.1 s sooner (${A.up} → ${B.up} frames)`);
+    assert(B.pop < 0.17 && B.pop < A.pop, `b's hand-over has no pop (biggest step ${B.pop.toFixed(3)} m, today ${A.pop.toFixed(3)})`);
+    const AR = take('0', 20), BR = take('b', 20);
+    assert(BR.st === AR.st && Math.abs(BR.end - AR.end) < 0.01, `the stick let go mid-roll: b settles to today's stand (${AR.st} ${AR.end.toFixed(3)} / ${BR.st} ${BR.end.toFixed(3)})`);
+  } finally {
+    RR.setRollRun(was);
+  }
+  return last;
+}
+
 const SCENARIOS = {
   wyrmmotion: scenarioWyrmMotion,
   wyrmneck: scenarioWyrmNeck,
@@ -16537,6 +16595,7 @@ const SCENARIOS = {
   pawtells: scenarioPawTells,
   wyrmfix: scenarioWyrmFix,
   wyrmneckfix: scenarioWyrmNeckFix,
+  rollrun: scenarioRollRun,
 };
 // (one parry, ADR-279: ?parry=one, the default, makes every parry perfect. These scenarios press a PLAIN parry on purpose
 // (a perfect one would lock the blades, break him, or send a shot back): they run with ?parry=two)
