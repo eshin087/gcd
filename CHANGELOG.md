@@ -4,7 +4,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change).
 
 ## [Unreleased]
-One hundred and sixty-three pieces of work since 0.4.0:
+One hundred and sixty-four pieces of work since 0.4.0:
 - **A planted guard and a roll that rises with the sword** (2026-11-30, ADR-308; the owner's notes on the move clips,
   and their picks from the films). *Changed:* raising the guard no longer swaps his feet (each walked ~0.6 m in and out
   again); he crouches into it where he stands (`?guardFeet=a`, the default; `b` the rear foot braces back one short
