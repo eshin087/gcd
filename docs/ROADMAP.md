@@ -1433,7 +1433,7 @@ options (the project rule); each pass is shown as zoomed sheets and film strips,
         thrust and the plunge, blows whose hit zone outreaches the drawn limb (move data, the boss sessions')
 - [x] The reach (ADR-304, `?reach=a`): no boss blow lands with its drawn striker short of the hero. The reach audit
       (every boss, move, beat and phase), the striker that strikes posed (the Lord's off-hand and staff blades, the
-      swordsmen's kicks), 96 beats' move data mended (zones in, their reach given back as step-in); the wyrm's
+      swordsmen's kicks), 94 beats' move data mended (zones in, their reach given back as step-in); the wyrm's
       drawn-size spheres and aimed rakes behind `?reach=b`; the bar in `npm test` walks the level registry; draft PR,
       films sent
   - [ ] The owner's pick from the films (`a` is the draft's default)

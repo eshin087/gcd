@@ -958,13 +958,15 @@ column. What it found, beside ADR-259's two causes:
 - **The striker that strikes** (`duelist.strikeSeg`): the contact pass poses, and its reach reaches with, the beat's
   own striker: a bare-handed boss's fist or foot (as before), a swordsman's lower leg for a kick or his thigh for a knee
   (the one nearer the hero), the Lord's off-hand saber for a `left` cut and the nearer of his staff's two blades.
-- **The move data mended** (`combat/reachTuning.js`, 96 beats of eight duelists): 89 zones brought in to what the
+- **The move data mended** (`combat/reachTuning.js`, 94 beats of eight duelists): 87 zones brought in to what the
   limb draws (the ideal distance moves in with them, so the close-in stands him where the blow lands), each giving
   back as step-in what it took where the beat steps (85 step-ins: the beat's whole reach, the brain's string-reach
   test and the pressure stay as authored), 6 dashes stopped further out (a hero inside the blade's arc). Found by a
   fitter on the audit's rows and kept only where the beat came under the bar or improved by 10 cm or more. No
   knockback was changed. Kept as authored though short: Xin Yi's Close Iron (closer, his gun arm bent off the
-  shot's line) and the Saint's Thurible and Requiem (his phase 4 then asked fewer cues than its floor).
+  shot's line), the Saint's Thurible and Requiem (his phase 4 then asked fewer cues than its floor) and Wen Yao's
+  quick jab and knee (no step: trimmed, they whiffed from the band his AI throws them from).
+- **[the other suites, with the reach on]** The headless suites run with the reach OFF (as the contact pass's, ADR-259), unless `GCD_REACH` or a scenario asks: the audit and its bars switch it on. Played with it on (CI's first runs of this branch), these checks moved: the pace meter's longest gap between cues (Shen Hui P3 3.77 - 3.90 s against 3.7; Tian Lei F2 4.73 s against 3.8), the motion audit's planted-feet slides (Shen Hui 16 → 18 takes, Anselm 31 → 35: more step-in, more sliding under it), a scripted exchange whose straight no longer lands (saint) and one Shen Hui lunge's knees (duel); Wen Yao's quick jab whiffed from its own band (its trim is reverted). The owner's pick of `a` would bring those bands with it.
 - **The wyrm, `b`** (`dragon/tuningReach.js`; opt-in: its AI still throws some attacks from where the drawn part
   cannot reach, about 500 first hits missed in integ `timing` with it on): its bite, claw, charge and tail spheres the size of the drawn part (the
   hero's cylinder is the allowance); a rake's arc aimed at the hero as it begins and steered through the strike (at
@@ -982,7 +984,7 @@ and blocking; melee blows met; "short" = the drawn striker that far off the hero
 | Shen Hui | 1278 → 1278 | -0.02 → -0.02 | 2 % → 1 % | 9 % → 6 % | 0.85 → 0.63 | 53 % → 52 % |
 | the Starless Lord | 1041 → 1041 | -0.01 → -0.01 | 5 % → 2 % | 15 % → 11 % | 0.68 → 0.68 | 69 % → 69 % |
 | Tian Lei | 740 → 737 | -0.01 → -0.01 | 11 % → 0 % | 17 % → 9 % | 1.58 → 0.26 | 60 % → 60 % |
-| Wen Yao | 276 → 276 | -0.01 → -0.01 | 13 % → 4 % | 21 % → 13 % | 0.87 → 0.67 | 31 % → 31 % |
+| Wen Yao | 276 → 276 | -0.01 → -0.01 | 13 % → 7 % | 21 % → 16 % | 0.87 → 0.87 | 31 % → 31 % |
 | Lu Wusheng | 354 → 354 | -0.03 → -0.02 | 15 % → 15 % | 19 % → 19 % | 1.56 → 1.56 | 100 % → 100 % |
 | Xin Yi | 1092 → 1092 | -0.01 → -0.01 | 1 % → 1 % | 5 % → 3 % | 0.92 → 0.92 | 79 % → 79 % |
 | Halcyon | 198 → 198 | -0.01 → -0.01 | 3 % → 3 % | 16 % → 15 % | 0.38 → 0.38 | 56 % → 56 % |

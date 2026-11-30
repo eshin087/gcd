@@ -8,10 +8,10 @@ One hundred and sixty-two pieces of work since 0.4.0:
 - **No boss blow lands short of you** (2026-11-29, ADR-304). *Fixed (`?reach=a`, the default in this draft; `?reach=0`
   as before; `?reach=b` also the Cinder Wyrm; the Lab's `reach` row):* a boss's blow no longer hits you while the
   blade, fist, foot or jaws that strike are drawn short of you. The Starless Lord's off-hand and staff blades and the
-  swordsmen's kicks are now the ones drawn on you (the game read the main blade for every blow); 96 blows of eight
+  swordsmen's kicks are now the ones drawn on you (the game read the main blade for every blow); 94 blows of eight
   bosses reach where they land (their hit zone brought in to what the limb draws, the boss stepping in as far as
   before, a dash that stops before you instead of inside the swing). Measured on every boss's every move: blows more
-  than 25 cm short fell from 2 - 19 % to 0 - 9 % of a duelist's blows. With `b`, the wyrm's jaws, claws and tail hit
+  than 25 cm short fell from 2 - 19 % to 0 - 9 % of a duelist's blows (Lu Wusheng's draws 15 %, by design). With `b`, the wyrm's jaws, claws and tail hit
   where they are drawn and its rakes are aimed at you (77 % of its blows short before, 34 % after; opt-in until it
   stops picking attacks from too far). Still short, listed with why: Lu Wusheng's draws, a few wide arcs and short
   limbs (their poses). A test in `npm test` fails any new blow that lands short.

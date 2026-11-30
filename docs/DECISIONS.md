@@ -9249,7 +9249,7 @@ camera is the owner's call among the glove switches.
   (1) `duelist.strikeSeg(beat)` names the striker the contact pass poses and reaches with (a kit's fist or foot as
   before, a swordsman's lower leg or thigh for a kick or a knee, the Lord's off-hand saber and the nearer staff blade);
   (2) move data mended per beat in `combat/reachTuning.js`, applied in place to each boss's move tables at load and
-  restored live (`registerReach`): 96 beats of eight duelists. 89 zones brought in to what the limb draws (the
+  restored live (`registerReach`): 94 beats of eight duelists. 87 zones brought in to what the limb draws (the
   zone's ideal distance comes in with it, so the close-in stands him where the blow lands), each giving back as
   step-in what it took where the beat steps (85 step-ins: the beat's whole reach, the brain's string-reach test and
   the pressure stay as authored; without that, saint `tunePace`'s phase-4 floor failed: fewer cues as strings broke
@@ -9257,7 +9257,11 @@ camera is the owner's call among the glove switches.
   only where the beat came under the bar or improved 10 cm or more. The brief's order (step-in, then knockback, then
   the zone) was followed per beat: no knockback needed changing; most gaps were a zone whose ideal stood the hero
   beyond the drawn limb, which no step-in fixes. Kept as authored though short: Xin Yi's Close Iron (closer, his gun
-  arm bent off the shot line: woke `line`) and the Saint's Thurible and Requiem (his phase 4 asked too few cues);
+  arm bent off the shot line: woke `line`), the Saint's Thurible and Requiem (his phase 4 asked too few cues) and Wen
+  Yao's snap jab and knee (no step: trimmed, they whiffed from his AI's band: fox `timing`). The headless suites run
+  with the reach off (as ADR-259's contact pass), the audit and its bars switch it on; with it on, CI's first runs moved
+  two pace bands' longest gap (Shen Hui P3 3.77 - 3.90 s against 3.7, Tian Lei F2 4.73 against 3.8), the motion audit's
+  slides (Shen Hui 16 → 18, Anselm 31 → 35) and two scripted exchanges (saint, duel): listed for the owner's pick;
   (3) the wyrm, `?reach=b` (`dragon/tuningReach.js`): bite, claw, charge and tail spheres the drawn part's size, its
   rake's arc aimed at the hero and steered through the strike (≤ 1.6 model units), its tail hitting only with its
   drawn links. Opt-in: its AI still throws some attacks from where the drawn part cannot reach (integ `timing`: ~500
@@ -9266,7 +9270,7 @@ camera is the owner's call among the glove switches.
   `REACH_SUITES` walks the level registry): no melee blow more than 0.25 m short but the listed open ones
   (`REACH_OPEN`, shrink-only), the median under 0.1 m.
 - **Consequences:** blows over 0.25 m short, before → after: Shen Hui 2 → 1 %, the Lord 5 → 2 %, Tian Lei 11 → 0 %,
-  Wen Yao 13 → 4 %, Xin Yi 1 → 1 %, Halcyon 3 → 3 %, Bai Wuji 10 → 2 %, the False Saint 19 → 9 %, Lu Wusheng 15 %
+  Wen Yao 13 → 7 %, Xin Yi 1 → 1 %, Halcyon 3 → 3 %, Bai Wuji 10 → 2 %, the False Saint 19 → 9 %, Lu Wusheng 15 %
   (his draws: a pose question); the wyrm with `b` 77 → 34 % (median 1.04 → 0.01 m), and it lands fewer blows where
   its AI throws them (279 → 181 met in the audit). Open, with reasons: Lu Wusheng's draws (no frame of the cut on the
   hero, ADR-144), the Lord's wide arcs and short limbs with the bodies touching (poses: the motion pass), the kept

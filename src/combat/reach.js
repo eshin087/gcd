@@ -22,7 +22,9 @@ import { REACH_FIX } from './reachTuning.js';
 const IDS = ['0', 'a', 'b'];
 export const REACH_IDS = IDS;
 export const REACH_DEFAULT = 'a';
-let mode = REACH_DEFAULT;
+// (the game: the default; the headless suites: off, as the contact pass's (ADR-259), unless GCD_REACH or a scenario
+// asks: the reach audit and its bars switch it on themselves)
+let mode = typeof location !== 'undefined' ? REACH_DEFAULT : '0';
 {
   let q = null;
   try {

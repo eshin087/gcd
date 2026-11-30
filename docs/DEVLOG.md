@@ -15,7 +15,7 @@ striker's gap to the hero's drawn body on the frozen frame. The duelists' median
 boss's blows landed 0.25 m+ short; the wyrm's median blow was 1.04 m short. Found a cause ADR-259 could not see: the
 contact pass read the main blade for every blow (the Lord's off-hand and staff blades, the swordsmen's kicks).
 **Changed:** `duelist.strikeSeg` (+ the Lord's override) names the striker the contact pass poses and reaches with;
-`combat/reach.js` + `reachTuning.js` mend 96 beats' move data in place (89 zones in to what the limb draws, each
+`combat/reach.js` + `reachTuning.js` mend 94 beats' move data in place (87 zones in to what the limb draws, each
 giving back its reach as step-in, 6 dash stops; a fitter on the audit's rows, kept only where it helped); the wyrm
 (`?reach=b`, opt-in: its AI still throws some attacks out of its drawn reach) with drawn-size spheres, aimed rakes
 and its tail by its drawn links (`dragon/tuningReach.js`); a `reach` Lab row; the bar in
@@ -24,6 +24,10 @@ wyrm's Claw Combo and Black Maw, Comet Heel and One Roof, the last three already
 **CI on the first push:** integ `timing` (the wyrm's AI picks missed with its drawn-size spheres: moved to `b`),
 saint `tunePace` (phase 4's cues: the trims now give back their reach as step-in; Thurible and Requiem kept), woke
 `line` (Close Iron's trim bent his gun arm: kept). ADR-300 was taken on main meanwhile: this is ADR-304.
+**CI on the second push:** with the reach on in every suite, two pace bands, the motion audit's slides and two scripted
+exchanges moved, and Wen Yao's snap jab whiffed from its band (its trim and the knee's reverted). The headless suites
+now run with the reach off (as ADR-259's contact), the audit and bars switch it on; the moved checks are listed in
+COMBAT.md "The reach" for the owner's pick.
 **Numbers:** COMBAT.md "The reach" (the table per boss, the worst 30), ADR-304 (the balance).
 **Open:** `REACH_OPEN`: Lu Wusheng's draws (no frame of the cut on him), the Lord's wide arcs, a few short limbs with
 the bodies touching (poses: the motion pass's); the wyrm's tail, wings and far rakes past its drawn reach where its

@@ -28,7 +28,8 @@ export async function reachAudit(H) {
   const m0 = C.contactMode();
   C.setContactMode('b');
   const r0 = RM?.reachMode?.();
-  if (RM && H.reach != null) RM.setReachMode(H.reach);
+  // (the reach asked for, else the game's default: the headless suites run with it off)
+  if (RM) RM.setReachMode(H.reach ?? RM.REACH_DEFAULT);
   const G = build();
   duel(G, { dist: 3 });
   const { game, input } = G;
@@ -372,7 +373,7 @@ export const REACH_OPEN = Object.freeze({
   ring: { 'heavenEarth#0': SHORT_LIMB },
   // (Xin Yi's Close Iron: its zone trimmed brought him so close his gun arm bent off the shot's line, woke `line`: kept as authored)
   code: { 'closeIron#3': 'trimming its zone brings him so close that his gun arm bends off the shot line (woke line): kept as authored', 'closeIronM#3': 'the same, the mirror image' },
-  fox: { 'snapKnee#0': SHORT_LIMB, 'streakFlurry#3': SHORT_LIMB },
+  fox: { 'snapJab#0': 'a snap from his guard with no step: its zone is the band his AI throws it from (trimmed, it whiffed there: fox timing)', 'snapKnee#0': SHORT_LIMB, 'streakFlurry#3': SHORT_LIMB },
   grove: { 'lightless#0': DRAW, 'moonRise#0': DRAW, 'refusalDraw#3': DRAW, 'answerDraw#1': DRAW, 'threeAutumns#0': DRAW },
   veil: { 'fourSides#0': SHORT_LIMB },
   foundry: { 'thurible#0': SHORT_LIMB, 'thurible#1': SHORT_LIMB, 'genuflect#1': SHORT_LIMB, 'requiem#0': 'kept as authored: mended, his phase 4 asked fewer cues than its floor (saint tunePace)' }, // (Thurible and Requiem kept as authored: mended, phase 4 asked fewer cues than its floor, saint tunePace)

@@ -61,8 +61,6 @@ export const REACH_FIX = Object.freeze({
   // Wen Yao
   fox: {
     relay: { 1: { zone: { r: 1.24 }, close: 2.86 }, 2: { zone: { r: 0.8 }, close: 1.85 }, 3: { zone: { r: 0.88 }, close: 3.22 } },
-    snapJab: { 0: { zone: { r: 1.02 } } },
-    snapKnee: { 0: { zone: { r: 0.8 } } },
     streakFlurry: { 2: { zone: { r: 1.28 }, close: 1.82 }, 3: { zone: { r: 0.8 }, close: 2.3 } },
   },
   // Xin Yi
