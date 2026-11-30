@@ -1,5 +1,16 @@
 Copyright (c) 2026 gcd. All Rights Reserved.
 
-This source code is made publicly visible for viewing purposes only.
-No permission is granted to copy, modify, distribute, or use this
-code, in whole or in part, without prior written permission.
+"gcd" (the game) and everything in this repository and on its websites that
+was made for it (the source code, the art and animation, the writing, the
+characters and their names, the levels, the designs and the documentation) is
+proprietary. It is made publicly visible for viewing only, and the official
+release may be played in a browser for personal, non-commercial use.
+
+No permission is granted to copy, modify, merge, publish, distribute, re-host,
+embed in another site or product, sublicense, sell or make derivative works of
+it, in whole or in part, or to use it to train machine-learning models, without
+prior written permission from the copyright holder.
+
+Third-party work the game is built with or plays keeps its own licence and is
+not covered by this notice: three.js (MIT; THIRD-PARTY-NOTICES.txt beside the
+release), and the music and recorded sounds (CC0; assets/audio/CREDITS.md).
