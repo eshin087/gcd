@@ -23,13 +23,13 @@
 import { CONFIG } from '../core/config.js';
 
 /** The ladder for a screen: the steps at or under `cap` (a step above is drawn at `cap`), at or over
- *  `floor`, one per scale. */
-export function ladderFor(steps, cap, floor) {
+ *  `floor`, one per scale (or per `(scale, shadow)` pair when `allowShadowStep` is true, `?autoShadow=1`). */
+export function ladderFor(steps, cap, floor, allowShadowStep = false) {
   const out = [];
   for (const st of steps) {
     const scale = Math.min(st.scale, cap);
     if (scale < floor - 1e-6) continue;
-    if (out.some((o) => Math.abs(o.scale - scale) < 1e-3)) continue;
+    if (out.some((o) => Math.abs(o.scale - scale) < 1e-3 && (!allowShadowStep || (o.shadow ?? 0) === (st.shadow ?? 0)))) continue;
     out.push({ ...st, scale });
   }
   if (!out.length) out.push({ ...steps[steps.length - 1], scale: Math.max(0.25, Math.min(cap, floor)) });
@@ -38,15 +38,16 @@ export function ladderFor(steps, cap, floor) {
 
 export class AutoQuality {
   /** `cfg`: CONFIG.autoQuality. `cap`: the screen's pixel ratio (capped by maxPixelRatio). */
-  constructor(cfg, { cap = 1, floor = cfg.floor } = {}) {
+  constructor(cfg, { cap = 1, floor = cfg.floor, autoShadow = false } = {}) {
     this.cfg = cfg;
     this.floor = floor;
+    this.autoShadow = !!autoShadow;
     this.t = 0; // the controller's own clock (s of frames sampled)
     this.log = []; // [{ t, from, to, why }] every step, for the Lab / tests
     this.last = null;
     // a slow window came while no step down was left (at the floor, or the resolution found not to be
     // what holds the device back): the frame needs less than a resolution step can give. Kept for the page
-    // load; main.js then turns on the lite world on a touch device (ADR-216)
+    // load; main.js then turns on the lite world on a touch device (ADR-216; or any device with ?liteAuto=1)
     this.wantsLess = false;
     this._failures = []; // per step index: failed step-ups into it
     this._blocked = []; // per step index: clock time before which no step up into it (Infinity = never)
@@ -56,19 +57,35 @@ export class AutoQuality {
   get step() { return this.steps[this.index]; }
   get scale() { return this.step.scale; }
 
-  /** The screen's pixel ratio changed (another monitor, a zoom): a new ladder, the nearest step kept. */
-  setCap(cap) {
-    const c = Number.isFinite(cap) && cap > 0 ? cap : 1;
-    if (this.steps && Math.abs(c - this.cap) < 1e-3) return false;
+  _rebuild(c) {
     const prev = this.steps ? this.scale : Infinity;
+    const prevSh = this.steps ? this.step.shadow : Infinity;
     this.cap = c;
-    this.steps = ladderFor(this.cfg.steps, c, this.floor);
-    let i = this.steps.findIndex((s) => s.scale <= prev + 1e-3);
+    const src = this.autoShadow && this.cfg.stepsAutoShadow ? this.cfg.stepsAutoShadow : this.cfg.steps;
+    this.steps = ladderFor(src, c, this.floor, this.autoShadow);
+    let i = this.steps.findIndex((s) => s.scale <= prev + 1e-3 && (!this.autoShadow || (s.shadow ?? 0) <= prevSh));
+    if (i < 0) i = this.steps.findIndex((s) => s.scale <= prev + 1e-3);
     this.index = i < 0 ? this.steps.length - 1 : i;
     this._failures = [];
     this._blocked = [];
     this.lowest = this.steps.length - 1; // the lowest step DOWN may reach (raised when a step did not help)
     this.reset();
+  }
+
+  /** The screen's pixel ratio changed (another monitor, a zoom): a new ladder, the nearest step kept. */
+  setCap(cap) {
+    const c = Number.isFinite(cap) && cap > 0 ? cap : 1;
+    if (this.steps && Math.abs(c - this.cap) < 1e-3) return false;
+    this._rebuild(c);
+    return true;
+  }
+
+  /** Switch the adaptive 1024 shadow ladder live (`?autoShadow=1`, ADR-adaptive-shadows). */
+  setAutoShadow(on) {
+    const next = !!on;
+    if (next === this.autoShadow) return false;
+    this.autoShadow = next;
+    this._rebuild(this.cap);
     return true;
   }
 
@@ -91,9 +108,18 @@ export class AutoQuality {
 
   /** Predicted frame time at step `to` for `ms` measured at step `from`. */
   predict(ms, from, to) {
-    const a = this.steps[from].scale, b = this.steps[to].scale;
+    const sf = this.steps[from], st = this.steps[to];
+    const a = sf.scale, b = st.scale;
     const f = this.cfg.fixedShare;
-    return ms * (f + (1 - f) * (b * b) / (a * a));
+    let pred = ms * (f + (1 - f) * (b * b) / (a * a));
+    const sa = sf.shadow, sb = st.shadow;
+    if (this.autoShadow && sa > 0 && sb > 0 && sa !== sb) {
+      const sh = this.cfg.shadowShare ?? 0.12;
+      const kA = 1 - sh + sh * (sa / 2048) ** 2;
+      const kB = 1 - sh + sh * (sb / 2048) ** 2;
+      pred *= kB / kA;
+    }
+    return pred;
   }
 
   /** The first guess: `ms` per frame measured at step `at` (default the current one). Sets and returns the index. */
@@ -188,9 +214,14 @@ export class AutoQuality {
       if (this._slow >= C.downWindows && gpuBound && this.index < this.lowest) {
         this._slow = 0;
         const from = this.index;
+        const shadowOnly = Math.abs(this.steps[from].scale - this.steps[from + 1].scale) < 1e-3;
         this._go(from + 1, `slow (${mean.toFixed(1)} ms, script ${cpu.toFixed(1)}${gpu != null ? `, gpu ${gpu.toFixed(1)}` : ''})`);
-        this._check = { before: mean, gpuBefore: gpu };
-        if (!this._noGain) this._check0 = from; // where a run of steps that did not help began
+        // a shadow-only step (1x/2048 -> 1x/1024 under ?autoShadow=1) cuts intermittent shadow redraw
+        // spikes 4x without lowering resolution: do not undo it when a quiet window has no redraw
+        if (!shadowOnly) {
+          this._check = { before: mean, gpuBefore: gpu };
+          if (!this._noGain) this._check0 = from; // where a run of steps that did not help began
+        }
         return true;
       }
       return false;
@@ -339,7 +370,10 @@ export function fpsCapOn(game) {
 
 /** The quality's name for the menus and the fps readout: 'AUTO 1.25x' or the preset's. */
 export function qualityLabel(settings, auto, presets) {
-  if (settings?.autoQuality && auto) return `AUTO ${+auto.scale.toFixed(2)}x`;
+  if (settings?.autoQuality && auto) {
+    const sh = auto.autoShadow && auto.step?.shadow < 2048 ? ` · ${auto.step.shadow}` : '';
+    return `AUTO ${+auto.scale.toFixed(2)}x${sh}`;
+  }
   return presets[settings?.quality]?.name ?? '—';
 }
 
@@ -371,4 +405,177 @@ export function capFromSearch(search) {
 export function floorFromSearch(search) {
   const v = Number(param(search, 'autoqfloor') ?? param(search, 'autoqFloor'));
   return Number.isFinite(v) && v >= 0.25 && v <= 4 ? v : CONFIG.autoQuality.floor;
+}
+
+/** ?autoShadow=1: drop the shadow map to 1024 on step-down and at the 1x floor (default false; ADR-adaptive-shadows). */
+export function autoShadowFromSearch(search) {
+  const v = param(search, 'autoShadow') ?? param(search, 'autoshadow');
+  if (v == null) return false;
+  return !OFF.has(v);
+}
+
+/** ?liteAuto=1: allow the lite world (ADR-216) to engage automatically on non-touch devices too (default false; ADR-adaptive-shadows). */
+export function liteAutoFromSearch(search) {
+  const v = param(search, 'liteAuto') ?? param(search, 'liteauto');
+  if (v == null) return false;
+  return !OFF.has(v);
+}
+
+/** ?asyncBench=1: time the start-up AUTO benchmark asynchronously via gpuTimer / WebGL2 fenceSync
+ *  instead of blocking gl.readPixels (default false = today's blocking benchmark; ADR-adaptive-shadows). */
+export function asyncBenchFromSearch(search) {
+  const v = param(search, 'asyncBench') ?? param(search, 'asyncbench');
+  if (v == null) return false;
+  return !OFF.has(v);
+}
+
+/**
+ * Start-up AUTO quality benchmark state machine (main.js; ADR-200 / ADR-adaptive-shadows).
+ * - Default (`async = false`): today's blocking `gl.readPixels` benchmark (`warm` untimed + `frames` timed).
+ * - Opt-in (`async = true`, `?asyncBench=1`): skips GPU waits during `warm`, then measures via async
+ *   `gpuT.poll()` where `EXT_disjoint_timer_query_webgl2` exists, else non-blocking WebGL2 `gl.fenceSync`
+ *   + `gl.clientWaitSync(..., 0, 0)` polling, else `rawDt`.
+ * Runs to completion regardless of `game.state` (leaving `'title'` immediately still populates `autoBench`),
+ * always picks a tier even if a fence times out or fails, and error-guards `finish` via `guard`.
+ */
+export function createAutoBench({
+  cfg = CONFIG.autoQuality,
+  gl = null,
+  gpuT = null,
+  async = false,
+  onDone,
+  guard = (fn) => {
+    try {
+      fn();
+    } catch {
+      /* ignore */
+    }
+  },
+  now = () => performance.now(),
+  schedule = (fn, ms) => setTimeout(fn, ms),
+  cancel = (id) => clearTimeout(id),
+  pollMs = 2,
+  maxPolls = 120,
+} = {}) {
+  const B = cfg.bench;
+  const syncPx = new Uint8Array(4);
+  let active = true;
+  let n = 0;
+  const ms = [];
+  let sync = null;
+  let timer = 0;
+  let waitFrames = 0;
+  let fenceFailed = false;
+  let aqRef = null;
+
+  const clearSync = () => {
+    if (timer) {
+      cancel(timer);
+      timer = 0;
+    }
+    if (sync) {
+      try { gl?.deleteSync?.(sync); } catch { /* ignore */ }
+      sync = null;
+    }
+  };
+
+  const stop = () => {
+    if (!active) return;
+    active = false;
+    clearSync();
+  };
+
+  const finish = (aq, fallbackMs = null) => {
+    if (!active) return;
+    const samples = ms.length ? ms.slice() : fallbackMs != null && Number.isFinite(fallbackMs) ? [Math.max(0.1, fallbackMs)] : [];
+    stop();
+    guard(() => {
+      try {
+        if (samples.length) {
+          samples.sort((a, b) => a - b);
+          onDone?.(samples[samples.length >> 1], aq);
+        }
+      } finally {
+        aq?.reset?.();
+      }
+    });
+  };
+
+  const step = (aq, rawDt, t0, pixels) => {
+    if (!active) return false;
+    aqRef = aq;
+    if (pixels < 4096) return true; // a hidden pane (0 x 0): no reading
+    if (!async) {
+      // default (ADR-200): today's blocking gl.readPixels benchmark on main
+      gl?.readPixels?.(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, syncPx);
+      if (n++ >= B.warm) ms.push(now() - t0);
+      if (n >= B.warm + B.frames) finish(aq);
+      return true;
+    }
+    // ?asyncBench=1 (ADR-adaptive-shadows): skip GPU waits on warm-up frames
+    if (n < B.warm) {
+      if (gpuT) gpuT.poll();
+      n++;
+      return true;
+    }
+    if (gpuT && gpuT.ok) {
+      const g = gpuT.poll();
+      if (g != null && Number.isFinite(g)) {
+        ms.push(Math.max(g, now() - t0));
+        if (ms.length >= B.frames) finish(aq);
+        return true;
+      }
+      if (++waitFrames < B.frames + 15) return true;
+    }
+    if (!fenceFailed && gl && typeof gl.fenceSync === 'function' && typeof gl.clientWaitSync === 'function') {
+      if (sync) return true; // previous fence still completing asynchronously
+      let f = null;
+      try { f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); } catch { f = null; }
+      if (f) {
+        try { gl.flush?.(); } catch { /* ignore */ }
+        sync = f;
+        const start = t0;
+        const rawMs = rawDt > 0 && rawDt < cfg.spike ? rawDt * 1000 : null;
+        let tries = 0;
+        const poll = () => {
+          if (!active || sync !== f) return;
+          timer = 0;
+          if (gl.isContextLost?.()) {
+            clearSync();
+            fenceFailed = true;
+            finish(aqRef, rawMs ?? Math.max(0.1, now() - start));
+            return;
+          }
+          let st;
+          try { st = gl.clientWaitSync(f, 0, 0); } catch { st = gl.WAIT_FAILED; }
+          if (st === gl.ALREADY_SIGNALED || st === gl.CONDITION_SATISFIED) {
+            clearSync();
+            ms.push(now() - start);
+            if (ms.length >= B.frames) finish(aqRef);
+          } else if (st === gl.TIMEOUT_EXPIRED && ++tries < maxPolls) {
+            timer = schedule(poll, pollMs);
+          } else {
+            // poll cap expired or WAIT_FAILED: still pick a tier from collected samples or fallback
+            clearSync();
+            fenceFailed = true;
+            const fb = st === gl.TIMEOUT_EXPIRED ? Math.max(rawMs ?? 0, now() - start) : rawMs ?? Math.max(0.1, now() - start);
+            finish(aqRef, fb);
+          }
+        };
+        timer = schedule(poll, pollMs);
+        return true;
+      }
+      fenceFailed = true;
+    }
+    const sample = rawDt > 0 && rawDt < cfg.spike ? rawDt * 1000 : Math.max(0.1, now() - t0);
+    ms.push(sample);
+    if (ms.length >= B.frames) finish(aq);
+    return true;
+  };
+
+  return {
+    get active() { return active; },
+    step,
+    stop,
+  };
 }

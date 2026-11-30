@@ -36,7 +36,7 @@ import { heroPrint } from './entities/enemies/duelist/heroPrint.js';
 import { PerfReadout, perfFromSearch } from './dev/perfReadout.js';
 import { bootStep, bootDone, bootFail, fontSheetReady, travelNote } from './ui/bootLoader.js';
 import { precompile, warmDraw } from './render/precompile.js';
-import { AutoQuality, FramePacer, gpuTimer, fpsCapOn, autoFromSearch, capFromSearch, floorFromSearch } from './render/autoQuality.js';
+import { AutoQuality, FramePacer, gpuTimer, fpsCapOn, autoFromSearch, capFromSearch, floorFromSearch, autoShadowFromSearch, liteAutoFromSearch, asyncBenchFromSearch, createAutoBench } from './render/autoQuality.js';
 
 // Boot + main loop. Builds the shared `game` context every module receives (see ARCHITECTURE.md).
 
@@ -139,7 +139,14 @@ async function boot() {
     hitstopScale: 1,
     mouseGround: new THREE.Vector3(),
     state: 'title',
-    settings: { quality: CONFIG.defaultQuality, showFps: false, autoQuality: autoFromSearch(location.search), fpsCap: capFromSearch(location.search) },
+    settings: {
+      quality: CONFIG.defaultQuality,
+      showFps: false,
+      autoQuality: autoFromSearch(location.search),
+      autoShadow: autoShadowFromSearch(location.search),
+      liteAuto: liteAutoFromSearch(location.search),
+      fpsCap: capFromSearch(location.search),
+    },
     /** Freeze-frame on impacts: time runs at `scale` for `seconds` of real time. The fighters hold
      *  the impact's pose; sparks and lights run on at CONFIG.render.fxLive of real time (fxDt). */
     hitstop(seconds, scale = 0.04) {
@@ -194,12 +201,16 @@ async function boot() {
 
   // AUTO quality (render/autoQuality.js, ADR-200): the render scale follows the frame time
   const screenRatio = () => Math.min(devicePixelRatio || 1, CONFIG.render.maxPixelRatio);
-  game.autoQ = new AutoQuality(CONFIG.autoQuality, { cap: screenRatio(), floor: floorFromSearch(location.search) });
+  game.autoQ = new AutoQuality(CONFIG.autoQuality, { cap: screenRatio(), floor: floorFromSearch(location.search), autoShadow: game.settings.autoShadow });
+  let lastGrass = -1;
   const applyQuality = () => {
     const auto = game.settings.autoQuality ? game.autoQ : null;
     auto?.setCap(screenRatio());
     const q = auto ? auto.step : CONFIG.quality[game.settings.quality];
-    game.world.setGrassQuality?.(q.grass);
+    if (q.grass !== lastGrass) {
+      lastGrass = q.grass;
+      game.world.setGrassQuality?.(q.grass);
+    }
     pipeline.setShadowSize(q.shadow ?? CONFIG.render.shadowSize);
     const dpr = auto ? auto.scale : Math.min(q.dpr, devicePixelRatio || 1, CONFIG.render.maxPixelRatio);
     pipeline.setSize(innerWidth, innerHeight, dpr);
@@ -364,32 +375,43 @@ async function boot() {
   let shown = false; // the first frame is drawn: the loading screen goes
   game.fps = 0;
   // AUTO's inputs: the script's time per frame, the GPU's where a timer exists, and a first guess
-  // timed over the title's first frames (each waits for the GPU: `warm` untimed while the first
-  // frames settle, then the median of `frames`)
+  // timed over the start-up's first frames (today's blocking gl.readPixels benchmark by default;
+  // `?asyncBench=1` opts into non-blocking gpuTimer / WebGL2 fenceSync timing, ADR-adaptive-shadows). Completes
+  // even if the game leaves 'title' immediately (boss rush / quick BEGIN tap).
   const gl = game.renderer.getContext();
   const gpuT = gpuTimer(gl);
-  const syncPx = new Uint8Array(4);
-  const syncGpu = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, syncPx);
-  let bench = game.settings.autoQuality ? { n: 0, ms: [] } : null;
+  const asyncBench = asyncBenchFromSearch(location.search);
+  let inAutoStep = false;
+  let bench = game.settings.autoQuality
+    ? createAutoBench({
+        cfg: CONFIG.autoQuality,
+        gl,
+        gpuT,
+        async: asyncBench,
+        guard: (fn) => (inAutoStep ? fn() : safe('autoQuality', fn)),
+        onDone: (ms, aq) => {
+          const at = aq.index;
+          game.autoBench = { ms: +ms.toFixed(2), at: aq.scale };
+          if (aq.pick(ms, at) !== at) applyQuality();
+        },
+      })
+    : null;
   const CALM = new Set(['title', 'explore', 'paused', 'dead', 'victory']); // no fight on screen
   const autoStep = (rawDt, t0) => {
     const aq = game.autoQ;
     if (!game.settings.autoQuality) {
+      bench?.stop();
       bench = null;
       return;
     }
-    if (bench) {
-      if (pipeline.width * pipeline.height < 4096) return; // a hidden pane (0 x 0): no reading
-      syncGpu();
-      const B = CONFIG.autoQuality.bench;
-      if (bench.n++ >= B.warm) bench.ms.push(performance.now() - t0);
-      if (bench.n >= B.warm + B.frames) {
-        const ms = bench.ms.sort((a, b) => a - b)[bench.ms.length >> 1], at = aq.index; // the median
-        game.autoBench = { ms: +ms.toFixed(2), at: aq.scale };
-        bench = null;
-        if (aq.pick(ms, at) !== at) applyQuality();
-        aq.reset();
+    if (bench?.active) {
+      inAutoStep = true;
+      try {
+        bench.step(aq, rawDt, t0, pipeline.width * pipeline.height);
+      } finally {
+        inAutoStep = false;
       }
+      if (!bench?.active) bench = null;
       return;
     }
     const gpu = gpuT ? gpuT.poll() : null;
@@ -403,6 +425,7 @@ async function boot() {
     const v = new URLSearchParams(location.search).get('lite');
     return v === '1' ? true : v === '0' ? false : null;
   })();
+  game.liteForce = liteForce;
   game.liteWorld = liteForce ?? false;
   // the performance readout (`?perf`, dev/perfReadout.js, ADR-209): every part of each drawn frame timed;
   // null (and nothing timed) without it
@@ -429,9 +452,10 @@ async function boot() {
     tick(realDt);
     gpuT?.end();
     if (shown) safe('autoQuality', () => autoStep(rawDt, t0));
-    // the lite world (ADR-216, the owner's pick): on a touch device once AUTO has no step left to give
-    // (world/groundFx.js); `?lite=1` always, `?lite=0` never
-    game.liteWorld = liteForce ?? (!!game.touch?.active && !!game.settings.autoQuality && !!game.autoQ?.wantsLess);
+    // the lite world (ADR-216, the owner's pick): on a touch device (or any device with ?liteAuto=1, ADR-adaptive-shadows)
+    // once AUTO has no step left to give (world/groundFx.js); `?lite=1` always, `?lite=0` never
+    const liteAllowed = !!game.settings.liteAuto || !!game.touch?.active;
+    game.liteWorld = game.liteForce ?? (liteAllowed && !!game.settings.autoQuality && !!game.autoQ?.wantsLess);
     perf?.endFrame(rawDt, performance.now() - t0);
     if (!shown) {
       shown = true;

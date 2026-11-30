@@ -8,6 +8,33 @@ export const MAX_PL = 8; // dynamic point lights visible at once
 export const MAX_PUSH = 10; // grass pushers (feet, bodies)
 export const HERO_PARTS = 20; // hero ink-line part ids (HERO_ART in materials.js, HERO_INK in player/model.js)
 
+/** Shadow PCF modes (`?shadowPcf=9|4|hw`, ADR-adaptive-shadows): '9' (3x3 software loop, default), '4' (4-tap RGSS),
+ *  'hw' (4-tap WebGL2 hardware sampler2DShadow bilinear PCF = 16-sample smoothness in 4 fetches). */
+export const SHADOW_PCF_MODES = Object.freeze(['9', '4', 'hw']);
+
+const queryParam = (search, ...names) => {
+  try {
+    const q = new URLSearchParams(search ?? '');
+    for (const n of names) if (q.has(n)) return (q.get(n) ?? '').toLowerCase();
+    return null;
+  } catch {
+    return null;
+  }
+};
+
+/** `?shadowPcf=9|4|hw`: default `'9'` (today's 9-tap 3x3 PCF). */
+export function shadowPcfMode(search = globalThis.location?.search ?? '') {
+  const v = queryParam(search, 'shadowPcf', 'shadowpcf');
+  return v === '4' || v === 'hw' ? v : '9';
+}
+
+/** `?shadowSingle=1`: reuse the first `shadowAt` lookup per fragment across cell-center and per-pixel reads
+ *  (halving shadow fetches on ground/floors/carved stones at the cost of cell-blockier shadow edges; default false). */
+export function shadowSingleMode(search = globalThis.location?.search ?? '') {
+  const v = queryParam(search, 'shadowSingle', 'shadowsingle');
+  return v !== null && v !== '0' && v !== 'off' && v !== 'false' && v !== 'no';
+}
+
 // Render layers of the moon shadow pass (pipeline.js re-exports them). Objects on LAYER_CASTER are
 // drawn into the shadow map with a plain depth material; the shadow meshes of rigid-batched actors
 // (rigidBatch.js) sit on LAYER_CASTER_RIGID and are drawn with a depth material that reads the
@@ -209,7 +236,51 @@ float windFronts(vec2 xz, out vec2 fdir, out float edge) {
 }
 `;
 
-export const COMMON_GLSL = /* glsl */ `
+/** Build the shared world GLSL for a shadow PCF mode (`9` | `4` | `hw`) and `single` per-fragment reuse flag. */
+export function buildCommonGlsl({ pcf = shadowPcfMode(), single = shadowSingleMode() } = {}) {
+  const hw = pcf === 'hw';
+  const samplerDecl = hw ? 'uniform sampler2DShadow uShadowMap;' : 'uniform sampler2D uShadowMap;';
+  const cacheDecl = single ? 'float _shVal = -1.0;\n' : '';
+  const cacheHit = single ? '  if (_shVal >= 0.0) return _shVal;\n' : '';
+  const earlyOut = single
+    ? '  if (p.x <= 0.0 || p.x >= 1.0 || p.y <= 0.0 || p.y >= 1.0 || p.z >= 1.0) { _shVal = 1.0; return 1.0; }'
+    : '  if (p.x <= 0.0 || p.x >= 1.0 || p.y <= 0.0 || p.y >= 1.0 || p.z >= 1.0) return 1.0;';
+  let pcfBody;
+  if (hw) {
+    pcfBody = /* glsl */ `  float bias = 0.0011;
+  float z = p.z - bias;
+  float s = 0.0;
+  s += texture(uShadowMap, vec3(p.xy + vec2(-0.35, -0.95) * uShadowTexel, z));
+  s += texture(uShadowMap, vec3(p.xy + vec2(0.95, -0.35) * uShadowTexel, z));
+  s += texture(uShadowMap, vec3(p.xy + vec2(-0.95, 0.35) * uShadowTexel, z));
+  s += texture(uShadowMap, vec3(p.xy + vec2(0.35, 0.95) * uShadowTexel, z));
+  float res = s * 0.25;`;
+  } else if (pcf === '4') {
+    pcfBody = /* glsl */ `  float bias = 0.0009;
+  float z = p.z - bias;
+  float s = 0.0;
+  s += (z > textureLod(uShadowMap, p.xy + vec2(-0.4, -1.15) * uShadowTexel, 0.0).r) ? 0.0 : 1.0;
+  s += (z > textureLod(uShadowMap, p.xy + vec2(1.15, -0.4) * uShadowTexel, 0.0).r) ? 0.0 : 1.0;
+  s += (z > textureLod(uShadowMap, p.xy + vec2(-1.15, 0.4) * uShadowTexel, 0.0).r) ? 0.0 : 1.0;
+  s += (z > textureLod(uShadowMap, p.xy + vec2(0.4, 1.15) * uShadowTexel, 0.0).r) ? 0.0 : 1.0;
+  float res = s * 0.25;`;
+  } else {
+    pcfBody = /* glsl */ `  float bias = 0.0009;
+  float s = 0.0;
+  for (int i = -1; i <= 1; i++) {
+    for (int j = -1; j <= 1; j++) {
+      float d = textureLod(uShadowMap, p.xy + vec2(float(i), float(j)) * uShadowTexel * 1.25, 0.0).r;
+      s += (p.z - bias > d) ? 0.0 : 1.0;
+    }
+  }
+  float res = s / 9.0;`;
+  }
+  const shadowReturn = single ? '  _shVal = res;\n  return res;' : '  return res;';
+  const fastSample = hw
+    ? '  return texture(uShadowMap, vec3(p.xy, p.z - 0.0013));'
+    : '  return (p.z - 0.0012 > textureLod(uShadowMap, p.xy, 0.0).r) ? 0.0 : 1.0;';
+
+  return /* glsl */ `
 #define MAX_PL ${MAX_PL}
 #define MAX_PUSH ${MAX_PUSH}
 uniform float uTime;
@@ -224,7 +295,7 @@ uniform vec3 uCamPos;
 uniform vec3 uPLPos[MAX_PL];
 uniform vec3 uPLCol[MAX_PL];
 uniform float uPLRad[MAX_PL];
-uniform sampler2D uShadowMap;
+${samplerDecl}
 uniform mat4 uShadowMatrix;
 uniform float uShadowTexel;
 uniform sampler2D uGlyphAtlas;
@@ -264,25 +335,18 @@ float glyphGrad(float idx, vec2 uv, vec2 dx, vec2 dy) {
 }
 
 // --- moon shadow map (orthographic, linear depth)
-float shadowAt(vec3 wp) {
-  vec4 sc = uShadowMatrix * vec4(wp, 1.0);
+${cacheDecl}float shadowAt(vec3 wp) {
+${cacheHit}  vec4 sc = uShadowMatrix * vec4(wp, 1.0);
   vec3 p = sc.xyz / sc.w;
-  if (p.x <= 0.0 || p.x >= 1.0 || p.y <= 0.0 || p.y >= 1.0 || p.z >= 1.0) return 1.0;
-  float bias = 0.0009;
-  float s = 0.0;
-  for (int i = -1; i <= 1; i++) {
-    for (int j = -1; j <= 1; j++) {
-      float d = textureLod(uShadowMap, p.xy + vec2(float(i), float(j)) * uShadowTexel * 1.25, 0.0).r;
-      s += (p.z - bias > d) ? 0.0 : 1.0;
-    }
-  }
-  return s / 9.0;
+${earlyOut}
+${pcfBody}
+${shadowReturn}
 }
 float shadowAtFast(vec3 wp) {
   vec4 sc = uShadowMatrix * vec4(wp, 1.0);
   vec3 p = sc.xyz / sc.w;
   if (p.x <= 0.0 || p.x >= 1.0 || p.y <= 0.0 || p.y >= 1.0 || p.z >= 1.0) return 1.0;
-  return (p.z - 0.0012 > textureLod(uShadowMap, p.xy, 0.0).r) ? 0.0 : 1.0;
+${fastSample}
 }
 
 // --- lighting
@@ -337,6 +401,9 @@ vec4 scorch4At(vec2 xz) {
 }
 float tornAt(vec2 xz) { return scorch4At(xz).w; }
 `;
+}
+
+export const COMMON_GLSL = buildCommonGlsl();
 
 /** Standard vertex shader for meshes (world position + normal varyings). */
 export const BASIC_VERT = /* glsl */ `

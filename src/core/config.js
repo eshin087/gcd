@@ -243,6 +243,18 @@ export const CONFIG = {
       { scale: 0.75, shadow: 1024, grass: 90000 },
       { scale: 0.5, shadow: 1024, grass: 90000 },
     ],
+    // ?autoShadow=1 (ADR-adaptive-shadows, off by default): drops the shadow map to 1024 on the first step down (1.5x)
+    // and keeps a 1x / 1024 step at the 1x floor so struggling phones and 1x iGPU laptops cut shadow raster
+    // cost 4x without dropping below 1x render resolution
+    stepsAutoShadow: [
+      { scale: 2, shadow: 2048, grass: 260000 },
+      { scale: 1.5, shadow: 1024, grass: 260000 },
+      { scale: 1.25, shadow: 1024, grass: 170000 },
+      { scale: 1, shadow: 1024, grass: 170000 },
+      { scale: 0.75, shadow: 1024, grass: 90000 },
+      { scale: 0.5, shadow: 1024, grass: 90000 },
+    ],
+    shadowShare: 0.12, // share of the frame sensitive to shadow-map texels (predict when shadow size steps)
     floor: 1, // the lowest scale AUTO may use: below 1x the letters get fewer and bigger (the owner picked 1x; ?autoqFloor=)
     target: 60, // fps
     window: 1.5, // s of frames per decision

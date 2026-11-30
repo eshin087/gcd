@@ -166,7 +166,7 @@ ADR-120).
 | `state` | owned by flow: `'title' | 'explore' | 'bossIntro' | 'boss' | 'dead' | 'victory' | 'paused'` |
 | `time`, `realTime`, `dt`, `realDt`, `timeScale`, `fps` | clocks (`dt` / `realDt` / `fxDt`: of the running simulation step) |
 | `frameDt`, `simSteps`, `visualStep` | the rendered frame's real time, the number of simulation steps it was cut into, and whether the running step is the final rendered step of the frame (Frame order; `true` by default, `false` on intermediate catch-up steps, ADR-317) |
-| `settings` | `{ quality: 0..2, showFps: bool, autoQuality: bool, fpsCap: true / false / null }`; `applyQuality()` re-applies. With `autoQuality` (default `CONFIG.autoQuality.on`; `?autoq=0|1`) the render scale, shadow map and grass are `game.autoQ.step` (`render/autoQuality.js`, ADR-200: `AutoQuality` decides from each drawn frame's interval, script ms and GPU ms where `EXT_disjoint_timer_query_webgl2` exists; steps up only in a calm state: title, explore, paused, dead, victory) instead of a preset; F2 cycles AUTO → LOW → MEDIUM → HIGH → AUTO (`flow.cycleQuality`). `fpsCap` null = capped on a touch device (`CONFIG.fpsCap`; `game.pacer`, a `FramePacer`: every n-th refresh). `game.autoBench` = the title's first-guess reading. A preset (`CONFIG.quality[i]`) is `{ name, grass, dpr, shadow }`: grass blades drawn, max device pixel ratio, moon shadow map size in texels (LOW 1024, MEDIUM / HIGH 2048; `CONFIG.render.shadowSize` 2048 is only the size before the first `applyQuality`). Touch devices start on `CONFIG.defaultQualityTouch` (LOW) unless the player picked one. |
+| `settings` | `{ quality: 0..2, showFps: bool, autoQuality: bool, autoShadow: bool, liteAuto: bool, fpsCap: true / false / null }`; `applyQuality()` re-applies. With `autoQuality` (default `CONFIG.autoQuality.on`; `?autoq=0|1`) the render scale, shadow map and grass are `game.autoQ.step` (`render/autoQuality.js`, ADR-200: `AutoQuality` decides from each drawn frame's interval, script ms and GPU ms where `EXT_disjoint_timer_query_webgl2` exists; steps up only in a calm state: title, explore, paused, dead, victory) instead of a preset; `?autoShadow=1` (`autoQ.setAutoShadow(bool)`, ADR-adaptive-shadows) switches to `CONFIG.autoQuality.stepsAutoShadow` (1024 shadows from 1.5x down and at the 1x floor); `?liteAuto=1` lets `game.liteWorld` engage on non-touch devices too (`game.liteForce` overrides live); `?asyncBench=1` (default off, ADR-adaptive-shadows) times the start-up `createAutoBench` asynchronously via `gpuT` or WebGL2 `fenceSync` instead of blocking `gl.readPixels` (both complete even if the game leaves `'title'` immediately); F2 cycles AUTO → LOW → MEDIUM → HIGH → AUTO (`flow.cycleQuality`). `fpsCap` null = capped on a touch device (`CONFIG.fpsCap`; `game.pacer`, a `FramePacer`: every n-th refresh). `game.autoBench` = the start-up first-guess reading. A preset (`CONFIG.quality[i]`) is `{ name, grass, dpr, shadow }`: grass blades drawn, max device pixel ratio, moon shadow map size in texels (LOW 1024, MEDIUM / HIGH 2048; `CONFIG.render.shadowSize` 2048 is only the size before the first `applyQuality`). Touch devices start on `CONFIG.defaultQualityTouch` (LOW) unless the player picked one. |
 
 Shared combat rules: `src/combat/rules.js` — `TELL`, `RESULT`, `TELL_STYLE`, `DEFENSE`, `POSTURE`,
 `tellDefaults(tell)`, `facingDelta(...)`. Never hard-code these windows in actor code. `DEFENSE.plunge`
@@ -249,10 +249,12 @@ Render helpers for creature modules:
     shrink as the picture does, 0.5 half of that), moving off the current step only once the wanted
     cell height is `hyst` (log) nearer the new one. `CONFIG.camera.zoomArt = { strength: { a: 0, b: 1,
     c: 0.5 }, hyst: 0.1, minPitch: 0.35 }`. The pipeline: `zoomArt`, `zoomLadder` (per step `{ key,
-    cell, atlas, gridCell, grid }`; built in `setSize`, every step's atlases uploaded at once, option a
-    builds step 0 only; a grid step is scaled like the art cell and never under 9 px tall),
+    cell, atlas, gridCell, grid }`; built in `setSize` via `_buildZoomLadder`, backed by persistent bounded
+    `_wyrmAtlasCache`, `_gridCache` and `_heroAtlasCache` caches across DPR steps so only fresh textures upload
+    (ADR-317); option a and phones (`camera.userData.zoomArtOff`) build step 0 only and lazily expand in
+    `updateZoomArt` if `zoomArtOff` clears (ADR-adaptive-shadows); a grid step is scaled like the art cell and never under 9 px tall),
     `zoomStep`, `_applyZoomStep(i, resized)` (swaps `tArt`, `uWyrmAtlas`, `artCell`, `tGrid`, `cell`
-    and calls the fire field's `setCell`; no allocation), `setZoomArt(mode)` (live: the Lab),
+    and calls the fire field's `setCell`; no allocation), `setZoomArt(mode)` (live: the Lab), `setWyrmTaps('16'|'9'|'4')` (live: `?wyrmTaps=`, ADR-adaptive-shadows),
     `zoomDistance(cam)` (the camera's distance to the ground along its view; 0 when it looks down less
     steeply than `minPitch`) and `updateZoomArt()`, run at the end of `render()` so every reader of the
     cell (the pass, shed digits, the let-go, the fire field, `artCell` read by dragon.js and the
@@ -751,12 +753,12 @@ Render helpers for creature modules:
   prints it as its own line (it overlaps the steps above) and everything is put back. The lamps' flames
   stay (they are heat in a fire field that already burns).
 - **[owner, 2026-11-26: the lite world's look]** **The lite world** (ADR-216, the owner's pick C of three rendered options): `game.liteWorld` (main.js, each
-  frame) is true on a touch device with AUTO on once `game.autoQ.wantsLess` (render/autoQuality.js: a slow
+  frame) is true on a touch device (or any device with `?liteAuto=1`, ADR-adaptive-shadows) with AUTO on once `game.autoQ.wantsLess` (render/autoQuality.js: a slow
   window came while AUTO had no step down left; kept for the page load, so the look does not flicker), or
-  always with `?lite=1` (never with `?lite=0`). world/groundFx.js then holds the dragon print's four upgrades
+  always with `?lite=1` (never with `?lite=0`; `game.liteForce` / Lab `liteWorld` toggles `auto`/`on`/`off` live). world/groundFx.js then holds the dragon print's four upgrades
   off (cloud, contact, ripple, ridge: `uDpFxOn` all 0) and sets `DP_FX_U.uDpLite` = 1, which makes the floors'
   relief (render/dragonFloor.js `floorRelief`) one value-noise octave a layer instead of a three-octave fbm.
-  Desktop never turns it on by itself. A new per-pixel extra of the world should read `game.liteWorld` /
+  Desktop never turns it on by itself unless `?liteAuto=1` is set. A new per-pixel extra of the world should read `game.liteWorld` /
   `uDpLite` the same way.
 - **The warm draw** (`render/precompile.js` `warmDraw`, ADR-209): after the shaders' precompile, every mesh
   of the scene that is hidden with `userData.foldAway` or `userData.autoHide` (a set's remains:

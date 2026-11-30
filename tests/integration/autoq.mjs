@@ -7,13 +7,20 @@
 import { pathToFileURL } from 'node:url';
 import './shim.mjs';
 
+import * as THREE from 'three';
 const ROOT = process.argv[2];
 const SCEN = process.argv[3] || 'all';
 const imp = (p) => import(pathToFileURL(`${ROOT}/${p}`).href);
 const { CONFIG } = await imp('src/core/config.js');
 const AQ = await imp('src/render/autoQuality.js');
-const { AutoQuality, ladderFor, FramePacer, qualityLabel, fpsCapOn, autoFromSearch, capFromSearch, floorFromSearch } = AQ;
+const { AutoQuality, ladderFor, FramePacer, qualityLabel, fpsCapOn, autoFromSearch, capFromSearch, floorFromSearch, autoShadowFromSearch, liteAutoFromSearch, asyncBenchFromSearch, createAutoBench } = AQ;
 const { GameFlow } = await imp('src/game/flow.js');
+const { SHADOW_PCF_MODES, shadowPcfMode, shadowSingleMode, buildCommonGlsl, createSharedUniforms, LAYER_CASTER } = await imp('src/render/shaderLib.js');
+const { Pipeline, wyrmTapsFromSearch, WYRM_TAPS_MODES } = await imp('src/render/pipeline.js');
+const { AudioEngine, reverbFromSearch, REVERB_MODES } = await imp('src/audio/audio.js');
+const { reliefHalfMode } = await imp('src/world/ground.js');
+const { createForest, shadowCullFromSearch } = await imp('src/world/forest.js');
+const { Colliders } = await imp('src/world/colliders.js');
 
 const out = (...a) => process.stdout.write(a.join(' ') + '\n');
 let fails = 0;
@@ -275,6 +282,271 @@ SCENARIOS.cycle = () => {
   const g2 = { settings: { fpsCap: null }, touch: { active: true } };
   GameFlow.prototype.toggleFpsCap.call({ game: g2, _log() {} });
   assert(g2.settings.fpsCap === !CONFIG.fpsCap.touch, 'the pause menu turns the touch cap off');
+};
+
+SCENARIOS.autoShadow = () => {
+  out('\n== ?autoShadow=1: 1024 shadow step on step-down and at the 1x floor (ADR-adaptive-shadows)');
+  assert(autoShadowFromSearch('') === false && autoShadowFromSearch('?autoShadow=0') === false && autoShadowFromSearch('?autoShadow=1') === true, '?autoShadow: default false, 0, 1');
+  assert(liteAutoFromSearch('') === false && liteAutoFromSearch('?liteAuto=0') === false && liteAutoFromSearch('?liteAuto=1') === true, '?liteAuto: default false, 0, 1');
+  assert(asyncBenchFromSearch('') === false && asyncBenchFromSearch('?asyncBench=0') === false && asyncBenchFromSearch('?asyncBench=1') === true, '?asyncBench: default false, 0, 1');
+  // 1x iGPU laptop at shipped 1x floor: today 1 step; with autoShadow, 1x/2048 -> 1x/1024
+  const def1 = new AutoQuality(CONFIG.autoQuality, { cap: 1 });
+  assert(def1.steps.length === 1 && def1.step.shadow === 2048, 'default 1x screen at 1x floor: 1 step (2048)');
+  const as1 = new AutoQuality(CONFIG.autoQuality, { cap: 1, autoShadow: true });
+  assert(as1.steps.length === 2 && as1.steps[0].shadow === 2048 && as1.steps[1].shadow === 1024 && as1.steps[1].scale === 1, 'autoShadow 1x screen at 1x floor: 1x/2048 -> 1x/1024');
+  assert(as1.predict(20, 0, 1) < 20 && Math.abs(as1.predict(as1.predict(20, 0, 1), 1, 0) - 20) < 1e-9, 'predict drops on shadow step and is symmetric');
+  // 2x phone at shipped 1x floor: 2x/2048 -> 1.5x/1024 -> 1.25x/1024 -> 1x/1024
+  const as2 = new AutoQuality(CONFIG.autoQuality, { cap: 2, autoShadow: true });
+  assert(as2.steps.map((s) => `${s.scale}/${s.shadow}`).join(' ') === '2/2048 1.5/1024 1.25/1024 1/1024', `autoShadow 2x ladder: ${as2.steps.map((s) => `${s.scale}/${s.shadow}`).join(' ')}`);
+  // live toggle
+  assert(def1.setAutoShadow(true) === true && def1.steps.length === 2, 'setAutoShadow(true) rebuilds ladder live');
+  assert(def1.setAutoShadow(false) === true && def1.steps.length === 1, 'setAutoShadow(false) restores default ladder');
+  // slow 1x iGPU laptop under vsync: drops to 1x/1024, does NOT undo it, then sets wantsLess for ?liteAuto=1
+  const feed = (a, secs, ms, script = 2) => { for (let t = 0; t < secs; t += ms / 1000) a.sample(ms / 1000, script, null, false); };
+  feed(as1, 4, 33.3);
+  assert(as1.index === 1 && as1.step.shadow === 1024, `slow 1x laptop steps to 1x/${as1.step.shadow}`);
+  assert(qualityLabel({ autoQuality: true }, as1, CONFIG.quality) === 'AUTO 1x · 1024', `label shows 1024 shadow step (${qualityLabel({ autoQuality: true }, as1, CONFIG.quality)})`);
+  feed(as1, 5, 33.3);
+  assert(as1.index === 1 && as1.wantsLess === true, 'still slow at 1x/1024 under vsync: keeps 1024 shadows and sets wantsLess');
+};
+
+SCENARIOS.benchMachine = () => {
+  out('\n== Start-up AUTO benchmark state machine: blocking default + ?asyncBench=1 timer/fence/fallback (ADR-adaptive-shadows)');
+  const B = CONFIG.autoQuality.bench;
+
+  // 1. Default blocking path: calls gl.readPixels, completes even if state leaves 'title' on frame 1
+  {
+    const aq = new AutoQuality(C, { cap: 2 });
+    let reads = 0, clock = 100, autoBench = null, state = 'boss';
+    const gl = { RGBA: 6408, UNSIGNED_BYTE: 5121, readPixels() { reads++; clock += 24; } };
+    const bench = createAutoBench({
+      cfg: C, gl, gpuT: null, async: false,
+      now: () => clock,
+      onDone: (ms, a) => { autoBench = { ms: +ms.toFixed(2), at: a.scale, state }; a.pick(ms, a.index); },
+    });
+    for (let i = 0; i < B.warm + B.frames + 2; i++) {
+      const t0 = clock;
+      bench.step(aq, 1 / 60, t0, 1280 * 720);
+    }
+    assert(!bench.active && autoBench != null && autoBench.ms === 24 && autoBench.state === 'boss', `default blocking bench completes off title (${JSON.stringify(autoBench)})`);
+    assert(reads === B.warm + B.frames && aq.scale < 2, `blocking bench readPixels=${reads}, picked ${aq.scale}x`);
+  }
+
+  // 2. ?asyncBench=1 timer path: 0 readPixels, completes immediately off title
+  {
+    const aq = new AutoQuality(C, { cap: 2 });
+    let reads = 0, polls = 0, clock = 0, autoBench = null;
+    const gl = { readPixels() { reads++; } };
+    const gpuT = { ok: true, poll() { polls++; return polls > B.warm ? 28 : null; } };
+    const bench = createAutoBench({
+      cfg: C, gl, gpuT, async: true,
+      now: () => clock,
+      onDone: (ms, a) => { autoBench = { ms: +ms.toFixed(2), at: a.scale }; a.pick(ms, a.index); },
+    });
+    for (let i = 0; i < B.warm + B.frames; i++) {
+      clock = i * 16;
+      bench.step(aq, 1 / 60, clock - 2, 1280 * 720);
+    }
+    assert(!bench.active && reads === 0 && autoBench?.ms === 28 && aq.scale < 2, `async timer bench: 0 readPixels, autoBench=${JSON.stringify(autoBench)}, picked ${aq.scale}x`);
+  }
+
+  // 3. ?asyncBench=1 WebGL2 fence path: polls TIMEOUT_EXPIRED -> CONDITION_SATISFIED, 0 readPixels, completes off title
+  {
+    const aq = new AutoQuality(C, { cap: 2 });
+    let reads = 0, clock = 0, autoBench = null, created = 0, deleted = 0;
+    const queue = [];
+    const gl = {
+      SYNC_GPU_COMMANDS_COMPLETE: 0x9117,
+      ALREADY_SIGNALED: 0x911a,
+      TIMEOUT_EXPIRED: 0x911b,
+      CONDITION_SATISFIED: 0x911c,
+      WAIT_FAILED: 0x911d,
+      readPixels() { reads++; },
+      flush() {},
+      fenceSync() { return { id: ++created, polls: 0 }; },
+      clientWaitSync(s) { return ++s.polls >= 3 ? this.CONDITION_SATISFIED : this.TIMEOUT_EXPIRED; },
+      deleteSync() { deleted++; },
+    };
+    const bench = createAutoBench({
+      cfg: C, gl, gpuT: null, async: true,
+      now: () => clock,
+      schedule: (fn) => { queue.push(fn); return queue.length; },
+      cancel: () => {},
+      onDone: (ms, a) => { autoBench = { ms: +ms.toFixed(2), at: a.scale }; a.pick(ms, a.index); },
+    });
+    for (let i = 0; i < B.warm + B.frames + 2 && bench.active; i++) {
+      const t0 = clock;
+      bench.step(aq, 1 / 60, t0, 1280 * 720);
+      while (queue.length) {
+        clock += 10; // 3 polls x 10ms = 30ms GPU latency
+        queue.shift()();
+      }
+    }
+    assert(!bench.active && reads === 0 && created === B.frames && deleted === B.frames, `async fence bench: 0 readPixels, ${created} fences created/deleted`);
+    assert(autoBench != null && autoBench.ms === 30 && aq.scale < 2, `async fence bench populated autoBench=${JSON.stringify(autoBench)} and picked ${aq.scale}x`);
+  }
+
+  // 4. ?asyncBench=1 fence 120-poll give-up fallback: STILL populates autoBench and picks a tier!
+  {
+    const aq = new AutoQuality(C, { cap: 2 });
+    let clock = 0, autoBench = null, deleted = 0, polls = 0;
+    const queue = [];
+    const gl = {
+      SYNC_GPU_COMMANDS_COMPLETE: 0x9117,
+      ALREADY_SIGNALED: 0x911a,
+      TIMEOUT_EXPIRED: 0x911b,
+      CONDITION_SATISFIED: 0x911c,
+      WAIT_FAILED: 0x911d,
+      flush() {},
+      fenceSync() { return { id: 1 }; },
+      clientWaitSync() { polls++; return this.TIMEOUT_EXPIRED; },
+      deleteSync() { deleted++; },
+    };
+    const bench = createAutoBench({
+      cfg: C, gl, gpuT: null, async: true,
+      now: () => clock,
+      schedule: (fn) => { queue.push(fn); return queue.length; },
+      cancel: () => {},
+      maxPolls: 120,
+      onDone: (ms, a) => { autoBench = { ms: +ms.toFixed(2), at: a.scale }; a.pick(ms, a.index); },
+    });
+    for (let i = 0; i <= B.warm; i++) bench.step(aq, 0.032, clock, 1280 * 720);
+    while (queue.length) {
+      clock += 2;
+      queue.shift()();
+    }
+    assert(!bench.active && polls === 120 && deleted === 1 && autoBench != null && autoBench.ms >= 200 && aq.scale < 2,
+      `fence 120-poll timeout still finishes & picks tier (polls=${polls}, autoBench=${JSON.stringify(autoBench)}, scale=${aq.scale}x)`);
+  }
+
+  // 5. ?asyncBench=1 fence WAIT_FAILED fallback + error-guarded finishBench (aq.reset still runs)
+  {
+    const aq = new AutoQuality(C, { cap: 2 });
+    let caught = 0, resets = 0, autoBench = null;
+    const origReset = aq.reset.bind(aq);
+    aq.reset = () => { resets++; origReset(); };
+    const queue = [];
+    const gl = {
+      SYNC_GPU_COMMANDS_COMPLETE: 0x9117,
+      ALREADY_SIGNALED: 0x911a,
+      TIMEOUT_EXPIRED: 0x911b,
+      CONDITION_SATISFIED: 0x911c,
+      WAIT_FAILED: 0x911d,
+      flush() {},
+      fenceSync() { return { id: 1 }; },
+      clientWaitSync() { return this.WAIT_FAILED; },
+      deleteSync() {},
+    };
+    const bench = createAutoBench({
+      cfg: C, gl, gpuT: null, async: true,
+      now: () => 50,
+      schedule: (fn) => { queue.push(fn); return queue.length; },
+      cancel: () => {},
+      guard: (fn) => { try { fn(); } catch { caught++; } },
+      onDone: (ms, a) => { autoBench = { ms: +ms.toFixed(2), at: a.scale }; a.pick(ms, a.index); throw new Error('boom'); },
+    });
+    for (let i = 0; i <= B.warm; i++) bench.step(aq, 0.028, 48, 1280 * 720);
+    while (queue.length) queue.shift()();
+    assert(!bench.active && autoBench?.ms === 28 && caught === 1 && resets === 1,
+      `WAIT_FAILED picks from rawDt (${JSON.stringify(autoBench)}), guard caught error (${caught}), aq.reset ran (${resets})`);
+  }
+};
+
+SCENARIOS.zoomStep0 = () => {
+  out('\n== Phone step-0 zoom ladder deferral + unified atlas cache (ADR-adaptive-shadows)');
+  const U = createSharedUniforms();
+  const scene = new THREE.Scene(), fxScene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 100);
+  cam.userData.zoomArtOff = true; // phone profile
+  let bufW = 1920, bufH = 1080, uploaded = 0;
+  const renderer = {
+    extensions: { has: () => true },
+    autoClear: true,
+    setSize(w, h) { bufW = w; bufH = h; },
+    setPixelRatio() {},
+    getDrawingBufferSize(v) { return v.set(bufW, bufH); },
+    setRenderTarget() {},
+    setClearColor() {},
+    clear() {},
+    render() {},
+    initTexture() { uploaded++; },
+  };
+  const pipe = new Pipeline(renderer, scene, fxScene, cam, U);
+  pipe.zoomArt = 'b'; // multi-step ladder when not on phone
+  pipe.setSize(1920, 1080, 1);
+  assert(pipe.zoomLadder.length === 1 && pipe._zoomOnlyStep0 === true, `phone zoomArtOff builds step 0 only (steps=${pipe.zoomLadder.length})`);
+  assert(pipe._wyrmAtlasCache instanceof Map && pipe._gridCache instanceof Map && pipe._heroAtlasCache instanceof Map, 'unified #242 atlas caches present');
+  assert(pipe._artCache === undefined && pipe._heroArtCache === undefined, 'no duplicate #239 atlas caches');
+  const step0Uploads = uploaded;
+  assert(step0Uploads === 3, `step-0 phone setSize uploaded 3 textures (grid + wyrm + hero; got ${step0Uploads})`);
+  // Clearing zoomArtOff and calling updateZoomArt() lazily expands the full ladder without re-uploading step 0
+  cam.userData.zoomArtOff = false;
+  pipe.updateZoomArt();
+  assert(pipe._zoomOnlyStep0 === false && pipe.zoomLadder.length > 1, `clearing zoomArtOff expands full ladder (steps=${pipe.zoomLadder.length})`);
+  assert(uploaded === step0Uploads + (pipe.zoomLadder.length - 1) * 2, `lazy expand uploaded only new steps (${uploaded - step0Uploads} for ${pipe.zoomLadder.length - 1} steps)`);
+  // Wyrm tap switch updates uniform live
+  pipe.setWyrmTaps('9');
+  assert(pipe.wyrmTaps === '9' && pipe.asciiMat.uniforms.uWyrmTaps.value === 2, 'setWyrmTaps(9) -> uWyrmTaps = 2');
+  pipe.setWyrmTaps('4');
+  assert(pipe.wyrmTaps === '4' && pipe.asciiMat.uniforms.uWyrmTaps.value === 0, 'setWyrmTaps(4) -> uWyrmTaps = 0');
+  pipe.setWyrmTaps('16');
+  assert(pipe.wyrmTaps === '16' && pipe.asciiMat.uniforms.uWyrmTaps.value === 1, 'setWyrmTaps(16) -> uWyrmTaps = 1');
+};
+
+SCENARIOS.perfSwitches = () => {
+  out('\n== Track 3 perf switches: defaults, URL parsing, GLSL, reverb, shadowCull (ADR-adaptive-shadows)');
+  // defaults match today's shipped behaviour
+  assert(shadowPcfMode('') === '9' && shadowPcfMode('?shadowPcf=4') === '4' && shadowPcfMode('?shadowPcf=hw') === 'hw' && shadowPcfMode('?shadowPcf=bad') === '9', `?shadowPcf (${SHADOW_PCF_MODES.join('|')})`);
+  assert(shadowSingleMode('') === false && shadowSingleMode('?shadowSingle=0') === false && shadowSingleMode('?shadowSingle=1') === true, '?shadowSingle');
+  assert(reliefHalfMode('') === false && reliefHalfMode('?reliefHalf=0') === false && reliefHalfMode('?reliefHalf=1') === true, '?reliefHalf');
+  assert(wyrmTapsFromSearch('') === '16' && wyrmTapsFromSearch('?wyrmTaps=9') === '9' && wyrmTapsFromSearch('?wyrmTaps=4') === '4' && wyrmTapsFromSearch('?wyrmTaps=bad') === '16', `?wyrmTaps (${WYRM_TAPS_MODES.join('|')})`);
+  assert(reverbFromSearch('') === 'full' && reverbFromSearch('?reverb=lite') === 'lite' && reverbFromSearch('?reverb=off') === 'off' && reverbFromSearch('?reverb=bad') === 'full', `?reverb (${REVERB_MODES.join('|')})`);
+  assert(shadowCullFromSearch('') === false && shadowCullFromSearch('?shadowCull=0') === false && shadowCullFromSearch('?shadowCull=1') === true, '?shadowCull');
+
+  // GLSL variants from buildCommonGlsl
+  const g9 = buildCommonGlsl({ pcf: '9', single: false });
+  const g4 = buildCommonGlsl({ pcf: '4', single: false });
+  const ghw = buildCommonGlsl({ pcf: 'hw', single: false });
+  const g1 = buildCommonGlsl({ pcf: '4', single: true });
+  assert(g9.includes('uniform sampler2D uShadowMap;') && g9.includes('return res;') && g9.includes('s / 9.0') && !g9.includes('_shVal'), 'GLSL pcf=9: 3x3 sampler2D loop, no cache');
+  assert(g4.includes('uniform sampler2D uShadowMap;') && g4.includes('s * 0.25') && !g4.includes('s / 9.0'), 'GLSL pcf=4: 4-tap RGSS sampler2D');
+  assert(ghw.includes('uniform sampler2DShadow uShadowMap;') && ghw.includes('texture(uShadowMap, vec3(') && !ghw.includes('textureLod(uShadowMap'), 'GLSL pcf=hw: sampler2DShadow + hardware texture(vec3)');
+  assert(g1.includes('float _shVal = -1.0;') && g1.includes('if (_shVal >= 0.0) return _shVal;'), 'GLSL shadowSingle: per-fragment shadow cache');
+
+  // AudioEngine reverb switch (mock WebAudio context)
+  const mkParam = (v = 1) => ({ value: v, setValueAtTime() {}, setTargetAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, cancelScheduledValues() {} });
+  const makeNode = () => ({ gain: mkParam(1), frequency: mkParam(1000), Q: mkParam(1), pan: mkParam(0), playbackRate: mkParam(1), threshold: mkParam(-14), knee: mkParam(10), ratio: mkParam(4), attack: mkParam(0.004), release: mkParam(0.22), connect(d) { return d; }, disconnect() {}, start() {}, stop() {} });
+  const mockCtx = {
+    sampleRate: 48000, state: 'running', currentTime: 0, destination: makeNode(),
+    createGain: makeNode, createBiquadFilter: makeNode, createDynamicsCompressor: makeNode, createWaveShaper: makeNode,
+    createBufferSource: makeNode, createOscillator: makeNode, createStereoPanner: makeNode,
+    createConvolver: () => ({ ...makeNode(), buffer: null }),
+    createBuffer: (ch, len, sr) => ({ numberOfChannels: ch, length: len, sampleRate: sr, _d: Array.from({ length: ch }, () => new Float32Array(len)), getChannelData(i) { return this._d[i]; } }),
+    resume: () => Promise.resolve(), close: () => {},
+  };
+  const eng = new AudioEngine({ events: { on() {} }, level: { id: 'cinderwood' } });
+  eng.ctx = mockCtx;
+  eng._build();
+  assert(eng.reverbMode === 'full' && eng.reverb?.buffer?.numberOfChannels === 2 && eng.reverb.buffer.length === Math.floor(48000 * 2.8), 'reverb full: 2.8 s stereo IR');
+  eng.setReverb('lite');
+  assert(eng.reverbMode === 'lite' && eng.reverb?.buffer?.numberOfChannels === 1 && eng.reverb.buffer.length === Math.floor(48000 * 1.1), 'reverb lite: 1.1 s mono IR');
+  eng.setReverb('off');
+  assert(eng.reverbMode === 'off' && eng.reverb === null && eng.reverbIn != null, 'reverb off: convolver bypassed, reverbIn sink kept');
+  eng.setReverb('full');
+  assert(eng.reverbMode === 'full' && eng.reverb?.buffer?.numberOfChannels === 2, 'reverb full restored from cache');
+
+  // Cinderwood shadowCull switch
+  const U = createSharedUniforms();
+  const forest = createForest(U, new Colliders());
+  const byName = (n) => forest.group.getObjectByName(n);
+  assert(forest.shadowCull === false && byName('deepForest').layers.isEnabled(LAYER_CASTER) && byName('brush').layers.isEnabled(LAYER_CASTER), 'forest default: deepForest and brush cast shadows');
+  forest.setShadowCull(true);
+  assert(forest.shadowCull === true && !byName('deepForest').layers.isEnabled(LAYER_CASTER) && !byName('brush').layers.isEnabled(LAYER_CASTER) && !byName('flagstones').layers.isEnabled(LAYER_CASTER), 'shadowCull on: deepForest, brush, flagstones excluded from LAYER_CASTER');
+  assert(byName('trees').layers.isEnabled(LAYER_CASTER) && byName('props').layers.isEnabled(LAYER_CASTER) && byName('rocks').layers.isEnabled(LAYER_CASTER), 'shadowCull on: trees, props, rocks still cast shadows');
+  forest.setQuality(1);
+  assert(!byName('brush').layers.isEnabled(LAYER_CASTER), 'shadowCull stays respected across setQuality(1)');
+  forest.setShadowCull(false);
+  assert(byName('deepForest').layers.isEnabled(LAYER_CASTER) && byName('brush').layers.isEnabled(LAYER_CASTER) && byName('flagstones').layers.isEnabled(LAYER_CASTER), 'shadowCull off: casters restored');
 };
 
 const WANT = SCEN === 'all' ? Object.keys(SCENARIOS) : SCEN.split(',');
