@@ -122,6 +122,7 @@ const TASKS = [
   ['changelogcheck', ['tests/changelogcheck.mjs', '.'], {}, 1],
   ['changedcheck', ['tests/changedcheck.mjs', '.'], {}, 1],
   ['servecheck', ['tests/servecheck.mjs', '.'], {}, 1],
+  ['gatecheck', ['tests/gatecheck.mjs', '.'], {}, 1],
 ];
 // Run on their own once the tasks above are done, one at a time: checks that read wall-clock time.
 // world's `budget` times 3600 frames of the forest's destruction and reads the 99.9th percentile (the

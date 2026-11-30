@@ -17,8 +17,9 @@ and can be removed with one revert.
 - Port 5173 may be another checkout's dev server. Run yours on another port (`PORT=5200 npm run dev`)
   and confirm the page is served from your folder before judging a change by it.
 - Show the owner a change on that local server (full clickable links), not on a Vercel preview build:
-  `CLAUDE.md` → "Showing the owner a change". Every push of code to a branch builds a preview: push once,
-  when the work is ready, and end the push with a docs or tests commit so it builds nothing.
+  `CLAUDE.md` → "Showing the owner a change". Links for the owner use the PC's home-network address (the
+  server's `--lan`), so they open from the phone. A branch push builds a preview only when its last
+  commit message holds `[preview]`; do not add it unless the owner asked for a preview.
 
 ## 2. Pull requests: draft, and the owner releases them
 

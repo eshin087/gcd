@@ -19,9 +19,15 @@ that address must refuse the connection. **Corrected:** `CLAUDE.md` said (since 
 builds a branch only when its name or last commit message holds "motion", "anim", "playtest" or "[preview]". The
 day's deployments say otherwise: every push whose last commit touched code built a preview, with or without those
 words, and every canceled one was a docs- or tests-only tip. The only gate is `vercel.json`'s `ignoreCommand`. The
-rule now says so: push once, and end a push with a docs or tests commit when no preview is wanted. **Open (the
-owner's call, `vercel.json`):** a real gate, skipping every branch push unless its message holds "[preview]".
-**Not checked:** the `--lan` link on the owner's phone itself.
+**The gate (the owner: "yes add the gate"):** `vercel.json`'s `ignoreCommand` now runs `scripts/vercel-ignore.mjs`:
+a branch push builds only when its last commit message holds "[preview]" (an empty commit will do); main deploys
+as before, unless the commit is docs / tests only; with no branch name from Vercel it falls back to that same
+diff. `tests/gatecheck.mjs` (task `gatecheck`). The gate is read from the pushed commit, so a branch cut before it
+still builds on every push of code until it takes main. **Two more rules, the owner's:** every link handed to
+them uses the PC's home-network address (a `--lan` server), so it opens from the phone; and "archive this chat"
+means stop what the chat started, check nothing unsaved would be lost, delete what the chat made, then archive
+(`CLAUDE.md` → "Go easy on the owner's PC"). **Not checked:** the `--lan` link on the owner's phone itself; a
+push that asks with "[preview]" (it would cost a build: the skip side is checked on this PR's own pushes).
 
 ## 2026-11-29 — Changes are shown on a local server; a Vercel preview is the exception (`docs/local-first-testing`)
 
