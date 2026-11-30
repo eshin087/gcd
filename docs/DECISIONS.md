@@ -9658,11 +9658,18 @@ than one of his letters at the game camera (0.115 m), so no fold could print the
   on the nave; a floor blow passes under a chandelier; a blast on a bay breaks only its glass; about 180 candle flames a
   frame. The three changes in the middle of the floor leave 2 of 4 chandeliers, 3 of 5 urns, 16 of 36 pews and 10 of 14
   windows: the change blasts (a ring round him, plates thrown) are collateral the stage is for, so Crucible can run out
-  of chandeliers late in a fight (owner's call). The default build is unchanged (no parameter: the foundry).
+  of chandeliers late in a fight (owner's call). **It is the default** (the owner, after playing it: yes): `?fsStage=foundry` gives the Last Foundry back, `saints` and
+  `script` the block-outs. The saint suite pins itself to the foundry (`?fsStage=foundry` through `globalThis.location`;
+  `GCD_FSSTAGE=nave` runs it on the nave) and a `saint nave` task runs the `nave` scenario and the five terrain moves on
+  the nave; the world test's foundry kinds are the nave's. **Cost:** the foundry's budget row rose on purpose, tris 109,518
+  -> 174,016 (the build cuts every piece to 0.8 m bricks: the walls, pillars, pews and glass are most of it; pillars and
+  glass panes were trimmed 194k -> 174k), bones 296 -> 376, breakables 492 -> 527, colliders 123 -> 204, geometry 40.3 ->
+  56.4 MB. `npm run perf` on the nave: GPU 1.48 ms at 1920x1080, 1.74 ms at 2556x1179, script 5.64 ms (p95 10.1); the
+  foundry measured 1.7 - 1.8 ms GPU earlier, so no heavier on this GPU, which is not the phone.
 - **Alternatives turned down.** A new level of its own: the fight, its tests and its hazards are the foundry's, and the
   owner asked for the boss's background, not a new boss; renaming the role kinds (`ladle` -> `chandelier`): 123 lines of
   the boss's tests and the set's hazard code read them, for no change on screen; the two other block-outs (the hall of
   saints, the burning scriptorium: the shelves did not take fire under his blows) stay as they were shown.
 - **Not done.** Its own score, sounds (glass, the organ's chord), the living world's blocks (it reads the foundry's), a
-  cost baseline row (the budget measures the default build), the `npm run perf` numbers for it, the default (waits on
-  the owner's playtest).
+  phone measurement (the owner tests on an iPhone Pro; the nave is 59 % heavier in triangles than the foundry, and AUTO
+  quality is the safety net).
