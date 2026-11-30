@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { ellipsoidGeometry } from '../../../render/glyphGeometry.js';
 import {
   shellGeometry, gridGeometry, bandGeometry, boxGeometry, kiteGeometry, mergeGeometries, sub, foldLines, lerp, limb, gripFist, arcPlate, orient,
@@ -91,12 +92,31 @@ export const REF11_FIT_ON = (() => {
     return true;
   }
 })();
+// THE CLOTH (the owner, 2026-11-30, of the first fitted build, with three sheets, "CLOTH SLEEVE DEPTH", "TROUSERS &
+// FRONT PANELS / CLOTH DEPTH", "BROAD CLOAK": "restore the outfit's cloth volume and layered depth. The current arms and
+// legs look skin-tight, and the cloak has become too narrow"; "fuller fabric sleeves with broad overlapping folds, elbow
+// compression, and gathering above the silver forearm guards"; "loose trousers with fuller thighs, folds around bent
+// knees, and gathering above the boots"; "Build depth through cloth shape, dark crease shadows, and subtle gray ridge
+// highlights"). Volume as SHAPE, not girth: a sleeve or a trouser leg is a tube of a few broad folds (clothTube), each
+// swelling down to an overhang and tucked in under it, with a lit ridge, an ink line and a shadowed valley (foldLines);
+// the folds shallower on the outside of the elbow / knee, deeper inside the bend, and the last one gathered over the
+// bracer / the boot's cuff. REF11_CLOTH: per tube the radii over the limb's at its two ends [r0, r1], `folds`, their
+// depth `amp`, `bulge`, and `end` (the radius it is tucked to over the plate, over the plate's own).
+export const REF11_CLOTH = {
+  upper: { r: [0.008, 0.014], folds: 3, amp: 0.012, cols: 10 },
+  fore: { r: [0.014, 0.02], folds: 2, amp: 0.011, cols: 10, end: 0.012 },
+  thigh: { r: [0.03, 0.03], folds: 3, amp: 0.014, bulge: 0.012, cols: 12 },
+  shin: { r: [0.03, 0.018], folds: 2, amp: 0.014, cols: 12, end: -0.004 },
+};
 export const REF11_FIT = {
   sleeve: REF11_FIT_ON
-    ? { upper: [-0.004, -0.002, 0.004], cap: -0.006, capY: -0.04, elbow: [0.004, 0.002, 0.006], fore: [0.0, 0.008], bracer: 0.007 }
+    ? { upper: [-0.004, -0.002, 0.004], cap: 0.004, capY: -0.032, elbow: [0.004, 0.002, 0.006], fore: [0.0, 0.008], bracer: 0.009 }
     : { upper: [0.014, 0.016, 0.012], cap: 0.012, capY: -0.02, elbow: [0.02, 0.014, 0.022], fore: [0.018, 0.026], bracer: 0.012 },
   cowl: REF11_FIT_ON ? [{ rx: 0.205, rz: 0.15, cz: -0.014 }, { rx: 0.172, rz: 0.146, cz: -0.01 }] : null,
-  side: REF11_FIT_ON ? [0.08, 0.24, 0.4] : [0.2, 0.3, 0.38],
+  // (the cloak broad again below the fitted mantle: "match option A's broad, continuous silhouette and substantial
+  // drape. Keep the shoulder mantle fitted close to the upper back, then widen the fabric below it")
+  side: REF11_FIT_ON ? [0.2, 0.34, 0.48] : [0.2, 0.3, 0.38],
+  mid: REF11_FIT_ON ? [0.26, 0.46, 0.62] : [0.26, 0.42, 0.56],
   // (the sleeves in the tunic's cloth, not the cloak's: another ink part, so the art pass draws a line round the arm
   // where it lies on the cloak and it reads apart from it)
   cloth: REF11_FIT_ON ? 'shirt' : 'coat',
@@ -462,6 +482,60 @@ function gauntletHand(len, wp) {
   return g;
 }
 
+/** A tube of cloth down a limb (from its joint at y = 0 to y = -len; a = 0 his front, as the inlays'): `folds` broad
+ *  folds, each swelling over `per` rows to an overhang and tucked in under it (`amp` m deep; shallower by `comp` on the
+ *  side away from `bend` (rad: the inside of the joint's bend) toward the end `compAt` (1: the far end, 0: the near)),
+ *  their rings tilted and wandering (`wob` m), between radii r0 and r1 (+ `bulge` at the middle), tucked to `end` at its
+ *  far end; `capTop` / `capBot` rows close it in a dome `capH` high (over a joint). Each fold: a lit ridge, an ink line
+ *  under its overhang and a shadowed valley (aPart, as foldLines). Returns { g, rad(t, a) }. */
+function clothTube(len, r0, r1, o = {}) {
+  const { cols = 10, folds = 3, per = 4, amp = 0.012, bulge = 0, bend = 0, comp = 0.5, compAt = 1, wob = 0.005, tilt = 0.34, seed = 0, end = null, capTop = 0, capBot = 0, capH = 0.03 } = o;
+  const rows = folds * per, R = capTop + rows + capBot, SH = [0, 0.6, 0.9, 1];
+  const rad = (t, a) => {
+    const base = lerp(r0, r1, t) + bulge * Math.sin(Math.PI * t);
+    if (t >= 1 - 1e-6) return end ?? base;
+    const u = t * folds, f = u - Math.floor(u), k = f * per, i0 = Math.min(per - 1, Math.floor(k)), sh = lerp(SH[i0 % SH.length], i0 + 1 < per ? SH[(i0 + 1) % SH.length] : 0, k - i0);
+    const near = compAt ? t : 1 - t;
+    // (each fold deep on one side and fading round the limb, the next one's deep side turned from it: overlapping
+    // folds, not rings; even rings read as an armour's lames)
+    const round = 0.5 + 0.5 * Math.sin(a + seed * 1.3 + Math.floor(u) * 2.3);
+    return base + amp * sh * (0.3 + 0.7 * round) * (1 - comp * near * (0.5 - 0.5 * Math.cos(a - bend)));
+  };
+  const g = gridGeometry(cols, R, (s, tt, out) => {
+    const a = s * Math.PI * 2, v = tt * R;
+    let r, y;
+    if (v < capTop) {
+      const q = (v / capTop) * Math.PI * 0.5;
+      r = rad(0, a) * Math.max(0.04, Math.sin(q));
+      y = capH * Math.cos(q);
+    } else if (v <= capTop + rows + 1e-6) {
+      const t = Math.min(1, (v - capTop) / rows);
+      r = rad(t, a);
+      // (the folds run diagonally and unevenly spaced: each ring tilted `tilt` of a fold's height, its tilt turning
+      // down the limb, the spacing wandering)
+      const env = Math.sin(Math.PI * t);
+      y = -len * (t + 0.04 * env * Math.sin(Math.PI * 2 * t * 1.4 + seed)) - (tilt * len / folds) * env * Math.sin(a + seed + 1.9 * t * folds) - wob * env * Math.sin(2 * a + seed);
+    } else {
+      const q = ((v - capTop - rows) / capBot) * Math.PI * 0.5;
+      r = rad(1, a) * Math.max(0.04, Math.cos(q));
+      y = -len - capH * Math.sin(q);
+    }
+    out[0] = Math.sin(a) * r;
+    out[1] = y;
+    out[2] = Math.cos(a) * r;
+    out[3] = a * r0;
+    out[4] = y;
+  }, true);
+  // the fold's shade: the valley round each tuck (the row under an overhang), the ridge lit
+  const part = new Float32Array((cols + 1) * (R + 1));
+  for (let j = 0; j <= R; j++) {
+    const m = j - capTop, tuck = m > 0 && m < rows && m % per === 0;
+    for (let i = 0; i <= cols; i++) part[j * (cols + 1) + i] = tuck ? 0.64 : m > 0 && m < rows && m % per === 1 ? 0.4 : 0.2;
+  }
+  g.setAttribute('aPart', new THREE.BufferAttribute(part, 1));
+  return { g, rad };
+}
+
 function buildArms(ctx) {
   const { arms, sword, M, DIM, BODY, mesh } = ctx;
   const [ua0, ua1] = BODY.upperArm, [fa0, fa1] = BODY.foreArm, HK = BODY.hand;
@@ -475,6 +549,16 @@ function buildArms(ctx) {
   const SL = REF11_FIT.sleeve; // (the sleeves' fit: the fitted mantle)
   for (const side of [-1, 1]) {
     const { upper, fore } = arms[side < 0 ? 'R' : 'L'];
+    if (REF11_FIT_ON) {
+      // the cloth sleeve (REF11_CLOTH): three broad folds down the upper arm, compressed inside the elbow, two on the
+      // forearm, the last gathered over the bracer's top; the shoulder cap under the mantle
+      const CU = REF11_CLOTH.upper, CF = REF11_CLOTH.fore, rBr = lerp(fa0, fa1, -cuffY / DIM.foreArm) + SL.bracer + 0.004;
+      mesh(upper, mergeGeometries([
+        clothTube(DIM.upperArm, ua0 + CU.r[0], ua1 + CU.r[1], { cols: CU.cols, folds: CU.folds, amp: CU.amp, bend: 0, comp: 0.6, compAt: 1, seed: side, capBot: 2, capH: 0.03 }).g,
+        foldLines(ellipsoidGeometry(...BODY.deltoid.map((v) => v + SL.cap), { widthSegs: 10, heightSegs: 6 }).translate(side * 0.008, SL.capY, 0), () => 0.15),
+      ]), M[REF11_FIT.cloth]);
+      mesh(fore, clothTube(-cuffY + 0.02, fa0 + CF.r[0], lerp(fa0, fa1, 0.5) + CF.r[1], { cols: CF.cols, folds: CF.folds, amp: CF.amp, bend: 0, comp: 0.6, compAt: 0, seed: 2 + side, end: rBr + CF.end, capTop: 2, capH: 0.028 }).g, M[REF11_FIT.cloth]);
+    } else {
     // the loose sleeve: fuller than the arm, gathered at the elbow, a wide cuff over the bracer's top
     mesh(upper, mergeGeometries([
       sub(limb({ length: DIM.upperArm, r0: ua0 + SL.upper[0], r1: ua1 + SL.upper[1], bulge: SL.upper[2] }), 1),
@@ -482,6 +566,7 @@ function buildArms(ctx) {
       sub(ellipsoidGeometry(ua1 + SL.elbow[0], ua1 + SL.elbow[1], ua1 + SL.elbow[2], { widthSegs: 10, heightSegs: 6 }).translate(0, -DIM.upperArm, -0.004), 1),
     ]), M[REF11_FIT.cloth]);
     mesh(fore, sub(limb({ length: -cuffY + 0.03, r0: fa0 + SL.fore[0], r1: lerp(fa0, fa1, 0.5) + SL.fore[1], radial: 12, rings: 4 }), 1), M[REF11_FIT.cloth]);
+    }
     // the bracer: plated silver from the sleeve's cuff to the wrist, three lames' edges round it
     const rB = (y) => lerp(fa0, fa1, -y / DIM.foreArm) + SL.bracer;
     mesh(fore, limb({ length: DIM.foreArm + cuffY - 0.04, r0: rB(cuffY) + 0.004, r1: fa1 + 0.01, radial: 12, rings: 3 }), steel, 0, cuffY, 0);
@@ -546,11 +631,16 @@ function buildLegs({ pelvis, legs, M, DIM, BODY, mesh }) {
     const { thigh, shin, foot } = legs[side < 0 ? 'R' : 'L'];
     // (looser trousers, the tenth pass: "some loose trouser volume so the legs don't look so thin"), creased, the shin
     // part short: it ends inside the boot's cuff
-    mesh(thigh, foldLines(limb({ length: DIM.thigh, r0: th0 + 0.02, r1: th1 + 0.022, bulge: thB + 0.016 }), crease), M.coat);
+    // (the loose trousers, REF11_CLOTH: three broad folds down a fuller thigh, compressed behind the knee; the inlays
+    // ride just over the folds' crests)
+    const CT = REF11_CLOTH.thigh;
+    if (REF11_FIT_ON) mesh(thigh, clothTube(DIM.thigh, th0 + CT.r[0], th1 + CT.r[1], { cols: CT.cols, folds: CT.folds, amp: CT.amp, bulge: thB + CT.bulge, bend: Math.PI, comp: 0.6, compAt: 1, seed: 4 + side, capTop: 2, capBot: 2, capH: 0.035 }).g, M.coat);
+    else mesh(thigh, foldLines(limb({ length: DIM.thigh, r0: th0 + 0.02, r1: th1 + 0.022, bulge: thB + 0.016 }), crease), M.coat);
     // (the white inlays down the trousers, `?inlay=1`: REF11_INLAY, mirrored for the right leg)
     if (REF11_INLAY_ON) {
       const I = REF11_INLAY, rT = (b) => {
         const t = Math.min(1, Math.max(0, b / DIM.thigh));
+        if (REF11_FIT_ON) return lerp(th0 + CT.r[0], th1 + CT.r[1], t) + Math.sin(Math.PI * t) * (thB + CT.bulge) + CT.amp + I.off;
         return lerp(th0 + 0.02, th1 + 0.022, t) + Math.sin(Math.PI * t) * (thB + 0.016) + I.off;
       };
       const put = (a, b, o) => {
@@ -561,7 +651,10 @@ function buildLegs({ pelvis, legs, M, DIM, BODY, mesh }) {
       };
       mesh(thigh, mergeGeometries(I.thigh.map((P) => inlayLine(P.map(([b, a]) => [a * side, b]), put, rT, I.w))), M.inlay);
     }
-    mesh(shin, foldLines(limb({ length: -B.top + 0.04, r0: sh0 + 0.016, r1: rS(B.top) + B.cuff - 0.006, radial: 12, rings: 2 }), crease), M.coat, 0, -0.005, 0);
+    // (below the knee: two folds, the lower gathered over the boot's cuff)
+    const CS = REF11_CLOTH.shin;
+    if (REF11_FIT_ON) mesh(shin, clothTube(-B.top + 0.02, sh0 + CS.r[0], rS(B.top) + B.cuff + CS.r[1], { cols: CS.cols, folds: CS.folds, amp: CS.amp, bend: Math.PI, comp: 0.6, compAt: 0, seed: 7 + side, end: rS(B.top) + B.cuff + CS.end, capTop: 2, capH: 0.035 }).g, M.coat);
+    else mesh(shin, foldLines(limb({ length: -B.top + 0.04, r0: sh0 + 0.016, r1: rS(B.top) + B.cuff - 0.006, radial: 12, rings: 2 }), crease), M.coat, 0, -0.005, 0);
     // the greave: a flared cuff under the knee, the calf's swell, down to the ankle
     const gl = DIM.shin + B.top - 0.008, rG = (y) => lerp(rS(B.top) + B.cuff, sh1 + B.ankle, (B.top - y) / gl) + B.calf * Math.sin(Math.PI * Math.min(1, (B.top - y) / gl));
     mesh(shin, sub(limb({ length: gl, r0: rS(B.top) + B.cuff, r1: sh1 + B.ankle, bulge: B.calf, radial: 14, rings: 5 }), 1), M.spike, 0, B.top, 0);
@@ -644,7 +737,7 @@ function buildSkirt(ctx) {
 // (the fitted mantle, REF11_FIT: from under the mantle's lower edge at his shoulder blades (1.36 m; it hung from the
 // hood's rim at 1.47, one straight line from the hood to the hem), 5 cm off his back; `len` the sheets' halves, the hem
 // where it was)
-export const REF11_CLOAK = REF11_FIT_ON ? { y: 0.135, z: -0.158, R: 0.25, side: 0.5, len: [0.44, 0.4], lenS: [0.44, 0.38] } : { y: 0.247, z: -0.215, R: 0.256, side: 0.85 };
+export const REF11_CLOAK = REF11_FIT_ON ? { y: 0.135, z: -0.162, R: 0.25, side: 0.74, len: [0.44, 0.4], lenS: [0.44, 0.38] } : { y: 0.247, z: -0.215, R: 0.256, side: 0.85 };
 /** How the cloak moves at a run (the twelfth pass, the owner: "something about the side run cloak lifting and animation
  *  i don't like"; measured at 4.6 m/s, the eleventh pass's upper half trailed 24 degrees and its lower half only 12
  *  more, nearly still: one board from the hood to the hem, a bird's folded wings in profile). `?runCloak=`:
@@ -672,7 +765,8 @@ const cloakSheet = (phi, w, seed, { len = [0.53, 0.41], follow, edge, lagF } = {
   const C = REF11_CLOAK, R = phi ? C.R + 0.01 : C.R, cz = C.z + C.R;
   return {
     at: [Math.sin(phi) * R, C.y, cz - Math.cos(phi) * R], ry: Math.PI - phi, w, len, out: REF11_FIT.out, wrap: R, lag: 0.42, max: 1.35,
-    inMax: [-0.0, phi ? 0.15 : 0.22], floor: true, fadeFrom: [0.06], hemFrom: 0.58, tear: 0.014, pleat: 0.75, foldK: 0.8, foldUp: 2.4, irr: 1,
+    // (the fitted cloak's side sheets, closer to him and broader: their lower halves swing in less, off his thighs)
+    inMax: [-0.0, phi ? (REF11_FIT_ON ? 0.04 : 0.15) : 0.22], floor: true, fadeFrom: [0.06], hemFrom: 0.58, tear: 0.014, pleat: 0.75, foldK: 0.8, foldUp: 2.4, irr: 1,
     // (the ninth pass, the owner: "the top middle seems flat and no movement and stuck to the player": the upper half
     // stands a little further off his back (`out`), its folds deeper from the root down (`foldUp`), its spring softer
     // and trailing more (`stiff`, `lagS`), the wave across the panels reaching it too (anim.js))
@@ -681,7 +775,7 @@ const cloakSheet = (phi, w, seed, { len = [0.53, 0.41], follow, edge, lagF } = {
   };
 };
 export const REF11_SHEETS = [
-  cloakSheet(0, [0.26, 0.42, 0.56], 7, { len: [0.53, 0.4] }),
+  cloakSheet(0, REF11_FIT.mid, 7, { len: [0.53, 0.4] }),
   // (the side sheets' lower halves 2 cm shorter: their points make up the length, the hem curving up from the middle;
   // their outer edges worn grey down the lower half (`edge`: the owner liked the hem's grey "transition and shading")
   // (`lagF`: the lower half reaches the middle's swing at this rate (1/s), a little behind it, each side differently:
