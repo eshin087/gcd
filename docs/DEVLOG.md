@@ -255,6 +255,22 @@ in ~9 m. Cuts toward the camera or sideways are the ones a player sees whole. `_
 - Pushed as one PR once the owner said "Good, open the PR" (after five rounds on local builds). The ADR is 316: 308 - 315 were taken by work that landed or opened meanwhile.
 
 ---
+## 2026-11-29 — The crystal blade: the owner's pick of four, D glacier (`claude/hero-crystal-sword`, ADR-318)
+
+**Owner:** "make the sword more crystal blue/white looking ... while keeping the green outline glow and just a little
+bit longer. show me 4 variations", then "everything about the blade itself is crystal/white" (not a stripe down the
+middle). **Found:** the blade's hue at the game camera lives in part 17's ink lines (the blade is 3 - 4 letters
+wide); its self-light (`glow` 0.45) drove its letters white whatever the fill, so blue letters need the glow off.
+**Done:** `player/bladeLook.js` (four looks: A moon ice, B frost, C faceted with sparkles, D glacier; each
+8 - 14 % longer), the player's own blade ink in `createHeroMaterials`, the rest brightness and the strike's share in
+`player.js`, the sculpted blade stretched to the new point in `gear/wanderer.js`, C's sparkle in `fx.js`, the Lab's
+`blade` row. Sheet + combo films side by side with today's; local links per look. **The owner picked D**: the game's
+default (`?blade=0` the steel before; the suites build the steel before). Hit reach unchanged.
+**Verified:** the fit filmed in the run, guard, roll, heavy, combo, front and back at 36 m; `npm test --only` the hero
+suites; `npm run perf` before / after (in the PR).
+**Open:** D's soft bloom at rest on the phone (the owner's eyes); the suites never build the crystal blade.
+
+---
 
 ## 2026-11-29 — CI and the cost of going private; drafts run nothing (ADR-313)
 

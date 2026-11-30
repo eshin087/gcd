@@ -9904,6 +9904,41 @@ default.
     already bills 4 vCPUs); deploying with the Vercel CLI or a deploy hook (a token to keep, and outside
     the Git integration the docs rely on).
 
+## ADR-318 — The crystal blade: the whole blade cold blue and a little longer, the green flame kept (`?blade=d`, the owner's pick of four) (2026-11-29)
+
+- **Context:** the owner: "i also want to make the sword more crystal blue/white looking in the middle while keeping
+  the green outline glow and just a little bit longer. show me 4 variations of the sword", then, seeing the first
+  prototypes: "when i meant in the middle, i dont mean in the middle of the blade, but everything about the blade
+  itself is crystal/white". On record: the steel was dark until it cut (ADR-130, the owner's pick of 2026-11-21);
+  the green flame round it is ADR-182's; the drawn sword was 1.12 m (ADR-073), and 1.25 m had been "too long".
+  Found while prototyping: at the game camera the blade is three or four letters wide and mostly ink line, so its
+  hue lives in part 17's lines; and the blade's self-light (`HERO_INK.blade.glow` 0.45) pushes its letters past
+  the top of the art pass's ramp, where every colour prints white. Brighter fills alone stayed white.
+- **Decision:**
+  1. **Four looks behind `?blade=a|b|c|d`** (`player/bladeLook.js`, data only), each the WHOLE blade: A moon ice
+     (near-white, a faint cold tint), B frost (pale blue, no glow), C faceted (a blue body, the far flat in shadow
+     across the ridge, a white silhouette line, small white sparkles on the steel), D glacier (a deeper cold blue,
+     bright enough to bloom softly). Filmed side by side with today's (stills at 36 / 24 m, 1440p and 720p, a cut,
+     the whole figure, a close-up; the light combo); **the owner picked D**. It is the game's sword; `?blade=0` is
+     the dark steel before; without `location` (the headless suites) the steel before, so the seeded sims do not move.
+  2. **Colour on the player's rig only:** a look's `HERO_INK` overrides for `blade` / `bladeTip` (fill, glow, sub)
+     and part 17's line / rim colours go into his own material instances and `uSelf*` tables (`createHeroMaterials`,
+     `bladeInk`); the shared part tables and every boss's rig keep `HERO_INK`. Its rest brightness replaces
+     `TUNE.bladeLook` (D: line 0.5, fill 1.2, far 1.2: lit at rest, which reopens ADR-130's dark steel at the owner's
+     word), and `lit` (D 0.45) scales the strike's light so a cut flares about as bright as before from the brighter
+     rest. The green flame (ADR-182) is not touched.
+  3. **A little longer, visual only:** D adds 14 % of the blade (0.116 m; the sword 1.24 m with the pommel): A 8 %,
+     B 10 %, C 12 %; `?bladeLen=` (metres) overrides. `DIM.drawnTip` and the animator's `DIM.steelTip` move by it
+     at load (so the point keeps off the grass and the flame, the slash, the edge glints follow); the sculpted blade
+     is stretched past the forte to the new point (`gear/wanderer.js` `stretchBlade`, no Blender rebuild). The hit
+     segment (`DIM.bladeTip` + `REACH.tipExt`, 1.9 m) is unchanged: the reach is the same.
+- **Status:** shipped (D the default). A, B and C stay behind the switch and the Lab's `blade` row (it reloads the page).
+- **Consequences:** the suites build the steel before (no `location`), so the crystal blade and its length are
+  checked on film, not by a scenario: the fit was filmed in the run, the guard, the roll, the heavy, the combo and
+  from the front and back at 36 m (no clipping into the cape, the legs or the ground). D blooms a little at rest,
+  the first always-on glow the hero has carried since ADR-130; `look.far` / `fill` are the knobs if it reads as
+  flashy on the phone. No geometry is added (the cost budget does not move); C's sparkles are a few glyph
+  particles. The 1.24 m sword is 1 cm short of the 1.25 m the owner once called too long.
 
 ## ADR-320 — The False Saint's chrome: the reveal driven by damage, polished chrome in the letters, weapon forms as keyed attachments (2026-11-29)
 

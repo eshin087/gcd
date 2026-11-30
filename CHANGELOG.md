@@ -5,6 +5,11 @@ versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change)
 
 ## [Unreleased]
 One hundred and seventy-three pieces of work since 0.4.0:
+- **gcd's sword turns to crystal** (2026-11-29, ADR-318; the owner's pick of four). *Changed:* the whole blade is a
+  cold, glacier-blue crystal with a soft glow, inside the green flame it always had, and it is a little longer (1.24 m
+  with the pommel, from 1.12 m). It still flashes white through every cut. The reach is unchanged. `?blade=0` is the
+  dark steel before; `?blade=a|b|c` the three looks that were turned down (moon ice, frost, faceted; the Lab's `blade`
+  row), `?bladeLen=` its added length in metres.
 - **gcd plays with his sword and his fairy while he waits** (2026-11-30, ADR-322; the owner's picks from films). *Added:*
   standing at ease he now and then tosses his sword up, lets it cartwheel twice over his head and catches it (step or
   strike while it is in the air and it vanishes in its green flame and is back in his hand); rests the blade on his

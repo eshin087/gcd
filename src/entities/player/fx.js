@@ -641,6 +641,14 @@ export class PlayerFx {
     fx.spawn({ x, y, z, vx, vy, vz, life: 0.1, size: 0.12 * k + 0.06, sizeEnd: 0.18 * k + 0.08, glyph: '°', color: COL.gem, colorEnd: COL.gemEnd, alpha: 0.5, alphaEnd: 0 });
   }
 
+  /** A crystal blade's sparkle (player.js _crystalSparkle; bladeLook.js `sparkle`): a tiny white four-point star of
+   *  letters on the steel, turning as it shrinks, gone in 0.2 s; it moves with the hilt (vx, vy, vz). */
+  crystalSparkle(x, y, z, size = 0.13, vx = 0, vy = 0, vz = 0) {
+    const fx = this.add;
+    if (!fx || !Number.isFinite(x + y + z + vx + vy + vz + size)) return;
+    fx.spawn({ x, y, z, vx, vy, vz, life: 0.2, size, sizeEnd: size * 0.2, glyph: '+', color: COL.clasp, colorEnd: COL.claspEnd, alpha: 0.85, alphaEnd: 0, rot: 0.785, spin: 3 });
+  }
+
   /** The clasp's glint at a big moment (lightStep.js `?claspGlint=`): a small white four-point star of letters on the
    *  crystal, turning as it shrinks, and a faint ring, both gone in 0.3 s. `k` 0.5 .. 1.2 the moment's weight. */
   claspGlint(x, y, z, k = 1, vx = 0, vz = 0) {

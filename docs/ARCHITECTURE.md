@@ -321,7 +321,10 @@ Render helpers for creature modules:
   dotted lavender rim. The blade's per-frame write goes to HIS part 17: base × `TUNE.bladeLook`
   (`line` 0.32, `fill` 0.6, `far` 0.5, `halo` 0: dark steel at rest) × the flare, where the flare is
   1 + `TUNE.bladeFlare.strike` ([light 4.2, heavy 4.6]) × `player.bladeHot` + `player.bladeFlare`.
-  The shared part 17 is no longer written per frame.
+  The shared part 17 is no longer written per frame. *Since ADR-318* the crystal blade (`player/bladeLook.js`,
+  `?blade=`, D in the game, the steel before with no `location`) replaces `TUNE.bladeLook` with its own `look`,
+  scales the strike by its `lit`, and gives HIS blade materials and part-17 rows its colours (`bladeInk(name, h)`,
+  read by `createHeroMaterials` for a `self` build only).
 - **The hero's letters and lines** (pass, hero branch):
   - Grid (ADR-036): `createPixelArtAtlas(hs)` (`glyphs.js`; hs = max(1, floor(H / 1080))) →
     `{ texture, count, cols }`: one row, the 3x3 micro-font `PIXEL_3X3` (29 marks) sorted sparse →
@@ -1184,7 +1187,9 @@ Three sword lengths (sword space, m from the grip centre):
 - `DIM.steelTip` 1.04: the point the **animator** poses with. `anim.js` keeps it off the grass and out
   of the legs, and the `hero` integration scenario checks it. It lies a little past the drawn point
   and moves with it; the hit segment does not.
-- `DIM.drawnTip` 0.93: the **drawn** point (a 1.12 m sword with the pommel, ADR-073; was 1.25 m,
+- `DIM.drawnTip` 0.93 (+ the crystal blade's length, ADR-318: `bladeLook.js` moves `drawnTip` and `steelTip` by it at
+  load, before `gear/wanderer.js` copies `SWORD_DIMS`; the sculpted blade is stretched past the forte to it; 1.046 in
+  the game): the **drawn** point (a 1.12 m sword with the pommel, ADR-073; was 1.25 m,
   ADR-038, and 1.45 / 1.64 m before; visual only, inside the hit segment). FX that sit on the point use `DIM.drawnTip ??
   DIM.steelTip` (`PlayerFx.bladeHalo`'s dots and tip streak); the swing crescent and the dot halo
   past the point carry the rest of the reach. The blade parts in `heroParts.js` are built to this

@@ -107,6 +107,12 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [x] Costume 11 the game's default outfit (`GAME_LOOK`; the suites keep the Wanderer, `DEFAULT_LOOK`)
 - [ ] The owner's verdict on the preview; if picked, it becomes the default loadout
 
+## M1.107 — The crystal blade (2026-11-29, `claude/hero-crystal-sword`, ADR-318)
+- [x] Four crystal looks of the whole blade, each a little longer, the green flame kept (`?blade=a|b|c|d`)
+- [x] Filmed beside the steel before; the fit in every pose; the hit reach unchanged
+- [x] The owner's pick, D glacier, the game's sword (`?blade=0` the steel before)
+- [ ] The owner's look at D's soft bloom on the phone
+
 ## M1.106 — Slashes that follow the sword; the slam's ring; costume 11's fit (2026-11-29, `player/slash-spacing-playtest`, ADR-300)
 - [x] Swings read in his own frame; every slash kept clear of his body on the screen
 - [x] Light cuts out past the point; thrust streaks beside the blade; the finisher line for the 5th hit and the heavy branches

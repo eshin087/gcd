@@ -28,6 +28,14 @@ export const RELEASES = [
       },
       {
         date: '2026-11-29',
+        title: "gcd's sword turns to crystal",
+        notes: [
+          'The whole blade is now a cold, glacier-blue crystal with a soft glow, inside its green flame.',
+          'It is a little longer, and still flashes white through every cut. Its reach is the same.',
+        ],
+      },
+      {
+        date: '2026-11-29',
         title: 'The Nave of Glass: the False Saint in a cathedral that breaks',
         notes: [
           'The False Saint now fights in a new stage, the Nave of Glass: a cathedral with no roof, its stained-glass windows still whole. (The old Last Foundry is still there: add ?fsStage=foundry to the address.)',
