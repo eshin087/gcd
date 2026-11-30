@@ -9103,3 +9103,74 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
   the sharp perfect parry's gold-mark details, and two "perfect within 0.08 s" lines about a bullet's return
   (`bullets.js` has its own 0.05 / 0.08 s lead: not verified either way); ARCHITECTURE's Lab row listing
   `ascLook` a / c / d without `e`.
+
+## ADR-300 — Slashes that follow the sword and never cover him; the slam's ring of letters; costume 11's fit (2026-11-29)
+
+**Context.** The owner played the light combo, the heavies and the charged cleave over several local builds
+(2026-11-29) and asked, in turn: the slashes "way too close to the sword and character ... a bit too short", "the
+slashes and the character should never overlap", the 4th thrust's and the heavy thrust's slash "next to the blade not
+in front", the 5th hit "3 lines is too much ... more subtle stronger looking", the heavies after a light "all look
+wrong", the charged slash not "behind the character", not off "facing down to the camera" or "behind the tower",
+Piercing Gale "awkardly stabbing the sky", the slam's "random big As" replaced, and for costume 11 the boots "up to
+gcd's knees", the left glove "a triangle", the head "a bobble head".
+
+**Decisions (slashFx.js SWEEP_NEW; `?slashSpace=old` the sweep of ADR-292 as it was).**
+- *His own frame:* every kept frame of the swing is carried by how far he has moved and turned since, and the swing's
+  speed is read the same way; a dashing attack (the cleave) is drawn once the dash stops. A dash laid its 2 - 3.6 m
+  into the cut: the cleave's line ran flat along the dash and began behind him, and the swing "ended" halfway down.
+- *Never over him (`_clear`):* on the screen, his body is the line from his feet through his chest to the top of his
+  head as posed (a lunge leans the head far past the feet), plus where the attack still carries him, with `body` +
+  `gap` m round it; checked under the camera as it is and as it will settle (the camera only slides). A line nearer is
+  moved across its way (to the nearer side) when that is short, else cut to the part past him where the sword went and
+  carried on outward. Whirling Tempest's cuts are only ever moved, whole.
+- *Placement by kind:* light cuts the screen sweep, read out past the point (0.5 / 0.85 / 1.2 of the blade), 1.4 - 2.9
+  m; thrusts a streak beside the blade, one line, not moved off him (the blade itself crosses him); the 5th light hit
+  and the heavy branches a `finisher` look (the heavy's colours, one 0.17 m line) on the screen line from where the
+  point began its cut to where it stopped (`_tipLine`; the sweep's speed-weighted way flattened arcs), never behind
+  him; Whirling Tempest's three cuts light-length; the charged cleave (`?cleaveLine=front`, the default) in the upright
+  plane 1.3 m before him at the cut's side-to-side and up-down angle with 60 % of its run forward, lifted off the floor.
+  Tried and set aside (each behind the switch): `chord`, laid across the screen through the cut's middle (facing the
+  camera it ran off the bottom of the picture); `tip`, the point's path moved aside (from the side it ended behind him).
+- *Piercing Gale (swings.js heavyThrust):* level at 6 degrees with `camLift` 14, as combo A's straight thrust.
+- *Horizon Cleave replaces Whirling Tempest (combat.js HEAVY[2], swings.js heavySweep; the owner, after the
+  straightened spin: "lets just replace this attack with some different slash attack"):* the heavy branches already
+  had a rising diagonal, a falling diagonal, a thrust and a slam; the new one is a wide LEVEL two-handed sweep: wound
+  back behind his right hip, driven by the hips across his front at chest height (the arms long at the middle), a step
+  in, finished wrapped to his left; the back near upright. Its line is the finisher's; a cut that ends behind him
+  (this sweep wraps from behind one side to behind the other) draws only the stretch of the point's path before him
+  (`_tipLine`). The turn (heavySpin) stays for the deathblow's spinning finish.
+- *Costume 11's wisp a fairy (presence.js PRESENCE.wisp; the owner: "make the wisp following around much smaller and
+  look like a ascii dot/fairy"):* 2 letters (a twinkling star, a dot beside it) and a 6-letter sparkle trail (were 11
+  and 14), flitting on its circle (three small wanders) and twinkling; `?wispLook=old` the clump.
+- *The hood and collar read (ref11.js REF11_COLLAR; the owner, with a concept guide: "Improve only the hood/neck
+  readability"):* the hood's inside a copy of its shell turned inside out in a faint charcoal (`pants` at 0.23: the
+  charcoal draws front faces, and drawn as is it greyed the whole hood); the neck roll raised into a collar to 1.562 m
+  on the chest (the head turns in it; the shirt-black face above leaves the dark gap), two fold lines on it and the
+  same charcoal where the top tier meets it and on its front over the chest (in the silver-grey `piping`, three, they
+  read as a white ladder down his throat). One mesh more: 127 of 127, 26,692 triangles. `?collar=0` as before.
+- *The hair under the hood (ref11.js REF11_HOOD_HAIR; the owner: "make the yellow hair not clip through the hood ...
+  his hair is barely visible right now too and hard to tell if its hair"):* measured in head space at rest, the body's
+  left lock stood 90 of its 150 tip points and 16 of 204 others outside the slimmer hood; the cap and fringe were
+  inside, a gold mass under the brow. The hood keeps only the body's cap and builds its own strands (shroud.js
+  buildHoodHair), all inside the front opening: five spiky ones from under the brow, two a side framing the face. Two
+  meshes fewer: 125, 26,110 triangles. `?hoodHair=old` as before.
+- *Whirling Tempest's pose (swings.js heavySpin; the owner: "something about the spin looks really unnatural ... make
+  it not look like hes breaking his back"):* measured per frame, the chest folded up to 18.5 degrees forward on the
+  hips (keys sx 0.2 - 0.32) over a 0.22 - 0.3 m crouch while twisted up to 24 degrees on them (sy -0.42) and leaning
+  into the turn (spinTurn). Now sx 0.07 - 0.1, sy a third smaller, the crouch 0.16 - 0.2 m, the hips turned a little
+  more, and the turn's drop and lean x 0.4 (the anim block's new `spinLean`; the light whirl keeps 1): the bend peaks
+  at about 6 degrees, the hips sit 13 cm higher at their lowest.
+- *The slam's impact (fx.js `slamShock`, SLAM_FX; `?slamFx=old` the crystals):* heat in the fire field printed as
+  steel: two rings racing out over the floor, eight crack rays, a short white-hot flash, the flurry's white-steel
+  letter dust. The 18 big 'A^V' sprites (up to 0.6 m) were also outside the house style.
+
+**Costume 11 (ADR-291).** Boots: the greave from 16 cm under the knee, no knee cop (`?boots=knee`). Glove: `fist2` (a
+knuckle row, a thumb standing off the front) with a dark band of the sleeve's cloth over the bracer's end, so the hand
+stands apart from the bright bracer at 3 - 4 letters across (`?glove=paddle|bright|fist|plate|curl|open`, `?gloveK=`);
+the open gauntlet's palm and fanned fingers tapered to a point. Head: a head item may carry its own `headScale`
+(model.js); the hood's is 1.0 (BODY.headScale 1.08 elsewhere) and its rings 0.88 over the skull, the cowl kept at its
+world size where the mantle and cloak meet it (`?headK=`, `?hoodK=`): the hood stood 0.32 m across on 0.52 m shoulders.
+
+**Consequences.** The whiff test (integ HEROPOLISH) holds light middles within 1.6 m of the blade's path (heavy 3.2)
+and counts lines over his body (0). Costume 11 costs 126 meshes, 26,488 triangles. Open: the hand's read at the game
+camera is the owner's call among the glove switches.

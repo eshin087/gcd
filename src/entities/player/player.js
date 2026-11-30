@@ -3681,7 +3681,7 @@ export class Player {
     this.sweep.point(1, this._tip);
     const x = this._tip.x, z = this._tip.z;
     if (!Number.isFinite(x + z)) return;
-    this.fx.slamShards(x, z, this.critTimer > 0);
+    this.fx.slamShards(x, z, this.critTimer > 0, Math.sin(this.yaw ?? 0), Math.cos(this.yaw ?? 0));
     this.anim.kickCoat(0.6, this.anim.noise); // the impact's blast throws the coat tails out
     g.world?.gust?.(x, z, 1.1, 4.5);
     g.shake?.(d.shake * 0.6);
