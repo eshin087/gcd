@@ -9896,3 +9896,151 @@ picked. The thrust against a guarding foe still bounces back (59 degrees at cont
   the first always-on glow the hero has carried since ADR-130; `look.far` / `fill` are the knobs if it reads as
   flashy on the phone. No geometry is added (the cost budget does not move); C's sparkles are a few glyph
   particles. The 1.24 m sword is 1 cm short of the 1.25 m the owner once called too long.
+
+## ADR-320 — The False Saint's chrome: the reveal driven by damage, polished chrome in the letters, weapon forms as keyed attachments (2026-11-29)
+
+- **Context:** the owner's v04 pack gained a chrome reveal sheet (five milestones: human, glimpse, reveal, exposed,
+  frame), a weapon materialization sheet (the shotgun hand, the machine-gun arm, the shoulder launcher: rest, gather,
+  shape, lock, retract), a palms-only sheet and a heavy-guns sheet (one cannon over the shoulder, a twin-barrel
+  forearm module), with a handoff asking for the reveal to grow with damage, the metal to read as chrome at the game
+  camera, and the forms to change his silhouette, keyed on the existing moves without changing their mechanics. The
+  shipped body (ADR-286) already had one rig with two layers and a shell that chips where a cut lands, up to a
+  limit per phase; its metal was matte titanium and its weapons small (an iris, a barrel, petals, back tubes).
+- **Decision:** (1) **The story** (`shell.js` APPROACH, `?fsReveal`): each phase's floors move from where the phase
+  starts them toward an approach state as its share of the bar goes (reached at 90 %), and nothing takes a part past
+  that phase's approach: phase 1 only the right cheek, the right forearm and the left collarbone; phase 2 the right
+  shoulder, chest and shin; phase 3 the rest; phase 4 the bare frame. A cut still picks the nearest OPEN part. The
+  change is the big step; its pieces fall off him (look.js `fallStart`: the shard's meshes re-parented to a pooled
+  group in the scene, thrown out and up, spun, dropped, shrunk out, then hung back hidden on their joint). (2)
+  **Chrome** (`?fsMetal`): a matcap in the hero-art fill (materials.js `uArtChrome`: a wide dark band, cool silver,
+  a narrow near-white streak on the key side, lit tops), tuned to the letter pass's response (pipeline.js: the ramp
+  saturates near a source brightness of 0.5, so a brighter metal reads the same as the old titanium); 0 on every
+  other material, so nothing else changes. (3) **The forms** (`forms.js`, `?fsForms`): chrome pieces on his own
+  joints (the right forearm, the left palm's group, the chest joint for the shoulder pieces so they turn with the
+  torso, never the arm), driven by a progress keyed on the move's own clock: from the start of the first beat that
+  needs the form to a lock 75 % of the way to its impact (0.25 – 0.7 s, at least 0.1 s before the release); the
+  stages played backward to retract. Which form a move takes is a fixed table by phase (the palm cannon: the shotgun
+  before the full frame, the palm form after; the bolts: the gun arm, then the heavy form; the missiles: the
+  launcher, then the heavy form; the barrage: the heavy form). The effects' own points follow the drawn muzzles
+  (look.js `drawPoint`: the beam's drawn origin, the gun's flash); every shot's and flight's anchor stays as shipped
+  (`partPoint`, `handPoint`): moving the missiles' to the launcher raised their arc over the 3.5 m a blade can reach
+  (the `arChoir` cut failed), so the handoff's "preserve the muzzle anchors" is read literally.
+- **Consequences:** `saint.mjs` gains `chromeStory`, `chromeForms` (every form locks before its release; the realised
+  beats identical with the forms off), `chromeCannon` (9.2 cm clear of the helmet at worst, the barrel 0.00° off the
+  torso's forward) and `chromeAlloc`; the old shell and weapon checks run with the switches at 0. Kyrie braces
+  upright with the forms (its tubes' bow would aim the cannon at the floor): a pose change only, same keys and times.
+  The drawn muzzles sit away from the anchors the shots leave from: the shotgun 24 cm and the gun arm 28 cm ahead of
+  the wrist, the launcher 21 cm from the left shoulder's anchor (66 cm from the right one's: half the missiles rise
+  from a bare shoulder), the cannon 93 cm from the back's mortar anchor (Kyrie's shells rise from behind him). Moving
+  the shells' anchor to the cannon would change nothing a player meets (nothing cuts a shell; their marks, lanes and
+  landing times are fixed), but it is the owner's call. The falling pieces' groups are made on a random stream of
+  their own (three draws a uuid from Math.random: made on the seeded stream they moved the jet step's zig-zag and a
+  pace gap). At the game camera the chrome reads as more contrast (darker and brighter letters) on a
+  body about 80 px tall at 720p, not as a new colour; Absolution's shotgun forms while the hand is drawn back at the
+  hip (its existing windup pose), so the gather is seen best from his right. Two cyan tells were never in play: the
+  metal is grey with a cool cast, the cores amber, the visor's cyan cosmetic.
+- **Second pass, after the owner's review (2026-11-29: "its cyborg color needs to be more chrome, metal, and easier
+  to tell ... its robot skin. right now its not that different"; "the revelation attack the boss arms look all
+  weird"):** the cause was not the shader: a boss printed the hero's way reads parts 12 - 16 from the PLAYER's
+  tables (pipeline.js `selfTab`), the hero's dim plates with lavender dotted rims, so every metal looked like the
+  hero's legs. With `?fsMetal` on his frame prints on parts 10 (plates, joints) and 8 (weapons), unused on his
+  level, whose tables he writes: fill gain 1.75 (2.3 bloomed into a white halo), letters lit to the edges, dim inner
+  lines, a white silhouette; no pale hem (`uArtOwn` 0.5). Two more options: `b` a mirror of hard black / near-white
+  bands (`uArtChromeB`), `c` (the default proposal) the same in cool steel kept under the letter pass's saturation
+  threshold (not a tell's blue). Revelation's core-cannon pose: the hands 0.4 m out at shoulder height with the
+  elbows' poles up folded both arms into a W over his shoulders; now nearly straight, out and a little down.
+- **Third pass, the owner's audit of every transformation attack (2026-11-29):** every shot now leaves the weapon
+  drawn on him (`partPoint` mortar / shoulderR / shoulderL / gunR answer a form's muzzle; the beams leave the drawn
+  palms; the anchors decision above is reversed at the owner's word: "make sure every attack has some logic ... on
+  where its coming from"). Triptych: the bolt leaves the muzzle at the blue cue and flies 0.35 s (16 m/s, was ~0.2 s
+  at 30), drawn three times the size; the cue pops at the muzzle (`tellPoint`). Choir: each missile waits in the
+  launcher and flies its last `fly` 0.8 s (a fast climb and a steep dive; its landing, mark and cue unchanged; it
+  cannot be cut in the tube). Kyrie: the shells arc out of the cannon's mouth over the floor onto their marks
+  (`arc` 4 m), and he leans back into the brace so the cannon, still on the torso's forward, points along them.
+  Crucible: no red line up to the chain; an aiming laser from the gun's muzzle homes in on the hero across the
+  floor and holds on the splash's spot, a molten shell is lobbed from the gun onto it landing as the pool appears
+  (drawn only), the arm at a lob's angle, not straight up. Verdict: the arm out and down at the target, the palm on
+  it, a red aiming laser from the palm to the reticle as it homes in, a slug of light from the palm along it at the
+  lock arriving at the pillar's time (the pillar of light from the sky and the reticle's red column are not drawn).
+  Revelation: the twin beams and their flash at the palms (they were pushed out in front of him). The marks:
+  `?fsMark=target` (the default proposal): a thin dotted ring, four brackets closing in, a centre dot, still red
+  and blinking in the last fifth. No impact time, tell, cue, damage or reach changed.
+- **Fourth pass, the owner on Crucible, then a review of every move on film (2026-11-29):** "the crucible still
+  looks weird where there is a really fast 2nd projectile that doesn't match with the animation". The third pass had
+  added a lobbed shell and kept the chain shot (a bolt at 70 m/s: two or three frames, at a time his arm did nothing).
+  Now ONE shot: his gun turns onto the ladle, the aiming laser swings from the floor in front of him up onto its chain
+  (u 0.1 - 0.35 of the windup) and holds there, the tracer leaves the muzzle at the recoil (`crucible.bolt` 42 m/s: it
+  is seen leaving; the pools burn ~0.07 s later), a spark at the chain, the ladle drops, and one gob of steel arcs from
+  the LADLE down onto the splash's mark (drawn only: the pool is the hazard, cued as before). Dies Irae's aim on the
+  ram swings up the same way. Then every move was filmed (12 tiles on his own clock, plain shading, a side camera)
+  and measured (`saint.mjs v04Motion`), 30 of 32 (Offertory and Prostration need a piece in reach: not filmed), and
+  four were changed: Benediction's third windup (the held turn read as a man with his hands on his hips: the left
+  palm now chambered at the ribs with its elbow straight back, the right hand out low, measuring him); Choir's brace (a backward plank: sunk on bent
+  knees, the launcher's shoulder to the hero, the head on him); Kyrie's lean (0.3 -> 0.22 rad: he looked about to go
+  over); Passing Bell's landing (a square squat that read as sitting: three points, the torso over the front knee, an
+  arm swept back). Poses only: no windup, impact, tell, damage, reach or cue changed. The largest one-frame hand
+  jumps left are strikes (Requiem's slam 0.62 m, Interdict's 0.46, Thurible's punch 0.45). **Two more were tried and
+  taken back, the hard bars said no** (`bossMotionAll` against `bossmotion-baseline.json`): Genuflect's knee arrives
+  0.2 s after its hit (his feet ease off the floor over `FS_FEET.ease`): a rear heel peeled in the hold (0.03 - 0.16 m)
+  made takes the bars count (a popOut in phases 1 and 2, a planted-foot slide in phases 1 and 3) and was dropped, so the
+  late knee stays an open finding (the way in: key the foot earlier from the hold's start, not a peel at its end); the
+  booster strings' brake keyed 4 frames after a punch's follow (a hand crossing 0.48 m in a frame): 0.28 -> 0.42 of the
+  recovery made Votive Fist pop and Thurible slide, taken back. **Phase 3's pace ratio** 0.97 -> 0.95 (tuning.js
+  `meter.rampMean`): his missiles, shells and bolts leave the drawn weapons, so the seeded fights part (P3 53.8 against
+  P2 55.7 cues a minute, x0.966); the tuning comment already says the floors are loose for that reason.
+- **Alternatives turned down:** a reflection by world height (horizon bands): from the high game camera every
+  vertical surface reflects the floor, one flat tone; brighter metal: the letter ramp saturates; a damage-only reveal
+  with no location: a cut would no longer show where it landed; forms on the arm joint for the cannon: it would swing
+  with the arm, off the torso's forward; new move timings for the forms: the handoff forbids it, and the windups (0.92
+  – 1.7 s to the first release) leave room. The shield and blade studies (optional) are not built.
+
+## ADR-321 — The Nave of Glass: the False Saint's fight in a roofless cathedral, built on the foundry's systems (2026-11-29)
+
+- **Context.** The owner: the boss's stage should take far more collateral damage from his missiles and attacks; "suggest
+  3 different stages ... where the missiles and attacks will create great looking destruction and make the stage fun
+  for the combat". The Last Foundry's casting floor is 30 m of plates with its pieces round the edges, so most of what he
+  fires lands on plates. Three block-outs were filmed in game under his real moves (`?fsStage=nave|saints|script`,
+  world/stageProto.js); the owner picked the nave.
+- **Decision.** `?fsStage=nave` dresses the same level as THE NAVE OF GLASS (world/naveSet.js lays it out,
+  world/naveProps.js draws it): a cathedral whose roof fell long ago and whose windows are still whole. Four rows of
+  pews either side of the aisle (36), an arcade of eight clustered pillars carrying their arches and the broken ribs of
+  the vault, sixteen bays of buttressed wall each holding a lancet of stained glass (14; two bays already fallen), four
+  iron chandeliers full of lamp oil on chains from the dark, five bronze oil urns, the organ in the east transept, a
+  chapel of saints in the west, iron candle stands, the chancel's steps lit by votive candles, the rood loft, the altar
+  and the reredos with its rose window; a graveyard past the walls (static). It stands on the foundry's systems: the
+  same floor of 400 breakable stones (a marble checker in the nave, plain stone and tomb slabs in the aisles), the same
+  hazards, light and fight. **The roles keep the foundry's kinds** (the boss's terrain moves, its tests and the set's
+  hazard code read them): a chandelier is a `ladle` (Crucible shoots its chain; it falls and the burning oil pools), an
+  urn a `tank` (Offertory kicks it; broken, it burns and bursts), a pillar a `column` holding its arches as `gantry`
+  (Prostration cuts its foot and it falls across the nave), the organ a `press` holding its pipes as `pressHead` (Dies
+  Irae: each shot a chord, the shock runs out), the rood loft a `catwalk`, the reredos the `furnace` (hp Infinity), a
+  wall bay a `wall` holding its `window` (`holds`: the glass takes the blows first, then the wall). Relic gains three
+  throwables: `pew`, `statue`, `candles` (tuningTerrain.js; the foundry has none of them). The light by phase: the moon
+  through the glass (cool blue), colder, red, the nave burning; four low coloured lights under the windows; the
+  chancel's, the altar's, the stands' and the chandeliers' candles as small flames in the fire field (the fire palette,
+  not the foundry's molten steel); a broken window bursts its glass out of the wall (glyph particles). The level's name
+  and lines follow the switch.
+- **Raised chandeliers.** A chandelier's piece starts at its finial's foot (`y0` 2.33 m), so a blow along the floor (the
+  shock's front, a pew struck under it) passes under it, as the foundry's ladles hang over theirs; a falling pillar, a
+  shot or a missile still bring it down. Found when the front, striking a pew, brought down the chandelier above the
+  hero and its pool burnt him (the Dies Irae roll test).
+- **Measured (`saint.mjs nave`, and `GCD_FSSTAGE=nave` for the rest).** Every role stands; each of his five terrain
+  moves finds its piece; Crucible, Relic (he throws a pew), Offertory, Prostration and Dies Irae pass their own scenarios
+  on the nave; a floor blow passes under a chandelier; a blast on a bay breaks only its glass; about 180 candle flames a
+  frame. The three changes in the middle of the floor leave 2 of 4 chandeliers, 3 of 5 urns, 16 of 36 pews and 10 of 14
+  windows: the change blasts (a ring round him, plates thrown) are collateral the stage is for, so Crucible can run out
+  of chandeliers late in a fight (owner's call). **It is the default** (the owner, after playing it: yes): `?fsStage=foundry` gives the Last Foundry back, `saints` and
+  `script` the block-outs. The saint suite pins itself to the foundry (`globalThis.__fsStage`, not a `location`: the reach switch reads that;
+  `GCD_FSSTAGE=nave` runs it on the nave) and a `saint nave` task runs the `nave` scenario and the five terrain moves on
+  the nave; the world test's foundry kinds are the nave's. **Cost:** the foundry's budget row rose on purpose, tris 109,518
+  -> 174,016 (the build cuts every piece to 0.8 m bricks: the walls, pillars, pews and glass are most of it; pillars and
+  glass panes were trimmed 194k -> 174k), bones 296 -> 376, breakables 492 -> 527, colliders 123 -> 204, geometry 40.3 ->
+  56.4 MB. `npm run perf` on the nave: GPU 1.48 ms at 1920x1080, 1.74 ms at 2556x1179, script 5.64 ms (p95 10.1); the
+  foundry measured 1.7 - 1.8 ms GPU earlier, so no heavier on this GPU, which is not the phone.
+- **Alternatives turned down.** A new level of its own: the fight, its tests and its hazards are the foundry's, and the
+  owner asked for the boss's background, not a new boss; renaming the role kinds (`ladle` -> `chandelier`): 123 lines of
+  the boss's tests and the set's hazard code read them, for no change on screen; the two other block-outs (the hall of
+  saints, the burning scriptorium: the shelves did not take fire under his blows) stay as they were shown.
+- **Not done.** Its own score, sounds (glass, the organ's chord), the living world's blocks (it reads the foundry's), a
+  phone measurement (the owner tests on an iPhone Pro; the nave is 59 % heavier in triangles than the foundry, and AUTO
+  quality is the safety net).

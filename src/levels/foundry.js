@@ -1,4 +1,5 @@
 import { createLastFoundry, FOUNDRY } from '../world/lastFoundry.js';
+import { stageProtoOf } from '../world/stageProto.js';
 import { FalseSaint } from '../entities/enemies/falseSaint/saint.js';
 import { TUNING as BOSS_TUNING } from '../entities/enemies/falseSaint/tuning.js';
 
@@ -7,12 +8,14 @@ import { TUNING as BOSS_TUNING } from '../entities/enemies/falseSaint/tuning.js'
 // The casting floor is centred on the origin; the bonfire waits in the south. No reward yet (the owner has
 // not chosen one).
 const F = FOUNDRY;
+// (`?fsStage=nave`, ADR-321: the same fight in the Nave of Glass, world/naveSet.js; its own name and lines)
+const NAVE = stageProtoOf() === 'nave';
 
 export const FOUNDRY_LEVEL = Object.freeze({
   id: 'foundry',
   aliases: ['saint', 'falsesaint', 'anselm', 'mill', 'machine'],
-  name: 'The Last Foundry',
-  sub: 'a mill that outlived the war, and the patient thing that tends it',
+  name: NAVE ? 'The Nave of Glass' : 'The Last Foundry',
+  sub: NAVE ? 'a cathedral open to the night, and the patient thing that keeps it' : 'a mill that outlived the war, and the patient thing that tends it',
   boss: BOSS_TUNING.name, // the boss's full name (the title's world list; the HUD reads the boss's own)
   world: Object.freeze({
     arenaRadius: F.half,
@@ -27,14 +30,14 @@ export const FOUNDRY_LEVEL = Object.freeze({
   buildSet: createLastFoundry,
   createBoss: (game) => new FalseSaint(game),
   text: Object.freeze({
-    arrive: ['The stair ends on a casting floor. The furnaces are still lit; no one is left to feed them. A man kneels at the edge of the pour, as if in prayer.', 'Rest at the bonfire to restore your flasks.'],
+    arrive: [NAVE ? 'The stair ends in a nave with no roof. The windows are whole; candles burn on the chancel steps for no one. A man kneels before them, as if in prayer.' : 'The stair ends on a casting floor. The furnaces are still lit; no one is left to feed them. A man kneels at the edge of the pour, as if in prayer.', 'Rest at the bonfire to restore your flasks.'],
     stir: 'The kneeling man stands, and turns a calm face toward you…',
     phase2: 'THE SKIN BREAKS',
     phase3: 'WEAPONS FREE',
     phase4: 'TRUE FRAME',
     victory: 'THE FALSE SAINT FALLS',
-    fallen: 'The sensors go out, one by one. The furnaces burn on.',
-    restReset: 'He kneels at the edge of the pour again, whole, as if nothing had touched him.',
+    fallen: NAVE ? 'The sensors go out, one by one. The candles burn on.' : 'The sensors go out, one by one. The furnaces burn on.',
+    restReset: NAVE ? 'He kneels before the candles again, whole, as if nothing had touched him.' : 'He kneels at the edge of the pour again, whole, as if nothing had touched him.',
     again: 'He was built to be patient.',
     rise: 'You rise again at the bonfire.',
   }),

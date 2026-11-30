@@ -43,16 +43,20 @@ export const TUNING_TERRAIN = {
   // from it, the SPLASH (`splash` r, `life`) where he stood (at most `splash.max` m from the ladle, along the
   // ladle -> hero line: the crucible bursts and its steel throws that way). The shot (a bolt `bolt` m/s) cuts
   // the chain (foundry.drop(L, 'boss')); the pools are cued as they land and burn `arm` s later.
-  crucible: { reach: 6.2, under: 2.4, fix: 0.3, bolt: 70, splash: { r: 1.9, life: 11, max: 4.6 }, selfK: 0.6 },
+  // (bolt: the shot's speed to the chain, m/s: 70 was a flicker of two or three frames the owner read as a stray
+  // fast projectile; at 42 it is a tracer seen leaving the gun at the recoil (the pools burn ~0.07 s later: ADR-320))
+  crucible: { reach: 6.2, under: 2.4, fix: 0.3, bolt: 42, splash: { r: 1.9, life: 11, max: 4.6 }, selfK: 0.6 },
 
   // ---- RELIC (P3+, blue, the flare on the piece): a frame / a girder / an ingot stack fetched, hoisted, and
   // thrown at where the hero will be `lead` s on, `speed` m/s (a flight of `time`, at least `minFlight`). It
   // strikes the hero within `hit` m of where it lands (damage by kind; `knockback`; parried: it breaks on the
   // hero's blade in front of him and costs him `parryPosture`; blocked: the guard's chip). It bites what it
   // flies through low (the world's thrown piece) and bursts where it lands (`power` over `radius` x its weight).
+  // (the Nave of Glass, `?fsStage=nave`, ADR-321: a pew, a saint off its plinth, an iron candle stand; the foundry
+  // has none of these, so its fight is unchanged)
   relic: {
-    kinds: ['girder', 'ingots', 'frame'],
-    damage: { girder: 26, ingots: 24, frame: 18 },
+    kinds: ['girder', 'ingots', 'frame', 'pew', 'statue', 'candles'],
+    damage: { girder: 26, ingots: 24, frame: 18, pew: 24, statue: 22, candles: 16 },
     knockback: 5, hit: 1.7, lead: 0.18, speed: 20, time: [0.55, 1.0], minFlight: 0.55, parryPosture: 22,
     power: 1.4, radius: 2.2, mark: 1.2, hold: 2.15,
   },
