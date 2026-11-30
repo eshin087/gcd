@@ -72,6 +72,36 @@ const urlNum = (key, lo, hi) => {
     return null;
   }
 };
+// THE FITTED MANTLE (the owner, 2026-11-30, with the sheet "gcd / A / FITTED MANTLE" and two screenshots of the side
+// run: "the arms look really fat, and the cape upper back area looks off"; "Slim the sleeves, create readable elbow
+// gaps, and fit the shoulder mantle close to the upper back without a hump. Keep one broad continuous cape"). Measured:
+// the mantle's back stood at z -0.24 and the hood's cowl at -0.22 where his back is at -0.11, a shelf 13 cm off his
+// upper back with the cloak hung from it; the mantle 0.32 m to a side over arms that end at 0.25; the sleeves 16 cm
+// thick over 13 cm arms. REF11_FIT (`?fit=old` all of it as before):
+//   sleeve  the sleeves' and the bracer's radii over the arm's (upper [shoulder, elbow, bulge], the shoulder cap, the
+//           elbow, fore [elbow, cuff], bracer): fitted, the silver bracer the thickest thing on the arm
+//   cowl    the hood's two lowest rings (REF11_HOOD), close to the nape
+//   mantle  the two tiers' rings (REF11_MANTLE): compact, over the upper shoulders, 5 - 6 cm off his back
+//   cloak   REF11_CLOAK: hung from under the mantle close to his back; `top` the side sheets' widths (narrower at the
+//           root, as broad at the hem), `out` how far the upper half stands off him
+export const REF11_FIT_ON = (() => {
+  try {
+    return typeof location === 'undefined' || new URLSearchParams(location.search).get('fit') !== 'old';
+  } catch {
+    return true;
+  }
+})();
+export const REF11_FIT = {
+  sleeve: REF11_FIT_ON
+    ? { upper: [-0.004, -0.002, 0.004], cap: -0.006, capY: -0.04, elbow: [0.004, 0.002, 0.006], fore: [0.0, 0.008], bracer: 0.007 }
+    : { upper: [0.014, 0.016, 0.012], cap: 0.012, capY: -0.02, elbow: [0.02, 0.014, 0.022], fore: [0.018, 0.026], bracer: 0.012 },
+  cowl: REF11_FIT_ON ? [{ rx: 0.205, rz: 0.15, cz: -0.014 }, { rx: 0.172, rz: 0.146, cz: -0.01 }] : null,
+  side: REF11_FIT_ON ? [0.08, 0.24, 0.4] : [0.2, 0.3, 0.38],
+  // (the sleeves in the tunic's cloth, not the cloak's: another ink part, so the art pass draws a line round the arm
+  // where it lies on the cloak and it reads apart from it)
+  cloth: REF11_FIT_ON ? 'shirt' : 'coat',
+  out: REF11_FIT_ON ? 0.03 : 0.06,
+};
 // THE HOOD AND COLLAR READ (the owner, 2026-11-29, with a concept guide, "HOOD AND COLLAR READABILITY": "Add faint
 // charcoal-grey glyph shading along the inner hood walls. Define a raised cloth collar beneath the hidden chin with 2-3
 // subtle grey fold highlights. Keep a narrow dark gap between the head and collar so they read as separate shapes. Add
@@ -133,6 +163,8 @@ export const REF11_HOOD = [
   { y: 0.281, rx: 0.022, rz: 0.03, cz: -0.045, gap: 0.001 },
 ];
 if (!REF11_HOOD_OPEN) REF11_HOOD.forEach((r, i) => { r.gap = REF11_HOOD_GAP_OLD[i] ?? r.gap; });
+// (the fitted cowl: REF11_FIT.cowl)
+if (REF11_FIT.cowl) REF11_FIT.cowl.forEach((c, i) => Object.assign(REF11_HOOD[i], c));
 // (slimmer over the skull, REF11_HEAD.hood: the girth and the opening, eased in from the cowl; the cowl itself keeps
 // the size it had at the old head scale, where the mantle and the cloak meet it)
 REF11_HOOD.forEach((r, i) => {
@@ -440,17 +472,18 @@ function buildArms(ctx) {
     mesh(sword, mergeGeometries([F.fingers, F.thumb, F.ridge]), steel);
   }
   const cuffY = -(DIM.foreArm - 0.17); // where the gauntlet's bracer begins on the forearm
+  const SL = REF11_FIT.sleeve; // (the sleeves' fit: the fitted mantle)
   for (const side of [-1, 1]) {
     const { upper, fore } = arms[side < 0 ? 'R' : 'L'];
     // the loose sleeve: fuller than the arm, gathered at the elbow, a wide cuff over the bracer's top
     mesh(upper, mergeGeometries([
-      sub(limb({ length: DIM.upperArm, r0: ua0 + 0.014, r1: ua1 + 0.016, bulge: 0.012 }), 1),
-      sub(ellipsoidGeometry(...BODY.deltoid.map((v) => v + 0.012), { widthSegs: 12, heightSegs: 8 }).translate(side * 0.008, -0.02, 0), 1),
-      sub(ellipsoidGeometry(ua1 + 0.02, ua1 + 0.014, ua1 + 0.022, { widthSegs: 10, heightSegs: 6 }).translate(0, -DIM.upperArm, -0.004), 1),
-    ]), M.coat);
-    mesh(fore, sub(limb({ length: -cuffY + 0.03, r0: fa0 + 0.018, r1: lerp(fa0, fa1, 0.5) + 0.026, radial: 12, rings: 4 }), 1), M.coat);
+      sub(limb({ length: DIM.upperArm, r0: ua0 + SL.upper[0], r1: ua1 + SL.upper[1], bulge: SL.upper[2] }), 1),
+      sub(ellipsoidGeometry(...BODY.deltoid.map((v) => v + SL.cap), { widthSegs: 12, heightSegs: 8 }).translate(side * 0.008, SL.capY, 0), 1),
+      sub(ellipsoidGeometry(ua1 + SL.elbow[0], ua1 + SL.elbow[1], ua1 + SL.elbow[2], { widthSegs: 10, heightSegs: 6 }).translate(0, -DIM.upperArm, -0.004), 1),
+    ]), M[REF11_FIT.cloth]);
+    mesh(fore, sub(limb({ length: -cuffY + 0.03, r0: fa0 + SL.fore[0], r1: lerp(fa0, fa1, 0.5) + SL.fore[1], radial: 12, rings: 4 }), 1), M[REF11_FIT.cloth]);
     // the bracer: plated silver from the sleeve's cuff to the wrist, three lames' edges round it
-    const rB = (y) => lerp(fa0, fa1, -y / DIM.foreArm) + 0.012;
+    const rB = (y) => lerp(fa0, fa1, -y / DIM.foreArm) + SL.bracer;
     mesh(fore, limb({ length: DIM.foreArm + cuffY - 0.04, r0: rB(cuffY) + 0.004, r1: fa1 + 0.01, radial: 12, rings: 3 }), steel, 0, cuffY, 0);
     mesh(fore, mergeGeometries([0, 0.045, 0.09].map((d) => bandGeometry(rB(cuffY - d) + 0.006, rB(cuffY - d) + 0.006, 0.006, 14).translate(0, cuffY - 0.012 - d, 0))), M.bevel);
   }
@@ -608,7 +641,10 @@ function buildSkirt(ctx) {
 // width of the cloak and make it a little longer": a flatter, wider curve (radius 0.256 through the rim's back, its
 // centre further forward) so the side sheets pass BEHIND the arms and wrap round their outer side, the cloak's
 // edges out past the arms from behind; 2 cm longer, the lower half swinging in no more than 0.22 rad)
-export const REF11_CLOAK = { y: 0.247, z: -0.215, R: 0.256, side: 0.85 };
+// (the fitted mantle, REF11_FIT: from under the mantle's lower edge at his shoulder blades (1.36 m; it hung from the
+// hood's rim at 1.47, one straight line from the hood to the hem), 5 cm off his back; `len` the sheets' halves, the hem
+// where it was)
+export const REF11_CLOAK = REF11_FIT_ON ? { y: 0.135, z: -0.158, R: 0.25, side: 0.5, len: [0.44, 0.4], lenS: [0.44, 0.38] } : { y: 0.247, z: -0.215, R: 0.256, side: 0.85 };
 /** How the cloak moves at a run (the twelfth pass, the owner: "something about the side run cloak lifting and animation
  *  i don't like"; measured at 4.6 m/s, the eleventh pass's upper half trailed 24 degrees and its lower half only 12
  *  more, nearly still: one board from the hood to the hem, a bird's folded wings in profile). `?runCloak=`:
@@ -617,21 +653,25 @@ export const REF11_CLOAK = { y: 0.247, z: -0.215, R: 0.256, side: 0.85 };
  *  eleventh pass's. `lagS` the halves' trail, `runFlap` the hem's lift and beat (anim.js). */
 export const REF11_RUN = {
   hang: { lagS: [0.3, 0.55], runFlap: [0.25, 6.5] },
+  // (the fitted mantle, REF11_FIT, its default: "restrained movement at the shoulders and more lag toward the bottom":
+  // the upper half stays down his back, the lower streams; the two made one straight line from the hood to the hem)
+  fit: { lagS: [0.12, 0.85], runFlap: [0.25, 6.5] },
   billow: { lagS: [0.4, 1.0], runFlap: [0.22, 6.5] },
   old: { lagS: [0.92, 1.08], runFlap: null },
 };
 export const REF11_RUN_PICK = (() => {
   try {
     const q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('runCloak');
-    return q && Object.hasOwn(REF11_RUN, q) ? q : 'hang';
+    return q && Object.hasOwn(REF11_RUN, q) ? q : REF11_FIT_ON ? 'fit' : 'hang';
   } catch {
-    return 'hang';
+    return REF11_FIT_ON ? 'fit' : 'hang';
   }
 })();
 const cloakSheet = (phi, w, seed, { len = [0.53, 0.41], follow, edge, lagF } = {}) => {
+  if (REF11_CLOAK.len) len = phi ? REF11_CLOAK.lenS : REF11_CLOAK.len;
   const C = REF11_CLOAK, R = phi ? C.R + 0.01 : C.R, cz = C.z + C.R;
   return {
-    at: [Math.sin(phi) * R, C.y, cz - Math.cos(phi) * R], ry: Math.PI - phi, w, len, out: 0.06, wrap: R, lag: 0.42, max: 1.35,
+    at: [Math.sin(phi) * R, C.y, cz - Math.cos(phi) * R], ry: Math.PI - phi, w, len, out: REF11_FIT.out, wrap: R, lag: 0.42, max: 1.35,
     inMax: [-0.0, phi ? 0.15 : 0.22], floor: true, fadeFrom: [0.06], hemFrom: 0.58, tear: 0.014, pleat: 0.75, foldK: 0.8, foldUp: 2.4, irr: 1,
     // (the ninth pass, the owner: "the top middle seems flat and no movement and stuck to the player": the upper half
     // stands a little further off his back (`out`), its folds deeper from the root down (`foldUp`), its spring softer
@@ -646,8 +686,8 @@ export const REF11_SHEETS = [
   // their outer edges worn grey down the lower half (`edge`: the owner liked the hem's grey "transition and shading")
   // (`lagF`: the lower half reaches the middle's swing at this rate (1/s), a little behind it, each side differently:
   // the hem no longer moves as one rectangle)
-  cloakSheet(REF11_CLOAK.side, [0.2, 0.3, 0.38], 13, { len: [0.53, 0.39], follow: 0, edge: { s: -1, w: 0.3 }, lagF: 9 }),
-  cloakSheet(-REF11_CLOAK.side, [0.2, 0.3, 0.38], 19, { len: [0.53, 0.39], follow: 0, edge: { s: 1, w: 0.3 }, lagF: 16 }),
+  cloakSheet(REF11_CLOAK.side, REF11_FIT.side, 13, { len: [0.53, 0.39], follow: 0, edge: { s: -1, w: 0.3 }, lagF: 9 }),
+  cloakSheet(-REF11_CLOAK.side, REF11_FIT.side, 19, { len: [0.53, 0.39], follow: 0, edge: { s: 1, w: 0.3 }, lagF: 16 }),
 ];
 /** The two sections under the cloak's middle: `u` m across the middle sheet from its centre, a little longer than its
  *  lower half, each on a freer spring (`stiff`, `lagS`). */
@@ -696,7 +736,11 @@ function tornPoint(L, w, lean, seed) {
  *  through it; wide at its edge so a hanging arm stays inside it) (world idle heights; rx / rz the half
  *  widths, cz the centre's shift, gap the opening at the throat). Each tier starts outside the one under it where
  *  they overlap, so every edge shows. `tear`: how deep its scallops go. */
-export const REF11_MANTLE = [
+export const REF11_MANTLE = REF11_FIT_ON ? [
+  // (the fitted mantle, REF11_FIT: compact, over the upper shoulders, its back 5 - 6 cm off his)
+  { tear: 0.014, ph: 0, lobes: 7, side: 0.04, rings: [[1.315, 0.27, 0.162, -0.012, 0.12], [1.355, 0.264, 0.16, -0.012, 0.1], [1.4, 0.246, 0.156, -0.01, 0.08]] },
+  { tear: 0.012, ph: 2, lobes: 6, side: 0.035, rings: [[1.34, 0.276, 0.168, -0.01, 0.1], [1.385, 0.262, 0.164, -0.01, 0.085], [1.43, 0.258, 0.158, -0.008, 0.07], [1.47, 0.224, 0.142, -0.006, 0.05], [1.52, 0.12, 0.1, 0, 0.034]] },
+] : [
   // the lower tier: under the top one, its edge a little lower, riding up over the arms
   { tear: 0.016, ph: 0, lobes: 7, side: 0.06, rings: [[1.29, 0.318, 0.205, -0.03, 0.12], [1.34, 0.31, 0.2, -0.028, 0.1], [1.4, 0.28, 0.19, -0.022, 0.08]] },
   // the top tier: from inside the hood, out along the hood's rim (at its height as wide and as deep, a hair outside)
