@@ -15,6 +15,8 @@ import { attachMarks, marksCheck } from './marks.mjs';
 
 const ROOT = process.argv[2];
 const SCEN = process.argv[3] || 'all';
+// (GCD_FSSTAGE=nave: every scenario on the Nave of Glass, ADR-312; the foundry's own layout checks then fail by design)
+let STAGE = process.env.GCD_FSSTAGE ?? '';
 const imp = (p) => import(pathToFileURL(`${ROOT}/${p}`).href);
 const THREE = await import(pathToFileURL(`${ROOT}/node_modules/three/build/three.module.js`).href);
 const { CONFIG } = await imp('src/core/config.js');
@@ -85,7 +87,7 @@ applyLevel(LVL);
 // the set's colliders, built once (the set is the world agent's: whatever it is, its circles)
 const SET = (() => {
   const c = new Colliders();
-  const set = createLastFoundry(createSharedUniforms(), c);
+  const set = createLastFoundry(createSharedUniforms(), c, { stage: STAGE });
   return { set, circles: c.circles.map((k) => ({ ...k })) };
 })();
 
@@ -123,7 +125,7 @@ function build(seed = SEED, real = true) {
   };
   installActions(input, new Bindings(null));
   const colliders = new Colliders();
-  const set = real ? createLastFoundry(U, colliders) : null;
+  const set = real ? createLastFoundry(U, colliders, { stage: STAGE }) : null;
   if (!set) for (const k of SET.circles) colliders.add(k.x, k.z, k.r, k.tag);
   const counters = { spawns: 0, flares: 0, burns: 0 };
   const world = {
@@ -460,6 +462,79 @@ async function scenarioLevels() {
   assert(G.counts['dragon:wake'] === 1 && G.counts['dragon:introDone'] === 1 && d.mode !== 'sleep', 'woken: the duel starts');
   const { SCORE, allTrackFiles } = await imp('src/audio/trackList.js');
   assert(!!SCORE.levels.foundry?.explore && SCORE.levels.foundry.phases.length === 4 && allTrackFiles().includes(SCORE.levels.foundry.explore.file), 'the level has its score (borrowed files)');
+}
+
+// ================================================================== the Nave of Glass (ADR-312)
+// The same fight dressed as a roofless cathedral (`?fsStage=nave`, world/naveSet.js): each of his terrain moves finds
+// its piece in its nave body, a blow along the floor passes under the chandeliers, a wall's glass takes the blows
+// first, the candles burn. (GCD_FSSTAGE=nave runs every other scenario on it too.)
+async function scenarioNave() {
+  out('\n== scenario NAVE (the Nave of Glass on the foundry\'s systems: every role in its nave body, his terrain moves find their pieces, the chandeliers hang over the floor\'s blows, the glass goes first, the candles burn) ==');
+  const was = STAGE;
+  STAGE = 'nave';
+  try {
+    const G = build();
+    const { game } = G;
+    const W = game.world.destructibles;
+    const count = (k) => pieces(G, k).length;
+    const want = { ladle: 4, tank: 5, column: 8, gantry: 8, press: 1, pressHead: 1, pew: 36, statue: 7, candles: 4, wall: 16, window: 14, catwalk: 4, furnace: 1 };
+    const got = Object.fromEntries(Object.keys(want).map((k) => [k, count(k)]));
+    out(`     pieces: ${Object.entries(got).map(([k, v]) => `${k} ${v}`).join(', ')}; floor stones ${W.floor.length}; plates ${count('plate')}`);
+    assert(Object.entries(want).every(([k, v]) => got[k] === v), 'every role stands in its nave body (the foundry\'s kinds), and the new throwables');
+    assert(count('jib') === 0 && count('jibPost') === 0 && count('frame') === 0 && count('conveyor') === 0 && count('pipes') === 0, 'none of the foundry\'s own pieces stand in the nave');
+    const bad = W.list.filter((b) => !b.floor && !(Number.isFinite(b.x + b.z + b.r + b.h) && b.h > 0 && b.hpMax > 0));
+    assert(bad.length === 0, `every piece is placed, sized and has structure (${bad.map((b) => b.kind).join(', ') || 'all'})`);
+    assert(pieces(G, 'wall').filter((b) => b.top?.kind === 'window').length === 14, 'each standing bay holds its window');
+    const F = game.world.forest.foundry;
+    assert(F.ladles.length === 4 && F.ladles.every((L) => L.full && L.jib === null) && F.tanks.length === 5, 'the hazards: four chandeliers full of oil (no crane), five urns with fuses');
+    // his terrain moves find their pieces
+    // (on the nave as it stands at the fight's start: the changes' blasts may bring down what stands near him, below)
+    const d = trDuel(G, 1, 0, -2), T = tr(G), found = {};
+    const L1 = F.ladles[1];
+    for (const [name, hx, hz, bx, bz] of [['crucible', L1.x - 1.2, L1.z, 0, -2], ['relic', 0, 6, 0, -2], ['offertory', 0, 6, 0, -6], ['prostration', 5.5, -2, 0, -6], ['diesIrae', -6, 6, 6, -2]]) {
+      d.position.set(bx, 0, bz);
+      trHeroAt(G, hx, hz);
+      found[name] = T._find(name) ? (T._plan.piece?.kind ?? T._plan.col?.kind ?? T._plan.head?.kind ?? (T._plan.L ? 'ladle' : '?')) : null;
+    }
+    out(`     his terrain moves' pieces: ${Object.entries(found).map(([k, v]) => `${k} ${v ?? 'NONE'}`).join(', ')}`);
+    assert(TR_MOVES.every((k) => !!found[k]), 'each of his terrain moves finds its piece in the nave');
+    // a blow along the floor under a chandelier spares it (the shock's front, a pew struck under it)
+    const L = pieces(G, 'ladle')[0], pew = pieces(G, 'pew').sort((a, b) => Math.hypot(a.x - L.x, a.z - L.z) - Math.hypot(b.x - L.x, b.z - L.z))[0];
+    W.strike(pew.x, pew.z, pew.r, 2, { kind: 'blast', by: 'boss', y: 0.8, src: W.swing?.() ?? -1 });
+    run(G, 0.3);
+    out(`     a floor blow on the pew under a chandelier: the pew ${pew.state}, the chandelier ${L.state} (y0 ${L.y0.toFixed(2)})`);
+    assert(pew.state !== 0 && L.state === 0, 'a blow along the floor breaks the pew and passes under the chandelier');
+    // the wall's glass takes the blows first
+    const wall = pieces(G, 'wall').find((b) => b.top?.kind === 'window'), win = wall.top;
+    W.strike(wall.x, wall.z, 1.2, 0.9, { kind: 'blast', by: 'boss', y: 3, src: W.swing?.() ?? -1 });
+    run(G, 0.3);
+    out(`     a blast on a bay: its window ${win.state}, the wall ${wall.state} (hp ${wall.hp.toFixed(2)} / ${wall.hpMax})`);
+    assert(win.state !== 0 && wall.state === 0, 'a blast on a bay breaks its glass; the wall stands');
+    // what the three changes leave of the chandeliers and urns (where he changes: the middle of the floor)
+    {
+      const G2 = build();
+      trDuel(G2, 4, 0, 0);
+      const up = (k) => pieces(G2, k).filter((b) => b.state === 0).length;
+      out(`     after the three changes in the middle of the floor: chandeliers ${up('ladle')} / 4, urns ${up('tank')} / 5, pews ${up('pew')} / 36, pillars ${up('column')} / 8, windows ${up('window')} / 14`);
+      assert(up('ladle') >= 1, 'a chandelier is left for Crucible after the changes in the middle of the floor');
+    }
+    // the candles burn (the ambience prints them), in every phase, and nothing throws
+    const set = createLastFoundry(createSharedUniforms(), new Colliders(), { stage: 'nave' });
+    let flames = 0;
+    const fake = { U: createSharedUniforms(), fx: { fire: { spawn() { flames++; }, setPalette() { throw new Error('the nave keeps the fire palette'); } }, add: { spawn() {} } }, world: { destructibles: { q: 1, list: [] } }, dragon: { phase: 1, mode: 'foot' }, time: 0 };
+    set.ambience.setup(fake);
+    const per = [];
+    for (let ph = 1; ph <= 4; ph++) {
+      fake.dragon.phase = ph;
+      flames = 0;
+      for (let i = 0; i < 30; i++) set.ambience.update(1 / 60, fake);
+      per.push(flames / 30);
+    }
+    out(`     the candles printed a frame by phase: ${per.map((v) => v.toFixed(0)).join(' / ')} (the chancel's ${set.ambience ? '' : ''}steps, the altar, the stands, the chandeliers)`);
+    assert(per.every((v) => v >= 120), 'the candles burn in every phase (the chancel, the altar, the stands, the chandeliers)');
+  } finally {
+    STAGE = was;
+  }
 }
 
 // ================================================================== core: data
@@ -2352,7 +2427,8 @@ async function scenarioTrProstration() {
     const { game } = G;
     const d = trDuel(G, 3, 2, -4);
     const p = game.player;
-    const col = pieces(G, 'column').find((c) => c.x > 0 && Math.abs(c.z + 1.5) < 0.2);
+    // (the east column nearest z -1.5: the foundry's at (16.6, -1.5); on the nave, GCD_FSSTAGE=nave, a pillar at z -3)
+    const col = pieces(G, 'column').filter((c) => c.x > 0).sort((a, b) => Math.abs(a.z + 1.5) - Math.abs(b.z + 1.5))[0];
     trHeroAt(G, col.x - 5.5, col.z + 1);
     p.debug.god = false;
     const T = tr(G);
@@ -4064,6 +4140,7 @@ const S = {
   trDiesIrae: scenarioTrDiesIrae,
   trChange: scenarioTrChange,
   trUse: scenarioTrUse,
+  nave: scenarioNave,
   // --- tuning
   tuneFight: scenarioTuneFight,
   tunePace: scenarioTunePace,

@@ -17,6 +17,8 @@ import {
   buildPourKerb, buildHusk, buildHulk, buildMound,
 } from './foundryProps.js';
 import { stageProtoOf, buildStageProto } from './stageProto.js';
+import { dressNave, naveFloorTone, NAVE_LIGHT } from './naveSet.js';
+import { NV_GLASS } from './naveProps.js';
 
 // THE LAST FOUNDRY (`?level=foundry`; ADR-285): a steel mill at the end of a war with the machines, at
 // night, still running with no one left to feed it. The game camera looks down at 58 degrees from the
@@ -132,7 +134,7 @@ export const FOUNDRY_TUNING = Object.freeze({
 });
 
 /** The light by his phase [P1 a quiet furnace glow, P2 colder, P3 red alarm, P4 the furnace roars]. */
-const LIGHT = [
+const LIGHT_FOUNDRY = [
   { moon: [0.74, 0.5, 0.36], dir: [-0.4, 0.8, 0.45], ambient: [0.085, 0.058, 0.046], fogColor: [0.03, 0.013, 0.008], fogNear: 30, fogFar: 64, furnace: 1.6, pour: 1.1, alarm: 0, lamps: 0 },
   { moon: [0.52, 0.57, 0.72], dir: [-0.5, 0.75, 0.4], ambient: [0.055, 0.06, 0.076], fogColor: [0.012, 0.014, 0.022], fogNear: 30, fogFar: 62, furnace: 1.1, pour: 0.9, alarm: 0, lamps: 1 },
   { moon: [0.95, 0.22, 0.15], dir: [-0.25, 0.8, 0.5], ambient: [0.1, 0.032, 0.03], fogColor: [0.035, 0.006, 0.005], fogNear: 28, fogFar: 58, furnace: 1.3, pour: 1.0, alarm: 1, lamps: 0 },
@@ -160,18 +162,18 @@ function plate(rng, x, z, w, d, col) {
  * The set. Built on a quiet Math.random (three names every object with a random uuid; the seeded sims
  * replay Math.random: foxTerrace.js's note): its own build draws nothing from it.
  */
-export function createLastFoundry(U, colliders) {
+export function createLastFoundry(U, colliders, opts = {}) {
   const r = Math.random;
   let s = 0x2f0d4a11;
   Math.random = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
   try {
-    return buildFoundry(U, colliders);
+    return buildFoundry(U, colliders, opts.stage ?? stageProtoOf());
   } finally {
     Math.random = r;
   }
 }
 
-function buildFoundry(U, colliders) {
+function buildFoundry(U, colliders, PROTO = '') {
   const T = FOUNDRY_TUNING;
   // streams: the floor's layout; the props; the rubble; the floor's remains (world/floor.js); the scenery
   const rng = mulberry32(CONFIG.seed + 7101), pr = mulberry32(CONFIG.seed + 7102), br = mulberry32(CONFIG.seed + 7103), fr = mulberry32(CONFIG.seed + 7104), sr = mulberry32(CONFIG.seed + 7105);
@@ -182,8 +184,9 @@ function buildFoundry(U, colliders) {
   const floor = [];
   const breakables = [];
   const vents = [];
-  // (a stage PROTOTYPE on the casting floor, `?fsStage=`: world/stageProto.js; '' = the foundry as it ships)
-  const PROTO = stageProtoOf();
+  // (`?fsStage=`: 'nave' the Nave of Glass (world/naveSet.js, ADR-312); 'saints' / 'script' block-outs on the casting
+  // floor (world/stageProto.js); '' = the foundry as it ships)
+  const NAVE = PROTO === 'nave';
 
   const addSlab = (sl, x, z, col, kind, walk = true) => {
     slabGeos.push(sl.geo);
@@ -209,7 +212,7 @@ function buildFoundry(U, colliders) {
     for (let i = 0; i < n; i++) {
       const x = -HALF + (i + 0.5) * CELL, z = -HALF + (j + 0.5) * CELL;
       const grate = (i + 3 * j) % 11 === 0 || ((i === 6 || i === 13) && j % 3 === 1);
-      const tone = plateTone(PLATE, i, j, z < -11 ? 'hot' : grate ? 'grate' : 'plate');
+      const tone = NAVE ? naveFloorTone(i, j, x, z, grate) : plateTone(PLATE, i, j, z < -11 ? 'hot' : grate ? 'grate' : 'plate');
       addSlab(plate(rng, x, z, CELL - 0.07, CELL - 0.07, tone), x, z, tone, 'plate');
     }
   }
@@ -225,167 +228,170 @@ function buildFoundry(U, colliders) {
   colliders.add(BF.x, BF.z, 0.75, 'bonfire');
   bare.push({ x: BF.x, z: BF.z, r: 2.4 });
 
-  // ---- the pour: the kerbed channel north of the floor (left whole), colliders along it
-  const P = FOUNDRY.pour;
-  stoneGeos.push(...buildPourKerb(pr, P.x0, P.x1, P.z0, P.z1));
-  {
-    const pz = (P.z0 + P.z1) / 2, pd = P.z1 - P.z0;
-    for (let x = P.x0 + 0.8; x <= P.x1 - 0.8 + 1e-6; x += 1.6) colliders.add(x, pz, pd / 2, 'stone');
-  }
+  // ---- the dressing: the foundry as it ships, or the Nave of Glass on its systems (world/naveSet.js, ADR-312)
+  const ladles = [], beacons = [], press = [], tanks = [];
+  let furnace = FOUNDRY.furnace, nave = null;
+  if (NAVE) {
+    nave = dressNave({ piece, breakables, colliders, ladles, tanks, beacons, press, vents, stoneGeos, sceneryGeos, pr, br, sr, T, FOUNDRY });
+    furnace = nave.furnace;
+  } else {
+    // ---- the pour: the kerbed channel north of the floor (left whole), colliders along it
+    const P = FOUNDRY.pour;
+    stoneGeos.push(...buildPourKerb(pr, P.x0, P.x1, P.z0, P.z1));
+    {
+      const pz = (P.z0 + P.z1) / 2, pd = P.z1 - P.z0;
+      for (let x = P.x0 + 0.8; x <= P.x1 - 0.8 + 1e-6; x += 1.6) colliders.add(x, pz, pd / 2, 'stone');
+    }
 
-  // ---- the jib cranes and their ladles (a post holds its arm; the ladle hangs from the arm's tip)
-  const ladles = [];
-  for (const L of PROTO ? [] : FOUNDRY.ladles) {
-    const side = Math.sign(L.x), px = side * FOUNDRY.jibPostX, reach = Math.abs(px - L.x);
-    const armY = L.top + 0.27; // (the arm's underside: the trolley's hook block sits under it)
-    const jibGeos = buildJib(pr, px, L.z, armY, reach, side > 0 ? Math.PI : 0);
-    const jib = {
-      kind: 'jib', mat: 'metal', look: 'prop', x: (px + L.x) / 2, z: L.z, r: reach / 2 + 0.3, y0: armY - 1.4, h: 2.0, geos: jibGeos, colliders: [],
-      hp: T.jib, weight: 1.4, topples: true, cover: false, lift: 0, fallOff: 0.6, fallT: 1.0, wreck: true,
-    };
-    const postGeos = buildJibPost(pr, px, L.z, armY + 0.45);
-    const post = piece('jibPost', px, L.z, 0.35, postGeos, { cr: 0.3, ctag: 'trunk', hp: T.jibPost, weight: 1.6, topples: true, cover: true, holds: jib, broken: { geos: buildRubble(br, px, L.z, 0.35, { col: FD_COL.paint, h: 0.5 }), r: 0 } });
-    breakables.push(jib);
-    const spout = Math.atan2(-L.x, -L.z);
-    const lg = buildLadle(pr, L.x, L.z, L.h, L.top, spout);
-    // (a steel shell lined with refractory: it breaks as stone does, so the hero's blade bites its chain at
-    // stone's 0.7, not steel's 0.3; its burst is the steel's heat and a few sparks, the set's)
-    const def = { kind: 'ladle', mat: 'stone', look: 'prop', x: L.x, z: L.z, r: 0.8, h: L.top + 0.1, geos: lg.geos, colliders: [], hp: T.ladle, weight: 1.2, topples: false, cover: false, lift: 0, wreck: false, broken: { geos: lg.stub, r: 0 } };
-    breakables.push(def);
-    ladles.push({ x: L.x, z: L.z, h: L.h, def, piece: undefined, full: true, jib, post, skip: false, pourT: 0, pourAcc: 0 });
-  }
+    // ---- the jib cranes and their ladles (a post holds its arm; the ladle hangs from the arm's tip)
+    for (const L of PROTO ? [] : FOUNDRY.ladles) {
+      const side = Math.sign(L.x), px = side * FOUNDRY.jibPostX, reach = Math.abs(px - L.x);
+      const armY = L.top + 0.27; // (the arm's underside: the trolley's hook block sits under it)
+      const jibGeos = buildJib(pr, px, L.z, armY, reach, side > 0 ? Math.PI : 0);
+      const jib = {
+        kind: 'jib', mat: 'metal', look: 'prop', x: (px + L.x) / 2, z: L.z, r: reach / 2 + 0.3, y0: armY - 1.4, h: 2.0, geos: jibGeos, colliders: [],
+        hp: T.jib, weight: 1.4, topples: true, cover: false, lift: 0, fallOff: 0.6, fallT: 1.0, wreck: true,
+      };
+      const postGeos = buildJibPost(pr, px, L.z, armY + 0.45);
+      const post = piece('jibPost', px, L.z, 0.35, postGeos, { cr: 0.3, ctag: 'trunk', hp: T.jibPost, weight: 1.6, topples: true, cover: true, holds: jib, broken: { geos: buildRubble(br, px, L.z, 0.35, { col: FD_COL.paint, h: 0.5 }), r: 0 } });
+      breakables.push(jib);
+      const spout = Math.atan2(-L.x, -L.z);
+      const lg = buildLadle(pr, L.x, L.z, L.h, L.top, spout);
+      // (a steel shell lined with refractory: it breaks as stone does, so the hero's blade bites its chain at
+      // stone's 0.7, not steel's 0.3; its burst is the steel's heat and a few sparks, the set's)
+      const def = { kind: 'ladle', mat: 'stone', look: 'prop', x: L.x, z: L.z, r: 0.8, h: L.top + 0.1, geos: lg.geos, colliders: [], hp: T.ladle, weight: 1.2, topples: false, cover: false, lift: 0, wreck: false, broken: { geos: lg.stub, r: 0 } };
+      breakables.push(def);
+      ladles.push({ x: L.x, z: L.z, h: L.h, def, piece: undefined, full: true, jib, post, skip: false, pourT: 0, pourAcc: 0 });
+    }
 
-  // ---- the hall's columns, each holding a run of the crane runway
-  const beacons = [];
-  for (const { x, z } of FOUNDRY.columns) {
-    const H = 9;
-    const head = { kind: 'gantry', mat: 'metal', look: 'prop', x, z, r: 2.2, y0: H - 0.35, h: 1.2, geos: buildGantryHead(pr, x, z, H, 4.2), colliders: [], hp: T.gantry, weight: 1.8, topples: true, cover: false, lift: 0, fallOff: 0.8, fallT: 1.2, wreck: true };
-    piece('column', x, z, 0.42, buildColumn(pr, x, z, H), { cr: 0.38, ctag: 'trunk', hp: T.column, weight: 2, topples: true, cover: true, holds: head, fallT: 1.3, broken: { geos: buildColumn(br, x, z, range(br, 0.9, 1.6)), r: 0.3 } });
-    breakables.push(head);
-    beacons.push({ x, z, y: H + 1.05, def: head });
-  }
+    // ---- the hall's columns, each holding a run of the crane runway
+    for (const { x, z } of FOUNDRY.columns) {
+      const H = 9;
+      const head = { kind: 'gantry', mat: 'metal', look: 'prop', x, z, r: 2.2, y0: H - 0.35, h: 1.2, geos: buildGantryHead(pr, x, z, H, 4.2), colliders: [], hp: T.gantry, weight: 1.8, topples: true, cover: false, lift: 0, fallOff: 0.8, fallT: 1.2, wreck: true };
+      piece('column', x, z, 0.42, buildColumn(pr, x, z, H), { cr: 0.38, ctag: 'trunk', hp: T.column, weight: 2, topples: true, cover: true, holds: head, fallT: 1.3, broken: { geos: buildColumn(br, x, z, range(br, 0.9, 1.6)), r: 0.3 } });
+      breakables.push(head);
+      beacons.push({ x, z, y: H + 1.05, def: head });
+    }
 
-  // ---- the press (east-north-east): the base holds the head; a billet glows on the die
-  const press = [];
-  {
-    const { x, z } = FOUNDRY.press;
-    const p = buildPress(pr, x, z);
-    const head = { kind: 'pressHead', mat: 'metal', look: 'prop', x, z, r: 2.1, y0: 3.5, h: 6.1, geos: p.head, colliders: [], hp: T.pressHead, weight: 3, topples: true, cover: true, lift: 0, fallOff: 1, fallT: 1.5, blocks: 3, wreck: true };
-    const base = piece('press', x, z, 2.3, p.base, { cr: 2.2, hp: T.press, weight: 3, topples: false, cover: true, holds: head, broken: { geos: p.ruin, r: 1.9 } });
-    breakables.push(head);
-    press.push({ x, y: 1.85, z, def: base, head });
-    vents.push({ x: x + 2.1, y: 7.6, z: z + 0.6, k: 0.6, def: head });
-  }
+    // ---- the press (east-north-east): the base holds the head; a billet glows on the die
+    {
+      const { x, z } = FOUNDRY.press;
+      const p = buildPress(pr, x, z);
+      const head = { kind: 'pressHead', mat: 'metal', look: 'prop', x, z, r: 2.1, y0: 3.5, h: 6.1, geos: p.head, colliders: [], hp: T.pressHead, weight: 3, topples: true, cover: true, lift: 0, fallOff: 1, fallT: 1.5, blocks: 3, wreck: true };
+      const base = piece('press', x, z, 2.3, p.base, { cr: 2.2, hp: T.press, weight: 3, topples: false, cover: true, holds: head, broken: { geos: p.ruin, r: 1.9 } });
+      breakables.push(head);
+      press.push({ x, y: 1.85, z, def: base, head });
+      vents.push({ x: x + 2.1, y: 7.6, z: z + 0.6, k: 0.6, def: head });
+    }
 
-  // ---- the line (west): six runs of conveyor, an unfinished frame clamped on each
-  {
-    const Ln = FOUNDRY.line, len = (Ln.z1 - Ln.z0) / 6;
-    for (let k = 0; k < 6; k++) {
-      const z = Ln.z0 + (k + 0.5) * len;
-      // (a run 3.7 m long: its footprint the middle 2.8 m, two circles hold the hero off it end to end)
-      const cs = [colliders.add(Ln.x, z - 1.1, 1.0, 'stone'), colliders.add(Ln.x, z + 1.1, 1.0, 'stone')];
-      piece('conveyor', Ln.x, z, 1.4, buildConveyor(pr, Ln.x, z, len, [0]), { cs, hp: T.conveyor, weight: 1.6, topples: false, cover: false });
-      // (his brothers: headless, one-armed, half-shelled; facing the floor)
-      const fk = [0, 2, 1, 0, 1, 2][k];
-      breakables.push({
-        kind: 'frame', mat: 'metal', look: 'prop', x: Ln.x, z, r: 0.42, y0: 0.82, h: 1.85, geos: buildFrame(pr, Ln.x, 0.82, z, Math.PI / 2, fk), colliders: [],
-        hp: T.frame, weight: 0.8, topples: true, fallT: 0.6, fallOff: 0.2, cover: false, lift: 1, wreck: false, broken: null,
+    // ---- the line (west): six runs of conveyor, an unfinished frame clamped on each
+    {
+      const Ln = FOUNDRY.line, len = (Ln.z1 - Ln.z0) / 6;
+      for (let k = 0; k < 6; k++) {
+        const z = Ln.z0 + (k + 0.5) * len;
+        // (a run 3.7 m long: its footprint the middle 2.8 m, two circles hold the hero off it end to end)
+        const cs = [colliders.add(Ln.x, z - 1.1, 1.0, 'stone'), colliders.add(Ln.x, z + 1.1, 1.0, 'stone')];
+        piece('conveyor', Ln.x, z, 1.4, buildConveyor(pr, Ln.x, z, len, [0]), { cs, hp: T.conveyor, weight: 1.6, topples: false, cover: false });
+        // (his brothers: headless, one-armed, half-shelled; facing the floor)
+        const fk = [0, 2, 1, 0, 1, 2][k];
+        breakables.push({
+          kind: 'frame', mat: 'metal', look: 'prop', x: Ln.x, z, r: 0.42, y0: 0.82, h: 1.85, geos: buildFrame(pr, Ln.x, 0.82, z, Math.PI / 2, fk), colliders: [],
+          hp: T.frame, weight: 0.8, topples: true, fallT: 0.6, fallOff: 0.2, cover: false, lift: 1, wreck: false, broken: null,
+        });
+      }
+    }
+    // two frames fallen off the line onto the floor's west edge (in his reach: `relic`)
+    for (const [x, z, yaw, fk] of PROTO ? [] : [[-13.9, -9.6, 0.4, 0], [-14.1, 2.2, -0.3, 2]]) {
+      breakables.push({ kind: 'frame', mat: 'metal', look: 'prop', x, z, r: 0.75, h: 0.5, geos: buildFrame(pr, x, 0, z, yaw, fk, { lie: 1 }), colliders: [], hp: T.frame, weight: 0.8, topples: false, cover: false, lift: 1, wreck: false, broken: null });
+    }
+
+    // ---- the gas tanks (they burst: the ambience's fuses)
+    for (const { x, z } of PROTO ? [] : FOUNDRY.tanks) {
+      const yaw = Math.atan2(-x, -z);
+      const def = piece('tank', x, z, 0.75, buildTank(pr, x, z, yaw), { cr: 0.62, hp: T.tankHp, weight: 1, topples: false, cover: true, lift: 1, broken: { geos: buildTankWreck(br, x, z, yaw), r: 0 }, wreck: false });
+      tanks.push(def);
+    }
+
+    // ---- ingot stacks, loose girders, slag heaps (round the floor's edges: his throwables)
+    for (const [x, z, yaw] of PROTO ? [] : [[13.7, -9.2, 0.3], [13.9, 8.9, -0.2], [-9.2, 14.2, 0.1], [9.6, -14.3, 1.2]]) {
+      piece('ingots', x, z, 0.72, buildIngots(pr, x, z, yaw), { cr: 0.62, hp: T.ingots, weight: 1.4, topples: false, cover: false, lift: 1, broken: { geos: buildIngots(br, x, z, yaw, 1), r: 0 }, wreck: false });
+    }
+    for (const [x, z, yaw] of PROTO ? [] : [[-13.6, 8.4, 0.25], [8.4, 14.3, Math.PI / 2 + 0.15], [-8.2, -14.4, Math.PI / 2 - 0.1], [14.0, -2.6, 0.08]]) {
+      piece('girder', x, z, 1.3, buildGirder(pr, x, z, yaw), { cr: 0, hp: T.girder, weight: 1.6, topples: false, cover: false, lift: 1, stub: false, wreck: false });
+    }
+    for (const [x, z, rr] of [[-17.6, -21.5, 1.6], [16.4, -22.6, 1.4], [-9.4, 22.6, 1.2], [22.6, 13.2, 1.5]]) {
+      piece('slag', x, z, rr, buildSlagHeap(pr, x, z, rr), { cr: rr * 0.7, mat: 'stone', hp: T.slag, weight: 1.2, topples: false, cover: false, wreck: false, broken: { geos: buildRubble(br, x, z, rr * 0.6, { col: FD_COL.slag, h: 0.25 }), r: 0 } });
+    }
+
+    if (PROTO) buildStageProto(PROTO, { piece, pr, br });
+
+    // ---- the pipe racks (east, south-east), venting steam
+    for (const [x, z, yaw] of [[21.6, 0.2, 0], [21.6, 4.8, 0], [18.6, 19.2, Math.PI / 2], [23.2, 19.2, Math.PI / 2]]) {
+      const p = buildPipeRack(pr, x, z, yaw, 4.6, true);
+      const ca = yaw ? [x - 1.9, z] : [x, z - 1.9], cb = yaw ? [x + 1.9, z] : [x, z + 1.9];
+      const def = { kind: 'pipes', mat: 'metal', look: 'prop', x, z, r: 2.3, h: geosHeight(p.geos), geos: p.geos, colliders: [colliders.add(ca[0], ca[1], 0.9, 'stone'), colliders.add(cb[0], cb[1], 0.9, 'stone')], hp: T.pipes, weight: 1.6, topples: false, cover: true, lift: 0, wreck: true, broken: { geos: buildRubble(br, x, z, 1.1, { col: FD_COL.rust, h: 0.4 }), r: 0 } };
+      breakables.push(def);
+      if (p.vent) vents.push({ x: p.vent[0], y: p.vent[1], z: p.vent[2], k: 1, def });
+    }
+
+    // ---- the catwalk over the pour's north kerb (four runs); legs' colliders at the joints
+    {
+      const cz = P.z0 - 1.6, w = (P.x1 - P.x0) / 4;
+      for (let k = 0; k < 4; k++) {
+        const x = P.x0 + (k + 0.5) * w;
+        piece('catwalk', x, cz, w / 2, buildCatwalk(pr, x, cz, w - 0.2, 3.2), { cr: 0, hp: T.catwalk, weight: 1.2, topples: false, cover: false, wreck: true });
+      }
+      // (the inner legs' circles reach the pour's, so no gap between them wedges the hero; the end legs stand clear)
+      for (let k = 1; k < 4; k++) colliders.add(P.x0 + k * w, P.z0 - 0.75, 0.9, 'trunk');
+    }
+
+    // ---- the blast furnace beyond the pour (left whole: it chips), its tap hole and the runner to the pour
+    {
+      const geos = buildFurnace(pr, furnace.x, furnace.z, { r: furnace.r, runTo: P.z0 - furnace.z });
+      breakables.push({ kind: 'furnace', mat: 'stone', look: 'prop', x: furnace.x, z: furnace.z, r: furnace.r * 1.06, h: geosHeight(geos), geos, colliders: [colliders.add(furnace.x, furnace.z, furnace.r * 1.08, 'stone')], hp: Infinity, topples: false, cover: true, lift: 0, wreck: false, broken: null });
+      // (the runner's edge: nobody walks the trough)
+      colliders.add(furnace.x, P.z0 - 2.6, 1.0, 'stone');
+      vents.push({ x: furnace.x, y: 16.5, z: furnace.z, k: 2.2, def: null, smoke: true });
+    }
+
+    // ---- the broken walls, east and west; some knocked down to a stub
+    const WALL_Z = [-19.4, -12.6, -5.8, 1.0, 7.8, 14.6];
+    for (const side of [-1, 1]) {
+      WALL_Z.forEach((z, k) => {
+        const x = side * 25, low = (k + (side > 0 ? 1 : 0)) % 3 === 2, h = range(pr, 3.2, 4.4);
+        const w = buildWall(pr, x, z, Math.PI / 2, 5.6, h, low);
+        // (two circles hold the hero off it; they go with it: what is left is a low ruin he steps over)
+        const cs = [-1.4, 1.4].map((dz) => colliders.add(x, z + dz, 1.25, 'stone'));
+        piece('wall', x, z, 2.8, w.geos, { cs, mat: 'stone', hp: T.wall, weight: 2.2, topples: false, cover: true, wreck: false, broken: { geos: w.ruin, r: 0 } });
       });
     }
-  }
-  // two frames fallen off the line onto the floor's west edge (in his reach: `relic`)
-  for (const [x, z, yaw, fk] of PROTO ? [] : [[-13.9, -9.6, 0.4, 0], [-14.1, 2.2, -0.3, 2]]) {
-    breakables.push({ kind: 'frame', mat: 'metal', look: 'prop', x, z, r: 0.75, h: 0.5, geos: buildFrame(pr, x, 0, z, yaw, fk, { lie: 1 }), colliders: [], hp: T.frame, weight: 0.8, topples: false, cover: false, lift: 1, wreck: false, broken: null });
-  }
 
-  // ---- the gas tanks (they burst: the ambience's fuses)
-  const tanks = [];
-  for (const { x, z } of PROTO ? [] : FOUNDRY.tanks) {
-    const yaw = Math.atan2(-x, -z);
-    const def = piece('tank', x, z, 0.75, buildTank(pr, x, z, yaw), { cr: 0.62, hp: T.tankHp, weight: 1, topples: false, cover: true, lift: 1, broken: { geos: buildTankWreck(br, x, z, yaw), r: 0 }, wreck: false });
-    tanks.push(def);
-  }
-
-  // ---- ingot stacks, loose girders, slag heaps (round the floor's edges: his throwables)
-  for (const [x, z, yaw] of PROTO ? [] : [[13.7, -9.2, 0.3], [13.9, 8.9, -0.2], [-9.2, 14.2, 0.1], [9.6, -14.3, 1.2]]) {
-    piece('ingots', x, z, 0.72, buildIngots(pr, x, z, yaw), { cr: 0.62, hp: T.ingots, weight: 1.4, topples: false, cover: false, lift: 1, broken: { geos: buildIngots(br, x, z, yaw, 1), r: 0 }, wreck: false });
-  }
-  for (const [x, z, yaw] of PROTO ? [] : [[-13.6, 8.4, 0.25], [8.4, 14.3, Math.PI / 2 + 0.15], [-8.2, -14.4, Math.PI / 2 - 0.1], [14.0, -2.6, 0.08]]) {
-    piece('girder', x, z, 1.3, buildGirder(pr, x, z, yaw), { cr: 0, hp: T.girder, weight: 1.6, topples: false, cover: false, lift: 1, stub: false, wreck: false });
-  }
-  for (const [x, z, rr] of [[-17.6, -21.5, 1.6], [16.4, -22.6, 1.4], [-9.4, 22.6, 1.2], [22.6, 13.2, 1.5]]) {
-    piece('slag', x, z, rr, buildSlagHeap(pr, x, z, rr), { cr: rr * 0.7, mat: 'stone', hp: T.slag, weight: 1.2, topples: false, cover: false, wreck: false, broken: { geos: buildRubble(br, x, z, rr * 0.6, { col: FD_COL.slag, h: 0.25 }), r: 0 } });
-  }
-
-  if (PROTO) buildStageProto(PROTO, { piece, pr, br });
-
-  // ---- the pipe racks (east, south-east), venting steam
-  for (const [x, z, yaw] of [[21.6, 0.2, 0], [21.6, 4.8, 0], [18.6, 19.2, Math.PI / 2], [23.2, 19.2, Math.PI / 2]]) {
-    const p = buildPipeRack(pr, x, z, yaw, 4.6, true);
-    const ca = yaw ? [x - 1.9, z] : [x, z - 1.9], cb = yaw ? [x + 1.9, z] : [x, z + 1.9];
-    const def = { kind: 'pipes', mat: 'metal', look: 'prop', x, z, r: 2.3, h: geosHeight(p.geos), geos: p.geos, colliders: [colliders.add(ca[0], ca[1], 0.9, 'stone'), colliders.add(cb[0], cb[1], 0.9, 'stone')], hp: T.pipes, weight: 1.6, topples: false, cover: true, lift: 0, wreck: true, broken: { geos: buildRubble(br, x, z, 1.1, { col: FD_COL.rust, h: 0.4 }), r: 0 } };
-    breakables.push(def);
-    if (p.vent) vents.push({ x: p.vent[0], y: p.vent[1], z: p.vent[2], k: 1, def });
-  }
-
-  // ---- the catwalk over the pour's north kerb (four runs); legs' colliders at the joints
-  {
-    const cz = P.z0 - 1.6, w = (P.x1 - P.x0) / 4;
-    for (let k = 0; k < 4; k++) {
-      const x = P.x0 + (k + 0.5) * w;
-      piece('catwalk', x, cz, w / 2, buildCatwalk(pr, x, cz, w - 0.2, 3.2), { cr: 0, hp: T.catwalk, weight: 1.2, topples: false, cover: false, wreck: true });
-    }
-    // (the inner legs' circles reach the pour's, so no gap between them wedges the hero; the end legs stand clear)
-    for (let k = 1; k < 4; k++) colliders.add(P.x0 + k * w, P.z0 - 0.75, 0.9, 'trunk');
-  }
-
-  // ---- the blast furnace beyond the pour (left whole: it chips), its tap hole and the runner to the pour
-  const furnace = FOUNDRY.furnace;
-  {
-    const geos = buildFurnace(pr, furnace.x, furnace.z, { r: furnace.r, runTo: P.z0 - furnace.z });
-    breakables.push({ kind: 'furnace', mat: 'stone', look: 'prop', x: furnace.x, z: furnace.z, r: furnace.r * 1.06, h: geosHeight(geos), geos, colliders: [colliders.add(furnace.x, furnace.z, furnace.r * 1.08, 'stone')], hp: Infinity, topples: false, cover: true, lift: 0, wreck: false, broken: null });
-    // (the runner's edge: nobody walks the trough)
-    colliders.add(furnace.x, P.z0 - 2.6, 1.0, 'stone');
-    vents.push({ x: furnace.x, y: 16.5, z: furnace.z, k: 2.2, def: null, smoke: true });
-  }
-
-  // ---- the broken walls, east and west; some knocked down to a stub
-  const WALL_Z = [-19.4, -12.6, -5.8, 1.0, 7.8, 14.6];
-  for (const side of [-1, 1]) {
-    WALL_Z.forEach((z, k) => {
-      const x = side * 25, low = (k + (side > 0 ? 1 : 0)) % 3 === 2, h = range(pr, 3.2, 4.4);
-      const w = buildWall(pr, x, z, Math.PI / 2, 5.6, h, low);
-      // (two circles hold the hero off it; they go with it: what is left is a low ruin he steps over)
-      const cs = [-1.4, 1.4].map((dz) => colliders.add(x, z + dz, 1.25, 'stone'));
-      piece('wall', x, z, 2.8, w.geos, { cs, mat: 'stone', hp: T.wall, weight: 2.2, topples: false, cover: true, wreck: false, broken: { geos: w.ruin, r: 0 } });
-    });
-  }
-
-  // ---- the wreck field past the walls (static: no blow reaches it), with colliders where the hero can walk
-  {
-    const S = FOUNDRY.staticR;
-    for (const [x, z, yaw] of [[-31.5, -10, 0.6], [32, 6, -1.1], [-33, 14, 2.2], [30.6, -19, 0.3], [-29.5, -24, -0.9], [34, 22, 1.4]]) {
-      sceneryGeos.push(...buildHusk(sr, x, z, yaw, 1.3 + 0.3 * sr()));
-      colliders.add(x, z, 1.2, 'stone');
-    }
-    for (const [x, z, yaw] of [[-34, 0, 0.35], [33, -6, -0.5]]) {
-      sceneryGeos.push(...buildHulk(sr, x, z, yaw));
-      for (const d of [-1.8, 1.8]) colliders.add(x + Math.sin(yaw) * d, z + Math.cos(yaw) * d, 2.1, 'stone');
-    }
-    for (let k = 0; k < 10; k++) {
-      const a = (k / 10) * TAU + sr() * 0.2, rr = range(sr, S + 1, S + 9);
-      const x = Math.sin(a) * rr, z = Math.cos(a) * rr;
-      if (z > 24 && Math.abs(x) < 8) continue; // (the yard by the bonfire stays open)
-      const m = range(sr, 0.8, 1.8);
-      sceneryGeos.push(...buildMound(sr, x, z, m));
-      colliders.add(x, z, m * 0.9, 'stone');
-    }
-    // the north wall behind the furnace, broken in places
-    for (let k = 0; k < 7; k++) {
-      const x = -18 + k * 6, z = -38.5 + range(sr, -0.4, 0.4);
-      if (sr() < 0.25) continue;
-      sceneryGeos.push(...buildWall(sr, x, z, 0, 5.6, range(sr, 3.5, 6), sr() < 0.3).geos);
-      for (const dx of [-2, 0, 2]) colliders.add(x + dx, z, 1.25, 'stone');
+    // ---- the wreck field past the walls (static: no blow reaches it), with colliders where the hero can walk
+    {
+      const S = FOUNDRY.staticR;
+      for (const [x, z, yaw] of [[-31.5, -10, 0.6], [32, 6, -1.1], [-33, 14, 2.2], [30.6, -19, 0.3], [-29.5, -24, -0.9], [34, 22, 1.4]]) {
+        sceneryGeos.push(...buildHusk(sr, x, z, yaw, 1.3 + 0.3 * sr()));
+        colliders.add(x, z, 1.2, 'stone');
+      }
+      for (const [x, z, yaw] of [[-34, 0, 0.35], [33, -6, -0.5]]) {
+        sceneryGeos.push(...buildHulk(sr, x, z, yaw));
+        for (const d of [-1.8, 1.8]) colliders.add(x + Math.sin(yaw) * d, z + Math.cos(yaw) * d, 2.1, 'stone');
+      }
+      for (let k = 0; k < 10; k++) {
+        const a = (k / 10) * TAU + sr() * 0.2, rr = range(sr, S + 1, S + 9);
+        const x = Math.sin(a) * rr, z = Math.cos(a) * rr;
+        if (z > 24 && Math.abs(x) < 8) continue; // (the yard by the bonfire stays open)
+        const m = range(sr, 0.8, 1.8);
+        sceneryGeos.push(...buildMound(sr, x, z, m));
+        colliders.add(x, z, m * 0.9, 'stone');
+      }
+      // the north wall behind the furnace, broken in places
+      for (let k = 0; k < 7; k++) {
+        const x = -18 + k * 6, z = -38.5 + range(sr, -0.4, 0.4);
+        if (sr() < 0.25) continue;
+        sceneryGeos.push(...buildWall(sr, x, z, 0, 5.6, range(sr, 3.5, 6), sr() < 0.3).geos);
+        for (const dx of [-2, 0, 2]) colliders.add(x + dx, z, 1.25, 'stone');
+      }
     }
   }
 
@@ -409,7 +415,8 @@ function buildFoundry(U, colliders) {
   addSlabRims(group, slabMat);
 
   const foundry = createHazards(ladles, tanks);
-  const ambience = makeAmbience(foundry, { ladles, beacons, press, vents, furnace, posts: ladles.map((L) => L.post) });
+  const LT = NAVE ? NAVE_LIGHT : LIGHT_FOUNDRY;
+  const ambience = makeAmbience(foundry, { ladles, beacons, press, vents, furnace, posts: NAVE ? [] : ladles.map((L) => L.post), light: LT, nave });
   return {
     group, treeSpots: [], bare, slabs, nest: { x: FOUNDRY.wait.x, z: FOUNDRY.wait.z }, bonfire: { x: BF.x, z: BF.z },
     material: mat, stoneMaterial: stoneMat, slabMaterial: slabMat,
@@ -424,7 +431,7 @@ function buildFoundry(U, colliders) {
     scarInk: [0.3, 0.16, 0.08],
     grass: { ash: 0.85, height: 0.3, density: (x, z) => (Math.abs(x) < HALF + 1.5 && Math.abs(z) < HALF + 1.5 ? 0 : Math.hypot(x, z) > 27 ? 0.05 : 0.025) },
     floorCarry: mul(PLATE, 1.4),
-    sky: { ...LIGHT[0], moonDir: LIGHT[0].dir, moonColor: LIGHT[0].moon },
+    sky: { ...LT[0], moonDir: LT[0].dir, moonColor: LT[0].moon },
     ambience,
     FOUNDRY, FOUNDRY_TUNING,
   };
@@ -733,9 +740,11 @@ function createHazards(ladles, tankDefs) {
 const blob = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0.05, size: 0.6, sizeEnd: 0.6, heat: 0.5, heatEnd: 0.5, drag: 0, gravity: 0, kind: 'fire' };
 const spark = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 1, size: 0.13, sizeEnd: 0.08, glyph: ".'", color: [1.8, 0.7, 0.18], colorEnd: [0.5, 0.08, 0.01], alpha: 1, alphaEnd: 0, drag: 0.3, flicker: 0.4, spin: 0, rot: 0, gravity: -5 };
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const NAVE_SMOKE = [0.42, 0.4, 0.38];
+const SHARDS = '/|-+';
 
 /** The foundry's light, its molten glow, its lamps and its steam (atmosphere.js runs it). */
-function makeAmbience(F, { ladles, beacons, press, vents, furnace, posts }) {
+function makeAmbience(F, { ladles, beacons, press, vents, furnace, posts, light: LIGHT = LIGHT_FOUNDRY, nave = null }) {
   let seed = 0x5a17c3e9;
   const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   const T = FOUNDRY_TUNING, M = T.molten;
@@ -836,6 +845,62 @@ function makeAmbience(F, { ladles, beacons, press, vents, furnace, posts }) {
     batch.spawn(sp);
   };
 
+  // ---- the nave's candles: one small flame each (x quality: every second or third one goes), the stands' only while
+  // they stand
+  const candles = (Fi, q, t) => {
+    const Fl = nave.flames;
+    let n = 0;
+    blob.size = blob.sizeEnd = 0.26;
+    const one = (x, y, z, i, k = 1) => {
+      blob.x = x;
+      blob.y = y + 0.03 * Math.sin(t * 10 + i);
+      blob.z = z;
+      blob.heat = blob.heatEnd = (0.72 + 0.22 * Math.sin(t * 12.7 + i * 2.1) * Math.sin(t * 5.3 + i)) * k;
+      Fi.spawn(blob);
+      n++;
+    };
+    const step = q >= 0.85 ? 1 : q >= 0.5 ? 2 : 3;
+    for (let i = 0; i < Fl.chancel.length; i += step) one(Fl.chancel[i][0], Fl.chancel[i][1], Fl.chancel[i][2], i, cur.pour / 0.9);
+    for (let i = 0; i < Fl.altar.length; i++) one(Fl.altar[i][0], Fl.altar[i][1], Fl.altar[i][2], i + 300, cur.furnace / 1.2);
+    for (let i = 0; i < Fl.stands.length; i++) {
+      const f = Fl.stands[i];
+      if (f.def && !standing(f.def)) continue;
+      one(f.x, f.y, f.z, i + 500);
+    }
+    return n;
+  };
+  // ---- a window that breaks: its glass bursts out of the wall both ways and rains down (glyph particles: small
+  // things that fly)
+  const shard = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 1, size: 0.15, sizeEnd: 0.1, glyph: '/', color: [1, 1, 1], colorEnd: [0, 0, 0], alpha: 1, alphaEnd: 0, drag: 0.6, flicker: 0.5, spin: 0, rot: 0, gravity: -14 };
+  const glassUp = new Map();
+  const glass = (g) => {
+    const A = g.fx?.add, q = g.world?.destructibles?.q ?? 1;
+    for (const w of nave.windows) {
+      const up = standing(w.def), was = glassUp.get(w.def);
+      glassUp.set(w.def, up);
+      if (was !== true || up || !A) continue;
+      // (the wall's line: a bay along z faces x, one along x faces z)
+      const alongZ = Math.abs(Math.cos(w.yaw)) < 0.5, nn = Math.round(46 * q);
+      for (let i = 0; i < nn; i++) {
+        const c = NV_GLASS[(i + w.hue) % NV_GLASS.length], s = rnd() < 0.5 ? -1 : 1, sp = 1 + rnd() * 4, along = (rnd() - 0.5) * 3;
+        shard.x = w.x + (alongZ ? 0 : along);
+        shard.y = w.y + (rnd() - 0.5) * 4;
+        shard.z = w.z + (alongZ ? along : 0);
+        shard.vx = alongZ ? s * sp : (rnd() - 0.5) * 1.5;
+        shard.vz = alongZ ? (rnd() - 0.5) * 1.5 : s * sp;
+        shard.vy = rnd() * 2.5;
+        shard.life = 0.7 + rnd() * 0.7;
+        shard.glyph = SHARDS;
+        for (let k = 0; k < 3; k++) {
+          shard.color[k] = c[k] * 2.4;
+          shard.colorEnd[k] = c[k] * 0.4;
+        }
+        shard.spin = (rnd() - 0.5) * 10;
+        A.spawn(shard);
+      }
+    }
+  };
+
   return {
     /** the light now: { w: [p1..p4], flash, dim, phase, heat (blobs printed last frame), steam (letters) } */
     get state() {
@@ -849,8 +914,10 @@ function makeAmbience(F, { ladles, beacons, press, vents, furnace, posts }) {
       // the furnace's light, the pour's two (low: they take only the slots the fight leaves free), the alarm
       const L = g.lights;
       if (L?.add) {
-        st.lights.push({ k: 'furnace', l: L.add({ x: furnace.x, y: 2.6, z: furnace.z + furnace.r + 0.8, color: [1, 0.45, 0.15], intensity: 1.6, radius: 15, flicker: 0.25, low: true }) });
-        for (const x of [-7, 7]) st.lights.push({ k: 'pour', l: L.add({ x, y: 0.9, z: -19, color: [1, 0.5, 0.18], intensity: 1.1, radius: 9, flicker: 0.15, low: true }) });
+        // (the nave: the altar's candles, the chancel's, the moon through the glass)
+        st.lights.push({ k: 'furnace', l: L.add({ x: furnace.x, y: 2.6, z: furnace.z + furnace.r + 0.8, color: nave ? [1, 0.7, 0.4] : [1, 0.45, 0.15], intensity: 1.6, radius: 15, flicker: 0.25, low: true }) });
+        for (const x of [-7, 7]) st.lights.push({ k: 'pour', l: L.add({ x, y: 0.9, z: -19, color: nave ? [1, 0.66, 0.32] : [1, 0.5, 0.18], intensity: 1.1, radius: 9, flicker: nave ? 0.3 : 0.15, low: true }) });
+        for (const w of nave?.lights ?? []) st.lights.push({ k: 'glass', l: L.add({ ...w, flicker: 0, low: true }) });
         st.lights.push({ k: 'alarm', l: L.add({ x: 0, y: 6, z: 0, color: [1, 0.12, 0.06], intensity: 0, radius: 13, flicker: 0, low: true }) });
       }
       buildSteam(g);
@@ -879,7 +946,7 @@ function makeAmbience(F, { ladles, beacons, press, vents, furnace, posts }) {
         console.error('[foundry] hazards', err);
       }
       // (the molten steel's palette on the fire slot, once: the level's heat; a boss's own swap wins after)
-      if (!st.palette && g.fx?.fire?.setPalette) {
+      if (!st.palette && !nave && g.fx?.fire?.setPalette) {
         st.palette = true;
         g.fx.fire.setPalette('fire', FIRE_PALETTES.foundry ?? FIRE_PALETTES.fire);
       }
@@ -923,6 +990,7 @@ function makeAmbience(F, { ladles, beacons, press, vents, furnace, posts }) {
       }
       this._heat(dt, g, alarmA);
       this._steam(dt, g);
+      if (nave) glass(g);
     },
     /** The heat in the fire field: the pour, the pools, the ladles, the furnace, the billet, the lamps. */
     _heat(dt, g, alarmA) {
@@ -942,9 +1010,11 @@ function makeAmbience(F, { ladles, beacons, press, vents, furnace, posts }) {
       blob.kind = 'fire';
       if (life > 0) {
         blob.life = life;
+        // ---- the nave: candles (the chancel's, the altar's, the stands'), each a small flame
+        if (nave) n += candles(Fi, q, t);
         // ---- the pour: a grid of heat over the crust, slow currents of brighter steel running along it
         const PO = T.pour, P = FOUNDRY.pour, c = PO.cell / Math.max(0.5, Math.sqrt(q));
-        for (let x = P.x0 + c / 2; x < P.x1; x += c) {
+        if (!nave) for (let x = P.x0 + c / 2; x < P.x1; x += c) {
           for (let z = P.z0 + 0.5; z < P.z1 - 0.3; z += c) {
             const flow = Math.sin(x * 0.55 - t * PO.flow * 2.2 + Math.sin(z * 1.3 + t * 0.4) * 1.4) * 0.5 + Math.sin(x * 1.7 + z * 2.1 + t * 0.9) * 0.25;
             blob.x = x;
@@ -995,6 +1065,20 @@ function makeAmbience(F, { ladles, beacons, press, vents, furnace, posts }) {
         // ---- the full ladles: the steel's face at their mouths
         for (const L of ladles) {
           if (!L.full || !standing(L.def)) continue;
+          if (L.flames) {
+            // (a chandelier: its ring of candles; the hang's swing is not followed, it is slow and small)
+            for (let i = 0; i < L.flames.length; i++) {
+              const f = L.flames[i];
+              blob.x = L.x + f[0];
+              blob.y = L.h + f[1] + 0.04 * Math.sin(t * 9 + i * 2.3);
+              blob.z = L.z + f[2];
+              blob.size = blob.sizeEnd = 0.3;
+              blob.heat = blob.heatEnd = 0.85 + 0.2 * Math.sin(t * 11 + i * 1.7);
+              Fi.spawn(blob);
+              n++;
+            }
+            continue;
+          }
           for (let i = 0; i < 3; i++) {
             blob.x = L.x + Math.cos(i * 2.1 + t) * 0.25;
             blob.y = L.h + 0.68;
@@ -1006,7 +1090,7 @@ function makeAmbience(F, { ladles, beacons, press, vents, furnace, posts }) {
           }
         }
         // ---- the furnace: its tap hole and the runner down to the pour (the roar in phase 4)
-        {
+        if (!nave) {
           const fz = furnace.z + furnace.r * 1.02, roar = 1 + 0.6 * st.w[3];
           for (let i = 0; i < 4; i++) {
             blob.x = furnace.x + (i - 1.5) * 0.35;
@@ -1028,7 +1112,7 @@ function makeAmbience(F, { ladles, beacons, press, vents, furnace, posts }) {
           }
         }
         // ---- the billet on the press's die
-        for (const pr of press) {
+        for (const pr of nave ? [] : press) {
           if (!standing(pr.def)) continue;
           blob.x = pr.x;
           blob.y = pr.y;
@@ -1125,11 +1209,14 @@ function makeAmbience(F, { ladles, beacons, press, vents, furnace, posts }) {
           puff(v.x, v.y, v.z, v.smoke ? S.fume : S.color, v.smoke ? 0.8 : 1, v.smoke ? 1.6 : 1);
         }
       }
-      st.pourAcc += dt * S.pour * q * (1 + st.w[3]);
-      const P = FOUNDRY.pour;
+      st.pourAcc += dt * S.pour * q * (nave ? 0.35 : 1) * (1 + st.w[3]);
+      const P = FOUNDRY.pour, CF = nave?.flames?.chancel;
       while (st.pourAcc >= 1) {
         st.pourAcc -= 1;
-        puff(P.x0 + rnd() * (P.x1 - P.x0), 0.5, P.z0 + 0.4 + rnd() * (P.z1 - P.z0 - 0.8), S.fume, 0.9, 0.8);
+        if (CF?.length) {
+          const f = CF[Math.floor(rnd() * CF.length)];
+          puff(f[0], f[1] + 0.2, f[2], NAVE_SMOKE, 0.7, 0.6);
+        } else puff(P.x0 + rnd() * (P.x1 - P.x0), 0.5, P.z0 + 0.4 + rnd() * (P.z1 - P.z0 - 0.8), S.fume, 0.9, 0.8);
       }
       batch.flow(dt, st.t);
       batch.end();
