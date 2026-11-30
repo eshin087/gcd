@@ -10,7 +10,10 @@ export const REACH_FIX = Object.freeze({
   // Shen Hui, the Ash Disciple
   ash: {
     ashFlurry: { 10: { dash: { stop: 1.46 } } },
-    ashRain: { 5: { zone: { r: 1.7 }, close: 1.9 } },
+    // (fitted at r 1.7 / close 1.9, the thrust after it began 1.13 m from the hero and its lunge folded the back
+    // knee to 130 deg (duel `ashform` asks 140). Between 1.75 and 1.89 the lunge is so short its front foot is still
+    // in the air at the impact. At 1.9 / 1.7: knee 163 deg, the foot down, the cut 0.27 m short at worst (0.38 before))
+    ashRain: { 5: { zone: { r: 1.9 }, close: 1.7 } },
     ashString: { 1: { zone: { r: 1.94 }, close: 1.61 } },
     burningCross: { 1: { zone: { r: 1.91 }, close: 1.69 } },
     chaseRain: { 6: { zone: { r: 0.99 }, close: 2.61 } },
@@ -90,7 +93,9 @@ export const REACH_FIX = Object.freeze({
     anathema: { 0: { zone: { r: 0.89 }, close: 3.91 } },
     genuflect: { 0: { zone: { r: 1.79 }, close: 3.61 }, 1: { zone: { r: 0.8 } } },
     lauds: { 0: { zone: { r: 1.68 }, close: 3.52 } },
-    longWalk: { 0: { zone: { r: 1.91 }, close: 4 } },
+    // (the Long Walk's own step-in is 7.5 m, tuningMelee.js: the trim gives back its 0.19 m on top of that. A fitted
+    // `close: 4` cut the walk to 4 m, and the straight stopped 3 m short of a hero 7 m out)
+    longWalk: { 0: { zone: { r: 1.91 }, close: 7.69 } },
     penance: { 0: { zone: { r: 1.5 }, close: 3.4 } },
     rebuke: { 0: { zone: { r: 0.81 }, close: 3.99 } },
     rosary: { 0: { close: 1.08, zone: { r: 1.47 } }, 1: { close: 1.26, zone: { r: 1.63 } }, 2: { close: 1.47, zone: { r: 1.58 } }, 3: { close: 1.67, zone: { r: 1.51 } }, 4: { close: 1.47, zone: { r: 1.52 } }, 5: { close: 1.68, zone: { r: 1.5 } }, 6: { close: 1.7, zone: { r: 1.68 } }, 8: { close: 0.96, zone: { r: 1.59 } } },

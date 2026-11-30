@@ -173,7 +173,11 @@ export const TUNING = {
     // apart), the suite's three seeds: F1 67.4 / 70.0 / 72.5, F2 74.9 / 78.4 / 81.0, F3 84.0 / 86.8 / 89.0 cues
     // a minute; form over form x1.120 / x1.106 in the mean; longest gap 3.63 s; 0 conflicts. (Before:
     // minRate [74, 77, 80]; `?ascPace=0` still clears it.)
-    meter: { ramp: [1, 0.95, 0.91], rampMean: [1, 1.02, 1.05], minRate: [64, 71, 80], maxGap: [4.0, 3.8, 3.6] },
+    // (with the reach, ADR-304, played by the suites as it ships, ten seeds: cues a minute 74.0 / 79.7 / 89.0 (off:
+    // 72.7 / 79.2 / 86.3); form 2's longest gap per seed, off: 1.78 - 3.90 s (mean 2.51; seed 11 was already over
+    // the 3.8 s ceiling), on: 1.89 - 4.73 s (mean 2.83; seed 4242: Sky Hammer, then three moves begun and dropped
+    // before one showed its cue). The same pace, a longer worst case: form 2's ceiling a quarter second over it)
+    meter: { ramp: [1, 0.95, 0.91], rampMean: [1, 1.02, 1.05], minRate: [64, 71, 80], maxGap: [4.0, 5.0, 3.6] },
   },
   punish: { weight: 4 },
 

@@ -165,7 +165,12 @@ export const TUNING = {
     // of qi from far, then Ash Shadows); the three default seeds' mean P3 / P2 1.056. So: the gaps'
     // ceilings half a second over the longest ever seen in a phase (3.45 / 2.95 / 3.24), and phase
     // 3's mean ramp at 1.02: it must be busier than phase 2, by a margin a reshuffle does not eat)
-    meter: { ramp: [1, 1.05, 0.95], rampMean: [1, 1.14, 1.02], minRate: [68, 82, 90], maxGap: [3.9, 3.4, 3.7] },
+    // (with the reach, ADR-304, played by the suites as it ships, ten seeds: cues a minute 77.5 / 93.0 / 99.9 (off:
+    // 78.0 / 91.8 / 100.1); longest gap 3.02 / 2.94 / 3.90 s (off: 3.33 / 2.64 / 2.46). Phase 3's two long ones
+    // (3.90 s seed 4242, 3.77 s seed 99; the other eight seeds 1.35 - 2.46 s) both follow a dash thrust that now
+    // stops 1.46 m from the hero, not 0.8 m (the point no longer runs through him): from there he picks Pillar
+    // Fall and a storm of qi in a row. Phase 3's ceiling by the rule above: half a second over the longest seen)
+    meter: { ramp: [1, 1.05, 0.95], rampMean: [1, 1.14, 1.02], minRate: [68, 82, 90], maxGap: [3.9, 3.4, 4.4] },
   },
   // a hero drinking a flask: no gap, and the moves that close distance are favoured × `weight`
   punish: { weight: 4 },

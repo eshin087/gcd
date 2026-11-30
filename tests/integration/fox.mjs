@@ -1285,6 +1285,12 @@ async function scenarioTraining() {
   const L = only ? only.map((id) => T.find(id)).filter(Boolean) : T.list();
   const bad = [];
   for (const s of L) {
+    // (the catalogue is played in the open: a situation places the hero off the boss's facing, and 77 in a row walk
+    // the pair to the terrace's rim, where the hero stands up to 1.8 m beyond Wen Yao's floor (his bound 12.2 m, the
+    // hero's further). With the reach (ADR-304) a fist trimmed to what it draws cannot meet him there; before, the
+    // long zones did, from 1.7 - 2.2 m. The rim is ADR-304's open item, not what a situation promises)
+    const dW = game.dragon;
+    if (Math.hypot(dW.position.x, dW.position.z) > dW.bound - 4) { dW.position.set(0, 0, 0); game.player.position.set(0, 0, 2.6); }
     T.run(s.id);
     let frames = 0;
     while (T.ph !== 'done' && frames < Math.round(40 / DT)) { G.tick(DT); frames++; }

@@ -22,9 +22,8 @@ import { REACH_FIX } from './reachTuning.js';
 const IDS = ['0', 'a', 'b'];
 export const REACH_IDS = IDS;
 export const REACH_DEFAULT = 'a';
-// (the game: the default; the headless suites: off, as the contact pass's (ADR-259), unless GCD_REACH or a scenario
-// asks: the reach audit and its bars switch it on themselves)
-let mode = typeof location !== 'undefined' ? REACH_DEFAULT : '0';
+// (the game and the headless suites alike: the tests play what ships. GCD_REACH=0 plays a whole run as before)
+let mode = REACH_DEFAULT;
 {
   let q = null;
   try {
@@ -32,7 +31,7 @@ let mode = typeof location !== 'undefined' ? REACH_DEFAULT : '0';
   } catch {
     q = null;
   }
-  // (the headless suites: GCD_REACH=0 plays a whole run as before, as motionFix.js reads GCD_NOFIX)
+  // (the headless suites: GCD_REACH=0|a|b, as motionFix.js reads GCD_NOFIX)
   q ??= globalThis.process?.env?.GCD_REACH ?? null;
   if (q && IDS.includes(q)) mode = q;
 }
