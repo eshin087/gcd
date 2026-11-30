@@ -1,12 +1,14 @@
 import { ellipsoidGeometry } from '../../../render/glyphGeometry.js';
 import {
   shellGeometry, gridGeometry, bandGeometry, boxGeometry, kiteGeometry, mergeGeometries, sub, foldLines, lerp, limb, gripFist, arcPlate, orient,
-  ribbonCrease, sheetOffset,
+  ribbonCrease, sheetOffset, place,
 } from '../heroGeo.js';
 import { hangSheet, panelSkirt } from './sheet.js';
+import { buildHoodHair } from './shroud.js';
 import { buildFreeHand } from './hands.js';
-import { shapedHand } from './handShape.js';
+import { shapedHand, fistHand } from './handShape.js';
 import { INLAY_ON, INLAY_MODE } from './inlay.js';
+import { BODY as BODY0 } from '../heroDims.js';
 
 // OUTFIT OPTION "Costume 11" (gear/looks.js `ref11`, ADR-291; the owner's "COSTUME REFERENCE / 11", 2026-11-28:
 // "Make the character where this design from the reference art. Make it have the same look and vibe to test out
@@ -55,6 +57,70 @@ const REF11_HOOD_OPEN = (() => {
 /** The opening's half-widths per ring before the hood pass (0.066 - 0.084, read at the lowered rings' heights). */
 const REF11_HOOD_GAP_OLD = [0.075, 0.066, 0.08, 0.084, 0.072, 0.049, 0.027, 0.012, 0.001];
 
+// gcd's head and hood (the owner, 2026-11-29: "i also feel like gcd's head size seems much bigger in scaling/proportion
+// and kinda feels like a bobble head. analyze and make it a bit smaller and ensure the proportions look good"). The hood
+// stood 0.32 m across at the skull (rx 0.15 - 0.16 x the head's 1.08) round a hair cap 0.23 m across, against shoulders
+// 0.52 m: half his shoulders wide, a hooded figure reads as a head and a half. REF11_HEAD: `k` the head joint's scale
+// for this outfit (BODY.headScale 1.08 for the others), `hood` the hood's rings' girth over the skull (the cowl on the
+// shoulders keeps its width, `from` its height index where the slimming starts, all of it from `full`). `?headK=`,
+// `?hoodK=` to compare (1.08 / 1 the head and hood before).
+const urlNum = (key, lo, hi) => {
+  try {
+    const q = typeof location !== 'undefined' ? Number(new URLSearchParams(location.search).get(key)) : NaN;
+    return q >= lo && q <= hi ? q : null;
+  } catch {
+    return null;
+  }
+};
+// THE HOOD AND COLLAR READ (the owner, 2026-11-29, with a concept guide, "HOOD AND COLLAR READABILITY": "Add faint
+// charcoal-grey glyph shading along the inner hood walls. Define a raised cloth collar beneath the hidden chin with 2-3
+// subtle grey fold highlights. Keep a narrow dark gap between the head and collar so they read as separate shapes. Add
+// restrained highlights where the shoulder mantle overlaps the collar and chest. Keep the face concealed"):
+//   inner   the hood's inside in its own faint charcoal (`pants`, REF11_TINT), not the cloak's dusk lining
+//   collar  the neck roll raised into a collar standing up under the chin (on the chest: the head turns in it), its
+//           rings (world idle heights, half widths, the centre's shift); its top stays `gap` m under the chin
+//   folds   faint grey fold lines round it (`pants`), and the same grey on the top tier's ring where the mantle meets the
+//           collar and on its front where it lies over the chest (`over`: the arc, rad either side of the front)
+// `?collar=0` the hood and neck as before (the roll at 1.45 - 1.525 m, the lining inside, no fold lines).
+export const REF11_COLLAR_ON = (() => {
+  try {
+    return typeof location === 'undefined' || new URLSearchParams(location.search).get('collar') !== '0';
+  } catch {
+    return true;
+  }
+})();
+export const REF11_COLLAR = {
+  rings: [[1.45, 0.155, 0.135, 0.0], [1.5, 0.118, 0.108, 0.006], [1.54, 0.098, 0.094, 0.012], [1.562, 0.092, 0.09, 0.014]],
+  // (in the hood's faint charcoal, `pants`: in the robe edge's silver-grey, three, they drew a white ladder down his
+  // throat and the front's arc a bright smile across his chest)
+  folds: [[1.5, 0.004], [1.532, 0.0035]], // height, the band's half height
+  meet: [1.505, 0.0035], // the top tier's ring where the collar stands out of it
+  over: { y: 1.43, h: 0.004, arc: 0.55 },
+};
+// THE HAIR UNDER THE HOOD (the owner, 2026-11-29: "make the yellow hair not clip through the hood ... his hair is
+// barely visible right now too and hard to tell if its hair"). Measured in head space at rest: the body's left lock
+// stood 90 of its 150 tip points and 16 of its 204 others outside the slimmer hood (out through his left side at
+// head height, behind the cheek), and the fringe and cap sat inside, a gold mass under the brow. Now the hood builds
+// its own gold strands (shroud.js buildHoodHair: [x, y, z of the root, direction x, y, z, length, half-width, curl];
+// `sides` mirrored), all inside its front opening: a spiky fringe of five from under the brow across the forehead and
+// two locks a side framing the face, strands with a line between neighbours; the body's cap stays under the crown.
+// `?hoodHair=old` the cap, the fringe and the left lock as before.
+export const REF11_HAIR_OLD = (() => {
+  try {
+    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('hoodHair') === 'old';
+  } catch {
+    return false;
+  }
+})();
+export const REF11_HOOD_HAIR = {
+  fringe: [
+    [-0.046, 0.226, 0.082, -0.16, -1, 0.42, 0.098, 0.015, 0.22], [-0.023, 0.232, 0.088, -0.07, -1, 0.46, 0.112, 0.016, 0.22],
+    [0.0, 0.234, 0.09, 0.02, -1, 0.48, 0.118, 0.016, 0.22], [0.023, 0.232, 0.088, 0.09, -1, 0.46, 0.108, 0.016, 0.22],
+    [0.046, 0.226, 0.082, 0.18, -1, 0.42, 0.094, 0.015, 0.22],
+  ],
+  sides: [[0.062, 0.2, 0.07, 0.1, -1, 0.18, 0.13, 0.015, 0.18], [0.066, 0.15, 0.064, 0.08, -1, 0.1, 0.12, 0.014, 0.16]],
+};
+export const REF11_HEAD = { k: urlNum('headK', 0.8, 1.2) ?? 1.0, hood: urlNum('hoodK', 0.7, 1.1) ?? 0.88, from: 1, full: 3 };
 export const REF11_HOOD = [
   { y: -0.07, rx: 0.225, rz: 0.18, cz: -0.03, gap: 0.075 },
   { y: 0.0, rx: 0.178, rz: 0.158, cz: -0.016, gap: 0.07 },
@@ -67,6 +133,14 @@ export const REF11_HOOD = [
   { y: 0.281, rx: 0.022, rz: 0.03, cz: -0.045, gap: 0.001 },
 ];
 if (!REF11_HOOD_OPEN) REF11_HOOD.forEach((r, i) => { r.gap = REF11_HOOD_GAP_OLD[i] ?? r.gap; });
+// (slimmer over the skull, REF11_HEAD.hood: the girth and the opening, eased in from the cowl; the cowl itself keeps
+// the size it had at the old head scale, where the mantle and the cloak meet it)
+REF11_HOOD.forEach((r, i) => {
+  const H = REF11_HEAD, t = Math.min(1, Math.max(0, (i - H.from) / (H.full - H.from))), keep = BODY0.headScale / H.k, k = keep + (H.hood - keep) * t;
+  r.rx *= k;
+  r.rz *= k;
+  r.gap *= k;
+});
 /** The crown's irregular folds: a radial offset (m) round the hood, none below `y0`, all of `amp` from `y1` up, made of a
  *  few waves round it ([count, phase, weight]) that wander with the height (`drift` rad/m): folds of different widths
  *  and depths, not an even fluting; never more than `inMax` in (the hair under it). */
@@ -119,12 +193,48 @@ function hoodRim() {
   return mergeGeometries([strip(1), strip(-1)]);
 }
 
+/** A geometry turned inside out (its triangles wound the other way, its normals reversed): its front faces face in. */
+function insideOut(g) {
+  if (g.index) {
+    const I = g.index.array;
+    for (let i = 0; i + 2 < I.length; i += 3) {
+      const t = I[i + 1];
+      I[i + 1] = I[i + 2];
+      I[i + 2] = t;
+    }
+    g.index.needsUpdate = true;
+  } else {
+    for (const name in g.attributes) {
+      const A = g.attributes[name], k = A.itemSize, arr = A.array;
+      for (let v = 0; v + 2 < A.count; v += 3) {
+        for (let c = 0; c < k; c++) {
+          const t = arr[(v + 1) * k + c];
+          arr[(v + 1) * k + c] = arr[(v + 2) * k + c];
+          arr[(v + 2) * k + c] = t;
+        }
+      }
+      A.needsUpdate = true;
+    }
+  }
+  const N = g.attributes.normal;
+  if (N) {
+    for (let i = 0; i < N.array.length; i++) N.array[i] = -N.array[i];
+    N.needsUpdate = true;
+  }
+  return g;
+}
+
 function buildHood({ head, M, mesh }) {
   // heavy folds falling from the crown, more of them low on the cowl (the cloth gathers on the shoulders)
   const g = foldLines(foldHood(shellGeometry(REF11_HOOD, { sub: 2, cols: 24 })), (x, y, z, u) => 0.5 + 0.55 * Math.sin(u * 38 + y * 9 + 0.6 * Math.sin(u * 11)) - 0.8 * Math.max(0, (y - 0.25) / 0.05));
   mesh(head, g, M.coat);
-  mesh(head, g, M.lining);
+  // (its inside in its own faint charcoal: the hood and collar read, REF11_COLLAR; the charcoal draws front faces, so
+  // a copy turned inside out: drawn as is it lay over the outside too and greyed the whole hood)
+  if (REF11_COLLAR_ON) mesh(head, insideOut(g.clone()), M.pants);
+  else mesh(head, g, M.lining);
   if (REF11_HOOD_OPEN) mesh(head, hoodRim(), M.piping);
+  // (its own gold strands inside the opening: REF11_HOOD_HAIR)
+  if (!REF11_HAIR_OLD) buildHoodHair(head, M, mesh, REF11_HOOD_HAIR);
 }
 
 // ---------------------------------------------------------------- the white inlays (to try: `?inlay=1`)
@@ -237,9 +347,85 @@ function buildTunic({ spine, M, BODY, REST, mesh }) {
  *  fist", then the fist made of finger rolls "looks very stubby from the player's perspective ... make it show more
  *  like a hand": an open hand, the owner's pick of three.) */
 export const REF11_HAND = { k: 1.22, curl: 0.32 };
+/** The free gauntlet's shape (the owner, 2026-11-29, of the open gauntlet hand above at the game camera: "the left
+ *  hand/glove needs to be fixed ... makes it look like a triangle and not like a hand and looks weird in many angles.
+ *  make sure it looks good on all angles and looks like a hand/fist from the player camera perspective"): the open
+ *  hand's palm and fanned fingers taper to a point, a wedge in every view. `?glove=`:
+ *    fist   a closed fist by its overall shape (handShape fistHand, the bare hand's default since ADR-204), plated,
+ *           a flared cuff over the wrist, `k` its size
+ *    fist2  (the default, after the next playtest) the fist by its outline: a knuckle row, a thumb off the front, a dark
+ *           wrist (fist2Parts, REF11_WRIST); `paddle` the hand relaxed with its thumb out; `bright` fist2 in the
+ *           brightest silver
+ *    plate  the same with a raised plate over the knuckles
+ *    curl   the jointed hand curled shut (`curl` 0.95)
+ *    open   the open hand before (REF11_HAND) */
+export const REF11_GLOVE_IDS = ['fist', 'plate', 'curl', 'open', 'fist2', 'paddle', 'bright'];
+export const REF11_GLOVE = (() => {
+  try {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('glove') : null;
+    return REF11_GLOVE_IDS.includes(q) ? q : 'fist2';
+  } catch {
+    return 'fist2';
+  }
+})();
+export const REF11_FIST = { k: 1.26, cuff: 1, curlK: 1.12, curl: 0.95, k2: 1.25 };
+/** The gloves after the next playtest read by their OUTLINE (the owner: "the fist/hand area doesn't have a good hand
+ *  outline from the players perspective"): at the game camera the hand is 3 - 4 letters across, so no finger shows;
+ *  what reads is a wrist narrower than the hand (REF11_WRIST: a dark band of the sleeve's cloth over the bracer's end,
+ *  so the bright hand stands apart from the bright bracer) and a hand outline with a thumb standing off it.
+ *  In fore space (fistHand's frame: the arm down -Y, the wrist at y = -len, the palm toward -X, the thumb +Z). */
+export const REF11_WRIST = { h: 0.045, r: 0.012 };
+/** fist2: the closed fist, its knuckle row the widest part (four rolls, a line between each), the fingers folded
+ *  under, and a big thumb standing forward off its front, so its outline has a thumb from the side and the front. */
+function fist2Parts(len, k) {
+  const y0 = -len, Z = [0.031, 0.0105, -0.0105, -0.031], parts = [];
+  // the back of the hand, wrist → knuckles: flatter than the knuckle row
+  parts.push(ellipsoidGeometry(0.024 * k, 0.048 * k, 0.044 * k, { widthSegs: 12, heightSegs: 7 }).translate(0.002 * k, y0 - 0.044 * k, 0));
+  // the knuckle row: four rolls across the bottom, a little apart (a line between each)
+  Z.forEach((z, i) => parts.push(sub(ellipsoidGeometry(0.029 * k, 0.022 * k, 0.0118 * k, { widthSegs: 8, heightSegs: 5 }).translate(-0.004 * k, y0 - 0.087 * k, z * k), (i & 1) + 1)));
+  // the fingers folded in under the palm
+  Z.forEach((z) => parts.push(ellipsoidGeometry(0.013 * k, 0.025 * k, 0.0115 * k, { widthSegs: 7, heightSegs: 4 }).translate(-0.024 * k, y0 - 0.068 * k, z * k)));
+  // the thumb: thick, laid down the front edge and standing forward off it
+  parts.push(sub(place(ellipsoidGeometry(0.019 * k, 0.036 * k, 0.019 * k, { widthSegs: 8, heightSegs: 6 }), -0.012 * k, y0 - 0.056 * k, 0.05 * k, -0.35, 0, -0.3), 1));
+  return parts;
+}
+/** paddle: the hand relaxed, the fingers together and square at their ends (four capsules side by side, a line between
+ *  each, a little curled), the palm under them, and the thumb out forward and down: a mitten's outline, no point. */
+function paddleParts(len, k) {
+  const y0 = -len, parts = [];
+  parts.push(ellipsoidGeometry(0.018 * k, 0.042 * k, 0.047 * k, { widthSegs: 12, heightSegs: 7 }).translate(-0.003 * k, y0 - 0.04 * k, 0));
+  [[0.031, 0.05], [0.0105, 0.056], [-0.0105, 0.054], [-0.031, 0.046]].forEach(([z, l], i) => {
+    const r = 0.0115 * k, g = limb({ length: l * k, r0: r, r1: r * 0.94, radial: 8, rings: 3, capSegs: 2 });
+    place(g, 0, 0, 0, 0, 0, -0.28);
+    parts.push(sub(g.translate(-0.004 * k, y0 - 0.068 * k, z * k), (i & 1) + 1));
+  });
+  const th = limb({ length: 0.044 * k, r0: 0.0135 * k, r1: 0.011 * k, radial: 8, rings: 2, capSegs: 2 });
+  place(th, 0, 0, 0, -0.75, 0, -0.25);
+  parts.push(sub(th.translate(-0.008 * k, y0 - 0.026 * k, 0.04 * k), 1));
+  return parts;
+}
+// (`?gloveK=` sizes the fist to compare, 0.9 - 1.5)
+try {
+  const q = typeof location !== 'undefined' ? Number(new URLSearchParams(location.search).get('gloveK')) : NaN;
+  if (q >= 0.9 && q <= 1.5) REF11_FIST.k = q;
+} catch {
+  /* the default size */
+}
 function gauntletHand(len, wp) {
-  const H = shapedHand(len, 1, REF11_HAND.k, REF11_HAND.curl);
-  const g = mergeGeometries([H.palm, H.fingers, H.tips, H.thumb]);
+  const G = REF11_GLOVE, F = REF11_FIST;
+  let parts = null;
+  if (G === 'fist2' || G === 'bright') parts = fist2Parts(len, F.k2);
+  else if (G === 'paddle') parts = paddleParts(len, F.k2);
+  else if (G === 'fist' || G === 'plate') {
+    const H = fistHand(len, 1, F.k, F.cuff);
+    parts = [H.palm, H.fingers, H.tips, H.thumb];
+    // (the knuckle plate: a raised plate over the back of the knuckle row, fistHand's frame: the palm toward -X)
+    if (G === 'plate') parts.push(ellipsoidGeometry(0.009 * F.k, 0.019 * F.k, 0.05 * F.k, { widthSegs: 8, heightSegs: 5 }).translate(0.021 * F.k, -len - 0.082 * F.k, 0.002));
+  } else {
+    const H = G === 'curl' ? shapedHand(len, 1, F.curlK, F.curl) : shapedHand(len, 1, REF11_HAND.k, REF11_HAND.curl);
+    parts = [H.palm, H.fingers, H.tips, H.thumb];
+  }
+  const g = mergeGeometries(parts);
   if (wp) g.translate(-wp.x, -wp.y, -wp.z);
   return g;
 }
@@ -278,6 +464,15 @@ function buildArms(ctx) {
   if (open) {
     open.geometry.dispose();
     open.geometry = gauntletHand(DIM.foreArm - 0.03, arms.L.wrist?.position);
+    // (the brightest silver for `bright`: the hand apart from the bracer by its tone too)
+    if (REF11_GLOVE === 'bright') open.material = M.bevel;
+  }
+  // the dark wrist (the new gloves): a band of the sleeve's cloth over the bracer's last few cm, on the forearm (it
+  // stays when the hand takes the grip; one mesh with the sleeve)
+  if (REF11_GLOVE === 'fist2' || REF11_GLOVE === 'paddle' || REF11_GLOVE === 'bright') {
+    const W = REF11_WRIST, fa1 = BODY.foreArm[1];
+    // (the free hand's only: the sword hand's plated wrist stays as it was)
+    mesh(arms.L.fore, limb({ length: W.h, r0: fa1 + W.r, r1: fa1 + W.r, radial: 12, rings: 2, capSegs: 1 }).translate(0, -DIM.foreArm + 0.03 + W.h, 0), M.coat);
   }
   return out;
 }
@@ -289,7 +484,19 @@ function buildArms(ctx) {
  *  ankle (`top`, `cuff` the radius added at the cuff, `ankle` at the ankle, `calf` its swell), a bright rim on the cuff,
  *  a knee cop over the knee with a point rising from it, a pointed plate up the shin's front with a ridge down it,
  *  lames at the ankle; the foot in plate with lames over the instep and a capped toe. The trousers end tucked into it. */
-export const REF11_BOOT = { top: -0.075, cuff: 0.03, ankle: 0.017, calf: 0.012, lames: [0.13, 0.095, 0.06], instep: [-0.01, 0.03, 0.07] };
+// (the owner, 2026-11-29: "shorten the boots height a bit. right now it looks like the boots come up to gcd's knees":
+// the greave starts 16 cm under the knee (was 7.5), the shin's ridge with it (`ridge`: its place under the top and its
+// length), and the knee cop is gone (`knee`); `?boots=knee` the boots as before)
+const REF11_BOOT_KNEE = (() => {
+  try {
+    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('boots') === 'knee';
+  } catch {
+    return false;
+  }
+})();
+export const REF11_BOOT = REF11_BOOT_KNEE
+  ? { top: -0.075, cuff: 0.03, ankle: 0.017, calf: 0.012, lames: [0.13, 0.095, 0.06], instep: [-0.01, 0.03, 0.07], ridge: [0.17, 0.15], knee: true }
+  : { top: -0.16, cuff: 0.024, ankle: 0.017, calf: 0.008, lames: [0.13, 0.095, 0.06], instep: [-0.01, 0.03, 0.07], ridge: [0.1, 0.1], knee: false };
 function buildLegs({ pelvis, legs, M, DIM, BODY, mesh }) {
   {
     const [hx, hy, hz] = BODY.hips.r;
@@ -328,16 +535,16 @@ function buildLegs({ pelvis, legs, M, DIM, BODY, mesh }) {
     // its bright rim, the ridge down the shin, the pointed plate rising to the knee, the ankle's lames
     mesh(shin, mergeGeometries([
       bandGeometry(rS(B.top) + B.cuff + 0.005, rS(B.top) + B.cuff + 0.005, 0.012, 18).translate(0, B.top - 0.004, 0),
-      kiteGeometry(0.01, 0.15, 0.007).translate(0, B.top - 0.17, rG(B.top - 0.17) + 0.003),
+      kiteGeometry(0.01, B.ridge[1], 0.007).translate(0, B.top - B.ridge[0], rG(B.top - B.ridge[0]) + 0.003),
       ...B.lames.map((d) => arcPlate(-DIM.shin + d, -DIM.shin + d - 0.009, rG(-DIM.shin + d) + 0.005, rG(-DIM.shin + d) + 0.005, 0, 1.7, 8)),
     ]), M.bevel);
     mesh(shin, kiteGeometry(0.052, 0.085, 0.014, { zNeg: 0.4 }).translate(0, B.top + 0.012, rG(B.top) + 0.006), M.spike);
-    // the knee cop: a rounded plate over the knee, a point rising from it up the thigh's front, a rim
-    mesh(shin, mergeGeometries([
+    // the knee cop: a rounded plate over the knee, a point rising from it up the thigh's front, a rim (`?boots=knee`)
+    if (B.knee) mesh(shin, mergeGeometries([
       sub(ellipsoidGeometry(0.058, 0.052, 0.036, { widthSegs: 10, heightSegs: 6 }).translate(0, -0.01, sh0 + 0.03), 1),
       kiteGeometry(0.03, 0.05, 0.01, { zNeg: 0.4 }).translate(0, 0.05, sh0 + 0.04),
     ]), M.spike);
-    mesh(shin, bandGeometry(0.058, 0.04, 0.006, 12).rotateX(Math.PI / 2).translate(0, -0.012, sh0 + 0.052), M.bevel);
+    if (B.knee) mesh(shin, bandGeometry(0.058, 0.04, 0.006, 12).rotateX(Math.PI / 2).translate(0, -0.012, sh0 + 0.052), M.bevel);
     // the sabaton: the foot in plate, the instep plate, the toe cap and the heel; lames over the instep (bright rings
     // across the foot); the sole's welt
     mesh(foot, mergeGeometries([
@@ -586,12 +793,44 @@ function buildCloak(ctx) {
         mesh(chest, g, M.lining);
       }
     }
-    const roll = [
-      { y: yCh(1.45), rx: 0.17, rz: 0.15, cz: 0.0, gap: 0.05 },
-      { y: yCh(1.49), rx: 0.15, rz: 0.13, cz: 0.004, gap: 0.042 },
-      { y: yCh(1.525), rx: 0.11, rz: 0.1, cz: 0.006, gap: 0.034 },
-    ];
+    const roll = REF11_COLLAR_ON
+      ? REF11_COLLAR.rings.map(([y, rx, rz, cz]) => ({ y: yCh(y), rx, rz, cz, gap: 0.001 }))
+      : [
+        { y: yCh(1.45), rx: 0.17, rz: 0.15, cz: 0.0, gap: 0.05 },
+        { y: yCh(1.49), rx: 0.15, rz: 0.13, cz: 0.004, gap: 0.042 },
+        { y: yCh(1.525), rx: 0.11, rz: 0.1, cz: 0.006, gap: 0.034 },
+      ];
     mesh(chest, foldLines(sub(shellGeometry(roll, { sub: 1, cols: 24 }), 1), (x, y, z, u) => 0.5 + 0.6 * Math.sin(u * 22 - y * 30)), M.coat);
+    if (REF11_COLLAR_ON) {
+      // the collar's fold lines, a hair outside it, and the grey where the mantle meets the collar and lies on the chest
+      const C = REF11_COLLAR, R = C.rings, at = (y) => {
+        let k = 0;
+        while (k < R.length - 2 && R[k + 1][0] < y) k++;
+        const A = R[k], B = R[k + 1], u = Math.min(1, Math.max(0, (y - A[0]) / (B[0] - A[0])));
+        return [lerp(A[1], B[1], u), lerp(A[2], B[2], u), lerp(A[3], B[3], u)];
+      };
+      const bands = C.folds.map(([y, h]) => {
+        const [rx, rz, cz] = at(y);
+        return bandGeometry(rx * 1.04, rz * 1.04, 2 * h, 20).translate(0, yCh(y), cz);
+      });
+      {
+        const [y, h] = C.meet, T = REF11_MANTLE[1].rings, k = T.findIndex((r) => r[0] >= y), A = T[Math.max(0, k - 1)], B = T[k], u = (y - A[0]) / (B[0] - A[0] || 1);
+        bands.push(bandGeometry(lerp(A[1], B[1], u) * 1.01, lerp(A[2], B[2], u) * 1.01, 2 * h, 24).translate(0, yCh(y), lerp(A[3], B[3], u)));
+      }
+      {
+        const O = C.over, T = REF11_MANTLE[1].rings, k = T.findIndex((r) => r[0] >= O.y), A = T[Math.max(0, k - 1)], B = T[k], u = (O.y - A[0]) / (B[0] - A[0] || 1);
+        const rx = lerp(A[1], B[1], u) * 1.012, rz = lerp(A[2], B[2], u) * 1.012, cz = lerp(A[3], B[3], u);
+        bands.push(gridGeometry(14, 1, (s, t, o) => {
+          const a = (s - 0.5) * 2 * O.arc;
+          o[0] = Math.sin(a) * rx;
+          o[1] = yCh(O.y) + (t - 0.5) * 2 * O.h;
+          o[2] = Math.cos(a) * rz + cz;
+          o[3] = a * rx;
+          o[4] = o[1];
+        }));
+      }
+      mesh(chest, mergeGeometries(bands), M.pants);
+    }
     // the clasp at the left collarbone, on the top tier: a square silver plate set on its point, a smaller one in
     // it, a mark
     const cl = joint(chest, 0.112, yCh(1.43), 0.15);
@@ -649,7 +888,7 @@ export const REF11_ITEMS = [
   // (the sheet's gold locks at the sides of the shadowed face: the cap, the fringe and the left lock under the hood)
   // (`shadeMat`: the hood pass drew the face in its shadow in the old trouser cloth, tinted charcoal (REF11_TINT.pants);
   // undone by the owner, 2026-11-29 (REF11_HOOD_OPEN): the shirt's cloth again; `?hoodFace=open` the charcoal)
-  { id: 'ref11.hood', slot: 'head', name: 'Deep Hood', hair: ['cap', 'fringe', 'left'], shadowsFace: true, shadeMat: REF11_HOOD_OPEN ? 'pants' : undefined, build: buildHood },
+  { id: 'ref11.hood', slot: 'head', name: 'Deep Hood', headScale: REF11_HEAD.k, hair: REF11_HAIR_OLD ? ['cap', 'fringe', 'left'] : ['cap'], shadowsFace: true, shadeMat: REF11_HOOD_OPEN ? 'pants' : undefined, build: buildHood },
   // (`mats`: the white inlays' own material, made for this rig only while they are on: gear/inlay.js)
   { id: 'ref11.tunic', slot: 'chest', name: 'Wrap Tunic and Plate Belt', mats: REF11_INLAY_ON ? ['inlay'] : [], build: buildTunic },
   { id: 'ref11.arms', slot: 'arms', name: 'Loose Sleeves and Silver Gauntlets', build: buildArms },
@@ -691,7 +930,8 @@ export const REF11_TINT = {
   piping: { fill: [0.36, 0.35, 0.42] },
   // (the hood pass: the face inside the hood in faint charcoal letters (the hood's `shadeMat`); the gold strands under
   // the brow a little brighter and with less glow on their letters: "slightly clearer ... without making them glow")
-  pants: { fill: [0.24, 0.232, 0.255] },
+  // (the hood's inside since the hood and collar read, REF11_COLLAR: a faint charcoal; the face stays the shirt's black)
+  pants: { fill: [0.23, 0.222, 0.245] },
   // (the white inlays, `?inlay=1`: white glyphs with a modest glow, "readable at gameplay zoom without excessive bloom")
   inlay: { fill: [0.95, 0.95, 1.0], ink: [1.3, 1.3, 1.4], inkGlow: 0.7, emissive: [1.1, 1.1, 1.2] },
   hair: { fill: [0.72, 0.5, 0.13], inkGlow: 0.12 },

@@ -5,6 +5,52 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
+## 2026-11-29 — The dev server answers this PC only; `--lan` for the phone; private files refused (`build/dev-server-local-only`)
+
+**Owner:** "yes fix it" (the open item of the entry below). **Changed:** `scripts/serve.mjs` listens on 127.0.0.1 and
+::1; `--lan` (or `LAN=1`) also answers the home network and prints the phone's link. On every address it refuses
+`.env*`, `.git`, `.vercel`, `.npmrc` and `settings.local.json`: by the name asked for and by the name the disk really
+has (case, a trailing dot, a Windows short name, a link), and any path with a `:` (a file's other streams). A port
+something already answers on stops the server with exit 1 and a line saying so (Windows would otherwise let a
+127.0.0.1 server share the port with an older all-addresses one). A request it cannot decode gets 400 instead of
+stopping the process. **Test:** `tests/servecheck.mjs` (task `servecheck`, rule in `tests/changed.mjs`) runs the real
+server and asks for 12 private paths on this PC and, with `--lan`, on the machine's outside address; without `--lan`
+that address must refuse the connection. **Corrected:** `CLAUDE.md` said (since #178, repeated in #233) that Vercel
+builds a branch only when its name or last commit message holds "motion", "anim", "playtest" or "[preview]". The
+day's deployments say otherwise: every push whose last commit touched code built a preview, with or without those
+words, and every canceled one was a docs- or tests-only tip. The only gate is `vercel.json`'s `ignoreCommand`. The
+**The gate (the owner: "yes add the gate"):** `vercel.json`'s `ignoreCommand` now runs `scripts/vercel-ignore.mjs`:
+a branch push builds only when its last commit message holds "[preview]" (an empty commit will do); main deploys
+as before, unless the commit is docs / tests only; with no branch name from Vercel it falls back to that same
+diff. `tests/gatecheck.mjs` (task `gatecheck`). The gate is read from the pushed commit, so a branch cut before it
+still builds on every push of code until it takes main. **Two more rules, the owner's:** every link handed to
+them uses the PC's home-network address (a `--lan` server), so it opens from the phone; and "archive this chat"
+means stop what the chat started, check nothing unsaved would be lost, delete what the chat made, then archive
+(`CLAUDE.md` → "Go easy on the owner's PC"). **Not checked:** the `--lan` link on the owner's phone itself; a
+push that asks with "[preview]" (it would cost a build: the skip side is checked on this PR's own pushes).
+
+## 2026-11-29 — Slashes that follow the sword, the slam's ring, costume 11's fit (ADR-300)
+- The owner played local builds (no Vercel previews from now on: near the $20 cap) and steered round by round:
+  spacing and length, never over him, thrusts beside the blade, the 5th hit one line, the heavy branches, the
+  charged slash from every side, Piercing Gale level, the slam's 'A's, boots, glove, head.
+- Found: a dash laid its travel into the cut (the cleave's line ran flat and began behind him); the sweep's
+  speed-weighted way flattened arcs (the slam from behind rode the top of the arc); the clearance's cut-and-extend
+  threw Whirling Tempest's middle cut 1.5 m off its circle; the camera's slide after a dash put a clear line over his
+  hood; the hood stood 0.32 m across on 0.52 m shoulders.
+- Measured per hit with a capture rig that logs the frame each line is drawn (old vs new, four facings).
+- Checked: integ instantslash, heropolish (light 1.56 m, heavy 1.77 m, 0 over him), combos, chain, looks, heroref,
+  herolook; the full `npm test`.
+- Then: Piercing Gale level (6 degrees, camLift 14); Whirling Tempest's cuts moved off him whole (the cut-and-extend
+  threw one off its circle); Whirling Tempest's back straightened (measured: the bend 18.5 -> 6 degrees; `spinLean`).
+- Then the owner replaced the light-light-heavy: Horizon Cleave, a level two-handed sweep (its line only the stretch
+  before him; the blade is level, a level blade pointing away reads upright from the high camera); the wisp a small
+  flitting fairy. Checked: hero, reach, herohand, heroweight, heroarms, heroref, herolook, looks, instantslash,
+  combos, heropolish, presence, training, thump, deflect.
+- Then, from the owner's concept guide, the hood and collar read (`?collar=0`); the build before it kept as the local
+  branch `player/slash-ready` (all 49 suites green there). Then the hair: the left lock clipped through the slimmer
+  hood (measured); the hood's own strands inside its opening instead (`?hoodHair=old`).
+- Open: the glove at the game camera (fist2 default; paddle, bright to compare).
+
 ## 2026-11-29 — Changes are shown on a local server; a Vercel preview is the exception (`docs/local-first-testing`)
 
 **Owner:** the Vercel plan is near its monthly limit "due to all the deployments": agents should spin a change up

@@ -49,7 +49,8 @@ Read this file first, every session.
 
 ## Commands
 ```bash
-npm run dev      # http://localhost:5173 (zero-dependency static server, no build step)
+npm run dev      # http://localhost:5173 (zero-dependency static server, no build step; this PC only.
+                 # `-- --lan` also answers the home network, for the owner's phone, and prints the link)
 npm test         # headless integration sims (real game modules, mocked DOM/WebGL) + glyph check,
                  # side by side (tests/run.mjs; --serial or --jobs N after `npm test --`;
                  #  --shard I/N one of CI's parallel shares, --list shows the shares; ADR-153)
@@ -195,6 +196,25 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   - Before you finish, stop every dev server, preview (`preview_stop`) and background process you
     started. Leave nothing running that no one will read. The one that stays: a local server the owner
     is testing on ("Showing the owner a change", below), until they have answered.
+- **"Archive this chat" means: clean up, then archive** (the owner's call, 2026-11-30). When the owner
+  says it, in any words, do all of this without being asked for each part, then report in a few lines
+  what you removed, what you kept and why:
+  1. **Stop what this chat started:** dev servers, previews (`preview_stop`), background commands,
+     headless browsers, captures, watchers, scheduled wake-ups. Then look at what is still running for
+     this repo (`node` with `serve.mjs` or `tests/run.mjs`, headless Edge, `ffmpeg`): stop anything of
+     this chat's that is left, and name any other that looks abandoned (its folder, how long it has run).
+     Never stop another chat's process.
+  2. **Check that nothing would be lost:** uncommitted changes, commits that were never pushed, an open
+     PR, a stash of this chat's. Any of these is reported and kept, and you ask what to do with it.
+     Nothing unsaved is deleted on the word "archive".
+  3. **Delete what this chat made and no one needs:** its worktrees (`git worktree remove`, then
+     `git worktree prune`) and their local branches once merged or pushed, its scratch files (review
+     pages under `.claude/`, screenshots, films, logs, a temporary `launch.json` entry) and the files it
+     left untracked in the root checkout. Only what this chat created: never another chat's worktree,
+     the owner's own untracked files or art, `.env.local`, or the memory folder.
+  4. **Leave the history right:** the DEVLOG entry is written, and what is worth knowing next time is
+     saved to memory.
+  5. **Archive the chat** with the app's archive action, or say it is ready to archive when you cannot.
 - **Keep history.** Every working session ends by:
   1. adding a dated entry to `docs/DEVLOG.md` (what changed, why, what's next, open issues),
   2. updating `CHANGELOG.md` `[Unreleased]` (Added / Changed / Fixed / Removed), and giving each new
@@ -218,8 +238,8 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
 - **Deployment hygiene (Vercel storage):** the project keeps deployments 30 days (preview,
   production, canceled, errored). `vercel.json` `ignoreCommand` skips deployments for commits that
   only touch docs / *.md / tests / .github / .claude — keep doc-only work in its own commits.
-  It only diffs the pushed tip against its parent (HEAD^..HEAD), so on a PR branch make the LAST
-  pushed commit a code commit when you need a fresh preview. Don't create manual CLI deployments (`vercel deploy`); let the Git integration deploy.
+  It only diffs the pushed tip against its parent (HEAD^..HEAD), and only on main: a branch push builds
+  only when asked ("Showing the owner a change", below). Don't create manual CLI deployments (`vercel deploy`); let the Git integration deploy.
 - **Releases**: bump `version` in `package.json` and `GAME_VERSION` in `src/ui/changelog.js`, move
   `[Unreleased]` to a version heading in the changelog (and the LATEST release in `changelog.js` to
   that version), tag `vX.Y.Z`.
@@ -227,16 +247,20 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
 ## Showing the owner a change: a local server first, a Vercel preview last (cost control)
 The owner's Vercel plan has a monthly limit and every preview build spends it (the owner's call, 2026-11-29).
 * **Show a change on a local server, not on a preview build.** Serve YOUR checkout on a port of its own, in
-  the background (`PORT=5200 node scripts/serve.mjs` from your worktree; 5173 may be another checkout's
-  server, and `preview_start` `gcd-dev` serves the root checkout), check that the page comes from your
-  folder, and hand over full clickable links, one per variant, every switch spelled out:
-  `http://localhost:5200/?level=ash&guard=ward`. Iterate there. Push the branch once the owner has approved.
-* **The owner's phone, at home:** the same server answers on the PC's address on the home network:
-  `http://<the PC's IPv4>:5200/...` (PowerShell:
-  `(Get-NetIPAddress -AddressFamily IPv4 -InterfaceAlias Ethernet).IPAddress`). Give that link as well when
-  the change is about touch, the phone's layout or the phone's frame rate. For a link another device opens,
-  serve a worktree, never the root checkout: the server shows its whole folder to the network, and the
-  root holds `.env.local` and `.git`.
+  the background (5173 may be another checkout's server, and `preview_start` `gcd-dev` serves the root
+  checkout), check that the page comes from your folder, and iterate there. Push the branch once the
+  owner has approved.
+* **Every link you hand the owner opens from the phone too** (the owner's call, 2026-11-30: they read the
+  chat on the phone and click). The server whose links go to the owner is started with `--lan`
+  (`PORT=5200 node scripts/serve.mjs --lan`): it then also answers the home network and prints the PC's
+  address there (the `Ethernet` line; it can change, so read it each time). Write every link with that
+  address, never `localhost`, as a full markdown link, one per line, one per variant, every switch
+  spelled out: `[Ashfall, the cross ward](http://192.168.1.79:5200/?level=ash&guard=ward)`. The same link
+  opens on the PC. Say once that the links work on the home Wi-Fi while your server runs.
+  - A server for your own checks runs without `--lan`: it answers this PC only.
+  - On every address the server refuses `.env*`, `.git`, `.vercel`, `.npmrc` and `settings.local.json`
+    (`tests/servecheck.mjs`); everything else in the folder is readable by the home network while `--lan`
+    is up, so stop that server once the owner has answered.
 * **A Vercel preview only when** the owner asks for one, or a check on the phone matters and the home link
   cannot do it (the owner is away from home, or the link does not load on the phone). Say why in one line
   before you push it.
@@ -244,16 +268,16 @@ The owner's Vercel plan has a monthly limit and every preview build spends it (t
   the PC nothing (an idle `node`, about 50 MB). A page that is drawing the game costs GPU: close your own
   preview tab (`preview_stop`) as soon as you have your proof, and run one capture (headless Edge, `ffmpeg`,
   `npm run perf`) at a time.
-* How a preview gets built: Vercel builds a branch only when the branch name or the latest commit message
-  contains "motion", "anim", "playtest", or "[preview]". Pushes to main always deploy. Every other branch
-  push is skipped on purpose.
-  - **Keep those words out of branch names.** A branch named `...-anim` or `...-playtest` builds a preview
-    on EVERY push (30 of the 40 previews built on 2026-11-29 came from the branch's name). Name it for the
-    thing (`player/hero-run-arms`).
-  - When a preview is called for (the rule above), push one commit whose message ends with `[preview]`,
-    and make it a code commit: `vercel.json` ignores a commit that only touches docs / tests, an empty one
-    too. Do not add "[preview]" to ordinary commits, and do not push again just to refresh a preview.
-  - A skipped or canceled deployment on a branch push is expected, not a failure.
+* **A branch push builds nothing unless its last commit message holds `[preview]`** (the gate:
+  `vercel.json`'s `ignoreCommand` runs `scripts/vercel-ignore.mjs`; `tests/gatecheck.mjs`). A push to main
+  deploys, unless its last commit touches only docs / *.md / tests / .github / .claude. The words
+  "motion", "anim" and "playtest" in a branch name or a message decide nothing.
+  - When a preview is called for (the rule above):
+    `git commit --allow-empty -m "chore: preview [preview]"`, then push. Never add `[preview]` to an
+    ordinary commit, and do not push again just to refresh a preview.
+  - The gate is read from the pushed commit: a branch cut before 2026-11-30 does not have it, and every
+    push of code from it still builds. Bring the branch up to date with main before you push it.
+  - A canceled deployment on a branch push is the gate at work, not a failure.
 
 ## Layout
 ```

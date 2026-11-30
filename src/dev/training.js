@@ -159,7 +159,7 @@ add('OFFENCE', [
   ...[
     ['Piercing Gale', 'Heavy on its own: a dashing two-handed thrust that closes the gap.'],
     ['Rising Crescent', 'Light, then heavy: a two-handed rising cut that staggers a duelist.'],
-    ['Whirling Tempest', 'Two lights, then heavy: a full two-handed turn, the blade all round him.'],
+    ['Horizon Cleave', 'Two lights, then heavy: a wide level two-handed sweep across his front.'],
     ['Mountain Splitter', 'Three lights, then heavy: a falling cut from over the left shoulder that crushes a raised guard.'],
     ['Earthbreaker', 'Four lights, then heavy: the slam with a higher leap and a wider ring of shards.'],
   ].map(([name, desc], n) => ({

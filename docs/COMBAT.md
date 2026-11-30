@@ -464,7 +464,7 @@ window). A red or black blow lands on him in the stance. Not learned, the same i
   |---|---|---|---|---|---|
   | H | Piercing Gale | 0.30 / 0.14 / 0.42 | 54 | 34 | a two-handed thrust on a 2.8 m dash: the gap closer |
   | L-H | Rising Crescent | 0.28 / 0.14 / 0.42 | 50 | 36 | rises from the left hip to high right; staggers a duelist (`reel` 2) |
-  | L-L-H | Whirling Tempest | 0.28 / 0.18 / 0.44 | 52 | 30 | a full two-handed turn: the blade all round him |
+  | L-L-H | Horizon Cleave | 0.28 / 0.16 / 0.44 | 52 | 30 | a wide level two-handed sweep across his front at chest height, a step in (Whirling Tempest's full turn until ADR-300) |
   | L-L-L-H | Mountain Splitter | 0.34 / 0.14 / 0.46 | 62 | 50 | a falling diagonal from over the left shoulder; its poise (50 ≥ crushPoise 48) crushes a raised guard |
   | L-L-L-L-H | Earthbreaker | 0.32 / 0.13 / 0.50 | 84 | 52 | the slam with a higher leap and shards in 2.6 m (the plain slam: 1.7) |
 
