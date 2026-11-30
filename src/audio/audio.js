@@ -66,6 +66,18 @@ import { StreakSound, perfectSound } from './streakSound.js';
 // events; an explicit setMusic() in the same frame always wins over the automatic choice.
 
 const MODES = new Set(['none', 'ambient', 'boss', 'boss2', 'victory', 'death']);
+/** Convolution reverb modes (`?reverb=full|lite|off`, ADR-adaptive-shadows): 'full' (2.8 s stereo IR, default),
+ *  'lite' (1.1 s mono IR, ~5x lighter FFT), 'off' (bypassed, zero convolution CPU). */
+export const REVERB_MODES = Object.freeze(['full', 'lite', 'off']);
+export function reverbFromSearch(search = globalThis.location?.search ?? '') {
+  try {
+    const q = new URLSearchParams(search ?? '');
+    const v = (q.get('reverb') ?? '').toLowerCase();
+    return v === 'lite' || v === 'off' ? v : 'full';
+  } catch {
+    return 'full';
+  }
+}
 const XFADE = 1.5;
 const MASTER = 0.9;
 const BUS = { sfx: 1, music: 0.42, ambient: 0.55, reverb: 0.6, ui: 0.8, cue: 1 };
@@ -107,6 +119,10 @@ export class AudioEngine {
     this.ctx = null;
     this.muted = false;
     this.volume = 0.8;
+    this.reverbMode = reverbFromSearch(globalThis.location?.search ?? '');
+    this.reverb = null;
+    this.reverbOut = null;
+    this._irCache = null;
     this.musicMode = 'none';
     this.music = null; // active music layer
     this.ambience = null;
@@ -197,7 +213,7 @@ export class AudioEngine {
       this._failed = true;
       this.master = this.duck = this.sfxBus = this.musicBus = this.ambientBus = this.uiBus = null;
       this.cueBus = this.slowLp = this.slowGain = this.musicDip = this.thumpDip = null;
-      this.reverbIn = this.ambience = this.breath = this.charge = this.music = this.tracks = this.samples = null;
+      this.reverbIn = this.reverb = this.reverbOut = this._irCache = this.ambience = this.breath = this.charge = this.music = this.tracks = this.samples = null;
       this._fading.length = 0;
       for (const l of this._poolLists) l.length = 0;
       return;
@@ -452,6 +468,37 @@ export class AudioEngine {
     return this.volume;
   }
 
+  /** Switch convolution reverb live: 'full' (2.8 s stereo, default) | 'lite' (1.1 s mono) | 'off' (?reverb=, ADR-adaptive-shadows). */
+  setReverb(mode) {
+    const m = mode === 'lite' || mode === 'off' ? mode : 'full';
+    this.reverbMode = m;
+    if (this.ctx && this.ctx.state !== 'closed') {
+      try {
+        this._applyReverb();
+      } catch (err) {
+        this._warn('reverb', err);
+      }
+    }
+    return m;
+  }
+
+  _applyReverb() {
+    const ctx = this.ctx;
+    if (!ctx || !this.reverbIn || !this.reverbOut) return;
+    try { this.reverbIn.disconnect(); } catch { /* ignore */ }
+    try { this.reverb?.disconnect(); } catch { /* ignore */ }
+    if (this.reverbMode === 'off') {
+      this.reverb = null;
+      return;
+    }
+    const m = this.reverbMode === 'lite' ? 'lite' : 'full';
+    this._irCache ??= {};
+    this._irCache[m] ??= m === 'lite' ? createImpulse(ctx, 1.1, 1) : createImpulse(ctx, 2.8, 2);
+    this.reverb = ctx.createConvolver();
+    this.reverb.buffer = this._irCache[m];
+    this.reverbIn.connect(this.reverb).connect(this.reverbOut);
+  }
+
   // --- graph --------------------------------------------------------------------------------
 
   _build() {
@@ -500,10 +547,10 @@ export class AudioEngine {
     this.cueBus = bus(BUS.cue, this.duck);
     this.uiBus = bus(BUS.ui, this.master);
 
-    this.reverb = ctx.createConvolver();
-    this.reverb.buffer = createImpulse(ctx, 2.8);
     this.reverbIn = ctx.createGain();
-    this.reverbIn.connect(this.reverb).connect(bus(BUS.reverb, this.mix));
+    this.reverbOut = bus(BUS.reverb, this.mix);
+    this._irCache = {};
+    this._applyReverb();
 
     this.ambience = new ForestAmbience(this);
     this.air = new Air(this); // the sound of the air (?life=air): no node until the piece is on

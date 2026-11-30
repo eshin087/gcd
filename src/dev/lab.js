@@ -60,6 +60,11 @@ import { buildLooks } from './labLooks.js';
 import { filterLab, isTyping, keepKeys, shareUrl, copyText, showRequest, isLocalHost } from './labFind.js';
 import { lookOf, setLook } from '../entities/enemies/duelist/lookSwitch.js';
 import { LIFE, setLife, setLifeK } from '../world/life/lifeSwitch.js';
+import { SHADOW_PCF_MODES, shadowPcfMode, shadowSingleMode } from '../render/shaderLib.js';
+import { WYRM_TAPS_MODES } from '../render/pipeline.js';
+import { REVERB_MODES } from '../audio/audio.js';
+import { reliefHalfMode } from '../world/ground.js';
+import { asyncBenchFromSearch } from '../render/autoQuality.js';
 
 // The Lab — a debug panel to test the boss without playing the fight (contract: docs/ARCHITECTURE.md
 // → Lab; usage: src/dev/README.md). It talks only to the actors' `debug` APIs (dragon.debug,
@@ -793,6 +798,7 @@ export class Lab {
       this._buildAbilities(root);
       this._buildPlayer(root);
       this._buildWorld(root);
+      this._buildPerf(root);
       this._buildTime(root);
       this._buildStates(root);
       this._buildView(root);
@@ -1387,6 +1393,171 @@ export class Lab {
   _syncLifeBtns() {
     for (const { s, el: b } of this.ui.lifeBtns ?? []) setClass(b, 'on', LIFE.on[s] === true);
     for (const { k, el: b } of this.ui.lifeKBtns ?? []) setClass(b, 'on', Math.abs(LIFE.k - k) < 0.01);
+  }
+
+  /** PERF (ADR-adaptive-shadows): A/B switches for adaptive shadows, async bench, lite world, PCF, relief precision, wyrm taps, reverb and Cinderwood shadow cull. */
+  _buildPerf(root) {
+    const { body } = this._section(root, 'perf', 'PERF');
+    this.ui.perfInfo = el('div', 'lab-note', '', body);
+    const reloadParam = (key, val, def) => {
+      try {
+        const u = new URL(globalThis.location.href);
+        if (val === def) u.searchParams.delete(key);
+        else u.searchParams.set(key, val);
+        u.searchParams.set('lab', '');
+        globalThis.location.assign(u.toString());
+      } catch (err) {
+        this._status(`error: ${err?.message ?? err}`, 'err');
+      }
+    };
+    const makeRow = (lbl, tip) => {
+      const r = el('div', 'lab-row', null, body);
+      el('span', 'lab-lbl', lbl, r).title = tip;
+      const g = el('div', 'lab-grid', null, r);
+      g.style.flex = '1';
+      return g;
+    };
+
+    // ?asyncBench=1 (reload): non-blocking startup AUTO benchmark via gpuTimer / WebGL2 fenceSync
+    const abg = makeRow('asyncBench', 'startup AUTO benchmark (?asyncBench=1; reloads): off = blocking gl.readPixels (default), on = async gpuTimer / WebGL2 fenceSync (avoids boot readPixels stall)');
+    const curAsyncBench = asyncBenchFromSearch(globalThis.location?.search ?? '');
+    for (const [label, v] of [['off', false], ['on', true]]) {
+      const b = button(abg, label, () => reloadParam('asyncBench', v ? '1' : '0', '0'));
+      b.title = `?asyncBench=${v ? '1' : '0'}`;
+      setClass(b, 'on', curAsyncBench === v);
+    }
+
+    // ?autoShadow=1 (live): 1024 shadow step at <=1.5x and at the 1x floor
+    const asg = makeRow('autoShadow', 'adaptive 1024 shadow map step on step-down and at the 1x floor (?autoShadow=1; off = today)');
+    this.ui.autoShadowBtns = [['off', false], ['on', true]].map(([label, v]) => {
+      const b = button(asg, label, () => {
+        if (this.game.settings) this.game.settings.autoShadow = v;
+        this.game.autoQ?.setAutoShadow?.(v);
+        this.game.applyQuality?.();
+        this._syncPerfBtns();
+        this._status(`autoShadow ${label} (shadow ${this.game.pipeline?.shadowSize ?? '?'})`, 'ok');
+      });
+      b.title = `?autoShadow=${v ? '1' : '0'}`;
+      return { v, el: b };
+    });
+
+    // ?liteAuto=1 (live): allow liteWorld on non-touch GPUs pinned at the floor
+    const lag = makeRow('liteAuto', 'allow lite world (ADR-216) when AUTO is pinned at the floor on any device, not touch-only (?liteAuto=1)');
+    this.ui.liteAutoBtns = [['touch', false], ['all', true]].map(([label, v]) => {
+      const b = button(lag, label, () => {
+        if (this.game.settings) this.game.settings.liteAuto = v;
+        this._syncPerfBtns();
+        this._status(`liteAuto: ${label}`, 'ok');
+      });
+      b.title = `?liteAuto=${v ? '1' : '0'}`;
+      return { v, el: b };
+    });
+
+    // ?lite=0|1 (live): force liteWorld auto / on / off
+    const lwg = makeRow('liteWorld', 'lite world (ADR-216): turns off ground upgrades and simplifies floor relief (?lite=0|1)');
+    this.ui.liteWorldBtns = [['auto', null], ['on', true], ['off', false]].map(([label, v]) => {
+      const b = button(lwg, label, () => {
+        this.game.liteForce = v;
+        if (v !== null) this.game.liteWorld = v;
+        this._syncPerfBtns();
+        this._status(`liteWorld: ${label}`, 'ok');
+      });
+      b.title = v === null ? 'automatic' : `?lite=${v ? '1' : '0'}`;
+      return { v, el: b };
+    });
+
+    // ?shadowPcf=9|4|hw (reload: shader + DepthTexture compareFunction)
+    const pcfg = makeRow('shadowPcf', 'moon shadow filter (?shadowPcf=; reloads): 9 = 3x3 software (default), 4 = 4-tap RGSS (-55% fetches), hw = WebGL2 sampler2DShadow 4-tap bilinear');
+    const curPcf = shadowPcfMode();
+    for (const m of SHADOW_PCF_MODES) {
+      const b = button(pcfg, m, () => reloadParam('shadowPcf', m, '9'));
+      b.title = `?shadowPcf=${m}`;
+      setClass(b, 'on', curPcf === m);
+    }
+
+    // ?shadowSingle=1 (reload: compile-time per-fragment shadowAt reuse)
+    const ssg = makeRow('shadowSingle', 'reuse the first shadowAt lookup per fragment across cell-center and per-pixel reads (?shadowSingle=1; reloads; halves shadow fetches on ground/floors/carved stones at the cost of cell-blockier shadow edges)');
+    const curSingle = shadowSingleMode();
+    for (const [label, v] of [['off', false], ['on', true]]) {
+      const b = button(ssg, label, () => reloadParam('shadowSingle', v ? '1' : '0', '0'));
+      b.title = `?shadowSingle=${v ? '1' : '0'}`;
+      setClass(b, 'on', curSingle === v);
+    }
+
+    // ?reliefHalf=1 (live re-bake): RGBA32F vs RGBA16F ground relief textures
+    const rhg = makeRow('reliefHalf', 'ground relief bake format (?reliefHalf=1; live): 32f = RGBA32F (54 MB, default), 16f = RGBA16F half-float (27 MB)');
+    this.ui.reliefHalfBtns = [['32f', false], ['16f', true]].map(([label, half]) => {
+      const b = button(rhg, label, () => {
+        const gnd = this.game.world?.ground;
+        if (typeof gnd?.userData?.bakeRelief === 'function') {
+          gnd.userData.bakeRelief(this.game.renderer, { half });
+          this._syncPerfBtns();
+          this._status(`relief bake: ${gnd.userData.reliefType ?? label}`, 'ok');
+        } else reloadParam('reliefHalf', half ? '1' : '0', '0');
+      });
+      b.title = `?reliefHalf=${half ? '1' : '0'}`;
+      return { half, el: b };
+    });
+
+    // ?wyrmTaps=16|9|4 (live): wyrm ASCII cell extra source taps
+    const wtg = makeRow('wyrmTaps', 'wyrm ASCII source taps per cell (?wyrmTaps=; live): 16 = 4x4 (default), 9 = 3x3, 4 = 2x2 reuse');
+    this.ui.wyrmTapsBtns = WYRM_TAPS_MODES.map((m) => {
+      const b = button(wtg, m, () => {
+        this.game.pipeline?.setWyrmTaps?.(m);
+        this._syncPerfBtns();
+        this._status(`wyrmTaps: ${m}`, 'ok');
+      });
+      b.title = `?wyrmTaps=${m}`;
+      return { m, el: b };
+    });
+
+    // ?reverb=full|lite|off (live): audio convolution reverb
+    const rvg = makeRow('reverb', 'audio convolution reverb (?reverb=; live): full = 2.8 s stereo (default), lite = 1.1 s mono, off = bypassed');
+    this.ui.reverbBtns = REVERB_MODES.map((m) => {
+      const b = button(rvg, m, () => {
+        this.game.audio?.setReverb?.(m);
+        this._syncPerfBtns();
+        this._status(`reverb: ${m}`, 'ok');
+      });
+      b.title = `?reverb=${m}`;
+      return { m, el: b };
+    });
+
+    // ?shadowCull=1 (live on Cinderwood): exclude outer deepForest / low undergrowth / flat slabs from LAYER_CASTER
+    if (typeof this.game.world?.forest?.setShadowCull === 'function') {
+      const scg = makeRow('shadowCull', 'Cinderwood shadow cull (?shadowCull=1; live): excludes beyond-ridge deepForest (107k tris), low brush (29k), flagstones and rubble from shadows');
+      this.ui.shadowCullBtns = [['off', false], ['on', true]].map(([label, v]) => {
+        const b = button(scg, label, () => {
+          this.game.world.forest.setShadowCull(v);
+          this.game.pipeline?.shadowCache?.reset?.();
+          this._syncPerfBtns();
+          this._status(`shadowCull: ${label}`, 'ok');
+        });
+        b.title = `?shadowCull=${v ? '1' : '0'}`;
+        return { v, el: b };
+      });
+    }
+    this._syncPerfBtns();
+  }
+
+  _syncPerfBtns() {
+    const g = this.game, aq = g.autoQ, P = g.pipeline;
+    if (this.ui.perfInfo) {
+      const mode = g.settings?.autoQuality && aq ? `AUTO ${+aq.scale.toFixed(2)}x` : CONFIG.quality[g.settings?.quality]?.name ?? '-';
+      setText(this.ui.perfInfo, `${mode} · shadow ${P?.shadowSize ?? '-'} (${shadowPcfMode()}${shadowSingleMode() ? ' single' : ''}) · lite ${g.liteWorld ? 'ON' : 'off'}`);
+    }
+    for (const { v, el: b } of this.ui.autoShadowBtns ?? []) setClass(b, 'on', !!g.settings?.autoShadow === v);
+    for (const { v, el: b } of this.ui.liteAutoBtns ?? []) setClass(b, 'on', !!g.settings?.liteAuto === v);
+    const lf = g.liteForce ?? null;
+    for (const { v, el: b } of this.ui.liteWorldBtns ?? []) setClass(b, 'on', lf === v);
+    const rh = g.world?.ground?.userData?.reliefHalf ?? reliefHalfMode();
+    for (const { half, el: b } of this.ui.reliefHalfBtns ?? []) setClass(b, 'on', !!rh === half);
+    const wt = P?.wyrmTaps ?? '16';
+    for (const { m, el: b } of this.ui.wyrmTapsBtns ?? []) setClass(b, 'on', wt === m);
+    const rv = g.audio?.reverbMode ?? 'full';
+    for (const { m, el: b } of this.ui.reverbBtns ?? []) setClass(b, 'on', rv === m);
+    const sc = !!g.world?.forest?.shadowCull;
+    for (const { v, el: b } of this.ui.shadowCullBtns ?? []) setClass(b, 'on', sc === v);
   }
 
   _buildPlayer(root) {
@@ -2312,6 +2483,7 @@ export class Lab {
     }
     const c = this.overlay?.count;
     setText(u.hitInfo, this.hitboxes ? (c ? `${c.hurt} hurt · ${c.attack} attack · ${c.source}` : '') : 'off');
+    this._syncPerfBtns();
     this._mvSync();
 
     this._refreshTrainer();

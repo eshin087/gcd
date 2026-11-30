@@ -73,17 +73,18 @@ export function createNoiseBuffers(ctx) {
 // --- reverb impulse -----------------------------------------------------------------------
 
 /**
- * Stereo "dark hall": pre-delay, a few early reflections, then exponentially decaying noise
- * (−60 dB at `seconds`) through a 2-pole lowpass whose cutoff falls as the tail decays.
+ * Stereo (or mono for `?reverb=lite`) "dark hall": pre-delay, a few early reflections, then exponentially
+ * decaying noise (−60 dB at `seconds`) through a 2-pole lowpass whose cutoff falls as the tail decays.
  */
-export function createImpulse(ctx, seconds = 2.8) {
+export function createImpulse(ctx, seconds = 2.8, channels = 2) {
   const sr = ctx.sampleRate;
   const len = Math.floor(sr * seconds);
-  const buf = ctx.createBuffer(2, len, sr);
+  const chs = channels === 1 ? 1 : 2;
+  const buf = ctx.createBuffer(chs, len, sr);
   const pre = Math.floor(sr * 0.018);
   const k = Math.log(1000) / seconds;
   const step = Math.exp(-k / sr);
-  for (let ch = 0; ch < 2; ch++) {
+  for (let ch = 0; ch < chs; ch++) {
     const d = buf.getChannelData(ch);
     let lp = 0, lp2 = 0, decay = 1;
     for (let i = pre; i < len; i++) {

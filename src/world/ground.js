@@ -68,17 +68,37 @@ const BAKE = (() => {
  * float textures (or has no context: the headless tests). `targets`: the two render targets of an
  * earlier bake, drawn again (a restored context).
  */
-function bakeRelief(renderer, mat, targets = null) {
+/** `?reliefHalf=1`: bake the ground relief into RGBA16F half floats instead of RGBA32F (default false; ADR-adaptive-shadows). */
+export function reliefHalfMode(search = globalThis.location?.search ?? '') {
+  try {
+    const q = new URLSearchParams(search ?? '');
+    const v = (q.get('reliefHalf') ?? q.get('reliefhalf'))?.toLowerCase() ?? null;
+    return v !== null && v !== '0' && v !== 'off' && v !== 'false' && v !== 'no';
+  } catch {
+    return false;
+  }
+}
+
+function bakeRelief(renderer, mat, targets = null, preferHalf = false) {
   const gl = renderer?.getContext?.();
   const ext = renderer?.extensions;
   if (!gl || typeof gl.checkFramebufferStatus !== 'function' || typeof ext?.has !== 'function') return null;
   // (32-bit floats where the renderer can draw into them: the picture is then the unbaked one to the pixel;
-  // half floats keep one part in 2000 of each step, and about 0.04 % of the ground's pixels print a
-  // neighbouring digit)
+  // half floats (?reliefHalf=1, ADR-adaptive-shadows) halve VRAM from 54 -> 27 MB and fetch bandwidth with ~0.04 %
+  // 1-digit difference, ADR-199)
   const full = ext.has('EXT_color_buffer_float');
-  if (!full && !ext.has('EXT_color_buffer_half_float')) return null;
-  const opts = { type: full ? THREE.FloatType : THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false, stencilBuffer: false, generateMipmaps: false };
-  const rts = targets ?? [new THREE.WebGLRenderTarget(BAKE.cols, BAKE.rows, opts), new THREE.WebGLRenderTarget(BAKE.cols, BAKE.rows, opts)];
+  const hasHalf = full || ext.has('EXT_color_buffer_half_float');
+  if (!hasHalf) return null;
+  const makeOpts = (half) => ({
+    type: half ? THREE.HalfFloatType : THREE.FloatType,
+    format: THREE.RGBAFormat,
+    minFilter: THREE.NearestFilter,
+    magFilter: THREE.NearestFilter,
+    depthBuffer: false,
+    stencilBuffer: false,
+    generateMipmaps: false,
+  });
+  const wantHalf = !!preferHalf || !full;
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
@@ -113,13 +133,23 @@ function bakeRelief(renderer, mat, targets = null) {
   quad.frustumCulled = false;
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const prev = renderer.getRenderTarget?.() ?? null;
-  let ok = true;
-  try {
-    for (let k = 0; k < 2 && ok; k++) {
+  const runPass = (list) => {
+    for (let k = 0; k < 2; k++) {
       bake.uniforms.uPart.value = k;
-      renderer.setRenderTarget(rts[k]);
-      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) ok = false;
-      else renderer.render(quad, cam);
+      renderer.setRenderTarget(list[k]);
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) return false;
+      renderer.render(quad, cam);
+    }
+    return true;
+  };
+  let rts = targets ?? [new THREE.WebGLRenderTarget(BAKE.cols, BAKE.rows, makeOpts(wantHalf)), new THREE.WebGLRenderTarget(BAKE.cols, BAKE.rows, makeOpts(wantHalf))];
+  let ok = false;
+  try {
+    ok = runPass(rts);
+    if (!ok && !targets && wantHalf && full) {
+      for (const rt of rts) rt.dispose();
+      rts = [new THREE.WebGLRenderTarget(BAKE.cols, BAKE.rows, makeOpts(false)), new THREE.WebGLRenderTarget(BAKE.cols, BAKE.rows, makeOpts(false))];
+      ok = runPass(rts);
     }
   } catch {
     ok = false;
@@ -421,11 +451,22 @@ export function createGround(U, look = groundLook()) {
    * ground's first draw (world.js; the renderer's context restored: again). True when the ground reads it.
    */
   let reliefTargets = null;
-  mesh.userData.bakeRelief = (renderer) => {
+  let reliefHalf = reliefHalfMode();
+  mesh.userData.reliefHalf = reliefHalf;
+  mesh.userData.reliefType = null;
+  mesh.userData.bakeRelief = (renderer, opts = null) => {
     if (look !== 'b') return false;
-    const rts = bakeRelief(renderer, mat, reliefTargets);
+    const wantHalf = typeof opts?.half === 'boolean' ? opts.half : reliefHalf;
+    if (reliefTargets && wantHalf !== reliefHalf) {
+      for (const rt of reliefTargets) rt.dispose();
+      reliefTargets = null;
+    }
+    reliefHalf = wantHalf;
+    mesh.userData.reliefHalf = reliefHalf;
+    const rts = bakeRelief(renderer, mat, reliefTargets, reliefHalf);
     if (!rts) return mat.defines.DP_BAKE === 1;
     reliefTargets = rts;
+    mesh.userData.reliefType = rts[0].texture.type === THREE.HalfFloatType ? 'half' : 'float';
     if (mat.defines.DP_BAKE !== 1) {
       mat.defines.DP_BAKE = 1;
       mat.needsUpdate = true;

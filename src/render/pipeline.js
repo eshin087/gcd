@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CONFIG } from '../core/config.js';
-import { FS_VERT, HERO_PARTS, LAYER_CASTER, LAYER_CASTER_RIGID, RIGID_VERT_GLSL } from './shaderLib.js';
+import { FS_VERT, HERO_PARTS, LAYER_CASTER, LAYER_CASTER_RIGID, RIGID_VERT_GLSL, shadowPcfMode } from './shaderLib.js';
 import { rigidBones } from './rigidBatch.js';
 import { createGridAtlas, createPixelArtAtlas, pixelArtCell, GRID_COLS, GRID_ROW } from './glyphs.js';
 import { createWyrmArtAtlas, wyrmArtLadder, zoomArtStep } from './wyrmGlyphs.js';
@@ -44,6 +44,19 @@ export const ZOOM_ART = (() => {
     return 'b';
   }
 })();
+
+/** Wyrm ASCII source tap counts (`?wyrmTaps=16|9|4`, ADR-adaptive-shadows): `'16'` (4x4, default), `'9'` (3x3), `'4'` (reuse 2x2). */
+export const WYRM_TAPS_MODES = Object.freeze(['16', '9', '4']);
+export function wyrmTapsFromSearch(search = globalThis.location?.search ?? '') {
+  try {
+    const q = new URLSearchParams(search ?? '');
+    const v = q.get('wyrmTaps') ?? q.get('wyrmtaps');
+    return v === '4' || v === '9' ? v : '16';
+  } catch {
+    return '16';
+  }
+}
+const wyrmTapsValue = (m) => (m === '4' ? 0 : m === '9' ? 2 : 1);
 /** World radius (m) round the hero's screen point inside which the art pass draws his dark halo. */
 const HERO_HALO_R = 2.1;
 /** World half-size (m) of the box round his screen point that holds the whole drawn hero: his reach, the cloak, a leap. */
@@ -148,11 +161,25 @@ export class Pipeline {
     const S = CONFIG.render.shadowSize;
     /** Live shadow map size in texels (setShadowSize; the quality presets' `shadow`). */
     this.shadowSize = S;
+    this.shadowPcf = shadowPcfMode();
+    const shadowDepth = new THREE.DepthTexture(S, S);
+    if (this.shadowPcf === 'hw') {
+      shadowDepth.compareFunction = THREE.LessEqualCompare;
+      shadowDepth.minFilter = THREE.LinearFilter;
+      shadowDepth.magFilter = THREE.LinearFilter;
+    }
     this.shadowRT = new THREE.WebGLRenderTarget(S, S, {
-      depthTexture: new THREE.DepthTexture(S, S),
+      depthTexture: shadowDepth,
       minFilter: THREE.NearestFilter,
       magFilter: THREE.NearestFilter,
     });
+    if (this.shadowPcf === 'hw' && typeof renderer.setRenderTarget === 'function' && renderer.getContext?.()) {
+      // initialise the depth texture on the GPU before warmDraw() binds uShadowMap as sampler2DShadow
+      const prev = renderer.getRenderTarget?.() ?? null;
+      renderer.setRenderTarget(this.shadowRT);
+      renderer.clearDepth?.();
+      renderer.setRenderTarget(prev);
+    }
     const E = CONFIG.render.shadowExtent;
     this.shadowCam = new THREE.OrthographicCamera(-E, E, E, -E, 1, 320);
     this.shadowCam.layers.set(LAYER_CASTER);
@@ -202,6 +229,9 @@ export class Pipeline {
     this._wyrmAtlasCache = new Map();
     this._gridCache = new Map();
     this._heroAtlasCache = new Map();
+    this._zoomOnlyStep0 = false;
+    this._lastGridCell = null;
+    this.wyrmTaps = wyrmTapsFromSearch(globalThis.location?.search ?? '');
     // the hero's own, finer grid: a 3x3 micro-font in square 4x4 cells (x2 from 2160 px tall): the
     // reference's dot matrix, and ~28 rows of it down his figure at the game camera
     this.heroCell = new THREE.Vector2(4, 4);
@@ -413,7 +443,7 @@ export class Pipeline {
         // letter TIER comes from the average of its source, so it does not flip between bright and
         // dark letters as scale rims cross its four point samples (0 = off); each letter pixel still
         // takes uWyrmTone.w of its own source pixel, which is what draws the scale edges through it
-        uWyrmTaps: { value: 1 },
+        uWyrmTaps: { value: wyrmTapsValue(this.wyrmTaps) },
         // ---- background props (FLAG.ART_PROP, ADR-100): printed like the wyrm, in its letters and
         // its cell, with their own tone. uPropTone: x brightest letter, y gamma, z value below which
         // a cell prints nothing (0: EVERY cell of an object prints a letter), w own-pixel share.
@@ -1186,13 +1216,22 @@ export class Pipeline {
               float stroke = best < uWyrmGlyph.w ? -1.0 : votes.x == best ? 0.0 : votes.y == best ? 1.0 : votes.z == best ? 2.0 : 3.0;
               vec3 ca = asum / ahits;
               if (uWyrmTaps > 0.5) {
-                // the cell's tone: a 4x4 average of the source over the cell (on top of the 4 taps)
+                // the cell's tone: 4x4 (1, default) or 3x3 (2, ?wyrmTaps=9) average of the source over the cell
+                // (on top of the 4 taps); 0 (?wyrmTaps=4) reuses the 2x2 taps above
                 vec3 s2 = asum;
                 float n2 = ahits;
-                for (int j = 0; j < 16; j++) {
-                  vec2 o2 = (vec2(mod(float(j), 4.0), floor(float(j) / 4.0)) + 0.5) * 0.25;
-                  vec4 sb = texture2D(tScene, (abase + o2 * uArtCell) / uRes);
-                  if (isArt(sb.a) && !isHero(sb.a)) { s2 += sb.rgb; n2 += 1.0; }
+                if (uWyrmTaps < 1.5) {
+                  for (int j = 0; j < 16; j++) {
+                    vec2 o2 = (vec2(mod(float(j), 4.0), floor(float(j) / 4.0)) + 0.5) * 0.25;
+                    vec4 sb = texture2D(tScene, (abase + o2 * uArtCell) / uRes);
+                    if (isArt(sb.a) && !isHero(sb.a)) { s2 += sb.rgb; n2 += 1.0; }
+                  }
+                } else {
+                  for (int j = 0; j < 9; j++) {
+                    vec2 o2 = (vec2(mod(float(j), 3.0), floor(float(j) / 3.0)) + 0.5) / 3.0;
+                    vec4 sb = texture2D(tScene, (abase + o2 * uArtCell) / uRes);
+                    if (isArt(sb.a) && !isHero(sb.a)) { s2 += sb.rgb; n2 += 1.0; }
+                  }
                 }
                 ca = s2 / n2;
                 if (!(isArt(sp.a) && !isHero(sp.a))) cp = ca;
@@ -2188,43 +2227,12 @@ export class Pipeline {
     // the wyrm's ASCII art: pixel-font digits in cells ~1/90 of the height (5x8 px at 720p, 6x9 at
     // 1080p, 4x6 on a phone; wyrmGlyphs.js wyrmArtFont), and below it the zoom ladder (?zoomArt):
     // every smaller font, each with its own atlas and a screen-grid cell scaled alike (9 px tall at
-    // least: the grid's canvas letters stop reading below it). Option a builds the first step only.
-    const ladder = this.zoomArt === 'a' ? wyrmArtLadder(H).slice(0, 1) : wyrmArtLadder(H);
-    const key = ladder.map((f) => `${f.font}x${f.s}`).join(',') + `|${cellW}x${cellH}`;
-    const ladderChanged = key !== this._ladderKey;
-    if (ladderChanged) {
-      this.grid = null;
-      this.art = null;
-      this._ladderKey = key;
-      const ch0 = ladder[0].cell[1];
-      const freshTextures = [];
-      this.zoomLadder = ladder.map((f, i) => {
-        const gh = i === 0 ? cellH : Math.max(9, Math.min(cellH, Math.round((cellH * f.cell[1]) / ch0)));
-        const gw = i === 0 ? cellW : Math.max(5, Math.round(gh * 0.6));
-        const gk = `${gw}x${gh}`;
-        let grid = this._gridCache.get(gk);
-        if (!grid) {
-          grid = createGridAtlas(gw, gh);
-          this._gridCache.set(gk, grid);
-          freshTextures.push(grid.texture);
-        }
-        const wk = `${f.font}x${f.s}`;
-        let atlas = this._wyrmAtlasCache.get(wk);
-        if (!atlas) {
-          atlas = createWyrmArtAtlas(f.font, f.s);
-          this._wyrmAtlasCache.set(wk, atlas);
-          freshTextures.push(atlas.texture);
-        }
-        return { key: wk, cell: f.cell, atlas, gridCell: [gw, gh], grid };
-      });
-      this._zoomHs = this.zoomLadder.map((f) => f.cell[1]);
-      this.zoomStep = 0;
-      // upload only newly built atlases: cached DPR/ladder steps avoid synchronous mid-fight uploads
-      for (const tex of freshTextures) this.renderer.initTexture?.(tex);
-      // keep atlas caches bounded if a desktop window is resized across many arbitrary sizes
-      this._pruneAtlasCache(this._gridCache, 24, this.zoomLadder, 'grid');
-      this._pruneAtlasCache(this._wyrmAtlasCache, 24, this.zoomLadder, 'atlas');
-    }
+    // least: the grid's canvas letters stop reading below it). Option a and phones (zoomArtOff) build
+    // the first step only (ADR-adaptive-shadows); atlases stay cached across AUTO resolution steps (ADR-317).
+    const zoomOff = this.zoomArt === 'a' || !!this.camera?.userData?.zoomArtOff;
+    this._zoomOnlyStep0 = zoomOff && this.zoomArt !== 'a';
+    this._lastGridCell = [cellW, cellH];
+    const ladderChanged = this._buildZoomLadder(H, cellW, cellH, zoomOff);
     const fin = this.zoomLadder[this.zoomLadder.length - 1].cell;
     this._minCell = (this._minCell ??= new THREE.Vector2()).set(fin[0], fin[1]);
     this._applyZoomStep(Math.min(this.zoomStep, this.zoomLadder.length - 1), dimChanged || ladderChanged || !this.fire?._W);
@@ -2247,6 +2255,44 @@ export class Pipeline {
     this._heroPx = hs; // (_updateBossLetters gives it back when a boss's letters stop following his size)
   }
 
+  _buildZoomLadder(H, cellW, cellH, step0Only) {
+    const ladder = step0Only ? wyrmArtLadder(H).slice(0, 1) : wyrmArtLadder(H);
+    const key = ladder.map((f) => `${f.font}x${f.s}`).join(',') + `|${cellW}x${cellH}`;
+    if (key === this._ladderKey) return false;
+    this.grid = null;
+    this.art = null;
+    this._ladderKey = key;
+    const ch0 = ladder[0].cell[1];
+    const freshTextures = [];
+    this.zoomLadder = ladder.map((f, i) => {
+      const gh = i === 0 ? cellH : Math.max(9, Math.min(cellH, Math.round((cellH * f.cell[1]) / ch0)));
+      const gw = i === 0 ? cellW : Math.max(5, Math.round(gh * 0.6));
+      const gk = `${gw}x${gh}`;
+      let grid = this._gridCache.get(gk);
+      if (!grid) {
+        grid = createGridAtlas(gw, gh);
+        this._gridCache.set(gk, grid);
+        freshTextures.push(grid.texture);
+      }
+      const wk = `${f.font}x${f.s}`;
+      let atlas = this._wyrmAtlasCache.get(wk);
+      if (!atlas) {
+        atlas = createWyrmArtAtlas(f.font, f.s);
+        this._wyrmAtlasCache.set(wk, atlas);
+        freshTextures.push(atlas.texture);
+      }
+      return { key: wk, cell: f.cell, atlas, gridCell: [gw, gh], grid };
+    });
+    this._zoomHs = this.zoomLadder.map((f) => f.cell[1]);
+    this.zoomStep = 0;
+    // upload only newly built atlases: cached DPR/ladder steps avoid synchronous mid-fight uploads
+    for (const tex of freshTextures) this.renderer.initTexture?.(tex);
+    // keep atlas caches bounded if a desktop window is resized across many arbitrary sizes
+    this._pruneAtlasCache(this._gridCache, 24, this.zoomLadder, 'grid');
+    this._pruneAtlasCache(this._wyrmAtlasCache, 24, this.zoomLadder, 'atlas');
+    return true;
+  }
+
   _pruneAtlasCache(cache, max, ladder, field) {
     if (cache.size <= max) return;
     const live = new Set(ladder.map((f) => f[field]));
@@ -2256,6 +2302,14 @@ export class Pipeline {
       v.texture?.dispose?.();
       cache.delete(k);
     }
+  }
+
+  /** Switch the wyrm's extra ASCII source taps live: '16' (4x4, default) | '9' (3x3) | '4' (2x2 reuse) (?wyrmTaps=, ADR-adaptive-shadows). */
+  setWyrmTaps(mode) {
+    const m = mode === '4' || mode === '9' ? mode : '16';
+    this.wyrmTaps = m;
+    this.asciiMat.uniforms.uWyrmTaps.value = wyrmTapsValue(m);
+    return m;
   }
 
   /** Resize the moon shadow map to `size` × `size` texels (quality presets; main.js applyQuality). */
@@ -2369,6 +2423,14 @@ export class Pipeline {
    * step 0.
    */
   updateZoomArt() {
+    if (this._zoomOnlyStep0 && !this.camera?.userData?.zoomArtOff && this.zoomArt !== 'a' && this._lastGridCell) {
+      this._zoomOnlyStep0 = false;
+      if (this._buildZoomLadder(this.height, this._lastGridCell[0], this._lastGridCell[1], false)) {
+        const fin = this.zoomLadder[this.zoomLadder.length - 1].cell;
+        this._minCell = (this._minCell ??= new THREE.Vector2()).set(fin[0], fin[1]);
+        this._applyZoomStep(0, true);
+      }
+    }
     if (this._zoomHs.length < 2) return;
     const Z = CONFIG.camera.zoomArt ?? {}, ud = this.camera?.userData;
     const p = this.zoomArt === 'a' || ud?.zoomArtOff ? 0 : Z.strength?.[this.zoomArt] ?? 0;

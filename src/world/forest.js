@@ -776,6 +776,18 @@ export const FOREST_LANDMARKS = {
   tree: { x: -29.5, z: -5.5, yaw: 1.2, s: 1 },
 };
 
+/** `?shadowCull=1`: exclude outer beyond-ridge thicket (deepForest), low undergrowth (brush), flat flagstones
+ *  and low rubble from Cinderwood's moon shadow pass (default false; ADR-adaptive-shadows). */
+export function shadowCullFromSearch(search = globalThis.location?.search ?? '') {
+  try {
+    const q = new URLSearchParams(search ?? '');
+    const v = (q.get('shadowCull') ?? q.get('shadowcull'))?.toLowerCase() ?? null;
+    return v !== null && v !== '0' && v !== 'off' && v !== 'false' && v !== 'no';
+  } catch {
+    return false;
+  }
+}
+
 export function createForest(U, colliders) {
   const rng = mulberry32(CONFIG.seed);
   const W = CONFIG.world;
@@ -1133,6 +1145,21 @@ export function createForest(U, colliders) {
   group.add(rockMesh, rubbleMesh, brushMesh, deepMesh);
   breakables.push(...grown);
   markCaster(group);
+  let lastQ = 1;
+  let shadowCull = shadowCullFromSearch();
+  const syncCasters = () => {
+    const phone = lastQ < GROWTH.phoneDeep;
+    deepMesh.visible = !phone;
+    const set = (m, cast) => (cast ? m.layers.enable(LAYER_CASTER) : m.layers.disable(LAYER_CASTER));
+    // (?shadowCull=1, ADR-adaptive-shadows): outer thicket beyond the ridge (deepForest, 107k tris), low undergrowth (brush,
+    // 29k tris), flat flagstones/shards and low ridge rubble cast no visible shadow inside the arena
+    set(deepMesh, !shadowCull);
+    set(brushMesh, !phone && !shadowCull);
+    set(slabMesh, !shadowCull);
+    set(shardMesh, !shadowCull);
+    set(rubbleMesh, !shadowCull);
+  };
+  if (shadowCull) syncCasters();
 
   return {
     group, treeSpots, bare, slabs, nest, bonfire: { x: bf.x, z: bf.z },
@@ -1143,11 +1170,16 @@ export function createForest(U, colliders) {
     edge: { base: W.playerBound ?? 31, walk: { at: (a) => ridgeAt(a) + RIDGE.inset } },
     // the phone's share (destructibles.setQuality): the thicket beyond the ridge is not drawn
     setQuality: (k) => {
-      const phone = k < GROWTH.phoneDeep;
-      deepMesh.visible = !phone;
-      // (... and the undergrowth casts no shadow: low leaves, a pass of the moon's map saved)
-      if (phone) brushMesh.layers.disable(LAYER_CASTER);
-      else brushMesh.layers.enable(LAYER_CASTER);
+      lastQ = k;
+      syncCasters();
+    },
+    setShadowCull: (on) => {
+      shadowCull = !!on;
+      syncCasters();
+      return shadowCull;
+    },
+    get shadowCull() {
+      return shadowCull;
     },
   };
 }
