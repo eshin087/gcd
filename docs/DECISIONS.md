@@ -9122,6 +9122,16 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
   body about 80 px tall at 720p, not as a new colour; Absolution's shotgun forms while the hand is drawn back at the
   hip (its existing windup pose), so the gather is seen best from his right. Two cyan tells were never in play: the
   metal is grey with a cool cast, the cores amber, the visor's cyan cosmetic.
+- **Second pass, after the owner's review (2026-11-29: "its cyborg color needs to be more chrome, metal, and easier
+  to tell ... its robot skin. right now its not that different"; "the revelation attack the boss arms look all
+  weird"):** the cause was not the shader: a boss printed the hero's way reads parts 12 - 16 from the PLAYER's
+  tables (pipeline.js `selfTab`), the hero's dim plates with lavender dotted rims, so every metal looked like the
+  hero's legs. With `?fsMetal` on his frame prints on parts 10 (plates, joints) and 8 (weapons), unused on his
+  level, whose tables he writes: fill gain 1.75 (2.3 bloomed into a white halo), letters lit to the edges, dim inner
+  lines, a white silhouette; no pale hem (`uArtOwn` 0.5). Two more options: `b` a mirror of hard black / near-white
+  bands (`uArtChromeB`), `c` (the default proposal) the same in cool steel kept under the letter pass's saturation
+  threshold (not a tell's blue). Revelation's core-cannon pose: the hands 0.4 m out at shoulder height with the
+  elbows' poles up folded both arms into a W over his shoulders; now nearly straight, out and a little down.
 - **Alternatives turned down:** a reflection by world height (horizon bands): from the high game camera every
   vertical surface reflects the floor, one flat tone; brighter metal: the letter ramp saturates; a damage-only reveal
   with no location: a cut would no longer show where it landed; forms on the arm joint for the cannon: it would swing

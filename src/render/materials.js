@@ -185,6 +185,9 @@ function surfaceFeatures(o, cell) {
     uniforms.uArtSpec = { value: new THREE.Vector2(h.spec ?? 0, h.specPow ?? 20) };
     // polished chrome (0 off: every material but the False Saint's frame; ADR-304): [k, brightness, tilt, width]
     uniforms.uArtChrome = { value: new THREE.Vector4(0, 1, 0.3, 0.1) };
+    // the chrome's mirror bands [count, hardness, tint share, -] and its tint (0 / unused off the False Saint)
+    uniforms.uArtChromeB = { value: new THREE.Vector4(0, 0.25, 0, 0) };
+    uniforms.uArtChromeTint = { value: new THREE.Color(0.93, 0.97, 1.05) };
     uniforms.uArtRim = { value: h.rim ?? 1 };
     uniforms.uArtGlowK = { value: h.glow ?? 0 };
     uniforms.uArtSub = { value: h.sub ?? 0 }; // shade of a fold field's shadow side (model.js foldLines)
@@ -596,6 +599,8 @@ export function createSurfaceGlyphMaterial(U, o = {}) {
       uniform vec3 uArtFill;
       uniform vec2 uArtSpec;
       uniform vec4 uArtChrome;
+      uniform vec4 uArtChromeB;
+      uniform vec3 uArtChromeTint;
       uniform float uArtRim;
       uniform float uArtGlowK;
       uniform float uArtSub;
@@ -1087,7 +1092,15 @@ export function createSurfaceGlyphMaterial(U, o = {}) {
           b = max(b, mix(b, 1.2, hiKey));
           b = max(b, mix(b, 0.75, hiTop));
           b = max(b, mix(b, 0.45, edgeC));
-          vec3 chromeC = vec3(0.93, 0.97, 1.05) * b * uArtChrome.y;
+          // the mirror (uArtChromeB.x > 0: ?fsMetal=b or c): the reflection as hard alternating bands, black to
+          // near-white with almost no grey between (x bands across the matcap, y how hard), over the streak
+          if (uArtChromeB.x > 0.0) {
+            float wv = sin((e + 0.35 * cyv) * 3.14159 * uArtChromeB.x + 0.6);
+            float m = smoothstep(-uArtChromeB.y, uArtChromeB.y, wv);
+            b = max(mix(0.045, 1.05, m), mix(0.0, 1.3, hiKey));
+            b = max(b, mix(b, 0.9, hiTop));
+          }
+          vec3 chromeC = mix(vec3(0.93, 0.97, 1.05), uArtChromeTint, uArtChromeB.z) * b * uArtChrome.y;
           // (a share of the scene's light, so the furnace warms it as it warms the cloth)
           chromeC *= 0.85 + 0.25 * min(L, 1.0);
           fillC = mix(fillC, chromeC, uArtChrome.x);

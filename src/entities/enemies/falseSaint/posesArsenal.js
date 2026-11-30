@@ -145,10 +145,12 @@ const arBurstTwin = {
   rH: [0.16, 0.04, 0.52], rP: [-0.9, -0.3, -0.2], lH: [-0.16, 0.04, 0.52], lP: [0.9, -0.3, -0.2],
 };
 /** The core cannon: the arms flung wide and back, the chest thrown forward at the hero (the core slit is
- *  the gun), the rear leg straight against it. */
+ *  the gun), the rear leg straight against it. (ADR-304: the arms nearly straight, out and a little down, the
+ *  elbows' poles down and back: with the hands 0.4 m out at shoulder height and the poles up, both elbows folded
+ *  up over the shoulders, a W the owner saw as "all weird".) */
 const arBurstCore = {
   ...arBurstDraw, bY: -0.3, bZ: 0.04, pitch: -0.1, spX: -0.14, hdX: 0.14,
-  rH: [-0.4, -0.06, -0.12], rP: [-0.9, 0.2, -0.3], lH: [0.4, -0.06, -0.12], lP: [0.9, 0.2, -0.3],
+  rH: [-0.48, -0.16, -0.1], rP: [-0.4, -0.85, -0.3], lH: [0.48, -0.16, -0.1], lP: [0.4, -0.85, -0.3],
   rF: [-0.36, ANK, -0.5], lF: [0.34, ANK, 0.38], rK: [-0.3, -0.2, 0.95], lK: [0.6, 0, 0.8],
 };
 

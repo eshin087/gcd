@@ -149,7 +149,7 @@ export const LOOK_SWITCHES = Object.freeze([
   ['fsLook', ['a', 'b'], 'a', 'a', true, ['foundry'], 'the False Saint\'s third milestone: a both legs plated (the second sheet\'s 03), b the right leg plated, the left trouser whole until phase 4 (the first sheet\'s 03) (a reload)', 'awaiting'],
   ['fsLetters', ['0', 'a'], 'a', 'a', false, ['foundry'], 'his letters: a they follow his size on screen as the hero\'s do, 0 the bosses\' fixed fine cell (live)', 'awaiting'],
   ['fsMark', ['disc', 'ring'], 'disc', 'disc', false, ['foundry'], 'the marks of his missiles and shells on the floor: disc a dim red disc under the ring that fills as it comes, ring a ring of red blobs and a ring closing in (live)', 'awaiting'],
-  ['fsMetal', ['0', 'a'], 'a', 'a', true, ['foundry'], 'his frame: a polished chrome (dark reflection bands, cool silver, a narrow bright streak), 0 the matte titanium he shipped with (a reload)', 'awaiting'],
+  ['fsMetal', ['0', 'a', 'b', 'c'], 'c', 'c', true, ['foundry'], 'his frame: c a mirror of hard black and near-white bands in cool steel, b the same in neutral silver, a one dark band and a streak, 0 the matte titanium he shipped with (a reload)', 'awaiting'],
   ['fsReveal', ['0', 'a'], 'a', 'a', false, ['foundry'], 'how his disguise goes: a driven by damage in the reference\'s order (cheek and forearm first) with the pieces falling at a change, 0 a cut chips where it lands (live)', 'awaiting'],
   ['fsForms', ['0', 'a'], 'a', 'a', false, ['foundry'], 'his weapons: a the forms (the shotgun hand, the gun arm, the shoulder launcher; the palm and heavy forms), 0 the small weapons he shipped with (live; Kyrie\'s pose on a reload)', 'awaiting'],
 

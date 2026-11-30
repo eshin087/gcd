@@ -296,6 +296,11 @@ export const FS_ART = Object.freeze({
   /** the frame's polished chrome (`?fsMetal=a`; chrome-reveal-v01's "polished metal"; materials.js uArtChrome):
    *  [k, brightness, the bands' tilt, the highlights' width]. The plates and the joints full chrome; the weapons'
    *  metal a darker gunmetal chrome; the smoked ceramic only half (it stays the darker plate between) */
+  /** the mirror (`?fsMetal=b|c`): bands across the matcap, their hardness, c's cool steel tint (kept under the
+   *  letter pass's saturation threshold, 0.25: a grey with a cast, never a tell's blue) */
+  mirror: Object.freeze({ bands: 2.6, hard: 0.18, tint: Object.freeze([0.82, 0.9, 1.06]) }),
+  /** the parts his chrome prints on (with `?fsMetal` on): the plates and joints 10, the weapons' metal 8 */
+  chromePart: Object.freeze({ armor: 10, spike: 10, bevel: 10, trim: 8 }),
   chrome: Object.freeze({
     armor: [1, 1.2, 0.3, 0.12], bevel: [1, 1.38, 0.45, 0.14], trim: [1, 0.9, 0.3, 0.11], spike: [1, 0.75, 0.3, 0.1],
   }),
@@ -312,6 +317,12 @@ export const FS_ART = Object.freeze({
     9: { ink: [0.95, 0.93, 0.88, 0.9], rim: [0.95, 0.93, 0.88, 0.9], fill: [1.2, 0, 0.6, 1.0] },
     11: { ink: [0.3, 0.3, 0.33, 0.7], rim: [0.46, 0.47, 0.52, 0.8], fill: [1.0, 8, 0.3, 0.8] },
     18: { ink: [1.2, 1.1, 0.9, 1.3], rim: [1.2, 1.1, 0.9, 1.3], fill: [1, 2, 1, 1.3] },
+    // the chrome (ADR-304, `?fsMetal` on: chromePart): a high fill gain, so the reflection's bright cells print
+    // near white and its dark bands stay dark (the metal's contrast IS the look); dim inner lines, letters lit up
+    // to the edges (style 4: open), a crisp white silhouette
+    // (2.3 / 2.1 bloomed: a white halo round him at the game camera, read as a glow, not metal)
+    10: { ink: [0.85, 0.9, 1.0, 0.3], rim: [1.0, 1.0, 1.0, 0.95], fill: [1.75, 4, 0.15, 1.5] },
+    8: { ink: [0.85, 0.88, 0.95, 0.45], rim: [1.0, 1.0, 1.0, 0.9], fill: [1.4, 4, 0.2, 1.25] },
     19: { ink: [0.55, 0.95, 1.1, 1.0], rim: [0.55, 0.95, 1.1, 1.0], fill: [1, 2, 1, 1.1] },
   }),
 });

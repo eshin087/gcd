@@ -22,13 +22,14 @@ import { setFormsSwitch, formsOn, formsFrame, formPoint, formsReset } from './fo
 // every frame it writes his part inks (a few Vector4 sets: the tables are shared by every boss rig on the
 // page), the sensors' glow, and mirrors the free hand the animator picked. No allocation.
 
-//   ?fsMetal=a|0    his frame in polished chrome (a: dark reflection bands, cool silver, narrow near-white
-//                   highlights; the shader's uArtChrome, ADR-304) or 0 the matte titanium he shipped with (a reload)
+//   ?fsMetal=c|b|a|0  his frame in polished chrome (ADR-304; a reload): c (the default proposal) a mirror of hard
+//                   black and near-white bands in cool steel, b the same in neutral silver, a the first pass (one
+//                   dark band, silver, a narrow streak), 0 the matte titanium he shipped with
 //   ?fsReveal=a|0   the reveal driven by damage in the reference's order (a: shell.js APPROACH, the pieces
 //                   falling at a change) or 0 the shell as it shipped (a cut chips where it lands; live)
 //   ?fsForms=a|0    the weapon forms (a: forms.js, the owner's v04 weapon sheets) or 0 the small weapons he
 //                   shipped with (the iris, the forearm barrel, the petals, the mortar tubes; live)
-export const FS_LOOKS = Object.freeze({ fsLetters: 'a', fsLook: 'a', fsMetal: 'a', fsReveal: 'a', fsForms: 'a' });
+export const FS_LOOKS = Object.freeze({ fsLetters: 'a', fsLook: 'a', fsMetal: 'c', fsReveal: 'a', fsForms: 'a' });
 export const fsLook = (name) => lookOf(name, FS_LOOKS[name] ?? 'a');
 
 /** His letters follow his size on screen by the hero's rule (`?fsLetters=a`; live). */
@@ -75,9 +76,22 @@ export function tintSaint(M) {
   }
   // the frame's polished chrome (ADR-304): [k, brightness, tilt, highlight width] per material
   if (fsChromeOn()) {
+    const opt = fsLook('fsMetal'), mirror = opt === 'b' || opt === 'c';
     for (const k in A.chrome) {
-      const u = M[k]?.uniforms?.uArtChrome;
-      if (u) u.value.set(...A.chrome[k]);
+      const U = M[k]?.uniforms;
+      if (U?.uArtChrome) U.uArtChrome.value.set(...A.chrome[k]);
+      // (b: the mirror's hard bands; c: the same in cool steel)
+      if (U?.uArtChromeB && mirror) U.uArtChromeB.value.set(A.mirror.bands, A.mirror.hard, opt === 'c' ? 1 : 0, 0);
+      if (U?.uArtChromeTint) U.uArtChromeTint.value.setRGB(...A.mirror.tint);
+      // (his metal on parts of its own: a boss printed the hero's way reads parts 12 - 16 from the PLAYER's
+      // tables (pipeline.js selfTab), the hero's dim plates with lavender dotted rims, which flattened any
+      // chrome; parts 10 / 8 are unused on his level, and their tables are his (FS_ART.ink, writeInk). No pale
+      // hem below the knee: uArtOwn 0.5)
+      const part = A.chromePart[k];
+      if (U?.uArtPart && part !== undefined) {
+        U.uArtPart.value = part * 2;
+        if (U.uArtOwn) U.uArtOwn.value = 0.5;
+      }
     }
   }
 }
