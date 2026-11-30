@@ -44,10 +44,13 @@ export const setLightChain = (defs) => {
   CHAIN = defs;
 };
 const inChain = (def) => !!def && !!CHAIN && CHAIN.includes(def);
-const urlPick = (key, table) => {
+// (`def`: what the game wears when the URL names nothing. The headless suites (no `location`) keep '0', today's
+// footwork, as they keep production's chain: the owner's pick is a look of the game, the sims' fights do not move.)
+const urlPick = (key, table, def = '0') => {
   try {
-    const q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get(key);
-    return q != null && Object.hasOwn(table, q) ? q : '0';
+    if (typeof location === 'undefined') return '0';
+    const q = new URLSearchParams(location.search).get(key);
+    return q != null && Object.hasOwn(table, q) ? q : def;
   } catch {
     return '0';
   }
@@ -55,7 +58,9 @@ const urlPick = (key, table) => {
 export const ATK_FEET = Object.freeze({ 0: [], a: [2, 3, 4, 5], b: [2, 4, 5] });
 export const ATK_LEVEL = Object.freeze({ 0: 1, a: 0.6, b: 0.35 });
 export const ATK_LEVEL_AT = -0.2;
-let feet = urlPick('atkFeet', ATK_FEET), level = urlPick('atkLevel', ATK_LEVEL);
+// (the owner, 2026-11-29, of three filmed options: "go with option 2": the front foot changes once, at hit 3, and the
+// hips keep 0.6 of their rise and fall. `?atkFeet=0&atkLevel=0` the footwork before.)
+let feet = urlPick('atkFeet', ATK_FEET, 'b'), level = urlPick('atkLevel', ATK_LEVEL, 'a');
 export const atkFeetMode = () => feet;
 export const atkLevelMode = () => level;
 export function setAtkFeet(m) {
