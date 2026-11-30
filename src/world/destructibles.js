@@ -1000,6 +1000,8 @@ export class Destructibles {
     this._carryHit = { x: 0, z: 0, piece: null };
     /** counts since the reset (the tests' wall report): wind fronts, trees they reached; carries, reached, lit */
     this.stat = { wind: 0, windTrees: 0, carry: 0, reached: 0, lit: 0 };
+    /** Incremented whenever any piece changes state/absence (groundFx.js skips per-frame scans while unchanged). */
+    this.stateVersion = 0;
     /** the edge of the open ground (edge.js, ADR-125): null on a set without one */
     this.edge = null;
     /** scenes (ADR-157; a set with `scenes`): the first scene (what the reset shows) and the one shown
@@ -2340,6 +2342,7 @@ export class Destructibles {
     }
     if ((b.topples || force) && kind !== BLOW.FIRE) {
       b.state = FALLING;
+      this.stateVersion++;
       b.t = 0;
       b.T = b.fallT > 0 ? b.fallT : clamp(BREAK.topple.time * Math.sqrt(b.h / 5), 0.55, 1.5);
       if (b.cutY > 0) b.T = clamp(BREAK.slice.fall * Math.sqrt(b.h - b.cutY), 0.45, 1.4);
@@ -2361,6 +2364,7 @@ export class Destructibles {
     } else {
       this._crumble(b, dx, dz, false);
       b.state = BROKEN;
+      this.stateVersion++;
       const loud = this._loud(b);
       // (a floor slab: a few marks of its own, and the blow that broke it shakes the camera, not each slab)
       this.world.scars?.rubble(b.x, b.z, b.floor ? b.r : b.r * 1.8 + 0.4, b.M, b.floor ? 2 + Math.round(2 * this.q) : 6 + Math.round(b.weight * 6 * this.q), b.digits ? DIGITS : '.,:o');
@@ -2579,6 +2583,7 @@ export class Destructibles {
       // the ground it burned on lies black (from above a burnt stretch of the wall reads as one)
       this.world.scorch?.burnCircle?.(b.x, b.z, b.r + BREAK.burn.char, 0.75, 0.25);
       b.state = BROKEN;
+      this.stateVersion++;
       b.hp = 0;
       if (b.wrecks && b.mat === 'wood' && b.h >= 1.5) {
         // (the way it goes: the last blow's, if one leaned it, else any; a stream of its own, BREAK.fell)
@@ -2705,6 +2710,7 @@ export class Destructibles {
       if (!b.node.parent) this.pieces.add(b.node);
     }
     b.state = HELD;
+    this.stateVersion++;
     b.shake = 0;
     b.lean = b.leanTo = 0;
     b.px = b.x;
@@ -2746,6 +2752,7 @@ export class Destructibles {
     const T = clamp(o.time ?? 0.45 + dist / 26, 0.25, 3);
     const g = BREAK.thrown.gravity;
     b.state = FLYING;
+    this.stateVersion++;
     b.t = 0;
     b.T = T;
     b.tx = tx;
@@ -2807,6 +2814,7 @@ export class Destructibles {
     this._place(b);
     this._crumble(b, b.dx, b.dz, false);
     b.state = GONE;
+    this.stateVersion++;
     this.world.scars?.ground(x, z, 0.7 + 0.5 * b.weight, b.dx, b.dz);
     this.world.scars?.rubble(x, z, b.blastR, b.M, 8 + Math.round(b.weight * 6 * this.q), b.digits ? DIGITS : '.,:o');
     // what is left of it lies where it came down
@@ -2952,6 +2960,7 @@ export class Destructibles {
     // a tree's crown comes apart where it lands; its trunk stays lying there (wreckage.js). Stone breaks up
     this._crumble(b, dx, dz, true, false, wood);
     b.state = BROKEN;
+    this.stateVersion++;
     const W = BREAK.wreck;
     if (wood) {
       this._logs(b, dx, dz, len * W.trunk[b.leafy > 0 ? 0 : 1], b.r * W.thick, b.carry, false);
@@ -3323,6 +3332,7 @@ export class Destructibles {
     if (b.stubCollider) C?.remove?.(b.stubCollider);
     for (const c of b.colliders) C?.restore?.(c);
     b.state = INTACT;
+    this.stateVersion++;
     b.hp = b.hpMax;
     b.burnt = false;
     b.carry = 0;
@@ -3392,6 +3402,7 @@ export class Destructibles {
       b.held = null;
     }
     b.state = GONE;
+    this.stateVersion++;
     b.hp = 0;
     b.shake = 0;
     b.burn = 0;
@@ -3429,6 +3440,7 @@ export class Destructibles {
     this.bitten = 0;
     this.wreck?.reset();
     this.edge?.refresh();
+    this.stateVersion++;
     flushRanges();
   }
 }

@@ -80,6 +80,8 @@ export class FireField {
     geo.setAttribute('uv', base.attributes.uv);
     this.iPos = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3).setUsage(THREE.DynamicDrawUsage);
     this.iData = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3).setUsage(THREE.DynamicDrawUsage);
+    this._rPos = { start: 0, count: 0 };
+    this._rData = { start: 0, count: 0 };
     geo.setAttribute('iPos', this.iPos);
     geo.setAttribute('iData', this.iData);
     geo.instanceCount = 0;
@@ -146,6 +148,12 @@ export class FireField {
     });
     this.blobs = new THREE.Mesh(geo, this.blobMat);
     this.blobs.frustumCulled = false;
+    // keep visible until rendered once so WebGL2 compiles blobMat on first draw (ADR-317)
+    this._drawn = false;
+    this.blobs.onAfterRender = () => {
+      this._drawn = true;
+      delete this.blobs.onAfterRender;
+    };
     this.blobScene = new THREE.Scene();
     this.blobScene.add(this.blobs);
 
@@ -424,6 +432,7 @@ export class FireField {
   clear() {
     this.count = 0;
     this.geometry.instanceCount = 0;
+    if (this._drawn) this.blobs.visible = false;
     for (let i = 0; i < TINTS; i++) {
       this._tintT[i] = 0;
       this._tintC[i].w = 0;
@@ -511,18 +520,35 @@ export class FireField {
       w++;
     }
     this.count = w;
-    const P = this.iPos.array, D = this.iData.array;
-    for (let i = 0; i < w; i++) {
-      const k = i * FIELDS;
-      const t = d[k + 6] / d[k + 7];
-      P[i * 3] = d[k]; P[i * 3 + 1] = d[k + 1]; P[i * 3 + 2] = d[k + 2];
-      D[i * 3] = d[k + 8] + (d[k + 9] - d[k + 8]) * t;
-      // the last sixth of its life a blob fades out, so nothing pops
-      D[i * 3 + 1] = (d[k + 10] + (d[k + 11] - d[k + 10]) * t) * Math.min(1, (1 - t) * 6);
-      D[i * 3 + 2] = d[k + 12];
-    }
     this.geometry.instanceCount = w;
-    this.iPos.needsUpdate = this.iData.needsUpdate = true;
+    this.blobs.visible = w > 0 || !this._drawn;
+    if (w > 0) {
+      const P = this.iPos.array, D = this.iData.array;
+      for (let i = 0; i < w; i++) {
+        const k = i * FIELDS;
+        const t = d[k + 6] / d[k + 7];
+        P[i * 3] = d[k]; P[i * 3 + 1] = d[k + 1]; P[i * 3 + 2] = d[k + 2];
+        D[i * 3] = d[k + 8] + (d[k + 9] - d[k + 8]) * t;
+        // the last sixth of its life a blob fades out, so nothing pops
+        D[i * 3 + 1] = (d[k + 10] + (d[k + 11] - d[k + 10]) * t) * Math.min(1, (1 - t) * 6);
+        D[i * 3 + 2] = d[k + 12];
+      }
+      const n3 = w * 3;
+      this._rPos.count = n3;
+      const rP = this.iPos.updateRanges;
+      if (rP.length !== 1 || rP[0] !== this._rPos) {
+        rP.length = 0;
+        rP.push(this._rPos);
+      }
+      this.iPos.needsUpdate = true;
+      this._rData.count = n3;
+      const rD = this.iData.updateRanges;
+      if (rD.length !== 1 || rD[0] !== this._rData) {
+        rD.length = 0;
+        rD.push(this._rData);
+      }
+      this.iData.needsUpdate = true;
+    }
   }
 
   /** Pipeline, after the scene pass: blobs -> heat buffer -> flame texture. Cheap when nothing burns. */
@@ -554,7 +580,7 @@ export class FireField {
       renderer.setRenderTarget(this.heatRT);
       renderer.setClearColor(0x000000, 0);
       renderer.clear();
-      renderer.render(this.blobScene, camera);
+      if (live) renderer.render(this.blobScene, camera);
       renderer.setClearColor(this._clear, a);
       renderer.autoClear = ac;
       fs.render(renderer, this.flameMat, this.flameRT);

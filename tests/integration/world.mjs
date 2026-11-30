@@ -24,16 +24,23 @@ const { createSharedUniforms } = await imp('src/render/shaderLib.js');
 const { LightPool } = await imp('src/render/lights.js');
 const { GlyphParticles } = await imp('src/render/particles.js');
 const { FireField } = await imp('src/render/fireField.js');
+const { ShedDigits } = await imp('src/render/shedDigits.js');
+const { Pipeline } = await imp('src/render/pipeline.js');
 const { rigidBones } = await imp('src/render/rigidBatch.js');
 const { Colliders } = await imp('src/world/colliders.js');
 const { Scorch } = await imp('src/world/scorch.js');
 const { GroundFire } = await imp('src/world/fire.js');
+const { GroundFx } = await imp('src/world/groundFx.js');
 const { Scars, reseedMarks } = await imp('src/world/scars.js');
 const { Destructibles, STATE, reseedBreaks } = await imp('src/world/destructibles.js');
 const { BREAK, BLOW, FIRE, SCAR } = await imp('src/world/breakTuning.js');
 const { createForest } = await imp('src/world/forest.js');
 const { RIDGE, ridgeAt } = await imp('src/world/forestTuning.js');
-const { mowSwing, meadowHeight, createGrass } = await imp('src/world/grass.js');
+const { mowSwing, meadowHeight, createGrass, createLazyGrass, lazyGrassOn } = await imp('src/world/grass.js');
+const { World } = await imp('src/world/world.js');
+const { Player } = await imp('src/entities/player/player.js');
+const { runFrame } = await imp('src/core/timestep.js');
+const { flashClass } = await imp('src/ui/dom.js');
 const { GRASS } = await imp('src/world/grassTuning.js');
 const { ELDER_COLLIDERS } = await imp('src/world/landmarks.js');
 const ELDER_N = ELDER_COLLIDERS.length;
@@ -2759,6 +2766,344 @@ function topsOld() {
       setLook('mowLook', null);
     }
 }
+
+// Track 2 (ADR-317): CPU, memory and spike invariants — spatial collider bitwise equivalence,
+// partial instance buffer uploads + compile-guarded empty-draw skipping, opt-in ?lazyGrass=1,
+// rigidBones dirty guard, GroundFx stateVersion skip, flashClass without synchronous reflow,
+// Pipeline atlas cache + lazy seenRT sizing, and visualStep catch-up semantics.
+S.cpuopt = () => {
+  // 1. Spatial Colliders: bitwise identical resolve() & contains() vs brute-force linear scan
+  {
+    const rng = mulberry32(305);
+    const col = new Colliders();
+    const removed = [];
+    for (let i = 0; i < 400; i++) {
+      const c = col.add((rng() - 0.5) * 90, (rng() - 0.5) * 90, 0.25 + rng() * 2.2, i % 3 === 0 ? 'tree' : 'stone');
+      if (i % 4 === 0) c.soft = true;
+      if (i % 19 === 0) removed.push(c);
+    }
+    // Dense overlapping cluster to exercise multi-circle push ordering and pad overflow
+    for (let i = 0; i < 18; i++) col.add(2 + (rng() - 0.5) * 1.6, -3 + (rng() - 0.5) * 1.6, 0.9 + rng() * 0.8, 'stone');
+    for (const c of removed) col.remove(c);
+    for (let i = 0; i < removed.length; i += 2) col.restore(removed[i]);
+
+    const linearResolve = (pos, radius, bound, soft) => {
+      let hit = false;
+      const C = col.circles;
+      for (let iter = 0; iter < 2; iter++) {
+        for (let i = 0; i < C.length; i++) {
+          const c = C[i];
+          if (soft && c.soft) continue;
+          const dx = pos.x - c.x, dz = pos.z - c.z;
+          const min = radius + c.r;
+          const d2 = dx * dx + dz * dz;
+          if (d2 < min * min) {
+            const d = Math.sqrt(d2) || 1e-4;
+            const push = min - d;
+            pos.x += (dx / d) * push;
+            pos.z += (dz / d) * push;
+            hit = true;
+          }
+        }
+      }
+      if (bound !== Infinity) {
+        const d = Math.hypot(pos.x, pos.z);
+        const max = bound - radius;
+        if (d > max) {
+          pos.x *= max / d;
+          pos.z *= max / d;
+          hit = true;
+        }
+      }
+      return hit;
+    };
+    const linearContains = (x, z, scale) => {
+      for (const c of col.circles) {
+        const dx = x - c.x, dz = z - c.z, r = c.r * scale;
+        if (dx * dx + dz * dz < r * r) return true;
+      }
+      return false;
+    };
+
+    let diffs = 0, hits = 0, containsDiffs = 0;
+    for (let q = 0; q < 240; q++) {
+      const inCluster = q < 60;
+      const x = inCluster ? 2 + (rng() - 0.5) * 3 : (rng() - 0.5) * 100;
+      const z = inCluster ? -3 + (rng() - 0.5) * 3 : (rng() - 0.5) * 100;
+      const rad = q % 5 === 0 ? 3.2 : 0.65;
+      const bound = q % 3 === 0 ? 45 : Infinity;
+      const soft = q % 2 === 0;
+      const a = { x, z }, b = { x, z };
+      const ha = col.resolve(a, rad, bound, soft);
+      const hb = linearResolve(b, rad, bound, soft);
+      if (ha) hits++;
+      if (ha !== hb || a.x !== b.x || a.z !== b.z) diffs++;
+      for (const sc of [0.9, 1.0, 1.4]) {
+        if (col.contains(x, z, sc) !== linearContains(x, z, sc)) containsDiffs++;
+      }
+    }
+    assert(diffs === 0 && hits > 40 && containsDiffs === 0, `Colliders spatial grid matches linear scan bitwise (${hits} pushes, ${diffs} resolve diffs, ${containsDiffs} contains diffs)`);
+  }
+
+  // 2. Partial updateRanges + compile-guarded empty-draw skipping in GlyphParticles, FireField, ShedDigits, MowFx
+  {
+    const U = createSharedUniforms();
+    const gp = new GlyphParticles(U, { max: 64 });
+    const ff = new FireField(U, { max: 64 });
+    const sd = new ShedDigits({ U }, { max: 64 });
+    assert(gp.mesh.visible && ff.blobs.visible && sd.mesh.visible, 'particle/fire/shed meshes start visible so precompile() compiles shaders');
+    gp.update(1 / 60, 0);
+    ff.update(1 / 60);
+    sd.update(1 / 60);
+    assert(gp.mesh.visible && ff.blobs.visible && sd.mesh.visible, 'empty particle/fire/shed meshes stay visible until first render compiles shaders');
+    gp.mesh.onAfterRender();
+    ff.blobs.onAfterRender();
+    sd.mesh.onAfterRender();
+    gp.update(1 / 60, 0);
+    ff.update(1 / 60);
+    sd.update(1 / 60);
+    assert(!gp.mesh.visible && !ff.blobs.visible && !sd.mesh.visible, 'empty particle/fire/shed meshes hide after first render to skip empty draws');
+    gp.spawn({ x: 1, y: 1, z: 1, life: 1, size: 0.2, glyph: 1 });
+    gp.spawn({ x: 2, y: 1, z: 1, life: 1, size: 0.2, glyph: 2 });
+    gp.update(1 / 60, 0.016);
+    const gpRef = gp.iPos.updateRanges[0];
+    gp.update(1 / 60, 0.033);
+    assert(gp.mesh.visible && gp.iPos.updateRanges.length === 1 && gp.iPos.updateRanges[0] === gpRef && gpRef.start === 0 && gpRef.count === 6 && gp.iColor.updateRanges[0].count === 8, 'GlyphParticles uploads only live range [0, n*itemSize] with a reused record');
+    ff.spawn({ x: 0, y: 0.5, z: 0, life: 1, r0: 0.5, r1: 0.8 });
+    ff.update(1 / 60);
+    const ffRef = ff.iPos.updateRanges[0];
+    ff.update(1 / 60);
+    assert(ff.blobs.visible && ff.iPos.updateRanges.length === 1 && ff.iPos.updateRanges[0] === ffRef && ffRef.count === 3, 'FireField uploads only live blob range with a reused record');
+    sd.burst(0, 1, 0, 1, 0, 3, { ink: [1, 1, 1], rim: [1, 0.8, 0.5], ember: [1, 0.4, 0.1] });
+    sd.update(1 / 60);
+    const sdRef = sd.iPos.updateRanges[0];
+    sd.update(1 / 60);
+    assert(sd.mesh.visible && sd.iPos.updateRanges.length === 1 && sd.iPos.updateRanges[0] === sdRef && sdRef.count === 9 && sd.iData.updateRanges[0].count === 6, 'ShedDigits uploads only live digit range with a reused record');
+    gp.clear();
+    ff.clear();
+    sd.clear();
+    assert(!gp.mesh.visible && !ff.blobs.visible && !sd.mesh.visible, 'clear() hides particle/fire/shed meshes after first render');
+
+    // MowFx first-cut shader compile guard: stays on layer 1 until rendered once, then skips empty draws
+    const Wm = build(createForest, () => 1);
+    Wm.world.grass = createLazyGrass(Wm.game.U, { count: 400, extent: 16, density: () => 1, height: () => 0.45 });
+    Wm.world.scorch.update(1 / 60);
+    const tops = Wm.world.scorch.tops;
+    const maskBeforeDraw = tops.mesh.layers.mask;
+    tops.mesh.onAfterRender();
+    Wm.world.scorch.update(1 / 60);
+    const maskAfterDraw = tops.mesh.layers.mask;
+    assert(maskBeforeDraw === 1 && maskAfterDraw === 0, `MowFx stays on layer 1 until first render compiles shader, then hides when empty (${maskBeforeDraw} -> ${maskAfterDraw})`);
+  }
+
+  // 3. rigidBones.sync() skips texture upload when no bone moved
+  {
+    const Wb = build(createForest, () => 1);
+    const rb = rigidBones(Wb.game.U);
+    rb.sync();
+    const v0 = rb.texture.version;
+    rb.sync();
+    const v1 = rb.texture.version;
+    const src = rb.batches[0]?.sources?.[0];
+    src.position.x += 0.5;
+    src.updateMatrix();
+    src.updateMatrixWorld(true);
+    rb.sync();
+    const v2 = rb.texture.version;
+    assert(v1 === v0 && v2 > v1, `rigidBones.sync skips unchanged texture uploads (${v0} == ${v1} < ${v2})`);
+  }
+
+  // 4. ?lazyGrass=1 switch (default off) + createLazyGrass materialize()
+  {
+    const U = createSharedUniforms();
+    const dens = (x, z) => (x * x + z * z < 100 ? 0.8 : 0);
+    const lg = createLazyGrass(U, { count: 400, extent: 16, density: dens, height: () => 0.45 });
+    const sc = new THREE.Scene();
+    sc.add(lg.mesh);
+    lg.setCount(120);
+    assert(lg.lazy === true && lg.blades.n === 0 && lg.mesh.visible === false && lg.densityAt(0, 0) === 0.8 && lg.heightAt(0, 0) === 0.45, 'createLazyGrass allocates 0 blades while keeping densityAt/heightAt/setCount API');
+    lg.materialize(sc);
+    assert(lg.lazy === false && lg.blades.n > 0 && lg.mesh.geometry.instanceCount <= 120, `createLazyGrass.materialize() builds real blades on demand (${lg.blades.n} blades, drawn ${lg.mesh.geometry.instanceCount})`);
+    const offByDefault = lazyGrassOn() === false;
+    const mkWorldGame = () => {
+      const u = createSharedUniforms();
+      const events = new Events();
+      return {
+        THREE, CONFIG, U: u, events, time: 0, dt: 1 / 60, fxDt: 1 / 60, state: 'boss',
+        scene: new THREE.Scene(), lights: new LightPool(u),
+        fx: { alpha: new GlyphParticles(u, { max: 64, additive: false }), add: new GlyphParticles(u, { max: 64, additive: true }), fire: new FireField(u, { max: 64 }) },
+        level: { id: 'cinderwood', buildSet: (uu, col) => ({ group: new THREE.Group(), bonfire: { x: 0, z: 25 }, nest: { x: 0, z: -8 }, treeSpots: [], bare: [], slabs: [], breakables: [], sky: null, grass: null }) },
+      };
+    };
+    const wDef = new World(mkWorldGame());
+    let wOpt;
+    setLook('lazyGrass', '1');
+    try {
+      const onWhenSet = lazyGrassOn() === true;
+      wOpt = new World(mkWorldGame());
+      assert(offByDefault && onWhenSet && !wDef.grass.lazy && wDef.grass.blades.n > 0 && wOpt.grass.lazy === true && wOpt.grass.blades.n === 0, `?lazyGrass=1 is off by default (default blades ${wDef.grass.blades.n}, ?lazyGrass=1 blades ${wOpt.grass.blades.n})`);
+    } finally {
+      setLook('lazyGrass', null);
+    }
+  }
+
+  // 5. flashClass avoids forced synchronous layout reflow and handles double calls in one frame
+  {
+    let reflowReads = 0;
+    const classes = new Set();
+    const node = {
+      classList: {
+        contains: (c) => classes.has(c),
+        add: (c) => classes.add(c),
+        remove: (c) => classes.delete(c),
+      },
+      get offsetWidth() { reflowReads++; return 100; },
+    };
+    const prevRaf = globalThis.requestAnimationFrame;
+    const prevCaf = globalThis.cancelAnimationFrame;
+    const q = [];
+    let cancelled = 0;
+    globalThis.requestAnimationFrame = (fn) => { q.push(fn); return q.length; };
+    globalThis.cancelAnimationFrame = (id) => { if (q[id - 1]) { q[id - 1] = null; cancelled++; } };
+    try {
+      flashClass(node, 'hit');
+      const addedFirst = classes.has('hit');
+      flashClass(node, 'hit');
+      const clearedFirst = !classes.has('hit');
+      // Second call on the same frame must cancel the pending rAF, keep class removed, and reschedule
+      flashClass(node, 'hit');
+      const stayedClearedOnDouble = !classes.has('hit');
+      for (const fn of q) if (fn) fn();
+      const restoredOnRaf = classes.has('hit');
+      assert(reflowReads === 0 && addedFirst && clearedFirst && stayedClearedOnDouble && cancelled === 1 && restoredOnRaf, `flashClass restarts class via rAF with 0 offsetWidth reads and handles double calls in one frame (cancelled ${cancelled})`);
+    } finally {
+      if (prevRaf === undefined) delete globalThis.requestAnimationFrame; else globalThis.requestAnimationFrame = prevRaf;
+      if (prevCaf === undefined) delete globalThis.cancelAnimationFrame; else globalThis.cancelAnimationFrame = prevCaf;
+    }
+  }
+
+  // 6. Pipeline caches glyph atlases across setSize() DPR steps and lazily sizes seenRT
+  {
+    const U = createSharedUniforms();
+    const scene = new THREE.Scene(), fxScene = new THREE.Scene();
+    const cam = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 100);
+    let bufW = 1280, bufH = 720;
+    const renderer = {
+      extensions: { has: () => true },
+      autoClear: true,
+      setSize(w, h) { bufW = w; bufH = h; },
+      setPixelRatio() {},
+      getDrawingBufferSize(v) { return v.set(bufW, bufH); },
+      setRenderTarget() {},
+      setClearColor() {},
+      clear() {},
+      render() {},
+    };
+    const pipe = new Pipeline(renderer, scene, fxScene, cam, U);
+    pipe.setSize(1280, 720, 1);
+    const atlas1 = pipe.asciiMat.uniforms.tArt.value;
+    const grid1 = pipe.asciiMat.uniforms.tGrid.value;
+    const hero1 = pipe.asciiMat.uniforms.tHeroArt.value;
+    const seenBefore = pipe.seenRT.width;
+    pipe.setSize(960, 540, 1);
+    const atlas2 = pipe.asciiMat.uniforms.tArt.value;
+    pipe.setSize(1280, 720, 1);
+    const atlas3 = pipe.asciiMat.uniforms.tArt.value;
+    const grid3 = pipe.asciiMat.uniforms.tGrid.value;
+    const hero3 = pipe.asciiMat.uniforms.tHeroArt.value;
+    // Trigger _renderSeen once to confirm lazy allocation resizes seenRT to full W x H
+    const hero = new THREE.Group();
+    pipe.setSeenThrough(hero);
+    U.uPlayerScreen.value.set(0.5, 0.5, 18, 0);
+    const ran = pipe._renderSeen();
+    assert(atlas1 === atlas3 && grid1 === grid3 && hero1 === hero3 && atlas1 !== atlas2, 'Pipeline reuses cached glyph atlases across setSize() DPR transitions');
+    assert(seenBefore === 1 && ran === true && pipe.seenRT.width === 1280 && pipe.seenRT.height === 720, `Pipeline lazily allocates seenRT on first occlusion (${seenBefore}px -> ${pipe.seenRT.width}x${pipe.seenRT.height})`);
+  }
+
+  // 7. GroundFx skips per-frame _standing scans while destructibles.stateVersion is unchanged
+  {
+    const W = build(createForest, () => 1);
+    const gfx = new GroundFx(W.game, W.world);
+    let scans = 0;
+    const origStanding = gfx._standing.bind(gfx);
+    gfx._standing = (b) => { scans++; return origStanding(b); };
+    gfx.update(1 / 60);
+    const firstScans = scans;
+    scans = 0;
+    for (let i = 0; i < 30; i++) gfx.update(1 / 60);
+    const idleScans = scans;
+    W.world.destructibles.stateVersion++;
+    gfx.update(1 / 60);
+    const afterChangeScans = scans;
+    const nPieces = W.world.destructibles.list.length;
+    assert(firstScans >= nPieces && idleScans === 0 && afterChangeScans === nPieces, `GroundFx skips _standing scan while stateVersion is unchanged (init ${firstScans}, 30 idle frames ${idleScans}, after change ${afterChangeScans})`);
+  }
+
+  // 8. runFrame passes (dt, stepIdx, stepCount) + real game.visualStep = false catch-up semantics
+  {
+    const seen = [];
+    runFrame(0.05, (dt, i, n) => seen.push([i, n]), () => {});
+    assert(seen.length === 3 && seen[0][0] === 0 && seen[1][0] === 1 && seen[2][0] === 2 && seen.every(([, n]) => n === 3), `runFrame passes (stepIdx, stepCount) across catch-up steps (${JSON.stringify(seen)})`);
+
+    // Player: hit flash ticks identically every sim step even when game.visualStep === false,
+    // while secondary cloth/hair/streamers defer until game.visualStep === true.
+    const mkPlayer = () => {
+      const Wp = build(createForest, () => 1);
+      Object.assign(Wp.game, {
+        hitstop() {}, punch() {}, kick() {},
+        camera: new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 100),
+        cameraRig: { focus: new THREE.Vector3(), keep() {} },
+        mouseGround: new THREE.Vector3(),
+        input: { moveAxis: () => ({ x: 0, y: 0 }), act: () => false, actPressed: () => false, actReleased: () => false, down: () => false, pressed: () => false, mouseDown: () => false, mousePressed: () => false },
+        settings: { quality: 2 },
+        visualStep: true,
+      });
+      Wp.game.camera.position.set(0, 12, 24);
+      const pl = new Player(Wp.game);
+      Wp.game.player = pl;
+      pl.update(1 / 60);
+      return { g: Wp.game, pl };
+    };
+    const a = mkPlayer(), b = mkPlayer();
+    let coatSkipped = 0, coatVisual = 0;
+    const origCoat = a.pl.anim._coat.bind(a.pl.anim);
+    a.pl.anim._coat = (dt) => { if (a.g.visualStep) coatVisual++; else coatSkipped++; return origCoat(dt); };
+    for (let s = 0; s < 6; s++) {
+      if (s === 4) { a.pl.flash = 1.0; b.pl.flash = 1.0; }
+      a.g.visualStep = s === 5;
+      b.g.visualStep = true;
+      a.g.time += 1 / 60;
+      b.g.time += 1 / 60;
+      a.pl.update(1 / 60);
+      b.pl.update(1 / 60);
+    }
+    const pFinite = Number.isFinite(a.pl.position.x + a.pl.position.z + a.pl.flash + a.pl.bladeHot);
+    assert(Math.abs(a.pl.flash - b.pl.flash) < 1e-6 && coatSkipped === 0 && coatVisual === 1 && pFinite, `Player with visualStep=false ticks flash identically (${a.pl.flash.toFixed(4)} vs ${b.pl.flash.toFixed(4)}) and defers cloth (${coatSkipped} skipped, ${coatVisual} visual)`);
+
+    // Dragon: glow/material timers tick identically every sim step even when game.visualStep === false,
+    // while wing membranes and grass pushers defer until game.visualStep === true.
+    const wa = wyrm(), wb = wyrm();
+    let memSkipped = 0, memVisual = 0, pushSkipped = 0, pushVisual = 0;
+    for (const w of wa.d.model.wings) {
+      const origMem = w.membrane.update.bind(w.membrane);
+      w.membrane.update = (...args) => { if (wa.game.visualStep) memVisual++; else memSkipped++; return origMem(...args); };
+    }
+    const origPush = wa.d._refreshPushers.bind(wa.d);
+    wa.d._refreshPushers = () => { if (wa.game.visualStep) pushVisual++; else pushSkipped++; return origPush(); };
+    wa.d.glow = wb.d.glow = 0;
+    wa.d.glowTarget = wb.d.glowTarget = 1;
+    for (let s = 0; s < 6; s++) {
+      wa.game.visualStep = s === 5;
+      wb.game.visualStep = true;
+      wa.game.time += 1 / 60;
+      wb.game.time += 1 / 60;
+      wa.d.update(1 / 60);
+      wb.d.update(1 / 60);
+    }
+    const dFinite = Number.isFinite(wa.d.glow + wa.d.rig.pt.head.x + wa.d.rig.pt.head.y + wa.d.rig.pt.head.z);
+    assert(Math.abs(wa.d.glow - wb.d.glow) < 1e-6 && memSkipped === 0 && memVisual === 2 && pushSkipped === 0 && pushVisual === 1 && dFinite, `Dragon with visualStep=false ticks glow identically (${wa.d.glow.toFixed(4)} vs ${wb.d.glow.toFixed(4)}) and defers membranes/pushers (${memSkipped}/${pushSkipped} skipped, ${memVisual}/${pushVisual} visual)`);
+  }
+};
 const near = (a, b, eps) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= eps;
 function near0(a, b, eps = 1e-6) {
   return near(a, b, eps);

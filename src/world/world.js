@@ -4,7 +4,7 @@ import { bakeFloorRelief } from '../render/dragonFloor.js';
 import { Colliders } from './colliders.js';
 import { createGround } from './ground.js';
 import { createForest } from './forest.js';
-import { createGrass, meadowDensity, meadowHeight } from './grass.js';
+import { createGrass, createLazyGrass, lazyGrassOn, meadowDensity, meadowHeight } from './grass.js';
 import { Scorch } from './scorch.js';
 import { GrassTrail } from './grassTrail.js';
 import { GroundFx } from './groundFx.js';
@@ -123,12 +123,15 @@ export class World {
     const height = hk === 1 ? meadowHeight : (x, z, rng) => meadowHeight(x, z, rng) * hk;
     const q = CONFIG.quality[CONFIG.quality.length - 1];
     const look = this.ground.userData.look;
-    this.grass = createGrass(U, { count: q.grass, extent, density, height, ash: G?.ash ?? 0, lattice: look === 'c' ? [0.24, 0.27, 0.42 * hk] : null });
+    const hideGrass = !!(look && look !== 'c' && !(look === 'b' && dgGrassLook() === 'b'));
+    const grassOpts = { count: q.grass, extent, density, height, ash: G?.ash ?? 0, lattice: look === 'c' ? [0.24, 0.27, 0.42 * hk] : null };
+    // opt-in (`?lazyGrass=1`, default off): skip generating 260k hidden 3D grass blades (~8 MB) when the ground prints the meadow itself (ADR-317)
+    this.grass = hideGrass && lazyGrassOn() ? createLazyGrass(U, grassOpts) : createGrass(U, grassOpts);
     game.scene.add(this.grass.mesh);
     // `?ground=a|b|d` print the meadow in the ground itself (world/ground.js): no 3D blades
     this.ground.userData.setMeadow?.(density, extent, G?.ash ?? 0);
     // (look b with dgGrass 'b': the standing digit blades stay; world/dragonGrass.js)
-    if (look && look !== 'c' && !(look === 'b' && dgGrassLook() === 'b')) this.grass.mesh.visible = false;
+    if (hideGrass) this.grass.mesh.visible = false;
     // destruction: what burns (the grass is the fuel), what breaks (the set's `breakables`), what is left
     this.fire = new GroundFire(game, this, density);
     this.scars = new Scars(game, this.forest.scarInk);

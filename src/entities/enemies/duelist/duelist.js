@@ -944,7 +944,7 @@ export class Duelist {
     this.object3d.rotation.y = this.yaw;
     this.hitReact.restore(); // (the plain body: the blades' meeting is found on it; _animate re-applies)
     this.lean.on = false;
-    this.anim.update(0);
+    this.anim.update(0, false);
     this.lean.on = true;
     this.object3d.updateMatrixWorld(true);
     const s = this.rig.sword, K = this.kit.blade;
@@ -1332,13 +1332,14 @@ export class Duelist {
     this.anim.elbowAhead = bossMotionOn() ? BOSS_MOTION.elbowAhead : 0;
     this.anim.neckMax = bossMotionOn() ? BOSS_MOTION.neckMax : 0;
     this.anim.kneeRate = bossMotionOn() ? BOSS_MOTION.kneeRate : 0;
-    this.anim.update(dt);
+    const visual = this.game?.visualStep !== false;
+    this.anim.update(dt, true, visual);
     this._gameplayPoints();
     // CONTACT (brain.pinAt): his blow drawn where it met the hero, a moment behind (or ahead of) its clip;
     // his gameplay points above stay on the clip's own time
     if (b.pin.pin && b.pin.show !== 0) {
       pl.stateT = pl.animT = Math.max(0, b.clipT - b.back.off - b.pin.show);
-      this.anim.update(0);
+      this.anim.update(0, false, visual);
     }
     // the body answering a hit (react.js): over the upright pose, after every gameplay point
     this.hitReact.apply(dt);

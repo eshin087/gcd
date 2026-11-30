@@ -32,6 +32,15 @@ const smoothE = (x) => {
   const t = x < 0 ? 0 : x > 1 ? 1 : x;
   return t * t * (3 - 2 * t);
 };
+// Precomputed LUTs for Math.pow(u, 1.3) and Math.pow(1 - u, 0.8) in _drawSmoke (max error ~1e-3 near u = 1, avoids per-letter Math.pow)
+const LUT_N = 256;
+const POW_13 = new Float32Array(LUT_N + 1);
+const POW_08 = new Float32Array(LUT_N + 1);
+for (let i = 0; i <= LUT_N; i++) {
+  const u = i / LUT_N;
+  POW_13[i] = Math.pow(u, 1.3);
+  POW_08[i] = Math.pow(1 - u, 0.8);
+}
 
 export class Aftermath {
   constructor(life) {
@@ -349,8 +358,13 @@ export class Aftermath {
   }
 
   _clear(x, z) {
-    const H = this.life.hero, C = this.T.heroClear, d = Math.hypot(x - H.x, z - H.z);
-    return d >= C[1] ? 1 : smoothE((d - C[0]) / (C[1] - C[0]));
+    const H = this.life.hero, C = this.T.heroClear;
+    const dx = x - H.x, dz = z - H.z, d2 = dx * dx + dz * dz;
+    const r1 = C[1];
+    if (d2 >= r1 * r1) return 1;
+    const r0 = C[0];
+    if (d2 <= r0 * r0) return 0;
+    return smoothE((Math.sqrt(d2) - r0) / (r1 - r0));
   }
 
   _put(b, n, x, y, z, g, c, a) {
@@ -366,37 +380,61 @@ export class Aftermath {
   _drawSmoke(b, n) {
     const S = this.T.smoke, t = this.life.t, Ls = this._sl;
     if (!Ls) return n;
-    for (const s of this.sources) {
+    const P = b.iPos.array, D = b.iData.array, Col = b.iColor.array, max = b.max;
+    const sc = S.color, sc0 = sc[0], sc1 = sc[1], sc2 = sc[2];
+    const rise = (S.rise[0] + S.rise[1]) * 0.5, invRise = 1 / rise;
+    const nS = Math.max(16, Math.round(this._perS * Math.max(0.3, Math.min(1, this.life.quality))));
+    const leanMax = S.lean, spread0 = S.spread, grow0 = S.grow, curl0 = S.curl;
+    const t06 = t * 0.6, t047 = t * 0.47;
+    const Hero = this.life.hero, hx = Hero.x, hz = Hero.z;
+    const HC = this.T.heroClear, r0 = HC[0], r1 = HC[1], r0sq = r0 * r0, r1sq = r1 * r1, invHC = 1 / (r1 - r0);
+    const sources = this.sources;
+    for (let si = 0; si < sources.length; si++) {
+      const s = sources[si];
       if (!s.on || s.state !== 1) continue;
       const life = s.age / s.life;
       const env = smoothE(s.age / S.fadeIn) * Math.pow(1 - life, 0.9);
       if (!(env > 0.01)) continue;
       // it thins by count as well as by alpha: fewer letters as it goes
       const keep = 0.3 + 0.7 * (1 - life);
-      const H = s.H, rise = (S.rise[0] + S.rise[1]) * 0.5;
-      const wr = s.r / 1.5, L0 = s.i * this._perS, nS = Math.max(16, Math.round(this._perS * Math.max(0.3, Math.min(1, this.life.quality))));
+      const H = s.H, ageStep = (s.age * rise) / H;
+      const wr = s.r / 1.5, wrC = wr > 1.6 ? 1.6 : wr < 0.6 ? 0.6 : wr;
+      const L0 = s.i * this._perS;
+      const swx = s.wx, swz = s.wz, wLen = Math.sqrt(swx * swx + swz * swz);
+      const baseA = S.alpha * env;
+      const sx = s.x, sz = s.z;
       for (let j = 0; j < nS; j++) {
         const l = Ls[L0 + j];
         if (l.keep > keep) continue;
-        let u = l.u0 + (s.age * rise * l.sp) / H;
+        let u = l.u0 + ageStep * l.sp;
         u -= Math.floor(u);
         // (denser low: it slows and spreads as it rises)
-        const hu = Math.pow(u, 1.3), y = 0.15 + hu * H;
+        const uf = u * LUT_N, ui = uf | 0, frac = uf - ui;
+        const hu = POW_13[ui] + (POW_13[ui + 1] - POW_13[ui]) * frac;
+        const y = 0.15 + hu * H;
         // the lean: the air x the time it took to rise this high, at most `lean` m
-        const tt = (hu * H) / rise;
-        let lx = s.wx * tt, lz = s.wz * tt;
-        const ll = Math.hypot(lx, lz);
-        if (ll > S.lean) {
-          lx *= S.lean / ll;
-          lz *= S.lean / ll;
-        }
-        const rr = (S.spread + S.grow * u) * Math.min(1.6, Math.max(0.6, wr));
-        const cu = S.curl * u;
-        const x = s.x + lx + l.ox * rr + Math.sin(t * 0.6 + l.ph + u * 5) * cu;
-        const z = s.z + lz + l.oz * rr + Math.cos(t * 0.47 + l.ph * 1.3 + u * 4) * cu * 0.7;
+        const tt = hu * H * invRise;
+        const ll = wLen * tt;
+        const lk = ll > leanMax ? (leanMax / ll) * tt : tt;
+        const lx = swx * lk, lz = swz * lk;
+        const rr = (spread0 + grow0 * u) * wrC;
+        const cu = curl0 * u;
+        const x = sx + lx + l.ox * rr + Math.sin(t06 + l.ph + u * 5) * cu;
+        const z = sz + lz + l.oz * rr + Math.cos(t047 + l.ph * 1.3 + u * 4) * cu * 0.7;
         // (it comes up out of the char softly and is gone by the top)
-        const a = S.alpha * env * l.a * smoothE(u / 0.12) * Math.pow(1 - u, 0.8) * this._clear(x, z);
-        n = this._put(b, n, x, y, z, l.g, S.color, a);
+        const p08 = POW_08[ui] + (POW_08[ui + 1] - POW_08[ui]) * frac;
+        const fadeIn = u < 0.12 ? smoothE(u * (1 / 0.12)) : 1;
+        let clr = 1;
+        const dx = x - hx, dz = z - hz, d2 = dx * dx + dz * dz;
+        if (d2 < r1sq) clr = d2 <= r0sq ? 0 : smoothE((Math.sqrt(d2) - r0) * invHC);
+        const a = baseA * l.a * fadeIn * p08 * clr;
+        if (n < max && a > 0.004) {
+          const n3 = n * 3, n4 = n * 4;
+          P[n3] = x; P[n3 + 1] = y; P[n3 + 2] = z;
+          D[n4] = 0.3; D[n4 + 1] = l.g; D[n4 + 2] = 0; D[n4 + 3] = 0;
+          Col[n4] = sc0; Col[n4 + 1] = sc1; Col[n4 + 2] = sc2; Col[n4 + 3] = a;
+          n++;
+        }
       }
     }
     return n;
@@ -406,14 +444,17 @@ export class Aftermath {
   _drawHaze(b, dt, n) {
     const D = this.T.dust, t = this.life.t, Ld = this._dl;
     if (!Ld) return n;
-    for (const h of this.haze) {
+    const t37 = t * 0.37, t29 = t * 0.29;
+    const e = 1 - Math.exp(-dt * 0.5);
+    for (let hi = 0; hi < this.haze.length; hi++) {
+      const h = this.haze[hi];
       if (!h.on) continue;
       h.age += dt;
       if (h.age >= h.life) {
         h.on = false;
         continue;
       }
-      const w = this._air(h.x, h.z), e = 1 - Math.exp(-dt / 2);
+      const w = this._air(h.x, h.z);
       h.vx += (w.x * D.carry - h.vx) * e;
       h.vz += (w.z * D.carry - h.vz) * e;
       h.x += h.vx * dt;
@@ -422,9 +463,10 @@ export class Aftermath {
       const env = smoothE(h.age / D.fadeIn) * smoothE((h.life - h.age) / (h.life * 0.55));
       if (!(env > 0.01)) continue;
       const grow = h.r * (1 + D.grow * life);
-      const sp = Math.hypot(h.vx, h.vz), nx = sp > 0.03 ? h.vx / sp : 1, nz = sp > 0.03 ? h.vz / sp : 0;
+      const sp = Math.sqrt(h.vx * h.vx + h.vz * h.vz), nx = sp > 0.03 ? h.vx / sp : 1, nz = sp > 0.03 ? h.vz / sp : 0;
       // (it stretches along the air as it drifts)
-      const along = 1 + Math.min(0.6, sp * 1.5) * life;
+      const growAlong = grow * (1 + Math.min(0.6, sp * 1.5) * life);
+      const baseA = D.alpha * env;
       const L0 = h.i * this._perD;
       for (let j = 0; j < h.n; j++) {
         const l = Ld[L0 + j];
@@ -434,10 +476,10 @@ export class Aftermath {
           l.t0 = t;
           u = 0;
         }
-        const ax = l.ox * grow * along, az = l.oz * grow;
-        const x = h.x + nx * ax - nz * az + Math.sin(t * 0.37 + l.ph) * 0.08;
-        const z = h.z + nz * ax + nx * az + Math.cos(t * 0.29 + l.ph) * 0.06;
-        const a = D.alpha * env * l.a * smoothE(u / 0.25) * smoothE((1 - u) / 0.3) * this._clear(x, z);
+        const ax = l.ox * growAlong, az = l.oz * grow;
+        const x = h.x + nx * ax - nz * az + Math.sin(t37 + l.ph) * 0.08;
+        const z = h.z + nz * ax + nx * az + Math.cos(t29 + l.ph) * 0.06;
+        const a = baseA * l.a * smoothE(u * 4) * smoothE((1 - u) * (1 / 0.3)) * this._clear(x, z);
         n = this._put(b, n, x, l.oy + u * 0.15, z, l.g, D.color, a);
       }
     }

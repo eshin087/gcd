@@ -949,7 +949,11 @@ export class Dragon {
 
   _step(dt) {
     // (last step's drawn reaction off the joints first: the step runs on its own joints)
-    this.react.restore();
+    const visual = this.game?.visualStep !== false;
+    if (this._reactApplied !== false) {
+      this.react.restore();
+      this._reactApplied = false;
+    }
     this.time += dt;
     this.flash = Math.max(0, this.flash - dt * TUNING.flashDecay);
     this.flinch = Math.max(0, this.flinch - dt * 4);
@@ -984,12 +988,12 @@ export class Dragon {
     this.object3d.rotation.set(0, this.yaw, 0);
     this.fwd.set(Math.sin(this.yaw), 0, Math.cos(this.yaw));
 
-    this.rig.update(dt, this.pose);
+    this.rig.update(dt, this.pose, visual);
     this.brain.postRig(dt);
     if (this.state === 'dead') return; // the death sequence may have just finished
 
     this._refreshHurt();
-    this._refreshPushers();
+    if (visual) this._refreshPushers();
     this._wreck(dt);
     this.fx.update(dt);
     this.hazards.update(dt); // (guarded inside: never throws)
@@ -1002,15 +1006,22 @@ export class Dragon {
     } catch (err) {
       console.error('[dragon] incantation / brood update failed', err);
     }
-    if (this.state !== 'dying') {
-      if (wyrmTopKnobs().glint) this.fx.eyeGlints(dt, this.react.eyes(this.rig.pt.eyes), this.rig.s.eyes);
-      // phase 2 smoulders, phase 3 burns (TUNING.phaseEmbers)
-      const embers = perPhase(TUNING.phaseEmbers, this.phase);
-      if (embers > 0) this.fx.bodyEmbers(dt, this.hurtSpheres, embers, this.phase >= 3);
-    }
     this._applyMaterials(dt);
-    // the drawn reaction to a hit goes on last (react.js: taken off again at the next step's start)
-    this.react.apply(dt);
+    if (visual) {
+      const vdt = this._visDt > 0 ? dt + this._visDt : dt;
+      this._visDt = 0;
+      if (this.state !== 'dying') {
+        if (wyrmTopKnobs().glint) this.fx.eyeGlints(vdt, this.react.eyes(this.rig.pt.eyes), this.rig.s.eyes);
+        // phase 2 smoulders, phase 3 burns (TUNING.phaseEmbers)
+        const embers = perPhase(TUNING.phaseEmbers, this.phase);
+        if (embers > 0) this.fx.bodyEmbers(vdt, this.hurtSpheres, embers, this.phase >= 3);
+      }
+      // the drawn reaction to a hit goes on last (react.js: taken off again at the next step's start)
+      this.react.apply(vdt);
+      this._reactApplied = true;
+    } else {
+      this._visDt = (this._visDt || 0) + dt;
+    }
   }
 
   /**

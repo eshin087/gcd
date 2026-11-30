@@ -9,6 +9,10 @@ import { TRAIL_BEND_GLSL } from './grassTrail.js';
 import { DRAGON_PRINT_GLSL, dragonPrintUniforms } from '../render/dragonPrint.js';
 import { groundLook } from './ground.js';
 import { dgGrassOpt, DG } from './dragonGrass.js';
+import { lookOf } from '../entities/enemies/duelist/lookSwitch.js';
+
+/** Lazy 3D grass allocation (`?lazyGrass=1`, default off: today's 3D blades stay built; ADR-317). */
+export const lazyGrassOn = () => lookOf('lazyGrass', '0') === '1';
 
 // Hundreds of thousands of grass blades, each ONE glyph stroke ( | / \ ' Y V ... ) standing
 // on the ground, leaning with the wind, pushed aside by feet, flattened by wing gusts and
@@ -21,6 +25,61 @@ const BLADES = [
   ['v', 4], ["'", 5], ['(', 2], [')', 2], ['1', 1], ['j', 2], ['t', 1],
 ];
 const FLOWERS = [['o', 4], ['*', 3], ['·', 5], ['°', 2], ['.', 3]];
+
+const EMPTY_F32 = new Float32Array(0);
+const MID = () => 0.5;
+
+/**
+ * Lightweight stand-in for createGrass() when the 3D blades are hidden and `?lazyGrass=1` is set
+ * (the default dragon-print ground prints tufts in the ground shader, so 260 000 3D blade instances
+ * (~8 MB) are never drawn; opt-in behind `?lazyGrass=1`, ADR-317). Keeps the exact grass API
+ * (`mesh`, `blades`, `densityAt`, `heightAt`, `setCount`) and builds the real 3D grass lazily if
+ * `materialize(scene)` is ever called.
+ */
+export function createLazyGrass(U, opts = {}) {
+  const { density, height, ash = 0 } = opts;
+  const geo = new THREE.InstancedBufferGeometry();
+  geo.instanceCount = 0;
+  const mat = new THREE.MeshBasicMaterial();
+  mat.uniforms = { uAsh: { value: ash } };
+  mat.defines = { DG_PRINT: 0 };
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.frustumCulled = false;
+  mesh.visible = false;
+  mesh.name = 'grass';
+  let pendingCount = null;
+  const api = {
+    mesh,
+    total: 0,
+    lazy: true,
+    blades: { root: EMPTY_F32, data: EMPTY_F32, n: 0 },
+    densityAt: (x, z) => (density ? density(x, z) : 0),
+    heightAt: (x, z) => (height ? height(x, z, MID) : 0),
+    setCount(c) {
+      pendingCount = c;
+    },
+    materialize(scene) {
+      if (!api.lazy) return api;
+      const real = createGrass(U, opts);
+      if (pendingCount !== null) real.setCount(pendingCount);
+      const wasVis = api.mesh.visible;
+      if (scene) {
+        scene.remove(api.mesh);
+        scene.add(real.mesh);
+      }
+      geo.dispose();
+      mat.dispose();
+      real.mesh.visible = wasVis;
+      api.mesh = real.mesh;
+      api.total = real.total;
+      api.blades = real.blades;
+      api.setCount = real.setCount;
+      api.lazy = false;
+      return api;
+    },
+  };
+  return api;
+}
 
 /**
  * density(x, z) -> 0..1 acceptance, height(x, z, rng) -> blade height in meters.
@@ -520,7 +579,6 @@ export function meadowDensity(colliders, treeSpots, bare = [], extent = 150, sla
 // ------------------------------------------------------------------ the sword mows
 const MOW = { atk: null, acc: 0, bits: 0, torn: 0, swings: 0 };
 const _H = { x: 0, y: 0, z: 0 }, _T = { x: 0, y: 0, z: 0 }, _P = new THREE.Vector3();
-const MID = () => 0.5;
 const meadowTop = (x, z) => meadowHeight(x, z, MID);
 const lerp3 = (o, a, b, t) => { o.x = a.x + (b.x - a.x) * t; o.y = a.y + (b.y - a.y) * t; o.z = a.z + (b.z - a.z) * t; return o; };
 /** What the mow did (the tests', the Lab's): the swing it last cut for, its torn total, bits thrown. */

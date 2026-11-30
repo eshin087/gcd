@@ -79,6 +79,15 @@ export class ShadowCache {
     this.key = new Float64Array(6).fill(NaN);
     this.frame = 0;
     this._list = [];
+    this._stack = [];
+    this._pruneWhy = '';
+    this._pruneAll = false;
+    this._prune = (R, o) => {
+      if (R.seen === this.frame) return;
+      if (R.still) this._pruneWhy ||= 'left';
+      else this._pruneAll = this._full('left', o);
+      this.rec.delete(o);
+    };
     this._sig = new Float64Array(SIG);
     this._rects = new Int32Array(RECTS * 4);
     this._n = 0;
@@ -148,18 +157,21 @@ export class ShadowCache {
     s[27] = o.layers.mask & BOTH;
   }
 
-  /** Every caster the shadow passes would draw now (no allocation once warm). */
+  /** Every caster the shadow passes would draw now (iterative, zero allocation once warm). */
   _gather(scene) {
-    const L = this._list;
+    const L = this._list, stack = this._stack;
     L.length = 0;
-    const walk = (o) => {
-      if (o.visible === false) return;
+    let sp = 0;
+    stack[sp++] = scene;
+    while (sp > 0) {
+      const o = stack[--sp];
+      if (o.visible === false) continue;
       // (a rigid batch's source keeps its mask but is never drawn: its batch's shadow mesh casts for it)
-      if ((o.isMesh || o.isPoints || o.isLine) && o.layers.mask & BOTH && !isRigidSource(o)) L.push(o);
+      if ((o.isMesh || o.isPoints || o.isLine) && (o.layers.mask & BOTH) && !isRigidSource(o)) L.push(o);
       const c = o.children;
-      for (let i = 0; i < c.length; i++) walk(c[i]);
-    };
-    walk(scene);
+      for (let i = c.length - 1; i >= 0; i--) stack[sp++] = c[i];
+    }
+    stack.length = 0;
     return L;
   }
 
@@ -387,12 +399,11 @@ export class ShadowCache {
       }
     }
     // one that left (hidden, off the layers, gone from the scene): out of the still map, or off the frame's
-    for (const [o, R] of rec) {
-      if (R.seen === this.frame) continue;
-      if (R.still) why ||= 'left';
-      else all = this._full('left', o);
-      rec.delete(o);
-    }
+    this._pruneWhy = why;
+    this._pruneAll = all;
+    rec.forEach(this._prune);
+    why = this._pruneWhy;
+    all = this._pruneAll;
     try {
       if (why) {
         // the still map: the still casters alone

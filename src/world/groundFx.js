@@ -55,6 +55,7 @@ export class GroundFx {
     this._min = 0;
     this._size = 0;
     this._colV = -1;
+    this._destV = -1;
     this._seen = null; // each piece's state as last baked (Uint8Array, one a piece)
     this._dirty = true;
     this._full = true; // the next bake redoes the whole map (else only the dirty rect: _q*)
@@ -131,6 +132,7 @@ export class GroundFx {
   clear() {
     this._clearRings();
     this._dirty = this._full = true;
+    this._destV = -1;
     this._since = 1e9;
   }
 
@@ -173,28 +175,34 @@ export class GroundFx {
     if (!this._tex) this._make();
     // what stands: the colliders' version, and each piece's state (a piece with no collider falls too)
     const W = this.world;
-    const L = W?.destructibles?.list;
+    const D = W?.destructibles;
+    const L = D?.list;
     let moved = false;
     if (L) {
-      if (!this._seen || this._seen.length !== L.length) {
-        this._seen = new Uint8Array(L.length);
-        this._dirty = this._full = true;
-      }
-      const seen = this._seen;
-      for (let i = 0; i < L.length; i++) {
-        const b = L[i], s = this._standing(b);
-        if (s !== seen[i]) {
-          seen[i] = s;
-          this._dirty = moved = true;
-          // (only the ground round it is baked again: its ring, its colliders, its stump's)
-          const m = Math.max(fin(b.r, 0.4), fin(b.stubR)) * (1 + C.spreadR) + C.spread + GFX.contact.margin;
-          if (Number.isFinite(b.x + b.z)) {
-            if (b.x - m < this._qx0) this._qx0 = b.x - m;
-            if (b.x + m > this._qx1) this._qx1 = b.x + m;
-            if (b.z - m < this._qz0) this._qz0 = b.z - m;
-            if (b.z + m > this._qz1) this._qz1 = b.z + m;
-          } else this._full = true;
+      const dv = typeof D.stateVersion === 'number' ? D.stateVersion : -1;
+      const needScan = !this._seen || this._seen.length !== L.length || dv < 0 || dv !== this._destV;
+      if (needScan) {
+        if (!this._seen || this._seen.length !== L.length) {
+          this._seen = new Uint8Array(L.length);
+          this._dirty = this._full = true;
         }
+        const seen = this._seen;
+        for (let i = 0; i < L.length; i++) {
+          const b = L[i], s = this._standing(b);
+          if (s !== seen[i]) {
+            seen[i] = s;
+            this._dirty = moved = true;
+            // (only the ground round it is baked again: its ring, its colliders, its stump's)
+            const m = Math.max(fin(b.r, 0.4), fin(b.stubR)) * (1 + C.spreadR) + C.spread + GFX.contact.margin;
+            if (Number.isFinite(b.x + b.z)) {
+              if (b.x - m < this._qx0) this._qx0 = b.x - m;
+              if (b.x + m > this._qx1) this._qx1 = b.x + m;
+              if (b.z - m < this._qz0) this._qz0 = b.z - m;
+              if (b.z + m > this._qz1) this._qz1 = b.z + m;
+            } else this._full = true;
+          }
+        }
+        this._destV = dv;
       }
     }
     // (a collider changed with no piece's state: the whole map)

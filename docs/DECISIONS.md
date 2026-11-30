@@ -9687,7 +9687,6 @@ picked. The thrust against a guarding foe still bounces back (59 degrees at cont
   Checked by the new `shaders` scenario in `tests/integration/dpfloor.mjs`, `glyphcheck`, `changelogcheck`,
   `cost`, and `world`.
 
-
 ## ADR-316 — The grove falls to the air of his blows; the dense grove (`e`); the draw no longer kills (2026-11-29)
 
 - **Context:** the owner (2026-11-29) asked for three things in the Windless Grove: bamboo that is "more detailed
@@ -9753,3 +9752,56 @@ picked. The thrust against a guarding foe still bounces back (59 degrees at cont
     it came from); rings as big as a fan's reach (a phase 1 sweep flattened the whole frame); a visible wave line or
     ring drawn ahead of the air (the owner's no to foreshadowing). **Not measured:** a phone; a human's read of
     the cut at the phone's camera.
+
+## ADR-317 — Zero-visual-sacrifice CPU, memory and spike optimizations (2026-11-29)
+
+- **Context:** iPhone bench logs (Cinderwood, iPhone OS 18.7) and desktop V8 CPU profiles showed ~50% of per-frame script
+  time spent in `pipeline.render`, matrix-world walks, whole-buffer instance uploads (~616 KB/frame), unconditional bone
+  texture uploads, per-frame destructible scans (`groundFx._standing`), and hot loops (`colliders.resolve`, `aftermath`,
+  `litter`), plus mid-fight spikes during `AUTO` DPR transitions (12–13 ms `pipeline.setSize()` rebuilding/re-uploading
+  glyph atlases), `flashClass()` forced synchronous layout reflows (`void node.offsetWidth`), and `x6` catch-up step
+  spirals (running secondary cloth, whiskers, and wing membrane updates six times per frame). Memory profiles also showed
+  ~10.5 MB spent on 260,000 hidden 3D grass blades (`world.js` + `mowFx.js`) under the default dragon-print ground and
+  25–36 MB on a full-resolution `seenRT` allocated upfront even before any occlusion pass ran.
+- **Decision:** ship purely internal, zero-visual-change and zero-gameplay-change CPU, memory and spike fixes without
+  altering any combat timing, hitbox, determinism stream, or visual appearance (with lazy 3D grass gated behind an opt-in
+  switch so default cut-grass spray stays unchanged):
+  1. **Partial instance buffer uploads & empty-draw skipping** (`particles.js`, `fireField.js`, `shedDigits.js`,
+     `mowFx.js`): upload only `[0, count * itemSize]` via a single reused `updateRanges` record guarded against V8 array
+     reallocation (`R.length !== 1 || R[0] !== range`); keep each batch drawn (`visible = true` / `layers.mask = 1`)
+     until its `onAfterRender` latch fires once so WebGL2 compiles its program at boot/frame 1 rather than stalling on
+     the first cut or burst; thereafter hide empty meshes (`visible = w > 0`, or `layers.mask = 0` in `mowFx.js` to
+     preserve child `tufts`) and skip `blobScene` draws on `fireField` warm-tail frames when no blobs are live.
+  2. **Redundant matrix walks, dirty bone sync & zero-alloc shadow gather** (`player/anim.js`, `player/player.js`,
+     `enemies/duelist/duelist.js`, `dragon/rig/anim.js`, `rigidBatch.js`, `shadowCache.js`): skip duplicate
+     `updateMatrixWorld(true)` calls right before caller updates, refresh only the 12 dragon torso/limb anchor bones
+     before IK (`_updateAnchors`) instead of walking ~220 child meshes, gate `RigidBones.texture.needsUpdate` on actual
+     bone motion or slot changes, and replace per-frame recursive closures in `ShadowCache._gather` with an iterative
+     stack and bound prune callback.
+  3. **Event-driven ground contact shadows** (`destructibles.js`, `veiledCrossing.js`, `groundFx.js`): increment
+     `Destructibles.stateVersion` on every piece state/absence transition (including direct `b.state` mutations such as
+     `veiledCrossing._stump`) so `GroundFx._contact` skips scanning all breakables when unchanged (~0.4 us per idle frame
+     on Cinderwood's 1,632 pieces).
+  4. **Opt-in lazy 3D grass allocation (`?lazyGrass=1`, default off)** (`grass.js`, `world.js`, `mowFx.js`, `lab.js`):
+     today's 3D grass blades remain built by default so cut-grass spray (`mowFx.js`) is unchanged. With `?lazyGrass=1`
+     (or the Lab WORLD `Lazy grass` toggle), when the ground shader prints the meadow itself (`hideGrass`), build
+     `createLazyGrass()` (0 blades, full `densityAt`/`heightAt`/`setCount`/`materialize(scene)` API) and skip `MowFx`'s
+     3D blade index (~2.5 MB) while preserving code-chip emission off shorn printed tufts.
+  5. **Atlas caching across DPR changes & lazy `seenRT` sizing** (`pipeline.js`): cache `wyrmArt`, `grid`, and `heroArt`
+     atlases in bounded maps across `setSize()` calls so `AUTO` DPR transitions reuse already-uploaded GPU textures
+     without synchronous canvas rebuilds/uploads; skip RT resizing when pixel dimensions are unchanged; keep `seenRT` at
+     1×1 until `_renderSeen()` first passes its visibility/probe checks.
+  6. **Eliminate layout reflow, allocations, O(N) collider scans & catch-up spiral** (`dom.js`, `lights.js`,
+     `colliders.js`, `aftermath.js`, `litter.js`, `timestep.js`, `main.js`, `player.js`, `dragon.js`): replace
+     `void node.offsetWidth` in `flashClass` with WeakMap-tracked rAF class restart (cancelling and rescheduling cleanly
+     if triggered twice in one frame; synchronous fallback when rAF is absent); reuse swap array in `LightPool.update`
+     and preallocated `Vector3` in `main.js`; back `Colliders` with a CSR 2D spatial grid with padded query + ascending
+     index sort + overflow fallback guaranteeing bitwise equivalence to linear scan; hoist invariants and LUT `Math.pow`
+     in `aftermath.js` and `litter.js`; pass `(dt, stepIdx, stepCount)` from `runFrame` so `game.visualStep` defers
+     purely secondary visual work (cloth, hair, streamers, whiskers, wing membranes, grass pushers, embers, and hit-react
+     draws) to the final step of multi-step catch-up frames while every gameplay, physics, IK, hitbox, and material/flash/
+     glow/flare timer still ticks on every simulation step.
+- **Consequences:** zero visual or gameplay divergence (all seeded combat, `pressure`, `wreckage`, `life`, `groundfx`,
+  `dgGrass`, `asc`, and `cost` checks pass verbatim, and `ablaze` stays under its 1 KB/frame allocation budget). Covered
+  by the `cpuopt` scenario in `tests/integration/world.mjs` (including `game.visualStep = false`, `MowFx` first-render
+  compile guard, and `?lazyGrass=1`). One opt-in URL/Lab switch (`?lazyGrass=1`, default off); no `localStorage` changes.

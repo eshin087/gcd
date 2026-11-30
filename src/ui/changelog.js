@@ -19,6 +19,15 @@ export const RELEASES = [
     entries: [
       {
         date: '2026-11-29',
+        title: 'Lower CPU cost, memory footprint and mid-fight spikes',
+        notes: [
+          'Smoother frame times and fewer mid-fight stutters when automatic quality steps resolution up or down, with glyph atlases cached across resolution changes and HUD flashes no longer forcing layout.',
+          'Lower memory use by allocating the occlusion buffer only when needed, plus an opt-in lazy grass mode to skip unused 3D grass blades on printed meadows.',
+          'Lighter per-frame CPU work across particles, fire, bone uploads, ground contact shadows, colliders, ambient effects and catch-up frames, with identical visuals and combat feel.',
+        ],
+      },
+      {
+        date: '2026-11-29',
         title: "gcd's light combo: planted feet, a straight thrust, a guarding hand, a cloak that flares",
         notes: [
           "Through the light combo gcd's front foot changes once instead of on every hit, and he bobs less.",

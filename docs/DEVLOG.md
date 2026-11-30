@@ -5,6 +5,28 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
+## 2026-11-29 — CPU, memory and mid-fight spike optimizations (ADR-317; `gemini/perf-cpu-render`)
+
+**Goal:** Cut per-frame CPU overhead, memory waste and mid-fight frame spikes (iPhone bench & V8 CPU profile) with zero
+visual sacrifice and zero gameplay/determinism change. **Changed:** partial instance buffer uploads with reused
+non-allocating `updateRanges` + `onAfterRender`-latched empty-draw skipping so WebGL2 compiles every batch on frame 1
+(`particles.js`, `fireField.js`, `shedDigits.js`, `mowFx.js`); eliminated duplicate `updateMatrixWorld(true)` calls and
+dragon pre-IK 220-node walks (`player/anim.js`, `player.js`, `duelist.js`, `dragon/rig/anim.js`); dirty-gated
+`RigidBones.sync()` and zero-alloc `ShadowCache._gather()`; `Destructibles.stateVersion` (including `veiledCrossing.js`
+`_stump`) skipping idle `GroundFx._standing` scans (0.4 us/frame); opt-in `?lazyGrass=1` (default off; Lab WORLD toggle)
+using `createLazyGrass()` to skip 260k hidden 3D grass blades + `MowFx` index (~10.5 MB saved when enabled); bounded
+atlas caches across `Pipeline.setSize()` DPR steps and lazy `seenRT` allocation on first occlusion; reflow-free
+`flashClass()` in `dom.js`, preallocated `LightPool` swap buffer, bitwise-identical CSR 2D spatial grid in `Colliders`,
+LUT/invariant hoisting in `aftermath.js` and `litter.js`, and `game.visualStep` deferring purely secondary cloth, hair,
+streamer, whisker, wing-membrane, pusher, ember, and hit-react work on intermediate catch-up steps while material/flash/
+glow/flare timers still tick every sim step (`timestep.js`, `main.js`, `player.js`, `dragon.js`); contracts updated in
+`docs/ARCHITECTURE.md`. **Verified:** all 49/49 `npm test` tasks + post-rebase suites (`world` including expanded
+`cpuopt`, `life`, `groundfx`, `dgGrass`, `duel`, `integ`, `dpfloor`, `cost`, `glyphcheck`, `changelogcheck`,
+`changedcheck`, `pagecheck`, `npm run build`) green; headless Chrome WebGL2 (`glError === 0`, 0 console errors):
+Cinderwood draws 92→88, `world` 0.91→0.50 ms (-45%), `world.life` 0.53→0.40 ms (-25%), p95 8.50→7.10 ms (-16.5%), DPR
+`2x↔1.5x` `setSize()` 16.8–22.5 ms cold → 1.43 ms cached (-93%), `x6` catch-up `player+dragon` 5.25→3.27 ms (-37.7%),
+and lazy `seenRT` (1×1 until first occlusion → 1264×625 with `glError === 0`).
+
 ## 2026-11-29 — The grove falls to his draws; the dense grove; no one-shot (`world/grove-cuts`, ADR-316)
 
 **Round 5:** "need the air to ripple as it travels with some subtle ascii vibration effect of the shockwave traveling instead of it being completely invisible". `airFront` draws `AIR_BAND`: a
@@ -124,6 +146,7 @@ in ~9 m. Cuts toward the camera or sideways are the ones a player sees whole. `_
 - Pushed as one PR once the owner said "Good, open the PR" (after five rounds on local builds). The ADR is 316: 308 - 315 were taken by work that landed or opened meanwhile.
 
 ---
+
 ## 2026-11-29 — CI and the cost of going private; drafts run nothing (ADR-313)
 
 **Owner:** worried about the game being copied before launch; asked what CI/CD runs on a push, the current

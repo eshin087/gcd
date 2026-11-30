@@ -1201,6 +1201,7 @@ function makeScenes(light) {
       if (!b.stub) return;
       for (const c of b.colliders) C?.remove?.(c);
       b.state = BROKEN;
+      if (typeof D.stateVersion === 'number') D.stateVersion++;
       b.hp = 0;
       b.body.visible = false;
       if (b.ranged) b.touched = true;

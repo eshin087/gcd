@@ -43,6 +43,9 @@ export class ShedDigits {
     this.iPos = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3).setUsage(THREE.DynamicDrawUsage);
     this.iData = new THREE.InstancedBufferAttribute(new Float32Array(max * 2), 2).setUsage(THREE.DynamicDrawUsage);
     this.iColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4).setUsage(THREE.DynamicDrawUsage);
+    this._rPos = { start: 0, count: 0 };
+    this._rData = { start: 0, count: 0 };
+    this._rColor = { start: 0, count: 0 };
     geo.setAttribute('iPos', this.iPos);
     geo.setAttribute('iData', this.iData);
     geo.setAttribute('iColor', this.iColor);
@@ -120,6 +123,12 @@ export class ShedDigits {
     this.mesh = new THREE.Mesh(geo, this.material);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = -5; // over the fire's letters, under the sparks
+    // keep visible until rendered once so WebGL2 compiles the program on frame 1 (ADR-317)
+    this._drawn = false;
+    this.mesh.onAfterRender = () => {
+      this._drawn = true;
+      delete this.mesh.onAfterRender;
+    };
     P?.registerParticles?.(this);
 
     // a landed cut on a boss in the dragon look knocks its letters loose
@@ -204,6 +213,18 @@ export class ShedDigits {
   clear() {
     this.count = 0;
     this.geometry.instanceCount = 0;
+    if (this._drawn) this.mesh.visible = false;
+  }
+
+  _uploadRange(attr, range, count) {
+    range.start = 0;
+    range.count = count * attr.itemSize;
+    const R = attr.updateRanges;
+    if (R.length !== 1 || R[0] !== range) {
+      R.length = 0;
+      R.push(range);
+    }
+    attr.needsUpdate = true;
   }
 
   update(dt) {
@@ -234,6 +255,10 @@ export class ShedDigits {
       w++;
     }
     this.count = w;
+    this.geometry.instanceCount = w;
+    this.mesh.visible = w > 0 || !this._drawn;
+    if (w === 0) return;
+
     const P = this.iPos.array, D = this.iData.array, C = this.iColor.array;
     for (let i = 0; i < w; i++) {
       const k = i * FIELDS;
@@ -246,7 +271,8 @@ export class ShedDigits {
       C[i * 4] = d[k + 9] * lit; C[i * 4 + 1] = d[k + 10] * lit; C[i * 4 + 2] = d[k + 11] * lit;
       C[i * 4 + 3] = left < 0.4 ? left / 0.4 : 1; // the last 0.4 s it fades
     }
-    this.geometry.instanceCount = w;
-    this.iPos.needsUpdate = this.iData.needsUpdate = this.iColor.needsUpdate = true;
+    this._uploadRange(this.iPos, this._rPos, w);
+    this._uploadRange(this.iData, this._rData, w);
+    this._uploadRange(this.iColor, this._rColor, w);
   }
 }
