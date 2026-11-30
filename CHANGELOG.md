@@ -59,6 +59,14 @@ One hundred and sixty pieces of work since 0.4.0:
   shield and blade studies (optional in the pack).
 One hundred and sixty-six pieces of work since 0.4.0:
 One hundred and sixty-seven pieces of work since 0.4.0:
+One hundred and sixty-eight pieces of work since 0.4.0:
+- **The parry knocks the blade away** (2026-11-30, ADR-307; the owner: "it should look like its knocking the sword
+  away not retreating", and their pick the same day: `b`). *Changed:* gcd meets the boss's blade out in front, on the
+  front of his blade (the parry before laid gcd's steel on its far half, already past him, and pulled his sword hand
+  45 cm back to it in one frame), reaches the contact over the freeze's first three frames instead of jumping there,
+  leans into it instead of rocking back, then steps in and beats the blow down and away, the free hand out, the hips
+  leading the hand. The parry's timing, length, pushback and rewards are unchanged. `?parryMove=old` is the parry
+  before, `?parryMove=a` the smaller knock up and out that was turned down (Lab: the `parry` row).
 - **A planted guard and a roll that rises with the sword** (2026-11-30, ADR-308; the owner's notes on the move clips,
   and their picks from the films). *Changed:* raising the guard no longer swaps his feet (each walked ~0.6 m in and out
   again); he crouches into it where he stands (`?guardFeet=a`, the default; `b` the rear foot braces back one short
@@ -2016,6 +2024,11 @@ One hundred and sixty-seven pieces of work since 0.4.0:
   thuds onto its side, the head slaps down last and the wings crumple).
 
 ### Changed
+- **CI: a draft PR runs nothing; the build rides on a test job** (2026-11-29, ADR-313): on a draft,
+  `test-and-build` fails at once with a note and the tests and build do not run; marking it ready
+  (`gh pr ready <n>`) starts the full run. The separate build job is gone: the first test share runs
+  `npm run build` after its tests. Agents open a PR as a draft when they expect more pushes. Ready for
+  making the repo private, where each full run will cost about $0.19 - $0.36.
 - **Agents no longer run the full test set before a PR; `npm test -- --changed`** (2026-11-28, ADR-276):
   before opening a PR, an agent runs the tasks that cover what its branch changed (`--changed`;
   `--changed --list` shows the pick and why, `--base <ref>` compares with another ref) and leaves the

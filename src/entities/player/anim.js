@@ -10,6 +10,7 @@ import { offHandLook } from './offHand.js';
 import { CLOTH, clothMode } from './clothCalm.js';
 import { BEARING, FLICK, bearingOn, flickOn } from './bearing.js';
 import { feelLook, warpPhase } from './feel.js';
+import { parryMoveDef } from './parryMove.js';
 
 // Procedural animation for the Wanderer, keyed to the owner's concept sheets ("Movement" / "Combat
 // key poses"). Every frame a target POSE (a flat Float32Array) is built for the current clip as a
@@ -2226,6 +2227,9 @@ function deathPose(p, A) {
 // The deflect (parry clip) snaps the blade into the blow on alternating sides (player.deflect.side)
 // with a small rock back and is back in the guard by ~0.17 s; between parries in rhythm the
 // walking clips keep the guard up (player.guardHold).
+// the channels a parry's arrival (HeroAnimator.arrive) leaves to the clip: the feet, the knees' poles, the flat
+const ARRIVE_KEEP = [P.rF, P.rF + 1, P.rF + 2, P.lF, P.lF + 1, P.lF + 2, P.rK, P.rK + 1, P.rK + 2, P.lK, P.lK + 1, P.lK + 2, P.footFlat, P.rFy, P.lFy, P.rFf, P.lFf];
+const ARRIVE_LEGS = new Float32Array(ARRIVE_KEEP.length);
 const PLN = { VANISH: 0, HANG: 1, DIVE: 2, RIDE: 3, FLIP: 4, LAND: 5 }; // = player.js PL
 const PL_FLIP_PITCH = [0, 0, 0.1, 0.22, 0.2, -0.35, 0.52, -3.2, 0.8, -5.75, 0.94, -6.283185307179586, 1, -6.283185307179586];
 const SCR_GUARD = new Float32Array(N);
@@ -2408,6 +2412,8 @@ function plungePose(p, A) {
 // the cross ward's body (blockPose's `?guard=ward`): a deflect's snap is posed from it (below)
 const WARD_BODY = [P.bodyX, 0, P.bodyY, -0.17, P.bodyZ, -0.02, P.pelvX, 0, P.pelvY, -0.36, P.pelvZ, 0, P.spX, 0.2, P.spY, -0.12, P.spZ, 0, P.hdX, -0.03, P.hdY, 0.42];
 function deflectPose(p, A) {
+  const K = A.freeHand === true && A.player?.deflect?.knock ? parryMoveDef() : null; // (?parryMove: the hero's parry, b by default; a duelist's animator, a trade clash and ?parryMove=old keep the pose below)
+  if (K) return deflectKnock(p, A, K);
   blockPose(p, A);
   const t = A.t, D = A.player?.deflect;
   const n = fin(D?.n, 1), side = D?.side < 0 ? -1 : 1;
@@ -2474,6 +2480,99 @@ function deflectPose(p, A) {
   p[P.spX] -= 0.12 * push * s;
   p[P.bodyZ] -= 0.05 * push;
   p[P.hdX] -= 0.08 * push;
+}
+
+/** ?parryMove=a|b (parryMove.js, the numbers `K`; b is the default): the deflect as a KNOCK. The contact is deflectPose's on the
+ *  blow's side (the blade on his steel, raised for a blow from above, hung for a low cut, the grip nudged onto
+ *  the crossing), but met out in front (player.js asks parryContact about a point ahead of the chest) and with
+ *  the chest leaning into it, not rocked back. Once the freeze lets go (t > 0) the blade drives the blow off:
+ *  the hand out to the blow's side and ahead, the point thrown wide, the chest and hips turning with it (b: a
+ *  step in behind it, the free hand pushed out); fast out, a beat held, then home to the guard by K.back[1]
+ *  (the parry's end, TUNE.parryDur). Every phase goes forward or out; nothing in it rocks back. */
+function deflectKnock(p, A, K) {
+  blockPose(p, A);
+  const t = A.t, D = A.player?.deflect;
+  const n = fin(D?.n, 1), side = D?.side < 0 ? -1 : 1;
+  const f = 1 - smoothstep(K.back[0], K.back[1], t); // the contact and the knock, then home
+  // the knock, fast out of the contact (ease-out); the hips start it, the chest K.lead / 2 later, the hand and the
+  // blade K.lead later (the wave runs hips → chest → hand → point, ANIMATION.md §3)
+  const knock = (d) => (t > d ? easeOutCubic(clamp((t - d) / K.out, 0, 1)) : 0) * f;
+  const k = knock(K.lead);
+  const s = clamp(0.85 + 0.06 * (n - 1), 0.85, 1.15) * (D?.perfect ? K.perfect : 1);
+  if (guardMode() === 'ref' && f > 0) {
+    // (the snap is posed from the cross ward's body, as today's: its blade aims were made from it)
+    for (let i = 0; i < WARD_BODY.length; i += 2) p[WARD_BODY[i]] += (WARD_BODY[i + 1] - p[WARD_BODY[i]]) * f;
+  }
+  // the contact: today's pose on the blow's side
+  if (side > 0) {
+    dirTo(p, P.swD, -0.55, 0.8, 0.5, f);
+    to3(p, P.rH, -0.05, -0.08, 0.4, f);
+    p[P.spY] -= 0.4 * f * Math.min(s, 1);
+    p[P.pelvY] -= 0.15 * f * Math.min(s, 1);
+    p[P.hdY] += 0.3 * f;
+  } else {
+    dirTo(p, P.swD, 0.62, 0.72, 0.36, f);
+    to3(p, P.rH, 0.24, -0.04, 0.42, f);
+    p[P.spY] += 0.3 * f * Math.min(s, 1);
+    p[P.pelvY] += 0.1 * f * Math.min(s, 1);
+    p[P.hdY] -= 0.2 * f;
+  }
+  const hi = fin(D?.high), up = clamp(hi, 0, 1), lo = clamp(-hi, 0, 1), mid = 1 - up - lo;
+  const h = up * f;
+  if (h > 0.001) {
+    dirTo(p, P.swD, 0.9, 0.3, 0.3, h);
+    to3(p, P.rH, -0.14, 0.2, 0.34, h);
+    p[P.spX] -= 0.1 * h;
+    p[P.hdX] -= 0.12 * h;
+    p[P.bodyY] -= 0.04 * h;
+  }
+  const l0 = lo * f;
+  if (l0 > 0.001) {
+    dirTo(p, P.swD, side > 0 ? -0.5 : 0.55, -0.78, 0.38, l0);
+    to3(p, P.rH, side > 0 ? -0.12 : 0.2, -0.06, 0.4, l0);
+    p[P.bodyY] -= 0.06 * l0;
+    p[P.spX] += 0.1 * l0;
+  }
+  // the nudge onto the blow's steel, held through the knock (the knock starts ON the crossing)
+  const nx = fin(D?.nx) * f, ny = fin(D?.ny) * f, nz = fin(D?.nz) * f;
+  // the knock: the hand out to the blow's side (x: his left is +, the blow's side is −side), up or down with
+  // the blow's height, and ahead; the point thrown out wide the same way
+  const kh = k * s;
+  let x = p[P.rH] + nx - side * K.hand[0] * kh;
+  let y = p[P.rH + 1] + ny + (K.hand[1] * mid + K.handHigh * up + K.handLow * lo) * kh;
+  let z = p[P.rH + 2] + nz + K.hand[2] * kh;
+  const L = Math.hypot(x, y, z), R = 0.55 + 0.08 * k; // (inside the arm's reach; the knock may straighten it)
+  if (L > R) {
+    x *= R / L;
+    y *= R / L;
+    z *= R / L;
+  }
+  v3(p, P.rH, x, y, z);
+  dirTo(p, P.swD, -side * K.dir[0], K.dir[1] * mid + K.dirHigh * up + K.dirLow * lo, K.dir[2], k * K.turn);
+  to3(p, P.swF, 0, 0.3, 1, f);
+  // the chest and hips turn with the blade (today's contact turn is toward the blow's side: more of it), ahead of it
+  const kp = knock(0) * s, kc = knock(K.lead * 0.5) * s;
+  p[P.spY] -= side * K.twist * kc;
+  p[P.pelvY] -= side * K.twist * 0.4 * kp;
+  p[P.hdY] += side * K.twist * 0.3 * kc; // (the eyes stay on him)
+  // the weight INTO the blow: leaning in at the contact, the body in through the knock
+  p[P.spX] += K.lean * f * s - 0.05 * f;
+  p[P.bodyZ] += K.in * Math.max(k, 0.4 * f);
+  p[P.hdX] -= 0.04 * f;
+  // the free hand: off the grip, the fingers at the foe (today), or pushed out for balance (b)
+  const fh = f * (1 - h);
+  if (K.free) {
+    to3(p, P.lH, K.free[0], K.free[1], K.free[2], fh * Math.max(0.5, k));
+    palmBraced(p, fh * k);
+  } else to3(p, P.lH, side > 0 ? 0.22 : 0.3, -0.32, side > 0 ? 0.02 : -0.05, fh);
+  to3(p, P.lD, LD_FOE[0], LD_FOE[1], LD_FOE[2], fh);
+  // b: the step in behind it, the lead foot forward (the pushback slides him back meanwhile)
+  if (K.step > 0) {
+    const st = K.step * k;
+    if (p[P.lF + 2] >= p[P.rF + 2]) p[P.lF + 2] += st;
+    else p[P.rF + 2] += st;
+    p[P.bodyY] -= 0.03 * k;
+  }
 }
 
 /** Blades locked (player.js startBladeLock): both hands on the grip, driven forward at chest height,
@@ -3172,6 +3271,10 @@ export class HeroAnimator {
     // for the hero, and the cross-fade's first frame stepped a foot that stood where it should)
     this.feetWant = new Float32Array(8);
     this.fadeMem = { d: 0, ok: false }; // the cross-fade's blade sweep (see dirLerp)
+    // the parry's contact reached over a few REAL frames of its freeze (arrive(); ?parryMove=a|b)
+    this.arriveFrom = new Float32Array(N);
+    this.arriveMem = { d: 0, ok: false };
+    this.arriveT = this.arriveDur = 0;
     this.accF = 0;
     this.accS = 0;
     this.bank = 0;
@@ -3306,6 +3409,35 @@ export class HeroAnimator {
     this.blendT = 0;
     this.blendDur = blend > 0 ? Math.max(1e-3, blend) : 0;
     this.easeOut = easeOut;
+    this.arriveDur = 0; // (a new clip ends a parry's arrival)
+  }
+
+  /**
+   * The parry's contact pose (just posed, blend 0: player.js _meetBlade) reached from the pose before it
+   * (this.from, which play() kept) over `dur` s of REAL time, shown `u0` of the way now (?parryMove=a|b,
+   * parryMove.js). The parry's freeze holds the game clock, so a game-time fade would freeze at its start;
+   * this one runs through the freeze, a stroke onto the blow in even steps instead of a one-frame jump.
+   * The contact (where the blades meet, the sparks, deflect.gap) is the pose it arrives at. 0: off.
+   * (Arms it only: the caller poses the frame again, update(0), so the feet planner runs on it too.)
+   */
+  arrive(dur, u0 = 0) {
+    this.arriveDur = 0;
+    if (!(dur > 0)) return;
+    this.arriveFrom.set(this.from);
+    this.arriveMem.ok = false;
+    this.arriveDur = dur;
+    this.arriveT = clamp(fin(u0), 0, 1) * dur;
+  }
+
+  /** (update: the arrival's clock on by `rd` real s, then its share of this frame; the legs stay the clip's:
+   *  the pose before was a walking clip's WANTED feet (play(): FEET_WANT), not where they stand) */
+  _arriveMix(rd) {
+    if (!(this.arriveT < this.arriveDur)) return;
+    this.arriveT += rd;
+    const c = this.cur, K = ARRIVE_KEEP;
+    for (let i = 0; i < K.length; i++) ARRIVE_LEGS[i] = c[K[i]];
+    blend(c, this.arriveFrom, c, clamp(this.arriveT / this.arriveDur, 0, 1), this.arriveMem);
+    for (let i = 0; i < K.length; i++) c[K[i]] = ARRIVE_LEGS[i];
   }
 
   reset() {
@@ -3569,6 +3701,7 @@ export class HeroAnimator {
     } else {
       this.cur.set(this.target);
     }
+    if (this.arriveDur > 0) this._arriveMix(dt > 0 ? Math.max(dt, fin(this.player?.game?.realDt, dt)) : 0); // (real time: the freeze)
     this._feet(dt);
     if (this.freeHand) this._sideLinger(dt);
     for (let i = 0; i < N; i++) {

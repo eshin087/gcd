@@ -9530,6 +9530,84 @@ than one of his letters at the game camera (0.115 m), so no fold could print the
     game camera. If that is the "clipping" the owner saw there, it is the pose (`COIL.lH`), not this switch.
   - **Not tried:** the palm's turn (`lN`), a sword-finger hand shape (a new mesh: the owner's call), the hand on
     the other duelists.
+## ADR-307 — The hero's parry as a knock: met in front, the blade drives the blow off (`?parryMove=old|a|b`, b the default) (2026-11-30)
+
+- **Context:** the owner rated today's parry on film (2026-11-30): "doesnt look like the player is parrying. the
+  motion should look like its knocking the sword away not retreating." Measured with the move sheet
+  (`scripts/moves/sheet.mjs --actor hero --move parry`, Ash Disciple's plum thrust): on the contact frame the sword
+  hand jumps 60 cm (45 cm BACK, 30 cm to his right, 25 cm down), the chest drops back 10 cm, the freeze holds that,
+  then the hand comes forward to the guard and the pushback slides him 14 cm back. Every part of it goes backward.
+- **The cause:** where the two blades are drawn meeting. At the parry the duelist's blade already runs past the hero
+  (a probe over eight of his moves: his hilt 0.1 - 0.9 m ahead of the hero's chest, his point up to 1.2 m BEHIND it;
+  `parryContact` steps his pose back at most 0.06 s of clip, and only until it is 0.34 m clear of the hero's centre
+  line). `_meetBlade` lays the hero's steel on the far half of that blade (0.4 .. 1), beside or behind his chest, and
+  the grip nudge `deflect.nz` sat at its −0.3 limit on every blow tried. Then `deflectPose` rocks the chest back
+  (−0.12 rad) for 0.2 s. The one-frame jump is `_enter('parry', 'parry', 0)`: the freeze holds the game clock, so a
+  game-time cross-fade would show the guard and no contact (the 2026-11-14 note in `deflectPose`).
+- **Decision:** two options behind `?parryMove=` (`player/parryMove.js`, the numbers in `PARRY_MOVES`; Lab: the
+  `parry` row), filmed against the parry before (`?parryMove=old`; "today" below is that parry).
+  **[owner, 2026-11-30: the hero's parry motion]** picked `b`, the default ("Yes, make b default", after the films,
+  the two options described side by side and the recommendation of b: its knock is the move's fastest beat and he
+  steps in). `a` was not turned down for a fault of its own: its knock is small (three frames) and its return to the
+  guard is faster than the knock, so the accent is not on the knock.
+  - **a, meet + knock:** the hero's steel is laid on the FRONT of his blade (`meet` 0.12 .. 0.6, near his hands): the
+    blade's base ends 0.38 - 0.61 m ahead of the chest on four of the eight blows probed (today 0.20 - 0.48 on the same
+    four); on the plum thrust and the closest cuts, where his hilt is within 0.3 m, it stays beside him. The blades
+    close better: the gap after the nudge is 0.01 - 0.35 m (today 0.00 - 0.64). The contact is reached over the freeze's first three real
+    frames (`HeroAnimator.arrive`, real time; three even steps of ~15 cm instead of one of 45 - 60 cm; the legs stay
+    the clip's). The chest leans into the contact. When the freeze lets go, the blade knocks the blow up and out to its
+    own side (0.06 s, ease-out: the hand ~16 cm out, 12 up and 12 ahead, the point thrown up and wide, the chest
+    turning with it; thrown only sideways, from the high camera beside him it read as the blade dropping),
+    holds, and eases home to the guard by 0.34 s (the clip's exit blend carries the last of it). The hips start the
+    knock, the chest 0.012 s later, the hand and the blade 0.025 s later (`lead`): the speed peaks run hips (frame
+    8 after the contact), chest (9), hand and point (10); first tried with every part easing out at once, all four
+    peaked on the knock's first frame. A small, crisp knock: the point's peak is 14 cm a frame, the return to the
+    guard's ~25 (its blade already points up and out at the contact, so it turns little).
+    *Tried and dropped:* the return eased out to 0.38 s ran past the parry's end (0.3 s) and the idle clip's blend,
+    which starts from rest, cut it: the point went 23 → 4 → 15 cm a frame across the join (a hitch).
+  - **b, the beat:** a's contact, a bigger and heavier knock (0.08 s, the hand 0.03 s behind the hips): a step in
+    behind it (the lead foot 10 cm and the hips 7 cm forward, while the pushback slides him back, so the foot reads
+    planted), the blade beating the blow down and away (the point's peak 47 cm a frame, its fastest beat after the
+    arrival; the return's 41), the free hand pushed out for balance, home by 0.3 s.
+- **Not changed:** the parry's windows, `parryDur`, the riposte cancel, the pushback (`deflectPush` 0.16 m), guard
+  given back, the freeze lengths, the boss's side (`parryContact` and his pose are as before), a trade clash
+  (`_meetBlade` is shared: `deflect.knock` is set by `_parry` only).
+- **Rules bent (ANIMATION.md):** none [hard]. The contact frame now shows the blade a third of the way onto the blow
+  with the sparks already at the crossing (they are placed from the contact pose); it arrives on the third frame of
+  a freeze that lasts 3 (a string's 0.05 s) to 8 frames.
+- **Probe and test:** `duel.mjs . parrymove` (two strings parried under each mode: every blow still parried, the
+  blades within 0.2 m on 7 of 10 or more, no sword-hand step over 25 cm a frame from the frame before the contact to
+  three after; today's is reported).
+- **A bullet** (a `light` parry) keeps the small snap of the parry before: the knock was filmed on blows only.
+  A blow with no blade to meet (the wyrm's claws) takes the knock from the old contact pose.
+- **Open:** the pushback slide (14 cm back after the freeze) stays a rule; if the
+  knock still reads as backing off, the slide is the next thing to look at, and it is gameplay (`TUNE.deflectPush`).
+  The owner picked from films and a description; their play of it in the game is still to come.
+
+## ADR-313 — CI: a draft PR runs nothing, the build rides on a test share (2026-11-29)
+
+- **Context:** the owner plans to make the repo private, where GitHub-hosted minutes cost $0.006 each
+  after the plan's allowance (2,000 a month on Free, 3,000 on Pro) and the runners have 2 cores, not 4.
+  Measured over 1 - 29 Nov: a full run bills 32 minutes across 7 jobs, and a code branch ran the full
+  CI 2.5 times on average (fixes pushed after the PR opened, `update-branch` after `main` moved). At the
+  last week's pace that is about $280 - $550 a month once private. The owner read the cost report and
+  said yes to the low-risk savings.
+- **Decision:** (1) on a DRAFT PR the `changes` job skips (so the tests skip) and the gate
+  `test-and-build` FAILS with a note; `ready_for_review` starts the full run. An agent that expects to
+  push more than once opens the PR as a draft and runs `gh pr ready <n>` once (CLAUDE.md). (2) The
+  `build` job is gone: share 1 runs `npm run build` after its tests, even when they failed.
+- **Why this way:** a skipped job inside a run reports as a passed check. A gate that skipped on drafts
+  would leave a green `test-and-build` on the head commit; when the draft is made ready, automerge.yml
+  sets auto-merge at once and it could merge before the ready run's own gate exists. A failing gate
+  costs one billed minute and cannot be merged past. The build took seconds but billed a minute and a
+  second checkout and install of its own.
+- **Not done (each the owner's call):** a self-hosted runner (removes the per-minute bill); dropping
+  "branch must be up to date" (about 1 full run in 7; the risk is two green PRs breaking `main`
+  together); CI running only the suites a change touches (ADR-276's rules are a local pre-check).
+  Vercel's preview gate, also in the report, was already on `main` (PR #234).
+- **Consequences:** a draft shows a red `test-and-build` until it is marked ready; a code PR shows five
+  checks (six before). Saved: one billed minute per code run, plus every full run an agent's draft
+  would have paid. While the repo is public the minutes stay free; the change is ready for the switch.
 
 ## ADR-314 — The False Saint's chrome: the reveal driven by damage, polished chrome in the letters, weapon forms as keyed attachments (2026-11-29)
 
