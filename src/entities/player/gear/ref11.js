@@ -1210,21 +1210,37 @@ export const REF11_SLASH = Object.freeze({
 // brighter than the letters under it. REF11_SHADE (model.js tintHero `shade` [flat, key, ridge], `sub`, `rim`): the
 // cloth's plane lit on every side, less of the key, each fold field's ridge lifted and its valley dark; REF11_PARTS
 // (model.js partsHero): the cloth's own lines down to the tone of its lit letters, so a fold reads by its shade.
+// HOW BLACK THE CLOTH IS (the owner, 2026-11-30, of the shaded build: "this looks much better but lets make the color
+// overall from gray to more darker black"). The shaded build lit the cloth's plane on every side, and lit black cloth
+// prints grey letters. REF11_DARK (`?dark=0..3`): the cloth's own colours x REF11_DARK_LEVELS (0 the grey of the shaded
+// build; the cloak's hem and dusk step by half as much, so the cloak still pales toward its hem), its lines dimmed with
+// it so they do not stand out of the darker cloth again, and the cool rim light on its edge with it; the fold shading
+// (ridge, valley) as it is. Silver, the white inlays, the hair and the sword keep their own.
+export const REF11_DARK_LEVELS = [1, 0.8, 0.62, 0.46];
+export const REF11_DARK = (() => {
+  try {
+    const q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('dark'), n = Number(q);
+    return q != null && q !== '' && Number.isInteger(n) && n >= 0 && n < REF11_DARK_LEVELS.length ? n : 2;
+  } catch {
+    return 2;
+  }
+})();
+const DK = REF11_FIT_ON ? REF11_DARK_LEVELS[REF11_DARK] : 1, DKH = 0.5 + 0.5 * DK, dk = (c, k = DK) => c.map((v) => v * k);
 const REF11_SHADE = {
   // (the cloth's own colours as they were: the cloak's black, its dusk step and the hem's lavender; what changes is
   // how they are lit. At these numbers a lit ridge is 1.4 x the old lit cloth, a lit plane 0.85 x, a side the key
   // light does not reach prints charcoal letters where it printed none, and a valley stays near black on both.)
-  coat: { fill: [0.15, 0.143, 0.172], sub: 0.65, shade: [0.5, 0.34, 0.7], rim: 0.6 },
-  collar: { fill: [0.19, 0.16, 0.26], sub: 0.62, shade: [0.5, 0.34, 0.7], rim: 0.6 },
-  shirt: { fill: [0.1, 0.095, 0.125], sub: 0.55, shade: [0.5, 0.34, 0.6], rim: 0.6 },
-  hem: { fill: [0.27, 0.22, 0.38], ink: [0.5, 0.42, 0.68], sub: 0.5, shade: [0.4, 0.4, 0.5] },
+  coat: { fill: dk([0.15, 0.143, 0.172]), sub: 0.65, shade: [0.5, 0.34, 0.7], rim: 0.6 * DK },
+  collar: { fill: dk([0.19, 0.16, 0.26], DKH), sub: 0.62, shade: [0.5, 0.34, 0.7], rim: 0.6 * DKH },
+  shirt: { fill: dk([0.1, 0.095, 0.125]), sub: 0.55, shade: [0.5, 0.34, 0.6], rim: 0.6 * DK },
+  hem: { fill: dk([0.27, 0.22, 0.38], DKH), ink: [0.5, 0.42, 0.68], sub: 0.5, shade: [0.4, 0.4, 0.5] },
 };
 export const REF11_PARTS = REF11_FIT_ON ? {
-  coat: { line: [0.85, 0.85, 1.0, 0.2], rimLine: [0.6, 0.64, 1.0, 0.6], farFill: 0.85 },
-  collar: { line: [0.85, 0.85, 1.0, 0.2], rimLine: [0.6, 0.64, 1.0, 0.6], farFill: 0.85 },
-  shirt: { line: [0.9, 0.9, 1.0, 0.18], rimLine: [0.6, 0.64, 1.0, 0.55], farFill: 0.6 },
-  lining: { line: [0.8, 0.78, 1.0, 0.28] },
-  hem: { line: [0.8, 0.78, 1.0, 0.15], rimLine: [0.72, 0.72, 1.0, 0.8] },
+  coat: { line: [0.85, 0.85, 1.0, 0.2 * DK], rimLine: [0.6, 0.64, 1.0, 0.6], farFill: 0.85 },
+  collar: { line: [0.85, 0.85, 1.0, 0.2 * DK], rimLine: [0.6, 0.64, 1.0, 0.6], farFill: 0.85 },
+  shirt: { line: [0.9, 0.9, 1.0, 0.18 * DK], rimLine: [0.6, 0.64, 1.0, 0.55], farFill: 0.6 },
+  lining: { line: [0.8, 0.78, 1.0, 0.28 * DK] },
+  hem: { line: [0.8, 0.78, 1.0, 0.15 * DKH], rimLine: [0.72, 0.72, 1.0, 0.8] },
   piping: { line: [0.95, 0.93, 1.0, 0.55] },
 } : null;
 
@@ -1235,7 +1251,7 @@ export const REF11_TINT = {
   // more different and alive": its folds shaded deeper (`sub`), its inside a dusk violet-grey of its own (`lining`),
   // seen as it lifts and turns)
   coat: REF11_FIT_ON ? REF11_SHADE.coat : { fill: [0.15, 0.142, 0.165], sub: 0.85 },
-  lining: { fill: [0.13, 0.11, 0.17] },
+  lining: { fill: dk([0.13, 0.11, 0.17]) },
   // (the eleventh pass: "the pants area is way too pitch black": the tunic lifted from near-black, a silver-grey edge
   // down the robe's opening (`piping`); the twelfth pass put the trousers, the skirts and the robe panels in the
   // cloak's own cloth, `coat` above, so they need no tint of their own)
@@ -1244,7 +1260,7 @@ export const REF11_TINT = {
   // (the hood pass: the face inside the hood in faint charcoal letters (the hood's `shadeMat`); the gold strands under
   // the brow a little brighter and with less glow on their letters: "slightly clearer ... without making them glow")
   // (the hood's inside since the hood and collar read, REF11_COLLAR: a faint charcoal; the face stays the shirt's black)
-  pants: { fill: [0.23, 0.222, 0.245] },
+  pants: { fill: dk([0.23, 0.222, 0.245]) },
   // (the white inlays, `?inlay=1`: white glyphs with a modest glow, "readable at gameplay zoom without excessive bloom")
   inlay: { fill: [0.95, 0.95, 1.0], ink: [1.3, 1.3, 1.4], inkGlow: 0.7, emissive: [1.1, 1.1, 1.2] },
   hair: { fill: [0.72, 0.5, 0.13], inkGlow: 0.12 },
