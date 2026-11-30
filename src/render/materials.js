@@ -377,7 +377,8 @@ export function createAsciiObjectMaterial(U, { fadeNearPlayer = false, side = TH
             }
           }
           // the air of a blow running through (sheathed/fan.js): bent along its way as its front passes, more
-          // the higher up, a sharp rise at the front (nothing moves ahead of it) and a slower return behind
+          // the higher up: nothing at or ahead of the front, a rise over the first 0.3 m behind it, a slower
+          // return after
           for (int i = 0; i < ${AIR_WAVES}; i++) {
             vec4 A = uAirWave[i * 2], B = uAirWave[i * 2 + 1];
             if (B.w <= 0.0) continue;
@@ -392,8 +393,9 @@ export function createAsciiObjectMaterial(U, { fadeNearPlayer = false, side = TH
               if (s < -0.5 || across > B.y + B.z * max(s, 0.0) + 0.8) continue;
               dir = A.zw;
             }
-            float x = s - B.x;
-            float k = x > 0.0 ? exp(-x * x * 6.0) : exp(-x * x * 0.22);
+            float x = B.x - s; // (m behind the front: 0 at it, < 0 ahead of it)
+            float r = clamp(x / 0.3, 0.0, 1.0), q = max(x - 0.3, 0.0);
+            float k = r * r * (3.0 - 2.0 * r) * exp(-q * q * 0.22);
             wp.xz += dir * (k * B.w * up);
           }
         }
