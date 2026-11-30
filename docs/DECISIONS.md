@@ -9402,3 +9402,48 @@ than one of his letters at the game camera (0.115 m), so no fold could print the
   - **Rejected:** `script-src 'unsafe-inline'` (simpler, no hashes, but it allows any injected inline script);
     the policy as a header (it would need the hashes before the build); obfuscating the bundle (it costs frame time,
     and it only slows a copier down).
+## ADR-311 — The duelists' free wrist: Shen Hui's and Varr Nihil's loose hand on a wrist joint (`?freeWrist=0|a|b`) (2026-11-30)
+
+- **Context:** the owner rated the move sheet's clips (2026-11-30): Shen Hui's Plum Thrust and his walk, and Varr
+  Nihil's Starless Lunge, good but for one thing: "the left hand anatomy is wrong and clipping through the chest".
+  Measured on the rig (the hand's vertices against the ribs' outline the arm solver uses, `TORSO_R`, every frame of
+  every move of the four sword duelists; and close renders of the plain geometry from six sides):
+  (1) **No wrist.** Their loose free hand (`heroGeo.js looseHand`) was built on the FOREARM joint, so it only ever
+  continued the forearm's line. The hero's hand hangs on `arms.L.wrist` and `_wristL` turns it; every duelist's
+  animator skipped that (`opts.freeHand` is the hero's), and Shen Hui's, the Lord's and Lu Wusheng's gear hung the
+  hand on the forearm anyway. Raised behind the head at the thrust (both bosses' lunges key the same free hand,
+  `lH ≈ [0.2, 0, −0.3]`) it was a flat paddle standing straight off a vertical forearm.
+  (2) **The walk's straight path past the shoulder.** Slowing from a run, `duelLoco` lerped the free hand from the
+  run's swing (by the hip) to the guard's (over the head) in a straight line that passed 0.18 m from the shoulder,
+  where the arm folds to its limit (`ARM_NEAR`): 92 % of the hand's vertices went 6.6 cm into his left flank, and the
+  next frame the hand flipped over the shoulder to his face, 0.36 m in one frame (the move sheet's walk: the left
+  elbow's 37 cm spike). The arm solver's keep-out holds only the wrist POINT out of the ribs, so fingers aimed at
+  the body went in. Outside the walk Shen Hui's hand never entered his ribs; the Lord's barely (≤ 6 cm on 4 of his
+  ~50 moves). (ADR-309 and ADR-310 were taken meanwhile, by costume 11's cloth on `main` and an open PR: this is
+  ADR-311.)
+- **Decision:** `?freeWrist` (`duelist/freeWrist.js`, the Lab's LOOKS row; awaiting the owner's pick, so `0` draws
+  until then), for Shen Hui and Varr Nihil (their kit's `animOpts.freeWrist`):
+  - their gear hangs the loose hand on `arms.L.wrist` (`hangFreeHand`; Shen Hui's bare-wrist cuff stays on the
+    forearm as its own mesh, made on a private random stream so the seeded suites roll as before);
+  - `HeroAnimator` `opts.freeWrist` (a function, read live; never with `freeHand`): `_bossWrist` writes the fingers'
+    way into the pose's `lD` (no palm twist) and turns the wrist with the hero's `_wristL` (its range and spring).
+    `a`: the fingertips (`BOSS_TIP` 0.11 m past the wrist) kept `BOSS_CLEAR` 0.02 m outside the ribs' outline from
+    just above the shoulder to 0.7 m below it (the hips too); otherwise the forearm's line, as before. `b`: `a`, and
+    a raised forearm cocks the hand toward the foe (`BOSS_AIM` ahead and a little up, by how far the forearm points
+    up: the jian's sword-finger hand over the head, the Lord's casting hand); a level or hanging forearm keeps its line;
+  - with either, `duelLoco` takes the walking free arm round the shoulder (`arcHand`: a curve on the directions out
+    of the shoulder bowed out to his left and ahead, never nearer than 0.36 m mid-way) at an arm's pace
+    (`freeArmK`: its blend changes ≤ 2.5 / s; a run starts in a few frames and the arc alone crossed 0.59 m in one);
+  - `0`: the hand rigid on the forearm and the straight path, exactly as before.
+- **Consequences:** Shen Hui's walk: hand-in-body frames 12 → 0, the largest wrist jump 0.36 → 0.11 m a frame (the
+  run's own arm swing), the elbow's 0.40 → 0.08 m. The Plum Thrust and the Lunge keep every key, the timing and the
+  arm; with `b` only the raised hand's wrist bends. The default suites build the same objects on the main stream.
+  Lu Wusheng (the grove) and Xin Yi (code) were measured too and left as they are: Lu Wusheng's hand enters his hip
+  5 - 7 cm on many moves where it grips the scabbard, Xin Yi's mostly where it rests behind his back (his stance);
+  neither was named. Films: the move sheet's before / after (`--base`, `--query freeWrist=b`) of the three moves,
+  close renders of the hand from four sides at the key frames.
+  - **Open:** in the Plum Thrust and the Lunge no hand vertex enters the ribs on any frame; at the coil the free
+    forearm lies level across the front of the chest (the hand 0.42 m ahead of it), drawn over the chest from the
+    game camera. If that is the "clipping" the owner saw there, it is the pose (`COIL.lH`), not this switch.
+  - **Not tried:** the palm's turn (`lN`), a sword-finger hand shape (a new mesh: the owner's call), the hand on
+    the other duelists.
