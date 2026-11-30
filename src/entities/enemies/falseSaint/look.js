@@ -1,8 +1,9 @@
-import { FrontSide, Quaternion, Vector3 } from 'three';
+import { FrontSide, Object3D, Quaternion, Vector3 } from 'three';
 import { lookOf } from '../duelist/lookSwitch.js';
 import { setFill } from '../ashDisciple/bodyArt.js';
 import { DIM } from '../../player/model.js';
 import { FS_ART } from './bodyArt.js';
+import { setFormsSwitch, formsOn, formsFrame, formPoint, formsReset } from './forms.js';
 
 // The False Saint's look (the BODY AGENT's file; the body contract: gear.js header; ADR-286). His rig is
 // the hero's skeleton carrying the disguise over the frame (gear.js); this file colours it once (tintSaint)
@@ -21,13 +22,33 @@ import { FS_ART } from './bodyArt.js';
 // every frame it writes his part inks (a few Vector4 sets: the tables are shared by every boss rig on the
 // page), the sensors' glow, and mirrors the free hand the animator picked. No allocation.
 
-export const FS_LOOKS = Object.freeze({ fsLetters: 'a', fsLook: 'a' });
+//   ?fsMetal=c|b|a|0  his frame in polished chrome (ADR-320; a reload): c (the default proposal) a mirror of hard
+//                   black and near-white bands in cool steel, b the same in neutral silver, a the first pass (one
+//                   dark band, silver, a narrow streak), 0 the matte titanium he shipped with
+//   ?fsReveal=a|0   the reveal driven by damage in the reference's order (a: shell.js APPROACH, the pieces
+//                   falling at a change) or 0 the shell as it shipped (a cut chips where it lands; live)
+//   ?fsForms=a|0    the weapon forms (a: forms.js, the owner's v04 weapon sheets) or 0 the small weapons he
+//                   shipped with (the iris, the forearm barrel, the petals, the mortar tubes; live)
+export const FS_LOOKS = Object.freeze({ fsLetters: 'a', fsLook: 'a', fsMetal: 'c', fsReveal: 'a', fsForms: 'a' });
 export const fsLook = (name) => lookOf(name, FS_LOOKS[name] ?? 'a');
 
 /** His letters follow his size on screen by the hero's rule (`?fsLetters=a`; live). */
 export function fsLettersOn() {
   return fsLook('fsLetters') === 'a';
 }
+/** The damage-driven reveal (`?fsReveal=a`; live). */
+export function fsRevealOn() {
+  return fsLook('fsReveal') !== '0';
+}
+/** The weapon forms (`?fsForms=a`; live). */
+export function fsFormsOn() {
+  return fsLook('fsForms') !== '0';
+}
+/** The polished chrome frame (`?fsMetal=a`; read when his rig is coloured). */
+export function fsChromeOn() {
+  return fsLook('fsMetal') !== '0';
+}
+setFormsSwitch(fsFormsOn);
 /** The reading of the milestones his rig is built with: 'a' | 'b'. */
 export function fsLookNow() {
   return fsLook('fsLook') === 'b' ? 'b' : 'a';
@@ -49,8 +70,29 @@ export function tintSaint(M) {
     const u = M[k]?.uniforms;
     if (!u) continue;
     if (u.uGlowMask) u.uGlowMask.value = 1;
-    u.uInk?.value.setRGB(...A.glow[k][0]);
-    u.uEmissive?.value.setRGB(...A.glow[k][1]);
+    const G = k === 'gem' && fsFormsOn() ? A.amber : A.glow[k];
+    u.uInk?.value.setRGB(...G[0]);
+    u.uEmissive?.value.setRGB(...G[1]);
+  }
+  // the frame's polished chrome (ADR-320): [k, brightness, tilt, highlight width] per material
+  if (fsChromeOn()) {
+    const opt = fsLook('fsMetal'), mirror = opt === 'b' || opt === 'c';
+    for (const k in A.chrome) {
+      const U = M[k]?.uniforms;
+      if (U?.uArtChrome) U.uArtChrome.value.set(...A.chrome[k]);
+      // (b: the mirror's hard bands; c: the same in cool steel)
+      if (U?.uArtChromeB && mirror) U.uArtChromeB.value.set(A.mirror.bands, A.mirror.hard, opt === 'c' ? 1 : 0, 0);
+      if (U?.uArtChromeTint) U.uArtChromeTint.value.setRGB(...A.mirror.tint);
+      // (his metal on parts of its own: a boss printed the hero's way reads parts 12 - 16 from the PLAYER's
+      // tables (pipeline.js selfTab), the hero's dim plates with lavender dotted rims, which flattened any
+      // chrome; parts 10 / 8 are unused on his level, and their tables are his (FS_ART.ink, writeInk). No pale
+      // hem below the knee: uArtOwn 0.5)
+      const part = A.chromePart[k];
+      if (U?.uArtPart && part !== undefined) {
+        U.uArtPart.value = part * 2;
+        if (U.uArtOwn) U.uArtOwn.value = 0.5;
+      }
+    }
   }
 }
 
@@ -74,24 +116,136 @@ const k01 = (x) => (x > 0 ? (x < 1 ? x : 1) : 0);
 /** The weapon values the moves drive (fields on d; 0 when unset). */
 export const FS_WEAPON_KEYS = Object.freeze(['fsJetK', 'fsJetR', 'fsJetL', 'fsPalmK', 'fsGunK', 'fsPetalK', 'fsThrustK', 'fsCoreK', 'fsTubeK', 'eyesK', 'fsFistR']);
 
-/** The shards, the frame and the hands' skin by the shell (only when its version moved). */
-function reveal(D, sh, all) {
+/** The shards, the frame and the hands' skin by the shell (only when its version moved, or a form bared a
+ *  piece). A shard that goes (not on the first draw) falls off him (fallStart): the bigger pieces of a
+ *  change fly farther and longer. `forced` shards (a form bared them: the launcher's patch) stay gone. */
+function reveal(d, D, sh, all) {
   const part = (n) => (sh ? sh.part(n) : 0);
+  const big = !!sh && sh.phase !== D.phaseSeen && !all;
+  D.phaseSeen = sh ? sh.phase : 1;
+  const falls = fsRevealOn() && !all;
   for (const e of D.shards) {
-    const gone = part(e.part) >= e.t;
+    const gone = part(e.part) >= e.t || !!e.forced;
     if (gone === e.gone && !all) continue;
     e.gone = gone;
+    if (gone && falls && fallStart(d, D, e, big)) continue;
     for (const m of e.meshes) m.visible = !gone;
   }
   for (const f of D.frame) {
     let on = false;
-    for (const p of f.parts) if (part(p) > 1e-4) on = true;
+    for (const p of f.parts) if (part(p) > 1e-4 || (D.forcedParts && D.forcedParts.has(p))) on = true;
     if (on === f.on && !all) continue;
     f.on = on;
     for (const m of f.meshes) m.visible = on;
   }
-  for (const h of D.hands) h.bare = part(h.part) >= h.t;
+  for (const h of D.hands) h.bare = part(h.part) >= h.t || (h.side === 'R' && !!D.bareR);
   D.handsDirty = true;
+}
+
+// ---------------------------------------------------------------- the falling pieces (ADR-320)
+/** A piece of the disguise that goes falls off him: out from his body and up, spinning, down under gravity,
+ *  shrinking out at its end (the house's letters: it keeps his materials). A change's pieces (`big`) go
+ *  farther and longer. At most `max` at once (the rest simply go). No Math.random (a fixed hash per shard). */
+export const FALL = Object.freeze({ small: 0.5, big: 1.0, g: 9.8, out: [0.7, 1.6], up: [0.6, 1.5], spin: 6, max: 36, shrink: 0.2 });
+const _c = new Vector3(), _ax = new Vector3(), _fq = new Quaternion();
+
+function fallStart(d, D, e, big) {
+  const scene = d.game?.scene;
+  if (!scene || !e.meshes.length) return false;
+  const P = (D.falls ??= []);
+  let f = null;
+  for (const x of P) if (!x.on) f = x;
+  if (!f) {
+    if (P.length >= FALL.max) return false;
+    // (three draws an object's uuid from Math.random: on a stream of its own, so a seeded fight is never
+    // shifted by a piece falling: memory note seeded-rng-shifts-with-new-objects)
+    const mr = Math.random;
+    let s = (D.fallSeed = ((D.fallSeed ?? 0x6a09e667) + 0x9e3779b1) >>> 0);
+    Math.random = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
+    let o;
+    try {
+      o = new Object3D();
+    } finally {
+      Math.random = mr;
+    }
+    f = { on: false, g: o, meshes: [], v: new Vector3(), w: new Vector3(), t: 0, dur: 1 };
+    f.g.name = 'fs.fall';
+    scene.add(f.g);
+    P.push(f);
+  }
+  const m0 = e.meshes[0];
+  const bs = m0.geometry?.boundingSphere ?? (m0.geometry?.computeBoundingSphere(), m0.geometry?.boundingSphere);
+  if (!bs || !m0.parent) return false;
+  m0.updateWorldMatrix(true, false);
+  _c.copy(bs.center).applyMatrix4(m0.matrixWorld);
+  if (!Number.isFinite(_c.x + _c.y + _c.z)) return false;
+  f.on = true;
+  f.t = 0;
+  f.dur = big ? FALL.big : FALL.small;
+  f.g.position.copy(_c);
+  f.g.quaternion.identity();
+  f.g.scale.setScalar(1);
+  f.g.updateMatrixWorld(true);
+  f.meshes.length = 0;
+  for (const m of e.meshes) {
+    const r = (m.userData.fsRest ??= { parent: m.parent, p: m.position.clone(), q: m.quaternion.clone(), s: m.scale.clone() });
+    if (m.parent !== r.parent) continue; // (already falling)
+    m.updateWorldMatrix(true, false);
+    f.g.attach(m);
+    m.visible = true;
+    f.meshes.push(m);
+  }
+  // out from his middle, up; a fixed spin by the shard's threshold
+  const p = d.position, h = (e.t * 97.13) % 1;
+  let ox = _c.x - p.x, oz = _c.z - p.z;
+  const l = Math.sqrt(ox * ox + oz * oz) || 1;
+  ox /= l;
+  oz /= l;
+  const k = big ? 1 : 0;
+  const out = FALL.out[0] + (FALL.out[1] - FALL.out[0]) * (0.5 * k + 0.5 * h);
+  f.v.set(ox * out, FALL.up[0] + (FALL.up[1] - FALL.up[0]) * (0.4 * k + 0.6 * (1 - h)), oz * out);
+  f.w.set(Math.sin(h * 40), Math.cos(h * 23), Math.sin(h * 61)).normalize().multiplyScalar(FALL.spin * (0.6 + 0.8 * h));
+  return true;
+}
+
+function fallEnd(f) {
+  for (const m of f.meshes) {
+    const r = m.userData.fsRest;
+    m.visible = false;
+    if (!r?.parent) continue;
+    r.parent.add(m);
+    m.position.copy(r.p);
+    m.quaternion.copy(r.q);
+    m.scale.copy(r.s);
+  }
+  f.meshes.length = 0;
+  f.on = false;
+}
+
+function falls(D, dt) {
+  const P = D.falls;
+  if (!P) return;
+  const s = Math.max(0, Math.min(0.1, fin(dt)));
+  for (const f of P) {
+    if (!f.on) continue;
+    f.t += s;
+    f.v.y -= FALL.g * s;
+    f.g.position.addScaledVector(f.v, s);
+    const wl = f.w.length();
+    if (wl > 1e-6) {
+      _ax.copy(f.w).multiplyScalar(1 / wl);
+      _fq.setFromAxisAngle(_ax, wl * s);
+      f.g.quaternion.premultiply(_fq);
+    }
+    const left = f.dur - f.t;
+    f.g.scale.setScalar(left < FALL.shrink ? Math.max(0.01, left / FALL.shrink) : 1);
+    if (f.t >= f.dur || (f.g.position.y < 0.03 && f.v.y < 0)) fallEnd(f);
+  }
+}
+
+/** Every piece still falling back where it hangs, hidden (a reset, a switch). */
+function fallsStop(D) {
+  for (const f of D.falls ?? []) if (f.on) fallEnd(f);
 }
 
 const coverGone = (W) => {
@@ -126,6 +280,12 @@ function weapons(d, D, force) {
       moved = true;
     }
   }
+  // (the forms switched live: the small weapons are redrawn)
+  const fo = formsOn();
+  if (fo !== D.formsWas) {
+    D.formsWas = fo;
+    moved = true;
+  }
   if (!moved) return;
   const W = D.weapons;
   nozzle(W.elbowR, Math.max(wk.fsJetK, wk.fsJetR));
@@ -134,10 +294,12 @@ function weapons(d, D, force) {
   nozzle(W.backL, wk.fsThrustK);
   nozzle(W.calfR, wk.fsThrustK);
   nozzle(W.calfL, wk.fsThrustK);
+  // (with the weapon forms the petals, the forearm barrel and the mortar tubes are not drawn: the launcher,
+  // the gun arm and the cannon take their moves; the back stays slim)
   for (const side of ['R', 'L']) {
     const P = W[`petals${side}`];
     if (!P) continue;
-    const on = coverGone(P), k = wk.fsPetalK;
+    const on = coverGone(P) && !fo, k = wk.fsPetalK;
     for (const p of P.petals) {
       p.m.visible = on;
       turnX(p.p, p.rest, k * 1.1);
@@ -145,7 +307,7 @@ function weapons(d, D, force) {
     P.cells.visible = on && k > 0.04;
   }
   if (W.gun) {
-    const on = coverGone(W.gun), k = wk.fsGunK;
+    const on = coverGone(W.gun) && !fo, k = wk.fsGunK;
     W.gun.barrel.visible = on && k > 0.02;
     W.gun.meshes[1].visible = on;
     W.gun.barrel.position.y = -0.02 + 0.07 * k;
@@ -157,17 +319,26 @@ function weapons(d, D, force) {
     W.core.slit.scale.set(1, 0.6 + 1.4 * wk.fsCoreK, 1);
   }
   if (W.mortar) {
-    const on = coverGone(W.mortar);
+    const on = coverGone(W.mortar) && !fo;
     for (const m of W.mortar.meshes) m.visible = on;
     turnX(W.mortar.pivot, W.mortar.rest, wk.fsTubeK * 2.35);
   }
-  const gem = d.rig.materials?.gem?.uniforms;
-  if (gem) {
-    const g = 0.35 + 1.8 * Math.max(wk.fsCoreK, wk.fsPalmK);
-    if (gem.uGlow) gem.uGlow.value = g;
-    if (gem.uInkGlow) gem.uInkGlow.value = g;
-  }
+  gemGlow(d, D);
   D.handsDirty = true;
+}
+
+/** The gem's light: the core slit and the palms (with the forms: the palm form's cores, lit after the hands
+ *  have opened; without them: the moves' values as shipped). Written only when it moves. */
+function gemGlow(d, D) {
+  const gem = d.rig.materials?.gem?.uniforms;
+  if (!gem) return;
+  const wk = D.wk;
+  const palm = formsOn() ? fin(D.palmLit) : wk.fsPalmK;
+  const g = 0.35 + 1.8 * Math.max(wk.fsCoreK ?? 0, palm);
+  if (g === D.gemK) return;
+  D.gemK = g;
+  if (gem.uGlow) gem.uGlow.value = g;
+  if (gem.uInkGlow) gem.uInkGlow.value = g;
 }
 
 /** The hand shapes a pose may ask for (d.fsHandR / d.fsHandL); `reach` draws as the open hand. */
@@ -178,13 +349,20 @@ const shapeOf = (v, def = 'guard') => (v === 'reach' ? 'open' : v === 'relax' ? 
  *  asks for. The left hand's open / grip groups are the animator's to show (their `visible`); what is
  *  inside them is ours. Every frame, but it only writes when the shape or the layer changed. */
 function hands(d, D) {
-  const sR = D.wk.fsFistR > 0.5 ? 'clench' : shapeOf(d.fsHandR), sL = shapeOf(d.fsHandL);
+  // (the weapon forms: the palm form opens both hands; a shotgun or the gun arm replaces the right one)
+  const fo = formsOn(), fh = fo ? D.formHand : '', hide = fo && !!D.formHideR;
+  const sR = fh || (D.wk.fsFistR > 0.5 ? 'clench' : shapeOf(d.fsHandR)), sL = fh || shapeOf(d.fsHandL);
+  if (hide !== D.hidR) {
+    D.hidR = hide;
+    D.handsDirty = true;
+  }
   for (let i = 0; i < D.hands.length; i++) {
     const h = D.hands[i];
+    const gone = hide && h.side === 'R';
     if (h.wrist) {
       if (!D.handsDirty) continue;
-      for (const m of h.skin) m.visible = !h.bare;
-      for (const m of h.metal) m.visible = h.bare;
+      for (const m of h.skin) m.visible = !h.bare && !gone;
+      for (const m of h.metal) m.visible = h.bare && !gone;
       continue;
     }
     const want = h.fixed ?? (h.side === 'R' ? sR : sL);
@@ -192,21 +370,27 @@ function hands(d, D) {
     h.shape = want;
     h.drawnBare = h.bare;
     for (const name in h.shapes) {
-      const S = h.shapes[name], on = name === want;
+      const S = h.shapes[name], on = name === want && !gone;
       S.skin.visible = on && !h.bare;
       S.metal.visible = on && h.bare;
     }
   }
-  // the palm's iris: on the metal right hand, any shape but the fist
+  // the palm's iris: on the metal right hand, any shape but the fist (with the forms: the full frame's open
+  // palms only, the left one too: cyborg-palms-only-v01's dark cores that light)
   const I = D.weapons.iris, H = D.handR;
   if (I && H) {
-    const on = H.bare && sR !== 'clench';
+    const on = H.bare && sR !== 'clench' && !hide && (!fo || (fin(d.dressPhase, 1) >= 4 && sR === 'open'));
     if (I.ring.visible !== on || D.handsDirty) {
       I.ring.visible = I.centre.visible = on;
-      const k = D.wk.fsPalmK;
+      const k = fo ? fin(D.palmLit) : D.wk.fsPalmK;
       I.ring.scale.setScalar(0.7 + 0.6 * k);
       I.centre.scale.setScalar(0.5 + 0.8 * k);
     }
+  }
+  const CL = D.forms?.coreL, HL = D.handL;
+  if (CL && HL) {
+    const on = fo && HL.bare && sL === 'open' && fin(d.dressPhase, 1) >= 4;
+    if (CL.meshes[0].visible !== on || D.handsDirty) for (const m of CL.meshes) m.visible = on;
   }
   D.handsDirty = false;
 }
@@ -297,7 +481,7 @@ function clampSkirt(d) {
  * Once a frame (kit.dress): the reveal by the shell, the weapons by the moves' values, the hands, the
  * sensors by phase (dark in phase 1; 1, 2, 3 lit in phases 2, 3, 4; out one by one at his death).
  */
-export function dressSaint(d) {
+export function dressSaint(d, dt) {
   const D = d?.rig?.root?.userData?.fsDress;
   if (!D || D.kind !== 'fs') return;
   if (!D.init) {
@@ -305,6 +489,7 @@ export function dressSaint(d) {
     D.out = 0;
     for (const k of FS_WEAPON_KEYS) if (d[k] === undefined) d[k] = 0;
   }
+  const step = Number.isFinite(dt) ? dt : fin(d.game?.dt, 1 / 60);
   // (his inks: on his first frame, then twice a second, against a rig built later writing the hero's
   // into the shared tables; a write stores fresh numbers, so not every frame)
   if (!(D.inkN-- > 0)) {
@@ -315,15 +500,55 @@ export function dressSaint(d) {
   const v = sh ? sh.version : 0;
   const all = D.ver === -1;
   let shellMoved = false;
-  if (v !== D.ver) {
+  // whole again (a reset, the bonfire): the pieces in the air back, the forms in, what they bared covered
+  if (sh && v !== D.ver && !(sh.exposure > 0) && sh.phase === 1 && !all) {
+    fallsStop(D);
+    formsReset(D);
+    for (const e of D.shards) e.forced = false;
+    D.forcedParts?.clear();
+  }
+  // the forms (forms.js): what the move asks, each form's stage; a form that bares a piece of him
+  formsFrame(d, D, step);
+  const bared = bareForms(D);
+  if (v !== D.ver || bared) {
     D.ver = v;
-    reveal(D, sh, all);
+    reveal(d, D, sh, all);
     shellMoved = true;
   }
+  falls(D, step);
   weapons(d, D, shellMoved);
+  if (D.palmLit !== D.palmLitWas) {
+    D.palmLitWas = D.palmLit;
+    D.handsDirty = true;
+    gemGlow(d, D);
+  }
   hands(d, D);
   sensors(d, D);
   clampSkirt(d);
+}
+
+/** What the forms bare and keep bared (look only; the shell's numbers are not touched): the right hand's
+ *  chrome after a hand replacement (D.bareR: reveal reads it), the patch of his left shoulder the launcher
+ *  peels its plates off (that shard forced gone, the frame under it on). True when it just changed. */
+function bareForms(D) {
+  let changed = false;
+  if (!!D.bareR !== !!D.bareRWas) {
+    D.bareRWas = !!D.bareR;
+    changed = true;
+  }
+  if (D.bareShoulderL && !D.shoulderPatch) {
+    const e = D.cover?.armL?.(0.06, 0.03, 0);
+    if (e) {
+      e.forced = true;
+      D.shoulderPatch = e;
+      (D.forcedParts ??= new Set()).add('armL');
+      changed = true;
+    }
+  } else if (!D.bareShoulderL && D.shoulderPatch) {
+    D.shoulderPatch = null;
+    changed = true;
+  }
+  return changed;
 }
 
 // ---------------------------------------------------------------- his points
@@ -356,12 +581,27 @@ export function handPoint(d, side, out) {
   return out.set(p.x + Math.cos(y) * 0.3 * s, p.y + 1.0, p.z - Math.sin(y) * 0.3 * s);
 }
 
+/** Where a shot or an effect leaves from (ADR-320): a weapon form's muzzle while it is out (the shotgun's bores,
+ *  the palm cores, the gun arm's or the module's muzzle, the launcher's or the cannon's mouth: forms.js formPoint),
+ *  else partPoint. */
+export function drawPoint(d, name, out) {
+  const fp = formPoint(d?.rig?.root?.userData?.fsDress, name);
+  if (fp && at(fp, out)) return out;
+  return partPoint(d, name, out);
+}
+
 /** Where a weapon of his frame is, as drawn (world): out a Vector3; finite whatever the rig (gear.js
  *  header lists the names). */
 export function partPoint(d, name, out) {
   if (name === 'handR') return handPoint(d, 'R', out);
   if (name === 'handL') return handPoint(d, 'L', out);
   if (name === 'eye') return eyePoint(d, out);
+  // (the owner's review, 2026-11-29: "make sure every attack has some logic ... on where its coming from": with a
+  // form out, the missiles leave the launcher / the cannon, the shells the cannon, the gun's shots its muzzle)
+  if (name === 'mortar' || name === 'shoulderR' || name === 'shoulderL' || name === 'gunR') {
+    const fp = formPoint(d?.rig?.root?.userData?.fsDress, name);
+    if (fp && at(fp, out)) return out;
+  }
   if (at(pt(d, name), out)) return out;
   if (name === 'palmR') return handPoint(d, 'R', out);
   if (name === 'palmL') return handPoint(d, 'L', out);

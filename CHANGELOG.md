@@ -4,6 +4,63 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change).
 
 ## [Unreleased]
+One hundred and sixty pieces of work since 0.4.0:
+- **The Nave of Glass: the False Saint in a cathedral that breaks** (2026-11-29, ADR-321). *Changed (the owner
+  picked it from three filmed stages; `?fsStage=foundry` gives the Last Foundry back):* his fight is in a roofless cathedral whose windows are still whole:
+  pews, an arcade of pillars and arches, sixteen bays of buttressed wall with stained glass, chandeliers full of lamp oil,
+  bronze oil urns, the organ, a chapel of saints, candle stands, the chancel's candles, the rood loft, the reredos and its
+  rose window, a graveyard past the walls. Everything in it breaks under his attacks: the glass bursts out of the walls,
+  pews splinter, pillars fall across the nave with their arches, the oil burns. His terrain moves use it: Crucible shoots
+  a chandelier down into a pool of burning oil, Offertory kicks an urn, Relic throws a pew, a statue or a candle stand,
+  Prostration fells a pillar, Dies Irae sounds the organ. No timing, tell or damage changed; without the parameter the
+  Last Foundry is as it was. The level's cost budget rose on purpose (174k triangles against 110k, 527 breakables
+  against 492; measured 1.48 ms GPU at 1080p and 5.6 ms script, no more than the foundry). *(Prototypes, not built:
+  `?fsStage=saints` and `?fsStage=script`.)*
+- **The False Saint turns to chrome and forms his weapons** (2026-11-29, ADR-320). *Changed (the owner's reference
+  pack: chrome-reveal-v01, weapon-materialization-v02, cyborg-palms-only-v01, cyborg-heavy-guns-v03; held for the
+  owner's look):* the reveal follows the damage in the reference's order. The fight opens fully human; phase 1's
+  damage opens only the right cheek and the right forearm (and a crack at the left collarbone near its end); phase 2's
+  grows them into the right shoulder, the chest and the right shin; phase 3's takes the rest; phase 4 ends on the bare
+  frame (`shell.js` APPROACH; a cut still chooses where inside what is open). At each change the larger pieces of the
+  disguise fall off him (out, up, spinning, down) instead of vanishing. His frame is printed as polished chrome: a
+  view-space reflection (a matcap) in the letters: a wide dark band, cool silver, a narrow near-white streak on the
+  key side, lit tops (`uArtChrome`, 0 on every other material). *Added:* the weapon forms (`forms.js`), keyed
+  attachments on his own joints that gather, change his silhouette, lock and retract on the move's own clock (each
+  locks at least 0.1 s before its move's first release; measured 0.22 – 1.0 s before): before the full frame, the
+  shotgun hand (Absolution: two bands of mercury roll onto the wrist, the fingers fold in like a fan, a broad
+  twin-bore block replaces the hand), the machine-gun arm (Triptych, Crucible's gun: a seam opens, three plates
+  slide in sequence over the hand, a square muzzle locks out) and the shoulder launcher (Choir: three plates peel up
+  off a bared patch of the left shoulder and wrap a short tube; both hands free); in the full frame, the palm form
+  (Absolution, Verdict, Revelation: both hands open, then the small amber cores light; shoulders and forearms flush)
+  and the heavy form (Triptych, Choir, Kyrie: a twin-barrel module unfolds on the right forearm and one cannon lifts
+  on a strut over the left shoulder's cap, 9 cm clear of the helmet, its barrel on the torso's forward throughout).
+  A replaced hand comes back as chrome fingers; the launcher's patch stays bare. The effects (the beam's drawn
+  origin, the gun's flash) come from the forms' muzzles (`drawPoint`); every shot and flight keeps the anchor it
+  shipped with (a missile's arc decides where a blade can cut it), so the bolts leave 28 cm behind the gun arm's
+  muzzle, half the missiles from the bare right shoulder and Kyrie's shells from the back, 93 cm from the cannon (open
+  for the owner). The old petals, forearm barrel and back mortar tubes are not drawn with the forms (the back stays
+  slim), and Kyrie braces upright for the cannon instead of bowing for the tubes. Look only: no timing, tell, damage,
+  reach, hitbox, anchor or cue changed (`saint.mjs chromeForms`: every move's realised beats identical with the forms
+  off). After the owner's review: his metal prints on part tables of its own (a boss printed the hero's way had
+  read the hero's dim plate tables), so the chrome reads bright and banded against the dark jacket at the game
+  camera; `?fsMetal=c|b|a|0` (c, the default proposal: a mirror of hard black and near-white bands in cool steel);
+  Revelation's core-cannon pose no longer folds both arms into a W. After the owner's audit of every transformation
+  attack: every shot leaves the weapon drawn on him (Triptych's bolts the gun's muzzle, slower and three times the
+  size, the blue cue at the muzzle; Choir's missiles wait in the launcher and streak out fast; Kyrie's shells arc out
+  of the cannon, him leaning back into the brace; Crucible an aiming laser across the floor and a molten shell lobbed
+  from the gun, no red line up to the chain; Verdict the arm and palm on the target, a red aiming laser homing in, a
+  slug of light from the palm instead of a pillar from the sky; Revelation's beams from the palms); the marks are
+  subtle red targets (`?fsMark=target`). No impact time, tell, damage or reach changed. After the owner's second
+  look at Crucible and a review of every move on film: Crucible is ONE shot (the aiming laser swings up onto the
+  ladle's chain, the tracer leaves the gun at the recoil, the ladle drops and a gob of steel arcs from it to the
+  splash's mark; the stray fast bolt is gone); Benediction's third windup no longer reads as hands on hips;
+  Choir is a bent-knee brace, not a backward plank; Kyrie leans less; Passing Bell lands on three points. The switches: `?fsMetal=0`, `?fsReveal=0`,
+  `?fsForms=0` give each back as it shipped. Not done: the
+  shield and blade studies (optional in the pack).
+One hundred and sixty-six pieces of work since 0.4.0:
+One hundred and sixty-seven pieces of work since 0.4.0:
+One hundred and sixty-eight pieces of work since 0.4.0:
+
 One hundred and seventy-two pieces of work since 0.4.0:
 - **Lower CPU cost, memory footprint and mid-fight spikes** (2026-11-29, ADR-317). *Changed:* particle, fire-field,
   shed-digit and cut-grass batches upload only live instances via reused update ranges and skip empty draws once compiled;

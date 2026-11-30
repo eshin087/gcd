@@ -10,9 +10,10 @@ import { boostLoco } from './posesBoost.js';
 import { MOVES, MOVE_NAMES, CLIP, TRANSITIONS, REACT, OPEN, realise, HANDLERS, COUNTERS, STREAKS } from './moves.js';
 import { TUNING, perPhase } from './tuning.js';
 import { LINKS } from './links.js';
-import { tintSaint, dressSaint, fsLettersOn, eyePoint, handPoint, partPoint } from './look.js';
+import { tintSaint, dressSaint, fsLettersOn, fsRevealOn, eyePoint, handPoint, partPoint, drawPoint } from './look.js';
 import { FsFx } from './fx.js';
 import { FsShell } from './shell.js';
+import { formPoint } from './forms.js';
 import * as FX_DEBUG from './fxDebug.js';
 
 // Anselm, the False Saint: the boss of the Last Foundry (`?level=foundry`). A calm man in a charcoal jacket
@@ -395,7 +396,22 @@ export class FalseSaint extends Duelist {
 
   /** Every frame after the brain: the handlers. */
   brainFrame(dt) {
+    this._story();
     this._each((h) => h.frame?.(dt));
+  }
+
+  /** The reveal's story (shell.js APPROACH; ADR-320): each part's floor by the share of this phase's bar
+   *  gone. The shell's own phase (set at a change's impact), so a gate crossed before the change holds
+   *  the approach until the change itself takes the big step. `?fsReveal=0`: the shell as it shipped. */
+  _story() {
+    const sh = this.shell;
+    if (!sh || this.mode === 'dead' || !(this.maxHp > 0)) return;
+    const on = fsRevealOn();
+    if (on !== sh.story) sh.setStory(on);
+    if (!on) return;
+    const A = this.T.phaseAt ?? TUNING.phaseAt, ph = sh.phase;
+    const top = fin(A[ph - 1], 1), bot = ph < A.length ? fin(A[ph], 0) : 0;
+    sh.progress((top - fin(this.hp, this.maxHp) / this.maxHp) / Math.max(1e-3, top - bot));
   }
 
   /** After the pose: his sensors, the trail off the striking limb through a blow, the stars of a break. */
@@ -548,6 +564,10 @@ export class FalseSaint extends Duelist {
   partPoint(name, out) {
     return partPoint(this, name, out);
   }
+  /** Where an effect is drawn from: a weapon form's muzzle while it is out, else partPoint (look.js; ADR-320). */
+  drawPoint(name, out) {
+    return drawPoint(this, name, out);
+  }
 
   // ---------------------------------------------------------------- his limbs (bare hands)
   _strikePart() {
@@ -616,6 +636,14 @@ export class FalseSaint extends Duelist {
     }
     if (part === 'feet') return out.set(this.position.x, this.position.y + 0.6, this.position.z);
     if (part === 'core' || part === 'mortar' || part === 'back' || part === 'shoulderR' || part === 'shoulderL') return this.partPoint(part, out);
+    // (a gun form out on the right arm: the cue pops at its muzzle, where the shot leaves; ADR-320)
+    if ((part ?? 'fistR') === 'fistR') {
+      const D = this.rig?.root?.userData?.fsDress, m = formPoint(D, 'gunR') ?? formPoint(D, 'palmR');
+      if (m?.matrixWorld) {
+        out.setFromMatrixPosition(m.matrixWorld);
+        if (Number.isFinite(out.x + out.y + out.z)) return out;
+      }
+    }
     this._limbSeg(part ?? 'fistR', _a, out);
     if (!Number.isFinite(out.x + out.y + out.z)) out.set(this.position.x, 1.3, this.position.z);
     return out;

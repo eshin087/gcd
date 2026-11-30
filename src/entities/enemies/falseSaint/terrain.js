@@ -501,9 +501,15 @@ export class FsTerrain {
     d.yaw = turnToward(d.yaw, Math.atan2(L.x - me.x, L.z - me.z), 9 * dt);
     this._gun(clamp(u / 0.25, 0, 1));
     const g = this._gunAt(), cy = L.h + 1.5;
-    // the sight line on the chain: thin red heat, blinking in the last fifth
-    const blink = u > 0.8 ? (Math.sin(fin(this.game.time) * 50) > 0 ? 1 : 0.25) : 1;
-    if (u > 0.1) d.fx?._ink?.(g.x, g.y, g.z, L.x, cy, L.z, 0, 0.24 * blink, 0, 0.34 * blink, 0, K_FIRE);
+    // (ADR-320; the owner, twice: "the red laser motion needs to look realistic", then "a really fast 2nd projectile
+    // that doesn't match the animation". ONE shot, at the recoil: the aiming laser leaves the gun's muzzle, swings
+    // up off the floor in front of him onto the ladle's chain as his arm comes up (u 0.1 - 0.35), holds there and
+    // blinks before the shot; nothing leaves the gun before the impact)
+    if (u > 0.1) {
+      const s = clamp((u - 0.1) / 0.25, 0, 1), e = s * s * (3 - 2 * s);
+      const fx0 = me.x + Math.sin(d.yaw) * 3, fz0 = me.z + Math.cos(d.yaw) * 3;
+      d.fx?.aimLaser?.(g.x, g.y, g.z, fx0 + (L.x - fx0) * e, 0.1 + (cy - 0.1) * e, fz0 + (L.z - fz0) * e, clamp((u - 0.1) / 0.1, 0, 1), u > 0.8);
+    }
     if (!P.fixed && u >= K.fix) {
       P.fixed = true;
       const H = this._hero(), e = Math.hypot(H.x - L.x, H.z - L.z);
@@ -542,8 +548,12 @@ export class FsTerrain {
     d.yaw = turnToward(d.yaw, Math.atan2(hd.x - me.x, hd.z - me.z), 9 * dt);
     this._gun(clamp(u / 0.25, 0, 1));
     const g = this._gunAt();
-    const blink = u > 0.8 ? (Math.sin(fin(this.game.time) * 50) > 0 ? 1 : 0.25) : 1;
-    if (u > 0.1) d.fx?._ink?.(g.x, g.y, g.z, hd.x, K.aimY, hd.z, 0, 0.24 * blink, 0, 0.34 * blink, 0, K_FIRE);
+    // (the same aiming laser as Crucible's: off the floor before him up onto the ram, blinking before the shot)
+    if (u > 0.1) {
+      const s = clamp((u - 0.1) / 0.25, 0, 1), e = s * s * (3 - 2 * s);
+      const fx0 = me.x + Math.sin(d.yaw) * 3, fz0 = me.z + Math.cos(d.yaw) * 3;
+      d.fx?.aimLaser?.(g.x, g.y, g.z, fx0 + (hd.x - fx0) * e, 0.1 + (K.aimY - 0.1) * e, fz0 + (hd.z - fz0) * e, clamp((u - 0.1) / 0.1, 0, 1), u > 0.8);
+    }
   }
 
   /** His forearm gun out (the body draws d.fsGunK). */
@@ -748,14 +758,19 @@ export class FsTerrain {
     if (!F || !L || this._dying()) return;
     if (!F.drop?.(L, 'boss')) return;
     this.stats.spills++;
+    // (the chain cut: sparks where the shot met it)
+    d.fx?.boltHit?.(L.x, L.h + 1.5, L.z, 1.2);
     if (P.splash && Number.isFinite(P.mx + P.mz)) {
       F.molten?.add?.(P.mx, P.mz, { r: K.splash.r, life: K.splash.life, why: 'boss' });
       this.stats.splashes++;
-      // (the steel thrown out of the burst crucible: heat flung from the ladle down onto the splash)
+      // (the steel thrown out of the burst crucible: ONE gob of it arcs from the ladle down onto the splash's
+      // mark, landing as that pool starts to burn (`arm` s on), a spray of heat after it; drawn only. ADR-320:
+      // the owner wanted what lands in a circle seen travelling there)
       const fx = d.fx;
+      fx?.fly?.({ kind: 'shell', x: L.x, y: L.h, z: L.z, tx: P.mx, tz: P.mz, T: Math.max(0.3, fin(this.T.molten?.arm, 0.55)), arc: 1.2, mark: false, expect: false, burst: false, attack: 'crucible' });
       if (fx?._blob) {
-        for (let i = 0; i < 18; i++) {
-          const k = (i + 0.5) / 18, sp = 0.6 + 0.5 * k;
+        for (let i = 0; i < 8; i++) {
+          const k = (i + 0.5) / 8, sp = 0.6 + 0.5 * k;
           const vx = ((P.mx - L.x) / 0.55) * sp + fx.lrand(-0.6, 0.6), vz = ((P.mz - L.z) / 0.55) * sp + fx.lrand(-0.6, 0.6);
           fx._blob(L.x + fx.lrand(-0.3, 0.3), L.h - 0.2, L.z + fx.lrand(-0.3, 0.3), vx, fx.lrand(0.5, 2.5), vz, fx.lrand(0.45, 0.65), 0.34, 0.24, 0.9, 0.5, K_FIRE, 0.4, -11);
         }
