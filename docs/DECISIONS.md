@@ -1,7 +1,9 @@
 # Architecture Decision Records
 
-Short records of significant decisions. Append new ones; don't rewrite history — supersede instead.
+Short records of significant decisions. Don't rewrite history — supersede instead.
 Template: **Context** (why decide) · **Decision** · **Consequences**.
+**Closed at ADR-325 (ADR-history-fragments): new ADRs are files in `docs/adr/<slug>.md`, cited as
+`ADR-<slug>`** (`npm run history -- adr` lists them). Nothing is appended to this file.
 
 ## ADR-001 — Browser + Three.js, plain ES modules, no framework (2026-11-01)
 - **Context:** fastest iteration on a custom rendering style.
@@ -9904,6 +9906,41 @@ default.
     already bills 4 vCPUs); deploying with the Vercel CLI or a deploy hook (a token to keep, and outside
     the Git integration the docs rely on).
 
+## ADR-318 — The crystal blade: the whole blade cold blue and a little longer, the green flame kept (`?blade=d`, the owner's pick of four) (2026-11-29)
+
+- **Context:** the owner: "i also want to make the sword more crystal blue/white looking in the middle while keeping
+  the green outline glow and just a little bit longer. show me 4 variations of the sword", then, seeing the first
+  prototypes: "when i meant in the middle, i dont mean in the middle of the blade, but everything about the blade
+  itself is crystal/white". On record: the steel was dark until it cut (ADR-130, the owner's pick of 2026-11-21);
+  the green flame round it is ADR-182's; the drawn sword was 1.12 m (ADR-073), and 1.25 m had been "too long".
+  Found while prototyping: at the game camera the blade is three or four letters wide and mostly ink line, so its
+  hue lives in part 17's lines; and the blade's self-light (`HERO_INK.blade.glow` 0.45) pushes its letters past
+  the top of the art pass's ramp, where every colour prints white. Brighter fills alone stayed white.
+- **Decision:**
+  1. **Four looks behind `?blade=a|b|c|d`** (`player/bladeLook.js`, data only), each the WHOLE blade: A moon ice
+     (near-white, a faint cold tint), B frost (pale blue, no glow), C faceted (a blue body, the far flat in shadow
+     across the ridge, a white silhouette line, small white sparkles on the steel), D glacier (a deeper cold blue,
+     bright enough to bloom softly). Filmed side by side with today's (stills at 36 / 24 m, 1440p and 720p, a cut,
+     the whole figure, a close-up; the light combo); **the owner picked D**. It is the game's sword; `?blade=0` is
+     the dark steel before; without `location` (the headless suites) the steel before, so the seeded sims do not move.
+  2. **Colour on the player's rig only:** a look's `HERO_INK` overrides for `blade` / `bladeTip` (fill, glow, sub)
+     and part 17's line / rim colours go into his own material instances and `uSelf*` tables (`createHeroMaterials`,
+     `bladeInk`); the shared part tables and every boss's rig keep `HERO_INK`. Its rest brightness replaces
+     `TUNE.bladeLook` (D: line 0.5, fill 1.2, far 1.2: lit at rest, which reopens ADR-130's dark steel at the owner's
+     word), and `lit` (D 0.45) scales the strike's light so a cut flares about as bright as before from the brighter
+     rest. The green flame (ADR-182) is not touched.
+  3. **A little longer, visual only:** D adds 14 % of the blade (0.116 m; the sword 1.24 m with the pommel): A 8 %,
+     B 10 %, C 12 %; `?bladeLen=` (metres) overrides. `DIM.drawnTip` and the animator's `DIM.steelTip` move by it
+     at load (so the point keeps off the grass and the flame, the slash, the edge glints follow); the sculpted blade
+     is stretched past the forte to the new point (`gear/wanderer.js` `stretchBlade`, no Blender rebuild). The hit
+     segment (`DIM.bladeTip` + `REACH.tipExt`, 1.9 m) is unchanged: the reach is the same.
+- **Status:** shipped (D the default). A, B and C stay behind the switch and the Lab's `blade` row (it reloads the page).
+- **Consequences:** the suites build the steel before (no `location`), so the crystal blade and its length are
+  checked on film, not by a scenario: the fit was filmed in the run, the guard, the roll, the heavy, the combo and
+  from the front and back at 36 m (no clipping into the cape, the legs or the ground). D blooms a little at rest,
+  the first always-on glow the hero has carried since ADR-130; `look.far` / `fill` are the knobs if it reads as
+  flashy on the phone. No geometry is added (the cost budget does not move); C's sparkles are a few glyph
+  particles. The 1.24 m sword is 1 cm short of the 1.25 m the owner once called too long.
 
 ## ADR-320 — The False Saint's chrome: the reveal driven by damage, polished chrome in the letters, weapon forms as keyed attachments (2026-11-29)
 
@@ -10052,37 +10089,89 @@ default.
 - **Not done.** Its own score, sounds (glass, the organ's chord), the living world's blocks (it reads the foundry's), a
   phone measurement (the owner tests on an iPhone Pro; the nave is 59 % heavier in triangles than the foundry, and AUTO
   quality is the safety net).
-## ADR-323 — Costume 11: the robe in black at navy's depth, the cloak billowing as cloth, a worn hem of sharp tips, a calm cloak through combos (2026-11-30)
 
-**Context.** The owner asked for a darker robe that keeps its detail, no white lines on the trousers, a cloak whose top
-and middle move instead of staying flat, an uneven worn hem, and a cloak that does not swing left and right through a
-quick light combo; they picked each change from sheets and films against two to five options.
+## ADR-324 — CI: the shares dealt on measured seconds and peak memory; the long simulations kept whole (2026-11-30)
 
-**Decisions** (switches in gear/ref11.js unless named; the URL's value is the game's default, the headless suites build
-today's look, so no seeded fight or budget moves):
-- `?robe=ink`: REF11_ROBE_PAL's own fills (navy's brightness, the blue taken out) and the fold shade's lit ridge 1.0.
-- `?pantLines=0`: the trousers' white inlays, the panels' dashes and silver edge gone.
-- `?capeBend=a`: hangSheet `mid` splits each half of a sheet onto a joint of its own; anim.js `_capeBend` bends there
-  on its own spring (zeta < 1) toward a share of the lower half's swing plus a slow gust out from his back (never in
-  past 0.02 rad), the lower bend later; the lower half gives back the spread part only, so a billow lifts the cloth
-  below it (a lift, not a hump). The field is `capeBend` (sheets' `bend` was taken).
-- `?capeAir=a`: the cloth billows in the hero material's vertex shader (render/materials.js `clothD`): `aCloth` (m
-  down the cloth, m across the whole cloak, on, the piece's turn from the cloak's middle) on the cloak's pieces and its
-  torn tips, `uHeroCloth` (time, billow, folds) set once a frame by anim.js; every piece moves along the cloak's one
-  direction so the overlaps hold; the normal is tipped by the billow's slope. Other hero meshes carry aCloth 0: untouched.
-- `?hemCut=e`: the dusk step from halfway down the lower half, the grey from 86 % (sheet.js `rag` with `fold`: the line
-  follows the sheet's own fold wave), patches of grey up the raised folds (`wear`: a 3 mm copy of the cloth kept where
-  the fold stands above a bar that rises with height), side edges bitten row by row (heroGeo skirtSheet `opt.fray`), the
-  hem's tips made per sheet (`hemTips`: notches, middling and long tips, straight sides, varied leans) at 1.35 x their
-  share of the width, every other one 4 mm out.
-- `?comboCloak=a` (lightStep.js): in a light chain and 0.5 s after, the cloak's sheets take the calm cloth's bound
-  (clothCalm.js CLOTH.rel: the chest's twist no more than that); `_kickCloak` drops a side kick that would undo the
-  last (within 0.7 s) and weakens repeated outward kicks; the light cut's kickCoat leaves the cloak's streamers (its
-  draws still made, the noise's sequence unchanged).
-- Not picked, kept: `?belt=a|b`, `?swordHand=a|b` (with `gemK` dimming the resting gem glow for b), the other robes and
-  hem cuts. Scratched: a rebuilt hood.
+- **Context:** the owner finds PRs slow to merge. A PR's four CI shares took 6, 10, 14 and 18 minutes (PR #249's and
+  #242's runs, 2026-11-30): most `est` numbers in `tests/run.mjs` were from 2026-11-24 and 2 - 4x stale (`life` 150 →
+  658 s, `saint` 310 → 596), so one share held 3,480 CI-seconds of tasks and another 1,320. The brief was to shorten
+  the longest headless simulations instead, without weakening any check. Measured first: per-scenario seconds over
+  the whole set (a local run with every scenario's start stamped; CI's log holds each task's output until it ends,
+  so its timestamps only time whole tasks).
+- **What was tried and turned down (the evidence is in the PR):**
+  - *The pace meters at 60 s a phase instead of 120:* the Starless Lord's (`the seeds' mean: P3 at least x1.035`) and
+    Tian Lei's (`seed 7 F3 79.2 cues a minute >= 80`) go red, and the wyrm's (integ PRESSURE: a category not picked,
+    moves that do not chain) too; their limits were pinned on 120 s. The three that stay green (duel, fox, city) would
+    save ~2 % of the run's CPU while their longest gaps fall (duel P1 2.90 → 2.49 s, city P2 4.10 → 3.81): a gap that
+    shows once in two minutes would no longer be seen. Kept at 120 s.
+  - *integ TIMING's settle per placement (0.5 s, 44 % of the scenario) at 0.25 / 0.1 s:* it passes, but the wyrm then
+    starts from another state: other placements count as AI picks (391 → 397) and the measured ms move. Not the same
+    check. Kept.
+  - *integ PRESSURE in a process of its own:* `integ`'s later fight changed with it gone (`world.restore(): the wall
+    stands` went red): its scenarios share state, as WRECKAGE's note already says. Kept in `integ`.
+  - *fxlooks' looks `a` and `b` in one process (TERRAIN under '0' played once less):* that process peaked at 11.3 GB
+    (one look: 7.6): every replay of the real crater keeps its memory. Kept apart.
+  - *Reusing a level's built set in `life` (builds are ~70 % of it):* the set's ambience (fireflies, embers, braziers)
+    is stateful and drawn from Math.random, so a reused set is another run. Not done.
+- **Decision:**
+  1. every `est` is the mean CI seconds of the two runs (a part split off since: its share by local scenario seconds);
+     `whiff` keeps its est of 1 for the deal, and `RUN_SECS` gives its real 220 s only to the order a share runs its
+     tasks in (run last, it was its share's 220 s tail);
+  2. peak memory is dealt too: `PEAK_GB` lists the heavy suites (maxRSS measured with every task run once; the rest
+     stay under 2.2 GB). The deal puts a task in the lightest share whose heavy suites stay under `SHARE_GB` (24)
+     summed; on CI a share's runner starts a heavy task only while the heavy ones running beside it stay under
+     `MEM_GB` (18; `ABYSS_MEM_GB`), starting lighter ones meanwhile. Dealt on time alone the even deal put life,
+     lord, fox and a fxlooks look side by side (26 GB summed; main's deal peaks at 20, and a 16 GB runner was shut
+     down by such a mix four times, ADR-301's note);
+  3. `saint`'s training-room scenarios (`tr*`) and `life`'s `air`, `arrival`, `fast` run as processes of their own (the
+     two longest tasks after `integ`); their check lines print the same as before;
+  4. each task's log ends with `scenario seconds, longest first`, from when each header arrived, so the next pass
+     can be measured from a CI log.
+- **Consequences:** every check runs as before (no scenario, assert, limit, seed or second changed). A simulation of
+  the shares on the measured seconds: the longest share ~10.8 min (main's deal, same model: 15.7; real 13 - 18), the
+  worst side-by-side peak 19.9 GB summed (main's: 19.6). `integ` (590 CI-seconds, one process because its scenarios
+  share state) is now the floor of a share. A new heavy suite should be measured and listed in `PEAK_GB`; a stale
+  `est` costs balance, never coverage.
+## ADR-325 — Keep moving: a bot brings the auto-merge PRs up to date with `main`, one at a time (2026-11-30)
 
-**Consequences.** The default cloak draws more triangles (the split pieces, 28 columns on the lower half, the tips,
-the wear copy) and its vertices do a few more shader sums; see the PR's perf numbers. The sword hand at the game camera
-is not solved: the blade continues the forearm's line (30 - 45 degrees off it in the stand and the run), a change to
-the idle and run keys, and the gem's own glowing material covers the fist.
+- **Context:** every PR auto-merges once `test-and-build` is green on a branch up to date with `main`
+  (ADR-185; branch protection `strict`, kept so `main` only ever gets a tested tree). With many agents'
+  PRs open, each merge leaves all the others BEHIND, and they waited until someone ran
+  `gh pr update-branch`; the owner kept asking chats to "merge again". GitHub's merge queue is for
+  organisation repos only. Updating every PR after every merge would rerun the four-share CI (~25 runner
+  minutes) on all of them each time, and once the repo is private each run costs money (ADR-313).
+- **Decision:** `.github/workflows/keep-moving.yml` runs `scripts/keep-moving.mjs` (from `main`, never a
+  PR's code) on a push to `main`, at the end of every CI run, and by hand. Among the open, non-draft PRs
+  with auto-merge on and no `hold` label: if one is up to date and its CI is running or green, nothing
+  else moves (a green one is waited for, three minutes at most, since a merge made by auto-merge is pushed
+  by the Actions bot and may start no `push` run); otherwise the oldest PR that is behind, green on its
+  last CI run and free of conflicts is updated (the API `update-branch`, a merge of `main` into it), and
+  CI is started on it with `workflow_dispatch`. A conflicting PR gets one comment per head commit; so does
+  a PR whose update GitHub refuses. `tests/movecheck.mjs` holds the rule and the workflows' shape.
+- **Why a dispatch, not a token:** a push made with the Actions token starts no `pull_request` run, but
+  `workflow_dispatch` is the exception GitHub allows. `ci.yml` accepts it (input `pr`): the run tests the
+  branch head (main already merged in) and shares the PR's concurrency group. Branch protection does NOT
+  read a dispatched run's check runs: on a probe PR (#257: up to date, its only `test-and-build` from a
+  dispatched run, green) the PR stayed BLOCKED, and GitHub's PR check list leaves that suite out, though
+  the suite is on the commit, from the GitHub Actions app the rule names. So the dispatched run's
+  `test-and-build` job also sets a commit status `test-and-build` (success or failure) on the commit it
+  tested, with the run's own token (`statuses: write`); that is what the rule reads. Its `changes` job lists the branch's files with the compare API (no merge ref
+  exists), so a docs-only PR still passes at once. No secret to create or rotate.
+- **Consequences:** agents no longer update branches by hand (CLAUDE.md); one PR is in flight at a time,
+  oldest first, so a burst of N PRs lands in about N CI runs instead of N². A PR whose last run is red is
+  left to its author. The Actions token cannot push a change to `.github/workflows/`: when `main` changed
+  a workflow file, the bot's update of an older branch is refused and it comments asking for one hand
+  `gh pr update-branch` (rare: a few workflow changes a month). Each trigger costs one short job (well
+  under a minute; skipped for cancelled CI runs).
+- **Amended (the first live run, #262, 2026-11-30):** nothing the Actions bot does wakes a workflow: the
+  auto-merge of #256 itself (pushed by `github-actions`) started no `push` run, and the end of the CI run
+  the bot dispatched on #262 fired no `workflow_run`, so a third PR in line would have waited for some
+  agent's CI run to end. A dispatched CI run now starts Keep moving at its end (`gh workflow run
+  keep-moving.yml` in `test-and-build`, `actions: write`; that job runs no PR code), which waits for the PR
+  to merge and moves the next. The bot's update of a branch also leaves a ghost `pull_request` run
+  (triggered by `github-actions[bot]`, no jobs, "a workflow file issue", failure): the script ignores
+  those when it reads a head commit's CI.
+  - Rejected: updating every behind PR at once (N² CI runs); a fine-grained token or a GitHub App
+    secret (would also cover workflow-file updates and `push` triggers, but the owner must create and
+    rotate it; kept as the fallback if the dispatch route fails); a schedule (minutes billed while
+    nothing waits, once the repo is private).

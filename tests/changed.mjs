@@ -38,9 +38,15 @@ const PRINT = ['dpfloor', 'dragonProps', 'dggrass', 'groundfx', 'world'];
 export const RULES = [
   // docs and repo housekeeping: CI passes a docs-only PR at once; the WHAT'S NEW check reads CHANGELOG.md
   [file('CHANGELOG.md'), ['changelogcheck']],
+  // the history's fragments (ADR-history-fragments): changelogcheck reads them all, the dev server serves
+  // changes/ to WHAT'S NEW
+  [/^(changes|docs\/(devlog|adr|roadmap))\//, ['changelogcheck']],
+  [file('scripts/history.mjs'), ['changelogcheck', 'servecheck', 'pagecheck']],
   [/^(scripts\/serve|tests\/servecheck)\.mjs$/, ['servecheck']], // the dev server: this PC only, no private files
   [file('vercel.json'), ['gatecheck', 'pagecheck']], // what Vercel builds, and the headers it answers with
   [/^(scripts\/vercel-ignore\.mjs|tests\/gatecheck\.mjs|\.github\/workflows\/deploy-live\.yml)$/, ['gatecheck']],
+  [/^(scripts\/keep-moving\.mjs|tests\/movecheck\.mjs|\.github\/workflows\/keep-moving\.yml)$/, ['movecheck']], // the bot that keeps PRs up to date
+  [file('.github/workflows/ci.yml'), ['movecheck', 'pagecheck']],
   // the release page: its policy, its notice, the site lock, the store build's stand-ins
   [/^(scripts\/(build|page|sitelock)\.mjs|tests\/pagecheck\.mjs|LICENSE|src\/dev\/labStub\.js)$/, ['pagecheck']],
   [/^(docs|\.claude|\.github|scripts)\//, []],

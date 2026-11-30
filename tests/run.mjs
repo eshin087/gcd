@@ -65,79 +65,88 @@ const VEIL_OWN = ['pace'];
 const SAINT = 'tests/integration/saint.mjs';
 const SAINT_CHROME = ['chromeStory', 'chromeForms', 'chromeCannon', 'chromeAlloc'];
 const SAINT_OWN = ['tunePace', 'v04Shell', 'v04Motion', 'v04Hands', 'tuneTraining', 'arFair', 'mllinks', ...SAINT_CHROME];
+// the training room's scenarios (tr*), a process of their own: still the longest task with them in `saint`
+// (about 600 s on CI, 2026-11-30; they are about a third of it). ADR-324
+const SAINT_TR = ['trData', 'trRefuse', 'trPools', 'trCrucible', 'trRelic', 'trOffertory', 'trProstration', 'trDiesIrae', 'trChange', 'trUse'];
 // fxlooks' TERRAIN check (TERRAIN under '0', then under one look) was nearly all of it: about 9 min,
 // the whole CI run's wall. Each look is a process of its own (lord.mjs GCD_FX); the main fxlooks task
-// leaves those out, so a part added there runs in it by itself.
+// leaves those out, so a part added there runs in it by itself. (Each plays TERRAIN under '0' again as its
+// reference. 'a' and 'b' in one process would play it once less, but the process peaked at 11.3 GB, against
+// 7.6 GB for one look: every replay of the real crater keeps its memory. ADR-324)
 const FX_TERRAIN = ['a', 'b', 'ship'].map((l) => `same-terrain@${l}`);
 // life's files in three processes (GCD_SKIP leaves the first two groups out of `life`, so a new file
 // lands there by itself); as one, it was the longest task after fxlooks (about 7 min)
 const LIFE = 'tests/integration/life.mjs';
-const LIFE_OWN = [['core', 'steps', 'answer', 'hang'], ['weather', 'creatures', 'lamps', 'tremor']];
+// (a third group, 2026-11-30: `life` alone was still the longest task, 658 s on CI; ADR-324)
+const LIFE_OWN = [['core', 'steps', 'answer', 'hang'], ['weather', 'creatures', 'lamps', 'tremor'], ['air', 'arrival', 'fast']];
 
-// [name, node args, env, est]. est: seconds in a CI share (2026-11-24, PR #113's run, the split
-// parts scaled from local timings; four tasks beside each other on a 4-core runner); it only deals the shares, a stale one costs balance,
-// never coverage. Slowest first, so the long ones start at once when there are fewer cores than tasks.
+// [name, node args, env, est]. est: seconds in a CI share (2026-11-30: the mean of two green runs, PR #242's and
+// #249's; a part split off since, its share of the task by local scenario seconds; four tasks beside each other on a
+// 4-core runner). It only deals the shares: a stale one costs balance, never coverage (stale ones left one share
+// 6 min long and another 18, 2026-11-30; ADR-324). Each task's log ends with its scenarios' seconds, longest first.
 const TASKS = [
-  ['integ', [INTEG, '.', 'all'], { GCD_SKIP: ['timing', ...INTEG_2, ...INTEG_OWN].join(',') }, 235],
-  ['integ wreckage', [INTEG, '.', INTEG_OWN.join(',')], {}, 60],
-  ['lord', [LORD, '.', 'all'], { GCD_SKIP: LORD_OWN.join(',') }, 255],
-  ['woke', ['tests/integration/woke.mjs', '.', 'all'], {}, 245],
-  ['asc', ['tests/integration/asc.mjs', '.', 'all'], {}, 225],
-  ...Array.from({ length: TIMING_PARTS }, (_, i) => [`integ timing ${i + 1}/${TIMING_PARTS}`, [INTEG, '.', 'timing'], { GCD_TM_SHARD: `${i + 1}/${TIMING_PARTS}` }, [165, 220, 205][i] ?? 200]),
-  ['duel', ['tests/integration/duel.mjs', '.', 'all'], {}, 217],
-  ['fox', ['tests/integration/fox.mjs', '.', 'all'], {}, 194],
-  ...FX_TERRAIN.map((k) => [`lord fxlooks ${k.split('@')[1]}`, [LORD, '.', 'fxlooks'], { GCD_FX: k }, 185]),
-  ['life', [LIFE, '.', 'all'], { GCD_SKIP: LIFE_OWN.flat().join(',') }, 150],
-  ...LIFE_OWN.map((g) => [`life ${g[0]} +`, [LIFE, '.', g.join(',')], {}, 150]),
-  ['city', [CITY, '.', 'all'], { GCD_SKIP: CITY_OWN.join(',') }, 149],
-  ['lord pace', [LORD, '.', 'pace'], {}, 142],
-  ['world', ['tests/integration/world.mjs', '.', 'all'], { GCD_SKIP: 'budget' }, 110],
-  ['city pace', [CITY, '.', 'pace'], {}, 108],
-  ['integ hero + world', [INTEG, '.', INTEG_2.join(',')], {}, 150],
-  ['sheath', ['tests/integration/sheath.mjs', '.', 'all'], {}, 102],
-  ['lord fxlooks', [LORD, '.', 'fxlooks'], { GCD_FX: FX_TERRAIN.map((k) => `!${k}`).join(',') }, 80],
-  ['city win', [CITY, '.', 'win'], {}, 69],
-  ['dbfx', ['tests/integration/dbfx.mjs', '.', 'all'], {}, 8],
-  ['dbmatrix', ['tests/integration/dbmatrix.mjs', '.'], {}, 4],
-  ['dbsfx', ['tests/integration/dbsfx.mjs', '.'], {}, 3],
-  ['veil', [VEIL, '.', 'all'], { GCD_SKIP: VEIL_OWN.join(',') }, 45],
-  ['veil pace', [VEIL, '.', 'pace'], {}, 90],
+  ['integ', [INTEG, '.', 'all'], { GCD_SKIP: ['timing', ...INTEG_2, ...INTEG_OWN].join(',') }, 590],
+  ['integ wreckage', [INTEG, '.', INTEG_OWN.join(',')], {}, 39],
+  ['lord', [LORD, '.', 'all'], { GCD_SKIP: LORD_OWN.join(',') }, 387],
+  ['woke', ['tests/integration/woke.mjs', '.', 'all'], {}, 242],
+  ['asc', ['tests/integration/asc.mjs', '.', 'all'], {}, 395],
+  ...Array.from({ length: TIMING_PARTS }, (_, i) => [`integ timing ${i + 1}/${TIMING_PARTS}`, [INTEG, '.', 'timing'], { GCD_TM_SHARD: `${i + 1}/${TIMING_PARTS}` }, [131, 155, 223][i] ?? 170]),
+  ['duel', ['tests/integration/duel.mjs', '.', 'all'], {}, 378],
+  ['fox', ['tests/integration/fox.mjs', '.', 'all'], {}, 256],
+  ...FX_TERRAIN.map((k, i) => [`lord fxlooks ${k.split('@')[1]}`, [LORD, '.', 'fxlooks'], { GCD_FX: k }, [209, 241, 294][i] ?? 250]),
+  ['life', [LIFE, '.', 'all'], { GCD_SKIP: LIFE_OWN.flat().join(',') }, 372],
+  ...LIFE_OWN.map((g, i) => [`life ${g[0]} +`, [LIFE, '.', g.join(',')], {}, [430, 517, 286][i] ?? 300]),
+  ['city', [CITY, '.', 'all'], { GCD_SKIP: CITY_OWN.join(',') }, 163],
+  ['lord pace', [LORD, '.', 'pace'], {}, 116],
+  ['world', ['tests/integration/world.mjs', '.', 'all'], { GCD_SKIP: 'budget' }, 201],
+  ['city pace', [CITY, '.', 'pace'], {}, 121],
+  ['integ hero + world', [INTEG, '.', INTEG_2.join(',')], {}, 428],
+  ['sheath', ['tests/integration/sheath.mjs', '.', 'all'], {}, 124],
+  ['lord fxlooks', [LORD, '.', 'fxlooks'], { GCD_FX: FX_TERRAIN.map((k) => `!${k}`).join(',') }, 72],
+  ['city win', [CITY, '.', 'win'], {}, 54],
+  ['dbfx', ['tests/integration/dbfx.mjs', '.', 'all'], {}, 1],
+  ['dbmatrix', ['tests/integration/dbmatrix.mjs', '.'], {}, 1],
+  ['dbsfx', ['tests/integration/dbsfx.mjs', '.'], {}, 1],
+  ['veil', [VEIL, '.', 'all'], { GCD_SKIP: VEIL_OWN.join(',') }, 330],
+  ['veil pace', [VEIL, '.', 'pace'], {}, 124],
   // saint's (the Last Foundry and the False Saint): the later agents' scenarios run in `saint` too
-  ['saint', [SAINT, '.', 'all'], { GCD_SKIP: SAINT_OWN.join(',') }, 310],
-  ['saint pace', [SAINT, '.', 'tunePace'], {}, 80],
-  ['saint v04 shell', [SAINT, '.', 'v04Shell'], {}, 60],
-  ['saint v04 motion', [SAINT, '.', 'v04Motion'], {}, 60],
-  ['saint v04 hands', [SAINT, '.', 'v04Hands'], {}, 45],
-  ['saint training', [SAINT, '.', 'tuneTraining'], {}, 30],
-  ['saint fair', [SAINT, '.', 'arFair'], {}, 30],
-  ['saint links', [SAINT, '.', 'mllinks'], {}, 28],
-  ['saint chrome', [SAINT, '.', SAINT_CHROME.join(',')], {}, 100],
+  ['saint', [SAINT, '.', 'all'], { GCD_SKIP: [...SAINT_OWN, ...SAINT_TR].join(',') }, 414],
+  ['saint training room', [SAINT, '.', SAINT_TR.join(',')], {}, 182],
+  ['saint pace', [SAINT, '.', 'tunePace'], {}, 144],
+  ['saint v04 shell', [SAINT, '.', 'v04Shell'], {}, 74],
+  ['saint v04 motion', [SAINT, '.', 'v04Motion'], {}, 112],
+  ['saint v04 hands', [SAINT, '.', 'v04Hands'], {}, 54],
+  ['saint training', [SAINT, '.', 'tuneTraining'], {}, 58],
+  ['saint fair', [SAINT, '.', 'arFair'], {}, 34],
+  ['saint links', [SAINT, '.', 'mllinks'], {}, 29],
+  ['saint chrome', [SAINT, '.', SAINT_CHROME.join(',')], {}, 95],
   // his terrain moves on the Nave of Glass, the game's default stage (ADR-321); the rest of the suite runs on the Last Foundry
-  ['saint nave', [SAINT, '.', 'nave,trCrucible,trRelic,trOffertory,trProstration,trDiesIrae,trChange'], { GCD_FSSTAGE: 'nave' }, 60],
-  ['groundfx', ['tests/integration/groundfx.mjs', '.', 'all'], {}, 15],
-  ['dragonProps', ['tests/integration/dragonProps.mjs', '.', 'all'], {}, 15],
-  ['dggrass', ['tests/integration/dgGrass.mjs', '.'], {}, 15],
-  ['dpfloor', ['tests/integration/dpfloor.mjs', '.', 'all'], {}, 15],
+  ['saint nave', [SAINT, '.', 'nave,trCrucible,trRelic,trOffertory,trProstration,trDiesIrae,trChange'], { GCD_FSSTAGE: 'nave' }, 70],
+  ['groundfx', ['tests/integration/groundfx.mjs', '.', 'all'], {}, 37],
+  ['dragonProps', ['tests/integration/dragonProps.mjs', '.', 'all'], {}, 39],
+  ['dggrass', ['tests/integration/dgGrass.mjs', '.'], {}, 1],
+  ['dpfloor', ['tests/integration/dpfloor.mjs', '.', 'all'], {}, 16],
   ['records', ['tests/integration/records.mjs', '.', 'all'], {}, 1],
   ['autoq', ['tests/integration/autoq.mjs', '.', 'all'], {}, 1],
-  ['bosshero', ['tests/integration/bosshero.mjs', '.'], {}, 3],
+  ['bosshero', ['tests/integration/bosshero.mjs', '.'], {}, 1],
   // every level's boss through its suite's `bossmotion` with the hard bars asserted (ADR-302), in three parts of three
   // bosses so the shares can spread them: as one task (~8 min on a shared CI runner) it pushed a share past the
   // 20-minute job limit. Each part checks the whole level registry. (Check `--shard I/4 --list` when you change an
   // estimate here: one deal put lord, duel and two lord fxlooks tasks side by side and the runner was shut down.)
-  ['bossmotion 1/3', ['tests/integration/bossMotionAll.mjs', '.', 'lord,saint,fox'], {}, 140],
-  ['bossmotion 2/3', ['tests/integration/bossMotionAll.mjs', '.', 'duel,veil,city'], {}, 120],
-  ['bossmotion 3/3', ['tests/integration/bossMotionAll.mjs', '.', 'woke,asc,sheath'], {}, 120],
-  ['cost', ['tests/integration/cost.mjs', '.', 'all'], {}, 12],
+  ['bossmotion 1/3', ['tests/integration/bossMotionAll.mjs', '.', 'lord,saint,fox'], {}, 164],
+  ['bossmotion 2/3', ['tests/integration/bossMotionAll.mjs', '.', 'duel,veil,city'], {}, 94],
+  ['bossmotion 3/3', ['tests/integration/bossMotionAll.mjs', '.', 'woke,asc,sheath'], {}, 80],
+  ['cost', ['tests/integration/cost.mjs', '.', 'all'], {}, 24],
   ['glyphcheck', ['tests/glyphcheck.mjs', '.'], {}, 1],
   ['changelogcheck', ['tests/changelogcheck.mjs', '.'], {}, 1],
   ['changedcheck', ['tests/changedcheck.mjs', '.'], {}, 1],
   ['servecheck', ['tests/servecheck.mjs', '.'], {}, 1],
   ['gatecheck', ['tests/gatecheck.mjs', '.'], {}, 1],
+  ['movecheck', ['tests/movecheck.mjs', '.'], {}, 1],
   ['pagecheck', ['tests/pagecheck.mjs', '.'], {}, 1],
   // the reach bar (ADR-304): every boss's blows on the hero, drawn where they land; each suite's `reachbar` on its own
-  ...[['duel', 40], ['lord', 45], ['asc', 30], ['fox', 20], ['sheath', 20], ['woke', 35], ['city', 15], ['veil', 25], ['saint', 45]].map(([s, est]) => [`${s} reach`, [`tests/integration/${s}.mjs`, '.', 'reachbar'], {}, est]),
-  ['integ reach', [INTEG, '.', 'wyrmreachbar'], {}, 40],
+  ...[['duel', 35], ['lord', 32], ['asc', 29], ['fox', 23], ['sheath', 18], ['woke', 25], ['city', 16], ['veil', 36], ['saint', 53]].map(([s, est]) => [`${s} reach`, [`tests/integration/${s}.mjs`, '.', 'reachbar'], {}, est]),
+  ['integ reach', [INTEG, '.', 'wyrmreachbar'], {}, 21],
   // the air meter's bar (ADR-301): every level of the registry, a process each, against the runner and the roller
   // (est 1, not its 354 s in a CI share, on purpose: dealt last, it leaves every other task where main's deal puts
   // them. At 200, 280 and 350 the deal moved the heavy suites together (life alone peaks at 6.2 GB, lord all and
@@ -151,21 +160,45 @@ const TASKS = [
 // not the code: the same tree read p99.9 0.3 - 0.6 ms alone and 1.65 / 2.53 ms on two CI runs (the
 // budget is 1.5), with `destructibles.js` unchanged.
 const ALONE = [
-  ['world budget', ['tests/integration/world.mjs', '.', 'budget'], {}, 5],
+  ['world budget', ['tests/integration/world.mjs', '.', 'budget'], {}, 13],
 ];
 // what a task must not inherit from the caller's shell: these narrow what a suite runs
 const NARROWING = ['GCD_SKIP', 'GCD_TM', 'GCD_TM_SHARD', 'GCD_FX'];
 
-// --shard I/N: deal every task (ALONE ones too) to N shares, longest first, each to the lightest share
+// The heavy suites' peak memory (GB, maxRSS, measured 2026-11-30 with every task run once; the rest stay under
+// 2.2 GB). A share's tasks run four at a time, longest first, so its heavy suites run side by side: dealt on time
+// alone, life, lord, fox and a fxlooks look landed in one share (26 GB summed), and a 16 GB runner has been shut down
+// by such a mix four times (main's deal, which runs, peaks at 20). So (ADR-324):
+//   - the deal keeps each share's heavy suites under SHARE_GB summed (a task goes to the lightest share in seconds
+//     that it fits; the lightest of all when none does);
+//   - on CI a run starts a heavy task only while the heavy ones running beside it stay under MEM_GB (it starts a
+//     lighter task meanwhile; one always runs). ABYSS_MEM_GB sets it; the owner's machine has none unless set.
+// A heavy task added later: measure it (process.resourceUsage().maxRSS at exit) and list it here.
+const PEAK_GB = {
+  veil: 9.5, lord: 7.9, 'lord fxlooks a': 7.6, 'lord fxlooks b': 7.6, 'lord fxlooks ship': 7.6, saint: 7.9, 'life air +': 6.0, woke: 6.0,
+  asc: 5.2, city: 4.9, fox: 4.4, integ: 3.9, 'saint training room': 3.8, duel: 3.1, 'saint v04 shell': 2.9, 'saint v04 motion': 2.9,
+  sheath: 2.7, 'saint chrome': 4.0, 'saint nave': 3.2,
+};
+const SHARE_GB = 24;
+const MEM_GB = Number(process.env.ABYSS_MEM_GB) || (process.env.CI ? 18 : Infinity);
+// The order a share runs its tasks in: by est, except where the real seconds differ on purpose (whiff's est is 1:
+// see TASKS); run last, its 220 s were the share's tail
+const RUN_SECS = { whiff: 220 };
+
+// --shard I/N: deal every task (ALONE ones too) to N shares, longest first, each to the lightest share (PEAK_GB)
 function deal(n) {
-  const shares = Array.from({ length: n }, () => ({ load: 0, tasks: [], alone: [] }));
+  const shares = Array.from({ length: n }, () => ({ load: 0, mem: 0, tasks: [], alone: [] }));
   const all = [...TASKS.map((t) => [t, 'tasks']), ...ALONE.map((t) => [t, 'alone'])];
   const order = all.map((x, i) => [x, i]).sort((a, b) => (b[0][0][3] ?? 60) - (a[0][0][3] ?? 60) || a[1] - b[1]);
   for (const [[t, kind]] of order) {
-    const s = shares.reduce((m, x) => (x.load < m.load ? x : m), shares[0]);
+    const gb = PEAK_GB[t[0]] ?? 0, byLoad = shares.slice().sort((a, b) => a.load - b.load);
+    const s = byLoad.find((x) => x.mem + gb <= SHARE_GB) ?? byLoad[0];
     s.load += t[3] ?? 60;
+    s.mem += gb;
     s[kind].push(t);
   }
+  const secs = (t) => RUN_SECS[t[0]] ?? t[3] ?? 60;
+  for (const s of shares) s.tasks.sort((x, y) => secs(y) - secs(x));
   return shares;
 }
 let tasks = TASKS, alone = ALONE, label = '';
@@ -313,6 +346,9 @@ function whyFailed(text) {
   return (fails.length ? fails : lines.filter((l) => l.trim()).slice(-15)).map((l) => (l.length > 300 ? `${l.slice(0, 300)} ...` : l));
 }
 
+// a scenario's header in a suite's output (`== scenario NAME (...)`; life.mjs: `== LIFE FILE.NAME`)
+const SCENARIO_HEAD = /== (?:scenario|LIFE) [^(=\n]+/g;
+
 function runTask([name, argv, taskEnv]) {
   return new Promise((done) => {
     const t0 = Date.now();
@@ -322,7 +358,14 @@ function runTask([name, argv, taskEnv]) {
     const child = spawn(process.execPath, argv, { cwd: root, env: { ...env, ...taskEnv }, stdio: ['ignore', 'pipe', 'pipe'] });
     children.add(child);
     if (LOCAL && child.pid) { try { setPriority(child.pid, constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* not allowed */ } }
-    child.stdout.on('data', (c) => chunks.push(c));
+    // each scenario's seconds, from when its header arrived (the output is held, so the log's own
+    // timestamps cannot tell them): printed after the output as one `scenario seconds` line (ADR-324)
+    const marks = [];
+    child.stdout.on('data', (c) => {
+      chunks.push(c);
+      const hit = String(c).match(SCENARIO_HEAD);
+      if (hit) for (const h of hit) marks.push([h.replace(/^== (scenario |LIFE )/, '').trim(), Date.now()]);
+    });
     child.stderr.on('data', (c) => chunks.push(c));
     const end = (code, note) => {
       children.delete(child);
@@ -330,6 +373,11 @@ function runTask([name, argv, taskEnv]) {
       process.stdout.write(`\n===== ${name} (${secs.toFixed(1)} s) ${code === 0 ? 'passed' : 'FAILED'}${note ? ` ${note}` : ''} =====\n`);
       const output = Buffer.concat(chunks);
       process.stdout.write(output);
+      if (marks.length) {
+        const now = Date.now();
+        const each = marks.map(([n, t], i) => [n, ((marks[i + 1]?.[1] ?? now) - t) / 1000]).sort((a, b) => b[1] - a[1]);
+        process.stdout.write(`\n----- ${name}: scenario seconds, longest first (setup before the first ${((marks[0][1] - t0) / 1000).toFixed(1)} s): ${each.map(([n, s]) => `${n} ${s.toFixed(1)}`).join(' · ')}\n`);
+      }
       done({ name, code, secs, why: code === 0 ? [] : whyFailed(output.toString('utf8')) });
     };
     child.on('error', (e) => end(1, `(could not start: ${e.message})`));
@@ -340,8 +388,18 @@ function runTask([name, argv, taskEnv]) {
 const t0 = Date.now();
 const queue = tasks.slice();
 const results = [];
+// the next task in order whose peak fits beside the heavy ones running (PEAK_GB, MEM_GB); none: wait for one to end
+let heavyNow = 0;
+const waiting = [];
+const fits = (t) => !heavyNow || heavyNow + (PEAK_GB[t[0]] ?? 0) <= MEM_GB;
 await Promise.all(Array.from({ length: jobs }, async () => {
-  while (queue.length) results.push(await run(queue.shift()));
+  while (queue.length) {
+    const k = queue.findIndex(fits);
+    if (k < 0) { await new Promise((r) => waiting.push(r)); continue; }
+    const t = queue.splice(k, 1)[0], gb = PEAK_GB[t[0]] ?? 0;
+    heavyNow += gb;
+    try { results.push(await run(t)); } finally { heavyNow -= gb; waiting.splice(0).forEach((r) => r()); }
+  }
 }));
 for (const task of alone) results.push(await run(task));
 

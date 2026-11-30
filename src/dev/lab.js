@@ -33,6 +33,7 @@ import { sfxMode, setSfxMode, chainMode, setChainMode, CHAIN_MODES } from '../au
 import { PARRY_CHAIN } from '../audio/parryChain.js';
 import { SWORD_PARAM } from '../entities/player/gear/index.js';
 import { MYSTIC_IDS, MYSTIC_NAMES, mysticMode, setMystic } from '../entities/player/swordMystic.js';
+import { BLADE_IDS, BLADE_NAMES, bladeId } from '../entities/player/bladeLook.js';
 import { SLASH_IDS, slashMode, setSlash } from '../entities/player/slashFx.js';
 import { OFFHAND_IDS, offHandMode, setOffHand } from '../entities/player/offHand.js';
 import { CLOTH_IDS, clothMode, setCloth } from '../entities/player/clothCalm.js';
@@ -49,6 +50,7 @@ import { PLACE_IDS, placeMode, setPlace, BEAT_IDS, beatMode, setBeat } from '../
 import { IDLES_IDS, IDLES_NAMES, idlesMode, setIdles, EASE_RESTS, FIGHT_RESTS, EASE_HABITS, EASE_TRICKS, EASE_REF_EXTRA, FIGHT_ACTS, syncStandArm } from '../entities/player/idles.js';
 import { GUARD_IDS, GUARD_NAMES, guardMode, setGuard, HOLD_IDS, HOLD_NAMES, holdMode, setHold } from '../entities/player/refStance.js';
 import { GUARD_FEET_IDS, GUARD_FEET_NAMES, guardFeetMode, setGuardFeet, ROLL_RISE_IDS, ROLL_RISE_NAMES, rollRiseMode, setRollRise } from '../entities/player/settle.js';
+import { ROLL_RUN_IDS, ROLL_RUN_NAMES, rollRunMode, setRollRun } from '../entities/player/rollRun.js';
 import { PARRY_MOVE_IDS, PARRY_MOVE_NAMES, parryMove, setParryMove } from '../entities/player/parryMove.js';
 import { CLASH_IDS, clashMode, setClashMode } from '../combat/clashDance.js';
 import { RUN_ARM_IDS, RUN_ARM_NAMES, runArmMode, setRunArm } from '../entities/player/runArms.js';
@@ -851,6 +853,7 @@ export class Lab {
     for (const { m, el: b } of this.ui.anticBtns ?? []) setClass(b, 'on', m === '0' ? !on.length : m === 'all' ? on.length === ANTICS_LIST.length : on.includes(m));
     const fw = fairyWays();
     for (const { m, el: b } of this.ui.fairyBtns ?? []) setClass(b, 'on', m === '0' ? !fw.length : m === 'all' ? fw.length === FAIRY_IDS.length - 2 : fw.includes(m));
+    for (const { m, el: b } of this.ui.rollRunBtns ?? []) setClass(b, 'on', rollRunMode() === m);
   }
 
   _syncStanceBtns() {
@@ -1303,6 +1306,8 @@ export class Lab {
     };
     this.ui.guardFeetBtns = settleRow('gFeet', "the guard's feet: a they stay where he stands (the default), b they stay and the rear foot braces back, today the swap into the braced guard before (?guardFeet=)", GUARD_FEET_IDS, GUARD_FEET_NAMES, 'guardFeet', setGuardFeet);
     this.ui.rollRiseBtns = settleRow('rise', "the roll's get-up: b the point out at his side, rising with the hand (the default), a the point ahead, today the blade flipping back before (?rollRise=)", ROLL_RISE_IDS, ROLL_RISE_NAMES, 'rollRise', setRollRise);
+    // the roll's hand-over to the run (player/rollRun.js, ADR-roll-run; ?rollRun=)
+    this.ui.rollRunBtns = settleRow('rRun', "the roll into a run, the stick held: b from the end of the turn, the kneel skipped (the default), a the run blends in over the kneel, 0 the kneel then the run after the lock (before) (?rollRun=)", ROLL_RUN_IDS, ROLL_RUN_NAMES, 'rollRun', setRollRun);
     // the hero's parry motion (player/parryMove.js; ?parryMove=): the beat (b, the owner's pick, the default), the small knock (a) or the parry before (old)
     const pmr = el('div', 'lab-row', null, body);
     el('span', 'lab-lbl', 'parry', pmr).title = "the hero's parry motion: b (the default: met in front, a step in and a wide beat down and away), a (met in front, a small knock up and out to its side) or old (the parry before: met beside him, rocks back)";
@@ -1594,6 +1599,21 @@ export class Lab {
       b.title = `equip ${SWORD_PARAM[k]}`;
       return { k, el: b };
     });
+    // the crystal blade (player/bladeLook.js; the owner's pick, ?blade=): its length is build time, so a
+    // button reloads the page with the switch
+    const blr = el('div', 'lab-row', null, body);
+    el('span', 'lab-lbl', 'blade', blr).title = "the crystal blade for the owner's pick (?blade=; reloads the page): glacier = the owner's pick (the default), steel = the dark steel before, moon ice / frost / faceted = the other three crystal looks; each crystal a little longer";
+    const blGrid = el('div', 'lab-grid', null, blr);
+    blGrid.style.flex = '1';
+    for (const id of BLADE_IDS) {
+      const b = button(blGrid, BLADE_NAMES[id], () => {
+        const u = new URL(location.href);
+        u.searchParams.set('blade', id);
+        location.href = u.toString();
+      });
+      setClass(b, 'on', bladeId() === id);
+      b.title = `?blade=${id}`;
+    }
     // the free arm on the run (player/runArms.js, ADR-187, ADR-204, ADR-229; ?runArm=a|b|c|d|e|f|old), live
     const rar = el('div', 'lab-row', null, body);
     el('span', 'lab-lbl', 'run arm', rar).title = "the free (left) arm on the run (?runArm=): natural = a runner's swing, pumping at a sprint; full pump = a runner's pump, the fist before the belly and the elbow high behind him; dash = swept back behind him; by speed = natural, the dash at a sprint; open (the default, the owner's pick) / wider = the full pump opened out from his side, so from behind the arm shows past the coat; before = the swing before";

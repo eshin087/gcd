@@ -25,6 +25,7 @@ import { newDeathblowState, armDeathblow, tickDeathblow, deathblowTakeHit, death
 import { deathblowFxUpdate, deathblowFxClear } from '../../combat/deathblowFx.js';
 import { deathblowMatrixUpdate, deathblowMatrixClear } from '../../combat/deathblowMatrix.js';
 import { SwordMystic } from './swordMystic.js';
+import { bladeLook, bladeInk } from './bladeLook.js';
 import { parryMoveDef } from './parryMove.js';
 import { Presence } from './presence.js';
 import { BREAK, SCAR } from '../../world/breakTuning.js';
@@ -4188,7 +4189,8 @@ export class Player {
     // off the shin and the planted foot, cold sparks off the point dragging behind
     if (this.state === 'roll' && !this.rollBack && dt > 0) {
       const t = this.stateT, S = ROLL_SLIDE;
-      const k = smoothstep(S[0] - 0.02, S[0] + 0.03, t) * (1 - smoothstep(S[1] - 0.05, S[1], t));
+      // (none of it while he runs out of the roll instead of kneeling: ?rollRun=a|b, the anim's rrK)
+      const k = smoothstep(S[0] - 0.02, S[0] + 0.03, t) * (1 - smoothstep(S[1] - 0.05, S[1], t)) * (1 - clamp(fin(this.anim?.rrK), 0, 1));
       const gx = this.groundVel.x, gz = this.groundVel.z, sp = Math.hypot(gx, gz);
       if (k > 0.01 && sp > 0.3) {
         const dx = gx / sp, dz = gz / sp;
@@ -4249,6 +4251,8 @@ export class Player {
         if (!stowed && (charging || LOCO.has(this.state))) this.fx.gemGlint(this._gem.x, this._gem.y, this._gem.z, charging ? 0.5 + 0.5 * this.chargeK : 0.45, gv.x, gv.z, gv.y);
       }
     }
+    // the crystal blade's sparkles (bladeLook.js `sparkle`; only the looks that have them)
+    if (bladeLook()?.sparkle && this.state !== 'dead' && this.object3d.visible !== false && !hidden && armed && !stowed && LOCO.has(this.state)) this._crystalSparkle(dt, gv);
     this.mystic?.update(dt); // (swordMystic.js; returns at once with ?mystic=0)
     this.presence?.update(dt); // (presence.js; returns at once when off)
   }
@@ -4360,7 +4364,8 @@ export class Player {
       // in full, the charge as it winds up, the flurry and the plunge's dive, a crit's window; the
       // light is there at once and leaves in a few frames (bladeHot). It goes to his OWN part tables
       // (uSelfPart*): no boss's rig reads them.
-      const F = TUNE.bladeFlare, B = HERO_INK.bladeTip, P = B.part;
+      // (a crystal look, ?blade= (bladeLook.js): its own colours, its rest brightness and its share of the strike's light)
+      const CR = bladeLook(), F = TUNE.bladeFlare, B = CR ? (this._crystalInk ??= bladeInk('bladeTip', HERO_INK.bladeTip)) : HERO_INK.bladeTip, P = B.part;
       const inStrike = !!a && (st === 'attack' || st === 'heavy') && !a.pending && a.t >= a.def.windup - 0.06 && a.t <= a.def.windup + a.def.active + 0.12;
       let hot = inStrike ? 1 : 0;
       if (st === 'charge') hot = Math.max(hot, clamp(this.chargeK, 0, 1));
@@ -4374,7 +4379,7 @@ export class Player {
       this.bladeHot = hot >= this.bladeHot ? hot : dt > 0 ? damp(this.bladeHot, hot, F.cool, dt) : this.bladeHot;
       const heavyLit = st === 'charge' || flurrying || plunging || !!a?.def?.heavy;
       // (an outfit may light its steel less on the cut: HERO_LOOKS[...].bladeLit, the share of the strike's light)
-      const lit = (heavyLit ? F.strike[1] : F.strike[0]) * (HERO_LOOKS[this.look]?.bladeLit ?? 1);
+      const lit = (heavyLit ? F.strike[1] : F.strike[0]) * (HERO_LOOKS[this.look]?.bladeLit ?? 1) * (CR?.lit ?? 1);
       const g0 = this.alive ? 1 + lit * this.bladeHot + this.bladeFlare : 1;
       // calm at the contact (combat/impactCalm.js, read at the hit: fx.calmBlade / calmFlare): the lit
       // part of the gain dimmed while the hit's flare is held; exactly g0 today and on a missed swing
@@ -4384,7 +4389,7 @@ export class Player {
         // the streak (player/streakFx.js `bladeLine`, the aura piece): the steel's ink and rim lines held
         // a little lit at rest, more at each tier; its flats stay dark (0 = today, exactly)
         const sl = this.game.fx?.streak?.bladeLine, sk = sl > 0 && Number.isFinite(sl) ? 1 + sl / Math.max(1, g) : 1;
-        const U = this.game.U, BL = TUNE.bladeLook, lk = (1 + F.line * (g - 1)) * BL.line * sk, rl = B.rimLine ?? B.line;
+        const U = this.game.U, BL = CR?.look ?? TUNE.bladeLook, lk = (1 + F.line * (g - 1)) * BL.line * sk, rl = B.rimLine ?? B.line;
         const pf = U?.uSelfPartFill?.value?.[P], pi = U?.uSelfPartInk?.value?.[P], pr = U?.uSelfPartRim?.value?.[P];
         if (pf) {
           pf.x = (B.fillGain ?? 1) * g * BL.fill;
@@ -4451,6 +4456,22 @@ export class Player {
         || (name === 'player:hitDragon' && !data?.guarded && (data?.kind === 'execute' || data?.kind === 'plunge' || (data?.combo === 5 && data?.heavy)));
       if (big) this._claspGlint((name === 'player:hitDragon' ? 1.1 : 0.9) * claspGlintK());
     }
+  }
+
+  /** The crystal blade's sparkle (bladeLook.js `sparkle` [every s, size m]): now and then a tiny white glint on the
+   *  steel at a point along it, riding with the hilt. Its own random stream (a look must never move the seeded sims). */
+  // (only while he is on his feet and moving as a body: in a swing the point turns faster than the hilt travels, so a
+  // particle riding gv would float off the steel)
+  _crystalSparkle(dt, gv) {
+    const S = bladeLook()?.sparkle, s = this.rig?.sword;
+    if (!S || !s || !(dt > 0)) return;
+    const r = () => (this._sparkSeed = (Math.imul(this._sparkSeed ?? 0x2545f491, 1664525) + 1013904223) >>> 0) / 4294967296;
+    this._sparkT = (this._sparkT ?? S[0]) - dt;
+    if (this._sparkT > 0) return;
+    this._sparkT = S[0] * (0.5 + r());
+    const e = s.matrixWorld.elements, z = DIM.forte + (DIM.drawnTip - 0.05 - DIM.forte) * r(), xx = (r() - 0.5) * 0.03;
+    const x = e[0] * xx + e[8] * z + e[12], y = e[1] * xx + e[9] * z + e[13], wz = e[2] * xx + e[10] * z + e[14];
+    this.fx.crystalSparkle?.(x, y, wz, S[1] * (0.7 + 0.6 * r()), gv?.x ?? 0, gv?.y ?? 0, gv?.z ?? 0);
   }
 
   /** The clasp's glint (fx.claspGlint) on the outfit's clasp joint, found by name (gear/ref11.js); none without one. */

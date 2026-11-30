@@ -26,7 +26,9 @@ Read this file first, every session.
 - Stack: Three.js 0.180 (WebGL2), plain ES modules, no framework, esbuild only for the release bundle.
 
 ## Start-of-session checklist
-1. Read `docs/DEVLOG.md` (latest entries first) and `CHANGELOG.md` → `[Unreleased]` to see where work stands.
+1. See where work stands: `npm run history` (the newest of each history file), `npm run history -- devlog 5`
+   (the newest DEVLOG entries: `docs/devlog/`, then `docs/DEVLOG.md`) and `npm run history -- changelog`
+   (`CHANGELOG.md` → `[Unreleased]` with `changes/`).
 2. Read the docs relevant to your task:
    - `docs/ARCHITECTURE.md` — module contracts, `game` context, event catalogue, frame order. **Source of truth for cross-module APIs.**
    - `docs/STYLE.md` — the ASCII art direction. Its first section, "The house style", is the rule every
@@ -35,8 +37,9 @@ Read this file first, every session.
    - `docs/ANIMATION.md` — how to animate poses, swings, boss beats and hit feel well: the research
      (timing, overlap, posing, tells, hit-stop, springs) turned into rules for this engine and the owner's
      checklist. **Read it before animating anything.**
-   - `docs/ROADMAP.md` — where the project is going; pick work from here when unsure.
-   - `docs/DECISIONS.md` — architecture decision records (why things are the way they are).
+   - `docs/ROADMAP.md` + `docs/roadmap/` — where the project is going; pick work from here when unsure.
+   - `docs/DECISIONS.md` (ADR-001 – ADR-319) + `docs/adr/` (the newer ones, `ADR-<slug>`) — architecture
+     decision records (why things are the way they are).
 
    **The rules in ARCHITECTURE, STYLE, COMBAT and ANIMATION carry their kind (ADR-303);** each doc opens with
    how to read its own. `[hard]`: not crossed, only the owner changes it. `[contract]`: yours to change, in one
@@ -64,15 +67,19 @@ npm test         # headless integration sims (real game modules, mocked DOM/WebG
 npm run perf     # what a frame costs on THIS machine's GPU: draw calls / triangles by pass, GPU ms at 1080p and the phone's size,
                  # script ms by module (--all, --levels ash,city, --4k, --save a baseline, --check; ADR-206)
 npm run build    # single-file dist/index.html (what Vercel serves)
+npm run history  # the history files (changes/, docs/devlog|adr|roadmap/): -- changelog | devlog 5 | adr | check | release X.Y.Z
 npm run build:store  # the build that is sold: no Lab, no ?tech=, no console aids (STORE_BUILD; ADR-310)
 npm run hero-parts  # regenerate src/entities/player/heroParts.js (needs Blender 4.2+; ADR-037)
+node scripts/keep-moving.mjs --dry  # which waiting PR the Keep moving bot would update next, and why (reads only; ADR-325)
 ```
 Levels: `?level=ash` loads the Ashfall Courtyard, `?level=starless` the Obsidian Throne, `?level=ring` the Skybreak Ring, `?level=fox` the Foxfire Terrace, `?level=grove` the Windless Grove (`?tech=draw`: One Breath without the kill), `?level=code` the Hall of Falling Script (`?tech=lean`: the Long Second without the kill), `?level=city` Halcyon Plaza, `?level=veil` the Veiled Crossing, `?level=foundry` the Last Foundry (default:
 Cinderwood); the title screen and the Lab pick one too. The hero's idles and guard after the owner's reference footage (ADR-207): `?idles=new|old`
 (ADR-186's rests, habits and tricks / the hand on the belt; default `ref`: the one-handed stand, the two-handed fight hold, the put-away
-and draw) and `?guard=ward` (the cross ward; default `ref`: the braced guard, the blade across his face); the fight stance `?hold=ref|b|c|d` (ADR-275; default `a`, the owner's pick: the middle guard, the blade at the foe; `ref` ADR-207's hold, b-d turned down) (Lab: `idles`, `guard`, `hold`, `idle ▸`). The parry's motion `?parryMove=old|a` (ADR-307; default `b`, the owner's pick: he meets the blow in front, steps in and beats it down and away; `old` the parry before, `a` a smaller knock) (Lab: `parry`). The guard's feet `?guardFeet=today|b` (default `a`, the owner's pick: they stay where he stands; `b` the rear one braces back; `today` the swap before) and the roll's get-up `?rollRise=today|a` (default `b`, the owner's pick: the blade keeps its line out at his side and rises with the hand; `a` the point ahead; `today` before) (ADR-308; Lab: `gFeet`, `rise`). The idle antics `?antics=0|all|<names>` (default `toss,shoulder,glance,perch`, the
+and draw) and `?guard=ward` (the cross ward; default `ref`: the braced guard, the blade across his face); the fight stance `?hold=ref|b|c|d` (ADR-275; default `a`, the owner's pick: the middle guard, the blade at the foe; `ref` ADR-207's hold, b-d turned down) (Lab: `idles`, `guard`, `hold`, `idle ▸`). The parry's motion `?parryMove=old|a` (ADR-307; default `b`, the owner's pick: he meets the blow in front, steps in and beats it down and away; `old` the parry before, `a` a smaller knock) (Lab: `parry`). The guard's feet `?guardFeet=today|b` (default `a`, the owner's pick: they stay where he stands; `b` the rear one braces back; `today` the swap before) and the roll's get-up `?rollRise=today|a` (default `b`, the owner's pick: the blade keeps its line out at his side and rises with the hand; `a` the point ahead; `today` before) (ADR-308; Lab: `gFeet`, `rise`). The roll into a run `?rollRun=0|a` (ADR-roll-run; default `b`, the owner's pick: with the stick held the run comes in from the end of the roll's turn, the kneel skipped; `a` the run over the kneel; `0` the kneel, then the run after the lock) (Lab: `rRun`). The idle antics `?antics=0|all|<names>` (default `toss,shoulder,glance,perch`, the
 owner's picks; kata, stretch, palm, shoo behind it) and the fairy's ways `?fairy=0|all|<ways>` (default
 `loops,perch,explore,startle`; `burst` behind it), `?fairyHide=1` the fairy hidden behind him (ADR-322; Lab: `antics`, `fairy`).
+The sword is the crystal blade D, glacier (ADR-318; `?blade=0` the dark steel before, `a|b|c` the looks turned down,
+`?bladeLen=` metres added; Lab: `blade`; the headless suites build the steel before).
 The hero wears costume 11 by default (ADR-291, `GAME_LOOK`; the headless suites build the Wanderer, `DEFAULT_LOOK`):
 `?heroLook=shroud` the Wanderer as before; kept for later use (ADR-089): `?heroLook=robe|swallow|warden`
 (`-shade`: the face in shadow) and `?sword=sheet|ribbon|crescent` dress the hero (Lab: OUTFIT, sword);
@@ -242,16 +249,30 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
      pages under `.claude/`, screenshots, films, logs, a temporary `launch.json` entry) and the files it
      left untracked in the root checkout. Only what this chat created: never another chat's worktree,
      the owner's own untracked files or art, `.env.local`, or the memory folder.
-  4. **Leave the history right:** the DEVLOG entry is written, and what is worth knowing next time is
+  4. **Leave the history right:** the DEVLOG entry is written (`docs/devlog/`), and what is worth knowing next time is
      saved to memory.
   5. **Archive the chat** with the app's archive action, or say it is ready to archive when you cannot.
-- **Keep history.** Every working session ends by:
-  1. adding a dated entry to `docs/DEVLOG.md` (what changed, why, what's next, open issues),
-  2. updating `CHANGELOG.md` `[Unreleased]` (Added / Changed / Fixed / Removed), and giving each new
-     headline a short player-facing entry in the game's WHAT'S NEW list (`src/ui/changelog.js`,
-     same title; `npm test` checks),
-  3. recording any significant design choice as a new ADR in `docs/DECISIONS.md`,
-  4. updating `docs/ROADMAP.md` checkboxes.
+- **Keep history: one NEW FILE per entry, never an edit to the shared lists** (ADR-history-fragments).
+  Every PR used to add its entry at the same spot in the same files, so any two open PRs conflicted. The
+  big files (`docs/DEVLOG.md`, `docs/DECISIONS.md`, `CHANGELOG.md` → `[Unreleased]`, the LATEST list in
+  `src/ui/changelog.js`, new sections of `docs/ROADMAP.md`) are closed: `npm test` (`changelogcheck`)
+  fails on a new entry in them and says where it goes. Every working session ends by adding:
+  1. `docs/devlog/<YYYY-MM-DD>-<slug>.md`: the DEVLOG entry, first line `## <date> — <title> (<branch>,
+     ADR-...)` (what changed, why, what's next, open issues);
+  2. `changes/<YYYY-MM-DD>-<slug>.md`: the CHANGELOG headline (`- **Title** (date, ADR-...). *Added:* ...
+     *Changed:* ... *Fixed:* ... *Removed:* ...`), then `## What's new` and the short player-facing notes
+     (plain text) the game's WHAT'S NEW list shows under the same title. The game reads the folder
+     through the dev server and the build; nothing to edit in `src/ui/changelog.js`. No count to update
+     (`npm run history -- changelog` computes it);
+  3. for a significant design choice, `docs/adr/<slug>.md`, first line `## ADR-<slug> — <title>
+     (<date>)`, then Context / Decision / Consequences, cited in code and docs as `ADR-<slug>`. The
+     numbers stopped at ADR-325: never claim a new number (`npm test` fails on one), and never renumber
+     an old one;
+  4. for a new ROADMAP section (a milestone, follow-ups left open), `docs/roadmap/<YYYY-MM-DD>-<slug>.md`
+     (a `## ` heading and the checklist, no milestone number); ticking a box that already exists, in
+     `docs/ROADMAP.md` or a file there, is an edit in place.
+  The formats with an example are in each folder's `README.md`; `npm run history -- check` checks them in
+  a second. Same date, same slug for the four files of one piece of work is the habit.
 - **Commits**: small, imperative subject (`combat: add parry window`), body explains why. Area
   prefixes: `render`, `world`, `player`, `dragon`, `enemies`, `level`, `combat`, `ui`, `flow`, `audio`,
   `lab`, `docs`, `build`, `test`.
@@ -265,12 +286,17 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   description, so write them as the commit message. Every PR auto-merges: `.github/workflows/automerge.yml` sets squash
   auto-merge when a PR is opened (the owner's call, ADR-185), so it merges as soon as `test-and-build` is
   green on an up-to-date branch. To hold one back for the owner to look first, open it as a draft or with
-  `gh pr create --label hold`. When `main` moves, bring the PR up to date with `gh pr update-branch <n>`.
+  `gh pr create --label hold`. **When `main` moves, do nothing: the Keep moving bot** (`keep-moving.yml`,
+  ADR-325) brings the auto-merge PRs up to date one at a time, oldest first, and starts their CI; do not
+  run `gh pr update-branch` yourself (a second PR updated at once reruns CI only to fall behind again).
+  It skips a PR whose last run is red (fix it and push) and two cases it cannot do: a **conflict** (it
+  leaves one comment; merge `origin/main` into the branch, resolve, push) and an update GitHub refuses
+  because `main` changed a workflow file (it comments; run `gh pr update-branch <n>` once, as yourself).
 - **A full CI run will cost money once the repo is private (ADR-313): spend one per finished PR.** CI
   runs nothing on a DRAFT PR (its gate fails with a note). If you expect to push to a PR more than once
   (review fixes, a branch still in progress), open it with `gh pr create --draft` and push freely; when
   it is finished, `gh pr ready <n>`: the full run starts then and auto-merge is set. Batch your fixes
-  into one push. `gh pr update-branch` on a ready PR is a full run too: do it once, when it can merge.
+  into one push. An update of a ready PR with main is a full run too: the bot does it once, when it can merge.
 - **Deploy live: the site updates only when the owner asks (ADR-319).** Vercel's production branch is
   `live`, not `main`: a merge to `main` builds and deploys nothing. The **Deploy live** workflow
   (`.github/workflows/deploy-live.yml`) points `live` at the newest `main` and Vercel builds it, about a
@@ -279,9 +305,10 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   then `gh run watch` and check https://thegcd.vercel.app. There is no schedule (the owner's call,
   2026-11-30). Never push to `live` by hand, and never deploy with the Vercel CLI (`vercel deploy`).
   Retention: the owner chose the shortest Vercel offers for preview, canceled and errored deployments.
-- **Releases**: bump `version` in `package.json` and `GAME_VERSION` in `src/ui/changelog.js`, move
-  `[Unreleased]` to a version heading in the changelog (and the LATEST release in `changelog.js` to
-  that version), tag `vX.Y.Z`.
+- **Releases**: `npm run history -- release X.Y.Z [--summary "..."]` folds `changes/` into `CHANGELOG.md`
+  (`[Unreleased]` becomes `## [X.Y.Z] - date` with its count) and `src/ui/changelog.js` (the LATEST
+  release becomes that version), bumps `version` in `package.json` and `GAME_VERSION`, and empties
+  `changes/`; then `npm test -- --only changelogcheck`, commit, tag `vX.Y.Z`.
 
 ## Showing the owner a change: a local server first, a Vercel preview last (cost control)
 The owner's Vercel plan has a monthly limit and every preview build spends it (the owner's call, 2026-11-29).
@@ -335,5 +362,7 @@ src/levels     level registry (?level=): the set, the boss, the flow's lines per
 src/ui         HUD, menus, WHAT'S NEW (changelog.js)   src/game   flow (title, boss intro, death, victory)
 src/audio      procedural WebAudio  src/dev    Lab / debug tools
 tests/         headless integration sims + static checks
-docs/          ARCHITECTURE, STYLE, COMBAT, ROADMAP, DECISIONS, DEVLOG
+docs/          ARCHITECTURE, STYLE, COMBAT, ROADMAP, DECISIONS, DEVLOG (closed: new entries are files in
+               docs/devlog/, docs/adr/, docs/roadmap/)
+changes/       one file per CHANGELOG headline + its WHAT'S NEW notes (scripts/history.mjs reads them)
 ```

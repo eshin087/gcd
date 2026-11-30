@@ -498,9 +498,14 @@ them, "not too detailed but has enough ascii features and style". That count is 
 - **From every side one dark figure of letters.** His plate (greaves, boots, bracers) takes the
   cloak's dim dotted lavender rim. White plate outlines drew his legs as two hollow tubes from the
   front, where the open cloak shows them.
-- **The steel is dark until it cuts.** At rest and on the run the blade is drawn like his armour;
-  it lights white through a strike, with the charge, in the flurry and the plunge. No halo of dots
-  at rest. The swing's arc was the crescent (the owner kept it then); since 2026-11-26 the owner's pick
+- **The steel is dark until it cuts** (until 2026-11-29: the crystal blade below lights it at rest). At rest and on
+  the run the blade was drawn like his armour; it lights white through a strike, with the charge, in the flurry and
+  the plunge. No halo of dots at rest.
+- **[owner, 2026-11-29: the crystal blade, D glacier of four]** **The blade is cold blue crystal, a little
+  longer** (ADR-318, `player/bladeLook.js`, `?blade=0` the steel before). The whole blade, not a stripe: a deeper
+  glacier blue in its letters and lines, bright enough for a soft bloom at rest, white through the cut, inside the
+  green flame (ADR-182, untouched). Its blue needs the blade's self-light off (`glow` 0: above ~0.3 the art pass
+  prints its letters white) and lives mostly in part 17's ink lines at the game camera. 1.24 m with the pommel. The swing's arc was the crescent (the owner kept it then); since 2026-11-26 the owner's pick
   is one straight line that hangs a moment (`player/slashFx.js`, `'line'`; `?slash=arc` the crescent).
 - **The human bosses are not part of this** (the owner: "hero only for now"): they keep the fixed
   cell and `HERO_INK` as it is. What is the hero's alone lives in `HERO_SELF` and `TUNE.bladeLook`.

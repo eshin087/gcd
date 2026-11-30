@@ -1,8 +1,21 @@
 // The in-game changelog (WHAT'S NEW: title screen and pause menu; ui/changelogPanel.js; ADR-115).
 // Content is data: one release per version, newest first; each entry is a short, player-facing
-// version of a CHANGELOG.md entry. `npm test` (tests/changelogcheck.mjs) checks that every headline
-// in CHANGELOG.md → [Unreleased] has an entry here with the same title, so a session that adds a
-// CHANGELOG entry adds one here too. Notes are plain text: no markup, no ADR numbers, no URLs.
+// version of a CHANGELOG.md entry. Notes are plain text: no markup, no ADR numbers, no URLs.
+//
+// New entries are NOT written here (ADR-history-fragments): each is the "## What's new" list of a file
+// in changes/, beside its CHANGELOG headline. The dev server and the build serve those as the module
+// ./whatsNew.gen.js (scripts/history.mjs; it is never a file in the repo), and they lead the LATEST
+// release below. The entries written here are the ones from before 2026-11-30 and the released ones
+// (`npm run history -- release <x.y.z>` folds changes/ into this file). tests/changelogcheck.mjs holds both.
+
+// The entries from changes/, newest first. Without the dev server or the build in front (a headless
+// test, another static server) there are none: the list is then the entries written here.
+let FROM_CHANGES = [];
+try {
+  FROM_CHANGES = (await import('./whatsNew.gen.js')).ENTRIES ?? [];
+} catch {
+  FROM_CHANGES = [];
+}
 
 /** The version the game calls itself (package.json `version`). */
 export const GAME_VERSION = '0.4.0';
@@ -19,22 +32,19 @@ export const RELEASES = [
     entries: [
       {
         date: '2026-11-30',
-        title: "gcd's cloak: a black robe with depth, a cloak that billows, a worn hem of sharp tips",
-        notes: [
-          "gcd's robe is a deep black that keeps the detail of its folds.",
-          'No white lines on his trousers.',
-          'His cloak bends and billows away from his back in slow gusts, held at the shoulders.',
-          'The worn grey sits near the bottom of the cloak, and its hem is torn into sharp uneven tips that flutter.',
-          'The cloak flows through quick combos instead of swinging left and right.',
-        ],
-      },
-      {
-        date: '2026-11-30',
         title: 'gcd plays with his sword and his fairy while he waits',
         notes: [
           'Standing at ease, gcd now and then tosses his sword up, lets it cartwheel over his head and catches it. Move while it is in the air and it is back in his hand.',
           'He rests the blade on his shoulder, glances back over his shoulder, and holds the blade out for his fairy to land on.',
           'The fairy loops, darts, lands on his shoulder or his head, wanders off to look around, and hides behind him when he strikes.',
+        ],
+      },
+      {
+        date: '2026-11-29',
+        title: "gcd's sword turns to crystal",
+        notes: [
+          'The whole blade is now a cold, glacier-blue crystal with a soft glow, inside its green flame.',
+          'It is a little longer, and still flashes white through every cut. Its reach is the same.',
         ],
       },
       {
@@ -1634,6 +1644,16 @@ export const RELEASES = [
     ],
   },
 ];
+
+// changes/ leads the LATEST release (made when a release has just moved the last one under a version)
+if (FROM_CHANGES.length) {
+  let latest = RELEASES.find((r) => r.version == null);
+  if (!latest) {
+    latest = { version: null, label: 'LATEST', summary: `Everything since ${GAME_VERSION}. It reaches the site as each piece lands.`, entries: [] };
+    RELEASES.unshift(latest);
+  }
+  latest.entries.unshift(...FROM_CHANGES);
+}
 
 /** A stable id for an entry: its date and title (not its release, so cutting a version keeps it read). */
 export function entryId(entry) {

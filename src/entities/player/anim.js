@@ -13,6 +13,7 @@ import { feelLook, warpPhase } from './feel.js';
 import { parryMoveDef } from './parryMove.js';
 import { atkFeetKeep, atkLevelK, ATK_LEVEL_AT, comboCloakOn } from './lightStep.js';
 import { anticsList, anticsKey, ANTICS } from './antics.js';
+import { rollRunTune } from './rollRun.js';
 
 // Procedural animation for the Wanderer, keyed to the owner's concept sheets ("Movement" / "Combat
 // key poses"). Every frame a target POSE (a flat Float32Array) is built for the current clip as a
@@ -346,6 +347,7 @@ export function guard(p, A) {
 }
 
 const SCR_FIGHT = new Float32Array(N);
+const SCR_RR = new Float32Array(N); // (the run's pose over the roll's tail: HeroAnimator._rollRun)
 /** Where the hero STANDS (ADR-114, stances.js): at ease, or in the fencer's guard once a fight is
  *  on, blended by A.fightW (HeroAnimator.update). The hero's animator only (A.freeHand): a
  *  duelist's footwork reads guard(), and guard() stays the base every other clip is written over.
@@ -2643,7 +2645,8 @@ function locoGuard(p, A) {
   // the blade settles into the stance (a roll's end, a guard let down); out of a roll with `?rollRise=a|b`
   // (settle.js) the sword hand comes with it, over the same time: the two rise together into the hold
   const rise = A.fromKey === 'roll' && A.freeHand === true && rollRiseMode() !== 'today';
-  swordFromEntry(p, A, rise ? ROLL_RISE_SETTLE : LOCO_SETTLE, rise);
+  // (out of a roll that already ran into the stride, `?rollRun=a|b`: the blade is the run's already, nothing to settle)
+  if (!(A.fromKey === 'roll' && A.rrEntry > 0.5)) swordFromEntry(p, A, rise ? ROLL_RISE_SETTLE : LOCO_SETTLE, rise);
   idleLife(p, A);
   const g = clamp(fin(A.player?.guardHold), 0, 1);
   if (g < 0.001) return;
@@ -3298,6 +3301,13 @@ export class HeroAnimator {
     this.arriveFrom = new Float32Array(N);
     this.arriveMem = { d: 0, ok: false };
     this.arriveT = this.arriveDur = 0;
+    // the roll's hand-over to the run (?rollRun=a|b, rollRun.js; _rollRun): the run's share of the roll's pose now
+    // (rrK), how much the stick asks for it (rrHold, -1 until the roll's first frame), the gait re-phased once
+    // (rrPhased), the run's share as the loco clip took over (rrEntry), the planner's mid-stride pick-up (rrFeet)
+    this.rrK = this.rrEntry = 0;
+    this.rrHold = -1;
+    this.rrPhased = this.rrFeet = false;
+    this.rrMem = { d: 0, ok: false };
     this.accF = 0;
     this.accS = 0;
     this.bank = 0;
@@ -3436,6 +3446,48 @@ export class HeroAnimator {
     this.blendDur = blend > 0 ? Math.max(1e-3, blend) : 0;
     this.easeOut = easeOut;
     this.arriveDur = 0; // (a new clip ends a parry's arrival)
+    // (?rollRun=a|b: the run already in the roll's pose takes over with what is left of the cross-fade: none
+    // when it was all in, the stride going on from the frame before; the planner picks the feet up mid-stride)
+    this.rrEntry = key === 'loco' && this.fromKey === 'roll' ? clamp(fin(this.rrK), 0, 1) : 0;
+    this.rrFeet = this.rrEntry > 0.5;
+    if (this.rrEntry > 0) this.blendDur = this.rrEntry >= 0.999 ? 0 : this.blendDur * (1 - this.rrEntry);
+    this.rrK = 0;
+    if (key === 'roll') {
+      this.rrHold = -1;
+      this.rrPhased = false;
+      this.rrMem.ok = false;
+    }
+  }
+
+  /** `?rollRun=a|b` (rollRun.js): with the stick held, the run's own pose comes in over the roll's tail (the
+   *  gait re-phased once as it begins, the left foot landing as it is half in), so the hand-over at the input
+   *  lock finds him running. On this.target after the roll's pose; the roll's angles are wrapped first (its
+   *  pitch ends at 2π). Writes rrK. */
+  _rollRun(dt) {
+    const R = this.freeHand === true ? rollRunTune() : null;
+    const pl = this.player;
+    if (!R || pl.rollBack || pl.rollLean) {
+      this.rrK = 0;
+      return;
+    }
+    const t = this.t;
+    const s = smoothstep(R.t0, R.t1, t);
+    const want = fin(pl.intent?.len) > 0.1 ? 1 : 0;
+    // (once the run is well in, `commit`, a stick let go keeps it: he comes to a stop out of the run, as from any
+    // run; easing back to the kneel there dipped him up and down again)
+    if (this.rrHold < 0) this.rrHold = want;
+    else if (want || s < R.commit) this.rrHold = damp(this.rrHold, want, R.rate, dt);
+    if (!this.rrPhased && t >= R.t0) {
+      this.rrPhased = true;
+      if (this.rrHold > 0.5) this.phase = Math.floor(this.phase) + R.ph;
+    }
+    const k = s * clamp(this.rrHold, 0, 1);
+    this.rrK = k;
+    if (!(k > 1e-4)) return;
+    const T = this.target;
+    this.poses.loco(SCR_RR, this);
+    for (const i of ANGLES) T[i] = wrapAngle(T[i]);
+    blend(T, T, SCR_RR, k, this.rrMem);
   }
 
   /**
@@ -3730,6 +3782,7 @@ export class HeroAnimator {
     this._idleLife(dt, sp);
     this.target[P.sd] = 0; // (only a one-handed swing's pose hangs the free hand: attackPose, offHand.js)
     this.poses[this.key](this.target, this);
+    if (this.key === 'roll') this._rollRun(dt);
     if (this.freeHand) this._bearing(dt);
     if (this.blendT < this.blendDur) {
       this.blendT += dt;
@@ -4161,7 +4214,16 @@ export class HeroAnimator {
         F.init = true;
         F.prevU = u;
         F.hold = false;
-        if (dy < ANK + 0.04) this._plant(F, dx, dz, dyaw, px, pz, c, s, yaw);
+        if (this.rrFeet && cyc) {
+          // out of a roll already running (?rollRun=a|b): the stance foot stands where the stride put it,
+          // the swinging one goes on along the cycle's path (as if he had run all along)
+          if (inStance) this._plant(F, dx, dz, dyaw, px, pz, c, s, yaw);
+          else {
+            F.lock = false;
+            F.mode = 0;
+            F.cx = F.cz = F.cyaw = 0;
+          }
+        } else if (dy < ANK + 0.04) this._plant(F, dx, dz, dyaw, px, pz, c, s, yaw);
         else this._lift(F, 1, dx, dy, dz, dyaw, 0.18);
       }
       if (skid && F.lock) this._plant(F, dx, dz, dyaw, px, pz, c, s, yaw); // slides with the root
@@ -4237,6 +4299,7 @@ export class HeroAnimator {
       F.oz = cur[i + 2];
       F.oyaw = cur[iy];
     }
+    this.rrFeet = false;
   }
 
   /**

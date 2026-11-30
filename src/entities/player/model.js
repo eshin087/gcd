@@ -6,6 +6,7 @@ import { mergeGeometries, sub, partGeometry, orient, limb, swordTip } from './he
 import { SLOTS, DEFAULT_LOADOUT, resolveLoadout } from './gear/index.js';
 import { handLook, HAND_ONLY_MATS } from './gear/handLook.js';
 import { INLAY_ON, INLAY_ONLY_MATS } from './gear/inlay.js';
+import { bladeInk } from './bladeLook.js';
 
 // The Wanderer, "Shadow Swordsman" (owner concept sheets; build spec docs/art/hero.md; the lean
 // reference match of 2026-11-09, ADR-034, filled out to an athletic build by ADR-040): a 1.80 m
@@ -269,7 +270,8 @@ export function heroPartValues(h) {
 export function createHeroMaterials(U, { self = false, extra = [] } = {}) {
   const S = (o, opts = {}) => ({ o, opts });
   const make = (name, o, { max = null, lockX = false, fixed = false, zoomNear = null } = {}) => {
-    const heroArt = HERO_INK[name];
+    // (the player's own rig wears the crystal blade's colours, ?blade= (bladeLook.js); a boss's rig HERO_INK as it is)
+    const heroArt = self ? bladeInk(name, HERO_INK[name]) : HERO_INK[name];
     if (!heroArt) throw new Error(`hero material "${name}" has no HERO_INK entry`);
     const m = createSurfaceGlyphMaterial(U, { glyphZoom: 0.62, artGain: ART_GAIN, flag: FLAG.ART_HERO, heroArt, heroSelf: self, ...o });
     if (!fixed && o.cell) {
@@ -434,7 +436,7 @@ export function createHeroMaterials(U, { self = false, extra = [] } = {}) {
     partFill?.[h.part]?.set(f[0], f[1], f[2], f[3]);
     partRim?.[h.part]?.set(rl[0], rl[1], rl[2], rl[3]);
     if (self) {
-      const [sl, sf, sr] = heroPartValues(HERO_SELF[name] ? { ...h, ...HERO_SELF[name] } : h);
+      const [sl, sf, sr] = heroPartValues(bladeInk(name, HERO_SELF[name] ? { ...h, ...HERO_SELF[name] } : h));
       selfInk?.[h.part]?.set(sl[0], sl[1], sl[2], sl[3]);
       selfFill?.[h.part]?.set(sf[0], sf[1], sf[2], sf[3]);
       selfRim?.[h.part]?.set(sr[0], sr[1], sr[2], sr[3]);

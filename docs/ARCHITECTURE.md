@@ -321,7 +321,10 @@ Render helpers for creature modules:
   dotted lavender rim. The blade's per-frame write goes to HIS part 17: base × `TUNE.bladeLook`
   (`line` 0.32, `fill` 0.6, `far` 0.5, `halo` 0: dark steel at rest) × the flare, where the flare is
   1 + `TUNE.bladeFlare.strike` ([light 4.2, heavy 4.6]) × `player.bladeHot` + `player.bladeFlare`.
-  The shared part 17 is no longer written per frame.
+  The shared part 17 is no longer written per frame. *Since ADR-318* the crystal blade (`player/bladeLook.js`,
+  `?blade=`, D in the game, the steel before with no `location`) replaces `TUNE.bladeLook` with its own `look`,
+  scales the strike by its `lit`, and gives HIS blade materials and part-17 rows its colours (`bladeInk(name, h)`,
+  read by `createHeroMaterials` for a `self` build only).
 - **The hero's letters and lines** (pass, hero branch):
   - Grid (ADR-036): `createPixelArtAtlas(hs)` (`glyphs.js`; hs = max(1, floor(H / 1080))) →
     `{ texture, count, cols }`: one row, the 3x3 micro-font `PIXEL_3X3` (29 marks) sorted sparse →
@@ -1184,7 +1187,9 @@ Three sword lengths (sword space, m from the grip centre):
 - `DIM.steelTip` 1.04: the point the **animator** poses with. `anim.js` keeps it off the grass and out
   of the legs, and the `hero` integration scenario checks it. It lies a little past the drawn point
   and moves with it; the hit segment does not.
-- `DIM.drawnTip` 0.93: the **drawn** point (a 1.12 m sword with the pommel, ADR-073; was 1.25 m,
+- `DIM.drawnTip` 0.93 (+ the crystal blade's length, ADR-318: `bladeLook.js` moves `drawnTip` and `steelTip` by it at
+  load, before `gear/wanderer.js` copies `SWORD_DIMS`; the sculpted blade is stretched past the forte to it; 1.046 in
+  the game): the **drawn** point (a 1.12 m sword with the pommel, ADR-073; was 1.25 m,
   ADR-038, and 1.45 / 1.64 m before; visual only, inside the hit segment). FX that sit on the point use `DIM.drawnTip ??
   DIM.steelTip` (`PlayerFx.bladeHalo`'s dots and tip streak); the swing crescent and the dot halo
   past the point carry the rest of the reach. The blade parts in `heroParts.js` are built to this
@@ -2942,8 +2947,14 @@ showTitle() / hideTitle();  showPause(bool);  toggleHelp()
 newest day's entries are unread. Esc (capture phase, swallowed), the pad's B / Menu / A and BACK close it;
 while it is open `flow._title` does not start the game and the gamepad drives only the panel (the stick /
 D-pad scroll). Badges: the title button's `.ab-news-badge` ("N NEW") and the pause item's value
-("N NEW ›"). `tests/changelogcheck.mjs` (in `npm test`) checks every CHANGELOG.md → [Unreleased]
-headline has a LATEST entry with the same title, the entries' form, and the version.
+("N NEW ›"). New entries are not written in `changelog.js` (ADR-history-fragments): each is the
+`## What's new` list of a file in `changes/`, which `changelog.js` imports as `./whatsNew.gen.js` (a
+dynamic import, top-level await; none headless) and puts first in LATEST (made if a release left none).
+That module is no file: `scripts/serve.mjs` answers `/src/ui/whatsNew.gen.js` from `scripts/history.mjs`
+`whatsNewModule()` on each request, and `scripts/build.mjs` bundles it through an esbuild plugin.
+`tests/changelogcheck.mjs` (in `npm test`) checks every CHANGELOG.md → [Unreleased] headline has a LATEST
+entry with the same title, the entries' form (the written ones and `changes/`), the version, and the
+history files (`scripts/history.mjs` `checkHistory`).
 **Touch layout:** the touch controls add `.ab-touch` to the HUD root (`.ab-root`). Elements with
 `kb-only` are hidden then, `tp-only` ones only show then (title "PRESS ANY KEY" ↔ "TAP TO BEGIN",
 the keyboard ↔ touch control lists in the title and pause menu, the pause menu's FULLSCREEN item

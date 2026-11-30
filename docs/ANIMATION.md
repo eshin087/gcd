@@ -165,6 +165,16 @@ snaps. Check your reading against their eye early, with a film of what you think
   **[owner, 2026-11-30: the guard's feet and the roll's get-up]** picked `?guardFeet=a` (the feet stay) and
   `?rollRise=b` (the point out at his side) from the films; `today`, `guardFeet=b` and `rollRise=a` kept as switches
   (settle.js), not turned down as ideas.
+- *The roll's pause before the run* (2026-11-30, ADR-roll-run, measured headless frame by frame). With the stick held the
+  ROOT never stalls (4.6 - 6 m/s through the landing); the pause was the pose alone. The roll's keys hold a sliding
+  kneel (the pelvis ~0.51 m, the run's ~0.84 - 0.90) from 0.40 s until the input lock lets the run in (state change
+  at 0.533 s), and the run then cross-faded in over 0.12 s from that frozen kneel: back in the run's band at ~0.63 s,
+  the first footfall at ~0.88 s, and the planner jumped a foot 0.22 m in one frame at the hand-over. A pose that
+  holds while the ground slides under it at run speed reads as a pause, though nothing waits. Fixed without touching
+  the gameplay clock: the next clip's pose is blended INTO the current one's tail (`HeroAnimator._rollRun`), the gait
+  phased to the feet it lands on, and the take-over skips what is already in.
+  **[owner, 2026-11-30: the roll into a run]** picked `?rollRun=b` (from the end of the turn, the kneel skipped) of
+  three films; `a` (over the kneel) and `0` kept as switches.
 - *The hero's sword arm.* A closed PR (166, 2026-11-26) reported that the swing clips key the grip, the
   blade and the elbow as three unrelated curves, so the wrist takes whatever angle is left over, which reads
   as a stiff arm. The attempt built on it (a joint-posed arm) was closed for how it looked; the finding was

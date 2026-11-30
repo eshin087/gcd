@@ -11,6 +11,9 @@ earlier vision, an open-world RPG with MMO-style systems, survives as the online
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 
+New sections are files in `docs/roadmap/`, one each (ADR-history-fragments; `npm run history -- roadmap`);
+ticking a box here is an edit in place.
+
 ## M0 — Vertical slice: the Cinder Wyrm (v0.1)
 - [x] ASCII rendering foundation (grid props, surface glyph creatures, glyph particles, fire light)
 - [x] Forest clearing zone, bonfire, boss arena
@@ -34,13 +37,6 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [x] `?fairyHide=1`: the fairy hidden behind his body
 - [x] The owner's picks the defaults: toss, shoulder, glance, perch; loops, perch, explore, startle
 - [ ] Hide the fairy behind him by default, if the owner asks again (built, `?fairyHide=1`)
-## M1.112 — Costume 11's robe, the cloak's air and its worn hem (2026-11-30, `player/robe-cloak-life`, ADR-323)
-- [x] The robe in black at the navy test's depth (`?robe=ink`); no white lines on the trousers (`?pantLines=0`)
-- [x] The cloak bending through its middle and billowing as cloth (`?capeBend=a`, `?capeAir=a`)
-- [x] The worn hem: grey low and up the folds, sharp uneven tips, frayed sides (`?hemCut=e`)
-- [x] A calm cloak through quick light combos (`?comboCloak=a`)
-- [ ] The sword hand at the game camera (`?swordHand=a|b` built; the blade's angle to the forearm and the gem's glow)
-- [ ] The belt's height (`?belt=a|b` built, not picked)
 
 ## M1.110 — The hero review: feet, thrust, hand, chiburi, cloak, glint (2026-11-29, `player/light-attack-step`, ADR-314)
 - [x] The light chain's footwork: one lead change, steadier hips (`?atkFeet`, `?atkLevel`); a shorter step to try (`?atkStep`)
@@ -113,6 +109,12 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [x] The owner's pick of the inlays: fine, on by default (fitted in the outfit's budget: 127 meshes, 26,992 triangles)
 - [x] Costume 11 the game's default outfit (`GAME_LOOK`; the suites keep the Wanderer, `DEFAULT_LOOK`)
 - [ ] The owner's verdict on the preview; if picked, it becomes the default loadout
+
+## M1.107 — The crystal blade (2026-11-29, `claude/hero-crystal-sword`, ADR-318)
+- [x] Four crystal looks of the whole blade, each a little longer, the green flame kept (`?blade=a|b|c|d`)
+- [x] Filmed beside the steel before; the fit in every pose; the hit reach unchanged
+- [x] The owner's pick, D glacier, the game's sword (`?blade=0` the steel before)
+- [ ] The owner's look at D's soft bloom on the phone
 
 ## M1.106 — Slashes that follow the sword; the slam's ring; costume 11's fit (2026-11-29, `player/slash-spacing-playtest`, ADR-300)
 - [x] Swings read in his own frame; every slash kept clear of his body on the screen

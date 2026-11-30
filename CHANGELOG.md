@@ -4,15 +4,12 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change).
 
 ## [Unreleased]
-One hundred and seventy-four pieces of work since 0.4.0:
-- **gcd's cloak: a black robe with depth, a cloak that billows, a worn hem of sharp tips** (2026-11-30, ADR-323; the owner's picks from films of each). *Changed:* his robe
-  is black at the depth the navy test had, its folds' lit ridges as bright (`?robe=0` the robe before; also mid, soft,
-  dark, blue, navy). No white lines on his trousers or front panels (`?pantLines=1`). The cloak bends through its middle
-  and billows out from his back in slow gusts that run down to the hem, held at the shoulders (`?capeBend=0&capeAir=0`
-  the two stiff halves before). The worn grey sits near the bottom and climbs the raised folds in patches; the hem is
-  cut into many narrow sharp tips of unequal length that overlap and flutter, the side edges frayed (`?hemCut=0` the
-  hem before). Through a quick light combo the cloak no longer swings left and right with every cut
-  (`?comboCloak=0`). Also to try: `?belt=a|b` (the belt lower), `?swordHand=a|b` (a fist round the grip).
+New pieces of work are written in `changes/`, one file each (CLAUDE.md "Keep history"); `npm run history -- changelog` prints this section with them, and its count.
+- **gcd's sword turns to crystal** (2026-11-29, ADR-318; the owner's pick of four). *Changed:* the whole blade is a
+  cold, glacier-blue crystal with a soft glow, inside the green flame it always had, and it is a little longer (1.24 m
+  with the pommel, from 1.12 m). It still flashes white through every cut. The reach is unchanged. `?blade=0` is the
+  dark steel before; `?blade=a|b|c` the three looks that were turned down (moon ice, frost, faceted; the Lab's `blade`
+  row), `?bladeLen=` its added length in metres.
 - **gcd plays with his sword and his fairy while he waits** (2026-11-30, ADR-322; the owner's picks from films). *Added:*
   standing at ease he now and then tosses his sword up, lets it cartwheel twice over his head and catches it (step or
   strike while it is in the air and it vanishes in its green flame and is back in his hand); rests the blade on his
@@ -22,7 +19,6 @@ One hundred and seventy-four pieces of work since 0.4.0:
   he strikes or is hit; it glides when he calls it. `?antics=` and `?fairy=` (Lab: the `antics` and `fairy` rows) also
   hold a kata, a stretch, the fairy on his palm, shooing it off, and sparkle bursts, turned down; `?fairyHide=1` hides
   it behind his body.
-One hundred and sixty pieces of work since 0.4.0:
 - **The Nave of Glass: the False Saint in a cathedral that breaks** (2026-11-29, ADR-321). *Changed (the owner
   picked it from three filmed stages; `?fsStage=foundry` gives the Last Foundry back):* his fight is in a roofless cathedral whose windows are still whole:
   pews, an arcade of pillars and arches, sixteen bays of buttressed wall with stained glass, chandeliers full of lamp oil,
@@ -75,11 +71,7 @@ One hundred and sixty pieces of work since 0.4.0:
   Choir is a bent-knee brace, not a backward plank; Kyrie leans less; Passing Bell lands on three points. The switches: `?fsMetal=0`, `?fsReveal=0`,
   `?fsForms=0` give each back as it shipped. Not done: the
   shield and blade studies (optional in the pack).
-One hundred and sixty-six pieces of work since 0.4.0:
-One hundred and sixty-seven pieces of work since 0.4.0:
-One hundred and sixty-eight pieces of work since 0.4.0:
 
-One hundred and seventy-two pieces of work since 0.4.0:
 - **Lower CPU cost, memory footprint and mid-fight spikes** (2026-11-29, ADR-317). *Changed:* particle, fire-field,
   shed-digit and cut-grass batches upload only live instances via reused update ranges and skip empty draws once compiled;
   redundant rig `updateMatrixWorld` traversals, unchanged `rigidBatch` bone texture uploads, and idle `groundFx`
@@ -2096,12 +2088,26 @@ One hundred and seventy-two pieces of work since 0.4.0:
   thuds onto its side, the head slaps down last and the wings crumple).
 
 ### Changed
+- **The waiting PRs are brought up to date with `main` by a bot, one at a time** (2026-11-30, ADR-325): the
+  new **Keep moving** workflow runs when `main` moves and when a CI run ends. If no auto-merge PR is in flight,
+  it updates the oldest one that is behind `main`, green and free of conflicts, and starts its CI (`ci.yml`
+  now accepts `workflow_dispatch` with the PR's number, since a push by the Actions token starts no run, and
+  such a run reports `test-and-build` as a commit status, the form branch protection reads); it
+  merges by itself when green, and the next follows. A conflicting PR gets one comment asking an agent or
+  the owner to resolve it. Agents no longer run `gh pr update-branch` (except where the bot asks: a branch
+  that needs a workflow file from `main`).
 - **The live site updates when the owner presses Deploy live, not on every merge** (2026-11-30, ADR-319):
   Vercel's production branch becomes `live`; the new **Deploy live** workflow (the repo's Actions tab →
   Run workflow, or `gh workflow run deploy-live.yml`) points it at the newest `main`. A merge to `main`
   builds nothing on Vercel, so a day of parallel PRs costs one production build instead of one per merge
   (each bills a whole minute on 4 vCPUs, about $0.014; 15 - 30 merges a day were $6 - 12 a month). No
   schedule: the site changes only when someone asks.
+- **CI's four test shares dealt evenly, minding memory** (2026-11-30, ADR-324): every task's `est` in
+  `tests/run.mjs` is its measured CI seconds again (stale ones had left one share 6 min long and another
+  14 - 18); the deal and each share's runner keep the heavy suites (PEAK_GB: up to 9.5 GB each) from
+  stacking past a 16 GB runner; `saint`'s training-room scenarios and three more `life` files run as
+  processes of their own; each task's log ends with its scenarios' seconds. Every check runs as before.
+  Expected: every share ~10 min (was 6 - 18).
 - **CI: a draft PR runs nothing; the build rides on a test job** (2026-11-29, ADR-313): on a draft,
   `test-and-build` fails at once with a note and the tests and build do not run; marking it ready
   (`gh pr ready <n>`) starts the full run. The separate build job is gone: the first test share runs

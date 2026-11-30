@@ -9,6 +9,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import url from 'node:url';
+import { WHATS_NEW_PATH, whatsNewModule } from './history.mjs';
 
 const root = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '..');
 const realRoot = fs.realpathSync.native(root);
@@ -48,6 +49,19 @@ const handler = (req, res) => {
   }
   // a ':' is no part of a file's name here: on Windows it reaches a file's other streams (`x::$DATA`)
   if (p.includes('\0') || p.includes(':') || isPrivate(p)) return deny(404);
+  // the WHAT'S NEW entries from changes/ (scripts/history.mjs; ADR-history-fragments): made on each
+  // request, never written to disk; on a malformed fragment the game lists the others
+  if (p === WHATS_NEW_PATH) {
+    let js;
+    try {
+      js = whatsNewModule(root);
+    } catch (e) {
+      console.error(`whatsNew.gen.js: ${e.message}`);
+      js = 'export const ENTRIES = [];\n';
+    }
+    res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
+    return res.end(js);
+  }
   if (p.endsWith('/')) p += 'index.html';
   const file = path.normalize(path.join(root, p));
   if (file !== root && !file.startsWith(root + path.sep)) return deny(403);

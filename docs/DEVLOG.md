@@ -2,6 +2,35 @@
 
 Chronological session notes — newest first. Each entry: date, goal, what changed, decisions,
 verification, open issues / next steps. Keep entries short; link commits/PRs when available.
+**Closed 2026-11-30 (ADR-history-fragments): new entries are files in `docs/devlog/`, one each**
+(`npm run history -- devlog 5` prints the newest of both). Nothing is added to this file.
+
+---
+
+## 2026-11-30 — Keep moving: a bot updates the waiting PRs one at a time (`claude/awesome-villani-a68a7f`, ADR-325)
+
+Every merge left the other auto-merge PRs BEHIND (`strict` protection) until someone ran `gh pr update-branch`.
+Now `.github/workflows/keep-moving.yml` (on a push to main, at the end of every CI run, by hand) runs
+`scripts/keep-moving.mjs`: with no PR in flight (up to date and running or green), it updates the oldest
+behind, green, conflict-free auto-merge PR and starts `ci.yml` on it with `workflow_dispatch` (a push by the
+Actions token starts no `pull_request` run; a dispatch does). `ci.yml` takes the dispatch (input `pr`, the PR's
+concurrency group; the `changes` job uses the compare API on a dispatch). **Found on probe PR #257:** branch
+protection ignores a dispatched run's check runs (up to date, dispatched `test-and-build` green, still BLOCKED), so
+a dispatched run also sets a commit status `test-and-build` on the commit it tested. Conflicts get one comment per head
+commit. `tests/movecheck.mjs` (new task) holds the rule and the workflows' shape. `node scripts/keep-moving.mjs
+--dry` shows what it would do (it found #252 and #253 both in flight, #255 conflicting, at the time).
+
+**Open:** the Actions token may not push a change to `.github/workflows/`, so branches cut before a workflow change
+on main need one hand `gh pr update-branch` (the bot comments); this PR itself is such a change. Whether a
+merge made by auto-merge starts the `push` trigger is unknown (the job waits for a green PR's merge to cover it).
+
+**After the merge:** a merge made by auto-merge is pushed by `github-actions` and starts no `push` run (confirmed: #256's
+own merge started none). The first run, by hand, left one conflict note each on #258 and #259. **Live check (#262 and
+#263, two docs PRs opened together):** #263 merged, #262 fell behind; the bot (run 46409796620, woken by #263's CI)
+updated it `c249d58` → `e35b7bc` and dispatched CI (46409845270), which set the `test-and-build` status; #262
+auto-merged 30 s later. **But** the end of that dispatched run fired no `workflow_run` (a run the bot starts wakes
+nothing), so a third PR in line would have waited: the follow-up PR makes a dispatched CI run start Keep moving at its
+end, and ignores the ghost `pull_request` run the bot's update leaves (no jobs, failure).
 
 ---
 
@@ -96,38 +125,6 @@ missiles' launch to the launcher raised their arc over the cut's 3.5 m ceiling: 
   ~0.45 m further north per metre of height), so measure a pose across his line to the hero or in the body's frame.
   **Not filmed:** Offertory, Prostration (they need a piece in reach). Review clips:
   `.claude/chrome-review/audit3/` (untracked).
-## 2026-11-30 — Costume 11's robe, the cloak's air and its worn hem; a calmer cloak through quick combos (`player/robe-cloak-life`, ADR-323)
-
-**Owner (in rounds, each from sheets and films of today against options):** "lets try a darker tone while keeping the
-detail and dark blue as a test of the robe color. get rid of the white line looking things in the pants"; "the top and
-middle part of the cape is always flat and doesn't move like the bottom"; "the bottom of the cloak gray shading not
-all be ligned up perfectly ... a cool tattered experienced looking cloak"; then, of the options, "i liked the navy robe
-darkness and detail ... make it color black", "i like motion a + air a", the hem "Move the gray worn coloring farther
-down ... irregular torn silhouette ... Remove the evenly spaced, rounded petal shapes" and "yes i like E"; "the cape
-motion during the quick light attack combos is unnatural where it sways from left and right".
-**Shipped as the game's defaults (switches in gear/ref11.js unless named; the headless suites build today's look):**
-`?robe=ink` (navy's fills at the same brightness with the blue taken out, ridges as bright); `?pantLines=0` (no white
-inlays, dashes or edge on the trousers and front panels); `?capeBend=a` (each half of the cloak split at its middle
-on a spring of its own, slow gusts that reach the hem later, anim.js `_capeBend`); `?capeAir=a` (the cloak's vertices
-billow out from his back in the vertex shader, render/materials.js `clothD`, `aCloth` / `uHeroCloth`, one direction
-for the whole cloak so the sheets' overlaps hold); `?hemCut=e` (the grey only near the bottom, worn up the raised folds
-in patches: sheet.js `rag` fold + `wear`; side edges frayed: heroGeo `fray`; the hem cut into many narrow straight tips
-of unequal length that overlap: `hemTips`); `?comboCloak=a` (lightStep.js: through a light chain the cloak is held to
-the calm cloth's bound, its cut kicks never swing it back the other way, the light cut's random flick leaves it).
-**Kept as switches, not picked:** `?belt=a|b` (the belt 6 / 9 cm lower), `?swordHand=a|b` (a fist round the grip with
-a dark wrist; at the game camera the sword's violet gem glow still covers it), robe `mid|soft|dark|blue|navy`,
-`?hemCut=a-d`, `?hemRag`, `?capeBend=b`, `?capeAir=b`. **Scratched by the owner:** a hood rebuilt from their "ruffled
-hood" sheet (built and filmed, not kept).
-**Measured:** the cloak's upper half out from his back at a run 0.5 cm today, 3 - 4 cm with the bend; the combo's
-sideways cloak travel over five cuts 3.3 rad -> 1.7 rad (range 0.68 -> 0.53 rad: the rest is the cloak lagging his
-turns). **Perf** (`npm run perf --levels ash`, an RTX 4090, the old look by `--query` against the defaults): 232k -> 242k triangles (+4 %, the cloak's split pieces, tips, frays and wear copy, after trimming them from +22k), 82 -> 79 draws, GPU 1.39 -> 1.51 ms at 1080p and 1.38 -> 1.39 ms at the phone's size, script 3.85 -> 3.39 ms (run-to-run spread). The cost suite builds the old look headless, so its budget does not see this.
-**Lessons:** a new field on the cloak's streamer record collided with an existing one (`bend`, the lower segment's
-limit): grep the record's readers first. Billowing each sheet along its own +Z opened the overlaps (side sheets turn
-0.74 rad): displace along the cloak's one direction, the turn carried per vertex. The swing in combos came from the
-chest's twist, not the cut kicks: measure before tuning the obvious suspect. Two helper agents shared the capture
-server, each with its own headless Edge port.
-**Open:** the sword hand at the game camera (the blade runs along the forearm's line, 30 - 45 degrees off it; the
-gem's glow sits on the fist); the belt height; the hood.
 
 ## 2026-11-30 — Deploy live: the site updates on the owner's button (`build/deploy-live-button`, ADR-319)
 
@@ -145,6 +142,24 @@ Environments → Production → Branch Tracking: `live`; after this merges, pres
 itself (it runs only from `main` once merged) and the first `live` build on Vercel.
 
 ---
+
+## 2026-11-30 — CI's shares dealt on measured seconds and memory; the long simulations kept whole (ADR-324; `claude/test-shorter-sims-9f1c2d`)
+
+**Goal:** make every PR's CI faster by shortening the longest headless simulations without weakening a check.
+**Measured:** CI logs time whole tasks only (output is held per task), so a full local run stamped every scenario's start
+(4,180 local s in all; CI is ~2.2x). The shares on main took 6 / 10 / 14 / 18 min because most `est` were 2-4x stale.
+**Tried and turned down** (ADR-324 has the numbers): pace meters at 60 s (lord, asc and the wyrm go red; duel / fox /
+city stay green but lose their rarest gaps for ~2 % of the CPU), integ TIMING's settle shorter (changes which placements
+are AI picks), integ PRESSURE alone (integ's later fight changes: `world.restore()` red), fxlooks a + b in one process
+(11.3 GB), a reused set in `life` (the set's ambience is stateful). **Changed:** `tests/run.mjs` only: every `est` from
+the two latest green runs; `PEAK_GB` / `SHARE_GB` / `MEM_GB` keep heavy suites from stacking (the even deal put 26 GB side
+by side); `RUN_SECS` starts whiff early in its share (its est stays 1); `saint training room` and `life air +` split
+off (same check lines as before: 469 and 635); each task's log ends with its scenarios' seconds. **Verified:** two full
+local runs green (66 / 68 tasks); break-it: the pool arm shortened → `saint training room` red, a stray Math.random in
+`audio/air.js` → `life air +` red, both reverted. Simulated shares on CI seconds: 9.2 - 10.8 min (main: 6.2 - 15.7).
+**Next:** read the first CI run's `scenario seconds` lines and re-pin `est` / `PEAK_GB` if a share drifts; `integ`
+(590 s, one process because its scenarios share state) is now the floor, and its PRESSURE / TIMING are the next lever
+only with a way to keep their state the same.
 
 ## 2026-11-29 — CPU, memory and mid-fight spike optimizations (ADR-317; `gemini/perf-cpu-render`)
 
@@ -285,6 +300,22 @@ in ~9 m. Cuts toward the camera or sideways are the ones a player sees whole. `_
 - Not checked: the phone's camera and letters; a sound of its own for the fan's front (it has the click and the
   soft sounds of the falling pieces); the full `npm test` (run once before the PR).
 - Pushed as one PR once the owner said "Good, open the PR" (after five rounds on local builds). The ADR is 316: 308 - 315 were taken by work that landed or opened meanwhile.
+
+---
+## 2026-11-29 — The crystal blade: the owner's pick of four, D glacier (`claude/hero-crystal-sword`, ADR-318)
+
+**Owner:** "make the sword more crystal blue/white looking ... while keeping the green outline glow and just a little
+bit longer. show me 4 variations", then "everything about the blade itself is crystal/white" (not a stripe down the
+middle). **Found:** the blade's hue at the game camera lives in part 17's ink lines (the blade is 3 - 4 letters
+wide); its self-light (`glow` 0.45) drove its letters white whatever the fill, so blue letters need the glow off.
+**Done:** `player/bladeLook.js` (four looks: A moon ice, B frost, C faceted with sparkles, D glacier; each
+8 - 14 % longer), the player's own blade ink in `createHeroMaterials`, the rest brightness and the strike's share in
+`player.js`, the sculpted blade stretched to the new point in `gear/wanderer.js`, C's sparkle in `fx.js`, the Lab's
+`blade` row. Sheet + combo films side by side with today's; local links per look. **The owner picked D**: the game's
+default (`?blade=0` the steel before; the suites build the steel before). Hit reach unchanged.
+**Verified:** the fit filmed in the run, guard, roll, heavy, combo, front and back at 36 m; `npm test --only` the hero
+suites; `npm run perf` before / after (in the PR).
+**Open:** D's soft bloom at rest on the phone (the owner's eyes); the suites never build the crystal blade.
 
 ---
 
