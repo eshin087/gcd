@@ -30,7 +30,7 @@ node scripts/moves/rate.mjs                                  # the owner's ratin
 | `--level <id>` | the level the hero is filmed on (default `ash`: a flat courtyard, a duelist in guard) |
 | `--dist <m>` | how far apart the two fighters start (each move has its own default) |
 | `--with <move>` | for the hero's `parry` / `perfectParry`: which boss move to parry (default the first normal, else blue, tell) |
-| `--base <checkout>` | the same move filmed from another checkout too: `compare.png` (both strips and phase bars), `compare-curves.png`, `compare.mp4` (clips stacked), with `here/` and `base/` holding each full set. The other checkout needs nothing installed: the tool serves its own page code and, if it has none, its own `node_modules` |
+| `--base <checkout>` | the same move filmed from another checkout too, into `.moves/<actor>-<move>-compare/`: `compare.png` (both strips and phase bars), `compare-curves.png`, `compare.mp4` (clips stacked), with `here/` and `base/` holding each full set. The other checkout needs nothing installed: the tool serves its own page code and, if it has none, its own `node_modules`. A copy made with `git archive` has no git history: its commit shows as `unknown`, its path is printed instead (make one with `git archive <ref> \| tar -x -C <dir>`) |
 | `--query a=b&c=d` | extra URL parameters for the game (a look switch, `?hold=b`, `?combo=c` ...) |
 | `--size 1920x1080` | the game's frame size (default 1920 x 1080; the letter count is the look, so this changes what you see) |
 | `--seed n` | Math.random's seed (default 1234) |

@@ -362,6 +362,7 @@ function sides(plan, i, actor, tr) {
     const pos = { x: pel.x + Math.sin(a) * dist, y: pel.y + up, z: pel.z + Math.cos(a) * dist };
     g.viewOverride = { pos, target, focus: target };
     T(2);
+    clean();
     const src = g.renderer.domElement;
     const [cx, cy] = proj([target.x, target.y, target.z]);
     const sideW = Math.round(src.height * 0.95);

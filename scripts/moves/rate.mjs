@@ -96,7 +96,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 
 function page(cards) {
   const made = new Date().toISOString().slice(0, 16).replace('T', ' ');
-  const commit = cards[0]?.commit ?? '';
+  const commit = (cards[0]?.commit ?? '').split(' ')[0];
   const items = cards.map((c, n) => `
   <section class="card" data-key="${esc(c.key)}" id="c${n + 1}">
     <header><span class="n">${n + 1}</span><h2>${esc(c.title)}</h2><span class="who">${esc(c.actor === 'hero' ? 'gcd (the hero)' : c.boss ?? c.actor)}</span></header>

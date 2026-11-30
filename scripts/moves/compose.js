@@ -51,6 +51,8 @@ const keyOf = (L, i) => Object.entries(L.keys).filter(([, v]) => v === i).map(([
 
 /** Both sheets. L: sheet.mjs layoutData(). */
 export async function compose(L) {
+  // the key frames' names: a blow's (anticipation, contact, follow-through) or a motion's (start, peak, end)
+  for (const k of Object.keys(KEY)) KEY[k][0] = L.summary.keyNames?.[k] ?? KEY[k][0];
   const base = `/__moves/out/${L.out}/parts/`;
   const regions = {};
   // ---------------------------------------------------------------- sheet 1
@@ -135,8 +137,9 @@ export async function compose(L) {
     const i = L.keys[kn], r = L.rows.find((q) => q.i === i);
     x2.fillStyle = KEY[kn][1];
     x2.fillRect(PAD, fy, 6, st);
-    text(x2, KEY[kn][0].split(' ')[0], PAD + 14, fy + 26, 'bold 17px monospace', KEY[kn][1]);
-    if (kn === 'follow') text(x2, 'END', PAD + 14, fy + 46, 'bold 17px monospace', KEY[kn][1]);
+    const kw = KEY[kn][0].split(' ');
+    text(x2, kw[0], PAD + 14, fy + 26, 'bold 17px monospace', KEY[kn][1]);
+    if (kw.length > 1) text(x2, kw.slice(1).join(' '), PAD + 14, fy + 46, 'bold 17px monospace', KEY[kn][1]);
     text(x2, `${r ? r.t.toFixed(2) : '?'} s`, PAD + 14, fy + 74, 'bold 20px monospace', INK);
     text(x2, label(r ?? {}, L).slice(0, 14), PAD + 14, fy + 98, '15px monospace', DIM);
     const pics = await Promise.all(VIEWS.map((v) => img(`${base}side-${kn}-${v}.png`)));
@@ -223,7 +226,7 @@ function timeline(x, L, X, Y, w, h) {
     x.fillStyle = KEY[kn][1];
     x.fillRect(tx(k) - 2, Y + 4 + (row ? 0 : 0), 4, 58);
     row = tx(k) - lastX < 150 ? 1 - row : 0;
-    const s = `${{ antic: 'A', contact: 'C', follow: 'F' }[kn]} ${R[k].t.toFixed(2)}`;
+    const s = `${KEY[kn][0][0]} ${R[k].t.toFixed(2)}`;
     text(x, s, Math.min(X + w - 90, tx(k) + 5), Y + (row ? 27 : 14), 'bold 13px monospace', KEY[kn][1]);
     lastX = tx(k);
   }
@@ -251,7 +254,7 @@ function timeline(x, L, X, Y, w, h) {
     x.fillRect(tx(k) - 2, Y + 80, 4, 10);
   }
   const worst = spikes.slice().sort((p, q) => q.jolt - p.jolt)[0];
-  text(x, 'A anticipation · C contact · F end of follow-through · hatched: hit-stop · dots: events', X + 6, Y + 124, '13px monospace', DIM);
+  text(x, `${Object.values(KEY).map((v) => `${v[0][0]} ${v[0].toLowerCase()}`).join(' · ')} · hatched: hit-stop · dots: events`, X + 6, Y + 124, '13px monospace', DIM);
   text(x, spikes.length ? `spikes (red): ${spikes.length} frame(s) where a body joint jumps (2nd difference > ${JOLT * 100} cm/frame² and 2x its neighbours'); worst ${(worst.jolt * 100).toFixed(0)} cm, ${worst.joltBy} at ${worst.t.toFixed(2)} s` : 'no spikes (no body joint jumps in one frame)', X + 6, Y + 106, '13px monospace', spikes.length ? '#ff8080' : DIM);
 }
 

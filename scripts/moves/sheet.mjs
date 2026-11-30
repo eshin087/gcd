@@ -117,6 +117,7 @@ export class Rig {
   }
 
   async start() {
+    if (!fs.existsSync(path.join(ROOT, 'node_modules', 'three'))) throw new Error(`no node_modules in ${ROOT}: run npm install first`);
     const browser = BROWSERS.find((p) => fs.existsSync(p));
     if (!browser) throw new Error('no Chrome or Edge found; set MOVES_BROWSER to its path');
     fs.mkdirSync(this.outRoot, { recursive: true });
@@ -228,6 +229,12 @@ function speeds(frames, names) {
       const a = at(i - 1, k), b = at(i + 1, k);
       out[i][k] = a && b ? (dist3(a, b) * 60) / (i === 0 || i === n - 1 ? 1 : 2) : null;
     }
+    // the same in his own frame (a limb's speed with the root's travel taken out: a dash does not make a foot the striker)
+    out[i].rel = {};
+    for (const k of names) {
+      const a = frames[Math.max(0, i - 1)].j[k]?.a, b = frames[Math.min(n - 1, i + 1)].j[k]?.a;
+      out[i].rel[k] = a && b ? (dist3(a, b) * 60) / (i === 0 || i === n - 1 ? 1 : 2) : null;
+    }
     const f0 = frames[Math.max(0, i - 1)], f1 = frames[Math.min(n - 1, i + 1)], span = (Math.min(n - 1, i + 1) - Math.max(0, i - 1)) / 60 || 1 / 60;
     out[i].hipsTurn = Math.abs(unwrap(f1.hipsYaw - f0.hipsYaw)) * (180 / Math.PI) / span;
     out[i].chestTurn = Math.abs(unwrap(f1.chestYaw - f0.chestYaw)) * (180 / Math.PI) / span;
@@ -270,13 +277,20 @@ export function makePlan(run, mv) {
   }
   const win = [];
   for (let i = i0; i <= i1; i++) win.push(i);
-  // the effector: the blade's tip, or (bare hands, the wyrm) the fastest of the hands, feet and snout
+  // the effector: the blade's tip, or (bare hands, the wyrm) the fastest of the fists, feet and snout in his
+  // own frame round the first impact (over the window when there is none: a step in a dash is not the blow)
   let eff = run.effector;
   if (!eff || !names.includes(eff)) {
+    // at the first impact, the limb that reaches furthest forward (a jab is out and still when it lands);
+    // with no impact, the fastest over the window
+    const hit = win.find((i) => F[i].phase === 'impact' || F[i].phase === 'active');
     const cand = ['tip', 'wristR', 'wristL', 'ankleR', 'ankleL', 'snout'].filter((k) => names.includes(k));
-    eff = cand.sort((a, b) => Math.max(...win.map((i) => sp[i][b] ?? 0)) - Math.max(...win.map((i) => sp[i][a] ?? 0)))[0];
+    if (names.includes('snout')) eff = 'snout';
+    else if (hit != null) eff = cand.sort((a, b) => (F[hit].j[b]?.a[2] ?? -9) - (F[hit].j[a]?.a[2] ?? -9))[0];
+    else eff = cand.sort((a, b) => Math.max(...win.map((i) => sp[i].rel[b] ?? 0)) - Math.max(...win.map((i) => sp[i].rel[a] ?? 0)))[0];
   }
-  const sv = (i, k = eff) => sp[i]?.[k] ?? 0;
+  // (the key frames follow the effector in his own frame; a motion's peak the pelvis in the world)
+  const sv = (i, k = eff) => sp[i]?.rel?.[k] ?? 0;
   const argmax = (list, f) => list.reduce((m, i) => (f(i) > f(m) ? i : m), list[0]);
   const argmin = (list, f) => list.reduce((m, i) => (f(i) < f(m) ? i : m), list[0]);
   // contact: the first impact frame of the move (the boss's beat, the hero's cut, an answered parry),
@@ -291,20 +305,20 @@ export function makePlan(run, mv) {
   else if (run.kind === 'wyrm' && wyrmHit.length) contact = wyrmHit[0];
   else {
     kind = 'motion';
-    const k = names.includes('pelvis') ? 'pelvis' : eff;
-    contact = /idle/.test(run.move) ? win[Math.floor(win.length / 2)] : argmax(win, (i) => sv(i, k) + 0.3 * sv(i));
+    const moving = win.filter((i) => i > run.pre);
+    contact = /idle/.test(run.move) || !moving.length ? win[Math.floor(win.length / 2)] : argmax(moving, (i) => sp[i].pelvis ?? 0);
   }
   // anticipation: the stillest frame of the effector in the second half of the way from the move's (or the
   // focused hit's) start to contact: the coil, the cocked hold of a tell
   const s0 = mv.focus ? F.findIndex((f) => (f.tag ?? 0) >= mv.focus.to) : run.pre;
   const from = Math.max(s0, contact - 60, Math.round(s0 + 0.5 * (contact - s0)));
   const before = win.filter((i) => i < contact && i >= from);
-  const antic = kind === 'attack' && before.length ? argmin(before, (i) => sv(i)) : win[Math.min(win.length - 1, 6)];
+  const antic = kind === 'attack' ? (before.length ? argmin(before, (i) => sv(i)) : Math.max(win[0], contact - 1)) : Math.min(run.pre, contact - 1);
   // the end of the follow-through: after the fastest frame from contact on, the first frame under 20 % of it
   const after = win.filter((i) => i >= contact);
   const pk = argmax(after.slice(0, 30), (i) => sv(i));
   // (a hit-stop's frames are still on the game clock, not slow: they never end the follow-through)
-  let follow = after.find((i) => i > pk && !sp[i].frozen && sv(i) < 0.2 * sv(pk));
+  let follow = sv(pk) > 0.5 ? after.find((i) => i > pk && !sp[i].frozen && sv(i) < 0.2 * sv(pk)) : after[Math.min(after.length - 1, 12)];
   if (follow === undefined || kind !== 'attack') follow = kind === 'attack' ? after[after.length - 1] : win[win.length - 1 - Math.min(6, win.length - 1)];
   const keys = { antic, contact, follow };
   // the strip: 14 frames evenly over the window, the key frames snapped in
@@ -325,7 +339,9 @@ export function makePlan(run, mv) {
   const anchor = lo.map((v, a) => +((v + hi[a]) / 2).toFixed(3));
   const half = Math.max(...lo.map((v, a) => (hi[a] - v) / 2));
   const metres = Math.min(run.kind === 'wyrm' ? 40 : 12, Math.max(run.kind === 'wyrm' ? 14 : 2.6, half * 2 * 1.12));
-  return { win: [i0, i1], keys, strip, anchor, metres, eff, speeds: sp, kind, names };
+  // (a motion has no blow: its key frames are its start, its fastest frame and its end)
+  const keyNames = kind === 'motion' ? { antic: 'START', contact: 'PEAK', follow: 'END' } : { antic: 'ANTICIPATION', contact: 'CONTACT', follow: 'FOLLOW-THROUGH END' };
+  return { win: [i0, i1], keys, strip, anchor, metres, eff, speeds: sp, kind, names, keyNames };
 }
 
 // ------------------------------------------------------------------ one move
@@ -372,7 +388,7 @@ export async function captureMove(rig, o) {
   const commit = gitHead(root).slice(0, 48);
   const summary = {
     actor: subject === 'hero' ? 'hero' : meta.level, boss: meta.boss, level: meta.level, move, what: mvMeta.what, commit, root: path.resolve(root),
-    kind: r1.kind, blade: r1.blade, effector: plan.eff, window: plan.win, keys: plan.keys, strip: plan.strip, size: rig.size, seed: rig.seed,
+    kind: r1.kind, blade: r1.blade, effector: plan.eff, keyKind: plan.kind, keyNames: plan.keyNames, window: plan.win, keys: plan.keys, strip: plan.strip, size: rig.size, seed: rig.seed,
     determinism: det, beats: r1.beats, query,
   };
   summary.cropM = `${plan.metres.toFixed(1)} m across`;
@@ -572,7 +588,7 @@ async function main() {
   let failed = 0;
   await withRig({ ...common, outRoot }, async (rig) => {
     for (const move of moves) {
-      const out = a.out ? path.basename(path.resolve(a.out)) : `${subject === 'hero' ? 'hero' : level}-${move.replace(/[^a-zA-Z0-9_-]+/g, '_')}`;
+      const out = a.out ? path.basename(path.resolve(a.out)) : `${subject === 'hero' ? 'hero' : level}-${move.replace(/[^a-zA-Z0-9_-]+/g, '_')}${a.base ? '-compare' : ''}`;
       try {
         if (a.base) {
           const base = path.resolve(a.base);
