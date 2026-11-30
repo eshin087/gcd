@@ -578,6 +578,14 @@ them, "not too detailed but has enough ascii features and style". That count is 
 *Kind: description of the hero as the passes of 2026-11-08 to 2026-11-09 built him; untagged. Parts are
 superseded: his outfit is costume 11 since ADR-291 (`player/gear/looks.js` `GAME_LOOK`), and the blade is
 dark until it cuts (ADR-130, above). Check the code before relying on a number here.*
+- **Costume 11's cloth reads by its shade, not its lines [owner, 2026-11-29: costume 11's cloth] (ADR-308):** "Reduce
+  the thin bright outlines that make the outfit look like wireframe. Make cloth readable through shaded surfaces:
+  charcoal fabric, dark fold valleys, and broad muted-gray ridge highlights." Its cloth is lit on every side (a
+  material's `shade`), each fold has a lit ridge and a dark valley (its fold field), and the cloth's own lines are
+  dimmed to the tone of its lit letters (the look's `parts`); silver, the inlays, the hair and the blade keep their
+  lines. A fold must be broad enough to span a letter where it is to read (the cloak's are 0.2 m at the hem), and a
+  fold's shade follows the mesh's rows (one narrower than a row shades as dark spots). This binds costume 11's cloth;
+  the other outfits and the bosses keep the line art described below.
 - **Ink lines, traced per pixel:** bright one-pixel lines on his silhouette, on the nearer side of
   every depth step and on part edges (the higher part draws), plus piece edges up close; a dimmer
   second pixel up close gives the reference's ~2 px anti-aliased ink. A line breaks at the letter

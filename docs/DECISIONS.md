@@ -9281,3 +9281,67 @@ camera is the owner's call among the glove switches.
     a fifth of its hits gone, its claws no closer. Lu Wusheng's draws with their dash stopped further out: worse.
     Zones trimmed where the bodies already touch: no gain, reverted. The forearm as a bare-handed boss's striker in
     the contact pass (it changed Xin Yi's gun lean: the fist, as before).
+
+## ADR-308 — Costume 11's cloth as shaded surfaces: a material's own `shade`, an outfit's own part lines, folds broad enough to read (2026-11-29)
+
+**Context.** Over five rounds on local builds, each with a reference sheet, the owner asked of costume 11: the side
+run's "arms look really fat, and the cape upper back area looks off" ("FITTED MANTLE"); then "the current arms and legs
+look skin-tight, and the cloak has become too narrow" (three cloth-depth sheets); then "Correct the silhouette and cloth
+shading rather than simply increasing thickness ... Reduce the thin bright outlines that make the outfit look like
+wireframe. Make cloth readable through shaded surfaces: charcoal fabric, dark fold valleys, and broad muted-gray ridge
+highlights. Inspect geometry and material/ASCII shading separately" ("SILHOUETTE & CLOTH TARGET"); then "make the
+color overall from gray to more darker black"; then a clean chest, "one diamond clasp" on the centre of the upper
+chest and upper arms that "aren't flat pitch black" ("CLOAK & CLASP MATERIAL").
+
+Inspected apart (the Lab's solid, source and lines views), the wireframe had three causes in the shading and two in
+the shape. Shading: a hero-art cloth's fill is its colour x (0.2 + 0.95 x the key light from the camera's upper
+left), so every side the key does not reach prints black; a fold field only darkens its shadow side, nothing lights a
+ridge; and each fold, pleat and layer edge draws a line 2 - 4 x brighter than the letters under it. Shape: the hood
+was one smooth cone from a cowl on the shoulders to its tip, and the cloak hung in fifteen 11 cm pleats, each narrower
+than one of his letters at the game camera (0.115 m), so no fold could print there.
+
+**Decisions.**
+- *A material's own `shade` [flat, key, ridge]* (`materials.js` `uArtShade`, `HERO_INK` / `tintHero`; default
+  [0, 1, 0], so no other material, outfit or boss changes): flat light added to the fill's, the key light's share,
+  and a fold field's lit side lifted (all of it below 0.08, none from 0.42 up). The existing `sub` stays the valley.
+  A fold is then three tones on every side of him: ridge, plane, valley.
+- *An outfit's own part lines* (`model.js` `partsHero`, a look's `parts`, written by `player.js` after every build):
+  on the PLAYER's part tables only (`U.uSelfPart*`), which no boss reads for a cloth part and every build of his rig
+  rewrites from `HERO_INK`. Costume 11 dims its cloth's lines to the tone of its lit letters (gain 0.5 → 0.12); the
+  silhouette's rim, silver, the inlays, the hair and the blade keep theirs.
+- *The numbers keep the lit side where it was.* A first pass that simply lit the cloth read too bright (the owner
+  later: "from gray to more darker black"). At `REF11_SHADE` a lit ridge is about 1.4 x the old lit cloth and a lit
+  plane 0.85 x; `REF11_DARK` then scales the cloth's own colours (levels 1, 0.8, 0.62, 0.46 behind `?dark=0..3`; the
+  hem and the dusk step by half as much, so the cloak still pales toward its hem). The owner named no level: 2 is what
+  they played and shipped.
+- *Folds broad enough to read, shaded along the mesh.* The cloak's folds are 0.2 m at the hem (`sheet.js` `foldW`;
+  0.11 before) with a broader lit side (`foldMid`); the sleeves' and trousers' are a helix of flat rises to an edge
+  with a tuck under it (`drapeTube`: diagonal and angular, where rings of round rolls read as stacked tyres); the
+  hood's gathered folds each run along a row of its mesh. A first hood whose folds crossed the rows shaded as dark
+  spots: a fold narrower than a mesh row has no vertex in its valley.
+- *The hood on its own rings:* tucked in at the neck inside the mantle's top (head and shoulders two shapes), the brow
+  7 cm before the skull, narrower across the crown (an arch from the front, as high as before: the owner had the
+  crown lowered in ADR-300's pass), three folds gathered up the back.
+- *The cloak flares from the hips:* its lower half is held out from the upper's line (`inMax` below zero), so the
+  upper back stays fitted and the hem is wide; wider side sheets also took the cloth out of his thighs (it was in
+  his body on 2.5 % of the test's frames, now 1.7 %).
+- *The front:* one diamond clasp on the centre of the upper chest (`REF11_CLASP`), the mantle's two edges closing to
+  it and parting below; its crystal in the white inlays' cloth, lifted by that cloth's `shade` ridge on the crystal
+  alone (the trousers' inlays carry a fold shade just under a line and stay as they were): no new material, the
+  outfit is at its 21. The chest's inlay lines go. The sleeves return to the cloak's cloth with their plane lifted:
+  in the tunic's cloth they shared the face's shadow, and darkened with it they printed no letters.
+- *Switches:* `?fit=old` the outfit as on main before this ADR, `?front=0` the front before the clasp pass,
+  `?dark=0..3`.
+
+**Consequences.**
+- Costume 11 is 416 triangles and 1 mesh lighter (25,694 / 124); the shader gains one uniform and two multiplies
+  per hero-art fragment.
+- Not matched to the sheets, and why: the cloak ends at mid-calf (an ankle-length one goes under the grass in rolls;
+  the test's bound is 6 frames and it is at 5); the mantle has two plain tiers (the sheets draw three ruffled ones);
+  lavender only near the hem (the hem's palette was to be kept); at the 36 m camera the clasp is under one letter cell,
+  a pale letter that can shimmer, and it has no bloom (the art pass lets only a saturated colour past its white, the
+  blade's and the gems'). A halo would need a small light of its own.
+- A geometry without a fold field reads 0, a ridge all over, on a material that has a `shade` ridge: plain cloth on
+  such a material carries a field of about 0.44.
+- For captures: "gameplay scale" is the 36 m camera (24 - 54) at 1440p, where he is about 16 letters tall. The first
+  two rounds' sheets were shot at 14 m, the phone's closest zoom and the pass's transition look; the owner was told.

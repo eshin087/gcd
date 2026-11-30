@@ -5,6 +5,49 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
+## 2026-11-29 — Costume 11's cloth as shaded surfaces: a compact hood, angular folds, a flaring cloak, a diamond clasp (ADR-308)
+
+**Owner (five rounds on local builds, each with a reference sheet):** of the side run, "the arms look really fat, and
+the cape upper back area looks off" (the sheet "FITTED MANTLE"); of the first fitted build, "the current arms and legs
+look skin-tight, and the cloak has become too narrow" (three cloth-depth sheets); then "Correct the silhouette and cloth
+shading rather than simply increasing thickness ... Reduce the thin bright outlines that make the outfit look like
+wireframe" (the sheet "SILHOUETTE & CLOTH TARGET"); then "make the color overall from gray to more darker black"; then the
+sheet "CLOAK & CLASP MATERIAL": a clean chest, one diamond clasp on the centre of the upper chest, upper arms that
+"aren't flat pitch black". Then: "lets make a pr and ship this".
+**Measured first (shape and letter shading apart: the Lab's solid, source and lines views):** the cloth's fill was its
+colour x (0.2 + 0.95 x the key light), so every side the key does not reach printed black, and at the game camera the
+figure was a lit left rim round a black middle; a fold field only darkened its shadow side; every fold, pleat and layer
+edge drew a line 2 - 4 x brighter than the letters under it; the hood ran as one smooth cone, 36 cm from a cowl 0.41 m
+across on the shoulders to its tip; the mantle's back stood 13 cm off his; the cloak hung in fifteen 11 cm pleats,
+narrower than one of his letters at the game camera.
+**Changed (`gear/ref11.js`; `?fit=old` the outfit as before, `?front=0` the front before the clasp pass, `?dark=0..3`):**
+- *Shading:* a hero-art material's own `shade` [flat, key, ridge] (`materials.js` `uArtShade`, default [0, 1, 0]: no
+  other material changes); `model.js` `tintHero` takes it, `partsHero` writes an outfit's own part lines on the
+  player's tables only (`looks.js` `parts`, `player.js` after every build). `REF11_SHADE` / `REF11_PARTS`: the cloth's
+  plane lit on every side, a fold's ridge lifted and its valley dark, its lines down to the tone of its lit letters;
+  `REF11_DARK` the cloth's own colours x 0.62 (the hem and the dusk step by half as much).
+- *Shape:* the hood on its own rings (a neck inside the mantle, the brow 7 cm before the skull, an arch from the front,
+  three folds gathered up the back along the mesh's rows); the mantle and cowl 5 - 6 cm off his back; sleeves and
+  trousers a little loose in diagonal, angular folds (`drapeTube`), the trousers bloused over the boot; the cloak from
+  under the mantle in a few broad folds (`sheet.js` `foldW`, `foldMid`), wider at the hem and its lower half held out
+  from the upper's line; the mantle's edge torn.
+- *Front:* one diamond clasp on the centre of the upper chest where the mantle's two edges meet (`REF11_CLASP`), its
+  crystal in the white inlays' cloth; the chest's inlay lines and the grey arc across it gone; the sleeves in the
+  cloak's cloth with their plane lifted (in the tunic's they shared the face's shadow and printed nothing once dark).
+**A mistake of mine, corrected to the owner:** the first two rounds' "gameplay scale" sheets were shot at a 14 m
+camera, the phone's closest zoom and the art pass's transition look. The game runs at 36 m (24 - 54), where he is about
+16 letters tall; every sheet since is 36 m and 24 m at 1440p and says so. The first shaded pass also simply lit
+everything and read too bright: the numbers kept leave the lit side's average near what shipped.
+**Verification:** each round rendered before | after beside the owner's sheet (front, side, rear, both runs; close and at
+the game camera); integ `looks,heroref,herolook,hero,herorun,heroarms,herohand,heroweight,presence` (424 checks);
+costume 11 at 124 meshes, 25,694 triangles (125 and 26,110 on main), 21 draws; cloth in his body on 25 of 1,479 frames (37
+on main), cloth tips under the grass on 5 frames (the bound is 6); full `npm test`. `npm run perf` (Cinderwood and Ashfall, the outfit before through `--query fit=old` against the default, one tree, an RTX 4090): GPU 1.90 → 1.44 ms and 1.98 → 1.86 ms at 1080p, 2.24 → 1.68 and 2.17 → 1.81 ms at the phone's size; script 7.04 → 5.15 and 5.01 → 4.94 ms. All inside the run-to-run spread: no cost added (the hero's own pass is 22 draws and 26k triangles both ways).
+**Open (against the reference, told to the owner):** the cloak ends at mid-calf, not the ankle (the roll's grass bound);
+standing, the wind carries it to one side of him; the mantle is two plain tiers, not three ruffled ones; lavender only
+near the hem (the hem palette was to be kept); the clasp is one pale letter at 36 m and has no bloom (the art pass lets
+only a saturated colour past its white). The owner named no darkness level: level 2 ("B") is what they played and shipped.
+**Next:** the owner's further changes on top.
+
 ## 2026-11-29 — The reach: no boss blow lands short of the hero (`?reach=a`, ADR-304; the short-blows session)
 
 **Owner:** no boss blow may hit the hero while the drawn weapon / fist / foot / jaws are visibly short of him (one of
