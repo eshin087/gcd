@@ -5,6 +5,29 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
+## 2026-11-29 — A security review: the site's headers, the page's policy, the build's notices (ADR-308)
+
+**Owner:** a security review of the game before it is sold, a PR for what it finds, and what protects the code.
+**Reviewed:** the game's code (no `innerHTML` with dynamic text, no `eval`, every stored value checked when read,
+every URL the game builds stays on its own site), the repository and its history (no secret tracked or ever
+committed; `.env.local` is ignored), the dev server (this PC only since #234), the build, CI and the workflows'
+tokens, `npm audit` (0 known vulnerabilities), the live site's response headers, GitHub's and Vercel's settings.
+**Found and fixed here:** the live site sent no security header (any site could frame the game, or fetch its files
+from a page: `Access-Control-Allow-Origin: *`); the page had no Content-Security-Policy; the minified bundle shipped
+three.js without its MIT notice and carried no copyright notice of its own; `LICENSE` named only the source code;
+CI's actions were pinned to movable tags and a checkout left its token in `.git/config` for `npm ci`.
+**Changed:** `vercel.json` headers; `scripts/page.mjs` (the page's assembly, its policy with a hash per inline
+script, the notice) used by `scripts/build.mjs`, which also writes `dist/LICENSE.txt` and
+`dist/THIRD-PARTY-NOTICES.txt`; `index.html` adds the fonts' stylesheet from a script (no inline `onload`);
+`LICENSE`; `.github/workflows/ci.yml`; `tests/pagecheck.mjs` (in `npm test`, and in `--changed`'s rules).
+**Verified:** the built page served with `vercel.json`'s headers (a scratch server) in the browser pane: the title,
+Cinderwood, `?lab&level=ash`, `?level=code` at the phone size; fonts loaded, music fetched, no policy violation
+(a listener on `securitypolicyviolation` and the console). Not checked on Vercel itself: the headers are read by
+Vercel only on a deployment (after the merge: `curl -sI https://thegcd.vercel.app`).
+**Open, the owner's calls (not in this PR):** the repository is public (the whole source and every design doc; one
+fork syncs from it); the Lab, `?tech=` and the `__game` console aids ship in the public build; the fonts come from
+Google (self-hosting them drops the last outside host); Vercel's preview toolbar is not on the policy's list.
+
 ## 2026-11-29 — Costume 11's cloth as shaded surfaces: a compact hood, angular folds, a flaring cloak, a diamond clasp (ADR-309)
 
 **Owner (five rounds on local builds, each with a reference sheet):** of the side run, "the arms look really fat, and

@@ -168,6 +168,14 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   `life` suite walks the level registry.
 - **Combat must be readable.** Every enemy attack declares a tell type (`normal` / `blue` parry /
   `red` perfect-dodge) and a windup long enough to react to. See `docs/COMBAT.md`.
+- **The site's page has a policy (ADR-308).** The built page carries a Content-Security-Policy
+  (`scripts/page.mjs`): it runs only the scripts it was built with, talks only to its own site and loads
+  fonts only from Google Fonts. So: no inline handler in `index.html` (`onclick="..."`; set it from a
+  script), no `eval` / `new Function`, and a new outside host (a CDN, an API) is added to `POLICY` there.
+  The dev page has no policy, so check a change of this kind on the built page (`npm run build`, then
+  `/dist/index.html` through the dev server). `vercel.json` sends the site's headers (no other site may
+  frame the game or read its files). `tests/pagecheck.mjs` holds both; `docs/ARCHITECTURE.md` → "The
+  release page and the site's headers".
 - **Never freeze the frame.** Per-frame code must not throw; `main.js` isolates module errors, but
   guard optional references and avoid NaN. No heavy per-frame allocations.
 - **Verify visually.** Rendering/feel changes need a browser check (dev server + screenshots, the

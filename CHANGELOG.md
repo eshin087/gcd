@@ -5,6 +5,18 @@ versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change)
 
 ## [Unreleased]
 One hundred and sixty-three pieces of work since 0.4.0:
+- **The site is locked down, and the build carries its notices** (2026-11-29, ADR-308). *Changed, after a security
+  review of the project:* the live site now answers with security headers (`vercel.json`): no other site may show the
+  game in a frame or read its files from a page, the browser does not guess file types, and the camera, microphone,
+  location and payment features are off for the page. The built page carries a Content-Security-Policy
+  (`scripts/page.mjs`): it runs only the scripts it was built with (each inline script allowed by its SHA-256, no
+  `eval`), talks only to its own site and loads fonts only from Google Fonts; the fonts' stylesheet is added by a
+  script, since the policy refuses inline handlers. The build puts a copyright notice in the page and in the script
+  and publishes `LICENSE.txt` and `THIRD-PARTY-NOTICES.txt` beside the game (three.js is MIT: its notice must travel
+  with it, and the minified bundle had dropped it). `LICENSE` now names the whole game, not only its source code.
+  CI: the actions are pinned to a commit and a checkout leaves no token behind. `tests/pagecheck.mjs` holds the
+  policy, the notice and the headers (in `npm test`). Checked on the built page served with the site's headers:
+  the title, a level, the Lab, the phone layout, the music, with no policy violation.
 - **gcd's cloth reads as cloth: shaded folds, a compact hood, a diamond clasp** (2026-11-29, ADR-309; the owner played it on five local
   builds, each against a reference sheet). *Changed (costume 11; `?fit=old` the outfit as before, `?front=0` its front
   before the clasp, `?dark=0..3` how black the cloth is, 2 the default):* gcd's cloth is lit on every side and shaded

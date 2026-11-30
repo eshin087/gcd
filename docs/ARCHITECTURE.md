@@ -6772,6 +6772,28 @@ under the minimap (no panel; none on the record screen).
 (an eligible won fight; after a rush's last fight, the rush's record too). A future uploader subscribes to
 it, or drains `records.recent()` at boot; neither changes what is stored.
 
+## The release page and the site's headers (2026-11-29, ADR-308)
+
+- `scripts/build.mjs` writes `dist/`: `index.html` (one file: the stylesheet and the minified bundle inside it),
+  `assets/`, `LICENSE.txt` and `THIRD-PARTY-NOTICES.txt`. `scripts/page.mjs` puts the page together (pure
+  functions, shared with `tests/pagecheck.mjs`): `assemble({ shell, css, js, notice })`, `contentPolicy(html)`,
+  `inlineScripts(html)`, `hashOf(text)`, `inlineHandlers(html)`, `noticeLines({ pkg, license, commit })`, `POLICY`.
+- **The policy** is a `<meta http-equiv="Content-Security-Policy">` right under the charset: `POLICY`, with one
+  `'sha256-...'` per inline script of the built page. Only the built page has it (the dev page has none).
+  - No inline handler (`onclick="..."`) and no `javascript:` link in `index.html`: set handlers from a script.
+  - No `eval`, no `new Function`, no handler set as text (`setAttribute('onclick', ...)`) in `src/`.
+  - A new outside host (a CDN, an API, a tracker) is added to `POLICY`, and checked on the built page:
+    `npm run build`, then `/dist/index.html` through the dev server.
+  - `assemble` throws (the build fails) on an inline handler, a missing marker, or a script a browser would end
+    somewhere else than the build reads it to end.
+- **The headers** are `vercel.json`'s `headers` (every path): who may frame the page (`frame-ancestors 'self'`,
+  `X-Frame-Options`), who may read its files from a page (`Access-Control-Allow-Origin`: the site itself;
+  `Cross-Origin-Resource-Policy`), `X-Content-Type-Options`, `Referrer-Policy`, `Cross-Origin-Opener-Policy`,
+  `Permissions-Policy` (a browser feature the game starts to use must not be turned off there: fullscreen and
+  gamepads are on).
+- **The notice** (`noticeLines`): the version, the commit on Vercel, `LICENSE`'s first line and the terms in short;
+  a comment under the doctype and the bundle's `/*! ... */` banner.
+
 ## Event catalogue (exact names — producers → consumers)
 Player → hud/audio/fx/flow:
 - `player:attack {kind:'light'|'heavy'|'slam'|'cleave'|'thrust', combo, charge, name}` (swing starts; combo 1–5 = the chain hit, slam = hit 5, the sprint slash and the roll cut report 1; heavy = a heavy branch, combo 0–4 = the light it followed (ADR-115; the Earthbreaker after the fourth is kind slam); cleave = the charge's release, thrust = the execution against a duelist; name = the attack's data name, combat.js),
