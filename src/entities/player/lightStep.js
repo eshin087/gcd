@@ -26,3 +26,49 @@ export function setAtkStep(m) {
 }
 /** The share of a light hit's own step he takes (1 today's). */
 export const atkStepK = () => ATK_STEP_LEVELS[mode];
+
+// THE CHAIN'S FOOTWORK AND LEVEL (the owner, 2026-11-29, asked what looks wrong about his legs in the light combo, ticked
+// "Feet swap every hit" and "Too much bobbing"). Measured: every hit is one passing step (anim.js lungeFeet: the foot
+// that is behind steps through, so the lead foot changes five times a chain and a foot travels 1.4 - 1.7 m a hit, even
+// where the root moves 0.24 m), and his pelvis moves between 0.63 and 1.0 m high through a chain.
+//   `?atkFeet=0|a|b`   the hits that KEEP their front foot: it steps a little further and the rear foot follows (a
+//                      fencer's advance, lungeFeet's own follow step), where today the rear foot passes it. a: every
+//                      hit after the first (the first still steps in from the stance); b: all but hit 3 (the lead
+//                      changes once, mid chain). (Session 25's owner note was the other end: "his legs and feet do the
+//                      same thing every hit", a left-foot lunge five times. b keeps one change for that.)
+//   `?atkLevel=0|a|b`  the share of the hips' rise and fall he keeps (a 0.6, b 0.35), about ATK_LEVEL_AT, the cuts' own
+//                      mid crouch: he stays low, he bobs less. The skip on hit 3 shrinks with it.
+let CHAIN = null;
+/** The light chain's defs (combat.js LIGHT; player.js hands them over, so this file imports nothing). */
+export const setLightChain = (defs) => {
+  CHAIN = defs;
+};
+const inChain = (def) => !!def && !!CHAIN && CHAIN.includes(def);
+const urlPick = (key, table) => {
+  try {
+    const q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get(key);
+    return q != null && Object.hasOwn(table, q) ? q : '0';
+  } catch {
+    return '0';
+  }
+};
+export const ATK_FEET = Object.freeze({ 0: [], a: [2, 3, 4, 5], b: [2, 4, 5] });
+export const ATK_LEVEL = Object.freeze({ 0: 1, a: 0.6, b: 0.35 });
+export const ATK_LEVEL_AT = -0.2;
+let feet = urlPick('atkFeet', ATK_FEET), level = urlPick('atkLevel', ATK_LEVEL);
+export const atkFeetMode = () => feet;
+export const atkLevelMode = () => level;
+export function setAtkFeet(m) {
+  if (!Object.hasOwn(ATK_FEET, String(m))) return false;
+  feet = String(m);
+  return true;
+}
+export function setAtkLevel(m) {
+  if (!Object.hasOwn(ATK_LEVEL, String(m))) return false;
+  level = String(m);
+  return true;
+}
+/** This hit of the chain keeps its front foot (it steps on, the rear follows). */
+export const atkFeetKeep = (def) => inChain(def) && ATK_FEET[feet].includes(def.combo);
+/** The share of the hips' rise and fall this hit keeps (1: as before). */
+export const atkLevelK = (def) => (inChain(def) ? ATK_LEVEL[level] : 1);

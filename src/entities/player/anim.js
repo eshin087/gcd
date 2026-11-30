@@ -11,6 +11,7 @@ import { CLOTH, clothMode } from './clothCalm.js';
 import { BEARING, FLICK, bearingOn, flickOn } from './bearing.js';
 import { feelLook, warpPhase } from './feel.js';
 import { parryMoveDef } from './parryMove.js';
+import { atkFeetKeep, atkLevelK, ATK_LEVEL_AT } from './lightStep.js';
 
 // Procedural animation for the Wanderer, keyed to the owner's concept sheets ("Movement" / "Combat
 // key poses"). Every frame a target POSE (a flat Float32Array) is built for the current clip as a
@@ -1005,6 +1006,10 @@ function swingPose(p, A, k, t, W, Ac, R) {
       if (g !== 1) p[T.ch] *= 1 + (g - 1) * gIn;
     }
   }
+  // (the light chain's level, lightStep.js `?atkLevel=`: the hips keep a share of their rise and fall about the cuts'
+  // own mid crouch)
+  const lvK = atkLevelK(A.player?.atk?.def);
+  if (lvK !== 1) p[P.bodyY] = ATK_LEVEL_AT + (p[P.bodyY] - ATK_LEVEL_AT) * lvK;
   const H = C.hand;
   if (H && u < H.U[1]) {
     // the sword hand's way to the coil comes round in FRONT of his chest: a straight line from one
@@ -1083,14 +1088,15 @@ function attackPose(p, A) {
   }
   if (k.hop) {
     // a skip: off the ground through the windup's end and the strike's start, landing in the cut
-    const h = k.hop * Math.sin(Math.PI * clamp((t - W * 0.35) / (W * 0.65 + Ac * 0.55), 0, 1));
+    const lvK = atkLevelK(A.player?.atk?.def); // (the chain's level: the skip shrinks with it)
+    const h = k.hop * lvK * Math.sin(Math.PI * clamp((t - W * 0.35) / (W * 0.65 + Ac * 0.55), 0, 1));
     p[P.bodyY] += h;
     // (`tuck`: how far the feet lift, × the hop. Under 1 the legs hang; over 1 the knees draw up
     // under him, the rear foot more than the front: a leap, not a hover)
     const tuck = k.tuck ?? 0.7;
     p[P.rF + 1] += h * tuck;
     p[P.lF + 1] += h * tuck * (tuck > 1 ? 0.8 : 1);
-    p[P.footFlat] = lerp(p[P.footFlat], 0.4, clamp(h / k.hop, 0, 1));
+    p[P.footFlat] = lerp(p[P.footFlat], 0.4, clamp(h / (k.hop * lvK), 0, 1));
   }
   const rec = (t - W - Ac) / R;
   // the fraction of the recovery after which he starts home. A clip's last keys are still moving
@@ -3375,6 +3381,9 @@ export class HeroAnimator {
     // the foot that steps in an attack: the one further back along his facing (lungeFeet; a clip's
     // `bx` is toward it; the way home draws it back)
     this.stepL = E[5] <= E[2];
+    // (a hit of the light chain that keeps its front foot, lightStep.js `?atkFeet=`: the foot in FRONT steps on and
+    // the rear one follows)
+    if (atkFeetKeep(this.player?.atk?.def)) this.stepL = E[5] > E[2];
     this.leadK = 1;
     this.coilHold = 0;
     this.follow.on = -1;

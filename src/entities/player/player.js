@@ -7,7 +7,7 @@ import { TELL, RESULT, DEFENSE, GUARD, tellDefaults, facingDelta, dodgeOnly, tel
 import { buildHero, setHeroGlyphScale, installLean, tintHero, partsHero, LEAN, PLAYER_SCALE, BLADE_BASE, HERO_INK, DIM } from './model.js';
 import { HERO_LOOKS, DEFAULT_LOOK, LOOK_IDS, getLook } from './gear/looks.js';
 import { HeroAnimator, ROLL_SLIDE } from './anim.js';
-import { atkStepK } from './lightStep.js';
+import { atkStepK, setLightChain } from './lightStep.js';
 import { LIGHT, HEAVY, heavyAfter, SPRINT_ATK, ROLL_ATK, THRUST, CLEAVE, ONE_BREATH, CHARGE, REACH, HIT_FEEL, feel, chargeStats, bandHit, SwordSweep } from './combat.js';
 import { PlayerFx, EDGE_GLINT } from './fx.js';
 import { SlashFx, slashMode } from './slashFx.js';
@@ -189,6 +189,7 @@ const PL_BLEND = [0.02, 0.03, 0.05, 0.025, 0.06, 0.05];
 // every build; setLoadout puts it back)
 const PART_UNIFORMS = ['uHeroPartInk', 'uHeroPartFill', 'uHeroPartRim'];
 
+setLightChain(LIGHT); // (lightStep.js: the chain's own step, footwork and level, `?atkStep=`, `?atkFeet=`, `?atkLevel=`)
 const GHOST_PTS = 420; // points of his body an afterimage is drawn from (_sampleBody)
 
 export class Player {
