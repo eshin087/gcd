@@ -78,9 +78,11 @@ export const atkFeetKeep = (def) => inChain(def) && ATK_FEET[feet].includes(def.
 /** The share of the hips' rise and fall this hit keeps (1: as before). */
 export const atkLevelK = (def) => (inChain(def) ? ATK_LEVEL[level] : 1);
 
-// HIT 4'S THRUST ARM (`?atkThrust=0|a`; swings.js straightThrustB): the arm already straight as the hit lands. 0 today's.
+// HIT 4'S THRUST ARM (`?atkThrust=0|a`; swings.js straightThrustB): the arm already straight as the hit lands. a the default.
 export const ATK_THRUST = Object.freeze({ 0: 'straightThrust', a: 'straightThrustB' });
-const thrust = urlPick('atkThrust', ATK_THRUST);
+// (the owner, 2026-11-29, of the before / after film: "Keep new thrust". `?atkThrust=0` the thrust before; the headless
+// suites keep it, as they keep today's footwork)
+const thrust = urlPick('atkThrust', ATK_THRUST, 'a');
 export const atkThrustMode = () => thrust;
 /** The clip combo A's fourth hit plays. */
 export const atkThrustClip = () => ATK_THRUST[thrust];
