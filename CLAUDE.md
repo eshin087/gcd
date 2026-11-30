@@ -267,12 +267,17 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   description, so write them as the commit message. Every PR auto-merges: `.github/workflows/automerge.yml` sets squash
   auto-merge when a PR is opened (the owner's call, ADR-185), so it merges as soon as `test-and-build` is
   green on an up-to-date branch. To hold one back for the owner to look first, open it as a draft or with
-  `gh pr create --label hold`. When `main` moves, bring the PR up to date with `gh pr update-branch <n>`.
+  `gh pr create --label hold`. **When `main` moves, do nothing: the Keep moving bot** (`keep-moving.yml`,
+  ADR-325) brings the auto-merge PRs up to date one at a time, oldest first, and starts their CI; do not
+  run `gh pr update-branch` yourself (a second PR updated at once reruns CI only to fall behind again).
+  It skips a PR whose last run is red (fix it and push) and two cases it cannot do: a **conflict** (it
+  leaves one comment; merge `origin/main` into the branch, resolve, push) and an update GitHub refuses
+  because `main` changed a workflow file (it comments; run `gh pr update-branch <n>` once, as yourself).
 - **A full CI run will cost money once the repo is private (ADR-313): spend one per finished PR.** CI
   runs nothing on a DRAFT PR (its gate fails with a note). If you expect to push to a PR more than once
   (review fixes, a branch still in progress), open it with `gh pr create --draft` and push freely; when
   it is finished, `gh pr ready <n>`: the full run starts then and auto-merge is set. Batch your fixes
-  into one push. `gh pr update-branch` on a ready PR is a full run too: do it once, when it can merge.
+  into one push. An update of a ready PR with main is a full run too: the bot does it once, when it can merge.
 - **Deploy live: the site updates only when the owner asks (ADR-319).** Vercel's production branch is
   `live`, not `main`: a merge to `main` builds and deploys nothing. The **Deploy live** workflow
   (`.github/workflows/deploy-live.yml`) points `live` at the newest `main` and Vercel builds it, about a

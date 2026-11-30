@@ -6,8 +6,9 @@ name: Auto-merge
 # opened (gh pr create --label hold), or press "Disable auto-merge" on the PR.
 #
 # Only a PR from this repo (not a fork) and not a draft; `ready_for_review` covers a draft made ready.
-# When `main` moves, the PR is behind and waits: `gh pr update-branch <n>` (run as you, not this bot:
-# a push by the Actions token starts no CI) brings it up to date and it merges when CI is green.
+# When `main` moves, the PR is behind and waits: the Keep moving bot (keep-moving.yml, ADR-325) brings
+# the waiting PRs up to date one at a time and starts their CI with workflow_dispatch (a push by the
+# Actions token starts no `pull_request` run); each merges when its CI is green.
 on:
   pull_request:
     types: [opened, reopened, ready_for_review]

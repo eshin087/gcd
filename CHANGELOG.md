@@ -2093,6 +2093,14 @@ One hundred and seventy-two pieces of work since 0.4.0:
   thuds onto its side, the head slaps down last and the wings crumple).
 
 ### Changed
+- **The waiting PRs are brought up to date with `main` by a bot, one at a time** (2026-11-30, ADR-325): the
+  new **Keep moving** workflow runs when `main` moves and when a CI run ends. If no auto-merge PR is in flight,
+  it updates the oldest one that is behind `main`, green and free of conflicts, and starts its CI (`ci.yml`
+  now accepts `workflow_dispatch` with the PR's number, since a push by the Actions token starts no run, and
+  such a run reports `test-and-build` as a commit status, the form branch protection reads); it
+  merges by itself when green, and the next follows. A conflicting PR gets one comment asking an agent or
+  the owner to resolve it. Agents no longer run `gh pr update-branch` (except where the bot asks: a branch
+  that needs a workflow file from `main`).
 - **The live site updates when the owner presses Deploy live, not on every merge** (2026-11-30, ADR-319):
   Vercel's production branch becomes `live`; the new **Deploy live** workflow (the repo's Actions tab →
   Run workflow, or `gh workflow run deploy-live.yml`) points it at the newest `main`. A merge to `main`

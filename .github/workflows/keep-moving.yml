@@ -1,0 +1,61 @@
+name: Keep moving
+
+# Brings the auto-merge PRs up to date with `main` ONE AT A TIME, so they land one after another without
+# anyone asking (ADR-325). `main` needs a PR to be up to date before it merges (branch protection,
+# `strict`, kept so main always gets a tested tree), and every merge leaves every other open PR behind;
+# before this, they waited until an agent or the owner ran `gh pr update-branch`.
+#
+# What it does (scripts/keep-moving.mjs holds the rule; tests/movecheck.mjs checks it): among the open,
+# non-draft PRs with auto-merge on and no `hold` label,
+#   - if one is up to date and its CI is running or green, it waits for that one (updating a second would
+#     only rerun the full four-share CI on a PR that falls behind again the moment the first merges);
+#   - otherwise it updates the OLDEST that is behind, green on its last run and free of conflicts (the
+#     same as `gh pr update-branch`), and starts CI on it with workflow_dispatch: a push made with the
+#     Actions token starts no `pull_request` run, but a dispatch does; the dispatched run sets a commit
+#     status `test-and-build` on the PR's head commit, which branch protection reads (it does not read a
+#     dispatched run's check runs). Auto-merge then lands it.
+#   - a CONFLICTING PR gets one comment (per head commit) saying it needs an agent or the owner.
+#   - an update GitHub refuses (when `main` changed a file under .github/workflows/, the Actions token may
+#     not push it into a branch) gets one comment asking for a hand `gh pr update-branch`.
+#
+# When: a push to `main` (a merge), the end of every CI run (a PR turned green or red, so the next can
+# move), and by hand (Actions → Keep moving → Run workflow, or `gh workflow run keep-moving.yml`). A merge
+# made by auto-merge is pushed by the Actions bot and may start no `push` run, so after a green,
+# up-to-date PR's CI the job waits for that PR to merge (three minutes at most) and moves the next itself.
+# Cost: one short job (well under a minute) per CI run or merge, next to a CI run of ~25 runner minutes.
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  workflow_dispatch:
+
+# One at a time: two at once could each update a PR. A run that starts while one is going waits.
+concurrency:
+  group: keep-moving
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  next:
+    # a superseded CI run (cancelled) changes nothing
+    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion != 'cancelled' && github.event.workflow_run.conclusion != 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write # the update merges main into the PR's branch
+      pull-requests: write # the update itself, and the conflict notes
+      actions: write # starts ci.yml on the updated branch (workflow_dispatch)
+    steps:
+      # main's script only, never a PR's code: this job holds a write token
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+          sparse-checkout: scripts/keep-moving.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/keep-moving.mjs

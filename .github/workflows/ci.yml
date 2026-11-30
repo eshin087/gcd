@@ -14,13 +14,27 @@ name: CI
 # and mark it ready (`gh pr ready <n>`) for the full run (ADR-313). The gate fails rather than skips on
 # a draft because a skipped required check counts as passed, and auto-merge (set when a draft is made
 # ready) could act on that before the ready run's own gate exists.
+#
+# workflow_dispatch: the Keep moving bot (keep-moving.yml, ADR-325) merges main into a PR's branch with
+# the Actions token, and such a push starts no `pull_request` run; so it starts this one on the branch,
+# with the PR's number. The run tests the branch's head (main already merged in, so the same tree the
+# merge ref would give); its `test-and-build` job also sets a commit status of that name on the commit,
+# since branch protection does not read a dispatched run's check runs (see that job).
+# Anyone may start it the same way: `gh workflow run ci.yml --ref <branch> -f pr=<n>`.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: "The PR whose branch this run checks (its number): a new push to it cancels this run"
+        required: false
+        type: string
 
-# A new push to a PR cancels that PR's run still in progress (only the last commit's result counts).
+# A new push to a PR cancels that PR's run still in progress (only the last commit's result counts); a
+# dispatched run shares its PR's group.
 concurrency:
-  group: ci-${{ github.event.pull_request.number }}
+  group: ci-${{ github.event.pull_request.number || inputs.pr || github.ref }}
   cancel-in-progress: true
 
 # The jobs only read the code: their token gets no write access to the repo, and a checkout does not
@@ -36,18 +50,36 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      code: ${{ steps.diff.outputs.code }}
+      code: ${{ steps.diff.outputs.code || steps.compare.outputs.code }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - if: github.event_name == 'pull_request'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 2
           persist-credentials: false
       # The checkout is the PR merged into its base: HEAD^1 is the base, so this lists the PR's own
       # changes. Anything outside the docs (tests/ and .github/ included) runs everything.
       - id: diff
+        if: github.event_name == 'pull_request'
         run: |
           files=$(git diff --name-only HEAD^1 HEAD -- . ':(exclude)docs' ':(exclude)*.md' ':(exclude).claude')
           if [ -n "$files" ]; then echo "code=true" >> "$GITHUB_OUTPUT"; else echo "code=false" >> "$GITHUB_OUTPUT"; echo "docs only: tests and build skipped"; fi
+      # A dispatched run has no merge ref: the branch's own changes are what it holds that main lacks
+      # (the compare API from their merge base, the same list). 300 files or more, or no answer: run all.
+      - id: compare
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          if all=$(gh api "repos/$REPO/compare/main...$SHA" --jq '.files | length, (.[].filename)'); then
+            count=$(echo "$all" | head -n1)
+            files=$(echo "$all" | tail -n +2 | grep -vE '^(docs|\.claude)/|\.md$' || true)
+          else
+            count=300
+          fi
+          if [ -n "$files" ] || [ "$count" -ge 300 ]; then echo "code=true" >> "$GITHUB_OUTPUT"; else echo "code=false" >> "$GITHUB_OUTPUT"; echo "docs only: tests and build skipped"; fi
 
   tests:
     needs: changes
@@ -89,8 +121,12 @@ jobs:
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      statuses: write # a dispatched run reports its result as a commit status (below)
     steps:
-      - env:
+      - id: gate
+        env:
           DRAFT: ${{ github.event.pull_request.draft }}
           CHANGES: ${{ needs.changes.result }}
           CODE: ${{ needs.changes.outputs.code }}
@@ -103,3 +139,20 @@ jobs:
           echo "changes: $CHANGES (code: $CODE) · tests and builds: $TESTS"
           [ "$CHANGES" = success ] || exit 1
           if [ "$CODE" = true ]; then [ "$TESTS" = success ] || exit 1; fi
+      # Branch protection does not read a dispatched run's check runs (proved on a probe PR, 2026-11-30: up to
+      # date, its dispatched `test-and-build` green, still BLOCKED; the PR's check list leaves that suite out).
+      # So a dispatched run also sets a commit status of the same name on the commit it tested, with this
+      # run's token (the GitHub Actions app, the source the rule names), and that is what the rule reads.
+      - name: report to the PR (a dispatched run)
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          OUTCOME: ${{ steps.gate.outcome }}
+          URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          state=failure; [ "$OUTCOME" = success ] && state=success
+          gh api -X POST "repos/$REPO/statuses/$SHA" -f state="$state" -f context=test-and-build \
+            -f description="workflow_dispatch run: $state" -f target_url="$URL" --silent
+          echo "status test-and-build: $state on $SHA"
