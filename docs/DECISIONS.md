@@ -10161,6 +10161,14 @@ default.
   a workflow file, the bot's update of an older branch is refused and it comments asking for one hand
   `gh pr update-branch` (rare: a few workflow changes a month). Each trigger costs one short job (well
   under a minute; skipped for cancelled CI runs).
+- **Amended (the first live run, #262, 2026-11-30):** nothing the Actions bot does wakes a workflow: the
+  auto-merge of #256 itself (pushed by `github-actions`) started no `push` run, and the end of the CI run
+  the bot dispatched on #262 fired no `workflow_run`, so a third PR in line would have waited for some
+  agent's CI run to end. A dispatched CI run now starts Keep moving at its end (`gh workflow run
+  keep-moving.yml` in `test-and-build`, `actions: write`; that job runs no PR code), which waits for the PR
+  to merge and moves the next. The bot's update of a branch also leaves a ghost `pull_request` run
+  (triggered by `github-actions[bot]`, no jobs, "a workflow file issue", failure): the script ignores
+  those when it reads a head commit's CI.
   - Rejected: updating every behind PR at once (N² CI runs); a fine-grained token or a GitHub App
     secret (would also cover workflow-file updates and `push` triggers, but the owner must create and
     rotate it; kept as the fallback if the dispatch route fails); a schedule (minutes billed while

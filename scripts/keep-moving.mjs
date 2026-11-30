@@ -54,10 +54,14 @@ export function decide(prs, stuck = []) {
   return { inFlight, candidates, conflicts, skipped };
 }
 
-// The state of a head commit from its CI runs: the newest run decides.
+// The state of a head commit from its CI runs: the newest run decides. A `pull_request` run started by the
+// Actions bot is a ghost: the bot's own update of a branch leaves one that fails at once with no jobs
+// ("a workflow file issue", seen on #262), and it says nothing about the code; the dispatched run does.
+export const BOT = 'github-actions[bot]';
 export function ciState(runs) {
-  if (!runs?.length) return 'none';
-  const last = [...runs].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
+  const real = (runs || []).filter((r) => !(r.event === 'pull_request' && r.actor === BOT));
+  if (!real.length) return 'none';
+  const last = [...real].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
   if (last.status !== 'completed') return 'running';
   return last.conclusion === 'success' ? 'green' : 'red';
 }
@@ -102,7 +106,7 @@ async function gather(repo) {
     };
     if (!pr.draft && !pr.crossRepo && pr.auto && !pr.hold && pr.mergeable === 'MERGEABLE') {
       pr.behind = Number(api(`repos/${repo}/compare/${BASE}...${pr.sha}`, '--jq', '.behind_by'));
-      const runs = json(api(`repos/${repo}/actions/workflows/${CI_WORKFLOW}/runs?head_sha=${pr.sha}&per_page=20`, '--jq', '.workflow_runs | map({status, conclusion, created_at})'));
+      const runs = json(api(`repos/${repo}/actions/workflows/${CI_WORKFLOW}/runs?head_sha=${pr.sha}&per_page=20`, '--jq', '.workflow_runs | map({status, conclusion, created_at, event, actor: .triggering_actor.login})'));
       pr.ci = ciState(runs);
     }
     prs.push(pr);

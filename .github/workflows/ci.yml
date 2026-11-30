@@ -124,6 +124,7 @@ jobs:
     permissions:
       contents: read
       statuses: write # a dispatched run reports its result as a commit status (below)
+      actions: write # ... and starts Keep moving when it ends (below); this job runs no code from the PR
     steps:
       - id: gate
         env:
@@ -156,3 +157,13 @@ jobs:
           gh api -X POST "repos/$REPO/statuses/$SHA" -f state="$state" -f context=test-and-build \
             -f description="workflow_dispatch run: $state" -f target_url="$URL" --silent
           echo "status test-and-build: $state on $SHA"
+      # This run was started by the Actions bot, so its end fires no `workflow_run`, and the auto-merge it
+      # allows is pushed by the bot too, which starts no `push` run: nothing would wake Keep moving for the
+      # next PR in line (seen on #262). So it is started here, as a dispatch (the one event the Actions token
+      # may trigger); it waits for this PR to merge and moves the next.
+      - name: wake Keep moving (a dispatched run)
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: gh workflow run keep-moving.yml --repo "$REPO" --ref main

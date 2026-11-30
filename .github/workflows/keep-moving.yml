@@ -18,10 +18,13 @@ name: Keep moving
 #   - an update GitHub refuses (when `main` changed a file under .github/workflows/, the Actions token may
 #     not push it into a branch) gets one comment asking for a hand `gh pr update-branch`.
 #
-# When: a push to `main` (a merge), the end of every CI run (a PR turned green or red, so the next can
-# move), and by hand (Actions → Keep moving → Run workflow, or `gh workflow run keep-moving.yml`). A merge
-# made by auto-merge is pushed by the Actions bot and may start no `push` run, so after a green,
-# up-to-date PR's CI the job waits for that PR to merge (three minutes at most) and moves the next itself.
+# When: a push to `main` (a merge by a person), the end of a CI run a person started (a PR turned green or
+# red, so the next can move), by ci.yml at the end of a run the bot started, and by hand (Actions → Keep
+# moving → Run workflow, or `gh workflow run keep-moving.yml`). What the Actions bot does wakes nothing on
+# its own (seen on #262): a merge made by auto-merge is pushed by the bot and starts no `push` run, and the
+# end of a CI run the bot dispatched fires no `workflow_run`. So a dispatched CI run starts this workflow
+# when it ends (ci.yml, "wake Keep moving"), and the job waits for a green, up-to-date PR to merge (three
+# minutes at most) and moves the next itself.
 # Cost: one short job (well under a minute) per CI run or merge, next to a CI run of ~25 runner minutes.
 on:
   push:

@@ -39,6 +39,10 @@ check(ciState([run(1, 'completed', 'failure'), run(2, 'completed', 'success')]) 
 check(ciState([run(2, 'completed', 'success'), run(1, 'completed', 'failure')]) === 'green', 'order of the list does not matter');
 check(ciState([run(1, 'completed', 'success'), run(2, 'in_progress')]) === 'running', 'a newer run in progress: running');
 check(ciState([run(1, 'completed', 'cancelled')]) === 'red', 'a cancelled run is not green');
+const ghost = { ...run(3, 'completed', 'failure'), event: 'pull_request', actor: 'github-actions[bot]' };
+check(ciState([run(2, 'completed', 'success'), ghost]) === 'green', "the bot's ghost pull_request run (no jobs, failed) is ignored");
+check(ciState([ghost]) === 'none', 'only a ghost run: no CI yet');
+check(ciState([{ ...run(3, 'completed', 'failure'), event: 'pull_request', actor: 'someone' }, run(2, 'completed', 'success')]) === 'red', "a person's pull_request run counts");
 
 // the workflows
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -53,6 +57,7 @@ check(/ref: main/.test(km) && /sparse-checkout: scripts\/keep-moving\.mjs/.test(
 check(/^\s*workflow_dispatch:\s*\n\s*inputs:\s*\n\s*pr:/m.test(ci), 'ci.yml can be started by the bot with a PR number');
 check(ci.includes('github.event.pull_request.number || inputs.pr'), "a dispatched CI run shares its PR's concurrency group");
 check(/statuses: write/.test(ci) && /repos\/\$REPO\/statuses\/\$SHA/.test(ci) && /context=test-and-build/.test(ci), 'a dispatched CI run reports test-and-build as a commit status (branch protection does not read its check runs)');
+check(/gh workflow run keep-moving\.yml/.test(ci) && /actions: write/.test(ci), "a dispatched CI run wakes Keep moving when it ends (the bot's own events wake nothing)");
 for (const [f, text] of [['keep-moving.yml', km], ['ci.yml', ci]]) {
   for (const m of text.matchAll(/^\s*-?\s*uses:\s*(\S+)/gm)) check(/@[0-9a-f]{40}$/.test(m[1]), `${f}: ${m[1]} is pinned to a commit`);
 }
