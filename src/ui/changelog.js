@@ -19,6 +19,18 @@ export const RELEASES = [
     entries: [
       {
         date: '2026-11-29',
+        title: "gcd's cloth reads as cloth: shaded folds, a compact hood, a diamond clasp",
+        notes: [
+          "gcd's cloth is shaded like cloth: charcoal fabric with dark fold valleys and soft grey ridges, in place of bright outlines round every fold.",
+          'His hood is compact, with a brim reaching forward over his hidden face and folds gathered at the back.',
+          'Sleeves and trousers hang a little loose in angular folds, the trousers bloused over his boots.',
+          'The cloak is fitted across his upper back and flares wide from the hips in a few broad folds.',
+          "One diamond clasp sits on the centre of his chest where the cloak's edges meet, and his chest is clean.",
+          'His cloth is a darker black overall, and his upper arms are no longer flat black.',
+        ],
+      },
+      {
+        date: '2026-11-29',
         title: 'No boss blow lands short of you',
         notes: [
           "A boss's blow no longer hits you while the blade, fist, foot or jaws that strike are still short of you: what hits you is drawn on you.",

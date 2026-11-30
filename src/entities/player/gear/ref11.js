@@ -73,7 +73,7 @@ const urlNum = (key, lo, hi) => {
     return null;
   }
 };
-// THE FITTED MANTLE (the owner, 2026-11-30, with the sheet "gcd / A / FITTED MANTLE" and two screenshots of the side
+// THE FITTED MANTLE (the owner, 2026-11-29, with the sheet "gcd / A / FITTED MANTLE" and two screenshots of the side
 // run: "the arms look really fat, and the cape upper back area looks off"; "Slim the sleeves, create readable elbow
 // gaps, and fit the shoulder mantle close to the upper back without a hump. Keep one broad continuous cape"). Measured:
 // the mantle's back stood at z -0.24 and the hood's cowl at -0.22 where his back is at -0.11, a shelf 13 cm off his
@@ -92,7 +92,7 @@ export const REF11_FIT_ON = (() => {
     return true;
   }
 })();
-// THE CLOTH (the owner, 2026-11-30, of the first fitted build, with three sheets, "CLOTH SLEEVE DEPTH", "TROUSERS &
+// THE CLOTH (the owner, 2026-11-29, of the first fitted build, with three sheets, "CLOTH SLEEVE DEPTH", "TROUSERS &
 // FRONT PANELS / CLOTH DEPTH", "BROAD CLOAK": "restore the outfit's cloth volume and layered depth. The current arms and
 // legs look skin-tight, and the cloak has become too narrow"; "fuller fabric sleeves with broad overlapping folds, elbow
 // compression, and gathering above the silver forearm guards"; "loose trousers with fuller thighs, folds around bent
@@ -108,7 +108,7 @@ export const REF11_FIT_ON = (() => {
 // DIAGONAL (`twist` of them start round the limb: a helix) and ANGULAR (a flat rise to an edge, `skew` of the way
 // down a fold, and a short tuck under it), each one fading round the limb; `rows` down it. The shin's are the
 // gathers over the boot: rounder, nearly level, the cloth bloused out over the cuff (`bulge`).)
-// THE FRONT (the owner, 2026-11-30, with the sheet "I. COSTUME DETAIL IDENTITY - CLOAK & CLASP MATERIAL": "Match the
+// THE FRONT (the owner, 2026-11-29, with the sheet "I. COSTUME DETAIL IDENTITY - CLOAK & CLASP MATERIAL": "Match the
 // front outfit design to the attached reference sheet, including its clean chest fabric and small diamond cloak clasp
 // centered on the upper chest. Move the existing cloak button down to this position, give it a subtle white glow, and
 // let the cloak's front folds meet naturally at the clasp"; "Improve the upper arms so they aren't flat pitch black:
@@ -232,7 +232,7 @@ REF11_HOOD.forEach((r, i) => {
   r.rz *= k;
   r.gap *= k;
 });
-// THE COMPACT HOOD (the owner, 2026-11-30, the sheet "SILHOUETTE & CLOTH TARGET", its "HOOD PROFILE (TARGET)": "shorten
+// THE COMPACT HOOD (the owner, 2026-11-29, the sheet "SILHOUETTE & CLOTH TARGET", its "HOOD PROFILE (TARGET)": "shorten
 // the tall, smooth shape into the reference's compact ruffled hood, with a forward brim, folded back, hidden face, and
 // small blond fringe"; the sheet: "short, ruffled hood; modest forward brim; compressed, angular folds at back; head
 // sized naturally"). Measured: the hood ran as one smooth cone from a cowl 0.41 m across on the shoulders (1.46 m) to
@@ -1250,7 +1250,7 @@ export const REF11_SLASH = Object.freeze({
   heavy: { hot: [1.5, 1.5, 1.62], core: [0.95, 0.95, 1.05], end: [0.26, 0.26, 0.32], edge: [0.6, 0.6, 0.68] },
 });
 
-// THE CLOTH AS SHADED SURFACES (the owner, 2026-11-30, with the sheet "gcd / A / SILHOUETTE & CLOTH TARGET": "Reduce
+// THE CLOTH AS SHADED SURFACES (the owner, 2026-11-29, with the sheet "gcd / A / SILHOUETTE & CLOTH TARGET": "Reduce
 // the thin bright outlines that make the outfit look like wireframe. Make cloth readable through shaded surfaces:
 // charcoal fabric, dark fold valleys, and broad muted-gray ridge highlights"). Measured: the cloth's fill was its
 // colour x (0.2 + 0.95 x the key light), so every side the key (the camera's upper left) does not reach printed
@@ -1259,7 +1259,7 @@ export const REF11_SLASH = Object.freeze({
 // brighter than the letters under it. REF11_SHADE (model.js tintHero `shade` [flat, key, ridge], `sub`, `rim`): the
 // cloth's plane lit on every side, less of the key, each fold field's ridge lifted and its valley dark; REF11_PARTS
 // (model.js partsHero): the cloth's own lines down to the tone of its lit letters, so a fold reads by its shade.
-// HOW BLACK THE CLOTH IS (the owner, 2026-11-30, of the shaded build: "this looks much better but lets make the color
+// HOW BLACK THE CLOTH IS (the owner, 2026-11-29, of the shaded build: "this looks much better but lets make the color
 // overall from gray to more darker black"). The shaded build lit the cloth's plane on every side, and lit black cloth
 // prints grey letters. REF11_DARK (`?dark=0..3`): the cloth's own colours x REF11_DARK_LEVELS (0 the grey of the shaded
 // build; the cloak's hem and dusk step by half as much, so the cloak still pales toward its hem), its lines dimmed with
