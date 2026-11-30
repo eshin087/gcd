@@ -1994,6 +1994,11 @@ One hundred and sixty-nine pieces of work since 0.4.0:
   thuds onto its side, the head slaps down last and the wings crumple).
 
 ### Changed
+- **CI: a draft PR runs nothing; the build rides on a test job** (2026-11-29, ADR-313): on a draft,
+  `test-and-build` fails at once with a note and the tests and build do not run; marking it ready
+  (`gh pr ready <n>`) starts the full run. The separate build job is gone: the first test share runs
+  `npm run build` after its tests. Agents open a PR as a draft when they expect more pushes. Ready for
+  making the repo private, where each full run will cost about $0.19 - $0.36.
 - **Agents no longer run the full test set before a PR; `npm test -- --changed`** (2026-11-28, ADR-276):
   before opening a PR, an agent runs the tasks that cover what its branch changed (`--changed`;
   `--changed --list` shows the pick and why, `--base <ref>` compares with another ref) and leaves the
