@@ -5,6 +5,14 @@ versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change)
 
 ## [Unreleased]
 One hundred and sixty-three pieces of work since 0.4.0:
+- **Shen Hui's and Varr Nihil's left hand on a wrist** (2026-11-30, ADR-311). *Added (`?freeWrist=a|b`, awaiting the
+  owner's pick; `0`, as before, draws until then; the Lab's `freeWrist` row):* their free hand was built rigid on the
+  forearm, a flat paddle standing off a raised arm, and in Shen Hui's walk it went 6.6 cm into his flank and then
+  jumped to his face in one frame as he slowed from a run. With `a` the hand hangs on a wrist that keeps the fingertips
+  out of the chest and hips, and the walking free arm goes round the shoulder at an arm's pace (no frame of the walk
+  with the hand in the body; its largest jump 0.36 m to 0.11 m a frame). `b` is `a` with a raised hand cocked toward
+  the foe at the wrist (the jian's raised sword hand, the Lord's casting hand). The Plum Thrust, the Lunge and the
+  walk keep their keys and timing.
 - **gcd's cloth reads as cloth: shaded folds, a compact hood, a diamond clasp** (2026-11-29, ADR-309; the owner played it on five local
   builds, each against a reference sheet). *Changed (costume 11; `?fit=old` the outfit as before, `?front=0` its front
   before the clasp, `?dark=0..3` how black the cloth is, 2 the default):* gcd's cloth is lit on every side and shaded
