@@ -9148,6 +9148,24 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
   Revelation: the twin beams and their flash at the palms (they were pushed out in front of him). The marks:
   `?fsMark=target` (the default proposal): a thin dotted ring, four brackets closing in, a centre dot, still red
   and blinking in the last fifth. No impact time, tell, cue, damage or reach changed.
+- **Fourth pass, the owner on Crucible, then a review of every move on film (2026-11-29):** "the crucible still
+  looks weird where there is a really fast 2nd projectile that doesn't match with the animation". The third pass had
+  added a lobbed shell and kept the chain shot (a bolt at 70 m/s: two or three frames, at a time his arm did nothing).
+  Now ONE shot: his gun turns onto the ladle, the aiming laser swings from the floor in front of him up onto its chain
+  (u 0.1 - 0.35 of the windup) and holds there, the tracer leaves the muzzle at the recoil (`crucible.bolt` 42 m/s: it
+  is seen leaving; the pools burn ~0.07 s later), a spark at the chain, the ladle drops, and one gob of steel arcs from
+  the LADLE down onto the splash's mark (drawn only: the pool is the hazard, cued as before). Dies Irae's aim on the
+  ram swings up the same way. Then every move was filmed (12 tiles on his own clock, plain shading, a side camera)
+  and measured (`saint.mjs v04Motion`), 30 of 32 (Offertory and Prostration need a piece in reach: not filmed), and
+  six were changed: Benediction's third windup (the held turn read as a man with his hands on his hips: the left
+  palm now chambered at the ribs with its elbow straight back, the right hand out low, measuring him); Genuflect's
+  knee (it arrived 0.2 s after its hit: his feet ease off the floor over `FS_FEET.ease`, so the rear heel now peels in
+  the hold and the knee is there at the impact); the booster strings' brake (keyed 4 frames after the punch's follow,
+  a hand crossing 0.48 m in a frame: 0.28 -> 0.42 of the recovery); Choir's brace (a backward plank: sunk on bent
+  knees, the launcher's shoulder to the hero, the head on him); Kyrie's lean (0.3 -> 0.22 rad: he looked about to go
+  over); Passing Bell's landing (a square squat that read as sitting: three points, the torso over the front knee, an
+  arm swept back). Poses and recovery keys only: no windup, impact, tell, damage, reach or cue changed. The largest
+  one-frame hand jumps left are strikes (Requiem's slam 0.62 m, Interdict's 0.46, Thurible's punch 0.45).
 - **Alternatives turned down:** a reflection by world height (horizon bands): from the high game camera every
   vertical surface reflects the floor, one flat tone; brighter metal: the letter ramp saturates; a damage-only reveal
   with no location: a cut would no longer show where it landed; forms on the arm joint for the cannon: it would swing

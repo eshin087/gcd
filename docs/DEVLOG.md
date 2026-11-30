@@ -33,6 +33,20 @@ anchors, the cannon 93 cm from the back's: Kyrie's shells rise from behind him);
 the owner's call. **Lessons:** three's uuids draw from Math.random, so objects made mid-fight (the falling pieces'
 groups) shifted the seeded fight (a jet step's zig-zag, a pace gap): made on a stream of their own; moving the
 missiles' launch to the launcher raised their arc over the cut's 3.5 m ceiling: anchors kept.
+- **Fourth pass (same day, Fable 5.2).** Owner: Crucible "still looks weird where there is a really fast 2nd
+  projectile that doesn't match with the animation"; review every move, animation and pose and fix what needs it.
+  Crucible: the third pass had ADDED a lobbed shell and left the 70 m/s chain shot in; now one shot (the laser swings
+  up onto the chain, the tracer at the recoil at 42 m/s, the ladle drops, a gob from the ladle to the splash's mark).
+  The review: `v04Motion` for the numbers, then a review sheet per move (scratch job: 12 tiles sampled on HIS act
+  clock, since a hit-stop slows it against the ticks; plain shading; a side camera following the chest marker).
+  Fixed six (ADR-304's fourth pass: Benediction's third windup, Genuflect's late knee, the brake's snap, Choir's
+  plank, Kyrie's lean, Passing Bell's seated landing). **Lessons:** a foot keyed off the floor from a planted pose
+  arrives `FS_FEET.ease` (0.2 s) late: peel it in the windup; a side sheet can overstate a lean when an arm hangs
+  behind the body (Choir's torso measured 7° back on the bones and looked like more), so measure before re-posing.
+  His rig is drawn sheared away from the game camera (the engine's lean, `installLean`: a marker's world point sits
+  ~0.45 m further north per metre of height), so measure a pose across his line to the hero or in the body's frame.
+  **Not filmed:** Offertory, Prostration (they need a piece in reach). Review clips:
+  `.claude/chrome-review/audit3/` (untracked).
 
 ## 2026-11-29 — The animation guide's rules carry their kind (ADR-303; `docs/animation-rule-kinds`)
 
