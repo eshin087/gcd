@@ -74,8 +74,13 @@ error and on Ctrl-C.
   hit's) start to contact: the coil, a tell's cocked hold.
 - **End of follow-through:** after contact, the first frame where the effector is under 20 % of its peak,
   skipping hit-stop frames (the game clock nearly still).
-- **The effector** is the blade's tip for a sword; for a bare-handed duelist (his `kit.blade` is a fist a
-  hand's width long) and the wyrm, the fastest of the fists, feet and snout over the window.
+- **The effector** is the blade's tip for a sword and the snout for the wyrm. For a bare-handed duelist (his
+  `kit.blade` is a fist a hand's width long) it is the fist or foot that reaches furthest forward (in his own
+  frame) at the first impact frame (a jab is out and still when it lands, so "fastest" picks the wrong limb),
+  or the fastest one over the window when the move has no impact. Speeds for the key frames are in his own
+  frame, so a dash's travel does not pick them. The sheet's header names the effector it used.
+- **A motion** (walk, circle, dodge, guard, run, idle, a reaction) has no blow: its key frames are named
+  START (the trigger), PEAK (the pelvis's fastest frame; the middle for `idle`) and END.
 
 ### Phases
 
@@ -189,3 +194,9 @@ shows the same text to copy:
 - The hero's `parry` depends on the boss move chosen; `--with` picks another. A move that needs the hero to
   be somewhere (a terrain move, a grab) may whiff from the default staging; try `--dist`.
 - Phase 2+ moves skip the phase change (`setForm` / `enterPhase`), as the Lab does.
+- The key frames are heuristics. They are right for the hero's cuts and most sword blows; for a boss who
+  slides during his tell the anticipation can land a frame or two before contact, and a bare-handed boss's
+  striking limb can be misread (Bai Wuji's `flick` picked his right foot). Read the strip and the curves,
+  not only the boxed frames.
+- Each move is filmed from one staging (side on, the subject facing right, the other fighter 3 - 5 m away):
+  the other fighter can stand in front of the subject in the close crop.
