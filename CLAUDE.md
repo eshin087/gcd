@@ -240,8 +240,9 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   prefixes: `render`, `world`, `player`, `dragon`, `enemies`, `level`, `combat`, `ui`, `flow`, `audio`,
   `lab`, `docs`, `build`, `test`.
 - **Every change goes through a PR — `main` is protected** (no direct pushes, even for admins;
-  required check `test-and-build` = `npm test` (four parallel `tests I/4` jobs) + `npm run build` on
-  an up-to-date branch, passed at once for a docs-only PR (docs/, *.md, .claude/; ADR-153); linear
+  required check `test-and-build` = `npm test` (four parallel `tests I/4` jobs, the first also running
+  `npm run build`) on an up-to-date branch, passed at once for a docs-only PR (docs/, *.md, .claude/;
+  ADR-153), red on a draft (ADR-311); linear
   history, squash/rebase merge, branches auto-delete). Flow: branch → push → `gh pr create` → CI
   (no Vercel preview unless one is called for: "Showing the owner a change", below) → squash-merge → Vercel deploys `main` to production
   (thegcd.vercel.app). Never bypass the protection. The squash commit takes the PR's title and
@@ -249,6 +250,11 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   auto-merge when a PR is opened (the owner's call, ADR-185), so it merges as soon as `test-and-build` is
   green on an up-to-date branch. To hold one back for the owner to look first, open it as a draft or with
   `gh pr create --label hold`. When `main` moves, bring the PR up to date with `gh pr update-branch <n>`.
+- **A full CI run will cost money once the repo is private (ADR-311): spend one per finished PR.** CI
+  runs nothing on a DRAFT PR (its gate fails with a note). If you expect to push to a PR more than once
+  (review fixes, a branch still in progress), open it with `gh pr create --draft` and push freely; when
+  it is finished, `gh pr ready <n>`: the full run starts then and auto-merge is set. Batch your fixes
+  into one push. `gh pr update-branch` on a ready PR is a full run too: do it once, when it can merge.
 - **Deployment hygiene (Vercel storage):** the project keeps deployments 30 days (preview,
   production, canceled, errored). `vercel.json` `ignoreCommand` skips deployments for commits that
   only touch docs / *.md / tests / .github / .claude — keep doc-only work in its own commits.

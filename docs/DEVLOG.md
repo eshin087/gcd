@@ -5,6 +5,22 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
+## 2026-11-29 — CI and the cost of going private; drafts run nothing (ADR-311)
+
+**Owner:** worried about the game being copied before launch; asked what CI/CD runs on a push, the current
+numbers, what going private changes and costs, and what to change. Then "Yes, open PR" for the low-risk savings.
+**Found (1 - 29 Nov):** 776 workflow runs, 13,341 minutes that would bill if private (about 11,750 in the last
+week); a full run is 32 billed minutes across 7 jobs; a code branch runs it 2.5 times. Private at last week's
+pace: about $280 - $550 a month (2-core runners, $0.006 a minute), plus GitHub Pro ($4) for branch protection and
+auto-merge on a private repo. One public fork exists and stays public after the switch. Vercel ran about $44 a
+month of usage on the measured week, before #234's preview gate. Report: `.claude/ci-cost-review/` (not committed).
+**Done:** `ci.yml`: a draft runs only the gate, which fails with a note (a skipped gate would read as passed and
+let auto-merge act early); the build job folded into share 1. CLAUDE.md: open a PR as a draft when more pushes
+are expected, `gh pr ready` once.
+**Open (the owner's call):** a self-hosted runner, dropping the up-to-date rule, the fork, the GitHub plan.
+
+---
+
 ## 2026-11-29 — Disk cleanup, and a rule to keep the E drive clear
 
 **Owner:** "go through the project folder to see what files and folders are no longer required to clear up space on

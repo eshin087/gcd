@@ -4,12 +4,18 @@ name: CI
 # squash or rebase merges, admins included), so a merge puts on `main` exactly the tree this run
 # tested: a second run on the push to `main` re-checked a known result and doubled every merge.
 #
-# The tests run as four parallel jobs, each on its own 4-core runner (`tests/run.mjs --shard I/4`
-# deals every task to one of them), beside the build; `test-and-build` waits for them all and is the
-# one result branch protection reads (ADR-153). A PR that only changes docs (docs/, *.md, .claude/)
-# skips the tests and the build, and `test-and-build` passes at once.
+# The tests run as four parallel jobs, each on its own runner (`tests/run.mjs --shard I/4` deals every
+# task to one of them); share 1 also builds the release file (ADR-153, ADR-311). `test-and-build` waits
+# for them all and is the one result branch protection reads. A PR that only changes docs (docs/, *.md,
+# .claude/) skips the tests and the build, and `test-and-build` passes at once.
+#
+# A DRAFT PR runs nothing but the gate, which fails with a note: push to a draft as often as you like,
+# and mark it ready (`gh pr ready <n>`) for the full run (ADR-311). The gate fails rather than skips on
+# a draft because a skipped required check counts as passed, and auto-merge (set when a draft is made
+# ready) could act on that before the ready run's own gate exists.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
 
 # A new push to a PR cancels that PR's run still in progress (only the last commit's result counts).
 concurrency:
@@ -22,6 +28,7 @@ permissions:
 
 jobs:
   changes:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -57,34 +64,31 @@ jobs:
           cache: npm
       - run: npm ci
       - run: node tests/run.mjs . --shard ${{ matrix.shard }}
+      # The release build rides on share 1 (it takes seconds; a job of its own billed a whole minute
+      # and a second checkout and install). It runs even when that share's tests failed, so one red
+      # run shows both.
+      - name: build (npm run build)
+        if: ${{ matrix.shard == '1/4' && !cancelled() }}
+        run: npm run build
 
-  build:
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-
-  # The required check. Green when every share and the build passed, or when the PR is docs only.
+  # The required check. Green when every share (and the build in share 1) passed, or when the PR is docs
+  # only. Red on a draft: the draft has not been checked yet.
   test-and-build:
-    needs: [changes, tests, build]
+    needs: [changes, tests]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - env:
+          DRAFT: ${{ github.event.pull_request.draft }}
           CHANGES: ${{ needs.changes.result }}
           CODE: ${{ needs.changes.outputs.code }}
           TESTS: ${{ needs.tests.result }}
-          BUILD: ${{ needs.build.result }}
         run: |
-          echo "changes: $CHANGES (code: $CODE) · tests: $TESTS · build: $BUILD"
+          if [ "$DRAFT" = true ]; then
+            echo "draft: not checked. CI runs in full when the PR is marked ready (gh pr ready <n>)."
+            exit 1
+          fi
+          echo "changes: $CHANGES (code: $CODE) · tests and build: $TESTS"
           [ "$CHANGES" = success ] || exit 1
-          if [ "$CODE" = true ]; then [ "$TESTS" = success ] && [ "$BUILD" = success ] || exit 1; fi
+          if [ "$CODE" = true ]; then [ "$TESTS" = success ] || exit 1; fi
