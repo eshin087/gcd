@@ -46,6 +46,7 @@ import { REACH_IDS, reachMode, setReachMode } from '../combat/reach.js';
 import { PLACE_IDS, placeMode, setPlace, BEAT_IDS, beatMode, setBeat } from '../entities/player/slashFx.js';
 import { IDLES_IDS, IDLES_NAMES, idlesMode, setIdles, EASE_RESTS, FIGHT_RESTS, EASE_HABITS, EASE_TRICKS, EASE_REF_EXTRA, FIGHT_ACTS, syncStandArm } from '../entities/player/idles.js';
 import { GUARD_IDS, GUARD_NAMES, guardMode, setGuard, HOLD_IDS, HOLD_NAMES, holdMode, setHold } from '../entities/player/refStance.js';
+import { GUARD_FEET_IDS, GUARD_FEET_NAMES, guardFeetMode, setGuardFeet, ROLL_RISE_IDS, ROLL_RISE_NAMES, rollRiseMode, setRollRise } from '../entities/player/settle.js';
 import { CLASH_IDS, clashMode, setClashMode } from '../combat/clashDance.js';
 import { RUN_ARM_IDS, RUN_ARM_NAMES, runArmMode, setRunArm } from '../entities/player/runArms.js';
 import { RUN_SWORD_IDS, RUN_SWORD_NAMES, runSwordMode, setRunSword } from '../entities/player/runSword.js';
@@ -839,6 +840,8 @@ export class Lab {
     for (const { m, el: b } of this.ui.idleBtns ?? []) setClass(b, 'on', idlesMode() === m);
     for (const { m, el: b } of this.ui.guardBtns ?? []) setClass(b, 'on', guardMode() === m);
     for (const { m, el: b } of this.ui.holdBtns ?? []) setClass(b, 'on', holdMode() === m);
+    for (const { m, el: b } of this.ui.guardFeetBtns ?? []) setClass(b, 'on', guardFeetMode() === m);
+    for (const { m, el: b } of this.ui.rollRiseBtns ?? []) setClass(b, 'on', rollRiseMode() === m);
   }
 
   _syncStanceBtns() {
@@ -1260,6 +1263,24 @@ export class Lab {
       b.title = `?guard=${m}: ${GUARD_NAMES[m]}`;
       return { m, el: b };
     });
+    // the guard's feet and the roll's get-up (player/settle.js, ADR-308; ?guardFeet= / ?rollRise=, today's the default
+    // until the owner picks)
+    const settleRow = (lbl, tip, ids, names, param, set) => {
+      const r = el('div', 'lab-row', null, body);
+      el('span', 'lab-lbl', lbl, r).title = tip;
+      const g = el('div', 'lab-grid', null, r);
+      g.style.flex = '1';
+      return ids.map((m) => {
+        const b = button(g, m, () => {
+          set(m);
+          this._syncIdleBtns();
+        });
+        b.title = `?${param}=${m}: ${names[m]}`;
+        return { m, el: b };
+      });
+    };
+    this.ui.guardFeetBtns = settleRow('gFeet', "the guard's feet: today's swap into the braced guard, a the feet stay where he stands, b they stay and the rear foot braces back (?guardFeet=)", GUARD_FEET_IDS, GUARD_FEET_NAMES, 'guardFeet', setGuardFeet);
+    this.ui.rollRiseBtns = settleRow('rise', "the roll's get-up: today's, a the point ahead (the blade keeps its line, rises with the hand), b the point out at his side (?rollRise=)", ROLL_RISE_IDS, ROLL_RISE_NAMES, 'rollRise', setRollRise);
     const idp = el('div', 'lab-row', null, body);
     el('span', 'lab-lbl', 'idle ▸', idp).title = 'play one now (stand still; at ease or in the fight stance: the stance row holds either; a rest or a moment of another idles mode says so)';
     const idpg = el('div', 'lab-grid', null, idp);

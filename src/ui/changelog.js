@@ -18,6 +18,15 @@ export const RELEASES = [
     summary: 'Everything since 0.4.0. It reaches the site as each piece lands.',
     entries: [
       {
+        date: '2026-11-30',
+        title: 'A planted guard and a roll that rises with the sword, to try',
+        notes: [
+          'Two fixes to try in the Lab: raising the guard keeps his feet where they stand instead of swapping them.',
+          'At the end of the dodge roll the sword keeps its line, lands with its point ahead and rises into his guard with his hands.',
+          'Fixed: a foot that hopped in place as he raised or lowered his guard beside a boss.',
+        ],
+      },
+      {
         date: '2026-11-29',
         title: "gcd's cloth reads as cloth: shaded folds, a compact hood, a diamond clasp",
         notes: [

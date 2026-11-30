@@ -5,6 +5,14 @@ versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change)
 
 ## [Unreleased]
 One hundred and sixty-three pieces of work since 0.4.0:
+- **A planted guard and a roll that rises with the sword, to try** (2026-11-30, ADR-308; the owner's notes on the move
+  clips). *Added:* `?guardFeet=a`: raising the guard no longer swaps his feet (each walked ~0.6 m in and out again);
+  he crouches into it where he stands. `b`: the same, the rear foot bracing back one short step. `?rollRise=a`: at the
+  end of the dodge roll the sword keeps its line instead of flipping behind him; he lands with the point on the grass
+  ahead and lifts it into his guard with his hands, the two together (it swung ~160° round his still fist before).
+  `b`: the point held out at his side instead. Today's stays the default until the owner picks (the Lab's `gFeet` and
+  `rise` rows). *Fixed:* a foot that lifted and set down in place as he raised or let down the guard (or started a
+  drink or a charge) beside a duelist: the foot planner read the feet the boss's animator had wanted last.
 - **gcd's cloth reads as cloth: shaded folds, a compact hood, a diamond clasp** (2026-11-29, ADR-309; the owner played it on five local
   builds, each against a reference sheet). *Changed (costume 11; `?fit=old` the outfit as before, `?front=0` its front
   before the clasp, `?dark=0..3` how black the cloth is, 2 the default):* gcd's cloth is lit on every side and shaded
