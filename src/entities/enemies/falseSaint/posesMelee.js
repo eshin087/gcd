@@ -78,9 +78,12 @@ const mlB1Coil = {
 // the bait delay), B2.2 contact = mlB2Palm (the left arm straight out at the hero, the left foot stepped long,
 // the right leg straight behind), B2.3 follow-through = mlB2Follow, B2.4 return = mlCatch (the heel planted,
 // the hands caught back up: the recovery's key) and the guard.
+// (the review of 2026-11-29: with the left hand at the hip and both elbows flared out, the held turn read from the
+// side as a man standing hands on hips. Now a coil: the left palm chambered at the ribs with its elbow drawn
+// straight BACK, the right hand low and out toward the hero, measuring him, its elbow down)
 const mlB2Turn = {
   yaw: 0.9, bY: -0.3, bZ: -0.04, pitch: 0.06, hip: 0.2, spY: 0.08, spX: 0.03,
-  lH: [0.06, -0.26, 0.02], lP: [0.85, -0.5, -0.5], rH: [0.12, -0.06, 0.3], rP: [-0.9, -0.4, -0.2], sw: [0.3, 1.2],
+  lH: [0.1, -0.2, -0.06], lP: [0.35, -0.35, -0.9], rH: [-0.22, -0.14, 0.34], rP: [-0.5, -0.8, 0.1], sw: [0.3, 1.2],
   rF: [-0.3, ANK, -0.18], lF: [0.3, ANK, 0.16], rFy: 0.35, lFy: 0.95, rK: [-0.6, 0, 0.8], lK: [0.55, 0, 0.8], flat: 1,
 };
 const mlB2Palm = {

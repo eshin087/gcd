@@ -7,6 +7,7 @@ import {
   gridGeometry, shellGeometry, bandGeometry, sub, foldLines, lerp, limb, gripFist, orient, arcPlate, boxGeometry, ring,
 } from '../../player/heroGeo.js';
 import { shatter, walls, cells, nearestCell, facet, merge, jag } from './bodyArt.js';
+import { buildArmForms, buildHandCore, buildShoulderForms } from './forms.js';
 import { fsLookNow } from './look.js';
 
 // The False Saint's gear (the BODY AGENT's file; ADR-286): the hero's skeleton (buildHero, the same
@@ -653,6 +654,8 @@ function buildJacket(ctx) {
     marker(R, 'mortar', p, 0, 0.16, 0.022);
   }
   marker(R, 'chest', spine, 0, ySp(1.36), 0.06);
+  // the weapon forms of the left shoulder (forms.js: the launcher, the heavy cannon), on the chest joint
+  keep.push(...buildShoulderForms(ctx, R, chest));
   return { keep };
 }
 
@@ -749,6 +752,8 @@ function buildArms(ctx) {
       keep.push(irisRing, irisC);
       W.iris = { meshes: [irisRing, irisC], ring: irisRing, centre: irisC, pivot: ip };
       marker(R, 'palmR', ip, 0, 0.012, 0);
+      // the weapon forms of the right forearm (forms.js: the shotgun hand, the gun arm, the heavy module)
+      keep.push(...buildArmForms(ctx, R, fore, DIM.foreArm));
     } else {
       // the left hand: open on the free wrist (the animator's `offHand.open`), closed on the grip when it
       // comes there (`offHand.grip`): the reference's open guard hand
@@ -774,6 +779,8 @@ function buildArms(ctx) {
       R.handLGrip.fixed = 'clench';
       R.offHand = { open: gOpen, grip: gGrip };
       marker(R, 'palmL', wj, -0.022, -(DIM.foreArm - 0.03) + (wp ? -wp.y : 0) - 0.05, 0);
+      // the left palm's amber core (forms.js: the full frame's palm form), on the open hand
+      keep.push(...buildHandCore(ctx, R, gOpen, [-0.03, -(DIM.foreArm - 0.03) + (wp ? -wp.y : 0) - 0.05, 0.004], [-1, 0, 0]));
     }
     // ---- the frame: plated arms over woven microfilament, nested gimbal joints at the elbows
     F.put(P.arm, upper, foldLines(limb({ length: DIM.upperArm, r0: ua0 - 0.014, r1: ua1 - 0.012, radial: 12, rings: 3 }), (x, y, z, u) => 0.5 + 0.6 * Math.sin(u * 60)), M.lining);

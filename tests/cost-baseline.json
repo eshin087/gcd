@@ -163,20 +163,20 @@
   },
   "foundry": {
     "meshes": 5,
-    "tris": 109518,
-    "shadowTris": 109518,
-    "bones": 296,
-    "breakables": 492,
-    "colliders": 123,
-    "geoMB": 40.33
+    "tris": 174016,
+    "shadowTris": 174016,
+    "bones": 376,
+    "breakables": 527,
+    "colliders": 204,
+    "geoMB": 56.42
   },
   "foundry@phone": {
     "meshes": 5,
-    "tris": 109518,
-    "shadowTris": 109518,
-    "bones": 296,
-    "breakables": 492,
-    "colliders": 123,
-    "geoMB": 40.33
+    "tris": 174016,
+    "shadowTris": 174016,
+    "bones": 376,
+    "breakables": 527,
+    "colliders": 204,
+    "geoMB": 56.42
   }
 }

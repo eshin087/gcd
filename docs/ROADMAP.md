@@ -27,7 +27,7 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [x] Anime-style (SAO-inspired) black-coat swordsman protagonist
 - [x] ASCII-ify creatures and grass; more detailed stone ASCII; bigger dragon (×1.25)
 
-## M1.111 — gcd's idle antics and the fairy's ways (2026-11-30, `claude/hero-idle-antics-246965`, ADR-320)
+## M1.111 — gcd's idle antics and the fairy's ways (2026-11-30, `claude/hero-idle-antics-246965`, ADR-322)
 - [x] Eight new idle actions at ease behind `?antics=` (toss, kata, shoulder, stretch, glance; perch, palm, shoo with the fairy)
 - [x] The toss: the sword joint off the hand, recalled through its flame when cut in the air
 - [x] The fairy's ways behind `?fairy=` (loops, perch, explore, burst, startle); its calls and returns glide
@@ -342,7 +342,13 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
       pass (the face, the hair, the colours, open hands by the beat); his effects in the fire field (`saint`), 35 sounds
 - [x] The Lab (LOOKS `fsLook`, `fsLetters`, `fsMark`; his FIGHT buttons), the Training's roles, `saint.mjs`, the
       tuning pass (whole fights against four mortal bots, the pace meter)
-- [ ] The owner's picks: `?fsLook`, `?fsLetters`, `?fsMark` (sheets in `docs/looks/foundry/`)
+- [x] The chrome pack (ADR-320): the reveal driven by damage (cheek and forearm first), the pieces falling at a
+      change, polished chrome in the letters, the weapon forms (shotgun hand, gun arm, shoulder launcher; the palm
+      form; the heavy form's forearm module and shoulder cannon), every move's timing unchanged
+- [ ] The owner's picks: `?fsLook`, `?fsLetters`, `?fsMark` (sheets in `docs/looks/foundry/`); `?fsMetal`,
+      `?fsReveal`, `?fsForms` (ADR-320's captures)
+- [ ] The pack's optional forearm shield and blade studies (shield-blade-transformations-v01), after the owner's
+      look at the forms
 - [ ] The owner's playtest, on the iPhone too
 - [ ] His reward: the owner has not chosen one; his own music (the Obsidian Throne's for now)
 - [ ] The arsenal's and the terrain's poses audited at the game camera; the press's ram stroke; Anathema's and

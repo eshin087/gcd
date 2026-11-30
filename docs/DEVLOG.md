@@ -5,7 +5,7 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
-## 2026-11-30 — gcd's idle antics and the fairy's ways (ADR-320; branch `claude/hero-idle-antics-246965`)
+## 2026-11-30 — gcd's idle antics and the fairy's ways (ADR-322; branch `claude/hero-idle-antics-246965`)
 
 **Owner** (2026-11-29): "make gcd have way more dynamic cool fun idle poses and actions, same with the fairy. have it done
 fun cute cool cool stuff." Asked first: "cool with a wink", every fairy interaction and every fairy behaviour offered,
@@ -29,6 +29,74 @@ ship (80 cm, the salute into a light); the toss recalled into the hand in 0.067 
 ≤ 3.1 m/s; its own ways in 45 s; the startle; the hiding. `heroidles` (pose, life) and `presence` unchanged.
 **Open:** the fairy still draws over him when behind him by default (`?fairyHide=1`); a kata thrust end-on from the game
 camera (turned down anyway).
+## 2026-11-29 — Three stage block-outs for the False Saint's fight (prototype; `level/saint-stage-proto`)
+
+**Owner:** the stage should take more collateral damage from his missiles and attacks; suggest three stages to build
+where the destruction looks great and makes the fight fun. **Found:** the Last Foundry's casting floor is 30 m of
+bare plates with its pieces round the edges, so most of what he fires lands on plates. **Done (a prototype, not a
+level; nothing in the default build changes):** `world/stageProto.js` dresses the casting floor behind
+`?fsStage=nave|saints|script` (lastFoundry.js skips what stands on the floor and calls it): boxes and cylinders
+through the prop art path, every piece a breakable. A THE NAVE OF GLASS (80 pews, 10 pillars, 12 stained-glass
+windows, an organ, an altar); B THE HALL OF TEN THOUSAND SAINTS (116 clay saints in ranks, a colossus);
+C THE BURNING SCRIPTORIUM (68 bookshelves in rows, desks). Each filmed at the player's view through the same
+scripted fight (his real moves, the AI off): `.claude/chrome-review/stages/` (untracked). **Seen:** all three break
+letter by letter with no engine change; phase 4's core vent (every piece within 16 m struck) levels a floor of
+0.5 - 0.9 hp pieces at once; the shelves fall like dominoes from phase 3's blast on; fire does not take (his blasts
+call `world.impact` only, his beams' `ignite` runs down the open lane, and a lit shelf falls before it spreads).
+**Owner:** picked A, the nave. **Built (same session, Opus 5.5; ADR-321):** `?fsStage=nave` is the Nave of Glass on the
+foundry's systems (world/naveSet.js, naveProps.js): every hazard role in a nave body under the foundry's kinds (a
+chandelier is a `ladle`, an urn a `tank`, a pillar a `column`, the organ the `press`, a wall bay holds its `window`),
+Relic throws pews, statues and candle stands, its own light and candles, glass bursting from a broken window. Tests:
+`saint.mjs nave`; `GCD_FSSTAGE=nave` runs any saint scenario on it (Crucible, Relic, Offertory, Prostration, Dies Irae
+pass). **Lesson:** a strike is a disc that also reaches a piece hung over its target unless the piece declares its
+`y0` (the shock's front through a pew brought the chandelier above down on the hero). **Open:** the default (the
+owner's playtest), Crucible running out of chandeliers after the changes (2 of 4 left after the three in the middle),
+the arcade's height filling the screen's sides at the game camera, its sounds, score, living-world blocks, perf numbers.
+
+## 2026-11-29 — The False Saint's chrome reveal and weapon forms (ADR-320; `enemies/saint-chrome`)
+
+**Owner:** develop his damage-driven chrome reveal and weapon transformations from the v04 pack's new sheets
+(chrome-reveal-v01, weapon-materialization-v02, shield-blade-transformations-v01, cyborg-palms-only-v01,
+cyborg-heavy-guns-v03, cyborg-weapon-forms-v01): fully human at the start, cheek and forearm patches as he takes
+damage, shoulder, chest and shin later, bigger pieces at each change, the lean chrome frame with its cyan visor at
+the end; chrome obvious at the game camera; the shotgun hand, the machine-gun arm and the shoulder launcher before the
+full frame, the palm form and the heavy form after; the existing moves' timings, anchors, root motion, hitboxes and
+cues kept. The handoff said no implementation existed: it did (PR 213, merged the day before), so this builds on his
+rig, his phase gates and his moves.
+**Done (one session, Opus):** the story reveal (`shell.js` APPROACH, `progress`, caps; saint.js `_story` every
+frame), falling pieces at a change (look.js), polished chrome in the hero-art fill (`uArtChrome`, his frame only), the
+five forms (`forms.js`, built in gear.js, driven by look.js), the effects' points on the drawn muzzles, Kyrie's
+upright brace with the forms, four new scenarios (`saint chrome` task) and the old checks moved behind the switches.
+**Measured:** every form locks 0.22 – 1.0 s before its move's first release (Triptych in phase 4 the closest); no
+move's realised beats change with the forms off; the cannon 9.2 cm clear of the helmet at worst, its barrel 0.00° off
+the torso's forward; the forms allocate nothing per frame; the exposure by step 0 / 0.02 / 0.04 / 0.21 / 0.32 / 0.65
+/ 0.85 / 0.94 / 1.00 (P1 100 %, 87 %, its gate; P2's change, its gate; P3's change, 20.5 %; P4's change, 1 %).
+**Seen (captures in the PR):** the forms read from four facings up close; at the game camera he is ~80 px tall at
+720p, and the chrome reads as more contrast, not as a new colour; the change's own burst covers most of the falling
+pieces at the game camera.
+**Open:** the owner's look (held PR): the chrome's strength, the forms' shapes; the shield and blade studies (optional)
+not built; Absolution's shotgun gathers while the hand is drawn back at the hip (its windup pose); the shots keep
+their anchors, so the drawn muzzles sit off them (the gun arm 28 cm, the launcher 21 / 66 cm from the two shoulders'
+anchors, the cannon 93 cm from the back's: Kyrie's shells rise from behind him); moving the shells to the cannon is
+the owner's call. **Lessons:** three's uuids draw from Math.random, so objects made mid-fight (the falling pieces'
+groups) shifted the seeded fight (a jet step's zig-zag, a pace gap): made on a stream of their own; moving the
+missiles' launch to the launcher raised their arc over the cut's 3.5 m ceiling: anchors kept.
+- **Fourth pass (same day, Fable 5.2).** Owner: Crucible "still looks weird where there is a really fast 2nd
+  projectile that doesn't match with the animation"; review every move, animation and pose and fix what needs it.
+  Crucible: the third pass had ADDED a lobbed shell and left the 70 m/s chain shot in; now one shot (the laser swings
+  up onto the chain, the tracer at the recoil at 42 m/s, the ladle drops, a gob from the ladle to the splash's mark).
+  The review: `v04Motion` for the numbers, then a review sheet per move (scratch job: 12 tiles sampled on HIS act
+  clock, since a hit-stop slows it against the ticks; plain shading; a side camera following the chest marker).
+  Fixed four (ADR-320's fourth pass: Benediction's third windup, Choir's plank, Kyrie's lean, Passing Bell's seated
+  landing); two more (Genuflect's late knee, the booster brake's snap) were taken back in the full run: they made takes
+  the motion bars count. **Lessons:** a foot keyed off the floor from a planted pose arrives `FS_FEET.ease` (0.2 s)
+  late, but peeling the heel in the hold trips the planted-foot bars: key it earlier instead; a side sheet can overstate a lean when an arm hangs
+  behind the body (Choir's torso measured 7° back on the bones and looked like more), so measure before re-posing.
+  His rig is drawn sheared away from the game camera (the engine's lean, `installLean`: a marker's world point sits
+  ~0.45 m further north per metre of height), so measure a pose across his line to the hero or in the body's frame.
+  **Not filmed:** Offertory, Prostration (they need a piece in reach). Review clips:
+  `.claude/chrome-review/audit3/` (untracked).
+
 ## 2026-11-30 — Deploy live: the site updates on the owner's button (`build/deploy-live-button`, ADR-319)
 
 The owner asked how to lower the Vercel bill with many parallel PRs. Billing (one-day windows) showed build

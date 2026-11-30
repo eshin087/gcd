@@ -1344,7 +1344,11 @@ is the look as it was before the option existed, `a` its author's proposal, `b` 
 | `?wjSign=` | the ring on the floor counting his barrier's opening down (ADR-266) | off (the owner's call) | the ring | - | - | **0** |
 | `?fsLook=` | the False Saint's third milestone (ADR-286; read when his rig is built) | - | both legs plated in phase 3 (the second sheet's 03, the v04 pack) | the right leg plated, the left trouser whole until phase 4 (the first sheet's 03: the anchor) | - | awaiting the owner (a drawn) |
 | `?fsLetters=` | the False Saint's letters (live) | the bosses' fixed fine cell | they follow his size on screen by the hero's rule | - | - | awaiting the owner (a drawn) |
-| `?fsMark=` | the marks of his missiles and shells on the floor (live; the values are `disc` and `ring`) | - | `disc`: a dim red disc under the ring, filling as the shot comes (drawn) | `ring`: a ring of red blobs and a ring closing in | - | awaiting the owner (disc drawn) |
+| `?fsMark=` | the marks of his missiles and shells on the floor (live; the values are `target`, `disc` and `ring`) | - | `disc`: a dim red disc under the ring, filling as the shot comes | `ring`: a ring of red blobs and a ring closing in | `target` (ADR-320, the owner asked for subtler marks): a thin dotted ring, four brackets closing in, a centre dot | awaiting the owner (target drawn) |
+| `?fsMetal=` | the False Saint's frame (ADR-320; read when his rig is coloured; option c the default proposal: a mirror of hard black and near-white bands in cool steel) | the matte titanium he shipped with | one wide dark band, cool silver, a narrow near-white streak, lit tops (`uArtChrome`) | the mirror: hard alternating black / near-white bands in neutral silver (`uArtChromeB`) | (c) the mirror in cool steel | awaiting the owner (c drawn) |
+| `?fsStage=` | the False Saint's stage (ADR-321; read when the level is built) | `foundry`: the Last Foundry as it was | `nave`: the Nave of Glass (world/naveSet.js) | `saints`: a hall of clay saints (a block-out) | `script`: a burning scriptorium (a block-out) | **nave** (the owner's pick, 2026-11-29) |
+| `?fsReveal=` | how his disguise goes (ADR-320; live) | a cut chips where it lands, up to the phase's limit; the pieces vanish | driven by damage in the reference's order (cheek and forearm, then shoulder, chest and shin, then the rest); a cut picks inside what is open; at a change the pieces fall | - | - | awaiting the owner (a drawn) |
+| `?fsForms=` | his weapons (ADR-320; live, Kyrie's pose at load) | the small weapons he shipped with (the iris, the forearm barrel, the petals, the back tubes) | the weapon forms (`forms.js`): the shotgun hand, the gun arm, the shoulder launcher; the palm form and the heavy form (twin-barrel module, the cannon over the left shoulder) | - | - | awaiting the owner (a drawn) |
 | `?gradeLook=` | the record screen's grade (ADR-179; `ui/recordLooks.js`; sheet `docs/looks/records/grade-options.jpg`) | - | the grade in block letters over its time, marks and the best before | the block letters beside those lines | the banners' plain `#` letters, the time beside | **a**, the owner's pick (2026-11-24) |
 | `?recLook=` | the title's best under each level (ADR-179; sheet `docs/looks/records/title-options.jpg`) | - | a small line under each button: grade and time | the grade in the button after the name, the time on a second line | one line under the picker for the button the mouse or pad is on | **b**, the owner's pick (2026-11-24; sheet `docs/looks/records/title-shipped.jpg`) |
 | `?incant=` | the wyrm's seal of burning script, opening each roar-cast move (ADR-197; read once; no Lab row) | - | **the seal (default)**: rings, a band of sigils, a seven-point star and a small ring at its heart, all flat on the ground (a seal before the jaws stands upright, facing the camera) | the rings and star flat, the sigils standing up on the ring as burning letters 2 m tall that face the camera (they read at the game camera, where flat ones are 2 - 3 rows tall); `c` (script streaming off its body as motes) was dropped in round 2 | - | **a**, the owner’s pick (2026-11-25: the defaults kept) |
@@ -2052,6 +2056,18 @@ down"), and none of it touches the hero, the boss or the HUD.
   and matte, the titanium brighter and cooler, the rims paler and the sensors dimmer. His hands are open in every
   phase (reach on a palm's contact, the half-curled guard otherwise, a fist only on the booster punch). At the game
   camera the face is a few pixels and the phases read apart mostly by brightness and the level's light.
+- **The chrome** (ADR-320; `?fsMetal`, `?fsReveal`, `?fsForms`; the pack's chrome-reveal-v01, weapon-materialization-v02,
+  cyborg-palms-only-v01, cyborg-heavy-guns-v03): his frame is POLISHED CHROME in the letters, a view-space reflection
+  in the hero-art fill (`uArtChrome`, materials.js): a wide dark filled band, cool silver, a narrow near-white streak
+  on the key side, the tops lit; grey with a cool cast only (no tell's hue); tuned to the letter ramp (pipeline.js),
+  which saturates near a source brightness of 0.5, so the metal reads by its dark and bright cells, not by being
+  brighter. The cloth and skin stay matte. The reveal follows the damage (cheek and forearm first, then shoulder,
+  chest and shin) and at each change the bigger pieces of the disguise FALL off him (they keep his materials). His
+  weapons are FORMS, chrome pieces on his own joints (`forms.js`): the shotgun hand, the gun arm and the left
+  shoulder's launcher before the full frame; the palm form (open hands, small amber cores: a warm yellow, far from a
+  tell's red) and the heavy form (the twin-barrel module on the right forearm, one cannon over the left shoulder's
+  cap, a hand's breadth from the helmet, always along the torso's forward, the back slim) after. Each changes his
+  silhouette in stages (gather, shape, lock) and retracts, leaving chrome where it formed.
 - **His effects** (`falseSaint/fx.js`, `fxArsenal.js`): everything that burns, glows or strikes as a body is HEAT
   in the fire field. The void slot is his **`saint`** palette (swapped in as his effects are built, as the Ring swaps
   in gold): INCANDESCENT, a dark amber rim, a pale amber-white body, a white heart; his jets, the charges, the lance
