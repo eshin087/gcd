@@ -3822,7 +3822,9 @@ const S = {
   v04Motion: scenarioV04Motion,
 };
 // (opt-in scenarios: listed here, run only by name; tests/run.mjs may run one as a process of its own)
-const OPT_IN = new Set(['tuneFight', 'tuneWreck', 'tuneFeet']);
+// (BOSSMOTION, opt-in; ADR-302: every move, the stand, the footwork, his reactions and the death on the rig, motionAudit.mjs)
+S.bossmotion = async () => { const { bossMotion } = await import('./motionAudit.mjs'); await bossMotion({ THREE, imp, build, duel, place, run, DT, out, assert, boss: 'Anselm' }); };
+const OPT_IN = new Set(['bossmotion', 'tuneFight', 'tuneWreck', 'tuneFeet']);
 const SKIP = new Set((process.env.GCD_SKIP ?? '').split(',').map((x) => x.trim()).filter(Boolean));
 const list = SCEN === 'all' ? Object.keys(S).filter((k) => !OPT_IN.has(k) && !SKIP.has(k)) : SCEN.split(',');
 for (const k of list) {

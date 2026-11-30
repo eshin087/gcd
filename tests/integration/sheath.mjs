@@ -1469,7 +1469,8 @@ async function scenarioFormPace() {
 }
 
 const S = { level: scenarioLevel, rules: scenarioRules, motion: scenarioMotion, formpace: scenarioFormPace, draw: scenarioDraw, honor: scenarioHonor, sheath: scenarioSheath, world: scenarioWorld, timing: scenarioTiming, phases: scenarioPhases, late: scenarioLate, pace: scenarioPace, training: scenarioTraining, reward: scenarioReward, win: scenarioWin, look: scenarioLook };
-const OPT_IN = { strategy: scenarioStrategy, lean: scenarioLean, audit: scenarioAudit, form: scenarioForm };
+// (BOSSMOTION, opt-in; ADR-302: every move, the stand, the footwork, his reactions and the death on the rig, motionAudit.mjs)
+const OPT_IN = { bossmotion: async () => { const { bossMotion } = await import('./motionAudit.mjs'); await bossMotion({ THREE, imp, build, duel, place, run, DT, out, assert, boss: 'Lu Wusheng' }); }, strategy: scenarioStrategy, lean: scenarioLean, audit: scenarioAudit, form: scenarioForm };
 const list = SCEN === 'all' ? Object.keys(S) : SCEN.split(',');
 for (const k of list) {
   if (OPT_IN[k]) S[k] = OPT_IN[k];

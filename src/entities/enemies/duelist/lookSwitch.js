@@ -93,6 +93,8 @@ export const PICKED = Object.freeze({
   // the Starless Lord's audit (ADR-251; the owner's picks, 2026-11-27, from the before / after and option films)
   lordForm: 'a', // thrusts on the arm's line out of a real lunge, diagonal overheads, sweeps on the feet, the step on the blow
   lordPace: 'a', // COMBAT rule 10's floor as a held cock (0: his fast pace before)
+  // every boss's motion audit (ADR-302)
+  bossMotion: 'a', // the five shared repairs (the owner kept a, 2026-11-29, from the films; b adds the overlap, 0 as before)
   boltFx: 'c', // Void Lightning: the storm (the floor answers, the bolt grounds three times)
   igniteFx: 'a', // a form's ignition: the cocoon (a column of letters, bursting out flat)
   // every human boss

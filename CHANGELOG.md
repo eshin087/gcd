@@ -4,7 +4,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change).
 
 ## [Unreleased]
-One hundred and sixty pieces of work since 0.4.0:
+One hundred and sixty-one pieces of work since 0.4.0:
 - **Slashes that follow the sword, a ring of letters on the slam, and gcd's fit** (2026-11-29, ADR-300; the owner played it on several local
   builds). *Changed:* every slash line keeps clear of gcd's body on the screen (moved off him, or cut to the part past
   him where the sword went), checked against his pose and where the camera settles after a dash; the light lines are
@@ -28,6 +28,17 @@ One hundred and sixty pieces of work since 0.4.0:
   wrist band (`?glove=paddle|bright|fist|...`), the head at 1.0 (1.08 for other outfits) and a hood 12 % slimmer over
   the skull. Switches to compare: `?slashSpace=old`, `?cleaveLine=chord|tip|sweep`, `?slamFx=old`, `?boots=knee`,
   `?headK=`, `?hoodK=`.
+- **The bosses move without snapping** (2026-11-29, ADR-302). *Added:* the boss motion audit
+  (`tests/integration/motionAudit.mjs` `bossMotion`, an opt-in `bossmotion` scenario in all nine duelists' suites):
+  every move in every phase, the stand, the footwork, a stagger, a break and the death, measured on the rig for
+  joints folded or bent the wrong way, the spine and neck twisted past a body's reach, limbs or the blade through
+  the body, one-frame pops and snaps, dead holds, locked limbs and skating feet, ranked per boss; and its bar
+  across the level registry (`bossMotionAll.mjs`, run.mjs `bossmotion`, `tests/bossmotion-baseline.json`).
+  *Fixed (behind `?bossMotion=0|a`, `a` the default while the owner looks; the Lab's LOOKS row):* five shared causes
+  in the animator every duelist runs on: a sword hand that jumped 25 - 35 cm in a frame as the grip flipped sides,
+  a foot lifted mid-step that jumped up to 66 cm, elbows pointing ahead with the arm down, heads turned 170°+ on
+  the chest through a spin, knees that flipped to the leg's other side in a frame (up to 80 cm). The hero is
+  untouched; every blow's timing and target are as before.
 - **The parry answers when you press it** (2026-11-28, ADR-299). *Fixed:* letting go of a held guard made the next
   parry press do nothing for 0.25 s, so holding the guard, releasing and tapping on time took the full hit. The
   anti-mash wait now counts from your last press, so a released guard never delays a parry; quick taps that parry

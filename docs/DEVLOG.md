@@ -65,6 +65,37 @@ whole folder, so a server run from the root checkout answers the home network fo
 (checked: both 200). The rule keeps other devices on worktree servers; the fix is to listen on this PC only unless
 asked, and to refuse those paths (the owner's call, not in this PR).
 
+## 2026-11-29 — The boss motion audit: every boss measured, five shared repairs (ADR-302)
+
+**Owner:** "audit all the bosses moves, animation, attacks, spells, etc to make sure they look realistic look good. i
+still see a lot of bosses with weird stiff angles and movement". One of three boss sessions that day (short blows,
+empty air, this one), each in its own files.
+**Built:** `motionAudit.mjs` `bossMotion` (an opt-in `bossmotion` in all nine duelist suites): every move in every phase,
+the stand, footwork, a stagger, a break, the death, measured each frame for folded or wrong-way joints, the spine's
+and neck's twist, limbs and the blade through the body, one-frame pops and snaps, dead holds, locked limbs and
+skating; ranked per boss. Bars just past the approved hero's own worst (the same measures on his combo). Three of my
+first measures misread the approved hero (a twist chart singular where a sword arm crosses the chest, pops that were
+fast cut starts, the feet in his own frame) and were replaced before any fix. The worst ten went to the owner on
+film (game camera beside his hidden side, a 1/4-speed replay of each flagged moment).
+**Found:** nearly every hard defect came from five shared causes in the animator, not from one move's keys (ADR-302
+lists them). **Fixed** behind `?bossMotion=0|a` (default `a`, the Lab's LOOKS row): the grip's side turns, a
+stepping foot eases, no elbow ahead with the arm down, the neck held to 75°, the knees' turn rate. The hero is
+untouched (the fields are 0 for him). Tried and dropped: a default foot ease for bosses with none (Tian Lei's Golden
+Rain hop lagged and snapped).
+**Numbers (score summed over every take, before → after):** Shen Hui 2161 → 1586 (takes with a hard defect 49 → 38: elbows ahead 27 → 11, snaps 14 → 8), Wen Yao 1883 → 1384 (heads turned past a man's reach 4 → 0, snaps 4 → 0), the Starless Lord 4410 → 3801 (snaps 21 → 12, elbows ahead 18 → 15), Xin Yi 3718 → 2686 (55 → 46; snaps 43 → 28, heads 3 → 0), Bai Wuji 2162 → 2022, Tian Lei 1341 → 1290, Halcyon 580 → 575, Lu Wusheng 1237 → 1222, Anselm 2592 → 2518. Most improved: Wen Yao's Sweeping Brush 186 → 64, Xin Yi's Low Wind 157 → 63 and Idle Hand 107 → 22, Shen Hui's Twin Embers 67 → 19 and Hesitating Blade 50 → 27 (its hand jump 31 → 7 cm; a forearm snap stays), the Lord's Twin Cartwheel 109 → 53.
+**Systemic (the lead session's widened brief, same day):** yes. Every channel of a boss's move is read at one
+clip time and keyed together, so hips, chest and hand peak together (the hips' median lead over the hand 0 ms on
+six of nine bosses); holds freeze. `?bossMotion=b` adds the overlap (hips lead 0.06 s, chest 0.03 s, head and free
+hand trail): the hips then lead by 33 - 67 ms on every boss with the same hit times, but a few more joint defects
+(the hand is keyed in the chest's frame); filmed for the owner, not the default. The owner kept `a` (2026-11-29). ANIMATION.md "Diagnoses on file".
+**Bar:** `bossMotionAll.mjs` (run.mjs `bossmotion`) walks the level registry: a level with no audited boss fails, no
+owl's neck anywhere, and a ratchet per boss and measure (`tests/bossmotion-baseline.json`, as the cost budget).
+**Next / open:** the owner's look at the films; skating where the planner hands a foot to the clip (the Lord, Anselm);
+pose fixes the shared repairs cannot make (Anselm's back elbow through his ribs, Bai Wuji's axe heel past his hip,
+the remaining elbows ahead, dead-stop clip ends); moves that need their set piece or a returned shot were not played
+here (Halcyon's tower and curb moves, some of Bai Wuji's, Xin Yi's counters); the wyrm stays on its own audit.
+
+
 ## 2026-11-29 — COMBAT, STYLE and ARCHITECTURE sorted by rule kind; 26 stale lines corrected (ADR-303; `docs/rule-kinds`)
 
 **Owner:** "do the same sorting for combat.md, style.md and architecture.md". **Changed:** each doc opens with how

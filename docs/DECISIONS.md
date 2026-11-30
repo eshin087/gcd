@@ -9055,6 +9055,63 @@ have no switch. Turned down and removed: the dark cloak values, the tall hem, th
     (4.08 s against 3.5 s: the bot's re-press perfect-parried his shots and sent them back). Rebased onto main after
     Xin Yi's rebuild (ADR-296, ADR-298) and one blue rule (ADR-294) it passes: 1.85 s, every seed green.
 
+## ADR-302 — The boss motion audit: every boss measured on the rig, five shared repairs in the duelist animator (`?bossMotion`) (2026-11-29)
+
+- **Context:** the owner, 2026-11-29: "audit all the bosses moves, animation, attacks, spells, etc to make sure they look
+  realistic look good. i still see a lot of bosses with weird stiff angles and movement". No boss or move was named.
+  Earlier passes measured one boss each (ADR-223, ADR-226, ADR-248 - 252, ADR-255, ADR-281); Shen Hui, the Starless
+  Lord, Bai Wuji, Anselm and every spell, reaction and death had never been measured, and no measure read a joint's
+  range, a limb through the body or a one-frame snap of a joint.
+- **Decision (the audit):** `tests/integration/motionAudit.mjs` `bossMotion(H)`, an opt-in `bossmotion` scenario in
+  each of the nine duelists' suites, plays every move in every phase it is used in, the stand, the footwork, a
+  stagger, a posture break and the death, and reads every frame in his own frame (hit-stop frames dropped): the
+  elbows' and knees' fold, a wrong-way elbow (the arm down, bent, the elbow pointing ahead of his side plane), a
+  knee turned past the hip's reach (a bent leg he stands on), the spine's and the neck's twist and bend, the sword
+  wrist, a forearm / hand / knee / shin / the blade inside his own torso, head, thighs or the other leg, a pop (a
+  point that jumps off its path and back, or jumps and stays: two opposed second differences in a row, so a cut
+  that starts fast is not one), the pop at a move's first and last frames, a joint's one-frame snap (deg/s above
+  both neighbouring frames), dead holds, a limb locked straight through a blow, and planted feet sliding outside a
+  dash or a blink. Each take gets a score (each measure past 70 % of its bar, a hard one double); the table ranks
+  them. The bars sit just past the approved hero's own worst (`GCD_BM_HERO=1` measures him the same way): elbow
+  ahead 60° (his 52°), through 9 cm (his 8), snap 3000°/s (his 2455), pops 12 cm (his 11). A chart for the upper
+  arm's turn about itself read the hero's approved swings as broken (it is singular where a sword arm crosses the
+  chest), so the arm is judged by the elbow's side instead; the thigh's turn is read only on a bent leg he stands
+  on. Lu Wusheng's draw is one frame at the cock and the next at the end of the cut by design (ADR-144): a draw
+  beat's impact frames are left out.
+- **Found:** the worst ten were on film to the owner the same day. Nearly every hard defect came from five shared
+  causes in the animator every duelist runs on, not from one move's keys:
+  1. `_gripAlign` (ADR-226): near the blade's back line the side the sword forearm turns to flipped in one frame and
+     the hand jumped 0.25 - 0.35 m (Shen Hui's Hesitating Blade 31 cm, 5900°/s).
+  2. A foot the clip lifts while the planner is stepping it snapped to the clip's key (0.4 - 0.75 m in a frame):
+     only Wen Yao and Anselm had `liftFromStep` (Shen Hui's Twin Embers 0.66 m, the Lord's Leaping Spin 0.52 m).
+  3. An arm's pole put the elbow ahead of him with the upper arm hanging (Shen Hui's and the Lord's sword elbows
+     60 - 80°: the forearm behind the upper arm).
+  4. Clips that keep the eyes on the hero through a spin (`hdY` against the spine's whole turn) turned the head
+     170 - 175° on the chest (Wen Yao's sweeps, Xin Yi's Idle Hand).
+  5. On a folded leg the knee flipped to the leg's other side in one frame (the pole, or `_hingeFloor`'s "short way"
+     as he spun over a kneeling leg): 0.5 - 0.8 m (Xin Yi's Low Wind, Wen Yao's sweeps, Bai Wuji's kicks).
+- **Decision (the repairs, `?bossMotion=a`, the default while the owner looks; `0` every boss as before; the Lab's
+  LOOKS row):** `gripRate` 25 rad/s (the grip's side turns over ~8 frames, never flips in one; 10 rad/s smoothed Hesitating Blade fully but still turned the forearm through the Lord's held blue cock in Scissor, and a held tell must not move: lord `swordmotion`), `liftFromStep` for every duelist that eases
+  a lifted foot at all (a default ease for the others made a fast foot-swapping hop lag and snap: tried, dropped), `elbowAhead` 45° (the pole turned round the shoulder → hand line; the hand
+  reaches the same target, so blows land where they did), `neckMax` 75° (the head whips round at 14 rad/s where a
+  spin carries it past, as a dancer spots), `kneeRate` 30 rad/s (a spin turns a planted knee ~21 rad/s; a turn past
+  100° goes round through his front). All in `HeroAnimator`, all 0 for the hero: his motion is unchanged.
+- **Consequences:** every take's score summed, before → after: Shen Hui 2161 → 1586 (takes with a hard defect 49 → 38: elbows ahead 27 → 11, snaps 14 → 8), Wen Yao 1883 → 1384 (heads turned past a man's reach 4 → 0, snaps 4 → 0), the Starless Lord 4410 → 3801 (snaps 21 → 12, elbows ahead 18 → 15), Xin Yi 3718 → 2686 (55 → 46; snaps 43 → 28, heads 3 → 0), Bai Wuji 2162 → 2022, Tian Lei 1341 → 1290, Halcyon 580 → 575, Lu Wusheng 1237 → 1222, Anselm 2592 → 2518. The hit frames come from the beats (unchanged) and every hand target is as before; the elbow, the grip and the knees move only where they snapped or bent the wrong way. Not repaired here (listed, ROADMAP M1.106): planted feet that skate where the planner hands a foot to the clip (the Lord, Anselm, Shen Hui, Wen Yao), pose data the shared repairs cannot reach (Anselm's back elbow through his ribs, Bai Wuji's axe heel folding the knee past his hip, the remaining elbows ahead, clip ends that stop dead), and the moves that need their set piece or a returned shot to start (Halcyon 8 takes, Anselm 8, Bai Wuji 6, Xin Yi 4: not played here). Left for the owner: whether `a` stays the default; the Starless Lord's free arm held dead straight through whole blows and Lu Wusheng's draws (one frame by design, ADR-144) read as stiff by the measures and are taste. Bars: `bossMotionAll.mjs` (run.mjs `bossmotion`) walks the level registry and
+  runs each boss's audit with the hard bars asserted; a level with no audited boss fails; `ALLOW` lists the takes
+  left past a bar on purpose, each with its reason.
+- **Systemic (asked by the lead session the same day, the brief widened with the owner's approval):** most of the
+  stiffness is shared, in the duelist engine, not in single moves. `evalClip` reads every channel at one clip
+  time and keys set them together, so the hips, chest and hand peak together (the hips' median lead over the hand
+  0 ms on six of nine bosses; about half of all moves within one frame); holds freeze (the breath lives only in
+  the guard). One engine change is built as its own option, `?bossMotion=b`, the overlap (`BOSS_OVERLAP`: the hips
+  read 0.06 s ahead, the chest 0.03 s, the head 0.05 s and the free hand 0.04 s behind; the striking arm and the
+  blade on time). It gives the hips a 33 - 67 ms lead on every boss and keeps every hit frame (filmed: the same hit
+  times), but its plain form adds a few joint defects (the hand keyed in the chest's frame is dragged by a leading
+  chest), so it is on film for the owner and not the default; the bar holds `a`. ANIMATION.md section 3,
+  "Diagnoses on file", has the numbers.
+- **The owner's pick (2026-11-29, from the films):** keep `a`, the repairs, as the default. `b` stays a Lab option;
+  why it was not taken is above (its plain form adds joint defects), so the overlap idea itself stays open.
+
 ## ADR-303 — The animation guide's rules carry their kind: hard, the owner's pick, or guidance (2026-11-29)
 
 - **Context:** the owner asked whether docs such as `ANIMATION.md` can lock agents out of ever finding or fixing a

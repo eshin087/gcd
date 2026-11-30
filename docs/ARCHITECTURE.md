@@ -359,6 +359,20 @@ Render helpers for creature modules:
     Nihil: their `TUNING.motion` while `?ashMotion` / `?lordMotion` is on, else null: the animator as before).
     Their moves marked `motionOnly` are weighed 0 by the actor's `weigh` while the switch is off; a beat marked
     `quick` (a normal tell) may wind up `TUNING.minQuickWindup` instead of `minFirstWindup` (the data rule).
+  - **The boss motion audit's repairs** (ADR-302; `duelist/bossMotion.js`, `?bossMotion=0|a`, default `a`): four
+    `HeroAnimator` fields, 0 = off (the hero and every boss with the switch at `0`), set every frame by `duelist.js`
+    `_animate` for every duelist: `gripRate` (rad/s: `_gripAlign`'s side of the blade turns at most this fast; it
+    flipped in one frame and the hand jumped 0.25 - 0.35 m), `elbowAhead` (rad: `_elbowAhead` turns an arm's pole
+    round its shoulder → hand line so an elbow never points further ahead of his side plane while the upper arm
+    hangs; the hand's target is untouched), `neckMax` (rad: `_neckYaw` holds the head's turn on the chest, whipping
+    round at `NECK_WHIP` where a spin carries it past) and `kneeRate` (rad/s: `_hingeRate` swings a knee round its
+    hip → ankle line no faster, a big turn round through his front). `opts.liftFromStep` may now be a function (read
+    live); `bossAnimOpts(kit.animOpts)` wraps every duelist's options: with the switch on, a boss that eases a
+    lifted foot (its own `liftEase`) eases a foot the planner is still stepping too (`liftFromStep`). The audit itself:
+    `tests/integration/motionAudit.mjs` `bossMotion(H)` (every suite's opt-in `bossmotion`), `bossMotionAll.mjs`
+    (run.mjs `bossmotion`: every level's boss, the hard bars asserted). With `?bossMotion=b` the duelists' `evalClip`
+    (`duelist/poses.js`) reads each channel group at its own time (`BOSS_OVERLAP`; a track's `grp`, set in
+    `compileClip`); the striking arm, the blade, the feet and the body's height stay on the clip's clock.
   - **The bosses' letters** (ADR-154, ADR-155, ADR-170): a boss whose kit sets `letters` (today Wen Yao's `FOX_KIT`, behind
     `?foxLetters=b`, Tian Lei's `ASC_KIT`, a getter behind `?ascLetters=a`, **[owner, 2026-11-23: Tian Lei's letters]** the owner's pick; `0` the fixed cell; Halcyon's
     `HALCYON_KIT`, a getter behind `?halLetters=a`, **[owner, 2026-11-23: Halcyon's letters]** the owner's pick, ADR-166; and Xin Yi's `WOKEN_KIT`, the same getter

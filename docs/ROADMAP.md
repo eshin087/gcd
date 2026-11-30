@@ -27,6 +27,24 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [x] Anime-style (SAO-inspired) black-coat swordsman protagonist
 - [x] ASCII-ify creatures and grass; more detailed stone ASCII; bigger dragon (×1.25)
 
+## M1.106 — Every boss's motion audited on the rig; five shared repairs (2026-11-29, `claude/enemies-boss-motion-audit-bd271f`, ADR-302)
+- [x] The audit for all nine duelists (`bossmotion` in every suite): joints' fold and wrong-way bends, the spine's
+      and neck's twist, limbs and the blade through the body, one-frame pops and snaps, dead holds, locked limbs,
+      skating; every move in every phase, the stand, footwork, stagger, break, death; ranked per boss
+- [x] The worst ten on film to the owner; the bars set just past the approved hero's own worst
+- [x] Five shared repairs behind `?bossMotion=0|a` (the Lab's LOOKS row): the grip's side, a stepping foot eased,
+      no elbow ahead with the arm down, the neck held to 75°, the knees' turn rate
+- [x] The bar across the level registry (`bossMotionAll.mjs`, run.mjs `bossmotion`): a ratchet per boss and measure
+      (`tests/bossmotion-baseline.json`), no owl's neck anywhere, a level with no audited boss fails
+- [x] Systemic or not, measured: shared (every channel on one clock, holds frozen); ANIMATION.md "Diagnoses on file"
+- [x] One engine change as an option, `?bossMotion=b` (the overlap: hips lead, head and free hand trail), on film
+- [ ] The overlap in a form that keeps the striking hand's path (its plain form adds a few joint defects)
+- [x] The owner's look at the films: `a` kept as the default (2026-11-29); `b` stays an option
+- [ ] Planted feet that skate when the planner hands a foot to the clip (the Starless Lord 38 takes, Anselm 40)
+- [ ] Pose fixes the shared repairs cannot make: Anselm's back elbow through his ribs, Bai Wuji's axe heel folding
+      the knee past his hip, the Lord's and Shen Hui's remaining elbows ahead, dead-stop clip ends (`swallow`)
+- [ ] The wyrm in the same bar (its own audit: integ `wyrmmotion`); its tail spins stay on M1's list (ADR-281)
+
 ## M1.105 — Costume 11, an outfit to try (2026-11-28, `player/hero-ref11-anim`, ADR-291)
 - [x] `gear/ref11.js`: hood, cowl and clasp, tunic, strap and belt, sleeves and gauntlets, boots, skirts, the long torn cloak and its glyph line
 - [x] `?heroLook=ref11` / the Lab's OUTFIT row; the `looks` suite walks it (cloth, hand, grass, cost)

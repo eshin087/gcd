@@ -1442,7 +1442,9 @@ S.motionaudit = scenarioMotionAudit; // (motion: opt-in, printed)
 S.anatomy = scenarioAnatomy; // (ADR-255: opt-in, printed)
 // (motion: WJ_MOTION=a|b|c plays every scenario with that take of his melee motion, ?wjMotion)
 if (process.env.WJ_MOTION) (await imp('src/entities/enemies/duelist/lookSwitch.js')).setLook('wjMotion', process.env.WJ_MOTION);
-const OPT_IN = new Set(['bench', 'motionaudit', 'anatomy']);
+// (BOSSMOTION, opt-in; ADR-302: every move, the stand, the footwork, his reactions and the death on the rig, motionAudit.mjs)
+S.bossmotion = async () => { const { bossMotion } = await import('./motionAudit.mjs'); await bossMotion({ THREE, imp, build, duel, place, run, DT, out, assert, boss: 'Bai Wuji' }); };
+const OPT_IN = new Set(['bossmotion', 'bench', 'motionaudit', 'anatomy']);
 const SKIP = new Set((process.env.GCD_SKIP ?? '').split(',').map((x) => x.trim()).filter(Boolean));
 const list = SCEN === 'all' ? Object.keys(S).filter((k) => !OPT_IN.has(k) && !SKIP.has(k)) : SCEN.split(',');
 for (const k of list) {
