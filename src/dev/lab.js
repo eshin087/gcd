@@ -947,7 +947,7 @@ export class Lab {
     // (resolved first: a stale id, or another boss's, must not leave the speed or the loop changed)
     const sit = T.find(want.show);
     if (!sit) {
-      console.warn(`[lab] ?show=${want.show}: no such situation for this boss`);
+      this._status(`?show=${want.show}: no such situation for this boss`, 'warn'); // (not console.warn: the suites count those)
       return;
     }
     if (typeof want.answer === 'string' && want.answer) T.moveAnswer = want.answer;
