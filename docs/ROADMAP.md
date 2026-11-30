@@ -27,7 +27,7 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [x] Anime-style (SAO-inspired) black-coat swordsman protagonist
 - [x] ASCII-ify creatures and grass; more detailed stone ASCII; bigger dragon (×1.25)
 
-## M1.110 — The hero review: feet, thrust, hand, chiburi, cloak, glint (2026-11-29, `player/light-attack-step`, ADR-313)
+## M1.110 — The hero review: feet, thrust, hand, chiburi, cloak, glint (2026-11-29, `player/light-attack-step`, ADR-314)
 - [x] The light chain's footwork: one lead change, steadier hips (`?atkFeet`, `?atkLevel`); a shorter step to try (`?atkStep`)
 - [x] Hit 4's thrust with the arm out at contact (`?atkThrust`)
 - [x] Combo A's free hand: the fence guard beside the chest (`?offhand=fence`)

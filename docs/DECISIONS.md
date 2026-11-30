@@ -9608,7 +9608,7 @@ than one of his letters at the game camera (0.115 m), so no fold could print the
 - **Consequences:** a draft shows a red `test-and-build` until it is marked ready; a code PR shows five
   checks (six before). Saved: one billed minute per code run, plus every full run an agent's draft
   would have paid. While the repo is public the minutes stay free; the change is ready for the switch.
-## ADR-313 — The hero review: the light chain's footwork, a straight thrust, the fence guard, the chiburi from the finish, cloak drama, the clasp's glint (2026-11-29)
+## ADR-314 — The hero review: the light chain's footwork, a straight thrust, the fence guard, the chiburi from the finish, cloak drama, the clasp's glint (2026-11-29)
 
 **Context.** The owner asked for a review of the hero's motion and how to make him "cool, mysterious, and powerful", less
 forward momentum on the light auto attack, and better legs in attacks; they answered multi-selects with what bothered

@@ -55,7 +55,7 @@ filmed on blows only). **Next:** the owner's play of it in the game; the pushbac
 
 ---
 
-## 2026-11-29 — The hero review: planted feet, a straight thrust, the fence guard, the chiburi, cloak drama, the clasp's glint (ADR-313)
+## 2026-11-29 — The hero review: planted feet, a straight thrust, the fence guard, the chiburi, cloak drama, the clasp's glint (ADR-314)
 
 **Owner:** "review the character and suggest where it can be improved in terms of animation, poses, movement, attack
 animations ... especially the hand and sword placements. also how the character can be modified to look cool,

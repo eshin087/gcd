@@ -12,7 +12,7 @@ One hundred and sixty-nine pieces of work since 0.4.0:
   leans into it instead of rocking back, then steps in and beats the blow down and away, the free hand out, the hips
   leading the hand. The parry's timing, length, pushback and rewards are unchanged. `?parryMove=old` is the parry
   before, `?parryMove=a` the smaller knock up and out that was turned down (Lab: the `parry` row).
-- **gcd's light combo: planted feet, a straight thrust, a guarding hand, a cloak that flares** (2026-11-29, ADR-313; the owner's picks from films of each). *Changed:* through the
+- **gcd's light combo: planted feet, a straight thrust, a guarding hand, a cloak that flares** (2026-11-29, ADR-314; the owner's picks from films of each). *Changed:* through the
   light combo his front foot changes once, at the third hit, instead of on every hit, and his hips rise and fall less
   (`?atkFeet=0&atkLevel=0` as before). The fourth hit's thrust lands with the arm out (it landed folded at the ribs and
   straightened after; `?atkThrust=0`). His free hand guards beside his chest in one-handed cuts, not on it
