@@ -5,7 +5,7 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
-## 2026-11-29 — Costume 11's cloth as shaded surfaces: a compact hood, angular folds, a flaring cloak, a diamond clasp (ADR-308)
+## 2026-11-29 — Costume 11's cloth as shaded surfaces: a compact hood, angular folds, a flaring cloak, a diamond clasp (ADR-309)
 
 **Owner (five rounds on local builds, each with a reference sheet):** of the side run, "the arms look really fat, and
 the cape upper back area looks off" (the sheet "FITTED MANTLE"); of the first fitted build, "the current arms and legs

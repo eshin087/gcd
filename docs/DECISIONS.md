@@ -9282,7 +9282,7 @@ camera is the owner's call among the glove switches.
     Zones trimmed where the bodies already touch: no gain, reverted. The forearm as a bare-handed boss's striker in
     the contact pass (it changed Xin Yi's gun lean: the fist, as before).
 
-## ADR-308 — Costume 11's cloth as shaded surfaces: a material's own `shade`, an outfit's own part lines, folds broad enough to read (2026-11-29)
+## ADR-309 — Costume 11's cloth as shaded surfaces: a material's own `shade`, an outfit's own part lines, folds broad enough to read (2026-11-29)
 
 **Context.** Over five rounds on local builds, each with a reference sheet, the owner asked of costume 11: the side
 run's "arms look really fat, and the cape upper back area looks off" ("FITTED MANTLE"); then "the current arms and legs

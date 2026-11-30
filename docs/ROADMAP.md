@@ -88,7 +88,7 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [x] Costume 11: boots to mid-shin, the fist2 glove with a dark wrist, head 1.0 and a slimmer hood
 - [ ] The owner's pick among the glove switches after play
 
-## M1.107 — Costume 11's cloth as shaded surfaces (2026-11-29, `player/ref11-fitted-mantle`, ADR-308)
+## M1.107 — Costume 11's cloth as shaded surfaces (2026-11-29, `player/ref11-fitted-mantle`, ADR-309)
 - [x] The cloth lit on every side, a ridge and a valley per fold, its lines down to its letters' tone (`shade`, `parts`)
 - [x] A compact hood with a forward brim and gathered folds; the mantle and cowl close to his back (`?fit=old`)
 - [x] Loose sleeves and trousers in diagonal, angular folds; the cloak in a few broad folds, flaring from the hips

@@ -293,7 +293,7 @@ Render helpers for creature modules:
     into pieces the pass outlines up close (coat panels, hair locks, the blade's two halves).
     `foldLines(geometry, fn)` (ADR-036) writes a smooth 0..0.9 field instead: the pass prints its
     0.5 contour as a drawn crease and `sub` (`HERO_INK`, `uArtSub`) darkens the side above 0.5.
-  - `shade` [flat, key, ridge] (`HERO_INK` / a tint, `uArtShade`, default [0, 1, 0]: as before; ADR-308): cloth
+  - `shade` [flat, key, ridge] (`HERO_INK` / a tint, `uArtShade`, default [0, 1, 0]: as before; ADR-309): cloth
     shaded as a surface. `flat` is added to the fill's flat light (its plane shows on every side, not only where the
     key light falls), `key` scales the key light's share, `ridge` lifts a fold field's lit side (all of it below 0.08,
     none from 0.42 up): a broad highlight on the fold's ridge. A geometry without a fold field reads 0, a ridge all
@@ -1262,7 +1262,7 @@ with `mats.fade` alike, either may be a list of steps; a sheet's `pleat` / `fold
 `lagK` / `flutK` its share of the swing and the flutter, anim.js `_coat`; a streamer's `windPush` [x, z] the wind
 on its hem, anim.js `_streamers`, set by `presence.js`, an outfit's presence behind `?presence=`; a sheet's `stiff` / `lagS`
 [upper, lower] its springs' stiffness and trail, `runFlap` [rad, rad/s] its lower segment lifted further back and
-dropped again as he runs (ADR-291), `upper: false` its upper segment not drawn; a sheet's `foldW` (m, default 0.11) a fold's width at its hem (fewer, broader folds above it) and `foldMid` (default 0.5) the drawn folds' middle (lower: a broader lit side, a narrower shadow; ADR-308); a sheet's `follow` an earlier sheet whose swing it takes, turned into its frame by its `phi`; a sheet's `irr` irregular folds, `edge` a band down one edge in the fade's cloth; an outfit item may hand back `follows` ({ joint, arm, k }: joints on the chest that anim.js turns `k` of the way along the arm's swing); a streamer's `tips` torn
+dropped again as he runs (ADR-291), `upper: false` its upper segment not drawn; a sheet's `foldW` (m, default 0.11) a fold's width at its hem (fewer, broader folds above it) and `foldMid` (default 0.5) the drawn folds' middle (lower: a broader lit side, a narrower shadow; ADR-309); a sheet's `follow` an earlier sheet whose swing it takes, turned into its frame by its `phi`; a sheet's `irr` irregular folds, `edge` a band down one edge in the fade's cloth; an outfit item may hand back `follows` ({ joint, arm, k }: joints on the chest that anim.js turns `k` of the way along the arm's swing); a streamer's `tips` torn
 points on its lower segment that anim.js `_tips` swings, `len0` / `ext` its reach shortening as they fold), `mat` a panel in another HERO_INK cloth; `inlay` { mat, off, dashes } short strokes on its lower sheet in another cloth; `cone` (default 0.25) how fast it widens down its length, `jag` (default
 0.006) its hem's raggedness). `heroGeo.js` `shellGeometry(rings, { arc: [a0, a1] })` builds one arc
 of a shell (rad: 0 = his front, + = his left). `model.js` `tintHero(M, tint)` recolours ONE rig's
@@ -1271,7 +1271,7 @@ glowK? } }`), never the shared `U.*`. `model.js` `partsHero(U, parts)` writes an
 gains per part (`{ <HERO_INK name>: { line?, rimLine?, fillGain?, farFill?, farLine?, dotted?, rimDotted?, open?,
 solid? } }` over `HERO_INK` and `HERO_SELF`) on the PLAYER's tables only (`U.uSelfPartInk` / `uSelfPartFill` /
 `uSelfPartRim`; no boss's rig reads a cloth part of them); the Player calls it after every build of his rig with his
-look's `parts` (a build rewrites the tables, so a look without any gets the defaults back; ADR-308). `player.setLoadout` puts the shared per-part ink
+look's `parts` (a build rewrites the tables, so a look without any gets the defaults back; ADR-309). `player.setLoadout` puts the shared per-part ink
 (`U.uHeroPartInk` / `uHeroPartFill` / `uHeroPartRim`, rewritten by every `buildHero`) back as it was
 after the build, also when the build throws: a boss's own part ink (the Starless Lord's red part 19)
 survives a hero rebuild. **Outfit options** (**[owner, 2026-11-28: the hero's default outfit]** costume 11 is the game's default since ADR-291, the others kept for later use; the URL switch

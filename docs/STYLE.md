@@ -578,7 +578,7 @@ them, "not too detailed but has enough ascii features and style". That count is 
 *Kind: description of the hero as the passes of 2026-11-08 to 2026-11-09 built him; untagged. Parts are
 superseded: his outfit is costume 11 since ADR-291 (`player/gear/looks.js` `GAME_LOOK`), and the blade is
 dark until it cuts (ADR-130, above). Check the code before relying on a number here.*
-- **Costume 11's cloth reads by its shade, not its lines [owner, 2026-11-29: costume 11's cloth] (ADR-308):** "Reduce
+- **Costume 11's cloth reads by its shade, not its lines [owner, 2026-11-29: costume 11's cloth] (ADR-309):** "Reduce
   the thin bright outlines that make the outfit look like wireframe. Make cloth readable through shaded surfaces:
   charcoal fabric, dark fold valleys, and broad muted-gray ridge highlights." Its cloth is lit on every side (a
   material's `shade`), each fold has a lit ridge and a dark valley (its fold field), and the cloth's own lines are

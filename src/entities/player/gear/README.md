@@ -37,7 +37,7 @@ emissive?, spec?, rim?, sub?, shade?, inkGlow?, glowK? } }`) that `tintHero(rig.
 writes on ONE rig's material instances. `shade` [flat, key, ridge] lights its cloth as a surface (ARCHITECTURE.md,
 "The hero's source"); `parts` (`{ <HERO_INK name>: { line?, rimLine?, farFill?, ... } }`, `partsHero`) are its own
 ink lines and letter gains per part, on the player's tables only (costume 11: its cloth's lines dimmed to the tone of
-its letters, ADR-308). A tint never names `skin`, `eye`, `blade`, `bladeTip`, `gem`
+its letters, ADR-309). A tint never names `skin`, `eye`, `blade`, `bladeTip`, `gem`
 or `flask`, and never touches the shared `U.*` (the per-part ink every rig on the page reads; the
 bosses build from `HERO_INK` too). To add one: a file here with its items (`<set>.<piece>` ids, built
 from `heroGeo.js`, `sheet.js` and `hands.js`), registered in `index.js`'s loop; a `HERO_LOOKS` entry
