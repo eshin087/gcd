@@ -30,7 +30,11 @@ One hundred and sixty pieces of work since 0.4.0:
   for the owner). The old petals, forearm barrel and back mortar tubes are not drawn with the forms (the back stays
   slim), and Kyrie braces upright for the cannon instead of bowing for the tubes. Look only: no timing, tell, damage,
   reach, hitbox, anchor or cue changed (`saint.mjs chromeForms`: every move's realised beats identical with the forms
-  off). The switches: `?fsMetal=0`, `?fsReveal=0`, `?fsForms=0` give each back as it shipped. Not done: the
+  off). After the owner's review: his metal prints on part tables of its own (a boss printed the hero's way had
+  read the hero's dim plate tables), so the chrome reads bright and banded against the dark jacket at the game
+  camera; `?fsMetal=c|b|a|0` (c, the default proposal: a mirror of hard black and near-white bands in cool steel);
+  Revelation's core-cannon pose no longer folds both arms into a W. The switches: `?fsMetal=0`, `?fsReveal=0`,
+  `?fsForms=0` give each back as it shipped. Not done: the
   shield and blade studies (optional in the pack).
 - **The parry answers when you press it** (2026-11-28, ADR-299). *Fixed:* letting go of a held guard made the next
   parry press do nothing for 0.25 s, so holding the guard, releasing and tapping on time took the full hit. The
