@@ -38,7 +38,8 @@ import { SLASH_IDS, slashMode, setSlash } from '../entities/player/slashFx.js';
 import { OFFHAND_IDS, offHandMode, setOffHand } from '../entities/player/offHand.js';
 import { CLOTH_IDS, clothMode, setCloth } from '../entities/player/clothCalm.js';
 import { bearingOn, setBearing, flickOn, setFlick } from '../entities/player/bearing.js';
-import { PRESENCE_IDS, presenceMode, setPresence } from '../entities/player/presence.js';
+import { PRESENCE_IDS, presenceMode, setPresence, FAIRY_IDS, fairyWays, setFairy } from '../entities/player/presence.js';
+import { ANTICS_IDS, ANTICS_LIST, anticsKey, setAntics } from '../entities/player/antics.js';
 import { FEEL_IDS, feelMode, setFeel } from '../entities/player/feel.js';
 import { COMBO_IDS, COMBOS, comboMode, setCombo } from '../entities/player/combos.js';
 import { COUNTER_IDS, counterMode, setCounterMode } from '../combat/flashChain.js';
@@ -846,6 +847,11 @@ export class Lab {
     for (const { m, el: b } of this.ui.holdBtns ?? []) setClass(b, 'on', holdMode() === m);
     for (const { m, el: b } of this.ui.guardFeetBtns ?? []) setClass(b, 'on', guardFeetMode() === m);
     for (const { m, el: b } of this.ui.rollRiseBtns ?? []) setClass(b, 'on', rollRiseMode() === m);
+    // (the antics and the fairy's ways: a set; 0 lit when none, all when every one, else each one on)
+    const ak = anticsKey(), on = ak ? ak.split(',') : [];
+    for (const { m, el: b } of this.ui.anticBtns ?? []) setClass(b, 'on', m === '0' ? !on.length : m === 'all' ? on.length === ANTICS_LIST.length : on.includes(m));
+    const fw = fairyWays();
+    for (const { m, el: b } of this.ui.fairyBtns ?? []) setClass(b, 'on', m === '0' ? !fw.length : m === 'all' ? fw.length === FAIRY_IDS.length - 2 : fw.includes(m));
   }
 
   _syncStanceBtns() {
@@ -1311,6 +1317,30 @@ export class Lab {
       b.title = `?parryMove=${m}: ${PARRY_MOVE_NAMES[m]}`;
       return { m, el: b };
     });
+    // the hero's antics (player/antics.js; ?antics=) and the fairy's ways (player/presence.js; ?fairy=): 0 none, all,
+    // or a name toggled in and out of the set
+    const setRow = (lbl, tip, ids, cur, set, param) => {
+      const r = el('div', 'lab-row', null, body);
+      el('span', 'lab-lbl', lbl, r).title = tip;
+      const g = el('div', 'lab-grid', null, r);
+      g.style.flex = '1';
+      return ids.map((m) => {
+        const b = button(g, m, () => {
+          if (m === '0' || m === 'all') set(m);
+          else {
+            const s = new Set(cur());
+            if (s.has(m)) s.delete(m);
+            else s.add(m);
+            set(s.size ? [...s].join(',') : '0');
+          }
+          this._syncIdleBtns();
+        });
+        b.title = `?${param}=${m}`;
+        return { m, el: b };
+      });
+    };
+    this.ui.anticBtns = setRow('antics', "the hero's new idle actions at ease (antics.js): toss (the sword tossed and caught), kata (three cuts and a held thrust), shoulder (the blade on the shoulder), stretch (a yawn and a stretch), glance (a look back over the shoulder), perch / palm / shoo (with the fairy: it lands on the blade, on his palm, or buzzes his face). 0 none, all every one, a name toggles it (?antics=)", ANTICS_IDS, () => (anticsKey() ? anticsKey().split(',') : []), setAntics, 'antics');
+    this.ui.fairyBtns = setRow('fairy', "the fairy's own ways (presence.js, costume 11): loops (loops, eights, darts), perch (lands on his shoulder or head when he stands still), explore (looks round the grass a few metres off), burst (sparkles when it lands, leaves, ends a loop), startle (zips behind him when he strikes or is hit). 0 none, all every one, a name toggles it (?fairy=)", FAIRY_IDS, () => fairyWays(), setFairy, 'fairy');
     const idp = el('div', 'lab-row', null, body);
     el('span', 'lab-lbl', 'idle ▸', idp).title = 'play one now (stand still; at ease or in the fight stance: the stance row holds either; a rest or a moment of another idles mode says so)';
     const idpg = el('div', 'lab-grid', null, idp);
@@ -1320,7 +1350,7 @@ export class Lab {
       const ok = rest ? A?.setRest?.(name) : A?.playIdle?.(name);
       this._status(`${rest ? 'rest' : 'idle'} ${name}${ok ? '' : ': not in this stance (or he is moving)'}`, ok ? 'ok' : 'warn');
     };
-    for (const [list, rest, tip] of [[EASE_RESTS, true, 'at ease (new): move to this rest'], [EASE_HABITS, false, 'at ease: a habit'], [EASE_TRICKS, false, 'at ease: a trick'], [EASE_REF_EXTRA, false, 'at ease (ref): the put-away and the draw'], [FIGHT_RESTS, true, 'in the fight (new): this guard hand'], [FIGHT_ACTS, false, 'in the fight: a habit (ref: grip, shift, loosen)']]) {
+    for (const [list, rest, tip] of [[EASE_RESTS, true, 'at ease (new): move to this rest'], [EASE_HABITS, false, 'at ease: a habit'], [EASE_TRICKS, false, 'at ease: a trick'], [EASE_REF_EXTRA, false, 'at ease (ref): the put-away and the draw'], [FIGHT_RESTS, true, 'in the fight (new): this guard hand'], [FIGHT_ACTS, false, 'in the fight: a habit (ref: grip, shift, loosen)'], [ANTICS_LIST, false, 'at ease: an antic (on in the antics row; the fairy ones call the fairy)']]) {
       for (const D of list) button(idpg, D.name, () => playIdle(D.name, rest)).title = tip;
     }
     this._syncIdleBtns();

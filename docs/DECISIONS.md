@@ -9838,6 +9838,49 @@ picked. The thrust against a guarding foe still bounces back (59 degrees at cont
   by the `cpuopt` scenario in `tests/integration/world.mjs` (including `game.visualStep = false`, `MowFx` first-render
   compile guard, and `?lazyGrass=1`). One opt-in URL/Lab switch (`?lazyGrass=1`, default off); no `localStorage` changes.
 
+## ADR-322 — gcd's idle antics and the fairy's ways (`?antics=`, `?fairy=`, `?fairyHide=`) (2026-11-30)
+
+**Context.** The owner (2026-11-29): "make gcd have way more dynamic cool fun idle poses and actions, same with the fairy.
+have it done fun cute cool cool stuff." Asked first, they picked: the tone "cool with a wink" (mostly flashy sword tricks,
+a few light human moments, a playful moment with the fairy); every way the fairy and he may meet (it lands on the blade,
+he plays with it, he shoos it, it startles at his blows); every fairy behaviour offered (loops and dashes, perching on him,
+exploring, sparkle bursts); the same rhythm as today with more variety.
+
+**Decisions.**
+- New idle actions at ease, authored as code keys over the stand (never footage, ADR-236), in `player/antics.js`
+  (`ANTICS_LIST`, mixed into the at-ease pool after the idles mode's own list; `?antics=0|all|<names>`, `'0'` with no
+  `location` so the seeded suites do not move): `toss` (a trick: flicked up through his right side, two cartwheels a
+  metre over the hand in the same plane, caught with a dip, opened down and out the same way round), `kata` (a trick:
+  a rising cut, a flat cut back, a sinking thrust held, the free hand's sword fingers behind his head), `shoulder`
+  (the blade on the shoulder, the weight on one hip, the hand on the belt, two taps), `stretch` (a reach and a yawn, a
+  lean, a shake), `glance` (a look back over the left shoulder, the blade lifted as if ready), and three that call the
+  fairy (`anim.antic`): `perch` (on the blade's point, the blade held out at his right where the camera behind him sees
+  it), `palm` (on the open free hand), `shoo` (a flinch, three swats out at it with the open palm, a glare after it).
+  The sword wrist is kept within ~40 degrees of the forearm in all of them (the forearm leads, ADR-186's rule).
+- **The toss moves the sword joint itself** (`HeroAnimator._tossSword`, after the pose is solved, before
+  `_stowSword`): the fists stay on the arms. Cut in the air, the sword is RECALLED: drawn into its hilt where it is
+  through the put-away's fade (`anim.stow`, so the sword's flame answers) and grown back out of the hand over 0.1 s,
+  inside the quickest light's 0.09 s windup; snapping a 1 m flight back to the hand made a 1-2 m-a-frame pop.
+- **The fairy's ways** (`presence.js` `FAIRY_WAYS`, `?fairy=`): loops (a loop-the-loop, a figure-eight, a dart away and
+  back), perch (on his left shoulder or his crown when he stands still a while), explore (a few metres off over the
+  grass), burst (sparkles), startle (behind his back when he strikes or is hit). The calls and every way back to its
+  circle are GLIDES (eased legs, peak speed under 2.4 m/s): the first films sprang it there and back at 6-10 m/s, and
+  the owner: "the fairy speed is too fast going onto the point of the sword ... in and out of the palm too fast ...
+  it jumps away from gcd too fast". `?fairyHide=1` hides it behind his body (`Presence._seen`, a projected column: the
+  letters' soft depth test does not see his printed figure).
+- **[owner, 2026-11-30: the antics and the fairy, from three rounds of films at the game camera and a close camera]**
+  the defaults: `?antics=toss,shoulder,glance,perch` and `?fairy=loops,perch,explore,startle`. Turned down, behind the
+  switches: `kata` and `stretch` (not picked from the first films; no note), `burst` (shown on a zoomed on / off film:
+  "No sparkles"), and after a third round `palm`, `shoo` and `fairyHide` ("lets just not ship these 3 and ship the
+  rest"; the shoo had been redone once for "doesn't look like an obvious shoo", the palm moved out to his side so the
+  camera sees it, and the hiding built for "the fairy still shows when its behind the player"). No reason was given for
+  the last three; they are not a bad idea on file, only not the default today.
+
+**Consequences.** No geometry is added (the fairy's letters are the presence's batch; the toss moves an existing joint).
+`anim.antic`, `anim.fairyOn` / `anim.fairyAt` and `anim.toss` are new contracts (ARCHITECTURE.md, the idles). The suite
+`heroantics` (integ, INTEG_2) holds every antic's joints, blade gap, pops and cut entries, the toss's recall, the
+fairy's glide speeds, its own ways, the startle and the hiding. Open: the fairy behind him still draws over him by
+default.
 ## ADR-319 — The live site deploys from `live`, on the owner's button, not on every merge (2026-11-30)
 
 - **Context:** the owner is near the $20 Vercel plan with many PRs in flight. The branch gate

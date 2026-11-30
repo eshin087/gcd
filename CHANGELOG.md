@@ -10,6 +10,15 @@ One hundred and seventy-three pieces of work since 0.4.0:
   with the pommel, from 1.12 m). It still flashes white through every cut. The reach is unchanged. `?blade=0` is the
   dark steel before; `?blade=a|b|c` the three looks that were turned down (moon ice, frost, faceted; the Lab's `blade`
   row), `?bladeLen=` its added length in metres.
+- **gcd plays with his sword and his fairy while he waits** (2026-11-30, ADR-322; the owner's picks from films). *Added:*
+  standing at ease he now and then tosses his sword up, lets it cartwheel twice over his head and catches it (step or
+  strike while it is in the air and it vanishes in its green flame and is back in his hand); rests the blade on his
+  shoulder, weight on one hip, and taps it twice; glances back over his shoulder; and holds the blade out for the fairy
+  to land on its point and lifts it to look. The fairy now and then loops, draws a figure-eight or darts off and back,
+  lands on his shoulder or his head when he stands still, wanders off to look at the grass, and hides behind him when
+  he strikes or is hit; it glides when he calls it. `?antics=` and `?fairy=` (Lab: the `antics` and `fairy` rows) also
+  hold a kata, a stretch, the fairy on his palm, shooing it off, and sparkle bursts, turned down; `?fairyHide=1` hides
+  it behind his body.
 One hundred and sixty pieces of work since 0.4.0:
 - **The Nave of Glass: the False Saint in a cathedral that breaks** (2026-11-29, ADR-321). *Changed (the owner
   picked it from three filmed stages; `?fsStage=foundry` gives the Last Foundry back):* his fight is in a roofless cathedral whose windows are still whole:
