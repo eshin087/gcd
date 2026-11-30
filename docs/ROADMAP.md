@@ -1483,7 +1483,14 @@ options (the project rule); each pass is shown as zoomed sheets and film strips,
       swordsmen's kicks), 94 beats' move data mended (zones in, their reach given back as step-in); the wyrm's
       drawn-size spheres and aimed rakes behind `?reach=b`; the bar in `npm test` walks the level registry; draft PR,
       films sent
-  - [ ] The owner's pick from the films (`a` is the draft's default)
+  - [x] The owner's pick: merged with `a` as the default (2026-11-29, PR 235)
+  - [x] The suites play it as it ships (they ran with it off): the Long Walk's step-in restored (the fit had cut it
+        to 4 m), Ash Rain's trim eased for its lunge, two pace ceilings and the motion baseline re-pinned with why
+  - [ ] The rim: a hero standing past a boss's floor (Wen Yao's bound is 12.2 m, the False Saint's 13.8 m; the floors are narrower than where the hero can stand) is out of
+        reach of that boss's trimmed blows; measure every level's hero bound against its boss's, then widen the
+        boss's floor or let those blows keep their length at the rim
+  - [ ] Feet that slide under the longer step-in (Anselm's Rosary 0.8 - 1.0 m, the Long Walk 0.7 m; Shen Hui's
+        Mirror Feint): the foot planning under a step-in, with M1.106's skating feet
   - [ ] The open list (tests/integration/reachAudit.mjs `REACH_OPEN`): poses that never reach (Lu Wusheng's draws, the
         Lord's wide arcs, a few short uppercuts and knees), the motion pass's
   - [ ] The wyrm (`b` → the default): its AI bands past its drawn reach (empty-air's `airWatch` / `ai.js`; integ

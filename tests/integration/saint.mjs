@@ -1182,7 +1182,13 @@ async function scenarioMlLinks() {
     const names = new Set();
     G.watch = (n, e) => { if (n === 'combat:flash' && e?.source === 'dragon') names.add(e.attack); };
     run(G, 40, () => {
-      const g = G.game, dx = d.position.x - p.position.x, dz = d.position.z - p.position.z, dist = Math.hypot(dx, dz);
+      const g = G.game;
+      // (the pair is played in the open: a hero who walks back in each time he is thrown off drives them both to the
+      // foundry's rim, where he stands up to 3 m beyond his floor (bound 13.8 m) and no blow can meet him: with the
+      // reach (ADR-304) the trimmed zones cannot, where before the longer ones sometimes did. The rim is
+      // ADR-304's open item, not what this check is about: it asks whether he goes from move to move)
+      if (Math.hypot(d.position.x, d.position.z) > d.bound - 2.5) { d.position.set(0, 0, 0); p.position.set(0, 0, 3); }
+      const dx = d.position.x - p.position.x, dz = d.position.z - p.position.z, dist = Math.hypot(dx, dz);
       g.mouseGround.set(d.position.x, 0, d.position.z);
       G.input.axis = dist > 2.6 ? { x: dx / dist, y: -dz / dist } : { x: 0, y: 0 };
       if (Math.floor(g.time / 5) % 2) G.input.press(1); else G.input.up(1);

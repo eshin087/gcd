@@ -5617,8 +5617,8 @@ data and a subclass with a few hooks.
   Wen Yao's long-limb copies and Xin Yi's six tables included), `reachFixed(boss)`. The data: `combat/reachTuning.js`
   `REACH_FIX[boss][move][beatIndex]` = `{ close, knockback, dash: {...}, zone: {...}, flit: {...}, blink: {...} }`
   (numbers replace the beat's own, objects are merged over it; the index is the beat's place in the move's `beats`).
-  Headless: the suites run with it off (as `contact.js`) unless `GCD_REACH=a|b` or a scenario sets it (the audit and
-  its bars do). `d.strikeSeg(beat, a, e, limbSeg?)` → `'edge' | 'fist' | 'foot'`, the
+  Headless: the suites play it as it ships (`a`); `GCD_REACH=0|a|b` plays a whole run with another (the audit and
+  its bars set their own). `d.strikeSeg(beat, a, e, limbSeg?)` → `'edge' | 'fist' | 'foot'`, the
   striker of that beat as he is posed NOW, its root into `a` and its end into `e` (world, drawn; allocates nothing):
   the engine's is the kit's `_part` limb (a bare-handed boss: its end, the fist or foot, as the contact pass always
   read it; `limbSeg` the whole limb, for the audit), a swordsman's kick or knee (the beat's `part` a foot, the

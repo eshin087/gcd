@@ -9297,8 +9297,8 @@ camera is the owner's call among the glove switches.
   the zone) was followed per beat: no knockback needed changing; most gaps were a zone whose ideal stood the hero
   beyond the drawn limb, which no step-in fixes. Kept as authored though short: Xin Yi's Close Iron (closer, his gun
   arm bent off the shot line: woke `line`), the Saint's Thurible and Requiem (his phase 4 asked too few cues) and Wen
-  Yao's snap jab and knee (no step: trimmed, they whiffed from his AI's band: fox `timing`). The headless suites run
-  with the reach off (as ADR-259's contact pass), the audit and its bars switch it on; with it on, CI's first runs moved
+  Yao's snap jab and knee (no step: trimmed, they whiffed from his AI's band: fox `timing`). The headless suites ran
+  with the reach off at first (changed the same day: "The suites play it as it ships" below); with it on, CI's first runs moved
   two pace bands' longest gap (Shen Hui P3 3.77 - 3.90 s against 3.7, Tian Lei F2 4.73 against 3.8), the motion audit's
   slides (Shen Hui 16 → 18, Anselm 31 → 35) and two scripted exchanges (saint, duel): listed for the owner's pick;
   (3) the wyrm, `?reach=b` (`dragon/tuningReach.js`): bite, claw, charge and tail spheres the drawn part's size, its
@@ -9320,6 +9320,38 @@ camera is the owner's call among the glove switches.
     a fifth of its hits gone, its claws no closer. Lu Wusheng's draws with their dash stopped further out: worse.
     Zones trimmed where the bodies already touch: no gain, reverted. The forearm as a bare-handed boss's striker in
     the contact pass (it changed Xin Yi's gun lean: the fist, as before).
+- **The suites play it as it ships (the same day, after the merge).** #235 merged with the game on `a` and the
+  headless suites on `0`: a rules change that only its own ten bars tested, and the checks it moved were listed, not
+  settled. The lead's review named the gap and the owner said to close it. `reach.js` now starts every run, headless or
+  not, at `REACH_DEFAULT` (`GCD_REACH=0|a|b` still plays a whole run with another). What the suites then showed, each
+  settled by its cause:
+  - *A fault of the fit:* the False Saint's Long Walk. Its fitted `close: 4` REPLACED the walk's own 7.5 m step-in
+    (every other fitted step-in is the engine's default plus what the trim took; this one beat had its own), so from
+    7 m he stopped 3 m short and the straight met nothing. In the game since the merge. Now 7.69 m. A fitter that
+    writes `close` must take the larger of the beat's own and its fit.
+  - *A trim eased:* Shen Hui's Ash Rain #5 from r 1.7 / close 1.9 to 1.9 / 1.7: the thrust after it began too near
+    and its lunge folded the back knee to 130° (ADR-250's form asks 140°), and from 1.75 to 1.89 its front foot was
+    still in the air at the impact; now knee 163°, foot down, the cut 0.27 m short at worst (0.38 m before the reach).
+  - *Two pace ceilings re-pinned* (ten seeds, off and on; cues a minute unchanged): Shen Hui phase 3's longest gap
+    2.46 → 3.90 s in two seeds of ten, traced by switching single fixes off to the dash thrusts that now stop 1.46 m
+    from the hero and not 0.8 m (from there he picks two spells in a row); ceiling 3.7 → 4.4 s by that file's own
+    rule (half a second over the longest seen). Tian Lei form 2: worst seed 3.90 → 4.73 s, means 2.51 → 2.83 s; one
+    seed was already over the 3.8 s ceiling with the reach off; ceiling 5.0 s.
+  - *The motion baseline re-pinned:* planted feet slide more under the longer step-in (Shen Hui 16 → 18 takes,
+    Anselm 31 → 35; Rosary's feet 0.3 - 0.5 → 0.8 - 1.0 m). That is the reach's cost and it is not repaired here.
+  - *A blind spot the reach opens, found through Wen Yao's training situation `foeBlock`* (block his whole flurry
+    and he breaks: 3 of 5 blows met, no break; green alone, red in the whole suite). Traced blow by blow: 77
+    situations in a row had walked the pair to the terrace's rim, where the hero stood 1.8 m BEYOND Wen Yao's floor
+    (his `bound` 12.2 m; the hero's reaches further). He spent his whole step-in against his own bound, and a fist
+    trimmed to r 0.8 - 1.28 could not cross the rest; before the reach the 1.7 m zones did, from 1.7 - 2.2 m away,
+    which is the picture the owner asked to end. The catalogue check now plays each situation in the open (the pair
+    is put back at the middle when the boss stands within 4 m of his bound). OPEN, not repaired here: a hero on the
+    rim past a boss's floor is out of reach of that boss's trimmed blows. Each level's hero bound against its
+    boss's is the thing to measure next (the empty-air pass meets the same hero: its `edge` bot). After #240 merged the
+    same rim broke the False Saint's `links` check (hero up to 3 m beyond his 13.8 m floor); it too now plays at the middle.
+  - **Rejected:** putting the dash stops back to 0.8 m to keep Shen Hui's 3.7 s ceiling (the point runs through the
+    hero again); leaving the suites on `0` (the shipped rules untested); a nearer `flit` for Paper Rain's trimmed
+    blows (tried on a first, wrong reading of `foeBlock`: it changed nothing, the bound held him).
 
 ## ADR-309 — Costume 11's cloth as shaded surfaces: a material's own `shade`, an outfit's own part lines, folds broad enough to read (2026-11-29)
 
