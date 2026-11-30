@@ -4238,7 +4238,7 @@ export class Player {
       }
     }
     // the crystal blade's sparkles (bladeLook.js `sparkle`; only the looks that have them)
-    if (bladeLook()?.sparkle && this.state !== 'dead' && this.object3d.visible !== false && !hidden && armed && !stowed && this.state !== 'flurry') this._crystalSparkle(dt, gv);
+    if (bladeLook()?.sparkle && this.state !== 'dead' && this.object3d.visible !== false && !hidden && armed && !stowed && LOCO.has(this.state)) this._crystalSparkle(dt, gv);
     this.mystic?.update(dt); // (swordMystic.js; returns at once with ?mystic=0)
     this.presence?.update(dt); // (presence.js; returns at once when off)
   }
@@ -4446,6 +4446,8 @@ export class Player {
 
   /** The crystal blade's sparkle (bladeLook.js `sparkle` [every s, size m]): now and then a tiny white glint on the
    *  steel at a point along it, riding with the hilt. Its own random stream (a look must never move the seeded sims). */
+  // (only while he is on his feet and moving as a body: in a swing the point turns faster than the hilt travels, so a
+  // particle riding gv would float off the steel)
   _crystalSparkle(dt, gv) {
     const S = bladeLook()?.sparkle, s = this.rig?.sword;
     if (!S || !s || !(dt > 0)) return;
