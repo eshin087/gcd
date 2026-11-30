@@ -29,6 +29,28 @@ means stop what the chat started, check nothing unsaved would be lost, delete wh
 (`CLAUDE.md` → "Go easy on the owner's PC"). **Not checked:** the `--lan` link on the owner's phone itself; a
 push that asks with "[preview]" (it would cost a build: the skip side is checked on this PR's own pushes).
 
+## 2026-11-29 — Slashes that follow the sword, the slam's ring, costume 11's fit (ADR-300)
+- The owner played local builds (no Vercel previews from now on: near the $20 cap) and steered round by round:
+  spacing and length, never over him, thrusts beside the blade, the 5th hit one line, the heavy branches, the
+  charged slash from every side, Piercing Gale level, the slam's 'A's, boots, glove, head.
+- Found: a dash laid its travel into the cut (the cleave's line ran flat and began behind him); the sweep's
+  speed-weighted way flattened arcs (the slam from behind rode the top of the arc); the clearance's cut-and-extend
+  threw Whirling Tempest's middle cut 1.5 m off its circle; the camera's slide after a dash put a clear line over his
+  hood; the hood stood 0.32 m across on 0.52 m shoulders.
+- Measured per hit with a capture rig that logs the frame each line is drawn (old vs new, four facings).
+- Checked: integ instantslash, heropolish (light 1.56 m, heavy 1.77 m, 0 over him), combos, chain, looks, heroref,
+  herolook; the full `npm test`.
+- Then: Piercing Gale level (6 degrees, camLift 14); Whirling Tempest's cuts moved off him whole (the cut-and-extend
+  threw one off its circle); Whirling Tempest's back straightened (measured: the bend 18.5 -> 6 degrees; `spinLean`).
+- Then the owner replaced the light-light-heavy: Horizon Cleave, a level two-handed sweep (its line only the stretch
+  before him; the blade is level, a level blade pointing away reads upright from the high camera); the wisp a small
+  flitting fairy. Checked: hero, reach, herohand, heroweight, heroarms, heroref, herolook, looks, instantslash,
+  combos, heropolish, presence, training, thump, deflect.
+- Then, from the owner's concept guide, the hood and collar read (`?collar=0`); the build before it kept as the local
+  branch `player/slash-ready` (all 49 suites green there). Then the hair: the left lock clipped through the slimmer
+  hood (measured); the hood's own strands inside its opening instead (`?hoodHair=old`).
+- Open: the glove at the game camera (fist2 default; paddle, bright to compare).
+
 ## 2026-11-29 — Changes are shown on a local server; a Vercel preview is the exception (`docs/local-first-testing`)
 
 **Owner:** the Vercel plan is near its monthly limit "due to all the deployments": agents should spin a change up

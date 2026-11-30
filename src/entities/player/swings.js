@@ -377,20 +377,23 @@ export const SWINGS = {
   // Two-handed, slower to gather, and each holds its finish (`home` 0.385, like the slam and the
   // cleave): the commitment a heavy is, readable from the camera behind him. Each starts on the side
   // the light before it leaves the blade.
-  /** Piercing Gale (HEAVY[0]): both hands draw the grip back to the right ribs, the point already up;
-   *  the dash (combat.js `dash`) carries him in as the arms drive the point forward and up. */
+  /** Piercing Gale (HEAVY[0]): both hands draw the grip back to the right ribs, the point level; the dash (combat.js
+   *  `dash`) carries him in as the arms drive the point straight out at the foe. (The owner, 2026-11-29: "the heavy quick
+   *  charge thrust attack doesn't look like a thrust in the other angles ... its awkardly stabbing the sky at an angle":
+   *  it drove forward AND up, 30-36° at reach; now level as combo A's straight thrust, 6°, and facing the camera the
+   *  blade alone turns up `camLift` degrees, anim.js camLift. The old line: [-0.24 / 22°, -0.1 / 30°, 0.08 / 36°].) */
   heavyThrust: {
-    line: 'point',
+    line: 'point', camLift: 14,
     home: 0.385,
     rF: [-0.17, -0.52], fy: [0.1, -0.8], drag: 0.12,
     lF: [0.14, 0.6],
     keys: [
       { u: 0.6, by: -0.2, bz: -0.12, bx: -0.05, hip: -0.5, sy: -0.62, sx: 0.12 },
-      { u: 1.0, h: [-0.02, -0.24, -0.08], a: [4, 22], two: 1, lp: [0.7, -0.6, 0.3], by: -0.24, bz: -0.1, hip: -0.42, sy: -0.56, sx: 0.16, bx: -0.04, hs: 0 },
-      { u: 1.45, h: [0.08, -0.1, 0.28], a: [2, 30], two: 1, by: -0.26, bz: 0.06, hip: -0.06, sy: -0.08, sx: 0.3, bx: 0.0 },
-      { u: 1.9, h: [0.13, 0.08, 0.5], a: [0, 36], two: 1, by: -0.3, bz: 0.18, hip: 0.2, sy: 0.3, sx: 0.44, bx: 0.04 },
+      { u: 1.0, h: [-0.04, -0.2, -0.1], a: [4, 7], two: 1, lp: [0.7, -0.6, 0.3], by: -0.24, bz: -0.1, hip: -0.42, sy: -0.56, sx: 0.16, bx: -0.04, hs: 0 },
+      { u: 1.45, h: [0.07, -0.1, 0.28], a: [2, 6], two: 1, by: -0.26, bz: 0.06, hip: -0.06, sy: -0.08, sx: 0.3, bx: 0.0 },
+      { u: 1.9, h: [0.13, -0.03, 0.5], a: [0, 6], two: 1, by: -0.3, bz: 0.18, hip: 0.2, sy: 0.3, sx: 0.44, bx: 0.04 },
       { u: 2.1, by: -0.32, bz: 0.2, bx: 0.04, hip: 0.24, sy: 0.34, sx: 0.48 },
-      { u: 2.55, h: [0.13, 0.06, 0.46], a: [0, 34], two: 1, by: -0.28, bz: 0.14, hip: 0.2, sy: 0.28, sx: 0.42, bx: 0.03 },
+      { u: 2.55, h: [0.13, -0.05, 0.46], a: [0, 6], two: 1, by: -0.28, bz: 0.14, hip: 0.2, sy: 0.28, sx: 0.42, bx: 0.03 },
     ],
   },
   /** Rising Crescent (HEAVY[1], after the first light, which leaves the blade low on his left): both
@@ -416,12 +419,37 @@ export const SWINGS = {
   heavySpin: {
     line: 'flat',
     home: 0.385,
+    // (the owner, 2026-11-29: "something about the spin looks really unnatural ... make it not look like hes breaking his
+    // back": the chest folded 14 - 18° forward on the hips (sx 0.2 - 0.32) over a 0.22 - 0.3 m crouch while twisted up to
+    // 24° on them (sy -0.42) and leaning into the turn: hunched, wrung and tipped at once. The turn is driven from the hips
+    // now, the back near upright (sx 0.06 - 0.1), the twist a third smaller and the crouch shallower; was
+    // by -0.24 / -0.22 / -0.26 / -0.3 / -0.26, sy -0.3 / -0.16 / -0.22 / -0.42, sx 0.24 / 0.2 / 0.26 / 0.32 / 0.26)
     keys: [
-      { u: 0.5, by: -0.24, sx: 0.24 },
-      { u: 1.0, h: [-0.22, -0.08, 0.12], a: [-124, 8], two: 1, lp: [0.7, -0.6, 0.3], by: -0.22, hip: -0.2, sy: -0.3, sx: 0.2, bx: -0.04, hs: 0 },
-      { u: 1.5, h: [-0.18, -0.1, 0.26], a: [-96, 2], two: 1, by: -0.26, hip: -0.12, sy: -0.16, sx: 0.26 },
-      { u: 2.0, h: [-0.12, -0.14, 0.36], a: [-60, -6], two: 1, by: -0.3, bz: 0.06, hip: -0.14, sy: -0.22, sx: 0.32, bx: 0.05 },
-      { u: 2.45, h: [-0.2, -0.2, 0.2], a: [-112, -14], two: 1, by: -0.26, bz: 0.05, hip: -0.34, sy: -0.42, sx: 0.26 },
+      { u: 0.5, by: -0.17, sx: 0.08 },
+      { u: 1.0, h: [-0.22, -0.04, 0.14], a: [-124, 8], two: 1, lp: [0.7, -0.6, 0.3], by: -0.16, hip: -0.26, sy: -0.18, sx: 0.07, bx: -0.04, hs: 0 },
+      { u: 1.5, h: [-0.18, -0.06, 0.28], a: [-96, 2], two: 1, by: -0.18, hip: -0.16, sy: -0.1, sx: 0.08 },
+      { u: 2.0, h: [-0.12, -0.1, 0.38], a: [-60, -6], two: 1, by: -0.2, bz: 0.04, hip: -0.18, sy: -0.13, sx: 0.1, bx: 0.04 },
+      { u: 2.45, h: [-0.2, -0.16, 0.22], a: [-112, -14], two: 1, by: -0.18, bz: 0.03, hip: -0.4, sy: -0.26, sx: 0.08 },
+    ],
+  },
+  /** Horizon Cleave (HEAVY[2], after the backhand, which leaves the blade high on his right; the owner, 2026-11-29, of
+   *  Whirling Tempest's turn: "lets just replace this attack with some different slash attack"): both hands wind the
+   *  blade back level behind his right hip, the hips drive it across his front at chest height, the arms long at the
+   *  middle of it, a step in under it, and he finishes wrapped to his left with the blade level behind his left hip. The
+   *  back stays near upright (the turn is the hips'); the heavy branches' other cuts are diagonals, a thrust and a slam.
+   *  (Whirling Tempest's turn, heavySpin, stays for the deathblow's spinning finish.) */
+  heavySweep: {
+    line: 'flat',
+    home: 0.385,
+    keys: [
+      { u: 0.6, by: -0.16, bz: -0.05, bx: -0.04, hip: -0.5, sy: -0.32, sx: 0.06 },
+      { u: 1.0, h: [-0.3, -0.06, 0.04], a: [-138, 4], two: 1, lp: [0.7, -0.6, 0.3], by: -0.18, bz: -0.05, bx: -0.04, hip: -0.52, sy: -0.32, sx: 0.06, hs: 0 },
+      { u: 1.3, h: [-0.22, -0.05, 0.3], a: [-72, 2] },
+      { u: 1.55, h: [0.0, -0.04, 0.48], a: [0, 0], two: 1, by: -0.21, bz: 0.08, bx: 0.0, hip: 0.0, sy: 0.0, sx: 0.09 },
+      { u: 1.8, h: [0.2, -0.05, 0.36], a: [72, -2] },
+      { u: 2.0, h: [0.3, -0.07, 0.12], a: [132, -4], two: 1, by: -0.2, bz: 0.08, bx: 0.04, hip: 0.5, sy: 0.3, sx: 0.07 },
+      { u: 2.15, by: -0.19, bz: 0.08, bx: 0.05, hip: 0.54, sy: 0.32, sx: 0.06 },
+      { u: 2.55, h: [0.28, -0.08, 0.1], a: [136, -5], two: 1, by: -0.18, bz: 0.06, bx: 0.04, hip: 0.5, sy: 0.3, sx: 0.06 },
     ],
   },
   /** Mountain Splitter (HEAVY[3], after the third light): both hands carry the blade over the LEFT

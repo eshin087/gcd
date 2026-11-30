@@ -587,6 +587,8 @@ export function buildHero(U, loadout = DEFAULT_LOADOUT, { self = false } = {}) {
   // closed helm). The hair joints stay either way (the animator springs them)
   const worn = resolveLoadout(loadout);
   const headItem = worn.find(({ slot }) => slot === 'head')?.item;
+  // (a head item may draw the head at its own scale: `headScale`, costume 11's hood; BODY.headScale when absent)
+  if (Number.isFinite(headItem?.headScale)) head.scale.setScalar(headItem.headScale);
   const hairKeep = headItem?.hidesHair ? new Set() : Array.isArray(headItem?.hair) ? new Set(headItem.hair) : null;
   const hairOn = (name) => !hairKeep || hairKeep.has(name);
   // a deep hood can put the face in shadow (`shadowsFace`): the face takes the near-black of the
