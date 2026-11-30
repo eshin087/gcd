@@ -19,6 +19,15 @@ export const RELEASES = [
     entries: [
       {
         date: '2026-11-30',
+        title: "Shen Hui's and Varr Nihil's left hand on a wrist",
+        notes: [
+          'Their free hand now bends at the wrist instead of standing stiff off the forearm, and it no longer goes into their body.',
+          "Shen Hui's free arm no longer jumps through his side to his face as he slows from a run.",
+          'To try: freeWrist=a keeps the hand clear, freeWrist=b also cocks a raised hand toward you.',
+        ],
+      },
+      {
+        date: '2026-11-30',
         title: 'A planted guard and a roll that rises with the sword',
         notes: [
           'Raising the guard keeps his feet where they stand instead of swapping them.',

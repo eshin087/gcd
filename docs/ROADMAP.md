@@ -34,6 +34,13 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
 - [x] The foot planner's wanted feet per animator (a shared array stepped a planted foot at clip switches beside a duelist)
 - [x] The owner's picks: `guardFeet=a`, `rollRise=b` (the defaults)
 
+## M1.109 — The duelists' free wrist: Shen Hui's and Varr Nihil's left hand (2026-11-30, `claude/elastic-keller-1179e3`, ADR-311)
+- [x] The cause measured: the loose hand built on the forearm (no wrist), the walk's free arm lerped past the shoulder
+- [x] The hand on a wrist joint, the fingertips out of the ribs and hips, the walk's arm round the shoulder (`?freeWrist=a`)
+- [x] A raised hand cocked toward the foe (`?freeWrist=b`); before / after films of the Plum Thrust, the walk, the Lunge
+- [ ] The owner's pick (`0` draws until then; the switch moves from PENDING to PICKED)
+- [ ] Lu Wusheng's hand on the scabbard (5 - 7 cm into his hip) and Xin Yi's: measured, not named, left as they are
+
 ## M1.106 — Every boss's motion audited on the rig; five shared repairs (2026-11-29, `claude/enemies-boss-motion-audit-bd271f`, ADR-302)
 - [x] The audit for all nine duelists (`bossmotion` in every suite): joints' fold and wrong-way bends, the spine's
       and neck's twist, limbs and the blade through the body, one-frame pops and snaps, dead holds, locked limbs,
