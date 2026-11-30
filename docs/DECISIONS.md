@@ -9363,8 +9363,8 @@ than one of his letters at the game camera (0.115 m), so no fold could print the
   140° (13° a frame against the spine), and the stance after the roll eases the blade alone over 0.24 s
   (`swordFromEntry(..., LOCO_SETTLE, false)`, the shortest way in azimuth: round his right side) while the hand
   arrives with the 0.12 s cross-fade: the steel swings ~160° round a fist that has stopped.
-- **Decision:** `src/entities/player/settle.js`, two switches with today's as the default until the owner picks
-  (the Lab's `gFeet` and `rise` rows):
+- **Decision:** `src/entities/player/settle.js`, two switches (the Lab's `gFeet` and `rise` rows); the defaults are
+  the owner's picks from the films (2026-11-30): **`guardFeet=a`** and **`rollRise=b`**; `today` keeps each as before:
   - `?guardFeet=a`: the guard's feet are the stance he stands in (the hold's in a fight, the stand's at ease, blended by
     the fight weight), the hips keep that stance's turn and the chest the guard's (`spY` takes the difference), the
     crouch, the knees out and the lean make the brace. 0 steps; the feet move 0 cm standing. `b`: as `a`, and the rear
@@ -9381,4 +9381,9 @@ than one of his letters at the game camera (0.115 m), so no fold could print the
   `b` the get-up ≤ 7° a frame.
 - **Not changed:** the guard's upper body, its timing and the tap's parry; the roll's launch, ball, timing, feet and
   slide; the backstep; every other clip (the per-animator wanted feet only removes the false step).
-- **Open:** the owner's pick (`today` / `a` / `b` each). Then the default and this ADR.
+- **The owner's pick (2026-11-30, from the films `guard-a/b-vs-today`, `dodge-a-vs-b`):** "lets do guard a and dodge b".
+  `guardFeet=b` (the brace step) and `rollRise=a` (the point ahead) stay as switches.
+- **Tests:** heroref's guard asserts the braced stance's spread (≥ 0.6 m) only with `guardFeet=today`; with the stance
+  kept it reads the stand's 0.58 m and the hold's 0.56 m (≥ 0.5). integ `pressure` replays its seeded fights with both
+  switches at `today`, as it pins the flurry's figure: the new defaults step his feet less and scrape the grass
+  elsewhere, both draw Math.random, and seed 1337's phase 1 ran another way (a 5.99 s gap for 4.07, the same director).

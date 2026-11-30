@@ -1263,8 +1263,8 @@ export class Lab {
       b.title = `?guard=${m}: ${GUARD_NAMES[m]}`;
       return { m, el: b };
     });
-    // the guard's feet and the roll's get-up (player/settle.js, ADR-308; ?guardFeet= / ?rollRise=, today's the default
-    // until the owner picks)
+    // the guard's feet and the roll's get-up (player/settle.js, ADR-308; ?guardFeet= / ?rollRise=, the owner's picks
+    // a and b the defaults)
     const settleRow = (lbl, tip, ids, names, param, set) => {
       const r = el('div', 'lab-row', null, body);
       el('span', 'lab-lbl', lbl, r).title = tip;
@@ -1279,8 +1279,8 @@ export class Lab {
         return { m, el: b };
       });
     };
-    this.ui.guardFeetBtns = settleRow('gFeet', "the guard's feet: today's swap into the braced guard, a the feet stay where he stands, b they stay and the rear foot braces back (?guardFeet=)", GUARD_FEET_IDS, GUARD_FEET_NAMES, 'guardFeet', setGuardFeet);
-    this.ui.rollRiseBtns = settleRow('rise', "the roll's get-up: today's, a the point ahead (the blade keeps its line, rises with the hand), b the point out at his side (?rollRise=)", ROLL_RISE_IDS, ROLL_RISE_NAMES, 'rollRise', setRollRise);
+    this.ui.guardFeetBtns = settleRow('gFeet', "the guard's feet: a they stay where he stands (the default), b they stay and the rear foot braces back, today the swap into the braced guard before (?guardFeet=)", GUARD_FEET_IDS, GUARD_FEET_NAMES, 'guardFeet', setGuardFeet);
+    this.ui.rollRiseBtns = settleRow('rise', "the roll's get-up: b the point out at his side, rising with the hand (the default), a the point ahead, today the blade flipping back before (?rollRise=)", ROLL_RISE_IDS, ROLL_RISE_NAMES, 'rollRise', setRollRise);
     const idp = el('div', 'lab-row', null, body);
     el('span', 'lab-lbl', 'idle ▸', idp).title = 'play one now (stand still; at ease or in the fight stance: the stance row holds either; a rest or a moment of another idles mode says so)';
     const idpg = el('div', 'lab-grid', null, idp);

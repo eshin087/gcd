@@ -710,6 +710,13 @@ async function scenarioPressure() {
   const { STREAK_FX: SFXP } = await imp('src/combat/streak.js');
   const figureP = SFXP.figure;
   SFXP.figure = 'star';
+  // (and with the guard's feet and the roll's get-up as they were before ADR-308: the hero's foot steps and the
+  // blade's scrape on the grass draw Math.random, so `guardFeet=a` / `rollRise=b` ran seed 1337's phase 1 another way,
+  // a 5.99 s gap between cues for 4.07, with the same director)
+  const settleP = await imp('src/entities/player/settle.js');
+  const feetP = settleP.guardFeetMode(), riseP = settleP.rollRiseMode();
+  settleP.setGuardFeet('today');
+  settleP.setRollRise('today');
   const aiMod = await imp('src/entities/dragon/ai.js');
   const P = TUNING.pressure ?? null;
   const SECS = Number(process.env.GCD_PSECS ?? 120);
@@ -1006,6 +1013,8 @@ async function scenarioPressure() {
   // other seeds 55.1 and 54.0, the mean 52.0
   if (A.minRate) for (let ph = 1; ph <= 3; ph++) assert(mean(ph, 'perMin') >= perPhase(A.minRate, ph), `P${ph}: ${mean(ph, 'perMin').toFixed(1)} cues a minute over the seeds (${rows.filter((x) => x.ph === ph).map((x) => x.perMin.toFixed(1)).join(', ')}) >= ${perPhase(A.minRate, ph)}`);
   SFXP.figure = figureP;
+  settleP.setGuardFeet(feetP);
+  settleP.setRollRise(riseP);
   return lastG;
 }
 
@@ -13171,9 +13180,13 @@ async function scenarioHeroRef() {
     guardRow[fight ? 'hold' : 'stand'] = { side, rise, x: d.x, handUp: handY - chestY, sink, spread, hand, pop: rec.pop, popAt: rec.popAt, tip: rec.tip, core: n.core };
     out(`   the guard from the ${fight ? 'hold ' : 'stand'}: the blade ${rise.toFixed(0)}° up across to his left (x ${d.x.toFixed(2)}), ${side.toFixed(0)}° off upright seen from his side; the sword hand ${(guardRow[fight ? 'hold' : 'stand'].handUp * 100).toFixed(0)} cm over the chest joint; sunk ${(sink * 100).toFixed(0)} cm; feet ${spread.toFixed(2)} m apart; the free hand ≤ ${(hand * 100).toFixed(1)} cm in; entry pop ${(rec.pop * 100).toFixed(1)} cm (${rec.popAt}), the point ≤ ${(rec.tip * 100).toFixed(1)} cm/frame; the blade ${(-n.core * 100).toFixed(1)} cm off his body`);
   }
+  // (the feet: the braced guard's wide stance (≥ 0.6 m) with `?guardFeet=today`; since the owner's pick `a` (ADR-308) they
+  // stay in the stance he stands in, the stand's 0.58 m and the hold's 0.56 m)
+  const { guardFeetMode } = await imp('src/entities/player/settle.js');
+  const SPREAD = guardFeetMode() === 'today' ? 0.6 : 0.5;
   for (const [name, R] of Object.entries(guardRow)) {
     assert(R.x >= 0.7 && R.rise >= 20 && R.rise <= 45 && R.side <= 15, `the guard from the ${name}: the blade rises ${R.rise.toFixed(0)}° (20-45) across his face to his left (x ${R.x.toFixed(2)} ≥ 0.7) and seen from his side stands ${R.side.toFixed(0)}° off upright (≤ 15), as the footage's four views have it`);
-    assert(R.handUp >= 0.0 && R.sink >= 0.12 && R.spread >= 0.6 && R.hand <= 0.02 && R.core <= -0.05, `the guard from the ${name}: the hands up before the chin (${(R.handUp * 100).toFixed(0)} cm over the chest joint ≥ 0), sunk ${(R.sink * 100).toFixed(0)} cm (≥ 12), the feet ${R.spread.toFixed(2)} m apart (≥ 0.6), the free hand never through him on its way (${(R.hand * 100).toFixed(1)} cm), the blade out of him`);
+    assert(R.handUp >= 0.0 && R.sink >= 0.12 && R.spread >= SPREAD && R.hand <= 0.02 && R.core <= -0.05, `the guard from the ${name}: the hands up before the chin (${(R.handUp * 100).toFixed(0)} cm over the chest joint ≥ 0), sunk ${(R.sink * 100).toFixed(0)} cm (≥ 12), the feet ${R.spread.toFixed(2)} m apart (≥ ${SPREAD}), the free hand never through him on its way (${(R.hand * 100).toFixed(1)} cm), the blade out of him`);
     // (the block's cross-fade is 0.08 s, its timing untouched: the cross ward entered from the stance before at 58 cm)
     assert(R.pop <= 0.45, `into the guard from the ${name}: the worst jump ${(R.pop * 100).toFixed(1)} cm (${R.popAt}; ≤ 45: the 0.08 s cross-fade into the cross ward from the stance before reached 58)`);
   }

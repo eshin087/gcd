@@ -162,7 +162,9 @@ snaps. Check your reading against their eye early, with a film of what you think
   back-down (13° a frame against the spine, the point ~22 m/s), and after the roll the stance's settle
   (`swordFromEntry`, the blade alone over 0.24 s) swung it ~160° round his right side while the sword hand had been
   home since the 0.12 s cross-fade. A blade eased on its own clock round a still fist reads as "doesn't follow".
-  Options `?guardFeet=a|b`, `?rollRise=a|b` (settle.js); today's is the default until the owner picks.
+  **[owner, 2026-11-30: the guard's feet and the roll's get-up]** picked `?guardFeet=a` (the feet stay) and
+  `?rollRise=b` (the point out at his side) from the films; `today`, `guardFeet=b` and `rollRise=a` kept as switches
+  (settle.js), not turned down as ideas.
 - *The hero's sword arm.* A closed PR (166, 2026-11-26) reported that the swing clips key the grip, the
   blade and the elbow as three unrelated curves, so the wrist takes whatever angle is left over, which reads
   as a stiff arm. The attempt built on it (a joint-posed arm) was closed for how it looked; the finding was

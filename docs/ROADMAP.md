@@ -32,7 +32,7 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` planned
       at the end of the turn and swung ~160° round a still fist after it
 - [x] `?guardFeet=a|b` and `?rollRise=a|b` (settle.js; the Lab's `gFeet` / `rise` rows), filmed against main
 - [x] The foot planner's wanted feet per animator (a shared array stepped a planted foot at clip switches beside a duelist)
-- [ ] The owner's pick of each (today / a / b), then the default
+- [x] The owner's picks: `guardFeet=a`, `rollRise=b` (the defaults)
 
 ## M1.106 — Every boss's motion audited on the rig; five shared repairs (2026-11-29, `claude/enemies-boss-motion-audit-bd271f`, ADR-302)
 - [x] The audit for all nine duelists (`bossmotion` in every suite): joints' fold and wrong-way bends, the spine's

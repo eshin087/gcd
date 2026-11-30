@@ -19,10 +19,10 @@ export const RELEASES = [
     entries: [
       {
         date: '2026-11-30',
-        title: 'A planted guard and a roll that rises with the sword, to try',
+        title: 'A planted guard and a roll that rises with the sword',
         notes: [
-          'Two fixes to try in the Lab: raising the guard keeps his feet where they stand instead of swapping them.',
-          'At the end of the dodge roll the sword keeps its line, lands with its point ahead and rises into his guard with his hands.',
+          'Raising the guard keeps his feet where they stand instead of swapping them.',
+          'At the end of the dodge roll the sword keeps its line, held out at his side, and comes round into his guard with his hands.',
           'Fixed: a foot that hopped in place as he raised or lowered his guard beside a boss.',
         ],
       },
