@@ -2,6 +2,7 @@ import { TELL } from '../../../combat/rules.js';
 import { compileClip, completeBeat, GUARD } from './poses.js';
 import { TUNING } from './tuning.js';
 import { makeRealise } from '../duelist/realise.js';
+import { registerReach } from '../../../combat/reach.js';
 import { makeHeldKeys } from '../duelist/heldTells.js';
 import { lookOf } from '../duelist/lookSwitch.js';
 import { X as ASC, CLIPS as ASC_CLIPS } from '../ascendant/moves.js';
@@ -449,7 +450,9 @@ const SETS = [false, true].flatMap((cues) => [false, true].map((on) => {
   // the Round realised for each live count (its own windup per count; FoxBrain.startAct passes `opts.selves`)
   const rounds = {};
   for (let n = 1; n <= TUNING.clones.pool; n++) rounds[n] = realiser(L({ foxRing: { ...MOVES.foxRing, beats: roundBeats(n) } }));
-  return { base: realiser(L(M0)), rounds };
+  const T = L(M0);
+  if (T !== M0) registerReach('fox', T); // (the long limbs' own copy of the beats)
+  return { base: realiser(T), rounds };
 }));
 
 /** A move as it will play this time (duelist/realise.js). The Round is realised for its pack's n this
@@ -465,3 +468,7 @@ export function realise(name, phase = 1, rnd = Math.random, opts = null) {
 
 /** The guard pose (for tools). */
 export { GUARD };
+
+// THE REACH (combat/reach.js, ADR-304): the beats its move data mends (reachTuning.js), every table built above
+registerReach('fox', MOVES);
+registerReach('fox', CUE_MOVES);

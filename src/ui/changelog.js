@@ -19,6 +19,16 @@ export const RELEASES = [
     entries: [
       {
         date: '2026-11-29',
+        title: 'No boss blow lands short of you',
+        notes: [
+          "A boss's blow no longer hits you while the blade, fist, foot or jaws that strike are still short of you: what hits you is drawn on you.",
+          "The Starless Lord's off-hand blade and his staff's second blade, and the swordsmen's kicks, are now the ones you see landing.",
+          'Many bosses now stand where their blow can reach you, and step after you when a blow has thrown you back.',
+          "To try: reach=b also makes the Cinder Wyrm's jaws, claws and tail hit only where they are drawn, its claws raking at you.",
+        ],
+      },
+      {
+        date: '2026-11-29',
         title: "Slashes that follow the sword, a ring of letters on the slam, and gcd's fit",
         notes: [
           'Slash lines follow the sword and never cover gcd: light cuts sit out past the blade, thrusts streak beside it, and the 5th hit and the heavies after a light draw one clean line where the blade went.',

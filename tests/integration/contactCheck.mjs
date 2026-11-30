@@ -8,6 +8,9 @@
 //             effects at the meeting point
 //   reaction  the hero's body answers a hit (his HitReact on), and a boss's arm hit names the arm
 // Used by duel.mjs (scenario `contact`) and asc.mjs (scenario `contact`: fists and feet).
+// THE REACH (ADR-304): the audit and the asserted bar every boss suite runs (`reachbar`), in reachAudit.mjs
+export { reachAudit, reachBar, wyrmReachAudit, wyrmReachBar, reachTable, REACH_SUITES, REACH_OPEN, REACH_BAR, WYRM_BAR } from './reachAudit.mjs';
+
 /** H: the suite's harness { THREE, imp, build, duel, place, run, settle, home, DT, assert, out, RESULT, moves } */
 export async function contactCheck(H) {
   const { THREE, imp, build, duel, place, run, settle, home, DT, assert, out, RESULT, moves } = H;

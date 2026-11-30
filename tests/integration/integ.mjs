@@ -15780,6 +15780,34 @@ async function scenarioWyrmAnatomy() {
   return G;
 }
 
+// ================================================================== scenario: wyrmreachbar (ADR-304; tests/run.mjs runs it on its own)
+/** The wyrm's reach bar: no blow of its lands more than 0.25 m short of the hero (reachAudit.mjs wyrmReachBar). */
+async function scenarioWyrmReachBar() {
+  out('\n== scenario WYRMREACHBAR (no wyrm blow lands more than 0.25 m short of the hero, the median under 0.1 m; ADR-304) ==');
+  const { wyrmReachBar } = await import(pathToFileURL(`${ROOT}/tests/integration/contactCheck.mjs`).href);
+  const { ATTACKS } = await imp('src/entities/dragon/attacks.js');
+  const G = build();
+  fightSetup(G);
+  G.game.player.debug.noRiposte = true;
+  return wyrmReachBar({ THREE, imp, G, run, settle, place, DT, out, RESULT, ATTACKS, TUNING, SCALE, assert });
+}
+
+// ================================================================== scenario: wyrmreach (opt-in, ADR-304)
+/** The wyrm's melee blows on the frame they land: the gap between the drawn jaws / paw / tail / wing and the
+ *  hero (tests/integration/reachAudit.mjs wyrmReachAudit). GCD_REACH_OUT: the rows as JSON. */
+async function scenarioWyrmReach() {
+  out('\n== scenario WYRMREACH (the drawn striker against the hero on the frame a wyrm blow lands; ADR-304) ==');
+  const { wyrmReachAudit, reachTable } = await import(pathToFileURL(`${ROOT}/tests/integration/reachAudit.mjs`).href);
+  const { ATTACKS } = await imp('src/entities/dragon/attacks.js');
+  const G = build();
+  fightSetup(G);
+  G.game.player.debug.noRiposte = true;
+  const rows = await wyrmReachAudit({ THREE, imp, G, run, settle, place, DT, out, RESULT, ATTACKS, TUNING, SCALE, names: process.env.GCD_MOVES ? process.env.GCD_MOVES.split(',') : undefined, reach: process.env.GCD_REACH ?? null });
+  reachTable(rows, out);
+  if (process.env.GCD_REACH_OUT) fs.writeFileSync(process.env.GCD_REACH_OUT, JSON.stringify(rows));
+  return G;
+}
+
 // ================================================================== scenario: wyrmhead (opt-in, ADR-258: the head's angle in the fire moves)
 /** Every move that raises its head to fire (and the rest of its fire kit): per move, through the whole move,
  *  the snout's heading against the body: `up` its highest pitch above the horizon (deg), `back` the most it tips
@@ -16154,6 +16182,8 @@ const SCENARIOS = {
   wyrmneck: scenarioWyrmNeck,
   wyrmhead: scenarioWyrmHead,
   wyrmanatomy: scenarioWyrmAnatomy,
+  wyrmreach: scenarioWyrmReach,
+  wyrmreachbar: scenarioWyrmReachBar,
   wyrmaudit: scenarioWyrmAudit,
   wyrmheld: scenarioWyrmHeld,
   timestep: scenarioTimestep,
@@ -16262,7 +16292,7 @@ const SCENARIOS = {
   }
 }
 const runs = [];
-const OPT_IN = new Set(['probe', 'strategy', 'wyrmaudit', 'wyrmanatomy', 'wyrmhead', 'wyrmmotion', 'wyrmneck']); // run only when named
+const OPT_IN = new Set(['probe', 'strategy', 'wyrmaudit', 'wyrmanatomy', 'wyrmreach', 'wyrmreachbar', 'wyrmhead', 'wyrmmotion', 'wyrmneck']); // run only when named
 // GCD_SKIP: scenarios left out of `all` because the caller runs them beside this process
 const SKIP = new Set((process.env.GCD_SKIP || '').split(',').filter(Boolean));
 for (const name of SKIP) if (!SCENARIOS[name]) { out(`GCD_SKIP: unknown scenario '${name}'`); process.exit(2); }

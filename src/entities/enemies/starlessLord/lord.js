@@ -497,6 +497,37 @@ export class StarlessLord extends Duelist {
     super._animate(dt);
   }
 
+  /** THE REACH (combat/reach.js, ADR-304; duelist.strikeSeg): the blade that strikes beat `b`, as posed now: the
+   *  off-hand saber for a `left` cut (form 2), the nearer of the staff's two blades (form 3), else the engine's. */
+  strikeSeg(b, a, e, limbSeg = false) {
+    const D = b?.def, S = SABER, s = this.rig?.sword;
+    if (D && !(typeof D.part === 'string' && /foot|feet|knee|calf|shin/i.test(D.part)) && s) {
+      const off = this.blades?.off;
+      if (D.left && off && this.phase === 2) {
+        a.set(0, 0, S.guard).applyMatrix4(off.matrixWorld);
+        e.set(0, 0, S.tip).applyMatrix4(off.matrixWorld);
+        return 'edge';
+      }
+      const p = this.game.player?.position;
+      if (this.phase === 3 && p) {
+        // (the staff: the main blade or the one out of the pommel, whichever end is nearer him)
+        a.set(0, 0, S.guard).applyMatrix4(s.matrixWorld);
+        e.set(0, 0, S.tip).applyMatrix4(s.matrixWorld);
+        const T = (this._sgBack ??= [new THREE.Vector3(), new THREE.Vector3()]);
+        T[0].set(0, 0, -S.hiltB).applyMatrix4(s.matrixWorld);
+        T[1].set(0, 0, -S.tipB).applyMatrix4(s.matrixWorld);
+        const dm = Math.min(Math.hypot(e.x - p.x, e.z - p.z), Math.hypot((a.x + e.x) / 2 - p.x, (a.z + e.z) / 2 - p.z));
+        const db = Math.min(Math.hypot(T[1].x - p.x, T[1].z - p.z), Math.hypot((T[0].x + T[1].x) / 2 - p.x, (T[0].z + T[1].z) / 2 - p.z));
+        if (db < dm) {
+          a.copy(T[0]);
+          e.copy(T[1]);
+        }
+        return 'edge';
+      }
+    }
+    return super.strikeSeg(b, a, e, limbSeg);
+  }
+
   /** Drawn points for FX: every lit blade's ends and the casting hand (leaned, HERO_SCALE). */
   _drawnPoints() {
     const s = this.rig.sword, S = SABER, f = this.phase;

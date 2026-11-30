@@ -4,7 +4,17 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change).
 
 ## [Unreleased]
-One hundred and sixty-one pieces of work since 0.4.0:
+One hundred and sixty-two pieces of work since 0.4.0:
+- **No boss blow lands short of you** (2026-11-29, ADR-304). *Fixed (`?reach=a`, the default in this draft; `?reach=0`
+  as before; `?reach=b` also the Cinder Wyrm; the Lab's `reach` row):* a boss's blow no longer hits you while the
+  blade, fist, foot or jaws that strike are drawn short of you. The Starless Lord's off-hand and staff blades and the
+  swordsmen's kicks are now the ones drawn on you (the game read the main blade for every blow); 94 blows of eight
+  bosses reach where they land (their hit zone brought in to what the limb draws, the boss stepping in as far as
+  before, a dash that stops before you instead of inside the swing). Measured on every boss's every move: blows more
+  than 25 cm short fell from 2 - 19 % to 0 - 9 % of a duelist's blows (Lu Wusheng's draws 15 %, by design). With `b`, the wyrm's jaws, claws and tail hit
+  where they are drawn and its rakes are aimed at you (77 % of its blows short before, 34 % after; opt-in until it
+  stops picking attacks from too far). Still short, listed with why: Lu Wusheng's draws, a few wide arcs and short
+  limbs (their poses). A test in `npm test` fails any new blow that lands short.
 - **Slashes that follow the sword, a ring of letters on the slam, and gcd's fit** (2026-11-29, ADR-300; the owner played it on several local
   builds). *Changed:* every slash line keeps clear of gcd's body on the screen (moved off him, or cut to the part past
   him where the sword went), checked against his pose and where the camera settles after a dash; the light lines are

@@ -1,5 +1,6 @@
 import { TELL } from '../../../combat/rules.js';
 import { makeRealise } from '../duelist/realise.js';
+import { registerReach } from '../../../combat/reach.js';
 import { X as ASC } from '../ascendant/moves.js';
 import { compileClip, completeBeat, GUARD, FRAGS, CLIPS as POSE_CLIPS, REACT as POSE_REACT, OPEN as POSE_OPEN, TRANSITION_KEYS as TK } from './poses.js';
 import { TUNING, perPhase } from './tuning.js';
@@ -132,3 +133,6 @@ export const realise = makeRealise({ TUNING, MOVES, compileClip: (keys, dur) => 
 
 /** The guard pose (for tools). */
 export { GUARD };
+
+// THE REACH (combat/reach.js, ADR-304): the beats its move data mends (reachTuning.js), every table built above
+registerReach('veil', MOVES);
