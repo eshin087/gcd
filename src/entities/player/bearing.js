@@ -31,7 +31,15 @@ const q = (name) => {
     return null;
   }
 };
-const S = { bearing: q('bearing') !== '0', flick: q('flick') !== '0' };
+// (the owner, 2026-11-29, ticked "the return after a combo" in a review of the hero. Measured: the chain's last cut ends
+// with the blade low out to his right, the recovery brings it up to the guard, then the chiburi lifts it, snaps it back
+// down to that same spot (2 degrees from where the cut ended), holds, and brings it up to the guard again: two trips
+// down and two up in 2.2 s. `?flickFrom=finish`: the chiburi starts from the cut's own end, the blade held where the
+// cut put it (the cut IS the snap), the chin up, the free hand to the hilt, then one way home; 'guard' (the default)
+// as before.)
+const S = { bearing: q('bearing') !== '0', flick: q('flick') !== '0', finish: q('flickFrom') === 'finish' };
+/** The chiburi starts from the chain's last cut (`?flickFrom=finish`), not from the guard. */
+export const flickFromFinish = () => S.flick && S.finish;
 export const bearingOn = () => S.bearing;
 export const flickOn = () => S.flick;
 /** Lab / tests: switch either live. */

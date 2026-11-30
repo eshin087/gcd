@@ -8,6 +8,7 @@ import { buildHero, setHeroGlyphScale, installLean, tintHero, partsHero, LEAN, P
 import { HERO_LOOKS, DEFAULT_LOOK, LOOK_IDS, getLook } from './gear/looks.js';
 import { HeroAnimator, ROLL_SLIDE } from './anim.js';
 import { atkStepK, setLightChain } from './lightStep.js';
+import { flickFromFinish } from './bearing.js';
 import { LIGHT, HEAVY, heavyAfter, SPRINT_ATK, ROLL_ATK, THRUST, CLEAVE, ONE_BREATH, CHARGE, REACH, HIT_FEEL, feel, chargeStats, bandHit, SwordSweep } from './combat.js';
 import { PlayerFx, EDGE_GLINT } from './fx.js';
 import { SlashFx, slashMode } from './slashFx.js';
@@ -3217,7 +3218,9 @@ export class Player {
     }
     if (t >= W + A + R) {
       if (this.rmb.held) this._startBlock(0.14);
-      else this._toLoco(0.16);
+      // (the chain's last cut with its chiburi from the finish, `?flickFrom=finish`: the blade is still where the cut
+      // put it, so it goes home slower if the chiburi does not take over)
+      else this._toLoco(flickFromFinish() && d.combo === 5 && d.kind === 'light' ? 0.32 : 0.16);
     }
   }
 

@@ -8,7 +8,7 @@ import { refStand, refReady, refGuard, guardMode, REF_GUARD, REF_STAND, REF_READ
 import { guardFeetMode, guardFeet, rollRiseMode, ROLL_LINE, rollLineK, rollLineU, uprightToBody, bodyToUpright } from './settle.js';
 import { offHandLook } from './offHand.js';
 import { CLOTH, clothMode } from './clothCalm.js';
-import { BEARING, FLICK, bearingOn, flickOn } from './bearing.js';
+import { BEARING, FLICK, bearingOn, flickOn, flickFromFinish } from './bearing.js';
 import { feelLook, warpPhase } from './feel.js';
 import { parryMoveDef } from './parryMove.js';
 import { atkFeetKeep, atkLevelK, ATK_LEVEL_AT } from './lightStep.js';
@@ -1103,7 +1103,9 @@ function attackPose(p, A) {
   // then, so the follow-through runs into the way home without a stop (it was held to 0.5 of the
   // recovery, past the last key: the blade stood still for two frames and then snapped home in 0.12 s,
   // as fast as the cut)
-  const home = k.kind === 'clip' ? swingClip(k.clip)?.home ?? SW_HOME : 0.315;
+  // (the chain's last light cut, its chiburi from the finish, bearing.js `?flickFrom=finish`: no way home inside the
+  // recovery, the blade stays where the cut put it and the chiburi carries on from there)
+  const home = flickFromFinish() && d.combo === 5 && d.kind === 'light' ? 1.01 : k.kind === 'clip' ? swingClip(k.clip)?.home ?? SW_HOME : 0.315;
   if (rec > home) {
     // back toward the ready stance: the rear foot stays planted, the foot that stepped draws back
     // home in a recovery step (the foot planner settles the rest), and the sword hand comes round in
@@ -3835,7 +3837,7 @@ export class HeroAnimator {
     if (F.k >= 0) {
       const D = actList(F.pool)[F.k];
       F.t += dt;
-      const env = smoothstep(0, IDLE_LIFE.fadeIn, F.t) * (1 - smoothstep(D.dur - IDLE_LIFE.fadeOut, D.dur, F.t));
+      const env = smoothstep(0, D.fadeIn ?? IDLE_LIFE.fadeIn, F.t) * (1 - smoothstep(D.dur - IDLE_LIFE.fadeOut, D.dur, F.t));
       if (F.pool === 3 ? !steady : !calm || pool !== F.pool) F.cut = true;
       // (one that swings the blade lets go a little slower: cut in 0.16 s, a trick's blade swept 0.5 m a frame)
       F.w = F.cut ? Math.max(0, Math.min(env, F.w - dt / (D.blade ? IDLES.cancelBlade : IDLE_LIFE.cancel))) : env;
