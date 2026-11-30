@@ -48,6 +48,7 @@ import { PLACE_IDS, placeMode, setPlace, BEAT_IDS, beatMode, setBeat } from '../
 import { IDLES_IDS, IDLES_NAMES, idlesMode, setIdles, EASE_RESTS, FIGHT_RESTS, EASE_HABITS, EASE_TRICKS, EASE_REF_EXTRA, FIGHT_ACTS, syncStandArm } from '../entities/player/idles.js';
 import { GUARD_IDS, GUARD_NAMES, guardMode, setGuard, HOLD_IDS, HOLD_NAMES, holdMode, setHold } from '../entities/player/refStance.js';
 import { GUARD_FEET_IDS, GUARD_FEET_NAMES, guardFeetMode, setGuardFeet, ROLL_RISE_IDS, ROLL_RISE_NAMES, rollRiseMode, setRollRise } from '../entities/player/settle.js';
+import { PARRY_MOVE_IDS, PARRY_MOVE_NAMES, parryMove, setParryMove } from '../entities/player/parryMove.js';
 import { CLASH_IDS, clashMode, setClashMode } from '../combat/clashDance.js';
 import { RUN_ARM_IDS, RUN_ARM_NAMES, runArmMode, setRunArm } from '../entities/player/runArms.js';
 import { RUN_SWORD_IDS, RUN_SWORD_NAMES, runSwordMode, setRunSword } from '../entities/player/runSword.js';
@@ -840,6 +841,7 @@ export class Lab {
   _syncIdleBtns() {
     for (const { m, el: b } of this.ui.idleBtns ?? []) setClass(b, 'on', idlesMode() === m);
     for (const { m, el: b } of this.ui.guardBtns ?? []) setClass(b, 'on', guardMode() === m);
+    for (const { m, el: b } of this.ui.parryMoveBtns ?? []) setClass(b, 'on', parryMove() === m);
     for (const { m, el: b } of this.ui.holdBtns ?? []) setClass(b, 'on', holdMode() === m);
     for (const { m, el: b } of this.ui.guardFeetBtns ?? []) setClass(b, 'on', guardFeetMode() === m);
     for (const { m, el: b } of this.ui.rollRiseBtns ?? []) setClass(b, 'on', rollRiseMode() === m);
@@ -1282,6 +1284,19 @@ export class Lab {
     };
     this.ui.guardFeetBtns = settleRow('gFeet', "the guard's feet: a they stay where he stands (the default), b they stay and the rear foot braces back, today the swap into the braced guard before (?guardFeet=)", GUARD_FEET_IDS, GUARD_FEET_NAMES, 'guardFeet', setGuardFeet);
     this.ui.rollRiseBtns = settleRow('rise', "the roll's get-up: b the point out at his side, rising with the hand (the default), a the point ahead, today the blade flipping back before (?rollRise=)", ROLL_RISE_IDS, ROLL_RISE_NAMES, 'rollRise', setRollRise);
+    // the hero's parry motion (player/parryMove.js; ?parryMove=): the beat (b, the owner's pick, the default), the small knock (a) or the parry before (old)
+    const pmr = el('div', 'lab-row', null, body);
+    el('span', 'lab-lbl', 'parry', pmr).title = "the hero's parry motion: b (the default: met in front, a step in and a wide beat down and away), a (met in front, a small knock up and out to its side) or old (the parry before: met beside him, rocks back)";
+    const pmg = el('div', 'lab-grid', null, pmr);
+    pmg.style.flex = '1';
+    this.ui.parryMoveBtns = PARRY_MOVE_IDS.map((m) => {
+      const b = button(pmg, m, () => {
+        setParryMove(m);
+        this._syncIdleBtns();
+      });
+      b.title = `?parryMove=${m}: ${PARRY_MOVE_NAMES[m]}`;
+      return { m, el: b };
+    });
     const idp = el('div', 'lab-row', null, body);
     el('span', 'lab-lbl', 'idle ▸', idp).title = 'play one now (stand still; at ease or in the fight stance: the stance row holds either; a rest or a moment of another idles mode says so)';
     const idpg = el('div', 'lab-grid', null, idp);

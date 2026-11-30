@@ -19,6 +19,14 @@ export const RELEASES = [
     entries: [
       {
         date: '2026-11-30',
+        title: 'The parry knocks the blade away',
+        notes: [
+          'A parry now looks like one: gcd meets the blade in front of him, steps in and beats it down and away, instead of pulling back from it.',
+          'It plays exactly as before: the timing and the rewards are the same, only the motion changed.',
+        ],
+      },
+      {
+        date: '2026-11-30',
         title: "Shen Hui's and Varr Nihil's left hand on a wrist",
         notes: [
           'Their free hand now bends at the wrist instead of standing stiff off the forearm, and it no longer goes into their body.',

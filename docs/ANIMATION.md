@@ -212,6 +212,14 @@ snaps. Check your reading against their eye early, with a film of what you think
     forearm lies level across the front of the chest at shoulder height (the hand 0.42 m ahead of it), so from the
     game camera, above and in front of him, the hand is drawn over the chest. That may be the "clipping" seen there;
     it is the pose (`COIL.lH`), untouched by `?freeWrist`, and left for the owner.
+- *The hero's parry reads as backing away* (2026-11-30, ADR-307; the owner: "the motion should look like its
+  knocking the sword away not retreating"). The cause is where the blades are drawn meeting, not the pose's keys:
+  at the parry a duelist's blade already runs past the hero (his point up to 1.2 m behind the hero's chest), the
+  hero's steel was laid on its far half, so the grip was nudged back to it (45 cm back on the contact frame), and the
+  chest rocked back after. The jump itself is the freeze: the contact is posed on the frame the blow lands and the
+  hit-stop holds the game clock, so a game-time blend shows no contact; `HeroAnimator.arrive` blends on real time
+  instead. `?parryMove=a|b` meet on the front of his blade and knock it off. **[owner, 2026-11-30: the hero's parry
+  motion]** picked `b` (a step in, the blow beaten down and away), the default; `?parryMove=old` is the parry before.
 
 - **Successive breaking of joints.** Motion unrolls as a wave through the chain: hips → chest → upper arm →
   forearm → hand → blade. Juniors start and stop every part at once, which is the classic stiff look
