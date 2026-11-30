@@ -5,6 +5,23 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
+## 2026-11-30 — Deploy live: the site updates on the owner's button (`build/deploy-live-button`, ADR-319)
+
+The owner asked how to lower the Vercel bill with many parallel PRs. Billing (one-day windows) showed build
+CPU at 476 min ($1.67) on 11/28 and 112 min on 11/29 after PR 234's branch gate; every build bills a whole
+minute x 4 vCPU (Elastic already on its smallest size; the owner asked whether "Standard" would help: no).
+What remains is a production build per merge. Now: Vercel's production branch is `live`; the Deploy live
+workflow (manual only, the owner's pick over a nightly run) moves it to `main`; the gate builds `live`
+always and `main` never (unless `[preview]`). `tests/gatecheck.mjs` updated (10 cases, the workflow's shape).
+The owner also agreed to the shortest retention for preview / canceled / errored deployments (a dashboard
+setting; Vercel's API through MCP cannot change it).
+
+`live` was pushed at `main` (skipped by the old gate, no build). **Next (the owner, in Vercel):** Settings →
+Environments → Production → Branch Tracking: `live`; after this merges, press Deploy live once. **Not verified:** the workflow
+itself (it runs only from `main` once merged) and the first `live` build on Vercel.
+
+---
+
 ## 2026-11-29 — The grove falls to his draws; the dense grove; no one-shot (`world/grove-cuts`, ADR-316)
 
 **Round 5:** "need the air to ripple as it travels with some subtle ascii vibration effect of the shockwave traveling instead of it being completely invisible". `airFront` draws `AIR_BAND`: a

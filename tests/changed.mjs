@@ -40,7 +40,7 @@ export const RULES = [
   [file('CHANGELOG.md'), ['changelogcheck']],
   [/^(scripts\/serve|tests\/servecheck)\.mjs$/, ['servecheck']], // the dev server: this PC only, no private files
   [file('vercel.json'), ['gatecheck', 'pagecheck']], // what Vercel builds, and the headers it answers with
-  [/^(scripts\/vercel-ignore\.mjs|tests\/gatecheck\.mjs)$/, ['gatecheck']],
+  [/^(scripts\/vercel-ignore\.mjs|tests\/gatecheck\.mjs|\.github\/workflows\/deploy-live\.yml)$/, ['gatecheck']],
   // the release page: its policy, its notice, the site lock, the store build's stand-ins
   [/^(scripts\/(build|page|sitelock)\.mjs|tests\/pagecheck\.mjs|LICENSE|src\/dev\/labStub\.js)$/, ['pagecheck']],
   [/^(docs|\.claude|\.github|scripts)\//, []],
