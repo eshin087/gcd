@@ -4,7 +4,14 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change).
 
 ## [Unreleased]
-One hundred and sixty-seven pieces of work since 0.4.0:
+One hundred and sixty-eight pieces of work since 0.4.0:
+- **The parry knocks the blade away** (2026-11-30, ADR-307; the owner: "it should look like its knocking the sword
+  away not retreating", and their pick the same day: `b`). *Changed:* gcd meets the boss's blade out in front, on the
+  front of his blade (the parry before laid gcd's steel on its far half, already past him, and pulled his sword hand
+  45 cm back to it in one frame), reaches the contact over the freeze's first three frames instead of jumping there,
+  leans into it instead of rocking back, then steps in and beats the blow down and away, the free hand out, the hips
+  leading the hand. The parry's timing, length, pushback and rewards are unchanged. `?parryMove=old` is the parry
+  before, `?parryMove=a` the smaller knock up and out that was turned down (Lab: the `parry` row).
 - **A planted guard and a roll that rises with the sword** (2026-11-30, ADR-308; the owner's notes on the move clips,
   and their picks from the films). *Changed:* raising the guard no longer swaps his feet (each walked ~0.6 m in and out
   again); he crouches into it where he stands (`?guardFeet=a`, the default; `b` the rear foot braces back one short

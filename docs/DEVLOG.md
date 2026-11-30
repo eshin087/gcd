@@ -5,6 +5,42 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
+## 2026-11-30 — The parry knocks the blade away: `?parryMove=b`, the owner's pick, the default (`claude/hero-parry-knock`, ADR-307)
+
+**Owner** (rating 22 clips, 2026-11-30): "doesnt look like the player is parrying. the motion should look like its
+knocking the sword away not retreating." **Measured** (the move sheet, `scripts/moves/sheet.mjs --actor hero --move
+parry`): on the contact frame the sword hand jumps 60 cm, 45 of it BACK, the chest drops back 10 cm, the freeze holds
+it, then the hand comes forward again and the pushback slides him 14 cm back. **Cause:** at the parry the Ash
+Disciple's blade already runs past gcd (a probe of eight moves: his point up to 1.2 m behind gcd's chest), the
+hero's steel was laid on its far half (`_meetBlade`, 0.4 .. 1 of it), so the grip nudge pulled the hand back to
+it (`deflect.nz` at its −0.3 limit on every blow), and `deflectPose` rocked the chest back. The jump is the freeze:
+the contact is posed on the blow's frame and the hit-stop holds the game clock.
+**Changed (first behind the switch; "today's" below is the parry before, `?parryMove=old`):** `player/parryMove.js` (`PARRY_MOVES`, `?parryMove=`, the Lab's
+`parry` row); `_meetBlade` meets the FRONT of his blade (0.12 .. 0.6) for a parry (`deflect.knock`; a trade clash
+keeps today's); `HeroAnimator.arrive`: the contact reached over the freeze's first three REAL frames (the legs
+stay the clip's); `deflectKnock` in anim.js: lean in, then the knock once the freeze lets go, the hips leading the
+hand. `a`: a small knock up and out, home by 0.34 s. `b`: a heavier beat down and away with a step in and the free
+hand out, home by 0.3 s. No rule moved: windows, `parryDur`, the riposte cancel, the pushback, the boss's side.
+**Tried and dropped:** the knock thrown only sideways (from the sheet's high side camera a blade swung toward the
+camera reads as dropping); every part easing out at once (hips, chest, hand and point all peaked on one frame); a's
+return eased to 0.38 s (cut by the idle clip's blend: a hitch, 23 → 4 → 15 cm a frame). Stopped after three loops
+on the knock's speed (the animate-move skill): a's return (~25 cm a frame at the point) is faster than its knock (14).
+**Test:** `duel.mjs . parrymove` (a and b: 10 of 10 blows parried with the blades within 0.2 m, today 8; the largest
+sword-hand step round the contact 19 cm, today 75). **Films** (plum thrust, perfect parry, crane, each against main):
+the worst one-frame jump 60 → 15 - 18 cm; on the crane cut the hand at the contact sits 0.21 m ahead of the chest
+(today 0.08). On the plum thrust his hilt is beside gcd, so the contact stays beside him under every option.
+**Blind watcher** (three fresh agents, the plum-thrust sheets, no names): today's was tagged "pops at the join" at
+the contact (0.48 - 0.50 s); a's and b's were not (their one red bar, 0.92 s, is the parry → idle join that today's
+has too). a read as "a guard or parry reaction, not an attack", contact at 0.50 s (right). All three found the
+knock hard to see in this staging (the boss stands over gcd, the flash covers #7 - #9; a's knock "lasts about 3
+frames"), read the pelvis drifting back (the pushback slide), and two read the return to the upright guard after
+the parry (0.7 - 1.05 s, today's too: `locoGuard`) as a sweep of his own.
+**The owner's pick (2026-11-30, from the films and the two options described side by side): `b`, now the default**
+(`PARRY_MOVE_DEFAULT`); the old parry's switch value is `old`. A deflected bullet keeps the small snap (the knock was
+filmed on blows only). **Next:** the owner's play of it in the game; the pushback slide is the next thing if the knock still reads as backing off (gameplay).
+
+---
+
 ## 2026-11-30 — The guard keeps his feet; the roll's blade rises with the hand (`claude/hero-guard-feet-roll-rise`, ADR-308)
 
 **Owner (the 2026-11-30 clip ratings):** the guard: "its legs seem to move too much unncessary and looks unnatural"; the
