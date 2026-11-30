@@ -4,7 +4,15 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 versioning: [SemVer](https://semver.org/) (0.x = pre-alpha, anything may change).
 
 ## [Unreleased]
-One hundred and sixty-five pieces of work since 0.4.0:
+One hundred and sixty-six pieces of work since 0.4.0:
+- **A planted guard and a roll that rises with the sword** (2026-11-30, ADR-308; the owner's notes on the move clips,
+  and their picks from the films). *Changed:* raising the guard no longer swaps his feet (each walked ~0.6 m in and out
+  again); he crouches into it where he stands (`?guardFeet=a`, the default; `b` the rear foot braces back one short
+  step; `today` as before). At the end of the dodge roll the sword keeps its line instead of flipping behind him; he
+  lands with the point held out at his side and brings it round into his guard with his hands, the two together (it
+  swung ~160° round his still fist before) (`?rollRise=b`, the default; `a` the point ahead; `today` as before; the
+  Lab's `gFeet` and `rise` rows). *Fixed:* a foot that lifted and set down in place as he raised or let down the guard (or started a
+  drink or a charge) beside a duelist: the foot planner read the feet the boss's animator had wanted last.
 - **Shen Hui's and Varr Nihil's left hand on a wrist** (2026-11-30, ADR-311). *Added (`?freeWrist=a|b`, awaiting the
   owner's pick; `0`, as before, draws until then; the Lab's `freeWrist` row):* their free hand was built rigid on the
   forearm, a flat paddle standing off a raised arm, and in Shen Hui's walk it went 6.6 cm into his flank and then
