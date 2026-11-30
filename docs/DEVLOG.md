@@ -63,9 +63,10 @@ missiles' launch to the launcher raised their arc over the cut's 3.5 m ceiling: 
   up onto the chain, the tracer at the recoil at 42 m/s, the ladle drops, a gob from the ladle to the splash's mark).
   The review: `v04Motion` for the numbers, then a review sheet per move (scratch job: 12 tiles sampled on HIS act
   clock, since a hit-stop slows it against the ticks; plain shading; a side camera following the chest marker).
-  Fixed six (ADR-314's fourth pass: Benediction's third windup, Genuflect's late knee, the brake's snap, Choir's
-  plank, Kyrie's lean, Passing Bell's seated landing). **Lessons:** a foot keyed off the floor from a planted pose
-  arrives `FS_FEET.ease` (0.2 s) late: peel it in the windup; a side sheet can overstate a lean when an arm hangs
+  Fixed four (ADR-314's fourth pass: Benediction's third windup, Choir's plank, Kyrie's lean, Passing Bell's seated
+  landing); two more (Genuflect's late knee, the booster brake's snap) were taken back in the full run: they made takes
+  the motion bars count. **Lessons:** a foot keyed off the floor from a planted pose arrives `FS_FEET.ease` (0.2 s)
+  late, but peeling the heel in the hold trips the planted-foot bars: key it earlier instead; a side sheet can overstate a lean when an arm hangs
   behind the body (Choir's torso measured 7° back on the bones and looked like more), so measure before re-posing.
   His rig is drawn sheared away from the game camera (the engine's lean, `installLean`: a marker's world point sits
   ~0.45 m further north per metre of height), so measure a pose across his line to the hero or in the body's frame.

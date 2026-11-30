@@ -9608,15 +9608,20 @@ than one of his letters at the game camera (0.115 m), so no fold could print the
   the LADLE down onto the splash's mark (drawn only: the pool is the hazard, cued as before). Dies Irae's aim on the
   ram swings up the same way. Then every move was filmed (12 tiles on his own clock, plain shading, a side camera)
   and measured (`saint.mjs v04Motion`), 30 of 32 (Offertory and Prostration need a piece in reach: not filmed), and
-  six were changed: Benediction's third windup (the held turn read as a man with his hands on his hips: the left
-  palm now chambered at the ribs with its elbow straight back, the right hand out low, measuring him); Genuflect's
-  knee (it arrived 0.2 s after its hit: his feet ease off the floor over `FS_FEET.ease`, so the rear heel now peels in
-  the hold and the knee is there at the impact); the booster strings' brake (keyed 4 frames after the punch's follow,
-  a hand crossing 0.48 m in a frame: 0.28 -> 0.42 of the recovery); Choir's brace (a backward plank: sunk on bent
+  four were changed: Benediction's third windup (the held turn read as a man with his hands on his hips: the left
+  palm now chambered at the ribs with its elbow straight back, the right hand out low, measuring him); Choir's brace (a backward plank: sunk on bent
   knees, the launcher's shoulder to the hero, the head on him); Kyrie's lean (0.3 -> 0.22 rad: he looked about to go
   over); Passing Bell's landing (a square squat that read as sitting: three points, the torso over the front knee, an
-  arm swept back). Poses and recovery keys only: no windup, impact, tell, damage, reach or cue changed. The largest
-  one-frame hand jumps left are strikes (Requiem's slam 0.62 m, Interdict's 0.46, Thurible's punch 0.45).
+  arm swept back). Poses only: no windup, impact, tell, damage, reach or cue changed. The largest one-frame hand
+  jumps left are strikes (Requiem's slam 0.62 m, Interdict's 0.46, Thurible's punch 0.45). **Two more were tried and
+  taken back, the hard bars said no** (`bossMotionAll` against `bossmotion-baseline.json`): Genuflect's knee arrives
+  0.2 s after its hit (his feet ease off the floor over `FS_FEET.ease`): a rear heel peeled in the hold (0.03 - 0.16 m)
+  made takes the bars count (a popOut in phases 1 and 2, a planted-foot slide in phases 1 and 3) and was dropped, so the
+  late knee stays an open finding (the way in: key the foot earlier from the hold's start, not a peel at its end); the
+  booster strings' brake keyed 4 frames after a punch's follow (a hand crossing 0.48 m in a frame): 0.28 -> 0.42 of the
+  recovery made Votive Fist pop and Thurible slide, taken back. **Phase 3's pace ratio** 0.97 -> 0.95 (tuning.js
+  `meter.rampMean`): his missiles, shells and bolts leave the drawn weapons, so the seeded fights part (P3 53.8 against
+  P2 55.7 cues a minute, x0.966); the tuning comment already says the floors are loose for that reason.
 - **Alternatives turned down:** a reflection by world height (horizon bands): from the high game camera every
   vertical surface reflects the floor, one flat tone; brighter metal: the letter ramp saturates; a damage-only reveal
   with no location: a cut would no longer show where it landed; forms on the arm joint for the cannon: it would swing
@@ -9659,7 +9664,7 @@ than one of his letters at the game camera (0.115 m), so no fold could print the
   frame. The three changes in the middle of the floor leave 2 of 4 chandeliers, 3 of 5 urns, 16 of 36 pews and 10 of 14
   windows: the change blasts (a ring round him, plates thrown) are collateral the stage is for, so Crucible can run out
   of chandeliers late in a fight (owner's call). **It is the default** (the owner, after playing it: yes): `?fsStage=foundry` gives the Last Foundry back, `saints` and
-  `script` the block-outs. The saint suite pins itself to the foundry (`?fsStage=foundry` through `globalThis.location`;
+  `script` the block-outs. The saint suite pins itself to the foundry (`globalThis.__fsStage`, not a `location`: the reach switch reads that;
   `GCD_FSSTAGE=nave` runs it on the nave) and a `saint nave` task runs the `nave` scenario and the five terrain moves on
   the nave; the world test's foundry kinds are the nave's. **Cost:** the foundry's budget row rose on purpose, tris 109,518
   -> 174,016 (the build cuts every piece to 0.8 m bricks: the walls, pillars, pews and glass are most of it; pillars and

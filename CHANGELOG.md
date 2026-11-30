@@ -54,8 +54,7 @@ One hundred and sixty pieces of work since 0.4.0:
   look at Crucible and a review of every move on film: Crucible is ONE shot (the aiming laser swings up onto the
   ladle's chain, the tracer leaves the gun at the recoil, the ladle drops and a gob of steel arcs from it to the
   splash's mark; the stray fast bolt is gone); Benediction's third windup no longer reads as hands on hips;
-  Genuflect's knee arrives with its hit, not 0.2 s after; the booster strings fall into their brake instead of
-  snapping to it; Choir is a bent-knee brace, not a backward plank; Passing Bell lands on three points. The switches: `?fsMetal=0`, `?fsReveal=0`,
+  Choir is a bent-knee brace, not a backward plank; Kyrie leans less; Passing Bell lands on three points. The switches: `?fsMetal=0`, `?fsReveal=0`,
   `?fsForms=0` give each back as it shipped. Not done: the
   shield and blade studies (optional in the pack).
 One hundred and sixty-six pieces of work since 0.4.0:

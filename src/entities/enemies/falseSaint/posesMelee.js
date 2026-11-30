@@ -102,13 +102,10 @@ const mlSweep = {
   yaw: -0.72, bY: -0.46, pitch: 0.14, hdX: 0.1, rH: [0.06, -0.22, 0.22], lH: [0.06, -0.2, 0.3],
   rF: [-0.28, ANK, -0.2], lF: [-0.06, ANK + 0.06, 0.64], lFy: -0.4, rK: [-0.7, 0, 0.7], lK: [0.3, 0.3, 0.9], flat: 0.85,
 };
-/** Both open hands reaching for the head (the blue hold): the knee is coming. (The review of 2026-11-29: his
- *  feet ease off the floor over 0.2 s (saint.js FS_FEET), so a knee driven from a PLANTED foot arrived 0.2 s
- *  after its hit had landed: the rear heel now peels off the floor in the hold, the weight on the front leg, and
- *  the knee is there at the impact.) */
+/** Both open hands reaching for the head (the blue hold): the knee is coming. */
 const mlKneeCoil = {
-  yaw: -0.2, bY: -0.18, bZ: 0.06, pitch: 0.04, rH: [0.12, 0.1, 0.42], rP: [-0.7, -0.2, -0.3], lH: [-0.12, 0.1, 0.44], lP: [0.7, -0.2, -0.3], sw: [0.3, 0.6],
-  rF: [-0.2, 0.16, -0.26], lF: [0.2, ANK, 0.22], rK: [-0.4, 0, 0.9],
+  yaw: -0.2, bY: -0.18, bZ: 0.04, pitch: 0.04, rH: [0.12, 0.1, 0.42], rP: [-0.7, -0.2, -0.3], lH: [-0.12, 0.1, 0.44], lP: [0.7, -0.2, -0.3], sw: [0.3, 0.6],
+  rF: [-0.22, ANK, -0.3], lF: [0.2, ANK, 0.22], rK: [-0.4, 0, 0.9],
 };
 const mlKnee = {
   yaw: -0.08, bY: -0.05, bZ: 0.12, pitch: -0.04, rH: [0.12, -0.08, 0.42], lH: [-0.12, -0.08, 0.44], sw: [0.3, 0.2],

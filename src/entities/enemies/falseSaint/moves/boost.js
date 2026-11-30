@@ -55,9 +55,7 @@ export function moves(X) {
   const back = (frag) => [[0.6, W(frag)], [1.0, STAND]]; // a move's recovery: back into the guard
   // the end of a booster move that crossed the floor: the deep planted stop (the v04 pack, A12 / B4), then the guard
   const BRAKE = W(FR.boBrake);
-  // (the review of 2026-11-29: the brake was keyed at 0.28 of a short recovery, about 4 frames after a punch's
-  // follow: a hand crossed 0.48 m in one frame (Thurible, measured). At 0.42 the fall into the brake is seen)
-  const braked = [[0.42, BRAKE], [0.7, BRAKE], [1.0, STAND]];
+  const braked = [[0.28, BRAKE], [0.62, BRAKE], [1.0, STAND]];
 
   // ---------------------------------------------------------------- the booster punch
   const V = TB.votive;

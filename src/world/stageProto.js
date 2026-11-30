@@ -151,9 +151,9 @@ export const STAGE_PROTOS = Object.freeze(['nave', ...Object.keys(STAGES)]);
 /** The False Saint's stage (`?fsStage=`): the Nave of Glass by default (the owner's pick, 2026-11-29, ADR-315);
  *  `foundry` (or `0`) gives the Last Foundry as it was, `saints` / `script` the block-outs. '' is the foundry. */
 export function stageProtoOf() {
-  let v = 'nave';
+  let v = globalThis.__fsStage ?? 'nave'; // (a test pins one: tests/integration/saint.mjs)
   try {
-    v = new URLSearchParams(globalThis.location?.search ?? '').get('fsStage') ?? 'nave';
+    v = new URLSearchParams(globalThis.location?.search ?? '').get('fsStage') ?? v;
   } catch { /* headless */ }
   return STAGE_PROTOS.includes(v) ? v : '';
 }

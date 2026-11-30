@@ -19,7 +19,7 @@ const SCEN = process.argv[3] || 'all';
 // otherwise; `nave` runs every scenario on the Nave of Glass, the game's default stage since ADR-315, where the
 // foundry's own layout checks fail by design. The `nave` scenario and the terrain moves on it run in their own task.)
 let STAGE = process.env.GCD_FSSTAGE ?? '';
-globalThis.location = { search: `?fsStage=${STAGE || 'foundry'}` };
+globalThis.__fsStage = STAGE || 'foundry'; // (not a `location`: other switches read it, and headless they differ from a page's)
 const imp = (p) => import(pathToFileURL(`${ROOT}/${p}`).href);
 const THREE = await import(pathToFileURL(`${ROOT}/node_modules/three/build/three.module.js`).href);
 const { CONFIG } = await imp('src/core/config.js');
