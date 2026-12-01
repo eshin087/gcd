@@ -389,6 +389,12 @@ export const SCAR = Object.freeze({
    */
   mark: Object.freeze({
     min: 0.12, // a blow lighter than this leaves nothing
+    // a set's `markStyle` (scars.js header; ADR-saint-cathedral). 'char' / 'glow': the soot's darkness at the middle
+    // (`k`, x `base` + power x `per`, at most 1), a round's share of its letters' radius (`round`), a beam's and a
+    // line's half-width (m), the stone's heat at a struck middle ('glow': it cools by the scorch map's own decay).
+    // 'fade': s a mark stays before it goes (over SCAR.fade)
+    soot: Object.freeze({ k: 0.72, base: 0.45, per: 0.45, round: 0.85, beam: 0.42, line: 0.24, heat: 0.95 }),
+    fadeAfter: 4,
     y: 0.07,
     soft: 0.08, // m: the batch's soft depth (a floor mark is not faded into the floor; the footprints' 0.08)
     alpha: 0.85,

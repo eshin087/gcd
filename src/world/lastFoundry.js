@@ -19,6 +19,7 @@ import {
 import { stageProtoOf, buildStageProto, STAGE_PROTOS } from './stageProto.js';
 import { dressNave, naveFloorTone, NAVE_LIGHT } from './naveSet.js';
 import { NV_GLASS } from './naveProps.js';
+import { dressCathedral, CATHEDRAL_LIGHT } from './cathedralSet.js';
 
 // THE LAST FOUNDRY (`?level=foundry`; ADR-285): a steel mill at the end of a war with the machines, at
 // night, still running with no one left to feed it. The game camera looks down at 58 degrees from the
@@ -187,7 +188,10 @@ function buildFoundry(U, colliders, PROTO = '') {
   const vents = [];
   // (`?fsStage=`: 'nave' the Nave of Glass, the default (world/naveSet.js, ADR-321); 'saints' / 'script' block-outs on
   // the casting floor (world/stageProto.js); '' = the Last Foundry as it was, `?fsStage=foundry`)
-  const NAVE = PROTO === 'nave';
+  // (`?fsStage=cathedral`: the nave roofed and grand, its glass in the sun, world/cathedralSet.js (ADR-saint-cathedral);
+  // it runs as the nave does (its floor, candles, glass), plus the windows' light)
+  const CATH = PROTO === 'cathedral';
+  const NAVE = PROTO === 'nave' || CATH;
 
   const addSlab = (sl, x, z, col, kind, walk = true) => {
     slabGeos.push(sl.geo);
@@ -232,7 +236,10 @@ function buildFoundry(U, colliders, PROTO = '') {
   // ---- the dressing: the foundry as it ships, or the Nave of Glass on its systems (world/naveSet.js, ADR-321)
   const ladles = [], beacons = [], press = [], tanks = [];
   let furnace = FOUNDRY.furnace, nave = null;
-  if (NAVE) {
+  if (CATH) {
+    nave = dressCathedral({ piece, breakables, colliders, ladles, tanks, beacons, press, vents, stoneGeos, sceneryGeos, pr, br, sr, T, FOUNDRY });
+    furnace = nave.furnace;
+  } else if (NAVE) {
     nave = dressNave({ piece, breakables, colliders, ladles, tanks, beacons, press, vents, stoneGeos, sceneryGeos, pr, br, sr, T, FOUNDRY });
     furnace = nave.furnace;
   } else {
@@ -416,7 +423,7 @@ function buildFoundry(U, colliders, PROTO = '') {
   addSlabRims(group, slabMat);
 
   const foundry = createHazards(ladles, tanks);
-  const LT = NAVE ? NAVE_LIGHT : LIGHT_FOUNDRY;
+  const LT = CATH ? CATHEDRAL_LIGHT : NAVE ? NAVE_LIGHT : LIGHT_FOUNDRY;
   const ambience = makeAmbience(foundry, { ladles, beacons, press, vents, furnace, posts: NAVE ? [] : ladles.map((L) => L.post), light: LT, nave });
   return {
     group, treeSpots: [], bare, slabs, nest: { x: FOUNDRY.wait.x, z: FOUNDRY.wait.z }, bonfire: { x: BF.x, z: BF.z },
@@ -432,6 +439,8 @@ function buildFoundry(U, colliders, PROTO = '') {
     scarInk: [0.3, 0.16, 0.08],
     grass: { ash: 0.85, height: 0.3, density: (x, z) => (Math.abs(x) < HALF + 1.5 && Math.abs(z) < HALF + 1.5 ? 0 : Math.hypot(x, z) > 27 ? 0.05 : 0.025) },
     floorCarry: mul(PLATE, 1.4),
+    // (how the floor keeps his blows: world/scars.js reads it; the cathedral's `?fsMarks=`, undefined: as everywhere)
+    markStyle: nave?.markStyle,
     sky: { ...LT[0], moonDir: LT[0].dir, moonColor: LT[0].moon },
     ambience,
     FOUNDRY, FOUNDRY_TUNING,
@@ -919,6 +928,14 @@ function makeAmbience(F, { ladles, beacons, press, vents, furnace, posts, light:
         st.lights.push({ k: 'furnace', l: L.add({ x: furnace.x, y: 2.6, z: furnace.z + furnace.r + 0.8, color: nave ? [1, 0.7, 0.4] : [1, 0.45, 0.15], intensity: 1.6, radius: 15, flicker: 0.25, low: true }) });
         for (const x of [-7, 7]) st.lights.push({ k: 'pour', l: L.add({ x, y: 0.9, z: -19, color: nave ? [1, 0.66, 0.32] : [1, 0.5, 0.18], intensity: 1.1, radius: 9, flicker: nave ? 0.3 : 0.15, low: true }) });
         for (const w of nave?.lights ?? []) st.lights.push({ k: 'glass', l: L.add({ ...w, flicker: 0, low: true }) });
+      }
+      // (the cathedral: its windows' light into the shared uniforms)
+      try {
+        nave?.setup?.(g);
+      } catch (err) {
+        console.error('[foundry] the stage', err);
+      }
+      if (L?.add) {
         st.lights.push({ k: 'alarm', l: L.add({ x: 0, y: 6, z: 0, color: [1, 0.12, 0.06], intensity: 0, radius: 13, flicker: 0, low: true }) });
       }
       buildSteam(g);
@@ -992,6 +1009,13 @@ function makeAmbience(F, { ladles, beacons, press, vents, furnace, posts, light:
       this._heat(dt, g, alarmA);
       this._steam(dt, g);
       if (nave) glass(g);
+      if (nave?.update) {
+        try {
+          nave.update(dt, g, F, st.w, standing);
+        } catch (err) {
+          console.error('[foundry] the stage', err);
+        }
+      }
     },
     /** The heat in the fire field: the pour, the pools, the ladles, the furnace, the billet, the lamps. */
     _heat(dt, g, alarmA) {

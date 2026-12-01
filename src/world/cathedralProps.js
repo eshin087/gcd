@@ -1,0 +1,82 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { prep, carve, mul } from './forest.js';
+import { facetCol } from './landmarks.js';
+import { bx, rod, place } from './foundryProps.js';
+import { NV_COL } from './naveProps.js';
+import { leadedAt } from './glassArt.js';
+
+// THE CATHEDRAL's own builders (world/cathedralSet.js places them, with the Nave of Glass's; `?fsStage=cathedral`,
+// ADR-saint-cathedral): a great window of stained glass (its panes drawn from glassArt.js, the same figure the sun
+// throws on the floor) and the vault's ribs over the aisles. Prop art (the house style), non-indexed triangles, placed
+// in WORLD space last. No Math.random.
+
+const C = NV_COL;
+const edgeBand = (px, py, pz, nx, ny) => (ny > 0.5 && ny < 0.95 ? 1 : 0);
+function ink(parts, H = 3, ao0 = 0.55) {
+  for (const [g, col, k = 1] of parts) carve(g, { col: typeof col === 'function' ? col : facetCol(col, k), ao: (px, py) => ao0 + (1 - ao0) * Math.min(1, Math.max(0, py) / H), edge: edgeBand });
+  return parts.map((p) => p[0]);
+}
+
+/**
+ * A great window's glass in a wall's opening (local x across, its faces toward +z and -z): panes `pane` m, each the
+ * colour of the figure at its middle (glassArt `leadedAt`: a lead's dark where regions meet), lit (the glass glows:
+ * prop art's brightness), the gaps between them the leads; the stone mullion and transoms. `frame`: what is
+ * left once it breaks (the mullion, the transoms, a few shards). Returns { geos, frame }.
+ */
+export function buildGlassWindow(rng, x, z, yaw, { w, hs, y0 }, fig, { pane = 0.3, glow = 2.3 } = {}) {
+  const a = w / 2, H = hs + a * Math.sqrt(3);
+  const cols = Math.max(4, Math.round(w / pane)), cw = w / cols, rows = Math.ceil(H / pane), ch = H / rows;
+  const g0 = 0.025;
+  const quads = [];
+  const c = [0, 0, 0];
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      const px = -a + (i + 0.5) * cw, py = (j + 0.5) * ch;
+      // (local x runs to the right of one looking at it from inside, on either wall: glassLight.js samples alike)
+      if (leadedAt(px, py, w, hs, fig, c) < 0) continue;
+      const q = prep(new THREE.PlaneGeometry(cw - g0, ch - g0));
+      q.translate(px, y0 + py, 0.01);
+      quads.push(q);
+    }
+  }
+  const art = (px, py) => {
+    // (the pane's middle: its corners are inset from the leads, so the cell they fall in is its own)
+    const i = Math.floor((px + a) / cw), j = Math.floor((py - y0) / ch);
+    const id = leadedAt(-a + (i + 0.5) * cw, (j + 0.5) * ch, w, hs, fig, c);
+    return id < 0 ? [0.02, 0.02, 0.02] : [c[0], c[1], c[2]];
+  };
+  const glass = quads.length ? mergeGeometries(quads) : null;
+  const parts = [];
+  if (glass) parts.push([glass, (px, py) => mul(art(px, py), glow)]);
+  // (no backing: the dark between the panes is the leads; a backing as big as the window was cut to 0.8 m bricks)
+  const stone = [];
+  for (const t of [0.34, 0.67]) stone.push([bx(w, 0.09, 0.12, 0, y0 + hs * t, 0), C.stoneDark, 1.1]);
+  stone.push([bx(0.1, hs + a * 0.8, 0.12, 0, y0, 0), C.stoneDark, 1.1]);
+  const frame = stone.map(([g, col, k]) => [g.clone(), col, k]);
+  for (let k = 0; k < 6; k++) frame.push([bx(0.2 + rng() * 0.3, 0.2 + rng() * 0.4, 0.04, (rng() - 0.5) * w * 0.8, y0 + rng() * hs * 0.4, 0.02), mul([0.1, 0.22, 0.78], 1.6), 1.0]);
+  return { geos: place(ink([...parts, ...stone], y0 + H, 0.9), x, z, yaw), frame: place(ink(frame, y0 + H, 0.9), x, z, yaw) };
+}
+
+/** The vault over a side aisle at a pier (static: it rises out of reach): a pointed transverse arch from the pier's
+ *  head (x, z at `y0`) across to the wall `span` m away along `out` (+1 / -1 in x), and two diagonal ribs to the bays
+ *  either side. */
+export function buildAisleVault(x, z, y0, span, out, bay) {
+  const parts = [], rise = span * 0.55, n = 6;
+  const arch = (dx1, dz1) => {
+    let px = 0, py = y0, pz = 0;
+    for (let i = 1; i <= n; i++) {
+      const t = i / n, qx = dx1 * t, qz = dz1 * t, qy = y0 + rise * Math.sin(t * Math.PI) * 0.9 + (t > 0.5 ? (t - 0.5) * 0.6 : 0);
+      parts.push([rod([px, py, pz], [qx, qy, qz], 0.2, 4), C.stoneLit, 1.05]);
+      px = qx;
+      py = qy;
+      pz = qz;
+    }
+  };
+  arch(out * span, 0);
+  arch(out * span, bay / 2);
+  arch(out * span, -bay / 2);
+  // the springer's block on the pier's head
+  parts.push([bx(1.4, 0.5, 1.4, 0, y0 - 0.5, 0), C.stone, 1.1]);
+  return place(ink(parts, y0 + rise, 0.8), x, z);
+}

@@ -719,7 +719,7 @@ export const DP_FLOOR_PRINT = /* glsl */ `
         // the light the print is seen by (the ground's: flat, the shadow per pixel so its edge stays crisp),
         // with the material's ink floor (its carved look's: the slab still prints in a deep shadow)
         float shp = shadowAt(vW + n * 0.06);
-        vec3 L = (ambientAt(vec3(0.0, 1.0, 0.0)) + uMoonColor * uMoonDir.y * shp * 0.85 + pointLights(vW + n * 0.06, vec3(0.0, 1.0, 0.0), 0.0) + vec3(uInkFloor)) * mix(1.0, vAO, 0.5);
+        vec3 L = (ambientAt(vec3(0.0, 1.0, 0.0)) + uMoonColor * uMoonDir.y * shp * 0.85 + glassAt(vW, vec3(0.0, 1.0, 0.0)) + pointLights(vW + n * 0.06, vec3(0.0, 1.0, 0.0), 0.0) + vec3(uInkFloor)) * mix(1.0, vAO, 0.5);
         col = vec3(0.008, 0.01, 0.01) * L + ink * (0.2 + 1.5 * dpT + dpRip * 0.8) * L * m * 1.15;
         // [prints] a fresh footprint: the cells under the foot turn to code, flash and fade (render/dragonStep.js)
         vec3 st = dpStep(cw.xz, h);

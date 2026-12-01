@@ -150,7 +150,7 @@ export function createGrass(U, { count = 260000, extent = 150, density, height, 
       uFogColor: U.uFogColor, uFogNear: U.uFogNear, uFogFar: U.uFogFar, uFocus: U.uFocus,
       uCamPos: U.uCamPos, uPLPos: U.uPLPos, uPLCol: U.uPLCol, uPLRad: U.uPLRad,
       uShadowMap: U.uShadowMap, uShadowMatrix: U.uShadowMatrix, uShadowTexel: U.uShadowTexel,
-      uGlyphAtlas: U.uGlyphAtlas, uScorch: U.uScorch, uScorchBounds: U.uScorchBounds,
+      uGlyphAtlas: U.uGlyphAtlas, uScorch: U.uScorch, uScorchBounds: U.uScorchBounds, uGlass: U.uGlass, uGlassWall: U.uGlassWall, uGlassTint: U.uGlassTint, uCut: U.uCut,
       uCamRight: U.uCamRight, uBladeUp: U.uBladeUp, uPushers: U.uPushers, uGust: U.uGust,
       uCullDist: U.uCullDist,
       // the living world's wind (an older uniforms object without it: the wind is off)

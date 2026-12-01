@@ -17,6 +17,12 @@ import { mowOn } from './scorch.js';
 //   scars.object(owner, x, y, z, power, M)   a nick on a struck object (dropped when it breaks)
 //   scars.rubble(x, z, r, M, n)              what is left where something came down
 //   scars.drop(owner)  scars.reset()  scars.count  scars.on  scars.setQuality(k)
+// A set may say how its floor keeps blows (`markStyle` in its output, world.forest.markStyle; ADR-saint-cathedral):
+//   'char'   no letters: each mark, crack, crater and heap of grit is soot burnt into the stone in its shape (the
+//            scorch map's R, max-blended, under the floor's own letters), till the reset
+//   'glow'   the same, and the stone glows where it was struck (the scorch map's G: it cools in seconds, smoking)
+//   'fade'   the marks as everywhere, but each goes SCAR.mark.fadeAfter s after it was laid
+//   (none)   as everywhere: the marks stay till the reset
 //   scars.layer                              a tag the marks made from now on carry (a set's scene: null by default)
 //   scars.shade(x, z, r, hide, except)       the marks within r of (x, z) not tagged `except` hidden (hide) or shown
 //                                            again (a scene that is another floor: the Veiled Crossing's void hides
@@ -84,6 +90,7 @@ export class Scars {
     this._stale = false;
     this._dirty = false; // a mark came: the batch's buffers are written on the next update
     this._dying = 0; // the oldest this many marks are fading out
+    this._now = 0; // (the game time of the last update: a mark is stamped with it, the 'fade' style)
     this._lift = 0; // (m: a kind mark on grass lies on its tips)
     this._liftDens = null; // (inside mark() with the mow on: the density each glyph's lift is read by)
     this._sc = null; // (inside mark() with the mow on: the scorch map it tears)
@@ -116,6 +123,67 @@ export class Scars {
 
   get count() {
     return this.marks.length;
+  }
+
+  /** How the set's floor keeps blows (header): 'char' | 'glow' | 'fade' | null. */
+  _style() {
+    const s = this.game?.world?.forest?.markStyle;
+    return s === 'char' || s === 'glow' || s === 'fade' ? s : null;
+  }
+
+  /** Soot (and, `glow`, heat) burnt into the floor in a disc round (x, z): the scorch map's R max-blended to k at the
+   *  middle, G to `heat` (it cools by the scorch map's own decay). Only where no grass grows (as `_char`). */
+  _soot(x, z, r, k, heat = 0) {
+    const w = this.game.world, s = w?.scorch, f = w?.fire;
+    if (!s?.burn || !s.data || !(r > 0) || !Number.isFinite(x + z)) return;
+    const density = typeof f?.density === 'function' ? f.density : null;
+    const N = s.size, c = s.cellSize, min = s.min;
+    const c0x = Math.max(0, Math.floor((x - r - min) / c)), c1x = Math.min(N - 1, Math.floor((x + r - min) / c));
+    const c0z = Math.max(0, Math.floor((z - r - min) / c)), c1z = Math.min(N - 1, Math.floor((z + r - min) / c));
+    for (let cz = c0z; cz <= c1z; cz++) {
+      for (let cx = c0x; cx <= c1x; cx++) {
+        const wx = min + (cx + 0.5) * c, wz = min + (cz + 0.5) * c;
+        const d = Math.hypot(wx - x, wz - z);
+        if (d > r + c * 0.5) continue;
+        if (density && !(density(wx, wz) < FIRE.minFuel)) continue;
+        const i = cz * N + cx, u = Math.max(0, 1 - d / (r + c * 0.5));
+        const v = Math.min(1, k * Math.sqrt(u));
+        if (v > s.burn[i]) s.burn[i] = v;
+        if (heat > 0) {
+          const hv = Math.min(1, heat * u);
+          if (hv > s.heat[i]) s.heat[i] = hv;
+          s.active?.add?.(i);
+        }
+        s.data[i * 4] = Math.round(s.burn[i] * 255);
+        s.data[i * 4 + 1] = Math.round(s.heat[i] * 255);
+      }
+    }
+    s.dirty = true;
+  }
+
+  /** A soot stroke from (x, z) along (dx, dz), `len` m, `r` m wide each side (discs every 0.3 m). */
+  _sootLine(x, z, dx, dz, len, r, k, heat) {
+    const n = Math.max(1, Math.ceil(len / 0.3));
+    for (let i = 0; i <= n; i++) this._soot(x + dx * (len * i) / n, z + dz * (len * i) / n, r, k, heat);
+  }
+
+  /** A blow's mark as soot (the 'char' / 'glow' styles): its kind's shape burnt into the stone; returns 0 (no letters). */
+  _sootMark(kind, x, z, dx, dz, power, r, len, o, glow) {
+    const K = SCAR.mark.soot, p = Math.min(1, K.base + power * K.per), heat = glow ? K.heat * p : 0;
+    switch (kind) {
+      case 'slam':
+      case 'blast': this._soot(x, z, this._roundR(kind, power, r) * K.round, K.k * p, heat); break;
+      case 'beam': this._sootLine(x, z, dx, dz, len || 1.4, Math.max(K.beam, (this._beamW(kind, o?.w) || 0) * 0.8), K.k * p, heat); break;
+      case 'cut': this._sootLine(x, z, dx, dz, len || 0.8 + power * 1.2, K.line, K.k * 0.7 * p, heat); break;
+      case 'thrust': this._sootLine(x, z, dx, dz, 0.6, K.line, K.k * 0.7 * p, heat); break;
+      case 'dash': this._sootLine(x, z, dx, dz, len || 1.5, K.line, K.k * 0.55 * p, heat * 0.6); break;
+      default: break;
+    }
+    if (kind !== 'step') {
+      this.made[kind]++;
+      this.kinds++;
+    }
+    return 0;
   }
 
   /** Kind marking on (`?marks=0` off: scars.mark draws nothing and world.impact draws today's cracks). */
@@ -157,7 +225,7 @@ export class Scars {
     }
     const m = this._spare.pop() ?? { x: 0, y: 0, z: 0, glyph: '.', size: 0, color: [0, 0, 0], alpha: 1, rot: 0, owner: -1, layer: null, hid: false };
     m.x = x; m.y = y; m.z = z; m.glyph = glyph; m.size = size; m.alpha = alpha; m.rot = rot; m.owner = owner;
-    m.layer = this.layer; m.hid = false;
+    m.layer = this.layer; m.hid = false; m.born = this._now;
     m.color[0] = color[0]; m.color[1] = color[1]; m.color[2] = color[2];
     M.push(m);
     if (!this._stale) this._spawn(m);
@@ -208,6 +276,9 @@ export class Scars {
     }
     const r = Number.isFinite(o.r) && o.r > 0 ? o.r : NaN;
     const len = Number.isFinite(o.len) && o.len > 0 ? o.len : NaN;
+    // (a set whose floor keeps blows as soot: no letters)
+    const st = this._style();
+    if (st === 'char' || st === 'glow') return this._sootMark(kind, x, z, dx, dz, power, r, len, o, st === 'glow');
     // (the merge: a mark of this kind already near here thins this one)
     const size = kind === 'slam' || kind === 'blast' ? this._roundR(kind, power, r) : 1;
     const mx = kind === 'cut' || kind === 'dash' || kind === 'beam' ? x + dx * (o.arc ? 0 : (len || 1) * 0.5) : x;
@@ -682,6 +753,12 @@ export class Scars {
     const G = SCAR.ground;
     if (!(power >= G.min) || !Number.isFinite(x + z)) return;
     const k = Math.min(1, (power - G.min) / 1.6);
+    const st = this._style();
+    if (st === 'char' || st === 'glow') {
+      const K = SCAR.mark.soot;
+      this._soot(x, z, (G.reach[0] + (G.reach[1] - G.reach[0]) * k) * 0.5, K.k * 0.6, st === 'glow' ? K.heat * 0.6 : 0);
+      return;
+    }
     const spokes = Math.max(2, thinN(Math.round(G.spokes[0] + (G.spokes[1] - G.spokes[0]) * k), this.thin.ground));
     const reach = G.reach[0] + (G.reach[1] - G.reach[0]) * k;
     const lean = Math.hypot(dx, dz) > 1e-3 ? Math.atan2(dz, dx) : rnd() * 6.283;
@@ -709,6 +786,12 @@ export class Scars {
   crater(x, z, r, power, keep = 1, color = null) {
     const C = SCAR.crater;
     if (!Number.isFinite(x + z + r + power) || !(r > 0.3)) return;
+    const st = this._style();
+    if (st === 'char' || st === 'glow') {
+      const K = SCAR.mark.soot;
+      this._soot(x, z, r * K.round, K.k * 0.8, st === 'glow' ? K.heat * 0.8 : 0);
+      return;
+    }
     const k = Math.min(1, Math.max(0, (power - C.min) / 1.3));
     const n = Math.max(4, thinN(Math.round((C.ring[0] + (C.ring[1] - C.ring[0]) * k) * keep), this.thin.grit));
     const col = color ?? this._col;
@@ -737,6 +820,12 @@ export class Scars {
 
   /** Rubble where something came down: its own characters scattered on the floor. */
   rubble(x, z, r, M, n = 10, glyphs = '.,:o') {
+    // (a floor that keeps blows as soot: a heap's grit is a smudge of dust; the piece's own wreckage still lies there)
+    const st = this._style();
+    if (st === 'char' || st === 'glow') {
+      if (Number.isFinite(x + z + r) && r > 0) this._soot(x, z, r * 0.8, SCAR.mark.soot.k * 0.4, 0);
+      return;
+    }
     const c = M?.colorEnd ?? [0.16, 0.17, 0.2];
     const col = this._col;
     col[0] = c[0] * 1.5; col[1] = c[1] * 1.5; col[2] = c[2] * 1.5;
@@ -809,6 +898,17 @@ export class Scars {
   }
 
   update(dt, time) {
+    if (Number.isFinite(time)) this._now = time;
+    // (the 'fade' style: the marks older than SCAR.mark.fadeAfter s start to go, the oldest first)
+    if (!(this._dying > 0) && this.marks.length && this._style() === 'fade') {
+      const M = this.marks, old = this._now - SCAR.mark.fadeAfter;
+      let n = 0;
+      while (n < M.length && M[n].born <= old) n++;
+      if (n > 0) {
+        this._dying = n;
+        this._dieT = 0;
+      }
+    }
     if (this._dying > 0) {
       // the oldest share fades out, then goes (one rebuild)
       this._dieT += Number.isFinite(dt) && dt > 0 ? dt : 0;

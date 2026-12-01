@@ -9,13 +9,17 @@ import { TUNING as BOSS_TUNING } from '../entities/enemies/falseSaint/tuning.js'
 // not chosen one).
 const F = FOUNDRY;
 // (`?fsStage=nave`, ADR-321: the same fight in the Nave of Glass, world/naveSet.js; its own name and lines)
-const NAVE = stageProtoOf() === 'nave';
+const STAGE = stageProtoOf();
+const NAVE = STAGE === 'nave';
+// (`?fsStage=cathedral`, ADR-saint-cathedral: inside the great cathedral he serves, the late sun through its glass)
+const CATH = STAGE === 'cathedral';
+const pick = (cath, nave, foundry) => (CATH ? cath : NAVE ? nave : foundry);
 
 export const FOUNDRY_LEVEL = Object.freeze({
   id: 'foundry',
   aliases: ['saint', 'falsesaint', 'anselm', 'mill', 'machine'],
-  name: NAVE ? 'The Nave of Glass' : 'The Last Foundry',
-  sub: NAVE ? 'a cathedral open to the night, and the patient thing that keeps it' : 'a mill that outlived the war, and the patient thing that tends it',
+  name: pick('The Cathedral of Glass', 'The Nave of Glass', 'The Last Foundry'),
+  sub: pick('the saints in the windows, and the patient thing that serves them', 'a cathedral open to the night, and the patient thing that keeps it', 'a mill that outlived the war, and the patient thing that tends it'),
   boss: BOSS_TUNING.name, // the boss's full name (the title's world list; the HUD reads the boss's own)
   world: Object.freeze({
     arenaRadius: F.half,
@@ -30,14 +34,14 @@ export const FOUNDRY_LEVEL = Object.freeze({
   buildSet: createLastFoundry,
   createBoss: (game) => new FalseSaint(game),
   text: Object.freeze({
-    arrive: [NAVE ? 'The stair ends in a nave with no roof. The windows are whole; candles burn on the chancel steps for no one. A man kneels before them, as if in prayer.' : 'The stair ends on a casting floor. The furnaces are still lit; no one is left to feed them. A man kneels at the edge of the pour, as if in prayer.', 'Rest at the bonfire to restore your flasks.'],
+    arrive: [CATH ? 'The doors open on a nave of glass. The low sun pours through the saints in the windows and lays them across the floor. Before the altar a priest kneels, as if in prayer.' : NAVE ? 'The stair ends in a nave with no roof. The windows are whole; candles burn on the chancel steps for no one. A man kneels before them, as if in prayer.' : 'The stair ends on a casting floor. The furnaces are still lit; no one is left to feed them. A man kneels at the edge of the pour, as if in prayer.', 'Rest at the bonfire to restore your flasks.'],
     stir: 'The kneeling man stands, and turns a calm face toward you…',
     phase2: 'THE SKIN BREAKS',
     phase3: 'WEAPONS FREE',
     phase4: 'TRUE FRAME',
     victory: 'THE FALSE SAINT FALLS',
-    fallen: NAVE ? 'The sensors go out, one by one. The candles burn on.' : 'The sensors go out, one by one. The furnaces burn on.',
-    restReset: NAVE ? 'He kneels before the candles again, whole, as if nothing had touched him.' : 'He kneels at the edge of the pour again, whole, as if nothing had touched him.',
+    fallen: NAVE || CATH ? 'The sensors go out, one by one. The candles burn on.' : 'The sensors go out, one by one. The furnaces burn on.',
+    restReset: NAVE || CATH ? 'He kneels before the candles again, whole, as if nothing had touched him.' : 'He kneels at the edge of the pour again, whole, as if nothing had touched him.',
     again: 'He was built to be patient.',
     rise: 'You rise again at the bonfire.',
   }),
