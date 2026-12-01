@@ -1442,16 +1442,21 @@ async function scenarioLooks() {
     assert(G.game.dragon.clones.list.length === TUNING.clones.pool, `?clones=${v} builds`);
   }
   LS.setLook('clones', null);
+  // (?foxfire= picks the slot's colour under the Pearl as it shipped before: the fox-fire Pearl, the
+  // default since ADR-fox-pearl-fire, turns the slot jade itself)
+  LS.setLook('foxPearl', '0');
   for (const v of ['a', 'b', 'c']) {
     LS.setLook('foxfire', v);
     const G = build();
-    assert(G.game.dragon.fx.look === v, `?foxfire=${v}`);
+    assert(G.game.dragon.fx.look === v, `?foxfire=${v} (with ?foxPearl=0)`);
   }
   LS.setLook('foxfire', null);
-  // the Pearl's drawing (?foxPearl=, look.js pearlLook; awaiting the owner): a - c draw it with no
-  // self's hands on it (no self holds or lifts it), the gameplay the same; 0, the default, as shipped
+  LS.setLook('foxPearl', null);
+  assert(build().game.dragon.fx.look === 'a', 'by default his foxfire is jade (the fox-fire Pearl turns the slot)');
+  // the Pearl's drawing (?foxPearl=, look.js pearlLook; ADR-fox-pearl-fire): a - c draw it with no
+  // self's hands on it (no self holds or lifts it), the gameplay the same; 0 as it shipped before
   {
-    assert(!('foxPearl' in PICK) && LS.PENDING.includes('foxPearl'), '?foxPearl= waits for the owner (PENDING, not PICKED)');
+    assert(PICK.foxPearl === 'a' && !LS.PENDING.includes('foxPearl') && LS.lookOf('foxPearl', '0') === 'a', '?foxPearl= ships a, the fox-fire Pearl (picked by the owner, in PICKED)');
     const { CLIP } = await imp('src/entities/enemies/thousandFox/moves.js');
     const H = new Set([CLIP.orbHold, CLIP.liftHold]);
     const play = (v) => {
@@ -1474,8 +1479,8 @@ async function scenarioLooks() {
       LS.setLook('foxPearl', null);
       return { held, landed, threw, PL };
     };
-    const base = play(null);
-    assert(!base.threw && base.PL === '0' && base.held > 0 && base.landed > 0, `?foxPearl= unset: as shipped (selves hold it ${base.held} frames, ${base.landed} pearls burst${base.threw ? `; ${base.threw}` : ''})`);
+    const base = play('0');
+    assert(!base.threw && base.PL === '0' && base.held > 0 && base.landed > 0, `?foxPearl=0: as it shipped before (selves hold it ${base.held} frames, ${base.landed} pearls burst${base.threw ? `; ${base.threw}` : ''})`);
     for (const v of ['a', 'b', 'c']) {
       const r = play(v);
       assert(!r.threw && r.PL === v && r.held === 0 && r.landed === base.landed, `?foxPearl=${v}: drawn, no self's hands on a Pearl (${r.held} frames), the same pearls burst (${r.landed} = ${base.landed})${r.threw ? `; ${r.threw}` : ''}`);

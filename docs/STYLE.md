@@ -1317,6 +1317,7 @@ is the look as it was before the option existed, `a` its author's proposal, `b` 
 | `?foxfire=` | the Pearl's colour: the orb, its threads, Pearl Rain (read when his effects are built) | - | jade (a palette swapped into the void slot) | the wyrm's orange fire | **pale blue-white** (`FIRE_PALETTES.pearl`, the default since ADR-154) | not picked yet (c) |
 | `?foxFire3=` | phase 3's fire: the mantle, the tail, the pounce, the selves burning up, the Nine-Tailed Fox and its beam (ADR-154) | - | **the wyrm's orange-red** (`K_FIRE`, the default) | jade (the void slot turned to foxfire; an orb on that slot moves to the steel kind) | - | not picked yet (a) |
 | `?foxSpirit=` | the Nine-Tailed Fox (ADR-154; read when it is built) | - | **a body in the wyrm's art path** wreathed in fire (the default) | fire-field heat and ink lines only, no mesh | - | not picked yet (a) |
+| `?foxPearl=` | the Pearl's drawing (ADR-fox-pearl-fire; read when his effects are built; over `?foxfire`'s colour for a and c) | as it shipped before (the pale blue-white ball with spiral arms; selves hold it) | **a ball of his own flame**: jade foxfire, a still ring, tongues licking up; no self's hands on it | a folded paper charm that catches and burns | the ball unspun, in a warm moon-white (`moonWarm`) | **a** |
 | `?clones=` | his paper selves (read when their rigs are built) | - | identical to him | a step paler | - | not picked yet (a) |
 | `?bamboo=` | the Windless Grove's bamboo (ADR-151; read when the level is built) | one kind of cane, scattered | five kinds of cane mixed in fanning clumps, shoots, fuller crowns, the back filled, the wall to 50 m | the same, one kind of cane per clump | - | **a** (the owner's pick, 2026-11-22) |
 | `?grove=` | the Windless Grove's light and ground (ADR-145; read when the level is built) | - | a moonlit night with mist | grey dawn fog | first snow: pale litter, frost on the stalks | **a** |
@@ -1572,18 +1573,21 @@ art path at 720p he is still about 12 letter rows; b survives it by its colour, 
   and the fox spirit's ears and tails keep their shape. The inherited draws' Void violet (a light, a
   spark) is turned to the look's colour (`_light`, `_spawn`), as AscFx does for gold: the black cue's
   sparks are jade on this level (the black dye itself is the engine's).
-- **The Pearl in his palm** (redrawn ADR-154: "The palm orb is small at the game camera"): about 0.9 m
-  across at the end of the charge, a ball of pale blue-white heat (`FIRE_PALETTES.pearl`, moon a step
-  bluer: a white light bloomed it into a glare, so its light is soft) with a small white heart, its
-  surface points turning round a tilted axis, three crisp SPIRAL ARMS of ink winding from past its rim in
-  to its heart, two wide arcs of wind turning the other way, threads of light pulled in from the air,
-  curling as they come; the self at his side shaping it with him, the threads from the selves (not the
-  twin's: it shapes its own) stopping short of it. **The drive:** a short blast along his facing and a
-  DRILL, two ink strokes winding round his line (a helix); the burst is a SPIRAL (every blob thrown out
-  turning the same way round, three arms of ink winding out over the floor). **Pearl Rain** keeps the
-  flight, ADR-052's ground specks, the rim of `·` once it has cued, and the burst. **The Moon-Swallowing
-  Pearl** is giant (about 2.2 m) and rises over his head as two selves lift it with him. Sound: a quiet
-  rising synth whirr (`sfx.js` `pearlWhirr`) as he shapes it.
+- **The Pearl in his palm** (ADR-154's size; drawn as fox-fire since ADR-fox-pearl-fire, `?foxPearl=a`,
+  `thousandFox/pearlLook.js`): about 0.9 m across at the end of the charge, a ball of his own flame in
+  jade foxfire (the void slot turned to `FIRE_PALETTES.foxfire`, so every foxfire of his is jade), a
+  hotter heart, a still ring of crisp strokes at its edge, its rim flickering in place and tongues of
+  flame licking UP off its top. **Nothing on it turns, winds or orbits**, and **no self's hands touch a
+  Pearl**: the self at his side stands by, the selves feed it from the chest (beads of foxfire, no
+  thread from a hand), the Twin's Pearl hangs in the air before it, and the two selves at the
+  Moon-Swallowing Pearl stand by while he holds it up alone. **The drive:** a short blast along his
+  facing with three straight streaks; the burst throws its blobs straight out and runs straight cracks
+  over the floor. **Pearl Rain** keeps the flight (a ball with tongues and a tail), ADR-052's ground
+  specks, the rim of `·` once it has cued, and the burst. **The Moon-Swallowing Pearl** is giant (about
+  2.2 m), a moon going dark over his head, its corona flickering in place with tongues off it. Sound: a
+  quiet rising synth whirr (`sfx.js` `pearlWhirr`) as he shapes it. `?foxPearl=0` draws it as it shipped
+  before (a pale blue-white ball with turning arms, held and lifted by selves), `b` a paper charm, `c`
+  the ball unspun in a warm moon-white.
 - **Phase 3's fire** (`?foxFire3`, ADR-154): the mantle, Burning Tail's sweep, the pounce, the change's roar
   and the selves burning up into him are drawn in `FIRE3` (the wyrm's orange-red by default), the same
   fire as the Nine-Tailed Fox and its beam; the Pearl keeps the orb's colour.

@@ -110,6 +110,7 @@ export const PICKED = Object.freeze({
   drawFx: '0', // the draw's one white line kept (a the drawn breath, b hanging leaves, c the late sound)
   foxQuick: 'a', // Fox Snap, Fox Knee
   foxCues: 'a', // Wen Yao's Paper Rain ends on a backfist: the uppercut is only ever Hand to Hand's blue flare (ADR-249; the owner's pick from the films, 2026-11-27)
+  foxPearl: 'a', // Wen Yao's Pearl: a ball of his own flame in jade foxfire, no copy's hands on it (the owner's pick, 2026-12-01, ADR-fox-pearl-fire; 0 as shipped)
   foxLimbs: 'a', // Wen Yao's limbs at the contact: straight punches on one line, kicks straight (ADR-249; the owner's pick from the films, 2026-11-27)
   wyrmQuick: 'a', // Snap swipe
   // the wyrm's paw blows told apart (ADR-274; the owner's picks, 2026-11-28, from the films: "the leap and the scythe look good")
@@ -142,7 +143,7 @@ export const PICKED = Object.freeze({
 /** Switches the owner has not picked yet (their rendered options wait for the owner): in the Lab's LOOKS
  *  rows, deliberately NOT in PICKED; each draws its call site's default until picked. When the
  *  owner picks, the switch moves from here into PICKED. */
-export const PENDING = Object.freeze(['foxLook', 'foxfire', 'clones', 'foxLetters', 'foxFire3', 'foxSpirit', 'foxPearl', 'oneLook', 'hall', 'script', 'lordRef', 'lordRefMove', 'freeWrist']); // (halRef / halRefMove: Halcyon after his reference pack, ADR-289; halZip: his super speed, ADR-295); Wen Yao (ADR-147, ADR-154); Xin Yi and his hall (ADR-156, ADR-157; his figure and moves rebuilt and picked, ADR-221); Halcyon and his city: all picked (ADR-161, ADR-164, ADR-166); Varr Nihil after the reference pack, his look and his motion (ADR-277); Xin Yi's: picked (ADR-296, ADR-298)
+export const PENDING = Object.freeze(['foxLook', 'foxfire', 'clones', 'foxLetters', 'foxFire3', 'foxSpirit', 'oneLook', 'hall', 'script', 'lordRef', 'lordRefMove', 'freeWrist']); // (halRef / halRefMove: Halcyon after his reference pack, ADR-289; halZip: his super speed, ADR-295); Wen Yao (ADR-147, ADR-154); Xin Yi and his hall (ADR-156, ADR-157; his figure and moves rebuilt and picked, ADR-221); Halcyon and his city: all picked (ADR-161, ADR-164, ADR-166); Varr Nihil after the reference pack, his look and his motion (ADR-277); Xin Yi's: picked (ADR-296, ADR-298)
 
 const fromUrl = new Map();
 const forced = new Map();

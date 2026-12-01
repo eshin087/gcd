@@ -19,8 +19,9 @@ import { applyLimbs } from './limbs.js';
 //                      b jade (fx.js FIRE3)
 //   ?foxSpirit=a|b     the Nine-Tailed Fox: a a body in the wyrm's art path wreathed in fire, b fire and
 //                      ink lines only (spirit.js, fxBeam.js)
-//   ?foxPearl=0|a|b|c  the Pearl's drawing (pearlLook.js): 0 as shipped; a a ball of his own flame (jade
-//                      foxfire, tongues instead of arms); b a folded paper charm that burns; c the ball
+//   ?foxPearl=0|a|b|c  the Pearl's drawing (pearlLook.js; ADR-fox-pearl-fire): a (the owner's pick, in
+//                      PICKED) a ball of his own flame (jade foxfire, tongues instead of arms); 0 as it
+//                      shipped before; b a folded paper charm that burns; c the ball
 //                      unspun in a warm moon-white. In a - c nothing turns or winds, and no self's hands
 //                      hold a Pearl (clones.js: they stand by; a Twin's Pearl hangs before it)
 // (foxLook's default is h1: the owner could not see him in the art path, "make it look detailed like the

@@ -74,7 +74,7 @@ export const LOOK_SWITCHES = Object.freeze([
   ['clones', ['a', 'b'], 'a', 'a', true, ['fox'], 'the paper selves: a as him, b a step paler (a reload)'],
   ['foxFire3', ['a', 'b'], 'a', 'a', true, ['fox'], 'phase 3\'s fire (the mantle, the Nine-Tailed Fox, its beam): a the wyrm\'s orange-red, b jade (a reload)'],
   ['foxSpirit', ['a', 'b'], 'a', 'a', true, ['fox'], 'the Nine-Tailed Fox: a a body in the wyrm\'s letters wreathed in fire, b fire and ink lines only (a reload)'],
-  ['foxPearl', ['0', 'a', 'b', 'c'], '0', 'a', true, ['fox'], "the Pearl's drawing: a a ball of his own flame (jade), b a paper charm that burns, c the ball unspun in warm moon-white; no self's hands on it; 0 as shipped (a reload)", 'awaiting'],
+  ['foxPearl', ['0', 'a', 'b', 'c'], '0', 'a', true, ['fox'], "the Pearl's drawing: a a ball of his own flame (jade), b a paper charm that burns, c the ball unspun in warm moon-white; no self's hands on it (the owner's pick, ADR-fox-pearl-fire); 0 as shipped (a reload)"],
   // --- grove: the Windless Grove and the Sheathed (ADR-145; the owner's picks, 2026-11-22: a / a / a)
   ['grove', ['a', 'b', 'c'], 'a', 'a', true, ['grove'], 'the grove: a moonlit mist, b grey dawn, c first snow (a reload)'],
   ['sheathLook', ['a', 'b', 'c', 'd'], 'a', 'a', true, ['grove'], 'Lu Wusheng\'s body: a mourning white, b reed cloak, c one sleeve, d the wanderer (a reload)'],
