@@ -33,10 +33,27 @@ const get = (host, port, urlPath) =>
     req.on('error', () => resolve('refused'));
   });
 
+// the review verdicts the test posts land here, never in the checkout's own .review/ (an agent may be waiting on it)
+const REVIEW_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'gcd-servecheck-review-'));
+
+// the status a POST to /__review gets (ADR-review-links)
+const post = (port, body, headers = {}) =>
+  new Promise((resolve) => {
+    const data = typeof body === 'string' ? body : JSON.stringify(body);
+    const req = http.request({ host: '127.0.0.1', port, path: '/__review', method: 'POST', timeout: 3000,
+      headers: { 'Content-Type': 'application/json', Origin: `http://localhost:${port}`, Host: `localhost:${port}`, ...headers } }, (res) => {
+      res.resume();
+      resolve(res.statusCode);
+    });
+    req.on('timeout', () => req.destroy(new Error('timeout')));
+    req.on('error', () => resolve('refused'));
+    req.end(data);
+  });
+
 const start = async (args) => {
   const port = await freePort();
   const proc = spawn(process.execPath, [path.join(ROOT, 'scripts', 'serve.mjs'), ...args], {
-    env: { ...process.env, PORT: String(port), LAN: '' },
+    env: { ...process.env, PORT: String(port), LAN: '', GCD_REVIEW_DIR: REVIEW_DIR },
     stdio: 'ignore',
   });
   for (let i = 0; i < 100; i++) {
@@ -97,6 +114,23 @@ try {
   });
   check(code === 1, `a second server on a taken port exits 1 (got ${code})`);
 
+  // the review bar's endpoint: a verdict from the page is stored; another site, a bad verdict, a form post are not
+  const P = local.port;
+  check((await post(P, { verdict: 'approve', label: 'servecheck', note: 'ok' })) === 200, 'review: an approve from this page is stored');
+  const rec = (() => {
+    try {
+      return JSON.parse(fs.readFileSync(path.join(REVIEW_DIR, 'verdict.json'), 'utf8'));
+    } catch {
+      return null;
+    }
+  })();
+  check(rec?.verdict === 'approve' && rec.label === 'servecheck' && Number.isFinite(rec.t), 'review: verdict.json holds it');
+  check((await post(P, { verdict: 'approve' }, { Origin: 'https://evil.example' })) === 403, 'review: another site is refused');
+  check((await post(P, { verdict: 'ship it' })) === 400, 'review: an unknown verdict is refused');
+  check((await post(P, 'verdict=approve', { 'Content-Type': 'application/x-www-form-urlencoded' })) === 415, 'review: a form post is refused');
+  check((await post(P, { verdict: 'changes', note: 'x'.repeat(9000) })) !== 200, 'review: a body over 8 KB is refused');
+  check((await get('127.0.0.1', P, '/__review')) === 405, 'review: a GET is refused');
+
   const lan = await start(['--lan']);
   procs.push(lan.proc);
   check((await get('127.0.0.1', lan.port, '/index.html')) === 200, '--lan: this PC is still served');
@@ -110,6 +144,7 @@ try {
 } finally {
   for (const p of procs) p.kill();
   fs.rmSync(SECRET, { force: true });
+  fs.rmSync(REVIEW_DIR, { recursive: true, force: true });
 }
 
 if (fails.length) {

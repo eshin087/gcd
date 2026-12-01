@@ -36,6 +36,53 @@ const isPrivate = (p) =>
     return PRIVATE.some((re) => re.test(name));
   });
 
+// The owner's verdict on a review link (ADR-review-links; src/dev/reviewBar.js): `POST /__review` with
+// `{ verdict: 'approve' | 'changes', note, label, show, level, url }` from a page of THIS server (same
+// origin, JSON only), at most 8 KB. Written to `.review/verdict.json` (the latest, with `at` / `t`) and
+// appended to `.review/log.jsonl`; `node scripts/review-wait.mjs` waits on it. Nothing else is written.
+const REVIEW_PATH = '/__review';
+const REVIEW_DIR = process.env.GCD_REVIEW_DIR || path.join(root, '.review'); // (the test points it elsewhere)
+const review = (req, res, deny) => {
+  if (req.method !== 'POST') return deny(405);
+  const origin = req.headers.origin;
+  if (origin && origin !== `http://${req.headers.host}`) return deny(403);
+  if (!/^application\/json\b/i.test(req.headers['content-type'] ?? '')) return deny(415);
+  let body = '';
+  let over = false;
+  req.setEncoding('utf8');
+  req.on('data', (c) => {
+    body += c;
+    if (body.length > 8192) {
+      over = true;
+      req.destroy();
+    }
+  });
+  req.on('end', () => {
+    if (over) return;
+    let v;
+    try {
+      v = JSON.parse(body);
+    } catch {
+      return deny(400);
+    }
+    if (!v || (v.verdict !== 'approve' && v.verdict !== 'changes')) return deny(400);
+    const str = (x, n) => (typeof x === 'string' ? x.slice(0, n) : null);
+    const t = Date.now();
+    const rec = { verdict: v.verdict, note: str(v.note, 2000) ?? '', label: str(v.label, 200) ?? '', show: str(v.show, 200), level: str(v.level, 60), url: str(v.url, 2000), at: new Date(t).toISOString(), t };
+    try {
+      fs.mkdirSync(REVIEW_DIR, { recursive: true });
+      fs.writeFileSync(path.join(REVIEW_DIR, 'verdict.json'), `${JSON.stringify(rec, null, 2)}\n`);
+      fs.appendFileSync(path.join(REVIEW_DIR, 'log.jsonl'), `${JSON.stringify(rec)}\n`);
+    } catch (e) {
+      console.error(`review: ${e.message}`);
+      return deny(500);
+    }
+    console.log(`review: ${rec.verdict.toUpperCase()} ${rec.label}${rec.note ? ` · "${rec.note}"` : ''}`);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify({ ok: true, t }));
+  });
+};
+
 const handler = (req, res) => {
   const deny = (code) => {
     res.writeHead(code);
@@ -47,6 +94,7 @@ const handler = (req, res) => {
   } catch {
     return deny(400);
   }
+  if (p === REVIEW_PATH) return review(req, res, deny);
   // a ':' is no part of a file's name here: on Windows it reaches a file's other streams (`x::$DATA`)
   if (p.includes('\0') || p.includes(':') || isPrivate(p)) return deny(404);
   // the WHAT'S NEW entries from changes/ (scripts/history.mjs; ADR-history-fragments): made on each

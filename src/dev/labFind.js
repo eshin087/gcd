@@ -12,7 +12,7 @@
 
 export const LIVE_ORIGIN = 'https://thegcd.vercel.app';
 // (the params that belong to the page that made the link, not to the clip it shares)
-const LOCAL_ONLY = ['lab', 'training', 'show', 'answer', 'speed', 'loop'];
+const LOCAL_ONLY = ['lab', 'training', 'show', 'answer', 'speed', 'loop', 'review'];
 
 export const norm = (s) => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
 export const words = (q) => norm(q).split(' ').filter(Boolean);
