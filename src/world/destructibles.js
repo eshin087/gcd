@@ -35,6 +35,8 @@ import { HANG } from './hangTuning.js';
 //   broken    { geos | range, look?, r? } | null: what is left standing (a stump, a jagged base); r = its collider
 //   hp        structure in POWER units (default: the material's × its size); Infinity = it only chips
 //   topples   it falls over when it breaks (default: h >= BREAK.topple.minH)
+//   fallTo    [dx, dz]: it always falls that way when it breaks, whatever struck it (a house front into the
+//             street); a topple() asked for a way of its own (a boss felling it) still goes that way
 //   burns     fire lights it (default: the material's)
 //   cover     it stops projectiles (default: h >= BREAK.cover.minH)
 //   lift      0 nobody can lift it · 1 a boss's body can (the wyrm's jaws) · 2 only the Void
@@ -125,6 +127,11 @@ export const STATE = Object.freeze({ INTACT: 0, FALLING: 1, BROKEN: 2, HELD: 3, 
 const { INTACT, FALLING, BROKEN, HELD, FLYING, GONE } = STATE;
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+/** A def's `fallTo` [dx, dz] as a unit way, or null (none, or no length). */
+const fallWay = (w) => {
+  const x = Number(w?.[0]), z = Number(w?.[1]), l = Math.hypot(x, z);
+  return l > 1e-4 ? [x / l, z / l] : null;
+};
 /** Eased 0..1 (smoothstep of a 0..1 argument). */
 const smooth01 = (t) => t * t * (3 - 2 * t);
 const NONE = Object.freeze({});
@@ -1158,6 +1165,8 @@ export class Destructibles {
       slice: def.slice === true, cutY: 0,
       // a tree of the wall (beyond BREAK.wall.from): it falls mostly away from the arena
       wall: def.wall === true,
+      // a fixed way it falls, whatever struck it (a house front into the street, a belfry across the square)
+      fallTo: fallWay(def.fallTo),
       // pieces that must be down before this one takes more than chips (the Cinder Tree's boughs guard its trunk)
       guards: null,
       // dynamics
@@ -2321,6 +2330,10 @@ export class Destructibles {
       this._wallWay(b, dx, dz);
       dx = this._way.dx;
       dz = this._way.dz;
+    }
+    if (b.fallTo && !force) {
+      dx = b.fallTo[0];
+      dz = b.fallTo[1];
     }
     b.dx = dx;
     b.dz = dz;
