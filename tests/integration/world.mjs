@@ -2,7 +2,7 @@
 // Scorch, GroundFire, Scars and Destructibles on the REAL sets (the forest, the courtyard), wired
 // like src/world/world.js; the hero and the boss are small stand-ins that record what lands on them.
 // usage: node world.mjs <repoRoot> [scenario]
-//   scenario: sets | floor | terrace | colossus | chip | fell | cover | fire | throw | marks | reset | grid | body | wreck | spread | wear | wall | reach | landmarks | edge | budget | bite | slice | placed | mow | tops | all
+//   scenario: hazards (the terrain fights too: ?hazards=, terrainHazards.js) | sets | floor | terrace | colossus | chip | fell | cover | fire | throw | marks | reset | grid | body | wreck | spread | wear | wall | reach | landmarks | edge | budget | bite | slice | placed | mow | tops | all
 // (body / budget run the REAL Dragon on the REAL forest: its body against the world, ARCHITECTURE.md
 // "Destruction" → "The wyrm's body")
 import { pathToFileURL } from 'node:url';
@@ -73,6 +73,9 @@ const { QUALITY } = await imp('src/world/breakTuning.js');
 const { resolveOn } = await imp('src/world/edge.js');
 const { mulberry32 } = await imp('src/core/rng.js');
 const { setLook } = await imp('src/entities/enemies/duelist/lookSwitch.js');
+const { HAZARDS, setHazards } = await imp('src/entities/dragon/tuningHazards.js');
+const HAZ_HEADLESS = { ...HAZARDS.on }; // (what the sims get with no switch: every piece off)
+const { BULLET } = await imp('src/entities/dragon/bullets.js');
 v8.setFlagsFromString('--expose-gc');
 const gc = vm.runInNewContext('gc');
 
@@ -193,6 +196,201 @@ function wyrm() {
 }
 
 const S = {
+  // ---------------------------------------------------------------- the terrain fights too (ADR-terrain-hazards)
+  // terrainHazards.js on the REAL wyrm and the REAL forest: trees fall in the opening (a creak, then the
+  // world's red tell before any blow), the log they leave is a wall and cover, the charge crashes into a
+  // big tree and reels, the ground caves in only in the last phase, and the reset clears it all. Off (the
+  // headless default, and ?hazards=off) it does nothing at all.
+  hazards() {
+    assert(!HAZ_HEADLESS.fall && !HAZ_HEADLESS.burn && !HAZ_HEADLESS.cover && !HAZ_HEADLESS.quake, 'headless, with no switch, every piece of the terrain hazards is off (the seeded suites replay as on main)');
+    const timed = (W) => {
+      const T = { tells: [], hits: [], wear: [] };
+      W.game.events.on('combat:tell', (e) => T.tells.push({ t: W.game.time, ...e }));
+      W.game.events.on('world:impact', (e) => { if (e.kind === 'wear') T.wear.push({ t: W.game.time, ...e }); });
+      const th = W.game.player.takeHit.bind(W.game.player);
+      W.game.player.takeHit = (h) => { T.hits.push({ t: W.game.time, attack: h.attack, damage: h.damage, kind: h.kind, tell: h.tell }); return th(h); };
+      return T;
+    };
+    const edgeTree = (D, minR = 22, maxR = 29) => D.list.find((b) => (b.kind === 'tree' || b.kind === 'deadTree') && !b.wall && b.h >= 5 && Math.hypot(b.x, b.z) > minR && Math.hypot(b.x, b.z) < maxR);
+    try {
+      // off: nothing runs, nothing is drawn, no collider is added (the same fight as main)
+      {
+        setHazards('off');
+        const W = wyrm();
+        const { d, game, colliders } = W;
+        const T = timed(W);
+        const t = edgeTree(W.D);
+        W.place(-t.x * 0.3, -t.z * 0.3, 0);
+        const k = 1 - (t.h * 0.55) / Math.hypot(t.x, t.z);
+        const hx = t.x * k, hz = t.z * k;
+        const v0 = colliders.version;
+        W.run(30, () => game.player.position.set(hx, 0, hz));
+        const S = d.terrainHaz.stats;
+        const any = Object.values(S).reduce((a, b) => a + b, 0);
+        assert(any === 0 && !d.terrainHaz._busy && colliders.version === v0 && T.wear.length === 0 && T.tells.length === 0, `?hazards=off: 30 s of the fight with the hero by an edge tree: nothing falls, nothing is thrown, no collider added (${any} event(s), ${T.tells.length} tell(s))`);
+      }
+      // 1. trees fall in the opening: a creak first, then the world's red tell, then the blow (never a blow before its cue)
+      {
+        setHazards('fall,cover');
+        const W = wyrm();
+        const { d, game, D, colliders } = W;
+        const T = timed(W);
+        const t = edgeTree(D);
+        W.place(-t.x * 0.3, -t.z * 0.3, 0);
+        const k = 1 - (t.h * 0.55) / Math.hypot(t.x, t.z);
+        const hx = t.x * k, hz = t.z * k;
+        W.run(14, () => game.player.position.set(hx, 0, hz));
+        const S = d.terrainHaz.stats;
+        const tell = T.tells.find((e) => e.source === 'world' && e.attack === 'fallingDebris');
+        const creak = T.wear[0];
+        const hit = T.hits.find((h) => h.attack === 'fallingDebris');
+        assert(S.falls >= 1 && creak && creak.t >= 5.5 && creak.t <= 9.5, `the first tree creaks in the opening (${creak ? creak.t.toFixed(1) : '-'} s into the fight; ${S.falls} fall(s) by 14 s)`);
+        assert(tell && creak && tell.t - creak.t >= 0.9, `its red tell comes after the creak (${tell && creak ? (tell.t - creak.t).toFixed(2) : '-'} s: the creak is ${HAZARDS.fall.creak} s)`);
+        assert(!hit || (tell && hit.t - tell.t >= 0.45), `a hero who stands still under it is hit only after its cue (${hit && tell ? `hit ${(hit.t - tell.t).toFixed(2)} s after the tell, ${hit.damage.toFixed(0)} dmg` : 'not hit'})`);
+        const logs = d.terrainHaz.logs.filter((g) => g.on);
+        const cols = logs.reduce((a, g) => a + g.cols.length, 0);
+        assert(logs.length >= 1 && cols >= 2 && logs.every((g) => g.cols.every((c) => colliders.circles.includes(c) && c.soft)), `its trunk lies as a log and a wall: ${logs.length} log(s), ${cols} soft collider circle(s) along them (the wyrm ploughs through, the hero does not)`);
+        // cover: a bullet's step across the log stops on it (the log is chipped), one over it flies on
+        const g = logs[0];
+        if (g) {
+          const mx = g.x + g.dx * g.len * 0.5, mz = g.z + g.dz * g.len * 0.5;
+          const ax = mx - g.dz * 2, az = mz + g.dx * 2, bx = mx + g.dz * 2, bz = mz - g.dx * 2;
+          const hp = g.hp;
+          assert(d.terrainHaz.blocks(ax, az, bx, bz, 0.3, 0.8) && g.hp < hp, `a bullet low across the log stops on it (hp ${hp.toFixed(2)} -> ${g.hp.toFixed(2)})`);
+          assert(!d.terrainHaz.blocks(ax, az, bx, bz, 0.3, 3.0), 'a bullet high over the log flies on');
+          // a real orb from the wyrm's field, flying at a hero behind the log: it bursts on the log
+          const px = mx + g.dz * 2.5, pz = mz - g.dx * 2.5;
+          game.player.position.set(px, 0, pz);
+          const hits0 = T.hits.length, b0 = d.terrainHaz.stats.blocked;
+          d.bullets.spawn(BULLET.ORB, 'test', mx - g.dz * 7, 0.9, mz + g.dx * 7, Math.atan2(g.dz, -g.dx), 14);
+          W.run(1.5, () => game.player.position.set(px, 0, pz));
+          assert(d.terrainHaz.stats.blocked > b0 && T.hits.length === hits0, `an orb flying at the hero behind the log bursts on it (${d.terrainHaz.stats.blocked - b0} stopped, ${T.hits.length - hits0} hit(s) on him)`);
+          // the breath: the log shades a hero who hugs it
+          assert(d.terrainHaz.shields(mx - g.dz * 9, mz + g.dx * 9, mx + g.dz * 1.2, mz - g.dx * 1.2), 'the breath at a hero hugging the far side of the log is taken by the log');
+          assert(!d.terrainHaz.shields(-60, -60, -60, -50), 'in the open, the breath is not shaded');
+        }
+        // the reset: every log's wall goes
+        const ours = logs.flatMap((x) => x.cols);
+        d.reset();
+        W.world.destructibles.reset();
+        const left = d.terrainHaz.logs.filter((x) => x.on).length;
+        const stray = ours.filter((c) => colliders.circles.includes(c)).length;
+        assert(left === 0 && stray === 0, `the reset clears the logs and their colliders (${left} log(s), ${stray} collider(s) left)`);
+      }
+      // 3. the charge crashes into a big tree: it bursts away from the hero, the run stops, the wyrm reels
+      {
+        setHazards('cover');
+        const W = wyrm();
+        const { d, game, D } = W;
+        const T = timed(W);
+        const t = D.list.find((b) => b.kind === 'deadTree' && !b.wall && b.h >= HAZARDS.cover.crash.minH && Math.hypot(b.x, b.z) < 17);
+        const R = Math.hypot(t.x, t.z), ux = t.x / R, uz = t.z / R;
+        // the wyrm 13 m from the tree toward the middle, facing it; the hero 5 m past it
+        const wx = t.x - ux * 13, wz = t.z - uz * 13;
+        W.place(wx, wz, Math.atan2(ux, uz));
+        const hx = t.x + ux * 5, hz = t.z + uz * 5;
+        game.player.position.set(hx, 0, hz);
+        let staggered = 0, sawStagger = false;
+        game.events.on('dragon:stagger', () => (sawStagger = true));
+        d.debug.trigger('charge');
+        W.run(4.5, () => {
+          game.player.position.set(hx, 0, hz);
+          if (d.brain.action?.name === 'stagger') staggered += 1 / 60;
+        });
+        const chargeHit = T.hits.find((h) => h.attack === 'charge');
+        assert(d.terrainHaz.stats.crashes === 1 && t.state !== STATE.INTACT, `the charge runs into the dead tree and crashes (${d.terrainHaz.stats.crashes} crash(es); the tree ${t.state === STATE.INTACT ? 'stands' : 'is down'})`);
+        assert(sawStagger && staggered >= HAZARDS.cover.crash.stagger - 0.1, `the wyrm reels for ${staggered.toFixed(2)} s (crash.stagger ${HAZARDS.cover.crash.stagger}; its ordinary stagger ${WYRM.stagger.time})`);
+        assert(!chargeHit, `the hero behind the tree is not reached by the charge (${chargeHit ? chargeHit.damage + ' dmg' : 'no hit'})`);
+        // without cover on, the same run ploughs on (as main)
+        setHazards('off');
+        const W2 = wyrm();
+        W2.place(wx, wz, Math.atan2(ux, uz));
+        let st2 = false;
+        W2.game.events.on('dragon:stagger', () => (st2 = true));
+        W2.game.player.position.set(hx, 0, hz);
+        W2.d.debug.trigger('charge');
+        W2.run(4.5, () => W2.game.player.position.set(hx, 0, hz));
+        assert(!st2 && W2.d.terrainHaz.stats.crashes === 0, '?hazards=off: the same charge ploughs on (no crash, no stagger)');
+      }
+      // 4. the ground breaks: rocks with a cue at a heavy landing; pits only in the last phase, gone at the reset
+      {
+        setHazards('quake');
+        const W = wyrm();
+        const { d, game } = W;
+        const T = timed(W);
+        W.place(0, -6, 0);
+        const hx = 0, hz = 2;
+        W.run(25, () => game.player.position.set(hx, 0, hz));
+        assert(d.terrainHaz.pits.every((p) => !p.on) && d.terrainHaz.stats.pits === 0, 'no pit opens in phase 1');
+        // a heavy landing near the hero throws rocks, cued before they land
+        const r0 = d.terrainHaz.stats.rocks;
+        game.events.emit('dragon:land', { x: 0, z: -2 });
+        const t0 = game.time;
+        W.run(2, () => game.player.position.set(hx, 0, hz));
+        const rockTell = T.tells.find((e) => e.attack === 'quakeRock' && e.t >= t0);
+        const rockHit = T.hits.find((h) => h.attack === 'quakeRock' && h.t >= t0);
+        assert(d.terrainHaz.stats.rocks - r0 >= 2 && rockTell, `a heavy landing throws ${d.terrainHaz.stats.rocks - r0} rock(s) up, cued (tell ${rockTell ? (rockTell.impactIn ?? 0).toFixed(2) + ' s before' : 'none'})`);
+        assert(!rockHit || (rockTell && rockHit.t - rockTell.t >= 0.45), `a rock hits a hero who stands still only after its cue (${rockHit && rockTell ? (rockHit.t - rockTell.t).toFixed(2) + ' s' : 'no hit'})`);
+        d.debug.phase3();
+        let opened = null;
+        W.run(25, () => {
+          game.player.position.set(hx, 0, hz);
+          if (!opened) opened = d.terrainHaz.pits.find((p) => p.on) ?? null;
+        });
+        const tellCave = T.tells.find((e) => e.attack === 'caveIn');
+        assert(d.phase === 3 && opened && tellCave, `in the last phase the ground caves in (${d.terrainHaz.stats.pits} pit(s), r ${opened ? opened.r.toFixed(1) : '-'} m), cued (${tellCave ? 'tell ' + tellCave.impactIn.toFixed(2) + ' s before' : 'no tell'})`);
+        if (opened) {
+          assert(opened.open, 'the pit has caved in after its warning');
+          const ticks0 = T.hits.filter((h) => h.attack === 'caveIn' && h.kind === 'fire').length;
+          W.run(2, () => game.player.position.set(opened.x, 0, opened.z));
+          const ticks = T.hits.filter((h) => h.attack === 'caveIn' && h.kind === 'fire').length - ticks0;
+          assert(ticks >= 3, `standing in the pit burns (${ticks} contact tick(s) in 2 s)`);
+        }
+        d.reset();
+        assert(d.terrainHaz.pits.every((p) => !p.on) && d.terrainHaz.shots.every((s) => !s.on), 'the reset clears the pits and what is in the air');
+      }
+      // 2. a burning tree sheds branches, cued, and may go over burning
+      {
+        setHazards('burn');
+        const W = wyrm();
+        const { d, game, D } = W;
+        const T = timed(W);
+        W.place(0, -10, 0);
+        const t = edgeTree(D, 14, 26);
+        const R = Math.hypot(t.x, t.z);
+        const hx = t.x * (1 - 2.5 / R), hz = t.z * (1 - 2.5 / R);
+        game.player.position.set(hx, 0, hz);
+        W.world.destructibles.ignite(t.x, t.z, t.r + 0.1, 1);
+        W.run(7, () => game.player.position.set(hx, 0, hz));
+        const S = d.terrainHaz.stats;
+        const bt = T.tells.find((e) => e.attack === 'burningBranch');
+        const bh = T.hits.find((h) => h.attack === 'burningBranch');
+        assert(S.branches >= 1 && bt, `a tree alight by the hero sheds ${S.branches} flaming branch(es), cued`);
+        assert(!bh || (bt && bh.t - bt.t >= 0.45), `a branch hits only after its cue (${bh && bt ? (bh.t - bt.t).toFixed(2) + ' s' : 'no hit'})`);
+        // a burning tree that goes over: its fall is the world's red blow (cued from the moment it goes), and
+        // burning splinters fly where its crown lands
+        const c0 = S.collapses, sp0 = S.splinters;
+        const t1 = game.time;
+        assert(d.debug.hazard('collapse'), 'the Lab can send a burning tree over');
+        W.run(4, () => game.player.position.set(hx, 0, hz));
+        const ct = T.tells.find((e) => e.attack === 'fallingDebris' && e.t >= t1);
+        assert(S.collapses > c0 && ct && S.splinters > sp0, `it goes over burning, told (${ct ? ct.impactIn.toFixed(2) + ' s before it lands' : 'no tell'}), and ${S.splinters - sp0} burning splinter(s) fly where its crown lands`);
+        // every blow of the terrain on him in this fight came at least 0.45 s after a cue of its own
+        const ours = new Set(['fallingDebris', 'burningBranch', 'burningSplinter']);
+        let worst = Infinity, n = 0;
+        for (const h of T.hits) {
+          if (!ours.has(h.attack)) continue;
+          n++;
+          let last = null;
+          for (const e of T.tells) if (e.attack === h.attack && e.t <= h.t) last = e;
+          worst = Math.min(worst, last ? h.t - last.t : -1);
+        }
+        assert(worst >= 0.45, `each of the ${n} blow(s) of the burning trees on a hero standing still came after its own cue (the least lead ${Number.isFinite(worst) ? worst.toFixed(2) : '-'} s)`);
+      }
+    } finally {
+      setHazards('off');
+    }
+  },
   // ---------------------------------------------------------------- the phone's readout and the warm draw (ADR-209)
   // dev/perfReadout.js (?perf): what it keeps of each frame, its numbers and its report; with no document
   // it shows nothing. render/precompile.js warmDraw: the set's hidden remains drawn once at load, left
