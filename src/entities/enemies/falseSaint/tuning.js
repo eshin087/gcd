@@ -18,9 +18,14 @@ import { TUNING_TERRAIN } from './tuningTerrain.js';
 export const TUNING = {
   name: 'ANSELM, THE FALSE SAINT',
   // the bar (core's stand-in; the tuning agent's): one bar, four phases
-  hp: 18000,
-  // one bar, four phases: 74 % THE SKIN BREAKS, 46 % WEAPONS FREE, 20 % TRUE FRAME
-  phaseAt: [1, 0.74, 0.46, 0.2],
+  // (the owner, 2026-11-30: "phase 1 is too long ... i want to be able to beat a boss in 3 mins when played well":
+  // 18000 at [1, 0.74, 0.46, 0.2] took 198 - 240 s against near-perfect bots (tuneFight, GCD_TGOD), phase 1 54 - 70 s;
+  // ADR-saint-forms-v2)
+  // (14500 at [1, 0.8, 0.52, 0.24]: 190 - 195 s, phase 1 37 - 43 s, near-perfect bots that parry 90 - 118 times a fight;
+  // a good human is slower, so the bots are aimed near 140 s)
+  hp: 11000,
+  // one bar, four phases: 80 % THE SKIN BREAKS, 52 % WEAPONS FREE, 24 % TRUE FRAME
+  phaseAt: [1, 0.8, 0.52, 0.24],
   maxPhase: 4,
   radius: 0.45, // (his hit radius stays at 1.5x: 0.6 slowed phase 4 below the pace floors, ADR-saint-forms-v2)
   scale: PLAYER_SCALE * 1.5, // (the owner, 2026-11-30: "a bit bigger since he is a robot": a fixed 1.5x, ADR-saint-forms-v2; was 1.1)

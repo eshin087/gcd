@@ -50,6 +50,7 @@ export function moves(X) {
   const { N, B, R } = TELL;
   const FOL = TM.follow, BN = TM.benediction, GN = TM.genuflect, LH = TM.layHands, LW = TM.longWalk, RB = TM.rebuke, PE = TM.penance;
   const AN = TM.anathema, RQ = TM.requiem, LT = TM.litany, IN = TM.interdict, CO = TM.castOut, LD = TM.lauds;
+  const SA = TM.sanctus, SC = TM.scourge;
   const STAND = FRAGS.STAND ?? {};
   const fr = (n) => FRAGS[n] ?? {};
   /** A whole pose: the stance's every field, then `p`; the head turned back onto the opponent. */
@@ -137,7 +138,7 @@ export function moves(X) {
      *  palm on a long lunge that throws the hero through what stands behind him (B2.2 - B2.3) (n, n, blue);
      *  the heel planted and the hands caught back into the guard in the recovery (B2.4 / ref-02 04). */
     benediction: {
-      label: 'Benediction', phase: 1, weight: [2.2, 1.8, 1.2, 1.0], cooldown: 3.5, band: [0, 5], recovery: 0.8, cat: 'string',
+      label: 'Benediction', phase: 1, weight: [1.4, 1.8, 1.2, 1.0], cooldown: 3.5, band: [0, 5], recovery: 0.8, cat: 'string',
       recoveryKeys: [[0.3, { ...S(fr('mlCatch')), e: 'o' }], [0.85, S({})]],
       beats: [
         palmL(N, BN.windup[0], BN.damage[0], BN.knockback[0]),
@@ -157,7 +158,7 @@ export function moves(X) {
     /** Genuflect: a low sweep at the ankles (it scuffs the plates), then both open hands on the head and
      *  a rising knee (n, blue). */
     genuflect: {
-      label: 'Genuflect', phase: 1, weight: [1.6, 1.4, 1.0, 0.9], cooldown: 4.5, band: [0, 4.5], recovery: 0.75, cat: 'string',
+      label: 'Genuflect', phase: 1, weight: [1.0, 1.4, 1.0, 0.9], cooldown: 4.5, band: [0, 4.5], recovery: 0.75, cat: 'string',
       beats: [
         blow({
           tell: N, windup: GN.windup[0], damage: GN.damage[0], knockback: GN.knockback[0], zone: { kind: 'sector', r: 2.2, ang: 1.0 }, part: 'footL', cock: 0.7, track: 0.7,
@@ -257,6 +258,55 @@ export function moves(X) {
     },
 
     // ================================================================ phase 4
+    // ================================================================ THE DISGUISE'S WEAPONS (phase 1 on)
+    /** Sanctus: the right sleeve tears and a blade slides out along the forearm (forms.js `blade`): a wide
+     *  slash, the backhand, then the lunging thrust, HELD before it (n, n, blue). The skin closes after. */
+    sanctus: {
+      label: 'Sanctus', phase: 1, weight: SA.weight, cooldown: SA.cooldown, band: SA.band, recovery: 0.85, cat: 'string',
+      recoveryKeys: [[0.3, { ...S(fr('mlCatch')), e: 'o' }], [0.85, S({})]],
+      beats: [
+        blow({
+          tell: N, windup: SA.windup[0], damage: SA.damage[0], knockback: SA.knockback[0], zone: { kind: 'sector', r: SA.reach, ang: SA.arc }, part: 'fistR', cock: 0.74, travel: lunge(SA.step, 0.74),
+          fsForm: 'blade', keys: keysOf({ coil: fr('mlPalmRCoil'), hit: fr('mlPalmR'), pre: fr('mlSlip'), cock: 0.74 }),
+        }),
+        follows(blow({
+          tell: N, windup: SA.windup[1], damage: SA.damage[1], knockback: SA.knockback[1], zone: { kind: 'sector', r: SA.back, ang: SA.arc }, part: 'fistR', cock: 0.7, travel: lunge(SA.step, 0.7),
+          fsForm: 'blade', keys: keysOf({ coil: fr('mlSlip'), hit: fr('mlReach'), fo: { ...fr('mlReach'), rH: [0.08, 0.04, 0.5] }, cock: 0.7 }),
+        })),
+        follows(blow({
+          tell: B, flare: true, windup: SA.windup[2], hold: [SA.hold, SA.hold], damage: SA.damage[2], knockback: SA.knockback[2], zone: LINE(SA.thrust, 0.8), part: 'fistR',
+          cock: 0.8, travel: lunge(SA.lunge), fsForm: 'blade',
+          keys: keysOf({ coil: fr('mlB1Coil'), hit: fr('mlLunge'), fo: { ...fr('mlLunge'), rH: [0.08, 0.0, 0.5] }, cock: 0.8, held: true }),
+        })),
+      ],
+    },
+    /** Scourge: the right sleeve tears and a chain pays out of the forearm (forms.js `chain`): the lash (normal),
+     *  then the hook (red: roll). Hooked, the hero is reeled in (scourgeReel) and struck. Missed, the chain comes
+     *  home slowly: he stands open. */
+    scourge: {
+      label: 'Scourge', phase: 1, weight: SC.weight, cooldown: SC.cooldown, band: SC.band, recovery: SC.recovery, recoverOpen: 1, cat: 'ranged',
+      recoveryKeys: [[0.4, { ...S({ ...fr('mlReach'), rH: [0.1, 0.06, 0.5] }), e: 'o' }], [0.95, S({})]],
+      beats: [
+        blow({
+          tell: N, windup: SC.windup[0], damage: SC.damage[0], knockback: SC.knockback[0], zone: LINE(SC.lash, SC.lashW), part: 'fistR', cock: 0.74, close: 0.4, track: 0.85,
+          fsForm: 'chain', fsChain: SC.lash, keys: keysOf({ coil: fr('mlPalmRCoil'), hit: fr('mlPalmR'), cock: 0.74 }),
+        }),
+        follows(blow({
+          tell: R, windup: SC.windup[1], active: 0.12, damage: SC.damage[1], knockback: 0, zone: LINE(SC.hook, SC.hookW), part: 'fistR', close: 0.4, track: 0.9, cock: 0.8,
+          fsBlow: 'grab', fsHook: 1, fsForm: 'chain', fsChain: SC.hook,
+          keys: keysOf({ coil: fr('mlReachCoil'), hit: fr('mlReach'), fo: { ...fr('mlReach'), rH: [0.1, 0.12, 0.52] }, cock: 0.8, held: true }),
+        }), { close: 0.4 }),
+      ],
+    },
+    /** (Scourge, hooked: never picked; FsMelee starts it on the catch) the reel: the hero dragged in on the chain,
+     *  then the blow at its impact (FsMelee._reelHit). */
+    scourgeReel: {
+      label: 'Scourge (the reel)', phase: 1, weight: [0, 0, 0, 0], hidden: true, cooldown: 0, band: [0, 99], recovery: 0.7,
+      beats: [{
+        feint: true, windup: SC.reel, fixed: true, active: 0.1, cock: 0.85, close: 0, track: 0, fsBlow: 'lift', fsReel: 1, fsForm: 'chain',
+        keys: [[0.0, S(fr('mlReach'))], [0.6, S(fr('mlPalmRCoil'))], [0.85, S(fr('mlPalmRCoil'))], [1.0, { ...S(fr('mlPalmR')), e: 'i' }], [2.0, S(fr('mlPalmR'))]],
+      }],
+    },
     /** Requiem (his counter, phase 4): the short elbow, then the gavel (n, red). */
     requiem: {
       label: 'Requiem', phase: 4, weight: [0, 0, 0, 0], counter: true, fsCounter: [4], cooldown: 0, band: [0, 5], recovery: 0.7,
@@ -347,16 +397,17 @@ export class FsMelee {
   }
 
   // ---------------------------------------------------------------- Laying On of Hands
-  /** Caught (the reach landed): the hero held, the lift started. False when he cannot be held. */
-  _catch() {
-    const d = this.d, p = this.game.player, LH = this.T.layHands;
+  /** Caught (the reach landed): the hero held, the lift started (`reel`: Scourge's hook, the reel started).
+   *  False when he cannot be held. */
+  _catch(reel = false) {
+    const d = this.d, p = this.game.player, LH = this.T.layHands, SC = this.T.scourge;
     if (!p?.position || !p.alive || DOWN.has(p.state) || this.grip) return false;
-    const ok = p.hold?.(Math.min(fin(HERO_TUNE.holdMax, 1.2), LH.hold)) ?? false;
+    const ok = p.hold?.(Math.min(fin(HERO_TUNE.holdMax, 1.2), reel ? SC.hold : LH.hold)) ?? false;
     if (!ok) return false;
     this.stats.caught++;
-    const q = this._aim(p.position.x, p.position.z);
-    this.grip = { t: 0, a: null, tyaw: q ? Math.atan2(q.x - d.position.x, q.z - d.position.z) : NaN, thrown: false };
-    if (!d.brain?.startAct?.('layHandsLift')) {
+    const q = reel ? null : this._aim(p.position.x, p.position.z);
+    this.grip = { t: 0, a: null, tyaw: q ? Math.atan2(q.x - d.position.x, q.z - d.position.z) : NaN, thrown: false, reel, x0: p.position.x, z0: p.position.z };
+    if (!d.brain?.startAct?.(reel ? 'scourgeReel' : 'layHandsLift')) {
       this._release();
       return false;
     }
@@ -405,6 +456,22 @@ export class FsMelee {
     }
     G.t += dt;
     if (G.thrown) return;
+    if (G.reel) {
+      // (Scourge: the hero dragged in along the floor on the chain, to arm's length before him, then struck)
+      const u = clamp((a.t - b.start) / Math.max(0.05, b.impact - b.start), 0, 1);
+      const k = u * u * (3 - 2 * u);
+      const fx = Math.sin(d.yaw), fz = Math.cos(d.yaw), r = fin(this.T.scourge.armR, 1.4);
+      const tx = d.position.x + fx * r, tz = d.position.z + fz * r;
+      pos.x = G.x0 + (tx - G.x0) * k;
+      pos.z = G.z0 + (tz - G.z0) * k;
+      pos.y = 0;
+      p.yaw = Math.atan2(-fx, -fz);
+      if (p.kb) p.kb.x = p.kb.z = 0;
+      d.handPoint?.('R', this._v);
+      d.fx?.chainLash?.(this._v.x, this._v.y, this._v.z, pos.x, 1.1, pos.z, 1, 0);
+      if (a.t >= b.impact) this._reelHit(b);
+      return;
+    }
     // (track 0 on the lift: the brain leaves his yaw to this) he turns the hero toward the throw
     if (Number.isFinite(G.tyaw)) d.yaw = turnToward(d.yaw, G.tyaw, 4.5 * dt);
     const u = clamp((a.t - b.start) / Math.max(0.05, b.impact - b.start), 0, 1);
@@ -451,6 +518,47 @@ export class FsMelee {
     }
     this.game.shake?.(0.45);
     this.grip = null;
+  }
+
+  /** Scourge's reel ends: the blow on the hero held at arm's length (unblockable: he is held), knocked down. */
+  _reelHit(b) {
+    const G = this.grip, d = this.d, p = this.game.player, pos = p.position, SC = this.T.scourge;
+    G.thrown = true;
+    const scale = fin(d.T?.damageScale, 1) || 1;
+    // (never the last HP)
+    const dmg = Math.max(0, Math.min(SC.punch, (fin(p.hp, 1) - 1.5) / scale));
+    const fx = Math.sin(d.yaw), fz = Math.cos(d.yaw);
+    this.stats.throws++;
+    d.hitPlayer({
+      damage: dmg, knockback: SC.punchKb, knockdown: true, kind: 'blunt', tell: RULE_TELL.RED, attack: 'scourge', from: { x: pos.x - fx * 2, z: pos.z - fz * 2 },
+      parryable: false, blockable: false, beat: b, extra: { perfect: false },
+    });
+    if (p.state === 'knockdown') {
+      const dur = fin(HERO_TUNE.knockdownDur, 1.3), left = Math.max(0.5, SC.cap - G.t);
+      p.stateT = Math.max(fin(p.stateT), dur - left);
+    }
+    d.handPoint?.('R', this._v);
+    d.fx?.palmHit?.(this._v.x, clamp(fin(this._v.y, 1.2), 0.3, 2.2), this._v.z, fx, fz, 1.3);
+    this.game.shake?.(0.4);
+    this.grip = null;
+  }
+
+  /** The chain while a Scourge beat is out (every frame of its beat): paid out from the hand toward the beat's
+   *  reach from the cock to the impact, held through the active window, drawn home through the follow-through. */
+  _chain(b, u) {
+    const D = b.def, d = this.d, L = fin(D.fsChain);
+    if (!(L > 0) || b.feint) return;
+    const cock = fin(D.cock, 0.8);
+    let k = 0;
+    if (u < cock) k = 0;
+    else if (u < 1) k = (u - cock) / (1 - cock);
+    else if (u < 1.25) k = 1;
+    else k = Math.max(0, 1 - (u - 1.25) / 0.6);
+    if (!(k > 0.02)) return;
+    d.handPoint?.('R', this._v);
+    const fx = Math.sin(d.yaw), fz = Math.cos(d.yaw), r = L * k;
+    // (the lash whips: its tip falls from the hand's height to the hero's chest as it reaches)
+    d.fx?.chainLash?.(this._v.x, this._v.y, this._v.z, this._v.x + fx * r, 1.0 + 0.2 * (1 - k), this._v.z + fz * r, k, u < 1 ? 1 : 0);
   }
 
   /** The thrown hero reaches the piece he was thrown at (or his slide dies against it): it takes the slam
@@ -590,6 +698,7 @@ export class FsMelee {
     hd.fsHandL = hk || (hs && (hp === 'fistL' || hp === 'palms')) ? 'reach' : 'guard';
     this._handLive = this._handOwn = true;
     hd.fsHandBy = this;
+    if (D?.fsChain) this._chain(b, u);
     if (!(D?.fsSlip > 0) || b.feint) return;
     const k = clamp((u - 0.08) / 0.55, 0, 1), want = D.fsSlip * k * k * (3 - 2 * k), step = want - fin(b._slip);
     // (v04, the pack's B3 / C2: the slip lands on the outside sole: its scuff and dust)
@@ -633,7 +742,7 @@ export class FsMelee {
     const D = o?.beat?.def;
     if (!D || D.fsLift) return o;
     const p = this.game.player;
-    if (D.fsLay) {
+    if (D.fsLay || D.fsHook) {
       const scale = fin(this.d.T?.damageScale, 1) || 1;
       const dmg = Math.max(0, Math.min(fin(o.damage), (fin(p?.hp, 1) - 1.5) / scale));
       return { ...o, damage: dmg, knockback: 0, knockdown: false, extra: { ...(o.extra ?? null), wjCrash: 0 } };
@@ -655,8 +764,8 @@ export class FsMelee {
     if (!D || D.fsLift) return;
     if (r === RESULT.HIT) this.stats.landed++;
     else if (r === RESULT.BLOCKED) this.stats.blocked++;
-    if (D.fsLay) {
-      if (r === RESULT.HIT) this._catch();
+    if (D.fsLay || D.fsHook) {
+      if (r === RESULT.HIT) this._catch(!!D.fsHook);
       return;
     }
     if (D.fsWalk && this.carry && this.carry.b === o.beat) {

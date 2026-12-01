@@ -561,6 +561,54 @@ export function gunFlash(F, S, x, y, z, dx, dz) {
   F._say('fsGun', x, z, 0);
 }
 
+/** Pentecost's fire (every frame it pours; ADR-saint-forms-v2): tongues of heat thrown from the nozzle (x, y, z) along
+ *  (dx, dz), spreading to `w` m wide by `len` m and sinking toward the floor; a little smoke off the far end. k its
+ *  strength 0..1 (the pilot flame through the windup: a short len, a low k). Heat in the fire field (STYLE.md). */
+export function flameJet(F, S, x, y, z, dx, dz, len, w, k) {
+  if (!F.fire || !Number.isFinite(x + y + z + dx + dz + len + w + k)) return;
+  const l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, sx = -uz, sz = ux;
+  const n = Math.round(3 + 9 * clamp01(k));
+  for (let i = 0; i < n; i++) {
+    const v = F.lrand(7.5, 11) * (0.6 + 0.4 * clamp01(len / 5)), life = Math.min(0.75, len / v) * F.lrand(0.75, 1.05);
+    const spread = (F.lr() - 0.5) * (w / Math.max(0.6, len)) * 1.15;
+    const vy = ((0.55 - y) / Math.max(0.1, life)) * 0.55 + F.lrand(-0.2, 0.9);
+    F._blob(x + ux * 0.08, y, z + uz * 0.08, (ux + sx * spread) * v, vy, (uz + sz * spread) * v, life, 0.14, 0.32 + 0.45 * w * clamp01(len / 5), 1.05 * k, 0.25 * k, K_FIRE, 0.9);
+  }
+  if (len > 2 && F.lr() < 0.5 * k) {
+    const t = F.lrand(0.6, 1);
+    F._blob(x + ux * len * t, 0.8, z + uz * len * t, ux * 0.6, F.lrand(0.6, 1.3), uz * 0.6, F.lrand(0.8, 1.3), 0.4, 1.2, 0.35, 0, K_SMOKE, 0.8);
+  }
+}
+
+/** Scourge's chain (every frame it is out; ADR-saint-forms-v2): links of steel strokes from the hand (a) to the tip
+ *  (b), sagging less the tauter it is (`taut` 1 as it lashes out, 0 as it hangs coming home), a bright hook at the
+ *  tip. k 0..1 its brightness. */
+export function chainLash(F, S, ax, ay, az, bx, by, bz, k = 1, taut = 1) {
+  if (!F.fire || !Number.isFinite(ax + ay + az + bx + by + bz + k)) return;
+  const L = Math.hypot(bx - ax, by - ay, bz - az);
+  if (!(L > 0.05)) return;
+  const n = Math.max(3, Math.min(16, Math.round(L / 0.35)));
+  const sag = (0.06 + 0.22 * (1 - clamp01(taut))) * Math.min(L, 6);
+  const P = (t, o) => {
+    o.x = ax + (bx - ax) * t;
+    o.y = ay + (by - ay) * t - sag * 4 * t * (1 - t);
+    o.z = az + (bz - az) * t;
+    return o;
+  };
+  const p0 = S._c0 ?? (S._c0 = { x: 0, y: 0, z: 0 }), p1 = S._c1 ?? (S._c1 = { x: 0, y: 0, z: 0 });
+  // (bright enough to read at the game camera: two strokes a link, a hand's width apart)
+  const h = 1.25 * clamp01(k), off = 0.035;
+  for (let i = 0; i < n; i++) {
+    // (a link: the first two thirds of each segment, a gap between)
+    P(i / n, p0);
+    P((i + 0.66) / n, p1);
+    F._ink(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z, 0, h, 0, h, 0, K_STEEL);
+    F._ink(p0.x, p0.y + off, p0.z, p1.x, p1.y + off, p1.z, 0, h * 0.7, 0, h * 0.7, 0, K_STEEL);
+  }
+  const life = F._frame();
+  if (life > 0) F._blob(bx, by, bz, 0, 0, 0, life, 0.16, 0.16, 1.1 * clamp01(k), 1.1 * clamp01(k), K_STEEL);
+}
+
 /** A bolt in flight (every frame): b { x, y, z, dx, dy, dz, k, back }: a hard white head, a streak of his heat
  *  behind it; `back` (a perfect parry sent it home): white-hot with a fire edge. */
 export function bolt(F, S, b) {

@@ -55,4 +55,24 @@ export const TUNING_MELEE = {
   castOut: { windup: 0.76, damage: 16, knockback: 8, blockPush: 5.2, guardCost: 40, crash: 2.8, lunge: 0.45, shove: { len: 4.2, w: 0.7, power: 2.6 } },
   // ---- LAUDS (P3+): a low kick at the knee (normal), the overhand hand-heel (blue)
   lauds: { windup: [0.72, 0.58], damage: [14, 24], knockback: [1.8, 5] },
+
+  // ---- THE DISGUISE'S WEAPONS (phase 1 on; the owner, 2026-11-30: "i dont want the boss to be melee the whole time
+  // in phase 1 ... transforming his body into weapons"; ADR-saint-forms-v2): each tears the right sleeve open, the
+  // weapon forms out of the arm (forms.js `blade` / `chain`), the skin closes over it again after.
+  // SANCTUS, the arm blade: a wide slash (normal, a sector `reach` m), the backhand (normal), the lunging thrust
+  // (blue, a line `thrust` m, `lunge` m of root). The slashes reach (`reach`, `back`) only as far as the drawn blade
+  // swings (the reach audit measures the blade, saint.js strikeSeg), each stepping in `step` m.
+  sanctus: {
+    windup: [0.82, 0.55, 0.66], hold: 0.12, damage: [14, 14, 22], knockback: [2.2, 2.4, 5.5], reach: 2.0, back: 1.8, step: 0.35, arc: 1.15, thrust: 3.1, lunge: 0.6,
+    weight: [2.0, 1.2, 0.8, 0.6], cooldown: 6, band: [0, 4.2],
+  },
+  // SCOURGE, the chain: the lash (normal, a line `lash` m, `lashW` wide), then the hook (red, a line `hook` m):
+  // caught, the hero is held (player.hold) and reeled in over the hidden `scourgeReel` move's windup (`reel` s) to
+  // `armR` m before him, then struck (`punch` damage, `punchKb` m, knocked down). `cap`: the hero's whole loss of
+  // control, s at most. A miss leaves him open (the chain coming home: `recovery`).
+  scourge: {
+    windup: [0.9, 0.78], damage: [12, 6], knockback: [2.0, 0], lash: 5.4, lashW: 0.7, hook: 6.2, hookW: 0.8,
+    reel: 0.55, armR: 1.4, punch: 24, punchKb: 5, cap: 1.9, hold: 0.9,
+    weight: [1.9, 1.0, 0.7, 0.5], cooldown: 8, band: [1.8, 6.5], recovery: 1.1,
+  },
 };

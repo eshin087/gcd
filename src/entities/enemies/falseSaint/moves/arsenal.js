@@ -78,7 +78,36 @@ export function moves(X) {
   const RV = TA.revelation;
   const DRAW = W(FR.arBurstDraw), TWIN = W(FR.arBurstTwin), CORE = W(FR.arBurstCore);
 
+  // ---------------------------------------------------------------- the disguise's weapons (phase 1 on)
+  const PE = TA.pentecost, AS = TA.aspergill;
+  /** One grenade (a `cast`: its own ledger handle and red flash on its mark). */
+  const grenade = (i) => ({
+    tell: R, windup: AS.windup[i], fixed: i > 0, cock: AS.cock, active: 0.06, damage: AS.damage, knockback: AS.knockback,
+    cast: { kind: 'fsAspergill', selfCue: true }, part: 'fistR', close: 0, track: 0.9, fsMortar: { grenade: i }, fsForm: 'grenade',
+    keys: i === 0
+      ? [[0.4, W(FR.arGunDraw)], [AS.cock, W({ ...FR.arGun, pitch: -0.08 })], [1.0, { ...W({ ...FR.arGunKick, pitch: -0.12 }), e: 'o' }], [2.0, W({ ...FR.arGun, pitch: -0.08 })]]
+      : [[0.3, W({ ...FR.arGun, pitch: -0.08 })], [AS.cock, W({ ...FR.arGun, pitch: -0.08 })], [1.0, { ...W({ ...FR.arGunKick, pitch: -0.12 }), e: 'o' }], [2.0, W({ ...FR.arGun, pitch: -0.08 })]],
+  });
+
   return {
+    /** Pentecost (P1+, red, held): the right sleeve tears, a nozzle forms over the hand; fire poured on the hero's
+     *  bearing, swept toward his side. The floor burns. */
+    pentecost: {
+      label: 'Pentecost', phase: 1, weight: PE.weight, cooldown: PE.cooldown, band: PE.band, recovery: PE.recovery, cat: 'ranged',
+      beats: [{
+        tell: R, windup: PE.windup, cock: PE.cock, active: 0.1, damage: PE.damage, knockback: PE.knockback, knockdown: true,
+        zone: AIM, part: 'fistR', close: 0, track: PE.fix, selfHit: true, sustain: { dur: PE.lit - 0.1, tick: 0.1 },
+        fsCannon: { kind: 'flame' }, fsForm: 'flame', keys: [[0.3, PALM_DRAW], [PE.cock, PALM_DRAW], [1.0, { ...PALM_AIM, e: 'i' }], [2.0, PALM_AIM]],
+      }],
+      recoveryKeys: back(FR.arPalmAim),
+    },
+    /** Aspergill (P1+, red marks): the right sleeve tears, a drum launcher forms on the forearm; three grenades
+     *  lobbed, the first on the hero, the next led and to his sides. */
+    aspergill: {
+      label: 'Aspergill', phase: 1, weight: AS.weight, cooldown: AS.cooldown, band: AS.band, recovery: AS.recovery, cat: 'hazard',
+      beats: [grenade(0), grenade(1), grenade(2)],
+      recoveryKeys: back(FR.arGun),
+    },
     /** Vigil (P2+, red): the eye's cutting laser. The sight line across the hero's spot, held; the laser's
      *  foot drawn along it at the cue, crossing his spot at the impact: a roll through it. */
     vigil: {

@@ -716,6 +716,7 @@ export function dressSaint(d, dt) {
     reveal(d, D, sh, all);
     shellMoved = true;
   }
+  tear(D, shellMoved);
   falls(D, step);
   weapons(d, D, shellMoved);
   if (D.palmLit !== D.palmLitWas) {
@@ -726,6 +727,24 @@ export function dressSaint(d, dt) {
   hands(d, D);
   sensors(d, D);
   clampSkirt(d);
+}
+
+/** The sleeve a weapon of his disguise tears open (forms.js D.tearR, ADR-saint-forms-v2; the owner: "weapons tear
+ *  through the disguise"): while it is out the right forearm's skin and sleeve are hidden and the frame under them
+ *  shown; once it is gone the skin closes back (only what the hits tore stays gone). Look only. */
+export const TEAR_AT = 0.12;
+function tear(D, moved) {
+  const on = fin(D.tearR) > TEAR_AT;
+  if (on === !!D._tearOn && !(on && moved)) return;
+  D._tearOn = on;
+  for (const e of D.shards) {
+    if (e.part !== 'foreR' || e.falling) continue;
+    for (const m of e.meshes) m.visible = on ? false : !e.gone;
+  }
+  for (const f of D.frame) {
+    if (!f.parts.includes('foreR')) continue;
+    for (const m of f.meshes) m.visible = on ? true : !!f.on;
+  }
 }
 
 /** What the forms bare and keep bared (look only; the shell's numbers are not touched): the right hand's

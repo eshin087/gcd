@@ -56,7 +56,7 @@ import { formsFx, formsFxReset } from './formsFx.js';
 //   D.forms.list[i] = { name, p, stage, want, parts }   p 0..1 (1 locked), stage 'gather' | 'shape' | 'lock' | ''
 //   debug: D.forms.pin = { name, p } holds a form at p (the Lab's `form` buttons, the film rig)
 
-export const FORM_NAMES = Object.freeze(['shotgun', 'mg', 'launcher', 'palm', 'heavy', 'rifle']);
+export const FORM_NAMES = Object.freeze(['shotgun', 'mg', 'launcher', 'palm', 'heavy', 'rifle', 'blade', 'chain', 'grenade', 'flame']);
 /** formation: share of the time from the beat's start to its impact, inside [min, max] s (`firstShare` / `first`
  *  the first time a gun forms in a fight); locked `lead` s before the impact; `retract` s back; `free` s for a
  *  form asked by a value alone. */
@@ -68,6 +68,10 @@ export const FORM_STAGES = Object.freeze({
   palm: Object.freeze([0.45, 0.45]),
   heavy: Object.freeze([0.3, 0.74]),
   rifle: Object.freeze([0.28, 0.66]),
+  blade: Object.freeze([0.3, 0.6]),
+  chain: Object.freeze([0.3, 0.68]),
+  grenade: Object.freeze([0.3, 0.7]),
+  flame: Object.freeze([0.3, 0.7]),
 });
 /** Where the cannon sits (chest space, m; his left +X): the mount on the cap, the lift, the barrel's length
  *  stowed / out. `clear`: the least gap to the helmet the tests hold. */
@@ -465,6 +469,74 @@ export function buildArmForms(ctx, R, fore, foreLen) {
     muzzle.name = 'fs.pt.rifle';
     addForm(R, 'rifle', { hand: false, base, parts, muzzle, ax: [Fr.axis('s'), Fr.axis('z')], seams: [Fr.at(0, U + 0.06, 0.2), Fr.at(0, U + 0.01, 0.62), Fr.at(0, U + 0.01, 1.02)] });
   }
+  // ================================================================ THE DISGUISE'S WEAPONS (phase 1 on; `tear`: the
+  // sleeve they tear open, look.js; each closes back to skin once the weapon is gone)
+  // ---- the arm blade (Sanctus): a housing along the forearm, three blade sections that slide out past the fist
+  {
+    const Fr = frame('y');
+    const base = pivotZ(fore, [0, -0.02, 0], [0, -1, 0], [0, 0, 1]);
+    const U = 0.05;
+    const parts = [
+      part(Fr, base, mk, merge([Fr.box(0.05, 0.04, 0.26, 0, 0, 0, 0), ...[-0.08, 0, 0.08].map((z) => Fr.box(0.056, 0.008, 0.016, 0, 0.022, z, 1))]), G.body, [0, U, 0.17], { s: [0.3, 0.2, 0.3] }, ['gather', 0.45, 1]),
+      part(Fr, base, mk, Fr.box(0.016, 0.07, 0.2, 0, 0, 0, 1), M.bevel, [0, U + 0.03, 0.33], { d: [0, 0, -0.16], s: [1, 1, 0.2] }, ['lock', 0, 0.5]),
+      part(Fr, base, mk, Fr.box(0.013, 0.062, 0.2, 0, 0, 0, 1), M.bevel, [0, U + 0.03, 0.52], { d: [0, 0, -0.34], s: [1, 1, 0.2] }, ['lock', 0.12, 0.65]),
+      // (the tip: a section leaning down to its point)
+      part(Fr, base, mk, merge([Fr.box(0.011, 0.05, 0.15, 0, 0, 0, 1), Fr.boxRs(0.01, 0.03, 0.09, 0, -0.012, 0.09, -0.35, 1)]), M.bevel, [0, U + 0.034, 0.69], { d: [0, 0, -0.5], s: [1, 1, 0.2] }, ['lock', 0.24, 0.8]),
+      lampPart(Fr, base, mk, G, [0.028, U, 0.17], 0.18, 0.5),
+    ].filter(Boolean);
+    const muzzle = node(base, ...Fr.at(0, U + 0.03, 0.8));
+    muzzle.name = 'fs.pt.blade';
+    addForm(R, 'blade', { hand: false, base, parts, muzzle, tear: 'foreR', ax: [Fr.axis('s'), Fr.axis('z')], seams: [Fr.at(0, U, 0.1), Fr.at(0, U + 0.03, 0.3), Fr.at(0, U + 0.03, 0.6)] });
+  }
+  // ---- the chain (Scourge): a spool at the wrist, its claw (the chain itself is drawn: fx.chainLash)
+  {
+    const Fr = frame('y');
+    const base = pivotZ(fore, [0, -0.02, 0], [0, -1, 0], [0, 0, 1]);
+    const U = 0.05;
+    const parts = [
+      part(Fr, base, mk, merge([Fr.drum(0.07, 0.05, 0, 0, 0, 0), Fr.drum(0.08, 0.02, 0, 0, 0, 1)]), G.body, [0, U, 0.18], { s: 0.2, r: ['s', 3] }, ['gather', 0.4, 1]),
+      part(Fr, base, mk, merge([Fr.box(0.04, 0.03, 0.12, 0, 0, 0, 0), Fr.box(0.046, 0.008, 0.02, 0, 0.016, 0.03, 1)]), M.armor, [0, U - 0.01, 0.3], { d: [0, 0, -0.1], s: [1, 1, 0.3] }, ['shape', 0.2, 0.8]),
+      // (the claw: two hooked prongs that snap open)
+      ...[-1, 1].map((sd) => part(Fr, base, mk, merge([Fr.boxRz(0.01, 0.04, 0.05, 0, 0, 0, sd * 0.4, 1), Fr.boxRs(0.01, 0.02, 0.03, 0, -0.018, 0.025, 0.8, 1)]), M.bevel, [sd * 0.016, U - 0.01, 0.38], { d: [0, 0, -0.08], r: ['z', -sd * 1.2] }, ['lock', sd > 0 ? 0.1 : 0, 0.7])),
+      lampPart(Fr, base, mk, G, [0.04, U, 0.18], 0.06, 0.6),
+    ].filter(Boolean);
+    const muzzle = node(base, ...Fr.at(0, U - 0.01, 0.4));
+    muzzle.name = 'fs.pt.chain';
+    addForm(R, 'chain', { hand: false, base, parts, muzzle, tear: 'foreR', ax: [Fr.axis('s'), Fr.axis('z')], seams: [Fr.at(0, U, 0.18), Fr.at(0, U - 0.01, 0.36)] });
+  }
+  // ---- the grenade launcher (Aspergill): a fat short tube over the forearm, a drum under it, a ladder sight
+  {
+    const Fr = frame('-x');
+    const base = pivotZ(fore, [0, -0.02, 0], [0, -1, 0], [0, 0, 1]);
+    const U = 0.07;
+    const parts = [
+      part(Fr, base, mk, Fr.box(0.09, 0.08, 0.2, 0, 0, 0, 0), G.body, [0, U, 0.2], { s: [0.3, 0.3, 0.2] }, ['gather', 0.5, 1]),
+      part(Fr, base, mk, merge([Fr.drum(0.08, 0.06, 0, 0, 0, 0), Fr.drum(0.09, 0.025, 0, 0, 0, 1)]), G.body, [0, U - 0.08, 0.22], { d: [0.15, 0, 0], r: ['s', 3] }, ['shape', 0.15, 0.7]),
+      part(Fr, base, mk, merge([Fr.rod(0.2, 0.052, 0, 0, 0, 0), Fr.ring(0.054, 0.008, 0, 0, 0.04), Fr.ring(0.054, 0.008, 0, 0, 0.16)]), M.armor, [0, U + 0.01, 0.27], { d: [0, 0, -0.12], s: [0.7, 0.7, 0.2] }, ['lock', 0, 0.7], [[Fr.bore(0.04, 0, 0, 0.2), M.eye]]),
+      part(Fr, base, mk, merge([Fr.box(0.02, 0.05, 0.02, 0, 0, 0, 1), Fr.box(0.03, 0.008, 0.02, 0, 0.024, 0, 1)]), M.bevel, [0, U + 0.075, 0.24], { d: [0, -0.05, 0], r: ['s', -1.2] }, ['lock', 0.3, 0.9]),
+      lampPart(Fr, base, mk, G, [0.05, U, 0.2], 0.14, 0.5),
+    ].filter(Boolean);
+    const muzzle = node(base, ...Fr.at(0, U + 0.01, 0.48));
+    muzzle.name = 'fs.pt.grenade';
+    addForm(R, 'grenade', { hand: false, base, parts, muzzle, tear: 'foreR', ax: [Fr.axis('s'), Fr.axis('z')], seams: [Fr.at(0, U, 0.15), Fr.at(0, U - 0.08, 0.22), Fr.at(0, U + 0.01, 0.4)] });
+  }
+  // ---- the flamethrower (Pentecost): a fuel tank along the forearm, a hose, the nozzle over the hand
+  {
+    const Fr = frame('y');
+    const base = pivotZ(fore, [0, -foreLen + 0.01, 0], [0, -1, 0], [0, 0, 1]);
+    const parts = [
+      part(Fr, base, mk, merge([Fr.rod(0.2, 0.04, 0.035, 0.02, -0.24, 0), Fr.ring(0.042, 0.006, 0.035, 0.02, -0.2), Fr.ring(0.042, 0.006, 0.035, 0.02, -0.08)]), G.body, [0, 0, 0], { s: 0.2 }, ['gather', 0.45, 1]),
+      part(Fr, base, mk, Fr.box(0.08, 0.07, 0.1, 0, 0, 0, 0), G.body, [0, 0, 0.04], { s: 0.2 }, ['shape', 0, 0.5]),
+      part(Fr, base, mk, Fr.hose([0.035, 0.02, -0.06], [0.05, 0.05, -0.01], [0.0, 0.02, 0.06], 0.012, 5), M.trim, [0, 0, 0], { s: 0.05 }, ['shape', 0.4, 0.9]),
+      // (the nozzle runs out and its flared mouth locks)
+      part(Fr, base, mk, merge([Fr.rod(0.14, 0.022, 0, 0, 0, 0), Fr.ring(0.024, 0.006, 0, 0, 0.05)]), M.armor, [0, 0, 0.1], { d: [0, 0, -0.1], s: [1, 1, 0.2] }, ['lock', 0, 0.6]),
+      part(Fr, base, mk, merge([Fr.rod(0.04, 0.036, 0, 0, 0, 0), Fr.ring(0.038, 0.007, 0, 0, 0.035)]), M.bevel, [0, 0, 0.24], { d: [0, 0, -0.1], s: 0.4 }, ['lock', 0.3, 1], [[Fr.bore(0.03, 0, 0, 0.042), M.eye]]),
+      lampPart(Fr, base, mk, G, [0.035, 0.065, -0.14], 0.1, 0.6),
+    ].filter(Boolean);
+    const muzzle = node(base, ...Fr.at(0, 0, 0.29));
+    muzzle.name = 'fs.pt.flame';
+    addForm(R, 'flame', { hand: true, base, parts, muzzle, tear: 'foreR', ax: [Fr.axis('s'), Fr.axis('z')], seams: [Fr.at(0.035, 0.02, -0.14), Fr.at(0, 0, 0.1), Fr.at(0, 0, 0.24)] });
+  }
   return keep;
 }
 
@@ -576,6 +648,9 @@ export const formsOn = () => (ON ? !!ON() : true);
 /** The form a beat needs, by phase, or ''. */
 function formOfBeat(D, ph) {
   if (!D) return '';
+  // (the disguise's weapons, phase 1 on: the beat names its form)
+  if (D.fsForm) return D.fsForm;
+  if (ph < 2) return '';
   if (D.fsLance) return ph >= 4 ? 'rifle' : '';
   if (D.fsCannon) return ph >= 4 ? 'palm' : D.fsCannon?.kind === 'palm' ? 'shotgun' : '';
   if (D.fsBolt) return ph >= 4 ? 'heavy' : 'mg';
@@ -620,6 +695,7 @@ function request(d, F, ph) {
   }
   F.act = null;
   F.actName = '';
+  if (ph < 2) return;
   // asked by a value alone (Crucible's gun, the Lab): formed in FORM_TIME.free s
   if (k01(fin(d.fsGunK)) > 0.05) F.req = ph >= 4 ? 'heavy' : 'mg';
   else if (k01(fin(d.fsPetalK)) > 0.05) F.req = ph >= 4 ? 'heavy' : 'launcher';
@@ -633,8 +709,9 @@ export function formsFrame(d, D, dt) {
   const F = D.forms;
   if (!F) return;
   const ph = Math.min(4, Math.max(1, fin(d.dressPhase, 1) | 0));
-  // (from phase 2: the fight opens on a man with no weapon showing)
-  const on = formsOn() && d.mode !== 'dead' && ph >= 2;
+  // (phase 1 opens on a man with no weapon showing; his disguise's weapons (a beat's `fsForm`) tear out of it from
+  // phase 1 on, the rest from phase 2)
+  const on = formsOn() && d.mode !== 'dead';
   if (on) request(d, F, ph);
   else {
     F.req = '';
@@ -660,7 +737,11 @@ export function formsFrame(d, D, dt) {
   if (gunsMachined()) gunMotion(d, F, step);
   // a hand replaced, once: chrome fingers from then on (the reveal keeps them)
   if ((by.shotgun?.p ?? 0) > 0.3 || (by.mg?.p ?? 0) > 0.5) D.bareR = true;
-  D.formHideR = (by.shotgun?.p ?? 0) > 0.2 || (by.mg?.p ?? 0) > 0.55;
+  D.formHideR = (by.shotgun?.p ?? 0) > 0.2 || (by.mg?.p ?? 0) > 0.55 || (by.flame?.p ?? 0) > 0.3;
+  // the sleeves a weapon tears open now (look.js hides their skin while it is out; the skin closes back after)
+  let tR = 0;
+  for (const f of F.list) if (f.tear === 'foreR' && f.p > tR) tR = f.p;
+  D.tearR = tR;
   const palm = by.palm?.p ?? 0;
   D.formHand = palm > 0.02 ? 'open' : '';
   D.palmLit = seg(palm, FORM_STAGES.palm[0], 1);
@@ -672,6 +753,10 @@ export function formsFrame(d, D, dt) {
   drawForm(by.mg);
   drawForm(by.launcher);
   drawForm(by.rifle);
+  drawForm(by.blade);
+  drawForm(by.chain);
+  drawForm(by.grenade);
+  drawForm(by.flame);
   drawHeavy(by.heavy, by.heavyArm, by.cannon);
   formsFx(d, D, F, dt);
 }
@@ -691,7 +776,7 @@ function rigsOf(F, f) {
 /** The rig a shot left from: of the guns out that fire that kind, the one whose muzzle is nearest where it left. */
 function shotRig(F, kind, at) {
   const by = F.by, heavy = (by.heavy?.p ?? 0) > 0.5;
-  const C = kind === 'missile' ? [by.launcher, heavy && by.cannon] : kind === 'mortar' ? [heavy && by.cannon] : [by.shotgun, by.mg, by.rifle, heavy && by.heavyArm];
+  const C = kind === 'missile' ? [by.launcher, heavy && by.cannon] : kind === 'mortar' ? [heavy && by.cannon] : [by.shotgun, by.mg, by.rifle, by.grenade, heavy && by.heavyArm];
   let best = null, bd = Infinity;
   for (const r of C) {
     if (!r?.muzzle) continue;
@@ -720,7 +805,7 @@ function gunMotion(d, F, dt) {
     }
   }
   const by = F.by;
-  for (const r of [by.shotgun, by.mg, by.launcher, by.rifle, by.heavyArm, by.cannon]) {
+  for (const r of [by.shotgun, by.mg, by.launcher, by.rifle, by.heavyArm, by.cannon, by.blade, by.chain, by.grenade, by.flame]) {
     if (!r) continue;
     r.kick = Math.max(0, fin(r.kick) - dt * GUN_KICK.decay);
     let x = fin(r.rock), v = fin(r.rockV);
@@ -822,12 +907,16 @@ export function formPoint(D, name) {
   if (!F || !formsOn()) return null;
   const by = F.by;
   if (name === 'palmR') {
+    if ((by.flame?.p ?? 0) > 0.5) return by.flame.muzzle;
     if ((by.shotgun?.p ?? 0) > 0.5) return by.shotgun.muzzle;
     if ((by.rifle?.p ?? 0) > 0.5) return by.rifle.muzzle;
   }
   // (the palm form: the left palm's amber core; the right's is the iris, partPoint's own palmR)
   if (name === 'palmL' && (by.palm?.p ?? 0) > 0.3 && F.coreL?.pivot) return F.coreL.pivot;
+  // (the arm blade's tip: Sanctus's blows land there, not at the fist behind it)
+  if (name === 'blade') return (by.blade?.p ?? 0) > 0.5 ? by.blade.muzzle : null;
   if (name === 'gunR') {
+    if ((by.grenade?.p ?? 0) > 0.5) return by.grenade.muzzle;
     if ((by.mg?.p ?? 0) > 0.5) return by.mg.muzzle;
     if ((by.heavy?.p ?? 0) > 0.5) return by.heavyArm?.muzzle ?? null;
   }
@@ -865,5 +954,6 @@ export function formsReset(D) {
   D.formHand = '';
   D.formGrip = null;
   D.palmLit = 0;
+  D.tearR = 0;
   formsFxReset(F);
 }

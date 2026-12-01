@@ -633,6 +633,20 @@ export class FalseSaint extends Duelist {
 
   /** Where a beat's cue pops: the striking limb's end; 'eyes' his eye; 'palms' between his hands; any
    *  name partPoint knows (a booster, the core ...) there. */
+  /** What strikes (duelist.strikeSeg): Sanctus's blows (the arm blade out, forms.js) strike with the blade, from
+   *  the hand to its tip (an edge); everything else as the engine reads it. */
+  strikeSeg(b, a, e, limbSeg = false) {
+    if (b?.def?.fsForm === 'blade') {
+      const m = formPoint(this.rig?.root?.userData?.fsDress, 'blade');
+      if (m?.matrixWorld) {
+        this.handPoint('R', a);
+        e.setFromMatrixPosition(m.matrixWorld);
+        if (Number.isFinite(a.x + a.y + a.z + e.x + e.y + e.z)) return 'edge';
+      }
+    }
+    return super.strikeSeg(b, a, e, limbSeg);
+  }
+
   tellPoint(part, out) {
     if (part === 'eyes') return this.eyePoint(out);
     if (!this._ptsOk) return super.tellPoint(part === 'feet' ? 'feet' : 'tip', out);
@@ -645,7 +659,7 @@ export class FalseSaint extends Duelist {
     if (part === 'core' || part === 'mortar' || part === 'back' || part === 'shoulderR' || part === 'shoulderL') return this.partPoint(part, out);
     // (a gun form out on the right arm: the cue pops at its muzzle, where the shot leaves; ADR-320)
     if ((part ?? 'fistR') === 'fistR') {
-      const D = this.rig?.root?.userData?.fsDress, m = formPoint(D, 'gunR') ?? formPoint(D, 'palmR');
+      const D = this.rig?.root?.userData?.fsDress, m = formPoint(D, 'gunR') ?? formPoint(D, 'palmR') ?? formPoint(D, 'blade');
       if (m?.matrixWorld) {
         out.setFromMatrixPosition(m.matrixWorld);
         if (Number.isFinite(out.x + out.y + out.z)) return out;

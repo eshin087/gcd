@@ -75,6 +75,8 @@ import * as FX_DEBUG from './fxDebug.js';
 //   cannonEnd(ax, az, bx, bz, w)        1  the beam ends: its trench glows and cools (~9 s)
 //   THE BOLTS
 //   gunFlash(x, y, z, dx, dz)           1  the forearm gun fires (a flash, two brass casings)
+//   flameJet(x, y, z, dx, dz, len, w, k)  C  Pentecost's fire poured along (dx, dz), `len` m, `w` wide (k: its strength)
+//   chainLash(ax, ay, az, bx, by, bz, k, taut)  C  Scourge's chain from the hand to its tip
 //   bolt(b)                             C  a bolt in flight, b { x, y, z, dx, dy, dz, k, back }
 //   boltHit(x, y, z, k)                 1  a bolt bites what it hits
 //   THE MISSILES
@@ -938,6 +940,12 @@ export class FsFx extends AscFx {
   }
   bolt(b) {
     ARSENAL_FX.bolt(this, this._arsenalState, b);
+  }
+  flameJet(x, y, z, dx, dz, len, w, k) {
+    ARSENAL_FX.flameJet(this, this._arsenalState, x, y, z, dx, dz, len, w, k);
+  }
+  chainLash(ax, ay, az, bx, by, bz, k = 1, taut = 1) {
+    ARSENAL_FX.chainLash(this, this._arsenalState, ax, ay, az, bx, by, bz, k, taut);
   }
   boltHit(x, y, z, k = 1) {
     ARSENAL_FX.boltHit(this, this._arsenalState, x, y, z, k);
