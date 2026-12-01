@@ -8,7 +8,7 @@ import {
 } from '../../player/heroGeo.js';
 import { shatter, walls, cells, nearestCell, facet, merge, jag } from './bodyArt.js';
 import { buildArmForms, buildHandCore, buildShoulderForms } from './forms.js';
-import { fsLookNow, fsBodyRef } from './look.js';
+import { fsLookNow, fsBodyRef, fsHelmet } from './look.js';
 
 // The False Saint's gear (the BODY AGENT's file; ADR-286): the hero's skeleton (buildHero, the same
 // animator) carrying TWO LAYERS, aligned, at one height in every phase (the owner's reference sheets,
@@ -364,9 +364,128 @@ export const SENSOR_AT_OLD = Object.freeze([0.17, 0.36, 0.63]);
 export const SENSOR_AT_REF = Object.freeze([0.3, 0.7, 0.5]);
 export let SENSOR_AT = SENSOR_AT_OLD;
 
+// ================================================================= the helmet (`?fsHead=b`)
+/**
+ * The frame's head after the owner's sheet (false-saint-engine-target-v01, "04 / chrome frame"; the owner's head pass,
+ * 2026-12-01): ONE faceted chrome helmet, tall and narrow, a keel down the middle of the face and a ridge over the
+ * crown sweeping back, angled cheek planes narrowing to a pointed chin, the thin diagonal slit across the eyes with
+ * the green points in it. Everything here is in the helmet node's space (its centre HELM.c in head space); look.js
+ * grows the node from HELM.s0 (inside the human face and hair while any of the face is on) to 1 as the last of the
+ * face goes (helmGrow).
+ *   r       the radii [x, y up, y down, z]
+ *   crown   how far the top narrows to a ridge (x) and sweeps back (z, m)
+ *   keel    the face's centre ridge (m proud), chin: the chin's narrowing and its drop (m)
+ *   slit    the slot: its height (rad of elevation) at his right end, its rise to his left, its half-span (rad
+ *           round), its thickness (rad)
+ *   grid    the facets: [round, up]
+ */
+export const HELM = Object.freeze({
+  c: Object.freeze([0, 0.142, 0.004]),
+  r: Object.freeze([0.064, 0.112, 0.098, 0.086]),
+  crown: Object.freeze({ narrow: 0.7, back: 0.03 }),
+  keel: 0.02,
+  chin: Object.freeze({ narrow: 0.55, drop: 0.022, fwd: 0.01 }),
+  slit: Object.freeze({ e: 0.1, rise: 0.07, span: 0.95, h: 0.1 }),
+  grid: Object.freeze([16, 10]),
+  s0: 0.86,
+});
+/** A point of the helmet (node space) at angle a round (0 his front, + his left) and elevation e (rad). */
+function helmP(a, e, out, push = 0) {
+  const H = HELM, ce = Math.cos(e), se = Math.sin(e), ca = Math.cos(a), sa = Math.sin(a);
+  const up = se > 0 ? se : 0, dn = se < 0 ? -se : 0, fr = ca > 0 ? ca : 0;
+  let x = H.r[0] * ce * sa, y = (se > 0 ? H.r[1] : H.r[2]) * se, z = H.r[3] * ce * ca;
+  // the crown: narrowed to a ridge and swept back
+  x *= 1 - H.crown.narrow * up * up * up;
+  z -= H.crown.back * up * up;
+  // the keel down the face (sharp: only near the middle), fading over the brow
+  z += H.keel * Math.pow(fr, 8) * ce;
+  // the chin: narrowed, dropped and pushed forward to a point at the front
+  x *= 1 - H.chin.narrow * dn * dn * (0.4 + 0.6 * fr);
+  y -= H.chin.drop * dn * fr * fr;
+  z += H.chin.fwd * dn * Math.pow(fr, 4);
+  const k = 1 + push;
+  out[0] = x * k;
+  out[1] = y * k;
+  out[2] = z * k;
+  return out;
+}
+/** The slot's middle at s (0 his right end, 1 his left), node space, `push` proud (share of the radius). */
+function helmSlot(s, push = 0.01, de = 0, out = [0, 0, 0]) {
+  const S = HELM.slit, a = lerp(-S.span, S.span, s);
+  return helmP(a, S.e + S.rise * (s - 0.5) * 2 + de, out, push);
+}
+
+/** The helmet's meshes (frame pieces by side, the slot, the green points): returns the node. */
+function buildHelm(ctx, R, F, head, cut, keep) {
+  const { M } = ctx;
+  const H = HELM;
+  const node = new THREE.Object3D();
+  node.name = 'fs.helm';
+  node.position.set(...H.c);
+  node.scale.setScalar(H.s0);
+  node.userData.s0 = H.s0;
+  head.add(node);
+  R.helm = node;
+  const bySide = (g, f) => {
+    for (const side of ['R', 'L']) {
+      const part = shatter(g, (x) => ((x < 0) === (side === 'R') ? 0 : null)).get(0);
+      if (part) f(side === 'R' ? 'headR' : 'headL', part);
+    }
+  };
+  const o = [0, 0, 0];
+  // the shell: round from the back (-π) to the back (π), from under the jaw (open at the neck) to the top
+  const shell = gridGeometry(H.grid[0], H.grid[1], (u, t, out) => {
+    helmP(lerp(-Math.PI, Math.PI, u), lerp(-1.22, Math.PI / 2, t), o);
+    out[0] = o[0];
+    out[1] = o[1];
+    out[2] = o[2];
+    out[3] = o[0];
+    out[4] = o[1];
+  });
+  bySide(facet(shell), (p, g) => F.put(p, node, sub(g, 0), M.armor));
+  // the crest: a bright strip down the keel from the slot, over the crown, to the back of the head
+  const crest = gridGeometry(2, 14, (u, t, out) => {
+    helmP((u - 0.5) * 0.16 * (1.1 - 0.6 * t), lerp(H.slit.e + 0.12, Math.PI / 2, Math.min(1, t * 1.25)), o, 0.012);
+    if (t > 0.8) {
+      // (over the top and down the back: the far side of the pole)
+      helmP(Math.PI + (u - 0.5) * 0.12, lerp(Math.PI / 2, 0.55, (t - 0.8) / 0.2), o, 0.012);
+    }
+    out[0] = o[0];
+    out[1] = o[1];
+    out[2] = o[2];
+    out[3] = u;
+    out[4] = t;
+  });
+  F.put(['headR', 'headL'], node, sub(facet(crest), 0), M.bevel);
+  // the cheek planes: a darker plate each side under the slot, its edge outlined
+  for (const sd of [-1, 1]) {
+    const cheek = gridGeometry(3, 3, (u, t, out) => {
+      helmP(sd * lerp(0.18, 1.05, u), lerp(H.slit.e - 0.12, -0.95, t) + sd * 0.04 * u, o, 0.006);
+      out[0] = o[0];
+      out[1] = o[1];
+      out[2] = o[2];
+      out[3] = u;
+      out[4] = t;
+    }, sd < 0);
+    F.put(sd < 0 ? 'headR' : 'headL', node, sub(facet(cheek), 1), M.spike);
+  }
+  // the slot: a thin black band across both eyes, rising to his left
+  const slot = gridGeometry(28, 1, (s, t, out) => {
+    helmSlot(s, 0.012, (t - 0.5) * H.slit.h * (1 - 0.45 * Math.abs(s - 0.5) * 2), o);
+    out[0] = o[0];
+    out[1] = o[1];
+    out[2] = o[2];
+    out[3] = s;
+    out[4] = t;
+  });
+  bySide(slot, (p, g) => F.put(p, node, sub(g, 1), M.eye));
+  return node;
+}
+
 function buildHead(ctx) {
   const { head, M, BODY } = ctx;
   const REF = fsBodyRef();
+  const HELMET = fsHelmet();
   SLOT = REF ? SLOT_REF : SLOT_OLD;
   SENSOR_AT = REF ? SENSOR_AT_REF : SENSOR_AT_OLD;
   const R = dressOf(ctx.root);
@@ -436,6 +555,8 @@ function buildHead(ctx) {
       if (part) f(side === 'R' ? 'headR' : 'headL', part);
     }
   };
+  const helm = HELMET ? buildHelm(ctx, R, F, head, cut, keep) : null;
+  if (!HELMET) {
   const plate = facet(orient.up(ellipsoidGeometry(FACE.r[0], FACE.r[2], FACE.r[1], { widthSegs: 9, heightSegs: 7 })).translate(...FACE.c));
   bySide(plate, (p, g) => F.put(p, head, sub(g, 0), M.armor));
   const cran = facet(ellipsoidGeometry(0.088, 0.098, 0.094, { widthSegs: 9, heightSegs: 7 }).translate(0, 0.162, -0.016));
@@ -477,6 +598,7 @@ function buildHead(ctx) {
     o[4] = y;
   });
   bySide(slot, (p, g) => F.put(p, head, sub(g, 1), M.eye));
+  }
   // the woven neck
   F.put(['headR', 'headL'], head, foldLines(limb({ length: 0.13, r0: 0.046, r1: 0.042, radial: 14, rings: 3, capSegs: 1 }).translate(0, 0.1, 0), (x, y, z, u) => 0.5 + 0.6 * Math.sin(u * 60)), M.lining);
   // two titanium cords up the sides of the neck
@@ -485,16 +607,19 @@ function buildHead(ctx) {
   // the three sensors along the slot (one mesh each: look.js lights them by phase, grows them with the
   // camera's distance so each still fills a letter cell at the game camera, puts them out at his death)
   SENSOR_AT.forEach((s, i) => {
-    const p = slotPt(s, 0.0045);
+    // (`?fsHead=b`: in the helmet's slot, on its node, so they grow with it; the cover read at its full size)
+    const hp = helm ? helmSlot(s, 0.016) : null;
+    const p = helm ? [hp[0] + HELM.c[0], hp[1] + HELM.c[1], hp[2] + HELM.c[2]] : slotPt(s, 0.0045);
     // (`?fsBody=ref`: each eye a slit along the visor, the centre one small)
     // (`?fsBody=ref`: tiny green points recessed in the slit, the centre one smaller)
     const eg = REF ? ellipsoidGeometry(i === 2 ? 0.0024 : 0.0036, 0.0022, 0.0016, { widthSegs: 8, heightSegs: 4 }) : ellipsoidGeometry(0.0046, 0.0042, 0.003, { widthSegs: 8, heightSegs: 5 });
-    const m = ctx.mesh(head, eg, M.flask, ...(REF ? slotPt(s, 0.0012) : p));
+    const m = helm ? ctx.mesh(helm, eg, M.flask, ...hp) : ctx.mesh(head, eg, M.flask, ...(REF ? slotPt(s, 0.0012) : p));
     m.visible = false;
     keep.push(m);
     const side = p[0] < 0 ? 'R' : 'L';
     R.sensors.push({ mesh: m, i, cover: [cut[side].ents[cut[side].key(...p)]], part: side === 'R' ? 'headR' : 'headL' });
-    marker(R, `sensor${i}`, head, ...p);
+    if (helm) marker(R, `sensor${i}`, helm, ...hp);
+    else marker(R, `sensor${i}`, head, ...p);
   });
   marker(R, 'eyeHuman', head, SKULL[0] - 0.032, SKULL[1] - 0.012, SKULL[2] + 0.1);
   marker(R, 'head', head, 0, 0.13, 0.01);

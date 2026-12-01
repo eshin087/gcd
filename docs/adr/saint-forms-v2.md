@@ -43,3 +43,7 @@
   and a second look on one body); the gunmetal is his weapons' metal (part 8) dimmed, not a new material. LOOK ONLY:
   the muzzle markers never move, so no shot, timing or hitbox changes (`chromeForms` holds it). `a` keeps the guns
   before for the owner's comparison; `b` the default on this branch until they pick.
+- **Addendum (2026-12-01): the helmet, `?fsHead=b`.** The frame's head is one faceted helmet after the sheet instead
+  of a faceplate on a cranium. It is bigger than the human head it hides, so it lives on its own node scaled from
+  inside the skin (`HELM.s0`) to full size as the LAST of the face goes (`helmGrow`): never visible through the
+  disguise, the sheet's silhouette once he is bare. `a` keeps the head before.

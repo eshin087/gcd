@@ -41,7 +41,11 @@ const HAND_FORE = Object.freeze([['handR', 'foreR'], ['handL', 'foreL']]);
 //                   lamps lit at the lock, parts that overshoot and settle, a rock at the lock, recoil on a shot; the
 //                   geometry a reload), a the forms before, 0 the small weapons he shipped with (the iris, the forearm
 //                   barrel, the petals, the mortar tubes; live)
-export const FS_LOOKS = Object.freeze({ fsLetters: 'a', fsLook: 'a', fsMetal: 'd', fsReveal: 'b', fsForms: 'b', fsBody: 'ref' });
+//   ?fsHead=b|a     the frame's head (with ?fsBody=ref): b (the default, the owner's head pass of 2026-12-01) one
+//                   faceted helmet after the sheet (gear.js HELM: a keel, a crown ridge swept back, cheek planes, a
+//                   pointed chin, the thin slit), grown from inside the face to full size as the face's skin goes; a
+//                   the faceplate, cranium and jaw plates before (a reload)
+export const FS_LOOKS = Object.freeze({ fsLetters: 'a', fsLook: 'a', fsMetal: 'd', fsReveal: 'b', fsForms: 'b', fsBody: 'ref', fsHead: 'b' });
 export const fsLook = (name) => lookOf(name, FS_LOOKS[name] ?? 'a');
 
 /** His letters follow his size on screen by the hero's rule (`?fsLetters=a`; live). */
@@ -66,6 +70,10 @@ export function fsChromeOn() {
   return fsLook('fsMetal') !== '0';
 }
 setFormsSwitch(fsFormsOn);
+/** The helmet after the sheet (`?fsHead=b`, the default, with `?fsBody=ref`; at the build, a reload). */
+export function fsHelmet() {
+  return fsBodyRef() && fsLook('fsHead') !== 'a';
+}
 /** The machined guns (`?fsForms=b`, the default; the geometry and the gunmetal at the build, a reload). */
 export function fsGunsMachined() {
   return fsLook('fsForms') === 'b';
@@ -153,8 +161,34 @@ export const FS_WEAPON_KEYS = Object.freeze(['fsJetK', 'fsJetR', 'fsJetL', 'fsPa
 /** The shards, the frame and the hands' skin by the shell (only when its version moved, or a form bared a
  *  piece). A shard that goes (not on the first draw) falls off him (fallStart): the bigger pieces of a
  *  change fly farther and longer. `forced` shards (a form bared them: the launcher's patch) stay gone. */
+/** The helmet (`?fsHead=b`, gear.js HELM) grows from inside the face (its node's `s0`) to its full size over the last
+ *  HELM_GROW of the face's skin: by the share of each side's pieces gone, the less bare side. */
+export const HELM_GROW = Object.freeze([0.7, 1]);
+function helmGrow(D) {
+  const n = D.helm;
+  if (!n) return;
+  let tR = 0, gR = 0, tL = 0, gL = 0;
+  for (const e of D.shards) {
+    if (e.part === 'headR') (tR++, (gR += e.gone ? 1 : 0));
+    else if (e.part === 'headL') (tL++, (gL += e.gone ? 1 : 0));
+  }
+  const m = Math.min(tR ? gR / tR : 1, tL ? gL / tL : 1);
+  let k = k01((m - HELM_GROW[0]) / (HELM_GROW[1] - HELM_GROW[0]));
+  k = k * k * (3 - 2 * k);
+  const s0 = n.userData.s0 ?? 1;
+  n.scale.setScalar(s0 + (1 - s0) * k);
+}
+
 function reveal(d, D, sh, all) {
-  if (sh?.hitMode) return revealHits(d, D, sh, all);
+  if (sh?.hitMode) {
+    revealHits(d, D, sh, all);
+    helmGrow(D);
+    return;
+  }
+  revealStory(d, D, sh, all);
+  helmGrow(D);
+}
+function revealStory(d, D, sh, all) {
   const part = (n) => (sh ? sh.part(n) : 0);
   const big = !!sh && sh.phase !== D.phaseSeen && !all;
   D.phaseSeen = sh ? sh.phase : 1;

@@ -42,3 +42,23 @@ after side by side: `.claude/forms-review/saint_guns_close.mp4` (+ half speed) a
 **Open:** the owner's pick (b or a); the launcher's close shot is framed from behind his head; the head's crown and
 jaw, the torso's plates and the chrome's letter grid up close are still short of the sheet; `saint pace` P4 ≥ 0.98×P3
 still fails (open since the 1.5x size).
+
+### 2026-12-01: the head pass (`?fsHead=b`)
+
+**Asked:** after the machined guns, "Keep b, do head pass": the sheet's helmet (false-saint-engine-target-v01, the
+chrome frame), which the frame's head (a round faceplate, a cranium, jaw plates) did not match.
+
+**Changed:** gear.js `HELM` / `helmP` / `buildHelm`: ONE faceted helmet on its own node in the head, tall and narrow,
+a keel down the face, the crown narrowed to a ridge and swept back, darker cheek planes, the chin narrowed and dropped
+to a point, a bright crest from the slot over the crown, the thin slit rising to his left with the green points in
+it (the sensors and their markers on the helmet's node). It cannot fit inside his human face and hair at its full
+size, so look.js `helmGrow` keeps it at `HELM.s0` (inside the skin) and grows it to full size over the last 30 % of
+the face's pieces gone (the less bare side counts). The old faceplate, cranium, crest, cheek and jaw plates and slot
+are built only with `?fsHead=a`.
+
+**Verified:** saint chrome / v04 shell / v04 hands / v04 motion, cost, glyphcheck. Sheet:
+`.claude/forms-review/saint_head_before_after.png` (100 / 40 / 10 / 0 % health, front and three-quarter, real hits).
+
+**Open:** the owner's pick; the chrome still prints as a plaid of big letter cells in extreme close-ups (the letter
+look at that zoom; at a medium distance it reads as plates); the green points glow as one clump at a distance (look.js
+grows them to fill a letter cell at the game camera).
