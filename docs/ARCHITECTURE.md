@@ -1920,6 +1920,8 @@ bodyCircles: Array<{x,z,r}>              // ground footprint for player push-out
 hazards: Hazards                        // the fire hazards (hazards.js, contract 3): see "Hazards" below
 bullets: Bullets                        // the bullet field + the ground tongues (bullets.js, ADR-039): see "Bullets" below
 terrain: Terrain                        // the piece in its jaws or in the air (terrain.js, ADR-110): see "Terrain moves" below
+terrainHaz: TerrainHazards              // the clearing fights too (terrainHazards.js, ADR-terrain-hazards; ?hazards=): see
+                                        // "The terrain fights too" below
 ablaze: Ablaze                          // phase 3: it sets itself on fire (ablaze.js, ADR-120): see "The wyrm ablaze" below
 incantation: Incantation                // the seals of burning script a roar-cast move draws (incantation.js, ADR-197):
                                         // see "The incantation" below
@@ -2813,6 +2815,40 @@ heading then (`lead`). `mark(...)` / `lane(...)` (the landing glow before the th
 - Effects: `terrainFx.js` (new; plain functions over `d.fx`: `strain`, `tearOut`, `pin`, `burnTrunk`,
   `trail`, `smashOn`, `landing`, `batBurst`, `pyre`). Fire and smoke in the fire field; grit, clods,
   roots, splinters and leaves are glyph particles.
+
+**The terrain fights too** (2026-11-30, ADR-terrain-hazards; `terrainHazards.js`, numbers and the switch in
+`tuningHazards.js` `HAZARDS`, `?hazards=off|all|fall,burn,cover,quake`, default all in the browser and OFF with no
+`location` (the headless sims) unless a test calls `setHazards`). `dragon.terrainHaz` (`class TerrainHazards`;
+`dragon.update` calls `update(dt)` right after `terrain.update`, guarded; `reset()` from `dragon.reset`; with every
+piece off it does nothing and draws nothing). It listens to `dragon:step` (heavy), `dragon:land` and `dragon:roar`
+(the handlers only note them) and owns pooled records: creaks, felled trees it watches, burning trees it tracks,
+pieces in the air (`shots`: rock / branch / splinter / shard, ballistic, drawn as glyph particles and heat in the
+fire field), logs (`logs`: a wreckage log, its soft collider circles every `fall.log.colliders` m, its hp) and pits.
+- fall: `_fallDirector` (the opening's `fall.opening` s of fight time, then roars / landings) picks the edge tree
+  (`fall.ring`, not the wall's, `minH`) that reaches the hero best (`_pickTree`), creaks it for `fall.creak` s
+  (`destructibles.lean`, `shudder`, leaves and grit, `world:impact` 'wear' power 3 for the creak's sound), then
+  `destructibles.topple(b, dx, dz, 'world')`: the world's red tell, strip and blow ("Destruction"). Landed:
+  `world.groundBlow` 'dash' along it, and its fresh wreckage logs become `logs`.
+- burn: burning trees near the hero (`destructibles.around`, every 0.3 s) shed branches and may go over
+  (`burn.collapse`); a felled burning one throws `burn.splinters`.
+- Every blow at the hero of a piece in the air is a red circle of the wyrm's hazards (`hazards.circle`, kinds
+  'branch' / 'splinter' / 'rock' / 'cavein', attacks burningBranch / burningSplinter / quakeRock / caveIn): the
+  ground cue, the tell, the flash, the one blow; `noBlow` and no cue when `_clash` finds a cued wyrm blow of the
+  other answer within `HAZARDS.sep` (brain `_clash`).
+- cover: `blocks(ax, az, bx, bz, r, y)` (bullets.js, after `destructibles.stop`: a log under `fall.log.cover` m stops
+  the bullet and is chipped), `shields(mx, mz, px, pz)` (attacks.js, the breath and the roar-cast stream: a standing
+  cover piece on the line, or a log the hero hugs, takes the tick; wood catches), `chargeCrash(d, a)` (attacks.js,
+  the charge's run: the snout meets a big tree / boulder / stone / log: it bursts or goes over away from the hero,
+  `cover.crash.shards` fly that way, `a.bonk`, the run ends, `d._staggerT = cover.crash.stagger`, read once by
+  `SEQ.stagger`).
+- quake: a noted slam throws `quake.rocks`; in `quake.pit.phase` pits open (`_pitDirector`): the warning (cracks,
+  heat, the cave-in circle's heat disc), the cave-in (a 'blast' floor mark, hot; scorch; `world.impact`), then
+  blockable fire ticks through `dragon.hitPlayer` (none while rolling) for `pit.life` s. `?pit=a|b`: rim fire or a
+  pool of fire.
+- `brain.worldClash(landsIn, tell)` (ai.js): a falling piece asks at its flash; true (it lands uncued and harmless)
+  when a cued wyrm blow of the other answer is within `HAZARDS.sep`. Only with the hazards on.
+- `force(what)` / `dragon.debug.hazard(what)`: 'fall' | 'branch' | 'collapse' | 'quake' | 'pit' now (the Lab, the
+  tests, the console). `stats` counts what happened.
 
 **Melee FX hooks** (`DragonFx`, called by `attacks.js` through optional calls): `clawTrail(wi, toe,
 heavy)` (a claw's burning wake, every active frame of a claw / overhead hit) and `slamBurst(x, z, r)`
@@ -3865,7 +3901,8 @@ stones is a breakable 'vent' and the vent flares as it breaks.
   deals nothing to the hero for a thrown piece); `drop(piece, { ground })`. `throwTo` / `drop` `{ ground: true }`
   (ADR-242): a raised piece (`y0` > 0) comes down and lands on the FLOOR (its pivot `y0` down), not at its own base
   height (Bai Wuji's throws and drops; Halcyon's `_throw`). `topple(piece, dx, dz, by)`: fell it
-  that way.
+  that way. `lean(piece, rad, dx, dz)` (ADR-terrain-hazards): a standing range piece leans that far that way (0: straight;
+  a topple that follows goes on from the lean); true when it leans.
 - `setQuality(k)`, `reset()`, `update(dt)` (world.js calls it).
 - A felled piece falls for `BREAK.topple.time` x sqrt(h / 5) s and lands on a strip h long: other pieces
   under it are struck. Under a piece a boss (or the world) felled, the HERO takes one red blow
@@ -4090,6 +4127,8 @@ where the most of it came down, even a landmark's with `wreck: false`; `rubble(x
 (× quality) the oldest sinks into the ground in `sink` 1.4 s, past its size the oldest crumbles at once.
 A log can burn (`burn` 6 s; it fell burning, fire landed on it, or the spread reached it) and burns the
 hero beside it like a burning tree; a burnt-through log emits `world:impact` 'burnout' with `id` -1.
+`crumble(e)` (ADR-terrain-hazards): a piece of wreckage bursts where it lies and goes (a log the wyrm's charge or its
+fire wore through; the logs the terrain's hazards made a wall of, below, are the only wreckage with colliders).
 Two more kinds since ADR-122 (`KIND` LOG, CHAR, RUBBLE, BONES, BLOCK, SHARDS; the bones, blocks and shards pools
 are only built for a set that needs them: bone pieces, a statue, a floor that can be thrown): `blocks` 12, big carved blocks (a colossus's stages, where its upper half lands and its legs),
 and `shards` 16, flat shards (a floor slab torn out, where it is thrown).

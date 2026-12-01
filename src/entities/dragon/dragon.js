@@ -16,6 +16,7 @@ import { DragonFx } from './fx.js';
 import { Hazards } from './hazards.js';
 import { Bullets } from './bullets.js';
 import { Terrain } from './terrain.js';
+import { TerrainHazards } from './terrainHazards.js';
 import { Ablaze, ablazeLook, setAblazeLook } from './ablaze.js';
 import { wallWind } from './wallReach.js';
 import { WyrmReact } from './react.js';
@@ -158,6 +159,7 @@ export class Dragon {
     this.hazards = new Hazards(this); // fire hazards (hazards.js): cleared by fx.reset(), death, phase changes
     this.bullets = new Bullets(this); // the bullet field + fire wheel (bullets.js): cleared like the hazards
     this.terrain = new Terrain(this); // the piece in its jaws / in the air, its mark and its blow (terrain.js, ADR-110)
+    this.terrainHaz = new TerrainHazards(this); // the clearing fights too: trees fall, debris burns, cover, the ground breaks (terrainHazards.js; ?hazards=)
     this.ablaze = new Ablaze(this); // phase 3: it sets itself on fire (ablaze.js)
     this.incantation = new Incantation(this); // the glyph circle a roar-cast spell burns (incantation.js, ADR-197)
     this.brood = new Brood(this); // the fire creatures it calls up (brood.js, ADR-197)
@@ -472,6 +474,7 @@ export class Dragon {
     }
     this.fx.reset();
     this.terrain.reset(); // (a piece still in the jaws falls; the world's own reset stands it up again)
+    this.terrainHaz?.reset(); // (its pits, what it threw, the logs' walls)
     this.ablaze.reset();
     this.incantation.reset();
     this.brood.reset();
@@ -1007,6 +1010,7 @@ export class Dragon {
     this.hazards.update(dt); // (guarded inside: never throws)
     this.bullets.update(dt); // (guarded inside: never throws)
     this.terrain.update(dt); // (guarded inside: never throws)
+    this.terrainHaz.update(dt); // (guarded inside: never throws; off: nothing runs)
     this.ablaze.update(dt); // (phase 3's fire on its wings, claws and tail; goes out while it dies)
     try {
       this.incantation.update(dt);
@@ -1446,6 +1450,12 @@ function createDebug(d) {
       if (d.state === 'airborne') return false; // mid-leap: let it land first
       d.brain.force(def);
       return true;
+    },
+    /** The terrain's hazards now (terrainHazards.js force): 'fall' | 'branch' | 'collapse' | 'quake' | 'pit'. */
+    hazard(what) {
+      if (!alive()) return false;
+      if (d.state === 'sleeping' || d.state === 'waking') dbg.startFight();
+      return d.terrainHaz?.force(what) ?? false;
     },
     setAI(enabled) {
       d.brain.aiEnabled = !!enabled;

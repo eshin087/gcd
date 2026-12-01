@@ -4090,6 +4090,28 @@ four-minute fight leaves 47 – 60 % standing (run alone; 24 % on one seed insid
 measured:** what breakables, the spread and the wreckage do to the fights' difficulty; no human has
 played with them yet.
 
+### The terrain fights too (2026-11-30, ADR-terrain-hazards; `?hazards=`)
+The owner: the terrain should be a big part of the fight, helping and hurting. In the Cinder Wyrm's clearing
+(`entities/dragon/terrainHazards.js`, numbers in `tuningHazards.js`; each piece behind `?hazards=`):
+- **Trees fall.** In the opening (about 7, 16 and 27 s in) and on its roars and landings after, a tree at the
+  clearing's edge near you creaks for 1 s (it shudders, leans toward its fall, sheds leaves and grit), then goes:
+  the world's red tell from the moment it falls (its strip marked on the ground), the flash before it lands, one
+  blow under the trunk (22 x its weight). Its trunk stays lying: a wall you walk round (the wyrm ploughs through)
+  and cover.
+- **Burning debris.** A tree alight near you sheds flaming branches (each a red circle: the ground glows, the tell,
+  the flash, 9 + burn) and part way through its burn may go over toward you; where its crown lands burning
+  splinters fly (6 + burn each, each cued).
+- **Cover.** A fallen log takes the wyrm's bullets (below 1.4 m; standing trunks and stones already did) and a
+  trunk or a log between its maw and you takes its breath, and catches. Bait its **charge** into a tree 3.5 m tall,
+  a boulder, a stone or a log: it crashes, the piece bursts away from you, and it reels 2.2 s (its ordinary
+  stagger is 1.6).
+- **The ground breaks.** Its heavy slams and landings crack the floor and throw rocks up (red circles, 10). In its
+  last phase the ground caves in 4 - 9 m from you every 11 - 16 s (3 at once at most): 1.8 s of cracks spreading
+  and glowing, the cave-in (a red blow, 14), then a burning pit: standing in it burns (blockable ticks, none while
+  rolling) until the fight resets.
+- **Fair:** none of it lands within 0.45 s of a blow of the wyrm's already cued that needs the other answer (it
+  falls harmless and uncued, or waits), and nothing hits you before its own cue.
+
 ## Current numbers (v0.6 "bullet hell", 2026-11-09; the wyrm's second pass, 2026-11-15, ADR-119)
 *Kind: tuning and history; where a number here differs from a section above or from the code, they win.*
 Source of truth: `rules.js` (`DEFENSE`, `POSTURE`), `player.js` `TUNE`, `tuning.js` (with

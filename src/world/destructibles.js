@@ -74,6 +74,7 @@ import { HANG } from './hangTuning.js';
 //                                         (take o.chip: the hero's blade bites it while it is held, under 1 hp it breaks; throwTo /
 //                                         drop o.ground: a raised piece (y0 > 0) comes down to the floor)
 //   topple(obj, dx, dz, by)               fell it that way
+//   lean(obj, rad, dx, dz)                a standing tree leans that far that way (0: straight; a topple goes on from it)
 //   reserve(obj, sec)                     incidental blows (o.incidental: a body walking) leave it alone
 //   setQuality(k)                         the phone budget (0.3 .. 1): debris, flames, wreckage, fires
 //   present(obj, on)                      (scenes, ADR-157) a piece out of the world or back, whole
@@ -2205,6 +2206,23 @@ export class Destructibles {
     }
     const p = b.pivot.position;
     b.body.pose(q, p.x, p.y, p.z);
+  }
+
+  /**
+   * Lean a standing range piece `amount` rad along (dx, dz) (a tree creaking toward its fall: the wyrm's
+   * terrain hazards, entities/dragon/terrainHazards.js); 0 stands it straight. A topple that follows goes
+   * on from the lean (_fall hands it over). Returns whether it leans.
+   */
+  lean(b, amount, dx = 0, dz = 1) {
+    if (!b || b.state !== INTACT || !b.ranged || !b.body?.pose || !Number.isFinite(amount + dx + dz)) return false;
+    const l = Math.hypot(dx, dz);
+    if (amount > 0 && l > 1e-4) {
+      b.ldx = dx / l;
+      b.ldz = dz / l;
+    }
+    b.lean = b.leanTo = Math.max(0, amount);
+    this._pose(b);
+    return true;
   }
 
   /** Fell a piece along (dx, dz) (a boss pulls a pillar down; a test). */

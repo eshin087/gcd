@@ -4,6 +4,7 @@ import { ATTACKS, MELEE, PHASE2_ROAR, PHASE3_ROAR, roarFx, roarPose, perPhase } 
 import { FIRE_ATTACKS } from './tuningFire.js';
 import { BULLET_ATTACKS } from './tuningBullets.js';
 import { TERRAIN_ATTACKS } from './tuningTerrain.js';
+import { HAZARDS } from './tuningHazards.js';
 import { resetPose } from './rig/anim.js';
 import { POSTURE, TELL, TELL_STYLE } from '../../combat/rules.js';
 import { clamp, damp, angleDiff, lerp, smoothstep } from '../../core/math.js';
@@ -198,8 +199,10 @@ export const SEQ = {
   /** Ordinary short stagger (Lab button, charging head-first into a stone). */
   stagger: {
     name: 'stagger',
-    phases: () => [['stagger', TUNING.stagger.time]],
+    // (a charge crashed into a tree, a boulder or a log reels longer: terrainHazards.js sets d._staggerT, read once)
+    phases: (d) => [['stagger', d?._staggerT > 0 ? d._staggerT : TUNING.stagger.time]],
     start(d) {
+      d._staggerT = 0;
       d.state = 'staggered';
       d.throat = 0;
       d.emit('dragon:stagger');
@@ -775,6 +778,17 @@ export class Brain {
       }
     }
     return hit;
+  }
+
+  /**
+   * A falling piece of the world asks at its flash (world/destructibles.js, `landsIn` s before it lands):
+   * would it land within HAZARDS.sep of a cued blow of the wyrm's needing the other answer? Then it lands
+   * uncued and harmless (true). Only with the terrain's hazards on (terrainHazards.js; off: as before).
+   */
+  worldClash(landsIn, tell) {
+    if (!this.d.terrainHaz?.active || !Number.isFinite(landsIn)) return false;
+    const now = this.d.game?.time ?? 0;
+    return !!this._clash(now + landsIn, answerOf(tell), HAZARDS.sep, null);
   }
 
   /** Upcoming impacts of `name` in the ledger are dropped (its move ended without them). */
