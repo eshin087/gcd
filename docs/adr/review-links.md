@@ -17,3 +17,5 @@
 - **Consequences:** an agent sends one link per change (CLAUDE.md "Review links") and waits in the background. The
   verdict lands in the checkout whose server served the page (each worktree its own). A dummy that guards, and a lab
   dummy that is not the level's boss, are left for later. Tests: duel `training` (the dummy), `servecheck` (the endpoint).
+
+**Default stage (owner, 2026-12-01):** review links carry `&stage=lab` (the training room, quicker to load) unless the change depends on the arena (a look against its level's light and ground, a floor mark, the set itself).
