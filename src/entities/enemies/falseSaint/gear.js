@@ -8,7 +8,7 @@ import {
 } from '../../player/heroGeo.js';
 import { shatter, walls, cells, nearestCell, facet, merge, jag } from './bodyArt.js';
 import { buildArmForms, buildHandCore, buildShoulderForms } from './forms.js';
-import { fsLookNow } from './look.js';
+import { fsLookNow, fsBodyRef } from './look.js';
 
 // The False Saint's gear (the BODY AGENT's file; ADR-286): the hero's skeleton (buildHero, the same
 // animator) carrying TWO LAYERS, aligned, at one height in every phase (the owner's reference sheets,
@@ -344,7 +344,10 @@ function jawGeo(k = 1, segs = [16, 10]) {
 
 /** The sensor slot (head space): a dark band across the faceplate from his right cheekbone up to his
  *  left temple, on the plate's surface; `pt(s)` a point along its middle. */
-const SLOT = { x0: -0.074, y0: 0.108, x1: 0.074, y1: 0.164, h: 0.014 };
+const SLOT_OLD = { x0: -0.074, y0: 0.108, x1: 0.074, y1: 0.164, h: 0.014 };
+// (the owner's cyborg sheet, `?fsBody=ref`: a VISOR straight across both eyes at the eyes' height, deeper)
+const SLOT_REF = { x0: -0.07, y0: 0.13, x1: 0.07, y1: 0.13, h: 0.02 };
+let SLOT = SLOT_OLD;
 const FACE = { c: SKULL, r: [0.072, 0.094, 0.084] }; // the faceplate (x, y, z radii)
 function faceZ(x, y, out = 0.002) {
   const u = 1 - (x / FACE.r[0]) ** 2 - ((y - FACE.c[1]) / FACE.r[1]) ** 2;
@@ -355,10 +358,16 @@ const slotPt = (s, lift = 0.003) => {
   return [x, y, faceZ(x, y, lift)];
 };
 /** Where the three sensors sit along the slot: the first at his right eye's outer corner (phase 2). */
-export const SENSOR_AT = Object.freeze([0.17, 0.36, 0.63]);
+export const SENSOR_AT_OLD = Object.freeze([0.17, 0.36, 0.63]);
+/** (`?fsBody=ref`: the right eye, the left eye and a dim centre between them, in the visor) */
+export const SENSOR_AT_REF = Object.freeze([0.27, 0.73, 0.5]);
+export let SENSOR_AT = SENSOR_AT_OLD;
 
 function buildHead(ctx) {
   const { head, M, BODY } = ctx;
+  const REF = fsBodyRef();
+  SLOT = REF ? SLOT_REF : SLOT_OLD;
+  SENSOR_AT = REF ? SENSOR_AT_REF : SENSOR_AT_OLD;
   const R = dressOf(ctx.root);
   const keep = [];
   // the body's face goes (its skin, its eyes): rebuilt below in pieces
@@ -476,7 +485,9 @@ function buildHead(ctx) {
   // camera's distance so each still fills a letter cell at the game camera, puts them out at his death)
   SENSOR_AT.forEach((s, i) => {
     const p = slotPt(s, 0.0045);
-    const m = ctx.mesh(head, ellipsoidGeometry(0.0046, 0.0042, 0.003, { widthSegs: 8, heightSegs: 5 }), M.flask, ...p);
+    // (`?fsBody=ref`: each eye a slit along the visor, the centre one small)
+    const eg = REF ? ellipsoidGeometry(i === 2 ? 0.006 : 0.016, 0.0055, 0.0032, { widthSegs: 10, heightSegs: 5 }) : ellipsoidGeometry(0.0046, 0.0042, 0.003, { widthSegs: 8, heightSegs: 5 });
+    const m = ctx.mesh(head, eg, M.flask, ...p);
     m.visible = false;
     keep.push(m);
     const side = p[0] < 0 ? 'R' : 'L';
@@ -786,6 +797,12 @@ function buildArms(ctx) {
     F.put(P.arm, upper, foldLines(limb({ length: DIM.upperArm, r0: ua0 - 0.014, r1: ua1 - 0.012, radial: 12, rings: 3 }), (x, y, z, u) => 0.5 + 0.6 * Math.sin(u * 60)), M.lining);
     F.put(P.arm, upper, sub(facet(ellipsoidGeometry(BODY.deltoid[0] - 0.01, BODY.deltoid[1] - 0.01, BODY.deltoid[2] - 0.01, { widthSegs: 9, heightSegs: 6 }).translate(s * 0.006, -0.018, 0)), 0), M.armor);
     F.put(P.arm, upper, sub(facet(arcPlate(-0.06, -0.25, ua0 - 0.004, ua1 - 0.003, s * Math.PI * 0.5, 0.95, 6)), 1), M.armor);
+    // (`?fsBody=ref`: the shoulder cap's gold trim, the owner's sheet: a band round its top, a plate on its crown)
+    if (fsBodyRef()) {
+      const [dx, dy, dz] = BODY.deltoid;
+      F.put(P.arm, upper, sub(ring(dx - 0.004, dz - 0.004, 0.006, 16).translate(s * 0.006, -0.002, 0), 1), M.gem);
+      F.put(P.arm, upper, sub(facet(ellipsoidGeometry(dx * 0.62, dy * 0.32, dz * 0.62, { widthSegs: 8, heightSegs: 3 }).translate(s * 0.008, dy * 0.62 - 0.018, 0)), 0), M.gem);
+    }
     F.put(P.arm, upper, sub(facet(arcPlate(-0.07, -0.24, ua0 - 0.006, ua1 - 0.005, 0, 0.6, 4)), 0), M.spike);
     F.put(P.fore, fore, foldLines(limb({ length: DIM.foreArm - 0.04, r0: fa0 - 0.014, r1: fa1 - 0.012, radial: 12, rings: 3 }), (x, y, z, u) => 0.5 + 0.6 * Math.sin(u * 60)), M.lining);
     F.put(P.fore, fore, sub(facet(arcPlate(-0.03, -DIM.foreArm + 0.07, fa0 - 0.004, fa1 - 0.002, s * Math.PI * 0.55, 1.0, 6)), 1), M.armor);
@@ -901,6 +918,11 @@ function buildLegs(ctx) {
     F.put(P.shin, shin, sub(facet(arcPlate(-0.02, -DIM.shin + 0.12, th1 - 0.002, sh1 + 0.002, 0, 1.05, 6)), 1), M.armor);
     F.put(P.shin, shin, sub(facet(arcPlate(-0.04, -DIM.shin + 0.16, th1 - 0.004, sh1, s * Math.PI * 0.6, 0.6, 4)), 0), M.armor);
     F.put(P.shin, shin, sub(ring(0.055, 0.045, 0.009, 14).rotateZ(Math.PI / 2), 0), M.armor);
+    // (`?fsBody=ref`: a knee cap and a ridge down the shin plate, the owner's sheet)
+    if (fsBodyRef()) {
+      F.put(P.shin, shin, sub(facet(ellipsoidGeometry(0.042, 0.05, 0.022, { widthSegs: 8, heightSegs: 6 }).translate(0, -0.012, th1 - 0.012)), 0), M.bevel);
+      F.put(P.shin, shin, sub(facet(boxGeometry(0.012, DIM.shin - 0.2, 0.01, 0, -DIM.shin * 0.5 + 0.02, sh0 - 0.004)), 1), M.bevel);
+    }
     // ---- the calf thruster: a nozzle at the back of the calf, aimed down and back
     {
       const at = [0, -0.17, -(sh0 - 0.004)];

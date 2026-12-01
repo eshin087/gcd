@@ -7,6 +7,9 @@ import { setFormsSwitch, formsOn, formsFrame, formPoint, formsReset } from './fo
 import { PART_NAMES, HIT_CURVE, HIT_RING } from './shell.js';
 
 const PART_IDX = Object.freeze(Object.fromEntries(PART_NAMES.map((n, i) => [n, i])));
+/** How much broader his frame is drawn once a part's skin is all gone (`?fsBody=ref`; ADR-saint-forms-v2). */
+export const FRAME_BULK = 0.16;
+const HAND_FORE = Object.freeze([['handR', 'foreR'], ['handL', 'foreL']]);
 
 // The False Saint's look (the BODY AGENT's file; the body contract: gear.js header; ADR-286). His rig is
 // the hero's skeleton carrying the disguise over the frame (gear.js); this file colours it once (tintSaint)
@@ -34,7 +37,7 @@ const PART_IDX = Object.freeze(Object.fromEntries(PART_NAMES.map((n, i) => [n, i
 //                   shipped (a cut chips where it lands; live)
 //   ?fsForms=a|0    the weapon forms (a: forms.js, the owner's v04 weapon sheets) or 0 the small weapons he
 //                   shipped with (the iris, the forearm barrel, the petals, the mortar tubes; live)
-export const FS_LOOKS = Object.freeze({ fsLetters: 'a', fsLook: 'a', fsMetal: 'c', fsReveal: 'b', fsForms: 'a' });
+export const FS_LOOKS = Object.freeze({ fsLetters: 'a', fsLook: 'a', fsMetal: 'c', fsReveal: 'b', fsForms: 'a', fsBody: 'ref' });
 export const fsLook = (name) => lookOf(name, FS_LOOKS[name] ?? 'a');
 
 /** His letters follow his size on screen by the hero's rule (`?fsLetters=a`; live). */
@@ -60,6 +63,12 @@ export function fsChromeOn() {
 }
 setFormsSwitch(fsFormsOn);
 /** The reading of the milestones his rig is built with: 'a' | 'b'. */
+/** His frame after the owner's cyborg sheet (`?fsBody=ref`, the default since ADR-saint-forms-v2: a horizontal visor
+ *  across both eyes with the green sensors in it, gold trim on the shoulder caps, knee caps); `0` the frame before.
+ *  Read at the build (a reload). */
+export function fsBodyRef() {
+  return fsLook('fsBody') !== '0';
+}
 export function fsLookNow() {
   return fsLook('fsLook') === 'b' ? 'b' : 'a';
 }
@@ -239,10 +248,26 @@ function revealHits(d, D, sh, all) {
     if (e.gone) by[i]++;
   }
   for (let i = 0; i < by.length; i++) by[i] = tot[i] > 0 ? by[i] / tot[i] : 0;
+  // (a hand has no pieces of its own: it goes metal with its forearm)
+  for (const [h, f] of HAND_FORE) if (!(tot[PART_IDX[h]] > 0)) by[PART_IDX[h]] = by[PART_IDX[f]];
   sh.setGone(by);
+  const bulk = fsBodyRef() ? FRAME_BULK : 0;
   for (const f of D.frame) {
-    let on = false;
-    for (const p of f.parts) if ((by[PART_IDX[p]] ?? 0) > 1e-4 || (D.forcedParts && D.forcedParts.has(p))) on = true;
+    let on = false, fr = 0;
+    for (const p of f.parts) {
+      const v = by[PART_IDX[p]] ?? 0;
+      if (v > 1e-4 || (D.forcedParts && D.forcedParts.has(p))) on = true;
+      if (v > fr) fr = v;
+    }
+    // (`?fsBody=ref`: the frame swells as its part's skin goes: inside the disguise while it is on, as broad as
+    // the owner's sheet once it is gone; the head a little, uniformly, the limbs and the torso across their axis)
+    if (bulk) {
+      const k = 1 + bulk * fr, head = f.parts[0] === 'headR' || f.parts[0] === 'headL';
+      for (const m of f.meshes) {
+        if (head) m.scale.setScalar(1 + 0.35 * (k - 1));
+        else m.scale.set(k, 1 + 0.25 * (k - 1), k);
+      }
+    }
     if (on === f.on && !all) continue;
     f.on = on;
     for (const m of f.meshes) m.visible = on;
