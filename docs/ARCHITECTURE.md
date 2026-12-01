@@ -3341,6 +3341,13 @@ the `recent` strip (both in `gcd.lab.v1`, found again by section + tooltip). **`
 Training situation looped on load with both panels shut, its banner saying F4 / F1; the Lab's
 ABILITIES `share` and the Training bar's `SHARE` copy such a link (on a dev host the live site's
 address, `LIVE_ORIGIN`). Not in the store build (no Lab there).
+**Review links** (ADR-review-links): `?show=dummy` (Training's DUMMY, `training.js` `DUMMY`, not in `SITUATIONS`) is
+free play on the boss loaded: AI off, his guard held down (`Training._guardDown`), health refilled under 30 %, set up
+again after a kill, the hero in god mode in sword reach with his own aim; it runs until stopped. On a local page with
+`?show=` or `&review=<label>` the review bar (`dev/reviewBar.js`) posts `{ verdict: 'approve' | 'changes', note,
+label, show, level, url }` to the dev server's `POST /__review` (`scripts/serve.mjs`: same origin, JSON, ≤ 8 KB),
+stored as `.review/verdict.json` (+ `t`, `at`) and appended to `.review/log.jsonl`; `scripts/review-wait.mjs` waits
+for one newer than its start (exit 0 approve, 1 changes, 2 timeout). The live site has no endpoint and shows no bar.
 **Floating toggle** (`.lab-badge.lab-toggle`, bottom centre: the boss's rows hold the top centre): shown whenever
 the Lab exists in the page (`?lab`, or opened once) or a Lab cheat is active; a tap / click opens or
 closes the panel (phones have no F1). Closed it reads `LAB` (+ `· god · x0.25 …` while cheats run),

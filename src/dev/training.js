@@ -358,6 +358,33 @@ add('TERRAIN', [
 export const SITUATIONS = Object.freeze(S);
 export const CATEGORIES = Object.freeze([...new Set(S.map((s) => s.cat)), 'BOSS MOVES']);
 
+/** His health refilled below this share (the dummy never dies of the hero's cuts). */
+const DUMMY_REFILL = 0.3;
+/**
+ * The target dummy (ADR-review-links; `?show=dummy`, Training's DUMMY): the boss loaded stands still
+ * (AI off), takes every cut with his real reactions and never dies; the hero (god mode) is placed in
+ * front of him and is the player's own: free aim, free moves, no auto-answers. It never ends (Esc or
+ * another situation stops it), so it is not in `SITUATIONS` (the suites play every one of those to its end).
+ */
+export const DUMMY = Object.freeze({
+  id: 'dummy', cat: 'FREE PLAY', name: 'Target dummy', boss: 'any', free: true, god: true, clear: true, dist: 1.9, wyrmDist: 3.2,
+  tail: 0, max: Infinity, answer: 'none', expect: [],
+  desc: 'He stands still and takes your cuts (his real reactions), and never dies: try any attack on him. Stop it from the Training menu (F4: ■ or Esc).',
+  go: (T) => T._guardDown(true), // (a duelist's idle guard would turn every cut aside: the dummy takes them)
+  tick: (T) => {
+    const d = T.d;
+    if (!d) return;
+    // (a killing blow all the same: an execution, a deathblow): the fight is set up again
+    if (DOWN.has(d.state)) {
+      T.run(DUMMY);
+      return;
+    }
+    if (Number.isFinite(d.hp) && Number.isFinite(d.maxHp) && d.hp < d.maxHp * DUMMY_REFILL) d.hp = d.maxHp;
+    if (d.debug?.aiEnabled) d.debug.setAI?.(false); // (a phase change may wake him)
+  },
+  until: () => false,
+});
+
 // ------------------------------------------------------------------ the runner
 export class Training {
   constructor(game) {
@@ -425,6 +452,7 @@ export class Training {
   }
 
   find(id) {
+    if (id === DUMMY.id) return DUMMY;
     return this.list().find((s) => s.id === id) ?? null;
   }
 
@@ -442,6 +470,7 @@ export class Training {
 
   /** Stop the situation running (inputs released; it stays selected for a replay). */
   stop(changed = true) {
+    this._guardDown(false);
     this._release();
     this._restoreRiposte();
     this._restoreDbLock();
@@ -475,9 +504,10 @@ export class Training {
         this.timers.splice(i, 1);
         fn();
       }
-      // aim at him: the swings and the facing follow the mouse ray
+      // aim at him: the swings and the facing follow the mouse ray (a free situation, the dummy, leaves
+      // the aim to the player's own mouse once the hero is placed)
       const dp = this.d?.position;
-      if (dp && g.mouseGround?.set) g.mouseGround.set(dp.x, 0, dp.z);
+      if (dp && g.mouseGround?.set && !(s.free && this.ph === 'run')) g.mouseGround.set(dp.x, 0, dp.z);
       switch (this.ph) {
         case 'prep':
           this._prep();
@@ -529,6 +559,25 @@ export class Training {
       this._restoreRiposte();
       this._restoreDbLock();
     }
+  }
+
+  /**
+   * The dummy's guard (ADR-review-links): `on` holds a duelist's guard down (his brain's guardUp answers
+   * false on this one boss object) until `_guardDown(false)` gives his own back. A boss without a guard: nothing.
+   */
+  _guardDown(on) {
+    const b = this.d?.brain;
+    if (on) {
+      if (!b || typeof b.guardUp !== 'function' || this._guardSaved) return;
+      this._guardSaved = { b, own: Object.prototype.hasOwnProperty.call(b, 'guardUp'), fn: b.guardUp };
+      b.guardUp = () => false;
+      return;
+    }
+    const S = this._guardSaved;
+    if (!S) return;
+    this._guardSaved = null;
+    if (S.own) S.b.guardUp = S.fn;
+    else delete S.b.guardUp;
   }
 
   /** A situation's own `?dbLock=` (`s.dbLock`; ADR-280) ends with it, as its riposte mode does. */
@@ -745,6 +794,7 @@ export class Training {
       if (this.afterT < 0) this.afterT = this.t;
       s.after(this, dt);
     }
+    if (s.free || this.cur !== s || this.ph !== 'run') return; // (the dummy runs until stopped; its tick may have restarted it)
     const done = typeof s.until === 'function' ? s.until(this) : this.t > 0.6 && !this.moving() && this._heroFree() && !this.pending.length;
     if (done || this.t > fin(s.max, 12)) {
       this._release();

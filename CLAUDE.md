@@ -196,6 +196,13 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   guard optional references and avoid NaN. No heavy per-frame allocations.
 - **Verify visually.** Rendering/feel changes need a browser check (dev server + screenshots, the
   Lab, `__tick`). Logic changes need `npm test` green. Add/extend tests in `tests/` for new systems.
+- **Review links (ADR-review-links).** When the owner must look at a change (an animation, a look, a feel), send a
+  link that lands ON it, never "load the level and walk up to him": your checkout's dev server (its own port),
+  `?level=<id>&show=<situation>&stage=lab&review=<what changed>` (`show=move-<ability>` a boss move, `show=dummy`
+  free play on a boss who stands and takes the hero's cuts, `&speed=0.5`; variants spelled out, one full link each).
+  `&stage=lab` (the training room, quicker to load) is the default, the owner's pick 2026-12-01: drop it only when
+  the change depends on the arena (a look against its level's light and ground, a floor mark, the set itself). Then run `node scripts/review-wait.mjs` in the background: it ends when the owner
+  presses APPROVE (exit 0: go on to the PR) or CHANGES (exit 1: read `note`) in the page's bar. Approval in chat counts too.
 - **Show the owner videos, close and from the player's view (the owner's rule, 2026-12-01).** Every change
   the owner will see or feel (a look, an effect, a motion, an attack's timing, a hazard) is handed over as a
   VIDEO comparison, not stills alone: before vs after (or each option), side by side and in sync, at real

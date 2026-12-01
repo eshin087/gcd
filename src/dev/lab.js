@@ -59,6 +59,7 @@ import { RUN_SWORD_IDS, RUN_SWORD_NAMES, runSwordMode, setRunSword } from '../en
 import { HAND_LOOK_IDS, HAND_LOOK_NAMES, handLook } from '../entities/player/gear/handLook.js';
 import { buildLooks } from './labLooks.js';
 import { filterLab, isTyping, keepKeys, shareUrl, copyText, showRequest, isLocalHost } from './labFind.js';
+import { ReviewBar } from './reviewBar.js';
 import { lookOf, setLook } from '../entities/enemies/duelist/lookSwitch.js';
 import { LIFE, setLife, setLifeK } from '../world/life/lifeSwitch.js';
 import { SHADOW_PCF_MODES, shadowPcfMode, shadowSingleMode } from '../render/shaderLib.js';
@@ -144,6 +145,8 @@ export class Lab {
     // Training (training.js): the catalogue of situations, one click each; its panel (trainingPanel.js)
     this.training = new Training(game);
     this.trainingPanel = new TrainingPanel(game, this);
+    // the review bar (reviewBar.js, ADR-review-links): APPROVE / CHANGES on a local review link
+    this.reviewBar = new ReviewBar(game);
     // model-view buttons' selection: mode 'view' (one angle) | 'spin' (turntable) | 'sheet' (every
     // angle in tiles); look = the hero's look-dev render (VIEW_LOOKS)
     this.mvPick = { target: 'hero', angle: 'front', dark: false, mode: 'view', look: 'ascii' };
@@ -334,6 +337,7 @@ export class Lab {
       this.trainer.dispose();
       this.overlay?.dispose();
       this.overlay = null;
+      this.reviewBar?.dispose();
       this.root?.remove?.();
       this.badge?.remove?.();
       this.root = null;

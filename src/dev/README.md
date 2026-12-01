@@ -23,6 +23,10 @@ status line instead of throwing.
   button's text, tooltip, row label or section title). `/` jumps into it, Enter presses the first match (ringed in
   ember), Esc clears, a second Esc leaves. **−** / **+** close / open every section. Right click a button to pin it
   to the **★** strip (again to unpin); the last six pressed show as **recent**.
+- **Review links** (ADR-review-links): `?show=dummy` is free play on a target dummy (the boss stands still with his
+  guard down, takes your cuts, never dies; Training's **DUMMY** button does the same). A local link with `?show=` or
+  `&review=<what>` shows an **APPROVE / CHANGES** bar with a note at the foot of the screen; the dev server stores the
+  verdict in `.review/verdict.json`, and `node scripts/review-wait.mjs` (run by the agent that sent the link) prints it.
 - **Share a move:** select an ability, then ABILITIES → **share**: a link (`?level=<id>&show=move-<name>&answer=...`)
   is copied and shown below. Opened, it plays that move looped (the Training runner, panels shut). Training's
   **SHARE** does the same for any situation. Made on localhost the link points at the live site.
