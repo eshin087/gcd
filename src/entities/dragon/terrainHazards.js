@@ -111,8 +111,8 @@ export class TerrainHazards {
     this._circle = { kind: 'rock', attack: 'quakeRock', x: 0, z: 0, r: 1, delay: 1, damage: 0, burn: 0, knockback: 0, knockdown: false, announce: true, noBlow: false };
     this._blow = { kind: BLOW.BLUNT, by: 'boss', dx: 0, dz: 0, y: 0.6, src: -1 };
     this._mark = { kind: 'slam', power: 1, r: 2, dx: 0, dz: 0, len: 0, by: 'boss', hot: false };
-    this._wear = { kind: 'wear', mat: 'wood', x: 0, y: 0, z: 0, power: 3, by: 'world' };
-    this._crashEv = { kind: 'crash', mat: 'wood', x: 0, y: 0.4, z: 0, power: 1, by: 'boss' };
+    this._wear = { kind: 'wear', mat: 'wood', x: 0, y: 0, z: 0, power: 3, by: 'world', id: -1 };
+    this._crashEv = { kind: 'crash', mat: 'wood', x: 0, y: 0.4, z: 0, power: 1, by: 'boss', id: -1 };
     // what the events asked for (handled in update: the handlers only note it)
     this._slamX = 0;
     this._slamZ = 0;
@@ -320,6 +320,7 @@ export class TerrainHazards {
     const e = this._wear;
     e.x = b.x;
     e.y = b.h * 0.6;
+    e.id = b.id ?? -1;
     e.z = b.z;
     this.game.events?.emit?.('world:impact', e);
   }
@@ -796,20 +797,22 @@ export class TerrainHazards {
     if (fx?.fire) {
       const len = s.kind === SHOT.BRANCH ? 1.3 : 0.5;
       const ca = Math.cos(s.ang) * len * 0.5, sa = Math.sin(s.ang) * len * 0.5;
-      const n = s.kind === SHOT.BRANCH ? 3 : 1;
+      // (a few soft blobs a frame: they overlap along its path into a streak; more and the heat adds up
+      // to a white-hot smear, 2026-11-30 stills)
+      const n = s.kind === SHOT.BRANCH ? 2 : 1;
       for (let i = 0; i < n; i++) {
         const k = n > 1 ? i / (n - 1) - 0.5 : 0;
         q.x = s.x + ca * k * 2;
         q.y = s.y + sa * k * 2 + 0.2;
         q.z = s.z + ca * k * 0.6;
-        q.vx = s.vx * 0.3;
-        q.vy = 1;
-        q.vz = s.vz * 0.3;
-        q.life = 0.18;
-        q.size = s.kind === SHOT.BRANCH ? 0.75 : 0.5;
-        q.sizeEnd = q.size * 1.4;
-        q.heat = 0.85;
-        q.heatEnd = 0.3;
+        q.vx = s.vx * 0.2;
+        q.vy = 0.8;
+        q.vz = s.vz * 0.2;
+        q.life = 0.13;
+        q.size = s.kind === SHOT.BRANCH ? 0.6 : 0.42;
+        q.sizeEnd = q.size * 1.3;
+        q.heat = s.kind === SHOT.BRANCH ? 0.42 : 0.36;
+        q.heatEnd = 0.08;
         q.kind = 'fire';
         q.drag = 1;
         q.gravity = 2;
@@ -1383,6 +1386,8 @@ export class TerrainHazards {
       const near = this._near;
       const n = W.around(hero.x, hero.z, 12, near, 256);
       let b = null;
+      // (one already alight first, else the nearest tall tree, lit now)
+      for (let i = 0; i < n && !b; i++) if (near[i].mat === 'wood' && near[i].h >= 4 && !near[i].wall && near[i].kind !== 'cinderBough' && near[i].burn > 0) b = near[i];
       for (let i = 0; i < n && !b; i++) if (near[i].mat === 'wood' && near[i].h >= 4 && !near[i].wall && near[i].kind !== 'cinderBough') b = near[i];
       if (!b) return false;
       if (!(b.burn > 0)) W.ignite(b.x, b.z, b.r + 0.1, 1);
