@@ -5,7 +5,7 @@ import { box, cylinder, finish, wheelParts, createHaulerMaterials } from './part
 import { makePoses, CLIPS, sampleKeys, ROTOR_HUB } from './fold.js';
 
 // The Hauler (a PROTOTYPE, ADR-hauler-proto): a robot about 4 m tall that folds into a cab-over truck,
-// a jet, a tank, a helicopter and a beast on all fours, and back. Only the body and the folds: no fight, no colliders, no hurt spheres, not a boss
+// a jet, a tank and a helicopter, and back. Only the body and the folds: no fight, no colliders, no hurt spheres, not a boss
 // yet. Shown by the dev showcase (`?hauler`, dev/haulerShow.js) beside the hero, at true scale.
 //
 // Every part is a rigid plate on a joint (parts.js); a fold moves joints only (fold.js): no part ever
@@ -15,9 +15,8 @@ import { makePoses, CLIPS, sampleKeys, ROTOR_HUB } from './fold.js';
 // Surface:
 //   new Hauler(game, { jet: 'a' | 'b', paint: 'amber' | 'crimson' | 'steel', scale })   built once, hidden
 //   show(x, z, yaw) / hide()
-//   mode           'robot' | 'truck' | 'jet' | 'tank' | 'heli' | 'beast' | a fold under way: 'toTruck' |
-//                  'truckToRobot' | 'toJet' | 'jetToRobot' | 'toTank' | 'tankToRobot' | 'toHeli' | 'heliToRobot' |
-//                  'toBeast' | 'beastToRobot'
+//   mode           'robot' | 'truck' | 'jet' | 'tank' | 'heli' | a fold under way: 'toTruck' | 'truckToRobot' |
+//                  'toJet' | 'jetToRobot' | 'toTank' | 'tankToRobot' | 'toHeli' | 'heliToRobot'
 //   play(name)     start that fold (only from its starting form; false otherwise)
 //   update(dt)     the pose this frame (call after moving the fields below)
 //   x, z, yaw      where it is and its heading (rad, 0 = +Z)
@@ -26,9 +25,6 @@ import { makePoses, CLIPS, sampleKeys, ROTOR_HUB } from './fold.js';
 //   pitch, bank    the jet's / helicopter's attitude (rad: nose up, right side down)
 //   turret         the tank's turret angle on its hull (rad, + = toward its left)
 //   fire(i)        the tank fires barrel i (0 left, 1 right): the barrel recoils, the hull rocks
-//   gait           the beast: its legs trot at max(|speed|, gait) m/s (gait: stepping on the spot as it turns)
-//   crouch, stretch, roar   the beast, 0..1 each: low on its legs to spring / legs flung out in a leap / head up,
-//                  muzzle open, eyes flaring
 //   onBeat(name)   optional: 'land' 'plant' 'visor' (truck folds), 'leap' 'ignite' 'slam' (jet folds), 'lock' (tank),
 //                  'leap' 'spin' 'touch' (helicopter)
 //   P              world points after update(): foot[2], wheel[6], head, chest, stack[2] (the stacks' tops, the
@@ -40,7 +36,7 @@ import { makePoses, CLIPS, sampleKeys, ROTOR_HUB } from './fold.js';
 export const HAULER_SCALE = 0.43;
 const fin = (v, d = 0) => (Number.isFinite(v) ? v : d);
 const WHEEL_R = { front: 0.7, rear: 0.66 };
-const FORMS = ['robot', 'truck', 'jet', 'tank', 'heli', 'beast'];
+const FORMS = ['robot', 'truck', 'jet', 'tank', 'heli'];
 const TAU = Math.PI * 2;
 const ROTOR_W = 16; // the main rotor's speed (rad/s: ~2.5 turns a second, the two blades read as a spin at 30 fps)
 const TRACK_HALF = 1.9; // the tank's half track width (model units): the wheels on the outside of a turn run faster
@@ -62,12 +58,6 @@ export class Hauler {
     this.pitch = 0;
     this.bank = 0;
     this.turret = 0;
-    this.gait = 0;
-    this.crouch = 0;
-    this.stretch = 0;
-    this.roar = 0;
-    this._gaitP = 0;
-    this._gaitA = 0;
     this.mode = 'robot';
     this.clip = null;
     this.clipT = 0;
@@ -327,7 +317,7 @@ export class Hauler {
   }
 
   unfold() {
-    const back = { jet: 'jetToRobot', tank: 'tankToRobot', heli: 'heliToRobot', beast: 'beastToRobot' };
+    const back = { jet: 'jetToRobot', tank: 'tankToRobot', heli: 'heliToRobot' };
     return this.play(back[this.mode] ?? 'truckToRobot');
   }
 
@@ -377,12 +367,6 @@ export class Hauler {
       for (let s = 0; s < 2; s++) this._wheelA[s] += ((this.speed - yawRate * (s ? -half : half) * this.scale) * dt) / (WHEEL_R.rear * this.scale);
     }
     for (let s = 0; s < 2; s++) this._recoil[s] = Math.max(0, this._recoil[s] - dt * 2.2);
-    // the beast's trot: a phase that runs with the ground covered, its swing easing in and out with the pace
-    if (this.mode === 'beast') {
-      const v = Math.max(Math.abs(fin(this.speed)), fin(this.gait));
-      this._gaitP += (v * dt * 2.4) / Math.max(0.3, this.scale / 0.43);
-      this._gaitA += (Math.min(1, v / 3.5) - this._gaitA) * Math.min(1, dt * 6);
-    } else this._gaitA = 0;
     // the main rotor: it spins up in the fold into the helicopter, runs in it, and stops square out of it
     const RS = this._rotorStop;
     if (RS && clip) {
@@ -411,7 +395,7 @@ export class Hauler {
     const burnOn = this.mode === 'jet' || (clip && win(clip.burn));
     this._burn += ((burnOn ? 1 : 0) - this._burn) * Math.min(1, dt * (burnOn ? 10 : 4));
     const M = this.mats;
-    M.lamp.uniforms.uGlow.value = 0.6 + 0.6 * this._lamps + 0.9 * fin(this.roar);
+    M.lamp.uniforms.uGlow.value = 0.6 + 0.6 * this._lamps;
     M.tail.uniforms.uGlow.value = 0.15 + 0.85 * this._lamps;
     M.burn.uniforms.uGlow.value = 0.05 + 1.2 * this._burn * (0.85 + 0.15 * Math.sin(this.t * 41));
     // stage: where, and the robot's lean toward the camera (the landmarks' rule, as the fox spirit: the
@@ -498,27 +482,6 @@ export class Hauler {
     } else if (this.mode === 'truck' || this.mode === 'tank') {
       J.hips.position.y += 0.012 * Math.sin(tt * 47) * (0.4 + 0.6 * Math.min(1, Math.abs(this.speed) / 6));
       J.waist.position.y += 0.008 * Math.sin(tt * 31 + 1);
-    } else if (this.mode === 'beast') {
-      // the trot: diagonal pairs (left fore with right hind), each leg swinging fore and aft and lifting as it
-      // comes forward; the body bobs twice a stride; plus the crouch, the leap's stretch and the roar
-      const P = this._gaitP, A = this._gaitA, c = fin(this.crouch), st = fin(this.stretch), ro = fin(this.roar);
-      const leg = (sh, el, hip, kn, an, ph) => {
-        const sw = Math.sin(ph), lift = Math.max(0, Math.cos(ph));
-        J[sh].rotation.x -= 0.38 * A * sw + 0.95 * st - 0.25 * c;
-        J[el].rotation.x -= 0.55 * A * lift + 0.5 * c - 0.6 * st;
-        J[hip].rotation.x -= 0.38 * A * Math.sin(ph + Math.PI) - 0.9 * st + 0.55 * c;
-        J[kn].rotation.x += 0.6 * A * Math.max(0, Math.cos(ph + Math.PI)) + 0.9 * c - 0.9 * st;
-        J[an].rotation.x -= 0.35 * c - 0.4 * st;
-      };
-      leg('shL', 'elL', 'hipR', 'knR', 'anR', P);
-      leg('shR', 'elR', 'hipL', 'knL', 'anL', P + Math.PI);
-      J.hips.position.y += 0.08 * A * Math.abs(Math.sin(P)) - 0.85 * c;
-      J.waist.rotation.x += 0.05 * c - 0.12 * ro + 0.03 * Math.sin(tt * 1.3) * (1 - A);
-      J.neck.rotation.x -= 0.55 * ro - 0.1 * c;
-      J.nose.rotation.x -= 0.4 * ro;
-      J.neck.rotation.y += 0.25 * Math.sin(tt * 0.41) * Math.sin(tt * 0.27 + 1) * (1 - ro);
-      J.bpL.rotation.z += 0.12 * Math.sin(tt * 2.1 + P);
-      J.bpR.rotation.z += 0.12 * Math.sin(tt * 2.1 + P);
     } else if (this.mode === 'heli') {
       // it hangs under the rotor: a slow bob and a little sway in the tail
       J.hips.position.z += 0.05 * Math.sin(tt * 1.7);

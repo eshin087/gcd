@@ -143,29 +143,6 @@ const HELI = {
   w2L: { p: [0.05, -1.42, -0.04], r: [0, 0, 0] },
 };
 
-/**
- * The beast (v5): a robot panther on all fours. The torso tipped forward level off the hips, the arms down as
- * the forelegs (the fists slid out a little as the paws), the legs as the hind legs in a cat's zigzag, the head
- * up at the front with the nose cone under it as the muzzle, the back plates raised edge-up behind as a bladed
- * tail, the stacks lying along its back like guns. It walks (hauler.js: the trot), crouches, leaps and roars.
- */
-const BEAST = {
-  ...ROBOT,
-  hips: { p: [0, 3.6, -0.7], r: [0, 0, 0] },
-  waist: { p: [0, 0.45, 0], r: [PI2, 0, 0] },
-  neck: { p: [0, 3.05, -0.5], r: [-1.42, 0, 0] },
-  nose: { p: [0, 2.55, 0.15], r: [0, 0, 0] },
-  shL: { p: [1.75, 2.75, 0.1], r: [-PI2 + 0.55, 0, 0.05] },
-  padL: { p: [0, 0.2, 0], r: [0, 0, 0.1] },
-  elL: { p: [0, -1.85, 0], r: [-1.05, 0, 0] },
-  fistL: { p: [0, -2.0, 0.06], r: [0.5, 0, 0], s: 1 },
-  hipL: { p: [0.86, -0.25, 0], r: [-0.7, 0, 0.05] },
-  knL: { p: [0, -2.0, 0], r: [1.35, 0, 0] },
-  anL: { p: [0, -1.75, 0], r: [-0.65, 0, -0.05] },
-  bpL: { p: [0.3, 0.4, -0.98], r: [-2.75, PI2, 0] },
-  bxL: { p: [0, 1.3, -0.04], r: [0.55, 0, 0] },
-};
-
 /** The right side: x and the rotations about y and z mirrored. */
 function mirror(P) {
   const out = { ...P };
@@ -179,7 +156,7 @@ function mirror(P) {
 /** The three forms' poses; `jet`: the wing look ('a' | 'b'). */
 export function makePoses(jet = 'a') {
   const W = JET_WINGS[jet] ?? JET_WINGS.a;
-  return { robot: mirror(ROBOT), truck: mirror(TRUCK), jet: mirror({ ...JET, ...W }), tank: mirror(TANK), heli: mirror(HELI), beast: mirror(BEAST) };
+  return { robot: mirror(ROBOT), truck: mirror(TRUCK), jet: mirror({ ...JET, ...W }), tank: mirror(TANK), heli: mirror(HELI) };
 }
 
 const both = (n) => [n + 'L', n + 'R'];
@@ -487,62 +464,9 @@ export const HELI_TO_ROBOT = {
   lamps: [0, 0.3],
 };
 
-/**
- * Robot -> beast: 2.3 s. A dip, then it pitches forward and the arms swing down to catch it: it lands on its
- * paws (the beat 'paws': the torso overshoots and rocks), the hind legs fold into the zigzag, the head comes up
- * out of the chest at the front and the muzzle swings under it, and last the back plates rise and fan out as
- * the tail (the beat 'eyes': the eyes flare).
- */
-export const TO_BEAST = {
-  a: 'robot', b: 'beast', dur: 2.3, fwd: true,
-  tracks: [
-    { j: ['hips'], keys: [[0.1, 0], [0.9, 1.03], [1.05, 1]] },
-    { j: ['waist'], keys: [[0.2, 0], [0.95, 1.05], [1.12, 1]] },
-    { j: both('sh'), keys: [[0.15, 0], [0.85, 1.04], [1.0, 1]] },
-    { j: both('pad'), keys: [[0.2, 0], [0.9, 1]] },
-    { j: both('el'), keys: [[0.3, 0], [0.95, 1]] },
-    { j: both('fist'), keys: [[0.5, 0], [1.0, 1]] },
-    { j: both('hip'), keys: [[0.2, 0], [1.0, 1]] },
-    { j: both('kn'), keys: [[0.2, 0], [1.0, 1]] },
-    { j: both('an'), keys: [[0.2, 0], [1.0, 1]] },
-    { j: ['neck'], keys: [[0.7, 0], [1.4, 1.08], [1.55, 1]] },
-    { j: ['nose'], keys: [[0.6, 0], [1.3, 1.04], [1.45, 1]] },
-    { j: both('bp'), keys: [[0.9, 0], [1.6, 1.06], [1.75, 1]] },
-    { j: both('bx'), keys: [[1.3, 0], [1.8, 1.04], [1.9, 1]] },
-    { add: ['hips', 'p', 1], keys: [[0, 0], [0.25, -0.3], [0.5, 0]] },
-    { add: ['waist', 'r', 0], keys: [[0.95, 0], [1.05, 0.06], [1.25, -0.02], [1.4, 0]] },
-  ],
-  beats: { paws: 1.0, eyes: 1.6 },
-};
-
-/**
- * Beast -> robot: 2.0 s. The tail folds down onto the back, it pushes off its paws and rears up, the arms
- * come off the ground and hang, the head and the muzzle go back where they live, and it stands.
- */
-export const BEAST_TO_ROBOT = {
-  a: 'robot', b: 'beast', dur: 2.0,
-  tracks: [
-    { j: both('bx'), keys: [[0, 1], [0.3, 0]] },
-    { j: both('bp'), keys: [[0.1, 1], [0.7, 0]] },
-    { j: ['nose'], keys: [[0.2, 1], [0.8, 0]] },
-    { j: ['neck'], keys: [[0.3, 1], [0.85, 0]] },
-    { j: ['waist'], keys: [[0.3, 1], [1.1, -0.05], [1.25, 0]] },
-    { j: ['hips'], keys: [[0.3, 1], [1.1, 0]] },
-    { j: both('hip'), keys: [[0.3, 1], [1.1, 0]] },
-    { j: both('kn'), keys: [[0.3, 1], [1.1, 0]] },
-    { j: both('an'), keys: [[0.3, 1], [1.1, 0]] },
-    { j: both('sh'), keys: [[0.35, 1], [1.15, -0.05], [1.3, 0]] },
-    { j: both('el'), keys: [[0.4, 1], [1.2, 0]] },
-    { j: both('fist'), keys: [[0.6, 1], [1.1, 0]] },
-    { j: both('pad'), keys: [[0.5, 1], [1.2, 0]] },
-    { add: ['hips', 'p', 1], keys: [[0, 0], [0.25, -0.35], [0.55, 0.1], [0.8, 0]] },
-  ],
-  beats: { up: 1.2 },
-};
-
 export const CLIPS = {
   toTruck: TO_TRUCK, truckToRobot: TRUCK_TO_ROBOT, toJet: TO_JET, jetToRobot: JET_TO_ROBOT, toTank: TO_TANK, tankToRobot: TANK_TO_ROBOT,
-  toHeli: TO_HELI, heliToRobot: HELI_TO_ROBOT, toBeast: TO_BEAST, beastToRobot: BEAST_TO_ROBOT,
+  toHeli: TO_HELI, heliToRobot: HELI_TO_ROBOT,
 };
 
 /** Hermite through the keys [t, v] (tangents from the neighbours; zero at the ends). */

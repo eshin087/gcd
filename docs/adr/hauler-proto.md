@@ -23,6 +23,3 @@
 - **v4 (the helicopter):** a spinning part is the same trick as the turret: blades that hang off the waist are turned
   round a hub in the waist's frame after the pose blend, never re-parented. A spin that must hand back to a fold ends
   on a whole turn (an eased run-down to the next multiple of 2 pi), so the fold starts from the pose it expects.
-- **v5 (the beast):** a walking form is a pose plus procedural offsets on top of it (a trot's swing and lift per
-  diagonal pair, a crouch, a stretch, a roar), added after the blend like the idle; the show drives them by fields,
-  so a fight can reuse the same levers for its own beats.

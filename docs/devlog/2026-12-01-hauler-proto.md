@@ -72,13 +72,3 @@ square. The show adds a helicopter leg (take off, fly out, a six-rocket salvo do
 `world.impact` at each, a pedal turn, fly home, land) and downwash dust while it is low; keys H / R in hold mode.
 Filmed: the leg at the game camera and close, the turnaround, v3's size against v4's. **Open:** at the game camera the
 spinning rotor reads as a flickering cross (no blur); the close film's camera does not follow the height.
-
-**Then v5.** The owner: "A fifth form". **The beast** (`TO_BEAST` 2.3 s, `BEAST_TO_ROBOT` 2.0 s): a robot hound on all fours.
-The torso tips level off the hips, the arms swing down as the forelegs (the fists slid out a little as paws), the legs
-fold into a cat's zigzag, the head comes up at the front with the nose cone under it as the muzzle, the back plates
-rise edge-up behind as a bladed tail, the stacks lie along the back. hauler.js gains a trot (diagonal pairs; a
-phase driven by the ground covered or `gait` when turning on the spot; swing, lift on the way forward, a bob) and
-three levers, `crouch`, `stretch` (the leap) and `roar` (head up, muzzle open, the eyes' glow up). The show adds a
-beast leg: prowl toward the hero, face him, roar, crouch, pounce (an arc with the legs flung out, a floor mark on the
-landing), walk home, face round and rear up; keys B / V in hold mode. **Open:** the feet slide a little on the trot
-(timed, not planted); the robot's long legs make it a hound rather than a long cat.

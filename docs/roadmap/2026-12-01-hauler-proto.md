@@ -5,7 +5,6 @@
 - [x] A jet form and its folds, flight and landing (v2), smaller (~6 m), a cooler truck, paint and wing options
 - [x] Smaller again (~4.6 m, `?haulerSize=`) and a third vehicle: the tank, with a twin cannon that fires (v3)
 - [x] Smaller again (~4 m) and a fourth form: the helicopter, with a rotor that spins and a rocket salvo (v4)
-- [x] A fifth form: the beast on all fours, with a trot, a roar and a pounce (v5)
-- [ ] The owner's picks: paint, wings, size, the turret's facing, the fight vs another form
+- [ ] The owner's picks: paint, wings, size, the turret's facing, the fight vs a fifth form
 - [ ] The fight: moves per form with tells, hurt spheres, colliders, blows into the world, sounds
 - [ ] Its arena (which of bosses #2 / #3 it replaces) and a cost-budget row
