@@ -8,7 +8,7 @@ import { HAZARDS } from './tuningHazards.js';
 import { resetPose } from './rig/anim.js';
 import { POSTURE, TELL, TELL_STYLE } from '../../combat/rules.js';
 import { clamp, damp, angleDiff, lerp, smoothstep } from '../../core/math.js';
-import { BLUE_TIMING, blueTiming } from './tuningMotion.js';
+import { BLUE_TIMING, blueTiming, blueGlow } from './tuningMotion.js';
 import { airOn } from '../../combat/air.js';
 
 // Boss brain: owns the action runner (attacks + scripted sequences, tell beats) and the combat
@@ -1097,7 +1097,7 @@ export class Brain {
    *  BLUE_TIMING.glow): from its tell to its flash, brightest at the flash (the moment to press). */
   _blueGlow(a, dt) {
     const b = a.cur;
-    if (!b || b.tell !== TELL.BLUE || b.flashed || blueTiming() !== 'a') return;
+    if (!b || b.tell !== TELL.BLUE || b.flashed || blueTiming() !== 'a' || !blueGlow()) return;
     const d = this.d, lead = TUNING.flashLead;
     const k = smoothstep(0, 1, clamp((a.T - b.at) / Math.max(0.05, b.impactIn - lead), 0, 1));
     const p = d.partPos(b.part, a, b, d._part);

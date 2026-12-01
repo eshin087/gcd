@@ -9,4 +9,6 @@ reacting press would then land late. Filmed before / a / b at a close side view 
 rending flurry); the first glow was too faint at the game camera, turned up (visible ~0.4 s before the flash). Also
 wrote the owner's rule into CLAUDE.md: hand over video comparisons, close and from the player's view.
 
-**Open:** the owner's pick of a / b; play-feel of the 0.38 s window.
+The owner picked swing `b` with no glow: `?wyrmSwing=b` is the browser's default, the glow kept behind `?blueGlow=1`.
+
+**Open:** play-feel of the 0.38 s window.

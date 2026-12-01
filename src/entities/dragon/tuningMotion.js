@@ -19,7 +19,8 @@
 //           moving the flash into the 0.22 s window instead would have made a reacting press late
 //   hold    its held cock (ADR-223, `?wyrmMotion=a`) lasts `hold` s instead of WYRM_HELD.hold: a clear stop at the top
 //   glow    blue-white light gathers into the striking part (the claw, the jaws, the wing) through the windup, a heart
-//           that brightens to its peak at the flash (ai.js _blueGlow, DuelFx.gather; the black charge's inverse)
+//           that brightens to its peak at the flash (ai.js _blueGlow, DuelFx.gather; the black charge's inverse).
+//           OFF by default (the owner, 2026-12-01: "b with no glow"); `?blueGlow=1` draws it
 const BT_OPTS = ['0', 'a'];
 let BT = globalThis.location ? 'a' : '0';
 try {
@@ -32,6 +33,16 @@ export const blueTiming = () => BT;
 export const setBlueTiming = (k) => {
   if (BT_OPTS.includes(k)) BT = k;
 };
+let BG = false;
+try {
+  BG = new URLSearchParams(globalThis.location?.search ?? '').get('blueGlow') === '1';
+} catch {
+  /* headless */
+}
+export const blueGlow = () => BG;
+export const setBlueGlow = (on) => {
+  BG = !!on;
+};
 export const BLUE_TIMING = Object.freeze({
   window: 0.38,
   hold: 0.32,
@@ -39,7 +50,7 @@ export const BLUE_TIMING = Object.freeze({
 });
 
 // THE SWING (`?wyrmSwing=0|a|b`; 2026-12-01, the owner: "make the dragon swing look natural and have it come to a
-// smooth slow transition instead of 1 quick swoop from a to z"; to be picked from films). The string's hit kinds
+// smooth slow transition instead of 1 quick swoop from a to z"; picked from films: `b`, 2026-12-01). The string's hit kinds
 // pose themselves from their windup u (0..1) and settle from a recovery u: the swing reshapes those u's in time
 // (the strike's active frames, and so every impact and cue, are untouched). `0`: as before (linear).
 //   a  wind-back, pause, strike: the windup rises quickly and DECELERATES into the cock (ease-out), holds (above),
@@ -47,7 +58,7 @@ export const BLUE_TIMING = Object.freeze({
 //   b  an even, smooth arc: the windup eases in AND out (smootherstep: no quick start, no quick arrival), the same
 //      slow settle
 const SW_OPTS = ['0', 'a', 'b'];
-let SW = globalThis.location ? 'a' : '0';
+let SW = globalThis.location ? 'b' : '0';
 try {
   const q = new URLSearchParams(globalThis.location?.search ?? '').get('wyrmSwing');
   if (SW_OPTS.includes(q)) SW = q;

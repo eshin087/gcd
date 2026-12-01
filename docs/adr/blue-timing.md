@@ -21,7 +21,9 @@
     settles (smoothstep). `b` an even arc: smootherstep windup, the same settle. `a` the browser's default until the
     owner picks from the films (close side view and the game camera; before / a / b; the claw combo and the rending
     flurry).
+  - The owner's picks from the films (2026-12-01, "b with no glow"): `?wyrmSwing=b` the browser's default; the gathering
+    light kept behind `?blueGlow=1`, off by default (the window and the hold stay on with `?blueTiming=a`).
 - **Consequences:** integ `bluetiming`: a press on the blue flash parries the bite perfectly with `a` and is hit with
   `0`; the blue hit's windup is longer by the hold; the swing curves run 0 -> 1 monotonically. Headless defaults `0`, so
-  the seeded fights, the pace meters and their parry bots are as before. Open: the owner's pick of the swing; the pace
-  of a string with `a` is ~0.14 s longer per blue hit.
+  the seeded fights, the pace meters and their parry bots are as before. Open: the pace of a string with `a` is ~0.14 s
+  longer per blue hit; the play-feel of the 0.38 s window.
