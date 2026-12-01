@@ -15,10 +15,10 @@
   *Fixed:* his high piston and rising palm no longer pass over your head at his new size.
 
 ## What's new
-The False Saint now stands half again your height.
-His guns are new: a shotgun hand, a drum-fed bolter, a missile box on his shoulder, an assault cannon and a long rifle.
-You can see each one form: code pours off his body into its shape, then its plates lock with a clang.
-His guns are machined metal now: dark gunmetal, green lights that come on as they lock, and a kick on every shot.
-When the last of his face tears away, a tall chrome helmet with a thin green slit is underneath.
-In his first phase his arm tears open into weapons: a blade, a hooking chain, grenades and a flamethrower.
-The False Saint and Halcyon now go down in about three minutes when you play well.
+- The False Saint now stands half again your height.
+- His guns are new: a shotgun hand, a drum-fed bolter, a missile box on his shoulder, an assault cannon and a long rifle.
+- You can see each one form: code pours off his body into its shape, then its plates lock with a clang.
+- His guns are machined metal now: dark gunmetal, green lights that come on as they lock, and a kick on every shot.
+- When the last of his face tears away, a tall chrome helmet with a thin green slit is underneath.
+- In his first phase his arm tears open into weapons: a blade, a hooking chain, grenades and a flamethrower.
+- The False Saint and Halcyon now go down in about three minutes when you play well.

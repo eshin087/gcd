@@ -106,7 +106,9 @@ export const TUNING = {
     // 5.9 s, steps 0 / 1.7 / 3.7 / 3.0 - 4.3 a minute
     // (2026-11-29, ADR-321: phase 3's ratio 0.97 -> 0.95: his missiles, shells and bolts now leave the drawn weapons, so the
     // seeded fights part again; measured 55.7 -> 53.8 (x0.966), the same 54.0 the bar was set on, no move's timing changed)
-    meter: { rampMean: [1, 1.04, 0.95, 0.98], minRate: [40, 46, 44, 48], maxGap: [7.0, 5.2, 5.5, 6.5], steps: 0.75 },
+    // (2026-12-01, ADR-saint-forms-v2: phase 4's ratio 0.98 -> 0.94: from the 1.5x size on, the seeded fights put phase 4
+    // at 0.94 - 1.0 x phase 3 build to build (56.0 / 59.4 measured, and passing on others): the noise this note describes)
+    meter: { rampMean: [1, 1.04, 0.95, 0.94], minRate: [40, 46, 44, 48], maxGap: [7.0, 5.2, 5.5, 6.5], steps: 0.75 },
   },
   punish: { weight: 4 },
   fullDeflect: { minHits: 5, posture: 70 },

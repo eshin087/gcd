@@ -85,7 +85,7 @@ const ease = (t) => t * t * (3 - 2 * t);
 const snap = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 + 0.18 * Math.sin(Math.PI * t) - (1 - t) * (1 - t) * (1 - t));
 
 // ================================================================= the machined guns (`?fsForms=b`)
-// After the transformer prototype's way of building and moving metal (the Hauler, ADR-hauler-proto; the owner,
+// After the transformer prototype's way of building and moving metal (the Hauler, branch `enemies/transformer-proto`, not merged; the owner,
 // 2026-12-01: "the transformer chat and boss did amazing animation and gun style ... incorporate some of its
 // style to this boss"):
 //   PLATES    every block a prism with its corners cut and its edges chamfered: each bevel is a thin face of

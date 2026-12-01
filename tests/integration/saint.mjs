@@ -655,7 +655,10 @@ async function scenarioPhases() {
     assert(r.stopped, `damage stops at the ${Math.round(TUNING.phaseAt[n - 1] * 100)} % gate (${r.gate})`);
     assert(r.began && seen[n] === 1, `${TRANSITIONS[n]}: phase ${n}, dragon:phase${n}`);
     const lim = TUNING.fsShell.limit[n - 1];
-    assert(d.dressPhase === n && d.shell.phase === n && d.shell.exposure > TUNING.fsShell.limit[n - 2] * 0.5 && d.shell.exposure <= lim + 1e-6, `at its impact: dressPhase ${d.dressPhase}, the shell's phase ${d.shell.phase}, exposure ${d.shell.exposure.toFixed(2)} (limit ${lim})`);
+    // (the default reveal, ?fsReveal=b: the hits bare him, never a change (the owner, 2026-12-01); the story's floors at
+    // each change are ?fsReveal=a's: chromeStory)
+    const hm = d.shell.hitMode;
+    assert(d.dressPhase === n && d.shell.phase === n && (hm ? d.shell.exposure <= lim + 1e-6 : d.shell.exposure > TUNING.fsShell.limit[n - 2] * 0.5 && d.shell.exposure <= lim + 1e-6), `at its impact: dressPhase ${d.dressPhase}, the shell's phase ${d.shell.phase}, exposure ${d.shell.exposure.toFixed(2)} (limit ${lim}${hm ? ': the reveal by hits, no floor at a change' : ''})`);
     assert(game.flow._text(`phase${n}`) === LVL.text[`phase${n}`], `the level's phase-${n} banner: ${LVL.text[`phase${n}`]}`);
     run(G, 3);
     assert(set.ambience.state.phase === n && set.ambience.state.w[n - 1] > 0.5, `the light follows him into phase ${n} (${set.ambience.state.w.map((x) => x.toFixed(2)).join(' / ')})`);
@@ -758,11 +761,13 @@ async function scenarioMolten() {
   p.debug.heal();
   p.debug.teleport(d.position.x + 6, d.position.z);
   run(G, 0.6);
-  const dh = d.hp, dp = d.posture;
+  const dh = d.hp, dp = d.posture, hs = d.shell.hitSeq;
   d.debug.pool(d.position.x, d.position.z, 2);
   run(G, 1.4);
   assert(d.hp < dh && d.posture > dp && d.parts.terrain.stats.bossBurns >= 1, `a pool under him burns him (hp ${Math.round(dh)} -> ${Math.round(d.hp)}, posture ${Math.round(dp)} -> ${Math.round(d.posture)})`);
-  assert(d.shell.exposure > 0 || d.shell.exposure === TUNING.fsShell.limit[0], `... and strips his shell (exposure ${d.shell.exposure.toFixed(3)})`);
+  // (the default reveal, ?fsReveal=b: the strip is a hit on the shell, bared as far as his health allows (shell.js HIT_CURVE))
+  const hm = d.shell.hitMode;
+  assert(hm ? d.shell.hitSeq > hs : d.shell.exposure > 0 || d.shell.exposure === TUNING.fsShell.limit[0], `... and strips his shell (${hm ? `${d.shell.hitSeq - hs} hits on the shell` : `exposure ${d.shell.exposure.toFixed(3)}`})`);
   // a ladle broken by any blow spills; drop() cuts one down; ladleNear; the pools expire; reset
   const L = F.ladles[0];
   game.world.destructibles.strike(L.x, L.z, 0.6, 99, { kind: 'blunt', by: 'hero', y: L.h - 0.2 });
@@ -1791,7 +1796,23 @@ function bodyState(d) {
   const sensors = D.sensors.filter((s) => s.mesh.visible).length;
   return { D, shown, frameOn, sensors };
 }
+/** The looks the body scenarios below were written for (ADR-saint-forms-v2 made others the default): `?fsReveal=a` the story
+ *  by phase (floors at each change), `?fsBody=0` the frame before the owner's sheet, `?fsHead=a` the head before. Those
+ *  switches still ship, so these scenarios still hold them; the defaults are chromeHits / chromeForms'. */
+const OLD_BODY = Object.freeze({ fsReveal: 'a', fsBody: '0', fsHead: 'a' });
+/** fn run with these look switches set (before its build), then back to the defaults. */
+async function withLooks(looks, fn) {
+  const { setLook } = await imp('src/entities/enemies/duelist/lookSwitch.js');
+  for (const [k, v] of Object.entries(looks)) setLook(k, v);
+  try {
+    return await fn();
+  } finally {
+    for (const k of Object.keys(looks)) setLook(k, null);
+  }
+}
+
 async function scenarioBodyReveal() {
+  return withLooks(OLD_BODY, async () => {
   out('\n== scenario BODYREVEAL (every shell part has pieces; the reveal only grows with the exposure; a reset restores him; idle costs nothing) ==');
   const { PART_NAMES } = await imp('src/entities/enemies/falseSaint/shell.js');
   const G = build();
@@ -1838,9 +1859,11 @@ async function scenarioBodyReveal() {
   if (process.env.GCD_BODYHEAP) { globalThis.gc?.(); out(`     retained after a collection: ${((process.memoryUsage().heapUsed - h0) / 1024).toFixed(0)} kB`); }
   const lim = globalThis.gc ? 400e3 : 16e6;
   assert(dh < lim, `20 000 idle dresses allocate next to nothing (${(dh / 1024).toFixed(0)} kB of heap, ${globalThis.gc ? 'exact' : 'loose: run with --expose-gc for the exact count'})`);
+  });
 }
 
 async function scenarioBodyMilestones() {
+  return withLooks(OLD_BODY, async () => {
   out('\n== scenario BODYMILESTONES (the shell\'s phase floors draw the reference\'s four milestones) ==');
   const G = build();
   const d = G.game.dragon;
@@ -1865,9 +1888,11 @@ async function scenarioBodyMilestones() {
   assert(gone('headL') === 1 && gone('chestL') === 1 && fl && !fl.gone && flake && !flake.gone && p4.sensors === 3 && p4.shown <= 4,
     `04 TRUE FRAME: the face all frame, a scrap of jacket at the left hip and skin flakes at the left shoulder left, three sensors (${p4.shown} pieces left)`);
   d.reset();
+  });
 }
 
 async function scenarioBodyWeapons() {
+  return withLooks(OLD_BODY, async () => {
   out('\n== scenario BODYWEAPONS (the small weapons as they shipped, ?fsForms=0: they open by their values on d, only where the shell is gone; their points) ==');
   const { setLook } = await imp('src/entities/enemies/duelist/lookSwitch.js');
   setLook('fsForms', '0');
@@ -1910,9 +1935,11 @@ async function scenarioBodyWeapons() {
   assert(H.shapes.open.metal.visible && W.iris.ring.visible, 'd.fsHandR = reach: the open hand, the iris on its palm');
   d.reset();
   setLook('fsForms', null);
+  });
 }
 
 async function scenarioBodyDeath() {
+  return withLooks(OLD_BODY, async () => {
   out('\n== scenario BODYDEATH (his sensors go out one by one as he dies) ==');
   const G = build();
   const d = G.game.dragon;
@@ -1929,6 +1956,7 @@ async function scenarioBodyDeath() {
   out(`     sensors lit every 0.25 s: ${lit.join(' ')}; out at ${JSON.stringify(outs)}`);
   const mono = lit.every((x, i) => i === 0 || x <= lit[i - 1]);
   assert(outs.length === 3 && mono && lit[0] === 3 && bodyState(d).sensors === 0, 'three sensors, out one by one (fx.sensorOut 0, 1, 2), none back');
+  });
 }
 
 // ================================================================== world: the set (the world agent's)

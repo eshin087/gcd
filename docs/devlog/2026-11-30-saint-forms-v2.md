@@ -102,3 +102,16 @@ bots (they stay close); the Fox killed the good bot once (difficulty, not length
 checks and the phase 4 pace ratio fail on this branch from before this work (they assume the story reveal and the old
 body). 2026-12-01 11:02 something emptied the main checkout's node_modules (another session; every worktree links
 it): restored with `npm ci`.
+
+### 2026-12-01: the branch's tests green
+
+**Fixed:** the 11 main-suite checks that failed on this branch since the reveal and body redo: bodyReveal /
+bodyMilestones / bodyWeapons / bodyDeath now run under the looks they were written for (saint.mjs `OLD_BODY`:
+`?fsReveal=a`, `?fsBody=0`, `?fsHead=a`, via `withLooks`), which still ship; phases and molten hold the default reveal
+(no floor at a change; the burn is a hit on the shell). The pace meter's phase 4 ratio 0.98 -> 0.94 (measured 0.94 -
+1.0 build to build since the 1.5x size: the seeded fights' noise the meter's note records). The motion baseline:
+Anselm elbowFold 0 -> 1 (Thurible P4 at 29 degrees: the move is unchanged, measured 35 on the commit before; five new
+moves shift the audit's seeded stream, so its take starts elsewhere). The changes fragment's "What's new" notes as
+`- ` lines; forms.js no longer cites an ADR that lives only on the transformer branch.
+
+**Verified:** the full `npm test` (69 of 71, then the 2 above fixed: changelogcheck, bossmotion 1/3, saint all pass).
