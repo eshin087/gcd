@@ -3158,6 +3158,7 @@ const _hz = new THREE.Vector3(), _hq1 = new THREE.Quaternion(), _hq2 = new THREE
 // ('a' and 'b'). 'b' also cocks a raised hand toward the foe: by how far the forearm points up (BOSS_RAISE, its y in
 // the chest's axes), the fingers turn from the forearm's line toward BOSS_AIM (body axes: ahead and a little up).
 const BOSS_TIP = 0.11, BOSS_CLEAR = 0.02, BOSS_SPAN = [0.05, 0.7], BOSS_RAISE = [-0.15, 0.75], BOSS_AIM = [0, 0.45, 1], BOSS_COCK = 0.85;
+const _wvQ = new THREE.Quaternion(), _wvE = new THREE.Vector3(); // (_waveDrive)
 const _bwE = new THREE.Vector3(), _bwW = new THREE.Vector3(), _bwF = new THREE.Vector3(), _bwT = new THREE.Vector3(), _bwA = new THREE.Vector3();
 // the cloak in the charge's updraft: extra outward flare (tan) at full charge of a sheet on his
 // right, the sword side, where the drawn-back blade and arms are; [1] of it for one on his left.
@@ -5891,6 +5892,8 @@ export class HeroAnimator {
       this.clothVel.copy(_cV);
     } else this.clothVel.set(0, 0, 0);
     this.clothRoot.copy(_cR);
+    // (gear/ref11.js `?capeWave=`: the lift his body gives the cloak: a start, a stop, a cut's turn of the chest)
+    if (r.streamers[0]?.wave) this._waveDrive(r, dt, lying ? 0 : 1 - Math.min(1, Math.max(0, tumble)));
     // (the cloak's air, gear/ref11.js `?capeAir=`: the shared uniform the cloth's vertices billow by (render/materials.js
     // clothD): time, billow and folds by his speed, none as he tumbles or lies)
     const S0 = r.streamers[0];
@@ -6103,6 +6106,37 @@ export class HeroAnimator {
     this.streamInit = true;
   }
 
+  /** The cloak's wave, its body's part (gear/ref11.js `?capeWave=`, REF11_WAVE): how hard his travel changes (m/s²) and
+   *  his chest turns (rad/s), each smoothed, eased through their smoothstep ends into a lift target (`kick` rad), and a
+   *  spring (`kw`, `kz` < 1) that chases it: the cloak lifts as he starts, stops or cuts, overshoots once and settles.
+   *  `this._wv.k` (rad) is read by _capeBend. Reset on a jump (a hidden tab, the first frame): no lift from a teleport. */
+  _waveDrive(r, dt, on) {
+    const W = r.streamers[0].wave, D = (this._wv ??= { vx: 0, vz: 0, acc: 0, yaw: NaN, yr: 0, k: 0, kv: 0 });
+    if (!this.streamInit || !(dt > 1e-4) || dt > 0.25) {
+      D.vx = this.clothVel.x;
+      D.vz = this.clothVel.z;
+      D.yaw = NaN;
+      return;
+    }
+    const ax = (this.clothVel.x - D.vx) / dt, az = (this.clothVel.z - D.vz) / dt, f = 1 - Math.exp(-10 * dt);
+    D.vx = this.clothVel.x;
+    D.vz = this.clothVel.z;
+    D.acc += (Math.min(40, Math.hypot(ax, az)) - D.acc) * f;
+    r.chest.getWorldQuaternion(_wvQ);
+    _wvE.set(0, 0, 1).applyQuaternion(_wvQ);
+    const yaw = Math.atan2(_wvE.x, _wvE.z), yr = Number.isFinite(D.yaw) ? Math.abs(wrapAngle(yaw - D.yaw)) / dt : 0;
+    D.yaw = yaw;
+    D.yr += (Math.min(30, yr) - D.yr) * f;
+    const tgt = W.kick * on * Math.min(1, smoothstep(W.acc[0], W.acc[1], D.acc) + W.yawK * smoothstep(W.yaw[0], W.yaw[1], D.yr));
+    const n = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / n, K = W.kw * W.kw, C = 2 * W.kz * W.kw;
+    for (let i = 0; i < n; i++) {
+      D.kv += (K * (tgt - D.k) - C * D.kv) * h;
+      D.k += D.kv * h;
+    }
+    if (!Number.isFinite(D.k + D.kv)) D.k = D.kv = 0;
+    D.k = clamp(D.k, -0.05, W.max);
+  }
+
   /** The cloak bending in the middle of each half, and its air (gear/ref11.js `?capeBend=`, REF11_BEND; gear/sheet.js
    *  `mid`: each half split, its lower part on a joint of its own, `S.mids`). The springs still swing the two halves.
    *  At each split a bend on a spring of its own (`w`, `zeta` < 1: it overshoots once and settles: a stop, a turn)
@@ -6129,7 +6163,7 @@ export class HeroAnimator {
     for (let k = 0; k < 2; k++) {
       if (!M[k]) continue;
       const dl = B.delay[k] * (1 + 0.15 * Math.sin(ph * 2.1 + k)), a2 = amp * B.air2[k];
-      const tx = B.share[k] * c1.x - a2 * air(dl), tz = B.share[k] * c1.z + a2 * B.side * (2 * air(dl + 0.9) - 1);
+      const tx = B.share[k] * c1.x - a2 * air(dl), tz = B.share[k] * c1.z + a2 * B.side * (S.wave?.sideK ?? 1) * (2 * air(dl + 0.9) - 1);
       const w = B.w[k] * (1 + 0.08 * Math.sin(ph + k)), K = w * w, Cd = 2 * B.zeta * w;
       for (let s = 0; s < n; s++) {
         C.vx[k] += (K * (tx - C.x[k]) - Cd * C.vx[k]) * hh;
@@ -6153,6 +6187,29 @@ export class HeroAnimator {
       S.segs[1].rotation.z -= B.share[0] * c1.z * on;
     }
     if (M[1]) M[1].rotation.set(C.x[1] * on, 0, C.z[1] * on);
+    // (`?capeWave=`, REF11_WAVE: the lift, a slow breath on this sheet's own swells and his body's kick (_waveDrive),
+    // run down the sheet's four pieces, each chasing the one above to `gain` x it: the cloth under the shoulders lifts
+    // off his back first, the bulge runs on through the middle to the hem. Absolute out-angles, laid on as each joint's
+    // turn from the piece above it.)
+    const W = S.wave;
+    if (W) {
+      const V = (st.wv ??= { a: [0, 0, 0, 0], v: [0, 0, 0, 0] });
+      const lift = (lerp(W.lift[0], W.lift[1], run) * air(-0.2) + (this._wv?.k ?? 0)) * on;
+      for (let k = 0; k < 4; k++) {
+        const tgt = k ? V.a[k - 1] * (W.gain[k] / W.gain[k - 1]) : lift * W.gain[0];
+        const w = W.w[k] * (1 + 0.07 * Math.sin(ph * 1.7 + k * 2.1)), K = w * w, Cd = 2 * W.zeta * w;
+        for (let s = 0; s < n; s++) {
+          V.v[k] += (K * (tgt - V.a[k]) - Cd * V.v[k]) * hh;
+          V.a[k] += V.v[k] * hh;
+        }
+        if (!Number.isFinite(V.a[k] + V.v[k])) V.a[k] = V.v[k] = 0;
+        V.a[k] = clamp(V.a[k], -0.04, W.max);
+      }
+      S.segs[0].rotation.x -= V.a[0];
+      if (M[0]) M[0].rotation.x -= V.a[1] - V.a[0];
+      S.segs[1].rotation.x -= V.a[2] - (M[0] ? V.a[1] : V.a[0]);
+      if (M[1]) M[1].rotation.x -= V.a[3] - V.a[2];
+    }
   }
 
   /** A sheet's torn points (`S.tips`: joints on its lower segment, gear/ref11.js): each a small damped pendulum
@@ -6169,16 +6226,28 @@ export class HeroAnimator {
     const ax = dt > 1e-4 ? clamp((c.vx - st.tp[0]) / dt, -TIP.acc, TIP.acc) : 0, az = dt > 1e-4 ? clamp((c.vz - st.tp[1]) / dt, -TIP.acc, TIP.acc) : 0;
     st.tp[0] = c.vx;
     st.tp[1] = c.vz;
+    // (gear/ref11.js `?capeWave=`: each tip on a ripple of its own, out from the hem and back, run along the hem by its
+    // place round the cloak (`U`), at its own pace (`wr`) and reach (`wa`): one lifts while the next falls; standing a
+    // breath, moving more; folded away as he tumbles)
+    const WT = S.wave?.tip, run = WT ? Math.min(1, Math.hypot(this.clothVel.x, this.clothVel.z) / 4) : 0;
+    const wA = WT && !still ? lerp(WT.amp[0], WT.amp[1], run) * (1 - tf) : 0, wR = WT ? lerp(WT.rate[0], WT.rate[1], run) : 0;
     for (const T of S.tips) {
       const k = Math.max(6, T.k), cd = 2 * TIP.z * Math.sqrt(k);
+      let xw = 0, zw = 0;
+      if (WT && T.wr) {
+        T.ph = ((T.ph ?? 0) + wR * T.wr * (dt > 0 && dt < 0.25 ? dt : 0)) % 6283.2;
+        const q = T.ph - T.U * WT.across;
+        xw = -wA * T.wa * (0.35 + 0.65 * Math.sin(q));
+        zw = wA * T.wa * WT.side * Math.sin(q * 0.7 + 1.3);
+      }
       if (still) {
         T.x *= Math.exp(-8 * dt);
         T.z *= Math.exp(-8 * dt);
         T.vx = T.vz = 0;
       } else {
         for (let n = 0; n < steps; n++) {
-          T.vx += (-k * (T.x - x0) - cd * T.vx - ax * T.g) * h;
-          T.vz += (-k * T.z - cd * T.vz - az * T.g) * h;
+          T.vx += (-k * (T.x - x0 - xw) - cd * T.vx - ax * T.g) * h;
+          T.vz += (-k * (T.z - zw) - cd * T.vz - az * T.g) * h;
           T.x += T.vx * h;
           T.z += T.vz * h;
         }
