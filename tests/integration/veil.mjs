@@ -978,8 +978,12 @@ async function scenarioBody() {
   assert(D?.kind === 'wj' && D.eyes.length === 2 && WJ_LOADOUT.weapon === null, `his dress record (${D?.at?.length} switched pieces, ${D?.eyes?.length} eyes, bare-handed)`);
   const vis = (name) => (D?.at ?? []).filter((e) => e.m.name === name).map((e) => e.m.visible);
   const all = (name) => vis(name).length > 0 && vis(name).every(Boolean), none = (name) => vis(name).length > 0 && !vis(name).some(Boolean);
-  const want = { 1: ['wj.hairUp', 'wj.bandEyes'], 2: ['wj.hairDown', 'wj.bandNeck', 'wj.eye'], 3: ['wj.hairDown', 'wj.bandNeck', 'wj.eye'] };
-  const names = ['wj.hairUp', 'wj.hairDown', 'wj.bandEyes', 'wj.bandNeck', 'wj.eye'];
+  // (the head: ?wjHead, ADR-wj-own-marks: b the visor hung at the neck from phase 2, a pushed up onto the brow)
+  const { wjHeadNow } = await imp('src/entities/enemies/untouched/look.js');
+  const head = wjHeadNow();
+  const P2 = head === 'b' ? ['wj.hairSwept', 'wj.hairLoose', 'wj.visorNeck', 'wj.eye'] : head === 'a' ? ['wj.hairSwept', 'wj.hairLayers', 'wj.visorUp', 'wj.eye'] : ['wj.hairDown', 'wj.bandNeck', 'wj.eye'];
+  const want = { 1: head ? ['wj.hairSwept', 'wj.hairLayers', 'wj.visor'] : ['wj.hairUp', 'wj.bandEyes'], 2: P2, 3: P2 };
+  const names = [...new Set([...want[1], ...want[2]])];
   const v = new THREE.Vector3();
   for (const n of [1, 2, 3]) {
     d.dressPhase = n;
@@ -1485,6 +1489,10 @@ async function scenarioFx() {
   out('\n== scenario FX (every WjFx method, 120 frames; the drivers; the three slots restored) ==');
   const { FIRE_PALETTES } = await imp('src/render/firePalettes.js');
   const { VIOLET } = await imp('src/entities/enemies/untouched/fx.js');
+  // (ADR-wj-own-marks: with a spell family on, ?wjSpells, the slot holds the family's pull / beam and the push
+  // prints in the void slot: the fire slot turns crimson only for what stays red)
+  const TONE = (await imp('src/entities/enemies/untouched/spellTone.js')).spellTone();
+  const REST = TONE?.pal.azure ?? FIRE_PALETTES.azure, BEAM = TONE?.pal.violet ?? VIOLET;
   const FXD = await imp('src/entities/enemies/untouched/fxDebug.js');
   const G = build();
   const d = G.game.dragon, p = G.game.player, F = d.fx, fire = G.game.fx.fire;
@@ -1498,7 +1506,7 @@ async function scenarioFx() {
     }
     return true;
   };
-  assert(holds('void', FIRE_PALETTES.azure) && holds('fire', FIRE_PALETTES.fire), `built: void azure, fire the engine's (${F.slots.void}, ${F.slots.fire})`);
+  assert(holds('void', REST) && holds('fire', FIRE_PALETTES.fire), `built: void azure, fire the engine's (${F.slots.void}, ${F.slots.fire})`);
   duel(G, { dist: 4 });
   p.debug.god = true;
   // (round 2) the fire slot is crimson only while a red thing of his lives: at rest in the fight the bonfire burns as fire
@@ -1544,7 +1552,7 @@ async function scenarioFx() {
       F.castPoint(pt, DT);
       F.nullCharge(d, Math.min(1, k * 1.3), null, i % 2 ? { x: x0 + 0.3, y: 1.6, z: z0 } : null);
       F.nullBeam(seg, k);
-      if (holds('void', VIOLET)) violet = true;
+      if (holds('void', BEAM)) violet = true;
       F.domainSign(d, k);
       F.domainWall(x0, z0, 40 * (1 - k) + 1, k);
       F.domainCaught(p, k);
@@ -1631,14 +1639,14 @@ async function scenarioFx() {
   F.nullBeam(seg, 0.5);
   F.castPoint(pt, DT);
   d.reset();
-  assert(holds('void', FIRE_PALETTES.azure) && holds('fire', FIRE_PALETTES.fire), `reset: void azure, fire the engine's again (${F.slots.void}, ${F.slots.fire})`);
+  assert(holds('void', REST) && holds('fire', FIRE_PALETTES.fire), `reset: void azure, fire the engine's again (${F.slots.void}, ${F.slots.fire})`);
   duel(G, { dist: 4 });
   F.nullBeam(seg, 0.5);
   F.castPoint(pt, DT);
   run(G, 0.1);
-  assert(F.slots.fire === 'crimson' && F.slots.void === 'violet', `back in the fight: crimson, violet under a Null (${F.slots.fire}, ${F.slots.void})`);
+  assert(F.slots.fire === (TONE ? 'fire' : 'crimson') && F.slots.void === 'violet', `back in the fight: ${TONE ? 'the fire slot the engine (the push in the void slot)' : 'crimson'}, violet under a Null (${F.slots.fire}, ${F.slots.void})`);
   run(G, 0.6);
-  assert(holds('void', FIRE_PALETTES.azure), `the Null over: void azure again (${F.slots.void})`);
+  assert(holds('void', REST), `the Null over: void azure again (${F.slots.void})`);
   d.debug.kill();
   run(G, 0.3);
   assert(holds('fire', FIRE_PALETTES.fire), `his death: the fire slot the engine's again (${F.slots.fire}, mode ${d.mode})`);

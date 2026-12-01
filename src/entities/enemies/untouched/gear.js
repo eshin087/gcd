@@ -288,8 +288,8 @@ function buildVisorHead(ctx, D, put, kind) {
     }
   }
   const swept = lockGeometry(hairSwept(false));
-  put(head, swept.mass, M.hair, 1, kind === 'b' ? 1 : 3, 'wj.hairSwept');
-  put(head, swept.tips, M.hairTip, 1, kind === 'b' ? 1 : 3, 'wj.hairSwept');
+  put(head, swept.mass, M.hair, 1, kind === 'b' ? 1 : 3, 'wj.hairLayers');
+  put(head, swept.tips, M.hairTip, 1, kind === 'b' ? 1 : 3, 'wj.hairLayers');
   if (kind === 'b') {
     const loose = lockGeometry(hairSwept(true));
     put(head, loose.mass, M.hair, 2, 3, 'wj.hairLoose');
