@@ -3,7 +3,7 @@
 // stats and its recorder are what is tested, not a fight) and the REAL title screen / record panel on
 // the DOM shim. Storage is a Map-backed mock (localStorage and sessionStorage: injectable everywhere).
 // usage: node records.mjs <repoRoot> [scenario]
-//   scenario: grade | store | rush | eligible | flow | screens | menus | travel | all
+//   scenario: grade | store | rush | eligible | flow | screens | menus | travel | splits | all
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { ui, resetWindow } from './shim.mjs';
@@ -615,6 +615,32 @@ SCENARIOS.travel = async () => {
   const H = buildGame();
   H.tick(1);
   assert(H.calls.title === 1 && H.game.state === 'title', `not travelled: the title waits for a key (${H.game.state})`);
+};
+
+// ---------------------------------------------------------------- the rush's live splits against the best rush
+SCENARIOS.splits = async () => {
+  out('\n== scenario SPLITS (recorder.rushClock: the delta against the best rush, after a fight and live) ==');
+  const { Recorder } = await imp('src/game/recorder.js');
+  const order = ['a', 'b', 'c'];
+  const pbSplits = [{ level: 'a', timeMs: 60000 }, { level: 'b', timeMs: 90000 }, { level: 'c', timeMs: 120000 }];
+  const clock = (index, splits, levelMs, pb = pbSplits) => {
+    const rec = Object.create(Recorder.prototype);
+    rec.game = { state: 'boss' };
+    const totalMs = levelMs + splits.reduce((a, s) => a + s.timeMs, 0);
+    rec.rush = { active: true, state: { order }, count: 3, index, totalMs, splits };
+    rec.records = { rushBest: () => (pb ? { bestTime: { splits: pb } } : null) };
+    return rec.rushClock();
+  };
+  let c = clock(0, [], 30000);
+  assert(c.delta === null && c.index === 1, 'the first fight, under the best: nothing to compare yet');
+  c = clock(0, [], 70000);
+  assert(c.delta === 10000 && c.live, `past the best's first split mid-fight: +10 s, counting live (${c.delta})`);
+  c = clock(1, [{ level: 'a', timeMs: 50000 }], 5000);
+  assert(c.delta === -10000 && !c.live, `after the first fight, 10 s faster than the best: -10 s (${c.delta})`);
+  c = clock(2, [{ level: 'a', timeMs: 50000 }, { level: 'b', timeMs: 110000 }], 1000);
+  assert(c.delta === 10000 && !c.live, `two splits, 10 s slower in all: +10 s (${c.delta})`);
+  assert(clock(1, [{ level: 'a', timeMs: 1 }], 0, null).delta === null, 'no best rush: no delta');
+  assert(clock(1, [{ level: 'a', timeMs: 1 }], 0, [{ level: 'x', timeMs: 1 }, { level: 'b', timeMs: 1 }, { level: 'c', timeMs: 1 }]).delta === null, 'a best run in another order: no delta');
 };
 
 globalThis.__lookMod = await imp('src/entities/enemies/duelist/lookSwitch.js');

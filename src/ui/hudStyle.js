@@ -199,6 +199,10 @@ const CSS = `
 /* the boss rush's line under the disc (ADR-179): the fight's number and the rush's time */
 .ab-map-line.rush { display: none; color: #d9dfec; letter-spacing: 0.08em; font-size: 10px; }
 .ab-map-line.rush.on { display: block; }
+.ab-map-line.split { display: none; font-size: 9.5px; letter-spacing: 0.06em; }
+.ab-map-line.split.on { display: block; }
+.ab-map-line.split.ahead { color: #8fd18b; }
+.ab-map-line.split.behind { color: #ff7a5c; }
 
 /* ---------- log (bottom-left) ---------- */
 .ab-log {
@@ -952,6 +956,33 @@ html.gcd-pad .kb-only, html.gcd-pad .tp-only { display: none !important; }
 .ab-remap-list .ab-remap-x { visibility: hidden; justify-content: center; margin: 0; box-shadow: none; background: none; border: 0; padding: 0; color: var(--ab-faint); font: inherit; font-size: 13px; cursor: pointer; pointer-events: auto; }
 .ab-remap-list .ab-remap-x.on { visibility: visible; }
 .ab-remap-list .ab-remap-x:hover { color: var(--ab-ember); }
+/* the SETTINGS panel (src/ui/settings.js): grouped rows, a ‹ to step back */
+.ab-set-group { margin: 9px 0 2px; font-size: 9px; letter-spacing: 0.24em; color: var(--ab-faint); text-align: left; padding-left: 2px; }
+.ab-set-row { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 6px; align-items: center; }
+.ab-remap-list .ab-set-back { margin: 3px 0; padding: 5px 0; justify-content: center; color: var(--ab-dim); }
+.ab-remap-list .ab-set-back:hover { color: var(--ab-ember); }
+/* the MOVES panel (src/ui/moveList.js): the boss's moves met so far, each with its tell */
+.ab-moves .ab-remap-panel { width: min(520px, calc(100% - 24px)); }
+.ab-moves-sub { margin: -4px 0 10px; font-size: 10px; letter-spacing: 0.14em; color: var(--ab-dim); }
+.ab-moves-list { text-align: left; }
+.ab-moves-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.3fr) auto; gap: 10px; align-items: baseline; padding: 5px 4px; border-bottom: 1px solid rgba(207, 214, 230, 0.08); font-size: 10.5px; }
+.ab-moves-row .nm { color: #f2e7d2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ab-moves-row .tl b { letter-spacing: 0.12em; font-weight: 600; }
+.ab-moves-row .tl .an { color: var(--ab-dim); }
+.ab-moves-row .tl.n b { color: #f2ead8; }
+.ab-moves-row .tl.b b { color: #5fb4ff; }
+.ab-moves-row .tl.r b { color: #ff4a3a; }
+.ab-moves-row .tl.k b { color: #9aa0ad; text-shadow: 0 0 1px #000; }
+.ab-moves-row .st { color: var(--ab-faint); font-size: 9.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ab-moves-none { padding: 14px 0; color: var(--ab-faint); font-size: 10px; text-align: center; letter-spacing: 0.08em; }
+/* SETTINGS → hud size: the corner panels scale (game/prefs.js applyPrefs sets --ab-hud on the root) */
+.ab-pf, .ab-boss, .ab-log, .ab-map { zoom: var(--ab-hud, 1); }
+/* SETTINGS → tell labels (colour-blind): the flare's answer in words by the attacker (src/ui/tells.js) */
+.ab-tell-label { position: absolute; left: 0; top: 0; display: none; pointer-events: none; transform: translate(-50%, -50%); padding: 3px 9px; font-size: 13px; font-weight: 700; letter-spacing: 0.2em; color: #fff; background: rgba(0, 0, 0, 0.72); border: 2px solid #fff; white-space: nowrap; z-index: 4; }
+.ab-root.tell-labels .ab-tell-label { display: block; }
+.ab-tell-label.r { border-style: solid; }
+.ab-tell-label.b { border-style: dashed; }
+.ab-tell-label.k { border-style: double; border-width: 4px; }
 .ab-remap-hint { margin: 8px 0 4px; min-height: 14px; font-size: 10px; color: var(--ab-faint); letter-spacing: 0.06em; }
 .ab-remap-hint.warn { color: var(--ab-ember); }
 .ab-remap-foot { display: flex; gap: 8px; }

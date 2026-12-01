@@ -36,6 +36,7 @@ import { heroPrint } from './entities/enemies/duelist/heroPrint.js';
 import { PerfReadout, perfFromSearch } from './dev/perfReadout.js';
 import { bootStep, bootDone, bootFail, fontSheetReady, travelArrived, travelNote } from './ui/bootLoader.js';
 import { precompile, warmDraw } from './render/precompile.js';
+import { Prefs, applyPrefs } from './game/prefs.js';
 import { AutoQuality, FramePacer, gpuTimer, fpsCapOn, autoFromSearch, capFromSearch, floorFromSearch, autoShadowFromSearch, liteAutoFromSearch, asyncBenchFromSearch, createAutoBench } from './render/autoQuality.js';
 
 // Boot + main loop. Builds the shared `game` context every module receives (see ARCHITECTURE.md).
@@ -127,6 +128,8 @@ async function boot() {
     events: new Events(),
     input: new Input(canvas),
     cameraRig: new CameraRig(camera),
+    // the player's settings (SETTINGS in the pause menu, ui/settings.js; game/prefs.js)
+    prefs: new Prefs(globalThis.localStorage ?? null),
     lights: new LightPool(U),
     fx: {
       alpha: new GlyphParticles(U, { max: 3000, additive: false }),
@@ -202,6 +205,9 @@ async function boot() {
   game.touch = new TouchControls(game); // inert on desktop; may pick the touch quality preset
   game.flow = new GameFlow(game);
   game.lab = new Lab(game);
+  // the settings that live in the audio, the camera rig and the HUD: now and on every change
+  applyPrefs(game);
+  game.prefs.onChange(() => applyPrefs(game));
 
   // AUTO quality (render/autoQuality.js, ADR-200): the render scale follows the frame time
   const screenRatio = () => Math.min(devicePixelRatio || 1, CONFIG.render.maxPixelRatio);

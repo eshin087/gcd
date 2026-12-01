@@ -6,9 +6,9 @@ import { button, el } from './dom.js';
 // pad's D-pad + A), then press the new key / mouse button / pad button: core/bindings.js takes it
 // from any other action (a swap when that action would be left with nothing) and saves it.
 // Esc (or the pad's Menu / B) cancels a pick; Esc / B / BACK close the panel. Reserved keys (Esc,
-// F1-F3, `) and the pad's Menu are refused. On the KEYBOARD · MOUSE tab every action but the four
-// moves has two key cells (a first and a second key, the owner's ask 2026-12-01): pick a cell, press
-// its key; a filled second cell has a × that empties it. The panel swallows the keys it uses (capture phase), so
+// F1-F3, `) and the pad's Menu are refused. Every action but the four moves has two cells, on both
+// tabs (a first and a second key / button, the owner's ask 2026-12-01): pick a cell, press its key or
+// button; a filled second cell has a × that empties it. The panel swallows the keys it uses (capture phase), so
 // the game never sees the key that was just bound. Pad input reaches it through ui/gamepad.js.
 
 
@@ -100,7 +100,8 @@ export class RemapPanel {
   clearSecond(id) {
     this.waiting = null;
     this._msg = '';
-    this.bindings?.clearKeyAt?.(id, 1);
+    if (this.tab === 'pad') this.bindings?.clearPadAt?.(id, 1);
+    else this.bindings?.clearKeyAt?.(id, 1);
     this._render();
   }
 
@@ -137,7 +138,12 @@ export class RemapPanel {
       return true;
     }
     this.waiting = null;
-    this._msg = this.bindings?.bindPad(id, i) ? '' : `${padLabel(i, this._layout())} can't be used`;
+    const B = this.bindings, L = this._layout();
+    if (B?.bindPadAt?.(id, this.waitSlot, i)) this._msg = '';
+    else {
+      const bare = B?.padOnly?.(i);
+      this._msg = bare && bare !== id ? `${padLabel(i, L)} is ${String(actionDef(bare)?.label ?? bare).split(' ·')[0]}'s only button: give it another first` : `${padLabel(i, L)} can't be used`;
+    }
     this._render();
     return true;
   }
@@ -203,8 +209,8 @@ export class RemapPanel {
       this.list.textContent = '';
       this.rows = ids.map((id) => {
         const def = ACTIONS.find((a) => a.id === id);
-        if (pad || MOVE_ACTIONS.has(id)) {
-          // one cell: the pad's button(s), or a move's keys (a rebind replaces both)
+        if (!pad && MOVE_ACTIONS.has(id)) {
+          // one cell: a move's keys (a rebind replaces both)
           const btn = button(this.list, 'ab-remap-row', () => this.begin(id));
           el('span', 'n', def.label.toUpperCase(), btn);
           const v = el('span', 'v', '', btn);
@@ -232,13 +238,14 @@ export class RemapPanel {
         r.v.textContent = wait ? waitText : B ? (pad ? B.padText(r.id, layout, true) : B.keyText(r.id, true)) : '—';
         continue;
       }
-      const c = B?.codes(r.id) ?? [];
+      const c = (pad ? B?.buttons(r.id) : B?.codes(r.id)) ?? [];
+      const name = (v) => (pad ? padLabel(v, layout) : keyLabel(v));
       const wait2 = this.waiting === r.id && this.waitSlot === 1;
       r.btn2.classList.toggle('wait', wait2);
-      r.btn2.classList.toggle('empty', !c[1] && !wait2);
-      r.v.textContent = wait ? waitText : c[0] ? keyLabel(c[0]) : '—';
-      r.v2.textContent = wait2 ? waitText : c[1] ? keyLabel(c[1]) : '+';
-      r.x.classList.toggle('on', !!c[1] && !wait2);
+      r.btn2.classList.toggle('empty', c[1] === undefined && !wait2);
+      r.v.textContent = wait ? waitText : c[0] !== undefined ? name(c[0]) : '—';
+      r.v2.textContent = wait2 ? waitText : c[1] !== undefined ? name(c[1]) : '+';
+      r.x.classList.toggle('on', c[1] !== undefined && !wait2);
     }
     this.btnReset.classList.toggle('dim', !!B?.isDefault?.(this.tab));
     this.hint.textContent =
@@ -248,7 +255,7 @@ export class RemapPanel {
           ? `press the new button  ·  ${padLabel(9, layout)}: cancel`
           : 'press the new key or mouse button  ·  Esc: cancel'
         : pad
-          ? `${padLabel(0, layout)}: pick  ·  ${padLabel(4, layout)} / ${padLabel(5, layout)}: tab  ·  ${padLabel(1, layout)}: back`
+          ? `${padLabel(0, layout)}: pick a cell  ·  ${padLabel(4, layout)} / ${padLabel(5, layout)}: tab  ·  ${padLabel(1, layout)}: back`
           : 'click a key cell, then press its new key (two keys per action)  ·  Esc: back');
     this.hint.classList.toggle('warn', !!this._msg);
   }

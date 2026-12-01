@@ -120,6 +120,7 @@ export class AudioEngine {
     this.ctx = null;
     this.muted = false;
     this.volume = 0.8;
+    this.mixLevels = { music: 1, sfx: 1 }; // the player's music / effects levels (SETTINGS; game/prefs.js)
     this.reverbMode = reverbFromSearch(globalThis.location?.search ?? '');
     this.reverb = null;
     this.reverbOut = null;
@@ -213,6 +214,7 @@ export class AudioEngine {
       this.ctx = null;
       this._failed = true;
       this.master = this.duck = this.sfxBus = this.musicBus = this.ambientBus = this.uiBus = null;
+      this.sfxPref = this.cuePref = this.musicPref = null;
       this.cueBus = this.slowLp = this.slowGain = this.musicDip = this.thumpDip = null;
       this.reverbIn = this.reverb = this.reverbOut = this._irCache = this.ambience = this.breath = this.charge = this.music = this.tracks = this.samples = null;
       this._fading.length = 0;
@@ -469,6 +471,19 @@ export class AudioEngine {
     return this.volume;
   }
 
+  /** The player's music and effects levels, 0..1 (SETTINGS; game/prefs.js): their own gains after the
+   *  buses, so the pause duck and the dips on the buses keep working under them. */
+  setMix(music, sfx) {
+    const M = this.mixLevels;
+    M.music = clamp(num(music, M.music), 0, 1);
+    M.sfx = clamp(num(sfx, M.sfx), 0, 1);
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    this.musicPref?.gain.setTargetAtTime(M.music, now, 0.05);
+    this.sfxPref?.gain.setTargetAtTime(M.sfx, now, 0.05);
+    this.cuePref?.gain.setTargetAtTime(M.sfx, now, 0.05);
+  }
+
   /** Switch convolution reverb live: 'full' (2.8 s stereo, default) | 'lite' (1.1 s mono) | 'off' (?reverb=, ADR-adaptive-shadows). */
   setReverb(mode) {
     const m = mode === 'lite' || mode === 'off' ? mode : 'full';
@@ -540,16 +555,21 @@ export class AudioEngine {
       g.connect(dest);
       return g;
     };
-    this.sfxBus = bus(BUS.sfx, this.mix);
+    // the player's levels (setMix): one gain for the effects (sfx, ambience, reverb), one for the
+    // timing cues (they skip the mix), one for the music
+    this.sfxPref = bus(this.mixLevels.sfx, this.mix);
+    this.cuePref = bus(this.mixLevels.sfx, this.duck);
+    this.sfxBus = bus(BUS.sfx, this.sfxPref);
     this.musicDip = bus(1, this.mix);
     this.thumpDip = bus(1, this.musicDip); // a heavy blow's short dip (thump.js); multiplies with the rest
-    this.musicBus = bus(BUS.music, this.thumpDip);
-    this.ambientBus = bus(BUS.ambient, this.mix);
-    this.cueBus = bus(BUS.cue, this.duck);
+    this.musicPref = bus(this.mixLevels.music, this.thumpDip);
+    this.musicBus = bus(BUS.music, this.musicPref);
+    this.ambientBus = bus(BUS.ambient, this.sfxPref);
+    this.cueBus = bus(BUS.cue, this.cuePref);
     this.uiBus = bus(BUS.ui, this.master);
 
     this.reverbIn = ctx.createGain();
-    this.reverbOut = bus(BUS.reverb, this.mix);
+    this.reverbOut = bus(BUS.reverb, this.sfxPref);
     this._irCache = {};
     this._applyReverb();
 

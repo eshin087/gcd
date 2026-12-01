@@ -43,6 +43,7 @@ export class MoveLog {
     this.attempt = new Map();
     this.killedBy = null; // { attack, tell } of the blow that killed him this attempt
     this._streamT = new Map();
+    this.tells = new Map(); // each move's tell as it came (the pause menu's MOVES; kept with the totals)
   }
 
   /** A new attempt: the table starts over. */
@@ -59,6 +60,7 @@ export class MoveLog {
     const id = typeof d.attack === 'string' && d.attack ? d.attack : 'blow';
     let row = this.attempt.get(id);
     if (!row) this.attempt.set(id, (row = blank()));
+    if (typeof d.tell === 'string' && d.tell) this.tells.set(id, d.tell);
     const dmg = Math.max(0, fin(d.damage));
     row.damage += dmg;
     if (d.dead) {
@@ -103,6 +105,8 @@ export class MoveLog {
     L.killedBy = L.killedBy && typeof L.killedBy === 'object' ? L.killedBy : {};
     L.moves = L.moves && typeof L.moves === 'object' ? L.moves : {};
     if (outcome !== 'victory' && this.killedBy) L.killedBy[this.killedBy.attack] = fin(L.killedBy[this.killedBy.attack]) + 1;
+    L.tells = L.tells && typeof L.tells === 'object' ? L.tells : {};
+    for (const [id, t] of this.tells) L.tells[id] = t;
     for (const [id, r] of this.attempt) {
       const T = (L.moves[id] ??= blank());
       for (const k of FIELDS) T[k] = Math.round((fin(T[k]) + fin(r[k])) * 10) / 10;
@@ -113,6 +117,39 @@ export class MoveLog {
       /* storage full or blocked: the attempt is simply not kept */
     }
     return L;
+  }
+
+  /**
+   * Every move of this level met so far, the stored totals and this attempt together (the pause menu's
+   * MOVES, ui/moveList.js), the most seen first:
+   * [{ id, name, tell, seen, hit, answered }] (answered: blocked + parried + clashed + dodged).
+   */
+  seen(label = prettyMove) {
+    const L = this.totals()[this.level] ?? {};
+    const rows = new Map();
+    const add = (id, r) => {
+      const o = rows.get(id) ?? { id, seen: 0, hit: 0, answered: 0 };
+      o.seen += fin(r?.seen);
+      o.hit += fin(r?.hit);
+      o.answered += fin(r?.blocked) + fin(r?.parried) + fin(r?.clashed) + fin(r?.dodged);
+      rows.set(id, o);
+    };
+    for (const [id, r] of Object.entries(L.moves ?? {})) add(id, r);
+    for (const [id, r] of this.attempt) add(id, r);
+    const tells = L.tells && typeof L.tells === 'object' ? L.tells : {};
+    const out = [];
+    for (const o of rows.values()) {
+      if (!(o.seen > 0)) continue;
+      let name = o.id;
+      try {
+        name = label(o.id);
+      } catch {
+        name = prettyMove(o.id);
+      }
+      out.push({ ...o, name, tell: this.tells.get(o.id) ?? tells[o.id] ?? null });
+    }
+    out.sort((a, b) => b.seen - a.seen || String(a.name).localeCompare(String(b.name)));
+    return out;
   }
 
   /** Everything stored, every level: { [level]: { attempts, deaths, wins, killedBy, moves } }. */
