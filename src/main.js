@@ -65,7 +65,9 @@ async function boot() {
     ss = null;
   }
   const rush = new Rush(ss, location.search);
-  const level = withStage((rush.active && getLevel(rush.level)) || levelFromSearch(location.search), location.search);
+  const level0 = withStage((rush.active && getLevel(rush.level)) || levelFromSearch(location.search), location.search);
+  // the Hauler in the level's boss slot (`?boss=hauler`: a prototype fight, ADR-hauler-fight; dev only)
+  const level = !STORE_BUILD && /[?&]boss=hauler\b/.test(location.search) ? (await import('./entities/enemies/hauler/level.js')).withHauler(level0) : level0;
   applyLevel(level);
   // the hero's outfit (`?heroLook=shroud`; gear/looks.js: costume 11 when the URL names none, GAME_LOOK)
   const heroLook = heroLookFromSearch(location.search);
@@ -208,6 +210,11 @@ async function boot() {
   // the settings that live in the audio, the camera rig and the HUD: now and on every change
   applyPrefs(game);
   game.prefs.onChange(() => applyPrefs(game));
+  // the Hauler prototype (`?hauler`, dev/haulerShow.js): a robot that folds into a truck, shown at scale
+  if (!STORE_BUILD && /[?&]hauler\b/.test(location.search)) {
+    const { HaulerShow, haulerFromSearch } = await import('./dev/haulerShow.js');
+    game.hauler = new HaulerShow(game, haulerFromSearch(location.search));
+  }
 
   // AUTO quality (render/autoQuality.js, ADR-200): the render scale follows the frame time
   const screenRatio = () => Math.min(devicePixelRatio || 1, CONFIG.render.maxPixelRatio);
@@ -521,6 +528,7 @@ async function boot() {
     safe('flow', () => game.flow.update(dt, stepDt));
     safe('player', () => game.player.update(dt));
     safe('dragon', () => game.dragon.update(dt));
+    if (game.hauler) safe('hauler', () => game.hauler.update(dt));
   };
 
   // The world's step: everything the fighters' steps since the last one left to live, in one go (what
