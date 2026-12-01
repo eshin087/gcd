@@ -275,11 +275,16 @@ export class HaulerBoss {
     const turn = this._face(dt, T.walk.turn);
     // walk in to its range, back off when the hero is under its feet
     let want = 0;
-    if (d > T.walk.near) want = T.walk.speed * Math.max(0, Math.cos(turn));
+    const boost = d > T.boost.from;
+    if (boost) want = T.boost.speed * Math.max(0.3, Math.cos(turn));
+    else if (d > T.walk.near) want = T.walk.speed * Math.max(0, Math.cos(turn));
     else if (d < 2.0) want = -T.walk.back;
-    h.walk += (want - h.walk) * Math.min(1, dt * 5);
-    h.x += Math.sin(h.yaw) * h.walk * dt;
-    h.z += Math.cos(h.yaw) * h.walk * dt;
+    this._v0 = (this._v0 ?? 0) + (want - (this._v0 ?? 0)) * Math.min(1, dt * (boost ? 6 : 8));
+    // (skating on the thrusters the legs do not step: the rig crouches into it instead)
+    h.skate += ((boost ? 1 : 0) - h.skate) * Math.min(1, dt * 8);
+    h.walk = this._v0 * (1 - h.skate);
+    h.x += Math.sin(h.yaw) * this._v0 * dt;
+    h.z += Math.cos(h.yaw) * this._v0 * dt;
     this._bound();
     if (!this.aiEnabled) {
       h.walk = 0;
@@ -313,6 +318,8 @@ export class HaulerBoss {
     const def = T.moves[name];
     if (!def) return false;
     this.h.walk = 0;
+    this.h.skate = 0;
+    this._v0 = 0;
     this.h.clipRate = T.foldRate[this.phase - 1];
     this.cd[name] = def.cd;
     this._lastMove = name;
@@ -343,6 +350,7 @@ export class HaulerBoss {
     const m = this.move;
     m.t += dt * m.rate;
     m.st += dt * m.rate;
+    m.rt = (m.rt ?? 0) + dt; // (real time: what a cue's lead is counted in)
     switch (m.def.kind) {
       case 'melee':
         return this._melee(m, dt);
@@ -570,7 +578,7 @@ export class HaulerBoss {
       return;
     }
     if (m.stage === 'brake' || m.stage === 'unfold') {
-      h.speed = Math.max(0, h.speed - 14 * dt);
+      h.speed = Math.max(0, h.speed - 30 * dt);
       h.x += Math.sin(h.yaw) * h.speed * dt;
       h.z += Math.cos(h.yaw) * h.speed * dt;
       this._bound();
@@ -603,8 +611,10 @@ export class HaulerBoss {
         m.flashed[i] = true;
         const mz = h.P.stack[i % 2];
         this._flash(m.name, { tell: TELL.RED, part: 'point' }, { x: mz.x, y: mz.y, z: mz.z });
+        m.cueAt = m.rt;
       }
-      if (m.st >= def.aim && p) {
+      // (it fires once the aim is done AND its cue has led the shell's landing by the full lead)
+      if (m.st >= def.aim && p && m.flashed[i] && m.rt - m.cueAt >= FLASH - travel) {
         const s = i % 2, mz = h.P.stack[s], a = h.P.aim[s];
         h.fire(s);
         this.fx.muzzle(mz, a);
@@ -640,7 +650,7 @@ export class HaulerBoss {
       m.entered = false;
     }
     if (m.stage === 'dive') {
-      h.speed = Math.min(7, h.speed + 12 * dt);
+      h.speed = Math.min(10, h.speed + 18 * dt);
       h.pitch += (-0.55 - h.pitch) * Math.min(1, dt * 5);
       h.alt += Math.sin(h.pitch) * h.speed * dt;
       h.x += Math.sin(h.yaw) * h.speed * dt;
@@ -682,7 +692,8 @@ export class HaulerBoss {
         }
         this.fx.spit(h.x, h.z, dt, 2.2);
         g.cameraRig?.addTrauma?.(dt * 0.25);
-        if (dl < 0.9 || m.st > 6) {
+        // (it comes up under him, or under where he is once it has dug long enough)
+        if (dl < 0.9 || m.st > 1.8 * m.rate) {
           this._stage(m, 'tremor');
           // (it comes up inside its circle, under the hero or as near him as it may)
           const c = this._inside(p);
@@ -965,13 +976,15 @@ export class HaulerBoss {
     if (p && m.shot < def.rounds && m.st >= m.shot * def.gap) {
       const mz = h.P.fist[1], a = this._rnd() * TAU, r = def.spread * this._rnd();
       const to = { x: p.x + Math.cos(a) * r, y: 1.1, z: p.z + Math.sin(a) * r };
-      const travel = Math.hypot(to.x - mz.x, to.y - mz.y, to.z - mz.z) / def.speed;
+      // (a hero who came in close gets slower rounds: every round's flight holds the cue's whole lead)
+      const len = Math.hypot(to.x - mz.x, to.y - mz.y, to.z - mz.z), speed = Math.min(def.speed, len / (FLASH + 0.08));
+      const travel = len / speed;
       const b = { tell: TELL.NORMAL, part: 'point' };
       this._tell(m.name, b, travel, to);
       this._v.set(to.x - mz.x, to.y - mz.y, to.z - mz.z).normalize();
       this.fx.muzzle(mz, this._v);
       this.fx.launch('bullet', mz, to, {
-        speed: def.speed,
+        speed,
         lead: FLASH,
         onCue: (x, y, z) => this._flash(m.name, b, { x, y, z }),
         onLand: (x, y, z) => {

@@ -84,6 +84,7 @@ export class Hauler {
     this.clipRate = 1;
     this.walk = 0;
     this.side = 0;
+    this.skate = 0;
     this.act = null;
     this._walkP = 0;
     this._walkA = 0;
@@ -583,6 +584,22 @@ export class Hauler {
         J.waist.rotation.x += 0.06 * A;
       }
       J.waist.rotation.x += 0.025 * Math.sin(tt * 1.3) * (1 - A);
+      // skating in on the thrusters: crouched, leaning into it, the arms swept back
+      const sk = fin(this.skate);
+      if (sk > 0.01) {
+        J.hips.position.y -= 0.35 * sk;
+        J.waist.rotation.x += 0.32 * sk;
+        J.hipL.rotation.x -= 0.35 * sk;
+        J.hipR.rotation.x -= 0.2 * sk;
+        J.knL.rotation.x += 0.55 * sk;
+        J.knR.rotation.x += 0.4 * sk;
+        J.anL.rotation.x -= 0.2 * sk;
+        J.anR.rotation.x -= 0.2 * sk;
+        J.shL.rotation.x += 0.55 * sk;
+        J.shR.rotation.x += 0.55 * sk;
+        J.elL.rotation.x -= 0.4 * sk;
+        J.elR.rotation.x -= 0.4 * sk;
+      }
       J.hips.position.y += 0.03 * Math.sin(tt * 1.3 + 0.6);
       J.neck.rotation.y += 0.22 * Math.sin(tt * 0.37) * Math.sin(tt * 0.23 + 1);
       J.shL.rotation.z += 0.03 * Math.sin(tt * 1.3 + 0.3);

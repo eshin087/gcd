@@ -137,7 +137,8 @@ export class HaulerFx {
       const u0 = s.t / s.T;
       s.t += dt;
       const u1 = Math.min(1, s.t / s.T);
-      if (!s.cued && s.T - s.t <= s.lead) {
+      // (with a frame's margin: the cue is checked once a frame, and must never come later than its lead)
+      if (!s.cued && s.T - s.t <= s.lead + 0.034) {
         s.cued = true;
         this._at(s, u1, q);
         try {
@@ -215,6 +216,16 @@ export class HaulerFx {
           life: 1.1, size: 0.25, sizeEnd: 0.95, heat: 0.55, heatEnd: 0, kind: 'smoke', drag: 1.2, gravity: 0.6,
         });
       }
+    }
+    // the thrusters in its feet while it skates: heat blown back off the heels, dust off the floor
+    if (h.skate > 0.3 && h.mode === 'robot') {
+      for (const f of h.P.foot) {
+        F.spawn({
+          x: f.x - sin * 0.3, y: f.y + 0.2, z: f.z - cos * 0.3, vx: -sin * (5 + 3 * this.rnd()), vy: 0.4 * this.rnd(), vz: -cos * (5 + 3 * this.rnd()),
+          life: 0.14 + 0.08 * this.rnd(), size: 0.22, sizeEnd: 0.45, heat: 0.8 * h.skate, heatEnd: 0.05, kind: 'fire', drag: 3,
+        });
+      }
+      if (A && this.rnd() < dt * 30) this.puff(h.x - sin * 1.2, h.z - cos * 1.2, 0.6, 2);
     }
     if (h.burn > 0.05) {
       for (const p of h.P.burner) {

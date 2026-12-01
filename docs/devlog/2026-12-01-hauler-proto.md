@@ -115,3 +115,15 @@ the hero, red) before it turns again and dives. **Every move in every phase:** `
 early, the forms later). New: `fx.launch(kind, from, to, { speed | T, arc, lead, onCue, onLand })` (bullets, shells,
 rockets, missiles), a held attack pose fades out over 0.22 s when it is let go. Against a bot hero that closes in,
 parries and dodges: 21 moves in 90 s, every form in every phase. Film: `.claude/hauler-review/v8-faster-fight-game-camera.mp4`.
+
+**The fight, third pass.** The owner: "still too slow. i want this game to be fast paced action". The folds now play at
+2.6 / 2.9 / 3.2 x (a transformation ~0.7 s), a move's clock at 1.2 / 1.6 / 1.85 x (phase 1 stays at the 0.7 s floor for
+the first melee windup; the later phases go under it, which COMBAT.md allows), it chains into its next move 75 / 90 /
+100 % of the time with no pause, and past 6.5 m it skates in on thrusters in its feet at 11 m/s (crouched, heat off the
+heels; `Hauler.skate`) instead of walking. The fists' follow-throughs are shorter again (haymaker 1.15 s of move
+time), the combo's hammer moved to 0.85 s after the jab (0.46 s at phase 3: over the string floor), the tank fires its
+three shells 0.42 apart (each waits for its own cue's lead in real time), the drill digs at 15 m/s and comes up under
+the hero after 1.8 s at most, the truck runs at 22 m/s, the jet's pass at 20, the cannon fires eight rounds 0.1 apart
+(slower rounds at close range so every one is cued 0.35 s ahead). Projectile cues carry a frame's margin. Measured:
+every cue 0.33 - 0.47 s before its impact at phases 1 and 3; against the bot 26 moves in 90 s (21 before, 14 the first
+time). Film: `.claude/hauler-review/v9-fast-fight-game-camera.mp4`.
