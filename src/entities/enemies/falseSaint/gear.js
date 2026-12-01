@@ -381,8 +381,10 @@ export let SENSOR_AT = SENSOR_AT_OLD;
  */
 export const HELM = Object.freeze({
   c: Object.freeze([0, 0.142, 0.004]),
-  r: Object.freeze([0.064, 0.112, 0.098, 0.086]),
-  crown: Object.freeze({ narrow: 0.7, back: 0.03 }),
+  // (round in section, the owner, 2026-12-01: "the head shape is still not round": nearly as wide as deep, the crown
+  // drawn in to its point all round, not pinched to a blade, and upright: no sweep back)
+  r: Object.freeze([0.072, 0.112, 0.098, 0.08]),
+  crown: Object.freeze({ narrow: 0.38, back: 0 }),
   keel: 0.02,
   chin: Object.freeze({ narrow: 0.55, drop: 0.022, fwd: 0.01 }),
   slit: Object.freeze({ e: 0.1, rise: 0.07, span: 0.95, h: 0.1 }),
@@ -393,11 +395,11 @@ export const HELM = Object.freeze({
   // lit top's, `round` all the way round for the top; `groove` the grooves' width
   planes: Object.freeze({
     face: Object.freeze([-0.62, -0.34, -0.13, 0, 0.13, 0.34, 0.62]),
-    side: Object.freeze([0.62, 1.05, 1.5, 1.95, 2.4]),
-    back: Object.freeze([2.4, 2.8, Math.PI]),
-    body: Object.freeze([-1.22, -0.85, -0.45, -0.1, 0.25, 0.6, 0.95]),
-    top: Object.freeze([0.95, 1.27, Math.PI / 2]),
-    round: Object.freeze([-Math.PI, -2.8, -2.4, -1.95, -1.5, -1.05, -0.62, -0.34, -0.13, 0, 0.13, 0.34, 0.62, 1.05, 1.5, 1.95, 2.4, 2.8, Math.PI]),
+    side: Object.freeze([0.62, 0.92, 1.22, 1.52, 1.82, 2.12, 2.4]),
+    back: Object.freeze([2.4, 2.65, 2.9, Math.PI]),
+    body: Object.freeze([-1.22, -0.98, -0.72, -0.46, -0.2, 0.06, 0.32, 0.58, 0.8, 0.98]),
+    top: Object.freeze([0.98, 1.18, 1.38, Math.PI / 2]),
+    round: Object.freeze([-Math.PI, -2.9, -2.65, -2.4, -2.12, -1.82, -1.52, -1.22, -0.92, -0.62, -0.34, -0.13, 0, 0.13, 0.34, 0.62, 0.92, 1.22, 1.52, 1.82, 2.12, 2.4, 2.65, 2.9, Math.PI]),
     groove: 0.05,
   }),
 });
@@ -406,9 +408,10 @@ function helmP(a, e, out, push = 0) {
   const H = HELM, ce = Math.cos(e), se = Math.sin(e), ca = Math.cos(a), sa = Math.sin(a);
   const up = se > 0 ? se : 0, dn = se < 0 ? -se : 0, fr = ca > 0 ? ca : 0;
   let x = H.r[0] * ce * sa, y = (se > 0 ? H.r[1] : H.r[2]) * se, z = H.r[3] * ce * ca;
-  // the crown: narrowed to a ridge and swept back
-  x *= 1 - H.crown.narrow * up * up * up;
-  z -= H.crown.back * up * up;
+  // the crown: drawn in to its point all round (and swept back by `back`)
+  const cn = 1 - H.crown.narrow * up * up * up;
+  x *= cn;
+  z = z * cn - H.crown.back * up * up;
   // the keel down the face (sharp: only near the middle), fading over the brow
   z += H.keel * Math.pow(fr, 8) * ce;
   // the chin: narrowed, dropped and pushed forward to a point at the front

@@ -68,3 +68,8 @@ grows them to fill a letter cell at the game camera).
 (`HELM.planes`): a bright chrome face with its keel, the sides and back in the dark gunmetal, a lit top, black grooves
 down the face's edges and round the top's edge; each plane a few flat facets. Sheet from six sides, level and from
 45 degrees above, old and new: `.claude/forms-review/saint_helmet_all_angles.png`. Tests as above, all pass.
+
+**Then:** the owner: from above the helmet was "still not round" (the back three-quarter a wedge). It had been narrow
+side to side (6.4 cm against 8.6 deep), its crown pinched to a fore-and-aft blade and swept back. Now nearly as wide
+as deep (7.2 by 8.0), the crown drawn in to its point all round (`crown.narrow` on x and z alike, 0.38), upright (no
+sweep), and more facets round and up (`HELM.planes`). Sheet: `.claude/forms-review/saint_helmet_round_all_angles.png`.
