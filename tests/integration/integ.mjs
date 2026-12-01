@@ -16377,6 +16377,152 @@ async function scenarioWyrmNeck() {
   return G;
 }
 
+// ================================================================== scenario: wyrmbreathpose (2026-11-30, the coughed cones)
+// The owner: "when hes spitting out the waves of fire his neck and head like twists in weird angles and goes
+// into the ground like its digging". Every mouth-fire move in every phase, the hero near / far / at its side /
+// behind its shoulder / circling: the lowest the head, snout, jaw tip and mouth go (m above the ground), the neck's
+// twist sum (deg), the head's roll speed and the head's brow off the sky. GCD_MOVES picks moves, GCD_BREATH_STRICT=1
+// fails on the limits (the default run asserts them too).
+async function scenarioWyrmBreathPose() {
+  out('\n== scenario WYRMBREATHPOSE (the mouth-fire moves never sink the head into the ground or wring the neck) ==');
+  const { ATTACKS } = await imp('src/entities/dragon/attacks.js');
+  const deg = (r) => (r * 180) / Math.PI;
+  // (the default run: the cones and the spit, phases 1 and 3, held to every limit. GCD_MOVES=emberStorm,emberRain
+  // report the torrent and the rain too: still open, 2026-11-30, the torrent's nose ~50° down at a hero at its
+  // feet, the rain's recovery coming down from its rear past a hero running round it)
+  const moves = (process.env.GCD_MOVES || 'fanVolley,cinderSpit').split(',').filter((m) => ATTACKS[m]);
+  const PHASES = process.env.GCD_MOVES ? [1, 2, 3] : [1, 3];
+  const SPOTS = [['near', 3.2, 0.1], ['mid', 6.5, 0.1], ['far', 13, 0.1], ['side', 6.5, 1.25], ['otherSide', 6.5, -1.25], ['shoulder', 4.5, 1.9], ['circling', 6.5, 0.6, 1.4]];
+  // (roll: the torrent's designed snap onto him for a cough turns the head ~20° in 0.05 s, ~540°/s; the
+  // recovery hands the head back to the rest glare (the idle's), not counted for the nose)
+  const LIM = { low: 0.35, twist: 160, roll: 600, brow: 60, dive: 45 }; // (twist: the sum of the joints' own twists, a flip past 160°)
+  const qw = new THREE.Quaternion(), z = new THREE.Vector3(), up = new THREE.Vector3(), side = new THREE.Vector3(), lv = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
+  const bad = [];
+  let G0 = null;
+  for (const mv of moves) {
+    for (const ph of PHASES) {
+      const G = (G0 = build());
+      fightSetup(G);
+      const { game } = G;
+      const d = game.dragon, p = game.player;
+      p.debug.noRiposte = true;
+      p.debug.god = true;
+      for (const [lab, dist, ang, orbit] of SPOTS) {
+        settle(G);
+        if (d.phase !== ph) d.enterPhase(ph);
+        settle(G);
+        d.hazards?.clear?.();
+        d.brood?.clear?.();
+        place(G, dist, ang);
+        run(G, 0.9, { passive: true }); // it has watched him come there (a teleport is not a move)
+        place(G, dist, ang);
+        d.brain.startAction(ATTACKS[mv]);
+        const J = [...d.rig.m.neck, d.rig.m.head];
+        let tw0 = NaN;
+        const prev = new THREE.Quaternion();
+        let have = false, low = 9, lowK = '', lowAt = '', tw = 0, twAt = '', roll = 0, rollAt = '', brow = 0, browAt = '', dive = 0, diveAt = '';
+        const series = process.env.GCD_SERIES && (process.env.GCD_SERIES === '1' || process.env.GCD_SERIES === `${mv}/${ph}/${lab}`);
+        const n = Math.round(9 / DT);
+        for (let i = 0; i < n; i++) {
+          if (orbit) {
+            const a = d.yaw + ang + orbit * i * DT, c = d.position, r = dist * SIZE;
+            p.debug.teleport(c.x + Math.sin(a) * r, c.z + Math.cos(a) * r);
+          }
+          G.tick(DT);
+          const x = d.brain.action;
+          if (!x) break;
+          const P = d.rig.pt, T = `${(i * DT).toFixed(2)} ${x.phase}`;
+          for (const k of ['head', 'snout', 'jawTip', 'mouth']) if (P[k].y < low) { low = P[k].y; lowK = k; lowAt = T; }
+          let t = 0;
+          for (const j of J) { let a = 2 * Math.atan2(j.quaternion.z, j.quaternion.w); if (a > Math.PI) a -= 2 * Math.PI; if (a < -Math.PI) a += 2 * Math.PI; t += a; }
+          if (!Number.isFinite(tw0)) tw0 = t;
+          { let r = t - tw0; r -= 2 * Math.PI * Math.round(r / (2 * Math.PI)); if (Math.abs(deg(r)) > Math.abs(tw)) { tw = deg(r); twAt = T; } }
+          d.rig.m.head.getWorldQuaternion(qw);
+          if (have) {
+            const dq = prev.clone().invert().premultiply(qw);
+            if (dq.w < 0) { dq.x = -dq.x; dq.y = -dq.y; dq.z = -dq.z; dq.w = -dq.w; }
+            const ang2 = 2 * Math.acos(Math.min(1, dq.w)), s = Math.sqrt(Math.max(0, 1 - dq.w * dq.w));
+            z.set(0, 0, 1).applyQuaternion(qw);
+            const rr = s > 1e-6 ? Math.abs(deg((ang2 * new THREE.Vector3(dq.x / s, dq.y / s, dq.z / s).dot(z)) / DT)) : 0;
+            if ((game.hitstopTimer ?? 0) <= 0 && rr > roll) { roll = rr; rollAt = T; }
+            if (series) out(`     ${T.padEnd(16)} roll ${rr.toFixed(0).padStart(5)} snoutY ${P.snout.y.toFixed(2)} pitch ${deg(Math.asin(Math.max(-1, Math.min(1, z.y)))).toFixed(0).padStart(4)} yawOff ${deg(Math.atan2(z.x, z.z) - d.yaw).toFixed(0).padStart(5)} hs ${(game.hitstopTimer ?? 0).toFixed(2)}`);
+          }
+          prev.copy(qw);
+          have = true;
+          z.set(0, 0, 1).applyQuaternion(qw);
+          { const pc = x.phase === 'recovery' ? 0 : -deg(Math.asin(Math.max(-1, Math.min(1, z.y)))); if (pc > dive) { dive = pc; diveAt = T; } }
+          up.set(0, 1, 0).applyQuaternion(qw);
+          side.crossVectors(Y, z);
+          if (side.lengthSq() > 1e-3) {
+            lv.crossVectors(z, side.normalize());
+            const b = deg(Math.atan2(up.clone().cross(lv).dot(z), up.dot(lv)));
+            if (Math.abs(b) > Math.abs(brow)) { brow = b; browAt = T; }
+          }
+        }
+        if (d.brain.action) d.brain.stopAction(true);
+        const f = [];
+        if (low < LIM.low) f.push(`${lowK} ${low.toFixed(2)} m @${lowAt}`);
+        if (Math.abs(tw) > LIM.twist) f.push(`twist ${tw.toFixed(0)}° @${twAt}`);
+        if (roll > LIM.roll) f.push(`roll ${roll.toFixed(0)}°/s @${rollAt}`);
+        if (dive > LIM.dive) f.push(`nose down ${dive.toFixed(0)}° @${diveAt}`);
+        if (Math.abs(brow) > LIM.brow) f.push(`brow ${brow.toFixed(0)}° @${browAt}`);
+        out(`  ${mv.padEnd(11)} P${ph} ${lab.padEnd(9)} low ${lowK.padEnd(6)} ${low.toFixed(2).padStart(5)}  twist ${tw.toFixed(0).padStart(4)}°  roll ${roll.toFixed(0).padStart(4)}°/s  brow ${brow.toFixed(0).padStart(4)}°  down ${dive.toFixed(0).padStart(3)}°${f.length ? '  FLAG ' + f.join(' · ') : ''}`);
+        if (f.length) bad.push(`${mv} P${ph} ${lab}: ${f.join(', ')}`);
+      }
+    }
+  }
+  assert(bad.length === 0, `the mouth-fire moves keep the head off the ground and the neck untwisted (${bad.length})`, bad.slice(0, 12));
+  return G0;
+}
+
+// ================================================================== scenario: shakeprobe (opt-in, 2026-11-30)
+// The owner: "the last phase the camera seems to shake too much". The AI fights a hero who stands his ground
+// (god mode) GCD_PSECS s (default 60) in each phase; every game.shake() call is summed by its caller, and the
+// camera's trauma sampled: its mean, its share of time over 0.3 (a shake you see) and the mean of trauma².
+async function scenarioShakeProbe() {
+  out('\n== scenario SHAKEPROBE (opt-in: the camera\'s shake per phase, and who shakes it) ==');
+  const secs = Number(process.env.GCD_PSECS || 60);
+  let G = null;
+  for (const ph of [1, 2, 3]) {
+    G = build();
+    fightSetup(G, { ai: false });
+    const { game } = G;
+    const d = game.dragon, p = game.player;
+    p.debug.god = true;
+    p.debug.noRiposte = true;
+    settle(G);
+    if (ph > 1) { d.enterPhase(ph); settle(G); }
+    place(G, 9, 0.1);
+    const by = new Map();
+    const shake0 = game.shake.bind(game);
+    game.shake = (amt) => {
+      const st = String(new Error().stack).split('\n')[2] || '';
+      const m = st.match(/src\/([^:)]+:\d+)/);
+      const k = m ? m[1] : st.trim();
+      const r = by.get(k) || { n: 0, sum: 0 };
+      r.n++; r.sum += Number(amt) || 0;
+      by.set(k, r);
+      return shake0(amt);
+    };
+    d.debug.setAI(true);
+    const rig = game.cameraRig;
+    let n = 0, tr = 0, tr2 = 0, over = 0;
+    for (let i = 0; i < Math.round(secs / DT); i++) {
+      G.tick(DT);
+      const t = rig?.trauma ?? 0;
+      n++; tr += t; tr2 += t * t; if (t > 0.3) over++;
+      if (i % 30 === 0 && Math.hypot(p.position.x - d.position.x, p.position.z - d.position.z) > 22) place(G, 9, 0.1);
+      if (d.phase !== ph && d.state === 'combat') d.enterPhase?.(ph);
+      p.debug.heal?.();
+    }
+    d.debug.setAI(false);
+    out(`  P${ph}: trauma mean ${(tr / n).toFixed(3)}  mean² ${(tr2 / n).toFixed(3)}  time over 0.3 ${((100 * over) / n).toFixed(1)}%`);
+    const rows = [...by.entries()].sort((a, b) => b[1].sum - a[1].sum).slice(0, 12);
+    for (const [k, r] of rows) out(`     ${r.sum.toFixed(2).padStart(7)}  x${String(r.n).padStart(4)}  ${k}`);
+  }
+  return G;
+}
+
 // ================================================================== scenario: wyrmneckfix (2026-11-28, ADR-297)
 // The owner: "the dragons death spins its neck and head like its breaking its neck ... when it raised its head
 // to shoot out fire, it looks weird too". Killed with its head turned, mid-move or in the plunge, the neck's
@@ -16678,6 +16824,8 @@ const SCENARIOS = {
   pawtells: scenarioPawTells,
   wyrmfix: scenarioWyrmFix,
   wyrmneckfix: scenarioWyrmNeckFix,
+  wyrmbreathpose: scenarioWyrmBreathPose,
+  shakeprobe: scenarioShakeProbe,
   rollrun: scenarioRollRun,
 };
 // (one parry, ADR-279: ?parry=one, the default, makes every parry perfect. These scenarios press a PLAIN parry on purpose
@@ -16699,7 +16847,7 @@ const SCENARIOS = {
   }
 }
 const runs = [];
-const OPT_IN = new Set(['probe', 'strategy', 'wyrmaudit', 'wyrmanatomy', 'wyrmreach', 'wyrmreachbar', 'wyrmhead', 'wyrmmotion', 'wyrmneck']); // run only when named
+const OPT_IN = new Set(['shakeprobe', 'probe', 'strategy', 'wyrmaudit', 'wyrmanatomy', 'wyrmreach', 'wyrmreachbar', 'wyrmhead', 'wyrmmotion', 'wyrmneck']); // run only when named
 // GCD_SKIP: scenarios left out of `all` because the caller runs them beside this process
 const SKIP = new Set((process.env.GCD_SKIP || '').split(',').filter(Boolean));
 for (const name of SKIP) if (!SCENARIOS[name]) { out(`GCD_SKIP: unknown scenario '${name}'`); process.exit(2); }

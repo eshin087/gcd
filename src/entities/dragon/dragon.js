@@ -876,7 +876,15 @@ export class Dragon {
     this.emit('dragon:explosion', { x, z, radius });
     const p = g.player?.position;
     const dist = p ? Math.hypot(p.x - x, p.z - z) : 99;
-    g.shake?.(dist < 15 ? 0.3 : 0.12);
+    {
+      // (TUNING.blastShake: by distance, and a rain of blasts as one rumble)
+      const B = TUNING.blastShake, now = this.time ?? 0;
+      const f = clamp((dist - B.r0) / (B.r1 - B.r0), 0, 1);
+      let amt = dist > B.r1 ? 0 : B.near + (B.far - B.near) * f;
+      if (now - (this._blastAt ?? -9) < B.gap) amt *= B.again;
+      this._blastAt = now;
+      if (amt > 0) g.shake?.(amt);
+    }
     g.world?.gust?.(x, z, 1.0, 8);
     if (p && !volley?.hitDone && dist <= radius + (g.player.radius ?? 0.45)) {
       const T = TUNING.attacks.fireball;

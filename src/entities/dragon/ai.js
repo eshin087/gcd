@@ -821,6 +821,10 @@ export class Brain {
     if (this.action) this.stopAction(true);
     const d = this.d;
     const list = def.phases(d);
+    // (a mouth-fire move's windup is never shorter than the inhale's floor, in any phase)
+    if (TUNING.attacks[def.name]?.mouthFire && list[0]?.[0] === 'windup' && Number.isFinite(list[0][1])) {
+      list[0] = ['windup', Math.max(list[0][1], TUNING.inhale.minWindup)];
+    }
     const a = {
       def, name: def.name, list, i: 0, t: 0, T: 0, k: 0, hitDone: false, prev: null,
       phase: list[0][0], dur: Math.max(0.01, list[0][1]), beats: NO_BEATS, cur: null, finish: false,
@@ -831,7 +835,11 @@ export class Brain {
     a.beats = def.beats?.(d, a) ?? NO_BEATS;
     def.enter?.(d, a, a.phase);
     if (this.action !== a) return a;
-    if (ATTACK_NAMES.has(def.name)) d.emit('dragon:windup', { name: def.name });
+    if (ATTACK_NAMES.has(def.name)) {
+      // (a mouth-fire move: fire, and how long its windup runs, so the inhale's sound fills it)
+      const fire = !!TUNING.attacks[def.name]?.mouthFire && list[0][0] === 'windup';
+      d.emit('dragon:windup', { name: def.name, fire, dur: fire ? list[0][1] : 0 });
+    }
     this._beats(a);
     return a;
   }
@@ -1102,6 +1110,14 @@ export class Brain {
   postRig(dt) {
     const a = this.action;
     if (a?.def.hit) a.def.hit(this.d, a, dt);
+    // the inhale (TUNING.inhale): every mouth-fire move's windup draws fire into the jaws
+    const b = this.action;
+    if (b && b.phase === 'windup' && TUNING.attacks[b.name]?.mouthFire) {
+      const d = this.d, pt = d.rig?.pt, I = TUNING.inhale;
+      const k = Number.isFinite(b.k) ? clamp(b.k, 0, 1) : 0;
+      if (pt) d.fx?.inhaleTell?.(dt, pt.mouth, pt.headFwd, k);
+      d.throat = Math.max(d.throat ?? 0, I.throat[0] + (I.throat[1] - I.throat[0]) * k);
+    }
   }
 
   /** A posture break / ordinary stagger may start now (not mid-air, not during scripted beats). */

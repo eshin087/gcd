@@ -1146,7 +1146,7 @@ export class AudioEngine {
     const beast = () => this.game.dragon?.kind !== 'duelist';
     on('dragon:wake', () => beast() && this.play('wake', this._atDragon()));
     on('dragon:roar', (d) => beast() && this.play('roar', this._atDragon({ strength: d.strength })));
-    on('dragon:windup', (d) => beast() && this.play('windup', this._atDragon({ name: d.name })));
+    on('dragon:windup', (d) => beast() && this.play('windup', this._atDragon({ name: d.name, fire: !!d.fire, dur: d.dur })));
     on('dragon:attack', (d) => {
       // a duelist's blow (duelist/brain.js; a fox's paper self): its weapon through the air
       // (told by its weapon: the wyrm's carries none; `?sfx=old`: a duelist's blade had no sound)

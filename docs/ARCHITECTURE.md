@@ -7045,7 +7045,7 @@ Dragon (any attacker; the BOSS SLOT: the wyrm or the level's boss, e.g. the Ash 
   audio two steels ringing, a flicker of the frame),
   `combat:deflectChain {count}` (the attacker's count: the 2nd, 3rd ... parry in a row within one string;
   a hit that lands or is blocked resets it, dodges keep it; contract 1; the HUD shows "DEFLECT ×N")
-- `dragon:wake`, `dragon:roar {strength}`, `dragon:introDone`, `dragon:windup {name}`,
+- `dragon:wake`, `dragon:roar {strength}`, `dragon:introDone`, `dragon:windup {name, fire, dur}`,
   `dragon:attack {name, weapon, weight, shape, tell, impactIn, x, z}` (the wyrm: {name} alone, as an attack's active
   phase begins: audio its swipe, a claw or a tail; a duelist, duelist/brain.js: once per real
   blow, ATTACK_SOUND.lead s before its impact and never before its glint; a body of Wen Yao's packs, clones.js: at its glint, a fist, heavy for a dive / up-kick or a red blow, not for a feint, a cast, a pure throw, a

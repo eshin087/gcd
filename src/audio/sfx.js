@@ -1162,12 +1162,13 @@ export const SFX = {
     },
   },
 
-  /** opts.name: attack name — fire attacks get an inhale, everything else a low growl. */
+  /** opts.name: attack name — fire attacks (opts.fire: a mouth-fire move, TUNING.inhale) get an inhale, everything else a low growl. */
   windup: {
     prio: 3, rev: 0.2, gap: 0.3, falloff: 0.7,
     play(v, t, o) {
-      if (RX_FIRE.test(String(o.name || ''))) {
-        const D = 0.95;
+      if (o.fire || RX_FIRE.test(String(o.name || ''))) {
+        // (a mouth-fire move's inhale fills its windup: dragon:windup { fire, dur }, TUNING.inhale)
+        const D = o.fire && Number.isFinite(o.dur) && o.dur > 0 ? Math.min(1.3, Math.max(0.45, o.dur)) : 0.95;
         const bp = swish(v, t, 'pink', 'bandpass', 250, 1.1, [[0, 0], [D * 0.85, 0.38], [D, 0]]);
         env(bp.frequency, t, [[0, 250], [D, 1200]]);
         // throat gurgle

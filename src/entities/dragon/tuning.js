@@ -639,6 +639,35 @@ Object.assign(TUNING.attacks, BULLET_ATTACKS); // the bullet-hell patterns (tuni
 Object.assign(TUNING.attacks, TERRAIN_ATTACKS); // the terrain moves (tuningTerrain.js, ADR-110)
 Object.assign(TUNING.attacks, SPELLS); // the roar-cast spells: serpent, firestorm (tuningSpells.js, ADR-197)
 Object.assign(TUNING.attacks, BROOD.moves); // the brood's moves: drakelings, wisps (tuningBrood.js, ADR-197)
+
+// THE INHALE (2026-11-30, the owner: "give a warning or a cue when the dragon is about to do any fire attacks
+// from its mouth so its not random that its shooting out fire"): every move that sends fire out of the jaws
+// opens on one shared tell, whatever its own pose does: fire drawn INTO the jaws from the air before them
+// (heat in the fire field converging on the mouth, growing hotter), the throat lit, a hot core in the maw,
+// and the inhale's sound (dragon:windup { fire: true }: the windup recipe's inhale instead of the growl;
+// the bullet patterns' names, ember / cinder / fan, never matched its fire test and growled). `minWindup`:
+// no mouth-fire move opens in less (the Cinder spit's 0.36 s snap read as fire out of nowhere).
+// THE SHAKE of a blast (dragon.onExplosion: fireballs, meteors, eruptions, the brood's bursts; 2026-11-30, the
+// owner: "the last phase the camera seems to shake too much so adjust that a bit so its not giving the player a
+// headache"). Measured (integ shakeprobe, a minute of each phase): phase 3's blasts called it 131 times a
+// minute at 0.3 each (anything within 15 m), the camera shaking visibly (trauma > 0.3) 32 % of the time
+// (phase 1: 4 %). Now `near` within r0 m, falling to `far` at r1 m and nothing past it, and a blast within
+// `gap` s of the last adds only `again` of its share (a rain of them reads as one rumble, not a hammering).
+TUNING.blastShake = { near: 0.2, far: 0.02, r0: 4, r1: 22, gap: 0.45, again: 0.35 };
+
+TUNING.inhale = {
+  moves: ['breath', 'fireball', 'skyStrafe', 'hoverBarrage', 'emberStorm', 'fanVolley', 'cinderSpit', 'emberRain', 'fireWheel', 'fireLanes'],
+  rate: [26, 70], // heat blobs / s drawn in, windup start -> end
+  reach: [1.3, 2.6], // m before the jaws they start from (x the head's facing)
+  spread: [0.5, 1.3], // m off that line
+  pull: 0.32, // s a blob takes to reach the jaws
+  heat: [0.45, 1.25], // a blob's heat leaving -> at the jaws
+  core: [0.7, 1.7], // the maw's core heat, windup start -> end
+  coreSize: [0.22, 0.48], // m
+  throat: [0.45, 1.0], // the throat's glow (d.throat), at least this
+  minWindup: 0.6,
+};
+for (const k of TUNING.inhale.moves) if (TUNING.attacks[k]) TUNING.attacks[k].mouthFire = true;
 // every move's combo links (tuningLinks.js: one table for the fight's flow)
 for (const k in LINKS) if (TUNING.attacks[k]) TUNING.attacks[k].links = LINKS[k];
 
