@@ -601,6 +601,40 @@ export class DuelFx {
   }
 
   /**
+   * THE BLUE GATHER (the wyrm's `?blueTiming=a`, tuningMotion.js BLUE_TIMING.glow): light drawn INTO the striking
+   * part (x, y, z) through a blue blow's windup, the black charge's inverse. Call every frame of it; `u` 0..1 how
+   * far the windup is toward its flash. White letters (steel heat) streaming inward on a circle in the screen's
+   * plane, a heart on the part that grows and brightens to its peak at the flash, and the blue dye round it (the
+   * fire field's tint zone, as the blue flare's). `G` the numbers, `k` the scale. Drawn over the scene (a cue).
+   */
+  gather(x0, y0, z0, u, dt, G, k = 1) {
+    if (!G || !Number.isFinite(x0 + y0 + z0 + u) || !(dt > 0)) return;
+    const A = this._axes(), P = this._toCamera(x0, y0, z0), x = P.x, y = P.y, z = P.z;
+    const lerp = (r) => r[0] + (r[1] - r[0]) * u;
+    const kk = K_STEEL + FIRE_SEEN;
+    this._gatherAcc = (this._gatherAcc ?? 0) + dt * G.rate * (0.35 + 0.65 * u);
+    let guard = 0;
+    while (this._gatherAcc >= 1 && guard++ < 10) {
+      this._gatherAcc -= 1;
+      const a = this.lr() * TAU, r = (G.from[0] + (G.from[1] - G.from[0]) * this.lr()) * k * (1.15 - 0.4 * u);
+      const lf = G.life[0] + (G.life[1] - G.life[0]) * this.lr();
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const dx = A.rx * ca + A.ux * sa, dy = A.ry * ca + A.uy * sa, dz = A.rz * ca + A.uz * sa;
+      this._blob(x + dx * r, y + dy * r, z + dz * r, (-dx * r) / lf, (-dy * r) / lf, (-dz * r) / lf, lf, G.size[0] * k, G.size[1] * k, lerp(G.heat), lerp(G.heat) * 1.2, kk);
+    }
+    if (this._gatherAcc > 10) this._gatherAcc = 0;
+    const life = this._frame();
+    if (!(life > 0)) return;
+    const hr = lerp(G.heart) * k * (0.92 + 0.16 * Math.sin((this.game?.time ?? 0) * 40));
+    this._blob(x, y, z, 0, 0, 0, life, hr, hr, lerp(G.heartHeat), lerp(G.heartHeat), kk);
+    const F = this.fire, S = this._screen(x, y, z);
+    if (F?.tint && S.ok) {
+      const w = (6 + 8 * u) * S.cw * k;
+      F.tint(699000, S.px, S.py, w, w * 1.3, TELL_STYLE.blue.flare.tint, G.tint * (0.4 + 0.6 * u), 0, 0.06);
+    }
+  }
+
+  /**
    * The black charge: darkness drawn into (x, y, z) through a black blow's windup. Call every frame
    * of it; `u` 0..1 how far the charge is (it thickens), `k` the scale. Smoke (dark letters on a
    * dark backing) streaming inward, a few violet strokes with it.

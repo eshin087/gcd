@@ -9,6 +9,70 @@
  *  wing buffet, wing slam and overhead and every red tail blow (held 0.00 - 0.13 s), and the blue and
  *  white windups of a kind alike. Numbers are model units (x SCALE) and pose fields (rig/anim.js
  *  createPose); `w` eases the colour in over the windup's u (0..1 of its own windup, before the hold). */
+// THE BLUE TIMING (`?blueTiming=0|a`; 2026-12-01, the owner: "the dragon blue warning attacks are too quick or the
+// tells aren't good enough ... i have a hard time doing a perfect parry"; they picked: the flash is the press moment,
+// a pause at the top, a glow on the striking part). With `a` (the browser's default; headless '0', so the seeded
+// suites and their parry bots replay as before):
+//   window  a blue blow of the wyrm's body (not a bullet) is parried by a press from its flash on: the parry window
+//           is `window` s for it (flashLead 0.35 + a margin; DEFENSE.parryWindow 0.22 for everything else). The flash
+//           stays where it was: a press on seeing it lands ~0.15 - 0.25 s later (a reaction), inside either window;
+//           moving the flash into the 0.22 s window instead would have made a reacting press late
+//   hold    its held cock (ADR-223, `?wyrmMotion=a`) lasts `hold` s instead of WYRM_HELD.hold: a clear stop at the top
+//   glow    blue-white light gathers into the striking part (the claw, the jaws, the wing) through the windup, a heart
+//           that brightens to its peak at the flash (ai.js _blueGlow, DuelFx.gather; the black charge's inverse)
+const BT_OPTS = ['0', 'a'];
+let BT = globalThis.location ? 'a' : '0';
+try {
+  const q = new URLSearchParams(globalThis.location?.search ?? '').get('blueTiming');
+  if (BT_OPTS.includes(q)) BT = q;
+} catch {
+  /* headless */
+}
+export const blueTiming = () => BT;
+export const setBlueTiming = (k) => {
+  if (BT_OPTS.includes(k)) BT = k;
+};
+export const BLUE_TIMING = Object.freeze({
+  window: 0.38,
+  hold: 0.32,
+  glow: Object.freeze({ rate: 60, from: [1.2, 2.6], life: [0.2, 0.34], size: [0.3, 0.14], heat: [1.0, 1.8], heart: [0.4, 0.95], heartHeat: [1.1, 2.2], tint: 1.2 }),
+});
+
+// THE SWING (`?wyrmSwing=0|a|b`; 2026-12-01, the owner: "make the dragon swing look natural and have it come to a
+// smooth slow transition instead of 1 quick swoop from a to z"; to be picked from films). The string's hit kinds
+// pose themselves from their windup u (0..1) and settle from a recovery u: the swing reshapes those u's in time
+// (the strike's active frames, and so every impact and cue, are untouched). `0`: as before (linear).
+//   a  wind-back, pause, strike: the windup rises quickly and DECELERATES into the cock (ease-out), holds (above),
+//      strikes as before, and the follow-through lingers then settles (ease-in-out on the recovery u)
+//   b  an even, smooth arc: the windup eases in AND out (smootherstep: no quick start, no quick arrival), the same
+//      slow settle
+const SW_OPTS = ['0', 'a', 'b'];
+let SW = globalThis.location ? 'a' : '0';
+try {
+  const q = new URLSearchParams(globalThis.location?.search ?? '').get('wyrmSwing');
+  if (SW_OPTS.includes(q)) SW = q;
+} catch {
+  /* headless */
+}
+export const wyrmSwing = () => SW;
+export const setWyrmSwing = (k) => {
+  if (SW_OPTS.includes(k)) SW = k;
+};
+const cl01 = (k) => (k < 0 ? 0 : k > 1 ? 1 : k);
+/** The windup u the hit's kind poses from, for the raw u (0..1 of its own windup, before any hold). */
+export function swingWindup(k) {
+  k = cl01(k);
+  if (SW === 'a') return 1 - (1 - k) * (1 - k) * (1 - k); // fast out of the stance, slowing into the cock
+  if (SW === 'b') return k * k * k * (k * (k * 6 - 15) + 10); // smootherstep
+  return k;
+}
+/** The recovery u the hit's kind settles from (the follow-through lingers, then settles). */
+export function swingRecover(k) {
+  k = cl01(k);
+  if (SW === '0') return k;
+  return k * k * (3 - 2 * k); // smoothstep
+}
+
 export const WYRM_HELD = Object.freeze({
   hold: 0.18, // s more of the cock
   longer: 0.95, // s: a hit wound up this long already reads (the slams): left alone; so is a hit with its own bait `hold`

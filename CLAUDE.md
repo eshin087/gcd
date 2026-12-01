@@ -196,6 +196,12 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   guard optional references and avoid NaN. No heavy per-frame allocations.
 - **Verify visually.** Rendering/feel changes need a browser check (dev server + screenshots, the
   Lab, `__tick`). Logic changes need `npm test` green. Add/extend tests in `tests/` for new systems.
+- **Show the owner videos, close and from the player's view (the owner's rule, 2026-12-01).** Every change
+  the owner will see or feel (a look, an effect, a motion, an attack's timing, a hazard) is handed over as a
+  VIDEO comparison, not stills alone: before vs after (or each option), side by side and in sync, at real
+  speed and slowed (~0.4x), in TWO framings: a close shot of the thing itself, and the player's view (the
+  game camera behind the hero, as he plays it). Seed `Math.random` and step the page with `__tick` so every
+  take is the same moment; label each tile. Stills are for a quick look on top, never instead.
 - **Performance is a budget (ADR-206): the owner wants 60 fps on every device.** `npm test` holds a cost
   budget per level (`tests/integration/cost.mjs`, `tests/cost-baseline.json`: triangles, shadow triangles,
   meshes, bones, breakables, colliders, geometry memory, counted from the real build, never timed). A

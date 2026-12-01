@@ -967,7 +967,10 @@ streamBlock(cost, push, dx, dz): boolean
                                        // which the player's own block answers: the guard opens). God mode pays nothing.
 isSwinging(): boolean                  // a light / heavy swing's active frames (the dragon's bullets are cut on it)
 takeHit({ damage, from:{x,z}, knockback=0, knockdown=false, kind='hit', burn=0,
-          tell='normal', parryable, blockable, attack, attacker, plunge, perfect, light, flare, point }): RESULT   // see COMBAT.md
+          tell='normal', parryable, blockable, attack, attacker, plunge, perfect, light, flare, point, parryWindow }): RESULT   // see COMBAT.md
+                                       // parryWindow (s, optional): this blow's own parry window instead of
+                                       // DEFENSE.parryWindow, every press inside it perfect (the wyrm's blue blows
+                                       // with ?blueTiming=a: BLUE_TIMING.window, opened at their flash)
                                        // CONTACT (ADR-259, combat/contact.js, ?contact=a|b): a hit from an attacker
                                        // with strikeContact (every duelist) is posed where it meets his drawn body,
                                        // a block where it meets his blade (the guard nudged onto it: guardNudge), the

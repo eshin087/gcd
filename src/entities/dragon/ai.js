@@ -8,6 +8,7 @@ import { HAZARDS } from './tuningHazards.js';
 import { resetPose } from './rig/anim.js';
 import { POSTURE, TELL, TELL_STYLE } from '../../combat/rules.js';
 import { clamp, damp, angleDiff, lerp, smoothstep } from '../../core/math.js';
+import { BLUE_TIMING, blueTiming } from './tuningMotion.js';
 import { airOn } from '../../combat/air.js';
 
 // Boss brain: owns the action runner (attacks + scripted sequences, tell beats) and the combat
@@ -993,6 +994,7 @@ export class Brain {
     this._beats(a);
     this._warnZone(a, dt);
     this._charge(a, dt);
+    this._blueGlow(a, dt);
     a.def.update?.(d, a, dt);
   }
 
@@ -1089,6 +1091,17 @@ export class Brain {
         d.flashTell(a, b);
       }
     }
+  }
+
+  /** A blue blow GATHERS light into its striking part through its windup (?blueTiming=a, tuningMotion.js
+   *  BLUE_TIMING.glow): from its tell to its flash, brightest at the flash (the moment to press). */
+  _blueGlow(a, dt) {
+    const b = a.cur;
+    if (!b || b.tell !== TELL.BLUE || b.flashed || blueTiming() !== 'a') return;
+    const d = this.d, lead = TUNING.flashLead;
+    const k = smoothstep(0, 1, clamp((a.T - b.at) / Math.max(0.05, b.impactIn - lead), 0, 1));
+    const p = d.partPos(b.part, a, b, d._part);
+    if (p && Number.isFinite(p.x + p.y + p.z)) d.fx.tells?.gather?.(p.x, p.y, p.z, 0.25 + 0.75 * k, dt, BLUE_TIMING.glow, 1.8); // (seen from the windup's start: a quarter lit)
   }
 
   /** A black blow CHARGES (ADR-118): darkness is drawn into the striking part through its windup,

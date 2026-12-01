@@ -582,6 +582,7 @@ function forceAttack(G, name, plan = {}) {
       const left = rec.impactT - game.time - DT;
       if (plan.answer === 'parry' && !acted && left <= 0.12) { acted = 1; input.click(1); rec.pressLead = left; }
       if (plan.answer === 'early' && !acted && left <= 0.45) { acted = 1; input.click(1); rec.pressLead = left; }
+      if (plan.answer === 'flash' && !acted && rec.flashT !== null) { acted = 1; input.click(1); rec.pressLead = left; }
       if (plan.answer === 'late' && !acted && left <= -0.06) { acted = 1; input.click(1); rec.pressLead = left; }
       if (plan.answer === 'mash' && acted < mash.length && left <= -mash[acted]) { acted++; input.click(1); }
       if (plan.answer === 'dodge' && !acted && left <= 0.1) {
@@ -16669,6 +16670,61 @@ async function scenarioShakeProbe() {
   return G;
 }
 
+// ================================================================== scenario: bluetiming (2026-12-01, ?blueTiming / ?wyrmSwing)
+// The owner: the wyrm's blue attacks are too quick to parry perfectly; they picked: the flash is the press moment, a
+// pause at the top, a glow on the striking part. With ?blueTiming=a a press on the blue flash parries the wyrm's blue
+// blow perfectly (its window opens at the flash: BLUE_TIMING.window); off, the same press is early (0.35 s > 0.22 s).
+// The blue hit's stop at the top is BLUE_TIMING.hold; the swing's windup u stays 0..1 and never runs backwards.
+async function scenarioBlueTiming() {
+  out('\n== scenario BLUETIMING (a press on the wyrm\'s blue flash parries it perfectly; the longer stop at the top; the swing curves) ==');
+  const M = await imp('src/entities/dragon/tuningMotion.js');
+  const { ATTACKS } = await imp('src/entities/dragon/attacks.js');
+  const res = {};
+  let G = null;
+  for (const mode of ['0', 'a']) {
+    M.setBlueTiming(mode);
+    G = build();
+    fightSetup(G);
+    const { game } = G;
+    let perfect = null;
+    game.events.on('player:parry', (e) => { perfect = !!e?.perfect; });
+    settle(G);
+    place(G, 5.5, 0.1);
+    const rec = forceAttack(G, 'bite', { answer: 'flash' });
+    res[mode] = { r: rec.res, lead: rec.pressLead, perfect };
+    out(`  blueTiming=${mode}: pressed ${rec.pressLead?.toFixed(2)} s before the impact (on the flash) -> ${rec.res} ${perfect ? '(perfect)' : ''}`);
+  }
+  assert(res.a.r === 'parried' && res.a.perfect === true, `?blueTiming=a: a press on the blue flash parries the bite perfectly (${res.a.r}, ${res.a.lead?.toFixed(2)} s before)`);
+  assert(res['0'].r !== 'parried', `?blueTiming=0: the same press is early, as before (${res['0'].r})`);
+  // the stop at the top: a blue hit of a string winds up BLUE_TIMING.hold - WYRM_HELD.hold s longer
+  {
+    const d = G.game.dragon;
+    const wl = (mode) => {
+      M.setBlueTiming(mode);
+      const L = ATTACKS.clawCombo.phases(d);
+      const e = L.find((x) => x[2] && x[2].spec.tell === TELL.BLUE && x[0].startsWith('windup'));
+      return e ? { len: e[1], held: e[2].held } : null;
+    };
+    const w0 = wl('0'), wa = wl('a');
+    M.setBlueTiming('0');
+    assert(w0 && wa && Math.abs(wa.len - w0.len - (wa.held - w0.held)) < 1e-6 && (w0.held === 0 || wa.held === M.BLUE_TIMING.hold), `the blue hit stops at the top longer (held ${w0?.held.toFixed(2)} -> ${wa?.held.toFixed(2)} s; its windup ${w0?.len.toFixed(2)} -> ${wa?.len.toFixed(2)} s)`);
+  }
+  // the swing's curves: 0 -> 0, 1 -> 1, never backwards
+  for (const sw of ['0', 'a', 'b']) {
+    M.setWyrmSwing(sw);
+    let ok = M.swingWindup(0) === 0 && Math.abs(M.swingWindup(1) - 1) < 1e-9 && M.swingRecover(0) === 0 && Math.abs(M.swingRecover(1) - 1) < 1e-9, prev = 0, prevR = 0;
+    for (let i = 1; i <= 100; i++) {
+      const w = M.swingWindup(i / 100), r = M.swingRecover(i / 100);
+      if (w < prev - 1e-12 || r < prevR - 1e-12) ok = false;
+      prev = w;
+      prevR = r;
+    }
+    assert(ok, `?wyrmSwing=${sw}: the windup / recovery u run 0 -> 1 and never back`);
+  }
+  M.setWyrmSwing('0');
+  return G;
+}
+
 // ================================================================== scenario: wyrmneckfix (2026-11-28, ADR-297)
 // The owner: "the dragons death spins its neck and head like its breaking its neck ... when it raised its head
 // to shoot out fire, it looks weird too". Killed with its head turned, mid-move or in the plunge, the neck's
@@ -16973,6 +17029,7 @@ const SCENARIOS = {
   wyrmneckfix: scenarioWyrmNeckFix,
   wyrmbreathpose: scenarioWyrmBreathPose,
   shakeprobe: scenarioShakeProbe,
+  bluetiming: scenarioBlueTiming,
   rollrun: scenarioRollRun,
 };
 // (one parry, ADR-279: ?parry=one, the default, makes every parry perfect. These scenarios press a PLAIN parry on purpose

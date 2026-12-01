@@ -542,13 +542,15 @@ export class Player {
     }
     // (d) parry: RMB pressed shortly before impact, attacker in the front arc; pressed within
     // perfectParryWindow it is a perfect parry (deflect.perfect: the attacker and its bullets read it)
+    // (a blow may carry its own window, hit.parryWindow: the wyrm's blue blows open it at their flash, ?blueTiming=a)
+    const pWin = Number.isFinite(hit.parryWindow) && hit.parryWindow > 0 ? hit.parryWindow : DEFENSE.parryWindow;
     if (
       parryable &&
       this._canGuard() &&
-      this.time - this.rmb.parryT <= DEFENSE.parryWindow &&
+      this.time - this.rmb.parryT <= pWin &&
       (hit.around || this._inArc(DEFENSE.parryArc, hasFrom, fx, fz, hasAtk ? ap : null))
     ) {
-      const perfect = this.time - this.rmb.parryT <= perfectParryWindow(); // (?parry=one, the default: every parry; ADR-279)
+      const perfect = this.time - this.rmb.parryT <= (pWin > DEFENSE.parryWindow ? pWin : perfectParryWindow()); // (?parry=one, the default: every parry; ADR-279)
       this._parry(tell, attack, hasSrc ? sx : NaN, hasSrc ? sz : NaN, !!hit.light, perfect, hit);
       return RESULT.PARRIED;
     }

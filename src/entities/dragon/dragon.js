@@ -6,6 +6,7 @@ import { batchRigid } from '../../render/rigidBatch.js';
 import { LET_GO, letGoRow, letGoUniforms } from '../../render/letGo.js';
 import { damp, lerp, clamp, turnToward, yawTo, angleDiff, wrapAngle } from '../../core/math.js';
 import { TELL, TELL_STYLE, RESULT, POSTURE, tellDefaults, dodgeOnly, isFlare } from '../../combat/rules.js';
+import { BLUE_TIMING, blueTiming } from './tuningMotion.js';
 import { blackBody } from '../../combat/blackout.js';
 import { TUNING, SCALE } from './tuning.js';
 import { buildDrake, SHED } from './model.js';
@@ -742,6 +743,8 @@ export class Dragon {
         last: !(a?.def?.string && (cur?.hit ?? 0) < (a.beats?.length ?? 1) - 1) || (!!cur?.flare && tell === TELL.BLUE),
         flare: !!cur?.flare && !o.bullet,
         melee: !!a && !o.bullet && (MELEE.has(a.name) || !!a.def?.melee),
+        // (?blueTiming=a: a blue blow of its body is parried from its flash on, tuningMotion.js BLUE_TIMING)
+        parryWindow: tell === TELL.BLUE && !o.bullet && !!a && blueTiming() === 'a' ? BLUE_TIMING.window : undefined,
         point: this._hitPt, // (what struck: the snout, the toe, the tail's tip; the hero's contact pass draws the hurt there)
       });
     } catch (err) {
