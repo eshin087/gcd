@@ -22,8 +22,9 @@ export const TUNING = {
   // 18000 at [1, 0.74, 0.46, 0.2] took 198 - 240 s against near-perfect bots (tuneFight, GCD_TGOD), phase 1 54 - 70 s;
   // ADR-saint-forms-v2)
   // (14500 at [1, 0.8, 0.52, 0.24]: 190 - 195 s, phase 1 37 - 43 s, near-perfect bots that parry 90 - 118 times a fight;
-  // a good human is slower, so the bots are aimed near 140 s)
-  hp: 11000,
+  // a good human is slower: 11000 put them at 136 - 157 s, but the bench's `good` human (bench.mjs, saint.mjs bench) at
+  // 338 s or dead at 180 s; halved for it; 6000 with his blows x1.2: 126 - 209 s, the slowest trimmed under 180)
+  hp: 5400,
   // one bar, four phases: 80 % THE SKIN BREAKS, 52 % WEAPONS FREE, 24 % TRUE FRAME
   phaseAt: [1, 0.8, 0.52, 0.24],
   maxPhase: 4,
@@ -113,7 +114,9 @@ export const TUNING = {
   mikiri: { posture: 130 },
   cinematic: { zoom: -10, weight: 0.6, slowmo: 0.28, dur: 0.9 },
   // the hardest hitter in the game (Bai Wuji 1.54): the tuning agent's
-  damageScale: 1.6,
+  // (1.6 till ADR-saint-forms-v2: the bench's `good` human, with the three-minute bar of 6000, died in 2 of 3 fights taking
+  // 200 - 440; the owner wants him beatable in three minutes when played well)
+  damageScale: 1.2,
   airFall: { g: 26 },
 
   // ---- THE TRANSITIONS (core's: moves.js TRANSITION_MOVES): his change, then a push from where he

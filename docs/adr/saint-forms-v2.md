@@ -47,3 +47,8 @@
   of a faceplate on a cranium. It is bigger than the human head it hides, so it lives on its own node scaled from
   inside the skin (`HELM.s0`) to full size as the LAST of the face goes (`helmGrow`): never visible through the
   disguise, the sheet's silhouette once he is bare. `a` keeps the head before.
+- **Addendum (2026-12-01): phase 1's weapons and the three-minute ceiling.** The disguise's weapons are forms on the
+  existing handlers (the palm beam, the great shell, the grab's hold), not new systems; their tear is look only (the
+  hits' reveal is untouched, the skin comes back). "Played well" is measured, not guessed: bench.mjs's `good` human
+  (70 % ordinary parries, 20 % perfect, 10 % missed; rolls mostly on time), a ceiling of 180 s, never a floor: the
+  bosses already under it were left as they are.

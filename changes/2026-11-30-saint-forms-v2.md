@@ -7,7 +7,11 @@
   chamfered plates in dark gunmetal under his chrome, green lamps that light as a gun locks, parts that overshoot and
   settle, the gun rocks as it locks and kicks back on each shot, the brake vents fire out of its sides.
   *Changed:* his bare head is one tall faceted helmet after the sheet (`?fsHead=b`; `a` the head before): a keel
-  down the face, a crown ridge swept back, a pointed chin, the thin green slit; it grows out as the last of his face goes.
+  down the face, a round crown that comes to a point, a pointed chin, bright face and dark side planes, the thin green slit; it grows out as the last of his face goes.
+  *Added:* four weapons in his first phase that tear out of his sleeve: an arm blade (Sanctus), a chain that hooks
+  and reels you in (Scourge), grenades (Aspergill) and a flamethrower (Pentecost).
+  *Changed:* the False Saint's fight is about three minutes when played well (less health, his blows lighter);
+  Halcyon's too (half the health).
   *Fixed:* his high piston and rising palm no longer pass over your head at his new size.
 
 ## What's new
@@ -16,3 +20,5 @@ His guns are new: a shotgun hand, a drum-fed bolter, a missile box on his should
 You can see each one form: code pours off his body into its shape, then its plates lock with a clang.
 His guns are machined metal now: dark gunmetal, green lights that come on as they lock, and a kick on every shot.
 When the last of his face tears away, a tall chrome helmet with a thin green slit is underneath.
+In his first phase his arm tears open into weapons: a blade, a hooking chain, grenades and a flamethrower.
+The False Saint and Halcyon now go down in about three minutes when you play well.

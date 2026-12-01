@@ -73,3 +73,32 @@ down the face's edges and round the top's edge; each plane a few flat facets. Sh
 side to side (6.4 cm against 8.6 deep), its crown pinched to a fore-and-aft blade and swept back. Now nearly as wide
 as deep (7.2 by 8.0), the crown drawn in to its point all round (`crown.narrow` on x and z alike, 0.38), upright (no
 sweep), and more facets round and up (`HELM.planes`). Sheet: `.claude/forms-review/saint_helmet_round_all_angles.png`.
+
+### 2026-12-01: phase 1's weapons and the three-minute fight
+
+**Asked (2026-11-30):** phase 1 too long and all melee; weapons torn through the disguise (arm blade, grenade
+launcher, chain whip / grapple, flamethrower / saw); readable tells; "beat a boss in 3 mins when played well", every
+boss.
+
+**Changed:** four phase-1 moves on the right forearm, each a form (forms.js `blade`, `chain`, `grenade`, `flame`,
+`tear: 'foreR'`) that tears the sleeve open (look.js `tear`: the skin and sleeve of the forearm hidden, the frame shown,
+both back once the form is gone) and forms as the guns do: Sanctus (moves/melee.js; slash, backhand, a HELD lunging
+thrust: n, n, blue; the blade's reach measured at its tip, saint.js `strikeSeg`), Scourge (the lash, then a red hook;
+caught, `scourgeReel` drags the hero in on the chain and strikes: FsMelee `_catch(reel)` / `_reelHit`; the chain drawn,
+fxArsenal `chainLash`), Aspergill (three `cast` grenades onto marks, arsenal.js `_grenade` on the great shell's
+flight), Pentecost (the palm beam's code as kind `flame`, fxArsenal `flameJet`, the floor lit). Numbers: tuningMelee.js
+`sanctus` / `scourge`, tuningArsenal.js `pentecost` / `aspergill`. Links: `sanctus` as the palms, `scourgeReel` only to
+slow follow-ups. Phase 1 weights moved toward the weapons; the four are phase 1 ONLY (in phase 2 they crowded out his jet step at a
+far hero: saint.mjs boostStep; from phase 2 the disguise is breaking and his own arsenal takes over); Aspergill a
+mid-range move (band to 9 m). The fight: hp 18000 -> 5400, gates 80 / 52 / 24 %, damage
+x1.6 -> x1.2; Halcyon 14000 -> 7000 (city.mjs WIN window 60 - 180 s). saint.mjs gets the bench (`bench`, opt-in).
+
+**Measured (bench.mjs `good`, the "good human"):** Saint 126 - 167 s at 5400 HP, 2 wins and a death in phase 4 of 3 seeds (was 338 s or dead at 180); Halcyon 157 s
+(was 352); the rest already under: Ash 55, Fox 66, Lord 87, Lu 85, Tian Lei 90, Xin Yi 109, Bai Wuji 126 s; the
+wyrm's probe 83 s.
+
+**Open:** the owner's verdict on the four weapons (films in `.claude/forms-review/`); Scourge is rarely picked by the
+bots (they stay close); the Fox killed the good bot once (difficulty, not length); the Saint's 11 older main-suite
+checks and the phase 4 pace ratio fail on this branch from before this work (they assume the story reveal and the old
+body). 2026-12-01 11:02 something emptied the main checkout's node_modules (another session; every worktree links
+it): restored with `npm ci`.

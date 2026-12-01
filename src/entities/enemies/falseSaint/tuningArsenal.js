@@ -50,7 +50,7 @@ export const TUNING_ARSENAL = {
   pentecost: {
     windup: 1.1, cock: 0.8, fix: 0.7, lit: 1.0, len: 5.2, w: 2.2, arc: 50, walk: 0, damage: 20, knockback: 3.5,
     sweep: 1.0, trench: 0.5, trenchR: 0.9, step: 1.2, ignite: 0.9, markPower: 0.8, markEvery: 0.3, dim: 0.3,
-    weight: [1.8, 0.9, 0.7, 0.5], cooldown: [8, 11, 12, 12], band: [1.2, 6], recovery: 1.0,
+    weight: [1.8, 0, 0, 0], cooldown: [8, 11, 12, 12], band: [1.2, 6], recovery: 1.0,
   },
   // ---- ASPERGILL, the grenade launcher (phase 1 on): the right sleeve torn open, a stubby drum launcher formed on the
   // forearm (forms.js `grenade`); three grenades lobbed (`T` s in the air, an arc `arc` m high) onto marks of `r` m:
@@ -58,7 +58,8 @@ export const TUNING_ARSENAL = {
   // mark flashLead before it lands. A blast (`damage`, `worldR` m of the set at `power`).
   aspergill: {
     windup: [1.0, 0.5, 0.5], cock: 0.75, T: 1.1, arc: 3.2, r: 1.6, side: 1.8, lead: 0.5, damage: 18, knockback: 4, power: 2.0, worldR: 2.0,
-    weight: [1.8, 0.9, 0.6, 0.5], cooldown: [9, 12, 13, 13], band: [2, 16], recovery: 0.9,
+    // (a mid-range move: past `band`'s 9 m his jet step closes the gap from phase 2, saint.mjs `he jets at a far hero`)
+    weight: [1.8, 0, 0, 0], cooldown: [9, 12, 13, 13], band: [2, 9], recovery: 0.9,
   },
 
   absolution: {

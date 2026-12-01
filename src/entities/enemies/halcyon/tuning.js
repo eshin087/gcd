@@ -9,8 +9,9 @@ import { BEAM_TUNING } from '../ascendant/tuningBeam.js';
 // Per-phase values are [P1, P2, P3]. Times in seconds, distances in metres.
 export const TUNING = {
   name: 'HALCYON, THE LAST SAVIOUR',
-  // the bar: sized so the fencing bot wins in about 150 - 210 s (tests/integration/city.mjs WIN)
-  hp: 14000,
+  // the bar: sized so the fencing bot wins in about 150 - 210 s (tests/integration/city.mjs WIN); halved for the
+  // owner's ceiling (2026-11-30: "beat a boss in 3 mins when played well"): 14000 took the bench's good human 351 - 354 s
+  hp: 7000,
   phaseAt: [1, 0.66, 0.33],
   radius: 0.45,
   scale: PLAYER_SCALE * 1.12,

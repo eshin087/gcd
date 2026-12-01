@@ -1370,7 +1370,7 @@ async function scenarioBoostStep() {
       if (d.mode === 'foot' && !B.step && d.brain.modeT > 0.6) { hoverY += d.position.y; hoverN++; maxY = Math.max(maxY, d.position.y); }
       // (the hero keeps his distance: back to 10 m whenever he is closed on and the boss stands in footwork)
       if (d.mode === 'foot' && !B.step && flatDist(d.position, p.position) < 4) placeIn(G, 10);
-      if (process.env.GCD_SDBG && form === 4 && ((game.realTime * 60) | 0) % 6 === 0) out(`      t ${game.time.toFixed(2)} ${d.mode} ${d.brain.act?.name ?? ''} dist ${flatDist(d.position, p.position).toFixed(1)} gap ${d.brain.gapT.toFixed(2)} cool ${B.stepCool.toFixed(2)} step ${!!B.step}`);
+      if (process.env.GCD_SDBG && form === Number(process.env.GCD_SDBG) && ((game.realTime * 60) | 0) % 6 === 0) out(`      t ${game.time.toFixed(2)} ${d.mode} ${d.brain.act?.name ?? ''} dist ${flatDist(d.position, p.position).toFixed(1)} gap ${d.brain.gapT.toFixed(2)} cool ${B.stepCool.toFixed(2)} step ${!!B.step}`);
     });
     const gaps = starts.slice(1).map((t, i) => t - starts[i]);
     const every = Array.isArray(S.every) ? S.every[form - 1] : S.every;
@@ -4254,6 +4254,9 @@ const S = {
   nave: scenarioNave,
   // --- tuning
   tuneFight: scenarioTuneFight,
+  // (the bench, tests/integration/bench.mjs: the same mortal bots as veil.mjs / city.mjs, its `good` human the owner's
+  // "played well" yardstick for the three-minute fight, ADR-saint-forms-v2; opt-in)
+  bench: async () => { const { benchScenario } = await import('./bench.mjs'); return benchScenario({ build, duel, run, TUNING, TELL, DT, THREE, out, mulberry32 }, 'saint'); },
   tunePace: scenarioTunePace,
   tuneTraining: scenarioTuneTraining,
   tuneWreck: scenarioTuneWreck,
@@ -4289,7 +4292,7 @@ const scenarioReach = async () => {
 };
 // (BOSSMOTION, opt-in; ADR-302: every move, the stand, the footwork, his reactions and the death on the rig, motionAudit.mjs)
 S.bossmotion = async () => { const { bossMotion } = await import('./motionAudit.mjs'); await bossMotion({ THREE, imp, build, duel, place, run, DT, out, assert, boss: 'Anselm' }); };
-const OPT_IN = new Set(['bossmotion', 'tuneFight', 'tuneWreck', 'tuneFeet']);
+const OPT_IN = new Set(['bossmotion', 'tuneFight', 'tuneWreck', 'tuneFeet', 'bench']);
 S.reach = scenarioReach;
 OPT_IN.add('reach');
 S.reachbar = scenarioReachBar;
