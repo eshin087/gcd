@@ -22,8 +22,8 @@ export const TUNING = {
   // one bar, four phases: 74 % THE SKIN BREAKS, 46 % WEAPONS FREE, 20 % TRUE FRAME
   phaseAt: [1, 0.74, 0.46, 0.2],
   maxPhase: 4,
-  radius: 0.45,
-  scale: PLAYER_SCALE * 1.1,
+  radius: 0.45, // (his hit radius stays at 1.5x: 0.6 slowed phase 4 below the pace floors, ADR-saint-forms-v2)
+  scale: PLAYER_SCALE * 1.5, // (the owner, 2026-11-30: "a bit bigger since he is a robot": a fixed 1.5x, ADR-saint-forms-v2; was 1.1)
   bound: 13.8,
 
   // ---- tells (COMBAT.md, the rule; the lead's correction with the owner's v04 pack): the cue 0.35 s before
@@ -119,7 +119,7 @@ export const TUNING = {
   // exposure a cut may chip up to in that phase; `floor` (shell.js FLOORS) is where the phase starts it.
   // `perCut`: the exposure one landed sword cut takes off the part it lands on (heavy: x heavyK); the
   // part beside it takes `spill` of that. `height`: his drawn height, m (the parts' anchors are shares of it).
-  fsShell: { limit: [0.08, 0.3, 0.68, 0.97], perCut: 0.12, heavyK: 1.6, spill: 0.35, height: 2.05 },
+  fsShell: { limit: [0.08, 0.3, 0.68, 0.97], perCut: 0.12, heavyK: 1.6, spill: 0.35, height: 2.8 },
 
   // ---- THE JET STEP (Censer Step; FsBoost.footwork): its switch and numbers are TUNING.boost.step
   // (tuningBoost.js; `on`), the brake at its end TUNING.boost.brake.

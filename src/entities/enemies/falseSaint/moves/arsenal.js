@@ -58,7 +58,7 @@ export function moves(X) {
     tell: B, windup, cock: TR.cock, active: 0.06, damage: TR.damage, knockback: TR.knockback,
     zone: AIM, part: 'fistR', close: 0, track: 0.95, selfHit: true, fsBolt: { i },
     keys: i === 0
-      ? [[0.4, W({ ...FR.arGun, rH: [0.1, -0.08, 0.3] })], [TR.cock, GUN], [1.0, { ...GUN, e: 'i' }], [1.25, { ...KICK, e: 'o' }], [2.0, GUN]]
+      ? [[0.4, W(FR.arGunDraw)], [TR.cock, GUN], [1.0, { ...GUN, e: 'i' }], [1.25, { ...KICK, e: 'o' }], [2.0, GUN]]
       : [[0.3, GUN], [TR.cock, GUN], [1.0, { ...GUN, e: 'i' }], [1.25, { ...KICK, e: 'o' }], [2.0, GUN]],
   });
   // ---------------------------------------------------------------- the swarm

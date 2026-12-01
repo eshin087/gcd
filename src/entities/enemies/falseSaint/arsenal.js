@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { TELL, RESULT } from '../../../combat/rules.js';
 import { turnToward, wrapAngle } from '../../../core/math.js';
 import { TUNING_ARSENAL } from './tuningArsenal.js';
-import { formPoint } from './forms.js';
+import { formPoint, formsOn } from './forms.js';
 
 // FsArsenal: the False Saint's guns, lasers, cannons, missiles and artillery (the ARSENAL AGENT's file;
 // its moves: moves/arsenal.js; its numbers: tuningArsenal.js, TUNING.arsenal; its poses: posesArsenal.js;
@@ -324,7 +324,8 @@ export class FsArsenal {
         }
       }
     }
-    const palm = !!b && (b.def.fsCannon?.kind === 'palm' || b.def.fsCannon?.kind === 'twin' || (!!b.def.fsLance && a.t >= b.start + b.W * 0.5));
+    const palm = !!b && (b.def.fsCannon?.kind === 'palm' || b.def.fsCannon?.kind === 'twin' || (!!b.def.fsLance && a.t >= b.start + b.W * 0.5 && !formsOn()));
+    // (with the forms the lance's hand grips the long rifle: ADR-saint-forms-v2)
     if (palm) {
       d.fsHandR = 'reach';
       this._hand = true;

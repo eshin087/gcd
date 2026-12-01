@@ -19,6 +19,8 @@ import { lookOf } from '../duelist/lookSwitch.js';
 // one short kick of the hand and the shoulders, then the brace again.
 
 const ANK = DIM.ankle;
+// the weapon forms (`?fsForms`, ADR-320): on by default; some shots are held differently with a gun out
+const FORMS = lookOf('fsForms', 'a') !== '0';
 const PALM = Object.freeze([0, 1.45]); // the hand open, fingers up (the palm's iris faces the hero)
 const GUN = Object.freeze([0, 0.55]); // the hand half-closed, the forearm's gun along it
 
@@ -52,14 +54,29 @@ const arPalmAim = {
 // ---------------------------------------------------------------- TRIPTYCH (the forearm gun)
 /** The gun out: the right forearm raised straight at the hero (the gun along it, the hand half-closed),
  *  the left hand up at the chin, side-on, braced. */
-const arGun = {
+const arGunPlain = {
   bY: -0.22, yaw: -0.62, hip: -0.12, spY: -0.06, pitch: 0.04,
   rH: [0.14, 0.1, 0.54], rP: [-0.9, -0.1, -0.3], lH: [-0.08, 0.06, 0.24], lP: [0.9, -0.3, 0], sw: GUN,
   rF: [-0.3, ANK, -0.36], lF: [0.3, ANK, 0.3], rK: [-0.5, 0, 0.86], lK: [0.5, 0, 0.86], rFy: -0.8, lFy: 0.1,
 };
 /** A bolt's recoil: the forearm kicked up and back a hand's breadth, the shoulders with it (one frame of
  *  it at the shot; the brace takes it back). */
-const arGunKick = { ...arGun, rH: [0.12, 0.16, 0.46], spX: -0.05, bZ: -0.03 };
+const arGunArm = arGunPlain;
+const arGunKickArm = { ...arGunPlain, rH: [0.12, 0.16, 0.46], spX: -0.05, bZ: -0.03 };
+/** With the forms (ADR-saint-forms-v2, the owner's pick: the drum-fed BOLTER, two-handed): the gun held low
+ *  across his body like a rifle at the hip, the right forearm level along it pointing at the hero (the hand on
+ *  its grip), the left hand forward on its foregrip under the shroud, the torso more square to the hero, sunk
+ *  and braced. A bolt's recoil kicks the gun back a hand's breadth into the hip. */
+const arGunBolter = {
+  bY: -0.26, yaw: -0.3, hip: -0.06, spY: -0.04, pitch: 0.06, hdX: 0.08,
+  rH: [0.12, -0.27, 0.3], rP: [-0.4, -0.9, -0.3], lH: [-0.16, -0.31, 0.4], lP: [0.6, -0.8, 0.1], sw: GUN,
+  rF: [-0.32, ANK, -0.34], lF: [0.32, ANK, 0.32], rK: [-0.55, 0, 0.83], lK: [0.5, 0, 0.86], rFy: -0.5, lFy: 0.15,
+};
+const arGunKickBolter = { ...arGunBolter, rH: [0.12, -0.25, 0.25], lH: [-0.16, -0.29, 0.35], spX: -0.05, bZ: -0.03 };
+const arGun = FORMS ? arGunBolter : arGunArm;
+/** The first bolt's draw (the gun coming up into the aim). */
+const arGunDraw = FORMS ? { ...arGunBolter, rH: [0.1, -0.3, 0.16], lH: [-0.12, -0.3, 0.26] } : { ...arGunPlain, rH: [0.1, -0.08, 0.3] };
+const arGunKick = FORMS ? arGunKickBolter : arGunKickArm;
 
 // ---------------------------------------------------------------- CHOIR (the missile swarm)
 /** The petals open: the chest up and the shoulders drawn back (the cells on them face the sky), the open
@@ -120,7 +137,6 @@ const arMortarForms = {
   rH: [-0.04, -0.4, 0.16], rP: [-0.8, -0.5, 0], lH: [0.06, -0.36, 0.1], lP: [0.8, -0.5, 0], sw: PALM,
   rF: [-0.42, ANK, -0.3], lF: [0.4, ANK, 0.28], rK: [-0.74, 0, 0.66], lK: [0.7, 0, 0.7],
 };
-const FORMS = lookOf('fsForms', 'a') !== '0';
 const arMortar = FORMS ? arMortarForms : arMortarTubes;
 /** A salvo: the whole body driven down an inch by the tubes' kick; with the cannon, its recoil (the shoulders
  *  kicked back). */
@@ -136,12 +152,16 @@ const arLanceUp = {
   rH: [0.06, -0.16, 0.5], rP: [-0.9, -0.3, -0.2], lH: [-0.22, -0.18, 0.34], lP: [0.6, -0.7, 0.1], sw: PALM,
   rF: [-0.32, ANK, -0.36], lF: [0.3, ANK, 0.3], rK: [-0.4, -0.1, 0.9], lK: [0.5, 0, 0.86],
 };
+// (with the forms the LONG RIFLE is out along the right forearm (ADR-saint-forms-v2): the hand grips it, the left
+// hand braces under its receiver; the aim is the same arm)
+if (FORMS) arLanceUp.sw = GUN;
 /** The shot: the palm kicked up and back by its recoil, the shoulders set back. */
 const arLanceDown = {
   bY: -0.26, bZ: -0.04, pitch: -0.02, yaw: 0.0, spX: -0.04, hdX: 0.14,
   rH: [0.1, -0.04, 0.44], rP: [-0.9, -0.3, -0.2], lH: [-0.2, -0.16, 0.3], lP: [0.6, -0.7, 0.1], sw: PALM,
   rF: [-0.32, ANK, -0.4], lF: [0.3, ANK, 0.34], rK: [-0.4, -0.1, 0.9], lK: [0.5, 0, 0.86],
 };
+if (FORMS) arLanceDown.sw = GUN;
 
 // ---------------------------------------------------------------- REVELATION (the full burst)
 /** The gather: both palms drawn back to the hips (their irises charging), the chest open, the core lit,
@@ -167,7 +187,7 @@ const arBurstCore = {
 };
 
 export const FRAGS = Object.freeze({
-  arEye, arEyeCut, arPalmDraw, arPalmAim, arGun, arGunKick, arChoir, arChoirFire, arBellHang, arBellPass, arBellLand,
+  arEye, arEyeCut, arPalmDraw, arPalmAim, arGun, arGunDraw, arGunKick, arChoir, arChoirFire, arBellHang, arBellPass, arBellLand,
   arMortar, arMortarFire, arLanceUp, arLanceDown, arBurstDraw, arBurstTwin, arBurstCore,
 });
 export const CLIPS = Object.freeze({});

@@ -123,7 +123,7 @@ export const FS_SOUNDS = Object.freeze([
   'fsJetLight', 'fsJetBurst', 'fsDash', 'fsSensorOut', 'fsFlake', 'fsStrip', 'fsCoreWhine', 'fsSkin', 'fsArm', 'fsFrame', 'fsMoment',
   'fsSight', 'fsLaser', 'fsCharge', 'fsBeam', 'fsCoreBeam', 'fsBeamEnd', 'fsGun', 'fsBoltHit', 'fsLaunch', 'fsBlast', 'fsMissileCut',
   'fsMortar', 'fsWhistle', 'fsShellBurst', 'fsTrack', 'fsLock', 'fsLance', 'fsRing', 'fsPour', 'fsServo', 'fsHitMetal', 'fsPowerDown',
-  'fsPalm', 'fsScuff',
+  'fsPalm', 'fsScuff', 'fsForm', 'fsClamp',
 ]);
 
 /** The look's numbers (data): the jets, the sensors, the death, the servo. */

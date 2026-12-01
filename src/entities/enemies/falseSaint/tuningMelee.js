@@ -30,7 +30,8 @@ export const TUNING_MELEE = {
   // than one it cannot; knockback its distance +
   // `over`, `kbMin` .. `kbMax`), `throwDamage`, through the world at `crash` power; the piece he reaches takes the `slam`. Never the last HP.
   // `cap`: the hero's whole loss of control (the hold + the knockdown), s at most (Halcyon's carry: 1.6).
-  layHands: { windup: 0.76, reach: 1.9, close: 2.4, catch: 6, lift: 0.5, liftWindup: 0.62, throwDamage: 22, seek: 9, over: 1.4, kbMin: 4, kbMax: 10, crash: 3.0, slam: 4, tough: 4, cap: 1.9, hold: 0.9 },
+  // `armR`: how far before him the hero is held up (m; 0.95 at 1.1x the hero, 1.3 at the 1.5x of ADR-saint-forms-v2)
+  layHands: { windup: 0.76, reach: 1.9, close: 2.4, catch: 6, lift: 0.5, liftWindup: 0.62, throwDamage: 22, seek: 9, over: 1.4, kbMin: 4, kbMax: 10, crash: 3.0, slam: 4, tough: 4, cap: 1.9, hold: 0.9, armR: 1.3 },
   // ---- THE LONG WALK: one beat; the walk is its windup (`windup` s, fixed: unhurried in every phase,
   // `close` m of walking), light cuts do not stop it, heavy ones do; then ONE straight. A straight that is
   // not parried carries on into the scenery: a sweep `carry` m on along its line, `carryW` m half-wide, at

@@ -409,7 +409,7 @@ export class FsMelee {
     if (Number.isFinite(G.tyaw)) d.yaw = turnToward(d.yaw, G.tyaw, 4.5 * dt);
     const u = clamp((a.t - b.start) / Math.max(0.05, b.impact - b.start), 0, 1);
     const k = u < 0.55 ? (u / 0.55) * (u / 0.55) * (3 - 2 * (u / 0.55)) : 1;
-    const fx = Math.sin(d.yaw), fz = Math.cos(d.yaw), r = 0.95;
+    const fx = Math.sin(d.yaw), fz = Math.cos(d.yaw), r = fin(this.T.layHands.armR, 0.95);
     pos.x = d.position.x + fx * r;
     pos.z = d.position.z + fz * r;
     pos.y = this.T.layHands.lift * k;

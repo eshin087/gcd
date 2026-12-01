@@ -43,6 +43,9 @@ setRiposteMode('old');
 const { FalseSaint } = await imp('src/entities/enemies/falseSaint/saint.js');
 const { MOVES, MOVE_NAMES, CLIP, TRANSITIONS, realise, HANDLERS, COUNTERS, STREAKS } = await imp('src/entities/enemies/falseSaint/moves.js');
 const { TUNING } = await imp('src/entities/enemies/falseSaint/tuning.js');
+const { PLAYER_SCALE } = await imp('src/entities/player/model.js');
+// his drawn size against the 1.1x the measurements below were written for (ADR-saint-forms-v2: 1.5x the hero)
+const FS_SIZE = TUNING.scale / (PLAYER_SCALE * 1.1);
 const { Hud } = await imp('src/ui/hud.js');
 const { Bindings, installActions } = await imp('src/core/bindings.js');
 const { TouchControls } = await imp('src/ui/touch.js');
@@ -1894,7 +1897,7 @@ async function scenarioBodyWeapons() {
   assert(W.mortar.meshes[0].visible && W.mortar.pivot.quaternion.angleTo(q0) > 2 && W.petalsR.cells.visible, 'the mortar tubes rise with d.fsTubeK, the petals open on their cells with d.fsPetalK');
   const names = ['palmR', 'palmL', 'elbowR', 'elbowL', 'shoulderR', 'shoulderL', 'back', 'backR', 'backL', 'calfR', 'calfL', 'core', 'mortar', 'gunR', 'eye', 'head', 'chest'];
   const pts = names.map((n) => d.partPoint(n, new THREE.Vector3()));
-  const bad = names.filter((n, i) => !Number.isFinite(pts[i].x + pts[i].y + pts[i].z) || pts[i].distanceTo(d.position) > 2.6);
+  const bad = names.filter((n, i) => !Number.isFinite(pts[i].x + pts[i].y + pts[i].z) || pts[i].distanceTo(d.position) > 2.6 * FS_SIZE);
   const p = Object.fromEntries(names.map((n, i) => [n, pts[i]]));
   assert(bad.length === 0 && p.head.y > p.chest.y && p.chest.y > p.calfR.y && p.elbowR.distanceTo(p.elbowL) > 0.2, `his ${names.length} points are on his drawn body (bad: ${bad.join(', ') || 'none'}; head ${p.head.y.toFixed(2)}, chest ${p.chest.y.toFixed(2)}, calf ${p.calfR.y.toFixed(2)} m)`);
   // the hand shapes
@@ -3925,7 +3928,7 @@ async function scenarioChromeStory() {
 /** Each move with a weapon form, the form it takes by phase, and the point its shot is drawn from. */
 const CHROME_MOVES = [
   ['absolution', 2, 'shotgun', 'palmR'], ['triptych', 3, 'mg', 'gunR'], ['choir', 3, 'launcher', 'shoulderR'],
-  ['absolution', 4, 'palm', null], ['verdict', 4, 'palm', null], ['revelation', 4, 'palm', null],
+  ['absolution', 4, 'palm', null], ['verdict', 4, 'rifle', 'palmR'], ['revelation', 4, 'palm', null],
   ['triptych', 4, 'heavy', 'gunR'], ['choir', 4, 'heavy', 'shoulderL'], ['kyrie', 4, 'heavy', 'mortar'],
 ];
 
