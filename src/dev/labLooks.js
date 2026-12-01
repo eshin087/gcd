@@ -124,6 +124,8 @@ export const LOOK_SWITCHES = Object.freeze([
   ['halPrint', ['0', 'a', 'b'], 'a', 'a', true, ['city'], 'his print: 0 the lit step-3 figure, a the hero\'s quieter print, b between (a reload)'],
   ['halCapeSize', ['0', 'a', 'b', 'c'], 'b', 'b', true, ['city'], 'his cape\'s size: 0 as picked, a ~80 %, b ~65 %, c ~50 % (to the back of his knees) (a reload)'],
   ['glare', ['a', 'b', 'c'], 'a', 'a', true, ['city'], 'his eyes\' heat: a crimson, white core; b crimson alone; c orange fire (a reload)'],
+  ['halSuit', ['0', 'a', 'b', 'c'], '0', 'a', true, ['city'], "Halcyon's suit and cape colours (on halRef a): 0 as today, a the golden saint (ivory suit, pale gold edge, ivory cape), b black and chrome with the crimson cape, c the navy suit and gold kept, the cape gold (a reload)", 'awaiting'],
+  ['halHeat', ['0', 'a', 'b'], '0', 'a', true, ['city'], "Halcyon's eye heat colour (his eyes, beams, sparks, the molten spot, the screens): 0 as today, a white-gold, b white-hot (a reload)", 'awaiting'],
   ['city', ['a', 'b', 'c'], 'a', 'a', true, ['city'], 'the city: a neon rain, b golden hour, c lockdown (a reload)'],
   // --- veil: the Veiled Crossing and Bai Wuji (the owner's picks, 2026-11-25)
   // Bai Wuji: body rows
