@@ -35,3 +35,11 @@
   (36 m back) he is still small: the swarm and the lock's sparks are what reads there, the shapes read close. Open:
   the owner's verdict on the films; the bolter's left hand is posed near the foregrip, not locked to it (`D.formGrip`
   is there for that); the shotgun is mostly behind his arm from the side.
+- **Addendum (2026-12-01): the machined guns, `?fsForms=b`.** The owner liked the transformer prototype's animation
+  and gun style and asked for some of it on the Saint. Ported its METHOD, not its parts or its print: chamfered,
+  cut-corner plates (rims that catch the light), dark metal lit where it catches, keyed overshoot-and-settle travel,
+  a spring rock at the lock, a slam-then-ease recoil and side vents on a shot, lamps lit on a beat (his green, not
+  the Hauler's amber). Kept in his own hero print (no wyrm-art materials on a human boss's rig: an extra draw path
+  and a second look on one body); the gunmetal is his weapons' metal (part 8) dimmed, not a new material. LOOK ONLY:
+  the muzzle markers never move, so no shot, timing or hitbox changes (`chromeForms` holds it). `a` keeps the guns
+  before for the owner's comparison; `b` the default on this branch until they pick.

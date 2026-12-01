@@ -1,6 +1,7 @@
 import { K_FIRE, K_SMOKE, K_VOID, K_STEEL, GROUND_Y, GROUND_GAIN } from '../duelist/fx.js';
 import { TELL } from '../../../combat/rules.js';
 import { lookOf } from '../duelist/lookSwitch.js';
+import { gunsMachined } from './forms.js';
 
 // The False Saint's arsenal, drawn (the FX AGENT's file): the lasers, the palm and core cannons, the forearm
 // gun's bolts, the missiles, the mortar's shells, the sky lance, and the pools behind them. FsFx (fx.js)
@@ -543,6 +544,18 @@ export function gunFlash(F, S, x, y, z, dx, dz) {
     o.spin = F.lrand(-12, 12);
     o.alphaEnd = 0.6;
     F._spawn(F.alpha, o);
+  }
+  // (machined guns, `?fsForms=b`, the Hauler's tank: the brake vents a hot burst out of its two sides, then a
+  // little smoke rolls off the muzzle)
+  if (gunsMachined()) {
+    const sx = -uz, sz = ux;
+    for (let i = 0; i < 6; i++) {
+      const sd = i & 1 ? 1 : -1, sp = F.lrand(3.5, 6);
+      F._blob(x, y, z, sx * sd * sp + ux * 0.8, F.lrand(-0.3, 0.5), sz * sd * sp + uz * 0.8, F.lrand(0.08, 0.14), 0.16, 0.34, 0.9, 0, K_VOID, 6);
+    }
+    for (let i = 0; i < 4; i++) {
+      F._blob(x + ux * 0.3, y, z + uz * 0.3, ux * F.lrand(0.8, 1.6) + F.lrand(-0.4, 0.4), F.lrand(0.4, 0.9), uz * F.lrand(0.8, 1.6) + F.lrand(-0.4, 0.4), F.lrand(0.6, 0.9), 0.2, 0.55, 0.4, 0, K_SMOKE, 2);
+    }
   }
   F._light({ x, y, z, color: L_HEAT, intensity: 2.4, radius: 5, life: 0.1, fade: 0.1 });
   F._say('fsGun', x, z, 0);

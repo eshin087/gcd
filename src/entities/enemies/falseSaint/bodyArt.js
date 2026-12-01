@@ -311,6 +311,13 @@ export const FS_ART = Object.freeze({
     10: { ink: [0.7, 0.74, 0.82, 0.14], rim: [0.66, 0.7, 0.78, 0.5], fill: [1.25, 4, 0.12, 1.2] },
     8: { ink: [0.7, 0.72, 0.8, 0.25], rim: [0.75, 0.77, 0.84, 0.55], fill: [1.5, 4, 0.18, 1.3] },
   }),
+  /** the machined guns (`?fsForms=b`, after the transformer prototype): the weapons' metal (trim, part 8) a DARK
+   *  gunmetal whose letters light only where a chamfer or a band catches (the Hauler's dark machine, light only
+   *  where it catches), under his chrome plates: its chrome [k, brightness, tilt, width] and its part table */
+  gunD: Object.freeze({
+    chrome: Object.freeze([1, 0.4, 0.3, 0.05]),
+    ink: Object.freeze({ ink: [0.6, 0.63, 0.7, 0.3], rim: [0.88, 0.9, 0.95, 0.8], fill: [0.7, 4, 0.12, 0.85] }),
+  }),
   /** the parts his chrome prints on (with `?fsMetal` on): the plates and joints 10, the weapons' metal 8 */
   chromePart: Object.freeze({ armor: 10, spike: 10, bevel: 10, trim: 8 }),
   chrome: Object.freeze({

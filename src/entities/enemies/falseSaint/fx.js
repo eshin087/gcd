@@ -925,7 +925,16 @@ export class FsFx extends AscFx {
     return ARSENAL_FX.cannonEnd(this, this._arsenalState, ax, az, bx, bz, w);
   }
   gunFlash(x, y, z, dx, dz) {
+    this._shot('gun', x, y, z);
     ARSENAL_FX.gunFlash(this, this._arsenalState, x, y, z, dx, dz);
+  }
+  /** A shot left (look only: forms.js kicks the gun nearest it, `?fsForms=b`): shotN counts them, shotKind
+   *  'gun' | 'missile' | 'mortar', shotAt where it left (world). */
+  _shot(kind, x, y, z) {
+    this.shotN = (this.shotN | 0) + 1;
+    this.shotKind = kind;
+    const a = (this.shotAt ??= new Vector3());
+    if (Number.isFinite(x + y + z)) a.set(x, y, z);
   }
   bolt(b) {
     ARSENAL_FX.bolt(this, this._arsenalState, b);
@@ -934,6 +943,7 @@ export class FsFx extends AscFx {
     ARSENAL_FX.boltHit(this, this._arsenalState, x, y, z, k);
   }
   missileLaunch(x, y, z, n = 8) {
+    this._shot('missile', x, y, z);
     ARSENAL_FX.missileLaunch(this, this._arsenalState, x, y, z, n);
   }
   missile(m) {
@@ -949,6 +959,7 @@ export class FsFx extends AscFx {
     ARSENAL_FX.missileCut(this, this._arsenalState, x, y, z, dx, dz);
   }
   mortarFlash(x, y, z, n = 1) {
+    this._shot('mortar', x, y, z);
     ARSENAL_FX.mortarFlash(this, this._arsenalState, x, y, z, n);
   }
   shellMark(x, z, r, k) {

@@ -3,7 +3,7 @@ import { lookOf } from '../duelist/lookSwitch.js';
 import { setFill } from '../ashDisciple/bodyArt.js';
 import { DIM } from '../../player/model.js';
 import { FS_ART } from './bodyArt.js';
-import { setFormsSwitch, formsOn, formsFrame, formPoint, formsReset } from './forms.js';
+import { setFormsSwitch, setGunsSwitch, formsOn, formsFrame, formPoint, formsReset } from './forms.js';
 import { PART_NAMES, HIT_CURVE, HIT_RING } from './shell.js';
 
 const PART_IDX = Object.freeze(Object.fromEntries(PART_NAMES.map((n, i) => [n, i])));
@@ -36,9 +36,12 @@ const HAND_FORE = Object.freeze([['handR', 'foreR'], ['handL', 'foreL']]);
 //                   health allows, never at a change (shell.js HIT_CURVE, look.js revealHits); a: the reveal by
 //                   the reference's order (shell.js APPROACH, the pieces falling at a change); 0 the shell as it
 //                   shipped (a cut chips where it lands; live)
-//   ?fsForms=a|0    the weapon forms (a: forms.js, the owner's v04 weapon sheets) or 0 the small weapons he
-//                   shipped with (the iris, the forearm barrel, the petals, the mortar tubes; live)
-export const FS_LOOKS = Object.freeze({ fsLetters: 'a', fsLook: 'a', fsMetal: 'd', fsReveal: 'b', fsForms: 'a', fsBody: 'ref' });
+//   ?fsForms=b|a|0  the weapon forms (forms.js, the owner's v04 weapon sheets): b (the default, ADR-saint-forms-v2)
+//                   MACHINED after the transformer prototype (cut-corner chamfered plates, dark gunmetal bodies, green
+//                   lamps lit at the lock, parts that overshoot and settle, a rock at the lock, recoil on a shot; the
+//                   geometry a reload), a the forms before, 0 the small weapons he shipped with (the iris, the forearm
+//                   barrel, the petals, the mortar tubes; live)
+export const FS_LOOKS = Object.freeze({ fsLetters: 'a', fsLook: 'a', fsMetal: 'd', fsReveal: 'b', fsForms: 'b', fsBody: 'ref' });
 export const fsLook = (name) => lookOf(name, FS_LOOKS[name] ?? 'a');
 
 /** His letters follow his size on screen by the hero's rule (`?fsLetters=a`; live). */
@@ -63,6 +66,11 @@ export function fsChromeOn() {
   return fsLook('fsMetal') !== '0';
 }
 setFormsSwitch(fsFormsOn);
+/** The machined guns (`?fsForms=b`, the default; the geometry and the gunmetal at the build, a reload). */
+export function fsGunsMachined() {
+  return fsLook('fsForms') === 'b';
+}
+setGunsSwitch(fsGunsMachined);
 /** The reading of the milestones his rig is built with: 'a' | 'b'. */
 /** His frame after the owner's cyborg sheet (`?fsBody=ref`, the default since ADR-saint-forms-v2: a horizontal visor
  *  across both eyes with the green sensors in it, gold trim on the shoulder caps, knee caps); `0` the frame before.
@@ -100,7 +108,7 @@ export function tintSaint(M) {
     const MR = D ? A.mirrorD : A.mirror, CH = D ? A.chromeD : A.chrome;
     for (const k in A.chrome) {
       const U = M[k]?.uniforms;
-      if (U?.uArtChrome) U.uArtChrome.value.set(...CH[k]);
+      if (U?.uArtChrome) U.uArtChrome.value.set(...(k === 'trim' && fsGunsMachined() ? A.gunD.chrome : CH[k]));
       // (b: the mirror's hard bands; c: the same in cool steel; d: broad dark bands, narrow highlights)
       if (U?.uArtChromeB && mirror) U.uArtChromeB.value.set(MR.bands, MR.hard, opt === 'b' ? 0 : 1, 0);
       if (U?.uArtChromeTint) U.uArtChromeTint.value.setRGB(...MR.tint);
@@ -119,11 +127,13 @@ export function tintSaint(M) {
 
 const INK_ALL = Object.freeze(Object.entries(FS_ART.ink).map(([p, t]) => [Number(p), t]));
 const INK_D = Object.freeze(INK_ALL.map(([p, t]) => [p, FS_ART.inkD[p] ?? t]));
+// (the machined guns, `?fsForms=b`: the weapons' metal, part 8, a dark gunmetal)
+const INK_G = Object.freeze(INK_D.map(([p, t]) => [p, p === 8 ? FS_ART.gunD.ink : t]));
 let INK = INK_ALL;
 /** His part inks into the tables every boss rig shares (rewritten every frame: a rig built later writes
  *  the hero's into them). */
 function writeInk(U) {
-  INK = fsChromeOn() && fsLook('fsMetal') === 'd' ? INK_D : INK_ALL;
+  INK = fsChromeOn() && fsLook('fsMetal') === 'd' ? (fsGunsMachined() ? INK_G : INK_D) : INK_ALL;
   const I = U?.uHeroPartInk?.value, R = U?.uHeroPartRim?.value, F = U?.uHeroPartFill?.value;
   if (!I || !R || !F) return;
   for (let i = 0; i < INK.length; i++) {
