@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '../core/config.js';
 import { clamp, damp, lerp } from '../core/math.js';
-import { DEFENSE } from '../combat/rules.js';
+import { DEFENSE, TELL } from '../combat/rules.js';
 import { PERFECT_FEEL, perfectUpdate, perfectClear } from '../combat/perfectFx.js';
 import { ScreenGrade } from './grade.js';
 import { RunStats } from './stats.js';
@@ -252,8 +252,10 @@ export class GameFlow {
 
     game.state = 'title';
     game.timeScale = 1;
-    // a boss rush page skips the title: its fight starts at once (game/rush.js)
-    if (!this.recorder.inRush) game.hud?.showTitle?.();
+    // a boss rush page skips the title: its fight starts at once (game/rush.js); so does a page the
+    // stage picker travelled to (game.arrived, ui/bootLoader.js travelArrived)
+    this.autoBegin = !!game.arrived && !this.recorder.inRush;
+    if (!this.recorder.inRush && !this.autoBegin) game.hud?.showTitle?.();
   }
 
   // ------------------------------------------------------------------ public
@@ -311,7 +313,7 @@ export class GameFlow {
 
   /**
    * Leave the fight for the title screen (the pause menu's QUIT TO TITLE). The level is reloaded
-   * (game.pickLevel: each level is its own page load), which starts on the title with everything
+   * (game.pickLevel with begin: false: each level is its own page load), which starts on the title with everything
    * reset; where nothing can reload (headless) the state goes to 'title' and the title is shown.
    */
   quitToTitle() {
@@ -320,7 +322,7 @@ export class GameFlow {
     this.pausedFrom = null;
     this._try(() => this.recorder.quit(), 'recorder.quit'); // a rush ends here, with no record
     if (typeof g.pickLevel === 'function' && typeof globalThis.location?.assign === 'function') {
-      this._try(() => g.pickLevel(g.level?.id), 'quitToTitle');
+      this._try(() => g.pickLevel(g.level?.id, { begin: false }), 'quitToTitle'); // (the title, not the fight)
       return;
     }
     this._setState('title');
@@ -530,6 +532,12 @@ export class GameFlow {
     if (this.recorder.inRush) {
       this._startGame();
       if (this.recorder.reloadDeath) this._log('The page was left mid-fight: it counts as a death. The clock kept its time.', 'warn');
+      return;
+    }
+    // travelled here from the title's stage picker: begin at once, no second click on the world
+    if (this.autoBegin) {
+      this.autoBegin = false;
+      this._startGame();
       return;
     }
     if (this.game.hud?.newsUi?.on) return; // reading WHAT'S NEW: a key or click must not start the game
@@ -844,11 +852,17 @@ export class GameFlow {
     }
     if (!this.canRetry && this.deathT >= TUNE.deathHold) {
       this.canRetry = true;
-      g.hud?.bannerHint?.(g.gamepad?.active ? 'press any button to rise again' : g.touch?.active ? 'tap to rise again' : 'press any key to rise again');
+      g.hud?.bannerHint?.(g.gamepad?.active ? 'any other button: rise at the fire' : g.touch?.active ? 'tap to rise at the fire' : 'any other key: rise at the fire');
+      // the quick retry (ADR-settings-panel): straight back to the boss, no walk (a tappable prompt on touch)
+      g.hud?.prompt?.('[@interact] Fight again at once');
     }
-    if (this.canRetry && !this.respawning && this._dismissPressed()) {
-      g.hud?.bannerHint?.(null);
-      this._beginRespawn(false);
+    if (this.canRetry && !this.respawning) {
+      const quick = this._act('interact');
+      if (quick || this._dismissPressed()) {
+        g.hud?.bannerHint?.(null);
+        g.hud?.prompt?.(null);
+        this._beginRespawn(false, quick);
+      }
     }
   }
 
@@ -944,7 +958,17 @@ export class GameFlow {
    *  (three at most, the worst first) with how many of their blows landed. */
   deathRecap() {
     const M = this.moves, out = [];
-    if (M.killedBy) out.push(`SLAIN BY ${this.moveLabel(M.killedBy.attack).toUpperCase()}`);
+    if (M.killedBy) {
+      out.push(`SLAIN BY ${this.moveLabel(M.killedBy.attack).toUpperCase()}`);
+      // what it asked for (its tell), and how close the fight was (ADR-settings-panel)
+      const T = { [TELL.NORMAL]: 'a white tell: block, parry or dodge it', [TELL.BLUE]: 'a blue tell: parry it', [TELL.RED]: 'a red tell: dodge it', [TELL.BLACK]: 'a charged blow: dodge it' }[M.killedBy.tell];
+      if (T) out.push(T);
+    }
+    const d = this.game.dragon, hp = finite(d?.hp, NaN), max = finite(d?.maxHp, NaN);
+    if (max > 0 && Number.isFinite(hp)) {
+      const pct = clamp(Math.round((100 * hp) / max), 0, 100);
+      out.push(hp >= max ? 'he was untouched' : `he had ${pct > 0 || hp <= 0 ? pct : 1}% of his health left`);
+    }
     for (const w of M.worst(3)) {
       if (!(w.hit > 0)) continue;
       out.push(`${this.moveLabel(w.id)}  ${w.hit} of ${w.seen} blow${w.seen === 1 ? '' : 's'} landed`);
@@ -953,9 +977,10 @@ export class GameFlow {
   }
 
   // ------------------------------------------------------------------ respawn / restart
-  _beginRespawn(resetRun) {
-    this.respawning = { stage: 'out', resetRun, t: 0 };
-    this.grade.fadeTo(1, 1.25);
+  /** quick: the death screen's FIGHT AGAIN AT ONCE: the hero rises in front of the boss, not at the fire. */
+  _beginRespawn(resetRun, quick = false) {
+    this.respawning = { stage: 'out', resetRun, quick: !!quick, t: 0 };
+    this.grade.fadeTo(1, quick ? 0.6 : 1.25);
   }
 
   _updateRespawn(rdt) {
@@ -964,7 +989,7 @@ export class GameFlow {
     r.t += rdt;
     if (r.stage === 'out') {
       if (this.grade.fade >= 0.999 || r.t > 3) {
-        this._doRespawn(r.resetRun);
+        this._doRespawn(r.resetRun, r.quick);
         r.stage = 'in';
         r.t = 0;
         this.grade.fadeTo(0, 0.85);
@@ -975,10 +1000,15 @@ export class GameFlow {
     }
   }
 
-  /** Runs while the screen is fully black. */
-  _doRespawn(resetRun) {
+  /** Runs while the screen is fully black. quick: rise in front of the boss (quickSpot). */
+  _doRespawn(resetRun, quick = false) {
     const g = this.game;
     this._resetWorld();
+    if (quick) {
+      const q = this.quickSpot();
+      if (q) this._try(() => g.player?.respawn?.(q.x, q.z), 'player.respawn');
+      if (q && g.player?.position && g.cameraRig?.snap) this._try(() => g.cameraRig.snap(g.player.position), 'cameraRig.snap');
+    }
     if (resetRun) this.stats.reset();
     else this.stats.newAttempt();
     this.moves.reset();
@@ -1042,6 +1072,19 @@ export class GameFlow {
     }
     this.grade.resetInstant();
     this.debugVictoryT = -1;
+  }
+
+  /** Where the quick retry puts the hero: on the line from the boss to the fire, inside the wake
+   *  radius (so the fight starts at once: the intro, then the boss), at most 12 m from the boss and
+   *  never past the fire. Null when there is no boss or no position. */
+  quickSpot() {
+    const W = CONFIG.world, S = W.playerSpawn, d = this.game.dragon;
+    const bx = finite(d?.position?.x, finite(W.dragonSleep?.x, NaN)), bz = finite(d?.position?.z, finite(W.dragonSleep?.z, NaN));
+    if (!Number.isFinite(bx + bz)) return null;
+    const dx = finite(S.x) - bx, dz = finite(S.z) - bz, L = Math.hypot(dx, dz);
+    if (!(L > 0.5)) return null;
+    const r = Math.min(L, clamp(finite(W.wakeRadius, 9) - 1, 6, 12));
+    return { x: bx + (dx / L) * r, z: bz + (dz / L) * r };
   }
 
   _respawnPlayer() {
