@@ -188,6 +188,9 @@ const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 42949
 // draw what they drew before ADR-128)
 let lookSeed = 0x6a09e667;
 const vr = () => (lookSeed = (Math.imul(lookSeed, 1664525) + 1013904223) >>> 0) / 4294967296;
+// (the falling-piece cue's dust, `_fallCue`: a stream of its own, so it moves no other cosmetic choice)
+let dustSeed = 0x2545f491;
+const dr = () => (dustSeed = (Math.imul(dustSeed, 1664525) + 1013904223) >>> 0) / 4294967296;
 const vin = (r) => r[0] + (r[1] - r[0]) * vr();
 /** Restart this module's cosmetic streams (a test that hangs on a chance, the fire's spread, starts from a known point). */
 export function reseedBreaks(s = 0x3d9e42b1) {
@@ -2938,6 +2941,15 @@ export class Destructibles {
       const cue = fallCueOf();
       if (cue !== 'red') this._fallCue(b, dt, u, off, cue);
       b.mark -= dt;
+      if (cue !== 'red' && b.mark <= 0 && fx) {
+        // (the red strip's draws from this module's stream, kept: every other cosmetic choice after a fall stays as
+        // it was with the strip (which trees fall, how a stump is slanted: world.mjs slice); the dust has its own)
+        b.mark = 0.08;
+        for (let s = 0.9 + off; s < off + b.h + 0.3; s += 0.45) {
+          rnd();
+          rnd();
+        }
+      }
       if (cue === 'red' && b.mark <= 0 && fx) {
         b.mark = 0.08;
         const hot = b.flashed ? 1 : 0.5, w = BREAK.topple.pad + b.r * 0.6;
@@ -2995,14 +3007,14 @@ export class Destructibles {
       b.puffed = true;
       const p = this._p;
       for (let i = 0; i < C.puff; i++) {
-        const a = rnd() * 6.283, sp = 0.6 + rnd() * 1.6;
+        const a = dr() * 6.283, sp = 0.6 + dr() * 1.6;
         p.x = b.x + Math.cos(a) * b.r;
-        p.y = 0.2 + rnd() * 0.6;
+        p.y = 0.2 + dr() * 0.6;
         p.z = b.z + Math.sin(a) * b.r;
         p.vx = Math.cos(a) * sp + dx * 1.2;
-        p.vy = 0.4 + rnd() * 0.8;
+        p.vy = 0.4 + dr() * 0.8;
         p.vz = Math.sin(a) * sp + dz * 1.2;
-        p.life = 0.8 + rnd() * 0.7;
+        p.life = 0.8 + dr() * 0.7;
         p.alpha = 0.6;
         p.alphaEnd = 0;
         p.gravity = -1.5;
@@ -3010,7 +3022,7 @@ export class Destructibles {
         p.spin = 0;
         p.flicker = 0;
         p.glyph = '.,:';
-        p.size = p.sizeEnd = 0.3 + rnd() * 0.2;
+        p.size = p.sizeEnd = 0.3 + dr() * 0.2;
         p.rot = 0;
         this._c0[0] = 0.55; this._c0[1] = 0.52; this._c0[2] = 0.46;
         this._c1[0] = 0.25; this._c1[1] = 0.24; this._c1[2] = 0.22;
@@ -3030,23 +3042,23 @@ export class Destructibles {
       while (b.dustAcc >= 1) {
         b.dustAcc -= 1;
         // a grain off the piece at a height along it, falling onto the strip under where that height will land
-        const s = off + b.h * (0.25 + 0.75 * rnd()), w = (rnd() - 0.5) * 2 * pad * 0.8;
+        const s = off + b.h * (0.25 + 0.75 * dr()), w = (dr() - 0.5) * 2 * pad * 0.8;
         const lx = b.x + dx * s - dz * w, lz = b.z + dz * s + dx * w;
         p.x = lx;
-        p.y = 1.2 + rnd() * Math.max(1, b.h * (1 - u) * 0.8);
+        p.y = 1.2 + dr() * Math.max(1, b.h * (1 - u) * 0.8);
         p.z = lz;
         p.vx = dx * 0.4;
-        p.vy = -1 - rnd() * 1.5;
+        p.vy = -1 - dr() * 1.5;
         p.vz = dz * 0.4;
-        p.life = 0.6 + rnd() * 0.5;
+        p.life = 0.6 + dr() * 0.5;
         p.alpha = 0.7;
         p.alphaEnd = 0;
         p.gravity = -9;
         p.drag = 0.4;
-        p.spin = (rnd() - 0.5) * 4;
+        p.spin = (dr() - 0.5) * 4;
         p.flicker = 0;
-        p.glyph = rnd() < 0.35 ? ':' : rnd() < 0.5 ? ',' : '.';
-        p.size = p.sizeEnd = C.grain[0] + rnd() * (C.grain[1] - C.grain[0]);
+        p.glyph = dr() < 0.35 ? ':' : dr() < 0.5 ? ',' : '.';
+        p.size = p.sizeEnd = C.grain[0] + dr() * (C.grain[1] - C.grain[0]);
         p.rot = 0;
         p.color = this._c0;
         p.colorEnd = this._c1;

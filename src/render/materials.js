@@ -1462,7 +1462,10 @@ export function createPropArtMaterial(U, o = {}) {
       varying float vAO;
       varying float vEdge;
       void main() {
-        if (cutAway(vW, gl_FragCoord.xy)) discard; // (a set's cutaway: shaderLib.js uCut)
+        #ifdef FADE_NEAR_PLAYER
+        if (cutAway(vW, gl_FragCoord.xy)) discard; // (a set's cutaway, shaderLib.js uCut: only where a discard is already
+        // compiled, the near-player fade; prop art without it keeps no discard, dpfloor)
+        #endif
 #ifdef FADE_NEAR_PLAYER
         if (uFadeOn > 0.5) {
           vec2 sp = gl_FragCoord.xy / uResolution;
@@ -1570,7 +1573,10 @@ function dragonPropFrag() {
       varying vec3 vO;
       varying mat3 vR;
       void main() {
-        if (cutAway(vW, gl_FragCoord.xy)) discard; // (a set's cutaway: shaderLib.js uCut)
+        #ifdef FADE_NEAR_PLAYER
+        if (cutAway(vW, gl_FragCoord.xy)) discard; // (a set's cutaway, shaderLib.js uCut: only where a discard is already
+        // compiled, the near-player fade; prop art without it keeps no discard, dpfloor)
+        #endif
 #ifdef FADE_NEAR_PLAYER
         if (uFadeOn > 0.5) {
           vec2 sp = gl_FragCoord.xy / uResolution;
