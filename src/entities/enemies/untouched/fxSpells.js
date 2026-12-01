@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { K_FIRE, K_SMOKE, K_VOID, K_STEEL, GROUND_Y, GROUND_GAIN } from '../duelist/fx.js';
 import { lookOf } from '../duelist/lookSwitch.js';
+import { spellTone } from './spellTone.js';
 
 // Bai Wuji's spells' effects (the FX AGENT's file): the Draw's knot, Cast's point and burst, the Null's
 // merge and its line. WjFx (fx.js) imports this module as a namespace and calls its functions through
@@ -37,14 +38,31 @@ import { lookOf } from '../duelist/lookSwitch.js';
 const TAU = Math.PI * 2;
 const KNOT = Object.freeze({ y: 1.15, reach: 9, air: 46, letters: 60, grit: 55, bricks: 7 });
 const NUL = Object.freeze({ w: 5, y: 1.0, yBore: 1.3, step: 110, strip: 240, over: 0.95, apart: 0.75 });
-const AZ = [0.9, 1.7, 3.4], AZ_END = [0.1, 0.3, 1.0];
-const RED = [3.2, 0.28, 0.24], RED_END = [0.6, 0.02, 0.03];
+const AZ0 = [0.9, 1.7, 3.4], AZ_END0 = [0.1, 0.3, 1.0];
+const RED0 = [3.2, 0.28, 0.24], RED_END0 = [0.6, 0.02, 0.03];
 const WHITE = [3.4, 3.4, 3.6];
-const VIO = [1.4, 0.5, 2.4], VIO_END = [0.2, 0.05, 0.45];
+const VIO0 = [1.4, 0.5, 2.4], VIO_END0 = [0.2, 0.05, 0.45];
 const DUSTC = [0.3, 0.28, 0.26], DUST_END = [0.12, 0.11, 0.1];
 const GRIT = [0.62, 0.66, 0.78], GRIT_END = [0.3, 0.36, 0.55]; // (the floor is dark: pale grit, or it is not seen)
 const STONE = [0.44, 0.43, 0.42];
-const L_AZURE = [0.45, 0.68, 1.0], L_CRIMSON = [1.0, 0.14, 0.12], L_VIOLET = [0.74, 0.4, 1.0], L_WHITE = [0.9, 0.9, 1.0];
+const L_AZURE0 = [0.45, 0.68, 1.0], L_CRIMSON0 = [1.0, 0.14, 0.12], L_VIOLET0 = [0.74, 0.4, 1.0], L_WHITE = [0.9, 0.9, 1.0];
+// the colours of the three spells' bodies: as shipped, or one family of his own (?wjSpells, spellTone.js);
+// set by tone() at the top of every drawing entry. KF / KS: the kind the push's body prints in (the fire
+// kind as shipped; with a family, the void slot, so the fire slot and the red cues stay the engine's).
+// The floor's red telegraphs (castMark, the Null line's inner stroke) and fallMark keep K_FIRE and red.
+let AZ = AZ0, AZ_END = AZ_END0, RED = RED0, RED_END = RED_END0, VIO = VIO0, VIO_END = VIO_END0;
+let L_AZURE = L_AZURE0, L_CRIMSON = L_CRIMSON0, L_VIOLET = L_VIOLET0, KF = K_FIRE, KS = 'fire';
+function tone() {
+  const T = spellTone();
+  [AZ, AZ_END] = T ? T.g.pull : [AZ0, AZ_END0];
+  [RED, RED_END] = T ? T.g.push : [RED0, RED_END0];
+  [VIO, VIO_END] = T ? T.g.beam : [VIO0, VIO_END0];
+  L_AZURE = T ? T.l.pull : L_AZURE0;
+  L_CRIMSON = T ? T.l.push : L_CRIMSON0;
+  L_VIOLET = T ? T.l.beam : L_VIOLET0;
+  KF = T ? K_VOID : K_FIRE;
+  KS = T ? 'void' : 'fire';
+}
 const fin = (v, d = 0) => (Number.isFinite(v) ? v : d);
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const hash = (n) => {
@@ -139,6 +157,7 @@ function armPt(x, z, r0, R, a0, tw, u, out) {
 const _ap = { x: 0, z: 0, r: 0 }, _aq = { x: 0, z: 0, r: 0 };
 
 export function drawKnot(F, knot, dt) {
+  tone();
   if (!knot || knot.on === false || !F.fire) return;
   const x = Number(knot.x), z = Number(knot.z);
   if (!Number.isFinite(x + z)) return;
@@ -263,6 +282,7 @@ export function drawKnot(F, knot, dt) {
 }
 
 export function drawCollapse(F, knot) {
+  tone();
   if (!knot || !F.fire) return;
   const x = Number(knot.x), z = Number(knot.z);
   if (!Number.isFinite(x + z)) return;
@@ -323,27 +343,28 @@ function collapseBurst(F, c) {
 
 // ======================================================================= CRIMSON CAST
 export function castPoint(F, p, dt) {
+  tone();
   if (!p || !F.fire) return;
   const x = Number(p.x), y = Number.isFinite(Number(p.y)) ? Number(p.y) : 1.2, z = Number(p.z);
   if (!Number.isFinite(x + y + z)) return;
   const S = F._spellState;
   if (!S) return;
   void dt;
-  F._crimson(0.6);
+  F._crimson(0.6, true);
   const k = clamp01(fin(p.k, 1)), s = 0.6 + 0.4 * k, t = F._now(), lf = F._frame(), Q = S.point;
   if (lf > 0) {
     const P = F._toCamera(x, y, z), A = F._axes();
-    F._blob(P.x, P.y, P.z, 0, 0, 0, lf, 0.22 * s, 0.22 * s, 1.2, 1.2, K_FIRE);
+    F._blob(P.x, P.y, P.z, 0, 0, 0, lf, 0.22 * s, 0.22 * s, 1.2, 1.2, KF);
     F._blob(P.x, P.y, P.z, 0, 0, 0, lf, 0.1, 0.1, 1.45, 1.45, K_STEEL);
     // a tight halo of red round it
     for (let i = 0; i < 9; i++) {
       const a = (i / 9) * TAU + t * 1.5, ca = Math.cos(a) * 0.25 * s, sa = Math.sin(a) * 0.25 * s;
-      F._blob(P.x + A.rx * ca + A.ux * sa, P.y + A.ry * ca + A.uy * sa, P.z + A.rz * ca + A.uz * sa, 0, 0, 0, lf, 0.18, 0.18, 0.4, 0.4, K_FIRE);
+      F._blob(P.x + A.rx * ca + A.ux * sa, P.y + A.ry * ca + A.uy * sa, P.z + A.rz * ca + A.uz * sa, 0, 0, 0, lf, 0.18, 0.18, 0.4, 0.4, KF);
     }
     // four short red spikes turning (it is hard, not a flame)
     for (let i = 0; i < 4; i++) {
       const a = t * 6 + (i / 4) * TAU, ca = Math.cos(a), sa = Math.sin(a), r0 = 0.2 * s, r1 = r0 + 0.34 * s;
-      F._ink(P.x + (A.rx * ca + A.ux * sa) * r0, P.y + (A.ry * ca + A.uy * sa) * r0, P.z + (A.rz * ca + A.uz * sa) * r0, P.x + (A.rx * ca + A.ux * sa) * r1, P.y + (A.ry * ca + A.uy * sa) * r1, P.z + (A.rz * ca + A.uz * sa) * r1, 0, 0.36, 0, 0.2, 0, K_FIRE);
+      F._ink(P.x + (A.rx * ca + A.ux * sa) * r0, P.y + (A.ry * ca + A.uy * sa) * r0, P.z + (A.rz * ca + A.uz * sa) * r0, P.x + (A.rx * ca + A.ux * sa) * r1, P.y + (A.ry * ca + A.uy * sa) * r1, P.z + (A.rz * ca + A.uz * sa) * r1, 0, 0.36, 0, 0.2, 0, KF);
     }
     // a short trail when it moves (flicked to its place)
     if (t - Q.seen < 0.1) {
@@ -352,7 +373,7 @@ export function castPoint(F, p, dt) {
         const n = Math.min(8, Math.ceil(mv / 0.12));
         for (let i = 0; i < n; i++) {
           const u = i / n;
-          F._blob(Q.x + (x - Q.x) * u, Q.y + (y - Q.y) * u, Q.z + (z - Q.z) * u, 0, 0.2, 0, 0.1 + 0.06 * u, 0.24, 0.1, 0.36, 0, K_FIRE);
+          F._blob(Q.x + (x - Q.x) * u, Q.y + (y - Q.y) * u, Q.z + (z - Q.z) * u, 0, 0.2, 0, 0.1 + 0.06 * u, 0.24, 0.1, 0.36, 0, KF);
         }
       }
     }
@@ -365,14 +386,15 @@ export function castPoint(F, p, dt) {
 }
 
 export function castBurst(F, x, z, r = 4.5, power = 1) {
+  tone();
   if (!Number.isFinite(x + z) || !F.fire) return;
   const S = F._spellState;
   if (!S) return;
   r = Math.max(1, Math.min(14, fin(r, 4.5)));
   const pw = Math.max(0.3, Math.min(3, fin(power, 1)));
-  F._crimson(1.0);
+  F._crimson(1.0, true);
   // the push: the shared front, in crimson (fire kind), dust behind it, the floor charred
-  F.shock?.(x, z, r, F._opt(Math.min(2, 0.7 + 0.45 * pw), 1, 'fire', 0, true));
+  F.shock?.(x, z, r, F._opt(Math.min(2, 0.7 + 0.45 * pw), 1, KS, 0, true));
   // the ring of steel strokes racing out along the floor (drawn by update)
   const b = S.bursts.find((q) => !q.alive) ?? S.bursts[0];
   b.alive = true;
@@ -386,7 +408,7 @@ export function castBurst(F, x, z, r = 4.5, power = 1) {
   F._blob(x, 1.1, z, 0, 0, 0, 0.07, 0.34, 0.2, 1.5, 0, K_STEEL);
   for (let i = 0; i < 8; i++) {
     const a = F.lr() * TAU, sp = F.lrand(2, 5);
-    F._blob(x + F.lrand(-0.2, 0.2), F.lrand(0.8, 1.3), z + F.lrand(-0.2, 0.2), Math.cos(a) * sp, F.lrand(0.5, 2), Math.sin(a) * sp, F.lrand(0.16, 0.26), 0.45, 1.1, 0.5, 0, K_FIRE, 3, 1);
+    F._blob(x + F.lrand(-0.2, 0.2), F.lrand(0.8, 1.3), z + F.lrand(-0.2, 0.2), Math.cos(a) * sp, F.lrand(0.5, 2), Math.sin(a) * sp, F.lrand(0.16, 0.26), 0.45, 1.1, 0.5, 0, KF, 3, 1);
   }
   // everything thrown outward
   for (let i = 0; i < Math.round(26 * Math.min(2, pw)); i++) {
@@ -431,12 +453,12 @@ function chargeKnot(F, x, y, z, lf, k, t, s) {
 /** The red point of the charge: a hard body ~0.5 m across (crimson, a white core, four short spikes turning). */
 function chargePoint(F, x, y, z, lf, k, t, s) {
   const R = 0.22 * s, A = F._axes();
-  F._disc(x, y, z, R, 16, 0.2, 0.62 + 0.2 * k, K_FIRE);
+  F._disc(x, y, z, R, 16, 0.2, 0.62 + 0.2 * k, KF);
   const P = F._toCamera(x, y, z);
   F._blob(P.x, P.y, P.z, 0, 0, 0, lf, 0.1, 0.1, 0.95, 0.95, K_STEEL);
   for (let i = 0; i < 4; i++) {
     const a = -t * 7 + (i / 4) * TAU, ca = Math.cos(a), sa = Math.sin(a), r0 = R * 1.1, r1 = R * 2.1;
-    F._ink(P.x + (A.rx * ca + A.ux * sa) * r0, P.y + (A.ry * ca + A.uy * sa) * r0, P.z + (A.rz * ca + A.uz * sa) * r0, P.x + (A.rx * ca + A.ux * sa) * r1, P.y + (A.ry * ca + A.uy * sa) * r1, P.z + (A.rz * ca + A.uz * sa) * r1, 0, 0.5, 0, 0.25, 0, K_FIRE);
+    F._ink(P.x + (A.rx * ca + A.ux * sa) * r0, P.y + (A.ry * ca + A.uy * sa) * r0, P.z + (A.rz * ca + A.uz * sa) * r0, P.x + (A.rx * ca + A.ux * sa) * r1, P.y + (A.ry * ca + A.uy * sa) * r1, P.z + (A.rz * ca + A.uz * sa) * r1, 0, 0.5, 0, 0.25, 0, KF);
   }
 }
 /** A jagged arc of strokes a to b this frame (its middle joints off the line). */
@@ -464,6 +486,7 @@ function overHead(F, d, out) {
 const isPt = (P) => !!P && Number.isFinite(Number(P.x) + Number(P.y) + Number(P.z));
 
 export function nullCharge(F, d, k, blue, red) {
+  tone();
   if (!F.fire) return;
   const S = F._spellState;
   if (!S) return;
@@ -532,7 +555,7 @@ export function nullCharge(F, d, k, blue, red) {
     F._keep('wjNullB', mx, my, mz, L_VIOLET, 2.2, 6, 0.15);
     return;
   }
-  F._crimson(0.6);
+  F._crimson(0.6, true);
   F._azure();
   const s = 0.85 + 0.35 * k;
   if (lf > 0) {
@@ -546,7 +569,7 @@ export function nullCharge(F, d, k, blue, red) {
     // the road under him: blue on one side, red on the other, turning with them
     const ux = Math.cos(th), uz = Math.sin(th);
     F._ring(px + ux * 0.9, GROUND_Y, pz + uz * 0.9, 0.8, 10, 0.5, (0.1 + 0.14 * k) * GROUND_GAIN, K_VOID, 2, now * 4);
-    F._ring(px - ux * 0.9, GROUND_Y, pz - uz * 0.9, 0.8, 10, 0.5, (0.1 + 0.14 * k) * GROUND_GAIN, K_FIRE, 2, -now * 4);
+    F._ring(px - ux * 0.9, GROUND_Y, pz - uz * 0.9, 0.8, 10, 0.5, (0.1 + 0.14 * k) * GROUND_GAIN, KF, 2, -now * 4);
   }
   // the air gathered into the two bodies
   N.acc += fdt * (24 + 60 * k);
@@ -585,6 +608,7 @@ export function nullCharge(F, d, k, blue, red) {
 /** (round 2) The line of the Null shown ON THE ROAD while it charges: its two edges w m apart as thin
  *  violet strokes, red-violet and blinking as k nears 1; ticks across the band running toward its end. */
 export function nullLine(F, seg, k) {
+  tone();
   const S = F._spellState, G = segOf(seg, S?.seg2);
   if (!G || !S || !F.fire) return;
   k = clamp01(fin(k, 0));
@@ -633,6 +657,7 @@ function segOf(seg, out) {
 }
 
 export function nullBeam(F, seg, k) {
+  tone();
   const S = F._spellState, G = segOf(seg, S?.seg);
   if (!G || !S || !F.fire) return;
   F._violet(0.4);
@@ -727,6 +752,7 @@ export function nullBeam(F, seg, k) {
 }
 
 export function nullEnd(F, seg) {
+  tone();
   const S = F._spellState, G = segOf(seg, S?.seg);
   if (!G || !S || !F.fire) return;
   const { ax, az, bx, bz, L, w } = G, ux = (bx - ax) / L, uz = (bz - az) / L, cx = -uz, cz = ux;
@@ -818,6 +844,7 @@ export function castMark(F, x, z, r, k) {
  *  [, w]} (w default 3): its edges on the road in blue, chevrons running along it toward b, brighter as k
  *  nears 1. */
 export function drawPath(F, seg, k) {
+  tone();
   const S = F._spellState, G = segOf(seg, S?.seg3);
   if (!G || !S || !F.fire || !(F._frame() > 0)) return;
   k = clamp01(fin(k, 0));
@@ -841,6 +868,7 @@ export function drawPath(F, seg, k) {
  *  centre (x, y, z), its radius r. A small knot under it, a ring of blue turning under the piece, threads
  *  of letters rising from the floor to it, a blue pool on the floor below. */
 export function liftGlow(F, x, y, z, r, k) {
+  tone();
   if (!F.fire || !Number.isFinite(x + y + z)) return;
   const lf = F._frame();
   if (!(lf > 0)) return;
@@ -894,6 +922,7 @@ export function fallMark(F, x, z, r, k) {
 
 /** Every frame (WjFx.update): what lives on after a call. */
 export function update(F, S, fdt) {
+  tone();
   if (!S) return;
   for (const c of S.collapses) {
     if (!c.alive) continue;
