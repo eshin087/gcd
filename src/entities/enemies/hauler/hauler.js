@@ -5,7 +5,7 @@ import { box, cylinder, finish, wheelParts, createHaulerMaterials } from './part
 import { makePoses, CLIPS, sampleKeys, ROTOR_HUB } from './fold.js';
 
 // The Hauler (a PROTOTYPE, ADR-hauler-proto): a robot about 4 m tall that folds into a cab-over truck,
-// a jet, a tank and a helicopter, and back. Only the body and the folds: no fight, no colliders, no hurt spheres, not a boss
+// a jet, a tank, a helicopter and a drill, and back. Only the body and the folds: no fight, no colliders, no hurt spheres, not a boss
 // yet. Shown by the dev showcase (`?hauler`, dev/haulerShow.js) beside the hero, at true scale.
 //
 // Every part is a rigid plate on a joint (parts.js); a fold moves joints only (fold.js): no part ever
@@ -15,13 +15,15 @@ import { makePoses, CLIPS, sampleKeys, ROTOR_HUB } from './fold.js';
 // Surface:
 //   new Hauler(game, { jet: 'a' | 'b', paint: 'amber' | 'crimson' | 'steel', scale })   built once, hidden
 //   show(x, z, yaw) / hide()
-//   mode           'robot' | 'truck' | 'jet' | 'tank' | 'heli' | a fold under way: 'toTruck' | 'truckToRobot' |
-//                  'toJet' | 'jetToRobot' | 'toTank' | 'tankToRobot' | 'toHeli' | 'heliToRobot'
+//   mode           'robot' | 'truck' | 'jet' | 'tank' | 'heli' | 'drill' | a fold under way: 'toTruck' |
+//                  'truckToRobot' | 'toJet' | 'jetToRobot' | 'toTank' | 'tankToRobot' | 'toHeli' | 'heliToRobot' |
+//                  'toDrill' | 'drillToRobot'
 //   play(name)     start that fold (only from its starting form; false otherwise)
 //   update(dt)     the pose this frame (call after moving the fields below)
 //   x, z, yaw      where it is and its heading (rad, 0 = +Z)
 //   speed          ground / air speed (m/s): the wheels roll by it, the body leans with its changes
-//   alt            the height in the air (m): set it in the jet / helicopter; a fold into one raises it, out lowers it
+//   alt            the height in the air (m): set it in the jet / helicopter; a fold into one raises it, out lowers it;
+//                  the drill alone may go below the floor (alt < 0: it tunnels)
 //   pitch, bank    the jet's / helicopter's attitude (rad: nose up, right side down)
 //   turret         the tank's turret angle on its hull (rad, + = toward its left)
 //   fire(i)        the tank fires barrel i (0 left, 1 right): the barrel recoils, the hull rocks
@@ -29,14 +31,15 @@ import { makePoses, CLIPS, sampleKeys, ROTOR_HUB } from './fold.js';
 //                  'leap' 'spin' 'touch' (helicopter)
 //   P              world points after update(): foot[2], wheel[6], head, chest, stack[2] (the stacks' tops, the
 //                  tank's muzzles), aim[2] (unit: the way each stack points), burner[2], pod[2] / podAim[2] (the
-//                  forearms' ends and their way: the helicopter's rocket pods)
+//                  forearms' ends and their way: the helicopter's rocket pods), drill (the drill's tip)
 
 // model units -> metres: the robot ~4 m (8.6 at first: "way too big"; 6 m at 0.7: "make him more smaller";
 // 4.6 m at 0.5: "little bit smaller")
 export const HAULER_SCALE = 0.43;
 const fin = (v, d = 0) => (Number.isFinite(v) ? v : d);
 const WHEEL_R = { front: 0.7, rear: 0.66 };
-const FORMS = ['robot', 'truck', 'jet', 'tank', 'heli'];
+const FORMS = ['robot', 'truck', 'jet', 'tank', 'heli', 'drill'];
+const DRILL_W = 26; // the drill's spin (rad/s)
 const TAU = Math.PI * 2;
 const ROTOR_W = 16; // the main rotor's speed (rad/s: ~2.5 turns a second, the two blades read as a spin at 30 fps)
 const TRACK_HALF = 1.9; // the tank's half track width (model units): the wheels on the outside of a turn run faster
@@ -74,6 +77,8 @@ export class Hauler {
     this._rotorA = 0;
     this._rotorW = 0;
     this._rotorStop = null;
+    this._drillA = 0;
+    this._drillW = 0;
     this._lamps = 0;
     this._burn = 0;
     this._beats = new Set();
@@ -82,6 +87,7 @@ export class Hauler {
       stack: [new THREE.Vector3(), new THREE.Vector3()], aim: [new THREE.Vector3(), new THREE.Vector3()],
       burner: [new THREE.Vector3(), new THREE.Vector3()],
       pod: [new THREE.Vector3(), new THREE.Vector3()], podAim: [new THREE.Vector3(), new THREE.Vector3()],
+      drill: new THREE.Vector3(),
     };
     // three names every object with a random uuid and the materials draw seeds from it: build on a quiet
     // Math.random so the seeded fights never shift with the hauler in the build
@@ -190,6 +196,18 @@ export class Hauler {
     add(nose, box(0.62, 0.8, 0.3, { side: true, top: 0.3, bevel: 0.03 }), 'dark', [0, 2.55, -0.42]);
     add(nose, box(0.78, 1.2, 0.3, { side: true, top: 0.45, bevel: 0.03 }), 'glass', [0, 0.85, -0.6]);
     add(nose, box(1.0, 0.12, 0.08, { bevel: 0.02 }), 'dark', [0, 0.15, -0.58]);
+
+    // ---- the drill bit (kept small inside the abdomen and chest; it slides out of the neck and grows to size in
+    // the drill): a steel cone, three spiral flutes round it, a collar at its root
+    const drill = joint('drill', waist);
+    add(drill, cylinder(0.85, 0.06, 3.0, 12), 'chrome', [0, 1.5, 0]);
+    add(drill, cylinder(0.95, 0.95, 0.26, 12), 'dark', [0, 0.12, 0]);
+    for (let f = 0; f < 3; f++) {
+      for (let i = 0; i < 10; i++) {
+        const t = (i + 0.5) / 10, a = t * Math.PI * 4 + (f * Math.PI * 2) / 3, r = 0.85 * (1 - t) + 0.06 * t + 0.05;
+        add(drill, box(0.14, 0.12, 0.42 * (1 - t * 0.6), { bevel: 0.03 }), 'dark', [Math.cos(a) * r, 0.2 + t * 2.6, Math.sin(a) * r], [0.5, -a, 0]);
+      }
+    }
 
     // ---- the head (sinks into the chest in the truck and the jet)
     const neck = joint('neck', waist);
@@ -317,7 +335,7 @@ export class Hauler {
   }
 
   unfold() {
-    const back = { jet: 'jetToRobot', tank: 'tankToRobot', heli: 'heliToRobot' };
+    const back = { jet: 'jetToRobot', tank: 'tankToRobot', heli: 'heliToRobot', drill: 'drillToRobot' };
     return this.play(back[this.mode] ?? 'truckToRobot');
   }
 
@@ -357,7 +375,7 @@ export class Hauler {
     const win = (w) => !!w && this.clipT >= w[0] && this.clipT < w[1];
     const clip = this.clip;
     // the wheels roll with the ground speed while they are on it
-    const wheelsOn = this.mode === 'truck' || this.mode === 'tank' || (clip && win(clip.wheels));
+    const wheelsOn = this.mode === 'truck' || this.mode === 'tank' || this.mode === 'drill' || (clip && win(clip.wheels));
     // (the turn rate from the heading: the tank turns in place on its tracks, one side forward, one back)
     let yawRate = 0;
     if (this._prevYaw !== null && dt > 0) yawRate = (fin(this.yaw) - this._prevYaw) / dt;
@@ -367,6 +385,10 @@ export class Hauler {
       for (let s = 0; s < 2; s++) this._wheelA[s] += ((this.speed - yawRate * (s ? -half : half) * this.scale) * dt) / (WHEEL_R.rear * this.scale);
     }
     for (let s = 0; s < 2; s++) this._recoil[s] = Math.max(0, this._recoil[s] - dt * 2.2);
+    // the drill spins in its form, spins up at the end of the fold into it and runs down in the fold out
+    const bore = this.mode === 'drill' || (clip?.spin !== undefined && this.clipT >= clip.spin) || (this.mode === 'drillToRobot' && this.clipT < 0.35);
+    this._drillW += ((bore ? DRILL_W : 0) - this._drillW) * Math.min(1, dt * (bore ? 2.5 : 5));
+    this._drillA = (this._drillA + this._drillW * dt) % TAU;
     // the main rotor: it spins up in the fold into the helicopter, runs in it, and stops square out of it
     const RS = this._rotorStop;
     if (RS && clip) {
@@ -383,7 +405,7 @@ export class Hauler {
     // the body leans with the speed's changes (a damped spring: the nose dips braking) on the ground
     const acc = dt > 0 ? (this.speed - this._prevSpeed) / dt : 0;
     this._prevSpeed = this.speed;
-    const ground = this.target === 'truck' || this.target === 'tank' ? 1 : 0;
+    const ground = this.target === 'truck' || this.target === 'tank' || this.target === 'drill' ? 1 : 0;
     const want = ground * Math.max(-0.08, Math.min(0.08, acc * -0.012));
     this._leanV += ((want - this._lean) * 90 - this._leanV * 12) * dt;
     this._lean += this._leanV * dt;
@@ -403,11 +425,11 @@ export class Hauler {
     // camera, which looks north, and is drawn a little taller; the vehicles are as they are)
     const rk = this.formK('robot');
     const R = this.root;
-    R.position.set(this.x, Math.max(0, fin(this.alt)), this.z);
+    R.position.set(this.x, Math.max(this.target === 'drill' ? -12 : 0, fin(this.alt)), this.z);
     R.rotation.set(-0.2 * rk, 0, 0);
     R.scale.set(1, 1 + 0.08 * rk, 1);
     // body: the heading, and the jet's attitude (none on the ground)
-    const air = this.formK('jet') + this.formK('heli');
+    const air = this.formK('jet') + this.formK('heli') + this.formK('drill');
     this.body.rotation.set(-fin(this.pitch) * air, fin(this.yaw), fin(this.bank) * air);
     R.updateMatrixWorld(true);
     this._points();
@@ -479,7 +501,7 @@ export class Hauler {
       J.neck.rotation.y += 0.22 * Math.sin(tt * 0.37) * Math.sin(tt * 0.23 + 1);
       J.shL.rotation.z += 0.03 * Math.sin(tt * 1.3 + 0.3);
       J.shR.rotation.z -= 0.03 * Math.sin(tt * 1.3 + 0.3);
-    } else if (this.mode === 'truck' || this.mode === 'tank') {
+    } else if (this.mode === 'truck' || this.mode === 'tank' || this.mode === 'drill') {
       J.hips.position.y += 0.012 * Math.sin(tt * 47) * (0.4 + 0.6 * Math.min(1, Math.abs(this.speed) / 6));
       J.waist.position.y += 0.008 * Math.sin(tt * 31 + 1);
     } else if (this.mode === 'heli') {
@@ -507,6 +529,7 @@ export class Hauler {
         J[n].quaternion.premultiply(_q);
       }
     }
+    J.drill.rotation.y += this._drillA;
     // the helicopter's main rotor: the blades turned round the hub over the spine (in the waist's frame)
     const ra = this._rotorA;
     if (ra) {
@@ -539,6 +562,7 @@ export class Hauler {
       P.podAim[s].subVectors(P.pod[s], _v).normalize();
     }
     this.head.localToWorld(P.head.set(0, 0, 0));
+    J.drill.localToWorld(P.drill.set(0, 3.0, 0));
     J.waist.localToWorld(P.chest.set(0, 1.9, 0.9));
     for (let i = 0; i < this.wheels.length; i++) {
       if (!P.wheel[i]) P.wheel[i] = new THREE.Vector3();

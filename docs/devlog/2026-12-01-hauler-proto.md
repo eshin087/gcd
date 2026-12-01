@@ -72,3 +72,14 @@ square. The show adds a helicopter leg (take off, fly out, a six-rocket salvo do
 `world.impact` at each, a pedal turn, fly home, land) and downwash dust while it is low; keys H / R in hold mode.
 Filmed: the leg at the game camera and close, the turnaround, v3's size against v4's. **Open:** at the game camera the
 spinning rotor reads as a flickering cross (no blur); the close film's camera does not follow the height.
+
+**Then the beast, turned down, and v6.** The owner asked for a fifth form; a beast on all fours (a robot hound with a
+trot, a roar and a pounce) was built and filmed, and the owner: "i dont like this beast form. do another form". It was
+reverted whole. **The drill** (`TO_DRILL` 2.3 s, `DRILL_TO_ROBOT` 2.2 s) took its place: the truck's start, then the
+body pitches forward and lies down on the leg-tracks, the arms back along its flanks, the stacks swung back as exhausts,
+and a new part, the drill bit (a steel cone, three spiral flutes, a collar, on its own joint), kept small inside the
+abdomen and chest in every other form, slides out of the neck and grows to size. It spins (`spin` in the fold; down in
+the fold out). The drill alone may go below the floor (`alt < 0`). The show adds a drill leg: drive off, dive nose-first
+(a floor mark, dust, chunks), tunnel toward the hero (a 'dash' mark every 0.7 m, dirt spat up over it, a rumble), burst
+up beside him (`world.impact`, a crater, chunks), arc and slam down, drive home, stand; key D in hold mode. **Open:**
+underground it has no sound yet; the tunnel's steering is a simple chase (it can swing wide before it surfaces).

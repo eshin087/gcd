@@ -2,16 +2,19 @@ import { Hauler } from '../entities/enemies/hauler/hauler.js';
 import { CONFIG } from '../core/config.js';
 
 // The Hauler showcase (a PROTOTYPE, ADR-hauler-proto; `?hauler` on any level, e.g. `?level=ash&hauler`):
-// the robot that folds into a truck, a jet, a tank and a helicopter, at true scale in front of the hero. The level's boss
+// the robot that folds into a truck, a jet, a tank, a helicopter and a drill, at true scale in front of the hero. The level's boss
 // is put to sleep out of sight and never wakes. It loops on its own:
 //   stand -> TRUCK: fold, a loop round the courtyard, come back at the hero, brake and unfold while sliding
 //   -> stand -> JET: leap into the jet over the hero, a racetrack over the courtyard, dive and land where it
 //   started -> stand -> TANK: fold, roll forward, turn on the spot, swing the turret onto a mark and fire
 //   both barrels (the shells blow the floor up), turret home, turn back, reverse home and unfold -> stand
 //   -> HELICOPTER: jump into it, fly out to its left, strafe forward with a salvo of rockets down a line on
-//   the floor, a pedal turn, fly home, turn round, settle and land -> stand ...
+//   the floor, a pedal turn, fly home, turn round, settle and land -> stand -> DRILL: fold onto its tracks, drive
+//   off, dive nose-first into the floor, tunnel toward the hero (the floor cracks and spits dust along its way),
+//   burst up out of the ground beside him, land, drive home and stand -> stand ...
 // `?hauler=hold`: it only moves on keys, in place: T the truck (fold / unfold), J the jet (up / down),
-// K the tank (fold / unfold), F fire (in the tank), H the helicopter (up / down), R a rocket (in it).
+// K the tank (fold / unfold), F fire (in the tank), H the helicopter (up / down), R a rocket (in it),
+// D the drill (fold / unfold).
 // `?haulerJet=a|b` the wings (swept / long and straight); `?haulerPaint=amber|crimson|steel` its paint;
 // `?haulerSize=` its scale (0.43 by default: a ~4 m robot; 0.5 was v3's 4.6 m, 0.7 v2's ~6 m).
 // The console reaches it as `__game.hauler` (`.h` the Hauler).
@@ -68,6 +71,7 @@ export class HaulerShow {
       if (e.code === 'KeyF') this._fire((this._side = (this._side ?? 1) ^ 1), null);
       if (e.code === 'KeyH') h.mode === 'robot' ? h.play('toHeli') : h.play('heliToRobot');
       if (e.code === 'KeyR') this._rocket((this._side = (this._side ?? 1) ^ 1), null);
+      if (e.code === 'KeyD') h.mode === 'robot' ? h.play('toDrill') : h.play('drillToRobot');
     };
     if (this.hold) window.addEventListener('keydown', this._onKey);
     this._placeHero();
@@ -118,7 +122,8 @@ export class HaulerShow {
           if (this.next === 'truck') this._go('fold'), h.play('toTruck');
           else if (this.next === 'jet') this._go('leap'), h.play('toJet');
           else if (this.next === 'tank') this._go('tfold'), h.play('toTank');
-          else this._go('hfold'), h.play('toHeli'), (this._vx = this._vz = 0);
+          else if (this.next === 'heli') this._go('hfold'), h.play('toHeli'), (this._vx = this._vz = 0);
+          else this._go('dfold'), h.play('toDrill');
         }
         break;
       // ---- the truck
@@ -265,8 +270,134 @@ export class HaulerShow {
       case 'hland':
         h.bank *= Math.max(0, 1 - dt * 6);
         h.pitch *= Math.max(0, 1 - dt * 6);
+        if (h.mode === 'robot') this._go('stand'), (this.next = 'drill');
+        break;
+      // ---- the drill
+      case 'dfold':
+        h.speed = 0;
+        if (h.mode === 'drill') this._go('drev');
+        break;
+      case 'drev': // the bit screams up to speed
+        if (this.pt > 0.6) this._go('dgo');
+        break;
+      case 'dgo': // it rolls off toward the hero and noses down into the floor
+        h.speed = Math.min(4.5, h.speed + 6 * dt);
+        this._move(dt);
+        if (this.pt > 0.7) this._go('ddive'), (this._entered = false);
+        break;
+      case 'ddive': {
+        h.pitch += (-0.55 - h.pitch) * Math.min(1, dt * 5);
+        h.alt += Math.sin(h.pitch) * h.speed * dt;
+        this._move(dt);
+        if (!this._entered && h.alt < -0.1) {
+          this._entered = true;
+          const t = h.P.drill;
+          this.game.world?.groundBlow?.(t.x, t.z, { kind: 'blast', power: 0.8, r: 1.6 * this.k, by: 'boss' });
+          this.game.cameraRig?.addTrauma?.(0.2);
+          this._puff(t.x, t.z, 1.4, 20);
+          this._debris(t.x, t.z, 14);
+        }
+        if (this._entered) this._spit(dt, 1);
+        if (h.alt <= -3.2) this._go('dunder'), (this._trail = 0);
+        break;
+      }
+      case 'dunder': { // under the floor: it steers for a spot beside the hero; the floor cracks over it
+        const H = this.home, tx = H.x + 0.3, tz = H.z + 7.0;
+        h.pitch += (0 - h.pitch) * Math.min(1, dt * 4);
+        h.alt = Math.max(-3.4, h.alt + Math.sin(h.pitch) * h.speed * dt);
+        const dl = Math.hypot(tx - h.x, tz - h.z);
+        h.speed = Math.min(6, h.speed + 4 * dt, 1.5 + dl * 1.2);
+        const want = Math.atan2(tx - h.x, tz - h.z), err = Math.atan2(Math.sin(want - h.yaw), Math.cos(want - h.yaw));
+        h.yaw += Math.max(-2.5 * dt, Math.min(2.5 * dt, err));
+        this._move(dt);
+        this._trail += h.speed * dt;
+        if (this._trail > 0.7) {
+          this._trail = 0;
+          this.game.world?.groundBlow?.(h.x, h.z, { kind: 'dash', power: 0.6, r: 1.0 * this.k, dx: Math.sin(h.yaw), dz: Math.cos(h.yaw), len: 0.8, by: 'boss' });
+          this._debris(h.x + Math.sin(h.yaw) * 1.2, h.z + Math.cos(h.yaw) * 1.2, 4);
+        }
+        this._spit(dt, 2.2);
+        this.game.cameraRig?.addTrauma?.(dt * 0.25);
+        if (dl < 1.0) this._go('derupt'), (this._vy = 10.5), (this._out = false);
+        break;
+      }
+      case 'derupt': { // it bursts up out of the floor nose-first, arcs and slams down level
+        h.speed = Math.max(1.5, h.speed - 3 * dt);
+        this._vy -= 22 * dt;
+        h.alt += this._vy * dt;
+        h.pitch += ((this._vy > 0 ? 0.95 : -0.1) - h.pitch) * Math.min(1, dt * (this._vy > 0 ? 9 : 5));
+        this._move(dt);
+        if (!this._out && h.alt > -1.2) {
+          this._out = true;
+          const g = this.game;
+          g.world?.impact?.(h.x, h.z, 2.4 * this.k, 1.3, { mark: 'blast', by: 'boss' });
+          g.cameraRig?.addTrauma?.(0.5);
+          this._puff(h.x, h.z, 2.4, 34);
+          this._debris(h.x, h.z, 30);
+        }
+        if (this._out && this._vy < 0 && h.alt <= 0) {
+          h.alt = 0;
+          h.pitch = 0;
+          h.speed = 0;
+          this.game.world?.groundBlow?.(h.x, h.z, { kind: 'slam', power: 0.8, r: 2.0 * this.k, by: 'boss' });
+          this.game.cameraRig?.addTrauma?.(0.3);
+          this._puff(h.x, h.z, 2.0, 20);
+          this._go('dhome');
+        }
+        break;
+      }
+      case 'dhome': { // it turns on its tracks and drives home, then faces round
+        const H = this.home, d = Math.hypot(H.x - h.x, H.z - h.z);
+        const spin = (yaw) => {
+          const e = Math.atan2(Math.sin(yaw - h.yaw), Math.cos(yaw - h.yaw)), st = 2.0 * dt;
+          if (Math.abs(e) <= st) return (h.yaw += e), true;
+          h.yaw += Math.sign(e) * st;
+          return false;
+        };
+        if (d > 0.4) {
+          const want = Math.atan2(H.x - h.x, H.z - h.z);
+          h.speed = 0;
+          if (spin(want) || Math.abs(Math.atan2(Math.sin(want - h.yaw), Math.cos(want - h.yaw))) < 0.15) {
+            h.speed = Math.min(4, d * 2);
+            this._move(dt);
+          }
+        } else if (((h.speed = 0), spin(Math.round(h.yaw / TAU) * TAU))) (h.yaw = 0), this._go('dunfold'), h.play('drillToRobot');
+        break;
+      }
+      case 'dunfold':
         if (h.mode === 'robot') this._go('stand'), (this.next = 'truck');
         break;
+    }
+  }
+
+  // ---------------------------------------------------------------- the drill's helpers
+  /** Earth thrown up where the drill is under the floor (rate: a share of the full spray). */
+  _spit(dt, rate) {
+    const h = this.h, A = this.game.fx?.alpha;
+    if (!A) return;
+    const t = h.P.drill, x = h.alt < -1 ? h.x + Math.sin(h.yaw) * 1.2 : t.x, z = h.alt < -1 ? h.z + Math.cos(h.yaw) * 1.2 : t.z;
+    const n = dt * 30 * rate;
+    for (let i = 0; i < n; i++) {
+      if (this._rnd() > n - i) break;
+      const a = this._rnd() * TAU, sp = 1 + 2.5 * this._rnd();
+      A.spawn({
+        x: x + Math.cos(a) * 0.4, y: 0.1, z: z + Math.sin(a) * 0.4, vx: Math.cos(a) * sp, vy: 2 + 3 * this._rnd(), vz: Math.sin(a) * sp,
+        life: 0.6 + 0.5 * this._rnd(), size: 0.45, sizeEnd: 0.7, color: DUST, colorEnd: DUST_END, alpha: 0.85, alphaEnd: 0, glyph: ",.'`", drag: 1.5, gravity: 9,
+      });
+    }
+  }
+
+  /** Chunks of floor flung out (one-letter debris). */
+  _debris(x, z, n) {
+    const A = this.game.fx?.alpha;
+    if (!A) return;
+    for (let i = 0; i < n; i++) {
+      const a = this._rnd() * TAU, sp = 3 + 5 * this._rnd();
+      A.spawn({
+        x, y: 0.3, z, vx: Math.cos(a) * sp, vy: 4 + 6 * this._rnd(), vz: Math.sin(a) * sp,
+        life: 0.8 + 0.5 * this._rnd(), size: 0.3, sizeEnd: 0.25, color: [0.4, 0.36, 0.3], colorEnd: [0.15, 0.13, 0.11],
+        alpha: 0.9, alphaEnd: 0, glyph: '#%*o', drag: 0.6, gravity: 14,
+      });
     }
   }
 

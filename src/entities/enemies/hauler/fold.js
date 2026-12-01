@@ -47,6 +47,8 @@ const ROBOT = {
   w2L: { p: [0.8, -1.42, -0.04], r: [0, 0, 0] },
   // the exhaust stacks behind the shoulders (the tank's twin cannon), pivoting at their feet
   stkL: { p: [1.5, 1.15, -0.78], r: [0, 0, 0] },
+  // the drill bit, kept small inside the abdomen and chest (it slides out of the neck in the drill)
+  drill: { p: [0, 0.55, 0], r: [0, 0, 0], s: 0.62 },
 };
 const TRUCK = {
   ...ROBOT,
@@ -143,6 +145,30 @@ const HELI = {
   w2L: { p: [0.05, -1.42, -0.04], r: [0, 0, 0] },
 };
 
+/**
+ * The drill (v5): a mole machine low on the ground. The torso laid face-down forward off the hips (its back,
+ * with the back plates and the nose cone, the top deck), the drill bit slid out of the neck and grown to its
+ * size at the front, the arms laid straight back along its flanks as armour, the legs back as the tracks (the
+ * tank's chassis), the stacks swung back over the deck as the exhausts.
+ */
+const DRILL = {
+  ...ROBOT,
+  hips: { p: [0, 0.94, -0.3], r: [0, 0, 0] },
+  waist: { p: [0, 0.06, 0.3], r: [PI2, 0, 0] },
+  neck: { p: [0, 1.55, 0.0], r: [0, 0, 0] },
+  visor: { p: [0, 0, 0], r: [0, 0, 0], s: 0.01 },
+  drill: { p: [0, 2.7, 0], r: [0, 0, 0], s: 1.3 },
+  stkL: { p: [1.5, 1.15, -0.78], r: [PI + 0.35, 0, 0] },
+  shL: { p: [1.95, 2.0, -0.35], r: [0, 0, 0] },
+  padL: { p: [-0.12, 0.05, 0], r: [0, 0, -0.04] },
+  elL: { p: [0, -1.85, 0], r: [0, 0, 0] },
+  fistL: { p: [0, -0.7, 0.06], r: [0, 0, 0], s: 0.62 },
+  hipL: { p: [1.35, -0.26, -0.15], r: [PI2, 0, 0] },
+  knL: { p: [0, -2.42, 0], r: [0, 0, 0] },
+  anL: { p: [0, -1.75, 0], r: [PI, 0, 0] },
+  wfL: { p: [1.22, -0.05, 0.2], r: [0, 0, 0] },
+};
+
 /** The right side: x and the rotations about y and z mirrored. */
 function mirror(P) {
   const out = { ...P };
@@ -156,7 +182,7 @@ function mirror(P) {
 /** The three forms' poses; `jet`: the wing look ('a' | 'b'). */
 export function makePoses(jet = 'a') {
   const W = JET_WINGS[jet] ?? JET_WINGS.a;
-  return { robot: mirror(ROBOT), truck: mirror(TRUCK), jet: mirror({ ...JET, ...W }), tank: mirror(TANK), heli: mirror(HELI) };
+  return { robot: mirror(ROBOT), truck: mirror(TRUCK), jet: mirror({ ...JET, ...W }), tank: mirror(TANK), heli: mirror(HELI), drill: mirror(DRILL) };
 }
 
 const both = (n) => [n + 'L', n + 'R'];
@@ -464,9 +490,75 @@ export const HELI_TO_ROBOT = {
   lamps: [0, 0.3],
 };
 
+/**
+ * Robot -> drill: 2.3 s. The truck's start (a crouch, a hop that throws the legs back as the tracks), but the
+ * body pitches all the way forward and lies down on them; the arms lie back along its flanks, the stacks
+ * swing back over the deck, and last the drill slides out of the neck and grows to size (the beat 'bore': it
+ * starts to spin from `spin`).
+ */
+export const TO_DRILL = {
+  a: 'robot', b: 'drill', dur: 2.3, fwd: true, spin: 1.75,
+  tracks: [
+    { j: ['visor'], keys: [[0.05, 0], [0.3, 1]] },
+    { j: ['neck'], keys: [[0.12, 0], [0.5, 1]] },
+    { j: ['hips'], keys: [[0.16, 0], [0.58, 0.42], [0.98, 1]] },
+    { j: ['waist'], keys: [[0.2, 0], [0.9, 1.05], [1.05, 1]] },
+    { j: both('hip'), keys: [[0.2, 0], [0.88, 1.04], [1.04, 1]] },
+    { j: both('kn'), keys: [[0.55, 0], [1.25, 1.02], [1.4, 1]] },
+    { j: both('an'), keys: [[0.72, 0], [1.25, 1.05], [1.38, 1]] },
+    { j: both('sh'), keys: [[0.3, 0], [1.1, 1.05], [1.25, 1]] },
+    { j: both('pad'), keys: [[0.3, 0], [0.9, 1]] },
+    { j: both('el'), keys: [[0.4, 0], [1.0, 1]] },
+    { j: both('fist'), keys: [[0.5, 0], [0.9, 1]] },
+    { j: both('stk'), keys: [[0.6, 0], [1.3, 1.05], [1.45, 1]] },
+    { j: both('wf'), keys: [[1.0, 0], [1.4, 1]] },
+    { j: ['drill'], keys: [[1.3, 0], [1.85, 1.04], [1.98, 1]] },
+    { add: ['hips', 'p', 1], keys: [[0, 0], [0.16, -0.38], [0.44, 0.55], [0.72, 0.22], [0.98, 0], [1.05, -0.14], [1.24, 0.04], [1.42, 0]] },
+    { add: ['knL', 'r', 0], keys: [[0.22, 0], [0.55, 1.1], [0.95, 0.15], [1.15, 0]] },
+    { add: ['knR', 'r', 0], keys: [[0.26, 0], [0.59, 1.1], [0.99, 0.15], [1.19, 0]] },
+    { add: ['hips', 'r', 0], keys: [[0.9, 0], [1.05, 0.07], [1.25, -0.025], [1.45, 0], [1.9, 0], [1.98, -0.04], [2.12, 0]] },
+  ],
+  beats: { land: 0.98, bore: 1.9 },
+  wheels: [1.05, 99],
+  lamps: [1.5, 99],
+};
+
+/**
+ * Drill -> robot: 2.2 s. The drill spins down and slides back into the neck, the stacks swing up behind the
+ * shoulders, the arms come back, the body rears up off the tracks, the legs plant, and the head rises last.
+ */
+export const DRILL_TO_ROBOT = {
+  a: 'robot', b: 'drill', dur: 2.2,
+  tracks: [
+    { j: ['drill'], keys: [[0.1, 1], [0.55, 0]] },
+    { j: both('stk'), keys: [[0.15, 1], [0.8, 0]] },
+    { j: both('wf'), keys: [[0.1, 1], [0.4, 0]] },
+    { j: both('sh'), keys: [[0.35, 1], [1.15, -0.05], [1.3, 0]] },
+    { j: both('el'), keys: [[0.45, 1], [1.2, 0]] },
+    { j: both('fist'), keys: [[1.0, 1], [1.3, 0]] },
+    { j: both('pad'), keys: [[0.6, 1], [1.2, -0.15], [1.35, 0]] },
+    { j: ['waist'], keys: [[0.35, 1], [1.15, -0.05], [1.3, 0]] },
+    { j: ['hips'], keys: [[0.45, 1], [0.8, 0.72], [1.25, -0.04], [1.42, 0]] },
+    { j: both('hip'), keys: [[0.4, 1], [1.02, -0.07], [1.22, 0]] },
+    { j: both('kn'), keys: [[0.45, 1], [1.04, -0.03], [1.22, 0]] },
+    { j: both('an'), keys: [[0.35, 1], [0.85, 0]] },
+    { j: ['neck'], keys: [[1.35, 1], [1.65, -0.16], [1.82, 0]] },
+    { j: ['visor'], keys: [[1.62, 1], [1.76, 0]] },
+    { add: ['hips', 'r', 0], keys: [[0.25, 0], [0.56, -0.3], [0.94, -0.12], [1.24, 0.05], [1.44, 0]] },
+    { add: ['hips', 'p', 1], keys: [[0.99, 0], [1.26, -0.3], [1.54, 0.05], [1.74, 0]] },
+    { add: ['knL', 'r', 0], keys: [[1.04, 0], [1.29, 0.32], [1.64, 0]] },
+    { add: ['knR', 'r', 0], keys: [[1.04, 0], [1.29, 0.32], [1.64, 0]] },
+    { add: ['hipL', 'r', 0], keys: [[1.04, 0], [1.29, -0.2], [1.64, 0]] },
+    { add: ['hipR', 'r', 0], keys: [[1.04, 0], [1.29, -0.2], [1.64, 0]] },
+  ],
+  beats: { plant: 1.26, visor: 1.68 },
+  wheels: [0, 1.2],
+  lamps: [0, 0.3],
+};
+
 export const CLIPS = {
   toTruck: TO_TRUCK, truckToRobot: TRUCK_TO_ROBOT, toJet: TO_JET, jetToRobot: JET_TO_ROBOT, toTank: TO_TANK, tankToRobot: TANK_TO_ROBOT,
-  toHeli: TO_HELI, heliToRobot: HELI_TO_ROBOT,
+  toHeli: TO_HELI, heliToRobot: HELI_TO_ROBOT, toDrill: TO_DRILL, drillToRobot: DRILL_TO_ROBOT,
 };
 
 /** Hermite through the keys [t, v] (tangents from the neighbours; zero at the ends). */

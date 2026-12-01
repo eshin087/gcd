@@ -23,3 +23,6 @@
 - **v4 (the helicopter):** a spinning part is the same trick as the turret: blades that hang off the waist are turned
   round a hub in the waist's frame after the pose blend, never re-parented. A spin that must hand back to a fold ends
   on a whole turn (an eased run-down to the next multiple of 2 pi), so the fold starts from the pose it expects.
+- **v6 (the drill):** a form that needs a part the robot does not have gets it as a new plate hidden inside the body in
+  every other form (the drill bit inside the chest, scaled down there and grown as it slides out), as this ADR allowed.
+  The owner turned down the beast form (a walking animal): the vehicles stay machines.
