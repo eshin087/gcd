@@ -7,7 +7,9 @@ import { markCaster } from '../render/pipeline.js';
 import { mulberry32, range, fbm2, hash2 } from '../core/rng.js';
 import { CONFIG } from '../core/config.js';
 import { prep, lumpy, carve, slabGeometry, mul, SLAB_LOOK, buildBonfire, buildRubble, geosHeight, buildFlagstone } from './forest.js';
-import { limb, buildWatcher, WATCHER_SUIT, WATCHER_CODE } from './landmarks.js';
+import { limb } from './landmarks.js';
+import { buildHallWatcher } from './scriptWatchers.js';
+import { scriptInk, SCRIPT_INKS } from './scriptInk.js';
 import { breakableFloor } from './floor.js';
 import { addSlabRims } from '../render/dragonFloor.js';
 import { lookOf } from '../entities/enemies/duelist/lookSwitch.js';
@@ -59,7 +61,9 @@ import { lookOf } from '../entities/enemies/duelist/lookSwitch.js';
 // world-anchored columns of one-cell digits falling down the walls (in the Source: all round the floor
 // in the dark), at most 320 on desktop, 140 on LOW; it writes each scene's light.
 // Look switch `?hall=a|b` (read when the set is built): a pale marble with green-black inlay, b dark
-// basalt with jade-lit edges.
+// basalt with jade-lit edges. `?scriptInk=0|a|b|c` the colour of every written thing (world/scriptInk.js;
+// 0 the green described above), `?watcher=0|a|b` who the watchers are (world/scriptWatchers.js; 0 the men
+// in suits), `?hallDoor=0|a` the north wall's doors (0 metal leaves, a a stone arch): all read when built.
 
 /** Layout numbers (world metres): the level's CONFIG.world overrides match these (levels/scripthall.js). */
 export const HALL = Object.freeze({
@@ -104,6 +108,14 @@ export const SCENE_LIGHT = Object.freeze({
   source: Object.freeze({ moon: [0.035, 0.13, 0.06], ambient: [0.004, 0.02, 0.009], fog: [0.0, 0.003, 0.001], near: 24, far: 52, lamp: 0, rain: 1 }),
 });
 
+/** Each scene's light under an ink: its own overrides on SCENE_LIGHT (the green ink: SCENE_LIGHT itself). */
+function sceneLights(ink) {
+  if (!ink.light) return SCENE_LIGHT;
+  const o = {};
+  for (const id of SCENES) o[id] = Object.freeze({ ...SCENE_LIGHT[id], ...(ink.light[id] ?? {}) });
+  return Object.freeze(o);
+}
+
 const fin = (v, d = 0) => (Number.isFinite(v) ? v : d);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const smooth = (t) => t * t * (3 - 2 * t);
@@ -125,8 +137,6 @@ const LOOKS = Object.freeze({
 const WOOD = [0.15, 0.1, 0.06];
 const DARK_WOOD = [0.07, 0.045, 0.03];
 const PAPER = [0.36, 0.32, 0.25];
-const CODE = [0.012, 0.06, 0.028];
-const CODE_EDGE = [0.04, 0.26, 0.11];
 const LEAF = [0.04, 0.1, 0.05];
 const SOIL = [0.03, 0.025, 0.02];
 const LAMP = [1.0, 0.62, 0.3];
@@ -284,6 +294,36 @@ function doorParts(L) {
   ];
 }
 
+/**
+ * The north wall's door as an arch of the hall (`?hallDoor=a`; '0' the metal leaves above): the same base
+ * course, jambs and cornice, a low arch of seven stones with a keystone over the opening, two plank
+ * leaves of dark wood with a seam, the arch's dark tympanum over them. Same footprint and height.
+ */
+function archDoorParts(L) {
+  const W = HALL.panel;
+  const col = stoneCol(L);
+  const plank = (px, py, pz) => mul(WOOD, 0.55 * (0.8 + 0.4 * hash2(Math.round((px + pz) * 5) + 0.5, 3.1)));
+  const P = [
+    [box(W, 0.4, 0.62, 0, 0, 0), stoneCol(L, () => true)],
+    [box(0.36, 2.32, 0.5, -W / 2 + 0.18, 0.4, 0), col],
+    [box(0.36, 2.32, 0.5, W / 2 - 0.18, 0.4, 0), col],
+    [box(W, 0.48, 0.46, 0, 2.48, -0.02), col],
+    [box(2.4, 0.4, 0.04, 0, 2.12, 0.1), L.inlay, () => 0],
+    [box(1.2, 1.74, 0.08, -0.61, 0.4, 0.12), plank],
+    [box(1.2, 1.74, 0.08, 0.61, 0.4, 0.12), plank],
+    [box(0.04, 1.74, 0.09, 0, 0.4, 0.13), DARK_WOOD],
+    [box(W + 0.04, 0.24, 0.62, 0, 2.72, 0), stoneCol(L, () => !L.edge)],
+  ];
+  // the arch: seven stones on a low curve (centre 1.12 m up, radius 1.5 m), the middle one the keystone
+  for (let i = -3; i <= 3; i++) {
+    const a = i * 0.27, g = box(i === 0 ? 0.36 : 0.4, i === 0 ? 0.46 : 0.36, 0.54, 0, -0.18, 0);
+    g.rotateZ(-a);
+    g.translate(1.5 * Math.sin(a), 1.12 + 1.5 * Math.cos(a), 0.04);
+    P.push([g, stoneCol(L, () => i === 0)]);
+  }
+  return P;
+}
+
 /** A paper screen (dojo, wood): rails and stiles, two paper panes, a lattice over them. ~2.6 m. */
 function screenParts(rng) {
   const W = HALL.panel;
@@ -318,9 +358,10 @@ function buildPost(x, z, yaw) {
   return { geos: finish(P, x, z, yaw), r: 0.26 };
 }
 
-/** A column of code on a slot (the Source): blocks stacked a little out of true, dark green, its chamfers lit. ~4.2 m. */
-function buildCodePillar(rng, x, z) {
+/** A column of code on a slot (the Source): blocks stacked a little out of true, dark in the ink, its chamfers lit. ~4.2 m. */
+function buildCodePillar(rng, x, z, ink) {
   const P = [];
+  const CODE = ink.code, CODE_EDGE = ink.codeEdge;
   const col = (px, py, pz, nx, ny, nz) => (isChamfer(nx, ny, nz) ? mul(CODE_EDGE, 0.8 + 0.4 * hash2(px * 9, py * 9 + pz)) : mul(CODE, 0.7 + 0.6 * hash2(Math.round(py * 6) + 1.7, Math.round(nx * 3) + Math.round(nz * 3) * 3)));
   let y = 0;
   for (let i = 0; y < 4.15; i++) {
@@ -450,7 +491,12 @@ export function createScriptHall(U, colliders) {
 function buildHall(U, colliders) {
   const H = HALL;
   const look = lookOf('hall', 'a');
-  const L = LOOKS[look] ?? LOOKS.a;
+  // the ink (?scriptInk=, world/scriptInk.js): the pale hall's inlay takes its dark; the wave its hue
+  const ink = scriptInk();
+  const L0 = LOOKS[look] ?? LOOKS.a;
+  const L = L0 === LOOKS.a ? { ...L0, inlay: ink.inlay, joint: ink.joint } : L0;
+  SCRIPT_GRID.hue.value.set(ink.wave[0], ink.wave[1], ink.wave[2]);
+  const lights = sceneLights(ink);
   const scriptLook = lookOf('script', 'a');
   const base = SCRIPT_LOOKS[scriptLook] ?? SCRIPT_LOOKS.a;
   // the streams: the layout; the stubs and rubble; the letters' samples; the floor's remains
@@ -524,6 +570,7 @@ function buildHall(U, colliders) {
     panels.push({ x: -H.wall, z: t, yaw: Math.PI / 2, ax: 0, az: 1, side: 'west', i });
     panels.push({ x: t, z: -H.wall, yaw: 0, ax: 1, az: 0, side: 'north', i });
   }
+  const doorLook = lookOf('hallDoor', '0'); // (?hallDoor=a: an arch of the hall's stone; 0 the metal leaves)
   const doorAt = (p) => p.side === 'north' && (p.i === 3 || p.i === 6);
 
   // ================================================================ the hall
@@ -537,10 +584,10 @@ function buildHall(U, colliders) {
   }
   for (const p of panels) {
     const door = doorAt(p);
-    const geos = finish(door ? doorParts(L) : wallParts(L), p.x, p.z, p.yaw);
+    const geos = finish(door ? (doorLook === 'a' ? archDoorParts(L) : doorParts(L)) : wallParts(L), p.x, p.z, p.yaw);
     const stub = finish([[box(H.panel, 0.4, 0.62, 0, 0, 0), stoneCol(L, () => true)]], p.x, p.z, p.yaw);
     piece({
-      kind: door ? 'liftDoor' : 'wall', scene: 'hall', mat: door ? 'metal' : 'stone', look: 'prop', x: p.x, z: p.z, r: H.panel / 2, h: geosHeight(geos), geos,
+      kind: door ? 'liftDoor' : 'wall', scene: 'hall', mat: door && doorLook !== 'a' ? 'metal' : 'stone', look: 'prop', x: p.x, z: p.z, r: H.panel / 2, h: geosHeight(geos), geos,
       colliders: wallCols(p.x, p.z, p.ax, p.az, H.panel, 0.62), broken: { geos: [...stub, ...buildRubble(br, p.x, p.z, 0.7, { col: L.stone, h: 0.45 })] },
       hp: door ? 4.5 : 4, topples: false, lift: 0, cover: true,
     }, 18);
@@ -569,8 +616,10 @@ function buildHall(U, colliders) {
   }
 
   // ================================================================ the watchers
+  // (?watcher=0|a|b: the men in suits, scribes, paper figures; world/scriptWatchers.js. `col`: drawn as code)
+  const wStyle = lookOf('watcher', '0');
   const watcher = (x, z, yaw, col, scene, extra) => {
-    const geos = buildWatcher(rng, x, z, yaw, col);
+    const geos = buildHallWatcher(wStyle, rng, x, z, yaw, col, ink.tone, ink === SCRIPT_INKS[0]);
     return piece({
       kind: 'watcher', scene, ...extra, mat: 'stone', look: 'prop', light: true, x, z, r: 0.32, h: geosHeight(geos), geos,
       colliders: [colliders.add(x, z, 0.3, 'stone')], hp: 0.3, topples: false, lift: 0, cover: false, wreck: false,
@@ -578,11 +627,11 @@ function buildHall(U, colliders) {
   };
   // (facing the middle, turned a little toward the camera: from above a man facing sideways is a sliver)
   const side = (x) => (x > 0 ? -Math.PI / 2 + 0.35 : Math.PI / 2 - 0.35);
-  for (const [x, z] of WATCHERS.first) watcher(x, z, side(x), WATCHER_SUIT, 'hall', { within: ['hall', 'dojo'] });
-  for (const [x, z] of WATCHERS.more) watcher(x, z, side(x), WATCHER_SUIT, 'hall2', { within: ['hall'], later: true });
+  for (const [x, z] of WATCHERS.first) watcher(x, z, side(x), false, 'hall', { within: ['hall', 'dojo'] });
+  for (const [x, z] of WATCHERS.more) watcher(x, z, side(x), false, 'hall2', { within: ['hall'], later: true });
   for (let i = 0; i < 12; i++) {
     const a = ((i + 0.5) / 12) * Math.PI * 2, x = Math.sin(a) * WATCHERS.ring, z = Math.cos(a) * WATCHERS.ring;
-    watcher(x, z, a + Math.PI, WATCHER_CODE, 'source');
+    watcher(x, z, a + Math.PI, true, 'source');
   }
 
   // ================================================================ the dojo
@@ -620,11 +669,11 @@ function buildHall(U, colliders) {
 
   // ================================================================ the Source
   for (const p of SLOTS) {
-    const u = buildCodePillar(rng, p.x, p.z);
+    const u = buildCodePillar(rng, p.x, p.z, ink);
     piece({
       kind: 'codePillar', scene: 'source', mat: 'stone', look: 'prop', x: p.x, z: p.z, r: u.r, h: geosHeight(u.geos), geos: u.geos,
       colliders: [colliders.add(p.x, p.z, 0.5, 'stone')],
-      broken: { geos: buildRubble(br, p.x, p.z, 0.46, { col: mul(CODE_EDGE, 0.6), h: range(br, 0.6, 1.0) }), r: 0.45 }, hp: 3.0, topples: true, lift: 1, cover: true,
+      broken: { geos: buildRubble(br, p.x, p.z, 0.46, { col: mul(ink.codeEdge, 0.6), h: range(br, 0.6, 1.0) }), r: 0.45 }, hp: 3.0, topples: true, lift: 1, cover: true,
     }, 26);
   }
 
@@ -647,13 +696,13 @@ function buildHall(U, colliders) {
   breakables.push(...breakableFloor({ slabs: floor, slabGeos, slabMesh, mat: slabMat, rng: mulberry32(CONFIG.seed + 7157), group, earth: [0.03, 0.04, 0.034] }).defs);
   addSlabRims(group, slabMat); // (the dragon print's rims: only under ?dpFloor)
 
-  const scenes = makeScenes(U, base);
-  const sky = SCENE_LIGHT.hall;
+  const scenes = makeScenes(U, base, ink, lights);
+  const sky = lights.hall;
   return {
     group, treeSpots: [], bare, slabs, nest: { x: H.wait.x, z: H.wait.z }, bonfire: { x: bf.x, z: bf.z },
     material: mat, stoneMaterial: stoneMat, slabMaterial: slabMat,
     breakables, scenes, look,
-    ambience: makeAmbience(scenes),
+    ambience: makeAmbience(scenes, ink),
     scarInk: look === 'b' ? [0.03, 0.2, 0.1] : [0.012, 0.02, 0.014],
     floorCarry: L.paving,
     sky: { moonColor: sky.moon, ambient: sky.ambient, fogColor: sky.fog, fogNear: sky.near, fogFar: sky.far },
@@ -665,10 +714,10 @@ function buildHall(U, colliders) {
 // ================================================================ the scenes
 const INTACT = 0, HELD = 3, FLYING = 4;
 const DIGITS = '0123456789';
-const GREEN_BURST = [0.25, 1.5, 0.55], GREEN_END = [0.02, 0.22, 0.07];
 
 /** The scenes object (see the contract at the top). `base`: the script wave's strength per scene. */
-function makeScenes(U, base) {
+function makeScenes(U, base, ink = SCRIPT_INKS[0], LIGHTS = SCENE_LIGHT) {
+  const GREEN_BURST = ink.burst, GREEN_END = ink.burstEnd;
   let game = null;
   const home = SCENES[0];
   // the morph's queue: { b, d, on (it stands in the new scene), floor }, reused records
@@ -939,8 +988,8 @@ function makeScenes(U, base) {
     },
     /** The light: the blend of the morph's two scenes by w (0 its first, 1 its second), into U. */
     _writeLight(w) {
-      const A = SCENE_LIGHT[this.m.on ? this.m.from : this.now] ?? SCENE_LIGHT.hall;
-      const B = SCENE_LIGHT[this.m.on ? this.m.to : this.now] ?? SCENE_LIGHT.hall;
+      const A = LIGHTS[this.m.on ? this.m.from : this.now] ?? LIGHTS.hall;
+      const B = LIGHTS[this.m.on ? this.m.to : this.now] ?? LIGHTS.hall;
       for (const key of ['moon', 'ambient', 'fog']) for (let i = 0; i < 3; i++) light[key][i] = A[key][i] + (B[key][i] - A[key][i]) * w;
       light.near = A.near + (B.near - A.near) * w;
       light.far = A.far + (B.far - A.far) * w;
@@ -1008,7 +1057,6 @@ function makeScenes(U, base) {
 // ================================================================ the falling script
 /** The rain's budget: cells at once (desktop, LOW), a column's length in cells (walls, the Source). */
 export const RAIN = Object.freeze({ max: 320, low: 140, len: Object.freeze([8, 12]), lenSource: Object.freeze([11, 17]), cell: 0.25, speed: Object.freeze([2.4, 4.4]) });
-const HEAD = [1.0, 2.4, 1.3], TAIL = [0.07, 0.85, 0.28];
 
 /**
  * The set's ambience (atmosphere.js runs it in place of the fireflies): the scenes' clock, the light,
@@ -1017,7 +1065,8 @@ const HEAD = [1.0, 2.4, 1.3], TAIL = [0.07, 0.85, 0.28];
  * face of a standing wall piece (it goes when the piece does); in the Source, columns stand all round
  * the floor in the dark. Its own random stream (never Math.random: the seeded sims replay the AI).
  */
-function makeAmbience(scenes) {
+function makeAmbience(scenes, ink = SCRIPT_INKS[0]) {
+  const HEAD = ink.head, TAIL = ink.tail;
   let seed = 0x7a3b19c5;
   const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   let sys = null, game = null, off = null;
