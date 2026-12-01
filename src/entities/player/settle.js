@@ -36,8 +36,8 @@
 //                fastest last (20 rad/s from 0.32 s) straight into upright at 0.44 s, where it stopped dead: the
 //                pelvis turned 17°, 7°, then 0° a frame.
 //     0       before
-//     a       (the default) eased: from 0.32 s the turn slows into upright (0.46 s); 0.48 s left him 15° short at the
-//             kneel and costume 11's streamer in the grass
+//     a       (the default, the owner's pick 2026-11-30) eased: from 0.32 s the turn slows into upright (0.46 s);
+//             0.48 s left him 15° short at the kneel and costume 11's streamer in the grass
 //     b       carried: he comes upright at 0.45 s still turning, rolls ~10° on over the kneel and settles back by 0.6 s
 //
 // Every writer here only writes a pose: no allocation, never throws.

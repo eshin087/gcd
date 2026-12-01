@@ -183,6 +183,11 @@ snaps. Check your reading against their eye early, with a film of what you think
   (`rollKneeSpots`), so the blend runs in the body's terms. Measure a knee's turn round its own leg (the hip-ankle
   line, in the pelvis's frame) to find a flip; its speed alone also counts the body's turn. Turning the spots by the whole turn
   pushed the robe's hem under the grass (the knee down early holds the coat's rear panel out): 3/4 of it, swept.
+- *The roll's turn stopping dead* (2026-11-30, ADR-roll-turn). The pitch's linear keys ran fastest last (~20 rad/s)
+  into upright and held: 17°, 7°, 0° a frame. **A turn keyed linearly into a held pose stops in a frame; end it on a
+  curve with no speed at the end** (Hermite knots from the last key's pitch and speed, `ROLL_TURN`). Measure the
+  biggest one-frame fall of a bone's turn, not its peak speed. **[owner, 2026-11-30: the end of the roll's turn]**
+  picked `?rollTurn=a` (eased, upright at 0.46 s) of three films; `b` (carried past and settled) and `0` kept.
 - *The hero's sword arm.* A closed PR (166, 2026-11-26) reported that the swing clips key the grip, the
   blade and the elbow as three unrelated curves, so the wrist takes whatever angle is left over, which reads
   as a stiff arm. The attempt built on it (a joint-posed arm) was closed for how it looked; the finding was
