@@ -1222,7 +1222,7 @@ export class Destructibles {
       // dynamics
       t: 0, T: 1, dx: 0, dz: 1, by: 'world', src: -1, srcT: -1e9, spare: 0,
       burn: 0, burnLife: 0, burnt: false, flame: 0, heatT: 0, light: null, carry: 0, spreadT: 0, gen: 0,
-      shake: 0, shakeAmp: 0, mark: 0, windT: -1e9,
+      shake: 0, shakeAmp: 0, mark: 0, hintT: 0, windT: -1e9,
       told: false, flashed: false,
       // its bricks in the rigid batch's index (BREAK.chip; a range piece's are its body's)
       bricks: null,
@@ -2441,6 +2441,7 @@ export class Destructibles {
       if (b.cutY > 0) b.T = clamp(BREAK.slice.fall * Math.sqrt(b.h - b.cutY), 0.45, 1.4);
       b.told = b.flashed = false;
       b.mark = 0;
+      b.hintT = 0;
       // a piece whose fall cannot reach the hero's ground tells nothing and marks nothing (the wall's
       // trees falling outward): only one that can land inside his bound is a red blow
       const pad = BREAK.topple.pad + b.r * 0.6 + 0.6, hb = CONFIG.world.playerBound ?? 31;

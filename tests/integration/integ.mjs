@@ -4891,7 +4891,10 @@ async function scenarioAblaze() {
     const fs0 = game.fx.fire.spawn, as0 = game.fx.add.spawn;
     game.fx.fire.spawn = FireField.prototype.spawn;
     game.fx.add.spawn = GlyphParticles.prototype.spawn;
-    const FR = 2000;
+    // (8000 frames: the heap's reading carries a fixed cost (a young-generation GC's leftovers, larger the more the
+    // scenarios before left on the heap): over 2000 frames it read 690 bytes a frame alone and 850 - 1050 after the
+    // whole suite, while a heap sampling profile of the loop found ~300 B (the ablaze update's own); 8000 dilute it)
+    const FR = 8000;
     // (one frame a call: the frame function is optimised after the warm-up; a loop run once at a time
     // runs part of each pass unoptimised, and its double maths alone made kilobytes of noise)
     const frame = (i, hot) => {
