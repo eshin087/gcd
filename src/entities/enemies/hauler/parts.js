@@ -141,13 +141,28 @@ export const HAULER_ART = {
   // the eyes, the visor, the headlamps: a warm white that burns
   lamp: { ink: [1.0, 0.86, 0.58], light: [0.3, 0, 0, 0.12], glow: [0, 1.3], emit: [1.0, 0.74, 0.38] },
   tail: { ink: [0.9, 0.14, 0.05], light: [0.3, 0, 0, 0.1], glow: [0, 1.0], emit: [1.0, 0.16, 0.04] },
+  // the jet's nozzles: dark until the engines light, then white-orange
+  burn: { ink: [0.95, 0.5, 0.16], light: [0.3, 0, 0, 0.06], glow: [0, 1.4], emit: [1.0, 0.48, 0.12] },
+};
+
+/**
+ * Its paint (`?haulerPaint=`): the colour of the plates that carry it (cab, shoulders, shins, nose) and of
+ * the frame. amber: a work truck's oxide yellow on gunmetal (the first look); crimson: deep red on near-black;
+ * steel: pale weathered steel on gunmetal with the lamps the only warm colour.
+ */
+export const HAULER_PAINTS = {
+  amber: {},
+  crimson: { paint: { ink: [0.34, 0.035, 0.03] }, armor: { ink: [0.075, 0.075, 0.085] } },
+  steel: { paint: { ink: [0.3, 0.31, 0.33] }, armor: { ink: [0.1, 0.1, 0.11] } },
 };
 
 /** The materials (one draw call each through the rigid batch). `U`: the shared uniforms. */
-export function createHaulerMaterials(U) {
+export function createHaulerMaterials(U, paint = 'amber') {
   let seed = 91.7;
   const out = {};
-  for (const [k, spec] of Object.entries(HAULER_ART)) {
+  const P = HAULER_PAINTS[paint] ?? HAULER_PAINTS.amber;
+  for (const [k, base] of Object.entries(HAULER_ART)) {
+    const spec = P[k] ? { ...base, ...P[k] } : base;
     const m = createSurfaceGlyphMaterial(U, { flag: FLAG.ART, wyrm: spec, seed: (seed += 5.3), glowMask: 1, ink: spec.ink, emissive: spec.emit ?? [1, 0.6, 0.3] });
     m.name = `hauler:${k}`;
     out[k] = m;

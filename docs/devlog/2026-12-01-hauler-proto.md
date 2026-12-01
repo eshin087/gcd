@@ -29,3 +29,20 @@ unfold (real time and half speed), turnarounds of both shapes. Glyph, page and s
 tells, hurt spheres, colliders, destruction, sounds), its own arena, and the robot's walk are not started. Seen and
 left: the robot's back-lean shows from a low side camera (it is for the game camera only); at the game camera the
 robot reads mostly by its shoulders, head and stacks.
+
+**Later the same night: v2.** The owner: "this is looking good. make the transformer a bit smaller, this is way too big,
+and make the vehicles look cool", then the jet and anything else for the morning. **Smaller:** the body is drawn at
+`HAULER_SCALE` 0.7 (the robot ~6 m, the truck ~4.5 m long). **The truck:** fenders over the front wheels, mudguards
+over the rear pair, chrome fuel tanks on the forearms, mirrors, a roof deflector, a wider bumper with turn signals;
+the stacks smoke in the fire field's smoke while it drives. **The jet** (`TO_JET` 1.9 s, `JET_TO_ROBOT` 2.0 s): a
+third set of joint values on the same tree; the robot leaps and pitches into a dive, the legs become the engines and
+the feet the nozzles, the back plates swing out as the wings, a nose cone carried down the back flips over the sunk
+head, tail fins rise off the calves, the wheels tuck in; the afterburners are fire-field heat out of the nozzles. The
+fold drives the altitude (`lift` keys; the landing scales them by the height it starts at); the show flies a
+racetrack over the courtyard with banking and lands it where it took off, a crouch landing with a floor mark.
+**Options:** `?haulerPaint=amber|crimson|steel`, `?haulerJet=a|b` (swept / long and straight). The structure:
+a stage group (position, the robot's lean) over a body group (heading, the jet's attitude, the scale); `play(name)`
+starts any fold from its form. Filmed: the full loop at the game camera, the jet and the truck close up, turnarounds
+of the three forms, the options sheet; all in `.claude/hauler-review/` with a README and a first fight idea.
+**Open:** crimson reads close to the famous red truck robot (said in the README); the jet never sits on the ground; a
+third vehicle, the fight and its arena are not started.

@@ -2,22 +2,26 @@ import { Hauler } from '../entities/enemies/hauler/hauler.js';
 import { CONFIG } from '../core/config.js';
 
 // The Hauler showcase (a PROTOTYPE, ADR-hauler-proto; `?hauler` on any level, e.g. `?level=ash&hauler`):
-// the robot that folds into a truck, at true scale in front of the hero. The level's boss is put to
-// sleep out of sight and never wakes. It loops on its own:
-//   stand (3 s) -> fold into the truck -> drive a loop round the arena -> come back at the hero, brake and
-//   unfold while still sliding -> stand ... ; `?hauler=hold`: it only moves on the T key (fold / unfold,
-//   in place). The Lab and the console reach it as `__game.hauler` (`.show`, `.h` the Hauler).
+// the robot that folds into a truck and a jet, at true scale in front of the hero. The level's boss is put
+// to sleep out of sight and never wakes. It loops on its own:
+//   stand -> TRUCK: fold, a loop round the courtyard, come back at the hero, brake and unfold while sliding
+//   -> stand -> JET: leap into the jet over the hero, a racetrack over the courtyard, dive and land where it
+//   started -> stand ...
+// `?hauler=hold`: it only moves on keys, in place: T the truck (fold / unfold), J the jet (up / down).
+// `?haulerJet=a|b` the wings (swept / long and straight); `?haulerPaint=amber|crimson|steel` its paint.
+// The console reaches it as `__game.hauler` (`.h` the Hauler).
 //
 // Dev only: nothing here is built without the URL switch, so no level, test or budget sees it.
 
 const DUST = [0.32, 0.29, 0.25], DUST_END = [0.12, 0.11, 0.1];
 const TAU = Math.PI * 2;
+const FLY = { cruise: 16, alt: 6.5, turnR: 5.5, takeoff: 14 };
 
 export function haulerFromSearch(search) {
   try {
     const q = new URLSearchParams(search ?? '');
     if (!q.has('hauler')) return null;
-    return { hold: q.get('hauler') === 'hold' };
+    return { hold: q.get('hauler') === 'hold', jet: q.get('haulerJet') || 'a', paint: q.get('haulerPaint') || 'amber' };
   } catch {
     return null;
   }
@@ -29,21 +33,23 @@ export class HaulerShow {
     this.hold = !!opts.hold;
     // the stage: the level's boss spot, the hero in front of it
     const sleep = CONFIG.world.dragonSleep ?? { x: 0, z: -3 };
-    // (off-centre to the right: its loop to the left then stays inside a 14 m courtyard)
+    // (off-centre to the right: the truck's loop to the left then stays inside a 14 m courtyard)
     this.home = { x: (sleep.x ?? 0) + 3.5, z: (sleep.z ?? -3) - 1 };
     CONFIG.world.bossTriggerZ = -1e9;
     CONFIG.world.wakeRadius = 0;
-    this.h = new Hauler(game);
+    this.h = new Hauler(game, { jet: opts.jet, paint: opts.paint });
     this.h.show(this.home.x, this.home.z, 0);
     this.h.onBeat = (n) => this._beat(n);
     this.phase = 'stand';
-    this.pt = 0;
+    this.next = 'truck';
+    this.pt = 1;
     this.turned = 0;
     this._s = 0x2f6a9e1d;
     this._onKey = (e) => {
-      if (e.code !== 'KeyT' || e.repeat) return;
-      if (this.h.mode === 'robot') this.h.fold();
-      else if (this.h.mode === 'truck') this.h.unfold();
+      if (e.repeat) return;
+      const h = this.h;
+      if (e.code === 'KeyT') h.mode === 'robot' ? h.play('toTruck') : h.play('truckToRobot');
+      if (e.code === 'KeyJ') h.mode === 'robot' ? h.play('toJet') : h.play('jetToRobot');
     };
     if (this.hold) window.addEventListener('keydown', this._onKey);
     this._placeHero();
@@ -55,9 +61,8 @@ export class HaulerShow {
   }
 
   _placeHero() {
-    const p = this.game.player;
     try {
-      p?.debug?.teleport?.(this.home.x + 1.5, this.home.z + 13);
+      this.game.player?.debug?.teleport?.(this.home.x + 2.5, this.home.z + 12);
     } catch {
       /* the hero stays where he is */
     }
@@ -79,19 +84,22 @@ export class HaulerShow {
     if (!this.hold) this._direct(dt);
     else h.speed = 0;
     h.update(dt);
-    if (h.speed > 2 && (h.mode === 'truck' || h.mode === 'toRobot')) this._dust(dt);
+    this._fx(dt);
   }
 
-  // the loop (see the header)
+  // ---------------------------------------------------------------- the loop (see the header)
   _direct(dt) {
     const h = this.h;
     this.pt += dt;
-    const V = 9, RAD = 5.5;
     switch (this.phase) {
       case 'stand':
         h.speed = 0;
-        if (this.pt > 3) this._go('fold'), h.fold();
+        if (this.pt > 2.2) {
+          if (this.next === 'truck') this._go('fold'), h.play('toTruck');
+          else this._go('leap'), h.play('toJet');
+        }
         break;
+      // ---- the truck
       case 'fold':
         if (h.mode === 'truck') this._go('rev');
         break;
@@ -99,7 +107,7 @@ export class HaulerShow {
         if (this.pt > 0.45) this._go('drive'), (this.turned = 0);
         break;
       case 'drive': {
-        // accelerate into a full loop to the left, then straighten at the hero
+        const V = 9, RAD = 5.5;
         h.speed = Math.min(V, h.speed + 9 * dt);
         const rate = this.turned < TAU ? -h.speed / RAD : 0;
         h.yaw += rate * dt;
@@ -112,28 +120,81 @@ export class HaulerShow {
         break;
       }
       case 'approach':
-        h.speed = V;
+        h.speed = 9;
         this._move(dt);
-        if (this.pt > 0.35) this._go('unfold'), h.unfold();
+        if (this.pt > 0.35) this._go('unfold'), h.play('truckToRobot');
         break;
       case 'unfold':
         // it brakes through the rear-up and slides to a stop on its feet
         h.speed = Math.max(0, h.speed - 8.5 * dt);
         this._move(dt);
-        if (h.mode === 'robot') this._go('back');
+        if (h.mode === 'robot') this._go('stand'), (this.next = 'jet');
         break;
-      case 'back':
-        // (walk it home unseen: snap back to the start once it has stood a while)
-        h.speed = 0;
-        if (this.pt > 3) {
-          h.x = this.home.x;
-          h.z = this.home.z;
-          h.yaw = 0;
+      // ---- the jet
+      case 'leap': {
+        // it springs forward off the ground and is flying by the end of the fold
+        const u = h.clipT;
+        h.speed = u < 0.3 ? 0 : Math.min(FLY.takeoff, (u - 0.3) * 9);
+        h.pitch = u > 0.9 ? 0.25 * Math.sin(Math.min(1, (u - 0.9) / 1.0) * Math.PI) : 0;
+        this._move(dt);
+        if (h.mode === 'jet') this._go('fly'), (this.leg = 'out'), (this.turned = 0);
+        break;
+      }
+      case 'fly':
+        this._fly(dt);
+        break;
+      case 'land':
+        // it brakes in the air as it drops (all its speed gone at the touch-down)
+        h.speed = Math.max(0, this._v0 * (1 - h.clipT / 1.1));
+        h.bank *= Math.max(0, 1 - dt * 6);
+        h.pitch = 0;
+        this._move(dt);
+        if (h.mode === 'robot') {
+          h.speed = 0;
+          h.yaw = Math.round(h.yaw / TAU) * TAU;
           this._go('stand');
-          this.pt = 3; // fold again at once
+          this.next = 'truck';
         }
         break;
     }
+  }
+
+  // the racetrack: over the hero, a left turn, back up the far side, a left turn, a straight run home
+  _fly(dt) {
+    const h = this.h, H = this.home;
+    h.speed = Math.min(FLY.cruise, h.speed + 6 * dt);
+    const rateFull = -h.speed / FLY.turnR;
+    let rate = 0;
+    if (this.leg === 'out') {
+      if (h.z >= H.z + 15) (this.leg = 'turn1'), (this.turned = 0);
+    } else if (this.leg === 'turn1' || this.leg === 'turn2') {
+      rate = rateFull;
+      this.turned += Math.abs(rate * dt);
+      if (this.turned >= Math.PI) {
+        h.yaw = Math.round(h.yaw / Math.PI) * Math.PI;
+        rate = 0;
+        this.leg = this.leg === 'turn1' ? 'back' : 'final';
+      }
+    } else if (this.leg === 'back') {
+      if (h.z <= H.z - 15) (this.leg = 'turn2'), (this.turned = 0);
+    } else if (this.leg === 'final') {
+      // the dive starts where its braking carries it home
+      if (H.z - h.z <= h.speed * 0.55 + 0.3) {
+        this._v0 = h.speed;
+        this._go('land');
+        h.play('jetToRobot');
+        return;
+      }
+    }
+    h.yaw += rate * dt;
+    // it banks into the turn and climbs out of the takeoff to its cruise, a little swell in the air
+    const bank = Math.max(-0.9, Math.min(0.9, rate * 0.32));
+    h.bank += (bank - h.bank) * Math.min(1, dt * 5);
+    const want = FLY.alt + 0.6 * Math.sin(this.pt * 1.3);
+    const climb = (want - h.alt) * 1.2;
+    h.alt += climb * dt;
+    h.pitch += (Math.max(-0.3, Math.min(0.3, climb * 0.06)) - h.pitch) * Math.min(1, dt * 4);
+    this._move(dt);
   }
 
   _go(p) {
@@ -147,19 +208,29 @@ export class HaulerShow {
     h.z += Math.cos(h.yaw) * h.speed * dt;
   }
 
-  // the beats: the landing on the wheels, the feet planting, the lamps
+  // ---------------------------------------------------------------- the beats and the effects
   _beat(name) {
     const g = this.game, h = this.h;
     if (name === 'land') {
-      g.world?.groundBlow?.(h.x, h.z, { kind: 'slam', power: 0.8, r: 3.2, by: 'boss' });
-      g.cameraRig?.addTrauma?.(0.32);
-      this._puff(h.x, h.z, 3.2, 26);
+      g.world?.groundBlow?.(h.x, h.z, { kind: 'slam', power: 0.7, r: 2.4, by: 'boss' });
+      g.cameraRig?.addTrauma?.(0.28);
+      this._puff(h.x, h.z, 2.4, 22);
     } else if (name === 'plant') {
       for (const f of h.P.foot) {
-        g.world?.groundBlow?.(f.x, f.z, { kind: 'step', power: 0.9, r: 1.6, by: 'boss' });
-        this._puff(f.x, f.z, 1.4, 12);
+        g.world?.groundBlow?.(f.x, f.z, { kind: 'step', power: 0.8, r: 1.2, by: 'boss' });
+        this._puff(f.x, f.z, 1.1, 10);
       }
-      g.cameraRig?.addTrauma?.(0.38);
+      g.cameraRig?.addTrauma?.(0.3);
+    } else if (name === 'leap') {
+      g.world?.groundBlow?.(h.x, h.z, { kind: 'blast', power: 0.9, r: 2.6, by: 'boss' });
+      g.cameraRig?.addTrauma?.(0.3);
+      this._puff(h.x, h.z, 2.2, 28);
+    } else if (name === 'ignite') {
+      g.cameraRig?.addTrauma?.(0.18);
+    } else if (name === 'slam') {
+      g.world?.groundBlow?.(h.x, h.z, { kind: 'slam', power: 1.3, r: 3.2, by: 'boss' });
+      g.cameraRig?.addTrauma?.(0.55);
+      this._puff(h.x, h.z, 3.0, 36);
     }
   }
 
@@ -177,19 +248,48 @@ export class HaulerShow {
     }
   }
 
-  // dust kicked up behind the rear wheels while it drives
-  _dust(dt) {
-    const A = this.game.fx?.alpha, h = this.h;
-    if (!A) return;
-    const k = Math.min(1, h.speed / 10) * dt * 40;
-    for (const w of h.P.wheel.slice(2)) {
-      if (this._rnd() > k) continue;
-      A.spawn({
-        x: w.x + (this._rnd() - 0.5) * 0.4, y: 0.1, z: w.z + (this._rnd() - 0.5) * 0.4,
-        vx: -Math.sin(h.yaw) * 1.5 + (this._rnd() - 0.5), vy: 0.3 + this._rnd() * 0.9, vz: -Math.cos(h.yaw) * 1.5 + (this._rnd() - 0.5),
-        life: 0.6 + this._rnd() * 0.5, size: 0.4, sizeEnd: 0.65, color: DUST, colorEnd: DUST_END,
-        alpha: 0.55, alphaEnd: 0, glyph: ",.'", drag: 2.5, gravity: 0,
-      });
+  _fx(dt) {
+    const h = this.h, g = this.game;
+    const fx = g.fx, sin = Math.sin(h.yaw), cos = Math.cos(h.yaw);
+    // dust behind the rear wheels while the truck drives
+    if (fx?.alpha && h.speed > 2 && (h.mode === 'truck' || h.mode === 'truckToRobot')) {
+      const k = Math.min(1, h.speed / 10) * dt * 40;
+      for (const w of h.P.wheel.slice(2)) {
+        if (this._rnd() > k) continue;
+        fx.alpha.spawn({
+          x: w.x + (this._rnd() - 0.5) * 0.4, y: 0.1, z: w.z + (this._rnd() - 0.5) * 0.4,
+          vx: -sin * 1.5 + (this._rnd() - 0.5), vy: 0.3 + this._rnd() * 0.9, vz: -cos * 1.5 + (this._rnd() - 0.5),
+          life: 0.6 + this._rnd() * 0.5, size: 0.4, sizeEnd: 0.65, color: DUST, colorEnd: DUST_END,
+          alpha: 0.55, alphaEnd: 0, glyph: ",.'", drag: 2.5, gravity: 0,
+        });
+      }
+    }
+    const F = fx?.fire;
+    if (!F) return;
+    // the stacks smoke while the truck's engine runs (harder as it pulls away)
+    if (h.mode === 'truck' || h.mode === 'toTruck') {
+      const k = dt * (4 + Math.min(10, h.speed) * 1.2);
+      for (const s of h.P.stack) {
+        if (this._rnd() > k) continue;
+        F.spawn({
+          x: s.x, y: s.y + 0.1, z: s.z, vx: -sin * h.speed * 0.3 + (this._rnd() - 0.5) * 0.4, vy: 1.6 + this._rnd(), vz: -cos * h.speed * 0.3 + (this._rnd() - 0.5) * 0.4,
+          life: 1.1, size: 0.35, sizeEnd: 1.3, heat: 0.55, heatEnd: 0, kind: 'smoke', drag: 1.2, gravity: 0.6,
+        });
+      }
+    }
+    // the afterburners: a stream of heat out of each nozzle, white-hot at the root
+    const burn = h.burn;
+    if (burn > 0.05) {
+      const n = 1;
+      for (const p of h.P.burner) {
+        for (let i = 0; i < n; i++) {
+          F.spawn({
+            x: p.x + (this._rnd() - 0.5) * 0.15, y: p.y + (this._rnd() - 0.5) * 0.15, z: p.z + (this._rnd() - 0.5) * 0.15,
+            vx: -sin * (6 + 4 * this._rnd()), vy: (this._rnd() - 0.5) * 0.6, vz: -cos * (6 + 4 * this._rnd()),
+            life: 0.16 + 0.1 * this._rnd(), size: 0.3, sizeEnd: 0.7, heat: 0.75 * burn, heatEnd: 0.05, kind: 'fire', drag: 2,
+          });
+        }
+      }
     }
   }
 }

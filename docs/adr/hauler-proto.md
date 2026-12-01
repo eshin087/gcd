@@ -10,7 +10,8 @@
   appears or disappears: the only hidden moves are the head sinking into the chest, the fists sliding into the
   forearms and the deck's extension sliding out from under the back plates. Each direction is its own clip. It is a
   dev prototype behind `?hauler` until the owner picks it; nothing is built without the switch.
-- **Consequences:** new forms (a jet) are new joint-value sets and clips on the same tree, but a form whose shape
+- **Consequences:** new forms are new joint-value sets and clips on the same tree (the jet, v2, was exactly that
+  plus a nose cone, two fins and the wheels made movable), but a form whose shape
   the robot's parts cannot make needs plates added for it (and kept hidden inside the others). The robot leans back
   and is drawn taller toward the game camera (as the fox spirit); its truck does not. A fight on it will need the
   usual contracts (tells, hurt spheres, colliders, `breakables`-aware blows, ground marks) and a cost-budget row.

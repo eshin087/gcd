@@ -2,53 +2,65 @@ import * as THREE from 'three';
 import { batchRigid } from '../../../render/rigidBatch.js';
 import { markCaster } from '../../../render/pipeline.js';
 import { box, cylinder, finish, wheelParts, createHaulerMaterials } from './parts.js';
-import { POSE, TO_TRUCK, TO_ROBOT, sampleKeys } from './fold.js';
+import { makePoses, CLIPS, sampleKeys } from './fold.js';
 
-// The Hauler (a PROTOTYPE, ADR-hauler-proto): a robot about 8.6 m tall that folds into a cab-over truck
-// and back. Only the body and the fold: no fight, no colliders, no hurt spheres, not a boss yet. Shown by
-// the dev showcase (`?hauler`, dev/haulerShow.js) beside the hero, at true scale.
+// The Hauler (a PROTOTYPE, ADR-hauler-proto): a robot about 6 m tall that folds into a cab-over truck and
+// into a jet, and back. Only the body and the folds: no fight, no colliders, no hurt spheres, not a boss
+// yet. Shown by the dev showcase (`?hauler`, dev/haulerShow.js) beside the hero, at true scale.
 //
-// Every part is a rigid plate on a joint (parts.js); the fold moves joints only (fold.js): no part ever
-// appears, vanishes or melts into another. Three hidden helpers: the head sinks INTO the chest, the
-// fists slide into the forearms, the deck's extension slides out from under the back plates.
+// Every part is a rigid plate on a joint (parts.js); a fold moves joints only (fold.js): no part ever
+// appears, vanishes or melts into another. The hidden helpers: the head sinks INTO the chest, the fists
+// slide into the forearms, the deck's / wings' extensions slide out from under the back plates.
 //
 // Surface:
-//   new Hauler(game)          built once, hidden (show() it)
+//   new Hauler(game, { jet: 'a' | 'b', paint: 'amber' | 'crimson' | 'steel' })   built once, hidden
 //   show(x, z, yaw) / hide()
-//   mode                      'robot' | 'truck' | 'toTruck' | 'toRobot'
-//   fold() / unfold()         start the fold to the truck / back to the robot (ignored mid-fold)
-//   update(dt)                the pose this frame (call after moving x / z / yaw / speed)
-//   x, z, yaw, speed          where it is, its heading (rad, 0 = +Z), its ground speed (m/s; the
-//                             wheels roll by it, the body leans with its changes)
-//   onBeat(name)              optional callback: 'land' (the truck lands on its wheels), 'plant' (the
-//                             robot's feet take its weight), 'lamps', 'visor'
-//   P                         world points after update(): foot[2], wheel[6], head, chest
+//   mode           'robot' | 'truck' | 'jet' | a fold under way: 'toTruck' | 'truckToRobot' | 'toJet' | 'jetToRobot'
+//   play(name)     start that fold (only from its starting form; false otherwise)
+//   update(dt)     the pose this frame (call after moving the fields below)
+//   x, z, yaw      where it is and its heading (rad, 0 = +Z)
+//   speed          ground / air speed (m/s): the wheels roll by it, the body leans with its changes
+//   alt            the jet's height (m): set it in the jet; a fold into the jet raises it, out of it lowers it
+//   pitch, bank    the jet's attitude (rad: nose up, right wing down)
+//   onBeat(name)   optional: 'land' 'lamps' 'plant' 'visor' (truck folds), 'leap' 'ignite' 'slam' (jet folds)
+//   P              world points after update(): foot[2], wheel[6], head, chest, stack[2], burner[2]
 
-const ease = (u) => u * u * (3 - 2 * u);
+export const HAULER_SCALE = 0.7; // model units -> metres: the robot ~6 m (it was 8.6: "way too big")
 const fin = (v, d = 0) => (Number.isFinite(v) ? v : d);
-const MOVING = Object.keys(POSE.robot);
 const WHEEL_R = { front: 0.7, rear: 0.66 };
+const FORMS = ['robot', 'truck', 'jet'];
 
 export class Hauler {
-  constructor(game) {
+  constructor(game, opts = {}) {
     this.game = game;
+    this.opts = opts;
+    this.POSE = makePoses(opts.jet);
+    this.MOVING = Object.keys(this.POSE.robot);
     this.x = 0;
     this.z = 0;
     this.yaw = 0;
     this.speed = 0;
+    this.alt = 0;
+    this.pitch = 0;
+    this.bank = 0;
     this.mode = 'robot';
+    this.clip = null;
     this.clipT = 0;
     this.t = 0;
     this.visible = false;
     this.onBeat = null;
+    this._alt0 = 0;
     this._lean = 0;
     this._leanV = 0;
     this._prevSpeed = 0;
-    this._roll = 0;
     this._wheelA = 0;
     this._lamps = 0;
+    this._burn = 0;
     this._beats = new Set();
-    this.P = { foot: [new THREE.Vector3(), new THREE.Vector3()], wheel: [], head: new THREE.Vector3(), chest: new THREE.Vector3() };
+    this.P = {
+      foot: [new THREE.Vector3(), new THREE.Vector3()], wheel: [], head: new THREE.Vector3(), chest: new THREE.Vector3(),
+      stack: [new THREE.Vector3(), new THREE.Vector3()], burner: [new THREE.Vector3(), new THREE.Vector3()],
+    };
     // three names every object with a random uuid and the materials draw seeds from it: build on a quiet
     // Math.random so the seeded fights never shift with the hauler in the build
     const r = Math.random;
@@ -65,9 +77,15 @@ export class Hauler {
   // ---------------------------------------------------------------- the build (once)
   _build() {
     const g = this.game, U = g.U;
-    const M = (this.mats = createHaulerMaterials(U));
+    const M = (this.mats = createHaulerMaterials(U, this.opts.paint));
+    // stage: the world position and the robot's lean toward the camera; body: the heading, the jet's
+    // attitude and the scale
     const root = (this.root = new THREE.Group());
     root.name = 'hauler';
+    const body = (this.body = new THREE.Group());
+    body.rotation.order = 'YXZ';
+    body.scale.setScalar(HAULER_SCALE);
+    root.add(body);
     const J = (this.J = {});
     const joint = (name, parent) => {
       const o = new THREE.Group();
@@ -96,39 +114,57 @@ export class Hauler {
       return grp;
     };
 
-    // ---- the pelvis: the front axle in the truck (wheels on its skirts, the bumper and lamps in front)
-    const hips = joint('hips', root);
+    // ---- the pelvis: the front axle in the truck (wheels under fenders on its skirts, the bumper, the
+    // lamps and the turn signals in front)
+    const hips = joint('hips', body);
     add(hips, box(2.3, 0.85, 1.45, { cut: 0.12 }), 'dark');
     add(hips, box(0.95, 0.9, 0.4, { side: true, top: 0.55, bevel: 0.05 }), 'armor', [0, -0.25, 0.72]);
-    add(hips, box(2.7, 0.26, 0.32, { bevel: 0.05 }), 'chrome', [0, -0.32, 0.86]);
+    add(hips, box(2.9, 0.3, 0.36, { cut: 0.08, bevel: 0.05 }), 'chrome', [0, -0.32, 0.88]);
+    add(hips, box(2.4, 0.1, 0.1, { bevel: 0.02 }), 'dark', [0, -0.5, 1.02]);
     for (const sx of [-1, 1]) {
       add(hips, box(0.36, 0.95, 1.6, { side: true, cut: 0.22 }), 'paint', [sx * 1.27, 0.02, 0.12]);
-      add(hips, box(0.34, 0.17, 0.08, { bevel: 0.02 }), 'lamp', [sx * 0.72, -0.05, 0.75]);
+      add(hips, box(0.38, 0.19, 0.08, { bevel: 0.02 }), 'lamp', [sx * 0.72, -0.05, 0.75]);
+      add(hips, box(0.14, 0.12, 0.08, { bevel: 0.02 }), 'tail', [sx * 1.28, -0.3, 1.08]);
       wheel(hips, sx > 0 ? 'wfL' : 'wfR', [sx * 1.6, -0.22, 0.2], WHEEL_R.front, 0.5, sx);
+      // the front fender: a curved hood over the wheel (a guard on his hip in the robot)
+      add(hips, box(0.62, 0.14, 1.0, { bevel: 0.03 }), 'paint', [sx * 1.62, 0.62, 0.2]);
+      add(hips, box(0.62, 0.14, 0.62, { bevel: 0.03 }), 'paint', [sx * 1.62, 0.42, 0.82], [0.75, 0, 0]);
+      add(hips, box(0.62, 0.14, 0.5, { bevel: 0.03 }), 'paint', [sx * 1.62, 0.48, -0.38], [-0.6, 0, 0]);
     }
 
     // ---- the torso (the cab): abdomen and grille below, the chest with the windscreen, the roof with its
-    // marker lamps, the back, the two exhaust stacks behind the shoulders
+    // marker lamps and air deflector, the back, the two exhaust stacks behind the shoulders
     const waist = joint('waist', hips);
     add(waist, box(1.7, 0.95, 1.25, { cut: 0.1 }), 'dark', [0, 0.45, 0]);
-    add(waist, box(1.5, 0.95, 0.12, { bevel: 0.04 }), 'armor', [0, 0.48, 0.6]);
-    for (let i = 0; i < 5; i++) add(waist, box(0.1, 0.8, 0.1, { bevel: 0.02 }), 'chrome', [-0.5 + i * 0.25, 0.48, 0.68]);
+    add(waist, box(1.6, 1.0, 0.14, { cut: 0.06, bevel: 0.04 }), 'chrome', [0, 0.48, 0.6]);
+    for (let i = 0; i < 7; i++) add(waist, box(0.1, 0.82, 0.1, { bevel: 0.02 }), 'dark', [-0.6 + i * 0.2, 0.48, 0.69]);
     add(waist, box(3.0, 1.9, 1.8, { cut: 0.26 }), 'paint', [0, 1.88, 0]);
     add(waist, box(2.5, 0.5, 0.14, { bevel: 0.04 }), 'armor', [0, 1.28, 0.93]);
     for (const sx of [-1, 1]) {
       add(waist, box(1.12, 0.78, 0.1, { bevel: 0.03 }), 'glass', [sx * 0.63, 2.18, 0.9], [-0.12, 0, 0]);
       add(waist, box(0.5, 0.62, 0.72, { cut: 0.08 }), 'dark', [sx * 1.62, 2.32, 0]);
-      // the exhaust stacks: from the back of the shoulders up past the head
       add(waist, cylinder(0.17, 0.15, 3.5, 10), 'chrome', [sx * 1.5, 2.9, -0.78]);
       add(waist, cylinder(0.2, 0.2, 0.3, 10), 'dark', [sx * 1.5, 4.7, -0.78]);
       add(waist, box(0.4, 0.5, 0.36, { bevel: 0.04 }), 'dark', [sx * 1.5, 1.4, -0.78]);
+      // side mirrors on stalks (the cab's ears)
+      add(waist, box(0.08, 0.08, 0.5, { bevel: 0.02 }), 'dark', [sx * 1.62, 2.6, 0.75]);
+      add(waist, box(0.12, 0.42, 0.22, { bevel: 0.03 }), 'chrome', [sx * 1.68, 2.55, 1.0]);
     }
     add(waist, box(2.7, 0.2, 1.55, { bevel: 0.05 }), 'armor', [0, 2.9, -0.04]);
     for (let i = 0; i < 5; i++) add(waist, box(0.14, 0.1, 0.1, { bevel: 0.02 }), 'lamp', [-0.7 + i * 0.35, 3.03, 0.62]);
+    // the roof's air deflector: a raked wedge behind the lamps (a collar behind his head in the robot)
+    add(waist, box(2.4, 0.62, 0.9, { side: true, top: 0.35, bevel: 0.04 }), 'armor', [0, 3.3, -0.42]);
     add(waist, box(2.5, 1.55, 0.36, { cut: 0.14 }), 'armor', [0, 1.92, -0.92]);
 
-    // ---- the head (sinks into the chest in the truck): a helmet with a crest and swept antennae, a dark
-    // face, a mouth plate, a visor that burns
+    // ---- the nose cone (the jet's): carried down the back in the robot and the truck, flipped forward
+    // over the sunk head in the jet; a canopy on its top
+    const nose = joint('nose', waist);
+    add(nose, box(1.2, 2.3, 0.72, { side: true, top: 0.3, cut: 0.1 }), 'paint', [0, 1.15, -0.2]);
+    add(nose, box(0.62, 0.8, 0.3, { side: true, top: 0.3, bevel: 0.03 }), 'dark', [0, 2.55, -0.42]);
+    add(nose, box(0.78, 1.2, 0.3, { side: true, top: 0.45, bevel: 0.03 }), 'glass', [0, 0.85, -0.6]);
+    add(nose, box(1.0, 0.12, 0.08, { bevel: 0.02 }), 'dark', [0, 0.15, -0.58]);
+
+    // ---- the head (sinks into the chest in the truck and the jet)
     const neck = joint('neck', waist);
     add(neck, box(0.45, 0.5, 0.45, { bevel: 0.04 }), 'dark', [0, 0.15, 0]);
     const head = new THREE.Group();
@@ -147,10 +183,10 @@ export class Hauler {
     const visor = joint('visor', head);
     add(visor, box(0.64, 0.12, 0.08, { bevel: 0.02 }), 'lamp', [0, 0.12, 0.47]);
 
-    // ---- the arms: the shoulder (its pad lifts and turns as the cab's side), the upper arm, the elbow,
-    // a heavy forearm (the deck's side rail in the truck), the fist that slides into it
     for (const sx of [-1, 1]) {
       const L = sx > 0 ? 'L' : 'R';
+      // ---- the arm: the shoulder (its pad), the upper arm, the elbow, a heavy forearm with a fuel tank on
+      // its outer face (the truck's tanks; the jet's side pods), the fist that slides into it
       const sh = joint('sh' + L, waist);
       const pad = joint('pad' + L, sh);
       add(pad, box(1.3, 0.78, 1.5, { cut: 0.26 }), 'paint', [sx * 0.16, 0.05, 0]);
@@ -159,14 +195,15 @@ export class Hauler {
       const el = joint('el' + L, sh);
       add(el, box(0.62, 0.62, 0.62, { cut: 0.12 }), 'dark');
       add(el, box(0.98, 1.55, 0.98, { cut: 0.14 }), 'paint', [0, -0.88, 0]);
-      add(el, box(0.12, 1.2, 0.72, { side: true, cut: 0.12, bevel: 0.03 }), 'armor', [sx * 0.52, -0.88, 0]);
+      add(el, cylinder(0.27, 0.27, 1.2, 10), 'chrome', [sx * 0.6, -0.85, 0.08]);
+      for (const ty of [-0.4, -1.3]) add(el, cylinder(0.29, 0.29, 0.08, 10), 'dark', [sx * 0.6, ty, 0.08]);
       const fist = joint('fist' + L, el);
       add(fist, box(0.82, 0.76, 0.84, { cut: 0.1 }), 'dark', [0, -0.3, 0]);
       for (let i = 0; i < 4; i++) add(fist, box(0.16, 0.2, 0.22, { bevel: 0.03 }), 'chrome', [-0.27 + i * 0.18, -0.5, 0.36]);
       add(fist, box(0.2, 0.36, 0.26, { bevel: 0.03 }), 'armor', [-sx * 0.42, -0.2, 0.24]);
 
-      // ---- the leg: the thigh, the knee, the shin (two wheels on its outer side: the rear axles), the
-      // foot (stands up as the truck's tail, its lamps red)
+      // ---- the leg: the thigh, the knee, the shin (two wheels under a mudguard: the rear axles), a tail
+      // fin folded on the calf (raised in the jet), the foot (the truck's tail, the jet's nozzle)
       const hip = joint('hip' + L, hips);
       add(hip, box(0.66, 0.66, 0.66, { cut: 0.14 }), 'dark');
       add(hip, box(0.98, 1.7, 1.02, { cut: 0.12 }), 'armor', [0, -1.0, 0]);
@@ -178,23 +215,30 @@ export class Hauler {
       add(kn, box(0.84, 1.3, 0.16, { bevel: 0.04 }), 'armor', [0, -0.9, -0.66]);
       wheel(kn, 'w1' + L, [sx * 0.8, -0.5, -0.04], WHEEL_R.rear, 0.46, sx);
       wheel(kn, 'w2' + L, [sx * 0.8, -1.42, -0.04], WHEEL_R.rear, 0.46, sx);
+      add(kn, box(0.56, 2.3, 0.12, { cut: 0.05, bevel: 0.03 }), 'paint', [sx * 0.82, -0.96, -0.76]);
+      const finJ = joint('fin' + L, kn);
+      add(finJ, box(0.1, 1.05, 1.3, { side: true, top: 0.5, bevel: 0.03 }), 'paint', [0, 0, -0.62], [-Math.PI / 2, 0, 0]);
+      add(finJ, box(0.12, 0.3, 0.9, { bevel: 0.02 }), 'dark', [0, -0.35, -0.55]);
       const an = joint('an' + L, kn);
       add(an, box(0.5, 0.5, 0.5, { cut: 0.1 }), 'dark');
       add(an, box(0.98, 0.48, 1.75, { side: true, top: 0.72, cut: 0.1 }), 'dark', [0, -0.2, 0.36]);
       add(an, box(0.9, 0.24, 0.5, { side: true, top: 0.6, bevel: 0.04 }), 'armor', [0, 0.0, 0.95]);
       for (const tx of [-1, 1]) add(an, box(0.24, 0.08, 0.14, { bevel: 0.02 }), 'tail', [tx * 0.25, 0.06, 0.62]);
+      add(an, box(0.7, 0.36, 0.06, { bevel: 0.02 }), 'burn', [0, -0.2, 1.24]);
 
-      // ---- the back plate (the truck's deck) hinged low on the back, its extension stacked behind it
+      // ---- the back plate (the truck's deck, the jet's wing) hinged low on the back, its extension
+      // stacked behind it
       const bp = joint('bp' + L, waist);
       add(bp, box(1.32, 2.5, 0.22, { cut: 0.12 }), 'armor', [0, 1.25, 0]);
       for (let i = 0; i < 3; i++) add(bp, box(1.1, 0.12, 0.06, { bevel: 0.02 }), 'paint', [0, 0.5 + i * 0.75, 0.13]);
+      add(bp, box(0.1, 2.3, 0.08, { bevel: 0.02 }), 'paint', [sx * 0.62, 1.25, -0.13]);
       const bx = joint('bx' + L, bp);
       add(bx, box(1.26, 2.4, 0.18, { cut: 0.1 }), 'armor', [0, 1.2, 0]);
-      for (let i = 0; i < 3; i++) add(bx, box(1.05, 0.1, 0.06, { bevel: 0.02 }), 'armor', [0, 0.45 + i * 0.75, 0.1]);
+      for (let i = 0; i < 3; i++) add(bx, box(1.05, 0.1, 0.06, { bevel: 0.02 }), 'paint', [0, 0.45 + i * 0.75, 0.1]);
+      add(bx, box(0.3, 0.12, 0.06, { bevel: 0.02 }), 'tail', [sx * 0.45, 2.3, -0.1]);
     }
 
-    // the rest pose, the batch (one draw call per material), the shadow
-    this._applyPose(null, 0);
+    this._applyPose();
     root.visible = false;
     g.scene?.add?.(root);
     root.updateMatrixWorld(true);
@@ -216,81 +260,103 @@ export class Hauler {
     if (this.root) this.root.visible = false;
   }
 
-  fold() {
-    if (this.mode !== 'robot') return false;
-    this.mode = 'toTruck';
+  /** Start a fold by its name (fold.js CLIPS); only from the form it starts in. */
+  play(name) {
+    const c = CLIPS[name];
+    if (!c) return false;
+    const from = name === 'toTruck' || name === 'toJet' ? 'robot' : c.b;
+    if (this.mode !== from) return false;
+    this.mode = name;
+    this.clip = c;
     this.clipT = 0;
+    this._alt0 = this.alt;
     this._beats.clear();
     return true;
+  }
+
+  // (the first prototype's names)
+  fold() {
+    return this.play('toTruck');
   }
 
   unfold() {
-    if (this.mode !== 'truck') return false;
-    this.mode = 'toRobot';
-    this.clipT = 0;
-    this._beats.clear();
-    return true;
+    return this.play(this.mode === 'jet' ? 'jetToRobot' : 'truckToRobot');
   }
 
-  /** 0 = the robot, 1 = the truck, between: mid-fold (for the show's pacing). */
-  get truckness() {
-    if (this.mode === 'truck') return 1;
-    if (this.mode === 'robot') return 0;
-    const c = this.mode === 'toTruck' ? TO_TRUCK : TO_ROBOT;
-    const u = Math.min(1, this.clipT / c.dur);
-    return this.mode === 'toTruck' ? u : 1 - u;
+  /** How much of `form` it is now (0..1; a fold runs linearly between its two forms). */
+  formK(form) {
+    if (!this.clip) return this.mode === form ? 1 : 0;
+    const u = Math.min(1, this.clipT / this.clip.dur);
+    const toB = this.mode === 'toTruck' || this.mode === 'toJet';
+    const kB = toB ? u : 1 - u;
+    return form === this.clip.b ? kB : form === this.clip.a ? 1 - kB : 0;
+  }
+
+  /** The form it is in or folding into. */
+  get target() {
+    if (FORMS.includes(this.mode)) return this.mode;
+    return this.mode === 'toTruck' ? 'truck' : this.mode === 'toJet' ? 'jet' : 'robot';
   }
 
   update(dt) {
     if (!this.visible || !this.root) return;
     dt = Math.max(0, Math.min(0.1, fin(dt)));
     this.t += dt;
-    let clip = null;
-    if (this.mode === 'toTruck' || this.mode === 'toRobot') {
-      clip = this.mode === 'toTruck' ? TO_TRUCK : TO_ROBOT;
+    const c = this.clip;
+    if (c) {
       this.clipT += dt;
-      if (this.clipT >= clip.dur) {
-        this.mode = this.mode === 'toTruck' ? 'truck' : 'robot';
-        clip = null;
+      for (const [name, at] of Object.entries(c.beats ?? {})) this._beat(name, at);
+      if (c.lift) {
+        const k = sampleKeys(c.lift, this.clipT);
+        this.alt = c.liftScale ? this._alt0 * k : k;
+      }
+      if (this.clipT >= c.dur) {
+        this.mode = this.target;
+        this.clip = null;
+        if (this.mode === 'robot') this.alt = 0;
       }
     }
-    // the beats the show hangs effects on
-    if (clip === TO_TRUCK) {
-      this._beat('land', 0.98);
-      this._beat('lamps', TO_TRUCK.lampsOn);
-    } else if (clip === TO_ROBOT) {
-      this._beat('plant', 1.02);
-      this._beat('visor', 1.45);
-    }
-    // the wheels: they roll with the ground speed while they are on it
-    const wheelsOn = this.mode === 'truck' || (clip === TO_TRUCK && this.clipT >= TO_TRUCK.wheelsOn) || (clip === TO_ROBOT && this.clipT < TO_ROBOT.wheelsOff);
-    if (wheelsOn) this._wheelA += (this.speed * dt) / WHEEL_R.rear;
-    for (const w of this.wheels) w.rotation.x = this._wheelA;
-    // the body leans with the speed's changes (a damped spring: the nose dips braking, lifts
-    // accelerating) and rolls out of a turn
+    const win = (w) => !!w && this.clipT >= w[0] && this.clipT < w[1];
+    const clip = this.clip;
+    // the wheels roll with the ground speed while they are on it
+    const wheelsOn = this.mode === 'truck' || (clip && win(clip.wheels));
+    if (wheelsOn) this._wheelA += (this.speed * dt) / (WHEEL_R.rear * 0.7);
+    // the body leans with the speed's changes (a damped spring: the nose dips braking) on the ground
     const acc = dt > 0 ? (this.speed - this._prevSpeed) / dt : 0;
     this._prevSpeed = this.speed;
-    const want = Math.max(-0.08, Math.min(0.08, acc * -0.012));
+    const ground = this.target === 'truck' ? 1 : 0;
+    const want = ground * Math.max(-0.08, Math.min(0.08, acc * -0.012));
     this._leanV += ((want - this._lean) * 90 - this._leanV * 12) * dt;
     this._lean += this._leanV * dt;
-    this._applyPose(clip, this.clipT);
-    // the lamps: on in the truck, the visor on in the robot
-    const lampsWant = this.mode === 'truck' || (clip === TO_TRUCK && this.clipT >= TO_TRUCK.lampsOn) || (clip === TO_ROBOT && this.clipT < TO_ROBOT.lampsOff) ? 1 : 0.25;
-    this._lamps += (lampsWant - this._lamps) * Math.min(1, dt * 14);
+    this._applyPose();
+    for (const w of this.wheels) w.rotation.x = this._wheelA;
+    // the lamps (the truck's, the jet's), the visor (the robot's), the engines (the jet's)
+    const lampsOn = this.mode === 'truck' || this.mode === 'jet' || (clip && win(clip.lamps));
+    this._lamps += ((lampsOn ? 1 : 0.25) - this._lamps) * Math.min(1, dt * 14);
+    const burnOn = this.mode === 'jet' || (clip && win(clip.burn));
+    this._burn += ((burnOn ? 1 : 0) - this._burn) * Math.min(1, dt * (burnOn ? 10 : 4));
     const M = this.mats;
     M.lamp.uniforms.uGlow.value = 0.6 + 0.6 * this._lamps;
     M.tail.uniforms.uGlow.value = 0.15 + 0.85 * this._lamps;
+    M.burn.uniforms.uGlow.value = 0.05 + 1.2 * this._burn * (0.85 + 0.15 * Math.sin(this.t * 41));
+    // stage: where, and the robot's lean toward the camera (the landmarks' rule, as the fox spirit: the
+    // camera looks ~58 degrees down and squashes anything upright, so the ROBOT leans its top away from the
+    // camera, which looks north, and is drawn a little taller; the vehicles are as they are)
+    const rk = this.formK('robot');
     const R = this.root;
-    R.position.set(this.x, 0, this.z);
-    // (the landmarks' rule, as the fox spirit: the camera looks ~58 degrees down and squashes anything
-    // upright, so the ROBOT is drawn a little taller and leans its top away from the camera, which
-    // looks north; the truck lies flat as it is)
-    const rk = 1 - this.truckness;
-    R.rotation.order = 'XYZ';
-    R.rotation.set(-0.24 * rk, this.yaw, 0);
-    R.scale.set(1, 1 + 0.1 * rk, 1);
+    R.position.set(this.x, Math.max(0, fin(this.alt)), this.z);
+    R.rotation.set(-0.2 * rk, 0, 0);
+    R.scale.set(1, 1 + 0.08 * rk, 1);
+    // body: the heading, and the jet's attitude (none on the ground)
+    const air = this.formK('jet');
+    this.body.rotation.set(-fin(this.pitch) * air, fin(this.yaw), fin(this.bank) * air);
     R.updateMatrixWorld(true);
     this._points();
+  }
+
+  /** How bright the engines burn (0..1): the show's afterburner reads it. */
+  get burn() {
+    return this._burn;
   }
 
   _beat(name, at) {
@@ -305,62 +371,70 @@ export class Hauler {
   }
 
   // ---------------------------------------------------------------- the pose
-  _applyPose(clip, t) {
-    const R = POSE.robot, T = POSE.truck, J = this.J;
-    const base = this.mode === 'truck' ? 1 : 0;
-    // the blend weight per joint this frame
+  _applyPose() {
+    const J = this.J, clip = this.clip;
+    const A = this.POSE[clip ? clip.a : this.mode] ?? this.POSE.robot;
+    const B = clip ? this.POSE[clip.b] : A;
     const w = this._w ?? (this._w = {});
-    for (const n of MOVING) w[n] = base;
+    for (const n of this.MOVING) w[n] = 0;
     if (clip) {
       for (const tr of clip.tracks) {
         if (!tr.j) continue;
-        const v = sampleKeys(tr.keys, t);
+        const v = sampleKeys(tr.keys, this.clipT);
         for (const n of tr.j) w[n] = v;
       }
     }
-    for (const n of MOVING) {
+    for (const n of this.MOVING) {
       const o = J[n];
       if (!o) continue;
-      const a = R[n], b = T[n], k = w[n];
+      const a = A[n], b = B[n], k = w[n];
       o.position.set(a.p[0] + (b.p[0] - a.p[0]) * k, a.p[1] + (b.p[1] - a.p[1]) * k, a.p[2] + (b.p[2] - a.p[2]) * k);
       o.rotation.set(a.r[0] + (b.r[0] - a.r[0]) * k, a.r[1] + (b.r[1] - a.r[1]) * k, a.r[2] + (b.r[2] - a.r[2]) * k);
       const sa = a.s ?? 1, sb = b.s ?? 1;
       o.scale.setScalar(Math.max(1e-3, sa + (sb - sa) * Math.min(1, Math.max(0, k))));
     }
-    // the clip's offsets on top
     if (clip) {
       for (const tr of clip.tracks) {
         if (!tr.add) continue;
         const [n, ch, ax] = tr.add, o = J[n];
         if (!o) continue;
-        const v = sampleKeys(tr.keys, t);
+        const v = sampleKeys(tr.keys, this.clipT);
         if (ch === 'p') o.position.setComponent(ax, o.position.getComponent(ax) + v);
         else o.rotation[ax === 0 ? 'x' : ax === 1 ? 'y' : 'z'] += v;
       }
     }
-    // alive: the robot breathes and its head looks about; the truck's engine shivers in it
+    // alive: the robot breathes and its head looks about; the truck's engine shivers in it; the jet's
+    // wings and fins trim in the air
     const tt = this.t;
-    const robotK = this.mode === 'robot' ? 1 : 0, truckK = this.mode === 'truck' ? 1 : 0;
-    if (robotK) {
+    if (this.mode === 'robot') {
       J.waist.rotation.x += 0.025 * Math.sin(tt * 1.3);
       J.hips.position.y += 0.03 * Math.sin(tt * 1.3 + 0.6);
       J.neck.rotation.y += 0.22 * Math.sin(tt * 0.37) * Math.sin(tt * 0.23 + 1);
       J.shL.rotation.z += 0.03 * Math.sin(tt * 1.3 + 0.3);
       J.shR.rotation.z -= 0.03 * Math.sin(tt * 1.3 + 0.3);
-    }
-    if (truckK) {
+    } else if (this.mode === 'truck') {
       J.hips.position.y += 0.012 * Math.sin(tt * 47) * (0.4 + 0.6 * Math.min(1, Math.abs(this.speed) / 6));
       J.waist.position.y += 0.008 * Math.sin(tt * 31 + 1);
+    } else if (this.mode === 'jet') {
+      const b = fin(this.bank);
+      J.bpL.rotation.x += 0.03 * Math.sin(tt * 2.3) + 0.12 * b;
+      J.bpR.rotation.x += 0.03 * Math.sin(tt * 2.3 + 0.4) - 0.12 * b;
+      J.finL.rotation.y += 0.18 * b;
+      J.finR.rotation.y += 0.18 * b;
     }
     J.hips.rotation.x += this._lean;
   }
 
   _points() {
-    const P = this.P;
-    this.J.anL.localToWorld(P.foot[0].set(0, -0.4, 0.4));
-    this.J.anR.localToWorld(P.foot[1].set(0, -0.4, 0.4));
+    const P = this.P, J = this.J;
+    J.anL.localToWorld(P.foot[0].set(0, -0.4, 0.4));
+    J.anR.localToWorld(P.foot[1].set(0, -0.4, 0.4));
+    J.anL.localToWorld(P.burner[0].set(0, -0.2, 1.4));
+    J.anR.localToWorld(P.burner[1].set(0, -0.2, 1.4));
+    J.waist.localToWorld(P.stack[0].set(1.5, 4.9, -0.78));
+    J.waist.localToWorld(P.stack[1].set(-1.5, 4.9, -0.78));
     this.head.localToWorld(P.head.set(0, 0, 0));
-    this.J.waist.localToWorld(P.chest.set(0, 1.9, 0.9));
+    J.waist.localToWorld(P.chest.set(0, 1.9, 0.9));
     for (let i = 0; i < this.wheels.length; i++) {
       if (!P.wheel[i]) P.wheel[i] = new THREE.Vector3();
       this.wheels[i].localToWorld(P.wheel[i].set(0, 0, 0));
