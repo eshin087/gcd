@@ -2,16 +2,18 @@ import { Hauler } from '../entities/enemies/hauler/hauler.js';
 import { CONFIG } from '../core/config.js';
 
 // The Hauler showcase (a PROTOTYPE, ADR-hauler-proto; `?hauler` on any level, e.g. `?level=ash&hauler`):
-// the robot that folds into a truck, a jet, a tank and a helicopter, at true scale in front of the hero. The level's boss
+// the robot that folds into a truck, a jet, a tank, a helicopter and a beast, at true scale in front of the hero. The level's boss
 // is put to sleep out of sight and never wakes. It loops on its own:
 //   stand -> TRUCK: fold, a loop round the courtyard, come back at the hero, brake and unfold while sliding
 //   -> stand -> JET: leap into the jet over the hero, a racetrack over the courtyard, dive and land where it
 //   started -> stand -> TANK: fold, roll forward, turn on the spot, swing the turret onto a mark and fire
 //   both barrels (the shells blow the floor up), turret home, turn back, reverse home and unfold -> stand
 //   -> HELICOPTER: jump into it, fly out to its left, strafe forward with a salvo of rockets down a line on
-//   the floor, a pedal turn, fly home, turn round, settle and land -> stand ...
+//   the floor, a pedal turn, fly home, turn round, settle and land -> stand -> BEAST: drop onto all fours,
+//   prowl toward the hero, roar, crouch and pounce, then walk home and rear up -> stand ...
 // `?hauler=hold`: it only moves on keys, in place: T the truck (fold / unfold), J the jet (up / down),
-// K the tank (fold / unfold), F fire (in the tank), H the helicopter (up / down), R a rocket (in it).
+// K the tank (fold / unfold), F fire (in the tank), H the helicopter (up / down), R a rocket (in it),
+// B the beast (down / up), V a roar (in it).
 // `?haulerJet=a|b` the wings (swept / long and straight); `?haulerPaint=amber|crimson|steel` its paint;
 // `?haulerSize=` its scale (0.43 by default: a ~4 m robot; 0.5 was v3's 4.6 m, 0.7 v2's ~6 m).
 // The console reaches it as `__game.hauler` (`.h` the Hauler).
@@ -68,6 +70,8 @@ export class HaulerShow {
       if (e.code === 'KeyF') this._fire((this._side = (this._side ?? 1) ^ 1), null);
       if (e.code === 'KeyH') h.mode === 'robot' ? h.play('toHeli') : h.play('heliToRobot');
       if (e.code === 'KeyR') this._rocket((this._side = (this._side ?? 1) ^ 1), null);
+      if (e.code === 'KeyB') h.mode === 'robot' ? h.play('toBeast') : h.play('beastToRobot');
+      if (e.code === 'KeyV' && h.mode === 'beast') this._roarT = 0;
     };
     if (this.hold) window.addEventListener('keydown', this._onKey);
     this._placeHero();
@@ -100,7 +104,14 @@ export class HaulerShow {
     if (o && o.visible) o.visible = false;
     const h = this.h;
     if (!this.hold) this._direct(dt);
-    else h.speed = 0;
+    else {
+      h.speed = 0;
+      if (this._roarT !== undefined) {
+        this._roarT += dt;
+        h.roar = this._roarCurve(this._roarT);
+        if (this._roarT > 1.9) this._roarT = undefined;
+      }
+    }
     h.update(dt);
     this._shells(dt);
     this._rockets(dt);
@@ -118,7 +129,8 @@ export class HaulerShow {
           if (this.next === 'truck') this._go('fold'), h.play('toTruck');
           else if (this.next === 'jet') this._go('leap'), h.play('toJet');
           else if (this.next === 'tank') this._go('tfold'), h.play('toTank');
-          else this._go('hfold'), h.play('toHeli'), (this._vx = this._vz = 0);
+          else if (this.next === 'heli') this._go('hfold'), h.play('toHeli'), (this._vx = this._vz = 0);
+          else this._go('bfold'), h.play('toBeast');
         }
         break;
       // ---- the truck
@@ -265,9 +277,101 @@ export class HaulerShow {
       case 'hland':
         h.bank *= Math.max(0, 1 - dt * 6);
         h.pitch *= Math.max(0, 1 - dt * 6);
-        if (h.mode === 'robot') this._go('stand'), (this.next = 'truck');
+        if (h.mode === 'robot') this._go('stand'), (this.next = 'beast');
+        break;
+      // ---- the beast
+      case 'bfold':
+        h.speed = 0;
+        if (h.mode === 'beast') this._go('bprowl');
+        break;
+      case 'bprowl': // it stalks toward the hero and stops short
+        if (this._walkTo(this.home.x + 0.3, this.home.z + 4.2, 2.4, dt) < 0.4) this._go('broar');
+        break;
+      case 'broar': { // it faces him, throws its head up and roars
+        const hp = this.game.player?.position, H = this.home;
+        const tx = hp?.x ?? H.x + 2.5, tz = hp?.z ?? H.z + 12;
+        h.speed = 0;
+        const turned = this._faceTo(Math.atan2(tx - h.x, tz - h.z), dt);
+        h.gait = turned ? 0 : 1.2;
+        h.roar = this._roarCurve(this.pt);
+        if (this.pt > 0.35 && !this._roared) {
+          this._roared = true;
+          this.game.cameraRig?.addTrauma?.(0.3);
+          const f = h.P.head;
+          this._puff(f.x + Math.sin(h.yaw) * 1.2, f.z + Math.cos(h.yaw) * 1.2, 1.2, 14);
+        }
+        if (this.pt > 1.9 && turned) this._go('bcrouch'), (this._roared = false);
+        break;
+      }
+      case 'bcrouch': // down on its haunches, the tail flicking
+        h.roar = 0;
+        h.crouch = Math.min(1, this.pt / 0.45);
+        if (this.pt > 0.6) this._go('bleap');
+        break;
+      case 'bleap': { // the pounce: an arc, its legs flung out fore and aft
+        const T = 0.75, u = Math.min(1, this.pt / T);
+        h.speed = 5.6;
+        this._move(dt);
+        h.alt = 2.0 * Math.sin(Math.PI * u);
+        h.stretch = Math.sin(Math.PI * Math.min(1, u * 1.15));
+        h.crouch = Math.max(0, 1 - this.pt / 0.12);
+        if (u >= 1) {
+          h.alt = 0;
+          h.stretch = 0;
+          h.speed = 0;
+          const g = this.game, k = this.k;
+          g.world?.groundBlow?.(h.x, h.z, { kind: 'slam', power: 1.0, r: 2.6 * k, by: 'boss' });
+          g.cameraRig?.addTrauma?.(0.45);
+          this._puff(h.x, h.z, 2.4 * k, 30);
+          this._go('bland');
+        }
+        break;
+      }
+      case 'bland': // it soaks the landing and comes up
+        h.crouch = Math.max(0, 0.9 * (1 - this.pt / 0.6));
+        if (this.pt > 0.9) this._go('bhome');
+        break;
+      case 'bhome':
+        if (this._walkTo(this.home.x, this.home.z, 2.6, dt) < 0.35) this._go('bface');
+        break;
+      case 'bface': {
+        h.speed = 0;
+        const done = this._faceTo(Math.round(h.yaw / TAU) * TAU, dt);
+        h.gait = done ? 0 : 1.2;
+        if (done && this.pt > 0.3) this._go('bunfold'), h.play('beastToRobot');
+        break;
+      }
+      case 'bunfold':
+        h.gait = 0;
+        if (h.mode === 'robot') this._go('stand'), (this.next = 'truck'), (h.yaw = 0);
         break;
     }
+  }
+
+  // ---------------------------------------------------------------- the beast's helpers
+  /** The roar's rise and fall over its 1.9 s (0..1). */
+  _roarCurve(t) {
+    return t < 0.3 ? t / 0.3 : t < 1.4 ? 1 : Math.max(0, 1 - (t - 1.4) / 0.5);
+  }
+
+  /** Turn toward a heading at 2.2 rad/s the short way round (true when there). */
+  _faceTo(yaw, dt) {
+    const h = this.h, d = Math.atan2(Math.sin(yaw - h.yaw), Math.cos(yaw - h.yaw)), step = 2.2 * dt;
+    if (Math.abs(d) <= step) return (h.yaw += d), true;
+    h.yaw += Math.sign(d) * step;
+    return false;
+  }
+
+  /** Walk toward (x, z): it turns as it goes and slows into the turn. Returns the distance left. */
+  _walkTo(x, z, v, dt) {
+    const h = this.h, dx = x - h.x, dz = z - h.z, d = Math.hypot(dx, dz);
+    const want = Math.atan2(dx, dz), err = Math.atan2(Math.sin(want - h.yaw), Math.cos(want - h.yaw));
+    this._faceTo(want, dt);
+    const sp = Math.min(v, d * 1.5) * Math.max(0.2, Math.cos(err));
+    h.speed += (sp - h.speed) * Math.min(1, dt * 4);
+    h.gait = Math.abs(err) > 0.3 ? 1.2 : 0;
+    this._move(dt);
+    return d;
   }
 
   // ---------------------------------------------------------------- the helicopter's helpers
