@@ -1679,7 +1679,17 @@ async function scenarioScenes() {
   out('\n== scenario SCENES (the hall, the dojo, the Source on the same slots; the morph) ==');
   const { STATE } = await imp('src/world/destructibles.js');
   const { BLOW } = await imp('src/world/breakTuning.js');
+  const LS = await imp('src/entities/enemies/duelist/lookSwitch.js');
+  // (the default builds no watchers: the owner's pick, 2026-12-01, ?watcher=off)
+  {
+    const G0 = build(SEED, true);
+    const nw = G0.game.world.destructibles.list.filter((b) => b.kind === 'watcher').length;
+    assert(nw === 0, `by default the hall has no watchers (${nw}); ?watcher=0 brings the men back, as below`);
+  }
+  // (the scenes' rules for pieces that stand in more than one scene are tested on the watchers of ?watcher=0)
+  LS.setLook('watcher', '0');
   const G = build(SEED, true);
+  LS.setLook('watcher', null);
   const { game } = G;
   const W = game.world, D = W.destructibles, S = W.forest.scenes, U = game.U;
   run(G, 0.2);

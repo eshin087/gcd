@@ -85,7 +85,7 @@ export const LOOK_SWITCHES = Object.freeze([
   ['script', ['a', 'b', 'c'], 'a', 'a', true, ['code'], 'the script wave: a a shimmer and the full turn, b nothing until the Source, c strong from the start (a reload)'],
   // --- code: the hall's own colours and figures (awaiting: the owner picks from the sheet)
   ['scriptInk', ['0', 'a', 'b', 'c'], '0', 'a', true, ['code'], 'the ink of every written thing (the script, the Source, a struck watcher, the light, his shots and bolts): 0 green on black (as shipped), a gold on ink, b paper on ink, c ember (a reload)', 'awaiting'],
-  ['watcher', ['0', 'a', 'b'], '0', 'a', true, ['code'], 'the watchers: 0 the men in dark suits (as shipped), a scribes with a scroll, b folded-paper figures (a reload)', 'awaiting'],
+  ['watcher', ['off', '0', 'a', 'b'], '0', 'off', true, ['code'], "the watchers: off none (the owner's pick, the default), 0 the men in dark suits (as shipped before), a scribes with a scroll, b folded-paper figures (a reload)"],
   ['hallDoor', ['0', 'a'], '0', 'a', true, ['code'], 'the two doors of the north wall: 0 the metal leaves (as shipped), a a stone arch over wooden leaves (a reload)', 'awaiting'],
   // --- code: Xin Yi more like the hero (ADR-170; pending: the owner picks from the sheets)
   ['oneLetters', ['0', 'a'], '0', 'a', false, ['code'], 'Xin Yi\'s letters: 0 the bosses\' fine cell, a they follow his size as the hero\'s do (the default; live)'],

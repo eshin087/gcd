@@ -616,7 +616,7 @@ function buildHall(U, colliders) {
   }
 
   // ================================================================ the watchers
-  // (?watcher=0|a|b: the men in suits, scribes, paper figures; world/scriptWatchers.js. `col`: drawn as code)
+  // (?watcher=off|0|a|b: none (the default), the men in suits, scribes, paper figures; world/scriptWatchers.js. `col`: drawn as code)
   const wStyle = lookOf('watcher', '0');
   const watcher = (x, z, yaw, col, scene, extra) => {
     const geos = buildHallWatcher(wStyle, rng, x, z, yaw, col, ink.tone, ink === SCRIPT_INKS[0]);
@@ -627,11 +627,14 @@ function buildHall(U, colliders) {
   };
   // (facing the middle, turned a little toward the camera: from above a man facing sideways is a sliver)
   const side = (x) => (x > 0 ? -Math.PI / 2 + 0.35 : Math.PI / 2 - 0.35);
-  for (const [x, z] of WATCHERS.first) watcher(x, z, side(x), false, 'hall', { within: ['hall', 'dojo'] });
-  for (const [x, z] of WATCHERS.more) watcher(x, z, side(x), false, 'hall2', { within: ['hall'], later: true });
-  for (let i = 0; i < 12; i++) {
-    const a = ((i + 0.5) / 12) * Math.PI * 2, x = Math.sin(a) * WATCHERS.ring, z = Math.cos(a) * WATCHERS.ring;
-    watcher(x, z, a + Math.PI, true, 'source');
+  // (?watcher=off, the owner's pick 2026-12-01: no watchers at all; the hall, the dojo and the Source stand empty)
+  if (wStyle !== 'off') {
+    for (const [x, z] of WATCHERS.first) watcher(x, z, side(x), false, 'hall', { within: ['hall', 'dojo'] });
+    for (const [x, z] of WATCHERS.more) watcher(x, z, side(x), false, 'hall2', { within: ['hall'], later: true });
+    for (let i = 0; i < 12; i++) {
+      const a = ((i + 0.5) / 12) * Math.PI * 2, x = Math.sin(a) * WATCHERS.ring, z = Math.cos(a) * WATCHERS.ring;
+      watcher(x, z, a + Math.PI, true, 'source');
+    }
   }
 
   // ================================================================ the dojo

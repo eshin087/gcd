@@ -4,7 +4,8 @@ import { prep, carve, mul } from './forest.js';
 import { limb, frustum, caught, buildWatcher, WATCHER_SUIT, WATCHER_CODE } from './landmarks.js';
 import { inkFigure } from './scriptInk.js';
 
-// The Hall of Falling Script's watchers, redressed (`?watcher=0|a|b`; read when the set is built). The
+// The Hall of Falling Script's watchers, redressed (`?watcher=0|a|b`; read when the set is built; the default,
+// `off`, builds none: the owner's pick, 2026-12-01). The
 // same places, count, footprint, hp and scene tags as the men in suits (scriptHall.js `watcher`); only
 // what is drawn changes, and each stays at or under their triangle count (~250).
 //   0  the men in dark suits (landmarks.js buildWatcher; as shipped)
