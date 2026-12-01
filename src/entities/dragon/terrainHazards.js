@@ -1,6 +1,6 @@
 import { HAZARDS, hazardOn, pitLook } from './tuningHazards.js';
 import { TELL } from '../../combat/rules.js';
-import { STATE } from '../../world/destructibles.js';
+import { STATE, fallHint } from '../../world/destructibles.js';
 import { WRECK } from '../../world/wreckage.js';
 import { BREAK, BLOW } from '../../world/breakTuning.js';
 import { mulberry32 } from '../../core/rng.js';
@@ -8,9 +8,10 @@ import { mulberry32 } from '../../core/rng.js';
 // The terrain fights too (ADR-terrain-hazards; tuning and the switch in tuningHazards.js): the clearing
 // round the Cinder Wyrm helps the hero and hurts him. dragon.terrainHaz (class TerrainHazards):
 //
-//   fall   trees at the clearing's edge come down in the opening of the fight and on its roars and heavy
-//          landings after: a creak (the tree shudders and leans, its leaves and the grit at its foot shake
-//          off: creak s), then the world's own topple (world/destructibles.js: its red tell from the moment
+//   fall   trees at the clearing's edge come down when the wyrm shakes them (2026-12-01: never on a clock): its
+//          roar (any edge tree), a heavy step or a landing (one near where it struck); the tree goes over
+//          AWAY from what shook it: a creak (the tree shudders and leans, its leaves and the grit at its foot
+//          shake off: creak s), then the world's own topple (world/destructibles.js: its red tell from the moment
 //          it goes, its flash, the strip marked on the ground, the blow under it, the trunk left lying).
 //          The log it leaves is cover and a wall: circles in the colliders along it (soft: the wyrm's
 //          body ploughs through), and it takes the wyrm's bullets and breath for the hero behind it
@@ -21,8 +22,9 @@ import { mulberry32 } from '../../core/rng.js';
 //          between the maw and the hero takes the tick, and catches) / chargeCrash(d, a) (attacks.js: the
 //          charge's snout meets a big tree, a boulder or a log: it bursts away from the hero, the wyrm reels)
 //   quake  a heavy slam or a landing (dragon:step heavy, dragon:land) cracks the floor (world.groundBlow)
-//          and throws rocks up (red circles again); in the last phase the ground caves in to burning
-//          pits: a 1.8 s warning (cracks spread and glow, the ground heats), the cave-in a red blow, then
+//          and throws rocks up (red circles again); in the last phase the same slam may split the burning
+//          ground: a crack runs from where it struck toward the hero and the ground caves in to a burning pit
+//          at its end (1.8 s warning: the crack runs and glows, the ground heats; the cave-in a red blow), then
 //          contact burns (blockable ticks, none while rolling) until the reset
 //
 // Pieces in the air are this module's (a pooled shot each: drawn as glyph particles and heat in the fire
@@ -119,6 +121,12 @@ export class TerrainHazards {
     this._slam = false;
     this._roar = false;
     this._land = false;
+    // (what shook the ground this frame, for the falls: a heavy step or a landing, the quake's switch or not)
+    this._shake = false;
+    this._shakeX = 0;
+    this._shakeZ = 0;
+    this._roarPend = 0; // s a roar heard before the fight began is still waiting for it (the wake's roar)
+    this._cause = { x: 0, z: 0, reach: 0 };
     this.stats = { falls: 0, branches: 0, collapses: 0, rocks: 0, splinters: 0, pits: 0, blocked: 0, shielded: 0, crashes: 0, held: 0 };
     const ev = this.game.events;
     if (ev?.on) {
@@ -131,6 +139,7 @@ export class TerrainHazards {
       });
       ev.on('dragon:roar', () => {
         this._roar = true;
+        this._roarPend = 2;
       });
     }
     this.reset();
@@ -143,7 +152,11 @@ export class TerrainHazards {
   }
 
   _onSlam(x, z) {
-    if (!hazardOn('quake') || !fin(x) || !fin(z)) return;
+    if (!fin(x) || !fin(z)) return;
+    this._shake = true;
+    this._shakeX = x;
+    this._shakeZ = z;
+    if (!hazardOn('quake')) return;
     this._slam = true;
     this._slamX = x;
     this._slamZ = z;
@@ -198,7 +211,7 @@ export class TerrainHazards {
     const d = this.d;
     if (d.state === 'dying' || d.state === 'dead' || d.state === 'sleeping') {
       if (this._busy) this.reset();
-      this._slam = this._roar = this._land = false;
+      this._slam = this._roar = this._land = this._shake = false;
       return;
     }
     if (d.phase !== this._phase) {
@@ -206,7 +219,6 @@ export class TerrainHazards {
       this._phase = d.phase;
       for (const s of this.shots) s.on = false;
       for (const c of this.creaks) this._dropCreak(c);
-      this._pitT = H.quake.pit.first;
       this._pitsThisPhase = 0;
     }
     this._busy = true;
@@ -217,11 +229,10 @@ export class TerrainHazards {
     this._creaks(dt, hero);
     this._watching();
     if (hazardOn('burn') && fighting && hero) this._burning(dt, hero);
-    if (hazardOn('quake')) {
-      if (this._slam && fighting) this._quake(hero);
-      if (fighting && hero) this._pitDirector(dt, hero);
-    }
-    this._slam = this._roar = this._land = false;
+    if (hazardOn('quake') && this._slam && fighting) this._quake(hero);
+    this._slam = this._roar = this._land = this._shake = false;
+    if (fighting) this._roarPend = 0;
+    else if (this._roarPend > 0) this._roarPend -= dt;
     this._shots(dt);
     this._pitsStep(dt, hero);
     this._logsStep(dt);
@@ -229,46 +240,66 @@ export class TerrainHazards {
 
   // ------------------------------------------------------------------ 1. trees fall
   _fallDirector(dt, fighting, hero) {
-    const F = H.fall;
+    const F = H.fall, d = this.d;
     if (!fighting || !hero) return;
+    // what shook a tree this frame: the roar (from the wyrm's maw: any edge tree) or a heavy step / a landing
+    // (from where it struck: one near it). Nothing else fells one
+    const roar = this._roar || this._roarPend > 0;
+    if (!roar && !this._shake) return;
+    const early = this.fightT < F.early.secs && this._open < F.early.falls;
     let want = false, why = '';
-    if (this._open < F.opening.length && this.fightT >= this._openAt) {
-      want = true;
-      why = 'opening';
-    } else if (this._open >= F.opening.length && this._after < F.after.max && this.now - this._lastFall >= F.after.gap) {
-      if (this._roar && this.rng() < F.after.roar) {
-        want = true;
-        why = 'roar';
-      } else if (this._land && this.rng() < F.after.land) {
-        want = true;
-        why = 'land';
+    if (early) {
+      if (this.now - this._lastFall >= F.early.gap) {
+        if (roar) want = true, (why = 'roar');
+        else if (this.rng() < F.early.slam) want = true, (why = this._land ? 'land' : 'slam');
       }
+    } else if (this._after < F.after.max && this.now - this._lastFall >= F.after.gap) {
+      if (roar && this.rng() < F.after.roar) want = true, (why = 'roar');
+      else if (this._land && this.rng() < F.after.land) want = true, (why = 'land');
+      else if (this._shake && !this._land && this.rng() < F.after.slam) want = true, (why = 'slam');
     }
+    this._roarPend = 0;
     if (!want) return;
     let c = null;
     for (const k of this.creaks) if (!k.on) c = k;
     if (!c) return;
-    const b = this._pickTree(hero, false) ?? this._pickTree(hero, true);
-    if (why === 'opening') {
-      this._open++;
-      if (this._open < F.opening.length) this._openAt = F.opening[this._open] * this._r(0.85, 1.15);
+    const C = this._cause;
+    if (why === 'roar') {
+      const m = d.rig?.pt?.mouth;
+      C.x = fin(m?.x) ? m.x : d.position.x;
+      C.z = fin(m?.z) ? m.z : d.position.z;
+      C.reach = F.roarReach;
+    } else {
+      C.x = this._shakeX;
+      C.z = this._shakeZ;
+      C.reach = F.slamReach;
+    }
+    let b = this._pickTree(hero, false, C), miss = false;
+    if (!b && early) {
+      b = this._pickTree(hero, true, C);
+      miss = true;
     }
     if (!b) return;
-    if (why !== 'opening') this._after++;
+    if (early) this._open++;
+    else this._after++;
     this._lastFall = this.now;
-    this._startCreak(c, b, hero, why);
+    // (one that does not reach him comes down straight over the clearing)
+    const R = Math.hypot(b.x, b.z) || 1;
+    if (miss) this._startCreak(c, b, hero, why, -b.x / R, -b.z / R);
+    else this._startCreak(c, b, hero, why);
   }
 
   /**
    * The tree at the clearing's edge that would come down nearest the hero (null: none can). `any`: none
    * reaches him (he keeps to the middle): the edge tree nearest him, falling his way (the moment, not a blow).
    */
-  _pickTree(hero, any = false) {
+  _pickTree(hero, any = false, cause = null) {
     const W = this.W;
     if (!W) return null;
     const F = H.fall, d = this.d;
     const near = this._near;
-    const n = W.around(hero.x, hero.z, any ? 22 : 14, near, 256);
+    // (with a cause: the trees it reaches, going over away from it)
+    const n = cause ? W.around(cause.x, cause.z, cause.reach, near, 256) : W.around(hero.x, hero.z, any ? 22 : 14, near, 256);
     let best = null, bs = Infinity;
     const wx = d.position.x, wz = d.position.z;
     for (let i = 0; i < n; i++) {
@@ -279,6 +310,25 @@ export class TerrainHazards {
       const R = Math.hypot(b.x, b.z);
       if (R < F.ring[0] || R > F.ring[1]) continue;
       const dh = Math.hypot(hero.x - b.x, hero.z - b.z);
+      if (cause) {
+        // shaken loose by what reached it, it comes down the way it leans: over the clearing (an edge tree
+        // grows out toward the open light). Toward the hero if he is within `inward` of that and within its
+        // reach (a blow); `any`: over the clearing, the nearest line to him (the moment, not a blow)
+        const cl = Math.hypot(b.x - cause.x, b.z - cause.z);
+        if (cl > cause.reach || dh < F.near) continue;
+        const ix = -b.x / R, iz = -b.z / R;
+        const toward = (hero.x - b.x) / dh * ix + (hero.z - b.z) / dh * iz;
+        const hit = toward >= Math.cos(F.inward) && dh <= b.h * F.reach + 1.5;
+        if (!any && !hit) continue;
+        const ux = hit ? (hero.x - b.x) / dh : ix, uz = hit ? (hero.z - b.z) / dh : iz;
+        if (segDist(wx, wz, b.x, b.z, b.x + ux * b.h, b.z + uz * b.h, null) < F.clearWyrm) continue;
+        const s = (hit ? Math.abs(dh - b.h * 0.55) : segDist(hero.x, hero.z, b.x, b.z, b.x + ux * b.h, b.z + uz * b.h, null) + 20) + this.rng() * 1.5;
+        if (s < bs) {
+          bs = s;
+          best = b;
+        }
+        continue;
+      }
       if (dh < F.near || (!any && dh > b.h * F.reach + 1.5)) continue;
       // its line toward the hero must keep off the wyrm's root
       const ux = (hero.x - b.x) / dh, uz = (hero.z - b.z) / dh;
@@ -298,11 +348,13 @@ export class TerrainHazards {
     return false;
   }
 
-  _startCreak(c, b, hero, why) {
+  _startCreak(c, b, hero, why, awayX = NaN, awayZ = NaN) {
     const F = H.fall;
-    let dx = hero.x - b.x, dz = hero.z - b.z;
+    // (given a way: that way, as it is; else toward the hero, turned off him a little)
+    const away = fin(awayX) && fin(awayZ);
+    let dx = away ? awayX : hero.x - b.x, dz = away ? awayZ : hero.z - b.z;
     const l = Math.hypot(dx, dz) || 1;
-    const a = (this.rng() - 0.5) * 2 * F.aim;
+    const a = away ? 0 : (this.rng() - 0.5) * 2 * F.aim;
     const ca = Math.cos(a), sa = Math.sin(a);
     dx /= l;
     dz /= l;
@@ -350,6 +402,7 @@ export class TerrainHazards {
         W.shudder?.(b, F.shudder * (0.5 + 0.5 * u), c.dx, c.dz);
       }
       this._creakFx(c, b, dt, u);
+      if (u > 0.45 && fallHint() === 'b') this._barkCrack(c, b, dt, u);
       if (c.t < F.creak) continue;
       // it goes: unless a blow of the wyrm's needing the other answer would land with it (then it holds)
       const T = clamp(BREAK.topple.time * Math.sqrt(b.h / 5), 0.55, 1.5);
@@ -369,6 +422,42 @@ export class TerrainHazards {
       }
       c.on = false;
       c.b = null;
+    }
+  }
+
+  /**
+   * The bark splitting at its foot over the creak's second half (?fallHint=b: the chips that peel off the
+   * falling trunk start here): flakes spring off the back of the trunk, low, the side away from its fall,
+   * where the wood is tearing (glyph particles in the bark's hue).
+   */
+  _barkCrack(c, b, dt, u) {
+    const fx = this.game.fx?.alpha;
+    if (!fx) return;
+    c.barkAcc = (c.barkAcc ?? 0) + dt * 14 * (u - 0.3);
+    const p = this._p, r = Math.max(0.15, (b.r ?? 0.4) * 0.55);
+    while (c.barkAcc >= 1) {
+      c.barkAcc -= 1;
+      const a = (this.rng() - 0.5) * 1.6; // round the back of the trunk
+      const bx = -c.dx * Math.cos(a) - c.dz * Math.sin(a), bz = -c.dz * Math.cos(a) + c.dx * Math.sin(a);
+      p.x = b.x + bx * r;
+      p.y = 0.3 + 1.4 * this.rng();
+      p.z = b.z + bz * r;
+      p.vx = bx * (0.8 + 1.2 * this.rng());
+      p.vy = 0.6 + 1.0 * this.rng();
+      p.vz = bz * (0.8 + 1.2 * this.rng());
+      p.life = 0.45 + 0.2 * this.rng();
+      p.size = p.sizeEnd = 0.26 + 0.1 * this.rng();
+      p.glyph = WOOD_CHIPS;
+      p.color = WOOD_COL;
+      p.colorEnd = WOOD_END;
+      p.gravity = 9;
+      p.drag = 0.4;
+      p.spin = (this.rng() - 0.5) * 10;
+      p.rot = this.rng() * 6.283;
+      p.alpha = 1;
+      p.alphaEnd = 0.8;
+      p.flicker = 0;
+      fx.spawn(p);
     }
   }
 
@@ -1129,49 +1218,52 @@ export class TerrainHazards {
     }
     // what bursts out of the floor at the slam
     this._burst(x0, z0, 14, STONE_CHIPS, STONE_COL, STONE_END);
+    // in the last phase the slam may split the burning ground: a crack runs toward him, a pit at its end
+    if (hero) this._slamPit(x0, z0, hero);
   }
 
-  _pitDirector(dt, hero) {
+  /** The last phase's slam splits the ground (H.quake.pit): the crack from (x0, z0) toward the hero, the pit at its end. */
+  _slamPit(x0, z0, hero) {
     const P = H.quake.pit, d = this.d;
-    if (d.phase < P.phase || !FIGHT.has(d.state)) return;
-    this._pitT -= dt;
-    if (this._pitT > 0) return;
+    if (d.phase < P.phase || this.now - this._lastPit < P.gap || this.rng() >= P.chance) return;
     let live = 0, slot = null;
     for (const p of this.pits) {
       if (p.on) live++;
       else if (!slot) slot = p;
     }
-    if (!slot || live >= P.max || this._pitsThisPhase >= P.total) {
-      this._pitT = 2;
-      return;
-    }
-    if (this._clash(P.warn)) {
-      this._pitT = 0.25;
-      return;
-    }
-    for (let k = 0; k < 10; k++) {
-      const a = this.rng() * 6.283, dist = this._r(P.fromHero[0], P.fromHero[1]);
-      const x = hero.x + Math.cos(a) * dist, z = hero.z + Math.sin(a) * dist;
-      const r = this._r(P.r[0], P.r[1]);
-      if (Math.hypot(x, z) > P.arena - r) continue;
-      if (Math.hypot(x - d.position.x, z - d.position.z) < P.fromWyrm + r) continue;
-      let ok = true;
-      for (const q of this.pits) if (q.on && Math.hypot(q.x - x, q.z - z) < P.apart + q.r + r) ok = false;
-      if (!ok) continue;
-      this._openPit(slot, x, z, r);
-      this._pitsThisPhase++;
-      this._pitT = this._r(P.every[0], P.every[1]);
-      return;
-    }
-    this._pitT = 0.5;
+    if (!slot || live >= P.max || this._pitsThisPhase >= P.total || this._clash(P.warn)) return;
+    const D = Math.hypot(hero.x - x0, hero.z - z0);
+    if (!(D > 0.5)) return;
+    const run = clamp(D - P.short, P.run[0], P.run[1]);
+    const ux = (hero.x - x0) / D, uz = (hero.z - z0) / D;
+    const r = this._r(P.r[0], P.r[1]);
+    const x = x0 + ux * run, z = z0 + uz * run;
+    if (Math.hypot(x, z) > P.arena - r) return;
+    for (const q of this.pits) if (q.on && Math.hypot(q.x - x, q.z - z) < P.apart + q.r + r) return;
+    this._openPit(slot, x, z, r, x0, z0);
+    this._pitsThisPhase++;
+    this._lastPit = this.now;
+    // the ground splits along the crack at once (the dragon print's mark: the line it will glow along)
+    const m = this._mark;
+    m.kind = 'dash';
+    m.power = 1.2;
+    m.r = 0.7;
+    m.dx = ux;
+    m.dz = uz;
+    m.len = run;
+    m.by = 'boss';
+    m.hot = true;
+    this.game.world?.groundBlow?.(x0, z0, m);
   }
 
-  _openPit(p, x, z, r) {
+  _openPit(p, x, z, r, sx = x, sz = z) {
     const P = H.quake.pit;
     p.on = true;
     p.x = x;
     p.z = z;
     p.r = r;
+    p.sx = sx; // where the crack it opens at the end of starts (the slam)
+    p.sz = sz;
     p.t = 0;
     p.warn = P.warn;
     p.open = false;
@@ -1241,6 +1333,37 @@ export class TerrainHazards {
     const n = P.cracks, len = p.r * (0.5 + 1.0 * u);
     p.acc += dt * 60 * (0.4 + u);
     const e = this._p;
+    // the crack from the slam: it runs out to the pit over the first 40 % of the warning and glows on
+    const cl = Math.hypot(p.x - p.sx, p.z - p.sz);
+    if (cl > 0.5 && fx?.add) {
+      const reach = clamp(u / 0.4, 0, 1), cx = (p.x - p.sx) / cl, cz = (p.z - p.sz) / cl;
+      p.runAcc = (p.runAcc ?? 0) + dt * 150 * (0.5 + u);
+      while (p.runAcc >= 1) {
+        p.runAcc -= 1;
+        const s = cl * reach * Math.sqrt(this.rng());
+        const w = Math.sin(s * 2.3 + p.a0) * 0.35;
+        e.x = p.sx + cx * s - cz * w;
+        e.y = 0.06;
+        e.z = p.sz + cz * s + cx * w;
+        e.vx = e.vz = 0;
+        e.vy = 0.08 * u;
+        e.life = 0.22;
+        e.size = 0.5;
+        e.sizeEnd = 0.42;
+        e.glyph = CRACK;
+        e.color = CRACK_COL;
+        e.colorEnd = CRACK_END;
+        e.alpha = 0.6 + 0.4 * u;
+        e.alphaEnd = 0;
+        e.gravity = 0;
+        e.drag = 0;
+        e.spin = 0;
+        e.rot = Math.atan2(cz, cx);
+        e.flicker = 0.3;
+        fx.add.spawn(e);
+      }
+    }
+    if (u < 0.3) return; // (the pit's own cracks once the run has reached it)
     while (p.acc >= 1 && fx?.add) {
       p.acc -= 1;
       const k = Math.floor(this.rng() * n);
@@ -1377,8 +1500,9 @@ export class TerrainHazards {
       if (what === 'pit') {
         const p = this.pits.find((k) => !k.on);
         if (!p) return false;
-        const a = this.rng() * 6.283, r = H.quake.pit.r[1];
-        this._openPit(p, hero.x + Math.cos(a) * 5, hero.z + Math.sin(a) * 5, r);
+        const r = H.quake.pit.r[1], wx = this.d.position.x, wz = this.d.position.z;
+        const D = Math.hypot(hero.x - wx, hero.z - wz) || 1, run = clamp(D - H.quake.pit.short, H.quake.pit.run[0], H.quake.pit.run[1]);
+        this._openPit(p, wx + ((hero.x - wx) / D) * run, wz + ((hero.z - wz) / D) * run, r, wx, wz);
         return true;
       }
       const W = this.W;
@@ -1429,13 +1553,14 @@ export class TerrainHazards {
     this.rng = mulberry32(H.seed);
     this.fightT = 0;
     this._open = 0;
-    this._openAt = (H.fall.opening[0] ?? 1e9) * this._r(0.85, 1.15);
     this._after = 0;
     this._lastFall = -1e9;
     this._lastQuake = -1e9;
     this._scanT = 0;
-    this._pitT = H.quake.pit.first;
+    this._lastPit = -1e9;
     this._pitsThisPhase = 0;
+    this._roarPend = 0;
+    this._shake = false;
     this._phase = this.d.phase ?? 1;
     this._slam = this._roar = this._land = false;
     this._busy = false;

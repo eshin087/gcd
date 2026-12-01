@@ -3,15 +3,16 @@
 // `?hazards=off | all | fall,burn,cover,quake` (default all in the browser; the headless sims build
 // with every piece OFF unless a test turns them on: setHazards, so the seeded suites replay as before).
 //
-//   fall   trees at the clearing's edge creak, lean and come down in the opening of the fight (and on its
-//          roars and heavy landings after): a red blow under the trunk, a log left lying that blocks
+//   fall   trees at the clearing's edge creak, lean and come down when the wyrm shakes them (its roar, its
+//          heavy steps and landings), away from what shook them: a red blow under the trunk, a log left lying
 //   burn   a burning tree sheds flaming branches (small red blows with a ground cue) and in the end
 //          collapses, throwing burning splinters (dodgeable)
 //   cover  a standing piece or a fallen log between the wyrm and the hero takes its bullets and its
 //          breath (it chips / catches instead); its charge into a big tree, a boulder or a log crashes:
 //          the piece bursts away from the hero and the wyrm is staggered (a punish window)
 //   quake  its heavy slams crack the ground and throw rocks up (small red blows, cued); in its last
-//          phase parts of the clearing cave in to burning pits (a 1.8 s warning; contact burns)
+//          phase a slam may split the burning ground: a crack runs toward the hero and caves in to a burning
+//          pit at its end (a 1.8 s warning; contact burns)
 //
 // Units: seconds, metres, HP (the hero's). Everything is drawn through the glyph systems the house style
 // names (glyph particles, the fire field, the dragon print's floor marks); the logic is in terrainHazards.js.
@@ -47,9 +48,19 @@ export const HAZARDS = {
   seed: 0x7e44a1c3,
 
   fall: {
-    // the opening: falls at these s of fight time (each x 0.85 .. 1.15), then on roars / heavy landings
-    opening: [7, 16, 27],
-    after: { roar: 0.85, land: 0.4, gap: 11, max: 6 }, // chance per roar / landing; s between; most after the opening
+    // WHAT FELLS A TREE (2026-12-01, the owner: "i don't want it to be random. every attack spell terrain
+    // interaction needs to make sense and logical"; before: the opening's falls came on a clock, 7 / 16 / 27 s):
+    // only the wyrm shakes one down. Its roar reaches an edge tree anywhere in the clearing (`roarReach` m of
+    // its maw), a heavy step or a landing one within `slamReach` m of where it struck. Shaken loose, a tree
+    // comes down the way it leans: over the clearing (edge trees grow out toward the open light), so toward
+    // the hero only when he is within `inward` rad of straight in from it and within its reach; else, early,
+    // one goes over straight inward without reaching him. (Away from the blow was tried first: nearly every
+    // edge tree then fell out of the clearing, away from the fight.)
+    roarReach: 40, slamReach: 15, inward: 1.15,
+    // the fight's first `secs` s: up to `falls` trees, `gap` s apart; a roar always shakes one down, a heavy
+    // step or a landing with `slam` chance
+    early: { secs: 45, falls: 3, gap: 6, slam: 0.6 },
+    after: { roar: 0.85, land: 0.4, slam: 0.2, gap: 11, max: 6 }, // chance per roar / landing / heavy step; s between; most after
     ring: [17, 31.5], // m from the centre: the trees at the clearing's edge (inside the wall)
     minH: 4, // m: a tree this tall at least
     reach: 0.92, // of its height: how far from its foot it may still reach the hero
@@ -104,13 +115,17 @@ export const HAZARDS = {
     t: [0.85, 1.1], // s in the air
     r: 0.9, damage: 10, knockback: 3,
     mark: { kind: 'slam', power: 1.3, r: 2.4 },
+    // WHAT OPENS A PIT (2026-12-01, the owner asked what spawns them: "i don't want it to be random"; before: a
+    // clock, 11 - 16 s, somewhere 4 - 9 m from the hero): in the last phase, the wyrm's heavy steps and landings
+    // split the burning ground. A crack runs from where it struck toward the hero (`run` m, stopping `short` m
+    // shy of him) and the ground caves in at its end: the crack is the warning, `warn` s, glowing as it runs
     pit: {
       phase: 3, // the last phase only
-      first: 6, every: [11, 16], // s into the phase the first; between
+      chance: 0.6, gap: 7, // per heavy step / landing (after the quake's own gap); s between two pits
+      run: [3, 8], short: 2.5, // m the crack runs from the impact toward him; m short of him it stops
       max: 3, total: 5, // at once; in the whole phase
-      warn: 1.8, // s the cracks spread and glow before it caves in
+      warn: 1.8, // s the crack runs and glows before it caves in
       r: [1.6, 2.1], // m
-      fromHero: [4, 9], // m from the hero it opens
       apart: 6, fromWyrm: 5, arena: 22, // m from another pit, from the wyrm's root; within this of the centre
       life: 40, // s it burns (the reset clears it)
       damage: 14, burn: 1.2, knockback: 4, // the cave-in
@@ -128,13 +143,13 @@ export function setHazards(q) {
   HAZARDS.on = parse(q);
 }
 
-/** The pit's look (`?pit=a|b`; a taste call for the owner): a: a dark hole with a burning rim; b: a pool of fire. */
+/** The pit's look (`?pit=a|b`): a: a dark hole with a burning rim; b: a pool of fire (the owner's pick, 2026-12-01). */
 export function pitLook() {
   try {
-    if (typeof location === 'undefined') return 'a';
+    if (typeof location === 'undefined') return 'b';
     const v = new URLSearchParams(location.search).get('pit');
-    return v === 'b' ? 'b' : 'a';
+    return v === 'a' ? 'a' : 'b';
   } catch {
-    return 'a';
+    return 'b';
   }
 }

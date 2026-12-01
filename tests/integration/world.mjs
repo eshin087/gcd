@@ -195,6 +195,12 @@ function wyrm() {
   return W;
 }
 
+/** Distance from (px, pz) to the line through a -> b (2D). */
+function segLine(px, pz, ax, az, bx, bz) {
+  const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz) || 1;
+  return Math.abs((px - ax) * dz - (pz - az) * dx) / l;
+}
+
 const S = {
   // ---------------------------------------------------------------- the terrain fights too (ADR-terrain-hazards)
   // terrainHazards.js on the REAL wyrm and the REAL forest: trees fall in the opening (a creak, then the
@@ -204,8 +210,12 @@ const S = {
   hazards() {
     assert(!HAZ_HEADLESS.fall && !HAZ_HEADLESS.burn && !HAZ_HEADLESS.cover && !HAZ_HEADLESS.quake, 'headless, with no switch, every piece of the terrain hazards is off (the seeded suites replay as on main)');
     const timed = (W) => {
-      const T = { tells: [], hits: [], wear: [] };
+      const T = { tells: [], hits: [], wear: [], causes: [] };
       W.game.events.on('combat:tell', (e) => T.tells.push({ t: W.game.time, ...e }));
+      // (what may shake a tree down: the wyrm's roar, its heavy steps, its landings)
+      W.game.events.on('dragon:roar', () => T.causes.push({ t: W.game.time, kind: 'roar' }));
+      W.game.events.on('dragon:land', () => T.causes.push({ t: W.game.time, kind: 'land' }));
+      W.game.events.on('dragon:step', (e) => { if (e?.heavy) T.causes.push({ t: W.game.time, kind: 'step' }); });
       W.game.events.on('world:impact', (e) => { if (e.kind === 'wear') T.wear.push({ t: W.game.time, ...e }); });
       const th = W.game.player.takeHit.bind(W.game.player);
       W.game.player.takeHit = (h) => { T.hits.push({ t: W.game.time, attack: h.attack, damage: h.damage, kind: h.kind, tell: h.tell }); return th(h); };
@@ -229,7 +239,8 @@ const S = {
         const any = Object.values(S).reduce((a, b) => a + b, 0);
         assert(any === 0 && !d.terrainHaz._busy && colliders.version === v0 && T.wear.length === 0 && T.tells.length === 0, `?hazards=off: 30 s of the fight with the hero by an edge tree: nothing falls, nothing is thrown, no collider added (${any} event(s), ${T.tells.length} tell(s))`);
       }
-      // 1. trees fall in the opening: a creak first, then the world's red tell, then the blow (never a blow before its cue)
+      // 1. a tree falls only when the wyrm shakes it (2026-12-01: its roar, its heavy steps and landings; never on a
+      // clock): a creak first, then the world's red tell, then the blow (never a blow before its cue)
       {
         setHazards('fall,cover');
         const W = wyrm();
@@ -239,19 +250,34 @@ const S = {
         W.place(-t.x * 0.3, -t.z * 0.3, 0);
         const k = 1 - (t.h * 0.55) / Math.hypot(t.x, t.z);
         const hx = t.x * k, hz = t.z * k;
-        W.run(14, () => game.player.position.set(hx, 0, hz));
+        // (the pipeline's seen-through pass: a falling piece of the boss's over him holds it off, ADR-106 / 2026-12-01)
+        game.pipeline = { seenHold: 0 };
+        let held = 0;
+        W.run(12, () => game.player.position.set(hx, 0, hz));
+        const n12 = T.wear.length;
+        const tRoar = game.time;
+        d.emit('dragon:roar', { strength: 1 });
+        W.run(6, () => {
+          game.player.position.set(hx, 0, hz);
+          if (game.pipeline.seenHold > 0) held++;
+        });
         const S = d.terrainHaz.stats;
-        const tell = T.tells.find((e) => e.source === 'world' && e.attack === 'fallingDebris');
-        const creak = T.wear[0];
-        const hit = T.hits.find((h) => h.attack === 'fallingDebris');
-        assert(S.falls >= 1 && creak && creak.t >= 5.5 && creak.t <= 9.5, `the first tree creaks in the opening (${creak ? creak.t.toFixed(1) : '-'} s into the fight; ${S.falls} fall(s) by 14 s)`);
+        // every creak follows something of the wyrm's that shook it (the fight's own roar at its start too)
+        const causeless = T.wear.filter((w) => !T.causes.some((c) => w.t - c.t >= 0 && w.t - c.t < 0.25));
+        assert(T.wear.length >= 1 && causeless.length === 0, `every tree that falls was shaken down by the wyrm (${T.wear.length} creak(s): ${T.wear.map((w) => { const c = T.causes.filter((k) => w.t >= k.t).pop(); return c ? c.kind + ' +' + (w.t - c.t).toFixed(2) + ' s' : 'no cause'; }).join(', ')})`);
+        const creak = T.wear.find((w) => w.t >= tRoar);
+        const tell = T.tells.find((e) => e.source === 'world' && e.attack === 'fallingDebris' && creak && e.t >= creak.t);
+        const hit = T.hits.find((h) => h.attack === 'fallingDebris' && tell && h.t >= tell.t);
+        assert(n12 <= 1 && creak && creak.t - tRoar < 0.2, `its roar shakes an edge tree loose: it creaks at once (${creak ? (creak.t - tRoar).toFixed(2) : '-'} s after the roar; ${n12} creak(s) before it, from the fight's own roar; ${S.falls} fall(s))`);
         assert(tell && creak && tell.t - creak.t >= 0.9, `its red tell comes after the creak (${tell && creak ? (tell.t - creak.t).toFixed(2) : '-'} s: the creak is ${HAZARDS.fall.creak} s)`);
+        assert(held > 0, `while its trunk comes down on him the hero is not seen through it (the ghost held off: ${held} frame(s) with the hold set; the renderer counts it down)`);
         assert(!hit || (tell && hit.t - tell.t >= 0.45), `a hero who stands still under it is hit only after its cue (${hit && tell ? `hit ${(hit.t - tell.t).toFixed(2)} s after the tell, ${hit.damage.toFixed(0)} dmg` : 'not hit'})`);
         const logs = d.terrainHaz.logs.filter((g) => g.on);
         const cols = logs.reduce((a, g) => a + g.cols.length, 0);
         assert(logs.length >= 1 && cols >= 2 && logs.every((g) => g.cols.every((c) => colliders.circles.includes(c) && c.soft)), `its trunk lies as a log and a wall: ${logs.length} log(s), ${cols} soft collider circle(s) along them (the wyrm ploughs through, the hero does not)`);
         // cover: a bullet's step across the log stops on it (the log is chipped), one over it flies on
-        const g = logs[0];
+        // (the log the hero stood by: the roar's tree came down on him)
+        const g = logs.slice().sort((a, b) => Math.hypot(a.x + a.dx * a.len * 0.5 - hx, a.z + a.dz * a.len * 0.5 - hz) - Math.hypot(b.x + b.dx * b.len * 0.5 - hx, b.z + b.dz * b.len * 0.5 - hz))[0];
         if (g) {
           const mx = g.x + g.dx * g.len * 0.5, mz = g.z + g.dz * g.len * 0.5;
           const ax = mx - g.dz * 2, az = mz + g.dx * 2, bx = mx + g.dz * 2, bz = mz - g.dx * 2;
@@ -324,21 +350,37 @@ const S = {
         assert(d.terrainHaz.pits.every((p) => !p.on) && d.terrainHaz.stats.pits === 0, 'no pit opens in phase 1');
         // a heavy landing near the hero throws rocks, cued before they land
         const r0 = d.terrainHaz.stats.rocks;
-        game.events.emit('dragon:land', { x: 0, z: -2 });
-        const t0 = game.time;
-        W.run(2, () => game.player.position.set(hx, 0, hz));
+        let t0 = game.time;
+        // (a landing cracks the floor with HAZARDS.quake.chance: a few, spaced past its gap, until one does)
+        for (let i = 0; i < 4 && d.terrainHaz.stats.rocks === r0; i++) {
+          t0 = game.time;
+          game.events.emit('dragon:land', { x: 0, z: -2 });
+          W.run(i < 3 ? 6 : 2, () => game.player.position.set(hx, 0, hz));
+        }
         const rockTell = T.tells.find((e) => e.attack === 'quakeRock' && e.t >= t0);
         const rockHit = T.hits.find((h) => h.attack === 'quakeRock' && h.t >= t0);
         assert(d.terrainHaz.stats.rocks - r0 >= 2 && rockTell, `a heavy landing throws ${d.terrainHaz.stats.rocks - r0} rock(s) up, cued (tell ${rockTell ? (rockTell.impactIn ?? 0).toFixed(2) + ' s before' : 'none'})`);
         assert(!rockHit || (rockTell && rockHit.t - rockTell.t >= 0.45), `a rock hits a hero who stands still only after its cue (${rockHit && rockTell ? (rockHit.t - rockTell.t).toFixed(2) + ' s' : 'no hit'})`);
         d.debug.phase3();
         let opened = null;
-        W.run(25, () => {
-          game.player.position.set(hx, 0, hz);
-          if (!opened) opened = d.terrainHaz.pits.find((p) => p.on) ?? null;
-        });
+        W.run(20, () => game.player.position.set(hx, 0, hz));
+        assert(d.terrainHaz.stats.pits === 0, `in the last phase no pit opens without a slam (20 s with the wyrm still: ${d.terrainHaz.stats.pits})`);
+        // its heavy landings split the burning ground: a crack from where it struck toward the hero, the pit at its end
+        const sx = 0, sz = -6;
+        // (each landing cracks the floor with quake.chance and splits it with pit.chance: as many as it takes)
+        for (let i = 0; i < 16 && !opened; i++) {
+          game.events.emit('dragon:land', { x: sx, z: sz });
+          W.run(7.5, () => {
+            game.player.position.set(hx, 0, hz);
+            if (!opened) opened = d.terrainHaz.pits.find((p) => p.on) ?? null;
+          });
+        }
         const tellCave = T.tells.find((e) => e.attack === 'caveIn');
-        assert(d.phase === 3 && opened && tellCave, `in the last phase the ground caves in (${d.terrainHaz.stats.pits} pit(s), r ${opened ? opened.r.toFixed(1) : '-'} m), cued (${tellCave ? 'tell ' + tellCave.impactIn.toFixed(2) + ' s before' : 'no tell'})`);
+        assert(d.phase === 3 && opened && tellCave, `in the last phase a landing splits the ground into a pit (${d.terrainHaz.stats.pits} pit(s), r ${opened ? opened.r.toFixed(1) : '-'} m), cued (${tellCave ? 'tell ' + tellCave.impactIn.toFixed(2) + ' s before' : 'no tell'}; state ${d.state}, phase ${d.phase}, rocks ${d.terrainHaz.stats.rocks})`);
+        if (opened) {
+          const off = segLine(opened.x, opened.z, sx, sz, hx, hz);
+          assert(opened.sx === sx && opened.sz === sz && off < 0.05, `its crack runs from where it landed toward the hero, the pit at its end (${Math.hypot(opened.x - sx, opened.z - sz).toFixed(1)} m out, ${off.toFixed(2)} m off the line)`);
+        }
         if (opened) {
           assert(opened.open, 'the pit has caved in after its warning');
           const ticks0 = T.hits.filter((h) => h.attack === 'caveIn' && h.kind === 'fire').length;

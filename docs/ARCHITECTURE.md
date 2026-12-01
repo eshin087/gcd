@@ -468,6 +468,9 @@ Render helpers for creature modules:
   between the camera and the hero (the wyrm's body or a wing, a tree, a pillar, a landmark), the
   covered parts of him are printed through it: his own ink-line art in the blade's cyan, with a
   thin dark gap round it. In the open nothing changes (the frame is pixel-identical).
+  - **Held off (ADR-terrain-causes):** `pipeline.seenHold` (frames, counted down by the pass): while it is above
+    0 the pass does not run. world/destructibles.js `_holdSeen` sets it while a piece a boss brought down or
+    threw is falling / flying within reach of the hero (a tree coming down on him covers him, no ghost).
   - **API:** `pipeline.setSeenThrough(object3d | null)` names the object (main.js: the player's
     `object3d`; a loadout rebuild keeps that root). `CONFIG.render.seenThrough` = `{ on, reach,
     margin, bareMargin, probe, hold }`: `on` is read every frame (`false` when the page URL has
