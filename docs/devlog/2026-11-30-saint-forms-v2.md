@@ -62,3 +62,9 @@ are built only with `?fsHead=a`.
 **Open:** the owner's pick; the chrome still prints as a plaid of big letter cells in extreme close-ups (the letter
 look at that zoom; at a medium distance it reads as plates); the green points glow as one clump at a distance (look.js
 grows them to fill a letter cell at the game camera).
+
+**Then (same day):** the owner: "the head depth and shape doesnt look full 3d". The helmet was one material all over
+(his bright chrome), so its face, sides and top printed alike and read as a cut-out. It is now built in planes
+(`HELM.planes`): a bright chrome face with its keel, the sides and back in the dark gunmetal, a lit top, black grooves
+down the face's edges and round the top's edge; each plane a few flat facets. Sheet from six sides, level and from
+45 degrees above, old and new: `.claude/forms-review/saint_helmet_all_angles.png`. Tests as above, all pass.

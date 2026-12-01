@@ -388,6 +388,18 @@ export const HELM = Object.freeze({
   slit: Object.freeze({ e: 0.1, rise: 0.07, span: 0.95, h: 0.1 }),
   grid: Object.freeze([16, 10]),
   s0: 0.86,
+  // the planes (rad): `face` the bright face's angles round (its edges the grooves), `side` his left side's (the
+  // right mirrored), `back` to the back's middle, `body` the elevations from under the jaw to the top's edge, `top` the
+  // lit top's, `round` all the way round for the top; `groove` the grooves' width
+  planes: Object.freeze({
+    face: Object.freeze([-0.62, -0.34, -0.13, 0, 0.13, 0.34, 0.62]),
+    side: Object.freeze([0.62, 1.05, 1.5, 1.95, 2.4]),
+    back: Object.freeze([2.4, 2.8, Math.PI]),
+    body: Object.freeze([-1.22, -0.85, -0.45, -0.1, 0.25, 0.6, 0.95]),
+    top: Object.freeze([0.95, 1.27, Math.PI / 2]),
+    round: Object.freeze([-Math.PI, -2.8, -2.4, -1.95, -1.5, -1.05, -0.62, -0.34, -0.13, 0, 0.13, 0.34, 0.62, 1.05, 1.5, 1.95, 2.4, 2.8, Math.PI]),
+    groove: 0.05,
+  }),
 });
 /** A point of the helmet (node space) at angle a round (0 his front, + his left) and elevation e (rad). */
 function helmP(a, e, out, push = 0) {
@@ -433,16 +445,48 @@ function buildHelm(ctx, R, F, head, cut, keep) {
     }
   };
   const o = [0, 0, 0];
-  // the shell: round from the back (-π) to the back (π), from under the jaw (open at the neck) to the top
-  const shell = gridGeometry(H.grid[0], H.grid[1], (u, t, out) => {
-    helmP(lerp(-Math.PI, Math.PI, u), lerp(-1.22, Math.PI / 2, t), o);
+  // the shell in PLANES of their own tone (the owner, 2026-12-01: "the head depth and shape doesnt look full 3d"; one
+  // tone all over read as a flat cut-out): a bright face, darker sides and back, a lit top, a black groove where the
+  // face turns into the side and round the top. Each plane a few flat facets on the angles in HELM.planes (shared
+  // edges: no cracks between them).
+  const P = H.planes;
+  const patch = (as, es, push = 0) => gridGeometry(as.length - 1, es.length - 1, (u, t, out) => {
+    const i = Math.round(u * (as.length - 1)), j = Math.round(t * (es.length - 1));
+    helmP(as[i], es[j], o, push);
     out[0] = o[0];
     out[1] = o[1];
     out[2] = o[2];
     out[3] = o[0];
     out[4] = o[1];
   });
-  bySide(facet(shell), (p, g) => F.put(p, node, sub(g, 0), M.armor));
+  const neg = (L) => L.map((v) => -v).reverse();
+  const plane = (g, mat, k = 0) => bySide(facet(g), (p, gg) => F.put(p, node, sub(gg, k), mat));
+  plane(patch(P.face, P.body), M.armor, 0);
+  // (the sides and the back in the dark gunmetal: the planes turned from the light; the face and the top his chrome)
+  const dark = M.trim ?? M.spike;
+  for (const side of [P.side, neg(P.side)]) plane(patch(side, P.body), dark, 0);
+  for (const back of [P.back, neg(P.back)]) plane(patch(back, P.body), dark, 1);
+  plane(patch(P.round, P.top), M.bevel, 0);
+  // the grooves: down each edge of the face, and round the top's edge
+  const fill = (out, u, t) => {
+    out[0] = o[0];
+    out[1] = o[1];
+    out[2] = o[2];
+    out[3] = u;
+    out[4] = t;
+  };
+  // (down the helmet at angle a0 through the elevations es, w rad wide; its front faces out: flipped)
+  const vGroove = (a0, es, w) => gridGeometry(es.length - 1, 1, (u, t, out) => {
+    helmP(a0 + (t - 0.5) * w, es[Math.round(u * (es.length - 1))], o, 0.01);
+    fill(out, u, t);
+  }, true);
+  // (round the helmet at elevation e0 through the angles as)
+  const hGroove = (as, e0, w) => gridGeometry(as.length - 1, 1, (u, t, out) => {
+    helmP(as[Math.round(u * (as.length - 1))], e0 + (t - 0.5) * w, o, 0.01);
+    fill(out, u, t);
+  });
+  for (const sd of [-1, 1]) plane(vGroove(sd * P.face[P.face.length - 1], P.body.slice(1, -1), P.groove), M.eye, 1);
+  plane(hGroove(P.round, P.top[0], P.groove * 0.7), M.eye, 1);
   // the crest: a bright strip down the keel from the slot, over the crown, to the back of the head
   const crest = gridGeometry(2, 14, (u, t, out) => {
     helmP((u - 0.5) * 0.16 * (1.1 - 0.6 * t), lerp(H.slit.e + 0.12, Math.PI / 2, Math.min(1, t * 1.25)), o, 0.012);
