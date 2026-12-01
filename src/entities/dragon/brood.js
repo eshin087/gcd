@@ -4,6 +4,7 @@ import { TELL, RESULT } from '../../combat/rules.js';
 import { distPointSegment } from '../../core/math.js';
 import { K_FIRE, K_SMOKE, K_VOID } from '../enemies/duelist/fx.js';
 import { incantInk } from './incantation.js';
+import { phoenixOn, phoenixStep, drawPhoenix } from './phoenix.js';
 
 // The drakeling's look (`?drakeling=a|b`, a the default; _drawDrake): a a body of fire (a dim core in
 // a hot rim), b a dark wyrm of smoke with burning seams. Read once (headless runs have no location).
@@ -77,6 +78,8 @@ function blank(kind) {
     slot: 0, wing: 0, swing: null, told: false, flashed: false, tell: TELL.NORMAL, hitDone: false,
     src: 0, delay: 0, acc: 0, seed: 0, held: 0, late: false,
     chain: kind === 'drakeling' ? new Float32Array(SEGS * 3) : null,
+    phx: false, // a phoenix (phoenix.js; the move's summon read ?phoenix= as it spawned)
+    pacc: kind === 'drakeling' ? new Float32Array(8) : null, // (its drawing's blob accumulators)
   };
 }
 
@@ -98,7 +101,7 @@ export class Brood {
     this._pt = { x: 0, y: 0, z: 0 };
     this._hit = { damage: 0, from: this._from, point: this._pt, knockback: 0, knockdown: false, kind: 'fire', burn: 0, tell: TELL.NORMAL, parryable: true, blockable: true, attack: 'drakelings', plunge: false };
     this._b = { x: 0, y: 0, z: 0 };
-    this.stats = { spawned: 0, cut: 0, burst: 0, hits: 0, lunges: 0, dives: 0, late: 0, dropped: 0 };
+    this.stats = { spawned: 0, cut: 0, burst: 0, hits: 0, lunges: 0, dives: 0, late: 0, dropped: 0, strikes: 0 };
   }
 
   /** look jitter 0..1 */
@@ -152,6 +155,8 @@ export class Brood {
       c.hp = fin(o.hp, perPh(DR.hp, ph));
       c.life = fin(o.life, DR.life);
       c.state = 'emerge';
+      c.phx = o.phoenix ?? phoenixOn();
+      c.pacc.fill(0);
       c.slot = fin(o.slot, Math.random() * TAU);
       // it bursts up out of the circle: thrown up and out
       const ox = c.x - (d.position?.x ?? 0), oz = c.z - (d.position?.z ?? 0), ol = Math.hypot(ox, oz) || 1;
@@ -284,11 +289,26 @@ export class Brood {
     c.t += dt;
     c.st += dt;
     // the blade (not while it bursts out of the circle: it is still fire on the ground)
-    if (c.state !== 'emerge' && sw && this._cutBy(c, sw, pl, DR.radius + DR.cut)) {
+    if (c.state !== 'emerge' && sw && this._cutBy(c, sw, pl, c.phx ? BROOD.phoenix.radius + BROOD.phoenix.cut : DR.radius + DR.cut)) {
       if (this._cut(c, sw, pl)) return;
     }
     if (!p) {
       this._die(c, false);
+      return;
+    }
+    if (c.phx) {
+      // a phoenix (phoenix.js): it strikes once, like a missile
+      if (!phoenixStep(this, c, dt, p) || !c.alive) return;
+      if (!Number.isFinite(c.x + c.y + c.z)) {
+        c.alive = false;
+        return;
+      }
+      if (c.y < 0.5 && c.state !== 'strike') {
+        c.y = 0.5;
+        if (c.vy < 0) c.vy = 0;
+      }
+      this._chain(c);
+      drawPhoenix(this, c, dt);
       return;
     }
     const lead = TUNING.flashLead;
@@ -622,7 +642,7 @@ export class Brood {
     const d = this.d;
     // (a bullet of the other answer due beside it comes as a dud, without a cue)
     d.bullets?.bar?.(tell, TUNING.flashLead);
-    d.emit?.('combat:flash', { source: 'dragon', attack: c.kind === 'wisp' ? 'wisps' : 'drakelings', tell, x, y, z, hazard: true, brood: true });
+    d.emit?.('combat:flash', { source: 'dragon', attack: c.kind === 'wisp' ? 'wisps' : 'drakelings', tell, x, y, z, hazard: true, brood: true, phoenix: c.phx || undefined });
     this.fx?.hazardFlash?.(tell, x, y, z, tell === TELL.RED ? 1.2 : 1.1);
   }
 
@@ -658,10 +678,11 @@ export class Brood {
     return r;
   }
 
-  /** It bursts at (x, z): the blast hits the hero inside it (red), the world takes it. */
-  _burst(c, x, z, R, damage, burn, kb, attack) {
+  /** It bursts at (x, z): the blast hits the hero inside it (red), the world takes it (`harm` false:
+   *  the world alone, a phoenix's blue strike that already met him or missed). */
+  _burst(c, x, z, R, damage, burn, kb, attack, harm = true) {
     const p = this.game.player?.position;
-    if (p && Math.hypot(p.x - x, p.z - z) <= R + (this.game.player.radius ?? 0.45)) {
+    if (harm && p && Math.hypot(p.x - x, p.z - z) <= R + (this.game.player.radius ?? 0.45)) {
       const cx = c.x, cz = c.z;
       c.x = x;
       c.z = z;
