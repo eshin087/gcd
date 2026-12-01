@@ -4,9 +4,11 @@ import { ATTACKS, MELEE, PHASE2_ROAR, PHASE3_ROAR, roarFx, roarPose, perPhase } 
 import { FIRE_ATTACKS } from './tuningFire.js';
 import { BULLET_ATTACKS } from './tuningBullets.js';
 import { TERRAIN_ATTACKS } from './tuningTerrain.js';
+import { HAZARDS } from './tuningHazards.js';
 import { resetPose } from './rig/anim.js';
 import { POSTURE, TELL, TELL_STYLE } from '../../combat/rules.js';
 import { clamp, damp, angleDiff, lerp, smoothstep } from '../../core/math.js';
+import { BLUE_TIMING, blueTiming, blueGlow } from './tuningMotion.js';
 import { airOn } from '../../combat/air.js';
 
 // Boss brain: owns the action runner (attacks + scripted sequences, tell beats) and the combat
@@ -198,8 +200,10 @@ export const SEQ = {
   /** Ordinary short stagger (Lab button, charging head-first into a stone). */
   stagger: {
     name: 'stagger',
-    phases: () => [['stagger', TUNING.stagger.time]],
+    // (a charge crashed into a tree, a boulder or a log reels longer: terrainHazards.js sets d._staggerT, read once)
+    phases: (d) => [['stagger', d?._staggerT > 0 ? d._staggerT : TUNING.stagger.time]],
     start(d) {
+      d._staggerT = 0;
       d.state = 'staggered';
       d.throat = 0;
       d.emit('dragon:stagger');
@@ -777,6 +781,17 @@ export class Brain {
     return hit;
   }
 
+  /**
+   * A falling piece of the world asks at its flash (world/destructibles.js, `landsIn` s before it lands):
+   * would it land within HAZARDS.sep of a cued blow of the wyrm's needing the other answer? Then it lands
+   * uncued and harmless (true). Only with the terrain's hazards on (terrainHazards.js; off: as before).
+   */
+  worldClash(landsIn, tell) {
+    if (!this.d.terrainHaz?.active || !Number.isFinite(landsIn)) return false;
+    const now = this.d.game?.time ?? 0;
+    return !!this._clash(now + landsIn, answerOf(tell), HAZARDS.sep, null);
+  }
+
   /** Upcoming impacts of `name` in the ledger are dropped (its move ended without them). */
   _forget(name) {
     const now = this.d.game?.time ?? 0;
@@ -821,6 +836,10 @@ export class Brain {
     if (this.action) this.stopAction(true);
     const d = this.d;
     const list = def.phases(d);
+    // (a mouth-fire move's windup is never shorter than the inhale's floor, in any phase)
+    if (TUNING.attacks[def.name]?.mouthFire && list[0]?.[0] === 'windup' && Number.isFinite(list[0][1])) {
+      list[0] = ['windup', Math.max(list[0][1], TUNING.inhale.minWindup)];
+    }
     const a = {
       def, name: def.name, list, i: 0, t: 0, T: 0, k: 0, hitDone: false, prev: null,
       phase: list[0][0], dur: Math.max(0.01, list[0][1]), beats: NO_BEATS, cur: null, finish: false,
@@ -831,7 +850,11 @@ export class Brain {
     a.beats = def.beats?.(d, a) ?? NO_BEATS;
     def.enter?.(d, a, a.phase);
     if (this.action !== a) return a;
-    if (ATTACK_NAMES.has(def.name)) d.emit('dragon:windup', { name: def.name });
+    if (ATTACK_NAMES.has(def.name)) {
+      // (a mouth-fire move: fire, and how long its windup runs, so the inhale's sound fills it)
+      const fire = !!TUNING.attacks[def.name]?.mouthFire && list[0][0] === 'windup';
+      d.emit('dragon:windup', { name: def.name, fire, dur: fire ? list[0][1] : 0 });
+    }
     this._beats(a);
     return a;
   }
@@ -971,6 +994,7 @@ export class Brain {
     this._beats(a);
     this._warnZone(a, dt);
     this._charge(a, dt);
+    this._blueGlow(a, dt);
     a.def.update?.(d, a, dt);
   }
 
@@ -1069,6 +1093,17 @@ export class Brain {
     }
   }
 
+  /** A blue blow GATHERS light into its striking part through its windup (?blueTiming=a, tuningMotion.js
+   *  BLUE_TIMING.glow): from its tell to its flash, brightest at the flash (the moment to press). */
+  _blueGlow(a, dt) {
+    const b = a.cur;
+    if (!b || b.tell !== TELL.BLUE || b.flashed || blueTiming() !== 'a' || !blueGlow()) return;
+    const d = this.d, lead = TUNING.flashLead;
+    const k = smoothstep(0, 1, clamp((a.T - b.at) / Math.max(0.05, b.impactIn - lead), 0, 1));
+    const p = d.partPos(b.part, a, b, d._part);
+    if (p && Number.isFinite(p.x + p.y + p.z)) d.fx.tells?.gather?.(p.x, p.y, p.z, 0.25 + 0.75 * k, dt, BLUE_TIMING.glow, 1.8); // (seen from the windup's start: a quarter lit)
+  }
+
   /** A black blow CHARGES (ADR-118): darkness is drawn into the striking part through its windup,
    *  thicker toward the cue (the body darkens with it: Dragon._updateWarn). */
   _charge(a, dt) {
@@ -1102,6 +1137,14 @@ export class Brain {
   postRig(dt) {
     const a = this.action;
     if (a?.def.hit) a.def.hit(this.d, a, dt);
+    // the inhale (TUNING.inhale): every mouth-fire move's windup draws fire into the jaws
+    const b = this.action;
+    if (b && b.phase === 'windup' && TUNING.attacks[b.name]?.mouthFire) {
+      const d = this.d, pt = d.rig?.pt, I = TUNING.inhale;
+      const k = Number.isFinite(b.k) ? clamp(b.k, 0, 1) : 0;
+      if (pt) d.fx?.inhaleTell?.(dt, pt.mouth, pt.headFwd, k);
+      d.throat = Math.max(d.throat ?? 0, I.throat[0] + (I.throat[1] - I.throat[0]) * k);
+    }
   }
 
   /** A posture break / ordinary stagger may start now (not mid-air, not during scripted beats). */

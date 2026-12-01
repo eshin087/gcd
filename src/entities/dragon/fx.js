@@ -839,6 +839,37 @@ export class DragonFx {
     }
   }
 
+  /**
+   * The inhale (TUNING.inhale): fire drawn INTO the jaws from the air before them while a mouth-fire move
+   * winds up (k 0 -> 1), each tongue heating as it nears the mouth, and a hot core growing in the maw.
+   * Heat in the fire field, never a sprite. Called by the brain (ai.js postRig) for every such move.
+   */
+  inhaleTell(dt, mouth, fwd, k) {
+    const I = TUNING.inhale;
+    if (!I || !mouth || !Number.isFinite(mouth.x + mouth.y + mouth.z + k)) return;
+    const lerp = (r) => r[0] + (r[1] - r[0]) * k;
+    let fx = fwd?.x ?? 0, fy = fwd?.y ?? 0, fz = fwd?.z ?? 1;
+    const fl = Math.hypot(fx, fy, fz) || 1;
+    fx /= fl; fy /= fl; fz /= fl;
+    // two axes across the facing
+    let sx = fz, sz = -fx;
+    const sl = Math.hypot(sx, sz) || 1;
+    sx /= sl; sz /= sl;
+    this.inhaleAcc = (this.inhaleAcc ?? 0) + dt * lerp(I.rate);
+    let n = 0;
+    while (this.inhaleAcc >= 1 && n++ < 8) {
+      this.inhaleAcc -= 1;
+      const R = rand(I.reach[0], I.reach[1]), a = rand(0, Math.PI * 2), o = rand(I.spread[0], I.spread[1]);
+      const ox = sx * Math.cos(a) * o, oy = Math.sin(a) * o, oz = sz * Math.cos(a) * o;
+      const x = mouth.x + fx * R + ox, y = mouth.y + fy * R + oy, z = mouth.z + fz * R + oz;
+      const T = I.pull * rand(0.85, 1.15);
+      this._blob(x, y, z, (mouth.x - x) / T, (mouth.y - y) / T, (mouth.z - z) / T, T, rand(0.3, 0.42) * S, 0.12 * S, I.heat[0], lerp(I.heat) , 0, 0, 0);
+    }
+    if (this.inhaleAcc > 4) this.inhaleAcc = 0;
+    // the maw's core: a short-lived hot blob held at the jaws every frame
+    this._blob(mouth.x + fx * 0.15 * S, mouth.y, mouth.z + fz * 0.15 * S, 0, 0.2, 0, 0.1, lerp(I.coreSize), lerp(I.coreSize) * 0.8, lerp(I.core), lerp(I.core) * 0.8, 0, 0, 0);
+  }
+
   // ---------------------------------------------------------------- fireballs
   /**
    * `volley`: shared {hitDone} so a whole volley damages the player at most once.

@@ -99,7 +99,8 @@ bundles across irregular stands up to the paving, swaying aside from a body; ADR
 `?bamboo=a|b|0` the groves before (ADR-151). Lu Wusheng's blows throw air that fells the bamboo, unseen until it moves:
 `?airPulse=0` the draw's crescent lines before and no air from his other blows; `?fan=0` no air at all. The fire-and-forest pass (ADR-197; defaults first: the owner kept every default, 2026-11-25): `?incant=a|b`,
 `?incantInk=script|fire|blood`, `?drakeling=a|b`, `?serpent=a|b`, `?vortex=a|b`, `?forestEnd=a|b|c`,
-`?meteorSource=b|a|off`, `?wallSource=a|b|off`, `?crack=off`, `?fireTrail=off` (every fire trail as before). The living world (ADR-163): `?life=off|all|<pieces>` (a comma list of
+`?meteorSource=b|a|off`, `?wallSource=a|b|off`, `?crack=off`, `?fireTrail=off` (every fire trail as before). The clearing's hazards in the wyrm's fight (ADR-terrain-hazards): `?hazards=off|all|fall,burn,cover,quake` (default all;
+trees fall, burning debris, cover and the charge's crash, rocks and phase-3 pits; `?pit=b` a pit as a pool of fire). The living world (ADR-163): `?life=off|all|<pieces>` (a comma list of
 `wind, litter, steps, weather, creatures, air, arrival, answer`) and `?lifeK=0.25..2` its strength; ON by
 default (the owner's pick; `?life=off` turns it all off; Lab: WORLD → the 'life' rows and the layers' buttons).
 The attack sounds: the default plays the first synth sounds (a tick on every tell, all synth; the owner's
@@ -195,6 +196,12 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   guard optional references and avoid NaN. No heavy per-frame allocations.
 - **Verify visually.** Rendering/feel changes need a browser check (dev server + screenshots, the
   Lab, `__tick`). Logic changes need `npm test` green. Add/extend tests in `tests/` for new systems.
+- **Show the owner videos, close and from the player's view (the owner's rule, 2026-12-01).** Every change
+  the owner will see or feel (a look, an effect, a motion, an attack's timing, a hazard) is handed over as a
+  VIDEO comparison, not stills alone: before vs after (or each option), side by side and in sync, at real
+  speed and slowed (~0.4x), in TWO framings: a close shot of the thing itself, and the player's view (the
+  game camera behind the hero, as he plays it). Seed `Math.random` and step the page with `__tick` so every
+  take is the same moment; label each tile. Stills are for a quick look on top, never instead.
 - **Performance is a budget (ADR-206): the owner wants 60 fps on every device.** `npm test` holds a cost
   budget per level (`tests/integration/cost.mjs`, `tests/cost-baseline.json`: triangles, shadow triangles,
   meshes, bones, breakables, colliders, geometry memory, counted from the real build, never timed). A

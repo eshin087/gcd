@@ -468,6 +468,9 @@ Render helpers for creature modules:
   between the camera and the hero (the wyrm's body or a wing, a tree, a pillar, a landmark), the
   covered parts of him are printed through it: his own ink-line art in the blade's cyan, with a
   thin dark gap round it. In the open nothing changes (the frame is pixel-identical).
+  - **Held off (ADR-terrain-causes):** `pipeline.seenHold` (frames, counted down by the pass): while it is above
+    0 the pass does not run. world/destructibles.js `_holdSeen` sets it while a piece a boss brought down or
+    threw is falling / flying within reach of the hero (a tree coming down on him covers him, no ghost).
   - **API:** `pipeline.setSeenThrough(object3d | null)` names the object (main.js: the player's
     `object3d`; a loadout rebuild keeps that root). `CONFIG.render.seenThrough` = `{ on, reach,
     margin, bareMargin, probe, hold }`: `on` is read every frame (`false` when the page URL has
@@ -964,7 +967,10 @@ streamBlock(cost, push, dx, dz): boolean
                                        // which the player's own block answers: the guard opens). God mode pays nothing.
 isSwinging(): boolean                  // a light / heavy swing's active frames (the dragon's bullets are cut on it)
 takeHit({ damage, from:{x,z}, knockback=0, knockdown=false, kind='hit', burn=0,
-          tell='normal', parryable, blockable, attack, attacker, plunge, perfect, light, flare, point }): RESULT   // see COMBAT.md
+          tell='normal', parryable, blockable, attack, attacker, plunge, perfect, light, flare, point, parryWindow }): RESULT   // see COMBAT.md
+                                       // parryWindow (s, optional): this blow's own parry window instead of
+                                       // DEFENSE.parryWindow, every press inside it perfect (the wyrm's blue blows
+                                       // with ?blueTiming=a: BLUE_TIMING.window, opened at their flash)
                                        // CONTACT (ADR-259, combat/contact.js, ?contact=a|b): a hit from an attacker
                                        // with strikeContact (every duelist) is posed where it meets his drawn body,
                                        // a block where it meets his blade (the guard nudged onto it: guardNudge), the
@@ -1920,10 +1926,12 @@ bodyCircles: Array<{x,z,r}>              // ground footprint for player push-out
 hazards: Hazards                        // the fire hazards (hazards.js, contract 3): see "Hazards" below
 bullets: Bullets                        // the bullet field + the ground tongues (bullets.js, ADR-039): see "Bullets" below
 terrain: Terrain                        // the piece in its jaws or in the air (terrain.js, ADR-110): see "Terrain moves" below
+terrainHaz: TerrainHazards              // the clearing fights too (terrainHazards.js, ADR-terrain-hazards; ?hazards=): see
+                                        // "The terrain fights too" below
 ablaze: Ablaze                          // phase 3: it sets itself on fire (ablaze.js, ADR-120): see "The wyrm ablaze" below
 incantation: Incantation                // the seals of burning script a roar-cast move draws (incantation.js, ADR-197):
                                         // see "The incantation" below
-brood: Brood                            // the drakelings and wisps it calls up (brood.js, ADR-197): see "The brood" below
+brood: Brood                            // the drakelings (by default fire phoenixes, ADR-phoenix) and wisps it calls up (brood.js, ADR-197): see "The brood" below
 react: WyrmReact                        // the impact pass (react.js, tuningReact.js, ADR-149): the drawn body
                                         // answers where it was hit; see "The drawn reaction" below
 crashing: boolean                       // true while a plunge stops a flight: that action's end() must not land it elsewhere
@@ -2814,6 +2822,40 @@ heading then (`lead`). `mark(...)` / `lane(...)` (the landing glow before the th
   `trail`, `smashOn`, `landing`, `batBurst`, `pyre`). Fire and smoke in the fire field; grit, clods,
   roots, splinters and leaves are glyph particles.
 
+**The terrain fights too** (2026-11-30, ADR-terrain-hazards; `terrainHazards.js`, numbers and the switch in
+`tuningHazards.js` `HAZARDS`, `?hazards=off|all|fall,burn,cover,quake`, default all in the browser and OFF with no
+`location` (the headless sims) unless a test calls `setHazards`). `dragon.terrainHaz` (`class TerrainHazards`;
+`dragon.update` calls `update(dt)` right after `terrain.update`, guarded; `reset()` from `dragon.reset`; with every
+piece off it does nothing and draws nothing). It listens to `dragon:step` (heavy), `dragon:land` and `dragon:roar`
+(the handlers only note them) and owns pooled records: creaks, felled trees it watches, burning trees it tracks,
+pieces in the air (`shots`: rock / branch / splinter / shard, ballistic, drawn as glyph particles and heat in the
+fire field), logs (`logs`: a wreckage log, its soft collider circles every `fall.log.colliders` m, its hp) and pits.
+- fall: `_fallDirector` (the opening's `fall.opening` s of fight time, then roars / landings) picks the edge tree
+  (`fall.ring`, not the wall's, `minH`) that reaches the hero best (`_pickTree`), creaks it for `fall.creak` s
+  (`destructibles.lean`, `shudder`, leaves and grit, `world:impact` 'wear' power 3 for the creak's sound), then
+  `destructibles.topple(b, dx, dz, 'world')`: the world's red tell, strip and blow ("Destruction"). Landed:
+  `world.groundBlow` 'dash' along it, and its fresh wreckage logs become `logs`.
+- burn: burning trees near the hero (`destructibles.around`, every 0.3 s) shed branches and may go over
+  (`burn.collapse`); a felled burning one throws `burn.splinters`.
+- Every blow at the hero of a piece in the air is a red circle of the wyrm's hazards (`hazards.circle`, kinds
+  'branch' / 'splinter' / 'rock' / 'cavein', attacks burningBranch / burningSplinter / quakeRock / caveIn): the
+  ground cue, the tell, the flash, the one blow; `noBlow` and no cue when `_clash` finds a cued wyrm blow of the
+  other answer within `HAZARDS.sep` (brain `_clash`).
+- cover: `blocks(ax, az, bx, bz, r, y)` (bullets.js, after `destructibles.stop`: a log under `fall.log.cover` m stops
+  the bullet and is chipped), `shields(mx, mz, px, pz)` (attacks.js, the breath and the roar-cast stream: a standing
+  cover piece on the line, or a log the hero hugs, takes the tick; wood catches), `chargeCrash(d, a)` (attacks.js,
+  the charge's run: the snout meets a big tree / boulder / stone / log: it bursts or goes over away from the hero,
+  `cover.crash.shards` fly that way, `a.bonk`, the run ends, `d._staggerT = cover.crash.stagger`, read once by
+  `SEQ.stagger`).
+- quake: a noted slam throws `quake.rocks`; in `quake.pit.phase` pits open (`_pitDirector`): the warning (cracks,
+  heat, the cave-in circle's heat disc), the cave-in (a 'blast' floor mark, hot; scorch; `world.impact`), then
+  blockable fire ticks through `dragon.hitPlayer` (none while rolling) for `pit.life` s. `?pit=a|b`: rim fire or a
+  pool of fire.
+- `brain.worldClash(landsIn, tell)` (ai.js): a falling piece asks at its flash; true (it lands uncued and harmless)
+  when a cued wyrm blow of the other answer is within `HAZARDS.sep`. Only with the hazards on.
+- `force(what)` / `dragon.debug.hazard(what)`: 'fall' | 'branch' | 'collapse' | 'quake' | 'pit' now (the Lab, the
+  tests, the console). `stats` counts what happened.
+
 **Melee FX hooks** (`DragonFx`, called by `attacks.js` through optional calls): `clawTrail(wi, toe,
 heavy)` (a claw's burning wake, every active frame of a claw / overhead hit) and `slamBurst(x, z, r)`
 (the ground burst under a slam). The whole-body kinds' effects are `meleeFx.js` (2026-11-15; plain
@@ -2868,7 +2910,8 @@ wyrm on their own, like the hazards.
   (`'drakelings'`, `'wisps'`): a drakeling's lunge normal or blue (block / parry; a parry kills it and,
   as any parried non-bullet blow, calls `dragon.onParried`), its dive and every wisp's burst red. Each
   cue is `combat:tell` (at the lunge's windup, the dive's climb, the wisp's commit) and `combat:flash`
-  `flashLead` before it can land, both with `hazard: true` and `brood: true`, plus the shared cue
+  `flashLead` before it can land, both with `hazard: true` and `brood: true` (a phoenix's also `phoenix: true`:
+  the audio plays its `screech` on both), plus the shared cue
   design at the creature (`fx.tells.hazardFlash`; for a red one, the red blaze where it will burst).
   A burst calls `world.impact`, `world.ignite` and `world.groundBlow` (kind `blast`) where it lands.
 - **Fairness.** One lunge at a time; never two dives within `dive.gap` 0.8 s; one wisp commits at a time,
@@ -2894,6 +2937,16 @@ wyrm on their own, like the hazards.
 - Drawn as heat in the fire field through `fx.tells` (`_dot` / `_ink` / `_blob`); embers and sparks are
   glyph particles; look noise from its own LCG. `drakelingLook()` / `setDrakelingLook(k)`
   (`?drakeling=a|b`). Phones (quality 0) draw less.
+- **Fire phoenixes** (`phoenix.js`, ADR-phoenix; numbers `BROOD.phoenix`): by default the drakelings' move calls up
+  phoenixes in the drakeling pool instead. `phoenixLook()` / `setPhoenixLook(k)` / `phoenixOn()` (`?phoenix=a|b|c|off`,
+  default `a`; `off` the drakelings as before); the move reads it as it casts and passes `spawn('drakeling', { phoenix,
+  life })` (`life`: `hover` + `step` x its place: when it may strike), the record keeps `c.phx`. `phoenixStep(B, c, dt,
+  p)` runs it (states `emerge`, `circle`, `pwind` the rear: its tell, `strike` the committed dive: its flash, `reel`)
+  and `drawPhoenix(B, c, dt)` draws it; brood.js keeps the seam, the cut, `_hold`, `_flash`, `_blow`, `_burst` (a
+  `harm` argument: false for a blue strike's burst, which hits nobody) and `_die`. Each strikes ONCE: red bursts where
+  he stood at its flash (`_burst`), blue strikes him (`_blow`; parried: `_die`). One rears at a time; `nextLunge` is
+  the next rear's earliest time (`first` after the move ends, `salvo` after a flash). `stats.strikes` counts rears;
+  `dives` / `lunges` count the red / blue dives.
 
 **The roar-cast spells** (`spellsFire.js`): both are CHANNELS: phases `windup` (the roar over the
 circle, × `tScale`), `channel` (40 s at most: the spell runs, the wyrm stands over it, its head
@@ -3855,7 +3908,8 @@ stones is a breakable 'vent' and the vent flares as it breaks.
   deals nothing to the hero for a thrown piece); `drop(piece, { ground })`. `throwTo` / `drop` `{ ground: true }`
   (ADR-242): a raised piece (`y0` > 0) comes down and lands on the FLOOR (its pivot `y0` down), not at its own base
   height (Bai Wuji's throws and drops; Halcyon's `_throw`). `topple(piece, dx, dz, by)`: fell it
-  that way.
+  that way. `lean(piece, rad, dx, dz)` (ADR-terrain-hazards): a standing range piece leans that far that way (0: straight;
+  a topple that follows goes on from the lean); true when it leans.
 - `setQuality(k)`, `reset()`, `update(dt)` (world.js calls it).
 - A felled piece falls for `BREAK.topple.time` x sqrt(h / 5) s and lands on a strip h long: other pieces
   under it are struck. Under a piece a boss (or the world) felled, the HERO takes one red blow
@@ -4084,6 +4138,8 @@ where the most of it came down, even a landmark's with `wreck: false`; `rubble(x
 (× quality) the oldest sinks into the ground in `sink` 1.4 s, past its size the oldest crumbles at once.
 A log can burn (`burn` 6 s; it fell burning, fire landed on it, or the spread reached it) and burns the
 hero beside it like a burning tree; a burnt-through log emits `world:impact` 'burnout' with `id` -1.
+`crumble(e)` (ADR-terrain-hazards): a piece of wreckage bursts where it lies and goes (a log the wyrm's charge or its
+fire wore through; the logs the terrain's hazards made a wall of, below, are the only wreckage with colliders).
 Two more kinds since ADR-122 (`KIND` LOG, CHAR, RUBBLE, BONES, BLOCK, SHARDS; the bones, blocks and shards pools
 are only built for a set that needs them: bone pieces, a statue, a floor that can be thrown): `blocks` 12, big carved blocks (a colossus's stages, where its upper half lands and its legs),
 and `shards` 16, flat shards (a floor slab torn out, where it is thrown).
@@ -7084,7 +7140,7 @@ Dragon (any attacker; the BOSS SLOT: the wyrm or the level's boss, e.g. the Ash 
   audio two steels ringing, a flicker of the frame),
   `combat:deflectChain {count}` (the attacker's count: the 2nd, 3rd ... parry in a row within one string;
   a hit that lands or is blocked resets it, dodges keep it; contract 1; the HUD shows "DEFLECT ×N")
-- `dragon:wake`, `dragon:roar {strength}`, `dragon:introDone`, `dragon:windup {name}`,
+- `dragon:wake`, `dragon:roar {strength}`, `dragon:introDone`, `dragon:windup {name, fire, dur}`,
   `dragon:attack {name, weapon, weight, shape, tell, impactIn, x, z}` (the wyrm: {name} alone, as an attack's active
   phase begins: audio its swipe, a claw or a tail; a duelist, duelist/brain.js: once per real
   blow, ATTACK_SOUND.lead s before its impact and never before its glint; a body of Wen Yao's packs, clones.js: at its glint, a fist, heavy for a dive / up-kick or a red blow, not for a feint, a cast, a pure throw, a

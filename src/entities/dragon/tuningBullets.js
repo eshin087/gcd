@@ -113,7 +113,8 @@ export const BULLET_ATTACKS = {
   // melee strings (other moves' `links` point at this key).
   cinderSpit: {
     label: 'Cinder spit (quick snap)', tell: TELL.NORMAL, phase: 1,
-    windup: 0.36, cast: 0.14, recovery: 0.22, // 0.72 s in all in phase 1
+    // (windup 0.36 until 2026-11-30: fire out of nowhere; now the inhale's floor, TUNING.inhale.minWindup)
+    windup: 0.6, cast: 0.14, recovery: 0.22, // 0.96 s in all in phase 1
     count: [2, 3, 3], spread: 0.09, speed: 15, life: 2.6, // embers per spit, rad between them
     twice: [0, 0, 1], twiceGap: 0.12, // P3: a second spit, half a spacing over (one parry answers both)
     arcMax: 1.1, // rad off its facing the hero may stand (a snap of the neck, not a turn)
