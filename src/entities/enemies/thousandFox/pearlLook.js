@@ -195,8 +195,17 @@ export const PEARL_OPT = {
     if (life > 0) {
       // the body: as shipped (cool and wide, a rim), its heart
       fx._blob(px, py, pz, 0, 0, 0, life, r * 2.2, r * 2.2, 0.5 + 0.12 * u, 0.5 + 0.12 * u, F);
-      if (PL === 'a') fx._blob(px, py - r * 0.1, pz, 0, 0, 0, life, r * 0.9, r * 0.9, 0.62 + 0.18 * u, 0.62 + 0.18 * u, F);
-      else fx._blob(px, py, pz, 0, 0, 0, life, r * 0.45, r * 0.45, 0.7 + 0.2 * u, 0.7 + 0.2 * u, K_STEEL);
+      if (PL === 'a') fx._blob(px, py - r * 0.1, pz, 0, 0, 0, life, r * 1.1, r * 1.1, 0.85 + 0.25 * u, 0.85 + 0.25 * u, F);
+      fx._blob(px, py, pz, 0, 0, 0, life, r * 0.45, r * 0.45, 0.7 + 0.2 * u, 0.7 + 0.2 * u, K_STEEL);
+      // its edge: a still ring of crisp strokes on the letter grid (the shipped arms' weight, nothing turning)
+      const R = r * 1.15, hk = 0.6 + 0.35 * u;
+      let lx = R, ly = 0;
+      for (let j = 1; j <= 12; j++) {
+        const a = (j / 12) * TAU, ex = Math.cos(a) * R, ey = Math.sin(a) * R * (PL === 'a' ? 1 + 0.25 * Math.max(0, Math.sin(a)) : 1);
+        fx._ink(px + A.rx * lx + A.ux * ly, py + A.ry * lx + A.uy * ly, pz + A.rz * lx + A.uz * ly, px + A.rx * ex + A.ux * ey, py + A.ry * ex + A.uy * ey, pz + A.rz * ex + A.uz * ey, 0, hk, 0, hk, 1, F);
+        lx = ex;
+        ly = ey;
+      }
       // its rim: points in fixed places that flicker (a: flame; c: the moon's still face)
       const m = PL === 'a' ? 12 : 14, fl = Math.floor(t * (PL === 'a' ? 14 : 6));
       for (let i = 0; i < m; i++) {
