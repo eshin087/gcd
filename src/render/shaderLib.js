@@ -110,10 +110,6 @@ export function createSharedUniforms() {
     uGlass: { value: emptyGlass() },
     uGlassWall: { value: new THREE.Vector4(0, 0, 1, 1) },
     uGlassTint: { value: new THREE.Vector4(1, 1, 1, 0) },
-    // THE CUTAWAY (ADR-saint-cathedral; the cathedral sets it while the fight is on): prop art above y dithered away,
-    // fully gone at z (the camera looks down from high above: a nave's tall piers and walls would lie across the
-    // fight). (y, z, unused, strength 0..1: 0 = nothing cut, the frame exactly as without it)
-    uCut: { value: new THREE.Vector4(1e4, 1e4, 0, 0) },
     // THE SCRIPT WAVE (ADR-157; the Hall of Falling Script only: no other level sets it): inside every
     // prop's own letters (prop art) and the floor's, digits brighten in waves falling down the screen's
     // columns, the hue eased toward green. x = strength 0..1 (0: the frame is exactly as without it),
@@ -327,7 +323,6 @@ uniform vec4 uScorchBounds;
 uniform sampler2D uGlass;
 uniform vec4 uGlassWall;
 uniform vec4 uGlassTint;
-uniform vec4 uCut;
 
 float hash12(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -406,12 +401,6 @@ vec3 glassAt(vec3 wp, vec3 n) {
   vec2 uv = vec2((wp.z + uMoonDir.z * s - uGlassWall.y) / uGlassWall.z, (wp.y + uMoonDir.y * s) / uGlassWall.w);
   if (uv.x <= 0.0 || uv.y <= 0.0 || uv.x >= 1.0 || uv.y >= 1.0) return vec3(0.0);
   return textureLod(uGlass, uv, 0.0).rgb * uGlassTint.rgb * (uGlassTint.w * max(dot(n, uMoonDir), 0.0));
-}
-// --- the cutaway (uCut): true where a fragment of prop art above the cut is dithered away
-// (fc: gl_FragCoord.xy; COMMON_GLSL is in vertex shaders too, where there is none)
-bool cutAway(vec3 wp, vec2 fc) {
-  if (uCut.w <= 0.0 || wp.y <= uCut.x) return false;
-  return bayer4(fc * 0.5) < smoothstep(uCut.x, uCut.y, wp.y) * uCut.w;
 }
 vec3 lightAt(vec3 wp, vec3 n, float wrap, float shadow) {
   float ndl = (dot(n, uMoonDir) + wrap) / (1.0 + wrap);

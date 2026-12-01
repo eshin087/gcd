@@ -5,7 +5,7 @@ import {
   buildUrnWreck, buildOrgan, buildStatue, buildCandleStand, STAND_FLAMES, buildChancelSteps, buildRoodLoft, buildReredos,
 } from './naveProps.js';
 import { buildRubble } from './forest.js';
-import { buildGlassWindow, buildAisleVault, buildVault } from './cathedralProps.js';
+import { buildGlassWindow, buildAisleVault, buildVault, buildPierShaft, buildUpperWall } from './cathedralProps.js';
 import { buildHouseFront, buildHouseBody, buildFarRow, buildGasLamp, buildFountain, buildStall, buildCampanile, buildTree, buildPaving, buildSkyDome } from './townProps.js';
 import { glassFigure } from './glassArt.js';
 import { createGlassLight } from './glassLight.js';
@@ -29,8 +29,11 @@ export const CATHEDRAL = Object.freeze({
   // (giant: a clustered pier's section `scale` x the nave's)
   // (`brick`: its masonry's blocks 1.5 m, not 0.8: cut to 0.8 m bricks the eight were 90k triangles)
   piers: Object.freeze({ x: 11, z: Object.freeze([-9, -3, 3, 9]), h: 16, span: 6, scale: 1.75, brick: 1.5 }),
-  vault: Object.freeze({ y: 21, z0: -16.8, z1: 16.8, bay: 5.6 }),
-  chandeliers: Object.freeze([[-6, -5.6], [6, -5.6], [-6, 6.4], [6, 6.4]].map(([x, z]) => Object.freeze({ x, z, h: 3.3, top: 14 }))),
+  // the ceiling, above the highest the camera goes (CONFIG.camera.maxDistance 54 + the fit's 12 m at 58 degrees: ~56 m),
+  // so no clipping is needed: the piers and walls rise to it out of the frame (the owner: "make the pillars go all
+  // the way up to the ceiling")
+  vault: Object.freeze({ y: 62, z0: -16.8, z1: 16.8, bay: 5.6 }),
+  chandeliers: Object.freeze([[-6, -5.6], [6, -5.6], [-6, 6.4], [6, 6.4]].map(([x, z]) => Object.freeze({ x, z, h: 3.3, top: 20 }))),
   urns: Object.freeze([[9.3, -11.8], [-9.3, -11.8], [9.3, 14.0], [-9.3, 14.0], [18.4, -13.8]].map(([x, z]) => Object.freeze({ x, z }))),
   stands: Object.freeze([[13.6, -12.6], [-13.6, -12.6], [13.6, 0.1], [-13.6, 0.1]]),
   statues: Object.freeze([[14.3, -11.4], [14.3, -5.4], [14.3, 5.6], [14.3, 11.4]]),
@@ -41,12 +44,6 @@ export const CATHEDRAL = Object.freeze({
   organ: Object.freeze({ x: 12.8, z: -23.6, yaw: -Math.PI * 0.8 }),
   apse: Object.freeze([[13.8, -21.6, -Math.PI / 2], [-13.8, -21.6, Math.PI / 2], [13.8, -27.2, -Math.PI / 2], [-13.8, -27.2, Math.PI / 2]]),
 });
-
-/** The cutaway's height in the fight (`?fsCut=` m; 0: none, the full height): prop art above it fades out. */
-export const cathedralCut = () => {
-  const v = Number(lookOf('fsCut', '6.5', '6.5'));
-  return Number.isFinite(v) && v > 0 ? v : 0;
-};
 
 /** The floor's marks in the cathedral (`?fsMarks=`; ADR-saint-cathedral): 'glow' (the owner's pick, 2026-12-01) the
  *  stone glows where it was struck and cools to soot, 'char' soot only, 'fade' the marks as elsewhere but gone in
@@ -63,7 +60,9 @@ export const cathedralMarks = () => {
 export function dressCathedral(ctx) {
   const { piece, breakables, colliders, ladles, tanks, beacons, press, vents, stoneGeos, sceneryGeos, pr, br, T, FOUNDRY } = ctx;
   const N = CATHEDRAL;
-  const noShadow = []; // (static scenery that casts no shadow: the vault, the arcade's arches)
+  const noShadow = []; // (static scenery that casts no shadow: the vault, the arcade's arches, the upper walls)
+  const pierTops = []; // ({ top, col }: a pier's shaft above its arcade, and the pier it stands on)
+  const CEIL = N.vault.y;
 
   // ---- the pews (Relic's throwables)
   for (const z of N.pews.rows) {
@@ -93,10 +92,14 @@ export function dressCathedral(ctx) {
           }
           return geos;
         };
-        piece('column', x, z, 0.62 * P.scale, big(buildPillar(pr, x, z, P.h)), { cr: 0.55 * P.scale, ctag: 'trunk', mat: 'stone', hp: 4.2, weight: 2.4, topples: true, cover: true, holds: head, fallT: 1.45, brick: P.brick, broken: { geos: big(buildPillar(br, x, z, P.h, { stub: range(br, 1.0, 1.8) })), r: 0.5 * P.scale } });
+        const colDef = piece('column', x, z, 0.62 * P.scale, big(buildPillar(pr, x, z, P.h)), { cr: 0.55 * P.scale, ctag: 'trunk', mat: 'stone', hp: 4.2, weight: 2.4, topples: true, cover: true, holds: head, fallT: 1.45, brick: P.brick, broken: { geos: big(buildPillar(br, x, z, P.h, { stub: range(br, 1.0, 1.8) })), r: 0.5 * P.scale } });
         breakables.push(head);
         beacons.push({ x, z, y: P.h + 1.05, def: head });
-        noShadow.push(...buildAisleVault(x, z, P.h + 2.2, N.wall.x - P.x - 0.4, side, P.span));
+        noShadow.push(...buildAisleVault(x, z, N.vault.y - 5, N.wall.x - P.x - 0.4, side, P.span));
+        // its shaft on up to the ceiling (chips only; it goes from the frame when the pier under it is felled)
+        const top = { kind: 'pierTop', mat: 'stone', look: 'prop', x, z, r: 0.7 * P.scale, y0: P.h + 0.3, h: N.vault.y - P.h - 0.3, geos: buildPierShaft(x, z, P.h + 0.3, N.vault.y, P.scale), colliders: [], hp: Infinity, topples: false, cover: false, lift: 0, wreck: false, broken: null };
+        breakables.push(top);
+        pierTops.push({ top, col: colDef });
       }
     }
   }
@@ -146,6 +149,8 @@ export function dressCathedral(ctx) {
     // (the wall chips, it never breaks (hp Infinity, as the reredos): 19 m bays cut to bricks were 87k triangles; its
     // glass is what goes, and its light on the floor with it)
     piece('wall', x, z, 2.8, w.geos, { cs, mat: 'stone', hp: Infinity, weight: 2.2, topples: false, cover: true, wreck: false, holds: win, broken: null });
+    // (its upper storey up to the ceiling: static, out of every blow's reach)
+    noShadow.push(...buildUpperWall(x, z, yaw, N.wall.len, h, CEIL));
     breakables.push(win);
     if (west) lightWins.push({ z, y0: w.window.y0, w: w.window.w, hs: w.window.hs, fig, def: win });
   };
@@ -155,7 +160,10 @@ export function dressCathedral(ctx) {
     const A = N.arcade;
     for (const z of A.z) {
       breakables.push({ kind: 'spire', mat: 'stone', look: 'prop', x: A.x, z, r: 1.1, h: A.h + 3.4, geos: buildPillar(pr, A.x, z, A.h), colliders: [colliders.add(A.x, z, 1.0, 'stone')], hp: Infinity, topples: false, cover: true, lift: 0, wreck: false, broken: null });
+      noShadow.push(...buildPierShaft(A.x, z, A.h + 0.3, CEIL, 1.2));
     }
+    // over the arches, the wall goes on up to the ceiling (static)
+    for (let k = 0; k < A.z.length - 1; k++) noShadow.push(...buildUpperWall(A.x + 0.2, (A.z[k] + A.z[k + 1]) / 2, -Math.PI / 2, A.span, A.h + 3.6, CEIL));
     for (let k = 0; k < A.z.length - 1; k++) noShadow.push(...buildVaultHead(pr, A.x, (A.z[k] + A.z[k + 1]) / 2 - A.span / 2, A.h, A.span, -1));
   }
   N.apse.forEach(([x, z, yaw], i) => bay(x, z, yaw, 11 + i, false, 13));
@@ -194,6 +202,7 @@ export function dressCathedral(ctx) {
   const W = N.wall;
   const glassLight = createGlassLight({ x: -W.x, z0: -W.len * 3 - 0.2, z1: W.len * 3 + 0.2, h: W.h, windows: lightWins });
   const tint = [0, 0, 0];
+  let pierMap = null;
   return {
     furnace,
     windows,
@@ -224,14 +233,17 @@ export function dressCathedral(ctx) {
       const t = g?.time ?? 0;
       k *= 1 + w[3] * 0.12 * Math.sin(t * 9.1) * Math.sin(t * 3.7);
       glassLight.set(g?.U, tint, k);
-      // the cutaway while the fight is on (the piers' and walls' tops dithered away: they lay across the fight)
-      const cut = g?.U?.uCut?.value;
-      if (cut) {
-        const want = cathedralCut() > 0 && g.state === 'boss' && !g.viewOverride ? 1 : 0;
-        cut.x = cathedralCut();
-        cut.y = cut.x + 2.5;
-        cut.w += (want - cut.w) * Math.min(1, dt * 3);
-        if (cut.w < 0.002 && !want) cut.w = 0;
+      // a pier felled takes its shaft above it out of the world (the reset puts it back)
+      const D = g?.world?.destructibles;
+      if (D?.list && D.present) {
+        if (!pierMap) {
+          pierMap = new Map();
+          for (const b of D.list) if (b.def) pierMap.set(b.def, b);
+        }
+        for (const P of pierTops) {
+          const col = pierMap.get(P.col), top = pierMap.get(P.top);
+          if (col && top && col.state !== 0 && !top.absent) D.present(top, false);
+        }
       }
       for (let i = 0; i < lightWins.length; i++) {
         const up = standing(lightWins[i].def);
@@ -244,14 +256,15 @@ export function dressCathedral(ctx) {
 
 // ---------------------------------------------------------------- the town by day (static scenery)
 const STREET_X = [-27, -19], SQUARE_Z = [17.5, 42];
+const PATH_STONE = [0.04, 0.038, 0.035];
 /** The grass round the cathedral (the set's `grass.density`): none inside, on the street or the square; a lawn in the
  *  park east and round the walls. */
 function lawn(x, z) {
   if (Math.abs(x) < 17.5 && z > -36 && z < 17.5) return 0; // (inside)
   if (x > STREET_X[0] && x < STREET_X[1]) return 0; // (the street)
-  if (z > SQUARE_Z[0] && z < SQUARE_Z[1] && Math.abs(x) < 19) return 0; // (the square)
+  if (z > SQUARE_Z[0] - 0.5 && z < 31 && Math.abs(x) < 2.4) return 0; // (the path from the bonfire to the doors)
   if (x > 19 && x < 47 && Math.abs(z - 2) < 1.4) return 0.05; // (the park's path)
-  return x > 18 ? 0.95 : 0.5;
+  return 0.95;
 }
 
 // (all of it past FOUNDRY.staticR, 30 m, where no blow reaches: the precedent of the foundry's wreck field and the
@@ -259,7 +272,7 @@ function lawn(x, z) {
 const PAST = 30.5;
 function town({ sceneryGeos, colliders, sr }) {
   // the street west: paving, a row of tall houses facing the cathedral across it, gas lamps
-  sceneryGeos.push(...buildPaving(STREET_X[0], -48, STREET_X[1], 44));
+  sceneryGeos.push(...buildPaving(STREET_X[0], -48, STREET_X[1], 44, PATH_STONE));
   for (let z = -42, k = 0; z < 40; z += 5.8, k++) {
     const x = -31.2, yaw = Math.PI / 2, h = range(sr, 9, 12.5), w = 5.6;
     const f = buildHouseFront(sr, x, z, yaw, { w, h, style: ['timber', 'plaster', 'stone'][k % 3], tint: k });
@@ -268,8 +281,9 @@ function town({ sceneryGeos, colliders, sr }) {
     colliders.add(x - 1.5, z + 1.4, 2.2, 'stone');
   }
   for (let z = -36; z < 40; z += 11.6) if (Math.hypot(19.6, z) > PAST) sceneryGeos.push(...buildGasLamp(sr, -19.6, z));
-  // the square before the doors (the bonfire is in it): paving, a market, a fountain, the houses round it
-  sceneryGeos.push(...buildPaving(-19, SQUARE_Z[0], 19, SQUARE_Z[1]));
+  // the green before the doors (the bonfire is on it): a lawn (the grass), a stone path to the doors, a market, a
+  // fountain, the houses round it (the owner: the paving was "this sand"; grass is easier on the eyes)
+  sceneryGeos.push(...buildPaving(-2.2, SQUARE_Z[0] - 0.5, 2.2, 30.4, PATH_STONE));
   for (const [x, z, yaw, k] of [[-13, 30, 0.3, 0], [-8.5, 33.5, 0.2, 1], [13, 30, -0.3, 2], [8.5, 37, -0.2, 3], [-14.5, 37, 0.6, 1], [15, 36, -0.6, 0]]) {
     sceneryGeos.push(...buildStall(sr, x, z, yaw + Math.PI, k));
     colliders.add(x, z, 1.1, 'trunk');

@@ -28,7 +28,7 @@ import { createSurfaceGlyphMaterial, FLAG } from '../../../render/materials.js';
 const BORROW = [
   'uTime', 'uMoonDir', 'uMoonColor', 'uAmbient', 'uFogColor', 'uFogNear', 'uFogFar', 'uFocus',
   'uCamPos', 'uPLPos', 'uPLCol', 'uPLRad', 'uShadowMap', 'uShadowMatrix', 'uShadowTexel',
-  'uGlyphAtlas', 'uScorch', 'uScorchBounds', 'uGlass', 'uGlassWall', 'uGlassTint', 'uCut', 'uArtSolid', 'uArtHeroEdge', 'uArtHeroKey', 'uCamRight', 'uCamUp', 'uBoneTex',
+  'uGlyphAtlas', 'uScorch', 'uScorchBounds', 'uGlass', 'uGlassWall', 'uGlassTint', 'uArtSolid', 'uArtHeroEdge', 'uArtHeroKey', 'uCamRight', 'uCamUp', 'uBoneTex',
 ];
 
 function borrowU(M) {

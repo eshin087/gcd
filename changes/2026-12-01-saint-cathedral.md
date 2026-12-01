@@ -1,9 +1,9 @@
 - **The False Saint's cathedral by day** (2026-12-01, ADR-saint-cathedral; `?fsStage=cathedral`, not yet the default).
   *Added:* the fight inside a great cathedral open to its town on a warm afternoon: six great windows of saints and
   angels whose light lies across the floor in colour (a broken one goes dark), giant piers, a ribbed vault, an open
-  arcade onto a park, a street of houses and a square with a market; his blows leave soot and a glow that cools
-  instead of dotted marks there (`?fsMarks=`), the piers and walls cut away above the fight (`?fsCut=`), a bright look
-  (`?fsDay=bright`). *Changed:* on every level a piece a boss brings down is told by a puff of dust at its foot and
+  arcade onto a park, lawns, a street of houses and a market; the piers and walls rise to a ceiling out of the
+  camera's reach; his blows leave soot and a glow that cools instead of dotted marks there (`?fsMarks=`), a bright
+  look (`?fsDay=bright`). *Changed:* on every level a piece a boss brings down is told by a puff of dust at its foot and
   dust sifting down onto where it lands, not a red dotted strip (`?fallCue=red` brings it back).
 
 ## What's new

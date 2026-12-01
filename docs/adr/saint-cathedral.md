@@ -39,8 +39,15 @@
     open arcade of great arches onto a park (lawns, trees, a fountain), the doors open on a square with a market; a
     street of tall houses west, more houses past the park and behind the apse, a bell tower (world/townProps.js,
     static scenery: no blow reaches it; colliders where the hero can walk).
-  - **The cutaway** (`uCut`, `?fsCut=` m, 6.5): in the fight, prop art above the cut dithers away (the piers and walls
-    lay big diagonals across the fight otherwise); full height on the way in.
+  - **No cutaway: a ceiling out of the camera's reach.** A first build dithered the prop art away above 6.5 m in the
+    fight (`uCut`). The owner, after playing it: the pier tops flickered and the change from roof to inside was
+    "jarring too long"; "make the pillars go all the way up to the ceiling so even if the player zooms out, the
+    pillars full height isnt shown". The vault is at 62 m (the camera's highest is ~56 m: `maxDistance` 54 + the
+    fit's 12 m at 58°), the piers' shafts (`pierTop`, chip-only, taken out of the world with `present` when their pier
+    falls), the walls' upper storeys and the arcade rise to it; `uCut` is gone.
+  - **Outside, grass:** the square's paving read as glaring sand; the ground round the cathedral is lawn (the set's
+    `grass.density`: the ground prints its meadow) with a dark stone path from the bonfire to the doors and a dark
+    cobbled street.
   - **The roles** are the nave's under the foundry's kinds (his five terrain moves find their pieces; ADR-321): the
     organ moved into the apse's east corner (the east side is open).
   - **Floor marks** (`markStyle` in a set's output; scars.js; `?fsMarks=glow|char|fade|0`, glow the owner's pick for
@@ -60,10 +67,11 @@
   destructibles.js: at 0.8 m the eight were 90k), the town past 30 m static and plain where the camera never looks.
   **`npm run perf`** (RTX 4090, vs the nave the same day): GPU 1.01 ms at 1920 x 1080 (1.11), 1.15 ms at 2556 x 1179
   (1.20); script 4.29 ms (4.37); 80 draw calls (79); triangles drawn 361k (312k: the town and vault meshes draw whole).
+  With the ceiling at 62 m (the shafts, the upper walls, chains to 20 m): 176,764 triangles (+1.6 % over the nave's
+  row, inside its 3 %), 52.3 MB (-7 %).
 - **Consequences.** STYLE.md's red danger strip no longer marks a falling piece (owner, 2026-12-01). The shared
-  lighting gained `uGlass*` and `uCut` (off by default: every other level's frame is unchanged; six uniform lists
-  extended; the cutaway's discard compiles only inside the near-player fade's, so prop art without it keeps none:
-  dpfloor); the dragon print gained `uDpFall` (a falling piece's shadow, used by `?fallCue=shadow|both`). The dust
+  lighting gained `uGlass*` (off by default: every other level's frame is unchanged; six uniform lists extended); the
+  dragon print gained `uDpFall` (a falling piece's shadow, used by `?fallCue=shadow|both`). The dust
   draws from a stream of its own and the old strip's draws from the module's stream are kept, so no other cosmetic
   choice moves (world.mjs `slice`'s stump depends on it).
 - **Not done.** The `life` layers' blocks for the cathedral (it reads the foundry's: no birds in the park yet); its

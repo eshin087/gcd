@@ -5254,7 +5254,10 @@ wait, entryZ 17, road, clear, half, cell, outer, outerCell }` (levels/veil.js co
 (Its stages, `?fsStage=` (world/stageProto.js): the Nave of Glass, the default (naveSet.js, ADR-321); `cathedral` the
 cathedral by day open to its town (cathedralSet.js, ADR-saint-cathedral: the nave's roles under the foundry's kinds,
 the organ in the apse's east corner; the set's output gains `markStyle`, `glassLight`, the stage's `grass`, and its
-`noShadow` scenery (the vault, the arcade's arches, the sky) is a mesh of its own after `markCaster`); `foundry` the
+`noShadow` scenery (the vault, the arcade's arches, the upper walls, the sky) is a mesh of its own after
+`markCaster`; the ceiling at 62 m, above the camera's highest (54 m + the fit's 12 at 58 degrees), so the piers and
+walls rise out of the frame; a pier's shaft above its arcade is a chip-only `pierTop` taken out of the world
+(`present`) when its pier is felled); `foundry` the
 mill as it was; `saints` / `script` the block-outs.)
 `world/lastFoundry.js` (its head is the set's contract; the builders are `world/foundryProps.js`): `FOUNDRY { half
 15, cell 1.5, entryZ 15.4, bonfire (0, 33), floor { r 13.8 }, wait { 0, -11, yaw π }, bound 40, ladles (four { x, z,
@@ -6655,11 +6658,10 @@ slabs under it (`present` off and on). materials.js: `SCRIPT_GLSL`, `SCRIPT_GRID
 cell and anchor, pointed at by the ambience: the prop wave runs down its columns), `scriptUniforms(U)`;
 prop-art and carved materials read `uScript` / `uScriptF` behind a strength test.
 
-### The windows' light and the cutaway (2026-12-01, ADR-saint-cathedral) — shaderLib.js, world/glassLight.js
-Two shared uniforms groups every lit material reads (they are in `SHARED` in materials.js and in the five own
+### The windows' light (2026-12-01, ADR-saint-cathedral) — shaderLib.js, world/glassLight.js
+A shared uniforms group every lit material reads (they are in `SHARED` in materials.js and in the five own
 lists: dragonLeaf, dragonTufts, grass, ground, mowFx, and the Ash Disciple's bodyArt; a new material that spreads
-the shared uniforms by hand adds them too). Both are OFF by default (strength 0): the frame is exactly as without
-them.
+the shared uniforms by hand adds them too). It is OFF by default (strength 0): the frame is exactly as without it.
 - **The windows' light** `uGlass` (a texture: one wall's stained glass in the wall's own plane, u along world z, v
   up), `uGlassWall` (the wall's x, the texture's first z, its length in z, its height), `uGlassTint` (rgb,
   strength). `glassAt(wp, n)` (COMMON_GLSL): the colour where the ray from wp toward the sun (`uMoonDir`: the
@@ -6669,10 +6671,8 @@ them.
   and the pools move with the sun by phase. world/glassLight.js `createGlassLight({ x, z0, z1, h, windows })` rasters
   the windows (world/glassArt.js `leadedAt`: a saint or an angel, leads and all) into the texture: `apply(U)`,
   `set(U, rgb, k)`, `kill(i)` / `restore(i)` (a broken window dark on the floor, one upload), `lit(i)`, `owned(i)`.
-- **The cutaway** `uCut` (y, z, unused, strength): prop art above y dithers away, gone by z (`cutAway(wp, fc)` in
-  COMMON_GLSL takes gl_FragCoord.xy from the caller: COMMON_GLSL is in vertex shaders too). The colour pass only: the
-  shadow pass keeps the full height. The cathedral sets it while the fight is on (`state 'boss'` and no
-  `viewOverride`), `?fsCut=` m (6.5; 0 none).
+- (A cutaway, `uCut`, dithered prop art above a height in the fight: built and REMOVED the same day. The owner saw the
+  pier tops flicker and the change from roof to inside jar; a ceiling above the camera's highest point needs none.)
 - **A falling piece's shadow** `uDpFall` (the dragon print's DP_FX_U, two capsules: (a x, a z, b x, b z), (half-width,
   depth, soft, 0)): `dpFall(xz)` darkens the print along it, whatever the contact switch; destructibles.js writes it
   for `?fallCue=shadow|both` and frees it when the piece lands or the world resets.

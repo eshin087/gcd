@@ -14,7 +14,7 @@ falling piece: four cues filmed (red, its shadow, dust, both): picked dust, ever
 **Built:** `?fsStage=cathedral` (cathedralSet.js, cathedralProps.js, townProps.js, glassArt.js, glassLight.js): the
 glass's light through `glassAt` in the shared lighting (a texture in the west wall's plane, sampled along the sun),
 a broken window dark on the floor; warm day (`?fsDay=`), giant piers, a starred vault (no shadow), an open arcade on a
-park, a street and a square past 30 m (static); `uCut` cutaway in the fight (`?fsCut=`); `markStyle` in scars.js
+park, a street and lawns past 30 m (static); `markStyle` in scars.js
 (`?fsMarks=glow` here: soot and a cooling glow, no letters); `?fallCue=dust` in destructibles.js for every level
 (`uDpFall` for the shadow option). Tests: `saint.mjs cathedral`, the `saint cathedral` task (his five terrain moves on
 it). **Lessons:** the camera sees the floor, not walls, so glass must show as light on the floor; in this look day is
@@ -22,5 +22,8 @@ pale stone, colour and haze, not light (ten times the ambient still printed dark
 (phase 3's low sun put the whole interior in the west wall's shade until the sky's fill went up); a pier and its arches
 must fall on one clock (a roll at the first flash must clear both); `COMMON_GLSL` is in vertex shaders too (no
 gl_FragCoord in it); the heredoc trap again (edit scripts as files).
+**After playing it** (the owner): the square's paving read as glaring sand, the cutaway's fade from roof to inside
+jarred and its dithered pier tops flickered. Now the ground outside is lawn with a dark path, there is no cutaway, and
+the ceiling sits at 62 m, above the camera's highest point, with the piers and walls rising to it.
 **Open:** the owner plays it before it becomes the default; the life layers' blocks (birds, sounds), score, a phone
 measurement, walls that break open.

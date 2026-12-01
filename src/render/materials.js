@@ -290,7 +290,7 @@ function pickShared(U, names) {
 const SHARED = [
   'uTime', 'uMoonDir', 'uMoonColor', 'uAmbient', 'uFogColor', 'uFogNear', 'uFogFar', 'uFocus',
   'uCamPos', 'uPLPos', 'uPLCol', 'uPLRad', 'uShadowMap', 'uShadowMatrix', 'uShadowTexel',
-  'uGlyphAtlas', 'uScorch', 'uScorchBounds', 'uGlass', 'uGlassWall', 'uGlassTint', 'uCut',
+  'uGlyphAtlas', 'uScorch', 'uScorchBounds', 'uGlass', 'uGlassWall', 'uGlassTint',
 ];
 // shared by surface-glyph materials only (declared in their own shader, not COMMON_GLSL)
 const SURFACE_SHARED = ['uArtSolid', 'uArtHeroEdge', 'uArtHeroKey'];
@@ -1462,10 +1462,6 @@ export function createPropArtMaterial(U, o = {}) {
       varying float vAO;
       varying float vEdge;
       void main() {
-        #ifdef FADE_NEAR_PLAYER
-        if (cutAway(vW, gl_FragCoord.xy)) discard; // (a set's cutaway, shaderLib.js uCut: only where a discard is already
-        // compiled, the near-player fade; prop art without it keeps no discard, dpfloor)
-        #endif
 #ifdef FADE_NEAR_PLAYER
         if (uFadeOn > 0.5) {
           vec2 sp = gl_FragCoord.xy / uResolution;
@@ -1573,10 +1569,6 @@ function dragonPropFrag() {
       varying vec3 vO;
       varying mat3 vR;
       void main() {
-        #ifdef FADE_NEAR_PLAYER
-        if (cutAway(vW, gl_FragCoord.xy)) discard; // (a set's cutaway, shaderLib.js uCut: only where a discard is already
-        // compiled, the near-player fade; prop art without it keeps no discard, dpfloor)
-        #endif
 #ifdef FADE_NEAR_PLAYER
         if (uFadeOn > 0.5) {
           vec2 sp = gl_FragCoord.xy / uResolution;

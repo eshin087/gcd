@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { prep, carve, mul } from './forest.js';
 import { facetCol } from './landmarks.js';
-import { bx, rod, place } from './foundryProps.js';
+import { bx, cy as cyl, rod, place } from './foundryProps.js';
 import { NV_COL } from './naveProps.js';
 import { leadedAt } from './glassArt.js';
 
@@ -122,4 +122,24 @@ function disc0(r, x, y, z) {
   const g = prep(new THREE.CylinderGeometry(r, r * 0.6, 0.3, 8, 1));
   g.translate(x, y, z);
   return g;
+}
+
+/** A pier's shaft above its arcade's capital, from y0 to the ceiling at y1 (a core and four shafts, rings every 8 m,
+ *  the vault's capital at the top), `scale` x the nave pillar's section. Returns geos. */
+export function buildPierShaft(x, z, y0, y1, scale = 1) {
+  const parts = [[cyl(0.42 * scale, 0.4 * scale, y1 - y0 - 0.9, 0, y0, 0, 6), [0.15, 0.14, 0.126], 1.0]];
+  for (let k = 0; k < 4; k++) {
+    const a = k * (Math.PI / 2) + Math.PI / 4;
+    parts.push([cyl(0.13 * scale, 0.13 * scale, y1 - y0 - 0.9, Math.cos(a) * 0.44 * scale, y0, Math.sin(a) * 0.44 * scale, 4), C.stoneLit, 1.05]);
+  }
+  for (let y = y0 + 8; y < y1 - 4; y += 8) parts.push([cyl(0.62 * scale, 0.62 * scale, 0.3, 0, y, 0, 8), C.stone, 1.1]);
+  parts.push([cyl(0.46 * scale, 0.7 * scale, 0.9, 0, y1 - 0.9, 0, 8), C.stoneLit, 1.15]);
+  return place(ink(parts, y1, 0.6), x, z);
+}
+/** A plain wall of dressed stone along local x (a bay's upper storey up to the ceiling), from y0 to y1, `len` long, with
+ *  a string course at its foot and blind arcading (dark recesses) every `len / 2`. Static scenery. Returns geos. */
+export function buildUpperWall(x, z, yaw, len, y0, y1) {
+  const parts = [[bx(len, y1 - y0, 0.9, 0, y0, -0.1), [0.15, 0.14, 0.126], 1.0], [bx(len + 0.2, 0.35, 1.1, 0, y0, 0), C.stoneLit, 1.1]];
+  for (let y = y0 + 3; y < y1 - 6; y += 9) for (const d of [-len / 4, len / 4]) parts.push([bx(len * 0.3, 6, 0.08, d, y, 0.36), C.stoneDark, 0.5]);
+  return place(ink(parts, y1, 0.6), x, z, yaw);
 }
