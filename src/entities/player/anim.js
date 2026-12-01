@@ -5,7 +5,7 @@ import { SWINGS, FH } from './swings.js';
 import { atEase, fencerGuard } from './stances.js';
 import { idlesOld, idlesRef, idlesMode, easeArms, guardArms, newRests, tickRests, pickEase, actStart, lowRest, toLowRest, trailing, easeRests, fightRests, stowHidden, EASE_HABITS, EASE_TRICKS, FIGHT_ACTS, FIGHT_ACTS_REF, EASE_REF_EXTRA, IDLES, COMBO_FLICK } from './idles.js';
 import { refStand, refReady, refGuard, guardMode, REF_GUARD, REF_STAND, REF_READY, HOLDS, holdMode, holdHabits } from './refStance.js';
-import { guardFeetMode, guardFeet, rollRiseMode, rollKneeMode, ROLL_KNEE_AT, ROLL_KNEE_RELEASE, ROLL_KNEE_SHARE, ROLL_LINE, rollLineK, rollLineU, uprightToBody, bodyToUpright } from './settle.js';
+import { guardFeetMode, guardFeet, rollRiseMode, rollKneeMode, rollTurnMode, ROLL_TURN, ROLL_KNEE_AT, ROLL_KNEE_RELEASE, ROLL_KNEE_SHARE, ROLL_LINE, rollLineK, rollLineU, uprightToBody, bodyToUpright } from './settle.js';
 import { offHandLook } from './offHand.js';
 import { CLOTH, clothMode } from './clothCalm.js';
 import { BEARING, FLICK, bearingOn, flickOn, flickFromFinish } from './bearing.js';
@@ -1855,7 +1855,7 @@ function kdir(p, i, t, k) {
 function rollPose(p, A) {
   const t = A.t;
   guard(p, A);
-  p[P.pitch] = lin(t, ROLL.pitch);
+  p[P.pitch] = rollPitch(t);
   p[P.bodyX] = 0;
   p[P.bodyZ] = 0;
   p[P.bodyY] = kf(t, ROLL.y); // the ground clamp in apply() lifts the ball as it turns
@@ -1909,7 +1909,7 @@ function rollPose(p, A) {
 function rollKneeSpots(p, t, dst = p, ww = 1) {
   if (rollKneeMode() !== 'a') return;
   const w = smoothstep(ROLL_KNEE_AT[0], ROLL_KNEE_AT[1], t) * ww * ROLL_KNEE_SHARE;
-  const d = (p[P.pitch] - TAU) * w;
+  const d = Math.min(0, p[P.pitch] - TAU) * w; // (only the turn still to come: `?rollTurn=b` rolls on past upright)
   if (!(Math.abs(d) > 1e-5)) return;
   _eul.set(d, p[P.yaw], 0, 'YXZ');
   const ox = p[P.bodyX], oy = DIM.pivot + p[P.bodyY], oz = p[P.bodyZ], cy = Math.cos(p[P.yaw]), sy = Math.sin(p[P.yaw]);
@@ -1925,6 +1925,20 @@ function rollKneeSpots(p, t, dst = p, ww = 1) {
   }
 }
 const RK_FEET = [P.rF, P.lF];
+/** The roll's body pitch at t. `?rollTurn=a|b` (settle.js, ADR-roll-turn): from the first knot the keys' last span (the
+ *  fastest, 20 rad/s, straight into upright at 0.44 s, where it stopped dead) is a Hermite curve through the knots,
+ *  its rate at the first knot the keys' own, so the launch and the ball are today's. */
+function rollPitch(t) {
+  const K = ROLL_TURN[rollTurnMode()];
+  if (!K || !(t > K[0][0])) return lin(t, ROLL.pitch);
+  for (let j = 1; j < K.length; j++) {
+    const b = K[j];
+    if (t > b[0]) continue;
+    const a = K[j - 1], D = b[0] - a[0], u = (t - a[0]) / D, u2 = u * u, u3 = u2 * u;
+    return (2 * u3 - 3 * u2 + 1) * a[1] + (u3 - 2 * u2 + u) * a[2] * D + (-2 * u3 + 3 * u2) * b[1] + (u3 - u2) * b[2] * D;
+  }
+  return K[K.length - 1][1];
+}
 const ROLL_TUCK_OFF = [0.34, 0.42]; // the tuck lets go (the roll before `?rollKnee=a`)
 /** `?rollRise=a|b` (settle.js, ADR-308): from the end of the turn the blade stops turning over with him and keeps
  *  its line in his upright frame, eased from the roll's own direction at ROLL_LINE.at onto the landing line; the
@@ -1940,7 +1954,7 @@ function rollLine(p, A, t) {
   bodyToUpright(RL_F, p[P.swF], p[P.swF + 1], p[P.swF + 2], pitch);
   // the roll's own direction at `at` (a constant of the keys)
   kdir(RL_SCR, 0, ROLL_LINE.at, ROLL.sw);
-  bodyToUpright(RL_AT, RL_SCR[0], RL_SCR[1], RL_SCR[2], lin(ROLL_LINE.at, ROLL.pitch));
+  bodyToUpright(RL_AT, RL_SCR[0], RL_SCR[1], RL_SCR[2], rollPitch(ROLL_LINE.at));
   dirLerp(RL_SCR, 0, RL_AT[0], RL_AT[1], RL_AT[2], L[0], L[1], L[2], rollLineU(t));
   dirLerp(RL_SCR, 0, RL_NOW[0], RL_NOW[1], RL_NOW[2], RL_SCR[0], RL_SCR[1], RL_SCR[2], K);
   uprightToBody(p, P.swD, RL_SCR[0], RL_SCR[1], RL_SCR[2], pitch);
