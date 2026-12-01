@@ -118,6 +118,31 @@ const TANK = {
   wfL: { p: [1.22, -0.05, 0.2], r: [0, 0, 0] },
 };
 
+/**
+ * The helicopter (v4): laid face-down as the jet, the legs pressed together straight back as the TAIL BOOM
+ * (the tail fins raised, the wheels tucked in), the back plates turned flat
+ * across the back as the two blades of the MAIN ROTOR round a hub over the spine (hauler.js spins them), the
+ * arms straight out as stub wings with the forearms bent forward as ROCKET PODS, the nose cone over the sunk
+ * head as the cockpit, and the stacks slid under the chest as the CHIN GUN.
+ */
+export const ROTOR_HUB = [0, 1.55, -1.62]; // in the waist's frame: the main rotor turns round its Z axis here
+const HELI = {
+  ...JET,
+  hipL: { p: [0.45, -0.3, -0.1], r: [0, 0, 0] },
+  knL: { p: [0, -2.2, 0], r: [0, 0, 0] },
+  shL: { p: [1.55, 1.7, 0.1], r: [0, 0, PI2] },
+  padL: { p: [0, 0.05, 0], r: [0, 0, 0.1] },
+  elL: { p: [0, -1.85, 0], r: [0, 0, PI2] },
+  fistL: { p: [0, -0.7, 0.06], r: [0, 0, 0], s: 0.62 },
+  stkL: { p: [0.4, 0.6, 1.15], r: [0, 0, 0] },
+  bpL: { p: [ROTOR_HUB[0] + 0.18, ROTOR_HUB[1], ROTOR_HUB[2]], r: [0, 0, -PI2] },
+  bxL: { p: [0, 2.3, -0.04], r: [0, 0, 0] },
+  // the wheels pulled into the pelvis and the tail boom
+  wfL: { p: [0.55, 0.0, 0.2], r: [0, 0, 0] },
+  w1L: { p: [0.05, -0.5, -0.04], r: [0, 0, 0] },
+  w2L: { p: [0.05, -1.42, -0.04], r: [0, 0, 0] },
+};
+
 /** The right side: x and the rotations about y and z mirrored. */
 function mirror(P) {
   const out = { ...P };
@@ -131,7 +156,7 @@ function mirror(P) {
 /** The three forms' poses; `jet`: the wing look ('a' | 'b'). */
 export function makePoses(jet = 'a') {
   const W = JET_WINGS[jet] ?? JET_WINGS.a;
-  return { robot: mirror(ROBOT), truck: mirror(TRUCK), jet: mirror({ ...JET, ...W }), tank: mirror(TANK) };
+  return { robot: mirror(ROBOT), truck: mirror(TRUCK), jet: mirror({ ...JET, ...W }), tank: mirror(TANK), heli: mirror(HELI) };
 }
 
 const both = (n) => [n + 'L', n + 'R'];
@@ -362,8 +387,86 @@ export const TANK_TO_ROBOT = {
   lamps: [0, 0.3],
 };
 
+/**
+ * Robot -> helicopter: 2.5 s. A crouch while the back plates fan out sideways on its back (the rotor), a
+ * jump, the rotor whirs up (the beat 'spin') as the body tips forward in the air, the legs close into the
+ * tail, the arms swing out into stub wings and the forearms fold forward as the pods, the cockpit flips
+ * over the head, the chin gun slides under; it hangs in the air at the end. `rotor`: the spin-up starts.
+ */
+export const TO_HELI = {
+  a: 'robot', b: 'heli', dur: 2.5, fwd: true, rotor: 0.85,
+  lift: [[0, 0], [0.38, 0], [0.8, 1.8], [1.4, 3.2], [2.5, 4.6]],
+  tracks: [
+    { j: ['visor'], keys: [[0.05, 0], [0.3, 1]] },
+    { j: ['neck'], keys: [[0.1, 0], [0.5, 1]] },
+    { j: both('bp'), keys: [[0.12, 0], [0.72, 1.04], [0.85, 1]] },
+    { j: both('bx'), keys: [[0.5, 0], [0.82, 1.03], [0.9, 1]] },
+    { j: ['nose'], keys: [[0.25, 0], [0.8, 1.04], [0.92, 1]] },
+    { j: ['hips'], keys: [[0.45, 0], [1.45, 1.04], [1.6, 1]] },
+    { j: ['waist'], keys: [[0.45, 0], [1.4, 1]] },
+    { j: both('hip'), keys: [[0.5, 0], [1.3, 1.04], [1.45, 1]] },
+    { j: both('kn'), keys: [[0.5, 0], [1.3, 1]] },
+    { j: both('an'), keys: [[0.6, 0], [1.35, 1.05], [1.5, 1]] },
+    { j: both('sh'), keys: [[0.8, 0], [1.6, 1.05], [1.75, 1]] },
+    { j: both('pad'), keys: [[0.8, 0], [1.5, 1]] },
+    { j: both('el'), keys: [[1.0, 0], [1.8, 1.06], [1.95, 1]] },
+    { j: both('fist'), keys: [[0.9, 0], [1.3, 1]] },
+    { j: both('stk'), keys: [[1.1, 0], [1.8, 1]] },
+    { j: both('fin'), keys: [[1.5, 0], [1.95, 1.1], [2.1, 1]] },
+    { j: [...both('wf'), ...both('w1'), ...both('w2')], keys: [[1.0, 0], [1.6, 1]] },
+    // the crouch and the jump; the knees tuck in the air and kick straight into the tail
+    { add: ['hips', 'p', 1], keys: [[0, 0], [0.3, -0.55], [0.45, 0.15], [0.7, 0]] },
+    { add: ['waist', 'r', 0], keys: [[0.05, 0], [0.3, 0.25], [0.6, 0]] },
+    { add: ['knL', 'r', 0], keys: [[0.05, 0], [0.3, 0.6], [0.6, 0.8], [1.2, 0]] },
+    { add: ['knR', 'r', 0], keys: [[0.05, 0], [0.3, 0.6], [0.64, 0.8], [1.24, 0]] },
+    { add: ['hipL', 'r', 0], keys: [[0.05, 0], [0.3, -0.45], [0.6, -0.3], [1.1, 0]] },
+    { add: ['hipR', 'r', 0], keys: [[0.05, 0], [0.3, -0.45], [0.6, -0.3], [1.1, 0]] },
+  ],
+  beats: { leap: 0.4, spin: 0.85 },
+  lamps: [0.9, 99],
+};
+
+/**
+ * Helicopter -> robot: 2.75 s. It settles out of the air as the body swings upright under the rotor, the
+ * legs open and it TOUCHES down in a crouch (the beat 'touch'), the rotor runs down and stops square
+ * (`rotorStop`: by then), the blades fold back down its back, the arms come in, and the head rises last.
+ */
+export const HELI_TO_ROBOT = {
+  a: 'robot', b: 'heli', dur: 2.75, liftScale: true, rotorStop: 1.5,
+  lift: [[0, 1], [0.5, 0.75], [1.1, 0.12], [1.3, 0]],
+  tracks: [
+    { j: both('fin'), keys: [[0, 1], [0.3, 0]] },
+    { j: [...both('wf'), ...both('w1'), ...both('w2')], keys: [[0.2, 1], [0.7, 0]] },
+    { j: both('stk'), keys: [[0.3, 1], [0.9, 0]] },
+    { j: ['hips'], keys: [[0.15, 1], [1.1, 0.04], [1.3, -0.04], [1.42, 0]] },
+    { j: ['waist'], keys: [[0.2, 1], [1.1, 0]] },
+    { j: both('hip'), keys: [[0.3, 1], [1.15, 0]] },
+    { j: both('kn'), keys: [[0.3, 1], [1.15, 0]] },
+    { j: both('an'), keys: [[0.3, 1], [1.15, 0]] },
+    { j: both('el'), keys: [[0.5, 1], [1.2, -0.1], [1.4, 0]] },
+    { j: both('sh'), keys: [[0.6, 1], [1.3, -0.05], [1.45, 0]] },
+    { j: both('pad'), keys: [[0.7, 1], [1.35, -0.2], [1.5, 0]] },
+    { j: both('fist'), keys: [[1.2, 1], [1.5, 0]] },
+    { j: both('bx'), keys: [[1.5, 1], [1.8, 0]] },
+    { j: both('bp'), keys: [[1.55, 1], [2.15, -0.05], [2.3, 0]] },
+    { j: ['nose'], keys: [[1.6, 1], [2.15, 0]] },
+    { j: ['neck'], keys: [[2.2, 1], [2.5, -0.12], [2.62, 0]] },
+    { j: ['visor'], keys: [[2.45, 1], [2.6, 0]] },
+    // the touchdown: a soft crouch, then up
+    { add: ['hips', 'p', 1], keys: [[1.22, 0], [1.34, -0.6], [1.6, -0.45], [1.95, 0]] },
+    { add: ['knL', 'r', 0], keys: [[1.22, 0], [1.34, 0.7], [1.6, 0.55], [1.95, 0]] },
+    { add: ['knR', 'r', 0], keys: [[1.22, 0], [1.34, 0.7], [1.6, 0.55], [1.95, 0]] },
+    { add: ['hipL', 'r', 0], keys: [[1.22, 0], [1.34, -0.5], [1.6, -0.4], [1.95, 0]] },
+    { add: ['hipR', 'r', 0], keys: [[1.22, 0], [1.34, -0.5], [1.6, -0.4], [1.95, 0]] },
+    { add: ['waist', 'r', 0], keys: [[1.22, 0], [1.34, 0.2], [1.7, 0.1], [2.0, 0]] },
+  ],
+  beats: { touch: 1.3, visor: 2.5 },
+  lamps: [0, 0.3],
+};
+
 export const CLIPS = {
   toTruck: TO_TRUCK, truckToRobot: TRUCK_TO_ROBOT, toJet: TO_JET, jetToRobot: JET_TO_ROBOT, toTank: TO_TANK, tankToRobot: TANK_TO_ROBOT,
+  toHeli: TO_HELI, heliToRobot: HELI_TO_ROBOT,
 };
 
 /** Hermite through the keys [t, v] (tangents from the neighbours; zero at the ends). */

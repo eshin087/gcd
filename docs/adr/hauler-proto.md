@@ -20,3 +20,6 @@
   turret's angle round the same axis each frame, so a turret can traverse without re-parenting the tree. Plates
   whose hidden face is out in a vehicle carry that vehicle's detail on it (the back plates' inner ribs: the
   tank's track shoes, the truck's deck), so no part has to appear.
+- **v4 (the helicopter):** a spinning part is the same trick as the turret: blades that hang off the waist are turned
+  round a hub in the waist's frame after the pose blend, never re-parented. A spin that must hand back to a fold ends
+  on a whole turn (an eased run-down to the next multiple of 2 pi), so the fold starts from the pose it expects.

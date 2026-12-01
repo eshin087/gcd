@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { batchRigid } from '../../../render/rigidBatch.js';
 import { markCaster } from '../../../render/pipeline.js';
 import { box, cylinder, finish, wheelParts, createHaulerMaterials } from './parts.js';
-import { makePoses, CLIPS, sampleKeys } from './fold.js';
+import { makePoses, CLIPS, sampleKeys, ROTOR_HUB } from './fold.js';
 
-// The Hauler (a PROTOTYPE, ADR-hauler-proto): a robot about 4.6 m tall that folds into a cab-over truck,
-// a jet and a tank, and back. Only the body and the folds: no fight, no colliders, no hurt spheres, not a boss
+// The Hauler (a PROTOTYPE, ADR-hauler-proto): a robot about 4 m tall that folds into a cab-over truck,
+// a jet, a tank and a helicopter, and back. Only the body and the folds: no fight, no colliders, no hurt spheres, not a boss
 // yet. Shown by the dev showcase (`?hauler`, dev/haulerShow.js) beside the hero, at true scale.
 //
 // Every part is a rigid plate on a joint (parts.js); a fold moves joints only (fold.js): no part ever
@@ -15,27 +15,33 @@ import { makePoses, CLIPS, sampleKeys } from './fold.js';
 // Surface:
 //   new Hauler(game, { jet: 'a' | 'b', paint: 'amber' | 'crimson' | 'steel', scale })   built once, hidden
 //   show(x, z, yaw) / hide()
-//   mode           'robot' | 'truck' | 'jet' | 'tank' | a fold under way: 'toTruck' | 'truckToRobot' | 'toJet' |
-//                  'jetToRobot' | 'toTank' | 'tankToRobot'
+//   mode           'robot' | 'truck' | 'jet' | 'tank' | 'heli' | a fold under way: 'toTruck' | 'truckToRobot' |
+//                  'toJet' | 'jetToRobot' | 'toTank' | 'tankToRobot' | 'toHeli' | 'heliToRobot'
 //   play(name)     start that fold (only from its starting form; false otherwise)
 //   update(dt)     the pose this frame (call after moving the fields below)
 //   x, z, yaw      where it is and its heading (rad, 0 = +Z)
 //   speed          ground / air speed (m/s): the wheels roll by it, the body leans with its changes
-//   alt            the jet's height (m): set it in the jet; a fold into the jet raises it, out of it lowers it
-//   pitch, bank    the jet's attitude (rad: nose up, right wing down)
+//   alt            the height in the air (m): set it in the jet / helicopter; a fold into one raises it, out lowers it
+//   pitch, bank    the jet's / helicopter's attitude (rad: nose up, right side down)
 //   turret         the tank's turret angle on its hull (rad, + = toward its left)
 //   fire(i)        the tank fires barrel i (0 left, 1 right): the barrel recoils, the hull rocks
-//   onBeat(name)   optional: 'land' 'plant' 'visor' (truck folds), 'leap' 'ignite' 'slam' (jet folds), 'lock' (tank)
+//   onBeat(name)   optional: 'land' 'plant' 'visor' (truck folds), 'leap' 'ignite' 'slam' (jet folds), 'lock' (tank),
+//                  'leap' 'spin' 'touch' (helicopter)
 //   P              world points after update(): foot[2], wheel[6], head, chest, stack[2] (the stacks' tops, the
-//                  tank's muzzles), aim[2] (unit: the way each stack points), burner[2]
+//                  tank's muzzles), aim[2] (unit: the way each stack points), burner[2], pod[2] / podAim[2] (the
+//                  forearms' ends and their way: the helicopter's rocket pods)
 
-// model units -> metres: the robot ~4.6 m (8.6 at first: "way too big"; 6 m at 0.7: "make him more smaller")
-export const HAULER_SCALE = 0.5;
+// model units -> metres: the robot ~4 m (8.6 at first: "way too big"; 6 m at 0.7: "make him more smaller";
+// 4.6 m at 0.5: "little bit smaller")
+export const HAULER_SCALE = 0.43;
 const fin = (v, d = 0) => (Number.isFinite(v) ? v : d);
 const WHEEL_R = { front: 0.7, rear: 0.66 };
-const FORMS = ['robot', 'truck', 'jet', 'tank'];
+const FORMS = ['robot', 'truck', 'jet', 'tank', 'heli'];
+const TAU = Math.PI * 2;
+const ROTOR_W = 16; // the main rotor's speed (rad/s: ~2.5 turns a second, the two blades read as a spin at 30 fps)
 const TRACK_HALF = 1.9; // the tank's half track width (model units): the wheels on the outside of a turn run faster
-const _Y = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion(), _v = new THREE.Vector3();
+const _Y = new THREE.Vector3(0, 1, 0), _Z = new THREE.Vector3(0, 0, 1), _q = new THREE.Quaternion(), _v = new THREE.Vector3();
+const _hub = new THREE.Vector3(...ROTOR_HUB);
 
 export class Hauler {
   constructor(game, opts = {}) {
@@ -65,6 +71,9 @@ export class Hauler {
     this._wheelA = [0, 0];
     this._prevYaw = null;
     this._recoil = [0, 0];
+    this._rotorA = 0;
+    this._rotorW = 0;
+    this._rotorStop = null;
     this._lamps = 0;
     this._burn = 0;
     this._beats = new Set();
@@ -72,6 +81,7 @@ export class Hauler {
       foot: [new THREE.Vector3(), new THREE.Vector3()], wheel: [], head: new THREE.Vector3(), chest: new THREE.Vector3(),
       stack: [new THREE.Vector3(), new THREE.Vector3()], aim: [new THREE.Vector3(), new THREE.Vector3()],
       burner: [new THREE.Vector3(), new THREE.Vector3()],
+      pod: [new THREE.Vector3(), new THREE.Vector3()], podAim: [new THREE.Vector3(), new THREE.Vector3()],
     };
     // three names every object with a random uuid and the materials draw seeds from it: build on a quiet
     // Math.random so the seeded fights never shift with the hauler in the build
@@ -247,6 +257,8 @@ export class Hauler {
       // stacked behind it
       const bp = joint('bp' + L, waist);
       add(bp, box(1.32, 2.5, 0.22, { cut: 0.12 }), 'armor', [0, 1.25, 0]);
+      // the hinge boss at its root (the helicopter's rotor hub: the two meet over the spine)
+      add(bp, cylinder(0.34, 0.3, 0.55, 10), 'dark', [0, -0.18, 0.14], [Math.PI / 2, 0, 0]);
       // the inner face's cross ribs: the truck's ribbed deck, the tank's track shoes (hidden on the robot's back)
       for (let i = 0; i < 8; i++) add(bp, box(1.24, 0.11, 0.08, { bevel: 0.025 }), 'dark', [0, 0.2 + i * 0.3, 0.14]);
       add(bp, box(0.1, 2.3, 0.08, { bevel: 0.02 }), 'paint', [sx * 0.62, 1.25, -0.13]);
@@ -289,6 +301,13 @@ export class Hauler {
     this.clipT = 0;
     this._alt0 = this.alt;
     this._beats.clear();
+    // the rotor runs down to a stop with the blades square, so they fold back where they came from
+    this._rotorStop = null;
+    if (c.rotorStop) {
+      const a0 = this._rotorA, w0 = Math.max(0.5, this._rotorW);
+      const end = Math.ceil((a0 + (w0 * c.rotorStop) / 2) / TAU) * TAU;
+      this._rotorStop = { a0, end, T: Math.max(0.3, (2 * (end - a0)) / w0) };
+    }
     return true;
   }
 
@@ -298,7 +317,8 @@ export class Hauler {
   }
 
   unfold() {
-    return this.play(this.mode === 'jet' ? 'jetToRobot' : this.mode === 'tank' ? 'tankToRobot' : 'truckToRobot');
+    const back = { jet: 'jetToRobot', tank: 'tankToRobot', heli: 'heliToRobot' };
+    return this.play(back[this.mode] ?? 'truckToRobot');
   }
 
   /** How much of `form` it is now (0..1; a fold runs linearly between its two forms). */
@@ -347,6 +367,19 @@ export class Hauler {
       for (let s = 0; s < 2; s++) this._wheelA[s] += ((this.speed - yawRate * (s ? -half : half) * this.scale) * dt) / (WHEEL_R.rear * this.scale);
     }
     for (let s = 0; s < 2; s++) this._recoil[s] = Math.max(0, this._recoil[s] - dt * 2.2);
+    // the main rotor: it spins up in the fold into the helicopter, runs in it, and stops square out of it
+    const RS = this._rotorStop;
+    if (RS && clip) {
+      const u = Math.min(1, this.clipT / RS.T);
+      this._rotorA = RS.a0 + (RS.end - RS.a0) * (1 - (1 - u) * (1 - u));
+      this._rotorW = u < 1 ? (2 * (RS.end - RS.a0) * (1 - u)) / RS.T : 0;
+      if (u >= 1) (this._rotorA = 0), (this._rotorStop = null);
+    } else {
+      const on = this.mode === 'heli' || (clip?.rotor !== undefined && this.clipT >= clip.rotor);
+      this._rotorW += ((on ? ROTOR_W : 0) - this._rotorW) * Math.min(1, dt * 1.6);
+      if (on || this._rotorW > 0.05) this._rotorA += this._rotorW * dt;
+      else if (this._rotorA % TAU !== 0) this._rotorA = 0;
+    }
     // the body leans with the speed's changes (a damped spring: the nose dips braking) on the ground
     const acc = dt > 0 ? (this.speed - this._prevSpeed) / dt : 0;
     this._prevSpeed = this.speed;
@@ -357,7 +390,7 @@ export class Hauler {
     this._applyPose();
     for (const w of this.wheels) w.rotation.x = this._wheelA[w.userData.side];
     // the lamps (the truck's, the jet's), the visor (the robot's), the engines (the jet's)
-    const lampsOn = this.mode === 'truck' || this.mode === 'jet' || this.mode === 'tank' || (clip && win(clip.lamps));
+    const lampsOn = (this.mode !== 'robot' && FORMS.includes(this.mode)) || (clip && win(clip.lamps));
     this._lamps += ((lampsOn ? 1 : 0.25) - this._lamps) * Math.min(1, dt * 14);
     const burnOn = this.mode === 'jet' || (clip && win(clip.burn));
     this._burn += ((burnOn ? 1 : 0) - this._burn) * Math.min(1, dt * (burnOn ? 10 : 4));
@@ -374,7 +407,7 @@ export class Hauler {
     R.rotation.set(-0.2 * rk, 0, 0);
     R.scale.set(1, 1 + 0.08 * rk, 1);
     // body: the heading, and the jet's attitude (none on the ground)
-    const air = this.formK('jet');
+    const air = this.formK('jet') + this.formK('heli');
     this.body.rotation.set(-fin(this.pitch) * air, fin(this.yaw), fin(this.bank) * air);
     R.updateMatrixWorld(true);
     this._points();
@@ -449,6 +482,11 @@ export class Hauler {
     } else if (this.mode === 'truck' || this.mode === 'tank') {
       J.hips.position.y += 0.012 * Math.sin(tt * 47) * (0.4 + 0.6 * Math.min(1, Math.abs(this.speed) / 6));
       J.waist.position.y += 0.008 * Math.sin(tt * 31 + 1);
+    } else if (this.mode === 'heli') {
+      // it hangs under the rotor: a slow bob and a little sway in the tail
+      J.hips.position.z += 0.05 * Math.sin(tt * 1.7);
+      J.hipL.rotation.y += 0.02 * Math.sin(tt * 1.1);
+      J.hipR.rotation.y += 0.02 * Math.sin(tt * 1.1);
     } else if (this.mode === 'jet') {
       const b = fin(this.bank);
       J.bpL.rotation.x += 0.03 * Math.sin(tt * 2.3) + 0.12 * b;
@@ -469,6 +507,15 @@ export class Hauler {
         J[n].quaternion.premultiply(_q);
       }
     }
+    // the helicopter's main rotor: the blades turned round the hub over the spine (in the waist's frame)
+    const ra = this._rotorA;
+    if (ra) {
+      _q.setFromAxisAngle(_Z, ra);
+      for (const n of ['bpL', 'bpR']) {
+        J[n].position.sub(_hub).applyAxisAngle(_Z, ra).add(_hub);
+        J[n].quaternion.premultiply(_q);
+      }
+    }
     for (let s = 0; s < 2; s++) {
       const k = this._recoil[s];
       if (k > 0 && tk) J[s ? 'stkR' : 'stkL'].translateY(-0.95 * Math.pow(k, 0.6) * (k > 0.92 ? (1 - k) / 0.08 : 1));
@@ -486,6 +533,10 @@ export class Hauler {
       o.localToWorld(P.stack[s].set(0, 3.75, 0));
       o.localToWorld(_v.set(0, 0, 0));
       P.aim[s].subVectors(P.stack[s], _v).normalize();
+      const e = J[s ? 'elR' : 'elL'];
+      e.localToWorld(P.pod[s].set(0, -1.75, 0));
+      e.localToWorld(_v.set(0, -0.6, 0));
+      P.podAim[s].subVectors(P.pod[s], _v).normalize();
     }
     this.head.localToWorld(P.head.set(0, 0, 0));
     J.waist.localToWorld(P.chest.set(0, 1.9, 0.9));

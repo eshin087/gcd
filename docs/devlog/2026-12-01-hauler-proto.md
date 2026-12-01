@@ -60,3 +60,15 @@ muzzle flash, a tracer, `world.impact` with fire where it lands: the floor marks
 reverse home, unfold. Keys in hold mode: K the tank, F fire. Filmed: the tank close and at the game camera, its
 turnaround, v2's size against v3's beside the hero (`.claude/hauler-review/`). **Open:** the turret keeps the
 cab's windows to the front (a reversed turret is the alternative offered); no sound yet; the fight is not started.
+
+**Then v4.** The owner: "little bit smaller and another form". **Smaller:** `HAULER_SCALE` 0.43 (~4 m, about twice
+the hero). **The helicopter** (`TO_HELI` 2.5 s, `HELI_TO_ROBOT` 2.75 s): laid face-down as the jet, the legs pressed
+into a tail boom (fins up, every wheel pulled in), the back plates turned flat across the back as the main rotor's two
+blades round `ROTOR_HUB` (their root bosses meet as the hub), the arms straight out as stub wings with the forearms
+bent forward as rocket pods, the cockpit over the head, the stacks under the chest as a chin gun. The rotor is the
+turret's trick again: the blades are turned round the hub in the waist's frame each frame; it spins up from the clip's
+`rotor` time and, out of it, runs down on an eased curve to the next whole turn by `rotorStop`, so the blades fold back
+square. The show adds a helicopter leg (take off, fly out, a six-rocket salvo down a line of the floor with
+`world.impact` at each, a pedal turn, fly home, land) and downwash dust while it is low; keys H / R in hold mode.
+Filmed: the leg at the game camera and close, the turnaround, v3's size against v4's. **Open:** at the game camera the
+spinning rotor reads as a flickering cross (no blur); the close film's camera does not follow the height.
