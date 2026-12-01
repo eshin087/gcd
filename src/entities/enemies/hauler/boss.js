@@ -11,9 +11,10 @@ import { CONFIG } from '../../../core/config.js';
 // It offers the boss slot's surface (ARCHITECTURE.md → Levels and the boss slot: name, state, hp, phase,
 // posture, hurtSpheres, bodyCircles, takeHit, onParried, onExecute, reset, update, debug) and drives the
 // rig (hauler.js) with a small brain: it walks to the hero and picks a move.
-//   Phase 1: the robot's fists (a haymaker, a jab and a hammer, a stomp) and the truck's charge.
-//   Phase 2: + the tank's twin barrels and the drill's undermining.
-//   Phase 3: + the helicopter's rocket salvo and the jet's dive.
+//   The robot: its fists (a haymaker, a jab and a hammer, a stomp) and its arsenal (an arm cannon, a rain of
+//   missiles out of its stacks). The forms: the truck's charge, the tank's barrels, the drill's undermining,
+//   the helicopter's rockets, the jet's strafing pass and dive. Every move is open in every phase; the later
+//   phases are faster (TUNING.rate / foldRate), lean to the forms and chain one move into the next.
 // Every blow declares its tell; the vehicles' are red (a dodge), and their long tell is the fold. The fold
 // back into the robot is its opening (`open`): blows then are worth TUNING.open more.
 
@@ -294,12 +295,13 @@ export class HaulerBoss {
     let total = 0;
     const pick = [];
     for (const [name, def] of Object.entries(T.moves)) {
-      if (!def.phases.includes(this.phase)) continue;
       if ((this.cd[name] ?? 0) > 0) continue;
       if (d < def.range[0] || d > def.range[1]) continue;
-      // the fists only when it faces the hero
-      pick.push([name, def.weight]);
-      total += def.weight;
+      if (name === this._lastMove) continue; // (never the same move twice running)
+      const w = Array.isArray(def.weight) ? def.weight[this.phase - 1] : def.weight;
+      if (!(w > 0)) continue;
+      pick.push([name, w]);
+      total += w;
     }
     if (!total) return null;
     let r = this._rnd() * total;
@@ -311,8 +313,11 @@ export class HaulerBoss {
     const def = T.moves[name];
     if (!def) return false;
     this.h.walk = 0;
+    this.h.clipRate = T.foldRate[this.phase - 1];
     this.cd[name] = def.cd;
-    this.move = { name, def, t: 0, stage: 'start', st: 0, told: [], flashed: [], struck: [], shot: 0, last: -1 };
+    this._lastMove = name;
+    // (its clock: move time runs `rate` x real time; the cue's lead stays real time)
+    this.move = { name, def, t: 0, stage: 'start', st: 0, rate: T.rate[this.phase - 1], told: [], flashed: [], struck: [], shot: 0, last: -1 };
     this.emit('dragon:windup', { name });
     return true;
   }
@@ -328,16 +333,23 @@ export class HaulerBoss {
     h.bank = 0;
     h.turret = 0;
     if (h.mode === 'robot') h.alt = 0;
-    this._thinkT = T.think.pause[this.phase - 1] + this._rnd() * 0.4;
+    if (h.act?.def.dur >= 99) h.doAct(null); // (a held pose: the cannon, the launch)
+    // the later phases go straight into the next move more often than not
+    const p = this.phase - 1;
+    this._thinkT = this._rnd() < T.chain[p] ? 0 : T.think.pause[p] + this._rnd() * 0.25;
   }
 
   _run(dt) {
     const m = this.move;
-    m.t += dt;
-    m.st += dt;
+    m.t += dt * m.rate;
+    m.st += dt * m.rate;
     switch (m.def.kind) {
       case 'melee':
         return this._melee(m, dt);
+      case 'cannon':
+        return this._cannon(m, dt);
+      case 'missiles':
+        return this._missiles(m, dt);
       case 'truck':
         return this._truck(m, dt);
       case 'tank':
@@ -405,13 +417,14 @@ export class HaulerBoss {
         last: o.last !== false,
         flare: !!o.flare,
         melee: !!o.melee,
+        light: !!o.light,
         point: o.point,
       });
     } catch (err) {
       console.error('[hauler] player.takeHit failed', err);
       return RESULT.IGNORED;
     }
-    if (r === RESULT.PARRIED) this.onParried({ attack: o.attack, tell: o.tell, hit: o.hit ?? 0, last: o.last !== false });
+    if (r === RESULT.PARRIED) this.onParried({ attack: o.attack, tell: o.tell, hit: o.hit ?? 0, last: o.last !== false, bullet: !!o.bullet });
     return r ?? RESULT.IGNORED;
   }
 
@@ -426,7 +439,7 @@ export class HaulerBoss {
   _melee(m, dt) {
     const def = m.def, h = this.h, act = ACTS[def.act];
     if (m.stage === 'start') {
-      h.doAct(act);
+      h.doAct(act, m.rate);
       m.stage = 'run';
     }
     const t = m.t;
@@ -435,7 +448,7 @@ export class HaulerBoss {
     if (nextHit && t < nextHit.at - def.track) this._face(dt, T.walk.turn * 1.2);
     // the step into the blow (it stops short of the hero)
     if (def.step && t >= def.step.from && t <= def.step.to && this._dist() > 2.2) {
-      const v = def.step.dist / (def.step.to - def.step.from);
+      const v = (def.step.dist / (def.step.to - def.step.from)) * m.rate;
       h.x += Math.sin(h.yaw) * v * dt;
       h.z += Math.cos(h.yaw) * v * dt;
       this._bound();
@@ -444,9 +457,9 @@ export class HaulerBoss {
       const from = i === 0 ? 0 : def.hits[i - 1].at;
       if (!m.told[i] && t >= from) {
         m.told[i] = true;
-        this._tell(m.name, b, b.at - t);
+        this._tell(m.name, b, (b.at - t) / m.rate);
       }
-      if (!m.flashed[i] && t >= b.at - FLASH) {
+      if (!m.flashed[i] && t >= b.at - FLASH * m.rate) {
         m.flashed[i] = true;
         this._flash(m.name, b);
       }
@@ -512,13 +525,13 @@ export class HaulerBoss {
   _truck(m, dt) {
     const def = m.def, h = this.h, g = this.game;
     if (m.stage === 'start' || m.stage === 'fold') {
-      if (m.stage === 'start') this._tell(m.name, { tell: TELL.RED, part: 'front' }, 2.05 + 0.4 + this._dist() / def.speed);
+      if (m.stage === 'start') this._tell(m.name, { tell: TELL.RED, part: 'front' }, 2.05 / h.clipRate + def.rev / m.rate + this._dist() / def.speed);
       if (!this._foldInto(m, 'toTruck', 'truck', dt)) return;
       this._stage(m, 'rev');
     }
     if (m.stage === 'rev') {
-      this._face(dt, 2.5);
-      if (m.st > 0.4) {
+      this._face(dt, 3.5);
+      if (m.st > def.rev) {
         this._stage(m, 'run');
         m.run = 0;
         m.src = g.world?.destructibles?.swing?.() ?? -1;
@@ -578,13 +591,15 @@ export class HaulerBoss {
         const want = wrap(Math.atan2(p.x - h.x, p.z - h.z) - h.yaw);
         h.turret += clamp(want - h.turret, -1.6 * dt, 1.6 * dt);
       }
-      const i = m.shot, dist = this._dist(), travel = dist / def.shellSpeed;
+      // (the shell's flight from the muzzle it will fire from, with a frame's margin)
+      const i = m.shot, mz0 = h.P.stack[i % 2];
+      const travel = (p ? Math.hypot(p.x - mz0.x, mz0.y, p.z - mz0.z) : this._dist()) / def.shellSpeed - 0.04;
       if (!m.told[i]) {
         m.told[i] = true;
-        this._tell(m.name, { tell: TELL.RED, part: 'front' }, Math.max(0.4, def.aim - m.st) + travel);
+        this._tell(m.name, { tell: TELL.RED, part: 'front' }, Math.max(0.4, (def.aim - m.st) / m.rate) + travel);
       }
       // (a shell lands sooner than the cue's lead: the cue flashes at the muzzle before it fires)
-      if (!m.flashed[i] && m.st >= def.aim - Math.max(0, FLASH - travel)) {
+      if (!m.flashed[i] && m.st >= def.aim - Math.max(0, FLASH - travel) * m.rate) {
         m.flashed[i] = true;
         const mz = h.P.stack[i % 2];
         this._flash(m.name, { tell: TELL.RED, part: 'point' }, { x: mz.x, y: mz.y, z: mz.z });
@@ -595,11 +610,13 @@ export class HaulerBoss {
         this.fx.muzzle(mz, a);
         this.game.cameraRig?.addTrauma?.(0.2);
         const tx = p.x, tz = p.z;
-        this.fx.launch('shell', mz.x, mz.y, mz.z, tx, tz, def.shellSpeed, -1, null,
-          (x, z) => {
+        this.fx.launch('shell', mz, { x: tx, y: 0, z: tz }, {
+          speed: def.shellSpeed,
+          onLand: (x, y, z) => {
             this.fx.blast(x, z, 1.05);
             if (this._reaches(x, z, def.radius)) this.hitPlayer({ attack: m.name, tell: TELL.RED, damage: def.damage, knockback: def.knockback, knockdown: true });
-          });
+          },
+        });
         m.shot++;
         m.st = def.aim - def.gap;
         if (m.shot >= def.shots) this._stage(m, 'hold');
@@ -623,7 +640,7 @@ export class HaulerBoss {
       m.entered = false;
     }
     if (m.stage === 'dive') {
-      h.speed = Math.min(4.5, h.speed + 6 * dt);
+      h.speed = Math.min(7, h.speed + 12 * dt);
       h.pitch += (-0.55 - h.pitch) * Math.min(1, dt * 5);
       h.alt += Math.sin(h.pitch) * h.speed * dt;
       h.x += Math.sin(h.yaw) * h.speed * dt;
@@ -671,7 +688,7 @@ export class HaulerBoss {
           const c = this._inside(p);
           m.spot = { x: c.x, z: c.z, y: 0.3 };
           h.speed = 0;
-          this._tell(m.name, { tell: TELL.RED, part: 'point' }, def.tremor, m.spot);
+          this._tell(m.name, { tell: TELL.RED, part: 'point' }, def.tremor / m.rate, m.spot);
         }
       }
       return;
@@ -683,13 +700,15 @@ export class HaulerBoss {
       h.z += (s.z - h.z) * Math.min(1, dt * 6);
       this.fx.spit(s.x, s.z, dt, 5 + 6 * (m.st / def.tremor));
       g.cameraRig?.addTrauma?.(dt * 0.5);
-      if (!m.flashed[0] && m.st >= def.tremor - FLASH) {
+      if (!m.flashed[0] && m.st >= def.tremor - FLASH * m.rate) {
         m.flashed[0] = true;
         this._flash(m.name, { tell: TELL.RED, part: 'point' }, s);
       }
       if (m.st >= def.tremor) {
+        // it breaks the floor the moment the tremor ends (the cue's lead is to this moment)
         this._stage(m, 'erupt');
-        m.vy = 10.5;
+        h.alt = Math.max(h.alt, -1.3);
+        m.vy = 9.5;
         m.out = false;
       }
       return;
@@ -745,7 +764,7 @@ export class HaulerBoss {
         this._hover(m, sx, sz, def.alt, m.stage === 'fire' ? 1.5 : 5, dt);
         this._face(dt, 1.6);
       }
-      if (m.stage === 'fly' && m.st > 1.6) this._stage(m, 'fire');
+      if (m.stage === 'fly' && m.st > def.fly) this._stage(m, 'fire');
       if (m.stage === 'fire') {
         if (p && m.shot < def.rockets && m.st >= m.shot * def.gap) {
           const s = m.shot % 2, pod = h.P.pod[s];
@@ -754,12 +773,15 @@ export class HaulerBoss {
           const b = { tell: TELL.RED, part: 'point' };
           const travel = Math.hypot(tx - pod.x, pod.y, tz - pod.z) / def.speed;
           this._tell(m.name, b, travel, { x: tx, z: tz });
-          this.fx.launch('rocket', pod.x, pod.y, pod.z, tx, tz, def.speed, FLASH,
-            (x, y, z) => this._flash(m.name, b, { x, y, z }),
-            (x, z) => {
+          this.fx.launch('rocket', pod, { x: tx, y: 0, z: tz }, {
+            speed: def.speed,
+            lead: FLASH,
+            onCue: (x, y, z) => this._flash(m.name, b, { x, y, z }),
+            onLand: (x, y, z) => {
               this.fx.blast(x, z, 0.65);
               if (this._reaches(x, z, def.radius)) this.hitPlayer({ attack: m.name, tell: TELL.RED, damage: def.damage, knockback: def.knockback });
-            });
+            },
+          });
           this.game.cameraRig?.addTrauma?.(0.05);
           m.shot++;
         }
@@ -768,7 +790,7 @@ export class HaulerBoss {
       return;
     }
     if (m.stage === 'down') {
-      this._hover(m, h.x, h.z, 2.6, 1, dt);
+      this._hover(m, h.x, h.z, 1.2, 1, dt);
       if (h.alt < 3.0) {
         h.pitch = 0;
         h.bank = 0;
@@ -794,9 +816,10 @@ export class HaulerBoss {
     h.bank += (clamp(0.06 * side, -0.3, 0.3) - h.bank) * Math.min(1, dt * 3);
   }
 
-  // the jet: it leaps into it, circles the hero high, then dives and lands on where he stood
+  // the jet: it leaps into it, makes a strafing pass through the hero (its guns walked along the floor), turns
+  // back high, then dives and lands on where he stood
   _jet(m, dt) {
-    const def = m.def, h = this.h;
+    const def = m.def, h = this.h, P = def.pass;
     if (m.stage === 'start' || m.stage === 'fold') {
       if (m.stage === 'start') {
         h.play('toJet');
@@ -804,51 +827,110 @@ export class HaulerBoss {
         this.game.world?.groundBlow?.(h.x, h.z, { kind: 'blast', power: 0.9, r: 1.8, by: 'boss' });
         this.fx.puff(h.x, h.z, 1.8, 22);
       }
-      // it springs forward off the floor
+      // it springs forward off the floor, already turned to the hero
+      this._face(dt, 2.5);
       const u = h.clipT;
-      h.speed = u < 0.3 ? 0 : Math.min(12, (u - 0.3) * 9);
+      h.speed = u < 0.3 ? 0 : Math.min(P.speed, (u - 0.3) * 12);
       h.x += Math.sin(h.yaw) * h.speed * dt;
       h.z += Math.cos(h.yaw) * h.speed * dt;
       if (h.mode !== 'jet') return;
-      this._stage(m, 'loop');
-      // (it circles the hero, or the nearest point of its circle to him: it lands inside it)
-      const c = this._inside(this._hero() ?? h, 0.6);
-      m.cx = c.x;
-      m.cz = c.z;
-      m.ang = Math.atan2(h.x - m.cx, h.z - m.cz);
+      // (it flies on out past the hero, turns, and makes its pass from `from` m out)
+      this._stage(m, 'away');
     }
-    if (m.stage === 'loop') {
-      // round the hero, banked hard, high
-      const R = 9, w = 1.9;
-      m.ang += w * dt;
-      const nx = m.cx + Math.sin(m.ang) * R, nz = m.cz + Math.cos(m.ang) * R;
-      h.yaw = Math.atan2(nx - h.x, nz - h.z);
-      h.x = nx;
-      h.z = nz;
-      h.alt += (6.5 - h.alt) * Math.min(1, dt * 1.5);
-      h.bank += (-0.75 - h.bank) * Math.min(1, dt * 4);
-      if (m.st >= def.loop) {
-        const c = this._inside(this._hero() ?? h, 1);
+    const p = this._hero();
+    if (m.stage === 'away') {
+      h.speed = P.speed;
+      h.x += Math.sin(h.yaw) * h.speed * dt;
+      h.z += Math.cos(h.yaw) * h.speed * dt;
+      h.alt += (P.alt + 1 - h.alt) * Math.min(1, dt * 2);
+      const d = p ? Math.hypot(p.x - h.x, p.z - h.z) : 99;
+      const behind = p ? (p.x - h.x) * Math.sin(h.yaw) + (p.z - h.z) * Math.cos(h.yaw) < 0 : true;
+      if ((behind && d >= P.from) || m.st > 1.4 || Math.hypot(h.x, h.z) > fin(CONFIG.world.dragonBound, 12) + 6) {
+        this._stage(m, 'turn');
+        m.turnFrom = h.yaw;
+        m.after = 'pass';
+      }
+      return;
+    }
+    if (m.stage === 'pass') {
+      h.speed = P.speed;
+      h.x += m.dx * h.speed * dt;
+      h.z += m.dz * h.speed * dt;
+      h.alt += (P.alt - h.alt) * Math.min(1, dt * 2);
+      h.pitch += (-0.08 - h.pitch) * Math.min(1, dt * 3);
+      const along = p ? (p.x - h.x) * m.dx + (p.z - h.z) * m.dz : -99;
+      // the guns: a round every `every` s at the floor `ahead` m in front, while the hero is in front of it
+      m.fireT -= dt;
+      if (p && along > 1 && along < P.from + P.ahead && m.fireT <= 0) {
+        m.fireT = P.every;
+        const nose = h.P.chest, side = (this._rnd() - 0.5) * 1.2;
+        const tx = h.x + m.dx * P.ahead - m.dz * side, tz = h.z + m.dz * P.ahead + m.dx * side;
+        const travel = Math.hypot(tx - nose.x, nose.y, tz - nose.z) / P.round;
+        const b = { tell: TELL.RED, part: 'point' };
+        this._tell(m.name, b, travel, { x: tx, z: tz });
+        this.fx.launch('bullet', nose, { x: tx, y: 0, z: tz }, {
+          speed: P.round,
+          lead: FLASH,
+          onCue: (x, y, z) => this._flash(m.name, b, { x, y, z }),
+          onLand: (x, y, z) => {
+            this.fx.spark(x, 0.1, z);
+            this.game.world?.groundBlow?.(x, z, { kind: 'thrust', power: 0.4, r: 0.5, by: 'boss' });
+            if (this._reaches(x, z, P.radius)) this.hitPlayer({ attack: m.name, tell: TELL.RED, damage: P.damage, knockback: 1 });
+          },
+        });
+      }
+      if (along < -P.past || m.st > 6) {
+        this._stage(m, 'turn');
+        m.turnFrom = h.yaw;
+        m.after = 'dive';
+      }
+      return;
+    }
+    if (m.stage === 'turn') {
+      // a hard banked turn back, climbing
+      const u = Math.min(1, m.st / def.turn);
+      h.yaw = m.turnFrom + Math.PI * u;
+      h.speed = 12;
+      h.x += Math.sin(h.yaw) * h.speed * dt;
+      h.z += Math.cos(h.yaw) * h.speed * dt;
+      h.alt += (6.5 - h.alt) * Math.min(1, dt * 2);
+      h.bank += (-0.8 * Math.sin(Math.PI * u) - h.bank) * Math.min(1, dt * 6);
+      h.pitch += (0.12 - h.pitch) * Math.min(1, dt * 3);
+      if (u >= 1 && m.after === 'pass') {
+        // the pass runs through where the hero is: lined up on him
+        const q = p ?? h, a = Math.atan2(q.x - h.x, q.z - h.z);
+        m.dx = Math.sin(a);
+        m.dz = Math.cos(a);
+        h.yaw = a;
+        h.bank = 0;
+        m.fireT = 0;
+        this._stage(m, 'pass');
+        return;
+      }
+      if (u >= 1) {
+        const c = this._inside(p ?? h, 1);
         m.to = { x: c.x, z: c.z, y: 0.3 };
         m.from = { x: h.x, z: h.z };
         h.yaw = Math.atan2(m.to.x - h.x, m.to.z - h.z);
         h.bank = 0;
+        h.pitch = 0;
         h.play('jetToRobot');
         this._stage(m, 'dive');
-        this._tell(m.name, { tell: TELL.RED, part: 'point' }, 1.1, m.to);
+        this._tell(m.name, { tell: TELL.RED, part: 'point' }, 1.1 / h.clipRate, m.to);
       }
       return;
     }
     if (m.stage === 'dive') {
-      // down onto the spot by the slam (jetToRobot's beat at 1.1 s)
-      const u = Math.min(1, m.st / 1.1), e = 1 - (1 - u) * (1 - u);
+      // down onto the spot by the slam (jetToRobot's beat at 1.1 s of its own clock)
+      const ct = h.clip ? h.clipT : 99;
+      const u = Math.min(1, ct / 1.1), e = 1 - (1 - u) * (1 - u);
       h.x = m.from.x + (m.to.x - m.from.x) * e;
       h.z = m.from.z + (m.to.z - m.from.z) * e;
-      if (!m.flashed[0] && m.st >= 1.1 - FLASH) {
+      if (!m.flashed[0] && (1.1 - ct) / h.clipRate <= FLASH) {
         m.flashed[0] = true;
         this._flash(m.name, { tell: TELL.RED, part: 'point' }, m.to);
       }
-      if (!m.struck[0] && m.st >= 1.1) {
+      if (!m.struck[0] && ct >= 1.1) {
         m.struck[0] = true;
         this.open = true;
         const g = this.game;
@@ -863,6 +945,80 @@ export class HaulerBoss {
         this._endMove();
       }
     }
+  }
+
+  // ---------------------------------------------------------------- the robot's arsenal
+  // the arm cannon: the right arm up level, the fist slid back, a burst of rounds at the hero (white: block or
+  // parry them; small, so a parry is a light one and a dodge through them is a plain dodge)
+  _cannon(m, dt) {
+    const def = m.def, h = this.h;
+    if (m.stage === 'start') {
+      h.doAct(ACTS.aim, m.rate);
+      this._stage(m, 'raise');
+    }
+    this._face(dt, 3.2);
+    if (m.stage === 'raise') {
+      if (m.st >= def.raise) this._stage(m, 'fire');
+      return;
+    }
+    const p = this._hero();
+    if (p && m.shot < def.rounds && m.st >= m.shot * def.gap) {
+      const mz = h.P.fist[1], a = this._rnd() * TAU, r = def.spread * this._rnd();
+      const to = { x: p.x + Math.cos(a) * r, y: 1.1, z: p.z + Math.sin(a) * r };
+      const travel = Math.hypot(to.x - mz.x, to.y - mz.y, to.z - mz.z) / def.speed;
+      const b = { tell: TELL.NORMAL, part: 'point' };
+      this._tell(m.name, b, travel, to);
+      this._v.set(to.x - mz.x, to.y - mz.y, to.z - mz.z).normalize();
+      this.fx.muzzle(mz, this._v);
+      this.fx.launch('bullet', mz, to, {
+        speed: def.speed,
+        lead: FLASH,
+        onCue: (x, y, z) => this._flash(m.name, b, { x, y, z }),
+        onLand: (x, y, z) => {
+          this.fx.spark(x, y, z);
+          if (this._reaches(x, z, def.radius)) this.hitPlayer({ attack: m.name, tell: TELL.NORMAL, damage: def.damage, knockback: def.knockback, light: true, perfect: false, bullet: true, last: false });
+        },
+      });
+      this.game.cameraRig?.addTrauma?.(0.04);
+      m.shot++;
+    }
+    if (m.shot >= def.rounds && m.st >= def.rounds * def.gap + def.hold && !this.fx.flying.length) this._endMove();
+  }
+
+  // the missile rain: it braces and sends missiles up out of its stacks; they arc over and fall round the hero
+  // (red: each one cued in its fall)
+  _missiles(m, dt) {
+    const def = m.def, h = this.h;
+    if (m.stage === 'start') {
+      h.doAct(ACTS.launch, m.rate);
+      this._stage(m, 'raise');
+    }
+    this._face(dt, 1.5);
+    if (m.stage === 'raise') {
+      if (m.st >= def.raise) this._stage(m, 'fire');
+      return;
+    }
+    const p = this._hero();
+    if (p && m.shot < def.count && m.st >= m.shot * def.gap) {
+      const s = h.P.stack[m.shot % 2], a = this._rnd() * TAU, r = m.shot === 0 ? 0 : def.spread * Math.sqrt(this._rnd());
+      const c = this._inside({ x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r }, 1.15);
+      const b = { tell: TELL.RED, part: 'point' };
+      this._tell(m.name, b, def.flight, { x: c.x, z: c.z });
+      this.fx.launch('missile', s, { x: c.x, y: 0, z: c.z }, {
+        T: def.flight,
+        arc: def.arc,
+        lead: FLASH,
+        onCue: (x, y, z) => this._flash(m.name, b, { x, y, z }),
+        onLand: (x, y, z) => {
+          this.fx.blast(x, z, 0.6);
+          if (this._reaches(x, z, def.radius)) this.hitPlayer({ attack: m.name, tell: TELL.RED, damage: def.damage, knockback: def.knockback });
+        },
+      });
+      // a puff of exhaust as each one leaves
+      this.game.fx?.fire?.spawn?.({ x: s.x, y: s.y, z: s.z, vx: 0, vy: 2, vz: 0, life: 0.5, size: 0.3, sizeEnd: 0.9, heat: 0.7, heatEnd: 0, kind: 'smoke', drag: 2 });
+      m.shot++;
+    }
+    if (m.shot >= def.count && m.st >= def.count * def.gap + def.hold && !this.fx.flying.length) this._endMove();
   }
 
   /** The rig's beats (the folds' landings and plants): dust and marks. */
@@ -919,7 +1075,7 @@ export class HaulerBoss {
 
   onParried(info = {}) {
     const tell = info.tell === TELL.BLUE ? 'blue' : 'normal';
-    this.addPosture(POSTURE.parry[tell]);
+    this.addPosture(POSTURE.parry[tell] * (info.bullet ? 0.3 : 1));
     this.emit('dragon:parried', { attack: info.attack, tell: info.tell, hit: info.hit ?? 0, last: info.last !== false });
     if (info.last !== false && this.move?.def.kind === 'melee' && !this.broken) {
       // knocked back on its heels: the move ends
@@ -1024,7 +1180,7 @@ export class HaulerBoss {
   _makeDebug() {
     const self = this;
     return {
-      abilities: () => Object.entries(T.moves).map(([name, d]) => ({ name, label: d.label, tell: d.kind === 'melee' ? d.hits[d.hits.length - 1].tell : 'red', phase: Math.min(...d.phases) })),
+      abilities: () => Object.entries(T.moves).map(([name, d]) => ({ name, label: d.label, tell: d.kind === 'melee' ? d.hits[d.hits.length - 1].tell : d.kind === 'cannon' ? 'normal' : 'red', phase: 1 })),
       trigger(name) {
         if (self.state === 'sleeping' || self.state === 'waking') self.debug.startFight();
         if (self.move || self.broken || self.state === 'dying' || self.state === 'dead') return false;

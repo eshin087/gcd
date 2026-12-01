@@ -98,3 +98,20 @@ it (nine swings, 328 damage), a parry of the haymaker is a parry (posture), a he
 the AI on against a standing hero: no error, no NaN, it uses all eight moves by phase, keeps to its circle on the
 floor, and beating it down reaches the victory screen. **Open:** sounds; its own arena and a cost-budget row; an
 integration suite; the numbers want a playtest (damage, cooldowns, how often it transforms).
+
+**The fight, second pass.** The owner: "the combat is too slow. make the boss faster, make it have more than just melee
+attacks and have it use guns and missiles from its arsenal. dont make a phase only have a certain transformation".
+**Faster:** a move's clock runs `TUNING.rate` [1.18, 1.3, 1.42] x real time by phase (its poses play at that rate:
+`Hauler.doAct(def, rate)`), the folds at `foldRate` [1.6, 1.8, 2.0] (`Hauler.clipRate`; the rotor's run-down is
+timed in real time), it walks at 4.2 m/s, pauses 0.2 / 0.12 / 0.05 s between moves and chains straight into the next
+one 30 / 50 / 70 % of the time, never the same move twice running; the fists' follow-throughs are shorter (haymaker
+1.75 -> 1.4 s). The floors hold: the haymaker's windup is 0.72 s in phase 1, the combo's hits 0.46 s apart in phase
+3, every cue 0.33 - 0.37 s before its impact (measured per projectile; the truck's 0.56: it is cued from its top
+speed, early, never late). **Its arsenal:** the Arm Cannon (the right arm up, the fist slid back into the forearm, six
+rounds: white, a light parry, a plain dodge), the Missile Rain (it braces, the back plates open, eight missiles go up
+out of the stacks and fall round the hero: red, each cued in its fall), the tank fires three shells, the helicopter
+eight rockets, and the jet now flies out, turns and makes a strafing pass (its guns walked along the floor through
+the hero, red) before it turns again and dives. **Every move in every phase:** `weight` is per phase (the fists heavier
+early, the forms later). New: `fx.launch(kind, from, to, { speed | T, arc, lead, onCue, onLand })` (bullets, shells,
+rockets, missiles), a held attack pose fades out over 0.22 s when it is let go. Against a bot hero that closes in,
+parries and dodges: 21 moves in 90 s, every form in every phase. Film: `.claude/hauler-review/v8-faster-fight-game-camera.mp4`.

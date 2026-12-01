@@ -8,5 +8,6 @@
 - [x] A fifth form: the drill that tunnels under the floor and bursts up (v6; a beast was built first and turned down)
 - [ ] The owner's picks: paint, wings, size, the turret's facing, the fight vs another form
 - [x] The fight, a first pass (`?boss=hauler`, ADR-hauler-fight): eight moves over three phases, tells, hurt spheres, blows into the world
+- [x] The fight, second pass: faster, an arsenal (arm cannon, missile rain, the jet's strafing pass), every form in every phase
 - [ ] The fight: the owner's playtest, sounds, an integration suite
 - [ ] Its arena (which of bosses #2 / #3 it replaces) and a cost-budget row

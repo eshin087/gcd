@@ -34,3 +34,8 @@
   keeps to `dragonBound` on and under the floor; only the fliers leave it, and they land inside it. Not done yet:
   sounds, a cost-budget row and its own arena (it borrows the Ashfall courtyard), the Lab's ability list shows its
   moves through `debug`, an integration suite.
+- **Second pass (the owner: "too slow", "guns and missiles", "dont make a phase only have a certain transformation"):**
+  every move is open in every phase, weighted by phase; a move runs on its own clock (`rate` by phase) and the folds
+  at `foldRate`, while the cue's lead stays real time (a scaled clock converts it: `FLASH x rate`); the robot gained
+  an arsenal (an arm cannon, a missile rain) and the jet a strafing pass. Chaining (`chain` by phase) is what makes
+  the later phases feel relentless, not shorter windups below the floors.

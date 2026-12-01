@@ -112,16 +112,26 @@ export class HaulerFx {
   }
 
   /**
-   * Launch a projectile from (sx, sy, sz) to the floor at (tx, tz), `speed` m/s. `onLand(x, z)` when it lands;
-   * `onCue(x, y, z)` FLASH s before it lands (now, if it lands sooner).
+   * Launch a projectile from `a` to `b` ({ x, y, z }): kind 'shell' | 'bullet' | 'rocket' | 'missile'.
+   * o: { speed (m/s) or T (s), arc (m: a lob's height over the line), lead (s), onCue(x, y, z) `lead` s before it
+   * arrives (at once if its flight is shorter; < 0: never), onLand(x, y, z) when it arrives }.
    */
-  launch(kind, sx, sy, sz, tx, tz, speed, lead, onCue, onLand) {
-    const T = Math.max(0.05, Math.hypot(tx - sx, sy, tz - sz) / Math.max(1, speed));
-    this.flying.push({ kind, sx, sy, sz, tx, tz, t: 0, T, lead, onCue, onLand, cued: false });
+  launch(kind, a, b, o) {
+    const len = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+    const T = Math.max(0.05, o.T ?? len / Math.max(1, o.speed ?? 20));
+    this.flying.push({ kind, ax: a.x, ay: a.y, az: a.z, bx: b.x, by: b.y, bz: b.z, arc: o.arc ?? 0, t: 0, T, lead: o.lead ?? -1, onCue: o.onCue, onLand: o.onLand, cued: !(o.lead >= 0) });
+  }
+
+  /** Where flight `s` is at u (0..1), into `out`. */
+  _at(s, u, out) {
+    out.x = s.ax + (s.bx - s.ax) * u;
+    out.y = s.ay + (s.by - s.ay) * u + s.arc * 4 * u * (1 - u);
+    out.z = s.az + (s.bz - s.az) * u;
+    return out;
   }
 
   update(dt) {
-    const F = this.game.fx?.fire;
+    const F = this.game.fx?.fire, q = (this._q ??= { x: 0, y: 0, z: 0 });
     for (let i = this.flying.length - 1; i >= 0; i--) {
       const s = this.flying[i];
       const u0 = s.t / s.T;
@@ -129,32 +139,44 @@ export class HaulerFx {
       const u1 = Math.min(1, s.t / s.T);
       if (!s.cued && s.T - s.t <= s.lead) {
         s.cued = true;
-        const u = Math.min(1, s.t / s.T);
+        this._at(s, u1, q);
         try {
-          s.onCue?.(s.sx + (s.tx - s.sx) * u, s.sy * (1 - u), s.sz + (s.tz - s.sz) * u);
+          s.onCue?.(q.x, q.y, q.z);
         } catch (err) {
           console.error('[hauler] cue', err);
         }
       }
       if (F) {
-        const rocket = s.kind === 'rocket';
-        for (let n = 0; n < 4; n++) {
-          const u = u0 + ((u1 - u0) * (n + 0.5)) / 4;
-          const x = s.sx + (s.tx - s.sx) * u, y = s.sy * (1 - u * (rocket ? 1 : u)) + 0.2, z = s.sz + (s.tz - s.sz) * u;
-          F.spawn({ x, y, z, vx: 0, vy: 0.3, vz: 0, life: rocket ? 0.09 : 0.14, size: 0.22, sizeEnd: 0.1, heat: 0.95, heatEnd: 0.3, kind: 'fire', drag: 3 });
-          if (rocket && n % 2 === 0) {
-            F.spawn({ x, y, z, vx: (this.rnd() - 0.5) * 0.4, vy: 0.3, vz: (this.rnd() - 0.5) * 0.4, life: 0.9 + 0.4 * this.rnd(), size: 0.18, sizeEnd: 0.7, heat: 0.4, heatEnd: 0, kind: 'smoke', drag: 1.5 });
+        const smoky = s.kind === 'rocket' || s.kind === 'missile', bullet = s.kind === 'bullet';
+        const n = bullet ? 3 : 4;
+        for (let k = 0; k < n; k++) {
+          this._at(s, u0 + ((u1 - u0) * (k + 0.5)) / n, q);
+          F.spawn({ x: q.x, y: q.y, z: q.z, vx: 0, vy: 0.2, vz: 0, life: bullet ? 0.06 : smoky ? 0.09 : 0.14, size: bullet ? 0.14 : 0.22, sizeEnd: 0.08, heat: 0.95, heatEnd: 0.3, kind: 'fire', drag: 3 });
+          if (smoky && k % 2 === 0) {
+            F.spawn({ x: q.x, y: q.y, z: q.z, vx: (this.rnd() - 0.5) * 0.4, vy: 0.3, vz: (this.rnd() - 0.5) * 0.4, life: 0.9 + 0.4 * this.rnd(), size: 0.18, sizeEnd: 0.7, heat: 0.4, heatEnd: 0, kind: 'smoke', drag: 1.5 });
           }
         }
       }
       if (u1 < 1) continue;
       this.flying.splice(i, 1);
       try {
-        s.onLand?.(s.tx, s.tz);
+        s.onLand?.(s.bx, s.by, s.bz);
       } catch (err) {
         console.error('[hauler] land', err);
       }
     }
+  }
+
+  /** A round striking: a spark of heat and a puff where it hits. */
+  spark(x, y, z) {
+    const F = this.game.fx?.fire;
+    if (F) {
+      for (let n = 0; n < 4; n++) {
+        const a = this.rnd() * TAU;
+        F.spawn({ x, y, z, vx: Math.cos(a) * 3, vy: 1 + 2 * this.rnd(), vz: Math.sin(a) * 3, life: 0.12, size: 0.2, sizeEnd: 0.1, heat: 1, heatEnd: 0.2, kind: 'fire', drag: 4 });
+      }
+    }
+    if (y < 0.4) this.puff(x, z, 0.4, 3);
   }
 
   /** The engines while it is a vehicle: dust off the wheels, the stacks' smoke, the afterburners, the downwash. */

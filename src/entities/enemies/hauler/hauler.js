@@ -28,7 +28,9 @@ import { makePoses, CLIPS, sampleKeys, ROTOR_HUB } from './fold.js';
 //   turret         the tank's turret angle on its hull (rad, + = toward its left)
 //   fire(i)        the tank fires barrel i (0 left, 1 right): the barrel recoils, the hull rocks
 //   walk           the robot's walk (m/s; + forward, - back; `side` m/s to its left): the legs step, the arms swing
-//   doAct(def)     an attack pose (moves.js ACTS: keyed offsets on the robot's joints) played over the robot form;
+//   clipRate       how fast the folds play (1 = as keyed; the boss plays them faster as it gets angry)
+//   doAct(def, rate) an attack pose (moves.js ACTS: keyed offsets on the robot's joints) played over the robot form
+//                  at `rate` x;
 //                  `act` is the running one ({ def, t } or null), `act.t` its clock
 //   hurtPoints(out) the hurt spheres where the body is now ({ x, y, z, r, part, mult } into `out`, reused)
 //   onBeat(name)   optional: 'land' 'plant' 'visor' (truck folds), 'leap' 'ignite' 'slam' (jet folds), 'lock' (tank),
@@ -45,6 +47,7 @@ const WHEEL_R = { front: 0.7, rear: 0.66 };
 const FORMS = ['robot', 'truck', 'jet', 'tank', 'heli', 'drill'];
 const DRILL_W = 26; // the drill's spin (rad/s)
 const TAU = Math.PI * 2;
+const FADE = 0.22; // s a left attack pose takes to fade out
 const ROTOR_W = 16; // the main rotor's speed (rad/s: ~2.5 turns a second, the two blades read as a spin at 30 fps)
 const TRACK_HALF = 1.9; // the tank's half track width (model units): the wheels on the outside of a turn run faster
 const _Y = new THREE.Vector3(0, 1, 0), _Z = new THREE.Vector3(0, 0, 1), _q = new THREE.Quaternion(), _v = new THREE.Vector3();
@@ -78,6 +81,7 @@ export class Hauler {
     this.pitch = 0;
     this.bank = 0;
     this.turret = 0;
+    this.clipRate = 1;
     this.walk = 0;
     this.side = 0;
     this.act = null;
@@ -346,8 +350,9 @@ export class Hauler {
     this._rotorStop = null;
     if (c.rotorStop) {
       const a0 = this._rotorA, w0 = Math.max(0.5, this._rotorW);
-      const end = Math.ceil((a0 + (w0 * c.rotorStop) / 2) / TAU) * TAU;
-      this._rotorStop = { a0, end, T: Math.max(0.3, (2 * (end - a0)) / w0) };
+      // (the clip's rotorStop is clip time: in real time it is that / clipRate)
+      const end = Math.ceil((a0 + (w0 * c.rotorStop) / (2 * this.clipRate)) / TAU) * TAU;
+      this._rotorStop = { a0, end, t: 0, T: Math.max(0.3, (2 * (end - a0)) / w0) };
     }
     return true;
   }
@@ -383,7 +388,7 @@ export class Hauler {
     this.t += dt;
     const c = this.clip;
     if (c) {
-      this.clipT += dt;
+      this.clipT += dt * this.clipRate;
       for (const [name, at] of Object.entries(c.beats ?? {})) this._beat(name, at);
       if (c.lift) {
         const k = sampleKeys(c.lift, this.clipT);
@@ -410,9 +415,10 @@ export class Hauler {
     for (let s = 0; s < 2; s++) this._recoil[s] = Math.max(0, this._recoil[s] - dt * 2.2);
     // the attack pose's clock (only over the robot); the walk's stride runs with the ground covered
     if (this.act) {
-      this.act.t += dt;
+      this.act.t += dt * this.act.rate;
       if (this.mode !== 'robot' || this.act.t >= this.act.def.dur) this.act = null;
     }
+    if (this._fade && (this._fade.w -= dt / FADE) <= 0) this._fade = null;
     const wv = this.mode === 'robot' ? Math.hypot(fin(this.walk), fin(this.side)) : 0;
     this._walkP += (wv * dt * 2.6) / Math.max(0.2, this.scale / 0.43) * (fin(this.walk) < -0.1 ? -1 : 1);
     this._walkA += (Math.min(1, wv / 2) - this._walkA) * Math.min(1, dt * 6);
@@ -423,7 +429,8 @@ export class Hauler {
     // the main rotor: it spins up in the fold into the helicopter, runs in it, and stops square out of it
     const RS = this._rotorStop;
     if (RS && clip) {
-      const u = Math.min(1, this.clipT / RS.T);
+      RS.t += dt;
+      const u = Math.min(1, RS.t / RS.T);
       this._rotorA = RS.a0 + (RS.end - RS.a0) * (1 - (1 - u) * (1 - u));
       this._rotorW = u < 1 ? (2 * (RS.end - RS.a0) * (1 - u)) / RS.T : 0;
       if (u >= 1) (this._rotorA = 0), (this._rotorStop = null);
@@ -467,8 +474,10 @@ export class Hauler {
   }
 
   /** Play an attack pose over the robot form (moves.js ACTS); it runs `def.dur` s. */
-  doAct(def) {
-    this.act = def ? { def, t: 0 } : null;
+  doAct(def, rate = 1) {
+    // (the pose it leaves fades out over FADE s, so a held pose or a cut-off one never snaps)
+    if (this.act && this.act.def !== def) this._fade = { def: this.act.def, t: this.act.t, w: 1 };
+    this.act = def ? { def, t: 0, rate: rate > 0 ? rate : 1 } : null;
   }
 
   /**
@@ -595,12 +604,13 @@ export class Hauler {
     }
     J.hips.rotation.x += this._lean;
     // the attack pose over the robot (moves.js ACTS: [joint, 'p' | 'r', axis] offsets through keys)
-    const act = this.act;
-    if (act && this.mode === 'robot') {
+    for (const act of [this.act, this._fade]) {
+      if (!act || this.mode !== 'robot') continue;
+      const w = act.w ?? 1;
       for (const tr of act.def.tracks) {
         const [n, ch, ax] = tr.add, o = J[n];
         if (!o) continue;
-        const v = sampleKeys(tr.keys, act.t);
+        const v = sampleKeys(tr.keys, act.t) * w;
         if (ch === 'p') o.position.setComponent(ax, o.position.getComponent(ax) + v);
         else o.rotation[ax === 0 ? 'x' : ax === 1 ? 'y' : 'z'] += v;
       }
