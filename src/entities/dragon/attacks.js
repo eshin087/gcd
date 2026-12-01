@@ -1101,7 +1101,8 @@ const breath = {
     const dist = Math.hypot(dx, dz);
     const inCone = dist < 1.6 * S || (dist <= T.breath.range && Math.abs(angleDiff(a.aim, Math.atan2(dx, dz))) <= T.breath.halfAngle);
     // a stream: every tick is its own (blockable, unparryable) hit — it never consumes the action
-    if (inCone) d.hitPlayer({ damage: T.breath.tickDamage, from: { x: m.x, z: m.z }, knockback: 0, kind: 'fire', burn: T.breath.burn, point: m }, a);
+    // (the terrain's cover, ?hazards=: a piece or a log between the maw and him takes the tick and catches)
+    if (inCone && !d.terrainHaz?.shields(m.x, m.z, p.x, p.z)) d.hitPlayer({ damage: T.breath.tickDamage, from: { x: m.x, z: m.z }, knockback: 0, kind: 'fire', burn: T.breath.burn, point: m }, a);
   },
   end(d, a) {
     if (a.on) {
@@ -1315,7 +1316,10 @@ const charge = {
       if (k < 0.4) d.turnToward(s.yawTo, 0.6, dt);
       const want = a.v * dt;
       const moved = d.moveForward(a.v, dt);
-      if (k > 0.2 && want > 0.05 && moved < want * 0.4) {
+      // (the terrain's cover, ?hazards=: its snout meets a big tree, a boulder or a log: it crashes and reels)
+      if (k > 0.2 && d.terrainHaz?.chargeCrash(d, a)) {
+        // (stopped: terrainHazards.js set a.bonk / a.stopped and ended the run)
+      } else if (k > 0.2 && want > 0.05 && moved < want * 0.4) {
         // slammed into a stone or the arena edge: stop; only a stone staggers
         a.bonk = Math.hypot(d.position.x, d.position.z) < d.boundAt(d.position.x, d.position.z) - 0.5;
         a.stopped = true;
@@ -2771,8 +2775,8 @@ const FIRE_SNAP = {
     const nb = d.rig.pt.neckBase, nx = p.x - nb.x, nz = p.z - nb.z, nd = Math.hypot(nx, nz);
     const inCone = dist < 2.0 * S || (dist <= Sp.range && Math.abs(angleDiff(h.aimYaw, Math.atan2(dx, dz))) <= Sp.halfAngle) ||
       (nd <= 4.5 * S && Math.abs(angleDiff(h.aimYaw, Math.atan2(nx, nz))) <= Sp.halfAngle);
-    // a stream: every tick is its own (blockable, unparryable) hit
-    if (inCone) d.hitPlayer({ damage: Sp.tickDamage, from: { x: m.x, z: m.z }, knockback: 0, kind: 'fire', burn: Sp.burn ?? 0, point: m }, a);
+    // a stream: every tick is its own (blockable, unparryable) hit (cover takes it: terrainHazards.js)
+    if (inCone && !d.terrainHaz?.shields(m.x, m.z, p.x, p.z)) d.hitPlayer({ damage: Sp.tickDamage, from: { x: m.x, z: m.z }, knockback: 0, kind: 'fire', burn: Sp.burn ?? 0, point: m }, a);
   },
 };
 
