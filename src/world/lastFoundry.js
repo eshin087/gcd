@@ -19,7 +19,7 @@ import {
 import { stageProtoOf, buildStageProto, STAGE_PROTOS } from './stageProto.js';
 import { dressNave, naveFloorTone, NAVE_LIGHT } from './naveSet.js';
 import { NV_GLASS } from './naveProps.js';
-import { dressCathedral, CATHEDRAL_LIGHT } from './cathedralSet.js';
+import { dressCathedral, cathedralLight, cathedralFloorTone, cathedralDay } from './cathedralSet.js';
 
 // THE LAST FOUNDRY (`?level=foundry`; ADR-285): a steel mill at the end of a war with the machines, at
 // night, still running with no one left to feed it. The game camera looks down at 58 degrees from the
@@ -217,7 +217,7 @@ function buildFoundry(U, colliders, PROTO = '') {
     for (let i = 0; i < n; i++) {
       const x = -HALF + (i + 0.5) * CELL, z = -HALF + (j + 0.5) * CELL;
       const grate = (i + 3 * j) % 11 === 0 || ((i === 6 || i === 13) && j % 3 === 1);
-      const tone = NAVE ? naveFloorTone(i, j, x, z, grate) : plateTone(PLATE, i, j, z < -11 ? 'hot' : grate ? 'grate' : 'plate');
+      const tone = CATH ? cathedralFloorTone(i, j, x, z, grate) : NAVE ? naveFloorTone(i, j, x, z, grate) : plateTone(PLATE, i, j, z < -11 ? 'hot' : grate ? 'grate' : 'plate');
       addSlab(plate(rng, x, z, CELL - 0.07, CELL - 0.07, tone), x, z, tone, 'plate');
     }
   }
@@ -405,8 +405,10 @@ function buildFoundry(U, colliders, PROTO = '') {
 
   // ---- meshes
   const mat = createDragonObjectMaterial(U, { fadeNearPlayer: true, side: THREE.DoubleSide });
-  const stoneMat = createPropArtMaterial(U, { fadeNearPlayer: true, gain: 0.92 });
-  const slabMat = createCarvedGlyphMaterial(U, { ...SLAB_LOOK, ...PAVING_LOOK, viewPitch: CONFIG.camera.pitch });
+  // (the cathedral by day: its stone and its floor print brighter, `?fsDay=`)
+  const day = CATH ? cathedralDay() : null;
+  const stoneMat = createPropArtMaterial(U, { fadeNearPlayer: true, gain: day?.propGain ?? 0.92 });
+  const slabMat = createCarvedGlyphMaterial(U, { ...SLAB_LOOK, ...PAVING_LOOK, viewPitch: CONFIG.camera.pitch, ...(day?.floor ?? {}) });
   const add = (geos, m, name) => {
     if (!geos.length) return null;
     const mesh = new THREE.Mesh(mergeGeometries(geos), m);
@@ -419,11 +421,13 @@ function buildFoundry(U, colliders, PROTO = '') {
   add(sceneryGeos, stoneMat, 'wreckField');
   const slabMesh = add(slabGeos, slabMat, 'paving');
   markCaster(group);
+  // (what casts no shadow: the cathedral's vault, so the sun through its open arcade still lands on the floor)
+  if (nave?.noShadow?.length) add(nave.noShadow, stoneMat, 'vault');
   breakables.push(...breakableFloor({ slabs: floor, slabGeos, slabMesh, mat: slabMat, rng: fr, group, earth: EARTH }).defs);
   addSlabRims(group, slabMat);
 
   const foundry = createHazards(ladles, tanks);
-  const LT = CATH ? CATHEDRAL_LIGHT : NAVE ? NAVE_LIGHT : LIGHT_FOUNDRY;
+  const LT = CATH ? cathedralLight() : NAVE ? NAVE_LIGHT : LIGHT_FOUNDRY;
   const ambience = makeAmbience(foundry, { ladles, beacons, press, vents, furnace, posts: NAVE ? [] : ladles.map((L) => L.post), light: LT, nave });
   return {
     group, treeSpots: [], bare, slabs, nest: { x: FOUNDRY.wait.x, z: FOUNDRY.wait.z }, bonfire: { x: BF.x, z: BF.z },
@@ -437,7 +441,7 @@ function buildFoundry(U, colliders, PROTO = '') {
     /** A tank-sized blast at (x, z) now (a thrown tank landing). */
     boom: (x, z, by = 'boss') => foundry.boom(x, z, by),
     scarInk: [0.3, 0.16, 0.08],
-    grass: { ash: 0.85, height: 0.3, density: (x, z) => (Math.abs(x) < HALF + 1.5 && Math.abs(z) < HALF + 1.5 ? 0 : Math.hypot(x, z) > 27 ? 0.05 : 0.025) },
+    grass: nave?.grass ?? { ash: 0.85, height: 0.3, density: (x, z) => (Math.abs(x) < HALF + 1.5 && Math.abs(z) < HALF + 1.5 ? 0 : Math.hypot(x, z) > 27 ? 0.05 : 0.025) },
     floorCarry: mul(PLATE, 1.4),
     // (how the floor keeps his blows: world/scars.js reads it; the cathedral's `?fsMarks=`, undefined: as everywhere)
     markStyle: nave?.markStyle,

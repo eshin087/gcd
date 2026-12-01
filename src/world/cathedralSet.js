@@ -5,7 +5,8 @@ import {
   buildUrnWreck, buildOrgan, buildStatue, buildCandleStand, STAND_FLAMES, buildChancelSteps, buildRoodLoft, buildReredos,
 } from './naveProps.js';
 import { buildRubble } from './forest.js';
-import { buildGlassWindow, buildAisleVault } from './cathedralProps.js';
+import { buildGlassWindow, buildAisleVault, buildVault } from './cathedralProps.js';
+import { buildHouseFront, buildHouseBody, buildShopWindow, buildFarRow, buildGasLamp, buildFountain, buildStall, buildCampanile, buildTree, buildPaving, buildSkyDome } from './townProps.js';
 import { glassFigure } from './glassArt.js';
 import { createGlassLight } from './glassLight.js';
 
@@ -25,13 +26,18 @@ import { createGlassLight } from './glassLight.js';
 /** The cathedral's layout (the floor is the foundry's: |x|, |z| <= 15; he kneels at (0, -11) before the chancel). */
 export const CATHEDRAL = Object.freeze({
   pews: Object.freeze({ rows: Object.freeze([-8.4, -6.2, -4.0, -1.8, 3.0, 5.2, 7.4, 9.6, 11.8]), x: Object.freeze([4.55, 7.55]), len: 2.9 }),
-  piers: Object.freeze({ x: 11, z: Object.freeze([-9, -3, 3, 9]), h: 13, span: 6 }),
+  // (giant: a clustered pier's section `scale` x the nave's)
+  piers: Object.freeze({ x: 11, z: Object.freeze([-9, -3, 3, 9]), h: 16, span: 6, scale: 1.75 }),
+  vault: Object.freeze({ y: 21, z0: -16.8, z1: 16.8, bay: 5.6 }),
   chandeliers: Object.freeze([[-6, -5.6], [6, -5.6], [-6, 6.4], [6, 6.4]].map(([x, z]) => Object.freeze({ x, z, h: 3.3, top: 14 }))),
   urns: Object.freeze([[9.3, -11.8], [-9.3, -11.8], [9.3, 14.0], [-9.3, 14.0], [18.4, -13.8]].map(([x, z]) => Object.freeze({ x, z }))),
   stands: Object.freeze([[13.6, -12.6], [-13.6, -12.6], [13.6, 0.1], [-13.6, 0.1]]),
   statues: Object.freeze([[14.3, -11.4], [14.3, -5.4], [14.3, 5.6], [14.3, 11.4]]),
-  // the walls: six bays west (the sun's side: their glass lights the floor), five east (the organ's recess at z -8.4)
-  wall: Object.freeze({ x: 16.6, len: 5.6, h: 19, west: Object.freeze([-14, -8.4, -2.8, 2.8, 8.4, 14]), east: Object.freeze([-14, -2.8, 2.8, 8.4, 14]) }),
+  // the walls: six bays west (the sun's side: their glass lights the floor; broken, they open on the street); the east
+  // side an open arcade of great arches onto the park (`arcade`: its piers' z); the south open on the square
+  wall: Object.freeze({ x: 16.6, len: 5.6, h: 19, west: Object.freeze([-14, -8.4, -2.8, 2.8, 8.4, 14]) }),
+  arcade: Object.freeze({ x: 16.9, z: Object.freeze([-16.8, -11.2, -5.6, 0, 5.6, 11.2, 16.8]), h: 12, span: 5.6 }),
+  organ: Object.freeze({ x: 12.8, z: -23.6, yaw: -Math.PI * 0.8 }),
   apse: Object.freeze([[13.8, -21.6, -Math.PI / 2], [-13.8, -21.6, Math.PI / 2], [13.8, -27.2, -Math.PI / 2], [-13.8, -27.2, Math.PI / 2]]),
 });
 
@@ -56,6 +62,7 @@ export const cathedralMarks = () => {
 export function dressCathedral(ctx) {
   const { piece, breakables, colliders, ladles, tanks, beacons, press, vents, stoneGeos, sceneryGeos, pr, br, T, FOUNDRY } = ctx;
   const N = CATHEDRAL;
+  const noShadow = []; // (static scenery that casts no shadow: the vault, the arcade's arches)
 
   // ---- the pews (Relic's throwables)
   for (const z of N.pews.rows) {
@@ -75,10 +82,18 @@ export function dressCathedral(ctx) {
       for (const z of P.z) {
         const x = side * P.x;
         const head = { kind: 'gantry', mat: 'stone', look: 'prop', x, z, r: P.span / 2, y0: P.h, h: 3.8, geos: buildVaultHead(pr, x, z, P.h, P.span, -side), colliders: [], hp: 2.2, weight: 1.8, topples: true, cover: false, lift: 0, fallOff: 0.6, fallT: 1.3, wreck: true };
-        piece('column', x, z, 0.62, buildPillar(pr, x, z, P.h), { cr: 0.55, ctag: 'trunk', mat: 'stone', hp: 3.2, weight: 2, topples: true, cover: true, holds: head, fallT: 1.4, broken: { geos: buildPillar(br, x, z, P.h, { stub: range(br, 1.0, 1.8) }), r: 0.5 } });
+        const big = (geos) => {
+          for (const g of geos) {
+            g.translate(-x, 0, -z);
+            g.scale(P.scale, 1, P.scale);
+            g.translate(x, 0, z);
+          }
+          return geos;
+        };
+        piece('column', x, z, 0.62 * P.scale, big(buildPillar(pr, x, z, P.h)), { cr: 0.55 * P.scale, ctag: 'trunk', mat: 'stone', hp: 4.2, weight: 2.4, topples: true, cover: true, holds: head, fallT: 1.6, broken: { geos: big(buildPillar(br, x, z, P.h, { stub: range(br, 1.0, 1.8) })), r: 0.5 * P.scale } });
         breakables.push(head);
         beacons.push({ x, z, y: P.h + 1.05, def: head });
-        sceneryGeos.push(...buildAisleVault(x, z, P.h + 2.2, N.wall.x - P.x - 0.4, side, P.span));
+        noShadow.push(...buildAisleVault(x, z, P.h + 2.2, N.wall.x - P.x - 0.4, side, P.span));
       }
     }
   }
@@ -98,10 +113,10 @@ export function dressCathedral(ctx) {
     tanks.push(piece('tank', x, z, 0.68, buildOilUrn(pr, x, z, yaw), { cr: 0.58, mat: 'metal', hp: T.tankHp, weight: 1, topples: false, cover: true, lift: 1, broken: { geos: buildUrnWreck(br, x, z, yaw), r: 0 }, wreck: false }));
   }
 
-  // ---- the organ in its recess in the east wall (Dies Irae's press)
+  // ---- the organ in the apse's east corner (Dies Irae's press)
   {
-    const { x, z } = FOUNDRY.press;
-    const o = buildOrgan(pr, x, z, { yaw: -Math.PI / 2 });
+    const { x, z, yaw } = N.organ;
+    const o = buildOrgan(pr, x, z, { yaw });
     const head = { kind: 'pressHead', mat: 'metal', look: 'prop', x, z, r: 2.1, y0: 2.9, h: 8.2, geos: o.head, colliders: [], hp: 4.5, weight: 3, topples: true, cover: true, lift: 0, fallOff: 1, fallT: 1.5, blocks: 3, wreck: true };
     const base = piece('press', x, z, 2.3, o.base, { cr: 2.1, mat: 'wood', hp: 6, weight: 3, topples: false, cover: true, holds: head, broken: { geos: o.ruin, r: 1.8 } });
     breakables.push(head);
@@ -109,7 +124,7 @@ export function dressCathedral(ctx) {
   }
 
   // ---- saints on their plinths along the east aisle (Relic's), iron candle stands
-  for (const [x, z] of N.statues) piece('statue', x, z, 0.45, buildStatue(pr, x, z, -Math.PI / 2), { cr: 0.4, mat: 'stone', hp: 1.4, weight: 1.1, topples: true, cover: true, fallT: 0.8, lift: 1, wreck: true });
+  for (const [x, z] of N.statues) piece('statue', x, z, 0.45, buildStatue(pr, x, z, -Math.PI / 2, { tone: DAY_STONE }), { cr: 0.4, mat: 'stone', hp: 1.4, weight: 1.1, topples: true, cover: true, fallT: 0.8, lift: 1, wreck: true });
   const standFlames = [];
   for (const [x, z] of N.stands) {
     const def = piece('candles', x, z, 0.4, buildCandleStand(pr, x, z), { cr: 0.25, ctag: 'trunk', mat: 'metal', hp: 0.6, weight: 0.5, topples: true, cover: false, fallT: 0.6, lift: 1, stub: false, wreck: false });
@@ -132,7 +147,14 @@ export function dressCathedral(ctx) {
     if (west) lightWins.push({ z, y0: w.window.y0, w: w.window.w, hs: w.window.hs, fig, def: win });
   };
   N.wall.west.forEach((z, i) => bay(-N.wall.x, z, Math.PI / 2, i, true));
-  N.wall.east.forEach((z, i) => bay(N.wall.x, z, -Math.PI / 2, 6 + i, false));
+  // the east arcade: great open arches onto the park (static: they rise out of reach; their piers chip, hp Infinity)
+  {
+    const A = N.arcade;
+    for (const z of A.z) {
+      breakables.push({ kind: 'spire', mat: 'stone', look: 'prop', x: A.x, z, r: 1.1, h: A.h + 3.4, geos: buildPillar(pr, A.x, z, A.h), colliders: [colliders.add(A.x, z, 1.0, 'stone')], hp: Infinity, topples: false, cover: true, lift: 0, wreck: false, broken: null });
+    }
+    for (let k = 0; k < A.z.length - 1; k++) noShadow.push(...buildVaultHead(pr, A.x, (A.z[k] + A.z[k + 1]) / 2 - A.span / 2, A.h, A.span, -1));
+  }
   N.apse.forEach(([x, z, yaw], i) => bay(x, z, yaw, 11 + i, false, 13));
 
   // ---- the chancel: its steps and candles (left whole), the rood loft, the altar and the reredos (it chips)
@@ -154,6 +176,17 @@ export function dressCathedral(ctx) {
   vents.push({ x: 0, y: 2.8, z: furnace.z + 2.3, k: 0.7, def: null, smoke: true });
   for (const s of [-1, 1]) vents.push({ x: s * 3.4, y: 3.6, z: P.z0 - 3.4, k: 0.5, def: null, smoke: true });
 
+  // ---- the vault over it all (static, no shadow: the fight's cutaway takes it out of the fight's frame)
+  {
+    const V = N.vault, px = N.piers.x, wx = N.wall.x;
+    noShadow.push(...buildVault([[-wx, -px, false], [-px, px, true], [px, wx, false]], V.z0, V.z1, V.bay, V.y));
+  }
+
+  // ---- the town round it by day: a street of big houses west, a park east, the square before its doors south, more
+  // houses behind the apse (static scenery: no blow reaches it; colliders where the hero can walk)
+  town(ctx);
+  noShadow.push(...buildSkyDome());
+
   // ---- the windows' light: the west wall's glass in the sun
   const W = N.wall;
   const glassLight = createGlassLight({ x: -W.x, z0: -W.len * 3 - 0.2, z1: W.len * 3 + 0.2, h: W.h, windows: lightWins });
@@ -163,7 +196,10 @@ export function dressCathedral(ctx) {
     windows,
     flames: { chancel: steps.flames, altar: rer.flames, stands: standFlames },
     lights: [],
+    noShadow,
     markStyle: cathedralMarks(),
+    // (by day: green lawns in the park and round the walls, none on the paving inside, the street or the square)
+    grass: { ash: 0, height: 0.42, density: lawn },
     glassLight,
     setup(g) {
       glassLight.apply(g?.U);
@@ -173,8 +209,9 @@ export function dressCathedral(ctx) {
     update(dt, g, F, w, standing) {
       let k = 0;
       tint[0] = tint[1] = tint[2] = 0;
+      const LT = cathedralLight();
       for (let i = 0; i < 4; i++) {
-        const G = CATHEDRAL_LIGHT[i].glass;
+        const G = LT[i].glass;
         tint[0] += G[0] * w[i];
         tint[1] += G[1] * w[i];
         tint[2] += G[2] * w[i];
@@ -202,13 +239,104 @@ export function dressCathedral(ctx) {
   };
 }
 
-/** The cathedral's light by his phase [P1 the low sun through the glass, P2 it sinks (the pools stretch east), P3 a
- *  red sky, P4 the town burning outside]; `dir` is the sun (the windows' light comes along it, glassLight.js);
- *  `glass` [r, g, b, strength] the windows' light; the foundry's fields ('furnace': the altar's glow, 'pour': the
- *  chancel's candles). The sun's own light inside is weak: the walls and the vault keep it out but for the glass. */
+// ---------------------------------------------------------------- the town by day (static scenery)
+const STREET_X = [-27, -19], SQUARE_Z = [17.5, 42];
+/** The grass round the cathedral (the set's `grass.density`): none inside, on the street or the square; a lawn in the
+ *  park east and round the walls. */
+function lawn(x, z) {
+  if (Math.abs(x) < 17.5 && z > -36 && z < 17.5) return 0; // (inside)
+  if (x > STREET_X[0] && x < STREET_X[1]) return 0; // (the street)
+  if (z > SQUARE_Z[0] && z < SQUARE_Z[1] && Math.abs(x) < 19) return 0; // (the square)
+  if (x > 19 && x < 47 && Math.abs(z - 2) < 1.4) return 0.05; // (the park's path)
+  return x > 18 ? 0.95 : 0.5;
+}
+
+function town({ sceneryGeos, colliders, sr }) {
+  // the street west: paving, a row of tall houses facing the cathedral across it, gas lamps
+  sceneryGeos.push(...buildPaving(STREET_X[0], -48, STREET_X[1], 44));
+  for (let z = -42, k = 0; z < 40; z += 5.8, k++) {
+    const x = -29.8, yaw = Math.PI / 2, h = range(sr, 9, 12.5), w = 5.6;
+    const f = buildHouseFront(sr, x, z, yaw, { w, h, style: ['timber', 'plaster', 'stone'][k % 3], tint: k });
+    sceneryGeos.push(...f.geos, ...buildHouseBody(sr, x, z, yaw, { w, d: 7, h, roof: k % 3 === 1 ? 'tile' : 'slate' }).geos);
+    if (f.window) sceneryGeos.push(...buildShopWindow(sr, x, z, yaw, f.window, k).geos);
+    colliders.add(x - 1.5, z - 1.4, 2.2, 'stone');
+    colliders.add(x - 1.5, z + 1.4, 2.2, 'stone');
+  }
+  for (let z = -36; z < 40; z += 11.6) sceneryGeos.push(...buildGasLamp(sr, -19.6, z));
+  // the square before the doors (the bonfire is in it): paving, a market, a fountain, the houses round it
+  sceneryGeos.push(...buildPaving(-19, SQUARE_Z[0], 19, SQUARE_Z[1]));
+  for (const [x, z, yaw, k] of [[-13, 24, 0.3, 0], [-9.5, 27.5, 0.2, 1], [13, 24, -0.3, 2], [9.5, 27.5, -0.2, 3], [-14.5, 36, 0.6, 1], [14.5, 36, -0.6, 0]]) {
+    sceneryGeos.push(...buildStall(sr, x, z, yaw + Math.PI, k));
+    colliders.add(x, z, 1.1, 'trunk');
+  }
+  sceneryGeos.push(...buildFountain(sr, 9, 33));
+  colliders.add(9, 33, 1.8, 'stone');
+  for (let x = -16, k = 0; x <= 16; x += 5.8, k++) {
+    if (Math.abs(x) < 3) continue; // (the street south, the way in)
+    const z = 47.5, yaw = Math.PI, h = range(sr, 9, 12);
+    const f = buildHouseFront(sr, x, z, yaw, { w: 5.6, h, style: ['plaster', 'timber', 'stone'][k % 3], tint: k + 1 });
+    sceneryGeos.push(...f.geos, ...buildHouseBody(sr, x, z, yaw, { w: 5.6, d: 7, h }).geos);
+    if (f.window) sceneryGeos.push(...buildShopWindow(sr, x, z, yaw, f.window, k + 3).geos);
+    colliders.add(x, z + 2, 3, 'stone');
+  }
+  // the park east: lawns (the grass), trees, a path to a fountain, the big houses beyond it
+  for (let k = 0; k < 22; k++) {
+    const x = range(sr, 21, 45), z = range(sr, -32, 34);
+    if (Math.abs(z - 2) < 2.4) continue;
+    const s = range(sr, 0.8, 1.25);
+    sceneryGeos.push(...buildTree(sr, x, z, s));
+    colliders.add(x, z, 0.4 * s, 'trunk');
+  }
+  sceneryGeos.push(...buildFountain(sr, 34, 2));
+  colliders.add(34, 2, 1.8, 'stone');
+  for (const [z, n] of [[-24, 4], [8, 4], [32, 3]]) sceneryGeos.push(...buildFarRow(sr, 52, z, -Math.PI / 2, n, 7));
+  // behind the apse: a row of houses, the bell tower over the roofs
+  for (const [x, n] of [[-24, 3], [24, 3]]) sceneryGeos.push(...buildFarRow(sr, x, -46, 0, n, 6.2));
+  const bell = buildCampanile(sr, -30, -36, Math.PI / 2, { w: 4.6, headY: 16, headH: 11 });
+  sceneryGeos.push(...bell.base, ...bell.head);
+  colliders.add(-30, -36, 3, 'stone');
+}
+
+// ---------------------------------------------------------------- by day (`?fsDay=bright|warm`, the owner: "show me both")
+const DAY_STONE = [0.3, 0.28, 0.24];
+/** The day's look: 'bright' a clear afternoon, 'warm' a golden late afternoon. Read when the set is built. */
+export const cathedralDayOf = () => (lookOf('fsDay', 'bright', 'bright') === 'warm' ? 'warm' : 'bright');
+/** The day's print: the props' gain, the floor's ink (a carved glyph material's own numbers). */
+export function cathedralDay() {
+  return cathedralDayOf() === 'warm'
+    ? { propGain: 1.25, floor: { gain: 2.6, lumScale: 2.6, inkFloor: 0.08 } }
+    : { propGain: 1.45, floor: { gain: 3.0, lumScale: 2.9, inkFloor: 0.1 } };
+}
+/** A floor stone's tone by day: a checker of cream and honey marble in the nave, pale limestone in the aisles, the
+ *  tomb slabs a warm grey, the chancel's end warmer by its candles. */
+export function cathedralFloorTone(i, j, x, z, grate) {
+  const h = (Math.sin(i * 12.9898 + j * 78.233) * 43758.5453) % 1, k = 0.88 + 0.2 * Math.abs(h);
+  const nave = Math.abs(x) < 10.2 && z > -14.5;
+  const tomb = grate && Math.abs(x) > 10.2;
+  const base = tomb ? [0.2, 0.19, 0.17] : nave ? ((i + j) % 2 ? [0.42, 0.39, 0.32] : [0.3, 0.24, 0.16]) : [0.34, 0.32, 0.28];
+  return (px, py, pz) => {
+    const n = 0.8 + 0.22 * Math.sin(px * 3.1 + pz * 1.7 + Math.sin(px * 0.9 - pz * 1.3) * 2);
+    return [base[0] * k * n, base[1] * k * n, base[2] * k * n];
+  };
+}
+/** The light table for the day's look (lastFoundry.js reads it as the stage's light by phase). */
+export const cathedralLight = () => (cathedralDayOf() === 'warm' ? CATHEDRAL_WARM : CATHEDRAL_LIGHT);
+
+/** The cathedral's light by his phase [P1 a clear afternoon, P2 the sun lower and warmer (the pools stretch east), P3 a
+ *  red sky over the town, P4 the town burning]; `dir` is the sun (the windows' light comes along it, glassLight.js:
+ *  inside, the walls and the vault keep the sun out but for the glass; the town outside stands in it); `glass` [r, g,
+ *  b, strength] the windows' light; `ambient` the sky's fill (by day: nothing is black); the fog a pale haze; the
+ *  foundry's fields ('furnace': the altar's glow, 'pour': the chancel's candles). */
 export const CATHEDRAL_LIGHT = Object.freeze([
-  { moon: [0.3, 0.25, 0.19], dir: [-0.55, 0.82, 0.08], ambient: [0.07, 0.062, 0.058], fogColor: [0.03, 0.024, 0.02], fogNear: 34, fogFar: 72, furnace: 1.0, pour: 0.8, alarm: 0, lamps: 0, glass: [1, 0.92, 0.8, 4.5] },
-  { moon: [0.3, 0.22, 0.15], dir: [-0.68, 0.7, 0.12], ambient: [0.06, 0.05, 0.048], fogColor: [0.03, 0.02, 0.016], fogNear: 32, fogFar: 68, furnace: 0.95, pour: 0.8, alarm: 0, lamps: 0, glass: [1, 0.8, 0.6, 4.2] },
-  { moon: [0.5, 0.14, 0.12], dir: [-0.75, 0.62, 0.12], ambient: [0.08, 0.03, 0.035], fogColor: [0.034, 0.008, 0.01], fogNear: 28, fogFar: 60, furnace: 1.1, pour: 1.0, alarm: 0.8, lamps: 0, glass: [1, 0.42, 0.34, 3.6] },
-  { moon: [0.7, 0.36, 0.16], dir: [-0.8, 0.55, 0.1], ambient: [0.12, 0.065, 0.04], fogColor: [0.05, 0.02, 0.008], fogNear: 26, fogFar: 56, furnace: 2.0, pour: 1.3, alarm: 0.4, lamps: 0, glass: [1, 0.62, 0.3, 3.2] },
+  { moon: [1.35, 1.25, 1.08], dir: [-0.5, 0.85, 0.12], ambient: [0.3, 0.31, 0.34], fogColor: [0.5, 0.56, 0.64], fogNear: 44, fogFar: 130, furnace: 0.8, pour: 0.6, alarm: 0, lamps: 0, glass: [1, 0.95, 0.88, 3.6] },
+  { moon: [1.3, 1.1, 0.85], dir: [-0.62, 0.76, 0.14], ambient: [0.27, 0.26, 0.27], fogColor: [0.52, 0.5, 0.5], fogNear: 42, fogFar: 120, furnace: 0.85, pour: 0.7, alarm: 0, lamps: 0, glass: [1, 0.88, 0.7, 3.6] },
+  { moon: [1.25, 0.55, 0.4], dir: [-0.7, 0.68, 0.14], ambient: [0.24, 0.13, 0.12], fogColor: [0.46, 0.24, 0.2], fogNear: 36, fogFar: 100, furnace: 1.1, pour: 1.0, alarm: 0.6, lamps: 0, glass: [1, 0.55, 0.42, 3.3] },
+  { moon: [1.35, 0.68, 0.32], dir: [-0.76, 0.62, 0.12], ambient: [0.26, 0.15, 0.09], fogColor: [0.42, 0.22, 0.12], fogNear: 32, fogFar: 92, furnace: 2.0, pour: 1.3, alarm: 0.4, lamps: 0, glass: [1, 0.66, 0.36, 3.0] },
+]);
+/** The warm look's light by phase (a golden late afternoon: lower sun, longer shadows, the glass glowing more). */
+export const CATHEDRAL_WARM = Object.freeze([
+  { moon: [1.4, 0.95, 0.55], dir: [-0.72, 0.6, 0.18], ambient: [0.22, 0.17, 0.14], fogColor: [0.48, 0.34, 0.24], fogNear: 40, fogFar: 120, furnace: 1.0, pour: 0.9, alarm: 0, lamps: 0, glass: [1, 0.82, 0.58, 4.4] },
+  { moon: [1.35, 0.8, 0.45], dir: [-0.8, 0.52, 0.2], ambient: [0.2, 0.14, 0.12], fogColor: [0.46, 0.3, 0.22], fogNear: 38, fogFar: 110, furnace: 1.0, pour: 0.9, alarm: 0, lamps: 0, glass: [1, 0.74, 0.5, 4.2] },
+  { moon: [1.25, 0.45, 0.32], dir: [-0.84, 0.46, 0.2], ambient: [0.2, 0.1, 0.09], fogColor: [0.42, 0.18, 0.14], fogNear: 34, fogFar: 96, furnace: 1.1, pour: 1.0, alarm: 0.6, lamps: 0, glass: [1, 0.5, 0.38, 3.8] },
+  { moon: [1.35, 0.6, 0.28], dir: [-0.86, 0.44, 0.18], ambient: [0.24, 0.13, 0.08], fogColor: [0.4, 0.2, 0.1], fogNear: 30, fogFar: 90, furnace: 2.0, pour: 1.3, alarm: 0.4, lamps: 0, glass: [1, 0.62, 0.34, 3.4] },
 ]);

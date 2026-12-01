@@ -80,3 +80,46 @@ export function buildAisleVault(x, z, y0, span, out, bay) {
   parts.push([bx(1.4, 0.5, 1.4, 0, y0 - 0.5, 0), C.stone, 1.1]);
   return place(ink(parts, y0 + rise, 0.8), x, z);
 }
+
+/**
+ * The vault over the nave and its aisles (static: it rises out of every blow's reach, and the fight's cutaway takes
+ * it out of the fight's frame): bays `bay` m long from z0 to z1, each span (x0..x1 pairs) a quadripartite vault: four
+ * webs from its corners at `ys` to its boss `rise` higher, the diagonal ribs, the transverse arch, a gilt boss. The
+ * nave's webs deep blue with gold stars, the aisles' pale. Returns geos.
+ */
+export function buildVault(spans, z0, z1, bay, ys) {
+  const parts = [];
+  const star = (px, py, pz, nx, ny, nz) => {
+    const sx = Math.floor(px / 0.9 + Math.floor(pz / 0.9) * 0.5), sz = Math.floor(pz / 0.9);
+    const gold = ((sx * 7 + sz * 13) % 5 === 0);
+    return gold ? [0.5, 0.36, 0.1] : mul([0.05, 0.08, 0.24], 0.9 + 0.2 * Math.sin(px * 1.3 + pz * 0.7));
+  };
+  const pale = (px, py, pz) => mul([0.24, 0.22, 0.19], 0.85 + 0.2 * Math.sin(px * 0.9 + pz * 1.7));
+  for (const [x0, x1, blue] of spans) {
+    const rise = (x1 - x0) * 0.32;
+    for (let z = z0; z < z1 - 0.1; z += bay) {
+      const za = z, zb = Math.min(z1, z + bay), cx = (x0 + x1) / 2, cz = (za + zb) / 2;
+      const C4 = [[x0, za], [x1, za], [x1, zb], [x0, zb]];
+      const top = [cx, ys + rise, cz];
+      for (let k = 0; k < 4; k++) {
+        const [ax, az] = C4[k], [bx0, bz0] = C4[(k + 1) % 4];
+        const g = new THREE.BufferGeometry();
+        // (a web sags a little between its ribs: a mid point on its edge, raised)
+        const mx = (ax + bx0) / 2, mz = (az + bz0) / 2;
+        const tri = [ax, ys, az, mx, ys + rise * 0.55, mz, ...top, mx, ys + rise * 0.55, mz, bx0, ys, bz0, ...top];
+        g.setAttribute('position', new THREE.Float32BufferAttribute(tri, 3));
+        parts.push([g, blue ? star : pale]);
+        parts.push([rod([ax, ys, az], top, 0.16, 4), [0.3, 0.28, 0.24], 1.1]);
+      }
+      parts.push([rod([x0, ys, za], [cx, ys + rise * 0.8, za], 0.2, 4), [0.3, 0.28, 0.24], 1.1], [rod([cx, ys + rise * 0.8, za], [x1, ys, za], 0.2, 4), [0.3, 0.28, 0.24], 1.1]);
+      parts.push([disc0(0.45, top[0], top[1] - 0.1, top[2]), C.gilt, 1.4]);
+    }
+  }
+  return ink(parts, ys + 6, 1);
+}
+/** A flat disc facing down at (x, y, z) (a vault's boss). */
+function disc0(r, x, y, z) {
+  const g = prep(new THREE.CylinderGeometry(r, r * 0.6, 0.3, 8, 1));
+  g.translate(x, y, z);
+  return g;
+}

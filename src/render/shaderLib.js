@@ -415,7 +415,8 @@ bool cutAway(vec3 wp, vec2 fc) {
 }
 vec3 lightAt(vec3 wp, vec3 n, float wrap, float shadow) {
   float ndl = (dot(n, uMoonDir) + wrap) / (1.0 + wrap);
-  return ambientAt(n) + (uMoonColor * max(ndl, 0.0) + glassAt(wp, n)) * shadow + pointLights(wp, n, wrap);
+  // (the windows' light is not under the sun's shadow: the wall and the vault that hold the glass cast it)
+  return ambientAt(n) + uMoonColor * max(ndl, 0.0) * shadow + glassAt(wp, n) + pointLights(wp, n, wrap);
 }
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 
