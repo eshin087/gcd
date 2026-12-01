@@ -198,6 +198,11 @@ async function boot() {
   game.touch = new TouchControls(game); // inert on desktop; may pick the touch quality preset
   game.flow = new GameFlow(game);
   game.lab = new Lab(game);
+  // the Hauler prototype (`?hauler`, dev/haulerShow.js): a robot that folds into a truck, shown at scale
+  if (!STORE_BUILD && /[?&]hauler\b/.test(location.search)) {
+    const { HaulerShow, haulerFromSearch } = await import('./dev/haulerShow.js');
+    game.hauler = new HaulerShow(game, haulerFromSearch(location.search));
+  }
 
   // AUTO quality (render/autoQuality.js, ADR-200): the render scale follows the frame time
   const screenRatio = () => Math.min(devicePixelRatio || 1, CONFIG.render.maxPixelRatio);
@@ -511,6 +516,7 @@ async function boot() {
     safe('flow', () => game.flow.update(dt, stepDt));
     safe('player', () => game.player.update(dt));
     safe('dragon', () => game.dragon.update(dt));
+    if (game.hauler) safe('hauler', () => game.hauler.update(dt));
   };
 
   // The world's step: everything the fighters' steps since the last one left to live, in one go (what
