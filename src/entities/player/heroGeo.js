@@ -117,11 +117,13 @@ export function sheetOffset(w, w0, skew = 0) {
  *  Local +Z = outward; the front face points out (the lining is the back face). */
 export function skirtSheet(len, wTop, wBot, R0, flare = 0.3, jag = 0, seed = 1, fold = [0, 0, 0], t0 = 0, t1 = 1, skew = 0, w0 = wTop, slant = 0, cols = 16, bJag = 0, sr = null, tShift = null, opt = null) {
   // (`cols`: the columns across; a wide sheet in many folds needs more, or its folds print as planks)
-  // (`opt` { rowsK, fray: [m, seed] }: rowsK x the rows down it; `fray` the two side edges bitten in, row by row, by up
-  // to `m` x t^1.4 (small frays high up, larger toward the hem), each row its own bite, some none)
+  // (`opt` { rowsK, fray: [m, seed], vee }: rowsK x the rows down it; `fray` the two side edges bitten in, row by row, by up
+  // to `m` x t^1.4 (small frays high up, larger toward the hem), each row its own bite, some none; `vee` { f, u0, from }
+  // the sheet longer by f(u0 - u) m at its bottom (shorter where it is negative), ramping in from t = from: a hem that
+  // runs to a V or a curve column by column, the cloth stretched, not cut)
   const r = rng(seed);
   const rows = Math.max(3, Math.round(8 * (t1 - t0) * (opt?.rowsK ?? 1)));
-  const fr = opt?.fray, fray = (t, side) => {
+  const fr = opt?.fray, VE = opt?.vee, fray = (t, side) => {
     const v = Math.sin((fr[1] + side * 17.3) * 12.9898 + Math.round(t * 997) * 78.233) * 43758.5453, q = v - Math.floor(v);
     return q < 0.3 ? 0 : fr[0] * Math.pow(Math.max(0, t), 1.4) * (q - 0.3) / 0.7;
   };
@@ -141,6 +143,7 @@ export function skirtSheet(len, wTop, wBot, R0, flare = 0.3, jag = 0, seed = 1, 
     const t = tShift ? lerp(t0 + (tShift[0] ? tShift[0](s) : 0), t1 + (tShift[1] ? tShift[1](s) : 0), tt) : lerp(t0, t1, tt);
     const w = lerp(wTop, wBot, t);
     let u = (s - 0.5) * w + sheetOffset(w, w0, skew);
+    const vy = VE && t > VE.from ? VE.f(VE.u0 - u) * (t - VE.from) / (1 - VE.from) : 0;
     if (fr && (s <= 1e-6 || s >= 1 - 1e-6)) u += (s < 0.5 ? 1 : -1) * fray(t, s < 0.5 ? 0 : 1);
     const R = R0 + flare * t * len;
     const a = u / R;
@@ -154,7 +157,7 @@ export function skirtSheet(len, wTop, wBot, R0, flare = 0.3, jag = 0, seed = 1, 
   };
   // slant: the sheet runs this much longer at its outer edge (the side its skew flares to), so the
     // hem slopes down from the vent / front edge to the outer point
-    const y = -t * (len + 0.02 + slant * (skew < 0 ? 1 - s : s)) + (tt === 1 && t1 === 1 ? jitter[Math.round(s * cols)] : 0) + (tt === 0 && t0 > 0 ? bj(Math.round(s * cols), t, true) : tt === 1 && t1 < 1 ? bj(Math.round(s * cols), t, false) : 0);
+    const y = -vy - t * (len + 0.02 + slant * (skew < 0 ? 1 - s : s)) + (tt === 1 && t1 === 1 ? jitter[Math.round(s * cols)] : 0) + (tt === 0 && t0 > 0 ? bj(Math.round(s * cols), t, true) : tt === 1 && t1 < 1 ? bj(Math.round(s * cols), t, false) : 0);
     // (`fold[4]` irr > 0: irregular folds, as cloth hangs: narrow and wide folds of different depths whose lines wander
     // and fan as they fall, and one broad billow that deepens down the sheet; 0 the even folds as before)
     const irr = fold[4] ?? 0, fw = Math.PI * 2 * fold[2];
