@@ -9,6 +9,7 @@ import { ModelViewer, VIEW_ANGLES, VIEW_LOOKS } from './modelView.js';
 import { Training } from './training.js';
 import { WYRM_FACES, wyrmFace } from '../entities/dragon/heads.js';
 import { WYRM_TOPS, wyrmTop } from '../entities/dragon/faces.js';
+import { PHOENIX_LOOKS, phoenixLook, setPhoenixLook } from '../entities/dragon/phoenix.js';
 import { WYRM_LOOKS, wyrmLookId } from '../entities/dragon/looks.js';
 import { TrainingPanel } from './trainingPanel.js';
 import { setCutStyle, cutStyle } from '../combat/cutFx.js';
@@ -2099,6 +2100,23 @@ export class Lab {
       });
       b.title = `the drake wears top ${t} (?wyrmTop=${t})`;
       if (t === wyrmTop()) b.classList?.add('on');
+    }
+    // the fire phoenixes its drakelings' move calls up (entities/dragon/phoenix.js, ?phoenix=; ADR-phoenix):
+    // live, for the next summon (the look of live ones changes at once); off = the drakelings
+    const phr = el('div', 'lab-row', null, body);
+    el('span', 'lab-lbl', 'phoenix', phr).title = 'the brood the drakelings move calls up (?phoenix=): a the orange-gold firebird (default), b the crimson (smoke body, white-hot heart, torn wings), c the comet (swept blade wings, long twin tail), off the drakelings before. Then trigger drakelings (phase 2)';
+    const phg = el('div', 'lab-grid', null, phr);
+    phg.style.flex = '1';
+    const phB = [];
+    for (const k of PHOENIX_LOOKS) {
+      const b = button(phg, k, () => {
+        setPhoenixLook(k);
+        for (const x of phB) x.classList?.toggle?.('on', x === b);
+        this._status(`phoenix ${k}: ${k === 'off' ? 'drakelings' : 'phoenixes'} from the next summon`, 'ok');
+      });
+      b.title = `?phoenix=${k}`;
+      if (k === phoenixLook()) b.classList?.add('on');
+      phB.push(b);
     }
     // the builds of the wyrm (entities/dragon/looks.js, ?wyrmLook=): a build-time choice too
     const wlr = el('div', 'lab-row', null, body);
