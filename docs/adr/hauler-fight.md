@@ -39,3 +39,7 @@
   at `foldRate`, while the cue's lead stays real time (a scaled clock converts it: `FLASH x rate`); the robot gained
   an arsenal (an arm cannon, a missile rain) and the jet a strafing pass. Chaining (`chain` by phase) is what makes
   the later phases feel relentless, not shorter windups below the floors.
+- **[owner, 2026-12-01: the Hauler's pace]** after the third pass the owner was asked whether to go under COMBAT.md's
+  timing floors for this boss and answered "Keep the limits": the first melee windup stays >= 0.7 s in phase 1, a
+  string's hits >= 0.45 s apart, every cue 0.35 s before its impact. Its pace comes from fast folds, chaining, the
+  thruster dash and the later phases' rates, never from cutting a floor.
