@@ -2,6 +2,7 @@ import { Matrix4, Vector3 } from 'three';
 import { lookOf } from '../duelist/lookSwitch.js';
 import { setFill } from '../ashDisciple/bodyArt.js';
 import { DIM } from '../../player/model.js';
+import { spellTone } from './spellTone.js';
 
 // Bai Wuji's look (the body agent's file; the body contract: gear.js header). He is the hero's skeleton
 // in the hero's INK-LINE art, printed the hero's way (bossPrint, ADR-194): lit letter cloth in his own
@@ -28,7 +29,7 @@ import { DIM } from '../../player/model.js';
 // a rig built later writes the hero's into them), the eyes' glow and, through the hand sign, the left
 // hand's sword fingers. No allocation after the first call.
 
-export const WJ_LOOKS = Object.freeze({ wjLetters: 'a', wjLook: 'c', wjHair: 'b' });
+export const WJ_LOOKS = Object.freeze({ wjLetters: 'a', wjLook: 'c', wjHair: 'b', wjHead: '0' });
 export const wjLook = (name) => lookOf(name, WJ_LOOKS[name] ?? 'a');
 
 /** His letters follow his size on screen by the hero's rule (`?wjLetters=a`; live). */
@@ -43,6 +44,14 @@ export function wjLookNow() {
 /** The hair's shape his rig is built with: 'a' | 'b'. */
 export function wjHairNow() {
   return wjLook('wjHair') === 'b' ? 'b' : 'a';
+}
+
+/** The head his rig is built with (`?wjHead=a|b`, gear.js buildVisorHead: the swept-back hair and the
+ *  visor; a pushed up onto the brow from phase 2, b hung at the neck): 'a' | 'b', or null (today's hair
+ *  and band, '0'; a reload). */
+export function wjHeadNow() {
+  const o = wjLook('wjHead');
+  return o === 'a' || o === 'b' ? o : null;
 }
 
 /** The dressing record on his rig (gear.js registers the switched pieces in it). */
@@ -122,10 +131,12 @@ export function tintUntouched(M) {
   }
   const fu = M.flask?.uniforms;
   if (fu) {
+    // (?wjSpells: the eyes in the spells' family, spellTone.js; read when his rig is built)
+    const E = spellTone()?.eyes ?? EYES;
     if (fu.uGlowMask) fu.uGlowMask.value = 1;
-    fu.uInk?.value.setRGB(...EYES.ink);
-    fu.uEmissive?.value.setRGB(...EYES.em);
-    fu.uArtFill?.value.setRGB(...EYES.fill);
+    fu.uInk?.value.setRGB(...E.ink);
+    fu.uEmissive?.value.setRGB(...E.em);
+    fu.uArtFill?.value.setRGB(...E.fill);
   }
 }
 

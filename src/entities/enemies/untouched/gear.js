@@ -7,7 +7,7 @@ import {
   partGeometry,
 } from '../../player/heroGeo.js';
 import { HAIR_CLUSTERS } from '../../player/model.js';
-import { wjLookNow, wjHairNow, dressOf, at } from './look.js';
+import { wjLookNow, wjHairNow, wjHeadNow, dressOf, at } from './look.js';
 
 // Bai Wuji's gear: the hero's skeleton (buildHero(U, loadout), the same animator) in the hero's
 // INK-LINE art, printed the hero's way (bossPrint, ADR-194: lit letter cloth, the pale hem below the
@@ -181,9 +181,146 @@ function neckBand(top = 1.62) {
   });
 }
 
+// ================================================================= the visor head (?wjHead=a|b)
+// The owner's own sheet (docs/art/bai-wuji-reference-v02): white hair swept back in layers with a small
+// low tie at the nape (no standing crown), and in place of the cloth band ONE broad smoked-black
+// wraparound visor from temple to temple on a woven band, fastened behind with two short ribbon tails.
+// Phase 2 (the unveiling): a the visor pushed up onto his brow, b the visor pulled down to hang at his
+// neck on its band, a few locks fallen loose over the brow. Phase 3 as 2. The eyes as today (phase 2 on).
+/** The swept-back hair (head space): locks from the hairline laid back over the skull, the sides back
+ *  over the ears, the back gathered down to the nape; `loose`: a few locks fallen forward over the brow. */
+function hairSwept(loose = false) {
+  // layers over the top: rooted at the hairline, laid back along the skull (a hard curl down onto it)
+  const lie = { taper: 0.9, curl: 0.75, bend: mix3([DOWN, 1], [BACK, 0.2]) };
+  const one = [
+    lock(0.28, 0.62, { b: 1, u: 0.55, o: 0.1 }, 0.17, 0.07, lie),
+    lock(0.8, 0.5, { b: 1, u: 0.35, o: 0.12 }, 0.15, 0.066, { ...lie, bend: mix3([DOWN, 1], [LEFT, -0.4]) }),
+    lock(1.35, 0.42, { b: 1, u: 0.1, o: 0.12 }, 0.12, 0.06, { ...lie, curl: 0.5, bend: mix3([DOWN, 1], [LEFT, -0.6]) }),
+  ];
+  const list = [
+    ...both(one),
+    lock(0, 0.72, { b: 1, u: 0.6, o: 0.1 }, 0.18, 0.074, lie),
+    // the tail under the tie
+    lock(Math.PI, -0.05, { u: -1, b: 0.6 }, 0.11, 0.04, { taper: 1.2, curl: 0.1, bend: [0, 0, -1] }),
+  ];
+  if (loose) {
+    const fall = { taper: 1.3, curl: 0.35, bend: [0, -0.3, 1] };
+    list.push(
+      lock(0.22, 0.68, { f: 0.75, u: -0.6, o: 0.3, s: 0.1 }, 0.12, 0.032, fall),
+      lock(-0.4, 0.62, { f: 0.7, u: -0.7, o: 0.3, s: -0.15 }, 0.11, 0.03, fall),
+      lock(1.0, 0.5, { f: 0.3, u: -1, o: 0.35 }, 0.11, 0.03, fall),
+    );
+  }
+  return list;
+}
+/** The swept head's sculpted clusters (the hero's, at their pivots, scaled): no fringe, the crown laid
+ *  low and long toward the back, the sides and the nape close. */
+const SWEPT = { left: [0.95, 0.7, 1.0], right: [0.95, 0.7, 1.0], crown: [0.95, 0.42, 1.06], nape: [0.85, 0.6, 0.9] };
+/** The visor (head space): one broad lens round the front of the head from temple to temple (`span`
+ *  rad either side of his front), its middle at `y`, `h` tall, tapering at the corners (the lower edge
+ *  rising toward the temples), `pad` m off the face. */
+function visorGeometry(y = 0.13, h = 0.062, pad = 0.03, span = 1.75) {
+  return gridGeometry(24, 2, (s, t, o) => {
+    const a = (s - 0.5) * 2 * span, e = Math.abs(a) / span;
+    const hh = h * (1 - 0.42 * e * e);
+    const yy = y + (t - 0.5) * hh + 0.22 * h * e * e - 0.004 * (1 - e);
+    const k = Math.sqrt(Math.max(0.2, 1 - ((yy - SC[1]) / SR[1]) ** 2));
+    const p = pad * (1 - 0.35 * e); // (hugging the temples)
+    o[0] = Math.sin(a) * (SR[0] * k + p);
+    o[1] = yy;
+    o[2] = SC[2] + Math.cos(a) * (SR[2] * k + p);
+    o[3] = a * 0.11;
+    o[4] = yy;
+  });
+}
+/** The visor's woven band (head space): the back of the loop from temple to temple, over the hair. */
+function visorBand(y = 0.14, h = 0.026, pad = 0.042, span = 1.7) {
+  return gridGeometry(20, 1, (s, t, o) => {
+    const a = span + s * (Math.PI * 2 - 2 * span);
+    const back = 0.5 - 0.5 * Math.cos(a);
+    const yy = y + (t - 0.5) * h + 0.018 * back;
+    const k = Math.sqrt(Math.max(0.2, 1 - ((yy - SC[1]) / SR[1]) ** 2));
+    o[0] = Math.sin(a) * (SR[0] * k + pad * back + 0.02 * (1 - back));
+    o[1] = yy;
+    o[2] = SC[2] + Math.cos(a) * (SR[2] * k + pad * back + 0.02 * (1 - back));
+    o[3] = a * 0.11;
+    o[4] = yy;
+  });
+}
+/** The two short flat ribbon tails behind the knot (head space), hanging down and back, splayed. */
+function visorTails(y = 0.162, z = -0.172) {
+  const strips = [-1, 1].map((sd) => gridGeometry(1, 5, (s, t, o) => {
+    const w = 0.024 * (1 - 0.3 * t), len = 0.13;
+    o[0] = sd * (0.012 + 0.03 * t) + (s - 0.5) * w;
+    o[1] = y - len * t + 0.01 * Math.sin(t * 3 + sd);
+    o[2] = z - 0.06 * t - 0.012 * t * t;
+    o[3] = o[0];
+    o[4] = o[1];
+  }));
+  // the knot
+  strips.push(ellipsoidGeometry(0.018, 0.014, 0.012, { widthSegs: 6, heightSegs: 4 }).translate(0, y + 0.004, z + 0.004));
+  return mergeGeometries(strips);
+}
+/** The visor hung at his neck (chest space): the band a loop on the collar, the lens hanging in front. */
+function visorNeckLens(top = 1.625) {
+  return gridGeometry(16, 2, (s, t, o) => {
+    const a = (s - 0.5) * 1.9, e = Math.abs(a) / 0.95;
+    const yy = top - 0.07 + (t - 0.5) * 0.05 * (1 - 0.4 * e * e) + 0.02 * e * e;
+    o[0] = Math.sin(a) * 0.13;
+    o[1] = yCh(yy);
+    o[2] = Math.cos(a) * 0.125 + 0.012;
+    o[3] = a * 0.11;
+    o[4] = o[1];
+  });
+}
+
+function buildVisorHead(ctx, D, put, kind) {
+  const { head, chest, M, mesh } = ctx;
+  mesh(head, partGeometry('hair.cap'), M.hair);
+  // the hair: swept back in every phase; b's few locks fall loose over the brow once the visor is down
+  for (const c of HAIR_CLUSTERS) {
+    const L = SWEPT[c.name];
+    if (!L) continue;
+    for (const [k, m] of [['mass', M.hair], ['tip', M.hairTip]]) {
+      const x = put(head, partGeometry(`hair.${c.name}.${k}`), m, 1, 3, 'wj.hairSwept');
+      x.position.set(...c.pivot);
+      x.scale.set(L[0], L[1], L[2]);
+    }
+  }
+  const swept = lockGeometry(hairSwept(false));
+  put(head, swept.mass, M.hair, 1, kind === 'b' ? 1 : 3, 'wj.hairSwept');
+  put(head, swept.tips, M.hairTip, 1, kind === 'b' ? 1 : 3, 'wj.hairSwept');
+  if (kind === 'b') {
+    const loose = lockGeometry(hairSwept(true));
+    put(head, loose.mass, M.hair, 2, 3, 'wj.hairLoose');
+    put(head, loose.tips, M.hairTip, 2, 3, 'wj.hairLoose');
+  }
+  // the tie at the nape (dark), in every phase
+  put(head, sub(ellipsoidGeometry(0.022, 0.02, 0.016, { widthSegs: 8, heightSegs: 4 }).translate(0, 0.1, -0.13), 0), M.leather, 1, 3, 'wj.tie');
+  // phase 1: the visor over the eyes, the band, the tails
+  put(head, sub(visorGeometry(), 0), M.eye, 1, 1, 'wj.visor');
+  put(head, sub(visorBand(), 1), M.leather, 1, 1, 'wj.visor');
+  put(head, sub(visorTails(), 1), M.leather, 1, 1, 'wj.visor');
+  if (kind === 'a') {
+    // the visor pushed up onto his brow: the same lens higher on the head, over the hair's front
+    put(head, sub(visorGeometry(0.212, 0.056, 0.034, 1.6), 0), M.eye, 2, 3, 'wj.visorUp');
+    put(head, sub(visorBand(0.215, 0.024, 0.05, 1.55), 1), M.leather, 2, 3, 'wj.visorUp');
+    put(head, sub(visorTails(0.232, -0.155), 1), M.leather, 2, 3, 'wj.visorUp');
+  } else {
+    put(chest, sub(neckBand(1.625), 1), M.leather, 2, 3, 'wj.visorNeck');
+    put(chest, sub(visorNeckLens(1.625), 0), M.eye, 2, 3, 'wj.visorNeck');
+  }
+  // the eyes (as today: shown from phase 2)
+  for (const ex of [0.033, -0.033]) {
+    const e = put(head, ellipsoidGeometry(0.02, 0.011, 0.007, { widthSegs: 8, heightSegs: 4 }), M.flask, 2, 3, 'wj.eye');
+    e.position.set(ex, 0.128, 0.104);
+    D.eyes.push(e);
+  }
+}
+
 function buildHead(ctx) {
   const { head, chest, M, mesh } = ctx;
-  const look = wjLookNow(), hair = wjHairNow();
+  const look = wjLookNow(), hair = wjHairNow(), visor = wjHeadNow();
   const D = dressOf(ctx.root, look);
   const keep = [];
   const put = (parent, g, m, from, to, name) => {
@@ -193,6 +330,10 @@ function buildHead(ctx) {
     keep.push(x);
     return x;
   };
+  if (visor) {
+    buildVisorHead(ctx, D, put, visor);
+    return { keep };
+  }
   // the scalp: white in every phase (the hair cap)
   mesh(head, partGeometry('hair.cap'), M.hair);
   // the hair up (phase 1), the hair fallen (phases 2 - 3)
