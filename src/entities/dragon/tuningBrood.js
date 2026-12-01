@@ -83,6 +83,48 @@ export const BROOD = {
     },
   },
 
+  // ------------------------------------------------------------------ fire phoenixes (phoenix.js)
+  // The drakelings' move calls up phoenixes instead (`?phoenix=a|b|c`, a the default; `off` the
+  // drakelings above as before; ADR-phoenix). Same pool, same count, hp and cut as a drakeling. Each
+  // bursts out of the circle, climbs, wheels round the hero, then strikes ONCE like a missile: it rears
+  // back with its wings flared and shrieks (the tell), flashes, and dives straight at where he stood in
+  // exactly flashLead s (committed: it never turns after the flash), bursting where it lands.
+  phoenix: {
+    emerge: 0.7, // s it climbs out of the circle
+    hover: 0.6, // s after it bursts out before it may strike (c.life: + `step` s each)
+    step: 0.3,
+    first: 0.45, // s after the move ends before the first one rears (the drakelings' firstLunge: 1.4)
+    height: 2.7, // m it wheels at (+ a bob): above the meadow's grass (fire lower sinks into it)
+    orbitR: [5.0, 6.6], // m round the hero
+    orbitW: 1.05, // rad/s round him
+    speed: 11, // m/s at most while it wheels
+    accel: 18,
+    radius: 0.6, // m: its body (the blade's cut reaches `cut` further)
+    cut: 0.45,
+    // one rears at a time; the next may rear `salvo` s after the one before flashed (impacts are then
+    // a windup apart: >= 0.62 s, over COMBAT.md's 0.45 s floor)
+    salvo: 0.12,
+    blue: [0, 0.3, 0.35], // share of strikes that are blue (parry it); the rest red (roll out)
+    strike: {
+      // windup: tell -> flash (the dive then takes flashLead): tell to impact 0.97 s red, 1.07 s blue
+      red: { windup: 0.62, r: 2.1, damage: 14, burn: 1.2, knockback: 5.5, aimY: 0.45 },
+      blue: { windup: 0.72, damage: 13, knockback: 4.5, hitR: 0.95, aimY: 1.1, popR: 1.3 },
+      standoff: 5.2, // m from him it rears at
+      pull: 1.2, // m it draws back through the windup
+      rise: 1.0, // m it climbs through the windup
+    },
+    // how it is drawn (phoenix.js drawPhoenix): rates are blobs a second per phoenix (x `dens`), heats
+    // what one blob adds; m. The look switch picks one block.
+    looks: {
+      // a: the firebird: an orange-gold body of fire, broad wings, a plume of three tail streamers
+      a: { dens: 0.7, scale: 1.35, ink: 'script', size: 0.75, body: 0.2, bodyW: 0.36, head: 0.26, eye: 2.4, core: 1.5, wing: 0.14, edge: 0.85, feather: 0.55, tail: 0.16, tailLine: 0.8, tailN: 3, tailFan: 0.55, trail: 0.16, span: 2.1, chord: 0.95, sweep: 0.5, smoke: 0, ragged: 0.15, crest: 0.26, beak: 1.05, brow: 0.9 },
+      // b: the crimson: a dark body of smoke with low red fire, a white-hot heart and eyes, torn wings
+      b: { dens: 0.7, scale: 1.35, ink: 'fire', size: 0.75, body: 0.1, bodyW: 0.38, head: 0.13, eye: 2.8, core: 2.4, wing: 0.075, edge: 0.55, feather: 0.75, tail: 0.09, tailLine: 0.5, tailN: 3, tailFan: 0.7, trail: 0.09, span: 2.3, chord: 1.0, sweep: 0.6, smoke: 1.3, ragged: 0.85, crest: 0.16, beak: 0.8, brow: 0.75 },
+      // c: the comet: slim swept blade wings with white-hot leading edges, a long twin tail, a hot body
+      c: { dens: 0.7, scale: 1.3, ink: 'script', size: 0.7, body: 0.3, bodyW: 0.3, head: 0.34, eye: 2.4, core: 1.8, wing: 0.17, edge: 1.15, feather: 0.35, tail: 0.3, tailLine: 1.1, tailN: 2, tailFan: 0.4, trail: 0.26, span: 2.4, chord: 0.6, sweep: 1.15, smoke: 0, ragged: 0.05, crest: 0.2, beak: 1.2, brow: 1.0 },
+    },
+  },
+
   // ------------------------------------------------------------------ kamikaze wisps
   wisp: {
     count: [4, 5, 7],

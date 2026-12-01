@@ -1344,6 +1344,40 @@ export const SFX = {
     },
   },
 
+  /**
+   * A fire phoenix's cry (ADR-phoenix): a raptor's scream, kee-eeer, as it rears (combat:tell with
+   * phoenix: true) and a shorter, higher shriek as it dives (combat:flash; `dive`). A saw and a square a
+   * little apart through a formant band that climbs then falls, roughened by a fast tremolo, over a
+   * breathy hiss. Jitter from the cut layer's stream (crnd), never Math.random.
+   */
+  screech: {
+    prio: 4, rev: 0.22, gap: 0.12, falloff: 0.6, gain: 0.34,
+    play(v, t, o) {
+      const dive = !!o.dive, D = dive ? 0.34 : 0.62, f0 = (dive ? 2500 : 1900) * (0.94 + 0.12 * crnd());
+      const g = v.gain(0);
+      env(g.gain, t, [[0, 0], [0.025, 0.55], [D * 0.35, 0.42], [D * 0.8, 0.22], [D, 0]]);
+      const bp = v.filter('bandpass', f0, 3.2);
+      env(bp.frequency, t, [[0, f0 * 0.85], [D * 0.18, f0 * 1.18], [D, f0 * 0.62]]);
+      for (const [type, k] of [['sawtooth', 1], ['square', 1.012]]) {
+        const s = v.osc(type, f0 * 0.5 * k, t, t + D + 0.05);
+        env(s.frequency, t, [[0, f0 * 0.42 * k], [D * 0.18, f0 * 0.56 * k], [D * 0.6, f0 * 0.5 * k], [D, f0 * 0.34 * k]]);
+        s.connect(bp);
+      }
+      // the rasp: a fast tremolo on the cry
+      const am = v.gain(1);
+      const lfo = v.osc('sine', dive ? 95 : 72, t, t + D + 0.05);
+      const depth = v.gain(0.45);
+      lfo.connect(depth).connect(am.gain);
+      bp.connect(am).connect(g).connect(v.out);
+      // its breath
+      const n = v.noise('white', t, t + D + 0.05, 1, crnd());
+      const hp = v.filter('bandpass', f0 * 1.7, 1.6);
+      const ng = v.gain(0);
+      env(ng.gain, t, [[0, 0], [0.03, 0.14], [D, 0]]);
+      n.connect(hp).connect(ng).connect(g);
+    },
+  },
+
   // ===== Xin Yi, the One Who Woke (ADR-156): quiet synth, dry; noise offsets from the cut's own
   // stream (crnd), never Math.random (the seeded sims must not feel them) =====
   /** A gun shot: a dry tick over a low thump (`heavy`: deeper and a little louder). */
