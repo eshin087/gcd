@@ -14,6 +14,8 @@ import { DP_CELL } from './dragonPrint.js';
 //   dpContact(xz)           0..1 how deep in a contact shadow: the foot of a rock, a tree, a stump (a baked
 //                           texture, baked again when a piece falls) and of the fighters (a few
 //                           uniforms). Take it off the tone: t *= 1 - dpContact(xz)    switch `dpContact`
+//                           Also, whatever the switch: the SHADOW OF A PIECE COMING DOWN (uDpFall, destructibles.js
+//                           writes it; `?fallCue=`): a soft capsule along where it will land, deepening as it falls
 //   dpRipple(xz, h)         0..1 how strongly a passing re-print ring flips this cell (a blow on the floor
 //                           sends a ring of digits flipping outward); h = the cell's hash (each cell flips
 //                           on its own beat). A surface re-prints with it as ground.js does: over
@@ -43,6 +45,8 @@ import { DP_CELL } from './dragonPrint.js';
  *  body circles). */
 export const DP_RIP_N = 6;
 export const DP_FIGHTERS = 10;
+/** Falling pieces' shadows at once (uDpFall: two vec4 each). */
+export const DP_FALL = 2;
 /** The outline's strokes, in dpRidge's order. */
 export const DP_RIDGE_CHARS = '_-/\\()|';
 
@@ -61,6 +65,9 @@ export const DP_FX_U = {
   uDpContactBox: { value: new THREE.Vector4(-80, -80, 160, 0) },
   uDpFighters: { value: v4s(DP_FIGHTERS) },
   uDpContactK: { value: new THREE.Vector4(0.5, 0.3, 0, 0) },
+  // a falling piece's shadow (two at once): (a x, a z, b x, b z) the strip it will land along; (half-width m, depth
+  // 0..1: 0 = the slot is free, soft m, 0)
+  uDpFall: { value: v4s(DP_FALL * 2) },
   // ripple: the rings (x, z, radius m, strength 0..1; 0 = the slot is free); (front m, back m, jitter m,
   // flip: the strength over which a cell shows another digit); the print's (tone, light) per unit of it
   uDpRip: { value: v4s(DP_RIP_N) },
@@ -77,7 +84,9 @@ export const DP_FX_U = {
 export const DRAGON_PRINT_FX_GLSL = /* glsl */ `
 #define DP_RIP_N ${DP_RIP_N}
 #define DP_FIGHTERS ${DP_FIGHTERS}
+#define DP_FALL ${DP_FALL}
 uniform float uDpFxOn[4];
+uniform vec4 uDpFall[DP_FALL * 2];
 uniform vec4 uDpCloud, uDpCloudK;
 uniform sampler2D uDpContactTex;
 uniform vec4 uDpContactBox, uDpContactK;
@@ -95,8 +104,23 @@ float dpCloud(vec2 xz) {
   return 1.0 - uDpCloudK.y * smoothstep(uDpCloud.w - uDpCloudK.x, uDpCloud.w + uDpCloudK.x, dpFbm(p));
 }
 
+// a falling piece's shadow on the ground (uDpFall): 0..1
+float dpFall(vec2 xz) {
+  float k = 0.0;
+  for (int i = 0; i < DP_FALL; i++) {
+    vec4 S = uDpFall[i * 2 + 1];
+    if (S.y <= 0.0) continue;
+    vec4 A = uDpFall[i * 2];
+    vec2 ab = A.zw - A.xy;
+    float t = clamp(dot(xz - A.xy, ab) / max(dot(ab, ab), 1e-4), 0.0, 1.0);
+    float d = length(xz - (A.xy + ab * t));
+    k = max(k, S.y * (1.0 - smoothstep(S.x - S.z, S.x + S.z, d)));
+  }
+  return k;
+}
 float dpContact(vec2 xz) {
-  if (uDpFxOn[1] < 0.5) return 0.0;
+  float fall = dpFall(xz);
+  if (uDpFxOn[1] < 0.5) return fall;
   vec2 q = xz;
   // (option b: the ring leans away from the moon)
   vec2 mo = uMoonDir.xz;
@@ -111,7 +135,7 @@ float dpContact(vec2 xz) {
     float f = 1.0 - clamp((length(q - F.xy) - F.z) / (F.z * uDpContactK.x + uDpContactK.y), 0.0, 1.0);
     k = max(k, F.w * f * f);
   }
-  return k;
+  return max(k, fall);
 }
 
 float dpRipple(vec2 xz, float h) {

@@ -162,7 +162,11 @@ export function hangSheet({ joint, mesh }, parent, d, mats) {
       })()
       : null;
     const shift = (t0, t1) => (rag && (Math.abs(t0 - hf) < 1e-6 || Math.abs(t1 - hf) < 1e-6) ? [Math.abs(t0 - hf) < 1e-6 ? rag : null, Math.abs(t1 - hf) < 1e-6 ? rag : null] : null);
-    const cols = rag ? 22 : 16, gopt = d.fray ? { rowsK: 1.6, fray: d.fray } : null;
+    // (`vee` { f, u0 }: the cloth longer or shorter column by column, f(m round the whole cloak: u0 - u, a sheet's local +X
+    // runs back toward his spine round the cloak) m at the hem, from the
+    // lower half's split down (heroGeo skirtSheet `vee`), so a cloak's hem can run to a V without a cut)
+    const VE = d.vee ? { f: d.vee.f, u0: d.vee.u0 ?? 0, from: k1 > 0 ? k1 : 0 } : null;
+    const cols = rag ? 22 : 16, gopt = d.fray || VE ? { rowsK: d.fray ? 1.6 : 1, fray: d.fray, vee: VE } : null;
     // (`edge`: the stretches above the hem split across their width, a band down the outer edge in the fade's cloth)
     const E = d.edge, eM = E ? E.mat ?? fm[0] : null;
     const bands = E && eM ? (E.s < 0 ? [[0, E.w, eM], [E.w, 1, null]] : [[0, 1 - E.w, null], [1 - E.w, 1, eM]]) : [[0, 1, null]];
@@ -182,7 +186,7 @@ export function hangSheet({ joint, mesh }, parent, d, mats) {
     if (WR && hf < 1) {
       const ta = Math.max(ff.length ? ff[ff.length - 1] + 0.04 : 0.04, hf - WR.from, m1 ? k1 + 0.01 : 0), tb = Math.min(0.97, hf + 0.12);
       const on = m1 ? m1 : s1, dy = on === m1 ? k1 * L1 : 0;
-      const g = foldLines(skirtSheet(L1, w1, w2, R1, 0.25, 0, seed + 7, fold, ta, tb, 0, w1, 0, 26, 0, null, null, { rowsK: 3 }), pleat(L0));
+      const g = foldLines(skirtSheet(L1, w1, w2, R1, 0.25, 0, seed + 7, fold, ta, tb, 0, w1, 0, 26, 0, null, null, { rowsK: 3, vee: VE }), pleat(L0));
       const src = g.index ? g.toNonIndexed() : g, Pp = src.attributes.position, G = src.attributes.aGUV, keep = [];
       const q = (n) => {
         const v = Math.sin(n * 12.9898 + seed * 78.233) * 43758.5453;
@@ -190,7 +194,8 @@ export function hangSheet({ joint, mesh }, parent, d, mats) {
       };
       for (let t = 0; t < Pp.count / 3; t++) {
         const a = 3 * t, u = (G.getX(a) + G.getX(a + 1) + G.getX(a + 2)) / 3, y = (G.getY(a) + G.getY(a + 1) + G.getY(a + 2)) / 3;
-        const tt = Math.min(1, Math.max(0, -y / (L1 + 0.02))), w = lerp(w1, w2, tt), sx = u / w + 0.5;
+        const yv = VE ? y + VE.f(VE.u0 - u) * Math.max(0, Math.min(1, (-y / (L1 + 0.02) - VE.from) / (1 - VE.from))) : y;
+        const tt = Math.min(1, Math.max(0, -yv / (L1 + 0.02))), w = lerp(w1, w2, tt), sx = u / w + 0.5;
         // (the bar: low at the hem's line, out of reach `from` above it; a little noise so the patches' edges wander)
         const up = Math.max(0, (hf + (rag ? rag(sx) : 0) - tt) / WR.from), bar = 0.15 + 1.05 * up + 0.25 * (q(Math.round(sx * 40) + Math.round(tt * 60) * 41) - 0.5);
         if (foldWave(sx, tt) * (WR.k ?? 1) > bar) keep.push(a, a + 1, a + 2);
@@ -215,7 +220,7 @@ export function hangSheet({ joint, mesh }, parent, d, mats) {
     wrap: d.ribbon ? 0.02 : d.wrap,
     floor: !!d.floor,
     inMax: im == null ? undefined : typeof im === 'number' ? [im, im] : im,
-    stiff: d.stiff, lagS: d.lagS, follow: d.follow, phi: d.phi ?? 0, lagF: d.lagF, runFlap: d.runFlap,
+    stiff: d.stiff, lagS: d.lagS, follow: d.follow, phi: d.phi ?? 0, lagF: d.lagF, runFlap: d.runFlap, side: d.side, wob: d.wob,
     // (`mid`: the parts' joints and how far down their segment each hangs)
     mids: m0 || m1 ? [m0, m1] : undefined, midK: m0 || m1 ? [k0, k1] : undefined, capeBend: d.capeBend,
     hemJ: m1 ?? s1, hemOff: m1 ? k1 * L1 : 0, midOff: m0 ? k0 * L0 : 0,

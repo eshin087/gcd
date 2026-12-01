@@ -468,6 +468,9 @@ Render helpers for creature modules:
   between the camera and the hero (the wyrm's body or a wing, a tree, a pillar, a landmark), the
   covered parts of him are printed through it: his own ink-line art in the blade's cyan, with a
   thin dark gap round it. In the open nothing changes (the frame is pixel-identical).
+  - **Held off (ADR-terrain-causes):** `pipeline.seenHold` (frames, counted down by the pass): while it is above
+    0 the pass does not run. world/destructibles.js `_holdSeen` sets it while a piece a boss brought down or
+    threw is falling / flying within reach of the hero (a tree coming down on him covers him, no ghost).
   - **API:** `pipeline.setSeenThrough(object3d | null)` names the object (main.js: the player's
     `object3d`; a loadout rebuild keeps that root). `CONFIG.render.seenThrough` = `{ on, reach,
     margin, bareMargin, probe, hold }`: `on` is read every frame (`false` when the page URL has
@@ -964,7 +967,10 @@ streamBlock(cost, push, dx, dz): boolean
                                        // which the player's own block answers: the guard opens). God mode pays nothing.
 isSwinging(): boolean                  // a light / heavy swing's active frames (the dragon's bullets are cut on it)
 takeHit({ damage, from:{x,z}, knockback=0, knockdown=false, kind='hit', burn=0,
-          tell='normal', parryable, blockable, attack, attacker, plunge, perfect, light, flare, point }): RESULT   // see COMBAT.md
+          tell='normal', parryable, blockable, attack, attacker, plunge, perfect, light, flare, point, parryWindow }): RESULT   // see COMBAT.md
+                                       // parryWindow (s, optional): this blow's own parry window instead of
+                                       // DEFENSE.parryWindow, every press inside it perfect (the wyrm's blue blows
+                                       // with ?blueTiming=a: BLUE_TIMING.window, opened at their flash)
                                        // CONTACT (ADR-259, combat/contact.js, ?contact=a|b): a hit from an attacker
                                        // with strikeContact (every duelist) is posed where it meets his drawn body,
                                        // a block where it meets his blade (the guard nudged onto it: guardNudge), the
@@ -1504,7 +1510,7 @@ the pick (tests). The blade is still the hit test, so each look is swung at the 
 **One hand, two hands** (ADR-071; it was two hands on every swing, ADR-046): the chain, the sprint
 slash and the roll cut are one-handed, the free hand keyed against the sword hand; the slam, the
 charge and the cleave hold the grip with both (`twoHand` 1, the off hand IK'd to the grip point;
-the cleave lets go in its follow-through). The fight stance (ADR-275): `refStance.js` `refReady` draws the hold `HOLDS[holdMode()]` (`?hold=`, default `a` the middle guard; `setHold(id)` copies it into `REF_READY`, then idles.js `syncStandArm()`; `holdHabits()`: the fight's habits only in a two-handed hold). The block is two-handed. The hero's (ADR-207, `refStance.js` `refGuard`,
+the cleave lets go in its follow-through). The fight stance (ADR-275): `refStance.js` `refReady` draws the hold `HOLDS[holdMode()]` (`?hold=`, default `k` the middle guard fixed in a browser (ADR-guard-hands), `a` headless; `setHold(id)` copies it into `REF_READY`, then idles.js `syncStandArm()`; `holdHabits()`: the fight's habits only in a two-handed hold). The block is two-handed. The hero's (ADR-207, `refStance.js` `refGuard`,
 `guardMode()` / `setGuard(id)`, `?guard=ward`): a braced crouch (`REF_GUARD.sink` 0.3 s into it on `A.t`), the feet
 settling to `REF_GUARD.feet`, both hands on the grip before the right shoulder with the elbows out, the blade rising
 ~32° across his face to his left (upright seen from his side), the flat to the enemy. `?guard=ward` and every
@@ -1920,10 +1926,12 @@ bodyCircles: Array<{x,z,r}>              // ground footprint for player push-out
 hazards: Hazards                        // the fire hazards (hazards.js, contract 3): see "Hazards" below
 bullets: Bullets                        // the bullet field + the ground tongues (bullets.js, ADR-039): see "Bullets" below
 terrain: Terrain                        // the piece in its jaws or in the air (terrain.js, ADR-110): see "Terrain moves" below
+terrainHaz: TerrainHazards              // the clearing fights too (terrainHazards.js, ADR-terrain-hazards; ?hazards=): see
+                                        // "The terrain fights too" below
 ablaze: Ablaze                          // phase 3: it sets itself on fire (ablaze.js, ADR-120): see "The wyrm ablaze" below
 incantation: Incantation                // the seals of burning script a roar-cast move draws (incantation.js, ADR-197):
                                         // see "The incantation" below
-brood: Brood                            // the drakelings and wisps it calls up (brood.js, ADR-197): see "The brood" below
+brood: Brood                            // the drakelings (by default fire phoenixes, ADR-phoenix) and wisps it calls up (brood.js, ADR-197): see "The brood" below
 react: WyrmReact                        // the impact pass (react.js, tuningReact.js, ADR-149): the drawn body
                                         // answers where it was hit; see "The drawn reaction" below
 crashing: boolean                       // true while a plunge stops a flight: that action's end() must not land it elsewhere
@@ -2814,6 +2822,40 @@ heading then (`lead`). `mark(...)` / `lane(...)` (the landing glow before the th
   `trail`, `smashOn`, `landing`, `batBurst`, `pyre`). Fire and smoke in the fire field; grit, clods,
   roots, splinters and leaves are glyph particles.
 
+**The terrain fights too** (2026-11-30, ADR-terrain-hazards; `terrainHazards.js`, numbers and the switch in
+`tuningHazards.js` `HAZARDS`, `?hazards=off|all|fall,burn,cover,quake`, default all in the browser and OFF with no
+`location` (the headless sims) unless a test calls `setHazards`). `dragon.terrainHaz` (`class TerrainHazards`;
+`dragon.update` calls `update(dt)` right after `terrain.update`, guarded; `reset()` from `dragon.reset`; with every
+piece off it does nothing and draws nothing). It listens to `dragon:step` (heavy), `dragon:land` and `dragon:roar`
+(the handlers only note them) and owns pooled records: creaks, felled trees it watches, burning trees it tracks,
+pieces in the air (`shots`: rock / branch / splinter / shard, ballistic, drawn as glyph particles and heat in the
+fire field), logs (`logs`: a wreckage log, its soft collider circles every `fall.log.colliders` m, its hp) and pits.
+- fall: `_fallDirector` (the opening's `fall.opening` s of fight time, then roars / landings) picks the edge tree
+  (`fall.ring`, not the wall's, `minH`) that reaches the hero best (`_pickTree`), creaks it for `fall.creak` s
+  (`destructibles.lean`, `shudder`, leaves and grit, `world:impact` 'wear' power 3 for the creak's sound), then
+  `destructibles.topple(b, dx, dz, 'world')`: the world's red tell, strip and blow ("Destruction"). Landed:
+  `world.groundBlow` 'dash' along it, and its fresh wreckage logs become `logs`.
+- burn: burning trees near the hero (`destructibles.around`, every 0.3 s) shed branches and may go over
+  (`burn.collapse`); a felled burning one throws `burn.splinters`.
+- Every blow at the hero of a piece in the air is a red circle of the wyrm's hazards (`hazards.circle`, kinds
+  'branch' / 'splinter' / 'rock' / 'cavein', attacks burningBranch / burningSplinter / quakeRock / caveIn): the
+  ground cue, the tell, the flash, the one blow; `noBlow` and no cue when `_clash` finds a cued wyrm blow of the
+  other answer within `HAZARDS.sep` (brain `_clash`).
+- cover: `blocks(ax, az, bx, bz, r, y)` (bullets.js, after `destructibles.stop`: a log under `fall.log.cover` m stops
+  the bullet and is chipped), `shields(mx, mz, px, pz)` (attacks.js, the breath and the roar-cast stream: a standing
+  cover piece on the line, or a log the hero hugs, takes the tick; wood catches), `chargeCrash(d, a)` (attacks.js,
+  the charge's run: the snout meets a big tree / boulder / stone / log: it bursts or goes over away from the hero,
+  `cover.crash.shards` fly that way, `a.bonk`, the run ends, `d._staggerT = cover.crash.stagger`, read once by
+  `SEQ.stagger`).
+- quake: a noted slam throws `quake.rocks`; in `quake.pit.phase` pits open (`_pitDirector`): the warning (cracks,
+  heat, the cave-in circle's heat disc), the cave-in (a 'blast' floor mark, hot; scorch; `world.impact`), then
+  blockable fire ticks through `dragon.hitPlayer` (none while rolling) for `pit.life` s. `?pit=a|b`: rim fire or a
+  pool of fire.
+- `brain.worldClash(landsIn, tell)` (ai.js): a falling piece asks at its flash; true (it lands uncued and harmless)
+  when a cued wyrm blow of the other answer is within `HAZARDS.sep`. Only with the hazards on.
+- `force(what)` / `dragon.debug.hazard(what)`: 'fall' | 'branch' | 'collapse' | 'quake' | 'pit' now (the Lab, the
+  tests, the console). `stats` counts what happened.
+
 **Melee FX hooks** (`DragonFx`, called by `attacks.js` through optional calls): `clawTrail(wi, toe,
 heavy)` (a claw's burning wake, every active frame of a claw / overhead hit) and `slamBurst(x, z, r)`
 (the ground burst under a slam). The whole-body kinds' effects are `meleeFx.js` (2026-11-15; plain
@@ -2868,7 +2910,8 @@ wyrm on their own, like the hazards.
   (`'drakelings'`, `'wisps'`): a drakeling's lunge normal or blue (block / parry; a parry kills it and,
   as any parried non-bullet blow, calls `dragon.onParried`), its dive and every wisp's burst red. Each
   cue is `combat:tell` (at the lunge's windup, the dive's climb, the wisp's commit) and `combat:flash`
-  `flashLead` before it can land, both with `hazard: true` and `brood: true`, plus the shared cue
+  `flashLead` before it can land, both with `hazard: true` and `brood: true` (a phoenix's also `phoenix: true`:
+  the audio plays its `screech` on both), plus the shared cue
   design at the creature (`fx.tells.hazardFlash`; for a red one, the red blaze where it will burst).
   A burst calls `world.impact`, `world.ignite` and `world.groundBlow` (kind `blast`) where it lands.
 - **Fairness.** One lunge at a time; never two dives within `dive.gap` 0.8 s; one wisp commits at a time,
@@ -2894,6 +2937,16 @@ wyrm on their own, like the hazards.
 - Drawn as heat in the fire field through `fx.tells` (`_dot` / `_ink` / `_blob`); embers and sparks are
   glyph particles; look noise from its own LCG. `drakelingLook()` / `setDrakelingLook(k)`
   (`?drakeling=a|b`). Phones (quality 0) draw less.
+- **Fire phoenixes** (`phoenix.js`, ADR-phoenix; numbers `BROOD.phoenix`): by default the drakelings' move calls up
+  phoenixes in the drakeling pool instead. `phoenixLook()` / `setPhoenixLook(k)` / `phoenixOn()` (`?phoenix=a|b|c|off`,
+  default `a`; `off` the drakelings as before); the move reads it as it casts and passes `spawn('drakeling', { phoenix,
+  life })` (`life`: `hover` + `step` x its place: when it may strike), the record keeps `c.phx`. `phoenixStep(B, c, dt,
+  p)` runs it (states `emerge`, `circle`, `pwind` the rear: its tell, `strike` the committed dive: its flash, `reel`)
+  and `drawPhoenix(B, c, dt)` draws it; brood.js keeps the seam, the cut, `_hold`, `_flash`, `_blow`, `_burst` (a
+  `harm` argument: false for a blue strike's burst, which hits nobody) and `_die`. Each strikes ONCE: red bursts where
+  he stood at its flash (`_burst`), blue strikes him (`_blow`; parried: `_die`). One rears at a time; `nextLunge` is
+  the next rear's earliest time (`first` after the move ends, `salvo` after a flash). `stats.strikes` counts rears;
+  `dives` / `lunges` count the red / blue dives.
 
 **The roar-cast spells** (`spellsFire.js`): both are CHANNELS: phases `windup` (the roar over the
 circle, × `tScale`), `channel` (40 s at most: the spell runs, the wyrm stands over it, its head
@@ -3288,6 +3341,13 @@ the `recent` strip (both in `gcd.lab.v1`, found again by section + tooltip). **`
 Training situation looped on load with both panels shut, its banner saying F4 / F1; the Lab's
 ABILITIES `share` and the Training bar's `SHARE` copy such a link (on a dev host the live site's
 address, `LIVE_ORIGIN`). Not in the store build (no Lab there).
+**Review links** (ADR-review-links): `?show=dummy` (Training's DUMMY, `training.js` `DUMMY`, not in `SITUATIONS`) is
+free play on the boss loaded: AI off, his guard held down (`Training._guardDown`), health refilled under 30 %, set up
+again after a kill, the hero in god mode in sword reach with his own aim; it runs until stopped. On a local page with
+`?show=` or `&review=<label>` the review bar (`dev/reviewBar.js`) posts `{ verdict: 'approve' | 'changes', note,
+label, show, level, url }` to the dev server's `POST /__review` (`scripts/serve.mjs`: same origin, JSON, ≤ 8 KB),
+stored as `.review/verdict.json` (+ `t`, `at`) and appended to `.review/log.jsonl`; `scripts/review-wait.mjs` waits
+for one newer than its start (exit 0 approve, 1 changes, 2 timeout). The live site has no endpoint and shows no bar.
 **Floating toggle** (`.lab-badge.lab-toggle`, bottom centre: the boss's rows hold the top centre): shown whenever
 the Lab exists in the page (`?lab`, or opened once) or a Lab cheat is active; a tap / click opens or
 closes the panel (phones have no F1). Closed it reads `LAB` (+ `· god · x0.25 …` while cheats run),
@@ -3708,6 +3768,7 @@ off where it lands. For a new object, a new set or a new level:
 | `guard` | the definitions of the pieces that must go first: while one of them stands it takes `BREAK.guarded` 0.2 of a blow (the Cinder Tree's boughs guard its trunk) |
 | `digits` | true: its debris and marks print in prop art's digits (a landmark's bones and boughs; default for look 'prop') |
 | `topples` | it falls over when it breaks (default: h >= `BREAK.topple.minH` 2.2 m); otherwise it shatters where it stands |
+| `brick` | m: its bricks no smaller than this (a giant piece's masonry, fewer triangles; default the level's `brickEdge()`, 0.8 m; the cathedral's piers 1.5, ADR-saint-cathedral) |
 | `burns` | fire lights it (default: the material's; wood) |
 | `cover` | it stops projectiles (default: h >= `BREAK.cover.minH` 1.1 m) |
 | `lift` | 0 nobody can lift it, 1 a boss's body can (the wyrm: trees, boulders), 2 only the Void (stones, pillars, lanterns), 3 a floor slab: only a move that asks for floor takes it (`nearest` / `floorNear` with lift 3; the wyrm's and the Void's choices never see it) |
@@ -3854,12 +3915,17 @@ stones is a breakable 'vent' and the vent flares as it breaks.
   deals nothing to the hero for a thrown piece); `drop(piece, { ground })`. `throwTo` / `drop` `{ ground: true }`
   (ADR-242): a raised piece (`y0` > 0) comes down and lands on the FLOOR (its pivot `y0` down), not at its own base
   height (Bai Wuji's throws and drops; Halcyon's `_throw`). `topple(piece, dx, dz, by)`: fell it
-  that way.
+  that way. `lean(piece, rad, dx, dz)` (ADR-terrain-hazards): a standing range piece leans that far that way (0: straight;
+  a topple that follows goes on from the lean); true when it leans.
 - `setQuality(k)`, `reset()`, `update(dt)` (world.js calls it).
 - A felled piece falls for `BREAK.topple.time` x sqrt(h / 5) s and lands on a strip h long: other pieces
   under it are struck. Under a piece a boss (or the world) felled, the HERO takes one red blow
   (`BREAK.topple.damage` x weight, unblockable, knockdown; i-frames dodge it; never a perfect dodge), with
-  combat:tell at the start, combat:flash 0.3 s before it lands and the strip marked in red glyphs. Under a
+  combat:tell at the start, combat:flash 0.3 s before it lands and its landing told on the ground (`?fallCue=`,
+  `_fallCue`, BREAK.topple.cue; ADR-saint-cathedral, every level: **dust**, a puff of stone dust at its foot as it
+  gives and grit sifting down from it onto the strip, the owner's pick; `shadow` its shadow along the strip
+  deepening as it falls, through the dragon print's `uDpFall`; `both`; `red` the red glyphs down the strip before
+  2026-12-01). Under a
   piece the HERO felled, the BOSS takes `boss.takeHit({ damage: BREAK.topple.bossDamage x weight, exact,
   heavy, posture })` (tested against `boss.bodyCircles`), and the hero is never hit by his own. A fall
   whose strip cannot reach the hero's bound (`CONFIG.world.playerBound`) is **quiet** (2026-11-16,
@@ -4079,6 +4145,8 @@ where the most of it came down, even a landmark's with `wreck: false`; `rubble(x
 (× quality) the oldest sinks into the ground in `sink` 1.4 s, past its size the oldest crumbles at once.
 A log can burn (`burn` 6 s; it fell burning, fire landed on it, or the spread reached it) and burns the
 hero beside it like a burning tree; a burnt-through log emits `world:impact` 'burnout' with `id` -1.
+`crumble(e)` (ADR-terrain-hazards): a piece of wreckage bursts where it lies and goes (a log the wyrm's charge or its
+fire wore through; the logs the terrain's hazards made a wall of, below, are the only wreckage with colliders).
 Two more kinds since ADR-122 (`KIND` LOG, CHAR, RUBBLE, BONES, BLOCK, SHARDS; the bones, blocks and shards pools
 are only built for a set that needs them: bone pieces, a statue, a floor that can be thrown): `blocks` 12, big carved blocks (a colossus's stages, where its upper half lands and its legs),
 and `shards` 16, flat shards (a floor slab torn out, where it is thrown).
@@ -4156,6 +4224,13 @@ fight's reset (**[owner, 2026-11-23: floor marks last until the reset]** the own
   reach is drawn once. Beams are not merged.
 - **[hard]** **No Math.random.** The marks' cosmetic noise is the module's own LCG: a mark never moves the seeded
   fights (world test `marks` counts the draws: 0). They damage nothing and set nothing alight.
+- **A set's style** (`markStyle` in a set's output, world.forest.markStyle; ADR-saint-cathedral): `'char'` lays no
+  letters: every mark, crack (`ground`), crater rim and heap of grit (`rubble`) is soot burnt into the stone in its
+  shape (`_soot`: the scorch map's R max-blended, `SCAR.mark.soot`); `'glow'` the same and the stone glows where it
+  was struck (the scorch map's G, which cools by its own decay); `'fade'` the marks as here, each gone
+  `SCAR.mark.fadeAfter` s after it was laid (the oldest share's fade, `born` on each mark). No style: as here. Only the
+  False Saint's cathedral sets one today (`?fsMarks=`, default `glow`: the owner found his beams' and missiles'
+  dotted trenches "really ugly").
 - **The char** (`_char`, `char.blast` 0.5, `char.beam` 0.75): a hot blast or a beam chars the scorch map
   ONLY where no grass grows (the cells' fuel is under `FIRE.minFuel`: the paving, bare earth), so no fire
   burns differently; deterministic, no heat, no random draw.
@@ -5239,6 +5314,14 @@ wait, entryZ 17, road, clear, half, cell, outer, outerCell }` (levels/veil.js co
   every `world/life/*Tuning.js`, `airTuning.js`, `lifeSfxTuning.js`, `arrivalTuning.js`; `SCAR.thin.veil`.
 
 ### The Last Foundry: the pour, the ladles, the tanks, the light (2026-11-28, ADR-285)
+(Its stages, `?fsStage=` (world/stageProto.js): `cathedral`, the default (the owner's pick after playing it,
+2026-12-01), the cathedral by day open to its town (cathedralSet.js, ADR-saint-cathedral: the nave's roles under the foundry's kinds,
+the organ in the apse's east corner; the set's output gains `markStyle`, `glassLight`, the stage's `grass`, and its
+`noShadow` scenery (the vault, the arcade's arches, the upper walls, the sky) is a mesh of its own after
+`markCaster`; the ceiling at 62 m, above the camera's highest (54 m + the fit's 12 at 58 degrees), so the piers and
+walls rise out of the frame; a pier's shaft above its arcade is a chip-only `pierTop` taken out of the world
+(`present`) when its pier is felled); `nave` the Nave of Glass before it (naveSet.js, ADR-321); `foundry` the
+mill as it was; `saints` / `script` the block-outs.)
 `world/lastFoundry.js` (its head is the set's contract; the builders are `world/foundryProps.js`): `FOUNDRY { half
 15, cell 1.5, entryZ 15.4, bonfire (0, 33), floor { r 13.8 }, wait { 0, -11, yaw π }, bound 40, ladles (four { x, z,
 h 3, top 6.3 } at (±12.5, -6.5) and (±12.5, 5.5)), pour { x0 -12, x1 12, z0 -21, z1 -17 }, press (20.5, -9), line
@@ -6638,6 +6721,25 @@ slabs under it (`present` off and on). materials.js: `SCRIPT_GLSL`, `SCRIPT_GRID
 cell and anchor, pointed at by the ambience: the prop wave runs down its columns), `scriptUniforms(U)`;
 prop-art and carved materials read `uScript` / `uScriptF` behind a strength test.
 
+### The windows' light (2026-12-01, ADR-saint-cathedral) — shaderLib.js, world/glassLight.js
+A shared uniforms group every lit material reads (they are in `SHARED` in materials.js and in the five own
+lists: dragonLeaf, dragonTufts, grass, ground, mowFx, and the Ash Disciple's bodyArt; a new material that spreads
+the shared uniforms by hand adds them too). It is OFF by default (strength 0): the frame is exactly as without it.
+- **The windows' light** `uGlass` (a texture: one wall's stained glass in the wall's own plane, u along world z, v
+  up), `uGlassWall` (the wall's x, the texture's first z, its length in z, its height), `uGlassTint` (rgb,
+  strength). `glassAt(wp, n)` (COMMON_GLSL): the colour where the ray from wp toward the sun (`uMoonDir`: the
+  level's sun) crosses the wall, x Lambert, in `lightAt` (outside the sun's shadow: the wall and the vault that
+  hold the glass cast it), in the dragon floor's print (dragonFloor.js) and the dragon props' (materials.js). So the
+  floor, the pews, the piers' sunward faces and the fighters walking through it take the window's figure in colour,
+  and the pools move with the sun by phase. world/glassLight.js `createGlassLight({ x, z0, z1, h, windows })` rasters
+  the windows (world/glassArt.js `leadedAt`: a saint or an angel, leads and all) into the texture: `apply(U)`,
+  `set(U, rgb, k)`, `kill(i)` / `restore(i)` (a broken window dark on the floor, one upload), `lit(i)`, `owned(i)`.
+- (A cutaway, `uCut`, dithered prop art above a height in the fight: built and REMOVED the same day. The owner saw the
+  pier tops flicker and the change from roof to inside jar; a ceiling above the camera's highest point needs none.)
+- **A falling piece's shadow** `uDpFall` (the dragon print's DP_FX_U, two capsules: (a x, a z, b x, b z), (half-width,
+  depth, soft, 0)): `dpFall(xz)` darkens the print along it, whatever the contact switch; destructibles.js writes it
+  for `?fallCue=shadow|both` and frees it when the piece lands or the world resets.
+
 ### Halcyon, the Last Saviour — `src/entities/enemies/halcyon/halcyon.js` exports `class Halcyon` (ADR-160)
 A `Duelist` with `HALCYON_KIT` and his own `HalcyonBrain` (`_reach` Infinity for a beat that flies to the
 hero; `_toFoot` and a standing reaction never fall: he hovers); COMBAT.md → "Halcyon" has the fight. The kit:
@@ -7045,7 +7147,7 @@ Dragon (any attacker; the BOSS SLOT: the wyrm or the level's boss, e.g. the Ash 
   audio two steels ringing, a flicker of the frame),
   `combat:deflectChain {count}` (the attacker's count: the 2nd, 3rd ... parry in a row within one string;
   a hit that lands or is blocked resets it, dodges keep it; contract 1; the HUD shows "DEFLECT ×N")
-- `dragon:wake`, `dragon:roar {strength}`, `dragon:introDone`, `dragon:windup {name}`,
+- `dragon:wake`, `dragon:roar {strength}`, `dragon:introDone`, `dragon:windup {name, fire, dur}`,
   `dragon:attack {name, weapon, weight, shape, tell, impactIn, x, z}` (the wyrm: {name} alone, as an attack's active
   phase begins: audio its swipe, a claw or a tail; a duelist, duelist/brain.js: once per real
   blow, ATTACK_SOUND.lead s before its impact and never before its glint; a body of Wen Yao's packs, clones.js: at its glint, a fist, heavy for a dive / up-kick or a red blow, not for a feint, a cast, a pure throw, a

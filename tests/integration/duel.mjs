@@ -2664,6 +2664,41 @@ async function scenarioTraining() {
     T2.stop();
     assert(from === 1 && done && !!r?.ok && d2.phase === 3, `Training's Phase 3 plays from phase 1: phase ${from} → ${d2.phase}, ${r?.ok ? 'shown' : `missing ${JSON.stringify(r?.missing ?? '?')}`}`);
   }
+  // the target dummy (?show=dummy, ADR-review-links): not in the list the suites walk; he stands (AI off),
+  // takes the player's own cuts, never dies of them, and a killing blow all the same sets it up again
+  {
+    const G3 = build();
+    duel(G3, { dist: 4 });
+    const { game: g3, input } = G3;
+    const T3 = g3.lab.training, d3 = g3.dragon;
+    assert(!T3.list().some((s) => s.id === 'dummy') && T3.find('dummy')?.free === true, 'the dummy is found by id but is not in the list the suites play');
+    T3.run('dummy');
+    let f = 0;
+    while (T3.ph !== 'run' && f < Math.round(10 / DT)) { G3.tick(DT); f++; }
+    const placed = T3.ph === 'run', hp0 = d3.hp;
+    let minHp = d3.hp, hits = 0, maxDist = 0;
+    const onHit = () => hits++;
+    g3.events.on('dragon:hurt', onHit);
+    for (let i = 0; i < Math.round(12 / DT); i++) {
+      if (i % Math.round(0.5 / DT) === 0) input.press(0);
+      else if (i % Math.round(0.5 / DT) === 3) input.up(0);
+      if (i === Math.round(6 / DT)) d3.hp = d3.maxHp * 0.1; // (below the refill share)
+      g3.mouseGround?.set?.(d3.position.x, 0, d3.position.z); // (the player aims at him: the dummy leaves the aim to the mouse)
+      G3.tick(DT);
+      minHp = Math.min(minHp, d3.hp);
+      maxDist = Math.max(maxDist, Math.hypot(d3.position.x - g3.player.position.x, d3.position.z - g3.player.position.z));
+    }
+    input.up(0);
+    const stillRun = T3.ph === 'run' && T3.cur?.id === 'dummy';
+    assert(placed && stillRun && g3.player.debug.god && !d3.debug.aiEnabled, `the dummy runs until stopped, AI off, god on (placed ${placed}, ${T3.ph}, AI ${d3.debug.aiEnabled})`);
+    assert(hits > 0 && d3.hp > d3.maxHp * 0.3 - 1e-6 && d3.state !== 'dead' && d3.state !== 'dying', `his cuts land and he never dies (${hits} hits, hp ${hp0.toFixed(0)} → min ${minHp.toFixed(0)} → ${d3.hp.toFixed(0)} of ${d3.maxHp})`);
+    assert(maxDist < 8, `he stands where he was put (the hero at most ${maxDist.toFixed(1)} m from him)`);
+    d3.debug.kill();
+    for (let i = 0; i < Math.round(8 / DT) && !(T3.ph === 'run' && d3.state !== 'dead' && d3.state !== 'dying'); i++) G3.tick(DT);
+    assert(T3.ph === 'run' && T3.cur?.id === 'dummy' && d3.state !== 'dead', `a killing blow sets the dummy up again (${T3.ph}, boss ${d3.state})`);
+    T3.stop();
+    assert(!Object.prototype.hasOwnProperty.call(d3.brain, 'guardUp') && typeof d3.brain.guardUp === 'function', 'stopped, the dummy gives him his own guard back');
+  }
   return G;
 }
 

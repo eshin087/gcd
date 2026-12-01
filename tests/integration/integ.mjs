@@ -582,6 +582,7 @@ function forceAttack(G, name, plan = {}) {
       const left = rec.impactT - game.time - DT;
       if (plan.answer === 'parry' && !acted && left <= 0.12) { acted = 1; input.click(1); rec.pressLead = left; }
       if (plan.answer === 'early' && !acted && left <= 0.45) { acted = 1; input.click(1); rec.pressLead = left; }
+      if (plan.answer === 'flash' && !acted && rec.flashT !== null) { acted = 1; input.click(1); rec.pressLead = left; }
       if (plan.answer === 'late' && !acted && left <= -0.06) { acted = 1; input.click(1); rec.pressLead = left; }
       if (plan.answer === 'mash' && acted < mash.length && left <= -mash[acted]) { acted++; input.click(1); }
       if (plan.answer === 'dodge' && !acted && left <= 0.1) {
@@ -4371,6 +4372,7 @@ async function scenarioFxLooks() {
 }
 
 async function scenarioLab() {
+  const PHX = await imp('src/entities/dragon/phoenix.js');
   out('\n== scenario LAB (Lab panel, every ability, posture break, time scale, flow states) ==');
   const G = build({ terrain: 'lab' }); // (pieces in reach: the terrain moves take one, ADR-110)
   const { game, counts } = G;
@@ -4436,7 +4438,10 @@ async function scenarioLab() {
     run(G, 10, { passive: true, god: true }, () => !d.brain.action && d.state === 'combat');
     d.hazards.clear();
     d.brood?.clear?.(); // (a brood lives on past its move: none spills into the next ability's count)
-    const ok = r.trigger === true && evn(r, 'dragon:windup') >= 1 && r.tellT !== null && r.tells.includes(a.tell) && errors.length === e0; // multi-hit: abilities() lists the headline tell
+    // (the drakelings' move calls up fire phoenixes by default (ADR-phoenix): their strikes are red, or
+    // blue from phase 2, never the move's headline normal; `?phoenix=off` keeps the drakelings' bites)
+    const phx = a.name === 'drakelings' && PHX.phoenixOn() && r.tells.length > 0 && r.tells.every((t) => t === TELL.RED || t === TELL.BLUE);
+    const ok = r.trigger === true && evn(r, 'dragon:windup') >= 1 && r.tellT !== null && (r.tells.includes(a.tell) || phx) && errors.length === e0; // multi-hit: abilities() lists the headline tell
     assert(ok, `ability ${a.name.padEnd(9)} [${a.tell}] tells [${r.tells.join(' ')}] trigger ${r.trigger} windup ${evn(r, 'dragon:windup')} tells ${evn(r, 'combat:tell')} flashes ${evn(r, 'combat:flash')} result ${r.res}${errors.length > e0 ? ' ERRORS' : ''}`);
     // (the brood's moves call up creatures that keep cueing their own blows after the move: the window
     // ends on a cue whose tell is out and whose flash is not yet, so one tell may go unflashed in it)
@@ -4793,7 +4798,8 @@ async function scenarioAblaze() {
   // owner's pick a); no existing attack changed: without it it still hashes to c08725a9)
   // (4838366d since ADR-281: the wisps cast their circle round the wyrm's feet, its r 2.6 → 10 m, as the
   // drakelings'; no other attack changed: with the wisps' r at 2.6 it still hashes to 3c37e8c0)
-  const BASE_ATTACKS = '4838366d';
+  // (8b70dffc since ADR-wyrm-inhale: the mouth-fire moves carry `mouthFire`, the cinder spit's windup 0.36 → 0.6)
+  const BASE_ATTACKS = '8b70dffc';
   const table0 = JSON.stringify(TUNING.attacks);
   M.setAblazeLook('b');
   const G = build();
@@ -4885,7 +4891,10 @@ async function scenarioAblaze() {
     const fs0 = game.fx.fire.spawn, as0 = game.fx.add.spawn;
     game.fx.fire.spawn = FireField.prototype.spawn;
     game.fx.add.spawn = GlyphParticles.prototype.spawn;
-    const FR = 2000;
+    // (8000 frames: the heap's reading carries a fixed cost (a young-generation GC's leftovers, larger the more the
+    // scenarios before left on the heap): over 2000 frames it read 690 bytes a frame alone and 850 - 1050 after the
+    // whole suite, while a heap sampling profile of the loop found ~300 B (the ablaze update's own); 8000 dilute it)
+    const FR = 8000;
     // (one frame a call: the frame function is optimised after the warm-up; a loop run once at a time
     // runs part of each pass unoptimised, and its double maths alone made kilobytes of noise)
     const frame = (i, hot) => {
@@ -11561,6 +11570,9 @@ async function scenarioBroodBusy() {
   // brood's scheduling is the subject here, not the wyrm's motion)
   const { setLook } = await imp('src/entities/enemies/duelist/lookSwitch.js');
   setLook('wyrmFix', '0');
+  // (the drakelings, `?phoenix=off`: their dives after busyWait are the subject; the phoenixes: PHOENIX)
+  const PHX = await imp('src/entities/dragon/phoenix.js'), phx0 = PHX.phoenixLook();
+  PHX.setPhoenixLook('off');
   const G = build();
   const { game } = G;
   fightSetup(G);
@@ -11675,11 +11687,148 @@ async function scenarioBroodBusy() {
   B.clear();
   G.watch = null;
   setLook('wyrmFix', null);
+  PHX.setPhoenixLook(phx0);
+  return G;
+}
+
+// ================================================================== scenario: phoenix (ADR-phoenix)
+// The drakelings' move calls up fire phoenixes by default (`?phoenix=a|b|c`; `off` the drakelings): they
+// burst out of the circle, climb and wheel, then each strikes ONCE like a missile: a red (or, from
+// phase 2, blue) tell as it rears, its flash after a windup >= 0.6 s, and it lands exactly flashLead s
+// after its flash, straight at where he stood at the flash (it never turns after it). One rears at a
+// time; impacts >= 0.45 s apart; every landing marks the floor (world.groundBlow), a parried blue one
+// dies; a cut kills one; no NaN; every look draws heat in the fire field.
+async function scenarioPhoenix() {
+  out('\n== scenario PHOENIX (fire phoenixes replace the drakelings: missiles with a tell; ADR-phoenix) ==');
+  const PHX = await imp('src/entities/dragon/phoenix.js'), phx0 = PHX.phoenixLook();
+  const { BROOD } = await imp('src/entities/dragon/tuningBrood.js');
+  const lead = TUNING.flashLead, PX = BROOD.phoenix;
+  assert(phx0 === 'a', `the default is phoenix a (${phx0})`);
+  PHX.setPhoenixLook('a');
+  const G = build();
+  const { game, input } = G;
+  fightSetup(G);
+  const d = game.dragon, p = game.player, B = d.brood;
+  settle(G);
+  d.enterPhase(2);
+  run(G, 0.2, { passive: true });
+  settle(G, 14);
+  place(G, 13);
+  const tells = [], flashes = [], marks = [];
+  const W0 = game.world, gb0 = W0?.groundBlow?.bind(W0);
+  if (W0) W0.groundBlow = (x, z, o) => { marks.push({ t: game.time, x, z, kind: o?.kind }); return gb0?.(x, z, o); };
+  const h0 = G.hits.length;
+  let maxRearing = 0, nan = 0, drawn = 0, maxY = 0;
+  const fire = game.fx?.fire, spawnF = fire?.spawn?.bind(fire);
+  if (fire && spawnF) fire.spawn = (b) => { drawn++; return spawnF(b); };
+  // (where each strike was locked: the hero at its flash; it must land there, wherever he goes after)
+  const locks = [];
+  G.watch = (nm, e) => {
+    if (nm === 'combat:tell' && e?.attack === 'drakelings') tells.push({ t: game.time, tell: e.tell, impactIn: e.impactIn, phoenix: e.phoenix });
+    if (nm === 'combat:flash' && e?.attack === 'drakelings') { flashes.push({ t: game.time, tell: e.tell, phoenix: e.phoenix }); locks.push({ x: p.position.x, z: p.position.z }); }
+  };
+  assert(d.debug.trigger('drakelings') === true, 'Lab: drakelings forced (phoenixes)');
+  const n2 = BROOD.drakeling.count[1];
+  let sidestep = 0;
+  run(G, 14, { passive: true }, () => {
+    let k = 0;
+    for (const c of B.drakes) {
+      if (!c.alive) continue;
+      if (c.state === 'pwind') k++;
+      if (!Number.isFinite(c.x + c.y + c.z + c.vx + c.vy + c.vz)) nan++;
+      maxY = Math.max(maxY, c.y);
+      // (the hero steps aside the moment a dive is committed: it must not follow him)
+      if (c.state === 'strike' && c.st < 0.02 && sidestep < 2) { sidestep++; p.position.x += 1.2; }
+    }
+    maxRearing = Math.max(maxRearing, k);
+    p.hp = p.maxHp;
+    return B.count('drakeling') === 0 && B.stats.spawned > 0 && game.time > 2;
+  });
+  G.watch = null;
+  const blows = G.hits.slice(h0).filter((h) => h.attack === 'drakelings');
+  const landing = (f) => marks.find((x) => x.t >= f.t - 1e-6 && x.t <= f.t + lead + 3 * DT);
+  const imps = flashes.map((f) => landing(f)?.t ?? NaN);
+  const gaps = [];
+  for (let i = 1; i < imps.length; i++) gaps.push(imps[i] - imps[i - 1]);
+  out(`   ${B.stats.spawned} phoenixes · ${tells.length} tells (${tells.map((x) => x.tell[0]).join('')}) · ${flashes.length} flashes · ${marks.length} floor marks · ${blows.length} blows on him (${blows.map((h) => h.r).join(' ')}) · at most ${maxRearing} rearing · impacts ${gaps.map((g) => g.toFixed(2)).join(' ')} s apart · ${drawn} blobs · top ${maxY.toFixed(1)} m · stats ${JSON.stringify(B.stats)}`);
+  assert(B.stats.spawned === n2 && tells.length === n2 && flashes.length === n2, `phase 2 calls up ${n2} phoenixes; each strikes once, told and flashed (${tells.length} / ${flashes.length})`);
+  assert(tells.every((x) => (x.tell === TELL.RED || x.tell === TELL.BLUE) && x.phoenix === true && x.impactIn >= 0.9), 'every strike is told red or blue (phoenix: true: its cry), tell to impact >= 0.9 s');
+  // each flash comes a windup after its tell (>= 0.6 s: COMBAT.md's floor), the impact flashLead after it
+  let wOk = true;
+  for (let i = 0; i < flashes.length; i++) {
+    const t = tells[i], f = flashes[i];
+    const W = t.tell === TELL.BLUE ? PX.strike.blue.windup : PX.strike.red.windup;
+    if (!(f.t - t.t >= W - 1e-6 && f.t - t.t >= 0.6 && f.tell === t.tell && f.phoenix === true)) wOk = false;
+  }
+  assert(wOk, `every flash comes its windup after its tell (${flashes.map((f, i) => (f.t - tells[i].t).toFixed(2)).join(' ')} s)`);
+  assert(imps.length === flashes.length && flashes.every((f, i) => near(imps[i] - f.t, lead, 2.5 * DT)), `each lands flashLead after its flash (${imps.map((t, i) => (t - flashes[i].t).toFixed(3)).join(' ')} s)`);
+  assert(gaps.every((g) => g >= 0.45), `impacts at least 0.45 s apart (${gaps.map((g) => g.toFixed(2)).join(' ')})`);
+  assert(maxRearing === 1, 'one rears at a time');
+  // committed: each landed where the hero stood at its flash, not where he stepped to
+  const landOk = flashes.every((f, i) => { const m = landing(f); return m && Math.hypot(m.x - locks[i].x, m.z - locks[i].z) < 0.05; });
+  assert(sidestep >= 1 && landOk, 'a committed dive lands where he stood at its flash (it never turns after the cue)');
+  assert(marks.length >= flashes.length && marks.every((m) => m.kind === 'blast'), 'every landing marks the floor (world.groundBlow, kind blast)');
+  assert(blows.length >= 1 && blows.every((h) => h.tell === TELL.RED || h.tell === TELL.BLUE), 'a standing hero is struck (through hitPlayer, with the tell)');
+  assert(nan === 0 && maxY < 6, `no NaN; it stays in the air near him (top ${maxY.toFixed(1)} m)`);
+  assert(drawn > 500, `it is drawn as heat in the fire field (${drawn} blobs)`);
+  assert(B.count() === 0, 'every phoenix is gone after its one strike');
+
+  // --- a blue one, parried, dies
+  B.spawn('drakeling', { x: p.position.x + 5, y: 2.5, z: p.position.z, life: 0, phoenix: true });
+  const cb = B.drakes.find((x) => x.alive);
+  run(G, PX.emerge + 0.1, { passive: true });
+  const r0 = Math.random;
+  Math.random = () => 0; // (blue)
+  B.nextLunge = 0;
+  run(G, 1, { passive: true }, () => cb.state === 'pwind');
+  Math.random = r0;
+  assert(cb.state === 'pwind' && cb.tell === TELL.BLUE, `a blue strike rears (${cb.state} ${cb.tell})`);
+  const cut0 = B.stats.cut;
+  let parried = false;
+  const hp0 = d.hitPlayer;
+  d.hitPlayer = (o, x) => { if (o.attack === 'drakelings' && o.tell === TELL.BLUE) { parried = true; return RESULT.PARRIED; } return hp0.call(d, o, x); };
+  run(G, 2, { passive: true }, () => !cb.alive);
+  d.hitPlayer = hp0;
+  assert(parried && !cb.alive && B.stats.cut === cut0 + 1, 'a parried blue strike throws it back dead');
+
+  // --- a cut kills one
+  B.spawn('drakeling', { x: p.position.x + 5, y: 2.5, z: p.position.z, life: 99, phoenix: true, hp: 1 });
+  const cc = B.drakes.find((x) => x.alive);
+  run(G, PX.emerge + 0.1, { passive: true });
+  const cut1 = B.stats.cut;
+  aimAt(G);
+  input.click(0);
+  for (let i = 0; i < 60 && cc.alive; i++) {
+    if (p.sweep?.valid) { cc.x = (p.sweep.a.x + p.sweep.b.x) / 2; cc.y = (p.sweep.a.y + p.sweep.b.y) / 2; cc.z = (p.sweep.a.z + p.sweep.b.z) / 2; cc.vx = cc.vy = cc.vz = 0; }
+    G.tick(DT);
+  }
+  assert(!cc.alive && B.stats.cut === cut1 + 1, 'one cut kills a phoenix');
+
+  // --- every look draws, and `off` calls up the drakelings again
+  for (const k of ['b', 'c']) {
+    PHX.setPhoenixLook(k);
+    B.spawn('drakeling', { x: p.position.x + 5, y: 2.5, z: p.position.z, life: 99, phoenix: true });
+    const n0 = drawn;
+    run(G, 1.0, { passive: true });
+    out(`   look ${k}: ${drawn - n0} blobs in 1 s`);
+    assert(drawn - n0 > 300 && B.drakes.every((c) => !c.alive || Number.isFinite(c.x + c.y + c.z)), `look ${k} draws a body of fire (${drawn - n0} blobs)`);
+    B.clear();
+  }
+  PHX.setPhoenixLook('off');
+  B.spawn('drakeling', { x: p.position.x + 5, y: 1.2, z: p.position.z });
+  assert(B.drakes.some((c) => c.alive && !c.phx), '?phoenix=off: a drakeling as before');
+  B.clear();
+  if (fire && spawnF) fire.spawn = spawnF;
+  if (W0 && gb0) W0.groundBlow = gb0;
+  PHX.setPhoenixLook(phx0);
   return G;
 }
 
 async function scenarioBrood() {
   out('\n== scenario BROOD (the incantation, fire drakelings and kamikaze wisps: ADR-197) ==');
+  // (the drakelings themselves, `?phoenix=off`; the phoenixes that replace them by default: PHOENIX)
+  const PHX = await imp('src/entities/dragon/phoenix.js'), phx0 = PHX.phoenixLook();
+  PHX.setPhoenixLook('off');
   const G = build();
   const { game, input } = G;
   fightSetup(G);
@@ -11837,6 +11986,7 @@ async function scenarioBrood() {
   B.spawn = spawn0;
   I.cast = cast0;
   p.feelCut = feel0;
+  PHX.setPhoenixLook(phx0);
   return G;
 }
 
@@ -13132,6 +13282,8 @@ async function scenarioHeroRef() {
   const I = await imp('src/entities/player/idles.js');
   const RS = await imp('src/entities/player/refStance.js');
   const { OFF_SNAP } = await imp('src/entities/player/anim.js');
+  // (REF_HOLD=<id>: measure another fight hold than the headless default, e.g. a new one before it ships)
+  if (process.env.REF_HOLD) out(`   (the fight hold measured: ${RS.setHold(process.env.REF_HOLD)})`);
   const mode0 = I.idlesMode(), guard0 = RS.guardMode();
   assert(mode0 === 'ref' && guard0 === 'ref' && I.IDLES_IDS.join() === 'ref,new,old' && RS.GUARD_IDS.join() === 'ref,ward', `the reference's idles and guard are the defaults (idles ${mode0}, guard ${guard0}); ?idles=new|old and ?guard=ward keep the looks before`);
   const G = build();
@@ -16377,6 +16529,207 @@ async function scenarioWyrmNeck() {
   return G;
 }
 
+// ================================================================== scenario: wyrmbreathpose (2026-11-30, the coughed cones)
+// The owner: "when hes spitting out the waves of fire his neck and head like twists in weird angles and goes
+// into the ground like its digging". Every mouth-fire move in every phase, the hero near / far / at its side /
+// behind its shoulder / circling: the lowest the head, snout, jaw tip and mouth go (m above the ground), the neck's
+// twist sum (deg), the head's roll speed and the head's brow off the sky. GCD_MOVES picks moves, GCD_BREATH_STRICT=1
+// fails on the limits (the default run asserts them too).
+async function scenarioWyrmBreathPose() {
+  out('\n== scenario WYRMBREATHPOSE (the mouth-fire moves never sink the head into the ground or wring the neck) ==');
+  const { ATTACKS } = await imp('src/entities/dragon/attacks.js');
+  const deg = (r) => (r * 180) / Math.PI;
+  // (the default run: the cones and the spit, phases 1 and 3, held to every limit. GCD_MOVES=emberStorm,emberRain
+  // report the torrent and the rain too: still open, 2026-11-30, the torrent's nose ~50° down at a hero at its
+  // feet, the rain's recovery coming down from its rear past a hero running round it)
+  const moves = (process.env.GCD_MOVES || 'fanVolley,cinderSpit').split(',').filter((m) => ATTACKS[m]);
+  const PHASES = process.env.GCD_MOVES ? [1, 2, 3] : [1, 3];
+  const SPOTS = [['near', 3.2, 0.1], ['mid', 6.5, 0.1], ['far', 13, 0.1], ['side', 6.5, 1.25], ['otherSide', 6.5, -1.25], ['shoulder', 4.5, 1.9], ['circling', 6.5, 0.6, 1.4]];
+  // (roll: the torrent's designed snap onto him for a cough turns the head ~20° in 0.05 s, ~540°/s; the
+  // recovery hands the head back to the rest glare (the idle's), not counted for the nose)
+  const LIM = { low: 0.35, twist: 160, roll: 600, brow: 60, dive: 45 }; // (twist: the sum of the joints' own twists, a flip past 160°)
+  const qw = new THREE.Quaternion(), z = new THREE.Vector3(), up = new THREE.Vector3(), side = new THREE.Vector3(), lv = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
+  const bad = [];
+  let G0 = null;
+  for (const mv of moves) {
+    for (const ph of PHASES) {
+      const G = (G0 = build());
+      fightSetup(G);
+      const { game } = G;
+      const d = game.dragon, p = game.player;
+      p.debug.noRiposte = true;
+      p.debug.god = true;
+      for (const [lab, dist, ang, orbit] of SPOTS) {
+        settle(G);
+        if (d.phase !== ph) d.enterPhase(ph);
+        settle(G);
+        d.hazards?.clear?.();
+        d.brood?.clear?.();
+        place(G, dist, ang);
+        run(G, 0.9, { passive: true }); // it has watched him come there (a teleport is not a move)
+        place(G, dist, ang);
+        d.brain.startAction(ATTACKS[mv]);
+        const J = [...d.rig.m.neck, d.rig.m.head];
+        let tw0 = NaN;
+        const prev = new THREE.Quaternion();
+        let have = false, low = 9, lowK = '', lowAt = '', tw = 0, twAt = '', roll = 0, rollAt = '', brow = 0, browAt = '', dive = 0, diveAt = '';
+        const series = process.env.GCD_SERIES && (process.env.GCD_SERIES === '1' || process.env.GCD_SERIES === `${mv}/${ph}/${lab}`);
+        const n = Math.round(9 / DT);
+        for (let i = 0; i < n; i++) {
+          if (orbit) {
+            const a = d.yaw + ang + orbit * i * DT, c = d.position, r = dist * SIZE;
+            p.debug.teleport(c.x + Math.sin(a) * r, c.z + Math.cos(a) * r);
+          }
+          G.tick(DT);
+          const x = d.brain.action;
+          if (!x) break;
+          const P = d.rig.pt, T = `${(i * DT).toFixed(2)} ${x.phase}`;
+          for (const k of ['head', 'snout', 'jawTip', 'mouth']) if (P[k].y < low) { low = P[k].y; lowK = k; lowAt = T; }
+          let t = 0;
+          for (const j of J) { let a = 2 * Math.atan2(j.quaternion.z, j.quaternion.w); if (a > Math.PI) a -= 2 * Math.PI; if (a < -Math.PI) a += 2 * Math.PI; t += a; }
+          if (!Number.isFinite(tw0)) tw0 = t;
+          { let r = t - tw0; r -= 2 * Math.PI * Math.round(r / (2 * Math.PI)); if (Math.abs(deg(r)) > Math.abs(tw)) { tw = deg(r); twAt = T; } }
+          d.rig.m.head.getWorldQuaternion(qw);
+          if (have) {
+            const dq = prev.clone().invert().premultiply(qw);
+            if (dq.w < 0) { dq.x = -dq.x; dq.y = -dq.y; dq.z = -dq.z; dq.w = -dq.w; }
+            const ang2 = 2 * Math.acos(Math.min(1, dq.w)), s = Math.sqrt(Math.max(0, 1 - dq.w * dq.w));
+            z.set(0, 0, 1).applyQuaternion(qw);
+            const rr = s > 1e-6 ? Math.abs(deg((ang2 * new THREE.Vector3(dq.x / s, dq.y / s, dq.z / s).dot(z)) / DT)) : 0;
+            if ((game.hitstopTimer ?? 0) <= 0 && rr > roll) { roll = rr; rollAt = T; }
+            if (series) out(`     ${T.padEnd(16)} roll ${rr.toFixed(0).padStart(5)} snoutY ${P.snout.y.toFixed(2)} pitch ${deg(Math.asin(Math.max(-1, Math.min(1, z.y)))).toFixed(0).padStart(4)} yawOff ${deg(Math.atan2(z.x, z.z) - d.yaw).toFixed(0).padStart(5)} hs ${(game.hitstopTimer ?? 0).toFixed(2)}`);
+          }
+          prev.copy(qw);
+          have = true;
+          z.set(0, 0, 1).applyQuaternion(qw);
+          { const pc = x.phase === 'recovery' ? 0 : -deg(Math.asin(Math.max(-1, Math.min(1, z.y)))); if (pc > dive) { dive = pc; diveAt = T; } }
+          up.set(0, 1, 0).applyQuaternion(qw);
+          side.crossVectors(Y, z);
+          if (side.lengthSq() > 1e-3) {
+            lv.crossVectors(z, side.normalize());
+            const b = deg(Math.atan2(up.clone().cross(lv).dot(z), up.dot(lv)));
+            if (Math.abs(b) > Math.abs(brow)) { brow = b; browAt = T; }
+          }
+        }
+        if (d.brain.action) d.brain.stopAction(true);
+        const f = [];
+        if (low < LIM.low) f.push(`${lowK} ${low.toFixed(2)} m @${lowAt}`);
+        if (Math.abs(tw) > LIM.twist) f.push(`twist ${tw.toFixed(0)}° @${twAt}`);
+        if (roll > LIM.roll) f.push(`roll ${roll.toFixed(0)}°/s @${rollAt}`);
+        if (dive > LIM.dive) f.push(`nose down ${dive.toFixed(0)}° @${diveAt}`);
+        if (Math.abs(brow) > LIM.brow) f.push(`brow ${brow.toFixed(0)}° @${browAt}`);
+        out(`  ${mv.padEnd(11)} P${ph} ${lab.padEnd(9)} low ${lowK.padEnd(6)} ${low.toFixed(2).padStart(5)}  twist ${tw.toFixed(0).padStart(4)}°  roll ${roll.toFixed(0).padStart(4)}°/s  brow ${brow.toFixed(0).padStart(4)}°  down ${dive.toFixed(0).padStart(3)}°${f.length ? '  FLAG ' + f.join(' · ') : ''}`);
+        if (f.length) bad.push(`${mv} P${ph} ${lab}: ${f.join(', ')}`);
+      }
+    }
+  }
+  assert(bad.length === 0, `the mouth-fire moves keep the head off the ground and the neck untwisted (${bad.length})`, bad.slice(0, 12));
+  return G0;
+}
+
+// ================================================================== scenario: shakeprobe (opt-in, 2026-11-30)
+// The owner: "the last phase the camera seems to shake too much". The AI fights a hero who stands his ground
+// (god mode) GCD_PSECS s (default 60) in each phase; every game.shake() call is summed by its caller, and the
+// camera's trauma sampled: its mean, its share of time over 0.3 (a shake you see) and the mean of trauma².
+async function scenarioShakeProbe() {
+  out('\n== scenario SHAKEPROBE (opt-in: the camera\'s shake per phase, and who shakes it) ==');
+  const secs = Number(process.env.GCD_PSECS || 60);
+  let G = null;
+  for (const ph of [1, 2, 3]) {
+    G = build();
+    fightSetup(G, { ai: false });
+    const { game } = G;
+    const d = game.dragon, p = game.player;
+    p.debug.god = true;
+    p.debug.noRiposte = true;
+    settle(G);
+    if (ph > 1) { d.enterPhase(ph); settle(G); }
+    place(G, 9, 0.1);
+    const by = new Map();
+    const shake0 = game.shake.bind(game);
+    game.shake = (amt) => {
+      const st = String(new Error().stack).split('\n')[2] || '';
+      const m = st.match(/src\/([^:)]+:\d+)/);
+      const k = m ? m[1] : st.trim();
+      const r = by.get(k) || { n: 0, sum: 0 };
+      r.n++; r.sum += Number(amt) || 0;
+      by.set(k, r);
+      return shake0(amt);
+    };
+    d.debug.setAI(true);
+    const rig = game.cameraRig;
+    let n = 0, tr = 0, tr2 = 0, over = 0;
+    for (let i = 0; i < Math.round(secs / DT); i++) {
+      G.tick(DT);
+      const t = rig?.trauma ?? 0;
+      n++; tr += t; tr2 += t * t; if (t > 0.3) over++;
+      if (i % 30 === 0 && Math.hypot(p.position.x - d.position.x, p.position.z - d.position.z) > 22) place(G, 9, 0.1);
+      if (d.phase !== ph && d.state === 'combat') d.enterPhase?.(ph);
+      p.debug.heal?.();
+    }
+    d.debug.setAI(false);
+    out(`  P${ph}: trauma mean ${(tr / n).toFixed(3)}  mean² ${(tr2 / n).toFixed(3)}  time over 0.3 ${((100 * over) / n).toFixed(1)}%`);
+    const rows = [...by.entries()].sort((a, b) => b[1].sum - a[1].sum).slice(0, 12);
+    for (const [k, r] of rows) out(`     ${r.sum.toFixed(2).padStart(7)}  x${String(r.n).padStart(4)}  ${k}`);
+  }
+  return G;
+}
+
+// ================================================================== scenario: bluetiming (2026-12-01, ?blueTiming / ?wyrmSwing)
+// The owner: the wyrm's blue attacks are too quick to parry perfectly; they picked: the flash is the press moment, a
+// pause at the top, a glow on the striking part. With ?blueTiming=a a press on the blue flash parries the wyrm's blue
+// blow perfectly (its window opens at the flash: BLUE_TIMING.window); off, the same press is early (0.35 s > 0.22 s).
+// The blue hit's stop at the top is BLUE_TIMING.hold; the swing's windup u stays 0..1 and never runs backwards.
+async function scenarioBlueTiming() {
+  out('\n== scenario BLUETIMING (a press on the wyrm\'s blue flash parries it perfectly; the longer stop at the top; the swing curves) ==');
+  const M = await imp('src/entities/dragon/tuningMotion.js');
+  const { ATTACKS } = await imp('src/entities/dragon/attacks.js');
+  const res = {};
+  let G = null;
+  for (const mode of ['0', 'a']) {
+    M.setBlueTiming(mode);
+    G = build();
+    fightSetup(G);
+    const { game } = G;
+    let perfect = null;
+    game.events.on('player:parry', (e) => { perfect = !!e?.perfect; });
+    settle(G);
+    place(G, 5.5, 0.1);
+    const rec = forceAttack(G, 'bite', { answer: 'flash' });
+    res[mode] = { r: rec.res, lead: rec.pressLead, perfect };
+    out(`  blueTiming=${mode}: pressed ${rec.pressLead?.toFixed(2)} s before the impact (on the flash) -> ${rec.res} ${perfect ? '(perfect)' : ''}`);
+  }
+  assert(res.a.r === 'parried' && res.a.perfect === true, `?blueTiming=a: a press on the blue flash parries the bite perfectly (${res.a.r}, ${res.a.lead?.toFixed(2)} s before)`);
+  assert(res['0'].r !== 'parried', `?blueTiming=0: the same press is early, as before (${res['0'].r})`);
+  // the stop at the top: a blue hit of a string winds up BLUE_TIMING.hold - WYRM_HELD.hold s longer
+  {
+    const d = G.game.dragon;
+    const wl = (mode) => {
+      M.setBlueTiming(mode);
+      const L = ATTACKS.clawCombo.phases(d);
+      const e = L.find((x) => x[2] && x[2].spec.tell === TELL.BLUE && x[0].startsWith('windup'));
+      return e ? { len: e[1], held: e[2].held } : null;
+    };
+    const w0 = wl('0'), wa = wl('a');
+    M.setBlueTiming('0');
+    assert(w0 && wa && Math.abs(wa.len - w0.len - (wa.held - w0.held)) < 1e-6 && (w0.held === 0 || wa.held === M.BLUE_TIMING.hold), `the blue hit stops at the top longer (held ${w0?.held.toFixed(2)} -> ${wa?.held.toFixed(2)} s; its windup ${w0?.len.toFixed(2)} -> ${wa?.len.toFixed(2)} s)`);
+  }
+  // the swing's curves: 0 -> 0, 1 -> 1, never backwards
+  for (const sw of ['0', 'a', 'b']) {
+    M.setWyrmSwing(sw);
+    let ok = M.swingWindup(0) === 0 && Math.abs(M.swingWindup(1) - 1) < 1e-9 && M.swingRecover(0) === 0 && Math.abs(M.swingRecover(1) - 1) < 1e-9, prev = 0, prevR = 0;
+    for (let i = 1; i <= 100; i++) {
+      const w = M.swingWindup(i / 100), r = M.swingRecover(i / 100);
+      if (w < prev - 1e-12 || r < prevR - 1e-12) ok = false;
+      prev = w;
+      prevR = r;
+    }
+    assert(ok, `?wyrmSwing=${sw}: the windup / recovery u run 0 -> 1 and never back`);
+  }
+  M.setWyrmSwing('0');
+  return G;
+}
+
 // ================================================================== scenario: wyrmneckfix (2026-11-28, ADR-297)
 // The owner: "the dragons death spins its neck and head like its breaking its neck ... when it raised its head
 // to shoot out fire, it looks weird too". Killed with its head turned, mid-move or in the plunge, the neck's
@@ -16622,6 +16975,7 @@ const SCENARIOS = {
   bullets: scenarioBullets,
   brood: scenarioBrood,
   broodbusy: scenarioBroodBusy,
+  phoenix: scenarioPhoenix,
   strings: scenarioStrings,
   plungeReact: scenarioPlungeReact,
   wyrmreact: scenarioWyrmReact,
@@ -16678,6 +17032,9 @@ const SCENARIOS = {
   pawtells: scenarioPawTells,
   wyrmfix: scenarioWyrmFix,
   wyrmneckfix: scenarioWyrmNeckFix,
+  wyrmbreathpose: scenarioWyrmBreathPose,
+  shakeprobe: scenarioShakeProbe,
+  bluetiming: scenarioBlueTiming,
   rollrun: scenarioRollRun,
 };
 // (one parry, ADR-279: ?parry=one, the default, makes every parry perfect. These scenarios press a PLAIN parry on purpose
@@ -16699,7 +17056,7 @@ const SCENARIOS = {
   }
 }
 const runs = [];
-const OPT_IN = new Set(['probe', 'strategy', 'wyrmaudit', 'wyrmanatomy', 'wyrmreach', 'wyrmreachbar', 'wyrmhead', 'wyrmmotion', 'wyrmneck']); // run only when named
+const OPT_IN = new Set(['shakeprobe', 'probe', 'strategy', 'wyrmaudit', 'wyrmanatomy', 'wyrmreach', 'wyrmreachbar', 'wyrmhead', 'wyrmmotion', 'wyrmneck']); // run only when named
 // GCD_SKIP: scenarios left out of `all` because the caller runs them beside this process
 const SKIP = new Set((process.env.GCD_SKIP || '').split(',').filter(Boolean));
 for (const name of SKIP) if (!SCENARIOS[name]) { out(`GCD_SKIP: unknown scenario '${name}'`); process.exit(2); }

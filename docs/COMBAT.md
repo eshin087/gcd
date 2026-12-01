@@ -1312,6 +1312,17 @@ of this one's to run).
   survivor reeling. **When its time runs out** (8.5 s, each one 0.7 s after the one before) it climbs
   over you, white-hot, for 1.05 s and **dives (red: roll out; r 2.4, 16, burn 1.5, kb 6)**; never two
   dives within 0.8 s.
+- **Fire phoenixes (the default; ADR-phoenix, `?phoenix=a|b|c`; `off` gives the drakelings above).** The same
+  move calls up [3, 4, 5] fire phoenixes from the seal's sigils. They climb out (0.7 s) and wheel round you 5 - 6.6 m
+  out, 2.7 m up; from 0.45 s after the move ends, **one at a time**, each **strikes once, like a missile**: it rears
+  back with its wings flared and shrieks (the tell) for **0.62 s (red: roll out)** or, from phase 2, a share [0, 0.3,
+  0.35] of them **0.72 s (blue: parry it)**, flashes, and dives straight at where you stood at the flash, landing
+  exactly the flash lead (0.35 s) later: committed, it never turns after the cue, so a roll as it flashes takes you
+  out of a red one's burst (**r 2.1, 14, burn 1.2, kb 5.5**). A blue one strikes you (**13, kb 4.5**): **a parry
+  kills it**, a block or a hit and it bursts on you. The next rears as the one before flashes (+0.12 s), so their
+  impacts come a windup apart (0.62 s or more). Cuts kill them as they kill drakelings (1 hp in the Lab's phase 1, 2
+  after; mid-dive too); a cut one survives sends it reeling and cancels the strike it was rearing for. The brood's
+  rules below hold for them as for the drakelings.
 - **Kamikaze wisps.** Through the windup [4, 5, 7] wisps swell on its spine and wings and, from the
   roar on, tear off one by one 0.62 s apart. Each curves in on you (it turns at most 2.6 rad/s, so it
   swings wide: it never snaps), and **commits** within 3 m: **red** (`combat:tell`), it turns onto you
@@ -1349,7 +1360,7 @@ of this one's to run).
   ~35 – 41 / 58 – 60 / 77 – 83, no clash between two answers.
 - **Their blows on the world** are the wyrm's: the serpent and the column fell what they cross and set
   it burning; a drakeling's dive and a wisp's burst blast and light where they land and mark the floor.
-- Looks, not picked yet: `?incant=a|b`, `?incantInk=script|fire|blood`, `?drakeling=a|b`,
+- Looks, not picked yet: `?phoenix=a|b|c` (ADR-phoenix), `?incant=a|b`, `?incantInk=script|fire|blood`, `?drakeling=a|b`,
   `?serpent=a|b`, `?vortex=a|b` (STYLE.md "The look switches").
 
 ## Bullets (2026-11-09, ADR-039; breathed, perfect returns and Hard: 2026-11-11, ADR-050, ADR-051; no wisps, no spinning, ground tongues: 2026-11-15, ADR-119)
@@ -1599,7 +1610,9 @@ him back in at 5 m/s. Numbers: `ashDisciple/tuning.js` `TUNING.terrain`; code: `
 for thrown pieces, as ADR-119 did for the wyrm's): a kicked lantern or flagstone draws NOTHING on the
 ground where it will land; its flare is drawn on the flying piece 0.3 s before it lands (blue, with
 `flare: true`: the HUD's blue edge glow and the parry ping), and a roll at the flare always dodges it.
-Pieces that topple (a cut pillar, a colossus) keep their ground strip: that fall is the world's. A
+Pieces that topple (a cut pillar, a colossus) keep their ground strip: that fall is the world's (told since
+2026-12-01, every level, by a puff of dust at its foot and grit sifting down onto the strip, not red strokes:
+**[owner, 2026-12-01: how a falling piece is told]** `?fallCue=dust`, ADR-saint-cathedral). A
 thrown piece the fairness guard cannot clear (a cue of the other answer too near its landing, even
 with its flight lengthened by up to 0.4 s) lands uncued and harmless, and one a world warning would
 land on is grounded in the air (quietly: no blow).
@@ -4078,6 +4091,28 @@ the wall's front rows worn or down at the end, at least 3 % by phase 1's end). M
 four-minute fight leaves 47 – 60 % standing (run alone; 24 % on one seed inside the whole suite). **Not
 measured:** what breakables, the spread and the wreckage do to the fights' difficulty; no human has
 played with them yet.
+
+### The terrain fights too (2026-11-30, ADR-terrain-hazards; `?hazards=`)
+The owner: the terrain should be a big part of the fight, helping and hurting. In the Cinder Wyrm's clearing
+(`entities/dragon/terrainHazards.js`, numbers in `tuningHazards.js`; each piece behind `?hazards=`):
+- **Trees fall.** In the opening (about 7, 16 and 27 s in) and on its roars and landings after, a tree at the
+  clearing's edge near you creaks for 1 s (it shudders, leans toward its fall, sheds leaves and grit), then goes:
+  the world's red tell from the moment it falls (its strip marked on the ground), the flash before it lands, one
+  blow under the trunk (22 x its weight). Its trunk stays lying: a wall you walk round (the wyrm ploughs through)
+  and cover.
+- **Burning debris.** A tree alight near you sheds flaming branches (each a red circle: the ground glows, the tell,
+  the flash, 9 + burn) and part way through its burn may go over toward you; where its crown lands burning
+  splinters fly (6 + burn each, each cued).
+- **Cover.** A fallen log takes the wyrm's bullets (below 1.4 m; standing trunks and stones already did) and a
+  trunk or a log between its maw and you takes its breath, and catches. Bait its **charge** into a tree 3.5 m tall,
+  a boulder, a stone or a log: it crashes, the piece bursts away from you, and it reels 2.2 s (its ordinary
+  stagger is 1.6).
+- **The ground breaks.** Its heavy slams and landings crack the floor and throw rocks up (red circles, 10). In its
+  last phase the ground caves in 4 - 9 m from you every 11 - 16 s (3 at once at most): 1.8 s of cracks spreading
+  and glowing, the cave-in (a red blow, 14), then a burning pit: standing in it burns (blockable ticks, none while
+  rolling) until the fight resets.
+- **Fair:** none of it lands within 0.45 s of a blow of the wyrm's already cued that needs the other answer (it
+  falls harmless and uncued, or waits), and nothing hits you before its own cue.
 
 ## Current numbers (v0.6 "bullet hell", 2026-11-09; the wyrm's second pass, 2026-11-15, ADR-119)
 *Kind: tuning and history; where a number here differs from a section above or from the code, they win.*

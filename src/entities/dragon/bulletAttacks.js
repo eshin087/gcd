@@ -97,20 +97,98 @@ export function spit(d, kind, attack, dyaw, speed, grp = -1, life = 0) {
  * Breathing pose of the head: it reaches `reach` (model units) out of the neck base along world yaw
  * `yaw`, dipped `dy`, and looks down that line at hit height `dist` m from the mouth (or at `look`).
  * headExact: the emission follows the head, so the head must not lag behind its aim.
+ *
+ * Tamed (every pattern aimed at the hero; 2026-11-30, the owner: "when hes spitting out the waves of
+ * fire his neck and head like twists in weird angles and goes into the ground like its digging"):
+ * measured (integ wyrmbreathpose), the Cinder burst's head swung from its rest 8 m up out to a hero
+ * at its side in 0.4 s, rolling 870 - 1070°/s about its snout, and its coughs pointed the nose 60°
+ * down at the ground. A tamed head aims at most AIM_OFF off the body's facing (the body turns to
+ * bring it round), comes out of its rest at TAME_RATE, and points its nose down no further than the
+ * line to the hero's chest needs (+ NOSE_SPARE, at most NOSE_MAX). The ground breaths (Scouring
+ * breath, Fire lanes) aim at the ground on purpose and are not tamed.
  */
-function aimHead(d, yaw, reach, dy, dist, look = null) {
+// A hero close under its chin pulled the head in to the neck base and down (a neck curled straight at
+// the ground, the snout 80° down): a tamed head keeps REACH_MIN out and lifts by LIFT per unit of
+// reach it gave up. A look point past AIM_OFF (the hero behind its shoulder) is looked at along the
+// clamped heading instead (the head turned over to face him, brow down: 90 - 120°)
+const AIM_OFF = 0.8, TAME_RATE = 4.5, NOSE_SPARE = 0.12, NOSE_MAX = 0.62, REACH_MIN = 1.15, REACH_LIFT = 1.4, LIFT = 0.8;
+const LOOK_NEAR = 2.5, SIDE_SWAP = 0.9, SWING_RATE = 4.5;
+const _look = { x: 0, z: 0 };
+function aimHead(d, yaw, reach, dy, dist, look = null, tame = !!look, swing = 0) {
   const pose = d.pose, pt = d.rig.pt;
+  if (tame && Number.isFinite(d.yaw)) {
+    // (a hero running round behind it does not swap the shoulder the head holds out over until he is
+    // SIDE_SWAP clear round the other side: the clamp's sign flipped as he crossed straight behind, and
+    // the head swung 90° across in 0.1 s)
+    let off = angleDiff(d.yaw, yaw);
+    if (Math.abs(off) > AIM_OFF) {
+      const was = d._tameSide | 0;
+      if (was && Math.sign(off) !== was && Math.abs(off) > Math.PI - SIDE_SWAP) off = was * AIM_OFF;
+      d._tameSide = Math.sign(off);
+    } else d._tameSide = 0;
+    off = clamp(off, -AIM_OFF, AIM_OFF);
+    // (and, given `swing` (rad/s; the cones and the spit: SWING_RATE), the held offset swings across at most that: the swap round the back, or a cough
+    // snapping onto a hero who ran round, is a turn of the neck, not a flick)
+    const act = d.brain?.action ?? null, dtS = d.game?.dt ?? 1 / 60;
+    if (swing > 0 && d._tameAct === act && Number.isFinite(d._tameOff)) off = d._tameOff + clamp(off - d._tameOff, -swing * dtS, swing * dtS);
+    d._tameAct = act;
+    d._tameOff = off;
+    yaw = d.yaw + off;
+    if (reach < REACH_LIFT) dy += (REACH_LIFT - reach) * LIFT;
+    reach = Math.max(reach, REACH_MIN);
+    if (look) {
+      // (the bearing from the neck base: from the mouth, a hero under the jaws flips side every frame;
+      // a look point closer than LOOK_NEAR to the mouth is pushed out along the head's heading, so the
+      // head looks down at him, not straight down past its own chin)
+      const B = Math.atan2(look.x - pt.neckBase.x, look.z - pt.neckBase.z);
+      const off = angleDiff(d.yaw, B);
+      const Lm = Math.hypot(look.x - pt.mouth.x, look.z - pt.mouth.z);
+      if (Number.isFinite(off + Lm) && (Math.abs(off) > AIM_OFF + 0.15 || Lm < LOOK_NEAR)) {
+        const side = d._tameSide && Math.abs(off) > Math.PI - SIDE_SWAP ? d._tameSide * Math.PI : off;
+        const c = d.yaw + clamp(side, -(AIM_OFF + 0.15), AIM_OFF + 0.15), Lb = Math.max(Lm, LOOK_NEAR);
+        _look.x = pt.mouth.x + Math.sin(c) * Lb;
+        _look.z = pt.mouth.z + Math.cos(c) * Lb;
+        look = _look;
+      }
+    }
+  }
   const sa = Math.sin(yaw), ca = Math.cos(yaw);
   pose.head = pose.headTarget.set(pt.neckBase.x + sa * reach * S, pt.neckBase.y + dy * S, pt.neckBase.z + ca * reach * S);
-  pose.headRate = 7;
-  if (look) pose.look.set(look.x, BK.height, look.z);
-  else {
-    const L = clamp(Number.isFinite(dist) ? dist : 10, 3, 30);
+  pose.headRate = tame ? TAME_RATE : 7;
+  let L;
+  if (look) {
+    pose.look.set(look.x, BK.height, look.z);
+    L = Math.hypot(look.x - pt.mouth.x, look.z - pt.mouth.z);
+  } else {
+    L = clamp(Number.isFinite(dist) ? dist : 10, 3, 30);
     pose.look.set(pt.mouth.x + sa * L, BK.height, pt.mouth.z + ca * L);
   }
   pose.lookRate = LOOK_RATE;
   pose.lookDown = 1.0;
+  if (tame) {
+    const need = Math.atan2(Math.max(0, pt.mouth.y - BK.height), Math.max(1, Number.isFinite(L) ? L : 10));
+    pose.lookDown = clamp(need + NOSE_SPARE, 0.2, NOSE_MAX);
+  }
   pose.headExact = true;
+}
+
+/**
+ * The recovery hands the head back to its rest, which watches the hero's chest: a hero under the
+ * chin was looked at straight down, and the heading flicked round 50° in three frames (~1000°/s of
+ * roll) as the move ended. The look point is held out and to the side the tamed aim held, the nose
+ * no lower than the line to him needs.
+ */
+function tameLook(d) {
+  const pose = d.pose, pt = d.rig.pt, p = d.sense.pos;
+  if (!p || !Number.isFinite(d.yaw)) return;
+  const B = Math.atan2(p.x - pt.neckBase.x, p.z - pt.neckBase.z);
+  const off = angleDiff(d.yaw, B);
+  const Lm = Math.hypot(p.x - pt.mouth.x, p.z - pt.mouth.z);
+  if (!Number.isFinite(off + Lm)) return;
+  const side = d._tameSide && Math.abs(off) > Math.PI - SIDE_SWAP ? d._tameSide * Math.PI : off;
+  const c = d.yaw + clamp(side, -(AIM_OFF + 0.15), AIM_OFF + 0.15), L = Math.max(Lm, LOOK_NEAR);
+  pose.look.set(pt.mouth.x + Math.sin(c) * L, BK.height, pt.mouth.z + Math.cos(c) * L);
+  pose.lookRate = 6;
 }
 
 /**
@@ -326,7 +404,7 @@ const emberStorm = {
       a.cy = s.yawTo;
       d.turnToward(s.yawTo, d.turnRate, dt);
       plantPose(d, k);
-      aimHead(d, a.cy + a.dir * a.arc * Math.sin(a.ph), reachFor(d, ES.reach) - 0.9 * (1 - k), ES.dy + 0.4 * (1 - k), G.D);
+      aimHead(d, a.cy + a.dir * a.arc * Math.sin(a.ph), reachFor(d, ES.reach) - 0.9 * (1 - k), ES.dy + 0.4 * (1 - k), G.D, null, true);
       pose.jaw = 0.25 + 0.55 * k;
       pose.swell = k;
       d.throat = k;
@@ -368,12 +446,13 @@ const emberStorm = {
         aim = a.cy + a.dir * a.arc * Math.sin(a.ph);
         pose.jaw = gustOn(a, a.t) ? 0.95 : 0.7; // (the jaw works with the gusts)
       }
-      aimHead(d, aim, reachFor(d, ES.reach), ES.dy, G.D, a.cough > 0 || a.t >= a.barkAt ? s.pos : null);
+      aimHead(d, aim, reachFor(d, ES.reach), ES.dy, G.D, a.cough > 0 || a.t >= a.barkAt ? s.pos : null, true);
       pose.headOffset.y += a.kick * 0.3 * S;
     } else {
       plantPose(d, 1 - k);
       settlePose(d, k);
     }
+    if (a.phase === 'recovery') tameLook(d);
     headline(d, a, BULLET.EMBER);
   },
   // (after the rig: the bullets leave the jaws where they are drawn this frame)
@@ -538,7 +617,7 @@ const fanVolley = {
     pose.rear = 0.12;
     if (a.phase === 'windup') {
       // the neck coils back, the throat glows: the head snaps out onto the hero
-      aimHead(d, s.yawTo, Math.min(reachFor(d, 2.6), 1.4 + 0.5 * k), 0.1, G.D, s.pos);
+      aimHead(d, s.yawTo, Math.min(reachFor(d, 2.6), 1.4 + 0.5 * k), 0.1, G.D, s.pos, true, SWING_RATE);
       pose.jaw = 0.2 + 0.3 * k;
       pose.swell = 0.7 * k;
       d.throat = 0.7 * k;
@@ -558,7 +637,7 @@ const fanVolley = {
       }
       const since = a.t - a.last, until = nextT - a.t;
       const coil = since < 0.12 ? 0 : clamp(1 - until / 0.32, 0, 1);
-      aimHead(d, s.yawTo, Math.max(0.6, reachFor(d, 2.6) - 0.8 * coil), -0.1 + 0.25 * coil, G.D, s.pos);
+      aimHead(d, s.yawTo, Math.max(0.6, reachFor(d, 2.6) - 0.8 * coil), -0.1 + 0.25 * coil, G.D, s.pos, true, SWING_RATE);
       pose.headOffset.y += a.kick * FV.recoil;
       pose.jaw = since < 0.14 ? 1 : 0.3 + 0.35 * coil;
       pose.jawRate = 22;
@@ -570,6 +649,7 @@ const fanVolley = {
       pose.restep = 1;
       d.throat = Math.max(0, 0.7 - k * 2);
     }
+    if (a.phase === 'recovery') tameLook(d);
     headline(d, a, BULLET.EMBER);
   },
   hit(d, a) {
@@ -623,7 +703,7 @@ const cinderSpit = {
     if (a.phase !== 'recovery') d.turnToward(s.yawTo, d.turnRate, dt);
     if (a.phase === 'windup') {
       // a flick: the neck draws back and the head cocks, the jaw cracks, sparks in the teeth
-      aimHead(d, s.yawTo, Math.max(0.6, reachFor(d, 2.4) - 0.9 * k), 0.25 * k, G.D, s.pos);
+      aimHead(d, s.yawTo, Math.max(0.6, reachFor(d, 2.4) - 0.9 * k), 0.25 * k, G.D, s.pos, true, SWING_RATE);
       pose.headRate = 12;
       pose.jaw = 0.15 + 0.35 * k;
       pose.swell = 0.5 * k;
@@ -633,7 +713,7 @@ const cinderSpit = {
         b0.impactIn = Math.max(0.05, a.list[0][1] + Math.max(0, G.D - BK.ember.r - playerR(d.game)) / CS.speed);
       }
     } else if (a.phase === 'cast') {
-      aimHead(d, s.yawTo, reachFor(d, 2.4), -0.1, G.D, s.pos);
+      aimHead(d, s.yawTo, reachFor(d, 2.4), -0.1, G.D, s.pos, true, SWING_RATE);
       pose.headRate = 16;
       pose.jaw = 1;
       pose.jawRate = 28;
@@ -644,6 +724,7 @@ const cinderSpit = {
       d.throat = Math.max(0, 0.6 - 2 * k);
       pose.restep = 1;
     }
+    if (a.phase === 'recovery') tameLook(d);
     headline(d, a, BULLET.EMBER);
   },
   hit(d, a) {
@@ -707,7 +788,7 @@ const emberRain = {
     if (a.phase === 'windup' || a.phase === 'cast') {
       // reared on its haunches, the neck thrown up and back: it coughs at the sky over the hero
       const up = a.phase === 'windup' ? k : 1;
-      aimHead(d, s.yawTo, 1.7 - 0.5 * up, 0.4 + 1.5 * up, G.D);
+      aimHead(d, s.yawTo, 1.7 - 0.5 * up, 0.4 + 1.5 * up, G.D, null, true);
       pose.look.set(pt.mouth.x + Math.sin(s.yawTo) * 4, pt.mouth.y + 6 + 4 * up, pt.mouth.z + Math.cos(s.yawTo) * 4);
       pose.lookDown = 0;
       pose.pitch = -0.1 * up;
@@ -723,6 +804,7 @@ const emberRain = {
       pose.rear = 0.25 * (1 - k);
       settlePose(d, k);
     }
+    if (a.phase === 'recovery') tameLook(d);
     headline(d, a, BULLET.EMBER);
   },
   hit(d, a) {

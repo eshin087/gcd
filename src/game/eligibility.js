@@ -33,6 +33,9 @@ export const GAMEPLAY_SWITCHES = Object.freeze([
   ['ablaze', "the wyrm's fire lights the cover", ['b']],
   ['perfect', "the perfect defence's slow motion", ['sharp']],
   ['streakfx', "the flurry's pacing (storm)", ['all']],
+  ['hazards', "the terrain's hazards in the wyrm's fight (ADR-terrain-hazards)", ['all']],
+  ['blueTiming', "the wyrm's blue blows' parry window and stop at the top (ADR-blue-timing)", ['a']],
+  ['phoenix', "the wyrm's brood: phoenixes or the drakelings before (ADR-phoenix; the looks a / b / c alike)", ['a', 'b', 'c']],
 ]);
 
 /** The short line the record screen shows for a void run's reason. */

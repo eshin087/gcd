@@ -1,6 +1,7 @@
 import { TUNING } from './tuning.js';
 import { BROOD } from './tuningBrood.js';
 import { roarFx, roarPose, perPhase } from './attacks.js';
+import { phoenixOn } from './phoenix.js';
 
 // The roar-cast moves that call up the brood (ADR-197): drakelings, wisps. Same contract as
 // fireAttacks.js (phases / beats / weight / start / enter / update / hit / end); numbers in
@@ -11,7 +12,8 @@ import { roarFx, roarPose, perPhase } from './attacks.js';
 // themselves strike nothing (no beats): the brood they call up strikes, each blow with its own tell
 // (brood.js). Neither is picked while a brood lives; their cooldowns make them events.
 //   drakelings  a seal on the ground round its feet; 3 - 5 drakelings burst out of it on the hero's
-//               side (phase 2+)
+//               side (phase 2+); by default (`?phoenix=a|b|c`, phoenix.js) fire phoenixes instead, each
+//               striking once like a missile (`?phoenix=off`: the drakelings)
 //   wisps       a seal hanging before its jaws; burning wisps swell on its spine and wings through
 //               the roar and tear off one by one (late phase 1: below `lateP1` of its life; then on)
 
@@ -63,6 +65,7 @@ const drakelings = {
   start(d, a) {
     a.n = Math.max(1, perPhase(BROOD.drakeling.count, d.phase) | 0);
     a.spawned = 0;
+    a.phx = phoenixOn(); // (phoenixes instead of drakelings: ?phoenix=, read as the spell is cast)
     a.cid = d.incantation?.cast?.({ r: MD.r, dur: a.list[0][1] + MD.cast + 0.9, kind: 'ground', under: true }) ?? 0;
     d.emit('dragon:spell', { name: 'drakelings', x: d.position.x, z: d.position.z });
   },
@@ -110,7 +113,8 @@ const drakelings = {
         const z = ok ? _pts[i * 3 + 2] : d.position.z + Math.cos(d.yaw) * MD.r;
         const p = d.game.player?.position;
         const slot = p ? Math.atan2(z - p.z, x - p.x) : 0;
-        d.brood?.spawn?.('drakeling', { x, y: 0.8, z, slot, life: BROOD.drakeling.life + a.spawned * BROOD.drakeling.lifeStep });
+        const life = a.phx ? BROOD.phoenix.hover + a.spawned * BROOD.phoenix.step : BROOD.drakeling.life + a.spawned * BROOD.drakeling.lifeStep;
+        d.brood?.spawn?.('drakeling', { x, y: 0.8, z, slot, life, phoenix: a.phx });
         a.spawned++;
       }
     } else {
@@ -120,7 +124,7 @@ const drakelings = {
   end(d, a) {
     d.throat = 0;
     d.incantation?.end?.(a.cid);
-    if (d.brood && a.spawned > 0) d.brood.nextLunge = d.brood.time + BROOD.drakeling.firstLunge;
+    if (d.brood && a.spawned > 0) d.brood.nextLunge = d.brood.time + (a.phx ? BROOD.phoenix.first : BROOD.drakeling.firstLunge);
   },
 };
 

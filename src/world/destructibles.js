@@ -13,6 +13,7 @@ import { lumpy, carve, mul, slabGeometry, STONE, refine, brickEdge } from './for
 import { lookOf } from '../entities/enemies/duelist/lookSwitch.js';
 import { hangs, hangAttr, hangOf, hangLean } from './hang.js';
 import { HANG } from './hangTuning.js';
+import { DP_FX_U, DP_FALL } from '../render/dragonPrintFx.js';
 
 // Breakable objects (ADR-107): the trees, stones, pillars and props of a set that blows can chip,
 // break, fell, burn, lift and throw. A set lists them in its output (`breakables`) instead of merging
@@ -50,6 +51,7 @@ import { HANG } from './hangTuning.js';
 //   y0        the height its node stands at (the upper half of a colossus: it falls from its cut, coming
 //             down to the ground as it goes over); `fallOff` m out from its base it lands; `fallT` s it falls
 //   blocks    how many big blocks of wreckage it leaves (a statue's), instead of a rubble pile
+//   brick     m: its bricks no smaller than this (a giant piece's masonry: fewer triangles; default the level's 0.8)
 //   scene     (a set with `scenes`, ADR-157) the scene it stands in; absent from the others (present)
 //   slice     true: one blade or blow cuts it through where it bit (a bamboo stalk; BREAK.slice): its top
 //             slides off the cut at once and goes over from there, its stump cut on that slant
@@ -74,6 +76,7 @@ import { HANG } from './hangTuning.js';
 //                                         (take o.chip: the hero's blade bites it while it is held, under 1 hp it breaks; throwTo /
 //                                         drop o.ground: a raised piece (y0 > 0) comes down to the floor)
 //   topple(obj, dx, dz, by)               fell it that way
+//   lean(obj, rad, dx, dz)                a standing tree leans that far that way (0: straight; a topple goes on from it)
 //   reserve(obj, sec)                     incidental blows (o.incidental: a body walking) leave it alone
 //   setQuality(k)                         the phone budget (0.3 .. 1): debris, flames, wreckage, fires
 //   present(obj, on)                      (scenes, ADR-157) a piece out of the world or back, whole
@@ -138,6 +141,35 @@ const DP_LEAVES = '74028#';
 const leafGlyphs = () => (dpTreesLook() !== '0' ? DP_LEAVES : LEAVES);
 const DIGITS = '0123456789';
 const FLASH_LEAD = 0.3;
+const SEEN_HOLD = 24; // frames the ghost stays off after the last frame a boss's piece came down near the hero (it settles)
+/** How a piece a boss felled tells where it will land (`?fallCue=`; ADR-saint-cathedral): 'dust' (the owner's pick,
+ *  2026-12-01, every level) a puff of stone dust at its foot as it gives, then dust and grit sifting down from it onto
+ *  the strip as it tips; 'shadow' its shadow on the floor along the strip, deepening as it comes (uDpFall); 'both';
+ *  'red' the red strokes down the strip's edges and marks down its middle (ADR-107 until then; the owner: "i dont like
+ *  the red dotted lines"). */
+const fallCueOf = () => {
+  const o = lookOf('fallCue', 'dust', 'dust');
+  return o === 'shadow' || o === 'red' || o === 'both' ? o : 'dust';
+};
+/** The falling shadows' slots (uDpFall): the piece each holds, or null. */
+const FALL_SLOTS = Array(DP_FALL).fill(null);
+function fallShadow(b, ax, az, ex, ez, hw, depth) {
+  let i = FALL_SLOTS.indexOf(b);
+  if (i < 0) i = FALL_SLOTS.indexOf(null);
+  if (i < 0) return;
+  FALL_SLOTS[i] = b;
+  const V = DP_FX_U.uDpFall.value;
+  V[i * 2].set(ax, az, ex, ez);
+  V[i * 2 + 1].set(hw, depth, hw * 0.6, 0);
+}
+function fallShadowOff(b) {
+  const i = b ? FALL_SLOTS.indexOf(b) : -1;
+  for (let k = 0; k < DP_FALL; k++) {
+    if (b && k !== i) continue;
+    FALL_SLOTS[k] = null;
+    DP_FX_U.uDpFall.value[k * 2 + 1].set(0, 0, 0, 0);
+  }
+}
 const SIDES = [-1, 1];
 const HOT_END = [0.5, 0.04, 0.02];
 // (a crown that wears down: its debris in the canopy's own dim hue, never a flash; STYLE.md "How things
@@ -152,6 +184,30 @@ const SHED_BONE = [0.17, 0.16, 0.14], SHED_BONE_END = [0.06, 0.055, 0.05];
 const CHAR = [0.12, 0.06, 0.03], CHAR_END = [0.03, 0.02, 0.015];
 const SPARK = [1.5, 0.5, 0.08], SPARK_END = [0.35, 0.04, 0.01], SPARKS = ".'`";
 
+// HOW A FALLING PIECE SHOWS WHERE IT LANDS (`?fallHint=`, 2026-11-30, the owner: "get rid of the dotted red lines
+// showing where the terrain will fall. it looks really out of place and distracting. think of a more subtle natural
+// way to give a hint"): `strip` the red dashes down both edges of its strip (before; the headless default, so the
+// seeded suites draw what they drew), `a` its crown sheds leaves and twigs that drift down onto where it will land
+// and the dust there kicks up as it comes, `b` bark peels off the falling trunk itself and arcs down onto its line,
+// `c` the air it pushes ahead flattens the grass and skims dust down its line, `d` a and c together. Its tell and flash are as before.
+const FALL_HINTS = ['strip', 'a', 'b', 'c', 'd'];
+let FALL_HINT = globalThis.location ? 'b' : 'strip';
+try {
+  const q = new URLSearchParams(globalThis.location?.search ?? '').get('fallHint');
+  if (FALL_HINTS.includes(q)) FALL_HINT = q;
+} catch {
+  /* headless */
+}
+export const fallHint = () => FALL_HINT;
+export const setFallHint = (k) => {
+  if (FALL_HINTS.includes(k)) FALL_HINT = k;
+};
+// (the hints' own noise: they never draw from rnd, so a hint changes nothing else's stream)
+let hseed = 0x51f0a3c7;
+const hr = () => (hseed = (Math.imul(hseed, 1664525) + 1013904223) >>> 0) / 4294967296;
+const HINT_DUST = [0.36, 0.33, 0.28], HINT_DUST_END = [0.12, 0.11, 0.1], HINT_LIFT = 2.3;
+const DUST_HINT = ",.`:'", CHIP_HINT = '/|-_=';
+
 // cosmetic noise from this module's own stream (the seeded sims replay Math.random)
 let seed = 0x3d9e42b1;
 const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -159,6 +215,9 @@ const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 42949
 // draw what they drew before ADR-128)
 let lookSeed = 0x6a09e667;
 const vr = () => (lookSeed = (Math.imul(lookSeed, 1664525) + 1013904223) >>> 0) / 4294967296;
+// (the falling-piece cue's dust, `_fallCue`: a stream of its own, so it moves no other cosmetic choice)
+let dustSeed = 0x2545f491;
+const dr = () => (dustSeed = (Math.imul(dustSeed, 1664525) + 1013904223) >>> 0) / 4294967296;
 const vin = (r) => r[0] + (r[1] - r[0]) * vr();
 /** Restart this module's cosmetic streams (a test that hangs on a chance, the fire's spread, starts from a known point). */
 export function reseedBreaks(s = 0x3d9e42b1) {
@@ -1093,7 +1152,7 @@ export class Destructibles {
     const hpMax = def.hp ?? M.hp * size * (Number(def.hpK) > 0 ? Number(def.hpK) : 1);
     const y0 = ranged ? 0 : Number(def.y0) || 0;
     // (a piece that is bitten, BREAK.chip: its faces cut to brick size; one that only chips keeps its mesh)
-    const body = ranged ? new RangeBody(def.range, x, z) : this._mesh(def.geos, def.look, x, z, y0, hpMax < Infinity && !def.floor ? brickEdge() : 0);
+    const body = ranged ? new RangeBody(def.range, x, z) : this._mesh(def.geos, def.look, x, z, y0, hpMax < Infinity && !def.floor ? Math.max(brickEdge(), Number(def.brick) || 0) : 0);
     if (!body) return null;
     const node = new THREE.Group();
     node.position.set(x, y0, z);
@@ -1163,7 +1222,7 @@ export class Destructibles {
       // dynamics
       t: 0, T: 1, dx: 0, dz: 1, by: 'world', src: -1, srcT: -1e9, spare: 0,
       burn: 0, burnLife: 0, burnt: false, flame: 0, heatT: 0, light: null, carry: 0, spreadT: 0, gen: 0,
-      shake: 0, shakeAmp: 0, mark: 0, windT: -1e9,
+      shake: 0, shakeAmp: 0, mark: 0, hintT: 0, windT: -1e9,
       told: false, flashed: false,
       // its bricks in the rigid batch's index (BREAK.chip; a range piece's are its body's)
       bricks: null,
@@ -2207,6 +2266,40 @@ export class Destructibles {
     b.body.pose(q, p.x, p.y, p.z);
   }
 
+  /**
+   * Lean a standing range piece `amount` rad along (dx, dz) (a tree creaking toward its fall: the wyrm's
+   * terrain hazards, entities/dragon/terrainHazards.js); 0 stands it straight. A topple that follows goes
+   * on from the lean (_fall hands it over). Returns whether it leans.
+   */
+  lean(b, amount, dx = 0, dz = 1) {
+    if (!b || b.state !== INTACT || !b.ranged || !b.body?.pose || !Number.isFinite(amount + dx + dz)) return false;
+    const l = Math.hypot(dx, dz);
+    if (amount > 0 && l > 1e-4) {
+      b.ldx = dx / l;
+      b.ldz = dz / l;
+    }
+    b.lean = b.leanTo = Math.max(0, amount);
+    this._pose(b);
+    return true;
+  }
+
+  /**
+   * A piece a boss sent at the hero (one falling on him, one thrown) is not seen through (ADR-106's ghost;
+   * 2026-12-01, the owner: "the clip effect of the player always showing makes the tree falling look
+   * awkward. lets make terrain projectiles or interactions that is attacking the player not do the see
+   * through clip effect"): while one is coming down within `pad` m of him (the segment (x0, z0) - (x1, z1)
+   * it covers), the pipeline holds the ghost off (pipeline.seenHold, frames).
+   */
+  _holdSeen(x0, z0, x1, z1, pad) {
+    const pl = this.game.player?.position, pipe = this.game.pipeline;
+    if (!pl || !pipe) return;
+    const dx = x1 - x0, dz = z1 - z0, l2 = dx * dx + dz * dz;
+    let t = l2 > 1e-9 ? ((pl.x - x0) * dx + (pl.z - z0) * dz) / l2 : 0;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const d = Math.hypot(pl.x - x0 - dx * t, pl.z - z0 - dz * t);
+    if (d <= pad) pipe.seenHold = SEEN_HOLD;
+  }
+
   /** Fell a piece along (dx, dz) (a boss pulls a pillar down; a test). */
   topple(b, dx, dz, by = 'world') {
     if (!b || b.state !== INTACT) return false;
@@ -2348,6 +2441,7 @@ export class Destructibles {
       if (b.cutY > 0) b.T = clamp(BREAK.slice.fall * Math.sqrt(b.h - b.cutY), 0.45, 1.4);
       b.told = b.flashed = false;
       b.mark = 0;
+      b.hintT = 0;
       // a piece whose fall cannot reach the hero's ground tells nothing and marks nothing (the wall's
       // trees falling outward): only one that can land inside his bound is a red blow
       const pad = BREAK.topple.pad + b.r * 0.6 + 0.6, hb = CONFIG.world.playerBound ?? 31;
@@ -2906,8 +3000,28 @@ export class Destructibles {
         }
       }
       const fx = this.game.fx?.add;
+      const cue = fallCueOf();
+      if (cue !== 'red') this._fallCue(b, dt, u, off, cue);
       b.mark -= dt;
-      if (b.mark <= 0 && fx) {
+      // (?fallHint: the bark peeling off a falling trunk, on top of the fall cue; its own clock and noise, so the
+      // cue's draws (and so every cosmetic choice after a fall: world.mjs slice) are as on main)
+      if (FALL_HINT !== 'strip') {
+        b.hintT = (b.hintT ?? 0) - dt;
+        if (b.hintT <= 0) {
+          b.hintT = 0.06;
+          this._fallHint(b, u, off);
+        }
+      }
+      if (cue !== 'red' && b.mark <= 0 && fx) {
+        // (the red strip's draws from this module's stream, kept: every other cosmetic choice after a fall stays as
+        // it was with the strip (which trees fall, how a stump is slanted: world.mjs slice); the dust has its own)
+        b.mark = 0.08;
+        for (let s = 0.9 + off; s < off + b.h + 0.3; s += 0.45) {
+          rnd();
+          rnd();
+        }
+      }
+      if (cue === 'red' && b.mark <= 0 && fx) {
         b.mark = 0.08;
         const hot = b.flashed ? 1 : 0.5, w = BREAK.topple.pad + b.r * 0.6;
         const rot = Math.atan2(-b.dz * 0.848, b.dx);
@@ -2952,7 +3066,250 @@ export class Destructibles {
     if (u >= 1) this._land(b);
   }
 
+  /**
+   * The natural hint of where a boss-felled piece lands (FALL_HINT a / b / c; see the switch). Every 0.06 s of its
+   * fall, `u` 0 -> 1. Glyph particles in the alpha pool (dim: they draw after the grid, unlit), from the hints' own
+   * noise; nothing here burns or flashes.
+   */
+  /** A bark chip's look (FALL_HINT b) on the shared record `p`; its life: until it comes down to the ground. */
+  _barkChip(p, c0, c1, g) {
+    const t = (p.vy + Math.sqrt(Math.max(0, p.vy * p.vy + 2 * g * Math.max(0.05, p.y)))) / g;
+    p.gravity = -g; // (the particles add gravity * dt to vy: down is negative)
+    p.drag = 0.3;
+    p.spin = (hr() - 0.5) * 10;
+    p.rot = hr() * 6.283;
+    p.life = Math.min(2.2, Math.max(0.25, t));
+    p.size = 0.28 + 0.12 * hr();
+    p.sizeEnd = p.size;
+    p.alpha = 1;
+    p.alphaEnd = 0.85;
+    p.glyph = CHIP_HINT[(hr() * CHIP_HINT.length) | 0];
+    const k = HINT_LIFT * (0.8 + 0.4 * hr());
+    c0[0] = SHED_WOOD[0] * k; c0[1] = SHED_WOOD[1] * k; c0[2] = SHED_WOOD[2] * k;
+    c1[0] = SHED_WOOD[0] * k * 0.8; c1[1] = SHED_WOOD[1] * k * 0.8; c1[2] = SHED_WOOD[2] * k * 0.8;
+  }
+
+  _fallHint(b, u, off) {
+    const fx = this.game.fx?.alpha;
+    if (!fx || !Number.isFinite(u + off + b.h + b.dx + b.dz)) return;
+    const p = this._p, c0 = this._c0, c1 = this._c1;
+    const h = b.h, wTrunk = BREAK.topple.pad + b.r * 0.6, wCrown = Math.max(1.2, h * 0.16);
+    const s0 = off + 0.9, s1 = off + h + 0.3;
+    p.vx = p.vy = p.vz = 0;
+    p.gravity = 0;
+    p.drag = 0;
+    p.spin = 0;
+    p.flicker = 0;
+    p.rot = 0;
+    p.color = c0;
+    p.colorEnd = c1;
+    // a point down the strip at share t (0 its foot, 1 the crown's end), across it by a (-1 .. 1)
+    const at = (t, a) => {
+      const s = s0 + (s1 - s0) * t, w = wTrunk + (wCrown - wTrunk) * Math.max(0, (t - 0.45) / 0.55);
+      p.x = b.x + b.dx * s - b.dz * a * w;
+      p.z = b.z + b.dz * s + b.dx * a * w;
+    };
+    if (FALL_HINT === 'a' || FALL_HINT === 'd') {
+      // leaves and twigs shaken out of the crown as it tips, drifting down onto where it will lie (most over the
+      // crown's end, a few down the trunk's line); as its flash comes, the dust there stirs up
+      const n = 4 + Math.round(10 * u);
+      for (let i = 0; i < n; i++) {
+        const t = hr() < 0.7 ? 0.5 + 0.5 * hr() : hr();
+        at(t, (hr() - 0.5) * 1.6);
+        p.y = 1.2 + h * (0.35 + 0.5 * hr()) * (1 - 0.6 * u);
+        p.vx = (hr() - 0.5) * 0.6;
+        p.vz = (hr() - 0.5) * 0.6;
+        p.vy = -0.6 - 1.2 * hr();
+        p.gravity = 1.6;
+        p.drag = 1.4;
+        p.spin = (hr() - 0.5) * 6;
+        p.life = 1.1 + 0.5 * hr();
+        p.size = 0.38 + 0.14 * hr();
+        p.sizeEnd = p.size * 0.85;
+        p.alpha = 1;
+        p.alphaEnd = 0.75;
+        const wood = hr() < 0.25;
+        p.glyph = wood ? '/' : leafGlyphs()[(hr() * leafGlyphs().length) | 0];
+        const col = wood ? SHED_WOOD : SHED_LEAF, colE = wood ? SHED_WOOD_END : SHED_LEAF_END;
+        c0[0] = col[0] * HINT_LIFT; c0[1] = col[1] * HINT_LIFT; c0[2] = col[2] * HINT_LIFT;
+        c1[0] = colE[0]; c1[1] = colE[1]; c1[2] = colE[2];
+        fx.spawn(p);
+      }
+      if (u > 0.55) {
+        for (let i = 0; i < 2 + Math.round(6 * u); i++) {
+          at(0.55 + 0.45 * hr(), (hr() - 0.5) * 2);
+          p.y = 0.15;
+          p.vx = (hr() - 0.5) * 1.2;
+          p.vz = (hr() - 0.5) * 1.2;
+          p.vy = 0.5 + 0.8 * hr();
+          p.gravity = 0.4;
+          p.drag = 2.5;
+          p.spin = 0;
+          p.life = 0.6 + 0.3 * hr();
+          p.size = 0.32;
+          p.sizeEnd = 0.7;
+          p.alpha = 0.55;
+          p.alphaEnd = 0;
+          p.glyph = DUST_HINT[(hr() * DUST_HINT.length) | 0];
+          c0[0] = HINT_DUST[0]; c0[1] = HINT_DUST[1]; c0[2] = HINT_DUST[2];
+          c1[0] = HINT_DUST_END[0]; c1[1] = HINT_DUST_END[1]; c1[2] = HINT_DUST_END[2];
+          fx.spawn(p);
+        }
+      }
+    } else if (FALL_HINT === 'b') {
+      // BARK OFF THE TRUNK ITSELF (2026-12-01, the owner: "make sure it looks natural and the bark has a good
+      // transition animation that its coming from the tree thats falling. right now it looks like random bark
+      // that spawns out of nowhere"): chips leave the trunk's surface where it is drawn this frame, with the
+      // trunk's own swing (each part moves at its height x the turn's speed), peel off a little slower than it
+      // and arc down onto the line it is coming down on; more as it speeds up. At the start the hinge at its
+      // foot snaps: chips burst out sideways there. (The creak before it: terrainHazards' bark cracking.)
+      const T = Math.max(0.05, b.T), A = Math.PI / 2 - 0.06;
+      const th = A * Math.pow(u, 2.4), om = (A * 2.4 * Math.pow(Math.max(u, 1e-3), 1.4)) / T; // rad, rad/s
+      const ct = Math.cos(th), st = Math.sin(th);
+      const sx = -b.dz, sz = b.dx; // across the fall
+      const mx = b.dx * ct, my = -st, mz = b.dz * ct; // the way the trunk's side is moving
+      const by = (b.y0 || 0) * (1 - u * u), bx = b.x + b.dx * off * u, bz = b.z + b.dz * off * u;
+      const rr = Math.max(0.15, b.r * 0.55), g = 9;
+      const n = Math.min(10, 1 + Math.round(om * h * 0.5));
+      for (let i = 0; i < n; i++) {
+        const sAt = h * (0.12 + 0.83 * hr()), ph = hr() * 6.283, cs = Math.cos(ph), sn = Math.sin(ph);
+        // a point on its bark: up its axis sAt m, round it by ph
+        p.x = bx + b.dx * st * sAt + sx * rr * cs + mx * rr * sn;
+        p.y = by + ct * sAt + my * rr * sn;
+        p.z = bz + b.dz * st * sAt + sz * rr * cs + mz * rr * sn;
+        const v = om * sAt * (0.55 + 0.3 * hr()), side = (hr() - 0.5) * 1.6;
+        p.vx = mx * v + sx * side;
+        p.vy = my * v + 0.4 + 0.8 * hr();
+        p.vz = mz * v + sz * side;
+        this._barkChip(p, c0, c1, g);
+        fx.spawn(p);
+      }
+      if (u < 0.22) {
+        // the hinge at its foot snaps: chips burst out of both sides of the break
+        const k = 2 + Math.round(3 * (1 - u / 0.22));
+        for (let i = 0; i < k; i++) {
+          const sd = hr() < 0.5 ? -1 : 1;
+          p.x = b.x + sx * rr * sd - b.dx * rr * 0.6;
+          p.y = (b.y0 || 0) + 0.4 + 0.8 * hr();
+          p.z = b.z + sz * rr * sd - b.dz * rr * 0.6;
+          const v = 1.5 + 2 * hr();
+          p.vx = sx * sd * v - b.dx * 0.6 + (hr() - 0.5) * 0.6;
+          p.vy = 1 + 1.6 * hr();
+          p.vz = sz * sd * v - b.dz * 0.6 + (hr() - 0.5) * 0.6;
+          this._barkChip(p, c0, c1, g);
+          fx.spawn(p);
+        }
+      }
+    }
+    if (FALL_HINT === 'c' || FALL_HINT === 'd') {
+      // the air it shoves ahead: a gust runs down its line (the grass bends away from it, ADR-163's wind) and dust
+      // skims low along the ground where it will come down
+      const t = Math.min(1, 0.3 + u);
+      at(t, 0);
+      this.world.gust?.(p.x, p.z, 0.4 + 1.2 * u, 3 + 2 * u);
+      const n = 6 + Math.round(12 * u);
+      for (let i = 0; i < n; i++) {
+        at(0.25 + 0.75 * hr(), (hr() - 0.5) * 1.4);
+        p.y = 0.12;
+        const sp = 1.5 + 2.5 * u;
+        p.vx = b.dx * sp + (hr() - 0.5) * 0.5;
+        p.vz = b.dz * sp + (hr() - 0.5) * 0.5;
+        p.vy = 0.15 * hr();
+        p.gravity = 0;
+        p.drag = 1.2;
+        p.spin = 0;
+        p.life = 0.5 + 0.3 * hr();
+        p.size = 0.4;
+        p.sizeEnd = 0.9;
+        p.alpha = 0.85;
+        p.alphaEnd = 0;
+        p.glyph = DUST_HINT[(hr() * DUST_HINT.length) | 0];
+        c0[0] = HINT_DUST[0]; c0[1] = HINT_DUST[1]; c0[2] = HINT_DUST[2];
+        c1[0] = HINT_DUST_END[0]; c1[1] = HINT_DUST_END[1]; c1[2] = HINT_DUST_END[2];
+        fx.spawn(p);
+      }
+    }
+  }
+
+  /** A natural cue of where a piece a boss felled will land (`?fallCue=` 'shadow' | 'dust' | 'both'): its shadow
+   *  along the strip, darker the nearer it is (BREAK.topple.cue), and / or dust and grit sifting from its top onto
+   *  the strip as it tips. Glyph particles for the dust (small things that fly); the shadow is the floor's own print. */
+  _fallCue(b, dt, u, off, cue) {
+    const C = BREAK.topple.cue, dx = b.dx, dz = b.dz;
+    const pad = BREAK.topple.pad + b.r * 0.6;
+    // (the moment it gives: a puff of stone dust at its foot, thrown toward where it goes)
+    const fx0 = this.game.fx?.add;
+    if ((cue === 'dust' || cue === 'both') && fx0 && !b.puffed) {
+      b.puffed = true;
+      const p = this._p;
+      for (let i = 0; i < C.puff; i++) {
+        const a = dr() * 6.283, sp = 0.6 + dr() * 1.6;
+        p.x = b.x + Math.cos(a) * b.r;
+        p.y = 0.2 + dr() * 0.6;
+        p.z = b.z + Math.sin(a) * b.r;
+        p.vx = Math.cos(a) * sp + dx * 1.2;
+        p.vy = 0.4 + dr() * 0.8;
+        p.vz = Math.sin(a) * sp + dz * 1.2;
+        p.life = 0.8 + dr() * 0.7;
+        p.alpha = 0.6;
+        p.alphaEnd = 0;
+        p.gravity = -1.5;
+        p.drag = 1.6;
+        p.spin = 0;
+        p.flicker = 0;
+        p.glyph = '.,:';
+        p.size = p.sizeEnd = 0.3 + dr() * 0.2;
+        p.rot = 0;
+        this._c0[0] = 0.55; this._c0[1] = 0.52; this._c0[2] = 0.46;
+        this._c1[0] = 0.25; this._c1[1] = 0.24; this._c1[2] = 0.22;
+        p.color = this._c0;
+        p.colorEnd = this._c1;
+        fx0.spawn(p);
+      }
+    }
+    if (cue === 'shadow' || cue === 'both') {
+      const s0 = off + 0.4, s1 = off + b.h;
+      fallShadow(b, b.x + dx * s0, b.z + dz * s0, b.x + dx * s1, b.z + dz * s1, pad * C.width, C.depth * Math.pow(u, C.pow) + C.depth0);
+    }
+    const fx = this.game.fx?.add;
+    if ((cue === 'dust' || cue === 'both') && fx) {
+      b.dustAcc = (b.dustAcc ?? 0) + dt * C.dust * (0.4 + u);
+      const p = this._p;
+      while (b.dustAcc >= 1) {
+        b.dustAcc -= 1;
+        // a grain off the piece at a height along it, falling onto the strip under where that height will land
+        const s = off + b.h * (0.25 + 0.75 * dr()), w = (dr() - 0.5) * 2 * pad * 0.8;
+        const lx = b.x + dx * s - dz * w, lz = b.z + dz * s + dx * w;
+        p.x = lx;
+        p.y = 1.2 + dr() * Math.max(1, b.h * (1 - u) * 0.8);
+        p.z = lz;
+        p.vx = dx * 0.4;
+        p.vy = -1 - dr() * 1.5;
+        p.vz = dz * 0.4;
+        p.life = 0.6 + dr() * 0.5;
+        p.alpha = 0.7;
+        p.alphaEnd = 0;
+        p.gravity = -9;
+        p.drag = 0.4;
+        p.spin = (dr() - 0.5) * 4;
+        p.flicker = 0;
+        p.glyph = dr() < 0.35 ? ':' : dr() < 0.5 ? ',' : '.';
+        p.size = p.sizeEnd = C.grain[0] + dr() * (C.grain[1] - C.grain[0]);
+        p.rot = 0;
+        p.color = this._c0;
+        p.colorEnd = this._c1;
+        const M = b.M?.colorEnd ?? [0.3, 0.28, 0.25];
+        this._c0[0] = 0.4 + M[0]; this._c0[1] = 0.37 + M[1]; this._c0[2] = 0.33 + M[2];
+        this._c1[0] = 0.2; this._c1[1] = 0.19; this._c1[2] = 0.17;
+        fx.spawn(p);
+      }
+    }
+  }
+
   _land(b) {
+    fallShadowOff(b);
+    b.puffed = false;
+    b.dustAcc = 0;
     const T = BREAK.topple;
     const dx = b.dx, dz = b.dz, len = b.h, off = b.fallOff;
     const pad = T.pad + b.r * 0.6;
@@ -3266,9 +3623,11 @@ export class Destructibles {
         if (b.state === FALLING) {
           this._fall(b, dt);
           busy = b.state === FALLING;
+          if (busy && b.by !== 'player') this._holdSeen(b.x, b.z, b.x + b.dx * (b.fallOff + b.h), b.z + b.dz * (b.fallOff + b.h), BREAK.topple.pad + b.r + 1.5);
         } else if (b.state === FLYING) {
           this._fly(b, dt);
           busy = b.state === FLYING;
+          if (busy && b.by !== 'player') this._holdSeen(b.px, b.pz, b.px, b.pz, b.h * 0.5 + 2);
         } else if (b.state === HELD) busy = true;
         else if (b.state === INTACT) {
           if (b.burn > 0) {
@@ -3418,6 +3777,7 @@ export class Destructibles {
   /** Everything stands again (the fight's reset: flow.js, the Lab). On a set with scenes (ADR-157)
    *  the pieces of every scene but the first are put out of the world again (present). */
   reset() {
+    fallShadowOff(null);
     for (const b of this.list) {
       b.absent = false;
       b.heldChip = false;

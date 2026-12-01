@@ -10,7 +10,7 @@ import { FIRE_SPELLS } from './spellsFire.js';
 import { snapFire, snapSmoke, rakeSparks, wingSlamBurst, tailSlamLine } from './meleeFx.js';
 import { wallWind } from './wallReach.js';
 import { heldMode, tellPose } from './tellPose.js';
-import { WYRM_HELD } from './tuningMotion.js';
+import { WYRM_HELD, BLUE_TIMING, blueTiming, swingWindup, swingRecover } from './tuningMotion.js';
 import { biteLead, biteSnap } from './strike.js';
 import { fixOn } from './motionFix.js';
 import { pawBlueOf, pawRedOf, blueWindup, blueAim, blueActive, blueEnd, redWindup } from './pawTells.js';
@@ -1101,7 +1101,8 @@ const breath = {
     const dist = Math.hypot(dx, dz);
     const inCone = dist < 1.6 * S || (dist <= T.breath.range && Math.abs(angleDiff(a.aim, Math.atan2(dx, dz))) <= T.breath.halfAngle);
     // a stream: every tick is its own (blockable, unparryable) hit — it never consumes the action
-    if (inCone) d.hitPlayer({ damage: T.breath.tickDamage, from: { x: m.x, z: m.z }, knockback: 0, kind: 'fire', burn: T.breath.burn, point: m }, a);
+    // (the terrain's cover, ?hazards=: a piece or a log between the maw and him takes the tick and catches)
+    if (inCone && !d.terrainHaz?.shields(m.x, m.z, p.x, p.z)) d.hitPlayer({ damage: T.breath.tickDamage, from: { x: m.x, z: m.z }, knockback: 0, kind: 'fire', burn: T.breath.burn, point: m }, a);
   },
   end(d, a) {
     if (a.on) {
@@ -1315,7 +1316,10 @@ const charge = {
       if (k < 0.4) d.turnToward(s.yawTo, 0.6, dt);
       const want = a.v * dt;
       const moved = d.moveForward(a.v, dt);
-      if (k > 0.2 && want > 0.05 && moved < want * 0.4) {
+      // (the terrain's cover, ?hazards=: its snout meets a big tree, a boulder or a log: it crashes and reels)
+      if (k > 0.2 && d.terrainHaz?.chargeCrash(d, a)) {
+        // (stopped: terrainHazards.js set a.bonk / a.stopped and ended the run)
+      } else if (k > 0.2 && want > 0.05 && moved < want * 0.4) {
         // slammed into a stone or the arena edge: stop; only a stone staggers
         a.bonk = Math.hypot(d.position.x, d.position.z) < d.boundAt(d.position.x, d.position.z) - 0.5;
         a.stopped = true;
@@ -2771,8 +2775,8 @@ const FIRE_SNAP = {
     const nb = d.rig.pt.neckBase, nx = p.x - nb.x, nz = p.z - nb.z, nd = Math.hypot(nx, nz);
     const inCone = dist < 2.0 * S || (dist <= Sp.range && Math.abs(angleDiff(h.aimYaw, Math.atan2(dx, dz))) <= Sp.halfAngle) ||
       (nd <= 4.5 * S && Math.abs(angleDiff(h.aimYaw, Math.atan2(nx, nz))) <= Sp.halfAngle);
-    // a stream: every tick is its own (blockable, unparryable) hit
-    if (inCone) d.hitPlayer({ damage: Sp.tickDamage, from: { x: m.x, z: m.z }, knockback: 0, kind: 'fire', burn: Sp.burn ?? 0, point: m }, a);
+    // a stream: every tick is its own (blockable, unparryable) hit (cover takes it: terrainHazards.js)
+    if (inCone && !d.terrainHaz?.shields(m.x, m.z, p.x, p.z)) d.hitPlayer({ damage: Sp.tickDamage, from: { x: m.x, z: m.z }, knockback: 0, kind: 'fire', burn: Sp.burn ?? 0, point: m }, a);
   },
 };
 
@@ -2873,7 +2877,8 @@ export function makeString(name) {
         const base = wind(d, hs.windup);
         const hold = Array.isArray(hs.hold) ? hs.hold[0] + Math.random() * (hs.hold[1] - hs.hold[0]) : 0;
         // (a held tell, ADR-223: a blue / red hit holds its cock `held` s more; its windup is that much longer)
-        const mode = heldMode(hs), held = mode ? WYRM_HELD.hold : 0;
+        // (?blueTiming=a: a blue blow's stop at the top is longer, BLUE_TIMING.hold)
+        const mode = heldMode(hs), held = mode ? (hs.tell === TELL.BLUE && blueTiming() === 'a' ? BLUE_TIMING.hold : WYRM_HELD.hold) : 0;
         const h = { idx: n, spec: hs, K, base, hold, held, mode, holdK: 0, wi: 0 };
         const sfx = n === 0 ? '' : String(n + 1);
         list.push([`windup${sfx}`, base + hold + held, h], [`active${sfx}`, hs.active, h]);
@@ -2925,16 +2930,17 @@ export function makeString(name) {
       const h = curHit(a);
       if (!h) {
         const L = a.hits[a.hits.length - 1];
-        L?.K.recover?.(d, a, L, a.k, dt);
+        L?.K.recover?.(d, a, L, swingRecover(a.k), dt);
         return;
       }
       if (a.phase.startsWith('windup')) {
-        const k = clamp(a.t / Math.max(1e-3, h.base), 0, 1);
+        // (?wyrmSwing: the windup's u reshaped in time, tuningMotion.js swingWindup; 1 through the hold either way)
+        const k = swingWindup(clamp(a.t / Math.max(1e-3, h.base), 0, 1));
         h.holdK = h.hold > 0 ? clamp((a.t - h.base) / h.hold, 0, 1) : 0;
         // the previous hit settles through the first half of this windup (its paw plants, its head
         // lifts), under this hit's own windup pose
         const prev = h.idx > 0 ? a.hits[h.idx - 1] : null;
-        if (prev) prev.K.recover?.(d, a, prev, Math.min(1, k * 2), dt);
+        if (prev) prev.K.recover?.(d, a, prev, swingRecover(Math.min(1, (a.t / Math.max(1e-3, h.base)) * 2)), dt);
         h.K.windup(d, a, h, k, dt);
         // (a paw blow drawn by its own tell option, pawTells.js, says its colour itself)
         if (h.mode === 'a' && !(h.look && h.look !== '0') && !(h.st?.look && h.st.look !== '0')) tellPose(d, h.spec.tell, k, h.K.part);

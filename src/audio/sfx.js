@@ -1162,12 +1162,13 @@ export const SFX = {
     },
   },
 
-  /** opts.name: attack name — fire attacks get an inhale, everything else a low growl. */
+  /** opts.name: attack name — fire attacks (opts.fire: a mouth-fire move, TUNING.inhale) get an inhale, everything else a low growl. */
   windup: {
     prio: 3, rev: 0.2, gap: 0.3, falloff: 0.7,
     play(v, t, o) {
-      if (RX_FIRE.test(String(o.name || ''))) {
-        const D = 0.95;
+      if (o.fire || RX_FIRE.test(String(o.name || ''))) {
+        // (a mouth-fire move's inhale fills its windup: dragon:windup { fire, dur }, TUNING.inhale)
+        const D = o.fire && Number.isFinite(o.dur) && o.dur > 0 ? Math.min(1.3, Math.max(0.45, o.dur)) : 0.95;
         const bp = swish(v, t, 'pink', 'bandpass', 250, 1.1, [[0, 0], [D * 0.85, 0.38], [D, 0]]);
         env(bp.frequency, t, [[0, 250], [D, 1200]]);
         // throat gurgle
@@ -1340,6 +1341,40 @@ export const SFX = {
       const bg = v.gain(0);
       perc(bg.gain, t, 0.12 * a, 0.004, D * 0.8);
       b.connect(lp).connect(bg).connect(v.out);
+    },
+  },
+
+  /**
+   * A fire phoenix's cry (ADR-phoenix): a raptor's scream, kee-eeer, as it rears (combat:tell with
+   * phoenix: true) and a shorter, higher shriek as it dives (combat:flash; `dive`). A saw and a square a
+   * little apart through a formant band that climbs then falls, roughened by a fast tremolo, over a
+   * breathy hiss. Jitter from the cut layer's stream (crnd), never Math.random.
+   */
+  screech: {
+    prio: 4, rev: 0.22, gap: 0.12, falloff: 0.6, gain: 0.34,
+    play(v, t, o) {
+      const dive = !!o.dive, D = dive ? 0.34 : 0.62, f0 = (dive ? 2500 : 1900) * (0.94 + 0.12 * crnd());
+      const g = v.gain(0);
+      env(g.gain, t, [[0, 0], [0.025, 0.55], [D * 0.35, 0.42], [D * 0.8, 0.22], [D, 0]]);
+      const bp = v.filter('bandpass', f0, 3.2);
+      env(bp.frequency, t, [[0, f0 * 0.85], [D * 0.18, f0 * 1.18], [D, f0 * 0.62]]);
+      for (const [type, k] of [['sawtooth', 1], ['square', 1.012]]) {
+        const s = v.osc(type, f0 * 0.5 * k, t, t + D + 0.05);
+        env(s.frequency, t, [[0, f0 * 0.42 * k], [D * 0.18, f0 * 0.56 * k], [D * 0.6, f0 * 0.5 * k], [D, f0 * 0.34 * k]]);
+        s.connect(bp);
+      }
+      // the rasp: a fast tremolo on the cry
+      const am = v.gain(1);
+      const lfo = v.osc('sine', dive ? 95 : 72, t, t + D + 0.05);
+      const depth = v.gain(0.45);
+      lfo.connect(depth).connect(am.gain);
+      bp.connect(am).connect(g).connect(v.out);
+      // its breath
+      const n = v.noise('white', t, t + D + 0.05, 1, crnd());
+      const hp = v.filter('bandpass', f0 * 1.7, 1.6);
+      const ng = v.gain(0);
+      env(ng.gain, t, [[0, 0], [0.03, 0.14], [D, 0]]);
+      n.connect(hp).connect(ng).connect(g);
     },
   },
 

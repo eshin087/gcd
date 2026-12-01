@@ -33,6 +33,7 @@
 import { smoothstep } from '../../core/math.js';
 import { DIM } from './heroDims.js';
 import { standLife } from './stances.js';
+import { REF11_FIST_POSE } from './gear/ref11.js';
 
 const ANK = DIM.ankle;
 const DEG = Math.PI / 180;
@@ -144,10 +145,71 @@ export const HOLDS = {
     two: 0, body: [-0.17, 0.02, 0.24, 0.05, -0.16, 0], knees: [-0.4, 0.4], lD: [0.1, 0.92, 0.3], lN: [-0.15, 0.1, 0.98], hs: 0, roll: 40, toes: [-0.6, 0.3],
   },
 };
-export const HOLD_IDS = Object.freeze(['a', 'ref', 'b', 'c', 'd']);
-export const HOLD_NAMES = Object.freeze({ a: 'the middle guard, the blade at the foe (the owner’s pick, the default)', ref: 'the two-handed hold before, the blade up and out (ADR-207)', b: 'the high guard, the blade upright by his head (turned down)', c: 'the sword fingers, one hand (turned down)', d: 'the low trailing guard, one hand (turned down)' });
-/** The hold the game opens in. */
-export const HOLD_DEFAULT = 'a';
+// The owner, 2026-11-30, of A: "fix the combat default stance as it looks awkward and not cool, especially when viewed
+// from the side" (the side view: upright, the knees nearly straight, both arms pushed straight out level; the legs read
+// long). Their answer to "body or sword?": a mix of both. Four, graded (ANIMATION.md §4: a line of action, the hips
+// turned against the shoulders, weight low between the feet, the blade a diagonal across the camera, not at the lens):
+//   e  Coiled middle   A's grip and blade, the body fixed: sunk lower over wider feet, the right hip ahead and the chest
+//                      turned back against it, leaning in, the elbows bent and in, the point at the foe's throat.
+//   f  Low middle      e's body, the hands down at the belly, the blade lower and across to his left: the point at the
+//                      foe's chest, a long diagonal from the camera.
+//   g  Side-on low     the body turned side-on, both hands at his right hip, the blade forward, down and out to his right,
+//                      the point at the foe's knee: coiled to cut up from below.
+//   h  One-hand lead   the sword arm forward and bent, the blade angled up across his front to his left; the free hand open
+//                      back by the left hip, low and wide, side-on: a duelist's lead.
+HOLDS.e = {
+  rH: [0.13, -0.34, 0.26], rP: [0.55, -0.82, -0.15], sw: [-6, 30],
+  lH: [0.13 + LEFT_FROM_RIGHT, -0.39, 0.23], lP: [0.75, -0.65, -0.12],
+  rF: [-0.16, 0.31], lF: [0.2, -0.28], hip: 0.34,
+  two: 1, body: [-0.15, 0.02, 0.24, -0.2, -0.1, 0], knees: [-0.5, 0.45], lD: [0.1, -0.5, 0.86], lN: [-0.9, 0, 0.3], hs: 0, roll: 40, toes: [-0.3, 0.75],
+};
+HOLDS.f = {
+  rH: [0.16, -0.42, 0.22], rP: [0.5, -0.86, -0.12], sw: [12, 14],
+  lH: [0.16 + LEFT_FROM_RIGHT, -0.47, 0.19], lP: [0.7, -0.7, -0.1],
+  rF: [-0.16, 0.31], lF: [0.2, -0.28], hip: 0.34,
+  two: 1, body: [-0.16, 0.02, 0.26, -0.2, -0.12, 0], knees: [-0.5, 0.45], lD: [0.1, -0.5, 0.86], lN: [-0.9, 0, 0.3], hs: 0, roll: 50, toes: [-0.3, 0.75],
+};
+HOLDS.g = {
+  rH: [0.02, -0.44, 0.14], rP: [-0.1, -0.9, -0.4], sw: [-34, -14],
+  lH: [0.02 + LEFT_FROM_RIGHT, -0.48, 0.11], lP: [0.5, -0.85, -0.1],
+  rF: [-0.2, 0.3], lF: [0.22, -0.3], hip: 0.6,
+  two: 1, body: [-0.17, 0.02, 0.22, -0.3, -0.12, 0], knees: [-0.5, 0.5], lD: [0.1, -0.5, 0.86], lN: [-0.9, 0, 0.3], hs: 0, roll: 45, toes: [-0.2, 0.9],
+};
+HOLDS.h = {
+  rH: [0.06, -0.22, 0.38], rP: [-0.2, -0.95, -0.15], sw: [28, 22],
+  lH: [0.08, -0.4, -0.18], lP: [0.6, -0.6, -0.5],
+  rF: [-0.16, 0.33], lF: [0.21, -0.3], hip: 0.5,
+  two: 0, body: [-0.16, 0.02, 0.22, -0.18, -0.1, 0], knees: [-0.45, 0.5], lD: [0.1, -0.92, 0.3], lN: [-0.15, 0.1, 0.98], hs: 0, roll: 50, toes: [-0.25, 0.85],
+};
+// The owner, 2026-12-01, of E from the game camera (behind and above, the hero turned to his right): "this does not
+// look like an anatomically natural, and good looking pose of the combat guard. fix the hands and sword angle".
+// Measured: E's right elbow sat on his centre line before his chest (the upper arm across him), both fists low against
+// his belly, and his blade pointed 11° out to his right of the foe; from above and behind, his hood and shoulders hid
+// both hands, so the blade read as growing out of his right shoulder. Two fixes, on E's legs and feet:
+//   k  Middle guard, fixed   the chest squared to the foe (the left shoulder up with the right foot ahead, so the free
+//                            hand reaches the pommel), the fists a hand ahead of his belly and to the right of it, the
+//                            right elbow down and out by the ribs, the arms a triangle; the blade on his centre line, the
+//                            point at the foe's throat. From behind the fists show at his right side, the blade runs
+//                            out from them.
+//   l  Low guard             k's body and arms, the fists lower at the right hip, the blade forward and down across to
+//                            his centre, the point at the foe's knee.
+HOLDS.k = {
+  rH: [0.02, -0.25, 0.38], rP: [-0.6, -0.8, 0.05], sw: [10, 32],
+  lH: [0.02 + LEFT_FROM_RIGHT, -0.3, 0.33], lP: [0.5, -0.85, -0.15],
+  rF: [-0.16, 0.31], lF: [0.2, -0.28], hip: 0.34,
+  two: 1, body: [-0.15, 0.02, 0.24, -0.55, -0.1, 0], knees: [-0.5, 0.45], lD: [0.1, -0.5, 0.86], lN: [-0.9, 0, 0.3], hs: 0, roll: 40, toes: [-0.3, 0.75],
+};
+HOLDS.l = {
+  rH: [0.04, -0.38, 0.3], rP: [-0.55, -0.8, 0], sw: [18, -8],
+  lH: [0.04 + LEFT_FROM_RIGHT, -0.43, 0.25], lP: [0.45, -0.85, -0.2],
+  rF: [-0.16, 0.31], lF: [0.2, -0.28], hip: 0.34,
+  two: 1, body: [-0.17, 0.02, 0.26, -0.55, -0.12, 0], knees: [-0.5, 0.45], lD: [0.1, -0.5, 0.86], lN: [-0.9, 0, 0.3], hs: 0, roll: 40, toes: [-0.3, 0.75],
+};
+export const HOLD_IDS = Object.freeze(['a', 'ref', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'k', 'l']);
+export const HOLD_NAMES = Object.freeze({ a: 'the middle guard, the blade at the foe (the owner’s pick before; the headless default)', ref: 'the two-handed hold before, the blade up and out (ADR-207)', b: 'the high guard, the blade upright by his head (turned down)', c: 'the sword fingers, one hand (turned down)', d: 'the low trailing guard, one hand (turned down)', e: 'the coiled middle guard: A sunk, wide, turned (the owner’s pick before)', f: 'the low middle: the point at the chest, across (to try)', g: 'side-on low: both hands at the hip, the point down (to try)', h: 'the one-hand lead: the blade up across (to try)', k: 'the middle guard fixed: the chest square, the fists ahead and to the right, the elbow down and out, the point at the throat (the owner’s pick, the default)', l: 'the low guard: k with the fists at the right hip, the point at the knee across the centre (to try)' });
+/** The hold the game opens in: K, the owner's pick 2026-12-01 (E before it, 2026-11-30; `?hold=e` keeps it); the
+ *  headless suites (no `location`) keep A, the hold their reach, contact and pose checks were measured on. */
+export const HOLD_DEFAULT = typeof location !== 'undefined' ? 'k' : 'a';
 const HPICK = { id: 'ref', h: REF_HOLD };
 /** The fight hold drawn now (an id of HOLD_IDS). */
 export const holdMode = () => HPICK.id;
@@ -234,7 +296,8 @@ export function refStand(p, P, A) {
   dir(p, P.swD, S.sw[0] + 1.6 * m.tipA, S.sw[1] + 1.4 * m.tipB + 0.8 * m.brL);
   flatRolled(p, P, FLAT_ROLL);
   // the free arm hanging, the hand open, the fingers down, the palm in toward the thigh
-  set3(p, P.lH, S.lH[0] + 0.004 * m.sw, S.lH[1] + 0.008 * m.brL, S.lH[2] + 0.004 * m.brL);
+  // (`?bareHands=`: the bare fist held a little off the hip, its outline clear of the coat)
+  set3(p, P.lH, S.lH[0] + (REF11_FIST_POSE?.out ?? 0) + 0.004 * m.sw, S.lH[1] + 0.008 * m.brL, S.lH[2] + 0.004 * m.brL);
   set3(p, P.lP, S.lP[0], S.lP[1], S.lP[2]);
   set3(p, P.lD, 0.06, -0.97, 0.22);
   set3(p, P.lN, -0.97, -0.02, 0.18);
