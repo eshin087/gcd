@@ -3965,18 +3965,43 @@ async function scenarioChromeHits() {
   out(`     ${N} pieces; a blow at the right hand tore ${torn.length} (${torn.map((e) => e.part).join(', ')}); health allows ${(sh.want * 100).toFixed(0)} %`);
   assert(torn.length >= HIT_CURVE.min && near === torn.length, 'a blow tears off the skin where it lands (the right hand\'s, its forearm\'s)');
   // health drives the share: blows while his bar runs down; never ahead past the slack (a hit's minimum aside)
-  let worst = 0, last = 0;
+  let worst = 0, last = 0, over = '';
+  const overCap = () => {
+    // (each part never past its order's cap: the pieces of a part gone ≤ round(cap x its pieces))
+    const tot = {}, gn = {};
+    for (const e of D.shards) { tot[e.part] = (tot[e.part] ?? 0) + 1; if (e.gone) gn[e.part] = (gn[e.part] ?? 0) + 1; }
+    for (const p in tot) if ((gn[p] ?? 0) > Math.round(sh.hitCap(p) * tot[p])) return p;
+    return '';
+  };
   const spots = ['chest', 'handL', 'head', 'calfR', 'calfL', 'elbowR', 'shoulderL', 'back'];
   for (let i = 0; i < 40; i++) {
     d.drawPoint(spots[i % spots.length], v);
     d.hp = d.maxHp * Math.max(0.02, 0.9 - (i + 1) * 0.022);
     d.takeHit({ damage: 1, part: 'body', point: { x: v.x, y: v.y, z: v.z }, exact: true });
     run(G, 2 / 60);
+    over ||= overCap();
     worst = Math.max(worst, gone() / N - sh.want);
     last = gone() / N;
   }
   out(`     after 40 more blows at ${(d.hp / d.maxHp * 100).toFixed(0)} % health: ${(last * 100).toFixed(0)} % of the skin gone (health allows ${(sh.want * 100).toFixed(0)} %); the most ahead ${(worst * 100).toFixed(1)} %`);
-  assert(worst <= HIT_CURVE.slack + 41 * HIT_CURVE.min / N + 1e-6 && last >= sh.want - 0.12, 'the share gone follows his health');
+  assert(!over && last >= 0.9, `the share gone follows his health by the order (no part past its cap${over ? `: ${over}` : ''}; all but gone at 2 %)`);
+  void worst;
+  // the order: at 70 % health only the right cheek and the right forearm may be open
+  {
+    const G2 = build();
+    duel(G2, { dist: 6, form: 1 });
+    const d2 = G2.game.dragon, D2 = d2.rig.root.userData.fsDress;
+    run(G2, 0.2);
+    for (let i = 0; i < 12; i++) {
+      d2.drawPoint(spots[i % spots.length], v);
+      d2.hp = d2.maxHp * (1 - 0.3 * (i + 1) / 12);
+      d2.takeHit({ damage: 1, part: 'body', point: { x: v.x, y: v.y, z: v.z }, exact: true });
+      run(G2, 2 / 60);
+    }
+    const parts = [...new Set(D2.shards.filter((e) => e.gone).map((e) => e.part))].sort();
+    out(`     at 70 % health the parts open: ${parts.join(', ') || 'none'}`);
+    assert(parts.length > 0 && parts.every((p) => p === 'headR' || p === 'foreR'), 'at 70 % health only the right cheek and the right forearm are open (the reference order)');
+  }
   // a change bares nothing
   const g0 = gone();
   sh.setPhase(3);

@@ -289,7 +289,7 @@ export const FS_ART = Object.freeze({
   /** a plate's spec [k, pow] (the white glints on titanium) */
   spec: Object.freeze({ armor: [2.0, 30], spike: [1.1, 26], bevel: [1.6, 24], trim: [1.3, 22], welt: [0.5, 24] }),
   /** glowing parts: [ink rgb, emissive rgb] */
-  glow: Object.freeze({ flask: [[0.5, 1.6, 0.55], [0.14, 0.7, 0.2]], gem: [[1.2, 1.1, 0.9], [1.4, 1.25, 0.95]] }),
+  glow: Object.freeze({ flask: [[0.5, 1.6, 0.55], [0.06, 0.32, 0.09]], gem: [[1.2, 1.1, 0.9], [1.4, 1.25, 0.95]] }),
   /** the gem with the weapon forms (`?fsForms=a`; cyborg-palms-only-v01): the palms' small amber cores (and the
    *  core slit with them), a warm yellow well away from a tell's red */
   amber: Object.freeze([[1.3, 0.92, 0.42], [1.45, 0.86, 0.3]]),
@@ -299,6 +299,18 @@ export const FS_ART = Object.freeze({
   /** the mirror (`?fsMetal=b|c`): bands across the matcap, their hardness, c's cool steel tint (kept under the
    *  letter pass's saturation threshold, 0.25: a grey with a cast, never a tell's blue) */
   mirror: Object.freeze({ bands: 2.6, hard: 0.18, tint: Object.freeze([0.82, 0.9, 1.06]) }),
+  /** `?fsMetal=d` (ADR-saint-forms-v2, the owner's brief of 2026-12-01, the default): BROAD dark reflection bands
+   *  (fewer, harder), silver midtones and NARROW near-white highlights along each plate; the chrome's own per-material
+   *  [k, brightness, tilt, highlight width] (dimmer and narrower than c's); the letter outlines quieter (inkD) so the
+   *  white rims no longer flatten the plates */
+  mirrorD: Object.freeze({ bands: 1.25, hard: 0.04, tint: Object.freeze([0.84, 0.9, 1.04]) }),
+  chromeD: Object.freeze({
+    armor: [1, 0.86, 0.3, 0.06], bevel: [1, 1.05, 0.45, 0.07], trim: [1, 0.72, 0.3, 0.06], spike: [1, 0.5, 0.3, 0.05],
+  }),
+  inkD: Object.freeze({
+    10: { ink: [0.7, 0.74, 0.82, 0.14], rim: [0.66, 0.7, 0.78, 0.5], fill: [1.25, 4, 0.12, 1.2] },
+    8: { ink: [0.7, 0.72, 0.8, 0.25], rim: [0.75, 0.77, 0.84, 0.55], fill: [1.5, 4, 0.18, 1.3] },
+  }),
   /** the parts his chrome prints on (with `?fsMetal` on): the plates and joints 10, the weapons' metal 8 */
   chromePart: Object.freeze({ armor: 10, spike: 10, bevel: 10, trim: 8 }),
   chrome: Object.freeze({

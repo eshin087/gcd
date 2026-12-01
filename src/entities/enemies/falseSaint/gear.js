@@ -345,8 +345,9 @@ function jawGeo(k = 1, segs = [16, 10]) {
 /** The sensor slot (head space): a dark band across the faceplate from his right cheekbone up to his
  *  left temple, on the plate's surface; `pt(s)` a point along its middle. */
 const SLOT_OLD = { x0: -0.074, y0: 0.108, x1: 0.074, y1: 0.164, h: 0.014 };
-// (the owner's cyborg sheet, `?fsBody=ref`: a VISOR straight across both eyes at the eyes' height, deeper)
-const SLOT_REF = { x0: -0.07, y0: 0.13, x1: 0.07, y1: 0.13, h: 0.02 };
+// (`?fsBody=ref`, the owner's brief of 2026-12-01: a THIN DIAGONAL black visor slit across both eyes, rising a
+// little to his left; the green points recessed in it)
+const SLOT_REF = { x0: -0.07, y0: 0.122, x1: 0.07, y1: 0.142, h: 0.009 };
 let SLOT = SLOT_OLD;
 const FACE = { c: SKULL, r: [0.072, 0.094, 0.084] }; // the faceplate (x, y, z radii)
 function faceZ(x, y, out = 0.002) {
@@ -360,7 +361,7 @@ const slotPt = (s, lift = 0.003) => {
 /** Where the three sensors sit along the slot: the first at his right eye's outer corner (phase 2). */
 export const SENSOR_AT_OLD = Object.freeze([0.17, 0.36, 0.63]);
 /** (`?fsBody=ref`: the right eye, the left eye and a dim centre between them, in the visor) */
-export const SENSOR_AT_REF = Object.freeze([0.27, 0.73, 0.5]);
+export const SENSOR_AT_REF = Object.freeze([0.3, 0.7, 0.5]);
 export let SENSOR_AT = SENSOR_AT_OLD;
 
 function buildHead(ctx) {
@@ -486,8 +487,9 @@ function buildHead(ctx) {
   SENSOR_AT.forEach((s, i) => {
     const p = slotPt(s, 0.0045);
     // (`?fsBody=ref`: each eye a slit along the visor, the centre one small)
-    const eg = REF ? ellipsoidGeometry(i === 2 ? 0.006 : 0.016, 0.0055, 0.0032, { widthSegs: 10, heightSegs: 5 }) : ellipsoidGeometry(0.0046, 0.0042, 0.003, { widthSegs: 8, heightSegs: 5 });
-    const m = ctx.mesh(head, eg, M.flask, ...p);
+    // (`?fsBody=ref`: tiny green points recessed in the slit, the centre one smaller)
+    const eg = REF ? ellipsoidGeometry(i === 2 ? 0.0035 : 0.0052, 0.003, 0.002, { widthSegs: 8, heightSegs: 4 }) : ellipsoidGeometry(0.0046, 0.0042, 0.003, { widthSegs: 8, heightSegs: 5 });
+    const m = ctx.mesh(head, eg, M.flask, ...(REF ? slotPt(s, 0.0012) : p));
     m.visible = false;
     keep.push(m);
     const side = p[0] < 0 ? 'R' : 'L';
@@ -542,6 +544,45 @@ function shellStrip(rings, path, w, out, n = 24) {
 }
 /** The diagonal close: from the collar at his right down to his left hip (angle, height). */
 const CLOSE = (s) => [lerp(-0.42, 0.95, s), lerp(1.5, 1.1, s)];
+
+/**
+ * `?fsBody=ref` (the owner's brief, 2026-12-01): the torso's frame as overlapping plates, one side (sgn -1 his
+ * right, +1 his left): a pectoral plate with a V lower edge over a rib plate it overlaps, three tapered abdominal
+ * plates narrowing down to a narrow waist, an oblique plate slanting in toward the hip, the collarbone, the back.
+ * Each plate a curved patch of the torso (onShell over the jacket's rings pulled in by `d`), its edges shaped.
+ */
+function refTorso(F, part, spine, sgn, M) {
+  const IN = (d, waist = 0) => JACKET.map((r) => ({ ...r, rx: r.rx - d - (r.y < 1.25 ? waist : r.y < 1.32 ? waist * 0.6 : 0), rz: r.rz - d }));
+  /** a plate between angles a0..a1 (his side: × sgn), its bottom yb(u) and top yt(u) (u 0 at a0 .. 1 at a1) */
+  const plate = (a0, a1, yb, yt, d, mat, k, waist = 0, nu = 8, nv = 4) => {
+    const R = IN(d, waist);
+    const g = gridGeometry(nu, nv, (u, t, o) => {
+      const a = sgn * lerp(a0, a1, u), y = lerp(yb(u), yt(u), t);
+      const [x, yy, z] = onShell(R, a, y, 0);
+      o[0] = x;
+      o[1] = yy;
+      o[2] = z;
+      o[3] = u;
+      o[4] = t;
+    }, sgn < 0);
+    F.put(part, spine, sub(facet(g), k), mat);
+  };
+  // the pectoral: its lower edge a V (low at the sternum, rising to the armpit), over the rib plate below
+  plate(0.05, 1.25, (u) => lerp(1.31, 1.395, u), (u) => lerp(1.47, 1.45, u), 0.008, M.armor, 0);
+  // the rib plate it overlaps (a little deeper), its lower edge rising to the side
+  plate(0.4, 1.4, (u) => lerp(1.25, 1.32, u), (u) => lerp(1.34, 1.41, u), 0.016, M.armor, 1);
+  // the collarbone plate
+  plate(0.08, 1.35, () => 1.468, (u) => lerp(1.505, 1.485, u), 0.012, M.bevel, 1);
+  // three tapered abdominal plates down the middle, narrowing toward the waist, a gap between each
+  plate(0.04, 0.5, () => 1.252, () => 1.3, 0.018, M.armor, 1, 0.03, 5, 2);
+  plate(0.04, 0.42, () => 1.19, () => 1.24, 0.02, M.armor, 0, 0.04, 5, 2);
+  plate(0.04, 0.33, () => 1.125, () => 1.178, 0.022, M.armor, 1, 0.05, 4, 2);
+  // the oblique: from under the ribs slanting in and down toward the hip
+  plate(0.55, 1.35, (u) => lerp(1.12, 1.2, u), (u) => lerp(1.25, 1.3, u), 0.024, M.spike, 0, 0.045);
+  // the side and the back
+  plate(1.35, 1.95, (u) => lerp(1.22, 1.24, u), () => 1.46, 0.016, M.armor, 1);
+  plate(1.98, 3.08, () => 1.2, () => 1.48, 0.014, M.armor, 0, 0.03);
+}
 
 function buildJacket(ctx) {
   const { spine, chest, M } = ctx;
@@ -602,7 +643,12 @@ function buildJacket(ctx) {
   // abdominal plates, the woven waist showing between them
   const F = new FrameAcc(ctx, R, keep);
   const inner = (d) => JACKET.slice(0, 7).map((r) => ({ ...r, y: ySp(r.y), rx: r.rx - d, rz: r.rz - d, gap: 0 }));
-  const woven = foldLines(shellGeometry(inner(0.026), { sub: 3, cols: 30 }), (x, y, z, u) => 0.5 + 0.6 * Math.sin(u * 70 + y * 30));
+  // (`?fsBody=ref`: the waist pulled in under the ribs, the owner's sheet's narrow waist)
+  const innerRef = () => JACKET.slice(0, 7).map((r) => {
+    const w = r.y < 1.25 ? 0.05 : r.y < 1.32 ? 0.036 : 0.026;
+    return { ...r, y: ySp(r.y), rx: r.rx - w, rz: r.rz - 0.026, gap: 0 };
+  });
+  const woven = foldLines(shellGeometry(fsBodyRef() ? innerRef() : inner(0.026), { sub: 3, cols: 30 }), (x, y, z, u) => 0.5 + 0.6 * Math.sin(u * 70 + y * 30));
   for (const side of ['R', 'L']) {
     const part = side === 'R' ? 'chestR' : 'chestL';
     const sgn = side === 'R' ? -1 : 1;
@@ -615,6 +661,10 @@ function buildJacket(ctx) {
       const g2 = shellGeometry([{ y: ySp(y0), ...band[0] }, { y: ySp(y1), ...band[1] }], { sub: 2, cols: 8, arc: at(a0, a1) });
       F.put(part, spine, sub(facet(g2), k), mat);
     };
+    if (fsBodyRef()) {
+      refTorso(F, part, spine, sgn, M);
+      continue;
+    }
     // the pectoral plate, the collarbone plate, the side and the back
     plates(1.32, 1.47, 0.08, 1.2, 0.014, M.armor, 0);
     plates(1.47, 1.505, 0.1, 1.35, 0.012, M.armor, 1);
