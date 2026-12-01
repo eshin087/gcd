@@ -3708,6 +3708,7 @@ off where it lands. For a new object, a new set or a new level:
 | `guard` | the definitions of the pieces that must go first: while one of them stands it takes `BREAK.guarded` 0.2 of a blow (the Cinder Tree's boughs guard its trunk) |
 | `digits` | true: its debris and marks print in prop art's digits (a landmark's bones and boughs; default for look 'prop') |
 | `topples` | it falls over when it breaks (default: h >= `BREAK.topple.minH` 2.2 m); otherwise it shatters where it stands |
+| `brick` | m: its bricks no smaller than this (a giant piece's masonry, fewer triangles; default the level's `brickEdge()`, 0.8 m; the cathedral's piers 1.5, ADR-saint-cathedral) |
 | `burns` | fire lights it (default: the material's; wood) |
 | `cover` | it stops projectiles (default: h >= `BREAK.cover.minH` 1.1 m) |
 | `lift` | 0 nobody can lift it, 1 a boss's body can (the wyrm: trees, boulders), 2 only the Void (stones, pillars, lanterns), 3 a floor slab: only a move that asks for floor takes it (`nearest` / `floorNear` with lift 3; the wyrm's and the Void's choices never see it) |
@@ -5250,6 +5251,11 @@ wait, entryZ 17, road, clear, half, cell, outer, outerCell }` (levels/veil.js co
   every `world/life/*Tuning.js`, `airTuning.js`, `lifeSfxTuning.js`, `arrivalTuning.js`; `SCAR.thin.veil`.
 
 ### The Last Foundry: the pour, the ladles, the tanks, the light (2026-11-28, ADR-285)
+(Its stages, `?fsStage=` (world/stageProto.js): the Nave of Glass, the default (naveSet.js, ADR-321); `cathedral` the
+cathedral by day open to its town (cathedralSet.js, ADR-saint-cathedral: the nave's roles under the foundry's kinds,
+the organ in the apse's east corner; the set's output gains `markStyle`, `glassLight`, the stage's `grass`, and its
+`noShadow` scenery (the vault, the arcade's arches, the sky) is a mesh of its own after `markCaster`); `foundry` the
+mill as it was; `saints` / `script` the block-outs.)
 `world/lastFoundry.js` (its head is the set's contract; the builders are `world/foundryProps.js`): `FOUNDRY { half
 15, cell 1.5, entryZ 15.4, bonfire (0, 33), floor { r 13.8 }, wait { 0, -11, yaw π }, bound 40, ladles (four { x, z,
 h 3, top 6.3 } at (±12.5, -6.5) and (±12.5, 5.5)), pour { x0 -12, x1 12, z0 -21, z1 -17 }, press (20.5, -9), line

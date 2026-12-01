@@ -40,7 +40,6 @@ export const CT_COL = Object.freeze({
 const C = CT_COL;
 /** The glass a lit window shows (warm lamplight, pale), and the cathedral's rose (its stained glass). */
 export const CT_LIT = Object.freeze([[0.62, 0.42, 0.16], [0.58, 0.36, 0.12], [0.5, 0.4, 0.24]]);
-export const CT_GLASS = Object.freeze([[0.08, 0.2, 0.62], [0.58, 0.05, 0.07], [0.6, 0.42, 0.06], [0.06, 0.38, 0.18], [0.3, 0.08, 0.48], [0.55, 0.56, 0.62]]);
 
 const edgeBand = (px, py, pz, nx, ny) => (ny > 0.5 && ny < 0.95 ? 1 : 0);
 /** Carve parts [[geo, col | fn, k?]] for prop art (foundryProps' `ink`). */
@@ -170,26 +169,6 @@ export function buildHouseFront(rng, x, z, yaw, { w = 5.6, h = 9.4, storeys = 3,
   return out;
 }
 
-/** The shop window (a front's `window`): small panes, the goods behind lit warm, a dark backing; `frame`: what is
- *  left once it breaks (the mullions). Returns { geos, frame }. */
-export function buildShopWindow(rng, x, z, yaw, { w, h, y0, x: ox = 0 }, hue = 0) {
-  const parts = [[bx(w, h, 0.05, ox, y0, -0.12), C.room, 1.1]];
-  const cols = Math.max(3, Math.round(w / 0.7)), cw = w / cols, rows = 3, rh = h / rows;
-  for (let j = 0; j < rows; j++) {
-    for (let i = 0; i < cols; i++) {
-      const px = ox - w / 2 + (i + 0.5) * cw;
-      parts.push([bx(cw - 0.06, rh - 0.06, 0.03, px, y0 + j * rh + 0.03, 0.02), CT_LIT[(i + j + hue) % 3], 1.5 + 0.7 * hash2(i * 1.7 + hue, j)]);
-      // the goods on the shelf behind (bottles, loaves, bolts of cloth): darker shapes against the light
-      if (j < 2 && hash2(i + hue * 3, j * 5) < 0.6) parts.push([bx(cw * 0.5, rh * 0.45, 0.08, px, y0 + j * rh + 0.05, -0.05), C.produce[(i + j + hue) % 5], 1.0]);
-    }
-  }
-  const frame = [[bx(w, 0.08, 0.1, ox, y0, 0), C.woodDark, 1.1], [bx(w, 0.08, 0.1, ox, y0 + h - 0.08, 0), C.woodDark, 1.1]];
-  for (let i = 0; i <= cols; i++) frame.push([bx(0.06, h, 0.08, ox - w / 2 + i * cw, y0, 0.02), C.woodDark, 1.1]);
-  for (let k = 0; k < 3; k++) frame.push([bx(range(rng, 0.15, 0.4), range(rng, 0.15, 0.4), 0.04, ox + range(rng, -w * 0.4, w * 0.4), y0 + range(rng, 0, h * 0.4), 0.02), CT_LIT[k % 3], 1.8]);
-  const fr = frame.map((p) => [p[0].clone(), p[1], p[2]]);
-  return { geos: place(ink([...parts, ...frame], y0 + h, 0.85), x, z, yaw), frame: place(ink(fr, y0 + h, 0.85), x, z, yaw) };
-}
-
 /**
  * The house behind a front (local -z of it): its side walls, its back, its floors and rooms (seen once the front
  * falls: dark warm rooms, a table, a cupboard), its pitched roof and chimneys. `d` deep, `h` to the eaves. Returns
@@ -274,8 +253,6 @@ export function buildGasLamp(rng, x, z) {
   void rng;
   return place(ink(parts, 4.4, 0.6), x, z);
 }
-/** Where a gas lamp's flame burns (local). */
-export const LAMP_FLAMES = Object.freeze([[0, 3.95, 0]]);
 
 /** The square's fountain (cover: a round stone basin, a column, a bronze saint pouring water). */
 export function buildFountain(rng, x, z) {
@@ -336,30 +313,6 @@ export function buildCampanile(rng, x, z, yaw = 0, { w = 4.2, headY = 12, headH 
 }
 
 // ---------------------------------------------------------------- the cathedral's west front (left whole: it chips)
-
-/** A cobbled tone for a floor cell (a carve `col`): setts in rows, darker joints, worn paler down the middle of the
- *  square; a gas line's cells carry an iron cover (`gas`), the steps' foot is warmer by the candles. */
-export function cityTone(i, j, x, z, kind = 'cobble') {
-  const h = hash2(i * 1.7 + 3, j * 2.3 - 1), k = 0.86 + 0.24 * h;
-  const worn = 1 + 0.18 * Math.max(0, 1 - Math.hypot(x, z * 0.8) / 12);
-  const warm = z < -12 ? [1.18, 1.0, 0.84] : [1, 1, 1];
-  if (kind === 'gas') {
-    return (px, py, pz) => {
-      const ring = Math.abs(Math.hypot(px - x, pz - z) - 0.5) < 0.06 ? 1.6 : 1;
-      const v = (0.7 + 0.3 * fbm2(px * 3 + i, pz * 3 - j, 2)) * ring * k;
-      return [C.iron[0] * 1.6 * v, C.iron[1] * 1.6 * v, C.iron[2] * 1.6 * v];
-    };
-  }
-  const base = mul(C.stone, 0.72);
-  return (px, py, pz) => {
-    const rz = Math.floor(pz / 0.26), sx = Math.floor(px / 0.3 + (rz % 2) * 0.5);
-    const fx = px / 0.3 + (rz % 2) * 0.5 - sx, fz = pz / 0.26 - rz;
-    const joint = fx < 0.12 || fz < 0.14 ? 0.55 : 1;
-    const n = (0.74 + 0.3 * hash2(sx * 1.31, rz * 0.77)) * joint * worn * k;
-    return [base[0] * n * warm[0], base[1] * n * warm[1], base[2] * n * warm[2]];
-  };
-}
-
 
 // ---------------------------------------------------------------- the park and the street (static scenery)
 /** A broad-leaved tree (prop art: a dark trunk, three lumpy crowns lit where the sun catches them), `s` its scale. */

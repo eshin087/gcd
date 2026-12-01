@@ -53,12 +53,19 @@
   window dark and the others lit, lit again on the reset, no letters from a beam, a blast or a heap); Crucible, Relic,
   Offertory, Prostration, Dies Irae and the changes pass on it (`saint cathedral` task). Prostration: the pier fell
   1.6 s and its arches 1.3 s, so a roll at the arches' flash left the pier landing after the roll's i-frames: now
-  1.45 / 1.35 (1.45 s of warning). Cost (the nave's budget row, 174,016 triangles): the cathedral 131k → 250k with
-  the town and the giant piers cut to bricks, then 146k – 162k static + pieces (see the PR: the walls and the house
-  bodies are chip-only, hp Infinity, so they are not cut to 0.8 m bricks).
+  1.45 / 1.35 (1.45 s of warning). **Cost** (cost.mjs counted with the stage pinned; the nave's budget row: 174,016
+  triangles, 56.4 MB): the cathedral 169,012 triangles (−3 %), 161,956 shadow triangles, 50.8 MB (−10 %), 6 meshes (the
+  nave 5: the vault casts no shadow, its own mesh). Lightened on the way: the 19 m wall bays chip only (hp Infinity:
+  cut to 0.8 m bricks they were 87k triangles; their glass breaks), the giant piers' bricks 1.5 m (`brick` in a def,
+  destructibles.js: at 0.8 m the eight were 90k), the town past 30 m static and plain where the camera never looks.
+  **`npm run perf`** (RTX 4090, vs the nave the same day): GPU 1.01 ms at 1920 x 1080 (1.11), 1.15 ms at 2556 x 1179
+  (1.20); script 4.29 ms (4.37); 80 draw calls (79); triangles drawn 361k (312k: the town and vault meshes draw whole).
 - **Consequences.** STYLE.md's red danger strip no longer marks a falling piece (owner, 2026-12-01). The shared
   lighting gained `uGlass*` and `uCut` (off by default: every other level's frame is unchanged; six uniform lists
-  extended); the dragon print gained `uDpFall` (a falling piece's shadow, used by `?fallCue=shadow|both`).
+  extended; the cutaway's discard compiles only inside the near-player fade's, so prop art without it keeps none:
+  dpfloor); the dragon print gained `uDpFall` (a falling piece's shadow, used by `?fallCue=shadow|both`). The dust
+  draws from a stream of its own and the old strip's draws from the module's stream are kept, so no other cosmetic
+  choice moves (world.mjs `slice`'s stump depends on it).
 - **Not done.** The `life` layers' blocks for the cathedral (it reads the foundry's: no birds in the park yet); its
   sounds and score; a phone measurement (the owner tests on an iPhone Pro); the walls do not break (they chip: their
   glass does). The city-square prototype's code was removed (in the branch's history only).

@@ -51,6 +51,7 @@ import { DP_FX_U, DP_FALL } from '../render/dragonPrintFx.js';
 //   y0        the height its node stands at (the upper half of a colossus: it falls from its cut, coming
 //             down to the ground as it goes over); `fallOff` m out from its base it lands; `fallT` s it falls
 //   blocks    how many big blocks of wreckage it leaves (a statue's), instead of a rubble pile
+//   brick     m: its bricks no smaller than this (a giant piece's masonry: fewer triangles; default the level's 0.8)
 //   scene     (a set with `scenes`, ADR-157) the scene it stands in; absent from the others (present)
 //   slice     true: one blade or blow cuts it through where it bit (a bamboo stalk; BREAK.slice): its top
 //             slides off the cut at once and goes over from there, its stump cut on that slant
@@ -1125,7 +1126,7 @@ export class Destructibles {
     const hpMax = def.hp ?? M.hp * size * (Number(def.hpK) > 0 ? Number(def.hpK) : 1);
     const y0 = ranged ? 0 : Number(def.y0) || 0;
     // (a piece that is bitten, BREAK.chip: its faces cut to brick size; one that only chips keeps its mesh)
-    const body = ranged ? new RangeBody(def.range, x, z) : this._mesh(def.geos, def.look, x, z, y0, hpMax < Infinity && !def.floor ? brickEdge() : 0);
+    const body = ranged ? new RangeBody(def.range, x, z) : this._mesh(def.geos, def.look, x, z, y0, hpMax < Infinity && !def.floor ? Math.max(brickEdge(), Number(def.brick) || 0) : 0);
     if (!body) return null;
     const node = new THREE.Group();
     node.position.set(x, y0, z);

@@ -6,7 +6,7 @@ import {
 } from './naveProps.js';
 import { buildRubble } from './forest.js';
 import { buildGlassWindow, buildAisleVault, buildVault } from './cathedralProps.js';
-import { buildHouseFront, buildHouseBody, buildShopWindow, buildFarRow, buildGasLamp, buildFountain, buildStall, buildCampanile, buildTree, buildPaving, buildSkyDome } from './townProps.js';
+import { buildHouseFront, buildHouseBody, buildFarRow, buildGasLamp, buildFountain, buildStall, buildCampanile, buildTree, buildPaving, buildSkyDome } from './townProps.js';
 import { glassFigure } from './glassArt.js';
 import { createGlassLight } from './glassLight.js';
 
@@ -27,7 +27,8 @@ import { createGlassLight } from './glassLight.js';
 export const CATHEDRAL = Object.freeze({
   pews: Object.freeze({ rows: Object.freeze([-8.4, -6.2, -4.0, -1.8, 3.0, 5.2, 7.4, 9.6, 11.8]), x: Object.freeze([4.55, 7.55]), len: 2.9 }),
   // (giant: a clustered pier's section `scale` x the nave's)
-  piers: Object.freeze({ x: 11, z: Object.freeze([-9, -3, 3, 9]), h: 16, span: 6, scale: 1.75 }),
+  // (`brick`: its masonry's blocks 1.5 m, not 0.8: cut to 0.8 m bricks the eight were 90k triangles)
+  piers: Object.freeze({ x: 11, z: Object.freeze([-9, -3, 3, 9]), h: 16, span: 6, scale: 1.75, brick: 1.5 }),
   vault: Object.freeze({ y: 21, z0: -16.8, z1: 16.8, bay: 5.6 }),
   chandeliers: Object.freeze([[-6, -5.6], [6, -5.6], [-6, 6.4], [6, 6.4]].map(([x, z]) => Object.freeze({ x, z, h: 3.3, top: 14 }))),
   urns: Object.freeze([[9.3, -11.8], [-9.3, -11.8], [9.3, 14.0], [-9.3, 14.0], [18.4, -13.8]].map(([x, z]) => Object.freeze({ x, z }))),
@@ -92,7 +93,7 @@ export function dressCathedral(ctx) {
           }
           return geos;
         };
-        piece('column', x, z, 0.62 * P.scale, big(buildPillar(pr, x, z, P.h)), { cr: 0.55 * P.scale, ctag: 'trunk', mat: 'stone', hp: 4.2, weight: 2.4, topples: true, cover: true, holds: head, fallT: 1.45, broken: { geos: big(buildPillar(br, x, z, P.h, { stub: range(br, 1.0, 1.8) })), r: 0.5 * P.scale } });
+        piece('column', x, z, 0.62 * P.scale, big(buildPillar(pr, x, z, P.h)), { cr: 0.55 * P.scale, ctag: 'trunk', mat: 'stone', hp: 4.2, weight: 2.4, topples: true, cover: true, holds: head, fallT: 1.45, brick: P.brick, broken: { geos: big(buildPillar(br, x, z, P.h, { stub: range(br, 1.0, 1.8) })), r: 0.5 * P.scale } });
         breakables.push(head);
         beacons.push({ x, z, y: P.h + 1.05, def: head });
         noShadow.push(...buildAisleVault(x, z, P.h + 2.2, N.wall.x - P.x - 0.4, side, P.span));
@@ -263,7 +264,6 @@ function town({ sceneryGeos, colliders, sr }) {
     const x = -31.2, yaw = Math.PI / 2, h = range(sr, 9, 12.5), w = 5.6;
     const f = buildHouseFront(sr, x, z, yaw, { w, h, style: ['timber', 'plaster', 'stone'][k % 3], tint: k });
     sceneryGeos.push(...f.geos, ...buildHouseBody(sr, x, z, yaw, { w, d: 7, h, roof: k % 3 === 1 ? 'tile' : 'slate' }).geos);
-    if (f.window) sceneryGeos.push(...buildShopWindow(sr, x, z, yaw, f.window, k).geos);
     colliders.add(x - 1.5, z - 1.4, 2.2, 'stone');
     colliders.add(x - 1.5, z + 1.4, 2.2, 'stone');
   }
@@ -276,14 +276,9 @@ function town({ sceneryGeos, colliders, sr }) {
   }
   sceneryGeos.push(...buildFountain(sr, 9, 33));
   colliders.add(9, 33, 1.8, 'stone');
-  for (let x = -16, k = 0; x <= 16; x += 5.8, k++) {
-    if (Math.abs(x) < 3) continue; // (the street south, the way in)
-    const z = 47.5, yaw = Math.PI, h = range(sr, 9, 12);
-    const f = buildHouseFront(sr, x, z, yaw, { w: 5.6, h, style: ['plaster', 'timber', 'stone'][k % 3], tint: k + 1 });
-    sceneryGeos.push(...f.geos, ...buildHouseBody(sr, x, z, yaw, { w: 5.6, d: 7, h }).geos);
-    if (f.window) sceneryGeos.push(...buildShopWindow(sr, x, z, yaw, f.window, k + 3).geos);
-    colliders.add(x, z + 2, 3, 'stone');
-  }
+  // (the houses south of the square: plain fronts, they stand behind the camera on the way in and in the fight)
+  for (const x of [-12, 12]) sceneryGeos.push(...buildFarRow(sr, x, 50, Math.PI, 3, 6));
+  for (const x of [-16, -10, 10, 16]) colliders.add(x, 52, 3, 'stone');
   // the park east: lawns (the grass), trees, a path to a fountain, the big houses beyond it
   for (let k = 0; k < 22; k++) {
     const x = range(sr, 21, 45), z = range(sr, -32, 34);
