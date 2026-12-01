@@ -2412,9 +2412,10 @@ async function scenarioBody() {
     for (const f of [1, 2, 3]) {
       if (d.phase !== f) d.debug.setForm(f);
       run(G, 0.5);
-      const goldOn = D.at.filter((e) => (e.m.material === M.hair || e.m.material === M.hairTip) && e.m.visible).length;
+      // (the hair of forms 2 - 3: gold, or dark under ?ascHair=c, the owner's pick; ADR-asc-dark-hair)
+      const goldOn = D.at.filter((e) => e.from >= 2 && [M.hair, M.hairTip, M.shirt].includes(e.m.material) && e.m.visible).length;
       const eye = fillOf(M.eye);
-      rows.push(`f${f}: ${visibleMeshes(d.rig.root)} visible, gold hair ${goldOn}`);
+      rows.push(`f${f}: ${visibleMeshes(d.rig.root)} visible, risen hair ${goldOn}`);
       ok &&= D.phase === f && (f === 1 ? goldOn === 0 : goldOn > 0);
       ok &&= same(fillOf(M.hem), hem1); // the wristbands / gloves keep their colour
       ok &&= f === 1 ? same(eye, eye1) : eye[1] > 0.8 && eye[2] > 0.7; // teal from form 2
@@ -2448,7 +2449,7 @@ async function scenarioHeroLike() {
   const { Pipeline } = await imp('src/render/pipeline.js');
   const L = CONFIG.render.heroLetters;
   // the picks
-  assert(pickedOf('ascLetters') === 'a' && pickedOf('ascHair') === 'b' && pickedOf('ascLook') === 'e' && pickedOf('ascLift') === 'b', "the owner's picks (2026-11-23): letters a, hair b, outfit e, print b");
+  assert(pickedOf('ascLetters') === 'a' && pickedOf('ascHair') === 'c' && pickedOf('ascLook') === 'e' && pickedOf('ascLift') === 'b', "the owner's picks (2026-11-23): letters a, outfit e, print b; hair c, kept dark (2026-12-01)");
   const G = build();
   const d = G.game.dragon;
   const kit = d.kit, on = {};
@@ -2531,6 +2532,7 @@ async function scenarioHeroLike() {
     return { gold: n(2, M.hair) + n(3, M.hair), dark: n(2, M.shirt) + n(3, M.shirt), fill: M.hair.uniforms.uArtFill.value.r, f2: verts(2), f3: verts(3) };
   };
   const dc = darkHair('c'), dd2 = darkHair('d'), de = darkHair('e');
+  assert(LOOK.ASC_HAIR_DARK.includes(pickedOf('ascHair')), `no switch: the owner's pick, the hair of forms 2 - 3 kept dark (${pickedOf('ascHair')}; 2026-12-01)`);
   assert(dc.gold === 0 && dc.dark >= 4 && de.gold === 0 && de.dark >= 4, `?ascHair=c / e: forms 2 - 3's risen hair on the dark material (${dc.dark} / ${de.dark} pieces, ${dc.gold} gold)`);
   assert(dd2.gold >= 2 && dd2.fill < 0.1, `?ascHair=d: the hair's own material, its fill dark in form 2 (${dd2.fill.toFixed(3)})`);
   assert(de.f3 === de.f2 && dc.f3 !== dc.f2, `?ascHair=e: form 3 keeps form 2's two short bangs, no lock over the brow (${de.f2} / ${de.f3} vertices; c ${dc.f2} / ${dc.f3})`);
@@ -2549,12 +2551,12 @@ async function scenarioHeroLike() {
     for (const f of [1, 2, 3]) {
       if (dd.phase !== f) dd.debug.setForm(f);
       run(g, 0.4);
-      const gold = D.at.filter((e) => (e.m.material === M.hair || e.m.material === M.hairTip) && e.m.visible).length;
+      const gold = D.at.filter((e) => e.from >= 2 && [M.hair, M.hairTip, M.shirt].includes(e.m.material) && e.m.visible).length;
       ok &&= f === 1 ? gold === 0 : gold > 0;
     }
     dd.debug.setAI(true);
     run(g, 3);
-    assert(ok, `?ascLook=${o}: the gi with wraps (${wraps} wrapped pieces), no blue cloth (${blue.join(', ') || 'none'}), the gold hair from form 2`);
+    assert(ok, `?ascLook=${o}: the gi with wraps (${wraps} wrapped pieces), no blue cloth (${blue.join(', ') || 'none'}), the risen hair from form 2`);
   }
   setLook('ascLook', null);
 }

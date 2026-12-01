@@ -6,7 +6,8 @@ import { setFill } from '../ashDisciple/bodyArt.js';
 // tintAscendant(M) once after his rig is built (the class's _tint).
 //
 //   form 1  the Challenger: his dark hair (option a a topknot and a tail, c a braid).
-//   form 2  Golden Ascension: the hair risen and gold, lit from within (it breathes); the edges of his
+//   form 2  the second form: the hair risen (dark, `?ascHair=c`, the pick; gold under 0 / a / b, lit from
+//           within, it breathes); the edges of his
 //           clothes catch the gold (a band of light along the tunic's collar and hems, the wraps
 //           pale gold, light at the wrists; c: the prayer beads' light).
 //   form 3  Thunder Ascension: the hair stiffer, sharper, longer, its light paler and hotter; the
@@ -113,7 +114,7 @@ export const ASC_TINT = {
  *  buildHead and hairH): the risen shape of option b in form 1's dark, so the aura and the light in
  *  him carry the change. c the dark hair risen; d the same lit by the aura (a rim of gold light on its
  *  edges, DARK_RIM: lit, not dyed); e c without form 3's long lock over the brow (form 2's two short
- *  bangs stay). '0' / a / b: the gold hair (PICKED b). */
+ *  bangs stay). '0' / a / b: the gold hair. PICKED: c (the owner, 2026-12-01, ADR-asc-dark-hair). */
 export const ASC_HAIR_DARK = ['c', 'd', 'e'];
 /** Option d: the dark hair's fill (mass, tips), its edges' gold ink and how much they light. */
 const DARK_RIM = {

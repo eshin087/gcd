@@ -1307,7 +1307,7 @@ is the look as it was before the option existed, `a` its author's proposal, `b` 
 | `?ascLook=` | Tian Lei's body (read when his rig is built) | - | the tunic and the topknot | set aside, not offered (a bare-chested look too close to a franchise's) | the wandering monk and the braid; `d` = a through the wyrm's art path; the homages (2026-11-22, ADR-150): `h` an orange gi over blue, blue wristbands, sash and boots, black spikes turning gold; `g` a purple gi and red sash, form 3 the swept-up gold hair with one lock over the brow and a torn sleeve; `v` a blue bodysuit, white chest armour, gloves and boots, a tall flame of hair; the gi with wraps (2026-11-23, ADR-155: h's cut, wrapped forearms and shins, soft boots, a dark undershirt, longer sash tails): `e` ember, a burnt-red gi, black for the blue, off-white wraps; `r` a crimson top over charcoal trousers; `w` bone, an unbleached gi, black sash, charcoal wraps | **e** (2026-11-23; was h, before that a) |
 | `?ascLift=` | Tian Lei's print (read when his rig is built) | as the body shipped | lifted: a lighter fill, a stronger edge of light | the hero's quieter print (ADR-155): darker letters, the pale skin held down, a softer edge (`ASC_QUIET`) | - | **b** (2026-11-23; was a) |
 | `?ascLetters=` | Tian Lei's letters (live) | the bosses' fixed fine cell (4 px below 4K) | they follow his size on screen as the hero's do (ADR-155; the kit's `letters`) | - (rendered, not kept: bolder, 0.144 m a letter) | - | **a** (2026-11-23) |
-| `?ascHair=` | Tian Lei's gold hair, forms 2 - 3 (read when his rig is built) | the tall crown (one and a half heads above the scalp in form 2, two in form 3) | a short crown: the same layout at ~60 % | his own form-1 spikes risen, flame-shaped, about his own hair's height; form 3 sharper with one lock over the brow, no taller (ADR-155) | - | **b** (2026-11-23)
+| `?ascHair=` | Tian Lei's hair, forms 2 - 3 (read when his rig is built) | the tall gold crown (one and a half heads above the scalp in form 2, two in form 3) | a short gold crown: the same layout at ~60 % | his own form-1 spikes risen, flame-shaped, gold, about his own hair's height; form 3 sharper with one lock over the brow, no taller (ADR-155); kept dark (ADR-asc-dark-hair): `c` b's shape in form 1's dark, `d` dark with a rim of the aura's gold, `e` c without the lock over the brow | - | **c** (2026-12-01; was b, 2026-11-23)
 | `?ascAura=` | Tian Lei's aura (forms 2 and 3) | - | a tall flame, hollow behind him, a wheel of light on the floor | a tight sheath with streamers off the shoulders | a broad low blaze over a wide spinning wheel | **a** |
 | `?ascBeam=` | Tian Lei's beam | - | a column | a braid: two strands winding round a thinner core | - | **a** |
 | `?ascOrb=` | Heaven's Lantern, Tian Lei's great orb (the third wave, 2026-11-22) | - | a sun: a round ball of gold heat, a pale heart, letters orbiting it | a lantern: a bright rim round a dim heart that pulses, trailing motes | `c` the pale gathered sphere: steel-kind heat (near white), drawn as large as its hit, both arms straight up in the gather (a reload for the pose) | a (the author's; not yet picked) |
@@ -1474,9 +1474,10 @@ no red-orange glow (that read as fire).
   1080p and up he had twice the hero's letters across him, which drew his limbs as shaded tubes; now
   both are 6 px at 1080p, 8 at 1440p, 12 at 4K (the phone and 720p were already the same 4 px). His
   print is the hero's quieter one (`?ascLift=b`, `ASC_QUIET`): the cloth a little darker, the pale skin
-  held down most (it printed as a lit 3D shape), the edge of light × 1.5 (was × 3.2). The gold hair of
-  forms 2 - 3 is his own hair risen (`?ascHair=b`), about as tall as his dark form-1 spikes, not a crown
-  one and a half heads tall, and form 3 is no taller than form 2. He wears the gi with wraps in ember
+  held down most (it printed as a lit 3D shape), the edge of light × 1.5 (was × 3.2). The hair of
+  forms 2 - 3 is his own hair risen, about as tall as his dark form-1 spikes, not a crown one and a half
+  heads tall, and form 3 is no taller than form 2; since 2026-12-01 it stays dark (`?ascHair=c`,
+  ADR-asc-dark-hair): the aura and the light in him carry the change, not the hair's colour. He wears the gi with wraps in ember
   (`?ascLook=e`): the gi's cut, a burnt red with black where the blue was, cloth wraps on the forearms
   and shins, soft boots: still a martial artist's gi, not his source's colours.
 

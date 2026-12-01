@@ -41,7 +41,7 @@ export const PICKED = Object.freeze({
   ring: 'a', // the arena: the ring on the flats (the owner's pick)
   ascLook: 'e', // his body: the gi with wraps in ember, a burnt red (the owner's pick, 2026-11-23, ADR-155; was h, the orange gi)
   ascLetters: 'a', // his letters: the hero's size (the owner's pick, 2026-11-23, ADR-155; was 0, the bosses' fine cell)
-  ascHair: 'b', // his gold hair (forms 2 - 3): his own hair risen (the owner's pick, 2026-11-23, ADR-155; was 0, the tall crown)
+  ascHair: 'c', // his hair in forms 2 - 3: his own hair risen and kept dark, the aura carries the change (the owner's pick, 2026-12-01, ADR-asc-dark-hair; was b, risen and gold, 2026-11-23, ADR-155)
   ascAura: 'a', // his aura: a tall flame, hollow behind him (the owner's pick)
   ascBeam: 'a', // his beam: the column (the owner's pick)
   ascLift: 'b', // his print: the hero's quieter one (the owner's pick, 2026-11-23, ADR-155; was a, lifted: a lighter fill, a stronger edge of light)
