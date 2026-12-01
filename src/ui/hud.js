@@ -98,8 +98,9 @@ export class Hud {
       return b?.bestGrade ? { grade: b.bestGrade.grade, marks: b.bestGrade.marks ?? [], timeMs: b.bestTime?.timeMs ?? b.bestGrade.timeMs, clears: b.clears } : null;
     };
     const records = { bestFor: bestOf, startRush: () => game.startRush?.() ?? game.flow?.recorder?.startRush?.() };
-    // (a boss rush page skips the title: game/rush.js)
-    const titleOn = (game.state || 'title') === 'title' && !game.rush?.active;
+    // (a boss rush page skips the title: game/rush.js; so does a page the stage picker travelled to,
+    // game.arrived: the title never shows, not even fading out behind the loader)
+    const titleOn = (game.state || 'title') === 'title' && !game.rush?.active && !game.arrived;
     this.titleUi = new TitleScreen(this.root, titleOn, stage, this.newsUi, records);
     this.pauseUi = new PauseMenu(game, this.root, this.newsUi);
     this.remapUi = new RemapPanel(game, this.root);

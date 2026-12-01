@@ -161,7 +161,7 @@ ADR-120).
 | `fx.ripple` / `fx.stamp` | the impact pass (ADR-149): `fx.ripple` = `ImpactRipple` (`render/impactRipple.js`: `hit(x, y, z, o, k)`, `update(dt)`, `clear()`, `write(pipeline)`; `n`, `live`), `fx.stamp` = `{ clear }` (`combat/impactStamp.js`: `stampHit`, `stampUpdate`, `stampClear`). Both run on fx time and are cleared on a level reset (flow, `world.debug.setVisible`) |
 | `world` | `resolve(pos, radius, bound, soft = false, who = null)` circle collision (`who` 'hero': on a set with an edge the hero's ground replaces the `bound` circle; `edge` is that edge or null and `heroBound(x, z)` how far out he may stand that way: Destruction → "The edge of the open ground", ADR-125; `soft`: pass through the circles marked `soft`, the trunks and stumps of breakable wood: the wyrm's body, ADR-119); `setQuality(k)` (the destruction's phone budget 0.3 .. 1; `setGrassQuality` sets it from the preset, `QUALITY` in breakTuning.js); `setPusher(slot, x, y, z, r)` grass trample (slot 0 = player, 1–9 = dragon; y > 1.5 = airborne, ignored); `clearPushers(from, to)`; `gust(x, z, strength 0..2, radius)` (also `life.gust`: the living world's air takes the same push); `scorch.burnCircle(x, z, r, burn 0..1, heat 0..1)`, `scorch.reset()`; the scorch map's channels: R burn, G heat, B **trample** (`scorch.trample(x, z, r, k)` max-blended, `scorch.trampleAt(x, z)`; the living world's steps write it with `?bend=0` only, the grass lies flatter and darker by it, it stands up over `STEPS.trample.decay` s; with the wake on (ADR-193) `world.trail` bends the grass instead: `update(dt, P)`, `press(x, z, r)`, `clear()`, `bendAt`, `count`; GLSL `scorch3At(xz)`, `trampleAt(xz)` in COMMON_GLSL), A **torn** (2026-11-23, ADR-180: grass the sword mowed or a blow's mark tore out, 0..1, kept until `scorch.reset()`; `scorch.tear(x, z, r, k)`, `scorch.tearLine(ax, az, bx, bz, w, k, k2)`, `scorch.tornAt(x, z)`, `scorch.tornCells`; `?mow=0` none (`mowOn()` in scorch.js); GLSL `scorch4At(xz)` (all four channels, the same single fetch) and `tornAt(xz)`; see Destruction → "Grass the sword cuts"); `grass` (`createGrass`'s record: `mesh`, `total`, `setCount(c)`, and since ADR-180 `densityAt(x, z)` 0..1 and `heightAt(x, z)` the meadow's typical blade height there, m: the mow reads them; opt-in `?lazyGrass=1` — default off, `lazyGrassOn()` in `grass.js`, Lab WORLD toggle `Lazy grass`, ADR-317 — builds `createLazyGrass` when the ground prints the meadow itself, exposing `lazy: true` and `materialize(scene)` to build the 3D blades on demand); **`life`** (`world/life/life.js` `LivingWorld`, `?life=`; null if it failed to build: see "The living world"); `colliders` (`Colliders`, backed by a CSR 2D spatial grid keyed on `colliders.version`, ADR-317: `resolve`, `contains(x, z, scale = 1)`, `blocked(ax,az,bx,bz)`; static circles must not be mutated in place without bumping `colliders.version`); `setGrassQuality(count)` (instanced grass blades drawn; main.js applies the quality preset); **destruction** (ADR-107, see Destruction): `impact(x, z, r, power, o)`, `ignite(x, z, r, k, grass = true)` (both also reach the living world: `life.impact` / `life.ignite`, ADR-177), `groundBlow(x, z, o)` (a blow met the floor: a mark of its kind, `scars.mark`, and `life.impact`; it damages nothing; ADR-177), `restore()`, `destructibles`, `fire`, `scars` (the tests' world mocks lack them: every caller outside `src/world` guards with `?.`); `bonfire {x,z}`; `nest {x,z}`; `atmosphere` (the bonfire's flames, smoke and embers; the default night's fireflies, low mist and falling leaves, or a set's `ash` / `ambience`: with the living world on, it skips the leaves, fireflies, mist or ash a layer draws itself, `life.takes(what)`, and while the wind piece is on its smoke, embers, mist, leaves and ash drift on `life.wind.at` instead of their fixed drift; their Math.random draws are unchanged); `atmosphere.setBonfireLit(bool)`; `atmosphere.skyGlow(k 0..1)` (the sky over the clearing glows orange: warms the shared ambient and fog colours; call every frame while it should show, it eases in and out and lets go 0.2 s after the last call; Armageddon, ADR-053); Lab only: `debug.setVisible(bool)` hides / restores the environment (ground, grass, forest group = trees, stones, flagstones, nest bones, bonfire; atmosphere paused and in-flight particles in `fx.*` dropped; the exact previous `visible` flags come back; lights, scorch and colliders untouched), `debug.visible` |
 | `player`, `dragon`, `hud`, `audio`, `flow`, `lab` | the modules below. `dragon` is **the boss slot** (the wyrm in Cinderwood, the Ash Disciple in Ashfall; see Levels and the boss slot); `boss` is the same object |
-| `level`, `levels`, `pickLevel(id)` | the level this page load built (`levels/index.js` definition), every level as `{ id, name }` (the title's stage picker, the Lab's LEVEL row), and a reload into another one (`?level=<id>`, other parameters kept). Tests may leave them out: flow falls back to Cinderwood's lines |
+| `level`, `levels`, `pickLevel(id, { begin = true })`, `arrived` | the level this page load built (`levels/index.js` definition), every level as `{ id, name }` (the title's stage picker, the Lab's LEVEL row), and a reload into another one (`?level=<id>`, other parameters kept; the next page skips the title and starts the fight unless `begin: false`, QUIT TO TITLE; ADR-travel-begins). `arrived`: this page came from such a reload (`bootLoader.travelArrived`), read by the flow and the HUD's title. Tests may leave them out: flow falls back to Cinderwood's lines |
 | `heroLook`, `heroLooks`, `pickHeroLook(id)` | the hero's outfit option (**[owner, 2026-11-28: the hero's default outfit]** costume 11, `ref11` = `GAME_LOOK`, is the game's outfit when the URL names none, ADR-291; `DEFAULT_LOOK` `shroud` is what a Player given no look wears, the headless suites; `player/gear/looks.js`): the id main.js read from `?heroLook=` (the Player wears it), every option as `{ id, name }` (the Lab's OUTFIT row), and a live switch (`player.setLook(id)`, the URL updated in place; `pickLevel` keeps the parameter). Tests may leave them out: the Player wears the default look |
 | `state` | owned by flow: `'title' | 'explore' | 'bossIntro' | 'boss' | 'dead' | 'victory' | 'paused'` |
 | `time`, `realTime`, `dt`, `realDt`, `timeScale`, `fps` | clocks (`dt` / `realDt` / `fxDt`: of the running simulation step) |
@@ -3089,7 +3089,10 @@ most of it) and yields one frame between them, only while a loader is on the pag
 `window.__gcdLoad.step / done / fail` (all no-ops with no loader: the headless tests);
 `fontSheetReady(ms = 3000)` waits for the web fonts' sheet, which `index.html` loads without blocking the
 first paint, so the glyph atlas is drawn with the same fonts as before; `travelNote(id, name)` writes
-sessionStorage `gcd.travel` on a stage pick and the next page's loader names the world it travels to.
+sessionStorage `gcd.travel` on a stage pick and the next page's loader names the world it travels to;
+`travelNote(id, name, begin)` with `begin` false (QUIT TO TITLE) and `travelArrived(id)` (a note for this level, under
+2 minutes old, `begin` not false; read by main.js into `game.arrived` before `bootDone()` forgets it): a travelled
+page builds no title and the flow starts the fight on its first frame (`flow.autoBegin`; ADR-travel-begins).
 `?loader=b` (default, the console: the finished steps with their real times) or `a` (centred); `-hold`
 (or `hold`) keeps it on screen at the world step. Nothing in it calls `Math.random`.
 
@@ -3098,7 +3101,10 @@ scoped under `.ab-title.gm`; the logo `ui/gcdLogo.js` `GCD_LOGO`, the same rows 
 step by hand): `?menu=c` (default, the sword's path), `a` (the world list), `b` (the campfire grid), `0`
 the title before (`TitleScreen` builds it as it was). The picker reads each level's `name`, `sub` and
 `boss` (levels/*.js: the boss's full name, "NAME, THE EPITHET") from `game.levels`. One selection serves
-every device: hover, the arrow keys, the pad's focus select; a click, a tap, Enter or A acts at once (travel: `stage.pick(id)`, a page load; begin: `stage.begin()` → `flow.beginFromTitle()`).
+every device: hover, the arrow keys, the pad's focus select; a click, a tap, Enter or A acts at once (travel: `stage.pick(id)`, a page load that starts the fight; begin: `stage.begin()` → `flow.beginFromTitle()`).
+The worlds are the only buttons that begin or travel (no BEGIN HERE / TRAVEL button in the panel; the panel ends in a
+`gm-go` hint) and BOSS RUSH is one entry, its best on its own sub line; selecting it keeps the last world in the
+panel (ADR-travel-begins).
 `TitleScreen.eatsKey(code)` (a key the menu used this frame: the flow's "press any key" skips it),
 `holdsStart()` (the CONTROLS panel is open: neither the flow nor the pad starts), `navigate(el, dx, dy)`
 (the pad's 2D walk: the nearest entry by its place on screen, `ui/gamepad.js`). CONTROLS opens the full
@@ -3122,7 +3128,7 @@ blows landed"), shown with `hud.bannerRecap`. The victory record gains "Struck m
 `__telemetry()` (this level's table, the deadliest move first), `__telemetry('all')`, `__telemetry('clear')`.
 ```
 constructor(game);  update(dt, realDt)
-quitToTitle()              // the pause menu's QUIT TO TITLE: reload the level (game.pickLevel), which opens on the title;
+quitToTitle()              // the pause menu's QUIT TO TITLE: reload the level (game.pickLevel, begin: false), which opens on the title;
                            // headless (no location.assign) the state goes to 'title' and the title shows
 cameraOverride: null | { focus: Vector3, weight: 0..1, zoom: meters }   // read by main.js
 debug: { toState(name) }               // Lab: 'explore'|'boss'|'dead'|'victory' with consistent side effects
@@ -3481,6 +3487,9 @@ ACTIONS                     // [{ id, label, kb: [codes] | null, pad: [buttons] 
 new Bindings(storage = localStorage)   // loads 'gcd.bindings.v2' (ADR-115: a v1 save is not read); storage null = defaults, nothing saved
 codes(a) / buttons(a)       // the keyboard-mouse codes / pad button indices bound to action a
 bindKey(a, code) / bindPad(a, i)   // replace a's binding; false when refused (reserved, fixed, wrong device)
+bindKeyAt(a, slot, code)    // keyboard cell 0 / 1 (KB_SLOTS = 2; not MOVE_ACTIONS): the code leaves other actions, one
+                            // left bare takes the cell's old code; an empty cell can't take another's only key (false)
+clearKeyAt(a, 1);  kbOnly(code) → the action whose only key it is, or null
 reset(save, 'kb' | 'pad' | null);  isDefault(which);  onChange(fn) → unsubscribe;  version
 keyText(a, all) / padText(a, layout, all) / moveText()   // on-screen names ('E', 'Tab / MMB', '△', 'WASD')
 keyLabel(code) / padLabel(i, layout);  installActions(input, bindings)   // the act* API (Input, test mocks)
@@ -3492,7 +3501,8 @@ R3, dodge Space / A. Keyboard codes are `KeyboardEvent.code` or `Mouse0`-`Mouse2
 buttons are standard-mapping indices. **Every action also answers to its virtual code `'@<id>'`**:
 the touch and gamepad layers press those (so a keyboard remap never moves a touch or pad button).
 A rebind removes the code / button from every other action; an action left with nothing takes the
-rebound action's old ones (a swap), so no action is ever unbound. Reserved, never bound: Esc, F1,
+rebound action's old ones (a swap), so no action is ever unbound. On the keyboard every action but the four moves
+holds up to two keys (`KB_SLOTS`; a stored third is dropped on load; ADR-travel-begins). Reserved, never bound: Esc, F1,
 F2, F3, Backquote; the pad's Menu (9). Saved on every change; on load, junk and unknown actions are
 dropped, a key stored twice keeps its first action, and a device left with an unbound action goes
 back to its defaults. Defaults = the controls before ADR-067 (plus R as a second interact key).
@@ -3503,9 +3513,10 @@ becomes a chip showing the bound key, or the pad button while a pad is in use (`
 (the HUD) and `relabelChips()` (on a remap, a device switch, a pad layout change) keep them current.
 **The CONTROLS panel** (`ui/remap.js` `RemapPanel`, `hud.remapUi`; the pause menu's CONTROLS item,
 hidden on touch unless a pad is in use): tabs KEYBOARD · MOUSE / CONTROLLER (opens on the device in
-use), one row per remappable action; pick a row, then press the key / mouse button / pad button.
-`open()`, `close()`, `setTab(t)`, `begin(id)`, `cancel()`, `resetTab()`, `capturePad(i)`, `on`, `tab`,
-`waiting`, `rows`, `navButtons`. Its window capture listeners (keydown, mousedown, click) swallow
+use), one row per remappable action; pick a row, then press the key / mouse button / pad button. On the
+keyboard tab a row (not a move) has two key cells and a × that empties the second.
+`open()`, `close()`, `setTab(t)`, `begin(id, slot = 0)`, `clearSecond(id)`, `cancel()`, `resetTab()`, `capturePad(i)`,
+`on`, `tab`, `waiting`, `waitSlot`, `rows` (`{ id, btn, v }`, plus `btn2, v2, x` for a two-cell row), `navButtons`. Its window capture listeners (keydown, mousedown, click) swallow
 the key being bound (`stopImmediatePropagation`: the game and the Lab never see it), Esc cancels a
 pick or closes the panel (not the pause menu), the click that ends a binding mousedown is eaten.
 

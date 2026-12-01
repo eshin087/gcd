@@ -34,7 +34,7 @@ import { Unlocks } from './game/unlocks.js';
 import { lookOf } from './entities/enemies/duelist/lookSwitch.js';
 import { heroPrint } from './entities/enemies/duelist/heroPrint.js';
 import { PerfReadout, perfFromSearch } from './dev/perfReadout.js';
-import { bootStep, bootDone, bootFail, fontSheetReady, travelNote } from './ui/bootLoader.js';
+import { bootStep, bootDone, bootFail, fontSheetReady, travelArrived, travelNote } from './ui/bootLoader.js';
 import { precompile, warmDraw } from './render/precompile.js';
 import { AutoQuality, FramePacer, gpuTimer, fpsCapOn, autoFromSearch, capFromSearch, floorFromSearch, autoShadowFromSearch, liteAutoFromSearch, asyncBenchFromSearch, createAutoBench } from './render/autoQuality.js';
 
@@ -88,9 +88,13 @@ async function boot() {
     level,
     // the stage picker (title screen, Lab): every level, and a reload into one of them
     levels: LEVELS.map((L) => ({ id: L.id, name: L.name, sub: L.sub, boss: L.boss })),
-    pickLevel(id) {
-      travelNote(id); // the next page's loading screen names where the sword is going (index.html)
-      travelNote(id, getLevel(id)?.name ?? null);
+    // this page came from the stage picker's travel: the flow skips the title, the fight starts at once
+    arrived: travelArrived(level?.id),
+    /** Reload into level `id`. The next page's loading screen names where the sword is going
+     *  (index.html) and the page starts its fight without the title (bootLoader.travelArrived);
+     *  `begin: false` (QUIT TO TITLE) opens on the title as before. */
+    pickLevel(id, { begin = true } = {}) {
+      travelNote(id, getLevel(id)?.name ?? null, begin);
       location.assign(levelUrl(id, location.href));
     },
     // saved records, whether this page's run counts, the boss rush (game/records.js, eligibility.js,

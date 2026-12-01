@@ -11160,6 +11160,21 @@ async function scenarioRemap() {
     const b4 = new Bindings({ getItem: (k) => m1.get(k) ?? null, setItem: (k, v) => m1.set(k, String(v)) });
     assert(b4.isDefault() && b4.codes('block').join() === 'Mouse1' && b4.codes('heavy').join() === 'Mouse2', 'a v1 save (the guard on RMB) is not read: the new defaults stand');
   }
+  {
+    // two key cells per action, the moves excepted (the owner's ask, 2026-12-01)
+    const k = new Bindings(null);
+    assert(k.bindKeyAt('dodge', 1, 'KeyQ') && k.codes('dodge').join() === 'Space,KeyQ', `a second key: Space and Q both dodge (${k.codes('dodge')})`);
+    assert(k.bindKeyAt('flask', 1, 'KeyQ') && k.codes('flask').join() === 'KeyF,KeyQ' && k.codes('dodge').join() === 'Space', 'Q to the flask’s second cell: it leaves the dodge, which keeps Space');
+    assert(!k.bindKeyAt('attack', 1, 'KeyH') && k.codes('attack').join() === 'Mouse0' && k.kbOnly('KeyH') === 'help' && k.codes('help').join() === 'KeyH', 'refused: H is the help’s only key and the cell was empty (nothing to give back)');
+    assert(k.bindKeyAt('attack', 0, 'KeyH') && k.codes('attack').join() === 'KeyH' && k.codes('help').join() === 'Mouse0', 'a first cell swaps: help takes LMB');
+    assert(k.bindKeyAt('flask', 0, 'KeyQ') && k.codes('flask').join() === 'KeyQ,KeyF', 'the code in the other cell trades places');
+    assert(k.clearKeyAt('flask', 1) && k.codes('flask').join() === 'KeyQ' && !k.clearKeyAt('flask', 0) && !k.clearKeyAt('flask', 1), 'the second cell empties; the first never does');
+    assert(!k.bindKeyAt('up', 1, 'KeyI') && k.codes('up').join() === 'KeyW,ArrowUp', 'the moves have no cells (bindKey replaces their keys)');
+    assert(!k.bindKeyAt('dodge', 2, 'KeyZ') && k.codes('dodge').length <= 2, 'no third cell');
+    const m2 = new Map([['gcd.bindings.v2', JSON.stringify({ kb: { dodge: ['Space', 'KeyQ', 'KeyZ'], up: ['KeyW', 'ArrowUp', 'KeyI'] } })]]);
+    const k2 = new Bindings({ getItem: (x) => m2.get(x) ?? null, setItem: (x, v) => m2.set(x, String(v)) });
+    assert(k2.codes('dodge').join() === 'Space,KeyQ' && k2.codes('up').length === 3, `a stored third key is dropped (not from a move) (${k2.codes('dodge')})`);
+  }
 
   // ---- the panel, in the game
   const nav = globalThis.navigator;
@@ -11194,6 +11209,19 @@ async function scenarioRemap() {
   row('lockOn').btn.click();
   fireWin('mousedown', { button: 1, target: G.canvas });
   assert(B.codes('lockOn').join() === 'Mouse1' && row('lockOn').v.textContent === 'MMB', 'a middle click → lock-on on MMB');
+  // the second cell: pick it, press G; the × empties it; the moves have one cell
+  assert(row('flask').btn2 && !row('up').btn2 && /W \/ ↑/.test(row('up').v.textContent), 'every action but the moves has a second key cell');
+  row('flask').btn2.click();
+  assert(R.waiting === 'flask' && R.waitSlot === 1 && /press/.test(row('flask').v2.textContent) && row('flask').v.textContent === 'F', 'the flask’s second cell waits');
+  fireWin('keydown', { code: 'KeyG', repeat: false });
+  fireWin('keyup', { code: 'KeyG' });
+  assert(B.codes('flask').join() === 'KeyF,KeyG' && row('flask').v2.textContent === 'G' && row('flask').x.classList.contains('on'), 'G is the flask’s second key; its × shows');
+  row('flask').x.click();
+  assert(B.codes('flask').join() === 'KeyF' && row('flask').v2.textContent === '+', 'the × empties the second cell');
+  row('flask').btn2.click();
+  fireWin('keydown', { code: 'KeyH', repeat: false });
+  fireWin('keyup', { code: 'KeyH' });
+  assert(B.codes('flask').join() === 'KeyF' && /only key/.test(R.hint.textContent), `H (the help's only key) is refused with a reason ("${R.hint.textContent}")`);
   // reserved: F1 is refused, the pick ends, the flask keeps F
   row('flask').btn.click();
   fireWin('keydown', { code: 'F1', repeat: false });

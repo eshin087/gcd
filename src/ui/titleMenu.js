@@ -16,7 +16,9 @@ import { injectTitleMenuStyle } from './titleMenuStyle.js';
 //
 // One selection drives all three: the mouse's hover, the pad's focus or the arrow keys pick the world
 // shown in detail; a click / tap / A / Enter on the selected entry acts on it (travel there, or begin at
-// the current fire). A click or a tap acts at once: only a mouse's hover (or a keyboard's focus)
+// the current fire). The worlds themselves are the buttons (the owner's ask, 2026-12-01: no BEGIN
+// HERE / TRAVEL button in the panel, and one BOSS RUSH button only); a travel reloads into that world
+// and its fight starts at once (ui/bootLoader.js travelArrived). A click or a tap acts at once: only a mouse's hover (or a keyboard's focus)
 // selects, never a touch, since iOS Safari takes a tap whose hover changes the page as a hover alone
 // and wants a second tap for the click (the owner's two taps to begin; ADR-270).
 
@@ -162,12 +164,11 @@ export class TitleMenu {
       el('span', 'gm-name', String(W.name).replace(/^The /, '').toUpperCase(), txt);
       E.grade = el('span', 'gm-g', '', txt);
     }
-    // one panel (ADR-270, the owner's call): the world in focus on the left, its button and BOSS RUSH
-    // stacked on the right (the rush is an entry of its own there, kept across re-draws)
+    // one panel (ADR-270, the owner's call): the world in focus on the left, BOSS RUSH on the right
+    // (the worlds on the line above are the buttons that begin / travel)
     this.detail = el('div', 'gm-detail gm-open', null, this.body);
     this.infoEl = el('div', 'gm-info', null, this.detail);
     this.xList = el('div', 'gm-acts', null, this.detail);
-    this.actSlot = el('div', 'gm-actslot', null, this.xList);
   }
 
   /** BOSS RUSH, WHAT'S NEW and CONTROLS: under the list (a), the rush under the grid / path and the
@@ -179,7 +180,7 @@ export class TitleMenu {
       el('span', 'gm-remb', '◆', E.btn);
       const tx = el('span', 'gm-rtx', null, E.btn);
       el('span', 'gm-name', 'BOSS RUSH', tx);
-      el('span', 'gm-sub', 'every keeper, one clock', tx);
+      E.sub = el('span', 'gm-sub', 'every keeper, one clock', tx);
       E.grade = el('span', 'gm-g', '', E.btn);
       el('span', 'gm-chev', '›', E.btn);
       this.rushButton = E.btn;
@@ -248,6 +249,8 @@ export class TitleMenu {
       E.grade.className = `gm-g ${b ? gradeClass(b.grade) : ''}`;
       E.btn.classList.toggle('has-best', !!b);
       if (E.time) E.time.textContent = b ? formatTime(b.timeMs) : '';
+      // the rush's best on its own button (the panel keeps showing a world)
+      if (E.kind === 'rush' && E.sub) E.sub.textContent = b ? `every keeper, one clock · best ${formatTime(b.timeMs)}` : 'every keeper, one clock';
     }
     this._detail(true);
   }
@@ -262,28 +265,17 @@ export class TitleMenu {
     this._detail(false);
   }
 
-  /** The detail of the selection (the last world or the rush shown, if a news / controls entry is it). */
+  /** The detail of the selection: a world (the last one shown while the rush, news or controls entry
+   *  is selected: the rush says all it has on its own button). */
   _detail(force) {
-    const id = this.sel === 'news' || this.sel === 'ctrl' ? this._shown ?? this.current : this.sel ?? this.current;
+    const other = this.sel === 'news' || this.sel === 'ctrl' || this.sel === 'rush';
+    const id = other ? this._shown ?? this.current : this.sel ?? this.current;
     if (id === this._shown && !force) return;
     this._shown = id;
     const D = this.infoEl ?? this.detail;
     if (!D) return;
     D.textContent = '';
     this._detailFire = null;
-    if (id === 'rush') {
-      const b = this._best('rush');
-      const h = el('div', 'gm-dt', null, D);
-      el('span', 'gm-dname', 'BOSS RUSH', h);
-      el('div', 'gm-dsub2', `every keeper back to back, on one clock · ${this.worlds.length} fires`, D);
-      this._recLine(D, b);
-      if (this.actSlot) return; // (one panel: the rush's own button is beside the world's)
-      const act = button(D, 'gm-act', () => this.records?.startRush?.());
-      const row = el('span', 'gm-arow', null, act);
-      el('span', 'gm-al', 'BEGIN THE RUSH', row);
-      el('span', 'gm-chev', '›', row);
-      return;
-    }
     const W = this.worlds.find((w) => w.id === id);
     if (!W) return;
     const here = W.id === this.current;
@@ -301,12 +293,9 @@ export class TitleMenu {
     el('span', 'gm-ke', `, ${W.names.title}`, k);
     el('div', 'gm-dsub2', W.sub ?? '', D);
     this._recLine(D, this._best(W.id));
-    if (this.actSlot) this.actSlot.textContent = '';
-    const act = button(this.actSlot ?? D, `gm-act${here ? '' : ' gm-travel'}`, () => this._world(W.id));
-    const row = el('span', 'gm-arow', null, act);
-    el('span', 'gm-al', here ? 'BEGIN HERE' : 'TRAVEL', row);
-    el('span', 'gm-chev', '›', row);
-    if (!here) el('span', 'gm-actsub', 'the sword opens the way', act);
+    // no button here: the world itself (its fire, its card, its line) begins the fight or travels
+    const it = { a: 'its name', b: 'its card' }[this.look] ?? 'its fire';
+    el('div', 'gm-go', here ? `› choose ${it} to begin the fight` : `› choose ${it}: the sword takes you there and the fight begins`, D);
   }
 
   _recLine(D, b) {

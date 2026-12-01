@@ -80,11 +80,26 @@ export function bootFail() {
   }
 }
 
-/** Before a reload into level `id` (the stage picker, the boss rush): the next page's loading screen
- *  says where the sword is taking him. */
-export function travelNote(id, name = null) {
+/** Did this page come from the stage picker's travel into level `id` (a note under ~2 minutes old)?
+ *  Read before bootDone() forgets it: the flow then skips the title and starts the fight at once
+ *  (the owner's ask, 2026-12-01: no second click on the world after its loading screen). A reload
+ *  of that page finds no note (bootDone took it) and shows the title as usual. */
+export function travelArrived(id) {
   try {
-    globalThis.sessionStorage?.setItem?.(TRAVEL_KEY, JSON.stringify({ id: String(id ?? ''), name: name ?? null, at: Date.now() }));
+    const raw = globalThis.sessionStorage?.getItem?.(TRAVEL_KEY);
+    const t = raw ? JSON.parse(raw) : null;
+    const age = Date.now() - Number(t?.at);
+    return !!t && t.begin !== false && String(t.id) === String(id ?? '') && age >= 0 && age < 120000;
+  } catch {
+    return false;
+  }
+}
+
+/** Before a reload into level `id` (the stage picker, the boss rush): the next page's loading screen
+ *  says where the sword is taking him; `begin` false (QUIT TO TITLE): that page opens on the title. */
+export function travelNote(id, name = null, begin = true) {
+  try {
+    globalThis.sessionStorage?.setItem?.(TRAVEL_KEY, JSON.stringify({ id: String(id ?? ''), name: name ?? null, at: Date.now(), begin: begin !== false }));
   } catch {
     /* no storage: the next screen shows its usual lines */
   }

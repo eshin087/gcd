@@ -934,7 +934,7 @@ html.gcd-pad .kb-only, html.gcd-pad .tp-only { display: none !important; }
 .ab-pause.remap .ab-pause-panel { display: none; }
 .ab-remap { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(2, 3, 6, 0.58); z-index: 10; }
 .ab-remap.on { display: flex; }
-.ab-remap-panel { width: 400px; max-height: calc(100% - 24px); overflow-y: auto; padding: 18px 22px 14px; text-align: center; pointer-events: auto; }
+.ab-remap-panel { width: min(470px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow-y: auto; padding: 18px 22px 14px; text-align: center; pointer-events: auto; }
 .ab-remap-tabs { display: flex; gap: 8px; margin-bottom: 8px; }
 .ab-remap-tabs .ab-btn { justify-content: center; margin: 0; color: var(--ab-dim); }
 .ab-remap-tabs .ab-btn.on { color: #fff; border-color: var(--ab-ember); }
@@ -943,6 +943,15 @@ html.gcd-pad .kb-only, html.gcd-pad .tp-only { display: none !important; }
 .ab-remap-list .ab-btn .v { color: var(--ab-gold); letter-spacing: 0.08em; }
 .ab-remap-list .ab-btn.wait { border-color: var(--ab-ember); background: rgba(255, 138, 61, 0.1); }
 .ab-remap-list .ab-btn.wait .v { color: #fff; animation: ab-blink 1.2s ease-in-out infinite; }
+/* two key cells per action (not the moves): the label, the first key, the second, its × */
+.ab-remap-two { display: grid; grid-template-columns: minmax(0, 1fr) 92px 92px 18px; gap: 6px; align-items: center; margin: 3px 0; font-size: 10.5px; text-align: left; }
+.ab-remap-two .n { color: var(--ab-dim); padding-left: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ab-remap-list .ab-remap-cell { margin: 0; justify-content: center; padding: 5px 4px; }
+.ab-remap-list .ab-remap-cell .v { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ab-remap-list .ab-remap-cell.empty .v { color: var(--ab-faint); }
+.ab-remap-list .ab-remap-x { visibility: hidden; justify-content: center; margin: 0; box-shadow: none; background: none; border: 0; padding: 0; color: var(--ab-faint); font: inherit; font-size: 13px; cursor: pointer; pointer-events: auto; }
+.ab-remap-list .ab-remap-x.on { visibility: visible; }
+.ab-remap-list .ab-remap-x:hover { color: var(--ab-ember); }
 .ab-remap-hint { margin: 8px 0 4px; min-height: 14px; font-size: 10px; color: var(--ab-faint); letter-spacing: 0.06em; }
 .ab-remap-hint.warn { color: var(--ab-ember); }
 .ab-remap-foot { display: flex; gap: 8px; }

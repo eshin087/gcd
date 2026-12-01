@@ -252,8 +252,10 @@ export class GameFlow {
 
     game.state = 'title';
     game.timeScale = 1;
-    // a boss rush page skips the title: its fight starts at once (game/rush.js)
-    if (!this.recorder.inRush) game.hud?.showTitle?.();
+    // a boss rush page skips the title: its fight starts at once (game/rush.js); so does a page the
+    // stage picker travelled to (game.arrived, ui/bootLoader.js travelArrived)
+    this.autoBegin = !!game.arrived && !this.recorder.inRush;
+    if (!this.recorder.inRush && !this.autoBegin) game.hud?.showTitle?.();
   }
 
   // ------------------------------------------------------------------ public
@@ -311,7 +313,7 @@ export class GameFlow {
 
   /**
    * Leave the fight for the title screen (the pause menu's QUIT TO TITLE). The level is reloaded
-   * (game.pickLevel: each level is its own page load), which starts on the title with everything
+   * (game.pickLevel with begin: false: each level is its own page load), which starts on the title with everything
    * reset; where nothing can reload (headless) the state goes to 'title' and the title is shown.
    */
   quitToTitle() {
@@ -320,7 +322,7 @@ export class GameFlow {
     this.pausedFrom = null;
     this._try(() => this.recorder.quit(), 'recorder.quit'); // a rush ends here, with no record
     if (typeof g.pickLevel === 'function' && typeof globalThis.location?.assign === 'function') {
-      this._try(() => g.pickLevel(g.level?.id), 'quitToTitle');
+      this._try(() => g.pickLevel(g.level?.id, { begin: false }), 'quitToTitle'); // (the title, not the fight)
       return;
     }
     this._setState('title');
@@ -530,6 +532,12 @@ export class GameFlow {
     if (this.recorder.inRush) {
       this._startGame();
       if (this.recorder.reloadDeath) this._log('The page was left mid-fight: it counts as a death. The clock kept its time.', 'warn');
+      return;
+    }
+    // travelled here from the title's stage picker: begin at once, no second click on the world
+    if (this.autoBegin) {
+      this.autoBegin = false;
+      this._startGame();
       return;
     }
     if (this.game.hud?.newsUi?.on) return; // reading WHAT'S NEW: a key or click must not start the game
