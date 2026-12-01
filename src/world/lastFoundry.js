@@ -19,7 +19,6 @@ import {
 import { stageProtoOf, buildStageProto, STAGE_PROTOS } from './stageProto.js';
 import { dressNave, naveFloorTone, NAVE_LIGHT } from './naveSet.js';
 import { NV_GLASS } from './naveProps.js';
-import { dressCity, cityFloorTone, CITY_LIGHT } from './citySet.js';
 
 // THE LAST FOUNDRY (`?level=foundry`; ADR-285): a steel mill at the end of a war with the machines, at
 // night, still running with no one left to feed it. The game camera looks down at 58 degrees from the
@@ -189,9 +188,6 @@ function buildFoundry(U, colliders, PROTO = '') {
   // (`?fsStage=`: 'nave' the Nave of Glass, the default (world/naveSet.js, ADR-321); 'saints' / 'script' block-outs on
   // the casting floor (world/stageProto.js); '' = the Last Foundry as it was, `?fsStage=foundry`)
   const NAVE = PROTO === 'nave';
-  // (`?fsStage=city`: the cathedral square, world/citySet.js (ADR-saint-city); it runs on the nave's ambience: candles,
-  // glass, the fire palette, plus the city's own update (the gas mains, the crowd))
-  const CITY = PROTO === 'city';
 
   const addSlab = (sl, x, z, col, kind, walk = true) => {
     slabGeos.push(sl.geo);
@@ -217,7 +213,7 @@ function buildFoundry(U, colliders, PROTO = '') {
     for (let i = 0; i < n; i++) {
       const x = -HALF + (i + 0.5) * CELL, z = -HALF + (j + 0.5) * CELL;
       const grate = (i + 3 * j) % 11 === 0 || ((i === 6 || i === 13) && j % 3 === 1);
-      const tone = CITY ? cityFloorTone(i, j, x, z) : NAVE ? naveFloorTone(i, j, x, z, grate) : plateTone(PLATE, i, j, z < -11 ? 'hot' : grate ? 'grate' : 'plate');
+      const tone = NAVE ? naveFloorTone(i, j, x, z, grate) : plateTone(PLATE, i, j, z < -11 ? 'hot' : grate ? 'grate' : 'plate');
       addSlab(plate(rng, x, z, CELL - 0.07, CELL - 0.07, tone), x, z, tone, 'plate');
     }
   }
@@ -236,10 +232,7 @@ function buildFoundry(U, colliders, PROTO = '') {
   // ---- the dressing: the foundry as it ships, or the Nave of Glass on its systems (world/naveSet.js, ADR-321)
   const ladles = [], beacons = [], press = [], tanks = [];
   let furnace = FOUNDRY.furnace, nave = null;
-  if (CITY) {
-    nave = dressCity({ piece, breakables, colliders, ladles, tanks, beacons, press, vents, stoneGeos, sceneryGeos, pr, br, sr, T, FOUNDRY });
-    furnace = nave.furnace;
-  } else if (NAVE) {
+  if (NAVE) {
     nave = dressNave({ piece, breakables, colliders, ladles, tanks, beacons, press, vents, stoneGeos, sceneryGeos, pr, br, sr, T, FOUNDRY });
     furnace = nave.furnace;
   } else {
@@ -422,9 +415,9 @@ function buildFoundry(U, colliders, PROTO = '') {
   breakables.push(...breakableFloor({ slabs: floor, slabGeos, slabMesh, mat: slabMat, rng: fr, group, earth: EARTH }).defs);
   addSlabRims(group, slabMat);
 
-  const foundry = createHazards(ladles, tanks, nave);
-  const LT = CITY ? CITY_LIGHT : NAVE ? NAVE_LIGHT : LIGHT_FOUNDRY;
-  const ambience = makeAmbience(foundry, { ladles, beacons, press, vents, furnace, posts: NAVE || CITY ? [] : ladles.map((L) => L.post), light: LT, nave });
+  const foundry = createHazards(ladles, tanks);
+  const LT = NAVE ? NAVE_LIGHT : LIGHT_FOUNDRY;
+  const ambience = makeAmbience(foundry, { ladles, beacons, press, vents, furnace, posts: NAVE ? [] : ladles.map((L) => L.post), light: LT, nave });
   return {
     group, treeSpots: [], bare, slabs, nest: { x: FOUNDRY.wait.x, z: FOUNDRY.wait.z }, bonfire: { x: BF.x, z: BF.z },
     material: mat, stoneMaterial: stoneMat, slabMaterial: slabMat,
@@ -454,7 +447,7 @@ const blastO = { kind: 'blast', by: 'boss', dx: NaN, dz: NaN, y: 0.8, src: -1, f
 const dropO = { kind: 'blunt', by: 'boss', y: 3, src: -1 };
 const markO = { kind: 'blast', power: 0.8, r: 2, hot: true, by: 'boss' };
 
-function createHazards(ladles, tankDefs, stage = null) {
+function createHazards(ladles, tankDefs) {
   const M = FOUNDRY_TUNING.molten, B = FOUNDRY_TUNING.tank;
   const pools = Array.from({ length: M.max }, () => ({ alive: false, x: 0, z: 0, r: 0, t: 0, life: 0, why: '', id: -1, acc: 0 }));
   const fuses = tankDefs.map((def) => ({ def, piece: null, state: 'idle', t: 0, by: 'boss', told: false, flashed: false, quiet: false, wait: 0 }));
@@ -562,7 +555,6 @@ function createHazards(ladles, tankDefs, stage = null) {
       booms.length = 0;
       map = null;
       F._light.phase = 1;
-      stage?.reset?.();
     },
     /** Every frame (the ambience's update): the pools age; a ladle whose piece broke (or whose jib fell)
      *  spills; a broken tank burns down its fuse and bursts. */
@@ -891,7 +883,7 @@ function makeAmbience(F, { ladles, beacons, press, vents, furnace, posts, light:
       // (the wall's line: a bay along z faces x, one along x faces z)
       const alongZ = Math.abs(Math.cos(w.yaw)) < 0.5, nn = Math.round(46 * q);
       for (let i = 0; i < nn; i++) {
-        const GL = nave.glass ?? NV_GLASS, c = GL[(i + w.hue) % GL.length], s = rnd() < 0.5 ? -1 : 1, sp = 1 + rnd() * 4, along = (rnd() - 0.5) * 3;
+        const c = NV_GLASS[(i + w.hue) % NV_GLASS.length], s = rnd() < 0.5 ? -1 : 1, sp = 1 + rnd() * 4, along = (rnd() - 0.5) * 3;
         shard.x = w.x + (alongZ ? 0 : along);
         shard.y = w.y + (rnd() - 0.5) * 4;
         shard.z = w.z + (alongZ ? along : 0);
@@ -933,7 +925,6 @@ function makeAmbience(F, { ladles, beacons, press, vents, furnace, posts, light:
     },
     setVisible(on) {
       if (batch?.mesh) batch.mesh.visible = !!on;
-      nave?.setVisible?.(on);
     },
     /** A flash of the phase's light (k 0..1): a change, a great blow, a shell's burst. */
     flare(k = 1) {
@@ -1001,14 +992,6 @@ function makeAmbience(F, { ladles, beacons, press, vents, furnace, posts, light:
       this._heat(dt, g, alarmA);
       this._steam(dt, g);
       if (nave) glass(g);
-      // (the cathedral square's own: the gas mains, the crowd)
-      if (nave?.update) {
-        try {
-          nave.update(dt, g, F);
-        } catch (err) {
-          console.error('[foundry] the city', err);
-        }
-      }
     },
     /** The heat in the fire field: the pour, the pools, the ladles, the furnace, the billet, the lamps. */
     _heat(dt, g, alarmA) {

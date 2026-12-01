@@ -53,11 +53,10 @@ export const TUNING_TERRAIN = {
   // hero's blade in front of him and costs him `parryPosture`; blocked: the guard's chip). It bites what it
   // flies through low (the world's thrown piece) and bursts where it lands (`power` over `radius` x its weight).
   // (the Nave of Glass, `?fsStage=nave`, ADR-321: a pew, a saint off its plinth, an iron candle stand; the foundry
-  // has none of these, so its fight is unchanged; the cathedral square, `?fsStage=city`, ADR-saint-city: a market stall,
-  // a gas lamp, a stack of barrels)
+  // has none of these, so its fight is unchanged)
   relic: {
-    kinds: ['girder', 'ingots', 'frame', 'pew', 'statue', 'candles', 'stall', 'lamppost', 'barrel'],
-    damage: { girder: 26, ingots: 24, frame: 18, pew: 24, statue: 22, candles: 16, stall: 22, lamppost: 18, barrel: 20 },
+    kinds: ['girder', 'ingots', 'frame', 'pew', 'statue', 'candles'],
+    damage: { girder: 26, ingots: 24, frame: 18, pew: 24, statue: 22, candles: 16 },
     knockback: 5, hit: 1.7, lead: 0.18, speed: 20, time: [0.55, 1.0], minFlight: 0.55, parryPosture: 22,
     power: 1.4, radius: 2.2, mark: 1.2, hold: 2.15,
   },
