@@ -4,6 +4,9 @@ import { setFill } from '../ashDisciple/bodyArt.js';
 import { DIM } from '../../player/model.js';
 import { FS_ART } from './bodyArt.js';
 import { setFormsSwitch, formsOn, formsFrame, formPoint, formsReset } from './forms.js';
+import { PART_NAMES, HIT_CURVE, HIT_RING } from './shell.js';
+
+const PART_IDX = Object.freeze(Object.fromEntries(PART_NAMES.map((n, i) => [n, i])));
 
 // The False Saint's look (the BODY AGENT's file; the body contract: gear.js header; ADR-286). His rig is
 // the hero's skeleton carrying the disguise over the frame (gear.js); this file colours it once (tintSaint)
@@ -25,11 +28,13 @@ import { setFormsSwitch, formsOn, formsFrame, formPoint, formsReset } from './fo
 //   ?fsMetal=c|b|a|0  his frame in polished chrome (ADR-320; a reload): c (the default proposal) a mirror of hard
 //                   black and near-white bands in cool steel, b the same in neutral silver, a the first pass (one
 //                   dark band, silver, a narrow streak), 0 the matte titanium he shipped with
-//   ?fsReveal=a|0   the reveal driven by damage in the reference's order (a: shell.js APPROACH, the pieces
-//                   falling at a change) or 0 the shell as it shipped (a cut chips where it lands; live)
+//   ?fsReveal=b|a|0 b (the default, ADR-saint-forms-v2): the skin torn off WHERE the blows land, as much as his
+//                   health allows, never at a change (shell.js HIT_CURVE, look.js revealHits); a: the reveal by
+//                   the reference's order (shell.js APPROACH, the pieces falling at a change); 0 the shell as it
+//                   shipped (a cut chips where it lands; live)
 //   ?fsForms=a|0    the weapon forms (a: forms.js, the owner's v04 weapon sheets) or 0 the small weapons he
 //                   shipped with (the iris, the forearm barrel, the petals, the mortar tubes; live)
-export const FS_LOOKS = Object.freeze({ fsLetters: 'a', fsLook: 'a', fsMetal: 'c', fsReveal: 'a', fsForms: 'a' });
+export const FS_LOOKS = Object.freeze({ fsLetters: 'a', fsLook: 'a', fsMetal: 'c', fsReveal: 'b', fsForms: 'a' });
 export const fsLook = (name) => lookOf(name, FS_LOOKS[name] ?? 'a');
 
 /** His letters follow his size on screen by the hero's rule (`?fsLetters=a`; live). */
@@ -39,6 +44,11 @@ export function fsLettersOn() {
 /** The damage-driven reveal (`?fsReveal=a`; live). */
 export function fsRevealOn() {
   return fsLook('fsReveal') !== '0';
+}
+/** The skin torn off where the blows land, as much as his health allows (`?fsReveal=b`, the default since
+ *  ADR-saint-forms-v2; `a` the story by phase, `0` the shell as it shipped; live). */
+export function fsRevealHits() {
+  return fsLook('fsReveal') === 'b';
 }
 /** The weapon forms (`?fsForms=a`; live). */
 export function fsFormsOn() {
@@ -120,6 +130,7 @@ export const FS_WEAPON_KEYS = Object.freeze(['fsJetK', 'fsJetR', 'fsJetL', 'fsPa
  *  piece). A shard that goes (not on the first draw) falls off him (fallStart): the bigger pieces of a
  *  change fly farther and longer. `forced` shards (a form bared them: the launcher's patch) stay gone. */
 function reveal(d, D, sh, all) {
+  if (sh?.hitMode) return revealHits(d, D, sh, all);
   const part = (n) => (sh ? sh.part(n) : 0);
   const big = !!sh && sh.phase !== D.phaseSeen && !all;
   D.phaseSeen = sh ? sh.phase : 1;
@@ -139,6 +150,104 @@ function reveal(d, D, sh, all) {
     for (const m of f.meshes) m.visible = on;
   }
   for (const h of D.hands) h.bare = part(h.part) >= h.t || (h.side === 'R' && !!D.bareR);
+  D.handsDirty = true;
+}
+
+// ---------------------------------------------------------------- the hits (ADR-saint-forms-v2)
+const _hw = new Vector3();
+/** Where each piece of the disguise is now (world), into e.cw (the centre of its first mesh's bounds). */
+function shardAt(e) {
+  const m0 = e.meshes[0];
+  if (!m0) return null;
+  const g = m0.geometry;
+  if (!g.boundingSphere) g.computeBoundingSphere();
+  m0.updateWorldMatrix(true, false);
+  return (e.cw ??= new Vector3()).copy(g.boundingSphere.center).applyMatrix4(m0.matrixWorld);
+}
+
+/**
+ * `?fsReveal=b`: every new hit of the shell's (sh.hits since D.hitSeen) tears the pieces nearest it off (they
+ * fall: fallStart), at least HIT_CURVE.min, at most perHit x its weight, and never more than his health allows
+ * (sh.want of all the pieces, + slack) beyond that minimum; what his health still asks for after the hits goes
+ * from round the last one. Each part's share gone is written back to the shell (sh.setGone). Deterministic.
+ */
+function revealHits(d, D, sh, all) {
+  const S = D.shards, N = S.length;
+  if (!N) return;
+  // whole again (a reset): every piece back
+  if (!(sh.want > 0) && sh.hitSeq === 0) {
+    for (const e of S) {
+      if (!e.forced) e.gone = false;
+      for (const m of e.meshes) m.visible = !e.gone;
+    }
+    D.hitSeen = 0;
+  }
+  if (all) for (const e of S) for (const m of e.meshes) m.visible = !e.gone;
+  let gone = 0;
+  for (const e of S) if (e.gone) gone++;
+  const C = HIT_CURVE, cap = Math.ceil((sh.want + C.slack) * N), want = Math.round(sh.want * N);
+  const from = Math.max(D.hitSeen ?? 0, sh.hitSeq - HIT_RING);
+  let placed = false;
+  const tear = (h, n) => {
+    // (where every live piece is now: once per call, only when something is torn)
+    if (!placed) {
+      placed = true;
+      for (const e of S) if (!e.gone) shardAt(e);
+    }
+    // the n live pieces nearest the hit
+    for (let k = 0; k < n; k++) {
+      let best = null, bd = Infinity;
+      for (const e of S) {
+        if (e.gone) continue;
+        const c = e.cw;
+        if (!c) continue;
+        const dd = (c.x - h.x) ** 2 + (c.y - h.y) ** 2 + (c.z - h.z) ** 2;
+        if (dd < bd) {
+          bd = dd;
+          best = e;
+        }
+      }
+      if (!best) return;
+      best.gone = true;
+      gone++;
+      if (!(fsRevealOn() && fallStart(d, D, best, false))) for (const m of best.meshes) m.visible = false;
+    }
+  };
+  let last = null;
+  for (let q = from + 1; q <= sh.hitSeq; q++) {
+    const h = sh.hits[q % HIT_RING];
+    if (h.seq !== q) continue;
+    last = h;
+    const most = Math.max(C.min, Math.round(C.perHit * h.w));
+    const n = Math.min(most, Math.max(C.min, want - gone), Math.max(0, cap - gone));
+    if (n > 0) tear(h, n);
+  }
+  D.hitSeen = sh.hitSeq;
+  // what his health still asks for (a burst of damage, a burn): round the last hit, or his chest
+  if (want - gone > 0) {
+    const h = last ?? (d.drawPoint?.('chest', _hw) ? { x: _hw.x, y: _hw.y, z: _hw.z } : null);
+    if (h) tear(h, Math.min(want - gone, 12));
+  }
+  // each part's share gone, back to the shell; the frame under a part shows from its first piece gone
+  const by = (D.partGone ??= new Float32Array(PART_NAMES.length)), tot = (D.partTot ??= new Float32Array(PART_NAMES.length));
+  by.fill(0);
+  tot.fill(0);
+  for (const e of S) {
+    const i = PART_IDX[e.part];
+    if (i === undefined) continue;
+    tot[i]++;
+    if (e.gone) by[i]++;
+  }
+  for (let i = 0; i < by.length; i++) by[i] = tot[i] > 0 ? by[i] / tot[i] : 0;
+  sh.setGone(by);
+  for (const f of D.frame) {
+    let on = false;
+    for (const p of f.parts) if ((by[PART_IDX[p]] ?? 0) > 1e-4 || (D.forcedParts && D.forcedParts.has(p))) on = true;
+    if (on === f.on && !all) continue;
+    f.on = on;
+    for (const m of f.meshes) m.visible = on;
+  }
+  for (const h of D.hands) h.bare = (by[PART_IDX[h.part]] ?? 0) >= h.t || (h.side === 'R' && !!D.bareR);
   D.handsDirty = true;
 }
 
@@ -406,7 +515,8 @@ function sensors(d, D) {
   const S = D.sensors;
   if (!S.length) return;
   const ph = Math.min(4, Math.max(1, fin(d.dressPhase, 1) | 0));
-  const lit = ph - 1;
+  // (the hits: every sensor shows as soon as the skin over it is gone, in any phase: the cover decides)
+  const lit = d.shell?.hitMode ? 3 : ph - 1;
   // the death: out one by one
   const dying = d.mode === 'dying', dead = d.mode === 'dead';
   let out = 0;
@@ -428,8 +538,9 @@ function sensors(d, D) {
   }
   // their light: d.eyesK flares it (a sight line, a charge); written only when it moves
   const fu = d.rig.materials?.flask?.uniforms;
-  // (v04: restrained: cosmetic cyan, never a tell, always under the white contact glint)
-  const k = 0.27 + 0.6 * k01(fin(d.eyesK));
+  // (green robot eyes, a bit bright (ADR-saint-forms-v2; v04 had them a restrained cyan): cosmetic, never a tell,
+  // still under the white contact glint)
+  const k = 0.55 + 0.45 * k01(fin(d.eyesK));
   if (fu && k !== D.glowK) {
     D.glowK = k;
     if (fu.uGlow) fu.uGlow.value = k;

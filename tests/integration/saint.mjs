@@ -3854,6 +3854,17 @@ async function scenarioChromeStory() {
   out('\n== scenario CHROME STORY (ADR-320: the reveal driven by damage in the reference\'s order; each change the big step; the pieces fall and come back hidden; the full frame at the end; the chrome on his frame only) ==');
   const { PART_NAMES, FLOORS, APPROACH } = await imp('src/entities/enemies/falseSaint/shell.js');
   const { FALL } = await imp('src/entities/enemies/falseSaint/look.js');
+  // (the story by phase is `?fsReveal=a` since ADR-saint-forms-v2: the hits, `b`, are the default; chromeHits)
+  const { setLook: setLookS } = await imp('src/entities/enemies/duelist/lookSwitch.js');
+  setLookS('fsReveal', 'a');
+  try {
+    await storyBody(PART_NAMES, FLOORS, APPROACH, FALL);
+  } finally {
+    setLookS('fsReveal', null);
+  }
+}
+
+async function storyBody(PART_NAMES, FLOORS, APPROACH, FALL) {
   const badT = [];
   for (const n of [1, 2, 3, 4]) {
     for (const p of PART_NAMES) {
@@ -3923,6 +3934,62 @@ async function scenarioChromeStory() {
   d.reset();
   run(G, 0.1);
   assert(sh.exposure === 0 && bodyState(d).shown === D.shards.length && !(D.falls ?? []).some((f) => f.on), 'a reset restores him whole');
+}
+
+/** The hits (ADR-saint-forms-v2, `?fsReveal=b`, the default): a blow tears off the skin NEAREST where it lands; the
+ *  share gone follows his health (never ahead of it past the slack, after the hit's minimum); a phase's change
+ *  bares nothing; the frame under a part shows once a piece of it is gone; a reset restores him. */
+async function scenarioChromeHits() {
+  out('\n== scenario CHROME HITS (ADR-saint-forms-v2: the skin goes where the blows land, as much as his health allows; a change bares nothing) ==');
+  const { HIT_CURVE } = await imp('src/entities/enemies/falseSaint/shell.js');
+  const G = build();
+  duel(G, { dist: 6, form: 1 });
+  const d = G.game.dragon, D = d.rig.root.userData.fsDress, sh = d.shell;
+  d.brain.setAI?.(false);
+  run(G, 0.2);
+  const N = D.shards.length;
+  const gone = () => D.shards.filter((e) => e.gone).length;
+  const v = new THREE.Vector3(), c = new THREE.Vector3();
+  // a blow at his right hand: the pieces torn are the nearest to it
+  d.drawPoint('handR', v);
+  const before = new Set(D.shards.filter((e) => e.gone));
+  // (as in a fight: the blow takes the health and lands in the same frame)
+  d.hp = d.maxHp * 0.9;
+  d.takeHit({ damage: 1, part: 'body', point: { x: v.x, y: v.y, z: v.z }, exact: true });
+  run(G, 2 / 60);
+  const torn = D.shards.filter((e) => e.gone && !before.has(e));
+  let near = 0;
+  // (each torn piece's centre where it was when it was torn: e.cw)
+  for (const e of torn) if (e.cw && e.cw.distanceTo(v) < 0.45 * (d.drawScale / 0.9)) near++;
+  void c;
+  out(`     ${N} pieces; a blow at the right hand tore ${torn.length} (${torn.map((e) => e.part).join(', ')}); health allows ${(sh.want * 100).toFixed(0)} %`);
+  assert(torn.length >= HIT_CURVE.min && near === torn.length, 'a blow tears off the skin where it lands (the right hand\'s, its forearm\'s)');
+  // health drives the share: blows while his bar runs down; never ahead past the slack (a hit's minimum aside)
+  let worst = 0, last = 0;
+  const spots = ['chest', 'handL', 'head', 'calfR', 'calfL', 'elbowR', 'shoulderL', 'back'];
+  for (let i = 0; i < 40; i++) {
+    d.drawPoint(spots[i % spots.length], v);
+    d.hp = d.maxHp * Math.max(0.02, 0.9 - (i + 1) * 0.022);
+    d.takeHit({ damage: 1, part: 'body', point: { x: v.x, y: v.y, z: v.z }, exact: true });
+    run(G, 2 / 60);
+    worst = Math.max(worst, gone() / N - sh.want);
+    last = gone() / N;
+  }
+  out(`     after 40 more blows at ${(d.hp / d.maxHp * 100).toFixed(0)} % health: ${(last * 100).toFixed(0)} % of the skin gone (health allows ${(sh.want * 100).toFixed(0)} %); the most ahead ${(worst * 100).toFixed(1)} %`);
+  assert(worst <= HIT_CURVE.slack + 41 * HIT_CURVE.min / N + 1e-6 && last >= sh.want - 0.12, 'the share gone follows his health');
+  // a change bares nothing
+  const g0 = gone();
+  sh.setPhase(3);
+  run(G, 0.5);
+  assert(gone() === g0, `a phase's change bares nothing (${g0} -> ${gone()})`);
+  // the frame shows under a torn part
+  const f = D.frame.find((x) => x.parts.includes('handR'));
+  assert(!f || f.on, 'the frame shows under a part once a piece of it is gone');
+  // a reset: whole again
+  sh.reset();
+  d.hp = d.maxHp;
+  run(G, 3 / 60);
+  assert(gone() === 0 && sh.exposure === 0, 'a reset restores him whole');
 }
 
 /** Each move with a weapon form, the form it takes by phase, and the point its shot is drawn from. */
@@ -4174,6 +4241,7 @@ const S = {
   v04Motion: scenarioV04Motion,
   // --- chrome (ADR-320)
   chromeStory: scenarioChromeStory,
+  chromeHits: scenarioChromeHits,
   chromeForms: scenarioChromeForms,
   chromeCannon: scenarioChromeCannon,
   chromeAlloc: scenarioChromeAlloc,

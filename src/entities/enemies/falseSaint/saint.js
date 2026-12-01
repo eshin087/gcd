@@ -10,7 +10,7 @@ import { boostLoco } from './posesBoost.js';
 import { MOVES, MOVE_NAMES, CLIP, TRANSITIONS, REACT, OPEN, realise, HANDLERS, COUNTERS, STREAKS } from './moves.js';
 import { TUNING, perPhase } from './tuning.js';
 import { LINKS } from './links.js';
-import { tintSaint, dressSaint, fsLettersOn, fsRevealOn, eyePoint, handPoint, partPoint, drawPoint } from './look.js';
+import { tintSaint, dressSaint, fsLettersOn, fsRevealOn, fsRevealHits, eyePoint, handPoint, partPoint, drawPoint } from './look.js';
 import { FsFx } from './fx.js';
 import { FsShell } from './shell.js';
 import { formPoint } from './forms.js';
@@ -380,7 +380,7 @@ export class FalseSaint extends Duelist {
     // core vent's nova; without it, the core's full ring at every change)
     if (!this.parts?.terrain?.onMoment?.(n)) W?.impact?.(this.position.x, this.position.z, T.ringRadius + 1, T.power, o);
     this.fx.transitionBurst?.(n, this.position.x, this.position.z, T.ringRadius);
-    this.fx.shellStrip?.(this.position.x, 1.3, this.position.z, 1);
+    if (!this.shell.hitMode) this.fx.shellStrip?.(this.position.x, 1.3, this.position.z, 1);
     this.game.shake?.(0.5);
   }
 
@@ -409,6 +409,13 @@ export class FalseSaint extends Duelist {
     const on = fsRevealOn();
     if (on !== sh.story) sh.setStory(on);
     if (!on) return;
+    // (the hits, `?fsReveal=b`: his health says how much of the disguise may be gone, the blows say where)
+    const hits = fsRevealHits();
+    if (hits !== sh.hitMode) sh.setHitMode(hits);
+    if (hits) {
+      sh.health(1 - fin(this.hp, this.maxHp) / this.maxHp);
+      return;
+    }
     const A = this.T.phaseAt ?? TUNING.phaseAt, ph = sh.phase;
     const top = fin(A[ph - 1], 1), bot = ph < A.length ? fin(A[ph], 0) : 0;
     sh.progress((top - fin(this.hp, this.maxHp) / this.maxHp) / Math.max(1e-3, top - bot));

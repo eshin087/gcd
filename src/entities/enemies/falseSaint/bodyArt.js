@@ -273,7 +273,7 @@ export function merge(list) {
  *   welt     the black boots (15: no hem)
  *   trim     the weapons' metal: nozzles, the gun, the mortar tubes, the missile cells (16)
  *   gem      the ivory core slit and the palm's iris (18: glows with d.fsCoreK / d.fsPalmK)
- *   flask    the three pale-cyan sensors (19: glows)
+ *   flask    the three sensors: GREEN robot eyes (19: glows; the owner, 2026-11-30: "glow green a bit bright")
  */
 export const FS_ART = Object.freeze({
   fill: Object.freeze({
@@ -282,14 +282,14 @@ export const FS_ART = Object.freeze({
     skin: [0.66, 0.55, 0.34], eye: [0.05, 0.035, 0.028], shirt: [0.5, 0.49, 0.45], lining: [0.05, 0.052, 0.06], collarIn: [0.05, 0.05, 0.055],
     pants: [0.03, 0.031, 0.034], coat: [0.065, 0.066, 0.07], collar: [0.065, 0.066, 0.07], facing: [0.88, 0.82, 0.72], piping: [0.66, 0.64, 0.6],
     hair: [0.012, 0.012, 0.015], hairTip: [0.04, 0.04, 0.048], armor: [0.8, 0.86, 0.96], spike: [0.44, 0.46, 0.53], bevel: [0.92, 0.96, 1.02],
-    welt: [0.03, 0.03, 0.034], trim: [0.42, 0.43, 0.46], gem: [0.95, 0.9, 0.76], flask: [0.45, 0.95, 1.1],
+    welt: [0.03, 0.03, 0.034], trim: [0.42, 0.43, 0.46], gem: [0.95, 0.9, 0.76], flask: [0.32, 1.25, 0.42],
   }),
   /** the screen-left rim of light (× the material's own) */
   rim: Object.freeze({ coat: 0.55, collar: 0.55, pants: 0.45, welt: 0.6, hair: 0.4, hairTip: 0.5, armor: 1.25, spike: 0.9 }),
   /** a plate's spec [k, pow] (the white glints on titanium) */
   spec: Object.freeze({ armor: [2.0, 30], spike: [1.1, 26], bevel: [1.6, 24], trim: [1.3, 22], welt: [0.5, 24] }),
   /** glowing parts: [ink rgb, emissive rgb] */
-  glow: Object.freeze({ flask: [[0.46, 0.86, 1.0], [0.15, 0.48, 0.62]], gem: [[1.2, 1.1, 0.9], [1.4, 1.25, 0.95]] }),
+  glow: Object.freeze({ flask: [[0.5, 1.6, 0.55], [0.14, 0.7, 0.2]], gem: [[1.2, 1.1, 0.9], [1.4, 1.25, 0.95]] }),
   /** the gem with the weapon forms (`?fsForms=a`; cyborg-palms-only-v01): the palms' small amber cores (and the
    *  core slit with them), a warm yellow well away from a tell's red */
   amber: Object.freeze([[1.3, 0.92, 0.42], [1.45, 0.86, 0.3]]),
@@ -323,6 +323,6 @@ export const FS_ART = Object.freeze({
     // (2.3 / 2.1 bloomed: a white halo round him at the game camera, read as a glow, not metal)
     10: { ink: [0.85, 0.9, 1.0, 0.3], rim: [1.0, 1.0, 1.0, 0.95], fill: [1.75, 4, 0.15, 1.5] },
     8: { ink: [0.85, 0.88, 0.95, 0.45], rim: [1.0, 1.0, 1.0, 0.9], fill: [1.4, 4, 0.2, 1.25] },
-    19: { ink: [0.55, 0.95, 1.1, 1.0], rim: [0.55, 0.95, 1.1, 1.0], fill: [1, 2, 1, 1.1] },
+    19: { ink: [0.5, 1.5, 0.55, 1.2], rim: [0.55, 1.6, 0.6, 1.2], fill: [1.3, 2, 1, 1.4] },
   }),
 });
