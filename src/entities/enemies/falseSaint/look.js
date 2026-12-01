@@ -284,6 +284,8 @@ function revealHits(d, D, sh, all) {
       const k = 1 + bulk * fr, head = f.parts[0] === 'headR' || f.parts[0] === 'headL';
       for (const m of f.meshes) {
         if (head) continue; // (the head never swells: it would show through the face's skin)
+        // (the torso hardly: it read as a box once it broadened; the limbs the full swell)
+        else if (f.parts[0] === 'chestR' || f.parts[0] === 'chestL' || f.parts[0] === 'hip') m.scale.set(1 + 0.3 * (k - 1), 1, 1 + 0.3 * (k - 1));
         else m.scale.set(k, 1 + 0.25 * (k - 1), k);
       }
     }
@@ -584,7 +586,7 @@ function sensors(d, D) {
   const fu = d.rig.materials?.flask?.uniforms;
   // (green robot eyes, a bit bright (ADR-saint-forms-v2; v04 had them a restrained cyan): cosmetic, never a tell,
   // still under the white contact glint)
-  const k = 0.42 + 0.5 * k01(fin(d.eyesK));
+  const k = 0.28 + 0.5 * k01(fin(d.eyesK));
   if (fu && k !== D.glowK) {
     D.glowK = k;
     if (fu.uGlow) fu.uGlow.value = k;

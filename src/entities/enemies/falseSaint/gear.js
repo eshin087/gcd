@@ -488,7 +488,7 @@ function buildHead(ctx) {
     const p = slotPt(s, 0.0045);
     // (`?fsBody=ref`: each eye a slit along the visor, the centre one small)
     // (`?fsBody=ref`: tiny green points recessed in the slit, the centre one smaller)
-    const eg = REF ? ellipsoidGeometry(i === 2 ? 0.0035 : 0.0052, 0.003, 0.002, { widthSegs: 8, heightSegs: 4 }) : ellipsoidGeometry(0.0046, 0.0042, 0.003, { widthSegs: 8, heightSegs: 5 });
+    const eg = REF ? ellipsoidGeometry(i === 2 ? 0.0024 : 0.0036, 0.0022, 0.0016, { widthSegs: 8, heightSegs: 4 }) : ellipsoidGeometry(0.0046, 0.0042, 0.003, { widthSegs: 8, heightSegs: 5 });
     const m = ctx.mesh(head, eg, M.flask, ...(REF ? slotPt(s, 0.0012) : p));
     m.visible = false;
     keep.push(m);
@@ -600,7 +600,10 @@ function buildJacket(ctx) {
     return dv > 0 && dv < 0.09 ? 0.7 : 0.3;
   });
   const flap = sub(shellStrip(JACKET, CLOSE, 0.016, 0.0035, 30), 1);
-  const cloth = merge([shell, flap]);
+  // (`?fsBody=ref`, the owner's brief: a defined LAPEL: a wider facing turned back along the top of the diagonal
+  // closure, from the collar to the chest)
+  const lapel = fsBodyRef() ? sub(shellStrip(JACKET, (s0) => CLOSE(s0 * 0.36), 0.034, 0.006, 16), 0) : null;
+  const cloth = merge([shell, flap, lapel]);
   // the pale seams over both shoulders (from the collar out to the shoulder's point)
   const seams = merge([-1, 1].map((sd) => gridGeometry(10, 1, (s, t, o) => {
     const y = lerp(1.508, 1.42, s), r = ringAt(JACKET, y);
@@ -645,7 +648,7 @@ function buildJacket(ctx) {
   const inner = (d) => JACKET.slice(0, 7).map((r) => ({ ...r, y: ySp(r.y), rx: r.rx - d, rz: r.rz - d, gap: 0 }));
   // (`?fsBody=ref`: the waist pulled in under the ribs, the owner's sheet's narrow waist)
   const innerRef = () => JACKET.slice(0, 7).map((r) => {
-    const w = r.y < 1.25 ? 0.05 : r.y < 1.32 ? 0.036 : 0.026;
+    const w = r.y < 1.25 ? 0.07 : r.y < 1.32 ? 0.045 : 0.026;
     return { ...r, y: ySp(r.y), rx: r.rx - w, rz: r.rz - 0.026, gap: 0 };
   });
   const woven = foldLines(shellGeometry(fsBodyRef() ? innerRef() : inner(0.026), { sub: 3, cols: 30 }), (x, y, z, u) => 0.5 + 0.6 * Math.sin(u * 70 + y * 30));
@@ -728,6 +731,18 @@ function openHandR(k = 1, curl = 0.32) {
   return merge([H.palm, H.fingers, H.tips, H.thumb]).rotateX(-Math.PI / 2).translate(0, 0, -0.03);
 }
 
+/**
+ * A plain fist (`?fsBody=ref`, the owner, 2026-12-01: "make them fists with a thumb without too much finger
+ * detail"): ONE rounded block for the four curled fingers round the sword joint's axis (+Z, where gripFist rolls
+ * its four discs), the thumb across their front, the low knuckle ridge on the back. Sword space.
+ */
+function plainFist(k = 1) {
+  const block = sub(ellipsoidGeometry(0.038 * k, 0.034 * k, 0.056 * k, { widthSegs: 12, heightSegs: 8 }).translate(0, 0, 0.007), 0);
+  const thumb = sub(ellipsoidGeometry(0.013 * k, 0.012 * k, 0.03 * k, { widthSegs: 8, heightSegs: 5 }).rotateX(0.18).translate(0.012 * k, 0.034 * k, 0.03 * k), 1);
+  const ridge = sub(ellipsoidGeometry(0.012 * k, 0.026 * k, 0.046 * k, { widthSegs: 8, heightSegs: 6 }).translate(0.03 * k, 0, 0.006), 1);
+  return merge([block, thumb, ridge]);
+}
+
 function buildArms(ctx) {
   const { arms, sword, M, DIM, BODY } = ctx;
   const R = dressOf(ctx.root);
@@ -740,9 +755,11 @@ function buildArms(ctx) {
     const { upper, fore } = arms[side];
     const P = { arm: `arm${side}`, fore: `fore${side}`, hand: `hand${side}` };
     // ---- the sleeves (the jacket's), the pale seam down the top of each
+    // (`?fsBody=ref`, the owner's brief: NARROW sleeves and a smaller, fitted shoulder)
+    const SL = fsBodyRef() ? -0.002 : 0.005, SH = fsBodyRef() ? -0.004 : 0.004;
     const up = merge([
-      sub(limb({ length: DIM.upperArm, r0: ua0 + 0.005, r1: ua1 + 0.005, bulge: 0.005, radial: 16, rings: 8 }), 1),
-      sub(ellipsoidGeometry(BODY.deltoid[0] + 0.004, BODY.deltoid[1] + 0.004, BODY.deltoid[2] + 0.004, { widthSegs: 16, heightSegs: 10 }).translate(s * 0.006, -0.018, 0), 0),
+      sub(limb({ length: DIM.upperArm, r0: ua0 + SL, r1: ua1 + SL, bulge: fsBodyRef() ? 0.002 : 0.005, radial: 16, rings: 8 }), 1),
+      sub(ellipsoidGeometry(BODY.deltoid[0] + SH, BODY.deltoid[1] + SH, BODY.deltoid[2] + SH, { widthSegs: 16, heightSegs: 10 }).translate(s * 0.006, -0.018, 0), 0),
     ]);
     // (over the deltoid's crown and down its outer side, then straight down the sleeve to the elbow)
     const dx = BODY.deltoid[0] + 0.0075, dy = BODY.deltoid[1] + 0.0075;
@@ -770,7 +787,7 @@ function buildArms(ctx) {
     const y1 = -DIM.foreArm + 0.055;
     const fo = merge([
       sub(limb({ length: 0.09, r0: ua1 + 0.004, r1: ua1, radial: 16, rings: 3 }), 1),
-      sub(limb({ length: -y1 - 0.03, r0: fa0 + 0.005, r1: fa1 + 0.007, radial: 16, rings: 8, bulge: 0.003 }).translate(0, -0.05, 0), 0),
+      sub(limb({ length: -y1 - 0.03, r0: fa0 + (fsBodyRef() ? 0.001 : 0.005), r1: fa1 + (fsBodyRef() ? 0.003 : 0.007), radial: 16, rings: 8, bulge: 0.003 }).translate(0, -0.05, 0), 0),
     ]);
     const cutF = shardPart(R, ctx, fore, P.fore, [{ g: fo, mat: M.coat, wall: true }], side === 'R'
       ? { n: 5, O: [0, -0.24, 0.03], R: 0.3, amp: 0.4, freq: 2.2, depth: 0.012, tAt: [[0, 0.05], [1, 0.9]] }
@@ -801,9 +818,11 @@ function buildArms(ctx) {
       // the right hand on the sword joint (the pose turns it: `sw`); the clench is the fist round the
       // sword joint's axis (the booster punch)
       const Fi = gripFist(HK);
+      // (`?fsBody=ref`: the guard and the clench a plain fist with its thumb; the open hand stays for the palms)
+      const REFH = fsBodyRef();
       R.handR = shapes(sword, {
-        open: openHandR(1.06, 0.06), guard: openHandR(1.04, 0.5),
-        clench: merge([Fi.fingers, Fi.thumb, Fi.ridge]),
+        open: openHandR(1.06, 0.06), guard: REFH ? plainFist(HK) : openHandR(1.04, 0.5),
+        clench: REFH ? plainFist(HK) : merge([Fi.fingers, Fi.thumb, Fi.ridge]),
       });
       // the palm's iris (the cannon): a titanium ring and an ivory centre on the palm (+X)
       const ip = pivot(sword, [0.02, 0.002, 0.018], [1, 0, 0], [0, 1, 0]);
@@ -832,11 +851,16 @@ function buildArms(ctx) {
         return g;
       };
       const FL = fistHand(DIM.foreArm - 0.03, 1, 1);
-      const fl = merge([FL.palm, FL.fingers, FL.tips, FL.thumb]);
+      // (`?fsBody=ref`: the left fist plain too: the back of the hand, ONE block for the curled fingers, the thumb)
+      const y0 = -(DIM.foreArm - 0.03);
+      const fl = fsBodyRef()
+        ? merge([FL.palm, sub(ellipsoidGeometry(0.03, 0.034, 0.052, { widthSegs: 10, heightSegs: 7 }).translate(-0.012, y0 - 0.082, 0.001), 0), FL.thumb])
+        : merge([FL.palm, FL.fingers, FL.tips, FL.thumb]);
       if (wp) fl.translate(-wp.x, -wp.y, -wp.z);
-      R.handL = shapes(gOpen, { open: lh(0.06, 1.06), guard: lh(0.5), clench: fl });
+      // (`?fsBody=ref`: the left guard a fist too, the curled open hand gone)
+      R.handL = shapes(gOpen, { open: lh(0.06, 1.06), guard: fsBodyRef() ? fl.clone() : lh(0.5), clench: fl });
       const Fi = gripFist(HK);
-      R.handLGrip = shapes(gGrip, { clench: merge([Fi.fingers, Fi.thumb, Fi.ridge]).translate(0, 0, -DIM.offGrip) });
+      R.handLGrip = shapes(gGrip, { clench: (fsBodyRef() ? plainFist(HK) : merge([Fi.fingers, Fi.thumb, Fi.ridge])).translate(0, 0, -DIM.offGrip) });
       R.handLGrip.fixed = 'clench';
       R.offHand = { open: gOpen, grip: gGrip };
       marker(R, 'palmL', wj, -0.022, -(DIM.foreArm - 0.03) + (wp ? -wp.y : 0) - 0.05, 0);
@@ -850,7 +874,7 @@ function buildArms(ctx) {
     // (`?fsBody=ref`: the shoulder cap's gold trim, the owner's sheet: a band round its top, a plate on its crown)
     if (fsBodyRef()) {
       const [dx, dy, dz] = BODY.deltoid;
-      F.put(P.arm, upper, sub(ring(dx - 0.004, dz - 0.004, 0.006, 16).translate(s * 0.006, -0.002, 0), 1), M.gem);
+      F.put(P.arm, upper, sub(ring(dx - 0.016, dz - 0.016, 0.005, 16).translate(s * 0.006, -0.002, 0), 1), M.gem);
       F.put(P.arm, upper, sub(facet(ellipsoidGeometry(dx * 0.62, dy * 0.32, dz * 0.62, { widthSegs: 8, heightSegs: 3 }).translate(s * 0.008, dy * 0.62 - 0.018, 0)), 0), M.gem);
     }
     F.put(P.arm, upper, sub(facet(arcPlate(-0.07, -0.24, ua0 - 0.006, ua1 - 0.005, 0, 0.6, 4)), 0), M.spike);
