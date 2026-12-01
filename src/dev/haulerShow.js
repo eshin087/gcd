@@ -15,7 +15,6 @@ import { CONFIG } from '../core/config.js';
 // `?hauler=hold`: it only moves on keys, in place: T the truck (fold / unfold), J the jet (up / down),
 // K the tank (fold / unfold), F fire (in the tank), H the helicopter (up / down), R a rocket (in it),
 // D the drill (fold / unfold).
-// `?haulerJet=a|b` the wings (swept / long and straight); `?haulerPaint=amber|crimson|steel` its paint;
 // `?haulerSize=` its scale (0.43 by default: a ~4 m robot; 0.5 was v3's 4.6 m, 0.7 v2's ~6 m).
 // The console reaches it as `__game.hauler` (`.h` the Hauler).
 //
@@ -31,7 +30,7 @@ export function haulerFromSearch(search) {
     if (!q.has('hauler')) return null;
     const size = Number(q.get('haulerSize'));
     return {
-      hold: q.get('hauler') === 'hold', jet: q.get('haulerJet') || 'a', paint: q.get('haulerPaint') || 'amber',
+      hold: q.get('hauler') === 'hold',
       scale: Number.isFinite(size) && size > 0 ? size : undefined,
     };
   } catch {
@@ -49,7 +48,7 @@ export class HaulerShow {
     this.home = { x: (sleep.x ?? 0) + 3.5, z: (sleep.z ?? -3) - 1 };
     CONFIG.world.bossTriggerZ = -1e9;
     CONFIG.world.wakeRadius = 0;
-    this.h = new Hauler(game, { jet: opts.jet, paint: opts.paint, scale: opts.scale });
+    this.h = new Hauler(game, { scale: opts.scale });
     this.k = this.h.scale / 0.7; // the effects were sized for v2's 0.7
     this.shells = [];
     this.rockets = [];
@@ -726,17 +725,6 @@ export class HaulerShow {
     }
     const F = fx?.fire;
     if (!F) return;
-    // the stacks smoke while the truck's engine runs (harder as it pulls away)
-    if (h.mode === 'truck' || h.mode === 'toTruck') {
-      const k = dt * (4 + Math.min(10, h.speed) * 1.2);
-      for (const s of h.P.stack) {
-        if (this._rnd() > k) continue;
-        F.spawn({
-          x: s.x, y: s.y + 0.1, z: s.z, vx: -sin * h.speed * 0.3 + (this._rnd() - 0.5) * 0.4, vy: 1.6 + this._rnd(), vz: -cos * h.speed * 0.3 + (this._rnd() - 0.5) * 0.4,
-          life: 1.1, size: 0.35 * this.k, sizeEnd: 1.3 * this.k, heat: 0.55, heatEnd: 0, kind: 'smoke', drag: 1.2, gravity: 0.6,
-        });
-      }
-    }
     // the afterburners: a stream of heat out of each nozzle, white-hot at the root
     const burn = h.burn;
     if (burn > 0.05) {

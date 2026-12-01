@@ -9,5 +9,7 @@
 - [ ] The owner's picks: paint, wings, size, the turret's facing, the fight vs another form
 - [x] The fight, a first pass (`?boss=hauler`, ADR-hauler-fight): eight moves over three phases, tells, hurt spheres, blows into the world
 - [x] The fight, second pass: faster, an arsenal (arm cannon, missile rain, the jet's strafing pass), every form in every phase
+- [x] Rebuilt as Pit Viper to the six turnaround sheets, with the truck's and the driller's guns and missiles (ADR-hauler-pit-viper)
+- [ ] The owner's verdict on Pit Viper (films in `.claude/hauler-review/pit-viper/`)
 - [ ] The fight: the owner's playtest, sounds, an integration suite
 - [ ] Its arena (which of bosses #2 / #3 it replaces) and a cost-budget row

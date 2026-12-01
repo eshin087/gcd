@@ -12,7 +12,8 @@ import { CONFIG } from '../../../core/config.js';
 // posture, hurtSpheres, bodyCircles, takeHit, onParried, onExecute, reset, update, debug) and drives the
 // rig (hauler.js) with a small brain: it walks to the hero and picks a move.
 //   The robot: its fists (a haymaker, a jab and a hammer, a stomp) and its arsenal (an arm cannon, a rain of
-//   missiles out of its stacks). The forms: the truck's charge, the tank's barrels, the drill's undermining,
+//   missiles out of its back). The forms: the truck's charge, the tank's barrels, the drill's undermining, the
+//   truck's and the driller's batteries (their guns, then the missiles out of their housings),
 //   the helicopter's rockets, the jet's strafing pass and dive. Every move is open in every phase; the later
 //   phases are faster (TUNING.rate / foldRate), lean to the forms and chain one move into the next.
 // Every blow declares its tell; the vehicles' are red (a dodge), and their long tell is the fold. The fold
@@ -339,6 +340,7 @@ export class HaulerBoss {
     h.pitch = 0;
     h.bank = 0;
     h.turret = 0;
+    h.lidWant = 0;
     if (h.mode === 'robot') h.alt = 0;
     if (h.act?.def.dur >= 99) h.doAct(null); // (a held pose: the cannon, the launch)
     // the later phases go straight into the next move more often than not
@@ -364,6 +366,8 @@ export class HaulerBoss {
         return this._tank(m, dt);
       case 'drill':
         return this._drill(m, dt);
+      case 'battery':
+        return this._battery(m, dt);
       case 'heli':
         return this._heli(m, dt);
       case 'jet':
@@ -752,6 +756,90 @@ export class HaulerBoss {
     this._unfold(m, dt);
   }
 
+  // the battery (the truck's and the driller's arsenal): it folds, faces the hero and creeps in while its twin
+  // guns walk rounds onto him (each cued in flight), stops, opens its housings' lids and sends a volley up out of
+  // them to fall round him (red, cued in the fall), shuts them and folds back into the robot (the opening)
+  _battery(m, dt) {
+    const def = m.def, h = this.h, g = this.game;
+    if (m.stage === 'start' || m.stage === 'fold') {
+      if (!this._foldInto(m, def.clip, def.form, dt)) return;
+      this._stage(m, 'guns');
+    }
+    const p = this._hero();
+    if (m.stage === 'guns' || m.stage === 'open' || m.stage === 'volley') {
+      this._face(dt, def.turn);
+      // (it creeps in on its wheels or tracks while it is further than `near`)
+      const want = m.stage === 'guns' && this._dist() > def.near ? def.crawl : 0;
+      h.speed += clamp(want - h.speed, -14 * dt, 10 * dt);
+      h.x += Math.sin(h.yaw) * h.speed * dt;
+      h.z += Math.cos(h.yaw) * h.speed * dt;
+      this._bound();
+    }
+    if (m.stage === 'guns') {
+      if (p && m.shot < def.rounds && m.st >= def.aim + m.shot * def.gap) {
+        const s = m.shot % 2, mz = h.P.gun[s], a = this._rnd() * TAU, r = def.spread * this._rnd();
+        const to = { x: p.x + Math.cos(a) * r, y: 1.1, z: p.z + Math.sin(a) * r };
+        // (every round's flight holds the cue's whole lead: a close hero gets slower rounds)
+        const len = Math.hypot(to.x - mz.x, to.y - mz.y, to.z - mz.z), speed = Math.min(def.speed, len / (FLASH + 0.08));
+        const b = { tell: TELL.NORMAL, part: 'point' };
+        this._tell(m.name, b, len / speed, to);
+        this.fx.muzzle(mz, h.P.gunAim[s]);
+        this.fx.launch('bullet', mz, to, {
+          speed,
+          lead: FLASH,
+          onCue: (x, y, z) => this._flash(m.name, b, { x, y, z }),
+          onLand: (x, y, z) => {
+            this.fx.spark(x, y, z);
+            if (this._reaches(x, z, def.radius)) this.hitPlayer({ attack: m.name, tell: TELL.NORMAL, damage: def.damage, knockback: def.knockback, light: true, perfect: false, bullet: true, last: false });
+          },
+        });
+        g.cameraRig?.addTrauma?.(0.03);
+        m.shot++;
+      }
+      if (m.shot >= def.rounds && m.st >= def.aim + def.rounds * def.gap) {
+        this._stage(m, 'open');
+        h.lidWant = 1;
+        m.shot = 0;
+      }
+      return;
+    }
+    if (m.stage === 'open') {
+      if (m.st >= def.open) this._stage(m, 'volley');
+      return;
+    }
+    if (m.stage === 'volley') {
+      if (p && m.shot < def.count && m.st >= m.shot * def.mgap) {
+        const s = h.P.cell[(m.shot * 5) % 8], a = this._rnd() * TAU, r = m.shot === 0 ? 0 : def.mspread * Math.sqrt(this._rnd());
+        const c = this._inside({ x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r }, 1.15);
+        const b = { tell: TELL.RED, part: 'point' };
+        this._tell(m.name, b, def.flight, { x: c.x, z: c.z });
+        this.fx.launch('missile', s, { x: c.x, y: 0, z: c.z }, {
+          T: def.flight,
+          arc: def.arc,
+          lead: FLASH,
+          onCue: (x, y, z) => this._flash(m.name, b, { x, y, z }),
+          onLand: (x, y, z) => {
+            this.fx.blast(x, z, 0.6);
+            if (this._reaches(x, z, def.mradius)) this.hitPlayer({ attack: m.name, tell: TELL.RED, damage: def.mdamage, knockback: def.mknockback });
+          },
+        });
+        g.fx?.fire?.spawn?.({ x: s.x, y: s.y, z: s.z, vx: 0, vy: 2.5, vz: 0, life: 0.5, size: 0.3, sizeEnd: 0.9, heat: 0.7, heatEnd: 0, kind: 'smoke', drag: 2 });
+        m.shot++;
+      }
+      if (m.shot >= def.count && m.st >= def.count * def.mgap + def.hold) {
+        h.lidWant = 0;
+        this._stage(m, 'close');
+      }
+      return;
+    }
+    if (m.stage === 'close') {
+      // (the lids shut before the fold stows the housings; it waits for its rounds to land)
+      if (m.st < 0.25 || this.fx.flying.length) return;
+      this._stage(m, 'go');
+    }
+    this._unfold(m, dt);
+  }
+
   // the helicopter: it jumps into it, flies off to a stand-off, fires a salvo at the hero and lands
   _heli(m, dt) {
     const def = m.def, h = this.h;
@@ -1013,7 +1101,7 @@ export class HaulerBoss {
     }
     const p = this._hero();
     if (p && m.shot < def.count && m.st >= m.shot * def.gap) {
-      const s = h.P.stack[m.shot % 2], a = this._rnd() * TAU, r = m.shot === 0 ? 0 : def.spread * Math.sqrt(this._rnd());
+      const s = h.P.cell[(m.shot * 5) % 8], a = this._rnd() * TAU, r = m.shot === 0 ? 0 : def.spread * Math.sqrt(this._rnd());
       const c = this._inside({ x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r }, 1.15);
       const b = { tell: TELL.RED, part: 'point' };
       this._tell(m.name, b, def.flight, { x: c.x, z: c.z });

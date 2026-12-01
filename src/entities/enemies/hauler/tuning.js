@@ -65,6 +65,18 @@ export const TUNING = {
       label: 'Highway', kind: 'truck', range: [5, 30], weight: [1.6, 2, 2.4], cd: 4,
       rev: 0.1, speed: 22, run: 18, width: 1.6, damage: 34, knockback: 7, knockdown: true,
     },
+    // the truck's and the driller's batteries: the twin guns (normal: rounds cued in flight), then the housings'
+    // missiles (red: cued in the fall); `aim` move s before the first round, `open` the lids' swing
+    convoy: {
+      label: 'Convoy Battery', kind: 'battery', form: 'truck', clip: 'toTruck', range: [5, 30], weight: [1.2, 1.8, 2.2], cd: 5,
+      turn: 2.6, crawl: 4, near: 8, aim: 0.15, rounds: 10, gap: 0.09, speed: 17, spread: 0.6, radius: 0.9, damage: 6, knockback: 0.6,
+      open: 0.3, count: 8, mgap: 0.08, flight: 0.95, arc: 6.5, mspread: 2.6, mradius: 1.6, mdamage: 12, mknockback: 3, hold: 0.25,
+    },
+    grind: {
+      label: 'Bore Battery', kind: 'battery', form: 'drill', clip: 'toDrill', range: [4, 30], weight: [1, 1.6, 2.2], cd: 5,
+      turn: 2.0, crawl: 2.5, near: 6, aim: 0.15, rounds: 12, gap: 0.08, speed: 16, spread: 0.7, radius: 0.9, damage: 5, knockback: 0.5,
+      open: 0.3, count: 6, mgap: 0.1, flight: 1.0, arc: 5.5, mspread: 2.2, mradius: 1.6, mdamage: 12, mknockback: 3, hold: 0.25,
+    },
     barrage: {
       label: 'Twin Barrels', kind: 'tank', range: [3, 30], weight: [1.3, 2, 2.4], cd: 4,
       shots: 3, aim: 0.4, gap: 0.42, shellSpeed: 45, radius: 2.3, damage: 24, knockback: 5, knockdown: true,

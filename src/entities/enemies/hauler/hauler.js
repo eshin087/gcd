@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { batchRigid } from '../../../render/rigidBatch.js';
 import { markCaster } from '../../../render/pipeline.js';
-import { box, cylinder, finish, wheelParts, createHaulerMaterials } from './parts.js';
+import { finish, wheelParts, createHaulerMaterials } from './parts.js';
+import { buildBody, WHEEL_R } from './body.js';
 import { makePoses, CLIPS, sampleKeys, ROTOR_HUB } from './fold.js';
 
 // The Hauler (a PROTOTYPE, ADR-hauler-proto): a robot about 4 m tall that folds into a cab-over truck,
@@ -13,7 +14,7 @@ import { makePoses, CLIPS, sampleKeys, ROTOR_HUB } from './fold.js';
 // slide into the forearms, the deck's / wings' extensions slide out from under the back plates.
 //
 // Surface:
-//   new Hauler(game, { jet: 'a' | 'b', paint: 'amber' | 'crimson' | 'steel', scale })   built once, hidden
+//   new Hauler(game, { scale })   built once, hidden
 //   show(x, z, yaw) / hide()
 //   mode           'robot' | 'truck' | 'jet' | 'tank' | 'heli' | 'drill' | a fold under way: 'toTruck' |
 //                  'truckToRobot' | 'toJet' | 'jetToRobot' | 'toTank' | 'tankToRobot' | 'toHeli' | 'heliToRobot' |
@@ -41,9 +42,8 @@ import { makePoses, CLIPS, sampleKeys, ROTOR_HUB } from './fold.js';
 
 // model units -> metres: the robot ~4 m (8.6 at first: "way too big"; 6 m at 0.7: "make him more smaller";
 // 4.6 m at 0.5: "little bit smaller")
-export const HAULER_SCALE = 0.43;
+export const HAULER_SCALE = 0.45;
 const fin = (v, d = 0) => (Number.isFinite(v) ? v : d);
-const WHEEL_R = { front: 0.7, rear: 0.66 };
 const FORMS = ['robot', 'truck', 'jet', 'tank', 'heli', 'drill'];
 const DRILL_W = 26; // the drill's spin (rad/s)
 const TAU = Math.PI * 2;
@@ -54,16 +54,18 @@ const _Y = new THREE.Vector3(0, 1, 0), _Z = new THREE.Vector3(0, 0, 1), _q = new
 const _hub = new THREE.Vector3(...ROTOR_HUB);
 // the hurt spheres: [joint, x, y, z (its frame), r (model units), part, damage mult]
 const HURT = [
-  ['waist', 0, 1.9, 0, 1.3, 'body', 1],
-  ['waist', 0, 0.45, 0, 0.95, 'body', 1],
-  ['hips', 0, 0, 0, 1.05, 'body', 1],
-  ['head', 0, 0, 0, 0.6, 'head', 1.25],
-  ['hipL', 0, -1.0, 0, 0.7, 'leg', 0.9],
-  ['hipR', 0, -1.0, 0, 0.7, 'leg', 0.9],
-  ['knL', 0, -0.95, 0, 0.7, 'leg', 0.9],
-  ['knR', 0, -0.95, 0, 0.7, 'leg', 0.9],
-  ['elL', 0, -0.9, 0, 0.62, 'arm', 0.9],
-  ['elR', 0, -0.9, 0, 0.62, 'arm', 0.9],
+  ['waist', 0, 1.7, 0, 1.15, 'body', 1],
+  ['waist', 0, 0.5, 0, 0.7, 'body', 1],
+  ['hips', 0, 0, 0, 0.85, 'body', 1],
+  ['head', 0, 0, 0, 0.55, 'head', 1.25],
+  ['hipL', 0, -0.7, 0, 0.6, 'leg', 0.9],
+  ['hipR', 0, -0.7, 0, 0.6, 'leg', 0.9],
+  ['knL', 0, -0.8, 0, 0.6, 'leg', 0.9],
+  ['knR', 0, -0.8, 0, 0.6, 'leg', 0.9],
+  ['elL', 0, -0.6, 0, 0.5, 'arm', 0.9],
+  ['elR', 0, -0.6, 0, 0.5, 'arm', 0.9],
+  ['bpL', 0, 1.0, 0, 0.55, 'body', 1],
+  ['bpR', 0, 1.0, 0, 0.55, 'body', 1],
 ];
 
 export class Hauler {
@@ -71,7 +73,7 @@ export class Hauler {
     this.game = game;
     this.opts = opts;
     this.scale = Number.isFinite(opts.scale) && opts.scale > 0.1 && opts.scale < 2 ? opts.scale : HAULER_SCALE;
-    this.POSE = makePoses(opts.jet);
+    this.POSE = makePoses();
     this.MOVING = Object.keys(this.POSE.robot);
     this.x = 0;
     this.z = 0;
@@ -81,6 +83,8 @@ export class Hauler {
     this.pitch = 0;
     this.bank = 0;
     this.turret = 0;
+    this.lids = [0, 0]; // the launcher housings' lids, 0 shut .. 1 open (they swing toward `lidWant`)
+    this.lidWant = 0;
     this.clipRate = 1;
     this.walk = 0;
     this.side = 0;
@@ -116,6 +120,8 @@ export class Hauler {
       pod: [new THREE.Vector3(), new THREE.Vector3()], podAim: [new THREE.Vector3(), new THREE.Vector3()],
       drill: new THREE.Vector3(),
       fist: [new THREE.Vector3(), new THREE.Vector3()],
+      gun: [new THREE.Vector3(), new THREE.Vector3()], gunAim: [new THREE.Vector3(), new THREE.Vector3()],
+      cell: Array.from({ length: 8 }, () => new THREE.Vector3()), cellAim: [new THREE.Vector3(), new THREE.Vector3()],
     };
     // three names every object with a random uuid and the materials draw seeds from it: build on a quiet
     // Math.random so the seeded fights never shift with the hauler in the build
@@ -133,7 +139,7 @@ export class Hauler {
   // ---------------------------------------------------------------- the build (once)
   _build() {
     const g = this.game, U = g.U;
-    const M = (this.mats = createHaulerMaterials(U, this.opts.paint));
+    const M = (this.mats = createHaulerMaterials(U));
     // stage: the world position and the robot's lean toward the camera; body: the heading, the jet's
     // attitude and the scale
     const root = (this.root = new THREE.Group());
@@ -164,155 +170,13 @@ export class Hauler {
       const W = wheelParts(r, w);
       add(grp, W.tire, 'tire');
       for (const t of W.tread) add(grp, t, 'tire');
-      add(grp, W.hub, 'chrome', [side * w * 0.42, 0, 0]);
-      for (const l of W.lugs) add(grp, l, 'dark', [side * w * 0.56, 0, 0]);
+      add(grp, W.hub, 'yellow', [side * w * 0.42, 0, 0]);
+      for (const l of W.lugs) add(grp, l, 'graphite', [side * w * 0.56, 0, 0]);
       grp.userData.side = side > 0 ? 0 : 1;
       this.wheels.push(grp);
       return grp;
     };
-
-    // ---- the pelvis: the front axle in the truck (wheels under fenders on its skirts, the bumper, the
-    // lamps and the turn signals in front)
-    const hips = joint('hips', body);
-    add(hips, box(2.3, 0.85, 1.45, { cut: 0.12 }), 'dark');
-    add(hips, box(0.95, 0.9, 0.4, { side: true, top: 0.55, bevel: 0.05 }), 'armor', [0, -0.25, 0.72]);
-    add(hips, box(2.9, 0.3, 0.36, { cut: 0.08, bevel: 0.05 }), 'chrome', [0, -0.32, 0.88]);
-    add(hips, box(2.4, 0.1, 0.1, { bevel: 0.02 }), 'dark', [0, -0.5, 1.02]);
-    for (const sx of [-1, 1]) {
-      add(hips, box(0.36, 0.95, 1.6, { side: true, cut: 0.22 }), 'paint', [sx * 1.27, 0.02, 0.12]);
-      add(hips, box(0.38, 0.19, 0.08, { bevel: 0.02 }), 'lamp', [sx * 0.72, -0.05, 0.75]);
-      add(hips, box(0.14, 0.12, 0.08, { bevel: 0.02 }), 'tail', [sx * 1.28, -0.3, 1.08]);
-      wheel(hips, sx > 0 ? 'wfL' : 'wfR', [sx * 1.6, -0.22, 0.2], WHEEL_R.front, 0.5, sx);
-      // the front fender: a curved hood over the wheel (a guard on his hip in the robot)
-      add(hips, box(0.62, 0.14, 1.0, { bevel: 0.03 }), 'paint', [sx * 1.62, 0.62, 0.2]);
-      add(hips, box(0.62, 0.14, 0.62, { bevel: 0.03 }), 'paint', [sx * 1.62, 0.42, 0.82], [0.75, 0, 0]);
-      add(hips, box(0.62, 0.14, 0.5, { bevel: 0.03 }), 'paint', [sx * 1.62, 0.48, -0.38], [-0.6, 0, 0]);
-    }
-
-    // ---- the torso (the cab): abdomen and grille below, the chest with the windscreen, the roof with its
-    // marker lamps and air deflector, the back, the two exhaust stacks behind the shoulders
-    const waist = joint('waist', hips);
-    add(waist, box(1.7, 0.95, 1.25, { cut: 0.1 }), 'dark', [0, 0.45, 0]);
-    add(waist, box(1.6, 1.0, 0.14, { cut: 0.06, bevel: 0.04 }), 'chrome', [0, 0.48, 0.6]);
-    for (let i = 0; i < 7; i++) add(waist, box(0.1, 0.82, 0.1, { bevel: 0.02 }), 'dark', [-0.6 + i * 0.2, 0.48, 0.69]);
-    add(waist, box(3.0, 1.9, 1.8, { cut: 0.26 }), 'paint', [0, 1.88, 0]);
-    add(waist, box(2.5, 0.5, 0.14, { bevel: 0.04 }), 'armor', [0, 1.28, 0.93]);
-    for (const sx of [-1, 1]) {
-      add(waist, box(1.12, 0.78, 0.1, { bevel: 0.03 }), 'glass', [sx * 0.63, 2.18, 0.9], [-0.12, 0, 0]);
-      add(waist, box(0.5, 0.62, 0.72, { cut: 0.08 }), 'dark', [sx * 1.62, 2.32, 0]);
-      // the exhaust stack on its own joint at its foot (the tank's cannon: it rises out of the foot, tips
-      // over the shoulder and drops level); a muzzle collar at its top
-      const stk = joint(sx > 0 ? 'stkL' : 'stkR', waist);
-      add(stk, cylinder(0.17, 0.15, 3.5, 10), 'chrome', [0, 1.75, 0]);
-      add(stk, cylinder(0.2, 0.2, 0.3, 10), 'dark', [0, 3.55, 0]);
-      add(stk, cylinder(0.21, 0.21, 0.12, 10), 'dark', [0, 1.0, 0]);
-      add(waist, box(0.4, 0.5, 0.36, { bevel: 0.04 }), 'dark', [sx * 1.5, 1.4, -0.78]);
-      // side mirrors on stalks (the cab's ears)
-      add(waist, box(0.08, 0.08, 0.5, { bevel: 0.02 }), 'dark', [sx * 1.62, 2.6, 0.75]);
-      add(waist, box(0.12, 0.42, 0.22, { bevel: 0.03 }), 'chrome', [sx * 1.68, 2.55, 1.0]);
-    }
-    add(waist, box(2.7, 0.2, 1.55, { bevel: 0.05 }), 'armor', [0, 2.9, -0.04]);
-    for (let i = 0; i < 5; i++) add(waist, box(0.14, 0.1, 0.1, { bevel: 0.02 }), 'lamp', [-0.7 + i * 0.35, 3.03, 0.62]);
-    // the roof's air deflector: a raked wedge behind the lamps (a collar behind his head in the robot)
-    add(waist, box(2.4, 0.62, 0.9, { side: true, top: 0.35, bevel: 0.04 }), 'armor', [0, 3.3, -0.42]);
-    add(waist, box(2.5, 1.55, 0.36, { cut: 0.14 }), 'armor', [0, 1.92, -0.92]);
-
-    // ---- the nose cone (the jet's): carried down the back in the robot and the truck, flipped forward
-    // over the sunk head in the jet; a canopy on its top
-    const nose = joint('nose', waist);
-    add(nose, box(1.2, 2.3, 0.72, { side: true, top: 0.3, cut: 0.1 }), 'paint', [0, 1.15, -0.2]);
-    add(nose, box(0.62, 0.8, 0.3, { side: true, top: 0.3, bevel: 0.03 }), 'dark', [0, 2.55, -0.42]);
-    add(nose, box(0.78, 1.2, 0.3, { side: true, top: 0.45, bevel: 0.03 }), 'glass', [0, 0.85, -0.6]);
-    add(nose, box(1.0, 0.12, 0.08, { bevel: 0.02 }), 'dark', [0, 0.15, -0.58]);
-
-    // ---- the drill bit (kept small inside the abdomen and chest; it slides out of the neck and grows to size in
-    // the drill): a steel cone, three spiral flutes round it, a collar at its root
-    const drill = joint('drill', waist);
-    add(drill, cylinder(0.85, 0.06, 3.0, 12), 'chrome', [0, 1.5, 0]);
-    add(drill, cylinder(0.95, 0.95, 0.26, 12), 'dark', [0, 0.12, 0]);
-    for (let f = 0; f < 3; f++) {
-      for (let i = 0; i < 10; i++) {
-        const t = (i + 0.5) / 10, a = t * Math.PI * 4 + (f * Math.PI * 2) / 3, r = 0.85 * (1 - t) + 0.06 * t + 0.05;
-        add(drill, box(0.14, 0.12, 0.42 * (1 - t * 0.6), { bevel: 0.03 }), 'dark', [Math.cos(a) * r, 0.2 + t * 2.6, Math.sin(a) * r], [0.5, -a, 0]);
-      }
-    }
-
-    // ---- the head (sinks into the chest in the truck and the jet)
-    const neck = joint('neck', waist);
-    add(neck, box(0.45, 0.5, 0.45, { bevel: 0.04 }), 'dark', [0, 0.15, 0]);
-    const head = new THREE.Group();
-    head.position.set(0, 0.62, 0);
-    head.scale.setScalar(1.22); // (a robot's small head, but it must read at the game camera)
-    neck.add(head);
-    this.head = head;
-    add(head, box(0.86, 0.86, 0.9, { cut: 0.16 }), 'armor', [0, 0.05, 0]);
-    add(head, box(0.62, 0.45, 0.12, { bevel: 0.03 }), 'dark', [0, -0.12, 0.45]);
-    add(head, box(0.38, 0.2, 0.08, { bevel: 0.02 }), 'chrome', [0, -0.24, 0.52]);
-    add(head, box(0.13, 0.5, 0.72, { side: true, top: 0.5, bevel: 0.03 }), 'paint', [0, 0.6, 0.04]);
-    for (const sx of [-1, 1]) {
-      add(head, box(0.1, 0.75, 0.13, { bevel: 0.02 }), 'paint', [sx * 0.5, 0.42, -0.08], [-0.25, 0, -sx * 0.38]);
-      add(head, box(0.12, 0.62, 0.62, { side: true, cut: 0.12, bevel: 0.03 }), 'armor', [sx * 0.47, -0.06, 0.08]);
-    }
-    const visor = joint('visor', head);
-    add(visor, box(0.64, 0.12, 0.08, { bevel: 0.02 }), 'lamp', [0, 0.12, 0.47]);
-
-    for (const sx of [-1, 1]) {
-      const L = sx > 0 ? 'L' : 'R';
-      // ---- the arm: the shoulder (its pad), the upper arm, the elbow, a heavy forearm with a fuel tank on
-      // its outer face (the truck's tanks; the jet's side pods), the fist that slides into it
-      const sh = joint('sh' + L, waist);
-      const pad = joint('pad' + L, sh);
-      add(pad, box(1.3, 0.78, 1.5, { cut: 0.26 }), 'paint', [sx * 0.16, 0.05, 0]);
-      add(pad, box(1.0, 0.14, 1.2, { bevel: 0.03 }), 'armor', [sx * 0.16, 0.48, 0]);
-      add(sh, box(0.78, 1.6, 0.82, { cut: 0.1 }), 'armor', [0, -0.95, 0]);
-      const el = joint('el' + L, sh);
-      add(el, box(0.62, 0.62, 0.62, { cut: 0.12 }), 'dark');
-      add(el, box(0.98, 1.55, 0.98, { cut: 0.14 }), 'paint', [0, -0.88, 0]);
-      add(el, cylinder(0.27, 0.27, 1.2, 10), 'chrome', [sx * 0.6, -0.85, 0.08]);
-      for (const ty of [-0.4, -1.3]) add(el, cylinder(0.29, 0.29, 0.08, 10), 'dark', [sx * 0.6, ty, 0.08]);
-      const fist = joint('fist' + L, el);
-      add(fist, box(0.82, 0.76, 0.84, { cut: 0.1 }), 'dark', [0, -0.3, 0]);
-      for (let i = 0; i < 4; i++) add(fist, box(0.16, 0.2, 0.22, { bevel: 0.03 }), 'chrome', [-0.27 + i * 0.18, -0.5, 0.36]);
-      add(fist, box(0.2, 0.36, 0.26, { bevel: 0.03 }), 'armor', [-sx * 0.42, -0.2, 0.24]);
-
-      // ---- the leg: the thigh, the knee, the shin (two wheels under a mudguard: the rear axles), a tail
-      // fin folded on the calf (raised in the jet), the foot (the truck's tail, the jet's nozzle)
-      const hip = joint('hip' + L, hips);
-      add(hip, box(0.66, 0.66, 0.66, { cut: 0.14 }), 'dark');
-      add(hip, box(0.98, 1.7, 1.02, { cut: 0.12 }), 'armor', [0, -1.0, 0]);
-      add(hip, box(0.12, 1.2, 0.8, { side: true, cut: 0.12, bevel: 0.03 }), 'paint', [sx * 0.52, -1.0, 0]);
-      const kn = joint('kn' + L, hip);
-      add(kn, box(0.6, 0.6, 0.6, { cut: 0.12 }), 'dark');
-      add(kn, box(0.8, 0.62, 0.45, { side: true, cut: 0.14 }), 'armor', [0, 0, 0.5]);
-      add(kn, box(1.06, 1.72, 1.15, { cut: 0.16 }), 'paint', [0, -0.95, -0.05]);
-      add(kn, box(0.84, 1.3, 0.16, { bevel: 0.04 }), 'armor', [0, -0.9, -0.66]);
-      wheel(kn, 'w1' + L, [sx * 0.8, -0.5, -0.04], WHEEL_R.rear, 0.46, sx);
-      wheel(kn, 'w2' + L, [sx * 0.8, -1.42, -0.04], WHEEL_R.rear, 0.46, sx);
-      add(kn, box(0.56, 2.3, 0.12, { cut: 0.05, bevel: 0.03 }), 'paint', [sx * 0.82, -0.96, -0.76]);
-      const finJ = joint('fin' + L, kn);
-      add(finJ, box(0.1, 1.05, 1.3, { side: true, top: 0.5, bevel: 0.03 }), 'paint', [0, 0, -0.62], [-Math.PI / 2, 0, 0]);
-      add(finJ, box(0.12, 0.3, 0.9, { bevel: 0.02 }), 'dark', [0, -0.35, -0.55]);
-      const an = joint('an' + L, kn);
-      add(an, box(0.5, 0.5, 0.5, { cut: 0.1 }), 'dark');
-      add(an, box(0.98, 0.48, 1.75, { side: true, top: 0.72, cut: 0.1 }), 'dark', [0, -0.2, 0.36]);
-      add(an, box(0.9, 0.24, 0.5, { side: true, top: 0.6, bevel: 0.04 }), 'armor', [0, 0.0, 0.95]);
-      for (const tx of [-1, 1]) add(an, box(0.24, 0.08, 0.14, { bevel: 0.02 }), 'tail', [tx * 0.25, 0.06, 0.62]);
-      add(an, box(0.7, 0.36, 0.06, { bevel: 0.02 }), 'burn', [0, -0.2, 1.24]);
-
-      // ---- the back plate (the truck's deck, the jet's wing) hinged low on the back, its extension
-      // stacked behind it
-      const bp = joint('bp' + L, waist);
-      add(bp, box(1.32, 2.5, 0.22, { cut: 0.12 }), 'armor', [0, 1.25, 0]);
-      // the hinge boss at its root (the helicopter's rotor hub: the two meet over the spine)
-      add(bp, cylinder(0.34, 0.3, 0.55, 10), 'dark', [0, -0.18, 0.14], [Math.PI / 2, 0, 0]);
-      // the inner face's cross ribs: the truck's ribbed deck, the tank's track shoes (hidden on the robot's back)
-      for (let i = 0; i < 8; i++) add(bp, box(1.24, 0.11, 0.08, { bevel: 0.025 }), 'dark', [0, 0.2 + i * 0.3, 0.14]);
-      add(bp, box(0.1, 2.3, 0.08, { bevel: 0.02 }), 'paint', [sx * 0.62, 1.25, -0.13]);
-      const bx = joint('bx' + L, bp);
-      add(bx, box(1.26, 2.4, 0.18, { cut: 0.1 }), 'armor', [0, 1.2, 0]);
-      for (let i = 0; i < 8; i++) add(bx, box(1.2, 0.11, 0.08, { bevel: 0.025 }), 'dark', [0, 0.15 + i * 0.3, 0.12]);
-      add(bx, box(0.3, 0.12, 0.06, { bevel: 0.02 }), 'tail', [sx * 0.45, 2.3, -0.1]);
-    }
+    this.head = buildBody({ body, joint, add, wheel }).head;
 
     this._applyPose();
     root.visible = false;
@@ -411,9 +275,12 @@ export class Hauler {
     this._prevYaw = fin(this.yaw);
     if (wheelsOn) {
       const half = this.target === 'tank' ? TRACK_HALF : 1.4;
-      for (let s = 0; s < 2; s++) this._wheelA[s] += ((this.speed - yawRate * (s ? -half : half) * this.scale) * dt) / (WHEEL_R.rear * this.scale);
+      for (let s = 0; s < 2; s++) this._wheelA[s] += ((this.speed - yawRate * (s ? -half : half) * this.scale) * dt) / (WHEEL_R * this.scale);
     }
-    for (let s = 0; s < 2; s++) this._recoil[s] = Math.max(0, this._recoil[s] - dt * 2.2);
+    for (let s = 0; s < 2; s++) {
+      this._recoil[s] = Math.max(0, this._recoil[s] - dt * 2.2);
+      this.lids[s] += (fin(this.lidWant) - this.lids[s]) * Math.min(1, dt * (s ? 11 : 13));
+    }
     // the attack pose's clock (only over the robot); the walk's stride runs with the ground covered
     if (this.act) {
       this.act.t += dt * this.act.rate;
@@ -549,8 +416,13 @@ export class Hauler {
       const a = A[n], b = B[n], k = w[n];
       o.position.set(a.p[0] + (b.p[0] - a.p[0]) * k, a.p[1] + (b.p[1] - a.p[1]) * k, a.p[2] + (b.p[2] - a.p[2]) * k);
       o.rotation.set(a.r[0] + (b.r[0] - a.r[0]) * k, a.r[1] + (b.r[1] - a.r[1]) * k, a.r[2] + (b.r[2] - a.r[2]) * k);
-      const sa = a.s ?? 1, sb = b.s ?? 1;
-      o.scale.setScalar(Math.max(1e-3, sa + (sb - sa) * Math.min(1, Math.max(0, k))));
+      // (a scale is a number or [x, y, z]: a kit telescopes out along one axis as it deploys)
+      const sa = a.s ?? 1, sb = b.s ?? 1, kk = Math.min(1, Math.max(0, k));
+      if (typeof sa === 'number' && typeof sb === 'number') o.scale.setScalar(Math.max(1e-3, sa + (sb - sa) * kk));
+      else {
+        const ax = sa[0] ?? sa, ay = sa[1] ?? sa, az = sa[2] ?? sa, bx = sb[0] ?? sb, by = sb[1] ?? sb, bz = sb[2] ?? sb;
+        o.scale.set(Math.max(1e-3, ax + (bx - ax) * kk), Math.max(1e-3, ay + (by - ay) * kk), Math.max(1e-3, az + (bz - az) * kk));
+      }
     }
     if (clip) {
       for (const tr of clip.tracks) {
@@ -656,31 +528,43 @@ export class Hauler {
     }
     for (let s = 0; s < 2; s++) {
       const k = this._recoil[s];
-      if (k > 0 && tk) J[s ? 'stkR' : 'stkL'].translateY(-0.95 * Math.pow(k, 0.6) * (k > 0.92 ? (1 - k) / 0.08 : 1));
+      if (k > 0 && tk) J[s ? 'barR' : 'barL'].translateY(0.85 * Math.pow(k, 0.6) * (k > 0.92 ? (1 - k) / 0.08 : 1));
+      J[s ? 'lidR' : 'lidL'].rotation.x = 1.25 * Math.min(1, Math.max(0, fin(this.lids[s])));
     }
   }
 
   _points() {
     const P = this.P, J = this.J;
-    J.anL.localToWorld(P.foot[0].set(0, -0.4, 0.4));
-    J.anR.localToWorld(P.foot[1].set(0, -0.4, 0.4));
-    J.anL.localToWorld(P.burner[0].set(0, -0.2, 1.4));
-    J.anR.localToWorld(P.burner[1].set(0, -0.2, 1.4));
+    J.anL.localToWorld(P.foot[0].set(0, -0.4, 0.3));
+    J.anR.localToWorld(P.foot[1].set(0, -0.4, 0.3));
+    J.anL.localToWorld(P.burner[0].set(0, -0.14, -0.75));
+    J.anR.localToWorld(P.burner[1].set(0, -0.14, -0.75));
     for (let s = 0; s < 2; s++) {
-      const o = J[s ? 'stkR' : 'stkL'];
-      o.localToWorld(P.stack[s].set(0, 3.75, 0));
-      o.localToWorld(_v.set(0, 0, 0));
+      const L = s ? 'R' : 'L';
+      // the tank's muzzles (the barrels out of the forearms) and the way they point
+      J['bar' + L].localToWorld(P.stack[s].set(0, -3.4, 0));
+      J['bar' + L].localToWorld(_v.set(0, -0.3, 0));
       P.aim[s].subVectors(P.stack[s], _v).normalize();
-      const e = J[s ? 'elR' : 'elL'];
-      e.localToWorld(P.pod[s].set(0, -1.75, 0));
-      e.localToWorld(_v.set(0, -0.6, 0));
+      // the helicopter's rocket faces
+      J['tube' + L].localToWorld(P.pod[s].set(0, -0.35, 0));
+      J['tube' + L].localToWorld(_v.set(0, 0.3, 0));
       P.podAim[s].subVectors(P.pod[s], _v).normalize();
+      // the twin guns under the pads (the truck's on its roof, the driller's at its flanks)
+      J['gun' + L].localToWorld(P.gun[s].set(0, 0, 1.05));
+      J['gun' + L].localToWorld(_v.set(0, 0, 0));
+      P.gunAim[s].subVectors(P.gun[s], _v).normalize();
+      // the launcher housings' four cells each, and the way they open (up out of the housing)
+      const lc = J['lch' + L];
+      for (let c = 0; c < 4; c++) lc.localToWorld(P.cell[s * 4 + c].set((c % 2 - 0.5) * 0.6, 2.2 + Math.floor(c / 2) * 1.0, 1.35));
+      lc.localToWorld(_v.set(0, 2.7, 0.2));
+      lc.localToWorld(P.cellAim[s].set(0, 2.7, 1.2));
+      P.cellAim[s].sub(_v).normalize();
     }
     this.head.localToWorld(P.head.set(0, 0, 0));
     J.fistL.localToWorld(P.fist[0].set(0, -0.45, 0));
     J.fistR.localToWorld(P.fist[1].set(0, -0.45, 0));
-    J.drill.localToWorld(P.drill.set(0, 3.0, 0));
-    J.waist.localToWorld(P.chest.set(0, 1.9, 0.9));
+    J.drill.localToWorld(P.drill.set(0, 3.7, 0));
+    J.waist.localToWorld(P.chest.set(0, 1.8, 0.7));
     for (let i = 0; i < this.wheels.length; i++) {
       if (!P.wheel[i]) P.wheel[i] = new THREE.Vector3();
       this.wheels[i].localToWorld(P.wheel[i].set(0, 0, 0));

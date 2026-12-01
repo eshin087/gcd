@@ -207,16 +207,6 @@ export class HaulerFx {
       }
     }
     if (!F) return;
-    if (h.mode === 'truck' || h.mode === 'toTruck' || h.mode === 'drill') {
-      const k = dt * (4 + Math.min(10, Math.abs(h.speed)) * 1.2);
-      for (const s of h.P.stack) {
-        if (this.rnd() > k || h.alt < -0.5) continue;
-        F.spawn({
-          x: s.x, y: s.y + 0.1, z: s.z, vx: -sin * h.speed * 0.3 + (this.rnd() - 0.5) * 0.4, vy: 1.6 + this.rnd(), vz: -cos * h.speed * 0.3 + (this.rnd() - 0.5) * 0.4,
-          life: 1.1, size: 0.25, sizeEnd: 0.95, heat: 0.55, heatEnd: 0, kind: 'smoke', drag: 1.2, gravity: 0.6,
-        });
-      }
-    }
     // the thrusters in its feet while it skates: heat blown back off the heels, dust off the floor
     if (h.skate > 0.3 && h.mode === 'robot') {
       for (const f of h.P.foot) {

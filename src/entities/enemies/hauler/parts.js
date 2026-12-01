@@ -124,45 +124,38 @@ export function cylinder(r0, r1, h, seg = 10) {
   return g;
 }
 
-// ---- the art sources (render/materials.js wyrmFeatures): a dark machine, light only where it catches
+// ---- the art sources (render/materials.js wyrmFeatures): Pit Viper (docs/art/hauler-pit-viper): rust armour,
+// graphite joints, black panels, a few yellow markings; light only where it catches
 const LIT = { key: [-0.5, 0.9, 1.0], envSat: 0.3, gap: [0.12, 3.5], strokes: 'axis', strokeEdge: 0.32 };
 export const HAULER_ART = {
-  // gunmetal: the frame, the limbs (dim plates, pale chamfers)
-  armor: { ...LIT, ink: [0.13, 0.135, 0.15], light: [1.0, 0.55, 1.5, 0.025] },
-  // the hauler's paint: oxide amber, the cab, the shoulders, the shins (its colour, kept low)
-  paint: { ...LIT, ink: [0.4, 0.25, 0.055], light: [1.0, 0.55, 1.4, 0.025] },
-  // the joints, the frame between the plates, the soles
-  dark: { ...LIT, ink: [0.055, 0.055, 0.062], light: [1.0, 0.5, 1.2, 0.018] },
-  // steel: the grille, the stacks, the hubs, the bumper (bright only along its edges)
-  chrome: { ...LIT, ink: [0.3, 0.3, 0.32], light: [1.0, 0.6, 2.0, 0.03] },
-  // the windows: smoked, a bright edge where the light runs along them
+  // the rust plates: the armour of every form (warm, weathered, the colour that reads first)
+  rust: { ...LIT, ink: [0.42, 0.16, 0.07], light: [1.0, 0.55, 1.45, 0.025] },
+  // darker rust: the panels between the plates, the undersides
+  rustDark: { ...LIT, ink: [0.23, 0.09, 0.05], light: [1.0, 0.5, 1.3, 0.02] },
+  // graphite: the joints, the frame, the spine
+  graphite: { ...LIT, ink: [0.075, 0.075, 0.085], light: [1.0, 0.55, 1.4, 0.022] },
+  // black panels: the truck's launcher housings, the number plates, the grille
+  dark: { ...LIT, ink: [0.04, 0.04, 0.045], light: [1.0, 0.5, 1.2, 0.018] },
+  // the yellow markings (the chest's stripe, the right thigh, the wing and blade tips): kept few
+  yellow: { ...LIT, ink: [0.78, 0.6, 0.05], light: [1.0, 0.6, 1.6, 0.03] },
+  // bronze steel: the drill's bit, the barrels, the hubs
+  chrome: { ...LIT, ink: [0.25, 0.18, 0.11], light: [0.95, 0.5, 1.5, 0.026] },
+  // the windows: smoked; the jet's canopy: amber glass
   glass: { ...LIT, ink: [0.05, 0.06, 0.07], light: [1.2, 0.9, 2.6, 0.02] },
+  amber: { ...LIT, ink: [0.42, 0.33, 0.05], light: [1.2, 0.9, 2.6, 0.025] },
   tire: { ...LIT, ink: [0.04, 0.04, 0.045], light: [1.0, 0.45, 0.9, 0.015], strokeEdge: 0.4 },
-  // the eyes, the visor, the headlamps: a warm white that burns
-  lamp: { ink: [1.0, 0.86, 0.58], light: [0.3, 0, 0, 0.12], glow: [0, 1.3], emit: [1.0, 0.74, 0.38] },
+  // the eyes and the headlamps: a yellow that burns
+  lamp: { ink: [1.0, 0.82, 0.3], light: [0.3, 0, 0, 0.12], glow: [0, 1.3], emit: [1.0, 0.74, 0.2] },
   tail: { ink: [0.9, 0.14, 0.05], light: [0.3, 0, 0, 0.1], glow: [0, 1.0], emit: [1.0, 0.16, 0.04] },
-  // the jet's nozzles: dark until the engines light, then white-orange
+  // the heel thrusters and the jet's nozzles: amber rings, white-orange when they fire
   burn: { ink: [0.95, 0.5, 0.16], light: [0.3, 0, 0, 0.06], glow: [0, 1.4], emit: [1.0, 0.48, 0.12] },
 };
 
-/**
- * Its paint (`?haulerPaint=`): the colour of the plates that carry it (cab, shoulders, shins, nose) and of
- * the frame. amber: a work truck's oxide yellow on gunmetal (the first look); crimson: deep red on near-black;
- * steel: pale weathered steel on gunmetal with the lamps the only warm colour.
- */
-export const HAULER_PAINTS = {
-  amber: {},
-  crimson: { paint: { ink: [0.34, 0.035, 0.03] }, armor: { ink: [0.075, 0.075, 0.085] } },
-  steel: { paint: { ink: [0.3, 0.31, 0.33] }, armor: { ink: [0.1, 0.1, 0.11] } },
-};
-
 /** The materials (one draw call each through the rigid batch). `U`: the shared uniforms. */
-export function createHaulerMaterials(U, paint = 'amber') {
+export function createHaulerMaterials(U) {
   let seed = 91.7;
   const out = {};
-  const P = HAULER_PAINTS[paint] ?? HAULER_PAINTS.amber;
-  for (const [k, base] of Object.entries(HAULER_ART)) {
-    const spec = P[k] ? { ...base, ...P[k] } : base;
+  for (const [k, spec] of Object.entries(HAULER_ART)) {
     const m = createSurfaceGlyphMaterial(U, { flag: FLAG.ART, wyrm: spec, seed: (seed += 5.3), glowMask: 1, ink: spec.ink, emissive: spec.emit ?? [1, 0.6, 0.3] });
     m.name = `hauler:${k}`;
     out[k] = m;
