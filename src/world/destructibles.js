@@ -153,6 +153,30 @@ const SHED_BONE = [0.17, 0.16, 0.14], SHED_BONE_END = [0.06, 0.055, 0.05];
 const CHAR = [0.12, 0.06, 0.03], CHAR_END = [0.03, 0.02, 0.015];
 const SPARK = [1.5, 0.5, 0.08], SPARK_END = [0.35, 0.04, 0.01], SPARKS = ".'`";
 
+// HOW A FALLING PIECE SHOWS WHERE IT LANDS (`?fallHint=`, 2026-11-30, the owner: "get rid of the dotted red lines
+// showing where the terrain will fall. it looks really out of place and distracting. think of a more subtle natural
+// way to give a hint"): `strip` the red dashes down both edges of its strip (before; the headless default, so the
+// seeded suites draw what they drew), `a` its crown sheds leaves and twigs that drift down onto where it will land
+// and the dust there kicks up as it comes, `b` bark and grit rain off the whole trunk straight down onto its line,
+// `c` the air it pushes ahead flattens the grass and skims dust down its line, `d` a and c together. Its tell and flash are as before.
+const FALL_HINTS = ['strip', 'a', 'b', 'c', 'd'];
+let FALL_HINT = globalThis.location ? 'a' : 'strip';
+try {
+  const q = new URLSearchParams(globalThis.location?.search ?? '').get('fallHint');
+  if (FALL_HINTS.includes(q)) FALL_HINT = q;
+} catch {
+  /* headless */
+}
+export const fallHint = () => FALL_HINT;
+export const setFallHint = (k) => {
+  if (FALL_HINTS.includes(k)) FALL_HINT = k;
+};
+// (the hints' own noise: they never draw from rnd, so a hint changes nothing else's stream)
+let hseed = 0x51f0a3c7;
+const hr = () => (hseed = (Math.imul(hseed, 1664525) + 1013904223) >>> 0) / 4294967296;
+const HINT_DUST = [0.36, 0.33, 0.28], HINT_DUST_END = [0.12, 0.11, 0.1], HINT_LIFT = 2.3;
+const DUST_HINT = ",.`:'", CHIP_HINT = '/|-_=';
+
 // cosmetic noise from this module's own stream (the seeded sims replay Math.random)
 let seed = 0x3d9e42b1;
 const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -2925,7 +2949,12 @@ export class Destructibles {
       }
       const fx = this.game.fx?.add;
       b.mark -= dt;
-      if (b.mark <= 0 && fx) {
+      if (FALL_HINT !== 'strip') {
+        if (b.mark <= 0) {
+          b.mark = 0.06;
+          this._fallHint(b, u, off);
+        }
+      } else if (b.mark <= 0 && fx) {
         b.mark = 0.08;
         const hot = b.flashed ? 1 : 0.5, w = BREAK.topple.pad + b.r * 0.6;
         const rot = Math.atan2(-b.dz * 0.848, b.dx);
@@ -2968,6 +2997,152 @@ export class Destructibles {
       }
     }
     if (u >= 1) this._land(b);
+  }
+
+  /**
+   * The natural hint of where a boss-felled piece lands (FALL_HINT a / b / c; see the switch). Every 0.06 s of its
+   * fall, `u` 0 -> 1. Glyph particles in the alpha pool (dim: they draw after the grid, unlit), from the hints' own
+   * noise; nothing here burns or flashes.
+   */
+  _fallHint(b, u, off) {
+    const fx = this.game.fx?.alpha;
+    if (!fx || !Number.isFinite(u + off + b.h + b.dx + b.dz)) return;
+    const p = this._p, c0 = this._c0, c1 = this._c1;
+    const h = b.h, wTrunk = BREAK.topple.pad + b.r * 0.6, wCrown = Math.max(1.2, h * 0.16);
+    const s0 = off + 0.9, s1 = off + h + 0.3;
+    p.vx = p.vy = p.vz = 0;
+    p.gravity = 0;
+    p.drag = 0;
+    p.spin = 0;
+    p.flicker = 0;
+    p.rot = 0;
+    p.color = c0;
+    p.colorEnd = c1;
+    // a point down the strip at share t (0 its foot, 1 the crown's end), across it by a (-1 .. 1)
+    const at = (t, a) => {
+      const s = s0 + (s1 - s0) * t, w = wTrunk + (wCrown - wTrunk) * Math.max(0, (t - 0.45) / 0.55);
+      p.x = b.x + b.dx * s - b.dz * a * w;
+      p.z = b.z + b.dz * s + b.dx * a * w;
+    };
+    if (FALL_HINT === 'a' || FALL_HINT === 'd') {
+      // leaves and twigs shaken out of the crown as it tips, drifting down onto where it will lie (most over the
+      // crown's end, a few down the trunk's line); as its flash comes, the dust there stirs up
+      const n = 4 + Math.round(10 * u);
+      for (let i = 0; i < n; i++) {
+        const t = hr() < 0.7 ? 0.5 + 0.5 * hr() : hr();
+        at(t, (hr() - 0.5) * 1.6);
+        p.y = 1.2 + h * (0.35 + 0.5 * hr()) * (1 - 0.6 * u);
+        p.vx = (hr() - 0.5) * 0.6;
+        p.vz = (hr() - 0.5) * 0.6;
+        p.vy = -0.6 - 1.2 * hr();
+        p.gravity = 1.6;
+        p.drag = 1.4;
+        p.spin = (hr() - 0.5) * 6;
+        p.life = 1.1 + 0.5 * hr();
+        p.size = 0.38 + 0.14 * hr();
+        p.sizeEnd = p.size * 0.85;
+        p.alpha = 1;
+        p.alphaEnd = 0.75;
+        const wood = hr() < 0.25;
+        p.glyph = wood ? '/' : leafGlyphs()[(hr() * leafGlyphs().length) | 0];
+        const col = wood ? SHED_WOOD : SHED_LEAF, colE = wood ? SHED_WOOD_END : SHED_LEAF_END;
+        c0[0] = col[0] * HINT_LIFT; c0[1] = col[1] * HINT_LIFT; c0[2] = col[2] * HINT_LIFT;
+        c1[0] = colE[0]; c1[1] = colE[1]; c1[2] = colE[2];
+        fx.spawn(p);
+      }
+      if (u > 0.55) {
+        for (let i = 0; i < 2 + Math.round(6 * u); i++) {
+          at(0.55 + 0.45 * hr(), (hr() - 0.5) * 2);
+          p.y = 0.15;
+          p.vx = (hr() - 0.5) * 1.2;
+          p.vz = (hr() - 0.5) * 1.2;
+          p.vy = 0.5 + 0.8 * hr();
+          p.gravity = 0.4;
+          p.drag = 2.5;
+          p.spin = 0;
+          p.life = 0.6 + 0.3 * hr();
+          p.size = 0.32;
+          p.sizeEnd = 0.7;
+          p.alpha = 0.55;
+          p.alphaEnd = 0;
+          p.glyph = DUST_HINT[(hr() * DUST_HINT.length) | 0];
+          c0[0] = HINT_DUST[0]; c0[1] = HINT_DUST[1]; c0[2] = HINT_DUST[2];
+          c1[0] = HINT_DUST_END[0]; c1[1] = HINT_DUST_END[1]; c1[2] = HINT_DUST_END[2];
+          fx.spawn(p);
+        }
+      }
+    } else if (FALL_HINT === 'b') {
+      // bark and grit shaken off the whole trunk as it goes over, raining straight down onto its line from foot to
+      // crown, each chip kicking a little dust where it lands (the whole strip it will lie on, no colour of its own)
+      // (a shadow was tried first: dark on the night ground under the canopy, it did not show at all)
+      const n = 3 + Math.round(7 * u);
+      for (let i = 0; i < n; i++) {
+        const t = hr();
+        at(t, (hr() - 0.5) * 1.3);
+        p.y = 0.8 + h * t * (1 - u) * 0.8 + 0.6 * hr();
+        p.vx = (hr() - 0.5) * 0.3;
+        p.vz = (hr() - 0.5) * 0.3;
+        p.vy = -1.5 - 1.5 * hr();
+        p.gravity = 6;
+        p.drag = 0.6;
+        p.spin = (hr() - 0.5) * 8;
+        p.life = 0.45 + 0.25 * hr();
+        p.size = 0.3 + 0.1 * hr();
+        p.sizeEnd = p.size;
+        p.alpha = 1;
+        p.alphaEnd = 0.7;
+        p.glyph = CHIP_HINT[(hr() * CHIP_HINT.length) | 0];
+        c0[0] = SHED_WOOD[0] * HINT_LIFT; c0[1] = SHED_WOOD[1] * HINT_LIFT; c0[2] = SHED_WOOD[2] * HINT_LIFT;
+        c1[0] = SHED_WOOD_END[0]; c1[1] = SHED_WOOD_END[1]; c1[2] = SHED_WOOD_END[2];
+        fx.spawn(p);
+        if (hr() < 0.6) {
+          p.y = 0.12;
+          p.vx = (hr() - 0.5) * 0.8;
+          p.vz = (hr() - 0.5) * 0.8;
+          p.vy = 0.3 + 0.4 * hr();
+          p.gravity = 0.3;
+          p.drag = 2.5;
+          p.spin = 0;
+          p.life = 0.5 + 0.3 * hr();
+          p.size = 0.3;
+          p.sizeEnd = 0.7;
+          p.alpha = 0.6;
+          p.alphaEnd = 0;
+          p.glyph = DUST_HINT[(hr() * DUST_HINT.length) | 0];
+          c0[0] = HINT_DUST[0]; c0[1] = HINT_DUST[1]; c0[2] = HINT_DUST[2];
+          c1[0] = HINT_DUST_END[0]; c1[1] = HINT_DUST_END[1]; c1[2] = HINT_DUST_END[2];
+          fx.spawn(p);
+        }
+      }
+    }
+    if (FALL_HINT === 'c' || FALL_HINT === 'd') {
+      // the air it shoves ahead: a gust runs down its line (the grass bends away from it, ADR-163's wind) and dust
+      // skims low along the ground where it will come down
+      const t = Math.min(1, 0.3 + u);
+      at(t, 0);
+      this.world.gust?.(p.x, p.z, 0.4 + 1.2 * u, 3 + 2 * u);
+      const n = 6 + Math.round(12 * u);
+      for (let i = 0; i < n; i++) {
+        at(0.25 + 0.75 * hr(), (hr() - 0.5) * 1.4);
+        p.y = 0.12;
+        const sp = 1.5 + 2.5 * u;
+        p.vx = b.dx * sp + (hr() - 0.5) * 0.5;
+        p.vz = b.dz * sp + (hr() - 0.5) * 0.5;
+        p.vy = 0.15 * hr();
+        p.gravity = 0;
+        p.drag = 1.2;
+        p.spin = 0;
+        p.life = 0.5 + 0.3 * hr();
+        p.size = 0.4;
+        p.sizeEnd = 0.9;
+        p.alpha = 0.85;
+        p.alphaEnd = 0;
+        p.glyph = DUST_HINT[(hr() * DUST_HINT.length) | 0];
+        c0[0] = HINT_DUST[0]; c0[1] = HINT_DUST[1]; c0[2] = HINT_DUST[2];
+        c1[0] = HINT_DUST_END[0]; c1[1] = HINT_DUST_END[1]; c1[2] = HINT_DUST_END[2];
+        fx.spawn(p);
+      }
+    }
   }
 
   _land(b) {
