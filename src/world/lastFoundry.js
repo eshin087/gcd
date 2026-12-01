@@ -186,10 +186,10 @@ function buildFoundry(U, colliders, PROTO = '') {
   const floor = [];
   const breakables = [];
   const vents = [];
-  // (`?fsStage=`: 'nave' the Nave of Glass, the default (world/naveSet.js, ADR-321); 'saints' / 'script' block-outs on
-  // the casting floor (world/stageProto.js); '' = the Last Foundry as it was, `?fsStage=foundry`)
-  // (`?fsStage=cathedral`: the nave roofed and grand, its glass in the sun, world/cathedralSet.js (ADR-saint-cathedral);
-  // it runs as the nave does (its floor, candles, glass), plus the windows' light)
+  // (`?fsStage=`: 'cathedral' the default, the nave roofed and grand, its glass in the sun, world/cathedralSet.js
+  // (ADR-saint-cathedral; it runs as the nave does (its floor, candles, glass), plus the windows' light); 'nave' the
+  // Nave of Glass before it (world/naveSet.js, ADR-321); 'saints' / 'script' block-outs on the casting floor
+  // (world/stageProto.js); '' = the Last Foundry as it was, `?fsStage=foundry`)
   const CATH = PROTO === 'cathedral';
   const NAVE = PROTO === 'nave' || CATH;
 

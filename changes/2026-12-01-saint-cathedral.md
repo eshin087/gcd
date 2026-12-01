@@ -1,4 +1,4 @@
-- **The False Saint's cathedral by day** (2026-12-01, ADR-saint-cathedral; `?fsStage=cathedral`, not yet the default).
+- **The False Saint's cathedral by day** (2026-12-01, ADR-saint-cathedral; the default stage, `?fsStage=nave` the Nave of Glass back).
   *Added:* the fight inside a great cathedral open to its town on a warm afternoon: six great windows of saints and
   angels whose light lies across the floor in colour (a broken one goes dark), giant piers, a ribbed vault, an open
   arcade onto a park, lawns, a street of houses and a market; the piers and walls rise to a ceiling out of the
@@ -8,4 +8,4 @@
 
 ## What's new
 - A piece brought down on you now gives itself away with a puff of dust as it goes and dust sifting down where it will land, instead of a red dotted strip.
-- (Preview) The False Saint's cathedral by day: the saints in its windows lie across the floor in coloured light, and the town and a park show through its open arcade.
+- The False Saint now fights inside a great cathedral by day: the saints in its windows lie across the floor in coloured light, and the town and a park show through its open arcade. (The Nave of Glass is still there: add ?fsStage=nave to the address.)

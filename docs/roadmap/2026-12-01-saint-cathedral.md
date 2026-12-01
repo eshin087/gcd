@@ -3,7 +3,7 @@
 - [x] The stained glass's light on the floor (glassArt.js, glassLight.js, `glassAt`), a broken window dark there
 - [x] Floor marks without letters in the cathedral (`?fsMarks=glow`), the falling-piece cue as dust on every level (`?fallCue=dust`)
 - [x] `saint.mjs cathedral` and the five terrain moves on it (`saint cathedral` task)
-- [ ] The owner plays it; on a yes it becomes the default (`stageProtoOf`)
+- [x] The owner played it and made it the default (`stageProtoOf`, 2026-12-01)
 - [ ] The `life` blocks for the cathedral (birds in the park, the town's sounds), its score
 - [ ] A phone measurement (iPhone Pro)
 - [ ] Walls that break open onto the town (today they chip; their glass breaks)

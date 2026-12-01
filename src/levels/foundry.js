@@ -11,7 +11,8 @@ const F = FOUNDRY;
 // (`?fsStage=nave`, ADR-321: the same fight in the Nave of Glass, world/naveSet.js; its own name and lines)
 const STAGE = stageProtoOf();
 const NAVE = STAGE === 'nave';
-// (`?fsStage=cathedral`, ADR-saint-cathedral: inside the great cathedral he serves, the late sun through its glass)
+// (the cathedral, the default since 2026-12-01 (ADR-saint-cathedral): inside the great cathedral he serves, the late
+// sun through its glass)
 const CATH = STAGE === 'cathedral';
 const pick = (cath, nave, foundry) => (CATH ? cath : NAVE ? nave : foundry);
 

@@ -25,5 +25,7 @@ gl_FragCoord in it); the heredoc trap again (edit scripts as files).
 **After playing it** (the owner): the square's paving read as glaring sand, the cutaway's fade from roof to inside
 jarred and its dithered pier tops flickered. Now the ground outside is lawn with a dark path, there is no cutaway, and
 the ceiling sits at 62 m, above the camera's highest point, with the piers and walls rising to it.
-**Open:** the owner plays it before it becomes the default; the life layers' blocks (birds, sounds), score, a phone
+**Made the default** (the owner played it: "make default"): `stageProtoOf()` gives the cathedral with no parameter,
+`?fsStage=nave` the nave; the foundry's cost row is the cathedral's.
+**Open:** the life layers' blocks (birds, sounds), score, a phone
 measurement, walls that break open.

@@ -18,8 +18,8 @@
   window on a side wall is an edge-on sliver). So stained glass can only be "huge and beautiful" in the fight where
   the camera looks: on the floor. And in this look "day" cannot come from more light (ten times the ambient still
   printed dark letters on black): it comes from pale stone, colour and haze.
-- **Decision.** `?fsStage=cathedral` (world/cathedralSet.js; not the default until the owner has played it; the nave
-  stays the default):
+- **Decision.** `?fsStage=cathedral` (world/cathedralSet.js), **the default** (the owner played it and said make it
+  the default, 2026-12-01; `?fsStage=nave` gives the Nave of Glass back, `foundry` the mill):
   - **The glass** (world/glassArt.js): one procedural figure per window, original, in the Gothic manner: a saint or
     (one in three) an angel with wings, a halo, a robe and mantle, an attribute (a book, a key, a lily, a lamp, a
     sword, a palm, a scroll), on a pedestal under a gilt canopy, a medallion above, blue diamond quarries, a border of
@@ -68,7 +68,7 @@
   **`npm run perf`** (RTX 4090, vs the nave the same day): GPU 1.01 ms at 1920 x 1080 (1.11), 1.15 ms at 2556 x 1179
   (1.20); script 4.29 ms (4.37); 80 draw calls (79); triangles drawn 361k (312k: the town and vault meshes draw whole).
   With the ceiling at 62 m (the shafts, the upper walls, chains to 20 m): 176,764 triangles (+1.6 % over the nave's
-  row, inside its 3 %), 52.3 MB (-7 %).
+  row, inside its 3 %), 52.3 MB (-7 %). The foundry's budget row is now the cathedral's (cost-baseline.json).
 - **Consequences.** STYLE.md's red danger strip no longer marks a falling piece (owner, 2026-12-01). The shared
   lighting gained `uGlass*` (off by default: every other level's frame is unchanged; six uniform lists extended); the
   dragon print gained `uDpFall` (a falling piece's shadow, used by `?fallCue=shadow|both`). The dust

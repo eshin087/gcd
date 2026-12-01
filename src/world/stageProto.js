@@ -146,13 +146,14 @@ function script({ piece, pr, br }) {
 }
 
 const STAGES = { saints, script };
-/** Every stage the switch knows: the built nave, the cathedral (world/cathedralSet.js, ADR-saint-cathedral: not the
- *  default until the owner has played it) and the block-outs. */
+/** Every stage the switch knows: the cathedral (world/cathedralSet.js, ADR-saint-cathedral), the nave before it and
+ *  the block-outs. */
 export const STAGE_PROTOS = Object.freeze(['nave', 'cathedral', ...Object.keys(STAGES)]);
-/** The False Saint's stage (`?fsStage=`): the Nave of Glass by default (the owner's pick, 2026-11-29, ADR-321);
- *  `foundry` (or `0`) gives the Last Foundry as it was, `saints` / `script` the block-outs. '' is the foundry. */
+/** The False Saint's stage (`?fsStage=`): the cathedral by day by default (the owner's pick after playing it,
+ *  2026-12-01, ADR-saint-cathedral); `nave` the Nave of Glass before it (ADR-321), `foundry` (or `0`) the Last
+ *  Foundry as it was, `saints` / `script` the block-outs. '' is the foundry. */
 export function stageProtoOf() {
-  let v = globalThis.__fsStage ?? 'nave'; // (a test pins one: tests/integration/saint.mjs)
+  let v = globalThis.__fsStage ?? 'cathedral'; // (a test pins one: tests/integration/saint.mjs)
   try {
     v = new URLSearchParams(globalThis.location?.search ?? '').get('fsStage') ?? v;
   } catch { /* headless */ }

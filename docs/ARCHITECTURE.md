@@ -5251,13 +5251,13 @@ wait, entryZ 17, road, clear, half, cell, outer, outerCell }` (levels/veil.js co
   every `world/life/*Tuning.js`, `airTuning.js`, `lifeSfxTuning.js`, `arrivalTuning.js`; `SCAR.thin.veil`.
 
 ### The Last Foundry: the pour, the ladles, the tanks, the light (2026-11-28, ADR-285)
-(Its stages, `?fsStage=` (world/stageProto.js): the Nave of Glass, the default (naveSet.js, ADR-321); `cathedral` the
-cathedral by day open to its town (cathedralSet.js, ADR-saint-cathedral: the nave's roles under the foundry's kinds,
+(Its stages, `?fsStage=` (world/stageProto.js): `cathedral`, the default (the owner's pick after playing it,
+2026-12-01), the cathedral by day open to its town (cathedralSet.js, ADR-saint-cathedral: the nave's roles under the foundry's kinds,
 the organ in the apse's east corner; the set's output gains `markStyle`, `glassLight`, the stage's `grass`, and its
 `noShadow` scenery (the vault, the arcade's arches, the upper walls, the sky) is a mesh of its own after
 `markCaster`; the ceiling at 62 m, above the camera's highest (54 m + the fit's 12 at 58 degrees), so the piers and
 walls rise out of the frame; a pier's shaft above its arcade is a chip-only `pierTop` taken out of the world
-(`present`) when its pier is felled); `foundry` the
+(`present`) when its pier is felled); `nave` the Nave of Glass before it (naveSet.js, ADR-321); `foundry` the
 mill as it was; `saints` / `script` the block-outs.)
 `world/lastFoundry.js` (its head is the set's contract; the builders are `world/foundryProps.js`): `FOUNDRY { half
 15, cell 1.5, entryZ 15.4, bonfire (0, 33), floor { r 13.8 }, wait { 0, -11, yaw π }, bound 40, ladles (four { x, z,
