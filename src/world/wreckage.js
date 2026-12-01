@@ -603,6 +603,11 @@ export class Wreckage {
     }
   }
 
+  /** A piece of wreckage bursts where it lies and goes (a log the wyrm's charge or its fire wore through). */
+  crumble(e) {
+    if (e?.on) this._free(e, true);
+  }
+
   /** Every piece of wreckage goes (the fight's reset). */
   reset() {
     for (let i = this.live.length - 1; i >= 0; i--) this._free(this.live[i]);
