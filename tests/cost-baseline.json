@@ -162,21 +162,21 @@
     "geoMB": 34.42
   },
   "foundry": {
-    "meshes": 5,
-    "tris": 174016,
-    "shadowTris": 174016,
-    "bones": 376,
-    "breakables": 527,
-    "colliders": 204,
-    "geoMB": 56.42
+    "meshes": 6,
+    "tris": 176764,
+    "shadowTris": 165588,
+    "bones": 347,
+    "breakables": 525,
+    "colliders": 187,
+    "geoMB": 52.31
   },
   "foundry@phone": {
-    "meshes": 5,
-    "tris": 174016,
-    "shadowTris": 174016,
-    "bones": 376,
-    "breakables": 527,
-    "colliders": 204,
-    "geoMB": 56.42
+    "meshes": 6,
+    "tris": 176764,
+    "shadowTris": 165588,
+    "bones": 347,
+    "breakables": 525,
+    "colliders": 187,
+    "geoMB": 52.31
   }
 }

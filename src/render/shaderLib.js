@@ -65,6 +65,16 @@ mat4 rigidMatrix() {
 }
 `;
 
+let glassBlank = null;
+/** A 1 x 1 black texture: the windows' light where no set has windows (the sampler is never empty). */
+function emptyGlass() {
+  if (!glassBlank) {
+    glassBlank = new THREE.DataTexture(new Uint8Array(4), 1, 1, THREE.RGBAFormat);
+    glassBlank.needsUpdate = true;
+  }
+  return glassBlank;
+}
+
 export function createSharedUniforms() {
   return {
     // rigid batches: every batched mesh's world matrix (rigidBatch.js creates and fills the texture)
@@ -91,6 +101,15 @@ export function createSharedUniforms() {
     uGlyphAtlas: { value: null },
     uScorch: { value: null },
     uScorchBounds: { value: new THREE.Vector4(-80, -80, 160, 0) },
+    // THE WINDOWS' LIGHT (ADR-saint-cathedral; only a set that has stained glass in the sun sets it: the False Saint's
+    // cathedral, world/glassLight.js): the art of one wall's windows as a texture in the wall's own plane (u along
+    // world z, v up), and the sun the moon's light stands for. A surface is lit by the colour where the ray from it
+    // back toward the sun crosses the wall (`glassAt`, added in lightAt, under the moon's shadow).
+    // uGlassWall = (the wall's x, the texture's first z, its length in z, its height); uGlassTint = (rgb, strength:
+    // 0 = no window light, the frame exactly as without it)
+    uGlass: { value: emptyGlass() },
+    uGlassWall: { value: new THREE.Vector4(0, 0, 1, 1) },
+    uGlassTint: { value: new THREE.Vector4(1, 1, 1, 0) },
     // THE SCRIPT WAVE (ADR-157; the Hall of Falling Script only: no other level sets it): inside every
     // prop's own letters (prop art) and the floor's, digits brighten in waves falling down the screen's
     // columns, the hue eased toward green. x = strength 0..1 (0: the frame is exactly as without it),
@@ -301,6 +320,9 @@ uniform float uShadowTexel;
 uniform sampler2D uGlyphAtlas;
 uniform sampler2D uScorch;
 uniform vec4 uScorchBounds;
+uniform sampler2D uGlass;
+uniform vec4 uGlassWall;
+uniform vec4 uGlassTint;
 
 float hash12(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -368,9 +390,22 @@ vec3 pointLights(vec3 wp, vec3 n, float wrap) {
 vec3 ambientAt(vec3 n) {
   return uAmbient * mix(0.45, 1.25, n.y * 0.5 + 0.5);
 }
+// --- the windows' light (uGlass: one wall's stained glass, lit from behind by the sun along uMoonDir): the colour
+// where the ray from wp toward the sun crosses the wall's plane x = uGlassWall.x (none past its texture)
+vec3 glassAt(vec3 wp, vec3 n) {
+  if (uGlassTint.w <= 0.0) return vec3(0.0);
+  float sx = uMoonDir.x;
+  if (abs(sx) < 0.05) return vec3(0.0);
+  float s = (uGlassWall.x - wp.x) / sx;
+  if (s <= 0.0) return vec3(0.0);
+  vec2 uv = vec2((wp.z + uMoonDir.z * s - uGlassWall.y) / uGlassWall.z, (wp.y + uMoonDir.y * s) / uGlassWall.w);
+  if (uv.x <= 0.0 || uv.y <= 0.0 || uv.x >= 1.0 || uv.y >= 1.0) return vec3(0.0);
+  return textureLod(uGlass, uv, 0.0).rgb * uGlassTint.rgb * (uGlassTint.w * max(dot(n, uMoonDir), 0.0));
+}
 vec3 lightAt(vec3 wp, vec3 n, float wrap, float shadow) {
   float ndl = (dot(n, uMoonDir) + wrap) / (1.0 + wrap);
-  return ambientAt(n) + uMoonColor * max(ndl, 0.0) * shadow + pointLights(wp, n, wrap);
+  // (the windows' light is not under the sun's shadow: the wall and the vault that hold the glass cast it)
+  return ambientAt(n) + uMoonColor * max(ndl, 0.0) * shadow + glassAt(wp, n) + pointLights(wp, n, wrap);
 }
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 

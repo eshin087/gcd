@@ -540,6 +540,62 @@ async function scenarioNave() {
   }
 }
 
+// ================================================================== the cathedral by day (ADR-saint-cathedral)
+// The fight inside a great cathedral open to its town (`?fsStage=cathedral`, world/cathedralSet.js): every role in its
+// cathedral body, his terrain moves find their pieces, each great west window throws its light on the floor and a
+// broken one goes dark there, his blows leave no letters on the floor (the 'glow' marks), the cutaway only in the fight.
+async function scenarioCathedral() {
+  out('\n== scenario CATHEDRAL (the cathedral by day on the foundry\'s systems: every role in its body, his terrain moves find their pieces, the west windows light the floor and go dark when broken, no dotted marks) ==');
+  const was = STAGE;
+  STAGE = 'cathedral';
+  try {
+    const G = build();
+    const { game } = G;
+    const W = game.world.destructibles;
+    const count = (k) => pieces(G, k).length;
+    const want = { ladle: 4, tank: 5, column: 8, gantry: 8, press: 1, pressHead: 1, pew: 36, statue: 4, candles: 4, wall: 10, window: 10, catwalk: 4, furnace: 1, spire: 7 };
+    const got = Object.fromEntries(Object.keys(want).map((k) => [k, count(k)]));
+    out(`     pieces: ${Object.entries(got).map(([k, v]) => `${k} ${v}`).join(', ')}; floor stones ${W.floor.length}`);
+    assert(Object.entries(want).every(([k, v]) => got[k] === v), 'every role stands in its cathedral body (the foundry\'s kinds)');
+    const bad = W.list.filter((b) => !b.floor && !(Number.isFinite(b.x + b.z + b.r + b.h) && b.h > 0 && b.hpMax > 0));
+    assert(bad.length === 0, `every piece is placed, sized and has structure (${bad.map((b) => b.kind).join(', ') || 'all'})`);
+    assert(pieces(G, 'wall').every((b) => b.top?.kind === 'window'), 'each bay holds its great window');
+    const F = game.world.forest.foundry;
+    assert(F.ladles.length === 4 && F.ladles.every((L) => L.full) && F.tanks.length === 5, 'the hazards: four chandeliers full of oil, five urns with fuses');
+    const d = trDuel(G, 1, 0, -2), T = tr(G), found = {};
+    const L1 = F.ladles[1];
+    for (const [name, hx, hz, bx, bz] of [['crucible', L1.x - 1.2, L1.z, 0, -2], ['relic', 0, 6, 0, -2], ['offertory', 0, 6, 0, -6], ['prostration', 5.5, -2, 0, -6], ['diesIrae', -6, 6, 6, -2]]) {
+      d.position.set(bx, 0, bz);
+      trHeroAt(G, hx, hz);
+      found[name] = T._find(name) ? (T._plan.piece?.kind ?? T._plan.col?.kind ?? T._plan.head?.kind ?? (T._plan.L ? 'ladle' : '?')) : null;
+    }
+    out(`     his terrain moves' pieces: ${Object.entries(found).map(([k, v]) => `${k} ${v ?? 'NONE'}`).join(', ')}`);
+    assert(TR_MOVES.every((k) => !!found[k]), 'each of his terrain moves finds its piece in the cathedral');
+    // the west windows' light: each paints its figure on the wall's texture; a broken one goes dark on the floor
+    const GL = game.world.forest.glassLight;
+    const owned = GL ? GL.windows.map((_, i) => GL.owned(i)) : [];
+    out(`     the west windows' light: ${owned.length} windows, texels each ${owned.join(' / ')}; the shared uniforms ${game.U?.uGlass?.value === GL?.tex ? 'hold it' : 'do NOT hold it'}`);
+    assert(owned.length === 6 && owned.every((n) => n > 1000), 'six west windows each throw their figure');
+    const win = GL.windows[2].def, wp = W.list.find((b) => b.def === win);
+    W.strike(wp.x + 0.3, wp.z, 1.2, 2, { kind: 'blast', by: 'boss', y: wp.y0 + 2, src: W.swing?.() ?? -1 });
+    run(G, 0.3);
+    out(`     a blast on a west window: its glass ${wp.state}, its light ${GL.lit(2) ? 'still lit' : 'out'}, the others ${[0, 1, 3, 4, 5].every((i) => GL.lit(i)) ? 'lit' : 'NOT all lit'}`);
+    assert(wp.state !== 0 && !GL.lit(2) && [0, 1, 3, 4, 5].every((i) => GL.lit(i)), 'a broken window goes dark on the floor; the others stay lit');
+    game.world.restore();
+    run(G, 0.2);
+    assert(GL.lit(2), 'the reset lights it again');
+    // the floor keeps his blows as soot and glow, never as letters
+    const S = game.world.scars, n0 = S.marks.length;
+    S.mark(1, 1, { kind: 'beam', power: 1.2, dx: 1, dz: 0, len: 6, by: 'boss', hot: true });
+    S.mark(-2, 3, { kind: 'blast', power: 1.4, r: 2, by: 'boss', hot: true });
+    S.rubble(2, -2, 1, null, 10);
+    out(`     the marks' style ${game.world.forest.markStyle}: letters laid by a beam, a blast and a heap ${S.marks.length - n0}`);
+    assert(game.world.forest.markStyle === 'glow' && S.marks.length === n0, 'the cathedral\'s floor keeps no dotted letters (glow, then soot)');
+  } finally {
+    STAGE = was;
+  }
+}
+
 // ================================================================== core: data
 async function scenarioData() {
   out('\n== scenario DATA (move data rules in every phase a move is used in; the fs prefix; the routing; the homage line) ==');
@@ -4157,6 +4213,7 @@ const S = {
   trChange: scenarioTrChange,
   trUse: scenarioTrUse,
   nave: scenarioNave,
+  cathedral: scenarioCathedral,
   // --- tuning
   tuneFight: scenarioTuneFight,
   tunePace: scenarioTunePace,

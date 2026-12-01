@@ -290,7 +290,7 @@ function pickShared(U, names) {
 const SHARED = [
   'uTime', 'uMoonDir', 'uMoonColor', 'uAmbient', 'uFogColor', 'uFogNear', 'uFogFar', 'uFocus',
   'uCamPos', 'uPLPos', 'uPLCol', 'uPLRad', 'uShadowMap', 'uShadowMatrix', 'uShadowTexel',
-  'uGlyphAtlas', 'uScorch', 'uScorchBounds',
+  'uGlyphAtlas', 'uScorch', 'uScorchBounds', 'uGlass', 'uGlassWall', 'uGlassTint',
 ];
 // shared by surface-glyph materials only (declared in their own shader, not COMMON_GLSL)
 const SURFACE_SHARED = ['uArtSolid', 'uArtHeroEdge', 'uArtHeroKey'];
@@ -1603,7 +1603,7 @@ function dragonPropFrag() {
         t *= 1.0 - dpContact(vW.xz) * low;
         float rip = dpRipple(vW.xz, hash13(floor(vO * 7.0)));
         t = clamp(t + rip * 0.35, 0.0, 1.0);
-        vec3 L = ambientAt(N) + uMoonColor * (max(uMoonDir.y, 0.0) * 0.85 * sh) + PL; // (a cloud dims the tone only, as on the ground)
+        vec3 L = ambientAt(N) + uMoonColor * (max(uMoonDir.y, 0.0) * 0.85 * sh) + glassAt(vW, N) + PL; // (a cloud dims the tone only, as on the ground; glassAt: a set's windows in the sun)
         vec3 col = vCol * uGain * (0.2 + 1.5 * t + rip * 0.8) * L * uDpInk;
         // dragon fire scorches low stones; embers glow on them
         vec2 sc = scorchAt(vW.xz);
@@ -1749,7 +1749,7 @@ export function createDragonObjectMaterial(U, o = {}) {
         t *= 1.0 - dpContact(vW.xz) * low;
         float rip = dpRipple(vW.xz, hash13(floor(vO * 7.0)));
         t = clamp(t + rip * 0.35, 0.0, 1.0);
-        vec3 L = ambientAt(N) + uMoonColor * (max(uMoonDir.y, 0.0) * 0.85 * sh) + PL; // (a cloud dims the tone only, as on the ground)
+        vec3 L = ambientAt(N) + uMoonColor * (max(uMoonDir.y, 0.0) * 0.85 * sh) + glassAt(vW, N) + PL; // (a cloud dims the tone only, as on the ground; glassAt: a set's windows in the sun)
         vec3 col = vCol * (0.2 + 1.5 * t + rip * 0.8) * L * ink;
         col = applyFog(col, vW);
         gl_FragColor = vec4(col, leaf ? dpEncodeLeaf(t) : dpEncode(t));
