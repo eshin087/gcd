@@ -2516,6 +2516,24 @@ async function scenarioHeroLike() {
   out(`   the gold above his dark hair: tall crown ${h0.f2.toFixed(2)} / ${h0.f3.toFixed(2)} m, short crown ${ha.f2.toFixed(2)} / ${ha.f3.toFixed(2)}, risen ${hb.f2.toFixed(2)} / ${hb.f3.toFixed(2)} (forms 2 / 3)`);
   assert(hb.f2 < h0.f2 - 0.08 && hb.f3 < h0.f3 - 0.15 && ha.f2 < h0.f2 - 0.08, 'the risen hair (and the short crown) stand well below the tall crown');
   assert(hb.f3 - hb.f2 < 0.05 && hb.f2 < 0.12, `form 3 no taller than form 2 by more than 5 cm, both near his own hair's height (${hb.f2.toFixed(2)} / ${hb.f3.toFixed(2)} m above it)`);
+  // the hair kept dark in forms 2 - 3 (c / d / e, options; LOOK.ASC_HAIR_DARK): c and e on form 1's dark
+  // material, d on the hair's own, dark with its edges lit; e one lock fewer in form 3 (no lock over the brow)
+  const darkHair = (opt) => {
+    setLook('ascHair', opt);
+    const g = build();
+    const dd = g.game.dragon, M = dd.rig.materials, D = dd.rig.root.userData.dress;
+    dd.dressPhase = 2;
+    LOOK.dressAscendant(dd, 0);
+    setLook('ascHair', null);
+    const n = (f, m) => D.at.filter((e) => e.from === f && e.to === f && e.m.material === m).length;
+    // (vertices of a form's hair: form 3 has one long lock where form 2 has two short bangs)
+    const verts = (f) => D.at.filter((e) => e.from === f && e.to === f && [M.shirt, M.hair, M.hairTip].includes(e.m.material)).reduce((s, e) => s + e.m.geometry.attributes.position.count, 0);
+    return { gold: n(2, M.hair) + n(3, M.hair), dark: n(2, M.shirt) + n(3, M.shirt), fill: M.hair.uniforms.uArtFill.value.r, f2: verts(2), f3: verts(3) };
+  };
+  const dc = darkHair('c'), dd2 = darkHair('d'), de = darkHair('e');
+  assert(dc.gold === 0 && dc.dark >= 4 && de.gold === 0 && de.dark >= 4, `?ascHair=c / e: forms 2 - 3's risen hair on the dark material (${dc.dark} / ${de.dark} pieces, ${dc.gold} gold)`);
+  assert(dd2.gold >= 2 && dd2.fill < 0.1, `?ascHair=d: the hair's own material, its fill dark in form 2 (${dd2.fill.toFixed(3)})`);
+  assert(de.f3 === de.f2 && dc.f3 !== dc.f2, `?ascHair=e: form 3 keeps form 2's two short bangs, no lock over the brow (${de.f2} / ${de.f3} vertices; c ${dc.f2} / ${dc.f3})`);
   // the gi with wraps: e / r / w build, dress by form, no blue on the cloth; outfit a's wraps
   for (const o of LOOK.KUNG_LOOKS) {
     setLook('ascLook', o);
