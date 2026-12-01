@@ -10,6 +10,12 @@ import { newPin, pinAt, pinStep } from '../../../combat/contact.js';
 import { strikeGapFloor } from './strikeGap.js';
 import { airOn } from '../../../combat/air.js';
 
+/** The turns (rad) he tries off a blocked line when closing on the hero (Brain's movement: going round what stands). */
+const DETOUR = [0.6, 1.1, 1.6, 2.1];
+const _way = { x: 0, z: 0 };
+/** m: nearer the hero than this he keeps his arena footwork (straight in, sliding round what he meets). */
+const DETOUR_FAR = 8;
+
 /**
  * THE AIR WATCH (ADR-301, `?air=a`, the default; combat/air.js): no blow at a hero plainly out of reach.
  * Every boss keeps a pursuit (`brain.PU`): AIR_PURSUE under his own `pressure.pursue`, under his
@@ -1128,7 +1134,43 @@ export class DuelBrain {
       dirZ /= l;
     }
     const x0 = d.position.x, z0 = d.position.z;
+    // closing on him with something between them (a wall, a colossus, a stall): the way round it (world/nav.js)
+    if (speed > M.walk && d.game.world?.nav?.steer(x0, z0, x0 + s.dx, z0 + s.dz, _way)) {
+      dirX = _way.x;
+      dirZ = _way.z;
+    }
     d.moveBy(dirX * speed * dt, dirZ * speed * dt);
+    // closing on him and something stands in the way (a pillar, a statue, a stall: the whole map is the fight's
+    // since ADR-roam-whole-map, and he follows the hero round what stands in it): he goes round it, turning off
+    // the line by more and more until a way moves him, and keeps to that side for a moment
+    // (not a flier: Halcyon goes over the street's clutter, and a step aside there changes his hover)
+    if (speed > M.walk && dt > 0 && s.dist > DETOUR_FAR && !d.flight) {
+      const want = speed * dt, got = Math.hypot(d.position.x - x0, d.position.z - z0);
+      this._detourT = Math.max(0, (this._detourT ?? 0) - dt);
+      if (got < want * 0.5) {
+        const side = this._detourT > 0 ? this._detourS : (this._detourS = this.strafeDir || 1);
+        let best = got, bx = d.position.x, bz = d.position.z;
+        for (const a of DETOUR) {
+          for (const sg of [side, -side]) {
+            const c = Math.cos(a * sg), sn = Math.sin(a * sg);
+            d.position.x = x0;
+            d.position.z = z0;
+            d.moveBy((dirX * c - dirZ * sn) * want, (dirX * sn + dirZ * c) * want);
+            const g = Math.hypot(d.position.x - x0, d.position.z - z0);
+            if (g > best + 1e-4) {
+              best = g;
+              bx = d.position.x;
+              bz = d.position.z;
+              this._detourS = sg;
+            }
+          }
+          if (best > want * 0.6) break;
+        }
+        d.position.x = bx;
+        d.position.z = bz;
+        this._detourT = 0.6;
+      }
+    }
     // pressed against a wall while circling: circle the other way
     if (speed > 0 && speed <= M.walk && Math.hypot(d.position.x - x0, d.position.z - z0) < speed * dt * 0.3) this.strafeDir = -this.strafeDir;
     d.groundVelSet((d.position.x - x0) / dt, (d.position.z - z0) / dt);
