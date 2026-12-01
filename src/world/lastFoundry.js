@@ -445,6 +445,8 @@ function buildFoundry(U, colliders, PROTO = '') {
     floorCarry: mul(PLATE, 1.4),
     // (how the floor keeps his blows: world/scars.js reads it; the cathedral's `?fsMarks=`, undefined: as everywhere)
     markStyle: nave?.markStyle,
+    /** (the cathedral) its west windows' light on the floor (world/glassLight.js), or null */
+    glassLight: nave?.glassLight ?? null,
     sky: { ...LT[0], moonDir: LT[0].dir, moonColor: LT[0].moon },
     ambience,
     FOUNDRY, FOUNDRY_TUNING,

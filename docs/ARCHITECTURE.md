@@ -3859,7 +3859,11 @@ stones is a breakable 'vent' and the vent flares as it breaks.
 - A felled piece falls for `BREAK.topple.time` x sqrt(h / 5) s and lands on a strip h long: other pieces
   under it are struck. Under a piece a boss (or the world) felled, the HERO takes one red blow
   (`BREAK.topple.damage` x weight, unblockable, knockdown; i-frames dodge it; never a perfect dodge), with
-  combat:tell at the start, combat:flash 0.3 s before it lands and the strip marked in red glyphs. Under a
+  combat:tell at the start, combat:flash 0.3 s before it lands and its landing told on the ground (`?fallCue=`,
+  `_fallCue`, BREAK.topple.cue; ADR-saint-cathedral, every level: **dust**, a puff of stone dust at its foot as it
+  gives and grit sifting down from it onto the strip, the owner's pick; `shadow` its shadow along the strip
+  deepening as it falls, through the dragon print's `uDpFall`; `both`; `red` the red glyphs down the strip before
+  2026-12-01). Under a
   piece the HERO felled, the BOSS takes `boss.takeHit({ damage: BREAK.topple.bossDamage x weight, exact,
   heavy, posture })` (tested against `boss.bodyCircles`), and the hero is never hit by his own. A fall
   whose strip cannot reach the hero's bound (`CONFIG.world.playerBound`) is **quiet** (2026-11-16,
@@ -4156,6 +4160,13 @@ fight's reset (**[owner, 2026-11-23: floor marks last until the reset]** the own
   reach is drawn once. Beams are not merged.
 - **[hard]** **No Math.random.** The marks' cosmetic noise is the module's own LCG: a mark never moves the seeded
   fights (world test `marks` counts the draws: 0). They damage nothing and set nothing alight.
+- **A set's style** (`markStyle` in a set's output, world.forest.markStyle; ADR-saint-cathedral): `'char'` lays no
+  letters: every mark, crack (`ground`), crater rim and heap of grit (`rubble`) is soot burnt into the stone in its
+  shape (`_soot`: the scorch map's R max-blended, `SCAR.mark.soot`); `'glow'` the same and the stone glows where it
+  was struck (the scorch map's G, which cools by its own decay); `'fade'` the marks as here, each gone
+  `SCAR.mark.fadeAfter` s after it was laid (the oldest share's fade, `born` on each mark). No style: as here. Only the
+  False Saint's cathedral sets one today (`?fsMarks=`, default `glow`: the owner found his beams' and missiles'
+  dotted trenches "really ugly").
 - **The char** (`_char`, `char.blast` 0.5, `char.beam` 0.75): a hot blast or a beam chars the scorch map
   ONLY where no grass grows (the cells' fuel is under `FIRE.minFuel`: the paving, bare earth), so no fire
   burns differently; deterministic, no heat, no random draw.
@@ -6637,6 +6648,28 @@ destructibles' reset; membership is the set's, `scenes.member(b, id)`, with two 
 slabs under it (`present` off and on). materials.js: `SCRIPT_GLSL`, `SCRIPT_GRID` (the art pass's letter
 cell and anchor, pointed at by the ambience: the prop wave runs down its columns), `scriptUniforms(U)`;
 prop-art and carved materials read `uScript` / `uScriptF` behind a strength test.
+
+### The windows' light and the cutaway (2026-12-01, ADR-saint-cathedral) — shaderLib.js, world/glassLight.js
+Two shared uniforms groups every lit material reads (they are in `SHARED` in materials.js and in the five own
+lists: dragonLeaf, dragonTufts, grass, ground, mowFx, and the Ash Disciple's bodyArt; a new material that spreads
+the shared uniforms by hand adds them too). Both are OFF by default (strength 0): the frame is exactly as without
+them.
+- **The windows' light** `uGlass` (a texture: one wall's stained glass in the wall's own plane, u along world z, v
+  up), `uGlassWall` (the wall's x, the texture's first z, its length in z, its height), `uGlassTint` (rgb,
+  strength). `glassAt(wp, n)` (COMMON_GLSL): the colour where the ray from wp toward the sun (`uMoonDir`: the
+  level's sun) crosses the wall, x Lambert, in `lightAt` (outside the sun's shadow: the wall and the vault that
+  hold the glass cast it), in the dragon floor's print (dragonFloor.js) and the dragon props' (materials.js). So the
+  floor, the pews, the piers' sunward faces and the fighters walking through it take the window's figure in colour,
+  and the pools move with the sun by phase. world/glassLight.js `createGlassLight({ x, z0, z1, h, windows })` rasters
+  the windows (world/glassArt.js `leadedAt`: a saint or an angel, leads and all) into the texture: `apply(U)`,
+  `set(U, rgb, k)`, `kill(i)` / `restore(i)` (a broken window dark on the floor, one upload), `lit(i)`, `owned(i)`.
+- **The cutaway** `uCut` (y, z, unused, strength): prop art above y dithers away, gone by z (`cutAway(wp, fc)` in
+  COMMON_GLSL takes gl_FragCoord.xy from the caller: COMMON_GLSL is in vertex shaders too). The colour pass only: the
+  shadow pass keeps the full height. The cathedral sets it while the fight is on (`state 'boss'` and no
+  `viewOverride`), `?fsCut=` m (6.5; 0 none).
+- **A falling piece's shadow** `uDpFall` (the dragon print's DP_FX_U, two capsules: (a x, a z, b x, b z), (half-width,
+  depth, soft, 0)): `dpFall(xz)` darkens the print along it, whatever the contact switch; destructibles.js writes it
+  for `?fallCue=shadow|both` and frees it when the piece lands or the world resets.
 
 ### Halcyon, the Last Saviour — `src/entities/enemies/halcyon/halcyon.js` exports `class Halcyon` (ADR-160)
 A `Duelist` with `HALCYON_KIT` and his own `HalcyonBrain` (`_reach` Infinity for a beat that flies to the

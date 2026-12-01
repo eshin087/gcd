@@ -81,7 +81,9 @@ export function dressCathedral(ctx) {
     for (const side of [-1, 1]) {
       for (const z of P.z) {
         const x = side * P.x;
-        const head = { kind: 'gantry', mat: 'stone', look: 'prop', x, z, r: P.span / 2, y0: P.h, h: 3.8, geos: buildVaultHead(pr, x, z, P.h, P.span, -side), colliders: [], hp: 2.2, weight: 1.8, topples: true, cover: false, lift: 0, fallOff: 0.6, fallT: 1.3, wreck: true };
+        const head = { kind: 'gantry', mat: 'stone', look: 'prop', x, z, r: P.span / 2, y0: P.h, h: 3.8, geos: buildVaultHead(pr, x, z, P.h, P.span, -side), colliders: [], hp: 2.2, weight: 1.8, topples: true, cover: false, lift: 0, fallOff: 0.6, fallT: 1.35, wreck: true };
+        // (the pier and its arches come down together: a roll at the arches' flash must clear the pier too; 1.6 s
+        // for the pier left it landing 0.3 s after a roll's i-frames, saint.mjs trProstration)
         const big = (geos) => {
           for (const g of geos) {
             g.translate(-x, 0, -z);
@@ -90,7 +92,7 @@ export function dressCathedral(ctx) {
           }
           return geos;
         };
-        piece('column', x, z, 0.62 * P.scale, big(buildPillar(pr, x, z, P.h)), { cr: 0.55 * P.scale, ctag: 'trunk', mat: 'stone', hp: 4.2, weight: 2.4, topples: true, cover: true, holds: head, fallT: 1.6, broken: { geos: big(buildPillar(br, x, z, P.h, { stub: range(br, 1.0, 1.8) })), r: 0.5 * P.scale } });
+        piece('column', x, z, 0.62 * P.scale, big(buildPillar(pr, x, z, P.h)), { cr: 0.55 * P.scale, ctag: 'trunk', mat: 'stone', hp: 4.2, weight: 2.4, topples: true, cover: true, holds: head, fallT: 1.45, broken: { geos: big(buildPillar(br, x, z, P.h, { stub: range(br, 1.0, 1.8) })), r: 0.5 * P.scale } });
         breakables.push(head);
         beacons.push({ x, z, y: P.h + 1.05, def: head });
         noShadow.push(...buildAisleVault(x, z, P.h + 2.2, N.wall.x - P.x - 0.4, side, P.span));
@@ -251,21 +253,24 @@ function lawn(x, z) {
   return x > 18 ? 0.95 : 0.5;
 }
 
+// (all of it past FOUNDRY.staticR, 30 m, where no blow reaches: the precedent of the foundry's wreck field and the
+// nave's graveyard; the paving and the lawns are ground)
+const PAST = 30.5;
 function town({ sceneryGeos, colliders, sr }) {
   // the street west: paving, a row of tall houses facing the cathedral across it, gas lamps
   sceneryGeos.push(...buildPaving(STREET_X[0], -48, STREET_X[1], 44));
   for (let z = -42, k = 0; z < 40; z += 5.8, k++) {
-    const x = -29.8, yaw = Math.PI / 2, h = range(sr, 9, 12.5), w = 5.6;
+    const x = -31.2, yaw = Math.PI / 2, h = range(sr, 9, 12.5), w = 5.6;
     const f = buildHouseFront(sr, x, z, yaw, { w, h, style: ['timber', 'plaster', 'stone'][k % 3], tint: k });
     sceneryGeos.push(...f.geos, ...buildHouseBody(sr, x, z, yaw, { w, d: 7, h, roof: k % 3 === 1 ? 'tile' : 'slate' }).geos);
     if (f.window) sceneryGeos.push(...buildShopWindow(sr, x, z, yaw, f.window, k).geos);
     colliders.add(x - 1.5, z - 1.4, 2.2, 'stone');
     colliders.add(x - 1.5, z + 1.4, 2.2, 'stone');
   }
-  for (let z = -36; z < 40; z += 11.6) sceneryGeos.push(...buildGasLamp(sr, -19.6, z));
+  for (let z = -36; z < 40; z += 11.6) if (Math.hypot(19.6, z) > PAST) sceneryGeos.push(...buildGasLamp(sr, -19.6, z));
   // the square before the doors (the bonfire is in it): paving, a market, a fountain, the houses round it
   sceneryGeos.push(...buildPaving(-19, SQUARE_Z[0], 19, SQUARE_Z[1]));
-  for (const [x, z, yaw, k] of [[-13, 24, 0.3, 0], [-9.5, 27.5, 0.2, 1], [13, 24, -0.3, 2], [9.5, 27.5, -0.2, 3], [-14.5, 36, 0.6, 1], [14.5, 36, -0.6, 0]]) {
+  for (const [x, z, yaw, k] of [[-13, 30, 0.3, 0], [-8.5, 33.5, 0.2, 1], [13, 30, -0.3, 2], [8.5, 37, -0.2, 3], [-14.5, 37, 0.6, 1], [15, 36, -0.6, 0]]) {
     sceneryGeos.push(...buildStall(sr, x, z, yaw + Math.PI, k));
     colliders.add(x, z, 1.1, 'trunk');
   }
@@ -282,13 +287,13 @@ function town({ sceneryGeos, colliders, sr }) {
   // the park east: lawns (the grass), trees, a path to a fountain, the big houses beyond it
   for (let k = 0; k < 22; k++) {
     const x = range(sr, 21, 45), z = range(sr, -32, 34);
-    if (Math.abs(z - 2) < 2.4) continue;
+    if (Math.abs(z - 2) < 2.4 || Math.hypot(x, z) < PAST + 1) continue;
     const s = range(sr, 0.8, 1.25);
     sceneryGeos.push(...buildTree(sr, x, z, s));
     colliders.add(x, z, 0.4 * s, 'trunk');
   }
-  sceneryGeos.push(...buildFountain(sr, 34, 2));
-  colliders.add(34, 2, 1.8, 'stone');
+  sceneryGeos.push(...buildFountain(sr, 36, 2));
+  colliders.add(36, 2, 1.8, 'stone');
   for (const [z, n] of [[-24, 4], [8, 4], [32, 3]]) sceneryGeos.push(...buildFarRow(sr, 52, z, -Math.PI / 2, n, 7));
   // behind the apse: a row of houses, the bell tower over the roofs
   for (const [x, n] of [[-24, 3], [24, 3]]) sceneryGeos.push(...buildFarRow(sr, x, -46, 0, n, 6.2));

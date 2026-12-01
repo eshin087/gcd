@@ -246,6 +246,10 @@ ember, a spark, dust, a chip of debris) are glyph particles, about one letter ce
   Saturated light stays for fire and for the red danger strip.
 - Fire on grass is flame glyphs over the scorch map's ember glow; burned grass is the scorch map's
   ash. **[hard]** (one cue, one meaning) A danger marker is red strokes, never heat (heat means fire).
+  **[owner, 2026-12-01: a piece coming down]** The owner turned the red strip under a falling piece down ("i dont
+  like the red dotted lines"): a piece a boss fells is told by a puff of stone dust at its foot and grit sifting down
+  onto where it will land (`?fallCue=dust`, ADR-saint-cathedral; `red` the strip before). Dust, not red: it is the
+  falling piece's own matter, not a marker drawn on the floor.
 - At the game camera a debris glyph must be at least ~0.4 m to read as a character (a 0.2 m glyph is
   a dot).
 - **[owner, 2026-11-15: what a broken piece bursts into]** **A broken piece bursts into the characters it is drawn in** (the owner's pick of three filmed
