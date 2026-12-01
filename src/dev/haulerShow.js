@@ -2,13 +2,16 @@ import { Hauler } from '../entities/enemies/hauler/hauler.js';
 import { CONFIG } from '../core/config.js';
 
 // The Hauler showcase (a PROTOTYPE, ADR-hauler-proto; `?hauler` on any level, e.g. `?level=ash&hauler`):
-// the robot that folds into a truck and a jet, at true scale in front of the hero. The level's boss is put
-// to sleep out of sight and never wakes. It loops on its own:
+// the robot that folds into a truck, a jet and a tank, at true scale in front of the hero. The level's boss
+// is put to sleep out of sight and never wakes. It loops on its own:
 //   stand -> TRUCK: fold, a loop round the courtyard, come back at the hero, brake and unfold while sliding
 //   -> stand -> JET: leap into the jet over the hero, a racetrack over the courtyard, dive and land where it
-//   started -> stand ...
-// `?hauler=hold`: it only moves on keys, in place: T the truck (fold / unfold), J the jet (up / down).
-// `?haulerJet=a|b` the wings (swept / long and straight); `?haulerPaint=amber|crimson|steel` its paint.
+//   started -> stand -> TANK: fold, roll forward, turn on the spot, swing the turret onto a mark and fire
+//   both barrels (the shells blow the floor up), turret home, turn back, reverse home and unfold -> stand ...
+// `?hauler=hold`: it only moves on keys, in place: T the truck (fold / unfold), J the jet (up / down),
+// K the tank (fold / unfold), F fire (in the tank).
+// `?haulerJet=a|b` the wings (swept / long and straight); `?haulerPaint=amber|crimson|steel` its paint;
+// `?haulerSize=` its scale (0.5 by default: a ~4.6 m robot; 0.7 was v2's ~6 m).
 // The console reaches it as `__game.hauler` (`.h` the Hauler).
 //
 // Dev only: nothing here is built without the URL switch, so no level, test or budget sees it.
@@ -21,7 +24,11 @@ export function haulerFromSearch(search) {
   try {
     const q = new URLSearchParams(search ?? '');
     if (!q.has('hauler')) return null;
-    return { hold: q.get('hauler') === 'hold', jet: q.get('haulerJet') || 'a', paint: q.get('haulerPaint') || 'amber' };
+    const size = Number(q.get('haulerSize'));
+    return {
+      hold: q.get('hauler') === 'hold', jet: q.get('haulerJet') || 'a', paint: q.get('haulerPaint') || 'amber',
+      scale: Number.isFinite(size) && size > 0 ? size : undefined,
+    };
   } catch {
     return null;
   }
@@ -37,7 +44,9 @@ export class HaulerShow {
     this.home = { x: (sleep.x ?? 0) + 3.5, z: (sleep.z ?? -3) - 1 };
     CONFIG.world.bossTriggerZ = -1e9;
     CONFIG.world.wakeRadius = 0;
-    this.h = new Hauler(game, { jet: opts.jet, paint: opts.paint });
+    this.h = new Hauler(game, { jet: opts.jet, paint: opts.paint, scale: opts.scale });
+    this.k = this.h.scale / 0.7; // the effects were sized for v2's 0.7
+    this.shells = [];
     this.h.show(this.home.x, this.home.z, 0);
     this.h.onBeat = (n) => this._beat(n);
     this.phase = 'stand';
@@ -50,6 +59,8 @@ export class HaulerShow {
       const h = this.h;
       if (e.code === 'KeyT') h.mode === 'robot' ? h.play('toTruck') : h.play('truckToRobot');
       if (e.code === 'KeyJ') h.mode === 'robot' ? h.play('toJet') : h.play('jetToRobot');
+      if (e.code === 'KeyK') h.mode === 'robot' ? h.play('toTank') : h.play('tankToRobot');
+      if (e.code === 'KeyF') this._fire((this._side = (this._side ?? 1) ^ 1), null);
     };
     if (this.hold) window.addEventListener('keydown', this._onKey);
     this._placeHero();
@@ -84,6 +95,7 @@ export class HaulerShow {
     if (!this.hold) this._direct(dt);
     else h.speed = 0;
     h.update(dt);
+    this._shells(dt);
     this._fx(dt);
   }
 
@@ -96,7 +108,8 @@ export class HaulerShow {
         h.speed = 0;
         if (this.pt > 2.2) {
           if (this.next === 'truck') this._go('fold'), h.play('toTruck');
-          else this._go('leap'), h.play('toJet');
+          else if (this.next === 'jet') this._go('leap'), h.play('toJet');
+          else this._go('tfold'), h.play('toTank');
         }
         break;
       // ---- the truck
@@ -153,9 +166,172 @@ export class HaulerShow {
           h.speed = 0;
           h.yaw = Math.round(h.yaw / TAU) * TAU;
           this._go('stand');
-          this.next = 'truck';
+          this.next = 'tank';
         }
         break;
+      // ---- the tank
+      case 'tfold':
+        if (h.mode === 'tank') this._go('trev');
+        break;
+      case 'trev':
+        if (this.pt > 0.5) this._go('tdrive'), (this._d = 0);
+        break;
+      case 'tdrive': // a slow heavy roll forward
+        h.speed = this._d < 2.6 ? Math.min(3.2, h.speed + 3 * dt) : Math.max(0, h.speed - 6 * dt);
+        this._d += h.speed * dt;
+        this._move(dt);
+        if (this._d > 2.6 && h.speed === 0) this._go('tpivot');
+        break;
+      case 'tpivot': // it turns on the spot toward the first mark, the tracks running against each other
+        if (this._turnTo(this._aimYaw(0) + 0.42, dt) && this.pt > 0.3) this._go('taim'), (this._shot = 0);
+        break;
+      case 'taim': // the turret swings onto the mark; a beat; fire
+        if (this._traverse(this._aimYaw(this._shot) - h.yaw, dt)) {
+          if (this._held === undefined) this._held = 0;
+          this._held += dt;
+          if (this._held > 0.35) {
+            this._fire(this._shot, this._target(this._shot));
+            this._held = undefined;
+            this._shot++;
+            if (this._shot >= 2) this._go('tafter');
+          }
+        }
+        break;
+      case 'tafter': // the smoke clears; the turret comes home, the hull turns back, it backs up home
+        if (this.pt > 1.2 && this._traverse(0, dt) && this._turnTo(0, dt)) this._go('treverse');
+        break;
+      case 'treverse': {
+        const back = h.z - this.home.z;
+        h.speed = back > 0.6 ? Math.max(-2.6, h.speed - 3 * dt) : Math.min(0, h.speed + 6 * dt);
+        this._move(dt);
+        if (back <= 0.6 && h.speed === 0) this._go('tunfold'), h.play('tankToRobot');
+        break;
+      }
+      case 'tunfold':
+        if (h.mode === 'robot') this._go('stand'), (this.next = 'truck');
+        break;
+    }
+  }
+
+  // ---------------------------------------------------------------- the tank's helpers
+  /** The marks it shoots at: off to its left of the hero, never at him (the show is a showcase). */
+  _target(i) {
+    const H = this.home;
+    return i === 0 ? { x: H.x - 6.5, z: H.z + 7.5 } : { x: H.x - 3.2, z: H.z + 10 };
+  }
+
+  _aimYaw(i) {
+    const t = this._target(i), h = this.h;
+    return Math.atan2(t.x - h.x, t.z - h.z);
+  }
+
+  /** Turn the hull toward a heading on the spot (true when there). */
+  _turnTo(yaw, dt) {
+    const h = this.h, d = Math.atan2(Math.sin(yaw - h.yaw), Math.cos(yaw - h.yaw));
+    const step = 0.9 * dt;
+    h.speed = 0;
+    if (Math.abs(d) <= step) return (h.yaw = yaw), true;
+    h.yaw += Math.sign(d) * step;
+    return false;
+  }
+
+  /** Swing the turret toward an angle on the hull (true when there). */
+  _traverse(a, dt) {
+    const h = this.h, d = a - h.turret, step = 1.1 * dt;
+    if (Math.abs(d) <= step) return (h.turret = a), true;
+    h.turret += Math.sign(d) * step;
+    return false;
+  }
+
+  /** Fire barrel i at a mark (null: straight down the barrel, 9 m out): the flash, the shell, the boom. */
+  _fire(i, at) {
+    const h = this.h;
+    if (!h.fire(i)) return;
+    const m = h.P.stack[i], a = h.P.aim[i];
+    let tx, tz;
+    if (at) (tx = at.x), (tz = at.z);
+    else (tx = m.x + a.x * 9), (tz = m.z + a.z * 9);
+    this.shells.push({ x: m.x, y: m.y, z: m.z, sx: m.x, sy: m.y, sz: m.z, tx, tz, t: 0, T: Math.hypot(tx - m.x, tz - m.z) / 55 });
+    this.game.cameraRig?.addTrauma?.(0.2);
+    const F = this.game.fx?.fire;
+    if (!F) return;
+    // the muzzle flash: a hot burst down the barrel and out of the brake's two sides, then a smoke ring
+    const sx = -a.z, sz = a.x;
+    for (let n = 0; n < 14; n++) {
+      const f = this._rnd(), side = n % 3 === 0 ? (n % 2 ? 1 : -1) : 0;
+      const sp = side ? 4 + 3 * f : 9 + 9 * f;
+      F.spawn({
+        x: m.x, y: m.y, z: m.z,
+        vx: (side ? sx * side : a.x) * sp + (this._rnd() - 0.5), vy: a.y * sp + (this._rnd() - 0.3) * 1.2, vz: (side ? sz * side : a.z) * sp + (this._rnd() - 0.5),
+        life: 0.12 + 0.14 * this._rnd(), size: 0.55, sizeEnd: 1.1, heat: 1.0, heatEnd: 0.1, kind: 'fire', drag: 6,
+      });
+    }
+    for (let n = 0; n < 8; n++) {
+      F.spawn({
+        x: m.x + a.x * 0.4, y: m.y, z: m.z + a.z * 0.4,
+        vx: a.x * 2.5 + (this._rnd() - 0.5) * 2, vy: 0.6 + this._rnd(), vz: a.z * 2.5 + (this._rnd() - 0.5) * 2,
+        life: 1.0 + 0.5 * this._rnd(), size: 0.4 * this.k, sizeEnd: 1.5 * this.k, heat: 0.5, heatEnd: 0, kind: 'smoke', drag: 2, gravity: 0.4,
+      });
+    }
+  }
+
+  /** The shells in flight: a tracer of heat behind each, and the blast where it meets the floor. */
+  _shells(dt) {
+    const g = this.game, F = g.fx?.fire;
+    for (let i = this.shells.length - 1; i >= 0; i--) {
+      const s = this.shells[i];
+      const u0 = s.t / s.T;
+      s.t += dt;
+      const u1 = Math.min(1, s.t / s.T);
+      // the tracer: heat along the stretch it covered this frame (a falling arc to the mark)
+      if (F) {
+        for (let n = 0; n < 6; n++) {
+          const u = u0 + ((u1 - u0) * (n + 0.5)) / 6;
+          F.spawn({
+            x: s.sx + (s.tx - s.sx) * u, y: s.sy * (1 - u * u) + 0.2, z: s.sz + (s.tz - s.sz) * u,
+            vx: 0, vy: 0.3, vz: 0, life: 0.14, size: 0.22 * this.k, sizeEnd: 0.1, heat: 0.95, heatEnd: 0.2, kind: 'fire', drag: 3,
+          });
+        }
+      }
+      if (u1 < 1) continue;
+      this.shells.splice(i, 1);
+      this._blast(s.tx, s.tz);
+    }
+  }
+
+  _blast(x, z) {
+    const g = this.game, F = g.fx?.fire;
+    // the world breaks where it lands (the floor's mark, its char and fire, whatever stands near)
+    g.world?.impact?.(x, z, 2.2, 1.3, { fire: true, mark: 'blast', by: 'boss' });
+    g.cameraRig?.addTrauma?.(0.4);
+    this._puff(x, z, 1.6, 26);
+    if (!F) return;
+    for (let n = 0; n < 30; n++) {
+      const a = this._rnd() * TAU, up = this._rnd(), sp = 2 + 5 * this._rnd();
+      F.spawn({
+        x: x + Math.cos(a) * 0.3, y: 0.2, z: z + Math.sin(a) * 0.3,
+        vx: Math.cos(a) * sp * (1 - up * 0.6), vy: 2 + 7 * up, vz: Math.sin(a) * sp * (1 - up * 0.6),
+        life: 0.35 + 0.45 * this._rnd(), size: 0.45, sizeEnd: 1.0, heat: 1.0, heatEnd: 0.15, kind: 'fire', drag: 3, gravity: 2,
+      });
+    }
+    for (let n = 0; n < 14; n++) {
+      const a = this._rnd() * TAU;
+      F.spawn({
+        x: x + Math.cos(a) * 0.6, y: 0.6 + this._rnd(), z: z + Math.sin(a) * 0.6,
+        vx: Math.cos(a) * 1.2, vy: 1.5 + 1.5 * this._rnd(), vz: Math.sin(a) * 1.2,
+        life: 1.4 + 0.8 * this._rnd(), size: 0.6, sizeEnd: 2.0, heat: 0.55, heatEnd: 0, kind: 'smoke', drag: 1.5, gravity: 0.3,
+      });
+    }
+    const A = g.fx?.alpha;
+    if (A) {
+      for (let n = 0; n < 16; n++) {
+        const a = this._rnd() * TAU, sp = 4 + 6 * this._rnd();
+        A.spawn({
+          x, y: 0.3, z, vx: Math.cos(a) * sp, vy: 3 + 5 * this._rnd(), vz: Math.sin(a) * sp,
+          life: 0.8 + 0.5 * this._rnd(), size: 0.3, sizeEnd: 0.25, color: [0.4, 0.36, 0.3], colorEnd: [0.15, 0.13, 0.11],
+          alpha: 0.9, alphaEnd: 0, glyph: '#%*o', drag: 0.6, gravity: 14,
+        });
+      }
     }
   }
 
@@ -211,26 +387,29 @@ export class HaulerShow {
   // ---------------------------------------------------------------- the beats and the effects
   _beat(name) {
     const g = this.game, h = this.h;
+    const k = this.k;
     if (name === 'land') {
-      g.world?.groundBlow?.(h.x, h.z, { kind: 'slam', power: 0.7, r: 2.4, by: 'boss' });
-      g.cameraRig?.addTrauma?.(0.28);
-      this._puff(h.x, h.z, 2.4, 22);
+      g.world?.groundBlow?.(h.x, h.z, { kind: 'slam', power: 0.7, r: 2.4 * k, by: 'boss' });
+      g.cameraRig?.addTrauma?.(0.28 * k);
+      this._puff(h.x, h.z, 2.4 * k, 22);
+    } else if (name === 'lock') {
+      g.cameraRig?.addTrauma?.(0.12);
     } else if (name === 'plant') {
       for (const f of h.P.foot) {
-        g.world?.groundBlow?.(f.x, f.z, { kind: 'step', power: 0.8, r: 1.2, by: 'boss' });
-        this._puff(f.x, f.z, 1.1, 10);
+        g.world?.groundBlow?.(f.x, f.z, { kind: 'step', power: 0.8, r: 1.2 * k, by: 'boss' });
+        this._puff(f.x, f.z, 1.1 * k, 10);
       }
-      g.cameraRig?.addTrauma?.(0.3);
+      g.cameraRig?.addTrauma?.(0.3 * k);
     } else if (name === 'leap') {
-      g.world?.groundBlow?.(h.x, h.z, { kind: 'blast', power: 0.9, r: 2.6, by: 'boss' });
-      g.cameraRig?.addTrauma?.(0.3);
-      this._puff(h.x, h.z, 2.2, 28);
+      g.world?.groundBlow?.(h.x, h.z, { kind: 'blast', power: 0.9, r: 2.6 * k, by: 'boss' });
+      g.cameraRig?.addTrauma?.(0.3 * k);
+      this._puff(h.x, h.z, 2.2 * k, 28);
     } else if (name === 'ignite') {
       g.cameraRig?.addTrauma?.(0.18);
     } else if (name === 'slam') {
-      g.world?.groundBlow?.(h.x, h.z, { kind: 'slam', power: 1.3, r: 3.2, by: 'boss' });
-      g.cameraRig?.addTrauma?.(0.55);
-      this._puff(h.x, h.z, 3.0, 36);
+      g.world?.groundBlow?.(h.x, h.z, { kind: 'slam', power: 1.3, r: 3.2 * k, by: 'boss' });
+      g.cameraRig?.addTrauma?.(0.55 * k);
+      this._puff(h.x, h.z, 3.0 * k, 36);
     }
   }
 
@@ -252,8 +431,10 @@ export class HaulerShow {
     const h = this.h, g = this.game;
     const fx = g.fx, sin = Math.sin(h.yaw), cos = Math.cos(h.yaw);
     // dust behind the rear wheels while the truck drives
-    if (fx?.alpha && h.speed > 2 && (h.mode === 'truck' || h.mode === 'truckToRobot')) {
-      const k = Math.min(1, h.speed / 10) * dt * 40;
+    const tankTurn = h.mode === 'tank' && Math.abs(h.yaw - (this._lastYaw ?? h.yaw)) > 1e-4;
+    this._lastYaw = h.yaw;
+    if (fx?.alpha && (Math.abs(h.speed) > 1.5 || tankTurn) && (h.mode === 'truck' || h.mode === 'truckToRobot' || h.mode === 'tank')) {
+      const k = (tankTurn ? 0.5 : Math.min(1, Math.abs(h.speed) / 10)) * dt * 40;
       for (const w of h.P.wheel.slice(2)) {
         if (this._rnd() > k) continue;
         fx.alpha.spawn({
@@ -273,7 +454,7 @@ export class HaulerShow {
         if (this._rnd() > k) continue;
         F.spawn({
           x: s.x, y: s.y + 0.1, z: s.z, vx: -sin * h.speed * 0.3 + (this._rnd() - 0.5) * 0.4, vy: 1.6 + this._rnd(), vz: -cos * h.speed * 0.3 + (this._rnd() - 0.5) * 0.4,
-          life: 1.1, size: 0.35, sizeEnd: 1.3, heat: 0.55, heatEnd: 0, kind: 'smoke', drag: 1.2, gravity: 0.6,
+          life: 1.1, size: 0.35 * this.k, sizeEnd: 1.3 * this.k, heat: 0.55, heatEnd: 0, kind: 'smoke', drag: 1.2, gravity: 0.6,
         });
       }
     }
@@ -286,7 +467,7 @@ export class HaulerShow {
           F.spawn({
             x: p.x + (this._rnd() - 0.5) * 0.15, y: p.y + (this._rnd() - 0.5) * 0.15, z: p.z + (this._rnd() - 0.5) * 0.15,
             vx: -sin * (6 + 4 * this._rnd()), vy: (this._rnd() - 0.5) * 0.6, vz: -cos * (6 + 4 * this._rnd()),
-            life: 0.16 + 0.1 * this._rnd(), size: 0.3, sizeEnd: 0.7, heat: 0.75 * burn, heatEnd: 0.05, kind: 'fire', drag: 2,
+            life: 0.16 + 0.1 * this._rnd(), size: 0.3 * this.k, sizeEnd: 0.7 * this.k, heat: 0.75 * burn, heatEnd: 0.05, kind: 'fire', drag: 2,
           });
         }
       }

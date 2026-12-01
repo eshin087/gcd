@@ -15,3 +15,8 @@
   the robot's parts cannot make needs plates added for it (and kept hidden inside the others). The robot leans back
   and is drawn taller toward the game camera (as the fox spirit); its truck does not. A fight on it will need the
   usual contracts (tells, hurt spheres, colliders, `breakables`-aware blows, ground marks) and a cost-budget row.
+- **v3 (the tank):** the tank is again joint values only, plus one new joint per exhaust stack (the cannon). A
+  part that belongs to the hull but hangs off the turret's joint (the skirts on the waist) is turned back by the
+  turret's angle round the same axis each frame, so a turret can traverse without re-parenting the tree. Plates
+  whose hidden face is out in a vehicle carry that vehicle's detail on it (the back plates' inner ribs: the
+  tank's track shoes, the truck's deck), so no part has to appear.

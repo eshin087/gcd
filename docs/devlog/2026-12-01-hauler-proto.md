@@ -46,3 +46,17 @@ starts any fold from its form. Filmed: the full loop at the game camera, the jet
 of the three forms, the options sheet; all in `.claude/hauler-review/` with a README and a first fight idea.
 **Open:** crimson reads close to the famous red truck robot (said in the README); the jet never sits on the ground; a
 third vehicle, the fight and its arena are not started.
+
+**The next morning: v3.** The owner: "make him more smaller and do the 3rd vehicle next". **Smaller:** `HAULER_SCALE`
+0.5 (the robot ~4.6 m, about 2.5 times the hero), any other with `?haulerSize=`. **The tank** (`TO_TANK` 2.3 s,
+`TANK_TO_ROBOT` 2.3 s): the truck's chassis spread wider, the cab slid back and sunk in as the turret, the back
+plates down the flanks as the tracks' sides (their inner faces now carry cross ribs: the track shoes, and the
+truck's ribbed deck), the arms laid back along the turret, the nose cone on its rear deck, the front wheels tucked
+into their fenders, and last the exhaust stacks (now joints of their own) rise, tip over the shoulders and drop
+level as a twin cannon. `turret` turns the waist (the skirts are turned back so they stay on the hull), `fire(i)`
+recoils a barrel and rocks the hull, the wheels on each side roll with the turn (it pivots on the spot). The show
+adds a tank leg to the loop (truck, jet, tank): a roll forward, a pivot, the turret onto a mark, two shots (a
+muzzle flash, a tracer, `world.impact` with fire where it lands: the floor marks, chars and burns), turret home,
+reverse home, unfold. Keys in hold mode: K the tank, F fire. Filmed: the tank close and at the game camera, its
+turnaround, v2's size against v3's beside the hero (`.claude/hauler-review/`). **Open:** the turret keeps the
+cab's windows to the front (a reversed turret is the alternative offered); no sound yet; the fight is not started.
