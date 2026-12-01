@@ -55,6 +55,7 @@ import { StreakSound, perfectSound } from './streakSound.js';
 //   dragon   roar{strength,pitch} wake dragonStep{heavy} wingFlap{strength} takeoff land bite
 //            windup{name} dragonSwipe (recorded beast-claw / beast-tail by name) dragonPain dragonRecoil{tell} postureBreak{roar}
 //            fireball explosion{radius} stagger phase2{roar} dragonDeath emberHiss paperTear{soft}
+//            screech{dive} (a fire phoenix: its cry as it rears, a shorter shriek as it dives; ADR-phoenix)
 //   world/ui bonfire victory area retry blip{kind: select|start|pause|resume|error}
 //   aliases  ui click select confirm start pause resume back cancel error → blip variants
 //
@@ -1106,6 +1107,7 @@ export class AudioEngine {
       this.streakSound?.onTell(); // (the streak's climb dips under every tell)
       const o = this._atEvent(d);
       const old = sfxMode() === 'old';
+      if (d.phoenix) this.play('screech', o); // a fire phoenix rears: its cry (ADR-phoenix)
       if (d.hazard) this.play('hazardTell', o); // a fire hazard's own tell (meteors, pillars): no brass sting
       else if (d.tell === 'blue') {
         if (old || !this._sample('cue-blue', o)) this.play('tellBlue', o);
@@ -1118,6 +1120,7 @@ export class AudioEngine {
     on('combat:flash', (d) => {
       const o = this._atEvent(d);
       if (!d.bullet) this.streakSound?.onTell();
+      if (d.phoenix) this.play('screech', { ...o, dive: true }); // a phoenix dives: its shriek
       // (the black flare cracks like the red one; a blue flare is the crystal ping, louder: a moment)
       o.tell = d.tell === 'black' ? 'red' : d.tell === 'blue' || d.tell === 'red' ? d.tell : 'normal';
       if (sfxMode() === 'old' || d.bullet || d.hazard) {
