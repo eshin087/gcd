@@ -1,7 +1,7 @@
 import { lookOf } from '../duelist/lookSwitch.js';
 
-// HIS EYES' HEAT, ITS COLOUR (`?halHeat=0|a|b`; PENDING: '0', today's crimson, stays the default until the
-// owner picks from the sheet). Colour only: where a beam is lit, what it hits, when, its tells (glare.js,
+// HIS EYES' HEAT, ITS COLOUR (`?halHeat=0|a|b`; ADR-halcyon-colours: the owner picked a, 2026-12-01, lookSwitch
+// PICKED; '0' the crimson before). Colour only: where a beam is lit, what it hits, when, its tells (glare.js,
 // the blue / red cues COMBAT.md gives them) are untouched. An option swaps, together:
 //   the fire field's void slot (fx.js HalFx: his eyes, his beams, the Falling Sky's ring, the screens from
 //   phase 2), the lights his heat casts, the eyes' own material (look.js), the sparks and the shimmer off a

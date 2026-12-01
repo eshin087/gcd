@@ -173,8 +173,8 @@ export const HAL_OWN = {
   skin: { fill: [0.4, 0.21, 0.15], ink: [0.6, 0.34, 0.24] },
 };
 /**
- * His suit and cape in other colours (`?halSuit=0|a|b|c`, on the anchor, `?halRef=a`; PENDING: '0', today's
- * navy, gold and crimson, stays the default until the owner picks from the sheet). Colours only, every
+ * His suit and cape in other colours (`?halSuit=0|a|b|c`, on the anchor, `?halRef=a`; ADR-halcyon-colours: the
+ * owner picked c, 2026-12-01, lookSwitch PICKED; '0' the navy, gold and crimson before). Colours only, every
  * piece and its shape kept; graded steps so blue, red and gold never stand together:
  *   a  the golden saint: an ivory suit and plates, a pale gold edge, an ivory cape;
  *   b  black and chrome: a black suit, chrome plates and edges, the crimson cape kept;
