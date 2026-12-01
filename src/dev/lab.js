@@ -49,7 +49,7 @@ import { AIR_IDS, airMode, setAirMode } from '../combat/air.js';
 import { PLACE_IDS, placeMode, setPlace, BEAT_IDS, beatMode, setBeat } from '../entities/player/slashFx.js';
 import { IDLES_IDS, IDLES_NAMES, idlesMode, setIdles, EASE_RESTS, FIGHT_RESTS, EASE_HABITS, EASE_TRICKS, EASE_REF_EXTRA, FIGHT_ACTS, syncStandArm } from '../entities/player/idles.js';
 import { GUARD_IDS, GUARD_NAMES, guardMode, setGuard, HOLD_IDS, HOLD_NAMES, holdMode, setHold } from '../entities/player/refStance.js';
-import { GUARD_FEET_IDS, GUARD_FEET_NAMES, guardFeetMode, setGuardFeet, ROLL_RISE_IDS, ROLL_RISE_NAMES, rollRiseMode, setRollRise, ROLL_KNEE_IDS, ROLL_KNEE_NAMES, rollKneeMode, setRollKnee } from '../entities/player/settle.js';
+import { GUARD_FEET_IDS, GUARD_FEET_NAMES, guardFeetMode, setGuardFeet, ROLL_RISE_IDS, ROLL_RISE_NAMES, rollRiseMode, setRollRise, ROLL_KNEE_IDS, ROLL_KNEE_NAMES, rollKneeMode, setRollKnee, ROLL_TURN_IDS, ROLL_TURN_NAMES, rollTurnMode, setRollTurn } from '../entities/player/settle.js';
 import { ROLL_RUN_IDS, ROLL_RUN_NAMES, rollRunMode, setRollRun } from '../entities/player/rollRun.js';
 import { PARRY_MOVE_IDS, PARRY_MOVE_NAMES, parryMove, setParryMove } from '../entities/player/parryMove.js';
 import { CLASH_IDS, clashMode, setClashMode } from '../combat/clashDance.js';
@@ -1034,6 +1034,7 @@ export class Lab {
     for (const { m, el: b } of this.ui.guardFeetBtns ?? []) setClass(b, 'on', guardFeetMode() === m);
     for (const { m, el: b } of this.ui.rollRiseBtns ?? []) setClass(b, 'on', rollRiseMode() === m);
     for (const { m, el: b } of this.ui.rollKneeBtns ?? []) setClass(b, 'on', rollKneeMode() === m);
+    for (const { m, el: b } of this.ui.rollTurnBtns ?? []) setClass(b, 'on', rollTurnMode() === m);
     // (the antics and the fairy's ways: a set; 0 lit when none, all when every one, else each one on)
     const ak = anticsKey(), on = ak ? ak.split(',') : [];
     for (const { m, el: b } of this.ui.anticBtns ?? []) setClass(b, 'on', m === '0' ? !on.length : m === 'all' ? on.length === ANTICS_LIST.length : on.includes(m));
@@ -1663,6 +1664,7 @@ export class Lab {
     this.ui.rollRiseBtns = settleRow('rise', "the roll's get-up: b the point out at his side, rising with the hand (the default), a the point ahead, today the blade flipping back before (?rollRise=)", ROLL_RISE_IDS, ROLL_RISE_NAMES, 'rollRise', setRollRise);
     // the roll's knee (player/settle.js, ADR-roll-knee; ?rollKnee=)
     this.ui.rollKneeBtns = settleRow('rKnee', "the roll's knees as he comes up out of the turn: a the kneel spots turn over with him, the knee comes down in front (the default), 0 the right knee flipping round its leg (before) (?rollKnee=)", ROLL_KNEE_IDS, ROLL_KNEE_NAMES, 'rollKnee', setRollKnee);
+    this.ui.rollTurnBtns = settleRow('rTurn', "the end of the roll's turn: a eased, it slows into upright (the default), b carried, he rolls on a little past upright over the kneel and settles back, 0 it stops dead (before) (?rollTurn=)", ROLL_TURN_IDS, ROLL_TURN_NAMES, 'rollTurn', setRollTurn);
     // the roll's hand-over to the run (player/rollRun.js, ADR-roll-run; ?rollRun=)
     this.ui.rollRunBtns = settleRow('rRun', "the roll into a run, the stick held: b from the end of the turn, the kneel skipped (the default), a the run blends in over the kneel, 0 the kneel then the run after the lock (before) (?rollRun=)", ROLL_RUN_IDS, ROLL_RUN_NAMES, 'rollRun', setRollRun);
     // the hero's parry motion (player/parryMove.js; ?parryMove=): the beat (b, the owner's pick, the default), the small knock (a) or the parry before (old)

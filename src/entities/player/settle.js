@@ -32,6 +32,14 @@
 //             (now 0.30 - 0.42 s) each is rotated about his pivot by 3/4 of the pitch still to come, so the feet go
 //             from the tuck to the kneel below the hip; from 0.44 s (upright) the spots are the ground's, as before
 //
+//   ?rollTurn=   the end of the roll's turn (ADR-roll-turn). Measured: the body's pitch was piecewise linear and ran
+//                fastest last (20 rad/s from 0.32 s) straight into upright at 0.44 s, where it stopped dead: the
+//                pelvis turned 17°, 7°, then 0° a frame.
+//     0       before
+//     a       (the default, the owner's pick 2026-11-30) eased: from 0.32 s the turn slows into upright (0.46 s);
+//             0.48 s left him 15° short at the kneel and costume 11's streamer in the grass
+//     b       carried: he comes upright at 0.45 s still turning, rolls ~10° on over the kneel and settles back by 0.6 s
+//
 // Every writer here only writes a pose: no allocation, never throws.
 import { smoothstep } from '../../core/math.js';
 
@@ -62,6 +70,20 @@ export const ROLL_KNEE_NAMES = Object.freeze({
   a: 'the kneel spots turn over with him until he is upright: the knee comes down in front (the default)',
 });
 export const ROLL_KNEE_DEFAULT = 'a';
+export const ROLL_TURN_IDS = Object.freeze(['0', 'a', 'b']);
+export const ROLL_TURN_NAMES = Object.freeze({
+  0: 'the turn stops dead as he comes upright (before)',
+  a: 'eased: the turn slows into upright',
+  b: 'carried: he rolls on a little past upright over the kneel and settles back',
+});
+export const ROLL_TURN_DEFAULT = 'a';
+/** The end of the turn per mode: Hermite knots [t (s), pitch (rad), rate (rad/s)] taking over from the roll's own
+ *  keys at the first one (0.32 s, its rate there: 16.25 rad/s). */
+const TAU = Math.PI * 2;
+export const ROLL_TURN = Object.freeze({
+  a: Object.freeze([[0.32, 3.85, 16.25], [0.46, TAU, 0]]),
+  b: Object.freeze([[0.32, 3.85, 16.25], [0.45, TAU, 8], [0.51, TAU + 0.18, 0], [0.6, TAU, 0]]),
+});
 /** The defaults: the owner's picks (2026-11-30, from the films: the guard's `a`, the roll's `b`; ADR-308). */
 export const GUARD_FEET_DEFAULT = 'a';
 export const ROLL_RISE_DEFAULT = 'b';
@@ -70,7 +92,13 @@ const S = {
   feet: pick(GUARD_FEET_IDS, q('guardFeet'), GUARD_FEET_DEFAULT),
   rise: pick(ROLL_RISE_IDS, q('rollRise'), ROLL_RISE_DEFAULT),
   knee: pick(ROLL_KNEE_IDS, q('rollKnee'), ROLL_KNEE_DEFAULT),
+  turn: pick(ROLL_TURN_IDS, q('rollTurn'), ROLL_TURN_DEFAULT),
 };
+export const rollTurnMode = () => S.turn;
+export function setRollTurn(id) {
+  S.turn = pick(ROLL_TURN_IDS, id, ROLL_TURN_DEFAULT);
+  return S.turn;
+}
 export const rollKneeMode = () => S.knee;
 export function setRollKnee(id) {
   S.knee = pick(ROLL_KNEE_IDS, id, ROLL_KNEE_DEFAULT);

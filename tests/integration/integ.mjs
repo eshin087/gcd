@@ -16483,13 +16483,15 @@ async function scenarioRollRun() {
   out('\n== scenario ROLLRUN (?rollRun=: the roll runs out into the stride sooner, no pop, the roll\'s timings kept; ADR-roll-run) ==');
   const RR = await imp('src/entities/player/rollRun.js');
   const ST = await imp('src/entities/player/settle.js');
-  const was = RR.rollRunMode(), knee0 = ST.rollKneeMode();
+  const was = RR.rollRunMode(), knee0 = ST.rollKneeMode(), turn0 = ST.rollTurnMode();
   const v = new THREE.Vector3(), inv = new THREE.Matrix4();
   const hip = new THREE.Vector3(), kn = new THREE.Vector3(), an = new THREE.Vector3();
   let last = null;
-  const take = (mode, rel = -1, knee = knee0) => {
+  const upV = new THREE.Vector3(), q = new THREE.Quaternion();
+  const take = (mode, rel = -1, knee = knee0, turn = turn0) => {
     RR.setRollRun(mode);
     ST.setRollKnee(knee);
+    ST.setRollTurn(turn);
     const G = (last = build());
     const { game, input } = G;
     fightSetup(G);
@@ -16522,7 +16524,8 @@ async function scenarioRollRun() {
       if (p.lean) p.lean.on = false;
       R.root.updateMatrixWorld(true);
       const P = p.position;
-      fr.push({ st: p.state, sd: side(), k: pts().map((o) => { v.set(0, 0, 0).applyMatrix4(o.matrixWorld); return [v.x - P.x, v.y - P.y, v.z - P.z]; }) });
+      R.pelvis.getWorldQuaternion(q);
+      fr.push({ st: p.state, sd: side(), up: upV.set(0, 1, 0).applyQuaternion(q).clone(), k: pts().map((o) => { v.set(0, 0, 0).applyMatrix4(o.matrixWorld); return [v.x - P.x, v.y - P.y, v.z - P.z]; }) });
       if (p.lean) p.lean.on = on;
     }
     input.axis = { x: 0, y: 0 };
@@ -16536,9 +16539,14 @@ async function scenarioRollRun() {
     // … and the knees' turn round their own legs a frame (deg): the whip was the right knee flipping over
     let flip = 0;
     for (let i = 18; i < 30; i++) for (const j of [0, 1]) flip = Math.max(flip, (Math.acos(Math.max(-1, Math.min(1, fr[i].sd[j].dot(fr[i - 1].sd[j])))) * 180) / Math.PI);
+    // the pelvis's turn a frame (deg) and its biggest fall from one frame to the next through the end of the turn
+    // (`?rollTurn=`: it ran 17° a frame into upright and stopped, 10° less in one frame)
+    const turnAt = (i) => (Math.acos(Math.max(-1, Math.min(1, fr[i].up.dot(fr[i - 1].up)))) * 180) / Math.PI;
+    let stop = 0;
+    for (let i = 22; i < 34; i++) stop = Math.max(stop, turnAt(i - 1) - turnAt(i));
     let pop = 0;
     for (let i = 27; i < 72; i++) for (let j = 0; j < fr[i].k.length; j++) pop = Math.max(pop, Math.hypot(...fr[i].k[j].map((c, n) => c - fr[i - 1].k[j][n])));
-    return { up, pop, legs, flip, rollEnd, end: pel(99), st: fr[99].st };
+    return { up, pop, legs, flip, stop, rollEnd, end: pel(99), st: fr[99].st };
   };
   try {
     const A = take('0'), B = take('b');
@@ -16548,17 +16556,28 @@ async function scenarioRollRun() {
     assert(B.pop < 0.17 && B.pop < A.pop, `b's hand-over has no pop (biggest step ${B.pop.toFixed(3)} m, today ${A.pop.toFixed(3)})`);
     // ?rollKnee=a (ADR-roll-knee, the default): the feet go from the tuck to the kneel below the hip; the right
     // knee no longer swings round its leg as the body comes upright (0.75 m in one frame before)
+    // (measured with the turn before, ?rollTurn=0, which this fix was made on)
     for (const m of ['0', 'b']) {
-      const K0 = take(m, -1, '0'), KA = take(m, -1, 'a');
+      const K0 = take(m, -1, '0', '0'), KA = take(m, -1, 'a', '0');
       out(`     rollRun ${m}: at the end of the turn the knees turn round their legs ≤ ${K0.flip.toFixed(0)}° a frame (rollKnee 0) → ${KA.flip.toFixed(0)}° (a); the legs' biggest step ${K0.legs.toFixed(3)} → ${KA.legs.toFixed(3)} m`);
       assert(KA.flip < 40 && K0.flip > 60, `rollRun ${m}: the knee no longer flips round its leg (${K0.flip.toFixed(0)}° → ${KA.flip.toFixed(0)}° a frame)`);
       assert(KA.legs < 0.85 * K0.legs && KA.rollEnd === K0.rollEnd, `rollRun ${m}: the legs come down slower (${K0.legs.toFixed(3)} → ${KA.legs.toFixed(3)} m a frame), the roll's frames the same`);
+    }
+    // ?rollTurn=a|b (ADR-roll-turn): the turn slows into upright instead of stopping dead; the roll's frames the same
+    for (const m of ['0', 'b']) {
+      const T0 = take(m, 20, knee0, '0');
+      for (const tm of ['a', 'b']) {
+        const TA = take(m, 20, knee0, tm);
+        out(`     rollRun ${m}, rollTurn ${tm}: the pelvis's turn falls by ≤ ${T0.stop.toFixed(1)}° in a frame (before) → ${TA.stop.toFixed(1)}°; the hand-over's step ${T0.pop.toFixed(3)} → ${TA.pop.toFixed(3)} m`);
+        assert(TA.stop < 0.7 * T0.stop && TA.rollEnd === T0.rollEnd && TA.pop < T0.pop + 0.02, `rollRun ${m}, rollTurn ${tm}: the turn no longer stops dead (${T0.stop.toFixed(1)}° → ${TA.stop.toFixed(1)}° less in a frame), the roll's frames and the hand-over kept`);
+      }
     }
     const AR = take('0', 20), BR = take('b', 20);
     assert(BR.st === AR.st && Math.abs(BR.end - AR.end) < 0.01, `the stick let go mid-roll: b settles to today's stand (${AR.st} ${AR.end.toFixed(3)} / ${BR.st} ${BR.end.toFixed(3)})`);
   } finally {
     RR.setRollRun(was);
     ST.setRollKnee(knee0);
+    ST.setRollTurn(turn0);
   }
   return last;
 }
