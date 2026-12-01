@@ -1610,7 +1610,9 @@ him back in at 5 m/s. Numbers: `ashDisciple/tuning.js` `TUNING.terrain`; code: `
 for thrown pieces, as ADR-119 did for the wyrm's): a kicked lantern or flagstone draws NOTHING on the
 ground where it will land; its flare is drawn on the flying piece 0.3 s before it lands (blue, with
 `flare: true`: the HUD's blue edge glow and the parry ping), and a roll at the flare always dodges it.
-Pieces that topple (a cut pillar, a colossus) keep their ground strip: that fall is the world's. A
+Pieces that topple (a cut pillar, a colossus) keep their ground strip: that fall is the world's (told since
+2026-12-01, every level, by a puff of dust at its foot and grit sifting down onto the strip, not red strokes:
+**[owner, 2026-12-01: how a falling piece is told]** `?fallCue=dust`, ADR-saint-cathedral). A
 thrown piece the fairness guard cannot clear (a cue of the other answer too near its landing, even
 with its flight lengthened by up to 0.4 s) lands uncued and harmless, and one a world warning would
 land on is grounded in the air (quietly: no blow).

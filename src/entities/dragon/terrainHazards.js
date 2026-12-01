@@ -450,7 +450,7 @@ export class TerrainHazards {
       p.glyph = WOOD_CHIPS;
       p.color = WOOD_COL;
       p.colorEnd = WOOD_END;
-      p.gravity = 9;
+      p.gravity = -9;
       p.drag = 0.4;
       p.spin = (this.rng() - 0.5) * 10;
       p.rot = this.rng() * 6.283;
@@ -1234,7 +1234,9 @@ export class TerrainHazards {
     if (!slot || live >= P.max || this._pitsThisPhase >= P.total || this._clash(P.warn)) return;
     const D = Math.hypot(hero.x - x0, hero.z - z0);
     if (!(D > 0.5)) return;
-    const run = clamp(D - P.short, P.run[0], P.run[1]);
+    // (too close for the shortest crack to stop short of him: no pit, never one on or past him)
+    if (D - P.short < P.run[0]) return;
+    const run = Math.min(D - P.short, P.run[1]);
     const ux = (hero.x - x0) / D, uz = (hero.z - z0) / D;
     const r = this._r(P.r[0], P.r[1]);
     const x = x0 + ux * run, z = z0 + uz * run;

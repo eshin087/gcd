@@ -14,3 +14,9 @@
     not show at all.
 - **Consequences:** every boss-felled piece (the wyrm's hurls, the hazards' falls, Halcyon's) takes the hint. `b` reads
   weakest at the game camera.
+- **Merged with main's `?fallCue=` (2026-12-01, ADR-saint-cathedral):** a parallel PR took the red strip out on every
+  level (`?fallCue=dust`, the owner's pick: a puff at the foot and grit sifting down the strip; `red` brings the strip
+  back). The two picks stack: the fall cue draws as on main, and the bark (`?fallHint=b`) peels off the trunk on top of
+  it, on its own clock (`b.hintT`) and noise (`hr`). `?fallHint=strip` now means no bark (the red strip is
+  `?fallCue=red`). The bark chips' gravity was the wrong sign (the particles add `gravity * dt` to vy): fixed, they
+  fall now.

@@ -246,6 +246,10 @@ ember, a spark, dust, a chip of debris) are glyph particles, about one letter ce
   Saturated light stays for fire and for the red danger strip.
 - Fire on grass is flame glyphs over the scorch map's ember glow; burned grass is the scorch map's
   ash. **[hard]** (one cue, one meaning) A danger marker is red strokes, never heat (heat means fire).
+  **[owner, 2026-12-01: a piece coming down]** The owner turned the red strip under a falling piece down ("i dont
+  like the red dotted lines"): a piece a boss fells is told by a puff of stone dust at its foot and grit sifting down
+  onto where it will land (`?fallCue=dust`, ADR-saint-cathedral; `red` the strip before). Dust, not red: it is the
+  falling piece's own matter, not a marker drawn on the floor.
 - At the game camera a debris glyph must be at least ~0.4 m to read as a character (a 0.2 m glyph is
   a dot).
 - **[owner, 2026-11-15: what a broken piece bursts into]** **A broken piece bursts into the characters it is drawn in** (the owner's pick of three filmed
@@ -1351,7 +1355,7 @@ is the look as it was before the option existed, `a` its author's proposal, `b` 
 | `?fsLetters=` | the False Saint's letters (live) | the bosses' fixed fine cell | they follow his size on screen by the hero's rule | - | - | awaiting the owner (a drawn) |
 | `?fsMark=` | the marks of his missiles and shells on the floor (live; the values are `target`, `disc` and `ring`) | - | `disc`: a dim red disc under the ring, filling as the shot comes | `ring`: a ring of red blobs and a ring closing in | `target` (ADR-320, the owner asked for subtler marks): a thin dotted ring, four brackets closing in, a centre dot | awaiting the owner (target drawn) |
 | `?fsMetal=` | the False Saint's frame (ADR-320; read when his rig is coloured; option c the default proposal: a mirror of hard black and near-white bands in cool steel) | the matte titanium he shipped with | one wide dark band, cool silver, a narrow near-white streak, lit tops (`uArtChrome`) | the mirror: hard alternating black / near-white bands in neutral silver (`uArtChromeB`) | (c) the mirror in cool steel | awaiting the owner (c drawn) |
-| `?fsStage=` | the False Saint's stage (ADR-321; read when the level is built) | `foundry`: the Last Foundry as it was | `nave`: the Nave of Glass (world/naveSet.js) | `saints`: a hall of clay saints (a block-out) | `script`: a burning scriptorium (a block-out) | **nave** (the owner's pick, 2026-11-29) |
+| `?fsStage=` | the False Saint's stage (ADR-321, ADR-saint-cathedral; read when the level is built) | `foundry`: the Last Foundry as it was | `nave`: the Nave of Glass (world/naveSet.js) | `cathedral`: the cathedral by day open to its town (world/cathedralSet.js) | `saints` / `script`: block-outs | **cathedral** (the owner's pick after playing it, 2026-12-01; the nave was the pick of 2026-11-29) |
 | `?fsReveal=` | how his disguise goes (ADR-320; live) | a cut chips where it lands, up to the phase's limit; the pieces vanish | driven by damage in the reference's order (cheek and forearm, then shoulder, chest and shin, then the rest); a cut picks inside what is open; at a change the pieces fall | - | - | awaiting the owner (a drawn) |
 | `?fsForms=` | his weapons (ADR-320; live, Kyrie's pose at load) | the small weapons he shipped with (the iris, the forearm barrel, the petals, the back tubes) | the weapon forms (`forms.js`): the shotgun hand, the gun arm, the shoulder launcher; the palm form and the heavy form (twin-barrel module, the cannon over the left shoulder) | - | - | awaiting the owner (a drawn) |
 | `?gradeLook=` | the record screen's grade (ADR-179; `ui/recordLooks.js`; sheet `docs/looks/records/grade-options.jpg`) | - | the grade in block letters over its time, marks and the best before | the block letters beside those lines | the banners' plain `#` letters, the time beside | **a**, the owner's pick (2026-11-24) |

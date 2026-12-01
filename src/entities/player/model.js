@@ -209,6 +209,9 @@ const CLOTH_RIM = [0.6, 0.64, 1.0, 0.8];
 export const HERO_INK = {
   // (Session 14: a warmer, less pale face and brown eyes; framed by the hood, the white face with
   // two dark violet-rimmed eyes read "like death")
+  // the bare hands (`?bareHands=`, gear/ref11.js; made only then): the skin's part, a muted fill of its own that still
+  // stands out against the charcoal cuffs at the game camera (`farFill` above the face's)
+  bareSkin: { part: 1, fill: [0.66, 0.47, 0.37], rim: 0.3, line: [0.7, 0.42, 0.3, 0.75], rimLine: [0.95, 0.72, 0.55, 0.85], fillGain: 2.2, farFill: 0.95, open: true },
   skin: { part: 1, fill: [0.95, 0.62, 0.44], rim: 0.3, line: [0.7, 0.42, 0.3, 0.75], rimLine: [0.95, 0.72, 0.55, 0.85], fillGain: 2.2, farFill: 0.6, open: true },
   // the free hand's looks under consideration (gear/hands.js, `?handLook=b|c`): the skin's part and
   // lines, only the fill darker (a part's lines and gain are shared, its fill is the material's own)
@@ -310,6 +313,11 @@ export function createHeroMaterials(U, { self = false, extra = [] } = {}) {
     skin: S({
       levels: [":o", "o:", "oo0", "o0o"], cell: [0.016, 0.016], rowShift: 0.5, base: [0.12, 0.1, 0.1],
       ink: [0.78, 0.72, 0.7], gain: 0.65, rim: 0.1, outline: 0.06, inkGlow: 0.44, lumScale: 3, glowMask: 0, glyphZoom: 0.5, seed: 9.1,
+    }, { fixed: true }),
+    // the bare hands (`?bareHands=`): the skin's letters
+    bareSkin: S({
+      levels: [":o", "o:", "oo0", "o0o"], cell: [0.016, 0.016], rowShift: 0.5, base: [0.12, 0.1, 0.1],
+      ink: [0.78, 0.72, 0.7], gain: 0.65, rim: 0.1, outline: 0.06, inkGlow: 0.44, lumScale: 3, glowMask: 0, glyphZoom: 0.5, seed: 9.3,
     }, { fixed: true }),
     // the free hand's looks under consideration (gear/hands.js): the skin's letters, a darker fill
     handShade: S({
@@ -445,7 +453,7 @@ export function createHeroMaterials(U, { self = false, extra = [] } = {}) {
   // (the free hand's looks under consideration: their materials only when that look is drawn)
   const hl = handLook().mat;
   // (`extra`: the materials only some rigs make, by name, asked for by their worn items' `mats`: costume 11's inlays)
-  return Object.fromEntries(Object.entries(specs).filter(([name]) => (!HAND_ONLY_MATS.includes(name) || name === hl) && (!INLAY_ONLY_MATS.includes(name) || (INLAY_ON && extra.includes(name)))).map(([name, s]) => [name, make(name, s.o, s.opts)]));
+  return Object.fromEntries(Object.entries(specs).filter(([name]) => (!HAND_ONLY_MATS.includes(name) || name === hl) && (!INLAY_ONLY_MATS.includes(name) || (INLAY_ON && extra.includes(name))) && (name !== 'bareSkin' || extra.includes(name))).map(([name, s]) => [name, make(name, s.o, s.opts)]));
 }
 
 /**

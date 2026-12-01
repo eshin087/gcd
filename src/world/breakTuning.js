@@ -82,6 +82,10 @@ export const BREAK = Object.freeze({
     time: 1.0,
     minH: 2.2, // shorter pieces shatter where they stand
     pad: 0.55, // m either side of the falling piece that it hits
+    // a natural cue of where a piece a boss felled lands (`?fallCue=`, destructibles.js `_fallCue`): its shadow on the
+    // floor (`width` x its strip's half-width, its depth `depth0` + `depth` x the fall's progress^`pow`), dust grains a
+    // second (`dust`, x (0.4 + progress))
+    cue: Object.freeze({ width: 1.3, depth: 0.7, depth0: 0.2, pow: 0.7, dust: 110, grain: Object.freeze([0.26, 0.42]), puff: 26 }),
     damage: 22, // to the hero under it (dodge it: red), × the piece's weight (0.6 … 1.3)
     bossDamage: 220, // to a boss under a piece the hero felled, × weight
     bossPosture: 90,
@@ -389,6 +393,12 @@ export const SCAR = Object.freeze({
    */
   mark: Object.freeze({
     min: 0.12, // a blow lighter than this leaves nothing
+    // a set's `markStyle` (scars.js header; ADR-saint-cathedral). 'char' / 'glow': the soot's darkness at the middle
+    // (`k`, x `base` + power x `per`, at most 1), a round's share of its letters' radius (`round`), a beam's and a
+    // line's half-width (m), the stone's heat at a struck middle ('glow': it cools by the scorch map's own decay).
+    // 'fade': s a mark stays before it goes (over SCAR.fade)
+    soot: Object.freeze({ k: 0.72, base: 0.45, per: 0.45, round: 0.85, beam: 0.42, line: 0.24, heat: 0.95 }),
+    fadeAfter: 4,
     y: 0.07,
     soft: 0.08, // m: the batch's soft depth (a floor mark is not faded into the floor; the footprints' 0.08)
     alpha: 0.85,

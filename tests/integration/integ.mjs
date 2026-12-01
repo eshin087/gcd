@@ -13279,6 +13279,8 @@ async function scenarioHeroRef() {
   const I = await imp('src/entities/player/idles.js');
   const RS = await imp('src/entities/player/refStance.js');
   const { OFF_SNAP } = await imp('src/entities/player/anim.js');
+  // (REF_HOLD=<id>: measure another fight hold than the headless default, e.g. a new one before it ships)
+  if (process.env.REF_HOLD) out(`   (the fight hold measured: ${RS.setHold(process.env.REF_HOLD)})`);
   const mode0 = I.idlesMode(), guard0 = RS.guardMode();
   assert(mode0 === 'ref' && guard0 === 'ref' && I.IDLES_IDS.join() === 'ref,new,old' && RS.GUARD_IDS.join() === 'ref,ward', `the reference's idles and guard are the defaults (idles ${mode0}, guard ${guard0}); ?idles=new|old and ?guard=ward keep the looks before`);
   const G = build();

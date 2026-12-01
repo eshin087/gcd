@@ -1510,7 +1510,7 @@ the pick (tests). The blade is still the hit test, so each look is swung at the 
 **One hand, two hands** (ADR-071; it was two hands on every swing, ADR-046): the chain, the sprint
 slash and the roll cut are one-handed, the free hand keyed against the sword hand; the slam, the
 charge and the cleave hold the grip with both (`twoHand` 1, the off hand IK'd to the grip point;
-the cleave lets go in its follow-through). The fight stance (ADR-275): `refStance.js` `refReady` draws the hold `HOLDS[holdMode()]` (`?hold=`, default `a` the middle guard; `setHold(id)` copies it into `REF_READY`, then idles.js `syncStandArm()`; `holdHabits()`: the fight's habits only in a two-handed hold). The block is two-handed. The hero's (ADR-207, `refStance.js` `refGuard`,
+the cleave lets go in its follow-through). The fight stance (ADR-275): `refStance.js` `refReady` draws the hold `HOLDS[holdMode()]` (`?hold=`, default `k` the middle guard fixed in a browser (ADR-guard-hands), `a` headless; `setHold(id)` copies it into `REF_READY`, then idles.js `syncStandArm()`; `holdHabits()`: the fight's habits only in a two-handed hold). The block is two-handed. The hero's (ADR-207, `refStance.js` `refGuard`,
 `guardMode()` / `setGuard(id)`, `?guard=ward`): a braced crouch (`REF_GUARD.sink` 0.3 s into it on `A.t`), the feet
 settling to `REF_GUARD.feet`, both hands on the grip before the right shoulder with the elbows out, the blade rising
 ~32° across his face to his left (upright seen from his side), the flat to the enemy. `?guard=ward` and every
@@ -3761,6 +3761,7 @@ off where it lands. For a new object, a new set or a new level:
 | `guard` | the definitions of the pieces that must go first: while one of them stands it takes `BREAK.guarded` 0.2 of a blow (the Cinder Tree's boughs guard its trunk) |
 | `digits` | true: its debris and marks print in prop art's digits (a landmark's bones and boughs; default for look 'prop') |
 | `topples` | it falls over when it breaks (default: h >= `BREAK.topple.minH` 2.2 m); otherwise it shatters where it stands |
+| `brick` | m: its bricks no smaller than this (a giant piece's masonry, fewer triangles; default the level's `brickEdge()`, 0.8 m; the cathedral's piers 1.5, ADR-saint-cathedral) |
 | `burns` | fire lights it (default: the material's; wood) |
 | `cover` | it stops projectiles (default: h >= `BREAK.cover.minH` 1.1 m) |
 | `lift` | 0 nobody can lift it, 1 a boss's body can (the wyrm: trees, boulders), 2 only the Void (stones, pillars, lanterns), 3 a floor slab: only a move that asks for floor takes it (`nearest` / `floorNear` with lift 3; the wyrm's and the Void's choices never see it) |
@@ -3913,7 +3914,11 @@ stones is a breakable 'vent' and the vent flares as it breaks.
 - A felled piece falls for `BREAK.topple.time` x sqrt(h / 5) s and lands on a strip h long: other pieces
   under it are struck. Under a piece a boss (or the world) felled, the HERO takes one red blow
   (`BREAK.topple.damage` x weight, unblockable, knockdown; i-frames dodge it; never a perfect dodge), with
-  combat:tell at the start, combat:flash 0.3 s before it lands and the strip marked in red glyphs. Under a
+  combat:tell at the start, combat:flash 0.3 s before it lands and its landing told on the ground (`?fallCue=`,
+  `_fallCue`, BREAK.topple.cue; ADR-saint-cathedral, every level: **dust**, a puff of stone dust at its foot as it
+  gives and grit sifting down from it onto the strip, the owner's pick; `shadow` its shadow along the strip
+  deepening as it falls, through the dragon print's `uDpFall`; `both`; `red` the red glyphs down the strip before
+  2026-12-01). Under a
   piece the HERO felled, the BOSS takes `boss.takeHit({ damage: BREAK.topple.bossDamage x weight, exact,
   heavy, posture })` (tested against `boss.bodyCircles`), and the hero is never hit by his own. A fall
   whose strip cannot reach the hero's bound (`CONFIG.world.playerBound`) is **quiet** (2026-11-16,
@@ -4212,6 +4217,13 @@ fight's reset (**[owner, 2026-11-23: floor marks last until the reset]** the own
   reach is drawn once. Beams are not merged.
 - **[hard]** **No Math.random.** The marks' cosmetic noise is the module's own LCG: a mark never moves the seeded
   fights (world test `marks` counts the draws: 0). They damage nothing and set nothing alight.
+- **A set's style** (`markStyle` in a set's output, world.forest.markStyle; ADR-saint-cathedral): `'char'` lays no
+  letters: every mark, crack (`ground`), crater rim and heap of grit (`rubble`) is soot burnt into the stone in its
+  shape (`_soot`: the scorch map's R max-blended, `SCAR.mark.soot`); `'glow'` the same and the stone glows where it
+  was struck (the scorch map's G, which cools by its own decay); `'fade'` the marks as here, each gone
+  `SCAR.mark.fadeAfter` s after it was laid (the oldest share's fade, `born` on each mark). No style: as here. Only the
+  False Saint's cathedral sets one today (`?fsMarks=`, default `glow`: the owner found his beams' and missiles'
+  dotted trenches "really ugly").
 - **The char** (`_char`, `char.blast` 0.5, `char.beam` 0.75): a hot blast or a beam chars the scorch map
   ONLY where no grass grows (the cells' fuel is under `FIRE.minFuel`: the paving, bare earth), so no fire
   burns differently; deterministic, no heat, no random draw.
@@ -5295,6 +5307,14 @@ wait, entryZ 17, road, clear, half, cell, outer, outerCell }` (levels/veil.js co
   every `world/life/*Tuning.js`, `airTuning.js`, `lifeSfxTuning.js`, `arrivalTuning.js`; `SCAR.thin.veil`.
 
 ### The Last Foundry: the pour, the ladles, the tanks, the light (2026-11-28, ADR-285)
+(Its stages, `?fsStage=` (world/stageProto.js): `cathedral`, the default (the owner's pick after playing it,
+2026-12-01), the cathedral by day open to its town (cathedralSet.js, ADR-saint-cathedral: the nave's roles under the foundry's kinds,
+the organ in the apse's east corner; the set's output gains `markStyle`, `glassLight`, the stage's `grass`, and its
+`noShadow` scenery (the vault, the arcade's arches, the upper walls, the sky) is a mesh of its own after
+`markCaster`; the ceiling at 62 m, above the camera's highest (54 m + the fit's 12 at 58 degrees), so the piers and
+walls rise out of the frame; a pier's shaft above its arcade is a chip-only `pierTop` taken out of the world
+(`present`) when its pier is felled); `nave` the Nave of Glass before it (naveSet.js, ADR-321); `foundry` the
+mill as it was; `saints` / `script` the block-outs.)
 `world/lastFoundry.js` (its head is the set's contract; the builders are `world/foundryProps.js`): `FOUNDRY { half
 15, cell 1.5, entryZ 15.4, bonfire (0, 33), floor { r 13.8 }, wait { 0, -11, yaw π }, bound 40, ladles (four { x, z,
 h 3, top 6.3 } at (±12.5, -6.5) and (±12.5, 5.5)), pour { x0 -12, x1 12, z0 -21, z1 -17 }, press (20.5, -9), line
@@ -6693,6 +6713,25 @@ destructibles' reset; membership is the set's, `scenes.member(b, id)`, with two 
 slabs under it (`present` off and on). materials.js: `SCRIPT_GLSL`, `SCRIPT_GRID` (the art pass's letter
 cell and anchor, pointed at by the ambience: the prop wave runs down its columns), `scriptUniforms(U)`;
 prop-art and carved materials read `uScript` / `uScriptF` behind a strength test.
+
+### The windows' light (2026-12-01, ADR-saint-cathedral) — shaderLib.js, world/glassLight.js
+A shared uniforms group every lit material reads (they are in `SHARED` in materials.js and in the five own
+lists: dragonLeaf, dragonTufts, grass, ground, mowFx, and the Ash Disciple's bodyArt; a new material that spreads
+the shared uniforms by hand adds them too). It is OFF by default (strength 0): the frame is exactly as without it.
+- **The windows' light** `uGlass` (a texture: one wall's stained glass in the wall's own plane, u along world z, v
+  up), `uGlassWall` (the wall's x, the texture's first z, its length in z, its height), `uGlassTint` (rgb,
+  strength). `glassAt(wp, n)` (COMMON_GLSL): the colour where the ray from wp toward the sun (`uMoonDir`: the
+  level's sun) crosses the wall, x Lambert, in `lightAt` (outside the sun's shadow: the wall and the vault that
+  hold the glass cast it), in the dragon floor's print (dragonFloor.js) and the dragon props' (materials.js). So the
+  floor, the pews, the piers' sunward faces and the fighters walking through it take the window's figure in colour,
+  and the pools move with the sun by phase. world/glassLight.js `createGlassLight({ x, z0, z1, h, windows })` rasters
+  the windows (world/glassArt.js `leadedAt`: a saint or an angel, leads and all) into the texture: `apply(U)`,
+  `set(U, rgb, k)`, `kill(i)` / `restore(i)` (a broken window dark on the floor, one upload), `lit(i)`, `owned(i)`.
+- (A cutaway, `uCut`, dithered prop art above a height in the fight: built and REMOVED the same day. The owner saw the
+  pier tops flicker and the change from roof to inside jar; a ceiling above the camera's highest point needs none.)
+- **A falling piece's shadow** `uDpFall` (the dragon print's DP_FX_U, two capsules: (a x, a z, b x, b z), (half-width,
+  depth, soft, 0)): `dpFall(xz)` darkens the print along it, whatever the contact switch; destructibles.js writes it
+  for `?fallCue=shadow|both` and frees it when the piece lands or the world resets.
 
 ### Halcyon, the Last Saviour — `src/entities/enemies/halcyon/halcyon.js` exports `class Halcyon` (ADR-160)
 A `Duelist` with `HALCYON_KIT` and his own `HalcyonBrain` (`_reach` Infinity for a beat that flies to the
