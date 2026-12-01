@@ -1448,6 +1448,39 @@ async function scenarioLooks() {
     assert(G.game.dragon.fx.look === v, `?foxfire=${v}`);
   }
   LS.setLook('foxfire', null);
+  // the Pearl's drawing (?foxPearl=, look.js pearlLook; awaiting the owner): a - c draw it with no
+  // self's hands on it (no self holds or lifts it), the gameplay the same; 0, the default, as shipped
+  {
+    assert(!('foxPearl' in PICK) && LS.PENDING.includes('foxPearl'), '?foxPearl= waits for the owner (PENDING, not PICKED)');
+    const { CLIP } = await imp('src/entities/enemies/thousandFox/moves.js');
+    const H = new Set([CLIP.orbHold, CLIP.liftHold]);
+    const play = (v) => {
+      LS.setLook('foxPearl', v);
+      let held = 0, landed = 0, threw = null, PL = null;
+      try {
+        const G = build();
+        const d = G.game.dragon;
+        PL = d.fx.PL;
+        duel(G, { dist: 5, form: 3 });
+        const watch = () => { for (const c of d.clones.list) if (c.alive && H.has(c.pilot?.atk?.def)) held++; };
+        for (const m of ['foxPearl', 'twinPearl', 'pearlRain', 'greatPearl']) {
+          run(G, 4, null, () => quiet(d));
+          place(G, 5);
+          d.debug.trigger(m);
+          run(G, 5, watch, () => quiet(d) && d.mode !== 'act');
+        }
+        landed = d.pearl.landed;
+      } catch (e) { threw = e.message; }
+      LS.setLook('foxPearl', null);
+      return { held, landed, threw, PL };
+    };
+    const base = play(null);
+    assert(!base.threw && base.PL === '0' && base.held > 0 && base.landed > 0, `?foxPearl= unset: as shipped (selves hold it ${base.held} frames, ${base.landed} pearls burst${base.threw ? `; ${base.threw}` : ''})`);
+    for (const v of ['a', 'b', 'c']) {
+      const r = play(v);
+      assert(!r.threw && r.PL === v && r.held === 0 && r.landed === base.landed, `?foxPearl=${v}: drawn, no self's hands on a Pearl (${r.held} frames), the same pearls burst (${r.landed} = ${base.landed})${r.threw ? `; ${r.threw}` : ''}`);
+    }
+  }
 }
 
 // ================================================================== scenario: cost (opt-in: the selves' CPU)

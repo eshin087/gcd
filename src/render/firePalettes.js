@@ -61,6 +61,12 @@ export const FIRE_PALETTES = {
     stops: [[0.08, 0.2, 0.62], [0.24, 0.55, 1.5], [0.6, 1.1, 2.3], [1.3, 1.9, 2.9], [2.6, 2.9, 3.3]],
     hdr: 0.55, fill: 0.06, back: [0.5, 0.8], lick: 0.45, erode: 0.8, boil: 10, warp: 0.8, haze: [0.5, 0.72, 1.0],
   },
+  // MOON WARM (?foxPearl=c): the Pearl's moon in a warm white: an amber-grey rim, cream digits, an
+  // ivory heart; no blue in it
+  moonWarm: {
+    stops: [[0.4, 0.3, 0.14], [0.95, 0.8, 0.5], [1.55, 1.4, 1.0], [2.25, 2.1, 1.65], [3.1, 3.0, 2.6]],
+    hdr: 0.55, fill: 0.06, back: [0.5, 0.8], lick: 0.45, erode: 0.8, boil: 10, warp: 0.8, haze: [1.0, 0.88, 0.62],
+  },
   // GLARE (Halcyon Plaza: Halcyon's eyes, his beams, and from his phase 2 every screen; ADR-159). A swap
   // of the void slot, as gold and foxfire (HalFx). `glare` (?glare=a): a deep crimson rim, a crimson
   // body, a white-hot heart (the beam's steel core prints over it); `glareDeep` (?glare=b): crimson all

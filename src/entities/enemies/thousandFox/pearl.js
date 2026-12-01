@@ -1,6 +1,7 @@
 import { clamp } from '../../../core/math.js';
 import { TELL } from '../../../combat/rules.js';
 import { perPhase } from '../duelist/realise.js';
+import { pearlLook } from './look.js';
 
 // The Pearl of the Hollow Moon (ADR-147; COMBAT.md → "The Thousand-Body Fox" → "The Pearl"): the
 // gameplay of Wen Yao's orb. The drawing is FoxFx's (fx.js: pearlCharge, pearlThread, pearlFly,
@@ -114,7 +115,9 @@ export class FoxPearl {
     this.selves = d.clones?.feeding ?? 0;
     d.fx.pearlCharge?.(P.x, P.y, P.z, this.u, dt);
     const C = d.clones, W = this._w;
-    if (C) for (let i = 0; i < C.list.length; i++) if (C.handPoint(i, W)) d.fx.pearlThread?.(W.x, W.y, W.z, P.x, P.y, P.z, dt);
+    // (?foxPearl=a|b|c: a self feeds it from its chest, never its hand: look.js)
+    const fromHand = pearlLook() === '0';
+    if (C) for (let i = 0; i < C.list.length; i++) if (fromHand ? C.handPoint(i, W) : C.chestPoint(i, W)) d.fx.pearlThread?.(W.x, W.y, W.z, P.x, P.y, P.z, dt);
   }
 
   /** A cut landed on him while he charges (fox.js takeHit). True: it burst in his hand. */
