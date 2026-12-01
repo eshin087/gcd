@@ -1312,6 +1312,17 @@ of this one's to run).
   survivor reeling. **When its time runs out** (8.5 s, each one 0.7 s after the one before) it climbs
   over you, white-hot, for 1.05 s and **dives (red: roll out; r 2.4, 16, burn 1.5, kb 6)**; never two
   dives within 0.8 s.
+- **Fire phoenixes (the default; ADR-phoenix, `?phoenix=a|b|c`; `off` gives the drakelings above).** The same
+  move calls up [3, 4, 5] fire phoenixes from the seal's sigils. They climb out (0.7 s) and wheel round you 5 - 6.6 m
+  out, 2.7 m up; from 0.45 s after the move ends, **one at a time**, each **strikes once, like a missile**: it rears
+  back with its wings flared and shrieks (the tell) for **0.62 s (red: roll out)** or, from phase 2, a share [0, 0.3,
+  0.35] of them **0.72 s (blue: parry it)**, flashes, and dives straight at where you stood at the flash, landing
+  exactly the flash lead (0.35 s) later: committed, it never turns after the cue, so a roll as it flashes takes you
+  out of a red one's burst (**r 2.1, 14, burn 1.2, kb 5.5**). A blue one strikes you (**13, kb 4.5**): **a parry
+  kills it**, a block or a hit and it bursts on you. The next rears as the one before flashes (+0.12 s), so their
+  impacts come a windup apart (0.62 s or more). Cuts kill them as they kill drakelings (1 hp in the Lab's phase 1, 2
+  after; mid-dive too); a cut one survives sends it reeling and cancels the strike it was rearing for. The brood's
+  rules below hold for them as for the drakelings.
 - **Kamikaze wisps.** Through the windup [4, 5, 7] wisps swell on its spine and wings and, from the
   roar on, tear off one by one 0.62 s apart. Each curves in on you (it turns at most 2.6 rad/s, so it
   swings wide: it never snaps), and **commits** within 3 m: **red** (`combat:tell`), it turns onto you
@@ -1349,7 +1360,7 @@ of this one's to run).
   ~35 – 41 / 58 – 60 / 77 – 83, no clash between two answers.
 - **Their blows on the world** are the wyrm's: the serpent and the column fell what they cross and set
   it burning; a drakeling's dive and a wisp's burst blast and light where they land and mark the floor.
-- Looks, not picked yet: `?incant=a|b`, `?incantInk=script|fire|blood`, `?drakeling=a|b`,
+- Looks, not picked yet: `?phoenix=a|b|c` (ADR-phoenix), `?incant=a|b`, `?incantInk=script|fire|blood`, `?drakeling=a|b`,
   `?serpent=a|b`, `?vortex=a|b` (STYLE.md "The look switches").
 
 ## Bullets (2026-11-09, ADR-039; breathed, perfect returns and Hard: 2026-11-11, ADR-050, ADR-051; no wisps, no spinning, ground tongues: 2026-11-15, ADR-119)

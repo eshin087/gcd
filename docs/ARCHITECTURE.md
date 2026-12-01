@@ -1923,7 +1923,7 @@ terrain: Terrain                        // the piece in its jaws or in the air (
 ablaze: Ablaze                          // phase 3: it sets itself on fire (ablaze.js, ADR-120): see "The wyrm ablaze" below
 incantation: Incantation                // the seals of burning script a roar-cast move draws (incantation.js, ADR-197):
                                         // see "The incantation" below
-brood: Brood                            // the drakelings and wisps it calls up (brood.js, ADR-197): see "The brood" below
+brood: Brood                            // the drakelings (by default fire phoenixes, ADR-phoenix) and wisps it calls up (brood.js, ADR-197): see "The brood" below
 react: WyrmReact                        // the impact pass (react.js, tuningReact.js, ADR-149): the drawn body
                                         // answers where it was hit; see "The drawn reaction" below
 crashing: boolean                       // true while a plunge stops a flight: that action's end() must not land it elsewhere
@@ -2868,7 +2868,8 @@ wyrm on their own, like the hazards.
   (`'drakelings'`, `'wisps'`): a drakeling's lunge normal or blue (block / parry; a parry kills it and,
   as any parried non-bullet blow, calls `dragon.onParried`), its dive and every wisp's burst red. Each
   cue is `combat:tell` (at the lunge's windup, the dive's climb, the wisp's commit) and `combat:flash`
-  `flashLead` before it can land, both with `hazard: true` and `brood: true`, plus the shared cue
+  `flashLead` before it can land, both with `hazard: true` and `brood: true` (a phoenix's also `phoenix: true`:
+  the audio plays its `screech` on both), plus the shared cue
   design at the creature (`fx.tells.hazardFlash`; for a red one, the red blaze where it will burst).
   A burst calls `world.impact`, `world.ignite` and `world.groundBlow` (kind `blast`) where it lands.
 - **Fairness.** One lunge at a time; never two dives within `dive.gap` 0.8 s; one wisp commits at a time,
@@ -2894,6 +2895,16 @@ wyrm on their own, like the hazards.
 - Drawn as heat in the fire field through `fx.tells` (`_dot` / `_ink` / `_blob`); embers and sparks are
   glyph particles; look noise from its own LCG. `drakelingLook()` / `setDrakelingLook(k)`
   (`?drakeling=a|b`). Phones (quality 0) draw less.
+- **Fire phoenixes** (`phoenix.js`, ADR-phoenix; numbers `BROOD.phoenix`): by default the drakelings' move calls up
+  phoenixes in the drakeling pool instead. `phoenixLook()` / `setPhoenixLook(k)` / `phoenixOn()` (`?phoenix=a|b|c|off`,
+  default `a`; `off` the drakelings as before); the move reads it as it casts and passes `spawn('drakeling', { phoenix,
+  life })` (`life`: `hover` + `step` x its place: when it may strike), the record keeps `c.phx`. `phoenixStep(B, c, dt,
+  p)` runs it (states `emerge`, `circle`, `pwind` the rear: its tell, `strike` the committed dive: its flash, `reel`)
+  and `drawPhoenix(B, c, dt)` draws it; brood.js keeps the seam, the cut, `_hold`, `_flash`, `_blow`, `_burst` (a
+  `harm` argument: false for a blue strike's burst, which hits nobody) and `_die`. Each strikes ONCE: red bursts where
+  he stood at its flash (`_burst`), blue strikes him (`_blow`; parried: `_die`). One rears at a time; `nextLunge` is
+  the next rear's earliest time (`first` after the move ends, `salvo` after a flash). `stats.strikes` counts rears;
+  `dives` / `lunges` count the red / blue dives.
 
 **The roar-cast spells** (`spellsFire.js`): both are CHANNELS: phases `windup` (the roar over the
 circle, × `tScale`), `channel` (40 s at most: the spell runs, the wyrm stands over it, its head
