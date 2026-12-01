@@ -4371,6 +4371,7 @@ async function scenarioFxLooks() {
 }
 
 async function scenarioLab() {
+  const PHX = await imp('src/entities/dragon/phoenix.js');
   out('\n== scenario LAB (Lab panel, every ability, posture break, time scale, flow states) ==');
   const G = build({ terrain: 'lab' }); // (pieces in reach: the terrain moves take one, ADR-110)
   const { game, counts } = G;
@@ -4436,7 +4437,10 @@ async function scenarioLab() {
     run(G, 10, { passive: true, god: true }, () => !d.brain.action && d.state === 'combat');
     d.hazards.clear();
     d.brood?.clear?.(); // (a brood lives on past its move: none spills into the next ability's count)
-    const ok = r.trigger === true && evn(r, 'dragon:windup') >= 1 && r.tellT !== null && r.tells.includes(a.tell) && errors.length === e0; // multi-hit: abilities() lists the headline tell
+    // (the drakelings' move calls up fire phoenixes by default (ADR-phoenix): their strikes are red, or
+    // blue from phase 2, never the move's headline normal; `?phoenix=off` keeps the drakelings' bites)
+    const phx = a.name === 'drakelings' && PHX.phoenixOn() && r.tells.length > 0 && r.tells.every((t) => t === TELL.RED || t === TELL.BLUE);
+    const ok = r.trigger === true && evn(r, 'dragon:windup') >= 1 && r.tellT !== null && (r.tells.includes(a.tell) || phx) && errors.length === e0; // multi-hit: abilities() lists the headline tell
     assert(ok, `ability ${a.name.padEnd(9)} [${a.tell}] tells [${r.tells.join(' ')}] trigger ${r.trigger} windup ${evn(r, 'dragon:windup')} tells ${evn(r, 'combat:tell')} flashes ${evn(r, 'combat:flash')} result ${r.res}${errors.length > e0 ? ' ERRORS' : ''}`);
     // (the brood's moves call up creatures that keep cueing their own blows after the move: the window
     // ends on a cue whose tell is out and whose flash is not yet, so one tell may go unflashed in it)
@@ -11561,6 +11565,9 @@ async function scenarioBroodBusy() {
   // brood's scheduling is the subject here, not the wyrm's motion)
   const { setLook } = await imp('src/entities/enemies/duelist/lookSwitch.js');
   setLook('wyrmFix', '0');
+  // (the drakelings, `?phoenix=off`: their dives after busyWait are the subject; the phoenixes: PHOENIX)
+  const PHX = await imp('src/entities/dragon/phoenix.js'), phx0 = PHX.phoenixLook();
+  PHX.setPhoenixLook('off');
   const G = build();
   const { game } = G;
   fightSetup(G);
@@ -11675,11 +11682,148 @@ async function scenarioBroodBusy() {
   B.clear();
   G.watch = null;
   setLook('wyrmFix', null);
+  PHX.setPhoenixLook(phx0);
+  return G;
+}
+
+// ================================================================== scenario: phoenix (ADR-phoenix)
+// The drakelings' move calls up fire phoenixes by default (`?phoenix=a|b|c`; `off` the drakelings): they
+// burst out of the circle, climb and wheel, then each strikes ONCE like a missile: a red (or, from
+// phase 2, blue) tell as it rears, its flash after a windup >= 0.6 s, and it lands exactly flashLead s
+// after its flash, straight at where he stood at the flash (it never turns after it). One rears at a
+// time; impacts >= 0.45 s apart; every landing marks the floor (world.groundBlow), a parried blue one
+// dies; a cut kills one; no NaN; every look draws heat in the fire field.
+async function scenarioPhoenix() {
+  out('\n== scenario PHOENIX (fire phoenixes replace the drakelings: missiles with a tell; ADR-phoenix) ==');
+  const PHX = await imp('src/entities/dragon/phoenix.js'), phx0 = PHX.phoenixLook();
+  const { BROOD } = await imp('src/entities/dragon/tuningBrood.js');
+  const lead = TUNING.flashLead, PX = BROOD.phoenix;
+  assert(phx0 === 'a', `the default is phoenix a (${phx0})`);
+  PHX.setPhoenixLook('a');
+  const G = build();
+  const { game, input } = G;
+  fightSetup(G);
+  const d = game.dragon, p = game.player, B = d.brood;
+  settle(G);
+  d.enterPhase(2);
+  run(G, 0.2, { passive: true });
+  settle(G, 14);
+  place(G, 13);
+  const tells = [], flashes = [], marks = [];
+  const W0 = game.world, gb0 = W0?.groundBlow?.bind(W0);
+  if (W0) W0.groundBlow = (x, z, o) => { marks.push({ t: game.time, x, z, kind: o?.kind }); return gb0?.(x, z, o); };
+  const h0 = G.hits.length;
+  let maxRearing = 0, nan = 0, drawn = 0, maxY = 0;
+  const fire = game.fx?.fire, spawnF = fire?.spawn?.bind(fire);
+  if (fire && spawnF) fire.spawn = (b) => { drawn++; return spawnF(b); };
+  // (where each strike was locked: the hero at its flash; it must land there, wherever he goes after)
+  const locks = [];
+  G.watch = (nm, e) => {
+    if (nm === 'combat:tell' && e?.attack === 'drakelings') tells.push({ t: game.time, tell: e.tell, impactIn: e.impactIn, phoenix: e.phoenix });
+    if (nm === 'combat:flash' && e?.attack === 'drakelings') { flashes.push({ t: game.time, tell: e.tell, phoenix: e.phoenix }); locks.push({ x: p.position.x, z: p.position.z }); }
+  };
+  assert(d.debug.trigger('drakelings') === true, 'Lab: drakelings forced (phoenixes)');
+  const n2 = BROOD.drakeling.count[1];
+  let sidestep = 0;
+  run(G, 14, { passive: true }, () => {
+    let k = 0;
+    for (const c of B.drakes) {
+      if (!c.alive) continue;
+      if (c.state === 'pwind') k++;
+      if (!Number.isFinite(c.x + c.y + c.z + c.vx + c.vy + c.vz)) nan++;
+      maxY = Math.max(maxY, c.y);
+      // (the hero steps aside the moment a dive is committed: it must not follow him)
+      if (c.state === 'strike' && c.st < 0.02 && sidestep < 2) { sidestep++; p.position.x += 1.2; }
+    }
+    maxRearing = Math.max(maxRearing, k);
+    p.hp = p.maxHp;
+    return B.count('drakeling') === 0 && B.stats.spawned > 0 && game.time > 2;
+  });
+  G.watch = null;
+  const blows = G.hits.slice(h0).filter((h) => h.attack === 'drakelings');
+  const landing = (f) => marks.find((x) => x.t >= f.t - 1e-6 && x.t <= f.t + lead + 3 * DT);
+  const imps = flashes.map((f) => landing(f)?.t ?? NaN);
+  const gaps = [];
+  for (let i = 1; i < imps.length; i++) gaps.push(imps[i] - imps[i - 1]);
+  out(`   ${B.stats.spawned} phoenixes · ${tells.length} tells (${tells.map((x) => x.tell[0]).join('')}) · ${flashes.length} flashes · ${marks.length} floor marks · ${blows.length} blows on him (${blows.map((h) => h.r).join(' ')}) · at most ${maxRearing} rearing · impacts ${gaps.map((g) => g.toFixed(2)).join(' ')} s apart · ${drawn} blobs · top ${maxY.toFixed(1)} m · stats ${JSON.stringify(B.stats)}`);
+  assert(B.stats.spawned === n2 && tells.length === n2 && flashes.length === n2, `phase 2 calls up ${n2} phoenixes; each strikes once, told and flashed (${tells.length} / ${flashes.length})`);
+  assert(tells.every((x) => (x.tell === TELL.RED || x.tell === TELL.BLUE) && x.phoenix === true && x.impactIn >= 0.9), 'every strike is told red or blue (phoenix: true: its cry), tell to impact >= 0.9 s');
+  // each flash comes a windup after its tell (>= 0.6 s: COMBAT.md's floor), the impact flashLead after it
+  let wOk = true;
+  for (let i = 0; i < flashes.length; i++) {
+    const t = tells[i], f = flashes[i];
+    const W = t.tell === TELL.BLUE ? PX.strike.blue.windup : PX.strike.red.windup;
+    if (!(f.t - t.t >= W - 1e-6 && f.t - t.t >= 0.6 && f.tell === t.tell && f.phoenix === true)) wOk = false;
+  }
+  assert(wOk, `every flash comes its windup after its tell (${flashes.map((f, i) => (f.t - tells[i].t).toFixed(2)).join(' ')} s)`);
+  assert(imps.length === flashes.length && flashes.every((f, i) => near(imps[i] - f.t, lead, 2.5 * DT)), `each lands flashLead after its flash (${imps.map((t, i) => (t - flashes[i].t).toFixed(3)).join(' ')} s)`);
+  assert(gaps.every((g) => g >= 0.45), `impacts at least 0.45 s apart (${gaps.map((g) => g.toFixed(2)).join(' ')})`);
+  assert(maxRearing === 1, 'one rears at a time');
+  // committed: each landed where the hero stood at its flash, not where he stepped to
+  const landOk = flashes.every((f, i) => { const m = landing(f); return m && Math.hypot(m.x - locks[i].x, m.z - locks[i].z) < 0.05; });
+  assert(sidestep >= 1 && landOk, 'a committed dive lands where he stood at its flash (it never turns after the cue)');
+  assert(marks.length >= flashes.length && marks.every((m) => m.kind === 'blast'), 'every landing marks the floor (world.groundBlow, kind blast)');
+  assert(blows.length >= 1 && blows.every((h) => h.tell === TELL.RED || h.tell === TELL.BLUE), 'a standing hero is struck (through hitPlayer, with the tell)');
+  assert(nan === 0 && maxY < 6, `no NaN; it stays in the air near him (top ${maxY.toFixed(1)} m)`);
+  assert(drawn > 500, `it is drawn as heat in the fire field (${drawn} blobs)`);
+  assert(B.count() === 0, 'every phoenix is gone after its one strike');
+
+  // --- a blue one, parried, dies
+  B.spawn('drakeling', { x: p.position.x + 5, y: 2.5, z: p.position.z, life: 0, phoenix: true });
+  const cb = B.drakes.find((x) => x.alive);
+  run(G, PX.emerge + 0.1, { passive: true });
+  const r0 = Math.random;
+  Math.random = () => 0; // (blue)
+  B.nextLunge = 0;
+  run(G, 1, { passive: true }, () => cb.state === 'pwind');
+  Math.random = r0;
+  assert(cb.state === 'pwind' && cb.tell === TELL.BLUE, `a blue strike rears (${cb.state} ${cb.tell})`);
+  const cut0 = B.stats.cut;
+  let parried = false;
+  const hp0 = d.hitPlayer;
+  d.hitPlayer = (o, x) => { if (o.attack === 'drakelings' && o.tell === TELL.BLUE) { parried = true; return RESULT.PARRIED; } return hp0.call(d, o, x); };
+  run(G, 2, { passive: true }, () => !cb.alive);
+  d.hitPlayer = hp0;
+  assert(parried && !cb.alive && B.stats.cut === cut0 + 1, 'a parried blue strike throws it back dead');
+
+  // --- a cut kills one
+  B.spawn('drakeling', { x: p.position.x + 5, y: 2.5, z: p.position.z, life: 99, phoenix: true, hp: 1 });
+  const cc = B.drakes.find((x) => x.alive);
+  run(G, PX.emerge + 0.1, { passive: true });
+  const cut1 = B.stats.cut;
+  aimAt(G);
+  input.click(0);
+  for (let i = 0; i < 60 && cc.alive; i++) {
+    if (p.sweep?.valid) { cc.x = (p.sweep.a.x + p.sweep.b.x) / 2; cc.y = (p.sweep.a.y + p.sweep.b.y) / 2; cc.z = (p.sweep.a.z + p.sweep.b.z) / 2; cc.vx = cc.vy = cc.vz = 0; }
+    G.tick(DT);
+  }
+  assert(!cc.alive && B.stats.cut === cut1 + 1, 'one cut kills a phoenix');
+
+  // --- every look draws, and `off` calls up the drakelings again
+  for (const k of ['b', 'c']) {
+    PHX.setPhoenixLook(k);
+    B.spawn('drakeling', { x: p.position.x + 5, y: 2.5, z: p.position.z, life: 99, phoenix: true });
+    const n0 = drawn;
+    run(G, 1.0, { passive: true });
+    out(`   look ${k}: ${drawn - n0} blobs in 1 s`);
+    assert(drawn - n0 > 300 && B.drakes.every((c) => !c.alive || Number.isFinite(c.x + c.y + c.z)), `look ${k} draws a body of fire (${drawn - n0} blobs)`);
+    B.clear();
+  }
+  PHX.setPhoenixLook('off');
+  B.spawn('drakeling', { x: p.position.x + 5, y: 1.2, z: p.position.z });
+  assert(B.drakes.some((c) => c.alive && !c.phx), '?phoenix=off: a drakeling as before');
+  B.clear();
+  if (fire && spawnF) fire.spawn = spawnF;
+  if (W0 && gb0) W0.groundBlow = gb0;
+  PHX.setPhoenixLook(phx0);
   return G;
 }
 
 async function scenarioBrood() {
   out('\n== scenario BROOD (the incantation, fire drakelings and kamikaze wisps: ADR-197) ==');
+  // (the drakelings themselves, `?phoenix=off`; the phoenixes that replace them by default: PHOENIX)
+  const PHX = await imp('src/entities/dragon/phoenix.js'), phx0 = PHX.phoenixLook();
+  PHX.setPhoenixLook('off');
   const G = build();
   const { game, input } = G;
   fightSetup(G);
@@ -11837,6 +11981,7 @@ async function scenarioBrood() {
   B.spawn = spawn0;
   I.cast = cast0;
   p.feelCut = feel0;
+  PHX.setPhoenixLook(phx0);
   return G;
 }
 
@@ -16622,6 +16767,7 @@ const SCENARIOS = {
   bullets: scenarioBullets,
   brood: scenarioBrood,
   broodbusy: scenarioBroodBusy,
+  phoenix: scenarioPhoenix,
   strings: scenarioStrings,
   plungeReact: scenarioPlungeReact,
   wyrmreact: scenarioWyrmReact,
