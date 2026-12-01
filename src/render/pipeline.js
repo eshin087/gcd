@@ -141,6 +141,7 @@ export class Pipeline {
     this.seenRT.scissorTest = true; // only the box round the hero is ever cleared and drawn
     /** The object printed through what covers it (setSeenThrough), or null. */
     this.seenRoot = null;
+    this.seenHold = 0; // frames the seen-through pass stays off (a boss's piece coming down on him; destructibles _holdSeen)
     // The pass draws the hero a second time (a draw per material), so it only runs while a PROBE
     // finds something in front of him: one quad over his torso's screen rect, depth-tested against
     // the scene inside an occlusion query (_seenProbe). The answer comes a frame or two later;
@@ -2073,6 +2074,11 @@ export class Pipeline {
     const u = this.asciiMat.uniforms.uSeen.value, r = this.renderer, cam = this.camera;
     const S = CONFIG.render.seenThrough, root = this.seenRoot, ps = this.U.uPlayerScreen?.value;
     u.w = 0;
+    // (a piece a boss sent at him is coming down on him: no ghost through it; world/destructibles.js _holdSeen)
+    if (this.seenHold > 0) {
+      this.seenHold--;
+      return false;
+    }
     if (!S?.on || !root || root.visible === false || !ps || !(ps.z > 0.5)) return false;
     const W = this.width, H = this.height;
     const rPx = Math.ceil((S.reach * 0.5 * H * cam.projectionMatrix.elements[5]) / ps.z);

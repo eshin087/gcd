@@ -6,6 +6,7 @@ import { batchRigid } from '../../render/rigidBatch.js';
 import { LET_GO, letGoRow, letGoUniforms } from '../../render/letGo.js';
 import { damp, lerp, clamp, turnToward, yawTo, angleDiff, wrapAngle } from '../../core/math.js';
 import { TELL, TELL_STYLE, RESULT, POSTURE, tellDefaults, dodgeOnly, isFlare } from '../../combat/rules.js';
+import { BLUE_TIMING, blueTiming } from './tuningMotion.js';
 import { blackBody } from '../../combat/blackout.js';
 import { TUNING, SCALE } from './tuning.js';
 import { buildDrake, SHED } from './model.js';
@@ -16,6 +17,7 @@ import { DragonFx } from './fx.js';
 import { Hazards } from './hazards.js';
 import { Bullets } from './bullets.js';
 import { Terrain } from './terrain.js';
+import { TerrainHazards } from './terrainHazards.js';
 import { Ablaze, ablazeLook, setAblazeLook } from './ablaze.js';
 import { wallWind } from './wallReach.js';
 import { WyrmReact } from './react.js';
@@ -158,6 +160,7 @@ export class Dragon {
     this.hazards = new Hazards(this); // fire hazards (hazards.js): cleared by fx.reset(), death, phase changes
     this.bullets = new Bullets(this); // the bullet field + fire wheel (bullets.js): cleared like the hazards
     this.terrain = new Terrain(this); // the piece in its jaws / in the air, its mark and its blow (terrain.js, ADR-110)
+    this.terrainHaz = new TerrainHazards(this); // the clearing fights too: trees fall, debris burns, cover, the ground breaks (terrainHazards.js; ?hazards=)
     this.ablaze = new Ablaze(this); // phase 3: it sets itself on fire (ablaze.js)
     this.incantation = new Incantation(this); // the glyph circle a roar-cast spell burns (incantation.js, ADR-197)
     this.brood = new Brood(this); // the fire creatures it calls up (brood.js, ADR-197)
@@ -472,6 +475,7 @@ export class Dragon {
     }
     this.fx.reset();
     this.terrain.reset(); // (a piece still in the jaws falls; the world's own reset stands it up again)
+    this.terrainHaz?.reset(); // (its pits, what it threw, the logs' walls)
     this.ablaze.reset();
     this.incantation.reset();
     this.brood.reset();
@@ -739,6 +743,8 @@ export class Dragon {
         last: !(a?.def?.string && (cur?.hit ?? 0) < (a.beats?.length ?? 1) - 1) || (!!cur?.flare && tell === TELL.BLUE),
         flare: !!cur?.flare && !o.bullet,
         melee: !!a && !o.bullet && (MELEE.has(a.name) || !!a.def?.melee),
+        // (?blueTiming=a: a blue blow of its body is parried from its flash on, tuningMotion.js BLUE_TIMING)
+        parryWindow: tell === TELL.BLUE && !o.bullet && !!a && blueTiming() === 'a' ? BLUE_TIMING.window : undefined,
         point: this._hitPt, // (what struck: the snout, the toe, the tail's tip; the hero's contact pass draws the hurt there)
       });
     } catch (err) {
@@ -876,7 +882,15 @@ export class Dragon {
     this.emit('dragon:explosion', { x, z, radius });
     const p = g.player?.position;
     const dist = p ? Math.hypot(p.x - x, p.z - z) : 99;
-    g.shake?.(dist < 15 ? 0.3 : 0.12);
+    {
+      // (TUNING.blastShake: by distance, and a rain of blasts as one rumble)
+      const B = TUNING.blastShake, now = this.time ?? 0;
+      const f = clamp((dist - B.r0) / (B.r1 - B.r0), 0, 1);
+      let amt = dist > B.r1 ? 0 : B.near + (B.far - B.near) * f;
+      if (now - (this._blastAt ?? -9) < B.gap) amt *= B.again;
+      this._blastAt = now;
+      if (amt > 0) g.shake?.(amt);
+    }
     g.world?.gust?.(x, z, 1.0, 8);
     if (p && !volley?.hitDone && dist <= radius + (g.player.radius ?? 0.45)) {
       const T = TUNING.attacks.fireball;
@@ -999,6 +1013,7 @@ export class Dragon {
     this.hazards.update(dt); // (guarded inside: never throws)
     this.bullets.update(dt); // (guarded inside: never throws)
     this.terrain.update(dt); // (guarded inside: never throws)
+    this.terrainHaz.update(dt); // (guarded inside: never throws; off: nothing runs)
     this.ablaze.update(dt); // (phase 3's fire on its wings, claws and tail; goes out while it dies)
     try {
       this.incantation.update(dt);
@@ -1438,6 +1453,12 @@ function createDebug(d) {
       if (d.state === 'airborne') return false; // mid-leap: let it land first
       d.brain.force(def);
       return true;
+    },
+    /** The terrain's hazards now (terrainHazards.js force): 'fall' | 'branch' | 'collapse' | 'quake' | 'pit'. */
+    hazard(what) {
+      if (!alive()) return false;
+      if (d.state === 'sleeping' || d.state === 'waking') dbg.startFight();
+      return d.terrainHaz?.force(what) ?? false;
     },
     setAI(enabled) {
       d.brain.aiEnabled = !!enabled;

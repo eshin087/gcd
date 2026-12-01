@@ -29,7 +29,7 @@ const types = {
 
 // Never served, whatever the address: secrets and the repository's own data. A name is matched per
 // path part, without its case and without the trailing dots and spaces Windows drops when it opens a file.
-const PRIVATE = [/^\.env/, /^\.git$/, /^\.vercel$/, /^\.npmrc$/, /^settings\.local\.json$/];
+const PRIVATE = [/^\.env/, /^\.git$/, /^\.vercel$/, /^\.npmrc$/, /^settings\.local\.json$/, /^\.review$/]; // (.review: the owner's review notes, ADR-review-links)
 const isPrivate = (p) =>
   p.split(/[\\/]+/).some((part) => {
     const name = part.toLowerCase().replace(/[. ]+$/, '');

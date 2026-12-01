@@ -9,6 +9,10 @@ import path from 'node:path';
 
 const ROOT = path.resolve(process.argv[2] || '.');
 const SECRET = path.join(ROOT, '.env.servecheck'); // matched by .gitignore's `.env*`
+// the owner's review notes (ADR-review-links) live in .review/ under the served tree: never handed out
+const REVIEW_HOME = path.join(ROOT, '.review');
+const REVIEW_PROBE = path.join(REVIEW_HOME, 'servecheck.json'); // (not verdict.json: an agent may be waiting on it)
+const madeReviewHome = !fs.existsSync(REVIEW_HOME);
 const fails = [];
 const check = (ok, what) => {
   if (!ok) fails.push(what);
@@ -82,12 +86,16 @@ const PRIVATE = [
   '/.claude/settings.local.json',
   '/src/../.env.servecheck',
   '/..%2f..%2f.env.servecheck',
+  '/.review/servecheck.json',
+  '/.REVIEW/servecheck.json',
 ];
 const PUBLIC = ['/', '/index.html', '/package.json', '/src/main.js', '/.gitignore', '/src/ui/whatsNew.gen.js']; // (the last: WHAT'S NEW from changes/, made by the server)
 
 const procs = [];
 try {
   fs.writeFileSync(SECRET, 'SERVECHECK=1\n');
+  fs.mkdirSync(REVIEW_HOME, { recursive: true });
+  fs.writeFileSync(REVIEW_PROBE, '{"note":"servecheck"}\n');
 
   const local = await start([]);
   procs.push(local.proc);
@@ -144,6 +152,8 @@ try {
 } finally {
   for (const p of procs) p.kill();
   fs.rmSync(SECRET, { force: true });
+  fs.rmSync(REVIEW_PROBE, { force: true });
+  if (madeReviewHome) fs.rmSync(REVIEW_HOME, { recursive: true, force: true });
   fs.rmSync(REVIEW_DIR, { recursive: true, force: true });
 }
 

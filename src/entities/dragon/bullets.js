@@ -840,6 +840,12 @@ export class Bullets {
             continue;
           }
         }
+        // ... and a log lying felled (the terrain's cover, ?hazards=: terrainHazards.js)
+        if (d.terrainHaz?.blocks(b.px, b.pz, b.x, b.z, b.r, b.y)) {
+          BFX.fizzle(fx, b.x, b.y, b.z, b.kind);
+          this._kill(b);
+          continue;
+        }
       }
       // a swing cuts the small ones out of the air
       if (sw && b.kind !== BULLET.ORB) {
