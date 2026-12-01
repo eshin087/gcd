@@ -1008,10 +1008,10 @@ export class Player {
     }
     if (inp.actPressed('flask')) this._buffer('heal');
     if (!touch && P?.get?.('lock') === 'hold') {
-      // held: locked while the button is down (a press takes the lock if it can, the release lets go)
+      // held: locked while the button is down (a press takes the lock if it can; with it up, a lock
+      // is let go, also one taken in TOGGLE before the setting changed)
       if (inp.actPressed('lockOn') && !this.lockOn) this._toggleLock();
-      else if (this.lockOn && !inp.act('lockOn') && this._lockHeld) this._setLock(false);
-      this._lockHeld = inp.act('lockOn') && this.lockOn;
+      else if (this.lockOn && !inp.act('lockOn')) this._setLock(false);
     } else if (inp.actPressed('lockOn')) this._toggleLock();
 
     // attack (LMB / R1 / ATTACK): a press starts a light attack at once. heavy (RMB / R2 / HEAVY): a

@@ -153,7 +153,7 @@ export class Recorder {
     if (R.state.done || !R.level) {
       const first = R.state.order[0] ?? g.levels?.[0]?.id ?? g.level?.id;
       R.abandon();
-      if (typeof g.pickLevel === 'function') g.pickLevel(first);
+      if (typeof g.pickLevel === 'function') g.pickLevel(first, { begin: false }); // (the title, not another fight)
       return true;
     }
     if (typeof href === 'string' && typeof globalThis.location?.assign === 'function') {

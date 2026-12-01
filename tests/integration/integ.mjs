@@ -11386,9 +11386,20 @@ async function scenarioSettings() {
   assert(p.state === 'run', `... and stops when he does (${p.state})`);
   game.input.setVirtualAxis(0, 0);
   game.prefs.reset();
-  // ---- the death screen: the recap names the tell and the boss's health; E fights again at once
+  // lock-on HOLD: a lock taken in TOGGLE is let go the first frame after the setting changes (nothing held)
   const d = game.dragon;
+  p.position.set(d.position.x, 0, d.position.z + 6);
+  frames(0.1);
+  if (!p.lockOn) p._toggleLock();
+  const wasLocked = p.lockOn;
+  game.prefs.set('lock', 'hold');
+  frames(0.1);
+  assert(wasLocked && !p.lockOn, `switching to HOLD with a lock on and the button up lets the lock go (${wasLocked} -> ${p.lockOn})`);
+  game.prefs.reset();
+  // ---- the death screen: the recap names the tell and the boss's health; E fights again at once
   game.flow.moves.answer({ attack: 'tailSweep', tell: TELL.RED, result: 'hit', damage: 999, dead: true });
+  d.hp = d.maxHp;
+  assert(/he was untouched/.test(game.flow.deathRecap().join(' | ')), 'a boss at full health: "he was untouched", the line is not left out');
   d.hp = d.maxHp * 0.4;
   const recap = game.flow.deathRecap().join(' | ');
   assert(/a red tell: dodge it/.test(recap) && /40% of his health left/.test(recap), `the recap names the tell's answer and his health left ("${recap}")`);

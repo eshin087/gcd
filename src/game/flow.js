@@ -965,7 +965,10 @@ export class GameFlow {
       if (T) out.push(T);
     }
     const d = this.game.dragon, hp = finite(d?.hp, NaN), max = finite(d?.maxHp, NaN);
-    if (max > 0 && hp > 0 && hp < max) out.push(`he had ${Math.max(1, Math.round((100 * hp) / max))}% of his health left`);
+    if (max > 0 && Number.isFinite(hp)) {
+      const pct = clamp(Math.round((100 * hp) / max), 0, 100);
+      out.push(hp >= max ? 'he was untouched' : `he had ${pct > 0 || hp <= 0 ? pct : 1}% of his health left`);
+    }
     for (const w of M.worst(3)) {
       if (!(w.hit > 0)) continue;
       out.push(`${this.moveLabel(w.id)}  ${w.hit} of ${w.seen} blow${w.seen === 1 ? '' : 's'} landed`);

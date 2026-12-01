@@ -446,6 +446,14 @@ SCENARIOS.flow = () => {
   G.game.flow.pause(true);
   G.game.flow.quitToTitle();
   assert(!ss.m.has(RUSH_KEY) && G.game.records.recent().length === 0, 'quitting from the pause menu ends the rush with no record');
+  // "Back to the title" after the last boss: the title, not another fight (pickLevel begin: false)
+  Rush.start(ss, order, 'rush-t');
+  G = buildGame({ rush: new Rush(ss, '?rush=1') });
+  G.game.rush.state.done = true;
+  const picks = [];
+  G.game.pickLevel = (id, o) => picks.push([id, o]);
+  G.game.flow.recorder.next();
+  assert(picks.length === 1 && picks[0][1]?.begin === false, `after the last boss, the title: the reload asks for begin: false (${JSON.stringify(picks[0])})`);
 };
 
 // ---------------------------------------------------------------- the screens: the title's bests, the grade
