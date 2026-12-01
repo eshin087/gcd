@@ -1,0 +1,6 @@
+## Costume picks: cloak wave, fringe, bare hands (2026-11-30, `player/cloak-taper-stance`, ADR-costume-bare-hands)
+- [x] Belt b, stance e, cloak b as the defaults (the owner's picks)
+- [x] The cloak's travelling lift and staggered hem (`?capeWave=a`)
+- [x] The hood's fringe, the gold cap gone (`?fringe=a`)
+- [x] Bare hands and long sleeves (`?bareHands=a`; the silver gloves turned down)
+- [ ] The low-guard combat idle (`?hold=i|j`, its own branch)
