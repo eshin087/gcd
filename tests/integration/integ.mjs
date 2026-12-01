@@ -4793,7 +4793,8 @@ async function scenarioAblaze() {
   // owner's pick a); no existing attack changed: without it it still hashes to c08725a9)
   // (4838366d since ADR-281: the wisps cast their circle round the wyrm's feet, its r 2.6 → 10 m, as the
   // drakelings'; no other attack changed: with the wisps' r at 2.6 it still hashes to 3c37e8c0)
-  const BASE_ATTACKS = '4838366d';
+  // (8b70dffc since ADR-wyrm-inhale: the mouth-fire moves carry `mouthFire`, the cinder spit's windup 0.36 → 0.6)
+  const BASE_ATTACKS = '8b70dffc';
   const table0 = JSON.stringify(TUNING.attacks);
   M.setAblazeLook('b');
   const G = build();
