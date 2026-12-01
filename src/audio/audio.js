@@ -560,10 +560,10 @@ export class AudioEngine {
     this.sfxPref = bus(this.mixLevels.sfx, this.mix);
     this.cuePref = bus(this.mixLevels.sfx, this.duck);
     this.sfxBus = bus(BUS.sfx, this.sfxPref);
-    this.musicDip = bus(1, this.mix);
+    this.musicPref = bus(this.mixLevels.music, this.mix); // (after the dips: musicBus -> thumpDip -> musicDip -> musicPref)
+    this.musicDip = bus(1, this.musicPref);
     this.thumpDip = bus(1, this.musicDip); // a heavy blow's short dip (thump.js); multiplies with the rest
-    this.musicPref = bus(this.mixLevels.music, this.thumpDip);
-    this.musicBus = bus(BUS.music, this.musicPref);
+    this.musicBus = bus(BUS.music, this.thumpDip);
     this.ambientBus = bus(BUS.ambient, this.sfxPref);
     this.cueBus = bus(BUS.cue, this.cuePref);
     this.uiBus = bus(BUS.ui, this.master);
