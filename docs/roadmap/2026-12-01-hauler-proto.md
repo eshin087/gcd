@@ -7,5 +7,6 @@
 - [x] Smaller again (~4 m) and a fourth form: the helicopter, with a rotor that spins and a rocket salvo (v4)
 - [x] A fifth form: the drill that tunnels under the floor and bursts up (v6; a beast was built first and turned down)
 - [ ] The owner's picks: paint, wings, size, the turret's facing, the fight vs another form
-- [ ] The fight: moves per form with tells, hurt spheres, colliders, blows into the world, sounds
+- [x] The fight, a first pass (`?boss=hauler`, ADR-hauler-fight): eight moves over three phases, tells, hurt spheres, blows into the world
+- [ ] The fight: the owner's playtest, sounds, an integration suite
 - [ ] Its arena (which of bosses #2 / #3 it replaces) and a cost-budget row

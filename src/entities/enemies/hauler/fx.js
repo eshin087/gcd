@@ -1,0 +1,207 @@
+// The Hauler's effects in the fight (ADR-hauler-fight): dust, flung floor, blasts, the shells and rockets in
+// flight, the engines' smoke and fire. Everything that burns or strikes is heat in the fire field
+// (game.fx.fire); dust and chunks are one-letter glyph particles (game.fx.alpha). A blast calls the world
+// (world.impact: the floor's mark, char, fire and whatever stands near). Its own seeded stream: nothing here
+// draws Math.random.
+
+const TAU = Math.PI * 2;
+const DUST = [0.32, 0.29, 0.25], DUST_END = [0.12, 0.11, 0.1];
+const CHUNK = [0.4, 0.36, 0.3], CHUNK_END = [0.15, 0.13, 0.11];
+
+export class HaulerFx {
+  constructor(game, h) {
+    this.game = game;
+    this.h = h;
+    this._s = 0x3c6ef372;
+    // projectiles in flight: { sx, sy, sz, tx, tz, t, T, kind: 'shell' | 'rocket', onLand, flashAt, flashed }
+    this.flying = [];
+  }
+
+  rnd() {
+    this._s = (Math.imul(this._s, 1664525) + 1013904223) >>> 0;
+    return this._s / 4294967296;
+  }
+
+  clear() {
+    this.flying.length = 0;
+  }
+
+  /** Dust thrown out round a point along the floor. */
+  puff(x, z, r, n) {
+    const A = this.game.fx?.alpha;
+    if (!A) return;
+    for (let i = 0; i < n; i++) {
+      const a = this.rnd() * TAU, rr = r * (0.5 + 0.5 * this.rnd()), sp = 2 + 3 * this.rnd();
+      A.spawn({
+        x: x + Math.cos(a) * rr, y: 0.15, z: z + Math.sin(a) * rr, vx: Math.cos(a) * sp, vy: 0.4 + this.rnd() * 1.4, vz: Math.sin(a) * sp,
+        life: 0.7 + this.rnd() * 0.6, size: 0.45, sizeEnd: 0.7, color: DUST, colorEnd: DUST_END, alpha: 0.75, alphaEnd: 0, glyph: ",.'`", drag: 3, gravity: 0,
+      });
+    }
+  }
+
+  /** Chunks of floor flung up. */
+  debris(x, z, n) {
+    const A = this.game.fx?.alpha;
+    if (!A) return;
+    for (let i = 0; i < n; i++) {
+      const a = this.rnd() * TAU, sp = 3 + 5 * this.rnd();
+      A.spawn({
+        x, y: 0.3, z, vx: Math.cos(a) * sp, vy: 4 + 6 * this.rnd(), vz: Math.sin(a) * sp,
+        life: 0.8 + 0.5 * this.rnd(), size: 0.3, sizeEnd: 0.25, color: CHUNK, colorEnd: CHUNK_END, alpha: 0.9, alphaEnd: 0, glyph: '#%*o', drag: 0.6, gravity: 14,
+      });
+    }
+  }
+
+  /** Earth spat up over a point (rate: per second / 30). */
+  spit(x, z, dt, rate) {
+    const A = this.game.fx?.alpha;
+    if (!A) return;
+    const n = dt * 30 * rate;
+    for (let i = 0; i < n; i++) {
+      if (this.rnd() > n - i) break;
+      const a = this.rnd() * TAU, sp = 1 + 2.5 * this.rnd();
+      A.spawn({
+        x: x + Math.cos(a) * 0.4, y: 0.1, z: z + Math.sin(a) * 0.4, vx: Math.cos(a) * sp, vy: 2 + 3 * this.rnd(), vz: Math.sin(a) * sp,
+        life: 0.6 + 0.5 * this.rnd(), size: 0.45, sizeEnd: 0.7, color: DUST, colorEnd: DUST_END, alpha: 0.85, alphaEnd: 0, glyph: ",.'`", drag: 1.5, gravity: 9,
+      });
+    }
+  }
+
+  /** A blast on the floor: the world struck, fire, smoke, dust and chunks (k: its size). */
+  blast(x, z, k = 1, fire = true) {
+    const g = this.game, F = g.fx?.fire;
+    g.world?.impact?.(x, z, 2.2 * k, 1.3 * k, { fire, mark: 'blast', by: 'boss' });
+    g.cameraRig?.addTrauma?.(0.4 * k);
+    this.puff(x, z, 1.6 * k, Math.round(26 * k));
+    this.debris(x, z, Math.round(14 * k));
+    if (!F) return;
+    for (let n = 0; n < Math.round(28 * k); n++) {
+      const a = this.rnd() * TAU, up = this.rnd(), sp = 2 + 5 * this.rnd();
+      F.spawn({
+        x: x + Math.cos(a) * 0.3, y: 0.2, z: z + Math.sin(a) * 0.3, vx: Math.cos(a) * sp * (1 - up * 0.6), vy: 2 + 7 * up, vz: Math.sin(a) * sp * (1 - up * 0.6),
+        life: 0.35 + 0.45 * this.rnd(), size: 0.45, sizeEnd: 1.0, heat: 1.0, heatEnd: 0.15, kind: 'fire', drag: 3, gravity: 2,
+      });
+    }
+    for (let n = 0; n < Math.round(12 * k); n++) {
+      const a = this.rnd() * TAU;
+      F.spawn({
+        x: x + Math.cos(a) * 0.6, y: 0.6 + this.rnd(), z: z + Math.sin(a) * 0.6, vx: Math.cos(a) * 1.2, vy: 1.5 + 1.5 * this.rnd(), vz: Math.sin(a) * 1.2,
+        life: 1.4 + 0.8 * this.rnd(), size: 0.6, sizeEnd: 2.0, heat: 0.55, heatEnd: 0, kind: 'smoke', drag: 1.5, gravity: 0.3,
+      });
+    }
+  }
+
+  /** The muzzle flash of a barrel at point m along unit a. */
+  muzzle(m, a) {
+    const F = this.game.fx?.fire;
+    if (!F) return;
+    const sx = -a.z, sz = a.x;
+    for (let n = 0; n < 14; n++) {
+      const f = this.rnd(), side = n % 3 === 0 ? (n % 2 ? 1 : -1) : 0, sp = side ? 4 + 3 * f : 9 + 9 * f;
+      F.spawn({
+        x: m.x, y: m.y, z: m.z, vx: (side ? sx * side : a.x) * sp + (this.rnd() - 0.5), vy: a.y * sp + (this.rnd() - 0.3) * 1.2, vz: (side ? sz * side : a.z) * sp + (this.rnd() - 0.5),
+        life: 0.12 + 0.14 * this.rnd(), size: 0.55, sizeEnd: 1.1, heat: 1.0, heatEnd: 0.1, kind: 'fire', drag: 6,
+      });
+    }
+    for (let n = 0; n < 6; n++) {
+      F.spawn({
+        x: m.x + a.x * 0.4, y: m.y, z: m.z + a.z * 0.4, vx: a.x * 2.5 + (this.rnd() - 0.5) * 2, vy: 0.6 + this.rnd(), vz: a.z * 2.5 + (this.rnd() - 0.5) * 2,
+        life: 1.0 + 0.5 * this.rnd(), size: 0.4, sizeEnd: 1.5, heat: 0.5, heatEnd: 0, kind: 'smoke', drag: 2, gravity: 0.4,
+      });
+    }
+  }
+
+  /**
+   * Launch a projectile from (sx, sy, sz) to the floor at (tx, tz), `speed` m/s. `onLand(x, z)` when it lands;
+   * `onCue(x, y, z)` FLASH s before it lands (now, if it lands sooner).
+   */
+  launch(kind, sx, sy, sz, tx, tz, speed, lead, onCue, onLand) {
+    const T = Math.max(0.05, Math.hypot(tx - sx, sy, tz - sz) / Math.max(1, speed));
+    this.flying.push({ kind, sx, sy, sz, tx, tz, t: 0, T, lead, onCue, onLand, cued: false });
+  }
+
+  update(dt) {
+    const F = this.game.fx?.fire;
+    for (let i = this.flying.length - 1; i >= 0; i--) {
+      const s = this.flying[i];
+      const u0 = s.t / s.T;
+      s.t += dt;
+      const u1 = Math.min(1, s.t / s.T);
+      if (!s.cued && s.T - s.t <= s.lead) {
+        s.cued = true;
+        const u = Math.min(1, s.t / s.T);
+        try {
+          s.onCue?.(s.sx + (s.tx - s.sx) * u, s.sy * (1 - u), s.sz + (s.tz - s.sz) * u);
+        } catch (err) {
+          console.error('[hauler] cue', err);
+        }
+      }
+      if (F) {
+        const rocket = s.kind === 'rocket';
+        for (let n = 0; n < 4; n++) {
+          const u = u0 + ((u1 - u0) * (n + 0.5)) / 4;
+          const x = s.sx + (s.tx - s.sx) * u, y = s.sy * (1 - u * (rocket ? 1 : u)) + 0.2, z = s.sz + (s.tz - s.sz) * u;
+          F.spawn({ x, y, z, vx: 0, vy: 0.3, vz: 0, life: rocket ? 0.09 : 0.14, size: 0.22, sizeEnd: 0.1, heat: 0.95, heatEnd: 0.3, kind: 'fire', drag: 3 });
+          if (rocket && n % 2 === 0) {
+            F.spawn({ x, y, z, vx: (this.rnd() - 0.5) * 0.4, vy: 0.3, vz: (this.rnd() - 0.5) * 0.4, life: 0.9 + 0.4 * this.rnd(), size: 0.18, sizeEnd: 0.7, heat: 0.4, heatEnd: 0, kind: 'smoke', drag: 1.5 });
+          }
+        }
+      }
+      if (u1 < 1) continue;
+      this.flying.splice(i, 1);
+      try {
+        s.onLand?.(s.tx, s.tz);
+      } catch (err) {
+        console.error('[hauler] land', err);
+      }
+    }
+  }
+
+  /** The engines while it is a vehicle: dust off the wheels, the stacks' smoke, the afterburners, the downwash. */
+  ambient(dt) {
+    const h = this.h, fx = this.game.fx, sin = Math.sin(h.yaw), cos = Math.cos(h.yaw);
+    const A = fx?.alpha, F = fx?.fire;
+    const ground = h.mode === 'truck' || h.mode === 'tank' || h.mode === 'drill' || h.mode === 'truckToRobot';
+    if (A && ground && Math.abs(h.speed) > 1.5 && h.alt > -0.5) {
+      const k = Math.min(1, Math.abs(h.speed) / 10) * dt * 40;
+      for (const w of h.P.wheel.slice(2)) {
+        if (this.rnd() > k) continue;
+        A.spawn({
+          x: w.x + (this.rnd() - 0.5) * 0.4, y: 0.1, z: w.z + (this.rnd() - 0.5) * 0.4, vx: -sin * 1.5 + (this.rnd() - 0.5), vy: 0.3 + this.rnd() * 0.9, vz: -cos * 1.5 + (this.rnd() - 0.5),
+          life: 0.6 + this.rnd() * 0.5, size: 0.4, sizeEnd: 0.65, color: DUST, colorEnd: DUST_END, alpha: 0.55, alphaEnd: 0, glyph: ",.'", drag: 2.5, gravity: 0,
+        });
+      }
+    }
+    if (A && h._rotorW > 5 && h.alt < 7) {
+      const k = (h._rotorW / 16) * (1 - h.alt / 7) * dt * 50;
+      for (let n = 0; n < 3; n++) {
+        if (this.rnd() > k) continue;
+        const a = this.rnd() * TAU, r0 = 0.8 + this.rnd() * 1.2, sp = 4 + 3 * this.rnd();
+        A.spawn({
+          x: h.x + Math.cos(a) * r0, y: 0.1, z: h.z + Math.sin(a) * r0, vx: Math.cos(a) * sp, vy: 0.2 + this.rnd() * 0.5, vz: Math.sin(a) * sp,
+          life: 0.5 + this.rnd() * 0.5, size: 0.4, sizeEnd: 0.7, color: DUST, colorEnd: DUST_END, alpha: 0.5, alphaEnd: 0, glyph: ",.'", drag: 3, gravity: 0,
+        });
+      }
+    }
+    if (!F) return;
+    if (h.mode === 'truck' || h.mode === 'toTruck' || h.mode === 'drill') {
+      const k = dt * (4 + Math.min(10, Math.abs(h.speed)) * 1.2);
+      for (const s of h.P.stack) {
+        if (this.rnd() > k || h.alt < -0.5) continue;
+        F.spawn({
+          x: s.x, y: s.y + 0.1, z: s.z, vx: -sin * h.speed * 0.3 + (this.rnd() - 0.5) * 0.4, vy: 1.6 + this.rnd(), vz: -cos * h.speed * 0.3 + (this.rnd() - 0.5) * 0.4,
+          life: 1.1, size: 0.25, sizeEnd: 0.95, heat: 0.55, heatEnd: 0, kind: 'smoke', drag: 1.2, gravity: 0.6,
+        });
+      }
+    }
+    if (h.burn > 0.05) {
+      for (const p of h.P.burner) {
+        F.spawn({
+          x: p.x + (this.rnd() - 0.5) * 0.15, y: p.y + (this.rnd() - 0.5) * 0.15, z: p.z + (this.rnd() - 0.5) * 0.15,
+          vx: -sin * (6 + 4 * this.rnd()), vy: (this.rnd() - 0.5) * 0.6, vz: -cos * (6 + 4 * this.rnd()),
+          life: 0.16 + 0.1 * this.rnd(), size: 0.22, sizeEnd: 0.5, heat: 0.75 * h.burn, heatEnd: 0.05, kind: 'fire', drag: 2,
+        });
+      }
+    }
+  }
+}

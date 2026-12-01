@@ -64,7 +64,9 @@ async function boot() {
     ss = null;
   }
   const rush = new Rush(ss, location.search);
-  const level = withStage((rush.active && getLevel(rush.level)) || levelFromSearch(location.search), location.search);
+  const level0 = withStage((rush.active && getLevel(rush.level)) || levelFromSearch(location.search), location.search);
+  // the Hauler in the level's boss slot (`?boss=hauler`: a prototype fight, ADR-hauler-fight; dev only)
+  const level = !STORE_BUILD && /[?&]boss=hauler\b/.test(location.search) ? (await import('./entities/enemies/hauler/level.js')).withHauler(level0) : level0;
   applyLevel(level);
   // the hero's outfit (`?heroLook=shroud`; gear/looks.js: costume 11 when the URL names none, GAME_LOOK)
   const heroLook = heroLookFromSearch(location.search);

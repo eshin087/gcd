@@ -27,6 +27,10 @@ import { makePoses, CLIPS, sampleKeys, ROTOR_HUB } from './fold.js';
 //   pitch, bank    the jet's / helicopter's attitude (rad: nose up, right side down)
 //   turret         the tank's turret angle on its hull (rad, + = toward its left)
 //   fire(i)        the tank fires barrel i (0 left, 1 right): the barrel recoils, the hull rocks
+//   walk           the robot's walk (m/s; + forward, - back; `side` m/s to its left): the legs step, the arms swing
+//   doAct(def)     an attack pose (moves.js ACTS: keyed offsets on the robot's joints) played over the robot form;
+//                  `act` is the running one ({ def, t } or null), `act.t` its clock
+//   hurtPoints(out) the hurt spheres where the body is now ({ x, y, z, r, part, mult } into `out`, reused)
 //   onBeat(name)   optional: 'land' 'plant' 'visor' (truck folds), 'leap' 'ignite' 'slam' (jet folds), 'lock' (tank),
 //                  'leap' 'spin' 'touch' (helicopter)
 //   P              world points after update(): foot[2], wheel[6], head, chest, stack[2] (the stacks' tops, the
@@ -45,6 +49,19 @@ const ROTOR_W = 16; // the main rotor's speed (rad/s: ~2.5 turns a second, the t
 const TRACK_HALF = 1.9; // the tank's half track width (model units): the wheels on the outside of a turn run faster
 const _Y = new THREE.Vector3(0, 1, 0), _Z = new THREE.Vector3(0, 0, 1), _q = new THREE.Quaternion(), _v = new THREE.Vector3();
 const _hub = new THREE.Vector3(...ROTOR_HUB);
+// the hurt spheres: [joint, x, y, z (its frame), r (model units), part, damage mult]
+const HURT = [
+  ['waist', 0, 1.9, 0, 1.3, 'body', 1],
+  ['waist', 0, 0.45, 0, 0.95, 'body', 1],
+  ['hips', 0, 0, 0, 1.05, 'body', 1],
+  ['head', 0, 0, 0, 0.6, 'head', 1.25],
+  ['hipL', 0, -1.0, 0, 0.7, 'leg', 0.9],
+  ['hipR', 0, -1.0, 0, 0.7, 'leg', 0.9],
+  ['knL', 0, -0.95, 0, 0.7, 'leg', 0.9],
+  ['knR', 0, -0.95, 0, 0.7, 'leg', 0.9],
+  ['elL', 0, -0.9, 0, 0.62, 'arm', 0.9],
+  ['elR', 0, -0.9, 0, 0.62, 'arm', 0.9],
+];
 
 export class Hauler {
   constructor(game, opts = {}) {
@@ -61,6 +78,11 @@ export class Hauler {
     this.pitch = 0;
     this.bank = 0;
     this.turret = 0;
+    this.walk = 0;
+    this.side = 0;
+    this.act = null;
+    this._walkP = 0;
+    this._walkA = 0;
     this.mode = 'robot';
     this.clip = null;
     this.clipT = 0;
@@ -88,6 +110,7 @@ export class Hauler {
       burner: [new THREE.Vector3(), new THREE.Vector3()],
       pod: [new THREE.Vector3(), new THREE.Vector3()], podAim: [new THREE.Vector3(), new THREE.Vector3()],
       drill: new THREE.Vector3(),
+      fist: [new THREE.Vector3(), new THREE.Vector3()],
     };
     // three names every object with a random uuid and the materials draw seeds from it: build on a quiet
     // Math.random so the seeded fights never shift with the hauler in the build
@@ -385,6 +408,14 @@ export class Hauler {
       for (let s = 0; s < 2; s++) this._wheelA[s] += ((this.speed - yawRate * (s ? -half : half) * this.scale) * dt) / (WHEEL_R.rear * this.scale);
     }
     for (let s = 0; s < 2; s++) this._recoil[s] = Math.max(0, this._recoil[s] - dt * 2.2);
+    // the attack pose's clock (only over the robot); the walk's stride runs with the ground covered
+    if (this.act) {
+      this.act.t += dt;
+      if (this.mode !== 'robot' || this.act.t >= this.act.def.dur) this.act = null;
+    }
+    const wv = this.mode === 'robot' ? Math.hypot(fin(this.walk), fin(this.side)) : 0;
+    this._walkP += (wv * dt * 2.6) / Math.max(0.2, this.scale / 0.43) * (fin(this.walk) < -0.1 ? -1 : 1);
+    this._walkA += (Math.min(1, wv / 2) - this._walkA) * Math.min(1, dt * 6);
     // the drill spins in its form, spins up at the end of the fold into it and runs down in the fold out
     const bore = this.mode === 'drill' || (clip?.spin !== undefined && this.clipT >= clip.spin) || (this.mode === 'drillToRobot' && this.clipT < 0.35);
     this._drillW += ((bore ? DRILL_W : 0) - this._drillW) * Math.min(1, dt * (bore ? 2.5 : 5));
@@ -433,6 +464,35 @@ export class Hauler {
     this.body.rotation.set(-fin(this.pitch) * air, fin(this.yaw), fin(this.bank) * air);
     R.updateMatrixWorld(true);
     this._points();
+  }
+
+  /** Play an attack pose over the robot form (moves.js ACTS); it runs `def.dur` s. */
+  doAct(def) {
+    this.act = def ? { def, t: 0 } : null;
+  }
+
+  /**
+   * The hurt spheres where the drawn body is now (they follow the joints into every form): the chest / cab,
+   * the abdomen, the pelvis, the head, the thighs, the shins, the forearms. `out` is filled in place.
+   */
+  hurtPoints(out) {
+    const J = this.J, S = this.scale;
+    let n = 0;
+    for (const [jn, x, y, z, r, part, mult] of HURT) {
+      const o = jn === 'head' ? this.head : J[jn];
+      if (!o) continue;
+      const h = out[n] ?? (out[n] = { x: 0, y: 0, z: 0, r: 0, part: '', mult: 1 });
+      o.localToWorld(_v.set(x, y, z));
+      h.x = _v.x;
+      h.y = _v.y;
+      h.z = _v.z;
+      h.r = r * S;
+      h.part = part;
+      h.mult = mult;
+      n++;
+    }
+    out.length = n;
+    return out;
   }
 
   /** The tank fires barrel i (0 its left, 1 its right): it slams back and the hull rocks (only in the tank). */
@@ -496,7 +556,24 @@ export class Hauler {
     // wings and fins trim in the air
     const tt = this.t;
     if (this.mode === 'robot') {
-      J.waist.rotation.x += 0.025 * Math.sin(tt * 1.3);
+      // the walk: the legs swing from the hips and the knees lift the foot coming through; the arms swing
+      // against the legs; the body bobs twice a stride and the breath fades out as it walks
+      const A = this._walkA, P = this._walkP;
+      if (A > 0.01) {
+        const sw = Math.sin(P), sw2 = Math.sin(P + Math.PI);
+        J.hipL.rotation.x -= 0.42 * A * sw;
+        J.hipR.rotation.x -= 0.42 * A * sw2;
+        J.knL.rotation.x += 0.7 * A * Math.max(0, Math.cos(P));
+        J.knR.rotation.x += 0.7 * A * Math.max(0, Math.cos(P + Math.PI));
+        J.anL.rotation.x += 0.2 * A * sw;
+        J.anR.rotation.x += 0.2 * A * sw2;
+        J.shL.rotation.x += 0.3 * A * sw;
+        J.shR.rotation.x += 0.3 * A * sw2;
+        J.hips.position.y += -0.1 * A + 0.1 * A * Math.abs(Math.cos(P));
+        J.waist.rotation.y += 0.08 * A * sw;
+        J.waist.rotation.x += 0.06 * A;
+      }
+      J.waist.rotation.x += 0.025 * Math.sin(tt * 1.3) * (1 - A);
       J.hips.position.y += 0.03 * Math.sin(tt * 1.3 + 0.6);
       J.neck.rotation.y += 0.22 * Math.sin(tt * 0.37) * Math.sin(tt * 0.23 + 1);
       J.shL.rotation.z += 0.03 * Math.sin(tt * 1.3 + 0.3);
@@ -517,6 +594,17 @@ export class Hauler {
       J.finR.rotation.y += 0.18 * b;
     }
     J.hips.rotation.x += this._lean;
+    // the attack pose over the robot (moves.js ACTS: [joint, 'p' | 'r', axis] offsets through keys)
+    const act = this.act;
+    if (act && this.mode === 'robot') {
+      for (const tr of act.def.tracks) {
+        const [n, ch, ax] = tr.add, o = J[n];
+        if (!o) continue;
+        const v = sampleKeys(tr.keys, act.t);
+        if (ch === 'p') o.position.setComponent(ax, o.position.getComponent(ax) + v);
+        else o.rotation[ax === 0 ? 'x' : ax === 1 ? 'y' : 'z'] += v;
+      }
+    }
     // the tank: the turret turns on the waist; the skirts are the hull's, so they are turned back the other
     // way round the same axis (they hang off the waist only to fold with it); the barrels recoil
     const tk = this.mode === 'tank' ? 1 : 0;
@@ -562,6 +650,8 @@ export class Hauler {
       P.podAim[s].subVectors(P.pod[s], _v).normalize();
     }
     this.head.localToWorld(P.head.set(0, 0, 0));
+    J.fistL.localToWorld(P.fist[0].set(0, -0.45, 0));
+    J.fistR.localToWorld(P.fist[1].set(0, -0.45, 0));
     J.drill.localToWorld(P.drill.set(0, 3.0, 0));
     J.waist.localToWorld(P.chest.set(0, 1.9, 0.9));
     for (let i = 0; i < this.wheels.length; i++) {

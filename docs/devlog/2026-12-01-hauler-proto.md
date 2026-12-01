@@ -83,3 +83,18 @@ the fold out). The drill alone may go below the floor (`alt < 0`). The show adds
 (a floor mark, dust, chunks), tunnel toward the hero (a 'dash' mark every 0.7 m, dirt spat up over it, a rumble), burst
 up beside him (`world.impact`, a crater, chunks), arc and slam down, drive home, stand; key D in hold mode. **Open:**
 underground it has no sound yet; the tunnel's steering is a simple chase (it can swing wide before it surfaces).
+
+**Then the fight (ADR-hauler-fight).** The owner: "Start the fight". `?boss=hauler` puts the Hauler in the loaded level's
+boss slot (main.js; `enemies/hauler/level.js` swaps the boss and its lines; e.g. `?level=ash&boss=hauler`). New:
+`boss.js` (`HaulerBoss`: the boss slot's surface, a small brain, eight moves), `tuning.js` (the numbers: 2600 hp, phases
+at 62 % and 30 %, posture 300 / 340 / 380, the moves' timings, tells, reach and damage), `moves.js` (the attack poses:
+keyed offsets over the robot, `Hauler.doAct`; a haymaker, a jab-and-hammer, a stomp, the waking, a recoil, the break,
+the fall), `fx.js` (dust, chunks, blasts, the shells and rockets in flight, the engines). hauler.js gained `doAct`, a
+robot walk (legs, arms, bob), the fists' points and `hurtPoints` (spheres on the joints, in every form). Phase 1: the
+fists and the truck's charge; phase 2 + the tank's barrels and the drill's undermining; phase 3 + the helicopter's
+salvo and the jet's dive. The fold back into the robot is the opening (x1.5 damage). **Checked headless:** every move
+runs to its end and lands its blow; every cue comes 0.33 - 0.36 s before its impact; the hero's real sword swings hit
+it (nine swings, 328 damage), a parry of the haymaker is a parry (posture), a held guard blocks the combo; 90 s with
+the AI on against a standing hero: no error, no NaN, it uses all eight moves by phase, keeps to its circle on the
+floor, and beating it down reaches the victory screen. **Open:** sounds; its own arena and a cost-budget row; an
+integration suite; the numbers want a playtest (damage, cooldowns, how often it transforms).
