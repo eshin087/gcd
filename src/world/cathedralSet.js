@@ -47,12 +47,12 @@ export const cathedralCut = () => {
   return Number.isFinite(v) && v > 0 ? v : 0;
 };
 
-/** The floor's marks in the cathedral (`?fsMarks=`; ADR-saint-cathedral): 'char' soot burnt into the stone, 'glow' the
- *  stone glows where it was struck and cools to soot, 'fade' the marks as elsewhere but gone in seconds, '0' as
- *  elsewhere (they stay till the reset). */
+/** The floor's marks in the cathedral (`?fsMarks=`; ADR-saint-cathedral): 'glow' (the owner's pick, 2026-12-01) the
+ *  stone glows where it was struck and cools to soot, 'char' soot only, 'fade' the marks as elsewhere but gone in
+ *  seconds, '0' as elsewhere (dotted letters that stay till the reset: the owner, "it looks really ugly"). */
 export const cathedralMarks = () => {
-  const o = lookOf('fsMarks', 'char', 'char');
-  return o === 'glow' || o === 'fade' || o === '0' ? o : 'char';
+  const o = lookOf('fsMarks', 'glow', 'glow');
+  return o === 'char' || o === 'fade' || o === '0' ? o : 'glow';
 };
 
 /**
@@ -299,8 +299,9 @@ function town({ sceneryGeos, colliders, sr }) {
 
 // ---------------------------------------------------------------- by day (`?fsDay=bright|warm`, the owner: "show me both")
 const DAY_STONE = [0.3, 0.28, 0.24];
-/** The day's look: 'bright' a clear afternoon, 'warm' a golden late afternoon. Read when the set is built. */
-export const cathedralDayOf = () => (lookOf('fsDay', 'bright', 'bright') === 'warm' ? 'warm' : 'bright');
+/** The day's look: 'warm' a golden late afternoon (the owner's pick, 2026-12-01), 'bright' a clear afternoon. Read when
+ *  the set is built. */
+export const cathedralDayOf = () => (lookOf('fsDay', 'warm', 'warm') === 'bright' ? 'bright' : 'warm');
 /** The day's print: the props' gain, the floor's ink (a carved glyph material's own numbers). */
 export function cathedralDay() {
   return cathedralDayOf() === 'warm'
@@ -337,6 +338,6 @@ export const CATHEDRAL_LIGHT = Object.freeze([
 export const CATHEDRAL_WARM = Object.freeze([
   { moon: [1.4, 0.95, 0.55], dir: [-0.72, 0.6, 0.18], ambient: [0.22, 0.17, 0.14], fogColor: [0.48, 0.34, 0.24], fogNear: 40, fogFar: 120, furnace: 1.0, pour: 0.9, alarm: 0, lamps: 0, glass: [1, 0.82, 0.58, 4.4] },
   { moon: [1.35, 0.8, 0.45], dir: [-0.8, 0.52, 0.2], ambient: [0.2, 0.14, 0.12], fogColor: [0.46, 0.3, 0.22], fogNear: 38, fogFar: 110, furnace: 1.0, pour: 0.9, alarm: 0, lamps: 0, glass: [1, 0.74, 0.5, 4.2] },
-  { moon: [1.25, 0.45, 0.32], dir: [-0.84, 0.46, 0.2], ambient: [0.2, 0.1, 0.09], fogColor: [0.42, 0.18, 0.14], fogNear: 34, fogFar: 96, furnace: 1.1, pour: 1.0, alarm: 0.6, lamps: 0, glass: [1, 0.5, 0.38, 3.8] },
-  { moon: [1.35, 0.6, 0.28], dir: [-0.86, 0.44, 0.18], ambient: [0.24, 0.13, 0.08], fogColor: [0.4, 0.2, 0.1], fogNear: 30, fogFar: 90, furnace: 2.0, pour: 1.3, alarm: 0.4, lamps: 0, glass: [1, 0.62, 0.34, 3.4] },
+  { moon: [1.25, 0.5, 0.36], dir: [-0.82, 0.5, 0.2], ambient: [0.34, 0.2, 0.17], fogColor: [0.42, 0.18, 0.14], fogNear: 34, fogFar: 96, furnace: 1.1, pour: 1.0, alarm: 0.6, lamps: 0, glass: [1, 0.5, 0.38, 3.8] },
+  { moon: [1.35, 0.62, 0.3], dir: [-0.84, 0.48, 0.18], ambient: [0.36, 0.22, 0.14], fogColor: [0.4, 0.2, 0.1], fogNear: 30, fogFar: 90, furnace: 2.0, pour: 1.3, alarm: 0.4, lamps: 0, glass: [1, 0.62, 0.34, 3.4] },
 ]);

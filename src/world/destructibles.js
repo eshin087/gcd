@@ -13,6 +13,7 @@ import { lumpy, carve, mul, slabGeometry, STONE, refine, brickEdge } from './for
 import { lookOf } from '../entities/enemies/duelist/lookSwitch.js';
 import { hangs, hangAttr, hangOf, hangLean } from './hang.js';
 import { HANG } from './hangTuning.js';
+import { DP_FX_U, DP_FALL } from '../render/dragonPrintFx.js';
 
 // Breakable objects (ADR-107): the trees, stones, pillars and props of a set that blows can chip,
 // break, fell, burn, lift and throw. A set lists them in its output (`breakables`) instead of merging
@@ -138,6 +139,34 @@ const DP_LEAVES = '74028#';
 const leafGlyphs = () => (dpTreesLook() !== '0' ? DP_LEAVES : LEAVES);
 const DIGITS = '0123456789';
 const FLASH_LEAD = 0.3;
+/** How a piece a boss felled tells where it will land (`?fallCue=`; ADR-saint-cathedral): 'dust' (the owner's pick,
+ *  2026-12-01, every level) a puff of stone dust at its foot as it gives, then dust and grit sifting down from it onto
+ *  the strip as it tips; 'shadow' its shadow on the floor along the strip, deepening as it comes (uDpFall); 'both';
+ *  'red' the red strokes down the strip's edges and marks down its middle (ADR-107 until then; the owner: "i dont like
+ *  the red dotted lines"). */
+const fallCueOf = () => {
+  const o = lookOf('fallCue', 'dust', 'dust');
+  return o === 'shadow' || o === 'red' || o === 'both' ? o : 'dust';
+};
+/** The falling shadows' slots (uDpFall): the piece each holds, or null. */
+const FALL_SLOTS = Array(DP_FALL).fill(null);
+function fallShadow(b, ax, az, ex, ez, hw, depth) {
+  let i = FALL_SLOTS.indexOf(b);
+  if (i < 0) i = FALL_SLOTS.indexOf(null);
+  if (i < 0) return;
+  FALL_SLOTS[i] = b;
+  const V = DP_FX_U.uDpFall.value;
+  V[i * 2].set(ax, az, ex, ez);
+  V[i * 2 + 1].set(hw, depth, hw * 0.6, 0);
+}
+function fallShadowOff(b) {
+  const i = b ? FALL_SLOTS.indexOf(b) : -1;
+  for (let k = 0; k < DP_FALL; k++) {
+    if (b && k !== i) continue;
+    FALL_SLOTS[k] = null;
+    DP_FX_U.uDpFall.value[k * 2 + 1].set(0, 0, 0, 0);
+  }
+}
 const SIDES = [-1, 1];
 const HOT_END = [0.5, 0.04, 0.02];
 // (a crown that wears down: its debris in the canopy's own dim hue, never a flash; STYLE.md "How things
@@ -2906,8 +2935,10 @@ export class Destructibles {
         }
       }
       const fx = this.game.fx?.add;
+      const cue = fallCueOf();
+      if (cue !== 'red') this._fallCue(b, dt, u, off, cue);
       b.mark -= dt;
-      if (b.mark <= 0 && fx) {
+      if (cue === 'red' && b.mark <= 0 && fx) {
         b.mark = 0.08;
         const hot = b.flashed ? 1 : 0.5, w = BREAK.topple.pad + b.r * 0.6;
         const rot = Math.atan2(-b.dz * 0.848, b.dx);
@@ -2952,7 +2983,85 @@ export class Destructibles {
     if (u >= 1) this._land(b);
   }
 
+  /** A natural cue of where a piece a boss felled will land (`?fallCue=` 'shadow' | 'dust' | 'both'): its shadow
+   *  along the strip, darker the nearer it is (BREAK.topple.cue), and / or dust and grit sifting from its top onto
+   *  the strip as it tips. Glyph particles for the dust (small things that fly); the shadow is the floor's own print. */
+  _fallCue(b, dt, u, off, cue) {
+    const C = BREAK.topple.cue, dx = b.dx, dz = b.dz;
+    const pad = BREAK.topple.pad + b.r * 0.6;
+    // (the moment it gives: a puff of stone dust at its foot, thrown toward where it goes)
+    const fx0 = this.game.fx?.add;
+    if ((cue === 'dust' || cue === 'both') && fx0 && !b.puffed) {
+      b.puffed = true;
+      const p = this._p;
+      for (let i = 0; i < C.puff; i++) {
+        const a = rnd() * 6.283, sp = 0.6 + rnd() * 1.6;
+        p.x = b.x + Math.cos(a) * b.r;
+        p.y = 0.2 + rnd() * 0.6;
+        p.z = b.z + Math.sin(a) * b.r;
+        p.vx = Math.cos(a) * sp + dx * 1.2;
+        p.vy = 0.4 + rnd() * 0.8;
+        p.vz = Math.sin(a) * sp + dz * 1.2;
+        p.life = 0.8 + rnd() * 0.7;
+        p.alpha = 0.6;
+        p.alphaEnd = 0;
+        p.gravity = -1.5;
+        p.drag = 1.6;
+        p.spin = 0;
+        p.flicker = 0;
+        p.glyph = '.,:';
+        p.size = p.sizeEnd = 0.3 + rnd() * 0.2;
+        p.rot = 0;
+        this._c0[0] = 0.55; this._c0[1] = 0.52; this._c0[2] = 0.46;
+        this._c1[0] = 0.25; this._c1[1] = 0.24; this._c1[2] = 0.22;
+        p.color = this._c0;
+        p.colorEnd = this._c1;
+        fx0.spawn(p);
+      }
+    }
+    if (cue === 'shadow' || cue === 'both') {
+      const s0 = off + 0.4, s1 = off + b.h;
+      fallShadow(b, b.x + dx * s0, b.z + dz * s0, b.x + dx * s1, b.z + dz * s1, pad * C.width, C.depth * Math.pow(u, C.pow) + C.depth0);
+    }
+    const fx = this.game.fx?.add;
+    if ((cue === 'dust' || cue === 'both') && fx) {
+      b.dustAcc = (b.dustAcc ?? 0) + dt * C.dust * (0.4 + u);
+      const p = this._p;
+      while (b.dustAcc >= 1) {
+        b.dustAcc -= 1;
+        // a grain off the piece at a height along it, falling onto the strip under where that height will land
+        const s = off + b.h * (0.25 + 0.75 * rnd()), w = (rnd() - 0.5) * 2 * pad * 0.8;
+        const lx = b.x + dx * s - dz * w, lz = b.z + dz * s + dx * w;
+        p.x = lx;
+        p.y = 1.2 + rnd() * Math.max(1, b.h * (1 - u) * 0.8);
+        p.z = lz;
+        p.vx = dx * 0.4;
+        p.vy = -1 - rnd() * 1.5;
+        p.vz = dz * 0.4;
+        p.life = 0.6 + rnd() * 0.5;
+        p.alpha = 0.7;
+        p.alphaEnd = 0;
+        p.gravity = -9;
+        p.drag = 0.4;
+        p.spin = (rnd() - 0.5) * 4;
+        p.flicker = 0;
+        p.glyph = rnd() < 0.35 ? ':' : rnd() < 0.5 ? ',' : '.';
+        p.size = p.sizeEnd = C.grain[0] + rnd() * (C.grain[1] - C.grain[0]);
+        p.rot = 0;
+        p.color = this._c0;
+        p.colorEnd = this._c1;
+        const M = b.M?.colorEnd ?? [0.3, 0.28, 0.25];
+        this._c0[0] = 0.4 + M[0]; this._c0[1] = 0.37 + M[1]; this._c0[2] = 0.33 + M[2];
+        this._c1[0] = 0.2; this._c1[1] = 0.19; this._c1[2] = 0.17;
+        fx.spawn(p);
+      }
+    }
+  }
+
   _land(b) {
+    fallShadowOff(b);
+    b.puffed = false;
+    b.dustAcc = 0;
     const T = BREAK.topple;
     const dx = b.dx, dz = b.dz, len = b.h, off = b.fallOff;
     const pad = T.pad + b.r * 0.6;
@@ -3418,6 +3527,7 @@ export class Destructibles {
   /** Everything stands again (the fight's reset: flow.js, the Lab). On a set with scenes (ADR-157)
    *  the pieces of every scene but the first are put out of the world again (present). */
   reset() {
+    fallShadowOff(null);
     for (const b of this.list) {
       b.absent = false;
       b.heldChip = false;
