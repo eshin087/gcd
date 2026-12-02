@@ -132,7 +132,7 @@ const TASKS = [
   ['bosshero', ['tests/integration/bosshero.mjs', '.'], {}, 1],
   // every level's boss through its suite's `bossmotion` with the hard bars asserted (ADR-302), in three parts of three
   // bosses so the shares can spread them: as one task (~8 min on a shared CI runner) it pushed a share past the
-  // 20-minute job limit. Each part checks the whole level registry. (Check `--shard I/4 --list` when you change an
+  // 20-minute job limit. Each part checks the whole level registry. (Check `--shard I/6 --list` when you change an
   // estimate here: one deal put lord, duel and two lord fxlooks tasks side by side and the runner was shut down.)
   ['bossmotion 1/3', ['tests/integration/bossMotionAll.mjs', '.', 'lord,saint,fox'], {}, 164],
   ['bossmotion 2/3', ['tests/integration/bossMotionAll.mjs', '.', 'duel,veil,city'], {}, 94],
