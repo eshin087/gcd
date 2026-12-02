@@ -127,6 +127,9 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   - Every NEW background object (stone, metal, bone, a building, a statue, a prop) is drawn through
     the prop art path: `createPropArtMaterial`, or `FLAG.ART_PROP` on a screen-grid prop.
   - Every NEW creature or character is drawn through the wyrm's art path (`FLAG.ART`).
+  - Make the MODEL with all of Blender (the Blender MCP, modifiers, sculpting, reference images, one
+    skinned mesh, glTF), not only formulas; `scripts/blender/hero_parts.py` is the legacy pipeline for
+    today's hero, not a template (ADR-blender-full). The ASCII render stays.
   - Every NEW effect that burns, glows or strikes as a body (fire, a spell, a bolt, a blade's trail,
     a timing cue) is heat in the fire field (`game.fx.fire`, STYLE.md "The fire field"): it prints
     in the same small letters. Glyph particles are for small things that fly on their own (embers,
