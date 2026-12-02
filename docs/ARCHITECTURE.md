@@ -1263,7 +1263,8 @@ mesh (`hair`) and a sheened-tip mesh (`hairTip`); since ADR-034 the locks are la
 blades (crown spikes, top, two back layers, nape, sides, a jagged fringe, cowlicks). Static meshes
 that share a joint and a material are merged at build time (fewer draw calls; 123 meshes, ~19.7k
 triangles since the lean build); only the flask stays separate.
-**Blender-built parts** (ADR-037): the hair (scalp cap + per-cluster `mass` / `tip`), the collar and
+**Blender-built parts** (ADR-037; the legacy pipeline since ADR-blender-full, which lets new models
+use all of Blender): the hair (scalp cap + per-cluster `mass` / `tip`), the collar and
 its rim, the lapels, the blade (`forte`, `core`, `edge`), the cape sheets (`cape.N.a` / `.b` / `.c`)
 and the pauldron (`plate`, `bevel`, `spike`) are not built in JS. `scripts/blender/hero_parts.py`
 sculpts them in a headless Blender, fitted to `DIM` / `BODY` / `REST` / `HAIR_CLUSTERS` /
