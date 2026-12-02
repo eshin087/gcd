@@ -12,6 +12,8 @@ import { NameTags } from './nameTags.js';
 import { ScreenProjector } from './project.js';
 import { ChangelogPanel } from './changelogPanel.js';
 import { RemapPanel } from './remap.js';
+import { SettingsPanel } from './settings.js';
+import { MoveListPanel } from './moveList.js';
 import { HelpPanel, PauseMenu, StatsPanel, TitleScreen } from './screens.js';
 import { gradeLookNow } from './recordLooks.js';
 import { TellEdges } from './tells.js';
@@ -98,11 +100,14 @@ export class Hud {
       return b?.bestGrade ? { grade: b.bestGrade.grade, marks: b.bestGrade.marks ?? [], timeMs: b.bestTime?.timeMs ?? b.bestGrade.timeMs, clears: b.clears } : null;
     };
     const records = { bestFor: bestOf, startRush: () => game.startRush?.() ?? game.flow?.recorder?.startRush?.() };
-    // (a boss rush page skips the title: game/rush.js)
-    const titleOn = (game.state || 'title') === 'title' && !game.rush?.active;
+    // (a boss rush page skips the title: game/rush.js; so does a page the stage picker travelled to,
+    // game.arrived: the title never shows, not even fading out behind the loader)
+    const titleOn = (game.state || 'title') === 'title' && !game.rush?.active && !game.arrived;
     this.titleUi = new TitleScreen(this.root, titleOn, stage, this.newsUi, records);
     this.pauseUi = new PauseMenu(game, this.root, this.newsUi);
     this.remapUi = new RemapPanel(game, this.root);
+    this.settingsUi = new SettingsPanel(game, this.root); // the pause menu's SETTINGS (game/prefs.js)
+    this.movesUi = new MoveListPanel(game, this.root); // ... and MOVES (the boss's moves met so far)
     this.feed = new CombatFeed(game, this);
     this._ghostAt = -10;
 
@@ -388,6 +393,8 @@ export class Hud {
   showPause(on) {
     if (!on) {
       this.remapUi.close();
+      this.settingsUi.close();
+      this.movesUi.close();
       this.newsUi.close();
     }
     this.pauseUi.show(on);

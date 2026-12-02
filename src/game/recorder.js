@@ -13,7 +13,9 @@ import { rankRun } from './rank.js';
 //   game without them (the tests) gets its own: no storage in node, so nothing persists.
 //   recorder.frame(rdt, state)   recorder.death()   recorder.flask()   recorder.win(stats) → the view
 //   recorder.next()  (a rush: the next boss's page, or the title after the last)   recorder.quit()
-//   recorder.rushClock() → { index, count, ms } | null   (the HUD's rush line)
+//   recorder.rushClock() → { index, count, ms, delta, live } | null   (the HUD's rush line; delta: ms
+//     against the best rush's splits, null without one: after a fight, the splits so far; during one,
+//     live once the clock is past where the best had finished it)
 
 const fin = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 
@@ -151,7 +153,7 @@ export class Recorder {
     if (R.state.done || !R.level) {
       const first = R.state.order[0] ?? g.levels?.[0]?.id ?? g.level?.id;
       R.abandon();
-      if (typeof g.pickLevel === 'function') g.pickLevel(first);
+      if (typeof g.pickLevel === 'function') g.pickLevel(first, { begin: false }); // (the title, not another fight)
       return true;
     }
     if (typeof href === 'string' && typeof globalThis.location?.assign === 'function') {
@@ -184,7 +186,35 @@ export class Recorder {
     const R = this.rush;
     // (none on the record screen: it shows the rush's rows, and the clock has moved to the next fight)
     if (!R.active || !R.state || this.game.state === 'victory') return null;
-    return { index: Math.min(R.count, R.index + 1), count: R.count, ms: R.totalMs };
+    const ms = R.totalMs;
+    let delta = null, live = false;
+    const pb = this._pbSplits(R);
+    if (pb) {
+      const i = Math.min(R.index, pb.length);
+      let pbDone = 0, cur = 0;
+      for (let k = 0; k < i; k++) pbDone += fin(pb[k].timeMs);
+      for (const s of R.splits.slice(0, i)) cur += fin(s.timeMs);
+      const pbThis = pbDone + fin(pb[i]?.timeMs, 0);
+      if (i < pb.length && ms > pbThis) {
+        delta = ms - pbThis; // behind the best already in this fight: counts up live
+        live = true;
+      } else if (i > 0) delta = cur - pbDone; // the splits so far against the best's
+    }
+    return { index: Math.min(R.count, R.index + 1), count: R.count, ms, delta, live };
+  }
+
+  /** The best rush's splits when they were run in this rush's order (else null); read once a page. */
+  _pbSplits(R) {
+    if (this._pb !== undefined) return this._pb;
+    this._pb = null;
+    try {
+      const sp = this.records?.rushBest?.()?.bestTime?.splits;
+      const order = R.state?.order ?? [];
+      if (Array.isArray(sp) && sp.length === order.length && sp.every((s, k) => String(s?.level) === String(order[k]) && fin(s?.timeMs, -1) >= 0)) this._pb = sp;
+    } catch {
+      this._pb = null;
+    }
+    return this._pb;
   }
 
   /** The title's best for a level (or the rush with id 'rush'): { grade, marks, timeMs, gradeTimeMs } | null. */
