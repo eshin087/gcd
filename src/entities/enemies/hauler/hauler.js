@@ -322,13 +322,13 @@ export class Hauler {
     M.lamp.uniforms.uGlow.value = 0.6 + 0.6 * this._lamps;
     M.tail.uniforms.uGlow.value = 0.15 + 0.85 * this._lamps;
     M.burn.uniforms.uGlow.value = 0.05 + 1.2 * this._burn * (0.85 + 0.15 * Math.sin(this.t * 41));
-    // stage: where, and the robot's lean toward the camera (the landmarks' rule, as the fox spirit: the
-    // camera looks ~58 degrees down and squashes anything upright, so the ROBOT leans its top away from the
-    // camera, which looks north, and is drawn a little taller; the vehicles are as they are)
+    // stage: where; the robot drawn a little taller (the camera looks ~58 degrees down and squashes anything upright).
+    // It used to lean its top away from the camera too (the landmarks' rule): the owner, 2026-12-01: "the boss is
+    // always slanted in an angle instead of standing straight": it stands straight now (ADR-hauler-face)
     const rk = this.formK('robot');
     const R = this.root;
     R.position.set(this.x, Math.max(0, fin(this.alt)), this.z);
-    R.rotation.set(-0.2 * rk, 0, 0);
+    R.rotation.set(0, 0, 0);
     R.scale.set(1, 1 + 0.08 * rk, 1);
     // body: the heading, and the jet's attitude (none on the ground)
     let air = 0;

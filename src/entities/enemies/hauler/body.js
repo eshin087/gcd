@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { box, cylinder, prism } from './parts.js';
+import { lookOf } from '../duelist/lookSwitch.js';
 
 // The Hauler's body: Pit Viper (docs/art/hauler-pit-viper/turnarounds-v2, 01-robot.png the anchor; ADR-hauler-pit-viper).
 // A lean robot ~1.65 x gcd: a pointed head with two swept crests and yellow eye slits, low sloping shoulders, a
@@ -39,6 +40,12 @@ function sideProfile(pts, w, bevel = 0.06) {
 }
 
 export const WHEEL_R = 0.8;
+
+/** The face (`?haulerFace=old|a|b`, ADR-hauler-face): 'a' the viper by default; read once, at build. */
+export const faceOf = () => {
+  const v = lookOf('haulerFace', 'a', 'a');
+  return v === 'old' || v === 'b' ? v : 'a';
+};
 
 /**
  * Build it. `b`: { body (the group), joint(name, parent) -> Group, add(parent, geo, mat, pos?, rot?) -> Mesh,
@@ -117,21 +124,56 @@ export function buildBody(b) {
   add(glass, box(2.8, 0.22, 1.6, { cut: 0.08 }), 'rust', [0, 0.55, -0.72]);
   for (const sx of [-1, 1]) add(glass, box(0.7, 0.16, 0.5, { bevel: 0.03 }), 'rustDark', [sx * 0.75, 0.72, -0.4]);
 
-  // the head: a pointed face, a brow, two swept crests, the eye slits (the visor)
+  // the head (`?haulerFace=`, ADR-hauler-face; the owner, 2026-12-01: "make the face look more sinister evil and cool.
+  // right now face looks goofy"): 'old' the first (upright crests: rabbit ears; eye slits rising to the middle: a sad
+  // look), 'a' the VIPER (a narrow helmet coming to a sharp chin, a dark mask, a heavy V brow over small eye slits
+  // slanting down to the middle, the two blade crests swept back along the skull as on the sheet), 'b' the COBRA (the
+  // viper with hood plates flared out behind the cheeks and mandibles at the jaw)
   const neck = joint('neck', waist);
   add(neck, cylinder(0.2, 0.22, 0.42, 8), 'graphite', [0, 0.15, 0]);
   const head = new THREE.Group();
   head.position.set(0, 0.55, 0.02);
   neck.add(head);
-  add(head, prism([[-0.3, 0.28], [0.3, 0.28], [0.23, -0.16], [0, -0.46], [-0.23, -0.16]], 0.62, 0.05), 'rust');
-  add(head, box(0.66, 0.14, 0.52, { cut: 0.05 }), 'rust', [0, 0.26, 0.04], [-0.2, 0, 0]);
-  add(head, box(0.36, 0.28, 0.1, { bevel: 0.03 }), 'graphite', [0, -0.18, 0.3]);
-  for (const sx of [-1, 1]) {
-    add(head, box(0.09, 0.9, 0.55, { side: true, top: 0.16, bevel: 0.03 }), 'rust', [sx * 0.2, 0.62, -0.16], [-0.38, 0, -sx * 0.16]);
-    add(head, box(0.07, 0.6, 0.3, { side: true, top: 0.2, bevel: 0.02 }), 'graphite', [sx * 0.12, 0.5, -0.1], [-0.38, 0, -sx * 0.1]);
+  const face = faceOf();
+  let visor;
+  if (face === 'old') {
+    add(head, prism([[-0.3, 0.28], [0.3, 0.28], [0.23, -0.16], [0, -0.46], [-0.23, -0.16]], 0.62, 0.05), 'rust');
+    add(head, box(0.66, 0.14, 0.52, { cut: 0.05 }), 'rust', [0, 0.26, 0.04], [-0.2, 0, 0]);
+    add(head, box(0.36, 0.28, 0.1, { bevel: 0.03 }), 'graphite', [0, -0.18, 0.3]);
+    for (const sx of [-1, 1]) {
+      add(head, box(0.09, 0.9, 0.55, { side: true, top: 0.16, bevel: 0.03 }), 'rust', [sx * 0.2, 0.62, -0.16], [-0.38, 0, -sx * 0.16]);
+      add(head, box(0.07, 0.6, 0.3, { side: true, top: 0.2, bevel: 0.02 }), 'graphite', [sx * 0.12, 0.5, -0.1], [-0.38, 0, -sx * 0.1]);
+    }
+    visor = joint('visor', head);
+    for (const sx of [-1, 1]) add(visor, box(0.2, 0.07, 0.05, { bevel: 0.015 }), 'lamp', [sx * 0.12, 0.08, 0.32], [0, 0, -sx * 0.3]);
+  } else {
+    // the skull: narrow, deep, down to a sharp chin; the dark mask set into its face
+    add(head, prism([[-0.26, 0.22], [0.26, 0.22], [0.21, -0.12], [0, -0.56], [-0.21, -0.12]], 0.6, 0.05), 'rust');
+    add(head, prism([[-0.2, 0.1], [0.2, 0.1], [0.14, -0.16], [0, -0.47], [-0.14, -0.16]], 0.08, 0.02), 'dark', [0, 0, 0.29]);
+    // the brow: two plates meeting low over the nose, a V that hoods the eyes
+    for (const sx of [-1, 1]) add(head, box(0.3, 0.11, 0.36, { cut: 0.03 }), 'rust', [sx * 0.13, 0.16, 0.16], [-0.3, 0, sx * 0.42]);
+    // the crown ridge and the skull's back, swept
+    add(head, box(0.12, 0.2, 0.62, { cut: 0.04 }), 'rustDark', [0, 0.26, -0.06], [-0.18, 0, 0]);
+    // the chin blade
+    add(head, box(0.1, 0.24, 0.22, { side: true, top: 0.3, bevel: 0.02 }), 'graphite', [0, -0.48, 0.16], [0.4, 0, 0]);
+    // the two blade crests swept back along the skull (the sheet's), each with a graphite inner blade
+    for (const sx of [-1, 1]) {
+      // (spread into a V seen from the front, as the sheet's: upright they read as a rabbit's ears)
+      add(head, box(0.08, 1.2, 0.46, { side: true, top: 0.1, bevel: 0.03 }), 'rust', [sx * 0.2, 0.5, -0.38], [-0.9, 0, -sx * 0.36]);
+      add(head, box(0.06, 0.8, 0.26, { side: true, top: 0.15, bevel: 0.02 }), 'graphite', [sx * 0.12, 0.36, -0.28], [-0.98, 0, -sx * 0.24]);
+    }
+    if (face === 'b') {
+      // the cobra's hood: plates flared out behind the cheeks; mandibles at the jaw
+      for (const sx of [-1, 1]) {
+        add(head, box(0.07, 0.86, 0.42, { side: true, top: 0.2, bevel: 0.02 }), 'rust', [sx * 0.4, 0.04, -0.2], [-0.3, 0, -sx * 0.62]);
+        add(head, box(0.05, 0.6, 0.3, { bevel: 0.02 }), 'rustDark', [sx * 0.36, 0.02, -0.12], [-0.3, 0, -sx * 0.62]);
+        add(head, box(0.1, 0.32, 0.26, { side: true, top: 0.25, bevel: 0.02 }), 'graphite', [sx * 0.16, -0.34, 0.2], [0.25, 0, sx * 0.3]);
+      }
+    }
+    // the eyes: small hard slits slanting DOWN to the middle (anger), deep under the brow, yellow
+    visor = joint('visor', head);
+    for (const sx of [-1, 1]) add(visor, box(0.17, 0.045, 0.05, { bevel: 0.012 }), 'lamp', [sx * 0.11, 0.06, 0.33], [0, 0, sx * 0.48]);
   }
-  const visor = joint('visor', head);
-  for (const sx of [-1, 1]) add(visor, box(0.2, 0.07, 0.05, { bevel: 0.015 }), 'lamp', [sx * 0.12, 0.08, 0.32], [0, 0, -sx * 0.3]);
 
   for (const sx of [-1, 1]) {
     const L = sx > 0 ? 'L' : 'R';
