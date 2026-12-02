@@ -360,13 +360,17 @@ export class PauseMenu {
       news.onChange(sync);
       sync();
     }
+    // the training room with the Cinder Wyrm (the page reloads; the fight here is lost)
+    this.btnLab = button(panel, '', () => game.openLab?.());
+    el('span', '', 'LAB', this.btnLab);
+    el('span', 'v', 'TRAINING ROOM ›', this.btnLab);
     // back to the title screen (the fight is lost): a second press within QUIT_CONFIRM s confirms
     this.btnQuit = button(panel, '', () => this._quit());
     el('span', '', 'QUIT TO TITLE', this.btnQuit);
     this.quitVal = el('span', 'v', '›', this.btnQuit);
     this.quitArmed = 0;
     // the buttons in order, for the gamepad's menu focus (ui/gamepad.js)
-    this.buttons = [resume, this.btnQuality, this.btnMute, this.btnCap, this.btnControls, this.btnSettings, this.btnMoves, this.btnFull, this.btnPadPos, this.btnPadSize, this.btnPadLayout, this.btnLGuard, this.btnRGuard, this.btnPadHold, this.btnPadSwipe, this.btnNews, this.btnQuit].filter(Boolean);
+    this.buttons = [resume, this.btnQuality, this.btnMute, this.btnCap, this.btnControls, this.btnSettings, this.btnMoves, this.btnFull, this.btnPadPos, this.btnPadSize, this.btnPadLayout, this.btnLGuard, this.btnRGuard, this.btnPadHold, this.btnPadSwipe, this.btnNews, this.btnLab, this.btnQuit].filter(Boolean);
     el('div', 'ab-sep', null, panel);
     controlsGrid(panel, 'kb').classList.add('kb-only');
     touchGrid(panel).classList.add('tp-only');
