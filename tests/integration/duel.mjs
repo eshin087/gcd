@@ -1087,6 +1087,93 @@ async function scenarioParryMove() {
   return G;
 }
 
+// ================================================================== scenario: parryweight
+// (2026-12-02, ADR-parry-weight) ?parryWeight=a: a parry feels its blow. Off ('0', the default) every parry pushes as
+// before and nothing lands on the floor. On: a string's blow before its last barely moves him, a last or single blow
+// pushes today's 0.16 m, a blue blow skids him back further and leaves a furrow under each foot, and the boss's recoil
+// from it runs further back. Every blow is still parried in both modes (the rules are the same).
+async function scenarioParryWeight() {
+  out('\n== scenario PARRYWEIGHT (?parryWeight=a: light / medium / heavy parries; ADR-parry-weight) ==');
+  const PW = await imp('src/combat/parryWeight.js');
+  const P_TUNE = (await imp('src/entities/player/player.js')).TUNE;
+  const m0 = PW.parryWeightMode();
+  const G = build();
+  duel(G, { dist: 1.9 });
+  const { game } = G;
+  const d = game.dragon, p = game.player;
+  p.debug.god = true;
+  p.debug.noRiposte = true; // (a parried blue blow would answer with a deathblow combo: this is about the parry)
+  const decay = P_TUNE?.knockbackDecay ?? 6;
+  // (the headless world draws no floor marks: the furrows are counted where the hero hands them to the world)
+  let furrows = 0;
+  const W0 = game.world, gb = W0?.groundBlow;
+  if (W0) W0.groundBlow = function (x, z, o) {
+    if (o?.kind === 'dash' && o.by === 'player' && Number.isFinite(x + z)) furrows++;
+    return typeof gb === 'function' ? gb.call(this, x, z, o) : undefined;
+  };
+  const marks = () => furrows;
+  const seen = {};
+  /** One move parried by the bot: every parry's { w, slide (m the push will carry him), last }, the dash marks it
+   *  left once he stood still, and his recoil's travel (NaN: none). */
+  const parryAll = (mv) => {
+    settle(G, 8);
+    home(G);
+    place(G, 2.2);
+    run(G, 0.3);
+    const L = [];
+    let travel = NaN;
+    const k0 = marks();
+    G.watch = (n, e) => {
+      if (n === 'player:parry' && !e?.light) L.push({ w: p.deflect.w, slide: Math.hypot(p.kb.x, p.kb.z) / (p.kbDecay ?? decay), last: e.last, blue: e.tell === 'blue' });
+    };
+    G.defend = makeDefender(G, { lead: PLAIN_LEAD });
+    d.brain.trigger(mv);
+    run(G, 5, (GG) => {
+      GG.game.mouseGround.set(d.position.x, 0, d.position.z);
+      GG.defend.act();
+      if (!Number.isFinite(travel) && d.brain.react?.kind === 'recoil') travel = d.brain.react.travel;
+    }, () => d.mode !== 'act' && d.mode !== 'react');
+    run(G, 0.8); // (the skid ends and its furrows are laid)
+    G.defend = null;
+    G.watch = null;
+    return { L, dash: marks() - k0, travel };
+  };
+  const fmt = (r) => r.L.map((e) => `${e.w ?? '-'} ${e.slide.toFixed(2)}`).join(', ');
+  try {
+    for (const mode of ['0', 'a', 'b']) {
+      PW.setParryWeight(mode);
+      const str = parryAll('swallow'), blue = parryAll('fallingAsh'), one = parryAll('plumThrust');
+      seen[mode] = { str, blue, one };
+      out(`   ${mode}: Swallow Flicks [${fmt(str)}] · Falling Ash [${fmt(blue)}], ${blue.dash} furrow(s), his recoil ${Number.isFinite(blue.travel) ? blue.travel.toFixed(2) : '-'} m · Plum Thrust [${fmt(one)}], his recoil ${Number.isFinite(one.travel) ? one.travel.toFixed(2) : '-'} m`);
+    }
+    const o = seen['0'], a = seen.a;
+    assert(o.str.L.length >= 2 && o.blue.L.length >= 1, `the bot parried both moves (Swallow Flicks ${o.str.L.length}, Falling Ash ${o.blue.L.length})`);
+    assert(a.str.L.length === o.str.L.length && a.blue.L.length === o.blue.L.length, 'on: every blow is still parried (the same count as off)');
+    assert([...o.str.L, ...o.blue.L].every((e) => e.w === null) && o.blue.dash === 0 && o.str.dash === 0, 'off: no weight and no furrow');
+    const W = PW.PARRY_WEIGHT, near = (x, y) => Math.abs(x - y) < 0.02;
+    const sL = a.str.L;
+    const want = (e) => (e.blue ? 'heavy' : e.last === false ? 'light' : 'medium');
+    assert(sL.every((e) => e.w === want(e) && near(e.slide, W[want(e)].push)),
+      `on: a string's blows before its last are light (${W.light.push} m), a last one medium (${W.medium.push} m), a blue one heavy (${W.heavy.push} m) [${fmt(a.str)}]`);
+    const oh = a.one.L.at(-1);
+    assert(oh?.w === 'medium' && near(oh.slide, W.medium.push) && a.one.dash === 0, `on: a single normal blow is medium (${oh?.w}, ${oh?.slide.toFixed(2)} m, no furrow)`);
+    const bh = a.blue.L.at(-1);
+    assert(bh.w === 'heavy' && near(bh.slide, W.heavy.push) && bh.slide > o.blue.L.at(-1).slide + 0.1, `on: the blue blow is heavy, a longer push (${bh.slide.toFixed(2)} m, off ${o.blue.L.at(-1).slide.toFixed(2)})`);
+    const heavyN = (r) => r.L.filter((e) => e.w === 'heavy').length;
+    assert(a.blue.dash === 2 * heavyN(a.blue) && a.str.dash === 2 * heavyN(a.str), `on: a furrow under each foot after each heavy parry, none after the others (Falling Ash ${a.blue.dash}, Swallow Flicks ${a.str.dash})`);
+    if (Number.isFinite(o.blue.travel) && Number.isFinite(a.blue.travel)) {
+      assert(near(a.blue.travel, o.blue.travel * W.heavy.boss), `on: his recoil from the heavy parry runs x${W.heavy.boss} further (${a.blue.travel.toFixed(2)} m, off ${o.blue.travel.toFixed(2)})`);
+    } else out(`   (his recoil not seen: off ${o.blue.travel}, on ${a.blue.travel}; reported)`);
+    const b = seen.b, bb = b.blue.L.at(-1);
+    assert(b.blue.L.length === o.blue.L.length && bb.w === 'heavy' && near(bb.slide, PW.PARRY_WEIGHT_B.heavy.push) && b.blue.dash === 2,
+      `b: the stronger heavy parry (${bb.slide.toFixed(2)} m of ${PW.PARRY_WEIGHT_B.heavy.push}, ${b.blue.dash} furrows), every blow still parried`);
+  } finally {
+    PW.setParryWeight(m0);
+    p.debug.noRiposte = false;
+  }
+  return G;
+}
+
 // ================================================================== scenario: trade
 // (2026-11-14, ADR-082) The trade clash: the hero's cut and his blow at the same moment. Neither lands.
 async function scenarioTrade() {
@@ -6348,6 +6435,7 @@ const SCENARIOS = {
   guard: scenarioGuard,
   clash: scenarioClash,
   parrymove: scenarioParryMove,
+  parryweight: scenarioParryWeight,
   trade: scenarioTrade,
   flashchain: scenarioFlashChain,
   clashdance: scenarioClashDance,
@@ -6412,7 +6500,7 @@ const SCENARIOS = {
 // (a perfect one would lock the blades, break him, or send a shot back): they run with ?parry=two)
 {
   const RULES = await imp('src/combat/rules.js');
-  for (const k of ['clash', 'parrymove', 'parryfx', 'streak', 'impact', 'moments', 'perfect', 'deathblow', 'flare']) {
+  for (const k of ['clash', 'parrymove', 'parryweight', 'parryfx', 'streak', 'impact', 'moments', 'perfect', 'deathblow', 'flare']) {
     const f = SCENARIOS[k];
     if (typeof f !== 'function') continue;
     SCENARIOS[k] = async () => {

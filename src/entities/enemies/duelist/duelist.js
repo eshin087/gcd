@@ -20,6 +20,7 @@ import { CONTACT as STRIKE, ContactBody, contactOn, contactReach, contactStep, f
 import { reachOn } from '../../../combat/reach.js';
 import { clashNext, clashMult, clashRegenK } from '../../../combat/clashDance.js';
 import { bossMotionOn, BOSS_MOTION, bossAnimOpts } from './bossMotion.js';
+import { weightDef, PARRY_WEIGHT } from '../../../combat/parryWeight.js';
 
 // A duelist: a human boss on the hero's skeleton and animator (the Ash Disciple; the Starless Lord).
 // It fills a level's boss slot (game.dragon === game.boss) and offers the Dragon contract's surface
@@ -481,7 +482,9 @@ export class Duelist {
     }
     // (no burst of his own: the hero's parry draws the one clash, on the crossing of the two blades)
     this.flash = Math.max(this.flash, 0.5);
-    this.jolt = Math.max(this.jolt, tell === TELL.BLUE ? 0.75 : 0.55); // the turned blow jars him
+    // (?parryWeight=a, combat/parryWeight.js: the hero's parry chose its weight; he is thrown back to match. Off: wk = 1)
+    const wk = weightDef(this.game.player?.deflect?.w)?.boss ?? 1;
+    this.jolt = Math.max(this.jolt, Math.min(PARRY_WEIGHT.joltMax, (tell === TELL.BLUE ? 0.75 : 0.55) * wk)); // the turned blow jars him
     this.addPosture((POSTURE.parry[tell] ?? POSTURE.parry.normal) * (this.game.player?.deflect?.perfect ? POSTURE.perfect : 1) * this._clashMult());
     if (this.mode !== 'act' || !a) return; // the parry broke his posture (broken) or the move is gone
     if (a) a.parried = (a.parried ?? 0) + 1;
@@ -498,7 +501,7 @@ export class Duelist {
       if (this.mode === 'act') this.brain.startReact('reeling');
       return;
     }
-    if (last) this.brain.startReact('recoil');
+    if (last && this.brain.startReact('recoil') && wk !== 1 && this.brain.react) this.brain.react.travel *= wk;
   }
 
   /**

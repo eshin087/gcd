@@ -11,6 +11,7 @@ import { CLOTH, clothMode } from './clothCalm.js';
 import { BEARING, FLICK, bearingOn, flickOn, flickFromFinish } from './bearing.js';
 import { feelLook, warpPhase } from './feel.js';
 import { parryMoveDef } from './parryMove.js';
+import { weightDef } from '../../combat/parryWeight.js';
 import { atkFeetKeep, atkLevelK, ATK_LEVEL_AT, comboCloakOn } from './lightStep.js';
 import { anticsList, anticsKey, ANTICS } from './antics.js';
 import { rollRunTune } from './rollRun.js';
@@ -2531,6 +2532,16 @@ function deflectPose(p, A) {
   p[P.spX] -= 0.12 * push * s;
   p[P.bodyZ] -= 0.05 * push;
   p[P.hdX] -= 0.08 * push;
+  parrySink(p, A, f);
+}
+
+/** ?parryWeight (combat/parryWeight.js): the body drops with the blow's weight at the contact and rises with the
+ *  parry's way home (`f`: 1 at the contact, 0 home). A heavy blow also bends the knees a little more (the feet stay). */
+function parrySink(p, A, f) {
+  const WD = A.freeHand === true ? weightDef(A.player?.deflect?.w) : null;
+  if (!WD || !(WD.sink > 0) || !(f > 0)) return;
+  p[P.bodyY] -= WD.sink * f;
+  p[P.spX] += WD.sink * 0.8 * f; // (the chest over the load, not sat back)
 }
 
 /** ?parryMove=a|b (parryMove.js, the numbers `K`; b is the default): the deflect as a KNOCK. The contact is deflectPose's on the
@@ -2624,6 +2635,7 @@ function deflectKnock(p, A, K) {
     else p[P.rF + 2] += st;
     p[P.bodyY] -= 0.03 * k;
   }
+  parrySink(p, A, f);
 }
 
 /** Blades locked (player.js startBladeLock): both hands on the grip, driven forward at chest height,
