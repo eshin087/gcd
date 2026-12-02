@@ -8676,6 +8676,58 @@ async function scenarioHeroHand() {
 // foot plants; the hips lead the hand, the chest follows them. Measured far from the wyrm (no
 // step-in assist) unless a part says otherwise. Points in the root's frame are model metres (the
 // root's matrix carries the drawn scale and the camera lean: its inverse takes both out).
+/** Piercing Gale (the quick heavy, a dash after a 0.3 s windup): its feet land in the dash, and both are on the grass
+ *  when the attack ends (the owner, 2026-12-02: "the right leg ... hangs in the air for too long and falls down after
+ *  the attack is done"). The dash's touchdown times were tuned on the cleave's 0.08 s windup and fell inside this
+ *  one's: the rear ankle rose 0.8 m through the whole recovery (anim.js DASH.w0, swings.js heavyThrust `rearHome`). */
+async function scenarioDashLand() {
+  out('\n== scenario DASHLAND (the quick heavy thrust: the rear leg lands in the dash and both feet are down at its end) ==');
+  const G = build();
+  const { game, input } = G;
+  fightSetup(G);
+  const p = game.player, d = game.dragon, r = p.rig;
+  p.debug.god = true;
+  p.debug.teleport(d.position.x + 14, d.position.z + 14);
+  p.yaw = Math.atan2(d.position.x - p.position.x, d.position.z - p.position.z);
+  const aim = () => game.mouseGround.set(p.position.x * 2 - d.position.x, 0, p.position.z * 2 - d.position.z); // away from the wyrm: open air
+  for (let i = 0; i < 30; i++) { aim(); G.tick(DT); }
+  const v = new THREE.Vector3();
+  const ank = (leg) => { r.root.updateMatrixWorld(true); return v.setFromMatrixPosition(r.legs[leg].foot.matrixWorld).y - p.position.y; };
+  const base = Math.min(ank('R'), ank('L'));
+  input.press(2);
+  let maxR = 0, maxRec = 0, endR = NaN, endL = NaN, name = null, def = null, snap = 0;
+  const prevF = { R: null, L: null }, wp = (leg) => { r.root.updateMatrixWorld(true); return new THREE.Vector3().setFromMatrixPosition(r.legs[leg].foot.matrixWorld); };
+  for (let i = 0; i < 90; i++) {
+    if (i === 6) input.up(2); // a 0.1 s press: a heavy, not a charge
+    aim();
+    G.tick(DT);
+    const a = p.atk;
+    if (p.state === 'attack' && a?.def) {
+      name ??= a.def.name;
+      def = a.def;
+      const hR = ank('R') - base;
+      maxR = Math.max(maxR, hR);
+      if (a.t > def.windup + def.active + def.recovery * 0.2) maxRec = Math.max(maxRec, hR);
+      // (the steps home: the fastest frame of either foot once the dash has stopped; squeezed into 0.08 s the rear foot
+      // moved 19 cm a frame and read as a snap to the stance, the owner: "the right leg teleports to the ending pose")
+      for (const leg of ['R', 'L']) {
+        const w = wp(leg);
+        if (prevF[leg] && a.t > def.windup + def.active + def.recovery * 0.15) snap = Math.max(snap, w.distanceTo(prevF[leg]));
+        prevF[leg] = w;
+      }
+      endR = hR;
+      endL = ank('L') - base;
+    }
+  }
+  out(`   ${name}: rear ankle peak ${maxR.toFixed(2)} m, in the recovery ${maxRec.toFixed(2)} m; at the end R ${endR.toFixed(3)} L ${endL.toFixed(3)} m; fastest foot frame in the recovery ${(snap * 100).toFixed(1)} cm`);
+  assert(name === 'piercingGale', `a quick heavy press from rest is Piercing Gale (${name})`);
+  assert(maxR < 0.4, `the rear leg's knee drive stays a step (${maxR.toFixed(2)} m < 0.4; it rose 0.88 m)`);
+  assert(maxRec < 0.2, `the rear foot is down (or stepping) in the recovery (${maxRec.toFixed(2)} m < 0.2; 0.88 m before)`);
+  assert(snap < 0.14, `the feet step home, not snap: the fastest foot frame in the recovery ${(snap * 100).toFixed(1)} cm < 14 (19 when squeezed into 0.08 s)`);
+  assert(Math.abs(endR) < 0.02 && Math.abs(endL) < 0.02, `both feet on the grass as the attack ends (R ${endR.toFixed(3)}, L ${endL.toFixed(3)} m)`);
+  return G;
+}
+
 async function scenarioHeroWeight() {
   out('\n== scenario HEROWEIGHT (the step pushes and brakes at the plant; the hips lead the cut) ==');
   const { SWINGS } = await imp('src/entities/player/swings.js');
@@ -17129,6 +17181,7 @@ async function scenarioRollRun() {
 }
 
 const SCENARIOS = {
+  dashland: scenarioDashLand,
   wyrmmotion: scenarioWyrmMotion,
   wyrmneck: scenarioWyrmNeck,
   wyrmhead: scenarioWyrmHead,
