@@ -75,6 +75,8 @@ import * as FX_DEBUG from './fxDebug.js';
 //   cannonEnd(ax, az, bx, bz, w)        1  the beam ends: its trench glows and cools (~9 s)
 //   THE BOLTS
 //   gunFlash(x, y, z, dx, dz)           1  the forearm gun fires (a flash, two brass casings)
+//   flameJet(x, y, z, dx, dz, len, w, k)  C  Pentecost's fire poured along (dx, dz), `len` m, `w` wide (k: its strength)
+//   chainLash(ax, ay, az, bx, by, bz, k, taut)  C  Scourge's chain from the hand to its tip
 //   bolt(b)                             C  a bolt in flight, b { x, y, z, dx, dy, dz, k, back }
 //   boltHit(x, y, z, k)                 1  a bolt bites what it hits
 //   THE MISSILES
@@ -123,7 +125,7 @@ export const FS_SOUNDS = Object.freeze([
   'fsJetLight', 'fsJetBurst', 'fsDash', 'fsSensorOut', 'fsFlake', 'fsStrip', 'fsCoreWhine', 'fsSkin', 'fsArm', 'fsFrame', 'fsMoment',
   'fsSight', 'fsLaser', 'fsCharge', 'fsBeam', 'fsCoreBeam', 'fsBeamEnd', 'fsGun', 'fsBoltHit', 'fsLaunch', 'fsBlast', 'fsMissileCut',
   'fsMortar', 'fsWhistle', 'fsShellBurst', 'fsTrack', 'fsLock', 'fsLance', 'fsRing', 'fsPour', 'fsServo', 'fsHitMetal', 'fsPowerDown',
-  'fsPalm', 'fsScuff',
+  'fsPalm', 'fsScuff', 'fsForm', 'fsClamp',
 ]);
 
 /** The look's numbers (data): the jets, the sensors, the death, the servo. */
@@ -142,13 +144,13 @@ const fin = (v, d = 0) => (Number.isFinite(v) ? v : d);
 // glyph colours
 const SKIN = [1.0, 0.82, 0.66], SKIN_END = [0.32, 0.25, 0.2];
 const CLOTH = [0.32, 0.32, 0.34], CLOTH_END = [0.1, 0.1, 0.11];
-const CYAN = [1.3, 2.7, 3.2], CYAN_END = [0.08, 0.35, 0.55], SENSOR = [0.55, 1.35, 1.6], CYAN_DIM = [0.25, 0.6, 0.72];
+const CYAN = [1.3, 2.7, 3.2], CYAN_END = [0.08, 0.35, 0.55], SENSOR = [0.5, 1.7, 0.6], CYAN_DIM = [0.22, 0.72, 0.28]; // (the sensors: green, ADR-saint-forms-v2)
 const WHITE = [3.3, 3.3, 3.1];
 const HOT = [3.4, 2.1, 0.8], HOT_END = [0.6, 0.1, 0.02];
 const PALE = [1.15, 1.12, 1.05], PALE_END = [0.25, 0.24, 0.22];
 const GRIT = [0.32, 0.3, 0.28], GRIT_END = [0.12, 0.11, 0.1], DUSTG = [0.5, 0.47, 0.43];
 const PLATE = [0.52, 0.52, 0.55], PLATE_END = [0.16, 0.16, 0.17];
-const L_HEAT = ARSENAL_FX.L_HEAT, L_SENSOR = [0.55, 0.88, 1.0], L_WHITE = [1.0, 0.95, 0.88], L_FIRE = [1.0, 0.52, 0.18];
+const L_HEAT = ARSENAL_FX.L_HEAT, L_SENSOR = [0.45, 1.0, 0.5], L_WHITE = [1.0, 0.95, 0.88], L_FIRE = [1.0, 0.52, 0.18];
 // (AscFx's gold, met in the inherited beam: turned to his warm white)
 const isGold = (c) => Array.isArray(c) && c[0] === 1.0 && c[1] === 0.78 && c[2] === 0.36;
 const isGoldGlyph = (c) => Array.isArray(c) && ((c[0] === 4.0 && c[1] === 3.0) || (c[0] === 0.8 && c[1] === 0.4 && c[2] === 0.04));
@@ -925,15 +927,31 @@ export class FsFx extends AscFx {
     return ARSENAL_FX.cannonEnd(this, this._arsenalState, ax, az, bx, bz, w);
   }
   gunFlash(x, y, z, dx, dz) {
+    this._shot('gun', x, y, z);
     ARSENAL_FX.gunFlash(this, this._arsenalState, x, y, z, dx, dz);
+  }
+  /** A shot left (look only: forms.js kicks the gun nearest it, `?fsForms=b`): shotN counts them, shotKind
+   *  'gun' | 'missile' | 'mortar', shotAt where it left (world). */
+  _shot(kind, x, y, z) {
+    this.shotN = (this.shotN | 0) + 1;
+    this.shotKind = kind;
+    const a = (this.shotAt ??= new Vector3());
+    if (Number.isFinite(x + y + z)) a.set(x, y, z);
   }
   bolt(b) {
     ARSENAL_FX.bolt(this, this._arsenalState, b);
+  }
+  flameJet(x, y, z, dx, dz, len, w, k) {
+    ARSENAL_FX.flameJet(this, this._arsenalState, x, y, z, dx, dz, len, w, k);
+  }
+  chainLash(ax, ay, az, bx, by, bz, k = 1, taut = 1) {
+    ARSENAL_FX.chainLash(this, this._arsenalState, ax, ay, az, bx, by, bz, k, taut);
   }
   boltHit(x, y, z, k = 1) {
     ARSENAL_FX.boltHit(this, this._arsenalState, x, y, z, k);
   }
   missileLaunch(x, y, z, n = 8) {
+    this._shot('missile', x, y, z);
     ARSENAL_FX.missileLaunch(this, this._arsenalState, x, y, z, n);
   }
   missile(m) {
@@ -949,6 +967,7 @@ export class FsFx extends AscFx {
     ARSENAL_FX.missileCut(this, this._arsenalState, x, y, z, dx, dz);
   }
   mortarFlash(x, y, z, n = 1) {
+    this._shot('mortar', x, y, z);
     ARSENAL_FX.mortarFlash(this, this._arsenalState, x, y, z, n);
   }
   shellMark(x, z, r, k) {

@@ -1307,7 +1307,7 @@ is the look as it was before the option existed, `a` its author's proposal, `b` 
 | `?ascLook=` | Tian Lei's body (read when his rig is built) | - | the tunic and the topknot | set aside, not offered (a bare-chested look too close to a franchise's) | the wandering monk and the braid; `d` = a through the wyrm's art path; the homages (2026-11-22, ADR-150): `h` an orange gi over blue, blue wristbands, sash and boots, black spikes turning gold; `g` a purple gi and red sash, form 3 the swept-up gold hair with one lock over the brow and a torn sleeve; `v` a blue bodysuit, white chest armour, gloves and boots, a tall flame of hair; the gi with wraps (2026-11-23, ADR-155: h's cut, wrapped forearms and shins, soft boots, a dark undershirt, longer sash tails): `e` ember, a burnt-red gi, black for the blue, off-white wraps; `r` a crimson top over charcoal trousers; `w` bone, an unbleached gi, black sash, charcoal wraps | **e** (2026-11-23; was h, before that a) |
 | `?ascLift=` | Tian Lei's print (read when his rig is built) | as the body shipped | lifted: a lighter fill, a stronger edge of light | the hero's quieter print (ADR-155): darker letters, the pale skin held down, a softer edge (`ASC_QUIET`) | - | **b** (2026-11-23; was a) |
 | `?ascLetters=` | Tian Lei's letters (live) | the bosses' fixed fine cell (4 px below 4K) | they follow his size on screen as the hero's do (ADR-155; the kit's `letters`) | - (rendered, not kept: bolder, 0.144 m a letter) | - | **a** (2026-11-23) |
-| `?ascHair=` | Tian Lei's gold hair, forms 2 - 3 (read when his rig is built) | the tall crown (one and a half heads above the scalp in form 2, two in form 3) | a short crown: the same layout at ~60 % | his own form-1 spikes risen, flame-shaped, about his own hair's height; form 3 sharper with one lock over the brow, no taller (ADR-155) | - | **b** (2026-11-23)
+| `?ascHair=` | Tian Lei's hair, forms 2 - 3 (read when his rig is built) | the tall gold crown (one and a half heads above the scalp in form 2, two in form 3) | a short gold crown: the same layout at ~60 % | his own form-1 spikes risen, flame-shaped, gold, about his own hair's height; form 3 sharper with one lock over the brow, no taller (ADR-155); kept dark (ADR-asc-dark-hair): `c` b's shape in form 1's dark, `d` dark with a rim of the aura's gold, `e` c without the lock over the brow | - | **c** (2026-12-01; was b, 2026-11-23)
 | `?ascAura=` | Tian Lei's aura (forms 2 and 3) | - | a tall flame, hollow behind him, a wheel of light on the floor | a tight sheath with streamers off the shoulders | a broad low blaze over a wide spinning wheel | **a** |
 | `?ascBeam=` | Tian Lei's beam | - | a column | a braid: two strands winding round a thinner core | - | **a** |
 | `?ascOrb=` | Heaven's Lantern, Tian Lei's great orb (the third wave, 2026-11-22) | - | a sun: a round ball of gold heat, a pale heart, letters orbiting it | a lantern: a bright rim round a dim heart that pulses, trailing motes | `c` the pale gathered sphere: steel-kind heat (near white), drawn as large as its hit, both arms straight up in the gather (a reload for the pose) | a (the author's; not yet picked) |
@@ -1317,6 +1317,7 @@ is the look as it was before the option existed, `a` its author's proposal, `b` 
 | `?foxfire=` | the Pearl's colour: the orb, its threads, Pearl Rain (read when his effects are built) | - | jade (a palette swapped into the void slot) | the wyrm's orange fire | **pale blue-white** (`FIRE_PALETTES.pearl`, the default since ADR-154) | not picked yet (c) |
 | `?foxFire3=` | phase 3's fire: the mantle, the tail, the pounce, the selves burning up, the Nine-Tailed Fox and its beam (ADR-154) | - | **the wyrm's orange-red** (`K_FIRE`, the default) | jade (the void slot turned to foxfire; an orb on that slot moves to the steel kind) | - | not picked yet (a) |
 | `?foxSpirit=` | the Nine-Tailed Fox (ADR-154; read when it is built) | - | **a body in the wyrm's art path** wreathed in fire (the default) | fire-field heat and ink lines only, no mesh | - | not picked yet (a) |
+| `?foxPearl=` | the Pearl's drawing (ADR-fox-pearl-fire; read when his effects are built; over `?foxfire`'s colour for a and c) | as it shipped before (the pale blue-white ball with spiral arms; selves hold it) | **a ball of his own flame**: jade foxfire, a still ring, tongues licking up; no self's hands on it | a folded paper charm that catches and burns | the ball unspun, in a warm moon-white (`moonWarm`) | **a** |
 | `?clones=` | his paper selves (read when their rigs are built) | - | identical to him | a step paler | - | not picked yet (a) |
 | `?bamboo=` | the Windless Grove's bamboo (ADR-151; read when the level is built) | one kind of cane, scattered | five kinds of cane mixed in fanning clumps, shoots, fuller crowns, the back filled, the wall to 50 m | the same, one kind of cane per clump | - | **a** (the owner's pick, 2026-11-22) |
 | `?grove=` | the Windless Grove's light and ground (ADR-145; read when the level is built) | - | a moonlit night with mist | grey dawn fog | first snow: pale litter, frost on the stalks | **a** |
@@ -1339,6 +1340,8 @@ is the look as it was before the option existed, `a` its author's proposal, `b` 
 | `?halLetters=` | Halcyon's letters (ADR-166; live) | the bosses' fixed fine cell | his letters follow his size by the hero's rule (the hero's cell) | - | - | **a** (the owner's pick, 2026-11-23) |
 | `?halPrint=` | Halcyon's print (ADR-166; read when his rig is built) | the step-3 print: a lit figure, a strong edge (rim x 3) | the hero's quieter print: the suit x 0.85, the skin x 0.62, rim x 1.5; the cape's red and the gold kept | halfway | - | **a** (the owner's pick, 2026-11-23) |
 | `?halCapeSize=` | Halcyon's cape's size (ADR-166; read when his rig is built) | as picked (1.54 m) | ~80 % | ~65 % (1.00 m, past his knees) | ~50 %, to the back of his knees | **b** (the owner's pick, 2026-11-23) |
+| `?halSuit=` | Halcyon's suit and cape colours on the anchor body (ADR-halcyon-colours; read when his rig is built) | navy, gold, crimson cape | golden saint: ivory, pale gold (its gold pieces in the `trim` part) | black and chrome, crimson cape (likewise) | navy and gold kept, gold cape | **c** (the owner's pick, 2026-12-01) |
+| `?halHeat=` | Halcyon's eye heat: eyes, beams, sparks, molten spot, Scorched Avenue's strokes, the screens' void slot (ADR-halcyon-colours; read when built) | crimson | white-gold | white-hot | — | **a** (the owner's pick, 2026-12-01) |
 | `?glare=` | his eyes' heat: the beams, the eyes, the crimson screens (a palette swapped into the void slot) | - | crimson with a white-hot steel core | crimson alone | the engine's orange fire with a steel core | **a**, the owner's pick (2026-11-23) |
 | `?city=` | Halcyon Plaza's light (ADR-159; read when the level is built) | - | Neon Rain: night, rain, wet dark asphalt, pale neon | Golden Hour: his perfect city at dusk, warm, no rain | Lockdown: red emergency light, two search beams sweeping the plaza | **a**, the owner's pick (2026-11-23) |
 | `?wjLook=` | Bai Wuji's coat (ADR-241; read when his rig is built; ink-line art) | - | a black high-collared coat, a black band, pure white hair, ice-blue eyes | a long indigo-black robe with a crossed front and a sash, a white cloth band | a bone-white coat, its collar dark, a dark band | **c**, the owner's pick (2026-11-25) |
@@ -1476,9 +1479,10 @@ no red-orange glow (that read as fire).
   1080p and up he had twice the hero's letters across him, which drew his limbs as shaded tubes; now
   both are 6 px at 1080p, 8 at 1440p, 12 at 4K (the phone and 720p were already the same 4 px). His
   print is the hero's quieter one (`?ascLift=b`, `ASC_QUIET`): the cloth a little darker, the pale skin
-  held down most (it printed as a lit 3D shape), the edge of light × 1.5 (was × 3.2). The gold hair of
-  forms 2 - 3 is his own hair risen (`?ascHair=b`), about as tall as his dark form-1 spikes, not a crown
-  one and a half heads tall, and form 3 is no taller than form 2. He wears the gi with wraps in ember
+  held down most (it printed as a lit 3D shape), the edge of light × 1.5 (was × 3.2). The hair of
+  forms 2 - 3 is his own hair risen, about as tall as his dark form-1 spikes, not a crown one and a half
+  heads tall, and form 3 is no taller than form 2; since 2026-12-01 it stays dark (`?ascHair=c`,
+  ADR-asc-dark-hair): the aura and the light in him carry the change, not the hair's colour. He wears the gi with wraps in ember
   (`?ascLook=e`): the gi's cut, a burnt red with black where the blue was, cloth wraps on the forearms
   and shins, soft boots: still a martial artist's gi, not his source's colours.
 
@@ -1574,18 +1578,21 @@ art path at 720p he is still about 12 letter rows; b survives it by its colour, 
   and the fox spirit's ears and tails keep their shape. The inherited draws' Void violet (a light, a
   spark) is turned to the look's colour (`_light`, `_spawn`), as AscFx does for gold: the black cue's
   sparks are jade on this level (the black dye itself is the engine's).
-- **The Pearl in his palm** (redrawn ADR-154: "The palm orb is small at the game camera"): about 0.9 m
-  across at the end of the charge, a ball of pale blue-white heat (`FIRE_PALETTES.pearl`, moon a step
-  bluer: a white light bloomed it into a glare, so its light is soft) with a small white heart, its
-  surface points turning round a tilted axis, three crisp SPIRAL ARMS of ink winding from past its rim in
-  to its heart, two wide arcs of wind turning the other way, threads of light pulled in from the air,
-  curling as they come; the self at his side shaping it with him, the threads from the selves (not the
-  twin's: it shapes its own) stopping short of it. **The drive:** a short blast along his facing and a
-  DRILL, two ink strokes winding round his line (a helix); the burst is a SPIRAL (every blob thrown out
-  turning the same way round, three arms of ink winding out over the floor). **Pearl Rain** keeps the
-  flight, ADR-052's ground specks, the rim of `·` once it has cued, and the burst. **The Moon-Swallowing
-  Pearl** is giant (about 2.2 m) and rises over his head as two selves lift it with him. Sound: a quiet
-  rising synth whirr (`sfx.js` `pearlWhirr`) as he shapes it.
+- **The Pearl in his palm** (ADR-154's size; drawn as fox-fire since ADR-fox-pearl-fire, `?foxPearl=a`,
+  `thousandFox/pearlLook.js`): about 0.9 m across at the end of the charge, a ball of his own flame in
+  jade foxfire (the void slot turned to `FIRE_PALETTES.foxfire`, so every foxfire of his is jade), a
+  hotter heart, a still ring of crisp strokes at its edge, its rim flickering in place and tongues of
+  flame licking UP off its top. **Nothing on it turns, winds or orbits**, and **no self's hands touch a
+  Pearl**: the self at his side stands by, the selves feed it from the chest (beads of foxfire, no
+  thread from a hand), the Twin's Pearl hangs in the air before it, and the two selves at the
+  Moon-Swallowing Pearl stand by while he holds it up alone. **The drive:** a short blast along his
+  facing with three straight streaks; the burst throws its blobs straight out and runs straight cracks
+  over the floor. **Pearl Rain** keeps the flight (a ball with tongues and a tail), ADR-052's ground
+  specks, the rim of `·` once it has cued, and the burst. **The Moon-Swallowing Pearl** is giant (about
+  2.2 m), a moon going dark over his head, its corona flickering in place with tongues off it. Sound: a
+  quiet rising synth whirr (`sfx.js` `pearlWhirr`) as he shapes it. `?foxPearl=0` draws it as it shipped
+  before (a pale blue-white ball with turning arms, held and lifted by selves), `b` a paper charm, `c`
+  the ball unspun in a warm moon-white.
 - **Phase 3's fire** (`?foxFire3`, ADR-154): the mantle, Burning Tail's sweep, the pounce, the change's roar
   and the selves burning up into him are drawn in `FIRE3` (the wyrm's orange-red by default), the same
   fire as the Nine-Tailed Fox and its beam; the Pearl keeps the orb's colour.

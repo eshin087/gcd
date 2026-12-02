@@ -2304,13 +2304,13 @@ and dash from form 2. Staying in reach changes nothing: the blow lands as before
 | Form | Who he is | Guard | Windup × | Recovery × | Footwork |
 |---|---|---|---|---|---|
 | 1 | *The Challenger*: dark hair, no aura; pure martial arts and a few shots | low and wide, both fists up | 1 | 0.9 | walks in range, runs, sprints past 5.5 m |
-| 2 | *Golden Ascension*: a gold flame aura, hair risen and gold; blinks, volleys, the ring starts to break | upright, the lead hand open, the rear fist at the hip | 0.93 | 0.82 | + the dash |
+| 2 | *Sunfire Ascension*: a gold flame aura, his dark hair risen; blinks, volleys, the ring starts to break | upright, the lead hand open, the rear fist at the hip | 0.93 | 0.82 | + the dash |
 | 3 | *Thunder Ascension*: lightning in the aura, the hair stiffer; a storm; the longest strings, the great beam | arms at his sides, the hands open | 0.86 | 0.74 | + the closing blink |
 
 - Each form has its own bar of 2000 HP (the boss bar shows three pips; the lead's middle of four
   measured settings, below: the owner's to set after playing). **An empty bar breaks him**, as
   a full posture meter does: on one knee for 4.5 s; an attack within 3.4 m is the **deathblow** (the
-  execution, DEATHBLOW). Forms 1 and 2 end in a **transformation** (Golden Ascension `ascend2`, Thunder
+  execution, DEATHBLOW). Forms 1 and 2 end in a **transformation** (Sunfire Ascension `ascend2`, Thunder
   Ascension `ascend3`): 2.3 s rising from his knee as the light is drawn up through him and stones lift
   round him, then a pillar of light and a red **shock ring** (r 6.5 m, 12 damage, knockback 7: roll
   through it or stand clear) that cracks the tiles round him (and breaks those within 2.2 m); nothing
@@ -2384,7 +2384,7 @@ a guard from any side** (as the Lord's).
 | **Rising Tide** (form 1) | red | a palm thrust and a beam 16 × 1.6 m lit 0.7 s. He aims through the 1.1 s windup; at 76 % of it (at its cue) the line is FIXED and a thin thread of light runs along it from his lead hand. First contact 22, knockdown, thrown 5 m along it; then 8 every 0.18 s on a hero still in it | **be off the line at the cue**: a sprint or a roll clears it, standing or running (4.6 m/s) does not; a held guard facing him pays guard only and is pushed along it |
 | **Rising Tide, sweeping** (forms 2, 3) | red | 20 × 2 m lit 1.1 s; once lit it is dragged up to 40° toward the side you are on at 36°/s (first contact 24, ticks 8) | at range the answer is the ROLL through it (its edge moves 5 – 10 m/s at 8 – 16 m: faster than the hero's sprint, 7.2) |
 | **Twin Tide** (form 3) | red, red | a one-palm beam 16 × 1.4 m lit 0.5 s, then the other palm's, aimed where you are heading (20 each, ticks 8) | off the first line, then do not run straight on |
-| **Instant Wave** (form 3; 2026-11-22, ADR-150) | red | the sign (two fingers to the brow), and he is 4 m to your side (1.25 rad off your facing, a side drawn), both hands cupped at his hip with the light gathering between them; the line is fixed at 80 % of the 1.45 s windup (0.94 s after he arrives), then a beam 12 x 1.6 m lit 0.5 s (24, knockdown, thrown 6 m; ticks 8); always the cupped hands | roll or sprint off the line at its cue; a held guard pays guard only |
+| **Thousand-Li Tide** (form 3; 2026-11-22, ADR-150) | red | the sign (two fingers to the brow), and he is 4 m to your side (1.25 rad off your facing, a side drawn), both hands cupped at his hip with the light gathering between them; the line is fixed at 80 % of the 1.45 s windup (0.94 s after he arrives), then a beam 12 x 1.6 m lit 0.5 s (24, knockdown, thrown 6 m; ticks 8); always the cupped hands | roll or sprint off the line at its cue; a held guard pays guard only |
 | **Heaven-Splitting Tide** (form 3, the great spell) | blue (FLARE) | 14 s into form 3 at the earliest, then at most every 35 s: he vanishes to the ring's edge farthest from you; a 2.4 s charge (the light of the whole ring dims, stones rise, a short close look at him); at 80 % of it the line is fixed (its thread runs out); then both palms: a beam 26 × 3.4 m lit 2.2 s that follows you one way at 30°/s up to 40°. Its head: 26, knockdown, thrown 8 m; ticks 12 | **perfect-parry the head: THE CLASH** (below); a plain parry or a block holds it as a block; leave its line before the head (its head is not perfect-dodgeable: a roll through it is a plain dodge); a held guard pays guard only and slides ~3 m/s along it |
 
 **The beams' rules** (`kiBeam.js`). **[hard]** The line is fixed at the cue, never after: from the flare the hero
@@ -2462,7 +2462,7 @@ weights per form [1 / 2 / 3] (- = not in that form); `cat` is the director's cat
 | **Rising Tide** `risingTide` | 1 (1.6 / - / -) · 4–15 · 11 · hazard (ki `beam`) | R 1.1 (22) [beam rising, line 16 x 1.6 m, knockdown, thrown 5 m, lit 0.7 s, ticks 8 every 0.18 s] |
 | **Tile Kick** `tileKick` | 1, 2 (1.8 / 1.2 / -) · 3.5–14 · 9 · terrain (terrain `tileKick`) | N 0.8 (16) [cast tileKick] |
 
-*Form 2, Golden Ascension*
+*Form 2, Sunfire Ascension*
 
 | Move | Forms (weight per form) · band m · cooldown s · cat | Hits (tell windup (damage) [extras]; `one of { a / b }`) |
 |---|---|---|
@@ -2499,7 +2499,7 @@ weights per form [1 / 2 / 3] (- = not in that form); `cat` is the director's cat
 | **Storm Cage** `stormCage` | 3 (- / - / 1) · 0–16 · 14 · hazard (ki `cage`) | R 1 (20) [cast cage x8, knockdown] |
 | **Twin Tide** `twinTide` | 3 (- / - / 1) · 5–15 · 12 · hazard (ki `beamTwin`) | R 0.9 (20) [beam twin, line 16 x 1.4 m, knockdown, lit 0.5 s, ticks 8 every 0.18 s] · R 0.7 (20) [beam twin (left palm), line 16 x 1.4 m, knockdown, lit 0.5 s, ticks 8 every 0.18 s] |
 | **Heaven-Splitting Tide** `heavenTide` | 3 (- / - / 1.6) · 0–16 · 35 · hazard (ki `beamGreat`) | B 2.4 (26) [beam great (both palms), line 26 x 3.4 m, lock, FLARE, knockdown, thrown 8 m, blink to the far edge, lit 2.2 s, ticks 12 every 0.18 s] |
-| **Instant Wave** `instantWave` | 3 (- / - / 0.9) · 3–14 · 16 · hazard (ki `beamInstant`) | one of { R 1.45 (24) [beam instant, line 12 x 1.6 m, knockdown, thrown 6 m, the SIGN, then a vanish to your side (1.25 rad), lit 0.5 s, ticks 8 every 0.18 s] / R 1.45 (24) [beam instant, line 12 x 1.6 m, knockdown, thrown 6 m, the SIGN, then a vanish to your side (-1.25 rad), lit 0.5 s, ticks 8 every 0.18 s] } |
+| **Thousand-Li Tide** `thousandTide` | 3 (- / - / 0.9) · 3–14 · 16 · hazard (ki `beamInstant`) | one of { R 1.45 (24) [beam instant, line 12 x 1.6 m, knockdown, thrown 6 m, the SIGN, then a vanish to your side (1.25 rad), lit 0.5 s, ticks 8 every 0.18 s] / R 1.45 (24) [beam instant, line 12 x 1.6 m, knockdown, thrown 6 m, the SIGN, then a vanish to your side (-1.25 rad), lit 0.5 s, ticks 8 every 0.18 s] } |
 
 *Counters, flurries, transformations* (a Riposte only out of his guard or after he wins a blade lock; Thousand Shadows is his flurry; a transformation starts each form after a deathblow)
 
@@ -2514,7 +2514,7 @@ weights per form [1 / 2 / 3] (- = not in that form); `cat` is the director's cat
 | **Thousand Shadows** `streakFlurry` | N 0.62 (12) · N 0.48 (12) [flit] · N 0.48 (12) [flit] · N 0.48 (12) [flit] |
 | **Thousand Shadows (2)** `streakFlurry2` | N 0.62 (12) · N 0.48 (12) [sector 1.25 m, 0.95 m ahead, flit] · N 0.48 (12) [flit] · N 0.48 (12) [flit] |
 | **Thousand Shadows (3)** `streakFlurry3` | N 0.62 (12) · N 0.48 (12) [flit] · N 0.48 (12) [flit] · N 0.48 (12) [flit] |
-| **Golden Ascension** `ascend2` | R 2.3 (12) [ring 6.5 m, thrown 7 m, fixed] |
+| **Sunfire Ascension** `ascend2` | R 2.3 (12) [ring 6.5 m, thrown 7 m, fixed] |
 | **Thunder Ascension** `ascend3` | R 2.3 (12) [ring 6.5 m, thrown 7 m, fixed] |
 
 **The motion pass (2026-11-26, ADR-225; the owner's pick, `?ascMotion=0` plays it as before).** Poses only: every
@@ -3193,7 +3193,7 @@ lit window and burns).
 | Backhand | 1 | B 0.62 + a bait hold of 0.08 – 0.3, 22, knockback 5 | 0 – 3.2 · 4 · [1.6, 1.1, 0.8] |
 | Smile for the Cameras | 1 | the counter stance (arms spread, chin up): a cut into it is caught; then N 0.50 cross, 14 · B 0.40 palm, 22. Nothing cut: he stands open 0.8 s | 0 – 3.2 · 11 · [0.8, 0.5, 0] |
 | The Stare | 1 | B 1.0 (fixed), his eyes: the line fixed at 0.76 of the windup, lit 0.9 s, 22 x 1.0 m; first contact 20, then ticks of 7 (3 at most). Guard: guard, never health. Parry: it turns off the blade and rakes the set beside the hero. PERFECT parry: back into his eyes (50, 34 posture, he drops and reels 1.6 s) | 2.5 – 14 · 7 · [1.5, 1.0, 0.8] |
-| Red Glare | 1 | R 1.1 (fixed): lit at the cue, swept level at 1.15 m through 110 deg so it crosses the hero's bearing (fixed at the cue) at the impact; 30 m; one hit, 24, knockdown. Safe: rolled through, behind cover, inside 2.2 m of him | 2.4 – 16 · 8 · [1.2, 1.1, 0.9] |
+| White Glare | 1 | R 1.1 (fixed): lit at the cue, swept level at 1.15 m through 110 deg so it crosses the hero's bearing (fixed at the cue) at the impact; 30 m; one hit, 24, knockdown. Safe: rolled through, behind cover, inside 2.2 m of him | 2.4 – 16 · 8 · [1.2, 1.1, 0.9] |
 | Fly-By | 1 | he backs off 14 – 18 m (0.55 s), then a pass at chest height, 40 m/s, through the hero's spot: B+flare 0.70, 22. Parried: the crash. Phase 2: two passes; phase 3: three, the last R 26 (a perfect dodge: the crash) | 0 – 12 · 6 / 7 / 8 · 1.6 / 1.6 / 1.4 (one move per phase) |
 | Curbside | 1 | he lands by the nearest car (a barrier, a lamp post, a slab of the road), lifts it one-handed (1.0 s), throws it: B, 22, cued on the car flashLead before it lands. Parried: cut in two, its halves go up behind the hero (the hero's: they hurt him if he stands there). Rolled: it lands and goes up | 3 – 16 · 9 · [1.2, 1.0, 0.8] |
 | Saviour's Answer | counter | B 0.53, 18, a palm | |
@@ -3208,7 +3208,7 @@ lit window and burns).
 | Meteor | 2 | R 1.05, 26, knockdown, ring 4: a dive from 9 m; a crater; stuck in it 1.0 s | 3 – 12 · 10 · [0, 1.0, 0.9] |
 | The Falling Sky | 3 | he tears a tower's top free (0.6 s), carries it over the hero; a dark disc with a red rim marks the ground; K 1.6 (fixed), 45, ring 5.5, knockdown; he lands on the heap (recovery 1.2). Once a tower top, 20 s apart | 0 – 30 · 20 · [0, 0, 1.0] |
 | Monument | 3 | he tears the raised arm off his own statue (no arm: a lamp post), back at the hero: B 0.62, 22, ring 5 · R 0.60, 26, ring 5, knockdown · B 0.55, 22, thrown (cued on it) | 0 – 14 · 14 · [0, 0, 1.0] |
-| Crossed Glare | 3 | two Red Glares from opposite sides, the second R 0.9 (0.9 s apart) | 2.4 – 16 · 11 · [0, 0, 1.0] |
+| Crossed Glare | 3 | two White Glares from opposite sides, the second R 0.9 (0.9 s apart) | 2.4 – 16 · 11 · [0, 0, 1.0] |
 
 Cut from the plan: Last Word (a held two-eyed beam under 12 %) and its clash. Damage caps: N / B 26, R 30,
 K 45 (tests DATA). Links: short chains in phase 1; in phase 3 Fly-By links into The Stare.
@@ -3236,7 +3236,7 @@ chains at 0.4 - 0.7 s): P1 46.5 - 50.5 cues a minute (mean 49.1), P2 57.3 - 61.1
 (63.1: x1.06 of P2 in the mean); longest gap 3.78 / 3.37 / 2.92 s; 0 conflicts; a dodge in 21 / 40 / 41 %
 of the cues. Phase 3 was slower than phase 2 at first (P3 / P2
 x0.90 in the mean, under the meter's floor): its long eye-beam moves outweighed its strings. Phase 3 now
-leans on Blink of an Eye and Meet and Greet (weights 1.8, 1.6), The Stare and Red Glare are rarer there
+leans on Blink of an Eye and Meet and Greet (weights 1.8, 1.6), The Stare and White Glare are rarer there
 (0.45, 0.5), Crossed Glare 0.8; recoveries x0.78; the director's density 1.9; chains of up to 7 with
 rests of 0.12 - 0.28 s; idle gaps 0.03 - 0.1 s.
 WIN (the fencing bot in god mode): 157 - 164 s on three seeds (the plan asked 150 - 210; 156 - 183 s before the review fixes). The bar was sized

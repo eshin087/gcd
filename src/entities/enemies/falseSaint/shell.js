@@ -89,6 +89,26 @@ export const APPROACH = Object.freeze({
   4: Object.freeze({ headR: 1, headL: 1, chestR: 1, chestL: 1, armR: 1, foreR: 1, handR: 1, armL: 1, foreL: 1, handL: 1, hip: 1, legR: 1, shinR: 1, legL: 1, shinL: 1 }),
 });
 
+/** THE HITS (ADR-saint-forms-v2): the hits kept for look.js; the disguise his health allows: (share of the bar
+ *  gone / full) ^ pow (all of it gone by `full` of the bar); a hit tears off at least `min` pieces (when his
+ *  health allows any more) and at most `perHit` x its weight (a heavy blow 1.6, molten steel 1.5); `slack`: how
+ *  far the pieces gone may run ahead of his health (a share of all), so a hit always shows. */
+export const HIT_RING = 16;
+/**
+ * THE ORDER (the owner's pick, 2026-12-01, "both": the brief's reference order says WHICH regions may be open, the
+ * blows say WHERE inside them): each part's most share gone by the share of his bar gone (s), interpolated between
+ * these milestones (docs/art/character-packs-v04/the-false-saint: 01 human, 02 fracture ~70 %, 03 exposure ~40 %,
+ * 04 the bare frame). Parts not named stay whole. No step at a phase change: health only.
+ */
+export const HIT_ORDER = Object.freeze([
+  [0, Object.freeze({})],
+  [0.3, Object.freeze({ headR: 0.3, foreR: 0.45 })],
+  [0.6, Object.freeze({ headR: 0.6, foreR: 1, armR: 0.9, chestR: 0.6, chestL: 0.15, shinR: 0.65, legR: 0.2 })],
+  [0.8, Object.freeze({ headR: 1, headL: 0.4, chestR: 1, chestL: 0.7, armR: 1, foreR: 1, armL: 0.6, foreL: 0.6, hip: 0.55, legR: 0.8, shinR: 1, legL: 0.55, shinL: 0.7 })],
+  [0.92, Object.freeze(Object.fromEntries(['headR', 'headL', 'chestR', 'chestL', 'armR', 'foreR', 'handR', 'armL', 'foreL', 'handL', 'hip', 'legR', 'shinR', 'legL', 'shinL'].map((n) => [n, 1])))],
+]);
+export const HIT_CURVE = Object.freeze({ full: 0.92, pow: 1, min: 1, perHit: 4, slack: 0.04, reach: 0.55 });
+
 const clamp01 = (v) => (v > 1 ? 1 : v > 0 ? v : 0);
 const fin = (v, d = 0) => (Number.isFinite(v) ? v : d);
 
@@ -117,7 +137,81 @@ export class FsShell {
     this.story = true;
     this._cap = new Float32Array(PARTS.length).fill(1);
     this._f = -1;
+    /** THE HITS (ADR-saint-forms-v2, `?fsReveal=b`, the default): the skin goes WHERE the hero's blows land and
+     *  as much as his health says, never at a change. The shell only keeps the hits (world points, a ring of
+     *  HIT_RING) and the share of his disguise his health allows (`want`); look.js tears the pieces nearest
+     *  each hit off and writes each part's share back (setGone). */
+    this.hitMode = false;
+    this.want = 0;
+    this.hcap = new Float32Array(PARTS.length);
+    this._hs = -1;
+    this.hitSeq = 0;
+    this.hits = Array.from({ length: HIT_RING }, () => ({ x: 0, y: 0, z: 0, w: 0, seq: 0 }));
     this._caps();
+  }
+
+  /** The hit mode on (the default) or off (the story / the shell as it shipped). */
+  setHitMode(on) {
+    if (this.hitMode === !!on) return;
+    this.hitMode = !!on;
+    this._caps();
+    this.version++;
+  }
+
+  /** The share of his bar gone (0..1) → the share of the disguise his health allows (HIT_CURVE). */
+  health(f) {
+    if (!this.hitMode) return false;
+    const sh = clamp01(fin(f, 0));
+    if (Math.abs(sh - this._hs) < 0.002) return false;
+    this._hs = sh;
+    // each part's cap from the order's milestones (never lowered while the fight goes on)
+    const O = HIT_ORDER;
+    let j = 1;
+    while (j < O.length - 1 && sh > O[j][0]) j++;
+    const [s0, A] = O[j - 1], [s1, B] = O[j], u = clamp01((sh - s0) / Math.max(1e-6, s1 - s0));
+    let w = 0;
+    for (let i = 0; i < PARTS.length; i++) {
+      const n = PARTS[i].name, c = fin(A[n], 0) + (fin(B[n], 0) - fin(A[n], 0)) * u;
+      if (c > this.hcap[i]) this.hcap[i] = c;
+      w += this.hcap[i] * PARTS[i].w;
+    }
+    this.want = clamp01(w);
+    this.version++;
+    return true;
+  }
+
+  /** The most part `name` may show now by the order (the hits; 0..1). */
+  hitCap(name) {
+    const i = INDEX[name];
+    return i === undefined ? 0 : this.hcap[i];
+  }
+
+  /** A hit to tear at (world point; w: how many pieces it may take at most, x HIT_CURVE.perHit). */
+  _hit(point, w) {
+    const d = this.d, p = d?.position;
+    const ok = point && Number.isFinite(point.x + point.y + point.z);
+    const seq = ++this.hitSeq;
+    const h = this.hits[seq % HIT_RING];
+    h.x = ok ? point.x : fin(p?.x, 0);
+    h.y = ok ? point.y : fin(p?.y, 0) + 0.7 * fin(this.T.height, 2);
+    h.z = ok ? point.z : fin(p?.z, 0);
+    h.w = Math.max(0, fin(w, 1));
+    h.seq = seq;
+    const L = this.last;
+    L.part = '';
+    L.x = h.x;
+    L.y = h.y;
+    L.z = h.z;
+    L.k = 0.02 * h.w;
+    this.version++;
+    L.version = this.version;
+    return L.k;
+  }
+
+  /** look.js: each part's share of its pieces gone (by PARTS order), written back (no version bump). */
+  setGone(arr) {
+    for (let i = 0; i < PARTS.length; i++) this.v[i] = clamp01(fin(arr[i], this.v[i]));
+    this._sum();
   }
 
   /** The most part i may show in this phase (the story's APPROACH; 1 without the story). */
@@ -128,13 +222,13 @@ export class FsShell {
 
   _caps() {
     const A = APPROACH[this.phase] ?? {};
-    for (let i = 0; i < PARTS.length; i++) this._cap[i] = this.story ? fin(A[PARTS[i].name], 0) : 1;
+    for (let i = 0; i < PARTS.length; i++) this._cap[i] = this.story && !this.hitMode ? fin(A[PARTS[i].name], 0) : 1;
   }
 
   /** The story's floors at `f` (0..1: the share of this phase's bar gone): every part at least its phase's
    *  start (FLOORS) moved f of the way to APPROACH. Never lowers a part. Returns true when it changed one. */
   progress(f) {
-    if (!this.story) return false;
+    if (!this.story || this.hitMode) return false;
     // (the approach is reached at 90 % of the phase's share: phase 4 ends on the bare frame before his last hit)
     const k = clamp01(fin(f, 0) / 0.9);
     if (Math.abs(k - this._f) < 0.002) return false;
@@ -178,6 +272,11 @@ export class FsShell {
     this.last.k = 0;
     this.last.part = '';
     this._f = -1;
+    this.want = 0;
+    this.hcap.fill(0);
+    this._hs = -1;
+    this.hitSeq = 0;
+    for (const h of this.hits) h.seq = 0;
     this._caps();
     this.version++;
   }
@@ -194,6 +293,11 @@ export class FsShell {
     this.phase = ph;
     this._f = -1;
     this._caps();
+    // (the hits: a change bares nothing; the owner, 2026-11-30: "i dont want the phase change to be the one revealing")
+    if (this.hitMode) {
+      this.version++;
+      return this.exposure;
+    }
     const F = FLOORS[ph] ?? {};
     for (const [name, f] of Object.entries(F)) {
       const i = INDEX[name];
@@ -207,6 +311,7 @@ export class FsShell {
   chip(point, k = this.T.perCut) {
     const amt = fin(k, 0);
     if (!(amt > 0)) return 0;
+    if (this.hitMode) return this._hit(point, amt / fin(this.T.perCut, 0.12));
     this._near(point);
     // the nearest two parts (with the story: the nearest two still open in this phase)
     let a = -1, b = -1;
@@ -227,6 +332,7 @@ export class FsShell {
   strip(k, point = null) {
     const amt = clamp01(fin(k, 0));
     if (!(amt > 0)) return 0;
+    if (this.hitMode) return point ? this._hit(point, 1.5) : 0;
     let near = -1;
     if (point) {
       this._near(point);

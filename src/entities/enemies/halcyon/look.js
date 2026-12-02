@@ -1,5 +1,6 @@
 import { lookOf } from '../duelist/lookSwitch.js';
 import { setFill } from '../ashDisciple/bodyArt.js';
+import { heatOf } from './heat.js';
 
 // Halcyon's look options (duelist/lookSwitch.js PENDING; never in PICKED: the owner picks from the
 // sheets, docs/looks/halcyon/; ADR-161). Every option is drawn in the hero's INK-LINE art, dense and
@@ -171,6 +172,49 @@ export const HAL_OWN = {
   lining: { fill: [0.95, 0.06, 0.05], ink: [1.0, 0.14, 0.1], outline: 0.12, own: 0.5 },
   skin: { fill: [0.4, 0.21, 0.15], ink: [0.6, 0.34, 0.24] },
 };
+/**
+ * His suit and cape in other colours (`?halSuit=0|a|b|c`, on the anchor, `?halRef=a`; ADR-halcyon-colours: the
+ * owner picked c, 2026-12-01, lookSwitch PICKED; '0' the navy, gold and crimson before). Colours only, every
+ * piece and its shape kept; graded steps so blue, red and gold never stand together:
+ *   a  the golden saint: an ivory suit and plates, a pale gold edge, an ivory cape;
+ *   b  black and chrome: a black suit, chrome plates and edges, the crimson cape kept;
+ *   c  the smallest step: the navy suit and the gold kept, the cape gold (no red on him).
+ * Per part its fill and ink lines (as HAL_OWN; `collar` the boots, `coat` / `lining` / `hem` the cape).
+ * The gold edges, belt and clasps are drawn in the `hair` part, whose outline the art pass prints gold
+ * whatever its fill (player/model.js HERO_INK, shared by every rig): a and b draw them in the `trim` part
+ * instead (white lines; halGoldOf, refGear.js), the same pieces in another material. The blond hair
+ * (`hairTip`) is kept.
+ */
+const GOLD_CAPE = {
+  coat: { fill: [1.0, 0.66, 0.12], ink: [1.2, 0.85, 0.25] },
+  lining: { fill: [0.95, 0.62, 0.1], ink: [1.15, 0.8, 0.22] },
+  hem: { fill: [1.0, 0.66, 0.12] },
+};
+export const HAL_SUIT = {
+  a: {
+    pants: { fill: [1.0, 0.95, 0.82], ink: [1.25, 1.2, 1.05] },
+    armor: { fill: [1.0, 0.96, 0.85], ink: [1.3, 1.25, 1.1] },
+    collar: { fill: [1.0, 0.95, 0.82], ink: [1.25, 1.2, 1.05] },
+    trim: { fill: [1.0, 0.8, 0.4], ink: [1.3, 1.05, 0.55] },
+    coat: { fill: [1.0, 0.92, 0.7], ink: [1.25, 1.15, 0.9] },
+    lining: { fill: [0.95, 0.86, 0.64], ink: [1.2, 1.1, 0.85] },
+    hem: { fill: [1.0, 0.92, 0.7] },
+  },
+  b: {
+    pants: { fill: [0.03, 0.03, 0.035], ink: [0.3, 0.31, 0.34] },
+    armor: { fill: [0.9, 0.92, 1.0], ink: [1.2, 1.22, 1.3] },
+    collar: { fill: [0.03, 0.03, 0.035], ink: [0.3, 0.31, 0.34] },
+    trim: { fill: [1.3, 1.32, 1.4], ink: [1.3, 1.32, 1.4] },
+  },
+  c: { ...GOLD_CAPE },
+};
+/** The material his gold pieces are drawn in (refGear.js): the `hair` part, or `trim` under ?halSuit=a|b. */
+export const halGoldOf = (M) => (HAL_SUIT[halSuitNow()]?.trim ? M.trim : M.hair);
+export function halSuitNow() {
+  const o = lookOf('halSuit', '0');
+  return HAL_SUIT[o] ? o : '0';
+}
+
 /** ?halCape=1 and up: the cape's own rim (the cool moonlit edge turned the red pink) and the lift. */
 const BRIGHT_RIM = { coat: 0.1, lining: 0.1, hem: 0.1, collar: 0.3, trim: 0.3 };
 
@@ -208,6 +252,16 @@ export function tintHalcyon(M) {
       if (HAL_OWN[k].ink) u.uInk?.value.setRGB(...HAL_OWN[k].ink);
       if (HAL_OWN[k].outline != null && u.uOutline) u.uOutline.value = HAL_OWN[k].outline;
     }
+    // ?halSuit=a|b|c: the suit and the cape in other colours (HAL_SUIT)
+    const S = HAL_SUIT[halSuitNow()];
+    if (S) {
+      for (const k in S) {
+        const u = M[k]?.uniforms;
+        if (!u) continue;
+        u.uArtFill?.value.setRGB(...S[k].fill);
+        if (S[k].ink) u.uInk?.value.setRGB(...S[k].ink);
+      }
+    }
   }
   // ?halAscii=c: a flat light (no glints, no fold shadow, a quiet rim) on every part but the eyes
   if (HAL_ASCII[halAsciiNow()]?.flat) {
@@ -225,9 +279,11 @@ export function tintHalcyon(M) {
   const fu = M.flask?.uniforms;
   if (fu) {
     if (fu.uGlowMask) fu.uGlowMask.value = 1;
-    fu.uInk?.value.setRGB(...EYES.ink);
-    fu.uEmissive?.value.setRGB(...EYES.em);
-    fu.uArtFill?.value.setRGB(...EYES.fill);
+    // (?halHeat=a|b, heat.js: the eyes in the heat's own colour)
+    const E = heatOf()?.eyes ?? EYES;
+    fu.uInk?.value.setRGB(...E.ink);
+    fu.uEmissive?.value.setRGB(...E.em);
+    fu.uArtFill?.value.setRGB(...E.fill);
   }
 }
 
