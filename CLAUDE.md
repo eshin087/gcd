@@ -301,7 +301,7 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   prefixes: `render`, `world`, `player`, `dragon`, `enemies`, `level`, `combat`, `ui`, `flow`, `audio`,
   `lab`, `docs`, `build`, `test`.
 - **Every change goes through a PR — `main` is protected** (no direct pushes, even for admins;
-  required check `test-and-build` = `npm test` (four parallel `tests I/4` jobs, the first also running
+  required check `test-and-build` = `npm test` (six parallel `tests I/6` jobs, the first also running
   `npm run build`) on an up-to-date branch, passed at once for a docs-only PR (docs/, *.md, .claude/;
   ADR-153), red on a draft (ADR-313); linear
   history, squash/rebase merge, branches auto-delete). Flow: branch → push → `gh pr create` → CI
