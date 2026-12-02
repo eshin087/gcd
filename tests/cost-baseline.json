@@ -178,5 +178,23 @@
     "breakables": 569,
     "colliders": 354,
     "geoMB": 56.73
+  },
+  "interchange": {
+    "meshes": 5,
+    "tris": 131831,
+    "shadowTris": 131231,
+    "bones": 544,
+    "breakables": 499,
+    "colliders": 308,
+    "geoMB": 37.87
+  },
+  "interchange@phone": {
+    "meshes": 5,
+    "tris": 131831,
+    "shadowTris": 131231,
+    "bones": 544,
+    "breakables": 499,
+    "colliders": 308,
+    "geoMB": 37.87
   }
 }

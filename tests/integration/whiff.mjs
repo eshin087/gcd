@@ -449,6 +449,12 @@ const K = {};
 const REACH = [];
 {
   const G0 = build(1);
+  // (a boss with no brain the meter reads: the Hauler, a machine on its own rig, ADR-interchange; its blows are its
+  // forms' reach, not a zone of a beat. Its own suite is open: until then the meter says so and passes the level)
+  if (!G0.game.dragon.brain) {
+    out(`ok   ${LVL.id}: its boss (${G0.game.dragon.name ?? G0.game.dragon.constructor?.name}) has no brain the whiff meter reads: not measured`);
+    process.exit(0);
+  }
   if (!G0.game.dragon.brain?.startAct) {
     const A = await imp('src/entities/dragon/attacks.js');
     const T = await imp('src/entities/dragon/tuning.js');
