@@ -1155,7 +1155,7 @@ export class Lab {
       button(grid, 'Domain escape', () => D().domain('escape')).title = 'the Measureless: the hero dodged through the wall (into the void, the barrier open)';
       button(grid, 'Domain caught', () => D().domain('caught')).title = 'the Measureless: the hero is caught (held, one blow, never lethal), into the void';
       button(grid, 'Void break', () => D().domain('break')).title = 'the void breaks: the crossing returns';
-      button(grid, 'Pull', () => D().pull()).title = 'an Azure Draw knot where the hero stands (it drags him)';
+      button(grid, 'Pull', () => D().pull()).title = 'a Draw knot where the hero stands (it drags him)';
       button(grid, 'Blink', () => D().blink('behind')).title = 'he is behind the hero now';
     }
     // the False Saint (ADR-285): his shell, a molten pool, his phases through their changes, every effect alone

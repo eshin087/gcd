@@ -2,15 +2,15 @@ import * as THREE from 'three';
 import { TELL, RESULT } from '../../../combat/rules.js';
 import { TUNE as HERO_TUNE } from '../../player/player.js';
 
-// Bai Wuji's spells (the spells agent's file): Azure Draw (the blue pull), Crimson Cast (the red push),
-// the Violet Null (the two merged), and the transition's unveiling burst. A HANDLER on the routing
+// Bai Wuji's spells (the spells agent's file): the Draw (the blue pull), the Cast (the red push),
+// the Null (the two merged), and the transition's unveiling burst. A HANDLER on the routing
 // contract (untouched.js header): moves/spells.js creates it (`create(d)`) and names the beat fields it
 // owns (`FIELDS`: wjDraw, wjYank, wjCast, wjNull, wjMoment); untouched.js calls the hooks below through
 // `?.` for every beat that carries one of them. Numbers: tuningSpells.js (TUNING.spells, `this.T`).
 //
 // THE SPELLS (BRIEF R4: none can be blocked: a held guard is OPENED (breaksGuard), never paid in health;
 // each has a tell from its windup's start and is FIXED before it fires):
-//   knot   Azure Draw: at `open` of the windup a knot (pull.js) opens `beyond` m past the hero on his line
+//   knot   the Draw: at `open` of the windup a knot (pull.js) opens `beyond` m past the hero on his line
 //          from Wuji; it drags him (and up to `carry` loose cars / slabs, taken and carried in; bricks
 //          bitten off what it touches fly to it) until the impact, then COLLAPSES: red, `crush` m round
 //          it. The place never moves after it opens. A hero at its edge walks out against the drag; one in
@@ -18,7 +18,7 @@ import { TUNE as HERO_TUNE } from '../../player/player.js';
 //   yank   the Yank: `travel` s before the fist (always that long, whatever the distance) the hero is
 //          pulled to `stop` m in front of him (his knock-back velocity steered each frame), set down
 //          `early` s before the fist: the parry's moment is the arrival. Blue; a held guard is opened.
-//   point  Crimson Cast: the hero's place is fixed at `fix`; a red point flies there from his hand,
+//   point  the Cast: the hero's place is fixed at `fix`; a red point flies there from his hand,
 //          arriving at the impact: the burst (red, `r` m, 9 m of throw through whatever stands behind,
 //          wjCrash), a crater, the loose pieces round it thrown outward.
 //   palm   Cast's second form: out of a blink (core's wjBlink) the point held at his palm, the burst
@@ -28,7 +28,7 @@ import { TUNE as HERO_TUNE } from '../../player/player.js';
 //          place AT the impact: it drags him toward its path, sweeps every piece on its way, furrows the
 //          road; red on its strip (`half` m), AT the impact (from it to `contact` s after: a knot that met
 //          the hero before its cue's impact or after a perfect roll's i-frames was a hit no answer could meet).
-//   line   THE VIOLET NULL: the charge over his fingers (fx.nullCharge, merged at `merge`), the line fixed
+//   line   THE NULL: the charge over his fingers (fx.nullCharge, merged at `merge`), the line fixed
 //          at `fix` and shown on the road (fx.nullLine); at the impact a line `w` m wide and `len` long:
 //          `contact` s it can touch the hero (one red hit, the heaviest of the fight, never lethal from
 //          full health: `lethalCap`), every piece on the strip felled outright (swept at `power`, again
@@ -305,7 +305,7 @@ export class WjSpells {
     return out;
   }
 
-  // ---------------------------------------------------------------- AZURE DRAW: the knot
+  // ---------------------------------------------------------------- THE DRAW: the knot
   _knotMotion(b, u, s, dt) {
     const d = this.d, T = this.T.draw, a = d.brain.act;
     let R = this.rec;
@@ -560,7 +560,7 @@ export class WjSpells {
     }
   }
 
-  // ---------------------------------------------------------------- CRIMSON CAST
+  // ---------------------------------------------------------------- THE CAST
   _castMotion(b, u, s, dt) {
     if (u >= 1) return; // (its burst is the impact's: nothing after it)
     const d = this.d, a = d.brain.act, kind = b.def.wjCast;
@@ -666,7 +666,7 @@ export class WjSpells {
     return k;
   }
 
-  // ---------------------------------------------------------------- THE VIOLET NULL
+  // ---------------------------------------------------------------- THE NULL
   _nullMotion(b, u, s, dt) {
     if (u >= 1) return; // (lit at the impact: frame() draws it from there)
     const d = this.d, last = b.def.wjNull === 'last', T = last ? this.T.lastNull : this.T.null, a = d.brain.act;
