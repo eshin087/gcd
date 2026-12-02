@@ -207,6 +207,13 @@ export class GamepadControls {
         this._remap(R, realDt, ly, pressed);
         return;
       }
+      // SETTINGS / MOVES (ui/settings.js, ui/moveList.js): walk, A acts, D-pad left / right step a setting, B back
+      const S = g.hud?.settingsUi?.on ? g.hud.settingsUi : g.hud?.movesUi?.on ? g.hud.movesUi : null;
+      if (S) {
+        inp.setPad('@pause', false);
+        this._subPanel(S, realDt, ly, pressed);
+        return;
+      }
       const list = this._pauseButtons();
       this._useList('pause');
       // B (back) or Menu resumes: the flow toggles the pause on the pause action
@@ -289,6 +296,28 @@ export class GamepadControls {
         inp.pulse('Gamepad');
         break;
       }
+    }
+  }
+
+  /** SETTINGS or MOVES: walk the list, A acts, left / right step a setting, B or Menu closes it. */
+  _subPanel(S, realDt, ly, pressed) {
+    const B = BTN;
+    if (pressed(B.B) || pressed(B.START)) {
+      S.close();
+      this._blockHeld(); // B closes the panel only, not the pause menu under it
+      return;
+    }
+    const list = S.navButtons;
+    this._useList(S === this.game.hud?.settingsUi ? 'settings' : 'moves');
+    if (this.focus < 0 || this.focus >= list.length) this.focus = 0;
+    const step = this._navStep(realDt, this.eff[B.UP] || ly < -0.5, this.eff[B.DOWN] || ly > 0.5);
+    if (step && list.length) this.focus = (this.focus + step + list.length) % list.length;
+    this._showFocus(list);
+    if (pressed(B.LEFT)) S.stepButton?.(list[this.focus], -1);
+    if (pressed(B.RIGHT)) S.stepButton?.(list[this.focus], 1);
+    if (pressed(B.A) && list.length) {
+      this._press(list[this.focus]);
+      this._blockHeld();
     }
   }
 

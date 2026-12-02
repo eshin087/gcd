@@ -34,8 +34,9 @@ import { Unlocks } from './game/unlocks.js';
 import { lookOf } from './entities/enemies/duelist/lookSwitch.js';
 import { heroPrint } from './entities/enemies/duelist/heroPrint.js';
 import { PerfReadout, perfFromSearch } from './dev/perfReadout.js';
-import { bootStep, bootDone, bootFail, fontSheetReady, travelNote } from './ui/bootLoader.js';
+import { bootStep, bootDone, bootFail, fontSheetReady, travelArrived, travelNote } from './ui/bootLoader.js';
 import { precompile, warmDraw } from './render/precompile.js';
+import { Prefs, applyPrefs } from './game/prefs.js';
 import { AutoQuality, FramePacer, gpuTimer, fpsCapOn, autoFromSearch, capFromSearch, floorFromSearch, autoShadowFromSearch, liteAutoFromSearch, asyncBenchFromSearch, createAutoBench } from './render/autoQuality.js';
 
 // Boot + main loop. Builds the shared `game` context every module receives (see ARCHITECTURE.md).
@@ -64,7 +65,9 @@ async function boot() {
     ss = null;
   }
   const rush = new Rush(ss, location.search);
-  const level = withStage((rush.active && getLevel(rush.level)) || levelFromSearch(location.search), location.search);
+  const level0 = withStage((rush.active && getLevel(rush.level)) || levelFromSearch(location.search), location.search);
+  // the Hauler in the level's boss slot (`?boss=hauler`: a prototype fight, ADR-hauler-fight; dev only)
+  const level = !STORE_BUILD && /[?&]boss=hauler\b/.test(location.search) ? (await import('./entities/enemies/hauler/level.js')).withHauler(level0) : level0;
   applyLevel(level);
   // the hero's outfit (`?heroLook=shroud`; gear/looks.js: costume 11 when the URL names none, GAME_LOOK)
   const heroLook = heroLookFromSearch(location.search);
@@ -88,9 +91,13 @@ async function boot() {
     level,
     // the stage picker (title screen, Lab): every level, and a reload into one of them
     levels: LEVELS.map((L) => ({ id: L.id, name: L.name, sub: L.sub, boss: L.boss })),
-    pickLevel(id) {
-      travelNote(id); // the next page's loading screen names where the sword is going (index.html)
-      travelNote(id, getLevel(id)?.name ?? null);
+    // this page came from the stage picker's travel: the flow skips the title, the fight starts at once
+    arrived: travelArrived(level?.id),
+    /** Reload into level `id`. The next page's loading screen names where the sword is going
+     *  (index.html) and the page starts its fight without the title (bootLoader.travelArrived);
+     *  `begin: false` (QUIT TO TITLE) opens on the title as before. */
+    pickLevel(id, { begin = true } = {}) {
+      travelNote(id, getLevel(id)?.name ?? null, begin);
       location.assign(levelUrl(id, location.href));
     },
     // saved records, whether this page's run counts, the boss rush (game/records.js, eligibility.js,
@@ -123,6 +130,8 @@ async function boot() {
     events: new Events(),
     input: new Input(canvas),
     cameraRig: new CameraRig(camera),
+    // the player's settings (SETTINGS in the pause menu, ui/settings.js; game/prefs.js)
+    prefs: new Prefs(globalThis.localStorage ?? null),
     lights: new LightPool(U),
     fx: {
       alpha: new GlyphParticles(U, { max: 3000, additive: false }),
@@ -198,6 +207,14 @@ async function boot() {
   game.touch = new TouchControls(game); // inert on desktop; may pick the touch quality preset
   game.flow = new GameFlow(game);
   game.lab = new Lab(game);
+  // the settings that live in the audio, the camera rig and the HUD: now and on every change
+  applyPrefs(game);
+  game.prefs.onChange(() => applyPrefs(game));
+  // the Hauler prototype (`?hauler`, dev/haulerShow.js): a robot that folds into a truck, shown at scale
+  if (!STORE_BUILD && /[?&]hauler\b/.test(location.search)) {
+    const { HaulerShow, haulerFromSearch } = await import('./dev/haulerShow.js');
+    game.hauler = new HaulerShow(game, haulerFromSearch(location.search));
+  }
 
   // AUTO quality (render/autoQuality.js, ADR-200): the render scale follows the frame time
   const screenRatio = () => Math.min(devicePixelRatio || 1, CONFIG.render.maxPixelRatio);
@@ -511,6 +528,7 @@ async function boot() {
     safe('flow', () => game.flow.update(dt, stepDt));
     safe('player', () => game.player.update(dt));
     safe('dragon', () => game.dragon.update(dt));
+    if (game.hauler) safe('hauler', () => game.hauler.update(dt));
   };
 
   // The world's step: everything the fighters' steps since the last one left to live, in one go (what

@@ -12,6 +12,9 @@ import { BlackImpact } from '../combat/blackImpact.js';
 //         Nothing for an ordinary white glint.
 //   the charge   while a black blow charges ('combat:charge' { dur }) the edges darken slowly.
 //   cyan  the Ghostep pulse (driven by the HUD).
+// SETTINGS → tell labels (game/prefs.js 'tellLabels', off by default; for colour-blind players) adds
+// one thing: while the flare's edges show, its answer in words and a border shape by the attacker
+// ('▲ DODGE' red, '◆ PARRY' blue, '■ CHARGED · DODGE' black), clamped inside the screen.
 // With the blackout on (?black=a|b|c, combat/blackout.js: the whole frame's grade, owned here as
 // `game.blackout` and stepped with the edges) a black blow darkens no edge: the picture does it.
 // The red flash runs on game time, so slow-mo and the Lab time scale stretch it with the attack.
@@ -21,6 +24,7 @@ const RED_TIME = 0.25; // s (game time): the red flash fades out over this
 const RED_PEAK = 0.85; // edge opacity at the cue (x the per-side weight)
 const CHARGE_PEAK = 0.6; // ... and at the end of a black blow's charge
 const KIND_CLASS = { [TELL.RED]: '', [TELL.BLUE]: 'blue', [TELL.BLACK]: 'black' };
+const LABEL = { [TELL.RED]: ['r', '▲ DODGE'], [TELL.BLUE]: ['b', '◆ PARRY'], [TELL.BLACK]: ['k', '■ CHARGED · DODGE'] };
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
@@ -29,6 +33,8 @@ export class TellEdges {
     this.game = game;
     this.proj = projector;
     this.edges = new EdgeGlow(parent);
+    this.label = el('div', 'ab-tell-label', '', parent); // (shown by the root's 'tell-labels' class)
+    this._lab = { kind: null, op: -1, x: NaN, y: NaN };
     this.p = { x: 0, y: 0, on: false, front: false };
     this.redAt = -1; // game time of the last flare's timing cue (-1 = none showing)
     this.kind = TELL.RED; // ... and its tell: the edges' colour
@@ -112,8 +118,34 @@ export class TellEdges {
       }
     }
     this.edges.update(realDt, red, sx, sy, W, H, this.kind);
+    if (g.prefs?.get?.('tellLabels')) this._label(red, sx, sy, W, H);
     this.black.update();
     this.impact.update();
+  }
+
+  /** The tell label (SETTINGS → tell labels): its words at the attacker, fading with the flare. */
+  _label(red, sx, sy, W, H) {
+    const L = this._lab, n = this.label;
+    const op = red > 0 ? Math.min(1, Math.round((red / RED_PEAK) * 1.6 * 100) / 100) : 0;
+    if (op > 0 && this.kind !== L.kind) {
+      L.kind = this.kind;
+      const [cls, text] = LABEL[this.kind] ?? LABEL[TELL.RED];
+      n.className = `ab-tell-label ${cls}`;
+      n.textContent = text;
+    }
+    if (op !== L.op) {
+      L.op = op;
+      n.style.opacity = String(op);
+    }
+    if (!(op > 0)) return;
+    // above the attacker's striking part, kept inside the screen
+    const x = Math.round(Math.max(90, Math.min(num(W, 800) - 90, num(sx, W / 2))));
+    const y = Math.round(Math.max(40, Math.min(num(H, 600) - 40, num(sy, H / 2) - 60)));
+    if (x !== L.x || y !== L.y) {
+      L.x = x;
+      L.y = y;
+      n.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+    }
   }
 
   /** Cool cyan edge pulse for Ghostep (driven by the HUD). */
