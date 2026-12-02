@@ -4,7 +4,7 @@ import {
   shellGeometry, skirtSheet, tatterStrip, bandGeometry, boxGeometry, mergeGeometries, sub, foldLines, ribbonCrease, lerp, limb,
   gripFist, arcPlate, strapGeometry, orient,
 } from '../../player/heroGeo.js';
-import { dressOf, at } from './look.js';
+import { dressOf, at, halGoldOf } from './look.js';
 
 // HALCYON AFTER THE REFERENCE PACK (ADR-289, `?halRef=a`): his body rebuilt after the anchor
 // (docs/art/character-packs-v04/halcyon/00-original-anchor.png and the turnaround 01): an adult man of a
@@ -115,7 +115,7 @@ function buildHead(ctx) {
 // ================================================================= the torso: the suit, the plates, the gold edges, the collar
 function buildChest(ctx) {
   const { spine, chest, M, mesh } = ctx;
-  const gold = M.hair;
+  const gold = halGoldOf(M);
   mesh(spine, shellGeometry(TORSO.map((r) => ({ ...r, rx: r.rx + 0.004, rz: r.rz + 0.004, y: ySp(r.y) })), { sub: 3, cols: 30 }), M.pants);
   // the pectoral plates: two sculpted shells over the chest, a valley between
   const pecs = [];
@@ -180,7 +180,7 @@ function buildChest(ctx) {
 // ================================================================= the arms: pauldrons, plates, gauntlets, cuffs, bare hands
 function buildArms(ctx) {
   const { arms, sword, M, DIM, BODY, mesh } = ctx;
-  const gold = M.hair;
+  const gold = halGoldOf(M);
   const [ua0, ua1] = BODY.upperArm.map((r) => r * SLIM.arm), [fa0, fa1] = BODY.foreArm.map((r) => r * SLIM.arm), HK = BODY.hand * 0.9;
   const DL = BODY.deltoid.map((r) => r * 0.85);
   for (const side of [-1, 1]) {
@@ -225,7 +225,7 @@ function buildArms(ctx) {
 // ================================================================= the legs: thigh plates, knee plates, greaves, gold-capped boots
 function buildLegs(ctx) {
   const { pelvis, legs, M, DIM, BODY, mesh } = ctx;
-  const gold = M.hair;
+  const gold = halGoldOf(M);
   const [hx, hy, hz] = BODY.hips.r;
   mesh(pelvis, orient.up(ellipsoidGeometry(hx * 0.9, hz * 0.92, hy + 0.01)), M.pants, ...BODY.hips.c);
   const [th0, th1] = BODY.thigh.map((r) => r * SLIM.leg), [sh0, sh1] = BODY.shin.map((r) => r * SLIM.leg), Fo = BODY.foot;
@@ -270,11 +270,11 @@ function buildLegs(ctx) {
 function buildWaist(ctx) {
   const { pelvis, M, mesh } = ctx;
   const W = TORSO[0];
-  mesh(pelvis, sub(bandGeometry(W.rx + 0.024, W.rz + 0.024, 0.075, 28).translate(0, yPv(1.08), 0.002), 0), M.hair);
+  mesh(pelvis, sub(bandGeometry(W.rx + 0.024, W.rz + 0.024, 0.075, 28).translate(0, yPv(1.08), 0.002), 0), halGoldOf(M));
   mesh(pelvis, mergeGeometries([
     sub(boxGeometry(0.075, 0.065, 0.016, 0, yPv(1.08), W.rz + 0.034), 1),
     sub(boxGeometry(0.04, 0.034, 0.02, 0, yPv(1.08), W.rz + 0.04, 0, 0, Math.PI / 4), 0),
-  ]), M.hair);
+  ]), halGoldOf(M));
   return {};
 }
 

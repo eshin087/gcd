@@ -81,7 +81,7 @@ export const FIRE_PALETTES = {
     stops: [[0.02, 0.07, 0.62], [0.05, 0.28, 1.6], [0.2, 0.78, 2.5], [0.85, 1.7, 3.0], [2.3, 2.85, 3.3]],
     hdr: 0.6, fill: 0.07, back: [0.5, 0.8], lick: 0.3, erode: 0.7, boil: 11, warp: 0.6, haze: [0.34, 0.6, 1.0],
   },
-  // CRIMSON (the Veiled Crossing: his red push, Crimson Cast). A swap of the FIRE slot for the length of
+  // CRIMSON (the Veiled Crossing: his red push, the Cast). A swap of the FIRE slot for the length of
   // his fight (WjFx; the engine's fire is back on a reset, his death, before the fight). Its rim keeps the
   // fire's red (the red cues, which print the fire kind at a low heat, read as they always do); the body
   // is crimson, the heart a hot pale rose, never orange or yellow. Climbs half as far as flame (a point

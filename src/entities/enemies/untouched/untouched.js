@@ -20,7 +20,7 @@ import * as FX_DEBUG from './fxDebug.js';
 
 // Bai Wuji, the Untouched: the boss of the Veiled Crossing (`?level=veil`). A tall, relaxed man in a
 // dark high-collared coat, hands in his pockets, on the shared duelist engine (duelist/duelist.js; the
-// mind: duelist/brain.js). One bar, three phases (66 %: THE BLINDFOLD COMES OFF; 30 %: THE MEASURELESS,
+// mind: duelist/brain.js). One bar, three phases (66 %: THE VISOR COMES DOWN; 30 %: THE MEASURELESS,
 // fought inside the void). Bare-handed: his "blade" (the engine's hilt -> tip) is the striking limb of
 // the moment (Tian Lei's and Halcyon's way).
 //
@@ -323,7 +323,7 @@ export class Untouched extends Duelist {
   onImpact(b, s, a) {
     const D = b.def, W = this.game.world;
     if (a?.def?.transition && D.wjMoment === 'unveil') {
-      // THE BLINDFOLD COMES OFF: the dress, the eyes, a burst that flattens the nearest ruins
+      // THE VISOR COMES DOWN: the dress, the eyes, a burst that flattens the nearest ruins
       this.dressPhase = 2;
       this.eyesK = 1;
       W?.forest?.setPhase?.(2);
@@ -367,7 +367,7 @@ export class Untouched extends Duelist {
     // (his patience runs out: his eyes burn through whatever covers them, patience.js)
     const ek = Math.max(this.eyesK, this.patience?.cueK ?? 0);
     if (this.mode !== 'dead' && ek > 0.02) fx.eyes?.(this, ek);
-    // THE BLINDFOLD COMES OFF: the band's light and the eyes' flare through the unveiling's windup (the
+    // THE VISOR COMES DOWN: the band's light and the eyes' flare through the unveiling's windup (the
     // flare lands at u 0.9, just before the impact that sets eyesK; fx.unveil's only caller)
     if (a?.def?.transition && this.mode === 'act') {
       const b = a.beats[0];

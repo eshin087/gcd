@@ -12,7 +12,7 @@ import * as TERRAIN from './moves/terrain.js';
 // Bai Wuji's moves: THE ROUTER (core's; nobody owns it after wave 0: do not edit it to add a move).
 // It merges the three move files, each owned by one agent:
 //   moves/melee.js     his blows, strings, blinks, counters, the flurry   (the melee agent)
-//   moves/spells.js    Azure Draw, Crimson Cast, Violet Null, Dark Spark   (the spells agent)
+//   moves/spells.js    the Draw, the Cast, the Null, Dark Spark   (the spells agent)
 //   moves/terrain.js   thrown wreckage, the void's floating pieces         (the terrain agent)
 // and holds the two TRANSITIONS (core's rules: the P1 -> P2 unveiling, the P2 -> P3 domain: domain.js).
 //
@@ -52,11 +52,11 @@ const FILES = [['melee', MELEE], ['spells', SPELLS], ['terrain', TERRAIN]];
 // ---------------------------------------------------------------- the transitions (core's)
 const TR = TUNING.transition, DOM = TUNING.wjDomain;
 const TRANSITION_MOVES = {
-  /** THE BLINDFOLD COMES OFF (the phase-2 transition): a finger hooked in the blindfold, pulled down; the
+  /** THE VISOR COMES DOWN (the phase-2 transition): a finger hooked in the visor, pulled down; the
    *  hair falls, the eyes burn; a burst from where he stands throws the hero back (a push: no damage,
    *  blockable) and flattens the nearest ruins. The dress changes at its impact (dressPhase 2). */
   unveil: {
-    label: 'The Blindfold Comes Off (phase 2)', phase: 2, weight: [0, 0, 0], transition: true, cooldown: 0, band: [0, 99], recovery: 0.6,
+    label: 'The Visor Comes Down (phase 2)', phase: 2, weight: [0, 0, 0], transition: true, cooldown: 0, band: [0, 99], recovery: 0.6,
     beats: [{
       tell: N, windup: 1.8, fixed: true, active: 0.2, damage: TR.damage, knockback: TR.knockback, blockPush: TR.blockPush,
       zone: { kind: 'ring', r: TR.ringRadius }, part: 'feet', track: 0, close: 0, cock: 0.85, air: true, wjMoment: 'unveil',
