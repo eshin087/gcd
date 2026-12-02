@@ -305,6 +305,14 @@ export class PauseMenu {
     this.btnControls = button(panel, 'ab-nontouch', () => game.hud?.remapUi?.open?.()); // no keys on a phone (unless a pad is in use)
     el('span', '', 'CONTROLS', this.btnControls);
     el('span', 'v', 'REMAP ›', this.btnControls);
+    // the player's settings (ui/settings.js: sound, shake, camera, HUD size, tell labels, hold / toggle)
+    this.btnSettings = button(panel, '', () => game.hud?.settingsUi?.open?.());
+    el('span', '', 'SETTINGS', this.btnSettings);
+    el('span', 'v', '›', this.btnSettings);
+    // the boss's moves met so far, each with its tell and answer (ui/moveList.js)
+    this.btnMoves = button(panel, '', () => game.hud?.movesUi?.open?.());
+    el('span', '', 'MOVES', this.btnMoves);
+    el('span', 'v', '›', this.btnMoves);
     // touch devices: fullscreen (hides the browser bars; Android also locks landscape), if supported
     const doc = globalThis.document;
     if (doc?.fullscreenEnabled && typeof doc.documentElement?.requestFullscreen === 'function') {
@@ -358,7 +366,7 @@ export class PauseMenu {
     this.quitVal = el('span', 'v', '›', this.btnQuit);
     this.quitArmed = 0;
     // the buttons in order, for the gamepad's menu focus (ui/gamepad.js)
-    this.buttons = [resume, this.btnQuality, this.btnMute, this.btnCap, this.btnControls, this.btnFull, this.btnPadPos, this.btnPadSize, this.btnPadLayout, this.btnLGuard, this.btnRGuard, this.btnPadHold, this.btnPadSwipe, this.btnNews, this.btnQuit].filter(Boolean);
+    this.buttons = [resume, this.btnQuality, this.btnMute, this.btnCap, this.btnControls, this.btnSettings, this.btnMoves, this.btnFull, this.btnPadPos, this.btnPadSize, this.btnPadLayout, this.btnLGuard, this.btnRGuard, this.btnPadHold, this.btnPadSwipe, this.btnNews, this.btnQuit].filter(Boolean);
     el('div', 'ab-sep', null, panel);
     controlsGrid(panel, 'kb').classList.add('kb-only');
     touchGrid(panel).classList.add('tp-only');

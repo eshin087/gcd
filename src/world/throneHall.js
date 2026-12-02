@@ -56,7 +56,9 @@ export const THRONE = {
   entryZ: 14.8, // the south lip: where the path meets the floor
   // where the lord may stand (levels/starless.js → CONFIG.world.dragonBound, bossFloor): a circle
   // round the seal, south of the dais. A hero backed against the rim is still in his reach
-  floor: { r: 13.6, zN: -10.6 },
+  // (`x`: on a map that is all ground, ADR-roam-whole-map, north of zN only the dais, the throne and the star are closed to
+  // him, |x| < x and z > zS: he goes round them)
+  floor: { r: 13.6, zN: -10.6, x: 7, zS: -26.5 },
   bonfire: { x: 0, z: 30 },
   // the vents: pits where the star still burns under the floor ([x, z]; the Lord's effects read them)
   vents: [[-8.6, -1.6], [8.8, 0.2], [-7.0, 10.2], [8.4, 6.4]],

@@ -21,7 +21,7 @@ export const STARLESS = Object.freeze({
     // tuning.js `bound` is the same number) ...
     dragonBound: H.floor.r,
     // ... south of the dais (starlessLord/lord.js clampTarget; a level without it has no such line)
-    bossFloor: { zN: H.floor.zN },
+    bossFloor: { zN: H.floor.zN, x: H.floor.x, zS: H.floor.zS },
     bonfire: { x: H.bonfire.x, z: H.bonfire.z },
     playerSpawn: { x: H.bonfire.x + 0.6, z: H.bonfire.z - 1.7 },
     dragonSleep: { x: H.throne.x, z: H.throne.z + 0.5, yaw: 0 }, // on the throne, facing the way in
