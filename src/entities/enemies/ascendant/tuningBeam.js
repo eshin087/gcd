@@ -50,7 +50,7 @@ export const BEAM_TUNING = {
     dim: 0.9, // the light of the ring held down this far at the charge's end (ambience.dim)
     cine: { zoom: -3, weight: 0.45, dur: 1.2 }, // the short look at him as the charge begins
   },
-  // Instant Wave (form 3, the fourth wave): the sign, he is gone, and `r` m off the hero's side (`at` rad
+  // Thousand-Li Tide (form 3, the fourth wave): the sign, he is gone, and `r` m off the hero's side (`at` rad
   // round from the hero's facing, either way) he fires a cupped-hands beam point blank. The vanish at
   // `signAt` of the windup: the windup after the arrival, (1 - signAt) x windup, is 0.94 s (>= 0.8: the
   // cue is fair); the line is fixed at `fix` (0.29 s before it fires, about the red cue).

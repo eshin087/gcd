@@ -56,7 +56,9 @@ const piston = (h) => ({
   bY: -0.18 - (h < 0 ? 0.05 : 0), bZ: 0.06, yaw: -0.12, hip: 0.06, spY: 0.04,
   rH: [0.1, h, 0.53], rP: [-0.8, -0.4, -0.3], lH: [-0.06, 0.04, 0.22], lP: [0.9, -0.3, 0], sw: PALM,
 });
-const boRoHigh = piston(0.12), boRoMid = piston(-0.04), boRoLow = piston(-0.2);
+// (ADR-saint-forms-v2: at 1.5x the hero the three heights 0.12 / -0.04 / -0.2 went over his head: down by 0.16 / 0.12 /
+// 0.08, the same chin, chest and belly on a hero two thirds his size)
+const boRoHigh = piston(-0.04), boRoMid = piston(-0.16), boRoLow = piston(-0.28);
 /** The last of it (blue): wound right back, then both the hips and the arm driven through. */
 const boRoWind = { ...boRoCoil, yaw: -0.82, bY: -0.24, hip: -0.16, rH: [0.02, -0.1, -0.08], rP: [-0.6, 0.3, -0.8], lH: [-0.04, 0.02, 0.4] };
 const boRoLast = { ...piston(0.0), bY: -0.3, bZ: 0.2, yaw: 0.3, hip: 0.2, rF: [-0.24, ANK, -0.5], lF: [0.22, ANK, 0.56], rK: [-0.2, -0.3, 0.9], lK: [0.3, 0, 1] };

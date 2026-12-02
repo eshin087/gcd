@@ -30,7 +30,7 @@ const BASE = {
 export const GUARDS = Object.freeze([
   // 1 — the Challenger: a low, wide fighting stance, both fists up, the weight sunk
   Object.freeze({ ...BASE }),
-  // 2 — Golden Ascension: looser and upright, the lead hand forward and OPEN, the rear fist low at the hip
+  // 2 — Sunfire Ascension: looser and upright, the lead hand forward and OPEN, the rear fist low at the hip
   Object.freeze({
     ...BASE, bY: -0.07, pitch: 0.0, yaw: -0.28, hip: -0.06, spX: -0.02, spY: 0.04, hdY: 0.24, hdX: 0.03,
     rH: [0.02, -0.26, 0.14], rP: [-0.8, -0.5, -0.4], lH: [0.02, 0.02, 0.46], lP: [0.8, -0.6, -0.1],

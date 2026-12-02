@@ -27,7 +27,7 @@ import { signKeys } from './melee.js';
 // (`beam.cup`: kiBeam.js draws fx.beamCharge, the sighting thread and the beam's origin at 'palms'),
 // then both palms thrust forward together and held; the great beam's clash held with both cupped hands
 // forward. Same timings, zones and tells: only the keys and where the light is drawn change.
-// Instant Wave (`instantWave`, form 3) always uses the cupped hands: it IS that technique.
+// Thousand-Li Tide (`thousandTide`, form 3) always uses the cupped hands: it IS that technique.
 export const BEAM_POSE = lookOf('ascBeamPose', '0');
 
 export function beamMoves(X) {
@@ -125,7 +125,7 @@ export function beamMoves(X) {
     };
   };
 
-  // ---- Instant Wave (the fourth wave): THE SIGN, gone, and beside the hero a cupped-hands beam point
+  // ---- Thousand-Li Tide (the fourth wave): THE SIGN, gone, and beside the hero a cupped-hands beam point
   // blank. The sign (two fingers to the brow: moves/melee.js signKeys' poses) to u `signAt`, the vanish
   // (ascendant.js beatMotion `blink: { at, r, sign, signAt }`), he arrives already cupped at the hip; the
   // light gathers between the palms; the line is fixed at `fix` (the red cue's moment) and both palms go.
@@ -144,7 +144,7 @@ export function beamMoves(X) {
       [1.96, F({ ...CUP_THRUST, bZ: CUP_THRUST.bZ - 0.03 })],
     ];
   };
-  /** One side of Instant Wave: he arrives at the hero's `sgn` side (`at` round from the hero's facing). */
+  /** One side of Thousand-Li Tide: he arrives at the hero's `sgn` side (`at` round from the hero's facing). */
   const instantBeat = (sgn) => ({
     ...beamBeat('instant', { cup: true, windup: IN.windup }),
     blink: { at: sgn * IN.at, r: IN.r, sign: true, signAt: IN.signAt },
@@ -175,11 +175,11 @@ export function beamMoves(X) {
       clashPose: CUP ? CLASH_CUP : CLASH_POSE,
       beats: [beamBeat('great', { side: 'both', tell: B, flare: true, lock: true, blink: { edge: true }, cock: 0.92 })],
     },
-    /** Instant Wave (form 3, the fourth wave): two fingers to the brow, he is gone and BESIDE the hero
+    /** Thousand-Li Tide (form 3, the fourth wave): two fingers to the brow, he is gone and BESIDE the hero
      *  (4 m off to a side, not behind), both hands cupped at the hip: a red beam point blank (12 x 1.6 m),
      *  fixed and cued >= 0.8 s after he arrives. Roll (or run) out of the line. Always the cupped hands. */
-    instantWave: {
-      label: 'Instant Wave', phase: 3, weight: [0, 0, 0.9], cooldown: 16, band: [3, 14], recovery: 0.6, cat: 'hazard', ki: 'beamInstant',
+    thousandTide: {
+      label: 'Thousand-Li Tide', phase: 3, weight: [0, 0, 0.9], cooldown: 16, band: [3, 14], recovery: 0.6, cat: 'hazard', ki: 'beamInstant',
       beats: [{ pick: [instantBeat(1), instantBeat(-1)] }],
     },
   };

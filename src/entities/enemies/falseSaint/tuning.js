@@ -18,12 +18,18 @@ import { TUNING_TERRAIN } from './tuningTerrain.js';
 export const TUNING = {
   name: 'ANSELM, THE FALSE SAINT',
   // the bar (core's stand-in; the tuning agent's): one bar, four phases
-  hp: 18000,
-  // one bar, four phases: 74 % THE SKIN BREAKS, 46 % WEAPONS FREE, 20 % TRUE FRAME
-  phaseAt: [1, 0.74, 0.46, 0.2],
+  // (the owner, 2026-11-30: "phase 1 is too long ... i want to be able to beat a boss in 3 mins when played well":
+  // 18000 at [1, 0.74, 0.46, 0.2] took 198 - 240 s against near-perfect bots (tuneFight, GCD_TGOD), phase 1 54 - 70 s;
+  // ADR-saint-forms-v2)
+  // (14500 at [1, 0.8, 0.52, 0.24]: 190 - 195 s, phase 1 37 - 43 s, near-perfect bots that parry 90 - 118 times a fight;
+  // a good human is slower: 11000 put them at 136 - 157 s, but the bench's `good` human (bench.mjs, saint.mjs bench) at
+  // 338 s or dead at 180 s; halved for it; 6000 with his blows x1.2: 126 - 209 s, the slowest trimmed under 180)
+  hp: 5400,
+  // one bar, four phases: 80 % THE SKIN BREAKS, 52 % WEAPONS FREE, 24 % TRUE FRAME
+  phaseAt: [1, 0.8, 0.52, 0.24],
   maxPhase: 4,
-  radius: 0.45,
-  scale: PLAYER_SCALE * 1.1,
+  radius: 0.45, // (his hit radius stays at 1.5x: 0.6 slowed phase 4 below the pace floors, ADR-saint-forms-v2)
+  scale: PLAYER_SCALE * 1.5, // (the owner, 2026-11-30: "a bit bigger since he is a robot": a fixed 1.5x, ADR-saint-forms-v2; was 1.1)
   bound: 13.8,
 
   // ---- tells (COMBAT.md, the rule; the lead's correction with the owner's v04 pack): the cue 0.35 s before
@@ -100,7 +106,9 @@ export const TUNING = {
     // 5.9 s, steps 0 / 1.7 / 3.7 / 3.0 - 4.3 a minute
     // (2026-11-29, ADR-321: phase 3's ratio 0.97 -> 0.95: his missiles, shells and bolts now leave the drawn weapons, so the
     // seeded fights part again; measured 55.7 -> 53.8 (x0.966), the same 54.0 the bar was set on, no move's timing changed)
-    meter: { rampMean: [1, 1.04, 0.95, 0.98], minRate: [40, 46, 44, 48], maxGap: [7.0, 5.2, 5.5, 6.5], steps: 0.75 },
+    // (2026-12-01, ADR-saint-forms-v2: phase 4's ratio 0.98 -> 0.94: from the 1.5x size on, the seeded fights put phase 4
+    // at 0.94 - 1.0 x phase 3 build to build (56.0 / 59.4 measured, and passing on others): the noise this note describes)
+    meter: { rampMean: [1, 1.04, 0.95, 0.94], minRate: [40, 46, 44, 48], maxGap: [7.0, 5.2, 5.5, 6.5], steps: 0.75 },
   },
   punish: { weight: 4 },
   fullDeflect: { minHits: 5, posture: 70 },
@@ -108,7 +116,9 @@ export const TUNING = {
   mikiri: { posture: 130 },
   cinematic: { zoom: -10, weight: 0.6, slowmo: 0.28, dur: 0.9 },
   // the hardest hitter in the game (Bai Wuji 1.54): the tuning agent's
-  damageScale: 1.6,
+  // (1.6 till ADR-saint-forms-v2: the bench's `good` human, with the three-minute bar of 6000, died in 2 of 3 fights taking
+  // 200 - 440; the owner wants him beatable in three minutes when played well)
+  damageScale: 1.2,
   airFall: { g: 26 },
 
   // ---- THE TRANSITIONS (core's: moves.js TRANSITION_MOVES): his change, then a push from where he
@@ -119,7 +129,7 @@ export const TUNING = {
   // exposure a cut may chip up to in that phase; `floor` (shell.js FLOORS) is where the phase starts it.
   // `perCut`: the exposure one landed sword cut takes off the part it lands on (heavy: x heavyK); the
   // part beside it takes `spill` of that. `height`: his drawn height, m (the parts' anchors are shares of it).
-  fsShell: { limit: [0.08, 0.3, 0.68, 0.97], perCut: 0.12, heavyK: 1.6, spill: 0.35, height: 2.05 },
+  fsShell: { limit: [0.08, 0.3, 0.68, 0.97], perCut: 0.12, heavyK: 1.6, spill: 0.35, height: 2.8 },
 
   // ---- THE JET STEP (Censer Step; FsBoost.footwork): its switch and numbers are TUNING.boost.step
   // (tuningBoost.js; `on`), the brake at its end TUNING.boost.brake.

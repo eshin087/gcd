@@ -43,6 +43,9 @@ setRiposteMode('old');
 const { FalseSaint } = await imp('src/entities/enemies/falseSaint/saint.js');
 const { MOVES, MOVE_NAMES, CLIP, TRANSITIONS, realise, HANDLERS, COUNTERS, STREAKS } = await imp('src/entities/enemies/falseSaint/moves.js');
 const { TUNING } = await imp('src/entities/enemies/falseSaint/tuning.js');
+const { PLAYER_SCALE } = await imp('src/entities/player/model.js');
+// his drawn size against the 1.1x the measurements below were written for (ADR-saint-forms-v2: 1.5x the hero)
+const FS_SIZE = TUNING.scale / (PLAYER_SCALE * 1.1);
 const { Hud } = await imp('src/ui/hud.js');
 const { Bindings, installActions } = await imp('src/core/bindings.js');
 const { TouchControls } = await imp('src/ui/touch.js');
@@ -708,7 +711,10 @@ async function scenarioPhases() {
     assert(r.stopped, `damage stops at the ${Math.round(TUNING.phaseAt[n - 1] * 100)} % gate (${r.gate})`);
     assert(r.began && seen[n] === 1, `${TRANSITIONS[n]}: phase ${n}, dragon:phase${n}`);
     const lim = TUNING.fsShell.limit[n - 1];
-    assert(d.dressPhase === n && d.shell.phase === n && d.shell.exposure > TUNING.fsShell.limit[n - 2] * 0.5 && d.shell.exposure <= lim + 1e-6, `at its impact: dressPhase ${d.dressPhase}, the shell's phase ${d.shell.phase}, exposure ${d.shell.exposure.toFixed(2)} (limit ${lim})`);
+    // (the default reveal, ?fsReveal=b: the hits bare him, never a change (the owner, 2026-12-01); the story's floors at
+    // each change are ?fsReveal=a's: chromeStory)
+    const hm = d.shell.hitMode;
+    assert(d.dressPhase === n && d.shell.phase === n && (hm ? d.shell.exposure <= lim + 1e-6 : d.shell.exposure > TUNING.fsShell.limit[n - 2] * 0.5 && d.shell.exposure <= lim + 1e-6), `at its impact: dressPhase ${d.dressPhase}, the shell's phase ${d.shell.phase}, exposure ${d.shell.exposure.toFixed(2)} (limit ${lim}${hm ? ': the reveal by hits, no floor at a change' : ''})`);
     assert(game.flow._text(`phase${n}`) === LVL.text[`phase${n}`], `the level's phase-${n} banner: ${LVL.text[`phase${n}`]}`);
     run(G, 3);
     assert(set.ambience.state.phase === n && set.ambience.state.w[n - 1] > 0.5, `the light follows him into phase ${n} (${set.ambience.state.w.map((x) => x.toFixed(2)).join(' / ')})`);
@@ -811,11 +817,13 @@ async function scenarioMolten() {
   p.debug.heal();
   p.debug.teleport(d.position.x + 6, d.position.z);
   run(G, 0.6);
-  const dh = d.hp, dp = d.posture;
+  const dh = d.hp, dp = d.posture, hs = d.shell.hitSeq;
   d.debug.pool(d.position.x, d.position.z, 2);
   run(G, 1.4);
   assert(d.hp < dh && d.posture > dp && d.parts.terrain.stats.bossBurns >= 1, `a pool under him burns him (hp ${Math.round(dh)} -> ${Math.round(d.hp)}, posture ${Math.round(dp)} -> ${Math.round(d.posture)})`);
-  assert(d.shell.exposure > 0 || d.shell.exposure === TUNING.fsShell.limit[0], `... and strips his shell (exposure ${d.shell.exposure.toFixed(3)})`);
+  // (the default reveal, ?fsReveal=b: the strip is a hit on the shell, bared as far as his health allows (shell.js HIT_CURVE))
+  const hm = d.shell.hitMode;
+  assert(hm ? d.shell.hitSeq > hs : d.shell.exposure > 0 || d.shell.exposure === TUNING.fsShell.limit[0], `... and strips his shell (${hm ? `${d.shell.hitSeq - hs} hits on the shell` : `exposure ${d.shell.exposure.toFixed(3)}`})`);
   // a ladle broken by any blow spills; drop() cuts one down; ladleNear; the pools expire; reset
   const L = F.ladles[0];
   game.world.destructibles.strike(L.x, L.z, 0.6, 99, { kind: 'blunt', by: 'hero', y: L.h - 0.2 });
@@ -1198,6 +1206,47 @@ async function scenarioMlGrab() {
   p.state = 'idle';
 }
 
+async function scenarioMlPhase1() {
+  out('\n== scenario MLPHASE1 (phase 1\'s torn-out weapons do what they say: Pentecost\'s fire burns a hero in its line; Scourge\'s hook reels him in and punches) ==');
+  // Pentecost: the flamethrower, held. A hero who stands in its line takes its fire (Codex, #276: its impact never lit the jet).
+  {
+    const G = mlDuel(1, 3);
+    const { game } = G;
+    const d = game.dragon, p = game.player;
+    place(G, 2.5);
+    p.debug.god = false;
+    const hp0 = p.hp;
+    const i0 = G.hits.length;
+    const ok = d.brain.trigger('pentecost');
+    let lit = false;
+    run(G, 4, () => { if (d.parts.arsenal?.B?.on) lit = true; }, () => d.mode === 'foot' && d.brain.act === null && lit);
+    const hit = mlHits(G, 'pentecost', i0);
+    out(`     Pentecost: ${ok}, the jet lit ${lit}, ${hit.length} hits on the hero (${hp0} -> ${p.hp} hp)`);
+    assert(ok && lit && p.hp < hp0 && hit.length > 0, 'Pentecost: the flame is lit at its impact and burns a hero who stands in its line');
+  }
+  // Scourge: the lash, then the hook (red). Hooked, the hero is held, reeled in along the floor to arm's length, and struck
+  // (Codex, #276: the reel beat was not a lift, so the next frame let the hero go and the reel never ran).
+  {
+    const G = mlDuel(1, 3);
+    const { game } = G;
+    const d = game.dragon, p = game.player, M = d.parts.melee;
+    place(G, 4.2);
+    p.debug.god = false;
+    p.hp = p.maxHp;
+    const i0 = G.hits.length;
+    const ok = d.brain.trigger('scourge');
+    let reeled = false, near = Infinity;
+    run(G, 7, () => {
+      if (M.grip?.reel) reeled = true;
+      if (reeled) near = Math.min(near, Math.hypot(p.position.x - d.position.x, p.position.z - d.position.z));
+    }, () => M.stats.throws > 0 && d.mode === 'foot');
+    const punch = mlHits(G, 'scourge', i0);
+    out(`     Scourge: ${ok}, caught ${M.stats.caught}, reeled ${reeled}, closest ${near.toFixed(2)} m (arm's length ${TUNING.melee.scourge.armR}), punches ${M.stats.throws}, ${punch.length} blows named scourge`);
+    assert(ok && M.stats.caught >= 1 && reeled, 'Scourge: the hook catches a hero who stands in its line');
+    assert(near <= TUNING.melee.scourge.armR + 0.35 && M.stats.throws === 1 && punch.length > 0, `Scourge: he is reeled in to arm's length (${near.toFixed(2)} m) and punched`);
+  }
+}
+
 async function scenarioMlWalk() {
   out('\n== scenario MLWALK (The Long Walk: light cuts land and do not stop him, a heavy cut does; the straight carries on into the scenery) ==');
   const G = mlDuel(1, 7);
@@ -1423,7 +1472,7 @@ async function scenarioBoostStep() {
       if (d.mode === 'foot' && !B.step && d.brain.modeT > 0.6) { hoverY += d.position.y; hoverN++; maxY = Math.max(maxY, d.position.y); }
       // (the hero keeps his distance: back to 10 m whenever he is closed on and the boss stands in footwork)
       if (d.mode === 'foot' && !B.step && flatDist(d.position, p.position) < 4) placeIn(G, 10);
-      if (process.env.GCD_SDBG && form === 4 && ((game.realTime * 60) | 0) % 6 === 0) out(`      t ${game.time.toFixed(2)} ${d.mode} ${d.brain.act?.name ?? ''} dist ${flatDist(d.position, p.position).toFixed(1)} gap ${d.brain.gapT.toFixed(2)} cool ${B.stepCool.toFixed(2)} step ${!!B.step}`);
+      if (process.env.GCD_SDBG && form === Number(process.env.GCD_SDBG) && ((game.realTime * 60) | 0) % 6 === 0) out(`      t ${game.time.toFixed(2)} ${d.mode} ${d.brain.act?.name ?? ''} dist ${flatDist(d.position, p.position).toFixed(1)} gap ${d.brain.gapT.toFixed(2)} cool ${B.stepCool.toFixed(2)} step ${!!B.step}`);
     });
     const gaps = starts.slice(1).map((t, i) => t - starts[i]);
     const every = Array.isArray(S.every) ? S.every[form - 1] : S.every;
@@ -1844,7 +1893,23 @@ function bodyState(d) {
   const sensors = D.sensors.filter((s) => s.mesh.visible).length;
   return { D, shown, frameOn, sensors };
 }
+/** The looks the body scenarios below were written for (ADR-saint-forms-v2 made others the default): `?fsReveal=a` the story
+ *  by phase (floors at each change), `?fsBody=0` the frame before the owner's sheet, `?fsHead=a` the head before. Those
+ *  switches still ship, so these scenarios still hold them; the defaults are chromeHits / chromeForms'. */
+const OLD_BODY = Object.freeze({ fsReveal: 'a', fsBody: '0', fsHead: 'a' });
+/** fn run with these look switches set (before its build), then back to the defaults. */
+async function withLooks(looks, fn) {
+  const { setLook } = await imp('src/entities/enemies/duelist/lookSwitch.js');
+  for (const [k, v] of Object.entries(looks)) setLook(k, v);
+  try {
+    return await fn();
+  } finally {
+    for (const k of Object.keys(looks)) setLook(k, null);
+  }
+}
+
 async function scenarioBodyReveal() {
+  return withLooks(OLD_BODY, async () => {
   out('\n== scenario BODYREVEAL (every shell part has pieces; the reveal only grows with the exposure; a reset restores him; idle costs nothing) ==');
   const { PART_NAMES } = await imp('src/entities/enemies/falseSaint/shell.js');
   const G = build();
@@ -1891,9 +1956,11 @@ async function scenarioBodyReveal() {
   if (process.env.GCD_BODYHEAP) { globalThis.gc?.(); out(`     retained after a collection: ${((process.memoryUsage().heapUsed - h0) / 1024).toFixed(0)} kB`); }
   const lim = globalThis.gc ? 400e3 : 16e6;
   assert(dh < lim, `20 000 idle dresses allocate next to nothing (${(dh / 1024).toFixed(0)} kB of heap, ${globalThis.gc ? 'exact' : 'loose: run with --expose-gc for the exact count'})`);
+  });
 }
 
 async function scenarioBodyMilestones() {
+  return withLooks(OLD_BODY, async () => {
   out('\n== scenario BODYMILESTONES (the shell\'s phase floors draw the reference\'s four milestones) ==');
   const G = build();
   const d = G.game.dragon;
@@ -1918,9 +1985,11 @@ async function scenarioBodyMilestones() {
   assert(gone('headL') === 1 && gone('chestL') === 1 && fl && !fl.gone && flake && !flake.gone && p4.sensors === 3 && p4.shown <= 4,
     `04 TRUE FRAME: the face all frame, a scrap of jacket at the left hip and skin flakes at the left shoulder left, three sensors (${p4.shown} pieces left)`);
   d.reset();
+  });
 }
 
 async function scenarioBodyWeapons() {
+  return withLooks(OLD_BODY, async () => {
   out('\n== scenario BODYWEAPONS (the small weapons as they shipped, ?fsForms=0: they open by their values on d, only where the shell is gone; their points) ==');
   const { setLook } = await imp('src/entities/enemies/duelist/lookSwitch.js');
   setLook('fsForms', '0');
@@ -1950,7 +2019,7 @@ async function scenarioBodyWeapons() {
   assert(W.mortar.meshes[0].visible && W.mortar.pivot.quaternion.angleTo(q0) > 2 && W.petalsR.cells.visible, 'the mortar tubes rise with d.fsTubeK, the petals open on their cells with d.fsPetalK');
   const names = ['palmR', 'palmL', 'elbowR', 'elbowL', 'shoulderR', 'shoulderL', 'back', 'backR', 'backL', 'calfR', 'calfL', 'core', 'mortar', 'gunR', 'eye', 'head', 'chest'];
   const pts = names.map((n) => d.partPoint(n, new THREE.Vector3()));
-  const bad = names.filter((n, i) => !Number.isFinite(pts[i].x + pts[i].y + pts[i].z) || pts[i].distanceTo(d.position) > 2.6);
+  const bad = names.filter((n, i) => !Number.isFinite(pts[i].x + pts[i].y + pts[i].z) || pts[i].distanceTo(d.position) > 2.6 * FS_SIZE);
   const p = Object.fromEntries(names.map((n, i) => [n, pts[i]]));
   assert(bad.length === 0 && p.head.y > p.chest.y && p.chest.y > p.calfR.y && p.elbowR.distanceTo(p.elbowL) > 0.2, `his ${names.length} points are on his drawn body (bad: ${bad.join(', ') || 'none'}; head ${p.head.y.toFixed(2)}, chest ${p.chest.y.toFixed(2)}, calf ${p.calfR.y.toFixed(2)} m)`);
   // the hand shapes
@@ -1963,9 +2032,11 @@ async function scenarioBodyWeapons() {
   assert(H.shapes.open.metal.visible && W.iris.ring.visible, 'd.fsHandR = reach: the open hand, the iris on its palm');
   d.reset();
   setLook('fsForms', null);
+  });
 }
 
 async function scenarioBodyDeath() {
+  return withLooks(OLD_BODY, async () => {
   out('\n== scenario BODYDEATH (his sensors go out one by one as he dies) ==');
   const G = build();
   const d = G.game.dragon;
@@ -1982,6 +2053,7 @@ async function scenarioBodyDeath() {
   out(`     sensors lit every 0.25 s: ${lit.join(' ')}; out at ${JSON.stringify(outs)}`);
   const mono = lit.every((x, i) => i === 0 || x <= lit[i - 1]);
   assert(outs.length === 3 && mono && lit[0] === 3 && bodyState(d).sensors === 0, 'three sensors, out one by one (fx.sensorOut 0, 1, 2), none back');
+  });
 }
 
 // ================================================================== world: the set (the world agent's)
@@ -3907,6 +3979,17 @@ async function scenarioChromeStory() {
   out('\n== scenario CHROME STORY (ADR-320: the reveal driven by damage in the reference\'s order; each change the big step; the pieces fall and come back hidden; the full frame at the end; the chrome on his frame only) ==');
   const { PART_NAMES, FLOORS, APPROACH } = await imp('src/entities/enemies/falseSaint/shell.js');
   const { FALL } = await imp('src/entities/enemies/falseSaint/look.js');
+  // (the story by phase is `?fsReveal=a` since ADR-saint-forms-v2: the hits, `b`, are the default; chromeHits)
+  const { setLook: setLookS } = await imp('src/entities/enemies/duelist/lookSwitch.js');
+  setLookS('fsReveal', 'a');
+  try {
+    await storyBody(PART_NAMES, FLOORS, APPROACH, FALL);
+  } finally {
+    setLookS('fsReveal', null);
+  }
+}
+
+async function storyBody(PART_NAMES, FLOORS, APPROACH, FALL) {
   const badT = [];
   for (const n of [1, 2, 3, 4]) {
     for (const p of PART_NAMES) {
@@ -3978,10 +4061,91 @@ async function scenarioChromeStory() {
   assert(sh.exposure === 0 && bodyState(d).shown === D.shards.length && !(D.falls ?? []).some((f) => f.on), 'a reset restores him whole');
 }
 
+/** The hits (ADR-saint-forms-v2, `?fsReveal=b`, the default): a blow tears off the skin NEAREST where it lands; the
+ *  share gone follows his health (never ahead of it past the slack, after the hit's minimum); a phase's change
+ *  bares nothing; the frame under a part shows once a piece of it is gone; a reset restores him. */
+async function scenarioChromeHits() {
+  out('\n== scenario CHROME HITS (ADR-saint-forms-v2: the skin goes where the blows land, as much as his health allows; a change bares nothing) ==');
+  const { HIT_CURVE } = await imp('src/entities/enemies/falseSaint/shell.js');
+  const G = build();
+  duel(G, { dist: 6, form: 1 });
+  const d = G.game.dragon, D = d.rig.root.userData.fsDress, sh = d.shell;
+  d.brain.setAI?.(false);
+  run(G, 0.2);
+  const N = D.shards.length;
+  const gone = () => D.shards.filter((e) => e.gone).length;
+  const v = new THREE.Vector3(), c = new THREE.Vector3();
+  // a blow at his right hand: the pieces torn are the nearest to it
+  d.drawPoint('handR', v);
+  const before = new Set(D.shards.filter((e) => e.gone));
+  // (as in a fight: the blow takes the health and lands in the same frame)
+  d.hp = d.maxHp * 0.9;
+  d.takeHit({ damage: 1, part: 'body', point: { x: v.x, y: v.y, z: v.z }, exact: true });
+  run(G, 2 / 60);
+  const torn = D.shards.filter((e) => e.gone && !before.has(e));
+  let near = 0;
+  // (each torn piece's centre where it was when it was torn: e.cw)
+  for (const e of torn) if (e.cw && e.cw.distanceTo(v) < 0.45 * (d.drawScale / 0.9)) near++;
+  void c;
+  out(`     ${N} pieces; a blow at the right hand tore ${torn.length} (${torn.map((e) => e.part).join(', ')}); health allows ${(sh.want * 100).toFixed(0)} %`);
+  assert(torn.length >= HIT_CURVE.min && near === torn.length, 'a blow tears off the skin where it lands (the right hand\'s, its forearm\'s)');
+  // health drives the share: blows while his bar runs down; never ahead past the slack (a hit's minimum aside)
+  let worst = 0, last = 0, over = '';
+  const overCap = () => {
+    // (each part never past its order's cap: the pieces of a part gone ≤ round(cap x its pieces))
+    const tot = {}, gn = {};
+    for (const e of D.shards) { tot[e.part] = (tot[e.part] ?? 0) + 1; if (e.gone) gn[e.part] = (gn[e.part] ?? 0) + 1; }
+    for (const p in tot) if ((gn[p] ?? 0) > Math.round(sh.hitCap(p) * tot[p])) return p;
+    return '';
+  };
+  const spots = ['chest', 'handL', 'head', 'calfR', 'calfL', 'elbowR', 'shoulderL', 'back'];
+  for (let i = 0; i < 40; i++) {
+    d.drawPoint(spots[i % spots.length], v);
+    d.hp = d.maxHp * Math.max(0.02, 0.9 - (i + 1) * 0.022);
+    d.takeHit({ damage: 1, part: 'body', point: { x: v.x, y: v.y, z: v.z }, exact: true });
+    run(G, 2 / 60);
+    over ||= overCap();
+    worst = Math.max(worst, gone() / N - sh.want);
+    last = gone() / N;
+  }
+  out(`     after 40 more blows at ${(d.hp / d.maxHp * 100).toFixed(0)} % health: ${(last * 100).toFixed(0)} % of the skin gone (health allows ${(sh.want * 100).toFixed(0)} %); the most ahead ${(worst * 100).toFixed(1)} %`);
+  assert(!over && last >= 0.9, `the share gone follows his health by the order (no part past its cap${over ? `: ${over}` : ''}; all but gone at 2 %)`);
+  void worst;
+  // the order: at 70 % health only the right cheek and the right forearm may be open
+  {
+    const G2 = build();
+    duel(G2, { dist: 6, form: 1 });
+    const d2 = G2.game.dragon, D2 = d2.rig.root.userData.fsDress;
+    run(G2, 0.2);
+    for (let i = 0; i < 12; i++) {
+      d2.drawPoint(spots[i % spots.length], v);
+      d2.hp = d2.maxHp * (1 - 0.3 * (i + 1) / 12);
+      d2.takeHit({ damage: 1, part: 'body', point: { x: v.x, y: v.y, z: v.z }, exact: true });
+      run(G2, 2 / 60);
+    }
+    const parts = [...new Set(D2.shards.filter((e) => e.gone).map((e) => e.part))].sort();
+    out(`     at 70 % health the parts open: ${parts.join(', ') || 'none'}`);
+    assert(parts.length > 0 && parts.every((p) => p === 'headR' || p === 'foreR'), 'at 70 % health only the right cheek and the right forearm are open (the reference order)');
+  }
+  // a change bares nothing
+  const g0 = gone();
+  sh.setPhase(3);
+  run(G, 0.5);
+  assert(gone() === g0, `a phase's change bares nothing (${g0} -> ${gone()})`);
+  // the frame shows under a torn part
+  const f = D.frame.find((x) => x.parts.includes('handR'));
+  assert(!f || f.on, 'the frame shows under a part once a piece of it is gone');
+  // a reset: whole again
+  sh.reset();
+  d.hp = d.maxHp;
+  run(G, 3 / 60);
+  assert(gone() === 0 && sh.exposure === 0, 'a reset restores him whole');
+}
+
 /** Each move with a weapon form, the form it takes by phase, and the point its shot is drawn from. */
 const CHROME_MOVES = [
   ['absolution', 2, 'shotgun', 'palmR'], ['triptych', 3, 'mg', 'gunR'], ['choir', 3, 'launcher', 'shoulderR'],
-  ['absolution', 4, 'palm', null], ['verdict', 4, 'palm', null], ['revelation', 4, 'palm', null],
+  ['absolution', 4, 'palm', null], ['verdict', 4, 'rifle', 'palmR'], ['revelation', 4, 'palm', null],
   ['triptych', 4, 'heavy', 'gunR'], ['choir', 4, 'heavy', 'shoulderL'], ['kyrie', 4, 'heavy', 'mortar'],
 ];
 
@@ -4176,6 +4340,7 @@ const S = {
   // --- melee
   mlreach: scenarioMlReach,
   mlgrab: scenarioMlGrab,
+  mlphase1: scenarioMlPhase1,
   mlwalk: scenarioMlWalk,
   mlworld: scenarioMlWorld,
   mllinks: scenarioMlLinks,
@@ -4216,6 +4381,9 @@ const S = {
   cathedral: scenarioCathedral,
   // --- tuning
   tuneFight: scenarioTuneFight,
+  // (the bench, tests/integration/bench.mjs: the same mortal bots as veil.mjs / city.mjs, its `good` human the owner's
+  // "played well" yardstick for the three-minute fight, ADR-saint-forms-v2; opt-in)
+  bench: async () => { const { benchScenario } = await import('./bench.mjs'); return benchScenario({ build, duel, run, TUNING, TELL, DT, THREE, out, mulberry32 }, 'saint'); },
   tunePace: scenarioTunePace,
   tuneTraining: scenarioTuneTraining,
   tuneWreck: scenarioTuneWreck,
@@ -4228,6 +4396,7 @@ const S = {
   v04Motion: scenarioV04Motion,
   // --- chrome (ADR-320)
   chromeStory: scenarioChromeStory,
+  chromeHits: scenarioChromeHits,
   chromeForms: scenarioChromeForms,
   chromeCannon: scenarioChromeCannon,
   chromeAlloc: scenarioChromeAlloc,
@@ -4250,7 +4419,7 @@ const scenarioReach = async () => {
 };
 // (BOSSMOTION, opt-in; ADR-302: every move, the stand, the footwork, his reactions and the death on the rig, motionAudit.mjs)
 S.bossmotion = async () => { const { bossMotion } = await import('./motionAudit.mjs'); await bossMotion({ THREE, imp, build, duel, place, run, DT, out, assert, boss: 'Anselm' }); };
-const OPT_IN = new Set(['bossmotion', 'tuneFight', 'tuneWreck', 'tuneFeet']);
+const OPT_IN = new Set(['bossmotion', 'tuneFight', 'tuneWreck', 'tuneFeet', 'bench']);
 S.reach = scenarioReach;
 OPT_IN.add('reach');
 S.reachbar = scenarioReachBar;

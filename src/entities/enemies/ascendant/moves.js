@@ -390,7 +390,7 @@ export function shoulder(tell, windup, damage, o = {}) {
 export function transform(form) {
   const T = TUNING.transform;
   return {
-    label: form === 2 ? 'Golden Ascension' : 'Thunder Ascension', phase: form, weight: 0, transition: true, cooldown: 0, band: [0, 99], recovery: 0.6,
+    label: form === 2 ? 'Sunfire Ascension' : 'Thunder Ascension', phase: form, weight: 0, transition: true, cooldown: 0, band: [0, 99], recovery: 0.6,
     beats: [{
       tell: R, windup: T.windup, fixed: true, active: 0.15, damage: T.damage, knockback: T.knockback,
       zone: { kind: 'ring', r: T.ringRadius }, ring: T.ringRadius, part: 'feet', track: 0, close: 0,

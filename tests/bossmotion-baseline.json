@@ -1,16 +1,16 @@
 {
  "Anselm": {
-  "elbowFold": 0,
+  "elbowFold": 1,
   "kneeFold": 0,
   "elbowFwd": 0,
-  "legTwist": 1,
+  "legTwist": 0,
   "spineTwist": 0,
   "neckTwist": 0,
-  "through": 6,
+  "through": 5,
   "popIn": 0,
-  "popOut": 1,
+  "popOut": 6,
   "spike": 10,
-  "slide": 35,
+  "slide": 20,
   "unplayed": 8
  },
  "Bai Wuji": {

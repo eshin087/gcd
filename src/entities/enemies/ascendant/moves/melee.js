@@ -190,7 +190,7 @@ export function meleeMoves(X) {
       }],
     },
 
-    // ============================================================ form 2: Golden Ascension
+    // ============================================================ form 2: Sunfire Ascension
     /** Golden Gates: three blows, he is gone and behind you (a lock), two more, and the axe kick (red)
      *  or the uppercut (a parry moment). */
     goldenGates: {
