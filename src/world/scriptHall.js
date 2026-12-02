@@ -867,8 +867,8 @@ function makeScenes(U, base, ink = SCRIPT_INKS[0], LIGHTS = SCENE_LIGHT) {
           moved = true;
         }
         if (moved) {
-          const bound = a === game.player ? CONFIG.world.playerBound : CONFIG.world.dragonBound;
-          W?.resolve?.(pos, rad, fin(bound, Infinity));
+          const hero = a === game.player, bound = hero ? CONFIG.world.playerBound : (a.bound ?? CONFIG.world.dragonBound);
+          W?.resolve?.(pos, rad, fin(bound, Infinity), false, hero ? 'hero' : 'boss');
         }
       }
     },

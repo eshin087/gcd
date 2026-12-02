@@ -985,7 +985,17 @@ export class Player {
     I.x = fin(m?.x);
     I.z = -fin(m?.y); // W = north = −Z
     I.len = Math.hypot(I.x, I.z);
-    I.sprint = inp.act('sprint');
+    // SETTINGS (game/prefs.js; keyboard / pad, not the touch layer, which has its own): sprint held
+    // (the default) or toggled by a press until he stops; lock-on toggled (the default) or held
+    const P = this.game.prefs, touch = !!this.game.touch?.active;
+    if (!touch && P?.get?.('sprint') === 'toggle') {
+      if (inp.actPressed('sprint')) this._sprintOn = !this._sprintOn;
+      if (!(I.len > 0.1)) this._sprintOn = false;
+      I.sprint = !!this._sprintOn;
+    } else {
+      this._sprintOn = false;
+      I.sprint = inp.act('sprint');
+    }
     if (inp.actPressed('dodge')) {
       this._buffer('roll');
       // a swipe says where to dodge (input.dodgeToward): it rides with the buffered press, over the stick
@@ -997,7 +1007,12 @@ export class Player {
       }
     }
     if (inp.actPressed('flask')) this._buffer('heal');
-    if (inp.actPressed('lockOn')) this._toggleLock();
+    if (!touch && P?.get?.('lock') === 'hold') {
+      // held: locked while the button is down (a press takes the lock if it can; with it up, a lock
+      // is let go, also one taken in TOGGLE before the setting changed)
+      if (inp.actPressed('lockOn') && !this.lockOn) this._toggleLock();
+      else if (this.lockOn && !inp.act('lockOn')) this._setLock(false);
+    } else if (inp.actPressed('lockOn')) this._toggleLock();
 
     // attack (LMB / R1 / ATTACK): a press starts a light attack at once. heavy (RMB / R2 / HEAVY): a
     // press starts the chain's heavy branch (combat.js heavyAfter); held past CHARGE.hold it is the

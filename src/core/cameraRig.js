@@ -68,6 +68,10 @@ export class CameraRig {
     /** The focus the camera looks at this frame (the damped follow focus + the keep-in-view pan). */
     this.focus = new THREE.Vector3();
     this.trauma = 0;
+    // the player's settings (game/prefs.js, applied by main.js): the shake's and kicks' strength
+    // (0 off .. 1 full) and the camera's distance (x the game's own)
+    this.shakeScale = 1;
+    this.distScale = 1;
     this.t = 0;
     this.extraZoom = 0; // gameplay may push the camera out (e.g. boss framing), in meters
     // a cinematic moment (flow.cinematic): `zoom` m added to the distance (negative = in close) and
@@ -126,7 +130,7 @@ export class CameraRig {
     this.punchZ = 0;
     this.kickX = this.kickY = this.kickVX = this.kickVY = 0;
     this._n = 0;
-    this.distance = this.targetDistance + this._extra();
+    this.distance = (this.targetDistance + this._extra()) * this._dist();
     this.wheelDistance = this.targetDistance;
     this.update(0, focus);
   }
@@ -139,6 +143,7 @@ export class CameraRig {
   /** A zoom punch: jump `m` metres closer (at the desktop distance; scaled for the phone's closer
    *  camera), springing back in ~0.25 s. Stacks up to PUNCH.max. A blade's clash, a heavy hit. */
   punch(m) {
+    m *= this._shake();
     if (!(m > 0)) return;
     this.punchZ = Math.min(PUNCH.max, this.punchZ + m);
   }
@@ -151,6 +156,7 @@ export class CameraRig {
    * does nothing.
    */
   kick(dx, dy, dz, m) {
+    m *= this._shake();
     if (!(m > 0) || !Number.isFinite(dx + dy + dz + m)) return;
     const sx = dx, sy = dy * Math.cos(this.pitch) - dz * Math.sin(this.pitch), l = Math.hypot(sx, sy);
     if (!(l > 1e-6)) return;
@@ -175,9 +181,21 @@ export class CameraRig {
     else if (Math.max(Math.abs(this.kickX), Math.abs(this.kickY), Math.abs(this.kickVX), Math.abs(this.kickVY)) < 1e-5) this.kickX = this.kickY = this.kickVX = this.kickVY = 0;
   }
 
+  /** The player's shake strength, 0..1 (SETTINGS: screen shake). */
+  _shake() {
+    const s = this.shakeScale;
+    return Number.isFinite(s) ? Math.max(0, Math.min(1, s)) : 1;
+  }
+
+  /** The player's camera distance factor (SETTINGS: camera distance). */
+  _dist() {
+    const s = this.distScale;
+    return Number.isFinite(s) && s > 0.5 && s < 2 ? s : 1;
+  }
+
   /** amount 0..1; stacks and decays. ~0.25 light hit, ~0.6 big slam. */
   addTrauma(amount) {
-    this.trauma = Math.min(1, this.trauma + amount);
+    this.trauma = Math.min(1, this.trauma + amount * this._shake());
   }
 
   /**
@@ -252,7 +270,7 @@ export class CameraRig {
     b.x = damp(b.x, desiredFocus.x, c.followLambda, dt);
     b.y = damp(b.y, desiredFocus.y, c.followLambda, dt);
     b.z = damp(b.z, desiredFocus.z, c.followLambda, dt);
-    this.distance = damp(this.distance, this.targetDistance + this._extra(), 4, dt);
+    this.distance = damp(this.distance, (this.targetDistance + this._extra()) * this._dist(), 4, dt);
     this.wheelDistance = damp(this.wheelDistance, this.targetDistance, 4, dt);
     if (!Number.isFinite(this.wheelDistance)) this.wheelDistance = this.targetDistance;
     this._fit(dt);

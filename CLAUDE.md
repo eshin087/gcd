@@ -168,6 +168,11 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
     the sect gate, the bell (it only rings), the throne and its dais, the fallen star, the seal, and
     the whole training room).
   See also `docs/COMBAT.md` → "The world breaks".
+- **No invisible walls; the whole map is the fight (ADR-roam-whole-map).** The owner: "don't ever have the player
+  run into invisible walls". Every level ends at something drawn (`world/border.js`: a ring of crags, concrete
+  heaps, the grove's canes; the cathedral's houses) and its ground (a walk edge) is the hero's AND the boss's:
+  duelists follow the hero anywhere. A new level gets a `BORDERS` row or its own `edge`; anything that closes a
+  map has colliders with no gap the hero fits through. The world test `roam` walks the registry.
 - **The world is alive, by one wind (ADR-163).** Anything new that drifts, falls, hangs, smokes or
   sounds like air reads `game.world?.life?.wind` (`at(x, z, out)`, `dirX / dirZ / speed / level`; the
   shaders `uWind` / `uWindFronts` through `WIND_GLSL`; cloth through `hangFrom`) instead of inventing its
