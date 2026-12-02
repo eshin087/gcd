@@ -5143,7 +5143,7 @@ async function scenarioBlackout() {
       game.mouseGround.set(d.position.x, 0, d.position.z);
       if (cut && t0 !== null && cutT === null && game.time - t0 >= cut.at) { cutT = game.time; cut.fn(); }
     }, () => {
-      ks.push([game.time, bo.k]);
+      ks.push([game.time, bo.k, game.realTime]);
       edgeMax = Math.max(edgeMax, game.hud.tells.chargeAt >= 0 ? 1 : 0);
       return (flashT !== null && game.time > flashT + 1) || (cutT !== null && game.time > cutT + 1);
     });
@@ -5166,6 +5166,39 @@ async function scenarioBlackout() {
   const b = tide('b');
   assert(b.kAt(b.t0 + b.dur * 0.5) > 0.3 && b.kAt(b.t0 + b.dur * 0.5) < 0.7 && b.kAt(b.flashT) > 0.95, `?black=b: half dark half way through the charge (${b.kAt(b.t0 + b.dur * 0.5).toFixed(2)}), all of it at the cue`);
   assert(O.c.depth > O.a.depth && O.c.over === O.a.over && O.b.depth === O.a.depth, 'c is a deeper a, b a slower a: one dimension each');
+  // --- d (the cut, ADR-black-blow-d): nothing through the charge, all of it on the cue's frame, held, an
+  // eased fade over `fade` s; e: all of it from the charge's first frame
+  const cd = tide('d');
+  const fd = O.d.fade, firstDark = cd.ks.find((x) => x[1] > 0);
+  assert(cd.flashT !== null && cd.kAt(cd.flashT - 2 * DT) === 0 && firstDark && firstDark[0] >= cd.flashT - 1e-6 && firstDark[1] === 1, `?black=d: no dark through the charge (${cd.kAt(cd.flashT - 2 * DT)}), the cue's own frame all of it (${firstDark?.[1]} at +${firstDark ? (firstDark[0] - cd.flashT).toFixed(3) : '-'} s)`);
+  // (the fade runs on real time: the strike's hit-stop must not hold the picture dark)
+  const goI = cd.ks.findIndex((x) => x[0] > cd.flashT && x[1] < 1), r0 = cd.ks[goI - 1]?.[2] ?? NaN;
+  const kReal = (r) => cd.ks.reduce((best, x) => (Math.abs(x[2] - r) < Math.abs(best[2] - r) ? x : best), [0, 0, Infinity])[1];
+  const kMid = kReal(r0 + fd / 2);
+  assert(goI > 0 && cd.ks[goI - 1][0] - cd.flashT >= O.hold - 2 * DT && kMid > 0.3 && kMid < 0.7 && kReal(r0 + fd + 3 * DT) === 0, `... held ${(cd.ks[goI - 1]?.[0] - cd.flashT).toFixed(2)} s (${O.hold}), half way back ${fd / 2} s into the fade (${kMid.toFixed(2)}), clear after ${fd} s (${kReal(r0 + fd + 3 * DT)})`);
+  const ce = tide('e');
+  const eFirst = ce.ks.find((x) => x[1] > 0);
+  assert(ce.t0 !== null && eFirst && eFirst[1] === 1 && eFirst[0] - ce.t0 < 2 * DT + 1e-6 && ce.ks.filter((x) => x[0] >= eFirst[0] && x[0] <= ce.flashT + O.hold - 2 * DT).every((x) => x[1] === 1), `?black=e: all of it from the charge's first frame (+${eFirst ? (eFirst[0] - ce.t0).toFixed(3) : '-'} s) through the cue to the strike`);
+  // ... the budget: a blow that comes while the dark fades keeps it (no lightening to drop again); a fourth
+  // drop from light within a second eases in
+  B.setBlack('d');
+  bo.clear();
+  bo.cue();
+  bo.step();
+  bo.release(O.d.fade);
+  const kFade = [];
+  for (let i = 0; i < 6; i++) { game.time += DT; game.realTime += DT; kFade.push(bo.step()); }
+  bo.start(1.5);
+  bo.beat();
+  const kCharge = bo.step();
+  assert(kCharge > 0 && kCharge <= kFade[kFade.length - 1] + 1e-9, `... a charge that starts as the dark fades keeps fading (${kFade[kFade.length - 1].toFixed(2)} → ${kCharge.toFixed(2)}), not re-lit`);
+  bo.clear();
+  bo.drops.fill(-1e9);
+  const s0 = { ...bo.stats }, kFirst = [];
+  for (let i = 0; i < O.budget.n + 1; i++) { bo.clear(); bo.cue(); kFirst.push(bo.step()); game.time += 0.1; game.realTime += 0.1; }
+  const cuts = bo.stats.drops - s0.drops, eased = bo.stats.eased - s0.eased;
+  assert(cuts === O.budget.n && eased === 1 && kFirst.slice(0, -1).every((k) => k === 1) && kFirst[kFirst.length - 1] < 0.1, `... the flash budget: ${O.budget.n + 1} drops from light in ${((O.budget.n + 1) * 0.1).toFixed(1)} s: ${cuts} cut in, ${eased} eased (first frame ${kFirst.map((k) => k.toFixed(2)).join(' ')})`);
+  bo.clear();
   // --- the black impact: hit or miss, the blow lands with a blast at its point; a cancelled one never does
   const W = game.world, gb = W.groundBlow;
   const blasts = [];
