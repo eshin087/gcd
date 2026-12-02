@@ -25,6 +25,12 @@ limited if its not required".
 
   A model built this way should keep a script or a committed `.blend` that rebuilds it, so the next agent
   can change it. It need not be generated from formulas.
+- **Live Blender first, headless otherwise, and always look (added 2026-12-01, the owner's ask).**
+  - Use the live Blender (the MCP) when it is open and answers.
+  - Otherwise run Blender headless (`blender --background --python`). It has the same tools: modifiers,
+    sculpting by script, rigging, glTF export, renders.
+  - Either way, never model blind. Render the model from the front, side, back and three-quarter, and at
+    the game camera's angle. Compare it with the reference, and fix what differs, before the owner sees it.
 - **`hero_parts.py` is the legacy pipeline for today's hero only.** It stays, because the shipped hero's
   hair, collar, lapels, blade, cape and pauldron come from it. It is not the template for new characters,
   bosses or props. It is retired, in its own decision, once a model made the new way replaces those parts
