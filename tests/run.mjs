@@ -183,8 +183,9 @@ const PEAK_GB = {
 const SHARE_GB = 24;
 const MEM_GB = Number(process.env.ABYSS_MEM_GB) || (process.env.CI ? 18 : Infinity);
 // The order a share runs its tasks in: by est, except where the real seconds differ on purpose (whiff's est is 1:
-// see TASKS); run last, its 220 s were the share's tail
-const RUN_SECS = { whiff: 220 };
+// see TASKS); run last, its seconds are the share's tail. 220 s until 2026-11; past 300 s on CI by 2026-12-01
+// (ten levels, the False Saint's the slowest), which the hang watchdog below reads, so keep it honest.
+const RUN_SECS = { whiff: 340 };
 
 // --shard I/N: deal every task (ALONE ones too) to N shares, longest first, each to the lightest share (PEAK_GB)
 function deal(n) {
@@ -335,9 +336,29 @@ for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
 }
 process.on('exit', () => { for (const f of [...held]) release(f); });
 
+// The hang watchdog (CI only; ADR-ci-cancel-retry). Share 4 sometimes ran 30+ minutes where it takes 13
+// (#285, #287, #290 on 2026-12-01; the same commits passed in 13 on a rerun): some task hung now and then, the
+// job hit its time limit, GitHub kept no log, and nothing said which task. A task past HANG_LIMIT(est) is
+// killed, reported as HUNG with its last lines, and run once more: a second hang (or a failure) fails it, a
+// pass lets the run go green with the hang still listed in the summary, so the culprit can be found and fixed.
+// Not on the owner's machine: there tasks queue behind other agents' runs at low priority and run slower.
+// A task's usual seconds are RUN_SECS where it has one (whiff's est is 1 on purpose: its first run here
+// killed it at 300 s on its last level, slow, not hung), else its est.
+const HANG_LIMIT = (secs) => Math.round(Math.min(1200, Math.max(300, 2 * (secs ?? 60))));
+const usualSecs = (task) => RUN_SECS[task[0]] ?? task[3];
+const hung = [];
 async function run(task) {
   const slot = await acquire();
-  try { return await runTask(task); } finally { release(slot); }
+  try {
+    if (LOCAL) return await runTask(task);
+    const limit = HANG_LIMIT(usualSecs(task));
+    const first = await runTask(task, limit);
+    if (!first.hung) return first;
+    hung.push(task[0]);
+    process.stdout.write(`\n##[warning]${task[0]} HUNG: killed after ${limit} s (it takes ~${usualSecs(task) ?? 60} s); running it once more\n`);
+    const again = await runTask(task, limit);
+    return again.hung ? { ...again, why: [`hung twice (killed after ${limit} s each time)`, ...again.why] } : again;
+  } finally { release(slot); }
 }
 
 // a failed task's reasons, for the summary: its FAIL lines, or (a crash, a throw, a kill) its last lines
@@ -350,13 +371,18 @@ function whyFailed(text) {
 // a scenario's header in a suite's output (`== scenario NAME (...)`; life.mjs: `== LIFE FILE.NAME`)
 const SCENARIO_HEAD = /== (?:scenario|LIFE) [^(=\n]+/g;
 
-function runTask([name, argv, taskEnv]) {
+function runTask([name, argv, taskEnv], limitS = 0) {
   return new Promise((done) => {
+    let timedOut = false;
+    let watchdog = null;
     const t0 = Date.now();
     const chunks = [];
     const env = { ...process.env };
     for (const k of NARROWING) delete env[k];
-    const child = spawn(process.execPath, argv, { cwd: root, env: { ...env, ...taskEnv }, stdio: ['ignore', 'pipe', 'pipe'] });
+    // with a watchdog on Linux the task leads its own process group, so a kill takes the processes it started
+    // too (whiff runs a process per level; killing whiff alone left its level running)
+    const group = limitS > 0 && process.platform !== 'win32';
+    const child = spawn(process.execPath, argv, { cwd: root, env: { ...env, ...taskEnv }, stdio: ['ignore', 'pipe', 'pipe'], detached: group });
     children.add(child);
     if (LOCAL && child.pid) { try { setPriority(child.pid, constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* not allowed */ } }
     // each scenario's seconds, from when its header arrived (the output is held, so the log's own
@@ -368,7 +394,18 @@ function runTask([name, argv, taskEnv]) {
       if (hit) for (const h of hit) marks.push([h.replace(/^== (scenario |LIFE )/, '').trim(), Date.now()]);
     });
     child.stderr.on('data', (c) => chunks.push(c));
+    if (limitS > 0) {
+      watchdog = setTimeout(() => {
+        timedOut = true;
+        try { if (group) process.kill(-child.pid, 'SIGKILL'); else child.kill('SIGKILL'); } catch { try { child.kill('SIGKILL'); } catch { /* gone */ } }
+      }, limitS * 1000);
+    }
+    let ended = false;
     const end = (code, note) => {
+      if (ended) return;
+      ended = true;
+      if (watchdog) clearTimeout(watchdog);
+      if (timedOut) { code = 1; note = `(HUNG: killed after ${limitS} s)`; }
       children.delete(child);
       const secs = (Date.now() - t0) / 1000;
       process.stdout.write(`\n===== ${name} (${secs.toFixed(1)} s) ${code === 0 ? 'passed' : 'FAILED'}${note ? ` ${note}` : ''} =====\n`);
@@ -379,7 +416,7 @@ function runTask([name, argv, taskEnv]) {
         const each = marks.map(([n, t], i) => [n, ((marks[i + 1]?.[1] ?? now) - t) / 1000]).sort((a, b) => b[1] - a[1]);
         process.stdout.write(`\n----- ${name}: scenario seconds, longest first (setup before the first ${((marks[0][1] - t0) / 1000).toFixed(1)} s): ${each.map(([n, s]) => `${n} ${s.toFixed(1)}`).join(' · ')}\n`);
       }
-      done({ name, code, secs, why: code === 0 ? [] : whyFailed(output.toString('utf8')) });
+      done({ name, code, secs, hung: timedOut, why: code === 0 ? [] : whyFailed(output.toString('utf8')) });
     };
     child.on('error', (e) => end(1, `(could not start: ${e.message})`));
     child.on('close', (code, signal) => end(code ?? 1, signal ? `(signal ${signal})` : ''));
@@ -411,6 +448,8 @@ for (const [name] of [...tasks, ...alone]) {
   const r = results.find((x) => x.name === name);
   process.stdout.write(`  ${r.code === 0 ? 'ok  ' : 'FAIL'}  ${name.padEnd(18)} ${r.secs.toFixed(1).padStart(6)} s\n`);
 }
+// a hang is named even when the second run passed: it is a bug to find (ADR-ci-cancel-retry)
+if (hung.length) process.stdout.write(`\n##[warning]HUNG and run again (watchdog): ${hung.join(', ')}\n`);
 // what failed, again at the bottom of the log, so a red run names its checks without a search
 for (const r of failed) process.stdout.write(`\n----- why ${r.name} failed -----\n${r.why.join('\n')}\n`);
 // Exit only once stdout has taken it all. On Linux a pipe takes 64 KiB at once and Node queues the

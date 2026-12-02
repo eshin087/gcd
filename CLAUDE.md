@@ -12,7 +12,7 @@ a three-phase human duelist), the Obsidian Throne (the Starless Lord, a four-for
 the Skybreak Ring (Tian Lei, the Last Ascendant: a bare-handed three-form duelist with ki blasts and beams)
 the Foxfire Terrace (Wen Yao, the Thousand-Body Fox: a bare-handed fighter who fights beside paper copies of himself)
 the Windless Grove (Lu Wusheng, the Sheathed: one draw to parry or roll, each felling the bamboo behind its cut; his reward, One Breath, is the
-hero's first learned technique, `game/unlocks.js`), the Hall of Falling Script (Xin Yi, the One Who Woke:
+hero's first learned technique, `game/unlocks.js`), the Hall of Falling Script (Xin Yi, the Keeper of the Page:
 two bars, one hand, then two guns, then the Source, in a hall whose three scenes morph; his reward, the Long
 Second, is the second learned technique), Halcyon Plaza (Halcyon, the Last Saviour: a flier who
 fights in sword reach, his eyes, a city his moves tear down; no reward yet), the Veiled Crossing
@@ -127,11 +127,6 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   - Every NEW background object (stone, metal, bone, a building, a statue, a prop) is drawn through
     the prop art path: `createPropArtMaterial`, or `FLAG.ART_PROP` on a screen-grid prop.
   - Every NEW creature or character is drawn through the wyrm's art path (`FLAG.ART`).
-  - Make the MODEL with all of Blender (the Blender MCP, modifiers, sculpting, reference images, one
-    skinned mesh, glTF), not only formulas; `scripts/blender/hero_parts.py` is the legacy pipeline for
-    today's hero, not a template (ADR-blender-full). The ASCII render stays. Live Blender when it is
-    open, headless otherwise; either way render the model from every side and the game camera and
-    compare it with the reference before showing the owner.
   - Every NEW effect that burns, glows or strikes as a body (fire, a spell, a bolt, a blade's trail,
     a timing cue) is heat in the fire field (`game.fx.fire`, STYLE.md "The fire field"): it prints
     in the same small letters. Glyph particles are for small things that fly on their own (embers,

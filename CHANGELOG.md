@@ -1171,7 +1171,7 @@ New pieces of work are written in `changes/`, one file each (CLAUDE.md "Keep his
   *Changed:* he wears a burnt-red gi with black where the blue was, cloth wraps on his forearms and shins
   and soft boots. `?ascLetters=0`, `?ascLift=a`, `?ascHair=0` / `a`, `?ascLook=h` / `r` / `w` keep the
   other looks.
-- **A seventh level: the Hall of Falling Script and the One Who Woke** (2026-11-22, ADR-156 – ADR-158).
+- **A seventh level: the Hall of Falling Script and the Keeper of the Page** (2026-11-22, ADR-156 – ADR-158).
   *Added:* `?level=code` (the title screen lists it). **The Hall of Falling Script**: one hall on ten slots
   whose scenes rewrite themselves into one another behind a front that runs out from him (`scenes`): the
   Pillared Hall (stone pillars, walls, lift doors), the Sparring Hall (wooden posts, paper screens, racks), the

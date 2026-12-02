@@ -1263,8 +1263,7 @@ mesh (`hair`) and a sheened-tip mesh (`hairTip`); since ADR-034 the locks are la
 blades (crown spikes, top, two back layers, nape, sides, a jagged fringe, cowlicks). Static meshes
 that share a joint and a material are merged at build time (fewer draw calls; 123 meshes, ~19.7k
 triangles since the lean build); only the flask stays separate.
-**Blender-built parts** (ADR-037; the legacy pipeline since ADR-blender-full, which lets new models
-use all of Blender): the hair (scalp cap + per-cluster `mass` / `tip`), the collar and
+**Blender-built parts** (ADR-037): the hair (scalp cap + per-cluster `mass` / `tip`), the collar and
 its rim, the lapels, the blade (`forte`, `core`, `edge`), the cape sheets (`cape.N.a` / `.b` / `.c`)
 and the pauldron (`plate`, `bevel`, `spike`) are not built in JS. `scripts/blender/hero_parts.py`
 sculpts them in a headless Blender, fitted to `DIM` / `BODY` / `REST` / `HAIR_CLUSTERS` /
@@ -6668,8 +6667,8 @@ flagstone (world/floor.js), stele, lantern, boulder, post (light). Returns creat
 **Destruction's `light` def field** (ADR-145; destructibles.js): the record's `lightPiece`; its topple is
 `quiet` whoever felled it and its landing does only the crumble and a soft `crash` (weight x 0.25): no ground
 marks, gust, shake, domino sweep or blow on anyone. (The record's own `light` is a burning piece's point light.)
-### Xin Yi, the One Who Woke — `src/entities/enemies/wokenOne/wokenOne.js` exports `class WokenOne` (ADR-156 – ADR-158)
-A `Duelist` with `WOKEN_KIT`; COMBAT.md → "The One Who Woke" has the fight. The kit: `{ id: 'wokenOne', TUNING,
+### Xin Yi, the Keeper of the Page — `src/entities/enemies/wokenOne/wokenOne.js` exports `class WokenOne` (ADR-156 – ADR-158)
+A `Duelist` with `WOKEN_KIT`; COMBAT.md → "The Keeper of the Page" has the fight. The kit: `{ id: 'wokenOne', TUNING,
 MOVES, MOVE_NAMES, CLIP, realise, transitions { 2: 'ironSeeds', 3: 'rising' }, counterMove (answer / answer2 /
 answer3 by phase), streakMove (streakHands / 2 / 3), maxPhase 3, loadout ONE_LOADOUT, poses (per phase, and
 phase 1's gear 2: poses.js posesOf(pilot.pset)), blade ONE_FIST, REACT { bend, stop }, OPEN ['bend'] }`. Files: tuning.js, moves.js
@@ -6678,7 +6677,7 @@ key; CLIPS_BY_PHASE; `realise` with deja vu's REPLAY), poses.js (three guards), 
 phase 2's guns), source.js (`SourceMoves`, phase 3), fx.js (`WokenFx extends AscFx`: LordFx's pool of thrown
 things, the code palette in the void slot), gear.js, look.js (the body's).
 ```
-name = 'XIN YI, THE ONE WHO WOKE';  kind = 'duelist'
+name = 'XIN YI, KEEPER OF THE PAGE';  kind = 'duelist'
 lives { total: 2, left }           // bar 1 = phases 1 - 2 (TUNING.hp, the gate at phaseAt[1]); bar 2 = phase 3 (hp2)
 cameraPull                         // m the camera eases back (main.js updateCameraFocus): flight keeps both in frame
 iron                               // IronMoves: weigh (the reload after reload.after ranged moves), begin, onImpact,
@@ -7224,7 +7223,7 @@ Dragon (any attacker; the BOSS SLOT: the wyrm or the level's boss, e.g. the Ash 
   what did it: a pack's move name, assist / lift / twin / swap, or cut / parry / burst / pearl / beam / spring / copy / break / phase / mantle / death; audio a paper tear),
   `dragon:sheath {state}` (the Sheathed's sheath changed, ADR-145: settle = the hand on the hilt, draw = the blade out,
   click = it went home (the grove falls), carry; audio: the breath, the click),
-  Xin Yi, the One Who Woke (ADR-156; audio plays each, the HUD feed none): `dragon:shot {attack, heavy}` (a gun fires),
+  Xin Yi, the Keeper of the Page (ADR-156; audio plays each, the HUD feed none): `dragon:shot {attack, heavy}` (a gun fires),
   `dragon:reload` (both guns thrown away), `dragon:bend {why}` (THE BEND: why 'shot' or 'cut'), `dragon:stop {held}` (a
   returned bolt hangs before his palm; held = how many now), `dragon:sent {count, result}` (Return to Sender answered),
   `dragon:unwrite {count}` (bricks torn out of the code pillars), `dragon:dejavu {name}` (the hall stutters: the string
