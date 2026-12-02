@@ -75,7 +75,7 @@ export const PICKED = Object.freeze({
   halCapeSize: 'b', // the cape at about 65 %, past his knees (the owner's pick, 2026-11-23, of four; ADR-166)
   halSuit: 'c', // his colours: the navy suit and the gold kept, the cape gold, no red on him (the owner's pick, 2026-12-01, of three; ADR-halcyon-colours)
   halHeat: 'a', // his eyes' heat: white-gold (the owner's pick, 2026-12-01, of two; ADR-halcyon-colours)
-  // the Hall of Falling Script and Xin Yi, the One Who Woke
+  // the Hall of Falling Script and Xin Yi, the Keeper of the Page
   oneLetters: 'a', // his letters: the hero's size (the owner's pick, 2026-11-23, "Print a", ADR-170; 0 the bosses' fine cell)
   onePrint: 'a', // his print: the hero's quiet print and the simpler shapes (the owner's pick, 2026-11-23, "Print a", ADR-170; b one cell bolder on a phone, 0 as he shipped)
   oneBody: 'b', // his figure: the open coat, printed like the hero on a man's build, one coat (the owner's pick, 2026-11-26, ADR-221; 0 as he shipped, a closed, c the duster)
@@ -139,6 +139,10 @@ export const PICKED = Object.freeze({
   wjMotion: 'b', // his melee motion: glide (the owner's pick of three takes, 2026-11-27; '0' = as first shipped)
   wjPolish: 'a', // his motion audit's fixes: kick returns, straight blows on the line (the owner's pick, 2026-11-27, ADR-255)
   wjCastHand: 'a', // phase 1's casting hand out of its pocket for the whole cast (the owner's pick, 2026-11-27, ADR-255; 0 / b the others)
+  // the Hall of Falling Script's watchers: none at all (the owner's pick, 2026-12-01; 0 the men in suits, a scribes, b paper figures)
+  watcher: 'off',
+  hallDoor: 'a', // the hall's north doors: a stone arch over wooden leaves (the owner's pick, 2026-12-01; 0 the metal leaves)
+  scriptInk: '0', // the hall's ink: the green kept (the owner's pick, 2026-12-01; a gold, b paper, c ember)
   wjStrike: 'a', // a cut on his barrier: a faint patch of the shell where it landed (the owner's own description, 2026-11-28, ADR-266; 0 the ripple)
   wjHead: 'b', // his head: swept-back hair and a smoked visor that hangs at his neck from phase 2 (the owner's pick, 2026-12-01, from the films; ADR-wj-own-marks; 0 the spiky hair and band)
   wjSpells: 'c', // his pull, push and beam in one family, cold jade (the owner's pick, 2026-12-01, from the films; ADR-wj-own-marks; 0 blue, red and violet)

@@ -12,7 +12,7 @@ a three-phase human duelist), the Obsidian Throne (the Starless Lord, a four-for
 the Skybreak Ring (Tian Lei, the Last Ascendant: a bare-handed three-form duelist with ki blasts and beams)
 the Foxfire Terrace (Wen Yao, the Thousand-Body Fox: a bare-handed fighter who fights beside paper copies of himself)
 the Windless Grove (Lu Wusheng, the Sheathed: one draw to parry or roll, each felling the bamboo behind its cut; his reward, One Breath, is the
-hero's first learned technique, `game/unlocks.js`), the Hall of Falling Script (Xin Yi, the One Who Woke:
+hero's first learned technique, `game/unlocks.js`), the Hall of Falling Script (Xin Yi, the Keeper of the Page:
 two bars, one hand, then two guns, then the Source, in a hall whose three scenes morph; his reward, the Long
 Second, is the second learned technique), Halcyon Plaza (Halcyon, the Last Saviour: a flier who
 fights in sword reach, his eyes, a city his moves tear down; no reward yet), the Veiled Crossing

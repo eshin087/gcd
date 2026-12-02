@@ -19,7 +19,7 @@ import { FlurryMoves } from './flurry.js';
 import { SourceMoves } from './source.js';
 import { clashOn, clashRegenK } from '../../../combat/clashDance.js';
 
-// Xin Yi, the One Who Woke: the boss of the Hall of Falling Script (`?level=code`; ADR-156). A duelist on
+// Xin Yi, the Keeper of the Page: the boss of the Hall of Falling Script (`?level=code`; ADR-156). A duelist on
 // the shared engine (duelist/duelist.js: the body, the contract, the guard, posture, the duel's moments;
 // brain.js: the mind) with his own kit (moves.js, tuning.js, links.js, poses.js), effects (fx.js: WokenFx)
 // and body (gear.js, look.js). Bare-handed as Tian Lei (his limb code is copied from ascendant.js: the
