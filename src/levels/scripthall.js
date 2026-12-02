@@ -3,8 +3,8 @@ import { WokenOne } from '../entities/enemies/wokenOne/wokenOne.js';
 import { TUNING as BOSS_TUNING } from '../entities/enemies/wokenOne/tuning.js';
 
 // The Hall of Falling Script: a written world, a universe of its own that gcd's sword carries him to,
-// and Xin Yi, the One Who Woke, who woke inside it and stayed to keep it from being unwritten
-// (ADR-156, ADR-157; ARCHITECTURE.md → "The One Who Woke"). One arena on the origin whose three
+// and Xin Yi, the Keeper of the Page, who woke inside it and stayed to keep it from being unwritten
+// (ADR-156, ADR-157; ARCHITECTURE.md → "The Keeper of the Page"). One arena on the origin whose three
 // scenes morph into each other (world/scriptHall.js `scenes`); the bonfire waits at the foot of the
 // path to the south.
 const H = HALL;
@@ -35,7 +35,7 @@ export const SCRIPTHALL = Object.freeze({
     gear2: 'HE STOPS TEACHING', // (phase 1's second gear: wokenOne.js _gearUp, ADR-168)
     phase2: 'A HUNDRED IRON SEEDS',
     phase3: 'HE SEES THE SCRIPT',
-    victory: 'THE ONE WHO WOKE SLEEPS',
+    victory: 'THE KEEPER OF THE PAGE RESTS',
     fallen: 'The letters fall again, as if no one had stood here.',
     restReset: 'The man in the black coat turns his back once more.',
     again: 'He turns his back. The hall writes itself whole.',

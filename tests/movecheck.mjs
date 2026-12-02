@@ -6,7 +6,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(process.argv[2] || '.');
-const { decide, ciState } = await import(pathToFileURL(path.join(ROOT, 'scripts', 'keep-moving.mjs')).href);
+const { decide, ciState, cancelCount, CANCEL_RETRIES } = await import(pathToFileURL(path.join(ROOT, 'scripts', 'keep-moving.mjs')).href);
 const fails = [];
 const check = (ok, what) => {
   if (!ok) fails.push(what);
@@ -24,6 +24,10 @@ const cases = [
   ['draft, hold, auto-merge off and forks are left alone', [pr(1, { draft: true }), pr(2, { hold: true }), pr(3, { auto: false }), pr(4, { crossRepo: true }), pr(5, { draft: true, behind: 0, ci: 'running' })], { candidates: [], inFlight: [], conflicts: [] }],
   ['a conflict is noted, not updated', [pr(10, { mergeable: 'CONFLICTING', behind: null }), pr(11)], { candidates: [11], conflicts: [10] }],
   ['a draft conflict is not noted', [pr(10, { mergeable: 'CONFLICTING', draft: true })], { conflicts: [] }],
+  ['up to date and cancelled: run CI again', [pr(10), pr(11, { behind: 0, ci: 'cancelled', cancels: 1 })], { reruns: [11], candidates: [10], inFlight: [] }],
+  ['behind and cancelled: update it like a green one', [pr(10, { ci: 'cancelled', cancels: 1 })], { candidates: [10], reruns: [] }],
+  ['cancelled too often: left for a look', [pr(10, { ci: 'cancelled', cancels: CANCEL_RETRIES + 1 }), pr(11, { behind: 0, ci: 'cancelled', cancels: CANCEL_RETRIES + 1 })], { candidates: [], reruns: [], inFlight: [] }],
+  ['a cancelled draft is left alone', [pr(10, { draft: true, behind: 0, ci: 'cancelled', cancels: 1 })], { reruns: [] }],
   ['mergeability not known yet: wait', [pr(10, { mergeable: 'UNKNOWN', behind: null })], { candidates: [] }],
 ];
 for (const [name, prs, want, stuck] of cases) {
@@ -38,7 +42,11 @@ check(ciState([]) === 'none', 'no CI run: none');
 check(ciState([run(1, 'completed', 'failure'), run(2, 'completed', 'success')]) === 'green', 'a newer green run wins');
 check(ciState([run(2, 'completed', 'success'), run(1, 'completed', 'failure')]) === 'green', 'order of the list does not matter');
 check(ciState([run(1, 'completed', 'success'), run(2, 'in_progress')]) === 'running', 'a newer run in progress: running');
-check(ciState([run(1, 'completed', 'cancelled')]) === 'red', 'a cancelled run is not green');
+check(ciState([run(1, 'completed', 'cancelled')]) === 'cancelled', 'a cancelled run is not green, and not red either');
+check(ciState([run(1, 'completed', 'timed_out')]) === 'cancelled', 'a timed-out run counts as cancelled');
+check(ciState([run(1, 'completed', 'cancelled'), run(2, 'in_progress')]) === 'running', 'a cancelled run with a newer one running: running');
+check(ciState([run(1, 'completed', 'cancelled'), run(2, 'completed', 'failure')]) === 'red', 'a newer red run after a cancel: red');
+check(cancelCount([run(1, 'completed', 'cancelled'), run(2, 'completed', 'cancelled'), run(3, 'completed', 'success'), { ...run(4, 'completed', 'cancelled'), event: 'pull_request', actor: 'github-actions[bot]' }]) === 2, "cancelCount counts the real cancelled runs, not the bot's ghost");
 const ghost = { ...run(3, 'completed', 'failure'), event: 'pull_request', actor: 'github-actions[bot]' };
 check(ciState([run(2, 'completed', 'success'), ghost]) === 'green', "the bot's ghost pull_request run (no jobs, failed) is ignored");
 check(ciState([ghost]) === 'none', 'only a ghost run: no CI yet');
@@ -52,6 +60,11 @@ check(/^\s*push:\s*\n\s*branches: \[main\]/m.test(km), 'keep-moving runs when ma
 check(/workflow_run:\s*\n\s*workflows: \[CI\]/m.test(km) && /^name: CI$/m.test(ci), 'keep-moving runs when a CI run finishes (the workflow named CI)');
 check(/group: keep-moving\s*\n\s*cancel-in-progress: false/.test(km), 'keep-moving runs one at a time');
 check(/^permissions: \{\}/m.test(km), 'keep-moving grants nothing by default');
+check(!/workflow_run\.conclusion != 'cancelled'/.test(km), 'a cancelled CI run wakes keep-moving (that PR may need its run again)');
+{
+  const t = ci.match(/\n  tests:[\s\S]*?timeout-minutes: (\d+)/);
+  check(t && Number(t[1]) >= 30, 'the test shares get at least 30 minutes (share 4 takes up to ~16; at 20 a slow runner timed out)');
+}
 check(!/pull_request_target/.test(km), 'keep-moving never runs on a PR event with a write token');
 check(/ref: main/.test(km) && /sparse-checkout: scripts\/keep-moving\.mjs/.test(km), "keep-moving runs main's script only, never a PR's code");
 check(/^\s*workflow_dispatch:\s*\n\s*inputs:\s*\n\s*pr:/m.test(ci), 'ci.yml can be started by the bot with a PR number');

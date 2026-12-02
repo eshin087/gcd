@@ -14,6 +14,8 @@ name: Keep moving
 #     Actions token starts no `pull_request` run, but a dispatch does; the dispatched run sets a commit
 #     status `test-and-build` on the PR's head commit, which branch protection reads (it does not read a
 #     dispatched run's check runs). Auto-merge then lands it.
+#   - a PR whose last CI run was CANCELLED (a share out of time, not a failed test) gets CI started on it
+#     again, at most twice per head commit (ADR-ci-cancel-retry); a red one is left to its author.
 #   - a CONFLICTING PR gets one comment (per head commit) saying it needs an agent or the owner.
 #   - an update GitHub refuses (when `main` changed a file under .github/workflows/, the Actions token may
 #     not push it into a branch) gets one comment asking for a hand `gh pr update-branch`.
@@ -43,8 +45,10 @@ permissions: {}
 
 jobs:
   next:
-    # a superseded CI run (cancelled) changes nothing
-    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion != 'cancelled' && github.event.workflow_run.conclusion != 'skipped') }}
+    # A skipped CI run changes nothing. A cancelled one does wake it: a run that hit its time limit ends
+    # cancelled, and that PR needs its run again (ADR-ci-cancel-retry); a run cancelled by a newer push
+    # costs one short job that finds the newer run in progress and stops.
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     permissions:

@@ -1118,7 +1118,7 @@ export class Lab {
       });
       m.title = 'the Fox-Fire Mantle on / off (phase 3 wears it by itself)';
     }
-    // Xin Yi, the One Who Woke (ADR-156): the Bend, the fall and the rising, the stop, the scenes, deja vu
+    // Xin Yi, the Keeper of the Page (ADR-156): the Bend, the fall and the rising, the stop, the scenes, deja vu
     if (typeof this.game.dragon?.debug?.bendNow === 'function') {
       const W = this.game.dragon.debug;
       button(grid, 'Bend now', () => W.bendNow('shot')).title = 'THE BEND now (phase 2: a returned shot\'s; open 1 s, the first cut crits)';
@@ -1595,7 +1595,7 @@ export class Lab {
     el('span', 'lab-lbl', 'stance', stc).title = 'the stance he stands in: at ease, or the guard he takes in a fight';
     const stGrid = el('div', 'lab-grid', null, stc);
     stGrid.style.flex = '1';
-    this.ui.stanceBtns = [['auto', null, 'the game decides: the fight stance while locked on or in a boss fight'], ['at ease', false, 'hold the at-ease stance'], ['fight', true, 'hold the fight stance']].map(([name, v, tip]) => {
+    this.ui.stanceBtns = [['auto', null, 'the game decides: at ease (?stance=fight: the fight stance while locked on or in a boss fight)'], ['at ease', false, 'hold the at-ease stance'], ['fight', true, 'hold the fight stance']].map(([name, v, tip]) => {
       const btn = button(stGrid, name, () => {
         const pd = this.game.player?.debug;
         if (pd) pd.fightStance = v;

@@ -86,8 +86,11 @@ jobs:
     if: needs.changes.outputs.code == 'true'
     name: tests ${{ matrix.shard }}
     runs-on: ubuntu-latest
-    # A share takes about 6 minutes; a hung test stops here, not at GitHub's 6 hour default.
-    timeout-minutes: 20
+    # A share takes 7 to 16 minutes (2026-12). It was 20: on #285 / #287 / #290 a task in share 4 hung now
+    # and then, the job hit the limit and ended cancelled with no log, and the PR sat as red
+    # (ADR-ci-cancel-retry). Now tests/run.mjs kills a hung task itself (at most 20 minutes), names it and
+    # runs it once more; this limit leaves room for that and still stops a run that hangs in its runner.
+    timeout-minutes: 45
     strategy:
       # every share runs to the end, so one red run shows every failure
       fail-fast: false

@@ -226,6 +226,24 @@ export function setHold(id) {
 }
 setHold(q('hold') ?? HOLD_DEFAULT);
 
+// ---------------------------------------------------------------- the fight stance switch (ADR-no-fight-stance)
+/** Whether he takes the fight stance (the hold above) in a fight. The owner, 2026-12-01: "i really hate the
+ *  fight stance. lets just get rid of it": the game opens with 'ease', the stand he takes out of a fight is
+ *  the one he fights in (his swings, guard, dodges and parries start and end there); `?stance=fight` brings
+ *  back the guard taken while locked on or in a boss fight. The headless suites (no `location`) keep 'fight',
+ *  the stance their reach, contact and pose checks were measured on. */
+export const STANCE_IDS = Object.freeze(['ease', 'fight']);
+export const STANCE_DEFAULT = typeof location !== 'undefined' ? 'ease' : 'fight';
+const SPICK = { id: STANCE_DEFAULT };
+/** 'ease' (no fight stance) or 'fight' (the guard in a fight). */
+export const stanceMode = () => SPICK.id;
+/** Lab / tests: switch live. Returns the id now set. */
+export function setStanceMode(id) {
+  SPICK.id = STANCE_IDS.includes(String(id)) ? String(id) : STANCE_DEFAULT;
+  return SPICK.id;
+}
+setStanceMode(q('stance') ?? STANCE_DEFAULT);
+
 /** The guard (the block). feet: where the stance settles once held [right x, z, left x, z]. */
 export const REF_GUARD = {
   rH: [0.0, 0.02, 0.3], // the grip before the right shoulder, at the chin
