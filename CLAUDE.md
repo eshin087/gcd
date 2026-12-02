@@ -79,7 +79,7 @@ and draw) and `?guard=ward` (the cross ward; default `ref`: the braced guard, th
 owner's picks; kata, stretch, palm, shoo behind it) and the fairy's ways `?fairy=0|all|<ways>` (default
 `loops,perch,explore,startle`; `burst` behind it), `?fairyHide=1` the fairy hidden behind him (ADR-322; Lab: `antics`, `fairy`).
 The sword is the crystal blade D, glacier (ADR-318; `?blade=0` the dark steel before, `a|b|c` the looks turned down,
-`?bladeLen=` metres added; Lab: `blade`; the headless suites build the steel before).
+at the length before the crystal looks (ADR-sword-b, the owner's pick B: 1.12 m; `?bladeLen=` metres added, -0.25 .. 0.3, `0.116` the glacier's length before; `?bladeW=` the blade's width factor); Lab: `blade`; the headless suites build the steel before).
 The hero wears costume 11 by default (ADR-291, `GAME_LOOK`; the headless suites build the Wanderer, `DEFAULT_LOOK`):
 `?heroLook=shroud` the Wanderer as before; kept for later use (ADR-089): `?heroLook=robe|swallow|warden`
 (`-shade`: the face in shadow) and `?sword=sheet|ribbon|crescent` dress the hero (Lab: OUTFIT, sword);

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { ellipsoidGeometry, limbGeometry, planarGUV } from '../../../render/glyphGeometry.js';
 import { DIM as HERO_DIM } from '../heroDims.js';
-import { BASE_DRAWN_TIP, stretchBladeZ } from '../bladeLook.js'; // (first: a ?blade= length is on DIM before SWORD_DIMS copies it)
+import { BASE_DRAWN_TIP, stretchBladeZ, narrowBladeX, bladeWidthK } from '../bladeLook.js'; // (first: a ?blade= length is on DIM before SWORD_DIMS copies it)
 import {
   gridGeometry, shellGeometry, skirtSheet, tatterStrip, arcPlate, strapGeometry, boxGeometry, kiteGeometry, sheetEdge, starGeometry,
   mergeGeometries, sub, partGeometry, foldLines, ribbonCrease, spike, bandGeometry, place, sheetOffset, lerp, orient, ring, limb, wedge,
@@ -509,9 +509,13 @@ export const SWORD_DIMS = {
 
 /** A sculpted blade part stretched along +Z past the forte to the drawn point (bladeLook.js); as it is at today's length. */
 function stretchBlade(geo) {
-  if (SWORD_DIMS.drawnTip === BASE_DRAWN_TIP) return geo;
+  if (SWORD_DIMS.drawnTip === BASE_DRAWN_TIP && bladeWidthK() === 1) return geo;
   const a = geo.attributes.position;
-  for (let i = 0; i < a.count; i++) a.setZ(i, stretchBladeZ(a.getZ(i)));
+  for (let i = 0; i < a.count; i++) {
+    const z = a.getZ(i);
+    a.setX(i, narrowBladeX(a.getX(i), z)); // (?bladeW=: narrower past the forte)
+    a.setZ(i, stretchBladeZ(z));
+  }
   a.needsUpdate = true;
   geo.computeBoundingSphere?.();
   geo.computeBoundingBox?.();
