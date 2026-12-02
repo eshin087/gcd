@@ -2,7 +2,8 @@
 
 **What changed.** `?parryWeight=a|b` (default `0`, today's parry; `b` the same with stronger numbers, `PARRY_WEIGHT_B`): the parry names the blow's weight (`combat/parryWeight.js`
 `weightOf`: light a string's blow before its last, medium a last or single blow, heavy a blue blow or a parry moment).
-The hero's push is by weight (0.05 / 0.16 / 0.55 m, a quicker slide than other pushes); while he slides, dust comes off his feet (medium, heavy); a
+The hero's push is by weight, every parry moving him (a: 0.12 / 0.2 / 0.55 m; b: 0.2 / 0.3 / 0.95 m; a quicker slide than other
+pushes; the owner, after the first films: "in 5 parries, the player should move 5 times", and they liked b); while he slides, dust comes off his feet (medium, heavy); a
 heavy parry lays a shallow furrow under each foot where he slid (world.groundBlow `dash`, `by: 'player'`) and sinks
 his body 7 cm at the contact. The duelist reads the weight from `player.deflect.w`: his jolt and his recoil's travel
 x1.15 / x1.6. The first step of the plan built from the owner's study of another fight game (mechanics, not its

@@ -5,7 +5,7 @@
 // so a watcher sees who won the contact (HANDOVER "Combat must read to a watcher").
 //
 // Three weights, from what the combat already knows about the blow (weightOf):
-//   light   a string's blow that is not its last (the exchange goes on): almost no push, nothing on the floor
+//   light   a string's blow that is not its last (the exchange goes on): a short shove back, a little dust
 //   medium  a single blow, or a string's last: today's push, a puff of dust at his feet as he slides
 //   heavy   a BLUE blow (the one to parry) or a parry moment (the blue flare): a long skid with dust off his
 //           feet the whole way, a shallow furrow under each foot where he slid (world.groundBlow 'dash'),
@@ -51,8 +51,9 @@ export function setParryWeight(m) {
 //   furrow  the furrow's power under each foot where he slid (0: none; world.groundBlow 'dash', `by: 'player'`)
 //   boss    × his recoil's travel back (a parried last blow) and his jolt (every parried blow)
 export const PARRY_WEIGHT = Object.freeze({
-  light: Object.freeze({ push: 0.05, sink: 0, dust: 0, heel: 0, furrow: 0, boss: 1 }),
-  medium: Object.freeze({ push: 0.16, sink: 0.025, dust: 3, heel: 4, furrow: 0, boss: 1.15 }),
+  // (every parry moves him, the owner 2026-12-02: "in 5 parries, the player should move 5 times")
+  light: Object.freeze({ push: 0.12, sink: 0.015, dust: 2, heel: 2, furrow: 0, boss: 1.05 }),
+  medium: Object.freeze({ push: 0.2, sink: 0.025, dust: 3, heel: 4, furrow: 0, boss: 1.15 }),
   heavy: Object.freeze({ push: 0.55, sink: 0.07, dust: 8, heel: 10, furrow: 0.5, boss: 1.6 }),
   /** the skid: dust only while he slides faster than `speed` m/s, at most `max` s; the feet `foot` m either side;
    *  `decay` 1/s how fast the slide slows (TUNE.knockbackDecay is 6: a weighted slide is over in ~0.25 s of game
@@ -62,10 +63,10 @@ export const PARRY_WEIGHT = Object.freeze({
   joltMax: 1,
 });
 
-/** `b`: as `a`, stronger (the same light, a firmer medium, a heavy skid about twice as long). */
+/** `b`: as `a`, stronger (a firmer light and medium, a heavy skid about twice as long). */
 export const PARRY_WEIGHT_B = Object.freeze({
-  light: PARRY_WEIGHT.light,
-  medium: Object.freeze({ push: 0.24, sink: 0.035, dust: 4, heel: 6, furrow: 0, boss: 1.25 }),
+  light: Object.freeze({ push: 0.2, sink: 0.025, dust: 3, heel: 4, furrow: 0, boss: 1.1 }),
+  medium: Object.freeze({ push: 0.3, sink: 0.035, dust: 4, heel: 6, furrow: 0, boss: 1.25 }),
   heavy: Object.freeze({ push: 0.95, sink: 0.11, dust: 12, heel: 16, furrow: 1.0, boss: 2 }),
 });
 

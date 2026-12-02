@@ -8,13 +8,15 @@ fighters move). Today every parry pushes the hero back the same 0.16 m (x1.6 for
 recoils the same way whatever the blow; HANDOVER lists the pushback as tuned and its read as still open.
 
 **Decision.** `?parryWeight=0|a|b` (`combat/parryWeight.js`), `0` the default until the owner has played one; `b` is `a`
-stronger (a firmer medium, 0.24 m; a heavy skid of 0.95 m, deeper furrows, more dust, an 11 cm sink, the boss x2), filmed
-beside it because `a`'s heavy skid read only faintly at the game camera. With `a`
-the parry names the blow's weight from what the combat already knows: `light` a string's blow before its last (the
-exchange goes on: 0.05 m), `medium` a last or single blow (today's 0.16 m, a puff of dust off his feet), `heavy`
-a blue blow or a parry moment (0.55 m over ~0.25 s, dust off his feet the whole way, a shallow `dash` furrow under each foot
-where he slid, the body sinking 7 cm at the contact). The boss is thrown back to match: his jolt and his recoil's
-travel x1.15 (medium) and x1.6 (heavy). A perfect parry weighs the same: with `?parry=one` (ADR-279) every parry is
+stronger, filmed beside it because `a`'s heavy skid read only faintly at the game camera. With `a`
+the parry names the blow's weight from what the combat already knows, and every parry moves him by it (the owner
+on the first films: "in 5 parries, the player should move 5 times"): `light` a string's blow before its last (a: 0.12 m,
+b: 0.2), `medium` a last or single blow (0.2 / 0.3 m), `heavy` a blue blow or a parry moment (0.55 / 0.95 m, a shallow
+`dash` furrow under each foot, the body sinking 7 / 11 cm). Each slide is quicker than other pushes (`skid.decay` 12),
+with dust off his feet, so it reads as a shove and ends before the deathblow combo steps in. The boss is thrown back
+to match: his jolt and his recoil's travel x1.05 - 1.6 (a) / x1.1 - 2 (b). Today every parry pushes 0.16 m (x1.6
+blue) on a slow slide, so through a string he drifts back evenly; by weight he is shoved once per blow, the heavy one
+hardest. The owner liked `b` (2026-12-02); the default stays `0` until they approve it after a playtest. A perfect parry weighs the same: with `?parry=one` (ADR-279) every parry is
 perfect, so a perfect discount would only shrink every weight. The freeze, the windows, the guard, the posture,
 the riposte and the deathblow are untouched; the light, bright layers of the other game (contact lights, flashes,
 light shafts) were left out on the owner's word.
