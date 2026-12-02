@@ -29,3 +29,7 @@ cost budget raised on purpose (+3 - 9 % triangles on the eight ringed levels, +1
 **Open:** the owner plays it (the rings' stone per level, one row vs two, the heaps' brightness; the cathedral's
 footpath and quarter); terrain moves far from the middle are simply not chosen there; the cathedral's houses stay
 static; the wyrm still stops 7 m short of the ridge (ADR-197).
+
+**Follow-up 2026-12-02 (level/ring-crown-edge):** Codex's review of #279 (P2): `?ring=c` skipped the border but the crown set
+had no edge, so its boss kept the old circle. `skybreakRing.js` now returns a walk edge for the crown (`crownEnd`: the last
+crossing of the rim along each ray, so the neck's notch cannot drag a hero out of it); world `roam` checks it.
