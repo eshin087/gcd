@@ -3193,7 +3193,7 @@ lit window and burns).
 | Backhand | 1 | B 0.62 + a bait hold of 0.08 – 0.3, 22, knockback 5 | 0 – 3.2 · 4 · [1.6, 1.1, 0.8] |
 | Smile for the Cameras | 1 | the counter stance (arms spread, chin up): a cut into it is caught; then N 0.50 cross, 14 · B 0.40 palm, 22. Nothing cut: he stands open 0.8 s | 0 – 3.2 · 11 · [0.8, 0.5, 0] |
 | The Stare | 1 | B 1.0 (fixed), his eyes: the line fixed at 0.76 of the windup, lit 0.9 s, 22 x 1.0 m; first contact 20, then ticks of 7 (3 at most). Guard: guard, never health. Parry: it turns off the blade and rakes the set beside the hero. PERFECT parry: back into his eyes (50, 34 posture, he drops and reels 1.6 s) | 2.5 – 14 · 7 · [1.5, 1.0, 0.8] |
-| Red Glare | 1 | R 1.1 (fixed): lit at the cue, swept level at 1.15 m through 110 deg so it crosses the hero's bearing (fixed at the cue) at the impact; 30 m; one hit, 24, knockdown. Safe: rolled through, behind cover, inside 2.2 m of him | 2.4 – 16 · 8 · [1.2, 1.1, 0.9] |
+| White Glare | 1 | R 1.1 (fixed): lit at the cue, swept level at 1.15 m through 110 deg so it crosses the hero's bearing (fixed at the cue) at the impact; 30 m; one hit, 24, knockdown. Safe: rolled through, behind cover, inside 2.2 m of him | 2.4 – 16 · 8 · [1.2, 1.1, 0.9] |
 | Fly-By | 1 | he backs off 14 – 18 m (0.55 s), then a pass at chest height, 40 m/s, through the hero's spot: B+flare 0.70, 22. Parried: the crash. Phase 2: two passes; phase 3: three, the last R 26 (a perfect dodge: the crash) | 0 – 12 · 6 / 7 / 8 · 1.6 / 1.6 / 1.4 (one move per phase) |
 | Curbside | 1 | he lands by the nearest car (a barrier, a lamp post, a slab of the road), lifts it one-handed (1.0 s), throws it: B, 22, cued on the car flashLead before it lands. Parried: cut in two, its halves go up behind the hero (the hero's: they hurt him if he stands there). Rolled: it lands and goes up | 3 – 16 · 9 · [1.2, 1.0, 0.8] |
 | Saviour's Answer | counter | B 0.53, 18, a palm | |
@@ -3208,7 +3208,7 @@ lit window and burns).
 | Meteor | 2 | R 1.05, 26, knockdown, ring 4: a dive from 9 m; a crater; stuck in it 1.0 s | 3 – 12 · 10 · [0, 1.0, 0.9] |
 | The Falling Sky | 3 | he tears a tower's top free (0.6 s), carries it over the hero; a dark disc with a red rim marks the ground; K 1.6 (fixed), 45, ring 5.5, knockdown; he lands on the heap (recovery 1.2). Once a tower top, 20 s apart | 0 – 30 · 20 · [0, 0, 1.0] |
 | Monument | 3 | he tears the raised arm off his own statue (no arm: a lamp post), back at the hero: B 0.62, 22, ring 5 · R 0.60, 26, ring 5, knockdown · B 0.55, 22, thrown (cued on it) | 0 – 14 · 14 · [0, 0, 1.0] |
-| Crossed Glare | 3 | two Red Glares from opposite sides, the second R 0.9 (0.9 s apart) | 2.4 – 16 · 11 · [0, 0, 1.0] |
+| Crossed Glare | 3 | two White Glares from opposite sides, the second R 0.9 (0.9 s apart) | 2.4 – 16 · 11 · [0, 0, 1.0] |
 
 Cut from the plan: Last Word (a held two-eyed beam under 12 %) and its clash. Damage caps: N / B 26, R 30,
 K 45 (tests DATA). Links: short chains in phase 1; in phase 3 Fly-By links into The Stare.
@@ -3236,7 +3236,7 @@ chains at 0.4 - 0.7 s): P1 46.5 - 50.5 cues a minute (mean 49.1), P2 57.3 - 61.1
 (63.1: x1.06 of P2 in the mean); longest gap 3.78 / 3.37 / 2.92 s; 0 conflicts; a dodge in 21 / 40 / 41 %
 of the cues. Phase 3 was slower than phase 2 at first (P3 / P2
 x0.90 in the mean, under the meter's floor): its long eye-beam moves outweighed its strings. Phase 3 now
-leans on Blink of an Eye and Meet and Greet (weights 1.8, 1.6), The Stare and Red Glare are rarer there
+leans on Blink of an Eye and Meet and Greet (weights 1.8, 1.6), The Stare and White Glare are rarer there
 (0.45, 0.5), Crossed Glare 0.8; recoveries x0.78; the director's density 1.9; chains of up to 7 with
 rests of 0.12 - 0.28 s; idle gaps 0.03 - 0.1 s.
 WIN (the fencing bot in god mode): 157 - 164 s on three seeds (the plan asked 150 - 210; 156 - 183 s before the review fixes). The bar was sized

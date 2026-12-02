@@ -14,5 +14,6 @@ stay gold whatever its fill (a and b move the gold pieces to `trim`). The cape p
 Tests: `city.mjs` all passes but one check, `seed 4242 P2: no two cues of different sources ... within 0.3 s
 (curbside/carBomb @28.0)`, which clean `main` fails the same way (it passes when `pace` runs alone, on both).
 
-Next: the owner names the two visible names that still say red (`Long Red Cape`, `Red Glare`). Open: that `city.mjs`
-pace check in the full run on `main`.
+Names: the owner renamed the two visible names that said red: `Long Red Cape` is the `Long Gold Cape`, `Red Glare`
+is `White Glare` (the move id `redGlare` and its red tell stay). Open: that `city.mjs` pace check in the full run on
+`main`.

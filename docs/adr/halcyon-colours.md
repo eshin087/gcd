@@ -20,5 +20,5 @@
     phase 2), the lights his heat casts, the eyes' material, the sparks and shimmer, the molten spot under a beam (now
     in the void slot, not the engine's fire) and Scorched Avenue's strokes (heat.js). The combat cues keep their
     colours (COMBAT.md); burning cars stay the engine's fire.
-  - Two visible names still say red: the gear `Long Red Cape` and the move `Red Glare`. They wait for the owner's
-    pick of new names.
+  - The two visible names that said red are renamed (the owner's pick, 2026-12-01): the gear is the `Long Gold
+    Cape`, the move `White Glare` (its id stays `redGlare`; its tell stays red).

@@ -303,7 +303,7 @@ export const HAL_ITEMS = [
   { id: 'hal.arms', slot: 'arms', name: 'Saviour Gauntlets', build: (c) => (halRefOn() ? REF_BUILD.arms(c) : buildArms(c)) },
   { id: 'hal.legs', slot: 'legs', name: 'Saviour Boots', build: (c) => (halRefOn() ? REF_BUILD.legs(c) : buildLegs(c)) },
   { id: 'hal.belt', slot: 'waist', name: 'Gold Belt', build: (c) => (halRefOn() ? REF_BUILD.waist(c) : buildWaist(c)) },
-  { id: 'hal.cape', slot: 'back', name: 'Long Red Cape', build: (c) => (halRefOn() ? REF_BUILD.back(c) : buildCape(c)) },
+  { id: 'hal.cape', slot: 'back', name: 'Long Gold Cape', build: (c) => (halRefOn() ? REF_BUILD.back(c) : buildCape(c)) },
 ];
 for (const item of HAL_ITEMS) registerItem(item);
 
