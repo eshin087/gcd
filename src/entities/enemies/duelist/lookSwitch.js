@@ -131,7 +131,7 @@ export const PICKED = Object.freeze({
   wjHair: 'b', // the short spiky burst, the choppy mop once it falls
   wjCity: 'a', // the crossing: cold moonlit ash-grey
   wjShell: 'a', // the barrier: all but invisible until a blade nears it
-  wjNull: 'a', // the Violet Null: a hard-edged slab
+  wjNull: 'a', // the Null: a hard-edged slab
   wjVoid: 'b', // the void: the stars and one great pale ring on the floor
   wjMotion: 'b', // his melee motion: glide (the owner's pick of three takes, 2026-11-27; '0' = as first shipped)
   wjPolish: 'a', // his motion audit's fixes: kick returns, straight blows on the line (the owner's pick, 2026-11-27, ADR-255)

@@ -505,7 +505,7 @@ async function scenarioLevels() {
   const ids = new Set();
   for (const L of LEVELS) for (const a of [L.id, ...(L.aliases ?? [])]) { assert(!ids.has(a), `the URL id ${a} is one level's only`); ids.add(a); }
   for (const k of ['arrive', 'stir', 'phase2', 'phase3', 'victory', 'fallen', 'restReset', 'again', 'rise']) assert(!!LVL.text[k], `the level has its ${k} line`);
-  assert(LVL.name === 'The Veiled Crossing' && LVL.text.victory === 'THE UNTOUCHED FALLS' && LVL.text.phase2 === 'THE BLINDFOLD COMES OFF' && LVL.text.phase3 === 'THE MEASURELESS', `${LVL.name}: ${LVL.sub}`);
+  assert(LVL.name === 'The Veiled Crossing' && LVL.text.victory === 'THE UNTOUCHED FALLS' && LVL.text.phase2 === 'THE VISOR COMES DOWN' && LVL.text.phase3 === 'THE MEASURELESS', `${LVL.name}: ${LVL.sub}`);
   assert(LVL.reward === undefined, 'no reward ships (the owner has not chosen one)');
   assert(CONFIG.world.arenaRadius === CROSSING.r && CONFIG.world.bossTriggerZ === CROSSING.entryZ && CONFIG.world.dragonBound === CROSSING.dragonBound, 'applyLevel merged the crossing layout into CONFIG.world');
   const G = build();
@@ -942,11 +942,11 @@ async function scenarioPhases() {
   const unv = { n: 0, k: 0, flareU: NaN };
   { const f0 = d.fx.unveil?.bind(d.fx); d.fx.unveil = (dd, k) => { unv.n++; unv.k = Math.max(unv.k, k); const a = d.brain.act, b = a?.beats[0]; if (k >= 0.98 && !Number.isFinite(unv.flareU) && b) unv.flareU = (a.t - b.start) / b.W; return f0?.(dd, k); }; }
   run(G, 1.5, null, () => d.brain.act?.name === 'unveil');
-  assert(d.brain.act?.name === 'unveil' && d.phase === 2 && p2 === 1, 'The Blindfold Comes Off: phase 2, dragon:phase2');
+  assert(d.brain.act?.name === 'unveil' && d.phase === 2 && p2 === 1, 'The Visor Comes Down: phase 2, dragon:phase2');
   run(G, 5, null, () => d.mode !== 'act');
   assert(unv.n > 30 && unv.k >= 0.98 && unv.flareU >= 0.88 && unv.flareU < 0.95, `the band's light and the eyes' flare through its windup, the flare just before the impact (${unv.n} frames, flare at u ${unv.flareU.toFixed(3)})`);
   assert(d.dressPhase === 2 && d.eyesK >= 1, `the blindfold off at its impact (dressPhase ${d.dressPhase}, eyes ${d.eyesK})`);
-  assert(game.flow._text('phase2') === 'THE BLINDFOLD COMES OFF', 'the level\'s phase-2 banner');
+  assert(game.flow._text('phase2') === 'THE VISOR COMES DOWN', 'the level\'s phase-2 banner');
   const gate3 = d.maxHp * TUNING.phaseAt[2];
   d.hp = gate3 + 20;
   d.mode = 'foot';
@@ -2525,7 +2525,7 @@ function segDist2(px, pz, ax, az, bx, bz) {
 }
 
 async function scenarioDraw() {
-  out('\n== scenario DRAW (Azure Draw: the knot opens beyond the hero, drags him, collapses red; a held guard is opened, no health; a hero at its edge walks out) ==');
+  out('\n== scenario DRAW (the Draw: the knot opens beyond the hero, drags him, collapses red; a held guard is opened, no health; a hero at its edge walks out) ==');
   const T = TUNING.spells.draw;
   // (1) the knot's place, the drag on a hero who stands, the collapse on him
   {
@@ -2632,7 +2632,7 @@ async function scenarioYank() {
 }
 
 async function scenarioCast() {
-  out('\n== scenario CAST (Crimson Cast: the place fixed at its cue; 9 m of throw; the crater mark; the loose pieces thrown outward; the point-blank form) ==');
+  out('\n== scenario CAST (the Cast: the place fixed at its cue; 9 m of throw; the crater mark; the loose pieces thrown outward; the point-blank form) ==');
   const T = TUNING.spells.cast;
   // (1) the hero who stays: hit and thrown; the place was fixed; a crater mark
   {
@@ -2877,7 +2877,7 @@ async function scenarioSpellFight() {
     // (a fencer stays inside 2.6 m and is answered mostly by counters: of his free picks the spells take their share)
     const kinds = Object.keys(used).length, picks = d.brain.stats.picks ?? 0, spells = Object.values(used).reduce((a, n) => a + n, 0);
     assert(kinds >= 3 && spells >= 0.1 * picks, `his spells come up in a close fight: ${kinds} kinds, ${spells} of his ${picks} free picks`);
-    assert(p2.length >= 1, `the Violet Null is seen in phase 2 (${p2.length}; seed ${process.env.GCD_SEED ?? 4242})`);
+    assert(p2.length >= 1, `the Null is seen in phase 2 (${p2.length}; seed ${process.env.GCD_SEED ?? 4242})`);
     assert(gaps.every((g) => g >= TUNING.spells.null.gap - 1e-6), `the Nulls are never inside ${TUNING.spells.null.gap} s of each other (${gaps.map((g) => g.toFixed(1)).join(', ')})`);
     marksCheck(M, 'veil', out, assert);
     assert(G.payload.size === 0, `no NaN in any event (${[...G.payload].join(', ')})`);
@@ -3098,7 +3098,7 @@ async function scenarioAnatomy() {
  *  wjMeasure, take b. With the polish: every straight hand blow (the palm, the poke, Dark Spark, the Yank's
  *  fist) lands with the arm on the line from his shoulder to the hero's chest (within 12 deg; round 3 had
  *  12 - 31), and a kicking string's worst one-frame jump drops (Three Count: the foot no longer snaps back off
- *  a dead stop). The casting hand: phase 1's Azure Draw and Yank cast with the right arm out (elbow open,
+ *  a dead stop). The casting hand: phase 1's Draw and Yank cast with the right arm out (elbow open,
  *  pointing at the hero at the contact) under 'a' and 'b', kept in the pocket under '0'. */
 async function scenarioPolish() {
   out('\n== scenario POLISH (ADR-255: straight blows on the line, kick returns, the phase-1 casting hand) ==');

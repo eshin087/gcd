@@ -8,6 +8,8 @@ fxSpells.js and fxDomain.js read it; gear.js builds the visor head; look.js colo
 
 **Why.** The legal review's minimum change for him: drop the one character's marks, keep everything else.
 
-**Open.** New labels for the spells and the phase-2 banner (`THE BLINDFOLD COMES OFF`) wait for the owner's
-pick; the move ids (`azureDraw`, `crimsonCast`, `violetNull`) could be renamed with them. The store build still
+**Names.** The spells are now The Draw / The Cast / The Null / The Last Null and the phase-2 banner THE VISOR
+COMES DOWN (the owner's yes), in labels, the level, tests, docs and comments; history files keep the old words.
+
+**Open.** The move ids (`azureDraw`, `crimsonCast`, `violetNull`) keep the old words (no player sees them). The store build still
 reads the look switches (`?wjHead=0`, `?wjSpells=0` reach the old looks): the review's "Should" item.

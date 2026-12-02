@@ -21,7 +21,8 @@ from the player's view, real speed and 0.4x):
   the family's pull colour (at a reload). `a` moon and `b` bone and ink stay behind the switch; `0` the
   blue / red / violet.
 
-**Consequences.** No tell, timing, hitbox or damage changed; the veil suite runs on the picks. The spells' labels
-(and the move ids under them) and the phase-2 banner still carry the old words until the owner picks new ones
-(proposed: The Draw / The Cast / The Null / The Last Null; the banner reworded for the visor). The old head and
+**Consequences.** No tell, timing, hitbox or damage changed; the veil suite runs on the picks. The spells are
+renamed The Draw, The Cast, The Null and The Last Null, and the phase-2 banner reads THE VISOR COMES DOWN (the
+owner's yes); the move ids under them (`azureDraw`, `crimsonCast`, `violetNull`) are unchanged, as no player
+sees them. The old head and
 colours are one URL switch away, as every redraw is.

@@ -44,12 +44,12 @@ import { spellTone, spellToneKey } from './spellTone.js';
 //   vanish(d, x0, z0, x1, z1)       1  (the engine's blink hook: here only a little dust, no streak)
 //   eyes(d, k)                      C  his eyes (k 0..1): two blue points, a short trail when his head moves fast
 //   THE SPELLS (fxSpells.js; the spells agent calls them)
-//   drawKnot(knot, dt)              C  an Azure Draw knot (pull.js record {x, z, r, strength, t, life, k, id}; y optional)
+//   drawKnot(knot, dt)              C  a Draw knot (pull.js record {x, z, r, strength, t, life, k, id}; y optional)
 //   drawCollapse(knot)              1  it folds in and bursts (its crush)
-//   castPoint(p, dt)                C  a Crimson Cast point {x, y, z, k}
+//   castPoint(p, dt)                C  a Cast point {x, y, z, k}
 //   castBurst(x, z, r, power)       1  its burst (r m, power ~1 - 2)
 //   nullCharge(d, k, blue, red)     C  the merge over his fingers, k 0..1 (blue / red {x,y,z} or null: his hands)
-//   nullBeam(seg, k)                C  the Violet Null lit: seg {ax, az, bx, bz, w [, y]}, k 0..1 through its life
+//   nullBeam(seg, k)                C  the Null lit: seg {ax, az, bx, bz, w [, y]}, k 0..1 through its life
 //   nullEnd(seg)                    1  the air closes on the line; its trench's edges glow for 3 s
 //   THE DOMAIN (fxDomain.js; domain.js calls them)
 //   domainSign(d, k)                C  the hand sign (k 0..1 through its beat)
@@ -76,7 +76,7 @@ export const WJ_WEIGHT = Object.freeze({
   heavy: { shake: 0.26, punch: 1.2, kick: 0.22 }, // the end of a string, the Yank's fist
   huge: { shake: 0.42, punch: 2.2, kick: 0.34 }, // Dark Spark, a thrown car / slab / tower top
   spell: { shake: 0.5, punch: 2.6, kick: 0.38 }, // Cast's burst, Draw's collapse
-  null: { shake: 0.65, punch: 3.4, kick: 0.45 }, // the Violet Null, the realm's close, the domain's blow
+  null: { shake: 0.65, punch: 3.4, kick: 0.45 }, // the Null, the realm's close, the domain's blow
   block: { shake: 0.18, punch: 0.8, kick: 0.2 }, // a blocked blow (the slide)
 });
 

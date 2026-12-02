@@ -128,7 +128,7 @@ function visible(F, ax, ay, az, bx, by, bz, out) {
   return out;
 }
 
-// ======================================================================= AZURE DRAW
+// ======================================================================= THE DRAW
 function knotState(F, S, id) {
   const now = F._now();
   let st = null;
@@ -341,7 +341,7 @@ function collapseBurst(F, c) {
   F._light({ x, y, z, color: L_AZURE, intensity: 3.6, radius: r * 2.4, life: 0.3, fade: 0.26 });
 }
 
-// ======================================================================= CRIMSON CAST
+// ======================================================================= THE CAST
 export function castPoint(F, p, dt) {
   tone();
   if (!p || !F.fire) return;
@@ -438,7 +438,7 @@ function burstDraw(F, b) {
   }
 }
 
-// ======================================================================= THE VIOLET NULL
+// ======================================================================= THE NULL
 /** The blue knot of the charge: a body ~0.5 m across (a disc of blue, a white core, blue turning round it). */
 function chargeKnot(F, x, y, z, lf, k, t, s) {
   const R = 0.25 * s;
