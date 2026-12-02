@@ -12,4 +12,5 @@
 - [x] Rebuilt as Pit Viper to the six turnaround sheets, with the truck's and the driller's guns and missiles (ADR-hauler-pit-viper)
 - [ ] The owner's verdict on Pit Viper (films in `.claude/hauler-review/pit-viper/`)
 - [ ] The fight: the owner's playtest, sounds, an integration suite
-- [ ] Its arena (which of bosses #2 / #3 it replaces) and a cost-budget row
+- [x] Three arena block-outs to pick from: the Interchange, the Breaker's Yard, the Quarry (`?haulerStage=`, ADR-hauler-arenas)
+- [ ] The owner's pick of the three, then built as its own level (registry, life blocks, a cost-budget row, the title's slot)
