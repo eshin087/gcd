@@ -183,8 +183,9 @@ const PEAK_GB = {
 const SHARE_GB = 24;
 const MEM_GB = Number(process.env.ABYSS_MEM_GB) || (process.env.CI ? 18 : Infinity);
 // The order a share runs its tasks in: by est, except where the real seconds differ on purpose (whiff's est is 1:
-// see TASKS); run last, its 220 s were the share's tail
-const RUN_SECS = { whiff: 220 };
+// see TASKS); run last, its seconds are the share's tail. 220 s until 2026-11; past 300 s on CI by 2026-12-01
+// (ten levels, the False Saint's the slowest), which the hang watchdog below reads, so keep it honest.
+const RUN_SECS = { whiff: 340 };
 
 // --shard I/N: deal every task (ALONE ones too) to N shares, longest first, each to the lightest share (PEAK_GB)
 function deal(n) {
@@ -341,17 +342,20 @@ process.on('exit', () => { for (const f of [...held]) release(f); });
 // killed, reported as HUNG with its last lines, and run once more: a second hang (or a failure) fails it, a
 // pass lets the run go green with the hang still listed in the summary, so the culprit can be found and fixed.
 // Not on the owner's machine: there tasks queue behind other agents' runs at low priority and run slower.
-const HANG_LIMIT = (est) => Math.round(Math.min(1200, Math.max(300, 2 * (est ?? 60))));
+// A task's usual seconds are RUN_SECS where it has one (whiff's est is 1 on purpose: its first run here
+// killed it at 300 s on its last level, slow, not hung), else its est.
+const HANG_LIMIT = (secs) => Math.round(Math.min(1200, Math.max(300, 2 * (secs ?? 60))));
+const usualSecs = (task) => RUN_SECS[task[0]] ?? task[3];
 const hung = [];
 async function run(task) {
   const slot = await acquire();
   try {
     if (LOCAL) return await runTask(task);
-    const limit = HANG_LIMIT(task[3]);
+    const limit = HANG_LIMIT(usualSecs(task));
     const first = await runTask(task, limit);
     if (!first.hung) return first;
     hung.push(task[0]);
-    process.stdout.write(`\n##[warning]${task[0]} HUNG: killed after ${limit} s (it takes ~${task[3] ?? 60} s); running it once more\n`);
+    process.stdout.write(`\n##[warning]${task[0]} HUNG: killed after ${limit} s (it takes ~${usualSecs(task) ?? 60} s); running it once more\n`);
     const again = await runTask(task, limit);
     return again.hung ? { ...again, why: [`hung twice (killed after ${limit} s each time)`, ...again.why] } : again;
   } finally { release(slot); }
@@ -375,7 +379,10 @@ function runTask([name, argv, taskEnv], limitS = 0) {
     const chunks = [];
     const env = { ...process.env };
     for (const k of NARROWING) delete env[k];
-    const child = spawn(process.execPath, argv, { cwd: root, env: { ...env, ...taskEnv }, stdio: ['ignore', 'pipe', 'pipe'] });
+    // with a watchdog on Linux the task leads its own process group, so a kill takes the processes it started
+    // too (whiff runs a process per level; killing whiff alone left its level running)
+    const group = limitS > 0 && process.platform !== 'win32';
+    const child = spawn(process.execPath, argv, { cwd: root, env: { ...env, ...taskEnv }, stdio: ['ignore', 'pipe', 'pipe'], detached: group });
     children.add(child);
     if (LOCAL && child.pid) { try { setPriority(child.pid, constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* not allowed */ } }
     // each scenario's seconds, from when its header arrived (the output is held, so the log's own
@@ -390,7 +397,7 @@ function runTask([name, argv, taskEnv], limitS = 0) {
     if (limitS > 0) {
       watchdog = setTimeout(() => {
         timedOut = true;
-        try { child.kill('SIGKILL'); } catch { /* gone */ }
+        try { if (group) process.kill(-child.pid, 'SIGKILL'); else child.kill('SIGKILL'); } catch { try { child.kill('SIGKILL'); } catch { /* gone */ } }
       }, limitS * 1000);
     }
     let ended = false;
