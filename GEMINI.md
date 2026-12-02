@@ -2,6 +2,7 @@
 
 You are a guest agent on this repository, free to work on any part of it. **`CLAUDE.md` is the
 project handbook and applies to you in full**, whatever its name says: read it first, every session.
+Then read `HANDOVER.md`: the owner's picks and the choices that are deliberate, which you must not undo.
 This file adds only what a guest needs on top of it, so that every change of yours stays reviewable
 and can be removed with one revert.
 

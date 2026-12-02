@@ -1,0 +1,169 @@
+# HANDOVER — what is deliberate in gcd, and why
+
+**Read this before you touch anything, every session** (CLAUDE.md, start-of-session checklist). It is the
+project's memory of choices that look like mistakes, numbers that were tuned on purpose, and things the
+owner turned down. A fresh session that "fixes" one of these undoes a decision. If something here blocks
+work you believe in, build it behind a switch, film it, and ask the owner; do not quietly change it back.
+
+This file is about the game. How to work (sync, test, film, PRs, Vercel) lives in `CLAUDE.md`. What happened
+in each session lives in `docs/devlog/` (one file per change; ADR-history-fragments). The full reasoning
+behind a decision lives in its ADR (`docs/adr/<slug>.md`, or `docs/DECISIONS.md` for ADR-1..325).
+
+**Tags** (as in `docs/ANIMATION.md`, ADR-303): **[hard]** protects fairness or trust; raise it, never cross it.
+**[owner, date]** a pick the owner made on a film, about that one thing; it binds the default, not the idea
+next to it, and taste can move. **[tuned]** a number set on purpose; change it only with a measurement.
+**[scrapped]** turned down; do not revive unless the owner raises it.
+
+**Keeping it right.** This file is edited in place (it is a digest, not a log). When your change makes, moves
+or reverses a decision of this kind, update its line in the same PR: one line, the decision, the why, the ADR,
+the switch that keeps the other options, and the test that guards it. Delete a line the owner reverses; do
+not stack history here (that is the devlog's job). Keep each section short.
+
+---
+
+## Every change, every area
+
+- **[hard] The default is what the owner tried and approved**, never the variant the agent preferred. PR 117
+  shipped option C as the default over the A the owner had tested; production looked wrong to them and it
+  was reverted (#122). Before a merge, check the default matches the pick; if they never named one, ask.
+- **[hard] Looks are picked from renders or films, not from text.** Options ship behind a `?switch=`; the
+  turned-down ones stay behind it. Films: before | after synced, real speed and slowed, close shot AND the
+  game camera (36 m, 58° pitch, behind the hero). Ticks on a text description proved not to be picks.
+- **[owner] Change only what the owner named.** Many rounds of "new motion" were rejected wholesale; targeted
+  fixes on production were kept. Finding the root cause is still your job (ANIMATION.md).
+- **[owner] "Subtle" is a manner, not an amount.** Check every effect at 1x at the game camera and on the phone
+  before calling it done: "make it subtle" shipped an invisible grass cut once; "make it seen" overshot into
+  big bright strokes the next.
+
+## Combat and fairness
+
+- **[hard] Timing floors** (COMBAT.md): first melee windup ≥ 0.7 s in phase 1, hits of a string ≥ 0.45 s
+  apart, the cue ~0.35 s before impact. A boss is made fast by links, gap-closers, dashes and short
+  recoveries, never by going under these. The owner was asked on 2026-12-01 and said "keep the limits".
+  The one exception: Wen Yao's 0.42 s first blows [owner, 2026-11-27: "stay fast", ADR-249]. It is HIS
+  exception, not a house number.
+- **[hard] Blue means parry.** Nothing of a boss that signals an attack is blue / cyan (cosmetic cyan only).
+  Red cues and red floor telegraphs stay red under any spell family (ADR-wj-own-marks).
+- **[hard] Combat must read to a watcher.** At the game camera you can tell who strikes, where the blades meet
+  and who is pushed back; bodies never merge and no flash hides the contact for more than a few frames.
+- **[owner, 2026-11-14] Defence is never punished.** The guard meter refills fast; an empty meter only knocks
+  the guard open ~0.5 s (no damage, no knockdown); a block never costs health (burning ground drains guard,
+  not HP); landed hits restore guard as well as parries.
+- **[owner, 2026-12-01] Hazards need visible causes** (ADR-terrain-causes, ADR-fall-hint). No timed or random
+  spawns near the hero; every effect comes visibly from its source. No red dashed ground strips under falling
+  pieces on any level (`?fallCue=dust`). A boss-felled piece that lands on the hero covers him (no cyan ghost).
+- **[owner, 2026-11-23] No background colour change for a single perfect parry / dodge** (ADR-181: a dozen calm
+  orange spark letters off the glancing blade). Exceptions the owner asked for: a streak COMBO may take the
+  flurry's cold cast; a BLACK blow may darken the picture.
+- **[owner, 2026-11-27] The parry streak's reward is planted deathblows** (ADR-211): Shatter Web cuts, blood,
+  the flesh sound, no big blade arcs during the combo ("distracting").
+- **[owner] Grove: an unanswered sword draw costs about half health (75 of 160 + knockdown), not a kill**;
+  Lu Wusheng's blows are unseen air pulses, seen only as canes bending and falling (ADR-316, `?airPulse=0`).
+
+## The hero
+
+- **[owner, 2026-12-01] No fight stance** (ADR-no-fight-stance): he fights from his stand at ease;
+  `?stance=fight` keeps the old hold (headless suites still use it). Four rounds of holds and three rounds of
+  low guards were all turned down: do not try a fifth without asking what was disliked.
+- **[owner, 2026-12-01] Sword length B, 1.12 m** (ADR-sword-b); the glacier blade look (deep cold blue, soft
+  bloom at rest; ADR-318, `?blade=`). Hit reach did not change with the look.
+- **[owner, 2026-12-01] The light step stops 1 m off the boss's hurt surface** (ADR-lunge-stop, `?lungeStop=`):
+  before, the step-in assist only ever lengthened a step and pushed him into the boss's face.
+- **[owner, 2026-11-26] Attacks: combo A with the ending slash** (PR 167, `combos.js`, `slashFx.js`). The slash
+  follows the blade's path ON SCREEN; it is an ending slash, not a trace of the blade.
+- **[owner, 2026-11-30] The parry meets the blade in front and beats it away** (ADR-307, `?parryMove=b`). Do
+  not bring back the rock-back or a contact beside the chest. Still open: the pushback slide after a
+  parry (`deflectPush`, 0.16 m in `player.js`).
+- **[owner, 2026-11-30] Guard feet stay planted; the roll rises with the point out at his side** (ADR-308,
+  `?guardFeet=a`, `?rollRise=b`).
+- **[owner, 2026-11-25] The run: blade forward-down beside the right leg, natural free-arm swing** (ADR-229,
+  `?runSword=g2`, `?runArm=a`). The sword hand is drawn in two pieces (back of hand on the forearm, fingers on
+  the sword); a blade "in line" with the forearm reads as a pole.
+- **[owner, 2026-11-30] Idles** (ADR-319): antics toss / shoulder / glance / perch and fairy loops / perch /
+  explore / startle. Turned down: kata, stretch, palm, shoo, fairy sparkles, hiding the fairy. The fairy
+  glides at ≤ 2.4 m/s (springs read "too fast").
+- **[owner, 2026-11-21] Letter size B and a dark figure** (ADR-129): one dark figure of chunky letters, a dim
+  rim, light only where something happens. The glowing swing arc is the owner's: do not dim it. Judge his look
+  at 1440p as well as 720p (a look tied to a pixel size is a different look per screen).
+- **Rated good on 2026-11-30, leave alone:** hit 1 (draw cut), hit 2, the join 1 → 2, run and stop, the
+  wyrm's bite, Tian Lei circling, Wen Yao's flinch, Varr Nihil's stagger. A pop the numbers show in a move the
+  owner rated good (hit 1's one-frame chest turn) is not a reason to change it.
+
+## Bosses
+
+- **[owner, 2026-11-26] Bosses are drawn like the hero in STYLE, not in colours** (ADR-193, ADR-220): each boss
+  keeps his own colours, outfit and detail (Shen Hui's straw hat). Darkening a boss toward the hero's cloak
+  was rejected.
+- **[owner, 2026-11-20] The wyrm: build C** (lean, head high, quill mane; ADR-123, `?wyrmLook=`). Keep its
+  surface, letters and palette: three full redraws were rejected. Change build, pose and menace only.
+- **[owner] Homage bosses keep their own names and drop the source's signature marks** (legal pass,
+  2026-12-01: ADR-fox-pearl-fire, ADR-wj-own-marks, ADR-hall-set-marks). Never name an outside work in code,
+  docs, commits or the game; write "the source". Move ids may keep old words (`wokenOne`, `azureDraw`) on
+  purpose. Xin Yi is "the Keeper of the Page"; "the Source" (phase 3's scene) is still open with the owner.
+  Tian Lei wears the ember gi (the source's colours are off on purpose).
+- **[owner, 2026-12-01] The Hauler: body B** (sculpted armour on the block rig; ADR-hauler-sheet-body,
+  `?haulerBody=box|model`). Its forms are machines, never animals (the beast was rejected); every
+  transformation is a quick strike, one every 6-8 s with a ~0.5 s opening on landing (ADR-hauler-strikes).
+  The drill is gone. The owner wants the whole game fast-paced: speed from folds and chaining, not the floors.
+- **[owner, 2026-12-01] The False Saint fights in a cathedral by day, open to its town** (ADR-saint-cathedral,
+  look `warm`): no people shown, no black void above an interior (62 m ceiling), grass outside. His beams'
+  floor marks are soot and a cooling glow, no letters (`?fsMarks=glow`).
+- **[owner, 2026-11-29] The grove: thin, dense bamboo E** (ADR-316, `?bamboo=`); thick "timber" canes were
+  rejected.
+
+## The world and the look
+
+- **[hard] One art design: the dragon look** (CLAUDE.md, STYLE.md "The house style"; ADR-093, 098, 100).
+- **[owner, 2026-11-25] The dragon print for ground, floors, grass, props and trees** (ADR-198): printed grass
+  tufts (a), a cut that visibly cuts the ground, leaves that do not read as letters, small chips (0.6x; 0.5x
+  vanished).
+- **[owner, 2026-11-23] Anything that drifts in the air is many tiny faint letters in a clump** (ADR-163,
+  `LetterBatch`): wisps of 64-96 letters, banks of 160-220. Never big strokes or a lit band of the ground.
+- **[owner, 2026-11-24] Effects are subtle AND immediate**: no visible projectile or foreshadowing line for an
+  air blow, nothing that starts after the blow.
+
+## Sound
+
+- **[owner, 2026-11-24] Sound effects are the original synth** (ADR-178, `?sfx=new` turns the recordings on);
+  the recorded MUSIC stays (ADR-117: dark ambience to explore, brooding / choral in fights; no chiptune, no
+  rock). Five rounds of swing and warning sounds were all turned down: before another, ask the owner what
+  they want (a reference, an instrument) instead of offering a menu.
+- **[owner] Serious, weighty sounds**: pitch climbs and bells read "for kids".
+
+## UI
+
+- **[owner, 2026-11-14] The HUD is bare and faint** (ADR-096, 098): the lock-on mark fades within 3 s; a tiny
+  faint minimap; touch controls are outlines that do not cover the game; portrait is a real layout. A new
+  marker defaults to small, dim and temporary.
+
+## Scrapped: do not revive unless the owner raises it
+
+- 2D sprites / pixel art for the characters (2026-11-21).
+- Reference footage, pose tracking or mocap fitting for motion (2026-11-26, again 2026-11-27).
+- The cinematic last blow (`?lastBlow=`, 2026-11-28).
+- The digit slash, the slice, the belt hand, `?combo=e`, the shield, `?plant`, `?poke`, `?slashSoft`, the
+  one-piece coat (2026-11-27/28).
+- The soft wrist of PR 179 (2026-11-27).
+- The low guards i / j / n1 / n4 / p / q / r (2026-11-30 and 12-01); the Shrike outfit (2026-12-01).
+- A terminal / screen-filter finish, or a typed lattice ground (2026-11-14).
+- Screen grade, dimming or vignettes for a single perfect parry / dodge (2026-11-23).
+- The Hauler's drill and beast forms (2026-12-01).
+
+## Tuned on purpose
+
+Numbers a session may be tempted to "clean up". Each was measured or picked; change one only with a
+measurement and say so in the PR.
+
+| What | Value | Where | Why |
+|---|---|---|---|
+| Phase-1 first windup / string gap / cue lead | ≥ 0.7 s / ≥ 0.45 s / ~0.35 s | COMBAT.md, boss tuning | [hard] reaction floors |
+| Wen Yao's first blows | 0.42 s | thousandFox tuning | owner's exception (ADR-249) |
+| Hero sword | 1.12 m | ADR-sword-b | owner tried it in game |
+| Light step stop | 1 m off the hurt surface | ADR-lunge-stop | no face-planting into the boss |
+| Parry pushback | 0.16 m | `player.js` `deflectPush` | a gameplay rule; whether it reads as backing off is open |
+| Grove draw damage | 75 of 160 + knockdown | `sheathed/tuning.js` | owner: half health, not a kill |
+| Grove pace meter, P3 `rampMean` | 1.02 (was 1.04) | `sheathed/tuning.js` | the open grove; owner's call to raise |
+| Fairy peak speed | ≤ 2.4 m/s (eased glides) | `player/presence.js` | springs at 6-10 m/s read "too fast" |
+| Wyrm bite contact | `biteEarly` 0.06 s | `dragon/tuning.js` | the motion fixes moved bites 100-133 ms early; `integ timing` holds ±85 ms |
+| Fight length | ≤ 180 s | `bench.mjs` (every suite's `bench`) | owner: 3-minute fights; why the Saint has 5400 HP and Halcyon 7000 |
+| Cost per level | +3 % max | `tests/cost-baseline.json` | 60 fps on every device (ADR-206) |
