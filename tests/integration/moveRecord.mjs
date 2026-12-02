@@ -222,6 +222,11 @@ export function makeRecorder(H) {
     hold: { label: 'the fight hold near a foe, 3 s' },
     run: { label: 'a steady run north toward the foe, 1.6 s (after 0.8 s to get going)' },
     strafe: { label: 'a steady run east, across the foe 14 m north (not in the good set)' },
+    // (ADR-hero-joins / ADR-hero-feet-plant: the joins and the turns the plan's films are about; not in the good set)
+    turns: { label: 'the light combo, the aim swung 70° to his left before each hit (the feet through the turns)' },
+    runCut: { label: 'a run north, hit 1 out of it, the stick let go (the run → swing → stand joins)' },
+    cutGuard: { label: 'hit 1, the guard raised in its recovery (a swing cancelled into the guard)' },
+    shoved: { label: 'a blow taken unguarded from the front: 20 damage, knockback 6 (the flinch and the shove)' },
   };
 
   async function recordHero(kind) {
@@ -230,13 +235,15 @@ export function makeRecorder(H) {
     const G = build(HERO_FOE);
     const { game, input } = G;
     const p = game.player, d = game.dragon;
-    heroStage(G, { explore: kind === 'stand', foeDist: kind === 'parry' ? 2.4 : kind === 'run' ? 40 : 14 });
+    heroStage(G, { explore: kind === 'stand', foeDist: kind === 'parry' ? 2.4 : kind === 'run' || kind === 'runCut' ? 40 : 14 });
+    let aimYaw = Math.PI; // (turns: the aim swung round before each hit)
+    if (kind === 'turns') G.aim = () => game.mouseGround.set(p.position.x + 60 * Math.sin(aimYaw), 0, p.position.z + 60 * Math.cos(aimYaw));
     const frames = [];
     let label = 'before';
     let px = p.position.x, pz = p.position.z;
     const step = (each) => {
       each?.();
-      if (kind !== 'parry' && kind !== 'stand') d.position.set(0, 0, kind === 'run' ? -40 : -14);
+      if (kind !== 'parry' && kind !== 'stand') d.position.set(0, 0, kind === 'run' || kind === 'runCut' ? -40 : -14);
       G.aim();
       G.tick(DT);
       p.hp = p.maxHp;
@@ -261,17 +268,18 @@ export function makeRecorder(H) {
     const iStart = frames.length;
     const beats = [], joins = [];
     let iEnd = -1;
-    if (kind === 'combo' || kind === 'single') {
+    if (kind === 'combo' || kind === 'single' || kind === 'turns') {
       label = 'move';
-      const nHits = kind === 'combo' ? 5 : 1;
+      const nHits = kind === 'single' ? 1 : 5;
       let clicked = new Set(), hits = 0, lastAtk = null, done = -1;
+      if (kind === 'turns') aimYaw += 1.22;
       input.click(0);
       for (let i = 0; i < 600; i++) {
         const s = step(() => {
           const a = p.atk;
           if (a && a !== lastAtk) { lastAtk = a; hits++; }
           // the next click as this hit's recovery begins (inside its chain window)
-          if (a && hits < nHits && !clicked.has(a) && a.t >= (a.def.windup ?? 0) + (a.def.active ?? 0)) { clicked.add(a); input.click(0); }
+          if (a && hits < nHits && !clicked.has(a) && a.t >= (a.def.windup ?? 0) + (a.def.active ?? 0)) { clicked.add(a); if (kind === 'turns') aimYaw += 1.22; input.click(0); }
         });
         if (done < 0 && hits >= nHits && !s.atk) done = frames.length - 1;
         if (done >= 0 && frames.length - 1 - done >= POST) break;
@@ -303,6 +311,37 @@ export function makeRecorder(H) {
         delete b.atk;
       }
       for (const f of frames) { delete f.atk; }
+    } else if (kind === 'runCut') {
+      input.axis = { x: 0, y: 1 };
+      go(0.8);
+      label = 'move';
+      const i0 = frames.length;
+      input.click(0);
+      let a0 = null;
+      for (let i = 0; i < 120; i++) { const s = step(); a0 ??= p.atk; if (a0 && (p.atk !== a0 || s.state !== 'attack')) break; }
+      input.axis = { x: 0, y: 0 };
+      go(0.6);
+      iEnd = frames.length - 1;
+      go(POST * DT);
+      return finish({ iStart: i0, iEnd, beats: [], joins: [] });
+    } else if (kind === 'cutGuard') {
+      label = 'move';
+      input.click(0);
+      let held = false;
+      for (let i = 0; i < 90 && !held; i++) step(() => { const a = p.atk; if (a && a.t >= (a.def.windup ?? 0) + (a.def.active ?? 0) + 0.04) { input.press(1); held = true; } });
+      go(0.6);
+      input.up(1);
+      go(0.1);
+      iEnd = frames.length - 1;
+      go(POST * DT);
+    } else if (kind === 'shoved') {
+      label = 'move';
+      p.debug.god = false;
+      step(() => p.takeHit({ damage: 20, knockback: 6, kind: 'blow', attack: 'probe', tell: 'normal', from: { x: 0, z: -2 }, nx: 0, nz: 1 }));
+      p.debug.god = true;
+      go(1.2);
+      iEnd = frames.length - 1;
+      go(POST * DT);
     } else if (kind === 'dodge') {
       label = 'move';
       input.axis = { x: 0, y: 1 };

@@ -14,6 +14,8 @@ import { parryMoveDef } from './parryMove.js';
 import { atkFeetKeep, atkLevelK, ATK_LEVEL_AT, comboCloakOn } from './lightStep.js';
 import { anticsList, anticsKey, ANTICS } from './antics.js';
 import { rollRunTune } from './rollRun.js';
+import { Joins, joinsTune } from './joins.js'; // ?joins= (ADR-hero-joins)
+import { plantsFeet, plantFeet } from './feetPlant.js'; // ?feetPlant= (ADR-hero-feet-plant)
 
 // Procedural animation for the Wanderer, keyed to the owner's concept sheets ("Movement" / "Combat
 // key poses"). Every frame a target POSE (a flat Float32Array) is built for the current clip as a
@@ -191,6 +193,8 @@ export function dirLerp(out, i, ax, ay, az, bx, by, bz, t, mem = null) {
   }
   v3(out, i, x, y, z);
 }
+/** dirLerp between two poses' blades (joins.js: the way round an inertial join takes). */
+const dirPath = (out, i, a, b, t, mem) => dirLerp(out, i, a[i], a[i + 1], a[i + 2], b[i], b[i + 1], b[i + 2], t, mem);
 /** Turn the blade direction p[i..i+2] toward (x, y, z) by t, round the outside (see dirLerp). */
 function dirTo(p, i, x, y, z, t) {
   if (!(t > 0)) return;
@@ -3441,6 +3445,8 @@ export class HeroAnimator {
       { joint: rig.spine, x: 0, y: 0.06, z: 0, r: 0.11 },
       { joint: rig.pelvis, x: 0, y: -0.02, z: 0, r: 0.13 },
     ];
+    // ?joins=a (joins.js, ADR-hero-joins): the hero's joins as an inertial offset instead of the cross-fade
+    this.joins = this.freeHand ? new Joins(N, P.swD, ANGLES, dirPath) : null;
     this.reset();
   }
 
@@ -3518,6 +3524,7 @@ export class HeroAnimator {
     this.rrFeet = this.rrEntry > 0.5;
     if (this.rrEntry > 0) this.blendDur = this.rrEntry >= 0.999 ? 0 : this.blendDur * (1 - this.rrEntry);
     this.rrK = 0;
+    if (this.joins) this.joins.start(this.blendDur, joinsTune()); // ?joins=a (joins.js)
     if (key === 'roll') {
       this.rrHold = -1;
       this.rrPhased = false;
@@ -3642,6 +3649,7 @@ export class HeroAnimator {
     this.from.set(this.cur);
     this.target.set(this.cur);
     this.blendT = this.blendDur = 1;
+    this.joins?.reset();
     for (const st of this.coatState) {
       for (const c of st) c.x = c.vx = c.z = c.vz = 0;
     }
@@ -3859,12 +3867,16 @@ export class HeroAnimator {
     this.poses[this.key](this.target, this);
     if (this.key === 'roll') this._rollRun(dt);
     if (this.freeHand) this._bearing(dt);
-    if (this.blendT < this.blendDur) {
+    const JT = this.joins ? joinsTune() : null; // ?joins=a (joins.js): the inertial offset instead of the fade
+    if (JT && JT.kind !== 'dead' && this.joins.step(this.cur, this.from, this.target, dt, this.pathCh, JT)) {
+      if (this.blendT < this.blendDur) this.blendT += dt;
+    } else if (this.blendT < this.blendDur) {
       this.blendT += dt;
       const u = clamp(this.blendT / this.blendDur, 0, 1);
       // attack entries (easeOut) get there early and hold the coil, but start from rest: an
       // ease-out cubic jumped the blade a third of the way (~80° round the body) in its first frame
-      blend(this.cur, this.from, this.target, this.easeOut ? smoothstep(0, ENTRY_EASE, u) : u * u * (3 - 2 * u), this.fadeMem);
+      // (?joins=c, joins.js: from the start pose carried on at the speed it had, not frozen)
+      blend(this.cur, JT?.kind === 'dead' ? this.joins.carry(this.from, this.blendT, JT) : this.from, this.target, this.easeOut ? smoothstep(0, ENTRY_EASE, u) : u * u * (3 - 2 * u), this.fadeMem);
       if (this.pathCh) {
         // a windup path (light 1's loop, the slam's raise) already starts from the entry pose: the
         // channels it drives are final
@@ -3874,6 +3886,7 @@ export class HeroAnimator {
       this.cur.set(this.target);
     }
     if (this.arriveDur > 0) this._arriveMix(dt > 0 ? Math.max(dt, fin(this.player?.game?.realDt, dt)) : 0); // (real time: the freeze)
+    if (this.joins) this.joins.note(this.cur, dt, P.swD); // (joins.js: the pose and its speed for the next join)
     this._feet(dt);
     if (this.freeHand) this._sideLinger(dt);
     for (let i = 0; i < N; i++) {
@@ -3882,6 +3895,7 @@ export class HeroAnimator {
         this.wristL.ok = false;
         this.from.set(this.cur);
         this.blendT = this.blendDur;
+        this.joins?.reset();
         for (const F of this.feet) F.init = false;
         break;
       }
@@ -4258,6 +4272,7 @@ export class HeroAnimator {
     if (!WALK_KEYS.has(this.key) || !pl.position) {
       // a clip that asks for it (a duelist's move: `steps`) keeps its feet on the ground too
       if (pl.position && pl.atk?.def?.steps) this._feetClip(dt);
+      else if (pl.position && plantsFeet(this)) plantFeet(this, dt, P, ANK); // ?feetPlant=a (feetPlant.js)
       else for (const F of this.feet) F.init = false;
       return;
     }

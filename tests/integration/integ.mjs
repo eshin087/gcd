@@ -17077,6 +17077,138 @@ async function scenarioWyrmFix() {
 // page; '0' headless) lays the run's pose over the roll's tail, so he is up in the stride well before the
 // state lets him run, with no pop at the hand-over, the roll's timings (gameplay) the same, and a stick let go
 // mid-roll still settling to the same stand.
+/** ?joins= (ADR-hero-joins): the roll's way out into the stand (its recovery), today against the inertial forms:
+ *  the worst second difference of the hero's joints around the join, at 60 fps and at a slow phone's 24 fps. */
+async function scenarioJoins() {
+  out('\n== scenario JOINS (?joins=: the hero\'s joins carry his speed instead of fading from a frozen pose; ADR-hero-joins) ==');
+  const JN = await imp('src/entities/player/joins.js');
+  const was = JN.joinsMode();
+  const v = new THREE.Vector3();
+  let last = null;
+  const take = (mode, dt = DT) => {
+    JN.setJoins(mode);
+    const G = (last = build());
+    const { game, input } = G;
+    fightSetup(G);
+    settle(G);
+    place(G, 14);
+    const p = game.player, R = p.rig;
+    const pts = () => [R.pelvis, R.head, R.sword, R.arms.L.wrist ?? R.arms.L.fore, R.legs.R.shin, R.legs.L.shin, R.legs.R.foot, R.legs.L.foot];
+    const fr = [];
+    let end = -1, bad = 0;
+    input.axis = { x: 0, y: 1 };
+    input.tap('Space');
+    const n = Math.round(1.4 / dt);
+    for (let i = 0; i < n; i++) {
+      if (i === 2) input.axis = { x: 0, y: 0 };
+      aimAt(G);
+      G.tick(dt);
+      if (end < 0 && i > 2 && p.state !== 'roll') end = i;
+      const on = p.lean ? p.lean.on : false;
+      if (p.lean) p.lean.on = false;
+      R.root.updateMatrixWorld(true);
+      const P = p.position;
+      // (the tip: 1 m down the blade)
+      const k = pts().map((o) => { v.set(0, 0, 0).applyMatrix4(o.matrixWorld); return [v.x - P.x, v.y - P.y, v.z - P.z]; });
+      v.set(0, 0, 1).applyMatrix4(R.sword.matrixWorld);
+      k.push([v.x - P.x, v.y - P.y, v.z - P.z]);
+      for (const q of k) for (const c of q) if (!Number.isFinite(c)) bad++;
+      fr.push(k);
+      if (p.lean) p.lean.on = on;
+    }
+    // the worst second difference (m a frame², at this dt) around the roll's end: 2 frames before to 0.33 s after
+    let pop = 0, step = 0;
+    const a0 = Math.max(2, end - 2), a1 = Math.min(fr.length - 1, end + Math.round(0.33 / dt));
+    for (let i = a0; i <= a1; i++) for (let j = 0; j < fr[i].length; j++) pop = Math.max(pop, Math.hypot(...fr[i][j].map((c, m) => c - 2 * fr[i - 1][j][m] + fr[i - 2][j][m])));
+    for (let i = 1; i < fr.length; i++) for (let j = 0; j < fr[i].length; j++) step = Math.max(step, Math.hypot(...fr[i][j].map((c, m) => c - fr[i - 1][j][m])));
+    return { pop, step, end, bad };
+  };
+  try {
+    const O = take('0'), A = take('a'), C = take('c');
+    out(`     the roll's way out, worst jolt: today ${(O.pop * 1000).toFixed(0)} mm/f², a ${(A.pop * 1000).toFixed(0)}, c ${(C.pop * 1000).toFixed(0)}`);
+    assert(O.bad + A.bad + C.bad === 0, 'every pose finite');
+    assert(A.end === O.end && C.end === O.end && O.end > 0, `the roll ends on the same frame (${O.end} / ${A.end} / ${C.end}): the joins are drawn, not gameplay`);
+    assert(C.pop < 0.85 * O.pop, `c (dead blending) takes the stop out of the roll's way out (${(O.pop * 1000).toFixed(0)} → ${(C.pop * 1000).toFixed(0)} mm/f²)`);
+    assert(A.pop < O.pop, `a (inertialization) too (${(O.pop * 1000).toFixed(0)} → ${(A.pop * 1000).toFixed(0)} mm/f²)`);
+    // a slow phone's frames (42 ms): the offset's curves are exact per step, nothing blows up
+    for (const m of ['a', 'b', 'c']) {
+      const S = take(m, 1 / 24), S0 = take('0', 1 / 24);
+      out(`     at 24 fps, ${m}: worst jolt ${(S.pop * 1000).toFixed(0)} mm/f² (today ${(S0.pop * 1000).toFixed(0)}), biggest step ${S.step.toFixed(3)} m (today ${S0.step.toFixed(3)})`);
+      assert(S.bad === 0 && S.step < S0.step + 0.05 && S.pop < 1.5 * S0.pop, `${m} at 24 fps: finite, no bigger step or jolt than today's`);
+    }
+  } finally {
+    JN.setJoins(was);
+  }
+  return last;
+}
+
+/** ?feetPlant= (ADR-hero-feet-plant): the light combo with the aim swung 70° before each hit; the planted feet's
+ *  ground travel through the cuts, today against the world-pinned feet; the guard's feet untouched. */
+async function scenarioFeetPlant() {
+  out('\n== scenario FEETPLANT (?feetPlant=: the hero\'s feet hold the ground through his fight moves; ADR-hero-feet-plant) ==');
+  const FP = await imp('src/entities/player/feetPlant.js');
+  const was = FP.feetPlantMode();
+  const v = new THREE.Vector3();
+  let last = null;
+  const take = (mode, guard = false) => {
+    FP.setFeetPlant(mode);
+    const G = (last = build());
+    const { game, input } = G;
+    fightSetup(G);
+    settle(G);
+    place(G, 14);
+    const p = game.player, R = p.rig;
+    let aim = Math.atan2(game.dragon.position.x - p.position.x, game.dragon.position.z - p.position.z);
+    const aimNow = () => game.mouseGround.set(p.position.x + 8 * Math.sin(aim), 0, p.position.z + 8 * Math.cos(aim));
+    const feet = [];
+    let slide = 0, step = 0, bad = 0, hits = 0, lastAtk = null;
+    const turned = new Set();
+    if (guard) input.press(1);
+    else {
+      aim += 1.22;
+      aimNow();
+      input.click(0);
+    }
+    for (let i = 0; i < 180; i++) {
+      if (guard && i === 60) input.up(1);
+      const a = p.atk;
+      if (!guard && a && a !== lastAtk) { lastAtk = a; hits++; }
+      if (!guard && a && hits < 5 && !turned.has(a) && a.t >= (a.def.windup ?? 0) + (a.def.active ?? 0)) { turned.add(a); aim += 1.22; aimNow(); input.click(0); }
+      if (guard) aimAt(G);
+      else aimNow();
+      G.tick(DT);
+      R.root.updateMatrixWorld(true);
+      const f = [R.legs.R.foot, R.legs.L.foot].map((o) => { v.set(0, 0, 0).applyMatrix4(o.matrixWorld); return [v.x, v.y, v.z]; });
+      for (const q of f) for (const c of q) if (!Number.isFinite(c)) bad++;
+      if (feet.length) {
+        for (let k = 0; k < 2; k++) {
+          const A0 = feet[feet.length - 1][k], B0 = f[k], d = Math.hypot(B0[0] - A0[0], B0[2] - A0[2]);
+          step = Math.max(step, d);
+          // a foot on the ground that moves along it (not lifted, not flying): it slides
+          if (p.state === 'attack' && A0[1] < 0.15 && B0[1] < 0.15 && Math.abs(B0[1] - A0[1]) < 0.004 && d < 0.025 && d > 0.0008) slide += d;
+        }
+      }
+      feet.push(f);
+    }
+    return { slide, step, bad, hits, feet };
+  };
+  try {
+    const O = take('0'), A = take('a');
+    out(`     the turning combo (${O.hits} / ${A.hits} hits): planted feet slide ${O.slide.toFixed(3)} m → ${A.slide.toFixed(3)} m; biggest foot step a frame ${O.step.toFixed(3)} → ${A.step.toFixed(3)} m`);
+    assert(O.bad + A.bad === 0 && A.hits === O.hits && O.hits === 5, 'finite, the same five hits');
+    assert(A.slide < 0.8 * O.slide, `a: the planted feet slide less through the turns (${O.slide.toFixed(3)} → ${A.slide.toFixed(3)} m)`);
+    assert(A.step < Math.max(0.2, O.step + 0.03), `a: no foot jumps (biggest step a frame ${A.step.toFixed(3)} m)`);
+    // the guard's feet (the owner's pick ?guardFeet=a, a walking clip): exactly as before
+    const GO = take('0', true), GA = take('a', true);
+    let dg = 0;
+    for (let i = 0; i < GO.feet.length; i++) for (let k = 0; k < 2; k++) dg = Math.max(dg, Math.hypot(...GO.feet[i][k].map((c, m) => c - GA.feet[i][k][m])));
+    assert(dg < 1e-6, `the guard's feet untouched (${dg.toExponential(1)} m apart)`);
+  } finally {
+    FP.setFeetPlant(was);
+  }
+  return last;
+}
+
 async function scenarioRollRun() {
   out('\n== scenario ROLLRUN (?rollRun=: the roll runs out into the stride sooner, no pop, the roll\'s timings kept; ADR-roll-run) ==');
   const RR = await imp('src/entities/player/rollRun.js');
@@ -17182,6 +17314,8 @@ async function scenarioRollRun() {
 
 const SCENARIOS = {
   dashland: scenarioDashLand,
+  joins: scenarioJoins,
+  feetplant: scenarioFeetPlant,
   wyrmmotion: scenarioWyrmMotion,
   wyrmneck: scenarioWyrmNeck,
   wyrmhead: scenarioWyrmHead,

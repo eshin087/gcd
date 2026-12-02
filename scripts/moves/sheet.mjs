@@ -13,6 +13,7 @@
 // Options: --level <id> (the hero's level, default ash) · --dist <m> · --with <boss move> (the hero's
 // parry) · --size 1920x1080 · --seed n · --query a=b&c=d (extra URL parameters) · --no-sides · --no-clip
 // · --keep-frames · --port n (5191) · --cdp n (9391)
+// · --base-query a=b (the --base film's own URL parameters; with --base . one checkout films a switch off against on)
 import { spawn, spawnSync } from 'node:child_process';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -594,7 +595,8 @@ async function main() {
           const base = path.resolve(a.base);
           if (!fs.existsSync(path.join(base, 'index.html'))) throw new Error(`--base ${base}: no index.html there (not a checkout of the game?)`);
           const h = await captureMove(rig, { ...opts, move, out: `${out}/here` });
-          const b = await captureMove(rig, { ...opts, move, root: base, out: `${out}/base` });
+          // (--base-query: the base film's own URL parameters, so one checkout films a switch off against on)
+          const b = await captureMove(rig, { ...opts, move, root: base, out: `${out}/base`, query: a['base-query'] ?? opts.query });
           await compare(rig, path.join(outRoot, out), h, b);
           console.log(`moves: before / after in ${path.join(outRoot, out)} (compare.png, compare-curves.png${h.clip && b.clip ? ', compare.mp4' : ''}; here/ and base/ hold each sheet)`);
           report(h);
