@@ -90,7 +90,7 @@ export function eyeBeam(fx, look, ax, ay, az, bx, by, bz, w, k, dt) {
   while (s.shimAcc >= 1) {
     s.shimAcc -= 1;
     const t = fx.lr();
-    const o = fx._rec(ax + dx * t, ay + dy * t + 0.05, az + dz * t, fx.lrand(0.35, 0.6), 0.09, 0.05, "'.`", SHIM, SHIM_END);
+    const o = fx._rec(ax + dx * t, ay + dy * t + 0.05, az + dz * t, fx.lrand(0.35, 0.6), 0.09, 0.05, "'.`", fx.heat?.shim ?? SHIM, fx.heat?.shimEnd ?? SHIM_END);
     o.vy = fx.lrand(0.6, 1.4);
     o.vx = fx.lrand(-0.15, 0.15);
     o.vz = fx.lrand(-0.15, 0.15);
@@ -130,10 +130,10 @@ function foot(fx, s, x, y, z, ux, uz, k, dt, life, look) {
   const fy = Math.max(0.12, Math.min(y, 0.6));
   if (life > 0) {
     if (look === 'a') {
-      // the molten spot: a low glow of fire, a white heart
+      // the molten spot: a low glow of fire, a white heart (?halHeat=a|b: in the heat's own colour, the void slot)
       for (let i = 0; i < 14; i++) {
         const a = i * 2.39996, r = 0.55 * Math.sqrt((i + 0.5) / 14);
-        fx._blob(x + Math.cos(a) * r, fy, z + Math.sin(a) * r, 0, 0, 0, life, 0.34, 0.34, 0.55 + 0.25 * fx.lr(), 0, K_FIRE);
+        fx._blob(x + Math.cos(a) * r, fy, z + Math.sin(a) * r, 0, 0, 0, life, 0.34, 0.34, 0.55 + 0.25 * fx.lr(), 0, fx.heat ? K_VOID : K_FIRE);
       }
       fx._blob(x, fy + 0.05, z, 0, 0, 0, life, 0.22, 0.22, 1.25 * k, 0, K_STEEL);
     } else {
@@ -157,7 +157,7 @@ function foot(fx, s, x, y, z, ux, uz, k, dt, life, look) {
     while (s.sparkAcc >= 1) {
       s.sparkAcc -= 1;
       const a = Math.atan2(-uz, -ux) + fx.lrand(-1.1, 1.1), sp = fx.lrand(3, 8);
-      const o = fx._rec(x, fy + 0.1, z, fx.lrand(0.22, 0.45), 0.1, 0.03, "*+'", SPARK, SPARK_END);
+      const o = fx._rec(x, fy + 0.1, z, fx.lrand(0.22, 0.45), 0.1, 0.03, "*+'", fx.heat?.spark ?? SPARK, fx.heat?.sparkEnd ?? SPARK_END);
       o.vx = Math.cos(a) * sp;
       o.vz = Math.sin(a) * sp;
       o.vy = fx.lrand(2, 5.5);
