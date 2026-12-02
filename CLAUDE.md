@@ -26,6 +26,8 @@ Read this file first, every session.
 - Stack: Three.js 0.180 (WebGL2), plain ES modules, no framework, esbuild only for the release bundle.
 
 ## Start-of-session checklist
+0. Read `HANDOVER.md` (the project root): what is deliberate in the game and why, the owner's picks, numbers
+   tuned on purpose and what was scrapped. Do not "fix" a line of it back; if one blocks you, ask the owner.
 1. See where work stands: `npm run history` (the newest of each history file), `npm run history -- devlog 5`
    (the newest DEVLOG entries: `docs/devlog/`, then `docs/DEVLOG.md`) and `npm run history -- changelog`
    (`CHANGELOG.md` → `[Unreleased]` with `changes/`).
@@ -277,7 +279,8 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   `src/ui/changelog.js`, new sections of `docs/ROADMAP.md`) are closed: `npm test` (`changelogcheck`)
   fails on a new entry in them and says where it goes. Every working session ends by adding:
   1. `docs/devlog/<YYYY-MM-DD>-<slug>.md`: the DEVLOG entry, first line `## <date> — <title> (<branch>,
-     ADR-...)` (what changed, why, what's next, open issues);
+     ADR-...)` (what changed, why, which files, which test covers it (`**Files:**`, `**Tested by:**`),
+     what's next, open issues);
   2. `changes/<YYYY-MM-DD>-<slug>.md`: the CHANGELOG headline (`- **Title** (date, ADR-...). *Added:* ...
      *Changed:* ... *Fixed:* ... *Removed:* ...`), then `## What's new` and the short player-facing notes
      (plain text) the game's WHAT'S NEW list shows under the same title. The game reads the folder
@@ -290,6 +293,9 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   4. for a new ROADMAP section (a milestone, follow-ups left open), `docs/roadmap/<YYYY-MM-DD>-<slug>.md`
      (a `## ` heading and the checklist, no milestone number); ticking a box that already exists, in
      `docs/ROADMAP.md` or a file there, is an edit in place.
+  5. when the change makes, moves or reverses a deliberate choice (an owner's pick, a number tuned on
+     purpose, something turned down), its line in `HANDOVER.md`, edited in place (ADR-handover). That file
+     is the one shared file every such PR edits: keep the edit to your line(s).
   The formats with an example are in each folder's `README.md`; `npm run history -- check` checks them in
   a second. Same date, same slug for the four files of one piece of work is the habit.
 - **Commits**: small, imperative subject (`combat: add parry window`), body explains why. Area
