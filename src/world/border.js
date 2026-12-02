@@ -45,7 +45,7 @@ export const BORDERS = Object.freeze({
   ash: Object.freeze({ kind: 'crag', r: 46, col: [0.11, 0.11, 0.12] }),
   // the crater's outer wall: black glassy rock
   starless: Object.freeze({ kind: 'crag', r: 46, col: [0.11, 0.1, 0.13] }),
-  // the badlands: red clay buttes in a ring (the crown, `?ring=c`, has its own rim and keeps it)
+  // the badlands: red clay buttes in a ring (the crown, `?ring=c`, has its own rim and its own walk edge: skybreakRing.js)
   ring: Object.freeze({ kind: 'crag', r: 46, col: [0.19, 0.125, 0.09], skip: () => lookOf('ring', 'a', 'a') === 'c' }),
   // the terrace's hillside: mossy grey rock among the dead trees
   fox: Object.freeze({ kind: 'crag', r: 46, col: [0.1, 0.11, 0.1] }),

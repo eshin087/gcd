@@ -1442,12 +1442,53 @@ async function scenarioLooks() {
     assert(G.game.dragon.clones.list.length === TUNING.clones.pool, `?clones=${v} builds`);
   }
   LS.setLook('clones', null);
+  // (?foxfire= picks the slot's colour under the Pearl as it shipped before: the fox-fire Pearl, the
+  // default since ADR-fox-pearl-fire, turns the slot jade itself)
+  LS.setLook('foxPearl', '0');
   for (const v of ['a', 'b', 'c']) {
     LS.setLook('foxfire', v);
     const G = build();
-    assert(G.game.dragon.fx.look === v, `?foxfire=${v}`);
+    assert(G.game.dragon.fx.look === v, `?foxfire=${v} (with ?foxPearl=0)`);
   }
   LS.setLook('foxfire', null);
+  LS.setLook('foxPearl', null);
+  assert(build().game.dragon.fx.look === 'a', 'by default his foxfire is jade (the fox-fire Pearl turns the slot)');
+  LS.setLook('foxfire', 'b');
+  { const f = build().game.dragon.fx; assert(f.look === 'a' && f.PK === f.FOX && f._front === 'void', '?foxfire=b does not turn the fox-fire Pearl orange'); }
+  LS.setLook('foxfire', null);
+  // the Pearl's drawing (?foxPearl=, look.js pearlLook; ADR-fox-pearl-fire): a - c draw it with no
+  // self's hands on it (no self holds or lifts it), the gameplay the same; 0 as it shipped before
+  {
+    assert(PICK.foxPearl === 'a' && !LS.PENDING.includes('foxPearl') && LS.lookOf('foxPearl', '0') === 'a', '?foxPearl= ships a, the fox-fire Pearl (picked by the owner, in PICKED)');
+    const { CLIP } = await imp('src/entities/enemies/thousandFox/moves.js');
+    const H = new Set([CLIP.orbHold, CLIP.liftHold]);
+    const play = (v) => {
+      LS.setLook('foxPearl', v);
+      let held = 0, landed = 0, threw = null, PL = null;
+      try {
+        const G = build();
+        const d = G.game.dragon;
+        PL = d.fx.PL;
+        duel(G, { dist: 5, form: 3 });
+        const watch = () => { for (const c of d.clones.list) if (c.alive && H.has(c.pilot?.atk?.def)) held++; };
+        for (const m of ['foxPearl', 'twinPearl', 'pearlRain', 'greatPearl']) {
+          run(G, 4, null, () => quiet(d));
+          place(G, 5);
+          d.debug.trigger(m);
+          run(G, 5, watch, () => quiet(d) && d.mode !== 'act');
+        }
+        landed = d.pearl.landed;
+      } catch (e) { threw = e.message; }
+      LS.setLook('foxPearl', null);
+      return { held, landed, threw, PL };
+    };
+    const base = play('0');
+    assert(!base.threw && base.PL === '0' && base.held > 0 && base.landed > 0, `?foxPearl=0: as it shipped before (selves hold it ${base.held} frames, ${base.landed} pearls burst${base.threw ? `; ${base.threw}` : ''})`);
+    for (const v of ['a', 'b', 'c']) {
+      const r = play(v);
+      assert(!r.threw && r.PL === v && r.held === 0 && r.landed === base.landed, `?foxPearl=${v}: drawn, no self's hands on a Pearl (${r.held} frames), the same pearls burst (${r.landed} = ${base.landed})${r.threw ? `; ${r.threw}` : ''}`);
+    }
+  }
 }
 
 // ================================================================== scenario: cost (opt-in: the selves' CPU)
