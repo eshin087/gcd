@@ -4,7 +4,7 @@ import { DIM, BODY, HAIR_CLUSTERS, HERO_SCALE, sheetOffset } from './model.js';
 import { SWINGS, FH } from './swings.js';
 import { atEase, fencerGuard } from './stances.js';
 import { idlesOld, idlesRef, idlesMode, easeArms, guardArms, newRests, tickRests, pickEase, actStart, lowRest, toLowRest, trailing, easeRests, fightRests, stowHidden, EASE_HABITS, EASE_TRICKS, FIGHT_ACTS, FIGHT_ACTS_REF, EASE_REF_EXTRA, IDLES, COMBO_FLICK } from './idles.js';
-import { refStand, refReady, refGuard, guardMode, REF_GUARD, REF_STAND, REF_READY, HOLDS, holdMode, holdHabits } from './refStance.js';
+import { refStand, refReady, refGuard, guardMode, REF_GUARD, REF_STAND, REF_READY, HOLDS, holdMode, holdHabits, stanceMode } from './refStance.js';
 import { guardFeetMode, guardFeet, rollRiseMode, rollKneeMode, rollTurnMode, ROLL_TURN, ROLL_KNEE_AT, ROLL_KNEE_RELEASE, ROLL_KNEE_SHARE, ROLL_LINE, rollLineK, rollLineU, uprightToBody, bodyToUpright } from './settle.js';
 import { offHandLook } from './offHand.js';
 import { CLOTH, clothMode } from './clothCalm.js';
@@ -3272,6 +3272,7 @@ export class HeroAnimator {
     this.sprintW = 0;
     this.swordW = 0;
     this.fightW = 0; // 0 at ease … 1 the fight stance (stand(), stances.js)
+    this.inFight = false; // locked on or in a boss fight (the stance block in update)
     this.speed = 0;
     this.phase = 0;
     this.mx = 0;
@@ -3571,6 +3572,7 @@ export class HeroAnimator {
     this.sprintW = 0;
     this.swordW = 0;
     this.fightW = 0; // 0 at ease … 1 the fight stance (stand(), stances.js)
+    this.inFight = false; // locked on or in a boss fight (the stance block in update)
     this.speed = 0;
     this.speedS = this.speedSV = 0;
     this.backW = 0;
@@ -3820,9 +3822,12 @@ export class HeroAnimator {
     {
       // which stance he stands in (stances.js): the fencer's guard while locked on or while a boss
       // fight is on (also without a lock: aiming with the mouse he never stands at ease beside a
-      // boss), else at ease. The Lab can hold either (player.debug.fightStance: true / false)
+      // boss), else at ease. The Lab can hold either (player.debug.fightStance: true / false). With
+      // the stance switch at 'ease' (the default, ADR-no-fight-stance) the game never takes the guard:
+      // he fights from the stand he keeps out of a fight
       const force = pl.debug?.fightStance;
-      const fight = typeof force === 'boolean' ? force : !!pl.lockOn || FIGHT_STATES.has(pl.game?.state);
+      this.inFight = !!pl.lockOn || FIGHT_STATES.has(pl.game?.state);
+      const fight = typeof force === 'boolean' ? force : stanceMode() === 'fight' && this.inFight;
       this.fightW = damp(fin(this.fightW), fight ? 1 : 0, FIGHT_EASE[fight ? 0 : 1], dt);
     }
     this._idleLife(dt, sp);
@@ -3937,8 +3942,9 @@ export class HeroAnimator {
       this.idlesWas = idlesMode() + anticsKey();
     }
     // which actions may play now (F.pool): the old ones at ease; ADR-186's at ease, or in the fight
-    // (also locked on: the small habits of the guard), never while the stance is changing
-    const pool = old ? (still && !pl.lockOn && !(this.fightW > 0.05) ? 0 : -1) : still && this.fightW > 0.95 ? (holdHabits() || !idlesRef() ? 2 : -1) : still && !pl.lockOn && this.fightW < 0.05 ? 1 : -1;
+    // (also locked on: the small habits of the guard), never while the stance is changing; at ease in a
+    // fight (ADR-no-fight-stance) none: no toss or put-away with a boss in front of him
+    const pool = old ? (still && !pl.lockOn && !(this.fightW > 0.05) ? 0 : -1) : still && this.fightW > 0.95 ? (holdHabits() || !idlesRef() ? 2 : -1) : still && !pl.lockOn && !(this.inFight && pl.debug?.fightStance !== false) && this.fightW < 0.05 ? 1 : -1;
     const calm = pool >= 0;
     // the chiburi after the chain (bearing.js FLICK): armed by the chain's last hit, it starts once he stands
     // still after it (within FLICK.within s), in either stance, not while the stance changes; anything else

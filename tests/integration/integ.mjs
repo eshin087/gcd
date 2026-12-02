@@ -12908,6 +12908,25 @@ async function scenarioHeroStance() {
   out(`   fightW: exploring ${wExplore.toFixed(2)}, locked on ${wLock.toFixed(2)}, held by the Lab ${wForced.toFixed(2)}; up in ${tUp.toFixed(2)} s, down in ${tDown.toFixed(2)} s`);
   assert(game.state === 'explore' && wExplore < 0.02 && wLock > 0.95 && wForced > 0.99 && A.fightW < 0.02, `at ease exploring (fightW ${wExplore.toFixed(2)}), the guard once locked on (${wLock.toFixed(2)}) or held by the Lab's hook (${wForced.toFixed(2)})`);
   assert(tUp <= 0.5 && tDown >= 0.7 && tDown <= 1.4, `he takes the guard in ${tUp.toFixed(2)} s (≤ 0.5) and lets it down over ${tDown.toFixed(2)} s (0.7-1.4)`);
+  {
+    // the game's default (ADR-no-fight-stance, ?stance=ease): no fight stance at all, locked on or not,
+    // and no at-ease antic (a toss, the put-away) with a boss in front of him
+    const RSF = await imp('src/entities/player/refStance.js');
+    RSF.setStanceMode('ease');
+    p._updateLock = () => {};
+    p.lockOn = true;
+    let wMax = 0, antic = '';
+    go(8.0, () => {
+      wMax = Math.max(wMax, A.fightW);
+      if (A.fidget?.k >= 0 && A.fidget?.pool === 1) antic = A.fidget.name || 'an ease action';
+    });
+    p.lockOn = false;
+    p._updateLock = lockWas;
+    RSF.setStanceMode('fight');
+    go(2.0);
+    out(`   ?stance=ease: fightW at most ${wMax.toFixed(3)} locked on for 8 s; ease action: ${antic || 'none'}`);
+    assert(wMax < 0.01 && !antic, `with the fight stance off he stays at ease locked on (fightW ${wMax.toFixed(3)} < 0.01) and plays no at-ease action meanwhile (${antic || 'none'})`);
+  }
 
   // (S2) each stance, standing: the wrist, the elbows, the point, the hand on the waist, the blade
   // broad to the game camera with him turned four ways
