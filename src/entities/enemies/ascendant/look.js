@@ -6,7 +6,8 @@ import { setFill } from '../ashDisciple/bodyArt.js';
 // tintAscendant(M) once after his rig is built (the class's _tint).
 //
 //   form 1  the Challenger: his dark hair (option a a topknot and a tail, c a braid).
-//   form 2  Golden Ascension: the hair risen and gold, lit from within (it breathes); the edges of his
+//   form 2  the second form: the hair risen (dark, `?ascHair=c`, the pick; gold under 0 / a / b, lit from
+//           within, it breathes); the edges of his
 //           clothes catch the gold (a band of light along the tunic's collar and hems, the wraps
 //           pale gold, light at the wrists; c: the prayer beads' light).
 //   form 3  Thunder Ascension: the hair stiffer, sharper, longer, its light paler and hotter; the
@@ -109,6 +110,18 @@ export const ASC_TINT = {
     leather: [0.035, 0.03, 0.03], hem: [0.12, 0.115, 0.12], collar: [0.04, 0.035, 0.035], shirt: [0.035, 0.03, 0.035], skin: [0.85, 0.57, 0.4],
   },
 };
+/** The hair of forms 2 - 3 kept dark (`?ascHair=c | d | e`; read when his rig is built, gear.js
+ *  buildHead and hairH): the risen shape of option b in form 1's dark, so the aura and the light in
+ *  him carry the change. c the dark hair risen; d the same lit by the aura (a rim of gold light on its
+ *  edges, DARK_RIM: lit, not dyed); e c without form 3's long lock over the brow (form 2's two short
+ *  bangs stay). '0' / a / b: the gold hair. PICKED: c (the owner, 2026-12-01, ADR-asc-dark-hair). */
+export const ASC_HAIR_DARK = ['c', 'd', 'e'];
+/** Option d: the dark hair's fill (mass, tips), its edges' gold ink and how much they light. */
+const DARK_RIM = {
+  2: { hair: [0.05, 0.045, 0.05], hairTip: [0.22, 0.13, 0.04], ink: [1.0, 0.7, 0.22], inkGlow: 0.4, glowK: 0.15 },
+  3: { hair: [0.06, 0.055, 0.06], hairTip: [0.34, 0.26, 0.14], ink: [1.1, 0.96, 0.72], inkGlow: 0.7, glowK: 0.25 },
+};
+
 /** The homage outfits' eyes in forms 2 - 3 (the eyes themselves, M.eye: teal). */
 const TEAL_EYE = [0.12, 0.95, 0.85];
 
@@ -186,6 +199,7 @@ export function dressAscendant(d, dt) {
     D.base = { hem: rgbOf(M.hem), eye: rgbOf(M.eye) }; // (form 1's wraps and eyes, to give back in the Lab)
     D.art = !!M.hair?.uniforms?.uWInk;
     D.homage = HOMAGE_LOOKS.includes(D.look) || D.look === 'k';
+    D.rimHair = lookOf('ascHair', '0', 'a') === 'd'; // (the dark hair lit at its edges: DARK_RIM)
   }
   // (dressPhase: the form he SHOWS, which changes at a transformation's nova, not at its start)
   const n = Math.min(3, Math.max(1, (d.dressPhase ?? d.phase) | 0));
@@ -195,13 +209,13 @@ export function dressAscendant(d, dt) {
     const F = FORM[n];
     if (F) {
       // (the wyrm art path, option d, prints a bright ink as white: its gold is held lower)
-      const k = D.art ? 0.7 : 1;
-      setFill(M.hair, F.hair[0] * k, F.hair[1] * k, F.hair[2] * k);
-      setFill(M.hairTip, F.hairTip[0] * k, F.hairTip[1] * k, F.hairTip[2] * k);
+      const k = D.art ? 0.7 : 1, H = D.rimHair ? DARK_RIM[n] : F;
+      setFill(M.hair, H.hair[0] * k, H.hair[1] * k, H.hair[2] * k);
+      setFill(M.hairTip, H.hairTip[0] * k, H.hairTip[1] * k, H.hairTip[2] * k);
       for (const m of [M.hair, M.hairTip]) {
         const u = m?.uniforms;
-        u?.uInk?.value.setRGB(...F.ink);
-        if (u?.uArtGlowK) u.uArtGlowK.value = F.glowK;
+        u?.uInk?.value.setRGB(...H.ink);
+        if (u?.uArtGlowK) u.uArtGlowK.value = H.glowK;
       }
       // (the homage outfits keep their wristbands' colour; their eyes turn teal)
       if (D.homage) setFill(M.eye, ...TEAL_EYE);
@@ -225,7 +239,7 @@ export function dressAscendant(d, dt) {
   const b = n === 3 ? 0.82 + 0.18 * Math.sin(t * 11.3) * Math.sin(t * 4.1 + 0.7) : 0.85 + 0.15 * Math.sin(t * 2.6);
   for (const m of [M.hair, M.hairTip]) {
     const u = m?.uniforms;
-    if (u?.uInkGlow) u.uInkGlow.value = F.inkGlow * b * (D.art ? 0.4 : 1);
+    if (u?.uInkGlow) u.uInkGlow.value = (D.rimHair ? DARK_RIM[n].inkGlow : F.inkGlow) * b * (D.art ? 0.4 : 1);
   }
   const fu = M.flask?.uniforms;
   if (fu) {

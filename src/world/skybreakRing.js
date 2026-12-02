@@ -798,7 +798,7 @@ export const BUTTE = Object.freeze({
 
 /**
  * The light by form (ambience.update eases toward the form's): [0] a clear dusk (warm, low from the
- * west, long shadows), [1] golden ascension (warmer, higher, brighter), [2] the thunderstorm (cold and
+ * west, long shadows), [1] sunfire ascension (warmer, higher, brighter), [2] the thunderstorm (cold and
  * dark, the moon high behind cloud). moon / ambient / fog colours (linear), the light's way, the fog.
  */
 const PALETTE = [

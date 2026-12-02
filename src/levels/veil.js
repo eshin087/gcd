@@ -29,7 +29,7 @@ export const VEIL = Object.freeze({
   text: Object.freeze({
     arrive: ['The stair ends in a crossing no one crosses any more: broken towers, a black sky pressed low. Someone stands in the middle of it.', 'Rest at the bonfire to restore your flasks.'],
     stir: 'The man in the middle of the crossing turns his covered eyes toward you…',
-    phase2: 'THE BLINDFOLD COMES OFF',
+    phase2: 'THE VISOR COMES DOWN',
     phase3: 'THE MEASURELESS',
     victory: 'THE UNTOUCHED FALLS',
     fallen: 'The dark lets go of the crossing. He is still smiling.',

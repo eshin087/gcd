@@ -35,7 +35,7 @@ export const LOOK_SWITCHES = Object.freeze([
   // --- ring: Tian Lei's body (his outfit, his hair by form)
   ['ascLook', ['a', 'c', 'd', 'h', 'g', 'v', 'e', 'r', 'w'], 'a', 'e', true, ['ring'], 'Tian Lei\'s body: a tunic, c monk, d = a in the dragon look; homages h orange gi, g purple gi, v blue suit; the gi with wraps e ember, r crimson, w bone (a reload)'],
   ['ascLetters', ['0', 'a'], '0', 'a', false, ['ring'], 'Tian Lei\'s letters: 0 the bosses\' fine cell, a they follow his size as the hero\'s do'],
-  ['ascHair', ['0', 'a', 'b'], '0', 'b', true, ['ring'], 'Tian Lei\'s gold hair (forms 2 - 3): 0 the tall crown, a a short crown, b his own hair risen (a reload)'],
+  ['ascHair', ['0', 'a', 'b', 'c', 'd', 'e'], '0', 'c', true, ['ring'], 'Tian Lei\'s hair (forms 2 - 3): 0 the tall gold crown, a a short crown, b his own hair risen gold; kept dark: c risen (the pick), d risen with a rim of the aura\'s gold, e risen without the lock over the brow (a reload)'],
   ['ascLift', ['0', 'a', 'b'], 'a', 'b', true, ['ring'], 'Tian Lei\'s print: 0 as the body shipped, a lifted off the floor, b the hero\'s quieter print (a reload)'],
   //
   // --- ring: Tian Lei's effects (the aura, the beam, the blasts, the transformation)
@@ -124,22 +124,26 @@ export const LOOK_SWITCHES = Object.freeze([
   ['halPrint', ['0', 'a', 'b'], 'a', 'a', true, ['city'], 'his print: 0 the lit step-3 figure, a the hero\'s quieter print, b between (a reload)'],
   ['halCapeSize', ['0', 'a', 'b', 'c'], 'b', 'b', true, ['city'], 'his cape\'s size: 0 as picked, a ~80 %, b ~65 %, c ~50 % (to the back of his knees) (a reload)'],
   ['glare', ['a', 'b', 'c'], 'a', 'a', true, ['city'], 'his eyes\' heat: a crimson, white core; b crimson alone; c orange fire (a reload)'],
+  ['halSuit', ['0', 'a', 'b', 'c'], '0', 'c', true, ['city'], "Halcyon's suit and cape colours (on halRef a; ADR-halcyon-colours): c (the owner's pick) the navy suit and gold kept, the cape gold; 0 as before, a the golden saint (ivory suit, pale gold edge, ivory cape), b black and chrome with the crimson cape (a reload)"],
+  ['halHeat', ['0', 'a', 'b'], '0', 'a', true, ['city'], "Halcyon's eye heat colour (his eyes, beams, sparks, the molten spot, the screens; ADR-halcyon-colours): a (the owner's pick) white-gold; 0 the crimson before, b white-hot (a reload)"],
   ['city', ['a', 'b', 'c'], 'a', 'a', true, ['city'], 'the city: a neon rain, b golden hour, c lockdown (a reload)'],
   // --- veil: the Veiled Crossing and Bai Wuji (the owner's picks, 2026-11-25)
   // Bai Wuji: body rows
   ['wjLook', ['a', 'b', 'c'], 'c', 'c', true, ['veil'], 'Bai Wuji\'s body: a the black high-collared coat and a black band, b a long indigo-black robe and a white cloth band, c a bone-white coat with a dark collar and band (a reload)'],
   ['wjHair', ['a', 'b'], 'b', 'b', true, ['veil'], 'his white hair: a a tall swept crown over the band (phase 1), long soft locks once it falls; b a shorter spikier burst, a choppier fringe (a reload)'],
+  ['wjHead', ['0', 'a', 'b'], '0', 'b', true, ['veil'], 'his head after the v02 sheet of the owner (a reload): the white hair swept back to a low tie, a smoked-black wraparound visor on a woven band with two ribbon tails; from phase 2 a the visor pushed up onto his brow, b the visor hung at his neck and a few locks loose; 0 the spiky hair and the cloth band'],
 
   // Bai Wuji: motion rows (round 3; awaiting: the owner picks from the sheets and films)
   ['wjMotion', ['0', 'a', 'b', 'c'], 'b', 'b', false, ['veil'], 'his melee motion: 0 as shipped; a pocket kicks (upright, planted, the leg straight at the contact, a blink when the hero slid away); b glide (the same blows, every later beat of a string out of a blink round the hero); c turned away (back kicks, spinning heels, backhand flicks, looking over his shoulder). Every take: blue / red held, snap blows, short recoveries, the hands in his pockets in phase 1, one out in phase 2, both in phase 3 (live, from his next move)'],
 
   ['wjPolish', ['0', 'a'], 'a', 'a', false, ['veil'], 'his motion audit (ADR-255): a the kicks ease back to the chamber (no snap off a dead stop), the palm, the poke, Dark Spark and the fist of the Yank land on the line to your chest; 0 round 3 as built (live, from his next move)'],
-  ['wjCastHand', ['0', 'a', 'b'], 'a', 'a', false, ['veil'], 'in phase 1, Azure Draw and the Yank: a his right hand out of its pocket for the whole cast (the finger raised, the reach); b out only for the pull and the flick at the end; 0 kept in the pocket (live)'],
+  ['wjCastHand', ['0', 'a', 'b'], 'a', 'a', false, ['veil'], 'in phase 1, the Draw and the Yank: a his right hand out of its pocket for the whole cast (the finger raised, the reach); b out only for the pull and the flick at the end; 0 kept in the pocket (live)'],
 
   // Bai Wuji: fx rows
   ['wjShell', ['a', 'b', 'c'], 'a', 'a', false, ['veil'], 'his barrier while up: a all but invisible, it shows where the blade comes at it; b a faint standing shell of sparse strokes; c two faint rings that breathe (live)'],
   ['wjStrike', ['0', 'a'], 'a', 'a', false, ['veil'], 'a cut stopped on his barrier: a a faint patch of the shell where it landed, a net of strokes gone in 0.22 s (the owner); 0 the ripple of rings as first shipped (live)'],
-  ['wjNull', ['a', 'b'], 'a', 'a', false, ['veil'], 'the Violet Null\'s body: a a hard-edged slab, crisp strokes along both edges; b a round bore, brightest at its core, rings running down it (live)'],
+  ['wjNull', ['a', 'b'], 'a', 'a', false, ['veil'], 'the Null\'s body: a a hard-edged slab, crisp strokes along both edges; b a round bore, brightest at its core, rings running down it (live)'],
+  ['wjSpells', ['0', 'a', 'b', 'c'], '0', 'c', false, ['veil'], 'his three spells (the pull, the push, the beam) in one colour family of his own: a moon (a moon-white pull, a pale-rimmed push round a dark core, a white beam with a black heart), b bone and ink (the colours of his coat), c cold jade; the red floor telegraphs and the red cues stay; his eyes follow at the next reload; 0 blue, red and violet as shipped (live)'],
 
   // Bai Wuji: world rows
   ['wjCity', ['a', 'b', 'c'], 'a', 'a', true, ['veil'], 'the crossing: a ash moon (cold moonlit ash-grey), b last lamps (sodium amber, dead screens), c black wet (wet black asphalt, pale bars) (a reload)'],

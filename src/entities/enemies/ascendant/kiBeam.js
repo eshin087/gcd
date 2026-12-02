@@ -41,7 +41,7 @@ import { drawSight } from './fxBeam.js';
 //   THE CUPPED HANDS       (the fourth wave) a beat whose `beam.cup` is set (?ascBeamPose=cup; Instant
 //                          Wave always): the charge (fx.cupCharge: a ball of light), the sighting thread
 //                          and the beam's origin are drawn at 'palms', between the two hands.
-//   OUT OF THE SIGN        (Instant Wave) a beam beat with `blink: { sign, signAt, at, r }`: nothing
+//   OUT OF THE SIGN        (Thousand-Li Tide) a beam beat with `blink: { sign, signAt, at, r }`: nothing
 //                          gathers and no thread runs before he has vanished and arrived; the charge's u
 //                          runs from the arrival (signAt + 0.02) to 0.92 of the windup.
 // Fairness: the beat's `sustain` makes the cue ledger hold the whole lit window as one interval; `busy`
@@ -151,7 +151,7 @@ export class BeamMoves {
           b._yaw = d.yaw;
         }
       } else if (b._fixed) d.yaw = b._yaw;
-      // (a beam out of THE SIGN (Instant Wave): nothing gathers, and no thread runs, before he has
+      // (a beam out of THE SIGN (Thousand-Li Tide): nothing gathers, and no thread runs, before he has
       // vanished and arrived: the charge's u runs from the arrival)
       const K = b.def.blink, u0 = K?.sign ? fin(K.signAt, 0.5) + 0.02 : 0;
       if (K?.sign && !b._blinked) return;

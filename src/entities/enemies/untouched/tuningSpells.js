@@ -1,5 +1,5 @@
-// Bai Wuji's spells' numbers (the spells agent's file: Azure Draw, the Yank, the Unveiling burst, Crimson
-// Cast, the Wrecking Knot, the Violet Null, the Last Null). Read as TUNING.spells (tuning.js merges it).
+// Bai Wuji's spells' numbers (the spells agent's file: the Draw, the Yank, the Unveiling burst, the
+// Cast, the Wrecking Knot, the Null, the Last Null). Read as TUNING.spells (tuning.js merges it).
 // The handler is spells.js (WjSpells), the move data moves/spells.js. Times in seconds, distances in
 // metres, POWER on the world's scale (breakTuning.js: 1 a slam, 2.5 the wyrm's dive). Damage is BEFORE
 // his damageScale (1.54): the hero has 160 HP. Every spell is unblockable (BRIEF R4): a held guard is
@@ -18,7 +18,7 @@ export const TUNING_SPELLS = {
     between: 2, // other moves of his between two spells at least (the integration pass, for the pace; 1: never two back to back)
   },
 
-  // ---- AZURE DRAW, the knot (P1 on): one finger; a blue knot opens BEYOND the hero, drags him for its
+  // ---- THE DRAW, the knot (P1 on): one finger; a blue knot opens BEYOND the hero, drags him for its
   // life, then collapses (red) on a small radius round it
   draw: {
     windup: 1.95, // s: the cue to the collapse (the knot opens at `open` of it)
@@ -53,7 +53,7 @@ export const TUNING_SPELLS = {
     fxR: 7, fxPower: 2.2,
   },
 
-  // ---- CRIMSON CAST (P2 on): a red point flicked to the hero's place (fixed at `fix`), a burst
+  // ---- THE CAST (P2 on): a red point flicked to the hero's place (fixed at `fix`), a burst
   cast: {
     windup: 1.25, fix: 0.35, // u: the place is fixed (stepping out after it works: a walk of ~0.75 s clears r)
     r: 2.4, // m: the burst's reach on the hero (+ his radius)
@@ -84,7 +84,7 @@ export const TUNING_SPELLS = {
     furrow: 2, // m between its floor marks (dash furrows)
   },
 
-  // ---- THE VIOLET NULL (P2 on; the fight's signature): the long cue (blue and red over his fingers,
+  // ---- THE NULL (P2 on; the fight's signature): the long cue (blue and red over his fingers,
   // merged), the LINE fixed and shown on the road, then 0.35 s of contact on a 5 m line across the arena
   null: {
     windup: 1.65, fix: 0.42, merge: 0.82, // u: the line is fixed (shown ~1 s: a walk clears it) / the two meet (the violet ball holds after)

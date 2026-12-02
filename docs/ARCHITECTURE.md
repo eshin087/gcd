@@ -4251,7 +4251,7 @@ fight's reset (**[owner, 2026-11-23: floor marks last until the reset]** the own
 | `thrust` | a point driven in | a short deep nick (`len` 0.4 – 0.8 m) ending in a `v` / `x`, a `spray` of 4 – 8 grit ahead of it out to `reach` 0.5 – 1.5 m |
 | `dash` | a body or a blade dragged along the floor | a shallow furrow `len` 0.8 – 6 m (default 1.5): two scuffed edges of `- ~` (`w` 0.2 m out, every `step` 0.36 m, deeper toward its end; alpha 0.62) and a heap of `. , : o` where it stopped; `arc`: an ankle sweep's scuffed arc |
 | `blast` | ki, a spell, an explosion | a scorched round (`dots` 7 – 18 of `. : ; ,`, denser at the heart; radius `r` 0.6 – 2.4, `rk` 0.8) and a star of `spokes` 5 – 8 thin cracks; `hot`: the dots in `char` ink and the scorch map charred |
-| `beam` | a beam | a long trench along its path (`len` 0.5 – 30 m, default 1.4; edges `w` 0.32 m out every `step` 0.32 m) with a glassy middle (`= ~` in `glass` at `glassAlpha` 0.45, every other cell); charred unless `hot` is false. A caller may give the trench's half-width, `w` (m, 0.32 – `wMax` 4; Bai Wuji's Violet Null: 2.5, the Last Null 3.5): its edges that far out every `wideStep` 0.45 m with rubble on `rubble` 0.25 of them, the glass in rows `rows` 1 m apart across the floor between, the grass torn `2 w + GRASS.mark.beam.pad` wide; without `w` it is drawn exactly as before |
+| `beam` | a beam | a long trench along its path (`len` 0.5 – 30 m, default 1.4; edges `w` 0.32 m out every `step` 0.32 m) with a glassy middle (`= ~` in `glass` at `glassAlpha` 0.45, every other cell); charred unless `hot` is false. A caller may give the trench's half-width, `w` (m, 0.32 – `wMax` 4; Bai Wuji's the Null: 2.5, the Last Null 3.5): its edges that far out every `wideStep` 0.45 m with rubble on `rubble` 0.25 of them, the glass in rows `rows` 1 m apart across the floor between, the grass torn `2 w + GRASS.mark.beam.pad` wide; without `w` it is drawn exactly as before |
 | `step` | a heavy footfall | a faint print: a pad and three toes fanned ahead (alpha 0.5); only at `min` 0.5 power or more, and none within `gap` 2.6 m of the last print |
 - **How it is drawn.** Each line is a dark stroke `-` turned to its way on screen plus a dim **lit lip**:
   the same stroke `lipOff` 0.11 m to the north (the far edge, where the light catches it) in
@@ -5577,7 +5577,7 @@ nothing yet (the Foxfire Terrace's `paperDouble`).
   `playerBound` `RING.bound` 40 (round the origin: the ring, the path and the bonfire's landing),
   `dragonBound` `RING.floor.r` 13.8 (no `bossFloor`), the bonfire and the hero's spawn 0.6 m east and
   1.7 m north of it, `dragonSleep` `RING.wait`, `bossTriggerZ` `RING.entryZ - 0.6` (onto the platform),
-  `wakeRadius` 9. `text` has `phase2` GOLDEN ASCENSION and `phase3` THUNDER ASCENSION (no `phase4`).
+  `wakeRadius` 9. `text` has `phase2` SUNFIRE ASCENSION and `phase3` THUNDER ASCENSION (no `phase4`).
   **Its set** (`world/skybreakRing.js`: `createSkybreakRing(U, colliders)`, `RING`, `ringOption()`,
   `RING_LOOKS`, `BUTTE`): a square platform of stone tiles 30 m across centred on the origin, a kerb of
   long dark stones round it, an octagon of wedge plates at its middle, a bronze brazier on a stone post
@@ -6309,7 +6309,7 @@ ANK, TAU }`. The builders (each returns one beat, its keys a coil, the strike an
 realiser per form, `FORM_POSES`; ADR-126's `completeBeat`). His beat fields besides the engine's:
 `part` (fistR, fistL, footR, footL, kneeR, kneeL, elbowR, elbowL, palms, shoulder, feet), `blink` (below),
 `ki`, `terrain`, `burst` (his aura's ring: `fx.auraBurst`), `quake` (`{ from, to, speed, damage }` →
-`terrain.quake` at the impact), `beam: { kind, side, cup }` (kiBeam.js; `cup` (ADR-150): the charge, the sighting thread and the beam's origin at `palms`, the light between them `fx.cupCharge(x, y, z, u, dt, form)`; every beam under `?ascBeamPose=cup`, read once in `moves/kiBeam.js` as `BEAM_POSE`, and always Instant Wave's: kind `instant`, a beam beat out of a signed blink to the hero's side, `blink: { at, r, sign, signAt }`, the charge from the arrival), `bolt`-kind beats (`ki: 'bolt'`),
+`terrain.quake` at the impact), `beam: { kind, side, cup }` (kiBeam.js; `cup` (ADR-150): the charge, the sighting thread and the beam's origin at `palms`, the light between them `fx.cupCharge(x, y, z, u, dt, form)`; every beam under `?ascBeamPose=cup`, read once in `moves/kiBeam.js` as `BEAM_POSE`, and always Thousand-Li Tide's: kind `instant`, a beam beat out of a signed blink to the hero's side, `blink: { at, r, sign, signAt }`, the charge from the arrival), `bolt`-kind beats (`ki: 'bolt'`),
 `dive` (the volley's landing, kiShots.js); `sweep`, `launch` and `rush` are labels no code reads (a test
 reads `sweep`). **The blink** (`beatMotion`, once at u 0.1 of the windup; then a routed beat's motion):
 `{ behind: m }` (behind the hero by his facing, else to one side, then the other), `{ land: true, side }`

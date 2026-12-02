@@ -26,7 +26,7 @@ import { Terrain } from './terrain.js';
 //   - FLIGHT (flight.js): he hovers within sword reach between moves and leaves reach only inside a move
 //     that brings him back; the pass; THE CRASH (a parried flying blow, a perfectly dodged red one: into
 //     the first cover on his deflected line, buried there); the carry (See the World).
-//   - HIS EYES (glare.js): The Stare (blue; a perfect parry sends it back into his eyes), Red Glare (red,
+//   - HIS EYES (glare.js): The Stare (blue; a perfect parry sends it back into his eyes), White Glare (red,
 //     lit at the cue), Scorched Avenue, the moments' beams.
 //   - THE CITY (terrain.js): a car thrown, a tower top burst through or carried and dropped, his own
 //     statue's arm torn off and swung; the cars explode (world/halcyonPlaza.js).

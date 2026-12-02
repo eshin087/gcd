@@ -1811,7 +1811,7 @@ export const SFX = {
       thump(v, t, 70, 45, 0.06, 0.18, 0.1);
     },
   },
-  /** Azure Draw held (o.dur s): a low hum and the air drawn inward, rising as it lives. */
+  /** The Draw held (o.dur s): a low hum and the air drawn inward, rising as it lives. */
   wjDraw: {
     prio: 4, rev: 0.3, gap: 0.2, falloff: 0.6,
     play(v, t, o) {
@@ -1837,7 +1837,7 @@ export const SFX = {
       burst(v, t + 0.12, 'white', 'bandpass', 1400, 0.7, 0.12, 0.12, 0.002);
     },
   },
-  /** Crimson Cast's burst (o.dur its power ~1 - 2): a hard dry crack and a low boom. */
+  /** The Cast's burst (o.dur its power ~1 - 2): a hard dry crack and a low boom. */
   wjCast: {
     prio: 6, rev: 0.35, gap: 0.1, falloff: 0.55,
     play(v, t, o) {
@@ -1877,7 +1877,7 @@ export const SFX = {
       thump(v, t, 130, 55, 0.2, 0.55, 0.3);
     },
   },
-  /** The Violet Null fired (o.dur s): a tearing roar of air, a rumble under it; no fire in it. */
+  /** The Null fired (o.dur s): a tearing roar of air, a rumble under it; no fire in it. */
   wjNullBeam: {
     prio: 6, rev: 0.45, gap: 0.4, falloff: 0.35,
     play(v, t, o) {

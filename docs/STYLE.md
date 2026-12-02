@@ -1307,7 +1307,7 @@ is the look as it was before the option existed, `a` its author's proposal, `b` 
 | `?ascLook=` | Tian Lei's body (read when his rig is built) | - | the tunic and the topknot | set aside, not offered (a bare-chested look too close to a franchise's) | the wandering monk and the braid; `d` = a through the wyrm's art path; the homages (2026-11-22, ADR-150): `h` an orange gi over blue, blue wristbands, sash and boots, black spikes turning gold; `g` a purple gi and red sash, form 3 the swept-up gold hair with one lock over the brow and a torn sleeve; `v` a blue bodysuit, white chest armour, gloves and boots, a tall flame of hair; the gi with wraps (2026-11-23, ADR-155: h's cut, wrapped forearms and shins, soft boots, a dark undershirt, longer sash tails): `e` ember, a burnt-red gi, black for the blue, off-white wraps; `r` a crimson top over charcoal trousers; `w` bone, an unbleached gi, black sash, charcoal wraps | **e** (2026-11-23; was h, before that a) |
 | `?ascLift=` | Tian Lei's print (read when his rig is built) | as the body shipped | lifted: a lighter fill, a stronger edge of light | the hero's quieter print (ADR-155): darker letters, the pale skin held down, a softer edge (`ASC_QUIET`) | - | **b** (2026-11-23; was a) |
 | `?ascLetters=` | Tian Lei's letters (live) | the bosses' fixed fine cell (4 px below 4K) | they follow his size on screen as the hero's do (ADR-155; the kit's `letters`) | - (rendered, not kept: bolder, 0.144 m a letter) | - | **a** (2026-11-23) |
-| `?ascHair=` | Tian Lei's gold hair, forms 2 - 3 (read when his rig is built) | the tall crown (one and a half heads above the scalp in form 2, two in form 3) | a short crown: the same layout at ~60 % | his own form-1 spikes risen, flame-shaped, about his own hair's height; form 3 sharper with one lock over the brow, no taller (ADR-155) | - | **b** (2026-11-23)
+| `?ascHair=` | Tian Lei's hair, forms 2 - 3 (read when his rig is built) | the tall gold crown (one and a half heads above the scalp in form 2, two in form 3) | a short gold crown: the same layout at ~60 % | his own form-1 spikes risen, flame-shaped, gold, about his own hair's height; form 3 sharper with one lock over the brow, no taller (ADR-155); kept dark (ADR-asc-dark-hair): `c` b's shape in form 1's dark, `d` dark with a rim of the aura's gold, `e` c without the lock over the brow | - | **c** (2026-12-01; was b, 2026-11-23)
 | `?ascAura=` | Tian Lei's aura (forms 2 and 3) | - | a tall flame, hollow behind him, a wheel of light on the floor | a tight sheath with streamers off the shoulders | a broad low blaze over a wide spinning wheel | **a** |
 | `?ascBeam=` | Tian Lei's beam | - | a column | a braid: two strands winding round a thinner core | - | **a** |
 | `?ascOrb=` | Heaven's Lantern, Tian Lei's great orb (the third wave, 2026-11-22) | - | a sun: a round ball of gold heat, a pale heart, letters orbiting it | a lantern: a bright rim round a dim heart that pulses, trailing motes | `c` the pale gathered sphere: steel-kind heat (near white), drawn as large as its hit, both arms straight up in the gather (a reload for the pose) | a (the author's; not yet picked) |
@@ -1339,13 +1339,17 @@ is the look as it was before the option existed, `a` its author's proposal, `b` 
 | `?halLetters=` | Halcyon's letters (ADR-166; live) | the bosses' fixed fine cell | his letters follow his size by the hero's rule (the hero's cell) | - | - | **a** (the owner's pick, 2026-11-23) |
 | `?halPrint=` | Halcyon's print (ADR-166; read when his rig is built) | the step-3 print: a lit figure, a strong edge (rim x 3) | the hero's quieter print: the suit x 0.85, the skin x 0.62, rim x 1.5; the cape's red and the gold kept | halfway | - | **a** (the owner's pick, 2026-11-23) |
 | `?halCapeSize=` | Halcyon's cape's size (ADR-166; read when his rig is built) | as picked (1.54 m) | ~80 % | ~65 % (1.00 m, past his knees) | ~50 %, to the back of his knees | **b** (the owner's pick, 2026-11-23) |
+| `?halSuit=` | Halcyon's suit and cape colours on the anchor body (ADR-halcyon-colours; read when his rig is built) | navy, gold, crimson cape | golden saint: ivory, pale gold (its gold pieces in the `trim` part) | black and chrome, crimson cape (likewise) | navy and gold kept, gold cape | **c** (the owner's pick, 2026-12-01) |
+| `?halHeat=` | Halcyon's eye heat: eyes, beams, sparks, molten spot, Scorched Avenue's strokes, the screens' void slot (ADR-halcyon-colours; read when built) | crimson | white-gold | white-hot | — | **a** (the owner's pick, 2026-12-01) |
 | `?glare=` | his eyes' heat: the beams, the eyes, the crimson screens (a palette swapped into the void slot) | - | crimson with a white-hot steel core | crimson alone | the engine's orange fire with a steel core | **a**, the owner's pick (2026-11-23) |
 | `?city=` | Halcyon Plaza's light (ADR-159; read when the level is built) | - | Neon Rain: night, rain, wet dark asphalt, pale neon | Golden Hour: his perfect city at dusk, warm, no rain | Lockdown: red emergency light, two search beams sweeping the plaza | **a**, the owner's pick (2026-11-23) |
 | `?wjLook=` | Bai Wuji's coat (ADR-241; read when his rig is built; ink-line art) | - | a black high-collared coat, a black band, pure white hair, ice-blue eyes | a long indigo-black robe with a crossed front and a sash, a white cloth band | a bone-white coat, its collar dark, a dark band | **c**, the owner's pick (2026-11-25) |
 | `?wjHair=` | Bai Wuji's hair, up (phase 1) and fallen (phases 2 - 3) (read when his rig is built) | - | a tall swept crown / long soft locks | a short spiky burst / a choppy fringe | - | **b**, the owner's pick (2026-11-25) |
+| `?wjHead=` | Bai Wuji's head (ADR-wj-own-marks; read when his rig is built) | the spiky hair over a dark cloth band, the band at his neck and the hair fallen from phase 2 (`?wjHair` shapes it) | white hair swept back to a low tie, a smoked-black wraparound visor on a woven band with two ribbon tails; from phase 2 the visor pushed up onto his brow | the same; from phase 2 the visor hung at his neck on its band, a few locks loose over the brow | - | **b**, the owner's pick (2026-12-01, from the films) |
 | `?wjLetters=` | Bai Wuji's letters (live) | the bosses' fixed fine cell | they follow his size on screen by the hero's rule | - | - | **a** |
 | `?wjShell=` | his barrier while it stands (ADR-241) | - | all but invisible: only the side a blade nears lights | a faint standing shell of sparse strokes crawling round it | two dashed rings that breathe | **a**, the owner's pick (2026-11-25) |
-| `?wjNull=` | the Violet Null's line | - | a hard-edged slab of violet: crisp strokes along both edges, a pale core | a round bore: a soft body brightest at its core, rings of light running down it | - | **a**, the owner's pick (2026-11-25) |
+| `?wjNull=` | the Null's line | - | a hard-edged slab of violet: crisp strokes along both edges, a pale core | a round bore: a soft body brightest at its core, rings of light running down it | - | **a**, the owner's pick (2026-11-25) |
+| `?wjSpells=` | his pull, push and beam (and the realm's edge, his eyes) in one colour family (ADR-wj-own-marks; live; the eyes at a reload) | blue, red and violet | moon: a moon-white pull, a pale-rimmed push round a dark core, a white beam with a black heart | bone and ink (his coat's colours) | cold jade: a celadon pull, a deep jade push round a dark core, a pale jade beam with a dark heart | **c**, the owner's pick (2026-12-01, from the films) |
 | `?wjCity=` | the Veiled Crossing's reading (read when the level is built) | - | ash moon: cold moonlit ash-grey, pale bars | last lamps: the last sodium lamps' amber, two dead screens' glow, warm grey asphalt | black wet: wet black asphalt, pale bars, a cold blue moon | **a**, the owner's pick (2026-11-25) |
 | `?wjVoid=` | the void (read when the level is built) | - | drifts: star clumps and drifts only | the ring: the stars and one great pale ring lying on the floor round the fight | the fall: the stars falling slowly as fine streaks, a line of light where the floor ends | **b**, the owner's pick (2026-11-25) |
 | `?wjMotion=` | Bai Wuji's melee motion (ADR-250; live: from his next move) | the melee as first shipped | pocket kicks: his hands in his pockets, short straight kicks | the glide: the same, and every later blow of a string out of a short blink round the hero | turned away: back kicks, spinning heels, backhand flicks, looking over his shoulder | **b**, the owner's pick (2026-11-27) |
@@ -1474,9 +1478,10 @@ no red-orange glow (that read as fire).
   1080p and up he had twice the hero's letters across him, which drew his limbs as shaded tubes; now
   both are 6 px at 1080p, 8 at 1440p, 12 at 4K (the phone and 720p were already the same 4 px). His
   print is the hero's quieter one (`?ascLift=b`, `ASC_QUIET`): the cloth a little darker, the pale skin
-  held down most (it printed as a lit 3D shape), the edge of light × 1.5 (was × 3.2). The gold hair of
-  forms 2 - 3 is his own hair risen (`?ascHair=b`), about as tall as his dark form-1 spikes, not a crown
-  one and a half heads tall, and form 3 is no taller than form 2. He wears the gi with wraps in ember
+  held down most (it printed as a lit 3D shape), the edge of light × 1.5 (was × 3.2). The hair of
+  forms 2 - 3 is his own hair risen, about as tall as his dark form-1 spikes, not a crown one and a half
+  heads tall, and form 3 is no taller than form 2; since 2026-12-01 it stays dark (`?ascHair=c`,
+  ADR-asc-dark-hair): the aura and the light in him carry the change, not the hair's colour. He wears the gi with wraps in ember
   (`?ascLook=e`): the gi's cut, a burnt red with black where the blue was, cloth wraps on the forearms
   and shins, soft boots: still a martial artist's gi, not his source's colours.
 
@@ -2020,7 +2025,9 @@ down"), and none of it touches the hero, the boss or the HUD.
   lean, relaxed man, a high-collared coat, hands in his pockets. Phase 1 the white hair stands up over a dark band
   across his eyes; from phase 2 the band hangs at his neck, the hair falls, the eyes burn; in phase 3 the coat's
   front parts and its hem lifts. `?wjLook=c` a bone-white coat with a dark collar and band, `?wjHair=b` a short
-  spiky burst, then a choppy mop (the owner's picks). His EYES are one-cell points printed after the letter pass
+  spiky burst, then a choppy mop (the owner's picks). Since ADR-wj-own-marks (`?wjHead=b`, the pick) his head is his
+  own: white hair swept back to a low tie, a smoked-black wraparound visor in place of the band, hung at his neck
+  from phase 2; `?wjHead=0` the head before. His EYES are one-cell points printed after the letter pass
   (heat on a face is covered by his letters); on the phone the two merge into one. When his patience runs out
   (ADR-243) they burn for 1.2 s, through the band in phase 1 too: his one cue that he has stopped waiting.
 - **His effects in the fire field** (`untouched/fx.js`, `fxSpells.js`, `fxDomain.js`; `FIRE_PALETTES.azure`,
@@ -2032,6 +2039,10 @@ down"), and none of it touches the hero, the boss or the HUD.
   a blade nears lit; cracks; shards of strokes falling when it opens. `?wjNull=a` (the pick) a hard-edged violet
   slab with crisp edges and a pale core; the wide trench it leaves has pale violet-grey edges and rows of glass.
   Weight is a skid of two pale lines that stay 3 s and grit fanned forward. Every slot comes back on reset.
+  Since ADR-wj-own-marks (`?wjSpells=c`, the pick; `untouched/spellTone.js`) the pull, the push and the beam print in
+  ONE family, cold jade, all in the `void` slot (the slot swaps the family's pull / push / beam palette): the `fire`
+  slot then turns crimson only for what stays red on purpose (the floor's red telegraphs of a red-cued spell, Dark
+  Spark, the wall's red stretch, a fall mark), and the red cues read as always. `?wjSpells=0` the blue, red and violet.
 
 ### The Last Foundry and the False Saint (2026-11-28, ADR-285, ADR-286; `world/lastFoundry.js`, `enemies/falseSaint/`, `?level=foundry`)
 - **The foundry** (prop art throughout; the floor in the dragon print): a casting floor of riveted dark steel plates

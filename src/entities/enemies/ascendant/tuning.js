@@ -7,7 +7,7 @@ import { TERRAIN_TUNING } from './tuningTerrain.js';
 // Lab. Per-form values are [form 1, 2, 3]. Times in seconds, distances in metres.
 //
 // Three forms, each with its own health bar (the Starless Lord's `lives` structure):
-//   1  the Challenger (no aura)   2  Golden Ascension   3  Thunder Ascension
+//   1  the Challenger (no aura)   2  Sunfire Ascension   3  Thunder Ascension
 // A bar emptied, or his posture broken, leaves him on one knee: the deathblow (the hero's execution)
 // ends that form and he TRANSFORMS into the next (ascend2 / ascend3); the third deathblow kills him.
 // Harder forms mean more pressure, not more damage (the owner's standing answer): the windups and
