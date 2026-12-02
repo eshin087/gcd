@@ -14,6 +14,10 @@
 //   - Otherwise the OLDEST PR (lowest number) that is behind main, green on its last CI run and has no
 //     conflict is updated (a merge of main into its branch, as `gh pr update-branch`), and CI is started
 //     on it with workflow_dispatch: a push by the Actions token starts no `pull_request` run.
+//   - A PR whose last CI run was CANCELLED (not failed: a test share ran past its time limit on a slow
+//     runner, ADR-ci-cancel-retry) is not left behind as red: CI is started on it again, up to
+//     CANCEL_RETRIES times per head commit (one behind is updated first, as above). After that it is
+//     skipped like a red one and needs a look.
 //   - A conflicting PR gets one comment per head commit saying it needs an agent or the owner.
 //   - An update GitHub refuses (main changed a workflow file, which the Actions token may not push)
 //     gets one comment per head commit asking for a hand update, and the next PR is tried.
@@ -24,15 +28,19 @@ import { pathToFileURL } from 'node:url';
 export const MARK = 'keep-moving'; // the hidden marker in the bot's comments: <!-- keep-moving:<kind>:<sha> -->
 export const BASE = 'main';
 export const CI_WORKFLOW = 'ci.yml';
-export const WAIT_MERGE_S = 180; // how long a green, up-to-date PR is waited for before it counts as stuck
+export const WAIT_MERGE_S = 180;
+export const CANCEL_RETRIES = 2; // fresh CI runs the bot starts on one head commit whose runs were cancelled // how long a green, up-to-date PR is waited for before it counts as stuck
 
 // prs: [{ number, draft, crossRepo, auto, hold, mergeable: 'MERGEABLE'|'CONFLICTING'|'UNKNOWN',
-//         behind: commits of main the branch lacks (null: unknown), ci: 'green'|'red'|'running'|'none' }]
+//         behind: commits of main the branch lacks (null: unknown),
+//         ci: 'green'|'red'|'cancelled'|'running'|'none', cancels: cancelled CI runs on its head commit }]
 // stuck: numbers of PRs that were green and up to date but did not merge when waited for.
-// Returns { inFlight, candidates, conflicts, skipped }: in flight first by number, candidates oldest first.
+// Returns { inFlight, candidates, reruns, conflicts, skipped }: in flight first by number, candidates and
+// reruns (up to date, CI cancelled: start CI again, no update) oldest first.
 export function decide(prs, stuck = []) {
   const inFlight = [];
   const candidates = [];
+  const reruns = [];
   const conflicts = [];
   const skipped = [];
   for (const p of [...prs].sort((a, b) => a.number - b.number)) {
@@ -43,15 +51,18 @@ export function decide(prs, stuck = []) {
     if (p.hold) { skip('hold label'); continue; }
     if (p.mergeable === 'CONFLICTING') { conflicts.push(p.number); continue; }
     if (p.behind == null || p.mergeable !== 'MERGEABLE') { skip('mergeability not known yet'); continue; }
+    const retry = p.ci === 'cancelled' && (p.cancels || 0) <= CANCEL_RETRIES;
+    if (p.ci === 'cancelled' && !retry) { skip(`CI cancelled ${p.cancels} times on this commit: needs a look`); continue; }
     if (p.behind === 0) {
-      if ((p.ci === 'running' || p.ci === 'green') && !stuck.includes(p.number)) inFlight.push({ number: p.number, ci: p.ci });
+      if (retry) reruns.push(p.number);
+      else if ((p.ci === 'running' || p.ci === 'green') && !stuck.includes(p.number)) inFlight.push({ number: p.number, ci: p.ci });
       else skip(p.ci === 'green' ? 'up to date and green but did not merge' : `up to date, CI ${p.ci}`);
       continue;
     }
-    if (p.ci !== 'green') { skip(`behind, but its last CI run is ${p.ci}`); continue; }
+    if (p.ci !== 'green' && !retry) { skip(`behind, but its last CI run is ${p.ci}`); continue; }
     candidates.push(p.number);
   }
-  return { inFlight, candidates, conflicts, skipped };
+  return { inFlight, candidates, reruns, conflicts, skipped };
 }
 
 // The state of a head commit from its CI runs: the newest run decides. A `pull_request` run started by the
@@ -63,7 +74,15 @@ export function ciState(runs) {
   if (!real.length) return 'none';
   const last = [...real].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
   if (last.status !== 'completed') return 'running';
-  return last.conclusion === 'success' ? 'green' : 'red';
+  if (last.conclusion === 'success') return 'green';
+  // cancelled with no newer run on the same commit: nothing superseded it (a new push is a new commit), so a
+  // share ran out of time or someone pressed Cancel. Worth one more run, not the same as a failed test.
+  return last.conclusion === 'cancelled' || last.conclusion === 'timed_out' ? 'cancelled' : 'red';
+}
+
+// how many real CI runs on a head commit ended cancelled (the bot's retries stop at CANCEL_RETRIES)
+export function cancelCount(runs) {
+  return (runs || []).filter((r) => !(r.event === 'pull_request' && r.actor === BOT) && r.status === 'completed' && (r.conclusion === 'cancelled' || r.conclusion === 'timed_out')).length;
 }
 
 // ---- talking to GitHub (only when run, not when imported by the test) ----
@@ -103,11 +122,13 @@ async function gather(repo) {
       mergeable: p.mergeable,
       behind: null,
       ci: 'none',
+      cancels: 0,
     };
     if (!pr.draft && !pr.crossRepo && pr.auto && !pr.hold && pr.mergeable === 'MERGEABLE') {
       pr.behind = Number(api(`repos/${repo}/compare/${BASE}...${pr.sha}`, '--jq', '.behind_by'));
       const runs = json(api(`repos/${repo}/actions/workflows/${CI_WORKFLOW}/runs?head_sha=${pr.sha}&per_page=20`, '--jq', '.workflow_runs | map({status, conclusion, created_at, event, actor: .triggering_actor.login})'));
       pr.ci = ciState(runs);
+      pr.cancels = cancelCount(runs);
     }
     prs.push(pr);
   }
@@ -170,6 +191,19 @@ async function update(repo, pr) {
   return true;
 }
 
+// up to date, CI cancelled: start CI on it again (no update needed)
+function rerun(repo, pr) {
+  if (DRY) return say(`#${pr.number}: would start CI again (its last run was cancelled, ${pr.cancels} so far)`), true;
+  try {
+    gh(['workflow', 'run', CI_WORKFLOW, '--repo', repo, '--ref', pr.branch, '-f', `pr=${pr.number}`]);
+  } catch (e) {
+    say(`#${pr.number}: could not start CI again: ${errText(e)}`);
+    return false;
+  }
+  say(`#${pr.number}: its last CI run was cancelled (${pr.cancels} so far); CI started again (workflow_dispatch)`);
+  return true;
+}
+
 async function main() {
   const repo = REPO || gh(['repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner']);
   const stuck = [];
@@ -177,7 +211,7 @@ async function main() {
     const prs = await gather(repo);
     const byNumber = new Map(prs.map((p) => [p.number, p]));
     const d = decide(prs, stuck);
-    say(`round ${round}: ${prs.length} open · in flight ${d.inFlight.map((f) => `#${f.number} (${f.ci})`).join(' ') || 'none'} · next ${d.candidates.map((n) => `#${n}`).join(' ') || 'none'} · conflicting ${d.conflicts.map((n) => `#${n}`).join(' ') || 'none'}`);
+    say(`round ${round}: ${prs.length} open · in flight ${d.inFlight.map((f) => `#${f.number} (${f.ci})`).join(' ') || 'none'} · next ${d.candidates.map((n) => `#${n}`).join(' ') || 'none'} · rerun ${d.reruns.map((n) => `#${n}`).join(' ') || 'none'} · conflicting ${d.conflicts.map((n) => `#${n}`).join(' ') || 'none'}`);
     for (const s of d.skipped) say(`  #${s.number}: ${s.why}`);
     for (const n of d.conflicts) commentOnce(repo, byNumber.get(n), 'conflict', CONFLICT_NOTE(n));
 
@@ -192,8 +226,10 @@ async function main() {
       if (state === 'OPEN') stuck.push(green.number);
       continue; // look again: main has moved (or the stuck one no longer blocks)
     }
+    // a cancelled one that is already up to date goes first: it needs only a run, not an update
+    for (const n of d.reruns) if (rerun(repo, byNumber.get(n))) return;
     for (const n of d.candidates) if (await update(repo, byNumber.get(n))) return;
-    return say(d.candidates.length ? 'no PR could be updated' : 'nothing to update');
+    return say(d.candidates.length || d.reruns.length ? 'no PR could be moved' : 'nothing to update');
   }
 }
 

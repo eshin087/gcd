@@ -86,8 +86,10 @@ jobs:
     if: needs.changes.outputs.code == 'true'
     name: tests ${{ matrix.shard }}
     runs-on: ubuntu-latest
-    # A share takes about 6 minutes; a hung test stops here, not at GitHub's 6 hour default.
-    timeout-minutes: 20
+    # A share takes 7 to 16 minutes (2026-12: share 4 the longest); a hung test stops here, not at GitHub's
+    # 6 hour default. It was 20, and a slow runner pushed share 4 past it: the run ended cancelled and the
+    # PR sat as red (#285, ADR-ci-cancel-retry). Keep this well clear of the slowest share.
+    timeout-minutes: 30
     strategy:
       # every share runs to the end, so one red run shows every failure
       fail-fast: false
