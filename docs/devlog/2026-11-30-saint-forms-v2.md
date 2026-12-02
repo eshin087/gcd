@@ -115,3 +115,9 @@ moves shift the audit's seeded stream, so its take starts elsewhere). The change
 `- ` lines; forms.js no longer cites an ADR that lives only on the transformer branch.
 
 **Verified:** the full `npm test` (69 of 71, then the 2 above fixed: changelogcheck, bossmotion 1/3, saint all pass).
+
+**Review fixes 2026-12-02 (Codex on #276):** Pentecost's impact never reached the cannon handler (`onImpact` lit only `palm` and
+`core`, so the flame did nothing: now `flame` too); Scourge's reel beat lacked `fsLift`, so `_gripFrame` let the hero go the frame
+after the catch (the reel and the punch never ran: the beat now carries it); `?fsReveal=0` set live left the shell in hit mode
+(`_story` now clears it); the Lab's rows now list `fsMetal` d, `fsReveal` b and `fsBody`. New saint scenario `mlphase1` holds the
+two weapons (it fails with either fix reverted).

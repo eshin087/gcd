@@ -247,7 +247,7 @@ export class FsArsenal {
   onImpact(b, s, a) {
     const D = b.def;
     if (b.feint) return;
-    if (D.fsCannon && (D.fsCannon.kind === 'palm' || D.fsCannon.kind === 'core')) this._cannonLight(b, s, a);
+    if (D.fsCannon && (D.fsCannon.kind === 'palm' || D.fsCannon.kind === 'core' || D.fsCannon.kind === 'flame')) this._cannonLight(b, s, a);
     else if (D.fsCannon?.kind === 'twin' && !(this.B.on && this.B.b === b)) this._twinLight(b, s, a);
     else if (D.fsLaser?.kind === 'vigil' && !(this.B.on && this.B.b === b)) this._vigilLight(b, a);
     else if (D.fsBolt && !b._fsShot) this._boltFire(b, s, a, 0.05);

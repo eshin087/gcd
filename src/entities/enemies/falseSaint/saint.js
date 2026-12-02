@@ -408,7 +408,11 @@ export class FalseSaint extends Duelist {
     if (!sh || this.mode === 'dead' || !(this.maxHp > 0)) return;
     const on = fsRevealOn();
     if (on !== sh.story) sh.setStory(on);
-    if (!on) return;
+    if (!on) {
+      // (the switch went to 0 live: a shell left in hit mode would keep its hit-driven look)
+      if (sh.hitMode) sh.setHitMode(false);
+      return;
+    }
     // (the hits, `?fsReveal=b`: his health says how much of the disguise may be gone, the blows say where)
     const hits = fsRevealHits();
     if (hits !== sh.hitMode) sh.setHitMode(hits);

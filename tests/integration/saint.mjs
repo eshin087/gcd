@@ -1206,6 +1206,47 @@ async function scenarioMlGrab() {
   p.state = 'idle';
 }
 
+async function scenarioMlPhase1() {
+  out('\n== scenario MLPHASE1 (phase 1\'s torn-out weapons do what they say: Pentecost\'s fire burns a hero in its line; Scourge\'s hook reels him in and punches) ==');
+  // Pentecost: the flamethrower, held. A hero who stands in its line takes its fire (Codex, #276: its impact never lit the jet).
+  {
+    const G = mlDuel(1, 3);
+    const { game } = G;
+    const d = game.dragon, p = game.player;
+    place(G, 2.5);
+    p.debug.god = false;
+    const hp0 = p.hp;
+    const i0 = G.hits.length;
+    const ok = d.brain.trigger('pentecost');
+    let lit = false;
+    run(G, 4, () => { if (d.parts.arsenal?.B?.on) lit = true; }, () => d.mode === 'foot' && d.brain.act === null && lit);
+    const hit = mlHits(G, 'pentecost', i0);
+    out(`     Pentecost: ${ok}, the jet lit ${lit}, ${hit.length} hits on the hero (${hp0} -> ${p.hp} hp)`);
+    assert(ok && lit && p.hp < hp0 && hit.length > 0, 'Pentecost: the flame is lit at its impact and burns a hero who stands in its line');
+  }
+  // Scourge: the lash, then the hook (red). Hooked, the hero is held, reeled in along the floor to arm's length, and struck
+  // (Codex, #276: the reel beat was not a lift, so the next frame let the hero go and the reel never ran).
+  {
+    const G = mlDuel(1, 3);
+    const { game } = G;
+    const d = game.dragon, p = game.player, M = d.parts.melee;
+    place(G, 4.2);
+    p.debug.god = false;
+    p.hp = p.maxHp;
+    const i0 = G.hits.length;
+    const ok = d.brain.trigger('scourge');
+    let reeled = false, near = Infinity;
+    run(G, 7, () => {
+      if (M.grip?.reel) reeled = true;
+      if (reeled) near = Math.min(near, Math.hypot(p.position.x - d.position.x, p.position.z - d.position.z));
+    }, () => M.stats.throws > 0 && d.mode === 'foot');
+    const punch = mlHits(G, 'scourge', i0);
+    out(`     Scourge: ${ok}, caught ${M.stats.caught}, reeled ${reeled}, closest ${near.toFixed(2)} m (arm's length ${TUNING.melee.scourge.armR}), punches ${M.stats.throws}, ${punch.length} blows named scourge`);
+    assert(ok && M.stats.caught >= 1 && reeled, 'Scourge: the hook catches a hero who stands in its line');
+    assert(near <= TUNING.melee.scourge.armR + 0.35 && M.stats.throws === 1 && punch.length > 0, `Scourge: he is reeled in to arm's length (${near.toFixed(2)} m) and punched`);
+  }
+}
+
 async function scenarioMlWalk() {
   out('\n== scenario MLWALK (The Long Walk: light cuts land and do not stop him, a heavy cut does; the straight carries on into the scenery) ==');
   const G = mlDuel(1, 7);
@@ -4299,6 +4340,7 @@ const S = {
   // --- melee
   mlreach: scenarioMlReach,
   mlgrab: scenarioMlGrab,
+  mlphase1: scenarioMlPhase1,
   mlwalk: scenarioMlWalk,
   mlworld: scenarioMlWorld,
   mllinks: scenarioMlLinks,

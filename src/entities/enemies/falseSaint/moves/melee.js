@@ -30,7 +30,8 @@ import { TUNING_MELEE } from '../tuningMelee.js';
 //                    `wjCrash` / `wjCrashDamage` in the hit's extra)
 //   fsLay: 1         Laying On of Hands' reach: caught (a hit), the hero is held (player.hold) and the
 //                    hidden move `layHandsLift` lifts him and throws him at the nearest standing piece
-//   fsLift: 1        the lift's feint beat: its impact is the throw (the handler's, never the last HP)
+//   fsLift: 1        the lift's feint beat (and Scourge's reel): its impact is the throw / the punch (the handler's, never the last HP);
+//                    _gripFrame holds the hero only through a beat that carries it
 //   fsWalk: 1        The Long Walk: light cuts land through the walk and do not stop him (takeHit), a
 //                    heavy cut staggers him; the straight carries on into the scenery unless parried
 //   fsQuake: 'gavel' the impact's crater (world.impact, fx.crater) before him
@@ -303,7 +304,7 @@ export function moves(X) {
     scourgeReel: {
       label: 'Scourge (the reel)', phase: 1, weight: [0, 0, 0, 0], hidden: true, cooldown: 0, band: [0, 99], recovery: 0.7,
       beats: [{
-        feint: true, windup: SC.reel, fixed: true, active: 0.1, cock: 0.85, close: 0, track: 0, fsBlow: 'lift', fsReel: 1, fsForm: 'chain',
+        feint: true, windup: SC.reel, fixed: true, active: 0.1, cock: 0.85, close: 0, track: 0, fsBlow: 'lift', fsLift: 1, fsReel: 1, fsForm: 'chain',
         keys: [[0.0, S(fr('mlReach'))], [0.6, S(fr('mlPalmRCoil'))], [0.85, S(fr('mlPalmRCoil'))], [1.0, { ...S(fr('mlPalmR')), e: 'i' }], [2.0, S(fr('mlPalmR'))]],
       }],
     },
