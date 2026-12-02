@@ -38,6 +38,6 @@
   broken slab's pieces with `col(px, py, pz)` (no normal), so a tone lit by the normal gave NaN and the potholes
   printed black (buildStage now defaults the normal); and buildStage now gives the floor its dragon print rims at
   build. The suites that walk every level: the world's (`roam`, `bite`) and the life layers' pass on it as they are;
-  the cost budget has its row (131,831 triangles); the whiff meter and the boss motion bar skip it with a note (the
+  the cost budget has its row (131,831 triangles); the whiff meter, the boss motion bar and the reach bar skip it with a note (the
   Hauler has no brain the meter reads and no rig the motion audit reads: its own suite is open). Open: the fuel blast's sound (it uses the world's own impact sounds), the life layers' blocks (it runs on
   their quiet defaults), a reward, the owner's playtest.
