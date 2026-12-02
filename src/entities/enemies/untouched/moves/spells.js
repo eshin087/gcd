@@ -5,12 +5,12 @@ import { WjSpells } from '../spells.js';
 // one of the fields in FIELDS, so untouched.js routes it there. Numbers: ../tuningSpells.js
 // (TUNING.spells). BRIEF R4: no spell can be blocked: a held guard is opened (breaksGuard), never paid
 // in health. Every spell has a tell from its windup's start and is FIXED before it fires.
-//   wjDraw: 'knot' | 'wreck'   Azure Draw: a knot beyond the hero drags him, then collapses (red) /
+//   wjDraw: 'knot' | 'wreck'   the Draw: a knot beyond the hero drags him, then collapses (red) /
 //                             the Wrecking Knot dragged along a line across the crossing (red)
 //   wjYank: true              the Yank: Draw on the hero himself, onto the waiting fist (blue: parry)
-//   wjCast: 'point' | 'palm'  Crimson Cast: a red point flicked to his place, a burst (red) / held at
+//   wjCast: 'point' | 'palm'  the Cast: a red point flicked to his place, a burst (red) / held at
 //                             the palm and released point blank after a blink (red)
-//   wjNull: 'line' | 'last'   the Violet Null (red) / the Last Null (P3 below 12 %: wider, turning)
+//   wjNull: 'line' | 'last'   the Null (red) / the Last Null (P3 below 12 %: wider, turning)
 //   wjMoment                  (core's field) the P1 -> P2 unveiling: its burst on the world is drawn and
 //                             dealt here (spells.js beatMotion), the push is core's
 // Every move is `cat: 'spell'` (the director's categories). Selected by WjSpells.weigh: the hero far or
@@ -62,10 +62,10 @@ export function moves(X) {
   const yankKeys = (aim) => [[0.12, REACH], [0.4, REACH], [0.62, REACH_IN], ...yankFist.keys.filter(([u]) => u >= 0.8).map(([u, p]) => (aim && u >= 1 - 1e-6 && Array.isArray(p.rH) ? [u, { ...p, rH: [p.rH[0] + aim, p.rH[1], p.rH[2]] }] : [u, p]))];
   return {
     // ================================================================ phase 1 on
-    /** Azure Draw: one finger lifted; a blue knot opens beyond the hero and drags him (and the loose
+    /** The Draw: one finger lifted; a blue knot opens beyond the hero and drags him (and the loose
      *  wreckage) toward it for its life, then collapses (red: be out of it, or roll). */
     azureDraw: {
-      label: 'Azure Draw', phase: 1, weight: [0.8, 0.8, 0.7], cooldown: 7, band: [0, 40], recovery: 0.5, cat: 'spell',
+      label: 'The Draw', phase: 1, weight: [0.8, 0.8, 0.7], cooldown: 7, band: [0, 40], recovery: 0.5, cat: 'spell',
       beats: [spell(R, D.windup, D.damage, D.knockback, { wjDraw: 'knot' }, [[0.08, FINGER], [0.3, FINGER_UP], [0.75, FINGER_IN], [0.86, FINGER_IN], [1.0, { ...FINGER_DOWN, e: 'i' }], [2.0, FINGER_DOWN]])],
     },
     /** The Yank: Draw on the hero himself: a short blue cue, the pull (always `travel` s), the fist he is
@@ -78,10 +78,10 @@ export function moves(X) {
       }],
     },
     // ================================================================ phase 2 on
-    /** Crimson Cast: the point flicked from his fingers to the hero's place (fixed at `fix`), a burst:
+    /** The Cast: the point flicked from his fingers to the hero's place (fixed at `fix`), a burst:
      *  9 m from the point and through whatever is behind, a crater, the loose pieces thrown outward. */
     crimsonCast: {
-      label: 'Crimson Cast', phase: 2, weight: [0, 1.6, 1.6], cooldown: 6, band: [0, 40], recovery: 0.5, cat: 'spell',
+      label: 'The Cast', phase: 2, weight: [0, 1.6, 1.6], cooldown: 6, band: [0, 40], recovery: 0.5, cat: 'spell',
       beats: [spell(R, C.windup, C.damage, C.knockback, { wjCast: 'point', wjCrash: C.crash }, [[0.1, FLICK_COCK], [0.62, FLICK_COCK], [0.8, { ...FLICK, e: 'i' }], [2.0, FLICK]], { fixed: false })],
     },
     /** Point Blank: he is gone, behind the hero, Cast held at his palm: released point blank (a short red). */
@@ -95,10 +95,10 @@ export function moves(X) {
       label: 'The Wrecking Knot', phase: 2, weight: [0, 0.6, 0.45], cooldown: 14, band: [2, 40], recovery: 0.55, cat: 'spell',
       beats: [spell(R, Wk.windup, Wk.damage, Wk.knockback, { wjDraw: 'wreck', wjCrash: Wk.crash, sustain: { dur: Wk.time / 2, tick: 0.2 } }, [[0.1, FINGER], [0.28, FINGER_UP], [0.8, FINGER_UP], [1.0, { ...FINGER_DOWN, e: 'i' }], [2.0, FINGER_DOWN]], { track: Wk.fix })],
     },
-    /** THE VIOLET NULL: blue and red over his fingers, merged (the long, loud cue; he does not move); the
+    /** THE NULL: blue and red over his fingers, merged (the long, loud cue; he does not move); the
      *  line fixed and shown on the road; then a 5 m line across the whole arena that erases what is on it. */
     violetNull: {
-      label: 'Violet Null', phase: 2, weight: [0, 1.0, 1.0], cooldown: 24, band: [0, 46], recovery: 0.8, cat: 'spell',
+      label: 'The Null', phase: 2, weight: [0, 1.0, 1.0], cooldown: 24, band: [0, 46], recovery: 0.8, cat: 'spell',
       beats: [spell(R, Nl.windup, Nl.damage, Nl.knockback, { wjNull: 'line', sustain: { dur: Nl.contact, tick: 0.1 } }, [[0.1, GATHER], [0.5, GATHER], [0.82, MERGED], [0.92, MERGED], [1.0, { ...LINE, e: 'i' }], [2.0, LINE]], { track: Nl.fix })],
     },
     // ================================================================ phase 3, below 12 %

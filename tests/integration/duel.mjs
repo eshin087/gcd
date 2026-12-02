@@ -5429,7 +5429,9 @@ async function scenarioTelemetry() {
   run(G, 4, () => { input.axis = { x: 0, y: 0 }; }, () => game.state === 'dead');
   assert(game.state === 'dead' && M.killedBy?.attack === 'plumThrust' && M.attempt.get('plumThrust').kills === 1, `killed by Plum Thrust (${game.state}, ${M.killedBy?.attack})`);
   const rec = game.flow.deathRecap();
-  assert(rec[0] === 'SLAIN BY PLUM THRUST' && rec.some((l) => /^Swallow Flicks {2}\d+ of \d+ blows? landed$/.test(l)) && rec.length <= 4, `the death recap: ${JSON.stringify(rec)}`);
+  // (the header, then what the killing blow's tell asked for and the boss's health left (ADR-settings-panel), then at most three moves)
+  const struck = rec.filter((l) => / \d+ of \d+ blows? landed$/.test(l));
+  assert(rec[0] === 'SLAIN BY PLUM THRUST' && /tell: /.test(rec[1] ?? '') && rec.some((l) => /health left$|untouched$/.test(l)) && struck.some((l) => /^Swallow Flicks {2}\d+ of \d+ blows? landed$/.test(l)) && struck.length <= 3, `the death recap: ${JSON.stringify(rec)}`);
   run(G, 1.5);
   const shown = game.hud.bannerUi.rec.children.map((c) => c.textContent);
   assert(shown.length === rec.length && shown[0] === rec[0] && game.hud.bannerUi.rec.classList.contains('on'), `the death screen shows it under YOU DIED (${shown.length} lines)`);

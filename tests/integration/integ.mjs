@@ -55,6 +55,7 @@ const { blockLines, blockText } = await imp('src/ui/blockText.js');
 const { GamepadControls } = await imp('src/ui/gamepad.js');
 const { Input } = await imp('src/core/input.js');
 const { Bindings, installActions, ACTIONS } = await imp('src/core/bindings.js');
+const { Prefs, applyPrefs, PREF_DEFS } = await imp('src/game/prefs.js');
 const { AudioEngine } = await imp('src/audio/audio.js');
 const { GameFlow } = await imp('src/game/flow.js');
 const { Lab } = await imp('src/dev/lab.js');
@@ -11160,6 +11161,21 @@ async function scenarioRemap() {
     const b4 = new Bindings({ getItem: (k) => m1.get(k) ?? null, setItem: (k, v) => m1.set(k, String(v)) });
     assert(b4.isDefault() && b4.codes('block').join() === 'Mouse1' && b4.codes('heavy').join() === 'Mouse2', 'a v1 save (the guard on RMB) is not read: the new defaults stand');
   }
+  {
+    // two key cells per action, the moves excepted (the owner's ask, 2026-12-01)
+    const k = new Bindings(null);
+    assert(k.bindKeyAt('dodge', 1, 'KeyQ') && k.codes('dodge').join() === 'Space,KeyQ', `a second key: Space and Q both dodge (${k.codes('dodge')})`);
+    assert(k.bindKeyAt('flask', 1, 'KeyQ') && k.codes('flask').join() === 'KeyF,KeyQ' && k.codes('dodge').join() === 'Space', 'Q to the flask’s second cell: it leaves the dodge, which keeps Space');
+    assert(!k.bindKeyAt('attack', 1, 'KeyH') && k.codes('attack').join() === 'Mouse0' && k.kbOnly('KeyH') === 'help' && k.codes('help').join() === 'KeyH', 'refused: H is the help’s only key and the cell was empty (nothing to give back)');
+    assert(k.bindKeyAt('attack', 0, 'KeyH') && k.codes('attack').join() === 'KeyH' && k.codes('help').join() === 'Mouse0', 'a first cell swaps: help takes LMB');
+    assert(k.bindKeyAt('flask', 0, 'KeyQ') && k.codes('flask').join() === 'KeyQ,KeyF', 'the code in the other cell trades places');
+    assert(k.clearKeyAt('flask', 1) && k.codes('flask').join() === 'KeyQ' && !k.clearKeyAt('flask', 0) && !k.clearKeyAt('flask', 1), 'the second cell empties; the first never does');
+    assert(!k.bindKeyAt('up', 1, 'KeyI') && k.codes('up').join() === 'KeyW,ArrowUp', 'the moves have no cells (bindKey replaces their keys)');
+    assert(!k.bindKeyAt('dodge', 2, 'KeyZ') && k.codes('dodge').length <= 2, 'no third cell');
+    const m2 = new Map([['gcd.bindings.v2', JSON.stringify({ kb: { dodge: ['Space', 'KeyQ', 'KeyZ'], up: ['KeyW', 'ArrowUp', 'KeyI'] } })]]);
+    const k2 = new Bindings({ getItem: (x) => m2.get(x) ?? null, setItem: (x, v) => m2.set(x, String(v)) });
+    assert(k2.codes('dodge').join() === 'Space,KeyQ' && k2.codes('up').length === 3, `a stored third key is dropped (not from a move) (${k2.codes('dodge')})`);
+  }
 
   // ---- the panel, in the game
   const nav = globalThis.navigator;
@@ -11194,6 +11210,19 @@ async function scenarioRemap() {
   row('lockOn').btn.click();
   fireWin('mousedown', { button: 1, target: G.canvas });
   assert(B.codes('lockOn').join() === 'Mouse1' && row('lockOn').v.textContent === 'MMB', 'a middle click → lock-on on MMB');
+  // the second cell: pick it, press G; the × empties it; the moves have one cell
+  assert(row('flask').btn2 && !row('up').btn2 && /W \/ ↑/.test(row('up').v.textContent), 'every action but the moves has a second key cell');
+  row('flask').btn2.click();
+  assert(R.waiting === 'flask' && R.waitSlot === 1 && /press/.test(row('flask').v2.textContent) && row('flask').v.textContent === 'F', 'the flask’s second cell waits');
+  fireWin('keydown', { code: 'KeyG', repeat: false });
+  fireWin('keyup', { code: 'KeyG' });
+  assert(B.codes('flask').join() === 'KeyF,KeyG' && row('flask').v2.textContent === 'G' && row('flask').x.classList.contains('on'), 'G is the flask’s second key; its × shows');
+  row('flask').x.click();
+  assert(B.codes('flask').join() === 'KeyF' && row('flask').v2.textContent === '+', 'the × empties the second cell');
+  row('flask').btn2.click();
+  fireWin('keydown', { code: 'KeyH', repeat: false });
+  fireWin('keyup', { code: 'KeyH' });
+  assert(B.codes('flask').join() === 'KeyF' && /only key/.test(R.hint.textContent), `H (the help's only key) is refused with a reason ("${R.hint.textContent}")`);
   // reserved: F1 is refused, the pick ends, the flask keeps F
   row('flask').btn.click();
   fireWin('keydown', { code: 'F1', repeat: false });
@@ -11262,6 +11291,144 @@ async function scenarioRemap() {
   B.reset(false);
   delete nav.getGamepads;
   return G;
+}
+
+// ================================================================== scenario: settings
+// The pause menu's SETTINGS and MOVES panels, the death screen's quick retry and recap, hold / toggle
+// lock-on and sprint, two pad buttons per action (ADR-settings-panel).
+async function scenarioSettings() {
+  out('\n== scenario SETTINGS (prefs saved and applied; SETTINGS / MOVES panels; quick retry; hold / toggle; pad cells) ==');
+  // ---- the store on its own
+  const mem = new Map();
+  const storage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)) };
+  const pr = new Prefs(storage);
+  assert(pr.isDefault() && pr.get('master') === 0.8 && pr.get('shake') === 1 && pr.get('lock') === 'toggle' && pr.text('sprint') === 'HOLD', 'defaults: 80 % master, full shake, lock toggled, sprint held');
+  pr.step('shake', 1);
+  pr.step('master', 1);
+  pr.step('master', 1);
+  pr.step('master', 1);
+  assert(pr.get('shake') === 0 && pr.text('shake') === 'OFF' && pr.get('master') === 1, `a short list wraps (FULL → OFF), a level stops at 100 % (${pr.get('master')})`);
+  assert(!pr.set('hud', 3) && pr.set('hud', 1.2) && pr.text('hud') === 'LARGE', 'a value that is not a step is refused');
+  assert(new Prefs(storage).get('hud') === 1.2 && new Prefs(storage).get('shake') === 0, 'saved: a new store on the same storage loads them');
+  mem.set('gcd.prefs.v1', JSON.stringify({ hud: 9, lock: 'hold', shake: 'x' }));
+  const p2 = new Prefs(storage);
+  assert(p2.get('hud') === 1 && p2.get('lock') === 'hold' && p2.get('shake') === 1, 'junk falls back to the defaults, good values stay');
+  assert(PREF_DEFS.every((d) => d.steps.includes(d.def) && d.names.length === d.steps.length), 'every setting\'s default is one of its steps, each step has a name');
+  // ---- applied to the game
+  const nav = globalThis.navigator;
+  let pads = [];
+  Object.defineProperty(nav, 'getGamepads', { value: () => pads, configurable: true, writable: true });
+  const G = build({ realInput: true });
+  const { game, counts } = G;
+  game.prefs = new Prefs(null);
+  game.prefs.onChange(() => applyPrefs(game));
+  applyPrefs(game);
+  const c = (n) => counts[n] || 0;
+  const frames = (sec) => { for (let i = 0, n = Math.max(1, Math.round(sec / DT)); i < n; i++) G.tick(DT); };
+  const key = (code) => { fireWin('keydown', { code, repeat: false }); frames(0.05); fireWin('keyup', { code }); frames(0.05); };
+  const rig = game.cameraRig, P = game.hud.pauseUi, S = game.hud.settingsUi, M = game.hud.movesUi, p = game.player;
+  game.prefs.set('shake', 0);
+  rig.trauma = 0;
+  rig.addTrauma(0.6);
+  assert(rig.shakeScale === 0 && rig.trauma === 0, `screen shake OFF: a blow's trauma does nothing (${rig.trauma})`);
+  game.prefs.set('shake', 0.5);
+  rig.addTrauma(0.6);
+  assert(Math.abs(rig.trauma - 0.3) < 1e-9, `HALF: half the trauma (${rig.trauma})`);
+  game.prefs.set('camera', 1.3);
+  assert(rig.distScale === 1.3, 'camera distance FARTHEST reaches the rig');
+  game.prefs.set('music', 0.3);
+  game.prefs.set('sfx', 0.5);
+  assert(game.audio.mixLevels.music === 0.3 && game.audio.mixLevels.sfx === 0.5, 'the music / effects levels reach the audio');
+  game.prefs.set('hud', 1.4);
+  game.prefs.set('tellLabels', true);
+  assert(game.hud.root.classList.contains('tell-labels'), 'tell labels ON: the root takes its class');
+  game.prefs.reset();
+  // ---- the SETTINGS panel from the pause menu
+  frames(0.8);
+  key('Space');
+  assert(game.flow.debug.toState('explore') === true, 'toState(explore)');
+  frames(0.3);
+  key('Escape');
+  assert(game.state === 'paused' && P.buttons.includes(P.btnSettings) && P.buttons.includes(P.btnMoves), `paused: the menu has SETTINGS and MOVES (${game.state})`);
+  P.btnSettings.click();
+  assert(S.on && S.rows.length === PREF_DEFS.length && S.rows.find((r) => r.id === 'master').v.textContent === '80%', 'SETTINGS opens: one row per setting, values shown');
+  S.rows.find((r) => r.id === 'shake').btn.click();
+  assert(game.prefs.get('shake') === 0 && S.rows.find((r) => r.id === 'shake').v.textContent === 'OFF' && rig.shakeScale === 0, 'a click on SCREEN SHAKE steps it (FULL → OFF) and applies it');
+  S.rows.find((r) => r.id === 'shake').back.click();
+  assert(game.prefs.get('shake') === 1, 'its ‹ steps back');
+  fireWin('keydown', { code: 'Escape', repeat: false });
+  frames(0.05);
+  assert(!S.on && game.state === 'paused', `Esc closes SETTINGS, still paused (${game.state})`);
+  // ---- MOVES: the moves met so far
+  P.btnMoves.click();
+  assert(M.on && /none met yet/.test(M.sub.textContent), `MOVES with nothing met yet ("${M.sub.textContent}")`);
+  M.close();
+  game.events.emit('combat:answer', { attack: 'bite', tell: TELL.NORMAL, result: 'hit', damage: 10 });
+  game.events.emit('combat:answer', { attack: 'tailSweep', tell: TELL.RED, result: 'dodged', damage: 0 });
+  game.events.emit('combat:answer', { attack: 'bite', tell: TELL.NORMAL, result: 'blocked', damage: 0 });
+  P.btnMoves.click();
+  const txt = M.list.textContent;
+  assert(M.rows.length === 2 && M.rows[0].id === 'bite' && /WHITE/.test(txt) && /RED/.test(txt) && /dodge it/.test(txt) && /50% landed/.test(txt), `MOVES lists them with their tells and answers ("${txt.slice(0, 120)}")`);
+  M.close();
+  game.flow.resume();
+  frames(0.3);
+  // ---- hold / toggle
+  game.prefs.set('sprint', 'toggle');
+  input0(game);
+  game.input.setVirtualAxis(0, 1);
+  key('ShiftLeft');
+  frames(0.4);
+  assert(p.state === 'sprint', `sprint TOGGLE: one press sprints while he moves (${p.state})`);
+  game.input.setVirtualAxis(0, 0);
+  frames(0.3);
+  game.input.setVirtualAxis(0, 1);
+  frames(0.3);
+  assert(p.state === 'run', `... and stops when he does (${p.state})`);
+  game.input.setVirtualAxis(0, 0);
+  game.prefs.reset();
+  // lock-on HOLD: a lock taken in TOGGLE is let go the first frame after the setting changes (nothing held)
+  const d = game.dragon;
+  p.position.set(d.position.x, 0, d.position.z + 6);
+  frames(0.1);
+  if (!p.lockOn) p._toggleLock();
+  const wasLocked = p.lockOn;
+  game.prefs.set('lock', 'hold');
+  frames(0.1);
+  assert(wasLocked && !p.lockOn, `switching to HOLD with a lock on and the button up lets the lock go (${wasLocked} -> ${p.lockOn})`);
+  game.prefs.reset();
+  // ---- the death screen: the recap names the tell and the boss's health; E fights again at once
+  game.flow.moves.answer({ attack: 'tailSweep', tell: TELL.RED, result: 'hit', damage: 999, dead: true });
+  d.hp = d.maxHp;
+  assert(/he was untouched/.test(game.flow.deathRecap().join(' | ')), 'a boss at full health: "he was untouched", the line is not left out');
+  d.hp = d.maxHp * 0.4;
+  const recap = game.flow.deathRecap().join(' | ');
+  assert(/a red tell: dodge it/.test(recap) && /40% of his health left/.test(recap), `the recap names the tell's answer and his health left ("${recap}")`);
+  assert(game.flow.debug.toState('dead') === true, 'toState(dead)');
+  frames(5);
+  assert(game.flow.canRetry && /Fight again/.test(game.hud.promptEl.textContent), `the death screen offers FIGHT AGAIN AT ONCE ("${game.hud.promptEl.textContent}")`);
+  const q = game.flow.quickSpot();
+  key('KeyE');
+  frames(1.0);
+  const at = Math.hypot(p.position.x - q.x, p.position.z - q.z);
+  const toBoss = Math.hypot(p.position.x - d.position.x, p.position.z - d.position.z);
+  assert(game.state !== 'dead' && at < 1.5 && toBoss < CONFIG.world.wakeRadius, `E: he rises in front of the boss, not at the fire (${at.toFixed(2)} m from the spot, ${toBoss.toFixed(1)} m from him; ${game.state})`);
+  frames(1.0);
+  assert(game.state === 'bossIntro' || game.state === 'boss', `... and the fight starts at once (${game.state})`);
+  // ---- the pad: two button cells per action
+  const B = game.input.bindings;
+  assert(B.bindPadAt('dodge', 1, 14) && B.buttons('dodge').join() === '0,14', `a second pad button: A and D-pad left both dodge (${B.buttons('dodge')})`);
+  assert(!B.bindPadAt('lockOn', 1, 3) && B.buttons('lockOn').join() === '11' && B.buttons('interact').join() === '3', 'Y is the interact’s only button: refused, interact keeps it');
+  assert(!B.bindPadAt('attack', 1, 7) && B.padOnly(7) === 'heavy', 'an empty cell refuses RT (the heavy\'s only button)');
+  assert(B.clearPadAt('dodge', 1) && B.buttons('dodge').join() === '0', 'the second pad cell empties');
+  B.reset(false);
+  delete nav.getGamepads;
+  void c;
+  return G;
+}
+
+/** The scenario's held keys and sticks let go. */
+function input0(game) {
+  game.input.setVirtualAxis?.(0, 0);
 }
 
 // ================================================================== scenario: string timing / coverage
@@ -16992,6 +17159,7 @@ const SCENARIOS = {
   touch: scenarioTouch,
   pad: scenarioPad,
   remap: scenarioRemap,
+  settings: scenarioSettings,
   herolook: scenarioHeroLook,
   wyrmface: scenarioWyrmFace,
   wyrmlook: scenarioWyrmLook,

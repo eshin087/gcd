@@ -27,6 +27,9 @@ export class Minimap {
     // the boss rush's line (ADR-179): the fight's number and the rush's time, small, under the disc
     this.rushEl = el('div', 'ab-map-line rush', '', this.root);
     this._rush = null;
+    // ... and against the best rush's splits (green ahead, red behind; ADR-settings-panel)
+    this.splitEl = el('div', 'ab-map-line split', '', this.root);
+    this._split = null;
     this.scale = (SIZE / 2 - 5) / RANGE; // px per meter
     this.layer = null;
     this.layerTried = false;
@@ -109,10 +112,26 @@ export class Minimap {
       const t = ds % 10, sec = Math.floor(ds / 10) % 60, m = Math.floor(ds / 600);
       s = `${c.index} / ${c.count}  ${m}:${sec < 10 ? '0' : ''}${sec}.${t}`;
     }
+    this._splitLine(c);
     if (s === this._rush) return;
     if (!s !== !this._rush) this.rushEl.classList.toggle('on', !!s);
     this._rush = s;
     this.rushEl.textContent = s;
+  }
+
+  /** '-0:12.4' / '+0:03.1' against the best rush; hidden without a best (or outside a rush). */
+  _splitLine(c) {
+    const d = c ? c.delta : null;
+    let s = '';
+    if (typeof d === 'number' && Number.isFinite(d)) {
+      const ds = Math.floor(Math.abs(d) / 100);
+      const t = ds % 10, sec = Math.floor(ds / 10) % 60, m = Math.floor(ds / 600);
+      s = `${d < 0 ? '-' : '+'}${m}:${sec < 10 ? '0' : ''}${sec}.${t}`;
+    }
+    if (s === this._split) return;
+    this._split = s;
+    this.splitEl.textContent = s;
+    this.splitEl.className = `ab-map-line split${s ? ' on' : ''}${s && d < 0 ? ' ahead' : s ? ' behind' : ''}`;
   }
 
   _bake() {

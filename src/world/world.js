@@ -16,11 +16,15 @@ import { Scars } from './scars.js';
 import { Destructibles } from './destructibles.js';
 import { BLOW, SCAR, QUALITY } from './breakTuning.js';
 import { resolveOn } from './edge.js';
+import { NavField } from './nav.js';
 import { lookOf } from '../entities/enemies/duelist/lookSwitch.js';
 
 // Owns the static environment and the shared environment-interaction APIs:
 //   world.resolve(pos, radius, bound, soft, who)  circle collision vs stones/trunks + arena bound; who 'hero':
-//                                           on a set with an edge the hero's ground replaces the circle
+//                                           on a set with an edge the hero's ground replaces the circle; who
+//                                           'boss': so does a walk-mode edge's (the whole map, border.js)
+//   world.border                            the level's end-of-map ring spec (border.js) or null
+//   world.nav                               the way round what stands (nav.js `steer`) on a walk edge, or null
 //   world.edge                              the edge of the open ground (edge.js, ADR-125) or null
 //   world.heroBound(x, z)                   how far out the hero may stand in that direction (m)
 //   world.setPusher(slot, x, y, z, radius)  grass trample (slot 0 = player, 1..9 = dragon)
@@ -87,6 +91,8 @@ export class World {
     // both return the same shape, kept under the name `forest`
     const buildSet = typeof game.level?.buildSet === 'function' ? game.level.buildSet : createForest;
     this.forest = buildSet(U, this.colliders);
+    // the end of the map (levels/index.js wraps every level's buildSet with border.js's ring, ADR-roam-whole-map)
+    this.border = this.forest.border ?? null;
     game.scene.add(this.forest.group);
     // the dragon floor's relief on flat slabs, worked out once per cell on the GPU (dragonFloor.js
     // bakeFloorRelief, ADR-312; `?bake=0` leaves the shader analytic as before); again on context restore
@@ -137,6 +143,8 @@ export class World {
     this.scars = new Scars(game, this.forest.scarInk);
     this.destructibles = new Destructibles(game, this, this.forest);
     this.edge = this.destructibles.edge ?? null;
+    // the way round what stands, for a boss following the hero anywhere on a map that is all ground (nav.js)
+    this.nav = this.edge?.walk ? new NavField(this, game) : null;
     this._impact = { kind: BLOW.BLUNT, by: 'world', dx: NaN, dz: NaN, y: undefined, src: -1 };
     this.atmosphere = new Atmosphere(game, this.forest);
     // the living world (life/life.js): never in the way of the level's build
