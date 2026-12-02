@@ -19,75 +19,75 @@
   },
   "ash": {
     "meshes": 6,
-    "tris": 97964,
-    "shadowTris": 97964,
-    "bones": 443,
-    "breakables": 456,
-    "colliders": 215,
-    "geoMB": 29.52
+    "tris": 103490,
+    "shadowTris": 103490,
+    "bones": 719,
+    "breakables": 594,
+    "colliders": 353,
+    "geoMB": 30.78
   },
   "ash@phone": {
     "meshes": 6,
-    "tris": 97964,
-    "shadowTris": 97964,
-    "bones": 443,
-    "breakables": 456,
-    "colliders": 215,
-    "geoMB": 29.52
+    "tris": 103490,
+    "shadowTris": 103490,
+    "bones": 719,
+    "breakables": 594,
+    "colliders": 353,
+    "geoMB": 30.78
   },
   "starless": {
     "meshes": 4,
-    "tris": 78990,
-    "shadowTris": 78990,
-    "bones": 368,
-    "breakables": 255,
-    "colliders": 143,
-    "geoMB": 22.47
+    "tris": 84516,
+    "shadowTris": 84516,
+    "bones": 644,
+    "breakables": 393,
+    "colliders": 281,
+    "geoMB": 23.86
   },
   "starless@phone": {
     "meshes": 4,
-    "tris": 78990,
-    "shadowTris": 78990,
-    "bones": 368,
-    "breakables": 255,
-    "colliders": 143,
-    "geoMB": 22.47
+    "tris": 84516,
+    "shadowTris": 84516,
+    "bones": 644,
+    "breakables": 393,
+    "colliders": 281,
+    "geoMB": 23.86
   },
   "ring": {
     "meshes": 5,
-    "tris": 63989,
-    "shadowTris": 63989,
-    "bones": 218,
-    "breakables": 579,
-    "colliders": 46,
-    "geoMB": 33.47
+    "tris": 69515,
+    "shadowTris": 69515,
+    "bones": 494,
+    "breakables": 717,
+    "colliders": 184,
+    "geoMB": 34.86
   },
   "ring@phone": {
     "meshes": 5,
-    "tris": 63989,
-    "shadowTris": 63989,
-    "bones": 218,
-    "breakables": 579,
-    "colliders": 46,
-    "geoMB": 33.47
+    "tris": 69515,
+    "shadowTris": 69515,
+    "bones": 494,
+    "breakables": 717,
+    "colliders": 184,
+    "geoMB": 34.86
   },
   "fox": {
     "meshes": 6,
-    "tris": 80459,
-    "shadowTris": 80459,
-    "bones": 380,
-    "breakables": 445,
-    "colliders": 192,
-    "geoMB": 27.75
+    "tris": 85985,
+    "shadowTris": 85985,
+    "bones": 656,
+    "breakables": 583,
+    "colliders": 330,
+    "geoMB": 29.14
   },
   "fox@phone": {
     "meshes": 6,
-    "tris": 80459,
-    "shadowTris": 80459,
-    "bones": 380,
-    "breakables": 445,
-    "colliders": 192,
-    "geoMB": 27.75
+    "tris": 85985,
+    "shadowTris": 85985,
+    "bones": 656,
+    "breakables": 583,
+    "colliders": 330,
+    "geoMB": 29.14
   },
   "grove": {
     "meshes": 6,
@@ -109,74 +109,74 @@
   },
   "code": {
     "meshes": 3,
-    "tris": 102700,
-    "shadowTris": 102700,
-    "bones": 370,
-    "breakables": 397,
-    "colliders": 119,
-    "geoMB": 32.3
+    "tris": 107632,
+    "shadowTris": 107632,
+    "bones": 616,
+    "breakables": 520,
+    "colliders": 242,
+    "geoMB": 33.43
   },
   "code@phone": {
     "meshes": 3,
-    "tris": 102700,
-    "shadowTris": 102700,
-    "bones": 370,
-    "breakables": 397,
-    "colliders": 119,
-    "geoMB": 32.3
+    "tris": 107632,
+    "shadowTris": 107632,
+    "bones": 616,
+    "breakables": 520,
+    "colliders": 242,
+    "geoMB": 33.43
   },
   "city": {
     "meshes": 5,
-    "tris": 139595,
-    "shadowTris": 139595,
-    "bones": 298,
-    "breakables": 369,
-    "colliders": 93,
-    "geoMB": 36.07
+    "tris": 143995,
+    "shadowTris": 143995,
+    "bones": 518,
+    "breakables": 479,
+    "colliders": 203,
+    "geoMB": 37.08
   },
   "city@phone": {
     "meshes": 5,
-    "tris": 139595,
-    "shadowTris": 139595,
-    "bones": 298,
-    "breakables": 369,
-    "colliders": 93,
-    "geoMB": 36.07
+    "tris": 143995,
+    "shadowTris": 143995,
+    "bones": 518,
+    "breakables": 479,
+    "colliders": 203,
+    "geoMB": 37.08
   },
   "veil": {
     "meshes": 4,
-    "tris": 129439,
-    "shadowTris": 129439,
-    "bones": 268,
-    "breakables": 299,
-    "colliders": 101,
-    "geoMB": 34.42
+    "tris": 133519,
+    "shadowTris": 133519,
+    "bones": 472,
+    "breakables": 401,
+    "colliders": 203,
+    "geoMB": 35.36
   },
   "veil@phone": {
     "meshes": 4,
-    "tris": 129439,
-    "shadowTris": 129439,
-    "bones": 268,
-    "breakables": 299,
-    "colliders": 101,
-    "geoMB": 34.42
+    "tris": 133519,
+    "shadowTris": 133519,
+    "bones": 472,
+    "breakables": 401,
+    "colliders": 203,
+    "geoMB": 35.36
   },
   "foundry": {
     "meshes": 6,
-    "tris": 176764,
-    "shadowTris": 165588,
-    "bones": 347,
-    "breakables": 525,
-    "colliders": 187,
-    "geoMB": 52.31
+    "tris": 196827,
+    "shadowTris": 185651,
+    "bones": 435,
+    "breakables": 569,
+    "colliders": 354,
+    "geoMB": 56.73
   },
   "foundry@phone": {
     "meshes": 6,
-    "tris": 176764,
-    "shadowTris": 165588,
-    "bones": 347,
-    "breakables": 525,
-    "colliders": 187,
-    "geoMB": 52.31
+    "tris": 196827,
+    "shadowTris": 185651,
+    "bones": 435,
+    "breakables": 569,
+    "colliders": 354,
+    "geoMB": 56.73
   }
 }

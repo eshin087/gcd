@@ -230,6 +230,10 @@ export class Duelist {
     return Number.isFinite(f) ? this.maxHp * f : 0;
   }
   get bound() {
+    // (a map that is all ground, its end a ring of what stands (world/border.js, ADR-roam-whole-map): he follows the
+    // hero anywhere on it; the ground's own shape holds him (moveBy, standable: world.resolve 'boss'))
+    const E = this.game.world?.edge;
+    if (E?.walk) return E.reach;
     return Math.min(CONFIG.world.dragonBound ?? this.T.bound, this.T.bound);
   }
   /** His drawn figure shudders this frame (a landed cut's freeze): its blade's travel between frames
@@ -1506,7 +1510,7 @@ export class Duelist {
     if (!Number.isFinite(x + z) || Math.hypot(x, z) > this.bound) return false;
     _spot.x = x;
     _spot.z = z;
-    this.game.world?.resolve?.(_spot, this.T.radius, Infinity);
+    this.game.world?.resolve?.(_spot, this.T.radius, Infinity, false, 'boss');
     return Math.hypot(_spot.x - x, _spot.z - z) < 0.2;
   }
 
@@ -1552,7 +1556,7 @@ export class Duelist {
     this.position.x += dx;
     this.position.z += dz;
     const B = this.bound;
-    this.game.world?.resolve?.(this.position, this.T.radius, B + this.T.radius);
+    this.game.world?.resolve?.(this.position, this.T.radius, B + this.T.radius, false, 'boss');
     const d = Math.hypot(this.position.x, this.position.z);
     if (d > B) this.position.multiplyScalar(B / d);
   }

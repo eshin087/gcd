@@ -1,6 +1,6 @@
 import { TUNE as HERO_TUNE } from '../../player/player.js';
 
-// THE PULL (R5 of the brief; core's rule): a knot of Azure Draw drags the hero toward it against his
+// THE PULL (R5 of the brief; core's rule): a knot of the Draw drags the hero toward it against his
 // input for its life. A steady drag added to player.kb every frame (stepped from brainFrame): the
 // hero's knock-back velocity decays at TUNE.knockbackDecay (6 /s), so adding `v x decay x dt` a frame
 // holds a drift of v m/s toward the knot; he can run against it (at about half his speed at the

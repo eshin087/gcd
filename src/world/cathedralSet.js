@@ -4,9 +4,9 @@ import {
   NV_COL, buildPew, buildPillar, buildVaultHead, buildNaveWall, buildChandelier, CHANDELIER_FLAMES, buildOilUrn,
   buildUrnWreck, buildOrgan, buildStatue, buildCandleStand, STAND_FLAMES, buildChancelSteps, buildRoodLoft, buildReredos,
 } from './naveProps.js';
-import { buildRubble } from './forest.js';
+import { buildRubble, buildFlagstone } from './forest.js';
 import { buildGlassWindow, buildAisleVault, buildVault, buildPierShaft, buildUpperWall } from './cathedralProps.js';
-import { buildHouseFront, buildHouseBody, buildFarRow, buildGasLamp, buildFountain, buildStall, buildCampanile, buildTree, buildPaving, buildSkyDome } from './townProps.js';
+import { buildHouseFront, buildHouseBody, buildFarRow, buildGasLamp, buildFountain, buildStall, buildCampanile, buildTree, buildPaving, buildSkyDome, buildBench, buildCart, buildWell, buildPlanter, buildHedge, buildHeadstone, buildCrates, buildTrack } from './townProps.js';
 import { glassFigure } from './glassArt.js';
 import { createGlassLight } from './glassLight.js';
 
@@ -210,6 +210,8 @@ export function dressCathedral(ctx) {
     lights: [],
     noShadow,
     markStyle: cathedralMarks(),
+    // (the quarter's ground: its houses close it, world/edge.js walk mode; ADR-roam-whole-map)
+    edge: { base: Math.min(FOUNDRY.bound, townGround(Math.PI)), walk: { at: townGround, exact: true } },
     // (by day: green lawns in the park and round the walls, none on the paving inside, the street or the square)
     grass: { ash: 0, height: 0.42, density: lawn },
     glassLight,
@@ -254,61 +256,160 @@ export function dressCathedral(ctx) {
   };
 }
 
-// ---------------------------------------------------------------- the town by day (static scenery)
+// ---------------------------------------------------------------- the town by day
+// (ADR-roam-whole-map, the owner 2026-12-01: "don't ever have the player run into invisible walls ... natural walls
+// that stop the player"; "the whole map is the combat zone"; the way in "looks out of place"; the outside "repeats the
+// same few props".) The quarter is CLOSED by its houses: the street's row west, and rows of houses north behind the
+// apse, east past the park and south past the green, shoulder to shoulder, each with its colliders, so the hero (and
+// the boss after him) walks anywhere in the town and stops only against a house front (`townGround`: the ground the
+// rows leave, world/edge.js walk mode). The way in is a forecourt of setts across the doors and a footpath of pale
+// flags wandering across the green to the bonfire (`cathedralPath`). The green, the park and the churchyard behind
+// the apse hold a mix of things that break (benches, carts, a well, planters, hedges, headstones, crates by the
+// stalls): what a lived-in quarter has, never the same piece twice in a row.
 const STREET_X = [-27, -19], SQUARE_Z = [17.5, 42];
 const PATH_STONE = [0.04, 0.038, 0.035];
-/** The grass round the cathedral (the set's `grass.density`): none inside, on the street or the square; a lawn in the
- *  park east and round the walls. */
+/** The rows that close the quarter: the inner faces of their colliders (m): west (the street's houses), north, east,
+ *  south. The ground ends `pad` m past them (behind the house fronts: what stops him is the house). */
+export const TOWN = Object.freeze({ west: -30.5, north: -41.8, east: 45.8, south: 47.8, pad: 0.4, row: 6.2 });
+/** The quarter's ground at angle a (m from the centre): the rectangle the rows close, `pad` m behind their fronts. */
+export function townGround(a) {
+  const T = TOWN, c = Math.cos(a), sn = Math.sin(a);
+  let t = Infinity;
+  if (c > 1e-6) t = Math.min(t, (T.east + T.pad) / c);
+  else if (c < -1e-6) t = Math.min(t, (T.west - T.pad) / c);
+  if (sn > 1e-6) t = Math.min(t, (T.south + T.pad) / sn);
+  else if (sn < -1e-6) t = Math.min(t, (T.north - T.pad) / sn);
+  return t;
+}
+/** The footpath across the green, from the forecourt to the bonfire: (x at z), a slow S. */
+const pathX = (z) => 1.5 * Math.sin(((z - 20) / 13) * Math.PI) + (z > 27 ? (z - 27) * -0.12 : 0);
+/** The grass round the cathedral (the set's `grass.density`): none inside, on the street, the forecourt or the path's
+ *  flags; a lawn on the green, in the park and round the walls. */
 function lawn(x, z) {
-  if (Math.abs(x) < 17.5 && z > -36 && z < 17.5) return 0; // (inside)
+  if (Math.abs(x) < 17.5 && z > -36 && z < 15.2) return 0; // (inside)
   if (x > STREET_X[0] && x < STREET_X[1]) return 0; // (the street)
-  if (z > SQUARE_Z[0] - 0.5 && z < 31 && Math.abs(x) < 2.4) return 0; // (the path from the bonfire to the doors)
-  if (x > 19 && x < 47 && Math.abs(z - 2) < 1.4) return 0.05; // (the park's path)
+  if (z > 15.2 && z < 19.6 && Math.abs(x) < 13.2) return 0; // (the forecourt)
+  if (z > 19.2 && z < 31.8 && Math.abs(x - pathX(z)) < 1.2) return 0; // (the footpath)
+  if (x > 19 && x < 44 && Math.abs(z - 2) < 1.4) return 0.05; // (the park's path)
   return 0.95;
 }
 
-// (all of it past FOUNDRY.staticR, 30 m, where no blow reaches: the precedent of the foundry's wreck field and the
-// nave's graveyard; the paving and the lawns are ground)
+/**
+ * The footpath's flags (lastFoundry.js lays them as the floor's breakable slabs, as the foundry's plates down to the
+ * bonfire were): pale limestone of the cathedral's own stone, one to two abreast, of every size, turned every way,
+ * some sunk in the grass, wandering from the forecourt to the bonfire. Returns [{ geo, outline, r, x, z, col }].
+ */
+export function cathedralPath(rng, BF) {
+  const out = [];
+  const tone = (k) => (px, py, pz) => {
+    const n = 0.78 + 0.3 * Math.sin(px * 2.3 + pz * 1.9 + Math.sin(px * 0.7 - pz * 1.1) * 2);
+    return [0.46 * k * n, 0.42 * k * n, 0.35 * k * n];
+  };
+  for (let z = 20.1; z < BF.z - 1.5; z += range(rng, 0.85, 1.15)) {
+    const cx = pathX(z), two = rng() < 0.55;
+    for (let j = 0; j < (two ? 2 : 1); j++) {
+      const x = cx + (two ? (j ? 0.5 : -0.5) : 0) + range(rng, -0.2, 0.2);
+      const w = range(rng, two ? 0.75 : 1.0, two ? 1.0 : 1.45), d = range(rng, 0.65, 1.0);
+      const f = buildFlagstone(rng, x, z + range(rng, -0.15, 0.15), w, d, rng() * Math.PI * 2);
+      out.push({ geo: f.geo, outline: f.outline, r: Math.max(w, d) * 0.6, x, z, col: tone(range(rng, 0.85, 1.12)) });
+    }
+  }
+  return out;
+}
+
+// (all of the old town past FOUNDRY.staticR, 30 m: no blow reached it before the boss could follow the hero there)
 const PAST = 30.5;
-function town({ sceneryGeos, colliders, sr }) {
-  // the street west: paving, a row of tall houses facing the cathedral across it, gas lamps
-  sceneryGeos.push(...buildPaving(STREET_X[0], -48, STREET_X[1], 44, PATH_STONE));
-  for (let z = -42, k = 0; z < 40; z += 5.8, k++) {
+// (the houses and the street, the forecourt and the lawns are static (no blow breaks a house: the precedent of the
+// foundry's wreck field and the nave's graveyard); what stands about in the quarter is breakable, `piece`)
+function town({ sceneryGeos, colliders, sr, piece, br }) {
+  const T = TOWN;
+  /** a breakable of the quarter: prop art, its rubble in its own stuff */
+  const thing = (kind, x, z, r, geos, mat, extra = {}) =>
+    piece(kind, x, z, r, geos, { mat, hp: mat === 'stone' ? 2.2 : 0.9, weight: 0.8, topples: false, cover: r > 0.6, lift: 0, wreck: false, broken: { geos: buildRubble(br, x, z, Math.max(0.25, r * 0.6), { col: mat === 'stone' ? [0.2, 0.19, 0.17] : NV_COL.woodDark, h: 0.18 }), r: 0 }, ...extra });
+
+  // the street west: paving, a row of tall houses facing the cathedral across it (shoulder to shoulder from the north
+  // row to the south one), gas lamps
+  sceneryGeos.push(...buildPaving(STREET_X[0], T.north - 1, STREET_X[1], T.south + 1, PATH_STONE));
+  for (let z = -42, k = 0; z < 50; z += 5.8, k++) {
     const x = -31.2, yaw = Math.PI / 2, h = range(sr, 9, 12.5), w = 5.6;
     const f = buildHouseFront(sr, x, z, yaw, { w, h, style: ['timber', 'plaster', 'stone'][k % 3], tint: k });
     sceneryGeos.push(...f.geos, ...buildHouseBody(sr, x, z, yaw, { w, d: 7, h, roof: k % 3 === 1 ? 'tile' : 'slate' }).geos);
     colliders.add(x - 1.5, z - 1.4, 2.2, 'stone');
     colliders.add(x - 1.5, z + 1.4, 2.2, 'stone');
   }
-  for (let z = -36; z < 40; z += 11.6) if (Math.hypot(19.6, z) > PAST) sceneryGeos.push(...buildGasLamp(sr, -19.6, z));
-  // the green before the doors (the bonfire is on it): a lawn (the grass), a stone path to the doors, a market, a
-  // fountain, the houses round it (the owner: the paving was "this sand"; grass is easier on the eyes)
-  sceneryGeos.push(...buildPaving(-2.2, SQUARE_Z[0] - 0.5, 2.2, 30.4, PATH_STONE));
-  for (const [x, z, yaw, k] of [[-13, 30, 0.3, 0], [-8.5, 33.5, 0.2, 1], [13, 30, -0.3, 2], [8.5, 37, -0.2, 3], [-14.5, 37, 0.6, 1], [15, 36, -0.6, 0]]) {
+  for (let z = -36; z < 46; z += 11.6) if (Math.hypot(19.6, z) > PAST) sceneryGeos.push(...buildGasLamp(sr, -19.6, z));
+  // the rows that close the quarter north, east and south: fronts facing in, colliders close along them (their inner
+  // faces on TOWN's lines)
+  const row = (x0, x1, line, axis) => {
+    // axis 'z': a row along x at z = line (north: faces +z; south: faces -z); 'x': along z at x = line (east: faces -x)
+    const n = Math.ceil((x1 - x0) / T.row), w = (x1 - x0) / n, mid = (x0 + x1) / 2;
+    const yaw = axis === 'x' ? -Math.PI / 2 : line < 0 ? 0 : Math.PI;
+    const front = axis === 'x' ? line + 0.2 : line + (line < 0 ? -0.2 : 0.2);
+    sceneryGeos.push(...(axis === 'x' ? buildFarRow(sr, front, mid, yaw, n, w) : buildFarRow(sr, mid, front, yaw, n, w)));
+    const out = line < 0 ? -1 : 1;
+    for (let u = x0 + 1.2; u <= x1 - 1.2 + 1e-6; u += 2.4) {
+      const c = line + out * 1.6;
+      if (axis === 'x') colliders.add(c, u, 1.6, 'stone');
+      else colliders.add(u, c, 1.6, 'stone');
+    }
+  };
+  row(-34, 49.5, T.north, 'z');
+  row(-34, 49.5, T.south, 'z');
+  row(T.north - 3.6, T.south + 3.6, T.east, 'x');
+
+  // the forecourt across the doors (setts), then the green: the footpath's flags are the floor's (cathedralPath)
+  sceneryGeos.push(...buildPaving(-13.2, 15.2, 13.2, 19.6, PATH_STONE));
+  // ... and the footpath worn across the green to the bonfire, its flags on it (cathedralPath)
+  {
+    const pts = [];
+    for (let z = 19.4; z <= 31.6; z += 1.1) pts.push([pathX(z), z]);
+    sceneryGeos.push(...buildTrack(sr, pts, 1.9, PATH_STONE));
+  }
+  // the market on the green: stalls (each its own awning), crates of goods by them, carts
+  for (const [x, z, yaw, k] of [[-13, 30, 0.3, 0], [-8.5, 34.5, 0.2, 1], [13, 29, -0.3, 2], [15, 36, -0.6, 3]]) {
     sceneryGeos.push(...buildStall(sr, x, z, yaw + Math.PI, k));
     colliders.add(x, z, 1.1, 'trunk');
   }
-  sceneryGeos.push(...buildFountain(sr, 9, 33));
-  colliders.add(9, 33, 1.8, 'stone');
-  // (the houses south of the square: plain fronts, they stand behind the camera on the way in and in the fight)
-  for (const x of [-12, 12]) sceneryGeos.push(...buildFarRow(sr, x, 50, Math.PI, 3, 6));
-  for (const x of [-16, -10, 10, 16]) colliders.add(x, 52, 3, 'stone');
-  // the park east: lawns (the grass), trees, a path to a fountain, the big houses beyond it
-  for (let k = 0; k < 22; k++) {
-    const x = range(sr, 21, 45), z = range(sr, -32, 34);
-    if (Math.abs(z - 2) < 2.4 || Math.hypot(x, z) < PAST + 1) continue;
+  thing('crates', -11.2, 31.6, 0.7, buildCrates(sr, -11.2, 31.6, 2.8, 1), 'wood');
+  thing('crates', 14.6, 30.8, 0.7, buildCrates(sr, 14.6, 30.8, -0.4, 3), 'wood');
+  thing('cart', -15.5, 38.5, 1.1, buildCart(sr, -15.5, 38.5, 0.9, 0), 'wood', { cr: 1.0 });
+  thing('cart', 19.5, 40.5, 1.1, buildCart(sr, 19.5, 40.5, -2.3, 2), 'wood', { cr: 1.0 });
+  // the fountain and the well; benches round the green, planters at the forecourt's ends
+  sceneryGeos.push(...buildFountain(sr, 9, 37));
+  colliders.add(9, 37, 1.8, 'stone');
+  thing('well', -6.5, 42, 1.1, buildWell(sr, -6.5, 42), 'stone', { cr: 1.05 });
+  for (const [x, z, yaw] of [[5.2, 23.5, -Math.PI / 2], [-4.6, 26.5, Math.PI / 2], [12.2, 40.5, Math.PI], [3.5, 43.5, Math.PI], [-20.5, 30, Math.PI / 2]]) thing('bench', x, z, 0.9, buildBench(sr, x, z, yaw), 'wood', { cr: 0.55 });
+  for (const [x, z, k] of [[-14.6, 18.2, 0], [14.6, 18.2, 2], [-14.6, 24, 1], [14.6, 24, 3]]) thing('planter', x, z, 0.9, buildPlanter(sr, x, z, Math.PI / 2, k), 'stone', { cr: 0.6 });
+  // the park east: lawns, trees, hedges along its path, benches, a fountain
+  for (let k = 0; k < 24; k++) {
+    const x = range(sr, 21, 42), z = range(sr, -38, 44);
+    if (Math.abs(z - 2) < 2.4 || Math.hypot(x, z) < PAST + 1 || Math.hypot(x - 36, z - 2) < 4) continue;
     const s = range(sr, 0.8, 1.25);
     sceneryGeos.push(...buildTree(sr, x, z, s));
     colliders.add(x, z, 0.4 * s, 'trunk');
   }
   sceneryGeos.push(...buildFountain(sr, 36, 2));
   colliders.add(36, 2, 1.8, 'stone');
-  for (const [z, n] of [[-24, 4], [8, 4], [32, 3]]) sceneryGeos.push(...buildFarRow(sr, 52, z, -Math.PI / 2, n, 7));
-  // behind the apse: a row of houses, the bell tower over the roofs
-  for (const [x, n] of [[-24, 3], [24, 3]]) sceneryGeos.push(...buildFarRow(sr, x, -46, 0, n, 6.2));
-  const bell = buildCampanile(sr, -30, -36, Math.PI / 2, { w: 4.6, headY: 16, headH: 11 });
+  for (const x of [23.5, 29, 41.5]) for (const s of [-1, 1]) thing('hedge', x, 2 + s * 2.1, 1.6, buildHedge(sr, x, 2 + s * 2.1, 0, 3.6, range(sr, 0.9, 1.2)), 'wood', { cs: [colliders.add(x - 1.1, 2 + s * 2.1, 0.6, 'trunk'), colliders.add(x + 1.1, 2 + s * 2.1, 0.6, 'trunk')] });
+  for (const [x, z, yaw] of [[32, 5.6, Math.PI], [40, -1.6, 0], [26, -14, 0.4], [30, 24, -0.6]]) thing('bench', x, z, 0.9, buildBench(sr, x, z, yaw), 'wood', { cr: 0.55 });
+  thing('cart', 39, -24, 1.1, buildCart(sr, 39, -24, 2.0, 4), 'wood', { cr: 1.0 });
+  // behind the apse: the churchyard (headstones in rows, a hedge round it), the bell tower in the corner
+  for (let i = 0; i < 4; i++) {
+    for (let j = 0; j < 7; j++) {
+      const x = -16 + j * 5.3 + range(sr, -0.5, 0.5), z = -36.2 - i * 1.5 + range(sr, -0.2, 0.2);
+      if (Math.abs(x) < 6.2 || sr() < 0.2) continue;
+      thing('grave', x, z, 0.4, buildHeadstone(sr, x, z, range(sr, -0.15, 0.15)), 'stone', { cr: 0.32, hp: 1.2 });
+    }
+  }
+  for (const x of [-15.5, -9.5, 9.5, 15.5]) thing('hedge', x, -33.4, 2.2, buildHedge(sr, x, -33.4, 0, 5.2, 0.95), 'wood', { cs: [colliders.add(x - 1.6, -33.4, 0.6, 'trunk'), colliders.add(x, -33.4, 0.6, 'trunk'), colliders.add(x + 1.6, -33.4, 0.6, 'trunk')] });
+  for (const [x, z] of [[-17, -38], [17, -38], [20.5, -33]]) {
+    sceneryGeos.push(...buildTree(sr, x, z, 1.05));
+    colliders.add(x, z, 0.42, 'trunk');
+  }
+  const bell = buildCampanile(sr, -27.5, -36, Math.PI / 2, { w: 4.6, headY: 16, headH: 11 });
   sceneryGeos.push(...bell.base, ...bell.head);
-  colliders.add(-30, -36, 3, 'stone');
+  colliders.add(-27.5, -36, 3, 'stone');
+  thing('crates', -24.5, -27, 0.7, buildCrates(sr, -24.5, -27, 1.2, 2), 'wood');
 }
 
 // ---------------------------------------------------------------- by day (`?fsDay=bright|warm`, the owner: "show me both")

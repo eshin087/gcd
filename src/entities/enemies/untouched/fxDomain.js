@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { K_FIRE, K_SMOKE, K_VOID, K_STEEL, GROUND_Y, GROUND_GAIN } from '../duelist/fx.js';
+import { spellTone } from './spellTone.js';
 
 // Bai Wuji's domain effects (the FX AGENT's file): the hand sign, the closing sphere, the catch, the
 // void breaking. WjFx (fx.js) imports this module as a namespace and calls its functions through `?.`
@@ -108,7 +109,7 @@ export function domainSign(F, d, k) {
     G.acc -= 1;
     const a = F.lr() * TAU, e = F.lrand(-0.8, 0.8), r = F.lrand(1.2, 2.6), T = F.lrand(0.3, 0.5);
     const sx = h.x + Math.cos(a) * r, sy = Math.max(0.2, h.y + e * r), sz = h.z + Math.sin(a) * r;
-    const o = F._rec(sx, sy, sz, T, 0.13, 0.04, ".'-", F.lr() < 0.5 ? VIO : PALE, VIO_END);
+    const o = F._rec(sx, sy, sz, T, 0.13, 0.04, ".'-", F.lr() < 0.5 ? spellTone()?.g.beam[0] ?? VIO : PALE, spellTone()?.g.beam[1] ?? VIO_END);
     o.vx = (h.x - sx) / T;
     o.vy = (h.y - sy) / T;
     o.vz = (h.z - sz) / T;
@@ -116,7 +117,7 @@ export function domainSign(F, d, k) {
     o.alphaEnd = 1;
     F._spawn(F.add, o);
   }
-  F._keep('wjSign', h.x, h.y, h.z, L_VIOLET, 0.6 + 1.2 * k, 3, 0.1);
+  F._keep('wjSign', h.x, h.y, h.z, spellTone()?.l.beam ?? L_VIOLET, 0.6 + 1.2 * k, 3, 0.1);
 }
 
 // ======================================================================= THE WALL
@@ -208,7 +209,7 @@ export function domainWall(F, x, z, r, k) {
     }
   }
   const lx = x + Math.cos(H.a) * rw, lz = z + Math.sin(H.a) * rw;
-  F._keep('wjWall', lx, 1.6, lz, L_VIOLET, 3.2, 9, 0.1);
+  F._keep('wjWall', lx, 1.6, lz, spellTone()?.l.beam ?? L_VIOLET, 3.2, 9, 0.1);
   if (kr > 0.1) F._keep('wjWallRed', lx, 1.0, lz, L_CRIMSON, 2.2 * kr, 5, 0.1);
 }
 
