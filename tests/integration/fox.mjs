@@ -1453,6 +1453,9 @@ async function scenarioLooks() {
   LS.setLook('foxfire', null);
   LS.setLook('foxPearl', null);
   assert(build().game.dragon.fx.look === 'a', 'by default his foxfire is jade (the fox-fire Pearl turns the slot)');
+  LS.setLook('foxfire', 'b');
+  { const f = build().game.dragon.fx; assert(f.look === 'a' && f.PK === f.FOX && f._front === 'void', '?foxfire=b does not turn the fox-fire Pearl orange'); }
+  LS.setLook('foxfire', null);
   // the Pearl's drawing (?foxPearl=, look.js pearlLook; ADR-fox-pearl-fire): a - c draw it with no
   // self's hands on it (no self holds or lifts it), the gameplay the same; 0 as it shipped before
   {

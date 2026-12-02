@@ -97,7 +97,10 @@ export class FoxFx extends DuelFx {
     // (a jade foxfire, c a warm moon-white: every foxfire of his follows, the slot is shared); b draws
     // the Pearl in the wyrm's fire kind and leaves the slot alone
     this.PL = pearlLook();
-    if (this.FOX === K_VOID && (this.PL === 'a' || this.PL === 'c')) {
+    if (this.PL === 'a' || this.PL === 'c') {
+      // whatever ?foxfire= asked (b's orange too): these two own the slot, so the Pearl is their colour
+      this.FOX = K_VOID;
+      this._front = 'void';
       this.game.fx?.fire?.setPalette?.('void', this.PL === 'a' ? FIRE_PALETTES.foxfire : FIRE_PALETTES.moonWarm);
       this.look = this.PL === 'a' ? 'a' : 'w';
     }
@@ -582,16 +585,16 @@ export class FoxFx extends DuelFx {
    *  sparks, a light. ~120 blobs. */
   greatBurst(x, z, r) {
     if (!this.fire || !Number.isFinite(x + z + r)) return;
-    const F = this.FOX;
+    const F = this.PK; // the Pearl's own kind (b: fire), so the charm ends as fire
     // (no crisp ripple and a short column: it lands with the engine's black flare, the costliest frame
     // of his fight, ~1500 blobs before this)
-    this.shock(x, z, Math.max(1.5, r * 1.05), this._opt(1.35, 0.9, this._front, 0, false));
+    this.shock(x, z, Math.max(1.5, r * 1.05), this._opt(1.35, 0.9, this.PL === 'b' ? 'fire' : this._front, 0, false));
     for (let i = 0; i < 12; i++) {
       const a = this.kr() * TAU, rr = this.krand(0, 0.7);
       this._blob(x + Math.cos(a) * rr, this.krand(0.8, 1.3), z + Math.sin(a) * rr, Math.cos(a) * this.krand(0.3, 1.5), this.krand(3, 7), Math.sin(a) * this.krand(0.3, 1.5), this.krand(0.35, 0.65), 0.5, 0.9, 0.42, 0, F, 1.6, 1.5);
     }
     this._sparks(x, 1.0, z, 18, 3, 8, 4);
-    this._light({ x, y: 1.4, z, color: this.L.light, intensity: 5.5, radius: r + 6, life: 0.5, fade: 0.4 });
+    this._light({ x, y: 1.4, z, color: this.PLL.light, intensity: 5.5, radius: r + 6, life: 0.5, fade: 0.4 });
   }
 
   // ---------------------------------------------------------------- the paper selves
