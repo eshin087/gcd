@@ -317,7 +317,9 @@ hazard the ground heats up from its spawn     its edge shows, the heat flares, a
   Zero reference: instead of the violet look, the whole picture drains toward dark grey and dims as a
   black blow charges, the boss stays lit with a white point on the striking part, the black flare is a
   white-hot streak, and colour snaps back on the strike. a: the dark drops in over the last 0.3 s
-  before the cue (the film); b: it builds through the whole charge; c: as a, darker. Black blows only:
+  before the cue (the film); b: it builds through the whole charge; c: as a, darker; to try
+  (ADR-black-blow-d): d, the dark cuts in at once on the cue and fades back over 0.3 s after the strike;
+  e, as d, cutting in when the charge begins. Black blows only:
   red, blue and normal blows never touch the picture. Driven by `combat:charge`, a `beat()` from
   whatever draws the charge each frame (`DuelFx.charge`: every duelist and the wyrm; the Fox's Howl),
   and the black `combat:flash`; it clears on every path the charge clears on (below), a cancelled

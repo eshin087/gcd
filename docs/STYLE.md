@@ -797,7 +797,10 @@ blackout **b** and the red trail **a** are the defaults (`?black=0`, `?redTrail=
   darkened body, no dark screen edges (`TELL_STYLE.black.pale`). Variants, one dimension apart from
   `a`: **a** the film (the dark drops in over the last 0.3 s before the cue), **b** the dark builds
   through the whole ~1.5 s charge, **c** as a, darker (depth 0.93 against 0.78). Numbers:
-  `TELL_STYLE.black.out` (`rules.js`).
+  `TELL_STYLE.black.out` (`rules.js`). To try (ADR-black-blow-d, 2026-12-02; b stays the default): **d** the
+  cut, the dark all there on the cue's frame, held through the strike, colour back over 0.3 s (eased) instead of
+  the snap; **e** as d, the dark all there from the charge's first frame. A blow that comes as it fades keeps the
+  dark; at most three cuts from light a second (a fourth eases in over 0.2 s).
 - **The red trail (`?redTrail=a|b`, `combat/redTrail.js`).** From a red blow's flare to just past its
   impact, a blade's cut (`DuelFx.sweep`) leaves one thin line of fire at a low heat (it prints as red
   strokes) a hand's width outside the white edge of its sweep: a red crescent on every cut of a red
