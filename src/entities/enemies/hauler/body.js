@@ -260,3 +260,48 @@ export function buildBody(b) {
   }
   return { head };
 }
+
+// ---------------------------------------------------------------- the sculpted armour (`?haulerBody=sheet`)
+// ADR-hauler-sheet-body: the robot's armour modelled in Blender after the owner's sheet (scripts/blender/hauler_parts.py
+// -> haulerParts.js): layered, chamfered plates on the pelvis, the torso, the pads, the arms, the fists and the legs.
+// It REPLACES the block plates of those joints (their own meshes; the kits, the wheels and every child joint stay),
+// so every fold works as before. 'box' (default until the owner picks): the block-built body above.
+export const bodyOf = () => (lookOf('haulerBody', 'box', 'box') === 'sheet' ? 'sheet' : 'box');
+
+const ARMOURED = ['hips', 'waist', 'padL', 'padR', 'shL', 'shR', 'elL', 'elR', 'fistL', 'fistR', 'hipL', 'hipR', 'knL', 'knR', 'anL', 'anR'];
+
+function decode(P, mirror) {
+  const bin = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer;
+  const pos = new Float32Array(bin(P.p));
+  const idx = new Uint16Array(bin(P.i));
+  if (mirror) {
+    for (let i = 0; i < pos.length; i += 3) pos[i] = -pos[i];
+    for (let i = 0; i < idx.length; i += 3) {
+      const t = idx[i + 1];
+      idx[i + 1] = idx[i + 2];
+      idx[i + 2] = t;
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  return g;
+}
+
+/** Dress the armoured joints `J` in the sculpted parts (`parts`: haulerParts.js HAULER_PARTS); `add` as buildBody's. */
+export function sheetArmour(J, add, parts) {
+  for (const name of ARMOURED) {
+    const j = J[name];
+    if (!j) continue;
+    for (const c of [...j.children]) if (c.isMesh) j.remove(c);
+  }
+  for (const P of Object.values(parts)) {
+    const j = J[P.joint];
+    if (j) add(j, decode(P, false), P.mat);
+    // (the arm is modelled on the left: its right side mirrored)
+    if (/^(pad|sh|el|fist)L$/.test(P.joint)) {
+      const r = J[P.joint.slice(0, -1) + 'R'];
+      if (r) add(r, decode(P, true), P.mat);
+    }
+  }
+}

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { batchRigid } from '../../../render/rigidBatch.js';
 import { markCaster } from '../../../render/pipeline.js';
 import { finish, wheelParts, createHaulerMaterials } from './parts.js';
-import { buildBody, WHEEL_R } from './body.js';
+import { buildBody, WHEEL_R, bodyOf, sheetArmour } from './body.js';
+import { HAULER_PARTS } from './haulerParts.js';
 import { makePoses, CLIPS, sampleKeys, ROTOR_HUB } from './fold.js';
 
 // The Hauler (ADR-hauler-proto, ADR-hauler-strikes): a robot about 4 m tall that folds into a cab-over truck,
@@ -76,7 +77,7 @@ export class Hauler {
     this.game = game;
     this.opts = opts;
     this.scale = Number.isFinite(opts.scale) && opts.scale > 0.1 && opts.scale < 2 ? opts.scale : HAULER_SCALE;
-    this.POSE = makePoses();
+    this.POSE = makePoses(bodyOf() === 'sheet');
     this.MOVING = Object.keys(this.POSE.robot);
     this.x = 0;
     this.z = 0;
@@ -177,6 +178,8 @@ export class Hauler {
       return grp;
     };
     this.head = buildBody({ body, joint, add, wheel }).head;
+    // (the armour sculpted after the sheet, `?haulerBody=sheet`: body.js sheetArmour)
+    if (bodyOf() === 'sheet') sheetArmour(J, add, HAULER_PARTS);
 
     this._applyPose();
     root.visible = false;

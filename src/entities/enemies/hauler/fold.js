@@ -204,9 +204,19 @@ function mirror(P) {
   return out;
 }
 
-/** The forms' poses. */
-export function makePoses() {
-  return { robot: mirror(ROBOT), truck: mirror(TRUCK), jet: mirror(JET), tank: mirror(TANK), heli: mirror(HELI), bike: mirror(BIKE), missile: mirror(MISSILE), car: mirror(CAR) };
+/**
+ * The sculpted body's robot (`?haulerBody=sheet`, ADR-hauler-sheet-body): the back plates fold up into a V between
+ * the shoulder blades, shorter, as on the sheet's back, instead of hanging down it as a slab (seen from the front, the
+ * slab filled the waist the sheet keeps open). Every clip unfolds them from here as from the robot.
+ */
+const SHEET_ROBOT = {
+  bpL: { p: [0.36, 2.3, -0.7], r: [PI - 0.22, 0, 0.42], s: [0.9, 0.62, 1] },
+  bxL: { p: [0, 0.05, -0.14], r: [0, 0, 0], s: [0.8, 0.4, 1] },
+};
+
+/** The forms' poses (`sheet`: the sculpted body's robot). */
+export function makePoses(sheet = false) {
+  return { robot: mirror(sheet ? { ...ROBOT, ...SHEET_ROBOT } : ROBOT), truck: mirror(TRUCK), jet: mirror(JET), tank: mirror(TANK), heli: mirror(HELI), bike: mirror(BIKE), missile: mirror(MISSILE), car: mirror(CAR) };
 }
 
 const both = (n) => [n + 'L', n + 'R'];
