@@ -70,6 +70,12 @@ export class Edge {
     // walk mode: the hero's ground is the set's whole forest out to its end (`cfg.walk.at(angle)`)
     const at = typeof cfg?.walk?.at === 'function' ? cfg.walk.at : null;
     this.walk = !!at;
+    /** walk mode: the end itself (m from the centre at an angle): what keep() and heroAt() read, exactly (a lane is
+     *  3 degrees: its least would stop him short of a straight wall at a slant; ADR-roam-whole-map) */
+    this._at = at;
+    /** walk mode, `walk.exact` (border.js's rings, the cathedral's town): heroAt / keep read `at` itself; without it
+     *  (Cinderwood's ridge, as ADR-197 built it) the lanes' least */
+    this.exact = !!(at && cfg.walk.exact);
     /** walk mode: the hero's ground per lane (m from the centre): the end, read at the lane's sides and middle (the least) */
     this.W = new Float32Array(N).fill(this.base);
     if (at) {
@@ -115,6 +121,15 @@ export class Edge {
     if (this.walk) this.R.set(this.W);
     this.refresh();
     this.version = 0;
+  }
+
+  /** Walk mode: the farthest the ground reaches from the centre (m): a duelist's `bound` on a map that is all
+   *  ground (duelist.js); `base` otherwise. */
+  get reach() {
+    if (!this.walk) return this.base;
+    let m = this.base;
+    for (let i = 0; i < this.n; i++) if (this.W[i] > m) m = this.W[i];
+    return m + 2; // (W is a lane's least: the end itself reaches a little further between its samples)
   }
 
   /** Any ground past the base circle in play: a lane torn open, or (walk mode) the hero standing out past it. */
@@ -261,7 +276,7 @@ export class Edge {
 
   /** How far out the hero's ground goes in the direction of (x, z): m from the centre. */
   heroAt(x, z) {
-    if (this.walk) return this.W[this.lane(x, z)];
+    if (this.walk) return this.exact ? this._walkAt(x, z) : this.W[this.lane(x, z)];
     return this.open ? this.R[this.lane(x, z)] : this.base;
   }
 
@@ -299,13 +314,29 @@ export class Edge {
     return false;
   }
 
+  /** Walk mode: the end in the direction of (x, z), m from the centre (never short of `base`). */
+  _walkAt(x, z) {
+    const v = Number(this._at(Math.atan2(z, x)));
+    return Number.isFinite(v) ? (v > this.base ? v : this.base) : this.W[this.lane(x, z)];
+  }
+
   /**
    * Keep a circle (pos.x / pos.z, radius) on the hero's ground: inside its lane's end, off the side
-   * walls of the lanes that end sooner. Mutates pos. Returns true if it moved.
+   * walls of the lanes that end sooner. Mutates pos. Returns true if it moved. (Walk mode: inside the
+   * end itself, `walk.at`: the ground is star-shaped round the centre, so straight in.)
    */
   keep(pos, radius = 0) {
     const base = this.base;
     let r = Math.hypot(pos.x, pos.z);
+    if (this.walk && this.exact) {
+      if (!(r > base - radius)) return false;
+      const max = this._walkAt(pos.x, pos.z) - radius;
+      if (r <= max) return false;
+      const k = max / (r || 1);
+      pos.x *= k;
+      pos.z *= k;
+      return true;
+    }
     if (!this.open && !this.walk) {
       const max = base - radius;
       if (r <= max) return false;
@@ -390,10 +421,12 @@ export class Edge {
 /**
  * world.resolve's rule, shared with the tests' mock worlds: push a circle out of the colliders, then
  * keep it inside `bound` (a circle round the centre), or, for `who` = 'hero' on a set with an edge,
- * on the hero's ground (`bound` is then only the fallback).
+ * on the hero's ground (`bound` is then only the fallback); for `who` = 'boss' on a walk-mode edge (the
+ * whole map is the fight's: border.js, ADR-roam-whole-map) on the same ground.
  */
 export function resolveOn(colliders, edge, pos, radius, bound = Infinity, soft = false, who = null) {
-  if (edge && who === 'hero') {
+  // (walk mode: the ground is the whole map, the boss's as much as the hero's: ADR-roam-whole-map)
+  if (edge && (who === 'hero' || (who === 'boss' && edge.walk))) {
     const a = colliders.resolve(pos, radius, Infinity, soft);
     const b = edge.keep(pos, radius);
     return a || b;

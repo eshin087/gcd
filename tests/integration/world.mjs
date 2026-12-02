@@ -2,7 +2,7 @@
 // Scorch, GroundFire, Scars and Destructibles on the REAL sets (the forest, the courtyard), wired
 // like src/world/world.js; the hero and the boss are small stand-ins that record what lands on them.
 // usage: node world.mjs <repoRoot> [scenario]
-//   scenario: hazards (the terrain fights too: ?hazards=, terrainHazards.js) | sets | floor | terrace | colossus | chip | fell | cover | fire | throw | marks | reset | grid | body | wreck | spread | wear | wall | reach | landmarks | edge | budget | bite | slice | placed | mow | tops | all
+//   scenario: hazards (the terrain fights too: ?hazards=, terrainHazards.js) | sets | floor | terrace | colossus | chip | fell | cover | fire | throw | marks | reset | grid | body | wreck | spread | wear | wall | reach | landmarks | edge | budget | bite | roam | slice | placed | mow | tops | all
 // (body / budget run the REAL Dragon on the REAL forest: its body against the world, ARCHITECTURE.md
 // "Destruction" → "The wyrm's body")
 import { pathToFileURL } from 'node:url';
@@ -699,7 +699,7 @@ const S = {
       // swapped for the challengers' graves, banners and carts round it)
       // (the foundry builds its default stage, the cathedral (ADR-saint-cathedral): standing whole, it has no fallen
       // masonry heaps as the roofless nave did, but its open arcade's spires)
-      const [lo, hi] = { forest: [20, 1900], courtyard: [380, 520], throne: [180, 280], 'ring a': [1, 5000], 'ring b': [1, 5000], 'ring c': [1, 5000], terrace: [300, 520], grove: [420, 900], 'script hall': [300, 520], city: [300, 460], crossing: [280, 520], foundry: [440, 560] }[name]; // (the grove: 788 since ADR-151's clumps, 2026-11-22; 536 before)
+      const [lo, hi] = { forest: [20, 1900], courtyard: [380, 520], throne: [180, 280], 'ring a': [1, 5000], 'ring b': [1, 5000], 'ring c': [1, 5000], terrace: [300, 520], grove: [420, 900], 'script hall': [300, 520], city: [300, 460], crossing: [280, 520], foundry: [440, 640] }[name]; // (the foundry: the cathedral's quarter since ADR-roam-whole-map, 569) // (the grove: 788 since ADR-151's clumps, 2026-11-22; 536 before)
       assert(L.length >= lo && L.length <= hi, `${name}: ${L.length} breakables (${lo}..${hi})`);
       for (const k of kinds) assert(L.some((b) => b.kind === k), `${name}: has a breakable ${k}`);
       if (name === 'forest') {
@@ -2116,6 +2116,50 @@ const S = {
     step(2);
     D.reset();
     assert([b, c].every((x) => x.state === STATE.INTACT && x.body.cutY === 0 && x.body.visible && !x.stub.visible), 'the reset: they stand whole again');
+  },
+
+  // ---------------------------------------------------------------- the whole map (border.js, ADR-roam-whole-map):
+  // every level ends at something drawn, and whoever walks out stops against it, never at an invisible circle
+  roam() {
+    const rad = 0.45, bossR = 0.8;
+    for (const L of LEVELS) {
+      const { world, colliders } = build((U, c) => L.buildSet(U, c));
+      const E = world.edge, set = world.forest;
+      assert(E && E.walk, `${L.id}: the map ends at something that stands (a walk edge: the ground is the whole map, ${E ? `${Math.min(...E.W).toFixed(1)} - ${Math.max(...E.W).toFixed(1)} m` : 'none'})`);
+      if (!E?.walk) continue;
+      // the canes close the grove themselves (no colliders past their first row: the thicket is what he stops in)
+      const canes = set.border?.kind === 'none';
+      let open = 0, loose = 0, worst = 0, far = 0;
+      for (let i = 0; i < 72; i++) {
+        const a = (i / 72) * Math.PI * 2, ux = Math.cos(a), uz = Math.sin(a);
+        const end = E.heroAt(ux * 10, uz * 10);
+        // from two thirds of the way out, straight on (what stands inside stops him too: also drawn)
+        const p = { x: ux * end * 0.66, z: uz * end * 0.66 };
+        for (let s = 0; s < 500; s++) {
+          p.x += ux * 0.2;
+          p.z += uz * 0.2;
+          world.resolve(p, rad, CONFIG.world.playerBound, false, 'hero');
+        }
+        const r = Math.hypot(p.x, p.z);
+        far = Math.max(far, r);
+        if (!(r < 130)) open++;
+        // what holds him: the nearest collider's face within a hand of his
+        let gap = Infinity;
+        for (const c of colliders.circles) gap = Math.min(gap, Math.hypot(p.x - c.x, p.z - c.z) - c.r - rad);
+        if (!canes && gap > 0.3) {
+          loose++;
+          worst = Math.max(worst, gap);
+        }
+        // the boss on the same ground: as far out as it goes, never past it
+        const b = { x: ux * 200, z: uz * 200 };
+        world.resolve(b, bossR, Infinity, false, 'boss');
+        const br = Math.hypot(b.x, b.z), bEnd = E.heroAt(b.x, b.z) - bossR;
+        // (exact on the rings; on Cinderwood's lanes, ADR-197, within a lane's side walls of it)
+        if (!(br <= bEnd + (E.exact ? 1e-3 : 0.6) && br > bEnd - (E.exact ? 0.05 : 1.5))) open += 100;
+      }
+      assert(open === 0, `${L.id}: walking out every way (72) he is stopped (out to ${far.toFixed(1)} m), and a boss sent off the map is held on the same ground`);
+      assert(loose === 0, canes ? `${L.id}: the wall of canes holds him (no stone: the thicket is the end)` : `${L.id}: every stop is against something drawn, a collider's face within 0.3 m of his (${loose} of 72 were not: worst ${Number.isFinite(worst) ? worst.toFixed(2) : '-'} m clear)`);
+    }
   },
 
   // ---------------------------------------------------------------- bites (BREAK.chip, ?chip=a): a blow takes the bricks where it struck

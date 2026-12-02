@@ -5,8 +5,9 @@ const FIREFLY_LEVELS = new Set(['cinderwood', 'fox', 'grove']);
 /** shared-pool budget (BRIEF section 6): letters drawn by the creatures in one frame */
 const BUDGET = { alpha: 60, add: 120 };
 /** the fauna (flock.js, animals.js): where there are flocks, where there are animals */
-const FLOCK_LEVELS = new Set(['cinderwood', 'ash', 'fox', 'city']);
-const ANIMAL_LEVELS = new Set(['cinderwood', 'ash', 'ring', 'fox']);
+// (foundry: the cathedral by day, its default stage: pigeons on the arcade, rabbits in the park; ADR-roam-whole-map)
+const FLOCK_LEVELS = new Set(['cinderwood', 'ash', 'fox', 'city', 'foundry']);
+const ANIMAL_LEVELS = new Set(['cinderwood', 'ash', 'ring', 'fox', 'foundry']);
 /** the fauna's own batch: letters a frame at most (a full sky of flocks and every animal) */
 const LETTERS = 260;
 
