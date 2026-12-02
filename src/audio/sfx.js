@@ -2416,6 +2416,37 @@ export const SFX = {
       c.connect(bp).connect(g).connect(v.out);
     },
   },
+  /** A gun FORMING on him (o.dur s, ADR-saint-forms-v2): a rising servo whirr under a fizz of data, the plates
+   *  ticking into place. */
+  fsForm: {
+    prio: 5, rev: 0.2, gap: 0.25, falloff: 0.55,
+    play(v, t, o) {
+      const D = clamp(num(o.dur, 0.6), 0.25, 1.5);
+      const s = v.osc('sawtooth', 180, t, t + D);
+      glide(s.frequency, t, 180, 520, D);
+      const lp = v.filter('lowpass', 1400, 3);
+      const g = v.gain(0);
+      env(g.gain, t, [[0, 0], [0.06, 0.035], [D * 0.85, 0.05], [D, 0]]);
+      s.connect(lp).connect(g).connect(v.out);
+      const c = v.noise('white', t, t + D);
+      const bp = v.filter('bandpass', 5200, 2);
+      const g2 = v.gain(0);
+      spikes(g2.gain, t, D, Math.round(22 * D), 0.05, 0.002, 0.01, 0.7);
+      c.connect(bp).connect(g2).connect(v.out);
+      for (let i = 1; i <= 3; i++) thump(v, t + D * (0.35 + 0.18 * i), 260 + 60 * i, 140, 0.03, 0.12, 0.05);
+    },
+  },
+  /** The gun LOCKS (ADR-saint-forms-v2): a heavy two-stage clamp, steel on steel, a short ring after. */
+  fsClamp: {
+    prio: 6, rev: 0.22, gap: 0.15, falloff: 0.5,
+    play(v, t) {
+      thump(v, t, 140, 60, 0.08, 0.5, 0.12);
+      burst(v, t, 'white', 'highpass', 2400, 0.7, 0.05, 0.35, 0.002);
+      thump(v, t + 0.07, 95, 45, 0.1, 0.6, 0.16);
+      burst(v, t + 0.07, 'white', 'bandpass', 3800, 1.2, 0.06, 0.3, 0.002);
+      ping(v, t + 0.08, 'triangle', 1180, 0.05, 0.22);
+    },
+  },
   /** A servo step (from phase 3): a short whirr and a muffled metal set-down. */
   fsServo: {
     prio: 2, rev: 0.12, gap: 0.2, falloff: 0.8,

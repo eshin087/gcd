@@ -1,6 +1,7 @@
 import { DuelFx, K_STEEL, K_VOID, K_SMOKE, K_FIRE } from '../duelist/fx.js';
 import { FIRE_PALETTES } from '../../../render/firePalettes.js';
-import { foxLook } from './look.js';
+import { foxLook, pearlLook } from './look.js';
+import { PEARL_OPT } from './pearlLook.js';
 import { TELL } from '../../../combat/rules.js';
 
 // Wen Yao's effects (ADR-147; STYLE.md "The fox's effects"). All of it is heat in the fire field (small
@@ -64,6 +65,11 @@ const LOOKS = Object.freeze({
     light: [0.78, 0.85, 1.0], spark: [2.4, 2.65, 3.4], sparkEnd: [0.22, 0.27, 0.5],
     mark: [[0.14, 0.16, 0.28], [1.1, 1.25, 1.8], [2.7, 2.8, 3.4]], rim: [3.0, 3.1, 3.7],
   },
+  // (?foxPearl=c: the warm moon-white)
+  w: {
+    light: [1.0, 0.88, 0.66], spark: [3.2, 2.8, 2.0], sparkEnd: [0.5, 0.36, 0.18],
+    mark: [[0.3, 0.24, 0.12], [1.6, 1.35, 0.85], [3.0, 2.7, 2.0]], rim: [3.6, 3.2, 2.4],
+  },
 });
 // paper (the selves): pale, not lit (the alpha pool); burnt paper: charcoal
 const PAPER = [1.05, 1.0, 0.86], PAPER_END = [0.34, 0.32, 0.28], PAPER_LIT = [1.25, 1.2, 1.02];
@@ -87,6 +93,17 @@ export class FoxFx extends DuelFx {
     this.FOX = this.look === 'b' ? K_FIRE : K_VOID;
     /** the same, as a shock front's kind */
     this._front = this.look === 'b' ? 'fire' : 'void';
+    // THE PEARL'S DRAWING (?foxPearl=, pearlLook.js): a and c turn the foxfire's slot to their colour
+    // (a jade foxfire, c a warm moon-white: every foxfire of his follows, the slot is shared); b draws
+    // the Pearl in the wyrm's fire kind and leaves the slot alone
+    this.PL = pearlLook();
+    if (this.PL === 'a' || this.PL === 'c') {
+      // whatever ?foxfire= asked (b's orange too): these two own the slot, so the Pearl is their colour
+      this.FOX = K_VOID;
+      this._front = 'void';
+      this.game.fx?.fire?.setPalette?.('void', this.PL === 'a' ? FIRE_PALETTES.foxfire : FIRE_PALETTES.moonWarm);
+      this.look = this.PL === 'a' ? 'a' : 'w';
+    }
     // PHASE 3'S FIRE (?foxFire3=): the mantle, the bodies wreathed in it, the Nine-Tailed Fox and its
     // beam. a the wyrm's orange-red fire (the default), b jade (the void slot turned to foxfire: an orb
     // drawn on that slot in another colour moves to the steel kind, pale white)
@@ -103,6 +120,9 @@ export class FoxFx extends DuelFx {
     this._front3 = this.FIRE3 === K_FIRE ? 'fire' : 'void';
     this.L3 = LOOKS[this.look3 === 'b' ? 'a' : 'b'];
     this.L = LOOKS[this.look];
+    /** the kind the Pearl's own heat is drawn as, and its colours that are not heat */
+    this.PK = this.PL === 'b' ? K_FIRE : this.FOX;
+    this.PLL = this.PL === 'b' ? LOOKS.b : this.L;
     this._ks = 0x7f4a7c15;
     this._col = [0, 0, 0]; // scratch colour (the pools copy it at spawn)
     this._tb = { x: 0, y: 0, z: 0 }; // _toCam's result
@@ -194,11 +214,11 @@ export class FoxFx extends DuelFx {
   }
 
   /** A light kept alive while it is asked for every frame (it goes out a frame after the last ask). */
-  _keep(key, x, y, z, intensity, radius, flicker = 0) {
+  _keep(key, x, y, z, intensity, radius, flicker = 0, color = this.L.light) {
     if (!Number.isFinite(x + y + z + intensity)) return null;
     let v = this._lights.get(key);
     if (!v || v.L?.dead) {
-      const L = super._light({ x, y, z, color: this.L.light, intensity, radius, flicker, fade: 0.15 });
+      const L = super._light({ x, y, z, color, intensity, radius, flicker, fade: 0.15 });
       if (!L) return null;
       v = { L, t: 0 };
       this._lights.set(key, v);
@@ -262,6 +282,7 @@ export class FoxFx extends DuelFx {
    */
   pearlCharge(x, y, z, u, dt) {
     if (!this.fire || !Number.isFinite(x + y + z + u) || !(dt > 0)) return;
+    if (this.PL !== '0') return PEARL_OPT.charge(this, x, y, z, u, dt);
     u = Math.max(0, Math.min(1, u));
     const P = this._toCamera(x, y, z), px = P.x, py = P.y, pz = P.z, A = this._axes(), B = this._toCam(), F = this.FOX;
     const t = this.game.time ?? 0, r = 0.2 + 0.42 * u;
@@ -331,6 +352,7 @@ export class FoxFx extends DuelFx {
    *  the Pearl (the self feeds it). One blob per letter cell it crosses, + 2. */
   pearlThread(ax, ay, az, bx, by, bz, dt) {
     if (!this.fire || !Number.isFinite(ax + ay + az + bx + by + bz)) return;
+    if (this.PL !== '0') return PEARL_OPT.feed(this, ax, ay, az, bx, by, bz, dt);
     // (stopped short of the Pearl: five threads meeting in one cell would print a white-hot knot)
     const dx = bx - ax, dy = by - ay, dz = bz - az, l = Math.hypot(dx, dy, dz);
     if (!(l > 0.6)) return;
@@ -347,6 +369,7 @@ export class FoxFx extends DuelFx {
    *  short tail of foxfire it leaves hanging behind it. ~25 blobs a pearl. */
   pearlFly(x, y, z, dt) {
     if (!this.fire || !Number.isFinite(x + y + z) || !(dt > 0)) return;
+    if (this.PL !== '0') return PEARL_OPT.fly(this, x, y, z, dt);
     const F = this.FOX, A = this._axes(), t = this.game.time ?? 0;
     const P = this._toCamera(x, y, z), px = P.x, py = P.y, pz = P.z;
     const life = this._frame();
@@ -393,7 +416,7 @@ export class FoxFx extends DuelFx {
     const t = this.game.time ?? 0, seed = hash(Math.round(x * 8) * 0.37, Math.round(z * 8) * 0.53) * 97;
     const hot = !!this.d?.pearl?.flashed || k > 0.82;
     const area = Math.PI * r * r, n = Math.max(10, Math.min(90, Math.round(area / 0.55))), sp = Math.sqrt(area / n);
-    const dens = 0.35 + 0.65 * k, M = this.L.mark, C = this._col;
+    const dens = 0.35 + 0.65 * k, M = this.PLL.mark, C = this._col;
     const o = this._rec(x, 0.12, z, life, 0.5, 0.5, '.', C, C);
     for (let i = 0; i < n; i++) {
       const h1 = hash(seed, i);
@@ -418,7 +441,7 @@ export class FoxFx extends DuelFx {
     if (hot) {
       // the true edge, only now: a thin bright rim, steady, a fast shimmer; a low glow of foxfire on it
       const m = Math.max(16, Math.min(120, Math.round((TAU * r) / 0.5))), b = 0.85 + 0.15 * Math.sin(t * 30);
-      const R = this.L.rim;
+      const R = this.PLL.rim;
       C[0] = R[0] * b;
       C[1] = R[1] * b;
       C[2] = R[2] * b;
@@ -435,7 +458,7 @@ export class FoxFx extends DuelFx {
       const g = Math.max(12, Math.min(70, Math.round((TAU * r) / 0.4)));
       for (let i = 0; i < g; i++) {
         const a = seed + (i / g) * TAU;
-        this._blob(x + Math.cos(a) * r, 0.78, z + Math.sin(a) * r, 0, 0, 0, life, 0.34, 0.34, 0.3, 0.3, this.FOX);
+        this._blob(x + Math.cos(a) * r, 0.78, z + Math.sin(a) * r, 0, 0, 0, life, 0.34, 0.34, 0.3, 0.3, this.PK);
       }
     }
   }
@@ -445,6 +468,7 @@ export class FoxFx extends DuelFx {
    *  ~150 - 250 blobs. */
   pearlBurst(x, z, r) {
     if (!this.fire || !Number.isFinite(x + z + r)) return;
+    if (this.PL !== '0') return PEARL_OPT.burst(this, x, z, r);
     const F = this.FOX, Pd = this.d?.pearl;
     // the drive (pearl.js drive: driven into the hero by his palm): a short blast along his line first,
     // the ring a moment after it
@@ -511,7 +535,8 @@ export class FoxFx extends DuelFx {
    *  puff of smoke, a few sparks. ~20 blobs. */
   pearlFizzle(x, y, z) {
     if (!this.fire || !Number.isFinite(x + y + z)) return;
-    const F = this.FOX, Y = Math.max(0.8, y);
+    if (this.PL === 'b') PEARL_OPT.ash(this, x, y, z);
+    const F = this.PK, Y = Math.max(0.8, y);
     for (let i = 0; i < 14; i++) {
       const a = this.kr() * TAU, sp = this.krand(0.6, 1.8);
       this._blob(x + Math.cos(a) * 0.1, Y + this.krand(-0.1, 0.1), z + Math.sin(a) * 0.1, Math.cos(a) * sp, this.krand(-0.3, 1.2), Math.sin(a) * sp, this.krand(0.3, 0.5), 0.26, 0.46, 0.36, 0, F, 2, 0.6);
@@ -527,6 +552,7 @@ export class FoxFx extends DuelFx {
    */
   greatPearl(x, y, z, u, dt) {
     if (!this.fire || !Number.isFinite(x + y + z + u) || !(dt > 0)) return;
+    if (this.PL !== '0') return PEARL_OPT.great(this, x, y, z, u, dt);
     u = Math.max(0, Math.min(1, u));
     const P = this._toCamera(x, y, z), px = P.x, py = P.y, pz = P.z, A = this._axes(), F = this.FOX;
     // (giant: about 2.2 m across at the end, ADR-154; two selves lift it with him)
@@ -559,16 +585,16 @@ export class FoxFx extends DuelFx {
    *  sparks, a light. ~120 blobs. */
   greatBurst(x, z, r) {
     if (!this.fire || !Number.isFinite(x + z + r)) return;
-    const F = this.FOX;
+    const F = this.PK; // the Pearl's own kind (b: fire), so the charm ends as fire
     // (no crisp ripple and a short column: it lands with the engine's black flare, the costliest frame
     // of his fight, ~1500 blobs before this)
-    this.shock(x, z, Math.max(1.5, r * 1.05), this._opt(1.35, 0.9, this._front, 0, false));
+    this.shock(x, z, Math.max(1.5, r * 1.05), this._opt(1.35, 0.9, this.PL === 'b' ? 'fire' : this._front, 0, false));
     for (let i = 0; i < 12; i++) {
       const a = this.kr() * TAU, rr = this.krand(0, 0.7);
       this._blob(x + Math.cos(a) * rr, this.krand(0.8, 1.3), z + Math.sin(a) * rr, Math.cos(a) * this.krand(0.3, 1.5), this.krand(3, 7), Math.sin(a) * this.krand(0.3, 1.5), this.krand(0.35, 0.65), 0.5, 0.9, 0.42, 0, F, 1.6, 1.5);
     }
     this._sparks(x, 1.0, z, 18, 3, 8, 4);
-    this._light({ x, y: 1.4, z, color: this.L.light, intensity: 5.5, radius: r + 6, life: 0.5, fade: 0.4 });
+    this._light({ x, y: 1.4, z, color: this.PLL.light, intensity: 5.5, radius: r + 6, life: 0.5, fade: 0.4 });
   }
 
   // ---------------------------------------------------------------- the paper selves
