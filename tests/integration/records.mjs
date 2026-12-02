@@ -3,7 +3,7 @@
 // stats and its recorder are what is tested, not a fight) and the REAL title screen / record panel on
 // the DOM shim. Storage is a Map-backed mock (localStorage and sessionStorage: injectable everywhere).
 // usage: node records.mjs <repoRoot> [scenario]
-//   scenario: grade | store | rush | eligible | flow | screens | all
+//   scenario: grade | store | rush | eligible | flow | screens | menus | travel | splits | all
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { ui, resetWindow } from './shim.mjs';
@@ -270,7 +270,7 @@ SCENARIOS.eligible = () => {
 };
 
 // ---------------------------------------------------------------- the flow: a real victory writes one record
-function buildGame({ search = '', rush = null, lab = false, ls = store() } = {}) {
+function buildGame({ search = '', rush = null, lab = false, ls = store(), arrived = false } = {}) {
   resetWindow();
   Math.random = mulberry32(77);
   const camera = new THREE.PerspectiveCamera(CONFIG.camera.fov, 16 / 9, CONFIG.camera.near, CONFIG.camera.far);
@@ -294,7 +294,7 @@ function buildGame({ search = '', rush = null, lab = false, ls = store() } = {})
     pipeline: { finalMat: { uniforms: { uHurt: { value: 0 }, uFade: { value: 0 }, uDesat: { value: 0 }, uWarm: { value: 0 }, uExposure: { value: 1 }, uBloom: { value: 1 } } } },
     time: 0, realTime: 0, timeScale: 1, debugTimeScale: 1, state: 'title', settings: { quality: CONFIG.defaultQuality },
     records: new Records(ls), eligibility: new Eligibility(search), rush, unlocks: { all: () => ['oneBreath'] },
-    lab: { open: lab }, fx: {}, world: {},
+    lab: { open: lab }, fx: {}, world: {}, arrived,
   };
   const saved = [];
   game.events.on('game:record', (d) => saved.push(d));
@@ -446,6 +446,14 @@ SCENARIOS.flow = () => {
   G.game.flow.pause(true);
   G.game.flow.quitToTitle();
   assert(!ss.m.has(RUSH_KEY) && G.game.records.recent().length === 0, 'quitting from the pause menu ends the rush with no record');
+  // "Back to the title" after the last boss: the title, not another fight (pickLevel begin: false)
+  Rush.start(ss, order, 'rush-t');
+  G = buildGame({ rush: new Rush(ss, '?rush=1') });
+  G.game.rush.state.done = true;
+  const picks = [];
+  G.game.pickLevel = (id, o) => picks.push([id, o]);
+  G.game.flow.recorder.next();
+  assert(picks.length === 1 && picks[0][1]?.begin === false, `after the last boss, the title: the reload asks for begin: false (${JSON.stringify(picks[0])})`);
 };
 
 // ---------------------------------------------------------------- the screens: the title's bests, the grade
@@ -536,7 +544,16 @@ SCENARIOS.menus = async () => {
     // the detail of the selection: the keeper's name and epithet, the line, the best
     T.menu.select('ash');
     const d = text(T.menu.detail);
-    assert(d.includes('Shen Hui') && d.includes('the Ash Disciple') && d.includes('1:23.45') && /TRAVEL/.test(d), `look ${look}: the detail names the keeper and the best (${d.slice(0, 90)})`);
+    assert(d.includes('Shen Hui') && d.includes('the Ash Disciple') && d.includes('1:23.45') && /takes you there/.test(d), `look ${look}: the detail names the keeper and the best (${d.slice(0, 90)})`);
+    // no BEGIN HERE / TRAVEL button (the owner's ask, 2026-12-01): the worlds are the buttons; one BOSS RUSH
+    const all = (n, f, acc = []) => { if (f(n)) acc.push(n); for (const c of n.children ?? []) all(c, f, acc); return acc; };
+    const rootEl = T.menu.root;
+    assert(!all(rootEl, (n) => n.classList?.contains('gm-act')).length, `look ${look}: no BEGIN HERE / TRAVEL button`);
+    T.menu.select('rush');
+    const rushTexts = all(rootEl, (n) => !(n.children?.length) && n.textContent === 'BOSS RUSH');
+    assert(rushTexts.length === 1 && text(T.menu.detail).includes('ASHFALL'),
+      `look ${look}: one BOSS RUSH on the screen; selecting it keeps the world in the panel (${rushTexts.length})`);
+    assert(text(T.rushButton).includes('best 20:34.56'), `look ${look}: the rush's best sits on its own button (${text(T.rushButton)})`);
     // a click or a tap on a world travels there at once
     city.click();
     assert(picked[0] === 'city' && T.menu.sel === 'city', `look ${look}: one click travels there`);
@@ -576,6 +593,62 @@ SCENARIOS.menus = async () => {
   ui.children.length = 0;
   const T1 = new TitleScreen(ui, true, { levels, current: 'cinderwood', pick() {} }, null, { bestFor: () => null, startRush() {} });
   assert(T1.menuLook === 'c' && T1.menu, "with no parameter the title is the sword's path (c, the owner's pick)");
+};
+
+// ---------------------------------------------------------------- a travel from the title starts the fight
+SCENARIOS.travel = async () => {
+  out('\n== scenario TRAVEL (a world picked on the title: its page skips the title and the fight begins) ==');
+  const { travelNote, travelArrived, bootDone } = await imp('src/ui/bootLoader.js');
+  const mem = new Map();
+  const ss = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
+  const had = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+  Object.defineProperty(globalThis, 'sessionStorage', { value: ss, configurable: true, writable: true });
+  try {
+    assert(!travelArrived('ash'), 'no note: not a travel');
+    travelNote('ash', 'Ashfall Courtyard');
+    assert(travelArrived('ash') && !travelArrived('city'), 'a note for this level is a travel; for another level it is not');
+    bootDone();
+    assert(!travelArrived('ash'), 'the boot forgets the note: a reload of that page shows the title');
+    mem.set('gcd.travel', JSON.stringify({ id: 'ash', at: Date.now() - 5 * 60e3 }));
+    assert(!travelArrived('ash'), 'a stale note (5 minutes) is not a travel');
+    travelNote('ash', 'Ashfall Courtyard', false);
+    assert(!travelArrived('ash'), 'QUIT TO TITLE (begin: false) reloads onto the title');
+  } finally {
+    if (had) Object.defineProperty(globalThis, 'sessionStorage', had);
+    else delete globalThis.sessionStorage;
+  }
+  const T = buildGame({ arrived: true });
+  T.tick(1 / 60);
+  assert(T.calls.title === 0 && T.game.state !== 'title', `travelled: no title, the fight's level starts on the first frame (${T.game.state})`);
+  const H = buildGame();
+  H.tick(1);
+  assert(H.calls.title === 1 && H.game.state === 'title', `not travelled: the title waits for a key (${H.game.state})`);
+};
+
+// ---------------------------------------------------------------- the rush's live splits against the best rush
+SCENARIOS.splits = async () => {
+  out('\n== scenario SPLITS (recorder.rushClock: the delta against the best rush, after a fight and live) ==');
+  const { Recorder } = await imp('src/game/recorder.js');
+  const order = ['a', 'b', 'c'];
+  const pbSplits = [{ level: 'a', timeMs: 60000 }, { level: 'b', timeMs: 90000 }, { level: 'c', timeMs: 120000 }];
+  const clock = (index, splits, levelMs, pb = pbSplits) => {
+    const rec = Object.create(Recorder.prototype);
+    rec.game = { state: 'boss' };
+    const totalMs = levelMs + splits.reduce((a, s) => a + s.timeMs, 0);
+    rec.rush = { active: true, state: { order }, count: 3, index, totalMs, splits };
+    rec.records = { rushBest: () => (pb ? { bestTime: { splits: pb } } : null) };
+    return rec.rushClock();
+  };
+  let c = clock(0, [], 30000);
+  assert(c.delta === null && c.index === 1, 'the first fight, under the best: nothing to compare yet');
+  c = clock(0, [], 70000);
+  assert(c.delta === 10000 && c.live, `past the best's first split mid-fight: +10 s, counting live (${c.delta})`);
+  c = clock(1, [{ level: 'a', timeMs: 50000 }], 5000);
+  assert(c.delta === -10000 && !c.live, `after the first fight, 10 s faster than the best: -10 s (${c.delta})`);
+  c = clock(2, [{ level: 'a', timeMs: 50000 }, { level: 'b', timeMs: 110000 }], 1000);
+  assert(c.delta === 10000 && !c.live, `two splits, 10 s slower in all: +10 s (${c.delta})`);
+  assert(clock(1, [{ level: 'a', timeMs: 1 }], 0, null).delta === null, 'no best rush: no delta');
+  assert(clock(1, [{ level: 'a', timeMs: 1 }], 0, [{ level: 'x', timeMs: 1 }, { level: 'b', timeMs: 1 }, { level: 'c', timeMs: 1 }]).delta === null, 'a best run in another order: no delta');
 };
 
 globalThis.__lookMod = await imp('src/entities/enemies/duelist/lookSwitch.js');

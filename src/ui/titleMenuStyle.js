@@ -78,6 +78,7 @@ const CSS = `
 .gm .gm-ru, .gm .gm-rc { color: var(--ab-faint); }
 .gm .gm-act { margin: 14px 0 0; width: auto; display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 40px; padding: 7px 16px; color: #f2e7d2; border-color: rgba(255, 138, 61, 0.55); background: rgba(255, 138, 61, 0.07); letter-spacing: 0.22em; }
 .gm .gm-actsub { font-size: 9px; letter-spacing: 0.1em; color: var(--ab-dim); }
+.gm .gm-go { margin-top: 8px; font-size: 9.5px; letter-spacing: 0.1em; color: var(--ab-ember); opacity: 0.85; }
 
 /* CONTROLS: the old title's lists, in full, over the menu */
 .gm .gm-drawer { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(2, 3, 6, 0.66); pointer-events: auto; z-index: 3; }

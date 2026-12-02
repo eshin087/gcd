@@ -68,6 +68,8 @@ export const RULES = [
     [file(`src/levels/${b.level}.js`), [b.suite, 'world']],
     ...b.sets.map((s) => [file(`src/world/${s}.js`), [b.suite, 'world']]),
   ]),
+  // the Hauler prototype (ADR-hauler-proto): dev only, built behind ?hauler, in no level yet
+  [dir('src/entities/enemies/hauler'), ['glyphcheck']],
   // the wyrm and Cinderwood
   [dir('src/entities/dragon'), ['integ', 'whiff']],
   [file('src/levels/cinderwood.js'), ['integ', 'world']],

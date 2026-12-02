@@ -7,6 +7,7 @@ import * as SPELL_FX from './fxSpells.js';
 import * as DOMAIN_FX from './fxDomain.js';
 import * as FX_DEBUG from './fxDebug.js';
 import { createStrikes, strikeStart, strikeUpdate } from './fxStrike.js';
+import { spellTone, spellToneKey } from './spellTone.js';
 
 // Bai Wuji's effects (the FX AGENT's file): Tian Lei's AscFx (the beam's helpers, the crater, the kept
 // lights, every draw on its own stream) under his own surface. Everything that glows or strikes as a
@@ -43,12 +44,12 @@ import { createStrikes, strikeStart, strikeUpdate } from './fxStrike.js';
 //   vanish(d, x0, z0, x1, z1)       1  (the engine's blink hook: here only a little dust, no streak)
 //   eyes(d, k)                      C  his eyes (k 0..1): two blue points, a short trail when his head moves fast
 //   THE SPELLS (fxSpells.js; the spells agent calls them)
-//   drawKnot(knot, dt)              C  an Azure Draw knot (pull.js record {x, z, r, strength, t, life, k, id}; y optional)
+//   drawKnot(knot, dt)              C  a Draw knot (pull.js record {x, z, r, strength, t, life, k, id}; y optional)
 //   drawCollapse(knot)              1  it folds in and bursts (its crush)
-//   castPoint(p, dt)                C  a Crimson Cast point {x, y, z, k}
+//   castPoint(p, dt)                C  a Cast point {x, y, z, k}
 //   castBurst(x, z, r, power)       1  its burst (r m, power ~1 - 2)
 //   nullCharge(d, k, blue, red)     C  the merge over his fingers, k 0..1 (blue / red {x,y,z} or null: his hands)
-//   nullBeam(seg, k)                C  the Violet Null lit: seg {ax, az, bx, bz, w [, y]}, k 0..1 through its life
+//   nullBeam(seg, k)                C  the Null lit: seg {ax, az, bx, bz, w [, y]}, k 0..1 through its life
 //   nullEnd(seg)                    1  the air closes on the line; its trench's edges glow for 3 s
 //   THE DOMAIN (fxDomain.js; domain.js calls them)
 //   domainSign(d, k)                C  the hand sign (k 0..1 through its beat)
@@ -75,7 +76,7 @@ export const WJ_WEIGHT = Object.freeze({
   heavy: { shake: 0.26, punch: 1.2, kick: 0.22 }, // the end of a string, the Yank's fist
   huge: { shake: 0.42, punch: 2.2, kick: 0.34 }, // Dark Spark, a thrown car / slab / tower top
   spell: { shake: 0.5, punch: 2.6, kick: 0.38 }, // Cast's burst, Draw's collapse
-  null: { shake: 0.65, punch: 3.4, kick: 0.45 }, // the Violet Null, the realm's close, the domain's blow
+  null: { shake: 0.65, punch: 3.4, kick: 0.45 }, // the Null, the realm's close, the domain's blow
   block: { shake: 0.18, punch: 0.8, kick: 0.2 }, // a blocked blow (the slide)
 });
 
@@ -154,6 +155,7 @@ export class WjFx extends AscFx {
     this._violetT = 0; // s the void slot stays violet (hard: the Null, the realm)
     this._violetSoftT = 0; // s it stays violet for a trench's glow (a knot cuts it)
     this._crimsonT = 0; // s the fire slot stays crimson outside the fight (a Cast in the Lab)
+    this._pushT = 0; // s the void slot holds the push (?wjSpells: a family of his own; spellTone.js)
     this._setSlot('void', 'azure');
     this._setSlot('fire', 'fire');
     // the shell's frame this frame (camera plane) and scratch
@@ -192,10 +194,15 @@ export class WjFx extends AscFx {
   // ---------------------------------------------------------------- the slots
   /** Put palette `name` (a firePalettes.js block, or 'violet') in slot `kind`, if it is not there. */
   _setSlot(kind, name) {
-    if (this._slot[kind] === name) return;
-    const pal = name === 'violet' ? VIOLET : FIRE_PALETTES[name];
+    // (?wjSpells: the family's palette in place of azure / violet / the push; the key notices a live switch)
+    const T = kind === 'void' ? spellTone() : null, key = T ? `${name}.${spellToneKey()}` : name;
+    if (this._slotKey?.[kind] === key) return;
+    const pal = T?.pal[name] ?? (name === 'violet' ? VIOLET : FIRE_PALETTES[name]);
     const f = this.game.fx?.fire;
-    if (pal && f?.setPalette?.(kind, pal)) this._slot[kind] = name;
+    if (pal && f?.setPalette?.(kind, pal)) {
+      this._slot[kind] = name;
+      (this._slotKey ??= {})[kind] = key;
+    }
   }
   /** The palettes the slots hold now: { void, fire } (the tests read it). */
   get slots() {
@@ -210,9 +217,16 @@ export class WjFx extends AscFx {
   /** A knot wants the void slot blue: a trench's glow gives way (the Null itself does not). */
   _azure() {
     this._violetSoftT = 0;
-    if (!(this._violetT > 0)) this._setSlot('void', 'azure');
+    if (!(this._violetT > 0) && !(this._pushT > 0)) this._setSlot('void', 'azure');
   }
-  _crimson(s = 2) {
+  /** A red thing of his lives: the fire slot crimson. `spell` (the push's body, ?wjSpells on): the void
+   *  slot holds the family's push instead and the fire slot stays the engine's. */
+  _crimson(s = 2, spell = false) {
+    if (spell && spellTone()) {
+      this._pushT = Math.max(this._pushT, s);
+      if (!(this._violetT > 0)) this._setSlot('void', 'wjPush');
+      return;
+    }
     this._crimsonT = Math.max(this._crimsonT, s);
     this._setSlot('fire', 'crimson');
   }
@@ -221,7 +235,8 @@ export class WjFx extends AscFx {
     this._violetT = Math.max(0, this._violetT - fdt);
     this._violetSoftT = Math.max(0, this._violetSoftT - fdt);
     this._crimsonT = Math.max(0, this._crimsonT - fdt);
-    this._setSlot('void', this._violetT > 0 || this._violetSoftT > 0 ? 'violet' : 'azure');
+    this._pushT = Math.max(0, this._pushT - fdt);
+    this._setSlot('void', this._violetT > 0 ? 'violet' : this._pushT > 0 ? 'wjPush' : this._violetSoftT > 0 ? 'violet' : 'azure');
     // (round 2) crimson only while a red thing of his lives (a Cast point / burst / mark, the red of the
     // Null's charge, Dark Spark, the realm's red stretch): the bonfire at (0, 25) is on screen from the
     // ring's south edge, and it burned crimson the whole fight
@@ -232,7 +247,7 @@ export class WjFx extends AscFx {
    *  engine's orange fire light is crimson while the fire slot is. */
   _light(o) {
     if (o) {
-      if (violet(o.color) && this._slot.void === 'azure') o.color = L_AZURE;
+      if (violet(o.color) && this._slot.void === 'azure') o.color = spellTone()?.l.pull ?? L_AZURE;
       else if (orange(o.color) && this._slot.fire === 'crimson') o.color = L_CRIMSON;
     }
     return this.game.lights?.add?.(o) ?? null;
@@ -241,8 +256,9 @@ export class WjFx extends AscFx {
   _spawn(pool, o) {
     if (!pool || !o || !Number.isFinite(o.x + o.y + o.z)) return;
     if (this._slot.void === 'azure') {
-      if (violet(o.color)) o.color = AZURE_G;
-      if (violet(o.colorEnd)) o.colorEnd = AZURE_G_END;
+      const g = spellTone()?.g.pull;
+      if (violet(o.color)) o.color = g?.[0] ?? AZURE_G;
+      if (violet(o.colorEnd)) o.colorEnd = g?.[1] ?? AZURE_G_END;
     }
     pool.spawn(o);
   }
@@ -272,7 +288,7 @@ export class WjFx extends AscFx {
     this._debugNear = 0;
     SPELL_FX.resetState?.(this, this._spellState);
     DOMAIN_FX.resetState?.(this, this._domainState);
-    this._violetT = this._violetSoftT = this._crimsonT = 0;
+    this._violetT = this._violetSoftT = this._crimsonT = this._pushT = 0;
     this._setSlot('void', 'azure');
     this._setSlot('fire', 'fire');
   }
@@ -717,7 +733,7 @@ export class WjFx extends AscFx {
       const P = this._eyeAt(e.x + A.rx * half * s, e.y + A.ry * half * s, e.z + A.rz * half * s);
       // the point itself: a glyph of one cell (printed after the letter pass, so the face's own letters
       // never cover it, as they cover heat), and the heat round it
-      const o = this._rec(P.x, P.y, P.z, life, cell * EYES.core, cell * EYES.core, EYES.glyph, EYE_C, EYE_C);
+      const o = this._rec(P.x, P.y, P.z, life, cell * EYES.core, cell * EYES.core, EYES.glyph, spellTone()?.g.pull[0] ?? EYE_C, spellTone()?.g.pull[0] ?? EYE_C);
       o.alpha = o.alphaEnd = 0.55 + 0.45 * k;
       this._spawn(this.add, o);
       this._blob(P.x, P.y, P.z, 0, 0, 0, life, cell * 1.2, cell * 1.2, EYES.heat * k, EYES.heat * k, K_VOID);
@@ -736,7 +752,7 @@ export class WjFx extends AscFx {
     }
     this._eyePrev.copy(e);
     this._eyeOk = true;
-    if (k > 0.3) this._keep('wjEyes', e.x, e.y, e.z, L_AZURE, EYES.light * k, 1.2 + 1.2 * k, 0.1);
+    if (k > 0.3) this._keep('wjEyes', e.x, e.y, e.z, spellTone()?.l.pull ?? L_AZURE, EYES.light * k, 1.2 + 1.2 * k, 0.1);
   }
 
   /** A point a little toward the camera (0.35 m: in front of his face, not so far that the field's
@@ -791,14 +807,14 @@ export class WjFx extends AscFx {
       this._shock(cx, cy, cz, 1.6, 18, 0.22, 0.24, 0.4, 0.45, K_VOID, 0.2, 3);
       for (let i = 0; i < 22; i++) {
         const a = this.lr() * TAU, sp = this.lrand(2, 6);
-        const o = this._rec(cx, cy, cz, this.lrand(0.3, 0.6), 0.14, 0.05, "*'.+", AZURE_G, AZURE_G_END);
+        const o = this._rec(cx, cy, cz, this.lrand(0.3, 0.6), 0.14, 0.05, "*'.+", spellTone()?.g.pull[0] ?? AZURE_G, spellTone()?.g.pull[1] ?? AZURE_G_END);
         o.vx = (A.rx * Math.cos(a) + A.ux * Math.sin(a)) * sp;
         o.vy = (A.ry * Math.cos(a) + A.uy * Math.sin(a)) * sp;
         o.vz = (A.rz * Math.cos(a) + A.uz * Math.sin(a)) * sp;
         o.drag = 3;
         this._spawn(this.add, o);
       }
-      this._light({ x: e.x, y: e.y, z: e.z, color: L_AZURE, intensity: 2.2, radius: 6, life: 0.4, fade: 0.35 });
+      this._light({ x: e.x, y: e.y, z: e.z, color: spellTone()?.l.pull ?? L_AZURE, intensity: 2.2, radius: 6, life: 0.4, fade: 0.35 });
       this._say('wjUnveil', d.position?.x, d.position?.z);
     }
   }

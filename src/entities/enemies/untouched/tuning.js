@@ -24,7 +24,7 @@ export const TUNING = {
   // in 163 - 211 s; the chip alone 4 in 6 in 160 - 187 s (bots seldom cut the shell; a person cuts it often);
   // 16000 with the chip: 4 in 6 in 120 - 150 s, its two deaths with 5 % of his bar left; fencing 5 in 6.
   hp: 16000,
-  // one bar, three phases: 66 % THE BLINDFOLD COMES OFF, 30 % THE MEASURELESS
+  // one bar, three phases: 66 % THE VISOR COMES DOWN, 30 % THE MEASURELESS
   phaseAt: [1, 0.66, 0.3],
   radius: 0.45,
   scale: PLAYER_SCALE * 1.12,

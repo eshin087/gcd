@@ -373,7 +373,7 @@ export class WjMelee {
       // (the beat that is on, or the one about to start; its follow-through counts as its own)
       const b = a.beats.find((x) => a.t < x.end + 0.22) ?? null;
       let uses = b && a.t >= b.start - 0.06 ? b.def.wjHands ?? '' : '';
-      // THE CASTING HAND (ADR-255, `?wjCastHand=0|a|b`): a phase-1 spell's right hand (Azure Draw's finger,
+      // THE CASTING HAND (ADR-255, `?wjCastHand=0|a|b`): a phase-1 spell's right hand (the Draw's finger,
       // the Yank's reach) out of its pocket for the cast: 'a' through the whole cast, 'b' only from the
       // pull / the flick (u 0.55 of its windup) on; '0' kept in the pocket (round 3's pin)
       if (b && !uses && (b.def.wjDraw || b.def.wjYank)) {
