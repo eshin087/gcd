@@ -347,7 +347,7 @@ export function makePlan(run, mv) {
 // ------------------------------------------------------------------ one move
 /** Capture one move into outDir (relative to the rig's output root). Returns its summary. */
 export async function captureMove(rig, o) {
-  const { root = ROOT, level, subject, out, query = '', sides = true, clip = true, dist, withMove } = o;
+  const { root = ROOT, level, subject, out, query = '', sides = true, clip = true, dist, withMove, follow } = o;
   let move = o.move;
   const outDir = path.join(rig.outRoot, out);
   fs.rmSync(outDir, { recursive: true, force: true });
@@ -367,7 +367,7 @@ export async function captureMove(rig, o) {
   r1.subject = subject;
   const plan = makePlan(r1, mvMeta);
   log(` ${r1.frames.length} frames, window ${(plan.win[1] - plan.win[0] + 1)} frames\n  pass 2 (strip, clip, contact) ...`);
-  const P2 = { out, anchor: plan.anchor, crop: { metres: plan.metres }, strip: plan.strip, full: plan.keys.contact, keys: plan.keys, clip, clipFrom: plan.win[0], clipTo: plan.win[1], sides: false };
+  const P2 = { out, anchor: plan.anchor, crop: { metres: plan.metres }, strip: plan.strip, full: plan.keys.contact, keys: plan.keys, clip, clipFrom: plan.win[0], clipTo: plan.win[1], sides: false, follow: follow ? Number(follow) : 0 };
   await rig.load(root, level, query);
   const r2 = await rig.eval(`window.__M.take(${JSON.stringify(spec)}, ${JSON.stringify(P2)})`);
   const pathCam = await rig.eval('window.__movesPathCam ?? null');
@@ -584,7 +584,7 @@ async function main() {
   const moves = a.move.split(',').map((m) => m.trim()).filter(Boolean).map((m) => (subject === 'hero' ? HERO_ALIAS[m] ?? m : m));
   if (a.out && moves.length > 1) throw new Error("--out names one move's folder; with several moves use --out-root");
   const outRoot = path.resolve(a.out ? path.dirname(path.resolve(a.out)) : a['out-root'] ?? path.join(ROOT, '.moves'));
-  const opts = { level, subject, query: a.query ?? '', sides: !a.flags.has('no-sides'), clip: !a.flags.has('no-clip'), dist: a.dist, withMove: a.with, keepFrames: a.flags.has('keep-frames'), keepParts: a.flags.has('keep-parts') };
+  const opts = { level, subject, query: a.query ?? '', sides: !a.flags.has('no-sides'), clip: !a.flags.has('no-clip'), dist: a.dist, withMove: a.with, follow: a.follow, keepFrames: a.flags.has('keep-frames'), keepParts: a.flags.has('keep-parts') };
   let failed = 0;
   await withRig({ ...common, outRoot }, async (rig) => {
     for (const move of moves) {

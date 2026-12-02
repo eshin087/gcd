@@ -34,6 +34,7 @@ node scripts/moves/rate.mjs                                  # the owner's ratin
 | `--query a=b&c=d` | extra URL parameters for the game (a look switch, `?hold=b`, `?combo=c` ...) |
 | `--size 1920x1080` | the game's frame size (default 1920 x 1080; the letter count is the look, so this changes what you see) |
 | `--seed n` | Math.random's seed (default 1234) |
+| `--follow <m>` | the clip's close crop tracks the pelvis frame by frame, `m` metres across (a move that travels, like a dash; default: the fixed crop round the whole move) |
 | `--no-sides` / `--no-clip` | skip the four-sides passes / the clip (faster) |
 | `--keep-frames` / `--keep-parts` | keep the clip's JPEG frames / the sheet's raw pieces |
 | `--port n` / `--cdp n` | the static server's port (5191; `--base` takes the next one) and the browser's debugging port (9391) |

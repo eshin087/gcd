@@ -304,7 +304,9 @@ async function grab(plan, f, i, tr, actor) {
     const c = canvas(W + H, H), x = c.getContext('2d');
     x.imageSmoothingEnabled = true;
     x.drawImage(src, 0, 0, src.width, src.height, 0, 0, W, H);
-    const cr = cropAt(anchor, side, H, false);
+    // (`follow` metres: the close crop tracks the pelvis frame by frame, that wide, for a move that travels)
+    const fa = plan.follow > 0 ? tr.pts.pelvis().toArray() : anchor;
+    const cr = cropAt(fa, plan.follow > 0 ? sidePx(fa, plan.follow) : side, H, false);
     x.drawImage(cr.c, W, 0);
     x.strokeStyle = '#333';
     x.beginPath();
