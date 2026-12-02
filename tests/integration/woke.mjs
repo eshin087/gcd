@@ -1,4 +1,4 @@
-// The Hall of Falling Script and Xin Yi, the One Who Woke, headless (ADR-156 - ADR-158): the REAL
+// The Hall of Falling Script and Xin Yi, the Keeper of the Page, headless (ADR-156 - ADR-158): the REAL
 // Player, WokenOne, Hud, GameFlow, AudioEngine and Lab (+ real LightPool, GlyphParticles, FireField,
 // CameraRig, Events) wired like src/main.js for `?level=code`; the world is a light mock on the real
 // Colliders, filled by the level's set (world/scriptHall.js), or the real set with its breakables and
@@ -393,7 +393,7 @@ async function scenarioLevels() {
   assert(d instanceof WokenOne && d.kind === 'duelist' && d.name === TUNING.name && d.kit.id === 'wokenOne', `the boss is his own duelist: ${d.name}`);
   assert(d.maxHp === TUNING.hp && d.lives.total === 2 && d.lives.left === 2 && TUNING.phaseAt.length === 3, 'two bars, three phases: bar 1 full');
   assert(d.mode === 'sleep' && d.brain.clip === d.brain.C.meditate && d.phase === 1 && Math.abs(Math.cos(d.yaw) + 1) < 1e-6, 'he waits with his back to the path (meditate)');
-  for (const L of LEVELS) if (L !== LVL) assert(!/one who woke|falling script/i.test(JSON.stringify(L.text)), `${L.id}: none of his lines`);
+  for (const L of LEVELS) if (L !== LVL) assert(!/keeper of the page|falling script/i.test(JSON.stringify(L.text)), `${L.id}: none of his lines`);
 }
 
 // ================================================================== scenario: data (the move rules)
@@ -1679,7 +1679,17 @@ async function scenarioScenes() {
   out('\n== scenario SCENES (the hall, the dojo, the Source on the same slots; the morph) ==');
   const { STATE } = await imp('src/world/destructibles.js');
   const { BLOW } = await imp('src/world/breakTuning.js');
+  const LS = await imp('src/entities/enemies/duelist/lookSwitch.js');
+  // (the default builds no watchers: the owner's pick, 2026-12-01, ?watcher=off)
+  {
+    const G0 = build(SEED, true);
+    const nw = G0.game.world.destructibles.list.filter((b) => b.kind === 'watcher').length;
+    assert(nw === 0, `by default the hall has no watchers (${nw}); ?watcher=0 brings the men back, as below`);
+  }
+  // (the scenes' rules for pieces that stand in more than one scene are tested on the watchers of ?watcher=0)
+  LS.setLook('watcher', '0');
   const G = build(SEED, true);
+  LS.setLook('watcher', null);
   const { game } = G;
   const W = game.world, D = W.destructibles, S = W.forest.scenes, U = game.U;
   run(G, 0.2);

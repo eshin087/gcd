@@ -1328,12 +1328,14 @@ const CARVED_LEVELS = 6;
  * column of letters and not across two. Shared by every prop material; the set that sets the wave
  * points its values at the pipeline's own vectors (pipeline.artCell, asciiMat uPropAnchor).
  */
-export const SCRIPT_GRID = Object.freeze({ cell: { value: new THREE.Vector2(5, 8) }, anchor: { value: new THREE.Vector2(0, 0) } });
+// `hue`: the wave's colour (the set writes its ink's, world/scriptInk.js; the green it shipped with until then).
+export const SCRIPT_GRID = Object.freeze({ cell: { value: new THREE.Vector2(5, 8) }, anchor: { value: new THREE.Vector2(0, 0) }, hue: { value: new THREE.Vector3(0.1, 1.0, 0.36) } });
 /** GLSL (after COMMON_GLSL): the strength at a world point, and one column's wave at a cell. */
 const SCRIPT_GLSL = /* glsl */ `
 uniform vec4 uScript;
 uniform vec4 uScriptF;
-const vec3 SCRIPT_GREEN = vec3(0.1, 1.0, 0.36);
+uniform vec3 uScriptHue;
+#define SCRIPT_GREEN uScriptHue
 float scriptK(vec3 wp) {
   float k = uScript.x;
   if (uScript.w > 0.0 && uScriptF.y > 0.0) {
@@ -1372,6 +1374,7 @@ function scriptUniforms(U) {
     uScriptF: U.uScriptF ?? { value: new THREE.Vector4(2, 0, 0, 0) },
     uScriptCell: SCRIPT_GRID.cell,
     uScriptAnchor: SCRIPT_GRID.anchor,
+    uScriptHue: SCRIPT_GRID.hue,
   };
 }
 

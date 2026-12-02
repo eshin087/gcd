@@ -1,7 +1,8 @@
 import { AscFx, ASC_WORLD } from '../ascendant/fx.js';
 import { K_VOID, K_SMOKE, GROUND_Y, GROUND_GAIN } from '../duelist/fx.js';
 import { FIRE_PALETTES } from '../../../render/firePalettes.js';
-import { drawGunMuzzle, drawGunSlug, drawBoltFx } from './fxIron.js';
+import { drawGunMuzzle, drawGunSlug, drawBoltFx, inkIron } from './fxIron.js';
+import { scriptInk, SCRIPT_INKS } from '../../../world/scriptInk.js';
 
 // Xin Yi's effects (ADR-156): Tian Lei's effects class (AscFx: LordFx's pool of thrown things grown to
 // 24, blasts that cover stops, the perfect parry's return, the craters, the stance's glow) with the
@@ -109,7 +110,12 @@ export class WokenFx extends AscFx {
   constructor(d) {
     super(d);
     // the code's green in the fire field: this level borrows the void slot (AscFx set gold first)
-    this.game.fx?.fire?.setPalette?.('void', FIRE_PALETTES.code);
+    // (the level's ink, ?scriptInk=: the slot's palette, his glyph colours and lights; 0 the green)
+    const ink = scriptInk();
+    this.game.fx?.fire?.setPalette?.('void', ink === SCRIPT_INKS[0] ? FIRE_PALETTES.code : ink.fire);
+    const f = ink.fx;
+    for (const [a, b] of [[CODE, f.code], [CODE_END, f.codeEnd], [MINT, f.mint], [MINT_END, f.mintEnd], [DIM, f.dim], [DIM_END, f.dimEnd], [L_CODE, f.light], [L_MINT, f.lightHot]]) for (let i = 0; i < 3; i++) a[i] = b[i];
+    inkIron(f);
     this._tone = 0; // > 0 inside one of his drawing methods: gold / violet / white turn green
     this._cue = 0; // > 0 inside a cue's drawing: nothing turns
     // every light asked for through the game (DuelFx._light, AscFx's super._light) passes the turning
