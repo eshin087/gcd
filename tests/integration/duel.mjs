@@ -2732,6 +2732,44 @@ async function scenarioExecute() {
   return G;
 }
 
+// ================================================================== scenario: lungestop
+// The light chain's step stops at fighting range (ADR-lunge-stop): mashed into a duelist who stands his ground
+// (a boss walking in), the step used to carry the hero round and into his body (0.75 m centre to centre); now
+// every swing stops `lungeStand()` m off his nearest hurt surface, and the blows still land.
+async function scenarioLungeStop() {
+  out('\n== scenario LUNGESTOP (the light step stops at fighting range) ==');
+  const LS = await imp('src/entities/player/lightStep.js');
+  const res = {};
+  let G = null;
+  for (const mode of ['0', 'a']) {
+    LS.setLungeStop(mode);
+    G = build();
+    duel(G, { dist: 1.8 });
+    const { game } = G;
+    const d = game.dragon, p = game.player;
+    p.debug.god = true;
+    const bx = d.position.x, bz = d.position.z;
+    let minC = 99, hits = 0, swings = 0, last = null;
+    G.watch = (n) => { if (n === 'player:hitDragon') hits++; };
+    for (let f = 0; f < 240; f++) {
+      if (!p.atk || p.atk.t > p.atk.def.windup + p.atk.def.active) p._buffer('light');
+      game.mouseGround.set(bx, 0, bz);
+      run(G, 1 / 60);
+      d.position.x = bx; // he stands his ground
+      d.position.z = bz;
+      if (p.atk && p.atk !== last) { last = p.atk; swings++; }
+      minC = Math.min(minC, Math.hypot(p.position.x - bx, p.position.z - bz));
+    }
+    G.watch = null;
+    res[mode] = { minC, hits, swings };
+    out(`   ?lungeStop=${mode}: closest ${minC.toFixed(2)} m centre to centre, ${hits} hits of ${swings} swings`);
+  }
+  LS.setLungeStop('a');
+  assert(res.a.minC >= 1.2, `with the stop he keeps fighting range: ${res.a.minC.toFixed(2)} m centre to centre (≥ 1.2; without it ${res['0'].minC.toFixed(2)})`);
+  assert(res.a.hits >= res.a.swings - 2 && res.a.swings >= 8, `his blows still land: ${res.a.hits} hits of ${res.a.swings} swings`);
+  return G;
+}
+
 // ================================================================== scenario: phase
 async function scenarioPhase() {
   out('\n== scenario PHASE (the 50 % gate, the kindling, phase-2 moves) ==');
@@ -6327,6 +6365,7 @@ const SCENARIOS = {
   streak: scenarioStreak,
   training: scenarioTraining,
   execute: scenarioExecute,
+  lungestop: scenarioLungeStop,
   phase: scenarioPhase,
   flow: scenarioFlow,
   win: scenarioWin,

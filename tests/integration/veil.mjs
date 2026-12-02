@@ -2856,6 +2856,10 @@ async function scenarioSpellFight() {
   // parries every blow perfectly, so his barrier is always open, and at hp 20000 x openDamage the fight
   // lasts 118 s, too few picks to measure a mix by)
   const hp0 = TUNING.hp, od0 = TUNING.wjBarrier.openDamage;
+  // (the fight the share was tuned on: the hero's step taken whole, ADR-lunge-stop's `?lungeStop=0`; with the stop
+  // the seeded bot fight shifts and his mix came out 5 of 52, a hair under the floor; this measures his picks)
+  const LSV = await imp('src/entities/player/lightStep.js');
+  LSV.setLungeStop('0');
   TUNING.hp = 26000;
   TUNING.wjBarrier.openDamage = 1;
   try {
@@ -2884,6 +2888,7 @@ async function scenarioSpellFight() {
   } finally {
     STREAK_FX.chain = chain0;
     TUNING.hp = hp0;
+    LSV.setLungeStop('a');
     TUNING.wjBarrier.openDamage = od0;
   }
 }

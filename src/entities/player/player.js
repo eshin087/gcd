@@ -7,7 +7,7 @@ import { TELL, RESULT, DEFENSE, GUARD, tellDefaults, facingDelta, dodgeOnly, tel
 import { buildHero, setHeroGlyphScale, installLean, tintHero, partsHero, LEAN, PLAYER_SCALE, BLADE_BASE, HERO_INK, DIM } from './model.js';
 import { HERO_LOOKS, DEFAULT_LOOK, LOOK_IDS, getLook } from './gear/looks.js';
 import { HeroAnimator, ROLL_SLIDE } from './anim.js';
-import { atkStepK, setLightChain, cloakKickLook, claspGlintOn, claspGlintK, comboCloakOn, COMBO_CLOAK } from './lightStep.js';
+import { atkStepK, lungeStand, setLightChain, cloakKickLook, claspGlintOn, claspGlintK, comboCloakOn, COMBO_CLOAK } from './lightStep.js';
 import { flickFromFinish } from './bearing.js';
 import { LIGHT, HEAVY, heavyAfter, SPRINT_ATK, ROLL_ATK, THRUST, CLEAVE, ONE_BREATH, CHARGE, REACH, HIT_FEEL, feel, chargeStats, bandHit, SwordSweep } from './combat.js';
 import { PlayerFx, EDGE_GLINT } from './fx.js';
@@ -3136,7 +3136,8 @@ export class Player {
   /**
    * Step-in assist (REACH.assist): the lunge that carries a swing of `def.reach` into the nearest
    * hurt surface ahead — within `range` m and `arc` rad of the facing, at heights the reach band can
-   * touch — never shorter than def.lunge nor longer than def.lunge + max.
+   * touch — never shorter than def.lunge nor longer than def.lunge + max, and never nearer than
+   * lungeStand() m to that surface (lightStep.js, ADR-lunge-stop).
    */
   _lungeFor(def) {
     // (a light hit of the chain takes `atkStepK()` of its own step: lightStep.js, `?atkStep=`; 1 as before)
@@ -3159,7 +3160,10 @@ export class Player {
       gap = Math.min(gap, dist - rr);
     }
     if (!(gap < A.range)) return base;
-    return clamp(gap - fin(def.reach, 2) + 0.4, base, base + A.max);
+    const want = clamp(gap - fin(def.reach, 2) + 0.4, base, base + A.max);
+    // … but never nearer than lungeStand() m to that surface (ADR-lunge-stop: close up he steps less, or not at all)
+    const stand = lungeStand();
+    return stand > 0 ? Math.min(want, Math.max(0, gap - stand)) : want;
   }
 
   /** The Lab's attack-speed multiplier (debug.attackSpeed), 1 in play. */
