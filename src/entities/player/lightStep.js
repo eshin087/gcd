@@ -27,6 +27,34 @@ export function setAtkStep(m) {
 /** The share of a light hit's own step he takes (1 today's). */
 export const atkStepK = () => ATK_STEP_LEVELS[mode];
 
+// THE STEP STOPS AT FIGHTING RANGE (ADR-lunge-stop; the owner, 2026-12-01: "once gcd is in a good combat range, the
+// light attack will stop pushing gcd into that weird zone where they overlap each other"). Every swing's own step
+// (combat.js `lunge`) was taken whole however close the foe stood: the step-in assist only ever lengthened it, so a
+// chain into a boss walking in carried his face onto the boss's. Now a swing's step never carries him nearer than
+// `stand` m to the foe's nearest hurt surface ahead (he steps less, or not at all, already that close); out of range
+// it is as before. `?lungeStop=0|a|b`: '0' the step taken whole (before), 'a' 1.0 m (the default), 'b' 1.4 m.
+export const LUNGE_STOP_LEVELS = Object.freeze({ 0: 0, a: 1.0, b: 1.4 });
+export const LUNGE_STOP_DEFAULT = 'a';
+let stopMode = (() => {
+  try {
+    const q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('lungeStop');
+    return q != null && Object.hasOwn(LUNGE_STOP_LEVELS, q) ? q : LUNGE_STOP_DEFAULT;
+  } catch {
+    return LUNGE_STOP_DEFAULT;
+  }
+})();
+/** The lunge stop now ('0' off, 'a', 'b'). */
+export const lungeStopMode = () => stopMode;
+/** Set it (tests, the Lab); false for an unknown id. */
+export function setLungeStop(m) {
+  const id = String(m);
+  if (!Object.hasOwn(LUNGE_STOP_LEVELS, id)) return false;
+  stopMode = id;
+  return true;
+}
+/** The gap (m) to the foe's hurt surface a swing's step stops at; 0 = none. */
+export const lungeStand = () => LUNGE_STOP_LEVELS[stopMode];
+
 // THE CHAIN'S FOOTWORK AND LEVEL (the owner, 2026-11-29, asked what looks wrong about his legs in the light combo, ticked
 // "Feet swap every hit" and "Too much bobbing"). Measured: every hit is one passing step (anim.js lungeFeet: the foot
 // that is behind steps through, so the lead foot changes five times a chain and a foot travels 1.4 - 1.7 m a hit, even
