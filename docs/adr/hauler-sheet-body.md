@@ -1,44 +1,39 @@
-## ADR-hauler-sheet-body — The Hauler's robot modelled from scratch in Blender after the sheet (2026-12-01)
+## ADR-hauler-sheet-body — The Hauler's robot body after the sheet, modelled in Blender: the sculpted armour picked (2026-12-01)
 
 - **Context:** the owner asked why the boss cannot look identical to its reference. The answer named three reasons:
   - the game prints every body in letters;
   - the body was built from hand-placed boxes in code;
   - its parts also fold into seven vehicles.
 
-  The recommendation was to model it in Blender, and the owner said "Yes, start Blender". The first try dressed the
-  existing block rig in formula-built plates (the legacy `hero_parts.py` way). The owner asked whether it was built
-  from scratch, sent a new six-view sheet (`docs/art/hauler-pit-viper/turnarounds-v3/robot-6view.png`) and pointed at
-  the blender-full decision (on its own branch, not merged yet: agents may use Blender fully; `hero_parts.py` is not the template). This decision replaces that
-  first try.
+  The recommendation was to model it in Blender, and the owner said "Yes, start Blender". Two bodies were made, then
+  filmed side by side with the block body, close and from the game camera (`.claude/hauler-review/bodies/`):
+  - **B, the sculpted armour.** The block rig dressed in plates modelled in a headless Blender.
+  - **C, the robot modelled from scratch.** After the owner asked for it and sent a new six-view sheet
+    (`docs/art/hauler-pit-viper/turnarounds-v3/robot-6view.png`), pointing at the blender-full decision (on its own
+    branch, not merged yet: agents may use Blender fully).
+
+  The owner picked B: "lets go with b".
 - **Decision:**
-  - **Modelled from the sheet, not from the old body.**
-    - `scripts/blender/hauler_outlines.py` traces each part's outline off the sheet's front and side views. It uses
-      OpenCV, and its output `hauler_outlines.json` is committed.
-    - `scripts/blender/hauler_robot.py` models the robot in Blender from those outlines. Each big piece (head, chest,
-      pelvis, pauldron, upper arm, gauntlet, fist, thigh, shin, boot) starts as the exact boolean intersection of its
-      two silhouettes, so it fills the sheet's outline from both views.
-    - The piece is then cut into chevron plates. Its sharp edges are chamfered into dark under-structure, the sides
-      facing the body's middle are dark machinery, and its faces are inset and lifted into armour plates with seams.
-    - The sheet's details are built on top: the open ribcage of chevron ribs over a spine, the ball joints, the back's
-      V plates, the eyes, the dark mask, and the heel thrusters. The stripes and number plates are projected onto the
-      surface they lie on.
-    - It runs headless (`node scripts/blender/build-hauler-parts.mjs [--render DIR]`) or in the interactive Blender,
-      where it was built against plain front, side and back renders laid over the sheet.
-  - **Its proportions are the sheet's.** The joints sit where the sheet's do: longer legs in a wider stance, the arms
-    hanging a little forward, the head higher. The rest pose is exported with the model (`HAULER_SHEET_POSE`), and
-    fold.js poses the robot from it, so the model and the rig cannot drift apart.
-  - **It still transforms.**
-    - The model is cut at the rig's joints, each piece written in its joint's space. Every fold, strike and hurt
-      sphere works unchanged.
-    - The vehicles' kits (wheels, wings, guns, the cab) stay the code-built ones. In the robot they fold away inside
-      the body, since the sheet's robot shows none, and every clip unfolds them from there.
-  - **Format:** packed per-joint vertex data (`haulerParts.js`, generated). It is not glTF, because a rigid
-    transformer needs pieces per joint rather than one skinned mesh, and the game has no glTF loader yet. It hangs on
-    the rig through `body.js` `sheetArmour`, and every piece prints through the art path like every character.
-  - **Behind a switch** (`?haulerBody=sheet`; default `box`) until the owner picks. The formula-built plates
-    (`hauler_parts.py`) are gone.
+  - **B is the default body** (`?haulerBody=sheet`, or no parameter).
+    - `scripts/blender/hauler_parts.py` (run by `node scripts/blender/build-hauler-parts.mjs`) models layered,
+      chamfered plates per joint: outlines extruded, faces tapered, edges bevelled. They make the pelvis and codpiece,
+      an open ribcage of thin chevron ribs over a dark spine, a V chest with the stripe and the number plate, stepped
+      pauldrons, gauntlets that flare at the elbow, thigh shields (the right one striped), pointed knees, long shins
+      and armoured boots with their heel thrusters.
+    - `body.js` `sheetArmour` hangs them on the rig's joints in place of the block meshes; the arm is modelled on the
+      left and mirrored.
+    - The head, the kits, the joints and the folds are the rig's, so every vehicle and strike works as before.
+    - Its robot pose folds the back plates into a V between the shoulder blades (`fold.js` `SHEET_ROBOT`). Hanging
+      down the back, they filled the waist the sheet keeps open.
+  - **The others stay behind the switch:**
+    - `?haulerBody=box` is the block body before.
+    - `?haulerBody=model` is C. `scripts/blender/hauler_outlines.py` traces the sheet's front and side outlines per
+      part, and `scripts/blender/hauler_robot.py` (run by `build-hauler-model.mjs`) models each piece as the exact
+      intersection of its two silhouettes, cut into chevron plates over a dark core.
+    - C has its own head and the sheet's proportions; its rest pose is exported with it (`haulerModel.js`
+      `HAULER_MODEL_POSE`, fold.js `MODEL_ROBOT`). It is hung by `body.js` `modelArmour`, and the vehicles' kits fold
+      away inside it.
 - **Consequences:**
-  - About 12k triangles on the boss when the switch is on. The default build and its cost budget are unchanged; if the
-    owner makes it the default, the budget rises on purpose, or the model is lightened first.
-  - The plates' finer detail (rivets, the number plates' digits) is below what the letters can print at the game's
-    camera; the silhouette and the light and dark plates carry the look.
+  - B adds about 4k triangles on screen in the Interchange (`npm run perf`), with no extra draw calls and no
+    measurable GPU or script cost. The level cost budget does not count the boss and is unchanged.
+  - The face pick (the viper or the cobra) applies to B, which keeps the rig's head.

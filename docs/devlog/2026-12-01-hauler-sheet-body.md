@@ -1,25 +1,23 @@
-## 2026-12-01 — The Hauler's robot modelled from scratch in Blender (ADR-hauler-sheet-body)
+## 2026-12-01 — The Hauler's body after the sheet, modelled in Blender; the sculpted armour picked (ADR-hauler-sheet-body)
 
-The owner asked why the boss cannot match its reference, then said to start Blender. **First try:** formula-built
-plates on the old block rig (a headless script, the legacy hero_parts.py way). The owner asked whether it was built
-from scratch, sent a new six-view sheet and pointed at the blender-full decision (its own branch). **Redone from scratch:**
-- `hauler_outlines.py` traces each part off the sheet's front and side views.
-- `hauler_robot.py` models the robot in Blender from them: silhouette intersections cut into chevron plates over a dark
-  core, plus the sheet's details.
-- The joints are moved to the sheet's proportions (long legs, a wide stance). The vehicles' kits fold away inside the
-  robot.
+The owner asked why the boss cannot match its reference, then said to start Blender. Two bodies were made:
+- **B, the sculpted armour:** plates modelled in a headless Blender, hung on the block rig.
+- **C, modelled from scratch:** the owner asked for it after B and sent a new six-view sheet. Silhouette intersections
+  traced off the sheet, built in the interactive Blender over four passes against plain renders laid on the sheet, in
+  the sheet's proportions.
 
-It was built in the interactive Blender (MCP), with plain front, side and back renders laid over the sheet after each
-pass. Four passes:
-1. Outlines traced as-is: banded steps.
-2. Smoothed outlines.
-3. Plates cut over a dark core.
-4. Chevron cuts.
+All three bodies (block, B, C) were filmed doing the same scripted moves: idle, the combo, the HIGHWAY strike. Synced,
+real speed and 0.4x, close (orbiting, lab stage) and from the game camera (`.claude/hauler-review/bodies/`).
 
-**Verified:** the sheet's front, profile and rear over the in-game print (modelled vs block body); all seven vehicle
-forms; the cost, glyph, world, whiff and boss-motion checks.
+**The owner picked B.** It is the default now; the block body is `?haulerBody=box` and C is `?haulerBody=model`.
+
+**Verified:**
+- The three bodies in the game from the front, side and rear.
+- All seven vehicle forms with B and with C.
+- `npm run perf` on the Interchange, block vs B: +4k triangles, same draw calls, no measurable GPU or script change.
+- The full `npm test`.
 
 **Open:**
-- The owner's pick of the default body.
-- About 12k triangles: lighten it before it becomes the default.
-- The Viper or Cobra face pick now only matters for the block body (the model has its own head, after the sheet).
+- The viper or cobra face pick (B keeps the rig's head).
+- Sounds for the new forms.
+- The owner's playtest of the fight.

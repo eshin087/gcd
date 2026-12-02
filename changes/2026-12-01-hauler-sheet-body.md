@@ -1,8 +1,7 @@
-- **The Hauler's robot modelled after the sheet** (2026-12-01, ADR-hauler-sheet-body). *Added:* behind
-  `?haulerBody=sheet`, the robot modelled from scratch in Blender from the owner's six-view sheet: its proportions
-  (long legs, a wide stance, a narrow ribbed waist), chevron armour plates over dark machinery, the V back, the
-  stripes and the heel thrusters. It still folds into every vehicle. The block body stays the default until the
-  owner picks.
+- **The Hauler's armour sculpted after its reference** (2026-12-01, ADR-hauler-sheet-body). *Changed:* the robot
+  now wears armour modelled in Blender after the owner's sheet: layered, chamfered plates, an open ribcage, a V chest,
+  stepped pauldrons, flared gauntlets, thigh shields, and the back plates folded into a V. It still folds into every
+  vehicle. `?haulerBody=box` gives the block body before, `?haulerBody=model` the robot modelled from scratch.
 
 ## What's new
-- Behind a switch: a new Hauler robot modelled after its reference art, with its long-legged build and layered armour.
+- The Hauler wears new armour modelled after its reference art: layered plates, an open ribcage and a V-shaped back.
