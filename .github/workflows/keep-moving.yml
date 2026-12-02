@@ -8,7 +8,7 @@ name: Keep moving
 # What it does (scripts/keep-moving.mjs holds the rule; tests/movecheck.mjs checks it): among the open,
 # non-draft PRs with auto-merge on and no `hold` label,
 #   - if one is up to date and its CI is running or green, it waits for that one (updating a second would
-#     only rerun the full four-share CI on a PR that falls behind again the moment the first merges);
+#     only rerun the full CI on a PR that falls behind again the moment the first merges);
 #   - otherwise it updates the OLDEST that is behind, green on its last run and free of conflicts (the
 #     same as `gh pr update-branch`), and starts CI on it with workflow_dispatch: a push made with the
 #     Actions token starts no `pull_request` run, but a dispatch does; the dispatched run sets a commit
