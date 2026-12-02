@@ -10,7 +10,7 @@ import { boostLoco } from './posesBoost.js';
 import { MOVES, MOVE_NAMES, CLIP, TRANSITIONS, REACT, OPEN, realise, HANDLERS, COUNTERS, STREAKS } from './moves.js';
 import { TUNING, perPhase } from './tuning.js';
 import { LINKS } from './links.js';
-import { tintSaint, dressSaint, fsLettersOn, fsRevealOn, eyePoint, handPoint, partPoint, drawPoint } from './look.js';
+import { tintSaint, dressSaint, fsLettersOn, fsRevealOn, fsRevealHits, eyePoint, handPoint, partPoint, drawPoint } from './look.js';
 import { FsFx } from './fx.js';
 import { FsShell } from './shell.js';
 import { formPoint } from './forms.js';
@@ -380,7 +380,7 @@ export class FalseSaint extends Duelist {
     // core vent's nova; without it, the core's full ring at every change)
     if (!this.parts?.terrain?.onMoment?.(n)) W?.impact?.(this.position.x, this.position.z, T.ringRadius + 1, T.power, o);
     this.fx.transitionBurst?.(n, this.position.x, this.position.z, T.ringRadius);
-    this.fx.shellStrip?.(this.position.x, 1.3, this.position.z, 1);
+    if (!this.shell.hitMode) this.fx.shellStrip?.(this.position.x, 1.3, this.position.z, 1);
     this.game.shake?.(0.5);
   }
 
@@ -408,7 +408,18 @@ export class FalseSaint extends Duelist {
     if (!sh || this.mode === 'dead' || !(this.maxHp > 0)) return;
     const on = fsRevealOn();
     if (on !== sh.story) sh.setStory(on);
-    if (!on) return;
+    if (!on) {
+      // (the switch went to 0 live: a shell left in hit mode would keep its hit-driven look)
+      if (sh.hitMode) sh.setHitMode(false);
+      return;
+    }
+    // (the hits, `?fsReveal=b`: his health says how much of the disguise may be gone, the blows say where)
+    const hits = fsRevealHits();
+    if (hits !== sh.hitMode) sh.setHitMode(hits);
+    if (hits) {
+      sh.health(1 - fin(this.hp, this.maxHp) / this.maxHp);
+      return;
+    }
     const A = this.T.phaseAt ?? TUNING.phaseAt, ph = sh.phase;
     const top = fin(A[ph - 1], 1), bot = ph < A.length ? fin(A[ph], 0) : 0;
     sh.progress((top - fin(this.hp, this.maxHp) / this.maxHp) / Math.max(1e-3, top - bot));
@@ -626,6 +637,20 @@ export class FalseSaint extends Duelist {
 
   /** Where a beat's cue pops: the striking limb's end; 'eyes' his eye; 'palms' between his hands; any
    *  name partPoint knows (a booster, the core ...) there. */
+  /** What strikes (duelist.strikeSeg): Sanctus's blows (the arm blade out, forms.js) strike with the blade, from
+   *  the hand to its tip (an edge); everything else as the engine reads it. */
+  strikeSeg(b, a, e, limbSeg = false) {
+    if (b?.def?.fsForm === 'blade') {
+      const m = formPoint(this.rig?.root?.userData?.fsDress, 'blade');
+      if (m?.matrixWorld) {
+        this.handPoint('R', a);
+        e.setFromMatrixPosition(m.matrixWorld);
+        if (Number.isFinite(a.x + a.y + a.z + e.x + e.y + e.z)) return 'edge';
+      }
+    }
+    return super.strikeSeg(b, a, e, limbSeg);
+  }
+
   tellPoint(part, out) {
     if (part === 'eyes') return this.eyePoint(out);
     if (!this._ptsOk) return super.tellPoint(part === 'feet' ? 'feet' : 'tip', out);
@@ -638,7 +663,7 @@ export class FalseSaint extends Duelist {
     if (part === 'core' || part === 'mortar' || part === 'back' || part === 'shoulderR' || part === 'shoulderL') return this.partPoint(part, out);
     // (a gun form out on the right arm: the cue pops at its muzzle, where the shot leaves; ADR-320)
     if ((part ?? 'fistR') === 'fistR') {
-      const D = this.rig?.root?.userData?.fsDress, m = formPoint(D, 'gunR') ?? formPoint(D, 'palmR');
+      const D = this.rig?.root?.userData?.fsDress, m = formPoint(D, 'gunR') ?? formPoint(D, 'palmR') ?? formPoint(D, 'blade');
       if (m?.matrixWorld) {
         out.setFromMatrixPosition(m.matrixWorld);
         if (Number.isFinite(out.x + out.y + out.z)) return out;

@@ -8,7 +8,7 @@ import {
 } from '../../player/heroGeo.js';
 import { shatter, walls, cells, nearestCell, facet, merge, jag } from './bodyArt.js';
 import { buildArmForms, buildHandCore, buildShoulderForms } from './forms.js';
-import { fsLookNow } from './look.js';
+import { fsLookNow, fsBodyRef, fsHelmet } from './look.js';
 
 // The False Saint's gear (the BODY AGENT's file; ADR-286): the hero's skeleton (buildHero, the same
 // animator) carrying TWO LAYERS, aligned, at one height in every phase (the owner's reference sheets,
@@ -344,7 +344,11 @@ function jawGeo(k = 1, segs = [16, 10]) {
 
 /** The sensor slot (head space): a dark band across the faceplate from his right cheekbone up to his
  *  left temple, on the plate's surface; `pt(s)` a point along its middle. */
-const SLOT = { x0: -0.074, y0: 0.108, x1: 0.074, y1: 0.164, h: 0.014 };
+const SLOT_OLD = { x0: -0.074, y0: 0.108, x1: 0.074, y1: 0.164, h: 0.014 };
+// (`?fsBody=ref`, the owner's brief of 2026-12-01: a THIN DIAGONAL black visor slit across both eyes, rising a
+// little to his left; the green points recessed in it)
+const SLOT_REF = { x0: -0.07, y0: 0.122, x1: 0.07, y1: 0.142, h: 0.009 };
+let SLOT = SLOT_OLD;
 const FACE = { c: SKULL, r: [0.072, 0.094, 0.084] }; // the faceplate (x, y, z radii)
 function faceZ(x, y, out = 0.002) {
   const u = 1 - (x / FACE.r[0]) ** 2 - ((y - FACE.c[1]) / FACE.r[1]) ** 2;
@@ -355,10 +359,182 @@ const slotPt = (s, lift = 0.003) => {
   return [x, y, faceZ(x, y, lift)];
 };
 /** Where the three sensors sit along the slot: the first at his right eye's outer corner (phase 2). */
-export const SENSOR_AT = Object.freeze([0.17, 0.36, 0.63]);
+export const SENSOR_AT_OLD = Object.freeze([0.17, 0.36, 0.63]);
+/** (`?fsBody=ref`: the right eye, the left eye and a dim centre between them, in the visor) */
+export const SENSOR_AT_REF = Object.freeze([0.3, 0.7, 0.5]);
+export let SENSOR_AT = SENSOR_AT_OLD;
+
+// ================================================================= the helmet (`?fsHead=b`)
+/**
+ * The frame's head after the owner's sheet (false-saint-engine-target-v01, "04 / chrome frame"; the owner's head pass,
+ * 2026-12-01): ONE faceted chrome helmet, tall and narrow, a keel down the middle of the face and a ridge over the
+ * crown sweeping back, angled cheek planes narrowing to a pointed chin, the thin diagonal slit across the eyes with
+ * the green points in it. Everything here is in the helmet node's space (its centre HELM.c in head space); look.js
+ * grows the node from HELM.s0 (inside the human face and hair while any of the face is on) to 1 as the last of the
+ * face goes (helmGrow).
+ *   r       the radii [x, y up, y down, z]
+ *   crown   how far the top narrows to a ridge (x) and sweeps back (z, m)
+ *   keel    the face's centre ridge (m proud), chin: the chin's narrowing and its drop (m)
+ *   slit    the slot: its height (rad of elevation) at his right end, its rise to his left, its half-span (rad
+ *           round), its thickness (rad)
+ *   grid    the facets: [round, up]
+ */
+export const HELM = Object.freeze({
+  c: Object.freeze([0, 0.142, 0.004]),
+  // (round in section, the owner, 2026-12-01: "the head shape is still not round": nearly as wide as deep, the crown
+  // drawn in to its point all round, not pinched to a blade, and upright: no sweep back)
+  r: Object.freeze([0.072, 0.112, 0.098, 0.08]),
+  crown: Object.freeze({ narrow: 0.38, back: 0 }),
+  keel: 0.02,
+  chin: Object.freeze({ narrow: 0.55, drop: 0.022, fwd: 0.01 }),
+  slit: Object.freeze({ e: 0.1, rise: 0.07, span: 0.95, h: 0.1 }),
+  grid: Object.freeze([16, 10]),
+  s0: 0.86,
+  // the planes (rad): `face` the bright face's angles round (its edges the grooves), `side` his left side's (the
+  // right mirrored), `back` to the back's middle, `body` the elevations from under the jaw to the top's edge, `top` the
+  // lit top's, `round` all the way round for the top; `groove` the grooves' width
+  planes: Object.freeze({
+    face: Object.freeze([-0.62, -0.34, -0.13, 0, 0.13, 0.34, 0.62]),
+    side: Object.freeze([0.62, 0.92, 1.22, 1.52, 1.82, 2.12, 2.4]),
+    back: Object.freeze([2.4, 2.65, 2.9, Math.PI]),
+    body: Object.freeze([-1.22, -0.98, -0.72, -0.46, -0.2, 0.06, 0.32, 0.58, 0.8, 0.98]),
+    top: Object.freeze([0.98, 1.18, 1.38, Math.PI / 2]),
+    round: Object.freeze([-Math.PI, -2.9, -2.65, -2.4, -2.12, -1.82, -1.52, -1.22, -0.92, -0.62, -0.34, -0.13, 0, 0.13, 0.34, 0.62, 0.92, 1.22, 1.52, 1.82, 2.12, 2.4, 2.65, 2.9, Math.PI]),
+    groove: 0.05,
+  }),
+});
+/** A point of the helmet (node space) at angle a round (0 his front, + his left) and elevation e (rad). */
+function helmP(a, e, out, push = 0) {
+  const H = HELM, ce = Math.cos(e), se = Math.sin(e), ca = Math.cos(a), sa = Math.sin(a);
+  const up = se > 0 ? se : 0, dn = se < 0 ? -se : 0, fr = ca > 0 ? ca : 0;
+  let x = H.r[0] * ce * sa, y = (se > 0 ? H.r[1] : H.r[2]) * se, z = H.r[3] * ce * ca;
+  // the crown: drawn in to its point all round (and swept back by `back`)
+  const cn = 1 - H.crown.narrow * up * up * up;
+  x *= cn;
+  z = z * cn - H.crown.back * up * up;
+  // the keel down the face (sharp: only near the middle), fading over the brow
+  z += H.keel * Math.pow(fr, 8) * ce;
+  // the chin: narrowed, dropped and pushed forward to a point at the front
+  x *= 1 - H.chin.narrow * dn * dn * (0.4 + 0.6 * fr);
+  y -= H.chin.drop * dn * fr * fr;
+  z += H.chin.fwd * dn * Math.pow(fr, 4);
+  const k = 1 + push;
+  out[0] = x * k;
+  out[1] = y * k;
+  out[2] = z * k;
+  return out;
+}
+/** The slot's middle at s (0 his right end, 1 his left), node space, `push` proud (share of the radius). */
+function helmSlot(s, push = 0.01, de = 0, out = [0, 0, 0]) {
+  const S = HELM.slit, a = lerp(-S.span, S.span, s);
+  return helmP(a, S.e + S.rise * (s - 0.5) * 2 + de, out, push);
+}
+
+/** The helmet's meshes (frame pieces by side, the slot, the green points): returns the node. */
+function buildHelm(ctx, R, F, head, cut, keep) {
+  const { M } = ctx;
+  const H = HELM;
+  const node = new THREE.Object3D();
+  node.name = 'fs.helm';
+  node.position.set(...H.c);
+  node.scale.setScalar(H.s0);
+  node.userData.s0 = H.s0;
+  head.add(node);
+  R.helm = node;
+  const bySide = (g, f) => {
+    for (const side of ['R', 'L']) {
+      const part = shatter(g, (x) => ((x < 0) === (side === 'R') ? 0 : null)).get(0);
+      if (part) f(side === 'R' ? 'headR' : 'headL', part);
+    }
+  };
+  const o = [0, 0, 0];
+  // the shell in PLANES of their own tone (the owner, 2026-12-01: "the head depth and shape doesnt look full 3d"; one
+  // tone all over read as a flat cut-out): a bright face, darker sides and back, a lit top, a black groove where the
+  // face turns into the side and round the top. Each plane a few flat facets on the angles in HELM.planes (shared
+  // edges: no cracks between them).
+  const P = H.planes;
+  const patch = (as, es, push = 0) => gridGeometry(as.length - 1, es.length - 1, (u, t, out) => {
+    const i = Math.round(u * (as.length - 1)), j = Math.round(t * (es.length - 1));
+    helmP(as[i], es[j], o, push);
+    out[0] = o[0];
+    out[1] = o[1];
+    out[2] = o[2];
+    out[3] = o[0];
+    out[4] = o[1];
+  });
+  const neg = (L) => L.map((v) => -v).reverse();
+  const plane = (g, mat, k = 0) => bySide(facet(g), (p, gg) => F.put(p, node, sub(gg, k), mat));
+  plane(patch(P.face, P.body), M.armor, 0);
+  // (the sides and the back in the dark gunmetal: the planes turned from the light; the face and the top his chrome)
+  const dark = M.trim ?? M.spike;
+  for (const side of [P.side, neg(P.side)]) plane(patch(side, P.body), dark, 0);
+  for (const back of [P.back, neg(P.back)]) plane(patch(back, P.body), dark, 1);
+  plane(patch(P.round, P.top), M.bevel, 0);
+  // the grooves: down each edge of the face, and round the top's edge
+  const fill = (out, u, t) => {
+    out[0] = o[0];
+    out[1] = o[1];
+    out[2] = o[2];
+    out[3] = u;
+    out[4] = t;
+  };
+  // (down the helmet at angle a0 through the elevations es, w rad wide; its front faces out: flipped)
+  const vGroove = (a0, es, w) => gridGeometry(es.length - 1, 1, (u, t, out) => {
+    helmP(a0 + (t - 0.5) * w, es[Math.round(u * (es.length - 1))], o, 0.01);
+    fill(out, u, t);
+  }, true);
+  // (round the helmet at elevation e0 through the angles as)
+  const hGroove = (as, e0, w) => gridGeometry(as.length - 1, 1, (u, t, out) => {
+    helmP(as[Math.round(u * (as.length - 1))], e0 + (t - 0.5) * w, o, 0.01);
+    fill(out, u, t);
+  });
+  for (const sd of [-1, 1]) plane(vGroove(sd * P.face[P.face.length - 1], P.body.slice(1, -1), P.groove), M.eye, 1);
+  plane(hGroove(P.round, P.top[0], P.groove * 0.7), M.eye, 1);
+  // the crest: a bright strip down the keel from the slot, over the crown, to the back of the head
+  const crest = gridGeometry(2, 14, (u, t, out) => {
+    helmP((u - 0.5) * 0.16 * (1.1 - 0.6 * t), lerp(H.slit.e + 0.12, Math.PI / 2, Math.min(1, t * 1.25)), o, 0.012);
+    if (t > 0.8) {
+      // (over the top and down the back: the far side of the pole)
+      helmP(Math.PI + (u - 0.5) * 0.12, lerp(Math.PI / 2, 0.55, (t - 0.8) / 0.2), o, 0.012);
+    }
+    out[0] = o[0];
+    out[1] = o[1];
+    out[2] = o[2];
+    out[3] = u;
+    out[4] = t;
+  });
+  F.put(['headR', 'headL'], node, sub(facet(crest), 0), M.bevel);
+  // the cheek planes: a darker plate each side under the slot, its edge outlined
+  for (const sd of [-1, 1]) {
+    const cheek = gridGeometry(3, 3, (u, t, out) => {
+      helmP(sd * lerp(0.18, 1.05, u), lerp(H.slit.e - 0.12, -0.95, t) + sd * 0.04 * u, o, 0.006);
+      out[0] = o[0];
+      out[1] = o[1];
+      out[2] = o[2];
+      out[3] = u;
+      out[4] = t;
+    }, sd < 0);
+    F.put(sd < 0 ? 'headR' : 'headL', node, sub(facet(cheek), 1), M.spike);
+  }
+  // the slot: a thin black band across both eyes, rising to his left
+  const slot = gridGeometry(28, 1, (s, t, out) => {
+    helmSlot(s, 0.012, (t - 0.5) * H.slit.h * (1 - 0.45 * Math.abs(s - 0.5) * 2), o);
+    out[0] = o[0];
+    out[1] = o[1];
+    out[2] = o[2];
+    out[3] = s;
+    out[4] = t;
+  });
+  bySide(slot, (p, g) => F.put(p, node, sub(g, 1), M.eye));
+  return node;
+}
 
 function buildHead(ctx) {
   const { head, M, BODY } = ctx;
+  const REF = fsBodyRef();
+  const HELMET = fsHelmet();
+  SLOT = REF ? SLOT_REF : SLOT_OLD;
+  SENSOR_AT = REF ? SENSOR_AT_REF : SENSOR_AT_OLD;
   const R = dressOf(ctx.root);
   const keep = [];
   // the body's face goes (its skin, its eyes): rebuilt below in pieces
@@ -426,6 +602,8 @@ function buildHead(ctx) {
       if (part) f(side === 'R' ? 'headR' : 'headL', part);
     }
   };
+  const helm = HELMET ? buildHelm(ctx, R, F, head, cut, keep) : null;
+  if (!HELMET) {
   const plate = facet(orient.up(ellipsoidGeometry(FACE.r[0], FACE.r[2], FACE.r[1], { widthSegs: 9, heightSegs: 7 })).translate(...FACE.c));
   bySide(plate, (p, g) => F.put(p, head, sub(g, 0), M.armor));
   const cran = facet(ellipsoidGeometry(0.088, 0.098, 0.094, { widthSegs: 9, heightSegs: 7 }).translate(0, 0.162, -0.016));
@@ -467,6 +645,7 @@ function buildHead(ctx) {
     o[4] = y;
   });
   bySide(slot, (p, g) => F.put(p, head, sub(g, 1), M.eye));
+  }
   // the woven neck
   F.put(['headR', 'headL'], head, foldLines(limb({ length: 0.13, r0: 0.046, r1: 0.042, radial: 14, rings: 3, capSegs: 1 }).translate(0, 0.1, 0), (x, y, z, u) => 0.5 + 0.6 * Math.sin(u * 60)), M.lining);
   // two titanium cords up the sides of the neck
@@ -475,13 +654,19 @@ function buildHead(ctx) {
   // the three sensors along the slot (one mesh each: look.js lights them by phase, grows them with the
   // camera's distance so each still fills a letter cell at the game camera, puts them out at his death)
   SENSOR_AT.forEach((s, i) => {
-    const p = slotPt(s, 0.0045);
-    const m = ctx.mesh(head, ellipsoidGeometry(0.0046, 0.0042, 0.003, { widthSegs: 8, heightSegs: 5 }), M.flask, ...p);
+    // (`?fsHead=b`: in the helmet's slot, on its node, so they grow with it; the cover read at its full size)
+    const hp = helm ? helmSlot(s, 0.016) : null;
+    const p = helm ? [hp[0] + HELM.c[0], hp[1] + HELM.c[1], hp[2] + HELM.c[2]] : slotPt(s, 0.0045);
+    // (`?fsBody=ref`: each eye a slit along the visor, the centre one small)
+    // (`?fsBody=ref`: tiny green points recessed in the slit, the centre one smaller)
+    const eg = REF ? ellipsoidGeometry(i === 2 ? 0.0024 : 0.0036, 0.0022, 0.0016, { widthSegs: 8, heightSegs: 4 }) : ellipsoidGeometry(0.0046, 0.0042, 0.003, { widthSegs: 8, heightSegs: 5 });
+    const m = helm ? ctx.mesh(helm, eg, M.flask, ...hp) : ctx.mesh(head, eg, M.flask, ...(REF ? slotPt(s, 0.0012) : p));
     m.visible = false;
     keep.push(m);
     const side = p[0] < 0 ? 'R' : 'L';
     R.sensors.push({ mesh: m, i, cover: [cut[side].ents[cut[side].key(...p)]], part: side === 'R' ? 'headR' : 'headL' });
-    marker(R, `sensor${i}`, head, ...p);
+    if (helm) marker(R, `sensor${i}`, helm, ...hp);
+    else marker(R, `sensor${i}`, head, ...p);
   });
   marker(R, 'eyeHuman', head, SKULL[0] - 0.032, SKULL[1] - 0.012, SKULL[2] + 0.1);
   marker(R, 'head', head, 0, 0.13, 0.01);
@@ -532,6 +717,45 @@ function shellStrip(rings, path, w, out, n = 24) {
 /** The diagonal close: from the collar at his right down to his left hip (angle, height). */
 const CLOSE = (s) => [lerp(-0.42, 0.95, s), lerp(1.5, 1.1, s)];
 
+/**
+ * `?fsBody=ref` (the owner's brief, 2026-12-01): the torso's frame as overlapping plates, one side (sgn -1 his
+ * right, +1 his left): a pectoral plate with a V lower edge over a rib plate it overlaps, three tapered abdominal
+ * plates narrowing down to a narrow waist, an oblique plate slanting in toward the hip, the collarbone, the back.
+ * Each plate a curved patch of the torso (onShell over the jacket's rings pulled in by `d`), its edges shaped.
+ */
+function refTorso(F, part, spine, sgn, M) {
+  const IN = (d, waist = 0) => JACKET.map((r) => ({ ...r, rx: r.rx - d - (r.y < 1.25 ? waist : r.y < 1.32 ? waist * 0.6 : 0), rz: r.rz - d }));
+  /** a plate between angles a0..a1 (his side: × sgn), its bottom yb(u) and top yt(u) (u 0 at a0 .. 1 at a1) */
+  const plate = (a0, a1, yb, yt, d, mat, k, waist = 0, nu = 8, nv = 4) => {
+    const R = IN(d, waist);
+    const g = gridGeometry(nu, nv, (u, t, o) => {
+      const a = sgn * lerp(a0, a1, u), y = lerp(yb(u), yt(u), t);
+      const [x, yy, z] = onShell(R, a, y, 0);
+      o[0] = x;
+      o[1] = yy;
+      o[2] = z;
+      o[3] = u;
+      o[4] = t;
+    }, sgn < 0);
+    F.put(part, spine, sub(facet(g), k), mat);
+  };
+  // the pectoral: its lower edge a V (low at the sternum, rising to the armpit), over the rib plate below
+  plate(0.05, 1.25, (u) => lerp(1.31, 1.395, u), (u) => lerp(1.47, 1.45, u), 0.008, M.armor, 0);
+  // the rib plate it overlaps (a little deeper), its lower edge rising to the side
+  plate(0.4, 1.4, (u) => lerp(1.25, 1.32, u), (u) => lerp(1.34, 1.41, u), 0.016, M.armor, 1);
+  // the collarbone plate
+  plate(0.08, 1.35, () => 1.468, (u) => lerp(1.505, 1.485, u), 0.012, M.bevel, 1);
+  // three tapered abdominal plates down the middle, narrowing toward the waist, a gap between each
+  plate(0.04, 0.5, () => 1.252, () => 1.3, 0.018, M.armor, 1, 0.03, 5, 2);
+  plate(0.04, 0.42, () => 1.19, () => 1.24, 0.02, M.armor, 0, 0.04, 5, 2);
+  plate(0.04, 0.33, () => 1.125, () => 1.178, 0.022, M.armor, 1, 0.05, 4, 2);
+  // the oblique: from under the ribs slanting in and down toward the hip
+  plate(0.55, 1.35, (u) => lerp(1.12, 1.2, u), (u) => lerp(1.25, 1.3, u), 0.024, M.spike, 0, 0.045);
+  // the side and the back
+  plate(1.35, 1.95, (u) => lerp(1.22, 1.24, u), () => 1.46, 0.016, M.armor, 1);
+  plate(1.98, 3.08, () => 1.2, () => 1.48, 0.014, M.armor, 0, 0.03);
+}
+
 function buildJacket(ctx) {
   const { spine, chest, M } = ctx;
   const R = dressOf(ctx.root);
@@ -548,7 +772,10 @@ function buildJacket(ctx) {
     return dv > 0 && dv < 0.09 ? 0.7 : 0.3;
   });
   const flap = sub(shellStrip(JACKET, CLOSE, 0.016, 0.0035, 30), 1);
-  const cloth = merge([shell, flap]);
+  // (`?fsBody=ref`, the owner's brief: a defined LAPEL: a wider facing turned back along the top of the diagonal
+  // closure, from the collar to the chest)
+  const lapel = fsBodyRef() ? sub(shellStrip(JACKET, (s0) => CLOSE(s0 * 0.36), 0.034, 0.006, 16), 0) : null;
+  const cloth = merge([shell, flap, lapel]);
   // the pale seams over both shoulders (from the collar out to the shoulder's point)
   const seams = merge([-1, 1].map((sd) => gridGeometry(10, 1, (s, t, o) => {
     const y = lerp(1.508, 1.42, s), r = ringAt(JACKET, y);
@@ -591,7 +818,12 @@ function buildJacket(ctx) {
   // abdominal plates, the woven waist showing between them
   const F = new FrameAcc(ctx, R, keep);
   const inner = (d) => JACKET.slice(0, 7).map((r) => ({ ...r, y: ySp(r.y), rx: r.rx - d, rz: r.rz - d, gap: 0 }));
-  const woven = foldLines(shellGeometry(inner(0.026), { sub: 3, cols: 30 }), (x, y, z, u) => 0.5 + 0.6 * Math.sin(u * 70 + y * 30));
+  // (`?fsBody=ref`: the waist pulled in under the ribs, the owner's sheet's narrow waist)
+  const innerRef = () => JACKET.slice(0, 7).map((r) => {
+    const w = r.y < 1.25 ? 0.07 : r.y < 1.32 ? 0.045 : 0.026;
+    return { ...r, y: ySp(r.y), rx: r.rx - w, rz: r.rz - 0.026, gap: 0 };
+  });
+  const woven = foldLines(shellGeometry(fsBodyRef() ? innerRef() : inner(0.026), { sub: 3, cols: 30 }), (x, y, z, u) => 0.5 + 0.6 * Math.sin(u * 70 + y * 30));
   for (const side of ['R', 'L']) {
     const part = side === 'R' ? 'chestR' : 'chestL';
     const sgn = side === 'R' ? -1 : 1;
@@ -604,6 +836,10 @@ function buildJacket(ctx) {
       const g2 = shellGeometry([{ y: ySp(y0), ...band[0] }, { y: ySp(y1), ...band[1] }], { sub: 2, cols: 8, arc: at(a0, a1) });
       F.put(part, spine, sub(facet(g2), k), mat);
     };
+    if (fsBodyRef()) {
+      refTorso(F, part, spine, sgn, M);
+      continue;
+    }
     // the pectoral plate, the collarbone plate, the side and the back
     plates(1.32, 1.47, 0.08, 1.2, 0.014, M.armor, 0);
     plates(1.47, 1.505, 0.1, 1.35, 0.012, M.armor, 1);
@@ -667,6 +903,18 @@ function openHandR(k = 1, curl = 0.32) {
   return merge([H.palm, H.fingers, H.tips, H.thumb]).rotateX(-Math.PI / 2).translate(0, 0, -0.03);
 }
 
+/**
+ * A plain fist (`?fsBody=ref`, the owner, 2026-12-01: "make them fists with a thumb without too much finger
+ * detail"): ONE rounded block for the four curled fingers round the sword joint's axis (+Z, where gripFist rolls
+ * its four discs), the thumb across their front, the low knuckle ridge on the back. Sword space.
+ */
+function plainFist(k = 1) {
+  const block = sub(ellipsoidGeometry(0.038 * k, 0.034 * k, 0.056 * k, { widthSegs: 12, heightSegs: 8 }).translate(0, 0, 0.007), 0);
+  const thumb = sub(ellipsoidGeometry(0.013 * k, 0.012 * k, 0.03 * k, { widthSegs: 8, heightSegs: 5 }).rotateX(0.18).translate(0.012 * k, 0.034 * k, 0.03 * k), 1);
+  const ridge = sub(ellipsoidGeometry(0.012 * k, 0.026 * k, 0.046 * k, { widthSegs: 8, heightSegs: 6 }).translate(0.03 * k, 0, 0.006), 1);
+  return merge([block, thumb, ridge]);
+}
+
 function buildArms(ctx) {
   const { arms, sword, M, DIM, BODY } = ctx;
   const R = dressOf(ctx.root);
@@ -679,9 +927,11 @@ function buildArms(ctx) {
     const { upper, fore } = arms[side];
     const P = { arm: `arm${side}`, fore: `fore${side}`, hand: `hand${side}` };
     // ---- the sleeves (the jacket's), the pale seam down the top of each
+    // (`?fsBody=ref`, the owner's brief: NARROW sleeves and a smaller, fitted shoulder)
+    const SL = fsBodyRef() ? -0.002 : 0.005, SH = fsBodyRef() ? -0.004 : 0.004;
     const up = merge([
-      sub(limb({ length: DIM.upperArm, r0: ua0 + 0.005, r1: ua1 + 0.005, bulge: 0.005, radial: 16, rings: 8 }), 1),
-      sub(ellipsoidGeometry(BODY.deltoid[0] + 0.004, BODY.deltoid[1] + 0.004, BODY.deltoid[2] + 0.004, { widthSegs: 16, heightSegs: 10 }).translate(s * 0.006, -0.018, 0), 0),
+      sub(limb({ length: DIM.upperArm, r0: ua0 + SL, r1: ua1 + SL, bulge: fsBodyRef() ? 0.002 : 0.005, radial: 16, rings: 8 }), 1),
+      sub(ellipsoidGeometry(BODY.deltoid[0] + SH, BODY.deltoid[1] + SH, BODY.deltoid[2] + SH, { widthSegs: 16, heightSegs: 10 }).translate(s * 0.006, -0.018, 0), 0),
     ]);
     // (over the deltoid's crown and down its outer side, then straight down the sleeve to the elbow)
     const dx = BODY.deltoid[0] + 0.0075, dy = BODY.deltoid[1] + 0.0075;
@@ -709,7 +959,7 @@ function buildArms(ctx) {
     const y1 = -DIM.foreArm + 0.055;
     const fo = merge([
       sub(limb({ length: 0.09, r0: ua1 + 0.004, r1: ua1, radial: 16, rings: 3 }), 1),
-      sub(limb({ length: -y1 - 0.03, r0: fa0 + 0.005, r1: fa1 + 0.007, radial: 16, rings: 8, bulge: 0.003 }).translate(0, -0.05, 0), 0),
+      sub(limb({ length: -y1 - 0.03, r0: fa0 + (fsBodyRef() ? 0.001 : 0.005), r1: fa1 + (fsBodyRef() ? 0.003 : 0.007), radial: 16, rings: 8, bulge: 0.003 }).translate(0, -0.05, 0), 0),
     ]);
     const cutF = shardPart(R, ctx, fore, P.fore, [{ g: fo, mat: M.coat, wall: true }], side === 'R'
       ? { n: 5, O: [0, -0.24, 0.03], R: 0.3, amp: 0.4, freq: 2.2, depth: 0.012, tAt: [[0, 0.05], [1, 0.9]] }
@@ -740,9 +990,11 @@ function buildArms(ctx) {
       // the right hand on the sword joint (the pose turns it: `sw`); the clench is the fist round the
       // sword joint's axis (the booster punch)
       const Fi = gripFist(HK);
+      // (`?fsBody=ref`: the guard and the clench a plain fist with its thumb; the open hand stays for the palms)
+      const REFH = fsBodyRef();
       R.handR = shapes(sword, {
-        open: openHandR(1.06, 0.06), guard: openHandR(1.04, 0.5),
-        clench: merge([Fi.fingers, Fi.thumb, Fi.ridge]),
+        open: openHandR(1.06, 0.06), guard: REFH ? plainFist(HK) : openHandR(1.04, 0.5),
+        clench: REFH ? plainFist(HK) : merge([Fi.fingers, Fi.thumb, Fi.ridge]),
       });
       // the palm's iris (the cannon): a titanium ring and an ivory centre on the palm (+X)
       const ip = pivot(sword, [0.02, 0.002, 0.018], [1, 0, 0], [0, 1, 0]);
@@ -771,11 +1023,16 @@ function buildArms(ctx) {
         return g;
       };
       const FL = fistHand(DIM.foreArm - 0.03, 1, 1);
-      const fl = merge([FL.palm, FL.fingers, FL.tips, FL.thumb]);
+      // (`?fsBody=ref`: the left fist plain too: the back of the hand, ONE block for the curled fingers, the thumb)
+      const y0 = -(DIM.foreArm - 0.03);
+      const fl = fsBodyRef()
+        ? merge([FL.palm, sub(ellipsoidGeometry(0.03, 0.034, 0.052, { widthSegs: 10, heightSegs: 7 }).translate(-0.012, y0 - 0.082, 0.001), 0), FL.thumb])
+        : merge([FL.palm, FL.fingers, FL.tips, FL.thumb]);
       if (wp) fl.translate(-wp.x, -wp.y, -wp.z);
-      R.handL = shapes(gOpen, { open: lh(0.06, 1.06), guard: lh(0.5), clench: fl });
+      // (`?fsBody=ref`: the left guard a fist too, the curled open hand gone)
+      R.handL = shapes(gOpen, { open: lh(0.06, 1.06), guard: fsBodyRef() ? fl.clone() : lh(0.5), clench: fl });
       const Fi = gripFist(HK);
-      R.handLGrip = shapes(gGrip, { clench: merge([Fi.fingers, Fi.thumb, Fi.ridge]).translate(0, 0, -DIM.offGrip) });
+      R.handLGrip = shapes(gGrip, { clench: (fsBodyRef() ? plainFist(HK) : merge([Fi.fingers, Fi.thumb, Fi.ridge])).translate(0, 0, -DIM.offGrip) });
       R.handLGrip.fixed = 'clench';
       R.offHand = { open: gOpen, grip: gGrip };
       marker(R, 'palmL', wj, -0.022, -(DIM.foreArm - 0.03) + (wp ? -wp.y : 0) - 0.05, 0);
@@ -786,6 +1043,12 @@ function buildArms(ctx) {
     F.put(P.arm, upper, foldLines(limb({ length: DIM.upperArm, r0: ua0 - 0.014, r1: ua1 - 0.012, radial: 12, rings: 3 }), (x, y, z, u) => 0.5 + 0.6 * Math.sin(u * 60)), M.lining);
     F.put(P.arm, upper, sub(facet(ellipsoidGeometry(BODY.deltoid[0] - 0.01, BODY.deltoid[1] - 0.01, BODY.deltoid[2] - 0.01, { widthSegs: 9, heightSegs: 6 }).translate(s * 0.006, -0.018, 0)), 0), M.armor);
     F.put(P.arm, upper, sub(facet(arcPlate(-0.06, -0.25, ua0 - 0.004, ua1 - 0.003, s * Math.PI * 0.5, 0.95, 6)), 1), M.armor);
+    // (`?fsBody=ref`: the shoulder cap's gold trim, the owner's sheet: a band round its top, a plate on its crown)
+    if (fsBodyRef()) {
+      const [dx, dy, dz] = BODY.deltoid;
+      F.put(P.arm, upper, sub(ring(dx - 0.016, dz - 0.016, 0.005, 16).translate(s * 0.006, -0.002, 0), 1), M.gem);
+      F.put(P.arm, upper, sub(facet(ellipsoidGeometry(dx * 0.62, dy * 0.32, dz * 0.62, { widthSegs: 8, heightSegs: 3 }).translate(s * 0.008, dy * 0.62 - 0.018, 0)), 0), M.gem);
+    }
     F.put(P.arm, upper, sub(facet(arcPlate(-0.07, -0.24, ua0 - 0.006, ua1 - 0.005, 0, 0.6, 4)), 0), M.spike);
     F.put(P.fore, fore, foldLines(limb({ length: DIM.foreArm - 0.04, r0: fa0 - 0.014, r1: fa1 - 0.012, radial: 12, rings: 3 }), (x, y, z, u) => 0.5 + 0.6 * Math.sin(u * 60)), M.lining);
     F.put(P.fore, fore, sub(facet(arcPlate(-0.03, -DIM.foreArm + 0.07, fa0 - 0.004, fa1 - 0.002, s * Math.PI * 0.55, 1.0, 6)), 1), M.armor);
@@ -901,6 +1164,11 @@ function buildLegs(ctx) {
     F.put(P.shin, shin, sub(facet(arcPlate(-0.02, -DIM.shin + 0.12, th1 - 0.002, sh1 + 0.002, 0, 1.05, 6)), 1), M.armor);
     F.put(P.shin, shin, sub(facet(arcPlate(-0.04, -DIM.shin + 0.16, th1 - 0.004, sh1, s * Math.PI * 0.6, 0.6, 4)), 0), M.armor);
     F.put(P.shin, shin, sub(ring(0.055, 0.045, 0.009, 14).rotateZ(Math.PI / 2), 0), M.armor);
+    // (`?fsBody=ref`: a knee cap and a ridge down the shin plate, the owner's sheet)
+    if (fsBodyRef()) {
+      F.put(P.shin, shin, sub(facet(ellipsoidGeometry(0.042, 0.05, 0.022, { widthSegs: 8, heightSegs: 6 }).translate(0, -0.012, th1 - 0.012)), 0), M.bevel);
+      F.put(P.shin, shin, sub(facet(boxGeometry(0.012, DIM.shin - 0.2, 0.01, 0, -DIM.shin * 0.5 + 0.02, sh0 - 0.004)), 1), M.bevel);
+    }
     // ---- the calf thruster: a nozzle at the back of the calf, aimed down and back
     {
       const at = [0, -0.17, -(sh0 - 0.004)];
