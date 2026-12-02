@@ -4,6 +4,7 @@ import { FIRE_PALETTES } from '../../../render/firePalettes.js';
 import { halLook } from './look.js';
 import { eyesLook, eyeBeam, eyeCharge, eyesAxis } from './fxEyes.js';
 import { shockwave, shockUpdate, shockReset } from './fxShock.js';
+import { heatOf } from './heat.js';
 
 // Halcyon's effects: Tian Lei's (AscFx: the beam's body, the splash, the muzzle, the crater, the vanish,
 // the limb trails; every drawing method on its own stream) with his eyes' heat in place of the gold. The
@@ -40,17 +41,22 @@ export class HalFx extends AscFx {
   constructor(d) {
     super(d);
     this.glareLook = halLook('glare');
-    const pal = GLARE_PALETTES[this.glareLook] ?? GLARE_PALETTES.a;
+    // (?halHeat=a|b, heat.js: the eyes' heat in another colour, over ?glare=)
+    this.heat = heatOf();
+    const pal = this.heat?.pal ?? GLARE_PALETTES[this.glareLook] ?? GLARE_PALETTES.a;
     if (pal) this.game.fx?.fire?.setPalette?.('void', pal);
     this._markAcc = 0;
   }
 
   /** A light kept while asked for: his heat's colour, not Tian Lei's gold. */
   _keep(key, x, y, z, color, intensity, radius, flicker = 0) {
-    return super._keep(key, x, y, z, this.glareLook === 'c' ? L_ORANGE : L_CRIMSON, intensity, radius, flicker);
+    return super._keep(key, x, y, z, this._heatLight(), intensity, radius, flicker);
+  }
+  _heatLight() {
+    return this.heat?.light ?? (this.glareLook === 'c' ? L_ORANGE : L_CRIMSON);
   }
   _light(o) {
-    if (o) o.color = this.glareLook === 'c' ? L_ORANGE : L_CRIMSON;
+    if (o) o.color = this._heatLight();
     return super._light(o);
   }
 
@@ -143,7 +149,7 @@ export class HalFx extends AscFx {
     const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz) || 1, rot = Math.atan2(-dz * 0.848, dx);
     for (let s = 0.5; s < L; s += 0.9) {
       for (const side of [-1, 1]) {
-        const o = this._rec(ax + (dx * s) / L - (dz / L) * side * 0.9, 0.42, az + (dz * s) / L + (dx / L) * side * 0.9, 0.12, 0.55, 0.55, '-', RED, RED_END);
+        const o = this._rec(ax + (dx * s) / L - (dz / L) * side * 0.9, 0.42, az + (dz * s) / L + (dx / L) * side * 0.9, 0.12, 0.55, 0.55, '-', this.heat?.mark ?? RED, this.heat?.markEnd ?? RED_END);
         o.rot = rot;
         o.alpha = 0.5 + 0.5 * k;
         this._spawn(A, o);
