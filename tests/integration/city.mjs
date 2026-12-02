@@ -1172,6 +1172,9 @@ async function scenarioWin() {
   const RC = await imp('src/entities/player/riposteCut.js');
   RC.setRiposteMode('old');
   STREAK_FX.dodgefx = ''; // (likewise the dodge looks, 2026-11-25: the window measures his fight)
+  // (and the swing's step taken whole, ADR-lunge-stop's `?lungeStop=0`: with the stop seed 4242's fight left 11 floor marks, under the 12)
+  const LSC = await imp('src/entities/player/lightStep.js');
+  LSC.setLungeStop('0');
   try {
   for (const seed of SEEDS) {
     const G = build(seed, true);
@@ -1201,6 +1204,7 @@ async function scenarioWin() {
     STREAK_FX.chain = chain0;
     RC.setRiposteMode(RC.RIPOSTE_DEFAULT);
     STREAK_FX.dodgefx = dodge0;
+    LSC.setLungeStop(LSC.LUNGE_STOP_DEFAULT);
   }
 }
 

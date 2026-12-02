@@ -9933,6 +9933,7 @@ async function scenarioLooks() {
   const { DEFAULT_LOADOUT, BASE_LOADOUT, SLOTS, resolveLoadout, getItem } = await imp('src/entities/player/gear/index.js');
   const { BODY, HERO_INK, sheetOffset, tintHero } = await imp('src/entities/player/model.js');
   const { SWALLOW_TINT } = await imp('src/entities/player/gear/swallow.js');
+  const LSL = await imp('src/entities/player/lightStep.js');
   const D = HERO_DIM;
   const { ell, cap, shell, restSpine } = heroShapes(BODY, D);
   const PART_U = ['uHeroPartInk', 'uHeroPartFill', 'uHeroPartRim'];
@@ -10321,7 +10322,10 @@ async function scenarioLooks() {
       return v.set(Math.sin(ang) * R, -(P.len[1] + 0.02 + sl * (sk < 0 ? 1 - s : s)), (Math.cos(ang) - 1) * R).applyMatrix4(C.segs[1].matrixWorld).y;
     };
     const step = (s) => go(G, s, each);
-    heroRoute(G, step, (ph) => { phase = ph; });
+    // (the route the cloth bounds were set on: the swing's step taken whole, ADR-lunge-stop's `?lungeStop=0`. With
+    // the stop the chain ends 0.4 m further from the wyrm and the robe's hem dips 9 cm on the roll cut's first frame)
+    LSL.setLungeStop('0');
+    try { heroRoute(G, step, (ph) => { phase = ph; }); } finally { LSL.setLungeStop(LSL.LUNGE_STOP_DEFAULT); }
     phase = 'death';
     p.debug.kill();
     step(4);
