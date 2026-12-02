@@ -18,7 +18,7 @@ import { TimeRip } from './entities/player/timeRip.js';
 import { stampUpdate, stampClear } from './combat/impactStamp.js';
 import { World } from './world/world.js';
 import { Player } from './entities/player/player.js';
-import { LEVELS, getLevel, levelFromSearch, applyLevel, levelUrl, withStage } from './levels/index.js';
+import { LEVELS, DEFAULT_LEVEL, getLevel, levelFromSearch, applyLevel, levelUrl, trainingUrl, withStage } from './levels/index.js';
 import { Rush } from './game/rush.js';
 import { Records } from './game/records.js';
 import { Eligibility } from './game/eligibility.js';
@@ -99,6 +99,12 @@ async function boot() {
     pickLevel(id, { begin = true } = {}) {
       travelNote(id, getLevel(id)?.name ?? null, begin);
       location.assign(levelUrl(id, location.href));
+    },
+    // the LAB buttons (title screen, pause menu): reload into the training room with the Cinder Wyrm
+    openLab() {
+      travelNote(DEFAULT_LEVEL.id);
+      travelNote(DEFAULT_LEVEL.id, 'Training Room');
+      location.assign(trainingUrl(location.href));
     },
     // saved records, whether this page's run counts, the boss rush (game/records.js, eligibility.js,
     // rush.js; ADR-179): the flow's recorder reads them, the title shows the bests
