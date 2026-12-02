@@ -9,8 +9,9 @@ import { BEAM_TUNING } from '../ascendant/tuningBeam.js';
 // Per-phase values are [P1, P2, P3]. Times in seconds, distances in metres.
 export const TUNING = {
   name: 'HALCYON, THE LAST SAVIOUR',
-  // the bar: sized so the fencing bot wins in about 150 - 210 s (tests/integration/city.mjs WIN)
-  hp: 14000,
+  // the bar: sized so the fencing bot wins in about 150 - 210 s (tests/integration/city.mjs WIN); halved for the
+  // owner's ceiling (2026-11-30: "beat a boss in 3 mins when played well"): 14000 took the bench's good human 351 - 354 s
+  hp: 7000,
   phaseAt: [1, 0.66, 0.33],
   radius: 0.45,
   scale: PLAYER_SCALE * 1.12,
@@ -164,7 +165,7 @@ export const TUNING = {
     stare: { windup: 1.0, len: 22, w: 1.0, lit: 0.9, fix: 0.76, first: { damage: 20, knockback: 4 }, tick: 7, push: 0.45 },
     // its perfect parry goes back into his eyes
     returned: { damage: 50, posture: 34, reel: 1.6 },
-    // Red Glare: level at y 1.15, lit at the cue, an arc of 110 deg, 30 m long
+    // White Glare: level at y 1.15, lit at the cue, an arc of 110 deg, 30 m long
     sweep: { windup: 1.1, len: 30, w: 1.2, y: 1.15, arc: 110, lit: 0.9, safe: 2.2, first: { damage: 24, knockback: 5 } },
     // Scorched Avenue (phase 2): up to 6 m, the line through the hero marked 0.6 s before, the foot runs at 16 m/s
     high: { windup: 1.3, rise: 6, mark: 0.6, speed: 16, r: 1.3, len: 24, damage: 26, knockback: 4 },

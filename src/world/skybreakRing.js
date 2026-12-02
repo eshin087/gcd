@@ -356,6 +356,16 @@ function inside(poly, x, z) {
   return c;
 }
 
+/** The crown's ground at angle a (rad, atan2(z, x)): how far out along that ray from the origin the rim still has
+ *  ground (its last crossing: the neck makes the shape non-convex, so a nearer exit would drag a hero out of it), less
+ *  a hand's width. */
+function crownEnd(a) {
+  const c = Math.cos(a), sn = Math.sin(a);
+  let far = 0;
+  for (let t = 4; t < 45; t += 0.25) if (inside(CROWN, c * t, sn * t)) far = t;
+  return Math.max(far - 0.2, 20);
+}
+
 /** Each point's outward normal on a closed polygon (the mean of its two edges' normals, turned out). */
 function normals(poly) {
   const n = poly.length, out = [];
@@ -749,6 +759,9 @@ export function createSkybreakRing(U, colliders) {
     material: mat, stoneMaterial: stoneMat, slabMaterial: slabMat,
     breakables,
     option: OPT,
+    // (c: the crown's rim is the end of the map, ADR-roam-whole-map: the hero's and the boss's ground reaches the rim's
+    // far side in every direction, a backstop behind the rim's colliders; the notch beside the neck is theirs to hold)
+    ...(OPT === 'c' ? { edge: { base: 20, walk: { at: crownEnd, exact: true } } } : {}),
     groundY: LY.groundY,
     tops, // (the buttes' tops: the tests and the beam's measures read them)
     scarInk: [0.3, 0.2, 0.12], // (the stage pass: cracks of pale dust: dark ones vanished in the dimmed paving)
@@ -785,7 +798,7 @@ export const BUTTE = Object.freeze({
 
 /**
  * The light by form (ambience.update eases toward the form's): [0] a clear dusk (warm, low from the
- * west, long shadows), [1] golden ascension (warmer, higher, brighter), [2] the thunderstorm (cold and
+ * west, long shadows), [1] sunfire ascension (warmer, higher, brighter), [2] the thunderstorm (cold and
  * dark, the moon high behind cloud). moon / ambient / fog colours (linear), the light's way, the fog.
  */
 const PALETTE = [

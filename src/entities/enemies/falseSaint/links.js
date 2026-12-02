@@ -110,6 +110,12 @@ const TABLE = {
   // pool and the dive were 54 + 2 x 14 on one mortal bot in 2.4 s)
   layHandsLift: [far('longWalk', [0.6, 0.3, 0.15, 0], { cut: 1 }), far('vigil', [0, 0.3, 0.25, 0.2], { cut: 1 }), far('crucible', [0, 0, 0.25, 0.2], { cut: 1 }), far('kyrie', [0, 0, 0, 0.25], { cut: 1 })],
   longWalk: thrown('longWalk'),
+  // (the disguise's weapons, ADR-saint-forms-v2: the blade's thrust throws the hero back like the palms; a whiffed or
+  // landed chain leaves him open, no link, as the grab)
+  sanctus: thrown('sanctus'),
+  scourge: [],
+  // (out of the reel's knockdown only what comes slowly enough for a hero getting up: the grenades' marks, the walk)
+  scourgeReel: [far('aspergill', [0.4, 0.3, 0.2, 0.15], { cut: 1 }), far('longWalk', [0.4, 0.25, 0.15, 0.1], { cut: 1 })],
   interdict: thrown('interdict'),
   castOut: [...THROWN, far('votiveFist', [0, 0.5, 0.45, 0.4]), far('longWalk', [0, 0.3, 0.15, 0.1]), far('absolution', [0, 0.2, 0.2, 0.15]), far('choir', [0, 0, 0.25, 0.2]), far('descent', [0, 0, 0.25, 0.25])],
   lauds: thrown('lauds'),

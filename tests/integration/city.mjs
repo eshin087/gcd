@@ -429,7 +429,7 @@ async function scenarioData() {
   assert(checked > 50, `${checked} realisations obey the rules (a tell per hit, feints silent, first windup >= ${TUNING.minFirstWindup} s, hits >= ${TUNING.minHitGap} s apart, a red cue >= 0.36 s after a guard cue, the damage caps)`);
   const W = (n, i = 0) => MOVES[n].beats.filter((b) => !b.feint)[i];
   assert(W('stare').tell === TELL.BLUE && W('stare').halGlare === 'stare' && W('stare').selfHit && W('stare').sustain && W('stare').part === 'eyes', 'The Stare: blue, his eyes, a lit beam (selfHit, sustain)');
-  assert(W('redGlare').tell === TELL.RED && W('redGlare').halGlare === 'sweep', 'Red Glare: red, a sweep');
+  assert(W('redGlare').tell === TELL.RED && W('redGlare').halGlare === 'sweep', 'White Glare: red, a sweep');
   assert(MOVES.flyBy.beats.filter((b) => b.halPass === 'go').length === 1 && MOVES.flyBy2.beats.filter((b) => b.halPass === 'go').length === 2 && MOVES.flyBy3.beats.filter((b) => b.halPass === 'go').length === 3 && MOVES.flyBy3.beats.filter((b) => b.halPass === 'go')[2].tell === TELL.RED, 'Fly-By: one pass, two in phase 2, three in phase 3 (the last red)');
   assert(W('throughTower').tell === TELL.RED && MOVES.throughTower.once === 'tower' && W('fallingSky').tell === TELL.BLACK && W('fallingSky').damage === 45, 'Through the Tower (red, a standing top), The Falling Sky (black, 45)');
   assert(W('seeTheWorld').tell === TELL.RED && W('seeTheWorld').halGrab, 'See the World: red, a grab');
@@ -530,7 +530,7 @@ function parryAt(G, name, perfect = true, hold = false) {
   };
 }
 async function scenarioGlare() {
-  out('\n== scenario GLARE (The Stare: blue, guard pays guard, a perfect parry returns it; Red Glare: lit at the cue, cover, the world at its height) ==');
+  out('\n== scenario GLARE (The Stare: blue, guard pays guard, a perfect parry returns it; White Glare: lit at the cue, cover, the world at its height) ==');
   // the Stare on a held guard: no health lost
   {
     const G = build(SEED, true);
@@ -561,7 +561,7 @@ async function scenarioGlare() {
     run(G, 4, step, () => ret > 0 && d.mode === 'react');
     assert(ret === 1 && hp0 - d.hp >= TUNING.glare.returned.damage - 1 && d.brain.react?.kind === 'blinded', `a perfect parry: it goes back into his eyes (dragon:returned, ${hp0 - d.hp} damage, he reels: ${d.brain.react?.kind})`);
   }
-  // Red Glare: never before its cue, one hit, a roll clears it, cover stops it
+  // White Glare: never before its cue, one hit, a roll clears it, cover stops it
   {
     const G = build(SEED, true);
     const { game } = G;
@@ -574,7 +574,7 @@ async function scenarioGlare() {
     d.debug.trigger('redGlare');
     run(G, 4, null, () => d.mode === 'foot' && !d.glare.busy);
     const hs = G.hits.slice(h0).filter((h) => h.attack === 'redGlare');
-    assert(flash > 0 && hs.length === 1 && hs[0].r === RESULT.HIT && hs[0].t >= flash + TUNING.flashLead - 0.09, `Red Glare: one hit, never before its cue (${hs.length}, ${hs.length ? (hs[0].t - flash).toFixed(2) : '-'} s after it)`);
+    assert(flash > 0 && hs.length === 1 && hs[0].r === RESULT.HIT && hs[0].t >= flash + TUNING.flashLead - 0.09, `White Glare: one hit, never before its cue (${hs.length}, ${hs.length ? (hs[0].t - flash).toFixed(2) : '-'} s after it)`);
     const G2 = build(SEED, true);
     const d2 = G2.game.dragon;
     duel(G2, { dist: 6 });
@@ -1193,7 +1193,8 @@ async function scenarioWin() {
     // counter cut, his glare returned): the three seeds won in 140 / 137 / 142 s instead of 140 - 145;
     // 120 since ADR-242: his thrown pieces land on the road, and from phase 2 the seeds part: 145 / 125 / 149 s,
     // the same mean as main's 149 / 137 / 141)
-    const [lo, hi] = (process.env.GCD_WRANGE ?? '120,250').split(',').map(Number);
+    // (the owner's ceiling, 2026-11-30: a boss beaten in about three minutes when played well; was 120 - 250)
+    const [lo, hi] = (process.env.GCD_WRANGE ?? '60,180').split(',').map(Number);
     assert(T > lo && T < hi, `seed ${seed}: the fight takes ${T.toFixed(0)} s (${lo} - ${hi})`);
   }
   } finally {

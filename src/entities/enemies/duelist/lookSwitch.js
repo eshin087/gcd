@@ -41,7 +41,7 @@ export const PICKED = Object.freeze({
   ring: 'a', // the arena: the ring on the flats (the owner's pick)
   ascLook: 'e', // his body: the gi with wraps in ember, a burnt red (the owner's pick, 2026-11-23, ADR-155; was h, the orange gi)
   ascLetters: 'a', // his letters: the hero's size (the owner's pick, 2026-11-23, ADR-155; was 0, the bosses' fine cell)
-  ascHair: 'b', // his gold hair (forms 2 - 3): his own hair risen (the owner's pick, 2026-11-23, ADR-155; was 0, the tall crown)
+  ascHair: 'c', // his hair in forms 2 - 3: his own hair risen and kept dark, the aura carries the change (the owner's pick, 2026-12-01, ADR-asc-dark-hair; was b, risen and gold, 2026-11-23, ADR-155)
   ascAura: 'a', // his aura: a tall flame, hollow behind him (the owner's pick)
   ascBeam: 'a', // his beam: the column (the owner's pick)
   ascLift: 'b', // his print: the hero's quieter one (the owner's pick, 2026-11-23, ADR-155; was a, lifted: a lighter fill, a stronger edge of light)
@@ -73,6 +73,8 @@ export const PICKED = Object.freeze({
   halZip: 'a', // his super speed (the owner's pick, 2026-11-28: "push out the pr with super speed"; ADR-295)
   halAscii: 'b', // his letters two cells bolder on every screen: the letters, not the model's shading, carry him (the owner's pick, 2026-11-28, of three; ADR-289)
   halCapeSize: 'b', // the cape at about 65 %, past his knees (the owner's pick, 2026-11-23, of four; ADR-166)
+  halSuit: 'c', // his colours: the navy suit and the gold kept, the cape gold, no red on him (the owner's pick, 2026-12-01, of three; ADR-halcyon-colours)
+  halHeat: 'a', // his eyes' heat: white-gold (the owner's pick, 2026-12-01, of two; ADR-halcyon-colours)
   // the Hall of Falling Script and Xin Yi, the One Who Woke
   oneLetters: 'a', // his letters: the hero's size (the owner's pick, 2026-11-23, "Print a", ADR-170; 0 the bosses' fine cell)
   onePrint: 'a', // his print: the hero's quiet print and the simpler shapes (the owner's pick, 2026-11-23, "Print a", ADR-170; b one cell bolder on a phone, 0 as he shipped)
@@ -110,6 +112,7 @@ export const PICKED = Object.freeze({
   drawFx: '0', // the draw's one white line kept (a the drawn breath, b hanging leaves, c the late sound)
   foxQuick: 'a', // Fox Snap, Fox Knee
   foxCues: 'a', // Wen Yao's Paper Rain ends on a backfist: the uppercut is only ever Hand to Hand's blue flare (ADR-249; the owner's pick from the films, 2026-11-27)
+  foxPearl: 'a', // Wen Yao's Pearl: a ball of his own flame in jade foxfire, no copy's hands on it (the owner's pick, 2026-12-01, ADR-fox-pearl-fire; 0 as shipped)
   foxLimbs: 'a', // Wen Yao's limbs at the contact: straight punches on one line, kicks straight (ADR-249; the owner's pick from the films, 2026-11-27)
   wyrmQuick: 'a', // Snap swipe
   // the wyrm's paw blows told apart (ADR-274; the owner's picks, 2026-11-28, from the films: "the leap and the scythe look good")
