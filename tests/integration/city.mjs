@@ -1193,7 +1193,8 @@ async function scenarioWin() {
     // counter cut, his glare returned): the three seeds won in 140 / 137 / 142 s instead of 140 - 145;
     // 120 since ADR-242: his thrown pieces land on the road, and from phase 2 the seeds part: 145 / 125 / 149 s,
     // the same mean as main's 149 / 137 / 141)
-    const [lo, hi] = (process.env.GCD_WRANGE ?? '120,250').split(',').map(Number);
+    // (the owner's ceiling, 2026-11-30: a boss beaten in about three minutes when played well; was 120 - 250)
+    const [lo, hi] = (process.env.GCD_WRANGE ?? '60,180').split(',').map(Number);
     assert(T > lo && T < hi, `seed ${seed}: the fight takes ${T.toFixed(0)} s (${lo} - ${hi})`);
   }
   } finally {
