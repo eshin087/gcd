@@ -276,7 +276,7 @@ add('BOSS STATES', [
   { id: 'phase3h', name: 'No One Is Watching', boss: 'halcyon', desc: 'His third phase: he burns out every screen; the city goes dark.', go: (T) => duelChange(T, 3), until: (T) => T.t > 1 && !T.moving(), max: 14, expect: ['dragon:phase3'] },
   { id: 'phase3f', name: 'The Fox-Fire Mantle', boss: 'fox', desc: 'His third phase: his selves burn up into him and the mantle lights.', go: (T) => duelChange(T, 3), until: (T) => T.t > 1 && !T.moving(), max: 10, expect: ['dragon:phase3'] },
   { id: 'phase3l', name: 'Form 3', boss: 'lord', desc: 'His third blade form ignites.', go: (T) => duelChange(T, 3), until: (T) => T.t > 1 && !T.moving(), max: 10, expect: ['dragon:phase3'] },
-  { id: 'form2a', name: 'Golden Ascension', boss: 'asc', desc: 'His second form: the transformation.', go: (T) => duelChange(T, 2), until: (T) => T.t > 1 && !T.moving(), max: 10, expect: ['dragon:phase2'] },
+  { id: 'form2a', name: 'Sunfire Ascension', boss: 'asc', desc: 'His second form: the transformation.', go: (T) => duelChange(T, 2), until: (T) => T.t > 1 && !T.moving(), max: 10, expect: ['dragon:phase2'] },
   { id: 'form3a', name: 'Thunder Ascension', boss: 'asc', desc: 'His third form: the transformation.', go: (T) => duelChange(T, 3), until: (T) => T.t > 1 && !T.moving(), max: 10, expect: ['dragon:phase3'] },
   { id: 'phase4', name: 'Form 4', boss: 'lord', desc: 'His fourth form: the Void answers him.', go: (T) => duelChange(T, 4), until: (T) => T.t > 1 && !T.moving(), max: 10, expect: ['dragon:phase4'] },
   { id: 'bossDeath', name: 'His death', boss: 'any', desc: 'The killing blow (the next situation wakes him again).', go: (T) => T.d.debug.kill(), until: (T) => T.t > 4, expect: [] },

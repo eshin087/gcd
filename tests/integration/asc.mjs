@@ -1781,13 +1781,13 @@ async function scenarioBeamWorld() {
 
 
 /**
- * INSTANT (the fourth wave): Instant Wave. The sign (two fingers to the brow), gone, BESIDE the hero ~4 m
+ * INSTANT (the fourth wave): Thousand-Li Tide. The sign (two fingers to the brow), gone, BESIDE the hero ~4 m
  * off to a side (never behind), both hands cupped at the hip with the light between the palms, one red
  * cue >= 0.8 s after the arrival; standing it lands, a roll at the cue goes through it, a held guard pays
  * no health. And the cupped-hands option (`?ascBeamPose=cup`) gives every beam the cup.
  */
 async function scenarioInstant() {
-  out('\n== scenario INSTANT (Instant Wave: the sign, beside the hero, the cupped hands, a fair red cue; ?ascBeamPose=cup) ==');
+  out('\n== scenario INSTANT (Thousand-Li Tide: the sign, beside the hero, the cupped hands, a fair red cue; ?ascBeamPose=cup) ==');
   const { BEAM_TUNING: BT } = await imp('src/entities/enemies/ascendant/tuningBeam.js');
   const IN = BT.instant, lead = TUNING.flashLead;
   const G = build();
@@ -1795,7 +1795,7 @@ async function scenarioInstant() {
   const { game, input } = G;
   const d = game.dragon, p = game.player;
   const v = new THREE.Vector3(), w = new THREE.Vector3();
-  /** One Instant Wave on a hero `dist` m off; `answer(info)` every frame. Samples the body through it. */
+  /** One Thousand-Li Tide on a hero `dist` m off; `answer(info)` every frame. Samples the body through it. */
   const play = (dist = 9, answer = null, god = false) => {
     let snapT = null;
     const sg = d.fx.signSnap;
@@ -1804,10 +1804,10 @@ async function scenarioInstant() {
     d.fx.beamCharge = (...a) => { if (snapT === null) S.chargeBefore++; return bc?.apply(d.fx, a); };
     d.fx.cupCharge = (...a) => { if (snapT === null) S.chargeBefore++; else S.charge++; return cc?.apply(d.fx, a); };
     d.fx.signSnap = (...a) => { snapT = game.time; return sg?.apply(d.fx, a); };
-    const r = beamPlay(G, 'instantWave', { dist, form: 3, god, max: 8, step: (I) => {
+    const r = beamPlay(G, 'thousandTide', { dist, form: 3, god, max: 8, step: (I) => {
       const a = d.brain.act;
       if (S.x0 === null) S.x0 = { x: d.position.x, z: d.position.z };
-      if (a?.name === 'instantWave') {
+      if (a?.name === 'thousandTide') {
         const b = a.beats[0], u = (a.t - b.start) / (b.impact - b.start);
         if (u > 0.2 && u < IN.signAt - 0.02) {
           const h = d.tellPoint('fistR', v), hd = w.set(0, 0.16, 0.09).applyMatrix4(d.rig.head.matrixWorld);
@@ -1848,7 +1848,7 @@ async function scenarioInstant() {
   // 1. standing: the sign, gone, beside him; one red cue at the cupped palms, >= 0.8 s after the arrival
   const st = play(9);
   const S = st.S, f0 = st.flashes[0], c0 = st.hits.find((h) => h.r !== RESULT.IGNORED);
-  assert(st.started && S.arrive && S.browMin < 0.2 && S.chargeBefore === 0 && S.charge > 20, `Instant Wave: the sign (the hand ${S.browMin.toFixed(2)} m off his brow), gone at the snap; no light gathers before he arrives, then the cupped hands' charge (${S.chargeBefore} / ${S.charge} frames)`);
+  assert(st.started && S.arrive && S.browMin < 0.2 && S.chargeBefore === 0 && S.charge > 20, `Thousand-Li Tide: the sign (the hand ${S.browMin.toFixed(2)} m off his brow), gone at the snap; no light gathers before he arrives, then the cupped hands' charge (${S.chargeBefore} / ${S.charge} frames)`);
   assert(S.sep > IN.r - 0.8 && S.sep < IN.r + 0.8 && Math.abs(S.bearing) > 0.6 && Math.abs(S.bearing) < 2.0, `he arrives ${S.sep?.toFixed(2)} m from the hero, at his side (${S.bearing?.toFixed(2)} rad off his facing: not before, not behind)`);
   assert(st.flashes.length === 1 && f0.tell === TELL.RED && f0.t - S.arrive.t >= 0.8 - lead - 1e-6, `one red cue (${st.flashes.length}), ${tFmt(f0?.t - S.arrive.t)} after the arrival`);
   assert(c0 && c0.r === RESULT.HIT && c0.t - S.arrive.t >= 0.8 - 1e-6 && Math.abs(c0.t - f0.t - lead) < 0.09 && st.states.has('knockdown'), `standing, it lands ${tFmt(c0?.t - S.arrive.t)} after he arrived (>= 800), ${tFmt(c0?.t - f0?.t)} after its cue; knocked down`);
@@ -1881,12 +1881,12 @@ async function scenarioInstant() {
   assert(sides.size === 2 && bears.length === 6 && bears.every((b) => Math.abs(b) > 0.6 && Math.abs(b) < 2.0), `both of the hero's sides drawn, never behind or before him (${bears.map((b) => b.toFixed(2)).join(' ')})`);
   assert(!G.payload.size, `no non-finite payloads (${[...G.payload].join(', ')})`);
   // 5. the option: ?ascBeamPose=cup gives every beam the cupped hands (moves/kiBeam.js built under that
-  // URL); with no parameter today's palm thrust (Instant Wave alone cupped)
+  // URL); with no parameter today's palm thrust (Thousand-Li Tide alone cupped)
   const LS = await imp('src/entities/enemies/duelist/lookSwitch.js');
   const { X } = await imp('src/entities/enemies/ascendant/moves.js');
   const beamsOf = (M) => Object.values(M).flatMap((m) => m.beats.flatMap((b) => (Array.isArray(b.pick) ? b.pick : [b]))).filter((b) => b.beam);
   const today = beamsOf(MOVES ? Object.fromEntries(Object.entries(MOVES).filter(([, m]) => m.ki?.startsWith?.('beam'))) : {});
-  assert(today.length >= 6 && today.every((b) => !!b.beam.cup === (b.beam.kind === 'instant')), `no parameter: the beams as shipped (${today.filter((b) => b.beam.cup).length} cupped: Instant Wave's)`);
+  assert(today.length >= 6 && today.every((b) => !!b.beam.cup === (b.beam.kind === 'instant')), `no parameter: the beams as shipped (${today.filter((b) => b.beam.cup).length} cupped: Thousand-Li Tide's)`);
   LS.readLookUrl('?ascBeamPose=cup');
   try {
     const mod = await import(pathToFileURL(`${ROOT}/src/entities/enemies/ascendant/moves/kiBeam.js`).href + '?cup');
@@ -2412,9 +2412,10 @@ async function scenarioBody() {
     for (const f of [1, 2, 3]) {
       if (d.phase !== f) d.debug.setForm(f);
       run(G, 0.5);
-      const goldOn = D.at.filter((e) => (e.m.material === M.hair || e.m.material === M.hairTip) && e.m.visible).length;
+      // (the hair of forms 2 - 3: gold, or dark under ?ascHair=c, the owner's pick; ADR-asc-dark-hair)
+      const goldOn = D.at.filter((e) => e.from >= 2 && [M.hair, M.hairTip, M.shirt].includes(e.m.material) && e.m.visible).length;
       const eye = fillOf(M.eye);
-      rows.push(`f${f}: ${visibleMeshes(d.rig.root)} visible, gold hair ${goldOn}`);
+      rows.push(`f${f}: ${visibleMeshes(d.rig.root)} visible, risen hair ${goldOn}`);
       ok &&= D.phase === f && (f === 1 ? goldOn === 0 : goldOn > 0);
       ok &&= same(fillOf(M.hem), hem1); // the wristbands / gloves keep their colour
       ok &&= f === 1 ? same(eye, eye1) : eye[1] > 0.8 && eye[2] > 0.7; // teal from form 2
@@ -2448,7 +2449,7 @@ async function scenarioHeroLike() {
   const { Pipeline } = await imp('src/render/pipeline.js');
   const L = CONFIG.render.heroLetters;
   // the picks
-  assert(pickedOf('ascLetters') === 'a' && pickedOf('ascHair') === 'b' && pickedOf('ascLook') === 'e' && pickedOf('ascLift') === 'b', "the owner's picks (2026-11-23): letters a, hair b, outfit e, print b");
+  assert(pickedOf('ascLetters') === 'a' && pickedOf('ascHair') === 'c' && pickedOf('ascLook') === 'e' && pickedOf('ascLift') === 'b', "the owner's picks (2026-11-23): letters a, outfit e, print b; hair c, kept dark (2026-12-01)");
   const G = build();
   const d = G.game.dragon;
   const kit = d.kit, on = {};
@@ -2516,6 +2517,25 @@ async function scenarioHeroLike() {
   out(`   the gold above his dark hair: tall crown ${h0.f2.toFixed(2)} / ${h0.f3.toFixed(2)} m, short crown ${ha.f2.toFixed(2)} / ${ha.f3.toFixed(2)}, risen ${hb.f2.toFixed(2)} / ${hb.f3.toFixed(2)} (forms 2 / 3)`);
   assert(hb.f2 < h0.f2 - 0.08 && hb.f3 < h0.f3 - 0.15 && ha.f2 < h0.f2 - 0.08, 'the risen hair (and the short crown) stand well below the tall crown');
   assert(hb.f3 - hb.f2 < 0.05 && hb.f2 < 0.12, `form 3 no taller than form 2 by more than 5 cm, both near his own hair's height (${hb.f2.toFixed(2)} / ${hb.f3.toFixed(2)} m above it)`);
+  // the hair kept dark in forms 2 - 3 (c / d / e, options; LOOK.ASC_HAIR_DARK): c and e on form 1's dark
+  // material, d on the hair's own, dark with its edges lit; e one lock fewer in form 3 (no lock over the brow)
+  const darkHair = (opt) => {
+    setLook('ascHair', opt);
+    const g = build();
+    const dd = g.game.dragon, M = dd.rig.materials, D = dd.rig.root.userData.dress;
+    dd.dressPhase = 2;
+    LOOK.dressAscendant(dd, 0);
+    setLook('ascHair', null);
+    const n = (f, m) => D.at.filter((e) => e.from === f && e.to === f && e.m.material === m).length;
+    // (vertices of a form's hair: form 3 has one long lock where form 2 has two short bangs)
+    const verts = (f) => D.at.filter((e) => e.from === f && e.to === f && [M.shirt, M.hair, M.hairTip].includes(e.m.material)).reduce((s, e) => s + e.m.geometry.attributes.position.count, 0);
+    return { gold: n(2, M.hair) + n(3, M.hair), dark: n(2, M.shirt) + n(3, M.shirt), fill: M.hair.uniforms.uArtFill.value.r, f2: verts(2), f3: verts(3) };
+  };
+  const dc = darkHair('c'), dd2 = darkHair('d'), de = darkHair('e');
+  assert(LOOK.ASC_HAIR_DARK.includes(pickedOf('ascHair')), `no switch: the owner's pick, the hair of forms 2 - 3 kept dark (${pickedOf('ascHair')}; 2026-12-01)`);
+  assert(dc.gold === 0 && dc.dark >= 4 && de.gold === 0 && de.dark >= 4, `?ascHair=c / e: forms 2 - 3's risen hair on the dark material (${dc.dark} / ${de.dark} pieces, ${dc.gold} gold)`);
+  assert(dd2.gold >= 2 && dd2.fill < 0.1, `?ascHair=d: the hair's own material, its fill dark in form 2 (${dd2.fill.toFixed(3)})`);
+  assert(de.f3 === de.f2 && dc.f3 !== dc.f2, `?ascHair=e: form 3 keeps form 2's two short bangs, no lock over the brow (${de.f2} / ${de.f3} vertices; c ${dc.f2} / ${dc.f3})`);
   // the gi with wraps: e / r / w build, dress by form, no blue on the cloth; outfit a's wraps
   for (const o of LOOK.KUNG_LOOKS) {
     setLook('ascLook', o);
@@ -2531,12 +2551,12 @@ async function scenarioHeroLike() {
     for (const f of [1, 2, 3]) {
       if (dd.phase !== f) dd.debug.setForm(f);
       run(g, 0.4);
-      const gold = D.at.filter((e) => (e.m.material === M.hair || e.m.material === M.hairTip) && e.m.visible).length;
+      const gold = D.at.filter((e) => e.from >= 2 && [M.hair, M.hairTip, M.shirt].includes(e.m.material) && e.m.visible).length;
       ok &&= f === 1 ? gold === 0 : gold > 0;
     }
     dd.debug.setAI(true);
     run(g, 3);
-    assert(ok, `?ascLook=${o}: the gi with wraps (${wraps} wrapped pieces), no blue cloth (${blue.join(', ') || 'none'}), the gold hair from form 2`);
+    assert(ok, `?ascLook=${o}: the gi with wraps (${wraps} wrapped pieces), no blue cloth (${blue.join(', ') || 'none'}), the risen hair from form 2`);
   }
   setLook('ascLook', null);
 }
