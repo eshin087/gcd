@@ -291,7 +291,9 @@ export class HaulerBoss {
   _brain(dt) {
     const h = this.h;
     for (const k in this.cd) this.cd[k] -= dt;
-    if (!this.move) this._strikeT -= dt;
+    // (the strikes' clock is real time, from one strike's start to the next's: the robot's own moves run back to back, so
+    // a clock that waited for a gap between moves would hardly ever run)
+    this._strikeT -= dt;
     if (this.broken) {
       h.walk = 0;
       this._brokenT -= dt;

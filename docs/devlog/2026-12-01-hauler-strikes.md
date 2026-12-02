@@ -20,3 +20,8 @@ game camera (Interchange) and close (training stage), real time and half speed. 
 `.claude/hauler-review/strikes/`.
 
 **Open:** the owner's verdict on the three new forms' looks and the folds' speed; their sounds.
+
+**Fixed in review (PR 288):** the strikes' clock only ran while the Hauler was between moves. Its own moves (cannon,
+missiles) chain almost back to back, so in a 90 s fight the first strike came at 34 s and only one landed. The clock now
+runs in real time, from one strike's start to the next's, as `TUNING.strike` says. Measured in a 90 s natural fight (AI
+on, the hero walking a loop): a strike about every 7 - 9 s in phases 1 and 3, the first near 3 s.
