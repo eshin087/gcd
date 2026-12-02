@@ -1,6 +1,6 @@
 import { PLAYER_SCALE } from '../../player/model.js';
 
-// Xin Yi's numbers (ADR-156; COMBAT.md → "The One Who Woke"). First values from the plan: tune them in
+// Xin Yi's numbers (ADR-156; COMBAT.md → "The Keeper of the Page"). First values from the plan: tune them in
 // the Lab and with the bots (tests/integration/woke.mjs PACE / STRATEGY). Per-phase values are
 // [phase 1, 2, 3]. Times in seconds, distances in metres.
 //
@@ -9,7 +9,7 @@ import { PLAYER_SCALE } from '../../player/model.js';
 // drops him flat (THE FALL): he lies, the hall turns to code from his body outward and he RISES with bar
 // 2 full (phase 3, the Source). Harder means more pressure, never more damage (the owner's rule).
 export const TUNING = {
-  name: 'XIN YI, THE ONE WHO WOKE',
+  name: 'XIN YI, KEEPER OF THE PAGE',
   bars: 2,
   hp: 3400, // bar 1 (phases 1 and 2)
   hp2: 2600, // bar 2 (phase 3)

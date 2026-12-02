@@ -1118,7 +1118,7 @@ export class Lab {
       });
       m.title = 'the Fox-Fire Mantle on / off (phase 3 wears it by itself)';
     }
-    // Xin Yi, the One Who Woke (ADR-156): the Bend, the fall and the rising, the stop, the scenes, deja vu
+    // Xin Yi, the Keeper of the Page (ADR-156): the Bend, the fall and the rising, the stop, the scenes, deja vu
     if (typeof this.game.dragon?.debug?.bendNow === 'function') {
       const W = this.game.dragon.debug;
       button(grid, 'Bend now', () => W.bendNow('shot')).title = 'THE BEND now (phase 2: a returned shot\'s; open 1 s, the first cut crits)';

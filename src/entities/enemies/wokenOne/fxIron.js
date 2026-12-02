@@ -20,6 +20,11 @@ const fin = (v, d = 0) => (Number.isFinite(v) ? v : d);
 // (his fx.js colours: the code's green and the pale mint, HDR; never white: a white star is a cue)
 const CODE = [0.55, 3.3, 1.05], CODE_END = [0.02, 0.5, 0.12];
 const MINT = [1.9, 3.4, 2.2], MINT_END = [0.12, 0.9, 0.35];
+const L_CODE = [0.36, 1.0, 0.5], L_MINT = [0.72, 1.0, 0.8];
+/** The level's ink (world/scriptInk.js `fx`): these colours take it (WokenFx's constructor calls it). */
+export function inkIron(f) {
+  for (const [a, b] of [[CODE, f.code], [CODE_END, f.codeEnd], [MINT, f.mint], [MINT_END, f.mintEnd], [L_CODE, f.light], [L_MINT, f.lightHot]]) for (let i = 0; i < 3; i++) a[i] = b[i];
+}
 const BITS = '01', DIG = '0123456789';
 
 /** The switch, read live ('0' | 'a' | 'b'). */
@@ -66,7 +71,7 @@ function slugA(fx, s) {
     s._ringA = 0;
     fx._wakeRing(hx - dx * 0.2, hy, hz - dz * 0.2, dx, dz, heavy ? 0.2 : 0.13, heavy ? 10 : 8, heavy ? 0.5 : 0.3, heavy ? 0.4 : 0.3, heavy ? 0.5 : 0.4);
   }
-  if (heavy || ret) fx._keep(s, hx, hy, hz, [0.36, 1.0, 0.5], ret ? 1.4 : 1.0, 3.2, 0.1);
+  if (heavy || ret) fx._keep(s, hx, hy, hz, L_CODE, ret ? 1.4 : 1.0, 3.2, 0.1);
 }
 
 /** B: the muzzle: a fan of binary digits thrown down the line, a ring of stilled air round the barrel. */
@@ -100,7 +105,7 @@ function slugB(fx, s) {
       fx._letter(hx - dx * back + sx * off, hy + fx.lrand(-0.03, 0.05), hz - dz * back + sz * off, fx.lrand(-0.1, 0.1), fx.lrand(-0.9, -0.4), fx.lrand(-0.1, 0.1), fx.lrand(0.45, 0.8), fx.lr() < 0.6 ? BITS : DIG, fx.lr() < 0.25 ? MINT : CODE, CODE_END, 0.11, 1.2, -1.5);
     }
   }
-  if (heavy || ret) fx._keep(s, hx, hy, hz, [0.36, 1.0, 0.5], ret ? 1.3 : 0.9, 3, 0.1);
+  if (heavy || ret) fx._keep(s, hx, hy, hz, L_CODE, ret ? 1.3 : 0.9, 3, 0.1);
 }
 
 /** WokenFx's hooks: true when the switch drew it. */
@@ -108,7 +113,7 @@ export function drawGunMuzzle(fx, x, y, z, dx, dz, k) {
   const o = gunFxNow();
   if (o === '0' || !fx.fire || !Number.isFinite(x + y + z + dx + dz + k)) return false;
   (o === 'a' ? muzzleA : muzzleB)(fx, x, y, z, dx, dz, k);
-  fx.game.lights?.add?.({ x, y, z, color: [0.72, 1.0, 0.8], intensity: 1.6 * (0.5 + k), radius: 3.5, life: 0.08, fade: 0.07 });
+  fx.game.lights?.add?.({ x, y, z, color: L_MINT, intensity: 1.6 * (0.5 + k), radius: 3.5, life: 0.08, fade: 0.07 });
   return true;
 }
 export function drawGunSlug(fx, s) {
@@ -162,7 +167,7 @@ function boltA(fx, s, hang) {
   if (hang) return;
   // the tail: digits falling behind it
   if (fx.lr() < 0.7) fx._letter(x - s.dx * R * 1.4, y + fx.lrand(-R, R) * 0.5, z - s.dz * R * 1.4, -s.dx * 0.8, fx.lrand(-0.8, -0.3), -s.dz * 0.8, fx.lrand(0.35, 0.6), DIG, fx.lr() < 0.3 ? MINT : CODE, CODE_END, 0.12, 1.4, -2);
-  fx._keep(s, x, y, z, [0.36, 1.0, 0.5], ret ? 2 : 1.4, 4.5 * k, 0.12);
+  fx._keep(s, x, y, z, L_CODE, ret ? 2 : 1.4, 4.5 * k, 0.12);
 }
 /** B: the fold. */
 function boltB(fx, s, hang) {
@@ -188,7 +193,7 @@ function boltB(fx, s, hang) {
     s._foldB = 0;
     fx._wakeRing(x - s.dx * 0.1, y, z - s.dz * 0.1, s.dx, s.dz, 0.24 * k, 12, 0.35, ret ? 0.45 : 0.36, ret ? 0.6 : 0.5);
   }
-  fx._keep(s, x, y, z, [0.36, 1.0, 0.5], ret ? 2 : 1.4, 4.5 * k, 0.12);
+  fx._keep(s, x, y, z, L_CODE, ret ? 2 : 1.4, 4.5 * k, 0.12);
 }
 /** WokenFx's hook (fx.js _drawBolt): true when the switch drew it. */
 export function drawBoltFx(fx, s, hang) {

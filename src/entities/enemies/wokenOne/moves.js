@@ -10,7 +10,7 @@ import * as SK from './strikes.js';
 import { limbsB, sweepOn } from './limbs.js';
 import { DIM } from '../../player/model.js';
 
-// Xin Yi's moves and reaction clips, as data (ADR-156; COMBAT.md → "The One Who Woke"). He fights
+// Xin Yi's moves and reaction clips, as data (ADR-156; COMBAT.md → "The Keeper of the Page"). He fights
 // BARE-HANDED (phase 2: a gun in each hand, which strikes as a fist and fires): his blows are built with
 // Tian Lei's exported strike builders (ascendant/moves.js X: punch, kick, elbow, strikeKeys), and his
 // reaction clips are Tian Lei's bare-handed ones with his own on top (the Lean, the fall, the Bend, the
@@ -485,7 +485,7 @@ export const MOVES = {
   // ================================================================ counters (out of his guard)
   answer: { label: 'Answer', phase: 1, weight: 0, counter: true, cooldown: 0, band: [0, 5], recovery: 0.55, beats: [spinBack(N, 0.46, 12, { track: 0.7 }), punch('palm', B, 0.4, 18)] },
   answer2: { label: 'Answer (iron)', phase: 2, weight: 0, counter: true, cooldown: 0, band: [0, 5], recovery: 0.55, beats: [elbow(N, 0.46, 12, { track: 0.7 }), { ...punch('cross', B, 0.4, 18), iron: 'point', zone: { kind: 'line', r: 3.0, w: 0.9 } }] },
-  answer3: { label: 'Answer (the One)', phase: 3, weight: 0, counter: true, cooldown: 0, band: [0, 5], recovery: 0.55, beats: [punch('hook', N, 0.46, 12, { track: 0.7 }), punch('palm', B, 0.4, 18, { ...dash(2.4) })] },
+  answer3: { label: 'Answer (the Keeper)', phase: 3, weight: 0, counter: true, cooldown: 0, band: [0, 5], recovery: 0.55, beats: [punch('hook', N, 0.46, 12, { track: 0.7 }), punch('palm', B, 0.4, 18, { ...dash(2.4) })] },
 
   // ================================================================ his flurries (a streak of guards)
   // (phase 1's, the rework: a burst, a tornado kick, a palm; flurry.js settles the streak for a burst)
