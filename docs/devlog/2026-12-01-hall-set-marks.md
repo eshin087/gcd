@@ -7,6 +7,9 @@ the north doors (metal leaves or a stone arch). Filmed before / after, close and
 0.4x (headless Edge, seeded, `__tick`). The owner picked: no watchers at all, the stone arch, and kept the green.
 woke (all), world `bite` / `sets`, cost and duel `fxlooks` pass; the level is ~5% lighter.
 
-**Open:** the names that still point at the source ("the One Who Woke", "THE ONE WHO WOKE SLEEPS", "Answer (the
-One)", "the Source") are unchanged, the owner's call; with the green kept they carry most of what is left.
-Committed locally, not pushed.
+Then the names: Xin Yi's epithet "the One Who Woke" became "the Keeper of the Page" everywhere a player or the docs
+read it (HUD name, victory line, lessons, section titles, WHAT'S NEW), and "Answer (the One)" became "Answer (the
+Keeper)". Code ids and the closed history keep the old words.
+
+**Open:** "the Source" (phase 3's scene) is unchanged; with the green kept it still carries the most that points at
+the source. Suggestions if the owner wants it changed: "the Open Page" or "the Blank".

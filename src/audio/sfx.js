@@ -1378,7 +1378,7 @@ export const SFX = {
     },
   },
 
-  // ===== Xin Yi, the One Who Woke (ADR-156): quiet synth, dry; noise offsets from the cut's own
+  // ===== Xin Yi, the Keeper of the Page (ADR-156): quiet synth, dry; noise offsets from the cut's own
   // stream (crnd), never Math.random (the seeded sims must not feel them) =====
   /** A gun shot: a dry tick over a low thump (`heavy`: deeper and a little louder). */
   ironShot: {

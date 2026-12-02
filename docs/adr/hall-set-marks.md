@@ -17,5 +17,8 @@
     colour.
 - **Consequences:** the level is ~5% lighter with no watchers (cost budget unchanged, under it). woke `scenes`
   checks the default builds none and the scene tags with `?watcher=0`; world `sets` no longer expects a watcher in
-  the hall. Still pointing at the source, unchanged and the owner's call: the name "the One Who Woke" and its
-  victory line, the move label "Answer (the One)", "the Source", and the green rain itself with those names.
+  the hall. The names followed (the owner, 2026-12-01): "the One Who Woke" became "the Keeper of the Page" (the
+  boss's HUD name, the victory line "THE KEEPER OF THE PAGE RESTS", the training lessons, the docs' section titles and
+  the WHAT'S NEW notes), and the phase-3 label "Answer (the One)" became "Answer (the Keeper)". The code ids (`wokenOne`,
+  `woke.mjs`) and the closed history (DEVLOG, DECISIONS, CHANGELOG) keep the old words. "The Source" is still the name
+  of phase 3's scene and of the Lab's rows: unchanged.

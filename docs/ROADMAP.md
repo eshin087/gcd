@@ -699,7 +699,7 @@ ticking a box here is an edit in place.
 - [x] The gold hair of forms 2 - 3 his own hair risen, not a tall crown (`?ascHair=b`)
 - [x] A gi in ember with wraps, not the orange and blue (`?ascLook=e`; r, w kept)
 - [ ] Checked on the owner's phone
-## M1.65 — A seventh level: the Hall of Falling Script and Xin Yi, the One Who Woke (2026-11-22, `claude/level-code-one-784481`, ADR-156 – ADR-158)
+## M1.65 — A seventh level: the Hall of Falling Script and Xin Yi, the Keeper of the Page (2026-11-22, `claude/level-code-one-784481`, ADR-156 – ADR-158)
 - [x] `?level=code`: one hall, three scenes on the same ten slots that morph behind a front (`scenes`,
       destructibles `present`), the watchers, the falling script, the script wave in the prop and floor letters
 - [x] Xin Yi: two bars, three phases (one hand, two guns, the Source), the fall and the rising, the Lean,

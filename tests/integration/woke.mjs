@@ -1,4 +1,4 @@
-// The Hall of Falling Script and Xin Yi, the One Who Woke, headless (ADR-156 - ADR-158): the REAL
+// The Hall of Falling Script and Xin Yi, the Keeper of the Page, headless (ADR-156 - ADR-158): the REAL
 // Player, WokenOne, Hud, GameFlow, AudioEngine and Lab (+ real LightPool, GlyphParticles, FireField,
 // CameraRig, Events) wired like src/main.js for `?level=code`; the world is a light mock on the real
 // Colliders, filled by the level's set (world/scriptHall.js), or the real set with its breakables and
@@ -393,7 +393,7 @@ async function scenarioLevels() {
   assert(d instanceof WokenOne && d.kind === 'duelist' && d.name === TUNING.name && d.kit.id === 'wokenOne', `the boss is his own duelist: ${d.name}`);
   assert(d.maxHp === TUNING.hp && d.lives.total === 2 && d.lives.left === 2 && TUNING.phaseAt.length === 3, 'two bars, three phases: bar 1 full');
   assert(d.mode === 'sleep' && d.brain.clip === d.brain.C.meditate && d.phase === 1 && Math.abs(Math.cos(d.yaw) + 1) < 1e-6, 'he waits with his back to the path (meditate)');
-  for (const L of LEVELS) if (L !== LVL) assert(!/one who woke|falling script/i.test(JSON.stringify(L.text)), `${L.id}: none of his lines`);
+  for (const L of LEVELS) if (L !== LVL) assert(!/keeper of the page|falling script/i.test(JSON.stringify(L.text)), `${L.id}: none of his lines`);
 }
 
 // ================================================================== scenario: data (the move rules)

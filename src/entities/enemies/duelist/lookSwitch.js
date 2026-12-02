@@ -73,7 +73,7 @@ export const PICKED = Object.freeze({
   halZip: 'a', // his super speed (the owner's pick, 2026-11-28: "push out the pr with super speed"; ADR-295)
   halAscii: 'b', // his letters two cells bolder on every screen: the letters, not the model's shading, carry him (the owner's pick, 2026-11-28, of three; ADR-289)
   halCapeSize: 'b', // the cape at about 65 %, past his knees (the owner's pick, 2026-11-23, of four; ADR-166)
-  // the Hall of Falling Script and Xin Yi, the One Who Woke
+  // the Hall of Falling Script and Xin Yi, the Keeper of the Page
   oneLetters: 'a', // his letters: the hero's size (the owner's pick, 2026-11-23, "Print a", ADR-170; 0 the bosses' fine cell)
   onePrint: 'a', // his print: the hero's quiet print and the simpler shapes (the owner's pick, 2026-11-23, "Print a", ADR-170; b one cell bolder on a phone, 0 as he shipped)
   oneBody: 'b', // his figure: the open coat, printed like the hero on a man's build, one coat (the owner's pick, 2026-11-26, ADR-221; 0 as he shipped, a closed, c the duster)

@@ -226,7 +226,7 @@ add('THE THOUSAND-BODY FOX', [
   { id: 'foxPearlBurst', name: 'The Pearl · burst it in his hand', boss: 'fox', dist: 2.6, answer: 'none', desc: 'He steps back and shapes the Pearl in his palm: his guard is down (the selves that drop in to harry you are popped here). Close in and cut him twice while it charges: it bursts in his hand and he reels.', go: (T) => T.d.debug.trigger('foxPearl'), tick: (T) => { for (const c of T.d.clones?.list ?? []) if (c.alive && c.state === 'pack') T.d.clones.popAt(c.i, NaN, 0, NaN, false, 'cut'); if (T.d.pearl?.charging) { foxClose(T); if (T.d.pearl.u > 0.15 && T.d.pearl.u < 0.92) T.every(0.3, 99, () => T.tap('@attack'), 'foxCut'); } else T._axis(0, 0); }, until: (T) => T.t > 1 && !T.moving() && T.heroFree(), max: 10, expect: ['dragon:stagger'] },
 ]);
 
-// Xin Yi, the One Who Woke (ADR-156): his five lessons. His shots and the front cue themselves (bullet /
+// Xin Yi, the Keeper of the Page (ADR-156): his five lessons. His shots and the front cue themselves (bullet /
 // hazard flashes, which the toolbar's answer leaves alone): those two lessons answer them here.
 /** A perfect parry as each heavy shot of his is about to meet the hero (its own flight). */
 const wokeShot = (T) => {
@@ -254,8 +254,8 @@ const wokeFront = (T) => {
     T.later(0.12, () => T._answer('dodge'));
   }
 };
-// Xin Yi, the One Who Woke (ADR-156): his five lessons
-add('THE ONE WHO WOKE', [
+// Xin Yi, the Keeper of the Page (ADR-156): his five lessons
+add('KEEPER OF THE PAGE', [
   { id: 'wokeLesson', name: 'The First Lesson · parry all five', boss: 'woke', move: 'lesson', phase: 1, answer: 'parry', dist: 2.4, desc: 'The beckon is its sign: the long string comes. One hand, feet planted, five blows; the last is the blue flare. Parry all five: the full deflect.', expect: ['player:parry'] },
   { id: 'wokeRain', name: 'Iron Rain · use the pillar', boss: 'woke', move: 'ironRain', phase: 2, answer: 'none', dist: 8, pieces: true, desc: 'He strafes round you firing from both hands. A pillar between you takes the shots (each takes its letters off); a held guard pays guard, never health.', go: (T) => { const W = T.game.world?.destructibles, pl = W?.list?.find((b) => b.kind === 'pillar' && !b.absent && b.state === 0); if (pl) { T.p.debug.teleport(pl.x - 1.2, pl.z); T.d.position.set(pl.x + 7, 0, pl.z); } T.d.debug.trigger('ironRain'); }, expect: [] },
   { id: 'wokeThunder', name: 'Two Thunders · send one back', boss: 'woke', answer: 'none', go: (T) => { if (T.d.phase !== 2) T.d.debug.setPhase(2); T.d.position.set(0, 0, -7); T.d.yaw = 0; T.p.debug.teleport(0, -1); T.d.debug.trigger('twoThunders'); }, tick: wokeShot, desc: 'Two heavy shots. A perfect parry sends one back: he bends under it (time slows), open for a second; the first cut crits. Send both: he cannot bend twice.', expect: ['player:parry'] },

@@ -1190,7 +1190,7 @@ export class AudioEngine {
     // the fox's paper selves (ADR-147): a dry, quiet paper tear as one pops, a softer one as one tears
     // free (or burns into him at his change)
     on('dragon:clone', (d) => this.play('paperTear', { x: d?.x, z: d?.z, soft: d?.kind === 'spawn' || d?.by === 'mantle' }));
-    // Xin Yi, the One Who Woke (ADR-156): the guns, the Bend, the stop, deja vu, the hall rewriting
+    // Xin Yi, the Keeper of the Page (ADR-156): the guns, the Bend, the stop, deja vu, the hall rewriting
     // itself, the fall (the music drops to silence while he lies)
     on('dragon:shot', (d) => this.play('ironShot', this._atDragon({ heavy: !!d.heavy })));
     on('dragon:bend', () => this.play('bendWhoosh', this._atDragon()));

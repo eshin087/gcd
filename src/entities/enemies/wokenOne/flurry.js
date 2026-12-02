@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { TELL, RESULT } from '../../../combat/rules.js';
 
-// THE FLURRY BURST (the rework, ADR-168; COMBAT.md → "The One Who Woke"): a beat with
+// THE FLURRY BURST (the rework, ADR-168; COMBAT.md → "The Keeper of the Page"): a beat with
 // `flurry: { n, dur, cap }` (moves.js `burst(...)`). It is ONE blow to the rules: one cue (its own
 // tell), one windup >= TUNING.minFirstWindup, one glint, one lit interval in the cue ledger (the engine's
 // `sustain` + `selfHit`: duelist/brain.js header). From its impact `n` blows are DRAWN over `dur` s (the
