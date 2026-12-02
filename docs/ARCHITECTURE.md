@@ -5526,7 +5526,7 @@ nothing yet (the Foxfire Terrace's `paperDouble`).
   `playerBound` `RING.bound` 40 (round the origin: the ring, the path and the bonfire's landing),
   `dragonBound` `RING.floor.r` 13.8 (no `bossFloor`), the bonfire and the hero's spawn 0.6 m east and
   1.7 m north of it, `dragonSleep` `RING.wait`, `bossTriggerZ` `RING.entryZ - 0.6` (onto the platform),
-  `wakeRadius` 9. `text` has `phase2` GOLDEN ASCENSION and `phase3` THUNDER ASCENSION (no `phase4`).
+  `wakeRadius` 9. `text` has `phase2` SUNFIRE ASCENSION and `phase3` THUNDER ASCENSION (no `phase4`).
   **Its set** (`world/skybreakRing.js`: `createSkybreakRing(U, colliders)`, `RING`, `ringOption()`,
   `RING_LOOKS`, `BUTTE`): a square platform of stone tiles 30 m across centred on the origin, a kerb of
   long dark stones round it, an octagon of wedge plates at its middle, a bronze brazier on a stone post
@@ -6258,7 +6258,7 @@ ANK, TAU }`. The builders (each returns one beat, its keys a coil, the strike an
 realiser per form, `FORM_POSES`; ADR-126's `completeBeat`). His beat fields besides the engine's:
 `part` (fistR, fistL, footR, footL, kneeR, kneeL, elbowR, elbowL, palms, shoulder, feet), `blink` (below),
 `ki`, `terrain`, `burst` (his aura's ring: `fx.auraBurst`), `quake` (`{ from, to, speed, damage }` →
-`terrain.quake` at the impact), `beam: { kind, side, cup }` (kiBeam.js; `cup` (ADR-150): the charge, the sighting thread and the beam's origin at `palms`, the light between them `fx.cupCharge(x, y, z, u, dt, form)`; every beam under `?ascBeamPose=cup`, read once in `moves/kiBeam.js` as `BEAM_POSE`, and always Instant Wave's: kind `instant`, a beam beat out of a signed blink to the hero's side, `blink: { at, r, sign, signAt }`, the charge from the arrival), `bolt`-kind beats (`ki: 'bolt'`),
+`terrain.quake` at the impact), `beam: { kind, side, cup }` (kiBeam.js; `cup` (ADR-150): the charge, the sighting thread and the beam's origin at `palms`, the light between them `fx.cupCharge(x, y, z, u, dt, form)`; every beam under `?ascBeamPose=cup`, read once in `moves/kiBeam.js` as `BEAM_POSE`, and always Thousand-Li Tide's: kind `instant`, a beam beat out of a signed blink to the hero's side, `blink: { at, r, sign, signAt }`, the charge from the arrival), `bolt`-kind beats (`ki: 'bolt'`),
 `dive` (the volley's landing, kiShots.js); `sweep`, `launch` and `rush` are labels no code reads (a test
 reads `sweep`). **The blink** (`beatMotion`, once at u 0.1 of the windup; then a routed beat's motion):
 `{ behind: m }` (behind the hero by his facing, else to one side, then the other), `{ land: true, side }`

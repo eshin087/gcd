@@ -14,5 +14,6 @@
   the cost budget are unchanged. Under c the `hair` / `hairTip` instances are unused on the default outfit; the h
   homage outfit (the same hair function) goes dark too, g and v keep their gold. b, a, 0, d and e stay behind
   `?ascHair=` (Lab LOOKS). asc `herolike` checks the three options and the pick; its outfit checks count the forms
-  2 - 3 hair on either material. Still open from the same review: renaming the form-2 line and his form-3 vanish-and-beam
-  move (options proposed, not picked).
+  2 - 3 hair on either material. From the same review, the owner picked new names (three each were proposed): the form-2
+  line SUNFIRE ASCENSION and the form-3 vanish-and-beam move Thousand-Li Tide (its id `thousandTide`); the history
+  files keep the old names as written then.

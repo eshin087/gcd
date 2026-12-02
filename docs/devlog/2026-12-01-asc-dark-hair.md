@@ -8,6 +8,6 @@ close; real speed then 0.4x; headless Edge stepped on `__tick`, `Math.random` se
 `viewOverride` on a zero-length frame). The owner picked c. The forms read apart without the gold (the aura and the
 form-3 scene), so nothing else changed.
 
-Next: the owner's pick of the names for the form-2 line `GOLDEN ASCENSION` and the move `Instant Wave` (three options
-each, from the review). Open, not in this brief: his eyes turn teal in forms 2 - 3 (look.js `TEAL_EYE`, every gi
+The owner then picked the names: the form-2 line is SUNFIRE ASCENSION and the form-3 beam move Thousand-Li Tide (id
+`thousandTide`), in code, tests and docs; the closed history files are left as written. Open, not in this brief: his eyes turn teal in forms 2 - 3 (look.js `TEAL_EYE`, every gi
 outfit), and the vanish move's sign and cupped hands are a gesture of the same source.

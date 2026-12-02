@@ -28,7 +28,7 @@ export const SKYBREAK = Object.freeze({
   text: Object.freeze({
     arrive: ['Wind crosses the badlands. On a ring of worn stone, a man stands with his arms folded.', 'Rest at the bonfire to restore your flasks.'],
     stir: 'The man on the ring opens his eyes…',
-    phase2: 'GOLDEN ASCENSION',
+    phase2: 'SUNFIRE ASCENSION',
     phase3: 'THUNDER ASCENSION',
     victory: 'THE ASCENDANT FALLS',
     fallen: 'The storm breaks. The ring is quiet.',

@@ -1781,13 +1781,13 @@ async function scenarioBeamWorld() {
 
 
 /**
- * INSTANT (the fourth wave): Instant Wave. The sign (two fingers to the brow), gone, BESIDE the hero ~4 m
+ * INSTANT (the fourth wave): Thousand-Li Tide. The sign (two fingers to the brow), gone, BESIDE the hero ~4 m
  * off to a side (never behind), both hands cupped at the hip with the light between the palms, one red
  * cue >= 0.8 s after the arrival; standing it lands, a roll at the cue goes through it, a held guard pays
  * no health. And the cupped-hands option (`?ascBeamPose=cup`) gives every beam the cup.
  */
 async function scenarioInstant() {
-  out('\n== scenario INSTANT (Instant Wave: the sign, beside the hero, the cupped hands, a fair red cue; ?ascBeamPose=cup) ==');
+  out('\n== scenario INSTANT (Thousand-Li Tide: the sign, beside the hero, the cupped hands, a fair red cue; ?ascBeamPose=cup) ==');
   const { BEAM_TUNING: BT } = await imp('src/entities/enemies/ascendant/tuningBeam.js');
   const IN = BT.instant, lead = TUNING.flashLead;
   const G = build();
@@ -1795,7 +1795,7 @@ async function scenarioInstant() {
   const { game, input } = G;
   const d = game.dragon, p = game.player;
   const v = new THREE.Vector3(), w = new THREE.Vector3();
-  /** One Instant Wave on a hero `dist` m off; `answer(info)` every frame. Samples the body through it. */
+  /** One Thousand-Li Tide on a hero `dist` m off; `answer(info)` every frame. Samples the body through it. */
   const play = (dist = 9, answer = null, god = false) => {
     let snapT = null;
     const sg = d.fx.signSnap;
@@ -1804,10 +1804,10 @@ async function scenarioInstant() {
     d.fx.beamCharge = (...a) => { if (snapT === null) S.chargeBefore++; return bc?.apply(d.fx, a); };
     d.fx.cupCharge = (...a) => { if (snapT === null) S.chargeBefore++; else S.charge++; return cc?.apply(d.fx, a); };
     d.fx.signSnap = (...a) => { snapT = game.time; return sg?.apply(d.fx, a); };
-    const r = beamPlay(G, 'instantWave', { dist, form: 3, god, max: 8, step: (I) => {
+    const r = beamPlay(G, 'thousandTide', { dist, form: 3, god, max: 8, step: (I) => {
       const a = d.brain.act;
       if (S.x0 === null) S.x0 = { x: d.position.x, z: d.position.z };
-      if (a?.name === 'instantWave') {
+      if (a?.name === 'thousandTide') {
         const b = a.beats[0], u = (a.t - b.start) / (b.impact - b.start);
         if (u > 0.2 && u < IN.signAt - 0.02) {
           const h = d.tellPoint('fistR', v), hd = w.set(0, 0.16, 0.09).applyMatrix4(d.rig.head.matrixWorld);
@@ -1848,7 +1848,7 @@ async function scenarioInstant() {
   // 1. standing: the sign, gone, beside him; one red cue at the cupped palms, >= 0.8 s after the arrival
   const st = play(9);
   const S = st.S, f0 = st.flashes[0], c0 = st.hits.find((h) => h.r !== RESULT.IGNORED);
-  assert(st.started && S.arrive && S.browMin < 0.2 && S.chargeBefore === 0 && S.charge > 20, `Instant Wave: the sign (the hand ${S.browMin.toFixed(2)} m off his brow), gone at the snap; no light gathers before he arrives, then the cupped hands' charge (${S.chargeBefore} / ${S.charge} frames)`);
+  assert(st.started && S.arrive && S.browMin < 0.2 && S.chargeBefore === 0 && S.charge > 20, `Thousand-Li Tide: the sign (the hand ${S.browMin.toFixed(2)} m off his brow), gone at the snap; no light gathers before he arrives, then the cupped hands' charge (${S.chargeBefore} / ${S.charge} frames)`);
   assert(S.sep > IN.r - 0.8 && S.sep < IN.r + 0.8 && Math.abs(S.bearing) > 0.6 && Math.abs(S.bearing) < 2.0, `he arrives ${S.sep?.toFixed(2)} m from the hero, at his side (${S.bearing?.toFixed(2)} rad off his facing: not before, not behind)`);
   assert(st.flashes.length === 1 && f0.tell === TELL.RED && f0.t - S.arrive.t >= 0.8 - lead - 1e-6, `one red cue (${st.flashes.length}), ${tFmt(f0?.t - S.arrive.t)} after the arrival`);
   assert(c0 && c0.r === RESULT.HIT && c0.t - S.arrive.t >= 0.8 - 1e-6 && Math.abs(c0.t - f0.t - lead) < 0.09 && st.states.has('knockdown'), `standing, it lands ${tFmt(c0?.t - S.arrive.t)} after he arrived (>= 800), ${tFmt(c0?.t - f0?.t)} after its cue; knocked down`);
@@ -1881,12 +1881,12 @@ async function scenarioInstant() {
   assert(sides.size === 2 && bears.length === 6 && bears.every((b) => Math.abs(b) > 0.6 && Math.abs(b) < 2.0), `both of the hero's sides drawn, never behind or before him (${bears.map((b) => b.toFixed(2)).join(' ')})`);
   assert(!G.payload.size, `no non-finite payloads (${[...G.payload].join(', ')})`);
   // 5. the option: ?ascBeamPose=cup gives every beam the cupped hands (moves/kiBeam.js built under that
-  // URL); with no parameter today's palm thrust (Instant Wave alone cupped)
+  // URL); with no parameter today's palm thrust (Thousand-Li Tide alone cupped)
   const LS = await imp('src/entities/enemies/duelist/lookSwitch.js');
   const { X } = await imp('src/entities/enemies/ascendant/moves.js');
   const beamsOf = (M) => Object.values(M).flatMap((m) => m.beats.flatMap((b) => (Array.isArray(b.pick) ? b.pick : [b]))).filter((b) => b.beam);
   const today = beamsOf(MOVES ? Object.fromEntries(Object.entries(MOVES).filter(([, m]) => m.ki?.startsWith?.('beam'))) : {});
-  assert(today.length >= 6 && today.every((b) => !!b.beam.cup === (b.beam.kind === 'instant')), `no parameter: the beams as shipped (${today.filter((b) => b.beam.cup).length} cupped: Instant Wave's)`);
+  assert(today.length >= 6 && today.every((b) => !!b.beam.cup === (b.beam.kind === 'instant')), `no parameter: the beams as shipped (${today.filter((b) => b.beam.cup).length} cupped: Thousand-Li Tide's)`);
   LS.readLookUrl('?ascBeamPose=cup');
   try {
     const mod = await import(pathToFileURL(`${ROOT}/src/entities/enemies/ascendant/moves/kiBeam.js`).href + '?cup');
