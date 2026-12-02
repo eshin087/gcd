@@ -7182,6 +7182,9 @@ async function scenarioHeroLife() {
       last = line;
     };
     for (let c = 0; c < 40; c++) {
+      // (his health kept up: since the step stops at fighting range, ADR-lunge-stop, the chains land enough to
+      // kill the wyrm before the 40th, and a dead foe ends the chains)
+      if (d.alive !== false && Number.isFinite(d.maxHp)) d.hp = d.maxHp;
       for (let k = 0; k < 5; k++) { input.click(0); go(k === 4 ? 0.7 : CHAIN_EVERY, watch); }
       go(0.9, watch);
       lastDef = null;
