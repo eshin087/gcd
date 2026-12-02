@@ -2160,6 +2160,31 @@ const S = {
       assert(open === 0, `${L.id}: walking out every way (72) he is stopped (out to ${far.toFixed(1)} m), and a boss sent off the map is held on the same ground`);
       assert(loose === 0, canes ? `${L.id}: the wall of canes holds him (no stone: the thicket is the end)` : `${L.id}: every stop is against something drawn, a collider's face within 0.3 m of his (${loose} of 72 were not: worst ${Number.isFinite(worst) ? worst.toFixed(2) : '-'} m clear)`);
     }
+    // the Skybreak crown (?ring=c) has its own rim and its own walk edge: ground out to the rim's far side, the hero
+    // stopped by the rim's colliders, a boss held on the same ground and able to reach the neck toward the bonfire
+    {
+      const { world, colliders } = build(ringSet('c'));
+      const E = world.edge;
+      assert(E && E.walk && E.exact, `ring c: the crown has a walk edge (ground ${E ? `${Math.min(...E.W).toFixed(1)} - ${Math.max(...E.W).toFixed(1)} m` : 'none'})`);
+      if (E?.walk) {
+        let loose = 0;
+        for (let i = 0; i < 72; i++) {
+          const a = (i / 72) * Math.PI * 2, ux = Math.cos(a), uz = Math.sin(a);
+          const p = { x: ux * 6, z: uz * 6 };
+          for (let s = 0; s < 400; s++) {
+            p.x += ux * 0.2;
+            p.z += uz * 0.2;
+            world.resolve(p, rad, CONFIG.world.playerBound, false, 'hero');
+          }
+          let gap = Infinity;
+          for (const c of colliders.circles) gap = Math.min(gap, Math.hypot(p.x - c.x, p.z - c.z) - c.r - rad);
+          if (gap > 0.3 && Math.hypot(p.x, p.z) < E.heroAt(p.x, p.z) - rad - 0.3) loose++;
+        }
+        const b = { x: 0, z: 200 };
+        world.resolve(b, bossR, Infinity, false, 'boss');
+        assert(loose === 0 && b.z > 30 && b.z <= E.heroAt(0, 30) + 0.01, `ring c: walking out every way (72) he stops against the rim, never short of it in open ground (${loose}); a boss sent south reaches the neck (z ${b.z.toFixed(1)})`);
+      }
+    }
   },
 
   // ---------------------------------------------------------------- bites (BREAK.chip, ?chip=a): a blow takes the bricks where it struck

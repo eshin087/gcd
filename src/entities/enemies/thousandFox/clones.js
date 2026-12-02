@@ -5,6 +5,7 @@ import { HeroAnimator } from '../../player/anim.js';
 import { applyLimbs, limbsOn } from './limbs.js';
 import { batchRigid } from '../../../render/rigidBatch.js';
 import { perPhase } from '../duelist/realise.js';
+import { pearlLook } from './look.js';
 
 // The paper selves (ADR-147, reworked by ADR-154): Wen Yao's own extra bodies, as the Starless Lord's
 // spells are his own things (starlessLord/spells.js). The game still has ONE boss: this is a fixed pool
@@ -776,7 +777,8 @@ export class FoxClones {
         c.x = c.ax + (dx / L) * go * k;
         c.z = c.az + (dz / L) * go * k;
       }
-      const P = this._palmOf(c);
+      // (?foxPearl=a|b|c: its Pearl hangs in the air before it, out of its hands: look.js)
+      const P = pearlLook() === '0' ? this._palmOf(c) : this._orbOf(c);
       d.fx.pearlCharge?.(P.x, P.y, P.z, Math.min(1, u / 0.8), dt);
       return;
     }
@@ -926,6 +928,25 @@ export class FoxClones {
     return v;
   }
 
+  /** Where a self's Pearl hangs when no hand holds it (?foxPearl=a|b|c): before its chest. */
+  _orbOf(c) {
+    const v = this._v, y = fin(c.yaw);
+    v.set(c.x + Math.sin(y) * 0.75, fin(c.y) + 1.35, c.z + Math.cos(y) * 0.75);
+    if (!Number.isFinite(v.x + v.y + v.z)) v.set(c.x, 1.35, c.z);
+    return v;
+  }
+
+  /** Self i's chest (a self feeds the Pearl from there when no hand holds it, ?foxPearl=a|b|c), into
+   *  `out`, or null (as handPoint). */
+  chestPoint(i, out) {
+    const c = this.list[i];
+    if (!c?.alive || c.state === TWIN) return null;
+    const h = c.hs?.[0];
+    if (h && Number.isFinite(h.x + h.y + h.z)) out.set(h.x, h.y, h.z);
+    else out.set(c.x, 1.2, c.z);
+    return out;
+  }
+
   /** Self i's free hand (the Pearl's thread starts there), into `out`. */
   handPoint(i, out) {
     const c = this.list[i];
@@ -956,6 +977,7 @@ export class FoxClones {
     const d = this.d, H = d.hurtSpheres, L = d.lean, cam = this.game.camera?.position, CL = d.kit.CLIP;
     this._frameN = (this._frameN + 1) | 0;
     const limbs = limbsOn(); // (ADR-249: a self's limbs as his)
+    const held = pearlLook() === '0'; // (a self's hands on a Pearl: as shipped only)
     for (const c of this.list) {
       if (c.state === SEATED) {
         this._poseSeated(c, dt, L, cam);
@@ -972,10 +994,14 @@ export class FoxClones {
         // its blow's clip on its own clock: a windup longer than the clip's holds at the cock, a
         // shorter one skips into it (as his own held blows do); past the impact the clip runs on
         const bl = c.state === TWIN ? null : this.blows[c.blow];
-        const B = bl?.B, clip = c.state === TWIN ? CL?.orbHold : bl?.clip;
+        // (?foxPearl=a|b|c: the twin's hands leave its Pearl: it stands in its fight stance)
+        const B = bl?.B, clip = c.state === TWIN ? (held ? CL?.orbHold : null) : bl?.clip;
         if (clip && pl.atk.def !== clip) {
           pl.atk.def = clip;
           c.anim.play('duel', 0.01, true);
+        } else if (!clip && c.state === TWIN && pl.atk.def) {
+          pl.atk.def = null;
+          c.anim.play('loco', 0.12);
         }
         if (B) {
           const impT = B.impact, cockT = impT * (B.def?.cock ?? 0.7);
@@ -988,7 +1014,8 @@ export class FoxClones {
           pl.stateT = pl.animT = Math.max(0, ct);
         } else pl.stateT = pl.animT = 0;
       } else {
-        const want = c.state === ASSIST ? CL?.orbHold : c.state === LIFT ? CL?.liftHold ?? CL?.orbHold : null;
+        // (?foxPearl=a|b|c: no self holds or lifts a Pearl: the helpers stand by)
+        const want = !held ? null : c.state === ASSIST ? CL?.orbHold : c.state === LIFT ? CL?.liftHold ?? CL?.orbHold : null;
         if (want && pl.atk.def !== want) {
           pl.atk.def = want;
           c.anim.play('duel', 0.12, true);

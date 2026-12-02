@@ -1595,7 +1595,7 @@ export class Lab {
     el('span', 'lab-lbl', 'stance', stc).title = 'the stance he stands in: at ease, or the guard he takes in a fight';
     const stGrid = el('div', 'lab-grid', null, stc);
     stGrid.style.flex = '1';
-    this.ui.stanceBtns = [['auto', null, 'the game decides: the fight stance while locked on or in a boss fight'], ['at ease', false, 'hold the at-ease stance'], ['fight', true, 'hold the fight stance']].map(([name, v, tip]) => {
+    this.ui.stanceBtns = [['auto', null, 'the game decides: at ease (?stance=fight: the fight stance while locked on or in a boss fight)'], ['at ease', false, 'hold the at-ease stance'], ['fight', true, 'hold the fight stance']].map(([name, v, tip]) => {
       const btn = button(stGrid, name, () => {
         const pd = this.game.player?.debug;
         if (pd) pd.fightStance = v;
