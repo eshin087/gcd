@@ -4,9 +4,10 @@ name: CI
 # squash or rebase merges, admins included), so a merge puts on `main` exactly the tree this run
 # tested: a second run on the push to `main` re-checked a known result and doubled every merge.
 #
-# The tests run as four parallel jobs, each on its own runner (`tests/run.mjs --shard I/4` deals every
+# The tests run as six parallel jobs, each on its own runner (`tests/run.mjs --shard I/6` deals every
 # task to one of them); share 1 also builds the release file and the store build (ADR-153, ADR-310,
-# ADR-313). `test-and-build` waits for them all and is the one result branch protection reads. A PR that
+# ADR-313). Six, not four, since ADR-ci-six-shares: a PR waits for the slowest share, and the merge queue
+# is one PR at a time, so every minute here is a minute for each PR in line. `test-and-build` waits for them all and is the one result branch protection reads. A PR that
 # only changes docs (docs/, *.md, .claude/) skips the tests and the build, and `test-and-build` passes
 # at once.
 #
@@ -95,7 +96,7 @@ jobs:
       # every share runs to the end, so one red run shows every failure
       fail-fast: false
       matrix:
-        shard: ['1/4', '2/4', '3/4', '4/4']
+        shard: ['1/6', '2/6', '3/6', '4/6', '5/6', '6/6']
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -110,11 +111,11 @@ jobs:
       # billed a whole minute and a second checkout and install). They run even when that share's tests
       # failed, so one red run shows both.
       - name: build (npm run build)
-        if: ${{ matrix.shard == '1/4' && !cancelled() }}
+        if: ${{ matrix.shard == '1/6' && !cancelled() }}
         run: npm run build
       # the build that is sold (no Lab, no cheats): built here so the switch cannot rot (ADR-310)
       - name: store build (npm run build:store)
-        if: ${{ matrix.shard == '1/4' && !cancelled() }}
+        if: ${{ matrix.shard == '1/6' && !cancelled() }}
         run: npm run build:store
 
   # The required check. Green when every share (and the builds in share 1) passed, or when the PR is docs
