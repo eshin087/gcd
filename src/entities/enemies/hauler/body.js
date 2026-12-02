@@ -11,15 +11,14 @@ import { box, cylinder, prism } from './parts.js';
 //   bumper   the truck's bumper and headlamps      (a belt plate on the robot)
 //   glass    the truck's windscreen and cab roof   (inside the chest)
 //   nose     the jet's and helicopter's nose cone  (inside the chest)
-//   drill    the driller's stepped spiral bit      (inside the chest)
-//   hull     the driller's and the tank's armoured hull and track skirts (inside the pelvis)
-//   gun      a twin gun under each shoulder pad    (the truck's roof guns, the driller's flank guns)
+//   hull     the tank's armoured hull and track skirts (inside the pelvis)
+//   gun      a twin gun under each shoulder pad    (the truck's roof guns)
 //   bar      a barrel in each forearm              (the tank's twin cannon)
 //   tube     a rocket face in each forearm         (the helicopter's pods)
-//   lch      a launcher housing on each back plate (the truck's swept housings, the driller's deck housings;
+//   lch      a launcher housing on each back plate (the truck's swept housings;
 //            `lid` its lid, opened to fire)
-//   trk      a track belt in each shin             (the tank's and the driller's tracks)
-//   fin      a fin on each calf                    (the jet's twin fins, the helicopter's tail fins)
+//   trk      a track belt in each shin             (the tank's tracks)
+//   fin      a fin on each calf                    (the jet's twin fins, the helicopter's tail fins, the missile's)
 // The back plates (bp) and their extensions (bx) are the jet's wings, the helicopter's rotor, the tank's hull
 // sides and the housings' backs. The heel thrusters are the jet's nozzles and the helicopter's tail rotor.
 
@@ -67,7 +66,7 @@ export function buildBody(b) {
     add(bumper, box(0.42, 0.34, 0.6, { side: true, top: 0.5, bevel: 0.05 }), 'rustDark', [sx * 1.42, -0.22, 0.12]);
   }
 
-  // the driller's hull: a low armoured shell between the tracks, skirts over them, a grille and lamps at the back
+  // the tank's hull: a low armoured shell between the tracks, skirts over them, a grille and lamps at the back
   // (folded small inside the pelvis in every other form)
   const hull = joint('hull', hips);
   add(hull, sideProfile([[1.2, -0.3], [1.2, 0.35], [0.6, 0.8], [-2.6, 0.85], [-3.5, 0.55], [-3.6, -0.3]], 2.0, 0.08), 'rust');
@@ -98,22 +97,6 @@ export function buildBody(b) {
   add(waist, box(0.2, 1.05, 0.06, { bevel: 0.02 }), 'yellow', [0.54, 1.84, 0.74], [-0.12, 0.22, -0.5]);
   add(waist, prism([[-0.95, 0.55], [0.95, 0.55], [0.85, 0.0], [0.4, -0.6], [-0.4, -0.6], [-0.85, 0.0]], 0.32, 0.06), 'rust', [0, 1.74, -0.6]);
   add(waist, box(0.95, 0.25, 0.78, { cut: 0.06 }), 'graphite', [0, 2.38, -0.02]);
-
-  // the stepped spiral bit (the driller's), folded small inside the chest
-  const drill = joint('drill', waist);
-  add(drill, cylinder(1.02, 1.02, 0.3, 14), 'dark', [0, 0.12, 0]);
-  for (let i = 0; i < 6; i++) {
-    const r = 0.92 * (1 - i / 6.4);
-    add(drill, cylinder(r, r * 0.84, 0.5, 14), 'chrome', [0, 0.52 + i * 0.5, 0]);
-    add(drill, cylinder(r * 1.05, r * 1.02, 0.08, 14), 'graphite', [0, 0.3 + i * 0.5, 0]);
-  }
-  add(drill, cylinder(0.16, 0.02, 0.5, 8), 'chrome', [0, 3.5, 0]);
-  for (let f = 0; f < 2; f++) {
-    for (let i = 0; i < 9; i++) {
-      const t = (i + 0.5) / 9, a = t * PI * 4 + f * PI, r = 0.92 * (1 - t * 0.86) + 0.03;
-      add(drill, box(0.12, 0.1, 0.62 * (1 - t * 0.55), { bevel: 0.03 }), 'rustDark', [Math.cos(a) * r, 0.35 + t * 3.0, Math.sin(a) * r], [0.6, -a, 0]);
-    }
-  }
 
   // the jet's and the helicopter's nose cone: faceted, an amber canopy, a yellow chevron (inside the chest)
   const nose = joint('nose', waist);

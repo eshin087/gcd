@@ -165,6 +165,7 @@ export class HaulerFx {
       // (with a frame's margin: the cue is checked once a frame, and must never come later than its lead)
       if (!s.cued && s.T - s.t <= s.lead + 0.034) {
         s.cued = true;
+        s.cuedT = s.t;
         this._at(s, u1, q);
         try {
           s.onCue?.(q.x, q.y, q.z);
@@ -175,8 +176,10 @@ export class HaulerFx {
       // (low over the floor it meets the cover in its way: the shot ends on it, ADR-interchange)
       if (this._cover(s, u0, u1)) {
         this.flying.splice(i, 1);
+        // (a shot the cover ends before its cue has led it fully blows up on the cover, harmless to the hero)
+        const harmless = s.lead >= 0 && (!s.cued || s.t - (s.cuedT ?? s.t) < s.lead - 0.01);
         try {
-          s.onLand?.(s.bx, s.by, s.bz);
+          s.onLand?.(s.bx, s.by, s.bz, harmless);
         } catch (err) {
           console.error('[hauler] land', err);
         }
@@ -219,7 +222,7 @@ export class HaulerFx {
   ambient(dt) {
     const h = this.h, fx = this.game.fx, sin = Math.sin(h.yaw), cos = Math.cos(h.yaw);
     const A = fx?.alpha, F = fx?.fire;
-    const ground = h.mode === 'truck' || h.mode === 'tank' || h.mode === 'drill' || h.mode === 'truckToRobot';
+    const ground = h.mode === 'truck' || h.mode === 'tank' || h.mode === 'bike' || h.mode === 'car' || h.mode === 'truckToRobot' || h.mode === 'carToRobot';
     if (A && ground && Math.abs(h.speed) > 1.5 && h.alt > -0.5) {
       const k = Math.min(1, Math.abs(h.speed) / 10) * dt * 40;
       for (const w of h.P.wheel.slice(2)) {

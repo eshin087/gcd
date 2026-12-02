@@ -138,7 +138,7 @@ export const HAULER_ART = {
   dark: { ...LIT, ink: [0.04, 0.04, 0.045], light: [1.0, 0.5, 1.2, 0.018] },
   // the yellow markings (the chest's stripe, the right thigh, the wing and blade tips): kept few
   yellow: { ...LIT, ink: [0.78, 0.6, 0.05], light: [1.0, 0.6, 1.6, 0.03] },
-  // bronze steel: the drill's bit, the barrels, the hubs
+  // bronze steel: the barrels, the hubs
   chrome: { ...LIT, ink: [0.25, 0.18, 0.11], light: [0.95, 0.5, 1.5, 0.026] },
   // the windows: smoked; the jet's canopy: amber glass
   glass: { ...LIT, ink: [0.05, 0.06, 0.07], light: [1.2, 0.9, 2.6, 0.02] },

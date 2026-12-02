@@ -29,6 +29,9 @@ export const TUNING = {
   walk: { speed: 5, back: 2.6, turn: 4.5, near: 3.2, far: 9 }, // its walk (m/s), turn (rad/s), the range it closes to
   boost: { from: 6.5, speed: 11 }, // further than `from` m it skates in on the thrusters in its feet (m/s)
   think: { pause: [0.05, 0, 0], first: 0.3 }, // s between moves by phase (when it does not chain); before the first
+  // a strike every `every` [min, max] s (from one's start to the next's: the robot fights between them); `first` s
+  // into the fight the first (the owner's pick, 2026-12-01: every 6 - 8 s)
+  strike: { every: [6, 8], first: 3 },
   intro: { dur: 1.8 },
   bodyR: 1.6, // its footprint (m) round the pelvis and the chest
   // on a map with a drawn end (ADR-roam-whole-map) it may stand as far out as the hero's ground less this (m)
@@ -38,9 +41,9 @@ export const TUNING = {
   // the swept band is `width` m to each side, `front` m ahead of its root; above `maxAlt` m it meets nothing
   plough: {
     minSpeed: 1.5, perSpeed: 0.16, max: 2.4, blowSpeed: 7, jump: 4, maxAlt: 1.2,
-    mass: { robot: 0.5, truck: 1.3, tank: 1.6, drill: 1.5, jet: 0.6, heli: 0.4 },
-    width: { robot: 1.1, truck: 1.3, tank: 1.6, drill: 1.5, jet: 1.4, heli: 1.2 },
-    front: { robot: 0.6, truck: 1.9, tank: 1.6, drill: 2.0, jet: 1.5, heli: 0.5 },
+    mass: { robot: 0.5, truck: 1.3, tank: 1.6, jet: 0.6, heli: 0.4, bike: 0.9, car: 1.1, missile: 0 },
+    width: { robot: 1.1, truck: 1.3, tank: 1.6, jet: 1.4, heli: 1.2, bike: 0.8, car: 1.3, missile: 1 },
+    front: { robot: 0.6, truck: 1.9, tank: 1.6, jet: 1.5, heli: 0.5, bike: 1.0, car: 1.7, missile: 0 },
   },
   // a round, a shell or a rocket flying low meets the cover in its way (fx.js: world.destructibles.stop): what
   // stands between the Hauler and the hero takes it (power by kind) and the shot ends there
@@ -74,42 +77,53 @@ export const TUNING = {
       label: 'Missile Rain', kind: 'missiles', act: 'launch', range: [0, 30], weight: [1.6, 2, 2.2], cd: 3.5,
       raise: 0.3, count: 8, gap: 0.08, flight: 0.9, arc: 7, spread: 2.6, radius: 1.6, damage: 12, knockback: 3, hold: 0.4,
     },
-    // the forms (each its own arsenal)
+    // THE STRIKES (ADR-hauler-strikes; the owner, 2026-12-01: "all his transformation moments to be more of a quick
+    // epic attack"): `strike` moves, one every TUNING.strike.every s; each folds ON THE MOVE in `foldIn` s, makes one
+    // pass and folds back in `foldOut` s (the opening). Real time (not the move clock). Every blow red (a dodge) but
+    // the drive-by's rounds; the first >= 0.7 s after the strike's tell (`near` / `range`: it never starts a ram
+    // closer than its run-up allows).
     charge: {
-      label: 'Highway', kind: 'truck', range: [5, 30], weight: [1.6, 2, 2.4], cd: 4,
-      rev: 0.1, speed: 22, run: 18, width: 1.6, damage: 34, knockback: 7, knockdown: true,
+      label: 'Highway', kind: 'ram', strike: true, range: [8, 30], weight: [1.6, 1.8, 2], cd: 9,
+      foldIn: 0.4, foldOut: 0.5, near: 10, accel: 34, speed: 24, run: 22, past: 4, brake: 30,
+      width: 1.6, damage: 34, knockback: 7, after: 0.18,
     },
-    // the truck's and the driller's batteries: the twin guns (normal: rounds cued in flight), then the housings'
-    // missiles (red: cued in the fall); `aim` move s before the first round, `open` the lids' swing
     convoy: {
-      label: 'Convoy Battery', kind: 'battery', form: 'truck', clip: 'toTruck', range: [5, 30], weight: [1.2, 1.8, 2.2], cd: 5,
-      turn: 2.6, crawl: 4, near: 8, aim: 0.15, rounds: 10, gap: 0.09, speed: 17, spread: 0.6, radius: 0.9, damage: 6, knockback: 0.6,
-      open: 0.3, count: 8, mgap: 0.08, flight: 0.95, arc: 6.5, mspread: 2.6, mradius: 1.6, mdamage: 12, mknockback: 3, hold: 0.25,
-    },
-    grind: {
-      label: 'Bore Battery', kind: 'battery', form: 'drill', clip: 'toDrill', range: [4, 30], weight: [1, 1.6, 2.2], cd: 5,
-      turn: 2.0, crawl: 2.5, near: 6, aim: 0.15, rounds: 12, gap: 0.08, speed: 16, spread: 0.7, radius: 0.9, damage: 5, knockback: 0.5,
-      open: 0.3, count: 6, mgap: 0.1, flight: 1.0, arc: 5.5, mspread: 2.2, mradius: 1.6, mdamage: 12, mknockback: 3, hold: 0.25,
+      label: 'Convoy', kind: 'driveby', strike: true, range: [7, 30], weight: [1.3, 1.6, 2], cd: 10,
+      foldIn: 0.4, foldOut: 0.5, offset: 5.5, speed: 17, max: 2.6, past: 4, open: 4,
+      rounds: 7, gap: 0.09, rspeed: 17, spread: 0.6, rradius: 0.9, rdamage: 6,
+      count: 5, mgap: 0.09, flight: 0.8, arc: 6, mspread: 2.4, mradius: 1.6, mdamage: 12,
     },
     barrage: {
-      label: 'Twin Barrels', kind: 'tank', range: [3, 30], weight: [1.3, 2, 2.4], cd: 4,
-      shots: 3, aim: 0.4, gap: 0.42, shellSpeed: 45, radius: 2.3, damage: 24, knockback: 5, knockdown: true,
-    },
-    burrow: {
-      label: 'Undermine', kind: 'drill', range: [0, 30], weight: [1.1, 1.8, 2.4], cd: 4,
-      under: 15, tremor: 0.7, // (>= the cue's lead x phase 3's rate: 0.35 x 1.85)
-      radius: 2.5, damage: 32, knockback: 6, knockdown: true,
+      label: 'Big Shot', kind: 'bigshot', strike: true, range: [5, 30], weight: [1.4, 1.6, 2], cd: 9,
+      foldIn: 0.42, foldOut: 0.5, skid: 5, aim: 0.3, gap: 0.45, traverse: 7, shots: [1, 1, 2],
+      shellSpeed: 45, radius: 3.0, damage: 30, knockback: 6, kick: 7, k: 1.5,
     },
     salvo: {
-      label: 'Rotor Salvo', kind: 'heli', range: [0, 30], weight: [1, 1.8, 2.4], cd: 4.5,
-      fly: 0.4, rockets: 8, gap: 0.15, radius: 1.6, damage: 12, knockback: 3, alt: 5.5, stand: 8,
-      speed: 18, // (slow enough that the cue's lead fits in its flight from the stand-off)
+      label: 'Rotor Salvo', kind: 'rotor', strike: true, range: [3, 30], weight: [1.2, 1.6, 2], cd: 10,
+      foldIn: 0.5, foldOut: 0.5, stand: 4, closing: 9, alt: 5.5,
+      rockets: 6, gap: 0.07, ring: 3.2, speed: 22, radius: 1.5, damage: 12, wait: 0.15,
+      drop: 0.65, touch: 0.32, slamR: 3.0, slamDamage: 26,
     },
     dive: {
-      label: 'Skyfall', kind: 'jet', range: [0, 30], weight: [0.9, 1.6, 2.4], cd: 4.5,
-      // a strafing pass (guns walked along the floor through the hero), a turn, then the dive onto him
-      pass: { from: 12, speed: 20, alt: 5, every: 0.06, ahead: 8, round: 20, radius: 0.9, damage: 7, past: 5 },
-      turn: 0.8, radius: 3.4, damage: 36, knockback: 7, knockdown: true,
+      label: 'Skyfall', kind: 'flyby', strike: true, range: [6, 30], weight: [1.3, 1.6, 2], cd: 9,
+      foldIn: 0.38, foldOut: 0.5, speed: 24, alt: 5, max: 2.2, past: 3,
+      bombs: 6, every: 0.07, dropFrom: 9, ahead: 5, jitter: 1.3, fall: 0.5, radius: 1.6, damage: 14,
+    },
+    // the three forms that took the driller's place
+    wheelie: {
+      label: 'Road Rash', kind: 'bike', strike: true, range: [8, 30], weight: [1.3, 1.6, 2], cd: 9,
+      foldIn: 0.4, foldOut: 0.5, near: 10, accel: 36, speed: 26, offset: 1.4, drift: 2.2, swing: 1.1,
+      past: 3, brake: 42, radius: 2.0, damage: 28, knockback: 6,
+    },
+    cruise: {
+      label: 'Cruise Missile', kind: 'cruise', strike: true, range: [0, 30], weight: [1.1, 1.5, 2], cd: 11,
+      foldIn: 0.36, foldOut: 0.5, climb: 55, top: 24, hang: 0.2, fall: 62, len: 4.4,
+      radius: 3.4, power: 2.4, damage: 34, knockback: 7, k: 1.8,
+    },
+    drift: {
+      label: 'Drift King', kind: 'drift', strike: true, range: [4, 30], weight: [1.2, 1.6, 2], cd: 10,
+      foldIn: 0.4, foldOut: 0.5, r: 6.5, speed: 18, arc: 1.0, slip: 0.45, cut: 22, past: 3, brake: 26,
+      width: 1.5, damage: 30, knockback: 6, after: 0.15,
     },
   },
 };

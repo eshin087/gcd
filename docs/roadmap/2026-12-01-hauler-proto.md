@@ -15,3 +15,5 @@
 - [x] Three arena block-outs to pick from: the Interchange, the Breaker's Yard, the Quarry (`?haulerStage=`, ADR-hauler-arenas)
 - [x] The owner's pick: the Interchange, built as its own level, everything in reach breakable, fuel that burns and goes up, its body ploughs, cover stops its shots (ADR-interchange)
 - [ ] The Interchange: life blocks, sounds of its own, a reward, the owner's playtest
+- [x] Quick strikes: every transformation a ~2 s attack, a strike every 6 - 8 s; the driller out; a motorcycle, a cruise missile and a sports car in (ADR-hauler-strikes)
+- [ ] The owner's verdict on the new forms' looks and the strikes' pace; sounds for the new forms
