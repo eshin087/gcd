@@ -776,7 +776,7 @@ ticking a box here is an edit in place.
 
 ## M1.60 — Tian Lei as a recognizable homage (2026-11-22, `enemies/ascendant-homage`, ADR-150)
 - [x] Three homage bodies behind `?ascLook=`; the owner picked the orange gi (`h`)
-- [x] Instant Wave (form 3): the sign, beside the hero, a cupped-hands beam
+- [x] Thousand-Li Tide (form 3): the sign, beside the hero, a cupped-hands beam
 - [x] Options: every beam out of cupped hands (`?ascBeamPose=cup`), the pale gathered sphere (`?ascOrb=c`)
 - [ ] The owner picks the beam pose and the orb
 - [ ] The wink names for his techniques (proposed: Crane Wave, Spirit Lantern, Instant Step ...)

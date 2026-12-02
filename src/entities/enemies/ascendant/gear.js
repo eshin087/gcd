@@ -9,7 +9,7 @@ import {
 } from '../../player/heroGeo.js';
 import { toDragonLook } from '../ashDisciple/bodyArt.js';
 import { ASC_ART } from './bodyArt.js';
-import { ascLookNow, dressOf, at } from './look.js';
+import { ascLookNow, dressOf, at, ASC_HAIR_DARK } from './look.js';
 import { lookOf } from '../duelist/lookSwitch.js';
 
 // Tian Lei's gear: a bare-handed fighter on the hero's skeleton (built by the same buildHero(U,
@@ -211,7 +211,7 @@ function hairH(form) {
   }
   const hairOpt = lookOf('ascHair', '0', 'a');
   if (hairOpt === 'a') return goldCrown(form);
-  if (hairOpt === 'b') return goldRisen(form);
+  if (hairOpt === 'b' || ASC_HAIR_DARK.includes(hairOpt)) return goldRisen(form, hairOpt === 'e');
   const big = form === 3, k = big ? 1.3 : 1;
   const sharp = { taper: big ? 1.4 : 1.2, curl: big ? 0.02 : 0.05 };
   const one = [[0.35, 0.85, 0.22], [0.85, 0.85, 0.25], [1.35, 0.7, 0.26], [1.85, 0.6, 0.24], [2.4, 0.65, 0.22], [2.9, 0.75, 0.2]]
@@ -228,7 +228,7 @@ function hairH(form) {
 // the scalp (the shipped crown stood one and a half heads tall in form 2, two in form 3), and form 3
 // is form 2 stiffer, not taller: sharper tips, a few more spikes, one lock over the brow for two.
 /** The brow's locks: two short bangs (form 2), one longer lock hanging over the brow (form 3). */
-const bangs = (form) => (form === 3
+const bangs = (form, noLock = false) => (form === 3 && !noLock
   ? [spike(0.14, 0.8, { u: -0.95, f: 0.7, s: -0.15 }, 0.115, 0.042, { bend: FWD, curl: 0.3, taper: 0.9 })]
   : both([spike(0.2, 0.6, { u: -1, f: 0.5, s: 0.25 }, 0.075, 0.028, FRINGE)]));
 // a  a short crown: the shipped layout at about 60 % of its length, a little broader and leaning
@@ -243,8 +243,10 @@ function goldCrown(form) {
   return [...both(one), spike(0, 1.25, { u: 1, b: 0.3 }, 0.15 * k, 0.05, sharp), spike(Math.PI, 0.9, { u: 1, b: 0.6 }, 0.14 * k, 0.05, sharp), ...bangs(form)];
 }
 // b  his own hair risen: form 1's spikes, each where it grows, turned up and back (the same head of
-//    hair standing on end, not a new crown); form 3 a little longer and sharper
-function goldRisen(form) {
+//    hair standing on end, not a new crown); form 3 a little longer and sharper. The same shape serves
+//    the dark options c / d (look.js ASC_HAIR_DARK); e (`noLock`) keeps form 2's two short bangs in form
+//    3 instead of the one long lock over the brow.
+function goldRisen(form, noLock = false) {
   const big = form === 3, k = big ? 0.95 : 0.85;
   const o = { taper: big ? 1.35 : 1.1, curl: big ? 0.03 : 0.07 };
   const one = [
@@ -255,7 +257,7 @@ function goldRisen(form) {
     spike(2.35, 0.55, { b: 0.8, s: 0.35, u: 0.85 }, 0.17 * k, 0.048, o),
     spike(2.85, 0.15, { b: 1, s: 0.2, u: 0.5 }, 0.15 * k, 0.046, o),
   ];
-  return [...both(one), spike(0, 1.35, { u: 1, b: 0.4 }, 0.17 * k, 0.05, o), spike(Math.PI, 0.7, { b: 0.9, u: 0.8 }, 0.16 * k, 0.048, o), ...bangs(form)];
+  return [...both(one), spike(0, 1.35, { u: 1, b: 0.4 }, 0.17 * k, 0.05, o), spike(Math.PI, 0.7, { b: 0.9, u: 0.8 }, 0.16 * k, 0.048, o), ...bangs(form, noLock)];
 }
 
 // g  the son in purple: black spikes and a single lock on the brow (1); gold, the spikes up, two
@@ -330,17 +332,21 @@ function buildHead(ctx) {
     keep.push(x);
     return x;
   };
-  // the scalp: dark (form 1), gold (forms 2 - 3)
+  // the scalp: dark (form 1), gold (forms 2 - 3); `?ascHair=c | e` (look.js ASC_HAIR_DARK): the risen
+  // hair of forms 2 - 3 stays on form 1's dark material (d: on its own, lit by look.js, not dyed)
+  const hairOpt = lookOf('ascHair', '0', 'a');
+  const darkRisen = HAIR[look] === hairH && hairOpt !== 'd' && ASC_HAIR_DARK.includes(hairOpt);
+  const hairM = darkRisen ? M.shirt : M.hair, tipM = darkRisen ? M.shirt : M.hairTip;
   put(partGeometry('hair.cap'), M.shirt, 1, 1);
-  put(partGeometry('hair.cap'), M.hair, 2, 3);
+  put(partGeometry('hair.cap'), hairM, 2, 3);
   for (const form of [1, 2, 3]) {
     const locks = HAIR[look](form);
     if (!locks.length) continue;
     const g = lockGeometry(locks);
     if (form === 1) put(mergeGeometries([g.mass, g.tips]), M.shirt, 1, 1);
     else {
-      put(g.mass, M.hair, form, form);
-      put(g.tips, M.hairTip, form, form);
+      put(g.mass, hairM, form, form);
+      put(g.tips, tipM, form, form);
     }
   }
   if (look === 'a') {

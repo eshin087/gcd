@@ -497,7 +497,7 @@ export class AscFx extends LordFx {
     drawBeamCharge(this, x, y, z, clamp01(u), dt, form);
   }
 
-  /** The cupped hands' charge (the fourth wave: `?ascBeamPose=cup` and Instant Wave; u 0..1 every
+  /** The cupped hands' charge (the fourth wave: `?ascBeamPose=cup` and Thousand-Li Tide; u 0..1 every
    *  frame): the beam's charge (motes, threads, the floor lit) and on it a BALL of light held between the
    *  palms at the hip, growing to ~0.9 m across: a gold body filled to its edge, a rim turning, a small
    *  white heart, sparks crackling between the palms late. What reads of the technique at the game

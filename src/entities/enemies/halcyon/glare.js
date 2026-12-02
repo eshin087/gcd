@@ -18,7 +18,7 @@ import { perPhase } from '../duelist/realise.js';
 //           blade and rakes the set beside the hero. PERFECT parry: it goes back into his eyes (50, 34
 //           posture, he drops and reels; `dragon:returned`). His first Stare's tail whips across his own
 //           statue's neck: the head comes off (once a fight; ADR-160's moment).
-//   sweep   Red Glare (red): level at y 1.15, LIT AT THE CUE, swept so it crosses the hero's bearing (fixed
+//   sweep   White Glare (red): level at y 1.15, LIT AT THE CUE, swept so it crosses the hero's bearing (fixed
 //           at the cue) at the impact, `flashLead` later; on through its arc. One hit (24, knockdown) on a
 //           hero in its strip from the impact on. Safe: rolled through, behind cover, inside `safe` m.
 //   high    Scorched Avenue (red): he rises; the line through the hero is fixed and marked on the road
