@@ -265,13 +265,58 @@ export function buildBody(b) {
 // ADR-hauler-sheet-body: the robot's armour modelled in Blender after the owner's sheet (scripts/blender/hauler_parts.py
 // -> haulerParts.js): layered, chamfered plates on the pelvis, the torso, the pads, the arms, the fists and the legs.
 // It REPLACES the block plates of those joints (their own meshes; the kits, the wheels and every child joint stay),
-// so every fold works as before. 'box' (default until the owner picks): the block-built body above.
-export const bodyOf = () => (lookOf('haulerBody', 'box', 'box') === 'sheet' ? 'sheet' : 'box');
+// so every fold works as before. 'box': the block-built body above, alone.
+/**
+ * The robot's body (`?haulerBody=`, ADR-hauler-sheet-body): 'sheet' the armour sculpted in Blender after the sheet (the
+ * owner's pick, 2026-12-01: the default), 'box' the block body before it, 'model' the robot modelled from scratch.
+ */
+export const bodyOf = () => {
+  const v = lookOf('haulerBody', 'sheet', 'sheet');
+  return v === 'box' || v === 'model' ? v : 'sheet';
+};
+
+const ARMOURED = ['hips', 'waist', 'padL', 'padR', 'shL', 'shR', 'elL', 'elR', 'fistL', 'fistR', 'hipL', 'hipR', 'knL', 'knR', 'anL', 'anR'];
+
+function decode(P, mirror) {
+  const bin = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer;
+  const pos = new Float32Array(bin(P.p));
+  const idx = new Uint16Array(bin(P.i));
+  if (mirror) {
+    for (let i = 0; i < pos.length; i += 3) pos[i] = -pos[i];
+    for (let i = 0; i < idx.length; i += 3) {
+      const t = idx[i + 1];
+      idx[i + 1] = idx[i + 2];
+      idx[i + 2] = t;
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  return g;
+}
+
+/** Dress the armoured joints `J` in the sculpted parts (`parts`: haulerParts.js HAULER_PARTS); `add` as buildBody's. */
+export function sheetArmour(J, add, parts) {
+  for (const name of ARMOURED) {
+    const j = J[name];
+    if (!j) continue;
+    for (const c of [...j.children]) if (c.isMesh) j.remove(c);
+  }
+  for (const P of Object.values(parts)) {
+    const j = J[P.joint];
+    if (j) add(j, decode(P, false), P.mat);
+    // (the arm is modelled on the left: its right side mirrored)
+    if (/^(pad|sh|el|fist)L$/.test(P.joint)) {
+      const r = J[P.joint.slice(0, -1) + 'R'];
+      if (r) add(r, decode(P, true), P.mat);
+    }
+  }
+}
 
 // (the joints the modelled robot dresses: every one the robot shows, the head's group and the eyes among them)
-const ARMOURED = ['hips', 'waist', 'neck', 'head', 'visor', 'padL', 'padR', 'shL', 'shR', 'elL', 'elR', 'fistL', 'fistR', 'hipL', 'hipR', 'knL', 'knR', 'anL', 'anR'];
+const MODELLED = ['hips', 'waist', 'neck', 'head', 'visor', 'padL', 'padR', 'shL', 'shR', 'elL', 'elR', 'fistL', 'fistR', 'hipL', 'hipR', 'knL', 'knR', 'anL', 'anR'];
 
-function decode(P) {
+function decodeModel(P) {
   const bin = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer;
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(bin(P.p)), 3));
@@ -280,19 +325,20 @@ function decode(P) {
 }
 
 /**
- * Dress the rig in the robot modelled after the sheet (`parts`: haulerParts.js HAULER_PARTS, both sides written out):
+ * Dress the rig in the robot modelled from scratch after the sheet (`?haulerBody=model`; `parts`: haulerModel.js
+ * HAULER_MODEL_PARTS, both sides written out):
  * the block body's meshes come off every joint the robot shows and the model's go on. `J` the joints, `head` the
  * head's group (not a joint of the poses), `add` as buildBody's. The kits (the vehicles' parts) stay the block body's.
  */
-export function sheetArmour(J, head, add, parts) {
+export function modelArmour(J, head, add, parts) {
   const at = (name) => (name === 'head' ? head : J[name]);
-  for (const name of ARMOURED) {
+  for (const name of MODELLED) {
     const j = at(name);
     if (!j) continue;
     for (const c of [...j.children]) if (c.isMesh) j.remove(c);
   }
   for (const P of Object.values(parts)) {
     const j = at(P.joint);
-    if (j) add(j, decode(P), P.mat);
+    if (j) add(j, decodeModel(P), P.mat);
   }
 }

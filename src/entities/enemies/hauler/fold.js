@@ -34,7 +34,7 @@
 // through the keys with a flat tangent at an extreme. Each direction is its own clip. The body moves first and
 // the kit deploys last; out of a form the kit stows first.
 
-import { HAULER_SHEET_POSE } from './haulerParts.js';
+import { HAULER_MODEL_POSE } from './haulerModel.js';
 
 const PI = Math.PI, PI2 = PI / 2;
 
@@ -207,22 +207,33 @@ function mirror(P) {
 }
 
 /**
- * The modelled robot's rest pose (`?haulerBody=sheet`, ADR-hauler-sheet-body): its joints where the sheet's are (longer
+ * The sculpted body's robot (`?haulerBody=sheet`, ADR-hauler-sheet-body): the back plates fold up into a V between
+ * the shoulder blades, shorter, as on the sheet's back, instead of hanging down it as a slab (seen from the front, the
+ * slab filled the waist the sheet keeps open). Every clip unfolds them from here as from the robot.
+ */
+const SHEET_ROBOT = {
+  bpL: { p: [0.36, 2.3, -0.7], r: [PI - 0.22, 0, 0.42], s: [0.9, 0.62, 1] },
+  bxL: { p: [0, 0.05, -0.14], r: [0, 0, 0], s: [0.8, 0.4, 1] },
+};
+
+/**
+ * The modelled robot's rest pose (`?haulerBody=model`, ADR-hauler-sheet-body): its joints where the sheet's are (longer
  * legs in a wider stance, the arms hanging a little forward), as hauler_robot.py modelled it; the kits (the vehicles'
  * parts, which the sheet's robot does not show) folded away inside the body. Every clip unfolds them from here.
  */
 const TUCK = (p) => ({ p, r: [0, 0, 0], s: 0.02 });
-const SHEET_ROBOT = {
-  ...Object.fromEntries(Object.entries(HAULER_SHEET_POSE).filter(([k]) => !k.endsWith('R')).map(([k, v]) => [k, { p: v.p, r: v.r, s: 1 }])),
+const MODEL_ROBOT = {
+  ...Object.fromEntries(Object.entries(HAULER_MODEL_POSE).filter(([k]) => !k.endsWith('R')).map(([k, v]) => [k, { p: v.p, r: v.r, s: 1 }])),
   bumper: TUCK([0, 0.1, 0]), glass: TUCK([0, 1.0, 0]), nose: TUCK([0, 1.0, 0]), hull: TUCK([0, 0, 0]),
   gunL: TUCK([0, 0, 0]), barL: TUCK([0, 0, 0]), tubeL: TUCK([0, -0.4, 0]), finL: TUCK([0, -0.4, 0]), trkL: TUCK([0, -0.6, 0]),
   wfL: TUCK([0.1, 0, 0]), w1L: TUCK([0, -0.5, 0]), w2L: TUCK([0, -1.0, 0]),
   bpL: { p: [0.2, 1.0, -0.2], r: [PI - 0.12, 0, 0], s: 0.02 }, bxL: TUCK([0, 0.05, -0.14]), lchL: TUCK([0, 0.3, 0.1]),
 };
 
-/** The forms' poses (`sheet`: the sculpted body's robot). */
-export function makePoses(sheet = false) {
-  return { robot: mirror(sheet ? { ...ROBOT, ...SHEET_ROBOT } : ROBOT), truck: mirror(TRUCK), jet: mirror(JET), tank: mirror(TANK), heli: mirror(HELI), bike: mirror(BIKE), missile: mirror(MISSILE), car: mirror(CAR) };
+/** The forms' poses (`body`: body.js bodyOf(): 'sheet' and 'model' pose the robot their own way). */
+export function makePoses(body = 'box') {
+  const robot = body === 'sheet' ? { ...ROBOT, ...SHEET_ROBOT } : body === 'model' ? { ...ROBOT, ...MODEL_ROBOT } : ROBOT;
+  return { robot: mirror(robot), truck: mirror(TRUCK), jet: mirror(JET), tank: mirror(TANK), heli: mirror(HELI), bike: mirror(BIKE), missile: mirror(MISSILE), car: mirror(CAR) };
 }
 
 const both = (n) => [n + 'L', n + 'R'];
