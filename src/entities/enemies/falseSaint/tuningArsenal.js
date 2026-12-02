@@ -43,6 +43,25 @@ export const TUNING_ARSENAL = {
   // knocked down, `knockback` m out of its side). Every `every` s what stands in it is struck (`sweep`
   // power, at its real height), the floor under it is trenched (world.impact stations `trenchR` m every
   // `step` m, a 'beam' mark) and set alight (`ignite`); a beam scar along it every `markEvery` s.
+  // ---- PENTECOST, the flamethrower (phase 1 on, red, held): the right sleeve torn open, a nozzle formed over the
+  // hand (forms.js `flame`); fire poured `len` m before him, `w` m wide, lit at the impact on the hero's bearing and
+  // swept `arc` degrees toward his side over `lit` s; the floor it pours on catches (`ignite`). One hit (red: roll
+  // out of it). The world's numbers as the palm beam's.
+  pentecost: {
+    windup: 1.1, cock: 0.8, fix: 0.7, lit: 1.0, len: 5.2, w: 2.2, arc: 50, walk: 0, damage: 20, knockback: 3.5,
+    sweep: 1.0, trench: 0.5, trenchR: 0.9, step: 1.2, ignite: 0.9, markPower: 0.8, markEvery: 0.3, dim: 0.3,
+    weight: [1.8, 0, 0, 0], cooldown: [8, 11, 12, 12], band: [1.2, 6], recovery: 1.0,
+  },
+  // ---- ASPERGILL, the grenade launcher (phase 1 on): the right sleeve torn open, a stubby drum launcher formed on the
+  // forearm (forms.js `grenade`); three grenades lobbed (`T` s in the air, an arc `arc` m high) onto marks of `r` m:
+  // the first on the hero, the next led by his movement and `side` m to either side; each its own red flash on its
+  // mark flashLead before it lands. A blast (`damage`, `worldR` m of the set at `power`).
+  aspergill: {
+    windup: [1.0, 0.5, 0.5], cock: 0.75, T: 1.1, arc: 3.2, r: 1.6, side: 1.8, lead: 0.5, damage: 18, knockback: 4, power: 2.0, worldR: 2.0,
+    // (a mid-range move: past `band`'s 9 m his jet step closes the gap from phase 2, saint.mjs `he jets at a far hero`)
+    weight: [1.8, 0, 0, 0], cooldown: [9, 12, 13, 13], band: [2, 9], recovery: 0.9,
+  },
+
   absolution: {
     windup: 1.5, cock: 0.82, fix: 0.72, lit: 1.2, len: 18, w: 1.3, arc: 34, walk: 1.3, damage: 28, knockback: 5,
     sweep: 1.5, trench: 1.0, trenchR: 0.75, step: 1.3, ignite: 0.8, markPower: 1.5, markEvery: 0.3, dim: 0.6,

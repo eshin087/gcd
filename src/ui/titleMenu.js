@@ -201,6 +201,13 @@ export class TitleMenu {
       sync();
       this.news = news;
     }
+    // LAB: the training room with the Cinder Wyrm, loaded and ready (no stage or boss to pick)
+    if (this.stage?.openLab) {
+      const L = this._entry(host, 'lab', 'lab', 'gm-x gm-small', () => this.stage.openLab());
+      el('span', 'gm-name', 'LAB', L.btn);
+      L.btn.title = 'the training room with the Cinder Wyrm';
+      this.labButton = L.btn;
+    }
     const C = this._entry(host, 'ctrl', 'ctrl', 'gm-x gm-small', () => this.drawer(!this.drawerOn));
     el('span', 'gm-name', 'CONTROLS', C.btn);
     this.ctrlButton = C.btn;
@@ -268,7 +275,7 @@ export class TitleMenu {
   /** The detail of the selection: a world (the last one shown while the rush, news or controls entry
    *  is selected: the rush says all it has on its own button). */
   _detail(force) {
-    const other = this.sel === 'news' || this.sel === 'ctrl' || this.sel === 'rush';
+    const other = this.sel === 'news' || this.sel === 'ctrl' || this.sel === 'lab' || this.sel === 'rush';
     const id = other ? this._shown ?? this.current : this.sel ?? this.current;
     if (id === this._shown && !force) return;
     this._shown = id;

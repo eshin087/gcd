@@ -87,6 +87,19 @@ export function applyLevel(level) {
   for (const [k, v] of Object.entries(W)) CONFIG.world[k] = v && typeof v === 'object' ? { ...v } : v;
 }
 
+/** `href` for the training room with the Cinder Wyrm (the default level) in it: `?stage=lab&lab&training`.
+ *  The title screen's and the pause menu's LAB button go here, so the room opens ready to use, with no
+ *  stage or boss to pick first. `?rush` and `?level` are dropped (the default level is the wyrm). */
+export function trainingUrl(href) {
+  const u = new URL(href);
+  u.searchParams.delete('rush');
+  u.searchParams.delete('level');
+  u.searchParams.set('stage', 'lab');
+  u.searchParams.set('lab', '');
+  u.searchParams.set('training', '');
+  return u.toString().replace(/=(&|$)/g, '$1');
+}
+
 /** `href` with `?level=<id>` set (the other query parameters, e.g. `?lab`, are kept; `?rush` is not:
  *  a level's own page is never a boss rush page, game/rush.js rushUrl). */
 export function levelUrl(id, href) {

@@ -63,7 +63,7 @@ const VEIL_OWN = ['pace'];
 // 2026-11-28). Local seconds alone: tunePace 39, v04Shell 29, v04Motion 29, v04Hands 21, tuneTraining 15, arFair 14,
 // mllinks 13; the rest 157. `saint` runs `all` without them, so a new scenario lands there by itself.
 const SAINT = 'tests/integration/saint.mjs';
-const SAINT_CHROME = ['chromeStory', 'chromeForms', 'chromeCannon', 'chromeAlloc'];
+const SAINT_CHROME = ['chromeStory', 'chromeHits', 'chromeForms', 'chromeCannon', 'chromeAlloc'];
 const SAINT_OWN = ['tunePace', 'v04Shell', 'v04Motion', 'v04Hands', 'tuneTraining', 'arFair', 'mllinks', ...SAINT_CHROME];
 // the training room's scenarios (tr*), a process of their own: still the longest task with them in `saint`
 // (about 600 s on CI, 2026-11-30; they are about a third of it). ADR-324

@@ -213,7 +213,9 @@ const mlUpCoil = {
 // (v04: the hand-heel driven up and OUT in front of the chin, not up the chest: a gap between the arm and the
 // body seen from above; it was 0.16 m from his chest's axis at the contact)
 const mlUp = {
-  yaw: 0.22, bY: -0.08, pitch: -0.08, spX: -0.06, hip: 0.14, rH: [0.08, 0.2, 0.54], rP: [-0.8, -0.6, 0.3], sw: [0, 1.5], lH: [-0.04, -0.06, 0.2],
+// (ADR-saint-forms-v2: at 1.5x the hero the hand-heel rose past the hero's head: he stays sunk into it and drives it
+// up under a chin two thirds his height)
+  yaw: 0.22, bY: -0.3, pitch: 0.06, spX: -0.06, hip: 0.14, rH: [0.08, -0.08, 0.5], rP: [-0.8, -0.6, 0.3], sw: [0, 1.5], lH: [-0.04, -0.06, 0.2],
   rF: [-0.2, ANK, -0.14], rFy: 0.1, lF: [0.24, ANK, 0.3],
 };
 
