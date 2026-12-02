@@ -31,6 +31,20 @@ export const TUNING = {
   think: { pause: [0.05, 0, 0], first: 0.3 }, // s between moves by phase (when it does not chain); before the first
   intro: { dur: 1.8 },
   bodyR: 1.6, // its footprint (m) round the pelvis and the chest
+  // on a map with a drawn end (ADR-roam-whole-map) it may stand as far out as the hero's ground less this (m)
+  edgePad: 2.2,
+  // its body meets the world (boss.js `_plough`, ADR-interchange): power = (speed - minSpeed) x perSpeed x its form's
+  // mass, at most `max`; a brush below `blowSpeed` m/s (it shoves and chips), a blow above (a car in its lane goes);
+  // the swept band is `width` m to each side, `front` m ahead of its root; above `maxAlt` m it meets nothing
+  plough: {
+    minSpeed: 1.5, perSpeed: 0.16, max: 2.4, blowSpeed: 7, jump: 4, maxAlt: 1.2,
+    mass: { robot: 0.5, truck: 1.3, tank: 1.6, drill: 1.5, jet: 0.6, heli: 0.4 },
+    width: { robot: 1.1, truck: 1.3, tank: 1.6, drill: 1.5, jet: 1.4, heli: 1.2 },
+    front: { robot: 0.6, truck: 1.9, tank: 1.6, drill: 2.0, jet: 1.5, heli: 0.5 },
+  },
+  // a round, a shell or a rocket flying low meets the cover in its way (fx.js: world.destructibles.stop): what
+  // stands between the Hauler and the hero takes it (power by kind) and the shot ends there
+  cover: { below: 2.4, after: 0.12, power: { bullet: 0.22, shell: 1.2, rocket: 0.8, missile: 0.8 } },
   // the moves: `range` [min, max] m to the hero it starts them from, `weight` by phase, `cd` s before it repeats one
   moves: {
     haymaker: {

@@ -13,4 +13,5 @@
 - [ ] The owner's verdict on Pit Viper (films in `.claude/hauler-review/pit-viper/`)
 - [ ] The fight: the owner's playtest, sounds, an integration suite
 - [x] Three arena block-outs to pick from: the Interchange, the Breaker's Yard, the Quarry (`?haulerStage=`, ADR-hauler-arenas)
-- [ ] The owner's pick of the three, then built as its own level (registry, life blocks, a cost-budget row, the title's slot)
+- [x] The owner's pick: the Interchange, built as its own level, everything in reach breakable, fuel that burns and goes up, its body ploughs, cover stops its shots (ADR-interchange)
+- [ ] The Interchange: life blocks, sounds of its own, a reward, the owner's playtest

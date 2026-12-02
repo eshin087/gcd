@@ -4,6 +4,8 @@
 // (world.impact: the floor's mark, char, fire and whatever stands near). Its own seeded stream: nothing here
 // draws Math.random.
 
+import { TUNING } from './tuning.js';
+
 const TAU = Math.PI * 2;
 const DUST = [0.32, 0.29, 0.25], DUST_END = [0.12, 0.11, 0.1];
 const CHUNK = [0.4, 0.36, 0.3], CHUNK_END = [0.15, 0.13, 0.11];
@@ -122,6 +124,29 @@ export class HaulerFx {
     this.flying.push({ kind, ax: a.x, ay: a.y, az: a.z, bx: b.x, by: b.y, bz: b.z, arc: o.arc ?? 0, t: 0, T, lead: o.lead ?? -1, onCue: o.onCue, onLand: o.onLand, cued: !(o.lead >= 0) });
   }
 
+  /**
+   * The step u0 -> u1 of flight `s` low over the floor (TUNING.cover.below m) meets a cover piece in its way
+   * (world.destructibles.stop: it takes the shot's power): the flight's end moves to where it struck. Returns whether.
+   */
+  _cover(s, u0, u1) {
+    const C = TUNING.cover, D = this.game.world?.destructibles;
+    if (!D?.stop || !(s.t > C.after) || !(u1 > u0)) return false;
+    const a = this._at(s, u0, (this._ca ??= { x: 0, y: 0, z: 0 })), b = this._at(s, u1, (this._cb ??= { x: 0, y: 0, z: 0 }));
+    if (Math.min(a.y, b.y) > C.below) return false;
+    const o = (this._co ??= { kind: 'blunt', by: 'boss', y: 1, dx: 0, dz: 0 });
+    o.kind = s.kind === 'bullet' ? 'blunt' : 'blast';
+    o.y = (a.y + b.y) / 2;
+    o.dx = b.x - a.x;
+    o.dz = b.z - a.z;
+    const hit = D.stop(a.x, a.z, b.x, b.z, 0.12, C.power[s.kind] ?? 0.3, o);
+    if (!hit) return false;
+    const t = Number.isFinite(D.coverT) ? D.coverT : 1;
+    s.bx = a.x + (b.x - a.x) * t;
+    s.by = a.y + (b.y - a.y) * t;
+    s.bz = a.z + (b.z - a.z) * t;
+    return true;
+  }
+
   /** Where flight `s` is at u (0..1), into `out`. */
   _at(s, u, out) {
     out.x = s.ax + (s.bx - s.ax) * u;
@@ -146,6 +171,16 @@ export class HaulerFx {
         } catch (err) {
           console.error('[hauler] cue', err);
         }
+      }
+      // (low over the floor it meets the cover in its way: the shot ends on it, ADR-interchange)
+      if (this._cover(s, u0, u1)) {
+        this.flying.splice(i, 1);
+        try {
+          s.onLand?.(s.bx, s.by, s.bz);
+        } catch (err) {
+          console.error('[hauler] land', err);
+        }
+        continue;
       }
       if (F) {
         const smoky = s.kind === 'rocket' || s.kind === 'missile', bullet = s.kind === 'bullet';

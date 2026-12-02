@@ -172,8 +172,9 @@ export class HaulerBoss {
         this._brain(dt);
     }
     this._posture(dt);
-    // on (or under) the floor it keeps to its circle whatever it does; only the fliers leave it
+    // on (or under) the floor it keeps to its ground whatever it does; only the fliers leave it
     if (!AIR.has(h.mode) && h.alt < 1) this._bound();
+    this._plough(dt);
     h.update(dt);
     this.fx.update(dt);
     this.fx.ambient(dt);
@@ -229,9 +230,20 @@ export class HaulerBoss {
     return this._s / 4294967296;
   }
 
-  /** Keep the root inside the boss's circle (CONFIG.world.dragonBound round the origin). */
+  /** How far from the centre it may stand toward (x, z): on a map with a drawn end (world.edge, ADR-roam-whole-map)
+   *  the hero's ground less its body, so it follows him anywhere; else its circle (CONFIG.world.dragonBound). */
+  _reach(x, z) {
+    const E = this.game.world?.edge;
+    if (E?.walk && typeof E.heroAt === 'function') {
+      const r = E.heroAt(x, z);
+      if (Number.isFinite(r) && r > 4) return r - T.edgePad;
+    }
+    return fin(CONFIG.world.dragonBound, 12);
+  }
+
+  /** Keep the root on its ground (`_reach`). */
   _bound() {
-    const h = this.h, R = fin(CONFIG.world.dragonBound, 12);
+    const h = this.h, R = this._reach(h.x, h.z);
     const r = Math.hypot(h.x, h.z);
     if (r > R) {
       h.x *= R / r;
@@ -241,10 +253,37 @@ export class HaulerBoss {
     return false;
   }
 
-  /** A point brought inside its circle (k: a share of the circle's radius). */
+  /** A point brought onto its ground (k: a share of the reach). */
   _inside(p, k = 1) {
-    const R = fin(CONFIG.world.dragonBound, 12) * k, r = Math.hypot(p.x, p.z), f = r > R ? R / r : 1;
+    const R = this._reach(p.x, p.z) * k, r = Math.hypot(p.x, p.z), f = r > R ? R / r : 1;
     return { x: p.x * f, z: p.z * f };
+  }
+
+  /**
+   * Its body meets the world (ADR-interchange): on (or near) the floor, whatever it drives or walks into takes a
+   * blow by its speed and its form's mass, a brush when it is slow (it shoves, it chips) and a blow when it is fast (a
+   * car in a lane it drives down is broken open). A frame that moved it more than `jump` m is a teleport: skipped.
+   */
+  _plough(dt) {
+    const h = this.h, D = this.game.world?.destructibles, P = T.plough;
+    const st = (this._pl ??= { x: h.x, z: h.z, o: { kind: 'blunt', by: 'boss', dx: 0, dz: 0, y: 0.8, incidental: true, brush: true } });
+    const dx = h.x - st.x, dz = h.z - st.z, d = Math.hypot(dx, dz);
+    const ax = st.x, az = st.z;
+    st.x = h.x;
+    st.z = h.z;
+    if (!D?.sweep || !(dt > 0) || d < 1e-3 || d > P.jump || this.under || h.alt > P.maxAlt || h.alt < -0.5) return;
+    if (this.state !== 'combat' && this.state !== 'broken') return;
+    const speed = d / dt;
+    if (speed < P.minSpeed) return;
+    const mass = P.mass[h.mode] ?? 1, power = Math.min(P.max, (speed - P.minSpeed) * P.perSpeed * mass);
+    if (power < 0.04) return;
+    const o = st.o;
+    o.dx = dx;
+    o.dz = dz;
+    o.brush = speed < P.blowSpeed;
+    // (the front of it: its root is its middle; what is in front of it is what it meets)
+    const ux = dx / d, uz = dz / d, f = P.front[h.mode] ?? 1;
+    D.sweep(ax + ux * f, az + uz * f, h.x + ux * f, h.z + uz * f, P.width[h.mode] ?? 1, power, o);
   }
 
   _brain(dt) {

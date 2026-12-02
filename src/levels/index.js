@@ -9,6 +9,7 @@ import { SCRIPTHALL } from './scripthall.js';
 import { HALCYON } from './halcyon.js';
 import { VEIL } from './veil.js';
 import { FOUNDRY_LEVEL } from './foundry.js';
+import { INTERCHANGE } from './interchange.js';
 import { createTrainingRoom, ROOM_WORLD } from '../world/trainingRoom.js';
 import { addBorder } from '../world/border.js';
 
@@ -36,7 +37,7 @@ const bordered = (L) =>
     },
   });
 
-export const LEVELS = Object.freeze([CINDERWOOD, ASHFALL, STARLESS, SKYBREAK, FOXFIRE, WINDLESS, SCRIPTHALL, HALCYON, VEIL, FOUNDRY_LEVEL].map(bordered));
+export const LEVELS = Object.freeze([CINDERWOOD, ASHFALL, STARLESS, SKYBREAK, FOXFIRE, WINDLESS, SCRIPTHALL, HALCYON, VEIL, FOUNDRY_LEVEL, INTERCHANGE].map(bordered));
 export const DEFAULT_LEVEL = LEVELS[0];
 
 /** The level with this id or alias (case-insensitive), or null. */

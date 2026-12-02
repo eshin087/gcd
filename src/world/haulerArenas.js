@@ -9,19 +9,22 @@ import { prep, carve, mul, slabGeometry, SLAB_LOOK, buildBonfire, buildRubble, g
 import { facetCol } from './landmarks.js';
 import { bx, cy, rod, place } from './foundryProps.js';
 import { buildTree, buildSkyDome } from './townProps.js';
+import { breakableFloor } from './floor.js';
+import { addSlabRims } from '../render/dragonFloor.js';
 
-// PROTOTYPE, NOT A LEVEL: three block-out arenas for the Hauler (`?boss=hauler&haulerStage=highway|yard|quarry`,
-// entities/enemies/hauler/level.js), shown to the owner so its charges, shells, missiles and burrowing can be seen
-// in each place before one is built as the Hauler's own level. Shapes and layout only, by day (the owner's picks for
-// stages: daylight, a place that says where it is, no people, nothing black over the fight): boxes and cylinders
-// through the prop art path, every piece that stands in reach a breakable (bites, topples, fire on wood).
-//   highway  THE INTERCHANGE: a six-lane highway under an overpass, stalled cars, a jackknifed trailer, a sign gantry
+// The Hauler's arenas (ADR-hauler-arenas). Three block-outs were shown to the owner (2026-12-01) so its charges,
+// shells, missiles and burrowing could be seen in each place; the owner picked the highway, now THE INTERCHANGE, a
+// level of its own (world/interchange.js, levels/interchange.js, ADR-interchange). This module keeps the shared
+// machinery (`buildStage`: the seamless carved floor, the pieces, the sky dome) and the builders the Interchange uses,
+// and the two block-outs not picked, as they were shown (`?boss=hauler&haulerStage=yard|quarry`). Shapes by day (the
+// owner's picks for stages: daylight, a place that says where it is, no people, nothing black over the fight): boxes
+// and cylinders through the prop art path, every piece that stands in reach a breakable (bites, topples, fire on wood).
 //   yard     THE BREAKER'S YARD: a scrapyard, stacks of crushed cars, containers, a crane with its magnet, a crusher
 //   quarry   THE QUARRY: a pale limestone pit, its benches stepping up round the fight, a giant haul truck, a conveyor
 // The floor is carved slabs (its paint thin carved strips), the far scenery one static prop-art mesh. No Math.random:
 // the set's streams.
 
-export const HAULER_STAGES = Object.freeze(['highway', 'yard', 'quarry']);
+export const HAULER_STAGES = Object.freeze(['yard', 'quarry']);
 
 /** The stage a URL asks for (`?haulerStage=`), or null. */
 export function haulerStageOf(search) {
@@ -36,34 +39,34 @@ export function haulerStageOf(search) {
 }
 
 // ---------------------------------------------------------------- shared helpers
-const edgeBand = (px, py, pz, nx, ny) => (ny > 0.5 && ny < 0.95 ? 1 : 0);
-const lit = (nx, ny, nz) => 0.8 + 0.22 * (Math.abs(nx) * 0.9 + ny * 1.1 + Math.abs(nz) * 0.75);
+export const edgeBand = (px, py, pz, nx, ny) => (ny > 0.5 && ny < 0.95 ? 1 : 0);
+export const lit = (nx, ny, nz) => 0.8 + 0.22 * (Math.abs(nx) * 0.9 + ny * 1.1 + Math.abs(nz) * 0.75);
 /** Carve parts [[geo, col | fn, k?]] for prop art; returns the geos (local frame). */
-function ink(parts, H = 3, ao0 = 0.55) {
+export function ink(parts, H = 3, ao0 = 0.55) {
   for (const [g, col, k = 1] of parts) {
     carve(g, { col: typeof col === 'function' ? col : facetCol(col, k), ao: (px, py) => ao0 + (1 - ao0) * Math.min(1, Math.max(0, py) / H), edge: edgeBand });
   }
   return parts.map((p) => p[0]);
 }
 /** A worn colour: the base x a slow blotch (world position). */
-const worn = (col, f = 0.9, seed = 0) => (px, py, pz, nx, ny, nz) => mul(col, (0.72 + 0.34 * fbm2(px * f + seed, pz * f + py * 0.7 - seed, 2)) * lit(nx, ny, nz));
+export const worn = (col, f = 0.9, seed = 0) => (px, py, pz, nx, ny, nz) => mul(col, (0.72 + 0.34 * fbm2(px * f + seed, pz * f + py * 0.7 - seed, 2)) * lit(nx, ny, nz));
 /** Corrugated sheet: ribs every 0.3 m along u (a function of the position). */
-const ribbed = (col, along = 'x') => (px, py, pz, nx, ny, nz) => {
+export const ribbed = (col, along = 'x') => (px, py, pz, nx, ny, nz) => {
   const u = along === 'x' ? px : along === 'z' ? pz : py;
   const rib = 0.82 + 0.22 * Math.abs(Math.sin(u * 10.5));
   return mul(col, rib * (0.78 + 0.3 * fbm2(px * 0.8 + pz * 0.6, py * 0.9, 2)) * lit(nx, ny, nz));
 };
 /** A wheel standing on its edge, its axle along local x, centred on (x, y, z). */
-function wheel(r, t, x, y, z, sides = 10) {
+export function wheel(r, t, x, y, z, sides = 10) {
   const g = prep(new THREE.CylinderGeometry(r, r, t, sides, 1));
   g.rotateZ(Math.PI / 2);
   g.translate(x, y, z);
   return g;
 }
 /** A disc lying flat (a tyre on its side, a drum's lid). */
-const flat = (r, t, x, y, z, sides = 10) => cy(r, r, t, x, y, z, sides);
+export const flat = (r, t, x, y, z, sides = 10) => cy(r, r, t, x, y, z, sides);
 /** A sloping box from (x, y0, z0) to (x, y1, z1) along local z, w wide, t thick (a ramp, a boom, a belt). */
-function slope(w, t, x, y0, z0, y1, z1) {
+export function slope(w, t, x, y0, z0, y1, z1) {
   const len = Math.hypot(z1 - z0, y1 - y0);
   const g = bx(w, t, len);
   g.translate(0, -t / 2, 0);
@@ -73,7 +76,7 @@ function slope(w, t, x, y0, z0, y1, z1) {
 }
 
 // palette (linear albedo, by day)
-const K = Object.freeze({
+export const K = Object.freeze({
   asphalt: [0.085, 0.085, 0.09],
   asphaltWorn: [0.11, 0.105, 0.1],
   white: [0.62, 0.6, 0.55],
@@ -99,12 +102,12 @@ const K = Object.freeze({
   red: [0.32, 0.05, 0.035],
   burnt: [0.035, 0.03, 0.028],
 });
-const CAR_COLS = [[0.4, 0.07, 0.05], [0.5, 0.5, 0.48], [0.08, 0.14, 0.3], [0.3, 0.31, 0.32], [0.36, 0.26, 0.035], [0.06, 0.2, 0.12], [0.06, 0.06, 0.065]];
+export const CAR_COLS = [[0.4, 0.07, 0.05], [0.5, 0.5, 0.48], [0.08, 0.14, 0.3], [0.3, 0.31, 0.32], [0.36, 0.26, 0.035], [0.06, 0.2, 0.12], [0.06, 0.06, 0.065]];
 const BOX_COLS = [[0.34, 0.08, 0.05], [0.07, 0.17, 0.32], [0.08, 0.24, 0.12], [0.45, 0.2, 0.04], [0.28, 0.28, 0.27], [0.4, 0.36, 0.1]];
 
 // ---------------------------------------------------------------- shared builders (local frame, +z forward)
 /** A car: body, cabin with its glass, four wheels, lamps. `rust` 0..1 its paint gone to rust (the yard). */
-function buildCar(rng, col, { rust = 0, wheels = 4 } = {}) {
+export function buildCar(rng, col, { rust = 0, wheels = 4 } = {}) {
   const c = rust > 0 ? (px, py, pz, nx, ny, nz) => {
     const r = fbm2(px * 1.6 + 7, pz * 1.6 + py, 2) < rust ? K.rust : col;
     return mul(r, (0.75 + 0.3 * fbm2(px * 3, pz * 3 + py, 2)) * lit(nx, ny, nz));
@@ -122,11 +125,11 @@ function buildCar(rng, col, { rust = 0, wheels = 4 } = {}) {
   return { geos, burnt };
 }
 /** A concrete jersey barrier 3 m long along local z. */
-function buildBarrier(len = 3) {
+export function buildBarrier(len = 3) {
   return ink([[bx(0.62, 0.3, len, 0, 0, 0), worn(K.concrete, 1.4)], [bx(0.3, 0.55, len, 0, 0.3, 0), worn(K.concrete, 1.4, 3)], [bx(0.34, 0.05, len, 0, 0.85, 0), K.concreteDark]], 1, 0.6);
 }
 /** A lamp post on a shoulder, its arm over the road (local +x). */
-function buildLampPost(h = 8) {
+export function buildLampPost(h = 8) {
   return ink([[cy(0.16, 0.1, h, 0, 0, 0, 6), K.steel], [bx(2.2, 0.1, 0.1, 1.05, h - 0.2, 0), K.steel], [bx(0.7, 0.16, 0.36, 2.05, h - 0.36, 0), [0.55, 0.55, 0.5], 1.3], [cy(0.28, 0.24, 0.5, 0, 0, 0, 6), K.concreteDark]], h, 0.6);
 }
 /** A shipping container (6.1 x 2.6 x 2.44), its doors at local +z, ribbed sides. */
@@ -158,7 +161,7 @@ function buildTyres(rng, n) {
   return ink(parts, 1.5, 0.6);
 }
 /** Oil drums: 3 to 5 standing, one fallen. */
-function buildDrums(rng, n = 4) {
+export function buildDrums(rng, n = 4) {
   const parts = [];
   for (let i = 0; i < n; i++) {
     const a = (i / n) * TAU + rng(), d = i ? 0.6 : 0, col = [K.red, [0.08, 0.17, 0.3], K.cat, K.steel][i % 4];
@@ -185,47 +188,56 @@ function buildCone(rng, r, h, col) {
 }
 
 // ---------------------------------------------------------------- the stage machinery
-const FLOOR = Object.freeze({ x0: -36, x1: 36, z0: -38, z1: 40, cell: 3 });
+export const FLOOR = Object.freeze({ x0: -36, x1: 36, z0: -38, z1: 40, cell: 3 });
 
 /**
  * Build one stage. spec: { floorTone(x, z, i, j) → col fn | null (no slab: the ground), build(ctx), sky, grass(x, z),
  * paint: [[x0, z0, x1, z1, col]] thin strips on the floor }. Returns a set (world.js's shape; the training room's).
  */
-function buildStage(U, colliders, spec, seed) {
+export function buildStage(U, colliders, spec, seed) {
   const pr = mulberry32(CONFIG.seed + seed), br = mulberry32(CONFIG.seed + seed + 1), sr = mulberry32(CONFIG.seed + seed + 2);
   const slabGeos = [], slabs = [], scenery = [], noShadow = [], propGeos = [], breakables = [];
-  // ---- the floor: slabs where the stage paves it
-  const F = FLOOR;
+  // ---- the floor: slabs where the stage paves it (its paint merged into the slab it lies on: a slab that breaks
+  // takes its paint with it)
+  const F = spec.floor ?? FLOOR, PAINT = spec.paint ?? [];
   for (let z = F.z0 + F.cell / 2, j = 0; z < F.z1; z += F.cell, j++) {
     for (let x = F.x0 + F.cell / 2, i = 0; x < F.x1; x += F.cell, i++) {
       const tone = spec.floorTone(x, z, i, j);
       if (!tone) continue;
       // (seamless: asphalt, dirt and gravel have no joints; the slabs overlap a little and carry no rim)
       const w = F.cell + 0.04, pts = [[-w / 2, -w / 2], [w / 2, -w / 2], [w / 2, w / 2], [-w / 2, w / 2]];
-      const g = slabGeometry(pts, { top: 0.03, inset: 0.001, drop: 0.001 });
+      let g = slabGeometry(pts, { top: 0.03, inset: 0.001, drop: 0.001 });
       g.translate(x, 0, z);
       carve(g, { col: tone, ao: 0.95, edge: 0 });
+      const h = F.cell / 2, strips = [];
+      for (const [x0, z0, x1, z1, col] of PAINT) {
+        const a0 = Math.max(x0, x - h), a1 = Math.min(x1, x + h), b0 = Math.max(z0, z - h), b1 = Math.min(z1, z + h);
+        if (a1 - a0 < 0.02 || b1 - b0 < 0.02) continue;
+        const sg = bx(a1 - a0, 0.025, b1 - b0, (a0 + a1) / 2, 0.03, (b0 + b1) / 2);
+        carve(sg, { col: () => col, ao: 1 });
+        strips.push(sg);
+      }
+      if (strips.length) g = mergeGeometries([g, ...strips]) ?? g;
       slabGeos.push(g);
-      slabs.push({ x, z, r: w * 0.71, outline: pts.map(([a, b]) => [x + a, z + b]) });
+      // (world/floor.js colours a broken slab's pieces with col(px, py, pz): no normal; a tone that lights by the
+      // normal would give NaN there, and a NaN colour prints black)
+      const col = (px, py, pz, nx = 0, ny = 1, nz = 0) => tone(px, py, pz, nx, ny, nz);
+      slabs.push({ geo: g, col, x, z, r: w * 0.71, outline: pts.map(([a, b]) => [x + a, z + b]) });
     }
-  }
-  for (const [x0, z0, x1, z1, col] of spec.paint ?? []) {
-    const g = bx(x1 - x0, 0.025, z1 - z0, (x0 + x1) / 2, 0.03, (z0 + z1) / 2);
-    carve(g, { col: () => col, ao: 1 });
-    slabGeos.push(g);
   }
   // ---- what stands: the stage's builder
   const piece = (kind, x, z, r, geos, o = {}) => {
     const cs = o.cs ?? (o.cr === 0 ? [] : [colliders.add(x, z, o.cr ?? r * 0.9, o.ctag ?? 'stone')]);
     const def = { kind, mat: o.mat ?? 'stone', look: 'prop', x, z, r, h: Math.max(0.3, geosHeight(geos) - (o.y0 ?? 0)), geos, colliders: cs, lift: o.lift ?? 0, wreck: o.wreck ?? true };
-    for (const k of ['hp', 'topples', 'cover', 'broken', 'holds', 'y0', 'fallT', 'fallOff', 'weight', 'blocks', 'brick']) if (o[k] !== undefined) def[k] = o[k];
+    for (const k of ['hp', 'topples', 'cover', 'broken', 'holds', 'y0', 'fallT', 'fallOff', 'weight', 'blocks', 'brick', 'fuel']) if (o[k] !== undefined) def[k] = o[k];
     breakables.push(def);
     return def;
   };
   const ctx = { piece, breakables, scenery, noShadow, colliders, pr, br, sr };
-  spec.build(ctx);
+  const extra = spec.build(ctx) ?? {};
   // ---- the bonfire (the flow's rest and respawn), south
-  const BF = HAULER_WORLD.bonfire;
+  const WORLD = spec.world ?? HAULER_WORLD;
+  const BF = WORLD.bonfire;
   propGeos.push(...buildBonfire(pr, BF.x, BF.z));
   colliders.add(BF.x, BF.z, 0.75, 'bonfire');
   noShadow.push(...buildSkyDome(170));
@@ -237,7 +249,7 @@ function buildStage(U, colliders, spec, seed) {
   // (a calm floor: the courtyard paving's sparse ramp, no rim; the hero and the boss stay the brightest things on it)
   const slabMat = createCarvedGlyphMaterial(U, {
     ...SLAB_LOOK, gain: 1.8, lumScale: 2.1, edge: 0, inkFloor: 0.05, crackAmount: 0.04, topGlyphs: ['.   ', '. . ', '.:. ', ':.;.', ';:=.', '=;%:'],
-    dp: { k: 0.6, sat: 0.75, top: 0.04, rimW: 0 }, viewPitch: CONFIG.camera.pitch, ...(spec.slabLook ?? {}),
+    dp: { k: 0.6, sat: 0.75, top: 0.04 }, viewPitch: CONFIG.camera.pitch, ...(spec.slabLook ?? {}),
   });
   const stoneMat = createPropArtMaterial(U, { fadeNearPlayer: true, gain: spec.propGain ?? 1.3 });
   const add = (geos, m, name, shadow = true) => {
@@ -248,12 +260,17 @@ function buildStage(U, colliders, spec, seed) {
     if (shadow) markCaster(mesh);
     return mesh;
   };
-  add(slabGeos, slabMat, 'floor');
+  const slabMesh = add(slabGeos, slabMat, 'floor');
   add(scenery, stoneMat, 'scenery');
   add(propGeos, mat, 'props');
   add(noShadow, stoneMat, 'far', false);
+  // (a floor that breaks, world/floor.js: every slab a breakable 'range' piece; its cracked and broken looks)
+  if (spec.floorBreaks && slabMesh) breakables.push(...breakableFloor({ slabs, slabGeos, slabMesh, mat: slabMat, rng: mulberry32(CONFIG.seed + seed + 3), group, earth: spec.earth }).defs);
+  // (the dragon print's rims on the floor and its cracked / broken looks, at build: without them those print black)
+  addSlabRims(group, slabMat);
   return {
-    group, treeSpots: [], bare: [{ x: BF.x, z: BF.z, r: 2.4 }], slabs, nest: { x: HAULER_WORLD.dragonSleep.x, z: HAULER_WORLD.dragonSleep.z }, bonfire: { x: BF.x, z: BF.z },
+    ...extra,
+    group, treeSpots: [], bare: [{ x: BF.x, z: BF.z, r: 2.4 }], slabs, nest: { x: WORLD.dragonSleep.x, z: WORLD.dragonSleep.z }, bonfire: { x: BF.x, z: BF.z },
     material: mat, stoneMaterial: stoneMat, slabMaterial: slabMat,
     breakables,
     scarInk: spec.scarInk ?? [0.02, 0.02, 0.022],
@@ -273,120 +290,6 @@ export const HAULER_WORLD = Object.freeze({
   bossTriggerZ: 15,
   wakeRadius: 12,
 });
-
-// ---------------------------------------------------------------- A. THE INTERCHANGE
-const ROAD = Object.freeze({ half: 12.6, shoulder: 15.2, lanes: [4.6, 8.6], overpassZ: -31, gantryZ: 21 });
-function highway({ piece, breakables, scenery, noShadow, colliders, pr, br, sr }) {
-  const R = ROAD;
-  // the median: jersey barriers, gaps to cross where the hero comes in and mid-field
-  for (let z = -36; z < 37; z += 3.05) {
-    if ((z > -4.5 && z < 2.5) || (z > 13 && z < 22)) continue;
-    piece('barrier', 0, z, 1.5, place(buildBarrier(3), 0, z), { mat: 'stone', cs: [colliders.add(0, z - 0.8, 0.45, 'stone'), colliders.add(0, z + 0.8, 0.45, 'stone')], topples: false, cover: false, lift: 1, hp: 1.0 });
-  }
-  // stalled cars across the lanes
-  const cars = [[-7, -15, 0.3], [5.5, -19, -0.2], [9.5, -3.5, 0.15], [-10, 4, -0.45], [6.5, 9, 2.9], [-5.5, 15, 0.1], [10, 21, 0.25], [-8.5, -25, 0], [3, -27, 0.6], [-10.5, 22, 3.3]];
-  cars.forEach(([x, z, yaw], k) => {
-    const c = buildCar(pr, CAR_COLS[k % CAR_COLS.length]);
-    piece('car', x, z, 1.6, place(c.geos, x, z, yaw), { mat: 'metal', cs: [colliders.add(x + Math.sin(yaw) * 1.1, z + Math.cos(yaw) * 1.1, 0.95, 'stone'), colliders.add(x - Math.sin(yaw) * 1.1, z - Math.cos(yaw) * 1.1, 0.95, 'stone')], hp: 1.2, topples: false, cover: true, lift: 1, broken: { geos: place(c.burnt, x, z, yaw), r: 0 } });
-  });
-  // the jackknifed rig: a box trailer across two lanes, its tractor turned against it
-  {
-    const tx = -6.5, tz = -6.5, ty = 0.55;
-    const tr = ink([
-      [bx(2.5, 2.9, 12, 0, 1.0, 0), ribbed([0.55, 0.54, 0.5], 'z')], [bx(2.52, 0.4, 12.02, 0, 2.2, 0), K.red, 1.2],
-      [bx(2.3, 0.3, 11, 0, 0.7, 0), K.steelDark], ...[-4.6, -3.4].flatMap((z) => [-1, 1].map((s) => [wheel(0.5, 0.35, s * 1.0, 0.5, z), K.rubber])),
-      [bx(0.3, 0.8, 0.3, -0.8, 0, 4.2), K.steelDark], [bx(0.3, 0.8, 0.3, 0.8, 0, 4.2), K.steelDark],
-    ], 4, 0.55);
-    const trail = place(tr, tx, tz, ty);
-    piece('trailer', tx, tz, 6, trail, { mat: 'metal', cs: [-4.5, -1.5, 1.5, 4.5].map((d) => colliders.add(tx + Math.sin(ty) * d, tz + Math.cos(ty) * d, 1.35, 'stone')), hp: 3.2, topples: false, cover: true, broken: { geos: buildRubble(br, tx, tz, 2.4, { col: K.steelDark, h: 0.6 }), r: 0 } });
-    const cx = tx + Math.sin(ty) * 7.4 + 1.4, cz = tz + Math.cos(ty) * 7.4 + 1.2, cyaw = ty + 1.25;
-    const cab = ink([
-      [bx(2.5, 2.4, 2.6, 0, 0.7, 0.6), worn([0.07, 0.15, 0.3], 1)], [bx(2.3, 0.9, 0.08, 0, 2.0, 1.92), K.glass, 1.4], [bx(2.52, 1.3, 1.9, 0, 0.6, 2.4), worn([0.07, 0.15, 0.3], 1, 2)],
-      [bx(1.3, 0.8, 0.1, 0, 0.6, 3.36), [0.4, 0.4, 0.38], 1.2], [bx(2.4, 0.3, 4.2, 0, 0.35, -0.6), K.steelDark],
-      [cy(0.12, 0.12, 2.4, 1.0, 1.3, -0.6, 6), K.steel], ...[[1.9, 1.15], [-0.8, -1.4]].flatMap(([z]) => [-1, 1].map((s) => [wheel(0.55, 0.38, s * 1.12, 0.55, z), K.rubber])),
-    ], 3.4, 0.55);
-    piece('tractor', cx, cz, 2.2, place(cab, cx, cz, cyaw), { mat: 'metal', cs: [colliders.add(cx, cz, 1.7, 'stone')], hp: 2.2, topples: false, cover: true, broken: { geos: buildRubble(br, cx, cz, 1.6, { col: K.burnt, h: 0.6 }), r: 0 } });
-  }
-  // the sign gantry over the road on the way in, south of the fight (over it, it hid the fight: its left leg holds
-  // the truss and its signs)
-  {
-    const gz = ROAD.gantryZ, y0 = 6.2;
-    const truss = [];
-    for (const dy of [0, 1.2]) for (const dz of [-0.4, 0.4]) truss.push([rod([-14, y0 + dy, gz + dz], [14, y0 + dy, gz + dz], 0.09, 5), K.steel]);
-    for (let x = -14; x <= 14; x += 1.4) truss.push([rod([x, y0, gz - 0.4], [x + 0.7, y0 + 1.2, gz + 0.4], 0.04, 4), K.steel]);
-    truss.push([bx(5.6, 2.2, 0.12, -6.6, y0 - 1.2, gz + 0.55), K.signGreen, 1.3], [bx(5.6, 2.2, 0.12, 6.6, y0 - 1.2, gz + 0.55), K.signGreen, 1.3]);
-    for (const sx of [-6.6, 6.6]) {
-      truss.push([bx(5.3, 0.06, 0.14, sx, y0 + 0.82, gz + 0.56), K.white, 1.2], [bx(5.3, 0.06, 0.14, sx, y0 - 1.0, gz + 0.56), K.white, 1.2]);
-      for (let k = 0; k < 6; k++) truss.push([bx(0.5, 0.42, 0.14, sx - 2.0 + k * 0.72, y0 - 0.2, gz + 0.57), K.white, 1.3]); // its words, as blocks of letters
-      truss.push([bx(0.9, 0.5, 0.14, sx - 1.6, y0 - 0.85, gz + 0.57), K.white, 1.3], [bx(0.5, 0.5, 0.14, sx + 1.9, y0 - 0.85, gz + 0.57), K.white, 1.3]);
-    }
-    const head = { kind: 'gantry', mat: 'metal', look: 'prop', x: 0, z: gz, r: 14, y0: y0 - 1.3, h: 2.8, geos: ink(truss, 8, 0.7), colliders: [], hp: 3, topples: true, cover: false, lift: 0, fallOff: 0.4, fallT: 1.2, wreck: true };
-    const leg = (x) => ink([[bx(0.7, y0 + 1.4, 0.7, x, 0, gz), K.steel], [bx(1.2, 0.5, 1.6, x, 0, gz), K.concrete]], y0, 0.6);
-    piece('gantryLeg', -14, gz, 0.8, leg(-14), { mat: 'metal', hp: 3.5, topples: true, cover: true, holds: head });
-    piece('gantryLeg', 14, gz, 0.8, leg(14), { mat: 'metal', hp: 3.5, topples: true, cover: true });
-    breakables.push(head);
-  }
-  // lamp posts down both shoulders
-  for (let z = -26; z < 30; z += 12) {
-    for (const s of [-1, 1]) {
-      const x = s * 14.2;
-      if (Math.abs(z - R.gantryZ) < 3) continue;
-      piece('lamp', x, z, 0.3, place(buildLampPost(8.5), x, z, s > 0 ? Math.PI : 0), { mat: 'metal', cr: 0.22, ctag: 'trunk', hp: 0.8, topples: true, cover: false, wreck: false });
-    }
-  }
-  // billboards on the verges
-  for (const [x, z, yaw] of [[-21, -12, 0.25], [21, 10, -0.25]]) {
-    const bb = ink([[cy(0.22, 0.2, 6.5, -2.4, 0, 0, 6), K.steel], [cy(0.22, 0.2, 6.5, 2.4, 0, 0, 6), K.steel], [bx(7.2, 3.2, 0.25, 0, 5.4, 0.1), worn([0.5, 0.48, 0.44], 0.7)],
-      [bx(3.2, 2.2, 0.08, -1.6, 5.9, 0.27), [0.55, 0.14, 0.05], 1.3], [bx(2.6, 0.6, 0.08, 1.9, 7.2, 0.27), K.signGreen, 1.4], [bx(2.6, 0.5, 0.08, 1.9, 6.2, 0.27), K.yellow, 1.3]], 8, 0.6);
-    piece('billboard', x, z, 3.6, place(bb, x, z, yaw), { mat: 'wood', cs: [colliders.add(x - 2.4, z, 0.4, 'trunk'), colliders.add(x + 2.4, z, 0.4, 'trunk')], hp: 2.5, topples: true, cover: true });
-  }
-  // the overpass crossing the north end: its piers stand in reach (they chip), its deck rises out of it (static)
-  {
-    const oz = R.overpassZ, deckY = 8;
-    for (const x of [-15.5, 0, 15.5]) {
-      const pier = ink([[bx(1.6, deckY - 0.6, 2.2, x, 0, oz), worn(K.concrete, 0.6)], [bx(3.6, 0.6, 7.6, x, deckY - 0.6, oz), worn(K.concrete, 0.7, 4)]], deckY, 0.55);
-      piece('pier', x, oz, 1.4, pier, { mat: 'stone', cs: [colliders.add(x, oz - 0.5, 1.2, 'stone'), colliders.add(x, oz + 0.5, 1.2, 'stone')], hp: Infinity, topples: false, cover: true, wreck: false });
-    }
-    for (const x of [-34, 34]) scenery.push(...ink([[bx(2, deckY - 0.6, 2.2, x, 0, oz), worn(K.concrete, 0.6)]], deckY, 0.55));
-    scenery.push(...ink([
-      [bx(110, 1.3, 8.4, 0, deckY, oz), worn(K.concrete, 0.25)], [bx(110, 0.06, 8.0, 0, deckY + 1.3, oz), mul(K.asphalt, 0.45)],
-      [bx(110, 0.9, 0.35, 0, deckY + 1.3, oz - 4.0), worn(K.concrete, 0.5)], [bx(110, 0.9, 0.35, 0, deckY + 1.3, oz + 4.0), worn(K.concrete, 0.5)],
-      [bx(110, 0.04, 0.16, 0, deckY + 1.36, oz - 0.2), K.yellow, 1.0], ...[-2, 2].flatMap((dz) => Array.from({ length: 28 }, (_, k) => [bx(1.6, 0.04, 0.12, -54 + k * 4, deckY + 1.36, oz + dz), K.white, 0.9])),
-    ], deckY + 2, 0.7));
-  }
-  // the road on north and south past the floor, the embankments' trees, a far city
-  scenery.push(...ink([[bx(31, 0.04, 60, 0, -0.02, -68), K.asphalt], [bx(31, 0.04, 40, 0, -0.02, 60), K.asphalt]], 1, 1));
-  for (let k = 0; k < 40; k++) {
-    const s = k % 2 ? 1 : -1, x = s * range(sr, 20, 48), z = range(sr, -60, 50);
-    if (Math.abs(z - R.overpassZ) < 7 || (Math.abs(x) < 26 && Math.abs(z) < 26 && Math.abs(Math.abs(z) - 11) < 4)) continue;
-    if (Math.hypot(x, z) < 22) continue;
-    scenery.push(...buildTree(sr, x, z, range(sr, 0.9, 1.3)));
-  }
-  for (let k = 0; k < 12; k++) {
-    const x = -66 + k * 12 + range(sr, -2, 2), h = range(sr, 14, 34);
-    noShadow.push(...ink([[bx(range(sr, 7, 10), h, 8, x, 0, -84 - range(sr, 0, 10)), worn([0.32, 0.34, 0.38], 0.2)]], h, 0.7));
-  }
-}
-
-/** The interchange's floor: asphalt lanes, a concrete median strip, gravel shoulders; grass past them. */
-function highwayFloor(x, z) {
-  const ax = Math.abs(x);
-  if (ax > ROAD.shoulder) return null;
-  if (ax > ROAD.half) return worn(K.gravel, 1.1);
-  if (ax < 1.2) return worn(K.concreteDark, 1.3);
-  const patch = hash2(Math.floor(x / 3) * 1.3, Math.floor(z / 3) * 0.7);
-  return worn(patch > 0.8 ? K.asphaltWorn : K.asphalt, 0.7);
-}
-function highwayPaint() {
-  const out = [];
-  const R = ROAD;
-  for (const s of [-1, 1]) {
-    out.push([s * 1.25 - 0.09, -38, s * 1.25 + 0.09, 40, K.yellow]); // the inner edge lines
-    out.push([s * 12.3 - 0.09, -38, s * 12.3 + 0.09, 40, K.white]); // the outer
-    for (const lx of R.lanes) for (let z = -38; z < 40; z += 9) out.push([s * lx - 0.08, z, s * lx + 0.08, z + 3, K.white]); // the lane dashes
-  }
-  return out;
-}
 
 // ---------------------------------------------------------------- B. THE BREAKER'S YARD
 function yard({ piece, breakables, scenery, noShadow, colliders, pr, br, sr }) {
@@ -607,13 +510,6 @@ function quarryFloor(x, z, i, j) {
 
 // ---------------------------------------------------------------- the stages
 const STAGES = {
-  highway: {
-    name: 'The Interchange', sub: 'a highway nobody drives any more',
-    arrive: 'The highway runs empty under the overpass. Something huge kneels among the stalled cars, its engine ticking as it cools.',
-    seed: 4101, build: highway, floorTone: highwayFloor, paint: highwayPaint(),
-    grass: (x) => (Math.abs(x) > ROAD.shoulder + 0.4 ? 0.85 : 0),
-    sky: { moonColor: [1.45, 1.36, 1.2], moonDir: [0.45, 0.8, 0.35], ambient: [0.3, 0.31, 0.34], fogColor: [0.55, 0.6, 0.68], fogNear: 46, fogFar: 150 },
-  },
   yard: {
     name: "The Breaker's Yard", sub: 'where the machines come to be crushed',
     arrive: 'Stacks of crushed cars and a crane in the afternoon sun. Something huge kneels in the yard, its engine ticking as it cools.',
