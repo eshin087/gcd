@@ -19,5 +19,5 @@
 - [ ] The owner's verdict on the new forms' looks and the strikes' pace; sounds for the new forms
 - [x] It stands straight (no lean); a sinister face after the sheet: the viper, the cobra one switch away (ADR-hauler-face)
 - [ ] The owner's pick of the viper or the cobra face
-- [x] A sculpted robot body modelled in Blender after the sheet: layered chamfered plates, an open ribcage, thigh shields, the back plates in a V (`?haulerBody=sheet`, ADR-hauler-sheet-body)
-- [ ] The owner's pick of the sculpted body or the block body as the default; the head and the vehicles' kits modelled the same way
+- [x] The robot modelled from scratch in Blender after the six-view sheet, in its proportions, still folding into every vehicle (`?haulerBody=sheet`, ADR-hauler-sheet-body)
+- [ ] The owner's pick of the modelled robot or the block body as the default; then lighten it (~12k triangles) and model the vehicles' kits the same way
