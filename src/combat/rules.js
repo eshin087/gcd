@@ -118,7 +118,7 @@ export const TELL_STYLE = Object.freeze({
       a: { over: 0.3, depth: 0.78, grey: 0.92 },
       b: { over: null, depth: 0.78, grey: 0.92 },
       c: { over: 0.3, depth: 0.93, grey: 1.0 },
-      // the cut (ADR-black-blow-d, 2026-12-02; to try, b stays the default): the dark drops in AT ONCE,
+      // the cut (ADR-black-blow-d; d the default, the owner's pick 2026-12-02): the dark drops in AT ONCE,
       // no ramp (`at`: on the 'cue', or on the 'charge's start), holds through the strike, and colour
       // fades back over `fade` s (eased, real time) instead of snapping; a moment that comes while it
       // fades keeps the dark it has (it never lightens to drop again). Same depth and grey as b.

@@ -779,10 +779,11 @@ guidance unless tagged.*
   step they are smaller; not yet looked at in phase 3.
 
 ### The blackout, the red trail and the black impact (2026-11-27, ADR-271)
-*Kind: **[owner, 2026-11-27: the blackout b, the red trail a, the black impact a]**; the numbers are tuning
+*Kind: **[owner, 2026-12-02: the blackout d]**, **[owner, 2026-11-27: the red trail a, the black impact a]**; the numbers are tuning
 (`TELL_STYLE.black`).*
 The owner's Phantom Blade Zero reference (a boss fight, 2026-11-27). The owner picked from the films: the
-blackout **b** and the red trail **a** are the defaults (`?black=0`, `?redTrail=0`: the looks before).
+blackout **b** and the red trail **a** were the defaults (`?black=0`, `?redTrail=0`: the looks before); on 2026-12-02
+the owner picked the blackout **d** over b (ADR-black-blow-d), the default since.
 - **The blackout (`?black=a|b|c`, `combat/blackout.js`).** The one place a background's colour changes
   for a tell, and only for a BLACK blow (the owner's exception to "no background colour change"): as a
   boss charges it, the whole picture drains toward dark grey and dims; the boss keeps his colours and
@@ -797,7 +798,7 @@ blackout **b** and the red trail **a** are the defaults (`?black=0`, `?redTrail=
   darkened body, no dark screen edges (`TELL_STYLE.black.pale`). Variants, one dimension apart from
   `a`: **a** the film (the dark drops in over the last 0.3 s before the cue), **b** the dark builds
   through the whole ~1.5 s charge, **c** as a, darker (depth 0.93 against 0.78). Numbers:
-  `TELL_STYLE.black.out` (`rules.js`). To try (ADR-black-blow-d, 2026-12-02; b stays the default): **d** the
+  `TELL_STYLE.black.out` (`rules.js`). **d** THE DEFAULT (ADR-black-blow-d, the owner's pick 2026-12-02): the
   cut, the dark all there on the cue's frame, held through the strike, colour back over 0.3 s (eased) instead of
   the snap; **e** as d, the dark all there from the charge's first frame. A blow that comes as it fades keeps the
   dark; at most three cuts from light a second (a fourth eases in over 0.2 s).

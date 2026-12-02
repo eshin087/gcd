@@ -1,6 +1,7 @@
 import { TELL, TELL_STYLE } from './rules.js';
 
-// THE BLACKOUT (?black=0|a|b|c; default b, the owner's pick 2026-11-27; 0 = the violet charge before; ADR-271). The owner's Phantom Blade
+// THE BLACKOUT (?black=0|a|b|c|d|e; default d, the owner's pick 2026-12-02 (b before, their pick of 2026-11-27);
+// 0 = the violet charge before; ADR-271, ADR-black-blow-d). The owner's Phantom Blade
 // Zero reference (2026-11-27): while a boss charges a BLACK blow the whole picture drains toward dark
 // grey and dims, the boss stays lit and readable, a white glint sits on the striking part, and colour
 // snaps back on the strike. The owner's one exception to "no background colour change": black blows
@@ -9,9 +10,9 @@ import { TELL, TELL_STYLE } from './rules.js';
 //      dyed violet, the screen's edges dimming (ui/tells.js).
 //   a  the film: the dark drops in over the last 0.3 s before the cue, holds through it, snaps back on
 //      the strike.
-//   b  as a, but the dark builds through the whole charge (~1.5 s). THE DEFAULT.
+//   b  as a, but the dark builds through the whole charge (~1.5 s). The default from 2026-11-27 to 2026-12-02.
 //   c  as a, but darker.
-//   d  the cut (ADR-black-blow-d, 2026-12-02): nothing through the charge; the dark drops in AT ONCE on
+//   d  THE DEFAULT, the cut (ADR-black-blow-d, the owner's pick 2026-12-02): nothing through the charge; the dark drops in AT ONCE on
 //      the cue (no ramp), holds through the strike, colour fades back over 0.3 s (eased) instead of
 //      snapping. A blow that comes while it fades keeps the dark it has (no lightening, no re-flash).
 //   e  as d, but the dark drops in at once when the charge BEGINS and holds through all of it.
@@ -39,7 +40,7 @@ const q = (name) => {
     return null;
   }
 };
-export const BLACK_DEFAULT = 'b'; // the owner's pick (2026-11-27): the dark builds through the whole charge
+export const BLACK_DEFAULT = 'd'; // the owner's pick (2026-12-02, on film): the dark cuts in on the cue, fades back over 0.3 s
 /** The switch (the Lab cycles it; read every frame). */
 export const BLACK = { opts: OPTS, mode: OPTS.includes(q('black')) ? q('black') : BLACK_DEFAULT };
 export const getBlack = () => BLACK.mode;

@@ -55,6 +55,10 @@ not stack history here (that is the devlog's job). Keep each section short.
 - **[owner, 2026-11-23] No background colour change for a single perfect parry / dodge** (ADR-181: a dozen calm
   orange spark letters off the glancing blade). Exceptions the owner asked for: a streak COMBO may take the
   flurry's cold cast; a BLACK blow may darken the picture.
+- **[owner, 2026-12-02] The black blow's dark CUTS in on its cue** (`?black=d`, ADR-black-blow-d; b, the dark
+  building through the charge, before): all at once, held 0.3 s through the strike, colour back over 0.3 s
+  (eased, real time); a blow during the fade keeps the dark; at most 3 cuts a second (a 4th eases in). `e` (the
+  cut at the charge's start) was shown beside it and not picked. No new light, no flash.
 - **[owner, 2026-11-27] The parry streak's reward is planted deathblows** (ADR-211): Shatter Web cuts, blood,
   the flesh sound, no big blade arcs during the combo ("distracting").
 - **[owner] Grove: an unanswered sword draw costs about half health (75 of 160 + knockdown), not a kill**;

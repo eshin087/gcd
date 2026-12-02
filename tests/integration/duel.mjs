@@ -5121,7 +5121,7 @@ async function scenarioBlackout() {
   const d = game.dragon, p = game.player, O = TELL_STYLE.black.out, bo = game.blackout;
   run(G, 0.3);
   const BI = await imp('src/combat/blackImpact.js'), bi = game.blackImpact;
-  assert(bo && typeof bo.beat === 'function' && bi && B.getBlack() === B.BLACK_DEFAULT && B.BLACK_DEFAULT === 'b' && RT.getRedTrail() === 'a' && BI.getBlackImpact() === 'a', 'game.blackout and game.blackImpact are up (ui/tells.js); the owner picks are the defaults: black b, redTrail a, blackImpact a');
+  assert(bo && typeof bo.beat === 'function' && bi && B.getBlack() === B.BLACK_DEFAULT && B.BLACK_DEFAULT === 'd' && RT.getRedTrail() === 'a' && BI.getBlackImpact() === 'a', 'game.blackout and game.blackImpact are up (ui/tells.js); the owner picks are the defaults: black d, redTrail a, blackImpact a');
   p.debug.god = true;
   /** Black Tide from 5 m, the guard held; `cut(t)` may cancel it `t` s into the charge. */
   const tide = (mode, cut = null) => {

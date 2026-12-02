@@ -7,8 +7,9 @@
   to a few a second (photosensitivity). Ours (ADR-271, `?black=b`, the owner's pick of 2026-11-27) builds the dark
   through the whole ~1.5 s charge and snaps colour back in 0.08 s on the strike. The owner found the reference's
   lighting too bright: the depth stays ours.
-- **Decision:** two new options of `?black=` (`combat/blackout.js`, numbers in `TELL_STYLE.black.out`), b stays the
-  default until the owner picks on film:
+- **Decision:** two new options of `?black=` (`combat/blackout.js`, numbers in `TELL_STYLE.black.out`), shown on film
+  beside b (synced, real speed and 0.4x, game camera and close); **the owner picked d (2026-12-02): `BLACK_DEFAULT`
+  is `d`**, b and e stay behind the switch:
   - **d** the cut on the cue: nothing through the charge; on the black `combat:flash` the dark is all there on that
     frame, holds `hold` (0.3 s) through the strike, then colour fades back over `fade` (0.3 s, eased, real time).
   - **e** the cut on the charge: the dark all there from the charge's first frame, held through the charge and the
