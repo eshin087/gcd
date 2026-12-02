@@ -179,7 +179,7 @@ export class Hauler {
     };
     this.head = buildBody({ body, joint, add, wheel }).head;
     // (the armour sculpted after the sheet, `?haulerBody=sheet`: body.js sheetArmour)
-    if (bodyOf() === 'sheet') sheetArmour(J, add, HAULER_PARTS);
+    if (bodyOf() === 'sheet') sheetArmour(J, this.head, add, HAULER_PARTS);
 
     this._applyPose();
     root.visible = false;

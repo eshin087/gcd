@@ -268,40 +268,31 @@ export function buildBody(b) {
 // so every fold works as before. 'box' (default until the owner picks): the block-built body above.
 export const bodyOf = () => (lookOf('haulerBody', 'box', 'box') === 'sheet' ? 'sheet' : 'box');
 
-const ARMOURED = ['hips', 'waist', 'padL', 'padR', 'shL', 'shR', 'elL', 'elR', 'fistL', 'fistR', 'hipL', 'hipR', 'knL', 'knR', 'anL', 'anR'];
+// (the joints the modelled robot dresses: every one the robot shows, the head's group and the eyes among them)
+const ARMOURED = ['hips', 'waist', 'neck', 'head', 'visor', 'padL', 'padR', 'shL', 'shR', 'elL', 'elR', 'fistL', 'fistR', 'hipL', 'hipR', 'knL', 'knR', 'anL', 'anR'];
 
-function decode(P, mirror) {
+function decode(P) {
   const bin = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer;
-  const pos = new Float32Array(bin(P.p));
-  const idx = new Uint16Array(bin(P.i));
-  if (mirror) {
-    for (let i = 0; i < pos.length; i += 3) pos[i] = -pos[i];
-    for (let i = 0; i < idx.length; i += 3) {
-      const t = idx[i + 1];
-      idx[i + 1] = idx[i + 2];
-      idx[i + 2] = t;
-    }
-  }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(bin(P.p)), 3));
+  g.setIndex(new THREE.BufferAttribute(new Uint16Array(bin(P.i)), 1));
   return g;
 }
 
-/** Dress the armoured joints `J` in the sculpted parts (`parts`: haulerParts.js HAULER_PARTS); `add` as buildBody's. */
-export function sheetArmour(J, add, parts) {
+/**
+ * Dress the rig in the robot modelled after the sheet (`parts`: haulerParts.js HAULER_PARTS, both sides written out):
+ * the block body's meshes come off every joint the robot shows and the model's go on. `J` the joints, `head` the
+ * head's group (not a joint of the poses), `add` as buildBody's. The kits (the vehicles' parts) stay the block body's.
+ */
+export function sheetArmour(J, head, add, parts) {
+  const at = (name) => (name === 'head' ? head : J[name]);
   for (const name of ARMOURED) {
-    const j = J[name];
+    const j = at(name);
     if (!j) continue;
     for (const c of [...j.children]) if (c.isMesh) j.remove(c);
   }
   for (const P of Object.values(parts)) {
-    const j = J[P.joint];
-    if (j) add(j, decode(P, false), P.mat);
-    // (the arm is modelled on the left: its right side mirrored)
-    if (/^(pad|sh|el|fist)L$/.test(P.joint)) {
-      const r = J[P.joint.slice(0, -1) + 'R'];
-      if (r) add(r, decode(P, true), P.mat);
-    }
+    const j = at(P.joint);
+    if (j) add(j, decode(P), P.mat);
   }
 }
