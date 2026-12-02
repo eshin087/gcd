@@ -133,12 +133,14 @@ export const PICKED = Object.freeze({
   wjHair: 'b', // the short spiky burst, the choppy mop once it falls
   wjCity: 'a', // the crossing: cold moonlit ash-grey
   wjShell: 'a', // the barrier: all but invisible until a blade nears it
-  wjNull: 'a', // the Violet Null: a hard-edged slab
+  wjNull: 'a', // the Null: a hard-edged slab
   wjVoid: 'b', // the void: the stars and one great pale ring on the floor
   wjMotion: 'b', // his melee motion: glide (the owner's pick of three takes, 2026-11-27; '0' = as first shipped)
   wjPolish: 'a', // his motion audit's fixes: kick returns, straight blows on the line (the owner's pick, 2026-11-27, ADR-255)
   wjCastHand: 'a', // phase 1's casting hand out of its pocket for the whole cast (the owner's pick, 2026-11-27, ADR-255; 0 / b the others)
   wjStrike: 'a', // a cut on his barrier: a faint patch of the shell where it landed (the owner's own description, 2026-11-28, ADR-266; 0 the ripple)
+  wjHead: 'b', // his head: swept-back hair and a smoked visor that hangs at his neck from phase 2 (the owner's pick, 2026-12-01, from the films; ADR-wj-own-marks; 0 the spiky hair and band)
+  wjSpells: 'c', // his pull, push and beam in one family, cold jade (the owner's pick, 2026-12-01, from the films; ADR-wj-own-marks; 0 blue, red and violet)
 });
 
 /** Switches the owner has not picked yet (their rendered options wait for the owner): in the Lab's LOOKS

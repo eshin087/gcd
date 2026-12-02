@@ -354,3 +354,118 @@ export function buildSkyDome(r = 150) {
   };
   return ink([[g, sky]], r, 1);
 }
+
+// ---------------------------------------------------------------- the town's life (ADR-roam-whole-map: the owner, "the
+// outside repeats the same few props: make it varied and alive"). Breakables (cathedralSet.js `town` lists them).
+
+const leafCol = (k = 1) => (px, py, pz, nx, ny, nz) => mul([0.07 * k, 0.16 * k, 0.05 * k], (0.62 + 0.5 * fbm2(px * 2.1 + pz, py * 2.1, 3)) * (0.7 + 0.45 * Math.max(0, ny)) * lit(nx, ny, nz));
+const bloomCols = Object.freeze([[0.5, 0.1, 0.12], [0.5, 0.42, 0.12], [0.42, 0.32, 0.5], [0.52, 0.5, 0.46], [0.5, 0.22, 0.05]]);
+
+/** A park bench: wooden slats on two cast-iron ends, a backrest. Faces +z. */
+export function buildBench(rng, x, z, yaw) {
+  const W = (px, py, pz, nx, ny, nz) => mul(C.wood, (0.75 + 0.3 * fbm2(px * 4, pz * 4 + py, 2)) * lit(nx, ny, nz));
+  const parts = [];
+  for (const sx of [-0.8, 0.8]) parts.push([bx(0.07, 0.45, 0.5, sx, 0, 0.02), C.iron, 1.1], [bx(0.07, 0.5, 0.07, sx, 0.45, -0.2), C.iron, 1.1]);
+  for (let k = 0; k < 3; k++) parts.push([bx(1.8, 0.04, 0.12, 0, 0.45, 0.17 - k * 0.15), W]);
+  for (let k = 0; k < 2; k++) parts.push([bx(1.8, 0.11, 0.035, 0, 0.62 + k * 0.17, -0.22), W]);
+  void rng;
+  return place(ink(parts, 1, 0.55), x, z, yaw);
+}
+
+/** A hand cart: a plank bed on two spoked wheels, its shafts down on the ground, sacks and a crate on it. */
+export function buildCart(rng, x, z, yaw, hue = 0) {
+  const W = (px, py, pz, nx, ny, nz) => mul(C.wood, (0.7 + 0.35 * fbm2(px * 3.3, py * 2 + pz * 4, 2)) * lit(nx, ny, nz));
+  const parts = [[bx(1.3, 0.08, 2.0, 0, 0.62, 0), W, 1.05]];
+  for (const sx of [-0.65, 0.65]) parts.push([bx(0.06, 0.3, 2.0, sx, 0.7, 0), C.woodDark], [disc(0.48, 0.07, sx * 1.12, 0.48, 0.1, 12), C.woodDark, 1.1], [cy(0.07, 0.07, 0.1, sx * 1.12, 0.43, 0.1, 6), C.iron, 1.2]);
+  for (const sx of [-0.45, 0.45]) parts.push([rod([sx, 0.66, -1.0], [sx * 1.1, 0.06, -2.0], 0.04, 5), C.woodDark]);
+  const sack = (px, pz, r) => {
+    const g = prep(new THREE.IcosahedronGeometry(r, 1));
+    g.scale(1, 0.75, 1.25);
+    lumpy(g, r * 0.15, 3, rng() * 99);
+    g.translate(px, 0.7 + r * 0.7, pz);
+    return g;
+  };
+  parts.push([sack(-0.3, 0.4, 0.32), [0.3, 0.25, 0.16], 0.9], [sack(0.28, 0.5, 0.3), [0.28, 0.24, 0.17], 0.9], [sack(-0.1, -0.3, 0.3), [0.3, 0.26, 0.17], 0.9]);
+  parts.push([bx(0.5, 0.4, 0.5, 0.35, 0.7, -0.55, 0.3), W, 1.1]);
+  for (let j = 0; j < 4; j++) parts.push([bx(0.12, 0.12, 0.12, 0.25 + (j % 2) * 0.2, 1.1, -0.65 + Math.floor(j / 2) * 0.2), C.produce[(j + hue) % 5], 1.5]);
+  return place(ink(parts, 1.6, 0.55), x, z, yaw);
+}
+
+/** The well on the green: a round stone curb, two posts, a little tiled roof, the winch and its bucket. */
+export function buildWell(rng, x, z) {
+  const parts = [[cy(1.0, 1.0, 0.85, 0, 0, 0, 14), ashlar(C.stone, 0.9)], [cy(1.06, 1.06, 0.1, 0, 0.85, 0, 14), C.stoneLit, 1], [cy(0.86, 0.86, 0.04, 0, 0.82, 0, 14), [0.03, 0.04, 0.05], 1.4]];
+  for (const sx of [-0.9, 0.9]) parts.push([bx(0.14, 2.3, 0.14, sx, 0.85, 0), C.woodDark]);
+  parts.push([cy(0.09, 0.09, 1.9, 0, 0, 0, 6).rotateZ(Math.PI / 2).translate(0.95, 2.4, 0), C.wood, 1.1]);
+  parts.push(...roofParts(2.2, 1.4, 3.1, 0.7, C.tile, 0.15));
+  parts.push(...chain(1.5, 2.35, 0, 0).map((g) => [g, C.iron, 1.1]), [cy(0.16, 0.2, 0.3, 0, 1.25, 0, 8), C.wood, 1.05]);
+  void rng;
+  return place(ink(parts, 3.8, 0.55), x, z);
+}
+
+/** A stone trough of flowers: geraniums and daisies over its rim, `hue` picks the blooms. Along local x. */
+export function buildPlanter(rng, x, z, yaw, hue = 0, len = 1.8) {
+  const parts = [[bx(len, 0.5, 0.6, 0, 0, 0), ashlar(C.stone, 0.95)], [bx(len - 0.12, 0.06, 0.48, 0, 0.47, 0), [0.07, 0.05, 0.03], 0.9]];
+  const n = Math.max(3, Math.round(len * 3));
+  for (let k = 0; k < n; k++) {
+    const g = prep(new THREE.IcosahedronGeometry(range(rng, 0.17, 0.24), 0));
+    g.translate(-len / 2 + 0.2 + (k / (n - 1)) * (len - 0.4), 0.6 + range(rng, 0, 0.08), range(rng, -0.12, 0.12));
+    parts.push([g, k % 2 ? leafCol(1.1) : bloomCols[(hue + k) % bloomCols.length], k % 2 ? 1 : 1.5]);
+  }
+  return place(ink(parts, 1, 0.6), x, z, yaw);
+}
+
+/** A clipped hedge, `len` m along local x, `h` tall: a lumpy green box, darker at its foot. */
+export function buildHedge(rng, x, z, yaw, len = 4, h = 1.1) {
+  const parts = [];
+  const n = Math.max(1, Math.round(len / 1.4));
+  for (let k = 0; k < n; k++) {
+    const w = len / n + 0.25;
+    const g = prep(new THREE.BoxGeometry(w, h, 0.9, 2, 2, 1));
+    g.translate(-len / 2 + (k + 0.5) * (len / n), h / 2, 0);
+    lumpy(g, 0.12, 2.2, rng() * 99, new THREE.Vector3(-len / 2 + (k + 0.5) * (len / n), h / 2, 0));
+    parts.push([g, leafCol(range(rng, 0.85, 1.1))]);
+  }
+  return place(ink(parts, h, 0.45), x, z, yaw);
+}
+
+/** A headstone in the churchyard: a slab, rounded or a cross, leaning a little, moss at its foot. Faces +z. */
+export function buildHeadstone(rng, x, z, yaw) {
+  const kind = Math.floor(rng() * 3), lean = (rng() - 0.5) * 0.18;
+  const col = ashlar(mul(C.stone, range(rng, 0.9, 1.3)), 1);
+  const parts = [];
+  if (kind === 2) parts.push([bx(0.14, 1.1, 0.12, 0, 0, 0), col], [bx(0.56, 0.13, 0.12, 0, 0.72, 0), col]);
+  else {
+    parts.push([bx(0.62, 0.82, 0.14, 0, 0, 0), col]);
+    if (kind === 1) parts.push([cy(0.31, 0.31, 0.14, 0, 0, 0, 10).rotateX(Math.PI / 2).translate(0, 0.82, 0), col]);
+  }
+  parts.push([bx(0.8, 0.08, 1.6, 0, 0, 0.85), [0.06, 0.07, 0.04], 0.8]);
+  for (const [g] of parts) g.rotateX(lean);
+  return place(ink(parts, 1, 0.55), x, z, yaw);
+}
+
+/** Goods by a stall or a door: crates stacked two high, a basket, a barrel. */
+export function buildCrates(rng, x, z, yaw, hue = 0) {
+  const W = (px, py, pz, nx, ny, nz) => mul(C.wood, (0.7 + 0.35 * fbm2(px * 3.3, py * 2 + pz * 4, 2)) * lit(nx, ny, nz));
+  const parts = [[bx(0.6, 0.5, 0.6, -0.35, 0, 0, 0.1), W], [bx(0.55, 0.45, 0.55, 0.35, 0, 0.05, -0.15), W], [bx(0.5, 0.42, 0.5, -0.3, 0.5, 0.02, 0.3), W]];
+  parts.push([cy(0.3, 0.33, 0.85, 0.2, 0, 0.75, 10), C.woodDark, 1.05], [cy(0.34, 0.34, 0.05, 0.2, 0.25, 0.75, 10), C.iron, 1.2], [cy(0.34, 0.34, 0.05, 0.2, 0.62, 0.75, 10), C.iron, 1.2]);
+  parts.push([cy(0.26, 0.3, 0.28, -0.6, 0, 0.7, 8), [0.24, 0.18, 0.09], 1]);
+  for (let j = 0; j < 3; j++) parts.push([bx(0.12, 0.1, 0.12, -0.66 + j * 0.12, 0.28, 0.7), C.produce[(j + hue) % 5], 1.5]);
+  void rng;
+  return place(ink(parts, 1.4, 0.55), x, z, yaw);
+}
+
+/** A worn footpath of fine gravel along `pts` ([[x, z], ...]), `w` m wide, its edges ragged (each stretch its own
+ *  width and a little turn): static ground scenery like buildPaving, its top at 0.02 m. */
+export function buildTrack(rng, pts, w = 1.8, tone = C.stone) {
+  const parts = [];
+  const grit = (px, py, pz, nx, ny, nz) => mul(tone, (0.66 + 0.4 * hash2(Math.floor(px / 0.22) * 1.7, Math.floor(pz / 0.22) * 0.9)) * (0.85 + 0.2 * fbm2(px * 0.8, pz * 0.8, 2)) * lit(nx, ny, nz));
+  for (let k = 0; k + 1 < pts.length; k++) {
+    const [ax, az] = pts[k], [bx2, bz] = pts[k + 1];
+    const len = Math.hypot(bx2 - ax, bz - az) + 0.35, yaw = Math.atan2(bx2 - ax, bz - az);
+    const g = bx(w * range(rng, 0.8, 1.12), 0.04, len, 0, -0.02, 0);
+    g.rotateY(yaw + range(rng, -0.08, 0.08));
+    g.translate((ax + bx2) / 2, 0, (az + bz) / 2);
+    parts.push([g, grit]);
+  }
+  return ink(parts, 1, 1);
+}

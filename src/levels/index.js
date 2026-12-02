@@ -10,6 +10,7 @@ import { HALCYON } from './halcyon.js';
 import { VEIL } from './veil.js';
 import { FOUNDRY_LEVEL } from './foundry.js';
 import { createTrainingRoom, ROOM_WORLD } from '../world/trainingRoom.js';
+import { addBorder } from '../world/border.js';
 
 // Levels (docs/specs/ash-disciple.md §1, ARCHITECTURE.md → Levels). One level is built per page
 // load; `?level=<id>` picks it and switching level reloads the page, so nothing is ever torn down.
@@ -22,8 +23,21 @@ import { createTrainingRoom, ROOM_WORLD } from '../world/trainingRoom.js';
 //   text               the flow's lines: arrive[], stir, phase2, phase3, victory, fallen, restReset,
 //                      phase4, again, rise (GameFlow falls back to Cinderwood's)
 
-export const LEVELS = Object.freeze([CINDERWOOD, ASHFALL, STARLESS, SKYBREAK, FOXFIRE, WINDLESS, SCRIPTHALL, HALCYON, VEIL, FOUNDRY_LEVEL]);
-export const DEFAULT_LEVEL = CINDERWOOD;
+/** The level with its set closed by the end of its map (world/border.js, ADR-roam-whole-map): a ring of what
+ *  stands round it whose ground is the hero's and the boss's. Every builder of a set (the world, the tests, the
+ *  cost budget) goes through this one. */
+const bordered = (L) =>
+  Object.freeze({
+    ...L,
+    buildSet(U, colliders) {
+      const set = L.buildSet(U, colliders);
+      addBorder(set, L, colliders);
+      return set;
+    },
+  });
+
+export const LEVELS = Object.freeze([CINDERWOOD, ASHFALL, STARLESS, SKYBREAK, FOXFIRE, WINDLESS, SCRIPTHALL, HALCYON, VEIL, FOUNDRY_LEVEL].map(bordered));
+export const DEFAULT_LEVEL = LEVELS[0];
 
 /** The level with this id or alias (case-insensitive), or null. */
 export function getLevel(id) {

@@ -3312,7 +3312,7 @@ wyrmanatomy`; `GCD_LOOKS=wyrmStrike=a` for the pass, `GCD_MOVES=` a list, `GCD_T
 
 Bai Wuji, the Untouched: a tall, relaxed man in a bone-white coat, his eyes covered, his hands in his pockets,
 BARE-HANDED (untouched/; Tian Lei's strike builders). One health bar (16000, ADR-266; 20000 before, 26000 before ADR-250), three phases at 66 % (THE
-BLINDFOLD COMES OFF) and 30 % (THE MEASURELESS). Tian Lei's minimums: `flashLead` 0.26, first windups at
+VISOR COMES DOWN) and 30 % (THE MEASURELESS). Tian Lei's minimums: `flashLead` 0.26, first windups at
 least 0.40 s, hits 0.34 s apart at least; `windupScale` [1, 0.92, 0.84], `recoveryScale` [0.8, 0.7, 0.64];
 posture [1000, 1150, 1300]; `damageScale` 1.54 (35 - 60 % over Halcyon's for the same kind of blow); the
 pressure block on (the director, the fairness guard, the pursuit). Very hard by damage, pace, reach and the
@@ -3350,7 +3350,7 @@ until a cut reaches him again, every blocked blow costs the whole guard meter (o
 Every blow keeps its tell and its windup, a block still costs no health, the mercy rules hold. A hero who
 fights never sees it (`untouched/patience.js`, `TUNING.wjPatience { after 20, cue 1.2, guardCost 1 }`; 30 before ADR-250).
 
-**Spells cannot be blocked.** Azure Draw's collapse, Crimson Cast's burst, the Wrecking Knot and the Null are
+**Spells cannot be blocked.** The Draw's collapse, the Cast's burst, the Wrecking Knot and the Null are
 RED (roll, or leave the place: each is fixed before it fires); a piece he throws and the Yank's fist are BLUE.
 A held guard against any of them is opened (`breaksGuard`), never paid in health. The Draw's knot drags the
 hero toward it (4.6 m/s at its heart, nothing past 8.5 m): he walks out at about half speed, and a roll is
@@ -3381,7 +3381,7 @@ hero.
 | Lazy Step | 1 | no blow: he is at the hero's flank | 3.6 – 14 · 4 |
 | Long Step | 1 | R 0.70, 30, knockback 8, knockdown: one step that is ten, a side kick through him | 2.4 – 8 · 7 |
 | Open Palm | 2 | B+ 0.62, 22 | 0 – 3.2 · 3.5 |
-| Azure Draw | 1 | R 1.95, 30, knockdown: a knot opens 3.4 m beyond the hero (fixed), drags him and loose cars and slabs, then collapses (2.3 m) | any · 7 |
+| The Draw | 1 | R 1.95, 30, knockdown: a knot opens 3.4 m beyond the hero (fixed), drags him and loose cars and slabs, then collapses (2.3 m) | any · 7 |
 | The Yank | 1 | B+ 1.05, 24: the hero pulled to 1.3 m before him in a fixed 0.5 s, set down 0.05 s before the fist | 2.8 – 14 · 6 |
 | Curb Pull | 1 | a car or a road slab lifted into a blue knot, thrown: B 0.62, 22 (cued on the piece). Parried: cut in two, its halves burst behind the hero | 3.5 – 20 · 10 |
 | Not Even Close | counter | B 0.50, 20, block push 4 (two strikes on his shell in a row) | |
@@ -3393,10 +3393,10 @@ hero.
 | The Stomp | 2 | R 0.80, 26, ring 3.4: everything loose thrown outward, the crossing's bars crack | 0 – 3.2 · 8 |
 | Two Hands | 2 | N 0.60, 8, knockback 8: a shove | 0 – 3 · 6 |
 | The Feint | 2 | a feint, then B+ 0.56, 22 | 0 – 3.2 · 14 |
-| Crimson Cast | 2 | R 1.25, 34, knockback 9, knockdown: the place fixed at 0.35 of the windup, a red point flies there; the burst (2.4 m), a crater, loose pieces thrown | any · 6 |
+| The Cast | 2 | R 1.25, 34, knockback 9, knockdown: the place fixed at 0.35 of the windup, a red point flies there; the burst (2.4 m), a crater, loose pieces thrown | any · 6 |
 | Point Blank | 2 | out of a blink behind the hero, R 0.78, 30: Cast held at the palm, burst 0.9 m ahead of him | 0 – 9 · 8 |
 | The Wrecking Knot | 2 | R 1.90, 30: a 16 m path through the hero's place, fixed and shown 0.7 s before it moves; the knot runs it in 1.4 s, crossing his place at the impact (a 1.5 m half-strip; it strikes only from the impact to +0.15 s), chewing the road and every piece on its way | 2 – 40 · 14 |
-| Violet Null | 2 | R 1.65 (a long, loud cue: the two charges merge over his fingers): a line 5 m wide and 46 m long, fixed at 0.42 of the windup and shown on the road; 70 (108 of 160 HP; never more than 0.78 of max health), knockback 12. Everything on the strip is erased; a wide trench. Never twice inside 20 s; the first in phase 2 comes early | 0 – 46 · 24 |
+| The Null | 2 | R 1.65 (a long, loud cue: the two charges merge over his fingers): a line 5 m wide and 46 m long, fixed at 0.42 of the windup and shown on the road; 70 (108 of 160 HP; never more than 0.78 of max health), knockback 12. Everything on the strip is erased; a wide trench. Never twice inside 20 s; the first in phase 2 comes early | 0 – 46 · 24 |
 | Bring It Down | 2 | the standing tower top nearest the hero torn off, carried over him; R 1.40, 36, ring 3.2: the place fixed and marked 0.85 s before it lands, a crater | any · 18 |
 | The Orbit | 2 | three loose pieces turn round him 4.5 m out; B 0.70, 18 · B 0.62, 18 · R 0.80, 28 (the last bursts on the road) | 2.5 – 14 · 16 |
 | The Road Itself | 2 | R 0.85, 24: the road's slabs burst up in a line toward the hero (fixed at the stomp, drawn as a red strip), one blow | 3.5 – 14 · 12 |
@@ -3412,7 +3412,7 @@ whose piece is gone is refused (the arena runs out of big things). Spells: two o
 at least; more likely when the hero is far or has been guarding.
 
 ### The transitions
-- **The Blindfold Comes Off (66 %)**: he hooks a finger in the band and pulls it down to his neck (N 1.8,
+- **The Visor Comes Down (66 %)**: he hooks a finger in the band and pulls it down to his neck (N 1.8,
   fixed); the hair falls, the eyes kindle blue; a burst from where he stands throws the hero 7 m (no damage,
   blockable, block push 4) and flattens what stands within 8 m.
 - **The Measureless (30 %)**: the domain, above.
@@ -3435,11 +3435,11 @@ fixes, **[owner, 2026-11-27: Bai Wuji's motion fixes `?wjPolish=a` and the casti
   chamber in the last frames of a ~0.15 s follow-through (a 0.51 m one-frame jump in Three Count): now a moving
   hold that eases into the chamber (0.34 m; what is left is the snap of the strike itself, the glide's pace).
 - **The casting hand** (`?wjCastHand=0|a|b`; the owner picked `a`): round 3's hand layer kept the right hand in its pocket through
-  phase 1's Azure Draw and the Yank, so the Draw had no gesture and the Yank's BLUE fist (the parry cue) glinted
+  phase 1's Draw and the Yank, so the Draw had no gesture and the Yank's BLUE fist (the parry cue) glinted
   inside a pocket. `a` brings the hand out for the whole cast (the finger raised, the reach, the fist on the line);
   `b` only for the pull and the flick at the end; `0` keeps it in. Curb Pull stays hands-in-pockets by design.
 Measured, not changed: every blow faces the hero at its contact (0 deg off); the cast poses of phases 2 - 3 point
-at their spell (Crimson Cast 14, Point Blank 13, the Null 6, the Draw's flick 1 deg); a stop on the barrier draws
+at their spell (the Cast 14, Point Blank 13, the Null 6, the Draw's flick 1 deg); a stop on the barrier draws
 no reaction from his body (the shell's ripple and the hero's bounce carry it: he is untouched by design).
 
 ### The numbers measured, round 3 (the glide, 2026-11-27, ADR-250)

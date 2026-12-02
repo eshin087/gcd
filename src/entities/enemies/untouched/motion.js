@@ -46,7 +46,7 @@ export function wjMotionNow() {
 //     the hero by most of a metre). Polished: the contact hand moved back onto that line (AIM, below).
 // (The Yank's fist is the spells file's: moves/spells.js `wjKeysP`, the same rule.)
 export const POLISH_OPTS = Object.freeze(['0', 'a']);
-/** THE CASTING HAND (`?wjCastHand=0|a|b`; moves/melee.js WjMelee._motionFrame): phase 1's Azure Draw and
+/** THE CASTING HAND (`?wjCastHand=0|a|b`; moves/melee.js WjMelee._motionFrame): phase 1's Draw and
  *  the Yank, cast with the right hand ('0' in its pocket, round 3's pin; 'a' out for the whole cast; 'b'
  *  out only for the pull / the flick, the last part of the windup). */
 export const CASTHAND_OPTS = Object.freeze(['0', 'a', 'b']);

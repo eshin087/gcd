@@ -1345,9 +1345,11 @@ is the look as it was before the option existed, `a` its author's proposal, `b` 
 | `?city=` | Halcyon Plaza's light (ADR-159; read when the level is built) | - | Neon Rain: night, rain, wet dark asphalt, pale neon | Golden Hour: his perfect city at dusk, warm, no rain | Lockdown: red emergency light, two search beams sweeping the plaza | **a**, the owner's pick (2026-11-23) |
 | `?wjLook=` | Bai Wuji's coat (ADR-241; read when his rig is built; ink-line art) | - | a black high-collared coat, a black band, pure white hair, ice-blue eyes | a long indigo-black robe with a crossed front and a sash, a white cloth band | a bone-white coat, its collar dark, a dark band | **c**, the owner's pick (2026-11-25) |
 | `?wjHair=` | Bai Wuji's hair, up (phase 1) and fallen (phases 2 - 3) (read when his rig is built) | - | a tall swept crown / long soft locks | a short spiky burst / a choppy fringe | - | **b**, the owner's pick (2026-11-25) |
+| `?wjHead=` | Bai Wuji's head (ADR-wj-own-marks; read when his rig is built) | the spiky hair over a dark cloth band, the band at his neck and the hair fallen from phase 2 (`?wjHair` shapes it) | white hair swept back to a low tie, a smoked-black wraparound visor on a woven band with two ribbon tails; from phase 2 the visor pushed up onto his brow | the same; from phase 2 the visor hung at his neck on its band, a few locks loose over the brow | - | **b**, the owner's pick (2026-12-01, from the films) |
 | `?wjLetters=` | Bai Wuji's letters (live) | the bosses' fixed fine cell | they follow his size on screen by the hero's rule | - | - | **a** |
 | `?wjShell=` | his barrier while it stands (ADR-241) | - | all but invisible: only the side a blade nears lights | a faint standing shell of sparse strokes crawling round it | two dashed rings that breathe | **a**, the owner's pick (2026-11-25) |
-| `?wjNull=` | the Violet Null's line | - | a hard-edged slab of violet: crisp strokes along both edges, a pale core | a round bore: a soft body brightest at its core, rings of light running down it | - | **a**, the owner's pick (2026-11-25) |
+| `?wjNull=` | the Null's line | - | a hard-edged slab of violet: crisp strokes along both edges, a pale core | a round bore: a soft body brightest at its core, rings of light running down it | - | **a**, the owner's pick (2026-11-25) |
+| `?wjSpells=` | his pull, push and beam (and the realm's edge, his eyes) in one colour family (ADR-wj-own-marks; live; the eyes at a reload) | blue, red and violet | moon: a moon-white pull, a pale-rimmed push round a dark core, a white beam with a black heart | bone and ink (his coat's colours) | cold jade: a celadon pull, a deep jade push round a dark core, a pale jade beam with a dark heart | **c**, the owner's pick (2026-12-01, from the films) |
 | `?wjCity=` | the Veiled Crossing's reading (read when the level is built) | - | ash moon: cold moonlit ash-grey, pale bars | last lamps: the last sodium lamps' amber, two dead screens' glow, warm grey asphalt | black wet: wet black asphalt, pale bars, a cold blue moon | **a**, the owner's pick (2026-11-25) |
 | `?wjVoid=` | the void (read when the level is built) | - | drifts: star clumps and drifts only | the ring: the stars and one great pale ring lying on the floor round the fight | the fall: the stars falling slowly as fine streaks, a line of light where the floor ends | **b**, the owner's pick (2026-11-25) |
 | `?wjMotion=` | Bai Wuji's melee motion (ADR-250; live: from his next move) | the melee as first shipped | pocket kicks: his hands in his pockets, short straight kicks | the glide: the same, and every later blow of a string out of a short blink round the hero | turned away: back kicks, spinning heels, backhand flicks, looking over his shoulder | **b**, the owner's pick (2026-11-27) |
@@ -2022,7 +2024,9 @@ down"), and none of it touches the hero, the boss or the HUD.
   lean, relaxed man, a high-collared coat, hands in his pockets. Phase 1 the white hair stands up over a dark band
   across his eyes; from phase 2 the band hangs at his neck, the hair falls, the eyes burn; in phase 3 the coat's
   front parts and its hem lifts. `?wjLook=c` a bone-white coat with a dark collar and band, `?wjHair=b` a short
-  spiky burst, then a choppy mop (the owner's picks). His EYES are one-cell points printed after the letter pass
+  spiky burst, then a choppy mop (the owner's picks). Since ADR-wj-own-marks (`?wjHead=b`, the pick) his head is his
+  own: white hair swept back to a low tie, a smoked-black wraparound visor in place of the band, hung at his neck
+  from phase 2; `?wjHead=0` the head before. His EYES are one-cell points printed after the letter pass
   (heat on a face is covered by his letters); on the phone the two merge into one. When his patience runs out
   (ADR-243) they burn for 1.2 s, through the band in phase 1 too: his one cue that he has stopped waiting.
 - **His effects in the fire field** (`untouched/fx.js`, `fxSpells.js`, `fxDomain.js`; `FIRE_PALETTES.azure`,
@@ -2034,6 +2038,10 @@ down"), and none of it touches the hero, the boss or the HUD.
   a blade nears lit; cracks; shards of strokes falling when it opens. `?wjNull=a` (the pick) a hard-edged violet
   slab with crisp edges and a pale core; the wide trench it leaves has pale violet-grey edges and rows of glass.
   Weight is a skid of two pale lines that stay 3 s and grit fanned forward. Every slot comes back on reset.
+  Since ADR-wj-own-marks (`?wjSpells=c`, the pick; `untouched/spellTone.js`) the pull, the push and the beam print in
+  ONE family, cold jade, all in the `void` slot (the slot swaps the family's pull / push / beam palette): the `fire`
+  slot then turns crimson only for what stays red on purpose (the floor's red telegraphs of a red-cued spell, Dark
+  Spark, the wall's red stretch, a fall mark), and the red cues read as always. `?wjSpells=0` the blue, red and violet.
 
 ### The Last Foundry and the False Saint (2026-11-28, ADR-285, ADR-286; `world/lastFoundry.js`, `enemies/falseSaint/`, `?level=foundry`)
 - **The foundry** (prop art throughout; the floor in the dragon print): a casting floor of riveted dark steel plates

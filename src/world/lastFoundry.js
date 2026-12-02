@@ -19,7 +19,7 @@ import {
 import { stageProtoOf, buildStageProto, STAGE_PROTOS } from './stageProto.js';
 import { dressNave, naveFloorTone, NAVE_LIGHT } from './naveSet.js';
 import { NV_GLASS } from './naveProps.js';
-import { dressCathedral, cathedralLight, cathedralFloorTone, cathedralDay } from './cathedralSet.js';
+import { dressCathedral, cathedralLight, cathedralFloorTone, cathedralDay, cathedralPath } from './cathedralSet.js';
 
 // THE LAST FOUNDRY (`?level=foundry`; ADR-285): a steel mill at the end of a war with the machines, at
 // night, still running with no one left to feed it. The game camera looks down at 58 degrees from the
@@ -221,9 +221,10 @@ function buildFoundry(U, colliders, PROTO = '') {
       addSlab(plate(rng, x, z, CELL - 0.07, CELL - 0.07, tone), x, z, tone, 'plate');
     }
   }
-  // ---- the way in: plates down to the bonfire
+  // ---- the way in: plates down to the bonfire (the cathedral: a footpath of pale flags across the green, cathedralSet.js)
   const BF = FOUNDRY.bonfire;
-  for (let z = HALF + 1.0; z < BF.z - 1.6; z += range(rng, 0.95, 1.3)) {
+  if (CATH) for (const f of cathedralPath(rng, BF)) addSlab({ geo: f.geo, outline: f.outline, r: f.r }, f.x, f.z, f.col, 'flagstone');
+  else for (let z = HALF + 1.0; z < BF.z - 1.6; z += range(rng, 0.95, 1.3)) {
     const x = range(rng, -0.5, 0.5), w = range(rng, 0.9, 1.4), d = range(rng, 0.7, 1.1);
     const sl = buildFlagstone(rng, x, z, w, d, rng() * Math.PI * 2);
     const col = (px, py, pz) => mul(FD_COL.steel, 0.75 + 0.3 * Math.abs(Math.sin(px * 3.1 + pz * 1.7)));
@@ -448,6 +449,9 @@ function buildFoundry(U, colliders, PROTO = '') {
     /** (the cathedral) its west windows' light on the floor (world/glassLight.js), or null */
     glassLight: nave?.glassLight ?? null,
     sky: { ...LT[0], moonDir: LT[0].dir, moonColor: LT[0].moon },
+    // (the cathedral: its town closes the map, its houses the walls: cathedralSet.js `townGround`; the other stages
+    // get world/border.js's ring)
+    edge: nave?.edge,
     ambience,
     FOUNDRY, FOUNDRY_TUNING,
   };

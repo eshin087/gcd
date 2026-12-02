@@ -6,6 +6,8 @@
 // and the flock is what reads; an animal is two to five letters and its GAIT is what reads. Colours are
 // linear and dim. Counts scale by life.quality, speeds by life.k.
 
+import { stageProtoOf } from '../stageProto.js';
+
 /** A flock: the birds hidden in a stretch of canopy that burst out together and wheel away. */
 const FLOCK = Object.freeze({
   /** the wing letters: a beat flips between the first two; a glide holds the last */
@@ -217,7 +219,22 @@ export const FAUNA_TUNE = Object.freeze({
         look: { color: [0.4, 0.43, 0.5], beat: [8, 4.4], speed: [3.4, 9.5] },
       },
     }),
+    // the cathedral by day (`?fsStage=cathedral`, the default; ADR-roam-whole-map: "make it varied and alive"): pigeons
+    // on the arcade's piers and the walls' bays, rabbits on the park's lawns. (The Nave and the Last Foundry: nothing alive)
+    ...(stageProtoOf() === 'cathedral'
+      ? {
+          foundry: Object.freeze({
+            keepOut: 16.5,
+            square: true,
+            roosts: {
+              kinds: ['spire', 'wall'], r: [15, 22], minH: 6, n: 6, birds: [12, 20], yK: 0.92, inK: 0,
+              look: { color: [0.46, 0.47, 0.52], beat: [8, 4.4], speed: [3.4, 9.5] },
+            },
+            animals: [{ kind: 'rabbit', n: 4, r: [22, 40], square: true, cover: 8 }],
+          }),
+        }
+      : {}),
     // starless: nothing alive. grove: stillness (the fireflies hang; nothing runs). code: an indoor
-    // hall of falling script: nothing alive. foundry: a mill no one is left to feed: nothing alive.
+    // hall of falling script: nothing alive.
   }),
 });
