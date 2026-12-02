@@ -67,9 +67,12 @@ export const BLADE_LOOKS = Object.freeze({
     lit: 0.55,
     sparkle: [0.4, 0.09],
   },
-  // D, glacier: a deeper cold blue, bright enough to glow (a soft blue bloom round the steel)
+  // D, glacier: a deeper cold blue, bright enough to glow (a soft blue bloom round the steel). Its length is the
+  // sword's before the crystal looks (ADR-sword-b: the owner, 2026-12-01, "the sword seems a bit long or big compared
+  // to gcd", picked B of four filmed lengths; it was 14 % longer, `?bladeLen=0.116`; `?bladeLen=-0.12` 1.0 m and
+  // `&bladeW=0.75` slimmer, the options turned down)
   d: {
-    len: pct(0.14),
+    len: 0,
     ink: { blade: { fill: [0.14, 0.52, 1.7], glow: 0 }, bladeTip: { fill: [0.45, 0.75, 1.8], glow: 0 } },
     line: [0.3, 0.6, 1.5],
     look: { line: 0.5, fill: 1.2, far: 1.2, halo: 0 },
@@ -95,12 +98,13 @@ export const bladeId = () => PICK.id;
 /** Its data, or null (today's). */
 export const bladeLook = () => BLADE_LOOKS[PICK.id] ?? null;
 
-// the length: the look's, or ?bladeLen= (metres added, 0 .. 0.3)
+// the length: the look's, or ?bladeLen= (metres added, -0.25 .. 0.3: below 0 shorter than the sword before the
+// crystal looks; the owner, 2026-12-01: "the sword seems a bit long or big compared to gcd")
 {
   const L = bladeLook();
   const ov = Number.parseFloat(q('bladeLen') ?? '');
-  const add = Number.isFinite(ov) ? Math.min(0.3, Math.max(0, ov)) : (L?.len ?? 0);
-  if (add > 0) {
+  const add = Number.isFinite(ov) ? Math.min(0.3, Math.max(-0.25, ov)) : (L?.len ?? 0);
+  if (add !== 0) {
     DIM.drawnTip = BASE_DRAWN_TIP + add;
     DIM.steelTip = BASE_STEEL_TIP + add;
   }
@@ -112,6 +116,21 @@ export function bladeInk(name, h) {
   if (!L || (name !== 'blade' && name !== 'bladeTip')) return h;
   const rim = L.rim ?? L.line;
   return { ...h, ...L.ink[name], line: L.line ? [...L.line, h.line[3]] : h.line, ...(rim ? { rimLine: [...rim, (h.rimLine ?? h.line)[3]] } : {}) };
+}
+
+// the blade's width past the forte: ?bladeW= (a factor, 0.5 .. 1.2; 1 as sculpted). Build time, the PLAYER's sword
+// only; the hit segment is not changed
+const BW = (() => {
+  const v = Number.parseFloat(q('bladeW') ?? '');
+  return Number.isFinite(v) ? Math.min(1.2, Math.max(0.5, v)) : 1;
+})();
+/** The blade's width factor past the forte (1 as sculpted). */
+export const bladeWidthK = () => BW;
+/** x (sword space) of a point of the sculpted blade at z: narrowed past the forte (eased in over 6 cm). */
+export function narrowBladeX(x, z) {
+  if (BW === 1) return x;
+  const f = DIM.forte, u = Math.min(1, Math.max(0, (z - f) / 0.06));
+  return x * (1 + (BW - 1) * u);
 }
 
 /** z (sword space) of a point of the sculpted blade, stretched to the drawn point: past the forte only. */
