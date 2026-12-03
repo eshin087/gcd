@@ -1184,7 +1184,7 @@ before the impact is perfect: `_parry(tell, attack, sx, sz, light, perfect)` sto
 `deflect.perfect` and adds `perfect` to `player:parry`. It is computed for every parry; only bullets
 consume it today (a light perfect parry: hit-stop `TUNE.returnStop` 0.05 s, a gold burst
 `fx.perfectParry`, the RETURN call-out, a brighter clang). Melee perfect parries change nothing yet.
-**The parry's weight** (`?parryWeight=0|a|b`, `b` as `a` with stronger numbers (`PARRY_WEIGHT_B`), `combat/parryWeight.js`, ADR-parry-weight; `0` the default): with `a`,
+**The parry's weight** (`?parryWeight=0|a|b`, `b` as `a` with stronger numbers (`PARRY_WEIGHT_B`), `combat/parryWeight.js`, ADR-parry-weight; `b` the default, the owner's pick; a headless sim starts at `0`): with `a` or `b`,
 `_parry` names the blow's weight (`weightOf`: `light` a string's blow before its last, `medium` a last or single
 blow, `heavy` a blue blow or a parry moment; `null` off or for a bullet) and stores it on `deflect.w` **[contract]**.
 The push is `PARRY_WEIGHT[w].push` in place of `TUNE.deflectPush`; the skid (`player.skid`, `_skidStep` /

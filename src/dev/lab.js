@@ -1687,9 +1687,9 @@ export class Lab {
       b.title = `?parryMove=${m}: ${PARRY_MOVE_NAMES[m]}`;
       return { m, el: b };
     });
-    // the parry's weight (combat/parryWeight.js; ?parryWeight=): 0 as today (the default), a by the blow's weight
+    // the parry's weight (combat/parryWeight.js; ?parryWeight=): b the default (the owner's pick), a softer, 0 as before
     const pwr = el('div', 'lab-row', null, body);
-    el('span', 'lab-lbl', 'pWeight', pwr).title = "the parry's weight: 0 (the default: one push for every blow) or a (a light blow barely moves him, a heavy (blue) one skids him back with a furrow under each foot; the boss thrown back to match)";
+    el('span', 'lab-lbl', 'pWeight', pwr).title = "the parry's weight: b (the default, the owner's pick: every parry shoves him by its blow, a heavy (blue) one skids him back with a furrow under each foot; the boss thrown back to match), a (the same, softer) or 0 (as before: one push for every blow)";
     const pwg = el('div', 'lab-grid', null, pwr);
     pwg.style.flex = '1';
     this.ui.parryWeightBtns = PARRY_WEIGHT_IDS.map((m) => {

@@ -1088,7 +1088,8 @@ async function scenarioParryMove() {
 }
 
 // ================================================================== scenario: parryweight
-// (2026-12-02, ADR-parry-weight) ?parryWeight=a: a parry feels its blow. Off ('0', the default) every parry pushes as
+// (2026-12-02, ADR-parry-weight) ?parryWeight=a|b: a parry feels its blow (b the game's default; a headless sim starts at
+// '0'). Off ('0') every parry pushes as
 // before and nothing lands on the floor. On: a string's blow before its last barely moves him, a last or single blow
 // pushes today's 0.16 m, a blue blow skids him back further and leaves a furrow under each foot, and the boss's recoil
 // from it runs further back. Every blow is still parried in both modes (the rules are the same).
@@ -1097,6 +1098,7 @@ async function scenarioParryWeight() {
   const PW = await imp('src/combat/parryWeight.js');
   const P_TUNE = (await imp('src/entities/player/player.js')).TUNE;
   const m0 = PW.parryWeightMode();
+  assert(PW.PARRY_WEIGHT_DEFAULT === 'b' && m0 === '0', `the game's default is b (${PW.PARRY_WEIGHT_DEFAULT}, the owner's pick); a headless sim starts with it off (${m0})`);
   const G = build();
   duel(G, { dist: 1.9 });
   const { game } = G;

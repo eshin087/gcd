@@ -1,4 +1,5 @@
-// THE PARRY'S WEIGHT (`?parryWeight=0|a|b`; `b` as `a`, stronger; '0' the default: the parry as it is today; ADR-parry-weight). The owner,
+// THE PARRY'S WEIGHT (`?parryWeight=0|a|b`; `b` the default, the owner's pick 2026-12-02: as `a`, stronger; '0' the parry as it
+// was before; ADR-parry-weight). The owner,
 // 2026-12-02, from a study of another fight game's parry: keep our parry's look and the "no colour change on a
 // single parry" rule (ADR-181), but let a parry FEEL its blow: a light one barely moves the hero, a heavy one
 // shoves him back with his feet skidding on the ground, and the boss's blade is thrown back by the same weight,
@@ -14,18 +15,21 @@
 // discount would only shrink every weight.
 //
 // Nothing of the rules moves but the push itself (the parry's windows, freeze, guard, posture, the riposte and the
-// deathblow are the same in every mode). The push is a gameplay number (HANDOVER "Parry pushback 0.16 m"), so the
-// default stays '0' until the owner has played `a`. No allocation per frame; never throws; no Math.random (the dust
-// uses PlayerFx's own stream).
+// deathblow are the same in every mode). The owner picked `b` from a filmed five-blow string (2026-12-02: "every
+// parry adds the push"), so it is the game's default; the headless sims keep '0' (no `location`: their checks are
+// written for today's push) unless a scenario sets it, as clashDance.js does. No allocation per frame; never throws;
+// no Math.random (the dust uses PlayerFx's own stream).
 
 const OPTS = ['0', 'a', 'b'];
 export const PARRY_WEIGHT_IDS = Object.freeze(OPTS.slice());
 export const PARRY_WEIGHT_NAMES = Object.freeze({
-  0: 'the parry as it is (one push for every blow)',
+  0: 'the parry as it was (one push for every blow)',
   a: 'by weight: a light blow barely moves him, a heavy one skids him back on his heels; the boss thrown back to match',
   b: 'as a, stronger: a heavy blow skids him about twice as far, deeper furrows, more dust, a deeper sink; the boss thrown further',
 });
-export const PARRY_WEIGHT_DEFAULT = '0';
+/** the game's default (a page); a headless sim (no `location`) starts at '0' */
+export const PARRY_WEIGHT_DEFAULT = 'b';
+const HEADLESS = typeof location === 'undefined';
 
 const q = (name) => {
   try {
@@ -34,7 +38,7 @@ const q = (name) => {
     return null;
   }
 };
-const PICK = { mode: OPTS.includes(q('parryWeight')) ? q('parryWeight') : PARRY_WEIGHT_DEFAULT };
+const PICK = { mode: OPTS.includes(q('parryWeight')) ? q('parryWeight') : HEADLESS ? '0' : PARRY_WEIGHT_DEFAULT };
 /** The mode now: '0' | 'a' | 'b'. */
 export const parryWeightMode = () => PICK.mode;
 /** Lab / tests: switch live. Returns the mode now set. */

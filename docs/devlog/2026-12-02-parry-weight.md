@@ -1,6 +1,6 @@
 ## 2026-12-02 — A parry feels its blow: light, medium, heavy (player/parry-weight, ADR-parry-weight)
 
-**What changed.** `?parryWeight=a|b` (default `0`, today's parry; `b` the same with stronger numbers, `PARRY_WEIGHT_B`): the parry names the blow's weight (`combat/parryWeight.js`
+**What changed.** `?parryWeight=a|b` (default `b`, the owner's pick: `a` with stronger numbers, `PARRY_WEIGHT_B`; `0` the parry as before; a headless sim starts at `0`): the parry names the blow's weight (`combat/parryWeight.js`
 `weightOf`: light a string's blow before its last, medium a last or single blow, heavy a blue blow or a parry moment).
 The hero's push is by weight, every parry moving him (a: 0.12 / 0.2 / 0.55 m; b: 0.2 / 0.3 / 0.95 m; a quicker slide than other
 pushes; the owner, after the first films: "in 5 parries, the player should move 5 times", and they liked b); while he slides, dust comes off his feet (medium, heavy); a
