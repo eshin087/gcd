@@ -37,6 +37,7 @@ node scripts/moves/rate.mjs                                  # the owner's ratin
 | `--follow <m>` | the clip's close crop tracks the pelvis frame by frame, `m` metres across (a move that travels, like a dash; default: the fixed crop round the whole move) |
 | `--no-sides` / `--no-clip` | skip the four-sides passes / the clip (faster) |
 | `--keep-frames` / `--keep-parts` | keep the clip's JPEG frames / the sheet's raw pieces |
+| `--angles right,front,back,left` / `none` | the move's moving clips from other sides (default `right,front,back`): `clip-<angle>.mp4` per film, `compare-<angle>.mp4` with `--base`; one more run each (~10 s) |
 | `--port n` / `--cdp n` | the static server's port (5191; `--base` takes the next one) and the browser's debugging port (9391) |
 
 It needs Chrome or Edge (set `MOVES_BROWSER` to its path if it is not found), a GPU, and `ffmpeg` on the PATH
@@ -165,30 +166,39 @@ the comment at its top says what each does). Keep it to the game's own inputs an
 
 ## The decision page (`decide.mjs`, ADR-review-pages)
 
-How a comparison reaches the owner: one web page, per decision a heading, a plain sentence, the clip with a blinking
-yellow box that fades after a few seconds, and the question. `CLAUDE.md` has the rule; this is the tool.
+How a comparison reaches the owner: ONE web page. Per decision: a heading, a plain sentence, the clip with a blinking
+yellow box that fades after a few seconds, the player's camera AND the other angles, and the question. `CLAUDE.md` has the
+rule; this is the tool.
 
 ```bash
-node scripts/moves/decide.mjs grid .moves/<a>-<m>-compare/compare.mp4 --at 6   # a frame with a labelled 100 px grid: read the box off it
-node scripts/moves/decide.mjs spec.json --lan --port 5260                       # build the clips + page and serve it (background it)
-node scripts/moves/decide.mjs spec.json --no-serve                              # only build (.moves/decide/<name>/)
+node scripts/moves/sheet.mjs --actor hero --move roll --base <unchanged checkout> --query rollMove=b --base-query rollMove=0
+                                       # → .moves/hero-roll-compare/: compare.mp4 (player's camera + close-up), compare-right / -front / -back.mp4
+node scripts/moves/decide.mjs grid .moves/hero-roll-compare/compare.mp4 --at 6   # a frame with a labelled 100 px grid: read the box off it
+node scripts/moves/decide.mjs spec.json --lan --port 5260                         # build the clips + page and serve it (background it)
+node scripts/moves/decide.mjs spec.json --no-serve                                # only build (.moves/decide/<name>/)
 ```
 
 ```json
-{ "name": "joins-feet", "title": "Two things to decide",
-  "intro": "TOP half = today, BOTTOM half = with the switch. Left = game camera, right = close shot.",
-  "items": [ { "video": ".moves/hero-parry-compare/compare.mp4",
-    "heading": "1. Joins: does a move's end stop dead, or flow into the next?",
-    "text": "Watch the sword arm after the parry ends. Top: it stops dead for a frame. Bottom: it slows down smoothly.",
-    "decide": "Keep today's, or turn on joins=c?",
-    "watch": { "box": [1085, 235, 270, 195], "label": "WATCH THE SWORD ARM", "rows": 2, "rowH": 540, "seconds": 2.5 } } ] }
+{ "name": "roll", "title": "The roll",
+  "items": [ { "compare": ".moves/hero-roll-compare", "labels": { "today": "TODAY", "new": "rollMove=b" },
+    "heading": "Roll: does he get up with the sword out at his side?",
+    "text": "Watch the sword hand as he rises. Top: today. Bottom: new.",
+    "decide": "Keep today's roll, or turn on rollMove=b?",
+    "watch": { "box": [1085, 235, 270, 195], "label": "WATCH THE SWORD HAND", "seconds": 2.5 } } ] }
 ```
 
-`box` is x, y, w, h in the clip's pixels for the FIRST row; `rows` / `rowH` repeat it for stacked rows (a sheet's
-compare clip is two rows of 540 px). The clips are re-encoded with the index first (browsers need that to play and
-seek; the dev server also sends `.mp4` as a download and has no range requests) and the page is served from its own
-tiny server that shows only that folder. It prints the link as markdown; with `--lan` the phone opens it. Stop it
-(TaskStop) once the owner has answered. Needs `ffmpeg` / `ffprobe`.
+- **The player's camera is never left out.** A decision is built from a `sheet.mjs --base` folder (`"compare"`): its
+  `compare.mp4` is the game camera (left, as he plays) beside the close-up (right), today over new. A bare `"video"` is
+  refused unless the spec says `"playerView": true`. The other angles are `compare-right|front|back.mp4`, which
+  `sheet.mjs` makes by default (`--angles right,front,back,left | none`; not with `--no-sides` / `--no-clip`): the same run
+  once more per angle, the camera at a fixed bearing round him, the ground and the other fighter drawn. With none found
+  the tool stops (re-film, or `"angles": false` with the reason in `"text"`).
+- Every clip is labelled TODAY (top) / your `labels.new` (bottom), plays at real speed then at 0.4x (stamped), and the
+  box blinks on the thing to watch for `seconds` and fades. `box` is x, y, w, h in `compare.mp4`'s pixels for the FIRST row.
+- The clips are re-encoded with the index first (browsers need that to play and seek; the dev server also sends
+  `.mp4` as a download and has no range requests) and the page is served from its own tiny server that shows only that
+  folder. It prints the link as markdown; with `--lan` the phone opens it. Stop it (TaskStop) once the owner has
+  answered. Needs `ffmpeg` / `ffprobe`.
 
 ## The rating page
 

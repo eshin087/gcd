@@ -223,8 +223,11 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   run it in the background, and give the owner its link (the phone opens it too). The page holds, per DECISION:
   a one-line heading, one plain sentence on what to look at (top = today, bottom = new), the clip with a
   **blinking yellow box and a label on the thing to watch that fades after ~2.5 s** so the animation itself is
-  clean, and the question ("keep today's, or turn on `x`?"). Rules: one clip per decision, two decisions per page
-  at most unless the owner asks for more; no variants the owner need not choose between (drop the ones you
+  clean, **the player's camera (the game camera, as he plays it) beside the close-up, and the other angles (right,
+  front, behind)**, and the question ("keep today's, or turn on `x`?"). A close-up alone is never enough (the owner,
+  2026-12-02: the roll came with no player view): the tool is fed a `sheet.mjs --base` folder, whose `compare.mp4`
+  has both views and whose `compare-<angle>.mp4` are the angles, and it refuses a bare clip.
+  Rules: one clip per decision, two decisions per page at most unless the owner asks for more; no variants the owner need not choose between (drop the ones you
   measured worse, say so in a line); say in one or two plain sentences what changed and what each answer means,
   with no jargon; never `.mp4` through the dev server (it cannot seek) and never a folder path as the hand-over.
   Stop the page's server once the owner has answered. Cost: one command and a short spec, a few thousand tokens;

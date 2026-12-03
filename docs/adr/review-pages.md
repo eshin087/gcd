@@ -13,6 +13,13 @@ requests and prints a markdown link (`--lan`: the phone opens it). `decide.mjs g
 grid on a frame to read the box off. `CLAUDE.md` makes it the rule for every comparison the owner must decide on:
 one clip per decision, no variants the owner need not choose between, plain words, never a folder of files.
 
+**Update, same day.** The first run-and-roll hand-over (another session) showed only the close-up of the roll, with no
+view of how it reads as the player sees it. So the player's camera is now required: `decide.mjs` takes a
+`sheet.mjs --base` folder (`compare.mp4` = the game camera beside the close-up, today over new) and refuses a bare
+clip; it also shows the move from other sides (`sheet.mjs --angles`, default right / front / back: one more run per
+angle with the camera at a fixed bearing round him, `compare-<angle>.mp4`), labels every clip TODAY / NEW, and plays
+each at real speed then 0.4x.
+
 **Consequences.** A hand-over is one command and a short spec instead of an afternoon of ffmpeg and HTML. The box is
 fixed in the frame (a thing that travels far leaves it; give it room or use `--follow` on the sheet). The page
 reaches the home network only (`--lan`); away from home the owner gets the clip itself (`SendUserFile`) instead.
