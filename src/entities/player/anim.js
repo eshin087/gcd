@@ -219,6 +219,7 @@ function bodyPointTo(p, i, x, y, z, t) {
 }
 
 const SCRATCH = new Float32Array(N);
+const REAR_STAND = new Float32Array(N); // (attackPose: the stance a dash's rear foot steps home to, `rearHome`)
 const SCR_LEGS = new Float32Array(N);
 const SW_T = new Float32Array(3); // loco: the moving blade's target direction
 
@@ -831,7 +832,7 @@ function swingClip(name) {
       two: keys.some((k) => k.two > 0), // (a two-handed clip keeps its free hand: offHand.js)
       flat: Array.isArray(def.flat) ? def.flat : SW_UP,
       camLift: Number.isFinite(def.camLift) ? def.camLift * SW_DEG : 0, // (camLift(): degrees in swings.js)
-      rF: def.rF ?? null, lF: def.lF ?? null, step: def.step ?? null, drag: def.drag ?? 0.22, home: def.home ?? SW_HOME,
+      rF: def.rF ?? null, lF: def.lF ?? null, step: def.step ?? null, drag: def.drag ?? 0.22, home: def.home ?? SW_HOME, rearHome: def.rearHome ?? null,
       lead: Array.isArray(def.lead) ? def.lead : SW_LEAD, fy: Array.isArray(def.fy) ? def.fy : null,
       fold: Number.isFinite(def.fold) ? def.fold : 1, // × the bite's chest fold and head nod (attackPose)
       hipCoil: keys.find((k) => k.hip != null && k.u >= 0.9 && k.u <= 1.0)?.hip ?? null, // the hips' turn at the coil
@@ -1126,7 +1127,9 @@ function attackPose(p, A) {
     blend(p, p, SCRATCH, b, HOME_WAY);
     for (let j = 0; j < FOOT_CH.length; j++) p[FOOT_CH[j]] = FOOT_KEEP[j];
     p[P.rH + 2] += 0.24 * Math.sin(Math.PI * b);
-    const u = smoothstep(0.42, 0.9, rec); // home a beat before the blade crosses back in front of the legs
+    // (`rearHome`: the rear foot steps in first (below), the front one after it, `front` of the recovery)
+    const RH = k.feet === 'dash' ? swingClip(k.clip)?.rearHome : null;
+    const u = RH ? smoothstep(RH.front[0], RH.front[1], rec) : smoothstep(0.42, 0.9, rec); // home a beat before the blade crosses back in front of the legs
     // (the foot that STEPPED: it was always the left, so after a right-foot step the rear left foot
     // stepped 13 cm forward while the right stayed out. A dash and the thrust land the left in front)
     const sL = k.feet === 'dash' || k.kind === 'thrust' || A.stepL !== false, fI = sL ? P.lF : P.rF, fY = sL ? P.lFy : P.rFy;
@@ -1134,8 +1137,23 @@ function attackPose(p, A) {
     const uh = Math.min(1, u / 0.9);
     p[fI] = lerp(p[fI], SCRATCH[fI], uh);
     p[fI + 2] = lerp(p[fI + 2], SCRATCH[fI + 2], uh);
-    p[fI + 1] = lerp(p[fI + 1], ANK, u) + 0.07 * Math.sin(Math.PI * u);
+    p[fI + 1] = lerp(p[fI + 1], ANK, u) + (RH ? RH.frontLift : 0.07) * Math.sin(Math.PI * u);
     p[fY] = lerp(p[fY], SCRATCH[fY], uh);
+  }
+  // (`rearHome` on a dash clip, swings.js: the rear foot, left behind the lunge, steps through to its place in the
+  // stance (in front of him: ~0.8 m), from `rear[0]` to `rear[1]` of the recovery with the knee lifting `lift` m, a beat
+  // before the front foot draws back, so the attack ends with both feet home. Without it the stance planner stepped it
+  // in after the attack had ended; squeezed into the way home's last third (0.08 s for 0.8 m) it read as a snap)
+  const RH = k.feet === 'dash' && rec > 0 ? swingClip(k.clip)?.rearHome : null;
+  if (RH && rec > RH.rear[0]) {
+    stand(REAR_STAND, A);
+    const ur = smoothstep(RH.rear[0], RH.rear[1], rec), urh = Math.min(1, ur / 0.9);
+    const v = clamp((rec - RH.rear[0]) / (RH.rear[1] - RH.rear[0]), 0, 1);
+    p[P.rF] = lerp(p[P.rF], REAR_STAND[P.rF], urh);
+    p[P.rF + 2] = lerp(p[P.rF + 2], REAR_STAND[P.rF + 2], urh);
+    p[P.rF + 1] = lerp(p[P.rF + 1], ANK, ur) + RH.lift * Math.sin(Math.PI * v);
+    p[P.rFy] = lerp(p[P.rFy], REAR_STAND[P.rFy], urh);
+    p[P.rFf] = lerp(p[P.rFf], REAR_STAND[P.rFf], urh);
   }
   // inertia: the root's push-off leaves the chest behind the hips; its brake pitches it on over the
   // planted foot (A.leanF: the smoothed root acceleration, the loco's lean spring, set in update()
@@ -1513,13 +1531,19 @@ const DASH = {
   lLand: 0.275, // s: front foot touchdown (the dash is ~93 % done)
   rSpot: [-0.16, 0.2], lSpot: [0.15, 0.58], // touchdown spots (model x, z)
   rReach: -0.5, // model z: the stretched rear leg drags its toe from here on
+  // s: the windup the times above were tuned on (the cleave's 0.08). A dash that starts later (Piercing Gale's
+  // 0.3 s windup, `dashW`) shifts them by the difference: unshifted, both touchdowns fell inside its windup, the
+  // feet stayed on their spots while the dash carried him 3 m on, and the rear one hung 0.8 m up off the grass
+  // through the whole recovery, dropping only after the attack had ended (the owner, 2026-12-02)
+  w0: 0.08,
 };
 function dashFeet(p, A, W) {
   const t = A.t, E = A.entry, tr = A.trav;
   // (this attack's own charge: the stale releaseK, set only by a heavy, gave the sprint slash the last
   // cleave's timing)
   const k = clamp(fin(A.player?.atk?.charge, 0), 0, 1);
-  const tR1 = lerp(DASH.rLand[0], DASH.rLand[1], k), tL0 = tR1 - DASH.lLift, tL1 = DASH.lLand;
+  const sh = Math.max(0, W - DASH.w0);
+  const tR1 = sh + lerp(DASH.rLand[0], DASH.rLand[1], k), tL0 = tR1 - DASH.lLift, tL1 = sh + DASH.lLand;
   const m0 = A.mark(0, W), m1 = A.mark(1, tL0), m2 = A.mark(2, tR1), m3 = A.mark(3, tL1);
   // rear (right) foot
   let x, y, z, fl;

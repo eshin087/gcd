@@ -405,6 +405,10 @@ export const SWINGS = {
   heavyThrust: {
     line: 'point', camLift: 14,
     home: 0.385,
+    // anim.js: the rear foot steps through to its place in the stance (fractions of the recovery), then the front one
+    // draws back (the owner, 2026-12-02: the leg hung in the air after the attack; then, squeezed into 0.08 s, "the right
+    // leg teleports to the ending pose")
+    rearHome: { rear: [0.08, 0.58], lift: 0.11, front: [0.48, 1], frontLift: 0.06 },
     rF: [-0.17, -0.52], fy: [0.1, -0.8], drag: 0.12,
     lF: [0.14, 0.6],
     keys: [
