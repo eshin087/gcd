@@ -12,7 +12,9 @@
 //   node scripts/moves/sheet.mjs --actor ash --move <move> ...
 // Options: --level <id> (the hero's level, default ash) · --dist <m> · --with <boss move> (the hero's
 // parry) · --size 1920x1080 · --seed n · --query a=b&c=d (extra URL parameters) · --no-sides · --no-clip
-// · --keep-frames · --port n (5191) · --cdp n (9391)
+// · --angles right,front,back,left | none (the move's moving clips from other sides, one more run each; default right,front,back;
+//   not with --no-sides / --no-clip) · --keep-frames · --port n (5191) · --cdp n (9391)
+// · --base-query a=b (the --base film's own URL parameters; with --base . one checkout films a switch off against on)
 import { spawn, spawnSync } from 'node:child_process';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -347,7 +349,7 @@ export function makePlan(run, mv) {
 // ------------------------------------------------------------------ one move
 /** Capture one move into outDir (relative to the rig's output root). Returns its summary. */
 export async function captureMove(rig, o) {
-  const { root = ROOT, level, subject, out, query = '', sides = true, clip = true, dist, withMove, follow } = o;
+  const { root = ROOT, level, subject, out, query = '', sides = true, clip = true, dist, withMove, follow, angles = [] } = o;
   let move = o.move;
   const outDir = path.join(rig.outRoot, out);
   fs.rmSync(outDir, { recursive: true, force: true });
@@ -383,6 +385,17 @@ export async function captureMove(rig, o) {
       log('.');
     }
   }
+  // the angle clips: the same run once more per angle, the camera at a fixed bearing round him (a clip's frames, 540 x 540)
+  const angleOk = [];
+  if (clip && sides) {
+    for (const ang of angles) {
+      log(` done
+  angle ${ang} `);
+      await rig.load(root, level, query);
+      await rig.eval(`window.__M.take(${JSON.stringify(spec)}, ${JSON.stringify({ ...P2, strip: [], full: -1, clip: false, sides: false, angle: ang, stopAt: plan.win[1] })})`);
+      if (encodeClip(outDir, plan.win, o.keepFrames, `frames-${ang}`, `clip-${ang}.mp4`)) angleOk.push(ang);
+    }
+  }
   const det = determinism(r1, r2, r3, plan);
   log(` done\n  layout ...`);
   const commit = gitHead(root).slice(0, 48);
@@ -404,7 +417,7 @@ export async function captureMove(rig, o) {
   }
   log(` ${clipOk === false ? 'ffmpeg missing: frames kept in frames/' : 'done'} (${((Date.now() - t0) / 1000).toFixed(0)} s)\n`);
   if (!o.keepParts) fs.rmSync(path.join(outDir, 'parts'), { recursive: true, force: true });
-  return { ...summary, outDir, clip: clipOk ? path.join(outDir, 'clip.mp4') : null };
+  return { ...summary, outDir, clip: clipOk ? path.join(outDir, 'clip.mp4') : null, angles: angleOk };
 }
 
 /** The same run three times on fresh pages: the largest joint gap between them (actor frame, m). */
@@ -474,13 +487,13 @@ function writeData(outDir, run, plan, summary) {
 }
 
 /** clip.mp4: the window's frames (the full frame beside the close crop) at 60 fps, played three times. */
-function encodeClip(outDir, win, keep) {
-  const fdir = path.join(outDir, 'frames');
+function encodeClip(outDir, win, keep, sub = 'frames', name = 'clip.mp4') {
+  const fdir = path.join(outDir, sub);
   const n = win[1] - win[0] + 1;
   const ff = spawnSync('ffmpeg', ['-version'], { encoding: 'utf8' });
   if (ff.status !== 0) return false;
   const args = ['-y', '-loglevel', 'error', '-framerate', '60', '-start_number', String(win[0]), '-i', path.join(fdir, '%04d.jpg'),
-    '-vf', `loop=loop=2:size=${n}:start=0,pad=ceil(iw/2)*2:ceil(ih/2)*2`, '-c:v', 'libx264', '-preset', 'medium', '-crf', '24', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(outDir, 'clip.mp4')];
+    '-vf', `loop=loop=2:size=${n}:start=0,pad=ceil(iw/2)*2:ceil(ih/2)*2`, '-c:v', 'libx264', '-preset', 'medium', '-crf', '24', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(outDir, name)];
   const r = spawnSync('ffmpeg', args, { encoding: 'utf8' });
   if (r.status !== 0) { console.error(r.stderr); return false; }
   if (!keep) fs.rmSync(fdir, { recursive: true, force: true });
@@ -495,6 +508,11 @@ async function compare(rig, outDir, here, base) {
   await rig.eval(`import('/__moves/compose.js?v=${Date.now()}').then((m) => m.compare(${JSON.stringify({ dir: rel, here: { commit: here.commit, root: here.root }, base: { commit: base.commit, root: base.root }, move: here.move, actor: here.actor })}))`);
   if (here.clip && base.clip) {
     spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', base.clip, '-i', here.clip, '-filter_complex', '[0:v][1:v]vstack=inputs=2', '-c:v', 'libx264', '-crf', '25', '-pix_fmt', 'yuv420p', path.join(outDir, 'compare.mp4')]);
+  }
+  // the angle clips, today over new, the same way (compare-<angle>.mp4: scripts/moves/decide.mjs shows them)
+  for (const ang of here.angles ?? []) {
+    if (!base.angles?.includes(ang)) continue;
+    spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', path.join(base.outDir, `clip-${ang}.mp4`), '-i', path.join(here.outDir, `clip-${ang}.mp4`), '-filter_complex', '[0:v][1:v]vstack=inputs=2', '-c:v', 'libx264', '-crf', '25', '-pix_fmt', 'yuv420p', path.join(outDir, `compare-${ang}.mp4`)]);
   }
 }
 
@@ -584,7 +602,7 @@ async function main() {
   const moves = a.move.split(',').map((m) => m.trim()).filter(Boolean).map((m) => (subject === 'hero' ? HERO_ALIAS[m] ?? m : m));
   if (a.out && moves.length > 1) throw new Error("--out names one move's folder; with several moves use --out-root");
   const outRoot = path.resolve(a.out ? path.dirname(path.resolve(a.out)) : a['out-root'] ?? path.join(ROOT, '.moves'));
-  const opts = { level, subject, query: a.query ?? '', sides: !a.flags.has('no-sides'), clip: !a.flags.has('no-clip'), dist: a.dist, withMove: a.with, follow: a.follow, keepFrames: a.flags.has('keep-frames'), keepParts: a.flags.has('keep-parts') };
+  const opts = { level, subject, query: a.query ?? '', sides: !a.flags.has('no-sides'), clip: !a.flags.has('no-clip'), dist: a.dist, withMove: a.with, follow: a.follow, angles: a.angles === 'none' ? [] : String(a.angles ?? 'right,front,back').split(',').map((s) => s.trim()).filter(Boolean), keepFrames: a.flags.has('keep-frames'), keepParts: a.flags.has('keep-parts') };
   let failed = 0;
   await withRig({ ...common, outRoot }, async (rig) => {
     for (const move of moves) {
@@ -594,7 +612,8 @@ async function main() {
           const base = path.resolve(a.base);
           if (!fs.existsSync(path.join(base, 'index.html'))) throw new Error(`--base ${base}: no index.html there (not a checkout of the game?)`);
           const h = await captureMove(rig, { ...opts, move, out: `${out}/here` });
-          const b = await captureMove(rig, { ...opts, move, root: base, out: `${out}/base` });
+          // (--base-query: the base film's own URL parameters, so one checkout films a switch off against on)
+          const b = await captureMove(rig, { ...opts, move, root: base, out: `${out}/base`, query: a['base-query'] ?? opts.query });
           await compare(rig, path.join(outRoot, out), h, b);
           console.log(`moves: before / after in ${path.join(outRoot, out)} (compare.png, compare-curves.png${h.clip && b.clip ? ', compare.mp4' : ''}; here/ and base/ hold each sheet)`);
           report(h);

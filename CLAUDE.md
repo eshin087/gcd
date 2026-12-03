@@ -216,6 +216,22 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   speed and slowed (~0.4x), in TWO framings: a close shot of the thing itself, and the player's view (the
   game camera behind the hero, as he plays it). Seed `Math.random` and step the page with `__tick` so every
   take is the same moment; label each tile. Stills are for a quick look on top, never instead.
+- **Hand every comparison over as a decision page, never as a pile of files (the owner's rule, 2026-12-02,
+  ADR-review-pages).** The owner was lost in fourteen clips and a list of letters. Whenever the owner must watch
+  and decide, build ONE page with `node scripts/moves/decide.mjs <spec.json> --lan --port <yours>` (grid helper:
+  `decide.mjs grid <clip.mp4>`; the spec's format is at the top of the script and in `scripts/moves/README.md`),
+  run it in the background, and give the owner its link (the phone opens it too). The page holds, per DECISION:
+  a one-line heading, one plain sentence on what to look at (top = today, bottom = new), the clip with a
+  **blinking yellow box and a label on the thing to watch that fades after ~2.5 s** so the animation itself is
+  clean, **the player's camera (the game camera, as he plays it) beside the close-up, and the other angles (right,
+  front, behind)**, and the question ("keep today's, or turn on `x`?"). A close-up alone is never enough (the owner,
+  2026-12-02: the roll came with no player view): the tool is fed a `sheet.mjs --base` folder, whose `compare.mp4`
+  has both views and whose `compare-<angle>.mp4` are the angles, and it refuses a bare clip.
+  Rules: one clip per decision, two decisions per page at most unless the owner asks for more; no variants the owner need not choose between (drop the ones you
+  measured worse, say so in a line); say in one or two plain sentences what changed and what each answer means,
+  with no jargon; never `.mp4` through the dev server (it cannot seek) and never a folder path as the hand-over.
+  Stop the page's server once the owner has answered. Cost: one command and a short spec, a few thousand tokens;
+  do not hand-roll ffmpeg or HTML for this.
 - **Performance is a budget (ADR-206): the owner wants 60 fps on every device.** `npm test` holds a cost
   budget per level (`tests/integration/cost.mjs`, `tests/cost-baseline.json`: triangles, shadow triangles,
   meshes, bones, breakables, colliders, geometry memory, counted from the real build, never timed). A
