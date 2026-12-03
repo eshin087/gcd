@@ -118,6 +118,15 @@ export const TELL_STYLE = Object.freeze({
       a: { over: 0.3, depth: 0.78, grey: 0.92 },
       b: { over: null, depth: 0.78, grey: 0.92 },
       c: { over: 0.3, depth: 0.93, grey: 1.0 },
+      // the cut (ADR-black-blow-d; d the default, the owner's pick 2026-12-02): the dark drops in AT ONCE,
+      // no ramp (`at`: on the 'cue', or on the 'charge's start), holds through the strike, and colour
+      // fades back over `fade` s (eased, real time) instead of snapping; a moment that comes while it
+      // fades keeps the dark it has (it never lightens to drop again). Same depth and grey as b.
+      d: { at: 'cue', fade: 0.3, depth: 0.78, grey: 0.92 },
+      e: { at: 'charge', fade: 0.3, depth: 0.78, grey: 0.92 },
+      // the flash budget (d, e; photosensitivity): at most `n` drops from light (k under `from`) in `per` s
+      // of real time; one past it eases in over `ease` s instead of cutting
+      budget: { n: 3, per: 1, from: 0.3, ease: 0.2 },
       hold: 0.3, snap: 0.08, drop: 0.25, hero: 0.6, keep: [0.5, 0.85], reach: 0.7,
     },
   },
