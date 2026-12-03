@@ -135,7 +135,12 @@ export class Blackout {
     this.inAt = t;
     this.inK0 = this.k;
     this.inDur = 0;
-    if (!(this.k < B.from)) return; // (already dark: no flash, nothing spent)
+    if (!(this.k < B.from)) {
+      // (already dark, e.g. a fade the blow before left running: no flash, nothing spent; it rises to full from
+      // where it is, over `ease`, never a jump)
+      this.inDur = B.ease;
+      return;
+    }
     let n = 0;
     for (let i = 0; i < this.drops.length; i++) if (t - this.drops[i] < B.per) n++;
     if (n >= B.n) {

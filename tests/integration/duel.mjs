@@ -5192,6 +5192,19 @@ async function scenarioBlackout() {
   bo.beat();
   const kCharge = bo.step();
   assert(kCharge > 0 && kCharge <= kFade[kFade.length - 1] + 1e-9, `... a charge that starts as the dark fades keeps fading (${kFade[kFade.length - 1].toFixed(2)} → ${kCharge.toFixed(2)}), not re-lit`);
+  // ... and a cue that comes while that fade still runs (k above the budget's `from`) rises from where it is: no jump to full
+  bo.clear();
+  bo.drops.fill(-1e9);
+  bo.cue();
+  bo.step();
+  bo.release(O.d.fade);
+  for (let i = 0; i < 5; i++) { game.time += DT; game.realTime += DT; bo.step(); }
+  const kBefore = bo.k, dropsBefore = bo.stats.drops;
+  bo.cue();
+  const kAfter = bo.step();
+  assert(kBefore >= O.budget.from && kBefore < 1 && kAfter <= kBefore + 0.1 && bo.stats.drops === dropsBefore, `... a cue in the middle of a fade (${kBefore.toFixed(2)}) rises from there (${kAfter.toFixed(2)} on its first frame), not a jump to full, no flash spent`);
+  for (let i = 0; i < Math.ceil(O.budget.ease / DT) + 2; i++) { game.time += DT; game.realTime += DT; bo.step(); }
+  assert(bo.k > 0.99, `... and is all dark ${O.budget.ease} s on (${bo.k.toFixed(2)})`);
   bo.clear();
   bo.drops.fill(-1e9);
   const s0 = { ...bo.stats }, kFirst = [];
