@@ -163,6 +163,33 @@ move chosen), `circle` (the same at 3 m) and `react:<kind>` (each reaction clip 
 To add a move: an entry in `moves.js` (`{ what, dist, max, tail, setup, start, frame, after, done, focus }`,
 the comment at its top says what each does). Keep it to the game's own inputs and debug hooks.
 
+## The decision page (`decide.mjs`, ADR-review-pages)
+
+How a comparison reaches the owner: one web page, per decision a heading, a plain sentence, the clip with a blinking
+yellow box that fades after a few seconds, and the question. `CLAUDE.md` has the rule; this is the tool.
+
+```bash
+node scripts/moves/decide.mjs grid .moves/<a>-<m>-compare/compare.mp4 --at 6   # a frame with a labelled 100 px grid: read the box off it
+node scripts/moves/decide.mjs spec.json --lan --port 5260                       # build the clips + page and serve it (background it)
+node scripts/moves/decide.mjs spec.json --no-serve                              # only build (.moves/decide/<name>/)
+```
+
+```json
+{ "name": "joins-feet", "title": "Two things to decide",
+  "intro": "TOP half = today, BOTTOM half = with the switch. Left = game camera, right = close shot.",
+  "items": [ { "video": ".moves/hero-parry-compare/compare.mp4",
+    "heading": "1. Joins: does a move's end stop dead, or flow into the next?",
+    "text": "Watch the sword arm after the parry ends. Top: it stops dead for a frame. Bottom: it slows down smoothly.",
+    "decide": "Keep today's, or turn on joins=c?",
+    "watch": { "box": [1085, 235, 270, 195], "label": "WATCH THE SWORD ARM", "rows": 2, "rowH": 540, "seconds": 2.5 } } ] }
+```
+
+`box` is x, y, w, h in the clip's pixels for the FIRST row; `rows` / `rowH` repeat it for stacked rows (a sheet's
+compare clip is two rows of 540 px). The clips are re-encoded with the index first (browsers need that to play and
+seek; the dev server also sends `.mp4` as a download and has no range requests) and the page is served from its own
+tiny server that shows only that folder. It prints the link as markdown; with `--lan` the phone opens it. Stop it
+(TaskStop) once the owner has answered. Needs `ffmpeg` / `ffprobe`.
+
 ## The rating page
 
 `node scripts/moves/rate.mjs` films the clips listed in its `CLIPS` (what is not filmed yet; `--refilm` all)

@@ -1,0 +1,18 @@
+## ADR-review-pages — Comparisons reach the owner as one decision page (2026-12-02)
+
+**Context.** On 2026-12-02 an agent handed the owner fourteen before / after clips, three feature switches and a
+list of letters (`a`, `b`, `c`) for two small changes. The owner could not tell what to look at or what to decide,
+and the clips did not even load: the dev server sends `.mp4` as a download, has no range requests, and the files
+had their index at the end. The page that finally worked (two clips, a sentence each, a blinking box on what to
+watch that fades, the question) was built by hand over many steps.
+
+**Decision.** `scripts/moves/decide.mjs` builds that page from a short JSON spec: per decision a heading, a plain
+sentence, the clip re-encoded for the browser with a blinking yellow box and label on the thing to watch (faded out
+after `seconds`, 2.5 by default, so the motion plays clean), and the question; it serves only that folder with range
+requests and prints a markdown link (`--lan`: the phone opens it). `decide.mjs grid <clip>` draws a labelled pixel
+grid on a frame to read the box off. `CLAUDE.md` makes it the rule for every comparison the owner must decide on:
+one clip per decision, no variants the owner need not choose between, plain words, never a folder of files.
+
+**Consequences.** A hand-over is one command and a short spec instead of an afternoon of ffmpeg and HTML. The box is
+fixed in the frame (a thing that travels far leaves it; give it room or use `--follow` on the sheet). The page
+reaches the home network only (`--lan`); away from home the owner gets the clip itself (`SendUserFile`) instead.
