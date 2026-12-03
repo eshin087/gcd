@@ -11,8 +11,7 @@ root. Measured with the move recorder (low feet's ground travel, frame by frame)
 footwork already holds the feet: ~0.05 m a hit); a combo whose aim swings 70° before each hit slides 0.24 m over its
 five hits, a cut out of a run 0.09 m.
 
-**Decision.** `src/entities/player/feetPlant.js`, the hero only, `?feetPlant=0|a`, default `0` until the owner picks
-on film. In `a`, in those clips (`PLANT_KEYS`), the planner `_feetClip` runs for duelists is run for the hero with its
+**Decision.** `src/entities/player/feetPlant.js`, the hero only, `?feetPlant=0|a`, default `a` (the owner picked it on film, 2026-12-02; `?feetPlant=0` is the old way). In `a`, in those clips (`PLANT_KEYS`), the planner `_feetClip` runs for duelists is run for the hero with its
 own numbers (`FEET_PLANT.a`): a planted foot stays where it stands in the world; drifted more than 0.12 m (a turn
 counts 0.22 m per rad) it takes a quick arced step (0.07-0.16 s, rising 3.5-12 cm), the further foot first, one at a
 time; past 0.45 m it is pulled along; a foot the clip lifts more than 3 cm is the clip's, eased off its spot over
@@ -29,5 +28,5 @@ the cuts is that drag).
 slash's turn now re-steps), the cut out of a run 0.09 → 0.06 m, the move checks' `slide` for the turning combo 0.32 →
 0.25; no pop or knee metric worse.
 
-**Consequences.** Nothing changes for a player until the owner picks on film. Headless suites stay on `0`
+**Consequences.** On by default since 2026-12-02, the owner picked it on film. Headless suites stay on `0`
 (`GCD_FEETPLANT=a` for a before / after). Guarded by `node tests/integration/integ.mjs . feetplant`.

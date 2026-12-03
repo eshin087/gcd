@@ -29,11 +29,11 @@
 //             when today's fade would end (an offset racing home is cut shorter so it never overshoots)
 //     b       an exact critically damped spring on the offset (speed carried; the acceleration starts hard: the
 //             first measurement showed a harder pop into the guard and the parry than today's fade)
-//     c       dead blending (Holden, "Dead Blending", 2023): today's cross-fade, but FROM the old pose carried on at
+//     c       (the default, the owner's pick 2026-12-02) dead blending (Holden, "Dead Blending", 2023): today's cross-fade, but FROM the old pose carried on at
 //             its speed, that speed dying away (halflife a share of the blend). The fade's weight still hides the
 //             new clip's own first frames (the hero's clips were authored for a fade: several start abruptly,
 //             which a/b show in full: the guard raised out of a swing's recovery jolted harder with a)
-//     0       today: the cross-fade from a frozen snapshot (the default until the owner picks on film)
+//     0       today's old way: the cross-fade from a frozen snapshot (`?joins=0`; the headless suites build it)
 //
 // With no `location` (the headless suites) it is '0' unless GCD_JOINS is set (moveChecks before / after).
 const q = (name) => {
@@ -46,7 +46,7 @@ const q = (name) => {
 
 export const JOINS_IDS = Object.freeze(['0', 'a', 'b', 'c']);
 export const JOINS_NAMES = Object.freeze({
-  0: 'the cross-fade from a frozen snapshot (today, the default)',
+  0: 'the cross-fade from a frozen snapshot (the old way)',
   a: 'inertialization, quintic: the limbs keep their speed through the join, gone when the fade would end',
   b: 'inertialization, a critically damped spring on the offset',
   c: "dead blending: today's cross-fade, from the old pose carried on at its speed instead of a frozen snapshot",
@@ -63,7 +63,7 @@ export const JOINS = Object.freeze({
   // (dead: the old pose's speed decays with a halflife of hl × the blend time, [hlMin, hlMax] s)
   c: Object.freeze({ kind: 'dead', hl: 0.5, hlMin: 0.03, hlMax: 0.09, vAng: 24, vLin: 9 }),
 });
-export const JOINS_DEFAULT = '0';
+export const JOINS_DEFAULT = 'c'; // the owner's pick, 2026-12-02 (the headless suites build '0')
 const pick = (v, d) => (JOINS_IDS.includes(String(v)) ? String(v) : d);
 const S = {
   mode: typeof location !== 'undefined' ? pick(q('joins'), JOINS_DEFAULT) : pick(globalThis.process?.env?.GCD_JOINS, '0'),

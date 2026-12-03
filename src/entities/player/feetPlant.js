@@ -20,8 +20,8 @@
 // walking clip already). Not the run cycle, the roll (its own keys: ADR-roll-run, ADR-roll-knee, ADR-roll-turn), the flurry or the plunge.
 // The hero only (an animator built with opts.freeHand).
 //
-//     a       feet pinned in the world through the fight moves, quick arced re-steps, skids when shoved
-//     0       today: the clip's model-space feet (the default until the owner picks on film)
+//     a       (the default, the owner's pick 2026-12-02) feet pinned in the world through the fight moves, quick arced re-steps, skids when shoved
+//     0       the old way: the clip's model-space feet (`?feetPlant=0`; the headless suites build it)
 //
 // With no `location` (the headless suites) it is '0' unless GCD_FEETPLANT is set (moveChecks before / after).
 const q = (name) => {
@@ -34,7 +34,7 @@ const q = (name) => {
 
 export const FEET_PLANT_IDS = Object.freeze(['0', 'a']);
 export const FEET_PLANT_NAMES = Object.freeze({
-  0: "the fight moves' feet slide with the body (today, the default)",
+  0: "the fight moves' feet slide with the body (the old way)",
   a: 'feet pinned in the world through the fight moves: quick arced re-steps, a skid when shoved',
 });
 /** The clips whose feet it holds (the walking clips have the walking planner already). */
@@ -49,7 +49,7 @@ export const PLANT_KEYS = new Set(['attack', 'bounce', 'stagger', 'guardBreak', 
 export const FEET_PLANT = Object.freeze({
   a: Object.freeze({ at: 0.12, drag: 0.45, turn: 0.22, dur: [0.07, 0.16, 0.16], lift: [0.035, 0.09], cool: 0.03, air: 0.03, free: 5.5, skid: 0.8, ease: 0.06 }),
 });
-export const FEET_PLANT_DEFAULT = '0';
+export const FEET_PLANT_DEFAULT = 'a'; // the owner's pick, 2026-12-02 (the headless suites build '0')
 const pick = (v, d) => (FEET_PLANT_IDS.includes(String(v)) ? String(v) : d);
 const S = {
   mode: typeof location !== 'undefined' ? pick(q('feetPlant'), FEET_PLANT_DEFAULT) : pick(globalThis.process?.env?.GCD_FEETPLANT, '0'),

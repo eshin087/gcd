@@ -1,8 +1,8 @@
 ## 2026-12-02 — Smoother joins and gripping feet for the hero, behind switches (claude/player-joins-feet-338103, ADR-hero-joins, ADR-hero-feet-plant)
 
 **Goal:** plan steps 4a and 4b of the reference-game pass the owner approved on 2026-12-02 ("smoother joins between
-moves", "feet that grip the ground"), for the hero; each behind its own switch, today's motion the default until the
-owner picks on film. A parallel session reworks the run and the roll in `anim.js`, so all of it lives in two new
+moves", "feet that grip the ground"), for the hero; each behind its own switch; the owner then picked both on film, so both are the default now (`?joins=0` and
+`?feetPlant=0` give the old motion). A parallel session reworks the run and the roll in `anim.js`, so all of it lives in two new
 modules with small marked hooks.
 
 **4a, `?joins=0|a|b|c` (`player/joins.js`).** Today a clip change cross-fades from a frozen snapshot of the pose, so a

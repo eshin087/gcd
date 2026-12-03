@@ -9,7 +9,7 @@ recovery into the stand stops the blade dead (the tip at 142 mm a frame falls to
 up again: its worst second difference there, `popOut`, 166 mm/f²); the roll's way out pops at 185 mm/f².
 
 **Decision.** `src/entities/player/joins.js`, the hero only (an animator with `opts.freeHand`), three forms beside
-today's, `?joins=0|a|b|c`, default `0` until the owner picks on film:
+today's, `?joins=0|a|b|c`, default `c` (the owner picked it on film, 2026-12-02; `?joins=0` is the old way):
 - `a` inertialization with Bollo's quintic (GDC 2018): the new clip shown at once plus an offset (old pose - new)
   that keeps the old speed and dies to zero exactly when today's fade would end. Fitted on the first frame with the
   new clip's speed taken as 0, fitted again on the second from what was drawn, less the clip's measured speed.
@@ -35,6 +35,6 @@ change under any form: every swing already starts from the pose he is in (`swing
 **Not done.** A channel mask for upper-body overlays (the reference blends a swing over the run on the upper body
 only): the hero has no overlay clips to mask today. The bosses' joins (the duelist engine) are untouched.
 
-**Consequences.** Nothing changes for a player until the owner picks a form from the films. `c` is the recommended
-one (the only form with no take worse). Headless suites stay on `0` (`GCD_JOINS` sets one for a before / after).
+**Consequences.** On by default since 2026-12-02: the owner watched the films and picked `c` (the only form with no take worse; `a` and `b` stay behind the switch).
+Headless suites stay on `0` (`GCD_JOINS` sets one for a before / after).
 Guarded by `node tests/integration/integ.mjs . joins`.
