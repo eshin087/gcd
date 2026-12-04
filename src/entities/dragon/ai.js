@@ -5,7 +5,7 @@ import { FIRE_ATTACKS } from './tuningFire.js';
 import { BULLET_ATTACKS } from './tuningBullets.js';
 import { TERRAIN_ATTACKS } from './tuningTerrain.js';
 import { HAZARDS } from './tuningHazards.js';
-import { resetPose } from './rig/anim.js';
+import { resetPose, slamOn, NECK_PLUNGE, CARRY_MOVES } from './rig/anim.js';
 import { POSTURE, TELL, TELL_STYLE } from '../../combat/rules.js';
 import { clamp, damp, angleDiff, lerp, smoothstep } from '../../core/math.js';
 import { BLUE_TIMING, blueTiming, blueGlow } from './tuningMotion.js';
@@ -389,6 +389,12 @@ export const SEQ = {
       pose.eyes = 0.65;
       pose.lookDown = 1.2;
       pose.tailLift = 0;
+      // (?wyrmSlam=a, ADR-wyrm-neck: thrown down out of a spin or a fall, the neck rolled on itself up to
+      // ~4,000-6,000 deg/s; held to ~340 deg/s, NECK_PLUNGE: the death's ~100 deg/s read "too slow")
+      if (slamOn()) {
+        pose.neckRollMax = NECK_PLUNGE.roll;
+        pose.neckRollBleed = NECK_PLUNGE.bleed;
+      }
       if (a.phase === 'fall') {
         // knocked out of the air: the wings flail lopsided, the nose pitches down, the legs reach
         const u = a.k;
@@ -964,6 +970,8 @@ export class Brain {
 
   _tick(dt) {
     const a = this.action, d = this.d;
+    // (ADR-wyrm-neck: the chest carries the neck only in a move whose blows come from the head)
+    if (a && ATTACK_NAMES.has(a.name) && !CARRY_MOVES.has(a.name)) d.pose.carry = 0;
     if (this._hold(a, dt)) {
       // FAIRNESS: the blow about to be cued waits (its windup held) for a blast / bullet that asks
       // for a different answer: the pose keeps updating (and tracking), the action's clock does not
