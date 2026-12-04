@@ -34,7 +34,11 @@ export const CARRY_MOVES = new Set(['bite', 'hesitantMaw', 'blackMaw', 'furnaceM
 /** The plunge (the slam after the first perfect dodge; neckOn): the neck may roll this fast (rad/s, ~340°/s) and
  *  pays back what it held at `bleed` rad/s. The death's 1.8 / 0.6 (ADR-297) turned it "too slow" (the owner,
  *  2026-12-04); free, it spun ~4000°/s. */
-export const NECK_PLUNGE = { roll: 6, bleed: 4, spring: 0.38 };
+export const NECK_PLUNGE = { roll: 6, bleed: 4, spring: 0.38, lookAhead: 10 };
+/** The tail sweep's spin (?wyrmSlam=a): the head rides the turn, at `side` toward it and `ahead` (model units) in the body's frame, reached by
+ *  `blend` of the spin, followed at `rate` (1/s): left to the lerp at 6/s it stayed put in the world while the body
+ *  spun ~9 rad/s, pointing where the dodging hero went ("tracking the player", the owner, 2026-12-04). */
+export const SPIN_HEAD = { side: 2.0, ahead: 3.8, blend: 0.35, rate: 14 };
 /** A foe lost behind (neckOn): lost past `enter` rad off the chest, found again inside `exit`; while lost the
  *  look settles at `yaw` rad over the shoulder he went behind; it never looks further round than `max`;
  *  rate = how fast it gives up and finds him again (1/s). */

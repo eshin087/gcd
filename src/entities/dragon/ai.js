@@ -397,6 +397,18 @@ export const SEQ = {
         // (and the head on a spring, not the lerp: round 2 "not better", then "neck stiff / too slow" (the owner,
         // 2026-12-04): the lerp eased the head into the crash and every thrash, never past its mark)
         pose.headSpring = NECK_PLUNGE.spring;
+        // (round 3, "it looks like the dragon's head is tracking the player ... make it not look like it's
+        // tracking": the look target was the hero's chest every frame, ai.js _tick, so the head found him as it
+        // went down. It looks where it is thrown: along the body at the ground, the thrash's side, and back to the
+        // hero only as it rises)
+        const ahead = (x) => d.rootPt(pose.look, x, 0, NECK_PLUNGE.lookAhead);
+        if (a.phase === 'thrash') {
+          const w = a.heavy ? 1 - a.k * 0.85 : 1 - a.k * 0.5;
+          ahead(Math.sin(a.t * 14.5) * a.side * 1.35 * w * 2);
+        } else if (a.phase === 'rise') {
+          ahead(0);
+          pose.look.lerp(d.sense.chest, smoothstep(0.3, 1, a.k));
+        } else ahead(a.phase === 'slam' ? 0.25 * a.side : 0);
       }
       if (a.phase === 'fall') {
         // knocked out of the air: the wings flail lopsided, the nose pitches down, the legs reach
