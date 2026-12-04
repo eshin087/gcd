@@ -394,6 +394,9 @@ export const SEQ = {
       if (slamOn()) {
         pose.neckRollMax = NECK_PLUNGE.roll;
         pose.neckRollBleed = NECK_PLUNGE.bleed;
+        // (and the head on a spring, not the lerp: round 2 "not better", then "neck stiff / too slow" (the owner,
+        // 2026-12-04): the lerp eased the head into the crash and every thrash, never past its mark)
+        pose.headSpring = NECK_PLUNGE.spring;
       }
       if (a.phase === 'fall') {
         // knocked out of the air: the wings flail lopsided, the nose pitches down, the legs reach

@@ -34,7 +34,7 @@ export const CARRY_MOVES = new Set(['bite', 'hesitantMaw', 'blackMaw', 'furnaceM
 /** The plunge (the slam after the first perfect dodge; neckOn): the neck may roll this fast (rad/s, ~340°/s) and
  *  pays back what it held at `bleed` rad/s. The death's 1.8 / 0.6 (ADR-297) turned it "too slow" (the owner,
  *  2026-12-04); free, it spun ~4000°/s. */
-export const NECK_PLUNGE = { roll: 6, bleed: 4 };
+export const NECK_PLUNGE = { roll: 6, bleed: 4, spring: 0.38 };
 /** A foe lost behind (neckOn): lost past `enter` rad off the chest, found again inside `exit`; while lost the
  *  look settles at `yaw` rad over the shoulder he went behind; it never looks further round than `max`;
  *  rate = how fast it gives up and finds him again (1/s). */
@@ -186,6 +186,7 @@ export function createPose() {
     head: null, // world Vector3 for the neck end (head joint) or null = rest shape
     headTarget: new THREE.Vector3(),
     headRate: 6,
+    headSpring: 0, // > 0: the head follows its goal on a spring of this damping ratio (ω = headRate), not the lerp: it whips and overshoots
     headOffset: new THREE.Vector3(), // world offset added to the head goal (flinch, recoil)
     look: new THREE.Vector3(), // world point the head aims at
     lookRate: 7,
@@ -258,6 +259,7 @@ export function createPose() {
 export function resetPose(p) {
   p.head = null;
   p.headRate = 6;
+  p.headSpring = 0;
   p.headOffset.set(0, 0, 0);
   p.lookRate = 7;
   p.restOut = 9;
@@ -1077,10 +1079,38 @@ export class Rig {
     const goal = this._v[1].copy(pose.head ?? neck.rest[n]).add(pose.headOffset);
     if (goal.y < 0.55 * S) goal.y = 0.55 * S;
     if (!Number.isFinite(goal.x + goal.y + goal.z)) goal.copy(neck.rest[n]);
-    if (snap) this.headPos.copy(goal);
-    else {
+    const hv = (this._headVel ??= V());
+    if (snap) {
+      this.headPos.copy(goal);
+      hv.set(0, 0, 0);
+    } else {
       this.headPos.y += this._dAlt || 0;
-      this.headPos.lerp(goal, 1 - Math.exp(-pose.headRate * dt));
+      const z = pose.headSpring;
+      if (z > 0 && dt > 0) {
+        // (the plunge, ?wyrmSlam=a: a damped spring, so the head is flung into the crash and rebounds
+        // instead of easing in; semi-implicit, sub-stepped for a long frame)
+        const w = pose.headRate, k = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / k;
+        for (let i = 0; i < k; i++) {
+          hv.x += (w * w * (goal.x - this.headPos.x) - 2 * z * w * hv.x) * h;
+          hv.y += (w * w * (goal.y - this.headPos.y) - 2 * z * w * hv.y) * h;
+          hv.z += (w * w * (goal.z - this.headPos.z) - 2 * z * w * hv.z) * h;
+          this.headPos.addScaledVector(hv, h);
+          // (the ground stops it: driven into the crash, the head strikes the floor and bounces a little)
+          if (this.headPos.y < 0.55 * S) {
+            this.headPos.y = 0.55 * S;
+            if (hv.y < 0) hv.y *= -0.25;
+          }
+        }
+        if (!Number.isFinite(this.headPos.x + this.headPos.y + this.headPos.z + hv.x + hv.y + hv.z)) {
+          this.headPos.copy(goal);
+          hv.set(0, 0, 0);
+        }
+      } else {
+        // (the lerp's own speed, kept so a spring that takes over later starts from how the head moves)
+        const p0x = this.headPos.x, p0y = this.headPos.y, p0z = this.headPos.z;
+        this.headPos.lerp(goal, 1 - Math.exp(-pose.headRate * dt));
+        if (dt > 0) hv.set((this.headPos.x - p0x) / dt, (this.headPos.y - p0y) / dt, (this.headPos.z - p0z) / dt);
+      }
     }
     // (CONTACT: a bite drawn onto the hero, dragon.strikeContact: an offset on the solved head only)
     const hk = pose.headContact;
