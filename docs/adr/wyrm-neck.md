@@ -45,7 +45,9 @@ the decision page; `?wyrmNeck=0` the neck before; Lab LOOKS row):
    direction; later cuts add only a quarter of theirs.
 5. *The slam* (the plunge after the first perfect dodge) is apart, `?wyrmSlam=a`, awaiting the pick: the neck's
    roll held to 6 rad/s (NECK_PLUNGE). Round 1 held it to the death's 1.8 rad/s (ADR-297): "turning too slow";
-   round 2's 6 rad/s: "not better", no note. It ships as before until the owner says what reads wrong.
+   round 2's 6 rad/s: "not better"; asked, "neck stiff / too slow". Round 3: the head follows the plunge's marks on
+   a damped spring (`pose.headSpring`, ζ 0.38, ω = headRate) instead of the exponential lerp that eased it in and
+   parked it, stopped by the floor with a small bounce; the roll governor stays. It ships as before until picked.
 
 **Consequences.** Look flips gone (idle orbit, tail lash, rear guard); the wring 178° → 39° (stagger), 179° → 25°
 (breath), 175° → 72° (tail lash); chase roll 8,154 → 914 (round 1's numbers); the flash cuts' head range 77° →
