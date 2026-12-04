@@ -27,9 +27,20 @@
 //        "watch": { "box": [1085, 235, 270, 195],     // x, y, w, h in compare.mp4's pixels, FIRST row (use `grid`)
 //                   "label": "WATCH THE SWORD ARM",
 //                   "seconds": 2.5 },                 // full strength this long, then a 0.5 s fade (default 2.5)
-//        "angles": false                              // only with a reason in "text": hides the other angles
-//     } ] }
+//        "angles": false,                             // only with a reason in "text": hides the other angles
+//        "choices": ["Turn on joins=c", "Keep today's"],   // the answer buttons (default: the spec's, else Yes / No)
+//        "finding": "what was measured, for Claude"   // optional, copied with the answer (default: "text")
+//     } ],
+//     "choices": ["Yes, fix it", "No, leave it"],     // optional: every decision's buttons
+//     "questions": [ { "q": "How should it react?", "options": ["a (recommended)", "b"], "multi": false } ],
+//     "brief": "Everything a fresh Claude session needs to carry on: the worktree, what was built, the tools, the
+//               rules that apply.",                // goes first in the copied text (where + branch are added)
+//     "next": "optional: what Claude does first" }
 //   (a clip from elsewhere: "video": "x.mp4", "playerView": true, "rows": 2, "rowH": 540 instead of "compare")
+//
+// THE ANSWERS (the owner's rule, 2026-12-03): under every clip the owner taps a choice and may write a note; the
+// questions sit at the bottom; one yellow button copies the brief, every decision with its note and source clip,
+// and the answers, as one text to paste into any Claude chat. Write "brief" so that paste alone is enough.
 //
 // It prints the links (markdown, one per line) and keeps serving until stopped: run it in the background
 // (`run_in_background`), hand the owner the link, stop it (TaskStop) once they have answered. Needs ffmpeg.
@@ -135,6 +146,8 @@ const plan = spec.items.map((it, i) => {
   if (it.angles !== false && found.length === 0 && it.compare) die(`${n}: no side angles in ${it.compare} (compare-right.mp4 ...): sheet.mjs makes them by default, but not with --no-sides / --no-clip / --angles none. Re-film, or set "angles": false and say why in "text".`);
   return { it, video, found, rows };
 });
+/** The answer buttons of a decision: its own "choices", else the spec's, else Yes / No. */
+const choicesOf = (it) => (Array.isArray(it.choices) && it.choices.length ? it.choices : Array.isArray(spec.choices) && spec.choices.length ? spec.choices : ['Yes', 'No']);
 fs.rmSync(dir, { recursive: true, force: true });
 fs.mkdirSync(dir, { recursive: true });
 
@@ -156,8 +169,59 @@ ${it.text ? `<p>${esc(it.text)}</p>` : ''}
 <video src="${main}" controls loop playsinline preload="metadata"></video>
 <p class="cap">${rows === 2 ? 'Top row = today, bottom row = new. ' : ''}Left: the player's camera, as he plays it. Right: a close-up. Real speed, then 0.4x.</p>
 ${extra.length ? `<h3>The same move from other sides</h3><div class="grid">${extra.join('')}</div>` : ''}
-<p class="d"><b>Decide:</b> ${esc(it.decide)}</p></section>`;
+<p class="d"><b>Decide:</b> ${esc(it.decide)}</p>
+<div class="ans" data-n="${i + 1}">${choicesOf(it).map((c, k) => `<button type="button" data-k="${k}">${esc(c)}</button>`).join('')}</div>
+<textarea class="note" data-n="${i + 1}" placeholder="Note for Claude (optional): what exactly you see, what you want instead"></textarea></section>`;
 }).join('\n');
+
+// ---- the owner's answers (ADR-review-pages): a choice + a note per decision, the questions, and ONE button that
+// copies everything a Claude session needs to carry on (the brief, each decision with its note, the answers). Kept
+// in the browser (localStorage), so a reload loses nothing
+const git =(a) => spawnSync('git', a, { encoding: 'utf8' }).stdout?.trim() ?? '';
+const where = `WHERE: ${process.cwd()}${git(['rev-parse', '--abbrev-ref', 'HEAD']) ? ` (branch ${git(['rev-parse', '--abbrev-ref', 'HEAD'])})` : ''}. The page: node scripts/moves/decide.mjs ${path.relative(process.cwd(), path.resolve(specFile)).replace(/\\/g, '/')}.`;
+const ITEMS = plan.map(({ it, video }, i) => ({ n: i + 1, heading: it.heading, decide: it.decide, finding: it.finding ?? it.text ?? '', src: path.relative(process.cwd(), path.resolve(it.compare ?? video)).replace(/\\/g, '/'), choices: choicesOf(it) }));
+const QS = (spec.questions ?? []).map((q, i) => ({ k: `q${i}`, q: q.q, o: q.options ?? [], multi: !!q.multi }));
+const BRIEF = [spec.brief ? String(spec.brief) : 'Carry on with the work these clips show, as the owner decided below.', where].join('\n\n');
+const NEXT = spec.next ?? 'Restate in a few lines what you will do for each decision, then start. Ask the owner anything still unclear before building.';
+const json = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
+const answersUi = `
+<section id="questions">${QS.length ? `<h2>Questions</h2>${QS.map((q) => `<div class="q" data-k="${q.k}"><b>${esc(q.q)}</b>${q.o.map((o, j) => `<label><input type="${q.multi ? 'checkbox' : 'radio'}" name="${q.k}" value="${j}"> ${esc(o)}</label>`).join('')}<textarea class="note" placeholder="Anything to add (optional)"></textarea></div>`).join('')}` : ''}</section>
+<section><h2>Your answers, ready for Claude</h2>
+<p>Answer each clip above${QS.length ? ' and the questions' : ''}, then press the yellow button: it copies everything a Claude session needs to carry on. Paste it into any chat. (If your phone blocks copying, open the text below, select all and copy.)</p>
+<details id="bd"><summary>Show the text that will be copied</summary><textarea id="brief" readonly></textarea></details></section>
+<div id="cbar"><button type="button" class="big" id="copy">Copy everything for Claude</button><span id="stat"></span></div>
+<script>
+const ITEMS=${json(ITEMS)},QS=${json(QS)},BRIEF=${json(BRIEF)},NEXT=${json(NEXT)},KEY=${json(`decide-${name}`)};
+let S={a:{},q:{}};try{S=JSON.parse(localStorage.getItem(KEY))||S}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+function brief(){
+  const L=[BRIEF,'',"## THE OWNER'S DECISIONS",''];
+  for(const it of ITEMS){const a=S.a[it.n]||{},c=a.k!=null?it.choices[a.k]:'NOT ANSWERED';
+    L.push(it.n+'. ['+c+'] '+it.heading+'  ('+it.src+')','   Question: '+it.decide);
+    if(a.note)L.push('   Owner note: '+a.note);
+    if(it.finding)L.push('   What the clip shows: '+it.finding);}
+  if(QS.length){L.push('',"## THE OWNER'S ANSWERS",'');
+    for(const q of QS){const a=S.q[q.k]||{},c=q.multi?(a.c||[]).join('; '):(a.c||'');
+      L.push('- '+q.q,'  Answer: '+(c||'(not answered)')+(a.note?'\\n  Note: '+a.note:''));}}
+  L.push('',NEXT);return L.join('\\n');}
+const out=()=>{document.getElementById('brief').value=brief()};
+function paint(){document.querySelectorAll('.ans').forEach(el=>{const k=(S.a[el.dataset.n]||{}).k;
+  el.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(k)===b.dataset.k))});out();}
+document.querySelectorAll('.ans').forEach(el=>{const n=el.dataset.n;
+  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{const a=S.a[n]=S.a[n]||{};a.k=String(a.k)===b.dataset.k?null:+b.dataset.k;save();paint()})});
+document.querySelectorAll('textarea.note[data-n]').forEach(t=>{const n=t.dataset.n;t.value=(S.a[n]||{}).note||'';
+  t.oninput=()=>{(S.a[n]=S.a[n]||{}).note=t.value;save();out()}});
+document.querySelectorAll('.q').forEach(d=>{const q=QS.find(x=>x.k===d.dataset.k),a=S.q[q.k]=S.q[q.k]||{},ins=[...d.querySelectorAll('input')];
+  ins.forEach((inp,j)=>{inp.checked=q.multi?(a.c||[]).includes(q.o[j]):a.c===q.o[j];
+    inp.onchange=()=>{a.c=q.multi?ins.filter(x=>x.checked).map(x=>q.o[+x.value]):q.o[j];save();out()}});
+  const t=d.querySelector('textarea');t.value=a.note||'';t.oninput=()=>{a.note=t.value;save();out()}});
+document.getElementById('copy').onclick=async()=>{const txt=brief(),box=document.getElementById('brief'),st=document.getElementById('stat');box.value=txt;let ok=false;
+  try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(txt);ok=true}}catch(e){}
+  if(!ok){try{document.getElementById('bd').open=true;box.removeAttribute('readonly');box.focus();box.select();box.setSelectionRange(0,txt.length);ok=document.execCommand('copy');box.setAttribute('readonly','')}catch(e){}}
+  if(!ok)document.getElementById('bd').open=true;
+  st.textContent=ok?'Copied. Paste it into Claude.':'Copying was blocked: the text is open above, select all and copy it.'};
+paint();
+</script>`;
 fs.writeFileSync(path.join(dir, 'index.html'), `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(spec.title ?? 'Decide')}</title>
 <style>body{background:#0b0d12;color:#cfd6e4;font:16px system-ui;margin:auto;padding:14px;max-width:960px}
@@ -165,12 +229,18 @@ h1{font-size:21px}h2{font-size:18px;color:#fff;margin:30px 0 4px;border-top:1px 
 p{color:#aeb9cc;margin:4px 0 8px}p.cap{font-size:13px;color:#8392ab}p.d{color:#fff;background:#18202f;border-left:4px solid #ffd33d;padding:8px 10px;margin-top:14px}video{width:100%;background:#000;border-radius:6px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}figure{margin:0}figcaption{font-size:13px;color:#8392ab;text-align:center;margin-top:2px}
 .bar{display:flex;gap:8px;position:sticky;top:0;background:#0b0d12;padding:6px 0;z-index:2}
-button{background:#1d2535;color:#cfd6e4;border:1px solid #3a4560;border-radius:6px;padding:6px 12px;font:inherit}</style>
+button{background:#1d2535;color:#cfd6e4;border:1px solid #3a4560;border-radius:6px;padding:6px 12px;font:inherit}
+.ans{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 6px}.ans button.on{background:#ffd33d;color:#000;border-color:#ffd33d;font-weight:bold}
+textarea{width:100%;box-sizing:border-box;background:#101622;color:#e6ecf7;border:1px solid #3a4560;border-radius:6px;padding:8px;font:16px system-ui}textarea.note{min-height:50px}
+.q{background:#121a28;border:1px solid #2a3245;border-radius:8px;padding:10px 12px;margin:10px 0}.q label{display:block;padding:6px 0;color:#e6ecf7}.q input{margin-right:8px;transform:scale(1.3)}
+#brief{height:260px;font:13px ui-monospace,Consolas,monospace}#cbar{position:sticky;bottom:0;background:#0b0d12;border-top:1px solid #2a3245;padding:8px 0;margin-top:20px;z-index:3}
+#cbar .big{background:#ffd33d;color:#000;border-color:#ffd33d;font-weight:bold;padding:10px 16px}#stat{color:#ffd33d;margin-left:10px}</style>
 <h1>${esc(spec.title ?? 'Decide')}</h1>
 ${spec.intro ? `<p>${esc(spec.intro)}</p>` : ''}
 <p>The <span style="color:#ffd33d">blinking yellow box</span> shows where to look; it fades after a few seconds.</p>
 <div class="bar"><button onclick="s(1)">1x</button><button onclick="s(.4)">0.4x slow</button><button onclick="document.querySelectorAll('video').forEach(v=>{v.currentTime=0;v.play()})">restart all</button></div>
 ${sections}
+${answersUi}
 <script>function s(r){document.querySelectorAll('video').forEach(v=>v.playbackRate=r)}</script>
 `);
 console.log(`decide: built ${spec.items.length} decision(s), ${fs.readdirSync(dir).filter((f) => f.endsWith('.mp4')).length} clips, in ${dir}`);

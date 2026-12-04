@@ -187,6 +187,12 @@ node scripts/moves/decide.mjs spec.json --no-serve                              
     "watch": { "box": [1085, 235, 270, 195], "label": "WATCH THE SWORD HAND", "seconds": 2.5 } } ] }
 ```
 
+- **The owner answers on the page** (2026-12-03). Each decision gets answer buttons (`"choices"` on the item or the
+  spec, default Yes / No) and a note box; `"questions": [{ "q", "options", "multi" }]` adds tap-to-answer questions
+  with notes at the bottom; a yellow **Copy everything for Claude** button copies `"brief"` (plus where the page was
+  built), every decision with its answer, note, source clip and `"finding"` (default `"text"`), the answers, and
+  `"next"`. Answers stay in the browser across reloads. On a phone over plain http the copy may be blocked: the
+  text then opens for a manual select-all. Write `"brief"` so the paste alone is enough for a fresh chat.
 - **The player's camera is never left out.** A decision is built from a `sheet.mjs --base` folder (`"compare"`): its
   `compare.mp4` is the game camera (left, as he plays) beside the close-up (right), today over new. A bare `"video"` is
   refused unless the spec says `"playerView": true`. The other angles are `compare-right|front|back.mp4`, which

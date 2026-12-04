@@ -232,6 +232,14 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   with no jargon; never `.mp4` through the dev server (it cannot seek) and never a folder path as the hand-over.
   Stop the page's server once the owner has answered. Cost: one command and a short spec, a few thousand tokens;
   do not hand-roll ffmpeg or HTML for this.
+  **Every page takes the owner's answers (the owner's rule, 2026-12-03: "very helpful").** Under each clip the owner
+  taps a choice (the spec's `choices`, default Yes / No) and may write a note; your questions go in the spec's
+  `questions` (tap-to-answer, recommended option first, each with a note); one yellow button copies everything for a
+  Claude session. Write the spec's `brief` so that paste ALONE lets a fresh chat carry on: the worktree and branch, what
+  was built or found, the tools and commands, the measured numbers, the rules that apply (the page adds where it was
+  built). Use the same page when you only found problems and changed nothing yet (an audit: `"choices": ["Yes, fix
+  it", "No, leave it"]`, the clips of today with the player's camera). Away from home the owner cannot open it: send
+  small phone copies of the clips with `SendUserFile` and ask in the chat.
 - **Performance is a budget (ADR-206): the owner wants 60 fps on every device.** `npm test` holds a cost
   budget per level (`tests/integration/cost.mjs`, `tests/cost-baseline.json`: triangles, shadow triangles,
   meshes, bones, breakables, colliders, geometry memory, counted from the real build, never timed). A
