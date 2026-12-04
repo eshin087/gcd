@@ -80,6 +80,10 @@ not stack history here (that is the devlog's job). Keep each section short.
   parry (`deflectPush`, 0.16 m in `player.js`).
 - **[owner, 2026-11-30] Guard feet stay planted; the roll rises with the point out at his side** (ADR-308,
   `?guardFeet=a`, `?rollRise=b`).
+- **[owner, 2026-12-02] Smoother joins and gripping feet are ON** (ADR-hero-joins `?joins=c`, ADR-hero-feet-plant
+  `?feetPlant=a`; `=0` gives the old motion). Picked on film: a move's way out no longer stops a limb dead, and in his
+  cuts a planted foot holds its spot and re-steps instead of sliding. Joins `a` and `b` (inertialization) were worse
+  at the guard's entry: kept behind the switch, not the default. The guard's feet, the run and the roll are untouched.
 - **[owner, 2026-11-25] The run: blade forward-down beside the right leg, natural free-arm swing** (ADR-229,
   `?runSword=g2`, `?runArm=a`). The sword hand is drawn in two pieces (back of hand on the forearm, fingers on
   the sword); a blade "in line" with the forearm reads as a pole.
