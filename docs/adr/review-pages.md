@@ -20,6 +20,15 @@ clip; it also shows the move from other sides (`sheet.mjs --angles`, default rig
 angle with the camera at a fixed bearing round him, `compare-<angle>.mp4`), labels every clip TODAY / NEW, and plays
 each at real speed then 0.4x.
 
+**Update, 2026-12-03: the owner answers on the page.** For the wyrm audit (fourteen problem clips, nothing changed
+yet) the page was given, under each clip, a Yes / No and a note, the agent's questions as tap-to-answer choices, and a
+button that copies a whole brief for a Claude session (where the work is, what was found, the tools, the owner's
+answers). The owner answered all of it from the phone and pasted it back, and asked for that layout on every review
+page. `decide.mjs` builds it from the spec (`choices`, `questions`, `brief`, `finding`, `next`); CLAUDE.md makes it
+the rule, for audits as well as before / after comparisons. The answers live in the page's browser (localStorage):
+answers given on the phone are not on the PC. A rule in CLAUDE.md, not a skill or a memory note, because every chat
+reads CLAUDE.md first; the tool does the layout, so no chat has to remember it.
+
 **Consequences.** A hand-over is one command and a short spec instead of an afternoon of ffmpeg and HTML. The box is
 fixed in the frame (a thing that travels far leaves it; give it room or use `--follow` on the sheet). The page
 reaches the home network only (`--lan`); away from home the owner gets the clip itself (`SendUserFile`) instead.
