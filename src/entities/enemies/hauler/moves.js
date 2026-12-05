@@ -44,7 +44,7 @@ export const ACTS = {
   },
   // a stomp (`?stompWind=`, STOMP_WIND below; read at each stomp's start)
   get stomp() {
-    return STOMP_WIND[lookOf('stompWind', '0', '0')] ?? STOMP_TODAY;
+    return STOMP_WIND[lookOf('stompWind', 'a')] ?? STOMP_TODAY;
   },
   // the arm cannon: the right arm brought up level at the hero, the fist slid back into the forearm (the
   // muzzle), the torso turned into it; held while it fires (the boss lets it go)
@@ -136,12 +136,13 @@ export const ACTS = {
 };
 
 // ---- THE STOMP'S WIND-UP (`?stompWind=0|a|b|c`; the owner's note 2026-12-04 on the black Stomp: "make the wind up
-// animation more scarier and epic"). The timing is the black blow's and is the same in every option (tuning.js:
+// animation more scarier and epic"; the owner picked a, heavier, 2026-12-05, ADR-stomp-wind). The timing is the black blow's and is the same in every option (tuning.js:
 // the foot lands at 1.45, the cue 0.35 s before it, the knee held from 0.9 to the snap at 1.42 -> 1.48); only the
-// motion of the wind-up changes. '0' (today): the knee pulled up, the arms a little out, held.
-//   a  HEAVIER: it first sinks its weight into both legs (hunched, the head down at the hero), then the knee comes
+// motion of the wind-up changes. '0': the stomp before, the knee pulled up, the arms a little out, held.
+//   a  HEAVIER (the default): it first sinks its weight into both legs (hunched, the head down at the hero), then the knee comes
 //      up higher, the chest arches back and the arms open wide; the hold creeps higher; the slam drives the whole
 //      body down after the foot.
+//   (turned down 2026-12-05, kept behind the switch:)
 //   b  THE ROAR: a's legs, but the arms are flung up overhead and the head thrown back as the knee rises; at the cue
 //      the head snaps down to stare at the hero and the raised body shivers; both fists hammer down with the foot.
 //   c  THE SHIKO: the weight sinks, then the leg swings high out to its side, the body leaning far over the standing
