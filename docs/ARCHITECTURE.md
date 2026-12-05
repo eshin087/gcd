@@ -3349,7 +3349,7 @@ Counters `subs`, `dips`, `extends` (tests).
 cut) flinches him where he stands whatever he was doing (`brain.startReact('flinch')`, travel 0) and
 does not shove him; `reel` 2 (the last blow) staggers him and `away` ({ x, z }: where the hero is
 when the blow is over) picks the way he stumbles: away from that point. Any actor that takes the
-flurry's hits may ignore both. **[contract] The slam (ADR-arena-throws, `?slam=a`, off by default).** `takeHit({ ..., slam })`:
+flurry's hits may ignore both. **[contract] The slam (ADR-arena-throws, `?slam=a`, on by default; `?slam=0` off).** `takeHit({ ..., slam })`:
 `slam` 0..1 marks a blow that may throw a duelist into the set: the hero's charged cleave (its charge, at least 0.01;
 `player._applyHit`) and the last blow of every riposte (1: `deathblowTakeHit`, `riposteTakeHit`, the flurry's
 riposte). With the switch on, a duelist that this very hit put into a fresh `stagger` is thrown along `dir`

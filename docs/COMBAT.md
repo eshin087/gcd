@@ -3830,9 +3830,9 @@ defender who roams 2.5 - 9 m) hold their bounds.
 - **Bai Wuji against the stander, 6 %** (3 of 47 blows: Three Count, the Azure Yank): small samples. He watched
   before this pass (ADR-241), and so did Tian Lei, Xin Yi and the False Saint.
 
-## The slam: a blow throws him into the set (2026-12-05, ADR-arena-throws; `?slam=a`, off until the owner picks)
-*Kind: an option behind its switch, off by default; **[owner, 2026-12-05: the slam] both blows throw him** (the charged
-cleave and the riposte's last blow, picked from the filmed decision page); its numbers are tuning (`DUEL_SLAM`,
+## The slam: a blow throws him into the set (2026-12-05, ADR-arena-throws; `?slam=a`, on by default, the owner's pick; `?slam=0` off)
+*Kind: **[owner, 2026-12-05: the slam] both blows throw him, on by default** (the charged cleave and the riposte's
+last blow, picked from the filmed decision page; `?slam=0` turns it off); its numbers are tuning (`DUEL_SLAM`,
 `duelist/worldTuning.js`).*
 The hero's **charged cleave** and the **last blow of his riposte** throw a duelist back along the blow: 1.6 m at the
 least charge to 3 m at a full one (the riposte 3 m), fast out and easing to a stop over 0.42 s, his feet leaving a

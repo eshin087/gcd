@@ -79,7 +79,7 @@ not stack history here (that is the devlog's job). Keep each section short.
   (eased, real time); a blow during the fade keeps the dark; at most 3 cuts a second (a 4th eases in). `e` (the
   cut at the charge's start) was shown beside it and not picked. No new light, no flash.
 - **[owner, 2026-12-05] The slam: the charged heavy AND the riposte's last blow throw a duelist into the set**
-  (ADR-arena-throws, `?slam=a`, duelist/slam.js, tuning `DUEL_SLAM`; off by default until the owner turns it on):
+  (ADR-arena-throws, `?slam=a`, duelist/slam.js, tuning `DUEL_SLAM`; on by default, the owner's pick; `?slam=0` off):
   1.6-3 m along the blow; a breakable on the path takes his body (felled by the hero, so it never lands on him),
   breaks or holds (he rebounds), his stagger restarts 0.25 s longer. Only a blow that already staggered him throws
   him (no tell or floor moves). `node tests/integration/duel.mjs . slam`.

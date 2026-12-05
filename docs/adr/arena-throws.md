@@ -4,7 +4,7 @@
 hero hit him and a staggering blow moved him 0.7 m. Idea 7 of the fight-feel list was to let the hero's biggest blows
 throw the boss into the set, so a pillar or a car at his back is something to fight toward.
 
-**Decision.** `?slam=0|a` (default `0`), in the shared duelist engine (`src/entities/enemies/duelist/slam.js`, numbers
+**Decision.** `?slam=0|a` (default `a`, the owner's pick; `0` off), in the shared duelist engine (`src/entities/enemies/duelist/slam.js`, numbers
 in `DUEL_SLAM`, `duelist/worldTuning.js`; a boss may override them through `T.slam`):
 
 1. The hero marks two blows with `slam` on `takeHit`: the charged cleave (its charge, 0..1; `player._applyHit`) and
@@ -20,8 +20,8 @@ in `DUEL_SLAM`, `duelist/worldTuning.js`; a boss may override them through `T.sl
    a hard cut back to the clip's first key popped his sword wrist 27 cm in a frame). A piece that breaks lets him on
    through (0.45 of the rest); one that holds turns him round 0.35 m. His feet leave a 'dash' furrow.
 
-The owner watched both blows on the filmed decision page and picked **both throw** (2026-12-05). Whether it is on by
-default is still theirs to say.
+The owner watched both blows on the filmed decision page and picked **both throw** (2026-12-05), then **on by default**
+the same day (`PICKED.slam = 'a'`).
 
 **Consequences.** With the switch off nothing of it runs (no record, no world call). Script cost: one sweep a frame
 for 0.42 s and one or two floor marks; nothing new is drawn (GPU +0). The duel suite's mock world has no walk edge, so

@@ -3,7 +3,7 @@ import { BLOW } from '../../../world/breakTuning.js';
 import { lookOf } from './lookSwitch.js';
 import { DUEL_SLAM } from './worldTuning.js';
 
-// THE SLAM (`?slam=0|a`, ADR-arena-throws; off by default until the owner picks). The hero's charged cleave
+// THE SLAM (`?slam=0|a`, ADR-arena-throws; on by default, the owner's pick: PICKED.slam). The hero's charged cleave
 // (ADR-118) and the last blow of his riposte throw a duelist back a few metres along the blow; a piece of the
 // set's `breakables` in the way takes his body (world.destructibles.sweep, a blunt blow at his back's height,
 // felled AWAY from the hero, by 'player': a piece he fells never lands on the hero), the floor keeps the furrow
@@ -24,7 +24,7 @@ import { DUEL_SLAM } from './worldTuning.js';
 //
 // Nothing of it exists with the switch off: no record, no call into the world, the stagger as before.
 
-/** The slam's option, read live: '0' (off, the default) | 'a' (on). */
+/** The slam's option, read live: 'a' (on, the owner's pick) | '0' (off). */
 export const slamMode = () => lookOf('slam', '0');
 export const slamOn = () => slamMode() !== '0';
 

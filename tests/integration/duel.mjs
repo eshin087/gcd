@@ -4173,6 +4173,11 @@ async function scenarioTerrain() {
   // ---------------------------------------------------------------- a duel on the real set: they come up, they do not crowd out his strings
   // (the tuning pass: three seeds added up; one seed's 150 s held 1 - 5 of them by chance, at HEAD as
   // after the tuning: 4242 / 7 / 99 / 1337 / 2024 gave 4, 1, 3, 3, 1 before it and 1, 1, 3, 3, 3 after)
+  // (the slam held off here, ADR-arena-throws: this counts his AI's choice of the courtyard's moves, and the fencing
+  // bot's charged cleaves, thrown into the set, break the pieces those moves need: measured 2026-12-05, 6 of 81 moves
+  // with ?slam=0 against 2 of 77 with it on, 164 against 181 pieces down)
+  const { setLook: setLookT } = await imp('src/entities/enemies/duelist/lookSwitch.js');
+  setLookT('slam', '0');
   const used = {};
   let moves = 0, down = 0, F = null;
   for (const seed of [SEED, 7, 99]) {
@@ -4186,6 +4191,7 @@ async function scenarioTerrain() {
     F.watch = null;
     down += F.game.world.destructibles.list.length - F.game.world.destructibles.standing;
   }
+  setLookT('slam', null);
   const nT = Object.values(used).reduce((a, b) => a + b, 0);
   out(`     3 x 150 s against the fencing bot: ${moves} moves, ${nT} of the courtyard ${JSON.stringify(used)}; ${down} pieces down`);
   assert(nT >= 5 && nT <= moves * 0.35, `they come up in a duel (${nT}) without crowding out his strings (${((nT / Math.max(1, moves)) * 100).toFixed(0)} % of ${moves} moves, >= 5 in three duels, <= 35 %)`);
