@@ -118,6 +118,7 @@ add('HERO ARTS', [
 
 add('PARRY & RIPOSTE', [
   { id: 'parry', name: 'Parry a single blow', boss: 'any', streak: 0, role: 'single', answer: 'parry', riposte: 'old', desc: 'A single blow parried with the old riposte (?parryRiposte=old): the clash, then one flash cut and back where you stood. Today a duelist recoils instead and your own counter cut is open (see Parry a string).', expect: ['player:parry', 'player:flurryEnd'] },
+  { id: 'parryBlue', name: 'Parry a blue blow', boss: 'duel', streak: 0, role: 'blue', answer: 'plain', riposte: 'planted', desc: 'A single BLUE (heavy) blow parried, not perfect, with no combo after it: the weight of the parry on its own (?parryWeight=a: he skids back, a furrow under each foot, the boss thrown back).', expect: ['player:parry'] },
   { id: 'perfectParry', name: 'Perfect parry', boss: 'any', streak: 0, role: 'single', answer: 'perfect', desc: 'Every parry is perfect (?parry=one): the clash at the blades and a beat of slow motion. With ?parry=two only a press within 0.2 s of the impact.', expect: ['player:parry'] },
   ...[3, 7].map((n) => ({ id: `riposte${n}`, name: `Riposte ${N(n)} (old)`, boss: 'any', streak: n - 1, role: 'single', answer: 'parry', riposte: 'old', desc: `A parry at a streak of ${n}: ${n} flash cuts.`, expect: ['player:flurryEnd'] })),
   // the deathblow combo (?parryRiposte=deathblow): a parry that breaks his posture, or one of a blue blow, is answered by N blows
