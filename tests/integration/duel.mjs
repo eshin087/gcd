@@ -4922,6 +4922,52 @@ async function scenarioDeathblow() {
     K.setKillFx(K.KILLFX_DEFAULT);
     DR0.setDbThrough(DR0.DBTHROUGH_DEFAULT);
   }
+  // (charge) THE LANCE'S CHARGE (?dbLance=d|e, combat/killLance.js; the owner, 2026-12-05: "i want the lance effect to
+  // show as the character is doing his motion"): through the last cut's run-in, before it lands, the charge is drawn on
+  // the blade's point (void heat, every frame); without the switch nothing of the lance is drawn before the contact
+  {
+    const K = await imp('src/combat/killFrame.js');
+    const LN = await imp('src/combat/killLance.js');
+    DR0.setDbRead(DR0.DBREAD_DEFAULT);
+    DBFX.setDbFx(DBFX.DBFX_DEFAULT);
+    DR0.setDbThrough('a');
+    K.setKillFx('b');
+    K.setKillAt('finisher');
+    K.setKillClean('a');
+    const charge = (mode) => {
+      LN.setDbLance(mode);
+      const m = { pre: 0, frames: 0, hit: false, end: -1, fl: '' };
+      const F = game.fx.fire, f = F.spawn, S0 = new Set();
+      F.spawn = (o) => {
+        const S = p.db;
+        if (o?.kind === 'void' && !m.hit && p.atk?.rip?.db && S && S.i >= S.n - 1 && !game.killFrame?.on) {
+          m.pre++;
+          S0.add(game.realTime);
+        }
+        return f.call(F, o);
+      };
+      const offF = game.events.on('player:flurryHit', (e) => {
+        if (!e?.last) return;
+        m.hit = true;
+        m.end = game.realTime + 0.5;
+      });
+      take('deathblow', { move: 'fallingAsh', run: 3, secs: 6, posture: 20, until: () => m.end > 0 && game.realTime > m.end });
+      F.spawn = f;
+      offF();
+      m.frames = S0.size;
+      m.fl = LN.lanceFrames() ?? '';
+      return m;
+    };
+    const g0 = charge('0'), gd = charge('d'), ge = charge('e');
+    out(`   (charge) 0: ${g0.pre} void blobs before the last cut lands · d: ${gd.pre} over ${gd.frames} frames · e: ${ge.pre} (frames ${gd.fl} / ${ge.fl})`);
+    assert(LN.DBLANCE_DEFAULT === '0', '(charge) the headless suites keep the lance off');
+    assert(g0.pre === 0 && gd.pre > 200 && gd.frames >= 5 && ge.pre > 200, `(charge) d, e: the charge drawn through the run-in (${gd.pre} blobs over ${gd.frames} frames; e ${ge.pre}; without ${g0.pre})`);
+    assert(gd.fl.length > 0 && /^W+$/.test(gd.fl) && ge.fl.length > gd.fl.length && LN.LANCE_LOOK.hold.e < LN.LANCE_LOOK.hold.d, `(charge) d: paper frames after a held contact (${gd.fl}, hold ${LN.LANCE_LOOK.hold.d} s); e: on the contact (${ge.fl}, ${LN.LANCE_LOOK.hold.e} s)`);
+    LN.setDbLance(LN.DBLANCE_DEFAULT);
+    K.setKillClean(K.KILLCLEAN_DEFAULT);
+    K.setKillFx(K.KILLFX_DEFAULT);
+    DR0.setDbThrough(DR0.DBTHROUGH_DEFAULT);
+  }
   DBFX.setDbFx(DBFX.DBFX_DEFAULT);
   RC.setRiposteMode(RC.RIPOSTE_DEFAULT);
   assert(RC.RIPOSTE_CUT.opts.includes('old') && RC.RIPOSTE_CUT.opts.includes('planted') && RC.RIPOSTE_DEFAULT === 'deathblow', 'deathblow is the default; old and planted stay options');
@@ -5275,12 +5321,13 @@ async function scenarioKillFrame() {
       F.spawn = sp;
       return m;
     };
-    const l0 = lance('0'), la = lance('a'), lc = lance('c');
+    const l0 = lance('0'), la = lance('a'), lc = lance('c'), ld = lance('d');
     out(`   lance 0: reaches ${l0.far.toFixed(2)} m past him · a: ${la.far.toFixed(2)} m, ${la.n} blobs · c: ${lc.far.toFixed(2)} m, splat ${lc.splat} (a: ${la.splat})`);
     assert(LN.DBLANCE_DEFAULT === '0', '?dbLance=0 is the default: the kill frame as the owner last saw it');
     assert(la.far >= LN.LANCE_LOOK.line.len.a - 0.3 && la.far > l0.far + 2, `?dbLance=a: the lance reaches ${la.far.toFixed(2)} m out of his back (want ${LN.LANCE_LOOK.line.len.a} m; without it ${l0.far.toFixed(2)} m)`);
     assert(la.pal === FP.FIRE_PALETTES.glare && l0.pal === FP.FIRE_PALETTES.glareDeep, '?dbLance: the void slot lent the brighter glare (the deep crimson without it)');
     assert(lc.splat > la.splat + 100, `?dbLance=c: the ink splat drawn as the impact frames begin (${lc.splat} blobs then; a ${la.splat})`);
+    assert(ld.far >= LN.LANCE_LOOK.line.len.d - 0.3 && ld.splat > la.splat + 100, `?dbLance=d: the lance out of his back (${ld.far.toFixed(2)} m) and the paper frames' ink comet (${ld.splat} blobs; a ${la.splat})`);
     LN.setDbLance(LN.DBLANCE_DEFAULT);
   }
   K.setKillFx(K.KILLFX_DEFAULT);

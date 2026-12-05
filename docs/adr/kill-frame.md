@@ -46,7 +46,7 @@ frames froze a touch and a shove.
   flash or cut line, no starburst, no hit spark of his, no blade flare, no damage number (`player:hitDragon`
   `bare`); the wound is at his back (`exitAt` 0.5 m) and only his blood comes out there. Why: the duelist is drawn
   shifted away from the camera, so anything a little behind his centre prints on his front.
-- `?dbLance=0|a|b|c` (default 0, unpicked; `combat/killLance.js`): the owner on round 5 (2026-12-05), with the
+- `?dbLance=0|a|b|c|d|e` (default 0, unpicked; `combat/killLance.js`): the owner on round 5 (2026-12-05), with the
   reference clip again: "it still doesn't look clear the sword went into the boss's body ... i want it to look almost
   the same vfx from 02 - 04 sec mark". The reference, frame by frame: a red ring spirals in on the target, a long
   white-pink lance shoots through him far past his back with a cross flare, a paper frame with a black ink splat, then
@@ -54,6 +54,15 @@ frames froze a touch and a shove.
   line along it at chest height (6.5 - 8.5 m) is what makes "through him" read; the soft depth test hides the part
   inside him. a = the lance, flare and a burst out of his back; b = a + the wind-up ring; c = b + the ink splat and
   the burst both ways, slower. The arcing gushes are left out under a lance (they printed as candle flames over it).
+  Round 7 (2026-12-05), the owner with three stills of the clip: "i want the lance effect to show as the character is
+  doing his motion (1st picture), the lance showing the impact with the streak coming out behind the boss, and the
+  black and white moment to capture the impact during the hit". d = the charge on the hero's blade point through the
+  last cut's run-in (white core, a streak along the point's own swing and back along his run, a crown of red spikes,
+  a fan ahead), the lance out of his back with a ring round the wound, needle sparks and red smears behind him, then
+  eight paper frames with a comet of ink out of his back and the streak's lines toward the hero, tilted 0.6 rad so the
+  splash crosses the picture on a diagonal as on the reference's frame, its edges rust red; e = d with the paper
+  frames on the contact itself (ten). Everything is sized for the game camera (~28 m off: 0.1 m is ~4 px there): the
+  first charge at the clip's sizes was invisible.
 - `?bigHit=` / `?crescent=a` (`combat/refHits.js` `RefHits`, on `player:hitDragon`): a small steel
   starburst and two spinning rings on a heavy / flurry / 5th combo hit; a fire crescent through him on a
   heavy and steel crescents with a short cyan tint on a light cut.

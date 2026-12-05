@@ -1918,7 +1918,7 @@ export class Lab {
       setDbLance(cyc(DB_LANCE.opts, DB_LANCE.mode));
       this._syncCutBtns();
     });
-    this.ui.dbLanceBtn.title = "the deathblow's last cut after the owner's reference clip (?dbLance=; ADR-kill-frame; combat/killLance.js): 0 (the default) = as before; a = a long white-pink lance through him and far out of his back, a cross flare, streaks out of his back after the impact frames; b = a + a ring spiralling in on him through the last cut's run-in; c = b + a black ink splat on the paper frame and the streaks both ways, bigger, slower";
+    this.ui.dbLanceBtn.title = "the deathblow's last cut after the owner's reference clip (?dbLance=; ADR-kill-frame; combat/killLance.js): 0 (the default) = as before; a = a long white-pink lance through him and far out of his back, a cross flare, streaks out of his back after the impact frames; b = a + a ring spiralling in on him through the last cut's run-in; c = b + a black ink splat on the paper frame and the streaks both ways, bigger, slower; d = the charge on his blade through the last cut's swing, the lance out of his back with a ring, then a black-and-white frame with a comet of ink; e = d with the black-and-white frame on the contact";
     this.ui.killMoveBtn = button(stkGrid, `killMove ${KILL_MOVE.mode}`, () => {
       setKillMove(cyc(KILL_MOVE.opts, KILL_MOVE.mode));
       this._syncCutBtns();

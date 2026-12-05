@@ -48,6 +48,20 @@ spikes that the paper frame prints as ink) and the burst both ways, slower. Unde
 left out: they printed as candle flames over it. First film of c: the ring was too faint and the splat sparse;
 both doubled (`LANCE_LOOK`). Lab: `dbLance`.
 
+**Round 7 (2026-12-05): the charge, then the paper** (`?dbLance=d|e`, default 0, unpicked). The owner passed on a, b
+and c ("lets try again") and sent three stills of the clip: the lance as the hero moves, the impact with the streak
+out of the boss's back, and the black-and-white frame at the hit; and asked to see the whole deathblow at its highest
+count, not one cut. d: the charge on the blade's point through the last cut's run-in (a white core, a streak along
+the point's own swing, kept 0.16 s, and back along his run, a crown of red spikes, a fan ahead), at the contact the
+lance out of his back with a ring round the wound, needle sparks and red smears, then eight paper frames: a comet of
+ink out of his back and the streak's lines toward the hero, tilted 0.6 rad so the splash crosses the picture on a
+diagonal, their edges rust red (`uKillRim`). e: d with ten paper frames on the contact itself. What failed on the
+way: the first charge at the clip's sizes was invisible (the game camera is ~28 m off, 0.1 m is ~4 px, and a line
+along the thrust hides behind the two bodies), so the charge is ~3x bigger and draws the blade's own swing, which
+crosses the screen; the smears piled into two white blobs until they were cooled and laid out along their length;
+the comet straight along the blow printed as a solid column up the screen until it was tilted and ragged. The films
+run the seven-blow deathblow (the parry count kept at six and his posture above 0 until the combo starts).
+
 **Files:** `src/combat/killLance.js` (new: the lance), `src/entities/player/deathblow.js` (`DB_THROUGH`, `deathblowWaits`), `src/combat/killFrame.js` (new), `src/combat/refHits.js` (new), `src/render/pipeline.js` (the
 `uKill` block in the final pass), `src/render/fireField.js` (`paletteOf`), `src/ui/tells.js` (built and
 stepped there), `src/entities/player/player.js` (`_tryKillDash`, the kill dash's hit and pass-through),
@@ -57,7 +71,7 @@ stepped there), `src/entities/player/player.js` (`_tryKillDash`, the kill dash's
 lent and given back, nothing with the switch off; the dash fires only with its switch, kills, ends past
 him; the hit looks only with their switches and never on a guarded blow); `node tests/integration/duel.mjs .
 deathblow` part (thru): the finisher is the thrust, it lands with the point past `deep`, from within `gap` + 0.4 m,
-and he does not slide off the blade; part (clean): with `?killClean=a` nothing is spawned in front of his chest on
+and he does not slide off the blade; part (charge): with `?dbLance=d|e` the charge is drawn through the last cut's run-in (none without), d's paper frames after a held contact and e's on it; part (clean): with `?killClean=a` nothing is spawned in front of his chest on
 the last cut (before: some), `player:hitDragon` is `bare` on that cut only, the wound at his back; `killframe` the lance: a reaches its length out of his back, `glare` lent, the splat only with
 c. Films: the owner's decision
 page, round 2 (today vs new, player view and close, real speed and 0.4x).
