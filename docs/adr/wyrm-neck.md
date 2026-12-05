@@ -43,11 +43,20 @@ the decision page; `?wyrmNeck=0` the neck before; Lab LOOKS row):
 3. *Hit-stop*: the look target holds while `game.hitstopTimer > 0`.
 4. *A flurry*: a live head or neck reaction (react.js) and a live flinch (dragon.js, `flinch > 0.3`) keep their
    direction; later cuts add only a quarter of theirs.
-5. *The slam* (the plunge after the first perfect dodge) is apart, `?wyrmSlam=a`, awaiting the pick: the neck's
+5. *The slam* (the plunge after the first perfect dodge) has its own switch, `?wyrmSlam=a` (the owner's pick in round 4,
+   2026-12-04; `0` the slam before): the neck's
    roll held to 6 rad/s (NECK_PLUNGE). Round 1 held it to the death's 1.8 rad/s (ADR-297): "turning too slow";
    round 2's 6 rad/s: "not better"; asked, "neck stiff / too slow". Round 3: the head follows the plunge's marks on
    a damped spring (`pose.headSpring`, ζ 0.38, ω = headRate) instead of the exponential lerp that eased it in and
-   parked it, stopped by the floor with a small bounce; the roll governor stays. It ships as before until picked.
+   parked it, stopped by the floor with a small bounce; the roll governor stays. Round 3's verdict: "better, but not
+   right yet": the head looked as if it tracked the hero's perfect-dodge attack through the spin. Measured, two causes:
+   in the spin the body turned ~200° in a third of a second while the head held one direction in the world (the look
+   lerp could not keep up), and in the plunge the look was the hero's chest every frame (ai.js's default). Round 4
+   (picked): the tail sweep's spin drives the head in the body's frame, from where the windup left it to a point ahead
+   and to the turn's side (`SPIN_HEAD`: side 2.0, ahead 3.8, reached by 0.35 of the spin, rate 14); the plunge looks
+   along the body at the ground (`NECK_PLUNGE.lookAhead` 10), to the thrash's side, and eases back to the hero in the
+   rise. Head relative to the body: −28..−67° through the spin (it was world-fixed), 0 ± 10° in the slam and thrash.
+   A 29° one-frame turn remains at the plunge's first frame (85° before), under the knock-down blow's hit-stop.
 
 **Consequences.** Look flips gone (idle orbit, tail lash, rear guard); the wring 178° → 39° (stagger), 179° → 25°
 (breath), 175° → 72° (tail lash); chase roll 8,154 → 914 (round 1's numbers); the flash cuts' head range 77° →
