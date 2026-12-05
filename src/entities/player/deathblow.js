@@ -641,7 +641,9 @@ export function deathblowLanded(P, dealt) {
   const hilt = P.sweep?.valid ? P._bladePoint(0, V) : null;
   const base = { x: fin(hilt?.x, pt.x), y: fin(hilt?.y, pt.y), z: fin(hilt?.z, pt.z) };
   try {
-    deathblowHit?.(g, { x: pt.x, y: pt.y, z: pt.z, dx: S.dx, dz: S.dz, i: i + 1, n, last, a0, a1, thrust: S.moveOf?.kind === 'thrust', path: S.path.subarray(0, S.pathN * 3), base, hold, clean: S.rc, bare: deathblowBareHit(P) });
+    const o = { x: pt.x, y: pt.y, z: pt.z, dx: S.dx, dz: S.dz, i: i + 1, n, last, a0, a1, thrust: S.moveOf?.kind === 'thrust', path: S.path.subarray(0, S.pathN * 3), base, hold, clean: S.rc, bare: deathblowBareHit(P) };
+    deathblowHit?.(g, o);
+    g.killFrame?.blow?.(o); // (?dbLance=f: the lance on every blow, killFrame.js / killLance.js)
   } catch (err) {
     console.error('[deathblow] fx failed', err);
   }

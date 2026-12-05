@@ -62,12 +62,30 @@ crosses the screen; the smears piled into two white blobs until they were cooled
 the comet straight along the blow printed as a solid column up the screen until it was tilted and ragged. The films
 run the seven-blow deathblow (the parry count kept at six and his posture above 0 until the combo starts).
 
+**Round 8 (2026-12-05): on every blow** (`?dbLance=f`, with `?dbAfter=`, `?dbStreak=`, `?dbInk=`; default 0, unpicked).
+The owner: D over E (E's splash "too messy"), and the black and white on EVERY deathblow hit, not only the end; a red
+streak following the sword before it lands, and at the hit an aftershock showing "the impact air of the motion of the
+sword in a clean cool way". Asked first, they picked a short flash on each blow and D's long one on the last, and asked
+to compare every look: four aftershocks (an air crescent, speed lines out of his back, the crescent and a ring, the
+crescent and the lines), three streaks (red with a white-hot core, deep red, faint before the last) and three inks
+(a stroke along the swing, D's comet on the last, the comet on every blow). f is D on the last blow; on every blow the
+streak follows the point's own swing (`lancePrelude` now runs through the whole combo and lends the slot until its
+aftershocks are gone), `deathblowLanded` hands each contact to `KillFrame.blow` (`lanceBlow`: the aftershock, the
+swing kept), and before the last blow two paper frames play `tap.at` s after the contact, inside the blow's own
+hit-pause, with their ink (`lanceTapInk`). What failed on the way: the state and the method were both called `blow`,
+so every earlier blow's call threw (caught) and nothing drew; the aftershock aimed along the blade (hilt to point) flew
+off to his side on a cut, so it flies along the bearing; the swing's own arc in the world printed as a bar up the
+screen on an overhead cut, so the crescent is built in the picture's plane (its chord along the swing on screen,
+turned square to the blow when the swing runs along it) and flies square to its chord; the streak piled into a round
+blob while the blade rested in the coil, so a point that hardly moved draws nothing and the streak starts halfway
+into the wind-up.
+
 **Files:** `src/combat/killLance.js` (new: the lance), `src/entities/player/deathblow.js` (`DB_THROUGH`, `deathblowWaits`), `src/combat/killFrame.js` (new), `src/combat/refHits.js` (new), `src/render/pipeline.js` (the
 `uKill` block in the final pass), `src/render/fireField.js` (`paletteOf`), `src/ui/tells.js` (built and
 stepped there), `src/entities/player/player.js` (`_tryKillDash`, the kill dash's hit and pass-through),
 `src/dev/lab.js`, docs (ARCHITECTURE, STYLE).
 
-**Tested by:** `node tests/integration/duel.mjs . killframe` (the frames in order for a and b, the palette
+**Tested by:** `node tests/integration/duel.mjs . deathblow` (part `(every)`: f's streak on every blow before the last, an aftershock at every contact, a paper flash with its ink on each blow before the last, the looks differ), `node tests/integration/duel.mjs . killframe` (the frames in order for a and b, the palette
 lent and given back, nothing with the switch off; the dash fires only with its switch, kills, ends past
 him; the hit looks only with their switches and never on a guarded blow); `node tests/integration/duel.mjs .
 deathblow` part (thru): the finisher is the thrust, it lands with the point past `deep`, from within `gap` + 0.4 m,

@@ -884,7 +884,7 @@ Render helpers for creature modules:
   dead state clears it. No damage, no new event.
   The clean entry (`?killClean=a|0`, default `a`; `KILL_CLEAN`): on the run-through's last cut the wound is at his
   back and nothing is drawn where the blade goes in (`deathblowBareHit`, `player:hitDragon` `bare`).
-  The lance (`?dbLance=0|a|b|c|d|e`, default `0`; `combat/killLance.js`, after the owner's reference clip): on the
+  The lance (`?dbLance=0|a|b|c|d|e|f`, default `0`; `combat/killLance.js`, after the owner's reference clip): on the
   finisher the kill frame calls `lanceContact` at its start (a line through him `LANCE_LOOK.line.len` m out of his
   back, a racing head, a cross flare and halo in the picture's plane), `lanceSplat` as the impact frames begin (`c`:
   hot spikes the paper frame prints as ink), `lanceBurst` at the second beat (streaks along the line; `c` both ways)
@@ -894,7 +894,12 @@ Render helpers for creature modules:
   (round 7): `lancePrelude` draws the charge on the blade's point (`P.sweep.b`) in place of the ring, its own path kept
   `LANCE_LOOK.charge.path.keep` s; the contact adds a ring, needles and smears; `lanceSplat` draws the ink comet (tilted
   off the blow, gone when the paper frames end); `lanceFrames()` gives the kill frame its paper frames and
-  `lanceRim()` the colour of the ink's edge (the final pass's `uKillRim`, rgb + strength; 0 without a lance).
+  `lanceRim()` the colour of the ink's edge (the final pass's `uKillRim`, rgb + strength; 0 without a lance). `f`
+  (round 8): d's last blow, and on every blow of the combo `lancePrelude` draws the streak on the point (`?dbStreak=`;
+  the slot lent from the first blow until 0.8 s after the combo), `deathblowLanded` calls `game.killFrame.blow(o)` with
+  the contact it gives `deathblowHit` (`lanceBlow`: the aftershock, `?dbAfter=`, and the swing kept in `KillFrame.bl`),
+  and before the last blow `KillFrame._tap` writes `LANCE_LOOK.tap.frames` (paper) `tap.at` s after the contact with
+  no freeze of its own (the blow's hit-pause holds the world), its ink drawn by `lanceTapInk` (`?dbInk=`).
 - The kill move (ADR-kill-frame, `?killMove=0|a`, default `0`; `KILL_MOVE` in `combat/killFrame.js`): `Player._tryExecution`
   first tries `_tryKillDash(d)`: a duelist in its last phase (`nextPhaseHp` <= 0) with health under
   `max(hpMin, hp × maxHp)`, within `range` m and `arc` of the aim, turns the press into the charged `THRUST` heavy

@@ -4963,6 +4963,65 @@ async function scenarioDeathblow() {
     assert(LN.DBLANCE_DEFAULT === '0', '(charge) the headless suites keep the lance off');
     assert(g0.pre === 0 && gd.pre > 200 && gd.frames >= 5 && ge.pre > 200, `(charge) d, e: the charge drawn through the run-in (${gd.pre} blobs over ${gd.frames} frames; e ${ge.pre}; without ${g0.pre})`);
     assert(gd.fl.length > 0 && /^W+$/.test(gd.fl) && ge.fl.length > gd.fl.length && LN.LANCE_LOOK.hold.e < LN.LANCE_LOOK.hold.d, `(charge) d: paper frames after a held contact (${gd.fl}, hold ${LN.LANCE_LOOK.hold.d} s); e: on the contact (${ge.fl}, ${LN.LANCE_LOOK.hold.e} s)`);
+    // (every) ?dbLance=f (round 8, the owner 2026-12-05: "every deathblow hit would cause the vfx black and white"): on
+    // EVERY blow, the red streak on the point through its swing, the aftershock at the contact (?dbAfter=), and before
+    // the last blow a short paper flash inside its own hit-pause with its ink (?dbInk=); the last blow is d's
+    const every = (after = 'crescent', ink = 'line') => {
+      LN.setDbLance('f');
+      LN.setLanceLook(LN.DB_AFTER, after);
+      LN.setLanceLook(LN.DB_INK, ink);
+      const kf = game.killFrame, m = { n: 0, streak: new Set(), after: [], taps: 0, paper: new Set(), ink: [], end: -1, lastOn: false };
+      const F = game.fx.fire, f = F.spawn, blow = kf.blow, tap = kf._tap, wr = kf._write;
+      let into = null;
+      F.spawn = (o) => {
+        const S = p.db;
+        if (into) into.k++;
+        else if (o?.kind === 'void' && p.atk?.rip?.db && !p.atk.hit && S && S.i < S.n - 1) m.streak.add(S.i);
+        return f.call(F, o);
+      };
+      kf.blow = function (o) {
+        into = { k: 0 };
+        const r = blow.call(this, o);
+        m.after.push(into.k);
+        into = null;
+        if (o?.last) m.lastOn = this.on;
+        else if (this.tapT >= 0) m.taps++;
+        return r;
+      };
+      kf._tap = function () {
+        const was = this.tapInked;
+        into = { k: 0 };
+        const r = tap.call(this);
+        if (!was && this.tapInked) m.ink.push(into.k);
+        into = null;
+        return r;
+      };
+      kf._write = function (mode) {
+        if (mode === 1 && !this.on) m.paper.add(p.db?.i ?? -1);
+        return wr.call(this, mode);
+      };
+      const offF = game.events.on('player:flurryHit', (e) => {
+        m.n = e?.of ?? m.n;
+        if (e?.last) m.end = game.realTime + 0.5;
+      });
+      take('deathblow', { move: 'fallingAsh', run: 3, secs: 6, posture: 20, until: () => m.end > 0 && game.realTime > m.end });
+      F.spawn = f;
+      delete kf.blow; // (the class's own methods back)
+      delete kf._tap;
+      delete kf._write;
+      offF();
+      return m;
+    };
+    const ec = every(), el = every('lines'), er = every('ring'), eb = every('both'), ea = every('crescent', 'cometAll');
+    const sum = (a) => a.reduce((s, v) => s + v, 0);
+    out(`   (every) f: ${ec.n} blows · streak on blows ${[...ec.streak].join(',')} · aftershock blobs ${ec.after.join(',')} · taps ${ec.taps} (paper on blows ${[...ec.paper].join(',')}) · ink ${ec.ink.join(',')} · lines ${sum(el.after)} ring ${sum(er.after)} both ${sum(eb.after)} · cometAll ink ${ea.ink.join(',')}`);
+    assert(ec.n >= 3 && ec.streak.size === ec.n - 1, `(every) f: the streak on the point through every blow before the last (${ec.streak.size} of ${ec.n - 1})`);
+    assert(ec.after.length === ec.n && ec.after.every((k) => k > 40), `(every) f: an aftershock at every contact (${ec.after.join(',')})`);
+    assert(ec.taps === ec.n - 1 && ec.paper.size === ec.n - 1 && ec.lastOn, `(every) f: a paper flash on each blow before the last (${ec.taps} taps, paper on ${ec.paper.size}) and d's kill frame on the last (${ec.lastOn})`);
+    assert(ec.ink.length === ec.n - 1 && ec.ink.every((k) => k > 10), `(every) f: each flash prints its ink stroke (${ec.ink.join(',')})`);
+    assert(sum(el.after) > 0 && sum(er.after) > sum(ec.after) && sum(eb.after) > sum(ec.after) && sum(ea.ink) > sum(ec.ink), `(every) the looks differ: lines ${sum(el.after)}, ring ${sum(er.after)} and both ${sum(eb.after)} vs crescent ${sum(ec.after)}; cometAll's ink ${sum(ea.ink)} vs the stroke ${sum(ec.ink)}`);
+    LN.setLanceLook(LN.DB_AFTER, 'crescent');
+    LN.setLanceLook(LN.DB_INK, 'line');
     LN.setDbLance(LN.DBLANCE_DEFAULT);
     K.setKillClean(K.KILLCLEAN_DEFAULT);
     K.setKillFx(K.KILLFX_DEFAULT);

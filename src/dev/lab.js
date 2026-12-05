@@ -26,7 +26,7 @@ import { BLACK, getBlack, setBlack } from '../combat/blackout.js';
 import { RED_TRAIL, getRedTrail, setRedTrail } from '../combat/redTrail.js';
 import { BLACK_IMPACT, getBlackImpact, setBlackImpact } from '../combat/blackImpact.js';
 import { KILLFX, getKillFx, setKillFx, KILL_MOVE, setKillMove, KILL_AT, setKillAt, KILL_CLEAN, setKillClean } from '../combat/killFrame.js';
-import { DB_LANCE, setDbLance } from '../combat/killLance.js';
+import { DB_LANCE, setDbLance, DB_AFTER, DB_STREAK, DB_INK, setLanceLook } from '../combat/killLance.js';
 import { REF_HITS, setBigHit, setCrescent } from '../combat/refHits.js';
 import { DB_SFX, getDbSfx, setDbSfx } from '../audio/deathblowSfx.js';
 import { PARRY_FX, parryFxMode, setParryFx, parryGrowMode, setParryGrow } from '../combat/parrySparks.js';
@@ -1918,7 +1918,14 @@ export class Lab {
       setDbLance(cyc(DB_LANCE.opts, DB_LANCE.mode));
       this._syncCutBtns();
     });
-    this.ui.dbLanceBtn.title = "the deathblow's last cut after the owner's reference clip (?dbLance=; ADR-kill-frame; combat/killLance.js): 0 (the default) = as before; a = a long white-pink lance through him and far out of his back, a cross flare, streaks out of his back after the impact frames; b = a + a ring spiralling in on him through the last cut's run-in; c = b + a black ink splat on the paper frame and the streaks both ways, bigger, slower; d = the charge on his blade through the last cut's swing, the lance out of his back with a ring, then a black-and-white frame with a comet of ink; e = d with the black-and-white frame on the contact";
+    this.ui.dbLanceBtn.title = "the deathblow's last cut after the owner's reference clip (?dbLance=; ADR-kill-frame; combat/killLance.js): 0 (the default) = as before; a = a long white-pink lance through him and far out of his back, a cross flare, streaks out of his back after the impact frames; b = a + a ring spiralling in on him through the last cut's run-in; c = b + a black ink splat on the paper frame and the streaks both ways, bigger, slower; d = the charge on his blade through the last cut's swing, the lance out of his back with a ring, then a black-and-white frame with a comet of ink; e = d with the black-and-white frame on the contact; f = d on the last blow and, on every blow, a red streak on the blade through its swing, an aftershock at the contact and a short black-and-white flash (its looks: the dbAfter, dbStreak and dbInk buttons)";
+    for (const [key, sw, tip] of [['dbAfter', DB_AFTER, 'f: the aftershock at each contact (?dbAfter=): crescent = an air crescent in the shape of the swing flies on through him; lines = straight speed lines out of his back; ring = the crescent and a thin shock ring; both = the crescent and the lines'], ['dbStreak', DB_STREAK, 'f: the streak on the blade through each swing (?dbStreak=): hot = red with a white-hot core; deep = deep red only; ramp = faint red before the last blow, hot on the last'], ['dbInk', DB_INK, 'f: the ink of the black-and-white frame (?dbInk=): line = a sharp stroke along the swing; comet = the stroke, and the ink comet on the last blow; cometAll = the ink comet on every blow']]) {
+      const b = button(stkGrid, `${key} ${sw.mode}`, () => {
+        setLanceLook(sw, cyc(sw.opts, sw.mode));
+        b.textContent = `${key} ${sw.mode}`;
+      });
+      b.title = tip;
+    }
     this.ui.killMoveBtn = button(stkGrid, `killMove ${KILL_MOVE.mode}`, () => {
       setKillMove(cyc(KILL_MOVE.opts, KILL_MOVE.mode));
       this._syncCutBtns();

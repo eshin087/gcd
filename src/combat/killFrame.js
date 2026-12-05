@@ -1,6 +1,6 @@
 import { mulberry32 } from '../core/rng.js';
 import { FIRE_PALETTES } from '../render/firePalettes.js';
-import { lanceOn, lanceHold, lanceSlow, lanceContact, lanceSplat, lanceBurst, lancePrelude, lanceBind, lanceFrames, lanceRim } from './killLance.js';
+import { lanceOn, lanceHold, lanceSlow, lanceContact, lanceSplat, lanceBurst, lancePrelude, lanceBind, lanceFrames, lanceRim, lanceBlow, lanceTap, lanceTapInk, lanceEvery } from './killLance.js';
 
 // THE KILL FRAME (?killfx=0|a|b; default 0 = as before; ADR-kill-frame). The owner's reference (a Unity VFX
 // clip, 2026-12-04): the death blow lands, his blood is thrown out of his back, then a few IMPACT FRAMES
@@ -124,6 +124,11 @@ export class KillFrame {
     this.blood = true; // blood (a blow in him) or the parry's sparks
     this.lance = false; // the lance's variant plays on this one (?dbLance=, combat/killLance.js)
     this.clean = false; // the deathblow last cut with a clean entry (KILL_CLEAN): the wound at his back
+    // ?dbLance=f: every blow of the combo (killLance.js lanceBlow): its contact, bearing and swing (pooled), and the
+    // short paper flash ("the tap") inside its hit-pause: real time it was armed (-1 none), its ink drawn
+    this.bl = { c: { x: 0, y: 0, z: 0 }, d: { x: 0, z: 1 }, path: new Float32Array(3 * 20), pn: 0, last: false };
+    this.tapT = -1;
+    this.tapInked = false;
     ev?.on('dragon:death', () => KILL_AT.mode === 'death' && this.start(true));
     ev?.on('player:flurry', (e) => (this.art = e?.art ?? ''));
     ev?.on('player:flurryHit', (e) => KILL_AT.mode === 'finisher' && e?.planted && e?.last && this.art === 'deathblow' && this.start(true));
@@ -178,7 +183,17 @@ export class KillFrame {
     if (this.lance) lanceContact(this);
   }
 
+  /** A blow of the deathblow landed (deathblow.js deathblowLanded): ?dbLance=f's aftershock, and before the last blow
+   *  the short paper flash. */
+  blow(o) {
+    if (KILLFX.mode === '0' || KILL_AT.mode !== 'finisher' || !lanceEvery()) return;
+    if (!lanceBlow(this, o) || o?.last) return;
+    this.tapT = this.realNow;
+    this.tapInked = false;
+  }
+
   clear() {
+    this.tapT = -1;
     this.on = false;
     this.stage = 0;
     this._write(0);
@@ -280,14 +295,32 @@ export class KillFrame {
       u.uKillInk.value.set(L.ink[0], L.ink[1], L.ink[2]);
       u.uKillPaper.value.set(L.paper[0], L.paper[1], L.paper[2]);
       u.uKillRed.value.set(L.red[0], L.red[1], L.red[2]);
-      const rim = this.lance ? lanceRim() : null; // (the lance's round-7 looks: the ink's rust-red edge)
+      const rim = this.lance || this.tapT >= 0 ? lanceRim() : null; // (the lance's round-7 looks: the ink's rust-red edge)
       if (u.uKillRim) u.uKillRim.value.set(rim?.[0] ?? 0, rim?.[1] ?? 0, rim?.[2] ?? 0, rim ? 1 : 0);
     }
+  }
+
+  /** ?dbLance=f, a blow before the last: its paper frames, `at` s after the contact (the blow's own hit-pause holds the
+   *  world: no freeze of the kill frame's). */
+  _tap() {
+    if (KILLFX.mode === '0') return (this.tapT = -1), this._write(0);
+    const T = lanceTap(), fl = this.realNow - this.tapT - T.at, nF = T.frames.length;
+    if (fl < 0) return;
+    if (fl < nF * KILL_LOOK.frame) {
+      if (!this.tapInked) {
+        this.tapInked = true;
+        lanceTapInk(this);
+      }
+      return this._write(MODE[T.frames[Math.min(nF - 1, Math.floor(fl / KILL_LOOK.frame))]] ?? 0);
+    }
+    this._write(0);
+    this.tapT = -1;
   }
 
   /** Every frame (real time). */
   update() {
     if (KILL_AT.mode === 'finisher') lancePrelude(this); // (the lance's wind-up ring: before the kill frame starts)
+    if (this.tapT >= 0 && !this.on) this._tap();
     if (!this.on) return;
     if (KILLFX.mode === '0') return this.clear();
     const L = KILL_LOOK, t = this.realNow - this.t0;

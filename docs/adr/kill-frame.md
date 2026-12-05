@@ -63,6 +63,13 @@ frames froze a touch and a shove.
   splash crosses the picture on a diagonal as on the reference's frame, its edges rust red; e = d with the paper
   frames on the contact itself (ten). Everything is sized for the game camera (~28 m off: 0.1 m is ~4 px there): the
   first charge at the clip's sizes was invisible.
+  Round 8 (2026-12-05): D over E ("E is too messy in terms of the splash"), and "every deathblow hit would cause the
+  vfx black and white, not at the end". f = D's last blow, and on every blow a red streak on the point through its
+  swing, an aftershock at the contact and two paper frames inside the blow's own hit-pause (no time added: the
+  deathblow's pause already holds the world 0.16 to 0.2 s). Its three looks are switches, each to be picked:
+  `?dbAfter=crescent|lines|ring|both`, `?dbStreak=hot|deep|ramp`, `?dbInk=line|comet|cometAll`. The crescent is built
+  in the picture's plane, not in the world: the swing's own arc ran along the blow on an overhead cut and printed as a
+  bar up the screen.
 - `?bigHit=` / `?crescent=a` (`combat/refHits.js` `RefHits`, on `player:hitDragon`): a small steel
   starburst and two spinning rings on a heavy / flurry / 5th combo hit; a fire crescent through him on a
   heavy and steel crescents with a short cyan tint on a light cut.
