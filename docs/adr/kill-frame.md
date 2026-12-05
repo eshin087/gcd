@@ -10,7 +10,14 @@ The impact frames' length stays at 8 (the owner's answer). They also asked to se
 the dash-through thrust as the killing move, the starburst and rings on ordinary big hits, and the fire
 and cyan crescents.
 
-**Decision.** Four switches, all off by default until the owner picks from films:
+After round 2 the owner said what they had meant: "i didnt mean death blow as in the boss dying but when you do
+a perfect parry from a blue warning attack": the game's DEATHBLOW (ADR-211, ADR-294), the combo a parried blue
+blow of a duelist starts. They liked the starburst + rings on big hits and asked for a few more of them.
+
+**Decision.** Five switches, all off by default until the owner picks from films:
+- `?killAt=parry|finisher|death` (default `parry`): when the impact frames play. `parry`: the perfect parry of
+  a blue blow, steel sparks at the crossed blades (no blade has entered him yet), then the deathblow plays as
+  it does; `finisher`: the deathblow's last blow, his blood; `death`: the killing blow (round 2's moment).
 - `?killfx=a|b` (`combat/killFrame.js` `KillFrame`, on `dragon:death`): a thin steel cut, short spurts of
   his blood thrown along the blow (void-kind heat with the void slot lent the deep crimson `glareDeep`
   palette and given back) and dark red drops that fall, a hit-stop, then the impact frames in the final
@@ -18,7 +25,10 @@ and cyan crescents.
   is `WWWBRWWK` (two dark flashes), `b` `WWWWWRRR` (one). Frames run on the real clock (1/30 s each).
 - `?killMove=a` (`Player._tryKillDash`): the press that would kill a duelist in his last phase becomes
   the charged thrust that runs through him and ends past him.
-- `?bigHit=a` / `?crescent=a` (`combat/refHits.js` `RefHits`, on `player:hitDragon`): a small steel
+- `?bigHit=a|b|c|d|e` (`BURSTS` in `combat/refHits.js`): `a` the owner's liked burst; `b` the glint (a needle
+  cross, a flat ring snapping open), `c` the echo (three rings at three speeds), `d` the ember (in fire), `e`
+  the ground ring (a wide ring flat on the floor).
+- `?bigHit=` / `?crescent=a` (`combat/refHits.js` `RefHits`, on `player:hitDragon`): a small steel
   starburst and two spinning rings on a heavy / flurry / 5th combo hit; a fire crescent through him on a
   heavy and steel crescents with a short cyan tint on a light cut.
 Everything is heat in the fire field or one-cell glyph particles (the house style); the numbers are in
@@ -27,6 +37,6 @@ Everything is heat in the fire field or one-cell glyph particles (the house styl
 **Consequences.** The impact frames are a full-screen colour change, which STYLE.md's "keep it calm"
 rule forbids outside the black blow's blackout: they bend it behind the switch, and become an exception
 only if the owner picks one. The kill move gates on the duelist's last phase, so it never skips a phase.
-To try it in game: `?show=deathblow` (the Lab's Training DEATHBLOW: the boss in his last phase with one cut
+To try it in game: `?show=lastcut` (the Lab's Training LAST CUT: the boss in his last phase with one cut
 left, up again 4 s after he falls). `FireField.paletteOf` is new (a lender reads what a slot prints to give it back). Tested by the duel
 suite's `killframe` scenario.

@@ -5115,8 +5115,9 @@ async function scenarioKillFrame() {
   const RH = await imp('src/combat/refHits.js');
   const MODES = { 1: 'W', 2: 'B', 3: 'R', 4: 'K' };
   /** Kill him with the switch on; the impact frames' letters run by run, what the fire field drew. */
-  const killWith = (mode) => {
+  const killWith = (mode, at = 'death', fire = (G) => G.game.dragon._kill()) => {
     K.setKillFx(mode);
+    K.setKillAt(at);
     const G = build();
     duel(G, { dist: 2.5 });
     const { game } = G, d = game.dragon, kf = game.killFrame, F = game.fx.fire;
@@ -5127,13 +5128,13 @@ async function scenarioKillFrame() {
     const seq = [];
     const w = kf._write.bind(kf);
     kf._write = (m) => { seq.push(m); return w(m); };
-    d._kill();
+    fire(G);
     let lent = null;
     run(G, 3, null, () => { if (kf.lent && !lent) lent = F.paletteOf('void'); return false; });
     const runs = [];
     for (const m of seq) if (m && MODES[m] !== runs[runs.length - 1]) runs.push(MODES[m]);
     // (a run of the same letter is one frame or more: the letters as the sequence reads them)
-    return { runs: runs.join(''), last: seq[seq.length - 1] ?? 0, spawned, lent, pal0, palEnd: F.paletteOf('void'), on: kf.on, G };
+    return { runs: runs.join(''), last: seq[seq.length - 1] ?? 0, spawned, lent, pal0, palEnd: F.paletteOf('void'), on: kf.on, G, blood: kf.blood };
   };
   const off = killWith('0');
   assert(K.KILLFX_DEFAULT === '0' && off.runs === '' && !off.lent && off.palEnd === off.pal0, `?killfx=0 (the default): no impact frame written, the palette untouched (the death's own fire: ${off.spawned} blobs)`);
@@ -5144,7 +5145,20 @@ async function scenarioKillFrame() {
   const b = killWith('b');
   const darks = (b.runs.match(/[BRK]+/g) ?? []).length;
   assert(b.runs === want(K.KILL_LOOK.frames.b) && darks === 1 && b.last === 0, `?killfx=b: paper, then the dark once (${b.runs}: ${darks} dark run)`);
+  // when it plays (?killAt=): the perfect parry of a blue blow (the default; sparks, no palette lent), the deathblow's
+  // finisher (blood), never the other's moment
+  const emit = (ev, data) => (G) => G.game.events.emit(ev, data);
+  const pBlue = killWith('b', 'parry', emit('player:parry', { tell: 'blue', perfect: true, light: false }));
+  const pWhite = killWith('b', 'parry', emit('player:parry', { tell: 'normal', perfect: true, light: false }));
+  const pDeath = killWith('b', 'parry');
+  assert(K.KILL_AT.opts[0] === 'parry' && pBlue.runs === 'WR' && !pBlue.blood && !pBlue.lent && pWhite.runs === '' && pDeath.runs === '',
+    `?killAt=parry: a perfect parry of a blue blow plays it with sparks (${pBlue.runs}, no palette lent); a white one (${pWhite.runs || 'none'}) and his death (${pDeath.runs || 'none'}) do not`);
+  const fin = (G) => { G.game.events.emit('player:flurry', { art: 'deathblow', strikes: 3 }); G.game.events.emit('player:flurryHit', { n: 3, of: 3, last: true, planted: true }); };
+  const fMid = (G) => { G.game.events.emit('player:flurry', { art: 'deathblow', strikes: 3 }); G.game.events.emit('player:flurryHit', { n: 1, of: 3, last: false, planted: true }); };
+  const fLast = killWith('b', 'finisher', fin), fFirst = killWith('b', 'finisher', fMid);
+  assert(fLast.runs === 'WR' && fLast.blood && fLast.lent && fFirst.runs === '', `?killAt=finisher: the deathblow's last blow plays it with his blood (${fLast.runs}); an earlier blow does not (${fFirst.runs || 'none'})`);
   K.setKillFx('0');
+  K.setKillAt('parry');
 
   // --- the kill move: a light press against him in his last phase with little health left
   const dash = (mode) => {
@@ -5194,6 +5208,8 @@ async function scenarioKillFrame() {
   const hc = hits('0', 'a', { heavy: false, combo: 3, kind: 'light' });
   const hg = hits('a', 'a', { heavy: true, combo: 5, kind: 'heavy', guarded: true });
   assert(h0.n === 0 && hb.n > 40 && hl.n === 0 && hc.n > 20 && hc.tint && hg.n === 0, `the hit looks: off draws nothing (${h0.n}); bigHit a on a heavy (${hb.n} blobs), not on a light (${hl.n}); crescent a on a light, dyed cyan (${hc.n}); a guarded blow nothing (${hg.n})`);
+  const looks = RH.REF_HITS.bigOpts.filter((m) => m !== '0').map((m) => [m, hits(m, '0', { heavy: true, combo: 5, kind: 'heavy' }).n]);
+  assert(looks.length >= 5 && looks.every(([, n]) => n > 30), `every burst look draws on a heavy: ${looks.map(([m, n]) => `${m} ${n}`).join(', ')}`);
   RH.setBigHit('0');
   RH.setCrescent('0');
   return a.G;

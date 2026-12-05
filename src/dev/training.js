@@ -386,13 +386,13 @@ export const DUMMY = Object.freeze({
 });
 
 /**
- * The death blow (ADR-kill-frame; `?show=deathblow`, Training's DEATHBLOW): the dummy in his LAST phase with one
+ * The last cut (ADR-kill-frame; `?show=lastcut`, Training's LAST CUT): the dummy in his LAST phase with one
  * cut of health left, so the hero's next landed cut is the killing blow (with `?killfx=` / `?killMove=` its look).
- * He dies in full; DEATHBLOW_AGAIN s after he goes down the fight is set up again, for another try.
+ * He dies in full; LASTCUT_AGAIN s after he goes down the fight is set up again, for another try.
  */
-const DEATHBLOW_AGAIN = 4;
-export const DEATHBLOW = Object.freeze({
-  id: 'deathblow', cat: 'FREE PLAY', name: 'Death blow', boss: 'any', free: true, god: true, clear: true, dist: 2.2, wyrmDist: 3.4,
+const LASTCUT_AGAIN = 4;
+export const LASTCUT = Object.freeze({
+  id: 'lastcut', cat: 'FREE PLAY', name: 'Last cut', boss: 'any', free: true, god: true, clear: true, dist: 2.2, wyrmDist: 3.4,
   tail: 0, max: Infinity, answer: 'none', expect: [],
   desc: 'He is in his last phase with one cut left: land any cut to play the death blow. He stands up again a few seconds after he falls.',
   go: (T) => {
@@ -409,7 +409,7 @@ export const DEATHBLOW = Object.freeze({
     if (!d) return;
     if (DOWN.has(d.state)) {
       if (T._downAt < 0) T._downAt = T.t;
-      else if (T.t - T._downAt > DEATHBLOW_AGAIN) T.run(DEATHBLOW);
+      else if (T.t - T._downAt > LASTCUT_AGAIN) T.run(LASTCUT);
       return;
     }
     if (Number.isFinite(d.hp) && d.hp > 1) d.hp = 1; // (one cut of any kind kills him)
@@ -486,7 +486,7 @@ export class Training {
 
   find(id) {
     if (id === DUMMY.id) return DUMMY;
-    if (id === DEATHBLOW.id) return DEATHBLOW;
+    if (id === LASTCUT.id) return LASTCUT;
     return this.list().find((s) => s.id === id) ?? null;
   }
 

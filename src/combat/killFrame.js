@@ -36,6 +36,15 @@ export const KILLFX = { opts: OPTS, mode: OPTS.includes(q('killfx')) ? q('killfx
 export const getKillFx = () => KILLFX.mode;
 export const setKillFx = (m) => (KILLFX.mode = OPTS.includes(m) ? m : KILLFX_DEFAULT);
 
+// WHEN IT PLAYS (?killAt=parry|finisher|death; ADR-kill-frame). The owner, 2026-12-04, after round 2: "i didnt mean
+// death blow as in the boss dying but when you do a perfect parry from a blue warning attack" (the game's DEATHBLOW,
+// ADR-211: a parried blue blow of a duelist starts the hero's combo). `parry` (the default): on the perfect parry of
+// a blue blow, at the crossed blades, steel sparks in place of the blood (no blade has entered him yet); `finisher`:
+// on the deathblow's last blow (player:flurryHit, planted, last), his blood; `death`: on `dragon:death` (round 2).
+const AT_OPTS = ['parry', 'finisher', 'death'];
+export const KILL_AT = { opts: AT_OPTS, mode: AT_OPTS.includes(q('killAt')) ? q('killAt') : 'parry' };
+export const setKillAt = (m) => (KILL_AT.mode = AT_OPTS.includes(m) ? m : 'parry');
+
 // THE KILL MOVE (?killMove=0|a; default 0; ADR-kill-frame; the owner picked it from the reference, 2026-12-04, "show
 // me a clip"): when the hero's next blow would kill a duelist boss in his last phase (hp at most `hp` of his max, or
 // `hpMin`), an attack press within `range` m and `arc` of his facing becomes a DASH-THROUGH THRUST: the execution's
@@ -66,6 +75,9 @@ export const KILL_LOOK = Object.freeze({
   gush: { n: 5, seg: 14, fan: 0.6, speed: [3, 11], up: [1.6, 4.2], size: [0.36, 0.1], heat: 1.45, life: [0.55, 0.85], gravity: -9.5, drag: 0.9 },
   gush2: 1.35, // the second gush's size against the first
   drops: { contact: 40, release: 60, size: [0.09, 0.15], color: [0.55, 0.03, 0.02], colorEnd: [0.25, 0.01, 0.01] },
+  // the parry's sparks in place of the blood: steel streams thrown out to both sides of the crossed blades, smaller,
+  // and pale steel letters; `at` the share of the way from the hero to him where the blades meet (at most `atMax` m)
+  sparks: { size: 0.6, speed: 1.15, up: 0.7, at: 0.45, atMax: 1.0, color: [0.85, 0.9, 1.0], colorEnd: [0.3, 0.34, 0.42] },
   restoreAt: 2.2, // s: the void slot's own palette back
   ink: [0.02, 0.0, 0.0], // the impact frame's ink and paper (linear)
   paper: [0.95, 0.93, 0.9],
@@ -88,7 +100,12 @@ export class KillFrame {
     this.cu = { x: 0, y: 1, z: 0 };
     this.lent = null; // the void slot's palette while it is lent
     const ev = game?.events;
-    ev?.on('dragon:death', () => this.start());
+    this.art = ''; // the flurry running (player:flurry's art): the deathblow's is 'deathblow'
+    this.blood = true; // blood (a blow in him) or the parry's sparks
+    ev?.on('dragon:death', () => KILL_AT.mode === 'death' && this.start(true));
+    ev?.on('player:flurry', (e) => (this.art = e?.art ?? ''));
+    ev?.on('player:flurryHit', (e) => KILL_AT.mode === 'finisher' && e?.planted && e?.last && this.art === 'deathblow' && this.start(true));
+    ev?.on('player:parry', (e) => KILL_AT.mode === 'parry' && e?.perfect && e?.tell === 'blue' && !e?.light && this.start(false));
     ev?.on('game:retry', () => this.clear());
     ev?.on('state', (e) => {
       if (e?.to === 'title' || e?.to === 'dead') this.clear();
@@ -99,9 +116,9 @@ export class KillFrame {
     return fin(this.game?.realTime, fin(this.game?.time));
   }
 
-  /** The death blow landed. */
-  start() {
-    if (KILLFX.mode === '0') return;
+  /** The moment landed: `blood` a blow in him (the finisher, the death), else the parry's crossed blades. */
+  start(blood = true) {
+    if (KILLFX.mode === '0' || this.on) return;
     const g = this.game, hp = g?.player?.position, b = g?.dragon?.position ?? g?.dragon?.object3d?.position;
     if (!hp || !b) return;
     let dx = fin(b.x) - fin(hp.x), dz = fin(b.z) - fin(hp.z);
@@ -110,9 +127,17 @@ export class KillFrame {
     else (dx = 0), (dz = 1);
     this.d.x = dx;
     this.d.z = dz;
-    this.p.x = fin(b.x) - dx * 0.25;
-    this.p.y = fin(b.y) + KILL_LOOK.chest;
-    this.p.z = fin(b.z) - dz * 0.25;
+    this.blood = !!blood;
+    if (this.blood) {
+      this.p.x = fin(b.x) - dx * 0.25;
+      this.p.y = fin(b.y) + KILL_LOOK.chest;
+      this.p.z = fin(b.z) - dz * 0.25;
+    } else {
+      const S = KILL_LOOK.sparks, at = Math.min(S.atMax, len * S.at);
+      this.p.x = fin(hp.x) + dx * at;
+      this.p.y = fin(hp.y) + KILL_LOOK.chest;
+      this.p.z = fin(hp.z) + dz * at;
+    }
     const cam = g.camera;
     if (cam?.matrixWorld) {
       const e = cam.matrixWorld.elements;
@@ -122,7 +147,7 @@ export class KillFrame {
     this.on = true;
     this.stage = 0;
     this.t0 = this.realNow;
-    this._lend();
+    if (this.blood) this._lend();
     g.hitstop?.(KILL_LOOK.hitstop[0], KILL_LOOK.hitstop[1]);
     this._contact();
   }
@@ -168,20 +193,24 @@ export class KillFrame {
 
   /** The gushes: arcing streams of blood (crimson heat) out of his back along the blow, falling. */
   _gush(k) {
-    const F = this.game?.fx?.fire, G = KILL_LOOK.gush, p = this.p, d = this.d;
+    const F = this.game?.fx?.fire, G = KILL_LOOK.gush, S = KILL_LOOK.sparks, p = this.p, d = this.d, bl = this.blood;
     if (!F) return;
+    const kind = bl ? 'void' : 'steel';
     for (let i = 0; i < G.n; i++) {
       const fan = (G.n > 1 ? i / (G.n - 1) - 0.5 : 0) * 2 * G.fan + this._r(-0.12, 0.12);
       const c = Math.cos(fan), sn = Math.sin(fan);
-      const ux = d.x * c - d.z * sn, uz = d.z * c + d.x * sn;
-      const up = this._r(G.up[0], G.up[1]), top = this._r(G.speed[0] + 0.5 * (G.speed[1] - G.speed[0]), G.speed[1]) * k;
+      // blood out of his back along the blow; the parry's sparks out to the sides of the crossed blades, in turn
+      const side = i % 2 ? 1 : -1, bx = bl ? d.x : -d.z * side, bz = bl ? d.z : d.x * side;
+      const ux = bx * c - bz * sn, uz = bz * c + bx * sn;
+      const sk = bl ? 1 : S.speed, zk = bl ? 1 : S.size;
+      const up = this._r(G.up[0], G.up[1]) * (bl ? 1 : S.up), top = this._r(G.speed[0] + 0.5 * (G.speed[1] - G.speed[0]), G.speed[1]) * k * sk;
       const life = this._r(G.life[0], G.life[1]) * (0.85 + 0.15 * k);
       for (let j = 0; j < G.seg; j++) {
         const f = j / (G.seg - 1), sp = G.speed[0] * k + (top - G.speed[0] * k) * f; // the fast head, the slow tail
         F.spawn({
           x: p.x + ux * (0.2 + 0.55 * f), y: p.y - 0.05 + 0.15 * f, z: p.z + uz * (0.2 + 0.55 * f), vx: ux * sp, vy: up * (0.6 + 0.4 * f) * k, vz: uz * sp,
-          life: life * (0.7 + 0.3 * f), size: G.size[0] * k * (0.6 + 0.4 * f), sizeEnd: G.size[1], heat: G.heat * (0.75 + 0.25 * f), heatEnd: 0.15,
-          kind: 'void', drag: G.drag, gravity: G.gravity,
+          life: life * (0.7 + 0.3 * f), size: G.size[0] * k * zk * (0.6 + 0.4 * f), sizeEnd: G.size[1] * zk, heat: G.heat * (0.75 + 0.25 * f), heatEnd: 0.15,
+          kind, drag: G.drag, gravity: G.gravity,
         });
       }
     }
@@ -189,16 +218,16 @@ export class KillFrame {
 
   /** Droplets: dark red letters thrown along the blow (a few back toward the hero), falling. */
   _drops(n, k) {
-    const A = this.game?.fx?.alpha, D = KILL_LOOK.drops, p = this.p, d = this.d;
+    const A = this.game?.fx?.alpha, D = KILL_LOOK.drops, S = KILL_LOOK.sparks, p = this.p, d = this.d, bl = this.blood;
     if (!A) return;
     for (let i = 0; i < n; i++) {
-      const back = i % 6 === 0 ? -0.5 : 1;
+      const back = bl ? (i % 6 === 0 ? -0.5 : 1) : 1, sd = i % 2 ? 1 : -1, dx = bl ? d.x : -d.z * sd, dz = bl ? d.z : d.x * sd;
       const fan = this._r(-0.7, 0.7), c = Math.cos(fan), sn = Math.sin(fan), sp = this._r(2, 8) * k;
       A.spawn({
         x: p.x, y: p.y + this._r(-0.25, 0.2), z: p.z,
-        vx: (d.x * c - d.z * sn) * sp * back, vy: this._r(0.5, 3.6) * k, vz: (d.z * c + d.x * sn) * sp * back,
+        vx: (dx * c - dz * sn) * sp * back, vy: this._r(0.5, 3.6) * k, vz: (dz * c + dx * sn) * sp * back,
         life: this._r(0.5, 0.95), size: this._r(D.size[0], D.size[1]), sizeEnd: D.size[0] * 0.6,
-        glyph: ".,:'", color: D.color, colorEnd: D.colorEnd, alpha: 1, alphaEnd: 0.6, drag: 0.8, gravity: -9.8,
+        glyph: ".,:'", color: bl ? D.color : S.color, colorEnd: bl ? D.colorEnd : S.colorEnd, alpha: 1, alphaEnd: 0.6, drag: 0.8, gravity: -9.8,
       });
     }
   }

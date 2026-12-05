@@ -8,6 +8,11 @@ press as a dash-through thrust (`?killMove=a`), a small starburst and rings on b
 fire and cyan crescents on landed cuts (`?crescent=a`). All off by default; Lab streak row buttons
 `killfx`, `killMove`, `bigHit`, `crescent`.
 
+**Round 3.** The owner meant the DEATHBLOW (a perfect parry of a blue blow), not the boss's death:
+`?killAt=parry` (the default of the switch) plays the impact frames at that parry with steel sparks; `finisher`
+on the deathblow's last blow with blood; `death` round 2's moment. They liked the burst on big hits: four more
+looks, `?bigHit=b|c|d|e` (`BURSTS`).
+
 **Files:** `src/combat/killFrame.js` (new), `src/combat/refHits.js` (new), `src/render/pipeline.js` (the
 `uKill` block in the final pass), `src/render/fireField.js` (`paletteOf`), `src/ui/tells.js` (built and
 stepped there), `src/entities/player/player.js` (`_tryKillDash`, the kill dash's hit and pass-through),

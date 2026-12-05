@@ -68,7 +68,7 @@ const font = FONTS.find((f) => fs.existsSync(f));
 const fpath = (p) => `'${p.replace(/\\/g, '/').replace(/:/g, '\\:')}'`;
 const ftext = (s) => String(s).replace(/[\\':%]/g, ' ');
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const text = (t, x, y, size, color) => (font ? `drawtext=fontfile=${fpath(font)}:text='${ftext(t)}':x=${x}:y=${y}:fontsize=${size}:fontcolor=${color}:borderw=2:bordercolor=0x101018` : null);
+const text = (t, x, y, size, color) => (font ? `drawtext=fontfile=${fpath(font)}:text='${ftext(t)}':x=${x}:y=${y}:fontsize=${size}:fontcolor=${color}:box=1:boxcolor=0x101018@0.75:boxborderw=6` : null);
 
 // ---- grid: a frame with a labelled 100 px grid, to read the box's pixels off -------------------------------------
 if (args[0] === 'grid') {
@@ -115,7 +115,7 @@ function makeClip(src, out, { rows, labels, watch }) {
     inputs.push('-f', 'lavfi', '-i', `color=c=black:s=${w}x${h}:r=60:d=${total.toFixed(2)},format=rgba`);
     fl += `;[1:v]${parts.filter(Boolean).join(',')},colorkey=0x000000:0.01:0,format=yuva420p,fade=t=out:st=${secs}:d=0.5:alpha=1[ov];[c][ov]overlay=format=auto,format=yuv420p[o]`;
   } else fl += ';[c]format=yuv420p[o]';
-  const r = ff([...inputs, '-filter_complex', fl, '-map', '[o]', '-c:v', 'libx264', '-crf', '21', '-movflags', '+faststart', '-an', out]);
+  const r = ff([...inputs, '-filter_complex', fl, '-map', '[o]', '-c:v', 'libx264', '-crf', '16', '-movflags', '+faststart', '-an', out]);
   if (r.status !== 0) die(`ffmpeg failed on ${src}: ${r.stderr}`);
 }
 

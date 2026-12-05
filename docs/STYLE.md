@@ -128,7 +128,7 @@ The owner, shown four ground looks: "i really like the dragon ground look ... it
   dragon-printed surface calls the four upgrade hooks the way look b does; keep it calm (the hero and the
   boss stay the brightest things; no background colour change, except the blackout of a black blow, the
   owner's exception of 2026-11-27, ADR-271). The kill frame's impact frames (`?killfx=a|b`, ADR-kill-frame: paper, black and red
-  frames on a boss's death blow, after the owner's reference clip) bend this; off by default until the owner picks.
+  frames on the perfect parry that starts the deathblow, after the owner's reference clip) bend this; off by default until the owner picks.
 
 **Checklist for a new object or character:**
 - Low-poly with FLAT facets: each facet is one tone, and the spread of tones is what prints as form.
