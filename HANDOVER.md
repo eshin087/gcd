@@ -78,6 +78,11 @@ not stack history here (that is the devlog's job). Keep each section short.
   building through the charge, before): all at once, held 0.3 s through the strike, colour back over 0.3 s
   (eased, real time); a blow during the fade keeps the dark; at most 3 cuts a second (a 4th eases in). `e` (the
   cut at the charge's start) was shown beside it and not picked. No new light, no flash.
+- **[owner, 2026-12-05] The slam: the charged heavy AND the riposte's last blow throw a duelist into the set**
+  (ADR-arena-throws, `?slam=a`, duelist/slam.js, tuning `DUEL_SLAM`; off by default until the owner turns it on):
+  1.6-3 m along the blow; a breakable on the path takes his body (felled by the hero, so it never lands on him),
+  breaks or holds (he rebounds), his stagger restarts 0.25 s longer. Only a blow that already staggered him throws
+  him (no tell or floor moves). `node tests/integration/duel.mjs . slam`.
 - **[owner, 2026-11-27] The parry streak's reward is planted deathblows** (ADR-211): Shatter Web cuts, blood,
   the flesh sound, no big blade arcs during the combo ("distracting").
 - **[owner] Grove: an unanswered sword draw costs about half health (75 of 160 + knockdown), not a kill**;

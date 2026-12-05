@@ -56,7 +56,7 @@ export const DUEL_MARK = Object.freeze({
  *   extra    s more he stays open after a crash (his stagger starts over at the crash, plus this)
  *   blend    s the cross-fade back into the stagger's start at the crash
  *   stop     s the crash's hit-stop (the hero's blow already had its own)
- *   shake    the crash's camera shake (a shake only: no snap, no rotation; ADR-hit-feel-scrapped)
+ *   shake    the crash's camera shake (a shake only: no snap, no rotation; the hit-feel camera layers were scrapped 2026-12-02)
  *   jolt     his body snapped forward off the piece (react.js strength, 0 none)
  *   skid     POWER of the furrow his feet leave (world.groundBlow 'dash'; under `skidMin` m of travel, none)
  *   mark     POWER of the mark where he hits a piece (world.groundBlow 'slam' at his feet)
