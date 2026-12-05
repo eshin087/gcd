@@ -27,5 +27,6 @@ Everything is heat in the fire field or one-cell glyph particles (the house styl
 **Consequences.** The impact frames are a full-screen colour change, which STYLE.md's "keep it calm"
 rule forbids outside the black blow's blackout: they bend it behind the switch, and become an exception
 only if the owner picks one. The kill move gates on the duelist's last phase, so it never skips a phase.
-`FireField.paletteOf` is new (a lender reads what a slot prints to give it back). Tested by the duel
+To try it in game: `?show=deathblow` (the Lab's Training DEATHBLOW: the boss in his last phase with one cut
+left, up again 4 s after he falls). `FireField.paletteOf` is new (a lender reads what a slot prints to give it back). Tested by the duel
 suite's `killframe` scenario.
