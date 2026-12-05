@@ -59,6 +59,23 @@ export const DBLOCK_DEFAULT = 'combo';
 export const DB_LOCK = { opts: LOCK_OPTS, mode: LOCK_OPTS.includes(q('dbLock')) ? q('dbLock') : DBLOCK_DEFAULT };
 export const dbLockMode = () => DB_LOCK.mode;
 export const setDbLock = (m) => (DB_LOCK.mode = LOCK_OPTS.includes(m) ? m : DBLOCK_DEFAULT);
+// THE RUN-THROUGH (`?dbThrough=0|a`, the Lab's `dbThru`; ADR-kill-frame). The owner, 2026-12-04, on the finisher
+// under the impact frames: "update the deathblow impact to look like the sword is penetrating the boss inside the
+// body and comes out. right now it just looks like the sword is pushing the boss". Measured today: the finisher
+// thrust lands from 2.6 m, its tip 0.13 m past his centre (never out of his back), and he slides 0.68 m away while
+// the hero's feet stay. 'a': the finisher is always the thrust, and it steps in to `gap` m of his centre so the
+// blade comes out of his back; at most `maxStep` m. Measured with 'a': the contact from 1.8 m, the tip 1.1 m past his
+// centre, no slide through the freeze. ON by default (the owner asked for it); `?dbThrough=0` the finisher before; the
+// headless suites keep it off unless a test asks (their seeded combos stay as they were).
+const THRU_OPTS = ['0', 'a'];
+export const DBTHROUGH_DEFAULT = typeof location === 'undefined' ? '0' : 'a';
+// The contact WAITS until the tip is `deep` m past his centre (out of his back), so the freeze and the impact frames
+// hold the blade through him; the lunge is set again as the wind-up ends, from where he is then (the last blow's
+// shove still slides him during the wind-up), to end `gap` m from his centre.
+export const DB_THROUGH = { opts: THRU_OPTS, mode: THRU_OPTS.includes(q('dbThrough')) ? q('dbThrough') : DBTHROUGH_DEFAULT, gap: 1.6, maxStep: 1.9, deep: 1.25 };
+export const setDbThrough = (m) => (DB_THROUGH.mode = THRU_OPTS.includes(m) ? m : DBTHROUGH_DEFAULT);
+const throughOn = () => DB_THROUGH.mode !== '0';
+
 /** Does the combo the hero's parry just armed take this parry from `att`'s blade lock? (player.deathblowClaims) */
 export function deathblowClaims(P, att) {
   const S = P?.db;
@@ -187,6 +204,7 @@ function pickSeq(S, n) {
       seq[n - 1] = P.fin[(j + 1) % P.fin.length];
     }
   }
+  if (throughOn()) seq[n - 1] = P.fin.find((e) => e.id === 'thrust') ?? seq[n - 1]; // (the run-through: always the thrust)
   return seq;
 }
 
@@ -273,6 +291,12 @@ export function tickDeathblow(P, dt) {
   if (S.phase === 'combo') {
     if (!P.alive || !inAtk || !a?.rip?.db) return finish(P);
     sampleTip(P, g);
+    // (the run-through: the lunge is measured again as the wind-up ends, from where he is now)
+    if (throughOn() && S.i >= S.n - 1 && !a.hit && att && a.t < a.def.windup && a.def.dash) {
+      const ddx = att.position.x - P.position.x, ddz = att.position.z - P.position.z;
+      a.travel = clamp(Math.hypot(ddx, ddz) - DB_THROUGH.gap, 0, DB_THROUGH.maxStep);
+      S.step = a.travel;
+    }
     if (a.hit) {
       const d = a.def;
       // (a non-final blow gives way to the next the moment its freeze is over: the blows are one rush; the finisher plays out)
@@ -487,6 +511,7 @@ function startBlow(P, att, i) {
   if (S.rs) step = clamp(dist - gap, last ? 0 : -RD.back, RD.follow);
   if (S.rb && i === 0) step = clamp(dist - gap, 0, RD.entry);
   if (far > 0) step = Math.max(step, dist - gap); // (the run in)
+  if (last && throughOn()) step = clamp(dist - DB_THROUGH.gap, 0, DB_THROUGH.maxStep); // (the run-through: in to him)
   if (def.dash) a.travel = step;
   else a.lunge = step;
   S.step = step; // (tests, the films)
@@ -513,6 +538,17 @@ function startThrust(P, def) {
   const st = chargeStats(CHARGE.hold, THRUST);
   P._startHeavy(def, st);
   return !!P.atk;
+}
+
+/** The run-through: true while the finisher's contact must wait (its tip not yet `deep` m past his centre, before the
+ *  end of its active part). player._tryHit asks it. */
+export function deathblowWaits(P) {
+  const S = P.db, a = P.atk, att = S?.att;
+  if (!throughOn() || !a?.rip?.db || !att || S.i < S.n - 1 || a.hit) return false;
+  if (a.t >= a.def.windup + a.def.active * 0.95) return false;
+  P._bladePoint?.(1, V);
+  const past = (V.x - att.position.x) * S.dx + (V.z - att.position.z) * S.dz;
+  return !(past >= DB_THROUGH.deep);
 }
 
 /** What `_applyHit` puts to the duelist's takeHit for a blow. */

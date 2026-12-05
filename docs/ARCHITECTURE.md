@@ -868,14 +868,15 @@ Render helpers for creature modules:
   `world.impact` (marked), `world.gust`, `fx.shock` or `fx.groundShock`, `lights.add`, `game.shake` / `punch` /
   `hitstop` (not when the hero was hurt: `player:hurt`), `audio.play('explosion')`, `play('sub')`,
   `thump.dip`. No damage, no new event; `stats.fired` / `stats.last` for tests.
-- The kill frame (ADR-kill-frame, `?killfx=0|a|b`, default `0`): the final pass's `uKill` (0 off, 1 paper: the
+- The kill frame (ADR-kill-frame, `?killfx=0|a|b`, default `b`, the owner's pick; `0` in the headless suites): the final pass's `uKill` (0 off, 1 paper: the
   fighters and the hot and bloody letters as ink on paper, 2 black: the hot letters white, 3 red: the hot and bloody
   letters red on black, 4 black), `uKillInk` / `uKillPaper` / `uKillRed` (vec3). It reads the actor masks through
   `blackActor` (`tFlag`, `uBlackCell`) like the blackout. **Owned by `combat/killFrame.js` `KillFrame`**
   (`game.killFrame`, built and stepped by `ui/tells.js` on the HUD's real clock). When (`?killAt=`, `KILL_AT`):
-  `parry` (the default) on `player:parry` with `perfect` and `tell` `'blue'` (the moment that starts the deathblow),
-  steel sparks to both sides of the crossed blades in place of the blood; `finisher` on the deathblow's last
-  `player:flurryHit` (`planted`, `last`, after a `player:flurry` with `art` `'deathblow'`); `death` on `dragon:death`.
+  `finisher` (the default, the owner's pick) on the deathblow's last `player:flurryHit` (`planted`, `last`, after a
+  `player:flurry` with `art` `'deathblow'`); `parry` on `player:parry` with `perfect` and `tell` `'blue'` (the moment
+  that starts the deathblow), steel sparks to both sides of the crossed blades in place of the blood; `death` on
+  `dragon:death`.
   One sequence at a time. The blood (`finisher`, `death`): a steel cut line and void blobs ( the void slot lent `FIRE_PALETTES.glareDeep` through
   `fire.paletteOf` / `setPalette` and given back at `KILL_LOOK.restoreAt`; dark red `fx.alpha` drops), `hitstop`,
   then one letter of `KILL_LOOK.frames[mode]` per `frame` s (`W` paper, `B` black, `R` red, `K` black; `a`
@@ -886,10 +887,16 @@ Render helpers for creature modules:
   `max(hpMin, hp × maxHp)`, within `range` m and `arc` of the aim, turns the press into the charged `THRUST` heavy
   with `atk.killDash` (it runs `dist + past` m, at most `maxTravel`; the hero passes through the boss's body circle)
   and the killing `takeHit` lands when the point is within `at` m of him. It emits `player:plunge {execution: true}`.
-- The hit looks (ADR-kill-frame, `?bigHit=0|a`, `?crescent=0|a`, default `0`): **`combat/refHits.js` `RefHits`**
+- The run-through (ADR-kill-frame, `?dbThrough=0|a`, default `a`; `0` in the headless suites; `DB_THROUGH` in
+  `player/deathblow.js`): the deathblow's last blow is always the `thrust` finisher (`pickSeq`); its run-in ends `gap` m
+  from his centre (at most `maxStep` m), set again from where he is while the wind-up runs (the blow before still
+  slides him). **`deathblowWaits(P)`**: true while the last blow's point is not yet `deep` m past his centre along the
+  combo's line; `Player._tryHit` holds the contact until it is (or until 95 % of the active window), so the hit-stop
+  and the impact frames freeze the blade through him.
+- The hit looks (ADR-kill-frame, `?bigHit=0|a` default `a` (the owner's pick; `0` headless), `?crescent=0|a` default `0`): **`combat/refHits.js` `RefHits`**
   (`game.refHits`, stepped by `ui/tells.js`) listens to `player:hitDragon` (not guarded, shards, `execute` or a dying
   boss): `bigHit` draws a starburst, rings and drops on a heavy / flurry / 5th combo hit, its look a row of `BURSTS`
-  (`a` the owner's pick of round 2, `b` the glint, `c` the echo, `d` the ember, `e` the ground ring);
+  (`a`, the owner's pick; b - e were shown and turned down, 2026-12-04);
   `crescent` a fire crescent through him on a heavy, else one or two steel crescents and a cyan `fire.tint` zone
   (id `0x5c1a`) round the hit for a moment. Heat in the fire field only; no event.
 - `game/grade.js` `ScreenGrade.dimPulse(k = 0.4, hold = 0.4)` (ADR-167): the world dims to k (`uExposure` × (1 − 0.6 k)) over ~4 frames, holds `hold` s, comes back over ~0.25 s; the perfect parry's cinema beat uses it in place of the white flash (lines printed hotter than the scene still stand out). `resetInstant` clears it.

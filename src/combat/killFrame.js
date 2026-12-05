@@ -30,7 +30,8 @@ const q = (name) => {
     return null;
   }
 };
-export const KILLFX_DEFAULT = '0';
+// the owner's pick, 2026-12-04 (round 3): b, one flash; the headless suites keep it off unless a test asks
+export const KILLFX_DEFAULT = typeof location === 'undefined' ? '0' : 'b';
 /** The switch (the Lab cycles it). */
 export const KILLFX = { opts: OPTS, mode: OPTS.includes(q('killfx')) ? q('killfx') : KILLFX_DEFAULT };
 export const getKillFx = () => KILLFX.mode;
@@ -39,11 +40,12 @@ export const setKillFx = (m) => (KILLFX.mode = OPTS.includes(m) ? m : KILLFX_DEF
 // WHEN IT PLAYS (?killAt=parry|finisher|death; ADR-kill-frame). The owner, 2026-12-04, after round 2: "i didnt mean
 // death blow as in the boss dying but when you do a perfect parry from a blue warning attack" (the game's DEATHBLOW,
 // ADR-211: a parried blue blow of a duelist starts the hero's combo). `parry` (the default): on the perfect parry of
-// a blue blow, at the crossed blades, steel sparks in place of the blood (no blade has entered him yet); `finisher`:
-// on the deathblow's last blow (player:flurryHit, planted, last), his blood; `death`: on `dragon:death` (round 2).
+// a blue blow, at the crossed blades, steel sparks in place of the blood (no blade has entered him yet); `finisher`
+// (the default, the owner's pick of round 3, 2026-12-04): on the deathblow's last blow (player:flurryHit, planted,
+// last), his blood, as the blade runs through him (deathblow.js DB_THROUGH); `death`: on `dragon:death` (round 2).
 const AT_OPTS = ['parry', 'finisher', 'death'];
-export const KILL_AT = { opts: AT_OPTS, mode: AT_OPTS.includes(q('killAt')) ? q('killAt') : 'parry' };
-export const setKillAt = (m) => (KILL_AT.mode = AT_OPTS.includes(m) ? m : 'parry');
+export const KILL_AT = { opts: AT_OPTS, mode: AT_OPTS.includes(q('killAt')) ? q('killAt') : 'finisher' };
+export const setKillAt = (m) => (KILL_AT.mode = AT_OPTS.includes(m) ? m : 'finisher');
 
 // THE KILL MOVE (?killMove=0|a; default 0; ADR-kill-frame; the owner picked it from the reference, 2026-12-04, "show
 // me a clip"): when the hero's next blow would kill a duelist boss in his last phase (hp at most `hp` of his max, or

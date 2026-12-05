@@ -61,6 +61,14 @@ not stack history here (that is the devlog's job). Keep each section short.
   cut at the charge's start) was shown beside it and not picked. No new light, no flash.
 - **[owner, 2026-11-27] The parry streak's reward is planted deathblows** (ADR-211): Shatter Web cuts, blood,
   the flesh sound, no big blade arcs during the combo ("distracting").
+- **[owner, 2026-12-04] The deathblow's last cut: impact frames, one flash, the blade through him**
+  (ADR-kill-frame): `?killfx=b` (paper with the fighters and blood in ink, then the hit lit red; `a`, two dark
+  flashes, "hurts the eyes"), `?killAt=finisher` (not at the parry, not at his death), `?dbThrough=a` (the
+  finisher is the thrust and lands with the point out of his back: "right now it just looks like the sword is
+  pushing the boss"). Round 1's big crimson starburst and long streaks were "too messy". A second exception to
+  "no background colour change", for this moment only.
+- **[owner, 2026-12-04] Big hits: starburst a** (`?bigHit=a`: a small white star, two tilted rings turning, a
+  few drops). Turned down: the glint, the echo, the ember (fire) and the ground ring.
 - **[owner] Grove: an unanswered sword draw costs about half health (75 of 160 + knockdown), not a kill**;
   Lu Wusheng's blows are unseen air pulses, seen only as canes bending and falling (ADR-316, `?airPulse=0`).
 

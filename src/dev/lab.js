@@ -17,7 +17,7 @@ import { IMPACT } from '../combat/impact.js';
 import { STREAK_FX, setPerfectMode, perfectMode } from '../combat/streak.js';
 import { RIP_MODES, ripMode, setRipMode } from '../entities/player/timeRip.js';
 import { DB_FX, getDbFx, setDbFx } from '../combat/deathblowFx.js';
-import { DB_READ, dbReadMode, setDbRead, DB_LOCK, dbLockMode, setDbLock } from '../entities/player/deathblow.js';
+import { DB_READ, dbReadMode, setDbRead, DB_LOCK, dbLockMode, setDbLock, DB_THROUGH, setDbThrough } from '../entities/player/deathblow.js';
 import { STRIKE_GAP, strikeGapMode, setStrikeGap } from '../entities/enemies/duelist/strikeGap.js';
 import { PARRY_CLASH, parryClashMode, setParryClash } from '../combat/perfectFx.js';
 import { BLUE_TELL_LOOK, blueTellMode, setBlueTell } from '../entities/enemies/duelist/fx.js';
@@ -1857,6 +1857,12 @@ export class Lab {
       this._syncCutBtns();
     });
     this.ui.dbLockBtn.title = "a perfect parry of a blue blow that would cross the blades (?dbLock=; ADR-280): combo, the deathblow combo takes it (he recoils, the combo follows); lock, the blade lock as before. Read at the parry";
+    this.ui.dbThruBtn = button(stkGrid, `dbThru ${DB_THROUGH.mode}`, () => {
+      const M = DB_THROUGH.opts;
+      setDbThrough(M[(M.indexOf(DB_THROUGH.mode) + 1) % M.length]);
+      this._syncCutBtns();
+    });
+    this.ui.dbThruBtn.title = "the deathblow's last blow (?dbThrough=; ADR-kill-frame): a (the default) = always the thrust, stepping in so the blade runs through him and out of his back, the blow landing once the point is out; 0 = the finisher as before (it lands at his front and shoves him)";
     this.ui.strikeGapBtn = button(stkGrid, `strikeGap ${strikeGapMode()}`, () => {
       const M = STRIKE_GAP.opts;
       setStrikeGap(M[(M.indexOf(strikeGapMode()) + 1) % M.length]);
@@ -1895,13 +1901,13 @@ export class Lab {
       this.game.killFrame?.clear();
       this._syncCutBtns();
     });
-    this.ui.killfxBtn.title = "the impact frames (?killfx=; ADR-kill-frame): a = paper / black / red / paper / black, with sparks or blood; b = as a, the dark flashes once; 0 = as before. When: the killAt button";
+    this.ui.killfxBtn.title = "the impact frames (?killfx=; ADR-kill-frame): b (the default, the owner's pick) = paper, then the hit lit red: one flash; a = paper / black / red / paper / black; 0 = none. When: the killAt button";
     this.ui.killAtBtn = button(stkGrid, `killAt ${KILL_AT.mode}`, () => {
       setKillAt(cyc(KILL_AT.opts, KILL_AT.mode));
       this.game.killFrame?.clear();
       this._syncCutBtns();
     });
-    this.ui.killAtBtn.title = "when the impact frames play (?killAt=; ADR-kill-frame): parry = the perfect parry of a blue blow, steel sparks at the crossed blades (the deathblow follows); finisher = the deathblow's last blow, his blood; death = the blow that kills him";
+    this.ui.killAtBtn.title = "when the impact frames play (?killAt=; ADR-kill-frame): finisher (the default, the owner's pick) = the deathblow's last blow, his blood; parry = the perfect parry of a blue blow, steel sparks at the crossed blades; death = the blow that kills him";
     this.ui.killMoveBtn = button(stkGrid, `killMove ${KILL_MOVE.mode}`, () => {
       setKillMove(cyc(KILL_MOVE.opts, KILL_MOVE.mode));
       this._syncCutBtns();
@@ -1911,7 +1917,7 @@ export class Lab {
       setBigHit(cyc(REF_HITS.bigOpts, REF_HITS.bigHit));
       this._syncCutBtns();
     });
-    this.ui.bigHitBtn.title = "a big hit's burst (?bigHit=; ADR-kill-frame): a = a small white star, two tilted rings turning, blood drops; b = the glint: a needle cross, one flat ring snapping open; c = the echo: a short star, three rings opening at three speeds; d = the ember: a's star and rings in fire; e = the ground ring: a's star, one tilted ring, a wide ring flat on the floor; 0 = as before";
+    this.ui.bigHitBtn.title = "a big hit's burst (?bigHit=; ADR-kill-frame): a (the default, the owner's pick) = a small white star, two tilted rings turning, blood drops; 0 = none";
     this.ui.crescentBtn = button(stkGrid, `crescent ${REF_HITS.crescent}`, () => {
       setCrescent(cyc(REF_HITS.opts, REF_HITS.crescent));
       this._syncCutBtns();
@@ -2249,6 +2255,7 @@ export class Lab {
     if (this.ui.dbfxBtn) this.ui.dbfxBtn.textContent = `dbfx ${getDbFx()}`;
     if (this.ui.dbreadBtn) this.ui.dbreadBtn.textContent = `dbread ${dbReadMode()}`;
     if (this.ui.dbLockBtn) this.ui.dbLockBtn.textContent = `dbLock ${dbLockMode()}`;
+    if (this.ui.dbThruBtn) this.ui.dbThruBtn.textContent = `dbThru ${DB_THROUGH.mode}`;
     if (this.ui.parryKindBtn) this.ui.parryKindBtn.textContent = `parry ${PARRY_KIND.mode}`;
     if (this.ui.strikeGapBtn) this.ui.strikeGapBtn.textContent = `strikeGap ${strikeGapMode()}`;
     if (this.ui.parryClashBtn) this.ui.parryClashBtn.textContent = `parryClash ${parryClashMode()}`;

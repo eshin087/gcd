@@ -13,15 +13,30 @@ fire and cyan crescents on landed cuts (`?crescent=a`). All off by default; Lab 
 on the deathblow's last blow with blood; `death` round 2's moment. They liked the burst on big hits: four more
 looks, `?bigHit=b|c|d|e` (`BURSTS`).
 
-**Files:** `src/combat/killFrame.js` (new), `src/combat/refHits.js` (new), `src/render/pipeline.js` (the
+**Round 4 (the owner's picks).** Defaults now: `?killfx=b` (one flash), `?killAt=finisher` (the deathblow's last
+cut), `?bigHit=a` (b - e removed), and the new run-through `?dbThrough=a` (the owner: the sword should go inside him
+and come out, not push him). The run-through: the finisher is always the thrust, its run-in ends 1.6 m from him (set
+again through the wind-up, since the blow before still slides him), and `deathblowWaits` holds the contact until the
+point is 1.25 m past his centre, so the freeze shows the blade through him. Measured in game: contact from 1.8 m (was
+2.6), point 1.1 m out of his back (was 0.13 m in front of it), no slide through the hold (was 0.68 m). Three loops
+(animate-move): gap 1.95 / deep 0.8 hid the exit in his cloak; gap 1.6 / deep 1.25 kept; a drawn blood spike out of
+his back did not show at the game camera under the burst and gush and was dropped. At the game camera (behind the
+hero) the exit is still mostly inside his silhouette: the side view shows it plainly. The headless suites keep every
+switch off. STYLE's "keep it calm" carries the impact frames as the owner's exception for this one moment. Lab:
+`dbThru`.
+
+**Files:** `src/entities/player/deathblow.js` (`DB_THROUGH`, `deathblowWaits`), `src/combat/killFrame.js` (new), `src/combat/refHits.js` (new), `src/render/pipeline.js` (the
 `uKill` block in the final pass), `src/render/fireField.js` (`paletteOf`), `src/ui/tells.js` (built and
 stepped there), `src/entities/player/player.js` (`_tryKillDash`, the kill dash's hit and pass-through),
 `src/dev/lab.js`, docs (ARCHITECTURE, STYLE).
 
 **Tested by:** `node tests/integration/duel.mjs . killframe` (the frames in order for a and b, the palette
 lent and given back, nothing with the switch off; the dash fires only with its switch, kills, ends past
-him; the hit looks only with their switches and never on a guarded blow). Films: the owner's decision
+him; the hit looks only with their switches and never on a guarded blow); `node tests/integration/duel.mjs .
+deathblow` part (thru): the finisher is the thrust, it lands with the point past `deep`, from within `gap` + 0.4 m,
+and he does not slide off the blade. Films: the owner's decision
 page, round 2 (today vs new, player view and close, real speed and 0.4x).
 
-**Next.** The owner picks a / b, and whether the dash, burst and crescents stay; the picks become the
-defaults, a HANDOVER line, and STYLE's exception if the impact frames ship.
+**Next.** The owner's look at the run-through at the game camera; if the exit still does not read from behind
+the hero, stage the thrust off the camera's axis (a sidestep into it) rather than drawing more on top. The dash
+(`?killMove`) and the crescents stay off, unpicked.

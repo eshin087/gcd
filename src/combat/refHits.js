@@ -1,13 +1,15 @@
 import { mulberry32 } from '../core/rng.js';
 
 // THE REFERENCE'S HITS (ADR-kill-frame; the owner's Unity VFX clip, 2026-12-04, "show me a clip to see if i like
-// it"). Two looks for the hero's blows that land on a boss, each behind its own switch, off by default:
+// it"). Two looks for the hero's blows that land on a boss, each behind its own switch:
 //
-//   ?bigHit=a     A STARBURST AND RINGS on a big hit (a heavy, the combo's finisher, a charged blow): a small
+//   ?bigHit=a|0   A STARBURST AND RINGS on a big hit (a heavy, the combo's finisher, a charged blow): a small
 //                 white star of sharp rays at the contact, two thin rings that open round him in the picture's
 //                 plane, tilted and turning, and a few dark red drops. Small and quick on purpose (the owner
-//                 found the death blow's first starburst "way too messy, big").
-//   ?crescent=a   CRESCENTS: a heavy blow that lands draws a FIRE CRESCENT through him (a thick arc of flame
+//                 found the death blow's first starburst "way too messy, big"). ON by default: the owner kept
+//                 `a` of five looks, 2026-12-04 ("lets keep bighit a"; b-e turned down); `?bigHit=0` turns it off,
+//                 and the headless suites keep it off unless a test asks.
+//   ?crescent=a   CRESCENTS (off by default): a heavy blow that lands draws a FIRE CRESCENT through him (a thick arc of flame
 //                 along the swing's side, licking as it cools); a light blow draws one or two thin CYAN
 //                 crescents round him at a slant, so a light string reads as a flurry of crescents. (The owner
 //                 turned the curved arcs into straight lines on 2026-11-26, ADR-240: these come on top of the
@@ -27,9 +29,11 @@ const q = (name) => {
 };
 const OPTS = ['0', 'a'];
 const pick = (v) => (OPTS.includes(v) ? v : '0');
-// the burst's looks (the owner liked `a`, 2026-12-04, and asked for "a few more variations"): BURSTS below
-const BIG_OPTS = ['0', 'a', 'b', 'c', 'd', 'e'];
-const pickBig = (v) => (BIG_OPTS.includes(v) ? v : '0');
+// the burst's looks: BURSTS below. The owner liked `a` (round 2), asked for "a few more variations" and kept `a` of the
+// five (round 3, 2026-12-04: b the glint, c the echo, d the ember, e the ground ring turned down)
+const BIG_OPTS = ['0', 'a'];
+export const BIG_DEFAULT = typeof location === 'undefined' ? '0' : 'a';
+const pickBig = (v) => (BIG_OPTS.includes(v) ? v : BIG_DEFAULT);
 /** The switches (the Lab cycles them). */
 export const REF_HITS = { opts: OPTS, bigOpts: BIG_OPTS, bigHit: pickBig(q('bigHit')), crescent: pick(q('crescent')) };
 export const setBigHit = (m) => (REF_HITS.bigHit = pickBig(m));
@@ -53,24 +57,13 @@ export const REF_HIT_LOOK = Object.freeze({
  * Rings: each `{ r, grow, spin, w, life, sq }`: a circle of radius r that opens at `grow` m/s and turns at `spin`;
  * `sq` its up squashed (a tilt; 'tilt' a random 0.35..0.6, alternating sides); `ground` true lays it flat on the
  * floor round him instead of in the picture; `gap` every gap-th blob left out (a broken ring reads as motion).
- * `kind` the fire field's heat kind; `drops` how many and `ember` their colour (else blood red).
+ * `kind` the fire field's heat kind; `drops` how many and `ember` their colour (else blood red). (Round 3's other
+ * looks, turned down, used `diag`, `ground` and `ember`: the drawing keeps them for a later look.)
  */
 export const BURSTS = Object.freeze({
-  // a: the owner's pick of round 2: eight rays, two tilted rings turning opposite ways, blood drops
+  // a: the owner's pick (rounds 2 and 3): eight rays, two tilted rings turning opposite ways, blood drops
   a: { kind: 'steel', core: 0.5, rays: 8, len: [1.5, 2.8], alt: 0.7, w: 0.24, life: [0.1, 0.16], diag: null,
     rings: [{ r: 0.9, grow: 5, spin: 6, w: 0.2, life: 0.32, sq: 'tilt', gap: 5 }, { r: 0.9, grow: 5, spin: -6, w: 0.2, life: 0.32, sq: 'tilt', gap: 5 }], drops: 14 },
-  // b: the glint: four long needle rays (a cross) and four short ones between, one thin flat ring that snaps open fast
-  b: { kind: 'steel', core: 0.4, rays: 4, len: [3.0, 3.5], alt: 1, w: 0.2, life: [0.08, 0.12], diag: { len: 1.0, w: 0.14 },
-    rings: [{ r: 0.4, grow: 10, spin: 0, w: 0.13, life: 0.2, sq: 1, gap: 0 }], drops: 6 },
-  // c: the echo: a short six-ray star, three round rings opening at three speeds (a ripple of shockwaves)
-  c: { kind: 'steel', core: 0.55, rays: 6, len: [0.9, 1.4], alt: 0.8, w: 0.26, life: [0.08, 0.12], diag: null,
-    rings: [{ r: 0.5, grow: 3, spin: 0, w: 0.2, life: 0.38, sq: 1, gap: 0 }, { r: 0.5, grow: 5.5, spin: 0, w: 0.17, life: 0.38, sq: 1, gap: 0 }, { r: 0.5, grow: 8, spin: 0, w: 0.14, life: 0.38, sq: 1, gap: 0 }], drops: 10 },
-  // d: the ember: a looks' star and rings in FIRE, a little heavier and slower to cool, ember sparks for drops
-  d: { kind: 'fire', core: 0.6, rays: 8, len: [1.2, 2.3], alt: 0.7, w: 0.32, life: [0.14, 0.22], diag: null,
-    rings: [{ r: 0.8, grow: 4, spin: 4, w: 0.26, life: 0.42, sq: 'tilt', gap: 4 }, { r: 0.8, grow: 4, spin: -4, w: 0.26, life: 0.42, sq: 'tilt', gap: 4 }], drops: 16, ember: true },
-  // e: the ground ring: a's star, one tilted ring, and a wide ring that opens flat on the floor round him
-  e: { kind: 'steel', core: 0.5, rays: 8, len: [1.5, 2.8], alt: 0.7, w: 0.24, life: [0.1, 0.16], diag: null,
-    rings: [{ r: 0.9, grow: 5, spin: 6, w: 0.2, life: 0.32, sq: 'tilt', gap: 5 }, { r: 0.5, grow: 7.5, spin: 0, w: 0.24, life: 0.45, ground: true, gap: 0, seg: 48 }], drops: 12 },
 });
 
 const fin = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);

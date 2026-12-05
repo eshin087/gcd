@@ -21,7 +21,7 @@ import { HitReact } from '../enemies/duelist/react.js';
 import { impactK } from '../../combat/impact.js';
 import { Flurry } from './flurry.js';
 import { riposteMode, startRiposteCut, riposteTakeHit, riposteCutLanded, riposteContact } from './riposteCut.js';
-import { newDeathblowState, armDeathblow, tickDeathblow, deathblowTakeHit, deathblowLanded, deathblowClaims, dbWeight } from './deathblow.js';
+import { newDeathblowState, armDeathblow, tickDeathblow, deathblowTakeHit, deathblowLanded, deathblowClaims, dbWeight, deathblowWaits } from './deathblow.js';
 import { deathblowFxUpdate, deathblowFxClear } from '../../combat/deathblowFx.js';
 import { deathblowMatrixUpdate, deathblowMatrixClear } from '../../combat/deathblowMatrix.js';
 import { SwordMystic } from './swordMystic.js';
@@ -3948,6 +3948,7 @@ export class Player {
     if (dr.state === 'dead' || dr.state === 'dying') return;
     const spheres = dr.hurtSpheres;
     if (!Array.isArray(spheres) || !spheres.length) return;
+    if (a.rip?.db && deathblowWaits(this)) return; // (the run-through: the contact waits for the blade out of his back)
     const h = this._hit;
     if (!this.sweep.test(spheres, h, fin(a.def.up, REACH.up))) {
       if (!a.rip) return;

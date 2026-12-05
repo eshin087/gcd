@@ -4833,6 +4833,37 @@ async function scenarioDeathblow() {
     assert(t.cine && t.cine.zoom === W.zoom && W.zoom >= -4, `(w) the camera leans at most 4 m in, the letters keep their size (zoom ${t.cine?.zoom})`);
     DBFX.setDbFx('b');
   }
+  // (thru) THE RUN-THROUGH (?dbThrough=a, ADR-kill-frame; the owner, 2026-12-04: "the sword is penetrating the boss inside
+  // the body and comes out"): the finisher is the thrust, it lands once its point is out of his back, from close, and he
+  // does not slide off the blade through its hold; '0' (the headless default) the finisher as before
+  {
+    DR0.setDbRead(DR0.DBREAD_DEFAULT);
+    DBFX.setDbFx(DBFX.DBFX_DEFAULT);
+    const V3 = new THREE.Vector3();
+    const thru = (mode) => {
+      DR0.setDbThrough(mode);
+      const m = { tip: null, at: null, slide: 0 };
+      const off = game.events.on('player:flurryHit', (e) => {
+        if (!e?.last) return;
+        p._bladePoint(1, V3);
+        const dx = d.position.x - p.position.x, dz = d.position.z - p.position.z, l = Math.hypot(dx, dz) || 1;
+        m.tip = ((V3.x - d.position.x) * dx + (V3.z - d.position.z) * dz) / l;
+        m.at = { x: d.position.x, z: d.position.z, t: game.realTime };
+      });
+      const t = take('deathblow', { move: 'fallingAsh', run: 3, secs: 6, posture: 20, until: () => !!m.at && game.realTime > m.at.t + 0.3 });
+      if (m.at) m.slide = Math.hypot(d.position.x - m.at.x, d.position.z - m.at.z);
+      off();
+      return { ...m, n: t.hits.length, fin: t.moves[t.moves.length - 1], gap: t.hitGap[t.hitGap.length - 1] ?? -1 };
+    };
+    const t0 = thru('0'), ta = thru('a');
+    out(`   (thru) 0: ${t0.n} blows, finisher ${t0.fin}, contact from ${t0.gap.toFixed(2)} m, tip ${t0.tip?.toFixed(2)} m past him, slid ${t0.slide.toFixed(2)} m in 0.3 s · a: ${ta.n} blows, finisher ${ta.fin}, from ${ta.gap.toFixed(2)} m, tip ${ta.tip?.toFixed(2)} m, slid ${ta.slide.toFixed(2)} m`);
+    assert(DR0.DBTHROUGH_DEFAULT === '0', '(thru) the headless suites build the finisher as before');
+    assert(ta.n === t0.n && ta.n >= 2 && ta.fin === 'thrust', `(thru) a: the same number of blows (${ta.n} / ${t0.n}), the finisher is the thrust (${ta.fin})`);
+    assert(ta.tip >= DR0.DB_THROUGH.deep - 0.05 && ta.tip > (t0.tip ?? 0) + 0.5, `(thru) a: the blow lands with the point out of his back (${ta.tip?.toFixed(2)} m past his centre; before ${t0.tip?.toFixed(2)})`);
+    assert(ta.gap <= DR0.DB_THROUGH.gap + 0.4 && ta.gap >= DB.minGap - 0.45, `(thru) a: the contact within ${DR0.DB_THROUGH.gap + 0.4} m of him (${ta.gap.toFixed(2)} m; before ${t0.gap.toFixed(2)}), never on top of him`);
+    assert(ta.slide <= 0.25, `(thru) a: he does not slide off the blade through the first 0.3 s (${ta.slide.toFixed(2)} m)`);
+    DR0.setDbThrough(DR0.DBTHROUGH_DEFAULT);
+  }
   DBFX.setDbFx(DBFX.DBFX_DEFAULT);
   RC.setRiposteMode(RC.RIPOSTE_DEFAULT);
   assert(RC.RIPOSTE_CUT.opts.includes('old') && RC.RIPOSTE_CUT.opts.includes('planted') && RC.RIPOSTE_DEFAULT === 'deathblow', 'deathblow is the default; old and planted stay options');
@@ -5137,7 +5168,7 @@ async function scenarioKillFrame() {
     return { runs: runs.join(''), last: seq[seq.length - 1] ?? 0, spawned, lent, pal0, palEnd: F.paletteOf('void'), on: kf.on, G, blood: kf.blood };
   };
   const off = killWith('0');
-  assert(K.KILLFX_DEFAULT === '0' && off.runs === '' && !off.lent && off.palEnd === off.pal0, `?killfx=0 (the default): no impact frame written, the palette untouched (the death's own fire: ${off.spawned} blobs)`);
+  assert(K.KILLFX_DEFAULT === '0' && off.runs === '' && !off.lent && off.palEnd === off.pal0, `?killfx=0 (the headless default; the game's is b): no impact frame written, the palette untouched (the death's own fire: ${off.spawned} blobs)`);
   const a = killWith('a');
   const want = (sq) => sq.replace(/(.)\1+/g, '$1');
   assert(a.runs === want(K.KILL_LOOK.frames.a) && a.last === 0 && !a.on, `?killfx=a: the impact frames ${a.runs} (want ${want(K.KILL_LOOK.frames.a)}), back to none, done`);
@@ -5157,8 +5188,8 @@ async function scenarioKillFrame() {
   const fMid = (G) => { G.game.events.emit('player:flurry', { art: 'deathblow', strikes: 3 }); G.game.events.emit('player:flurryHit', { n: 1, of: 3, last: false, planted: true }); };
   const fLast = killWith('b', 'finisher', fin), fFirst = killWith('b', 'finisher', fMid);
   assert(fLast.runs === 'WR' && fLast.blood && fLast.lent && fFirst.runs === '', `?killAt=finisher: the deathblow's last blow plays it with his blood (${fLast.runs}); an earlier blow does not (${fFirst.runs || 'none'})`);
-  K.setKillFx('0');
-  K.setKillAt('parry');
+  K.setKillFx(K.KILLFX_DEFAULT);
+  K.setKillAt('finisher');
 
   // --- the kill move: a light press against him in his last phase with little health left
   const dash = (mode) => {
@@ -5209,8 +5240,8 @@ async function scenarioKillFrame() {
   const hg = hits('a', 'a', { heavy: true, combo: 5, kind: 'heavy', guarded: true });
   assert(h0.n === 0 && hb.n > 40 && hl.n === 0 && hc.n > 20 && hc.tint && hg.n === 0, `the hit looks: off draws nothing (${h0.n}); bigHit a on a heavy (${hb.n} blobs), not on a light (${hl.n}); crescent a on a light, dyed cyan (${hc.n}); a guarded blow nothing (${hg.n})`);
   const looks = RH.REF_HITS.bigOpts.filter((m) => m !== '0').map((m) => [m, hits(m, '0', { heavy: true, combo: 5, kind: 'heavy' }).n]);
-  assert(looks.length >= 5 && looks.every(([, n]) => n > 30), `every burst look draws on a heavy: ${looks.map(([m, n]) => `${m} ${n}`).join(', ')}`);
-  RH.setBigHit('0');
+  assert(looks.length >= 1 && looks.every(([, n]) => n > 30), `every burst look draws on a heavy: ${looks.map(([m, n]) => `${m} ${n}`).join(', ')}`);
+  RH.setBigHit(RH.BIG_DEFAULT);
   RH.setCrescent('0');
   return a.G;
 }

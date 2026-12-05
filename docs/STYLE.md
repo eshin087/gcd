@@ -127,8 +127,10 @@ The owner, shown four ground looks: "i really like the dragon ground look ... it
   shared uniforms chunk the surfaces read (`DP_STEP_U` is the example), not sprites lying on it; every
   dragon-printed surface calls the four upgrade hooks the way look b does; keep it calm (the hero and the
   boss stay the brightest things; no background colour change, except the blackout of a black blow, the
-  owner's exception of 2026-11-27, ADR-271). The kill frame's impact frames (`?killfx=a|b`, ADR-kill-frame: paper, black and red
-  frames on the perfect parry that starts the deathblow, after the owner's reference clip) bend this; off by default until the owner picks.
+  owner's exception of 2026-11-27, ADR-271). **[owner, 2026-12-04: the deathblow's last cut]** a second exception: the kill
+  frame's impact frames (`?killfx=b`, ADR-kill-frame: the picture turns to paper with the fighters and the blood in ink, then
+  only the hit lit red on black, one flash, as the deathblow's finisher runs through him; after the owner's reference clip).
+  It binds that one moment, not other hits.
 
 **Checklist for a new object or character:**
 - Low-poly with FLAT facets: each facet is one tone, and the spread of tones is what prints as form.

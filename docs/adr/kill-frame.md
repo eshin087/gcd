@@ -14,8 +14,15 @@ After round 2 the owner said what they had meant: "i didnt mean death blow as in
 a perfect parry from a blue warning attack": the game's DEATHBLOW (ADR-211, ADR-294), the combo a parried blue
 blow of a duelist starts. They liked the starburst + rings on big hits and asked for a few more of them.
 
-**Decision.** Five switches, all off by default until the owner picks from films:
-- `?killAt=parry|finisher|death` (default `parry`): when the impact frames play. `parry`: the perfect parry of
+Round 3 (2026-12-04): the impact frames on the deathblow's LAST CUT, one flash (`b`); of five bursts they kept `a`.
+On the finisher under the frames: "update the deathblow impact to look like the sword is penetrating the boss inside
+the body and comes out. right now it just looks like the sword is pushing the boss." Measured: the finisher thrust
+landed from 2.6 m with its point 0.13 m past his centre (never out of his back), and he slid 0.68 m off it while the
+frames froze a touch and a shove.
+
+**Decision.** Six switches; the owner's picks of round 3 are the defaults (`?killfx=b`, `?killAt=finisher`,
+`?bigHit=a`, `?dbThrough=a`), the headless suites keep every one off unless a test asks:
+- `?killAt=parry|finisher|death` (default `finisher`): when the impact frames play. `parry`: the perfect parry of
   a blue blow, steel sparks at the crossed blades (no blade has entered him yet), then the deathblow plays as
   it does; `finisher`: the deathblow's last blow, his blood; `death`: the killing blow (round 2's moment).
 - `?killfx=a|b` (`combat/killFrame.js` `KillFrame`, on `dragon:death`): a thin steel cut, short spurts of
@@ -25,9 +32,15 @@ blow of a duelist starts. They liked the starburst + rings on big hits and asked
   is `WWWBRWWK` (two dark flashes), `b` `WWWWWRRR` (one). Frames run on the real clock (1/30 s each).
 - `?killMove=a` (`Player._tryKillDash`): the press that would kill a duelist in his last phase becomes
   the charged thrust that runs through him and ends past him.
-- `?bigHit=a|b|c|d|e` (`BURSTS` in `combat/refHits.js`): `a` the owner's liked burst; `b` the glint (a needle
-  cross, a flat ring snapping open), `c` the echo (three rings at three speeds), `d` the ember (in fire), `e`
-  the ground ring (a wide ring flat on the floor).
+- `?bigHit=a|0` (`BURSTS` in `combat/refHits.js`): `a` the owner's burst. Turned down in round 3: `b` the glint
+  (a needle cross, a flat ring snapping open), `c` the echo (three rings at three speeds), `d` the ember (in fire),
+  `e` the ground ring (a wide ring flat on the floor); their rows were removed.
+- `?dbThrough=a|0` (`DB_THROUGH` in `player/deathblow.js`): the run-through. The finisher is always the thrust, its
+  run-in ends 1.6 m from his centre (set again through the wind-up, as the blow before still slides him), and the
+  contact WAITS until the point is 1.25 m past his centre (`deathblowWaits`), so the hit-stop and the frames freeze
+  the blade through him: measured, the contact from 1.8 m, the point 1.1 m out of his back, no slide in the hold.
+  At the game camera (behind the hero) the exit hides in his silhouette; the cut line and the gush out of his back
+  carry it. A drawn blood "blade" out of his back was tried and did not show under the burst and gush (dropped).
 - `?bigHit=` / `?crescent=a` (`combat/refHits.js` `RefHits`, on `player:hitDragon`): a small steel
   starburst and two spinning rings on a heavy / flurry / 5th combo hit; a fire crescent through him on a
   heavy and steel crescents with a short cyan tint on a light cut.
@@ -35,8 +48,8 @@ Everything is heat in the fire field or one-cell glyph particles (the house styl
 `KILL_LOOK`, `KILL_MOVE` and `REF_HIT_LOOK`.
 
 **Consequences.** The impact frames are a full-screen colour change, which STYLE.md's "keep it calm"
-rule forbids outside the black blow's blackout: they bend it behind the switch, and become an exception
-only if the owner picks one. The kill move gates on the duelist's last phase, so it never skips a phase.
+rule forbids outside the black blow's blackout: the owner picked `b` on the deathblow's last cut, so STYLE.md
+carries it as their second exception, for that moment only. The kill move gates on the duelist's last phase, so it never skips a phase.
 To try it in game: `?show=lastcut` (the Lab's Training LAST CUT: the boss in his last phase with one cut
 left, up again 4 s after he falls). `FireField.paletteOf` is new (a lender reads what a slot prints to give it back). Tested by the duel
 suite's `killframe` scenario.
