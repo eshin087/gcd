@@ -977,12 +977,21 @@ async function scenarioPressure() {
     const mean = [1, 2, 3].map((ph) => { const xs = rows.filter((x) => x.ph === ph); return xs.reduce((a, x) => a + x.perMin, 0) / Math.max(1, xs.length); });
     assert(mean[1] >= mean[0] * A.ramp && mean[2] >= mean[1] * A.ramp, `the seeds' mean: each phase busier than the last by x${A.ramp} (cues/min ${mean.map((v) => v.toFixed(1)).join(' < ')})`);
   }
+  // the longest gap: maxGap in the seeds' mean, maxGapSeed per seed (ADR-pace-seed-mean; without maxGapSeed, maxGap
+  // per seed as before)
+  const GS = A.maxGapSeed ?? A.maxGap;
+  if (A.maxGapSeed) {
+    for (const ph of [1, 2, 3]) {
+      const xs = rows.filter((x) => x.ph === ph), m = xs.reduce((a, x) => a + x.gapMax, 0) / Math.max(1, xs.length);
+      assert(m <= perPhase(A.maxGap, ph), `the seeds' mean P${ph}: longest gap between cues ${m.toFixed(2)} s <= ${perPhase(A.maxGap, ph)} s (${xs.map((x) => x.gapMax.toFixed(2)).join(', ')})`);
+    }
+  }
   for (const seed of SEEDS) {
     const r = [1, 2, 3].map((ph) => rows.find((x) => x.seed === seed && x.ph === ph));
     const RS = A.rampSeed ?? A.ramp;
     assert(r[1].perMin >= r[0].perMin * RS && r[2].perMin >= r[1].perMin * RS, `seed ${seed}: each phase busier than the last by x${RS} (cues/min ${r.map((x) => x.perMin.toFixed(1)).join(' < ')})`);
     for (const x of r) {
-      assert(x.gapMax <= perPhase(A.maxGap, x.ph), `seed ${seed} P${x.ph}: longest gap between cues ${x.gapMax.toFixed(2)} s <= ${perPhase(A.maxGap, x.ph)} s`);
+      assert(x.gapMax <= perPhase(GS, x.ph), `seed ${seed} P${x.ph}: longest gap between cues ${x.gapMax.toFixed(2)} s <= ${perPhase(GS, x.ph)} s`);
       // the categories this phase has: attacks the AI may pick in it (tuning weight > 0 there)
       const want = new Set();
       for (const name in ATTACKS) {
