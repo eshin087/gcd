@@ -1,0 +1,195 @@
+import { mulberry32 } from '../core/rng.js';
+
+// THE REFERENCE'S HITS (ADR-kill-frame; the owner's Unity VFX clip, 2026-12-04, "show me a clip to see if i like
+// it"). Two looks for the hero's blows that land on a boss, each behind its own switch, off by default:
+//
+//   ?bigHit=a     A STARBURST AND RINGS on a big hit (a heavy, the combo's finisher, a charged blow): a small
+//                 white star of sharp rays at the contact, two thin rings that open round him in the picture's
+//                 plane, tilted and turning, and a few dark red drops. Small and quick on purpose (the owner
+//                 found the death blow's first starburst "way too messy, big").
+//   ?crescent=a   CRESCENTS: a heavy blow that lands draws a FIRE CRESCENT through him (a thick arc of flame
+//                 along the swing's side, licking as it cools); a light blow draws one or two thin CYAN
+//                 crescents round him at a slant, so a light string reads as a flurry of crescents. (The owner
+//                 turned the curved arcs into straight lines on 2026-11-26, ADR-240: these come on top of the
+//                 line, behind a switch, as the reference draws them.)
+//
+// Heat in the fire field (fire for the crescent, steel for the rays, the rings and the cyan crescents, dyed
+// cyan by a tint zone round him); the drops are glyph particles about a cell in size. Listens to
+// `player:hitDragon` (a guarded or shard hit draws nothing; the death blow is the kill frame's). Seeded, never
+// Math.random; no allocation per frame; never throws.
+
+const q = (name) => {
+  try {
+    return typeof location !== 'undefined' ? new URLSearchParams(location.search).get(name) : null;
+  } catch {
+    return null;
+  }
+};
+const OPTS = ['0', 'a'];
+const pick = (v) => (OPTS.includes(v) ? v : '0');
+/** The switches (the Lab cycles them). */
+export const REF_HITS = { opts: OPTS, bigHit: pick(q('bigHit')), crescent: pick(q('crescent')) };
+export const setBigHit = (m) => (REF_HITS.bigHit = pick(m));
+export const setCrescent = (m) => (REF_HITS.crescent = pick(m));
+
+/** Glyphs this module prints (the drops). */
+export const REF_HIT_GLYPHS = ['.', ',', ':'];
+
+export const REF_HIT_LOOK = Object.freeze({
+  chest: 1.15,
+  star: { n: 8, len: [1.5, 2.8], step: 0.14, w: 0.24, life: [0.1, 0.16] },
+  rings: { n: 2, seg: 34, r: 0.9, grow: 5, spin: 6, tilt: [0.35, 0.6], w: 0.2, life: 0.32 },
+  drops: { n: 14, color: [0.55, 0.03, 0.02], colorEnd: [0.25, 0.01, 0.01] },
+  fire: { r: 1.8, span: 2.6, seg: 30, w: 0.85, heat: 1.7, life: [0.32, 0.5], rise: 0.6 },
+  cyan: { r: [1.3, 1.9], span: [1.9, 2.5], seg: 24, w: 0.26, heat: 2.0, life: 0.22, rgb: [0.35, 1.7, 2.3], zone: 2.8 },
+});
+
+const fin = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
+
+export class RefHits {
+  constructor(game) {
+    this.game = game;
+    this.rng = mulberry32(0x7e5b17);
+    this.cr = { x: 1, y: 0, z: 0 };
+    this.cu = { x: 0, y: 1, z: 0 };
+    this.cf = { x: 0, y: 0, z: -1 };
+    this.tint = null; // a cyan zone held round him: { x, y, z, until }
+    game?.events?.on('player:hitDragon', (d) => this.onHit(d));
+  }
+
+  _r(a, b) {
+    return a + (b - a) * this.rng();
+  }
+
+  _cam() {
+    const e = this.game?.camera?.matrixWorld?.elements;
+    if (!e) return;
+    this.cr.x = e[0]; this.cr.y = e[1]; this.cr.z = e[2];
+    this.cu.x = e[4]; this.cu.y = e[5]; this.cu.z = e[6];
+    this.cf.x = -e[8]; this.cf.y = -e[9]; this.cf.z = -e[10];
+  }
+
+  onHit(d) {
+    if (!d || d.guarded || d.shards || !(fin(d.damage) > 0) || d.kind === 'execute') return;
+    const big = REF_HITS.bigHit !== '0', cres = REF_HITS.crescent !== '0';
+    if (!big && !cres) return;
+    const dr = this.game?.dragon;
+    if (!dr || dr.state === 'dying' || dr.state === 'dead' || dr.mode === 'dying' || !(fin(dr.hp, 1) > 0)) return; // (the death blow: the kill frame)
+    const pt = d.point, bp = dr.position;
+    const x = fin(pt?.x, fin(bp?.x)), y = fin(pt?.y, fin(bp?.y) + REF_HIT_LOOK.chest), z = fin(pt?.z, fin(bp?.z));
+    this._cam();
+    const heavy = !!d.heavy || d.kind === 'flurry' || fin(d.combo, 1) >= 5;
+    if (big && heavy) this._burst(x, y, z);
+    if (cres) {
+      if (d.heavy) this._fire(x, y, z);
+      else this._cyan(x, y, z, fin(d.combo, 1) >= 3 ? 2 : 1);
+    }
+  }
+
+  /** A point on a circle of radius r in the picture's plane, at angle a, the circle's up squashed by `sq`. */
+  _onCircle(cx, cy, cz, r, a, sq, out) {
+    const ca = Math.cos(a) * r, sa = Math.sin(a) * r * sq;
+    out.x = cx + this.cr.x * ca + this.cu.x * sa;
+    out.y = cy + this.cr.y * ca + this.cu.y * sa;
+    out.z = cz + this.cr.z * ca + this.cu.z * sa;
+    return out;
+  }
+
+  _burst(x, y, z) {
+    const F = this.game?.fx?.fire, L = REF_HIT_LOOK;
+    if (F) {
+      const S = L.star, o = { x: 0, y: 0, z: 0 };
+      F.spawn({ x, y, z, life: 0.07, size: 0.5, sizeEnd: 0.8, heat: 2.2, heatEnd: 0, kind: 'steel' });
+      for (let i = 0; i < S.n; i++) {
+        const a = (i / S.n) * Math.PI * 2 + this._r(-0.2, 0.2), len = this._r(S.len[0], S.len[1]) * (i % 2 ? 0.7 : 1), life = this._r(S.life[0], S.life[1]);
+        const n = Math.max(3, Math.round(len / S.step));
+        for (let k = 1; k <= n; k++) {
+          const t = k / n;
+          this._onCircle(x, y, z, len * t, a, 1, o);
+          F.spawn({ x: o.x, y: o.y, z: o.z, life, size: S.w * (1 - 0.75 * t), sizeEnd: 0.03, heat: 2.1 - t, heatEnd: 0.2, kind: 'steel' });
+        }
+      }
+      // the rings: tilted ellipses round him that open and turn (their blobs fly round and out together)
+      const R = L.rings;
+      for (let j = 0; j < R.n; j++) {
+        const sq = this._r(R.tilt[0], R.tilt[1]) * (j ? -1 : 1), dir = j ? -1 : 1, off = this._r(0, Math.PI);
+        for (let i = 0; i < R.seg; i++) {
+          if ((i + j) % 5 === 0) continue; // (a broken ring reads as motion)
+          const a = off + (i / R.seg) * Math.PI * 2;
+          this._onCircle(x, y, z, R.r, a, sq, o);
+          // outward and round: the derivative of the circle, plus the radius
+          const ca = Math.cos(a), sa = Math.sin(a);
+          const ox = this.cr.x * ca + this.cu.x * sa * sq, oy = this.cr.y * ca + this.cu.y * sa * sq, oz = this.cr.z * ca + this.cu.z * sa * sq;
+          const tx = -this.cr.x * sa + this.cu.x * ca * sq, ty = -this.cr.y * sa + this.cu.y * ca * sq, tz = -this.cr.z * sa + this.cu.z * ca * sq;
+          F.spawn({
+            x: o.x, y: o.y, z: o.z, vx: ox * R.grow + tx * R.spin * dir, vy: oy * R.grow + ty * R.spin * dir, vz: oz * R.grow + tz * R.spin * dir,
+            life: R.life, size: R.w, sizeEnd: 0.05, heat: 1.6, heatEnd: 0.1, kind: 'steel', drag: 3.5,
+          });
+        }
+      }
+    }
+    const A = this.game?.fx?.alpha, D = L.drops;
+    if (A) {
+      for (let i = 0; i < D.n; i++) {
+        const a = this._r(0, Math.PI * 2), sp = this._r(1.5, 5);
+        A.spawn({
+          x, y, z, vx: Math.cos(a) * sp, vy: this._r(0.5, 3), vz: Math.sin(a) * sp, life: this._r(0.4, 0.75), size: this._r(0.08, 0.13), sizeEnd: 0.05,
+          glyph: '.,:', color: D.color, colorEnd: D.colorEnd, alpha: 1, alphaEnd: 0.5, drag: 0.8, gravity: -9.8,
+        });
+      }
+    }
+  }
+
+  /** A fire crescent through him: a thick arc of flame, widest in its middle, on a slant across the picture. */
+  _fire(x, y, z) {
+    const F = this.game?.fx?.fire, C = REF_HIT_LOOK.fire;
+    if (!F) return;
+    const o = { x: 0, y: 0, z: 0 }, mid = this._r(0, Math.PI * 2), sq = this._r(0.45, 0.8);
+    // the arc's centre sits behind the contact, so the arc passes through him
+    const cx = x - (this.cr.x * Math.cos(mid) + this.cu.x * Math.sin(mid) * sq) * C.r;
+    const cy = y - (this.cr.y * Math.cos(mid) + this.cu.y * Math.sin(mid) * sq) * C.r;
+    const cz = z - (this.cr.z * Math.cos(mid) + this.cu.z * Math.sin(mid) * sq) * C.r;
+    for (let i = 0; i <= C.seg; i++) {
+      const t = i / C.seg, a = mid + (t - 0.5) * C.span, w = Math.sin(Math.PI * t); // thick in the middle, sharp at both ends
+      this._onCircle(cx, cy, cz, C.r, a, sq, o);
+      const life = this._r(C.life[0], C.life[1]) * (0.6 + 0.4 * w);
+      F.spawn({ x: o.x, y: o.y, z: o.z, vy: C.rise, life, size: C.w * (0.25 + 0.75 * w), sizeEnd: 0.1, heat: C.heat * (0.55 + 0.45 * w), heatEnd: 0.2, kind: 'fire', gravity: 1.5 });
+      if (w > 0.5) F.spawn({ x: o.x, y: o.y, z: o.z, life: life * 0.5, size: C.w * 0.35 * w, sizeEnd: 0.05, heat: 2.2, heatEnd: 0.2, kind: 'steel' });
+    }
+  }
+
+  /** One or two thin cyan crescents round him at a slant (steel, dyed cyan by a zone round him). */
+  _cyan(x, y, z, n) {
+    const F = this.game?.fx?.fire, C = REF_HIT_LOOK.cyan;
+    if (!F) return;
+    const o = { x: 0, y: 0, z: 0 };
+    for (let j = 0; j < n; j++) {
+      const r = this._r(C.r[0], C.r[1]), span = this._r(C.span[0], C.span[1]), mid = this._r(0, Math.PI * 2), sq = this._r(0.35, 0.75) * (j ? -1 : 1);
+      for (let i = 0; i <= C.seg; i++) {
+        const t = i / C.seg, a = mid + (t - 0.5) * span, w = Math.sin(Math.PI * t);
+        this._onCircle(x, y, z, r, a, sq, o);
+        F.spawn({ x: o.x, y: o.y, z: o.z, life: C.life * (0.5 + 0.5 * w) + t * 0.05, size: C.w * (0.3 + 0.7 * w), sizeEnd: 0.03, heat: C.heat * (0.5 + 0.5 * w), heatEnd: 0.2, kind: 'steel' });
+      }
+    }
+    this.tint = this.tint ?? { x: 0, y: 0, z: 0, until: 0 };
+    this.tint.x = x; this.tint.y = y; this.tint.z = z;
+    this.tint.until = fin(this.game?.realTime) + 0.3;
+  }
+
+  /** Every frame: the cyan zone follows him on the screen while it lasts. */
+  update() {
+    const T = this.tint, g = this.game;
+    if (!T || !(fin(g?.realTime) < T.until)) return;
+    const F = g?.fx?.fire, cam = g?.camera, pl = g?.pipeline;
+    if (!F?.tint || !cam || !pl) return;
+    const v = (this._v ??= new g.THREE.Vector3());
+    v.set(T.x, T.y, T.z).project(cam);
+    if (!(v.z < 1)) return;
+    const W = fin(pl.width, 1), H = fin(pl.height, 1);
+    const px = (v.x * 0.5 + 0.5) * W, py = (v.y * 0.5 + 0.5) * H;
+    // the zone's radius: `zone` m at his depth, in frame pixels
+    const dist = Math.hypot(T.x - cam.position.x, T.y - cam.position.y, T.z - cam.position.z);
+    const rPx = (REF_HIT_LOOK.cyan.zone * 0.5 * H * cam.projectionMatrix.elements[5]) / Math.max(1, dist);
+    F.tint(0x5c1a, px, py, rPx, rPx, REF_HIT_LOOK.cyan.rgb, 1, 0, 0.05);
+  }
+}

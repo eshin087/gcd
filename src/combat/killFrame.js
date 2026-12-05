@@ -1,0 +1,251 @@
+import { mulberry32 } from '../core/rng.js';
+import { FIRE_PALETTES } from '../render/firePalettes.js';
+
+// THE KILL FRAME (?killfx=0|a|b; default 0 = as before; ADR-kill-frame). The owner's reference (a Unity VFX
+// clip, 2026-12-04): the death blow lands, his blood is thrown out of his back, then a few IMPACT FRAMES
+// (the picture inverted: white paper with the fighters and the blood as black ink; black with only the
+// hit lit red; pure black), then a second gush as the world comes back, in a short slow motion. The death
+// blow only (`dragon:death`, any boss); the hero's motion, the camera and the damage are untouched.
+// Round 2 (the owner, 2026-12-04): the first crimson starburst was "way too messy, big" and its trailing
+// streaks "too much"; the burst is now BLOOD, small and tidy (a thin white cut through him, a few arcing
+// gushes out of his back, droplets that fall); and `b` flashes the dark once, not twice ("hurts the eyes").
+//
+//   a   paper, black (the blow white), red, paper, black: 8 frames at 1/30 s (the reference's order)
+//   b   paper, then the red dark once: 8 frames, one change from light to dark
+//   0   off: nothing is drawn, nothing written (today's game)
+//
+// The heat is the fire field's (house style: the blow prints in the small letters): the void slot is
+// lent the crimson `glareDeep` palette (crimson all through, never a white heart) for the length of the
+// effect and given back after; steel prints the thin white cut; the droplets are glyph particles about a
+// cell in size, dark red, under the bloom threshold. The impact frames are the final
+// pass's uKill (render/pipeline.js): the fighters are read off the scene's ASCII flag, as the blackout
+// does. Real time drives the frames (a hit-stop must not stretch a flicker); seeded, never Math.random;
+// no allocation per frame once built; never throws.
+
+const OPTS = ['0', 'a', 'b'];
+const q = (name) => {
+  try {
+    return typeof location !== 'undefined' ? new URLSearchParams(location.search).get(name) : null;
+  } catch {
+    return null;
+  }
+};
+export const KILLFX_DEFAULT = '0';
+/** The switch (the Lab cycles it). */
+export const KILLFX = { opts: OPTS, mode: OPTS.includes(q('killfx')) ? q('killfx') : KILLFX_DEFAULT };
+export const getKillFx = () => KILLFX.mode;
+export const setKillFx = (m) => (KILLFX.mode = OPTS.includes(m) ? m : KILLFX_DEFAULT);
+
+// THE KILL MOVE (?killMove=0|a; default 0; ADR-kill-frame; the owner picked it from the reference, 2026-12-04, "show
+// me a clip"): when the hero's next blow would kill a duelist boss in his last phase (hp at most `hp` of his max, or
+// `hpMin`), an attack press within `range` m and `arc` of his facing becomes a DASH-THROUGH THRUST: the execution's
+// lunging thrust (combat.js THRUST), carried `past` m beyond him (through his body: no push-out while it runs), the
+// blow landing as the point crosses him (within `at` m). player.js _tryKillDash / _executeHit read it.
+const MOVE_OPTS = ['0', 'a'];
+export const KILL_MOVE = { opts: MOVE_OPTS, mode: MOVE_OPTS.includes(q('killMove')) ? q('killMove') : '0', hp: 0.06, hpMin: 18, range: 5, arc: 1.3, past: 2.2, at: 1.3, maxTravel: 7.5 };
+export const setKillMove = (m) => (KILL_MOVE.mode = MOVE_OPTS.includes(m) ? m : '0');
+
+/** Glyphs this module prints (the sparks): checked by the glyph test. */
+export const KILL_GLYPHS = ['.', ',', ':', "'"];
+
+/** The look and the timing: data, not logic. Times in real seconds from the contact. */
+export const KILL_LOOK = Object.freeze({
+  chest: 1.15, // m: the height of the blow
+  hitstop: [0.12, 0.03], // the contact's freeze [s, scale]
+  flickerAt: 0.12, // s: the impact frames begin
+  frame: 1 / 30, // s: one impact frame
+  // the impact frames per variant, one letter each: W paper (fighters and blood in ink), B black (the blow
+  // in white), R black (only the hit lit red), K pure black
+  frames: { a: 'WWWBRWWK', b: 'WWWWWRRR' },
+  freeze: 0.05, // the game's time scale while the frames run (the world holds still)
+  slowAfter: [0.35, 0.4], // after the frames: [s, scale] of slow motion while the second gush flies
+  cut: { back: 0.9, ahead: 2.2, step: 0.1, w: 0.22, life: 0.16 }, // the thin white cut through him (m)
+  flash: [0.45, 0.9, 0.09], // the small white flash at the wound: size, sizeEnd, life
+  // the gushes: arcing streams of crimson heat out of his back along the blow (n streams of `seg` blobs,
+  // each blob a little faster than the last so a stream draws its arc), and the fan they spread in
+  gush: { n: 5, seg: 14, fan: 0.6, speed: [3, 11], up: [1.6, 4.2], size: [0.36, 0.1], heat: 1.45, life: [0.55, 0.85], gravity: -9.5, drag: 0.9 },
+  gush2: 1.35, // the second gush's size against the first
+  drops: { contact: 40, release: 60, size: [0.09, 0.15], color: [0.55, 0.03, 0.02], colorEnd: [0.25, 0.01, 0.01] },
+  restoreAt: 2.2, // s: the void slot's own palette back
+  ink: [0.02, 0.0, 0.0], // the impact frame's ink and paper (linear)
+  paper: [0.95, 0.93, 0.9],
+  red: [1.0, 0.07, 0.05],
+});
+
+const MODE = { W: 1, B: 2, R: 3, K: 4 };
+const fin = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
+
+export class KillFrame {
+  constructor(game) {
+    this.game = game;
+    this.rng = mulberry32(0x6b11f7);
+    this.on = false; // a sequence is running
+    this.t0 = 0; // real time of the contact
+    this.stage = 0; // 0 contact drawn, 1 frames, 2 exploded
+    this.p = { x: 0, y: 0, z: 0 }; // the contact
+    this.d = { x: 0, z: 1 }; // the blow's direction (ground plane)
+    this.cr = { x: 1, y: 0, z: 0 }; // the camera's right and up at the contact
+    this.cu = { x: 0, y: 1, z: 0 };
+    this.lent = null; // the void slot's palette while it is lent
+    const ev = game?.events;
+    ev?.on('dragon:death', () => this.start());
+    ev?.on('game:retry', () => this.clear());
+    ev?.on('state', (e) => {
+      if (e?.to === 'title' || e?.to === 'dead') this.clear();
+    });
+  }
+
+  get realNow() {
+    return fin(this.game?.realTime, fin(this.game?.time));
+  }
+
+  /** The death blow landed. */
+  start() {
+    if (KILLFX.mode === '0') return;
+    const g = this.game, hp = g?.player?.position, b = g?.dragon?.position ?? g?.dragon?.object3d?.position;
+    if (!hp || !b) return;
+    let dx = fin(b.x) - fin(hp.x), dz = fin(b.z) - fin(hp.z);
+    const len = Math.hypot(dx, dz);
+    if (len > 1e-3) (dx /= len), (dz /= len);
+    else (dx = 0), (dz = 1);
+    this.d.x = dx;
+    this.d.z = dz;
+    this.p.x = fin(b.x) - dx * 0.25;
+    this.p.y = fin(b.y) + KILL_LOOK.chest;
+    this.p.z = fin(b.z) - dz * 0.25;
+    const cam = g.camera;
+    if (cam?.matrixWorld) {
+      const e = cam.matrixWorld.elements;
+      this.cr.x = e[0]; this.cr.y = e[1]; this.cr.z = e[2];
+      this.cu.x = e[4]; this.cu.y = e[5]; this.cu.z = e[6];
+    }
+    this.on = true;
+    this.stage = 0;
+    this.t0 = this.realNow;
+    this._lend();
+    g.hitstop?.(KILL_LOOK.hitstop[0], KILL_LOOK.hitstop[1]);
+    this._contact();
+  }
+
+  clear() {
+    this.on = false;
+    this.stage = 0;
+    this._write(0);
+    this._giveBack();
+  }
+
+  _lend() {
+    const f = this.game?.fx?.fire;
+    if (!f?.setPalette || this.lent) return;
+    this.lent = f.paletteOf?.('void') ?? FIRE_PALETTES.void;
+    f.setPalette('void', FIRE_PALETTES.glareDeep);
+  }
+
+  _giveBack() {
+    const f = this.game?.fx?.fire;
+    if (this.lent && f?.setPalette) f.setPalette('void', this.lent);
+    this.lent = null;
+  }
+
+  _r(a, b) {
+    return a + (b - a) * this.rng();
+  }
+
+  /** The contact: the thin white cut through him, a small flash at the wound, the first gush. */
+  _contact() {
+    const F = this.game?.fx?.fire, L = KILL_LOOK, p = this.p, d = this.d;
+    if (F) {
+      const C = L.cut, n = Math.round((C.back + C.ahead) / C.step);
+      for (let i = 0; i <= n; i++) {
+        const s = -C.back + (C.back + C.ahead) * (i / n), t = Math.abs(s) / Math.max(C.back, C.ahead);
+        F.spawn({ x: p.x + d.x * s, y: p.y, z: p.z + d.z * s, life: C.life * (1 - 0.5 * t), size: C.w * (1 - 0.6 * t), sizeEnd: 0.03, heat: 2.2, heatEnd: 0.2, kind: 'steel' });
+      }
+      F.spawn({ x: p.x, y: p.y, z: p.z, life: L.flash[2], size: L.flash[0], sizeEnd: L.flash[1], heat: 2.2, heatEnd: 0, kind: 'steel' });
+    }
+    this._gush(1);
+    this._drops(L.drops.contact, 1);
+  }
+
+  /** The gushes: arcing streams of blood (crimson heat) out of his back along the blow, falling. */
+  _gush(k) {
+    const F = this.game?.fx?.fire, G = KILL_LOOK.gush, p = this.p, d = this.d;
+    if (!F) return;
+    for (let i = 0; i < G.n; i++) {
+      const fan = (G.n > 1 ? i / (G.n - 1) - 0.5 : 0) * 2 * G.fan + this._r(-0.12, 0.12);
+      const c = Math.cos(fan), sn = Math.sin(fan);
+      const ux = d.x * c - d.z * sn, uz = d.z * c + d.x * sn;
+      const up = this._r(G.up[0], G.up[1]), top = this._r(G.speed[0] + 0.5 * (G.speed[1] - G.speed[0]), G.speed[1]) * k;
+      const life = this._r(G.life[0], G.life[1]) * (0.85 + 0.15 * k);
+      for (let j = 0; j < G.seg; j++) {
+        const f = j / (G.seg - 1), sp = G.speed[0] * k + (top - G.speed[0] * k) * f; // the fast head, the slow tail
+        F.spawn({
+          x: p.x + ux * (0.2 + 0.55 * f), y: p.y - 0.05 + 0.15 * f, z: p.z + uz * (0.2 + 0.55 * f), vx: ux * sp, vy: up * (0.6 + 0.4 * f) * k, vz: uz * sp,
+          life: life * (0.7 + 0.3 * f), size: G.size[0] * k * (0.6 + 0.4 * f), sizeEnd: G.size[1], heat: G.heat * (0.75 + 0.25 * f), heatEnd: 0.15,
+          kind: 'void', drag: G.drag, gravity: G.gravity,
+        });
+      }
+    }
+  }
+
+  /** Droplets: dark red letters thrown along the blow (a few back toward the hero), falling. */
+  _drops(n, k) {
+    const A = this.game?.fx?.alpha, D = KILL_LOOK.drops, p = this.p, d = this.d;
+    if (!A) return;
+    for (let i = 0; i < n; i++) {
+      const back = i % 6 === 0 ? -0.5 : 1;
+      const fan = this._r(-0.7, 0.7), c = Math.cos(fan), sn = Math.sin(fan), sp = this._r(2, 8) * k;
+      A.spawn({
+        x: p.x, y: p.y + this._r(-0.25, 0.2), z: p.z,
+        vx: (d.x * c - d.z * sn) * sp * back, vy: this._r(0.5, 3.6) * k, vz: (d.z * c + d.x * sn) * sp * back,
+        life: this._r(0.5, 0.95), size: this._r(D.size[0], D.size[1]), sizeEnd: D.size[0] * 0.6,
+        glyph: ".,:'", color: D.color, colorEnd: D.colorEnd, alpha: 1, alphaEnd: 0.6, drag: 0.8, gravity: -9.8,
+      });
+    }
+  }
+
+  /** The release after the frames: the second, bigger gush as the world comes back. */
+  _explode() {
+    const L = KILL_LOOK;
+    this._gush(L.gush2);
+    this._drops(L.drops.release, 1.2);
+  }
+
+  /** The final pass's impact frame: 0 none, 1 paper, 2 black with the blow white, 3 red, 4 black. */
+  _write(mode) {
+    const u = this.game?.pipeline?.finalMat?.uniforms;
+    if (!u?.uKill) return;
+    u.uKill.value = mode;
+    if (mode && u.uKillInk) {
+      const L = KILL_LOOK;
+      u.uKillInk.value.set(L.ink[0], L.ink[1], L.ink[2]);
+      u.uKillPaper.value.set(L.paper[0], L.paper[1], L.paper[2]);
+      u.uKillRed.value.set(L.red[0], L.red[1], L.red[2]);
+    }
+  }
+
+  /** Every frame (real time). */
+  update() {
+    if (!this.on) return;
+    if (KILLFX.mode === '0') return this.clear();
+    const L = KILL_LOOK, t = this.realNow - this.t0;
+    const seq = L.frames[KILLFX.mode] ?? L.frames.a, fl = t - L.flickerAt, nF = seq.length;
+    if (fl >= 0 && fl < nF * L.frame) {
+      if (this.stage === 0) this.stage = 1;
+      const ch = seq[Math.min(nF - 1, Math.floor(fl / L.frame))];
+      this._write(MODE[ch] ?? 0);
+      // the world holds while the frames run
+      this.game?.hitstop?.(L.frame * 1.5, L.freeze);
+      return;
+    }
+    this._write(0);
+    if (this.stage === 1 && fl >= nF * L.frame) {
+      this.stage = 2;
+      this.game?.hitstop?.(L.slowAfter[0], L.slowAfter[1]);
+      this._explode();
+    }
+    if (t >= L.restoreAt) {
+      this.on = false;
+      this._giveBack();
+    }
+  }
+}
