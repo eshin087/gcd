@@ -20,6 +20,7 @@ import { CONTACT as STRIKE, ContactBody, contactOn, contactReach, contactStep, f
 import { reachOn } from '../../../combat/reach.js';
 import { clashNext, clashMult, clashRegenK } from '../../../combat/clashDance.js';
 import { bossMotionOn, BOSS_MOTION, bossAnimOpts } from './bossMotion.js';
+import { slamStart } from './slam.js';
 
 // A duelist: a human boss on the hero's skeleton and animator (the Ash Disciple; the Starless Lord).
 // It fills a level's boss slot (game.dragon === game.boss) and offers the Dragon contract's surface
@@ -267,8 +268,10 @@ export class Duelist {
   }
 
   /**
-   * A hit from the player ({ damage, part, point, dir, poise, heavy, crit, exact, posture, flash }:
-   * `exact` = final damage past his guard, `flash` = the most the hurt flash may be). Strikes
+   * A hit from the player ({ damage, part, point, dir, poise, heavy, crit, exact, posture, flash, slam }:
+   * `exact` = final damage past his guard, `flash` = the most the hurt flash may be, `slam` 0..1 = a blow
+   * that may throw him into the set (?slam=a: the charged cleave's charge, 1 the riposte's last blow;
+   * duelist/slam.js)). Strikes
    * into his front while his guard is up are deflected: no damage, guard posture, a clash (and a
    * counter becomes likelier); a heavy strike with this.T.guard.crushPoise posture crushes the guard
    * (it lands, and he staggers). Returns the damage dealt (0 = guarded or ignored).
@@ -426,6 +429,8 @@ export class Duelist {
         if (this.brain.startReact('flinch') && this.brain.react) this.brain.react.travel = -Math.max(0, fin(o.shove, 0));
       }
     } else this.brain.onStruck(heavy);
+    // the slam (?slam=a, ADR-arena-throws): a blow that just staggered him throws him back along it
+    if (o.slam > 0) slamStart(this, o.slam, dx / l, dz / l);
     return dmg;
   }
 

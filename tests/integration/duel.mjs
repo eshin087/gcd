@@ -5612,6 +5612,107 @@ async function scenarioHeavy() {
   return G;
 }
 
+// ================================================================== scenario: slam (?slam=a, ADR-arena-throws)
+/** The slam: the charged cleave (and the riposte's last blow) throw him back along the blow, and a piece of the
+ *  courtyard in the way takes his body. Off: nothing changes (his stagger's own step back, the pillar untouched). */
+async function scenarioSlam() {
+  out('\n== scenario SLAM (?slam=a: the charged cleave and the riposte throw him into the set; off changes nothing) ==');
+  const { setLook } = await imp('src/entities/enemies/duelist/lookSwitch.js');
+  const { DUEL_SLAM } = await imp('src/entities/enemies/duelist/worldTuning.js');
+  const G = build({ real: true });
+  const { game, input } = G;
+  duel(G, { dist: 4 });
+  const d = game.dragon, p = game.player, W = game.world.destructibles;
+  /** Everything stands, he is free at (bx, bz) facing the hero `gap` m away along (ux, uz) from him. */
+  const stage = (bx, bz, ux, uz, gap) => {
+    game.world.restore();
+    d.debug.reset();
+    game.flow.debug.toState('boss');
+    d.debug.setAI(false);
+    run(G, 0.4);
+    settle(G);
+    d.position.set(bx, 0, bz);
+    const hx = bx + ux * gap, hz = bz + uz * gap;
+    d.yaw = Math.atan2(hx - bx, hz - bz);
+    p.debug.teleport(hx, hz);
+    p.yaw = Math.atan2(bx - hx, bz - hz);
+    p.debug.heal();
+    p.debug.god = true;
+    input.axis = { x: 0, y: 0 };
+    game.mouseGround.set(bx, 0, bz);
+    run(G, 0.3);
+    d.brain.raiseT = 99; // (his guard down: the cleave lands)
+  };
+  /** A full charge released at him; returns { moved, staggers, impacts, thrown, extra }. */
+  const cleave = () => {
+    const x0 = d.position.x, z0 = d.position.z, ev = { staggers: 0, impacts: [], marks: [], thrown: false, extra: 0, crashed: false };
+    G.watch = (n, e) => {
+      if (n === 'dragon:stagger') ev.staggers++;
+      if (n === 'world:impact' && e?.by === 'player') ev.impacts.push(e);
+    };
+    const gb = game.world.groundBlow;
+    game.world.groundBlow = (x, z, o) => { ev.marks.push(o?.kind); return gb?.call(game.world, x, z, o); };
+    input.press(2);
+    run(G, 1.3, () => { game.mouseGround.set(d.position.x, 0, d.position.z); d.brain.raiseT = 99; });
+    input.up(2);
+    run(G, 2.4, () => {
+      const T = d.brain.react?.throw;
+      if (T) { ev.thrown = true; ev.crashed ||= T.crashed; ev.extra = Math.max(ev.extra, d.brain.react.extra ?? 0); }
+    });
+    game.world.groundBlow = gb;
+    G.watch = null;
+    ev.moved = Math.hypot(d.position.x - x0, d.position.z - z0);
+    return ev;
+  };
+  // a pillar of the ring, and a spot 2 m inside it on the line to the centre: he stands there, the pillar at his back
+  // (this world has no walk edge, so his bound is 12.5 m, short of the ring; in the game the whole map is his,
+  // ADR-roam-whole-map: give him its reach here, as world/edge.js does)
+  const edge0 = game.world.edge;
+  game.world.edge = { walk: {}, reach: 24 };
+  const pil = W.list.filter((b) => b.kind === 'pillar' && b.colliders?.length !== 0).sort((a, b) => Math.abs(a.z) - Math.abs(b.z))[0];
+  out(`   (the piece: ${pil.kind} at ${pil.x.toFixed(1)}, ${pil.z.toFixed(1)}, r ${pil.r.toFixed(2)}, h ${pil.h.toFixed(1)}, hp ${pil.hp.toFixed(2)})`);
+  const len = Math.hypot(pil.x, pil.z), ux = -pil.x / len, uz = -pil.z / len; // (from the pillar toward the centre)
+  const bx = pil.x + ux * (pil.r + 2.7), bz = pil.z + uz * (pil.r + 2.7);
+  const open = { x: 0, z: 4 }; // (the middle of the courtyard: nothing within reach behind him)
+
+  setLook('slam', '0');
+  stage(open.x, open.z, 0, -1, 3.2);
+  const off0 = cleave();
+  stage(bx, bz, ux, uz, 3.2);
+  const hp0 = pil.hp, offP = cleave();
+  assert(!off0.thrown && !offP.thrown && off0.moved < 1.4, `off: the cleave staggers him as before, no throw (open ground: ${off0.moved.toFixed(2)} m)`);
+  assert(pil.hp === hp0 && pil.state === STATE.INTACT && !offP.impacts.some((e) => e.id === pil.id), `off: the ${pil.kind} behind him is untouched (hp ${hp0} -> ${pil.hp})`);
+
+  setLook('slam', 'a');
+  stage(open.x, open.z, 0, -1, 3.2);
+  const on0 = cleave();
+  assert(on0.thrown && !on0.crashed && on0.moved > DUEL_SLAM.dist[0] - 0.1, `on, open ground: the full-charge cleave throws him ${on0.moved.toFixed(2)} m (off: ${off0.moved.toFixed(2)})`);
+  assert(on0.marks.includes('dash'), `on: his feet leave a furrow (world.groundBlow ${JSON.stringify(on0.marks)})`);
+  stage(bx, bz, ux, uz, 3.2);
+  const hpOn = pil.hp, onP = cleave();
+  assert(onP.thrown && onP.crashed, `on, a ${pil.kind} at his back: he crashes into it`);
+  assert(pil.hp < hpOn || pil.state !== STATE.INTACT, `on: the ${pil.kind} takes his body (hp ${hpOn.toFixed(2)} -> ${pil.hp.toFixed(2)}, state ${pil.state})`);
+  assert(onP.impacts.some((e) => e.id === pil.id) && onP.marks.includes('slam'), `on: the world hears it (world:impact by the player on it x${onP.impacts.filter((e) => e.id === pil.id).length}, a slam mark where he struck)`);
+  assert(onP.staggers >= 1 && onP.extra > 0, `on: the crash staggers him again, ${onP.extra} s more open (dragon:stagger x${onP.staggers})`);
+  // the riposte's last blow (as deathblowTakeHit / riposteTakeHit put it to him) throws him too; a windup's armour does not
+  stage(open.x, open.z, 0, -1, 2.4);
+  const r0 = { x: d.position.x, z: d.position.z };
+  d.takeHit({ damage: 10, part: 'body', point: { x: d.position.x, y: 1.2, z: d.position.z }, dir: { x: 0, z: 1 }, heavy: true, crit: true, exact: true, posture: 0, reel: 2, away: { x: p.position.x, z: p.position.z }, slam: 1 });
+  const rThrown = !!d.brain.react?.throw;
+  run(G, 1.0);
+  const rMoved = Math.hypot(d.position.x - r0.x, d.position.z - r0.z);
+  assert(rThrown && rMoved > DUEL_SLAM.dist[1] - 0.4, `on: the riposte's last blow throws him ${rMoved.toFixed(2)} m along it`);
+  stage(open.x, open.z, 0, -1, 2.4);
+  d.debug.trigger(MOVE_NAMES.find((n) => MOVES[n]?.beats?.length && !MOVES[n].terrain) ?? 'plumThrust');
+  run(G, 0.1);
+  const actMode = d.mode;
+  d.takeHit({ damage: 10, part: 'body', point: { x: d.position.x, y: 1.2, z: d.position.z }, dir: { x: 0, z: 1 }, heavy: true, poise: 40, exact: true, slam: 1 });
+  assert(actMode === 'act' && !d.brain.react?.throw, `on: a slam blow in his windup leaves the move be (armour: no throw, mode ${d.mode})`);
+  setLook('slam', null);
+  game.world.edge = edge0;
+  return G;
+}
+
 // ================================================================== scenario: strategy (opt-in)
 /** Which defence wins? Three bots that differ only in how they answer a tell (makeDefender `style`),
  *  each in god mode (how fast it kills, how often it is struck) and mortal at GCD_SKILL (does it
@@ -6364,6 +6465,7 @@ const SCENARIOS = {
   fxlooks: scenarioFxLooks,
   telemetry: scenarioTelemetry,
   heavy: scenarioHeavy,
+  slam: scenarioSlam,
   // (the blade lock's own checks: ?dbLock=lock, the deathblow does not take the perfect blue parry from it; ADR-280)
   moments: async () => {
     const M = await imp('src/entities/player/deathblow.js'), m0 = M.dbLockMode();

@@ -1120,7 +1120,7 @@ export class Flurry {
     const K = final && this.counter ? DEFENSE.flareCounter : null;
     // (the last blow's white hurt flash: x the burst level's `boss`, flurryBurst.js)
     const bf = final ? burstLook()?.boss ?? 1 : 1;
-    const dealt = this._damage(K ? K.damage : C.damage, K ? K.posture : C.posture, !!K, (K ? 1 : 0.45) * bf, final ? 2 : 1, final ? { x: this.ox, z: this.oz } : null);
+    const dealt = this._damage(K ? K.damage : C.damage, K ? K.posture : C.posture, !!K, (K ? 1 : 0.45) * bf, final ? 2 : 1, final ? { x: this.ox, z: this.oz } : null, final && this.riposte ? 1 : 0);
     const k = this.n > 1 ? this.i / (this.n - 1) : 0;
     // a storm cut (0..1: how deep into the storm) kicks the camera less, its flare and sparks thinner
     // (with the tempo the weight falls with the pace, no cliff: 1 at pace 1 to the storm's at `stormAt`)
@@ -1171,14 +1171,15 @@ export class Flurry {
 
   /** `damage` (final) into the target through its takeHit. Returns what was dealt. `reel`: how
    *  hard it throws him (1 a cut, 2 the last blow: a duelist staggers). `away`: { x, z } where the
-   *  hero is when the blow is over (the last blow: a duelist stumbles away from there, not into him). */
-  _damage(damage, posture, heavy, flash, reel = 1, away = null) {
+   *  hero is when the blow is over (the last blow: a duelist stumbles away from there, not into him).
+   *  `slam`: a riposte's last blow may throw a duelist into the set (?slam=a, duelist/slam.js). */
+  _damage(damage, posture, heavy, flash, reel = 1, away = null, slam = 0) {
     const att = this.att, T = this.T;
     if (!this._alive(att) || typeof att.takeHit !== 'function') return 0;
     try {
       const r = att.takeHit({
         damage, part: this.air ? 'head' : 'body', point: { x: T.x, y: T.y, z: T.z }, dir: { x: this.d.x, z: this.d.z },
-        heavy, crit: true, exact: true, posture, flash, reel, away,
+        heavy, crit: true, exact: true, posture, flash, reel, away, ...(slam > 0 ? { slam } : null),
       });
       return Number.isFinite(r) ? r : 0;
     } catch (err) {

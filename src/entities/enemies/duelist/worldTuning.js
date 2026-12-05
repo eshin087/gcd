@@ -38,3 +38,45 @@ export const DUEL_MARK = Object.freeze({
   skidLen: [1.0, 2.4], // m: a dash's furrow (its last stretch)
   sweepArc: 0.7, // of a full turn: an ankle sweep's scuffed arc
 });
+
+/**
+ * THE SLAM (`?slam=a`, ADR-arena-throws; duelist/slam.js): the hero's charged cleave and his riposte's last
+ * blow throw a duelist back, and a piece of the set in his way takes his body. An actor's `T.slam` overrides
+ * fields. Every distance in metres, every time in game seconds.
+ *   dist     [m at slam 0, m at slam 1]: how far the blow throws him (the cleave: its charge 0 .. 1; the
+ *            riposte: 1)
+ *   time     s the throw takes (fast out, easing to a stop: `ease` the power of the ease-out)
+ *   pad      m past his body's radius that the path is swept with (he meets a piece where its collider
+ *            stops him)
+ *   y        m: the height his body strikes the piece at (its bites land on his back's height)
+ *   power    [POWER at slam 0, at slam 1]: his body on the piece (1 fells a tree, 2.5 the dive's crash; a full
+ *            charge breaks a courtyard pillar, hp 2.4; a colossus's upper half has 6: it chips and holds)
+ *   through  share of the rest of the throw he keeps after breaking through a piece
+ *   bounce   m he rebounds off a piece that held, over `bounceT` s
+ *   extra    s more he stays open after a crash (his stagger starts over at the crash, plus this)
+ *   blend    s the cross-fade back into the stagger's start at the crash
+ *   stop     s the crash's hit-stop (the hero's blow already had its own)
+ *   shake    the crash's camera shake (a shake only: no snap, no rotation; ADR-hit-feel-scrapped)
+ *   jolt     his body snapped forward off the piece (react.js strength, 0 none)
+ *   skid     POWER of the furrow his feet leave (world.groundBlow 'dash'; under `skidMin` m of travel, none)
+ *   mark     POWER of the mark where he hits a piece (world.groundBlow 'slam' at his feet)
+ */
+export const DUEL_SLAM = Object.freeze({
+  dist: Object.freeze([1.6, 3.0]),
+  time: 0.42,
+  ease: 2.2,
+  pad: 0.2,
+  y: 1.0,
+  power: Object.freeze([1.4, 2.6]),
+  through: 0.45,
+  bounce: 0.35,
+  bounceT: 0.22,
+  extra: 0.25,
+  blend: 0.16,
+  stop: 0.07,
+  shake: 0.35,
+  jolt: 1,
+  skid: 0.6,
+  skidMin: 0.8,
+  mark: 0.8,
+});

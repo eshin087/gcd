@@ -3830,6 +3830,30 @@ defender who roams 2.5 - 9 m) hold their bounds.
 - **Bai Wuji against the stander, 6 %** (3 of 47 blows: Three Count, the Azure Yank): small samples. He watched
   before this pass (ADR-241), and so did Tian Lei, Xin Yi and the False Saint.
 
+## The slam: a blow throws him into the set (2026-12-05, ADR-arena-throws; `?slam=a`, off until the owner picks)
+*Kind: an option behind its switch, off by default; **[owner, 2026-12-05: the slam] both blows throw him** (the charged
+cleave and the riposte's last blow, picked from the filmed decision page); its numbers are tuning (`DUEL_SLAM`,
+`duelist/worldTuning.js`).*
+The hero's **charged cleave** and the **last blow of his riposte** throw a duelist back along the blow: 1.6 m at the
+least charge to 3 m at a full one (the riposte 3 m), fast out and easing to a stop over 0.42 s, his feet leaving a
+furrow. A piece of the set's `breakables` on that path (a pillar, a colossus, a cane stand, a car, a crate) takes his
+body as a blunt blow at his back's height (power 1.4 .. 2.6: a full charge breaks a courtyard pillar, a colossus
+chips and holds). A piece that breaks lets him on through (0.45 of the rest of the throw) and falls AWAY from the
+hero (felled by the hero: it can land on the boss, never on the hero); one that holds stops him and he rebounds
+0.35 m off it. Either way the crash is a beat of its own (a 0.07 s hit-stop, a shake, his body snapped forward off
+the piece, a mark on the floor) and **his stagger starts over, 0.25 s longer**: the reward for fighting with the set
+behind him.
+- **Fair.** Only a blow that already staggered him throws him (his footwork, his recovery, a crushed guard): a
+  windup's armour is untouched, so no tell, cue or timing floor moves. No camera snap or rotation (scrapped
+  2026-12-02): a shake only. Nothing the slam fells is the boss's, so nothing falls on the hero. No wall: the ground
+  edge and the border hold him as they hold every step (ADR-roam-whole-map).
+- **To see it:** `?show=slam&slam=a` (the dummy with the nearest tall piece at his back: hold HEAVY to the full
+  charge) and `?show=slamRiposte&slam=a` (his blue blow parried, the planted combo's last blow throws him); the films
+  `slam:cleave` and `slam:riposte` (`scripts/moves/moves.js`).
+- **Tested by** `node tests/integration/duel.mjs . slam` (off: the stagger as before and the pillar untouched; on:
+  the throw's length, the furrow, the crash into a pillar at his back, the restarted stagger, the riposte's throw,
+  no throw out of a windup).
+
 ## The world breaks (2026-11-15, ADR-107; the clearing breaks: 2026-11-15, ADR-119; the whole forest wears down: 2026-11-16, ADR-120; the duel arenas: 2026-11-16, ADR-122; the wall opens: 2026-11-21, ADR-125; the Skybreak Ring: 2026-11-21, ADR-129)
 What stands in a level can be chipped, broken, felled, burned and thrown. **[owner, 2026-11-15 and 2026-11-16:
 every level's world breaks]** In Cinderwood **the whole
