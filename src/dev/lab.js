@@ -25,6 +25,8 @@ import { DB_MATRIX, getDbMatrix, setDbMatrix } from '../combat/deathblowMatrix.j
 import { BLACK, getBlack, setBlack } from '../combat/blackout.js';
 import { RED_TRAIL, getRedTrail, setRedTrail } from '../combat/redTrail.js';
 import { BLACK_IMPACT, getBlackImpact, setBlackImpact } from '../combat/blackImpact.js';
+import { KILLFX, getKillFx, setKillFx, KILL_MOVE, setKillMove, KILL_AT, setKillAt } from '../combat/killFrame.js';
+import { REF_HITS, setBigHit, setCrescent } from '../combat/refHits.js';
 import { DB_SFX, getDbSfx, setDbSfx } from '../audio/deathblowSfx.js';
 import { PARRY_FX, parryFxMode, setParryFx, parryGrowMode, setParryGrow } from '../combat/parrySparks.js';
 import { RIPOSTE_CUT, riposteMode, setRiposteMode } from '../entities/player/riposteCut.js';
@@ -1886,6 +1888,35 @@ export class Lab {
       this._syncCutBtns();
     });
     this.ui.blackImpactBtn.title = "a black blow's landing (?blackImpact=; ADR-271): a (the default) = hit or miss, it lands with a blast: a crater, what stands near breaks, a shock front of dust, a hard shake, a held frame, an explosion's sound; 0 = only what its move did before";
+    // the owner's Unity reference (ADR-kill-frame): the death blow, the kill move, the big hits' burst, the crescents
+    const cyc = (opts, cur) => opts[(opts.indexOf(cur) + 1) % opts.length];
+    this.ui.killfxBtn = button(stkGrid, `killfx ${getKillFx()}`, () => {
+      setKillFx(cyc(KILLFX.opts, getKillFx()));
+      this.game.killFrame?.clear();
+      this._syncCutBtns();
+    });
+    this.ui.killfxBtn.title = "the impact frames (?killfx=; ADR-kill-frame): a = paper / black / red / paper / black, with sparks or blood; b = as a, the dark flashes once; 0 = as before. When: the killAt button";
+    this.ui.killAtBtn = button(stkGrid, `killAt ${KILL_AT.mode}`, () => {
+      setKillAt(cyc(KILL_AT.opts, KILL_AT.mode));
+      this.game.killFrame?.clear();
+      this._syncCutBtns();
+    });
+    this.ui.killAtBtn.title = "when the impact frames play (?killAt=; ADR-kill-frame): parry = the perfect parry of a blue blow, steel sparks at the crossed blades (the deathblow follows); finisher = the deathblow's last blow, his blood; death = the blow that kills him";
+    this.ui.killMoveBtn = button(stkGrid, `killMove ${KILL_MOVE.mode}`, () => {
+      setKillMove(cyc(KILL_MOVE.opts, KILL_MOVE.mode));
+      this._syncCutBtns();
+    });
+    this.ui.killMoveBtn.title = "the kill move (?killMove=; ADR-kill-frame): a = the blow that would kill a duelist in his last phase is a dash-through thrust; 0 = as before";
+    this.ui.bigHitBtn = button(stkGrid, `bigHit ${REF_HITS.bigHit}`, () => {
+      setBigHit(cyc(REF_HITS.bigOpts, REF_HITS.bigHit));
+      this._syncCutBtns();
+    });
+    this.ui.bigHitBtn.title = "a big hit's burst (?bigHit=; ADR-kill-frame): a = a small white star, two tilted rings turning, blood drops; b = the glint: a needle cross, one flat ring snapping open; c = the echo: a short star, three rings opening at three speeds; d = the ember: a's star and rings in fire; e = the ground ring: a's star, one tilted ring, a wide ring flat on the floor; 0 = as before";
+    this.ui.crescentBtn = button(stkGrid, `crescent ${REF_HITS.crescent}`, () => {
+      setCrescent(cyc(REF_HITS.opts, REF_HITS.crescent));
+      this._syncCutBtns();
+    });
+    this.ui.crescentBtn.title = "crescents (?crescent=; ADR-kill-frame): a = a heavy blow draws a fire crescent through him, a light one thin cyan crescents round him; 0 = as before";
     this.ui.redTrailBtn = button(stkGrid, `redTrail ${getRedTrail()}`, () => {
       const M = RED_TRAIL.opts;
       setRedTrail(M[(M.indexOf(getRedTrail()) + 1) % M.length]);
@@ -2225,6 +2256,11 @@ export class Lab {
     if (this.ui.blackBtn) this.ui.blackBtn.textContent = `black ${getBlack()}`;
     if (this.ui.redTrailBtn) this.ui.redTrailBtn.textContent = `redTrail ${getRedTrail()}`;
     if (this.ui.blackImpactBtn) this.ui.blackImpactBtn.textContent = `blackImpact ${getBlackImpact()}`;
+    if (this.ui.killfxBtn) this.ui.killfxBtn.textContent = `killfx ${getKillFx()}`;
+    if (this.ui.killAtBtn) this.ui.killAtBtn.textContent = `killAt ${KILL_AT.mode}`;
+    if (this.ui.killMoveBtn) this.ui.killMoveBtn.textContent = `killMove ${KILL_MOVE.mode}`;
+    if (this.ui.bigHitBtn) this.ui.bigHitBtn.textContent = `bigHit ${REF_HITS.bigHit}`;
+    if (this.ui.crescentBtn) this.ui.crescentBtn.textContent = `crescent ${REF_HITS.crescent}`;
     if (this.ui.dbmatrixBtn) this.ui.dbmatrixBtn.textContent = `dbmatrix ${getDbMatrix()}`;
     if (this.ui.dbsfxBtn) this.ui.dbsfxBtn.textContent = `dbsfx ${getDbSfx()}`;
     if (this.ui.burstBtn) this.ui.burstBtn.textContent = `burst ${burstLevel()}`;

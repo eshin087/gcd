@@ -5105,6 +5105,116 @@ async function scenarioFxLooks() {
   return build();
 }
 
+// ================================================================== scenario: kill frame (ADR-kill-frame)
+// ?killfx= (combat/killFrame.js): the death blow's blood and impact frames, in their order, back to nothing, the
+// void slot's palette given back; off by default (nothing written). ?killMove=a: the blow that would kill him in
+// his last phase is a thrust that runs through him. ?bigHit= / ?crescent= (combat/refHits.js): a landed hit draws.
+async function scenarioKillFrame() {
+  out('\n== scenario KILLFRAME (the death blow: blood, impact frames in order, a single-flash b; the dash-through; the hit looks) ==');
+  const K = await imp('src/combat/killFrame.js');
+  const RH = await imp('src/combat/refHits.js');
+  const MODES = { 1: 'W', 2: 'B', 3: 'R', 4: 'K' };
+  /** Kill him with the switch on; the impact frames' letters run by run, what the fire field drew. */
+  const killWith = (mode, at = 'death', fire = (G) => G.game.dragon._kill()) => {
+    K.setKillFx(mode);
+    K.setKillAt(at);
+    const G = build();
+    duel(G, { dist: 2.5 });
+    const { game } = G, d = game.dragon, kf = game.killFrame, F = game.fx.fire;
+    const pal0 = F.paletteOf('void');
+    let spawned = 0;
+    const sp = F.spawn.bind(F);
+    F.spawn = (o) => { spawned++; return sp(o); };
+    const seq = [];
+    const w = kf._write.bind(kf);
+    kf._write = (m) => { seq.push(m); return w(m); };
+    fire(G);
+    let lent = null;
+    run(G, 3, null, () => { if (kf.lent && !lent) lent = F.paletteOf('void'); return false; });
+    const runs = [];
+    for (const m of seq) if (m && MODES[m] !== runs[runs.length - 1]) runs.push(MODES[m]);
+    // (a run of the same letter is one frame or more: the letters as the sequence reads them)
+    return { runs: runs.join(''), last: seq[seq.length - 1] ?? 0, spawned, lent, pal0, palEnd: F.paletteOf('void'), on: kf.on, G, blood: kf.blood };
+  };
+  const off = killWith('0');
+  assert(K.KILLFX_DEFAULT === '0' && off.runs === '' && !off.lent && off.palEnd === off.pal0, `?killfx=0 (the default): no impact frame written, the palette untouched (the death's own fire: ${off.spawned} blobs)`);
+  const a = killWith('a');
+  const want = (sq) => sq.replace(/(.)\1+/g, '$1');
+  assert(a.runs === want(K.KILL_LOOK.frames.a) && a.last === 0 && !a.on, `?killfx=a: the impact frames ${a.runs} (want ${want(K.KILL_LOOK.frames.a)}), back to none, done`);
+  assert(a.spawned > off.spawned + 60 && a.lent && a.lent !== a.pal0 && a.palEnd === a.pal0, `... the blood drawn (${a.spawned - off.spawned} more blobs), the void slot lent its crimson and given back`);
+  const b = killWith('b');
+  const darks = (b.runs.match(/[BRK]+/g) ?? []).length;
+  assert(b.runs === want(K.KILL_LOOK.frames.b) && darks === 1 && b.last === 0, `?killfx=b: paper, then the dark once (${b.runs}: ${darks} dark run)`);
+  // when it plays (?killAt=): the perfect parry of a blue blow (the default; sparks, no palette lent), the deathblow's
+  // finisher (blood), never the other's moment
+  const emit = (ev, data) => (G) => G.game.events.emit(ev, data);
+  const pBlue = killWith('b', 'parry', emit('player:parry', { tell: 'blue', perfect: true, light: false }));
+  const pWhite = killWith('b', 'parry', emit('player:parry', { tell: 'normal', perfect: true, light: false }));
+  const pDeath = killWith('b', 'parry');
+  assert(K.KILL_AT.opts[0] === 'parry' && pBlue.runs === 'WR' && !pBlue.blood && !pBlue.lent && pWhite.runs === '' && pDeath.runs === '',
+    `?killAt=parry: a perfect parry of a blue blow plays it with sparks (${pBlue.runs}, no palette lent); a white one (${pWhite.runs || 'none'}) and his death (${pDeath.runs || 'none'}) do not`);
+  const fin = (G) => { G.game.events.emit('player:flurry', { art: 'deathblow', strikes: 3 }); G.game.events.emit('player:flurryHit', { n: 3, of: 3, last: true, planted: true }); };
+  const fMid = (G) => { G.game.events.emit('player:flurry', { art: 'deathblow', strikes: 3 }); G.game.events.emit('player:flurryHit', { n: 1, of: 3, last: false, planted: true }); };
+  const fLast = killWith('b', 'finisher', fin), fFirst = killWith('b', 'finisher', fMid);
+  assert(fLast.runs === 'WR' && fLast.blood && fLast.lent && fFirst.runs === '', `?killAt=finisher: the deathblow's last blow plays it with his blood (${fLast.runs}); an earlier blow does not (${fFirst.runs || 'none'})`);
+  K.setKillFx('0');
+  K.setKillAt('parry');
+
+  // --- the kill move: a light press against him in his last phase with little health left
+  const dash = (mode) => {
+    K.setKillMove(mode);
+    const G = build();
+    duel(G, { dist: 3 });
+    const { game } = G, d = game.dragon, p = game.player;
+    p.debug.god = true;
+    const mp = d.kit?.maxPhase ?? (d.T?.phaseAt?.length ?? 2) + 1;
+    for (let ph = (d.phase ?? 1) + 1; ph <= mp; ph++) d.enterPhase(ph);
+    d.brain.guardUp = () => false;
+    place(G, 3);
+    run(G, 0.3);
+    d.hp = 5;
+    const b0 = { x: d.position.x, z: d.position.z }, h0 = { x: p.position.x, z: p.position.z };
+    const ux = b0.x - h0.x, uz = b0.z - h0.z, ul = Math.hypot(ux, uz);
+    let killDash = false;
+    p._buffer('light');
+    run(G, 1.6, null, () => { if (p.atk?.killDash) killDash = true; return false; });
+    const past = ((p.position.x - b0.x) * ux + (p.position.z - b0.z) * uz) / ul;
+    return { killDash, dead: d.mode === 'dying' || d.mode === 'dead' || d.state === 'dead', past, gate: d.nextPhaseHp };
+  };
+  const m0 = dash('0');
+  assert(!m0.killDash, '?killMove=0 (the default): the press is an ordinary cut');
+  const ma = dash('a');
+  assert(ma.killDash && ma.dead && ma.past > 0.8, `?killMove=a: the press is the dash-through thrust, he dies, the hero ends ${ma.past.toFixed(2)} m past where he stood`);
+  K.setKillMove('0');
+
+  // --- the hit looks: a landed blow draws only with its switch on (a death blow never: the kill frame's)
+  const hits = (big, cres, ev) => {
+    RH.setBigHit(big);
+    RH.setCrescent(cres);
+    const G = build();
+    duel(G, { dist: 2.5 });
+    const { game } = G, F = game.fx.fire;
+    let n = 0;
+    const sp = F.spawn.bind(F);
+    F.spawn = (o) => { n++; return sp(o); };
+    const pt = game.dragon.position;
+    game.events.emit('player:hitDragon', { damage: 30, part: 'body', point: { x: pt.x, y: 1.2, z: pt.z }, ...ev });
+    run(G, 0.2);
+    return { n, tint: !!game.refHits.tint };
+  };
+  const h0 = hits('0', '0', { heavy: true, combo: 5, kind: 'heavy' });
+  const hb = hits('a', '0', { heavy: true, combo: 5, kind: 'heavy' });
+  const hl = hits('a', '0', { heavy: false, combo: 1, kind: 'light' });
+  const hc = hits('0', 'a', { heavy: false, combo: 3, kind: 'light' });
+  const hg = hits('a', 'a', { heavy: true, combo: 5, kind: 'heavy', guarded: true });
+  assert(h0.n === 0 && hb.n > 40 && hl.n === 0 && hc.n > 20 && hc.tint && hg.n === 0, `the hit looks: off draws nothing (${h0.n}); bigHit a on a heavy (${hb.n} blobs), not on a light (${hl.n}); crescent a on a light, dyed cyan (${hc.n}); a guarded blow nothing (${hg.n})`);
+  const looks = RH.REF_HITS.bigOpts.filter((m) => m !== '0').map((m) => [m, hits(m, '0', { heavy: true, combo: 5, kind: 'heavy' }).n]);
+  assert(looks.length >= 5 && looks.every(([, n]) => n > 30), `every burst look draws on a heavy: ${looks.map(([m, n]) => `${m} ${n}`).join(', ')}`);
+  RH.setBigHit('0');
+  RH.setCrescent('0');
+  return a.G;
+}
+
 // ================================================================== scenario: blackout (ADR-271)
 // ?black= (combat/blackout.js): a black blow's charge drains the picture, clears on every cancel; the
 // violet goes in it; today's look (0) is untouched. ?redTrail= (combat/redTrail.js): a red blow's cut is
@@ -6360,6 +6470,7 @@ const SCENARIOS = {
   deathblow: scenarioDeathblow,
   flare: scenarioFlare,
   blackout: scenarioBlackout,
+  killframe: scenarioKillFrame,
   fxlooks: scenarioFxLooks,
   telemetry: scenarioTelemetry,
   heavy: scenarioHeavy,
