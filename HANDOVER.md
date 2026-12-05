@@ -95,8 +95,11 @@ not stack history here (that is the devlog's job). Keep each section short.
 - **[owner, 2026-11-26] Attacks: combo A with the ending slash** (PR 167, `combos.js`, `slashFx.js`). The slash
   follows the blade's path ON SCREEN; it is an ending slash, not a trace of the blade.
 - **[owner, 2026-11-30] The parry meets the blade in front and beats it away** (ADR-307, `?parryMove=b`). Do
-  not bring back the rock-back or a contact beside the chest. Still open: the pushback slide after a
-  parry (`deflectPush`, 0.16 m in `player.js`).
+  not bring back the rock-back or a contact beside the chest.
+- **[owner, 2026-12-02] Every parry shoves him back by its blow's weight** (ADR-parry-weight, `?parryWeight=b`):
+  in five parries he moves five times (light 0.2 m, a string's last 0.3 m, a blue blow 0.95 m with a skid, dust
+  and a furrow under each foot); the boss is thrown back to match. Picked over `a` (softer) and `0` (the even
+  0.16 m drift before).
 - **[owner, 2026-11-30] Guard feet stay planted; the roll rises with the point out at his side** (ADR-308,
   `?guardFeet=a`, `?rollRise=b`).
 - **[owner, 2026-12-02] Smoother joins and gripping feet are ON** (ADR-hero-joins `?joins=c`, ADR-hero-feet-plant
@@ -168,6 +171,11 @@ not stack history here (that is the devlog's job). Keep each section short.
   `LetterBatch`): wisps of 64-96 letters, banks of 160-220. Never big strokes or a lit band of the ground.
 - **[owner, 2026-11-24] Effects are subtle AND immediate**: no visible projectile or foreshadowing line for an
   air blow, nothing that starts after the blow.
+- **[owner, 2026-12-05] Big clashes push a ring of air** (`?gust=a`, world/life/clashGust.js, ADR-clash-gust; `0` the
+  game before): a perfect parry, a parry, a clash, a blade lock, a charged cut and a black blow's impact lay the
+  grass flat in a ring out from the contact and lean the trees, cloth and leaves away; no colour. Kept at the
+  filmed strength ("as it is"), faint from the game camera on purpose. Turned down: b, dust letters riding the
+  ring ("a is enough").
 
 ## Sound
 
@@ -208,7 +216,7 @@ measurement and say so in the PR.
 | Guard stakes | refill 8/s from 1 s after guarding or attacking stops, stun 1.2-2.4 s, cap 20 %, back at 40, perfect dodge +15 | `rules.js` `GUARD.stakes` | owner's pick to playtest (ADR-guard-stakes) |
 | Hero sword | 1.12 m | ADR-sword-b | owner tried it in game |
 | Light step stop | 1 m off the hurt surface | ADR-lunge-stop | no face-planting into the boss |
-| Parry pushback | 0.16 m | `player.js` `deflectPush` | a gameplay rule; whether it reads as backing off is open |
+| Parry pushback | 0.2 / 0.3 / 0.95 m (light / last / blue) | `combat/parryWeight.js` `PARRY_WEIGHT_B` | owner picked b from a filmed five-blow string; `deflectPush` 0.16 m is `?parryWeight=0` |
 | Grove draw damage | 75 of 160 + knockdown | `sheathed/tuning.js` | owner: half health, not a kill |
 | Grove pace meter, P3 `rampMean` | 1.02 (was 1.04) | `sheathed/tuning.js` | the open grove; owner's call to raise |
 | Fairy peak speed | ≤ 2.4 m/s (eased glides) | `player/presence.js` | springs at 6-10 m/s read "too fast" |

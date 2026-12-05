@@ -1,6 +1,7 @@
 import { WIND_TUNE, WIND_DEFAULT, WIND_LULL, WIND_BURST, WIND_HUSH } from './windTuning.js';
 import { WIND_SLOTS } from '../../render/shaderLib.js';
 import { LetterBatch } from './letterBatch.js';
+import { ringFront, ringAt, ringStep, ringWrite, RD } from './windRing.js';
 
 // THE WIND (piece 'wind'): one shared wind per level, the air every other layer reads.
 //
@@ -11,6 +12,8 @@ import { LetterBatch } from './letterBatch.js';
 //                         speed (m/s), width (m), dirX, dirZ (default: the prevailing wind) }
 //                         (added: `from`, m upwind of the camera's focus where it is born; default the
 //                         level's `fronts.from`. Returns the slot, or -1)
+//                         (added: `ring: true` with x, z: a RING front running out from that point,
+//                          windRing.js; the clash gust's, ADR-clash-gust)
 //   wind.burst(x, z, strength, radius)   a radial push from a point (life.gust → here)
 //   wind.dirX, .dirZ      the prevailing direction now (unit)
 //   wind.speed            the prevailing speed now, m/s
@@ -59,6 +62,7 @@ export class Wind {
     this._k = 1; // life.k x the weather's windK: every amplitude scales by it
     this.fronts = Array.from({ length: WIND_SLOTS }, () => ({
       on: false, nx: 1, nz: 0, pos: 0, end: 0, speed: 0, strength: 0, tail: 8, lead: 2, phase: 0, env: 0, air: 0, quiet: false, ease: 0.8, born: false,
+      ring: false, cx: 0, cz: 0, vmin: 0, slow: 1, grass: 1,
     }));
     this.bursts = Array.from({ length: 4 }, () => ({ on: false, x: 0, z: 0, s: 0, r: 1, age: 0 }));
     // the wisps (wind.js _wisps): clumps of tiny faint letters riding the air, drawn in an own batch
@@ -112,6 +116,16 @@ export class Wind {
     let k = 0, al = 0;
     for (const F of this.fronts) {
       if (!F.on) continue;
+      if (F.ring) {
+        // (a ring front, windRing.js: its air runs out from where it was born)
+        const f = ringAt(F, x, z, this._k);
+        if (f <= 0) continue;
+        // (it moves the air and alarms what perches, but adds nothing to `k`: the air's sound stays as it was)
+        out.x += RD.x * f * F.air;
+        out.z += RD.z * f * F.air;
+        al += f;
+        continue;
+      }
       const f = this._frontK(F, x, z);
       if (f <= 0) continue;
       out.x += F.nx * f * F.air;
@@ -154,6 +168,7 @@ export class Wind {
   /** Send a gust front across the level. Returns its slot, or -1 (the piece off, a still level, no slot). */
   front(o = {}) {
     if (!this._on() || !o) return -1;
+    if (o.ring === true) return ringFront(this, o);
     // a front born at a point (the fight's: a roar from the boss) starts there; the still grove lets only those pass
     const ox = Number(o.x), oz = Number(o.z), born = Number.isFinite(ox) && Number.isFinite(oz);
     if (this.still && !born) return -1;
@@ -188,6 +203,7 @@ export class Wind {
       }
     }
     const n = Math.hypot(nx, nz);
+    F.ring = false;
     F.nx = nx / n;
     F.nz = nz / n;
     const num = (v, a, b) => (Number.isFinite(Number(v)) ? Number(v) : L.range(a, b));
@@ -281,6 +297,10 @@ export class Wind {
     let gust = 0;
     for (const F of this.fronts) {
       if (!F.on) continue;
+      if (F.ring) {
+        ringStep(F, dt);
+        continue;
+      }
       F.pos += F.speed * dt;
       const left = F.end - F.pos;
       // (an ambient front dies down while the world holds its breath; the fight's own goes on)
@@ -322,7 +342,8 @@ export class Wind {
     for (let i = 0; i < WIND_SLOTS; i++) {
       const F = this.fronts[i], a = A[i * 2], b = A[i * 2 + 1];
       if (!a || !b) continue;
-      if (F?.on && F.env > 0.001) {
+      if (F?.on && F.ring) ringWrite(F, a, b, this._k);
+      else if (F?.on && F.env > 0.001) {
         a.set(F.nx, F.nz, F.pos, F.strength * F.env * this._k);
         b.set(F.tail, F.lead, F.phase, 0);
       } else {
@@ -346,7 +367,7 @@ export class Wind {
     for (const v of U?.uWindFronts?.value ?? []) v.set(0, 0, 0, 0);
     this._wrote = false;
     this.speed = this.level = this.gust = 0;
-    for (const F of this.fronts) F.on = false;
+    for (const F of this.fronts) F.on = F.ring = false;
     for (const b of this.bursts) b.on = false;
     this._wispsGo();
     const fire = this.life.game?.fx?.fire;
@@ -485,7 +506,7 @@ export class Wind {
     if (this._wAcc > 1) this._wAcc = 1;
     // a front: more, born in its band where it passes the view
     for (const F of this.fronts) {
-      if (!F.on || F.env < 0.05) continue;
+      if (!F.on || F.ring || F.env < 0.05) continue;
       const sF = fx * F.nx + fz * F.nz;
       if (Math.abs(F.pos - sF) > 30) continue;
       this._wgAcc += dt * W.gust * rk * Math.min(1.5, F.strength) * F.env;
@@ -575,6 +596,8 @@ export class Wind {
   clear(why) {
     // a reset or the Lab hiding the world: what is in the air goes (the prevailing wind stays)
     for (const b of this.bursts) b.on = false;
+    // (a ring is a blow's air: it goes with the blow)
+    for (const F of this.fronts) if (F.ring) F.on = F.ring = false;
     if (why === 'hide') {
       for (const F of this.fronts) F.on = false;
       this._wispsGo();
