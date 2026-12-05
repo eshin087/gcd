@@ -54,7 +54,11 @@ not stack history here (that is the devlog's job). Keep each section short.
     open to full reach through the move, SAINT_KIT.motion). Turned down: b, both arms raised wide and high.
   - **[owner, 2026-12-04] Bai Wuji's raised Axe Heel**: the foot follows the shin (`flat` 0.2), the knee up and back;
     at `flat` 1 the raised foot was wrenched flat across the top of the leg ("the leg broke and the feet is upside
-    down"). The Hauler's Stomp wind-up: the owner wants it scarier and more epic (open).
+    down").
+  - **[owner, 2026-12-05] The Hauler's Stomp winds up heavier** (`?stompWind=a`, hauler/moves.js, ADR-stomp-wind; `0` the
+    stomp before): it sinks its weight, the knee comes up high with the chest arched back and the arms wide, and the slam
+    drives the body down after the foot; the standing foot stays planted. Turned down: b, the roar (fists overhead,
+    head back); c, the shiko (the leg out to its side).
 - **[hard] Blue means parry.** Nothing of a boss that signals an attack is blue / cyan (cosmetic cyan only).
   Red cues and red floor telegraphs stay red under any spell family (ADR-wj-own-marks).
 - **[hard] Combat must read to a watcher.** At the game camera you can tell who strikes, where the blades meet
