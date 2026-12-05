@@ -631,7 +631,7 @@ async function scenarioData() {
   // (COMBAT.md's floors: the cue 0.35 s before the impact, a first windup of 0.7 s in phase 1, hits 0.45 s apart)
   assert(TUNING.flashLead >= 0.35 - 1e-9 && TUNING.minFirstWindup >= 0.7 - 1e-9 && TUNING.minHitGap >= 0.45 - 1e-9, `his minimums are COMBAT.md's (cue ${TUNING.flashLead} >= 0.35, first windup ${TUNING.minFirstWindup} >= 0.7, hits ${TUNING.minHitGap} >= 0.45 apart)`);
   // every new field is `fs`-prefixed (the engine's names: this list; add an engine field here only if the engine has it)
-  const ENGINE = new Set(('tell flare feint windup hold cock active chance fixed pick damage knockback knockdown zone ring part track close travel dash lift leap air release cast sustain selfHit stance draw stopOn mikiri lock flit follow keys bolt pull grip noWorld groundMark blink dive hazard burn whoosh blockPush guardCost mo sweep '
+  const ENGINE = new Set(('tell flare feint windup hold cock active chance fixed pick damage knockback knockdown zone ring part track close travel dash lift leap air release cast sustain selfHit stance draw stopOn mikiri lock flit follow keys bolt pull grip noWorld groundMark blink dive hazard burn whoosh blockPush guardCost mo sweep closeBy '
     + 'label phase weight cooldown band recovery recoveryKeys counter transition manual hidden cat terrain gapCloser streak recoverOpen').split(' '));
   const bad = new Set();
   for (const name of MOVE_NAMES) {
@@ -1482,7 +1482,8 @@ async function scenarioBoostStep() {
     else {
       // (from phase 3 his gap-closers (descent, the punch) and the links fill the range, so footwork to jet in is
       // short; how OFTEN he steps is the tuning pass's: this only holds that he jets at all, seed by seed)
-      assert(B.stats.steps >= (form >= 3 ? 1 : 2), `phase ${form}: he jets at a far hero (${B.stats.steps} steps)`);
+      // (phase 2 asked for two in 16 s until the Long Walk turned black, ADR-combat-standard: its charge spends the time)
+      assert(B.stats.steps >= 1, `phase ${form}: he jets at a far hero (${B.stats.steps} steps)`);
       assert(minD >= S.stop - 0.2, `phase ${form}: never through the hero (closest ${minD.toFixed(2)} m >= ${S.stop - 0.2})`);
       assert(gaps.every((g) => g >= every - 0.05), `phase ${form}: a cooldown between steps (>= ${every} s: ${gaps.map((g) => g.toFixed(2)).join(', ')})`);
       assert(lens.every((l) => l <= S.max * 1.4 + 0.1), `phase ${form}: no step longer than its legs allow (${S.max} m straight)`);

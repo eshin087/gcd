@@ -1894,7 +1894,7 @@ export class Lab {
       this.game.blackout?.clear();
       this._syncCutBtns();
     });
-    this.ui.blackBtn.title = "a black (charged) blow's look (?black=; ADR-271): 0 = the violet eclipse, body and flare as before; a = the blackout: the picture drains to dark grey over the last 0.3 s before the cue, the boss stays lit with a white point on the striking part, colour snaps back on the strike; b = as a, the dark builds through the whole charge; c = as a, darker. Default b (the owner's pick)";
+    this.ui.blackBtn.title = "a black (charged) blow's look (?black=; ADR-271): 0 = the violet eclipse, body and flare as before; a = the blackout: the picture drains to dark grey over the last 0.3 s before the cue, the boss stays lit with a white point on the striking part, colour snaps back on the strike; b = as a, the dark builds through the whole charge; c = as a, darker; d = the cut (ADR-black-blow-d): nothing through the charge, the dark drops in at once on the cue, holds through the strike, fades back over 0.3 s; e = as d, the dark drops in at once when the charge begins. Default d (the owner's pick 2026-12-02; b before)";
     this.ui.blackImpactBtn = button(stkGrid, `blackImpact ${getBlackImpact()}`, () => {
       const M = BLACK_IMPACT.opts;
       setBlackImpact(M[(M.indexOf(getBlackImpact()) + 1) % M.length]);

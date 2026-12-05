@@ -49,7 +49,7 @@ const expect = (files, want) => {
   const got = names(pickOf(files));
   if (got !== want) fail(`pick for ${files.join(' + ')}: got ${got}, want ${want}`);
 };
-expect(['src/entities/enemies/halcyon/halcyon.js'], 'bossmotion,changelogcheck,city,cost,glyphcheck,whiff');
+expect(['src/entities/enemies/halcyon/halcyon.js'], 'bossmotion,changelogcheck,city,cost,glyphcheck,standard,whiff');
 expect(['docs/DEVLOG.md', 'CHANGELOG.md'], 'changelogcheck');
 expect(['changes/2026-11-30-a.md', 'docs/devlog/2026-11-30-a.md', 'docs/adr/a.md', 'docs/roadmap/2026-11-30-a.md'], 'changelogcheck');
 expect(['scripts/history.mjs'], 'changelogcheck,pagecheck,servecheck');

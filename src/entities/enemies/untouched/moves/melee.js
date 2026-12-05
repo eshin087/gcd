@@ -114,11 +114,13 @@ export function moves(X) {
         },
       ],
     },
-    /** The Axe Heel: the leg up over his head and the heel down through the road (red: dodge). A crater;
+    /** The Axe Heel: the leg up over his head and the heel down through the road (black: a charge; dodge). A crater;
      *  the pieces within 3 m shudder or topple. */
     axeHeel: {
       label: 'Axe Heel', phase: 1, weight: [1.7, 1.1, 0.8], cooldown: 6, band: [0, 3.4], recovery: 0.8, cat: 'area',
-      beats: [pocket({ ...kick('axe', R, 0.8, 30), knockback: 6, ring: 2.6, groundMark: { kind: 'slam' }, wjQuake: 'axe', wjWeight: 'heavy' })],
+      // (black, ADR-combat-standard: every fight one black blow, the owner 2026-12-04; it was red, 0.8 s, 30: the leg held up, a charge;
+      //  `cock` 0.9: the longer charge is all hold, the heel still comes down in ~0.15 s, as fast as before)
+      beats: [pocket({ ...kick('axe', TELL.K, 1.45, 36), fixed: true, cock: 0.9, knockdown: true, knockback: 6, ring: 2.6, groundMark: { kind: 'slam' }, wjQuake: 'axe', wjWeight: 'heavy' })],
     },
     /** The Lazy Step: no blow; he is simply at the hero's flank, hands in his pockets (his footwork). */
     lazyStep: {

@@ -1329,7 +1329,7 @@ export class Duelist {
     // the sword motion pass (ADR-226; kit.motion: the boss's numbers while its switch is on, else null):
     // the forearm turned toward the steel, the arms opening at the end of a blow
     if (this.kit.motion) {
-      const M = this.kit.motion();
+      const M = this.kit.motion(this); // (the duelist: a kit may answer by the move he is in; the False Saint's Long Walk)
       this.anim.gripMax = M?.gripMax ?? 0;
       // (the grip's side turned at a rate, not flipped in a frame: the boss motion audit, ADR-302)
       this.anim.gripRate = bossMotionOn() ? BOSS_MOTION.gripRate : 0;

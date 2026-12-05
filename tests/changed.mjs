@@ -64,17 +64,17 @@ export const RULES = [
 
   // one boss: his folder, his level, his set
   ...BOSSES.flatMap((b) => [
-    [dir(`src/entities/enemies/${b.enemy}`), [b.suite, 'bossmotion', 'whiff']], // (whiff: the air meter's bar walks every level, ADR-301)
+    [dir(`src/entities/enemies/${b.enemy}`), [b.suite, 'bossmotion', 'whiff', 'standard']], // (whiff: the air meter's bar walks every level, ADR-301)
     [file(`src/levels/${b.level}.js`), [b.suite, 'world']],
     ...b.sets.map((s) => [file(`src/world/${s}.js`), [b.suite, 'world']]),
   ]),
   // the Hauler (ADR-hauler-proto) and its level, the Interchange (ADR-interchange; no suite of its own yet: the world's
   // walk every level, whiff and bossmotion too)
-  [dir('src/entities/enemies/hauler'), ['glyphcheck', 'world', 'whiff', 'bossmotion']],
+  [dir('src/entities/enemies/hauler'), ['glyphcheck', 'world', 'whiff', 'bossmotion', 'standard']],
   [file('src/levels/interchange.js'), ['world', 'life', 'whiff']],
   [/^src\/world\/(interchange|haulerArenas)\.js$/, ['world', 'whiff']],
   // the wyrm and Cinderwood
-  [dir('src/entities/dragon'), ['integ', 'whiff']],
+  [dir('src/entities/dragon'), ['integ', 'whiff', 'standard']],
   [file('src/levels/cinderwood.js'), ['integ', 'world']],
   [/^src\/world\/(forest|forestTuning|undergrowth)\.js$/, ['integ', 'world']],
 

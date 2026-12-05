@@ -40,21 +40,44 @@ not stack history here (that is the devlog's job). Keep each section short.
 - **[hard] Timing floors** (COMBAT.md): first melee windup ≥ 0.7 s in phase 1, hits of a string ≥ 0.45 s
   apart, the cue ~0.35 s before impact. A boss is made fast by links, gap-closers, dashes and short
   recoveries, never by going under these. The owner was asked on 2026-12-01 and said "keep the limits".
-  The one exception: Wen Yao's 0.42 s first blows [owner, 2026-11-27: "stay fast", ADR-249]. It is HIS
-  exception, not a house number.
+  [owner, 2026-12-04: the combat audit, "fix all, Wen Yao too", ADR-combat-standard] Every boss keeps them now,
+  through the readable pace (a held cocked pose, the strike as fast as before), Wen Yao included (his 0.42 s
+  exception, ADR-249, is gone; `?pace=0` brings his old speed back); the cue is 0.35 s on all eleven. The only
+  exceptions are COMBAT.md "The standard"'s: quick jabs (kept, decision 3), counters and flurries, spells, Tian
+  Lei's run-in blows. `tests/integration/standard.mjs` holds it.
+- **[owner, 2026-12-04] Every fight has a black blow** (ADR-combat-standard): Axe Heel (Bai Wuji), the Long Walk
+  (Anselm) and Stomp (the Hauler) were re-tagged. The owner wants every black blow to look "scary, epic, and very
+  impactful whether it hits or misses": a look pass for the boss-effects phase.
+  - **[owner, 2026-12-04] The Long Walk's wind-up is the drawn bow** (`?lwWind=a`, falseSaint/moves/melee.js; `0` the
+    walk and short coil before): he plants wide, turned away, the right palm drawn back past the hip, the left arm
+    aimed at the hero; the straight lands with the arm STRAIGHT ("make the punch straight and not bent": his arms
+    open to full reach through the move, SAINT_KIT.motion). Turned down: b, both arms raised wide and high.
+  - **[owner, 2026-12-04] Bai Wuji's raised Axe Heel**: the foot follows the shin (`flat` 0.2), the knee up and back;
+    at `flat` 1 the raised foot was wrenched flat across the top of the leg ("the leg broke and the feet is upside
+    down").
+  - **[owner, 2026-12-05] The Hauler's Stomp winds up heavier** (`?stompWind=a`, hauler/moves.js, ADR-stomp-wind; `0` the
+    stomp before): it sinks its weight, the knee comes up high with the chest arched back and the arms wide, and the slam
+    drives the body down after the foot; the standing foot stays planted. Turned down: b, the roar (fists overhead,
+    head back); c, the shiko (the leg out to its side).
 - **[hard] Blue means parry.** Nothing of a boss that signals an attack is blue / cyan (cosmetic cyan only).
   Red cues and red floor telegraphs stay red under any spell family (ADR-wj-own-marks).
 - **[hard] Combat must read to a watcher.** At the game camera you can tell who strikes, where the blades meet
   and who is pushed back; bodies never merge and no flash hides the contact for more than a few frames.
-- **[owner, 2026-11-14] Defence is never punished.** The guard meter refills fast; an empty meter only knocks
-  the guard open ~0.5 s (no damage, no knockdown); a block never costs health (burning ground drains guard,
-  not HP); landed hits restore guard as well as parries.
+- **[owner, 2026-12-04] The guard has stakes** (ADR-guard-stakes, replacing 2026-11-14's "defence is never
+  punished" for the guard; `?guardMeter=old` the meter before). Moving, rolling and attacking never touch it;
+  blocking drains it; parries and perfect dodges (+15) fill it; it refills slowly (8/s from 1 s after he stops guarding or attacking; the owner, 2026-12-04: it was 3 s and felt too long). A broken guard
+  stuns 1.2 s and holds until the boss's next blow lands (2.4 s at most), that blow capped at 20 % health, the
+  meter back at 40. A block still never costs health. Numbers picked to playtest: tune from the owner's notes.
 - **[owner, 2026-12-01] Hazards need visible causes** (ADR-terrain-causes, ADR-fall-hint). No timed or random
   spawns near the hero; every effect comes visibly from its source. No red dashed ground strips under falling
   pieces on any level (`?fallCue=dust`). A boss-felled piece that lands on the hero covers him (no cyan ghost).
 - **[owner, 2026-11-23] No background colour change for a single perfect parry / dodge** (ADR-181: a dozen calm
   orange spark letters off the glancing blade). Exceptions the owner asked for: a streak COMBO may take the
   flurry's cold cast; a BLACK blow may darken the picture.
+- **[owner, 2026-12-02] The black blow's dark CUTS in on its cue** (`?black=d`, ADR-black-blow-d; b, the dark
+  building through the charge, before): all at once, held 0.3 s through the strike, colour back over 0.3 s
+  (eased, real time); a blow during the fade keeps the dark; at most 3 cuts a second (a 4th eases in). `e` (the
+  cut at the charge's start) was shown beside it and not picked. No new light, no flash.
 - **[owner, 2026-11-27] The parry streak's reward is planted deathblows** (ADR-211): Shatter Web cuts, blood,
   the flesh sound, no big blade arcs during the combo ("distracting").
 - **[owner] Grove: an unanswered sword draw costs about half health (75 of 160 + knockdown), not a kill**;
@@ -79,6 +102,10 @@ not stack history here (that is the devlog's job). Keep each section short.
   0.16 m drift before).
 - **[owner, 2026-11-30] Guard feet stay planted; the roll rises with the point out at his side** (ADR-308,
   `?guardFeet=a`, `?rollRise=b`).
+- **[owner, 2026-12-02] Smoother joins and gripping feet are ON** (ADR-hero-joins `?joins=c`, ADR-hero-feet-plant
+  `?feetPlant=a`; `=0` gives the old motion). Picked on film: a move's way out no longer stops a limb dead, and in his
+  cuts a planted foot holds its spot and re-steps instead of sliding. Joins `a` and `b` (inertialization) were worse
+  at the guard's entry: kept behind the switch, not the default. The guard's feet, the run and the roll are untouched.
 - **[owner, 2026-11-25] The run: blade forward-down beside the right leg, natural free-arm swing** (ADR-229,
   `?runSword=g2`, `?runArm=a`). The sword hand is drawn in two pieces (back of hand on the forearm, fingers on
   the sword); a blade "in line" with the forearm reads as a pole.
@@ -99,6 +126,26 @@ not stack history here (that is the devlog's job). Keep each section short.
   was rejected.
 - **[owner, 2026-11-20] The wyrm: build C** (lean, head high, quill mane; ADR-123, `?wyrmLook=`). Keep its
   surface, letters and palette: three full redraws were rejected. Change build, pose and menace only.
+- **[owner, 2026-12-04] The wyrm's neck** (ADR-wyrm-neck, `?wyrmNeck=0` the neck before): the chest turns and dips
+  after the head (CARRY: "More" in round 1, "about right" at yawK 0.6 / yawMax 0.55 / pitchMax 0.3; only in the
+  idle, the walk and the head-led moves, `CARRY_MOVES`: in a paw, wing or tail move the chest carries the blows'
+  spheres and their timing broke), a collar
+  joins the neck to the chest (the rigid tubes left a gap and sank into the body), a foe behind is lost over
+  one shoulder until the body turns ("lose you, then turn the whole body back, head leading"), the look holds
+  through the flash cuts.
+- **[owner, 2026-12-04] The wyrm's slam** (the plunge after the first perfect dodge; ADR-wyrm-neck point 5,
+  `?wyrmSlam=0` the slam before), picked in round 4: in the tail sweep's spin the head turns with the body, a little
+  ahead into the turn (`SPIN_HEAD`); in the slam and the thrash it looks along its body at the ground, and only as it
+  rises does it look for the hero again; the head rides a loose spring thrown into the floor with a small bounce
+  (`NECK_PLUNGE`). Turned down on the way: the roll held to 1.8 rad/s ("too slow"), then 6 rad/s alone ("not better",
+  "neck stiff / too slow"); the spring alone was "better, not right": the head held one way in the world through the
+  spin and looked at the hero every frame, so it read as tracking his perfect-dodge cuts.
+- **[owner, 2026-12-05] The wyrm's neck in its moves** (ADR-wyrm-neck point 6, `?wyrmNeckMoves=0` the neck before):
+  the tail whip's spin (pivot lash, cinder rake, rear guard, cataclysm) carries the head with the body like the tail
+  sweep's (`spinHead`), and the neck's roll is held to ~340°/s in every move but the flights. The roll limit was
+  turned down in the flights ("not better ... the head looks completely detached": the sky hunt's takeoff): they
+  keep it free and are their own pass. Left on purpose: the maw bites' fast snap (the strike pass, ADR-257, the
+  owner's pick: "leave the bite as it is").
 - **[owner] Homage bosses keep their own names and drop the source's signature marks** (legal pass,
   2026-12-01: ADR-fox-pearl-fire, ADR-wj-own-marks, ADR-hall-set-marks). Never name an outside work in code,
   docs, commits or the game; write "the source". Move ids may keep old words (`wokenOne`, `azureDraw`) on
@@ -160,7 +207,8 @@ measurement and say so in the PR.
 | What | Value | Where | Why |
 |---|---|---|---|
 | Phase-1 first windup / string gap / cue lead | ≥ 0.7 s / ≥ 0.45 s / ~0.35 s | COMBAT.md, boss tuning | [hard] reaction floors |
-| Wen Yao's first blows | 0.42 s | thousandFox tuning | owner's exception (ADR-249) |
+| Wen Yao's first blows | ≥ 0.7 s (was 0.42) | the shared pace, `TUNING.pace` | owner's "fix all, Wen Yao too" (ADR-combat-standard) |
+| Guard stakes | refill 8/s from 1 s after guarding or attacking stops, stun 1.2-2.4 s, cap 20 %, back at 40, perfect dodge +15 | `rules.js` `GUARD.stakes` | owner's pick to playtest (ADR-guard-stakes) |
 | Hero sword | 1.12 m | ADR-sword-b | owner tried it in game |
 | Light step stop | 1 m off the hurt surface | ADR-lunge-stop | no face-planting into the boss |
 | Parry pushback | 0.2 / 0.3 / 0.95 m (light / last / blue) | `combat/parryWeight.js` `PARRY_WEIGHT_B` | owner picked b from a filmed five-blow string; `deflectPush` 0.16 m is `?parryWeight=0` |

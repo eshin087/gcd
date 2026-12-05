@@ -114,6 +114,50 @@ const HERO = {
   },
   parry: parry(0.1, 'a parry of the boss\'s first normal / blue blow'),
   parryString: parryString(0.1, 'every blow of a boss string parried (the block tapped 0.1 s before each)'),
+  // (ADR-hero-joins / ADR-hero-feet-plant: the joins and turns those switches are about)
+  turns: {
+    ...chain(5, 1, 'the light combo, the aim swung 70 degrees to his left before each hit (the feet through the turns)'),
+    start: (c) => {
+      c.hits = 0;
+      c.lastAtk = null;
+      c.aimA = 0;
+      c.turnAim = () => {
+        const p = c.g.player;
+        c.aimA += 1.22;
+        c.setAim({ x: p.position.x + 8 * Math.cos(c.aimA), z: p.position.z - 8 * Math.sin(c.aimA) });
+      };
+      c.turnAim();
+      c.g.player._buffer('light');
+    },
+    frame: (c) => {
+      const a = c.g.player.atk;
+      if (c.hits < 5 && a && a !== c.turned && a.t >= (a.def.windup ?? 0) + (a.def.active ?? 0)) {
+        c.turned = a;
+        c.turnAim();
+        c.g.player._buffer('light');
+      }
+    },
+    focus: null,
+  },
+  runCut: {
+    what: 'a run toward the boss, hit 1 out of it, the stick let go (the run, swing and stand joins)', dist: 9, max: 3, tail: 30,
+    start: (c) => { c.g.input.setVirtualAxis(1, 0); },
+    frame: (c, f) => {
+      if (f === 40) c.g.player._buffer('light');
+      if (f === 46) c.g.input.setVirtualAxis(0, 0);
+    },
+    done: (c, f) => f > 60 && !busy(c.g.player),
+  },
+  cutGuard: {
+    what: 'hit 1, the guard raised in its recovery, held 0.6 s (a swing cancelled into the guard)', dist: 5, max: 2.5, tail: 24,
+    start: (c) => { c.blockAt = -1; c.g.player._buffer('light'); },
+    frame: (c, f) => {
+      const a = c.g.player.atk;
+      if (c.blockAt < 0 && a && a.t >= (a.def.windup ?? 0) + (a.def.active ?? 0) + 0.04) { press(c.g, '@block'); c.blockAt = f; }
+      if (c.blockAt >= 0 && f === c.blockAt + 36) free(c.g, '@block');
+    },
+    done: (c, f) => c.blockAt >= 0 && f > c.blockAt + 36 && c.g.player.state !== 'block' && !busy(c.g.player),
+  },
   perfectParry: parry(0.04, 'a perfect parry (the press 0.04 s before the blow)'),
 };
 

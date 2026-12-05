@@ -35,7 +35,7 @@ const { Destructibles, STATE: PIECE, reseedBreaks } = await imp('src/world/destr
 const { BREAK } = await imp('src/world/breakTuning.js');
 const { resolveOn } = await imp('src/world/edge.js');
 const { buildDeadTree, buildBoulder, buildStump, geosHeight, createForest } = await imp('src/world/forest.js');
-const { TELL, TELL_STYLE, RESULT, DEFENSE, POSTURE, GUARD } = await imp('src/combat/rules.js');
+const { TELL, TELL_STYLE, RESULT, DEFENSE, POSTURE, GUARD, setGuardMode } = await imp('src/combat/rules.js');
 const { Player, TUNE: TUNE_P } = await imp('src/entities/player/player.js');
 const { DIM: HERO_DIM, setHeroGlyphScale } = await imp('src/entities/player/model.js');
 const { Dragon } = await imp('src/entities/dragon/dragon.js');
@@ -831,7 +831,7 @@ async function scenarioPressure() {
         if (n === 'combat:flash' && e?.source === 'dragon') flashes.push([game.time, e.tell, e.attack]);
         if (n === 'dragon:windup') { winds.push([game.time, e.name]); const c = catOf(e.name); cats[c] = (cats[c] || 0) + 1; tellsOf[e.name] = (tellsOf[e.name] || 0) + 1; }
         if (n === 'player:hurt') hurt++;
-        if (process.env.GCD_PDBG && /dragon:windup|combat:flash|combat:tell|dragon:takeoff|dragon:land|dragon:attack/.test(n)) dbgLog.push([game.time, `${n.split(':')[1]} ${e?.name ?? e?.attack ?? ''}${n === 'combat:tell' ? ` ${e.tell} in ${e.impactIn?.toFixed(2)}` : ''} [${d.brain.action?.name ?? 'idle'} ${d.brain.action?.phase ?? ''} amb${d.brain.stats.ambient} dist ${d.sense.dist.toFixed(1)}]`]);
+        if (process.env.GCD_PDBG && /dragon:windup|combat:flash|combat:tell|dragon:takeoff|dragon:land|dragon:attack/.test(n)) dbgLog.push([game.time, `${n.split(':')[1]} ${e?.name ?? e?.attack ?? ''}${n === 'combat:tell' ? ` ${e.tell} in ${e.impactIn?.toFixed(2)}` : ''} [${d.brain.action?.name ?? 'idle'} ${d.brain.action?.phase ?? ''} amb${d.brain.stats.ambient} dist ${d.sense.dist.toFixed(1)} ang ${d.sense.absAng?.toFixed(2)}]`]);
       };
       const H = d.hazards.list;
       const pr = game.player.radius ?? 0.45;
@@ -977,12 +977,21 @@ async function scenarioPressure() {
     const mean = [1, 2, 3].map((ph) => { const xs = rows.filter((x) => x.ph === ph); return xs.reduce((a, x) => a + x.perMin, 0) / Math.max(1, xs.length); });
     assert(mean[1] >= mean[0] * A.ramp && mean[2] >= mean[1] * A.ramp, `the seeds' mean: each phase busier than the last by x${A.ramp} (cues/min ${mean.map((v) => v.toFixed(1)).join(' < ')})`);
   }
+  // the longest gap: maxGap in the seeds' mean, maxGapSeed per seed (ADR-pace-seed-mean; without maxGapSeed, maxGap
+  // per seed as before)
+  const GS = A.maxGapSeed ?? A.maxGap;
+  if (A.maxGapSeed) {
+    for (const ph of [1, 2, 3]) {
+      const xs = rows.filter((x) => x.ph === ph), m = xs.reduce((a, x) => a + x.gapMax, 0) / Math.max(1, xs.length);
+      assert(m <= perPhase(A.maxGap, ph), `the seeds' mean P${ph}: longest gap between cues ${m.toFixed(2)} s <= ${perPhase(A.maxGap, ph)} s (${xs.map((x) => x.gapMax.toFixed(2)).join(', ')})`);
+    }
+  }
   for (const seed of SEEDS) {
     const r = [1, 2, 3].map((ph) => rows.find((x) => x.seed === seed && x.ph === ph));
     const RS = A.rampSeed ?? A.ramp;
     assert(r[1].perMin >= r[0].perMin * RS && r[2].perMin >= r[1].perMin * RS, `seed ${seed}: each phase busier than the last by x${RS} (cues/min ${r.map((x) => x.perMin.toFixed(1)).join(' < ')})`);
     for (const x of r) {
-      assert(x.gapMax <= perPhase(A.maxGap, x.ph), `seed ${seed} P${x.ph}: longest gap between cues ${x.gapMax.toFixed(2)} s <= ${perPhase(A.maxGap, x.ph)} s`);
+      assert(x.gapMax <= perPhase(GS, x.ph), `seed ${seed} P${x.ph}: longest gap between cues ${x.gapMax.toFixed(2)} s <= ${perPhase(GS, x.ph)} s`);
       // the categories this phase has: attacks the AI may pick in it (tuning weight > 0 there)
       const want = new Set();
       for (const name in ATTACKS) {
@@ -1255,6 +1264,10 @@ async function scenarioBreach() {
   const feetB = settleB.guardFeetMode(), riseB = settleB.rollRiseMode();
   settleB.setGuardFeet('today');
   settleB.setRollRise('today');
+  // (and the wyrm's neck in its moves as before, `?wyrmNeckMoves=0` (ADR-wyrm-neck): its held roll and the whip's head
+  // shift the seeded fight, and the hero, walking back in while he defends, was 32.90 m out after the 30 s, 30.55 the bound)
+  const { setLook: setLookB } = await imp('src/entities/enemies/duelist/lookSwitch.js');
+  setLookB('wyrmNeckMoves', '0');
   fightSetup(G, { ai: true });
   Math.random = mulberry32(4242);
   d.debug.setHp(TUNING.phaseAt[1] - 0.01);
@@ -1401,6 +1414,7 @@ async function scenarioBreach() {
   SFX.tempo = tempo0;
   settleB.setGuardFeet(feetB);
   settleB.setRollRise(riseB);
+  setLookB('wyrmNeckMoves', null);
   return G;
 }
 
@@ -2367,6 +2381,78 @@ async function scenarioAsciiHud() {
 // meter is still blocked and knocks the guard open (a short stagger, no knockdown, no damage); it
 // refills by itself, also behind a held guard and in a swing; a parry and a cut that lands give
 // some back at once; a contact stream keeps its HP chip and leaves the meter alone.
+/**
+ * STAKES (ADR-guard-stakes, the game's default; the headless suites keep the meter before unless a test sets it): moving
+ * and swinging never touch the meter; blocks drain it; it refills only slowly; a perfect dodge fills it; a broken guard
+ * holds him open until the next blow lands (holdMax s at most), that blow capped at capFrac of his health, the meter back
+ * at restore after it (or when the hold runs out with no blow).
+ */
+async function scenarioStakes() {
+  out('\n== scenario STAKES (the guard with stakes: slow refill, a broken guard held open into one capped blow) ==');
+  const S = GUARD.stakes;
+  setGuardMode('stakes');
+  const G = build();
+  try {
+    const { game, input } = G;
+    fightSetup(G);
+    const d = game.dragon, p = game.player;
+    const blow = (damage, tell = TELL.NORMAL) => p.takeHit({ damage, tell, attack: 'bite', attacker: d, knockback: 2 });
+    const guardUp = () => { settle(G); place(G, 6); p.guard = p.maxGuard; p.guardWait = 0; input.press(1); run(G, 0.6, { passive: true }); };
+    // 1) moving and swinging cost nothing
+    settle(G); place(G, 14); p.guard = 50; p.guardWait = 9;
+    input.axis = { x: 1, y: 0 }; run(G, 0.8, { passive: true }); input.axis = { x: 0, y: 0 };
+    p._buffer('light'); run(G, 0.8, { passive: true });
+    assert(p.guard >= 50 - 1e-6, `moving and a swing never drain the meter (50 → ${p.guard.toFixed(1)})`);
+    // 2) the slow refill: none while the guard is held, then from regenDelay s after it drops (the owner's note 2026-12-04)
+    guardUp();
+    blow(40);
+    const g0 = p.guard;
+    run(G, S.regenDelay + 1, { passive: true });
+    assert(Math.abs(p.guard - g0) < 1e-6 && p.blocking, `no refill while he holds the guard (${g0.toFixed(0)} → ${p.guard.toFixed(1)})`);
+    input.up(1);
+    run(G, S.regenDelay - 0.2, { passive: true });
+    assert(Math.abs(p.guard - g0) < 1e-6, `nor for ${S.regenDelay} s after it drops (${g0.toFixed(0)} → ${p.guard.toFixed(1)})`);
+    run(G, 1.2, { passive: true });
+    assert(p.guard > g0 && p.guard < g0 + S.regenRate * 1.2 + 1, `then only ${S.regenRate}/s (${g0.toFixed(0)} → ${p.guard.toFixed(1)})`);
+    // (and none in a swing)
+    p.guard = 50; p.guardWait = 0; p._buffer('light'); run(G, 2 * DT, { passive: true });
+    const gS = p.guard; run(G, 4 * DT, { passive: true });
+    assert(p.state === 'attack' && p.guard === gS, `no refill in a swing (${gS.toFixed(1)} → ${p.guard.toFixed(1)}, ${p.state})`);
+    run(G, 1.5, { passive: true });
+    // 3) a perfect dodge fills it
+    settle(G); place(G, 3); p.guard = 30; p.guardWait = 9;
+    input.axis = { x: 1, y: 0 }; input.tap('Space'); run(G, 2 * DT, { passive: true });
+    const gD = p.guard;
+    const rD = p.takeHit({ damage: 10, tell: TELL.RED, attack: 'bite', attacker: d, knockback: 2 });
+    assert(rD === RESULT.PERFECT && p.guard >= gD + S.perfectDodge - 1e-6, `a perfect dodge gives back ${S.perfectDodge} (${gD.toFixed(0)} → ${p.guard.toFixed(0)}, ${rD})`);
+    input.axis = { x: 0, y: 0 };
+    run(G, 1.5, { passive: true });
+    // 4) a broken guard: held open, the next blow capped, the meter back at restore
+    guardUp();
+    p.guard = 5;
+    blow(20);
+    assert(p.state === 'stagger' && p.guard === 0 && p.openHold >= S.holdMax - 1e-6, `a broken guard: stunned, held open up to ${S.holdMax} s (${p.state}, guard ${p.guard}, hold ${p.openHold})`);
+    input.up(1);
+    run(G, S.openDur + 0.3, { passive: true });
+    assert(p.state === 'stagger', `still open after ${S.openDur} s while no blow came (${p.state})`);
+    const hp0 = p.hp;
+    const rH = blow(90, TELL.BLUE);
+    assert(rH === RESULT.HIT && Math.abs(hp0 - p.hp - S.capFrac * p.maxHp) < 1e-6 && p.openHold === 0 && p.guard >= S.restore - 1e-6,
+      `the blow that lands in it is capped at ${S.capFrac * 100} % (${(hp0 - p.hp).toFixed(1)} of 90), the meter back at ${S.restore} (${p.guard})`);
+    // 5) no blow: up again when the hold runs out, the meter at restore
+    run(G, 3, { passive: true });
+    guardUp();
+    p.guard = 5;
+    blow(20);
+    input.up(1);
+    run(G, S.holdMax + 0.4, { passive: true });
+    assert(p.state !== 'stagger' && p.openHold === 0 && p.guard >= S.restore - 1e-6, `no blow in ${S.holdMax} s: up again, the meter at ${S.restore} (${p.state}, ${p.guard.toFixed(0)})`);
+  } finally {
+    setGuardMode('old');
+  }
+  return G;
+}
+
 async function scenarioGuard() {
   out('\n== scenario GUARD (the guard meter: a block costs guard, not HP; knocked open; the refill; parries and hits restore) ==');
   const G = build();
@@ -9986,6 +10072,7 @@ async function scenarioLooks() {
   const { BODY, HERO_INK, sheetOffset, tintHero } = await imp('src/entities/player/model.js');
   const { SWALLOW_TINT } = await imp('src/entities/player/gear/swallow.js');
   const LSL = await imp('src/entities/player/lightStep.js');
+  const { setLook } = await imp('src/entities/enemies/duelist/lookSwitch.js');
   const D = HERO_DIM;
   const { ell, cap, shell, restSpine } = heroShapes(BODY, D);
   const PART_U = ['uHeroPartInk', 'uHeroPartFill', 'uHeroPartRim'];
@@ -10376,8 +10463,12 @@ async function scenarioLooks() {
     const step = (s) => go(G, s, each);
     // (the route the cloth bounds were set on: the swing's step taken whole, ADR-lunge-stop's `?lungeStop=0`. With
     // the stop the chain ends 0.4 m further from the wyrm and the robe's hem dips 9 cm on the roll cut's first frame)
+    // (and the wyrm's neck before ADR-wyrm-neck, `?wyrmNeck=0`: its chest turning toward the hero moves the hurt
+    // spheres the route's cuts stop on, the sprint slash ends a few centimetres elsewhere and the free hand's count
+    // moves 14 -> 21 frames; the hero's cloth is the subject here, not the wyrm)
     LSL.setLungeStop('0');
-    try { heroRoute(G, step, (ph) => { phase = ph; }); } finally { LSL.setLungeStop(LSL.LUNGE_STOP_DEFAULT); }
+    setLook('wyrmNeck', '0');
+    try { heroRoute(G, step, (ph) => { phase = ph; }); } finally { LSL.setLungeStop(LSL.LUNGE_STOP_DEFAULT); setLook('wyrmNeck', null); }
     phase = 'death';
     p.debug.kill();
     step(4);
@@ -11796,6 +11887,9 @@ async function scenarioBroodBusy() {
   // brood's scheduling is the subject here, not the wyrm's motion)
   const { setLook } = await imp('src/entities/enemies/duelist/lookSwitch.js');
   setLook('wyrmFix', '0');
+  // (the same for the neck, `?wyrmNeck=0` (ADR-wyrm-neck): its chest carry and lost look shift the moves by frames
+  // again and the one late cue is gone)
+  setLook('wyrmNeck', '0');
   // (the drakelings, `?phoenix=off`: their dives after busyWait are the subject; the phoenixes: PHOENIX)
   const PHX = await imp('src/entities/dragon/phoenix.js'), phx0 = PHX.phoenixLook();
   PHX.setPhoenixLook('off');
@@ -11913,6 +12007,7 @@ async function scenarioBroodBusy() {
   B.clear();
   G.watch = null;
   setLook('wyrmFix', null);
+  setLook('wyrmNeck', null);
   PHX.setPhoenixLook(phx0);
   return G;
 }
@@ -12491,9 +12586,10 @@ async function scenarioBatch() {
   out(`   hero: ${heroSrc.length} source meshes → ${heroDrawn.length} drawn (${heroMats} materials) · wyrm: ${wyrmSrc.length} → ${wyrmDrawn.length} drawn (${wyrmMats} materials + ${wyrmDrawn.filter((m) => !m.userData.rigidBatch).length} unbatched) · ${reg.count} bones of ${RIGID_MAX - 1}`);
   assert(heroSrc.length > 100 && heroDrawn.length === heroMats && heroDrawn.length <= p.rig.mats.length && heroDrawn.every((m) => m.userData.rigidBatch && m.parent === p.object3d && !m.frustumCulled),
     `the hero draws one batch per material (${heroDrawn.length} meshes for ${heroSrc.length} parts)`);
-  const membranes = d.model.wings.map((w) => w.membrane.mesh);
+  // (rewritten every frame, unbatched: the two wing membranes, and the neck's collar with ?wyrmNeck=a, rig/collar.js)
+  const membranes = [...d.model.wings.map((w) => w.membrane.mesh), ...(d.rig.collar?.meshes ?? [])];
   assert(wyrmSrc.length > 150 && wyrmDrawn.length === wyrmMats + membranes.length && membranes.every((m) => wyrmDrawn.includes(m) && !isRigidSource(m)),
-    `the wyrm draws one batch per material plus its two wing membranes (${wyrmDrawn.length} meshes for ${wyrmSrc.length} parts)`);
+    `the wyrm draws one batch per material plus its ${membranes.length} meshes rewritten every frame (the wing membranes, the neck's collar; ${wyrmDrawn.length} meshes for ${wyrmSrc.length} parts)`);
   assert(heroAll.length === heroSrc.length + p.batch.meshes.length + 1 && p.batch.bones === heroSrc.length && d.batch.bones === wyrmSrc.length && reg.count === heroSrc.length + wyrmSrc.length
     && heroSrc.every((m) => m.geometry.attributes.position && m.visible !== undefined) && p.rig.flask.parent && isRigidSource(p.rig.flask),
     `the source meshes stay in the scene graph as bones (${reg.count} bones)`);
@@ -12547,7 +12643,7 @@ async function scenarioBatch() {
   assert(drawn(p.object3d, shadow).length === 0 && drawn(d.object3d, shadow).length === membranes.length && casts(p.batch, p.object3d) && casts(d.batch, d.object3d) && reg.casting === true
     && heroSrc.every((m) => (m.layers.mask & (1 << LAYER_CASTER)) !== 0) && tris([p.batch.shadow]) === tris(heroSrc) && tris([d.batch.shadow]) === tris(wyrmSrc)
     && new Set(p.batch.shadow.geometry.attributes.aRigid.array).size === heroSrc.length,
-    `each actor casts its moon shadow with one mesh on LAYER_CASTER_RIGID (hero ${tris([p.batch.shadow])} triangles, wyrm ${tris([d.batch.shadow])}); only the membranes are left on LAYER_CASTER`);
+    `each actor casts its moon shadow with one mesh on LAYER_CASTER_RIGID (hero ${tris([p.batch.shadow])} triangles, wyrm ${tris([d.batch.shadow])}); only the membranes and the collar are left on LAYER_CASTER`);
   d.setShadowCasting(false);
   sync();
   const off = worldOnly(d.batch) && drawn(d.object3d, shadowRigid).length === 0 && drawn(d.object3d, shadow).length === 0 && casts(p.batch, p.object3d) && reg.casting === true;
@@ -16734,6 +16830,96 @@ async function scenarioWyrmMotion() {
   return G;
 }
 
+
+// ================================================================== scenario: wyrmgaze (opt-in audit, 2026-12-02)
+// The owner: "the dragon boss still has moments where it does bad neck twist ... during the perfect dodge flash it
+// seems to track him". Every attack with the hero standing in front, at its side, behind it, and perfect-dodging
+// each blow (the Ghostep blinks him behind the wyrm); then the hero blinking behind it and circling through its
+// back while it watches (tests/integration/wyrmLookAudit.mjs). GCD_MOVES=a,b the attacks, GCD_ANS=stand,ghost,...
+// the answers, GCD_AUDIT_OUT=file.json the rows.
+async function scenarioWyrmGaze() {
+  out('\n== scenario WYRMGAZE (opt-in audit: the neck whipping or wringing as the wyrm tracks the hero) ==');
+  const { makeLookAudit } = await import(pathToFileURL(`${ROOT}/tests/integration/wyrmLookAudit.mjs`).href);
+  { const { setLook } = await imp('src/entities/enemies/duelist/lookSwitch.js'); for (const kv of (process.env.GCD_LOOKS || '').split(',').filter(Boolean)) { const [k, v] = kv.split('='); setLook(k, v); } }
+  const { ATTACKS } = await imp('src/entities/dragon/attacks.js');
+  const G = build();
+  fightSetup(G);
+  const { game, input } = G;
+  const d = game.dragon, p = game.player;
+  p.debug.noRiposte = true;
+  p.debug.god = true;
+  const A = makeLookAudit({ THREE, G, DT });
+  const rows = [];
+  const only = process.env.GCD_MOVES ? new Set(process.env.GCD_MOVES.split(',')) : null;
+  const answers = (process.env.GCD_ANS || 'stand,ghost,side,behind').split(',');
+  const go = (label, start, opts) => { const r = A.measure(label, start, opts); rows.push(r); A.print(out, r); return r; };
+  const FAR = new Set(['breath', 'fireball', 'charge', 'leap']);
+  // the situations first
+  if (!only || only.has('situations')) {
+    go('idle/blinkBehind', () => { settle(G); place(G, 6, 0.1); run(G, 1, { passive: true }); place(G, 3.2, Math.PI * 0.97); }, { secs: 3 });
+    go('idle/blinkSide', () => { settle(G); place(G, 6, 0.1); run(G, 1, { passive: true }); place(G, 4, Math.PI * 0.55); }, { secs: 3 });
+    for (const [lab, w] of [['orbit', 0.9], ['orbitFast', 1.8]]) {
+      go(`idle/${lab}`, () => { settle(G); place(G, 6, 0.1); }, { secs: 6, each: (i) => { const a = d.yaw + 0.1 + w * i * DT, c = d.position; p.debug.teleport(c.x + Math.sin(a) * 6 * SIZE, c.z + Math.cos(a) * 6 * SIZE); } });
+    }
+    go('chase/orbit', () => { settle(G); place(G, 14, 0); d.debug.setAI(true); }, { secs: 7, each: (i) => { const a = d.yaw + 1.2 * i * DT, c = d.position; p.debug.teleport(c.x + Math.sin(a) * 12 * SIZE, c.z + Math.cos(a) * 12 * SIZE); } });
+    d.debug.setAI(false);
+    go('stagger/behind', () => { settle(G); place(G, 5, 0.1); d.debug.stagger(); place(G, 3.2, Math.PI * 0.97); }, { secs: 4, done: () => !d.brain.action });
+  }
+  for (const name of Object.keys(ATTACKS)) {
+    if (name.startsWith('__') || (only && !only.has(name))) continue;
+    const ph = Math.max(1, TUNING.attacks[name]?.phase ?? ATTACKS[name].phase ?? 1);
+    for (const ans of answers) {
+      let impactT = null, acted = false, ghosts = [];
+      const t0 = { v: 0 };
+      G.watch = (n, e) => {
+        if (n === 'combat:tell' && e?.attack === name) { impactT = game.time + e.impactIn; acted = false; }
+        else if (n === 'combat:flash' && e?.attack === name) { impactT = game.time + TUNING.flashLead; }
+        if (n === 'player:ghostep') { const w = Math.atan2(p.position.x - d.position.x, p.position.z - d.position.z) - d.yaw; ghosts.push(`${(game.time - t0.v).toFixed(2)}s/${Math.round(((w * 180) / Math.PI + 540) % 360 - 180)}°/${Math.hypot(p.position.x - d.position.x, p.position.z - d.position.z).toFixed(1)}m`); }
+      };
+      const ang = ans === 'side' ? 1.5 : ans === 'behind' ? Math.PI * 0.92 : 0.1;
+      const r = go(`${name}/${ans}`, () => {
+        settle(G);
+        if (d.phase !== ph) d.enterPhase(ph);
+        settle(G);
+        d.hazards?.clear?.();
+        d.brood?.clear?.();
+        game.world?.restore?.();
+        place(G, FAR.has(name) ? 11 : ans === 'behind' ? 6 : 5.5, ang);
+        run(G, 0.6, { passive: true });
+        place(G, FAR.has(name) ? 11 : ans === 'behind' ? 6 : 5.5, ang);
+        t0.v = game.time;
+        if (process.env.GCD_STREAK) p.streak = Number(process.env.GCD_STREAK);
+        d.brain.startAction(ATTACKS[name]);
+      }, {
+        secs: 14,
+        done: () => !d.brain.action,
+        each: () => {
+          input.axis = { x: 0, y: 0 };
+          if (ans !== 'ghost' || impactT === null || acted) return;
+          const left = impactT - game.time - DT;
+          if (left <= 0.1) {
+            acted = true;
+            const dp = d.position, pp = p.position;
+            const dx = dp.x - pp.x, dz = dp.z - pp.z, l = Math.hypot(dx, dz) || 1;
+            input.axis = { x: dx / l, y: -dz / l };
+            input.tap('Space');
+          }
+        },
+      });
+      r.ghost = ghosts;
+      if (ans === 'ghost') out(`      (ghosteps @ ${ghosts.join(', ') || 'none'})`);
+      if (process.env.GCD_SERIES) for (const l of r.series) out(`        ${l}`);
+      G.watch = null;
+      if (d.brain.action) d.brain.stopAction?.(true);
+    }
+  }
+  const flagged = rows.filter((r) => r.flags.length);
+  out(`
+  ${flagged.length} of ${rows.length} flagged`);
+  if (process.env.GCD_AUDIT_OUT) fs.writeFileSync(process.env.GCD_AUDIT_OUT, JSON.stringify(rows, null, 1));
+  return G;
+}
+
 // ================================================================== scenario: wyrmneck (opt-in probe, ADR-297)
 // The neck's roll about its own bones, every frame, over the death from every start (the hero at its side,
 // behind it, a posture break, the plunge, mid-move) and the breath (tests/integration/wyrmNeckProbe.mjs):
@@ -17077,6 +17263,138 @@ async function scenarioWyrmFix() {
 // page; '0' headless) lays the run's pose over the roll's tail, so he is up in the stride well before the
 // state lets him run, with no pop at the hand-over, the roll's timings (gameplay) the same, and a stick let go
 // mid-roll still settling to the same stand.
+/** ?joins= (ADR-hero-joins): the roll's way out into the stand (its recovery), today against the inertial forms:
+ *  the worst second difference of the hero's joints around the join, at 60 fps and at a slow phone's 24 fps. */
+async function scenarioJoins() {
+  out('\n== scenario JOINS (?joins=: the hero\'s joins carry his speed instead of fading from a frozen pose; ADR-hero-joins) ==');
+  const JN = await imp('src/entities/player/joins.js');
+  const was = JN.joinsMode();
+  const v = new THREE.Vector3();
+  let last = null;
+  const take = (mode, dt = DT) => {
+    JN.setJoins(mode);
+    const G = (last = build());
+    const { game, input } = G;
+    fightSetup(G);
+    settle(G);
+    place(G, 14);
+    const p = game.player, R = p.rig;
+    const pts = () => [R.pelvis, R.head, R.sword, R.arms.L.wrist ?? R.arms.L.fore, R.legs.R.shin, R.legs.L.shin, R.legs.R.foot, R.legs.L.foot];
+    const fr = [];
+    let end = -1, bad = 0;
+    input.axis = { x: 0, y: 1 };
+    input.tap('Space');
+    const n = Math.round(1.4 / dt);
+    for (let i = 0; i < n; i++) {
+      if (i === 2) input.axis = { x: 0, y: 0 };
+      aimAt(G);
+      G.tick(dt);
+      if (end < 0 && i > 2 && p.state !== 'roll') end = i;
+      const on = p.lean ? p.lean.on : false;
+      if (p.lean) p.lean.on = false;
+      R.root.updateMatrixWorld(true);
+      const P = p.position;
+      // (the tip: 1 m down the blade)
+      const k = pts().map((o) => { v.set(0, 0, 0).applyMatrix4(o.matrixWorld); return [v.x - P.x, v.y - P.y, v.z - P.z]; });
+      v.set(0, 0, 1).applyMatrix4(R.sword.matrixWorld);
+      k.push([v.x - P.x, v.y - P.y, v.z - P.z]);
+      for (const q of k) for (const c of q) if (!Number.isFinite(c)) bad++;
+      fr.push(k);
+      if (p.lean) p.lean.on = on;
+    }
+    // the worst second difference (m a frame², at this dt) around the roll's end: 2 frames before to 0.33 s after
+    let pop = 0, step = 0;
+    const a0 = Math.max(2, end - 2), a1 = Math.min(fr.length - 1, end + Math.round(0.33 / dt));
+    for (let i = a0; i <= a1; i++) for (let j = 0; j < fr[i].length; j++) pop = Math.max(pop, Math.hypot(...fr[i][j].map((c, m) => c - 2 * fr[i - 1][j][m] + fr[i - 2][j][m])));
+    for (let i = 1; i < fr.length; i++) for (let j = 0; j < fr[i].length; j++) step = Math.max(step, Math.hypot(...fr[i][j].map((c, m) => c - fr[i - 1][j][m])));
+    return { pop, step, end, bad };
+  };
+  try {
+    const O = take('0'), A = take('a'), C = take('c');
+    out(`     the roll's way out, worst jolt: today ${(O.pop * 1000).toFixed(0)} mm/f², a ${(A.pop * 1000).toFixed(0)}, c ${(C.pop * 1000).toFixed(0)}`);
+    assert(O.bad + A.bad + C.bad === 0, 'every pose finite');
+    assert(A.end === O.end && C.end === O.end && O.end > 0, `the roll ends on the same frame (${O.end} / ${A.end} / ${C.end}): the joins are drawn, not gameplay`);
+    assert(C.pop < 0.85 * O.pop, `c (dead blending) takes the stop out of the roll's way out (${(O.pop * 1000).toFixed(0)} → ${(C.pop * 1000).toFixed(0)} mm/f²)`);
+    assert(A.pop < O.pop, `a (inertialization) too (${(O.pop * 1000).toFixed(0)} → ${(A.pop * 1000).toFixed(0)} mm/f²)`);
+    // a slow phone's frames (42 ms): the offset's curves are exact per step, nothing blows up
+    for (const m of ['a', 'b', 'c']) {
+      const S = take(m, 1 / 24), S0 = take('0', 1 / 24);
+      out(`     at 24 fps, ${m}: worst jolt ${(S.pop * 1000).toFixed(0)} mm/f² (today ${(S0.pop * 1000).toFixed(0)}), biggest step ${S.step.toFixed(3)} m (today ${S0.step.toFixed(3)})`);
+      assert(S.bad === 0 && S.step < S0.step + 0.05 && S.pop < 1.5 * S0.pop, `${m} at 24 fps: finite, no bigger step or jolt than today's`);
+    }
+  } finally {
+    JN.setJoins(was);
+  }
+  return last;
+}
+
+/** ?feetPlant= (ADR-hero-feet-plant): the light combo with the aim swung 70° before each hit; the planted feet's
+ *  ground travel through the cuts, today against the world-pinned feet; the guard's feet untouched. */
+async function scenarioFeetPlant() {
+  out('\n== scenario FEETPLANT (?feetPlant=: the hero\'s feet hold the ground through his fight moves; ADR-hero-feet-plant) ==');
+  const FP = await imp('src/entities/player/feetPlant.js');
+  const was = FP.feetPlantMode();
+  const v = new THREE.Vector3();
+  let last = null;
+  const take = (mode, guard = false) => {
+    FP.setFeetPlant(mode);
+    const G = (last = build());
+    const { game, input } = G;
+    fightSetup(G);
+    settle(G);
+    place(G, 14);
+    const p = game.player, R = p.rig;
+    let aim = Math.atan2(game.dragon.position.x - p.position.x, game.dragon.position.z - p.position.z);
+    const aimNow = () => game.mouseGround.set(p.position.x + 8 * Math.sin(aim), 0, p.position.z + 8 * Math.cos(aim));
+    const feet = [];
+    let slide = 0, step = 0, bad = 0, hits = 0, lastAtk = null;
+    const turned = new Set();
+    if (guard) input.press(1);
+    else {
+      aim += 1.22;
+      aimNow();
+      input.click(0);
+    }
+    for (let i = 0; i < 180; i++) {
+      if (guard && i === 60) input.up(1);
+      const a = p.atk;
+      if (!guard && a && a !== lastAtk) { lastAtk = a; hits++; }
+      if (!guard && a && hits < 5 && !turned.has(a) && a.t >= (a.def.windup ?? 0) + (a.def.active ?? 0)) { turned.add(a); aim += 1.22; aimNow(); input.click(0); }
+      if (guard) aimAt(G);
+      else aimNow();
+      G.tick(DT);
+      R.root.updateMatrixWorld(true);
+      const f = [R.legs.R.foot, R.legs.L.foot].map((o) => { v.set(0, 0, 0).applyMatrix4(o.matrixWorld); return [v.x, v.y, v.z]; });
+      for (const q of f) for (const c of q) if (!Number.isFinite(c)) bad++;
+      if (feet.length) {
+        for (let k = 0; k < 2; k++) {
+          const A0 = feet[feet.length - 1][k], B0 = f[k], d = Math.hypot(B0[0] - A0[0], B0[2] - A0[2]);
+          step = Math.max(step, d);
+          // a foot on the ground that moves along it (not lifted, not flying): it slides
+          if (p.state === 'attack' && A0[1] < 0.15 && B0[1] < 0.15 && Math.abs(B0[1] - A0[1]) < 0.004 && d < 0.025 && d > 0.0008) slide += d;
+        }
+      }
+      feet.push(f);
+    }
+    return { slide, step, bad, hits, feet };
+  };
+  try {
+    const O = take('0'), A = take('a');
+    out(`     the turning combo (${O.hits} / ${A.hits} hits): planted feet slide ${O.slide.toFixed(3)} m → ${A.slide.toFixed(3)} m; biggest foot step a frame ${O.step.toFixed(3)} → ${A.step.toFixed(3)} m`);
+    assert(O.bad + A.bad === 0 && A.hits === O.hits && O.hits === 5, 'finite, the same five hits');
+    assert(A.slide < 0.8 * O.slide, `a: the planted feet slide less through the turns (${O.slide.toFixed(3)} → ${A.slide.toFixed(3)} m)`);
+    assert(A.step < Math.max(0.2, O.step + 0.03), `a: no foot jumps (biggest step a frame ${A.step.toFixed(3)} m)`);
+    // the guard's feet (the owner's pick ?guardFeet=a, a walking clip): exactly as before
+    const GO = take('0', true), GA = take('a', true);
+    let dg = 0;
+    for (let i = 0; i < GO.feet.length; i++) for (let k = 0; k < 2; k++) dg = Math.max(dg, Math.hypot(...GO.feet[i][k].map((c, m) => c - GA.feet[i][k][m])));
+    assert(dg < 1e-6, `the guard's feet untouched (${dg.toExponential(1)} m apart)`);
+  } finally {
+    FP.setFeetPlant(was);
+  }
+  return last;
+}
+
 async function scenarioRollRun() {
   out('\n== scenario ROLLRUN (?rollRun=: the roll runs out into the stride sooner, no pop, the roll\'s timings kept; ADR-roll-run) ==');
   const RR = await imp('src/entities/player/rollRun.js');
@@ -17182,8 +17500,11 @@ async function scenarioRollRun() {
 
 const SCENARIOS = {
   dashland: scenarioDashLand,
+  joins: scenarioJoins,
+  feetplant: scenarioFeetPlant,
   wyrmmotion: scenarioWyrmMotion,
   wyrmneck: scenarioWyrmNeck,
+  wyrmgaze: scenarioWyrmGaze,
   wyrmhead: scenarioWyrmHead,
   wyrmanatomy: scenarioWyrmAnatomy,
   wyrmreach: scenarioWyrmReach,
@@ -17203,6 +17524,7 @@ const SCENARIOS = {
   parry: scenarioParry,
   block: scenarioBlock,
   guard: scenarioGuard,
+  stakes: scenarioStakes,
   asciihud: scenarioAsciiHud,
   streakhud: scenarioStreakHud,
   reach: scenarioReach,
@@ -17303,7 +17625,7 @@ const SCENARIOS = {
   }
 }
 const runs = [];
-const OPT_IN = new Set(['shakeprobe', 'probe', 'strategy', 'wyrmaudit', 'wyrmanatomy', 'wyrmreach', 'wyrmreachbar', 'wyrmhead', 'wyrmmotion', 'wyrmneck']); // run only when named
+const OPT_IN = new Set(['shakeprobe', 'probe', 'strategy', 'wyrmaudit', 'wyrmanatomy', 'wyrmreach', 'wyrmreachbar', 'wyrmhead', 'wyrmmotion', 'wyrmneck', 'wyrmgaze']); // run only when named
 // GCD_SKIP: scenarios left out of `all` because the caller runs them beside this process
 const SKIP = new Set((process.env.GCD_SKIP || '').split(',').filter(Boolean));
 for (const name of SKIP) if (!SCENARIOS[name]) { out(`GCD_SKIP: unknown scenario '${name}'`); process.exit(2); }

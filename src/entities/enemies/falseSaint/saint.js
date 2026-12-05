@@ -15,6 +15,7 @@ import { FsFx } from './fx.js';
 import { FsShell } from './shell.js';
 import { formPoint } from './forms.js';
 import * as FX_DEBUG from './fxDebug.js';
+import { lookOf } from '../duelist/lookSwitch.js';
 
 // Anselm, the False Saint: the boss of the Last Foundry (`?level=foundry`). A calm man in a charcoal jacket
 // whose skin is a shell over a machine's frame; on the shared duelist engine (duelist/duelist.js; the mind:
@@ -89,6 +90,9 @@ const SAINT_POSES = Object.freeze({
  *  changes (the animator's, not realise's). */
 export const FS_FEET = { ease: 0.2 };
 
+/** His arms through the Long Walk (anim.js armSoft: the reach compressed only past 97 %, so a straight arm reads straight). */
+const LONG_WALK_MOTION = Object.freeze({ armSoft: [0.97, 0.999] });
+
 /** Everything the shared duelist needs to be him (duelist.js: kit). */
 export const SAINT_KIT = Object.freeze({
   id: 'saint',
@@ -103,6 +107,10 @@ export const SAINT_KIT = Object.freeze({
   scale: TUNING.scale,
   REACT, OPEN,
   animOpts: Object.freeze({ liftEase: () => FS_FEET.ease, liftFromStep: true }),
+  // (the Long Walk's drawn bow: his arms open to their full reach through the move, so the aiming arm and the straight
+  // are straight, not the soft reach's ~45 deg bend; the owner, 2026-12-04: "make the punch straight and not bent".
+  // Both hands start and end the move near his body, so the switch never moves an arm)
+  motion: (d) => (d?.brain?.act?.name === 'longWalk' && lookOf('lwWind', 'a') !== '0' ? LONG_WALK_MOTION : null),
   dress: (d, dt) => dressSaint(d, dt),
   get letters() {
     return fsLettersOn();

@@ -36,7 +36,7 @@ export const TUNING_MELEE = {
   // `close` m of walking), light cuts do not stop it, heavy ones do; then ONE straight. A straight that is
   // not parried carries on into the scenery: a sweep `carry` m on along its line, `carryW` m half-wide, at
   // `power` (it bites deep), at the palm's height.
-  longWalk: { windup: 1.9, cock: 0.86, close: 7.5, damage: 26, knockback: 5, blockPush: 3.6, crash: 2.4, carry: 9, carryW: 0.55, power: 2.4 },
+  longWalk: { windup: 1.9, cock: 0.86, close: 7.5, damage: 36, /* (was 26: white; black now, ADR-combat-standard) */ knockback: 5, blockPush: 3.6, crash: 2.4, carry: 9, carryW: 0.55, power: 2.4 },
   // ---- THE COUNTERS (out of his guard, one per phase): Rebuke (P1) a slip and a short elbow; Penance
   // (P2) the rising hand-heel; Anathema (P3) the elbow into the double palm; Requiem (P4) the elbow into
   // the gavel. Rebuke's slip: `slip` m to his left through the windup's draw (the owner's pack B3: a lateral

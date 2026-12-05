@@ -15,6 +15,7 @@ import { biteLead, biteSnap } from './strike.js';
 import { fixOn } from './motionFix.js';
 import { pawBlueOf, pawRedOf, blueWindup, blueAim, blueActive, blueEnd, redWindup } from './pawTells.js';
 import { reachWyrm } from '../../combat/reach.js';
+import { slamOn, movesOn, SPIN_HEAD } from './rig/anim.js';
 import { WYRM_REACH } from './tuningReach.js';
 
 /** THE REACH (combat/reach.js, ADR-304; tuningReach.js): a hit sphere's radius (x S), drawn-size with the reach on. */
@@ -596,6 +597,24 @@ function tailSweepStart(d, st) {
   st.back = 0.35 + 0.3 * smoothstep(2.85, Math.PI, d.sense.absAng);
   st.yawW = st.yaw0 - st.dir * st.back;
   st.tailAng = undefined;
+  st.headL = null; // (SPIN_HEAD: the head's place in the body's frame as the spin starts)
+}
+/**
+ * A spin's head (SPIN_HEAD): the neck carries the head round with the body, into the turn: from where the windup's
+ * look over the shoulder left it (in the body's frame) to a point ahead and to the turn's side. `st.headL` is its
+ * place as the spin starts (null before it), `st.dir` the turn's side, `k` the spin's progress.
+ */
+function spinHead(d, st, k) {
+  const pose = d.pose, H = SPIN_HEAD;
+  if (!st.headL) {
+    const h = d.rig.pt.head, c = Math.cos(d.yaw), sn = Math.sin(d.yaw), dx = h.x - d.position.x, dz = h.z - d.position.z;
+    st.headL = { x: (dx * c - dz * sn) / S, y: h.y / S, z: (dx * sn + dz * c) / S };
+  }
+  const L = st.headL, b = smoothstep(0, H.blend, k);
+  if (Number.isFinite(L.x + L.y + L.z)) {
+    pose.head = d.rootPt(pose.headTarget, lerp(L.x, st.dir * H.side, b), L.y, lerp(L.z, H.ahead, b));
+    pose.headRate = H.rate;
+  }
 }
 /** Sweep pose per stage ('windup' | 'active' | 'recovery'), k = progress in it. */
 function tailSweepPose(d, st, stage, k, dt, spec) {
@@ -633,6 +652,7 @@ function tailSweepPose(d, st, stage, k, dt, spec) {
     pose.speed = 6;
     pose.tailWave = 0;
     d.rootPt(pose.look, st.dir * 7, 1, 3);
+    if (slamOn()) spinHead(d, st, k);
   } else {
     pose.lower = 0.25 * (1 - k);
     pose.speed = 2;
@@ -2527,6 +2547,7 @@ const TAIL_WHIP = {
   },
   aim(d, a, h) {
     h.st.yawW = d.yaw;
+    h.st.headL = null;
     d.emit('dragon:spell', { name: 'tailWhip', x: d.position.x, z: d.position.z }); // (the lash's whoosh: audio/fire.js SPELL)
   },
   active(d, a, h, k, dt) {
@@ -2545,6 +2566,8 @@ const TAIL_WHIP = {
     pose.speed = 7;
     pose.spread[0] = pose.spread[1] = 0;
     d.rootPt(pose.look, st.dir * 7, 1, 3);
+    // (?wyrmNeckMoves=a: the whip's spin carries the head too, as the tail sweep's does)
+    if (movesOn()) spinHead(d, st, k);
   },
   recover(d, a, h, k) {
     const pose = d.pose;
