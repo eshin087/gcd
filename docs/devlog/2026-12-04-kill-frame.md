@@ -80,12 +80,28 @@ turned square to the blow when the swing runs along it) and flies square to its 
 blob while the blade rested in the coil, so a point that hardly moved draws nothing and the streak starts halfway
 into the wind-up.
 
+**Round 9 (2026-12-05): the clip's black and white, on the contact** (`?dbLance=g|h|i`, default 0, unpicked). The owner
+on f: none of it; the flashes were "really distracting and hurtful to the eye", and the black and white must come "as
+soon as the hit lands", "a delayed super impact", as close to the clip as we can. The clip read again at 30 fps: after
+the colour impact, ONE black and white run on the finishing blow, and its ink is the impact's own shape: three paper
+frames of a black splat (a blot with spikes all round, strokes trailing along the blow, flecks; small then big), a black
+frame with the lines white, one with them red, a paper frame of thin fragments, one of the lance, a ring and a big comet
+with a red rim, a black frame; the paper vignetted grey at its edges; then the colour lance and the burst. We had been
+printing the fighters on white paper with the effects as a small part of it. g: that run from the contact itself (no
+hold), each frame drawing its own shape (`lanceInkFrame`, `LANCE_LOOK.clip`), the colour lance after the frames
+(`lanceRelease`), the paper vignetted (`uKillVig`); h: the same shapes on paper only (no dark frame: round 2's note that
+the dark flashes hurt); i: h, and one paper frame of a small splat on the contact of every earlier blow (with f's streak
+and crescent). What failed on the way: the shapes at first sized like the hero's effects were a speck at the game camera
+(the clip's splat fills a third of the screen: core 2.4 m, strokes to 8 m now); a shape that lived one frame was missed
+by some frames (1.7 frames now); the cross flare and the ring in colour after the paper read as a gun sight, and the
+lance's white heart as a lamp on his chest (left out, thinned).
+
 **Files:** `src/combat/killLance.js` (new: the lance), `src/entities/player/deathblow.js` (`DB_THROUGH`, `deathblowWaits`), `src/combat/killFrame.js` (new), `src/combat/refHits.js` (new), `src/render/pipeline.js` (the
 `uKill` block in the final pass), `src/render/fireField.js` (`paletteOf`), `src/ui/tells.js` (built and
 stepped there), `src/entities/player/player.js` (`_tryKillDash`, the kill dash's hit and pass-through),
 `src/dev/lab.js`, docs (ARCHITECTURE, STYLE).
 
-**Tested by:** `node tests/integration/duel.mjs . deathblow` (part `(every)`: f's streak on every blow before the last, an aftershock at every contact, a paper flash with its ink on each blow before the last, the looks differ), `node tests/integration/duel.mjs . killframe` (the frames in order for a and b, the palette
+**Tested by:** `node tests/integration/duel.mjs . deathblow` (part `(clip)`: g's eight frames from the contact, a shape on each, the lance after them, h without dark frames, i's frame on every earlier blow; part `(every)`: f's streak on every blow before the last, an aftershock at every contact, a paper flash with its ink on each blow before the last, the looks differ), `node tests/integration/duel.mjs . killframe` (the frames in order for a and b, the palette
 lent and given back, nothing with the switch off; the dash fires only with its switch, kills, ends past
 him; the hit looks only with their switches and never on a guarded blow); `node tests/integration/duel.mjs .
 deathblow` part (thru): the finisher is the thrust, it lands with the point past `deep`, from within `gap` + 0.4 m,

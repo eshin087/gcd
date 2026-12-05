@@ -70,6 +70,13 @@ frames froze a touch and a shove.
   `?dbAfter=crescent|lines|ring|both`, `?dbStreak=hot|deep|ramp`, `?dbInk=line|comet|cometAll`. The crescent is built
   in the picture's plane, not in the world: the swing's own arc ran along the blow on an overhead cut and printed as a
   bar up the screen.
+  Round 9 (2026-12-05): f's flashes were "really distracting and hurtful to the eye"; the flash "needs to happen as
+  soon as the hit lands to make it look like a delayed super impact quickly ... capture the VFX as closely as the
+  video". Read again frame by frame, the clip's black and white is ONE run on the finishing blow and its ink is the
+  impact's own shape (a splat, lines, fragments, a comet), not the fighters; the paper greys toward its edges. g = that
+  run from the contact, frame by frame; h = paper only (round 2: dark frames hurt); i = h with one soft frame on every
+  earlier blow. The cross flare and the ring round the wound are left out of g, h, i: in colour they read as a gun
+  sight.
 - `?bigHit=` / `?crescent=a` (`combat/refHits.js` `RefHits`, on `player:hitDragon`): a small steel
   starburst and two spinning rings on a heavy / flurry / 5th combo hit; a fire crescent through him on a
   heavy and steel crescents with a short cyan tint on a light cut.

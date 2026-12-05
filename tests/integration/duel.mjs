@@ -5020,6 +5020,48 @@ async function scenarioDeathblow() {
     assert(ec.taps === ec.n - 1 && ec.paper.size === ec.n - 1 && ec.lastOn, `(every) f: a paper flash on each blow before the last (${ec.taps} taps, paper on ${ec.paper.size}) and d's kill frame on the last (${ec.lastOn})`);
     assert(ec.ink.length === ec.n - 1 && ec.ink.every((k) => k > 10), `(every) f: each flash prints its ink stroke (${ec.ink.join(',')})`);
     assert(sum(el.after) > 0 && sum(er.after) > sum(ec.after) && sum(eb.after) > sum(ec.after) && sum(ea.ink) > sum(ec.ink), `(every) the looks differ: lines ${sum(el.after)}, ring ${sum(er.after)} and both ${sum(eb.after)} vs crescent ${sum(ec.after)}; cometAll's ink ${sum(ea.ink)} vs the stroke ${sum(ec.ink)}`);
+    // (clip) ?dbLance=g|h|i (round 9, the owner 2026-12-05: "the black and white flash needs to happen as soon as the hit
+    // lands ... capture the VFX as closely as the video"): the paper frames start ON the contact (no hold), each frame
+    // draws its own shape (the splat, the lines, the fragments, the comet), the colour lance waits for the end of the
+    // frames; h has no dark frame; i adds one paper frame on the contact of every blow before the last
+    const clip = (mode) => {
+      LN.setDbLance(mode);
+      const kf = game.killFrame, m = { atStart: 0, byFrame: {}, taps: 0, end: -1 };
+      const F = game.fx.fire, f = F.spawn, start = kf.start, blow = kf.blow;
+      let inStart = false;
+      F.spawn = (o) => {
+        if (inStart) m.atStart++;
+        else if (kf.on && kf.stage === 1 && kf.fi >= 0) m.byFrame[kf.fi] = (m.byFrame[kf.fi] ?? 0) + 1;
+        return f.call(F, o);
+      };
+      kf.start = function (b) {
+        inStart = true;
+        const r = start.call(this, b);
+        inStart = false;
+        return r;
+      };
+      kf.blow = function (o) {
+        const r = blow.call(this, o);
+        if (!o?.last && this.tapT >= 0) m.taps++;
+        return r;
+      };
+      const offF = game.events.on('player:flurryHit', (e) => e?.last && (m.end = game.realTime + 0.6));
+      take('deathblow', { move: 'fallingAsh', run: 3, secs: 6, posture: 20, until: () => m.end > 0 && game.realTime > m.end });
+      F.spawn = f;
+      delete kf.start;
+      delete kf.blow;
+      offF();
+      m.fl = LN.lanceFrames() ?? '';
+      m.hold = LN.lanceHold();
+      return m;
+    };
+    const cd = clip('d'), cg = clip('g'), ch = clip('h'), ci = clip('i');
+    const fr = (m) => Object.keys(m.byFrame).sort().map((k) => `${k}:${m.byFrame[k]}`).join(' ');
+    out(`   (clip) d: ${cd.atStart} blobs at the contact · g: ${cg.atStart}, frames ${cg.fl} hold ${cg.hold}, per frame ${fr(cg)} · h: ${ch.fl} ${fr(ch)} · i: taps ${ci.taps}`);
+    assert(cg.hold === 0 && cg.fl === 'WWWBRWWK' && !/[BRK]/.test(ch.fl), `(clip) g: the clip's eight frames from the contact itself (${cg.fl}, hold ${cg.hold}); h: paper only (${ch.fl})`);
+    assert(cg.atStart < cd.atStart * 0.5, `(clip) g: the colour lance waits for the end of the frames (${cg.atStart} blobs at the contact; d ${cd.atStart})`);
+    assert([0, 1, 2, 3, 5, 6].every((k) => (cg.byFrame[k] ?? 0) > 40), `(clip) g: every frame but the black one draws its shape (${fr(cg)})`);
+    assert(ci.taps === 3 && ch.taps === 0 && cg.taps === 0, `(clip) i: a paper frame on each blow before the last (${ci.taps}); g, h none (${cg.taps}, ${ch.taps})`);
     LN.setLanceLook(LN.DB_AFTER, 'crescent');
     LN.setLanceLook(LN.DB_INK, 'line');
     LN.setDbLance(LN.DBLANCE_DEFAULT);

@@ -1,4 +1,4 @@
-// THE LANCE (?dbLance=0|a|b|c|d|e|f; default 0 = the deathblow as the owner last saw it; ADR-kill-frame). The owner,
+// THE LANCE (?dbLance=0|a|b|c|d|e|f|g|h|i; default 0 = the deathblow as the owner last saw it; ADR-kill-frame). The owner,
 // 2026-12-05, on round 5 with their reference clip again: "it still doesn't look clear the sword went into the boss's
 // body. also the special effect doesn't look similar to the reference video. i want it to look almost the same vfx
 // from 02 - 04 sec mark ... show me 2-3 more variations to make it similar and epic like the video".
@@ -44,13 +44,26 @@
 //          comet     the stroke on the blows before the last, d's ink comet on the last
 //          cometAll  d's ink comet on every blow (smaller before the last)
 //
+// Round 9 (the owner, 2026-12-05, on f): "the black and white frame flashes are really distracting and hurtful to the
+// eye. the black and white flash needs to happen as soon as the hit lands to make it look like a delayed super impact
+// quickly ... capture the VFX as closely as the video". The clip again, frame by frame (30 fps): the colour impact, then
+// ONE black and white run on the finishing blow: three paper frames of a black ink SPLAT (a blot with spikes all round,
+// long strokes trailing along the blow, flecks; small, then big), a black frame with the lines in white, a black frame
+// with them red, a paper frame of thin fragments, a paper frame of the lance, a ring and a big comet with a red rim, a
+// black frame; the paper vignetted grey toward its edges; then the colour lance and burst. The ink is the IMPACT's
+// shape, not the fighters'. So, from the contact itself (no colour frame first; the lance and burst after the frames):
+//   g  the clip's eight frames in its order, the shapes drawn frame by frame, on the last blow only
+//   h  gentle: the same shapes on paper only (splat, splat, splat, fragments, comet, comet), no dark frame
+//   i  h, and on every blow before the last one paper frame of a small splat at the contact (with f's streak and air
+//      crescent), the paper vignetted
+//
 // All of it is heat in the fire field (the house style's small letters) in the void slot, which the kill frame lends
 // the brighter `glare` palette (crimson rim, rose body, white heart: the reference's colours) while a lance variant
 // is on; the sparks are glyph particles a cell in size. Driven by the kill frame (combat/killFrame.js): it calls
 // lanceContact / lanceSplat / lanceBurst at its beats and lancePrelude every frame. Seeded through the kill frame's
 // rng, never Math.random; nothing allocated per frame; never throws.
 
-const OPTS = ['0', 'a', 'b', 'c', 'd', 'e', 'f'];
+const OPTS = ['0', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'];
 const q = (name) => {
   try {
     return typeof location !== 'undefined' ? new URLSearchParams(location.search).get(name) : null;
@@ -70,19 +83,21 @@ export const DB_STREAK = sw('dbStreak', ['hot', 'deep', 'ramp']);
 export const DB_INK = sw('dbInk', ['line', 'comet', 'cometAll']);
 export const setLanceLook = (o, m) => (o.mode = o.opts.includes(m) ? m : o.opts[0]);
 /** f: the lance plays on every blow of the combo (the streak, the aftershock, the short paper flash). */
-export const lanceEvery = () => DB_LANCE.mode === 'f';
+export const lanceEvery = () => DB_LANCE.mode === 'f' || DB_LANCE.mode === 'i';
+/** g, h, i: the clip's black and white from the contact, its shapes drawn frame by frame (round 9). */
+const CLIP = () => DB_LANCE.mode === 'g' || DB_LANCE.mode === 'h' || DB_LANCE.mode === 'i';
 
 /** The numbers (m, s; heat as the fire field reads it). */
 export const LANCE_LOOK = Object.freeze({
   // the contact's hold and when the impact frames begin, per variant (the kill frame's own: 0.12 / 0.12)
-  hold: { a: 0.14, b: 0.22, c: 0.22, d: 0.14, e: 0.02, f: 0.14 },
+  hold: { a: 0.14, b: 0.22, c: 0.22, d: 0.14, e: 0.02, f: 0.14, g: 0, h: 0, i: 0 },
   // the impact frames for the round-7 looks (one letter per 1/30 s, the kill frame's W paper; null: the kill frame's)
-  frames: { d: 'WWWWWWWW', e: 'WWWWWWWWWW', f: 'WWWWWWWW' },
+  frames: { d: 'WWWWWWWW', e: 'WWWWWWWWWW', f: 'WWWWWWWW', g: 'WWWBRWWK', h: 'WWWWWW', i: 'WWWWWW' },
   // after the frames: [s, scale] of slow motion (the kill frame's own: 0.35 s at 0.4)
-  slow: { a: [0.4, 0.4], b: [0.45, 0.38], c: [0.6, 0.32], d: [0.55, 0.34], e: [0.55, 0.34], f: [0.55, 0.34] },
+  slow: { a: [0.4, 0.4], b: [0.45, 0.38], c: [0.6, 0.32], d: [0.55, 0.34], e: [0.55, 0.34], f: [0.55, 0.34], g: [0.55, 0.34], h: [0.55, 0.34], i: [0.55, 0.34] },
   // the line: from `front` m before his centre to `len` m past it, a blob every `step` m; `core` the white heart
   // just out of his back (`exit` m past his centre), tapering to `tip` at the far end
-  line: { front: 0.9, exit: 0.35, step: 0.07, len: { a: 6.5, b: 7.5, c: 8.5, d: 8.5, e: 8.5, f: 8.5 }, w: [0.12, 0.55, 0.07], heat: [1.3, 3.0, 0.9], life: [0.22, 0.38] },
+  line: { front: 0.9, exit: 0.35, step: 0.07, len: { a: 6.5, b: 7.5, c: 8.5, d: 8.5, e: 8.5, f: 8.5, g: 8.5, h: 8.5, i: 8.5 }, w: [0.12, 0.55, 0.07], heat: [1.3, 3.0, 0.9], life: [0.22, 0.38] },
   head: { n: 8, speed: 30, size: 0.42, heat: 2.6, life: 0.24 }, // the racing head out of his back
   // the cross flare at the exit, in the picture's plane: long [right, up] rays, short rays, the core, the halo
   flare: { long: [2.6, 1.7], w: 0.28, short: 12, shortLen: [0.4, 0.9], core: 0.8, heat: 2.6, life: 0.16, halo: { r: 0.7, n: 34, grow: 3.2, w: 0.2, life: 0.26 } },
@@ -92,7 +107,7 @@ export const LANCE_LOOK = Object.freeze({
   // the paper frame's ink splat (c): spikes round the wound
   splat: { n: 24, len: [0.8, 2.8], w: 0.46, step: 0.07, heat: 2.6, life: 0.42, core: 1.4 },
   // the burst when the world comes back: streaks along the line (`spread` rad off it), sparks
-  burst: { n: { a: 26, b: 32, c: 52, d: 46, e: 46, f: 46 }, seg: 10, speed: [10, 28], spread: 0.26, up: 0.35, w: [0.34, 0.05], heat: 2.1, life: [0.32, 0.6], drag: 2.2, core: 1.1, sparks: { a: 40, b: 50, c: 90, d: 110, e: 110, f: 110 } },
+  burst: { n: { a: 26, b: 32, c: 52, d: 46, e: 46, f: 46, g: 52, h: 52, i: 52 }, seg: 10, speed: [10, 28], spread: 0.26, up: 0.35, w: [0.34, 0.05], heat: 2.1, life: [0.32, 0.6], drag: 2.2, core: 1.1, sparks: { a: 40, b: 50, c: 90, d: 110, e: 110, f: 110, g: 120, h: 120, i: 120 } },
   // d, e: the charge on the blade's point through the run-in (u: 0 at the last cut's start, 1 at its wind-up's end):
   // the core; the streak behind it (`len` m, a blob every `step`); the crown's spikes (red: low heat); the fan ahead
   // (sized for the game camera, ~28 m off: a 0.1 m blob is ~4 px there, so everything here is big). `path`: the
@@ -132,6 +147,21 @@ export const LANCE_LOOK = Object.freeze({
     lines: { n: 9, spread: 1.1, up: 0.45, start: [0.45, 1.0], len: [1.6, 3.4], step: 0.1, w: 0.15, heat: [2.7, 1.3], speed: [14, 24], drag: 2.6, life: [0.22, 0.3] },
     ring: { n: 52, r: 0.35, grow: 10, drag: 4, w: 0.14, heat: 2.4, life: 0.24 },
   },
+  // g, h, i: the clip's frames, one shape each (splat0 small, splat big, lines, frags, comet; '' nothing), and the
+  // paper's vignette (the share it greys toward the picture's edge)
+  clip: {
+    g: ['splat0', 'splat', 'splat', 'lines', 'lines', 'frags', 'comet', ''], h: ['splat0', 'splat', 'splat', 'frags', 'comet', 'comet'],
+    i: ['splat0', 'splat', 'splat', 'frags', 'comet', 'comet'], vig: 0.42,
+  },
+  // i, every blow before the last: one paper frame of the small splat on the contact
+  tapClip: { at: 0, frames: 'W' },
+  // the splat in the picture's plane at the wound (m; times `k`: 0.55 the small one): a filled blot `core` m across, its
+  // ragged rim of `spikes`, `streaks` trailing along the blow on screen (a few back the other way), `flecks` of ink
+  splatInk: { core: 2.4, step: 0.3, blob: 0.62, spikes: 28, spike: [0.9, 3.4], streaks: 12, streak: [3.5, 8.0], back: 3, fan: 0.3, flecks: 22, fleckR: [3.0, 6.5], fleck: [0.18, 0.4], lineStep: 0.14, streakW: 0.36, heat: 2.6 },
+  // the lines frame (white on black, then red): the lance's line along the blow on screen and a ring round the wound
+  linesInk: { front: 4.0, len: 9.0, step: 0.12, w: 0.2, ring: 1.5, ringN: 64, streaks: 7, heat: 2.7 },
+  cometInk: { len: 6.0, wide: 3.0, tilt: 0.45, step: 0.3, blob: 0.55, gap: 0.18, edge: 30 },
+  fragsInk: { n: 22, len: [0.6, 2.0], spread: 1.6, from: -5, to: 8, w: 0.16, heat: 2.6 },
   // f, the paper frame's ink stroke along the swing: on through the contact `past` m, `w` at its widest
   inkLine: { step: 0.09, past: 2.6, w: 0.28, heat: 2.6, heatEnd: 1.8, cometSmall: 0.72 },
 });
@@ -144,7 +174,7 @@ let KILLFX_MODE = () => 'b';
 export const lanceBind = (fn) => (KILLFX_MODE = fn);
 const fin = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 const V = (k) => (k !== '0' && OPTS.includes(k) ? k : 'a');
-const REF = () => DB_LANCE.mode === 'd' || DB_LANCE.mode === 'e' || DB_LANCE.mode === 'f'; // (the round-7 looks; f: d's last blow)
+const REF = () => 'defghi'.includes(DB_LANCE.mode) && DB_LANCE.mode !== '0'; // (the round-7 looks; f: d's last blow)
 const PRE = { lent: false, armed: false, t0: -1, last: -1, path: new Float32Array(3 * 32), pt: new Float32Array(32), pn: 0, blow: -1, seen: -1 }; // (+ the charge's point path, pooled) // the wind-up: the last cut's start (real time)
 
 /** The kill frame's contact hold for the switch (null: the kill frame's own). */
@@ -168,9 +198,10 @@ function along(kf, s, out) {
 const P0 = { x: 0, y: 0, z: 0 }, P1 = { x: 0, y: 0, z: 0 };
 
 /** The contact (the kill frame's start): the line through him, the racing head, the cross flare and its halo. */
-export function lanceContact(kf) {
+export function lanceContact(kf, late = false) {
   try {
     if (!lanceOn() || !kf?.blood) return;
+    if (CLIP() && !late) return; // (g, h, i: the paper comes first; the lance with the colour, lanceRelease)
     const F = kf.game?.fx?.fire, L = LANCE_LOOK.line, k = V(DB_LANCE.mode), d = kf.d;
     if (!F) return;
     const len = L.len[k], n = Math.round((L.front + len) / L.step);
@@ -187,19 +218,20 @@ export function lanceContact(kf) {
         w = L.w[1] + (L.w[2] - L.w[1]) * Math.sqrt(u);
         h = L.heat[1] + (L.heat[2] - L.heat[1]) * u;
       }
+      if (CLIP()) (w *= 0.5), (h = Math.min(h, 2.2)); // (g, h, i: a thin hot line, no white heart on his chest)
       along(kf, s, P0);
       F.spawn({ x: P0.x, y: P0.y + kf._r(-0.015, 0.015), z: P0.z, life: L.life[0] + (L.life[1] - L.life[0]) * (1 - u), size: w, sizeEnd: w * 0.3, heat: h, heatEnd: 0.25, kind: 'void' });
     }
     // the head: a few hot blobs racing on out of his back along the blow
     const H = LANCE_LOOK.head;
     along(kf, L.exit + 0.2, P0);
-    for (let i = 0; i < H.n; i++) {
+    for (let i = 0; i < (CLIP() ? 0 : H.n); i++) {
       const sp = H.speed * (0.7 + 0.3 * (i / Math.max(1, H.n - 1)));
       F.spawn({ x: P0.x, y: P0.y, z: P0.z, vx: d.x * sp, vy: 0, vz: d.z * sp, life: H.life, size: H.size * (1 - 0.1 * i), sizeEnd: 0.05, heat: H.heat, heatEnd: 0.4, kind: 'void', drag: 1.2 });
     }
-    flare(kf, F);
+    if (!CLIP()) flare(kf, F); // (g, h, i: no cross flare and halo, no ring round the wound: they read as a gun sight)
     if (REF()) {
-      impactRing(kf, F);
+      if (!CLIP()) impactRing(kf, F);
       needles(kf);
       smears(kf, F, 1);
     }
@@ -236,10 +268,122 @@ function flare(kf, F) {
   }
 }
 
+/** g, h, i: the paper frames are over: the colour lance (then the kill frame's burst). */
+export function lanceRelease(kf) {
+  // (the lance itself is left out: from the game camera it runs away from the eye and printed as a white lump
+  //  on his chest after the paper; the burst's streaks and sparks carry the colour back)
+  void kf;
+}
+
+/** g, h, i: the kill frame entered paper frame `idx`: its shape (LANCE_LOOK.clip), drawn for that frame only. */
+export function lanceInkFrame(kf, idx) {
+  try {
+    if (!CLIP() || !kf?.blood) return;
+    const F = kf.game?.fx?.fire, key = LANCE_LOOK.clip[DB_LANCE.mode]?.[idx];
+    if (!F || !key) return;
+    const b = kf.game?.dragon?.position;
+    if (!b) return;
+    CL.c.x = fin(b.x); CL.c.y = fin(b.y) + 1.15; CL.c.z = fin(b.z);
+    CL.d.x = kf.d.x; CL.d.z = kf.d.z;
+    const lastIdx = (LANCE_LOOK.frames[DB_LANCE.mode] || '').length - 1;
+    clipShape(kf, F, key, CL.c, CL.d, idx >= lastIdx);
+  } catch (err) {
+    console.error('[lance] ink frame failed', err);
+  }
+}
+const CL = { c: { x: 0, y: 0, z: 0 }, d: { x: 0, z: 1 } };
+
+/** One of the clip's shapes in the picture's plane at `c` (the blow `d` on the floor), hot for one frame: the paper
+ *  prints it as ink (the dark frames: white, or red). */
+function clipShape(kf, F, key, c, d, last = false) {
+  // (the last paper frame's shape lives that frame only: a frame and a bit spilled it into the colour)
+  const cr = kf.cr, cu = kf.cu, life = (1 / 30) * 0.6 * (last ? 1.02 : 1.7) + 0.004; // (a frame and a bit in fx time, CONFIG.render.fxLive: never a frame missed)
+  // the blow on screen (u, v: the camera's right and up), and square to it
+  let du = d.x * cr.x + d.z * cr.z, dv = d.x * cu.x + d.z * cu.z;
+  const dn = Math.hypot(du, dv) || 1;
+  du /= dn; dv /= dn;
+  const pu = -dv, pv = du;
+  const at = (u, v, size, heat = 2.6) => F.spawn({ x: c.x + cr.x * u + cu.x * v, y: c.y + cr.y * u + cu.y * v, z: c.z + cr.z * u + cu.z * v, life, size, sizeEnd: size, heat, heatEnd: heat * 0.12, kind: 'void' }); // (cooled by the time the colour is back: no white mass after the paper)
+  const line = (u0, v0, u1, v1, w0, w1, step, heat) => {
+    const L = Math.hypot(u1 - u0, v1 - v0), n = Math.max(2, Math.round(L / step));
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      at(u0 + (u1 - u0) * t, v0 + (v1 - v0) * t, w0 + (w1 - w0) * t, heat);
+    }
+  };
+  if (key === 'splat0' || key === 'splat') {
+    const S = LANCE_LOOK.splatInk, k = key === 'splat0' ? 0.55 : 1, R = S.core * 0.5 * k;
+    // the blot: filled, its edge a little ragged
+    for (let y = -R; y <= R; y += S.step * k) for (let x = -R; x <= R; x += S.step * k) {
+      const r = Math.hypot(x, y);
+      if (r <= R * kf._r(0.8, 1.05)) at(x, y, S.blob * k, S.heat);
+    }
+    // the rim's spikes, all round (longer toward the blow's onward side)
+    for (let i = 0; i < S.spikes; i++) {
+      const a = (i / S.spikes) * Math.PI * 2 + kf._r(-0.12, 0.12), ca = Math.cos(a), sa = Math.sin(a);
+      const ou = ca * du + sa * pu, ov = ca * dv + sa * pv, fw = 0.6 + 0.6 * Math.max(0, ca);
+      const L = kf._r(S.spike[0], S.spike[1]) * k * fw;
+      line(ou * R * 0.8, ov * R * 0.8, ou * (R + L), ov * (R + L), S.blob * k * 0.8, 0.05, S.lineStep * k, S.heat);
+    }
+    // the strokes trailing along the blow (a few back the other way), fanned a little
+    for (let i = 0; i < S.streaks + S.back; i++) {
+      const bk = i >= S.streaks ? -0.6 : 1, f = kf._r(-S.fan, S.fan), cf = Math.cos(f), sf = Math.sin(f);
+      const ou = (du * cf + pu * sf) * bk, ov = (dv * cf + pv * sf) * bk, L = kf._r(S.streak[0], S.streak[1]) * k;
+      const off = kf._r(-0.35, 0.35) * R;
+      line(ou * R * 0.6 + pu * off, ov * R * 0.6 + pv * off, ou * (R + L) + pu * off, ov * (R + L) + pv * off, S.streakW * k, 0.04, S.lineStep * k, S.heat);
+    }
+    // flecks of ink flying off
+    for (let i = 0; i < S.flecks; i++) {
+      const a = kf._r(0, Math.PI * 2), r = kf._r(S.fleckR[0], S.fleckR[1]) * k;
+      at(Math.cos(a) * r, Math.sin(a) * r, kf._r(S.fleck[0], S.fleck[1]) * k, S.heat);
+    }
+  } else if (key === 'lines') {
+    const Ln = LANCE_LOOK.linesInk;
+    line(-du * Ln.front, -dv * Ln.front, du * Ln.len, dv * Ln.len, Ln.w * 1.6, Ln.w * 0.5, Ln.step, Ln.heat); // (the lance)
+    for (let i = 0; i < Ln.ringN; i++) {
+      const a = (i / Ln.ringN) * Math.PI * 2;
+      at(Math.cos(a) * Ln.ring, Math.sin(a) * Ln.ring, Ln.w, Ln.heat);
+    }
+    for (let i = 0; i < Ln.streaks; i++) {
+      const off = kf._r(-0.6, 0.6), s0 = kf._r(0.3, 1.2), L = kf._r(1.2, 2.8);
+      line(du * s0 + pu * off, dv * s0 + pv * off, du * (s0 + L) + pu * off * 1.3, dv * (s0 + L) + pv * off * 1.3, Ln.w, 0.03, Ln.step, Ln.heat);
+    }
+  } else if (key === 'frags') {
+    const G = LANCE_LOOK.fragsInk;
+    for (let i = 0; i < G.n; i++) {
+      const s = kf._r(G.from, G.to), off = kf._r(-G.spread, G.spread), L = kf._r(G.len[0], G.len[1]);
+      line(du * s + pu * off, dv * s + pv * off, du * (s + L) + pu * off, dv * (s + L) + pv * off, G.w, G.w * 0.5, 0.1, G.heat);
+    }
+  } else if (key === 'comet') {
+    const Ln = LANCE_LOOK.linesInk;
+    line(-du * Ln.front * 1.5, -dv * Ln.front * 1.5, du * 1.2, dv * 1.2, Ln.w * 0.8, Ln.w * 0.4, Ln.step, Ln.heat); // (the lance's thin line)
+    for (let i = 0; i < Ln.ringN; i++) {
+      const a = (i / Ln.ringN) * Math.PI * 2;
+      at(Math.cos(a) * Ln.ring * 0.8, Math.sin(a) * Ln.ring * 0.8, Ln.w * 1.2, Ln.heat);
+    }
+    // the comet out of his back in the picture's plane, turned `tilt` off the blow (the clip's diagonal), rounded at
+    // its far end, ragged, its rim spiked (the paper's rust edge rims it)
+    const C = LANCE_LOOK.cometInk, ct = Math.cos(C.tilt), st = Math.sin(C.tilt), au = du * ct - pu * st, av = dv * ct - pv * st, bu = -av, bv = au;
+    const half = (t) => C.wide * 0.5 * Math.pow(t, 0.55) * Math.sqrt(Math.max(0, 1 - Math.pow(t, 5))) + 0.15;
+    for (let s = 0; s <= C.len; s += C.step) {
+      const t = s / C.len, h = half(t), m = Math.max(1, Math.round((2 * h) / C.step)), a0 = 0.4 + s;
+      for (let j = 0; j <= m; j++) {
+        if (kf._r(0, 1) < C.gap * (0.3 + t)) continue;
+        const o = -h + 2 * h * (j / m);
+        at(au * a0 + bu * o, av * a0 + bv * o, C.blob * kf._r(0.85, 1.15), 2.6);
+      }
+    }
+    for (let i = 0; i < C.edge; i++) {
+      const t = kf._r(0.1, 0.95), sg = i % 2 ? 1 : -1, a0 = 0.4 + t * C.len, h = half(t), L = kf._r(0.4, 1.4);
+      line(au * a0 + bu * sg * h, av * a0 + bv * sg * h, au * (a0 + 0.3) + bu * sg * (h + L), av * (a0 + 0.3) + bv * sg * (h + L), 0.3, 0.05, 0.12, 2.6);
+    }
+  }
+}
+
 /** The impact frames begin (c): a splat of hot spikes round the wound, printed as black ink on the paper. */
 export function lanceSplat(kf) {
   try {
-    if ((DB_LANCE.mode !== 'c' && !REF()) || !kf?.blood) return;
+    if ((DB_LANCE.mode !== 'c' && !REF()) || !kf?.blood || CLIP()) return; // (g, h, i: lanceInkFrame)
     const F = kf.game?.fx?.fire, S = LANCE_LOOK.splat, cr = kf.cr, cu = kf.cu;
     if (!F) return;
     if (DB_LANCE.mode === 'f' && DB_INK.mode === 'line') return inkLine(kf, F, (lanceFrames() ?? 'WWWWWWWW').length, LANCE_LOOK.after.last); // (f: the stroke)
@@ -268,19 +412,25 @@ export function lanceBurst(kf) {
     const F = kf.game?.fx?.fire, A = kf.game?.fx?.add, B = LANCE_LOOK.burst, k = V(DB_LANCE.mode), d = kf.d, both = k === 'c' || REF();
     if (!F) return;
     along(kf, LANCE_LOOK.line.exit, P1);
-    F.spawn({ x: P1.x, y: P1.y, z: P1.z, life: 0.16, size: B.core * (both ? 1.3 : 1), sizeEnd: 0.2, heat: 3.0, heatEnd: 0, kind: 'void' });
-    const n = B.n[k];
+    if (!CLIP()) F.spawn({ x: P1.x, y: P1.y, z: P1.z, life: 0.16, size: B.core * (both ? 1.3 : 1), sizeEnd: 0.2, heat: 3.0, heatEnd: 0, kind: 'void' }); // (g, h, i: no white core: it read as a lamp on his chest)
+    const n = B.n[k], clip = CLIP() && kf.cr && kf.cu;
     for (let i = 0; i < n; i++) {
       const back = both && i % 3 === 2 ? -1 : 1; // (c: a third of them back along the line, through him toward the hero)
       const fan = kf._r(-B.spread, B.spread), c = Math.cos(fan), sn = Math.sin(fan);
-      const ux = (d.x * c - d.z * sn) * back, uz = (d.z * c + d.x * sn) * back, uy = kf._r(-B.up, B.up) * 0.5;
+      let ux = (d.x * c - d.z * sn) * back, uz = (d.z * c + d.x * sn) * back, uy = kf._r(-B.up, B.up) * 0.5;
+      if (clip) {
+        // (g, h, i: a red spray in the picture's plane: streaks along the blow run away from the game camera and
+        //  stacked into white lumps on his chest)
+        const a = kf._r(0, Math.PI * 2), ca = Math.cos(a), sa = Math.sin(a);
+        ux = kf.cr.x * ca + kf.cu.x * sa; uy = kf.cr.y * ca + kf.cu.y * sa; uz = kf.cr.z * ca + kf.cu.z * sa;
+      }
       const top = kf._r(B.speed[0], B.speed[1]), life = kf._r(B.life[0], B.life[1]);
       const ox = back < 0 ? -LANCE_LOOK.line.exit * 2 * d.x : 0, oz = back < 0 ? -LANCE_LOOK.line.exit * 2 * d.z : 0;
       for (let j = 0; j < B.seg; j++) {
         const f = j / (B.seg - 1), sp = top * (0.35 + 0.65 * f); // (the fast head, the slow tail: a streak)
         F.spawn({
           x: P1.x + ox, y: P1.y + kf._r(-0.08, 0.08), z: P1.z + oz, vx: ux * sp, vy: uy * sp, vz: uz * sp,
-          life: life * (0.6 + 0.4 * f), size: B.w[0] * (0.5 + 0.5 * f), sizeEnd: B.w[1], heat: B.heat * (0.7 + 0.3 * f), heatEnd: 0.2, kind: 'void', drag: B.drag,
+          life: life * (0.6 + 0.4 * f), size: B.w[0] * (0.5 + 0.5 * f), sizeEnd: B.w[1], heat: B.heat * (0.7 + 0.3 * f) * (clip ? 0.55 : 1), heatEnd: 0.2, kind: 'void', drag: B.drag,
         });
       }
     }
@@ -294,7 +444,7 @@ export function lanceBurst(kf) {
         });
       }
     }
-    if (REF()) smears(kf, F, 1.2);
+    if (REF() && !CLIP()) smears(kf, F, 1.2);
   } catch (err) {
     console.error('[lance] burst failed', err);
   }
@@ -308,7 +458,7 @@ export function lancePrelude(kf) {
     if (k !== 'b' && k !== 'c' && !REF()) return (PRE.armed = false);
     if (KILLFX_MODE() === '0') return (PRE.armed = false);
     const g = kf?.game, P = g?.player, S = P?.db, F = g?.fx?.fire;
-    const now = kf.realNow, every = k === 'f';
+    const now = kf.realNow, every = lanceEvery();
     const lastCut = !!S && S.n >= 1 && S.i >= S.n - 1;
     const live = !!F && !kf.on && !!P?.atk?.rip?.db && !P.atk.hit && !!S && S.n >= 1 && (every || lastCut);
     // (f: the slot stays lent through the whole combo and a little after it, while its aftershocks still fly)
@@ -583,7 +733,8 @@ export function lanceTapInk(kf) {
   try {
     const F = kf?.game?.fx?.fire;
     if (!F || !lanceEvery()) return;
-    const nF = LANCE_LOOK.tap.frames.length;
+    const nF = lanceTap().frames.length;
+    if (DB_LANCE.mode === 'i') return clipShape(kf, F, 'splat0', kf.bl.c, kf.bl.d); // (i: the small splat on the contact)
     if (DB_INK.mode === 'cometAll') {
       const d0x = kf.d.x, d0z = kf.d.z; // (the comet reads the kill frame's bearing: this blow's for the while)
       kf.d.x = kf.bl.d.x;
@@ -598,7 +749,9 @@ export function lanceTapInk(kf) {
 }
 
 /** The tap's frames (the kill frame plays them inside the blow's own hit-pause). */
-export const lanceTap = () => LANCE_LOOK.tap;
+export const lanceTap = () => (DB_LANCE.mode === 'i' ? LANCE_LOOK.tapClip : LANCE_LOOK.tap);
+/** The paper's vignette for the switch (0: none). */
+export const lanceVig = () => (CLIP() ? LANCE_LOOK.clip.vig : 0);
 
 const Q0 = { x: 0, y: 0, z: 0 };
 

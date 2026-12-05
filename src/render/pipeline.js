@@ -1574,6 +1574,7 @@ export class Pipeline {
         uKillInk: { value: new THREE.Vector3(0.02, 0, 0) },
         uKillPaper: { value: new THREE.Vector3(0.95, 0.93, 0.9) },
         uKillRed: { value: new THREE.Vector3(1, 0.07, 0.05) },
+        uKillVig: { value: 0 }, // (the paper's vignette, the clip's looks: combat/killLance.js lanceVig)
         uKillRim: { value: new THREE.Vector4(0, 0, 0, 0) }, // (the paper frame's ink edge: rgb, strength; combat/killLance.js)
       },
       vertexShader: FS_VERT,
@@ -1601,6 +1602,7 @@ export class Pipeline {
         uniform vec3 uKillPaper;
         uniform vec3 uKillRed;
         uniform vec4 uKillRim;
+        uniform float uKillVig;
         varying vec2 vUv;
         // (x: a boss or a creature, y: the hero) at uv, from the scene's ASCII flag (materials.js FLAG,
         // CREATURE_FLAG, HERO_ART): the creatures' codes 0.04 - 0.41, the hero 0.42 - 0.45, a human boss's
@@ -1673,7 +1675,8 @@ export class Pipeline {
             float blood = redness * smoothstep(0.06, 0.16, kl); // (the blood prints as ink on the paper too)
             if (uKill < 1.5) {
               float inkK = max(max(body, hot), blood);
-              col = mix(uKillPaper, uKillInk, inkK);
+              vec2 qk = (vUv - 0.5) * vec2(uAspect, 1.0);
+              col = mix(uKillPaper * (1.0 - uKillVig * smoothstep(0.12, 0.8, length(qk))), uKillInk, inkK);
               // (the lance's looks: a rust-red edge where the ink thins out, as on the reference's paper frame)
               col = mix(col, uKillRim.rgb, uKillRim.w * smoothstep(0.02, 0.3, inkK) * (1.0 - smoothstep(0.45, 0.85, inkK)));
             }

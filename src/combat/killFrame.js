@@ -1,6 +1,6 @@
 import { mulberry32 } from '../core/rng.js';
 import { FIRE_PALETTES } from '../render/firePalettes.js';
-import { lanceOn, lanceHold, lanceSlow, lanceContact, lanceSplat, lanceBurst, lancePrelude, lanceBind, lanceFrames, lanceRim, lanceBlow, lanceTap, lanceTapInk, lanceEvery } from './killLance.js';
+import { lanceOn, lanceHold, lanceSlow, lanceContact, lanceSplat, lanceBurst, lancePrelude, lanceBind, lanceFrames, lanceRim, lanceBlow, lanceTap, lanceTapInk, lanceEvery, lanceInkFrame, lanceRelease, lanceVig } from './killLance.js';
 
 // THE KILL FRAME (?killfx=0|a|b; default 0 = as before; ADR-kill-frame). The owner's reference (a Unity VFX
 // clip, 2026-12-04): the death blow lands, his blood is thrown out of his back, then a few IMPACT FRAMES
@@ -129,6 +129,7 @@ export class KillFrame {
     this.bl = { c: { x: 0, y: 0, z: 0 }, d: { x: 0, z: 1 }, path: new Float32Array(3 * 20), pn: 0, last: false };
     this.tapT = -1;
     this.tapInked = false;
+    this.fi = -1; // the impact frame last entered (the clip's looks draw a shape per frame: killLance.js lanceInkFrame)
     ev?.on('dragon:death', () => KILL_AT.mode === 'death' && this.start(true));
     ev?.on('player:flurry', (e) => (this.art = e?.art ?? ''));
     ev?.on('player:flurryHit', (e) => KILL_AT.mode === 'finisher' && e?.planted && e?.last && this.art === 'deathblow' && this.start(true));
@@ -175,6 +176,7 @@ export class KillFrame {
     }
     this.on = true;
     this.stage = 0;
+    this.fi = -1;
     this.t0 = this.realNow;
     if (this.blood) this._lend();
     this.lance = this.blood && KILL_AT.mode === 'finisher' && lanceOn(); // (?dbLance=, combat/killLance.js)
@@ -297,6 +299,7 @@ export class KillFrame {
       u.uKillRed.value.set(L.red[0], L.red[1], L.red[2]);
       const rim = this.lance || this.tapT >= 0 ? lanceRim() : null; // (the lance's round-7 looks: the ink's rust-red edge)
       if (u.uKillRim) u.uKillRim.value.set(rim?.[0] ?? 0, rim?.[1] ?? 0, rim?.[2] ?? 0, rim ? 1 : 0);
+      if (u.uKillVig) u.uKillVig.value = this.lance || this.tapT >= 0 ? lanceVig() : 0; // (the clip's paper greys toward its edges)
     }
   }
 
@@ -330,7 +333,10 @@ export class KillFrame {
         this.stage = 1;
         if (this.lance) lanceSplat(this);
       }
-      const ch = seq[Math.min(nF - 1, Math.floor(fl / L.frame))];
+      const fi = Math.min(nF - 1, Math.floor(fl / L.frame)), ch = seq[fi];
+      const entered = fi !== this.fi;
+      this.fi = fi;
+      if (this.lance && entered) lanceInkFrame(this, fi); // (g, h, i: this frame's shape)
       this._write(MODE[ch] ?? 0);
       // the world holds while the frames run
       this.game?.hitstop?.(L.frame * 1.5, L.freeze);
@@ -342,7 +348,10 @@ export class KillFrame {
       const sl = this.lance ? lanceSlow() : L.slowAfter;
       this.game?.hitstop?.(sl[0], sl[1]);
       this._explode();
-      if (this.lance) lanceBurst(this);
+      if (this.lance) {
+        lanceRelease(this); // (g, h, i: the colour lance after the paper)
+        lanceBurst(this);
+      }
     }
     if (t >= L.restoreAt) {
       this.on = false;
