@@ -7,6 +7,8 @@
 //   lyaw    the fastest the look yaw (the neck's turn toward the hero, rad in the chest frame) changes (deg/s)
 //   flip    the look yaw jumping from one side to the other (|before| and |after| > 0.6 rad, < 0.3 s apart)
 //   hyaw    the fastest the head's facing turns about the vertical, less the body's own turn (deg/s)
+//   gap     the most the drawn neck's end falls short of the head it carries (m; the head is pinned to the measured chain)
+//   wingG   the lowest a wing's joint or finger tip goes below the ground (m; 2026-12-05, the slam's wings)
 //   snap    the fastest the snout turns in any direction (deg/s, 3-D: no yaw blind spot when it points down; 2026-12-05)
 // Each row names when the worst frame happened (s from the start, the action / its phase) so it can be filmed.
 export const LOOK_LIMITS = Object.freeze({ roll: 300, twist: 120, lyaw: 400, hyaw: 500, snap: 1500 });
@@ -26,7 +28,7 @@ export function makeLookAudit({ THREE, G, DT }) {
 
   function measure(label, start, { secs = 8, done = null, each = null, minSecs = 0.5 } = {}) {
     start?.();
-    const row = { label, snap: 0, snapAt: '', roll: 0, rollAt: '', twist: 0, twistAt: '', lyaw: 0, lyawAt: '', flips: [], hyaw: 0, hyawAt: '', ghost: [], frames: 0, flags: [], t0: game.time };
+    const row = { label, wingG: 0, wingGAt: '', gap: 0, gapAt: '', snap: 0, snapAt: '', roll: 0, rollAt: '', twist: 0, twistAt: '', lyaw: 0, lyawAt: '', flips: [], hyaw: 0, hyawAt: '', ghost: [], frames: 0, flags: [], t0: game.time };
     const zp = new THREE.Vector3(), zn = new THREE.Vector3();
     let have = false, tw0 = NaN, ly0 = 0, hy0 = 0, by0 = 0, doneAt = -1;
     const hist = []; // [t, lookYaw]
@@ -67,6 +69,9 @@ export function makeLookAudit({ THREE, G, DT }) {
       m.head.getWorldQuaternion(qw);
       z.set(0, 0, 1).applyQuaternion(qw);
       const hy = Math.atan2(z.x, z.z), by = d.yaw;
+      { const g = R.neck.p[R.neck.n].distanceTo(R._neckSim.p[R._neckSim.n]); if (Number.isFinite(g) && g > row.gap) { row.gap = g; row.gapAt = at; } }
+      for (const w of R.pt.wings ?? []) for (const q of [w.wrist, w.elbow, ...(w.tips ?? [])]) if (q && -q.y > row.wingG) { row.wingG = -q.y; row.wingGAt = at; }
+      { const e = m.root.matrixWorld.elements; for (const w of m.wings ?? []) { const P = w.membrane?.pos; if (!P) continue; for (let i = 0; i < P.length; i += 3) { const y = e[1] * P[i] + e[5] * P[i + 1] + e[9] * P[i + 2] + e[13]; if (-y > row.wingG) { row.wingG = -y; row.wingGAt = at; } if (y < (row.wingLow ?? 1e9)) { row.wingLow = y; row.wingLowAt = at; } } } }
       zn.copy(z).normalize();
       if (have) {
         const sr = deg(Math.acos(Math.min(1, Math.max(-1, zn.dot(zp)))) / DT);
@@ -95,6 +100,7 @@ export function makeLookAudit({ THREE, G, DT }) {
     if (row.roll > L.roll) row.flags.push(`roll ${row.roll.toFixed(0)}°/s @${row.rollAt}`);
     if (Math.abs(row.twist) > L.twist) row.flags.push(`twist ${row.twist.toFixed(0)}° @${row.twistAt}`);
     if (row.lyaw > L.lyaw) row.flags.push(`lookYaw ${row.lyaw.toFixed(0)}°/s @${row.lyawAt}`);
+    if (row.wingG > 0.15) row.flags.push(`a wing ${row.wingG.toFixed(2)} m under the ground @${row.wingGAt}`);
     if (row.snap > L.snap) row.flags.push(`snout ${row.snap.toFixed(0)}°/s @${row.snapAt}`);
     if (row.hyaw > L.hyaw) row.flags.push(`headYaw ${row.hyaw.toFixed(0)}°/s @${row.hyawAt}`);
     if (row.flips.length) row.flags.push(`flip x${row.flips.length} @${row.flips.map((f) => `${f.t} ${f.ph}`).join(', ')}`);
@@ -102,7 +108,7 @@ export function makeLookAudit({ THREE, G, DT }) {
   }
 
   function print(out, r) {
-    out(`  ${r.label.padEnd(30)} roll ${r.roll.toFixed(0).padStart(5)}  twist ${r.twist.toFixed(0).padStart(5)}  lyaw ${r.lyaw.toFixed(0).padStart(5)}  hyaw ${r.hyaw.toFixed(0).padStart(5)}  snap ${r.snap.toFixed(0).padStart(5)}  flips ${r.flips.length}${r.ghost.length ? `  ghost@${r.ghost.join(',')}` : ''}${r.flags.length ? '\n      FLAG ' + r.flags.join(' · ') : ''}`);
+    out(`  ${r.label.padEnd(30)} roll ${r.roll.toFixed(0).padStart(5)}  twist ${r.twist.toFixed(0).padStart(5)}  lyaw ${r.lyaw.toFixed(0).padStart(5)}  hyaw ${r.hyaw.toFixed(0).padStart(5)}  snap ${r.snap.toFixed(0).padStart(5)}  gap ${r.gap.toFixed(1).padStart(4)}  wingG ${r.wingG.toFixed(2)} (lowest ${(r.wingLow ?? 0).toFixed(2)} @${r.wingLowAt ?? ''})  flips ${r.flips.length}${r.ghost.length ? `  ghost@${r.ghost.join(',')}` : ''}${r.flags.length ? '\n      FLAG ' + r.flags.join(' · ') : ''}`);
   }
   return { measure, print };
 }
