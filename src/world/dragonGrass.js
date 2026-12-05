@@ -5,6 +5,7 @@ import { gis } from '../render/glyphs.js';
 import { lookOf } from '../entities/enemies/duelist/lookSwitch.js';
 import { GRASS } from './grassTuning.js';
 import { TRAIL_BEND_GLSL } from './grassTrail.js';
+import { RING_LAY_GLSL } from '../render/shaderLib.js';
 
 // THE DRAGON GROUND'S GRASS. The owner (2026-11-24): "how can we make 3d looking grass with this style and
 // still incorporate the player walking around and the grass bending as they go and the player cutting".
@@ -74,9 +75,10 @@ export const DG = Object.freeze({
    * `show` [base, x density] the share of the cells that grow one; clumps a slow field at `clump` /m.
    * Lit: its tip `tip` brighter than its root (tone), the clumps `clumpTone`, the floor between tufts
    * `floor` darker; it leans `lean` (normal units) with the comb. The wake: laid `laid` along his way,
-   * `drop` of its height gone, a `sheen` where it lies away from the eye.
+   * `drop` of its height gone, a `sheen` where it lies away from the eye; laid by the clash gust's ring
+   * (?gust=, ADR-clash-gust) it catches `ringLit` more (the ring must read from the game camera).
    */
-  tuft: Object.freeze({ rows: 3, h: [1.4, 1.8], show: [0.1, 0.35], clump: 0.9, tip: 0.4, clumpTone: 0.2, floor: 0.22, lean: 0.4, laid: 0.15, lit: 0.3, layAt: [0.1, 0.3], sheen: 0.16 }),
+  tuft: Object.freeze({ rows: 3, h: [1.4, 1.8], show: [0.1, 0.35], clump: 0.9, tip: 0.4, clumpTone: 0.2, floor: 0.22, lean: 0.4, laid: 0.15, lit: 0.3, layAt: [0.1, 0.3], sheen: 0.16, ringLit: 0.7 }),
   /**
    * The 3D steps of a (dgGrass a3d1 .. a3d3; 'a' is step 0): `rows` the tallest tuft's image (cells), `h`
    * its height [base, x clump] (as tuft.h), `clumpTone` the clumps' rise (tone), `tip` root-to-tip tone;
@@ -233,6 +235,14 @@ export function dgGrassGlsl(opt, cut = dgCutOpt()) {
   const depth = S.side > 0 || S.cast > 0 || S.ao > 0;
   return /* glsl */ `
 ${TRAIL_BEND_GLSL}
+${RING_LAY_GLSL}
+// the hero's wake or the clash gust's ring (?gust=, world/life/clashGust.js), whichever lays the tuft more: a
+// ring lays the tufts out from the contact as the wake lays them along his way
+vec4 dgBend(vec2 p, float hsh) {
+  vec4 t = trailBend(p, hsh);
+  vec4 r = ringLay(p);
+  return r.w > t.w ? r : t;
+}
 ${dgTuftGlsl(opt, cut)}
 #define DG_MODE ${mode}
 #define DG_DEPTH ${depth ? 1 : 0}
@@ -363,7 +373,7 @@ void dgGrass(vec2 cw, float h, float d, float burn, float torn, inout vec3 N, in
     return;
   }
 #endif
-  vec4 tb = trailBend(cw, fract(h * 5.71 + 0.11));
+  vec4 tb = dgBend(cw, fract(h * 5.71 + 0.11));
   float bk = clamp(max(tb.w, scorch4At(cw).z * 0.8), 0.0, 1.0);
   if (bk > ${T.layAt[0].toFixed(2)} + ${T.layAt[1].toFixed(2)} * fract(h * 7.9)) {
     // laid by the wake: the blades lie along his way and out from his path, catching the moon by their lay
@@ -372,7 +382,7 @@ void dgGrass(vec2 cw, float h, float d, float burn, float torn, inout vec3 N, in
     vec2 away = normalize(cw - uCamPos.xz + vec2(0.0, 1e-3));
     vec2 t2 = P * ${T.laid.toFixed(2)} * bk;
     N = normalize(vec3(N.x + t2.x, N.y, N.z + t2.y));
-    tone += (${T.lit.toFixed(2)} + ${T.sheen.toFixed(2)} * dot(P, away)) * bk;
+    tone += (${T.lit.toFixed(2)} + ${T.sheen.toFixed(2)} * dot(P, away) + ${T.ringLit.toFixed(2)} * tb.z) * bk;
     if (burn < 0.35) idx = dgLaid(P);
     return;
   }
@@ -438,7 +448,7 @@ void dgGrass(vec2 cw, float h, float d, float burn, float torn, inout vec3 N, in
   vec2 tilt = D * (2.6 * qc * (1.0 - qc * qc)) * ${DG.tilt.toFixed(2)} * g;
   float tn = -${DG.floor.toFixed(2)} * g * smoothstep(0.7, 1.0, q) + 0.05 * g * (1.0 - qc);
   // the wake lays it: the blades lie along his way and out from his path (the wake's spring raises them)
-  vec4 tb = trailBend(cw, fract(h * 5.71 + 0.11));
+  vec4 tb = dgBend(cw, fract(h * 5.71 + 0.11));
   float tr = scorch4At(cw).z;
   float bk = clamp(max(tb.w, tr * 0.8), 0.0, 1.0);
   vec2 P = length(tb.xy) > 1e-4 ? normalize(tb.xy) : D;
