@@ -337,7 +337,9 @@ export class GameFlow {
     const n = CONFIG.quality.length;
     const s = g.settings;
     if (!s || !n) return;
-    if (s.autoQuality) {
+    const wasPerf = !!s.perfMode;
+    if (s.autoQuality || wasPerf) {
+      s.perfMode = false;
       s.autoQuality = false;
       s.quality = 0;
     } else if (g.autoQ && Math.round(finite(s.quality)) >= n - 1) {
@@ -346,7 +348,14 @@ export class GameFlow {
     } else {
       s.quality = ((Math.round(finite(s.quality)) % n) + n + 1) % n;
     }
-    this._try(() => g.applyQuality?.(), 'applyQuality');
+    if (g.prefs) {
+      const pq = s.autoQuality ? 'auto' : ['low', 'medium', 'high'][s.quality];
+      if (pq) {
+        if (!wasPerf) g._appliedQualityPref = pq;
+        g.prefs.set('quality', pq);
+      }
+    }
+    if (!wasPerf || !g.prefs) this._try(() => g.applyQuality?.(), 'applyQuality');
     this._log(`Quality: ${s.autoQuality ? 'AUTO' : CONFIG.quality[s.quality].name}`, 'system');
   }
 

@@ -37,7 +37,7 @@ import { PerfReadout, perfFromSearch } from './dev/perfReadout.js';
 import { bootStep, bootDone, bootFail, fontSheetReady, travelArrived, travelNote } from './ui/bootLoader.js';
 import { precompile, warmDraw } from './render/precompile.js';
 import { Prefs, applyPrefs } from './game/prefs.js';
-import { AutoQuality, FramePacer, gpuTimer, fpsCapOn, autoFromSearch, capFromSearch, floorFromSearch, autoShadowFromSearch, liteAutoFromSearch, asyncBenchFromSearch, createAutoBench } from './render/autoQuality.js';
+import { AutoQuality, FramePacer, gpuTimer, fpsCapOn, autoFromSearch, capFromSearch, floorFromSearch, autoShadowFromSearch, liteAutoFromSearch, asyncBenchFromSearch, mobilePerfFromSearch, mobileDefaultsOn, createAutoBench } from './render/autoQuality.js';
 
 // Boot + main loop. Builds the shared `game` context every module receives (see ARCHITECTURE.md).
 
@@ -160,6 +160,7 @@ async function boot() {
       autoQuality: autoFromSearch(location.search),
       autoShadow: autoShadowFromSearch(location.search),
       liteAuto: liteAutoFromSearch(location.search),
+      mobilePerf: mobilePerfFromSearch(location.search),
       fpsCap: capFromSearch(location.search),
     },
     /** Freeze-frame on impacts: time runs at `scale` for `seconds` of real time. The fighters hold
@@ -213,9 +214,12 @@ async function boot() {
   game.touch = new TouchControls(game); // inert on desktop; may pick the touch quality preset
   game.flow = new GameFlow(game);
   game.lab = new Lab(game);
-  // the settings that live in the audio, the camera rig and the HUD: now and on every change
-  applyPrefs(game);
-  game.prefs.onChange(() => applyPrefs(game));
+  const liteForce = (() => {
+    const v = new URLSearchParams(location.search).get('lite');
+    return v === '1' ? true : v === '0' ? false : null;
+  })();
+  game.liteForce = liteForce;
+  game.liteWorld = liteForce ?? false;
   // the Hauler prototype (`?hauler`, dev/haulerShow.js): a robot that folds into a truck, shown at scale
   if (!STORE_BUILD && /[?&]hauler\b/.test(location.search)) {
     const { HaulerShow, haulerFromSearch } = await import('./dev/haulerShow.js');
@@ -223,12 +227,25 @@ async function boot() {
   }
 
   // AUTO quality (render/autoQuality.js, ADR-200): the render scale follows the frame time
-  const screenRatio = () => Math.min(devicePixelRatio || 1, CONFIG.render.maxPixelRatio);
-  game.autoQ = new AutoQuality(CONFIG.autoQuality, { cap: screenRatio(), floor: floorFromSearch(location.search), autoShadow: game.settings.autoShadow });
+  const mobileOn = () => mobileDefaultsOn(location.search, !!game.touch?.active);
+  const screenRatio = () => {
+    const maxDpr = mobileOn() ? Math.min(1.5, CONFIG.render.maxPixelRatio) : CONFIG.render.maxPixelRatio;
+    return Math.min(devicePixelRatio || 1, maxDpr);
+  };
+  const shadowCapFor = () => (game.settings.autoShadow && mobileOn() ? 1024 : Infinity);
+  game.autoQ = new AutoQuality(CONFIG.autoQuality, {
+    cap: screenRatio(),
+    floor: floorFromSearch(location.search),
+    autoShadow: game.settings.autoShadow,
+    shadowCap: shadowCapFor(),
+  });
   let lastGrass = -1;
   const applyQuality = () => {
     const auto = game.settings.autoQuality ? game.autoQ : null;
-    auto?.setCap(screenRatio());
+    if (auto) {
+      auto.setShadowCap(shadowCapFor());
+      auto.setCap(screenRatio());
+    }
     const q = auto ? auto.step : CONFIG.quality[game.settings.quality];
     if (q.grass !== lastGrass) {
       lastGrass = q.grass;
@@ -245,6 +262,9 @@ async function boot() {
     camera.updateProjectionMatrix();
   };
   game.applyQuality = applyQuality;
+  // the settings that live in the audio, the camera rig, the HUD and quality: now and on every change
+  applyPrefs(game);
+  game.prefs.onChange(() => applyPrefs(game));
   applyQuality();
   addEventListener('resize', applyQuality);
 
@@ -403,7 +423,7 @@ async function boot() {
   // even if the game leaves 'title' immediately (boss rush / quick BEGIN tap).
   const gl = game.renderer.getContext();
   const gpuT = gpuTimer(gl);
-  const asyncBench = asyncBenchFromSearch(location.search);
+  const asyncBench = asyncBenchFromSearch(location.search, !!game.touch?.active);
   let inAutoStep = false;
   let bench = game.settings.autoQuality
     ? createAutoBench({
@@ -444,12 +464,6 @@ async function boot() {
   // the frame-rate cap (touch by default): every n-th refresh is drawn (an even pace)
   const pacer = new FramePacer(CONFIG.fpsCap.fps);
   game.pacer = pacer;
-  const liteForce = (() => {
-    const v = new URLSearchParams(location.search).get('lite');
-    return v === '1' ? true : v === '0' ? false : null;
-  })();
-  game.liteForce = liteForce;
-  game.liteWorld = liteForce ?? false;
   // the performance readout (`?perf`, dev/perfReadout.js, ADR-209): every part of each drawn frame timed;
   // null (and nothing timed) without it
   const perf = perfFromSearch(location.search) ? new PerfReadout(game) : null;
@@ -474,7 +488,12 @@ async function boot() {
     gpuT?.begin();
     tick(realDt);
     gpuT?.end();
-    if (shown) safe('autoQuality', () => autoStep(rawDt, t0));
+    if (shown) {
+      if (game.settings.autoQuality && game.autoQ && (Math.abs(game.autoQ.cap - screenRatio()) > 1e-3 || game.autoQ.shadowCap !== shadowCapFor())) {
+        applyQuality();
+      }
+      safe('autoQuality', () => autoStep(rawDt, t0));
+    }
     // the lite world (ADR-216, the owner's pick): on a touch device (or any device with ?liteAuto=1, ADR-adaptive-shadows)
     // once AUTO has no step left to give (world/groundFx.js); `?lite=1` always, `?lite=0` never
     const liteAllowed = !!game.settings.liteAuto || !!game.touch?.active;

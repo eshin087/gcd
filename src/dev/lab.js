@@ -62,11 +62,11 @@ import { filterLab, isTyping, keepKeys, shareUrl, copyText, showRequest, isLocal
 import { ReviewBar } from './reviewBar.js';
 import { lookOf, setLook } from '../entities/enemies/duelist/lookSwitch.js';
 import { LIFE, setLife, setLifeK } from '../world/life/lifeSwitch.js';
-import { SHADOW_PCF_MODES, shadowPcfMode, shadowSingleMode } from '../render/shaderLib.js';
+import { SHADOW_PCF_MODES, shadowPcfMode, shadowSingleMode, mobilePerfParam, mobileDefaultsOn } from '../render/shaderLib.js';
 import { WYRM_TAPS_MODES } from '../render/pipeline.js';
 import { REVERB_MODES } from '../audio/audio.js';
 import { reliefHalfMode } from '../world/ground.js';
-import { asyncBenchFromSearch } from '../render/autoQuality.js';
+import { asyncBenchFromSearch, qualityLabel } from '../render/autoQuality.js';
 
 // The Lab — a debug panel to test the boss without playing the fight (contract: docs/ARCHITECTURE.md
 // → Lab; usage: src/dev/README.md). It talks only to the actors' `debug` APIs (dragon.debug,
@@ -1425,21 +1425,34 @@ export class Lab {
       return g;
     };
 
+    // ?mobilePerf=0|1 (reload): auto = phone safe defaults on touch / desktop unchanged; off = ?mobilePerf=0; on = full mobilePerf (+ shadowPcf=hw, shadowCull=1)
+    const mpg = makeRow('mobilePerf', 'mobile perf preset (?mobilePerf=0|1; reloads): auto = safe mobile defaults on touch phones (1.5x DPR, 1024 shadow, 16f relief, asyncBench), off = ?mobilePerf=0, on = full preset (+ shadowPcf=hw, shadowCull=1)');
+    const curMobilePerf = mobilePerfParam(globalThis.location?.search ?? '');
+    for (const [label, v] of [['auto', null], ['off', false], ['on', true]]) {
+      const b = button(mpg, label, () => reloadParam('mobilePerf', v === null ? 'auto' : v ? '1' : '0', 'auto'));
+      b.title = v === null ? 'automatic (touch defaults on phones)' : `?mobilePerf=${v ? '1' : '0'}`;
+      setClass(b, 'on', curMobilePerf === v);
+    }
+
     // ?asyncBench=1 (reload): non-blocking startup AUTO benchmark via gpuTimer / WebGL2 fenceSync
-    const abg = makeRow('asyncBench', 'startup AUTO benchmark (?asyncBench=1; reloads): off = blocking gl.readPixels (default), on = async gpuTimer / WebGL2 fenceSync (avoids boot readPixels stall)');
-    const curAsyncBench = asyncBenchFromSearch(globalThis.location?.search ?? '');
+    const abg = makeRow('asyncBench', 'startup AUTO benchmark (?asyncBench=0|1; reloads): off = blocking gl.readPixels (desktop default), on = async gpuTimer / WebGL2 fenceSync (touch default)');
+    const searchNow = globalThis.location?.search ?? '';
+    const touchNow = !!this.game.touch?.active;
+    const defAsync = mobileDefaultsOn(searchNow, touchNow);
+    const curAsyncBench = asyncBenchFromSearch(searchNow, touchNow);
     for (const [label, v] of [['off', false], ['on', true]]) {
-      const b = button(abg, label, () => reloadParam('asyncBench', v ? '1' : '0', '0'));
+      const b = button(abg, label, () => reloadParam('asyncBench', v ? '1' : '0', defAsync ? '1' : '0'));
       b.title = `?asyncBench=${v ? '1' : '0'}`;
       setClass(b, 'on', curAsyncBench === v);
     }
 
     // ?autoShadow=1 (live): 1024 shadow step at <=1.5x and at the 1x floor
-    const asg = makeRow('autoShadow', 'adaptive 1024 shadow map step on step-down and at the 1x floor (?autoShadow=1; off = today)');
+    const asg = makeRow('autoShadow', 'adaptive 1024 shadow map step on step-down and at <=1.5x on touch (?autoShadow=0|1)');
     this.ui.autoShadowBtns = [['off', false], ['on', true]].map(([label, v]) => {
       const b = button(asg, label, () => {
         if (this.game.settings) this.game.settings.autoShadow = v;
         this.game.autoQ?.setAutoShadow?.(v);
+        this.game.autoQ?.setShadowCap?.(v && mobileDefaultsOn(globalThis.location?.search ?? '', !!this.game.touch?.active) ? 1024 : Infinity);
         this.game.applyQuality?.();
         this._syncPerfBtns();
         this._status(`autoShadow ${label} (shadow ${this.game.pipeline?.shadowSize ?? '?'})`, 'ok');
@@ -1491,13 +1504,14 @@ export class Lab {
       setClass(b, 'on', curSingle === v);
     }
 
-    // ?reliefHalf=1 (live re-bake): RGBA32F vs RGBA16F ground relief textures
-    const rhg = makeRow('reliefHalf', 'ground relief bake format (?reliefHalf=1; live): 32f = RGBA32F (54 MB, default), 16f = RGBA16F half-float (27 MB)');
+    // ?reliefHalf=1 (live re-bake): RGBA32F vs RGBA16F ground & floor relief textures
+    const rhg = makeRow('reliefHalf', 'ground & floor relief bake format (?reliefHalf=1; live): 32f = RGBA32F (default), 16f = RGBA16F half-float (-50% relief VRAM)');
     this.ui.reliefHalfBtns = [['32f', false], ['16f', true]].map(([label, half]) => {
       const b = button(rhg, label, () => {
         const gnd = this.game.world?.ground;
         if (typeof gnd?.userData?.bakeRelief === 'function') {
           gnd.userData.bakeRelief(this.game.renderer, { half });
+          this.game.world?.bakeFloor?.({ half });
           this._syncPerfBtns();
           this._status(`relief bake: ${gnd.userData.reliefType ?? label}`, 'ok');
         } else reloadParam('reliefHalf', half ? '1' : '0', '0');
@@ -1544,13 +1558,14 @@ export class Lab {
         return { v, el: b };
       });
     }
+    this.game.prefs?.onChange?.(() => this._syncPerfBtns());
     this._syncPerfBtns();
   }
 
   _syncPerfBtns() {
     const g = this.game, aq = g.autoQ, P = g.pipeline;
     if (this.ui.perfInfo) {
-      const mode = g.settings?.autoQuality && aq ? `AUTO ${+aq.scale.toFixed(2)}x` : CONFIG.quality[g.settings?.quality]?.name ?? '-';
+      const mode = qualityLabel(g.settings, aq, CONFIG.quality);
       setText(this.ui.perfInfo, `${mode} · shadow ${P?.shadowSize ?? '-'} (${shadowPcfMode()}${shadowSingleMode() ? ' single' : ''}) · lite ${g.liteWorld ? 'ON' : 'off'}`);
     }
     for (const { v, el: b } of this.ui.autoShadowBtns ?? []) setClass(b, 'on', !!g.settings?.autoShadow === v);

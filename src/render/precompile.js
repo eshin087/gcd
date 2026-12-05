@@ -30,6 +30,16 @@ export function precompile(renderer, scene, camera, pipeline, maxMs = 30000) {
     scene.traverseVisible((o) => {
       if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material) return;
       add(renderer.compile(o, camera, scene));
+      const op = o.material.userData?.opaqueVariant;
+      if (op) {
+        const orig = o.material;
+        o.material = op;
+        try {
+          add(renderer.compile(o, camera, scene));
+        } finally {
+          o.material = orig;
+        }
+      }
     });
     // the pipeline's passes: full-screen quads of their own materials (their programs depend on the
     // material only, not on what they are drawn on)

@@ -35,6 +35,7 @@ import { LAYER_CASTER, LAYER_CASTER_RIGID, RIGID_TEX, RIGID_ROWS_MAX, RIGID_MAX 
 
 const CASTER_BIT = 1 << LAYER_CASTER;
 const RIGID_CASTER_BIT = 1 << LAYER_CASTER_RIGID;
+const SLOTS_PER_ROW = RIGID_TEX >> 2;
 const NO_BEFORE = THREE.Object3D.prototype.onBeforeRender;
 const NO_AFTER = THREE.Object3D.prototype.onAfterRender;
 const noRaycast = () => {};
@@ -79,7 +80,12 @@ class RigidBones {
     /** True when the last sync found a visible actor that casts shadows (pipeline.render). */
     this.casting = false;
     this._dirty = true;
+    this._fullUpload = true;
+    this._minRow = 0;
+    this._maxRow = this.rows - 1;
     this._warned = false;
+    /** Stats for tests/diagnostics: last uploaded row span and partial upload count. */
+    this.lastUpload = { r0: 0, r1: 0, partial: false, partials: 0, fulls: 0 };
   }
 
   /** Bones in use. */
@@ -106,6 +112,10 @@ class RigidBones {
     this.data = data;
     this.rows = rows;
     this.texture = tex;
+    this._fullUpload = true;
+    this._minRow = 0;
+    this._maxRow = rows - 1;
+    this._dirty = true;
     if (this.U?.uBoneTex) this.U.uBoneTex.value = tex;
     return true;
   }
@@ -117,27 +127,36 @@ class RigidBones {
   _release(slot) {
     this.data.fill(0, slot * 16, slot * 16 + 16);
     this.free.push(slot);
+    const row = (slot / SLOTS_PER_ROW) | 0;
+    if (row < this._minRow) this._minRow = row;
+    if (row > this._maxRow) this._maxRow = row;
     this._dirty = true;
   }
 
   /**
    * Once per frame, after the scene's matrixWorld update and before the passes draw: write every
    * bone's world matrix (zero when hidden) and put each batch mesh on the world layer and each
-   * actor's shadow mesh on the rigid caster layer (or on none). No allocation.
+   * actor's shadow mesh on the rigid caster layer (or on none). When `renderer` is a live WebGL2
+   * renderer and `uBoneTex` is already initialized on the GPU, uploads only `[minDirtyRow..maxDirtyRow]`
+   * via `gl.texSubImage2D` (`srcOffset`), avoiding full-texture uploads across static world bones.
+   * No allocation.
    */
-  sync() {
+  sync(renderer = null) {
     const d = this.data, S = this.sets;
     let casting = false, anyMoved = false;
+    let minRow = this._minRow, maxRow = this._maxRow;
     for (let s = 0; s < S.length; s++) {
       const set = S[s], root = set.root, B = set._batches;
       if (root.visible === false) continue; // three skips the whole actor
       let cast = false, moved = false;
+      const canVacate = !!set._wasCasting;
       set.vacatedN = 0;
       for (let b = 0; b < B.length; b++) {
         const batch = B[b], slots = batch.slots, sources = batch.sources;
+        const spheres = batch.spheres, worldSpheres = batch.worldSpheres, inShadow = batch.inShadow;
         let world = false, shown = false;
         for (let i = 0; i < slots.length; i++) {
-          const src = sources[i], at = slots[i] * 16;
+          const src = sources[i], slot = slots[i], at = slot * 16;
           const mask = src.layers.mask;
           if (mask & 1) world = true;
           let vis = true;
@@ -160,14 +179,23 @@ class RigidBones {
             }
             if (ch) {
               moved = true;
-              vacate(set, src, d, at);
+              if (canVacate && inShadow[i]) vacate(set, spheres, i, d, at);
               for (let k = 0; k < 16; k++) d[at + k] = e[k];
+              updateWorldSphere(spheres, worldSpheres, i, d, at);
+              const row = (slot / SLOTS_PER_ROW) | 0;
+              if (row < minRow) minRow = row;
+              if (row > maxRow) maxRow = row;
             }
             shown = true;
           } else if (d[at + 15] !== 0 || d[at] !== 0) {
             moved = true;
-            vacate(set, src, d, at);
+            if (canVacate && inShadow[i]) vacate(set, spheres, i, d, at);
             for (let k = 0; k < 16; k++) d[at + k] = 0;
+            const si = i * 4;
+            worldSpheres[si + 3] = -1;
+            const row = (slot / SLOTS_PER_ROW) | 0;
+            if (row < minRow) minRow = row;
+            if (row > maxRow) maxRow = row;
           }
         }
         batch.mesh.visible = shown;
@@ -175,34 +203,84 @@ class RigidBones {
       }
       const shadow = set.shadow;
       if (shadow) {
+        if (canVacate && !cast) {
+          // whole actor stopped casting while still visible: vacate every currently drawn shadow bone
+          for (let b = 0; b < B.length; b++) {
+            const batch = B[b], slots = batch.slots, spheres = batch.spheres, inShadow = batch.inShadow;
+            for (let i = 0; i < slots.length; i++) if (inShadow[i]) vacate(set, spheres, i, d, slots[i] * 16);
+          }
+        }
         if (moved || shadow.visible !== cast) shadow.userData.rigidStamp = (shadow.userData.rigidStamp ?? 0) + 1;
         shadow.visible = cast;
         shadow.layers.mask = cast ? RIGID_CASTER_BIT : 0;
         if (cast) casting = true;
       }
+      set._wasCasting = !!(shadow && cast);
       if (moved) anyMoved = true;
     }
     this.casting = casting;
     if (anyMoved || this._dirty) {
-      this.texture.needsUpdate = true;
+      const r0 = Math.max(0, minRow | 0), r1 = Math.min(this.rows - 1, maxRow | 0);
+      const gl = !this._fullUpload && r1 >= r0 && !(r0 === 0 && r1 >= this.rows - 1) && typeof renderer?.getContext === 'function' ? renderer.getContext() : null;
+      const glTex = gl && renderer.state && renderer.properties ? renderer.properties.get(this.texture)?.__webglTexture : null;
+      let didPartial = false;
+      if (glTex && typeof gl.texSubImage2D === 'function' && typeof gl.UNPACK_ROW_LENGTH === 'number') {
+        try {
+          renderer.state.bindTexture(gl.TEXTURE_2D, glTex);
+          gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+          gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+          gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+          gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, r0, RIGID_TEX, r1 - r0 + 1, gl.RGBA, gl.FLOAT, this.data, r0 * RIGID_TEX * 4);
+          didPartial = true;
+        } catch {
+          didPartial = false;
+        }
+      }
+      if (!didPartial) {
+        this.texture.needsUpdate = true;
+        this._fullUpload = false;
+        this.lastUpload.r0 = 0;
+        this.lastUpload.r1 = this.rows - 1;
+        this.lastUpload.partial = false;
+        this.lastUpload.fulls++;
+      } else {
+        this.lastUpload.r0 = r0;
+        this.lastUpload.r1 = r1;
+        this.lastUpload.partial = true;
+        this.lastUpload.partials++;
+      }
       this._dirty = false;
+      this._minRow = Infinity;
+      this._maxRow = -1;
     }
   }
 }
 
 /**
- * A bone moved or was hidden: the sphere its mesh filled at its OLD matrix (still in the texture, `d` at
+ * Compute and store bone `i`'s current world bounding sphere `(wx, wy, wz, wr)` into `worldSpheres`.
+ */
+function updateWorldSphere(spheres, worldSpheres, i, d, at) {
+  const si = i * 4, cx = spheres[si], cy = spheres[si + 1], cz = spheres[si + 2], r0 = spheres[si + 3];
+  worldSpheres[si] = d[at] * cx + d[at + 4] * cy + d[at + 8] * cz + d[at + 12];
+  worldSpheres[si + 1] = d[at + 1] * cx + d[at + 5] * cy + d[at + 9] * cz + d[at + 13];
+  worldSpheres[si + 2] = d[at + 2] * cx + d[at + 6] * cy + d[at + 10] * cz + d[at + 14];
+  const sx = d[at] * d[at] + d[at + 1] * d[at + 1] + d[at + 2] * d[at + 2];
+  const sy = d[at + 4] * d[at + 4] + d[at + 5] * d[at + 5] + d[at + 6] * d[at + 6];
+  const sz = d[at + 8] * d[at + 8] + d[at + 9] * d[at + 9] + d[at + 10] * d[at + 10];
+  worldSpheres[si + 3] = r0 * Math.sqrt(Math.max(sx, sy, sz));
+}
+
+/**
+ * A caster bone moved or was hidden: the sphere its mesh filled at its OLD matrix (still in the texture, `d` at
  * `at`) joins the set's `vacated` list (x, y, z, r per sphere; `vacatedN` of them this sync), where the still
  * shadow map wipes the frame's map back (shadowCache.js). A slot never drawn (all zero) left nothing.
  */
-function vacate(set, src, d, at) {
+function vacate(set, spheres, i, d, at) {
   if (d[at + 15] === 0 && d[at] === 0 && d[at + 5] === 0) return;
-  const g = src.geometry;
-  if (!g.boundingSphere) g.computeBoundingSphere();
-  const c = g.boundingSphere.center, r0 = g.boundingSphere.radius;
-  const x = d[at] * c.x + d[at + 4] * c.y + d[at + 8] * c.z + d[at + 12];
-  const y = d[at + 1] * c.x + d[at + 5] * c.y + d[at + 9] * c.z + d[at + 13];
-  const z = d[at + 2] * c.x + d[at + 6] * c.y + d[at + 10] * c.z + d[at + 14];
+  const si = i * 4, cx = spheres[si], cy = spheres[si + 1], cz = spheres[si + 2], r0 = spheres[si + 3];
+  const x = d[at] * cx + d[at + 4] * cy + d[at + 8] * cz + d[at + 12];
+  const y = d[at + 1] * cx + d[at + 5] * cy + d[at + 9] * cz + d[at + 13];
+  const z = d[at + 2] * cx + d[at + 6] * cy + d[at + 10] * cz + d[at + 14];
   const sx = d[at] * d[at] + d[at + 1] * d[at + 1] + d[at + 2] * d[at + 2];
   const sy = d[at + 4] * d[at + 4] + d[at + 5] * d[at + 5] + d[at + 6] * d[at + 6];
   const sz = d[at + 8] * d[at + 8] + d[at + 9] * d[at + 9] + d[at + 10] * d[at + 10];
@@ -385,9 +463,22 @@ class RigidBatchSet {
     // where each source sits in the batch (`userData.batchRun` { mesh, i0, ic, v0, n }: its run of the
     // index and of the vertices): the breakables move and fold single triangles there
     // (world/destructibles.js MeshBricks)
-    for (let s = 0; s < sources.length; s++) sources[s].userData.batchRun = { mesh, i0: runs[s * 4], ic: runs[s * 4 + 1], v0: runs[s * 4 + 2], n: runs[s * 4 + 3] };
+    const spheres = new Float32Array(sources.length * 4);
+    const worldSpheres = new Float32Array(sources.length * 4);
+    for (let s = 0; s < sources.length; s++) {
+      const m = sources[s], g = m.geometry;
+      m.userData.batchRun = { mesh, i0: runs[s * 4], ic: runs[s * 4 + 1], v0: runs[s * 4 + 2], n: runs[s * 4 + 3] };
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      const bs = g.boundingSphere;
+      spheres[s * 4] = bs.center.x;
+      spheres[s * 4 + 1] = bs.center.y;
+      spheres[s * 4 + 2] = bs.center.z;
+      spheres[s * 4 + 3] = bs.radius;
+      worldSpheres[s * 4 + 3] = -1;
+    }
 
-    const batch = { mesh, root: this.root, slots, sources };
+    const batch = { mesh, root: this.root, slots, sources, spheres, worldSpheres, inShadow: new Uint8Array(sources.length) };
+    mesh.userData.rigidBatchEntry = batch;
     reg.batches.push(batch);
     this._batches.push(batch);
     this.meshes.push(mesh);
@@ -421,6 +512,7 @@ class RigidBatchSet {
       for (let s = 0; s < b.sources.length; s++) {
         const m = b.sources[s];
         if (!casts(m)) continue;
+        b.inShadow[s] = 1;
         const g = m.geometry, n = g.attributes.position.count;
         copyAttribute(g.attributes.position, position, v0 * 3, 3);
         rigid.fill(b.slots[s], v0, v0 + n);

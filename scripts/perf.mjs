@@ -29,7 +29,7 @@ const args = process.argv.slice(2);
 const flag = (n) => args.includes(n);
 const valueOf = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
 
-const LEVELS = ['cinderwood', 'ash', 'starless', 'ring', 'fox', 'grove', 'code', 'city'];
+const LEVELS = ['cinderwood', 'ash', 'starless', 'ring', 'fox', 'grove', 'code', 'city', 'veil', 'foundry', 'interchange'];
 const wanted = flag('--all') ? LEVELS : (valueOf('--levels') ?? 'cinderwood,ash,city').split(',');
 const SIZES = [[1920, 1080], [2556, 1179]];
 if (flag('--4k')) SIZES.push([3840, 2160]);

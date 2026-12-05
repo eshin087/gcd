@@ -63,6 +63,7 @@ export class ShadowCache {
     this.settleBig = settleBig;
     this.bigTris = big;
     this.still = new THREE.WebGLRenderTarget(target.width, target.height, {
+      format: THREE.RedFormat,
       depthTexture: new THREE.DepthTexture(target.width, target.height),
       minFilter: THREE.NearestFilter,
       magFilter: THREE.NearestFilter,
@@ -344,6 +345,7 @@ export class ShadowCache {
     }
     if (this.dirty) why ||= 'reset';
     let moving = 0, still = 0;
+    let stillPlain = false, stillRigid = false, movPlain = false, movRigid = false;
     for (let i = 0; i < L.length; i++) {
       const o = L[i];
       this._state(o, s);
@@ -353,7 +355,8 @@ export class ShadowCache {
         R = this._record(s);
         rec.set(o, R);
         const p = o.geometry?.attributes?.position;
-        if (bigCopyable(p)) R.copy = new Float32Array(p.array); // (once, at its first sight: the level's build)
+        // (rigidBatch shadow meshes move via uBoneTex; their static position attribute never edits in place)
+        if (!o.userData.rigidBatch && bigCopyable(p)) R.copy = new Float32Array(p.array); // (once, at its first sight: the level's build)
         changed = true; // (new: nothing of it to wipe; its cover is made below)
       } else {
         let same = !(o.isSkinnedMesh || (o.morphTargetInfluences && o.morphTargetInfluences.length));
@@ -362,9 +365,9 @@ export class ShadowCache {
         else {
           changed = true;
           R.n = 0;
-          // a big mesh: its copy follows every change (only where it changed), still or moving
+          // a big plain mesh: its copy follows every change (only where it changed), still or moving
           let bigOk = true;
-          if (R.copy) {
+          if (!o.userData.rigidBatch && R.copy) {
             bigOk = this._bigSync(o, R, s, !R.still);
             if (!bigOk) {
               const A = o.geometry?.attributes?.position?.array;
@@ -392,9 +395,15 @@ export class ShadowCache {
         }
       }
       R.seen = this.frame;
-      if (R.still) still++;
-      else {
+      const msk = s[27];
+      if (R.still) {
+        still++;
+        if (msk & CASTER_BIT) stillPlain = true;
+        if (msk & RIGID_BIT) stillRigid = true;
+      } else {
         moving++;
+        if (msk & CASTER_BIT) movPlain = true;
+        if (msk & RIGID_BIT) movRigid = true;
         if (changed && !o.userData.rigidBatch) this._cover(o, R);
       }
     }
@@ -411,7 +420,7 @@ export class ShadowCache {
         r.setRenderTarget(this.still);
         r.setClearColor(0xffffff, 1);
         r.clear();
-        draw();
+        draw(stillPlain, stillRigid);
         this._restore(L);
         this.dirty = false;
         this.stats.redraws++;
@@ -432,7 +441,7 @@ export class ShadowCache {
       r.setRenderTarget(this.target);
       if (moving) {
         this._mask(L, true);
-        draw();
+        draw(movPlain, movRigid);
         this._restore(L);
       }
     } catch (err) {

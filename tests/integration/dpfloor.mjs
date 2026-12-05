@@ -39,6 +39,7 @@ const { createScriptHall } = await imp('src/world/scriptHall.js');
 const { createHalcyonPlaza } = await imp('src/world/halcyonPlaza.js');
 const { createVeiledCrossing } = await imp('src/world/veiledCrossing.js');
 const { createLastFoundry } = await imp('src/world/lastFoundry.js');
+const { createInterchange } = await imp('src/world/interchange.js');
 const { createTrainingRoom } = await imp('src/world/trainingRoom.js');
 
 const out = (...a) => process.stdout.write(a.join(' ') + '\n');
@@ -234,6 +235,11 @@ function shaders() {
   ]) {
     const compiled = compiledLines(mat.fragmentShader, mat.defines ?? {});
     assert(/\bdiscard\b/.test(compiled), `${name}: retains discard when enabled`);
+    if (name.includes('fadeNearPlayer')) {
+      const op = mat.userData?.opaqueVariant;
+      const opCompiled = op ? compiledLines(op.fragmentShader, op.defines ?? {}) : 'discard';
+      assert(!!op && op.uniforms === mat.uniforms && !/\bdiscard\b/.test(opCompiled), `${name}: opaqueVariant shares uniforms and eliminates discard`);
+    }
   }
   // static vertex wind skip
   const treeMat = createDragonObjectMaterial(U, { trees: 'a' });
@@ -245,6 +251,7 @@ function shaders() {
     ['Veiled Crossing', createVeiledCrossing, 0.03, 0.12],
     ['Hall of Falling Script', createScriptHall, 0.04, null],
     ['Last Foundry', createLastFoundry, 0.035, null],
+    ['The Interchange', createInterchange, 0.03, 0.055],
     ['Training Room', createTrainingRoom, 0.03, null],
   ]) {
     const set = make(createSharedUniforms(), new Colliders());

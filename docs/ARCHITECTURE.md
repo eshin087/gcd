@@ -166,8 +166,8 @@ ADR-120).
 | `state` | owned by flow: `'title' | 'explore' | 'bossIntro' | 'boss' | 'dead' | 'victory' | 'paused'` |
 | `time`, `realTime`, `dt`, `realDt`, `timeScale`, `fps` | clocks (`dt` / `realDt` / `fxDt`: of the running simulation step) |
 | `frameDt`, `simSteps`, `visualStep` | the rendered frame's real time, the number of simulation steps it was cut into, and whether the running step is the final rendered step of the frame (Frame order; `true` by default, `false` on intermediate catch-up steps, ADR-317) |
-| `prefs` | the player's settings (`game/prefs.js` `Prefs`, ADR-settings-panel; localStorage `gcd.prefs.v1`): `get(id)`, `set(id, v)` (one of the setting's steps, else false), `step(id, ±1)` (a sound level stops at its ends, a short list wraps), `text(id)`, `reset()`, `isDefault()`, `onChange(fn)`. `PREF_DEFS`: master, music, sfx (0..1 in tenths), shake (0 / 0.5 / 1), camera (0.85 / 1 / 1.15 / 1.3), hud (0.85 / 1 / 1.2 / 1.4), tellLabels (bool), lock ('toggle' / 'hold'), sprint ('hold' / 'toggle'). `applyPrefs(game)` (main.js, at boot and on every change) sets `audio.setVolume` / `audio.setMix`, `cameraRig.shakeScale` / `distScale`, the HUD root's `--ab-hud` (the corner panels' CSS `zoom`) and its `tell-labels` class; the player reads `lock` / `sprint` (keyboard and pad only: the touch layer keeps its own) and `ui/tells.js` reads `tellLabels`. Tests may leave it out: everything falls back to the defaults |
-| `settings` | `{ quality: 0..2, showFps: bool, autoQuality: bool, autoShadow: bool, liteAuto: bool, fpsCap: true / false / null }`; `applyQuality()` re-applies. With `autoQuality` (default `CONFIG.autoQuality.on`; `?autoq=0|1`) the render scale, shadow map and grass are `game.autoQ.step` (`render/autoQuality.js`, ADR-200: `AutoQuality` decides from each drawn frame's interval, script ms and GPU ms where `EXT_disjoint_timer_query_webgl2` exists; steps up only in a calm state: title, explore, paused, dead, victory) instead of a preset; `?autoShadow=1` (`autoQ.setAutoShadow(bool)`, ADR-adaptive-shadows) switches to `CONFIG.autoQuality.stepsAutoShadow` (1024 shadows from 1.5x down and at the 1x floor); `?liteAuto=1` lets `game.liteWorld` engage on non-touch devices too (`game.liteForce` overrides live); `?asyncBench=1` (default off, ADR-adaptive-shadows) times the start-up `createAutoBench` asynchronously via `gpuT` or WebGL2 `fenceSync` instead of blocking `gl.readPixels` (both complete even if the game leaves `'title'` immediately); F2 cycles AUTO → LOW → MEDIUM → HIGH → AUTO (`flow.cycleQuality`). `fpsCap` null = capped on a touch device (`CONFIG.fpsCap`; `game.pacer`, a `FramePacer`: every n-th refresh). `game.autoBench` = the start-up first-guess reading. A preset (`CONFIG.quality[i]`) is `{ name, grass, dpr, shadow }`: grass blades drawn, max device pixel ratio, moon shadow map size in texels (LOW 1024, MEDIUM / HIGH 2048; `CONFIG.render.shadowSize` 2048 is only the size before the first `applyQuality`). Touch devices start on `CONFIG.defaultQualityTouch` (LOW) unless the player picked one. |
+| `prefs` | the player's settings (`game/prefs.js` `Prefs`, ADR-settings-panel; localStorage `gcd.prefs.v1`): `get(id)`, `set(id, v)` (one of the setting's steps, else false), `step(id, ±1)` (a sound level stops at its ends, a named list wraps), `text(id)`, `reset()`, `isDefault()`, `onChange(fn)`. `PREF_DEFS`: master, music, sfx (0..1 in tenths), quality ('auto' / 'perf' / 'low' / 'medium' / 'high' → AUTO / PERFORMANCE / LOW / MEDIUM / HIGH; ADR-render-engine-mobile-pass), shake (0 / 0.5 / 1), camera (0.85 / 1 / 1.15 / 1.3), hud (0.85 / 1 / 1.2 / 1.4), tellLabels (bool), lock ('toggle' / 'hold'), sprint ('hold' / 'toggle'). `applyPrefs(game)` (main.js, at boot and on every change) sets `audio.setVolume` / `audio.setMix`, `cameraRig.shakeScale` / `distScale`, the HUD root's `--ab-hud` (the corner panels' CSS `zoom`), its `tell-labels` class, and (only when `quality` changed or is non-`'auto'` at boot, so `?autoq=0` is never clobbered) applies `quality` (`'perf'` sets `1x` DPR, `1024` shadow, `90k` grass, `liteWorld` on, `shadowCull` on, and `HalfFloat` relief, cleanly restored when stepping to another step); the player reads `lock` / `sprint` (keyboard and pad only: the touch layer keeps its own) and `ui/tells.js` reads `tellLabels`. Tests may leave it out: everything falls back to the defaults |
+| `settings` | `{ quality: 0..2, perfMode?: bool, showFps: bool, autoQuality: bool, autoShadow: bool, liteAuto: bool, mobilePerf: bool, fpsCap: true / false / null }`; `applyQuality()` re-applies. With `autoQuality` (default `CONFIG.autoQuality.on`; `?autoq=0|1`) the render scale, shadow map and grass are `game.autoQ.step` (`render/autoQuality.js`, ADR-200: `AutoQuality` decides from each drawn frame's interval, script ms and GPU ms where `EXT_disjoint_timer_query_webgl2` exists; steps up only in a calm state: title, explore, paused, dead, victory) instead of a preset. On primary touch devices (`pointer: coarse` or `?touch=1`, matching `ui/touch.js` so touchscreen Windows laptops keep desktop defaults; `mobileDefaultsOn`, ADR-render-engine-mobile-pass), the safe mobile defaults turn on automatically unless overridden (`?mobilePerf=0`, `?autoShadow=0`, `?reliefHalf=0`, `?asyncBench=0`): `1.5x` max `AutoQuality` DPR cap, `1024` shadow map cap via `autoShadow` + `autoQ.setShadowCap(1024)`, `HalfFloat` ground and flat-slab floor relief (`reliefHalf`), and non-blocking `asyncBench`, while keeping `shadowPcf='9'` and `shadowCull=false`. `?mobilePerf=1` (Lab `PERF` row `mobilePerf`) additionally enables `shadowPcf=hw` and `shadowCull=1` on any device; `?liteAuto=1` lets `game.liteWorld` engage on non-touch devices too (`game.liteForce` overrides live); F2 cycles AUTO → LOW → MEDIUM → HIGH → AUTO (`flow.cycleQuality`, synced with `prefs` `quality`). `fpsCap` null = capped on a touch device (`CONFIG.fpsCap`; `game.pacer`, a `FramePacer`: every n-th refresh). `game.autoBench` = the start-up first-guess reading. A preset (`CONFIG.quality[i]`) is `{ name, grass, dpr, shadow }`: grass blades drawn, max device pixel ratio, moon shadow map size in texels (LOW 1024, MEDIUM / HIGH 2048; `CONFIG.render.shadowSize` 2048 is only the size before the first `applyQuality`). Touch devices start on `CONFIG.defaultQualityTouch` (LOW) when `autoQuality` is off unless the player picked one. |
 
 Shared combat rules: `src/combat/rules.js` — `TELL`, `RESULT`, `TELL_STYLE`, `DEFENSE`, `POSTURE`,
 `tellDefaults(tell)`, `facingDelta(...)`. Never hard-code these windows in actor code. `DEFENSE.plunge`
@@ -497,12 +497,12 @@ Render helpers for creature modules:
     hidden tab, frames stepped in one task with `__tick`) keeps the pass on for `hold` frames.
     Without usable queries (they throw, or the renderer has no GL context as in the headless
     tests) `seenGate.off` is set and the pass runs every frame. (2) the object alone, with its
-    own materials, into `seenRT` (allocated at 1×1 at boot and lazily resized to the scene target's
-    size `(W, H)` on the first `_renderSeen()` pass that passes its visibility and occlusion probe,
-    half-float + depth texture, scissored to the box: outside it the target is stale and never read,
-    ADR-317). (3) `seenMaskMat`: a
-    quad into `seenRT` whose depth is the scene's pushed back by the margin, `GreaterEqualDepth`,
-    writing alpha 0: it erases every pixel of him the scene shows. (4) `seenPatchMat`: what is
+    own materials, into `seenRT` (allocated at 1×1 at boot and lazily sized to a power-of-two compact
+    patch target covering the hero's scissored screen box — typically 256×256, ~0.75 MB vs 25–95 MB
+    full-screen — via viewport offset `(-x0, -y0, W, H)` and `[0, 0, bw, bh]` scissor, ADR-317 /
+    ADR-render-engine-mobile-pass). (3) `seenMaskMat`: a
+    quad into `seenRT` (`uPatch` = `(x0, y0)`) whose depth is the scene's pushed back by the margin, `GreaterEqualDepth`,
+    writing alpha 0: it erases every pixel of him the scene shows. (4) `seenPatchMat` (`uSeenPatch` = `(x0, y0, seenRT.width, seenRT.height)`): what is
     left goes into `sceneRT` over its cover (colour, part id, his own depth; `AlwaysDepth`), so
     the ASCII pass draws him there like anywhere else. The scene target's depth at those pixels
     is then the hero's (the FX particles' soft depth test sees him, not his cover).
@@ -791,7 +791,11 @@ Render helpers for creature modules:
   cache on, `updateShadowCamera` moves the shadow camera only in its own plane, in steps of `snap` (32)
   of its own texels: every texel keeps its place and depth in the world, so a step changes nothing in the
   picture (the world-axis snap before moved every texel at each 8 cm of a walk: the shadows' edges
-  crawled). `pipeline.shadowCache.stats`: frames, redraws, why, moving / still counts, texels copied.
+  crawled). Both `pipeline.shadowRT` and `shadowCache.still` use `THREE.RedFormat` (`R8`) colour attachments
+  alongside their depth textures; `ShadowCache.render` skips `R.copy` allocation/memcpy on `userData.rigidBatch`
+  shadow casters (whose vertices stay static while `uBoneTex` moves them) and passes `(hasPlain, hasRigid)` to
+  `draw(hasPlain, hasRigid)` so empty `LAYER_CASTER` or `LAYER_CASTER_RIGID` passes are skipped
+  (ADR-render-engine-mobile-pass). `pipeline.shadowCache.stats`: frames, redraws, why, moving / still counts, texels copied.
 - **Rigid batching** (`render/rigidBatch.js`) — an actor made of many small rigid meshes is drawn
   with one draw call per material in the world pass and ONE in the shadow pass, instead of one per
   mesh in each (the hero: 138 meshes → 23 + 1 draws, the wyrm: 181 → 14 + 1, plus its 2 wing
@@ -815,10 +819,13 @@ Render helpers for creature modules:
     their merged geometry is not in one space (the Lab model viewer's auto-fit does).
   - Bones: `rigidBones(U)` → the registry behind `U.uBoneTex`, a 64 × 64 RGBA32F `DataTexture`
     (NEAREST), 4 texels per matrix (a texel = a column), 1024 slots (`RIGID_TEX`, `RIGID_MAX` in
-    `shaderLib.js`); slot 0 is reserved and means "not batched: use `modelMatrix`". `sync()` (called
+    `shaderLib.js`); slot 0 is reserved and means "not batched: use `modelMatrix`". `sync(renderer)` (called
     by `pipeline.render()` right after the scene's matrix update, no allocation) writes each
     source's `matrixWorld`, or an all-zero matrix when the source or any ancestor below the actor
-    root is not `visible` (its triangles collapse); a hidden actor root is skipped. `count`, `room`,
+    root is not `visible` (its triangles collapse), tracks `[minDirtyRow..maxDirtyRow]`, and on WebGL2
+    uploads only the dirty row span via `gl.texSubImage2D(..., srcOffset)` once `uBoneTex` is initialized
+    (falling back to `texture.needsUpdate = true` on initial upload, `_grow()`, context restore, or mock renderers;
+    ADR-render-engine-mobile-pass); a hidden actor root is skipped. `count`, `room`,
     `sets`, `batches`, `casting` (a visible actor casts this frame: the pipeline then draws the
     rigid shadow pass). `dispose()` on a set removes its meshes, frees geometry and slots (reused
     by the next build) and gives the sources their plain layers back.
@@ -5500,11 +5507,17 @@ today's; `a` / `c` / `d` the first round's other looks), `dgGrass`, `dpFloor`, `
   rimW }`. Calls the four fx hooks and `dpStep`. **Flat-slab baked relief (`floorFlatPlan` + `bakeFloorRelief`,
   `DP_FLOOR_BAKE` 1; ADR-312):** right after `buildSet`, `world.js` calls `floorFlatPlan(group, slabMat)` to scan
   intact (non-`foldAway`) slab meshes for up to two dominant horizontal heights (center-weighted toward the
-  combat origin, e.g. `y = 0.03` asphalt + `y = 0.12` sidewalks on Halcyon Plaza and Veiled Crossing) and runs
-  `bakeFloorRelief(renderer, mat, plan)` (skipped under `?bake=0` or headless / non-float renderers; re-baked on
+  combat origin, ≥ 15 % share for tier 0 and ≥ 2 % share for tier 1, e.g. `y = 0.03` asphalt + `y = 0.12` sidewalks
+  on Halcyon Plaza and Veiled Crossing, or `y = 0.03` road + `y = 0.055` lane paint on The Interchange) and runs
+  `bakeFloorRelief(renderer, mat, group, state, opts)` (skipped under `?bake=0` or headless / non-float renderers;
+  uses `HalfFloatType` under `?reliefHalf=1` / `?mobilePerf=1`, ADR-render-engine-mobile-pass; re-baked on
   `webglcontextrestored`; sets `world.floorBaked`). Both height tiers are packed vertically into one pair of
   Float32/HalfFloat RGBA targets (`uFloorReliefN` for the 2D slopes, `uFloorReliefR` for `rough == 0` ridge
-  neighbour deltas, plus `uFloorBakeBox`, `uFloorBakeY`, `uFloorBakeSpan`). Tilted/vertical faces, other slab
+  neighbour deltas, plus `uFloorBakeBox`, `uFloorBakeBox1`, `uFloorBakeY`). Materials built with `fadeNearPlayer: true`
+  also carry a precompiled `userData.opaqueVariant` (no `FADE_NEAR_PLAYER` `discard;`, sharing `uniforms`) swapped in
+  by `Pipeline._applyFadeGates()` on frames where conservative 3D bounds (`16×16` XZ cell height grids on static meshes,
+  `worldSpheres` on `rigidBatch` meshes) prove zero intersection with the camera-to-player/boss fade pyramid(s),
+  preserving hardware Early-Z / TBDR hidden-surface removal while respecting `ADR-roam-whole-map`. Tilted/vertical faces, other slab
   heights, `uDpLite`, and non-zero `rough` ridges fall back per fragment to analytic `floorRelief`.
 - **Props and trees — `render/dragonProps.js`** + the art pass's prop branch (`render/pipeline.js`
   `propKind` / `dpSample`). A dragon-printed source writes its relief's tone into alpha inside the props'

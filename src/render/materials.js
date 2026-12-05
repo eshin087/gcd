@@ -457,7 +457,61 @@ export function createAsciiObjectMaterial(U, { fadeNearPlayer = false, side = TH
     blending: THREE.NoBlending,
   });
   rigidCapable(mat, rigid);
+  mat.userData.fadeHasBoss = true;
+  return attachOpaqueVariant(mat);
+}
+
+/**
+ * Opaque sibling of a `FADE_NEAR_PLAYER` material (`ADR-render-engine-mobile-pass`): shares `mat.uniforms`,
+ * shaders, side, blending and vertex attribute defaults, without `FADE_NEAR_PLAYER` so the compiled program
+ * has no `discard;` and keeps hardware Early-Z / TBDR hidden-surface removal on frames where no part of the
+ * mesh's conservative geometry can enter the camera-to-player (or boss) sightline fade pyramid.
+ */
+function attachOpaqueVariant(mat) {
+  if (!mat?.defines || !('FADE_NEAR_PLAYER' in mat.defines)) return mat;
+  const defines = { ...mat.defines };
+  delete defines.FADE_NEAR_PLAYER;
+  const opts = {
+    uniforms: mat.uniforms,
+    vertexShader: mat.vertexShader,
+    fragmentShader: mat.fragmentShader,
+    side: mat.side,
+    blending: mat.blending,
+    depthTest: mat.depthTest,
+    depthWrite: mat.depthWrite,
+  };
+  if (Object.keys(defines).length) opts.defines = defines;
+  const op = new THREE.ShaderMaterial(opts);
+  op.defaultAttributeValues = mat.defaultAttributeValues;
+  op.index0AttributeName = mat.index0AttributeName;
+  if (mat.onBeforeRender) op.onBeforeRender = mat.onBeforeRender;
+  op.userData = { ...mat.userData, isOpaqueVariant: true };
+  delete op.userData.opaqueVariant;
+  mat.userData.opaqueVariant = op;
   return mat;
+}
+
+/** Keep `mat.userData.opaqueVariant.defines` synced when `mat.defines` changes post-build (e.g. `DP_FLOOR_BAKE`). */
+export function syncOpaqueVariant(mat) {
+  const op = mat?.userData?.opaqueVariant;
+  if (!op || !mat.defines) return op ?? null;
+  let changed = false;
+  const d = op.defines ?? (op.defines = {});
+  for (const k of Object.keys(mat.defines)) {
+    if (k === 'FADE_NEAR_PLAYER') continue;
+    if (d[k] !== mat.defines[k]) {
+      d[k] = mat.defines[k];
+      changed = true;
+    }
+  }
+  for (const k of Object.keys(d)) {
+    if (k === 'FADE_NEAR_PLAYER' || !(k in mat.defines)) {
+      delete d[k];
+      changed = true;
+    }
+  }
+  if (changed) op.needsUpdate = true;
+  return op;
 }
 
 /**
@@ -1510,7 +1564,7 @@ export function createPropArtMaterial(U, o = {}) {
   rigidCapable(mat, o.rigid === true);
   if (hang) mat.defaultAttributeValues = { ...mat.defaultAttributeValues, aHang: [0, 0] };
   if (DP) mat.userData.dragonPrint = dpk;
-  return mat;
+  return attachOpaqueVariant(mat);
 }
 
 // ---- THE DRAGON PRINT's sources (render/dragonProps.js): a material hands the art pass its INK (rgb) and its
@@ -1759,7 +1813,8 @@ export function createDragonObjectMaterial(U, o = {}) {
       }
     `;
   mat.userData.dragonPrint = { trees: T ? (o.trees ?? dpTreesLook()) : '0', props: P ? (o.props ?? dpPropsLook()) : '0' };
-  return mat;
+  mat.userData.fadeHasBoss = true;
+  return attachOpaqueVariant(mat);
 }
 
 /** The hanging pieces' uniforms (createPropArtMaterial `hang`: world/hangTuning.js HANG.shader). */
@@ -2136,5 +2191,5 @@ export function createCarvedGlyphMaterial(U, o = {}) {
   // the dragon print's rim (dragonFloor.js addSlabRim): a set gives its meshes theirs when it builds them;
   // any other geometry drawn with this material gets it on its first draw
   if (dpLook) mat.onBeforeRender = (renderer, scene, camera, geometry, object) => lazySlabRim(scene, geometry, object);
-  return mat;
+  return attachOpaqueVariant(mat);
 }

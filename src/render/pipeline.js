@@ -4,7 +4,7 @@ import { FS_VERT, HERO_PARTS, LAYER_CASTER, LAYER_CASTER_RIGID, RIGID_VERT_GLSL,
 import { rigidBones } from './rigidBatch.js';
 import { createGridAtlas, createPixelArtAtlas, pixelArtCell, GRID_COLS, GRID_ROW } from './glyphs.js';
 import { createWyrmArtAtlas, wyrmArtLadder, zoomArtStep } from './wyrmGlyphs.js';
-import { HERO_ART } from './materials.js';
+import { HERO_ART, syncOpaqueVariant } from './materials.js';
 import { LET_GO_GLSL, letGoUniforms } from './letGo.js';
 import { RIPPLE } from './impactRipple.js';
 import { ShadowCache } from './shadowCache.js';
@@ -170,6 +170,7 @@ export class Pipeline {
       shadowDepth.magFilter = THREE.LinearFilter;
     }
     this.shadowRT = new THREE.WebGLRenderTarget(S, S, {
+      format: THREE.RedFormat,
       depthTexture: shadowDepth,
       minFilter: THREE.NearestFilter,
       magFilter: THREE.NearestFilter,
@@ -481,6 +482,8 @@ export class Pipeline {
         // letters (× his own art's brightness, capped at 1.3: the blade keeps a little glow), w =
         // how dark the gap round him is over the wyrm's letters (the two rings of uHeroHaloShape)
         uSeenTone: { value: new THREE.Vector4(1.15, 1.6, 1.2, 0.85) },
+        uSeenPatch: { value: new THREE.Vector4(0, 0, 1, 1) }, // (x0, y0, seenRT.width, seenRT.height)
+        uSeenMax: { value: new THREE.Vector2(0, 0) }, // (bw, bh) active scissored patch dimensions
       },
       vertexShader: FS_VERT,
       fragmentShader: /* glsl */ `
@@ -581,6 +584,8 @@ export class Pipeline {
         uniform vec4 uSeen;
         uniform vec3 uSeenInk;
         uniform vec4 uSeenTone;
+        uniform vec4 uSeenPatch;
+        uniform vec2 uSeenMax;
         varying vec2 vUv;
         // heat haze, set per cell by hazeCell before artLetters prints it: x = 0..1 how deep the cell
         // is in the heat, y = the fire's letter roll for it, z = 1 violet (void fire), w = shimmer px
@@ -866,9 +871,15 @@ export class Pipeline {
           vec2 d = abs(px - uSeen.xy * uRes);
           return max(d.x, d.y) < uSeen.z;
         }
+        float seenAlpha(vec2 q) {
+          vec2 uv = q / uRes;
+          vec2 lp = floor(uv * uRes) - uSeenPatch.xy;
+          if (lp.x < 0.0 || lp.y < 0.0 || lp.x >= uSeenMax.x || lp.y >= uSeenMax.y) return 0.0;
+          return texture2D(tSeen, (lp + 0.5) / uSeenPatch.zw).a;
+        }
         // this pixel shows a part of the hero that is covered
         bool seenAt(vec2 px) {
-          return seenBox(px) && isHero(texture2D(tSeen, px / uRes).a);
+          return seenBox(px) && isHero(seenAlpha(px));
         }
         // the dark gap round his covered figure, over the letters of the wyrm that covers him: 0 .. 1
         // how much it darkens this pixel (heroHalo's two rings, looking for his COVERED pixels; his
@@ -880,8 +891,8 @@ export class Pipeline {
           for (int i = 0; i < 8; i++) {
             float a = float(i) * 0.7853982;
             vec2 o = vec2(cos(a), sin(a));
-            n1 += isHero(texture2D(tSeen, (px + o * r1) / uRes).a) ? 1.0 : 0.0;
-            n2 += isHero(texture2D(tSeen, (px + o * r2) / uRes).a) ? 1.0 : 0.0;
+            n1 += isHero(seenAlpha(px + o * r1)) ? 1.0 : 0.0;
+            n2 += isHero(seenAlpha(px + o * r2)) ? 1.0 : 0.0;
           }
           return uSeenTone.w * max(step(0.5, n1), 0.55 * step(0.5, n2));
         }
@@ -1450,6 +1461,7 @@ export class Pipeline {
         uNear: { value: 1 },
         uFar: { value: 200 },
         uMargin: { value: new THREE.Vector2(0.6, 1.5) }, // CONFIG.render.seenThrough, per frame
+        uPatch: { value: new THREE.Vector2(0, 0) }, // patch origin (x0, y0) in screen pixels
       },
       vertexShader: FS_VERT,
       fragmentShader: /* glsl */ `
@@ -1459,9 +1471,10 @@ export class Pipeline {
         uniform float uNear;
         uniform float uFar;
         uniform vec2 uMargin;
+        uniform vec2 uPatch;
         ${IS_HERO_GLSL}
         void main() {
-          vec2 uv = gl_FragCoord.xy / uRes;
+          vec2 uv = (gl_FragCoord.xy + uPatch) / uRes;
           float a = texture2D(tScene, uv).a;
           float z = texture2D(tDepth, uv).r * 2.0 - 1.0;
           float lin = (2.0 * uNear * uFar) / (uFar + uNear - z * (uFar - uNear)) + (a < 0.03 ? uMargin.y : uMargin.x);
@@ -1484,15 +1497,17 @@ export class Pipeline {
         tSeen: { value: this.seenRT.texture },
         tSeenDepth: { value: this.seenRT.depthTexture },
         uRes: this.asciiMat.uniforms.uRes,
+        uSeenPatch: { value: new THREE.Vector4(0, 0, 1, 1) },
       },
       vertexShader: FS_VERT,
       fragmentShader: /* glsl */ `
         uniform sampler2D tSeen;
         uniform sampler2D tSeenDepth;
         uniform vec2 uRes;
+        uniform vec4 uSeenPatch;
         ${IS_HERO_GLSL}
         void main() {
-          vec2 uv = gl_FragCoord.xy / uRes;
+          vec2 uv = (gl_FragCoord.xy - uSeenPatch.xy) / uSeenPatch.zw;
           vec4 s = texture2D(tSeen, uv);
           if (!isHero(s.a)) discard;
           gl_FragDepth = texture2D(tSeenDepth, uv).r;
@@ -1660,6 +1675,12 @@ export class Pipeline {
     });
 
     this._geoSphere = new WeakMap();
+    this._fadeGrid = new WeakMap();
+    this._fadeSwaps = [];
+    this._pyramids = [new Float64Array(30), new Float64Array(30)];
+    this._localPlanes = new Float64Array(24);
+    this._savedProj = new Float64Array(8);
+    this.fadeStats = { checked: 0, promoted: 0 };
     this.width = 1;
     this.height = 1;
   }
@@ -2089,12 +2110,33 @@ export class Pipeline {
     if (!(x1 > x0 && y1 > y0)) return false; // he is off screen
     if (!this._seenProbe(root, cx, ps.z)) return false; // nothing stands in front of him
     const seen = this.seenRT, sceneRT = this.sceneRT, prevClear = r.autoClear;
-    // Lazy allocation/resize: seenRT stays 1x1 (0 MB VRAM) until the hero is actually occluded (ADR-317)
-    if (seen.width !== W || seen.height !== H) seen.setSize(W, H);
-    seen.scissor.set(x0, y0, x1 - x0, y1 - y0);
-    sceneRT.scissor.set(x0, y0, x1 - x0, y1 - y0);
+    const bw = x1 - x0, bh = y1 - y0;
+    let allocW = 256, allocH = 256;
+    while (allocW < bw && allocW < 4096) allocW <<= 1;
+    while (allocH < bh && allocH < 4096) allocH <<= 1;
+    // Lazy compact patch target: seenRT stays 1x1 (0 MB VRAM) until first occlusion, then sizes to the
+    // hero's patch box (typically 256x256 = 0.75 MB vs 25-95 MB full-screen; ADR-render-engine-mobile-pass)
+    if (seen.width < bw || seen.height < bh || seen.width > Math.max(512, allocW * 2) || seen.height > Math.max(512, allocH * 2)) {
+      seen.depthTexture?.dispose?.();
+      seen.depthTexture = new THREE.DepthTexture(allocW, allocH);
+      seen.setSize(allocW, allocH);
+      this.seenPatchMat.uniforms.tSeenDepth.value = seen.depthTexture;
+    }
+    seen.viewport.set(0, 0, bw, bh);
+    seen.scissor.set(0, 0, bw, bh);
+    sceneRT.scissor.set(x0, y0, bw, bh);
+    const P = cam.projectionMatrix.elements, sp = this._savedProj;
+    sp[0] = P[0]; sp[1] = P[1]; sp[2] = P[4]; sp[3] = P[5];
+    sp[4] = P[8]; sp[5] = P[9]; sp[6] = P[12]; sp[7] = P[13];
+    const sx = W / bw, tx = (W - 2 * x0 - bw) / bw;
+    const sy = H / bh, ty = (H - 2 * y0 - bh) / bh;
     try {
-      // the object alone (its own materials: colour, part ids, depth), the box cleared first
+      for (let k = 0; k < 4; k++) {
+        const c = k * 4;
+        P[c] = sx * sp[k * 2] + tx * P[c + 3];
+        P[c + 1] = sy * sp[k * 2 + 1] + ty * P[c + 3];
+      }
+      // the object alone (its own materials: colour, part ids, depth), the patch cleared first
       r.autoClear = true;
       r.setRenderTarget(seen);
       r.setClearColor(0x000000, 0);
@@ -2105,6 +2147,8 @@ export class Pipeline {
         r.render(root, cam);
       } finally {
         root.matrixWorldAutoUpdate = auto;
+        P[0] = sp[0]; P[1] = sp[1]; P[4] = sp[2]; P[5] = sp[3];
+        P[8] = sp[4]; P[9] = sp[5]; P[12] = sp[6]; P[13] = sp[7];
       }
       // ... minus what the scene shows of it
       r.autoClear = false;
@@ -2112,14 +2156,22 @@ export class Pipeline {
       m.uNear.value = cam.near;
       m.uFar.value = cam.far;
       m.uMargin.value.set(S.margin, S.bareMargin);
+      m.uPatch.value.set(x0, y0);
       this.fs.render(r, this.seenMaskMat, seen);
       // ... and the rest over its cover in the scene target
+      this.seenPatchMat.uniforms.uSeenPatch.value.set(x0, y0, seen.width, seen.height);
       sceneRT.scissorTest = true;
       this.fs.render(r, this.seenPatchMat, sceneRT);
     } finally {
+      P[0] = sp[0]; P[1] = sp[1]; P[4] = sp[2]; P[5] = sp[3];
+      P[8] = sp[4]; P[9] = sp[5]; P[12] = sp[6]; P[13] = sp[7];
+      seen.viewport.set(0, 0, seen.width, seen.height);
       sceneRT.scissorTest = false;
       r.autoClear = prevClear;
     }
+    const au = this.asciiMat.uniforms;
+    au.uSeenPatch.value.set(x0, y0, seen.width, seen.height);
+    au.uSeenMax.value.set(bw, bh);
     u.set(ps.x, ps.y, rPx - 2, 1);
     return true;
   }
@@ -2324,6 +2376,12 @@ export class Pipeline {
     if (!Number.isFinite(S) || S < 16 || S === this.shadowSize) return;
     this.shadowSize = S;
     this.shadowRT.setSize(S, S);
+    if (this.shadowPcf === 'hw' && typeof this.renderer.setRenderTarget === 'function' && this.renderer.getContext?.()) {
+      const prev = this.renderer.getRenderTarget?.() ?? null;
+      this.renderer.setRenderTarget(this.shadowRT);
+      this.renderer.clearDepth?.();
+      this.renderer.setRenderTarget(prev);
+    }
     this.shadowCache?.setSize(S, S);
     this.U.uShadowTexel.value = 1 / S;
   }
@@ -2472,16 +2530,277 @@ export class Pipeline {
     k[3] = m.y;
     k[4] = m.z;
     k[5] = this.shadowSize;
-    const draw = (this._shadowDraw ??= () => {
+    const draw = (this._shadowDraw ??= (hasPlain = true, hasRigid = true) => {
       r.autoClear = false;
-      scene.overrideMaterial = this.shadowMat;
-      cam.layers.set(LAYER_CASTER);
-      r.render(scene, cam);
-      scene.overrideMaterial = this.rigidShadowMat;
-      cam.layers.set(LAYER_CASTER_RIGID);
-      r.render(scene, cam);
+      if (hasPlain) {
+        scene.overrideMaterial = this.shadowMat;
+        cam.layers.set(LAYER_CASTER);
+        r.render(scene, cam);
+      }
+      if (hasRigid) {
+        scene.overrideMaterial = this.rigidShadowMat;
+        cam.layers.set(LAYER_CASTER_RIGID);
+        r.render(scene, cam);
+      }
     });
     return C.render(scene, k, draw, cam);
+  }
+
+  /**
+   * Build a 6-plane world-space truncated sightline pyramid + AABB (`out` Float64Array(30)) for a fade disc
+   * centred at screen UV `(cx, cy)` with actor view depth `zCenter`. Returns `1` if active on screen,
+   * `0` if provably empty (actor near/behind camera or cone off screen), or `-1` if camera projection is
+   * non-standard (caller keeps `FADE_NEAR_PLAYER` active on all meshes).
+   */
+  _buildFadePyramid(out, cx, cy, zCenter, R = 0.18) {
+    const cam = this.camera;
+    const P = cam?.projectionMatrix?.elements, V = cam?.matrixWorldInverse?.elements, M = cam?.matrixWorld?.elements;
+    if (!cam?.isPerspectiveCamera || !P || !V || !M || !(P[0] > 0) || !(P[5] > 0) || Math.abs(P[8]) > 1e-6 || Math.abs(P[9]) > 1e-6) return -1;
+    if (!Number.isFinite(cx + cy + zCenter)) return 0;
+    const zCut = zCenter - 1.45;
+    if (!(zCut > cam.near)) return 0;
+    const res = this.U.uResolution?.value;
+    const aspect = res && res.y > 0 ? res.x / res.y : this.width / Math.max(1, this.height);
+    if (!(aspect > 0 && Number.isFinite(aspect))) return -1;
+    const rx = R / aspect, ry = R;
+    if (cx + rx < 0 || cx - rx > 1 || cy + ry < 0 || cy - ry > 1) return 0;
+
+    const putPlane = (slot, cnx, cny, cnz, cd) => {
+      const wnx = cnx * V[0] + cny * V[1] + cnz * V[2];
+      const wny = cnx * V[4] + cny * V[5] + cnz * V[6];
+      const wnz = cnx * V[8] + cny * V[9] + cnz * V[10];
+      const wd = cnx * V[12] + cny * V[13] + cnz * V[14] + cd;
+      const len = Math.hypot(wnx, wny, wnz);
+      if (!(len > 1e-12 && Number.isFinite(len + wd))) return false;
+      const inv = 1 / len;
+      out[slot] = wnx * inv;
+      out[slot + 1] = wny * inv;
+      out[slot + 2] = wnz * inv;
+      out[slot + 3] = wd * inv;
+      return true;
+    };
+    const hx = 0.5 * P[0], hy = 0.5 * P[5];
+    if (
+      !putPlane(0, hx, 0, cx + rx - 0.5, 0)
+      || !putPlane(4, -hx, 0, 0.5 - cx + rx, 0)
+      || !putPlane(8, 0, hy, cy + ry - 0.5, 0)
+      || !putPlane(12, 0, -hy, 0.5 - cy + ry, 0)
+      || !putPlane(16, 0, 0, -1, -zCut)
+      || !putPlane(20, 0, 0, 1, 0)
+    ) return -1;
+
+    let minX = M[12], maxX = M[12], minY = M[13], maxY = M[13], minZ = M[14], maxZ = M[14];
+    const vx0 = ((2 * (cx - rx) - 1) * zCut) / P[0], vx1 = ((2 * (cx + rx) - 1) * zCut) / P[0];
+    const vy0 = ((2 * (cy - ry) - 1) * zCut) / P[5], vy1 = ((2 * (cy + ry) - 1) * zCut) / P[5];
+    for (let i = 0; i < 4; i++) {
+      const vx = i & 1 ? vx1 : vx0;
+      const vy = i & 2 ? vy1 : vy0;
+      const vz = -zCut;
+      const wx = M[0] * vx + M[4] * vy + M[8] * vz + M[12];
+      const wy = M[1] * vx + M[5] * vy + M[9] * vz + M[13];
+      const wz = M[2] * vx + M[6] * vy + M[10] * vz + M[14];
+      if (wx < minX) minX = wx; if (wx > maxX) maxX = wx;
+      if (wy < minY) minY = wy; if (wy > maxY) maxY = wy;
+      if (wz < minZ) minZ = wz; if (wz > maxZ) maxZ = wz;
+    }
+    if (!Number.isFinite(minX + maxX + minY + maxY + minZ + maxZ)) return -1;
+    out[24] = minX; out[25] = minY; out[26] = minZ;
+    out[27] = maxX; out[28] = maxY; out[29] = maxZ;
+    return 1;
+  }
+
+  /** Cached 16x16 XZ conservative cell height grid (`1.5 m` pad on X/Y/Z for sway/hang) for a static geometry. */
+  _staticFadeGrid(geo) {
+    const pos = geo?.attributes?.position;
+    if (!pos || pos.itemSize < 3 || pos.count < 3 || geo.attributes.aRigid) return null;
+    if ((pos.usage ?? THREE.StaticDrawUsage) !== THREE.StaticDrawUsage) return null;
+    const prev = this._fadeGrid.get(geo);
+    if (prev) {
+      if (prev.version === pos.version) return prev;
+      if (pos.count > 12000) return null; // avoid mid-fight rebuild on large unfolded remains meshes
+    }
+    const A = pos.array;
+    if (!A) return null;
+    const PAD = 1.5, G = 16;
+    let minX = Infinity, minY = Infinity, minZ = Infinity;
+    let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+    const n = pos.count, s = pos.itemSize;
+    for (let i = 0, o = 0; i < n; i++, o += s) {
+      const x = A[o], y = A[o + 1], z = A[o + 2];
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (y < minY) minY = y; if (y > maxY) maxY = y;
+      if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+    }
+    if (!Number.isFinite(minX + maxX + minY + maxY + minZ + maxZ)) return null;
+    const pMinX = minX - PAD, pMaxX = maxX + PAD;
+    const pMinY = minY - PAD, pMaxY = maxY + PAD;
+    const pMinZ = minZ - PAD, pMaxZ = maxZ + PAD;
+    const cw = Math.max(1e-3, (pMaxX - pMinX) / G);
+    const cd = Math.max(1e-3, (pMaxZ - pMinZ) / G);
+    const invW = 1 / cw, invD = 1 / cd;
+    const cellMinY = new Float32Array(G * G).fill(Infinity);
+    const cellMaxY = new Float32Array(G * G).fill(-Infinity);
+    const idx = geo.index?.array ?? null;
+    const triEnd = idx ? idx.length : n;
+    for (let t = 0; t + 2 < triEnd; t += 3) {
+      const i0 = (idx ? idx[t] : t) * s;
+      const i1 = (idx ? idx[t + 1] : t + 1) * s;
+      const i2 = (idx ? idx[t + 2] : t + 2) * s;
+      const ax = A[i0], ay = A[i0 + 1], az = A[i0 + 2];
+      const bx = A[i1], by = A[i1 + 1], bz = A[i1 + 2];
+      const cx = A[i2], cy = A[i2 + 1], cz = A[i2 + 2];
+      const tx0 = (ax < bx ? (ax < cx ? ax : cx) : (bx < cx ? bx : cx)) - PAD;
+      const tx1 = (ax > bx ? (ax > cx ? ax : cx) : (bx > cx ? bx : cx)) + PAD;
+      const ty0 = (ay < by ? (ay < cy ? ay : cy) : (by < cy ? by : cy)) - PAD;
+      const ty1 = (ay > by ? (ay > cy ? ay : cy) : (by > cy ? by : cy)) + PAD;
+      const tz0 = (az < bz ? (az < cz ? az : cz) : (bz < cz ? bz : cz)) - PAD;
+      const tz1 = (az > bz ? (az > cz ? az : cz) : (bz > cz ? bz : cz)) + PAD;
+      const c0 = Math.max(0, Math.min(G - 1, Math.floor((tx0 - pMinX) * invW)));
+      const c1 = Math.max(0, Math.min(G - 1, Math.floor((tx1 - pMinX) * invW)));
+      const r0 = Math.max(0, Math.min(G - 1, Math.floor((tz0 - pMinZ) * invD)));
+      const r1 = Math.max(0, Math.min(G - 1, Math.floor((tz1 - pMinZ) * invD)));
+      for (let r = r0; r <= r1; r++) {
+        const row = r * G;
+        for (let c = c0; c <= c1; c++) {
+          const k = row + c;
+          if (ty0 < cellMinY[k]) cellMinY[k] = ty0;
+          if (ty1 > cellMaxY[k]) cellMaxY[k] = ty1;
+        }
+      }
+    }
+    const grid = { version: pos.version, pMinX, pMaxX, pMinY, pMaxY, pMinZ, pMaxZ, cw, cd, invW, invD, cellMinY, cellMaxY };
+    this._fadeGrid.set(geo, grid);
+    return grid;
+  }
+
+  _staticGridHitsPyramid(o, grid, pyr) {
+    const M = o.matrixWorld.elements, lp = this._localPlanes;
+    for (let p = 0; p < 24; p += 4) {
+      const wnx = pyr[p], wny = pyr[p + 1], wnz = pyr[p + 2], wd = pyr[p + 3];
+      const lnx = wnx * M[0] + wny * M[1] + wnz * M[2];
+      const lny = wnx * M[4] + wny * M[5] + wnz * M[6];
+      const lnz = wnx * M[8] + wny * M[9] + wnz * M[10];
+      const ld = wnx * M[12] + wny * M[13] + wnz * M[14] + wd;
+      // Overall padded mesh AABB separation test
+      const bx = lnx >= 0 ? grid.pMinX : grid.pMaxX;
+      const by = lny >= 0 ? grid.pMinY : grid.pMaxY;
+      const bz = lnz >= 0 ? grid.pMinZ : grid.pMaxZ;
+      if (lnx * bx + lny * by + lnz * bz + ld > 0) return false;
+      lp[p] = lnx; lp[p + 1] = lny; lp[p + 2] = lnz; lp[p + 3] = ld;
+    }
+    const G = 16;
+    let c0 = 0, c1 = G - 1, r0 = 0, r1 = G - 1;
+    // Fast cell range clamp when matrixWorld is pure translation (true for all static world sets)
+    if (
+      M[0] === 1 && M[1] === 0 && M[2] === 0
+      && M[4] === 0 && M[5] === 1 && M[6] === 0
+      && M[8] === 0 && M[9] === 0 && M[10] === 1
+    ) {
+      const lx0 = pyr[24] - M[12], lx1 = pyr[27] - M[12];
+      const lz0 = pyr[26] - M[14], lz1 = pyr[29] - M[14];
+      if (lx1 < grid.pMinX || lx0 > grid.pMaxX || lz1 < grid.pMinZ || lz0 > grid.pMaxZ) return false;
+      c0 = Math.max(0, Math.min(G - 1, Math.floor((lx0 - grid.pMinX) * grid.invW)));
+      c1 = Math.max(0, Math.min(G - 1, Math.floor((lx1 - grid.pMinX) * grid.invW)));
+      r0 = Math.max(0, Math.min(G - 1, Math.floor((lz0 - grid.pMinZ) * grid.invD)));
+      r1 = Math.max(0, Math.min(G - 1, Math.floor((lz1 - grid.pMinZ) * grid.invD)));
+    }
+    const { pMinX, pMinZ, cw, cd, cellMinY, cellMaxY } = grid;
+    for (let r = r0; r <= r1; r++) {
+      const z0 = pMinZ + r * cd, z1 = z0 + cd, row = r * G;
+      for (let c = c0; c <= c1; c++) {
+        const k = row + c, y0 = cellMinY[k], y1 = cellMaxY[k];
+        if (!(y0 <= y1)) continue;
+        const x0 = pMinX + c * cw, x1 = x0 + cw;
+        let out = false;
+        for (let p = 0; p < 24; p += 4) {
+          const lnx = lp[p], lny = lp[p + 1], lnz = lp[p + 2], ld = lp[p + 3];
+          if (lnx * (lnx >= 0 ? x0 : x1) + lny * (lny >= 0 ? y0 : y1) + lnz * (lnz >= 0 ? z0 : z1) + ld > 0) {
+            out = true;
+            break;
+          }
+        }
+        if (!out) return true;
+      }
+    }
+    return false;
+  }
+
+  _rigidBatchHitsPyramid(batch, pyr) {
+    const ws = batch.worldSpheres, n = batch.sources.length;
+    const pMinX = pyr[24], pMinY = pyr[25], pMinZ = pyr[26], pMaxX = pyr[27], pMaxY = pyr[28], pMaxZ = pyr[29];
+    for (let i = 0; i < n; i++) {
+      const o = i * 4;
+      const rawR = ws[o + 3];
+      if (rawR < 0) continue;
+      const sx = ws[o], sy = ws[o + 1], sz = ws[o + 2], sr = rawR + 1.5;
+      if (!Number.isFinite(sx + sy + sz + sr)) return true;
+      if (sx + sr < pMinX || sx - sr > pMaxX || sy + sr < pMinY || sy - sr > pMaxY || sz + sr < pMinZ || sz - sr > pMaxZ) continue;
+      let out = false;
+      for (let p = 0; p < 24; p += 4) {
+        if (pyr[p] * sx + pyr[p + 1] * sy + pyr[p + 2] * sz + pyr[p + 3] > sr) {
+          out = true;
+          break;
+        }
+      }
+      if (!out) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Promote `FADE_NEAR_PLAYER` meshes to their `opaqueVariant` (no `discard;` -> Early-Z / TBDR HSR stays on)
+   * for the world pass whenever conservative 3D bounds prove 0 fragments can enter the active fade pyramid(s).
+   */
+  _applyFadeGates() {
+    const swaps = this._fadeSwaps;
+    swaps.length = 0;
+    this.fadeStats.checked = 0;
+    this.fadeStats.promoted = 0;
+    let pState = 0, bState = 0;
+    const ps = this.U.uPlayerScreen?.value;
+    if (ps) {
+      pState = this._buildFadePyramid(this._pyramids[0], ps.x, ps.y, ps.z);
+      if (pState < 0) return;
+    }
+    const bs = this.U.uBossScreen?.value;
+    if (bs && bs.w > 0.5) {
+      bState = this._buildFadePyramid(this._pyramids[1], bs.x, bs.y + 0.03, bs.z);
+      if (bState < 0) return;
+    }
+    const pPyr = this._pyramids[0], bPyr = this._pyramids[1];
+    this.scene.traverseVisible((o) => {
+      if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh) return;
+      const mat = o.material;
+      const op = mat?.userData?.opaqueVariant;
+      if (!op) return;
+      this.fadeStats.checked++;
+      const matFadeOn = (mat.uniforms?.uFadeOn?.value ?? 1) > 0.5;
+      if (matFadeOn) {
+        const checkBoss = bState === 1 && !!mat.userData?.fadeHasBoss && mat.uniforms?.uFadeBoss?.value > 0.5;
+        if (pState === 1 || checkBoss) {
+          const batch = o.userData?.rigidBatchEntry;
+          if (batch) {
+            if ((pState === 1 && this._rigidBatchHitsPyramid(batch, pPyr)) || (checkBoss && this._rigidBatchHitsPyramid(batch, bPyr))) return;
+          } else if (!o.userData?.rigidBatch) {
+            const grid = this._staticFadeGrid(o.geometry);
+            if (!grid) return;
+            if ((pState === 1 && this._staticGridHitsPyramid(o, grid, pPyr)) || (checkBoss && this._staticGridHitsPyramid(o, grid, bPyr))) return;
+          } else {
+            return;
+          }
+        }
+      }
+      syncOpaqueVariant(mat);
+      swaps.push(o, mat);
+      o.material = op;
+      this.fadeStats.promoted++;
+    });
+  }
+
+  _restoreFadeGates() {
+    const swaps = this._fadeSwaps;
+    for (let i = 0; i < swaps.length; i += 2) swaps[i].material = swaps[i + 1];
+    swaps.length = 0;
   }
 
   render() {
@@ -2494,7 +2813,7 @@ export class Pipeline {
     const prevAutoUpdate = scene.matrixWorldAutoUpdate;
     this._updateWyrmGrid();
     scene.updateMatrixWorld();
-    this.rigid.sync();
+    this.rigid.sync(r);
     scene.matrixWorldAutoUpdate = false;
     try {
       // 1. shadows: the plain casters, then the batched actors (one draw each) into the same map; with the
@@ -2520,7 +2839,12 @@ export class Pipeline {
       r.setRenderTarget(this.sceneRT);
       r.setClearColor(fog, 0);
       r.clear();
-      r.render(scene, this.camera);
+      this._applyFadeGates();
+      try {
+        r.render(scene, this.camera);
+      } finally {
+        this._restoreFadeGates();
+      }
       // 2b. the hero where something covers him, back into the scene target
       this._renderSeen();
     } finally {

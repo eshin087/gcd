@@ -76,10 +76,18 @@ export class World {
     // (ground.js bakeRelief, ADR-199; `?bake=0` leaves the shader working it out as before); again when the
     // browser gives the context back
     this.groundBaked = false;
+    const perfHalf = (() => {
+      if (game.prefs?.get?.('quality') !== 'perf') return null;
+      try {
+        const q = new URLSearchParams(globalThis.location?.search ?? '');
+        if (q.has('reliefHalf') || q.has('reliefhalf')) return null;
+      } catch { /* ignore */ }
+      return { half: true };
+    })();
     if (lookOf('bake', 'a') !== '0') {
       const bake = () => {
         try {
-          this.groundBaked = this.ground.userData.bakeRelief?.(game.renderer) ?? false;
+          this.groundBaked = this.ground.userData.bakeRelief?.(game.renderer, perfHalf) ?? false;
         } catch (err) {
           console.warn('ground: the relief was not baked', err);
         }
@@ -97,19 +105,24 @@ export class World {
     // the dragon floor's relief on flat slabs, worked out once per cell on the GPU (dragonFloor.js
     // bakeFloorRelief, ADR-312; `?bake=0` leaves the shader analytic as before); again on context restore
     this.floorBaked = false;
+    this.floorReliefType = null;
     if (lookOf('bake', 'a') !== '0' && this.forest.slabMaterial?.defines?.DP_FLOOR > 0) {
       let floorState = null;
-      const bakeFloor = () => {
+      const bakeFloor = (opts = null) => {
         try {
-          const res = bakeFloorRelief(game.renderer, this.forest.slabMaterial, this.forest.group, floorState);
+          const res = bakeFloorRelief(game.renderer, this.forest.slabMaterial, this.forest.group, floorState, opts && typeof opts.half === 'boolean' ? opts : null);
           if (res) floorState = res;
           this.floorBaked = !!floorState;
+          this.floorReliefType = floorState?.type ?? null;
+          return this.floorBaked;
         } catch (err) {
           console.warn('floor: the relief was not baked', err);
+          return false;
         }
       };
-      bakeFloor();
-      game.renderer?.domElement?.addEventListener?.('webglcontextrestored', bakeFloor);
+      this.bakeFloor = bakeFloor;
+      bakeFloor(perfHalf);
+      game.renderer?.domElement?.addEventListener?.('webglcontextrestored', () => bakeFloor());
     }
     // a set may lower the ground plane (`groundY`: the Skybreak Ring's butte crown stands far above
     // the badlands; the set draws its own walkable top)
