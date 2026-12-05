@@ -1427,6 +1427,7 @@ export class Player {
     // (the knock, ?parryMove, is a blow's: a deflected bullet keeps the small snap, `light`)
     const M = this._meetBlade(!light && hit?.steel ? hit.attacker : null, hit?.last !== false, nx, nz, !light);
     const cv = this._v, e1 = M.e1, e2 = M.e2, spray = M.spray, met = M.met;
+    const meetX = cv.x, meetY = cv.y, meetZ = cv.z;
     const last = hit?.last !== false; // (a string's non-final blow says `last: false`)
     const big = tell === TELL.BLUE;
     const ret = light && !!perfect; // a bullet sent back (bullets.js reads deflect.perfect)
@@ -1484,7 +1485,8 @@ export class Player {
     // screen reads them: flow.js). `clash`: the clash dance's run this parry makes on a duelist (his
     // clashPeek, before his onParried counts it; 0: off, or no blade / body of a duelist's: audio.js rings it)
     const clash = !light && typeof hit?.attacker?.clashPeek === 'function' ? hit.attacker.clashPeek() | 0 : 0;
-    this._emit('player:parry', { tell, attack, chain: D.n, clash, light, perfect: !!perfect, last, flare: moment, feel: PM?.mode ?? 'today', beat: PM?.beat ?? '' });
+    // (x / y / z: where the blades met, the clash's crossing: the clash gust's ring starts there, ADR-clash-gust)
+    this._emit('player:parry', { tell, attack, chain: D.n, clash, light, perfect: !!perfect, last, flare: moment, feel: PM?.mode ?? 'today', beat: PM?.beat ?? '', x: meetX, y: meetY, z: meetZ });
   }
 
   /** The riposte a parried last blow asked for: starts as the parry's freeze ends, if the hero is

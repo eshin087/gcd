@@ -159,11 +159,15 @@ const HERO = {
     done: (c, f) => c.blockAt >= 0 && f > c.blockAt + 36 && c.g.player.state !== 'block' && !busy(c.g.player),
   },
   perfectParry: parry(0.04, 'a perfect parry (the press 0.04 s before the blow)'),
+  // (the same with 1.5 s after it: what the world does after the parry, a ring of air or dust, is in the clip)
+  perfectParryAfter: { ...parry(0.04, 'a perfect parry and the 1.5 s after it'), tail: 90 },
+  // (the trade clash, combat:clash: his cut meets the boss's blow in the air; the cut 0.15 s before the impact)
+  trade: { ...parry(0.15, 'the trade clash: his cut meets the blow in the air, and the 1.5 s after it', '@attack'), dist: 2.2, tail: 90 },
 };
 
 /** The hero parries a boss blow: the boss's first normal (or blue) move at him, the block tapped
  *  `lead` s before its first real beat lands. */
-function parry(lead, what) {
+function parry(lead, what, key = '@block') {
   return {
     what, dist: 2.6, max: 4, tail: 20,
     setup: (c) => {
@@ -182,11 +186,11 @@ function parry(lead, what) {
       const d = c.g.dragon, a = d.brain?.act;
       const b = a?.beats?.find((x) => !x.feint);
       if (c.pressed < 0 && b && b.impact - a.t <= lead) {
-        press(c.g, '@block');
+        press(c.g, key);
         c.pressed = f;
       }
-      if (c.pressed >= 0 && f === c.pressed + 3) free(c.g, '@block');
-      if (c.parried < 0 && c.ev.includes('player:parry')) c.parried = f;
+      if (c.pressed >= 0 && f === c.pressed + 3) free(c.g, key);
+      if (c.parried < 0 && (c.ev.includes('player:parry') || c.ev.includes('combat:clash'))) c.parried = f;
       c.tag = c.withMove;
     },
     done: (c, f) => c.pressed >= 0 && f > c.pressed + 10 && c.g.player.state !== 'parry' && c.g.dragon.mode !== 'act',

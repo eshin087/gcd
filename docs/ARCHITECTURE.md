@@ -4524,7 +4524,7 @@ it failed). THE CONTRACT every layer and outside reader may rely on:
 | `ignite(x, z, r, k)` | (ADR-177) `world.ignite()` calls it: fire landed. Likewise every layer with an `ignite(x, z, r, k)` method whose piece is on: the creatures, the aftermath |
 | `sound(name, x, z, o)` | (ADR-180) a one-shot sound of the living world (a `LIFE_SFX` name, `audio/lifeSfx.js`): `audio.play(name, r)` with `o`'s fields copied into one reused record, plus `x` / `z` when both are finite (placed and falling off with distance like the fight's sounds). Only while `enabled`, the piece **`air`** is on (the sound of the air is the living world's sound) and `hush` is not above `LIFE_TUNE.soundHush` 0.6. → whether a voice started (`audio.play` returned true); a throw is caught and logged (`_fail('sound')`: the first three; nothing is switched off by it). The layers do not call it directly: they call `lifeSay` (below, "The living world's sounds"), which calls it |
 | `action(label, run, title)` | a button on the Lab's life rows (`run` may return a status string) |
-| `wind`, `weather`, `litter`, `steps`, `creatures`, `answer`, `tremor`, `aftermath`, `lamps` | the layers (below). A layer's piece is its own name, but for those in `PIECE` (life.js): `tremor`, `aftermath` and (ADR-180) `lamps` belong to the piece **`answer`** (no new word in `?life=`; `on(PIECE[name] ?? name)`). One is always there, also with its piece off (its methods then do nothing and its values are the still-air defaults); one that failed to build is a frozen no-op stand-in. Outside readers still write `game.world?.life?.wind?.at(...)`: the tests' world mocks have no life |
+| `wind`, `weather`, `litter`, `steps`, `creatures`, `answer`, `tremor`, `aftermath`, `lamps`, `clashGust` | the layers (below; `clashGust` belongs to the piece **`wind`**, ADR-clash-gust). A layer's piece is its own name, but for those in `PIECE` (life.js): `tremor`, `aftermath` and (ADR-180) `lamps` belong to the piece **`answer`** (no new word in `?life=`; `on(PIECE[name] ?? name)`). One is always there, also with its piece off (its methods then do nothing and its values are the still-air defaults); one that failed to build is a frozen no-op stand-in. Outside readers still write `game.world?.life?.wind?.at(...)`: the tests' world mocks have no life |
 
 `update(dt)` (world.js, each frame the world is drawn), `clear(why)` ('reset': `world.restore()`; 'hide':
 the Lab hides the world), `setVisible(on)` (`world.debug.setVisible`; hiding also clears with 'hide').
@@ -4532,7 +4532,7 @@ the Lab hides the world), `setVisible(on)` (`world.debug.setVisible`; hiding als
 
 **A layer** is a class `{ constructor(life), update(dt), clear(why), setVisible(on), takes(what) }` (and, if
 it answers blows or fire, `impact(x, z, r, power, o)` / `ignite(x, z, r, k)`), built in the order wind,
-weather, litter, steps, creatures, answer, tremor, aftermath, lamps, updated in that order (`ORDER`). `_call` passes
+weather, litter, steps, creatures, answer, tremor, aftermath, lamps, clashGust, updated in that order (`ORDER`). `_call` passes
 up to five arguments. **[hard]** The rules (the `life` suite's `core` holds them):
 - `update(dt)` runs every frame, piece on or off: off, it returns at once and leaves NOTHING on screen
   (a layer that was on wipes its letters, its pool and its uniforms the first frame it is off).
@@ -4571,6 +4571,15 @@ that carry `lamp`, so a level without lanterns lights nothing) and the sounds' `
   of 0.8, its patches peak on the line through the point), quiet }`. A missing number is drawn from the
   level's `fronts` ranges. Refused with the piece off, and in a still level (the grove) unless it is born at
   a point. 4 slots (`WIND_SLOTS`); all busy, the one furthest along gives way.
+  `{ ring: true, x, z, strength (≤ 3), reach, r0, speed, vmin, slow, tail, lead, air, grass }` (ADR-clash-gust,
+  `windRing.js`) sends a **ring front** instead: the clash gust's (below). It takes a free slot, else the ring
+  furthest along, else the ambient front furthest along. Born at radius `r0` at full strength (env 1, no
+  swell), its edge runs out at `speed` m/s slowing toward `vmin` over `slow` s, its strength × (1 - radius /
+  `reach`)^1.5, gone at `reach`; ahead of the edge the air rises over `lead` m, behind it decays over `tail`
+  m, the edge wavers ±0.6 m and its strength comes in soft patches (0.78 – 1) with the ground's position. In
+  `at()` its air runs OUT from its centre (`air` m/s × strength) and it adds to `alarm`, never to `k` (the
+  air's sound stays as it was). Its own slot fields: `ring`, `cx`, `cz`, `vmin`, `slow`, `grass`. A reset
+  (`clear`) drops the rings; the wisps are not born in them.
 - `burst(x, z, strength, radius)`: a radial push from a point, an expanding ring (`WIND_BURST`: grows at
   `grow` 1.1 × radius a second, `width` 0.45 × radius, lives `life` 1.6 s, pushes `air` 4 m/s at strength 1;
   ≤ 4 at once, strength ≤ 3, radius ≤ 40). `life.gust` lands here. It also moves the still grove's air.
@@ -4590,20 +4599,32 @@ that carry `lamp`, so a level without lanterns lights nothing) and the sounds' `
   drawn toward (0, -21.4), fading inside 4 m of it and out to its `radius` 60 m; no fronts.
 - **The uniforms** (written once a frame while the piece is on; all zero again the frame it goes off):
   `U.uWind` vec4 (dirX, dirZ, speed, level); `U.uWindFronts` vec4[`WIND_FRONTS_LEN` 12]: `[2i]` front i
-  (nx, nz, edge position along n, strength × env × `_k`; 0 = none), `[2i + 1]` (tail, lead, phase, 0), `[8]`
+  (nx, nz, edge position along n, strength × env × `_k`; 0 = none), `[2i + 1]` (tail, lead, phase, 0); a ring
+  front: `[2i]` (centre x, z, radius, strength × env × `_k`), `[2i + 1]` (tail, lead, phase, grass gain ≥ 1: a w
+  of 1 or more marks it a ring), `[8]`
   the sink (x, z, 1 when on, 0), `[9]` the field's travel (x, z: the grass's patches ride it downwind), `[10]`
   the grass's answer (lean, wave, front × (0.5 + 0.5 calm): a gust's stir steps back in the fight, patch:
   how far that stir is broken into loose local patches), `[11]` the trees' (lean, rock, front, stir). A still level still writes its direction (dir (0, 0) means
   "off"). `shaderLib.js` exports `WIND_SLOTS` 4, `WIND_FRONTS_LEN`, and **`WIND_GLSL`** (vertex):
   `windOn()` (false while uWind's direction is zero: the reader keeps its old motion exactly),
   `windDirAt(xz)` (toward the sink where there is one), `windFronts(xz, out dir, out edge)` → how much front
-  passes there (0..~1.2), its direction, how much of it is the leading edge. wind.js `_frontK` is the same
-  formula on the CPU (keep the two in step; `hang.js` `hangLean` is a third copy).
+  passes there (0..~1.2), its direction, how much of it is the leading edge; it also sets the globals
+  `wRingK` (the ring fronts' share of that) and `wRingD` (their way out × that share × each ring's grass
+  gain); one ring's profile is `windRing(A, B, xz, out dir, out edge)`. **`RING_LAY_GLSL`** (fragment) is
+  the rings alone for the printed grass, which has no wind of its own: `ringLay(xz)` → trailBend's shape
+  (push xz in blade heights, w how laid 0..1). wind.js `_frontK` is the same formula on the CPU,
+  `windRing.js` `ringAt` the ring's (keep them in step; `hang.js` `hangLean` is a third copy of both).
 - **Who reads it.** The grass (`grass.js`, WIND_GLSL): with the wind on the blade leans along the
   prevailing air (`lean`), in patches travelling downwind (`wave`), and is bent by a passing front
   (`front`; the bend clamped at 0.9 of its height) and fluttered in it, the front's strength there
   multiplied by mix(1, smoothstep(0.25, 0.75, pattern), `patch`): an uneven pattern riding the field's
-  travel, so a gust stirs loose local patches, never a band across the view. Its colour never changes
+  travel, so a gust stirs loose local patches, never a band across the view. A ring front is kept out of
+  that pattern (`fk = (fk - wRingK) × mix(...)`) and laid on after the print's wind sample as a gust of its
+  own (`wRingD` × the grass's front gain, clamped at 0.9, with the wake's sheen): the meadow flattens in a
+  whole expanding circle; with no ring both are 0 and the blade is the old one. The printed grass (the
+  dragon ground's tufts, `dragonGrass.js`) takes the rings through `dgBend` = the wake's `trailBend` or
+  `ringLay`, whichever lays the tuft more: a ring lays the tufts out from the contact (`=` `~`) as the
+  wake does along his way. Its colour never changes
   with the wind (the old `lift`, a lighter band behind a front's edge, is gone). The trees and anything with `aSway`
   (`createAsciiObjectMaterial`): lean and rock along it, a front bends the bough (`front`) and stirs it
   crosswise (`stir`). The fire field (`fire.wind`, `fire.windK` = the level's `fire` `{ smoke, flame }`;
@@ -4652,6 +4673,27 @@ that carry `lamp`, so a level without lanterns lights nothing) and the sounds' `
   +x), 3.2 m/s, floor 0.78, a front every 5 – 9 s at 9 – 10.5 m/s, `loud` 6, wisps dust-coloured (rate
   0.8), grass front 0.22. Fox: dir -25, 1.3 m/s, floor 0.05 with `pause` 0.38 (sighs), a front every 11 –
   18 s, wisps bluer (rate 0.45). Grove: `still`, speed 0, no fronts, no wisps.
+
+### The clash gust — `life.clashGust` (`clashGust.js`, `clashGustTuning.js`, `windRing.js`; piece `wind`; ADR-clash-gust)
+*Kind: [owner, 2026-12-05: the clash gust] `a` is the default at today's strength, `b` (the dust) turned down and
+kept behind the switch, `0` the game before; the headless sims get `0` unless a suite sets it. The numbers are tuning.*
+A big clash pushes the air: a ring front (above) from the contact. It hears the catalogue's events and adds
+none: `player:parry` (not a deflected bullet: `light`) at its `x` / `z` (the crossing; a stride in front of
+the hero when absent), kind `perfect` / `blue` / `parry`, × (1 + `run.step` × (its `clash` run - 1), at most
+`run.max`); `combat:clash` (`clashHeavy` when heavy or a crush) at its point; `player:lock` `start` (`lock`)
+and `won` / `lost` (`lockEnd`) between the hero and the boss; `player:hitDragon` of kind `cleave`, not
+guarded (`cleave`) at its point; and through `life.impact` a blow of kind `blast` with power ≥
+`kinds.blast.min` (the black blow's impact, ADR-271). Each kind's `s` / `reach` / `speed` and the ring's
+shape (`r0`, `vmin`, `slow`, `tail`, `lead`, `air`, `grass`) are `CLASH_GUST`. A ring born within `merge.t`
+s and `merge.r` m of the last one makes that one stronger instead (a parry that crosses into a lock). `b`
+adds the dust: up to 4 rings of clumps of tiny faint letters (`CLASH_GUST_GLYPHS`) riding the ring's edge,
+in its own `LetterBatch` made through `life.build` on the first ring (`dust.max` letters), faded near the
+hero, gone with the ring. With `?gust=0` or the wind off it sends nothing, writes nothing and draws nothing
+(the `life` suite's `gust` scenarios hold it). `ring(x, z, kind, k)` sends one (the Lab's `gust ring`
+button; `gust mode` cycles the switch); `stat { rings, merged, last }`. What it moves is every wind reader:
+the 3D grass and the printed tufts (`dgBend`) lie flat out from the contact, the trees and the bamboo
+(`aSway`) and the cloth (`hang.js`) lean away, the litter, smoke and the hero's cloak take its air; its air
+raises the wind's alarm (the creatures) but not the air's sound (wind.js `at`: a ring is not added to `k`).
 
 ### The weather — `life.weather` (`weather.js`, `weatherTuning.js`)
 - `name` (the spell now: it switches half way through a cross-fade), `spell` (the one it is heading
@@ -7163,9 +7205,10 @@ Player → hud/audio/fx/flow:
   light, sweep, point, slam, cleave or execute; the plunge's has neither; shards = true when only the slam's ground
   shards hit (the blade is in the ground: weight null, no cut drawn, no blade sound)), `player:hurt {damage, kind, hp}`,
   `player:bounced {heavy}` (a duelist's guard deflected the hero's strike: his blade is thrown back),
-  `player:block {damage, tell}`, `player:parry {tell, attack, chain, clash, light, perfect, last, flare}` (clash = the clash dance's run this parry makes on a duelist, 0 with the dance off (`?clash=0`) or no duelist's blade / body, ADR-247; flare = the blow was a parry moment, a blue flare blow: the counter follows; last = false for a string's non-final blow; chain = the hero's parries in rhythm, ≤ 1.1 s
+  `player:block {damage, tell}`, `player:parry {tell, attack, chain, clash, light, perfect, last, flare, x, y, z}` (clash = the clash dance's run this parry makes on a duelist, 0 with the dance off (`?clash=0`) or no duelist's blade / body, ADR-247; flare = the blow was a parry moment, a blue flare blow: the counter follows; last = false for a string's non-final blow; chain = the hero's parries in rhythm, ≤ 1.1 s
   apart, 1 = single; it can run across two strings; light = a deflected bullet: a lighter clash; perfect = pressed within
-  `DEFENSE.perfectParryWindow`: with light, the bullet is returned), `player:guardBreak {attack}`,
+  `DEFENSE.perfectParryWindow`: with light, the bullet is returned; x / y / z = where the blades met, the clash's
+  crossing, ADR-clash-gust), `player:guardBreak {attack}`,
   `player:guardOpen {attack, black}` (black = a black, charged, blow met on the guard or a parry: the whole meter at once, ADR-118; else the guard meter ran out on a blocked blow: the blow was blocked, the guard is knocked open for a
   short stagger; ADR-095; HUD "GUARD DOWN", audio the guard break's crack, the pad rumbles),
   `player:dodge {kind}` (an attack passed through i-frames), `player:perfectDodge {attack, tell, streak}` (every perfect dodge:

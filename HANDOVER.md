@@ -171,6 +171,11 @@ not stack history here (that is the devlog's job). Keep each section short.
   `LetterBatch`): wisps of 64-96 letters, banks of 160-220. Never big strokes or a lit band of the ground.
 - **[owner, 2026-11-24] Effects are subtle AND immediate**: no visible projectile or foreshadowing line for an
   air blow, nothing that starts after the blow.
+- **[owner, 2026-12-05] Big clashes push a ring of air** (`?gust=a`, world/life/clashGust.js, ADR-clash-gust; `0` the
+  game before): a perfect parry, a parry, a clash, a blade lock, a charged cut and a black blow's impact lay the
+  grass flat in a ring out from the contact and lean the trees, cloth and leaves away; no colour. Kept at the
+  filmed strength ("as it is"), faint from the game camera on purpose. Turned down: b, dust letters riding the
+  ring ("a is enough").
 
 ## Sound
 
