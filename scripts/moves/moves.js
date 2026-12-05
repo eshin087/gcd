@@ -113,6 +113,7 @@ const HERO = {
     done: (c, f) => f >= 120,
   },
   parry: parry(0.1, 'a parry of the boss\'s first normal / blue blow'),
+  parryString: parryString(0.1, 'every blow of a boss string parried (the block tapped 0.1 s before each)'),
   // (ADR-hero-joins / ADR-hero-feet-plant: the joins and turns those switches are about)
   turns: {
     ...chain(5, 1, 'the light combo, the aim swung 70 degrees to his left before each hit (the feet through the turns)'),
@@ -178,6 +179,7 @@ function parry(lead, what, key = '@block') {
     start: (c) => {
       c.pressed = -1;
       c.parried = -1;
+      holdCam(c);
       return !!c.withMove && c.g.dragon.debug.trigger(c.withMove);
     },
     frame: (c, f) => {
@@ -193,6 +195,56 @@ function parry(lead, what, key = '@block') {
     },
     done: (c, f) => c.pressed >= 0 && f > c.pressed + 10 && c.g.player.state !== 'parry' && c.g.dragon.mode !== 'act',
   };
+}
+
+/** The hero parries EVERY blow of a boss string (`--with`, default the boss's first normal move): the block
+ *  tapped `lead` s before each real beat lands. */
+function parryString(lead, what) {
+  return {
+    what, dist: 2.6, max: 7, tail: 40,
+    setup: (c) => {
+      const ab = c.g.dragon.debug.abilities?.() ?? [];
+      c.withMove = c.spec.with ?? ab.find((a) => a.tell === 'normal')?.name;
+      toPhase(c, ab.find((a) => a.name === c.withMove)?.phase ?? 1); // (a later phase's string: the boss in that phase first)
+    },
+    start: (c) => {
+      c.pressed = -1;
+      c.done = new Set();
+      c.up = -1;
+      holdCam(c);
+      return !!c.withMove && c.g.dragon.debug.trigger(c.withMove);
+    },
+    frame: (c, f) => {
+      const d = c.g.dragon, a = d.brain?.act;
+      const b = a?.beats?.find((x) => !x.feint && !c.done.has(x) && x.impact - a.t <= lead && x.impact - a.t > -0.05);
+      if (b) {
+        c.done.add(b);
+        free(c.g, '@block');
+        press(c.g, '@block');
+        c.pressed = f;
+        c.up = f + 3;
+      }
+      if (f === c.up) free(c.g, '@block');
+      c.tag = c.withMove;
+    },
+    done: (c, f) => c.pressed >= 0 && f > c.pressed + 30 && c.g.dragon.mode !== 'act' && c.g.player.state !== 'parry',
+  };
+}
+
+/** `?filmHold=1`: the camera held where the game camera is as the move starts (a review aid: a slide or a push
+ *  then shows as movement across a still floor instead of the camera following him). */
+function holdCam(c) {
+  let on = false;
+  try {
+    on = new URLSearchParams(location.search).get('filmHold') === '1';
+  } catch {
+    on = false;
+  }
+  const cam = c.g.camera;
+  if (!on || !cam) return;
+  cam.updateMatrixWorld();
+  const e = cam.matrixWorld.elements, P = cam.position, D = 30; // (column 2: the camera's back axis)
+  c.g.viewOverride = { pos: { x: P.x, y: P.y, z: P.z }, target: { x: P.x - e[8] * D, y: P.y - e[9] * D, z: P.z - e[10] * D } };
 }
 
 // ------------------------------------------------------------------ the bosses

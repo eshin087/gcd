@@ -27,6 +27,7 @@ import { deathblowMatrixUpdate, deathblowMatrixClear } from '../../combat/deathb
 import { SwordMystic } from './swordMystic.js';
 import { bladeLook, bladeInk } from './bladeLook.js';
 import { parryMoveDef } from './parryMove.js';
+import { weightOf, weightDef, PARRY_WEIGHT } from '../../combat/parryWeight.js';
 import { Presence } from './presence.js';
 import { BREAK, SCAR } from '../../world/breakTuning.js';
 import { chipLook, cutStops } from '../../world/destructibles.js';
@@ -238,6 +239,7 @@ export class Player {
     this.vel = { x: 0, z: 0 }; // own movement
     this.want = { x: 0, z: 0 }; // desired movement this frame
     this.kb = { x: 0, z: 0 }; // knockback slide
+    this.kbDecay = TUNE.knockbackDecay; // 1/s: how fast the slide slows (_setKb)
     // the throw through the world (a hit's `wjCrash`, TUNE.crash): on while the slide carries him
     this.crash = { on: false, power: 0, damage: 0, t: 0, n: 0, hits: [], by: null };
     this._crashNear = [];
@@ -333,7 +335,9 @@ export class Player {
     // side / high / nudge: where the deflect pose puts the blade (anim.js deflectPose): on the side
     // the blow's steel is, raised for a blow from above (high > 0) or hung point-down for a low cut
     // (high < 0), the grip moved (nx, ny, nz, body axes, model metres) until the two blades touch
-    this.deflect = { n: 0, t: -Infinity, side: 1, perfect: false, high: 0, nx: 0, ny: 0, nz: 0, gap0: 0, gap: 0, knock: false };
+    this.deflect = { n: 0, t: -Infinity, side: 1, perfect: false, high: 0, nx: 0, ny: 0, nz: 0, gap0: 0, gap: 0, knock: false, w: null };
+    // the parry's skid (?parryWeight, combat/parryWeight.js): where the slide began, its weight, its time, the dust's clock
+    this.skid = { on: false, x0: 0, z0: 0, nx: 0, nz: 0, t: 0, dustT: 0, w: null };
     this._cp = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
     this.tradeT = -Infinity; // when the last trade clash was (DEFENSE.trade.rearm)
     this.quickUntil = -Infinity; // a light started before this is the counter cut (DEFENSE.perfectParry)
@@ -737,6 +741,7 @@ export class Player {
     this.want.x = this.want.z = 0;
     this.kb.x = this.kb.z = 0;
     this.crash.on = false;
+    this.skid.on = false;
     this.groundVel.x = this.groundVel.z = 0;
     this.atk = null;
     this.bladeLock = null;
@@ -1410,8 +1415,14 @@ export class Player {
     this.atk = null;
     this.chargeK = 0;
     this.blockStunT = 0;
-    // light: a deflected bullet (hit.light). The same clash, without the weight of a claw behind it
-    this._setKb(nx, nz, TUNE.deflectPush * (tell === TELL.BLUE ? 1.6 : 1) * (light ? 0.25 : 1));
+    // light: a deflected bullet (hit.light). The same clash, without the weight of a claw behind it.
+    // (?parryWeight=a, combat/parryWeight.js: the push by the blow's weight; the skid below)
+    const W = weightOf({ tell, last: hit?.last, moment: !!hit?.flare && tell === TELL.BLUE, light });
+    const WD = weightDef(W);
+    D.w = W;
+    if (WD) this._setKb(nx, nz, WD.push, PARRY_WEIGHT.skid.decay);
+    else this._setKb(nx, nz, TUNE.deflectPush * (tell === TELL.BLUE ? 1.6 : 1) * (light ? 0.25 : 1));
+    this._skidStart(WD ? W : null, nx, nz);
     // the blow's steel is met (a duelist's blade: _meetBlade); else the clash sits in front of the guard
     // (the knock, ?parryMove, is a blow's: a deflected bullet keeps the small snap, `light`)
     const M = this._meetBlade(!light && hit?.steel ? hit.attacker : null, hit?.last !== false, nx, nz, !light);
@@ -1957,6 +1968,7 @@ export class Player {
       this.guard = Math.max(0, fin(this.guard) - cost);
       this.guardWait = Math.max(fin(this.guardWait), guardTune().regenDelay);
     }
+    this.kbDecay = TUNE.knockbackDecay; // (a block's push slows as every push did)
     const kb = this.kb, v = Math.max(0, fin(push)) * TUNE.knockbackDecay, now = fin(kb.x) * fin(dx) + fin(kb.z) * fin(dz);
     if (now < v) {
       kb.x = fin(kb.x) + fin(dx) * (v - now);
@@ -3390,8 +3402,70 @@ export class Player {
     this.hp = Math.max(0, this.hp - Math.max(0, fin(amount)));
   }
 
-  _setKb(nx, nz, dist) {
-    const v = Math.max(0, fin(dist)) * TUNE.knockbackDecay; // exp decay → total slide = dist
+  /** A parry's skid begins (?parryWeight; `w` null: none): the slide's start and its weight. */
+  _skidStart(w, nx, nz) {
+    const S = this.skid;
+    if (S.on && S.w) this._skidEnd(); // (a parry in a string ends the last one's skid where it is)
+    S.on = !!w;
+    if (!w) return;
+    S.w = w;
+    S.x0 = this.position.x;
+    S.z0 = this.position.z;
+    S.nx = nx;
+    S.nz = nz;
+    S.t = 0;
+    S.dustT = 0;
+  }
+
+  /** The skid as he slides: dust off his feet while he is fast, the furrows once he has stopped (or after
+   *  PARRY_WEIGHT.skid.max s, or out of the parry). Real game time, so the parry's freeze holds it. */
+  _skidStep(dt) {
+    const S = this.skid, K = PARRY_WEIGHT.skid, WD = weightDef(S.w);
+    if (!WD) {
+      S.on = false;
+      return;
+    }
+    S.t += dt;
+    const sp = Math.hypot(this.kb.x, this.kb.z);
+    // (the slide runs on into the guard or the stand after the parry; an action of his own ends it where he is)
+    const busy = this.state === 'parry' || this.state === 'block' || this.state === 'idle';
+    if (WD.dust > 0 && sp >= K.speed && this.game.visualStep !== false && dt > 0) {
+      S.dustT += dt;
+      if (S.dustT >= 0.1 / WD.dust) {
+        S.dustT = 0;
+        // (one puff off one foot or the other, low, thrown back along the slide)
+        const side = (Math.floor(S.t * 40) & 1) ? 1 : -1, f = K.foot * side, p = this.position;
+        this.fx.dust?.(p.x - S.nz * f, p.z + S.nx * f, 1, 0.55, 0.04);
+      }
+    }
+    if (S.t > K.max || (S.t > 0.05 && sp < K.speed * 0.5) || !busy) this._skidEnd();
+  }
+
+  /** The skid ends: a shallow furrow under each foot from where he stood to where he stopped (a heavy parry). */
+  _skidEnd() {
+    const S = this.skid, WD = weightDef(S.w);
+    S.on = false;
+    const w = this.game.world, p = this.position;
+    // (where his heels stop: a puff thrown on along the slide, the earth he pushed)
+    if (WD?.heel > 0 && Math.hypot(p.x - S.x0, p.z - S.z0) > 0.08) this.fx.dust?.(p.x + S.nx * 0.2, p.z + S.nz * 0.2, WD.heel, 0.8, 0.05);
+    if (!WD || !(WD.furrow > 0) || !w?.groundBlow) return;
+    const dx = p.x - S.x0, dz = p.z - S.z0, len = Math.hypot(dx, dz);
+    if (!(len > 0.05) || !Number.isFinite(len)) return;
+    const ux = dx / len, uz = dz / len, f = PARRY_WEIGHT.skid.foot;
+    // (the furrow's shortest is 0.8 m, SCAR.mark.dash.len: it is laid to END under his heels, its heap there)
+    const L = Math.max(len, 0.8);
+    const o = (this._skidO ??= { kind: 'dash', power: 0, dx: 0, dz: 1, len: 0.8, by: 'player' });
+    o.power = WD.furrow;
+    o.dx = ux;
+    o.dz = uz;
+    o.len = L;
+    for (const side of [-1, 1]) w.groundBlow(p.x - ux * L - uz * f * side, p.z - uz * L + ux * f * side, o);
+  }
+
+  _setKb(nx, nz, dist, decay = TUNE.knockbackDecay) {
+    // (exp decay → total slide = dist; `decay` 1/s: how fast it slows, TUNE.knockbackDecay unless a caller asks for a
+    // quicker slide of the same length: a weighted parry's skid, ?parryWeight)
+    const v = Math.max(0, fin(dist)) * (this.kbDecay = fin(decay, TUNE.knockbackDecay));
     this.kb.x = fin(nx) * v;
     this.kb.z = fin(nz) * v;
   }
@@ -3570,7 +3644,7 @@ export class Player {
       v.x = damp(v.x, w.x, lambda, dt);
       v.z = damp(v.z, w.z, lambda, dt);
     }
-    const kd = Math.exp(-TUNE.knockbackDecay * dt);
+    const kd = Math.exp(-fin(this.kbDecay, TUNE.knockbackDecay) * dt);
     this.kb.x *= kd;
     this.kb.z *= kd;
 
@@ -3579,6 +3653,7 @@ export class Player {
     p.x += (v.x + this.kb.x) * dt;
     p.z += (v.z + this.kb.z) * dt;
     if (this.crash.on) this._crashStep(dt);
+    if (this.skid.on) this._skidStep(dt);
     this._collide();
     if (!Number.isFinite(p.x) || !Number.isFinite(p.z)) {
       p.x = fin(ox, CONFIG.world.playerSpawn.x);
