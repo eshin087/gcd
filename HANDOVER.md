@@ -118,6 +118,12 @@ not stack history here (that is the devlog's job). Keep each section short.
   (`NECK_PLUNGE`). Turned down on the way: the roll held to 1.8 rad/s ("too slow"), then 6 rad/s alone ("not better",
   "neck stiff / too slow"); the spring alone was "better, not right": the head held one way in the world through the
   spin and looked at the hero every frame, so it read as tracking his perfect-dodge cuts.
+- **[owner, 2026-12-05] The wyrm's neck in its moves** (ADR-wyrm-neck point 6, `?wyrmNeckMoves=0` the neck before):
+  the tail whip's spin (pivot lash, cinder rake, rear guard, cataclysm) carries the head with the body like the tail
+  sweep's (`spinHead`), and the neck's roll is held to ~340°/s in every move but the flights. The roll limit was
+  turned down in the flights ("not better ... the head looks completely detached": the sky hunt's takeoff): they
+  keep it free and are their own pass. Left on purpose: the maw bites' fast snap (the strike pass, ADR-257, the
+  owner's pick: "leave the bite as it is").
 - **[owner] Homage bosses keep their own names and drop the source's signature marks** (legal pass,
   2026-12-01: ADR-fox-pearl-fire, ADR-wj-own-marks, ADR-hall-set-marks). Never name an outside work in code,
   docs, commits or the game; write "the source". Move ids may keep old words (`wokenOne`, `azureDraw`) on

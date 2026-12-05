@@ -5,7 +5,7 @@ import { FIRE_ATTACKS } from './tuningFire.js';
 import { BULLET_ATTACKS } from './tuningBullets.js';
 import { TERRAIN_ATTACKS } from './tuningTerrain.js';
 import { HAZARDS } from './tuningHazards.js';
-import { resetPose, slamOn, NECK_PLUNGE, CARRY_MOVES } from './rig/anim.js';
+import { resetPose, slamOn, movesOn, NECK_PLUNGE, CARRY_MOVES, FLIGHT_MOVES } from './rig/anim.js';
 import { POSTURE, TELL, TELL_STYLE } from '../../combat/rules.js';
 import { clamp, damp, angleDiff, lerp, smoothstep } from '../../core/math.js';
 import { BLUE_TIMING, blueTiming, blueGlow } from './tuningMotion.js';
@@ -987,6 +987,7 @@ export class Brain {
     const a = this.action, d = this.d;
     // (ADR-wyrm-neck: the chest carries the neck only in a move whose blows come from the head)
     if (a && ATTACK_NAMES.has(a.name) && !CARRY_MOVES.has(a.name)) d.pose.carry = 0;
+    if (a && movesOn() && FLIGHT_MOVES.has(a.name)) d.pose.neckRollMax = Infinity; // (?wyrmNeckMoves=a: not in the flights)
     if (this._hold(a, dt)) {
       // FAIRNESS: the blow about to be cued waits (its windup held) for a blast / bullet that asks
       // for a different answer: the pose keeps updating (and tracking), the action's clock does not
