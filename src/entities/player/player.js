@@ -906,7 +906,9 @@ export class Player {
     if (this.critTimer > 0) this.critTimer = Math.max(0, this.critTimer - dt);
     if (this.iframeT > 0) this.iframeT = Math.max(0, this.iframeT - dt);
     if (this.assist.t > 0) this.assist.t -= dt;
-    // the guard meter refills by itself, whatever he is doing (GUARD)
+    // the guard meter refills by itself (GUARD); with stakes, only once he has stopped guarding and attacking for
+    // regenDelay s (the owner's note 2026-12-04; ADR-guard-stakes)
+    if (guardStakes() && (this.blocking || this.state === 'attack' || this.state === 'heavy')) this.guardWait = Math.max(fin(this.guardWait), guardTune().regenDelay);
     if (this.guardWait > 0) this.guardWait -= dt;
     else if (this.guard < this.maxGuard && this.alive) this.guard = Math.min(this.maxGuard, this.guard + guardTune().regenRate * dt);
     if (this.streak > 0 && DEFENSE.flurry.keepStreak > 0) {

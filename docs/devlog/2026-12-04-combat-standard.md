@@ -18,7 +18,7 @@ the game's own realisers), a one-page standard, and the owner's seven answers on
   longer, `combat:charge` from the Hauler for the blackout). How a black blow looks (the owner: scary, epic, impactful hit or
   miss) is the boss-effects phase's; the note is in docs/AFTER-LAUNCH.md.
 - **The guard with stakes** (`GUARD.stakes`, `?guardMeter=old` before): blocking drains it, parries and perfect
-  dodges fill it, it refills slowly (8/s after 3 s); a broken guard stuns at least 1.2 s and holds until the boss's
+  dodges fill it, it refills slowly (8/s from 1 s after he stops guarding or attacking, none while he does: the owner's playtest note, it was 3 s); a broken guard stuns at least 1.2 s and holds until the boss's
   next blow lands (2.4 s at most), that blow capped at 20 % of health, the meter back at 40. The duelists punish the
   stun at once. The headless suites keep the old meter unless a test sets the stakes.
 - `tests/integration/standard.mjs` (task `standard`) holds the standard for every boss folder.
@@ -33,6 +33,15 @@ the game's own realisers), a one-page standard, and the owner's seven answers on
   `cock` 0.9, so the heel still comes down in ~0.15 s. Anselm's phase 2 jet-step check asks one step in 16 s, not
   two (the black Long Walk's charge spends the time).
 - A shot fired from close range still cues itself at launch with less than 0.35 s (as before); noted in AFTER-LAUNCH.
+
+- **Round 2, the owner's notes on the decision page.** The guard refills from 1 s after he stops guarding or attacking
+  (`GUARD.stakes.regenDelay` 1, none while he blocks or swings: player.js update; integ `stakes`). Bai Wuji's raised
+  Axe Heel: the rig held the raised foot's sole level with the ground (`flat` 1), wrenching it flat across the top of
+  the leg, and the knee hint faced the floor on a leg pointing up; now `flat` 0.2 and the knee up and back
+  (untouched/motion.js K.axe.held; every red axe kick of his). Anselm's Long Walk gets two dramatic wind-ups behind
+  `?lwWind=a|b` (a the drawn bow, b the gathering; falseSaint/moves/melee.js, `closeBy` 0.6 so the held shape stands
+  still), filmed against today for the owner's pick. The boss motion baseline is raised for Shen Hui, Lu Wusheng,
+  Xin Yi and Bai Wuji on purpose (the pace's timing, AFTER-LAUNCH).
 
 **Files:** src/entities/enemies/duelist/realise.js, the eight duelists' tuning.js / moves.js / pace.js,
 duelist/lookSwitch.js, ascendant/tuningBeam.js, untouched/moves/melee.js, falseSaint/moves/melee.js + tuning,

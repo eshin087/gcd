@@ -8,7 +8,7 @@ easy. They picked the proposed numbers to playtest.
 
 **Decision.** `GUARD.stakes` (`rules.js`), the default (`GUARD_MODE`, `?guardMeter=old` the meter before):
 blocking drains as before; parries give back as before (every parry in the window is already perfect, ADR-307's
-`one`), a perfect dodge +15; the meter refills 8/s after 3 s (about 12 s from empty); a broken guard stuns at least
+`one`), a perfect dodge +15; the meter refills 8/s from 1 s after he stops guarding or attacking (none while he does; the owner's note 2026-12-04, it was 3 s after the last blow); a broken guard stuns at least
 1.2 s and holds until the boss's next blow lands (2.4 s at most), that blow capped at 20 % of the hero's health,
 the meter back at 40 as it lands or the stun ends. The duelists' brains read `player.openHold` and punish at once (as
 for a hero drinking a flask). The wyrm and the Hauler have no such hook yet: their next blow lands if it comes within

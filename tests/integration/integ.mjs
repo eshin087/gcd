@@ -2403,15 +2403,22 @@ async function scenarioStakes() {
     input.axis = { x: 1, y: 0 }; run(G, 0.8, { passive: true }); input.axis = { x: 0, y: 0 };
     p._buffer('light'); run(G, 0.8, { passive: true });
     assert(p.guard >= 50 - 1e-6, `moving and a swing never drain the meter (50 → ${p.guard.toFixed(1)})`);
-    // 2) the slow refill
+    // 2) the slow refill: none while the guard is held, then from regenDelay s after it drops (the owner's note 2026-12-04)
     guardUp();
     blow(40);
     const g0 = p.guard;
+    run(G, S.regenDelay + 1, { passive: true });
+    assert(Math.abs(p.guard - g0) < 1e-6 && p.blocking, `no refill while he holds the guard (${g0.toFixed(0)} → ${p.guard.toFixed(1)})`);
+    input.up(1);
     run(G, S.regenDelay - 0.2, { passive: true });
-    assert(Math.abs(p.guard - g0) < 1e-6, `no refill for ${S.regenDelay} s after a blocked blow (${g0.toFixed(0)} → ${p.guard.toFixed(1)})`);
+    assert(Math.abs(p.guard - g0) < 1e-6, `nor for ${S.regenDelay} s after it drops (${g0.toFixed(0)} → ${p.guard.toFixed(1)})`);
     run(G, 1.2, { passive: true });
     assert(p.guard > g0 && p.guard < g0 + S.regenRate * 1.2 + 1, `then only ${S.regenRate}/s (${g0.toFixed(0)} → ${p.guard.toFixed(1)})`);
-    input.up(1);
+    // (and none in a swing)
+    p.guard = 50; p.guardWait = 0; p._buffer('light'); run(G, 2 * DT, { passive: true });
+    const gS = p.guard; run(G, 4 * DT, { passive: true });
+    assert(p.state === 'attack' && p.guard === gS, `no refill in a swing (${gS.toFixed(1)} → ${p.guard.toFixed(1)}, ${p.state})`);
+    run(G, 1.5, { passive: true });
     // 3) a perfect dodge fills it
     settle(G); place(G, 3); p.guard = 30; p.guardWait = 9;
     input.axis = { x: 1, y: 0 }; input.tap('Space'); run(G, 2 * DT, { passive: true });

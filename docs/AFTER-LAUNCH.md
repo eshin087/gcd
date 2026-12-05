@@ -15,3 +15,7 @@ pick from here only after launch.
   decision 5, 2026-12-04). Today the three new ones (Bai Wuji's Axe Heel, Anselm's Long Walk, the Hauler's Stomp)
   borrow the shared blackout, crater and shock (`?black=d`, `?blackImpact=a`); their own wind-ups wait for the
   boss-effects phase.
+- The motion audit's takes the readable pace added (tests/bossmotion-baseline.json, raised on purpose with the pace,
+  2026-12-04): Shen Hui elbowFwd 11 → 17 (crane, windSpin, emberWhirl, ashString), spike 8 → 10 (crane P2 / P3);
+  Lu Wusheng, Xin Yi and Bai Wuji one or two each (spike, slide, popOut). The hold itself enters and leaves the cocked
+  pose at rest (poses.js tangents); the flags follow the moves' new timing. Clean them and lower the file.

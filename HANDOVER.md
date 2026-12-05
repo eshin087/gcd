@@ -54,7 +54,7 @@ not stack history here (that is the devlog's job). Keep each section short.
   and who is pushed back; bodies never merge and no flash hides the contact for more than a few frames.
 - **[owner, 2026-12-04] The guard has stakes** (ADR-guard-stakes, replacing 2026-11-14's "defence is never
   punished" for the guard; `?guardMeter=old` the meter before). Moving, rolling and attacking never touch it;
-  blocking drains it; parries and perfect dodges (+15) fill it; it refills slowly (8/s after 3 s). A broken guard
+  blocking drains it; parries and perfect dodges (+15) fill it; it refills slowly (8/s from 1 s after he stops guarding or attacking; the owner, 2026-12-04: it was 3 s and felt too long). A broken guard
   stuns 1.2 s and holds until the boss's next blow lands (2.4 s at most), that blow capped at 20 % health, the
   meter back at 40. A block still never costs health. Numbers picked to playtest: tune from the owner's notes.
 - **[owner, 2026-12-01] Hazards need visible causes** (ADR-terrain-causes, ADR-fall-hint). No timed or random
@@ -194,7 +194,7 @@ measurement and say so in the PR.
 |---|---|---|---|
 | Phase-1 first windup / string gap / cue lead | ≥ 0.7 s / ≥ 0.45 s / ~0.35 s | COMBAT.md, boss tuning | [hard] reaction floors |
 | Wen Yao's first blows | ≥ 0.7 s (was 0.42) | the shared pace, `TUNING.pace` | owner's "fix all, Wen Yao too" (ADR-combat-standard) |
-| Guard stakes | refill 8/s after 3 s, stun 1.2-2.4 s, cap 20 %, back at 40, perfect dodge +15 | `rules.js` `GUARD.stakes` | owner's pick to playtest (ADR-guard-stakes) |
+| Guard stakes | refill 8/s from 1 s after guarding or attacking stops, stun 1.2-2.4 s, cap 20 %, back at 40, perfect dodge +15 | `rules.js` `GUARD.stakes` | owner's pick to playtest (ADR-guard-stakes) |
 | Hero sword | 1.12 m | ADR-sword-b | owner tried it in game |
 | Light step stop | 1 m off the hurt surface | ADR-lunge-stop | no face-planting into the boss |
 | Parry pushback | 0.16 m | `player.js` `deflectPush` | a gameplay rule; whether it reads as backing off is open |
