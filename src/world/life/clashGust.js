@@ -2,7 +2,7 @@ import { CLASH_GUST } from './clashGustTuning.js';
 import { LetterBatch } from './letterBatch.js';
 import { BLOW } from '../breakTuning.js';
 
-// THE CLASH GUST (`?gust=0|a|b`; default 0 until the owner picks; ADR-clash-gust): a big clash pushes the air.
+// THE CLASH GUST (`?gust=0|a|b`; default a, the owner's pick 2026-12-05; ADR-clash-gust): a big clash pushes the air.
 // A parry, a perfect parry, the trade clash, the blade lock's crossing and its end, the hero's charged cut
 // landing and a big blast on the ground (the black blow's impact) each send a RING of air out from the contact:
 // a ring front in the wind's own slots (wind.front({ ring: true }), world/life/windRing.js). The grass flattens
@@ -11,9 +11,11 @@ import { BLOW } from '../breakTuning.js';
 // at full strength (the owner: effects subtle AND immediate, no line before it), and changes no colour.
 // Its strength by the moment's kind (clashGustTuning.js): a plain parry small, a perfect parry, a clash, a lock
 // and a blast bigger; the clash dance's run (ADR-247) adds to each parry of it.
-//   a   the air alone (what already reads the wind answers it)
+//   a   the air alone (what already reads the wind answers it): the default, the owner's pick (2026-12-05),
+//       at the strength filmed ("as it is")
 //   b   a, and clumps of tiny faint dust letters thrown out on the ring's edge (LetterBatch, STYLE "The living
-//       world"): for floors with no grass
+//       world"): for floors with no grass. Turned down by the owner ("a is enough"), kept behind the switch
+//   0   none (the game before)
 //
 // A LAYER of the living world (life.js THE CONTRACT; piece 'wind'): it hears the fight's events (player:parry,
 // combat:clash, player:lock, player:hitDragon) and the world's blows (life.impact), and does nothing at all with
@@ -32,8 +34,9 @@ const q = (name) => {
     return null;
   }
 };
-/** what a page with no `?gust=` gets (off until the owner picks) */
-export const GUST_DEFAULT = '0';
+/** what a page with no `?gust=` gets: a, the owner's pick (2026-12-05). The headless sims (no `location`)
+ *  get 0, so a suite that does not ask for the gust runs as before (tests/integration/life/gust.mjs sets it). */
+export const GUST_DEFAULT = typeof location === 'undefined' ? '0' : 'a';
 /** The switch (the Lab cycles it). */
 export const GUST = { opts: OPTS, mode: OPTS.includes(q('gust')) ? q('gust') : GUST_DEFAULT };
 export const gustMode = () => GUST.mode;

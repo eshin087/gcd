@@ -55,7 +55,7 @@ import * as ClashGustM from './clashGust.js';
 //   life.tremor           tremor.js    (piece 'answer') what stands near a heavy blow shakes
 //   life.aftermath        aftermath.js (piece 'answer') what a fight leaves in the air: smoke, dust, embers
 //   life.lamps            lamps.js     (piece 'answer') the levels' lanterns and braziers: lit, guttering, dark
-//   life.clashGust        clashGust.js (piece 'wind'; `?gust=`, off by default) a big clash's ring of air .ring(x, z, kind, k)
+//   life.clashGust        clashGust.js (piece 'wind'; `?gust=`, a by default) a big clash's ring of air .ring(x, z, kind, k)
 //   (a layer is always there, also when its piece is off: its methods then do nothing and its values
 //    are the still-air defaults. Outside readers still write `game.world?.life?.wind?.at(...)`: the
 //    headless sims run on a world mock with no life at all.)

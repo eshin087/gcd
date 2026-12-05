@@ -4668,7 +4668,8 @@ that carry `lamp`, so a level without lanterns lights nothing) and the sounds' `
   18 s, wisps bluer (rate 0.45). Grove: `still`, speed 0, no fronts, no wisps.
 
 ### The clash gust — `life.clashGust` (`clashGust.js`, `clashGustTuning.js`, `windRing.js`; piece `wind`; ADR-clash-gust)
-*Kind: an option behind `?gust=0|a|b` (default `0`, off, until the owner picks); the numbers are tuning.*
+*Kind: [owner, 2026-12-05: the clash gust] `a` is the default at today's strength, `b` (the dust) turned down and
+kept behind the switch, `0` the game before; the headless sims get `0` unless a suite sets it. The numbers are tuning.*
 A big clash pushes the air: a ring front (above) from the contact. It hears the catalogue's events and adds
 none: `player:parry` (not a deflected bullet: `light`) at its `x` / `z` (the crossing; a stride in front of
 the hero when absent), kind `perfect` / `blue` / `parry`, × (1 + `run.step` × (its `clash` run - 1), at most
