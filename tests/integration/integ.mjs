@@ -9995,6 +9995,7 @@ async function scenarioLooks() {
   const { BODY, HERO_INK, sheetOffset, tintHero } = await imp('src/entities/player/model.js');
   const { SWALLOW_TINT } = await imp('src/entities/player/gear/swallow.js');
   const LSL = await imp('src/entities/player/lightStep.js');
+  const { setLook } = await imp('src/entities/enemies/duelist/lookSwitch.js');
   const D = HERO_DIM;
   const { ell, cap, shell, restSpine } = heroShapes(BODY, D);
   const PART_U = ['uHeroPartInk', 'uHeroPartFill', 'uHeroPartRim'];
@@ -10385,8 +10386,12 @@ async function scenarioLooks() {
     const step = (s) => go(G, s, each);
     // (the route the cloth bounds were set on: the swing's step taken whole, ADR-lunge-stop's `?lungeStop=0`. With
     // the stop the chain ends 0.4 m further from the wyrm and the robe's hem dips 9 cm on the roll cut's first frame)
+    // (and the wyrm's neck before ADR-wyrm-neck, `?wyrmNeck=0`: its chest turning toward the hero moves the hurt
+    // spheres the route's cuts stop on, the sprint slash ends a few centimetres elsewhere and the free hand's count
+    // moves 14 -> 21 frames; the hero's cloth is the subject here, not the wyrm)
     LSL.setLungeStop('0');
-    try { heroRoute(G, step, (ph) => { phase = ph; }); } finally { LSL.setLungeStop(LSL.LUNGE_STOP_DEFAULT); }
+    setLook('wyrmNeck', '0');
+    try { heroRoute(G, step, (ph) => { phase = ph; }); } finally { LSL.setLungeStop(LSL.LUNGE_STOP_DEFAULT); setLook('wyrmNeck', null); }
     phase = 'death';
     p.debug.kill();
     step(4);
@@ -11805,6 +11810,9 @@ async function scenarioBroodBusy() {
   // brood's scheduling is the subject here, not the wyrm's motion)
   const { setLook } = await imp('src/entities/enemies/duelist/lookSwitch.js');
   setLook('wyrmFix', '0');
+  // (the same for the neck, `?wyrmNeck=0` (ADR-wyrm-neck): its chest carry and lost look shift the moves by frames
+  // again and the one late cue is gone)
+  setLook('wyrmNeck', '0');
   // (the drakelings, `?phoenix=off`: their dives after busyWait are the subject; the phoenixes: PHOENIX)
   const PHX = await imp('src/entities/dragon/phoenix.js'), phx0 = PHX.phoenixLook();
   PHX.setPhoenixLook('off');
@@ -11922,6 +11930,7 @@ async function scenarioBroodBusy() {
   B.clear();
   G.watch = null;
   setLook('wyrmFix', null);
+  setLook('wyrmNeck', null);
   PHX.setPhoenixLook(phx0);
   return G;
 }
@@ -12500,9 +12509,10 @@ async function scenarioBatch() {
   out(`   hero: ${heroSrc.length} source meshes → ${heroDrawn.length} drawn (${heroMats} materials) · wyrm: ${wyrmSrc.length} → ${wyrmDrawn.length} drawn (${wyrmMats} materials + ${wyrmDrawn.filter((m) => !m.userData.rigidBatch).length} unbatched) · ${reg.count} bones of ${RIGID_MAX - 1}`);
   assert(heroSrc.length > 100 && heroDrawn.length === heroMats && heroDrawn.length <= p.rig.mats.length && heroDrawn.every((m) => m.userData.rigidBatch && m.parent === p.object3d && !m.frustumCulled),
     `the hero draws one batch per material (${heroDrawn.length} meshes for ${heroSrc.length} parts)`);
-  const membranes = d.model.wings.map((w) => w.membrane.mesh);
+  // (rewritten every frame, unbatched: the two wing membranes, and the neck's collar with ?wyrmNeck=a, rig/collar.js)
+  const membranes = [...d.model.wings.map((w) => w.membrane.mesh), ...(d.rig.collar?.meshes ?? [])];
   assert(wyrmSrc.length > 150 && wyrmDrawn.length === wyrmMats + membranes.length && membranes.every((m) => wyrmDrawn.includes(m) && !isRigidSource(m)),
-    `the wyrm draws one batch per material plus its two wing membranes (${wyrmDrawn.length} meshes for ${wyrmSrc.length} parts)`);
+    `the wyrm draws one batch per material plus its ${membranes.length} meshes rewritten every frame (the wing membranes, the neck's collar; ${wyrmDrawn.length} meshes for ${wyrmSrc.length} parts)`);
   assert(heroAll.length === heroSrc.length + p.batch.meshes.length + 1 && p.batch.bones === heroSrc.length && d.batch.bones === wyrmSrc.length && reg.count === heroSrc.length + wyrmSrc.length
     && heroSrc.every((m) => m.geometry.attributes.position && m.visible !== undefined) && p.rig.flask.parent && isRigidSource(p.rig.flask),
     `the source meshes stay in the scene graph as bones (${reg.count} bones)`);
@@ -12556,7 +12566,7 @@ async function scenarioBatch() {
   assert(drawn(p.object3d, shadow).length === 0 && drawn(d.object3d, shadow).length === membranes.length && casts(p.batch, p.object3d) && casts(d.batch, d.object3d) && reg.casting === true
     && heroSrc.every((m) => (m.layers.mask & (1 << LAYER_CASTER)) !== 0) && tris([p.batch.shadow]) === tris(heroSrc) && tris([d.batch.shadow]) === tris(wyrmSrc)
     && new Set(p.batch.shadow.geometry.attributes.aRigid.array).size === heroSrc.length,
-    `each actor casts its moon shadow with one mesh on LAYER_CASTER_RIGID (hero ${tris([p.batch.shadow])} triangles, wyrm ${tris([d.batch.shadow])}); only the membranes are left on LAYER_CASTER`);
+    `each actor casts its moon shadow with one mesh on LAYER_CASTER_RIGID (hero ${tris([p.batch.shadow])} triangles, wyrm ${tris([d.batch.shadow])}); only the membranes and the collar are left on LAYER_CASTER`);
   d.setShadowCasting(false);
   sync();
   const off = worldOnly(d.batch) && drawn(d.object3d, shadowRigid).length === 0 && drawn(d.object3d, shadow).length === 0 && casts(p.batch, p.object3d) && reg.casting === true;
@@ -16743,6 +16753,96 @@ async function scenarioWyrmMotion() {
   return G;
 }
 
+
+// ================================================================== scenario: wyrmgaze (opt-in audit, 2026-12-02)
+// The owner: "the dragon boss still has moments where it does bad neck twist ... during the perfect dodge flash it
+// seems to track him". Every attack with the hero standing in front, at its side, behind it, and perfect-dodging
+// each blow (the Ghostep blinks him behind the wyrm); then the hero blinking behind it and circling through its
+// back while it watches (tests/integration/wyrmLookAudit.mjs). GCD_MOVES=a,b the attacks, GCD_ANS=stand,ghost,...
+// the answers, GCD_AUDIT_OUT=file.json the rows.
+async function scenarioWyrmGaze() {
+  out('\n== scenario WYRMGAZE (opt-in audit: the neck whipping or wringing as the wyrm tracks the hero) ==');
+  const { makeLookAudit } = await import(pathToFileURL(`${ROOT}/tests/integration/wyrmLookAudit.mjs`).href);
+  { const { setLook } = await imp('src/entities/enemies/duelist/lookSwitch.js'); for (const kv of (process.env.GCD_LOOKS || '').split(',').filter(Boolean)) { const [k, v] = kv.split('='); setLook(k, v); } }
+  const { ATTACKS } = await imp('src/entities/dragon/attacks.js');
+  const G = build();
+  fightSetup(G);
+  const { game, input } = G;
+  const d = game.dragon, p = game.player;
+  p.debug.noRiposte = true;
+  p.debug.god = true;
+  const A = makeLookAudit({ THREE, G, DT });
+  const rows = [];
+  const only = process.env.GCD_MOVES ? new Set(process.env.GCD_MOVES.split(',')) : null;
+  const answers = (process.env.GCD_ANS || 'stand,ghost,side,behind').split(',');
+  const go = (label, start, opts) => { const r = A.measure(label, start, opts); rows.push(r); A.print(out, r); return r; };
+  const FAR = new Set(['breath', 'fireball', 'charge', 'leap']);
+  // the situations first
+  if (!only || only.has('situations')) {
+    go('idle/blinkBehind', () => { settle(G); place(G, 6, 0.1); run(G, 1, { passive: true }); place(G, 3.2, Math.PI * 0.97); }, { secs: 3 });
+    go('idle/blinkSide', () => { settle(G); place(G, 6, 0.1); run(G, 1, { passive: true }); place(G, 4, Math.PI * 0.55); }, { secs: 3 });
+    for (const [lab, w] of [['orbit', 0.9], ['orbitFast', 1.8]]) {
+      go(`idle/${lab}`, () => { settle(G); place(G, 6, 0.1); }, { secs: 6, each: (i) => { const a = d.yaw + 0.1 + w * i * DT, c = d.position; p.debug.teleport(c.x + Math.sin(a) * 6 * SIZE, c.z + Math.cos(a) * 6 * SIZE); } });
+    }
+    go('chase/orbit', () => { settle(G); place(G, 14, 0); d.debug.setAI(true); }, { secs: 7, each: (i) => { const a = d.yaw + 1.2 * i * DT, c = d.position; p.debug.teleport(c.x + Math.sin(a) * 12 * SIZE, c.z + Math.cos(a) * 12 * SIZE); } });
+    d.debug.setAI(false);
+    go('stagger/behind', () => { settle(G); place(G, 5, 0.1); d.debug.stagger(); place(G, 3.2, Math.PI * 0.97); }, { secs: 4, done: () => !d.brain.action });
+  }
+  for (const name of Object.keys(ATTACKS)) {
+    if (name.startsWith('__') || (only && !only.has(name))) continue;
+    const ph = Math.max(1, TUNING.attacks[name]?.phase ?? ATTACKS[name].phase ?? 1);
+    for (const ans of answers) {
+      let impactT = null, acted = false, ghosts = [];
+      const t0 = { v: 0 };
+      G.watch = (n, e) => {
+        if (n === 'combat:tell' && e?.attack === name) { impactT = game.time + e.impactIn; acted = false; }
+        else if (n === 'combat:flash' && e?.attack === name) { impactT = game.time + TUNING.flashLead; }
+        if (n === 'player:ghostep') { const w = Math.atan2(p.position.x - d.position.x, p.position.z - d.position.z) - d.yaw; ghosts.push(`${(game.time - t0.v).toFixed(2)}s/${Math.round(((w * 180) / Math.PI + 540) % 360 - 180)}°/${Math.hypot(p.position.x - d.position.x, p.position.z - d.position.z).toFixed(1)}m`); }
+      };
+      const ang = ans === 'side' ? 1.5 : ans === 'behind' ? Math.PI * 0.92 : 0.1;
+      const r = go(`${name}/${ans}`, () => {
+        settle(G);
+        if (d.phase !== ph) d.enterPhase(ph);
+        settle(G);
+        d.hazards?.clear?.();
+        d.brood?.clear?.();
+        game.world?.restore?.();
+        place(G, FAR.has(name) ? 11 : ans === 'behind' ? 6 : 5.5, ang);
+        run(G, 0.6, { passive: true });
+        place(G, FAR.has(name) ? 11 : ans === 'behind' ? 6 : 5.5, ang);
+        t0.v = game.time;
+        if (process.env.GCD_STREAK) p.streak = Number(process.env.GCD_STREAK);
+        d.brain.startAction(ATTACKS[name]);
+      }, {
+        secs: 14,
+        done: () => !d.brain.action,
+        each: () => {
+          input.axis = { x: 0, y: 0 };
+          if (ans !== 'ghost' || impactT === null || acted) return;
+          const left = impactT - game.time - DT;
+          if (left <= 0.1) {
+            acted = true;
+            const dp = d.position, pp = p.position;
+            const dx = dp.x - pp.x, dz = dp.z - pp.z, l = Math.hypot(dx, dz) || 1;
+            input.axis = { x: dx / l, y: -dz / l };
+            input.tap('Space');
+          }
+        },
+      });
+      r.ghost = ghosts;
+      if (ans === 'ghost') out(`      (ghosteps @ ${ghosts.join(', ') || 'none'})`);
+      if (process.env.GCD_SERIES) for (const l of r.series) out(`        ${l}`);
+      G.watch = null;
+      if (d.brain.action) d.brain.stopAction?.(true);
+    }
+  }
+  const flagged = rows.filter((r) => r.flags.length);
+  out(`
+  ${flagged.length} of ${rows.length} flagged`);
+  if (process.env.GCD_AUDIT_OUT) fs.writeFileSync(process.env.GCD_AUDIT_OUT, JSON.stringify(rows, null, 1));
+  return G;
+}
+
 // ================================================================== scenario: wyrmneck (opt-in probe, ADR-297)
 // The neck's roll about its own bones, every frame, over the death from every start (the hero at its side,
 // behind it, a posture break, the plunge, mid-move) and the breath (tests/integration/wyrmNeckProbe.mjs):
@@ -17327,6 +17427,7 @@ const SCENARIOS = {
   feetplant: scenarioFeetPlant,
   wyrmmotion: scenarioWyrmMotion,
   wyrmneck: scenarioWyrmNeck,
+  wyrmgaze: scenarioWyrmGaze,
   wyrmhead: scenarioWyrmHead,
   wyrmanatomy: scenarioWyrmAnatomy,
   wyrmreach: scenarioWyrmReach,
@@ -17446,7 +17547,7 @@ const SCENARIOS = {
   }
 }
 const runs = [];
-const OPT_IN = new Set(['shakeprobe', 'probe', 'strategy', 'wyrmaudit', 'wyrmanatomy', 'wyrmreach', 'wyrmreachbar', 'wyrmhead', 'wyrmmotion', 'wyrmneck']); // run only when named
+const OPT_IN = new Set(['shakeprobe', 'probe', 'strategy', 'wyrmaudit', 'wyrmanatomy', 'wyrmreach', 'wyrmreachbar', 'wyrmhead', 'wyrmmotion', 'wyrmneck', 'wyrmgaze']); // run only when named
 // GCD_SKIP: scenarios left out of `all` because the caller runs them beside this process
 const SKIP = new Set((process.env.GCD_SKIP || '').split(',').filter(Boolean));
 for (const name of SKIP) if (!SCENARIOS[name]) { out(`GCD_SKIP: unknown scenario '${name}'`); process.exit(2); }

@@ -120,6 +120,8 @@ export const PICKED = Object.freeze({
   wyrmFix: 'a', // the wyrm's motion audit fixes (ADR-281; the owner: "Yes, fix them all", 2026-11-28); 0 the wyrm before them
   pawRed: 'a', // the red stomp: the leap (off the ground with a wing beat, down on both paws); 0 the rear-up as shipped
   wyrmHead: 'a', // the meteors' roar: the head up and forward, never tipped back past upright (the owner asked, 2026-11-27; ADR-258)
+  wyrmNeck: 'a', // the wyrm's neck: the chest carries it, a collar joins it to the chest, a foe behind is lost, the look holds through the flash cuts (the owner's pick, 2026-12-04, from two rounds of films; ADR-wyrm-neck); 0 the neck before
+  wyrmSlam: 'a', // the slam after the first perfect dodge: the head rides the spin with the body, looks along its body at the ground in the slam, finds the hero as it rises, on a loose neck (the owner's pick, 2026-12-04, round 4; ADR-wyrm-neck); 0 the slam before
   wyrmStrike: 'a', // the wyrm's bites: the body surges first, the head snaps onto the beat (the owner's pick, 2026-11-27, from the films; ADR-257)
   // drawn in the hero's style (the owner's picks, 2026-11-26, ADR-220; 0 each as he shipped)
   ashHero: 'c', // Shen Hui: the hero's shading and his outline (a the shading, b the outline)

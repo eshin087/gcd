@@ -104,6 +104,20 @@ not stack history here (that is the devlog's job). Keep each section short.
   was rejected.
 - **[owner, 2026-11-20] The wyrm: build C** (lean, head high, quill mane; ADR-123, `?wyrmLook=`). Keep its
   surface, letters and palette: three full redraws were rejected. Change build, pose and menace only.
+- **[owner, 2026-12-04] The wyrm's neck** (ADR-wyrm-neck, `?wyrmNeck=0` the neck before): the chest turns and dips
+  after the head (CARRY: "More" in round 1, "about right" at yawK 0.6 / yawMax 0.55 / pitchMax 0.3; only in the
+  idle, the walk and the head-led moves, `CARRY_MOVES`: in a paw, wing or tail move the chest carries the blows'
+  spheres and their timing broke), a collar
+  joins the neck to the chest (the rigid tubes left a gap and sank into the body), a foe behind is lost over
+  one shoulder until the body turns ("lose you, then turn the whole body back, head leading"), the look holds
+  through the flash cuts.
+- **[owner, 2026-12-04] The wyrm's slam** (the plunge after the first perfect dodge; ADR-wyrm-neck point 5,
+  `?wyrmSlam=0` the slam before), picked in round 4: in the tail sweep's spin the head turns with the body, a little
+  ahead into the turn (`SPIN_HEAD`); in the slam and the thrash it looks along its body at the ground, and only as it
+  rises does it look for the hero again; the head rides a loose spring thrown into the floor with a small bounce
+  (`NECK_PLUNGE`). Turned down on the way: the roll held to 1.8 rad/s ("too slow"), then 6 rad/s alone ("not better",
+  "neck stiff / too slow"); the spring alone was "better, not right": the head held one way in the world through the
+  spin and looked at the hero every frame, so it read as tracking his perfect-dodge cuts.
 - **[owner] Homage bosses keep their own names and drop the source's signature marks** (legal pass,
   2026-12-01: ADR-fox-pearl-fire, ADR-wj-own-marks, ADR-hall-set-marks). Never name an outside work in code,
   docs, commits or the game; write "the source". Move ids may keep old words (`wokenOne`, `azureDraw`) on

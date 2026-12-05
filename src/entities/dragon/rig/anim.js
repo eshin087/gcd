@@ -5,6 +5,44 @@ import { Chain, aimJoint, aimJointStable, constrainDir } from './chain.js';
 import { solveTwoBone } from './ik.js';
 import { Gait } from './gait.js';
 import { fixOn } from '../motionFix.js';
+import { lookOf } from '../../enemies/duelist/lookSwitch.js';
+import { NeckCollar } from './collar.js';
+
+/**
+ * ?wyrmNeck= (ADR-wyrm-neck; the owner's audit, 2026-12-03: "the transition from neck and chest doesn't look
+ * smooth and seems disconnected", and the neck wrung or flipped with the hero behind it or blinking round it):
+ *   a  the chest carries the neck (it turns and dips after the head through a spring; the hips take a little),
+ *      a foe past ~100° off its chest is LOST (the look settles over the shoulder he went behind, never
+ *      flipping sides, until the body has turned to him again), the look holds while the world is held (the
+ *      flash cuts' hitstop), and the slam after a perfect dodge rolls the neck no faster than the death does
+ *   0  as shipped (the default until the owner picks). Read live (the Lab's LOOKS row).
+ */
+export const neckOn = () => lookOf('wyrmNeck', '0') !== '0';
+/** The slam's neck roll held (?wyrmSlam=a, awaiting the owner's pick; NECK_PLUNGE): apart from the neck, which the owner picked. */
+export const slamOn = () => lookOf('wyrmSlam', '0') !== '0';
+/** The chest's carry (neckOn; drawn only, see the body): its yaw is yawK x the head's heading off the hips' (at
+ *  most yawMax rad); its pitch dips nose-down (up to pitchMax rad) as the head drops below its resting height
+ *  (per dropM x SCALE metres) and lifts as it rises; w = the spring's speed (rad/s, critically damped: ~0.1 s late). */
+// (the owner, 2026-12-04, of 0.42 / 0.4 / 0.2: "More")
+const CARRY = { yawK: 0.6, yawMax: 0.55, pitchMax: 0.3, dropM: 3, w: 9 };
+/** The moves the chest may carry the neck in (pose.carry, written by the AI): those whose blows come from the head
+ *  alone (the bites, the maws, the breath, the fireball, the roar). Every other attack keeps the chest as it was
+ *  tuned: its shoulders and wing roots ride the chest, so a turned chest moved the paws' and wings' blows (the wing
+ *  buffet missed every first hit, the pivot lash's second blow landed 117 ms late). Idle, walking and every action
+ *  that is not an attack carry it too. */
+export const CARRY_MOVES = new Set(['bite', 'hesitantMaw', 'blackMaw', 'furnaceMaw', 'breath', 'fireball', 'roar']);
+/** The plunge (the slam after the first perfect dodge; neckOn): the neck may roll this fast (rad/s, ~340°/s) and
+ *  pays back what it held at `bleed` rad/s. The death's 1.8 / 0.6 (ADR-297) turned it "too slow" (the owner,
+ *  2026-12-04); free, it spun ~4000°/s. */
+export const NECK_PLUNGE = { roll: 6, bleed: 4, spring: 0.38, lookAhead: 10 };
+/** The tail sweep's spin (?wyrmSlam=a): the head rides the turn, at `side` toward it and `ahead` (model units) in the body's frame, reached by
+ *  `blend` of the spin, followed at `rate` (1/s): left to the lerp at 6/s it stayed put in the world while the body
+ *  spun ~9 rad/s, pointing where the dodging hero went ("tracking the player", the owner, 2026-12-04). */
+export const SPIN_HEAD = { side: 2.0, ahead: 3.8, blend: 0.35, rate: 14 };
+/** A foe lost behind (neckOn): lost past `enter` rad off the chest, found again inside `exit`; while lost the
+ *  look settles at `yaw` rad over the shoulder he went behind; it never looks further round than `max`;
+ *  rate = how fast it gives up and finds him again (1/s). */
+const LOST = { enter: 1.75, exit: 1.35, yaw: 0.5, max: 1.45, rate: 5 };
 
 // Procedural animation for the four-legged drake. Each frame the AI writes a `pose` (targets); the
 // rig smooths them and solves: body (hips/chest, breathing, gait bob) -> neck (FABRIK toward a head
@@ -152,11 +190,13 @@ export function createPose() {
     head: null, // world Vector3 for the neck end (head joint) or null = rest shape
     headTarget: new THREE.Vector3(),
     headRate: 6,
+    headSpring: 0, // > 0: the head follows its goal on a spring of this damping ratio (ω = headRate), not the lerp: it whips and overshoots
     headOffset: new THREE.Vector3(), // world offset added to the head goal (flinch, recoil)
     look: new THREE.Vector3(), // world point the head aims at
     lookRate: 7,
     neckRollBleed: 0.6, // ... and how fast it lets go of a roll it held back (rad/s)
     neckRollMax: Infinity, // the fastest a neck joint or the head may roll about its own bone (rad/s; _governNeckRoll)
+    carry: 1, // 0..1 the chest may carry the neck (?wyrmNeck=a; 0 in an attack whose blows ride the shoulders or wings, CARRY_MOVES)
     restOut: 9, // how fast the resting S and head dip leave once something drives the head (1/s; the death's throe: slower)
     lookDown: 0.14, // max nose-down head pitch (rad): the head stays near level unless an attack frees it (rest: REST_POSE)
     headExact: false, // the head aims exactly (no turn-rate limit): hit spheres ride on the snout / mouth
@@ -223,11 +263,13 @@ export function createPose() {
 export function resetPose(p) {
   p.head = null;
   p.headRate = 6;
+  p.headSpring = 0;
   p.headOffset.set(0, 0, 0);
   p.lookRate = 7;
   p.restOut = 9;
   p.neckRollMax = Infinity;
   p.neckRollBleed = 0.6;
+  p.carry = 1;
   p.lookDown = 0.14;
   p.headExact = false;
   p.headLead.set(0, 0, 0);
@@ -497,6 +539,8 @@ export class Rig {
     // measured solve every attack was tuned on (see _updateNeck)
     this.neck = new Chain(model.neck, A.neckLen * S, { minY: 0.5 * S, maxBend: 0.62, baseBend: 1.25 });
     this._neckSim = new Chain(model.neck, A.neckLen * S, { minY: 0.5 * S, maxBend: 0.62, baseBend: 1.25 });
+    // the neck's root flows into the chest (neckOn; collar.js): drawn only
+    this.collar = neckOn() ? new NeckCollar(model) : null;
     this.headPosR = V();
     this._headDir = V(); // last frame's head aim (world), for the turn-rate limit
     this._qNeckEndM = new THREE.Quaternion(); // the measured neck's end rotation (head pinning)
@@ -575,7 +619,10 @@ export class Rig {
     this._rootInv = new THREE.Matrix4();
     this._qHips = new THREE.Quaternion();
     this._qChest = new THREE.Quaternion();
-    this._qChestInv = new THREE.Quaternion();
+    this._qChestInv = new THREE.Quaternion(); // (the gameplay chest's, _qChestG: see the body)
+    this._qChestG = new THREE.Quaternion();
+    this._qNeckBaseG = new THREE.Quaternion(); // the neck base's frame on the gameplay chest (the measured head's)
+    this._pNeckBaseV = V(); // the drawn neck's base (the carried chest's; pt.neckBase is the gameplay one)
     this._qNeckBase = new THREE.Quaternion();
     this._qTailBase = new THREE.Quaternion();
     this._qNeckEnd = new THREE.Quaternion();
@@ -804,16 +851,29 @@ export class Rig {
     const heave = s.airborne * s.flapAmp * 0.24 * -Math.sin(s.flapPhase);
     const bob = -0.07 * hindLift + br * 0.03 - 0.025 * (0.5 + 0.5 * Math.sin(t * 0.53)) * iw + heave;
     m.hips.position.set(0, A.hipY - lower + bob + s.alt / S, A.hipZ);
+    const carry = this._chestCarry(dt, snap, lying, pose.carry);
     m.hips.rotation.set(s.pitch + s.sleep * 0.08, s.twist * 0.3 + 0.025 * turnSway, s.roll + s.gaitRoll + s.dead * 0.75 + 0.02 * sway);
-    m.chest.rotation.set(-br * 0.02 + s.stagger * 0.12 + s.frontDip * 0.022, s.twist * 0.7 + 0.035 * Math.sin(t * 0.43 - 0.2) * iw, -0.012 * sway);
+    const chX = -br * 0.02 + s.stagger * 0.12 + s.frontDip * 0.022, chY = s.twist * 0.7 + 0.035 * Math.sin(t * 0.43 - 0.2) * iw, chZ = -0.012 * sway;
+    m.chest.rotation.set(chX, chY, chZ);
     this._updateAnchors();
+    // the chest as every move was tuned on: the measured neck's base and frame, the look, the head's aim and
+    // every attack's aim (pt.neckBase) read it. The carry (neckOn) turns only the DRAWN chest after it: the
+    // shoulders, the drawn neck and its collar (with it on the gameplay frame too, the bites landed up to
+    // 117 ms off their flash and the bots missed 90 first hits; ADR-wyrm-neck)
+    const qChestG = this._wq(m.chest, this._qChestG);
+    this._qChestInv.copy(qChestG).invert();
+    this._wp(m.neckBase, pt.neckBase);
+    this._wq(m.neckBase, this._qNeckBaseG);
+    if (Math.abs(carry.y) + Math.abs(carry.p) > 1e-7) {
+      m.chest.rotation.set(chX + carry.p, chY + carry.y, chZ);
+      this._updateAnchors();
+    }
 
     const qHips = this._wq(m.hips, this._qHips);
     const qChest = this._wq(m.chest, this._qChest);
-    this._qChestInv.copy(qChest).invert();
     const qNeckBase = this._wq(m.neckBase, this._qNeckBase);
     const qTailBase = this._wq(m.tailBase, this._qTailBase);
-    this._wp(m.neckBase, pt.neckBase);
+    this._wp(m.neckBase, this._pNeckBaseV);
     this._wp(m.tailBase, this._pTailBase);
     this._wp(m.chest, pt.chest);
     // centre of the deep chest (lower and a little ahead of the ribcage joint): hurt sphere, aim point
@@ -825,13 +885,15 @@ export class Rig {
     const fwdFlat = this._fwdFlat.set(Math.sin(this.d.yaw), 0, Math.cos(this.d.yaw));
     this._leftFlat.set(fwdFlat.z, 0, -fwdFlat.x);
 
-    this._updateNeck(dt, pose, snap, qChest, qNeckBase);
+    this._updateNeck(dt, pose, snap, qChestG, qNeckBase, qChest);
     this._updateTail(dt, snap, qTailBase, pose.tailStiff, pose.tailLegacy);
     this._updateLegs(dt, pose, snap, lying, fwd, up, left, fwdFlat);
     this._updateWings(dt, lying, qChest, fwdFlat, up, snap);
 
-    if (visual) m.root.updateMatrixWorld(true);
-    else this._updateHeadChain();
+    if (visual) {
+      m.root.updateMatrixWorld(true);
+      this.collar?.update();
+    } else this._updateHeadChain();
     this._wp(m.mouth, pt.mouth);
     this._wp(m.eyes[0], pt.eyes[0]);
     this._wp(m.eyes[1], pt.eyes[1]);
@@ -888,16 +950,85 @@ export class Rig {
     s.rouseP = p;
   }
 
+  /**
+   * The chest carries the neck (neckOn; ADR-wyrm-neck): the chest turns toward where the head is and dips as it
+   * drops (a bite, a swipe's lean) or lifts as it rises (a rear, a windup), through a critically damped spring so
+   * it lands a beat after the head (overlap, not a rigid trunk). Read from last frame's head, chest and hips (the
+   * head's goals are in the world, so the head still goes where every move sends it; only the neck's base moves).
+   * Off, or lying / dead / asleep, it springs back to 0. Returns { y, p } (rad): the chest's yaw and pitch added.
+   */
+  _chestCarry(dt, snap, lying, allow = 1) {
+    const c = (this._carry ??= { y: 0, vy: 0, p: 0, vp: 0, live: false });
+    const s = this.s;
+    let ty = 0, tp = 0;
+    if (neckOn() && allow > 0 && c.live && !snap) {
+      const pt = this.pt, n = this._neckSim.n;
+      const v = this._v[0].subVectors(this.headPos, pt.chest).applyQuaternion(this._q[0].copy(this._qHips).invert());
+      const awake = (1 - lying) * (1 - s.stagger * 0.5);
+      // its heading off the hips' forward; a head over the chest or behind it has no heading worth following
+      // (it swung the chest across as the head passed over it), so the carry fades out there
+      const ahead = clamp(v.z / (1.5 * S), 0, 1);
+      if (Number.isFinite(v.x + v.z)) ty = clamp(Math.atan2(v.x, Math.max(v.z, 0.6 * S)) * CARRY.yawK, -CARRY.yawMax, CARRY.yawMax) * awake * ahead;
+      const rest = this._neckSim.rest[n];
+      if (rest && Number.isFinite(rest.y + this.headPos.y)) {
+        const drop = (rest.y - this.headPos.y) / (CARRY.dropM * S);
+        tp = clamp(drop, -0.6, 1) * CARRY.pitchMax * awake * (1 - 0.6 * s.airborne);
+      }
+    }
+    if (snap || !Number.isFinite(dt) || dt <= 0) {
+      if (snap) { c.y = ty; c.p = tp; c.vy = c.vp = 0; }
+    } else {
+      const w = CARRY.w, h = Math.min(dt, 0.05);
+      c.vy += (w * w * (ty - c.y) - 2 * w * c.vy) * h;
+      c.y += c.vy * h;
+      c.vp += (w * w * (tp - c.p) - 2 * w * c.vp) * h;
+      c.p += c.vp * h;
+      if (!Number.isFinite(c.y + c.p + c.vy + c.vp)) c.y = c.p = c.vy = c.vp = 0;
+    }
+    c.live = true;
+    return c;
+  }
+
+  /**
+   * A foe lost behind (neckOn; ADR-wyrm-neck): from the look point's heading off the chest (raw, rad) keep
+   * this._lost = { on, side, w }: lost past LOST.enter, found inside LOST.exit (between them it stays as it was,
+   * so a foe crossing straight behind never swaps the shoulder it looks over); w eases toward on at LOST.rate.
+   */
+  _updateLost(raw, dt, snap) {
+    const L = (this._lost ??= { on: false, side: 1, w: 0 });
+    if (!neckOn() || !Number.isFinite(raw)) { L.on = false; L.w = 0; return L; }
+    // the side he is on, kept while he is past LOST.max (behind): every clamp of the look uses it, so the head
+    // (whose own heading to him flips sooner, it sits ahead of the neck's base) never swaps shoulders alone
+    if (Math.abs(raw) < LOST.max) L.side = Math.sign(raw) || L.side;
+    if (!L.on && Math.abs(raw) > LOST.enter) L.on = true;
+    else if (L.on && Math.abs(raw) < LOST.exit) L.on = false;
+    L.w = snap ? (L.on ? 1 : 0) : damp(L.w, L.on ? 1 : 0, LOST.rate, dt);
+    return L;
+  }
+
+  /** Where the look may point (chest frame, rad) with a foe lost behind (neckOn): never past LOST.max, and while
+   *  lost, settled at LOST.yaw over the shoulder he went behind. */
+  _lostYaw(yaw) {
+    const L = this._lost;
+    if (!L || !neckOn()) return yaw;
+    const y = Math.abs(yaw) > LOST.max ? L.side * LOST.max : yaw;
+    return y + (L.side * LOST.yaw - y) * L.w;
+  }
+
   /** Look yaw (chest frame, distributed along the neck) toward `target`; writes this._under. */
   _lookYaw(target, awakeW) {
     const s = this.s;
     const to = this._v[0].subVectors(target, this.pt.neckBase).applyQuaternion(this._qChestInv);
     const u = (1 - clamp((Math.hypot(to.x, to.z) - 2.5 * S) / (2 * S), 0, 1)) * (1 - clamp(to.z / (1.5 * S), 0, 1));
     this._under = u;
-    return clamp(Math.atan2(to.x, to.z), -1.3, 1.3) * awakeW * (1 - s.stagger * 0.7) * (1 - u);
+    const raw = Math.atan2(to.x, to.z);
+    const yaw = neckOn() ? this._lostYaw(raw) : clamp(raw, -1.3, 1.3);
+    return yaw * awakeW * (1 - s.stagger * 0.7) * (1 - u);
   }
 
-  _updateNeck(dt, pose, snap, qChest, qNeckBase) {
+  /** qChest: the gameplay chest's frame (the measured neck, the look, the head's aim); qChestV: the drawn
+   *  chest's (the shown neck's rest; it is qChest unless the carry turns it). */
+  _updateNeck(dt, pose, snap, qChest, qNeckBase, qChestV = qChest) {
     const s = this.s, m = this.m, pt = this.pt;
     // two neck solves: `sim` is the measured one (NECK_UP rest + the pose's head goal, FABRIK), the
     // one every attack's head path and hit spheres were tuned on; `neck` (the visible chain, applied
@@ -908,7 +1039,13 @@ export class Rig {
     const neck = this._neckSim;
     // look target (smoothed)
     if (snap) this.lookPos.copy(pose.look);
-    else this.lookPos.lerp(pose.look, 1 - Math.exp(-pose.lookRate * dt));
+    // (neckOn: not while the world is held, the flash cuts' hitstop: their game time still ran 1 - 10 ms a frame,
+    // and the head chased every blink ~150° round while all else stood frozen)
+    else if (!(neckOn() && (this.d.game?.hitstopTimer ?? 0) > 0)) this.lookPos.lerp(pose.look, 1 - Math.exp(-pose.lookRate * dt));
+    if (neckOn()) {
+      const to = this._v[0].subVectors(this.lookPos, pt.neckBase).applyQuaternion(this._qChestInv);
+      this._updateLost(Math.atan2(to.x, to.z), dt, snap);
+    }
     // idle, the visible gaze drifts a little around its foe (the measured solve keeps lookPos)
     const lv = this._lookT.copy(this.lookPos);
     if (s.idle > 1e-3) {
@@ -946,10 +1083,38 @@ export class Rig {
     const goal = this._v[1].copy(pose.head ?? neck.rest[n]).add(pose.headOffset);
     if (goal.y < 0.55 * S) goal.y = 0.55 * S;
     if (!Number.isFinite(goal.x + goal.y + goal.z)) goal.copy(neck.rest[n]);
-    if (snap) this.headPos.copy(goal);
-    else {
+    const hv = (this._headVel ??= V());
+    if (snap) {
+      this.headPos.copy(goal);
+      hv.set(0, 0, 0);
+    } else {
       this.headPos.y += this._dAlt || 0;
-      this.headPos.lerp(goal, 1 - Math.exp(-pose.headRate * dt));
+      const z = pose.headSpring;
+      if (z > 0 && dt > 0) {
+        // (the plunge, ?wyrmSlam=a: a damped spring, so the head is flung into the crash and rebounds
+        // instead of easing in; semi-implicit, sub-stepped for a long frame)
+        const w = pose.headRate, k = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / k;
+        for (let i = 0; i < k; i++) {
+          hv.x += (w * w * (goal.x - this.headPos.x) - 2 * z * w * hv.x) * h;
+          hv.y += (w * w * (goal.y - this.headPos.y) - 2 * z * w * hv.y) * h;
+          hv.z += (w * w * (goal.z - this.headPos.z) - 2 * z * w * hv.z) * h;
+          this.headPos.addScaledVector(hv, h);
+          // (the ground stops it: driven into the crash, the head strikes the floor and bounces a little)
+          if (this.headPos.y < 0.55 * S) {
+            this.headPos.y = 0.55 * S;
+            if (hv.y < 0) hv.y *= -0.25;
+          }
+        }
+        if (!Number.isFinite(this.headPos.x + this.headPos.y + this.headPos.z + hv.x + hv.y + hv.z)) {
+          this.headPos.copy(goal);
+          hv.set(0, 0, 0);
+        }
+      } else {
+        // (the lerp's own speed, kept so a spring that takes over later starts from how the head moves)
+        const p0x = this.headPos.x, p0y = this.headPos.y, p0z = this.headPos.z;
+        this.headPos.lerp(goal, 1 - Math.exp(-pose.headRate * dt));
+        if (dt > 0) hv.set((this.headPos.x - p0x) / dt, (this.headPos.y - p0y) / dt, (this.headPos.z - p0z) / dt);
+      }
     }
     // (CONTACT: a bite drawn onto the hero, dragon.strikeContact: an offset on the solved head only)
     const hk = pose.headContact;
@@ -967,7 +1132,7 @@ export class Rig {
       rb.pitchCurve = R.pitchCurve;
       rb.yaw0 = lookYawV * 0.1;
       rb.yawStep = (lookYawV * 0.85) / n;
-      vis.buildRest(pt.neckBase, qChest, rb);
+      vis.buildRest(this._pNeckBaseV, qChestV, rb);
       if (snap || !this._visLive) vis.snap();
       else vis.pull(1 - Math.exp(-7 * dt));
       const g = this._v[3].copy(vis.rest[n]).add(pose.headOffset);
@@ -978,13 +1143,16 @@ export class Rig {
         this.headPosR.lerp(g, 1 - Math.exp(-6 * dt));
       }
       vis.solve(this.headPosR, 3);
-      // blend toward the measured chain by (1 - rest), then re-lay the segments from the base
+      // blend toward the measured chain by (1 - rest), then re-lay the segments from the base (the drawn one)
       const w = 1 - s.rest;
       for (let i = 0; i <= n; i++) vis.p[i].lerp(neck.p[i], w);
+      vis.p[0].copy(this._pNeckBaseV);
       vis.enforce();
       this._visLive = true;
     } else {
-      for (let i = 0; i <= n; i++) vis.p[i].copy(neck.p[i]);
+      // (the measured shape, moved onto the drawn base: the swing below reaches the measured head from it)
+      const dB = this._v[2].subVectors(this._pNeckBaseV, neck.p[0]);
+      for (let i = 0; i <= n; i++) vis.p[i].copy(neck.p[i]).add(dB);
       for (let i = 0; i < n; i++) vis.dirs[i].copy(neck.dirs[i]);
       vis.baseAxis.copy(neck.baseAxis);
       this._visLive = false;
@@ -1000,7 +1168,9 @@ export class Rig {
         // last frame's shape, the base moved with the body and the head's step spread down the chain
         // (point i takes i/n of it), drawn toward the measured shape, then the segments re-laid. A
         // strike may lead the shown head ahead of the measured one in its windup (pose.headLead)
-        const B = neck.p[0], E = this._v[5].copy(neck.p[n]).add(pose.headLead), sw = this._swingP;
+        // (B: the drawn base: the carried chest's; the measured head is reached from it, so the pinned head
+        // below sits exactly on the measured end)
+        const B = this._pNeckBaseV, E = this._v[5].copy(neck.p[n]).add(pose.headLead), sw = this._swingP;
         const db = this._v[3].subVectors(B, sw[0]), dh = this._v[4].subVectors(E, sw[n]).sub(db);
         for (let i = 0; i <= n; i++) vis.p[i].copy(sw[i]).add(db).addScaledVector(dh, i / n).lerp(neck.p[i], NECK_FOLLOW);
         vis.p[0].copy(B);
@@ -1034,7 +1204,7 @@ export class Rig {
     // (pinned: the head is placed as if the measured chain were shown; not while a strike leads it)
     const pin = this._swingAt === this._frame && pose.headLead.lengthSq() < 1e-8;
     const hc = pin ? neck : vis;
-    const qEnd = pin ? neck.endQuat(qNeckBase, this._qNeckEndM) : this._qNeckEnd;
+    const qEnd = pin ? neck.endQuat(this._qNeckBaseG, this._qNeckEndM) : this._qNeckEnd;
 
     // head aims at the look point, held near level (at most lookDown nose-down) so the brow and
     // the lit maw face forward; limp / flat when lying or staggered
@@ -1059,7 +1229,8 @@ export class Rig {
       let yaw = Math.atan2(c.x, c.z);
       const k = clamp((pitch - HEAD_STEEP[0]) / (HEAD_STEEP[1] - HEAD_STEEP[0]), 0, 1);
       yaw *= 1 - k;
-      if (Math.abs(yaw) > HEAD_YAW_MAX) {
+      if (neckOn()) yaw = this._lostYaw(yaw);
+      else if (Math.abs(yaw) > HEAD_YAW_MAX) {
         const live = !snap && this._hYawAt === this._frame - 1;
         const side = live && Math.abs(this._hYaw) > 0.3 && Math.abs(yaw) > Math.PI - HEAD_SIDE_SWAP ? Math.sign(this._hYaw) : Math.sign(yaw);
         yaw = side * HEAD_YAW_MAX;
