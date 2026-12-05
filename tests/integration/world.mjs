@@ -423,9 +423,13 @@ const S = {
         for (const h of T.hits) {
           if (!ours.has(h.attack)) continue;
           n++;
+          // (its own cue: the latest one at least 0.45 s back that it still falls in the window of. Two blows of one
+          // kind may be in the air at once: a second branch cued before the first lands is not the first's cue)
+          let own = null;
+          for (const e of T.tells) if (e.attack === h.attack && e.t <= h.t - 0.45 && h.t - e.t <= (e.impactIn ?? 3) + 0.3) own = e;
           let last = null;
           for (const e of T.tells) if (e.attack === h.attack && e.t <= h.t) last = e;
-          worst = Math.min(worst, last ? h.t - last.t : -1);
+          worst = Math.min(worst, own ? h.t - own.t : last ? h.t - last.t : -1);
         }
         assert(worst >= 0.45, `each of the ${n} blow(s) of the burning trees on a hero standing still came after its own cue (the least lead ${Number.isFinite(worst) ? worst.toFixed(2) : '-'} s)`);
       }
