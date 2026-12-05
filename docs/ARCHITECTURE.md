@@ -883,7 +883,10 @@ hp, maxHp, flasks, maxFlasks: number   // (v0.2: NO stamina) TUNE: 160 HP, 5 fla
 guard, maxGuard: number                // the guard meter (combat/rules.js GUARD, ADR-095): a blocked blow costs guard, not HP;
                                        // refills by itself; at 0 on a blocked blow the guard is knocked open (state 'stagger'
                                        // for GUARD.openDur with the guard break's pose, `player:guardOpen`); read by the HUD
-                                       // and the touch BLOCK tile
+                                       // and the touch BLOCK tile. The live numbers: guardTune() (GUARD, or GUARD.stakes
+                                       // under the default GUARD_MODE 'stakes', ADR-guard-stakes; `?guardMeter=old`)
+openHold: number                       // (stakes) s the guard-open stun may still be held for the boss's next blow: > 0 while
+                                       // he is held open; the duelists' brains read it (no breather: they punish at once)
 state: string   // 'idle'|'run'|'sprint'|'roll'|'attack'|'charge'|'heavy'|'block'|'parry'|'ghostep'|'plunge'|'heal'|'stagger'|'guardBreak'|'knockdown'|'lock'|'mikiri'|'dead'
                 //  ('attack' = the light chain + the slam finisher + the heavy branches (combat.js HEAVY, ADR-115),
                 //   'heavy' = the released charge's cleave (and the execution's thrust),
@@ -1144,6 +1147,13 @@ cannot move or guard; a roll leaves it; releasing HEAVY is `_startHeavy(ONE_BREA
 a blade blow met by that cut (`def.drawCounter`, on either path, the late one or the attacker's `onTrade`) is the
 counter with `attacker.onCounter({ ..., damage, posture })` (`Duelist.onCounter` takes the two overrides) and no crit
 window. Emits `player:draw {phase}`.
+**A duelist's cue and pace** (`enemies/duelist/realise.js`; ADR-combat-standard): `makeRealise({ ..., pace })` with
+`pace = TUNING.pace` ({ first, gap, flashLead }) adds the readable pace's hold to a move's real blows as it is
+realised (`paceExempt(def)` / `paceOwn(beat)` say what it leaves alone; `sharedPaceOn()`, `?pace=0`). Every realised
+beat carries `cueFloor` (the earliest its cue may come) and is cued through `cueBeat(b, lead)`: `flash` = impact −
+lead, never before `cueFloor` (a move's first beat: start + `CUE_FIRST` 0.04; a string's: the blow before + 0.05),
+`tellAt` = the beat's start, or `flash` − `TELL_LEAD` 0.02 when the cue stands at the start. A boss's own pace layer (ascendant / starlessLord /
+halcyon / sheathed `pace.js`) cues through `cueBeat` too. `tests/integration/standard.mjs` holds the floors.
 **A duelist's streak and flurry** (`enemies/duelist/`, `DEFENSE.foeStreak`; ADR-094): `d.streak`
 counts up in `_guardClash` and is zeroed by a `takeHit` that deals damage (`_streakSet`). In
 `brain.onGuarded`, from `foeStreak.min` a roll (`launch`) makes the guard a deflect for certain and

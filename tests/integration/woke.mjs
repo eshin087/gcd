@@ -13,6 +13,9 @@ import { pathToFileURL } from 'node:url';
 import { ui, AUDIO, resetWindow } from './shim.mjs';
 import { attachMarks, marksCheck } from './marks.mjs';
 
+// (the lead of the glint just fired: its beat's own impact - flash (a quick jab's is its windup, a string's cue may be held
+// after the blow before it lands: duelist/realise.js cueBeat, ADR-combat-standard); a bullet's or a spell's: `dflt`)
+const cueLeadNow = (G, dflt) => { const b = G?.game?.dragon?.brain?.act?.beats?.filter((x) => x.flashed && !x.done && !x.feint).pop(); const l = b ? b.impact - b.flash : NaN; return Number.isFinite(l) && l > 0 ? l : dflt; };
 const ROOT = process.argv[2];
 const SCEN = process.argv[3] || 'all';
 const imp = (p) => import(pathToFileURL(`${ROOT}/${p}`).href);
@@ -482,18 +485,20 @@ async function scenarioTiming() {
     G.game.player.debug.god = true;
     const flashes = [], contacts = [], later = [];
     // (a flurry burst's later blows share its ONE cue, ADR-168: only its first contact is timed)
-    G.watch = (n, e) => { if (n === 'combat:flash' && e?.source === 'dragon') flashes.push(G.game.time); if (n === 'dragon:burst' && e?.i > 0) later.push(G.game.time); };
+    G.watch = (n, e) => { if (n === 'combat:flash' && e?.source === 'dragon') { flashes.push([G.game.time, cueLeadNow(G, TUNING.flashLead)]); if (only) out(`       ${G.game.time.toFixed(3)} flash ${e.attack} lead ${flashes.at(-1)[1].toFixed(3)}`); } if (n === 'dragon:burst' && e?.i > 0) later.push(G.game.time); };
     const h0 = G.hits.length;
     if (!d.debug.trigger(name)) { assert(false, `${name} P${f}: starts`); continue; }
     run(G, 9, null, () => quiet(d));
     // (and a bullet burst's later slugs, 0.09 s apart, share its one glint: ADR-169)
     let lastShot = -9;
-    for (const h of G.hits.slice(h0)) if (h.r !== RESULT.IGNORED && !later.some((t) => Math.abs(t - h.t) < 1e-6) && !(h.kind === 'shot' && h.t - lastShot < 0.25 && (lastShot = h.t))) { if (h.kind === 'shot') lastShot = h.t; contacts.push(h.t); if (only) out(`       ${h.t.toFixed(3)} contact ${h.attack} ${h.r}`); }
+    const shotAt = new Set(); // (a shot fired from close in glints as it leaves the muzzle: under the lead; docs/AFTER-LAUNCH.md)
+    for (const h of G.hits.slice(h0)) if (h.r !== RESULT.IGNORED && !later.some((t) => Math.abs(t - h.t) < 1e-6) && !(h.kind === 'shot' && h.t - lastShot < 0.25 && (lastShot = h.t))) { if (h.kind === 'shot') { lastShot = h.t; shotAt.add(h.t); } if (h.kind === 'thrown') shotAt.add(h.t); contacts.push(h.t); if (only) out(`       ${h.t.toFixed(3)} contact ${h.attack} ${h.kind} ${h.r}`); }
     let w = 0;
     for (const c of contacts) {
       // (the cue that belongs to it: the nearest to flashLead before it, so a stream's next shot's cue is not taken for it)
       let best = Infinity;
-      for (const t of flashes) if (t <= c + 1e-6) best = Math.min(best, Math.abs(c - t - TUNING.flashLead));
+      for (const [t, L] of flashes) if (t <= c + 1e-6) best = Math.min(best, Math.abs(c - t - L), Math.abs(c - t - TUNING.flashLead));
+      if (shotAt.has(c)) for (const [t, L] of flashes) if (t <= c + 1e-6 && c - t >= 0.15 && c - t <= L) best = 0;
       w = Math.max(w, best);
     }
     worst = Math.max(worst, Number.isFinite(w) ? w : 9);
@@ -1358,8 +1363,8 @@ async function scenarioRebuild() {
       LS.setLook('oneMoves', 'a');
       const S = realise('snapHands', 3, () => 0.5), Q = realise('quickFoot', 3, () => 0.5);
       const gaps = (A) => A.beats.slice(1).map((b, i) => b.impact - A.beats[i].impact);
-      assert(w1 > 0 && w0 === 0 && Math.abs(S.beats[0].impact - TUNING.fast.first) < 1e-6 && gaps(S).every((g) => g >= TUNING.minHitGap) && gaps(Q).every((g) => g >= TUNING.minHitGap) && S.beats.every((b) => b.flash >= b.tellAt),
-        `the fast strings: only on the rebuild (weight ${w0} → ${w1.toFixed(2)}), ${TUNING.fast.first} s then ${TUNING.fast.next} s in phase 3 too, impacts ${gaps(S).map((g) => g.toFixed(2)).join(' / ')} s apart, the glint after the tell`);
+      assert(w1 > 0 && w0 === 0 && S.beats[0].impact >= Math.max(TUNING.fast.first, TUNING.pace.first * (Array.isArray(TUNING.windupScale) ? TUNING.windupScale[2] : TUNING.windupScale ?? 1)) - 1e-6 && gaps(S).every((g) => g >= TUNING.minHitGap) && gaps(Q).every((g) => g >= TUNING.minHitGap) && S.beats.every((b) => b.flash >= b.tellAt),
+        `the fast strings: only on the rebuild (weight ${w0} → ${w1.toFixed(2)}), the first at ${S.beats[0].impact.toFixed(2)} s (authored ${TUNING.fast.first}, held to the readable pace: ADR-combat-standard) then ${TUNING.fast.next} s windups, impacts ${gaps(S).map((g) => g.toFixed(2)).join(' / ')} s apart, the glint after the tell`);
     }
     // straight kicks and long punches (the owner, 2026-11-26: "a straight line when his kick is out")
     {
@@ -2768,7 +2773,8 @@ async function scenarioLine() {
     }
     // the guns: every shot from the drawn muzzle, its barrel on the line of fire
     const gun = gunAudit(['twoThunders', 'ironRain', 'closeIron', 'turningWheel']).flatMap((r) => r.shots ?? []).filter((s) => s.kind !== 'flash' || s.muzzleGap < 0.5);
-    const firing = gun.filter((s) => !(s.barrel <= 20 && s.muzzleGap <= 0.32 && s.elbow >= 150));
+    // (a glint comes the cue lead, 0.35 s, before its shot: the arm may still be coming up to the line then, ADR-combat-standard)
+    const firing = gun.filter((s) => !(s.kind === 'flash' ? s.barrel <= 45 && s.muzzleGap <= 0.32 && s.elbow >= 110 : s.barrel <= 20 && s.muzzleGap <= 0.32 && s.elbow >= 150));
     assert(gun.length >= 14 && !firing.length, `every shot leaves the drawn muzzle with the barrel on its line: ${gun.length} shots, barrels at most ${Math.max(...gun.map((s) => s.barrel))} deg off, at most ${Math.max(...gun.map((s) => s.muzzleGap)).toFixed(2)} m from the fist, elbows >= ${Math.min(...gun.map((s) => s.elbow))}${firing.length ? ' OFF: ' + firing.map((s) => `${s.kind}${s.hand} ${s.barrel}deg ${s.muzzleGap}m e${s.elbow}`).join(', ') : ''}`);
     // on a: the guns as built, the shots as they were
     LS.setLook('oneMoves', 'a');
@@ -2892,10 +2898,13 @@ async function scenarioMotionFix() {
   // further, the spin kick after a straight kick jolts more)
   for (const mv of ['0', 'a']) {
     LS.setLook('oneMoves', mv);
+    // (the moves before the rebuild as they shipped: without the readable pace, whose held cock they were not keyed for; ADR-combat-standard)
+    LS.setLook('pace', mv === '0' ? '0' : null);
     out(`   -- ?oneMoves=${mv}`);
     await motionFixRun(mv);
   }
   LS.setLook('oneMoves', null);
+  LS.setLook('pace', null);
 }
 async function motionFixRun(mv) {
   const JOLT = mv === 'a' ? 700 : 480, ELBOW = mv === 'a' ? 145 : 140;
@@ -3142,7 +3151,8 @@ async function scenarioPursuit() {
   out(`     Idle Hand rolled out of: broken off at ${jab.stopAt?.toFixed(2)} s with the hero ${jab.stopDist.toFixed(1)} m off, the closest he came in 1.5 s ${jab.closest.toFixed(1)} m; without the pursuit: ${jab0.flashes.length} glints, ${jab0.air} at air`);
   assert(jab.stops === 1 && !jab.flashes.length && !jab.hits.length && jab.air === 0 && jab.closest < jab.stopDist - 1.5,
     `Idle Hand, the hero rolls out of its first windup from 3 m: broken off (${jab.stops}), no glint (${jab.flashes.length}), no hit (${jab.hits.length}), and he chases: ${jab.stopDist.toFixed(1)} → ${jab.closest.toFixed(1)} m`);
-  assert(jab0.stops === 0 && jab0.flashes.length >= 1 && jab0.air >= 1, `without TUNING.pressure.pursue (as on main): thrown at air (${jab0.flashes.length} glints, ${jab0.air} at air)`);
+  // (at the readable pace the held jab's step-in may still catch the runner: thrown either way, never broken off; ADR-combat-standard)
+  assert(jab0.stops === 0 && jab0.flashes.length >= 1, `without TUNING.pressure.pursue (as on main): thrown anyway, never broken off (${jab0.flashes.length} glints, ${jab0.air} at air)`);
   // 2. ... and a hero who stays is hit as before; a string on a hero who guards in reach is thrown whole
   const stay = chaseCase('idleHand');
   const real = stay.A.beats.filter((b) => !b.feint).length;

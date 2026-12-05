@@ -1079,8 +1079,9 @@ export class DuelBrain {
     // a heavy blow levelled at him: sometimes he steps out of it
     const pl = d.game.player;
     if (this._evade(s)) return;
-    // a hero drinking a flask is punished: no breather, the moves that close distance favoured
-    const punish = pl?.state === 'heal';
+    // a hero drinking a flask is punished: no breather, the moves that close distance favoured; so is a hero
+    // whose guard broke and holds him open (the guard with stakes, player.openHold; ADR-guard-stakes)
+    const punish = pl?.state === 'heal' || (pl?.openHold > 0 && pl?.state === 'stagger');
     this.gapT -= dt;
     if (punish) this.gapT = Math.min(this.gapT, 0);
     if (this.gapT <= 0) {

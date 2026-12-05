@@ -35,7 +35,7 @@ const { Destructibles, STATE: PIECE, reseedBreaks } = await imp('src/world/destr
 const { BREAK } = await imp('src/world/breakTuning.js');
 const { resolveOn } = await imp('src/world/edge.js');
 const { buildDeadTree, buildBoulder, buildStump, geosHeight, createForest } = await imp('src/world/forest.js');
-const { TELL, TELL_STYLE, RESULT, DEFENSE, POSTURE, GUARD } = await imp('src/combat/rules.js');
+const { TELL, TELL_STYLE, RESULT, DEFENSE, POSTURE, GUARD, setGuardMode } = await imp('src/combat/rules.js');
 const { Player, TUNE: TUNE_P } = await imp('src/entities/player/player.js');
 const { DIM: HERO_DIM, setHeroGlyphScale } = await imp('src/entities/player/model.js');
 const { Dragon } = await imp('src/entities/dragon/dragon.js');
@@ -2376,6 +2376,71 @@ async function scenarioAsciiHud() {
 // meter is still blocked and knocks the guard open (a short stagger, no knockdown, no damage); it
 // refills by itself, also behind a held guard and in a swing; a parry and a cut that lands give
 // some back at once; a contact stream keeps its HP chip and leaves the meter alone.
+/**
+ * STAKES (ADR-guard-stakes, the game's default; the headless suites keep the meter before unless a test sets it): moving
+ * and swinging never touch the meter; blocks drain it; it refills only slowly; a perfect dodge fills it; a broken guard
+ * holds him open until the next blow lands (holdMax s at most), that blow capped at capFrac of his health, the meter back
+ * at restore after it (or when the hold runs out with no blow).
+ */
+async function scenarioStakes() {
+  out('\n== scenario STAKES (the guard with stakes: slow refill, a broken guard held open into one capped blow) ==');
+  const S = GUARD.stakes;
+  setGuardMode('stakes');
+  const G = build();
+  try {
+    const { game, input } = G;
+    fightSetup(G);
+    const d = game.dragon, p = game.player;
+    const blow = (damage, tell = TELL.NORMAL) => p.takeHit({ damage, tell, attack: 'bite', attacker: d, knockback: 2 });
+    const guardUp = () => { settle(G); place(G, 6); p.guard = p.maxGuard; p.guardWait = 0; input.press(1); run(G, 0.6, { passive: true }); };
+    // 1) moving and swinging cost nothing
+    settle(G); place(G, 14); p.guard = 50; p.guardWait = 9;
+    input.axis = { x: 1, y: 0 }; run(G, 0.8, { passive: true }); input.axis = { x: 0, y: 0 };
+    p._buffer('light'); run(G, 0.8, { passive: true });
+    assert(p.guard >= 50 - 1e-6, `moving and a swing never drain the meter (50 → ${p.guard.toFixed(1)})`);
+    // 2) the slow refill
+    guardUp();
+    blow(40);
+    const g0 = p.guard;
+    run(G, S.regenDelay - 0.2, { passive: true });
+    assert(Math.abs(p.guard - g0) < 1e-6, `no refill for ${S.regenDelay} s after a blocked blow (${g0.toFixed(0)} → ${p.guard.toFixed(1)})`);
+    run(G, 1.2, { passive: true });
+    assert(p.guard > g0 && p.guard < g0 + S.regenRate * 1.2 + 1, `then only ${S.regenRate}/s (${g0.toFixed(0)} → ${p.guard.toFixed(1)})`);
+    input.up(1);
+    // 3) a perfect dodge fills it
+    settle(G); place(G, 3); p.guard = 30; p.guardWait = 9;
+    input.axis = { x: 1, y: 0 }; input.tap('Space'); run(G, 2 * DT, { passive: true });
+    const gD = p.guard;
+    const rD = p.takeHit({ damage: 10, tell: TELL.RED, attack: 'bite', attacker: d, knockback: 2 });
+    assert(rD === RESULT.PERFECT && p.guard >= gD + S.perfectDodge - 1e-6, `a perfect dodge gives back ${S.perfectDodge} (${gD.toFixed(0)} → ${p.guard.toFixed(0)}, ${rD})`);
+    input.axis = { x: 0, y: 0 };
+    run(G, 1.5, { passive: true });
+    // 4) a broken guard: held open, the next blow capped, the meter back at restore
+    guardUp();
+    p.guard = 5;
+    blow(20);
+    assert(p.state === 'stagger' && p.guard === 0 && p.openHold >= S.holdMax - 1e-6, `a broken guard: stunned, held open up to ${S.holdMax} s (${p.state}, guard ${p.guard}, hold ${p.openHold})`);
+    input.up(1);
+    run(G, S.openDur + 0.3, { passive: true });
+    assert(p.state === 'stagger', `still open after ${S.openDur} s while no blow came (${p.state})`);
+    const hp0 = p.hp;
+    const rH = blow(90, TELL.BLUE);
+    assert(rH === RESULT.HIT && Math.abs(hp0 - p.hp - S.capFrac * p.maxHp) < 1e-6 && p.openHold === 0 && p.guard >= S.restore - 1e-6,
+      `the blow that lands in it is capped at ${S.capFrac * 100} % (${(hp0 - p.hp).toFixed(1)} of 90), the meter back at ${S.restore} (${p.guard})`);
+    // 5) no blow: up again when the hold runs out, the meter at restore
+    run(G, 3, { passive: true });
+    guardUp();
+    p.guard = 5;
+    blow(20);
+    input.up(1);
+    run(G, S.holdMax + 0.4, { passive: true });
+    assert(p.state !== 'stagger' && p.openHold === 0 && p.guard >= S.restore - 1e-6, `no blow in ${S.holdMax} s: up again, the meter at ${S.restore} (${p.state}, ${p.guard.toFixed(0)})`);
+  } finally {
+    setGuardMode('old');
+  }
+  return G;
+}
+
 async function scenarioGuard() {
   out('\n== scenario GUARD (the guard meter: a block costs guard, not HP; knocked open; the refill; parries and hits restore) ==');
   const G = build();
@@ -17447,6 +17512,7 @@ const SCENARIOS = {
   parry: scenarioParry,
   block: scenarioBlock,
   guard: scenarioGuard,
+  stakes: scenarioStakes,
   asciihud: scenarioAsciiHud,
   streakhud: scenarioStreakHud,
   reach: scenarioReach,

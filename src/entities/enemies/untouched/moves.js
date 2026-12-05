@@ -129,7 +129,7 @@ export const OPEN = POSE_OPEN;
 
 // ---------------------------------------------------------------- realising a move
 // (ADR-255: a beat's `wjKeysP`, its polished keys, plays under `?wjPolish=a`: the duelist realiser's keysOf)
-export const realise = makeRealise({ TUNING, MOVES, compileClip: (keys, dur) => compileClip(keys, dur), completeBeat, keysOf: (b) => (b.wjKeysP && wjPolishNow() === 'a' ? b.wjKeysP : null) });
+export const realise = makeRealise({ TUNING, pace: TUNING.pace, MOVES, compileClip: (keys, dur) => compileClip(keys, dur), completeBeat, keysOf: (b) => (b.wjKeysP && wjPolishNow() === 'a' ? b.wjKeysP : null) });
 
 /** The guard pose (for tools). */
 export { GUARD };

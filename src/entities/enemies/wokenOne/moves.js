@@ -721,21 +721,21 @@ export function clipsOf(ph, gear = 1) {
   return S[Math.min(S.length, Math.max(1, ph | 0)) - 1];
 }
 
-const REALISERS = PHASE_POSES.map((P, i) => makeRealise({ TUNING, MOVES: i === 0 ? MOVES_P1 : MOVES, compileClip: (keys, dur) => P.compileClip(keys, dur), completeBeat: P.completeBeat }));
+const REALISERS = PHASE_POSES.map((P, i) => makeRealise({ TUNING, pace: TUNING.pace, MOVES: i === 0 ? MOVES_P1 : MOVES, compileClip: (keys, dur) => P.compileClip(keys, dur), completeBeat: P.completeBeat }));
 /** Phase 1 in gear 2 (both hands, ADR-168): the moves two-handed, round gear 2's guard. */
-const REALISE_G2 = makeRealise({ TUNING, MOVES, compileClip: (keys, dur) => GEAR2_POSES.compileClip(keys, dur), completeBeat: GEAR2_POSES.completeBeat });
+const REALISE_G2 = makeRealise({ TUNING, pace: TUNING.pace, MOVES, compileClip: (keys, dur) => GEAR2_POSES.compileClip(keys, dur), completeBeat: GEAR2_POSES.completeBeat });
 /** ... and the rebuild's (`?oneMoves=a`). */
-const REALISERS_A = PHASE_POSES.map((P, i) => makeRealise({ TUNING, MOVES: i === 0 ? MOVES_P1_A : MOVES_A, compileClip: (keys, dur) => P.compileClip(keys, dur), completeBeat: P.completeBeat }));
-const REALISE_G2_A = makeRealise({ TUNING, MOVES: MOVES_A, compileClip: (keys, dur) => GEAR2_POSES.compileClip(keys, dur), completeBeat: GEAR2_POSES.completeBeat });
+const REALISERS_A = PHASE_POSES.map((P, i) => makeRealise({ TUNING, pace: TUNING.pace, MOVES: i === 0 ? MOVES_P1_A : MOVES_A, compileClip: (keys, dur) => P.compileClip(keys, dur), completeBeat: P.completeBeat }));
+const REALISE_G2_A = makeRealise({ TUNING, pace: TUNING.pace, MOVES: MOVES_A, compileClip: (keys, dur) => GEAR2_POSES.compileClip(keys, dur), completeBeat: GEAR2_POSES.completeBeat });
 /** ... and `?oneMoves=b`'s (ADR-253). */
-const REALISERS_B = PHASE_POSES.map((P, i) => makeRealise({ TUNING, MOVES: i === 0 ? MOVES_P1_B : MOVES_B, compileClip: (keys, dur) => P.compileClip(keys, dur), completeBeat: P.completeBeat }));
-const REALISE_G2_B = makeRealise({ TUNING, MOVES: MOVES_B, compileClip: (keys, dur) => GEAR2_POSES.compileClip(keys, dur), completeBeat: GEAR2_POSES.completeBeat });
+const REALISERS_B = PHASE_POSES.map((P, i) => makeRealise({ TUNING, pace: TUNING.pace, MOVES: i === 0 ? MOVES_P1_B : MOVES_B, compileClip: (keys, dur) => P.compileClip(keys, dur), completeBeat: P.completeBeat }));
+const REALISE_G2_B = makeRealise({ TUNING, pace: TUNING.pace, MOVES: MOVES_B, compileClip: (keys, dur) => GEAR2_POSES.compileClip(keys, dur), completeBeat: GEAR2_POSES.completeBeat });
 
 /** ... and each of them in the reference's poses (ADR-296, `?oneRefMove=a`): the same MOVES tables, compiled
  *  round the reference's guards, every beat's keys through refMoves.js (the same key times: the timing
  *  is the shipped switches'). */
 const refRealise = (P, MV, oneHand) => makeRealise({
-  TUNING, MOVES: MV, compileClip: (keys, dur) => P.compileClip(keys, dur), completeBeat: P.completeBeat,
+  TUNING, pace: TUNING.pace, MOVES: MV, compileClip: (keys, dur) => P.compileClip(keys, dur), completeBeat: P.completeBeat,
   keysOf: (b) => refKeysOf(b, b.keys, { oneHand }),
 });
 const REF_SETS = { '0': [MOVES_P1, MOVES], a: [MOVES_P1_A, MOVES_A], b: [MOVES_P1_B, MOVES_B] };

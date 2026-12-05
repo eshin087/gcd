@@ -192,11 +192,12 @@ export function moves(X) {
       }],
     },
     /** The Long Walk: he walks at the hero, unhurried; light cuts land and do not stop him (a heavy cut
-     *  does); then ONE straight palm (normal, held long) that carries on into the scenery behind the hero. */
+     *  does); then ONE straight palm (black: charged, held long; dodge it) that carries on into the scenery behind the hero. */
     longWalk: {
       label: 'The Long Walk', phase: 1, weight: [1.0, 0.8, 0.7, 0.6], cooldown: 7, band: [3.4, 9.5], recovery: 0.8, cat: 'closer', gapCloser: true,
       beats: [blow({
-        tell: N, windup: LW.windup, fixed: true, cock: wc, active: 0.1, damage: LW.damage, knockback: LW.knockback, blockPush: LW.blockPush,
+        // (black, ADR-combat-standard: the owner gave every fight one black blow, 2026-12-04; it was white)
+        tell: TELL.K, windup: LW.windup, fixed: true, cock: wc, active: 0.1, damage: LW.damage, knockback: LW.knockback, knockdown: true, blockPush: LW.blockPush,
         zone: LINE(2.1, 0.9), part: 'fistR', close: LW.close, track: 0.95, fsBlow: 'heavy', fsWalk: 1, fsCrash: LW.crash, keys: walkKeys,
       })],
     },

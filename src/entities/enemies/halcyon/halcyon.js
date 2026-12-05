@@ -270,7 +270,12 @@ export class Halcyon extends Duelist {
     const D = b.def;
     if (D.halPass === 'back') this.flight.back(b, u, s, dt);
     else if (D.halPass === 'go') this.flight.go(b, u, s, dt);
-    if (D.halBlink && !b._blinked && u >= (D.halBlink.slow ? 0.45 : 0.12) && s) {
+    // (the blink keeps its time before the impact: under the readable pace the cock's hold comes AFTER u 0.12 on
+    // the pose clock, and a blink before the hold gave a runner the hold to leave in: ADR-combat-standard)
+    const bk = D.halBlink ? (D.halBlink.slow ? 0.45 : 0.12) : 0;
+    const at = this.brain?.act?.t;
+    const blinkNow = D.halBlink && u >= bk && (!(b.H > 0) || !Number.isFinite(at) || b.impact - at <= (1 - bk) * b.W + 1e-4);
+    if (blinkNow && !b._blinked && s) {
       b._blinked = true;
       const pl = this.game.player, K = D.halBlink;
       const yaw = fin(pl?.yaw, wrapAngle(s.ang + Math.PI)) + K.at, r = fin(K.r, 2.2);

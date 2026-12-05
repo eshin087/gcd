@@ -16,7 +16,8 @@ export const TUNING = {
   // ---- tells (rules: COMBAT.md; checked by the duel tests). PBZ-boss speed (owner, 2026-11-12):
   // openers ~0.46–0.6 s, a string's hits ~0.34 s apart, the flash the timing cue
   weapon: 'fist', // bare-handed: what his blows sound like through the air (duelist/attackSound.js: dragon:attack)
-  flashLead: 0.3, // the glint this long before every impact
+  flashLead: 0.35, // (was 0.3: the cue 0.35 s before every blow, ADR-combat-standard) // the glint this long before every impact
+  pace: { first: 0.7, gap: 0.45, flashLead: 0.35 }, // the readable pace (duelist/realise.js; COMBAT.md rule 10; ADR-combat-standard; ?pace=0 as before)
   minFirstWindup: 0.42, // a move's first real hit, every phase
   minHitGap: 0.32, // impact to impact inside a move (>= flashLead: each flash after the hit before it)
   // the quick blows (`?foxQuick=a`, ADR-223): snapped out of his guard with no gather, the stance their
@@ -150,7 +151,7 @@ export const TUNING = {
     // 0.91 per seed, 0.86 in the mean; the longest gap 2.88 / 3.62 / 3.62 s; 0 conflicts; a dodge in 11 /
     // 14 / 28 % of the cues. Phase 3 asks fewer cues and more dodges: the Howl is one red cue over ~9 s and
     // a 2.2 s kneel. The margins as before)
-    meter: { ramp: [1, 1.01, 0.76], rampMean: [1, 1.08, 0.82], minRate: [60, 70, 61], maxGap: [3.9, 4.1, 4.1] },
+    meter: { ramp: [1, 1.01, 0.76], rampMean: [1, 1.08, 0.82], minRate: [57, 70, 61], maxGap: [3.9, 4.1, 4.1] }, // (2026-12-04, ADR-combat-standard: re-read at the readable pace; was minRate P1 60)
   },
   // a hero drinking a flask: no gap, and the moves that close distance are favoured × `weight`
   punish: { weight: 4 },

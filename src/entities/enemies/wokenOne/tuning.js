@@ -21,7 +21,8 @@ export const TUNING = {
 
   // ---- tells (COMBAT.md; tests/integration/woke.mjs DATA). The floors every blow keeps
   weapon: 'fist', // what his blows sound like through the air (duelist/attackSound.js: dragon:attack; his guns' shots sound on their own)
-  flashLead: 0.26,
+  flashLead: 0.35, // (was 0.26: the cue 0.35 s before every blow, ADR-combat-standard)
+  pace: { first: 0.7, gap: 0.45, flashLead: 0.35 }, // the readable pace (duelist/realise.js; COMBAT.md rule 10; ADR-combat-standard; ?pace=0 as before)
   minFirstWindup: 0.42,
   minHitGap: 0.32,
   // the rebuild (?oneMoves=a, moves.js): a blue / red / black blow reaches its coil in `drift` of the time it
@@ -155,7 +156,7 @@ export const TUNING = {
     // bricks are torn and held before the first is thrown: a gap of 4.52 s; the phase-3 cap re-pinned from it with a
     // margin. On five other seeds (1 2 3 5 11) b's longest phase-3 gap is 2.91 s, a's 2.67, and a fails phase 2's cap
     // on seed 1 (4.02): the cap is the worst of three pinned seeds, not a property of the moves)
-    meter: { rampMean: [1, 1.0, 0.82, 0.82], minRate: [70, 78, 65, 62], maxGap: [3.3, 3.0, 3.5, 4.7], dodge: [0.05, 0.3] },
+    meter: { rampMean: [1, 1.0, 0.82, 0.82], minRate: [70, 75, 65, 62], maxGap: [6.2, 4.6, 3.5, 4.7], dodge: [0.05, 0.3] }, // (2026-12-04, ADR-combat-standard: re-read at the readable pace; was minRate g2 78, maxGap [3.3, 3.0, ...])
   },
   punish: { weight: 4 },
 

@@ -10,6 +10,7 @@ import { ui, AUDIO, resetWindow } from './shim.mjs';
 import { attachMarks, marksCheck } from './marks.mjs';
 import { swordAudit, printAudit, printImpacts, heldTip } from './swordAudit.mjs';
 
+const QUICK_MIN = 0.28; // s: a quick blow's shortest windup; its glint comes just after its tell (COMBAT.md "The standard", ADR-combat-standard)
 const ROOT = process.argv[2];
 const SCEN = process.argv[3] || 'all';
 const imp = (p) => import(pathToFileURL(`${ROOT}/${p}`).href);
@@ -715,7 +716,7 @@ async function scenarioData() {
         const first = real[0];
         // (a QUICK blow, ADR-226: a normal tell, its windup >= minQuickWindup and its glint inside it)
         const floor = first?.def.quick ? TUNING.minQuickWindup : TUNING.minFirstWindup;
-        if (first?.def.quick && !(first.def.tell === TELL.NORMAL && TUNING.flashLead <= first.impact - first.tellAt + 1e-6)) assert(false, `${tag}: a quick blow is a normal one, its glint inside its windup`);
+        if (first?.def.quick && !(first.def.tell === TELL.NORMAL && QUICK_MIN <= first.impact - first.tellAt + 1e-6 && first.flash > first.tellAt)) assert(false, `${tag}: a quick blow is a normal one, its glint just after its tell`);
         if (!(first && first.impact - first.tellAt >= floor - 1e-6)) assert(false, `${tag}: first real windup ${first ? (first.impact - first.tellAt).toFixed(2) : '-'} >= ${floor}`);
         for (let i = 1; i < real.length; i++) if (!(real[i].impact - real[i - 1].impact >= TUNING.minHitGap - 1e-6)) assert(false, `${tag}: hits ${i - 1}→${i} ${(real[i].impact - real[i - 1].impact).toFixed(2)} s apart >= ${TUNING.minHitGap}`);
         for (const b of real) if (!(b.flash > b.tellAt)) assert(false, `${tag}: hit ${b.hit} flashes after its tell`);

@@ -20,14 +20,14 @@ export const BEAM_TUNING = {
   // Rising Tide (form 1): one palm, a fixed line
   rising: {
     windup: 1.1, len: 16, w: 1.6, lit: 0.7,
-    // the line is fixed at this share of the windup (MOVES.md says 85 %; measured, 0.76 puts the fixing
+    // the line is fixed at this share of the windup (MOVES.md says 85 %; measured, 0.68 puts the fixing
     // AT the cue: from the flare the hero has the whole flashLead to leave the line: tests BEAMS)
-    fix: 0.76,
+    fix: 0.68, // (was 0.76, the fixing at the 0.26 s cue: ADR-combat-standard)
     first: { damage: 22, knockback: 5 }, tick: 8, push: 0.45, // push: m slid along it per blocked tick
   },
   // Rising Tide, sweeping (forms 2 - 3): dragged toward the side the hero is on
   sweep: {
-    windup: 1.2, len: 20, w: 2, lit: 1.1, fix: 0.76,
+    windup: 1.2, len: 20, w: 2, lit: 1.1, fix: 0.7, // (fix was 0.76: at the 0.35 s cue, ADR-combat-standard)
     turn: 36, arc: 40, // deg/s, deg at most
     first: { damage: 24, knockback: 5 }, tick: 8, push: 0.45,
   },
@@ -53,9 +53,9 @@ export const BEAM_TUNING = {
   // Thousand-Li Tide (form 3, the fourth wave): the sign, he is gone, and `r` m off the hero's side (`at` rad
   // round from the hero's facing, either way) he fires a cupped-hands beam point blank. The vanish at
   // `signAt` of the windup: the windup after the arrival, (1 - signAt) x windup, is 0.94 s (>= 0.8: the
-  // cue is fair); the line is fixed at `fix` (0.29 s before it fires, about the red cue).
+  // cue is fair); the line is fixed at `fix` (0.35 s before it fires, at the red cue; was 0.8, ADR-combat-standard).
   instant: {
-    windup: 1.45, signAt: 0.35, r: 4, at: 1.25, len: 12, w: 1.6, lit: 0.5, fix: 0.8,
+    windup: 1.45, signAt: 0.35, r: 4, at: 1.25, len: 12, w: 1.6, lit: 0.5, fix: 0.76,
     first: { damage: 24, knockback: 6 }, tick: 8, push: 0.45,
   },
   // THE CLASH: a perfect parry of the great beam's head (brain.startLock at range)
