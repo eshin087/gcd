@@ -58,6 +58,14 @@ the decision page; `?wyrmNeck=0` the neck before; Lab LOOKS row):
    rise. Head relative to the body: −28..−67° through the spin (it was world-fixed), 0 ± 10° in the slam and thrash.
    A 29° one-frame turn remains at the plunge's first frame (85° before), under the knock-down blow's hit-stop.
 
+6. *The neck in its moves* (`?wyrmNeckMoves=a`, the owner's pick, 2026-12-05): the roll governor (6 rad/s, bleed 4: the
+   slam's numbers) runs in every move, not only the slam and the death (`resetPose` sets it; `FLIGHT_MOVES` keep it
+   free), and the tail whip's spin drives the head in the body's frame (`spinHead`, shared with the tail sweep's
+   `SPIN_HEAD`). Measured (`wyrmgaze`): the neck's twist through the whip 176° → 70-85°, its head yaw whip 2,900-4,900 →
+   780-1,300°/s, roll 2,200 → 344°/s. Held in the sky hunt's takeoff (4,700 → 344°/s) the owner called it "not
+   better ... the head looks completely detached", so the flights are left out. Not changed: the maws' strike (the
+   head arcs onto the beat, still ~5 m up at the impact; the strike pass is the owner's pick, ADR-257).
+
 **Consequences.** Look flips gone (idle orbit, tail lash, rear guard); the wring 178° → 39° (stagger), 179° → 25°
 (breath), 175° → 72° (tail lash); chase roll 8,154 → 914 (round 1's numbers); the flash cuts' head range 77° →
 42° (headless; the drawn reaction is not in the suite). Not fixed by it: the pivot lash and cinder rake (twist ~178°,

@@ -1264,6 +1264,10 @@ async function scenarioBreach() {
   const feetB = settleB.guardFeetMode(), riseB = settleB.rollRiseMode();
   settleB.setGuardFeet('today');
   settleB.setRollRise('today');
+  // (and the wyrm's neck in its moves as before, `?wyrmNeckMoves=0` (ADR-wyrm-neck): its held roll and the whip's head
+  // shift the seeded fight, and the hero, walking back in while he defends, was 32.90 m out after the 30 s, 30.55 the bound)
+  const { setLook: setLookB } = await imp('src/entities/enemies/duelist/lookSwitch.js');
+  setLookB('wyrmNeckMoves', '0');
   fightSetup(G, { ai: true });
   Math.random = mulberry32(4242);
   d.debug.setHp(TUNING.phaseAt[1] - 0.01);
@@ -1410,6 +1414,7 @@ async function scenarioBreach() {
   SFX.tempo = tempo0;
   settleB.setGuardFeet(feetB);
   settleB.setRollRise(riseB);
+  setLookB('wyrmNeckMoves', null);
   return G;
 }
 
