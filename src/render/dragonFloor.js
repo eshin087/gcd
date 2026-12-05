@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { gi, gis } from './glyphs.js';
-import { COMMON_GLSL, FS_VERT } from './shaderLib.js';
+import { COMMON_GLSL, FS_VERT, reliefHalfFromSearch } from './shaderLib.js';
 import { DRAGON_PRINT_GLSL, DP_CELL, dragonPrintUniforms, dragonLook } from './dragonPrint.js';
 import { DRAGON_PRINT_FX_GLSL, DP_FX_U } from './dragonPrintFx.js';
 import { DRAGON_STEP_GLSL, DP_STEP_U } from './dragonStep.js';
@@ -354,11 +354,11 @@ export function floorFlatPlan(group, mat, cotP = Math.cos((58 * Math.PI) / 180) 
     return Object.freeze({ y0: b.y0, i0, j0, cols, rows, coverage: b.area / totalUpArea });
   };
   const ranked = [...buckets.values()]
-    .filter((b) => b.count >= 4 && b.area >= totalUpArea * 0.08)
+    .filter((b) => b.count >= 4 && b.area >= totalUpArea * 0.02)
     .sort((a, b) => b.score - a.score);
   const t0 = ranked[0] ? toTier(ranked[0]) : null;
   if (!t0 || t0.coverage < 0.15) return null;
-  const t1 = ranked[1] && ranked[1].area >= totalUpArea * 0.08 ? toTier(ranked[1]) : null;
+  const t1 = ranked[1] && ranked[1].area >= totalUpArea * 0.02 ? toTier(ranked[1]) : null;
   const width = t1 ? Math.max(t0.cols, t1.cols) : t0.cols;
   const height = t1 ? t0.rows + t1.rows : t0.rows;
   if (width > 2048 || height > 2048) {
@@ -378,7 +378,7 @@ export function floorFlatPlan(group, mat, cotP = Math.cos((58 * Math.PI) / 180) 
  * back to analytic floorRelief. Returns `{ rts, plan }` on success, or null cleanly on headless / non-float
  * renderers (keeping analytic fallback).
  */
-export function bakeFloorRelief(renderer, mat, group, state = null) {
+export function bakeFloorRelief(renderer, mat, group, state = null, optsIn = null) {
   if (!(mat?.defines?.DP_FLOOR > 0) || !mat?.uniforms?.uDpView || !mat?.uniforms?.uDpRelief) return null;
   const gl = renderer?.getContext?.();
   const ext = renderer?.extensions;
@@ -389,16 +389,28 @@ export function bakeFloorRelief(renderer, mat, group, state = null) {
   if (!plan) return null;
   const maxTex = typeof gl.getParameter === 'function' ? (gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096) : 4096;
   if (plan.width > maxTex || plan.height > maxTex) return null;
-  const opts = {
-    type: full ? THREE.FloatType : THREE.HalfFloatType,
+  const preferHalf = typeof optsIn?.half === 'boolean'
+    ? optsIn.half
+    : typeof state?.preferHalf === 'boolean'
+      ? state.preferHalf
+      : reliefHalfFromSearch();
+  const wantHalf = !!preferHalf || !full;
+  const makeOpts = (half) => ({
+    type: half ? THREE.HalfFloatType : THREE.FloatType,
     format: THREE.RGBAFormat,
     minFilter: THREE.NearestFilter,
     magFilter: THREE.NearestFilter,
     depthBuffer: false,
     stencilBuffer: false,
     generateMipmaps: false,
-  };
-  const rts = state?.rts ?? [new THREE.WebGLRenderTarget(plan.width, plan.height, opts), new THREE.WebGLRenderTarget(plan.width, plan.height, opts)];
+  });
+  const wantType = wantHalf ? THREE.HalfFloatType : THREE.FloatType;
+  let reuseRts = state?.rts ?? null;
+  if (reuseRts && reuseRts[0]?.texture?.type !== wantType) {
+    for (const rt of reuseRts) rt.dispose();
+    reuseRts = null;
+  }
+  let rts = reuseRts ?? [new THREE.WebGLRenderTarget(plan.width, plan.height, makeOpts(wantHalf)), new THREE.WebGLRenderTarget(plan.width, plan.height, makeOpts(wantHalf))];
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
@@ -458,12 +470,10 @@ export function bakeFloorRelief(renderer, mat, group, state = null) {
   const prev = renderer.getRenderTarget?.() ?? null;
   const prevClear = renderer.autoClear;
   const tiers = plan.tier1 ? [[plan, 0], [plan.tier1, plan.rows]] : [[plan, 0]];
-  let ok = true;
-  try {
-    renderer.autoClear = false;
-    for (let k = 0; k < 2 && ok; k++) {
+  const runPass = (targets) => {
+    for (let k = 0; k < 2; k++) {
       bake.uniforms.uPart.value = k;
-      const rt = rts[k];
+      const rt = targets[k];
       for (const [tier, yOff] of tiers) {
         rt.viewport.set(0, yOff, tier.cols, tier.rows);
         rt.scissor.set(0, yOff, tier.cols, tier.rows);
@@ -472,14 +482,22 @@ export function bakeFloorRelief(renderer, mat, group, state = null) {
         bake.uniforms.uOff.value.set(0, yOff);
         bake.uniforms.uBakeY.value = tier.y0;
         renderer.setRenderTarget(rt);
-        if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
-          ok = false;
-          break;
-        }
+        if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) return false;
         renderer.render(quad, cam);
       }
       rt.viewport.set(0, 0, plan.width, plan.height);
       rt.scissorTest = false;
+    }
+    return true;
+  };
+  let ok = false;
+  try {
+    renderer.autoClear = false;
+    ok = runPass(rts);
+    if (!ok && !reuseRts && wantHalf && full) {
+      for (const rt of rts) rt.dispose();
+      rts = [new THREE.WebGLRenderTarget(plan.width, plan.height, makeOpts(false)), new THREE.WebGLRenderTarget(plan.width, plan.height, makeOpts(false))];
+      ok = runPass(rts);
     }
   } catch {
     ok = false;
@@ -490,7 +508,7 @@ export function bakeFloorRelief(renderer, mat, group, state = null) {
     bake.dispose();
   }
   if (!ok) {
-    if (!state?.rts) for (const rt of rts) rt.dispose();
+    if (!reuseRts) for (const rt of rts) rt.dispose();
     return null;
   }
   mat.uniforms.uFloorReliefN.value = rts[0].texture;
@@ -502,8 +520,15 @@ export function bakeFloorRelief(renderer, mat, group, state = null) {
   if (mat.defines.DP_FLOOR_BAKE !== 1) {
     mat.defines.DP_FLOOR_BAKE = 1;
     mat.needsUpdate = true;
+    const op = mat.userData?.opaqueVariant;
+    if (op) {
+      op.defines = { ...(op.defines ?? {}), DP_FLOOR_BAKE: 1 };
+      delete op.defines.FADE_NEAR_PLAYER;
+      op.needsUpdate = true;
+    }
   }
-  return { rts, plan };
+  const type = rts[0].texture.type === THREE.HalfFloatType ? 'half' : 'float';
+  return { rts, plan, preferHalf: type === 'half', type };
 }
 
 /** GLSL (after COMMON_GLSL): the dragon print, its upgrades, the prints and the floor's relief. */

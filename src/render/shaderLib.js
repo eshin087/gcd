@@ -22,10 +22,61 @@ const queryParam = (search, ...names) => {
   }
 };
 
-/** `?shadowPcf=9|4|hw`: default `'9'` (today's 9-tap 3x3 PCF). */
+const OFF_VALUES = new Set(['0', 'off', 'false', 'no']);
+
+/** Canonical primary-touch check matching `ui/touch.js` (`?touch=1|0` overrides `matchMedia('(pointer: coarse)')`).
+ *  Windows touchscreen laptops have primary `pointer: fine`, so `(pointer: coarse)` stays false on them. */
+export function touchFromSearch(search = globalThis.location?.search ?? '') {
+  const v = queryParam(search, 'touch');
+  if (v !== null) return !OFF_VALUES.has(v);
+  try {
+    return !!globalThis.matchMedia?.('(pointer: coarse)')?.matches;
+  } catch {
+    return false;
+  }
+}
+
+/** Explicit `?mobilePerf=1|0` override (`true` / `false`), or `null` when absent (automatic). */
+export function mobilePerfParam(search = globalThis.location?.search ?? '') {
+  const v = queryParam(search, 'mobilePerf', 'mobileperf');
+  return v === null ? null : !OFF_VALUES.has(v);
+}
+
+/** `?mobilePerf=1`: explicit full mobile 60fps bundle (`autoShadow=1`, `asyncBench=1`, `reliefHalf=1`,
+ *  `shadowCull=1`, `shadowPcf=hw`, `1.5x` max DPR cap; default false; ADR-render-engine-mobile-pass). */
+export function mobilePerfFromSearch(search = globalThis.location?.search ?? '') {
+  return mobilePerfParam(search) === true;
+}
+
+/** Safe mobile defaults (`1.5x` max DPR cap, `1024` shadows at `<= 1.5x` via `autoShadow`, `HalfFloat` ground/floor
+ *  relief bake, `asyncBench=1`): ON automatically on primary touch devices unless `?mobilePerf=0` disables them,
+ *  and ON on any device when `?mobilePerf=1` is set. */
+export function mobileDefaultsOn(search = globalThis.location?.search ?? '', touch = touchFromSearch(search)) {
+  const mp = mobilePerfParam(search);
+  return mp !== null ? mp : !!touch;
+}
+
+/** `?reliefHalf=1`: bake ground and flat-slab floor relief into RGBA16F half floats instead of RGBA32F
+ *  (ON by default on touch phones and `?mobilePerf=1`; OFF on desktop unless overridden). */
+export function reliefHalfFromSearch(search = globalThis.location?.search ?? '', touch = touchFromSearch(search)) {
+  const v = queryParam(search, 'reliefHalf', 'reliefhalf');
+  if (v !== null) return !OFF_VALUES.has(v);
+  return mobileDefaultsOn(search, touch);
+}
+
+/** `?shadowCull=1`: exclude outer beyond-ridge thicket (deepForest), low undergrowth (brush), flat flagstones
+ *  and low rubble from Cinderwood's moon shadow pass (default false even on touch; `?mobilePerf=1` enables unless overridden). */
+export function shadowCullFromSearch(search = globalThis.location?.search ?? '') {
+  const v = queryParam(search, 'shadowCull', 'shadowcull');
+  if (v !== null) return !OFF_VALUES.has(v);
+  return mobilePerfFromSearch(search);
+}
+
+/** `?shadowPcf=9|4|hw`: default `'9'` even on touch (`'hw'` when `?mobilePerf=1` unless overridden). */
 export function shadowPcfMode(search = globalThis.location?.search ?? '') {
   const v = queryParam(search, 'shadowPcf', 'shadowpcf');
-  return v === '4' || v === 'hw' ? v : '9';
+  if (v === '4' || v === 'hw' || v === '9') return v;
+  return mobilePerfFromSearch(search) ? 'hw' : '9';
 }
 
 /** `?shadowSingle=1`: reuse the first `shadowAt` lookup per fragment across cell-center and per-pixel reads

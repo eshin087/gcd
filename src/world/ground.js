@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { COMMON_GLSL, BASIC_VERT, FS_VERT, TRAIL_N, TRAIL_CH } from '../render/shaderLib.js';
+import { COMMON_GLSL, BASIC_VERT, FS_VERT, TRAIL_N, TRAIL_CH, reliefHalfFromSearch } from '../render/shaderLib.js';
 import { gis } from '../render/glyphs.js';
 import { DRAGON_PRINT_GLSL, DP_CELL, dragonPrintUniforms, dragonAllOn } from '../render/dragonPrint.js';
 import { DRAGON_PRINT_FX_GLSL, DP_FX_U } from '../render/dragonPrintFx.js';
@@ -68,15 +68,9 @@ const BAKE = (() => {
  * float textures (or has no context: the headless tests). `targets`: the two render targets of an
  * earlier bake, drawn again (a restored context).
  */
-/** `?reliefHalf=1`: bake the ground relief into RGBA16F half floats instead of RGBA32F (default false; ADR-adaptive-shadows). */
-export function reliefHalfMode(search = globalThis.location?.search ?? '') {
-  try {
-    const q = new URLSearchParams(search ?? '');
-    const v = (q.get('reliefHalf') ?? q.get('reliefhalf'))?.toLowerCase() ?? null;
-    return v !== null && v !== '0' && v !== 'off' && v !== 'false' && v !== 'no';
-  } catch {
-    return false;
-  }
+/** `?reliefHalf=1`: bake the ground and floor relief into RGBA16F half floats instead of RGBA32F (ON by default on touch phones; ADR-adaptive-shadows). */
+export function reliefHalfMode(search = globalThis.location?.search ?? '', touch = undefined) {
+  return reliefHalfFromSearch(search, touch);
 }
 
 function bakeRelief(renderer, mat, targets = null, preferHalf = false) {

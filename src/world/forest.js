@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FLAG, createCarvedGlyphMaterial, createPropArtMaterial, createDragonObjectMaterial } from '../render/materials.js';
 import { markCaster, LAYER_CASTER } from '../render/pipeline.js';
+import { shadowCullFromSearch } from '../render/shaderLib.js';
 import { mulberry32, range, hash2, fbm2 } from '../core/rng.js';
 import { CONFIG } from '../core/config.js';
 import { TAU } from '../core/math.js';
@@ -776,17 +777,7 @@ export const FOREST_LANDMARKS = {
   tree: { x: -29.5, z: -5.5, yaw: 1.2, s: 1 },
 };
 
-/** `?shadowCull=1`: exclude outer beyond-ridge thicket (deepForest), low undergrowth (brush), flat flagstones
- *  and low rubble from Cinderwood's moon shadow pass (default false; ADR-adaptive-shadows). */
-export function shadowCullFromSearch(search = globalThis.location?.search ?? '') {
-  try {
-    const q = new URLSearchParams(search ?? '');
-    const v = (q.get('shadowCull') ?? q.get('shadowcull'))?.toLowerCase() ?? null;
-    return v !== null && v !== '0' && v !== 'off' && v !== 'false' && v !== 'no';
-  } catch {
-    return false;
-  }
-}
+export { shadowCullFromSearch };
 
 export function createForest(U, colliders) {
   const rng = mulberry32(CONFIG.seed);

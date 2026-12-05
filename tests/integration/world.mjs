@@ -26,6 +26,7 @@ const { GlyphParticles } = await imp('src/render/particles.js');
 const { FireField } = await imp('src/render/fireField.js');
 const { ShedDigits } = await imp('src/render/shedDigits.js');
 const { Pipeline } = await imp('src/render/pipeline.js');
+const { createCarvedGlyphMaterial } = await imp('src/render/materials.js');
 const { rigidBones } = await imp('src/render/rigidBatch.js');
 const { Colliders } = await imp('src/world/colliders.js');
 const { Scorch } = await imp('src/world/scorch.js');
@@ -580,10 +581,14 @@ const S = {
     cam.updateMatrixWorld();
     const key = [0, 0, 0, 1, 0, S];
     // the pipeline's draw: what three would draw on the shadow layers, into the target set now
-    const draw = () => {
+    const draw = (hasPlain = true, hasRigid = true) => {
       const drawn = [];
-      scene.traverseVisible((o) => { if (o.isMesh && o.layers.mask & (1 << LAYER_CASTER)) drawn.push(o.name); });
-      log.push({ draw: drawn.sort().join(','), into: cur === target ? 'frame' : 'still' });
+      scene.traverseVisible((o) => {
+        if (!o.isMesh) return;
+        if (hasPlain && (o.layers.mask & (1 << LAYER_CASTER))) drawn.push(o.name);
+        if (hasRigid && (o.layers.mask & (1 << 2))) drawn.push(o.name);
+      });
+      log.push({ draw: drawn.sort().join(','), into: cur === target ? 'frame' : 'still', hasPlain, hasRigid });
     };
     const masks = () => scene.children.map((o) => o.layers.mask).join(',');
     let t = 0;
@@ -647,6 +652,31 @@ const S = {
     assert(!f.why && f.blits.length === 2 && area(f.blits) < S * S * 0.01, `... edited again: only its edited triangle's old place and the hero's are wiped (${f.blits.length} rects, ${area(f.blits)} texels)`);
     const st = cache.stats;
     assert(st.frames === t && st.redraws >= 6, `stats: ${st.frames} frames, ${st.redraws} still redraws, ${st.full} whole copies`);
+    assert(cache.still.texture.format === THREE.RedFormat, 'ShadowCache.still uses R8 RedFormat color attachment');
+    // 8b. a >20k-vertex rigidBatch shadow caster never allocates R.copy and passes (hasPlain=false, hasRigid=true) when moving alone
+    const bigRigidGeo = new THREE.BufferGeometry();
+    bigRigidGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(21000 * 3), 3));
+    const bigRigid = new THREE.Mesh(bigRigidGeo, new THREE.MeshBasicMaterial());
+    bigRigid.name = 'rigidShadow';
+    bigRigid.userData.rigidBatch = true;
+    bigRigid.userData.rigidStamp = 1;
+    bigRigid.layers.set(2);
+    scene.add(bigRigid);
+    // freeze hero & trees so they settle, leaving only bigRigid moving via rigidStamp++
+    const fixedX = hero.position.x;
+    for (let i = 0; i < 6; i++) {
+      bigRigid.userData.rigidStamp++;
+      scene.updateMatrixWorld();
+      log.length = 0;
+      cache.render(scene, key, draw, cam);
+      hero.position.x = fixedX;
+    }
+    const rRec = cache.rec.get(bigRigid);
+    const frameDraw = log.find((e) => e.into === 'frame');
+    assert(rRec && rRec.copy === null, 'rigidBatch shadow mesh (>20k verts) keeps R.copy === null (no multi-MB memcpy)');
+    assert(frameDraw && frameDraw.hasPlain === false && frameDraw.hasRigid === true && frameDraw.draw === 'rigidShadow',
+      `ShadowCache passes (hasPlain=false, hasRigid=true) when only rigid casters move (${JSON.stringify(frameDraw)})`);
+    scene.remove(bigRigid);
     // 9. off: a renderer that cannot blit draws the map whole (the pipeline's old path)
     const plain = new ShadowCache({ setRenderTarget() {}, clear() {} }, target);
     assert(plain.off === true && plain.render(scene, key, draw, cam) === false, 'a renderer without depth blits: the cache is off and the map is drawn whole');
@@ -3327,13 +3357,38 @@ S.cpuopt = () => {
     const atlas3 = pipe.asciiMat.uniforms.tArt.value;
     const grid3 = pipe.asciiMat.uniforms.tGrid.value;
     const hero3 = pipe.asciiMat.uniforms.tHeroArt.value;
-    // Trigger _renderSeen once to confirm lazy allocation resizes seenRT to full W x H
+    // Trigger _renderSeen once to confirm lazy compact patch allocation sizes seenRT to a power-of-2 patch (< W x H)
     const hero = new THREE.Group();
     pipe.setSeenThrough(hero);
-    U.uPlayerScreen.value.set(0.5, 0.5, 18, 0);
+    U.uPlayerScreen.value.set(0.5, 0.5, 36, 0);
     const ran = pipe._renderSeen();
     assert(atlas1 === atlas3 && grid1 === grid3 && hero1 === hero3 && atlas1 !== atlas2, 'Pipeline reuses cached glyph atlases across setSize() DPR transitions');
-    assert(seenBefore === 1 && ran === true && pipe.seenRT.width === 1280 && pipe.seenRT.height === 720, `Pipeline lazily allocates seenRT on first occlusion (${seenBefore}px -> ${pipe.seenRT.width}x${pipe.seenRT.height})`);
+    assert(seenBefore === 1 && ran === true && pipe.seenRT.width === 256 && pipe.seenRT.height === 256, `Pipeline lazily allocates compact seenRT patch on first occlusion (${seenBefore}px -> ${pipe.seenRT.width}x${pipe.seenRT.height})`);
+    U.uPlayerScreen.value.set(0.5, 0.5, 8, 0);
+    pipe._renderSeen();
+    const closeW = pipe.seenRT.width;
+    U.uPlayerScreen.value.set(0.5, 0.5, 36, 0);
+    pipe._renderSeen();
+    assert(closeW === 1024 && pipe.seenRT.width === 256 && pipe.shadowRT.texture.format === THREE.RedFormat, `Pipeline grows seenRT in close-ups (${closeW}px) and shrinks back to 256x256 at game distance; shadowRT uses RedFormat`);
+
+    // FADE_NEAR_PLAYER 3D pyramid gate promotes distant meshes to opaqueVariant and restores material after render()
+    cam.position.set(0, 15, 25);
+    cam.lookAt(0, 1, 0);
+    cam.updateMatrixWorld(true);
+    const fadeMat = createCarvedGlyphMaterial(U, { fadeNearPlayer: true });
+    const farWall = new THREE.Mesh(new THREE.BoxGeometry(4, 6, 2), fadeMat);
+    farWall.position.set(35, 3, -30); // far outside sightline pyramid
+    const blocker = new THREE.Mesh(new THREE.BoxGeometry(4, 6, 2), fadeMat);
+    blocker.position.set(0, 6, 12); // directly between camera (0,15,25) and player (0,1,0)
+    scene.add(farWall, blocker);
+    scene.updateMatrixWorld(true);
+    U.uPlayerScreen.value.set(0.5, 0.5, Math.hypot(14, 25), 0);
+    pipe._applyFadeGates();
+    const farPromoted = farWall.material === fadeMat.userData.opaqueVariant;
+    const blockerKept = blocker.material === fadeMat;
+    pipe._restoreFadeGates();
+    assert(farPromoted && blockerKept && farWall.material === fadeMat && blocker.material === fadeMat,
+      `Pipeline promotes off-cone FADE_NEAR_PLAYER mesh to opaqueVariant (${farPromoted}), keeps occluder (${blockerKept}), and restores materials`);
   }
 
   // 7. GroundFx skips per-frame _standing scans while destructibles.stateVersion is unchanged

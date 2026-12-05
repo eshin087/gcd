@@ -97,9 +97,19 @@ async (opts) => {
   for (const k of Object.keys(rows).sort((a, c) => stats(rows[c]).mean - stats(rows[a]).mean)) modules[k] = stats(rows[k]).mean;
 
   // ---- what a frame draws, by pass (after the frame has settled: the still shadow map takes its casters after ~20
-  // frames, and the GPU ramps its clock up; a frozen scene is rendered, so the frames are the same)
-  const r = g.renderer, info = r.info, P = g.pipeline;
-  for (let i = 0; i < 40; i++) P.render();
+  // frames, async flushes let _seenProbe's WebGL2 occlusion query resolve realistically instead of starving, and the
+  // GPU ramps its clock up; a frozen scene is rendered, so the frames are the same)
+  const r = g.renderer, info = r.info, P = g.pipeline, gl = r.getContext();
+  const settle = async (n) => {
+    for (let i = 0; i < n; i++) {
+      P.render();
+      if (i >= n - 8) {
+        gl.flush();
+        await sleep(2);
+      }
+    }
+  };
+  await settle(40);
   const names = new Map([[P.shadowRT, 'shadow'], [P.sceneRT, 'scene'], [P.seenRT, 'seen'], [P.compRT, 'comp'], [P.brightRT, 'bloom'], [null, 'final']]);
   for (const bl of P.blur ?? []) names.set(bl, 'bloom');
   if (P.fire?.heatRT) names.set(P.fire.heatRT, 'fire');
@@ -135,7 +145,6 @@ async (opts) => {
   }
 
   // ---- the GPU's ms by pass (EXT_disjoint_timer_query_webgl2) and the whole frame, at each size
-  const gl = r.getContext();
   const ext = gl.getExtension('EXT_disjoint_timer_query_webgl2');
   const gpuPasses = async (n) => {
     if (!ext) return null;
@@ -210,7 +219,7 @@ async (opts) => {
   for (const [sw, sh] of opts.sizes) {
     size(sw, sh);
     T(2);
-    for (let i = 0; i < 40; i++) P.render();
+    await settle(40);
     gpu[`${sw}x${sh}`] = { passes: await gpuPasses(16), frame: gpuFrame() };
   }
   return {

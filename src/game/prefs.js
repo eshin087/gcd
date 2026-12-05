@@ -5,6 +5,8 @@
 // main.js applies the ones that live elsewhere (the audio's mix, the camera rig, the HUD's size) on
 // every change.
 
+import { reliefHalfFromSearch, shadowCullFromSearch } from '../render/shaderLib.js';
+
 const storeKey = 'gcd.prefs.v1'; // (lower case: the glyph check reads UPPER_CASE string consts)
 
 const pct = (v) => `${Math.round(v * 100)}%`;
@@ -15,6 +17,7 @@ export const PREF_DEFS = [
   { id: 'master', group: 'SOUND', label: 'master volume', steps: levels, names: levels.map(pct), def: 0.8 },
   { id: 'music', group: 'SOUND', label: 'music', steps: levels, names: levels.map(pct), def: 1 },
   { id: 'sfx', group: 'SOUND', label: 'effects', steps: levels, names: levels.map(pct), def: 1 },
+  { id: 'quality', group: 'VIEW', label: 'quality', steps: ['auto', 'perf', 'low', 'medium', 'high'], names: ['AUTO', 'PERFORMANCE', 'LOW', 'MEDIUM', 'HIGH'], def: 'auto' },
   { id: 'shake', group: 'VIEW', label: 'screen shake', steps: [0, 0.5, 1], names: ['OFF', 'HALF', 'FULL'], def: 1 },
   { id: 'camera', group: 'VIEW', label: 'camera distance', steps: [0.85, 1, 1.15, 1.3], names: ['CLOSE', 'NORMAL', 'FAR', 'FARTHEST'], def: 1 },
   { id: 'hud', group: 'VIEW', label: 'hud size', steps: [0.85, 1, 1.2, 1.4], names: ['SMALL', 'NORMAL', 'LARGE', 'LARGEST'], def: 1 },
@@ -63,7 +66,7 @@ export class Prefs {
     const n = d.steps.length;
     let i = d.steps.indexOf(this.get(id));
     if (i < 0) i = d.steps.indexOf(d.def);
-    const level = n > 4; // the sound levels stop at 0 % and 100 %; the short lists go round
+    const level = n > 5; // the sound levels stop at 0 % and 100 %; the named lists go round
     i = level ? Math.max(0, Math.min(n - 1, i + Math.sign(dir || 1))) : (i + Math.sign(dir || 1) + n) % n;
     this.set(id, d.steps[i]);
   }
@@ -130,5 +133,79 @@ export function applyPrefs(game) {
     game.hud?.root?.classList?.toggle?.('tell-labels', !!P.get('tellLabels'));
   } catch {
     /* no HUD (the tests) */
+  }
+  const prevQ = game._appliedQualityPref ?? 'auto';
+  const q = P.get('quality');
+  if (q !== prevQ && game.settings) {
+    game._appliedQualityPref = q;
+    const search = String(globalThis.location?.search ?? '');
+    let urlLite = null, hasUrlCull = false, hasUrlRelief = false;
+    try {
+      const sp = new URLSearchParams(search);
+      const lv = sp.get('lite');
+      urlLite = lv === '1' ? true : lv === '0' ? false : null;
+      hasUrlCull = sp.has('shadowCull') || sp.has('shadowcull');
+      hasUrlRelief = sp.has('reliefHalf') || sp.has('reliefhalf');
+    } catch {
+      /* ignore */
+    }
+    const baseCull = shadowCullFromSearch(search);
+    const baseHalf = reliefHalfFromSearch(search, !!game.touch?.active);
+    const s = game.settings;
+    if (q === 'perf') {
+      s.perfMode = true;
+      s.autoQuality = false;
+      s.quality = 0;
+      game.liteForce = urlLite ?? true;
+      game.liteWorld = game.liteForce;
+      if (!hasUrlCull && game.world?.forest?.setShadowCull) {
+        game.world.forest.setShadowCull(true);
+        game.pipeline?.shadowCache?.reset?.();
+      }
+      if (!hasUrlRelief) {
+        const gnd = game.world?.ground;
+        if (gnd?.userData?.bakeRelief && gnd.userData.reliefHalf !== true) {
+          gnd.userData.bakeRelief(game.renderer, { half: true });
+        }
+        if (game.world?.bakeFloor && game.world.floorReliefType && game.world.floorReliefType !== 'half') {
+          game.world.bakeFloor({ half: true });
+        }
+      }
+    } else {
+      s.perfMode = false;
+      if (q === 'auto') {
+        s.autoQuality = true;
+        game.autoQ?.reset?.();
+        game.liteForce = urlLite;
+        const liteAllowed = !!s.liteAuto || !!game.touch?.active;
+        game.liteWorld = urlLite ?? (liteAllowed && !!game.autoQ?.wantsLess);
+      } else {
+        s.autoQuality = false;
+        s.quality = q === 'medium' ? 1 : q === 'high' ? 2 : 0;
+        game.liteForce = urlLite ?? false;
+        game.liteWorld = game.liteForce;
+      }
+      if (prevQ === 'perf') {
+        if (!hasUrlCull && game.world?.forest?.setShadowCull) {
+          game.world.forest.setShadowCull(baseCull);
+          game.pipeline?.shadowCache?.reset?.();
+        }
+        if (!hasUrlRelief) {
+          const gnd = game.world?.ground;
+          if (gnd?.userData?.bakeRelief && gnd.userData.reliefHalf !== baseHalf) {
+            gnd.userData.bakeRelief(game.renderer, { half: baseHalf });
+          }
+          const wantFloorType = baseHalf ? 'half' : 'float';
+          if (game.world?.bakeFloor && game.world.floorReliefType && game.world.floorReliefType !== wantFloorType) {
+            game.world.bakeFloor({ half: baseHalf });
+          }
+        }
+      }
+    }
+    try {
+      game.applyQuality?.();
+    } catch (err) {
+      console.error('[prefs] quality', err);
+    }
   }
 }

@@ -11506,6 +11506,37 @@ async function scenarioSettings() {
   assert(game.prefs.get('shake') === 0 && S.rows.find((r) => r.id === 'shake').v.textContent === 'OFF' && rig.shakeScale === 0, 'a click on SCREEN SHAKE steps it (FULL → OFF) and applies it');
   S.rows.find((r) => r.id === 'shake').back.click();
   assert(game.prefs.get('shake') === 1, 'its ‹ steps back');
+  // ---- QUALITY row in SETTINGS: boot ?autoq=0 untouched when quality='auto'; full wheel AUTO → PERFORMANCE → LOW → MEDIUM → HIGH → AUTO reversible
+  {
+    const gq = {
+      settings: { quality: 2, autoQuality: false, autoShadow: false, liteAuto: false },
+      liteForce: null,
+      liteWorld: false,
+      world: { forest: { cull: false, setShadowCull(v) { this.cull = !!v; } } },
+      prefs: new Prefs(null),
+      applied: 0,
+      applyQuality() { this.applied++; },
+    };
+    applyPrefs(gq);
+    assert(gq.settings.autoQuality === false && gq.applied === 0, 'applyPrefs leaves boot ?autoq=0 untouched when quality is default auto');
+    const qRow = S.rows.find((r) => r.id === 'quality');
+    assert(qRow && qRow.v.textContent === 'AUTO', `SETTINGS has QUALITY row starting at AUTO (${qRow?.v?.textContent})`);
+    gq.prefs.onChange(() => applyPrefs(gq));
+    const wheel = [];
+    for (let i = 0; i < 5; i++) {
+      gq.prefs.step('quality', 1);
+      wheel.push(`${gq.prefs.get('quality')}:${gq.prefs.text('quality')}`);
+      if (i === 0) {
+        assert(gq.settings.perfMode === true && !gq.settings.autoQuality && gq.settings.quality === 0 && gq.liteForce === true && gq.liteWorld === true && gq.world.forest.cull === true,
+          'PERFORMANCE sets 1x/1024/LOW, liteWorld=true, and shadowCull=true');
+      } else if (i === 1) {
+        assert(!gq.settings.perfMode && !gq.settings.autoQuality && gq.settings.quality === 0 && gq.liteForce === false && gq.world.forest.cull === false,
+          'stepping from PERFORMANCE to LOW restores liteForce and shadowCull');
+      }
+    }
+    assert(wheel.join(' ') === 'perf:PERFORMANCE low:LOW medium:MEDIUM high:HIGH auto:AUTO' && gq.settings.autoQuality === true && gq.liteForce === null,
+      `QUALITY wheel wraps cleanly (${wheel.join(' -> ')})`);
+  }
   fireWin('keydown', { code: 'Escape', repeat: false });
   frames(0.05);
   assert(!S.on && game.state === 'paused', `Esc closes SETTINGS, still paused (${game.state})`);
@@ -12815,8 +12846,8 @@ async function scenarioSeen() {
   assert(a.obj === root && a.target === pipe.seenRT && a.autoClear === true && a.scissor, 'first the hero alone into seenRT, its box cleared (autoClear on, scissored)');
   assert(b.obj === pipe.fs.mesh && b.mat === pipe.seenMaskMat && b.target === pipe.seenRT && b.autoClear === false && b.scissor, '... then the quad that erases what the scene shows of him (no clear, the same box)');
   assert(c.obj === pipe.fs.mesh && c.mat === pipe.seenPatchMat && c.target === pipe.sceneRT && c.autoClear === false && c.scissor, '... then what is left into the scene target (no clear, scissored)');
-  assert(a.box.join() === [640 - r36, 360 - r36, 2 * r36, 2 * r36].join() && c.box.join() === a.box.join() && r36 > 60 && r36 < 120,
-    `the box is centred on his screen point, ${2 * r36} px wide (${S.reach} m each way), the same in both targets`);
+  assert(c.box.join() === [640 - r36, 360 - r36, 2 * r36, 2 * r36].join() && a.box.join() === [0, 0, 2 * r36, 2 * r36].join() && b.box.join() === a.box.join() && r36 > 60 && r36 < 120,
+    `the patch box is centred on his screen point in sceneRT, ${2 * r36} px wide (${S.reach} m each way), and scissored at [0, 0, bw, bh] in compact seenRT`);
   assert(uSeen.x === 0.5 && uSeen.y === 0.5 && uSeen.z === r36 - 2 && uSeen.w === 1, `the ASCII pass is told where: uSeen = (${uSeen.toArray().join(', ')})`);
   assert(pipe.sceneRT.scissorTest === false && pipe.seenRT.scissorTest === true && renderer.autoClear === true, 'afterwards the scene target is unscissored again and autoClear is back on');
   const mu = pipe.seenMaskMat.uniforms;
@@ -12832,8 +12863,8 @@ async function scenarioSeen() {
   run();
   assert(Math.abs(log[0].box[2] - 4 * r36) <= 2 && uSeen.z === half(18) - 2, `half the distance, twice the box (${log[0].box[2]} px)`);
   ps.set(0.01, 0.98, 36, 0);
-  const edge = run() && log[0].box;
-  assert(edge && edge[0] === 0 && edge[1] + edge[3] === H && edge[2] > 0 && edge[2] < 2 * r36 && edge[3] > 0 && edge[3] < 2 * r36, `at the screen's corner the box is clamped to the screen (${JSON.stringify(edge)})`);
+  const edge = run() && log[2].box;
+  assert(edge && edge[0] === 0 && edge[1] + edge[3] === H && edge[2] > 0 && edge[2] < 2 * r36 && edge[3] > 0 && edge[3] < 2 * r36 && log[0].box.join() === [0, 0, edge[2], edge[3]].join(), `at the screen's corner the box is clamped to the screen (${JSON.stringify(edge)})`);
 
   // when it must not run
   ps.set(1.5, 0.5, 36, 0);
@@ -12926,7 +12957,7 @@ async function scenarioSeen() {
 
     // the first frame: the probe goes out, and the pass runs until an answer says otherwise
     assert(frame() === true && log.length === 4 && q.made === 1 && q.begun === 1 && q.ended === 1, `first frame: a probe (${q.begun} query) and the pass (${log.length} draws)`);
-    const pr = log[0], box = log[1].box;
+    const pr = log[0], box = log[3].box;
     const up = pipe2.seenProbeMat.uniforms.uProbe.value;
     out(`   probe rect ${JSON.stringify(pr.box)} inside the pass's box ${JSON.stringify(box)}; depths ${up.z.toFixed(2)} m (foot) .. ${up.w.toFixed(2)} m (top), he stands at ${D} m`);
     assert(pr.obj === pipe2.fs.mesh && pr.mat === pipe2.seenProbeMat && pr.target === pipe2.sceneRT && pr.scissor && pr.autoClear === false, 'the probe is one quad into the scene target, scissored, nothing cleared');

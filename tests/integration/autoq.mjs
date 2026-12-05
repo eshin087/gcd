@@ -13,7 +13,7 @@ const SCEN = process.argv[3] || 'all';
 const imp = (p) => import(pathToFileURL(`${ROOT}/${p}`).href);
 const { CONFIG } = await imp('src/core/config.js');
 const AQ = await imp('src/render/autoQuality.js');
-const { AutoQuality, ladderFor, FramePacer, qualityLabel, fpsCapOn, autoFromSearch, capFromSearch, floorFromSearch, autoShadowFromSearch, liteAutoFromSearch, asyncBenchFromSearch, createAutoBench } = AQ;
+const { AutoQuality, ladderFor, FramePacer, qualityLabel, fpsCapOn, autoFromSearch, capFromSearch, floorFromSearch, autoShadowFromSearch, liteAutoFromSearch, asyncBenchFromSearch, touchFromSearch, mobilePerfParam, mobilePerfFromSearch, mobileDefaultsOn, createAutoBench } = AQ;
 const { GameFlow } = await imp('src/game/flow.js');
 const { SHADOW_PCF_MODES, shadowPcfMode, shadowSingleMode, buildCommonGlsl, createSharedUniforms, LAYER_CASTER } = await imp('src/render/shaderLib.js');
 const { Pipeline, wyrmTapsFromSearch, WYRM_TAPS_MODES } = await imp('src/render/pipeline.js');
@@ -547,6 +547,30 @@ SCENARIOS.perfSwitches = () => {
   assert(!byName('brush').layers.isEnabled(LAYER_CASTER), 'shadowCull stays respected across setQuality(1)');
   forest.setShadowCull(false);
   assert(byName('deepForest').layers.isEnabled(LAYER_CASTER) && byName('brush').layers.isEnabled(LAYER_CASTER) && byName('flagstones').layers.isEnabled(LAYER_CASTER), 'shadowCull off: casters restored');
+
+  // ?mobilePerf=1 bundled mobile 60fps preset, automatic touch defaults, and URL override precedence
+  assert(touchFromSearch('') === false && touchFromSearch('?touch=1') === true && touchFromSearch('?touch=0') === false, 'touchFromSearch parses desktop default false and ?touch=1|0');
+  assert(mobilePerfParam('') === null && mobilePerfParam('?mobilePerf=0') === false && mobilePerfParam('?mobilePerf=1') === true, 'mobilePerfParam parses null, 0, 1');
+  assert(mobilePerfFromSearch('') === false && mobilePerfFromSearch('?mobilePerf=0') === false && mobilePerfFromSearch('?mobilePerf=1') === true, 'mobilePerfFromSearch parses default off and ?mobilePerf=1');
+  assert(mobileDefaultsOn('', false) === false && mobileDefaultsOn('', true) === true && mobileDefaultsOn('?mobilePerf=0', true) === false && mobileDefaultsOn('?mobilePerf=1', false) === true,
+    'mobileDefaultsOn: off on desktop, on for touch phones unless ?mobilePerf=0, on anywhere with ?mobilePerf=1');
+  // Touch phone defaults: autoShadow=true, asyncBench=true, reliefHalf=true, shadowPcf='9', shadowCull=false, shadowCap=1024 at <=1.5x
+  assert(autoShadowFromSearch('?touch=1') === true && asyncBenchFromSearch('?touch=1') === true && reliefHalfMode('?touch=1') === true && shadowCullFromSearch('?touch=1') === false && shadowPcfMode('?touch=1') === '9',
+    'touch phone defaults: autoShadow, asyncBench, reliefHalf ON; shadowPcf=9 and shadowCull=false unchanged');
+  assert(autoShadowFromSearch('?touch=1&mobilePerf=0') === false && asyncBenchFromSearch('?touch=1&mobilePerf=0') === false && reliefHalfMode('?touch=1&mobilePerf=0') === false,
+    '?mobilePerf=0 disables automatic touch defaults cleanly');
+  assert(autoShadowFromSearch('?touch=1&autoShadow=0') === false && asyncBenchFromSearch('?touch=1&asyncBench=0') === false && reliefHalfMode('?touch=1&reliefHalf=0') === false,
+    'individual ?autoShadow=0, ?asyncBench=0, ?reliefHalf=0 override touch defaults');
+  const touchAq = new AutoQuality(CONFIG.autoQuality, { cap: 1.5, autoShadow: true, shadowCap: 1024 });
+  assert(touchAq.steps.map((s) => `${s.scale}/${s.shadow}`).join(' ') === '1.5/1024 1.25/1024 1/1024',
+    `touch phone 1.5x ladder clamps shadows to 1024 across all steps (${touchAq.steps.map((s) => `${s.scale}/${s.shadow}`).join(' ')})`);
+  touchAq.setShadowCap(Infinity);
+  assert(touchAq.steps[0].shadow === 2048, 'setShadowCap(Infinity) restores 2048 top shadow step');
+  assert(qualityLabel({ autoQuality: false, perfMode: true, quality: 0 }, touchAq, CONFIG.quality) === 'PERFORMANCE', 'qualityLabel reports PERFORMANCE in perfMode');
+  assert(autoShadowFromSearch('?mobilePerf=1') === true && asyncBenchFromSearch('?mobilePerf=1') === true && reliefHalfMode('?mobilePerf=1') === true && shadowCullFromSearch('?mobilePerf=1') === true && shadowPcfMode('?mobilePerf=1') === 'hw',
+    '?mobilePerf=1 enables autoShadow, asyncBench, reliefHalf, shadowCull, and shadowPcf=hw');
+  assert(autoShadowFromSearch('?mobilePerf=1&autoShadow=0') === false && asyncBenchFromSearch('?mobilePerf=1&asyncBench=0') === false && reliefHalfMode('?mobilePerf=1&reliefHalf=0') === false && shadowCullFromSearch('?mobilePerf=1&shadowCull=0') === false && shadowPcfMode('?mobilePerf=1&shadowPcf=9') === '9',
+    'explicit URL params override ?mobilePerf=1 defaults');
 };
 
 const WANT = SCEN === 'all' ? Object.keys(SCENARIOS) : SCEN.split(',');

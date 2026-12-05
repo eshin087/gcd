@@ -21,27 +21,37 @@
 // `gpuTimer(gl)` reads the GPU's own time per frame where EXT_disjoint_timer_query_webgl2 exists.
 // `FramePacer` is the frame-rate cap (every n-th refresh, so the pace stays even).
 import { CONFIG } from '../core/config.js';
+import { touchFromSearch, mobilePerfParam, mobilePerfFromSearch, mobileDefaultsOn } from './shaderLib.js';
+
+export { touchFromSearch, mobilePerfParam, mobilePerfFromSearch, mobileDefaultsOn };
 
 /** The ladder for a screen: the steps at or under `cap` (a step above is drawn at `cap`), at or over
- *  `floor`, one per scale (or per `(scale, shadow)` pair when `allowShadowStep` is true, `?autoShadow=1`). */
-export function ladderFor(steps, cap, floor, allowShadowStep = false) {
+ *  `floor`, one per scale (or per `(scale, shadow)` pair when `allowShadowStep` is true, `?autoShadow=1`).
+ *  When `shadowCap` is finite (touch phones at `<= 1.5x`), each step's shadow map is clamped to `shadowCap`. */
+export function ladderFor(steps, cap, floor, allowShadowStep = false, shadowCap = Infinity) {
   const out = [];
   for (const st of steps) {
     const scale = Math.min(st.scale, cap);
     if (scale < floor - 1e-6) continue;
-    if (out.some((o) => Math.abs(o.scale - scale) < 1e-3 && (!allowShadowStep || (o.shadow ?? 0) === (st.shadow ?? 0)))) continue;
-    out.push({ ...st, scale });
+    const shadow = Number.isFinite(shadowCap) && st.shadow > shadowCap ? shadowCap : st.shadow;
+    if (out.some((o) => Math.abs(o.scale - scale) < 1e-3 && (!allowShadowStep || (o.shadow ?? 0) === (shadow ?? 0)))) continue;
+    out.push({ ...st, scale, shadow });
   }
-  if (!out.length) out.push({ ...steps[steps.length - 1], scale: Math.max(0.25, Math.min(cap, floor)) });
+  if (!out.length) {
+    const last = steps[steps.length - 1];
+    const shadow = Number.isFinite(shadowCap) && last.shadow > shadowCap ? shadowCap : last.shadow;
+    out.push({ ...last, scale: Math.max(0.25, Math.min(cap, floor)), shadow });
+  }
   return out;
 }
 
 export class AutoQuality {
   /** `cfg`: CONFIG.autoQuality. `cap`: the screen's pixel ratio (capped by maxPixelRatio). */
-  constructor(cfg, { cap = 1, floor = cfg.floor, autoShadow = false } = {}) {
+  constructor(cfg, { cap = 1, floor = cfg.floor, autoShadow = false, shadowCap = Infinity } = {}) {
     this.cfg = cfg;
     this.floor = floor;
     this.autoShadow = !!autoShadow;
+    this.shadowCap = Number.isFinite(shadowCap) && shadowCap > 0 ? shadowCap : Infinity;
     this.t = 0; // the controller's own clock (s of frames sampled)
     this.log = []; // [{ t, from, to, why }] every step, for the Lab / tests
     this.last = null;
@@ -62,7 +72,7 @@ export class AutoQuality {
     const prevSh = this.steps ? this.step.shadow : Infinity;
     this.cap = c;
     const src = this.autoShadow && this.cfg.stepsAutoShadow ? this.cfg.stepsAutoShadow : this.cfg.steps;
-    this.steps = ladderFor(src, c, this.floor, this.autoShadow);
+    this.steps = ladderFor(src, c, this.floor, this.autoShadow, this.shadowCap);
     let i = this.steps.findIndex((s) => s.scale <= prev + 1e-3 && (!this.autoShadow || (s.shadow ?? 0) <= prevSh));
     if (i < 0) i = this.steps.findIndex((s) => s.scale <= prev + 1e-3);
     this.index = i < 0 ? this.steps.length - 1 : i;
@@ -85,6 +95,15 @@ export class AutoQuality {
     const next = !!on;
     if (next === this.autoShadow) return false;
     this.autoShadow = next;
+    this._rebuild(this.cap);
+    return true;
+  }
+
+  /** Clamp maximum shadow-map size on the AUTO ladder (1024 on touch phones at <= 1.5x). */
+  setShadowCap(maxShadow) {
+    const next = Number.isFinite(maxShadow) && maxShadow > 0 ? maxShadow : Infinity;
+    if (next === this.shadowCap) return false;
+    this.shadowCap = next;
     this._rebuild(this.cap);
     return true;
   }
@@ -368,12 +387,13 @@ export function fpsCapOn(game) {
   return !!(CONFIG.fpsCap?.touch && game?.touch?.active);
 }
 
-/** The quality's name for the menus and the fps readout: 'AUTO 1.25x' or the preset's. */
+/** The quality's name for the menus and the fps readout: 'AUTO 1.25x', 'PERFORMANCE' or the preset's. */
 export function qualityLabel(settings, auto, presets) {
   if (settings?.autoQuality && auto) {
     const sh = auto.autoShadow && auto.step?.shadow < 2048 ? ` · ${auto.step.shadow}` : '';
     return `AUTO ${+auto.scale.toFixed(2)}x${sh}`;
   }
+  if (settings?.perfMode) return 'PERFORMANCE';
   return presets[settings?.quality]?.name ?? '—';
 }
 
@@ -407,10 +427,10 @@ export function floorFromSearch(search) {
   return Number.isFinite(v) && v >= 0.25 && v <= 4 ? v : CONFIG.autoQuality.floor;
 }
 
-/** ?autoShadow=1: drop the shadow map to 1024 on step-down and at the 1x floor (default false; ADR-adaptive-shadows). */
-export function autoShadowFromSearch(search) {
+/** ?autoShadow=1: drop the shadow map to 1024 on step-down and at the 1x floor (ON by default on touch phones and ?mobilePerf=1; ADR-adaptive-shadows). */
+export function autoShadowFromSearch(search = globalThis.location?.search ?? '', touch = touchFromSearch(search)) {
   const v = param(search, 'autoShadow') ?? param(search, 'autoshadow');
-  if (v == null) return false;
+  if (v == null) return mobileDefaultsOn(search, touch);
   return !OFF.has(v);
 }
 
@@ -422,10 +442,10 @@ export function liteAutoFromSearch(search) {
 }
 
 /** ?asyncBench=1: time the start-up AUTO benchmark asynchronously via gpuTimer / WebGL2 fenceSync
- *  instead of blocking gl.readPixels (default false = today's blocking benchmark; ADR-adaptive-shadows). */
-export function asyncBenchFromSearch(search) {
+ *  instead of blocking gl.readPixels (ON by default on touch phones and ?mobilePerf=1; ADR-adaptive-shadows). */
+export function asyncBenchFromSearch(search = globalThis.location?.search ?? '', touch = touchFromSearch(search)) {
   const v = param(search, 'asyncBench') ?? param(search, 'asyncbench');
-  if (v == null) return false;
+  if (v == null) return mobileDefaultsOn(search, touch);
   return !OFF.has(v);
 }
 
