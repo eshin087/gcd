@@ -20,6 +20,9 @@ import { NeckCollar } from './collar.js';
 export const neckOn = () => lookOf('wyrmNeck', '0') !== '0';
 /** The slam's neck roll held (?wyrmSlam=a, awaiting the owner's pick; NECK_PLUNGE): apart from the neck, which the owner picked. */
 export const slamOn = () => lookOf('wyrmSlam', '0') !== '0';
+/** The neck's roll held in every move (?wyrmNeckMoves=a; NECK_MOVES), not only the slam and the death. */
+export const movesOn = () => lookOf('wyrmNeckMoves', '0') !== '0';
+export const NECK_MOVES = { roll: 6, bleed: 4 }; // (the slam's NECK_PLUNGE numbers, the owner's pick: ~340 deg/s)
 /** The chest's carry (neckOn; drawn only, see the body): its yaw is yawK x the head's heading off the hips' (at
  *  most yawMax rad); its pitch dips nose-down (up to pitchMax rad) as the head drops below its resting height
  *  (per dropM x SCALE metres) and lifts as it rises; w = the spring's speed (rad/s, critically damped: ~0.1 s late). */
@@ -267,8 +270,8 @@ export function resetPose(p) {
   p.headOffset.set(0, 0, 0);
   p.lookRate = 7;
   p.restOut = 9;
-  p.neckRollMax = Infinity;
-  p.neckRollBleed = 0.6;
+  p.neckRollMax = movesOn() ? NECK_MOVES.roll : Infinity;
+  p.neckRollBleed = movesOn() ? NECK_MOVES.bleed : 0.6;
   p.carry = 1;
   p.lookDown = 0.14;
   p.headExact = false;

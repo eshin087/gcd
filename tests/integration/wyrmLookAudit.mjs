@@ -7,8 +7,9 @@
 //   lyaw    the fastest the look yaw (the neck's turn toward the hero, rad in the chest frame) changes (deg/s)
 //   flip    the look yaw jumping from one side to the other (|before| and |after| > 0.6 rad, < 0.3 s apart)
 //   hyaw    the fastest the head's facing turns about the vertical, less the body's own turn (deg/s)
+//   snap    the fastest the snout turns in any direction (deg/s, 3-D: no yaw blind spot when it points down; 2026-12-05)
 // Each row names when the worst frame happened (s from the start, the action / its phase) so it can be filmed.
-export const LOOK_LIMITS = Object.freeze({ roll: 300, twist: 120, lyaw: 400, hyaw: 500 });
+export const LOOK_LIMITS = Object.freeze({ roll: 300, twist: 120, lyaw: 400, hyaw: 500, snap: 1500 });
 
 export function makeLookAudit({ THREE, G, DT }) {
   const AFTER = Number(process.env.GCD_AFTER ?? 1.5); // s measured after done() (the wyrm turning back to him)
@@ -25,7 +26,8 @@ export function makeLookAudit({ THREE, G, DT }) {
 
   function measure(label, start, { secs = 8, done = null, each = null, minSecs = 0.5 } = {}) {
     start?.();
-    const row = { label, roll: 0, rollAt: '', twist: 0, twistAt: '', lyaw: 0, lyawAt: '', flips: [], hyaw: 0, hyawAt: '', ghost: [], frames: 0, flags: [], t0: game.time };
+    const row = { label, snap: 0, snapAt: '', roll: 0, rollAt: '', twist: 0, twistAt: '', lyaw: 0, lyawAt: '', flips: [], hyaw: 0, hyawAt: '', ghost: [], frames: 0, flags: [], t0: game.time };
+    const zp = new THREE.Vector3(), zn = new THREE.Vector3();
     let have = false, tw0 = NaN, ly0 = 0, hy0 = 0, by0 = 0, doneAt = -1;
     const hist = []; // [t, lookYaw]
     const series = [];
@@ -35,7 +37,7 @@ export function makeLookAudit({ THREE, G, DT }) {
       G.tick(DT);
       const T = i * DT;
       if ((game.hitstopTimer ?? 0) > 0 && !process.env.GCD_ALLF) { have = false; continue; }
-      if (process.env.GCD_SERIES) { const x0 = d.brain.action; m.head.getWorldQuaternion(qw); z.set(0, 0, 1).applyQuaternion(qw); const hy = Math.atan2(z.x, z.z); const hw = Math.atan2(game.player.position.x - d.position.x, game.player.position.z - d.position.z); series.push(`${T.toFixed(2)} ${(x0 ? x0.name + '/' + x0.phase : d.state).padEnd(20)} p:${game.player.state.padEnd(8)} hs ${(game.hitstopTimer ?? 0).toFixed(2)} ts ${(game.timeScale ?? 1).toFixed(2)} gdt ${((game.dt ?? 0) * 1000).toFixed(1)} heroAt ${deg(wrap(hw - d.yaw)).toFixed(0).padStart(5)} headYaw ${deg(wrap(hy - d.yaw)).toFixed(0).padStart(5)} lookYaw ${deg(R.s?.lookYaw ?? 0).toFixed(0).padStart(5)} body ${deg(wrap(d.yaw)).toFixed(0).padStart(5)} headW ${deg(wrap(hy)).toFixed(0).padStart(5)} heroW ${deg(wrap(hw)).toFixed(0).padStart(5)}`); }
+      if (process.env.GCD_SERIES) { const x0 = d.brain.action; m.head.getWorldQuaternion(qw); z.set(0, 0, 1).applyQuaternion(qw); const hy = Math.atan2(z.x, z.z); const hw = Math.atan2(game.player.position.x - d.position.x, game.player.position.z - d.position.z); series.push(`${T.toFixed(2)} ${(x0 ? x0.name + '/' + x0.phase : d.state).padEnd(20)} p:${game.player.state.padEnd(8)} hs ${(game.hitstopTimer ?? 0).toFixed(2)} ts ${(game.timeScale ?? 1).toFixed(2)} gdt ${((game.dt ?? 0) * 1000).toFixed(1)} heroAt ${deg(wrap(hw - d.yaw)).toFixed(0).padStart(5)} headYaw ${deg(wrap(hy - d.yaw)).toFixed(0).padStart(5)} pitch ${deg(Math.asin(Math.max(-1, Math.min(1, z.y)))).toFixed(0).padStart(4)} hp ${(() => { const h = R.headPos, c = Math.cos(d.yaw), sn = Math.sin(d.yaw), dx = h.x - d.position.x, dz = h.z - d.position.z; return `${((dx * c - dz * sn)).toFixed(1)},${(h.y).toFixed(1)},${((dx * sn + dz * c)).toFixed(1)}`; })()} lookYaw ${deg(R.s?.lookYaw ?? 0).toFixed(0).padStart(5)} body ${deg(wrap(d.yaw)).toFixed(0).padStart(5)} headW ${deg(wrap(hy)).toFixed(0).padStart(5)} heroW ${deg(wrap(hw)).toFixed(0).padStart(5)}`); }
       const x = d.brain.action;
       const ph = x ? `${x.name}/${x.phase}` : d.state;
       const at = `${T.toFixed(2)} ${ph}`;
@@ -65,6 +67,12 @@ export function makeLookAudit({ THREE, G, DT }) {
       m.head.getWorldQuaternion(qw);
       z.set(0, 0, 1).applyQuaternion(qw);
       const hy = Math.atan2(z.x, z.z), by = d.yaw;
+      zn.copy(z).normalize();
+      if (have) {
+        const sr = deg(Math.acos(Math.min(1, Math.max(-1, zn.dot(zp)))) / DT);
+        if (sr > row.snap) { row.snap = sr; row.snapAt = at; }
+      }
+      zp.copy(zn);
       if (have) {
         const lr = Math.abs(deg((ly - ly0) / DT));
         if (lr > row.lyaw) { row.lyaw = lr; row.lyawAt = at; }
@@ -87,13 +95,14 @@ export function makeLookAudit({ THREE, G, DT }) {
     if (row.roll > L.roll) row.flags.push(`roll ${row.roll.toFixed(0)}°/s @${row.rollAt}`);
     if (Math.abs(row.twist) > L.twist) row.flags.push(`twist ${row.twist.toFixed(0)}° @${row.twistAt}`);
     if (row.lyaw > L.lyaw) row.flags.push(`lookYaw ${row.lyaw.toFixed(0)}°/s @${row.lyawAt}`);
+    if (row.snap > L.snap) row.flags.push(`snout ${row.snap.toFixed(0)}°/s @${row.snapAt}`);
     if (row.hyaw > L.hyaw) row.flags.push(`headYaw ${row.hyaw.toFixed(0)}°/s @${row.hyawAt}`);
     if (row.flips.length) row.flags.push(`flip x${row.flips.length} @${row.flips.map((f) => `${f.t} ${f.ph}`).join(', ')}`);
     return row;
   }
 
   function print(out, r) {
-    out(`  ${r.label.padEnd(30)} roll ${r.roll.toFixed(0).padStart(5)}  twist ${r.twist.toFixed(0).padStart(5)}  lyaw ${r.lyaw.toFixed(0).padStart(5)}  hyaw ${r.hyaw.toFixed(0).padStart(5)}  flips ${r.flips.length}${r.ghost.length ? `  ghost@${r.ghost.join(',')}` : ''}${r.flags.length ? '\n      FLAG ' + r.flags.join(' · ') : ''}`);
+    out(`  ${r.label.padEnd(30)} roll ${r.roll.toFixed(0).padStart(5)}  twist ${r.twist.toFixed(0).padStart(5)}  lyaw ${r.lyaw.toFixed(0).padStart(5)}  hyaw ${r.hyaw.toFixed(0).padStart(5)}  snap ${r.snap.toFixed(0).padStart(5)}  flips ${r.flips.length}${r.ghost.length ? `  ghost@${r.ghost.join(',')}` : ''}${r.flags.length ? '\n      FLAG ' + r.flags.join(' · ') : ''}`);
   }
   return { measure, print };
 }
