@@ -1,5 +1,5 @@
 import { lookOf } from '../duelist/lookSwitch.js';
-import { perPhase } from '../duelist/realise.js';
+import { perPhase, cueBeat } from '../duelist/realise.js';
 
 // THE READABLE PACE (ADR-254, `?halPace=a`; '0', the default until the owner picks, is the pace he shipped
 // with). COMBAT.md rule 10 asks of every melee attack a first windup >= 0.7 s, string blows >= 0.45 s apart
@@ -48,6 +48,6 @@ export function buildPace(MOVES, T) {
  *  (never before its tell); a snap blow, a transition keep their own cue. */
 export function paceCue(A, T) {
   if (!A || A.def.snap || A.def.transition) return A;
-  for (const b of A.beats) if (!b.feint) b.flash = Math.max(b.tellAt ?? b.start, b.impact - T.pace.flashLead);
+  for (const b of A.beats) if (!b.feint) cueBeat(b, T.pace.flashLead);
   return A;
 }

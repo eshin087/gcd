@@ -1,5 +1,5 @@
 import { lookOf } from '../duelist/lookSwitch.js';
-import { perPhase } from '../duelist/realise.js';
+import { perPhase, cueBeat } from '../duelist/realise.js';
 
 // THE READABLE PACE (ADR-248, `?ascPace=a`; '0', the default until the owner picks, is the pace he
 // shipped with). COMBAT.md rule 10 asks of every melee attack a first windup >= 0.7 s, string blows
@@ -81,7 +81,7 @@ export function buildPace(MOVES, T) {
  *  impact (never before its tell); an exempt move and a ki beat keep their own cue. */
 export function paceCue(A, T) {
   if (!A || exempt(A.def)) return A;
-  for (const b of A.beats) if (!spell(b.def ?? {}) && Number.isFinite(b.tellAt) && Number.isFinite(b.impact)) b.flash = Math.max(b.tellAt, b.impact - T.pace.flashLead);
+  for (const b of A.beats) if (!spell(b.def ?? {}) && Number.isFinite(b.tellAt) && Number.isFinite(b.impact)) cueBeat(b, T.pace.flashLead);
   return A;
 }
 

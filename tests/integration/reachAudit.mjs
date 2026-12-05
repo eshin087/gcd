@@ -373,6 +373,9 @@ const DRAW = 'the draw has no pose between the held cock and the follow-through 
 export const REACH_OPEN = Object.freeze({
   starless: { 'veiledHand#5': ARC, 'eclipse#4': ARC, 'grindingWheel#4': ARC, 'grindingWheel#6': ARC, 'streakFlurry3#3': ARC, 'judgment#4': ARC, 'redEclipse#3': ARC },
   ring: { 'heavenEarth#0': SHORT_LIMB },
+  // (2026-12-04, ADR-combat-standard: at the readable pace the blow before pushes him back during the held cock; more
+  // step-in (close 1.65 / 1.9) changed nothing, 0.26 - 0.27 m short: the pose)
+  ash: { 'ashRain#5': 'the held cock lets the blow before push him back; more step-in changed nothing (the pose)', 'petals#3': 'the same' },
   // (Xin Yi's Close Iron: its zone trimmed brought him so close his gun arm bent off the shot's line, woke `line`: kept as authored)
   code: { 'closeIron#3': 'trimming its zone brings him so close that his gun arm bends off the shot line (woke line): kept as authored', 'closeIronM#3': 'the same, the mirror image' },
   fox: { 'snapJab#0': 'a snap from his guard with no step: its zone is the band his AI throws it from (trimmed, it whiffed there: fox timing)', 'snapKnee#0': SHORT_LIMB, 'streakFlurry#3': SHORT_LIMB },

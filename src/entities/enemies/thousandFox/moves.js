@@ -434,7 +434,7 @@ for (const [k, c] of Object.entries(CLIP)) c.name = k;
 const perPhaseN = (v, ph) => (Array.isArray(v) ? v[Math.min(v.length, Math.max(1, ph)) - 1] : v) || 5;
 // (`?foxMotion=a|b`: his blue and red blows hold their cock, coloured / not; ADR-223, duelist/heldTells.js)
 const HELD_KEYS = makeHeldKeys('foxMotion', GUARD);
-const realiser = (M) => makeRealise({ TUNING, MOVES: M, compileClip: (keys, dur) => compileClip(keys, dur), completeBeat, keysOf: HELD_KEYS });
+const realiser = (M) => makeRealise({ TUNING, pace: TUNING.pace, MOVES: M, compileClip: (keys, dur) => compileClip(keys, dur), completeBeat, keysOf: HELD_KEYS });
 // (`?foxLimbs=a`, ADR-249: every beat's contact key with the limbs long, limbs.js; '0' as authored. Both
 // sets are built once; the switch is read live as a move is realised)
 // (`?foxCues=a`, ADR-249: one cue, one meaning: his uppercut is the blue flare of Hand to Hand, so Paper

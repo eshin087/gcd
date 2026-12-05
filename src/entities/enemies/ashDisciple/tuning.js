@@ -27,7 +27,8 @@ export const TUNING = {
   // ---- tells (rules: COMBAT.md; checked by the duel tests). PBZ-boss speed (owner, 2026-11-12):
   // openers ~0.46–0.6 s, a string's hits ~0.34 s apart, the flash the timing cue
   weapon: 'sword', // what his blows sound like through the air (duelist/attackSound.js: dragon:attack)
-  flashLead: 0.3, // the glint this long before every impact
+  flashLead: 0.35, // (was 0.3: the cue 0.35 s before every blow, ADR-combat-standard) // the glint this long before every impact
+  pace: { first: 0.7, gap: 0.45, flashLead: 0.35 }, // the readable pace (duelist/realise.js; COMBAT.md rule 10; ADR-combat-standard; ?pace=0 as before)
   minFirstWindup: 0.42, // a move's first real hit, every phase
   minQuickWindup: 0.34, // … but a QUICK blow's (a `quick` beat: a normal tell only; its glint 0.04 s into it; ADR-226)
   minHitGap: 0.32, // impact to impact inside a move (>= flashLead: each flash after the hit before it)
@@ -170,7 +171,7 @@ export const TUNING = {
     // (3.90 s seed 4242, 3.77 s seed 99; the other eight seeds 1.35 - 2.46 s) both follow a dash thrust that now
     // stops 1.46 m from the hero, not 0.8 m (the point no longer runs through him): from there he picks Pillar
     // Fall and a storm of qi in a row. Phase 3's ceiling by the rule above: half a second over the longest seen)
-    meter: { ramp: [1, 1.05, 0.95], rampMean: [1, 1.14, 1.02], minRate: [68, 82, 90], maxGap: [3.9, 3.4, 4.4] },
+    meter: { ramp: [1, 1.05, 0.95], rampMean: [1, 1.12, 1.02], minRate: [68, 75, 82], maxGap: [3.9, 3.4, 4.4] }, // (2026-12-04, ADR-combat-standard: re-read at the readable pace; was rampMean P2 1.14, minRate [68, 82, 90])
   },
   // a hero drinking a flask: no gap, and the moves that close distance are favoured × `weight`
   punish: { weight: 4 },

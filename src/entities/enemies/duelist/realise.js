@@ -8,6 +8,8 @@
 //   sustain: { dur, tick }        on a beat: it stays lit `dur` s past its active frames (its end and
 //                                 everything after it wait; `S` on the realised beat: brain.js)
 
+import { lookOf } from './lookSwitch.js';
+
 /** Value for the phase (1-based) from a per-phase array, or the value itself. */
 export function perPhase(v, phase) {
   return Array.isArray(v) ? v[Math.min(v.length, Math.max(1, phase)) - 1] : v;
@@ -43,10 +45,46 @@ const FOLLOW_PART = 0.72; // of the time to the next beat's first pose: the rest
 // tells, ADR-223, duelist/heldTells.js: Lu Wusheng and Wen Yao); null or undefined = `beat.keys`, no more hold.
 // `recoveryKeysOf(move)` (optional, the same for a move's `recoveryKeys`: the Starless Lord's end-of-string
 // shake); null or undefined = `move.recoveryKeys`. Timings never depend on it.
-export function makeRealise({ TUNING, MOVES, compileClip, completeBeat = null, keysOf = null, recoveryKeysOf = null }) {
+// `pace` (optional, TUNING.pace: { first, gap, flashLead }; ADR-combat-standard): THE READABLE PACE, the shared
+// form of Tian Lei's ADR-248 layer for a boss that has no pace.js of his own. COMBAT.md rule 10: a move's first
+// real blow lands at least `first` s (x the phase's windupScale) after the move starts, every later real blow at
+// least `gap` s after the one before (feints and spells between them count), and the cue comes `flashLead` s
+// before the impact. The time added is a HOLD of the blow's cocked pose (as a bait hold: the strike out of the cock
+// as fast as before), computed from what this realisation drew, so a held tell's hold counts toward it. Left alone
+// (paceExempt / paceOwn): transitions, counters, flurries, quick / snap blows, a move's own cast, draw, throw or
+// hazard (each keeps its own timing and cue). `?pace=0` gives back the pace each boss shipped with.
+/** A move the readable pace leaves alone. */
+// (a move that also fells, cracks or raises something, a deja vu replay, a move only linked to: paced like any
+// other; only their spell beats keep their own timing)
+export const paceExempt = (def) => !!(def.transition || def.counter || def.riposte || def.answer || def.punish || def.streak
+  || def.quick || def.snap || def.motionOnly);
+/** A beat that keeps its own timing and cue under the pace (a spell, a draw, a thrown thing, a quick blow). */
+export const paceOwn = (b) => !!(b.quick || b.cast || b.release || b.bolt || b.pull || b.grip || b.beam || b.shot || b.shots
+  || b.ki || b.spell || b.throw || b.draw || b.hazard || b.missile || b.laser || b.artillery || b.gun);
+/** Is the shared readable pace on (read live; `?pace=0` turns it off). */
+export const sharedPaceOn = () => lookOf('pace', 'a') !== '0';
+
+const CUE_AFTER = 0.05; // s: a string's next cue comes no sooner than this after the blow before it lands
+const CUE_FIRST = 0.04; // s: a move's first cue comes no sooner than this after its start (a quick blow: just after its tell)
+const TELL_LEAD = 0.02; // s: a cue that comes before its beat's start has its tell this much before it
+/** Put a realised beat's cue `lead` s before its impact, never before its `cueFloor` (the move's first real blow:
+ *  CUE_FIRST after its own start, so a quick blow shorter than the lead glints just after its tell; a later one:
+ *  CUE_AFTER after the blow before it lands, so two glints never stand at once, a string's cue may come while the
+ *  last blow's follow-through is still running), and its tell before its cue (brain.js announces at `tellAt`,
+ *  glints at `flash`). Every boss's pace layer cues through it (ADR-combat-standard). */
+export function cueBeat(b, lead) {
+  if (!b || !Number.isFinite(b.impact) || !Number.isFinite(lead)) return b;
+  b.flash = Math.min(b.impact, Math.max(b.cueFloor ?? b.start, b.impact - lead));
+  b.tellAt = b.flash > b.start ? b.start : b.flash - TELL_LEAD;
+  return b;
+}
+
+export function makeRealise({ TUNING, MOVES, compileClip, completeBeat = null, keysOf = null, recoveryKeysOf = null, pace = null }) {
   return function realise(name, phase = 1, rnd = Math.random, opts = null) {
     const def = MOVES[name];
     if (!def) return null;
+    const P = pace && !paceExempt(def) && sharedPaceOn() ? pace : null;
+    let lastImpact = null; // (the readable pace: the last real blow's impact, s from the move's start)
     const cnt = Math.round(Number(opts?.count));
     const list = def.streak && cnt >= 1 && def.beats.length > 1
       ? Array.from({ length: cnt }, (_, i) => (i === 0 ? def.beats[0] : def.beats[1 + ((i - 1) % (def.beats.length - 1))]))
@@ -61,7 +99,14 @@ export function makeRealise({ TUNING, MOVES, compileClip, completeBeat = null, k
       if (b.chance !== undefined && b.chance < 1 && !(rnd() < b.chance)) return;
       const W = b.windup * (b.fixed ? 1 : ws);
       const alt = keysOf ? keysOf(b) : null;
-      const H = (Array.isArray(b.hold) ? b.hold[0] + (b.hold[1] - b.hold[0]) * rnd() : 0) + Math.max(0, Number(alt?.hold) || 0);
+      let H = (Array.isArray(b.hold) ? b.hold[0] + (b.hold[1] - b.hold[0]) * rnd() : 0) + Math.max(0, Number(alt?.hold) || 0);
+      const isReal = !b.feint && (b.damage ?? 0) > 0;
+      const paced = !!P && isReal && !paceOwn(b);
+      if (paced) {
+        const want = lastImpact === null ? P.first * ws : lastImpact + P.gap;
+        const x = want - (t + W + H);
+        if (x > 1e-4) H += x;
+      }
       const A = b.active;
       const S = Math.max(0, Number(b.sustain?.dur) || 0);
       const cock = b.cock ?? 0.8;
@@ -72,8 +117,12 @@ export function makeRealise({ TUNING, MOVES, compileClip, completeBeat = null, k
       beats.push({
         def: b, index: i, hit: beats.length, start, impact, end, W, H, A, S, at, close,
         tellAt: start, flash: impact - lead, feint: !!b.feint,
+        // (the earliest its cue may come: cueBeat)
+        cueFloor: lastImpact === null ? start + CUE_FIRST : Math.min(start, lastImpact + CUE_AFTER),
         announced: false, flashed: false, done: false, landed: false,
       });
+      cueBeat(beats[beats.length - 1], paced ? P.flashLead : lead);
+      if (isReal) lastImpact = impact;
       t = end;
     });
     // the realised hits (not feints) get their hit index; `last` = the move's last real hit

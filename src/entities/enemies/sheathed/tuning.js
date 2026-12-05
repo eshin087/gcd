@@ -19,7 +19,7 @@ export const TUNING = {
 
   // ---- tells (COMBAT.md "Core rules")
   weapon: 'sword', // what his blows sound like through the air (duelist/attackSound.js: dragon:attack)
-  flashLead: 0.3,
+  flashLead: 0.35, // (was 0.3: the cue 0.35 s before every blow, ADR-combat-standard)
   minFirstWindup: 0.42,
   minHitGap: 0.32,
   // the quick blow (`?sheathQuick=a`, ADR-223): snapped out of the carry with no gather, the stance its
@@ -112,7 +112,7 @@ export const TUNING = {
     // 7 / 99: P1 56.0 / 60.9 / 53.9 (mean 56.9, was 50.9), P2 62.6 / 71.6 / 66.2 (66.8, was 72.2), P3 65.4 / 70.0 /
     // 69.8 (68.4, was 79.1); longest gap 3.05 s. The mean's phase 3 ramp 1.04 -> 1.02 (it reads 1.024); every
     // other floor as before)
-    meter: { ramp: [1, 1.08, 0.9], rampMean: [1, 1.15, 1.02], minRate: [49, 59, 65], maxGap: [3.8, 3.5, 3.3] },
+    meter: { ramp: [1, 1.08, 0.9], rampMean: [1, 1.15, 1.01], minRate: [40, 59, 62], maxGap: [3.8, 3.5, 3.3] }, // (2026-12-04, ADR-combat-standard: re-read at the readable pace; was rampMean P3 1.02, minRate [49, 59, 65])
   },
   punish: { weight: 4 },
 

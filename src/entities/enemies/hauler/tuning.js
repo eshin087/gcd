@@ -66,7 +66,8 @@ export const TUNING = {
     },
     stomp: {
       label: 'Stomp', kind: 'melee', act: 'stomp', range: [0, 3.8], weight: [2, 1.6, 1.2], cd: 2.5, track: 0.4,
-      hits: [{ at: 1.05, tell: 'red', part: 'ring', r: 4.2, damage: 28, knockback: 5, knockdown: true }],
+      // (black, ADR-combat-standard: every fight one black blow; it was red at 1.05: the knee held up 0.4 s longer, a charge)
+      hits: [{ at: 1.45, tell: 'black', part: 'ring', r: 4.2, damage: 32, knockback: 5, knockdown: true }],
     },
     // the robot's arsenal
     cannon: {

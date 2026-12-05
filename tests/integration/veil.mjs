@@ -10,6 +10,9 @@ import { pathToFileURL } from 'node:url';
 import { ui, AUDIO, resetWindow } from './shim.mjs';
 import { attachMarks, marksCheck } from './marks.mjs';
 
+// (the lead of the glint just fired: its beat's own impact - flash (a quick jab's is its windup: duelist/realise.js cueBeat,
+// ADR-combat-standard); a bullet's or a spell's: `dflt`)
+const cueLeadNow = (G, dflt) => { const b = G?.game?.dragon?.brain?.act?.beats?.filter((x) => x.flashed && !x.done && !x.feint).pop(); const l = b ? b.impact - b.flash : NaN; return Number.isFinite(l) && l > 0 ? l : dflt; };
 const ROOT = process.argv[2];
 const SCEN = process.argv[3] || 'all';
 const imp = (p) => import(pathToFileURL(`${ROOT}/${p}`).href);
@@ -360,8 +363,8 @@ function answer(G, how, name = null) {
   G.ans = { at: 0, done: false };
   G.watch = (n, e) => {
     if (n !== 'combat:flash' || e?.source !== 'dragon' || (name && e.attack !== name) || G.ans.done || G.ans.at) return;
-    const lead = { parry: 0.25, perfect: 0.04, dodge: 0.08, early: 0.45 }[how]; // (ADR-227: an ordinary parry is pressed 0.20 - 0.22 s before the impact; the press registers a frame later, the impact ~0.25 s after the flash)
-    if (lead !== undefined) G.ans.at = game.time + TUNING.flashLead - lead;
+    const lead = { parry: 0.235, perfect: 0.04, dodge: 0.08, early: 0.45 }[how]; // (ADR-227: an ordinary parry is pressed 0.20 - 0.22 s before the impact; the press registers a frame later, the impact ~0.25 s after the flash)
+    if (lead !== undefined) G.ans.at = game.time + cueLeadNow(G, TUNING.flashLead) - lead;
   };
   return () => {
     const d = game.dragon, p = game.player;

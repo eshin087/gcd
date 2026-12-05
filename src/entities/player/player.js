@@ -3,7 +3,7 @@ import { CONFIG } from '../../core/config.js';
 import { clamp, damp, dampAngle, turnToward, wrapAngle, smoothstep, lerp } from '../../core/math.js';
 import { markCaster } from '../../render/pipeline.js';
 import { batchRigid } from '../../render/rigidBatch.js';
-import { TELL, RESULT, DEFENSE, GUARD, tellDefaults, facingDelta, dodgeOnly, tellOf, perfectParryWindow } from '../../combat/rules.js';
+import { TELL, RESULT, DEFENSE, GUARD, guardTune, guardStakes, tellDefaults, facingDelta, dodgeOnly, tellOf, perfectParryWindow } from '../../combat/rules.js';
 import { buildHero, setHeroGlyphScale, installLean, tintHero, partsHero, LEAN, PLAYER_SCALE, BLADE_BASE, HERO_INK, DIM } from './model.js';
 import { HERO_LOOKS, DEFAULT_LOOK, LOOK_IDS, getLook } from './gear/looks.js';
 import { HeroAnimator, ROLL_SLIDE } from './anim.js';
@@ -269,6 +269,7 @@ export class Player {
     this.maxGuard = GUARD.max;
     this.guard = GUARD.max;
     this.guardWait = 0;
+    this.openHold = 0; // (the guard with stakes, ADR-guard-stakes: how long a broken guard holds him open, until the next blow lands)
     this.staggerLen = TUNE.staggerDur;
     this.slowmoPending = 0; // Ghostep slow-mo waiting for a harsher freeze to end (s)
     // a riposte waiting for the parry's own freeze to end (flurry.js `riposte`; DEFENSE.flurry)
@@ -506,7 +507,7 @@ export class Player {
       return RESULT.DODGED;
     }
 
-    const dmg = Math.max(0, fin(hit.damage, 0));
+    let dmg = Math.max(0, fin(hit.damage, 0));
     const kb = clamp(fin(hit.knockback, 0), 0, 14);
     const burn = clamp(fin(hit.burn, 0), 0, 15);
     const knockdown = !!hit.knockdown;
@@ -590,8 +591,13 @@ export class Player {
     if (chip) this.chipGuard = TUNE.chipGuard;
     this._streakEnd(); // hurt: the streak of perfect dodges is over
     this.parryRun = 0; // (and the perfect parries toward a deathblow)
-    if (!chip) this.guardWait = Math.max(this.guardWait, GUARD.regenDelay);
+    if (!chip) this.guardWait = Math.max(this.guardWait, guardTune().regenDelay);
     if (!chip) this.hurtN++;
+    // (the guard with stakes: the blow that lands in a broken guard's opening is capped, and ends it; ADR-guard-stakes)
+    if (this.openHold > 0 && !chip) {
+      dmg = Math.min(dmg, GUARD.stakes.capFrac * fin(this.maxHp, 100));
+      this._openEnd();
+    }
     this._damage(dmg);
     if (burn > 0) this.burnT = Math.max(this.burnT, burn);
     this._crashArm(hit, attacker, kb);
@@ -775,6 +781,7 @@ export class Player {
     deathblowMatrixClear?.(this.game);
     this.guard = this.maxGuard;
     this.guardWait = 0;
+    this.openHold = 0;
     this.riposte.att = null;
     this.flurry.clear();
     this.tradeT = -Infinity;
@@ -877,6 +884,7 @@ export class Player {
     this.hp = this.maxHp;
     this.guard = this.maxGuard;
     this.guardWait = 0;
+    this.openHold = 0;
     this.flasks = this.maxFlasks;
     this.buf.action = null;
     this.critTimer = 0;
@@ -898,9 +906,11 @@ export class Player {
     if (this.critTimer > 0) this.critTimer = Math.max(0, this.critTimer - dt);
     if (this.iframeT > 0) this.iframeT = Math.max(0, this.iframeT - dt);
     if (this.assist.t > 0) this.assist.t -= dt;
-    // the guard meter refills by itself, whatever he is doing (GUARD)
+    // the guard meter refills by itself (GUARD); with stakes, only once he has stopped guarding and attacking for
+    // regenDelay s (the owner's note 2026-12-04; ADR-guard-stakes)
+    if (guardStakes() && (this.blocking || this.state === 'attack' || this.state === 'heavy')) this.guardWait = Math.max(fin(this.guardWait), guardTune().regenDelay);
     if (this.guardWait > 0) this.guardWait -= dt;
-    else if (this.guard < this.maxGuard && this.alive) this.guard = Math.min(this.maxGuard, this.guard + GUARD.regenRate * dt);
+    else if (this.guard < this.maxGuard && this.alive) this.guard = Math.min(this.maxGuard, this.guard + guardTune().regenRate * dt);
     if (this.streak > 0 && DEFENSE.flurry.keepStreak > 0) {
       this.streakT += dt;
       if (this.streakT > DEFENSE.flurry.keepStreak) this._streakEnd();
@@ -1167,6 +1177,7 @@ export class Player {
 
   // ------------------------------------------------------------------ state machine
   _enter(state, animKey, blend, easeOut = false) {
+    if (this.openHold > 0 && (state !== 'stagger' || this.state === 'stagger')) this._openEnd(); // (any other state ends a broken guard's opening)
     this.state = state;
     this.stateT = 0;
     this.onceMask = 0;
@@ -1244,7 +1255,10 @@ export class Player {
         break;
       case 'stagger':
         this.want.x = this.want.z = 0;
-        if (this.stateT >= this.staggerLen) this._toLoco(0.14);
+        if (this.stateT >= this.staggerLen && !(this.openHold > 0 && this.stateT < this.openHold)) {
+          if (this.openHold > 0) this._openEnd(); // (no blow came: up again, the meter at its floor)
+          this._toLoco(0.14);
+        }
         break;
       case 'guardBreak':
         this.want.x = this.want.z = 0;
@@ -1488,6 +1502,12 @@ export class Player {
     this.flurry.start(att, kind === 'air', this.streak, R.attack, R.tell, { riposte: true, counter: R.counter });
   }
 
+  /** The broken guard's opening is over (a blow landed in it, or none came): the meter back at its floor. */
+  _openEnd() {
+    this.openHold = 0;
+    this.guard = Math.max(fin(this.guard), Math.min(this.maxGuard, GUARD.stakes.restore));
+  }
+
   /** Guard given back (a parry, a cut of his own that landed). */
   _guardGain(n) {
     if (!(n > 0)) return;
@@ -1503,7 +1523,7 @@ export class Player {
   _guardOpen(attack, nx, nz, black = false) {
     const g = this.game;
     if (!(black && this.debug.god)) this.guard = 0;
-    this.guardWait = GUARD.openDelay;
+    this.guardWait = guardTune().openDelay;
     this._bladePoint(0.4, this._v);
     this.fx.guardBreak(this._v.x, this._v.y, this._v.z, nx, nz);
     if (black) this.fx.blackBreak?.(this._v.x, this._v.y, this._v.z, nx, nz);
@@ -1519,7 +1539,9 @@ export class Player {
       if (Number.isFinite(nx + nz) && nx * nx + nz * nz > 1e-4) this.yaw = Math.atan2(-nx, -nz);
     }
     this._enter('stagger', 'guardBreak', 0.07);
-    this.staggerLen = black ? GUARD.black.openDur : GUARD.openDur;
+    this.staggerLen = black ? GUARD.black.openDur : guardTune().openDur;
+    // (the guard with stakes: held open until the boss's next blow lands, holdMax s at most; that blow capped, ADR-guard-stakes)
+    this.openHold = guardStakes() ? Math.max(this.staggerLen, GUARD.stakes.holdMax) : 0;
     this.anim.kickCoat?.(black ? 0.9 : 0.5);
   }
 
@@ -1931,7 +1953,7 @@ export class Player {
     if (!this.debug?.god && fin(this.guard) - cost <= 0) return false;
     if (!this.debug?.god) {
       this.guard = Math.max(0, fin(this.guard) - cost);
-      this.guardWait = Math.max(fin(this.guardWait), GUARD.regenDelay);
+      this.guardWait = Math.max(fin(this.guardWait), guardTune().regenDelay);
     }
     const kb = this.kb, v = Math.max(0, fin(push)) * TUNE.knockbackDecay, now = fin(kb.x) * fin(dx) + fin(kb.z) * fin(dz);
     if (now < v) {
@@ -1957,7 +1979,7 @@ export class Player {
     else if (!this.debug.god) {
       const cost = Number.isFinite(guardCost) && guardCost >= 0 ? guardCost : clamp(dmg * (GUARD.cost[tell] ?? GUARD.cost.normal), GUARD.costMin, GUARD.costMax);
       this.guard = Math.max(0, fin(this.guard) - cost);
-      this.guardWait = Math.max(this.guardWait, GUARD.regenDelay);
+      this.guardWait = Math.max(this.guardWait, guardTune().regenDelay);
       open = this.guard <= 0;
     }
     const own = Number(blockPush);
@@ -1996,7 +2018,7 @@ export class Player {
 
   _guardBreak(dmg, kind, burn, kb, attack, nx, nz, hasSrc) {
     const g = this.game;
-    this.guardWait = Math.max(this.guardWait, GUARD.regenDelay);
+    this.guardWait = Math.max(this.guardWait, guardTune().regenDelay);
     this.hurtN++;
     this._damage(dmg);
     if (burn > 0) this.burnT = Math.max(this.burnT, burn);
@@ -2028,6 +2050,7 @@ export class Player {
    * behind it).
    */
   _perfectDodge(attacker, attack, tell, allowPlunge = true) {
+    if (guardStakes()) this._guardGain(GUARD.stakes.perfectDodge); // (the guard with stakes: a perfect dodge fills it too)
     const n = this._streakUp();
     // (ADR-102) only a red blow is answered with the flurry: a white or heavy one can be parried, so
     // its perfect dodge counts in the streak and gives the slow-mo where he stands (no crit window),
@@ -4436,6 +4459,7 @@ export class Player {
     this.hp = this.maxHp;
     this.guard = this.maxGuard;
     this.guardWait = 0;
+    this.openHold = 0;
     this._clearBurn();
     return true;
   }

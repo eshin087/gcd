@@ -40,15 +40,30 @@ not stack history here (that is the devlog's job). Keep each section short.
 - **[hard] Timing floors** (COMBAT.md): first melee windup ≥ 0.7 s in phase 1, hits of a string ≥ 0.45 s
   apart, the cue ~0.35 s before impact. A boss is made fast by links, gap-closers, dashes and short
   recoveries, never by going under these. The owner was asked on 2026-12-01 and said "keep the limits".
-  The one exception: Wen Yao's 0.42 s first blows [owner, 2026-11-27: "stay fast", ADR-249]. It is HIS
-  exception, not a house number.
+  [owner, 2026-12-04: the combat audit, "fix all, Wen Yao too", ADR-combat-standard] Every boss keeps them now,
+  through the readable pace (a held cocked pose, the strike as fast as before), Wen Yao included (his 0.42 s
+  exception, ADR-249, is gone; `?pace=0` brings his old speed back); the cue is 0.35 s on all eleven. The only
+  exceptions are COMBAT.md "The standard"'s: quick jabs (kept, decision 3), counters and flurries, spells, Tian
+  Lei's run-in blows. `tests/integration/standard.mjs` holds it.
+- **[owner, 2026-12-04] Every fight has a black blow** (ADR-combat-standard): Axe Heel (Bai Wuji), the Long Walk
+  (Anselm) and Stomp (the Hauler) were re-tagged. The owner wants every black blow to look "scary, epic, and very
+  impactful whether it hits or misses": a look pass for the boss-effects phase.
+  - **[owner, 2026-12-04] The Long Walk's wind-up is the drawn bow** (`?lwWind=a`, falseSaint/moves/melee.js; `0` the
+    walk and short coil before): he plants wide, turned away, the right palm drawn back past the hip, the left arm
+    aimed at the hero; the straight lands with the arm STRAIGHT ("make the punch straight and not bent": his arms
+    open to full reach through the move, SAINT_KIT.motion). Turned down: b, both arms raised wide and high.
+  - **[owner, 2026-12-04] Bai Wuji's raised Axe Heel**: the foot follows the shin (`flat` 0.2), the knee up and back;
+    at `flat` 1 the raised foot was wrenched flat across the top of the leg ("the leg broke and the feet is upside
+    down"). The Hauler's Stomp wind-up: the owner wants it scarier and more epic (open).
 - **[hard] Blue means parry.** Nothing of a boss that signals an attack is blue / cyan (cosmetic cyan only).
   Red cues and red floor telegraphs stay red under any spell family (ADR-wj-own-marks).
 - **[hard] Combat must read to a watcher.** At the game camera you can tell who strikes, where the blades meet
   and who is pushed back; bodies never merge and no flash hides the contact for more than a few frames.
-- **[owner, 2026-11-14] Defence is never punished.** The guard meter refills fast; an empty meter only knocks
-  the guard open ~0.5 s (no damage, no knockdown); a block never costs health (burning ground drains guard,
-  not HP); landed hits restore guard as well as parries.
+- **[owner, 2026-12-04] The guard has stakes** (ADR-guard-stakes, replacing 2026-11-14's "defence is never
+  punished" for the guard; `?guardMeter=old` the meter before). Moving, rolling and attacking never touch it;
+  blocking drains it; parries and perfect dodges (+15) fill it; it refills slowly (8/s from 1 s after he stops guarding or attacking; the owner, 2026-12-04: it was 3 s and felt too long). A broken guard
+  stuns 1.2 s and holds until the boss's next blow lands (2.4 s at most), that blow capped at 20 % health, the
+  meter back at 40. A block still never costs health. Numbers picked to playtest: tune from the owner's notes.
 - **[owner, 2026-12-01] Hazards need visible causes** (ADR-terrain-causes, ADR-fall-hint). No timed or random
   spawns near the hero; every effect comes visibly from its source. No red dashed ground strips under falling
   pieces on any level (`?fallCue=dust`). A boss-felled piece that lands on the hero covers him (no cyan ghost).
@@ -185,7 +200,8 @@ measurement and say so in the PR.
 | What | Value | Where | Why |
 |---|---|---|---|
 | Phase-1 first windup / string gap / cue lead | ≥ 0.7 s / ≥ 0.45 s / ~0.35 s | COMBAT.md, boss tuning | [hard] reaction floors |
-| Wen Yao's first blows | 0.42 s | thousandFox tuning | owner's exception (ADR-249) |
+| Wen Yao's first blows | ≥ 0.7 s (was 0.42) | the shared pace, `TUNING.pace` | owner's "fix all, Wen Yao too" (ADR-combat-standard) |
+| Guard stakes | refill 8/s from 1 s after guarding or attacking stops, stun 1.2-2.4 s, cap 20 %, back at 40, perfect dodge +15 | `rules.js` `GUARD.stakes` | owner's pick to playtest (ADR-guard-stakes) |
 | Hero sword | 1.12 m | ADR-sword-b | owner tried it in game |
 | Light step stop | 1 m off the hurt surface | ADR-lunge-stop | no face-planting into the boss |
 | Parry pushback | 0.16 m | `player.js` `deflectPush` | a gameplay rule; whether it reads as backing off is open |

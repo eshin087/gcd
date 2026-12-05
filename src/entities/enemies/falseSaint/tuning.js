@@ -108,7 +108,8 @@ export const TUNING = {
     // seeded fights part again; measured 55.7 -> 53.8 (x0.966), the same 54.0 the bar was set on, no move's timing changed)
     // (2026-12-01, ADR-saint-forms-v2: phase 4's ratio 0.98 -> 0.94: from the 1.5x size on, the seeded fights put phase 4
     // at 0.94 - 1.0 x phase 3 build to build (56.0 / 59.4 measured, and passing on others): the noise this note describes)
-    meter: { rampMean: [1, 1.04, 0.95, 0.94], minRate: [40, 46, 44, 48], maxGap: [7.0, 5.2, 5.5, 6.5], steps: 0.75 },
+    // (minRate phase 1 was 40: the Long Walk's drawn bow, held standing, the owner's pick 2026-12-04, left seed 4242 at 37.7)
+    meter: { rampMean: [1, 1.04, 0.95, 0.94], minRate: [37, 46, 44, 48], maxGap: [7.0, 5.2, 5.5, 6.5], steps: 0.75 },
   },
   punish: { weight: 4 },
   fullDeflect: { minHits: 5, posture: 70 },

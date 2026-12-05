@@ -454,6 +454,8 @@ export class HaulerBoss {
   _tell(attack, b, impactIn, at = null) {
     const p = this._part(b.part, this._v, at);
     this.emit('combat:tell', { source: 'dragon', attack, tell: b.tell, impactIn, x: p.x, z: p.z, flare: isFlare(b.tell, b.flare) });
+    // a black blow charges until its cue (the blackout, the HUD's edges, the world's hush; as the duelists do)
+    if (b.tell === TELL.BLACK && Number.isFinite(impactIn)) this.emit('combat:charge', { source: 'dragon', attack, dur: Math.max(0.05, impactIn - FLASH), x: p.x, z: p.z });
   }
 
   /** The cue, FLASH s before the impact: 'combat:flash' and the flash at the striking part. */
