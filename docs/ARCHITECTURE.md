@@ -380,8 +380,10 @@ Render helpers for creature modules:
   - **A sword boss's grip** (ADR-226): `HeroAnimator.gripMax` (rad; 0 / unset = off, the hero and every other boss):
     after the sword arm's solve, a forearm more than gripMax off the blade turns toward it round the elbow
     (`_gripAlign`; the hand and `rig.sword.position` move, the blade's direction never). A duelist kit's optional
-    `motion()` → `{ gripMax, armSoft } | null` is read every frame by `duelist.js` `_animate` (Shen Hui and Varr
-    Nihil: their `TUNING.motion` while `?ashMotion` / `?lordMotion` is on, else null: the animator as before).
+    `motion(duelist)` → `{ gripMax, armSoft } | null` is read every frame by `duelist.js` `_animate` (Shen Hui and Varr
+    Nihil: their `TUNING.motion` while `?ashMotion` / `?lordMotion` is on, else null: the animator as before; the
+    False Saint: `armSoft` [0.97, 0.999] through the Long Walk only, read from `duelist.brain.act`, so its straight
+    is straight, ADR-combat-standard).
     Their moves marked `motionOnly` are weighed 0 by the actor's `weigh` while the switch is off; a beat marked
     `quick` (a normal tell) may wind up `TUNING.minQuickWindup` instead of `minFirstWindup` (the data rule).
   - **The boss motion audit's repairs** (ADR-302; `duelist/bossMotion.js`, `?bossMotion=0|a`, default `a`): four

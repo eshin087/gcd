@@ -48,6 +48,13 @@ not stack history here (that is the devlog's job). Keep each section short.
 - **[owner, 2026-12-04] Every fight has a black blow** (ADR-combat-standard): Axe Heel (Bai Wuji), the Long Walk
   (Anselm) and Stomp (the Hauler) were re-tagged. The owner wants every black blow to look "scary, epic, and very
   impactful whether it hits or misses": a look pass for the boss-effects phase.
+  - **[owner, 2026-12-04] The Long Walk's wind-up is the drawn bow** (`?lwWind=a`, falseSaint/moves/melee.js; `0` the
+    walk and short coil before): he plants wide, turned away, the right palm drawn back past the hip, the left arm
+    aimed at the hero; the straight lands with the arm STRAIGHT ("make the punch straight and not bent": his arms
+    open to full reach through the move, SAINT_KIT.motion). Turned down: b, both arms raised wide and high.
+  - **[owner, 2026-12-04] Bai Wuji's raised Axe Heel**: the foot follows the shin (`flat` 0.2), the knee up and back;
+    at `flat` 1 the raised foot was wrenched flat across the top of the leg ("the leg broke and the feet is upside
+    down"). The Hauler's Stomp wind-up: the owner wants it scarier and more epic (open).
 - **[hard] Blue means parry.** Nothing of a boss that signals an attack is blue / cyan (cosmetic cyan only).
   Red cues and red floor telegraphs stay red under any spell family (ADR-wj-own-marks).
 - **[hard] Combat must read to a watcher.** At the game camera you can tell who strikes, where the blades meet

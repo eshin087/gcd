@@ -39,9 +39,14 @@ the game's own realisers), a one-page standard, and the owner's seven answers on
   Axe Heel: the rig held the raised foot's sole level with the ground (`flat` 1), wrenching it flat across the top of
   the leg, and the knee hint faced the floor on a leg pointing up; now `flat` 0.2 and the knee up and back
   (untouched/motion.js K.axe.held; every red axe kick of his). Anselm's Long Walk gets two dramatic wind-ups behind
-  `?lwWind=a|b` (a the drawn bow, b the gathering; falseSaint/moves/melee.js, `closeBy` 0.6 so the held shape stands
+  `?lwWind=a|b` (a the drawn bow, b the gathering; falseSaint/moves/melee.js, `closeBy` (0.68 in round 3: by the bow's plant) so the held shape stands
   still), filmed against today for the owner's pick. The boss motion baseline is raised for Shen Hui, Lu Wusheng,
   Xin Yi and Bai Wuji on purpose (the pace's timing, AFTER-LAUNCH).
+
+- **Round 3.** The owner picked the drawn bow (`?lwWind` default `a`; b removed) and asked for a straight punch: the
+  animator's soft reach left a ~45 deg elbow bend at full reach, so SAINT_KIT.motion opens his arms (`armSoft` [0.97,
+  0.999]) through the Long Walk, and the arm stays out to u 1.5; the walk-in done by the bow's plant, `closeBy` 0.68; the cue floor of saint pace phase 1 re-read 40 → 37 (`kit.motion(duelist)`: the duelist is passed now,
+  ARCHITECTURE). The Hauler's Stomp wind-up (scarier, more epic) is its own task.
 
 **Files:** src/entities/enemies/duelist/realise.js, the eight duelists' tuning.js / moves.js / pace.js,
 duelist/lookSwitch.js, ascendant/tuningBeam.js, untouched/moves/melee.js, falseSaint/moves/melee.js + tuning,

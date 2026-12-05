@@ -17,5 +17,6 @@ pick from here only after launch.
   boss-effects phase.
 - The motion audit's takes the readable pace added (tests/bossmotion-baseline.json, raised on purpose with the pace,
   2026-12-04): Shen Hui elbowFwd 11 → 17 (crane, windSpin, emberWhirl, ashString), spike 8 → 10 (crane P2 / P3);
-  Lu Wusheng, Xin Yi and Bai Wuji one or two each (spike, slide, popOut). The hold itself enters and leaves the cocked
+  Lu Wusheng, Xin Yi and Bai Wuji one or two each (spike, slide, popOut); Anselm slide 20 → 21 (the Long Walk's drawn
+  bow, phase 1: a 0.42 m skate as the walk-in finishes by the bow's plant, `closeBy` 0.68). The hold itself enters and leaves the cocked
   pose at rest (poses.js tangents); the flags follow the moves' new timing. Clean them and lower the file.
