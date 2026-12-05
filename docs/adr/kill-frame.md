@@ -46,6 +46,14 @@ frames froze a touch and a shove.
   flash or cut line, no starburst, no hit spark of his, no blade flare, no damage number (`player:hitDragon`
   `bare`); the wound is at his back (`exitAt` 0.5 m) and only his blood comes out there. Why: the duelist is drawn
   shifted away from the camera, so anything a little behind his centre prints on his front.
+- `?dbLance=0|a|b|c` (default 0, unpicked; `combat/killLance.js`): the owner on round 5 (2026-12-05), with the
+  reference clip again: "it still doesn't look clear the sword went into the boss's body ... i want it to look almost
+  the same vfx from 02 - 04 sec mark". The reference, frame by frame: a red ring spirals in on the target, a long
+  white-pink lance shoots through him far past his back with a cross flare, a paper frame with a black ink splat, then
+  streaks burst along the line both ways. At our camera (high, behind the hero) the thrust runs up the screen, so a
+  line along it at chest height (6.5 - 8.5 m) is what makes "through him" read; the soft depth test hides the part
+  inside him. a = the lance, flare and a burst out of his back; b = a + the wind-up ring; c = b + the ink splat and
+  the burst both ways, slower. The arcing gushes are left out under a lance (they printed as candle flames over it).
 - `?bigHit=` / `?crescent=a` (`combat/refHits.js` `RefHits`, on `player:hitDragon`): a small steel
   starburst and two spinning rings on a heavy / flurry / 5th combo hit; a fire crescent through him on a
   heavy and steel crescents with a short cyan tint on a light cut.

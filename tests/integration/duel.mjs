@@ -5246,6 +5246,43 @@ async function scenarioKillFrame() {
   const fMid = (G) => { G.game.events.emit('player:flurry', { art: 'deathblow', strikes: 3 }); G.game.events.emit('player:flurryHit', { n: 1, of: 3, last: false, planted: true }); };
   const fLast = killWith('b', 'finisher', fin), fFirst = killWith('b', 'finisher', fMid);
   assert(fLast.runs === 'WR' && fLast.blood && fLast.lent && fFirst.runs === '', `?killAt=finisher: the deathblow's last blow plays it with his blood (${fLast.runs}); an earlier blow does not (${fFirst.runs || 'none'})`);
+  // the lance (?dbLance=, combat/killLance.js; the owner's reference again, 2026-12-05): on the finisher a line through
+  // him reaching far out of his back, the brighter glare lent; the ink splat only with c; the arcing gushes left out;
+  // '0' (the default) the kill frame as before
+  {
+    const LN = await imp('src/combat/killLance.js');
+    const FP = await imp('src/render/firePalettes.js');
+    const lance = (mode) => {
+      LN.setDbLance(mode);
+      K.setKillFx('b');
+      K.setKillAt('finisher');
+      const G = build();
+      duel(G, { dist: 2.5 });
+      const { game } = G, d = game.dragon, p = game.player, kf = game.killFrame, F = game.fx.fire;
+      const m = { far: -9, n: 0, pal: null, splat: 0, stage: 0 };
+      const sp = F.spawn.bind(F);
+      F.spawn = (o) => {
+        m.n++;
+        const dx = d.position.x - p.position.x, dz = d.position.z - p.position.z, l = Math.hypot(dx, dz) || 1;
+        const ax = ((o.x - d.position.x) * dx + (o.z - d.position.z) * dz) / l;
+        if (kf.stage === 0 && kf.on) m.far = Math.max(m.far, ax);
+        if (kf.stage === 1) m.splat++;
+        return sp(o);
+      };
+      fin(G);
+      m.pal = F.paletteOf('void');
+      run(G, 3);
+      F.spawn = sp;
+      return m;
+    };
+    const l0 = lance('0'), la = lance('a'), lc = lance('c');
+    out(`   lance 0: reaches ${l0.far.toFixed(2)} m past him · a: ${la.far.toFixed(2)} m, ${la.n} blobs · c: ${lc.far.toFixed(2)} m, splat ${lc.splat} (a: ${la.splat})`);
+    assert(LN.DBLANCE_DEFAULT === '0', '?dbLance=0 is the default: the kill frame as the owner last saw it');
+    assert(la.far >= LN.LANCE_LOOK.line.len.a - 0.3 && la.far > l0.far + 2, `?dbLance=a: the lance reaches ${la.far.toFixed(2)} m out of his back (want ${LN.LANCE_LOOK.line.len.a} m; without it ${l0.far.toFixed(2)} m)`);
+    assert(la.pal === FP.FIRE_PALETTES.glare && l0.pal === FP.FIRE_PALETTES.glareDeep, '?dbLance: the void slot lent the brighter glare (the deep crimson without it)');
+    assert(lc.splat > la.splat + 100, `?dbLance=c: the ink splat drawn as the impact frames begin (${lc.splat} blobs then; a ${la.splat})`);
+    LN.setDbLance(LN.DBLANCE_DEFAULT);
+  }
   K.setKillFx(K.KILLFX_DEFAULT);
   K.setKillAt('finisher');
 

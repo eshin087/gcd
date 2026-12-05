@@ -882,6 +882,15 @@ Render helpers for creature modules:
   then one letter of `KILL_LOOK.frames[mode]` per `frame` s (`W` paper, `B` black, `R` red, `K` black; `a`
   `WWWBRWWK`, `b` `WWWWWRRR`: one dark flash), then a slow `hitstop` and the second gush. `game:retry` or a title /
   dead state clears it. No damage, no new event.
+  The clean entry (`?killClean=a|0`, default `a`; `KILL_CLEAN`): on the run-through's last cut the wound is at his
+  back and nothing is drawn where the blade goes in (`deathblowBareHit`, `player:hitDragon` `bare`).
+  The lance (`?dbLance=0|a|b|c`, default `0`; `combat/killLance.js`, after the owner's reference clip): on the
+  finisher the kill frame calls `lanceContact` at its start (a line through him `LANCE_LOOK.line.len` m out of his
+  back, a racing head, a cross flare and halo in the picture's plane), `lanceSplat` as the impact frames begin (`c`:
+  hot spikes the paper frame prints as ink), `lanceBurst` at the second beat (streaks along the line; `c` both ways)
+  and `lancePrelude` every frame (`b`, `c`: a ring spiralling in on his chest through the last cut, the void slot
+  lent early). A lance variant lends `glare` in place of `glareDeep`, holds the contact `LANCE_LOOK.hold` s, slows
+  `LANCE_LOOK.slow` after, and leaves out the arcing gushes. All heat in the void slot; sparks `fx.add`.
 - The kill move (ADR-kill-frame, `?killMove=0|a`, default `0`; `KILL_MOVE` in `combat/killFrame.js`): `Player._tryExecution`
   first tries `_tryKillDash(d)`: a duelist in its last phase (`nextPhaseHp` <= 0) with health under
   `max(hpMin, hp × maxHp)`, within `range` m and `arc` of the aim, turns the press into the charged `THRUST` heavy

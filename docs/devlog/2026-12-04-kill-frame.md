@@ -37,7 +37,18 @@ and the kill frame's wound moves to his back (0.5 m past his centre; its drops n
 Open: at the game camera the blood out of his back still prints partly over his torso (the same draw shift); not
 chased past three loops. Lab: `killClean`.
 
-**Files:** `src/entities/player/deathblow.js` (`DB_THROUGH`, `deathblowWaits`), `src/combat/killFrame.js` (new), `src/combat/refHits.js` (new), `src/render/pipeline.js` (the
+**Round 6 (2026-12-05): the lance, three variants** (`?dbLance=a|b|c`, default 0, unpicked). The owner on round 5,
+with the reference clip again: "it still doesn't look clear the sword went into the boss's body ... i want it to look
+almost the same vfx from 02 - 04 sec mark ... show me 2-3 more variations". The reference at 12 fps: a red ring
+spirals in on the target, a long white-pink lance through him far past his back with a cross flare and a halo, a
+paper frame with a black ink splat, then streaks along the line both ways. Our camera looks along the thrust, so
+the lance runs up the screen: 6.5 - 8.5 m of it at chest height reads as through him (the soft depth test hides
+the part inside). a: lance, flare, burst out of his back; b: a + the wind-up ring; c: b + the ink splat (hot
+spikes that the paper frame prints as ink) and the burst both ways, slower. Under a lance the arcing gushes are
+left out: they printed as candle flames over it. First film of c: the ring was too faint and the splat sparse;
+both doubled (`LANCE_LOOK`). Lab: `dbLance`.
+
+**Files:** `src/combat/killLance.js` (new: the lance), `src/entities/player/deathblow.js` (`DB_THROUGH`, `deathblowWaits`), `src/combat/killFrame.js` (new), `src/combat/refHits.js` (new), `src/render/pipeline.js` (the
 `uKill` block in the final pass), `src/render/fireField.js` (`paletteOf`), `src/ui/tells.js` (built and
 stepped there), `src/entities/player/player.js` (`_tryKillDash`, the kill dash's hit and pass-through),
 `src/dev/lab.js`, docs (ARCHITECTURE, STYLE).
@@ -47,7 +58,8 @@ lent and given back, nothing with the switch off; the dash fires only with its s
 him; the hit looks only with their switches and never on a guarded blow); `node tests/integration/duel.mjs .
 deathblow` part (thru): the finisher is the thrust, it lands with the point past `deep`, from within `gap` + 0.4 m,
 and he does not slide off the blade; part (clean): with `?killClean=a` nothing is spawned in front of his chest on
-the last cut (before: some), `player:hitDragon` is `bare` on that cut only, the wound at his back. Films: the owner's decision
+the last cut (before: some), `player:hitDragon` is `bare` on that cut only, the wound at his back; `killframe` the lance: a reaches its length out of his back, `glare` lent, the splat only with
+c. Films: the owner's decision
 page, round 2 (today vs new, player view and close, real speed and 0.4x).
 
 **Next.** The owner's look at the run-through at the game camera; if the exit still does not read from behind

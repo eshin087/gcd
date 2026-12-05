@@ -1,5 +1,6 @@
 import { mulberry32 } from '../core/rng.js';
 import { FIRE_PALETTES } from '../render/firePalettes.js';
+import { lanceOn, lanceHold, lanceSlow, lanceContact, lanceSplat, lanceBurst, lancePrelude, lanceBind } from './killLance.js';
 
 // THE KILL FRAME (?killfx=0|a|b; default 0 = as before; ADR-kill-frame). The owner's reference (a Unity VFX
 // clip, 2026-12-04): the death blow lands, his blood is thrown out of his back, then a few IMPACT FRAMES
@@ -36,6 +37,7 @@ export const KILLFX_DEFAULT = typeof location === 'undefined' ? '0' : 'b';
 export const KILLFX = { opts: OPTS, mode: OPTS.includes(q('killfx')) ? q('killfx') : KILLFX_DEFAULT };
 export const getKillFx = () => KILLFX.mode;
 export const setKillFx = (m) => (KILLFX.mode = OPTS.includes(m) ? m : KILLFX_DEFAULT);
+lanceBind(() => KILLFX.mode);
 
 // WHEN IT PLAYS (?killAt=parry|finisher|death; ADR-kill-frame). The owner, 2026-12-04, after round 2: "i didnt mean
 // death blow as in the boss dying but when you do a perfect parry from a blue warning attack" (the game's DEATHBLOW,
@@ -120,6 +122,7 @@ export class KillFrame {
     const ev = game?.events;
     this.art = ''; // the flurry running (player:flurry's art): the deathblow's is 'deathblow'
     this.blood = true; // blood (a blow in him) or the parry's sparks
+    this.lance = false; // the lance's variant plays on this one (?dbLance=, combat/killLance.js)
     this.clean = false; // the deathblow last cut with a clean entry (KILL_CLEAN): the wound at his back
     ev?.on('dragon:death', () => KILL_AT.mode === 'death' && this.start(true));
     ev?.on('player:flurry', (e) => (this.art = e?.art ?? ''));
@@ -169,8 +172,10 @@ export class KillFrame {
     this.stage = 0;
     this.t0 = this.realNow;
     if (this.blood) this._lend();
-    g.hitstop?.(KILL_LOOK.hitstop[0], KILL_LOOK.hitstop[1]);
+    this.lance = this.blood && KILL_AT.mode === 'finisher' && lanceOn(); // (?dbLance=, combat/killLance.js)
+    g.hitstop?.(this.lance ? lanceHold() : KILL_LOOK.hitstop[0], KILL_LOOK.hitstop[1]);
     this._contact();
+    if (this.lance) lanceContact(this);
   }
 
   clear() {
@@ -184,7 +189,7 @@ export class KillFrame {
     const f = this.game?.fx?.fire;
     if (!f?.setPalette || this.lent) return;
     this.lent = f.paletteOf?.('void') ?? FIRE_PALETTES.void;
-    f.setPalette('void', FIRE_PALETTES.glareDeep);
+    f.setPalette('void', lanceOn() && KILL_AT.mode === 'finisher' ? FIRE_PALETTES.glare : FIRE_PALETTES.glareDeep); // (the lance: the reference's white heart)
   }
 
   _giveBack() {
@@ -213,7 +218,7 @@ export class KillFrame {
       // (the clean entry: no white flash at the wound, its glow wraps his chest and reads as the blade's entry)
       if (!this.clean) F.spawn({ x: p.x, y: p.y, z: p.z, life: L.flash[2], size: L.flash[0], sizeEnd: L.flash[1], heat: 2.2, heatEnd: 0, kind: 'steel' });
     }
-    this._gush(1);
+    if (!this.lance) this._gush(1); // (the lance draws its own streaks in place of the arcing gushes: combat/killLance.js)
     this._drops(L.drops.contact, 1);
   }
 
@@ -261,7 +266,7 @@ export class KillFrame {
   /** The release after the frames: the second, bigger gush as the world comes back. */
   _explode() {
     const L = KILL_LOOK;
-    this._gush(L.gush2);
+    if (!this.lance) this._gush(L.gush2);
     this._drops(L.drops.release, 1.2);
   }
 
@@ -280,12 +285,16 @@ export class KillFrame {
 
   /** Every frame (real time). */
   update() {
+    if (KILL_AT.mode === 'finisher') lancePrelude(this); // (the lance's wind-up ring: before the kill frame starts)
     if (!this.on) return;
     if (KILLFX.mode === '0') return this.clear();
     const L = KILL_LOOK, t = this.realNow - this.t0;
-    const seq = L.frames[KILLFX.mode] ?? L.frames.a, fl = t - L.flickerAt, nF = seq.length;
+    const seq = L.frames[KILLFX.mode] ?? L.frames.a, fl = t - (this.lance ? lanceHold() : L.flickerAt), nF = seq.length;
     if (fl >= 0 && fl < nF * L.frame) {
-      if (this.stage === 0) this.stage = 1;
+      if (this.stage === 0) {
+        this.stage = 1;
+        if (this.lance) lanceSplat(this);
+      }
       const ch = seq[Math.min(nF - 1, Math.floor(fl / L.frame))];
       this._write(MODE[ch] ?? 0);
       // the world holds while the frames run
@@ -295,8 +304,10 @@ export class KillFrame {
     this._write(0);
     if (this.stage === 1 && fl >= nF * L.frame) {
       this.stage = 2;
-      this.game?.hitstop?.(L.slowAfter[0], L.slowAfter[1]);
+      const sl = this.lance ? lanceSlow() : L.slowAfter;
+      this.game?.hitstop?.(sl[0], sl[1]);
       this._explode();
+      if (this.lance) lanceBurst(this);
     }
     if (t >= L.restoreAt) {
       this.on = false;
