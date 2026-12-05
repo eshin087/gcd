@@ -67,6 +67,9 @@ not stack history here (that is the devlog's job). Keep each section short.
   finisher is the thrust and lands with the point out of his back: "right now it just looks like the sword is
   pushing the boss"). Round 1's big crimson starburst and long streaks were "too messy". A second exception to
   "no background colour change", for this moment only.
+  `?killClean=a` (round 5, the owner's note: "make it go into the charcter and the tip disappears"): nothing is
+  drawn where the blade goes in on that cut (no flash, cut line, starburst, hit spark, blade flare or damage number);
+  only his blood comes out of his back.
 - **[owner, 2026-12-04] Big hits: starburst a** (`?bigHit=a`: a small white star, two tilted rings turning, a
   few drops). Turned down: the glint, the echo, the ember (fire) and the ground ring.
 - **[owner] Grove: an unanswered sword draw costs about half health (75 of 160 + knockdown), not a kill**;

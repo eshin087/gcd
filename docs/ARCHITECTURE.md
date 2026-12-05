@@ -7169,9 +7169,11 @@ it, or drains `records.recent()` at boot; neither changes what is stored.
 Player → hud/audio/fx/flow:
 - `player:attack {kind:'light'|'heavy'|'slam'|'cleave'|'thrust', combo, charge, name}` (swing starts; combo 1–5 = the chain hit, slam = hit 5, the sprint slash and the roll cut report 1; heavy = a heavy branch, combo 0–4 = the light it followed (ADR-115; the Earthbreaker after the fourth is kind slam); cleave = the charge's release, thrust = the execution against a duelist; name = the attack's data name, combat.js),
   `player:charge {t}` (charge start; t = seconds to full charge), `player:slam {x, z}` (the slam meets the ground: shard burst),
-  `player:hitDragon {damage, part, point, heavy, crit, kind, guarded, combo, weight, shards}` (heavy = slam / cleave / thrust / plunge; kind 'plunge' = the
+  `player:hitDragon {damage, part, point, heavy, crit, kind, guarded, combo, weight, shards, bare}` (heavy = slam / cleave / thrust / plunge; kind 'plunge' = the
   head-stab, crit on an execution; guarded = a duelist's guard turned it: damage 0; point = where the cut is drawn
   (on a duelist: after his shove, where he is drawn in the held frame);
+  bare = the deathblow's last cut run through him under the kill frame's clean entry (deathblow.js deathblowBareHit,
+  killFrame.js KILL_CLEAN): nothing is drawn where the blade goes in (no damage number, starburst or hit spark);
   combo = the chain hit 1-5 (1 outside the chain); weight = the cut's look and sound tier, the attack's contact:
   light, sweep, point, slam, cleave or execute; the plunge's has neither; shards = true when only the slam's ground
   shards hit (the blade is in the ground: weight null, no cut drawn, no blade sound)), `player:hurt {damage, kind, hp}`,

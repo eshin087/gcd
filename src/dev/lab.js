@@ -25,7 +25,7 @@ import { DB_MATRIX, getDbMatrix, setDbMatrix } from '../combat/deathblowMatrix.j
 import { BLACK, getBlack, setBlack } from '../combat/blackout.js';
 import { RED_TRAIL, getRedTrail, setRedTrail } from '../combat/redTrail.js';
 import { BLACK_IMPACT, getBlackImpact, setBlackImpact } from '../combat/blackImpact.js';
-import { KILLFX, getKillFx, setKillFx, KILL_MOVE, setKillMove, KILL_AT, setKillAt } from '../combat/killFrame.js';
+import { KILLFX, getKillFx, setKillFx, KILL_MOVE, setKillMove, KILL_AT, setKillAt, KILL_CLEAN, setKillClean } from '../combat/killFrame.js';
 import { REF_HITS, setBigHit, setCrescent } from '../combat/refHits.js';
 import { DB_SFX, getDbSfx, setDbSfx } from '../audio/deathblowSfx.js';
 import { PARRY_FX, parryFxMode, setParryFx, parryGrowMode, setParryGrow } from '../combat/parrySparks.js';
@@ -1908,6 +1908,11 @@ export class Lab {
       this._syncCutBtns();
     });
     this.ui.killAtBtn.title = "when the impact frames play (?killAt=; ADR-kill-frame): finisher (the default, the owner's pick) = the deathblow's last blow, his blood; parry = the perfect parry of a blue blow, steel sparks at the crossed blades; death = the blow that kills him";
+    this.ui.killCleanBtn = button(stkGrid, `killClean ${KILL_CLEAN.mode}`, () => {
+      setKillClean(cyc(KILL_CLEAN.opts, KILL_CLEAN.mode));
+      this._syncCutBtns();
+    });
+    this.ui.killCleanBtn.title = "the deathblow's last cut, run through him (?killClean=; ADR-kill-frame): a (the default, the owner's note 2026-12-04) = nothing is drawn where the blade goes in (no flash, cut line, starburst, hit spark, blade flare or damage number): its point vanishes in him and his blood bursts out of his back; 0 = as before";
     this.ui.killMoveBtn = button(stkGrid, `killMove ${KILL_MOVE.mode}`, () => {
       setKillMove(cyc(KILL_MOVE.opts, KILL_MOVE.mode));
       this._syncCutBtns();
@@ -2265,6 +2270,7 @@ export class Lab {
     if (this.ui.blackImpactBtn) this.ui.blackImpactBtn.textContent = `blackImpact ${getBlackImpact()}`;
     if (this.ui.killfxBtn) this.ui.killfxBtn.textContent = `killfx ${getKillFx()}`;
     if (this.ui.killAtBtn) this.ui.killAtBtn.textContent = `killAt ${KILL_AT.mode}`;
+    if (this.ui.killCleanBtn) this.ui.killCleanBtn.textContent = `killClean ${KILL_CLEAN.mode}`;
     if (this.ui.killMoveBtn) this.ui.killMoveBtn.textContent = `killMove ${KILL_MOVE.mode}`;
     if (this.ui.bigHitBtn) this.ui.bigHitBtn.textContent = `bigHit ${REF_HITS.bigHit}`;
     if (this.ui.crescentBtn) this.ui.crescentBtn.textContent = `crescent ${REF_HITS.crescent}`;

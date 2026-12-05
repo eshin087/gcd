@@ -47,6 +47,22 @@ const AT_OPTS = ['parry', 'finisher', 'death'];
 export const KILL_AT = { opts: AT_OPTS, mode: AT_OPTS.includes(q('killAt')) ? q('killAt') : 'finisher' };
 export const setKillAt = (m) => (KILL_AT.mode = AT_OPTS.includes(m) ? m : 'finisher');
 
+// A CLEAN ENTRY (?killClean=a|0; default a; ADR-kill-frame). The owner, 2026-12-04, on the run-through (?dbThrough=a):
+// "the sword doesn't look like its piercing the character. make it go into the charcter and the tip disappears like
+// its going intto him". Filmed with every effect off, the blade does go into him and its point vanishes in his body;
+// what hid that, found frame by frame: the kill frame's white cut line and flash (he is drawn shifted away from the
+// camera, so anything a little behind his centre lands on his front), the big hit's starburst (refHits), his own hit
+// spark (duelist / dragon hitSpark), the blade's contact flare and the damage number. 'a': on the deathblow's last cut
+// run through him (deathblow.js deathblowBareHit; player:hitDragon carries `bare`) none of those is drawn; the wound
+// is at his BACK (`exitAt` m past his centre along the blow) and only the blood comes out there, so the blade goes in,
+// its point vanishes in him, and his blood bursts out behind. '0': as before.
+const CLEAN_OPTS = ['0', 'a'];
+export const KILLCLEAN_DEFAULT = typeof location === 'undefined' ? '0' : 'a'; // (the headless suites keep it off)
+export const KILL_CLEAN = { opts: CLEAN_OPTS, mode: CLEAN_OPTS.includes(q('killClean')) ? q('killClean') : KILLCLEAN_DEFAULT, exitAt: 0.5 };
+export const setKillClean = (m) => (KILL_CLEAN.mode = CLEAN_OPTS.includes(m) ? m : KILLCLEAN_DEFAULT);
+/** Is the kill frame's clean entry on for the deathblow's last cut (refHits asks it before its starburst)? */
+export const killCleanFinisher = () => KILLFX.mode !== '0' && KILL_AT.mode === 'finisher' && KILL_CLEAN.mode === 'a';
+
 // THE KILL MOVE (?killMove=0|a; default 0; ADR-kill-frame; the owner picked it from the reference, 2026-12-04, "show
 // me a clip"): when the hero's next blow would kill a duelist boss in his last phase (hp at most `hp` of his max, or
 // `hpMin`), an attack press within `range` m and `arc` of his facing becomes a DASH-THROUGH THRUST: the execution's
@@ -104,6 +120,7 @@ export class KillFrame {
     const ev = game?.events;
     this.art = ''; // the flurry running (player:flurry's art): the deathblow's is 'deathblow'
     this.blood = true; // blood (a blow in him) or the parry's sparks
+    this.clean = false; // the deathblow last cut with a clean entry (KILL_CLEAN): the wound at his back
     ev?.on('dragon:death', () => KILL_AT.mode === 'death' && this.start(true));
     ev?.on('player:flurry', (e) => (this.art = e?.art ?? ''));
     ev?.on('player:flurryHit', (e) => KILL_AT.mode === 'finisher' && e?.planted && e?.last && this.art === 'deathblow' && this.start(true));
@@ -130,10 +147,12 @@ export class KillFrame {
     this.d.x = dx;
     this.d.z = dz;
     this.blood = !!blood;
+    this.clean = this.blood && KILL_AT.mode === 'finisher' && KILL_CLEAN.mode === 'a';
     if (this.blood) {
-      this.p.x = fin(b.x) - dx * 0.25;
+      const w = this.clean ? KILL_CLEAN.exitAt : -0.25; // (the wound: his back, or his front as before)
+      this.p.x = fin(b.x) + dx * w;
       this.p.y = fin(b.y) + KILL_LOOK.chest;
-      this.p.z = fin(b.z) - dz * 0.25;
+      this.p.z = fin(b.z) + dz * w;
     } else {
       const S = KILL_LOOK.sparks, at = Math.min(S.atMax, len * S.at);
       this.p.x = fin(hp.x) + dx * at;
@@ -182,12 +201,17 @@ export class KillFrame {
   _contact() {
     const F = this.game?.fx?.fire, L = KILL_LOOK, p = this.p, d = this.d;
     if (F) {
-      const C = L.cut, n = Math.round((C.back + C.ahead) / C.step);
+      // (the clean entry, KILL_CLEAN: no white cut through him either. He is drawn shifted away from the camera, so a
+      // line that starts behind his centre lands on his front and reads as a flash where the blade goes in; the blood
+      // out of his back is the exit)
+      const C = L.cut;
+      const n = this.clean ? -1 : Math.round((C.back + C.ahead) / C.step);
       for (let i = 0; i <= n; i++) {
         const s = -C.back + (C.back + C.ahead) * (i / n), t = Math.abs(s) / Math.max(C.back, C.ahead);
         F.spawn({ x: p.x + d.x * s, y: p.y, z: p.z + d.z * s, life: C.life * (1 - 0.5 * t), size: C.w * (1 - 0.6 * t), sizeEnd: 0.03, heat: 2.2, heatEnd: 0.2, kind: 'steel' });
       }
-      F.spawn({ x: p.x, y: p.y, z: p.z, life: L.flash[2], size: L.flash[0], sizeEnd: L.flash[1], heat: 2.2, heatEnd: 0, kind: 'steel' });
+      // (the clean entry: no white flash at the wound, its glow wraps his chest and reads as the blade's entry)
+      if (!this.clean) F.spawn({ x: p.x, y: p.y, z: p.z, life: L.flash[2], size: L.flash[0], sizeEnd: L.flash[1], heat: 2.2, heatEnd: 0, kind: 'steel' });
     }
     this._gush(1);
     this._drops(L.drops.contact, 1);
@@ -223,7 +247,7 @@ export class KillFrame {
     const A = this.game?.fx?.alpha, D = KILL_LOOK.drops, S = KILL_LOOK.sparks, p = this.p, d = this.d, bl = this.blood;
     if (!A) return;
     for (let i = 0; i < n; i++) {
-      const back = bl ? (i % 6 === 0 ? -0.5 : 1) : 1, sd = i % 2 ? 1 : -1, dx = bl ? d.x : -d.z * sd, dz = bl ? d.z : d.x * sd;
+      const back = bl ? (i % 6 === 0 && !this.clean ? -0.5 : 1) : 1, sd = i % 2 ? 1 : -1, dx = bl ? d.x : -d.z * sd, dz = bl ? d.z : d.x * sd;
       const fan = this._r(-0.7, 0.7), c = Math.cos(fan), sn = Math.sin(fan), sp = this._r(2, 8) * k;
       A.spawn({
         x: p.x, y: p.y + this._r(-0.25, 0.2), z: p.z,

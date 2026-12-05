@@ -25,6 +25,7 @@ import { mulberry32 } from '../../core/rng.js';
 import { DEFENSE } from '../../combat/rules.js';
 import { streakTier } from '../../combat/streak.js';
 import { deathblowHit, getDbFx } from '../../combat/deathblowFx.js';
+import { killCleanFinisher } from '../../combat/killFrame.js';
 import { deathblowMatrixStart, deathblowMatrixHit, deathblowMatrixEnd } from '../../combat/deathblowMatrix.js';
 import { LIGHT, HEAVY, THRUST, ROLL_ATK, CHARGE, HIT_FEEL, chargeStats } from './combat.js';
 import * as THREE from 'three';
@@ -75,6 +76,13 @@ export const DBTHROUGH_DEFAULT = typeof location === 'undefined' ? '0' : 'a';
 export const DB_THROUGH = { opts: THRU_OPTS, mode: THRU_OPTS.includes(q('dbThrough')) ? q('dbThrough') : DBTHROUGH_DEFAULT, gap: 1.6, maxStep: 1.9, deep: 1.25 };
 export const setDbThrough = (m) => (DB_THROUGH.mode = THRU_OPTS.includes(m) ? m : DBTHROUGH_DEFAULT);
 const throughOn = () => DB_THROUGH.mode !== '0';
+/** The hit landing now is the deathblow's last cut run through him under the kill frame's clean entry (killFrame.js
+ *  KILL_CLEAN; the owner's note 2026-12-04: the blade goes in and its tip disappears into him): nothing may flash or
+ *  spray where the blade goes in (the boss's own hit spark, the starburst, the weight's entry look). */
+export const deathblowBareHit = (P) => {
+  const S = P?.db;
+  return !!P?.atk?.rip?.db && !!S && S.i >= S.n - 1 && throughOn() && killCleanFinisher();
+};
 
 /** Does the combo the hero's parry just armed take this parry from `att`'s blade lock? (player.deathblowClaims) */
 export function deathblowClaims(P, att) {
@@ -633,7 +641,7 @@ export function deathblowLanded(P, dealt) {
   const hilt = P.sweep?.valid ? P._bladePoint(0, V) : null;
   const base = { x: fin(hilt?.x, pt.x), y: fin(hilt?.y, pt.y), z: fin(hilt?.z, pt.z) };
   try {
-    deathblowHit?.(g, { x: pt.x, y: pt.y, z: pt.z, dx: S.dx, dz: S.dz, i: i + 1, n, last, a0, a1, thrust: S.moveOf?.kind === 'thrust', path: S.path.subarray(0, S.pathN * 3), base, hold, clean: S.rc });
+    deathblowHit?.(g, { x: pt.x, y: pt.y, z: pt.z, dx: S.dx, dz: S.dz, i: i + 1, n, last, a0, a1, thrust: S.moveOf?.kind === 'thrust', path: S.path.subarray(0, S.pathN * 3), base, hold, clean: S.rc, bare: deathblowBareHit(P) });
   } catch (err) {
     console.error('[deathblow] fx failed', err);
   }

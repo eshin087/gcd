@@ -21,7 +21,7 @@ import { HitReact } from '../enemies/duelist/react.js';
 import { impactK } from '../../combat/impact.js';
 import { Flurry } from './flurry.js';
 import { riposteMode, startRiposteCut, riposteTakeHit, riposteCutLanded, riposteContact } from './riposteCut.js';
-import { newDeathblowState, armDeathblow, tickDeathblow, deathblowTakeHit, deathblowLanded, deathblowClaims, dbWeight, deathblowWaits } from './deathblow.js';
+import { newDeathblowState, armDeathblow, tickDeathblow, deathblowTakeHit, deathblowLanded, deathblowClaims, dbWeight, deathblowWaits, deathblowBareHit } from './deathblow.js';
 import { deathblowFxUpdate, deathblowFxClear } from '../../combat/deathblowFx.js';
 import { deathblowMatrixUpdate, deathblowMatrixClear } from '../../combat/deathblowMatrix.js';
 import { SwordMystic } from './swordMystic.js';
@@ -4017,12 +4017,13 @@ export class Player {
       }
     }
     // (the slam's ground shards: the blade is in the ground, no cut: no cut weight, no blade sound)
-    this._emit('player:hitDragon', { damage: dealt, part, point, heavy, crit, kind: d.kind, guarded, combo: d.combo ?? 1, weight: viaShards ? null : d.contact ?? (heavy ? 'slam' : 'light'), shards: viaShards });
+    this._emit('player:hitDragon', { damage: dealt, part, point, heavy, crit, kind: d.kind, guarded, combo: d.combo ?? 1, weight: viaShards ? null : d.contact ?? (heavy ? 'slam' : 'light'), shards: viaShards, bare: deathblowBareHit(this) });
     // turned by a guard: the guard draws the clash and sets its own freeze; no cut, no sparks of his
     if (guarded) return;
     if (dealt > 0) this._guardGain(heavy ? GUARD.hit.heavy : GUARD.hit.light);
     // (the steel flares at its own contact: not when the shards hit and the blade is in the ground)
-    if (!viaShards) this.bladeFlare = Math.max(this.bladeFlare, heavy || crit ? TUNE.bladeFlare.hit[1] : TUNE.bladeFlare.hit[0]);
+    // (not on the deathblow's clean finisher: the tip goes into him unlit, deathblow.js deathblowBareHit)
+    if (!viaShards && !deathblowBareHit(this)) this.bladeFlare = Math.max(this.bladeFlare, heavy || crit ? TUNE.bladeFlare.hit[1] : TUNE.bladeFlare.hit[0]);
     // the contact, for the animator and other areas: when (the attack clock: anim.js attackPose's bite;
     // −1 = none) and which way the blade went
     a.hitAt = a.t;

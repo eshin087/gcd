@@ -41,6 +41,11 @@ frames froze a touch and a shove.
   the blade through him: measured, the contact from 1.8 m, the point 1.1 m out of his back, no slide in the hold.
   At the game camera (behind the hero) the exit hides in his silhouette; the cut line and the gush out of his back
   carry it. A drawn blood "blade" out of his back was tried and did not show under the burst and gush (dropped).
+- `?killClean=a|0` (default a; `KILL_CLEAN`, `deathblowBareHit`): on the run-through's last cut nothing is drawn
+  where the blade goes in (the owner, 2026-12-04: "the tip disappears like its going intto him"): no kill-frame
+  flash or cut line, no starburst, no hit spark of his, no blade flare, no damage number (`player:hitDragon`
+  `bare`); the wound is at his back (`exitAt` 0.5 m) and only his blood comes out there. Why: the duelist is drawn
+  shifted away from the camera, so anything a little behind his centre prints on his front.
 - `?bigHit=` / `?crescent=a` (`combat/refHits.js` `RefHits`, on `player:hitDragon`): a small steel
   starburst and two spinning rings on a heavy / flurry / 5th combo hit; a fire crescent through him on a
   heavy and steel crescents with a short cyan tint on a light cut.

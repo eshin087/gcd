@@ -4864,6 +4864,64 @@ async function scenarioDeathblow() {
     assert(ta.slide <= 0.25, `(thru) a: he does not slide off the blade through the first 0.3 s (${ta.slide.toFixed(2)} m)`);
     DR0.setDbThrough(DR0.DBTHROUGH_DEFAULT);
   }
+  // (clean) THE CLEAN ENTRY (?killClean=a, ADR-kill-frame; the owner, 2026-12-04: "make it go into the charcter and the
+  // tip disappears like its going intto him"): on the run-through's last cut nothing is drawn in front of his chest (the
+  // kill frame's flash and cut line, the starburst, his hit spark: fire and ash letters), player:hitDragon says `bare`,
+  // and the kill frame's wound is at his back; '0' as before (the headless default)
+  {
+    const K = await imp('src/combat/killFrame.js');
+    DR0.setDbRead(DR0.DBREAD_DEFAULT);
+    DBFX.setDbFx(DBFX.DBFX_DEFAULT);
+    DR0.setDbThrough('a');
+    K.setKillFx('b');
+    K.setKillAt('finisher');
+    const watch = (sys, m) => {
+      const f = sys.spawn;
+      sys.spawn = (o) => {
+        const S = p.db;
+        // (every spawn of the last blow, its real time kept: counted from the contact's frame, see below)
+        if (o && Number.isFinite(o.x) && p.atk?.rip?.db && S && S.i >= S.n - 1) {
+          const dx = d.position.x - p.position.x, dz = d.position.z - p.position.z, l = Math.hypot(dx, dz) || 1;
+          const ax = ((o.x - d.position.x) * dx + (o.z - d.position.z) * dz) / l, lat = Math.abs(((o.x - d.position.x) * dz - (o.z - d.position.z) * dx) / l);
+          if (ax > -0.8 && ax < 0.25 && lat < 0.8 && (o.y ?? 1) > 0.4) m.seen.push(game.realTime);
+        }
+        return f.call(sys, o);
+      };
+      return () => (sys.spawn = f);
+    };
+    const clean = (mode) => {
+      K.setKillClean(mode);
+      const m = { front: 0, seen: [], tHit: -1, bare: [], tEnd: -1, wound: null };
+      const un = [watch(game.fx.fire, m), watch(game.fx.alpha, m)];
+      const offH = game.events.on('player:hitDragon', (e) => {
+        if (!p.atk?.rip?.db) return;
+        m.bare.push(!!e.bare);
+        const S = p.db;
+        if (S && S.i >= S.n - 1) m.tHit = game.realTime; // (the last cut's contact frame: his own hit spark is drawn in it, before this event)
+      });
+      const offF = game.events.on('player:flurryHit', (e) => {
+        if (!e?.last) return;
+        m.tEnd = game.realTime + 0.15;
+        const kf = game.killFrame, dx = d.position.x - p.position.x, dz = d.position.z - p.position.z, l = Math.hypot(dx, dz) || 1;
+        if (kf?.on) m.wound = ((kf.p.x - d.position.x) * dx + (kf.p.z - d.position.z) * dz) / l;
+      });
+      take('deathblow', { move: 'fallingAsh', run: 3, secs: 6, posture: 20, until: () => m.tEnd > 0 && game.realTime > m.tEnd + 0.1 });
+      un.forEach((u) => u());
+      m.front = m.seen.filter((t) => m.tHit >= 0 && t >= m.tHit && t <= m.tHit + 0.15).length;
+      offH();
+      offF();
+      return m;
+    };
+    const c0 = clean('0'), ca = clean('a');
+    out(`   (clean) 0: ${c0.front} letters in front of his chest on the last cut, wound ${c0.wound?.toFixed(2)} m, bare ${c0.bare.join(',')} · a: ${ca.front}, wound ${ca.wound?.toFixed(2)} m, bare ${ca.bare.join(',')}`);
+    assert(K.KILLCLEAN_DEFAULT === '0', '(clean) the headless suites keep the clean entry off');
+    assert(c0.front > 0 && ca.front === 0, `(clean) a: nothing drawn in front of his chest on the last cut (${ca.front}; before ${c0.front})`);
+    assert(ca.bare.length >= 2 && ca.bare[ca.bare.length - 1] === true && ca.bare.slice(0, -1).every((b) => !b) && c0.bare.every((b) => !b), `(clean) player:hitDragon is bare on the last cut only (${ca.bare.join(',')}; 0: ${c0.bare.join(',')})`);
+    assert(ca.wound >= K.KILL_CLEAN.exitAt - 0.05 && c0.wound < 0, `(clean) the wound at his back (${ca.wound?.toFixed(2)} m past his centre; before ${c0.wound?.toFixed(2)})`);
+    K.setKillClean(K.KILLCLEAN_DEFAULT);
+    K.setKillFx(K.KILLFX_DEFAULT);
+    DR0.setDbThrough(DR0.DBTHROUGH_DEFAULT);
+  }
   DBFX.setDbFx(DBFX.DBFX_DEFAULT);
   RC.setRiposteMode(RC.RIPOSTE_DEFAULT);
   assert(RC.RIPOSTE_CUT.opts.includes('old') && RC.RIPOSTE_CUT.opts.includes('planted') && RC.RIPOSTE_DEFAULT === 'deathblow', 'deathblow is the default; old and planted stay options');

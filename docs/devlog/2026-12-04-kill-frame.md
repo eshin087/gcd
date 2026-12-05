@@ -25,6 +25,18 @@ hero) the exit is still mostly inside his silhouette: the side view shows it pla
 switch off. STYLE's "keep it calm" carries the impact frames as the owner's exception for this one moment. Lab:
 `dbThru`.
 
+**Round 5 (2026-12-05): a clean entry** (`?killClean=a`, the default). The owner on round 4: "the sword doesn't look
+like its piercing the character. make it go into the charcter and the tip disappears like its going intto him".
+Filmed with every effect off, the blade already goes into him and its point vanishes: what hid it was drawn on top.
+Found frame by frame (side camera, then every particle spawned in the hit frames with its caller): the kill frame's
+white flash and white cut line (the duelist is drawn shifted away from the camera, so a line that starts behind his
+centre lands on his front), the big hit's starburst (refHits), his own hit spark (`duelist` / `dragon` `hitSpark`),
+the blade's contact flare and the damage number. On the run-through's last cut none of those is drawn
+(`deathblowBareHit`; `player:hitDragon` carries `bare`), the deathblow look draws only what flies out of his back,
+and the kill frame's wound moves to his back (0.5 m past his centre; its drops no longer fly back toward the hero).
+Open: at the game camera the blood out of his back still prints partly over his torso (the same draw shift); not
+chased past three loops. Lab: `killClean`.
+
 **Files:** `src/entities/player/deathblow.js` (`DB_THROUGH`, `deathblowWaits`), `src/combat/killFrame.js` (new), `src/combat/refHits.js` (new), `src/render/pipeline.js` (the
 `uKill` block in the final pass), `src/render/fireField.js` (`paletteOf`), `src/ui/tells.js` (built and
 stepped there), `src/entities/player/player.js` (`_tryKillDash`, the kill dash's hit and pass-through),
@@ -34,7 +46,8 @@ stepped there), `src/entities/player/player.js` (`_tryKillDash`, the kill dash's
 lent and given back, nothing with the switch off; the dash fires only with its switch, kills, ends past
 him; the hit looks only with their switches and never on a guarded blow); `node tests/integration/duel.mjs .
 deathblow` part (thru): the finisher is the thrust, it lands with the point past `deep`, from within `gap` + 0.4 m,
-and he does not slide off the blade. Films: the owner's decision
+and he does not slide off the blade; part (clean): with `?killClean=a` nothing is spawned in front of his chest on
+the last cut (before: some), `player:hitDragon` is `bare` on that cut only, the wound at his back. Films: the owner's decision
 page, round 2 (today vs new, player view and close, real speed and 0.4x).
 
 **Next.** The owner's look at the run-through at the game camera; if the exit still does not read from behind

@@ -7,6 +7,7 @@ import { TELL, TELL_STYLE, RESULT, POSTURE, DEFENSE, tellDefaults, dodgeOnly } f
 import { blackBody } from '../../../combat/blackout.js';
 import { buildHero, setHeroGlyphScale, installLean, LEAN, HERO_SCALE, DIM } from '../../player/model.js';
 import { REACH } from '../../player/combat.js';
+import { deathblowBareHit } from '../../player/deathblow.js';
 import { HeroAnimator } from '../../player/anim.js';
 import { perPhase } from './realise.js';
 import { DuelBrain } from './brain.js';
@@ -354,7 +355,7 @@ export class Duelist {
     if (pt && Number.isFinite(pt.x + pt.y + pt.z)) {
       // (his spray starts on him where he is drawn after the shove: the cut moved with him)
       const hx = pt.x + fin(this.position.x - px0, 0), hz = pt.z + fin(this.position.z - pz0, 0);
-      this.fx.hitSpark(hx, pt.y, hz, sx, sz, heavy || crit);
+      if (!deathblowBareHit(this.game?.player)) this.fx.hitSpark(hx, pt.y, hz, sx, sz, heavy || crit); // (the clean finisher: nothing at the entry)
       hurt = this._lastHurtPt.set(hx, pt.y, hz);
     }
     // the body answers where it was hit (react.js; a sword's cut only, never his own returned bolt).
