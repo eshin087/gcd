@@ -280,6 +280,48 @@ function bossList(d) {
   });
   out.walk = foot(9, 2.2, 'his approach from 9 m (the AI on, no move chosen)');
   out.circle = foot(3, 3, 'circling in reach (the AI on, no move chosen)');
+  // THE SLAM (?slam=a, ADR-arena-throws): the hero's full-charge cleave lands with a piece of the set at his back
+  // (`--query slam=a` against `--base-query slam=0`). He is put `gap` m in front of the nearest standing piece
+  // that stands up (a pillar, a colossus, a car ...), the hero east of him; his guard held down so the cut lands.
+  out['slam:cleave'] = {
+    what: 'the hero full-charge cleave lands with a piece of the set at his back (?slam=a throws him into it)', dist: 3.2, max: 4.5, tail: 45,
+    setup: (c) => slamStage(c),
+    start: (c) => { slamHold(c); press(c.g, '@heavy'); },
+    frame: (c, f) => {
+      slamHold(c);
+      if (f === 75) free(c.g, '@heavy');
+    },
+    done: (c, f) => f > 90 && c.g.dragon.mode !== 'react' && !busy(c.g.player),
+  };
+  // the riposte's throw: his first blue blow parried (a plain parry, as the training's 'deathblowBlue': four
+  // perfect parries behind the hero), the planted combo answers it and its last blow throws him into the piece
+  out['slam:riposte'] = {
+    what: 'a blue blow parried, the planted combo, its last blow throws him into the piece at his back (?slam=a)', dist: 3.2, max: 8, tail: 45,
+    setup: (c) => {
+      slamStage(c);
+      const ab = c.g.dragon.debug.abilities?.() ?? [];
+      c.withMove = ab.find((a) => a.tell === 'blue' && (a.phase ?? 1) <= (c.g.dragon.phase ?? 1))?.name;
+    },
+    start: (c) => {
+      const d = c.g.dragon, p = c.g.player;
+      c.pressed = -1;
+      p.parryRun = 4;
+      if (Number.isFinite(d.posture)) d.posture = 30;
+      hold(c);
+      return !!c.withMove && d.debug.trigger(c.withMove);
+    },
+    frame: (c, f) => {
+      hold(c);
+      const a = c.g.dragon.brain?.act, b = a?.beats?.find((x) => !x.feint);
+      if (c.pressed < 0 && b && b.impact - a.t <= 0.2185) {
+        press(c.g, '@block');
+        c.pressed = f;
+      }
+      if (c.pressed >= 0 && f === c.pressed + 3) free(c.g, '@block');
+      c.tag = c.withMove;
+    },
+    done: (c, f) => c.pressed >= 0 && f > c.pressed + 60 && !c.g.player.db?.phase && c.g.dragon.mode !== 'react' && c.g.dragon.mode !== 'act' && !busy(c.g.player),
+  };
   for (const k of Object.keys(d.brain?.C ?? {})) {
     if (!REACTS.has(k)) continue;
     out[`react:${k}`] = {
@@ -295,6 +337,24 @@ const hold = (c) => {
   const b = c.g.dragon.brain;
   b.gapT = 1e9;
   if (b.counter) b.counter.pending = false;
+};
+
+/** The slam's film: him `gap` m east of a tall piece west of the arena's middle (the hero comes from the east, so
+ *  the blow throws him west into it). */
+function slamStage(c, gap = 2.7) {
+  const g = c.g, d = g.dragon, W = g.world?.destructibles;
+  const list = (W?.list ?? []).filter((b) => b.state === 0 && !b.floor && !b.border && !b.top && b.h > 1.6 && b.hp < Infinity && b.x < -4);
+  list.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
+  const b = list.find((q) => Math.abs(q.z) < 3) ?? list[0];
+  if (!b) return;
+  c.piece = b;
+  d.position.set(b.x + b.r + gap, 0, b.z);
+  d.yaw = Math.PI / 2;
+  hold(c);
+}
+const slamHold = (c) => {
+  hold(c);
+  c.g.dragon.brain.raiseT = 99; // (his guard down: the cleave lands)
 };
 
 /** Put a duelist in phase / form n (the change not played, as the Lab's `_skipToPhase`) before a move of that phase. */

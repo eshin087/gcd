@@ -6,6 +6,7 @@ import http from 'node:http';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(process.argv[2] || '.');
 const SECRET = path.join(ROOT, '.env.servecheck'); // matched by .gitignore's `.env*`
@@ -90,6 +91,56 @@ const PRIVATE = [
   '/.REVIEW/servecheck.json',
 ];
 const PUBLIC = ['/', '/index.html', '/package.json', '/src/main.js', '/.gitignore', '/src/ui/whatsNew.gen.js']; // (the last: WHAT'S NEW from changes/, made by the server)
+
+// the decision page's server (scripts/moves/decide.mjs → clipServe.mjs, ADR-review-pages): a range it cannot meet
+// answers 416 and the server keeps serving (2026-12-06: a stale clip size on the phone sent a start past the end, and
+// the read stream's throw took the owner's page down)
+const ranged = (port, urlPath, range) =>
+  new Promise((resolve) => {
+    const req = http.get({ host: '127.0.0.1', port, path: urlPath, timeout: 3000, headers: range ? { Range: range } : {} }, (res) => {
+      let n = 0;
+      res.on('data', (c) => (n += c.length));
+      res.on('end', () => resolve({ status: res.statusCode, range: res.headers['content-range'], bytes: n }));
+    });
+    req.on('timeout', () => req.destroy(new Error('timeout')));
+    req.on('error', () => resolve({ status: 'refused' }));
+  });
+{
+  const { clipHandler } = await import(pathToFileURL(path.join(ROOT, 'scripts', 'moves', 'clipServe.mjs')).href);
+  const CLIPS = fs.mkdtempSync(path.join(os.tmpdir(), 'gcd-servecheck-clips-'));
+  fs.writeFileSync(path.join(CLIPS, 'a.mp4'), Buffer.alloc(1000, 7));
+  fs.writeFileSync(path.join(CLIPS, 'index.html'), '<!doctype html>');
+  const srv = http.createServer(clipHandler(CLIPS));
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const CP = srv.address().port;
+  try {
+    const cases = [
+      // [range, status, Content-Range, bytes]
+      [undefined, 200, undefined, 1000],
+      ['bytes=0-99', 206, 'bytes 0-99/1000', 100],
+      ['bytes=900-', 206, 'bytes 900-999/1000', 100],
+      ['bytes=900-5000', 206, 'bytes 900-999/1000', 100],
+      ['bytes=-100', 206, 'bytes 900-999/1000', 100],
+      ['bytes=-5000', 206, 'bytes 0-999/1000', 1000], // a suffix larger than the file is the whole file
+      ['bytes=1000-', 416, 'bytes */1000', 0], // starts at the end
+      ['bytes=51576832-', 416, 'bytes */1000', 0], // the stale size from the phone
+      ['bytes=2000-3000', 416, 'bytes */1000', 0],
+      ['bytes=500-200', 416, 'bytes */1000', 0],
+      ['bytes=-0', 416, 'bytes */1000', 0],
+    ];
+    for (const [range, status, cr, bytes] of cases) {
+      const got = await ranged(CP, '/a.mp4', range);
+      check(got.status === status && got.range === cr && got.bytes === bytes,
+        `decide page: ${range ?? 'no range'} answers ${status} ${cr ?? ''} with ${bytes} bytes (got ${got.status} ${got.range ?? ''} ${got.bytes ?? ''})`);
+    }
+    check((await ranged(CP, '/%E0%A4%A')).status === 400, 'decide page: a malformed path answers 400');
+    check((await ranged(CP, '/../servecheck.mjs')).status === 404, 'decide page: nothing outside its folder');
+    check((await ranged(CP, '/')).status === 200, 'decide page: still serving after the bad requests');
+  } finally {
+    await new Promise((r) => srv.close(r));
+    fs.rmSync(CLIPS, { recursive: true, force: true });
+  }
+}
 
 const procs = [];
 try {

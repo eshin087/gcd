@@ -203,7 +203,7 @@ node scripts/moves/decide.mjs spec.json --no-serve                              
   box blinks on the thing to watch for `seconds` and fades. `box` is x, y, w, h in `compare.mp4`'s pixels for the FIRST row.
 - The clips are re-encoded with the index first (browsers need that to play and seek; the dev server also sends
   `.mp4` as a download and has no range requests) and the page is served from its own tiny server that shows only that
-  folder. It prints the link as markdown; with `--lan` the phone opens it. Stop it (TaskStop) once the owner has
+  folder (`clipServe.mjs`: a range past a clip's end answers 416 instead of stopping the server; `servecheck` holds it). It prints the link as markdown; with `--lan` the phone opens it. Stop it (TaskStop) once the owner has
   answered. Needs `ffmpeg` / `ffprobe`.
 
 ## The rating page
