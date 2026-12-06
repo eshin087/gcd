@@ -42,18 +42,26 @@ GPU 1.00 → 1.02 ms at 1080p, script 3.03 → 3.34 ms a frame (the boss 0.46 �
 **The owner's pick** (the decision page): use the new model, keep all five blows, his old moves with them. It is the
 default now (PICKED `ascModel: 'tripo'`; `?ascModel=0` the rig's body); the headless suites still build the rig's body
 (`ascModelOn` needs a `location`). Their note: "show me a lighter ascii option to show more of his new detail from the
-player camera perspective": `?ascLight=a` (lighter: his own colours, evenly lit, the near-black pieces lifted) and `b` (lightest:
-the same, lit further), filmed against today's at the game camera; awaiting the pick. A first `b` (the print kept, its
-lit side lifted) read as today's at the game camera and was dropped.
+player camera perspective": a first answer lifted his colours (`?ascLight=a|b`, his inks evenly lit); the owner corrected it: "i
+didnt mean make him color lighter. i meant the ascii detail lighter ... the current ascii look is hiding all the 3d model
+detail", pointing at the Hauler's fix. Dropped and rebuilt that way: `?ascView=a|b` draws the model with its own texture
+(the bake now writes per-vertex UVs and a 512 px JPEG, `tripoTex.js`) under a matcap as a `FLAG.ART` creature, printed by
+the wyrm's letter pass, with the picture showing between the letters (`U.uArtUnder`, the same pipeline change as the
+Hauler's PR, so the two merge cleanly). The duelist's set is human, so its root says `userData.artToo` and the pipeline
+counts it in the creatures' box. Filmed first at the Hauler's numbers (gain 1.9): his dark cloth sank into the floor, fewer letters than
+today. Tuned live with `__inspect`: `a` gain 4.2, under [0.2, 0.1] (the coat and legs print as letters in their own
+colours, the model between them); `b` gain 3.0, under [0.4, 0.15] (letters on the bright parts, more of the model);
+awaiting the owner.
 
 **Files:** `scripts/blender/tripo_ascendant.py`, `scripts/blender/build-tripo-ascendant.mjs`,
 `src/entities/enemies/ascendant/tripo.js`, `tripoModel.js` (generated), `moves/tripo.js`, `moves.js`, `tuning.js`,
-`ascendant.js`, `look.js` (`tintTripo`, `lightTripo`), `src/dev/labLooks.js` (`ascModel`, `ascLight`),
+`ascendant.js`, `look.js` (`tintTripo`), `tripoTex.js` (generated), `src/render/pipeline.js` (`uArtUnder`, `artToo`),
+`docs/ARCHITECTURE.md`, `src/dev/labLooks.js` (`ascModel`, `ascView`),
 `duelist/lookSwitch.js` (the pick's line), `HANDOVER.md`.
 **Tested by:** `node tests/integration/asc.mjs .` (model off: all passed); the clip blows' timings against COMBAT.md's
 floors checked with `realise` under `setLook('ascModel', 'tripo')`.
 
-**Open.** The print's lightness (`ascLight`, the owner's pick); `tripoModel.js` is ~540 KB in every page load, every
-level (the release is one file: slim it rather than load it lazily); Tripo's output licence must be checked before anything built from the model ships (the owner
+**Open.** The letters (`ascView`, the owner's pick); the textured material does not take the bosses' hit flash;
+`tripoModel.js` (~613 KB with its UVs) and `tripoTex.js` (105 KB) are in every page load, every level (the release is one file: slim it rather than load it lazily); Tripo's output licence must be checked before anything built from the model ships (the owner
 plans to sell the game); the model's face is the texture's at the letter size; the clip blows have no own tells pose
 beyond the clip (the cue glints at the limb as for every blow).

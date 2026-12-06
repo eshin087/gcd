@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { registerItem } from '../../player/gear/index.js';
 import { DIM } from '../../player/heroDims.js';
 import { TRIPO_ASC, TRIPO_ASC_CLIPS, TRIPO_ASC_CLIP_JOINTS } from './tripoModel.js';
+import { TRIPO_TEX } from './tripoTex.js';
 import { ascModelOn } from './moves/tripo.js';
+import { lookOf } from '../duelist/lookSwitch.js';
 
 // TIAN LEI FROM THE TRIPO MODEL (`?ascModel=tripo`; ADR-tripo-tian-lei). The owner, 2026-12-05: new Tripo AI models for
 // six bosses, one session each, "use the new rigging and animation, make the existing attacks and moveset look good on
@@ -28,6 +30,20 @@ import { ascModelOn } from './moves/tripo.js';
 
 /** Is the Tripo model asked for (`?ascModel=tripo`; read once, when his rig is built). */
 export { ascModelOn };
+
+/**
+ * Lighter letters (`?ascView=a|b`; the owner, 2026-12-05: "the current ascii look is hiding all the 3d model detail", as
+ * on the Hauler's Tripo model, hauler/tripoPlain.js): his letters are printed from the model's
+ * own texture (tripoTex.js) under a matcap, through the creatures' letter pass (FLAG.ART, in place of his inks' flat
+ * fills and the human bosses' print), and the model shows between them (pipeline uArtUnder: [how bright the model shows
+ * between the letters, how much the letters dim]). `gain`: the picture's brightness into the letter pass. `letters` (or
+ * none): his inks' print.
+ */
+// (his coat is dark red and black, so the gain is twice the Hauler's 1.9 grey metal's: at 1.9 he sank into the floor)
+export const TRIPO_VIEW = {
+  a: { gain: 4.2, under: [0.2, 0.1] }, // more letters: the coat and legs print as letters in their own colours
+  b: { gain: 3.0, under: [0.4, 0.15] }, // more of the model: letters on the bright parts, the picture between
+};
 
 /** The clips' blend: s to fade a clip in or out over the game's pose. */
 const FADE = 0.2;
@@ -143,6 +159,12 @@ function buildTripo(ctx) {
     return f;
   })();
   const UV = i16(T.uv, 1 / 8192);
+  // (each vertex's place in the model's texture, for the lighter letters: TRIPO_VIEW)
+  const TX = T.tex ? (() => {
+    const a = new Uint16Array(bytes(T.tex).buffer), f = new Float32Array(a.length);
+    for (let i = 0; i < a.length; i++) f[i] = a[i] / 65535;
+    return f;
+  })() : null;
   const K = (() => {
     const a = bytes(T.k), f = new Float32Array(a.length);
     for (let i = 0; i < a.length; i++) f[i] = a[i] / 200;
@@ -187,6 +209,7 @@ function buildTripo(ctx) {
     }
     const n = order.length;
     const rest = new Float32Array(n * 3), restN = new Float32Array(n * 3), uv = new Float32Array(n * 2), kk = new Float32Array(n);
+    const tx = TX ? new Float32Array(n * 2) : null;
     const ji = new Uint8Array(n * 4), jw = new Float32Array(n * 4);
     for (let i = 0; i < n; i++) {
       const v = order[i];
@@ -196,6 +219,7 @@ function buildTripo(ctx) {
       }
       uv[i * 2] = UV[v * 2];
       uv[i * 2 + 1] = UV[v * 2 + 1];
+      if (tx) (tx[i * 2] = TX[v * 2]), (tx[i * 2 + 1] = TX[v * 2 + 1]);
       kk[i] = K[v];
       for (let c = 0; c < 4; c++) {
         ji[i * 4 + c] = JI[v * 4 + c];
@@ -207,6 +231,7 @@ function buildTripo(ctx) {
     geo.setAttribute('normal', new THREE.BufferAttribute(restN.slice(), 3).setUsage(THREE.DynamicDrawUsage));
     geo.setAttribute('aGUV', new THREE.BufferAttribute(uv, 2));
     geo.setAttribute('aPart', new THREE.BufferAttribute(kk, 1));
+    if (tx) geo.setAttribute('uv', new THREE.BufferAttribute(tx, 2));
     geo.setIndex(new THREE.BufferAttribute(idx, 1));
     geo.computeBoundingSphere();
     const m = mesh(root, geo, M[INK_MAT[ink]] ?? M.coat);
@@ -319,6 +344,9 @@ export class AscTripo {
     this.iWrist = TRIPO_ASC_CLIP_JOINTS.indexOf('wristL');
     this.qa = TRIPO_ASC_CLIP_JOINTS.map(() => new THREE.Quaternion());
     this.qb = TRIPO_ASC_CLIP_JOINTS.map(() => new THREE.Quaternion());
+    // the lighter letters, printed from the model's texture (`?ascView=a|b`; read once, with his rig)
+    this.view = lookOf('ascView', 'letters', 'letters');
+    if (TRIPO_VIEW[this.view] && typeof document !== 'undefined') this._printTexture(TRIPO_VIEW[this.view]);
     // the clips go over the pose right after the animator's every pose (and the CONTACT re-pose), before the duelist
     // reads the joints for his gameplay points
     const anim = d.anim, up = anim.update.bind(anim);
@@ -331,6 +359,44 @@ export class AscTripo {
       }
       return out;
     };
+  }
+
+  /**
+   * His body printed from the model's own texture (TRIPO_VIEW): one matcap material over every part (the game has no
+   * scene lights; a soft studio ball, as the Hauler's), its alpha the creatures' art flag (0.5 = FLAG.ART) so the
+   * creatures' letter pass prints it; the duelist's set asks that pass for his box (`userData.artToo`, pipeline.js), and
+   * the model shows between the letters (U.uArtUnder).
+   */
+  _printTexture(view) {
+    const d = this.d;
+    const map = new THREE.TextureLoader().load(TRIPO_TEX);
+    map.colorSpace = THREE.SRGBColorSpace;
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const x = c.getContext('2d');
+    const g = x.createRadialGradient(46, 40, 4, 64, 64, 64);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.35, '#c9c4bd');
+    g.addColorStop(0.75, '#5d5a58');
+    g.addColorStop(1, '#141418');
+    x.fillStyle = g;
+    x.fillRect(0, 0, 128, 128);
+    const matcap = new THREE.CanvasTexture(c);
+    matcap.colorSpace = THREE.SRGBColorSpace;
+    const mat = new THREE.MeshMatcapMaterial({ map, matcap });
+    const tail = `  gl_FragColor.rgb *= ${view.gain.toFixed(3)};\n  gl_FragColor.a = 0.5;\n}`;
+    mat.onBeforeCompile = (sh) => {
+      sh.fragmentShader = sh.fragmentShader.replace(/}\s*$/, tail);
+    };
+    mat.customProgramCacheKey = () => `ascTripo:${this.view}`;
+    for (const sk of this.skin.parts) sk.mesh.material = mat;
+    this.texMat = mat;
+    if (d.object3d) d.object3d.userData.artToo = true;
+    const U = d.game?.U;
+    if (U) {
+      U.uArtUnder ??= { value: new THREE.Vector2() };
+      U.uArtUnder.value.set(view.under[0], view.under[1]);
+    }
   }
 
   /** After the pose, the hit reaction and the lean: the drawn body. */

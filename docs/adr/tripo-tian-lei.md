@@ -9,11 +9,16 @@ attacks. Today's Tian Lei (the duelist rig dressed in his gear) stays the defaul
 **Decision.** The model is Tian Lei's body in the game (the owner's pick, 2026-12-05, from the decision page: "use the
 new model", all five clip blows kept, his old moves with them). Lab: LOOKS → `ascModel` (PICKED `tripo`; `?ascModel=0`
 the rig's own body before). The headless suites, with no `location`, build the rig's body (`ascModelOn`), as the hero's
-suites build DEFAULT_LOOK, not GAME_LOOK: another rig would move every seeded fight. The print's lightness waits for a
-second pick (`?ascLight=a|b`, `look.js` `TRIPO_LIGHT`: the owner asked for "a lighter ascii option to show more of his
-new detail from the player camera"): two steps of one idea, his own colours evenly lit (`uArtOwn` 0.8: no fall-off, the
-near-black pieces lifted, a flat light and a stronger key): `a` lighter, `b` lightest. A first `b` (the bosses' print with
-its lit side lifted, the fall-off kept) was dropped before the owner saw it: at the game camera it read as today's.
+suites build DEFAULT_LOOK, not GAME_LOOK: another rig would move every seeded fight. The letters wait for a
+second pick (`?ascView=a|b`, `tripo.js` `TRIPO_VIEW`): the owner asked for "a lighter ascii option to show more of his
+new detail from the player camera", and meant the letters, not the colour: the human bosses' print (one ink per piece)
+hides the model's own detail. So, as on the Hauler's Tripo model: the model is drawn with its own texture (baked to
+`tripoTex.js`, a 512 px JPEG) under a matcap, flagged `FLAG.ART`, and the creatures' letter pass prints it; the picture
+under the letters (`U.uArtUnder`, the pipeline's, shared with the Hauler) lets the model show between them. `a` (more
+letters): gain 4.2, under [0.2, 0.1]; `b` (more of the model): gain 3.0, under [0.4, 0.15]. At the Hauler's numbers
+(gain 1.9) his dark red and black cloth sank into the floor at the game camera. The duelist's rigid set is a human one, so its root carries
+`userData.artToo` and `_updateActorBoxes()` counts it as a creature too (ARCHITECTURE.md). A first try lifted the colour
+(his inks evenly lit, `?ascLight=a|b`): dropped, the owner meant the letters' detail, not a lighter colour.
 
 - **The bake** (`scripts/blender/tripo_ascendant.py`, run by `node scripts/blender/build-tripo-ascendant.mjs`, Blender
   4.2+): the model's skeleton is re-posed onto the duelist rig's rest (every joint at identity), scaled so its shoulders

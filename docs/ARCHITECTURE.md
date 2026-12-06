@@ -360,6 +360,11 @@ Render helpers for creature modules:
     pixel for reuse across branches. **Rigid-batch actor contract:** `_updateActorBoxes()` discovers
     creatures via `RigidBatchSet` meshes — any future unbatched `FLAG.ART` creature must register its
     bounds there or force full-screen bounds, otherwise pixels outside the box skip its ASCII branch.
+  - **A human boss drawn as a creature too** (ADR-tripo-tian-lei) **[contract]**: a rigid set whose root carries
+    `userData.artToo = true` counts as a `FLAG.ART` creature in `_updateActorBoxes()` (its `uWyrmBox` from the set's
+    own sources), so unbatched `FLAG.ART` meshes under it are printed by the creatures' letter pass. Tian Lei's Tripo
+    model under `?ascView=a|b` (`ascendant/tripo.js` `_printTexture`): his body printed from the model's own texture
+    (`tripoTex.js`) under a matcap, alpha `FLAG.ART`, and `U.uArtUnder` (below) set from `TRIPO_VIEW`.
   - **A boss's arms and legs** (ADR-162): `HeroAnimator.armSoft` / `legSoft` (`[where the reach starts
     to give, the most it opens]` as fractions of the limb's length; null = as always: `ARM_SOFT`, an elbow of
     ~130° at a full stretch, and a leg that reaches straight). Tian Lei sets both in `_setup` from
@@ -687,6 +692,10 @@ Render helpers for creature modules:
     Shared uniforms, created lazily: `U.uWyrmGrid` (xy the art cell px, zw the wyrm's grid anchor px;
     `Pipeline._updateWyrmGrid()` writes it at the TOP of `render()`, before the scene pass) and
     `U.uWyrmLetGo` (x dissolve 0..1, y top row, z rows, w half width in cells; the dragon writes it).
+  - *The picture under the letters* (`U.uArtUnder`, vec2, created lazily, default 0 = off): x = how bright a
+    creature's own source picture shows between its art letters, y = how much the letters dim
+    (`max(letters × (1 − y), source × x)`). Only Tian Lei's Tripo model writes it
+    (`ascendant/tripo.js`, `?ascView=a|b`; ADR-tripo-tian-lei).
   - *Shed digits* (`render/shedDigits.js` exports `class ShedDigits`; `game.fx.shed`): its own small
     instanced pool of single art cells, pixel-snapped. `burst(x, y, z, dx, dz, n, look)`,
     `stream(dt, x, y, z, r, rate, look)`, `update(dt)`, `clear()`. It consumes `player:hitDragon`

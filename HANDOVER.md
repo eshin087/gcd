@@ -154,7 +154,7 @@ not stack history here (that is the devlog's job). Keep each section short.
 - **[owner, 2026-12-05] Tian Lei is the Tripo model** (ADR-tripo-tian-lei, `?ascModel=0` the rig's own body before):
   its own walk and run, and all five clip blows (Stepping Jab, Lead Hook, Rising Cross, Turning Kick, Spinning Heel)
   kept in his moves alongside every old one ("yes, all together"). The headless suites still build the rig's body on
-  purpose (seeded fights). The print's lightness is open (`?ascLight=a|b`, the owner asked for a lighter option to
+  purpose (seeded fights). The letters are open (`?ascView=a|b`: printed from the model's own texture, as the Hauler's; the owner asked for lighter ASCII detail, not a lighter colour, to
   show the model's detail at the player's camera). Tripo's output licence is to be checked before the game is sold.
 - **[owner, 2026-12-01] The Hauler: body B** (sculpted armour on the block rig; ADR-hauler-sheet-body,
   `?haulerBody=box|model`). Its forms are machines, never animals (the beast was rejected); every
