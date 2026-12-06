@@ -348,6 +348,7 @@ export class FireField {
   setPalette(kind, pal) {
     const i = PALS.indexOf(kind);
     if (i < 0 || !pal || !Array.isArray(pal.stops) || pal.stops.length !== 5) return false;
+    (this._palOf ??= {})[kind] = pal;
     const hdr = pal.hdr ?? 0.6, S = this.printMat.uniforms.uStops.value;
     for (let j = 0; j < 5; j++) {
       const s = pal.stops[j];
@@ -357,6 +358,11 @@ export class FireField {
     this.flameMat.uniforms.uTurb.value[i].set(pal.lick ?? 0, pal.erode ?? 0, pal.boil ?? 9, pal.warp ?? 0);
     if (kind === 'void' && Array.isArray(pal.haze)) this.hazeVoid.set(pal.haze[0], pal.haze[1], pal.haze[2]);
     return true;
+  }
+
+  /** The palette a kind's slot prints in now (the last setPalette, else its own block of firePalettes.js). */
+  paletteOf(kind) {
+    return this._palOf?.[kind] ?? FIRE_PALETTES[kind] ?? null;
   }
 
   /** Pipeline: the targets (type = the frame targets' type) and the scene depth the blobs test against. */

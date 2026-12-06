@@ -468,6 +468,39 @@ export const SLAM_RIPOSTE = Object.freeze({
   expect: ['player:parry', 'player:flurryEnd'],
 });
 
+/**
+ * The last cut (ADR-kill-frame; `?show=lastcut`, Training's LAST CUT): the dummy in his LAST phase with one
+ * cut of health left, so the hero's next landed cut is the killing blow (with `?killfx=` / `?killMove=` its look).
+ * He dies in full; LASTCUT_AGAIN s after he goes down the fight is set up again, for another try.
+ */
+const LASTCUT_AGAIN = 4;
+export const LASTCUT = Object.freeze({
+  id: 'lastcut', cat: 'FREE PLAY', name: 'Last cut', boss: 'any', free: true, god: true, clear: true, dist: 2.2, wyrmDist: 3.4,
+  tail: 0, max: Infinity, answer: 'none', expect: [],
+  desc: 'He is in his last phase with one cut left: land any cut to play the death blow. He stands up again a few seconds after he falls.',
+  go: (T) => {
+    T._guardDown(true);
+    const d = T.d;
+    try {
+      const mp = d.kit?.maxPhase ?? (d.T?.phaseAt?.length ?? 2) + 1;
+      for (let ph = (d.phase ?? 1) + 1; ph <= mp; ph++) d.enterPhase?.(ph);
+    } catch {}
+    T._downAt = -1;
+  },
+  tick: (T) => {
+    const d = T.d;
+    if (!d) return;
+    if (DOWN.has(d.state)) {
+      if (T._downAt < 0) T._downAt = T.t;
+      else if (T.t - T._downAt > LASTCUT_AGAIN) T.run(LASTCUT);
+      return;
+    }
+    if (Number.isFinite(d.hp) && d.hp > 1) d.hp = 1; // (one cut of any kind kills him)
+    if (d.debug?.aiEnabled) d.debug.setAI?.(false);
+  },
+  until: () => false,
+});
+
 // ------------------------------------------------------------------ the runner
 export class Training {
   constructor(game) {
@@ -536,6 +569,7 @@ export class Training {
 
   find(id) {
     if (id === DUMMY.id) return DUMMY;
+    if (id === LASTCUT.id) return LASTCUT;
     if (id === FIGHT.id) return FIGHT;
     if (id === SLAM_DUMMY.id) return SLAM_DUMMY;
     if (id === SLAM_RIPOSTE.id) return SLAM_RIPOSTE;

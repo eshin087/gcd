@@ -25,6 +25,8 @@ import { mulberry32 } from '../../core/rng.js';
 import { DEFENSE } from '../../combat/rules.js';
 import { streakTier } from '../../combat/streak.js';
 import { deathblowHit, getDbFx } from '../../combat/deathblowFx.js';
+import { killCleanFinisher } from '../../combat/killFrame.js';
+import { lanceWeight, lanceBeamThrough } from '../../combat/killLance.js';
 import { deathblowMatrixStart, deathblowMatrixHit, deathblowMatrixEnd } from '../../combat/deathblowMatrix.js';
 import { LIGHT, HEAVY, THRUST, ROLL_ATK, CHARGE, HIT_FEEL, chargeStats } from './combat.js';
 import * as THREE from 'three';
@@ -59,6 +61,30 @@ export const DBLOCK_DEFAULT = 'combo';
 export const DB_LOCK = { opts: LOCK_OPTS, mode: LOCK_OPTS.includes(q('dbLock')) ? q('dbLock') : DBLOCK_DEFAULT };
 export const dbLockMode = () => DB_LOCK.mode;
 export const setDbLock = (m) => (DB_LOCK.mode = LOCK_OPTS.includes(m) ? m : DBLOCK_DEFAULT);
+// THE RUN-THROUGH (`?dbThrough=0|a`, the Lab's `dbThru`; ADR-kill-frame). The owner, 2026-12-04, on the finisher
+// under the impact frames: "update the deathblow impact to look like the sword is penetrating the boss inside the
+// body and comes out. right now it just looks like the sword is pushing the boss". Measured today: the finisher
+// thrust lands from 2.6 m, its tip 0.13 m past his centre (never out of his back), and he slides 0.68 m away while
+// the hero's feet stay. 'a': the finisher is always the thrust, and it steps in to `gap` m of his centre so the
+// blade comes out of his back; at most `maxStep` m. Measured with 'a': the contact from 1.8 m, the tip 1.1 m past his
+// centre, no slide through the freeze. ON by default (the owner asked for it); `?dbThrough=0` the finisher before; the
+// headless suites keep it off unless a test asks (their seeded combos stay as they were).
+const THRU_OPTS = ['0', 'a'];
+export const DBTHROUGH_DEFAULT = typeof location === 'undefined' ? '0' : 'a';
+// The contact WAITS until the tip is `deep` m past his centre (out of his back), so the freeze and the impact frames
+// hold the blade through him; the lunge is set again as the wind-up ends, from where he is then (the last blow's
+// shove still slides him during the wind-up), to end `gap` m from his centre.
+export const DB_THROUGH = { opts: THRU_OPTS, mode: THRU_OPTS.includes(q('dbThrough')) ? q('dbThrough') : DBTHROUGH_DEFAULT, gap: 1.6, maxStep: 1.9, deep: 1.25 };
+export const setDbThrough = (m) => (DB_THROUGH.mode = THRU_OPTS.includes(m) ? m : DBTHROUGH_DEFAULT);
+const throughOn = () => DB_THROUGH.mode !== '0';
+/** The hit landing now is the deathblow's last cut run through him under the kill frame's clean entry (killFrame.js
+ *  KILL_CLEAN; the owner's note 2026-12-04: the blade goes in and its tip disappears into him): nothing may flash or
+ *  spray where the blade goes in (the boss's own hit spark, the starburst, the weight's entry look). */
+export const deathblowBareHit = (P) => {
+  const S = P?.db;
+  return !!P?.atk?.rip?.db && !!S && S.i >= S.n - 1 && throughOn() && killCleanFinisher();
+};
+
 /** Does the combo the hero's parry just armed take this parry from `att`'s blade lock? (player.deathblowClaims) */
 export function deathblowClaims(P, att) {
   const S = P?.db;
@@ -134,8 +160,8 @@ export const dbWeight = () => getDbFx() === 'e';
 const blowStop = (i, n) => {
   const D = DEFENSE.deathblow, W = dbWeight() ? D.weight : null;
   if (i >= n - 1) return W ? W.finHold : D.finHold;
-  const H = W ? W.hold : D.hold;
-  return lerp(H[0], H[1], n > 2 ? clamp(i / (n - 2), 0, 1) : 1);
+  const H = W ? W.hold : D.hold, LW = lanceWeight(); // (?dbLance=j: every blow before the last held longer)
+  return lerp(H[0], H[1], n > 2 ? clamp(i / (n - 2), 0, 1) : 1) * (LW ? LW.hold : 1);
 };
 /** The weight's 0..1 of blow `i` of `n` (the finisher 1). */
 const weightK = (i, n) => (n > 1 ? clamp(i / (n - 1), 0, 1) : 1);
@@ -187,6 +213,7 @@ function pickSeq(S, n) {
       seq[n - 1] = P.fin[(j + 1) % P.fin.length];
     }
   }
+  if (throughOn()) seq[n - 1] = P.fin.find((e) => e.id === 'thrust') ?? seq[n - 1]; // (the run-through: always the thrust)
   return seq;
 }
 
@@ -273,6 +300,12 @@ export function tickDeathblow(P, dt) {
   if (S.phase === 'combo') {
     if (!P.alive || !inAtk || !a?.rip?.db) return finish(P);
     sampleTip(P, g);
+    // (the run-through: the lunge is measured again as the wind-up ends, from where he is now)
+    if (throughOn() && S.i >= S.n - 1 && !a.hit && att && a.t < a.def.windup && a.def.dash) {
+      const ddx = att.position.x - P.position.x, ddz = att.position.z - P.position.z;
+      a.travel = clamp(Math.hypot(ddx, ddz) - DB_THROUGH.gap, 0, DB_THROUGH.maxStep);
+      S.step = a.travel;
+    }
     if (a.hit) {
       const d = a.def;
       // (a non-final blow gives way to the next the moment its freeze is over: the blows are one rush; the finisher plays out)
@@ -487,6 +520,7 @@ function startBlow(P, att, i) {
   if (S.rs) step = clamp(dist - gap, last ? 0 : -RD.back, RD.follow);
   if (S.rb && i === 0) step = clamp(dist - gap, 0, RD.entry);
   if (far > 0) step = Math.max(step, dist - gap); // (the run in)
+  if (last && throughOn()) step = clamp(dist - DB_THROUGH.gap, 0, DB_THROUGH.maxStep); // (the run-through: in to him)
   if (def.dash) a.travel = step;
   else a.lunge = step;
   S.step = step; // (tests, the films)
@@ -515,6 +549,17 @@ function startThrust(P, def) {
   return !!P.atk;
 }
 
+/** The run-through: true while the finisher's contact must wait (its tip not yet `deep` m past his centre, before the
+ *  end of its active part). player._tryHit asks it. */
+export function deathblowWaits(P) {
+  const S = P.db, a = P.atk, att = S?.att;
+  if (!throughOn() || !a?.rip?.db || !att || S.i < S.n - 1 || a.hit) return false;
+  if (a.t >= a.def.windup + a.def.active * 0.95) return false;
+  P._bladePoint?.(1, V);
+  const past = (V.x - att.position.x) * S.dx + (V.z - att.position.z) * S.dz;
+  return !(past >= DB_THROUGH.deep);
+}
+
 /** What `_applyHit` puts to the duelist's takeHit for a blow. */
 export function deathblowTakeHit(P, point, out) {
   const S = P.db, p = P.position, last = S.i >= S.n - 1;
@@ -533,8 +578,10 @@ export function deathblowTakeHit(P, point, out) {
   out.shove = S.rs && !last ? DEFENSE.deathblow.read.shove : 0;
   // the weight: every blow drives him back further than the one before (the finisher's stagger is its reel 2)
   if (dbWeight() && !last) out.shove = lerp(DEFENSE.deathblow.weight.shove[0], DEFENSE.deathblow.weight.shove[1], weightK(S.i, S.n));
+  const LW = lanceWeight(); // (?dbLance=j: driven back further)
+  if (LW && !last) out.shove *= LW.shove;
   if (last) out.away = { x: p.x, z: p.z };
-  if (last) out.slam = 1; // (the last blow may throw a duelist into the set: ?slam=a, duelist/slam.js)
+  if (last && !lanceBeamThrough()) out.slam = 1; // (the last blow may throw a duelist into the set: ?slam=a, duelist/slam.js; not under the beam ending, which drives him back itself)
   S.point.x = point.x;
   S.point.y = point.y;
   S.point.z = point.z;
@@ -550,8 +597,9 @@ export function deathblowLanded(P, dealt) {
   if (dbWeight()) k *= lerp(D.weight.kick[0], D.weight.kick[1], weightK(i, n));
   dealt = fin(dealt);
   S.dealt += dealt;
-  g.shake?.(Math.min(1, (PL.impactShake + R.shakePerN * n) * k) * G.shake);
-  g.punch?.((R.punch + R.punchPerN * n) * k * G.kick);
+  const LW = lanceWeight(); // (?dbLance=j: a heavier blow on the camera, and his body jolted harder)
+  g.shake?.(Math.min(1, (PL.impactShake + R.shakePerN * n) * k * (LW ? LW.shake : 1)) * G.shake);
+  g.punch?.((R.punch + R.punchPerN * n) * k * G.kick * (LW ? LW.punch : 1));
   P.anim?.kickCoat?.(1.1, P.anim.noise);
   // the hit-pause: the world and the hero stand still for exactly `hold` real s (the foe's own crit freeze and the
   // contact's own are replaced by it), the blade inside him; the ease follows it
@@ -563,7 +611,7 @@ export function deathblowLanded(P, dealt) {
   S.easeT = S.easeLast ? D.weight.finEase.dur : D.ease.dur;
   // his body jolts with every blow (the finisher's stagger is takeHit's reel 2)
   const att = S.att;
-  if (att && Number.isFinite(att.jolt)) att.jolt = Math.max(att.jolt, last ? 1.2 : D.jolt);
+  if (att && Number.isFinite(att.jolt)) att.jolt = Math.max(att.jolt, last ? 1.2 : D.jolt * (LW ? LW.jolt : 1));
   P._emit('player:flurryHit', { n: i + 1, of: n, last, damage: dealt, planted: true });
   // the hit effect at the contact: the blade's own direction, its swing in the screen
   let a0 = NaN, a1 = NaN;
@@ -598,7 +646,9 @@ export function deathblowLanded(P, dealt) {
   const hilt = P.sweep?.valid ? P._bladePoint(0, V) : null;
   const base = { x: fin(hilt?.x, pt.x), y: fin(hilt?.y, pt.y), z: fin(hilt?.z, pt.z) };
   try {
-    deathblowHit?.(g, { x: pt.x, y: pt.y, z: pt.z, dx: S.dx, dz: S.dz, i: i + 1, n, last, a0, a1, thrust: S.moveOf?.kind === 'thrust', path: S.path.subarray(0, S.pathN * 3), base, hold, clean: S.rc });
+    const o = { x: pt.x, y: pt.y, z: pt.z, dx: S.dx, dz: S.dz, i: i + 1, n, last, a0, a1, thrust: S.moveOf?.kind === 'thrust', path: S.path.subarray(0, S.pathN * 3), base, hold, clean: S.rc, bare: deathblowBareHit(P) };
+    deathblowHit?.(g, o);
+    g.killFrame?.blow?.(o); // (?dbLance=f: the lance on every blow, killFrame.js / killLance.js)
   } catch (err) {
     console.error('[deathblow] fx failed', err);
   }

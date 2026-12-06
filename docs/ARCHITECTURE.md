@@ -669,7 +669,8 @@ Render helpers for creature modules:
     `setPalette(kind, palette)` (kind `'fire'` | `'void'` | `'steel'`; a palette block with five stops)
     rewrites that slot's stops, fill / back and turbulence uniforms, and for the void slot its `haze`
     into `fireField.hazeVoid` (a `Vector3`); false for a kind without a slot or a palette that is not
-    one. The Skybreak Ring's `AscFx` constructor calls `setPalette('void', FIRE_PALETTES.gold)`: on that
+    one. `paletteOf(kind)` gives the palette a slot prints now (the last `setPalette`, else its default), so a
+    lender can give it back (the kill frame does). The Skybreak Ring's `AscFx` constructor calls `setPalette('void', FIRE_PALETTES.gold)`: on that
     level `K_VOID` / `'void'` prints GOLD for every spawner (the Lord's inherited draws too). A level
     is its own page load: nothing swaps it back.
   - Who spawns: `DragonFx` (`_blob`, `_wave`, `_fireBlast`), `BulletFx`, `DuelFx` / `LordFx` (`_blob`,
@@ -889,6 +890,80 @@ Render helpers for creature modules:
   `world.impact` (marked), `world.gust`, `fx.shock` or `fx.groundShock`, `lights.add`, `game.shake` / `punch` /
   `hitstop` (not when the hero was hurt: `player:hurt`), `audio.play('explosion')`, `play('sub')`,
   `thump.dip`. No damage, no new event; `stats.fired` / `stats.last` for tests.
+- The kill frame (ADR-kill-frame, `?killfx=0|a|b`, default `b`, the owner's pick; `0` in the headless suites): the final pass's `uKill` (0 off, 1 paper: the
+  fighters and the hot and bloody letters as ink on paper, 2 black: the hot letters white, 3 red: the hot and bloody
+  letters red on black, 4 black), `uKillInk` / `uKillPaper` / `uKillRed` (vec3). It reads the actor masks through
+  `blackActor` (`tFlag`, `uBlackCell`) like the blackout. **Owned by `combat/killFrame.js` `KillFrame`**
+  (`game.killFrame`, built and stepped by `ui/tells.js` on the HUD's real clock). When (`?killAt=`, `KILL_AT`):
+  `finisher` (the default, the owner's pick) on the deathblow's last `player:flurryHit` (`planted`, `last`, after a
+  `player:flurry` with `art` `'deathblow'`); `parry` on `player:parry` with `perfect` and `tell` `'blue'` (the moment
+  that starts the deathblow), steel sparks to both sides of the crossed blades in place of the blood; `death` on
+  `dragon:death`.
+  One sequence at a time. The blood (`finisher`, `death`): a steel cut line and void blobs ( the void slot lent `FIRE_PALETTES.glareDeep` through
+  `fire.paletteOf` / `setPalette` and given back at `KILL_LOOK.restoreAt`; dark red `fx.alpha` drops), `hitstop`,
+  then one letter of `KILL_LOOK.frames[mode]` per `frame` s (`W` paper, `B` black, `R` red, `K` black; `a`
+  `WWWBRWWK`, `b` `WWWWWRRR`: one dark flash), then a slow `hitstop` and the second gush. `game:retry` or a title /
+  dead state clears it. No damage, no new event.
+  The clean entry (`?killClean=a|0`, default `a`; `KILL_CLEAN`): on the run-through's last cut the wound is at his
+  back and nothing is drawn where the blade goes in (`deathblowBareHit`, `player:hitDragon` `bare`).
+  The lance (`?dbLance=0|a|b|c|d|e|f|g|h|i|j|k|l|m`, default `0`; `combat/killLance.js`, after the owner's reference clip): on the
+  finisher the kill frame calls `lanceContact` at its start (a line through him `LANCE_LOOK.line.len` m out of his
+  back, a racing head, a cross flare and halo in the picture's plane), `lanceSplat` as the impact frames begin (`c`:
+  hot spikes the paper frame prints as ink), `lanceBurst` at the second beat (streaks along the line; `c` both ways)
+  and `lancePrelude` every frame (`b`, `c`: a ring spiralling in on his chest through the last cut, the void slot
+  lent early). A lance variant lends `glare` in place of `glareDeep`, holds the contact `LANCE_LOOK.hold` s, slows
+  `LANCE_LOOK.slow` after, and leaves out the arcing gushes. All heat in the void slot; sparks `fx.add`. `d` and `e`
+  (round 7): `lancePrelude` draws the charge on the blade's point (`P.sweep.b`) in place of the ring, its own path kept
+  `LANCE_LOOK.charge.path.keep` s; the contact adds a ring, needles and smears; `lanceSplat` draws the ink comet (tilted
+  off the blow, gone when the paper frames end); `lanceFrames()` gives the kill frame its paper frames and
+  `lanceRim()` the colour of the ink's edge (the final pass's `uKillRim`, rgb + strength; 0 without a lance). `f`
+  (round 8): d's last blow, and on every blow of the combo `lancePrelude` draws the streak on the point (`?dbStreak=`;
+  the slot lent from the first blow until 0.8 s after the combo), `deathblowLanded` calls `game.killFrame.blow(o)` with
+  the contact it gives `deathblowHit` (`lanceBlow`: the aftershock, `?dbAfter=`, and the swing kept in `KillFrame.bl`),
+  and before the last blow `KillFrame._tap` writes `LANCE_LOOK.tap.frames` (paper) `tap.at` s after the contact with
+  no freeze of its own (the blow's hit-pause holds the world), its ink drawn by `lanceTapInk` (`?dbInk=`). `g`, `h`,
+  `j` (round 10): on every blow `lancePrelude` draws f's streak wider and `lanceBlow` stamps the swing's arc (`KillFrame.bl.path`),
+  a star, shards and a lingering glow at the contact (no tap: `lanceTaps()` is f and i only), and `deathblow.js` reads
+  `lanceWeight()` (the hit-pause before the last blow, the shake, the punch, the shove, the jolt); the last blow holds
+  `LANCE_LOOK.hold.j` s in colour, then runs g's frames, then `lanceBurst` adds the blast along the swing on screen;
+  `?dbEasy=none|grey|fade|nodark|fewer|all` changes its frames (`lanceFrames`) and how it prints: `lanceEasy(fl, nF,
+  frame)` gives the kill frame `{ gain, mix }` for the final pass's `uKillGain` (the kill frame's colour x) and
+  `uKillMix` (how far over the picture it is), both 1 without j. `k` (round 11): j's earlier blows; on the last
+  `lanceBlow` draws the finale (a streak along the blow from behind the hero through him, a four-point star, a crescent,
+  red spikes) alive through the hold and the frames so the paper prints it; the frames are `WWWMMWW`, `M` the final
+  pass's `uKill` 5 (black, the hot white, the red red); at the second beat the kill frame calls `lanceBeamStart` and
+  then `lanceAfter` every frame (a beam's head racing along the blow from behind the hero to far past the boss). `l` (round 12): k without the streak behind the hero or any ray of the cross pointing down the
+  picture; `lanceAfter` runs `kamehameha` instead (`LANCE_LOOK.beamL`): a spiky ball grows on the wound, then the beam
+  fires out of it forward along the blow, holds and fades, every blob of it drawn over the scene (`FIRE_SEEN`). `m`
+  (round 13): l's finale plus the clip's contact (`clipContact`: a lance thrown out of his back, a ring round the
+  blow's line, rays on his far side); `lanceAfter` runs `clipBeam` (`LANCE_LOOK.clipM`): a comet from behind the hero
+  to the wound, the hit (a ring thrown out, spikes, a shake, the boss driven back with `dragon.moveBy`), the bolt out
+  of his back with a halo, the line bursting into shards, red ribbons. Since round 16 the bolt is depth-tested (his body
+  hides the part inside him), anchored to him as he is driven back, with an entry flash and ring over his front and a
+  spray out of his back. Since round 17: no rush, no entry flash; the bolt starts at his DRAWN centre (`dragon.lean`), the
+  hit's ring and spikes depth-tested in his leaned body plane, and `lancePal(base)` gives the kill frame a flat `glare`
+  (no tongues) to lend. `g`, `h`,
+  `i` (round 9): no hold, the paper from the contact; the kill frame calls `lanceInkFrame(kf, idx)` as it enters each
+  impact frame (`LANCE_LOOK.clip[mode][idx]`: a shape in the picture's plane, hot for that frame only), `lanceContact`
+  waits for `lanceRelease` at the second beat, and `lanceVig()` greys the paper toward the picture's edge (the final
+  pass's `uKillVig`, 0 otherwise); `i` taps one paper frame (`tapClip`) on every earlier blow.
+- The kill move (ADR-kill-frame, `?killMove=0|a`, default `0`; `KILL_MOVE` in `combat/killFrame.js`): `Player._tryExecution`
+  first tries `_tryKillDash(d)`: a duelist in its last phase (`nextPhaseHp` <= 0) with health under
+  `max(hpMin, hp × maxHp)`, within `range` m and `arc` of the aim, turns the press into the charged `THRUST` heavy
+  with `atk.killDash` (it runs `dist + past` m, at most `maxTravel`; the hero passes through the boss's body circle)
+  and the killing `takeHit` lands when the point is within `at` m of him. It emits `player:plunge {execution: true}`.
+- The run-through (ADR-kill-frame, `?dbThrough=0|a`, default `a`; `0` in the headless suites; `DB_THROUGH` in
+  `player/deathblow.js`): the deathblow's last blow is always the `thrust` finisher (`pickSeq`); its run-in ends `gap` m
+  from his centre (at most `maxStep` m), set again from where he is while the wind-up runs (the blow before still
+  slides him). **`deathblowWaits(P)`**: true while the last blow's point is not yet `deep` m past his centre along the
+  combo's line; `Player._tryHit` holds the contact until it is (or until 95 % of the active window), so the hit-stop
+  and the impact frames freeze the blade through him.
+- The hit looks (ADR-kill-frame, `?bigHit=0|a` default `a` (the owner's pick; `0` headless), `?crescent=0|a` default `0`): **`combat/refHits.js` `RefHits`**
+  (`game.refHits`, stepped by `ui/tells.js`) listens to `player:hitDragon` (not guarded, shards, `execute` or a dying
+  boss): `bigHit` draws a starburst, rings and drops on a heavy / flurry / 5th combo hit, its look a row of `BURSTS`
+  (`a`, the owner's pick; b - e were shown and turned down, 2026-12-04);
+  `crescent` a fire crescent through him on a heavy, else one or two steel crescents and a cyan `fire.tint` zone
+  (id `0x5c1a`) round the hit for a moment. Heat in the fire field only; no event.
 - `game/grade.js` `ScreenGrade.dimPulse(k = 0.4, hold = 0.4)` (ADR-167): the world dims to k (`uExposure` × (1 − 0.6 k)) over ~4 frames, holds `hold` s, comes back over ~0.25 s; the perfect parry's cinema beat uses it in place of the white flash (lines printed hotter than the scene still stand out). `resetInstant` clears it.
 
 ## Module contracts
@@ -7226,9 +7301,11 @@ it, or drains `records.recent()` at boot; neither changes what is stored.
 Player → hud/audio/fx/flow:
 - `player:attack {kind:'light'|'heavy'|'slam'|'cleave'|'thrust', combo, charge, name}` (swing starts; combo 1–5 = the chain hit, slam = hit 5, the sprint slash and the roll cut report 1; heavy = a heavy branch, combo 0–4 = the light it followed (ADR-115; the Earthbreaker after the fourth is kind slam); cleave = the charge's release, thrust = the execution against a duelist; name = the attack's data name, combat.js),
   `player:charge {t}` (charge start; t = seconds to full charge), `player:slam {x, z}` (the slam meets the ground: shard burst),
-  `player:hitDragon {damage, part, point, heavy, crit, kind, guarded, combo, weight, shards}` (heavy = slam / cleave / thrust / plunge; kind 'plunge' = the
+  `player:hitDragon {damage, part, point, heavy, crit, kind, guarded, combo, weight, shards, bare}` (heavy = slam / cleave / thrust / plunge; kind 'plunge' = the
   head-stab, crit on an execution; guarded = a duelist's guard turned it: damage 0; point = where the cut is drawn
   (on a duelist: after his shove, where he is drawn in the held frame);
+  bare = the deathblow's last cut run through him under the kill frame's clean entry (deathblow.js deathblowBareHit,
+  killFrame.js KILL_CLEAN): nothing is drawn where the blade goes in (no damage number, starburst or hit spark);
   combo = the chain hit 1-5 (1 outside the chain); weight = the cut's look and sound tier, the attack's contact:
   light, sweep, point, slam, cleave or execute; the plunge's has neither; shards = true when only the slam's ground
   shards hit (the blade is in the ground: weight null, no cut drawn, no blade sound)), `player:hurt {damage, kind, hp}`,

@@ -85,6 +85,27 @@ not stack history here (that is the devlog's job). Keep each section short.
   him (no tell or floor moves). `node tests/integration/duel.mjs . slam`.
 - **[owner, 2026-11-27] The parry streak's reward is planted deathblows** (ADR-211): Shatter Web cuts, blood,
   the flesh sound, no big blade arcs during the combo ("distracting").
+- **[owner, 2026-12-04] The deathblow's last cut: impact frames, one flash, the blade through him**
+  (ADR-kill-frame): `?killfx=b` (paper with the fighters and blood in ink, then the hit lit red; `a`, two dark
+  flashes, "hurts the eyes"), `?killAt=finisher` (not at the parry, not at his death), `?dbThrough=a` (the
+  finisher is the thrust and lands with the point out of his back: "right now it just looks like the sword is
+  pushing the boss"). Round 1's big crimson starburst and long streaks were "too messy". A second exception to
+  "no background colour change", for this moment only.
+  `?killClean=a` (round 5, the owner's note: "make it go into the charcter and the tip disappears"): nothing is
+  drawn where the blade goes in on that cut (no flash, cut line, starburst, hit spark, blade flare or damage number);
+  only his blood comes out of his back.
+- **[owner, 2026-12-06] The deathblow's ending is a beam through him: `?dbLance=m`** (ADR-kill-frame, rounds 12-17;
+  the default, `?dbLance=0` turns it off; the headless suites keep it off). On the last cut's contact: a spiky burst
+  and a ring round the wound behind his body, a shake, him driven back ~1 m; then a beam starts AT THE HIT, inside him,
+  comes out of his back, runs only ~4.5 m past it, stops, and THEN fizzles (dashes going out far end first, cooling
+  white to red, embers). Turned down: a beam from behind the hero or off camera ("a random projectile"), any
+  static line below the hit, a beam that breaks up before it shoots out, an endless beam, and any part of the burst
+  or beam drawn over his body ("the boss needs to be a layer on top of the beam"). Why it lay over him: duelists are
+  drawn sheared away from the camera (`installLean`), so aim at his drawn centre (`dragon.lean`), never his root.
+  Under this ending the last blow does NOT ask for the arena slam (`?slam=a`, ADR-arena-throws): the beam's own
+  ~1 m drive-back is the weight the owner approved, and a 1.6-3 m throw on top of it was never filmed.
+- **[owner, 2026-12-04] Big hits: starburst a** (`?bigHit=a`: a small white star, two tilted rings turning, a
+  few drops). Turned down: the glint, the echo, the ember (fire) and the ground ring.
 - **[owner] Grove: an unanswered sword draw costs about half health (75 of 160 + knockdown), not a kill**;
   Lu Wusheng's blows are unseen air pulses, seen only as canes bending and falling (ADR-316, `?airPulse=0`).
 

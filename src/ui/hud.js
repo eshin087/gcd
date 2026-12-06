@@ -204,7 +204,8 @@ export class Hud {
     on('player:streak', (d) => {
       if (num(d.lost) >= 2) flashClass(this.streakRow, 'lost');
     });
-    on('player:hitDragon', (d) => this.calls.number(d.damage, d.point, { crit: !!d.crit, heavy: !!d.heavy }));
+    // (not on the deathblow's clean finisher, `bare`: nothing pops where the blade goes in; its banner gives the damage)
+    on('player:hitDragon', (d) => !d.bare && this.calls.number(d.damage, d.point, { crit: !!d.crit, heavy: !!d.heavy }));
 
     this._steps = [
       () => this._fit(),

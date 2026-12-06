@@ -189,6 +189,7 @@ export class TrainingPanel {
       this.loopBtn.title = 'replay the situation again and again';
       // the target dummy (training.js DUMMY; ?show=dummy): he stands and takes your cuts, never dies
       this._btn(bar, 'DUMMY', () => this.T.run('dummy')).title = 'free play on a target dummy: he stands still, takes your cuts and never dies (■ or Esc stops)';
+      this._btn(bar, 'LAST CUT', () => this.T.run('lastcut')).title = 'the last cut: he is in his last phase with one cut left; land any cut (with the Lab killfx / killMove switches its look); he stands up again after he falls';
       this._btn(bar, 'SHARE', () => this.share()).title = 'copy a link that plays the selected situation (looped, this answer, this speed)';
       // the search
       const fd = el('div', 'trn-find', null, null);
