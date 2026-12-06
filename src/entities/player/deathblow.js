@@ -553,6 +553,7 @@ function startCombo(P, att) {
   P.riposte.att = null; // (a flare counter waiting is replaced by this)
   P.kb.x = P.kb.z = 0;
   LANCE_SKIP.on = styleOn() && ownFin(); // (the air and iai sets end without the beam through him)
+  LANCE_SKIP.all = styleOn() && DB_MOVES.mode === 'iai'; // (the iai's cuts are its own look: no lance on them either)
   if (!(DB_MOVES.mode === 'iai' ? startIai(P, att) : startBlow(P, att, 0))) {
     clear(P);
     return false;

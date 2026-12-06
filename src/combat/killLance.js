@@ -114,8 +114,8 @@ export const DBLANCE_DEFAULT = typeof location === 'undefined' ? '0' : 'm';
 export const DB_LANCE = { opts: OPTS, mode: OPTS.includes(q('dbLance')) ? q('dbLance') : DBLANCE_DEFAULT };
 export const setDbLance = (m) => (DB_LANCE.mode = OPTS.includes(m) ? m : DBLANCE_DEFAULT);
 /** `skip`: the deathblow's own ending (its iai and air sets, player/deathblow.js) has no beam through him. */
-export const LANCE_SKIP = { on: false };
-const LM = () => (LANCE_SKIP.on ? '0' : DB_LANCE.mode); // (a deathblow set that ends its own way: every look of the lance off, deathblow.js)
+export const LANCE_SKIP = { on: false, all: false }; // (on: no ending beam, the air set; all: no lance look at all, the iai)
+const LM = () => (LANCE_SKIP.all ? '0' : DB_LANCE.mode); // (the iai: every look of the lance off, deathblow.js)
 export const lanceOn = () => LM() !== '0' && !LANCE_SKIP.on;
 // round 8's three looks (f only; the Lab cycles them)
 const sw = (name, opts) => ({ opts, mode: opts.includes(q(name)) ? q(name) : opts[0] });
@@ -1201,7 +1201,7 @@ const hash01 = (x) => {
 };
 /** k: the release began (the kill frame's second beat): the beam starts from behind the hero. */
 export function lanceBeamStart(kf) {
-  if (!KF() || !kf?.blood) return;
+  if (!KF() || !kf?.blood || LANCE_SKIP.on) return;
   const hp = kf.game?.player?.position, b = kf.game?.dragon?.position;
   const gap = hp && b ? Math.max(0.5, Math.hypot(fin(hp.x) - fin(b.x), fin(hp.z) - fin(b.z))) : 1.2;
   BEAM.t0 = kf.realNow;
@@ -1215,7 +1215,7 @@ export function lanceBeamStart(kf) {
 /** k, every frame after the release: the beam's head runs along the blow, its trail and streaks behind it. */
 export function lanceAfter(kf) {
   try {
-    if (BEAM.t0 < 0 || !KF()) return;
+    if (BEAM.t0 < 0 || !KF() || LANCE_SKIP.on) return;
     const F = kf?.game?.fx?.fire, BM = LANCE_LOOK.beam;
     if (!F) return;
     if (MM()) return clipBeam(kf, F);
