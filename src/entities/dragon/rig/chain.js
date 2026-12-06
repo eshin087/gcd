@@ -110,6 +110,9 @@ export class Chain {
     // enforce): `devSoft` starts compressing the swing, `devMax` caps it. Infinity = off (v0.4)
     this.devSoft = Infinity;
     this.devMax = Infinity;
+    // (both grow toward the tip: x (1 + devGrow * segment / n), never past devCap: a stiff root, a tip that lags; 0 = even)
+    this.devGrow = 0;
+    this.devCap = Infinity;
     this.baseAxis = new THREE.Vector3(0, 0, 1);
     this._q = new THREE.Quaternion();
     this._q2 = new THREE.Quaternion();
@@ -260,7 +263,9 @@ export class Chain {
         if (rl > 1e-6) {
           _rd.multiplyScalar(1 / rl);
           const a = Math.acos(Math.min(1, Math.max(-1, _d.dot(_rd))));
-          if (a > this.devSoft) constrainDir(_d, _rd, Math.min(this.devMax, this.devSoft + (a - this.devSoft) * 0.4));
+          const gm = this.devGrow > 0 ? 1 + (this.devGrow * (i + 1)) / n : 1;
+          const ds = Math.min(this.devSoft * gm, this.devCap), dm = Math.min(this.devMax * gm, this.devCap);
+          if (a > ds) constrainDir(_d, _rd, Math.min(dm, ds + (a - ds) * 0.4));
         }
       }
       constrainDir(_d, ref, i === 0 ? this.baseBend : this.maxBend);
