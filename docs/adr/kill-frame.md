@@ -89,6 +89,11 @@ frames froze a touch and a shove.
   with the red wave running from behind the player to the boss and through him. So the ink is the hit's own effects,
   not shapes of their own (round 9's reading was wrong there): k draws the hit's effects alive through the frames, a
   mixed dark frame (`uKill` 5), and a beam after.
+  Round 12 (2026-12-06): on k, "don't make the bottom cross section form", the beam should travel "from a backwards to
+  forward motion", "a spiky burst form at the point of impact for the beam to naturally shoot out, like a kamehama",
+  and the beam through him "looks like it's clipping" (the fire field's soft depth test hid it inside his body). l:
+  no streak behind the hero, no downward ray; after the frames a spiky ball grows on the wound (0.2 s), the beam fires
+  out of it along the blow (0.16 s), holds (0.34 s) and fades (0.22 s); the ball and the beam are drawn over the scene.
 - `?bigHit=` / `?crescent=a` (`combat/refHits.js` `RefHits`, on `player:hitDragon`): a small steel
   starburst and two spinning rings on a heavy / flurry / 5th combo hit; a fire crescent through him on a
   heavy and steel crescents with a short cyan tint on a light cut.

@@ -124,12 +124,23 @@ frames add the ink comet; then a beam (`lanceBeamStart` / `lanceAfter`: a head r
 the hero to 14 m past the boss in 0.32 s, its trail a hot core in a red glow, streaks off it). The comparison film
 puts the owner's clip on top, its finishing hit lined up with ours.
 
+**Round 12 (2026-12-06): a spiky burst, then the beam fires forward out of it** (`?dbLance=l`, unpicked). The owner on
+k: no bottom part of the cross; the beam must travel from back to forward with the motion; a spiky burst forms at the
+impact for the beam to shoot out of, like a kamehameha; the beam through him looked clipped. l keeps k's frames and
+earlier blows; its finale draws no streak behind the hero and no ray of the star (nor of the last blow's wave star)
+pointing down the picture; after the frames `kamehameha` (`LANCE_LOOK.beamL`) grows a spiky ball on the wound for
+0.2 s (sparks drawn in), fires the beam out of it along the blow to 13 m in 0.16 s (a white heart in a red glow, a
+ripple running out, a bulb at the head), holds 0.34 s and thins away in 0.22 s, redrawn each frame with a short life.
+Every blob of the ball and the beam is `FIRE_SEEN` (drawn over the scene), so his body no longer cuts the beam where it
+passes through him. No `blast` and no burst spray for l. The field peaks near 2600 of 6000 blobs in the headless run.
+The `(wave)` test now counts only a run's own kill frame (the one before could still be running as it starts).
+
 **Files:** `src/combat/killLance.js` (new: the lance), `src/entities/player/deathblow.js` (`DB_THROUGH`, `deathblowWaits`), `src/combat/killFrame.js` (new), `src/combat/refHits.js` (new), `src/render/pipeline.js` (the
 `uKill` block in the final pass), `src/render/fireField.js` (`paletteOf`), `src/ui/tells.js` (built and
 stepped there), `src/entities/player/player.js` (`_tryKillDash`, the kill dash's hit and pass-through),
 `src/dev/lab.js`, docs (ARCHITECTURE, STYLE).
 
-**Tested by:** `node tests/integration/duel.mjs . deathblow` (part `(wave)`: k's frames and mixed dark frame, its finale alive through the frames, its beam after; j's red wave and star on every blow, no paper before the last, the earlier blows held longer, the last blow's frames 0.25 s after its contact, `?dbEasy=`'s frames and print; part `(clip)`: g's eight frames from the contact, a shape on each, the lance after them, h without dark frames, i's frame on every earlier blow; part `(every)`: f's streak on every blow before the last, an aftershock at every contact, a paper flash with its ink on each blow before the last, the looks differ), `node tests/integration/duel.mjs . killframe` (the frames in order for a and b, the palette
+**Tested by:** `node tests/integration/duel.mjs . deathblow` (part `(wave)`: l's burst before its beam, none behind the wound, drawn over him; k's frames and mixed dark frame, its finale alive through the frames, its beam after; j's red wave and star on every blow, no paper before the last, the earlier blows held longer, the last blow's frames 0.25 s after its contact, `?dbEasy=`'s frames and print; part `(clip)`: g's eight frames from the contact, a shape on each, the lance after them, h without dark frames, i's frame on every earlier blow; part `(every)`: f's streak on every blow before the last, an aftershock at every contact, a paper flash with its ink on each blow before the last, the looks differ), `node tests/integration/duel.mjs . killframe` (the frames in order for a and b, the palette
 lent and given back, nothing with the switch off; the dash fires only with its switch, kills, ends past
 him; the hit looks only with their switches and never on a guarded blow); `node tests/integration/duel.mjs .
 deathblow` part (thru): the finisher is the thrust, it lands with the point past `deep`, from within `gap` + 0.4 m,

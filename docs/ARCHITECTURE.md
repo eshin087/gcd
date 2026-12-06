@@ -884,7 +884,7 @@ Render helpers for creature modules:
   dead state clears it. No damage, no new event.
   The clean entry (`?killClean=a|0`, default `a`; `KILL_CLEAN`): on the run-through's last cut the wound is at his
   back and nothing is drawn where the blade goes in (`deathblowBareHit`, `player:hitDragon` `bare`).
-  The lance (`?dbLance=0|a|b|c|d|e|f|g|h|i|j|k`, default `0`; `combat/killLance.js`, after the owner's reference clip): on the
+  The lance (`?dbLance=0|a|b|c|d|e|f|g|h|i|j|k|l`, default `0`; `combat/killLance.js`, after the owner's reference clip): on the
   finisher the kill frame calls `lanceContact` at its start (a line through him `LANCE_LOOK.line.len` m out of his
   back, a racing head, a cross flare and halo in the picture's plane), `lanceSplat` as the impact frames begin (`c`:
   hot spikes the paper frame prints as ink), `lanceBurst` at the second beat (streaks along the line; `c` both ways)
@@ -910,7 +910,9 @@ Render helpers for creature modules:
   `lanceBlow` draws the finale (a streak along the blow from behind the hero through him, a four-point star, a crescent,
   red spikes) alive through the hold and the frames so the paper prints it; the frames are `WWWMMWW`, `M` the final
   pass's `uKill` 5 (black, the hot white, the red red); at the second beat the kill frame calls `lanceBeamStart` and
-  then `lanceAfter` every frame (a beam's head racing along the blow from behind the hero to far past the boss). `g`, `h`,
+  then `lanceAfter` every frame (a beam's head racing along the blow from behind the hero to far past the boss). `l` (round 12): k without the streak behind the hero or any ray of the cross pointing down the
+  picture; `lanceAfter` runs `kamehameha` instead (`LANCE_LOOK.beamL`): a spiky ball grows on the wound, then the beam
+  fires out of it forward along the blow, holds and fades, every blob of it drawn over the scene (`FIRE_SEEN`). `g`, `h`,
   `i` (round 9): no hold, the paper from the contact; the kill frame calls `lanceInkFrame(kf, idx)` as it enters each
   impact frame (`LANCE_LOOK.clip[mode][idx]`: a shape in the picture's plane, hot for that frame only), `lanceContact`
   waits for `lanceRelease` at the second beat, and `lanceVig()` greys the paper toward the picture's edge (the final

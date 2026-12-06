@@ -5069,17 +5069,28 @@ async function scenarioDeathblow() {
     // blow's frames a quarter second after its contact; ?dbEasy= changes the frames (nodark, fewer) and the print (grey, fade)
     const wave = (mode) => {
       LN.setDbLance(mode);
-      const kf = game.killFrame, m = { paperEarly: 0, star: [], holds: [], end: -1, wave: new Set(), after: 0, modes: '' };
+      const kf = game.killFrame, m = { paperEarly: 0, star: [], holds: [], end: -1, wave: new Set(), after: 0, modes: '', behind: 0, seen: 0, s2: -1, far: -1, peak: 0 };
       const F = game.fx.fire, f = F.spawn, blow = kf.blow, wr = kf._write;
       let into = null;
       F.spawn = (o) => {
         if (into) into.k++;
         else if (o?.kind === 'void' && p.atk?.rip?.db && !p.atk.hit && p.db) m.wave.add(p.db.i);
-        if (kf.on && kf.stage === 2) m.after++;
+        if (kf.on && kf.stage === 2 && m.mine) {
+          m.after++;
+          // (l: where the blob sits along the blow from the wound, and when the beam first reaches far past him)
+          const c = kf.bl.c, d = kf.bl.d, s = (o.x - c.x) * d.x + (o.z - c.z) * d.z;
+          if (m.s2 < 0) m.s2 = game.realTime;
+          const line = Math.abs((o.x - c.x) * d.z - (o.z - c.z) * d.x) < 0.05 && Math.abs(o.y - c.y) < 0.05; // (on the blow's line: the beam, not the ball's spikes)
+          if (line && s < -0.5) m.behind++;
+          if (line && s > 3 && m.far < 0) m.far = game.realTime;
+          m.peak = Math.max(m.peak, F.count);
+          if (o.kind === 6) m.seen++;
+        }
         return f.call(F, o);
       };
       kf.blow = function (o) {
         into = { k: 0 };
+        if (o?.last) m.mine = true; // (this run's own kill frame: the last one may still be running as it starts)
         const r = blow.call(this, o);
         m.star.push(into.k);
         into = null;
@@ -5090,7 +5101,7 @@ async function scenarioDeathblow() {
         if (mode > 0 && this.on && m.modes.length < 40 && m.modes.at(-1) !== String(mode) + this.fi) m.modes += String(mode) + this.fi;
         return wr.call(this, mode, ...rest);
       };
-      const offF = game.events.on('player:flurryHit', (e) => e?.last && (m.end = game.realTime + 0.6));
+      const offF = game.events.on('player:flurryHit', (e) => e?.last && (m.end = game.realTime + (mode === 'l' ? 1.6 : 0.6)));
       take('deathblow', { move: 'fallingAsh', run: 3, secs: 6, posture: 20, until: () => m.end > 0 && game.realTime > m.end });
       F.spawn = f;
       delete kf.blow;
@@ -5101,7 +5112,7 @@ async function scenarioDeathblow() {
       m.hold = LN.lanceHold();
       return m;
     };
-    const w0 = wave('h'), wj = wave('j'), wk = wave('k');
+    const w0 = wave('h'), wj = wave('j'), wk = wave('k'), wl = wave('l');
     LN.setDbLance('j'); // (?dbEasy='s frames are j's; grey and fade apply to k too)
     const easyOf = (e) => {
       LN.setLanceLook(LN.DB_EASY, e);
@@ -5119,6 +5130,9 @@ async function scenarioDeathblow() {
     assert(wj.hold >= 0.2 && wj.fl === 'WWWBRWWK', `(wave) j: the clip's frames (${wj.fl}) a split second after the contact (${wj.hold} s)`);
     out(`   (wave) k: frames ${wk.fl} after ${wk.hold} s (written ${wk.modes.replace(/(\d)(\d)/g, '$1')}) · last blow ${wk.star.at(-1)} blobs (j ${wj.star.at(-1)}) · after the frames ${wk.after} (j ${wj.after}) · paper before the last ${wk.paperEarly}`);
     assert(wk.fl === 'WWWMMWW' && /5/.test(wk.modes) && wk.paperEarly === 0 && wk.hold > 0.1, `(wave) k: the clip's order (${wk.fl}, the mixed dark frame written: ${/5/.test(wk.modes)}), a split second after the contact (${wk.hold} s), no paper before the last (${wk.paperEarly})`);
+    const lBurst = wl.far > 0 ? +(wl.far - wl.s2).toFixed(2) : -1;
+    out(`   (wave) l: frames ${wl.fl} after ${wl.hold} s · after the frames ${wl.after} blobs (${wl.seen} drawn over the scene), ${wl.behind} behind the wound · the beam past him ${lBurst} s after the release · the field's peak ${wl.peak} of ${game.fx.fire.max}`);
+    assert(wl.fl === 'WWWMMWW' && wl.behind === 0 && lBurst >= 0.15 && wl.seen > wl.after * 0.9 && wl.peak < game.fx.fire.max * 0.85, `(wave) l: no beam behind the wound (${wl.behind}), the burst before the beam (${lBurst} s), drawn over him (${wl.seen} of ${wl.after}), room left in the field (${wl.peak})`);
     assert(wk.star.at(-1) > wj.star.at(-1) * 2 && wk.after > wj.after + 150, `(wave) k: the finale at the last contact (${wk.star.at(-1)} vs j ${wj.star.at(-1)}) and the beam after the frames (${wk.after} vs j ${wj.after})`);
     assert(eN.g === 1 && eN.mix === 1 && eG.g < 0.8 && eF.mix < 0.6 && !/[BRK]/.test(eD.fl) && eW.fl.length <= 4 && eA.g < 0.8 && eA.mix < 0.6 && !/[BRK]/.test(eA.fl), `(wave) ?dbEasy=: grey ${eG.g}, fade ${eF.mix}, nodark ${eD.fl}, fewer ${eW.fl}, all ${eA.fl}`);
     LN.setLanceLook(LN.DB_AFTER, 'crescent');
