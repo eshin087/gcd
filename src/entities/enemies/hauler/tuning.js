@@ -10,7 +10,18 @@
 // Every move is open in every phase (the owner, 2026-12-01: "dont make a phase only have a certain
 // transformation"): `weight` is per phase; the later phases lean to the forms and chain moves without a pause.
 
+import { lookOf } from '../duelist/lookSwitch.js';
+
 export const FLASH = 0.35;
+
+// the Tripo body (?haulerBody=tripo, ADR-hauler-tripo): a foot of its walk / run down (a print of `stepPower` and
+// `stepR` m, `stepPuff` dust letters, a shake of `stepShake` when the hero is within `shakeNear` m), and the fold's
+// change-over (sparks at the chest, head, fists and feet and `sparks` more over the body, `swapPuff` dust letters in `swapR` m, `steam` smoke puffs)
+// the Tripo body's gait (the owner, 2026-12-05: the run must be the model's run, not a hurried walk): it walks only
+// at the walk clip's own pace (`walk` m/s at today's size; the clip's 0.73 x its 3.35 m) for the last steps, and runs
+// in at the boost speed whenever the hero is more than `runFrom` m beyond the range it closes to (both grow with the size)
+export const TRIPO_GAIT = { walk: 2.45, runFrom: 1.5 };
+export const TRIPO_FX = { stepPower: 0.3, stepR: 0.7, stepPuff: 5, stepShake: 0.06, shakeNear: 9, swapR: 1.8, swapPuff: 18, steam: 18, sparks: 8 };
 
 export const TUNING = {
   name: 'THE HAULER, IRON OF MANY SHAPES',
@@ -66,7 +77,35 @@ export const TUNING = {
     },
     stomp: {
       label: 'Stomp', kind: 'melee', act: 'stomp', range: [0, 3.8], weight: [2, 1.6, 1.2], cd: 2.5, track: 0.4,
-      hits: [{ at: 1.05, tell: 'red', part: 'ring', r: 4.2, damage: 28, knockback: 5, knockdown: true }],
+      // (black, ADR-combat-standard: every fight one black blow; it was red at 1.05: the knee held up 0.4 s longer, a charge)
+      hits: [{ at: 1.45, tell: 'black', part: 'ring', r: 4.2, damage: 32, knockback: 5, knockdown: true }],
+    },
+    // THE TRIPO BODY'S OWN (`?haulerBody=tripo` only, `tripo: true`: never chosen, listed or triggered on the block
+    // body; ADR-hauler-tripo): its boxing and kick clips (tripoMoves.js). `part` footR / heelR: the right foot's toe /
+    // heel; `ground`: the blow also meets the floor there (world.groundBlow, a mark of its kind)
+    tJab: {
+      label: 'Lunge Jab', kind: 'melee', act: 'tJab', tripo: true, range: [0, 4.4], weight: [1.6, 1.5, 1.3], cd: 1.4, track: 0.25,
+      hits: [{ at: 0.88, tell: 'normal', part: 'fistL', r: 1.5, damage: 14, knockback: 1.5 }],
+    },
+    tOverhand: {
+      label: 'Overhand', kind: 'melee', act: 'tOverhand', tripo: true, range: [0, 4.2], weight: [1.3, 1.4, 1.4], cd: 2, track: 0.3,
+      hits: [{ at: 0.95, tell: 'blue', part: 'fistL', r: 1.7, damage: 24, knockback: 2.5 }],
+    },
+    tString: {
+      label: 'Iron String', kind: 'melee', act: 'tString', tripo: true, range: [0, 4.2], weight: [1.1, 1.5, 1.8], cd: 3, track: 0.25,
+      // two big blows (the owner's pick, 2026-12-05): 0.9 / 1.2 = 0.75 s in phase 1; 1.1 move s apart: 0.59 s at phase 3's 1.85
+      hits: [
+        { at: 0.9, tell: 'normal', part: 'fistL', r: 1.6, damage: 16, knockback: 1.6 },
+        { at: 2.0, tell: 'blue', flare: true, part: 'fistR', r: 1.9, damage: 28, knockback: 3.5 },
+      ],
+    },
+    tWheel: {
+      label: 'Wheel Kick', kind: 'melee', act: 'tWheel', tripo: true, range: [0, 4], weight: [1.2, 1.4, 1.5], cd: 2.5, track: 0.35,
+      hits: [{ at: 1.0, tell: 'normal', part: 'footR', r: 1.9, damage: 22, knockback: 4 }],
+    },
+    tAxe: {
+      label: 'Axe Kick', kind: 'melee', act: 'tAxe', tripo: true, range: [0, 4.2], weight: [1, 1.3, 1.5], cd: 4, track: 0.45,
+      hits: [{ at: 1.55, tell: 'red', part: 'heelR', r: 2.2, damage: 30, knockback: 4, knockdown: true, ground: { kind: 'slam', power: 1.1, r: 1.8 } }],
     },
     // the robot's arsenal
     cannon: {
@@ -127,3 +166,47 @@ export const TUNING = {
     },
   },
 };
+
+// `?haulerSize=a|b` (ADR-hauler-tripo; the owner, 2026-12-05: "hauler should be bigger anyways since hes a
+// transformer"): the whole Hauler drawn `a` 1.4x or `b` 1.8x today's size (every form), and what is measured in
+// metres round its body grows with it: its footprint, its melee reach (each move's `range` max and each blow's `r`;
+// the blows land at the fist / foot, which the scale carries), the range it closes to, the execution's reach, the
+// band it ploughs and its footfalls, and the range it boosts in from. Its walk and boost are faster by the square
+// root (a longer stride, the same cadence).
+// Read once, from the URL, when the module loads; without it nothing changes.
+export const HAULER_SIZES = { a: 1.4, b: 1.8 };
+// (`b`, the owner's pick 2026-12-05, the default; `?haulerSize=0` today's size)
+export const HAULER_SIZE = HAULER_SIZES[lookOf('haulerSize', 'b', 'b')] ?? 1;
+export function sizeTuning(T, fx, k, gait = TRIPO_GAIT) {
+  if (!(k > 0) || k === 1) return;
+  const sk = Math.sqrt(k);
+  T.scale *= k;
+  T.bodyR *= k;
+  T.execRange *= k;
+  T.edgePad *= k;
+  T.walk.near *= k;
+  T.walk.far *= k;
+  T.walk.speed *= sk;
+  T.walk.back *= sk;
+  T.boost.from *= k;
+  T.boost.speed *= sk;
+  for (const f of Object.keys(T.plough.width)) {
+    T.plough.width[f] *= k;
+    T.plough.front[f] *= k;
+  }
+  for (const def of Object.values(T.moves)) {
+    if (def.kind !== 'melee') continue;
+    def.range = [def.range[0], def.range[1] * k];
+    for (const h of def.hits ?? []) {
+      h.r *= k;
+      if (h.ground) h.ground = { ...h.ground, r: h.ground.r * k };
+    }
+  }
+  gait.walk *= k;
+  gait.runFrom *= k;
+  fx.stepR *= k;
+  fx.swapR *= k;
+  fx.stepShake *= sk;
+  fx.shakeNear *= k;
+}
+sizeTuning(TUNING, TRIPO_FX, HAULER_SIZE);

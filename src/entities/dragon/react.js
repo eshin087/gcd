@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import { impactK } from '../../combat/impact.js';
 import { REACT as R } from './tuningReact.js';
+import { neckOn } from './rig/anim.js';
+/** ?wyrmNeck=a (ADR-wyrm-neck): a head / neck cut landing while one is still live past this (its residue) keeps
+ *  the live one's direction at STUN_K of the weight: the flash cuts' blows from every side swung the head ~150°
+ *  round, one snap per cut, while the world was held; now the first cut throws it, the rest shudder it. */
+const STUN = 0.3, STUN_K = 0.25;
 
 // THE WYRM ANSWERS WHERE IT IS HIT (the impact pass's `react` piece; numbers: tuningReact.js).
 //
@@ -237,12 +242,19 @@ export class WyrmReact {
     const heavy = !!o.heavy;
     let wk = (heavy ? R.weight.heavy : R.weight.light) * (o.crit ? R.weight.crit : 1) * k;
     // what is still moving in that part damps the new one (three lights in a second do not build)
-    let resid = 0;
+    let resid = 0, live = null, liveA = 0;
     for (const p of this.pool) {
       if (!p.on || p.kind !== kind) continue;
-      resid += p.wk * Math.abs(snap(d.time - p.born, p.w, p.z));
+      const a = p.wk * Math.abs(snap(d.time - p.born, p.w, p.z));
+      resid += a;
+      if (a > liveA) { liveA = a; live = p; }
     }
     wk *= Math.max(R.stackMin, 1 - R.stack * Math.min(1, resid));
+    if (live && (kind === HEAD || kind === NECK) && resid > STUN && neckOn()) {
+      dx = live.dx;
+      dz = live.dz;
+      wk *= STUN_K;
+    }
     if ((kind === HEAD || kind === NECK) && d.pose?.headExact) wk *= R.headExact;
     const sp = heavy ? R.spring.heavy : R.spring.light;
     // the slot: a free one, else the oldest

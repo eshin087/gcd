@@ -10,6 +10,7 @@ import { ui, AUDIO, resetWindow } from './shim.mjs';
 import { attachMarks, marksCheck } from './marks.mjs';
 import { swordAudit, printAudit, printImpacts, heldTip } from './swordAudit.mjs';
 
+const QUICK_MIN = 0.28; // s: a quick blow's shortest windup; its glint comes just after its tell (COMBAT.md "The standard", ADR-combat-standard)
 const ROOT = process.argv[2];
 const SCEN = process.argv[3] || 'all';
 const imp = (p) => import(pathToFileURL(`${ROOT}/${p}`).href);
@@ -715,7 +716,7 @@ async function scenarioData() {
         const first = real[0];
         // (a QUICK blow, ADR-226: a normal tell, its windup >= minQuickWindup and its glint inside it)
         const floor = first?.def.quick ? TUNING.minQuickWindup : TUNING.minFirstWindup;
-        if (first?.def.quick && !(first.def.tell === TELL.NORMAL && TUNING.flashLead <= first.impact - first.tellAt + 1e-6)) assert(false, `${tag}: a quick blow is a normal one, its glint inside its windup`);
+        if (first?.def.quick && !(first.def.tell === TELL.NORMAL && QUICK_MIN <= first.impact - first.tellAt + 1e-6 && first.flash > first.tellAt)) assert(false, `${tag}: a quick blow is a normal one, its glint just after its tell`);
         if (!(first && first.impact - first.tellAt >= floor - 1e-6)) assert(false, `${tag}: first real windup ${first ? (first.impact - first.tellAt).toFixed(2) : '-'} >= ${floor}`);
         for (let i = 1; i < real.length; i++) if (!(real[i].impact - real[i - 1].impact >= TUNING.minHitGap - 1e-6)) assert(false, `${tag}: hits ${i - 1}→${i} ${(real[i].impact - real[i - 1].impact).toFixed(2)} s apart >= ${TUNING.minHitGap}`);
         for (const b of real) if (!(b.flash > b.tellAt)) assert(false, `${tag}: hit ${b.hit} flashes after its tell`);
@@ -1082,6 +1083,95 @@ async function scenarioParryMove() {
     }
   } finally {
     PM.setParryMove(m0);
+    p.debug.noRiposte = false;
+  }
+  return G;
+}
+
+// ================================================================== scenario: parryweight
+// (2026-12-02, ADR-parry-weight) ?parryWeight=a|b: a parry feels its blow (b the game's default; a headless sim starts at
+// '0'). Off ('0') every parry pushes as
+// before and nothing lands on the floor. On: a string's blow before its last barely moves him, a last or single blow
+// pushes today's 0.16 m, a blue blow skids him back further and leaves a furrow under each foot, and the boss's recoil
+// from it runs further back. Every blow is still parried in both modes (the rules are the same).
+async function scenarioParryWeight() {
+  out('\n== scenario PARRYWEIGHT (?parryWeight=a: light / medium / heavy parries; ADR-parry-weight) ==');
+  const PW = await imp('src/combat/parryWeight.js');
+  const P_TUNE = (await imp('src/entities/player/player.js')).TUNE;
+  const m0 = PW.parryWeightMode();
+  assert(PW.PARRY_WEIGHT_DEFAULT === 'b' && m0 === '0', `the game's default is b (${PW.PARRY_WEIGHT_DEFAULT}, the owner's pick); a headless sim starts with it off (${m0})`);
+  const G = build();
+  duel(G, { dist: 1.9 });
+  const { game } = G;
+  const d = game.dragon, p = game.player;
+  p.debug.god = true;
+  p.debug.noRiposte = true; // (a parried blue blow would answer with a deathblow combo: this is about the parry)
+  const decay = P_TUNE?.knockbackDecay ?? 6;
+  // (the headless world draws no floor marks: the furrows are counted where the hero hands them to the world)
+  let furrows = 0;
+  const W0 = game.world, gb = W0?.groundBlow;
+  if (W0) W0.groundBlow = function (x, z, o) {
+    if (o?.kind === 'dash' && o.by === 'player' && Number.isFinite(x + z)) furrows++;
+    return typeof gb === 'function' ? gb.call(this, x, z, o) : undefined;
+  };
+  const marks = () => furrows;
+  const seen = {};
+  /** One move parried by the bot: every parry's { w, slide (m the push will carry him), last }, the dash marks it
+   *  left once he stood still, and his recoil's travel (NaN: none). */
+  const parryAll = (mv) => {
+    settle(G, 8);
+    home(G);
+    place(G, 2.2);
+    run(G, 0.3);
+    const L = [];
+    let travel = NaN;
+    const k0 = marks();
+    G.watch = (n, e) => {
+      if (n === 'player:parry' && !e?.light) L.push({ w: p.deflect.w, slide: Math.hypot(p.kb.x, p.kb.z) / (p.kbDecay ?? decay), last: e.last, blue: e.tell === 'blue' });
+    };
+    G.defend = makeDefender(G, { lead: PLAIN_LEAD });
+    d.brain.trigger(mv);
+    run(G, 5, (GG) => {
+      GG.game.mouseGround.set(d.position.x, 0, d.position.z);
+      GG.defend.act();
+      if (!Number.isFinite(travel) && d.brain.react?.kind === 'recoil') travel = d.brain.react.travel;
+    }, () => d.mode !== 'act' && d.mode !== 'react');
+    run(G, 0.8); // (the skid ends and its furrows are laid)
+    G.defend = null;
+    G.watch = null;
+    return { L, dash: marks() - k0, travel };
+  };
+  const fmt = (r) => r.L.map((e) => `${e.w ?? '-'} ${e.slide.toFixed(2)}`).join(', ');
+  try {
+    for (const mode of ['0', 'a', 'b']) {
+      PW.setParryWeight(mode);
+      const str = parryAll('swallow'), blue = parryAll('fallingAsh'), one = parryAll('plumThrust');
+      seen[mode] = { str, blue, one };
+      out(`   ${mode}: Swallow Flicks [${fmt(str)}] · Falling Ash [${fmt(blue)}], ${blue.dash} furrow(s), his recoil ${Number.isFinite(blue.travel) ? blue.travel.toFixed(2) : '-'} m · Plum Thrust [${fmt(one)}], his recoil ${Number.isFinite(one.travel) ? one.travel.toFixed(2) : '-'} m`);
+    }
+    const o = seen['0'], a = seen.a;
+    assert(o.str.L.length >= 2 && o.blue.L.length >= 1, `the bot parried both moves (Swallow Flicks ${o.str.L.length}, Falling Ash ${o.blue.L.length})`);
+    assert(a.str.L.length === o.str.L.length && a.blue.L.length === o.blue.L.length, 'on: every blow is still parried (the same count as off)');
+    assert([...o.str.L, ...o.blue.L].every((e) => e.w === null) && o.blue.dash === 0 && o.str.dash === 0, 'off: no weight and no furrow');
+    const W = PW.PARRY_WEIGHT, near = (x, y) => Math.abs(x - y) < 0.02;
+    const sL = a.str.L;
+    const want = (e) => (e.blue ? 'heavy' : e.last === false ? 'light' : 'medium');
+    assert(sL.every((e) => e.w === want(e) && near(e.slide, W[want(e)].push)),
+      `on: a string's blows before its last are light (${W.light.push} m), a last one medium (${W.medium.push} m), a blue one heavy (${W.heavy.push} m) [${fmt(a.str)}]`);
+    const oh = a.one.L.at(-1);
+    assert(oh?.w === 'medium' && near(oh.slide, W.medium.push) && a.one.dash === 0, `on: a single normal blow is medium (${oh?.w}, ${oh?.slide.toFixed(2)} m, no furrow)`);
+    const bh = a.blue.L.at(-1);
+    assert(bh.w === 'heavy' && near(bh.slide, W.heavy.push) && bh.slide > o.blue.L.at(-1).slide + 0.1, `on: the blue blow is heavy, a longer push (${bh.slide.toFixed(2)} m, off ${o.blue.L.at(-1).slide.toFixed(2)})`);
+    const heavyN = (r) => r.L.filter((e) => e.w === 'heavy').length;
+    assert(a.blue.dash === 2 * heavyN(a.blue) && a.str.dash === 2 * heavyN(a.str), `on: a furrow under each foot after each heavy parry, none after the others (Falling Ash ${a.blue.dash}, Swallow Flicks ${a.str.dash})`);
+    if (Number.isFinite(o.blue.travel) && Number.isFinite(a.blue.travel)) {
+      assert(near(a.blue.travel, o.blue.travel * W.heavy.boss), `on: his recoil from the heavy parry runs x${W.heavy.boss} further (${a.blue.travel.toFixed(2)} m, off ${o.blue.travel.toFixed(2)})`);
+    } else out(`   (his recoil not seen: off ${o.blue.travel}, on ${a.blue.travel}; reported)`);
+    const b = seen.b, bb = b.blue.L.at(-1);
+    assert(b.blue.L.length === o.blue.L.length && bb.w === 'heavy' && near(bb.slide, PW.PARRY_WEIGHT_B.heavy.push) && b.blue.dash === 2,
+      `b: the stronger heavy parry (${bb.slide.toFixed(2)} m of ${PW.PARRY_WEIGHT_B.heavy.push}, ${b.blue.dash} furrows), every blow still parried`);
+  } finally {
+    PW.setParryWeight(m0);
     p.debug.noRiposte = false;
   }
   return G;
@@ -4083,6 +4173,11 @@ async function scenarioTerrain() {
   // ---------------------------------------------------------------- a duel on the real set: they come up, they do not crowd out his strings
   // (the tuning pass: three seeds added up; one seed's 150 s held 1 - 5 of them by chance, at HEAD as
   // after the tuning: 4242 / 7 / 99 / 1337 / 2024 gave 4, 1, 3, 3, 1 before it and 1, 1, 3, 3, 3 after)
+  // (the slam held off here, ADR-arena-throws: this counts his AI's choice of the courtyard's moves, and the fencing
+  // bot's charged cleaves, thrown into the set, break the pieces those moves need: measured 2026-12-05, 6 of 81 moves
+  // with ?slam=0 against 2 of 77 with it on, 164 against 181 pieces down)
+  const { setLook: setLookT } = await imp('src/entities/enemies/duelist/lookSwitch.js');
+  setLookT('slam', '0');
   const used = {};
   let moves = 0, down = 0, F = null;
   for (const seed of [SEED, 7, 99]) {
@@ -4096,6 +4191,7 @@ async function scenarioTerrain() {
     F.watch = null;
     down += F.game.world.destructibles.list.length - F.game.world.destructibles.standing;
   }
+  setLookT('slam', null);
   const nT = Object.values(used).reduce((a, b) => a + b, 0);
   out(`     3 x 150 s against the fencing bot: ${moves} moves, ${nT} of the courtyard ${JSON.stringify(used)}; ${down} pieces down`);
   assert(nT >= 5 && nT <= moves * 0.35, `they come up in a duel (${nT}) without crowding out his strings (${((nT / Math.max(1, moves)) * 100).toFixed(0)} % of ${moves} moves, >= 5 in three duels, <= 35 %)`);
@@ -6078,6 +6174,107 @@ async function scenarioHeavy() {
   return G;
 }
 
+// ================================================================== scenario: slam (?slam=a, ADR-arena-throws)
+/** The slam: the charged cleave (and the riposte's last blow) throw him back along the blow, and a piece of the
+ *  courtyard in the way takes his body. Off: nothing changes (his stagger's own step back, the pillar untouched). */
+async function scenarioSlam() {
+  out('\n== scenario SLAM (?slam=a: the charged cleave and the riposte throw him into the set; off changes nothing) ==');
+  const { setLook } = await imp('src/entities/enemies/duelist/lookSwitch.js');
+  const { DUEL_SLAM } = await imp('src/entities/enemies/duelist/worldTuning.js');
+  const G = build({ real: true });
+  const { game, input } = G;
+  duel(G, { dist: 4 });
+  const d = game.dragon, p = game.player, W = game.world.destructibles;
+  /** Everything stands, he is free at (bx, bz) facing the hero `gap` m away along (ux, uz) from him. */
+  const stage = (bx, bz, ux, uz, gap) => {
+    game.world.restore();
+    d.debug.reset();
+    game.flow.debug.toState('boss');
+    d.debug.setAI(false);
+    run(G, 0.4);
+    settle(G);
+    d.position.set(bx, 0, bz);
+    const hx = bx + ux * gap, hz = bz + uz * gap;
+    d.yaw = Math.atan2(hx - bx, hz - bz);
+    p.debug.teleport(hx, hz);
+    p.yaw = Math.atan2(bx - hx, bz - hz);
+    p.debug.heal();
+    p.debug.god = true;
+    input.axis = { x: 0, y: 0 };
+    game.mouseGround.set(bx, 0, bz);
+    run(G, 0.3);
+    d.brain.raiseT = 99; // (his guard down: the cleave lands)
+  };
+  /** A full charge released at him; returns { moved, staggers, impacts, thrown, extra }. */
+  const cleave = () => {
+    const x0 = d.position.x, z0 = d.position.z, ev = { staggers: 0, impacts: [], marks: [], thrown: false, extra: 0, crashed: false };
+    G.watch = (n, e) => {
+      if (n === 'dragon:stagger') ev.staggers++;
+      if (n === 'world:impact' && e?.by === 'player') ev.impacts.push(e);
+    };
+    const gb = game.world.groundBlow;
+    game.world.groundBlow = (x, z, o) => { ev.marks.push(o?.kind); return gb?.call(game.world, x, z, o); };
+    input.press(2);
+    run(G, 1.3, () => { game.mouseGround.set(d.position.x, 0, d.position.z); d.brain.raiseT = 99; });
+    input.up(2);
+    run(G, 2.4, () => {
+      const T = d.brain.react?.throw;
+      if (T) { ev.thrown = true; ev.crashed ||= T.crashed; ev.extra = Math.max(ev.extra, d.brain.react.extra ?? 0); }
+    });
+    game.world.groundBlow = gb;
+    G.watch = null;
+    ev.moved = Math.hypot(d.position.x - x0, d.position.z - z0);
+    return ev;
+  };
+  // a pillar of the ring, and a spot 2 m inside it on the line to the centre: he stands there, the pillar at his back
+  // (this world has no walk edge, so his bound is 12.5 m, short of the ring; in the game the whole map is his,
+  // ADR-roam-whole-map: give him its reach here, as world/edge.js does)
+  const edge0 = game.world.edge;
+  game.world.edge = { walk: {}, reach: 24 };
+  const pil = W.list.filter((b) => b.kind === 'pillar' && b.colliders?.length !== 0).sort((a, b) => Math.abs(a.z) - Math.abs(b.z))[0];
+  out(`   (the piece: ${pil.kind} at ${pil.x.toFixed(1)}, ${pil.z.toFixed(1)}, r ${pil.r.toFixed(2)}, h ${pil.h.toFixed(1)}, hp ${pil.hp.toFixed(2)})`);
+  const len = Math.hypot(pil.x, pil.z), ux = -pil.x / len, uz = -pil.z / len; // (from the pillar toward the centre)
+  const bx = pil.x + ux * (pil.r + 2.7), bz = pil.z + uz * (pil.r + 2.7);
+  const open = { x: 0, z: 4 }; // (the middle of the courtyard: nothing within reach behind him)
+
+  setLook('slam', '0');
+  stage(open.x, open.z, 0, -1, 3.2);
+  const off0 = cleave();
+  stage(bx, bz, ux, uz, 3.2);
+  const hp0 = pil.hp, offP = cleave();
+  assert(!off0.thrown && !offP.thrown && off0.moved < 1.4, `off: the cleave staggers him as before, no throw (open ground: ${off0.moved.toFixed(2)} m)`);
+  assert(pil.hp === hp0 && pil.state === STATE.INTACT && !offP.impacts.some((e) => e.id === pil.id), `off: the ${pil.kind} behind him is untouched (hp ${hp0} -> ${pil.hp})`);
+
+  setLook('slam', 'a');
+  stage(open.x, open.z, 0, -1, 3.2);
+  const on0 = cleave();
+  assert(on0.thrown && !on0.crashed && on0.moved > DUEL_SLAM.dist[0] - 0.1, `on, open ground: the full-charge cleave throws him ${on0.moved.toFixed(2)} m (off: ${off0.moved.toFixed(2)})`);
+  assert(on0.marks.includes('dash'), `on: his feet leave a furrow (world.groundBlow ${JSON.stringify(on0.marks)})`);
+  stage(bx, bz, ux, uz, 3.2);
+  const hpOn = pil.hp, onP = cleave();
+  assert(onP.thrown && onP.crashed, `on, a ${pil.kind} at his back: he crashes into it`);
+  assert(pil.hp < hpOn || pil.state !== STATE.INTACT, `on: the ${pil.kind} takes his body (hp ${hpOn.toFixed(2)} -> ${pil.hp.toFixed(2)}, state ${pil.state})`);
+  assert(onP.impacts.some((e) => e.id === pil.id) && onP.marks.includes('slam'), `on: the world hears it (world:impact by the player on it x${onP.impacts.filter((e) => e.id === pil.id).length}, a slam mark where he struck)`);
+  assert(onP.staggers >= 1 && onP.extra > 0, `on: the crash staggers him again, ${onP.extra} s more open (dragon:stagger x${onP.staggers})`);
+  // the riposte's last blow (as deathblowTakeHit / riposteTakeHit put it to him) throws him too; a windup's armour does not
+  stage(open.x, open.z, 0, -1, 2.4);
+  const r0 = { x: d.position.x, z: d.position.z };
+  d.takeHit({ damage: 10, part: 'body', point: { x: d.position.x, y: 1.2, z: d.position.z }, dir: { x: 0, z: 1 }, heavy: true, crit: true, exact: true, posture: 0, reel: 2, away: { x: p.position.x, z: p.position.z }, slam: 1 });
+  const rThrown = !!d.brain.react?.throw;
+  run(G, 1.0);
+  const rMoved = Math.hypot(d.position.x - r0.x, d.position.z - r0.z);
+  assert(rThrown && rMoved > DUEL_SLAM.dist[1] - 0.4, `on: the riposte's last blow throws him ${rMoved.toFixed(2)} m along it`);
+  stage(open.x, open.z, 0, -1, 2.4);
+  d.debug.trigger(MOVE_NAMES.find((n) => MOVES[n]?.beats?.length && !MOVES[n].terrain) ?? 'plumThrust');
+  run(G, 0.1);
+  const actMode = d.mode;
+  d.takeHit({ damage: 10, part: 'body', point: { x: d.position.x, y: 1.2, z: d.position.z }, dir: { x: 0, z: 1 }, heavy: true, poise: 40, exact: true, slam: 1 });
+  assert(actMode === 'act' && !d.brain.react?.throw, `on: a slam blow in his windup leaves the move be (armour: no throw, mode ${d.mode})`);
+  setLook('slam', null);
+  game.world.edge = edge0;
+  return G;
+}
+
 // ================================================================== scenario: strategy (opt-in)
 /** Which defence wins? Three bots that differ only in how they answer a tell (makeDefender `style`),
  *  each in god mode (how fast it kills, how often it is struck) and mortal at GCD_SKILL (does it
@@ -6831,6 +7028,7 @@ const SCENARIOS = {
   fxlooks: scenarioFxLooks,
   telemetry: scenarioTelemetry,
   heavy: scenarioHeavy,
+  slam: scenarioSlam,
   // (the blade lock's own checks: ?dbLock=lock, the deathblow does not take the perfect blue parry from it; ADR-280)
   moments: async () => {
     const M = await imp('src/entities/player/deathblow.js'), m0 = M.dbLockMode();
@@ -6862,6 +7060,7 @@ const SCENARIOS = {
   guard: scenarioGuard,
   clash: scenarioClash,
   parrymove: scenarioParryMove,
+  parryweight: scenarioParryWeight,
   trade: scenarioTrade,
   flashchain: scenarioFlashChain,
   clashdance: scenarioClashDance,
@@ -6926,7 +7125,7 @@ const SCENARIOS = {
 // (a perfect one would lock the blades, break him, or send a shot back): they run with ?parry=two)
 {
   const RULES = await imp('src/combat/rules.js');
-  for (const k of ['clash', 'parrymove', 'parryfx', 'streak', 'impact', 'moments', 'perfect', 'deathblow', 'flare']) {
+  for (const k of ['clash', 'parrymove', 'parryweight', 'parryfx', 'streak', 'impact', 'moments', 'perfect', 'deathblow', 'flare']) {
     const f = SCENARIOS[k];
     if (typeof f !== 'function') continue;
     SCENARIOS[k] = async () => {

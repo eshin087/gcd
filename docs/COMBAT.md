@@ -17,9 +17,10 @@ or one *Kind:* line under a heading for a whole section.
   10); one cue, one meaning (normal and blue ask a guard or a parry, red and black a dodge; two different
   answers never land within 0.3 s); a flash shown is always followed by its blow (a glintless swing is a feint);
   never freeze the frame (no throw, no NaN, no heavy per-frame allocation: CLAUDE.md); what a suite in `tests/`
-  holds (STRINGS, TIMING, duel FLARE, BULLETS ...). A boss whose section runs under the floors does so by the
-  owner's word for that boss (Shen Hui's PBZ speed, Wen Yao's pace, Lu Wusheng's and Halcyon's shipped paces):
-  an exception for that boss, not a precedent for a new one.
+  holds (STRINGS, TIMING, duel FLARE, BULLETS, `standard` ...). Since 2026-12-04 every boss keeps the floors
+  (*The standard*, below; the owner's "fix all, Wen Yao too"): the per-boss exceptions before it (Shen Hui's PBZ
+  speed, Wen Yao's pace, Lu Wusheng's and Halcyon's shipped paces) are gone, and only the standard's own short list
+  of exceptions runs under them.
 - **[contract]** A cross-module API, event name, payload or hook (`takeHit`, `RESULT`, `combat:tell` /
   `combat:flash`, `dragon:parried {hit, last}` ...). It may change, but only in one commit that updates
   ARCHITECTURE.md, this doc and every producer and consumer (CLAUDE.md "Contracts first").
@@ -157,6 +158,34 @@ at the game camera, and tell the owner which rule it bends; a [hard] rule you ra
     ADR-122): the flare on the flying piece is its cue, and a roll at it always dodges. What topples
     (a cut pillar, a wrenched shard) and what is called down from the sky keep their ground mark.
 
+## The standard (2026-12-04, ADR-combat-standard)
+*Kind: **[owner, 2026-12-04: the combat audit's seven decisions]**; the floors themselves are rule 2's **[hard]** ones.*
+One set of rules for every boss, held by `tests/integration/standard.mjs` (every move of every boss, every phase, as
+the game realises it at its default switches):
+- **The cue** (the glint or the flare) comes **0.35 s** before every blow lands (each boss's `flashLead`; the paced
+  cue, `TUNING.pace.flashLead`). It never comes before the move starts, and in a string never sooner than 0.05 s after
+  the blow before it lands (`cueBeat`, duelist/realise.js): two glints never stand at once. A move's first cue comes
+  no sooner than 0.04 s after its start (`CUE_FIRST`), and the tell always comes first: when the cue would stand at
+  the move's start, the tell is put 0.02 s before it (`TELL_LEAD`). A shot fired from close range cues itself at
+  launch with less (an open gap, docs/AFTER-LAUNCH.md).
+- **The readable pace** on every duelist: a melee move's first real blow lands at least **0.7 s** after the move starts
+  in phase 1 (× the phase's windupScale after; a feint before it counts), a string's blows at least **0.45 s** apart in
+  every phase. The time is added as a HOLD of the blow's cocked pose: the strike out of it is as fast as before. Tian
+  Lei, Varr Nihil, Halcyon and Lu Wusheng through their own pace.js (`?ascPace`, `?lordPace`, `?halPace`,
+  `?sheathPace`, all `a` now); the others through the shared one (`makeRealise`'s `pace`, `?pace=0` to turn it off).
+- **The exceptions**, each an owner's pick: a **quick blow** (one white hit thrown from the guard at close range,
+  0.28 - 0.5 s; its cue comes with its tell; the audit's decision 3: kept); the answers to the hero's own play
+  (counters, flurries, a counter stance's follow-up), transitions, a spell beat (each cues itself); **Tian Lei's
+  run-in blows** (a dash from before the cock: the run is the tell, ADR-248; their cue is paced).
+- **Every fight has a black blow** (decision 5): Bai Wuji's Axe Heel, Anselm's Long Walk and the Hauler's Stomp
+  were re-tagged black (a ~1.45 s charge, the blackout, the guard emptied on a block); Wen Yao, Xin Yi and Halcyon
+  keep theirs in phase 3. How a black blow looks (the owner: "scary, epic, very impactful whether it hits or misses")
+  is the boss-effects phase's, not this one's.
+- **The guard has stakes** (decision 7, *The guard meter* below).
+- **The kit shape** (decision 6, the counts per phase: white strings 2 - 5, parry moments 1 - 3 (5 after phase 1),
+  dodge moves 1 - 4 (8 after phase 1), one black blow, casts up to 3, quick blows up to 2; 12 moves at most in
+  phase 1, 18 after): approved, the trims per boss wait for the owner's keep lists.
+
 ## The reward order (2026-11-15, ADR-102)
 The riskier the answer, the more it pays. From safest to riskiest:
 
@@ -266,6 +295,19 @@ making defence a chore: it is not stamina.
 
 So: holding the guard through one string is safe, holding it through two in a row without a parry
 or a cut of your own gets it knocked open, and a parry or a hit between them resets the count.
+
+### The guard with stakes (2026-12-04, ADR-guard-stakes; `?guardMeter=old` the meter above)
+*Kind: **[owner, 2026-12-04: "use these numbers, then playtest"]**; it replaces 2026-11-14's "defensive play not
+punished" for the guard: blocking stays safe for a string, not for a whole fight. The numbers are tuning
+(`GUARD.stakes` in `rules.js`).*
+- Moving, rolling and attacking never touch the meter; blocking drains it as above.
+- It fills from good defence: every parry as above (+28 white, +45 blue), and now **+15 for a perfect dodge**.
+- It refills by itself only slowly: **8 a second, 3 s** after the last blow he blocked or took (about 12 s from
+  empty to full; before: 60 a second after 0.8 s, 1.7 s).
+- **A broken guard is a real opening:** he is stunned at least **1.2 s** and held there until the boss's next blow
+  lands on him (**2.4 s** at most). The duelists punish it at once (brain.js: no breather, as for a hero drinking a
+  flask). That blow is capped at **20 %** of his health, and the meter comes back at **40** as it lands (or as the
+  stun ends), so the guard cannot break twice in a row.
 
 ## Tell presentation
 ```
@@ -3787,6 +3829,30 @@ defender who roams 2.5 - 9 m) hold their bounds.
   leaves after the glint still sees one blow at air, never two in a row.
 - **Bai Wuji against the stander, 6 %** (3 of 47 blows: Three Count, the Azure Yank): small samples. He watched
   before this pass (ADR-241), and so did Tian Lei, Xin Yi and the False Saint.
+
+## The slam: a blow throws him into the set (2026-12-05, ADR-arena-throws; `?slam=a`, on by default, the owner's pick; `?slam=0` off)
+*Kind: **[owner, 2026-12-05: the slam] both blows throw him, on by default** (the charged cleave and the riposte's
+last blow, picked from the filmed decision page; `?slam=0` turns it off); its numbers are tuning (`DUEL_SLAM`,
+`duelist/worldTuning.js`).*
+The hero's **charged cleave** and the **last blow of his riposte** throw a duelist back along the blow: 1.6 m at the
+least charge to 3 m at a full one (the riposte 3 m), fast out and easing to a stop over 0.42 s, his feet leaving a
+furrow. A piece of the set's `breakables` on that path (a pillar, a colossus, a cane stand, a car, a crate) takes his
+body as a blunt blow at his back's height (power 1.4 .. 2.6: a full charge breaks a courtyard pillar, a colossus
+chips and holds). A piece that breaks lets him on through (0.45 of the rest of the throw) and falls AWAY from the
+hero (felled by the hero: it can land on the boss, never on the hero); one that holds stops him and he rebounds
+0.35 m off it. Either way the crash is a beat of its own (a 0.07 s hit-stop, a shake, his body snapped forward off
+the piece, a mark on the floor) and **his stagger starts over, 0.25 s longer**: the reward for fighting with the set
+behind him.
+- **Fair.** Only a blow that already staggered him throws him (his footwork, his recovery, a crushed guard): a
+  windup's armour is untouched, so no tell, cue or timing floor moves. No camera snap or rotation (scrapped
+  2026-12-02): a shake only. Nothing the slam fells is the boss's, so nothing falls on the hero. No wall: the ground
+  edge and the border hold him as they hold every step (ADR-roam-whole-map).
+- **To see it:** `?show=slam&slam=a` (the dummy with the nearest tall piece at his back: hold HEAVY to the full
+  charge) and `?show=slamRiposte&slam=a` (his blue blow parried, the planted combo's last blow throws him); the films
+  `slam:cleave` and `slam:riposte` (`scripts/moves/moves.js`).
+- **Tested by** `node tests/integration/duel.mjs . slam` (off: the stagger as before and the pillar untouched; on:
+  the throw's length, the furrow, the crash into a pillar at his back, the restarted stagger, the riposte's throw,
+  no throw out of a windup).
 
 ## The world breaks (2026-11-15, ADR-107; the clearing breaks: 2026-11-15, ADR-119; the whole forest wears down: 2026-11-16, ADR-120; the duel arenas: 2026-11-16, ADR-122; the wall opens: 2026-11-21, ADR-125; the Skybreak Ring: 2026-11-21, ADR-129)
 What stands in a level can be chipped, broken, felled, burned and thrown. **[owner, 2026-11-15 and 2026-11-16:

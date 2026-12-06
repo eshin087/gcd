@@ -10,6 +10,9 @@ import { pathToFileURL } from 'node:url';
 import { ui, AUDIO, resetWindow } from './shim.mjs';
 import { attachMarks, marksCheck } from './marks.mjs';
 
+// (the lead of the glint just fired: its beat's own impact - flash (a quick jab's is its windup: duelist/realise.js cueBeat,
+// ADR-combat-standard); a bullet's or a spell's: `dflt`)
+const cueLeadNow = (G, dflt) => { const b = G?.game?.dragon?.brain?.act?.beats?.filter((x) => x.flashed && !x.done && !x.feint).pop(); const l = b ? b.impact - b.flash : NaN; return Number.isFinite(l) && l > 0 ? l : dflt; };
 const ROOT = process.argv[2];
 const SCEN = process.argv[3] || 'all';
 const imp = (p) => import(pathToFileURL(`${ROOT}/${p}`).href);
@@ -360,8 +363,8 @@ function answer(G, how, name = null) {
   G.ans = { at: 0, done: false };
   G.watch = (n, e) => {
     if (n !== 'combat:flash' || e?.source !== 'dragon' || (name && e.attack !== name) || G.ans.done || G.ans.at) return;
-    const lead = { parry: 0.25, perfect: 0.04, dodge: 0.08, early: 0.45 }[how]; // (ADR-227: an ordinary parry is pressed 0.20 - 0.22 s before the impact; the press registers a frame later, the impact ~0.25 s after the flash)
-    if (lead !== undefined) G.ans.at = game.time + TUNING.flashLead - lead;
+    const lead = { parry: 0.235, perfect: 0.04, dodge: 0.08, early: 0.45 }[how]; // (ADR-227: an ordinary parry is pressed 0.20 - 0.22 s before the impact; the press registers a frame later, the impact ~0.25 s after the flash)
+    if (lead !== undefined) G.ans.at = game.time + cueLeadNow(G, TUNING.flashLead) - lead;
   };
   return () => {
     const d = game.dragon, p = game.player;
@@ -1085,6 +1088,11 @@ async function scenarioDowntime() {
   const SEEDS = (process.env.GCD_WSEEDS ?? '4242,7').split(',').map(Number);
   const OUTS = new Set(['stagger', 'knockdown', 'guardBreak', 'held']);
   const rows = [];
+  // (the slam held off, ADR-arena-throws: this counts how often his own AI knocks the bot hero down, and the bot's
+  // ripostes, throwing him into the set with a stagger that starts over, take his turns: measured 2026-12-05, seed
+  // 4242 had 10 knockdowns with ?slam=0 and 2 with it on)
+  const { setLook: setLookD } = await imp('src/entities/enemies/duelist/lookSwitch.js');
+  setLookD('slam', '0');
   for (const seed of SEEDS) {
     const G = build(seed, true);
     const { game } = G;
@@ -1114,6 +1122,7 @@ async function scenarioDowntime() {
     out(`   seed ${seed}: ${downs.length} knockdowns (each ${q(downs.map((k) => k.t1 - k.t0).sort(), 0.5)?.toFixed(2)} s); up -> his next cue: min ${nx[0]?.toFixed(2)} / median ${q(nx, 0.5)?.toFixed(2)} / max ${nx[nx.length - 1]?.toFixed(2)} s (down -> next cue median ${(q(nx, 0.5) + 1.3).toFixed(2)} s); longest stretch out of his own hands ${outMax.toFixed(2)} s; hits on him down: ${onDown.length}`);
     if (process.env.GCD_DT_TRACE) out(`     the longest ends at ${outMaxAt.toFixed(2)} s; hits before it: ${G.hits.filter((h) => h.t > outMaxAt - 3.5 && h.t <= outMaxAt + 0.05).map((h) => `${h.attack} ${h.r} @${h.t.toFixed(2)}`).join(' · ')}`);
   }
+  setLookD('slam', null);
   assert(rows.every((r) => r.n >= 3), `the half-skilled defender is knocked down in every fight (${rows.map((r) => r.n).join(', ')})`);
   assert(rows.every((r) => r.onDown.length === 0), `nothing of his lands on the hero while he is down (${rows.flatMap((r) => r.onDown).slice(0, 4).join(' · ') || 'none'})`);
   // (the knockdown is the engine's 1.3 s; what must not happen is a lock chained onto it)

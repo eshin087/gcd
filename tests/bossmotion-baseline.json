@@ -10,7 +10,7 @@
   "popIn": 0,
   "popOut": 6,
   "spike": 10,
-  "slide": 20,
+  "slide": 21,
   "unplayed": 8
  },
  "Bai Wuji": {
@@ -23,8 +23,8 @@
   "through": 2,
   "popIn": 2,
   "popOut": 3,
-  "spike": 7,
-  "slide": 6,
+  "spike": 8,
+  "slide": 7,
   "unplayed": 6
  },
  "Halcyon": {
@@ -42,7 +42,7 @@
   "unplayed": 8
  },
  "Lu Wusheng": {
-  "elbowFold": 1,
+  "elbowFold": 2,
   "kneeFold": 0,
   "elbowFwd": 4,
   "legTwist": 0,
@@ -50,23 +50,23 @@
   "neckTwist": 0,
   "through": 3,
   "popIn": 0,
-  "popOut": 10,
-  "spike": 5,
-  "slide": 8,
+  "popOut": 12,
+  "spike": 6,
+  "slide": 9,
   "unplayed": 0
  },
  "Shen Hui": {
   "elbowFold": 0,
   "kneeFold": 0,
-  "elbowFwd": 11,
+  "elbowFwd": 17,
   "legTwist": 0,
   "spineTwist": 0,
   "neckTwist": 0,
   "through": 0,
   "popIn": 0,
   "popOut": 9,
-  "spike": 8,
-  "slide": 18,
+  "spike": 10,
+  "slide": 17,
   "unplayed": 0
  },
  "Tian Lei": {
@@ -101,13 +101,13 @@
   "elbowFold": 0,
   "kneeFold": 0,
   "elbowFwd": 0,
-  "legTwist": 24,
+  "legTwist": 26,
   "spineTwist": 0,
   "neckTwist": 0,
-  "through": 3,
+  "through": 4,
   "popIn": 1,
-  "popOut": 6,
-  "spike": 28,
+  "popOut": 5,
+  "spike": 32,
   "slide": 3,
   "unplayed": 4
  },

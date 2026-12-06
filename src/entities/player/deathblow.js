@@ -581,6 +581,7 @@ export function deathblowTakeHit(P, point, out) {
   const LW = lanceWeight(); // (?dbLance=j: driven back further)
   if (LW && !last) out.shove *= LW.shove;
   if (last) out.away = { x: p.x, z: p.z };
+  if (last) out.slam = 1; // (the last blow may throw a duelist into the set: ?slam=a, duelist/slam.js)
   S.point.x = point.x;
   S.point.y = point.y;
   S.point.z = point.z;

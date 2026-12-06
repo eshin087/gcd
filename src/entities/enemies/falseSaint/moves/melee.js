@@ -4,6 +4,10 @@ import { clamp, turnToward } from '../../../../core/math.js';
 import { TUNE as HERO_TUNE } from '../../../player/player.js';
 import { DUEL_WORLD } from '../../duelist/worldTuning.js';
 import { TUNING_MELEE } from '../tuningMelee.js';
+import { lookOf } from '../../duelist/lookSwitch.js';
+import { DIM } from '../../../player/model.js';
+
+const ANK = DIM.ankle;
 
 // The False Saint's ground game (the MELEE AGENT's file; moves.js is the router: its header has the format
 // and the rules). Open hands, a sweep and a knee, the grab, the long walk, his counters, his phase-1 flurry,
@@ -126,7 +130,31 @@ export function moves(X) {
   // ---- The Long Walk: four unhurried steps (the root walks under them: the beat's close-in), the last
   // planted wide as the right hand is drawn, then the straight
   const wc = LW.cock;
-  const walkKeys = [
+  // THE WIND-UP (`?lwWind=a|0`, the owner's note 2026-12-04 on the black Long Walk: "i want the wind up to look more
+  // dramatic and epic in terms of motion and animation instead of it just being a charge up"; the owner picked a, the
+  // drawn bow, 2026-12-04; '0' the walk and short coil before):
+  //   a  THE DRAWN BOW: three steps, then he plants wide and sinks, turned well away, the right palm drawn far back
+  //      past the hip, the left arm straight out at the hero, aiming; held, tightening, to the cock; the straight
+  //      out of it on a long lunge, the arm STRAIGHT (the owner: "make the punch straight and not bent": his arms open
+  //      to their full reach through the move, SAINT_KIT.motion, and the arm stays out through the follow-through).
+  // (turned down the same day: b, the gathering, both arms raised wide and high, then folded into the coil)
+  // He stops walking by u 0.68 as the bow plants (`closeBy`, brain.js), so the held shape stands still.
+  const lwWind = lookOf('lwWind', 'a') === '0' ? '0' : 'a';
+  const lwLunge = { ...fr('mlWalkHit'), bY: -0.3, bZ: 0.24, pitch: 0.1, rH: [0.12, 0.02, 0.58], lH: [-0.04, -0.14, 0.06], lF: [0.28, ANK, 0.68], rF: [-0.24, ANK, -0.4], rK: [-0.3, -0.2, 0.9], lK: [0.45, 0, 0.9], flat: 0.9 };
+  const lwBow = {
+    yaw: -1.05, bY: -0.36, bZ: -0.08, pitch: 0.08, hip: -0.22, spY: -0.1, rH: [0.04, -0.16, -0.2], rP: [-0.85, -0.5, -0.4], sw: [0, 1.3],
+    lH: [-0.06, 0.06, 0.56], lP: [0.6, 0.2, 0.8], lF: [0.3, ANK, 0.36], rF: [-0.3, ANK, -0.34], rK: [-0.6, 0, 0.8], lK: [0.5, 0, 0.85], lFy: 0.2, rFy: -0.6, flat: 1,
+  };
+  const lwBowTight = { ...lwBow, yaw: -1.15, bY: -0.4, rH: [0.05, -0.15, -0.26], lH: [-0.06, 0.07, 0.58] };
+  const strike = (coil) => [
+    [wc + (1 - wc) * 0.5, { ...mid(S(coil), S(lwLunge)), e: 'i' }],
+    [1.0, { ...S(lwLunge), e: 'l' }], [1.5, { ...S({ ...lwLunge, rH: [0.12, 0.01, 0.57] }), e: 'o' }], [2.0, after(S(lwLunge))],
+  ];
+  const walk3 = [[0.1, S(fr('mlWalkA'))], [0.26, S(fr('mlWalkB'))], [0.42, S(fr('mlWalkA'))], [0.56, S(fr('mlWalkB'))]];
+  const walkKeys = lwWind === 'a' ? [
+    // (the turn into the bow over 0.12 of the windup, ~0.23 s: over 0.08 it spun the hips at 900 deg/s)
+    ...walk3, [0.68, { ...S(lwBow), e: 'o' }], [wc, S(lwBowTight)], ...strike(lwBowTight),
+  ] : [
     [0.1, S(fr('mlWalkA'))], [0.28, S(fr('mlWalkB'))], [0.46, S(fr('mlWalkA'))], [0.64, S(fr('mlWalkB'))], [0.76, S(fr('mlWalkA'))],
     [wc, S(fr('mlWalkCoil'))], [wc + (1 - wc) * 0.5, { ...mid(S(fr('mlWalkCoil')), S(fr('mlWalkHit'))), e: 'i' }],
     [1.0, { ...S(fr('mlWalkHit')), e: 'l' }], [1.6, { ...after(S(fr('mlWalkHit'))), e: 'o' }], [2.0, after(S(fr('mlWalkHit')))],
@@ -192,12 +220,14 @@ export function moves(X) {
       }],
     },
     /** The Long Walk: he walks at the hero, unhurried; light cuts land and do not stop him (a heavy cut
-     *  does); then ONE straight palm (normal, held long) that carries on into the scenery behind the hero. */
+     *  does); then ONE straight palm (black: charged, held long; dodge it) that carries on into the scenery behind the hero. */
     longWalk: {
       label: 'The Long Walk', phase: 1, weight: [1.0, 0.8, 0.7, 0.6], cooldown: 7, band: [3.4, 9.5], recovery: 0.8, cat: 'closer', gapCloser: true,
       beats: [blow({
-        tell: N, windup: LW.windup, fixed: true, cock: wc, active: 0.1, damage: LW.damage, knockback: LW.knockback, blockPush: LW.blockPush,
+        // (black, ADR-combat-standard: the owner gave every fight one black blow, 2026-12-04; it was white)
+        tell: TELL.K, windup: LW.windup, fixed: true, cock: wc, active: 0.1, damage: LW.damage, knockback: LW.knockback, knockdown: true, blockPush: LW.blockPush,
         zone: LINE(2.1, 0.9), part: 'fistR', close: LW.close, track: 0.95, fsBlow: 'heavy', fsWalk: 1, fsCrash: LW.crash, keys: walkKeys,
+        ...(lwWind !== '0' ? { closeBy: 0.68 } : {}),
       })],
     },
     /** Rebuke (his counter out of his guard, phase 1): a slip off the line and a short elbow (blue). */

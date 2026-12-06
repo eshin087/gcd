@@ -56,6 +56,7 @@ import { GUARD_IDS, GUARD_NAMES, guardMode, setGuard, HOLD_IDS, HOLD_NAMES, hold
 import { GUARD_FEET_IDS, GUARD_FEET_NAMES, guardFeetMode, setGuardFeet, ROLL_RISE_IDS, ROLL_RISE_NAMES, rollRiseMode, setRollRise, ROLL_KNEE_IDS, ROLL_KNEE_NAMES, rollKneeMode, setRollKnee, ROLL_TURN_IDS, ROLL_TURN_NAMES, rollTurnMode, setRollTurn } from '../entities/player/settle.js';
 import { ROLL_RUN_IDS, ROLL_RUN_NAMES, rollRunMode, setRollRun } from '../entities/player/rollRun.js';
 import { PARRY_MOVE_IDS, PARRY_MOVE_NAMES, parryMove, setParryMove } from '../entities/player/parryMove.js';
+import { PARRY_WEIGHT_IDS, PARRY_WEIGHT_NAMES, parryWeightMode, setParryWeight } from '../combat/parryWeight.js';
 import { CLASH_IDS, clashMode, setClashMode } from '../combat/clashDance.js';
 import { RUN_ARM_IDS, RUN_ARM_NAMES, runArmMode, setRunArm } from '../entities/player/runArms.js';
 import { RUN_SWORD_IDS, RUN_SWORD_NAMES, runSwordMode, setRunSword } from '../entities/player/runSword.js';
@@ -1038,6 +1039,7 @@ export class Lab {
     for (const { m, el: b } of this.ui.idleBtns ?? []) setClass(b, 'on', idlesMode() === m);
     for (const { m, el: b } of this.ui.guardBtns ?? []) setClass(b, 'on', guardMode() === m);
     for (const { m, el: b } of this.ui.parryMoveBtns ?? []) setClass(b, 'on', parryMove() === m);
+    for (const { m, el: b } of this.ui.parryWeightBtns ?? []) setClass(b, 'on', parryWeightMode() === m);
     for (const { m, el: b } of this.ui.holdBtns ?? []) setClass(b, 'on', holdMode() === m);
     for (const { m, el: b } of this.ui.guardFeetBtns ?? []) setClass(b, 'on', guardFeetMode() === m);
     for (const { m, el: b } of this.ui.rollRiseBtns ?? []) setClass(b, 'on', rollRiseMode() === m);
@@ -1686,6 +1688,19 @@ export class Lab {
         this._syncIdleBtns();
       });
       b.title = `?parryMove=${m}: ${PARRY_MOVE_NAMES[m]}`;
+      return { m, el: b };
+    });
+    // the parry's weight (combat/parryWeight.js; ?parryWeight=): b the default (the owner's pick), a softer, 0 as before
+    const pwr = el('div', 'lab-row', null, body);
+    el('span', 'lab-lbl', 'pWeight', pwr).title = "the parry's weight: b (the default, the owner's pick: every parry shoves him by its blow, a heavy (blue) one skids him back with a furrow under each foot; the boss thrown back to match), a (the same, softer) or 0 (as before: one push for every blow)";
+    const pwg = el('div', 'lab-grid', null, pwr);
+    pwg.style.flex = '1';
+    this.ui.parryWeightBtns = PARRY_WEIGHT_IDS.map((m) => {
+      const b = button(pwg, m, () => {
+        setParryWeight(m);
+        this._syncIdleBtns();
+      });
+      b.title = `?parryWeight=${m}: ${PARRY_WEIGHT_NAMES[m]}`;
       return { m, el: b };
     });
     // the hero's antics (player/antics.js; ?antics=) and the fairy's ways (player/presence.js; ?fairy=): 0 none, all,

@@ -436,6 +436,10 @@ export class Pipeline {
         // LETTING GO (letGo.js): the dying wyrm's letters let go cell by cell and fall; shared with
         // its materials (uWyrmGrid: the art cell and the grid anchor; uWyrmLetGo.x: 0 = off)
         ...letGoUniforms(U),
+        // the source picture under a creature's letters (the Hauler's `?tripoView=a|b`, hauler/tripoPlain.js; Tian Lei's
+        // `?ascView=a|b`, ascendant/tripo.js): x = how
+        // bright the model shows between the letters, y = how much the letters dim; x = 0 (everywhere else): off
+        uArtUnder: (U.uArtUnder ??= { value: new THREE.Vector2(0, 0) }),
         // a falling letter: x = how much it takes the ember colour as it falls, y = its brightness
         // floor (a dim charcoal letter still reads while it falls), z = how dark the body behind it
         // goes (its backing), w = brightness of the ember colour
@@ -543,6 +547,7 @@ export class Pipeline {
         uniform float uArtMax;
         uniform vec2 uArtDither;
         uniform vec2 uArtEdge;
+        uniform vec2 uArtUnder;
         uniform vec4 uWyrmTone;
         uniform vec4 uWyrmGlyph;
         uniform vec4 uWyrmAtlas;
@@ -1245,7 +1250,9 @@ export class Pipeline {
               if (uFlame.z > 0.5) hazeCell(abase + 0.5 * uArtCell, acell);
               // (a thin dark gap round the hero where this cell covers him: his cyan figure stays apart
               // from the wyrm's letters, also over its glow)
-              gl_FragColor = vec4(wyrmCell(ca, cp, acell, (pa - abase) / uArtCell, stroke) * (1.0 - seenHalo(px)), 1.0);
+              vec3 wc = wyrmCell(ca, cp, acell, (pa - abase) / uArtCell, stroke);
+              if (uArtUnder.x > 0.0 && isArt(sp.a) && !isHero(sp.a)) wc = max(wc * (1.0 - uArtUnder.y), sp.rgb * uArtUnder.x);
+              gl_FragColor = vec4(wc * (1.0 - seenHalo(px)), 1.0);
               return;
             }
             gRip = vec4(0.0); // (the props never take it)
@@ -1809,10 +1816,11 @@ export class Pipeline {
     // frame only (under BOSS_BIAS_H px tall: a phone, where the rule rests on the fixed cell)
     const bias = this.bossLetterBias | 0;
     if (bias && this.height < BOSS_BIAS_H) cell = HERO_CELLS[Math.min(HERO_CELLS.length - 1, Math.max(0, HERO_CELLS.indexOf(cell) + bias))] ?? cell;
-    // a kit's letterBold: that many steps bolder on any frame (bigger letters hide the model's facets)
+    // a kit's letterBold: that many steps bolder on any frame (bigger letters hide the model's facets); below 0 that
+    // many finer (Wen Yao's ?foxPrint, more letters over his model), never past the finest cell
     const bold = this.bossLetterBold | 0;
     const ci = HERO_CELLS.indexOf(cell);
-    if (bold && ci >= 0) cell = HERO_CELLS[Math.min(HERO_CELLS.length - 1, ci + bold)];
+    if (bold && ci >= 0) cell = HERO_CELLS[Math.max(0, Math.min(HERO_CELLS.length - 1, ci + bold))];
     let art = this._selfArt.get(cell);
     if (!art) this._selfArt.set(cell, (art = createPixelArtAtlas(cell / 4)));
     const px = Math.max(1, Math.round(cell / 4 - (CONFIG.render.heroLetters?.thin ?? 0.01)));
@@ -1963,7 +1971,9 @@ export class Pipeline {
         if (o === scene) { attached = true; break; }
       }
       if (!attached) continue;
-      let human = false, wyrm = false;
+      // (a set whose root says `userData.artToo` draws creature letters too, from meshes outside the batch: Tian Lei's
+      // Tripo model printed from its own texture, ascendant/tripo.js `?ascView=`; its box is the set's own)
+      let human = false, wyrm = !!set.root.userData?.artToo;
       const meshes = set.meshes;
       for (let mi = 0; mi < meshes.length; mi++) {
         const mat = meshes[mi]?.material;
@@ -1990,7 +2000,9 @@ export class Pipeline {
       const extraR = wyrm ? 0.35 : 0.2;
       for (let bi = 0; bi < srcs.length; bi++) {
         const src = srcs[bi];
-        if (!src || src.visible === false) continue;
+        // (a hidden source still counts when it marks itself `userData.boxHidden`: a part another mesh draws in its
+        // place, e.g. the Hauler's Tripo model over its cut letter parts, tripoPlain.js)
+        if (!src || (src.visible === false && !src.userData?.boxHidden)) continue;
         const m = src.matrixWorld?.elements;
         if (!m) continue;
         const sp = this._localSphere(src.geometry);

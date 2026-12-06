@@ -359,7 +359,18 @@ Render helpers for creature modules:
     branch outside `uWyrmBox` (or when `uHasWyrm == 0`), and fetches `tScene(px / uRes)` once per
     pixel for reuse across branches. **Rigid-batch actor contract:** `_updateActorBoxes()` discovers
     creatures via `RigidBatchSet` meshes — any future unbatched `FLAG.ART` creature must register its
-    bounds there or force full-screen bounds, otherwise pixels outside the box skip its ASCII branch.
+    bounds there or force full-screen bounds, otherwise pixels outside the box skip its ASCII branch. A hidden
+    source is skipped unless it sets `userData.boxHidden = true` (a batched part another mesh draws in its place:
+    the Hauler's Tripo model over its letter parts, `hauler/tripoPlain.js`).
+  - **A human boss drawn as a creature too** (ADR-tripo-tian-lei) **[contract]**: a rigid set whose root carries
+    `userData.artToo = true` counts as a `FLAG.ART` creature in `_updateActorBoxes()` (its `uWyrmBox` from the set's
+    own sources), so unbatched `FLAG.ART` meshes under it are printed by the creatures' letter pass. Tian Lei's Tripo
+    model under `?ascView=a|b` (`ascendant/tripo.js` `_printTexture`): his body printed from the model's own texture
+    (`tripoTex.js`) under a matcap, alpha `FLAG.ART`, and `U.uArtUnder` (below) set from `TRIPO_VIEW`.
+  - **A batched body drawn by another mesh** (ADR-tripo-tian-lei) **[contract]**: a rigid set whose root carries
+    `userData.batchUnseen = true` draws none of its batch meshes (`RigidBatch.sync()`), but keeps its bone matrices,
+    its sources' screen box and its shadow proxy: Tian Lei's Tripo model over the rig's own body (`ascendant/tripo.js`
+    `frame`). Hiding a batch mesh by hand does nothing: `sync()` runs after the actors and sets `visible` again.
   - **A boss's arms and legs** (ADR-162): `HeroAnimator.armSoft` / `legSoft` (`[where the reach starts
     to give, the most it opens]` as fractions of the limb's length; null = as always: `ARM_SOFT`, an elbow of
     ~130° at a full stretch, and a leg that reaches straight). Tian Lei sets both in `_setup` from
@@ -380,8 +391,10 @@ Render helpers for creature modules:
   - **A sword boss's grip** (ADR-226): `HeroAnimator.gripMax` (rad; 0 / unset = off, the hero and every other boss):
     after the sword arm's solve, a forearm more than gripMax off the blade turns toward it round the elbow
     (`_gripAlign`; the hand and `rig.sword.position` move, the blade's direction never). A duelist kit's optional
-    `motion()` → `{ gripMax, armSoft } | null` is read every frame by `duelist.js` `_animate` (Shen Hui and Varr
-    Nihil: their `TUNING.motion` while `?ashMotion` / `?lordMotion` is on, else null: the animator as before).
+    `motion(duelist)` → `{ gripMax, armSoft } | null` is read every frame by `duelist.js` `_animate` (Shen Hui and Varr
+    Nihil: their `TUNING.motion` while `?ashMotion` / `?lordMotion` is on, else null: the animator as before; the
+    False Saint: `armSoft` [0.97, 0.999] through the Long Walk only, read from `duelist.brain.act`, so its straight
+    is straight, ADR-combat-standard).
     Their moves marked `motionOnly` are weighed 0 by the actor's `weigh` while the switch is off; a beat marked
     `quick` (a normal tell) may wind up `TUNING.minQuickWindup` instead of `minFirstWindup` (the data rule).
   - **The boss motion audit's repairs** (ADR-302; `duelist/bossMotion.js`, `?bossMotion=0|a`, default `a`): four
@@ -686,6 +699,11 @@ Render helpers for creature modules:
     Shared uniforms, created lazily: `U.uWyrmGrid` (xy the art cell px, zw the wyrm's grid anchor px;
     `Pipeline._updateWyrmGrid()` writes it at the TOP of `render()`, before the scene pass) and
     `U.uWyrmLetGo` (x dissolve 0..1, y top row, z rows, w half width in cells; the dragon writes it).
+  - *The picture under the letters* (`U.uArtUnder`, vec2, created lazily, default 0 = off): x = how bright a
+    creature's own source picture shows between its art letters, y = how much the letters dim
+    (`max(letters × (1 − y), source × x)`). Written by the Hauler's Tripo review views
+    (`hauler/tripoPlain.js`, `?tripoView=a|b`; ADR-hauler-tripo) and by Tian Lei's Tripo model
+    (`ascendant/tripo.js`, `?ascView=a|b`; ADR-tripo-tian-lei).
   - *Shed digits* (`render/shedDigits.js` exports `class ShedDigits`; `game.fx.shed`): its own small
     instanced pool of single art cells, pixel-snapped. `burst(x, y, z, dx, dz, n, look)`,
     `stream(dt, x, y, z, r, rate, look)`, `update(dt)`, `clear()`. It consumes `player:hitDragon`
@@ -958,7 +976,10 @@ hp, maxHp, flasks, maxFlasks: number   // (v0.2: NO stamina) TUNE: 160 HP, 5 fla
 guard, maxGuard: number                // the guard meter (combat/rules.js GUARD, ADR-095): a blocked blow costs guard, not HP;
                                        // refills by itself; at 0 on a blocked blow the guard is knocked open (state 'stagger'
                                        // for GUARD.openDur with the guard break's pose, `player:guardOpen`); read by the HUD
-                                       // and the touch BLOCK tile
+                                       // and the touch BLOCK tile. The live numbers: guardTune() (GUARD, or GUARD.stakes
+                                       // under the default GUARD_MODE 'stakes', ADR-guard-stakes; `?guardMeter=old`)
+openHold: number                       // (stakes) s the guard-open stun may still be held for the boss's next blow: > 0 while
+                                       // he is held open; the duelists' brains read it (no breather: they punish at once)
 state: string   // 'idle'|'run'|'sprint'|'roll'|'attack'|'charge'|'heavy'|'block'|'parry'|'ghostep'|'plunge'|'heal'|'stagger'|'guardBreak'|'knockdown'|'lock'|'mikiri'|'dead'
                 //  ('attack' = the light chain + the slam finisher + the heavy branches (combat.js HEAVY, ADR-115),
                 //   'heavy' = the released charge's cleave (and the execution's thrust),
@@ -1219,6 +1240,13 @@ cannot move or guard; a roll leaves it; releasing HEAVY is `_startHeavy(ONE_BREA
 a blade blow met by that cut (`def.drawCounter`, on either path, the late one or the attacker's `onTrade`) is the
 counter with `attacker.onCounter({ ..., damage, posture })` (`Duelist.onCounter` takes the two overrides) and no crit
 window. Emits `player:draw {phase}`.
+**A duelist's cue and pace** (`enemies/duelist/realise.js`; ADR-combat-standard): `makeRealise({ ..., pace })` with
+`pace = TUNING.pace` ({ first, gap, flashLead }) adds the readable pace's hold to a move's real blows as it is
+realised (`paceExempt(def)` / `paceOwn(beat)` say what it leaves alone; `sharedPaceOn()`, `?pace=0`). Every realised
+beat carries `cueFloor` (the earliest its cue may come) and is cued through `cueBeat(b, lead)`: `flash` = impact −
+lead, never before `cueFloor` (a move's first beat: start + `CUE_FIRST` 0.04; a string's: the blow before + 0.05),
+`tellAt` = the beat's start, or `flash` − `TELL_LEAD` 0.02 when the cue stands at the start. A boss's own pace layer (ascendant / starlessLord /
+halcyon / sheathed `pace.js`) cues through `cueBeat` too. `tests/integration/standard.mjs` holds the floors.
 **A duelist's streak and flurry** (`enemies/duelist/`, `DEFENSE.foeStreak`; ADR-094): `d.streak`
 counts up in `_guardClash` and is zeroed by a `takeHit` that deals damage (`_streakSet`). In
 `brain.onGuarded`, from `foeStreak.min` a roll (`launch`) makes the guard a deflect for certain and
@@ -1259,6 +1287,13 @@ before the impact is perfect: `_parry(tell, attack, sx, sz, light, perfect)` sto
 `deflect.perfect` and adds `perfect` to `player:parry`. It is computed for every parry; only bullets
 consume it today (a light perfect parry: hit-stop `TUNE.returnStop` 0.05 s, a gold burst
 `fx.perfectParry`, the RETURN call-out, a brighter clang). Melee perfect parries change nothing yet.
+**The parry's weight** (`?parryWeight=0|a|b`, `b` as `a` with stronger numbers (`PARRY_WEIGHT_B`), `combat/parryWeight.js`, ADR-parry-weight; `b` the default, the owner's pick; a headless sim starts at `0`): with `a` or `b`,
+`_parry` names the blow's weight (`weightOf`: `light` a string's blow before its last, `medium` a last or single
+blow, `heavy` a blue blow or a parry moment; `null` off or for a bullet) and stores it on `deflect.w` **[contract]**.
+The push is `PARRY_WEIGHT[w].push` in place of `TUNE.deflectPush`; the skid (`player.skid`, `_skidStep` /
+`_skidEnd`) throws dust off his feet while he slides and, for a heavy one, hands the world a `dash` floor mark
+under each foot (`by: 'player'`) once he stops; anim.js's deflect poses sink the body by `sink`; the duelist's
+`onParried` reads `deflect.w` and scales his jolt and his recoil's `travel` by `boss`.
 RMB cancels a charge (the LMB press is consumed); an RMB press during one's own swing is queued and
 raises the guard when recovery starts. Streams (breath) only count as a perfect dodge when the roll
 starts into them.
@@ -3405,7 +3440,15 @@ Counters `subs`, `dips`, `extends` (tests).
 cut) flinches him where he stands whatever he was doing (`brain.startReact('flinch')`, travel 0) and
 does not shove him; `reel` 2 (the last blow) staggers him and `away` ({ x, z }: where the hero is
 when the blow is over) picks the way he stumbles: away from that point. Any actor that takes the
-flurry's hits may ignore both. **The afterimage** (`PlayerFx._afterimage(fx, segs, n, { dx, dz,
+flurry's hits may ignore both. **[contract] The slam (ADR-arena-throws, `?slam=a`, on by default; `?slam=0` off).** `takeHit({ ..., slam })`:
+`slam` 0..1 marks a blow that may throw a duelist into the set: the hero's charged cleave (its charge, at least 0.01;
+`player._applyHit`) and the last blow of every riposte (1: `deathblowTakeHit`, `riposteTakeHit`, the flurry's
+riposte). With the switch on, a duelist that this very hit put into a fresh `stagger` is thrown along `dir`
+(`duelist/slam.js` `slamStart`: the throw replaces the stagger's step back, `brain.react.throw`, stepped by
+`slamStep` from `brain._react`); a piece on his path takes his body (`world.destructibles.sweep`, blunt, `by:
+'player'`, at his back's height, falling away from the hero), the floor keeps a 'dash' furrow and a 'slam' mark
+(`world.groundBlow`), and his stagger starts over (`react.extra` s longer). Numbers: `DUEL_SLAM`
+(`duelist/worldTuning.js`; `T.slam` per boss). Any other actor ignores the field. **The afterimage** (`PlayerFx._afterimage(fx, segs, n, { dx, dz,
 light })`, `blinkStream(fx, x, y, z)`, `blinkIn(fx, x, y, z)`) reads `PlayerFx.body` / `bodyN`:
 world points of the hero's body, written by `player._sampleGhost()` (which calls `_sampleBody()`)
 every time a pose is sampled.
@@ -4580,7 +4623,7 @@ it failed). THE CONTRACT every layer and outside reader may rely on:
 | `ignite(x, z, r, k)` | (ADR-177) `world.ignite()` calls it: fire landed. Likewise every layer with an `ignite(x, z, r, k)` method whose piece is on: the creatures, the aftermath |
 | `sound(name, x, z, o)` | (ADR-180) a one-shot sound of the living world (a `LIFE_SFX` name, `audio/lifeSfx.js`): `audio.play(name, r)` with `o`'s fields copied into one reused record, plus `x` / `z` when both are finite (placed and falling off with distance like the fight's sounds). Only while `enabled`, the piece **`air`** is on (the sound of the air is the living world's sound) and `hush` is not above `LIFE_TUNE.soundHush` 0.6. → whether a voice started (`audio.play` returned true); a throw is caught and logged (`_fail('sound')`: the first three; nothing is switched off by it). The layers do not call it directly: they call `lifeSay` (below, "The living world's sounds"), which calls it |
 | `action(label, run, title)` | a button on the Lab's life rows (`run` may return a status string) |
-| `wind`, `weather`, `litter`, `steps`, `creatures`, `answer`, `tremor`, `aftermath`, `lamps` | the layers (below). A layer's piece is its own name, but for those in `PIECE` (life.js): `tremor`, `aftermath` and (ADR-180) `lamps` belong to the piece **`answer`** (no new word in `?life=`; `on(PIECE[name] ?? name)`). One is always there, also with its piece off (its methods then do nothing and its values are the still-air defaults); one that failed to build is a frozen no-op stand-in. Outside readers still write `game.world?.life?.wind?.at(...)`: the tests' world mocks have no life |
+| `wind`, `weather`, `litter`, `steps`, `creatures`, `answer`, `tremor`, `aftermath`, `lamps`, `clashGust` | the layers (below; `clashGust` belongs to the piece **`wind`**, ADR-clash-gust). A layer's piece is its own name, but for those in `PIECE` (life.js): `tremor`, `aftermath` and (ADR-180) `lamps` belong to the piece **`answer`** (no new word in `?life=`; `on(PIECE[name] ?? name)`). One is always there, also with its piece off (its methods then do nothing and its values are the still-air defaults); one that failed to build is a frozen no-op stand-in. Outside readers still write `game.world?.life?.wind?.at(...)`: the tests' world mocks have no life |
 
 `update(dt)` (world.js, each frame the world is drawn), `clear(why)` ('reset': `world.restore()`; 'hide':
 the Lab hides the world), `setVisible(on)` (`world.debug.setVisible`; hiding also clears with 'hide').
@@ -4588,7 +4631,7 @@ the Lab hides the world), `setVisible(on)` (`world.debug.setVisible`; hiding als
 
 **A layer** is a class `{ constructor(life), update(dt), clear(why), setVisible(on), takes(what) }` (and, if
 it answers blows or fire, `impact(x, z, r, power, o)` / `ignite(x, z, r, k)`), built in the order wind,
-weather, litter, steps, creatures, answer, tremor, aftermath, lamps, updated in that order (`ORDER`). `_call` passes
+weather, litter, steps, creatures, answer, tremor, aftermath, lamps, clashGust, updated in that order (`ORDER`). `_call` passes
 up to five arguments. **[hard]** The rules (the `life` suite's `core` holds them):
 - `update(dt)` runs every frame, piece on or off: off, it returns at once and leaves NOTHING on screen
   (a layer that was on wipes its letters, its pool and its uniforms the first frame it is off).
@@ -4627,6 +4670,15 @@ that carry `lamp`, so a level without lanterns lights nothing) and the sounds' `
   of 0.8, its patches peak on the line through the point), quiet }`. A missing number is drawn from the
   level's `fronts` ranges. Refused with the piece off, and in a still level (the grove) unless it is born at
   a point. 4 slots (`WIND_SLOTS`); all busy, the one furthest along gives way.
+  `{ ring: true, x, z, strength (≤ 3), reach, r0, speed, vmin, slow, tail, lead, air, grass }` (ADR-clash-gust,
+  `windRing.js`) sends a **ring front** instead: the clash gust's (below). It takes a free slot, else the ring
+  furthest along, else the ambient front furthest along. Born at radius `r0` at full strength (env 1, no
+  swell), its edge runs out at `speed` m/s slowing toward `vmin` over `slow` s, its strength × (1 - radius /
+  `reach`)^1.5, gone at `reach`; ahead of the edge the air rises over `lead` m, behind it decays over `tail`
+  m, the edge wavers ±0.6 m and its strength comes in soft patches (0.78 – 1) with the ground's position. In
+  `at()` its air runs OUT from its centre (`air` m/s × strength) and it adds to `alarm`, never to `k` (the
+  air's sound stays as it was). Its own slot fields: `ring`, `cx`, `cz`, `vmin`, `slow`, `grass`. A reset
+  (`clear`) drops the rings; the wisps are not born in them.
 - `burst(x, z, strength, radius)`: a radial push from a point, an expanding ring (`WIND_BURST`: grows at
   `grow` 1.1 × radius a second, `width` 0.45 × radius, lives `life` 1.6 s, pushes `air` 4 m/s at strength 1;
   ≤ 4 at once, strength ≤ 3, radius ≤ 40). `life.gust` lands here. It also moves the still grove's air.
@@ -4646,20 +4698,32 @@ that carry `lamp`, so a level without lanterns lights nothing) and the sounds' `
   drawn toward (0, -21.4), fading inside 4 m of it and out to its `radius` 60 m; no fronts.
 - **The uniforms** (written once a frame while the piece is on; all zero again the frame it goes off):
   `U.uWind` vec4 (dirX, dirZ, speed, level); `U.uWindFronts` vec4[`WIND_FRONTS_LEN` 12]: `[2i]` front i
-  (nx, nz, edge position along n, strength × env × `_k`; 0 = none), `[2i + 1]` (tail, lead, phase, 0), `[8]`
+  (nx, nz, edge position along n, strength × env × `_k`; 0 = none), `[2i + 1]` (tail, lead, phase, 0); a ring
+  front: `[2i]` (centre x, z, radius, strength × env × `_k`), `[2i + 1]` (tail, lead, phase, grass gain ≥ 1: a w
+  of 1 or more marks it a ring), `[8]`
   the sink (x, z, 1 when on, 0), `[9]` the field's travel (x, z: the grass's patches ride it downwind), `[10]`
   the grass's answer (lean, wave, front × (0.5 + 0.5 calm): a gust's stir steps back in the fight, patch:
   how far that stir is broken into loose local patches), `[11]` the trees' (lean, rock, front, stir). A still level still writes its direction (dir (0, 0) means
   "off"). `shaderLib.js` exports `WIND_SLOTS` 4, `WIND_FRONTS_LEN`, and **`WIND_GLSL`** (vertex):
   `windOn()` (false while uWind's direction is zero: the reader keeps its old motion exactly),
   `windDirAt(xz)` (toward the sink where there is one), `windFronts(xz, out dir, out edge)` → how much front
-  passes there (0..~1.2), its direction, how much of it is the leading edge. wind.js `_frontK` is the same
-  formula on the CPU (keep the two in step; `hang.js` `hangLean` is a third copy).
+  passes there (0..~1.2), its direction, how much of it is the leading edge; it also sets the globals
+  `wRingK` (the ring fronts' share of that) and `wRingD` (their way out × that share × each ring's grass
+  gain); one ring's profile is `windRing(A, B, xz, out dir, out edge)`. **`RING_LAY_GLSL`** (fragment) is
+  the rings alone for the printed grass, which has no wind of its own: `ringLay(xz)` → trailBend's shape
+  (push xz in blade heights, w how laid 0..1). wind.js `_frontK` is the same formula on the CPU,
+  `windRing.js` `ringAt` the ring's (keep them in step; `hang.js` `hangLean` is a third copy of both).
 - **Who reads it.** The grass (`grass.js`, WIND_GLSL): with the wind on the blade leans along the
   prevailing air (`lean`), in patches travelling downwind (`wave`), and is bent by a passing front
   (`front`; the bend clamped at 0.9 of its height) and fluttered in it, the front's strength there
   multiplied by mix(1, smoothstep(0.25, 0.75, pattern), `patch`): an uneven pattern riding the field's
-  travel, so a gust stirs loose local patches, never a band across the view. Its colour never changes
+  travel, so a gust stirs loose local patches, never a band across the view. A ring front is kept out of
+  that pattern (`fk = (fk - wRingK) × mix(...)`) and laid on after the print's wind sample as a gust of its
+  own (`wRingD` × the grass's front gain, clamped at 0.9, with the wake's sheen): the meadow flattens in a
+  whole expanding circle; with no ring both are 0 and the blade is the old one. The printed grass (the
+  dragon ground's tufts, `dragonGrass.js`) takes the rings through `dgBend` = the wake's `trailBend` or
+  `ringLay`, whichever lays the tuft more: a ring lays the tufts out from the contact (`=` `~`) as the
+  wake does along his way. Its colour never changes
   with the wind (the old `lift`, a lighter band behind a front's edge, is gone). The trees and anything with `aSway`
   (`createAsciiObjectMaterial`): lean and rock along it, a front bends the bough (`front`) and stirs it
   crosswise (`stir`). The fire field (`fire.wind`, `fire.windK` = the level's `fire` `{ smoke, flame }`;
@@ -4708,6 +4772,27 @@ that carry `lamp`, so a level without lanterns lights nothing) and the sounds' `
   +x), 3.2 m/s, floor 0.78, a front every 5 – 9 s at 9 – 10.5 m/s, `loud` 6, wisps dust-coloured (rate
   0.8), grass front 0.22. Fox: dir -25, 1.3 m/s, floor 0.05 with `pause` 0.38 (sighs), a front every 11 –
   18 s, wisps bluer (rate 0.45). Grove: `still`, speed 0, no fronts, no wisps.
+
+### The clash gust — `life.clashGust` (`clashGust.js`, `clashGustTuning.js`, `windRing.js`; piece `wind`; ADR-clash-gust)
+*Kind: [owner, 2026-12-05: the clash gust] `a` is the default at today's strength, `b` (the dust) turned down and
+kept behind the switch, `0` the game before; the headless sims get `0` unless a suite sets it. The numbers are tuning.*
+A big clash pushes the air: a ring front (above) from the contact. It hears the catalogue's events and adds
+none: `player:parry` (not a deflected bullet: `light`) at its `x` / `z` (the crossing; a stride in front of
+the hero when absent), kind `perfect` / `blue` / `parry`, × (1 + `run.step` × (its `clash` run - 1), at most
+`run.max`); `combat:clash` (`clashHeavy` when heavy or a crush) at its point; `player:lock` `start` (`lock`)
+and `won` / `lost` (`lockEnd`) between the hero and the boss; `player:hitDragon` of kind `cleave`, not
+guarded (`cleave`) at its point; and through `life.impact` a blow of kind `blast` with power ≥
+`kinds.blast.min` (the black blow's impact, ADR-271). Each kind's `s` / `reach` / `speed` and the ring's
+shape (`r0`, `vmin`, `slow`, `tail`, `lead`, `air`, `grass`) are `CLASH_GUST`. A ring born within `merge.t`
+s and `merge.r` m of the last one makes that one stronger instead (a parry that crosses into a lock). `b`
+adds the dust: up to 4 rings of clumps of tiny faint letters (`CLASH_GUST_GLYPHS`) riding the ring's edge,
+in its own `LetterBatch` made through `life.build` on the first ring (`dust.max` letters), faded near the
+hero, gone with the ring. With `?gust=0` or the wind off it sends nothing, writes nothing and draws nothing
+(the `life` suite's `gust` scenarios hold it). `ring(x, z, kind, k)` sends one (the Lab's `gust ring`
+button; `gust mode` cycles the switch); `stat { rings, merged, last }`. What it moves is every wind reader:
+the 3D grass and the printed tufts (`dgBend`) lie flat out from the contact, the trees and the bamboo
+(`aSway`) and the cloth (`hang.js`) lean away, the litter, smoke and the hero's cloak take its air; its air
+raises the wind's alarm (the creatures) but not the air's sound (wind.js `at`: a ring is not added to `k`).
 
 ### The weather — `life.weather` (`weather.js`, `weatherTuning.js`)
 - `name` (the spell now: it switches half way through a cross-fade), `spell` (the one it is heading
@@ -7221,9 +7306,10 @@ Player → hud/audio/fx/flow:
   light, sweep, point, slam, cleave or execute; the plunge's has neither; shards = true when only the slam's ground
   shards hit (the blade is in the ground: weight null, no cut drawn, no blade sound)), `player:hurt {damage, kind, hp}`,
   `player:bounced {heavy}` (a duelist's guard deflected the hero's strike: his blade is thrown back),
-  `player:block {damage, tell}`, `player:parry {tell, attack, chain, clash, light, perfect, last, flare}` (clash = the clash dance's run this parry makes on a duelist, 0 with the dance off (`?clash=0`) or no duelist's blade / body, ADR-247; flare = the blow was a parry moment, a blue flare blow: the counter follows; last = false for a string's non-final blow; chain = the hero's parries in rhythm, ≤ 1.1 s
+  `player:block {damage, tell}`, `player:parry {tell, attack, chain, clash, light, perfect, last, flare, x, y, z}` (clash = the clash dance's run this parry makes on a duelist, 0 with the dance off (`?clash=0`) or no duelist's blade / body, ADR-247; flare = the blow was a parry moment, a blue flare blow: the counter follows; last = false for a string's non-final blow; chain = the hero's parries in rhythm, ≤ 1.1 s
   apart, 1 = single; it can run across two strings; light = a deflected bullet: a lighter clash; perfect = pressed within
-  `DEFENSE.perfectParryWindow`: with light, the bullet is returned), `player:guardBreak {attack}`,
+  `DEFENSE.perfectParryWindow`: with light, the bullet is returned; x / y / z = where the blades met, the clash's
+  crossing, ADR-clash-gust), `player:guardBreak {attack}`,
   `player:guardOpen {attack, black}` (black = a black, charged, blow met on the guard or a parry: the whole meter at once, ADR-118; else the guard meter ran out on a blocked blow: the blow was blocked, the guard is knocked open for a
   short stagger; ADR-095; HUD "GUARD DOWN", audio the guard break's crack, the pad rumbles),
   `player:dodge {kind}` (an attack passed through i-frames), `player:perfectDodge {attack, tell, streak}` (every perfect dodge:

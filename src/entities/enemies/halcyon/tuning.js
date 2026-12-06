@@ -18,7 +18,7 @@ export const TUNING = {
   bound: 13.5,
 
   // ---- tells (PBZ pace; Tian Lei's)
-  flashLead: 0.26,
+  flashLead: 0.35, // (was 0.26: the cue 0.35 s before every blow, ADR-combat-standard)
   minFirstWindup: 0.45,
   minHitGap: 0.34,
   windupScale: [1, 0.93, 0.86],

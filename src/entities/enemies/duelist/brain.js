@@ -9,6 +9,7 @@ import { answerOf, DODGE, prepareChoose, directWeight, booked, linkFor, linkUsab
 import { newPin, pinAt, pinStep } from '../../../combat/contact.js';
 import { strikeGapFloor } from './strikeGap.js';
 import { airOn } from '../../../combat/air.js';
+import { slamStep } from './slam.js';
 
 /** The turns (rad) he tries off a blocked line when closing on the hero (Brain's movement: going round what stands). */
 const DETOUR = [0.6, 1.1, 1.6, 2.1];
@@ -1079,8 +1080,9 @@ export class DuelBrain {
     // a heavy blow levelled at him: sometimes he steps out of it
     const pl = d.game.player;
     if (this._evade(s)) return;
-    // a hero drinking a flask is punished: no breather, the moves that close distance favoured
-    const punish = pl?.state === 'heal';
+    // a hero drinking a flask is punished: no breather, the moves that close distance favoured; so is a hero
+    // whose guard broke and holds him open (the guard with stakes, player.openHold; ADR-guard-stakes)
+    const punish = pl?.state === 'heal' || (pl?.openHold > 0 && pl?.state === 'stagger');
     this.gapT -= dt;
     if (punish) this.gapT = Math.min(this.gapT, 0);
     if (this.gapT <= 0) {
@@ -1984,6 +1986,7 @@ export class DuelBrain {
     R.moved = want;
     const fx = Math.sin(d.yaw), fz = Math.cos(d.yaw);
     const x0 = d.position.x, z0 = d.position.z;
+    if (R.throw) slamStep(d, R, dt); // (the slam, ?slam=a: thrown back along the blow, duelist/slam.js)
     if (R.travel) d.moveBy(fx * R.travel * step, fz * R.travel * step);
     if (R.side) d.moveBy(-fz * R.side * step, fx * R.side * step);
     d.groundVelSet((d.position.x - x0) / Math.max(dt, 1e-4), (d.position.z - z0) / Math.max(dt, 1e-4));
@@ -1992,7 +1995,7 @@ export class DuelBrain {
       if (R.t > this.T.lock.dur + 1.5) this._toFoot(0.2);
       return;
     }
-    if (R.t >= R.clip.dur) {
+    if (R.t >= R.clip.dur + (R.extra ?? 0)) {
       const guard = GUARD_KINDS.has(R.kind);
       // the deflect: his counter comes straight out of the beat (no footwork between)
       // (on a streak of guards the counter is his flurry: as many blows as the streak counts)

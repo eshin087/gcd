@@ -8,6 +8,7 @@ import * as AnswerM from './answer.js';
 import * as TremorM from './tremor.js';
 import * as AftermathM from './aftermath.js';
 import * as LampsM from './lamps.js';
+import * as ClashGustM from './clashGust.js';
 
 // THE LIVING WORLD (`game.world.life`; the switch: lifeSwitch.js, `?life=`).
 //
@@ -54,6 +55,7 @@ import * as LampsM from './lamps.js';
 //   life.tremor           tremor.js    (piece 'answer') what stands near a heavy blow shakes
 //   life.aftermath        aftermath.js (piece 'answer') what a fight leaves in the air: smoke, dust, embers
 //   life.lamps            lamps.js     (piece 'answer') the levels' lanterns and braziers: lit, guttering, dark
+//   life.clashGust        clashGust.js (piece 'wind'; `?gust=`, a by default) a big clash's ring of air .ring(x, z, kind, k)
 //   (a layer is always there, also when its piece is off: its methods then do nothing and its values
 //    are the still-air defaults. Outside readers still write `game.world?.life?.wind?.at(...)`: the
 //    headless sims run on a world mock with no life at all.)
@@ -84,9 +86,9 @@ export const LIFE_TUNE = Object.freeze({
 });
 
 const FIGHT = new Set(['bossIntro', 'boss']);
-const ORDER = ['wind', 'weather', 'litter', 'steps', 'creatures', 'answer', 'tremor', 'aftermath', 'lamps'];
+const ORDER = ['wind', 'weather', 'litter', 'steps', 'creatures', 'answer', 'tremor', 'aftermath', 'lamps', 'clashGust'];
 /** the piece of the switch a layer belongs to, where it is not its own name */
-const PIECE = { tremor: 'answer', aftermath: 'answer', lamps: 'answer' };
+const PIECE = { tremor: 'answer', aftermath: 'answer', lamps: 'answer', clashGust: 'wind' };
 const MAKERS = {
   wind: () => WindM.Wind,
   weather: () => WeatherM.Weather,
@@ -97,6 +99,7 @@ const MAKERS = {
   tremor: () => TremorM.Tremor,
   aftermath: () => AftermathM.Aftermath,
   lamps: () => LampsM.Lamps,
+  clashGust: () => ClashGustM.ClashGust,
 };
 
 export class LivingWorld {

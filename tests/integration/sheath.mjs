@@ -10,6 +10,7 @@ import { pathToFileURL } from 'node:url';
 import { ui, AUDIO, resetWindow } from './shim.mjs';
 import { attachMarks, marksCheck } from './marks.mjs';
 
+const QUICK_MIN = 0.28; // s: a quick blow's shortest windup; its glint comes just after its tell (COMBAT.md "The standard", ADR-combat-standard)
 const ROOT = process.argv[2];
 const SCEN = process.argv[3] || 'all';
 const imp = (p) => import(pathToFileURL(`${ROOT}/${p}`).href);
@@ -342,7 +343,7 @@ async function scenarioRules() {
         const tag = `${name} P${ph} r${r}`;
         if (!real.every((b) => [TELL.NORMAL, TELL.BLUE, TELL.RED, TELL.BLACK].includes(b.def.tell))) assert(false, `${tag}: a tell on every real hit`);
         const first = real[0];
-        if (!def.transition && first && !(first.impact - first.tellAt >= (def.quick ? TUNING.flashLead : TUNING.minFirstWindup) - 1e-6)) assert(false, `${tag}: first windup ${(first.impact - first.tellAt).toFixed(3)} >= ${TUNING.minFirstWindup}`);
+        if (!def.transition && first && !(first.impact - first.tellAt >= (def.quick ? QUICK_MIN : TUNING.minFirstWindup) - 1e-6)) assert(false, `${tag}: first windup ${(first.impact - first.tellAt).toFixed(3)} >= ${TUNING.minFirstWindup}`);
         for (let i = 1; i < real.length; i++) if (!(real[i].impact - real[i - 1].impact >= TUNING.minHitGap - 1e-6)) assert(false, `${tag}: hits ${i - 1}→${i} ${(real[i].impact - real[i - 1].impact).toFixed(3)} s apart`);
         for (let i = 1; i < real.length; i++) if (!(real[i].flash >= real[i - 1].impact - 1e-6)) assert(false, `${tag}: hit ${i}'s flash after hit ${i - 1} lands`);
         for (const b of real) if (!(b.def.zone || b.def.release || b.def.cast)) assert(false, `${tag}: hit ${b.hit} has a zone or a cast`);
@@ -368,12 +369,12 @@ async function scenarioRules() {
   }
   assert(checked > 80, `${checked} realisations obey the rules (a tell per hit, first windup >= ${TUNING.minFirstWindup} s, hits >= ${TUNING.minHitGap} s apart, each draw blue / flared / fixed / >= 0.9 s, damage in his bands)`);
   {
-    // the quick blows (ADR-223): one white hit each, fixed, never under flashLead (the glint as it starts), light; off by default
+    // the quick blows (ADR-223): one white hit each, fixed, never under QUICK_MIN (the glint just after its tell), light; off by default
     const quick = MOVE_NAMES.filter((n) => MOVES[n].quick);
-    const ok = quick.every((n) => { const a = realise(n, 3, () => 0.5); const r = a.beats.filter((b) => !b.feint); return r.length === 1 && r[0].def.tell === TELL.NORMAL && r[0].def.fixed && r[0].impact - r[0].tellAt >= TUNING.flashLead - 1e-6 && r[0].impact - r[0].tellAt < TUNING.minFirstWindup && r[0].def.damage <= 12; });
+    const ok = quick.every((n) => { const a = realise(n, 3, () => 0.5); const r = a.beats.filter((b) => !b.feint); return r.length === 1 && r[0].def.tell === TELL.NORMAL && r[0].def.fixed && r[0].impact - r[0].tellAt >= QUICK_MIN - 1e-6 && r[0].flash > r[0].tellAt && r[0].impact - r[0].tellAt < TUNING.minFirstWindup && r[0].def.damage <= 12; });
     setQuick('sheathQuick', '0');
     const off = quick.every((n) => [1, 2, 3].every((f) => !((Array.isArray(MOVES[n].weight) ? MOVES[n].weight[f - 1] : MOVES[n].weight) > 0)));
-    assert(quick.length > 0 && ok && off, `the quick blows (${quick.join(', ')}): one white hit, fixed, windup in [flashLead, minFirstWindup), light; weight 0 with ?sheathQuick=0`);
+    assert(quick.length > 0 && ok && off, `the quick blows (${quick.join(', ')}): one white hit, fixed, windup in [${QUICK_MIN}, minFirstWindup), the glint after the tell, light; weight 0 with ?sheathQuick=0`);
     setQuick('sheathQuick', null);
   }
   const blacks = MOVE_NAMES.filter((n) => flat(n).some((b) => b.tell === TELL.BLACK));
@@ -1443,7 +1444,9 @@ async function scenarioMotion() {
   const { setLook } = await imp('src/entities/enemies/duelist/lookSwitch.js');
   const { HELD } = await imp('src/entities/enemies/duelist/heldTells.js');
   // 1. the data: off = authored; on = the same strike, HELD.hold more at the cock
+  // (read with the readable pace off: its hold already covers the held cock's time, ADR-combat-standard)
   {
+    setLook('sheathPace', '0');
     let n = 0;
     const bad = [];
     for (const name of MOVE_NAMES) {
@@ -1465,10 +1468,12 @@ async function scenarioMotion() {
         if (Math.abs((b1.impact - b1.flash) - (b0.impact - b0.flash)) > 1e-6) bad.push(`${name} b${i}: cue moved`);
       });
     }
+    setLook('sheathPace', null);
     assert(n >= 6 && !bad.length, `?sheathMotion=a: ${n} blue / red blows wind up ${HELD.hold} s longer at the cock, every other beat and every cue as authored (${bad.slice(0, 4).join(' | ')})`);
   }
   // 2. on the rig: the held blows hold, coloured; the feet do not jump
   const rows = {};
+  setLook('sheathPace', '0'); // (the switch's own hold, without the readable pace's)
   for (const mode of ['0', 'a']) {
     setLook('sheathMotion', mode);
     for (const [name, ph, dist] of [['lintel', 1, 3], ['reedCutter', 1, 2.6], ['shutDoor', 1, 3.5], ['tapStone', 1, 5]]) {
@@ -1480,6 +1485,7 @@ async function scenarioMotion() {
     }
   }
   setLook('sheathMotion', null);
+  setLook('sheathPace', null);
   for (const [name] of [['lintel', 1, 3], ['reedCutter', 1, 2.6], ['shutDoor', 1, 3.5], ['tapStone', 1, 5]]) {
     const r0 = rows['0' + name], r1 = rows['a' + name];
     const k0 = r0.beats.find((b) => b.tell === TELL.BLUE || b.tell === TELL.RED), k1 = r1.beats.find((b) => b.tell === TELL.BLUE || b.tell === TELL.RED);

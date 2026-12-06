@@ -1366,7 +1366,7 @@ for (const [k, c] of Object.entries(CLIP)) c.name = k;
  * = a 0..1 source (the game's Math.random, so the seeded sims replay).
  */
 export const realise = makeRealise({
-  TUNING, MOVES, compileClip: (keys, dur) => compileClip(keys, dur), completeBeat,
+  TUNING, pace: TUNING.pace, MOVES, compileClip: (keys, dur) => compileClip(keys, dur), completeBeat,
   // ADR-226's held tell poses (`?ashMotion`) and ADR-250's form (`?ashForm`), either or both
   keysOf: (b) => {
     const m = motionOn();

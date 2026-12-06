@@ -11,7 +11,7 @@ import { BLUE_TIMING, blueTiming } from './tuningMotion.js';
 import { blackBody } from '../../combat/blackout.js';
 import { TUNING, SCALE } from './tuning.js';
 import { buildDrake, SHED } from './model.js';
-import { Rig, createPose, resetPose, NECK_MODE } from './rig/anim.js';
+import { Rig, createPose, resetPose, NECK_MODE, neckOn } from './rig/anim.js';
 import { Brain, SEQ, NO_PLUNGE } from './ai.js';
 import { ATTACKS, MELEE, perPhase, wyrmMark } from './attacks.js';
 import { DragonFx } from './fx.js';
@@ -269,9 +269,14 @@ export class Dragon {
       dz = p ? this.position.z - p.z : 1;
     }
     const l = Math.hypot(dx, dz) || 1;
-    this.flinchDir.x = dx / l;
-    this.flinchDir.z = dz / l;
-    this.flinch = Math.min(1.2, this.flinch + (part === 'head' ? 0.9 : 0.3) * (o.heavy ? 1.3 : 1));
+    // (?wyrmNeck=a, ADR-wyrm-neck: a flinch still under way keeps its direction and grows little: the flash
+    // cuts' blows from every side pushed the head ~0.8 m one way, then the other, cut after cut)
+    const stun = neckOn() && this.flinch > 0.3;
+    if (!stun) {
+      this.flinchDir.x = dx / l;
+      this.flinchDir.z = dz / l;
+    }
+    this.flinch = Math.min(1.2, this.flinch + (part === 'head' ? 0.9 : 0.3) * (o.heavy ? 1.3 : 1) * (stun ? 0.25 : 1));
     this.flinchHead = part === 'head';
     const pt = o.point;
     // the spray flies along the cut (o.cut: the blade's ground-plane travel at the contact; the
