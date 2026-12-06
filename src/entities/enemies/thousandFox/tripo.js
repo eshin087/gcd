@@ -355,7 +355,11 @@ export function installTripo(anim, rig, pilot, host = null) {
   if (!T || !anim || anim._tripo) return null;
   const motion = new TripoMotion(rig, pilot, host);
   const orig = anim.update;
+  // (the animator resets the body, pelvis, spine and head each frame, never the chest: a clip's chest turn would stay on
+  // after the clip, and the next overlay would blend from it. Its rest is put back before the animator runs)
+  const chestRest = rig.chest ? rig.chest.quaternion.clone() : null;
   anim.update = function update(dt, updateWorld = true, ...rest) {
+    if (chestRest) rig.chest.quaternion.copy(chestRest);
     const r = orig.call(this, dt, updateWorld, ...rest);
     motion.step(this, dt, updateWorld);
     return r;
