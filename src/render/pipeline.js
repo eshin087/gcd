@@ -1687,6 +1687,12 @@ export class Pipeline {
             }
             else if (uKill < 2.5) col = vec3(hot * (1.0 - body * 0.85));
             else if (uKill < 3.5) col = uKillRed * max(hot, redness * smoothstep(0.12, 0.3, kl)) * (1.0 - body * 0.7);
+            else if (uKill > 4.5) {
+              // (black, the hot effects white and the red ones red, the fighters dark red: ?dbLance=k's dark frame)
+              vec3 wk = vec3(hot) * (1.0 - body * 0.6);
+              vec3 rk = uKillRed * max(redness * smoothstep(0.08, 0.25, kl), body * 0.22);
+              col = max(wk, rk);
+            }
             else col = vec3(0.0);
             col = mix(col0, col * uKillGain, uKillMix);
           }

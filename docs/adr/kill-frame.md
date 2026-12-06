@@ -84,6 +84,11 @@ frames froze a touch and a shove.
   the swing. The four ways to soften the black and white (`?dbEasy=grey|fade|nodark|fewer`) are shown side by side
   for the owner to pick. The streak on the blade's point alone hardly showed: the swings are a few frames long, so
   the arc is stamped at the contact from the blade's path.
+  Round 11 (2026-12-05): j "doesn't feel the same as the clip"; the owner's six stills in order: the colour hit; the
+  characters and the effects as black ink on white; black with them white and red; white again; then the colour back
+  with the red wave running from behind the player to the boss and through him. So the ink is the hit's own effects,
+  not shapes of their own (round 9's reading was wrong there): k draws the hit's effects alive through the frames, a
+  mixed dark frame (`uKill` 5), and a beam after.
 - `?bigHit=` / `?crescent=a` (`combat/refHits.js` `RefHits`, on `player:hitDragon`): a small steel
   starburst and two spinning rings on a heavy / flurry / 5th combo hit; a fire crescent through him on a
   heavy and steel crescents with a short cyan tint on a light cut.

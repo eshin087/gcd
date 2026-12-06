@@ -5069,12 +5069,13 @@ async function scenarioDeathblow() {
     // blow's frames a quarter second after its contact; ?dbEasy= changes the frames (nodark, fewer) and the print (grey, fade)
     const wave = (mode) => {
       LN.setDbLance(mode);
-      const kf = game.killFrame, m = { paperEarly: 0, star: [], holds: [], end: -1, wave: new Set() };
+      const kf = game.killFrame, m = { paperEarly: 0, star: [], holds: [], end: -1, wave: new Set(), after: 0, modes: '' };
       const F = game.fx.fire, f = F.spawn, blow = kf.blow, wr = kf._write;
       let into = null;
       F.spawn = (o) => {
         if (into) into.k++;
         else if (o?.kind === 'void' && p.atk?.rip?.db && !p.atk.hit && p.db) m.wave.add(p.db.i);
+        if (kf.on && kf.stage === 2) m.after++;
         return f.call(F, o);
       };
       kf.blow = function (o) {
@@ -5086,6 +5087,7 @@ async function scenarioDeathblow() {
       };
       kf._write = function (mode, ...rest) {
         if (mode > 0 && !this.on) m.paperEarly++;
+        if (mode > 0 && this.on && m.modes.length < 40 && m.modes.at(-1) !== String(mode) + this.fi) m.modes += String(mode) + this.fi;
         return wr.call(this, mode, ...rest);
       };
       const offF = game.events.on('player:flurryHit', (e) => e?.last && (m.end = game.realTime + 0.6));
@@ -5099,7 +5101,8 @@ async function scenarioDeathblow() {
       m.hold = LN.lanceHold();
       return m;
     };
-    const w0 = wave('h'), wj = wave('j');
+    const w0 = wave('h'), wj = wave('j'), wk = wave('k');
+    LN.setDbLance('j'); // (?dbEasy='s frames are j's; grey and fade apply to k too)
     const easyOf = (e) => {
       LN.setLanceLook(LN.DB_EASY, e);
       const r = { fl: LN.lanceFrames(), g: LN.lanceEasy(0, 8, 1 / 30).gain, mix: LN.lanceEasy(0, 8, 1 / 30).mix };
@@ -5114,6 +5117,9 @@ async function scenarioDeathblow() {
     assert(wj.paperEarly === 0 && wj.star.length >= 3 && wj.star.every((k) => k > 60), `(wave) j: no paper before the last blow (${wj.paperEarly}), a star at every contact (${wj.star.join(',')})`);
     assert(wj.holds.length === w0.holds.length && wj.holds.slice(0, -1).every((h, i) => h > w0.holds[i] * 1.2), `(wave) j: the blows before the last held longer (${wj.holds.join(' ')} vs ${w0.holds.join(' ')})`);
     assert(wj.hold >= 0.2 && wj.fl === 'WWWBRWWK', `(wave) j: the clip's frames (${wj.fl}) a split second after the contact (${wj.hold} s)`);
+    out(`   (wave) k: frames ${wk.fl} after ${wk.hold} s (written ${wk.modes.replace(/(\d)(\d)/g, '$1')}) · last blow ${wk.star.at(-1)} blobs (j ${wj.star.at(-1)}) · after the frames ${wk.after} (j ${wj.after}) · paper before the last ${wk.paperEarly}`);
+    assert(wk.fl === 'WWWMMWW' && /5/.test(wk.modes) && wk.paperEarly === 0 && wk.hold > 0.1, `(wave) k: the clip's order (${wk.fl}, the mixed dark frame written: ${/5/.test(wk.modes)}), a split second after the contact (${wk.hold} s), no paper before the last (${wk.paperEarly})`);
+    assert(wk.star.at(-1) > wj.star.at(-1) * 2 && wk.after > wj.after + 150, `(wave) k: the finale at the last contact (${wk.star.at(-1)} vs j ${wj.star.at(-1)}) and the beam after the frames (${wk.after} vs j ${wj.after})`);
     assert(eN.g === 1 && eN.mix === 1 && eG.g < 0.8 && eF.mix < 0.6 && !/[BRK]/.test(eD.fl) && eW.fl.length <= 4 && eA.g < 0.8 && eA.mix < 0.6 && !/[BRK]/.test(eA.fl), `(wave) ?dbEasy=: grey ${eG.g}, fade ${eF.mix}, nodark ${eD.fl}, fewer ${eW.fl}, all ${eA.fl}`);
     LN.setLanceLook(LN.DB_AFTER, 'crescent');
     LN.setLanceLook(LN.DB_INK, 'line');

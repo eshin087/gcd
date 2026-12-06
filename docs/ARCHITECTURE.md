@@ -884,7 +884,7 @@ Render helpers for creature modules:
   dead state clears it. No damage, no new event.
   The clean entry (`?killClean=a|0`, default `a`; `KILL_CLEAN`): on the run-through's last cut the wound is at his
   back and nothing is drawn where the blade goes in (`deathblowBareHit`, `player:hitDragon` `bare`).
-  The lance (`?dbLance=0|a|b|c|d|e|f|g|h|i|j`, default `0`; `combat/killLance.js`, after the owner's reference clip): on the
+  The lance (`?dbLance=0|a|b|c|d|e|f|g|h|i|j|k`, default `0`; `combat/killLance.js`, after the owner's reference clip): on the
   finisher the kill frame calls `lanceContact` at its start (a line through him `LANCE_LOOK.line.len` m out of his
   back, a racing head, a cross flare and halo in the picture's plane), `lanceSplat` as the impact frames begin (`c`:
   hot spikes the paper frame prints as ink), `lanceBurst` at the second beat (streaks along the line; `c` both ways)
@@ -906,7 +906,11 @@ Render helpers for creature modules:
   `LANCE_LOOK.hold.j` s in colour, then runs g's frames, then `lanceBurst` adds the blast along the swing on screen;
   `?dbEasy=none|grey|fade|nodark|fewer|all` changes its frames (`lanceFrames`) and how it prints: `lanceEasy(fl, nF,
   frame)` gives the kill frame `{ gain, mix }` for the final pass's `uKillGain` (the kill frame's colour x) and
-  `uKillMix` (how far over the picture it is), both 1 without j. `g`, `h`,
+  `uKillMix` (how far over the picture it is), both 1 without j. `k` (round 11): j's earlier blows; on the last
+  `lanceBlow` draws the finale (a streak along the blow from behind the hero through him, a four-point star, a crescent,
+  red spikes) alive through the hold and the frames so the paper prints it; the frames are `WWWMMWW`, `M` the final
+  pass's `uKill` 5 (black, the hot white, the red red); at the second beat the kill frame calls `lanceBeamStart` and
+  then `lanceAfter` every frame (a beam's head racing along the blow from behind the hero to far past the boss). `g`, `h`,
   `i` (round 9): no hold, the paper from the contact; the kill frame calls `lanceInkFrame(kf, idx)` as it enters each
   impact frame (`LANCE_LOOK.clip[mode][idx]`: a shape in the picture's plane, hot for that frame only), `lanceContact`
   waits for `lanceRelease` at the second beat, and `lanceVig()` greys the paper toward the picture's edge (the final

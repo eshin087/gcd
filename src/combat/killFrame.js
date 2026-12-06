@@ -1,6 +1,6 @@
 import { mulberry32 } from '../core/rng.js';
 import { FIRE_PALETTES } from '../render/firePalettes.js';
-import { lanceOn, lanceHold, lanceSlow, lanceContact, lanceSplat, lanceBurst, lancePrelude, lanceBind, lanceFrames, lanceRim, lanceBlow, lanceTap, lanceTapInk, lanceEvery, lanceInkFrame, lanceRelease, lanceVig, lanceTaps, lanceEasy } from './killLance.js';
+import { lanceOn, lanceHold, lanceSlow, lanceContact, lanceSplat, lanceBurst, lancePrelude, lanceBind, lanceFrames, lanceRim, lanceBlow, lanceTap, lanceTapInk, lanceEvery, lanceInkFrame, lanceRelease, lanceVig, lanceTaps, lanceEasy, lanceBeamStart, lanceAfter } from './killLance.js';
 
 // THE KILL FRAME (?killfx=0|a|b; default 0 = as before; ADR-kill-frame). The owner's reference (a Unity VFX
 // clip, 2026-12-04): the death blow lands, his blood is thrown out of his back, then a few IMPACT FRAMES
@@ -104,7 +104,7 @@ export const KILL_LOOK = Object.freeze({
   red: [1.0, 0.07, 0.05],
 });
 
-const MODE = { W: 1, B: 2, R: 3, K: 4 };
+const MODE = { W: 1, B: 2, R: 3, K: 4, M: 5 }; // (M: black, the hot white and the red red: ?dbLance=k)
 const fin = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 
 export class KillFrame {
@@ -354,8 +354,10 @@ export class KillFrame {
       if (this.lance) {
         lanceRelease(this); // (g, h, i: the colour lance after the paper)
         lanceBurst(this);
+        lanceBeamStart(this); // (k: the beam from behind the hero through him)
       }
     }
+    if (this.lance && this.stage === 2) lanceAfter(this);
     if (t >= L.restoreAt) {
       this.on = false;
       this._giveBack();
