@@ -385,6 +385,32 @@ export const DUMMY = Object.freeze({
   until: () => false,
 });
 
+/** His health refilled below this share in the free fight (low, so every phase of him still plays). */
+const FIGHT_REFILL = 0.1;
+/**
+ * The free fight (Training's FREE FIGHT button; `?show=fight`): the real boss, his AI ON, fights the hero
+ * from the start while the player plays freely (god mode on, so nothing ends it; no auto-answers). He
+ * never dies: his health is refilled just before the end, and a killing blow sets the fight up again.
+ * Like the dummy it never ends by itself (■ or Esc stops it) and is not in `SITUATIONS`.
+ */
+export const FIGHT = Object.freeze({
+  id: 'fight', cat: 'FREE PLAY', name: 'Free fight', boss: 'any', free: true, god: true, clear: true, ai: true,
+  tail: 0, max: Infinity, answer: 'none', expect: [],
+  desc: 'The boss fights you for real (his AI on): use every move you have. You cannot die and he never does; stop it from the Training menu (F4: ■ or Esc).',
+  go: () => {},
+  tick: (T) => {
+    const d = T.d;
+    if (!d) return;
+    if (DOWN.has(d.state)) {
+      T.run(FIGHT);
+      return;
+    }
+    if (Number.isFinite(d.hp) && Number.isFinite(d.maxHp) && d.hp < d.maxHp * FIGHT_REFILL) d.hp = d.maxHp;
+    if (d.debug?.aiEnabled === false) d.debug.setAI?.(true); // (a transition may have switched him off)
+  },
+  until: () => false,
+});
+
 // ------------------------------------------------------------------ the runner
 export class Training {
   constructor(game) {
@@ -453,6 +479,7 @@ export class Training {
 
   find(id) {
     if (id === DUMMY.id) return DUMMY;
+    if (id === FIGHT.id) return FIGHT;
     return this.list().find((s) => s.id === id) ?? null;
   }
 
