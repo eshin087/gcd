@@ -436,7 +436,8 @@ export class Pipeline {
         // LETTING GO (letGo.js): the dying wyrm's letters let go cell by cell and fall; shared with
         // its materials (uWyrmGrid: the art cell and the grid anchor; uWyrmLetGo.x: 0 = off)
         ...letGoUniforms(U),
-        // the source picture under a creature's letters (a review aid, hauler/tripoPlain.js `?tripoView=a|b`): x = how
+        // the source picture under a creature's letters (the Hauler's `?tripoView=a|b`, hauler/tripoPlain.js; Tian Lei's
+        // `?ascView=a|b`, ascendant/tripo.js): x = how
         // bright the model shows between the letters, y = how much the letters dim; x = 0 (everywhere else): off
         uArtUnder: (U.uArtUnder ??= { value: new THREE.Vector2(0, 0) }),
         // a falling letter: x = how much it takes the ember colour as it falls, y = its brightness
@@ -1917,7 +1918,9 @@ export class Pipeline {
         if (o === scene) { attached = true; break; }
       }
       if (!attached) continue;
-      let human = false, wyrm = false;
+      // (a set whose root says `userData.artToo` draws creature letters too, from meshes outside the batch: Tian Lei's
+      // Tripo model printed from its own texture, ascendant/tripo.js `?ascView=`; its box is the set's own)
+      let human = false, wyrm = !!set.root.userData?.artToo;
       const meshes = set.meshes;
       for (let mi = 0; mi < meshes.length; mi++) {
         const mat = meshes[mi]?.material;
