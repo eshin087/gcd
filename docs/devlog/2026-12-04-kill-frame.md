@@ -161,6 +161,15 @@ that go out one by one (the far end first) and shrink to streaks, cooling to red
 shards burst along the short line at 0.36 s, the ribbons at 0.5 s; the contact's lance stops a few metres past him
 (speed 8-16 m/s, drag 3.2).
 
+**Round 16 (2026-12-06): the beam through him, not over him** (the owner: "i want the beam to not like cover him but
+have the beam travel through the boss so you see the beam enter from the front of the boss on point of impact and it
+shoots out behind him"). The bolt is no longer drawn over the scene: it is plain void heat, so his body hides the part
+inside him and the picture shows it leave his back (above his head at the game camera). Where it enters his front a
+flash and a thin ring are drawn over him (`bolt.entry`, `bolt.ring` at `body` 0.3 m before his centre); where it leaves
+his back a spray of streaks (`bolt.exit`); the line is anchored to him (`BEAM.ox/oz/sc` at the hit) so it rides along
+as he is driven back; the shards and ribbons start at his back; the contact's lance is void too; the hit's spikes are
+hollow (0.6: none in his middle). The test now counts only the entry and the burst drawn over him (1303 of 2575).
+
 **Files:** `src/combat/killLance.js` (new: the lance), `src/entities/player/deathblow.js` (`DB_THROUGH`, `deathblowWaits`), `src/combat/killFrame.js` (new), `src/combat/refHits.js` (new), `src/render/pipeline.js` (the
 `uKill` block in the final pass), `src/render/fireField.js` (`paletteOf`), `src/ui/tells.js` (built and
 stepped there), `src/entities/player/player.js` (`_tryKillDash`, the kill dash's hit and pass-through),

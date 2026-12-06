@@ -104,6 +104,9 @@ frames froze a touch and a shove.
   dashes that go out one by one, cooling to red, into embers.
   Round 15: the order was wrong (it broke up before it shot out) and it ran too far: the bolt now shoots out whole,
   only 4.5 m past his back, stops, and only then fizzles.
+  Round 16: the beam covered him; it now goes THROUGH him: depth-tested (his body hides the part inside him), a
+  flash and a thin ring where it enters his front (drawn over him), a spray where it leaves his back, and anchored
+  to him as he is driven back; the hit's spikes leave his middle clear.
 - `?bigHit=` / `?crescent=a` (`combat/refHits.js` `RefHits`, on `player:hitDragon`): a small steel
   starburst and two spinning rings on a heavy / flurry / 5th combo hit; a fire crescent through him on a
   heavy and steel crescents with a short cyan tint on a light cut.

@@ -916,7 +916,9 @@ Render helpers for creature modules:
   (round 13): l's finale plus the clip's contact (`clipContact`: a lance thrown out of his back, a ring round the
   blow's line, rays on his far side); `lanceAfter` runs `clipBeam` (`LANCE_LOOK.clipM`): a comet from behind the hero
   to the wound, the hit (a ring thrown out, spikes, a shake, the boss driven back with `dragon.moveBy`), the bolt out
-  of his back with a halo, the line bursting into shards, red ribbons. `g`, `h`,
+  of his back with a halo, the line bursting into shards, red ribbons. Since round 16 the bolt is depth-tested (his body
+  hides the part inside him), anchored to him as he is driven back, with an entry flash and ring over his front and a
+  spray out of his back. `g`, `h`,
   `i` (round 9): no hold, the paper from the contact; the kill frame calls `lanceInkFrame(kf, idx)` as it enters each
   impact frame (`LANCE_LOOK.clip[mode][idx]`: a shape in the picture's plane, hot for that frame only), `lanceContact`
   waits for `lanceRelease` at the second beat, and `lanceVig()` greys the paper toward the picture's edge (the final
