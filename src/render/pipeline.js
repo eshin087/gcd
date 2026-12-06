@@ -1946,6 +1946,11 @@ export class Pipeline {
           else if (fl > 0.49 && fl < 0.55) wyrm = true;
         }
       }
+      // (a human boss who also draws a FLAG.ART body outside his set: `userData.artBox` on the set's root, the meshes
+      // that bound it (the False Saint's Tripo models printed from their texture, falseSaint/tripo.js `?tripoView`):
+      // the creatures' pass prints it, inside a box that takes them in too)
+      const extra = set.root.userData?.artBox ?? null;
+      if (extra) wyrm = true;
       if (!human && !wyrm) continue;
       if ((human && bFull) && (wyrm && wFull)) continue;
       const srcs = set.sources;
@@ -1955,8 +1960,9 @@ export class Pipeline {
         continue;
       }
       const extraR = wyrm ? 0.35 : 0.2;
-      for (let bi = 0; bi < srcs.length; bi++) {
-        const src = srcs[bi];
+      const nSrc = srcs.length + (extra ? extra.length : 0);
+      for (let bi = 0; bi < nSrc; bi++) {
+        const src = bi < srcs.length ? srcs[bi] : extra[bi - srcs.length];
         // (a hidden source still counts when it marks itself `userData.boxHidden`: a part another mesh draws in its
         // place, e.g. the Hauler's Tripo model over its cut letter parts, tripoPlain.js)
         if (!src || (src.visible === false && !src.userData?.boxHidden)) continue;

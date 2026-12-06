@@ -215,6 +215,19 @@ not stack history here (that is the devlog's job). Keep each section short.
 - **[owner, 2026-12-01] The False Saint fights in a cathedral by day, open to its town** (ADR-saint-cathedral,
   look `warm`): no people shown, no black void above an interior (62 m ceiling), grass outside. His beams'
   floor marks are soot and a cooling glow, no letters (`?fsMarks=glow`).
+- **[owner, 2026-12-05] The False Saint in the two Tripo models, kept behind `?saintModel=tripo`** (ADR-tripo-saint):
+  with the four close blows from their clips. Left on purpose for now: the legs ~10 % shorter than Tripo drew them (the
+  rig's fixed lengths) and Rising Hands' small first punch. "Lighter ASCII" means the Hauler's way (the texture's
+  detail showing between fainter letters, `?tripoView`), not brighter fills. [owner, 2026-12-06] The man prints in view
+  `a` ("more letters"), the machine keeps its letters (a more-letters comparison still to show), and the machine has a
+  glowing green LEFT eye (`?tripoEye=0` off); then "brighter / bigger" (lamp radius 0.005 growing x16 by 26 m, light
+  0.5 + 0.5 x eyes). "More letters" looked like FEWER letters to the owner (views a/b print through the creatures'
+  bigger digits); what they want is finer letters that keep the model's detail: view `c` (his own letters toned by the
+  texture) and `?tripoFine=1|2` (letters 1-2 sizes finer, bends the one-letter-size rule). [owner, 2026-12-06, page 4]
+  The machine keeps today's letters (`?tripoFine` stays off); the eye "way too big": now ~3 cm up close, x5 by the far
+  camera (x1 and x3 vanished there), light 0.85; the man "too detailed, not ascii like the main character": view `c` at
+  his normal letter size. [owner, 2026-12-06, page 5] Both taken: the smaller, brighter eye, and view `c` as the man's
+  default (the hero's letter size, the suit's tones in them). Tripo's output licence is unchecked.
 - **[owner, 2026-11-29] The grove: thin, dense bamboo E** (ADR-316, `?bamboo=`); thick "timber" canes were
   rejected.
 
