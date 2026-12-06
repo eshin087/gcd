@@ -4,7 +4,7 @@
 // the level's set (world/halcyonPlaza.js), or the real set with its breakables and its ambience (the
 // cars' fuses, setPhase). A bot drives the input. The harness is fox.mjs's (its build, bots, helpers).
 // usage: node city.mjs <repoRoot> [scenario]   (env: GCD_SEED=n reseeds the AI)
-//   scenario: halref | levels | data | timing | flight | glare | pass | car | tower | statue | grab | phase | flow | pace | win | training | looks | herolike | all
+//   scenario: halref | levels | data | timing | flight | glare | pass | car | tower | statue | grab | phase | flow | pace | win | training | looks | herolike | tripo | all
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { ui, AUDIO, resetWindow } from './shim.mjs';
@@ -1340,6 +1340,80 @@ async function scenarioHeroLike() {
   LS.setLook('halRef', null);
 }
 
+// ================================================================== scenario: tripo (ADR-hal-tripo)
+/**
+ * TRIPO (`?halModel=tripo`): off, his body is today's (no skin on the rig); on, the Tripo model is ONE skinned body on his
+ * rig, whole and finite through his moves (every vertex near his root, none NaN), the cape on its spring, the beams'
+ * point at the model's eyes, the walk clip only on the floor, and the letter pass's reach marks on every joint.
+ */
+async function scenarioTripo() {
+  out('\n== scenario TRIPO (?halModel=tripo: the Tripo model skinned on his rig, whole through his moves; off by default) ==');
+  const LS = await imp('src/entities/enemies/duelist/lookSwitch.js');
+  const T = await imp('src/entities/enemies/halcyon/tripo.js');
+  assert(!build().game.dragon.rig.root.userData.halSkin && !T.halTripoNow(), "no switch: today's body (no skin on his rig)");
+  LS.setLook('halModel', 'tripo');
+  await T.halTripoLoad();
+  try {
+    const G = build();
+    const d = G.game.dragon, sk = d.rig.root.userData.halSkin;
+    assert(!!sk && T.halTripoNow(), 'the switch on: his rig wears the skinned model');
+    if (!sk) return;
+    const marks = [];
+    d.rig.root.traverse((m) => { if (m.isMesh && m.geometry.attributes.position.count === 3 && !m.geometry.index) marks.push(m); });
+    assert(marks.length >= 14, `the letter pass's reach marks: ${marks.length} (one per skinned joint)`);
+    {
+      const t0 = performance.now();
+      for (let i = 0; i < 200; i++) sk.update();
+      const vs = sk.parts.reduce((a, p) => a + p.src.length, 0);
+      out(`   the skin: ${sk.rest.length / 3} vertices (${sk.one.filter((j) => j >= 0).length} on one joint), ${vs} drawn; ${((performance.now() - t0) / 200).toFixed(2)} ms an update here (printed, not gated)`);
+    }
+    duel(G, { dist: 4 });
+    G.game.player.debug.god = true;
+    let worst = 0, bad = 0, frames = 0;
+    const check = () => {
+      frames++;
+      for (const p of sk.parts) {
+        const a = p.geo.attributes.position.array;
+        for (let i = 0; i < a.length; i += 3) {
+          if (!Number.isFinite(a[i] + a[i + 1] + a[i + 2])) bad++;
+          else worst = Math.max(worst, Math.hypot(a[i], a[i + 1] - 0.9, a[i + 2]));
+        }
+      }
+    };
+    const per = [];
+    for (const name of ['meetAndGreet', 'backhand', 'stare', 'redGlare', 'flyBy', 'streakFlurry']) {
+      d.debug.tidy();
+      place(G, 4);
+      const w0 = worst;
+      if (!d.debug.trigger(name)) { assert(false, `${name}: starts`); continue; }
+      let n = 0;
+      run(G, 10, () => { if (++n % 4 === 0) check(); }, () => quiet(d) && d.mode === 'foot');
+      per.push(`${name} ${Math.max(w0, worst).toFixed(2)}`);
+    }
+    for (const kind of ['flinch', 'stagger', 'recoil']) {
+      d.debug.tidy();
+      d.brain.startReact?.(kind);
+      run(G, 1.2, () => check());
+    }
+    // (the eyes and the walk before the death)
+    d.debug.tidy();
+    run(G, 0.5);
+    d.object3d.updateMatrixWorld(true);
+    const e = d.glare.eyePoint(new THREE.Vector3()), h = new THREE.Vector3().setFromMatrixPosition(d.rig.head.matrixWorld);
+    const up = (e.y - h.y) / d.drawScale, C = d._tripoClip;
+    d.debug.kill();
+    run(G, 4, () => check());
+    out(`   the farthest vertex from his middle (root space, m): ${per.join(' · ')}`);
+    assert(bad === 0 && worst < 1.9 && frames > 100, `every vertex finite and on him through ${frames} frames of six moves, three reactions and the death (${bad} NaN; the farthest ${worst.toFixed(2)} m from his middle)`);
+    // the eyes: the beams leave from the model's pupils (over the head joint, at the model's eye line)
+    assert(up > 0.12 && up < 0.24 && e.distanceTo(h) / d.drawScale < 0.3, `the beams' point at the model's eyes: ${up.toFixed(3)} m over the head joint`);
+    // the walk: only on the floor; never in the air
+    assert(!!C && C.w === 0, `the walk clip waits while he flies (shown ${C?.w?.toFixed(2)})`);
+  } finally {
+    LS.setLook('halModel', null);
+  }
+}
+
 // ================================================================== scenario: looks
 async function scenarioLooks() {
   out('\n== scenario LOOKS (each ?halLook= / ?halCape= / ?glare= / ?city= builds; all four are the owner\'s picks, in PICKED) ==');
@@ -1929,6 +2003,7 @@ const S = {
   training: scenarioTraining,
   looks: scenarioLooks,
   herolike: scenarioHeroLike,
+  tripo: scenarioTripo,
 };
 // (the bench, tests/integration/bench.mjs: the same mortal bots as veil.mjs, opt-in)
 S.bench = async () => { const { benchScenario } = await import('./bench.mjs'); return benchScenario({ build, duel, run, TUNING, TELL, DT, THREE, out, mulberry32 }, 'city'); };
