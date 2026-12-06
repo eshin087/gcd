@@ -17,6 +17,10 @@ export const FLASH = 0.35;
 // the Tripo body (?haulerBody=tripo, ADR-hauler-tripo): a foot of its walk / run down (a print of `stepPower` and
 // `stepR` m, `stepPuff` dust letters, a shake of `stepShake` when the hero is within `shakeNear` m), and the fold's
 // change-over (sparks at the chest, head, fists and feet and `sparks` more over the body, `swapPuff` dust letters in `swapR` m, `steam` smoke puffs)
+// the Tripo body's gait (the owner, 2026-12-05: the run must be the model's run, not a hurried walk): it walks only
+// at the walk clip's own pace (`walk` m/s at today's size; the clip's 0.73 x its 3.35 m) for the last steps, and runs
+// in at the boost speed whenever the hero is more than `runFrom` m beyond the range it closes to (both grow with the size)
+export const TRIPO_GAIT = { walk: 2.45, runFrom: 1.5 };
 export const TRIPO_FX = { stepPower: 0.3, stepR: 0.7, stepPuff: 5, stepShake: 0.06, shakeNear: 9, swapR: 1.8, swapPuff: 18, steam: 18, sparks: 8 };
 
 export const TUNING = {
@@ -173,7 +177,7 @@ export const TUNING = {
 export const HAULER_SIZES = { a: 1.4, b: 1.8 };
 // (`b`, the owner's pick 2026-12-05, the default; `?haulerSize=0` today's size)
 export const HAULER_SIZE = HAULER_SIZES[lookOf('haulerSize', 'b', 'b')] ?? 1;
-export function sizeTuning(T, fx, k) {
+export function sizeTuning(T, fx, k, gait = TRIPO_GAIT) {
   if (!(k > 0) || k === 1) return;
   const sk = Math.sqrt(k);
   T.scale *= k;
@@ -198,6 +202,8 @@ export function sizeTuning(T, fx, k) {
       if (h.ground) h.ground = { ...h.ground, r: h.ground.r * k };
     }
   }
+  gait.walk *= k;
+  gait.runFrom *= k;
   fx.stepR *= k;
   fx.swapR *= k;
   fx.stepShake *= sk;

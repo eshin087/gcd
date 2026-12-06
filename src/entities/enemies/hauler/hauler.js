@@ -3,7 +3,7 @@ import { batchRigid } from '../../../render/rigidBatch.js';
 import { markCaster } from '../../../render/pipeline.js';
 import { finish, wheelParts, createHaulerMaterials } from './parts.js';
 import { buildBody, WHEEL_R, bodyOf, foldBodyOf, sheetArmour, modelArmour } from './body.js';
-import { TripoBody, TRIPO_TUNE } from './tripo.js';
+import { TripoBody, TRIPO_TUNE, TRIPO_FIX } from './tripo.js';
 import { attachPlain } from './tripoPlain.js';
 import { lookOf } from '../duelist/lookSwitch.js';
 import { HAULER_PARTS } from './haulerParts.js';
@@ -196,6 +196,15 @@ export class Hauler {
       const tv = lookOf('tripoView', 'b', 'b');
       if (tv === 'plain' || tv === 'a' || tv === 'b') this.tripoPlain = attachPlain(this.tripo, tv, this.game?.U);
       this._showTripo(true);
+      // the two bodies' shoulder widths (the block's shoulder joints, the Tripo's upper-arm heads, in the body's frame):
+      // at a swap the body coming in starts at the other's width and eases to its own (TRIPO_TUNE.swapEase)
+      root.updateMatrixWorld(true);
+      const wB = Math.abs(J.shL.getWorldPosition(new THREE.Vector3()).sub(J.shR.getWorldPosition(new THREE.Vector3())).x);
+      const TB = this.tripo.bones, ix = this.tripo.index;
+      const wT = Math.abs(TB[ix.LeftArm].getWorldPosition(new THREE.Vector3()).sub(TB[ix.RightArm].getWorldPosition(new THREE.Vector3())).x);
+      this._swapRatio = wB > 1e-4 && wT > 1e-4 ? Math.max(0.5, Math.min(2, wB / wT)) : 1;
+      this._swapT = 1;
+      this._swapOn = true;
     }
     root.visible = false;
     g.scene?.add?.(root);
@@ -360,6 +369,8 @@ export class Hauler {
       const show = this._tripoWanted();
       if (show !== T.shown) {
         this._showTripo(show);
+        this._swapT = TRIPO_FIX ? 0 : 1;
+        this._swapOn = show;
         try {
           this.onSwap?.(show);
         } catch (err) {
@@ -367,6 +378,24 @@ export class Hauler {
         }
       }
       T.update(dt);
+      // the swap's width: the body that came in starts at the other's shoulder width and eases to its own
+      if (this._swapT < 1) {
+        this._swapT = Math.min(1, this._swapT + dt / Math.max(0.01, TRIPO_TUNE.swapEase));
+        const e = 1 - (1 - this._swapT) * (1 - this._swapT);
+        const r = this._swapOn ? this._swapRatio : 1 / this._swapRatio;
+        const w = r + (1 - r) * e;
+        if (this._swapOn) {
+          T.root.scale.x = T.root.scale.z = T.K * w;
+          T.root.updateMatrixWorld(true);
+        } else {
+          this.J.hips.scale.set(w, 1, w);
+          this.J.hips.updateMatrixWorld(true);
+        }
+        if (this._swapT >= 1) {
+          T.root.scale.x = T.root.scale.z = T.K;
+          this.J.hips.scale.set(1, 1, 1);
+        }
+      }
       if (this.tripoPlain?.ready) this.tripoPlain.update();
     }
     this._points();

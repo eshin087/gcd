@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Hauler } from './hauler.js';
 import { HaulerFx } from './fx.js';
-import { TUNING, TRIPO_FX, FLASH, HAULER_SIZE } from './tuning.js';
+import { TUNING, TRIPO_FX, TRIPO_GAIT, FLASH, HAULER_SIZE } from './tuning.js';
 import { ACTS } from './moves.js';
 import { CLIPS } from './fold.js';
 import { TELL, RESULT, POSTURE, tellDefaults, isFlare } from '../../../combat/rules.js';
@@ -323,9 +323,11 @@ export class HaulerBoss {
     const turn = this._face(dt, T.walk.turn);
     // walk in to its range, back off when the hero is under its feet
     let want = 0;
-    const boost = d > T.boost.from;
+    // (the Tripo body: runs in from nearer, and walks only at its walk clip's pace: TRIPO_GAIT)
+    const tg = !!h.tripo;
+    const boost = d > (tg ? T.walk.near + TRIPO_GAIT.runFrom : T.boost.from);
     if (boost) want = T.boost.speed * Math.max(0.3, Math.cos(turn));
-    else if (d > T.walk.near) want = T.walk.speed * Math.max(0, Math.cos(turn));
+    else if (d > T.walk.near) want = (tg ? TRIPO_GAIT.walk : T.walk.speed) * Math.max(0, Math.cos(turn));
     else if (d < 2.0 * HAULER_SIZE) want = -T.walk.back;
     this._v0 = (this._v0 ?? 0) + (want - (this._v0 ?? 0)) * Math.min(1, dt * (boost ? 6 : 8));
     // (skating on the thrusters the legs do not step: the rig crouches into it instead; the Tripo body runs in on

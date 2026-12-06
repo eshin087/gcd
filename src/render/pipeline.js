@@ -1944,7 +1944,9 @@ export class Pipeline {
       const extraR = wyrm ? 0.35 : 0.2;
       for (let bi = 0; bi < srcs.length; bi++) {
         const src = srcs[bi];
-        if (!src || src.visible === false) continue;
+        // (a hidden source still counts when it marks itself `userData.boxHidden`: a part another mesh draws in its
+        // place, e.g. the Hauler's Tripo model over its cut letter parts, tripoPlain.js)
+        if (!src || (src.visible === false && !src.userData?.boxHidden)) continue;
         const m = src.matrixWorld?.elements;
         if (!m) continue;
         const sp = this._localSphere(src.geometry);

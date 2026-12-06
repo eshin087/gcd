@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { TRIPO_BONES, TRIPO_PARTS, TRIPO_CLIPS, TRIPO_HEIGHT, TRIPO_FEET, TRIPO_FPS } from './tripoParts.js';
 import { sampleKeys } from './fold.js';
+import { lookOf } from '../duelist/lookSwitch.js';
 
 // THE TRIPO ROBOT (`?haulerBody=tripo`, ADR-hauler-tripo; the owner, 2026-12-05: use the new model's rigging and
 // animation, make the existing moveset look good on it, and turn its boxing and kick clips into new attacks).
@@ -23,6 +24,9 @@ import { sampleKeys } from './fold.js';
 //   hurtPoints(out)              the hurt spheres on the Tripo body
 //   onStep(side, x, z)           optional: a foot of the walk / run came down
 
+// `?tripoFix=0`: the axe kick's upright pelvis and the swap's width ease off (the film's before; default on)
+export const TRIPO_FIX = lookOf('tripoFix', 'a', 'a') !== '0';
+
 export const TRIPO_TUNE = {
   height: 3.35, // m: the robot's height to its horns at `baseScale` (today's block robot stands ~3.3 m); the root's robot stretch is undone on it
   baseScale: 0.43, // the Hauler's scale `height` is measured at (tuning.js TUNING.scale before ?haulerSize): it grows with the scale
@@ -32,6 +36,7 @@ export const TRIPO_TUNE = {
   // the fold: how much of a robot -> form fold still shows the Tripo body, and from how far into a form -> robot fold
   swapOut: 0.07,
   swapIn: 0.88,
+  swapEase: 0.25, // s: at a swap the body coming in eases from the other's shoulder width to its own
   stepY: 0.035, // m (file): a foot of the walk below this over the floor is down
 };
 
@@ -73,7 +78,7 @@ const HURT = [
 ];
 const fin = (v, d = 0) => (Number.isFinite(v) ? v : d);
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
-const _X = new THREE.Vector3(1, 0, 0);
+const _X = new THREE.Vector3(1, 0, 0), _Y = new THREE.Vector3(0, 1, 0), _v3 = new THREE.Vector3(), _q3 = new THREE.Quaternion();
 
 function bytes(s) {
   const b = atob(s), a = new Uint8Array(b.length);
@@ -297,7 +302,7 @@ export class TripoBody {
     if (this.wLoco > 0.002 && this.walkC && this.runC) {
       const W = this.walkC, Rn = this.runC, Kw = this.K * h.scale;
       const vW = W.speed * Kw, vR = Rn.speed * Kw;
-      const k = Math.max(0, Math.min(1, (wv - vW) / Math.max(0.1, vR - vW)));
+      const k = (this.runK = Math.max(0, Math.min(1, (wv - vW) / Math.max(0.1, vR - vW))));
       const stride = (1 - k) * vW * W.dur + k * vR * Rn.dur; // m a cycle (game)
       if (wv > 0.05 && stride > 0.05) this.u = (this.u + ((fin(h.walk) < -0.1 ? -1 : 1) * dt * wv) / stride + 1) % 1;
       this._sample(W, this.u * W.dur, this.qLoco, this.hipLoco);
@@ -337,6 +342,28 @@ export class TripoBody {
     this._yaw = this.actYaw * wA;
     this.root.rotation.set(0, this._yaw, 0);
     this.root.updateMatrixWorld(true);
+    // an attack's pelvis turned back toward upright (`upright` keys: the share, x the clip's weight): the spine rises with
+    // it, both legs keep their direction in the world (the kick stays up, the standing leg stays down), and the hips shift
+    // so the standing (lower) foot stays where it was (the axe kick's clip is a side kick that lays the pelvis on its side)
+    const upS = act && act.def.upright && TRIPO_FIX ? sampleKeys(act.def.upright, act.t) * wA : 0;
+    if (upS > 0.002) {
+      const H = this.bones[0], FL = this.bones[this.index.LeftFoot], FR = this.bones[this.index.RightFoot];
+      this.root.worldToLocal(FL.getWorldPosition(_v));
+      this.root.worldToLocal(FR.getWorldPosition(_v3));
+      const F = _v3.y < _v.y ? FR : FL;
+      if (F === FR) _v.copy(_v3);
+      _v2.set(0, 1, 0).applyQuaternion(H.quaternion);
+      _q.identity().slerp(_q2.setFromUnitVectors(_v2.normalize(), _Y), Math.min(1, upS)); // the turn, in the root's frame
+      // (a leg's turn under the hips: H^-1 . turn^-1 . H, so its world turn is unchanged)
+      _q2.copy(H.quaternion).invert().multiply(_q3.copy(_q).invert()).multiply(H.quaternion);
+      this.bones[this.index.LeftUpLeg].quaternion.premultiply(_q2);
+      this.bones[this.index.RightUpLeg].quaternion.premultiply(_q2);
+      H.quaternion.premultiply(_q);
+      H.updateMatrixWorld(true);
+      this.root.worldToLocal(F.getWorldPosition(_v3));
+      H.position.add(_v.sub(_v3));
+      H.updateMatrixWorld(true);
+    }
     // a foot of the walk comes down: a step
     if (this.shown && wL > 0.5) {
       for (let s = 0; s < 2; s++) {

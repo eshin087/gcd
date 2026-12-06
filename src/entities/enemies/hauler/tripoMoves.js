@@ -6,6 +6,8 @@
 //          (COMBAT.md rule 2) however fast the clip threw it
 //   lean   [[t, rad], ...]: the spine tipped forward (shared down Spine / Spine1 / Spine2): a 3.35 m robot punches
 //          DOWN at a 1.8 m hero
+//   upright [[t, share], ...]: the pelvis turned back toward upright by that share, pivoting on the lower (standing)
+//          foot, so a clip that lays the body over stays standing
 //   yaw    [[t, rad], ...]: the whole body turned on its feet (a clip that kicks to its side is turned onto the hero;
 //          a blow wound up and snapped through)
 //   tracks []: nothing on the block rig (hidden while the Tripo body is drawn); dur: the move's length (move s)
@@ -54,5 +56,8 @@ export const TRIPO_ACTS = {
     warp: [[0, 0], [0.5, 0.62], [1.12, 1.13], [1.3, 1.25], [1.55, 1.75], [2.25, 2.54]],
     yaw: [[0, -PI2], [2.25, -PI2]],
     lean: [[0, 0], [1.3, -0.08], [1.55, 0.22], [2.25, 0]],
+    // (the clip lays the pelvis on its side, 86 deg at the chamber: turned 70 % back toward upright on the standing
+    // foot, so the leg rises in front and the body stays up; a blind watcher read the flat body as a jump)
+    upright: [[0, 0], [0.45, 0], [0.75, 0.7], [1.3, 0.7], [1.55, 0.4], [1.8, 0], [2.25, 0]],
   },
 };

@@ -18,21 +18,26 @@
   owner picked `a` (the Tripo body's default now), and asked for him bigger: `?haulerSize=a|b` (1.4x / 1.8x, `tuning.js`
   `sizeTuning`: scale, footprint, melee reach, closing range, execution reach, plough, footfalls). Their answers: size
   B is the default for the whole Hauler, the Tripo body prints `b` (lighter still), it runs in on its run clip
-  instead of skating, and the Iron String is two big blows.
+  instead of skating, and the Iron String is two big blows. Then: the run fixed (he ran only 0.6 s, then a sped-up
+  walk; `TRIPO_GAIT`), the axe kick kept upright (`upright` keys: the pelvis and spine turned up, the legs keep their
+  direction, the standing foot planted), the swap's width eased (`swapEase` 0.25 s); `?tripoFix=0` the before. The
+  black patches on the lighter letters were the letter pass's screen box (it was built from the hidden letter parts'
+  stand-in, the block rig): the hidden parts now still count (`userData.boxHidden`). Then, on the owner's word, the
+  Tripo body is the default (`?haulerBody=sheet` body B before it).
 - The model was scaled to today's robot (3.35 m to the horns) and the robot form's 8 % height stretch is undone on it.
 
 **Files:** `scripts/blender/tripo_hauler.py`, `scripts/blender/build-tripo-hauler.mjs` (the cut, Blender 4.2+),
 `src/entities/enemies/hauler/tripoParts.js` (generated), `tripo.js` (the body, the retarget, the layers),
 `tripoMoves.js` (the clip acts), `tuning.js` (the five moves, `TRIPO_FX`), `moves.js` (spreads the acts),
-`boss.js` (the gate, foot / heel points, the ground blow, steps, the swap burst), `tripoPlain.js` (the plain and lighter views), `render/pipeline.js` (`uArtUnder`), `hauler.js`, `body.js`
+`boss.js` (the gate, foot / heel points, the ground blow, steps, the swap burst), `tripoPlain.js` (the plain and lighter views), `render/pipeline.js` (`uArtUnder`, `boxHidden`), `hauler.js`, `body.js`
 (`foldBodyOf`), `docs/adr/hauler-tripo.md`.
 
 **Tested by:** `npm test -- --changed` (standard checks the new moves' floors; world, whiff, bossmotion, cost and
-glyphcheck build the block body). The moves were filmed with a scratch rig on `scripts/moves/sheet.mjs`'s `Rig`
+glyphcheck build the Tripo body, the default now; cost counts the set only: unchanged). The moves were filmed with a scratch rig on `scripts/moves/sheet.mjs`'s `Rig`
 (sheet.mjs cannot track the Hauler) and read by five blind watchers.
 
 **Next / open:**
 - The owner's pick on the decision page. Before anything ships: check Tripo's output licence.
-- The string's first two blows did not read to a blind watcher; the axe kick's chamber tips the body near horizontal
-  (read as a jump); the swap still changes width in one frame under the sparks.
+- The string's second blow reads more as a lunge than a punch (three blind passes; the clip's punches point at the
+  game camera). In the training room he walks in place against the edge when the hero stands past it.
 - `tripoParts.js` (~400 KB) is a static import: load it on demand if the body is kept.

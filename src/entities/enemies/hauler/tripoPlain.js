@@ -6,7 +6,8 @@
 // The GLB is loaded from docs/art/tripo/ (not committed: the views only work where the file is), and its
 // bones follow the Tripo rig's bones every frame (each kept bone: rig bone x its bind offset; the bones the rig does not
 // keep, the fingers and the ends, ride on their nearest kept ancestor). Lit by a matcap: the game has no scene lights.
-// The letter parts are hidden while it is drawn (the rigid batch collapses a hidden source).
+// The letter parts are hidden while it is drawn (the rigid batch collapses a hidden source); they still give the
+// letter pass its screen box (`userData.boxHidden`), or a lunge out of the block rig's box prints black.
 //
 //   attachPlain(tripo, kind, U)   kind 'plain' | 'a' | 'b', U the shared uniforms; starts the load; returns
 //                                 { root, update() } at once (update is a no-op until it has loaded)
@@ -103,7 +104,8 @@ export function attachPlain(tripo, kind = 'plain', U = null) {
     mesh.matrixAutoUpdate = false;
     mesh.matrix.identity();
     plainRoot.add(mesh);
-    for (const m of tripo.meshes ?? []) m.visible = false;
+    // (hidden, but still the letter pass's screen box: the model is drawn where they are; pipeline _updateActorBoxes)
+    for (const m of tripo.meshes ?? []) (m.visible = false), (m.userData.boxHidden = true);
     if (view && U) {
       U.uArtUnder ??= { value: new THREE.Vector2() };
       U.uArtUnder.value.set(view.under[0], view.under[1]);

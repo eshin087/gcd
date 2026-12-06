@@ -359,7 +359,9 @@ Render helpers for creature modules:
     branch outside `uWyrmBox` (or when `uHasWyrm == 0`), and fetches `tScene(px / uRes)` once per
     pixel for reuse across branches. **Rigid-batch actor contract:** `_updateActorBoxes()` discovers
     creatures via `RigidBatchSet` meshes — any future unbatched `FLAG.ART` creature must register its
-    bounds there or force full-screen bounds, otherwise pixels outside the box skip its ASCII branch.
+    bounds there or force full-screen bounds, otherwise pixels outside the box skip its ASCII branch. A hidden
+    source is skipped unless it sets `userData.boxHidden = true` (a batched part another mesh draws in its place:
+    the Hauler's Tripo model over its letter parts, `hauler/tripoPlain.js`).
   - **A boss's arms and legs** (ADR-162): `HeroAnimator.armSoft` / `legSoft` (`[where the reach starts
     to give, the most it opens]` as fractions of the limb's length; null = as always: `ARM_SOFT`, an elbow of
     ~130° at a full stretch, and a leg that reaches straight). Tian Lei sets both in `_setup` from
