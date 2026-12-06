@@ -386,6 +386,62 @@ export const DUMMY = Object.freeze({
   until: () => false,
 });
 
+/**
+ * The slam's dummy (ADR-arena-throws; `?show=slam&slam=a`): the target dummy stood `SLAM_GAP` m in front of the
+ * standing piece of the set nearest the arena's middle (a pillar, a colossus, a car ...), facing in, the hero in
+ * front of him: hold HEAVY to the full charge and let go to throw him into it. Each run stands the world again.
+ */
+const SLAM_GAP = 2.7;
+export const SLAM_DUMMY = Object.freeze({
+  ...DUMMY, id: 'slam', name: 'Slam dummy', dist: 3.2, clear: false,
+  desc: 'The dummy with a piece of the set at his back: hold HEAVY to the full charge and let go to throw him into it (?slam=a). Run it again to stand the piece up.',
+  at: (T) => {
+    const g = T.game, d = T.d, W = g.world?.destructibles;
+    g.world?.restore?.();
+    if (!d || !W?.list) return;
+    // (a tall piece first, a pillar or a colossus, which reads at the game camera; else anything that stands up)
+    let best = null, bd = Infinity;
+    for (const minH of [3, 1.6]) {
+      for (const b of W.list) {
+        if (b.state !== 0 || b.floor || b.border || b.top || !(b.h > minH) || !(b.hp < Infinity)) continue;
+        const r = Math.hypot(b.x, b.z);
+        if (r < 5 || r > bd) continue;
+        best = b;
+        bd = r;
+      }
+      if (best) break;
+    }
+    if (!best) return;
+    const ux = -best.x / bd, uz = -best.z / bd;
+    d.position.x = best.x + ux * (best.r + SLAM_GAP);
+    d.position.z = best.z + uz * (best.r + SLAM_GAP);
+    d.yaw = Math.atan2(ux, uz);
+    if (d.object3d) d.object3d.rotation.y = d.yaw;
+  },
+  tick: (T) => {
+    const d = T.d;
+    if (!d) return;
+    if (DOWN.has(d.state)) {
+      T.run(SLAM_DUMMY);
+      return;
+    }
+    if (Number.isFinite(d.hp) && Number.isFinite(d.maxHp) && d.hp < d.maxHp * DUMMY_REFILL) d.hp = d.maxHp;
+    if (d.debug?.aiEnabled) d.debug.setAI?.(false);
+  },
+});
+
+/**
+ * The slam's riposte (ADR-arena-throws; `?show=slamRiposte&slam=a`): the deathblow on a blue blow (four perfect
+ * parries behind the hero, one blue blow parried, a planted combo of four) with the piece of the set at his back,
+ * as the slam's dummy: the combo's last blow throws him into it.
+ */
+export const SLAM_RIPOSTE = Object.freeze({
+  id: 'slamRiposte', name: 'Slam: the riposte throws him', boss: 'duel', streak: 0, role: 'blue', answer: 'plain', riposte: 'deathblow', parryRun: 4, posture: 30,
+  dist: 3.2, clear: false, at: SLAM_DUMMY.at,
+  desc: 'A blue blow parried with a piece of the set at his back: the planted combo answers it and its last blow throws him into the piece (?slam=a).',
+  expect: ['player:parry', 'player:flurryEnd'],
+});
+
 // ------------------------------------------------------------------ the runner
 export class Training {
   constructor(game) {
@@ -454,6 +510,8 @@ export class Training {
 
   find(id) {
     if (id === DUMMY.id) return DUMMY;
+    if (id === SLAM_DUMMY.id) return SLAM_DUMMY;
+    if (id === SLAM_RIPOSTE.id) return SLAM_RIPOSTE;
     return this.list().find((s) => s.id === id) ?? null;
   }
 
@@ -673,6 +731,7 @@ export class Training {
 
   _place() {
     const s = this.cur, d = this.d, p = this.p;
+    s.at?.(this); // (a situation that stands him somewhere first: the slam's dummy)
     const dist = this._dist(), a0 = fin(d.yaw) + fin(s.ang, 0);
     const lim = fin(CONFIG.world.arenaRadius, 30) - 1.5;
     const spot = (a) => {

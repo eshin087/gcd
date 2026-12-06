@@ -36,6 +36,8 @@ export const LOOK_SWITCHES = Object.freeze([
   ['ascLook', ['a', 'c', 'd', 'h', 'g', 'v', 'e', 'r', 'w'], 'a', 'e', true, ['ring'], 'Tian Lei\'s body: a tunic, c monk, d = a in the dragon look; homages h orange gi, g purple gi, v blue suit; the gi with wraps e ember, r crimson, w bone (a reload)'],
   ['ascLetters', ['0', 'a'], '0', 'a', false, ['ring'], 'Tian Lei\'s letters: 0 the bosses\' fine cell, a they follow his size as the hero\'s do'],
   ['ascHair', ['0', 'a', 'b', 'c', 'd', 'e'], '0', 'c', true, ['ring'], 'Tian Lei\'s hair (forms 2 - 3): 0 the tall gold crown, a a short crown, b his own hair risen gold; kept dark: c risen (the pick), d risen with a rim of the aura\'s gold, e risen without the lock over the brow (a reload)'],
+  ['ascModel', ['0', 'tripo'], '0', 'tripo', true, ['ring'], 'Tian Lei\'s model: tripo the Tripo AI model on his rig, its own walk and run and its five clip attacks (Stepping Jab, Lead Hook, Rising Cross, Turning Kick, Spinning Heel; the pick, ADR-tripo-tian-lei); 0 as he shipped before (a reload)'],
+  ['ascView', ['letters', 'a', 'b'], 'letters', 'letters', true, ['ring'], 'the Tripo model\'s letters: letters as picked (his inks, the human bosses\' print); a lighter: printed from the model\'s own texture, the model faintly between them; b mostly the model (the owner kept letters, 2026-12-06; ADR-tripo-tian-lei; a reload)'],
   ['ascLift', ['0', 'a', 'b'], 'a', 'b', true, ['ring'], 'Tian Lei\'s print: 0 as the body shipped, a lifted off the floor, b the hero\'s quieter print (a reload)'],
   //
   // --- ring: Tian Lei's effects (the aura, the beam, the blasts, the transformation)
@@ -178,6 +180,9 @@ export const LOOK_SWITCHES = Object.freeze([
   ['bossMotion', ['0', 'a', 'b'], 'a', 'a', false, ['ash', 'starless', 'ring', 'fox', 'grove', 'code', 'city', 'veil', 'foundry'], 'every boss motion audit (ADR-302): a joints that snapped in one frame eased, feet that jumped or skated planted, elbows and knees kept where they bend, limbs kept out of the body; b the same and the overlap, the hips leading each move, the chest after them, the head and the free hand trailing; 0 as before (live, from his next move)'],
   // --- Shen Hui's and Varr Nihil's free hand on a wrist (ADR-311; awaiting the owner's pick: 0 draws until then)
   ['freeWrist', ['0', 'a', 'b'], '0', 'b', false, ['ash', 'starless'], 'the free hand on a wrist (live): a the fingers kept out of the chest and hips, the walking free arm taken round the shoulder (it went through his flank and up to his face in one frame); b the same and a raised hand cocked toward the foe; 0 the hand rigid on the forearm, as before', 'awaiting'],
+  // --- the slam (ADR-arena-throws; awaiting the owner's pick: 0 plays until then): the hero's charged cleave and his
+  // riposte's last blow throw a duelist into the set
+  ['slam', ['0', 'a'], '0', 'a', false, ['ash', 'starless', 'ring', 'fox', 'grove', 'code', 'city', 'veil', 'foundry'], 'the slam (live): a the charged cleave and the riposte last blow throw him 1.6 - 3 m back; a piece of the set in the way takes his body (a full charge breaks a pillar) and his stagger starts over, 0.25 s longer; 0 the stagger own step back'],
   // --- every human boss (ADR-194)
   ['bossPrint', ['0', 'a', 'b'], '0', 'b', false, ['ash', 'starless', 'ring', 'fox', 'grove', 'code', 'city', 'veil'], 'the bosses printed the hero\'s way: b in their own colours (the default), a in the hero\'s greys, 0 as before (lit letter bodies, his strokes and dotted rims, the pale hem below the knee)'],
   // --- drawn in the hero's style (ADR-220): per boss, 0 as he shipped, a shaded as the hero is, b outlined as the

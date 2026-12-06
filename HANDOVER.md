@@ -78,6 +78,11 @@ not stack history here (that is the devlog's job). Keep each section short.
   building through the charge, before): all at once, held 0.3 s through the strike, colour back over 0.3 s
   (eased, real time); a blow during the fade keeps the dark; at most 3 cuts a second (a 4th eases in). `e` (the
   cut at the charge's start) was shown beside it and not picked. No new light, no flash.
+- **[owner, 2026-12-05] The slam: the charged heavy AND the riposte's last blow throw a duelist into the set**
+  (ADR-arena-throws, `?slam=a`, duelist/slam.js, tuning `DUEL_SLAM`; on by default, the owner's pick; `?slam=0` off):
+  1.6-3 m along the blow; a breakable on the path takes his body (felled by the hero, so it never lands on him),
+  breaks or holds (he rebounds), his stagger restarts 0.25 s longer. Only a blow that already staggered him throws
+  him (no tell or floor moves). `node tests/integration/duel.mjs . slam`.
 - **[owner, 2026-11-27] The parry streak's reward is planted deathblows** (ADR-211): Shatter Web cuts, blood,
   the flesh sound, no big blade arcs during the combo ("distracting").
 - **[owner] Grove: an unanswered sword draw costs about half health (75 of 160 + knockdown), not a kill**;
@@ -146,11 +151,23 @@ not stack history here (that is the devlog's job). Keep each section short.
   turned down in the flights ("not better ... the head looks completely detached": the sky hunt's takeoff): they
   keep it free and are their own pass. Left on purpose: the maw bites' fast snap (the strike pass, ADR-257, the
   owner's pick: "leave the bite as it is").
+- **[owner, 2026-12-05] Wen Yao is his Tripo model** (ADR-fox-tripo; `?foxModel=0` today's figure; the headless suites
+  build today's): his body and his selves' cut from the rigged model, its walk and run, and all four clip attacks kept
+  (Paw Through the Gate, Under the Willow, Fox Tail High, The Turning Leaf). The model's own scarf tails were cut out:
+  the owner chose tails that "hang and swing" (h1's two tails on the streamers' springs). A lighter print to show
+  more of the model at the player's camera: the owner picked `?foxPrint=a`, letters one step finer (the default;
+  `?foxPrint=0` the print before), and kept it over finer still (a 3 px cell with no gap, taken out). A flat light
+  (washed his colours out) and b, the painted tone on top (darker, hardly different), were turned down unshown.
 - **[owner] Homage bosses keep their own names and drop the source's signature marks** (legal pass,
   2026-12-01: ADR-fox-pearl-fire, ADR-wj-own-marks, ADR-hall-set-marks). Never name an outside work in code,
   docs, commits or the game; write "the source". Move ids may keep old words (`wokenOne`, `azureDraw`) on
   purpose. Xin Yi is "the Keeper of the Page"; "the Source" (phase 3's scene) is still open with the owner.
   Tian Lei wears the ember gi (the source's colours are off on purpose).
+- **[owner, 2026-12-05] Tian Lei is the Tripo model** (ADR-tripo-tian-lei, `?ascModel=0` the rig's own body before):
+  its own walk and run, and all five clip blows (Stepping Jab, Lead Hook, Rising Cross, Turning Kick, Spinning Heel)
+  kept in his moves alongside every old one ("yes, all together"). The headless suites still build the rig's body on
+  purpose (seeded fights). His letters stay today's print (`ascView: 'letters'`, the owner's pick 2026-12-06): the Hauler-style letters from the
+  model's own texture (`?ascView=a|b`) were built, filmed and played, and turned down; kept behind the switch. Tripo's output licence is to be checked before the game is sold.
 - **[owner, 2026-12-01] The Hauler: body B** (sculpted armour on the block rig; ADR-hauler-sheet-body,
   `?haulerBody=box|model`). Its forms are machines, never animals (the beast was rejected); every
   transformation is a quick strike, one every 6-8 s with a ~0.5 s opening on landing (ADR-hauler-strikes).
@@ -161,6 +178,14 @@ not stack history here (that is the devlog's job). Keep each section short.
   checked, and the headless suites keep the body before. On the model he lands on the street between some moves
   (`?halLand=0` he always hovers) and throws five blows from Tian Lei's model's boxing and kick clips, on the street,
   not hovering (`?halClips=0` none): both the owner's picks, 2026-12-05 ("Land him", "Yes, give him the five").
+  - **[owner, 2026-12-05] The Hauler is 1.8x bigger in every form** ("he's a transformer"; `?haulerSize=b`, the
+    default; `0` today's, `a` 1.4x; ADR-hauler-tripo). The Tripo robot is his robot form (the owner, 2026-12-05: "make
+    the new body the default"; `?haulerBody=sheet` body B before it). It prints lighter letters with the model showing
+    between them (`?tripoView=b` at this size: "lower the ascii effect", not drop it; needs the GLB, see the ADR's
+    licence note), runs in on its own run clip (never the thruster skate, never the walk at a run's speed) and keeps
+    all five of its attacks; its Iron String is two big blows (kept, 2026-12-05). The axe kick tips over as the
+    clip throws it (2026-12-06: "do the before tips over"; `?axeUp=a` the upright one, turned down) and the swap eases
+    its width (`?tripoFix=0` the before).
 - **[owner, 2026-12-01] The False Saint fights in a cathedral by day, open to its town** (ADR-saint-cathedral,
   look `warm`): no people shown, no black void above an interior (62 m ceiling), grass outside. His beams'
   floor marks are soot and a cooling glow, no letters (`?fsMarks=glow`).
