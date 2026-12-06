@@ -3349,7 +3349,15 @@ Counters `subs`, `dips`, `extends` (tests).
 cut) flinches him where he stands whatever he was doing (`brain.startReact('flinch')`, travel 0) and
 does not shove him; `reel` 2 (the last blow) staggers him and `away` ({ x, z }: where the hero is
 when the blow is over) picks the way he stumbles: away from that point. Any actor that takes the
-flurry's hits may ignore both. **The afterimage** (`PlayerFx._afterimage(fx, segs, n, { dx, dz,
+flurry's hits may ignore both. **[contract] The slam (ADR-arena-throws, `?slam=a`, on by default; `?slam=0` off).** `takeHit({ ..., slam })`:
+`slam` 0..1 marks a blow that may throw a duelist into the set: the hero's charged cleave (its charge, at least 0.01;
+`player._applyHit`) and the last blow of every riposte (1: `deathblowTakeHit`, `riposteTakeHit`, the flurry's
+riposte). With the switch on, a duelist that this very hit put into a fresh `stagger` is thrown along `dir`
+(`duelist/slam.js` `slamStart`: the throw replaces the stagger's step back, `brain.react.throw`, stepped by
+`slamStep` from `brain._react`); a piece on his path takes his body (`world.destructibles.sweep`, blunt, `by:
+'player'`, at his back's height, falling away from the hero), the floor keeps a 'dash' furrow and a 'slam' mark
+(`world.groundBlow`), and his stagger starts over (`react.extra` s longer). Numbers: `DUEL_SLAM`
+(`duelist/worldTuning.js`; `T.slam` per boss). Any other actor ignores the field. **The afterimage** (`PlayerFx._afterimage(fx, segs, n, { dx, dz,
 light })`, `blinkStream(fx, x, y, z)`, `blinkIn(fx, x, y, z)`) reads `PlayerFx.body` / `bodyN`:
 world points of the hero's body, written by `player._sampleGhost()` (which calls `_sampleBody()`)
 every time a pose is sampled.

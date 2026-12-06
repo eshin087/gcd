@@ -97,6 +97,7 @@ export function riposteTakeHit(P, point, out) {
   out.flash = DEFENSE.riposteCut.flash;
   out.reel = 2;
   out.away = { x: p.x, z: p.z };
+  out.slam = 1; // (it may throw a duelist into the set: ?slam=a, duelist/slam.js)
   return out;
 }
 
