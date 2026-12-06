@@ -1757,10 +1757,11 @@ export class Pipeline {
     // frame only (under BOSS_BIAS_H px tall: a phone, where the rule rests on the fixed cell)
     const bias = this.bossLetterBias | 0;
     if (bias && this.height < BOSS_BIAS_H) cell = HERO_CELLS[Math.min(HERO_CELLS.length - 1, Math.max(0, HERO_CELLS.indexOf(cell) + bias))] ?? cell;
-    // a kit's letterBold: that many steps bolder on any frame (bigger letters hide the model's facets)
+    // a kit's letterBold: that many steps bolder on any frame (bigger letters hide the model's facets); below 0 that
+    // many finer (Wen Yao's ?foxPrint, more letters over his model), never past the finest cell
     const bold = this.bossLetterBold | 0;
     const ci = HERO_CELLS.indexOf(cell);
-    if (bold && ci >= 0) cell = HERO_CELLS[Math.min(HERO_CELLS.length - 1, ci + bold)];
+    if (bold && ci >= 0) cell = HERO_CELLS[Math.max(0, Math.min(HERO_CELLS.length - 1, ci + bold))];
     let art = this._selfArt.get(cell);
     if (!art) this._selfArt.set(cell, (art = createPixelArtAtlas(cell / 4)));
     const px = Math.max(1, Math.round(cell / 4 - (CONFIG.render.heroLetters?.thin ?? 0.01)));

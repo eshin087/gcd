@@ -33,9 +33,22 @@ and his five selves are that skeleton in gear (`gear.js`).
   the body would slide back as the clip fades).
 
 **Consequences.**
-- The owner decides on a page (today vs the model, and the new attacks) before anything is the default.
+- The owner decided on a page (today vs the model, and the new attacks): see the picks below.
 - Before it could ship: Tripo's licence for its output must be checked (owner-plans-to-sell), the GLB stays out of
   the repo (only the generated parts are committed), and `tripoParts.js` adds ~0.8 MB to the built page (a lazy
   import there, or a smaller encoding).
-- Still open: the scarf tails are rigid (they read as thin lines edge-on and swing with the chest); spring chains
-  like the hero's cloth would make them hang. The strafe and turn steps are the animator's legs on this body.
+- The strafe and turn steps, the reactions and the selves' blows are the animator's poses on this body.
+
+**The owner's picks (2026-12-05, the decision page).** "Switch to the new model" and "keep all four": `?foxModel=tripo` is
+the game's default (`tripo.js foxTripo`: `?foxModel=0` today's figure; the headless suites keep today's, as the hero's
+costume and blade do, so their budgets and benches stay those of today's figure). The scarf: "hang and swing". The
+model's tails (rigid strips of a few long triangles) are cut out in the Blender step (islands of scarf faces reaching
+more than 0.25 m down below the collar, and the loose ends below the knee) and h1's two broad tails hang from the knot
+at the back of the model's scarf on the streamers' springs (`gear.js backTripo`). The owner's note, "show me a light
+ascii option to show more of the new 3d model detail from the player perspective": `?foxPrint=a|b` (look.js
+FOX_PRINT): a, his letters one step finer along the hero's cell sizes at any distance (the kit's `letterBold` below 0;
+`pipeline.js` clamps it at the finest cell), so the model's shapes carry more letters; b, a and the model's painted
+tone printed as light and dark letters (the tone field in `aPart` now runs low where the paint is light), with no pale
+hem below the knee. A flat light on every side was tried first and turned down before the page: it washed his
+colours out and read paler, not more detailed. b, filmed against a, read a shade darker and hardly different at the
+game camera, so the page shows a only (b stays behind its switch). Waiting for the pick.

@@ -4,8 +4,8 @@ import { lookOf } from '../duelist/lookSwitch.js';
 
 // WEN YAO ON HIS TRIPO MODEL (`?foxModel=tripo`; ADR-fox-tripo). The owner, 2026-12-05: a rigged Tripo AI model of him,
 // "use the new rigging and animation, make the existing attacks and moveset look good on the new model, and turn the
-// boxing and kick clips into new attacks". Off by default: today's figure (gear.js, the h1 outfit) until the owner picks;
-// the headless suites never see it.
+// boxing and kick clips into new attacks". The owner picked it, 2026-12-05: the game's default (`?foxModel=0` today's
+// figure, gear.js's h1 outfit); the headless suites build today's.
 //
 // THE BODY. He and his five paper selves are the hero's skeleton dressed in gear and drawn by the rigid batch (one bone
 // per mesh: render/rigidBatch.js), whose glyph shaders do not skin. scripts/blender/tripo_fox.py cuts the model's mesh
@@ -25,8 +25,12 @@ import { lookOf } from '../duelist/lookSwitch.js';
 // body (its step in and out), the striking limb's joints are where the hits and cues are read (fox.js _limbSeg), and the
 // right fist's joint (`sword`) is kept at the end of the right forearm.
 
-/** True with `?foxModel=tripo` (read when a rig is built and when the module loads). */
-export const foxTripo = () => lookOf('foxModel', '0') === 'tripo';
+// (the owner's pick, 2026-12-05: the model is his body in the game; `?foxModel=0` brings back today's figure. The headless
+// suites keep today's (no `location`), as the hero's costume and blade do: their budgets and benches are of that figure)
+const HEADLESS = typeof location === 'undefined';
+/** True on his Tripo model: the game's default, `?foxModel=0` today's figure (read when a rig is built and when the
+ *  module loads). */
+export const foxTripo = () => lookOf('foxModel', HEADLESS ? '0' : 'tripo') === 'tripo';
 // (the parts, ~0.8 MB, loaded only when asked for)
 const T = foxTripo() ? await import('./tripoParts.js') : null;
 /** The generated tables (null without the switch). */

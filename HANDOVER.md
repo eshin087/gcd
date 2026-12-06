@@ -146,6 +146,12 @@ not stack history here (that is the devlog's job). Keep each section short.
   turned down in the flights ("not better ... the head looks completely detached": the sky hunt's takeoff): they
   keep it free and are their own pass. Left on purpose: the maw bites' fast snap (the strike pass, ADR-257, the
   owner's pick: "leave the bite as it is").
+- **[owner, 2026-12-05] Wen Yao is his Tripo model** (ADR-fox-tripo; `?foxModel=0` today's figure; the headless suites
+  build today's): his body and his selves' cut from the rigged model, its walk and run, and all four clip attacks kept
+  (Paw Through the Gate, Under the Willow, Fox Tail High, The Turning Leaf). The model's own scarf tails were cut out:
+  the owner chose tails that "hang and swing" (h1's two tails on the streamers' springs). A lighter print to show
+  more of the model at the player's camera (`?foxPrint=a`, finer letters) waits for the owner's pick; a flat light
+  (washed his colours out) and b, the painted tone on top (darker, hardly different), were turned down before the page.
 - **[owner] Homage bosses keep their own names and drop the source's signature marks** (legal pass,
   2026-12-01: ADR-fox-pearl-fire, ADR-wj-own-marks, ADR-hall-set-marks). Never name an outside work in code,
   docs, commits or the game; write "the source". Move ids may keep old words (`wokenOne`, `azureDraw`) on

@@ -353,6 +353,49 @@ def mat_of(f, c, j):
     return 'shirt'  # the shirt, the belt, the shoes, the darks
 
 
+# ------------------------------------------------------------------ 3d. the scarf's tails: left out (the game hangs its own)
+# The model's tails are a few long thin triangles each (a strip ~0.9 m in 15-20 faces): rigid, they read as lines edge-on
+# and swing with the chest. They are cut out here; gear.js hangs the h1 scarf's two broad tails on the streamers'
+# springs in their place (the owner, 2026-12-05: "hang and swing"). A tail: an island of scarf faces (joined by edges)
+# reaching more than TAIL_SPAN down, below the collar. `--keepTails` keeps them; `--tails` prints the islands.
+TAIL_SPAN, TAIL_TOP, TAIL_END = 0.25, BH['Spine2'].y - 0.02, 0.62
+red = set()
+for f in bm.faces:
+    c = sum((P[v.index] for v in f.verts), Vector()) / 3
+    if mat_of(f, c, joint_of(f, c)) == 'facing':
+        red.add(f)
+seen, isl = set(), []
+for f0 in red:
+    if f0 in seen:
+        continue
+    st, cur = [f0], []
+    seen.add(f0)
+    while st:
+        f = st.pop()
+        cur.append(f)
+        for e in f.edges:
+            for g in e.link_faces:
+                if g in red and g not in seen:
+                    seen.add(g)
+                    st.append(g)
+    isl.append(cur)
+TAILS = set()
+for fs in isl:
+    ys = [P[v.index].y for f in fs for v in f.verts]
+    # (and the tails' loose ends: scarf pieces that hang no higher than the knee)
+    if (max(ys) - min(ys) > TAIL_SPAN and min(ys) < TAIL_TOP) or max(ys) < TAIL_END:
+        TAILS.update(f.index for f in fs)
+if '--keepTails' in argv:
+    TAILS = set()
+print(f'scarf tails cut out: {len(TAILS)} faces')
+if '--tails' in argv:
+    isl.sort(key=len, reverse=True)
+    for i, fs in enumerate(isl[:24]):
+        ps = [P[v.index] for f in fs for v in f.verts]
+        print(i, len(fs), 'tail' if fs[0].index in TAILS else '', 'x', round(min(p.x for p in ps), 2), round(max(p.x for p in ps), 2),
+              'y', round(min(p.y for p in ps), 2), round(max(p.y for p in ps), 2), 'z', round(min(p.z for p in ps), 2), round(max(p.z for p in ps), 2))
+
+
 # ------------------------------------------------------------------ 4. the tweens
 PAIRS = [('pelvis', 'spine'), ('spine', 'chest'), ('chest', 'head')]
 for s in 'RL':
@@ -452,6 +495,8 @@ NRM = lambda n: Vector((n.x, n.z, -n.y))
 groups = {}
 n_tw = n_copy = 0
 for f in bm.faces:
+    if f.index in TAILS:
+        continue
     c = sum((P[v.index] for v in f.verts), Vector()) / 3
     j = joint_of(f, c)
     m = mat_of(f, c, j)
@@ -491,8 +536,9 @@ for (key, mat), faces in sorted(groups.items()):
     for f, inset in faces:
         r, g, b, _ = COL[f.index]
         lum = 0.3 * r + 0.59 * g + 0.11 * b
-        # the texture's tone as the ink-line field: the pass draws a crease along its 0.5 contour
-        kf = max(0.0, min(0.9, 0.45 + 0.45 * (lum - med[mat]) / spread[mat]))
+        # the texture's tone as the ink-line field: the pass draws a crease along its 0.5 contour; low where the paint is
+        # light (the pass lifts a field's low side and shades its high side: look.js FOX_PRINT ridge / sub)
+        kf = max(0.0, min(0.9, 0.45 - 0.45 * (lum - med[mat]) / spread[mat]))
         for v in f.verts:
             vk = (v.index, round(kf, 1), inset)
             if vk not in vid:

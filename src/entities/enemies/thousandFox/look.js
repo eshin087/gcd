@@ -2,6 +2,7 @@ import { lookOf } from '../duelist/lookSwitch.js';
 import { isDragonLook, setFill } from '../ashDisciple/bodyArt.js';
 import { FOX_INK, FOX_INK_RIM } from './bodyArt.js';
 import { applyLimbs } from './limbs.js';
+import { foxTripo } from './tripo.js';
 
 // Wen Yao's look options (duelist/lookSwitch.js; never in PICKED: the owner picks from the sheets):
 //   ?foxLook=h1|h2|h3|a|b|c|d   his body. In the hero's INK-LINE art (bodyArt.js FOX_INK), drawn as dense
@@ -49,6 +50,24 @@ export function foxLookNow() {
   return { id, base: H_BASE[id], art: false };
 }
 
+/**
+ * His print on the Tripo model (`?foxPrint=0|a|b`, ADR-fox-tripo; the owner, 2026-12-05: "show me a light ascii option to
+ * show more of the new 3d model detail from the player perspective"). At the game camera he is ~34 px tall: the letters
+ * are the detail. Per rig:
+ *   fine   his letters this many steps finer along the hero's cell sizes (kit.letterBold, pipeline.js; his selves share
+ *          the boss grid): more, smaller letters over the same body
+ *   own    0.5: the bosses' print without its pale dotted hem below the knee (the trousers and shins as modelled)
+ *   ridge / sub   the model's painted tone (its texture, tripoParts' aPart: low where the paint is light) as letters:
+ *          light paint a broad lift, dark paint a shade (uArtShade.z, uArtSub)
+ * '0': as the ink-line outfits print. (Turned down while building it: a flat light on every side, uArtShade.x +0.3: the
+ * fills went past the brightness where hues print apart and he read paler, not more detailed.)
+ */
+export const FOX_PRINT = Object.freeze({
+  a: Object.freeze({ fine: 1, own: 0, ridge: 0, sub: 0 }),
+  b: Object.freeze({ fine: 1, own: 0.5, ridge: 0.4, sub: 0.45 }),
+});
+export const foxPrint = () => (foxTripo() ? FOX_PRINT[lookOf('foxPrint', '0')] ?? null : null);
+
 /** What a paper self drawn a step paler (?clones=b) is mixed toward: paper, a warm off-white. */
 const PAPER = [0.62, 0.6, 0.55];
 /** How far toward it (the share of PAPER in each part's colour), and the floor of light the art path
@@ -81,6 +100,16 @@ export function tintFox(M, { pale = false } = {}) {
         const u = M[k]?.uniforms?.uArtRim;
         if (u) u.value *= FOX_INK_RIM.k;
       }
+    }
+  }
+  const P = art ? null : foxPrint();
+  if (P) {
+    for (const k in M) {
+      const u = M[k]?.uniforms;
+      if (!u?.uArtShade || k === 'eye') continue;
+      u.uArtShade.value.z = P.ridge;
+      if (u.uArtSub) u.uArtSub.value = P.sub;
+      if (u.uArtOwn) u.uArtOwn.value = Math.max(u.uArtOwn.value, P.own);
     }
   }
   if (!pale) return;

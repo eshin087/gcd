@@ -11,7 +11,7 @@ import { FOX_POSES } from './poses.js';
 import { MOVES, MOVE_NAMES, CLIP, TRANSITIONS, ROUND_PACK, realise } from './moves.js';
 import { TUNING } from './tuning.js';
 import { LINKS } from './links.js';
-import { tintFox, dressFox, foxLook } from './look.js';
+import { tintFox, dressFox, foxLook, foxPrint } from './look.js';
 import { FoxClones } from './clones.js';
 import { FoxPearl } from './pearl.js';
 import { FoxFx } from './fx.js';
@@ -62,6 +62,10 @@ export const FOX_KIT = Object.freeze({
   // his ink-line letters follow his size on screen as the hero's do (render/pipeline.js: the bosses'
   // cell set from U.uBossScreen's depth by _updateHeroLetters' rule; ?foxLetters=a turns it off)
   letters: true,
+  // (on the Tripo model, `?foxPrint=a|b`: finer letters to show more of it; look.js FOX_PRINT.fine)
+  get letterBold() {
+    return -(foxPrint()?.fine ?? 0);
+  },
 });
 
 /** His mind: the duelist's, with the trade of places counted in a string's reach and the Round
