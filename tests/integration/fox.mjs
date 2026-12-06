@@ -414,6 +414,7 @@ async function scenarioData() {
   // (the quick blows, ADR-223: checked with their switch on; exempt from minFirstWindup, never under flashLead)
   const { setLook: setQuick } = await imp('src/entities/enemies/duelist/lookSwitch.js');
   setQuick('foxQuick', 'a');
+  setQuick('foxModel', 'tripo'); // (the Tripo model's own moves, ADR-fox-tripo: checked with their switch on)
   const CAP = { [TELL.NORMAL]: 26, [TELL.BLUE]: 26, [TELL.RED]: 30, [TELL.BLACK]: 44 };
   for (const name of MOVE_NAMES) {
     const def = MOVES[name];
@@ -448,6 +449,14 @@ async function scenarioData() {
     const off = quick.every((n) => [1, 2, 3].every((f) => !((Array.isArray(MOVES[n].weight) ? MOVES[n].weight[f - 1] : MOVES[n].weight) > 0)));
     assert(quick.length > 0 && ok && off, `the quick blows (${quick.join(', ')}): one white hit, fixed, windup in [${QUICK_MIN}, minFirstWindup), the glint after the tell, light; weight 0 with ?foxQuick=0`);
     setQuick('foxQuick', null);
+  }
+  {
+    // the Tripo model's moves (ADR-fox-tripo): each names a clip pinned to its beats; weight 0 without ?foxModel=tripo
+    const tm = MOVE_NAMES.filter((n) => MOVES[n].tripo);
+    const keyed = tm.every((n) => { const a = realise(n, 1, () => 0.5); return a.beats.length >= 1 && MOVES[n].tripo.keys.length >= 3; });
+    setQuick('foxModel', null);
+    const off = tm.every((n) => [1, 2, 3].every((f) => !(MOVES[n].weight[f - 1] > 0)));
+    assert(tm.length === 4 && keyed && off, `the Tripo model's moves (${tm.join(', ')}): a clip each, keyed to its beats; weight 0 with the switch off`);
   }
   // the plan's table: windups, damage, bands, weights
   const W = (n, i = 0) => MOVES[n].beats.filter((b) => !b.feint)[i];

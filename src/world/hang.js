@@ -108,6 +108,18 @@ export function hangLean(U, x, z, give, out) {
   for (let i = 0; i < 4; i++) {
     const a = A[i * 2], b = A[i * 2 + 1];
     if (!a || !b || a.w <= 0) continue;
+    if (b.w >= 1) {
+      // a ring front (the clash gust, world/life/windRing.js ringAt: its air runs out from its centre)
+      const rx = x - a.x, rz = z - a.y, dist = Math.hypot(rx, rz);
+      const rd = a.z + 0.3 * Math.sin(rx * 0.4 + b.z) + 0.3 * Math.sin(rz * 0.45 + b.z * 1.3) - dist;
+      if (rd < -b.y || rd > b.x * 5 || dist < 1e-3) continue;
+      const f = rd < 0 ? smooth(-b.y, 0, rd) : Math.exp(-rd / b.x);
+      const m = a.w * (0.78 + 0.22 * Math.sin(rx * 0.55 + b.z) * Math.sin(rz * 0.6 - b.z)) * smooth(0, 1.2, dist);
+      k += f * m;
+      fx += (rx / dist) * f * m;
+      fz += (rz / dist) * f * m;
+      continue;
+    }
     const s = x * a.x + z * a.y, c = a.x * z - a.y * x;
     const e = a.z + 2.4 * Math.sin(c * 0.07 + b.z) + 1.1 * Math.sin(c * 0.19 + b.z * 1.7);
     const d = e - s;

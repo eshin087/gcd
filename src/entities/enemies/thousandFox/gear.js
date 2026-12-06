@@ -8,6 +8,7 @@ import {
 import { toDragonLook } from '../ashDisciple/bodyArt.js';
 import { FOX_ART } from './bodyArt.js';
 import { foxLookNow } from './look.js';
+import { foxTripo, buildTripoSlot } from './tripo.js';
 
 // Wen Yao's outfit (ADR-147): gear items `fox.*` on the hero's skeleton, so he and each of his five
 // paper selves are built by the same buildHero(U, FOX_LOADOUT) and driven by the same animator. One
@@ -538,6 +539,16 @@ function backH(ctx) {
   return { streamers: [{ segs: [s0, s1], len: L, out: 0.24, lag: 1.0, max: 2.2, inMax: [0.2, 0.6], w: [0.19, 0.18, 0.15], wrap: 0.25 }] };
 }
 
+/** On the Tripo model (tripo.js): its own scarf round his neck, with h1's two broad tails hung from the knot at its back
+ *  on the streamers' springs, so they hang and swing (the owner, 2026-12-05: "hang and swing"; the model's own tails,
+ *  rigid strips of a few long triangles, are cut out: scripts/blender/tripo_fox.py). */
+const TRIPO_TAILS = Object.freeze({ at: [0.02, 1.43, -0.17], len: [0.42, 0.56], w: 0.095 });
+function backTripo(ctx) {
+  const T = TRIPO_TAILS, L = T.len;
+  const { s0, s1 } = tails(ctx, ctx.chest, [T.at[0], yCh(T.at[1]), T.at[2]], ctx.M.facing, L, T.w, 0.013);
+  return { streamers: [{ segs: [s0, s1], len: L, out: 0.24, lag: 1.0, max: 2.2, inMax: [0.2, 0.6], w: [0.19, 0.18, 0.15], wrap: 0.25 }] };
+}
+
 /** The long coat's skirt (h3): to the knee, open at the front (the vermilion lining shows), slit at
  *  the sides. COAT_PANELS' fields (gear/wanderer.js). */
 const H3_PANELS = [
@@ -564,6 +575,8 @@ function waistH(ctx, look) {
  *  (the figure: look.js foxLookNow().base). */
 function opted(fn) {
   return (ctx) => {
+    // (`?foxModel=tripo`: the Tripo model instead, every slot; tripo.js)
+    if (foxTripo()) return ctx.slot === 'back' ? backTripo(ctx) : buildTripoSlot(ctx);
     const L = foxLookNow();
     if (L.art) toDragonLook(ctx, FOX_ART[L.base] ?? FOX_ART.a);
     const f = typeof fn === 'function' ? fn : fn[L.base];
@@ -578,7 +591,11 @@ export const FOX_ITEMS = [
   {
     id: 'fox.head', slot: 'head', name: 'Kitsune Mask', hidesHair: true,
     get shadowsFace() {
-      return foxLookNow().base === 'a';
+      return !foxTripo() && foxLookNow().base === 'a';
+    },
+    // (the Tripo model's head is drawn at its own size: tripo.js)
+    get headScale() {
+      return foxTripo() ? 1 : undefined;
     },
     build: opted({ a: headA, b: headB, c: headC, h: headH, h3: headH }),
   },

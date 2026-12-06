@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { COMMON_GLSL, BASIC_VERT, FS_VERT, TRAIL_N, TRAIL_CH, reliefHalfFromSearch } from '../render/shaderLib.js';
+import { COMMON_GLSL, BASIC_VERT, FS_VERT, TRAIL_N, TRAIL_CH, reliefHalfFromSearch, WIND_FRONTS_LEN } from '../render/shaderLib.js';
 import { gis } from '../render/glyphs.js';
 import { DRAGON_PRINT_GLSL, DP_CELL, dragonPrintUniforms, dragonAllOn } from '../render/dragonPrint.js';
 import { DRAGON_PRINT_FX_GLSL, DP_FX_U } from '../render/dragonPrintFx.js';
@@ -198,6 +198,8 @@ export function createGround(U, look = groundLook()) {
       uBendT: U.uBendT ?? { value: new THREE.Vector4(0, 1, 0, 0) },
       uBendS: U.uBendS ?? { value: new THREE.Vector4(0, 0, 0, 0) },
       uBendE: U.uBendE ?? { value: new THREE.Vector4(0, 1, 0, 0) },
+      // (the clash gust's rings, for the printed grass: world/life/windRing.js, shaderLib.js RING_LAY_GLSL)
+      uWindFronts: U.uWindFronts ?? { value: Array.from({ length: WIND_FRONTS_LEN }, () => new THREE.Vector4()) },
       // look b: the relief's slopes, baked one texel a cell (bakeRelief below; DP_BAKE 1 once they are)
       uReliefN: { value: null },
       uReliefR: { value: null },

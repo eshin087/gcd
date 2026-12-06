@@ -151,6 +151,9 @@ class RigidBones {
       let cast = false, moved = false;
       const canVacate = !!set._wasCasting;
       set.vacatedN = 0;
+      // (a root that says `userData.batchUnseen` keeps its bones, its box and its shadow but draws no batch: another
+      // mesh draws the body in its place, Tian Lei's Tripo model, ascendant/tripo.js)
+      const unseen = !!root.userData?.batchUnseen;
       for (let b = 0; b < B.length; b++) {
         const batch = B[b], slots = batch.slots, sources = batch.sources;
         const spheres = batch.spheres, worldSpheres = batch.worldSpheres, inShadow = batch.inShadow;
@@ -198,7 +201,7 @@ class RigidBones {
             if (row > maxRow) maxRow = row;
           }
         }
-        batch.mesh.visible = shown;
+        batch.mesh.visible = shown && !unseen;
         batch.mesh.layers.mask = world ? 1 : 0;
       }
       const shadow = set.shadow;
