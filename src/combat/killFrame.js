@@ -1,6 +1,6 @@
 import { mulberry32 } from '../core/rng.js';
 import { FIRE_PALETTES } from '../render/firePalettes.js';
-import { lanceOn, lanceHold, lanceSlow, lanceContact, lanceSplat, lanceBurst, lancePrelude, lanceBind, lanceFrames, lanceRim, lanceBlow, lanceTap, lanceTapInk, lanceEvery, lanceInkFrame, lanceRelease, lanceVig } from './killLance.js';
+import { lanceOn, lanceHold, lanceSlow, lanceContact, lanceSplat, lanceBurst, lancePrelude, lanceBind, lanceFrames, lanceRim, lanceBlow, lanceTap, lanceTapInk, lanceEvery, lanceInkFrame, lanceRelease, lanceVig, lanceTaps, lanceEasy } from './killLance.js';
 
 // THE KILL FRAME (?killfx=0|a|b; default 0 = as before; ADR-kill-frame). The owner's reference (a Unity VFX
 // clip, 2026-12-04): the death blow lands, his blood is thrown out of his back, then a few IMPACT FRAMES
@@ -189,7 +189,7 @@ export class KillFrame {
    *  the short paper flash. */
   blow(o) {
     if (KILLFX.mode === '0' || KILL_AT.mode !== 'finisher' || !lanceEvery()) return;
-    if (!lanceBlow(this, o) || o?.last) return;
+    if (!lanceBlow(this, o) || o?.last || !lanceTaps()) return; // (j: no paper on the blows before the last)
     this.tapT = this.realNow;
     this.tapInked = false;
   }
@@ -288,10 +288,12 @@ export class KillFrame {
   }
 
   /** The final pass's impact frame: 0 none, 1 paper, 2 black with the blow white, 3 red, 4 black. */
-  _write(mode) {
+  _write(mode, gain = 1, mix = 1) {
     const u = this.game?.pipeline?.finalMat?.uniforms;
     if (!u?.uKill) return;
     u.uKill.value = mode;
+    if (u.uKillGain) u.uKillGain.value = mode ? gain : 1; // (?dbEasy=grey: the frames dimmer; fade: eased in and out)
+    if (u.uKillMix) u.uKillMix.value = mode ? mix : 1;
     if (mode && u.uKillInk) {
       const L = KILL_LOOK;
       u.uKillInk.value.set(L.ink[0], L.ink[1], L.ink[2]);
@@ -337,7 +339,8 @@ export class KillFrame {
       const entered = fi !== this.fi;
       this.fi = fi;
       if (this.lance && entered) lanceInkFrame(this, fi); // (g, h, i: this frame's shape)
-      this._write(MODE[ch] ?? 0);
+      const ez = this.lance ? lanceEasy(fl, nF, L.frame) : null; // (j, ?dbEasy=)
+      this._write(MODE[ch] ?? 0, ez?.gain ?? 1, ez?.mix ?? 1);
       // the world holds while the frames run
       this.game?.hitstop?.(L.frame * 1.5, L.freeze);
       return;

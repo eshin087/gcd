@@ -884,7 +884,7 @@ Render helpers for creature modules:
   dead state clears it. No damage, no new event.
   The clean entry (`?killClean=a|0`, default `a`; `KILL_CLEAN`): on the run-through's last cut the wound is at his
   back and nothing is drawn where the blade goes in (`deathblowBareHit`, `player:hitDragon` `bare`).
-  The lance (`?dbLance=0|a|b|c|d|e|f|g|h|i`, default `0`; `combat/killLance.js`, after the owner's reference clip): on the
+  The lance (`?dbLance=0|a|b|c|d|e|f|g|h|i|j`, default `0`; `combat/killLance.js`, after the owner's reference clip): on the
   finisher the kill frame calls `lanceContact` at its start (a line through him `LANCE_LOOK.line.len` m out of his
   back, a racing head, a cross flare and halo in the picture's plane), `lanceSplat` as the impact frames begin (`c`:
   hot spikes the paper frame prints as ink), `lanceBurst` at the second beat (streaks along the line; `c` both ways)
@@ -900,6 +900,13 @@ Render helpers for creature modules:
   the contact it gives `deathblowHit` (`lanceBlow`: the aftershock, `?dbAfter=`, and the swing kept in `KillFrame.bl`),
   and before the last blow `KillFrame._tap` writes `LANCE_LOOK.tap.frames` (paper) `tap.at` s after the contact with
   no freeze of its own (the blow's hit-pause holds the world), its ink drawn by `lanceTapInk` (`?dbInk=`). `g`, `h`,
+  `j` (round 10): on every blow `lancePrelude` draws f's streak wider and `lanceBlow` stamps the swing's arc (`KillFrame.bl.path`),
+  a star, shards and a lingering glow at the contact (no tap: `lanceTaps()` is f and i only), and `deathblow.js` reads
+  `lanceWeight()` (the hit-pause before the last blow, the shake, the punch, the shove, the jolt); the last blow holds
+  `LANCE_LOOK.hold.j` s in colour, then runs g's frames, then `lanceBurst` adds the blast along the swing on screen;
+  `?dbEasy=none|grey|fade|nodark|fewer|all` changes its frames (`lanceFrames`) and how it prints: `lanceEasy(fl, nF,
+  frame)` gives the kill frame `{ gain, mix }` for the final pass's `uKillGain` (the kill frame's colour x) and
+  `uKillMix` (how far over the picture it is), both 1 without j. `g`, `h`,
   `i` (round 9): no hold, the paper from the contact; the kill frame calls `lanceInkFrame(kf, idx)` as it enters each
   impact frame (`LANCE_LOOK.clip[mode][idx]`: a shape in the picture's plane, hot for that frame only), `lanceContact`
   waits for `lanceRelease` at the second beat, and `lanceVig()` greys the paper toward the picture's edge (the final

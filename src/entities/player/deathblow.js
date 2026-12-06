@@ -26,6 +26,7 @@ import { DEFENSE } from '../../combat/rules.js';
 import { streakTier } from '../../combat/streak.js';
 import { deathblowHit, getDbFx } from '../../combat/deathblowFx.js';
 import { killCleanFinisher } from '../../combat/killFrame.js';
+import { lanceWeight } from '../../combat/killLance.js';
 import { deathblowMatrixStart, deathblowMatrixHit, deathblowMatrixEnd } from '../../combat/deathblowMatrix.js';
 import { LIGHT, HEAVY, THRUST, ROLL_ATK, CHARGE, HIT_FEEL, chargeStats } from './combat.js';
 import * as THREE from 'three';
@@ -159,8 +160,8 @@ export const dbWeight = () => getDbFx() === 'e';
 const blowStop = (i, n) => {
   const D = DEFENSE.deathblow, W = dbWeight() ? D.weight : null;
   if (i >= n - 1) return W ? W.finHold : D.finHold;
-  const H = W ? W.hold : D.hold;
-  return lerp(H[0], H[1], n > 2 ? clamp(i / (n - 2), 0, 1) : 1);
+  const H = W ? W.hold : D.hold, LW = lanceWeight(); // (?dbLance=j: every blow before the last held longer)
+  return lerp(H[0], H[1], n > 2 ? clamp(i / (n - 2), 0, 1) : 1) * (LW ? LW.hold : 1);
 };
 /** The weight's 0..1 of blow `i` of `n` (the finisher 1). */
 const weightK = (i, n) => (n > 1 ? clamp(i / (n - 1), 0, 1) : 1);
@@ -577,6 +578,8 @@ export function deathblowTakeHit(P, point, out) {
   out.shove = S.rs && !last ? DEFENSE.deathblow.read.shove : 0;
   // the weight: every blow drives him back further than the one before (the finisher's stagger is its reel 2)
   if (dbWeight() && !last) out.shove = lerp(DEFENSE.deathblow.weight.shove[0], DEFENSE.deathblow.weight.shove[1], weightK(S.i, S.n));
+  const LW = lanceWeight(); // (?dbLance=j: driven back further)
+  if (LW && !last) out.shove *= LW.shove;
   if (last) out.away = { x: p.x, z: p.z };
   S.point.x = point.x;
   S.point.y = point.y;
@@ -593,8 +596,9 @@ export function deathblowLanded(P, dealt) {
   if (dbWeight()) k *= lerp(D.weight.kick[0], D.weight.kick[1], weightK(i, n));
   dealt = fin(dealt);
   S.dealt += dealt;
-  g.shake?.(Math.min(1, (PL.impactShake + R.shakePerN * n) * k) * G.shake);
-  g.punch?.((R.punch + R.punchPerN * n) * k * G.kick);
+  const LW = lanceWeight(); // (?dbLance=j: a heavier blow on the camera, and his body jolted harder)
+  g.shake?.(Math.min(1, (PL.impactShake + R.shakePerN * n) * k * (LW ? LW.shake : 1)) * G.shake);
+  g.punch?.((R.punch + R.punchPerN * n) * k * G.kick * (LW ? LW.punch : 1));
   P.anim?.kickCoat?.(1.1, P.anim.noise);
   // the hit-pause: the world and the hero stand still for exactly `hold` real s (the foe's own crit freeze and the
   // contact's own are replaced by it), the blade inside him; the ease follows it
@@ -606,7 +610,7 @@ export function deathblowLanded(P, dealt) {
   S.easeT = S.easeLast ? D.weight.finEase.dur : D.ease.dur;
   // his body jolts with every blow (the finisher's stagger is takeHit's reel 2)
   const att = S.att;
-  if (att && Number.isFinite(att.jolt)) att.jolt = Math.max(att.jolt, last ? 1.2 : D.jolt);
+  if (att && Number.isFinite(att.jolt)) att.jolt = Math.max(att.jolt, last ? 1.2 : D.jolt * (LW ? LW.jolt : 1));
   P._emit('player:flurryHit', { n: i + 1, of: n, last, damage: dealt, planted: true });
   // the hit effect at the contact: the blade's own direction, its swing in the screen
   let a0 = NaN, a1 = NaN;

@@ -57,13 +57,33 @@
 //   i  h, and on every blow before the last one paper frame of a small splat at the contact (with f's streak and air
 //      crescent), the paper vignetted
 //
+// Round 10 (the owner, 2026-12-05, on g, h, i): "i dont want the black and white effect on every hit, only on the last
+// one. also make it easier the eyes a bit as its too bright. each non finisher deathblow swing should show the red wave
+// effect from the video and each hit needs to look impactful and weightful like the video and the last hit does the
+// black and white effect that makes it look like the impact of the power comes a split second after the hit". The
+// clip's earlier hits: a hot crescent along the sword's arc that flares into a star where it lands, red shards and a red
+// glow that stay about half a second. Its last hit lands in colour, the black and white comes about a quarter second
+// later, then a big blast along the blow. Their answers: the crescent and the star; all four weights (a longer
+// hit-pause, a small shake, the boss jolted back, the lingering glow); the clip's delay; the four ways to make the
+// black and white easier on the eyes shown side by side (`?dbEasy=`):
+//   j  every blow: the red wave on the point through its swing (f's streak, wider), at the contact a star, red shards
+//      and a glow that lingers, a heavier blow (LANCE_LOOK.weight: deathblow.js); no paper on these. The last blow:
+//      the star in colour, LANCE_LOOK.hold.j later the clip's frames with the impact's shapes (g's), then the big
+//      blast along the swing and a red spray
+//   ?dbEasy=none    the clip's eight frames on near-white paper (default)
+//           grey    the paper a mid-light grey, every frame dimmer (the ink stays dark), a darker edge
+//           fade    the run eases in and out over two frames instead of cutting hard
+//           nodark  no white-on-black or red-on-black frame (h's six paper frames)
+//           fewer   half as many frames (splat, splat, lines on black, comet)
+//           all     every one of them
+//
 // All of it is heat in the fire field (the house style's small letters) in the void slot, which the kill frame lends
 // the brighter `glare` palette (crimson rim, rose body, white heart: the reference's colours) while a lance variant
 // is on; the sparks are glyph particles a cell in size. Driven by the kill frame (combat/killFrame.js): it calls
 // lanceContact / lanceSplat / lanceBurst at its beats and lancePrelude every frame. Seeded through the kill frame's
 // rng, never Math.random; nothing allocated per frame; never throws.
 
-const OPTS = ['0', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'];
+const OPTS = ['0', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
 const q = (name) => {
   try {
     return typeof location !== 'undefined' ? new URLSearchParams(location.search).get(name) : null;
@@ -81,23 +101,32 @@ const sw = (name, opts) => ({ opts, mode: opts.includes(q(name)) ? q(name) : opt
 export const DB_AFTER = sw('dbAfter', ['crescent', 'lines', 'ring', 'both']);
 export const DB_STREAK = sw('dbStreak', ['hot', 'deep', 'ramp']);
 export const DB_INK = sw('dbInk', ['line', 'comet', 'cometAll']);
-export const setLanceLook = (o, m) => (o.mode = o.opts.includes(m) ? m : o.opts[0]);
+// round 10's ways to make the last blow's black and white easier on the eyes (j only; the Lab cycles it)
+// (a comma list combines them: ?dbEasy=grey,fade)
+const EASY_OPTS = ['none', 'grey', 'fade', 'nodark', 'fewer', 'all'];
+const easyOk = (m) => typeof m === 'string' && m.split(',').every((x) => EASY_OPTS.includes(x));
+export const DB_EASY = { opts: EASY_OPTS, mode: easyOk(q('dbEasy')) ? q('dbEasy') : 'none' };
+const easy = (k) => DB_EASY.mode === 'all' || DB_EASY.mode.split(',').includes(k);
+export const setLanceLook = (o, m) => (o.mode = o.opts.includes(m) || (o === DB_EASY && easyOk(m)) ? m : o.opts[0]);
 /** f: the lance plays on every blow of the combo (the streak, the aftershock, the short paper flash). */
-export const lanceEvery = () => DB_LANCE.mode === 'f' || DB_LANCE.mode === 'i';
+export const lanceEvery = () => DB_LANCE.mode === 'f' || DB_LANCE.mode === 'i' || DB_LANCE.mode === 'j';
+/** f, i: a short paper flash on every blow before the last (j: none, its black and white is the last blow's alone). */
+export const lanceTaps = () => DB_LANCE.mode === 'f' || DB_LANCE.mode === 'i';
+const J = () => DB_LANCE.mode === 'j';
 /** g, h, i: the clip's black and white from the contact, its shapes drawn frame by frame (round 9). */
-const CLIP = () => DB_LANCE.mode === 'g' || DB_LANCE.mode === 'h' || DB_LANCE.mode === 'i';
+const CLIP = () => DB_LANCE.mode === 'g' || DB_LANCE.mode === 'h' || DB_LANCE.mode === 'i' || DB_LANCE.mode === 'j';
 
 /** The numbers (m, s; heat as the fire field reads it). */
 export const LANCE_LOOK = Object.freeze({
   // the contact's hold and when the impact frames begin, per variant (the kill frame's own: 0.12 / 0.12)
-  hold: { a: 0.14, b: 0.22, c: 0.22, d: 0.14, e: 0.02, f: 0.14, g: 0, h: 0, i: 0 },
+  hold: { a: 0.14, b: 0.22, c: 0.22, d: 0.14, e: 0.02, f: 0.14, g: 0, h: 0, i: 0, j: 0.25 },
   // the impact frames for the round-7 looks (one letter per 1/30 s, the kill frame's W paper; null: the kill frame's)
-  frames: { d: 'WWWWWWWW', e: 'WWWWWWWWWW', f: 'WWWWWWWW', g: 'WWWBRWWK', h: 'WWWWWW', i: 'WWWWWW' },
+  frames: { d: 'WWWWWWWW', e: 'WWWWWWWWWW', f: 'WWWWWWWW', g: 'WWWBRWWK', h: 'WWWWWW', i: 'WWWWWW', j: 'WWWBRWWK' },
   // after the frames: [s, scale] of slow motion (the kill frame's own: 0.35 s at 0.4)
-  slow: { a: [0.4, 0.4], b: [0.45, 0.38], c: [0.6, 0.32], d: [0.55, 0.34], e: [0.55, 0.34], f: [0.55, 0.34], g: [0.55, 0.34], h: [0.55, 0.34], i: [0.55, 0.34] },
+  slow: { a: [0.4, 0.4], b: [0.45, 0.38], c: [0.6, 0.32], d: [0.55, 0.34], e: [0.55, 0.34], f: [0.55, 0.34], g: [0.55, 0.34], h: [0.55, 0.34], i: [0.55, 0.34], j: [0.55, 0.34] },
   // the line: from `front` m before his centre to `len` m past it, a blob every `step` m; `core` the white heart
   // just out of his back (`exit` m past his centre), tapering to `tip` at the far end
-  line: { front: 0.9, exit: 0.35, step: 0.07, len: { a: 6.5, b: 7.5, c: 8.5, d: 8.5, e: 8.5, f: 8.5, g: 8.5, h: 8.5, i: 8.5 }, w: [0.12, 0.55, 0.07], heat: [1.3, 3.0, 0.9], life: [0.22, 0.38] },
+  line: { front: 0.9, exit: 0.35, step: 0.07, len: { a: 6.5, b: 7.5, c: 8.5, d: 8.5, e: 8.5, f: 8.5, g: 8.5, h: 8.5, i: 8.5, j: 8.5 }, w: [0.12, 0.55, 0.07], heat: [1.3, 3.0, 0.9], life: [0.22, 0.38] },
   head: { n: 8, speed: 30, size: 0.42, heat: 2.6, life: 0.24 }, // the racing head out of his back
   // the cross flare at the exit, in the picture's plane: long [right, up] rays, short rays, the core, the halo
   flare: { long: [2.6, 1.7], w: 0.28, short: 12, shortLen: [0.4, 0.9], core: 0.8, heat: 2.6, life: 0.16, halo: { r: 0.7, n: 34, grow: 3.2, w: 0.2, life: 0.26 } },
@@ -107,7 +136,7 @@ export const LANCE_LOOK = Object.freeze({
   // the paper frame's ink splat (c): spikes round the wound
   splat: { n: 24, len: [0.8, 2.8], w: 0.46, step: 0.07, heat: 2.6, life: 0.42, core: 1.4 },
   // the burst when the world comes back: streaks along the line (`spread` rad off it), sparks
-  burst: { n: { a: 26, b: 32, c: 52, d: 46, e: 46, f: 46, g: 52, h: 52, i: 52 }, seg: 10, speed: [10, 28], spread: 0.26, up: 0.35, w: [0.34, 0.05], heat: 2.1, life: [0.32, 0.6], drag: 2.2, core: 1.1, sparks: { a: 40, b: 50, c: 90, d: 110, e: 110, f: 110, g: 120, h: 120, i: 120 } },
+  burst: { n: { a: 26, b: 32, c: 52, d: 46, e: 46, f: 46, g: 52, h: 52, i: 52, j: 52 }, seg: 10, speed: [10, 28], spread: 0.26, up: 0.35, w: [0.34, 0.05], heat: 2.1, life: [0.32, 0.6], drag: 2.2, core: 1.1, sparks: { a: 40, b: 50, c: 90, d: 110, e: 110, f: 110, g: 120, h: 120, i: 120, j: 120 } },
   // d, e: the charge on the blade's point through the run-in (u: 0 at the last cut's start, 1 at its wind-up's end):
   // the core; the streak behind it (`len` m, a blob every `step`); the crown's spikes (red: low heat); the fan ahead
   // (sized for the game camera, ~28 m off: a 0.1 m blob is ~4 px there, so everything here is big). `path`: the
@@ -164,7 +193,55 @@ export const LANCE_LOOK = Object.freeze({
   fragsInk: { n: 22, len: [0.6, 2.0], spread: 1.6, from: -5, to: 8, w: 0.16, heat: 2.6 },
   // f, the paper frame's ink stroke along the swing: on through the contact `past` m, `w` at its widest
   inkLine: { step: 0.09, past: 2.6, w: 0.28, heat: 2.6, heatEnd: 1.8, cometSmall: 0.72 },
+  // j, every blow (the last `last` x bigger): the red wave on the point (f's streak `streakW` x wider); at the contact
+  // the star in the picture's plane (a core, `rays` spikes `ray` m long, hot at the root and red at the tip), `shards`
+  // of red flying out of it, a red `glow` round his chest that lingers; the last blow's blast after the paper: `n`
+  // streaks along the swing on screen both ways (`spread` rad), the CLIP red spray with it
+  wave: {
+    last: 1.4, streakW: 1.9,
+    // the swing's arc stamped at the contact (the clip's crescent: the swings are a few frames, the streak on the point
+    // hardly shows): along the blade's path, `w` thin at its start to thick at the contact, red with a hot core on its
+    // last `core` share, fading over `life` s (the contact end last)
+    arc: { step: 0.08, w: [0.1, 0.6], heat: [1.05, 1.35], core: 0.4, coreW: 0.38, coreHeat: [1.85, 2.35], life: [0.16, 0.3] },
+    star: { core: 0.6, coreHeat: 2.25, coreLife: 0.12, rays: 11, ray: [0.8, 2.3], step: 0.08, w: [0.3, 0.04], heat: [2.4, 1.1], life: 0.15 },
+    shards: { n: 18, speed: [5, 12], size: [0.12, 0.22], heat: 1.35, life: [0.3, 0.55], drag: 2.8, sparks: 26 },
+    glow: { n: 7, r: 0.7, size: [0.7, 1.3], heat: 0.62, life: 0.55, rise: 0.4 },
+    blast: { n: 26, seg: 9, spread: 0.22, speed: [12, 30], w: [0.32, 0.05], heat: 1.9, life: [0.3, 0.55], drag: 2.4 },
+  },
+  // j, the blow's weight on top of the deathblow's own (deathblow.js): the hit-pause of the blows before the last
+  // `hold` x, the shake and the punch `shake` x, the shove and the jolt
+  weight: { hold: 1.35, shake: 1.7, punch: 1.3, shove: 1.5, jolt: 1.4 },
+  // ?dbEasy=: grey (every frame `gain` x as bright, the paper's edge `vig`), fade (the first frames `fadeIn` of the way
+  // in, the last ones `fadeOut`), nodark / fewer (their frames and shapes)
+  easy: {
+    gain: 0.6, vig: 0.62, fadeIn: [0.4, 0.75], fadeOut: [0.7, 0.35],
+    nodark: { frames: 'WWWWWW', shapes: ['splat0', 'splat', 'splat', 'frags', 'comet', 'comet'] },
+    fewer: { frames: 'WWBW', shapes: ['splat0', 'splat', 'lines', 'comet'] },
+    both: { frames: 'WWWW', shapes: ['splat0', 'splat', 'frags', 'comet'] },
+  },
 });
+
+/** j: the last blow's frames and their shapes for ?dbEasy= (nodark and fewer together: four paper frames). */
+const easyRun = () => {
+  const E = LANCE_LOOK.easy, nd = easy('nodark'), fw = easy('fewer');
+  if (nd && fw) return E.both;
+  if (nd) return E.nodark;
+  if (fw) return E.fewer;
+  return null;
+};
+/** j, ?dbEasy=: how bright the kill frame prints (grey) and how far in it is at `fl` s into its `nF` frames (fade). */
+export function lanceEasy(fl, nF, frame) {
+  const E = LANCE_LOOK.easy, on = J();
+  let mix = 1;
+  if (on && easy('fade')) {
+    const i = Math.floor(fl / frame), left = nF - 1 - i;
+    if (i < E.fadeIn.length) mix = Math.min(mix, E.fadeIn[i]);
+    if (left < E.fadeOut.length) mix = Math.min(mix, E.fadeOut[E.fadeOut.length - 1 - left]);
+  }
+  return { gain: on && easy('grey') ? E.gain : 1, mix };
+}
+/** j: the deathblow's extra weight per blow (null: none). */
+export const lanceWeight = () => (J() && KILLFX_MODE() !== '0' ? LANCE_LOOK.weight : null);
 
 /** f's streak path: d's, kept longer (the whole swing). */
 const PATH_F = Object.freeze({ ...LANCE_LOOK.charge.path, n: 30, keep: LANCE_LOOK.streak.keep });
@@ -174,7 +251,7 @@ let KILLFX_MODE = () => 'b';
 export const lanceBind = (fn) => (KILLFX_MODE = fn);
 const fin = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 const V = (k) => (k !== '0' && OPTS.includes(k) ? k : 'a');
-const REF = () => 'defghi'.includes(DB_LANCE.mode) && DB_LANCE.mode !== '0'; // (the round-7 looks; f: d's last blow)
+const REF = () => 'defghij'.includes(DB_LANCE.mode) && DB_LANCE.mode !== '0'; // (the round-7 looks; f: d's last blow)
 const PRE = { lent: false, armed: false, t0: -1, last: -1, path: new Float32Array(3 * 32), pt: new Float32Array(32), pn: 0, blow: -1, seen: -1 }; // (+ the charge's point path, pooled) // the wind-up: the last cut's start (real time)
 
 /** The kill frame's contact hold for the switch (null: the kill frame's own). */
@@ -183,7 +260,7 @@ export const lanceHold = () => (lanceOn() ? LANCE_LOOK.hold[V(DB_LANCE.mode)] : 
 export const lanceSlow = () => (lanceOn() ? LANCE_LOOK.slow[V(DB_LANCE.mode)] : null);
 
 /** The impact frames for the switch (null: the kill frame's own). */
-export const lanceFrames = () => (lanceOn() ? LANCE_LOOK.frames[DB_LANCE.mode] ?? null : null);
+export const lanceFrames = () => (lanceOn() ? (J() && easyRun()?.frames) || LANCE_LOOK.frames[DB_LANCE.mode] || null : null);
 /** The paper's ink edge colour for the switch (null: none). */
 export const lanceRim = () => (REF() ? LANCE_LOOK.rim : null);
 
@@ -279,14 +356,17 @@ export function lanceRelease(kf) {
 export function lanceInkFrame(kf, idx) {
   try {
     if (!CLIP() || !kf?.blood) return;
-    const F = kf.game?.fx?.fire, key = LANCE_LOOK.clip[DB_LANCE.mode]?.[idx];
+    const F = kf.game?.fx?.fire, key = ((J() && easyRun()?.shapes) || LANCE_LOOK.clip[J() ? 'g' : DB_LANCE.mode])?.[idx];
     if (!F || !key) return;
     const b = kf.game?.dragon?.position;
     if (!b) return;
     CL.c.x = fin(b.x); CL.c.y = fin(b.y) + 1.15; CL.c.z = fin(b.z);
     CL.d.x = kf.d.x; CL.d.z = kf.d.z;
-    const lastIdx = (LANCE_LOOK.frames[DB_LANCE.mode] || '').length - 1;
-    clipShape(kf, F, key, CL.c, CL.d, idx >= lastIdx);
+    const lastIdx = (lanceFrames() || '').length - 1, fr = 1 / 30;
+    // (?dbEasy=fade: a frame only part of the way in shows its shapes through in colour: deep red, not hot, there; red
+    //  still prints as ink)
+    const hk = lanceEasy(idx * fr + fr * 0.5, lastIdx + 1, fr).mix < 1 ? 0.5 : 1;
+    clipShape(kf, F, key, CL.c, CL.d, idx >= lastIdx, hk);
   } catch (err) {
     console.error('[lance] ink frame failed', err);
   }
@@ -295,7 +375,7 @@ const CL = { c: { x: 0, y: 0, z: 0 }, d: { x: 0, z: 1 } };
 
 /** One of the clip's shapes in the picture's plane at `c` (the blow `d` on the floor), hot for one frame: the paper
  *  prints it as ink (the dark frames: white, or red). */
-function clipShape(kf, F, key, c, d, last = false) {
+function clipShape(kf, F, key, c, d, last = false, hk = 1) {
   // (the last paper frame's shape lives that frame only: a frame and a bit spilled it into the colour)
   const cr = kf.cr, cu = kf.cu, life = (1 / 30) * 0.6 * (last ? 1.02 : 1.7) + 0.004; // (a frame and a bit in fx time, CONFIG.render.fxLive: never a frame missed)
   // the blow on screen (u, v: the camera's right and up), and square to it
@@ -303,7 +383,7 @@ function clipShape(kf, F, key, c, d, last = false) {
   const dn = Math.hypot(du, dv) || 1;
   du /= dn; dv /= dn;
   const pu = -dv, pv = du;
-  const at = (u, v, size, heat = 2.6) => F.spawn({ x: c.x + cr.x * u + cu.x * v, y: c.y + cr.y * u + cu.y * v, z: c.z + cr.z * u + cu.z * v, life, size, sizeEnd: size, heat, heatEnd: heat * 0.12, kind: 'void' }); // (cooled by the time the colour is back: no white mass after the paper)
+  const at = (u, v, size, heat = 2.6) => F.spawn({ x: c.x + cr.x * u + cu.x * v, y: c.y + cr.y * u + cu.y * v, z: c.z + cr.z * u + cu.z * v, life, size, sizeEnd: size, heat: heat * hk, heatEnd: heat * hk * 0.12, kind: 'void' }); // (cooled by the time the colour is back: no white mass after the paper)
   const line = (u0, v0, u1, v1, w0, w1, step, heat) => {
     const L = Math.hypot(u1 - u0, v1 - v0), n = Math.max(2, Math.round(L / step));
     for (let i = 0; i <= n; i++) {
@@ -444,6 +524,7 @@ export function lanceBurst(kf) {
         });
       }
     }
+    if (J()) blast(kf, F);
     if (REF() && !CLIP()) smears(kf, F, 1.2);
   } catch (err) {
     console.error('[lance] burst failed', err);
@@ -489,6 +570,7 @@ export function lancePrelude(kf) {
       kf.cr.x = m[0]; kf.cr.y = m[1]; kf.cr.z = m[2];
       kf.cu.x = m[4]; kf.cu.y = m[5]; kf.cu.z = m[6];
     }
+    if (J()) return charge(kf, g, F, P, 'wave', true); // (j: the red wave on every blow, the last too)
     if (every) return charge(kf, g, F, P, streakStyle(lastCut), !lastCut); // (f: the streak; d's charge on the last)
     if (REF()) return charge(kf, g, F, P, 'd', false); // (d, e: the charge on his blade's point, not the ring)
     const cr = kf.cr, cu = kf.cu, b = g.dragon?.position;
@@ -556,9 +638,9 @@ function charge(kf, g, F, P, style = 'd', only = false) {
       } else {
         // f: the red ribbon (deep: darker; faint: thinner and dimmer), and (hot) its white core at the leading end
         const fk = style === 'faint' ? ST.faint : null, hr = style === 'deep' ? ST.deep : ST.red;
-        const w = (ST.w[0] + (ST.w[1] - ST.w[0]) * t) * (0.55 + 0.45 * e) * (fk ? fk[0] : 1);
+        const w = (ST.w[0] + (ST.w[1] - ST.w[0]) * t) * (0.55 + 0.45 * e) * (fk ? fk[0] : 1) * (style === 'wave' ? LANCE_LOOK.wave.streakW : 1);
         F.spawn({ x, y, z, life, size: w, sizeEnd: w * 0.6, heat: (hr[0] + (hr[1] - hr[0]) * t) * (fk ? fk[1] : 1), heatEnd: 0.2, kind: 'void' });
-        if (style === 'hot' && t < ST.core) {
+        if ((style === 'hot' || style === 'wave') && t < ST.core) {
           const tc = t / ST.core, wc = w * ST.coreW * (1 - 0.5 * tc);
           F.spawn({ x, y, z, life, size: wc, sizeEnd: wc * 0.6, heat: ST.coreHeat[0] + (ST.coreHeat[1] - ST.coreHeat[0]) * tc, heatEnd: 0.4, kind: 'void' });
         }
@@ -716,6 +798,11 @@ export function lanceBlow(kf, o) {
       kf.cr.x = m[0]; kf.cr.y = m[1]; kf.cr.z = m[2];
       kf.cu.x = m[4]; kf.cu.y = m[5]; kf.cu.z = m[6];
     }
+    if (J()) {
+      waveHit(kf, F, B.last ? LANCE_LOOK.wave.last : 1);
+      kf._lend?.(); // (the slot is lent through the combo: lancePrelude; the kill frame keeps it for the last)
+      return true;
+    }
     const k = B.last ? LANCE_LOOK.after.last : 1, A = DB_AFTER.mode;
     if (A !== 'lines') airCrescent(kf, F, k);
     if (A === 'lines' || A === 'both') airLines(kf, F, k);
@@ -751,7 +838,7 @@ export function lanceTapInk(kf) {
 /** The tap's frames (the kill frame plays them inside the blow's own hit-pause). */
 export const lanceTap = () => (DB_LANCE.mode === 'i' ? LANCE_LOOK.tapClip : LANCE_LOOK.tap);
 /** The paper's vignette for the switch (0: none). */
-export const lanceVig = () => (CLIP() ? LANCE_LOOK.clip.vig : 0);
+export const lanceVig = () => (CLIP() ? (J() && easy('grey') ? LANCE_LOOK.easy.vig : LANCE_LOOK.clip.vig) : 0);
 
 const Q0 = { x: 0, y: 0, z: 0 };
 
@@ -856,5 +943,110 @@ function inkLine(kf, F, frames, k) {
     const t = s / all, w = I.w * k * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, t))), 0.6) + 0.04;
     F.spawn({ x: Q0.x, y: Q0.y, z: Q0.z, life, size: w, sizeEnd: w * 0.9, heat: I.heat, heatEnd: I.heatEnd, kind: 'void' });
     if (++walked > 200) break;
+  }
+}
+
+/** The swing's chord on screen (u: the camera's right, v: its up) from kf.bl's path: its start to the contact; square to
+ *  the blow when the swing runs along it (a thrust, an overhead cut seen from behind). Unit length. */
+function swingOnScreen(kf, out) {
+  const B = kf.bl, cr = kf.cr, cu = kf.cu, P = B.path;
+  let du = B.d.x * cr.x + B.d.z * cr.z, dv = B.d.x * cu.x + B.d.z * cu.z;
+  const dn = Math.hypot(du, dv) || 1;
+  du /= dn;
+  dv /= dn;
+  let u = 0, v = 0;
+  if (B.pn >= 2) {
+    const L = B.pn - 1, ex = P[L * 3] - P[0], ey = P[L * 3 + 1] - P[1], ez = P[L * 3 + 2] - P[2];
+    u = ex * cr.x + ey * cr.y + ez * cr.z;
+    v = ex * cu.x + ey * cu.y + ez * cu.z;
+  }
+  let ch = Math.hypot(u, v);
+  if (ch < 0.2 || Math.abs((u * du + v * dv) / (ch || 1)) > LANCE_LOOK.after.crescent.along) (u = -dv), (v = du), (ch = 1);
+  out.u = u / ch;
+  out.v = v / ch;
+  return out;
+}
+const SW = { u: 1, v: 0 };
+
+/** j, a blow's contact: the star in the picture's plane (a core and spikes, hot at the root, red at the tip), red
+ *  shards out of it, glyph sparks, and a dim red glow round his chest that stays about half a second. */
+function waveHit(kf, F, k) {
+  const W = LANCE_LOOK.wave, S = W.star, B = kf.bl, cr = kf.cr, cu = kf.cu, c = B.c;
+  const px = (u, v) => c.x + cr.x * u + cu.x * v, py = (u, v) => c.y + cr.y * u + cu.y * v, pz = (u, v) => c.z + cr.z * u + cu.z * v;
+  F.spawn({ x: c.x, y: c.y, z: c.z, life: S.coreLife, size: S.core * k, sizeEnd: S.core * k * 0.3, heat: S.coreHeat, heatEnd: 0.6, kind: 'void' });
+  waveArc(kf, F, k);
+  swingOnScreen(kf, SW);
+  for (let i = 0; i < S.rays; i++) {
+    // (two long rays along the swing, the rest round it)
+    const a = i < 2 ? Math.atan2(SW.v, SW.u) + (i ? Math.PI : 0) : (i / S.rays) * Math.PI * 2 + kf._r(-0.25, 0.25);
+    const ca = Math.cos(a), sa = Math.sin(a), L = (i < 2 ? S.ray[1] * 1.2 : kf._r(S.ray[0], S.ray[1])) * k, n = Math.max(3, Math.round(L / S.step));
+    for (let j = 1; j <= n; j++) {
+      const t = j / n, u = ca * L * t, v = sa * L * t, w = (S.w[0] + (S.w[1] - S.w[0]) * t) * k;
+      F.spawn({ x: px(u, v), y: py(u, v), z: pz(u, v), life: S.life * (1 - 0.35 * t), size: w, sizeEnd: w * 0.3, heat: S.heat[0] + (S.heat[1] - S.heat[0]) * t, heatEnd: 0.2, kind: 'void' });
+    }
+  }
+  const SH = W.shards;
+  for (let i = 0; i < SH.n; i++) {
+    const a = kf._r(0, Math.PI * 2), ca = Math.cos(a), sa = Math.sin(a), sp = kf._r(SH.speed[0], SH.speed[1]) * k;
+    const vx = (cr.x * ca + cu.x * sa) * sp, vy = (cr.y * ca + cu.y * sa) * sp, vz = (cr.z * ca + cu.z * sa) * sp, sz = kf._r(SH.size[0], SH.size[1]) * k;
+    F.spawn({ x: c.x, y: c.y, z: c.z, vx, vy, vz, life: kf._r(SH.life[0], SH.life[1]), size: sz, sizeEnd: sz * 0.4, heat: SH.heat, heatEnd: 0.3, kind: 'void', drag: SH.drag });
+  }
+  const A = kf.game?.fx?.add, SP = LANCE_LOOK.spark;
+  if (A) {
+    for (let i = 0, m = Math.round(SH.sparks * k); i < m; i++) {
+      const a = kf._r(0, Math.PI * 2), ca = Math.cos(a), sa = Math.sin(a), sp = kf._r(4, 13);
+      A.spawn({
+        x: c.x, y: c.y, z: c.z, vx: (cr.x * ca + cu.x * sa) * sp, vy: (cr.y * ca + cu.y * sa) * sp + kf._r(0, 2), vz: (cr.z * ca + cu.z * sa) * sp,
+        life: kf._r(0.25, 0.55), size: kf._r(SP.size[0], SP.size[1]), sizeEnd: 0.03, glyph: ".'", color: SP.color, colorEnd: SP.colorEnd, alpha: 1, alphaEnd: 0, drag: 1.8, gravity: -4,
+      });
+    }
+  }
+  const G = W.glow;
+  for (let i = 0; i < G.n; i++) {
+    const a = kf._r(0, Math.PI * 2), r = kf._r(0, G.r), u = Math.cos(a) * r, v = Math.sin(a) * r, sz = kf._r(G.size[0], G.size[1]) * k;
+    F.spawn({ x: px(u, v), y: py(u, v), z: pz(u, v), vy: G.rise, life: G.life * kf._r(0.8, 1.15), size: sz, sizeEnd: sz * 1.2, heat: G.heat, heatEnd: 0.15, kind: 'void', drag: 1 });
+  }
+}
+
+/** j, a blow's contact: the swing's arc along the blade's path (kf.bl.path, the contact last), a red wave thick and hot
+ *  at the contact, thin at its start, the start fading first. */
+function waveArc(kf, F, k) {
+  const AR = LANCE_LOOK.wave.arc, B = kf.bl, P = B.path, n = B.pn;
+  if (n < 2) return;
+  let total = 0;
+  for (let i = 1; i < n; i++) total += Math.hypot(P[i * 3] - P[i * 3 - 3], P[i * 3 + 1] - P[i * 3 - 2], P[i * 3 + 2] - P[i * 3 - 1]);
+  if (!(total > 0.05)) return;
+  let walked = 0, drawn = 0;
+  for (let i = 1; i < n; i++) {
+    const ax = P[i * 3 - 3], ay = P[i * 3 - 2], az = P[i * 3 - 1], bx = P[i * 3], by = P[i * 3 + 1], bz = P[i * 3 + 2];
+    const seg = Math.hypot(bx - ax, by - ay, bz - az), m = Math.max(1, Math.round(seg / AR.step));
+    for (let j = 0; j < m; j++) {
+      const f = j / m, t = (walked + seg * f) / total, e = t * t;
+      const x = ax + (bx - ax) * f, y = ay + (by - ay) * f, z = az + (bz - az) * f;
+      const w = (AR.w[0] + (AR.w[1] - AR.w[0]) * e) * k, life = AR.life[0] + (AR.life[1] - AR.life[0]) * t;
+      F.spawn({ x, y, z, life, size: w, sizeEnd: w * 0.5, heat: AR.heat[0] + (AR.heat[1] - AR.heat[0]) * t, heatEnd: 0.2, kind: 'void' });
+      if (t > 1 - AR.core) {
+        const tc = (t - (1 - AR.core)) / AR.core, wc = w * AR.coreW;
+        F.spawn({ x, y, z, life: life * 0.8, size: wc, sizeEnd: wc * 0.4, heat: AR.coreHeat[0] + (AR.coreHeat[1] - AR.coreHeat[0]) * tc, heatEnd: 0.3, kind: 'void' });
+      }
+      if (++drawn > 260) return; // (a wild path never floods the field)
+    }
+    walked += seg;
+  }
+}
+
+/** j, the last blow's blast after the paper: streaks along the swing on screen, both ways, from his chest. */
+function blast(kf, F) {
+  const BL = LANCE_LOOK.wave.blast, cr = kf.cr, cu = kf.cu, c = kf.bl.c;
+  swingOnScreen(kf, SW);
+  const base = Math.atan2(SW.v, SW.u);
+  for (let i = 0; i < BL.n; i++) {
+    const a = base + (i % 2 ? Math.PI : 0) + kf._r(-BL.spread, BL.spread), ca = Math.cos(a), sa = Math.sin(a);
+    const ux = cr.x * ca + cu.x * sa, uy = cr.y * ca + cu.y * sa, uz = cr.z * ca + cu.z * sa;
+    const top = kf._r(BL.speed[0], BL.speed[1]) * (i % 2 ? 0.7 : 1), life = kf._r(BL.life[0], BL.life[1]);
+    for (let j = 0; j < BL.seg; j++) {
+      const f = j / (BL.seg - 1), sp = top * (0.35 + 0.65 * f);
+      F.spawn({ x: c.x, y: c.y, z: c.z, vx: ux * sp, vy: uy * sp, vz: uz * sp, life: life * (0.6 + 0.4 * f), size: BL.w[0] * (0.5 + 0.5 * f), sizeEnd: BL.w[1], heat: BL.heat * (0.7 + 0.3 * f), heatEnd: 0.2, kind: 'void', drag: BL.drag });
+    }
   }
 }

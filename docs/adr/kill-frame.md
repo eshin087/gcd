@@ -77,6 +77,13 @@ frames froze a touch and a shove.
   run from the contact, frame by frame; h = paper only (round 2: dark frames hurt); i = h with one soft frame on every
   earlier blow. The cross flare and the ring round the wound are left out of g, h, i: in colour they read as a gun
   sight.
+  Round 10 (2026-12-05): none of g, h, i; the black and white on the last blow only, easier on the eyes, a red wave on
+  every earlier swing, each hit heavy, and the black and white "a split second after the hit". j: the clip's earlier
+  hits (the swing's arc as a red crescent flaring into a star where it lands, shards, a glow that stays), a heavier
+  blow (hit-pause x1.35, shake x1.7, shove x1.5), the last blow 0.25 s in colour before g's frames, then a blast along
+  the swing. The four ways to soften the black and white (`?dbEasy=grey|fade|nodark|fewer`) are shown side by side
+  for the owner to pick. The streak on the blade's point alone hardly showed: the swings are a few frames long, so
+  the arc is stamped at the contact from the blade's path.
 - `?bigHit=` / `?crescent=a` (`combat/refHits.js` `RefHits`, on `player:hitDragon`): a small steel
   starburst and two spinning rings on a heavy / flurry / 5th combo hit; a fire crescent through him on a
   heavy and steel crescents with a short cyan tint on a light cut.

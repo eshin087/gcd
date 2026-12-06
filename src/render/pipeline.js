@@ -1575,6 +1575,8 @@ export class Pipeline {
         uKillPaper: { value: new THREE.Vector3(0.95, 0.93, 0.9) },
         uKillRed: { value: new THREE.Vector3(1, 0.07, 0.05) },
         uKillVig: { value: 0 }, // (the paper's vignette, the clip's looks: combat/killLance.js lanceVig)
+        uKillGain: { value: 1 }, // (?dbEasy=grey: how bright the kill frame prints; killLance.js lanceEasy)
+        uKillMix: { value: 1 }, // (?dbEasy=fade: how far the kill frame is in over the picture)
         uKillRim: { value: new THREE.Vector4(0, 0, 0, 0) }, // (the paper frame's ink edge: rgb, strength; combat/killLance.js)
       },
       vertexShader: FS_VERT,
@@ -1603,6 +1605,8 @@ export class Pipeline {
         uniform vec3 uKillRed;
         uniform vec4 uKillRim;
         uniform float uKillVig;
+        uniform float uKillGain;
+        uniform float uKillMix;
         varying vec2 vUv;
         // (x: a boss or a creature, y: the hero) at uv, from the scene's ASCII flag (materials.js FLAG,
         // CREATURE_FLAG, HERO_ART): the creatures' codes 0.04 - 0.41, the hero 0.42 - 0.45, a human boss's
@@ -1660,6 +1664,7 @@ export class Pipeline {
             col *= 1.0 - k * (1.0 - uBlackK.x) * (1.0 - lit);
           }
           if (uKill > 0.5) {
+            vec3 col0 = col; // (the picture under it, for ?dbEasy=fade)
             // the kill frame: the fighters (the mask spread a little round them) and whatever burns bright
             // are the ink; the rest is the paper, or the dark
             vec2 tapK = uBlackCell * 0.6 / vec2(textureSize(tFlag, 0));
@@ -1683,6 +1688,7 @@ export class Pipeline {
             else if (uKill < 2.5) col = vec3(hot * (1.0 - body * 0.85));
             else if (uKill < 3.5) col = uKillRed * max(hot, redness * smoothstep(0.12, 0.3, kl)) * (1.0 - body * 0.7);
             else col = vec3(0.0);
+            col = mix(col0, col * uKillGain, uKillMix);
           }
           vec2 q = (vUv - 0.5) * vec2(uAspect, 1.0);
           float r = length(q);

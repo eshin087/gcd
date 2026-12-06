@@ -5062,6 +5062,59 @@ async function scenarioDeathblow() {
     assert(cg.atStart < cd.atStart * 0.5, `(clip) g: the colour lance waits for the end of the frames (${cg.atStart} blobs at the contact; d ${cd.atStart})`);
     assert([0, 1, 2, 3, 5, 6].every((k) => (cg.byFrame[k] ?? 0) > 40), `(clip) g: every frame but the black one draws its shape (${fr(cg)})`);
     assert(ci.taps === 3 && ch.taps === 0 && cg.taps === 0, `(clip) i: a paper frame on each blow before the last (${ci.taps}); g, h none (${cg.taps}, ${ch.taps})`);
+    // (wave) ?dbLance=j (round 10, the owner 2026-12-05: "i dont want the black and white effect on every hit, only on
+    // the last one ... each non finisher deathblow swing should show the red wave effect from the video and each hit
+    // needs to look impactful and weightful ... the impact of the power comes a split second after the hit"): no paper
+    // before the last blow, the star and its shards at every contact, the blows before the last held longer, the last
+    // blow's frames a quarter second after its contact; ?dbEasy= changes the frames (nodark, fewer) and the print (grey, fade)
+    const wave = (mode) => {
+      LN.setDbLance(mode);
+      const kf = game.killFrame, m = { paperEarly: 0, star: [], holds: [], end: -1, wave: new Set() };
+      const F = game.fx.fire, f = F.spawn, blow = kf.blow, wr = kf._write;
+      let into = null;
+      F.spawn = (o) => {
+        if (into) into.k++;
+        else if (o?.kind === 'void' && p.atk?.rip?.db && !p.atk.hit && p.db) m.wave.add(p.db.i);
+        return f.call(F, o);
+      };
+      kf.blow = function (o) {
+        into = { k: 0 };
+        const r = blow.call(this, o);
+        m.star.push(into.k);
+        into = null;
+        return r;
+      };
+      kf._write = function (mode, ...rest) {
+        if (mode > 0 && !this.on) m.paperEarly++;
+        return wr.call(this, mode, ...rest);
+      };
+      const offF = game.events.on('player:flurryHit', (e) => e?.last && (m.end = game.realTime + 0.6));
+      take('deathblow', { move: 'fallingAsh', run: 3, secs: 6, posture: 20, until: () => m.end > 0 && game.realTime > m.end });
+      F.spawn = f;
+      delete kf.blow;
+      delete kf._write;
+      offF();
+      m.holds = p.db.hitLog.map((h) => +h.hold.toFixed(3));
+      m.fl = LN.lanceFrames() ?? '';
+      m.hold = LN.lanceHold();
+      return m;
+    };
+    const w0 = wave('h'), wj = wave('j');
+    const easyOf = (e) => {
+      LN.setLanceLook(LN.DB_EASY, e);
+      const r = { fl: LN.lanceFrames(), g: LN.lanceEasy(0, 8, 1 / 30).gain, mix: LN.lanceEasy(0, 8, 1 / 30).mix };
+      return r;
+    };
+    const eN = easyOf('none'), eG = easyOf('grey'), eF = easyOf('fade'), eD = easyOf('nodark'), eW = easyOf('fewer'), eA = easyOf('all');
+    LN.setLanceLook(LN.DB_EASY, 'none');
+    LN.setDbLance('0');
+    out(`   (wave) j: the red wave on blows ${[...wj.wave].join(',')} · paper before the last ${wj.paperEarly} · star blobs ${wj.star.join(',')} · holds ${wj.holds.join(' ')} (h ${w0.holds.join(' ')}) · frames ${wj.fl} after ${wj.hold} s · easy none ${eN.fl} grey ${eG.g} fade ${eF.mix} nodark ${eD.fl} fewer ${eW.fl} all ${eA.fl}/${eA.g}/${eA.mix}`);
+    // (a swing of a frame or two leaves no streak on the point: the arc stamped at the contact, in the star's count, is its wave)
+    assert(wj.wave.size >= wj.star.length - 1, `(wave) j: the red wave on the point through the blows (${[...wj.wave].join(',')} of ${wj.star.length})`);
+    assert(wj.paperEarly === 0 && wj.star.length >= 3 && wj.star.every((k) => k > 60), `(wave) j: no paper before the last blow (${wj.paperEarly}), a star at every contact (${wj.star.join(',')})`);
+    assert(wj.holds.length === w0.holds.length && wj.holds.slice(0, -1).every((h, i) => h > w0.holds[i] * 1.2), `(wave) j: the blows before the last held longer (${wj.holds.join(' ')} vs ${w0.holds.join(' ')})`);
+    assert(wj.hold >= 0.2 && wj.fl === 'WWWBRWWK', `(wave) j: the clip's frames (${wj.fl}) a split second after the contact (${wj.hold} s)`);
+    assert(eN.g === 1 && eN.mix === 1 && eG.g < 0.8 && eF.mix < 0.6 && !/[BRK]/.test(eD.fl) && eW.fl.length <= 4 && eA.g < 0.8 && eA.mix < 0.6 && !/[BRK]/.test(eA.fl), `(wave) ?dbEasy=: grey ${eG.g}, fade ${eF.mix}, nodark ${eD.fl}, fewer ${eW.fl}, all ${eA.fl}`);
     LN.setLanceLook(LN.DB_AFTER, 'crescent');
     LN.setLanceLook(LN.DB_INK, 'line');
     LN.setDbLance(LN.DBLANCE_DEFAULT);
