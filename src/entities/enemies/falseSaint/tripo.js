@@ -47,7 +47,7 @@ export const TRIPO_FIST = Object.freeze({ open: 0, guard: 0.55, clench: 1, rate:
 
 /**
  * The lighter print per model. No `?tripoView`: the owner's picks (TUNING_TRIPO.viewDefault, 2026-12-06: the man in
- * `a`, the machine in its letters); `?tripoView=a|b` both models in that view (the comparisons); `?tripoView=0` neither.
+ * `c`, his own letters carrying the texture; the machine in its letters); `?tripoView=a|b` both models in that view (the comparisons); `?tripoView=0` neither.
  * `?tripoView=a|b` (the owner's note on the first page, 2026-12-05: "a little light ascii to show his new details", as
  * the Hauler's Tripo body does it: hauler/tripoPlain.js): the models print their letters from their OWN texture (the
  * creatures' letter pass, FLAG.ART, in place of his flat inks) and the model itself shows faintly between the letters

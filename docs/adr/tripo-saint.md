@@ -40,7 +40,8 @@ checked before anything ships (the owner plans to sell the game).
   texture, lifted out of linear light by `pow(c, 0.62)`, alpha = the ART flag), and the pipeline's `uArtUnder` shows
   the picture between the letters (`a` [0.5, 0.1], `b` [0.8, 0.25]). The box the letter pass runs in takes extra sources
   from `root.userData.artBox`. Not in the sold build; the textures are untracked with the GLBs.
-- **The owner's picks (2026-12-06):** with no `?tripoView` the man prints in `a` and the machine keeps its letters
+- **The owner's picks (2026-12-06):** with no `?tripoView` the man prints in `c` (his own letters at the hero's size, toned by
+  the texture: the owner's last page; `a` before it was "too detailed") and the machine keeps its letters
   (`TUNING_TRIPO.viewDefault`); `?tripoView=a|b` prints both for comparisons. The machine gets a glowing green LEFT eye:
   the visor's left half in the sensors' green, with a lamp that grows with the camera's distance so it still lights a letter
   cell at the game camera, as today's sensors do (`?tripoEye=0` the visor as before).

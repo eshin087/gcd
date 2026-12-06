@@ -41,8 +41,10 @@ export const TUNING_TRIPO = Object.freeze({
   // detail": his OWN fine letters with each letter's tone from the texture (tripo.js tripoInk), each part's fill x the
   // texture over its mean, at most `most` x)
   view: { a: { lift: 0.62, gain: 1.0, under: [0.5, 0.1] }, b: { lift: 0.62, gain: 1.0, under: [0.8, 0.25] }, c: { ink: true, most: 2.5, lift: 1, gain: 1, under: [0, 0] } },
-  /** with no `?tripoView`, each model's view (the owner's picks, 2026-12-06: the man in `a`, the machine its letters) */
-  viewDefault: { human: 'a', cyborg: null },
+  /** with no `?tripoView`, each model's view (the owner's picks: 2026-12-06 the man in `a`, then "too detailed, not ascii like
+   *  the main character" and, on the next page, `c`: his own letters at the hero's size with the suit's tones; the machine its
+   *  letters) */
+  viewDefault: { human: 'c', cyborg: null },
   /** the machine's glowing green LEFT eye (the owner, 2026-12-06): the visor slit's triangles past this x at rest (m,
    *  his left is +x) drawn in the sensors' green (FS_ART flask); out this long into his dying (s, look.js SENSOR_OUT[0]);
    *  its lamp (tripo.js eyeLamp): radius r (head space) x 1 at `near` m from the camera up to x k at `far`; its light

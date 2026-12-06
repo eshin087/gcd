@@ -87,6 +87,10 @@ man: view `a` is mostly the model's own picture under faint letters (the "too de
 prints him in his own letters as the hero is printed, the suit's tones in them; `?tripoView=0` (plain letters) looked nearly
 the same as `c`, so only `c` went on the fifth page.
 
+**The owner's picks (fifth page, 2026-12-06).** Both taken: the smaller, brighter eye, and the man printed like the hero
+(view `c`). `c` is now the man's default with the Tripo switch (`TUNING_TRIPO.viewDefault.human`); `a` / `b` stay for
+comparisons, `?tripoFine` stays an option, off. The saint suite's `tripoView` default check reads `none->c/null`.
+
 **Files:** `scripts/blender/tripo_saint.py`, `scripts/blender/build-tripo-saint.mjs`, `src/entities/enemies/falseSaint/`
 (`tripo.js`, `tripoClip.js`, `tripoParts.js`, `tuningTripo.js`, `moves/tripoMoves.js`, `moves/melee.js`, `look.js`),
 `tests/integration/saint.mjs` (`tripo`), `src/render/pipeline.js` (`uArtUnder`, `artBox`, the negative bold's guard),

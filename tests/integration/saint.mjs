@@ -4369,7 +4369,7 @@ async function scenarioTripo() {
     for (const v of [null, '0', 'x', 'a', 'b', 'c']) { setLook('tripoView', v); seen.push(`${v ?? 'none'}->${tripoView('human')}/${tripoView('cyborg')}`); }
     setLook('tripoView', null);
     // (no switch: the owner's picks of 2026-12-06, the man in `a` and the machine in its letters)
-    assert(seen.join(' ') === 'none->a/null 0->null/null x->null/null a->a/a b->b/b c->c/c', `tripoView (man/machine): ${seen.join(' ')}`);
+    assert(seen.join(' ') === 'none->c/null 0->null/null x->null/null a->a/a b->b/b c->c/c', `tripoView (man/machine): ${seen.join(' ')}`);
     const nums = Object.values(TUNING_TRIPO.view).flatMap((o) => [o.lift, o.gain, ...o.under, ...(o.ink ? [o.most] : [])]).concat(TUNING_TRIPO.printBox, TUNING_TRIPO.eyeL.x0, TUNING_TRIPO.eyeL.out, TUNING_TRIPO.eyeL.r, TUNING_TRIPO.eyeL.k, ...TUNING_TRIPO.eyeL.glow);
     assert(nums.every(Number.isFinite) && TUNING_TRIPO.printBox[2] > TUNING_TRIPO.printBox[1], `the view's numbers are finite (${nums.length})`);
     const tuvN = (B) => Math.floor((Buffer.from(B.tuv ?? '', 'base64').length) / 4);
