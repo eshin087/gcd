@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { batchRigid } from '../../../render/rigidBatch.js';
 import { markCaster } from '../../../render/pipeline.js';
 import { finish, wheelParts, createHaulerMaterials } from './parts.js';
-import { buildBody, WHEEL_R, bodyOf, sheetArmour, modelArmour } from './body.js';
+import { buildBody, WHEEL_R, bodyOf, foldBodyOf, sheetArmour, modelArmour } from './body.js';
+import { TripoBody, TRIPO_TUNE } from './tripo.js';
 import { HAULER_PARTS } from './haulerParts.js';
 import { HAULER_MODEL_PARTS } from './haulerModel.js';
 import { makePoses, CLIPS, sampleKeys, ROTOR_HUB } from './fold.js';
@@ -78,7 +79,7 @@ export class Hauler {
     this.game = game;
     this.opts = opts;
     this.scale = Number.isFinite(opts.scale) && opts.scale > 0.1 && opts.scale < 2 ? opts.scale : HAULER_SCALE;
-    this.POSE = makePoses(bodyOf());
+    this.POSE = makePoses(foldBodyOf());
     this.MOVING = Object.keys(this.POSE.robot);
     this.x = 0;
     this.z = 0;
@@ -121,7 +122,7 @@ export class Hauler {
       stack: [new THREE.Vector3(), new THREE.Vector3()], aim: [new THREE.Vector3(), new THREE.Vector3()],
       burner: [new THREE.Vector3(), new THREE.Vector3()],
       pod: [new THREE.Vector3(), new THREE.Vector3()], podAim: [new THREE.Vector3(), new THREE.Vector3()],
-      fist: [new THREE.Vector3(), new THREE.Vector3()],
+      fist: [new THREE.Vector3(), new THREE.Vector3()], heel: [new THREE.Vector3(), new THREE.Vector3()],
       gun: [new THREE.Vector3(), new THREE.Vector3()], gunAim: [new THREE.Vector3(), new THREE.Vector3()],
       cell: Array.from({ length: 8 }, () => new THREE.Vector3()), cellAim: [new THREE.Vector3(), new THREE.Vector3()],
     };
@@ -180,10 +181,16 @@ export class Hauler {
     };
     this.head = buildBody({ body, joint, add, wheel }).head;
     // (the body, `?haulerBody=`: the armour sculpted after the sheet by default, the block body, or the modelled robot)
-    if (bodyOf() === 'sheet') sheetArmour(J, add, HAULER_PARTS);
+    if (foldBodyOf() === 'sheet') sheetArmour(J, add, HAULER_PARTS);
     else if (bodyOf() === 'model') modelArmour(J, this.head, add, HAULER_MODEL_PARTS);
 
     this._applyPose();
+    // (`?haulerBody=tripo`: the Tripo robot drawn as the robot form, the block rig hidden under it; ADR-hauler-tripo)
+    if (bodyOf() === 'tripo') {
+      this.tripo = new TripoBody(this, (parent, geo, m) => add(parent, geo, m));
+      this.tripo.onStep = (s, x, z) => this.onStep?.(s, x, z);
+      this._showTripo(true);
+    }
     root.visible = false;
     g.scene?.add?.(root);
     root.updateMatrixWorld(true);
@@ -340,7 +347,39 @@ export class Hauler {
     for (const f of ATTITUDE) air += this.formK(f);
     this.body.rotation.set(-fin(this.pitch) * air, fin(this.yaw), fin(this.bank) * air);
     R.updateMatrixWorld(true);
+    // the Tripo robot (`?haulerBody=tripo`): the drawn body in the robot form and the edges of a fold, posed from the
+    // block rig under it
+    const T = this.tripo;
+    if (T) {
+      const show = this._tripoWanted();
+      if (show !== T.shown) {
+        this._showTripo(show);
+        try {
+          this.onSwap?.(show);
+        } catch (err) {
+          console.error('[hauler] swap', err);
+        }
+      }
+      T.update(dt);
+    }
     this._points();
+  }
+
+  /** Whether the Tripo body is the one drawn now: the robot form, the first moments of a fold out of it, the last of one
+   * back into it (the swap hidden in the fold's crouch, ADR-hauler-tripo). */
+  _tripoWanted() {
+    const c = this.clip;
+    if (!c) return this.mode === 'robot';
+    const u = this.clipT / c.dur;
+    return c.fwd ? u < TRIPO_TUNE.swapOut : u > TRIPO_TUNE.swapIn;
+  }
+
+  _showTripo(on) {
+    const T = this.tripo;
+    if (!T) return;
+    T.shown = on;
+    T.root.visible = on;
+    this.J.hips.visible = !on;
   }
 
   /** Play an attack pose over the robot form (moves.js ACTS); it runs `def.dur` s. */
@@ -355,6 +394,7 @@ export class Hauler {
    * the abdomen, the pelvis, the head, the thighs, the shins, the forearms. `out` is filled in place.
    */
   hurtPoints(out) {
+    if (this.tripo?.shown) return this.tripo.hurtPoints(out);
     const J = this.J, S = this.scale;
     let n = 0;
     for (const [jn, x, y, z, r, part, mult] of HURT) {
@@ -569,5 +609,8 @@ export class Hauler {
       if (!P.wheel[i]) P.wheel[i] = new THREE.Vector3();
       this.wheels[i].localToWorld(P.wheel[i].set(0, 0, 0));
     }
+    // (the heels: the block's ankles; the Tripo body's own when it is drawn)
+    for (let s = 0; s < 2; s++) J[s ? 'anR' : 'anL'].localToWorld(P.heel[s].set(0, -0.4, -0.2));
+    if (this.tripo?.shown) this.tripo.points(P);
   }
 }

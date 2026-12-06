@@ -12,6 +12,11 @@
 
 export const FLASH = 0.35;
 
+// the Tripo body (?haulerBody=tripo, ADR-hauler-tripo): a foot of its walk / run down (a print of `stepPower` and
+// `stepR` m, `stepPuff` dust letters, a shake of `stepShake` when the hero is within `shakeNear` m), and the fold's
+// change-over (sparks at the chest, head, fists and feet and `sparks` more over the body, `swapPuff` dust letters in `swapR` m, `steam` smoke puffs)
+export const TRIPO_FX = { stepPower: 0.3, stepR: 0.7, stepPuff: 5, stepShake: 0.06, shakeNear: 9, swapR: 1.8, swapPuff: 18, steam: 18, sparks: 8 };
+
 export const TUNING = {
   name: 'THE HAULER, IRON OF MANY SHAPES',
   scale: 0.43, // its drawn size (hauler.js HAULER_SCALE: the robot ~4 m)
@@ -68,6 +73,34 @@ export const TUNING = {
       label: 'Stomp', kind: 'melee', act: 'stomp', range: [0, 3.8], weight: [2, 1.6, 1.2], cd: 2.5, track: 0.4,
       // (black, ADR-combat-standard: every fight one black blow; it was red at 1.05: the knee held up 0.4 s longer, a charge)
       hits: [{ at: 1.45, tell: 'black', part: 'ring', r: 4.2, damage: 32, knockback: 5, knockdown: true }],
+    },
+    // THE TRIPO BODY'S OWN (`?haulerBody=tripo` only, `tripo: true`: never chosen, listed or triggered on the block
+    // body; ADR-hauler-tripo): its boxing and kick clips (tripoMoves.js). `part` footR / heelR: the right foot's toe /
+    // heel; `ground`: the blow also meets the floor there (world.groundBlow, a mark of its kind)
+    tJab: {
+      label: 'Lunge Jab', kind: 'melee', act: 'tJab', tripo: true, range: [0, 4.4], weight: [1.6, 1.5, 1.3], cd: 1.4, track: 0.25,
+      hits: [{ at: 0.88, tell: 'normal', part: 'fistL', r: 1.5, damage: 14, knockback: 1.5 }],
+    },
+    tOverhand: {
+      label: 'Overhand', kind: 'melee', act: 'tOverhand', tripo: true, range: [0, 4.2], weight: [1.3, 1.4, 1.4], cd: 2, track: 0.3,
+      hits: [{ at: 0.95, tell: 'blue', part: 'fistL', r: 1.7, damage: 24, knockback: 2.5 }],
+    },
+    tString: {
+      label: 'Iron String', kind: 'melee', act: 'tString', tripo: true, range: [0, 4.2], weight: [1.1, 1.5, 1.8], cd: 3, track: 0.25,
+      // (0.9 / 1.2 = 0.75 s in phase 1; 0.85 and 0.87 move s apart: 0.46 / 0.47 s at phase 3's 1.85)
+      hits: [
+        { at: 0.9, tell: 'normal', part: 'fistL', r: 1.5, damage: 10, knockback: 0.8 },
+        { at: 1.75, tell: 'normal', part: 'fistL', r: 1.5, damage: 12, knockback: 1 },
+        { at: 2.62, tell: 'blue', flare: true, part: 'fistR', r: 1.8, damage: 26, knockback: 3 },
+      ],
+    },
+    tWheel: {
+      label: 'Wheel Kick', kind: 'melee', act: 'tWheel', tripo: true, range: [0, 4], weight: [1.2, 1.4, 1.5], cd: 2.5, track: 0.35,
+      hits: [{ at: 1.0, tell: 'normal', part: 'footR', r: 1.9, damage: 22, knockback: 4 }],
+    },
+    tAxe: {
+      label: 'Axe Kick', kind: 'melee', act: 'tAxe', tripo: true, range: [0, 4.2], weight: [1, 1.3, 1.5], cd: 4, track: 0.45,
+      hits: [{ at: 1.55, tell: 'red', part: 'heelR', r: 2.2, damage: 30, knockback: 4, knockdown: true, ground: { kind: 'slam', power: 1.1, r: 1.8 } }],
     },
     // the robot's arsenal
     cannon: {
