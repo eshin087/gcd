@@ -365,6 +365,10 @@ Render helpers for creature modules:
     own sources), so unbatched `FLAG.ART` meshes under it are printed by the creatures' letter pass. Tian Lei's Tripo
     model under `?ascView=a|b` (`ascendant/tripo.js` `_printTexture`): his body printed from the model's own texture
     (`tripoTex.js`) under a matcap, alpha `FLAG.ART`, and `U.uArtUnder` (below) set from `TRIPO_VIEW`.
+  - **A batched body drawn by another mesh** (ADR-tripo-tian-lei) **[contract]**: a rigid set whose root carries
+    `userData.batchUnseen = true` draws none of its batch meshes (`RigidBatch.sync()`), but keeps its bone matrices,
+    its sources' screen box and its shadow proxy: Tian Lei's Tripo model over the rig's own body (`ascendant/tripo.js`
+    `frame`). Hiding a batch mesh by hand does nothing: `sync()` runs after the actors and sets `visible` again.
   - **A boss's arms and legs** (ADR-162): `HeroAnimator.armSoft` / `legSoft` (`[where the reach starts
     to give, the most it opens]` as fractions of the limb's length; null = as always: `ARM_SOFT`, an elbow of
     ~130° at a full stretch, and a leg that reaches straight). Tian Lei sets both in `_setup` from

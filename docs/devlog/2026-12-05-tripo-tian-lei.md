@@ -55,11 +55,20 @@ awaiting the owner.
 
 **Files:** `scripts/blender/tripo_ascendant.py`, `scripts/blender/build-tripo-ascendant.mjs`,
 `src/entities/enemies/ascendant/tripo.js`, `tripoModel.js` (generated), `moves/tripo.js`, `moves.js`, `tuning.js`,
-`ascendant.js`, `look.js` (`tintTripo`), `tripoTex.js` (generated), `src/render/pipeline.js` (`uArtUnder`, `artToo`),
+`ascendant.js`, `look.js` (`tintTripo`), `tripoTex.js` (generated), `src/render/pipeline.js` (`uArtUnder`, `artToo`), `src/render/rigidBatch.js` (`batchUnseen`),
 `docs/ARCHITECTURE.md`, `src/dev/labLooks.js` (`ascModel`, `ascView`),
 `duelist/lookSwitch.js` (the pick's line), `HANDOVER.md`.
 **Tested by:** `node tests/integration/asc.mjs .` (model off: all passed); the clip blows' timings against COMBAT.md's
 floors checked with `realise` under `setLook('ascModel', 'tripo')`.
+
+**Fixed after the owner's audit (2026-12-06):** "his arms should be his bare skin color and his outfit has random
+streaks of gray ... seems like the pants are clipping". Two causes. (1) The rig's own body was drawn under the model
+all along: `frame()` hid the rigid batch's meshes, but `RigidBatch.sync()` runs after the actors and showed them
+again, so the old body's arms (lavender, the human print) and trousers printed through the model. Now the set's
+root says `userData.batchUnseen` and `sync()` draws no batch for it, keeping its box and its shadow (the model casts
+none of its own). (2) The texture is hundreds of tiny islands; at the game camera (~80 px tall) its mip levels
+averaged the coat's red with the trousers' grey and the skin: no mipmaps now (`LinearFilter`). The few letters `b`
+had on him were the old body's arms; with it gone, `b` is mostly the model and `a` keeps letters on the coat and legs.
 
 **Open.** The letters (`ascView`, the owner's pick); the textured material does not take the bosses' hit flash;
 `tripoModel.js` (~613 KB with its UVs) and `tripoTex.js` (105 KB) are in every page load, every level (the release is one file: slim it rather than load it lazily); Tripo's output licence must be checked before anything built from the model ships (the owner

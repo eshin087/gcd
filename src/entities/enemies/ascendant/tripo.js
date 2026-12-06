@@ -371,6 +371,10 @@ export class AscTripo {
     const d = this.d;
     const map = new THREE.TextureLoader().load(TRIPO_TEX);
     map.colorSpace = THREE.SRGBColorSpace;
+    // (no mipmaps: the texture is hundreds of tiny islands, and at the game camera (~80 px tall) its small mip levels
+    // averaged the coat's red with the trousers' grey and the skin into grey streaks over his whole outfit)
+    map.generateMipmaps = false;
+    map.minFilter = THREE.LinearFilter;
     const c = document.createElement('canvas');
     c.width = c.height = 128;
     const x = c.getContext('2d');
@@ -402,9 +406,11 @@ export class AscTripo {
   /** After the pose, the hit reaction and the lean: the drawn body. */
   frame() {
     for (const f of this.skin.followers ?? []) for (const m of f.userData.followers ?? []) m.visible = f.visible;
-    // (the rig's own body, under the model: its rigid batch (render/rigidBatch.js) not drawn. Its source meshes stay
-    // visible, as the batch and the print expect; only the batch's draw and its shadow are off)
-    for (const c of this.d.rig.root.children) if (c.name === 'rigidBatch' || c.name === 'rigidShadow') c.visible = false;
+    // (the rig's own body, under the model: its rigid batch (render/rigidBatch.js) not drawn, `batchUnseen`; its
+    // source meshes stay visible, so the letter pass keeps his box and the batch's shadow stays his shadow. Hiding the
+    // batch meshes here did nothing: the batch's sync() runs after and showed them again, so his old arms and
+    // trousers printed through the model until 2026-12-06)
+    this.d.object3d.userData.batchUnseen = true;
     this.skin.update();
   }
 

@@ -49,6 +49,10 @@ letters): gain 4.2, under [0.2, 0.1]; `b` (more of the model): gain 3.0, under [
   A kick's foot coming down after its contact stamps the floor (`world.groundBlow`, a small slam); world hits go through
   the duelist engine as for every beat.
 
+The rig's own body is not drawn under the model: its set's root says `userData.batchUnseen` (render/rigidBatch.js
+draws no batch for it, keeps its box and shadow; until 2026-12-06 a by-hand hide was undone every frame and the old
+body's arms and trousers printed through the model). The texture has no mipmaps: its tiny islands blurred to grey.
+
 **Consequences.** In `duelist/*` only the pick's line in `lookSwitch.js` PICKED; the wrap of `d.anim.update` and the
 rigid-batch hide are in the boss's own files. `tripoModel.js` adds ~540 KB to every page load, every level (a static
 import; the release is one file, so a lazy import would be inlined all the same): slimming it is the lever (open). The GLB stays untracked, and **Tripo's output licence must be checked before anything built
