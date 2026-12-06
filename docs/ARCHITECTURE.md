@@ -918,7 +918,9 @@ Render helpers for creature modules:
   to the wound, the hit (a ring thrown out, spikes, a shake, the boss driven back with `dragon.moveBy`), the bolt out
   of his back with a halo, the line bursting into shards, red ribbons. Since round 16 the bolt is depth-tested (his body
   hides the part inside him), anchored to him as he is driven back, with an entry flash and ring over his front and a
-  spray out of his back. `g`, `h`,
+  spray out of his back. Since round 17: no rush, no entry flash; the bolt starts at his DRAWN centre (`dragon.lean`), the
+  hit's ring and spikes depth-tested in his leaned body plane, and `lancePal(base)` gives the kill frame a flat `glare`
+  (no tongues) to lend. `g`, `h`,
   `i` (round 9): no hold, the paper from the contact; the kill frame calls `lanceInkFrame(kf, idx)` as it enters each
   impact frame (`LANCE_LOOK.clip[mode][idx]`: a shape in the picture's plane, hot for that frame only), `lanceContact`
   waits for `lanceRelease` at the second beat, and `lanceVig()` greys the paper toward the picture's edge (the final

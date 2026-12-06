@@ -1,6 +1,6 @@
 import { mulberry32 } from '../core/rng.js';
 import { FIRE_PALETTES } from '../render/firePalettes.js';
-import { lanceOn, lanceHold, lanceSlow, lanceContact, lanceSplat, lanceBurst, lancePrelude, lanceBind, lanceFrames, lanceRim, lanceBlow, lanceTap, lanceTapInk, lanceEvery, lanceInkFrame, lanceRelease, lanceVig, lanceTaps, lanceEasy, lanceBeamStart, lanceAfter } from './killLance.js';
+import { lanceOn, lanceHold, lanceSlow, lanceContact, lanceSplat, lanceBurst, lancePrelude, lanceBind, lanceFrames, lanceRim, lanceBlow, lanceTap, lanceTapInk, lanceEvery, lanceInkFrame, lanceRelease, lanceVig, lanceTaps, lanceEasy, lanceBeamStart, lanceAfter, lancePal } from './killLance.js';
 
 // THE KILL FRAME (?killfx=0|a|b; default 0 = as before; ADR-kill-frame). The owner's reference (a Unity VFX
 // clip, 2026-12-04): the death blow lands, his blood is thrown out of his back, then a few IMPACT FRAMES
@@ -206,7 +206,8 @@ export class KillFrame {
     const f = this.game?.fx?.fire;
     if (!f?.setPalette || this.lent) return;
     this.lent = f.paletteOf?.('void') ?? FIRE_PALETTES.void;
-    f.setPalette('void', lanceOn() && KILL_AT.mode === 'finisher' ? FIRE_PALETTES.glare : FIRE_PALETTES.glareDeep); // (the lance: the reference's white heart)
+    const P = lanceOn() && KILL_AT.mode === 'finisher' ? FIRE_PALETTES.glare : FIRE_PALETTES.glareDeep; // (the lance: the reference's white heart)
+    f.setPalette('void', (lanceOn() && KILL_AT.mode === 'finisher' && lancePal(P)) || P); // (m: no tongues climbing over him)
   }
 
   _giveBack() {

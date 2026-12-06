@@ -107,6 +107,11 @@ frames froze a touch and a shove.
   Round 16: the beam covered him; it now goes THROUGH him: depth-tested (his body hides the part inside him), a
   flash and a thin ring where it enters his front (drawn over him), a spray where it leaves his back, and anchored
   to him as he is driven back; the hit's spikes leave his middle clear.
+  Round 17: it read as a projectile from off camera and still lay over him. No rush; the beam starts at the hit, in
+  his DRAWN centre (a duelist is drawn sheared away from the camera, `installLean`: from his root the centre sat
+  ~0.6 m in front of his drawn chest, the real reason the beam lay over him); nothing of the finale is drawn over the
+  scene; the hit's ring and spikes lie in his own leaned body plane (the camera's plane threw the lower spikes toward
+  the camera); the lent palette's tongues are off (`clipM.pal`), so heat below him cannot climb over him.
 - `?bigHit=` / `?crescent=a` (`combat/refHits.js` `RefHits`, on `player:hitDragon`): a small steel
   starburst and two spinning rings on a heavy / flurry / 5th combo hit; a fire crescent through him on a
   heavy and steel crescents with a short cyan tint on a light cut.

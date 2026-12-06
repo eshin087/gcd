@@ -5069,7 +5069,7 @@ async function scenarioDeathblow() {
     // blow's frames a quarter second after its contact; ?dbEasy= changes the frames (nodark, fewer) and the print (grey, fade)
     const wave = (mode) => {
       LN.setDbLance(mode);
-      const kf = game.killFrame, m = { paperEarly: 0, star: [], holds: [], end: -1, wave: new Set(), after: 0, modes: '', behind: 0, seen: 0, s2: -1, far: -1, peak: 0, firstBehind: -1, at2: null, push: 0 };
+      const kf = game.killFrame, m = { paperEarly: 0, star: [], holds: [], end: -1, wave: new Set(), after: 0, modes: '', behind: 0, seen: 0, s2: -1, far: -1, peak: 0, firstBehind: -1, at2: null, push: 0, minS: 99 };
       const F = game.fx.fire, f = F.spawn, blow = kf.blow, wr = kf._write;
       let into = null;
       F.spawn = (o) => {
@@ -5079,8 +5079,9 @@ async function scenarioDeathblow() {
           m.after++;
           // (l: where the blob sits along the blow from the wound, and when the beam first reaches far past him)
           const c = kf.bl.c, d = kf.bl.d, s = (o.x - c.x) * d.x + (o.z - c.z) * d.z;
-          if (m.s2 < 0) (m.s2 = game.realTime), (m.at2 = { x: game.dragon.position.x, z: game.dragon.position.z });
+          if (m.s2 < 0) (m.s2 = game.realTime), (m.at2 = { x: game.dragon.position.x, z: game.dragon.position.z }), (m.sc = (() => { const ln = game.dragon.lean, hy = c.y - (game.dragon.position.y || 0), lx = ln?.on ? ln.k * ln.dx * hy + (ln.ox || 0) : 0, lz = ln?.on ? ln.k * ln.dz * hy + (ln.oz || 0) : 0; return +((m.at2.x + lx - c.x) * d.x + (m.at2.z + lz - c.z) * d.z).toFixed(2); })()), (m.lean = +(game.dragon.lean?.k ?? -1).toFixed(2));
           const line = Math.abs((o.x - c.x) * d.z - (o.z - c.z) * d.x) < 0.05 && Math.abs(o.y - c.y) < 0.05; // (on the blow's line: the beam, not the ball's spikes)
+          if (line) m.minS = Math.min(m.minS, +s.toFixed(2));
           if (line && s < -0.5) m.behind++, m.firstBehind < 0 && (m.firstBehind = game.realTime);
           if (line && s > 3 && m.far < 0) m.far = game.realTime;
           m.peak = Math.max(m.peak, F.count);
@@ -5134,9 +5135,9 @@ async function scenarioDeathblow() {
     const lBurst = wl.far > 0 ? +(wl.far - wl.s2).toFixed(2) : -1;
     out(`   (wave) l: frames ${wl.fl} after ${wl.hold} s · after the frames ${wl.after} blobs (${wl.seen} drawn over the scene), ${wl.behind} behind the wound · the beam past him ${lBurst} s after the release · the field's peak ${wl.peak} of ${game.fx.fire.max}`);
     assert(wl.fl === 'WWWMMWW' && wl.behind === 0 && lBurst >= 0.15 && wl.seen > wl.after * 0.9 && wl.peak < game.fx.fire.max * 0.85, `(wave) l: no beam behind the wound (${wl.behind}), the burst before the beam (${lBurst} s), drawn over him (${wl.seen} of ${wl.after}), room left in the field (${wl.peak})`);
-    const mBolt = wm.far > 0 && wm.firstBehind > 0 ? +(wm.far - wm.firstBehind).toFixed(2) : -1;
-    out(`   (wave) m: after the frames ${wm.after} blobs (${wm.seen} drawn over the scene) · the rush behind the hero ${wm.behind} blobs, the bolt past him ${mBolt} s after it · the boss driven back ${wm.push} m (l ${wl.push}) · the field's peak ${wm.peak}`);
-    assert(wm.fl === 'WWWMMWW' && wm.behind > 20 && mBolt >= 0.08 && wm.push > wl.push + 0.6 && wm.seen > 0 && wm.seen < wm.after * 0.6 && wm.peak < game.fx.fire.max * 0.85, `(wave) m: the rush from behind the hero (${wm.behind}) before the bolt out of his back (${mBolt} s), the boss driven back further (${wm.push} m; l ${wl.push}, its own stagger), only the entry and the burst drawn over him, the beam through him depth-tested (${wm.seen} of ${wm.after}), room in the field (${wm.peak})`);
+    const mBolt = wm.far > 0 && wm.s2 > 0 ? +(wm.far - wm.s2).toFixed(2) : -1;
+    out(`   (wave) m: after the frames ${wm.after} blobs (${wm.seen} drawn over the scene) · on the line behind the wound ${wm.behind}, the line starts at ${wm.minS} m (his drawn centre ${wm.sc}, lean ${wm.lean}), past him ${mBolt} s after the release · the boss driven back ${wm.push} m (l ${wl.push}) · the field's peak ${wm.peak}`);
+    assert(wm.fl === 'WWWMMWW' && wm.minS > wm.sc - 0.15 && wm.minS < wm.sc + 0.6 && mBolt > 0 && wm.push > wl.push + 0.6 && wm.seen === 0 && wm.after > 500 && wm.peak < game.fx.fire.max * 0.85, `(wave) m: the beam starts inside him at the hit (${wm.minS} m, his centre ${wm.sc}; never in front of him) and leaves his back (${mBolt} s), the boss driven back further (${wm.push} m; l ${wl.push}, its own stagger), nothing drawn over him (${wm.seen} of ${wm.after}), room in the field (${wm.peak})`);
     assert(wk.star.at(-1) > wj.star.at(-1) * 2 && wk.after > wj.after + 150, `(wave) k: the finale at the last contact (${wk.star.at(-1)} vs j ${wj.star.at(-1)}) and the beam after the frames (${wk.after} vs j ${wj.after})`);
     assert(eN.g === 1 && eN.mix === 1 && eG.g < 0.8 && eF.mix < 0.6 && !/[BRK]/.test(eD.fl) && eW.fl.length <= 4 && eA.g < 0.8 && eA.mix < 0.6 && !/[BRK]/.test(eA.fl), `(wave) ?dbEasy=: grey ${eG.g}, fade ${eF.mix}, nodark ${eD.fl}, fewer ${eW.fl}, all ${eA.fl}`);
     LN.setLanceLook(LN.DB_AFTER, 'crescent');

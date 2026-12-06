@@ -255,24 +255,30 @@ export const LANCE_LOOK = Object.freeze({
   // release): the `rush` (a wide cone racing from `back` m behind the hero to the wound in `dur`, its tail dying behind
   // it), the `hit` on the wound (a ring thrown out, a spiky burst, the boss driven back `push` m over `pushDur`), the
   // `bolt` out of his back to `to` m in `dur` (held to `hold`), the line bursting into jagged `shards` at `at`, and red
-  // `ribbons` drifting off it. Every blob of the rush, the bolt and the hit is drawn over the scene (SEEN).
+  // `ribbons` drifting off it. Round 17 (the owner: the beam starts at the last hit point and the boss is always a
+  // layer on top of it): no rush (`rush.on` false), no entry flash or ring, and the hit with `under` depth-tested like
+  // the bolt, so nothing of it is ever drawn over him.
   clipM: {
     contact: {
       lance: { n: 18, speed: [8, 16], size: [0.3, 0.12], heat: 2.6, life: 0.36, drag: 3.2 }, // (stops a few metres past him)
       ring: { r: 0.95, n: 44, w: 0.2, heat: 2.4, life: 0.36 },
       rays: { n: 16, len: [0.8, 2.6], step: 0.12, w: [0.26, 0.04], heat: [2.4, 1.1], life: 0.3, cone: 1.2 },
     },
-    rush: { back: 5, dur: 0.12, step: 0.1, tail: 2.2, w: [0.25, 1.0], heat: [1.1, 2.5], life: 0.022 },
+    rush: { on: false, back: 5, dur: 0.12, step: 0.1, tail: 2.2, w: [0.25, 1.0], heat: [1.1, 2.5], life: 0.022 },
+    under: true, // (round 17: the hit's ring and spikes depth-tested too: he is always drawn over every blob of it)
+    // (round 17: the palette the kill lends the void slot, on top of `glare`: the fire field's tongues climb the
+    //  picture and its warp smears it, both after the depth test, so heat below him would climb over him; flat here)
+    pal: { lick: 0, warp: 0.15 },
     hit: { ring: { r: [0.5, 2.2], n: 48, w: 0.26, heat: 2.6, life: 0.16, speed: 9 }, spikes: 22, len: [0.5, 2.0], step: 0.12, w: [0.26, 0.05], hollow: 0.6, heat: [2.7, 1.2], life: 0.1, shake: 0.55 },
     push: 1.0, pushDur: 0.32,
     // (round 16, the owner: "not like cover him but have the beam travel through the boss": it goes in at his front
     //  (`body` m before his centre: a small flash there drawn over him), the rest depth-tested so his body hides it inside
     //  him, and it comes out of his back (`exit`: a spray along the blow); it rides with him as he is driven back)
-    bolt: { body: 0.3, entry: { core: 0.42, heat: 2.6 }, exit: { n: 14, seg: 5, speed: [6, 14], spread: 0.35, w: [0.28, 0.05], heat: 2.3, life: [0.2, 0.35], drag: 2.6 }, to: 4.5, dur: 0.16, hold: 0.52, step: 0.12, core: [0.24, 0.08], glow: [0.6, 0.3], coreHeat: [2.8, 1.25], glowHeat: [1.6, 0.85], life: 0.035, jag: 0.14,
+    bolt: { body: 0.3, from: 0, entry: { core: 0, heat: 2.6 }, exit: { n: 14, seg: 5, speed: [6, 14], spread: 0.35, w: [0.28, 0.05], heat: 2.3, life: [0.2, 0.35], drag: 2.6 }, to: 4.5, dur: 0.16, hold: 0.52, step: 0.12, core: [0.24, 0.08], glow: [0.6, 0.3], coreHeat: [2.8, 1.25], glowHeat: [1.6, 0.85], life: 0.035, jag: 0.14,
       // the owner, round 15: the beam shoots out whole, travels only `to` m past his back and stops (eased out over `dur`),
       // THEN it fizzles: from `fizzle` s it breaks into dashes `dash` m long that go out one by one (the far end first,
       // `gap` the share dark), cooling to red, `embers` a frame left where it goes out
-      dash: 0.6, gap: [0, 1.05], fizzle: 0.24, embers: 6, ring: { r: 0.55, n: 30, w: 0.08, heat: 1.9 } },
+      dash: 0.6, gap: [0, 1.05], fizzle: 0.24, embers: 6, ring: { r: 0.55, n: 0, w: 0.08, heat: 1.9 } },
     shards: { at: 0.36, every: 0.3, n: 3, seg: 6, speed: [6, 16], along: [-3, 8], w: [0.32, 0.05], heat: 2.2, life: [0.25, 0.5], drag: 2.4, sparks: 60 },
     ribbons: { at: 0.5, n: 90, size: [0.16, 0.4], heat: 0.8, life: [0.45, 0.85], drift: 0.8, rise: 0.35 },
   },
@@ -334,6 +340,8 @@ export const lanceHold = () => (lanceOn() ? LANCE_LOOK.hold[V(DB_LANCE.mode)] : 
 export const lanceSlow = () => (lanceOn() ? LANCE_LOOK.slow[V(DB_LANCE.mode)] : null);
 
 /** The impact frames for the switch (null: the kill frame's own). */
+/** The palette the kill frame lends the void slot for the finisher's lance, or null for its own pick (m: glare, flat). */
+export const lancePal = (base) => (MM() && LANCE_LOOK.clipM.under && base ? { ...base, ...LANCE_LOOK.clipM.pal } : null);
 export const lanceFrames = () => (lanceOn() ? (J() && !KF() && easyRun()?.frames) || LANCE_LOOK.frames[DB_LANCE.mode] || null : null);
 /** The paper's ink edge colour for the switch (null: none). */
 export const lanceRim = () => (REF() ? LANCE_LOOK.rim : null);
@@ -1190,7 +1198,7 @@ export function lanceBeamStart(kf) {
   const hp = kf.game?.player?.position, b = kf.game?.dragon?.position;
   const gap = hp && b ? Math.max(0.5, Math.hypot(fin(hp.x) - fin(b.x), fin(hp.z) - fin(b.z))) : 1.2;
   BEAM.t0 = kf.realNow;
-  BEAM.s = MM() ? -(gap + LANCE_LOOK.clipM.rush.back) : LL() ? 0 : -(gap + LANCE_LOOK.beam.from); // (l: out of the wound, never behind the hero; m: the rush from behind him)
+  BEAM.s = MM() ? (LANCE_LOOK.clipM.rush.on ? -(gap + LANCE_LOOK.clipM.rush.back) : 0) : LL() ? 0 : -(gap + LANCE_LOOK.beam.from); // (l: out of the wound, never behind the hero; m: the rush from behind him)
   BEAM.last = -1;
   BEAM.gap = gap;
   BEAM.seed = kf._r?.(0, 97) ?? 0;
@@ -1241,6 +1249,15 @@ function sideOf(d) {
   SIDE.z = d.x;
   return SIDE;
 }
+/** The boss's drawn lean, m per metre of height (installLean): a point `h` m above the blow's height is drawn
+ *  (x + lx * h, z + lz * h); 0 for a body without one. The burst laid in this sheared plane sits in his drawn body. */
+function leanOf(g, out) {
+  const ln = g?.dragon?.lean;
+  out.x = ln?.on ? fin(ln.k) * fin(ln.dx) : 0;
+  out.z = ln?.on ? fin(ln.k) * fin(ln.dz) : 0;
+  return out;
+}
+const LEANV = { x: 0, z: 0 };
 
 /** m, the last blow's contact (the clip's 100-104): a thin lance thrown out of his back, a ring round the blow's line,
  *  rays fanned out on his far side; drawn over the scene (the lance goes through him). */
@@ -1251,10 +1268,10 @@ function clipContact(kf, F) {
     const f = i / (L.n - 1), sp = L.speed[0] + (L.speed[1] - L.speed[0]) * f, w = L.size[0] + (L.size[1] - L.size[0]) * f;
     F.spawn({ x: c.x + d.x * 0.3, y: c.y, z: c.z + d.z * 0.3, vx: d.x * sp, vz: d.z * sp, life: L.life * (0.7 + 0.3 * f), size: w, sizeEnd: w * 0.4, heat: L.heat, heatEnd: 0.5, kind: 'void', drag: L.drag }); // (his body hides it inside him)
   }
-  const R = C.ring;
+  const R = C.ring, lv = LANCE_LOOK.clipM.under ? leanOf(kf.game, LEANV) : ((LEANV.x = 0), (LEANV.z = 0), LEANV);
   for (let i = 0; i < R.n; i++) {
     const a = (i / R.n) * Math.PI * 2, ca = Math.cos(a) * R.r, sa = Math.sin(a) * R.r;
-    F.spawn({ x: c.x + sd.x * ca, y: c.y + sa, z: c.z + sd.z * ca, life: R.life, size: R.w, sizeEnd: R.w * 0.5, heat: R.heat, heatEnd: 0.4, kind: SEEN });
+    F.spawn({ x: c.x + sd.x * ca + lv.x * sa, y: c.y + sa, z: c.z + sd.z * ca + lv.z * sa, life: R.life, size: R.w, sizeEnd: R.w * 0.5, heat: R.heat, heatEnd: 0.4, kind: LANCE_LOOK.clipM.under ? 'void' : SEEN });
   }
   // the rays: in the picture's plane, round the direction the blow runs on screen (up, away from the hero)
   let du = d.x * cr.x + d.z * cr.z, dv = d.x * cu.x + d.z * cu.z;
@@ -1276,11 +1293,11 @@ function clipBeam(kf, F) {
   if (now - BEAM.last < 1 / 60) return; // (once a frame)
   BEAM.last = now;
   const g = kf.game, B = kf.bl, c = B.c, d = B.d, sd = sideOf(d), cr = kf.cr, cu = kf.cu, A = g?.fx?.add, SP = LANCE_LOOK.spark;
-  const RU = M.rush, BO = M.bolt, end = RU.dur + BO.hold + 0.2;
+  const RU = M.rush, BO = M.bolt, rd = RU.on ? RU.dur : 0, end = rd + BO.hold + 0.2, HK = M.under ? 'void' : SEEN;
   if (t > Math.max(end, M.ribbons.at + 0.05)) return void (BEAM.t0 = -1);
   const pt = (s, out) => ((out.x = c.x + d.x * s), (out.y = c.y), (out.z = c.z + d.z * s), out);
   // the rush: a wide cone racing from behind the hero to the wound; only the stretch the head crossed this frame is drawn
-  if (t <= RU.dur + 1 / 60) {
+  if (RU.on && t <= RU.dur + 1 / 60) {
     // (a comet: the head and a short tail redrawn each frame; it never leaves a column behind the hero)
     const s0 = -(BEAM.gap + RU.back), u = Math.min(1, t / RU.dur), sh = s0 * (1 - u * u), st = Math.max(s0, sh - RU.tail);
     for (let s = st; s <= sh; s += RU.step) {
@@ -1290,46 +1307,52 @@ function clipBeam(kf, F) {
     }
     BEAM.s = sh;
   }
-  if (t < RU.dur) return;
+  if (t < rd) return;
   // the hit, once: a ring thrown out round the line, spikes all round the wound, a shake
   const H = M.hit;
-  const dr0 = g?.dragon?.position;
+  const dr0 = g?.dragon?.position, lv = M.under ? leanOf(g, LEANV) : ((LEANV.x = 0), (LEANV.z = 0), LEANV);
   if (BEAM.ph < 1) {
     BEAM.ph = 1;
     BEAM.s = 0;
     // (the beam rides with him: its line from where he stands now; s along it from the contact; his centre at `sc`)
     BEAM.ox = fin(dr0?.x, c.x);
     BEAM.oz = fin(dr0?.z, c.z);
-    BEAM.sc = dr0 ? (dr0.x - c.x) * d.x + (dr0.z - c.z) * d.z : 0.3;
+    // (his centre where he is DRAWN at the blow's height: a duelist is drawn sheared away from the camera,
+    //  installLean, k m per metre of height; the contact is a point of the drawn blade, so the two agree. From his
+    //  root the centre sat ~0.6 m in front of his drawn chest and the beam was drawn over him; round 17)
+    const ln = g?.dragon?.lean, hy = c.y - fin(dr0?.y, 0), lx = ln?.on ? fin(ln.k) * fin(ln.dx) * hy + fin(ln.ox) : 0, lz = ln?.on ? fin(ln.k) * fin(ln.dz) * hy + fin(ln.oz) : 0;
+    BEAM.sc = dr0 ? (dr0.x + lx - c.x) * d.x + (dr0.z + lz - c.z) * d.z : 0.3;
     for (let i = 0; i < H.ring.n; i++) {
       const a = (i / H.ring.n) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), r = H.ring.r[0];
-      F.spawn({ x: c.x + sd.x * ca * r, y: c.y + sa * r, z: c.z + sd.z * ca * r, vx: sd.x * ca * H.ring.speed, vy: sa * H.ring.speed, vz: sd.z * ca * H.ring.speed, life: H.ring.life, size: H.ring.w, sizeEnd: H.ring.w * 0.6, heat: H.ring.heat, heatEnd: 0.5, kind: SEEN, drag: 3 });
+      F.spawn({ x: c.x + sd.x * ca * r + lv.x * sa * r, y: c.y + sa * r, z: c.z + sd.z * ca * r + lv.z * sa * r, vx: (sd.x * ca + lv.x * sa) * H.ring.speed, vy: sa * H.ring.speed, vz: (sd.z * ca + lv.z * sa) * H.ring.speed, life: H.ring.life, size: H.ring.w, sizeEnd: H.ring.w * 0.6, heat: H.ring.heat, heatEnd: 0.5, kind: HK, drag: 3 });
     }
     g?.shake?.(H.shake);
   }
   // the spikes: a fresh crackling set each frame while the bolt is young
-  if (t < RU.dur + 0.16) {
-    const k = 1 - (t - RU.dur) / 0.16;
+  if (t < rd + 0.16) {
+    const k = 1 - (t - rd) / 0.16;
     for (let i = 0; i < H.spikes; i++) {
       const a = (i / H.spikes) * Math.PI * 2 + kf._r(-0.15, 0.15), ca = Math.cos(a), sa = Math.sin(a);
       const Ln = kf._r(H.len[0], H.len[1]) * (sa < -0.3 ? 0.45 : 1) * (0.6 + 0.4 * k), m = Math.max(2, Math.round(Ln / H.step));
       for (let j = 1; j <= m; j++) {
         const f = j / m, r = H.hollow + Ln * f, w = H.w[0] + (H.w[1] - H.w[0]) * f; // (hollow: he shows through the burst's middle)
-        F.spawn({ x: c.x + (cr.x * ca + cu.x * sa) * r, y: c.y + (cr.y * ca + cu.y * sa) * r, z: c.z + (cr.z * ca + cu.z * sa) * r, life: H.life, size: w, sizeEnd: w * 0.4, heat: H.heat[0] + (H.heat[1] - H.heat[0]) * f, heatEnd: 0.3, kind: SEEN });
+        const px = M.under ? sd.x * ca + lv.x * sa : cr.x * ca + cu.x * sa, py = M.under ? sa : cr.y * ca + cu.y * sa, pz = M.under ? sd.z * ca + lv.z * sa : cr.z * ca + cu.z * sa;
+        F.spawn({ x: c.x + px * r, y: c.y + py * r, z: c.z + pz * r, life: H.life, size: w, sizeEnd: w * 0.4, heat: H.heat[0] + (H.heat[1] - H.heat[0]) * f, heatEnd: 0.3, kind: HK });
       }
     }
   }
   // the push: he is driven back along the blow, eased out
-  const dr = g?.dragon, pu = Math.min(1, (t - RU.dur) / M.pushDur), want = M.push * (1 - (1 - pu) * (1 - pu));
+  const dr = g?.dragon, pu = Math.min(1, (t - rd) / M.pushDur), want = M.push * (1 - (1 - pu) * (1 - pu));
   if (dr?.moveBy && want > BEAM.pushed) {
     dr.moveBy(d.x * (want - BEAM.pushed), d.z * (want - BEAM.pushed));
     BEAM.pushed = want;
   }
   // the bolt: in at his front, hidden inside him, out of his back to `to` m past it, eased to a stop, THEN fizzling
   // (dashes going out one by one, the far end first, cooling to red, embers); it rides with him (the push)
-  const tb = t - RU.dur, mx = fin(dr0?.x, BEAM.ox) - BEAM.ox, mz = fin(dr0?.z, BEAM.oz) - BEAM.oz;
+  const tb = t - rd, mx = fin(dr0?.x, BEAM.ox) - BEAM.ox, mz = fin(dr0?.z, BEAM.oz) - BEAM.oz;
   const ptB = (s, out) => ((out.x = c.x + mx + d.x * s), (out.y = c.y), (out.z = c.z + mz + d.z * s), out);
-  const sIn = BEAM.sc - BO.body, sOut = BEAM.sc + BO.body, len = 2 * BO.body + BO.to;
+  // (round 17: from `from` m before his centre, 0: it starts inside him, so no blob of it is ever in front of him)
+  const sIn = BEAM.sc - BO.from, sOut = BEAM.sc + BO.body, len = BO.from + BO.body + BO.to;
   if (tb < BO.hold) {
     const u = Math.min(1, tb / BO.dur), sh = len * (1 - (1 - u) * (1 - u) * (1 - u)), fade = tb < BO.hold - 0.1 ? 1 : (BO.hold - tb) / 0.1;
     const z = Math.max(0, Math.min(1, (tb - BO.fizzle) / (BO.hold - BO.fizzle))), zz = z * z * (3 - 2 * z); // (the fizzle, 0 .. 1)
@@ -1337,7 +1360,7 @@ function clipBeam(kf, F) {
     const n = Math.max(1, Math.round(sh / BO.step)), BR = BO.ring, EN = BO.entry;
     // the entry: where it goes into his front, a small flash and a thin ring round the line, drawn over him
     ptB(sIn - 0.05, P1);
-    F.spawn({ x: P1.x, y: P1.y, z: P1.z, life: BO.life, size: EN.core * (0.5 + 0.5 * fade) * (1 - 0.5 * zz), sizeEnd: EN.core * 0.6, heat: EN.heat - 1.2 * zz, heatEnd: 0.8, kind: SEEN });
+    if (EN.core > 0) F.spawn({ x: P1.x, y: P1.y, z: P1.z, life: BO.life, size: EN.core * (0.5 + 0.5 * fade) * (1 - 0.5 * zz), sizeEnd: EN.core * 0.6, heat: EN.heat - 1.2 * zz, heatEnd: 0.8, kind: SEEN });
     for (let i = 0; i < BR.n; i++) {
       const a = (i / BR.n) * Math.PI * 2, ca = Math.cos(a) * BR.r, sa = Math.sin(a) * BR.r;
       F.spawn({ x: P1.x + sd.x * ca, y: P1.y + sa, z: P1.z + sd.z * ca, life: BO.life, size: BR.w * fade * (1 - zz), sizeEnd: BR.w * 0.7, heat: BR.heat, heatEnd: 0.6, kind: SEEN });

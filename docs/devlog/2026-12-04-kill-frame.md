@@ -170,6 +170,18 @@ his back a spray of streaks (`bolt.exit`); the line is anchored to him (`BEAM.ox
 as he is driven back; the shards and ribbons start at his back; the contact's lance is void too; the hit's spikes are
 hollow (0.6: none in his middle). The test now counts only the entry and the burst drawn over him (1303 of 2575).
 
+**Round 17 (2026-12-06): from the hit, and he is always on top** (the owner: "it looks like a random beam projectile
+spawning from off camera ... the beam projectile needs to start from the last hit point ... the boss needs to be a
+layer on top of the beam"). The rush from behind the hero is off (`rush.on`); the entry flash and ring are gone; the
+bolt starts at `from` 0 m before his centre, so no blob of it is ever in front of him. The cause of the overlap: a
+duelist is drawn SHEARED away from the camera (`installLean`, k 0.55 m per metre of height), and the contact is a point
+of the drawn blade, while his centre was taken from his root; at chest height that put the beam's start ~0.6 m in front
+of his drawn chest. `BEAM.sc` is now his drawn centre (`dragon.lean`). With `clipM.under` the hit's ring, its spikes and
+the contact ring are depth-tested void heat laid in his leaned body plane (side and up, sheared like him; the camera's
+plane threw the lower spikes 1.5 m toward the camera, over his legs), and the kill frame lends `glare` with `clipM.pal`
+(lick 0, warp 0.15): the fire field's tongues climb the picture after the depth test. The test: nothing drawn over the
+scene, the line starts at his drawn centre (0.06 m past the contact; lean 0.55).
+
 **Files:** `src/combat/killLance.js` (new: the lance), `src/entities/player/deathblow.js` (`DB_THROUGH`, `deathblowWaits`), `src/combat/killFrame.js` (new), `src/combat/refHits.js` (new), `src/render/pipeline.js` (the
 `uKill` block in the final pass), `src/render/fireField.js` (`paletteOf`), `src/ui/tells.js` (built and
 stepped there), `src/entities/player/player.js` (`_tryKillDash`, the kill dash's hit and pass-through),
