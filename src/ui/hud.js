@@ -19,6 +19,15 @@ import { gradeLookNow } from './recordLooks.js';
 import { TellEdges } from './tells.js';
 import { StreakCounter } from './streakCounter.js';
 import { lookOf } from '../entities/enemies/duelist/lookSwitch.js';
+// the deathblow's screen cut (the line of light across the whole frame on each of its blows): off, the owner's call
+// 2026-12-06 ("the random slashes in the background"); ?dbScreenCut=1 brings it back. The dodge flurry keeps it.
+const DB_SCREEN_CUT = (() => {
+  try {
+    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('dbScreenCut') === '1';
+  } catch {
+    return false;
+  }
+})();
 
 // HUD (ADR-098): an ASCII overlay drawn straight on the game, with no panels in play: the player's
 // rows (HP, guard, crit, streak, flasks) and the boss's name and bars are text meters
@@ -161,6 +170,7 @@ export class Hud {
     // the flurry: a count over the target for every cut that lands, and its name once the last has
     on('player:flurry', (d) => {
       this._flurryStreak = Math.round(num(this.game.player?.streak, 0));
+      this._flurryArt = d.art;
       if (d.art === 'riposte') this.calls.riposte(d.strikes);
     });
     // a foe's streak of guards (a duelist): pips beside his name; lit when his flurry may come
@@ -172,6 +182,7 @@ export class Hud {
     });
     on('player:flurryHit', (d) => {
       const last = !!d.last, n = Math.round(num(d.n));
+      if (d.planted && this._flurryArt === 'deathblow' && !DB_SCREEN_CUT) return; // (the deathblow: no screen cut)
       if (num(d.of) >= 2 || last) {
         const A = this.slashes[0], a = ((n * 67) % 150) - 75;
         A.style.setProperty?.('--a', `${a}deg`);

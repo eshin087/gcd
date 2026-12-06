@@ -573,6 +573,7 @@ export function deathblowTakeHit(P, point, out) {
   out.posture = 0;
   out.flash = S.rc ? DEFENSE.deathblow.read.hurtFlash : DEFENSE.deathblow.flash;
   out.reel = last ? 2 : 1;
+  out.spare = !last; // (he lives until the last blow: duelist.takeHit keeps him at 1 hp; the owner's call, 2026-12-06)
   // the read: he stays thrown open while the break's reel runs (keepOpen); every blow drives him back (shove)
   out.keepOpen = S.rb;
   out.shove = S.rs && !last ? DEFENSE.deathblow.read.shove : 0;

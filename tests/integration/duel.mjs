@@ -4691,7 +4691,7 @@ async function scenarioDeathblow() {
     run(G, 0.3);
     d.posture = o.near ? nearBreak() : o.posture ?? 0;
     d.postureTimer = 0;
-    d.hp = d.maxHp;
+    d.hp = o.hp ?? d.maxHp;
     p.hp = p.maxHp;
     p.debug.god = !o.hurt;
     p.streak = o.streak ?? 0;
@@ -4704,6 +4704,7 @@ async function scenarioDeathblow() {
       if (nm === 'combat:flash' && e?.attack === move && flashT === null) flashT = game.time;
       if (nm === 'player:parry' && !t.parry) { t.parry = { ...e }; t.ox = p.position.x; t.oz = p.position.z; t.run1 = p.parryRun; t.tParryR = game.realTime; t.parryGap = Math.hypot(p.position.x - d.position.x, p.position.z - d.position.z); }
       if (nm === 'player:flurry') { t.ev = { ...e }; t.tFlurry = game.realTime; }
+      if (nm === 'player:flurryHit') (t.hpAt ??= []).push({ hp: d.hp, mode: d.mode, last: !!e.last });
       if (nm === 'player:flurryHit') { t.hits.push({ ...e }); t.hitT.push(game.time); t.hitR.push(game.realTime); t.hitGap.push(Math.hypot(p.position.x - d.position.x, p.position.z - d.position.z)); t.steps.push(p.db.step ?? 0); }
       if (nm === 'player:flurryEnd') { t.end = { ...e }; t.tCut = game.realTime; }
       if (nm === 'player:hurt') t.hurt++;
@@ -4929,6 +4930,20 @@ async function scenarioDeathblow() {
       assert(t.parry?.tell === 'blue' && t.ev?.art === 'deathblow' && t.hurt === 0, '(g) blueTell a: the blue blow is still cued, parried and answered');
     }
     DF.setBlueTell(DF.BLUE_TELL_DEFAULT);
+  }
+  // (spare) THE LAST BLOW KILLS (the owner, 2026-12-06: the whole combo always plays): a boss low enough to die on the
+  // first blow keeps 1 hp through every blow before the last (takeHit's `spare`), and the last one fells him
+  for (const [run, hp] of [[2, 20], [5, 40]]) {
+    const full = take('deathblow', { move: 'fallingAsh', run, secs: 6, posture: run > 0 ? 20 : 0 });
+    const t = take('deathblow', { move: 'fallingAsh', run, secs: 6, posture: run > 0 ? 20 : 0, hp });
+    game.world.restore?.(); // (he died: bring him back for the parts after this one)
+    d.debug.reset();
+    duel(G, { dist: 2.0 });
+    const H = t.hpAt ?? [], n = t.hits.length;
+    out(`   (spare) run ${run} hp ${hp}: ${n} blows (full hp ${full.hits.length}) · hp after each ${H.map((h) => `${Math.round(h.hp)}${h.mode === 'dying' || h.mode === 'dead' ? '†' : ''}`).join(' ')}`);
+    assert(n >= 2 && n === full.hits.length && t.end?.art === 'deathblow' && t.end.strikes === n, `(spare) run ${run}: the whole combo plays at ${hp} hp (${n} of ${full.hits.length})`);
+    assert(H.slice(0, -1).every((h) => h.hp >= 1 && h.mode !== 'dying' && h.mode !== 'dead'), `(spare) run ${run}: he lives through every blow before the last (${H.map((h) => h.hp).join(' ')})`);
+    assert(H.length === n && H[n - 1].last && H[n - 1].hp <= 0, `(spare) run ${run}: the last blow fells him (${H[n - 1]?.hp})`);
   }
   // (w) THE WEIGHT (`?dbfx=e`, the default; ADR-294): the hit-pause grows from weight.hold[0] to hold[1] and the finisher
   // holds finHold, its wind-up finWind; every blow drives him back further; the screen takes no cold cast
