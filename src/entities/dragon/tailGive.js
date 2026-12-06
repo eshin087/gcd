@@ -30,7 +30,8 @@ export const TAIL_GIVE = TAIL_GIVES[TAIL_GIVE_NAME];
 // (GCD_TAIL_SETTLE): once nothing drives the tail (its rest shape's tip slower than drive[0] .. drive[1] m/s: the swing
 // or the turn is over), in a strike and for `hold` s after it, the drake's tail springs are damped up to `zeta` (from
 // 0.5) and the GLB's up to `glbZ`, coming in at `rate` 1/s; `0` no settle (round 6, the wiggle).
-//   a     one swing back, then it fades        b     softer still: two swings fading
+//   a     one swing back, then it fades (the default, the owner's pick 2026-12-06)
+//   b     softer still: two swings fading (not picked)
 //   dead  round 7 (stops without a swing back, "too dead")
 export const TAIL_SETTLES = Object.freeze({
   a: Object.freeze({ zeta: 1.1, glbZ: 1.0, drive: [12, 30], hold: 1.5, rate: 8 }),
@@ -42,7 +43,7 @@ const pickSettle = () => {
   const q = globalThis.location ? new URLSearchParams(globalThis.location.search).get('tailSettle') : globalThis.process?.env?.GCD_TAIL_SETTLE;
   return q && TAIL_SETTLES[q] ? q : 'a';
 };
-/** The chosen settle's name ('a' | 'b' | 'dead' | '0'; default 'a'). */
+/** The chosen settle's name ('a' | 'b' | 'dead' | '0'; default 'a', the owner's pick). */
 export const TAIL_SETTLE_NAME = pickSettle();
 /** The chosen settle (a copy: the Lab / console may tune it live). */
 export const TAIL_SETTLE = { ...TAIL_SETTLES[TAIL_SETTLE_NAME] };
