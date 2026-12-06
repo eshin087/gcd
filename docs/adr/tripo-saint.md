@@ -35,6 +35,11 @@ checked before anything ships (the owner plans to sell the game).
 - **The close blows:** Lead Hand (box_01 / box_03), Rising Hands (box_02, the man's three-hit string), Rising Heel
   (front_kick_01, blue), Turning Heel (front_kick_02, red). The man's in phases 1-2, the machine's (harder) in 3-4.
   Numbers in `tuningTripo.js`. World hits through FsMelee's `fsBlow`.
+- **His new detail in lighter letters** (`?tripoView=a|b`, the owner's note on the first page; after the Hauler's
+  Tripo pass): each model is printed from its own texture by the creature letter pass (a matcap material with the
+  texture, lifted out of linear light by `pow(c, 0.62)`, alpha = the ART flag), and the pipeline's `uArtUnder` shows
+  the picture between the letters (`a` [0.5, 0.1], `b` [0.8, 0.25]). The box the letter pass runs in takes extra sources
+  from `root.userData.artBox`. Not in the sold build; the textures are untracked with the GLBs.
 - **Off by default.** No switch = today's body, kit and timing; the headless suites never set it (the saint suite's
   `tripo` scenario forces it to check the data).
 

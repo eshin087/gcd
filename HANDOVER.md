@@ -158,6 +158,10 @@ not stack history here (that is the devlog's job). Keep each section short.
 - **[owner, 2026-12-01] The False Saint fights in a cathedral by day, open to its town** (ADR-saint-cathedral,
   look `warm`): no people shown, no black void above an interior (62 m ceiling), grass outside. His beams'
   floor marks are soot and a cooling glow, no letters (`?fsMarks=glow`).
+- **[owner, 2026-12-05] The False Saint in the two Tripo models, kept behind `?saintModel=tripo`** (ADR-tripo-saint):
+  with the four close blows from their clips. Left on purpose for now: the legs ~10 % shorter than Tripo drew them (the
+  rig's fixed lengths) and Rising Hands' small first punch. "Lighter ASCII" means the Hauler's way (the texture's
+  detail showing between fainter letters, `?tripoView`), not brighter fills. Tripo's output licence is unchecked.
 - **[owner, 2026-11-29] The grove: thin, dense bamboo E** (ADR-316, `?bamboo=`); thick "timber" canes were
   rejected.
 

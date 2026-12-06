@@ -33,15 +33,33 @@ close attacks. All behind the switch; no switch = today.
 phone's size), script 4.38 ms; Tripo 86 / 331 k, GPU 0.97 ms (1.23), script 5.14 ms (CPU skinning +0.75, the boss +0.26).
 The cost budget (headless, today's body) is unchanged.
 
+**The owner's verdict (first page) and the lighter letters.** Keep the models (behind the switch), add the four blows,
+leave Rising Hands' small first punch and the short legs for now, and "show me a little light ascii to show his new
+details". A first try lit his fills brighter (`?tripoLight`); the owner meant the Hauler's way instead, so it was
+dropped unpushed. Built after the Hauler (`hauler/tripoPlain.js`): `?tripoView=a|b` prints each model from its own
+texture through the creature letter pass, with the picture showing between the letters (the pipeline's `uArtUnder`,
+the Hauler's lines copied as they are).
+- The bake also writes one texture point per vertex (`tuv`; both GLBs have exactly one UV per vertex) and the two
+  textures as `docs/art/tripo/saint-human.png` / `saint-cyborg.png` (untracked, as the GLBs); `tripoLoad` fetches them
+  with the parts, so the print is there from his first frame.
+- The textures are decoded to linear light, so his charcoal suit came out ~2 % bright (gain 1.9 and 4.5 printed him
+  black; an exp curve whitened the face). `pow(c, 0.62)` gives the texture's own tones back.
+- The letter pass runs only inside the creature box, which `_updateActorBoxes` built from batched ART meshes; his set
+  has none. One additive hook: a set's `root.userData.artBox` (extra meshes whose bounds join the box), here a
+  two-point `printBox` round him (`TUNING_TRIPO.printBox`). Without it his letters were clipped to rectangles.
+- Never in the sold build (`STORE_BUILD`). For films, `?tripoBare=1` with `?fsReveal=a` holds his shell off so the
+  machine shows (the default hit mode only tears where blows land; dev only).
+
 **Files:** `scripts/blender/tripo_saint.py`, `scripts/blender/build-tripo-saint.mjs`, `src/entities/enemies/falseSaint/`
 (`tripo.js`, `tripoClip.js`, `tripoParts.js`, `tuningTripo.js`, `moves/tripoMoves.js`, `moves/melee.js`, `look.js`),
-`tests/integration/saint.mjs` (`tripo`). The GLBs stay untracked in `docs/art/tripo/`.
+`tests/integration/saint.mjs` (`tripo`), `src/render/pipeline.js` (`uArtUnder`, `artBox`), `docs/ARCHITECTURE.md`.
+The GLBs and the textures stay untracked in `docs/art/tripo/`.
 
 **Tested by:** `node tests/integration/saint.mjs . tripo` (off: no Tripo blow; on: data rules, clip frames, contact on
 the impact), `saint.mjs . data`; films with `scripts/moves/sheet.mjs --actor foundry --query saintModel=tripo`.
 
-**Open:** the owner's verdict; Tripo's output licence before anything ships; the legs read ~10 % shorter than Tripo drew
+**Open:** the owner's pick of the lighter letters (a / b or neither); Tripo's output licence before anything ships; the legs read ~10 % shorter than Tripo drew
 them (the rig's fixed lengths); the clips' own root travel is not used (a step can slide); the jacket's skirt is read as
 pants (both charcoal); Rising Hands' first (left) punch is small; the machine's blows are gated by phase (3-4) while the
 drawn model follows the shards; not yet checked: the guns against the Tripo hands, the death on the models, a blind
-watcher pass; no shared-engine hook added (`duelist/*` untouched).
+watcher pass; no `duelist/*` change; the print's cells step at his outline as the Hauler's do.

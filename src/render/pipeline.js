@@ -436,6 +436,9 @@ export class Pipeline {
         // LETTING GO (letGo.js): the dying wyrm's letters let go cell by cell and fall; shared with
         // its materials (uWyrmGrid: the art cell and the grid anchor; uWyrmLetGo.x: 0 = off)
         ...letGoUniforms(U),
+        // the source picture under a creature's letters (a review aid, hauler/tripoPlain.js `?tripoView=a|b`): x = how
+        // bright the model shows between the letters, y = how much the letters dim; x = 0 (everywhere else): off
+        uArtUnder: (U.uArtUnder ??= { value: new THREE.Vector2(0, 0) }),
         // a falling letter: x = how much it takes the ember colour as it falls, y = its brightness
         // floor (a dim charcoal letter still reads while it falls), z = how dark the body behind it
         // goes (its backing), w = brightness of the ember colour
@@ -543,6 +546,7 @@ export class Pipeline {
         uniform float uArtMax;
         uniform vec2 uArtDither;
         uniform vec2 uArtEdge;
+        uniform vec2 uArtUnder;
         uniform vec4 uWyrmTone;
         uniform vec4 uWyrmGlyph;
         uniform vec4 uWyrmAtlas;
@@ -1245,7 +1249,9 @@ export class Pipeline {
               if (uFlame.z > 0.5) hazeCell(abase + 0.5 * uArtCell, acell);
               // (a thin dark gap round the hero where this cell covers him: his cyan figure stays apart
               // from the wyrm's letters, also over its glow)
-              gl_FragColor = vec4(wyrmCell(ca, cp, acell, (pa - abase) / uArtCell, stroke) * (1.0 - seenHalo(px)), 1.0);
+              vec3 wc = wyrmCell(ca, cp, acell, (pa - abase) / uArtCell, stroke);
+              if (uArtUnder.x > 0.0 && isArt(sp.a) && !isHero(sp.a)) wc = max(wc * (1.0 - uArtUnder.y), sp.rgb * uArtUnder.x);
+              gl_FragColor = vec4(wc * (1.0 - seenHalo(px)), 1.0);
               return;
             }
             gRip = vec4(0.0); // (the props never take it)
@@ -1927,6 +1933,11 @@ export class Pipeline {
           else if (fl > 0.49 && fl < 0.55) wyrm = true;
         }
       }
+      // (a human boss who also draws a FLAG.ART body outside his set: `userData.artBox` on the set's root, the meshes
+      // that bound it (the False Saint's Tripo models printed from their texture, falseSaint/tripo.js `?tripoView`):
+      // the creatures' pass prints it, inside a box that takes them in too)
+      const extra = set.root.userData?.artBox ?? null;
+      if (extra) wyrm = true;
       if (!human && !wyrm) continue;
       if ((human && bFull) && (wyrm && wFull)) continue;
       const srcs = set.sources;
@@ -1936,8 +1947,9 @@ export class Pipeline {
         continue;
       }
       const extraR = wyrm ? 0.35 : 0.2;
-      for (let bi = 0; bi < srcs.length; bi++) {
-        const src = srcs[bi];
+      const nSrc = srcs.length + (extra ? extra.length : 0);
+      for (let bi = 0; bi < nSrc; bi++) {
+        const src = bi < srcs.length ? srcs[bi] : extra[bi - srcs.length];
         if (!src || src.visible === false) continue;
         const m = src.matrixWorld?.elements;
         if (!m) continue;

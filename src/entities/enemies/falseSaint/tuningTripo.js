@@ -33,6 +33,13 @@ export const TUNING_TRIPO = Object.freeze({
     windup: 0.95, damage: 22, damageM: 30, knockback: 5.5, knockbackM: 7.0, close: 0.7, reach: 2.4, ang: 1.6,
     clip: { name: 'front_kick_02', from: 1, hits: [23], to: 34, turn: -0.3 },
   },
+  /** `?tripoView=a|b` (tripo.js tripoView, after the Hauler's TRIPO_VIEW): the texture's tones lifted into the letter
+   *  pass, c^lift x gain (the texture is read in linear light, where his charcoal suit is ~2 % bright: the Hauler's
+   *  plain x 1.9 left it black, an exp curve whitened his face); under = [how bright the model shows between the
+   *  letters, how much the letters dim] (pipeline uArtUnder) */
+  view: { a: { lift: 0.62, gain: 1.0, under: [0.5, 0.1] }, b: { lift: 0.62, gain: 1.0, under: [0.8, 0.25] } },
+  /** the letter pass's box round the printed models, on his root (rig units): [reach either way, bottom, top] */
+  printBox: [1.5, -0.15, 2.5],
   /** the clip on the pose: fade in at the move's start, out after it ends (s) */
   fadeIn: 0.1,
   fadeOut: 0.22,

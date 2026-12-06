@@ -4357,8 +4357,21 @@ async function scenarioTripo() {
       }
     }
     assert(!bad.length, `${checked} realisations: windups, gaps, tells, zones and clip frames as the rules ask${bad.length ? ': ' + bad.join('; ') : ''}`);
+    // the lighter letters (`?tripoView=a|b`): only the views in the tuning, each with finite numbers; both bakes carry
+    // one texture point per vertex for the print
+    const { tripoView } = await imp('src/entities/enemies/falseSaint/tripo.js');
+    const { TUNING_TRIPO } = await imp('src/entities/enemies/falseSaint/tuningTripo.js');
+    const seen = [];
+    for (const v of ['0', 'x', 'a', 'b']) { setLook('tripoView', v); seen.push(`${v}->${tripoView()}`); }
+    setLook('tripoView', null);
+    assert(seen.join(' ') === '0->null x->null a->a b->b', `tripoView: ${seen.join(' ')}`);
+    const nums = Object.values(TUNING_TRIPO.view).flatMap((o) => [o.lift, o.gain, ...o.under]).concat(TUNING_TRIPO.printBox);
+    assert(nums.every(Number.isFinite) && TUNING_TRIPO.printBox[2] > TUNING_TRIPO.printBox[1], `the view's numbers are finite (${nums.length})`);
+    const tuvN = (B) => Math.floor((Buffer.from(B.tuv ?? '', 'base64').length) / 4);
+    assert(tuvN(P.TRIPO_HUMAN) === P.TRIPO_HUMAN.n && tuvN(P.TRIPO_CYBORG) === P.TRIPO_CYBORG.n, `texture points: man ${tuvN(P.TRIPO_HUMAN)} / ${P.TRIPO_HUMAN.n}, machine ${tuvN(P.TRIPO_CYBORG)} / ${P.TRIPO_CYBORG.n}`);
   } finally {
     setLook('saintModel', null);
+    setLook('tripoView', null);
   }
 }
 
