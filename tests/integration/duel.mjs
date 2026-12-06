@@ -4936,6 +4936,8 @@ async function scenarioDeathblow() {
     DR0.setDbRead(DR0.DBREAD_DEFAULT);
     DBFX.setDbFx(DBFX.DBFX_DEFAULT);
     const V3 = new THREE.Vector3();
+    const { setLook: setLookS } = await imp('src/entities/enemies/duelist/lookSwitch.js');
+    setLookS('slam', '0'); // (the arena slam, ADR-arena-throws, is its own switch: this part measures the thrust alone)
     const thru = (mode) => {
       DR0.setDbThrough(mode);
       const m = { tip: null, at: null, slide: 0 };
@@ -4959,6 +4961,7 @@ async function scenarioDeathblow() {
     assert(ta.gap <= DR0.DB_THROUGH.gap + 0.4 && ta.gap >= DB.minGap - 0.45, `(thru) a: the contact within ${DR0.DB_THROUGH.gap + 0.4} m of him (${ta.gap.toFixed(2)} m; before ${t0.gap.toFixed(2)}), never on top of him`);
     assert(ta.slide <= 0.25, `(thru) a: he does not slide off the blade through the first 0.3 s (${ta.slide.toFixed(2)} m)`);
     DR0.setDbThrough(DR0.DBTHROUGH_DEFAULT);
+    setLookS('slam', null);
   }
   // (clean) THE CLEAN ENTRY (?killClean=a, ADR-kill-frame; the owner, 2026-12-04: "make it go into the charcter and the
   // tip disappears like its going intto him"): on the run-through's last cut nothing is drawn in front of his chest (the
@@ -5210,7 +5213,12 @@ async function scenarioDeathblow() {
       m.hold = LN.lanceHold();
       return m;
     };
+    const { setLook: setLookW } = await imp('src/entities/enemies/duelist/lookSwitch.js');
+    setLookW('slam', '0'); // (the lance's own pushes are measured alone; the slam is checked on its own below)
     const w0 = wave('h'), wj = wave('j'), wk = wave('k'), wl = wave('l'), wm = wave('m');
+    setLookW('slam', 'a');
+    const wms = wave('m'), wls = wave('l'); // (the arena slam on, as the game plays)
+    setLookW('slam', null);
     LN.setDbLance('j'); // (?dbEasy='s frames are j's; grey and fade apply to k too)
     const easyOf = (e) => {
       LN.setLanceLook(LN.DB_EASY, e);
@@ -5234,6 +5242,8 @@ async function scenarioDeathblow() {
     const mBolt = wm.far > 0 && wm.s2 > 0 ? +(wm.far - wm.s2).toFixed(2) : -1;
     out(`   (wave) m: after the frames ${wm.after} blobs (${wm.seen} drawn over the scene) · on the line behind the wound ${wm.behind}, the line starts at ${wm.minS} m (his drawn centre ${wm.sc}, lean ${wm.lean}), past him ${mBolt} s after the release · the boss driven back ${wm.push} m (l ${wl.push}) · the field's peak ${wm.peak}`);
     assert(wm.fl === 'WWWMMWW' && wm.minS > wm.sc - 0.15 && wm.minS < wm.sc + 0.6 && mBolt > 0 && wm.push > wl.push + 0.6 && wm.seen === 0 && wm.after > 500 && wm.peak < game.fx.fire.max * 0.85, `(wave) m: the beam starts inside him at the hit (${wm.minS} m, his centre ${wm.sc}; never in front of him) and leaves his back (${mBolt} s), the boss driven back further (${wm.push} m; l ${wl.push}, its own stagger), nothing drawn over him (${wm.seen} of ${wm.after}), room in the field (${wm.peak})`);
+    out(`   (wave) m with the arena slam on: driven back ${wms.push} m (off ${wm.push}) · l with it: ${wls.push} m (off ${wl.push})`);
+    assert(Math.abs(wms.push - wm.push) < 0.3 && wls.push > wl.push + 0.8, `(wave) m: the beam ending drives him back itself, the arena slam (?slam=a) does not throw him on top of it (${wms.push} m; off ${wm.push}); the others are thrown (l ${wls.push} m; off ${wl.push})`);
     assert(wk.star.at(-1) > wj.star.at(-1) * 2 && wk.after > wj.after + 150, `(wave) k: the finale at the last contact (${wk.star.at(-1)} vs j ${wj.star.at(-1)}) and the beam after the frames (${wk.after} vs j ${wj.after})`);
     assert(eN.g === 1 && eN.mix === 1 && eG.g < 0.8 && eF.mix < 0.6 && !/[BRK]/.test(eD.fl) && eW.fl.length <= 4 && eA.g < 0.8 && eA.mix < 0.6 && !/[BRK]/.test(eA.fl), `(wave) ?dbEasy=: grey ${eG.g}, fade ${eF.mix}, nodark ${eD.fl}, fewer ${eW.fl}, all ${eA.fl}`);
     LN.setLanceLook(LN.DB_AFTER, 'crescent');

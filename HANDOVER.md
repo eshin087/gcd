@@ -102,6 +102,8 @@ not stack history here (that is the devlog's job). Keep each section short.
   static line below the hit, a beam that breaks up before it shoots out, an endless beam, and any part of the burst
   or beam drawn over his body ("the boss needs to be a layer on top of the beam"). Why it lay over him: duelists are
   drawn sheared away from the camera (`installLean`), so aim at his drawn centre (`dragon.lean`), never his root.
+  Under this ending the last blow does NOT ask for the arena slam (`?slam=a`, ADR-arena-throws): the beam's own
+  ~1 m drive-back is the weight the owner approved, and a 1.6-3 m throw on top of it was never filmed.
 - **[owner, 2026-12-04] Big hits: starburst a** (`?bigHit=a`: a small white star, two tilted rings turning, a
   few drops). Turned down: the glint, the echo, the ember (fire) and the ground ring.
 - **[owner] Grove: an unanswered sword draw costs about half health (75 of 160 + knockdown), not a kill**;

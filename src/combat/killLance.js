@@ -322,6 +322,9 @@ export function lanceEasy(fl, nF, frame) {
   return { gain: on && easy('grey') ? E.gain : 1, mix };
 }
 /** j: the deathblow's extra weight per blow (null: none). */
+/** m, the beam through him: the last blow's own drive-back (clipM.push) is his weight, so the arena slam (?slam=a,
+ *  duelist/slam.js) does not throw him on top of it (the owner approved the ending as filmed, 2026-12-06). */
+export const lanceBeamThrough = () => MM() && KILLFX_MODE() !== '0';
 export const lanceWeight = () => (J() && KILLFX_MODE() !== '0' ? LANCE_LOOK.weight : null);
 
 /** f's streak path: d's, kept longer (the whole swing). */

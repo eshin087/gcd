@@ -184,7 +184,10 @@ scene, the line starts at his drawn centre (0.06 m past the contact; lean 0.55).
 
 **Shipped (2026-12-06): the owner picked it ("Ship it") after round 17.** `DBLANCE_DEFAULT` is `m` in a browser and `0`
 headless (as `KILLCLEAN_DEFAULT`); the test reads the source for the browser's value. HANDOVER and `changes/2026-12-06-kill-beam.md`
-written.
+written. After merging main (the arena slam, #310, on by default) the deathblow's last blow would also have thrown him
+1.6-3 m on top of the beam's ~1 m drive-back, which the owner never saw: with `m` on, `deathblowTakeHit` no longer sets
+`out.slam` (`lanceBeamThrough`); the `(thru)` and lance waves measure with the slam off, and one wave run checks m is
+unchanged with it on while l is thrown.
 
 **Files:** `src/combat/killLance.js` (new: the lance), `src/entities/player/deathblow.js` (`DB_THROUGH`, `deathblowWaits`), `src/combat/killFrame.js` (new), `src/combat/refHits.js` (new), `src/render/pipeline.js` (the
 `uKill` block in the final pass), `src/render/fireField.js` (`paletteOf`), `src/ui/tells.js` (built and
