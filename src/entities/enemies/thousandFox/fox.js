@@ -11,13 +11,14 @@ import { FOX_POSES } from './poses.js';
 import { MOVES, MOVE_NAMES, CLIP, TRANSITIONS, ROUND_PACK, realise } from './moves.js';
 import { TUNING } from './tuning.js';
 import { LINKS } from './links.js';
-import { tintFox, dressFox, foxLook } from './look.js';
+import { tintFox, dressFox, foxLook, foxPrint } from './look.js';
 import { FoxClones } from './clones.js';
 import { FoxPearl } from './pearl.js';
 import { FoxFx } from './fx.js';
 import { FoxHowl } from './beam.js';
 import { MOTION_FIX } from '../duelist/heldTells.js';
 import { lookOf } from '../duelist/lookSwitch.js';
+import { installTripo } from './tripo.js';
 
 // Wen Yao, the Thousand-Body Fox: the boss of the Foxfire Terrace (`?level=fox`; ADR-147). A masked dao
 // swordsman on the shared duelist engine (duelist/duelist.js: the body, the contract, the guard, posture,
@@ -61,6 +62,10 @@ export const FOX_KIT = Object.freeze({
   // his ink-line letters follow his size on screen as the hero's do (render/pipeline.js: the bosses'
   // cell set from U.uBossScreen's depth by _updateHeroLetters' rule; ?foxLetters=a turns it off)
   letters: true,
+  // (on the Tripo model, `?foxPrint=a|b`: finer letters to show more of it; look.js FOX_PRINT.fine)
+  get letterBold() {
+    return -(foxPrint()?.fine ?? 0);
+  },
 });
 
 /** His mind: the duelist's, with the trade of places counted in a string's reach and the Round
@@ -93,6 +98,8 @@ const beatNow = (a) => (a ? a.beats.find((b) => a.t < b.end + 1e-6) ?? null : nu
 export class ThousandFox extends Duelist {
   constructor(game) {
     super(game, FOX_KIT);
+    // (`?foxModel=tripo`: the model's own clips over his animator's pose; tripo.js. None without the switch)
+    installTripo(this.anim, this.rig, this.pilot, this);
     const C = this.fx?.crescents;
     while (C && C.length < CRESCENT_POOL) C.push({ alive: false, x: 0, z: 0, dx: 0, dz: 1, age: 0, flashed: -1, done: false, tell: TELL.NORMAL, damage: 0, kb: 0, attack: '' });
   }

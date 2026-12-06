@@ -3,6 +3,7 @@ import { TELL, RESULT, dodgeOnly } from '../../../combat/rules.js';
 import { buildHero, setHeroGlyphScale, installLean } from '../../player/model.js';
 import { HeroAnimator } from '../../player/anim.js';
 import { applyLimbs, limbsOn } from './limbs.js';
+import { installTripo } from './tripo.js';
 import { batchRigid } from '../../../render/rigidBatch.js';
 import { perPhase } from '../duelist/realise.js';
 import { pearlLook } from './look.js';
@@ -96,6 +97,7 @@ export class FoxClones {
       groundVel: { x: 0, z: 0 }, kb: { x: 0, z: 0 }, chargeK: 0, releaseK: 0, recoil: 0, lockOn: false, guardHold: 0, ward: 0, wardClip: null,
     };
     const anim = new HeroAnimator(rig, pilot, K.poses, K.animOpts);
+    installTripo(anim, rig, pilot); // (`?foxModel=tripo`: the model's walk and run; tripo.js)
     const scale = d.drawScale;
     pilot.drawScale = scale;
     const lean = installLean(root, scale);
