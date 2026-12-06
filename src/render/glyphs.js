@@ -234,10 +234,13 @@ export const pixelArtCell = (s) => {
  * columns) }. A whole `s` is pixel exact; between two (6 px cells, s 1.5) a font pixel covers a
  * fraction of a screen pixel at its edge and the canvas shades it by that share.
  * (The hero's ink lines are drawn per pixel by the art pass, not from glyphs.)
+ * `tight`: the 3 px cell below the finest, the glyphs touching with no gap (TIGHT_CELL; a boss's letterBold
+ * past the finest cell, pipeline.js _updateBossLetters: Wen Yao's ?foxPrint=c).
  */
-export function createPixelArtAtlas(s = 1) {
-  const [cw, ch] = pixelArtCell(Math.max(1, Number(s) || 1));
-  const f = cw / 4; // screen px per font pixel
+export const TIGHT_CELL = 3;
+export function createPixelArtAtlas(s = 1, tight = false) {
+  const [cw, ch] = tight ? [TIGHT_CELL, TIGHT_CELL] : pixelArtCell(Math.max(1, Number(s) || 1));
+  const f = tight ? 1 : cw / 4; // screen px per font pixel
   const lit = (rows) => rows.reduce((n, r) => n + (r & 1) + ((r >> 1) & 1) + ((r >> 2) & 1), 0);
   const sorted = PIXEL_3X3.map((rows, i) => ({ rows, i })).sort((a, b) => lit(a.rows) - lit(b.rows) || a.i - b.i);
   const cols = sorted.length;

@@ -51,4 +51,8 @@ FOX_PRINT): a, his letters one step finer along the hero's cell sizes at any dis
 tone printed as light and dark letters (the tone field in `aPart` now runs low where the paint is light), with no pale
 hem below the knee. A flat light on every side was tried first and turned down before the page: it washed his
 colours out and read paler, not more detailed. b, filmed against a, read a shade darker and hardly different at the
-game camera, so the page shows a only (b stays behind its switch). Waiting for the pick.
+game camera, so the page shows a only (b stays behind its switch). The owner liked a ("i like the finer letters"):
+it is the default. They asked for finer still: at 1080p a is already the finest cell there was (4 px: a 3x3 glyph and
+a one-pixel gap), so c adds one cell below it for this use only, 3 px with the glyphs touching (`glyphs.js TIGHT_CELL`,
+`pipeline.js FINE_CELLS`, reached only by a letterBold below 0): about 1.8x a's letters, reading more like a pixel
+picture up close. Waiting for the pick between a and c.

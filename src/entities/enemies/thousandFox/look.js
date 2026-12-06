@@ -59,14 +59,18 @@ export function foxLookNow() {
  *   own    0.5: the bosses' print without its pale dotted hem below the knee (the trousers and shins as modelled)
  *   ridge / sub   the model's painted tone (its texture, tripoParts' aPart: low where the paint is light) as letters:
  *          light paint a broad lift, dark paint a shade (uArtShade.z, uArtSub)
+ * a: one step finer (at 1080p his 6 px letters become the finest, 4 px); c: two steps, down to the tight 3 px cell (glyphs
+ * touching, no gap: glyphs.js TIGHT_CELL; ~1.8x a's letters); b: a with the painted tone and no hem (read darker).
  * '0': as the ink-line outfits print. (Turned down while building it: a flat light on every side, uArtShade.x +0.3: the
  * fills went past the brightness where hues print apart and he read paler, not more detailed.)
  */
 export const FOX_PRINT = Object.freeze({
   a: Object.freeze({ fine: 1, own: 0, ridge: 0, sub: 0 }),
   b: Object.freeze({ fine: 1, own: 0.5, ridge: 0.4, sub: 0.45 }),
+  c: Object.freeze({ fine: 2, own: 0, ridge: 0, sub: 0 }),
 });
-export const foxPrint = () => (foxTripo() ? FOX_PRINT[lookOf('foxPrint', '0')] ?? null : null);
+// (the owner liked a, 2026-12-05: the default; c, finer still, waits for the pick)
+export const foxPrint = () => (foxTripo() ? FOX_PRINT[lookOf('foxPrint', 'a')] ?? null : null);
 
 /** What a paper self drawn a step paler (?clones=b) is mixed toward: paper, a warm off-white. */
 const PAPER = [0.62, 0.6, 0.55];
