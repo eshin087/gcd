@@ -267,12 +267,13 @@ export function buildBody(b) {
 // It REPLACES the block plates of those joints (their own meshes; the kits, the wheels and every child joint stay),
 // so every fold works as before. 'box': the block-built body above, alone.
 /**
- * The robot's body (`?haulerBody=`, ADR-hauler-sheet-body): 'sheet' the armour sculpted in Blender after the sheet (the
- * owner's pick, 2026-12-01: the default), 'box' the block body before it, 'model' the robot modelled from scratch.
+ * The robot's body (`?haulerBody=`, ADR-hauler-sheet-body): 'tripo' the Tripo AI robot as the robot form (hauler/tripo.js,
+ * ADR-hauler-tripo; it folds as 'sheet'; the owner's pick, 2026-12-05: the default), 'sheet' the armour sculpted in Blender
+ * after the sheet (the default before, 2026-12-01), 'box' the block body before that, 'model' the robot modelled from scratch.
  */
 export const bodyOf = () => {
-  const v = lookOf('haulerBody', 'sheet', 'sheet');
-  return v === 'box' || v === 'model' ? v : 'sheet';
+  const v = lookOf('haulerBody', 'tripo', 'tripo');
+  return v === 'box' || v === 'model' || v === 'sheet' ? v : 'tripo';
 };
 
 const ARMOURED = ['hips', 'waist', 'padL', 'padR', 'shL', 'shR', 'elL', 'elR', 'fistL', 'fistR', 'hipL', 'hipR', 'knL', 'knR', 'anL', 'anR'];
@@ -342,3 +343,6 @@ export function modelArmour(J, head, add, parts) {
     if (j) add(j, decodeModel(P), P.mat);
   }
 }
+
+/** The body the block rig folds with: 'tripo' folds with the sheet armour (its robot form is the Tripo model). */
+export const foldBodyOf = () => (bodyOf() === 'tripo' ? 'sheet' : bodyOf());

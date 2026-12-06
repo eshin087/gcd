@@ -15,7 +15,7 @@ import { biteLead, biteSnap } from './strike.js';
 import { fixOn } from './motionFix.js';
 import { pawBlueOf, pawRedOf, blueWindup, blueAim, blueActive, blueEnd, redWindup } from './pawTells.js';
 import { reachWyrm } from '../../combat/reach.js';
-import { slamOn, movesOn, SPIN_HEAD } from './rig/anim.js';
+import { slamOn, movesOn, SPIN_HEAD, tailStrikeOn } from './rig/anim.js';
 import { WYRM_REACH } from './tuningReach.js';
 
 /** THE REACH (combat/reach.js, ADR-304; tuningReach.js): a hit sphere's radius (x S), drawn-size with the reach on. */
@@ -572,6 +572,8 @@ const swipe = {
 };
 
 // ------------------------------------------------------------------ tail sweep
+/** A tail blow's flash shift (s): the straight striking tail lands sooner than the folded one its impacts were set on. */
+const tailFlash = (straight) => (straight && tailStrikeOn() ? TUNING.tailStrikeFlash ?? 0 : 0);
 const TAIL_KEYS = [];
 /** Cached sweep keys per tail joint (no per-frame string building). */
 const tailKeys = (n) => {
@@ -620,7 +622,7 @@ function spinHead(d, st, k) {
 function tailSweepPose(d, st, stage, k, dt, spec) {
   const pose = d.pose;
   // the sweep's tail is the measured v0.4 chain solve (its hit spheres and swept arc ride on it)
-  pose.tailLegacy = true;
+  pose.tailLegacy = pose.tailStraight = true;
   // wings folded tight through the whole sweep so the membranes stay clear of the tail
   pose.spread[0] = pose.spread[1] = stage === 'recovery' && k > 0.4 ? REST_SPREAD : 0;
   pose.spreadRate = 5;
@@ -658,9 +660,51 @@ function tailSweepPose(d, st, stage, k, dt, spec) {
     pose.speed = 2;
   }
 }
+/**
+ * A tail strike against the world (TUNING.world.tailStrike): each frame of its active, every segment from the tail's
+ * root on sweeps the pieces it lies across and the path its joint took since the last frame, at its height, one blow a
+ * piece a strike (its own swing id). After the hero is struck too: what the tail sweeps through goes as it passes.
+ */
+function tailWorld(d, a, st, stage, k, chain, radii) {
+  const W = d.game.world?.destructibles, P = TUNING.world?.tailStrike ?? 0;
+  if (!W?.sweepRec || !(P > 0)) return;
+  const n = Math.min(chain.n, 63);
+  const on = stage === 'active' || (stage === 'recovery' && k < 0.15);
+  const prev = (st.wPrev ??= new Float32Array(64 * 3));
+  if (on) {
+    const o = (st.wBlow ??= { kind: 'blunt', by: 'boss', dx: 0, dz: 0, y: 0, src: 0 }), w = (st.wSeg ??= { ax: 0, az: 0, bx: 0, bz: 0, r: 0, power: 0 });
+    if (!st.wSrc) st.wSrc = W.swing();
+    o.src = st.wSrc;
+    for (let i = 2; i <= n; i++) {
+      const A = chain.p[i - 1], B = chain.p[i], j = i * 3;
+      const r = Math.max(0.03, radii[Math.min(i, radii.length - 1)] ?? 0.2) * S;
+      w.r = r;
+      w.power = P;
+      o.y = B.y;
+      // the tail lying across a piece
+      o.dx = B.x - prev[j];
+      o.dz = B.z - prev[j + 2];
+      w.ax = A.x; w.az = A.z; w.bx = B.x; w.bz = B.z;
+      W.sweepRec(w, o);
+      // the path its joint swept since the last frame (a fast tail would step over a trunk between frames)
+      if (st.wSeen) {
+        w.ax = prev[j]; w.az = prev[j + 2]; w.bx = B.x; w.bz = B.z;
+        W.sweepRec(w, o);
+      }
+    }
+  }
+  for (let i = 0; i <= n; i++) {
+    const q = chain.p[i], j = i * 3;
+    prev[j] = q.x;
+    prev[j + 1] = q.y;
+    prev[j + 2] = q.z;
+  }
+  st.wSeen = true;
+}
 /** Sweep hit test (after the rig, every frame of the hit: the tail's angle is tracked from its windup). */
 function tailSweepHit(d, a, st, spec, stage, k) {
   const chain = d.rig.tail, radii = d.model.tailRadii, keys = tailKeys(chain.n);
+  tailWorld(d, a, st, stage, k, chain, radii);
   // angle of the visible tail (mid segment) around the root, tracked every frame
   const mid = chain.p[Math.min(9, chain.n)];
   const ang = Math.atan2(mid.x - d.position.x, mid.z - d.position.z);
@@ -719,7 +763,7 @@ const tail = {
   // (the windup's backswing needs its time: phase 3 doesn't shorten it below minWindup)
   phases: (d) => [['windup', Math.max(wind(d, T.tail.windup), T.tail.minWindup ?? 0)], ['active', T.tail.active], ['recovery', wind(d, T.tail.recovery)]],
   // the tail reaches a player at the flank later in the spin than one straight behind
-  beats: (d, a) => [beat('tail', 0, a.list[0][1] + T.tail.impact + T.tail.impactFlank * tailFlank(d), T.tail, 'tailTip')],
+  beats: (d, a) => [beat('tail', 0, a.list[0][1] + T.tail.impact + T.tail.impactFlank * tailFlank(d) + tailFlash(true), T.tail, 'tailTip')],
   weight: (d, s) => {
     if (s.dist <= 9.4 * S && s.absAng >= 1.75) return T.tail.weight;
     if (s.dist <= 6.5 * S && s.absAng >= 1.2) return T.tail.weight * 0.5;
@@ -1989,7 +2033,19 @@ const WING = {
     for (let i = 1; i < 3; i++) d.fx.dustRing(w.tips[i].x, w.tips[i].z, 0.7 * S, 16, 0.9);
     d.game.world?.gust?.(w.knuckles[1].x, w.knuckles[1].z, 1.8, 10 * S);
     wallWind(d, w.knuckles[1].x, w.knuckles[1].z, 'buffet');
-    d.game.shake?.(0.2);
+    const G = h.spec.groundHit;
+    d.game.shake?.(G?.shake ?? 0.2);
+    if (G) {
+      // the wing's weight (the buffet: the owner, 2026-12-05): the ground rumbles where the fingers struck (a
+      // shock ring through the dust) and cracks there, a crater where the middle fingers came down and a split
+      // along the wing's edge from the knuckles out (world.groundBlow: a mark only, it damages nothing)
+      const t1 = w.tips[1], t2 = w.tips[2], k1 = w.knuckles[1];
+      const cx = (t1.x + t2.x) / 2, cz = (t1.z + t2.z) / 2;
+      d.fx.groundShock?.(cx, cz, G.shock * S, G.shockK ?? 0.6);
+      wyrmMark(d, cx, cz, 'slam', G.crack, NaN, NaN, NaN, 0, G.crackR * S);
+      const dx = cx - k1.x, dz = cz - k1.z, L = Math.hypot(dx, dz);
+      if (L > 0.5) wyrmMark(d, k1.x, k1.z, 'cut', G.split, dx / L, dz / L, L + G.splitPast * S);
+    }
   },
   recover(d, a, h, k) {
     // the wing rides back up as the beat dies (its phase held at the bottom)
@@ -2023,6 +2079,7 @@ const WING_KEYS_T = ['wt0', 'wt1', 'wt2', 'wt3'];
 // (swept arc + tail spheres: tailSweepHit), so it lands when the tail crosses him.
 const TAIL_JAB = {
   part: 'tailTip',
+  straightTail: true, // (its tail is the strike's straight one: tailFlash)
   init(d, a, h) {
     h.st = { dir: 1, yawW: 0, tailAng: undefined };
     h.v = 0;
@@ -2038,7 +2095,7 @@ const TAIL_JAB = {
     // not the phase's turn rate): a faster spin flung the trailing tail past its stop, onto him
     d.turnToward(d.sense.yawTo + Math.PI + st.dir * off, h.spec.pivotRate ?? 4.0, dt);
     pose.speed = Math.max(pose.speed, 3.5);
-    pose.tailLegacy = true;
+    pose.tailLegacy = pose.tailStraight = true;
     pose.tailLift = 0;
     pose.tailCurl = st.dir * 0.05; // coiled toward the side it will lash from
     pose.tailStiff = 1.6;
@@ -2060,7 +2117,7 @@ const TAIL_JAB = {
     const pose = d.pose, st = h.st, off = h.spec.offset ?? 0.6;
     // the lash: a short, fast spin back through the hero's bearing (and `past` beyond it)
     d.yaw = st.yawW - st.dir * (off + (h.spec.past ?? 0.45)) * easeInOutSine(k);
-    pose.tailLegacy = true;
+    pose.tailLegacy = pose.tailStraight = true;
     pose.tailLift = 0;
     pose.tailCurl = -st.dir * 0.05;
     pose.tailStiff = 2.8;
@@ -2076,7 +2133,7 @@ const TAIL_JAB = {
   },
   recover(d, a, h, k) {
     const pose = d.pose;
-    pose.tailLegacy = true;
+    pose.tailLegacy = pose.tailStraight = true;
     pose.tailLift = k > 0.5 ? 1 : 0;
     pose.lower = 0.3 * (1 - k);
     pose.pitch = 0.14 * (1 - k);
@@ -2090,6 +2147,7 @@ const TAIL_JAB = {
 // ---- tailSweep: the tail sweep's spin as a string hit (its plan is made at its own windup start)
 const TAIL_SWEEP = {
   part: 'tailTip',
+  straightTail: true, // (its tail is the strike's straight one: tailFlash)
   init(d, a, h) {
     h.st = {};
   },
@@ -2097,7 +2155,7 @@ const TAIL_SWEEP = {
     tailSweepStart(d, h.st);
     // re-time this hit's flash from where the hero stands now (behind vs at the flank)
     const b = a.beats?.[h.idx];
-    if (b && !b.told) b.impactIn = Math.max(0.05, a.dur + h.spec.impact + (h.spec.impactFlank ?? 0) * tailFlank(d));
+    if (b && !b.told) b.impactIn = Math.max(0.05, a.dur + h.spec.impact + (h.spec.impactFlank ?? 0) * tailFlank(d) + tailFlash(true));
   },
   windup(d, a, h, k, dt) {
     tailSweepPose(d, h.st, 'windup', k, dt, h.spec);
@@ -2513,6 +2571,7 @@ const WING_SLAM = {
 // from the front quarter it pivots first. The hit is the sweep's (swept arc + tail spheres).
 const TAIL_WHIP = {
   part: 'tailTip',
+  straightTail: true, // (its tail is the strike's straight one: tailFlash)
   init(d, a, h) {
     h.st = {};
   },
@@ -2530,7 +2589,7 @@ const TAIL_WHIP = {
     if (k < 0.8) st.yawW = d.sense.yawTo - st.at - st.dir * st.back;
     d.turnToward(st.yawW, h.spec.pivotRate ?? 5, dt);
     pose.speed = Math.max(pose.speed, 4);
-    pose.tailLegacy = true;
+    pose.tailLegacy = pose.tailStraight = true;
     pose.tailLift = 0;
     pose.tailCurl = st.dir * 0.06; // coiled away from him
     pose.tailStiff = 1.8;
@@ -2553,7 +2612,7 @@ const TAIL_WHIP = {
   active(d, a, h, k, dt) {
     const pose = d.pose, st = h.st;
     d.yaw = st.yawW + st.dir * ((h.spec.spin ?? 2.1) + st.back) * easeInOutSine(k);
-    pose.tailLegacy = true;
+    pose.tailLegacy = pose.tailStraight = true;
     pose.tailLift = 0;
     pose.tailCurl = -st.dir * 0.03; // the whip: the tip trails, then cracks through
     pose.tailStiff = 3;
@@ -2571,7 +2630,7 @@ const TAIL_WHIP = {
   },
   recover(d, a, h, k) {
     const pose = d.pose;
-    pose.tailLegacy = true;
+    pose.tailLegacy = pose.tailStraight = true;
     pose.tailLift = k > 0.4 ? 1 : 0;
     pose.lower = 0.3 * (1 - k);
     pose.pitch = 0.12 * (1 - k);
@@ -2915,7 +2974,7 @@ export function makeString(name) {
       let t = 0;
       for (const e of a.list) {
         const h = e[2];
-        if (h && e[0].startsWith('windup')) out.push(beat(name, t, e[1] + h.spec.impact, h.spec, h.K.part, { hit: h.idx, wi: h.wi }));
+        if (h && e[0].startsWith('windup')) out.push(beat(name, t, e[1] + h.spec.impact + tailFlash(h.K.straightTail), h.spec, h.K.part, { hit: h.idx, wi: h.wi }));
         t += e[1];
       }
       return out;

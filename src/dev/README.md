@@ -27,6 +27,8 @@ status line instead of throwing.
   guard down, takes your cuts, never dies; Training's **DUMMY** button does the same). A local link with `?show=` or
   `&review=<what>` shows an **APPROVE / CHANGES** bar with a note at the foot of the screen; the dev server stores the
   verdict in `.review/verdict.json`, and `node scripts/review-wait.mjs` (run by the agent that sent the link) prints it.
+- **Free fight:** Training's big gold **⚔ FREE FIGHT** button (or `?show=fight`) puts the boss in a real fight (his AI
+  on) with the hero in god mode; neither dies, and it runs until ■ / Esc. The opposite of the DUMMY.
 - **Share a move:** select an ability, then ABILITIES → **share**: a link (`?level=<id>&show=move-<name>&answer=...`)
   is copied and shown below. Opened, it plays that move looped (the Training runner, panels shut). Training's
   **SHARE** does the same for any situation. Made on localhost the link points at the live site.
