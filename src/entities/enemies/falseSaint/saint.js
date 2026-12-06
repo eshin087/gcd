@@ -7,6 +7,7 @@ import { TELL } from '../../../combat/rules.js';
 import { FS_LOADOUT, FS_FIST } from './gear.js';
 import { FS_POSES } from './poses.js';
 import { boostLoco } from './posesBoost.js';
+import { tripoLetterBold } from './tripo.js';
 import { MOVES, MOVE_NAMES, CLIP, TRANSITIONS, REACT, OPEN, realise, HANDLERS, COUNTERS, STREAKS } from './moves.js';
 import { TUNING, perPhase } from './tuning.js';
 import { LINKS } from './links.js';
@@ -114,6 +115,10 @@ export const SAINT_KIT = Object.freeze({
   dress: (d, dt) => dressSaint(d, dt),
   get letters() {
     return fsLettersOn();
+  },
+  // `?tripoFine` (the Tripo models only, tripo.js): his letters a size or two finer; 0 otherwise
+  get letterBold() {
+    return tripoLetterBold();
   },
 });
 

@@ -359,9 +359,12 @@ Render helpers for creature modules:
     branch outside `uWyrmBox` (or when `uHasWyrm == 0`), and fetches `tScene(px / uRes)` once per
     pixel for reuse across branches. **Rigid-batch actor contract:** `_updateActorBoxes()` discovers
     creatures via `RigidBatchSet` meshes — any future unbatched `FLAG.ART` creature must register its
-    bounds there or force full-screen bounds, otherwise pixels outside the box skip its ASCII branch. A hidden
-    source is skipped unless it sets `userData.boxHidden = true` (a batched part another mesh draws in its place:
-    the Hauler's Tripo model over its letter parts, `hauler/tripoPlain.js`).
+    bounds there or force full-screen bounds, otherwise pixels outside the box skip its ASCII branch. A set's
+    root may also list extra box sources in `userData.artBox` (an array of meshes whose world bounds join the
+    creature box and turn it on): the False Saint's printed Tripo models, which are unbatched (`falseSaint/tripo.js`
+    `printBox`, `?tripoView`; ADR-tripo-saint). A hidden source is skipped unless it sets `userData.boxHidden = true`
+    (a batched part another mesh draws in its place: the Hauler's Tripo model over its letter parts,
+    `hauler/tripoPlain.js`).
   - **A human boss drawn as a creature too** (ADR-tripo-tian-lei) **[contract]**: a rigid set whose root carries
     `userData.artToo = true` counts as a `FLAG.ART` creature in `_updateActorBoxes()` (its `uWyrmBox` from the set's
     own sources), so unbatched `FLAG.ART` meshes under it are printed by the creatures' letter pass. Tian Lei's Tripo
@@ -423,7 +426,7 @@ Render helpers for creature modules:
     `HALCYON_KIT`, a getter behind `?halLetters=a`, **[owner, 2026-11-23: Halcyon's letters]** the owner's pick, ADR-166; and Xin Yi's `WOKEN_KIT`, the same getter
     behind `?oneLetters=a`; a kit's optional `letterBias` (Xin Yi's `?onePrint=b`) steps his cell that many `HERO_CELLS`
     bolder on a frame under `BOSS_BIAS_H` (540) px tall: main.js `pipeline.bossLetterBias`, `_updateBossLetters` keeps
-    the rule's own cell in `_bossBase`; undefined = 0; a kit's optional `letterBold` steps it that many cells bolder on EVERY frame, Halcyon's `?halAscii`:
+    the rule's own cell in `_bossBase`; undefined = 0; a kit's optional `letterBold` steps it that many cells bolder on EVERY frame (negative: finer, held at the smallest; the False Saint's `?tripoFine`), Halcyon's `?halAscii`:
     `pipeline.bossLetterBold`; a kit's optional `printOwn` / `printShade` (0..1, read every frame: Xin Yi's `?oneRefInk`,
     ADR-298) keep his own cloth fill instead of the bosses' lift (`U.uBossHero.y`) and shade him as the hero is
     (`U.uBossHero.x`, the max with the level's `?<boss>Hero` switch); undefined = 0) has the bosses' cell `uHeroCell`, its atlas `tHeroArt` and its line width `uHeroPx.x`
@@ -702,8 +705,9 @@ Render helpers for creature modules:
   - *The picture under the letters* (`U.uArtUnder`, vec2, created lazily, default 0 = off): x = how bright a
     creature's own source picture shows between its art letters, y = how much the letters dim
     (`max(letters × (1 − y), source × x)`). Written by the Hauler's Tripo review views
-    (`hauler/tripoPlain.js`, `?tripoView=a|b`; ADR-hauler-tripo) and by Tian Lei's Tripo model
-    (`ascendant/tripo.js`, `?ascView=a|b`; ADR-tripo-tian-lei).
+    (`hauler/tripoPlain.js`, `?tripoView=a|b`; ADR-hauler-tripo), by Tian Lei's Tripo model
+    (`ascendant/tripo.js`, `?ascView=a|b`; ADR-tripo-tian-lei) and by the False Saint's (`falseSaint/tripo.js`,
+    `?tripoView=a|b`; ADR-tripo-saint).
   - *Shed digits* (`render/shedDigits.js` exports `class ShedDigits`; `game.fx.shed`): its own small
     instanced pool of single art cells, pixel-snapped. `burst(x, y, z, dx, dz, n, look)`,
     `stream(dt, x, y, z, r, rate, look)`, `update(dt)`, `clear()`. It consumes `player:hitDragon`

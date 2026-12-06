@@ -111,9 +111,21 @@ not stack history here (that is the devlog's job). Keep each section short.
 
 ## The hero
 
-- **[owner, 2026-12-01] No fight stance** (ADR-no-fight-stance): he fights from his stand at ease;
-  `?stance=fight` keeps the old hold (headless suites still use it). Four rounds of holds and three rounds of
-  low guards were all turned down: do not try a fifth without asking what was disliked.
+- **[owner, 2026-12-06] The coiled guard while locked on** (ADR-tripo-hero, `?stance=lock` + hold E, the defaults):
+  locked onto a target he takes hold E, the coiled guard, and keeps it through the run and the stop; unlocked he
+  stands at ease. Picked of three filmed holds (K the middle guard, E, the blade upright) over staying at ease; it
+  narrows 2026-12-01's no fight stance (ADR-no-fight-stance, `?stance=ease`) to the unlocked game. `?stance=fight`
+  is the old hold in every fight (headless suites still use it). Four rounds of holds and three rounds of low
+  guards before were turned down: change the hold only when the owner asks.
+  On the move his arms keep the guard (the owner's pick 2026-12-06; `?moveGuard=0`: the blade level at the right
+  hip, which they called "too flat" from the side and front).
+- **[owner, 2026-12-06] The Tripo model's fixes stay on behind `?heroLook=tripo`** (ADR-tripo-hero): the turned fist
+  (`gripRoll`), the arm following the hand (`tripoElbow`), no Tripo run when backing off (`tripoBack`), the run's stop
+  from the clip's own step (`tripoStop`, picked). The owner rated each "better" or asked for more, never back: improve
+  them, don't revert them. Picked 2026-12-06: `armEnd` with `armStraight` (hit 2 ends fully straight out to the right
+  and holds) and `hit3` (the flip: the blade turned up with the arm still out, then hit 3 cut from over the right
+  shoulder down to the left; `armChamber`, the rising slash's coil, only applies with `?hit3=0`). Being rated: the
+  trousers in the cloak's cloth (`tripoPants`) and the cloak's softer fold shade (`tripoCrease`, `sub` 0.3).
 - **[owner, 2026-12-01] Sword length B, 1.12 m** (ADR-sword-b); the glacier blade look (deep cold blue, soft
   bloom at rest; ADR-318, `?blade=`). Hit reach did not change with the look.
 - **[owner, 2026-12-01] The light step stops 1 m off the boss's hurt surface** (ADR-lunge-stop, `?lungeStop=`):
@@ -126,6 +138,11 @@ not stack history here (that is the devlog's job). Keep each section short.
   in five parries he moves five times (light 0.2 m, a string's last 0.3 m, a blue blow 0.95 m with a skid, dust
   and a furrow under each foot); the boss is thrown back to match. Picked over `a` (softer) and `0` (the even
   0.16 m drift before).
+- **[owner, 2026-12-05] The heavy's way in** (ADR-heavy-entry, `?heavyGrip=a`, `?chargeIn=a`; `=0` the motion
+  before): on a tapped heavy (Piercing Gale) the left hand takes the grip in front of him BEFORE both hands draw it
+  back (before, the grip ran back and the hand chased it to his hip); a held heavy no longer plays the thrust's
+  wind-up first: the hands gather in front and the sword rises to the charge in one motion. The blow and the
+  cleave land on the same frames as before.
 - **[owner, 2026-11-30] Guard feet stay planted; the roll rises with the point out at his side** (ADR-308,
   `?guardFeet=a`, `?rollRise=b`).
 - **[owner, 2026-12-02] Smoother joins and gripping feet are ON** (ADR-hero-joins `?joins=c`, ADR-hero-feet-plant
@@ -219,6 +236,19 @@ not stack history here (that is the devlog's job). Keep each section short.
 - **[owner, 2026-12-01] The False Saint fights in a cathedral by day, open to its town** (ADR-saint-cathedral,
   look `warm`): no people shown, no black void above an interior (62 m ceiling), grass outside. His beams'
   floor marks are soot and a cooling glow, no letters (`?fsMarks=glow`).
+- **[owner, 2026-12-05] The False Saint in the two Tripo models, kept behind `?saintModel=tripo`** (ADR-tripo-saint):
+  with the four close blows from their clips. Left on purpose for now: the legs ~10 % shorter than Tripo drew them (the
+  rig's fixed lengths) and Rising Hands' small first punch. "Lighter ASCII" means the Hauler's way (the texture's
+  detail showing between fainter letters, `?tripoView`), not brighter fills. [owner, 2026-12-06] The man prints in view
+  `a` ("more letters"), the machine keeps its letters (a more-letters comparison still to show), and the machine has a
+  glowing green LEFT eye (`?tripoEye=0` off); then "brighter / bigger" (lamp radius 0.005 growing x16 by 26 m, light
+  0.5 + 0.5 x eyes). "More letters" looked like FEWER letters to the owner (views a/b print through the creatures'
+  bigger digits); what they want is finer letters that keep the model's detail: view `c` (his own letters toned by the
+  texture) and `?tripoFine=1|2` (letters 1-2 sizes finer, bends the one-letter-size rule). [owner, 2026-12-06, page 4]
+  The machine keeps today's letters (`?tripoFine` stays off); the eye "way too big": now ~3 cm up close, x5 by the far
+  camera (x1 and x3 vanished there), light 0.85; the man "too detailed, not ascii like the main character": view `c` at
+  his normal letter size. [owner, 2026-12-06, page 5] Both taken: the smaller, brighter eye, and view `c` as the man's
+  default (the hero's letter size, the suit's tones in them). Tripo's output licence is unchecked.
 - **[owner, 2026-11-29] The grove: thin, dense bamboo E** (ADR-316, `?bamboo=`); thick "timber" canes were
   rejected.
 

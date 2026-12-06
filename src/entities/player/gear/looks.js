@@ -3,6 +3,7 @@ import { MOON_LOADOUT, MOON_SHADED_LOADOUT, MOON_TINT } from './moon.js';
 import { SWALLOW_LOADOUT, SWALLOW_SHADED_LOADOUT, SWALLOW_TINT } from './swallow.js';
 import { WARDEN_LOADOUT, WARDEN_SHADED_LOADOUT, WARDEN_TINT } from './warden.js';
 import { REF11_LOADOUT, REF11_TINT, REF11_SLASH, REF11_PARTS, REF11_SWORD_HAND } from './ref11.js';
+import { TRIPO_FIX, TRIPO_LOADOUT, TRIPO_PARTS_INK, TRIPO_TINT } from './tripo.js';
 
 // The hero's OUTFIT OPTIONS (ADR-089; kept for later use: the owner, 2026-11-14, "keep the new skins
 // for now to be used in the future", with today's look as the default): each look is a
@@ -30,6 +31,11 @@ export const HERO_LOOKS = Object.freeze({
   // `presence`: its own presence (presence.js), by default the cloak's sway and one wisp at his side (the owner's picks);
   // ?presence= shows another
   ref11: Object.freeze({ id: 'ref11', name: 'Costume 11', loadout: REF11_LOADOUT, tint: REF11_TINT, parts: REF11_PARTS, hooded: true, slash: REF11_SLASH, bladeLit: 0.3, gemK: REF11_SWORD_HAND === 'b' ? 0.35 : 1, presence: ['sway', 'wisp'] }),
+  // a Tripo AI model as the hero (2026-12-05, gear/tripo.js, ADR-tripo-hero): cut into rigid parts in Blender, printed
+  // by the art pass like any outfit; hooded (the face in the hood's shadow), its lines dimmed as costume 11's (?tripoInk=raw the bright print); costume 11's slash and steel,
+  // its cloak on costume 11's cloth joints (gear/tripo.js borrowCloth) and its presence (the cloak's sway, the wisp: the owner, 2026-12-05,
+  // "get the same animation from the original to the new model for the cloak and character")
+  tripo: Object.freeze({ id: 'tripo', name: 'Tripo assassin', loadout: TRIPO_LOADOUT, tint: TRIPO_TINT, parts: TRIPO_PARTS_INK, hooded: true, slash: REF11_SLASH, bladeLit: 0.3, presence: TRIPO_FIX ? ['sway', 'wisp'] : undefined }),
 });
 // DEFAULT_LOOK: the code's base rig (DEFAULT_LOADOUT, no tint), what a Player wears when it is given no look: every
 // headless suite builds it. GAME_LOOK: the outfit the game starts in when the URL names none (the owner, 2026-11-28,

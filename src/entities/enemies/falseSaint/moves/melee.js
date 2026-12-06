@@ -6,6 +6,7 @@ import { DUEL_WORLD } from '../../duelist/worldTuning.js';
 import { TUNING_MELEE } from '../tuningMelee.js';
 import { lookOf } from '../../duelist/lookSwitch.js';
 import { DIM } from '../../../player/model.js';
+import { tripoMoves } from './tripoMoves.js';
 
 const ANK = DIM.ankle;
 
@@ -343,6 +344,8 @@ export function moves(X) {
       label: 'Requiem', phase: 4, weight: [0, 0, 0, 0], counter: true, fsCounter: [4], cooldown: 0, band: [0, 5], recovery: 0.7,
       beats: [elbowR(N, RQ.windup[0], RQ.damage[0], RQ.knockback[0]), follows(gavel(RQ.windup[1], RQ.damage[1], RQ.knockback[1]), { close: 3.0 })],
     },
+    // the Tripo models' own boxing and kicks (`?saintModel=tripo` only: moves/tripoMoves.js; ADR-tripo-saint)
+    ...(lookOf('saintModel', '0') === 'tripo' ? tripoMoves(X, { S, fr, blow, keysOf, LINE }) : {}),
   };
 }
 

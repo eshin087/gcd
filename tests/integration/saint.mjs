@@ -4315,11 +4315,77 @@ async function scenarioChromeAlloc() {
   assert(dh < 512 * 1024, 'the forms allocate nothing per frame (< 512 KiB over 30000 frames: the pin objects of the loop itself)');
 }
 
+// THE TRIPO MODELS (`?saintModel=tripo`, ADR-tripo-saint): off, his kit has none of their blows; on (the switch forced,
+// a fresh router), the four close blows obey his data rules in every phase they are used in, each names a clip of the
+// bake with one contact frame per real hit inside its window, and the clip's contact frame lands on each impact.
+async function scenarioTripo() {
+  out('\n== scenario TRIPO (?saintModel=tripo: the close blows from the models\' clips; off, nothing of them) ==');
+  assert(!MOVE_NAMES.some((n) => n.startsWith('tp')), 'without the switch his kit has no Tripo blow');
+  const { setLook } = await imp('src/entities/enemies/duelist/lookSwitch.js');
+  setLook('saintModel', 'tripo');
+  try {
+    const R = await import(pathToFileURL(`${ROOT}/src/entities/enemies/falseSaint/moves.js`).href + '?tripo');
+    const P = await imp('src/entities/enemies/falseSaint/tripoParts.js');
+    const { clipTimeAt, decodeClip } = await imp('src/entities/enemies/falseSaint/tripoClip.js');
+    const tp = R.MOVE_NAMES.filter((n) => n.startsWith('tp'));
+    assert(tp.length === 7, `with the switch: ${tp.length} Tripo blows (${tp.join(', ')})`);
+    let checked = 0, bad = [];
+    for (const name of tp) {
+      const def = R.MOVES[name];
+      const phases = [1, 2, 3, 4].filter((f) => (def.weight?.[f - 1] ?? 0) > 0);
+      if (!phases.length) bad.push(`${name}: used in no phase`);
+      const spec = def.fsClip, src = P.TRIPO_HUMAN.clips[spec?.name] ?? P.TRIPO_CYBORG.clips[spec?.name];
+      if (!src) bad.push(`${name}: clip ${spec?.name} is not in the bake`);
+      for (const f of phases) {
+        const A = R.realise(name, f, () => 0.5);
+        const real = A.beats.filter((b) => !b.feint);
+        const fw = TUNING.minFirstWindup * (TUNING.windupScale?.[f - 1] ?? 1);
+        if (!(real[0].impact - real[0].tellAt >= fw - 1e-6)) bad.push(`${name} P${f}: first windup ${(real[0].impact - real[0].tellAt).toFixed(3)} < ${fw.toFixed(3)}`);
+        for (let i = 1; i < real.length; i++) if (!(real[i].impact - real[i - 1].impact >= TUNING.minHitGap - 1e-6)) bad.push(`${name} P${f}: hits ${i - 1}->${i} too close`);
+        for (const b of real) if (![TELL.NORMAL, TELL.BLUE, TELL.RED].includes(b.def.tell) || !b.def.zone) bad.push(`${name} P${f}: hit ${b.hit} without a tell or a zone`);
+        if (spec.hits.length !== real.length) bad.push(`${name}: ${spec.hits.length} contact frames for ${real.length} hits`);
+        if (!(spec.from <= spec.hits[0] && spec.hits.every((h, i) => i === 0 || h > spec.hits[i - 1]) && spec.hits.at(-1) <= spec.to)) bad.push(`${name}: frames out of order`);
+        if (src) {
+          const C = decodeClip(src, P.TRIPO_JOINTS.length);
+          if (spec.to > C.n) bad.push(`${name}: frame ${spec.to} past the clip's ${C.n}`);
+          real.forEach((b, i) => {
+            const c = clipTimeAt(C, spec, A, b.impact);
+            if (Math.abs(c - (spec.hits[i] - 1) / C.fps) > 1e-6) bad.push(`${name} P${f}: contact ${i} at clip ${c.toFixed(3)} s`);
+          });
+        }
+        checked++;
+      }
+    }
+    assert(!bad.length, `${checked} realisations: windups, gaps, tells, zones and clip frames as the rules ask${bad.length ? ': ' + bad.join('; ') : ''}`);
+    // the lighter letters (`?tripoView=a|b`): only the views in the tuning, each with finite numbers; both bakes carry
+    // one texture point per vertex for the print
+    const { tripoView, tripoLetterBold } = await imp('src/entities/enemies/falseSaint/tripo.js');
+    // the finer letters (`?tripoFine`): a negative bold, at most two sizes, none without it
+    const fine = [null, '1', '5', 'x'].map((v) => (setLook('tripoFine', v), tripoLetterBold()));
+    setLook('tripoFine', null);
+    assert(fine.join(' ') === '0 -1 -2 0', `tripoFine -> letterBold: ${fine.join(' ')}`);
+    const { TUNING_TRIPO } = await imp('src/entities/enemies/falseSaint/tuningTripo.js');
+    const seen = [];
+    for (const v of [null, '0', 'x', 'a', 'b', 'c']) { setLook('tripoView', v); seen.push(`${v ?? 'none'}->${tripoView('human')}/${tripoView('cyborg')}`); }
+    setLook('tripoView', null);
+    // (no switch: the owner's picks of 2026-12-06, the man in `a` and the machine in its letters)
+    assert(seen.join(' ') === 'none->c/null 0->null/null x->null/null a->a/a b->b/b c->c/c', `tripoView (man/machine): ${seen.join(' ')}`);
+    const nums = Object.values(TUNING_TRIPO.view).flatMap((o) => [o.lift, o.gain, ...o.under, ...(o.ink ? [o.most] : [])]).concat(TUNING_TRIPO.printBox, TUNING_TRIPO.eyeL.x0, TUNING_TRIPO.eyeL.out, TUNING_TRIPO.eyeL.r, TUNING_TRIPO.eyeL.k, ...TUNING_TRIPO.eyeL.glow);
+    assert(nums.every(Number.isFinite) && TUNING_TRIPO.printBox[2] > TUNING_TRIPO.printBox[1], `the view's numbers are finite (${nums.length})`);
+    const tuvN = (B) => Math.floor((Buffer.from(B.tuv ?? '', 'base64').length) / 4);
+    assert(tuvN(P.TRIPO_HUMAN) === P.TRIPO_HUMAN.n && tuvN(P.TRIPO_CYBORG) === P.TRIPO_CYBORG.n, `texture points: man ${tuvN(P.TRIPO_HUMAN)} / ${P.TRIPO_HUMAN.n}, machine ${tuvN(P.TRIPO_CYBORG)} / ${P.TRIPO_CYBORG.n}`);
+  } finally {
+    setLook('saintModel', null);
+    setLook('tripoView', null);
+  }
+}
+
 // ================================================================== THE SCENARIOS (one entry per line, each agent in its block)
 const S = {
   // --- core
   levels: scenarioLevels,
   data: scenarioData,
+  tripo: scenarioTripo,
   fight: scenarioFight,
   phases: scenarioPhases,
   shell: scenarioShell,

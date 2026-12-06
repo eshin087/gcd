@@ -5,6 +5,7 @@ import { DIM } from '../../player/model.js';
 import { FS_ART } from './bodyArt.js';
 import { setFormsSwitch, setGunsSwitch, formsOn, formsFrame, formPoint, formsReset } from './forms.js';
 import { PART_NAMES, HIT_CURVE, HIT_RING } from './shell.js';
+import { tripoDress, tripoPose } from './tripo.js';
 
 const PART_IDX = Object.freeze(Object.fromEntries(PART_NAMES.map((n, i) => [n, i])));
 /** How much broader his frame is drawn once a part's skin is all gone (`?fsBody=ref`; ADR-saint-forms-v2). */
@@ -166,7 +167,7 @@ export const FS_WEAPON_KEYS = Object.freeze(['fsJetK', 'fsJetR', 'fsJetL', 'fsPa
 export const HELM_GROW = Object.freeze([0.7, 1]);
 function helmGrow(D) {
   const n = D.helm;
-  if (!n) return;
+  if (!n || D.tripo) return; // (the Tripo models: today's body is drawn at no size, tripo.js)
   let tR = 0, gR = 0, tL = 0, gL = 0;
   for (const e of D.shards) {
     if (e.part === 'headR') (tR++, (gR += e.gone ? 1 : 0));
@@ -216,6 +217,11 @@ function revealStory(d, D, sh, all) {
 function shardAt(e) {
   const m0 = e.meshes[0];
   if (!m0) return null;
+  // (the Tripo models draw today's shards at no size: their centre from the parent's frame, tripo.js build)
+  if (e.lc && m0.parent && (!m0.userData.fsRest || m0.parent === m0.userData.fsRest.parent)) {
+    m0.parent.updateWorldMatrix(true, false);
+    return (e.cw ??= new Vector3()).copy(e.lc).applyMatrix4(m0.parent.matrixWorld);
+  }
   const g = m0.geometry;
   if (!g.boundingSphere) g.computeBoundingSphere();
   m0.updateWorldMatrix(true, false);
@@ -392,6 +398,8 @@ function fallStart(d, D, e, big) {
     m.updateWorldMatrix(true, false);
     f.g.attach(m);
     m.visible = true;
+    // (the Tripo models: today's shards are drawn at no size on him, and fly at their own: tripo.js)
+    if (D.tripo && m.userData.tripoScale) m.scale.copy(m.userData.tripoScale);
     f.meshes.push(m);
   }
   // out from his middle, up; a fixed spin by the shard's threshold
@@ -603,7 +611,7 @@ export const SENSOR_OUT = Object.freeze([1.0, 1.65, 2.3]);
 
 function sensors(d, D) {
   const S = D.sensors;
-  if (!S.length) return;
+  if (!S.length || D.tripo) return; // (the Tripo models: the machine's own visor, tripo.js)
   const ph = Math.min(4, Math.max(1, fin(d.dressPhase, 1) | 0));
   // (the hits: every sensor shows as soon as the skin over it is gone, in any phase: the cover decides)
   const lit = d.shell?.hitMode ? 3 : ph - 1;
@@ -691,6 +699,8 @@ export function dressSaint(d, dt) {
     for (const k of FS_WEAPON_KEYS) if (d[k] === undefined) d[k] = 0;
   }
   const step = Number.isFinite(dt) ? dt : fin(d.game?.dt, 1 / 60);
+  // the Tripo models' own clips on the pose (`?saintModel=tripo`; tripo.js), before anything reads the joints
+  if (D.tripo) tripoPose(d, D, step);
   // (his inks: on his first frame, then twice a second, against a rig built later writing the hero's
   // into the shared tables; a write stores fresh numbers, so not every frame)
   if (!(D.inkN-- > 0)) {
@@ -727,6 +737,8 @@ export function dressSaint(d, dt) {
   hands(d, D);
   sensors(d, D);
   clampSkirt(d);
+  // the Tripo models (`?saintModel=tripo`): drawn over the same reveal, today's body put away (tripo.js)
+  tripoDress(d, D, step);
 }
 
 /** The sleeve a weapon of his disguise tears open (forms.js D.tearR, ADR-saint-forms-v2; the owner: "weapons tear
