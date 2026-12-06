@@ -4869,7 +4869,7 @@ async function scenarioDeathblow() {
         const t = take('deathblow', o);
         const n = 3, k = n, mid = DB.mid.base + DB.mid.per * k, fin = DB.fin.base + DB.fin.per * k, exp = mid * (n - 1) + fin;
         const wait = t.tFlurry - t.tParryR, after = t.hitGap.slice(1);
-        out(`   (f) ${mode} ${kind}: hits ${t.hits.length} · hp lost ${t.hpLost} (${exp}) · parry → combo ${wait.toFixed(2)} s · gaps at the hits ${t.hitGap.map((x) => x.toFixed(2)).join(' ')} · steps ${t.steps.map((x) => x.toFixed(2)).join(' ')} · his reactions ${[...t.reacts].join(',')} · hurt flash ${t.flashMax.toFixed(2)} · fx clean ${FX.DBFX_LAST.clean} · hurt ${t.hurt}`);
+        out(`   (f) ${mode} ${kind}: hits ${t.hits.length} · hp lost ${t.hpLost} (${exp}) · parry → combo ${wait.toFixed(2)} s · gaps at the hits ${t.hitGap.map((x) => x.toFixed(2)).join(' ')} · steps ${t.steps.map((x) => x.toFixed(2)).join(' ')} · his reactions ${[...t.reacts].join(',')} · hurt flash ${t.flashMax.toFixed(2)} · fx clean ${FX.DBFX_LAST.clean} · hurt ${t.hurt} · end ${JSON.stringify(t.end)} · his mode ${d.mode} hp ${d.hp} · gap ${t.hitGap.map((x) => x.toFixed(2)).join(" ")}`);
         assert(t.ev?.art === 'deathblow' && t.hits.length === n && t.hits.every((h, i) => Math.abs(h.damage - (i === n - 1 ? fin : mid)) < 0.51) && Math.abs(t.hpLost - exp) < 0.51, `(f) ${mode} ${kind}: ${n} blows, ${exp} damage, as today (${t.hits.length}, ${t.hpLost})`);
         assert(t.hurt === 0 && !t.nan && t.end?.art === 'deathblow' && t.runAfter === 0, `(f) ${mode} ${kind}: never hurt, it ends, parryRun spent`);
         assert(t.winds.length === n && Math.abs(t.winds[n - 1] - DB.finWind) < 1e-6 && t.winds.slice(1, n - 1).every((w, i) => w <= t.winds[i] + 1e-6), `(f) ${mode} ${kind}: the tempo quickens, the finisher held (${t.winds.map((w) => w.toFixed(2)).join(' ')})`);
@@ -4901,7 +4901,7 @@ async function scenarioDeathblow() {
       SG.setStrikeGap(mode);
       const t = take('deathblow', { move: 'fallingAsh', run: 0, perfect: false, secs: 6, posture: 0 });
       gaps[mode] = t.parryGap;
-      out(`   (g) strikeGap ${mode}: parried ${!!t.parry} (${t.parry?.tell}) at ${t.parryGap.toFixed(2)} m · combo ${!!t.ev} · hurt ${t.hurt}`);
+      out(`   (g) strikeGap ${mode}: parried ${!!t.parry} (${t.parry?.tell}) at ${t.parryGap.toFixed(2)} m · combo ${!!t.ev} · hurt ${t.hurt} · end ${JSON.stringify(t.end)} · his mode ${d.mode} hp ${d.hp} · gap ${t.hitGap.map((x) => x.toFixed(2)).join(" ")}`);
       assert(t.parry && t.parry.tell === 'blue' && t.ev?.art === 'deathblow' && t.hurt === 0, `(g) ${mode}: the blue blow still reaches and is parried, the deathblow follows`);
     }
     assert(gaps.a >= gaps['0'] - 0.02 && gaps.b >= gaps.a - 0.02 && gaps.b >= 1.4, `(g) the floor holds him off: ${gaps['0'].toFixed(2)} → a ${gaps.a.toFixed(2)} → b ${gaps.b.toFixed(2)} m`);
@@ -4926,7 +4926,7 @@ async function scenarioDeathblow() {
     DF.setBlueTell('a');
     {
       const t = take('deathblow', { move: 'fallingAsh', run: 3, perfect: false, secs: 6, posture: 20 });
-      out(`   (g) blueTell a: parried ${!!t.parry} (${t.parry?.tell}) · combo ${t.ev?.art} · hurt ${t.hurt}`);
+      out(`   (g) blueTell a: parried ${!!t.parry} (${t.parry?.tell}) · combo ${t.ev?.art} · hurt ${t.hurt} · end ${JSON.stringify(t.end)} · his mode ${d.mode} hp ${d.hp} · gap ${t.hitGap.map((x) => x.toFixed(2)).join(" ")}`);
       assert(t.parry?.tell === 'blue' && t.ev?.art === 'deathblow' && t.hurt === 0, '(g) blueTell a: the blue blow is still cued, parried and answered');
     }
     DF.setBlueTell(DF.BLUE_TELL_DEFAULT);
@@ -4944,6 +4944,18 @@ async function scenarioDeathblow() {
     assert(n >= 2 && n === full.hits.length && t.end?.art === 'deathblow' && t.end.strikes === n, `(spare) run ${run}: the whole combo plays at ${hp} hp (${n} of ${full.hits.length})`);
     assert(H.slice(0, -1).every((h) => h.hp >= 1 && h.mode !== 'dying' && h.mode !== 'dead'), `(spare) run ${run}: he lives through every blow before the last (${H.map((h) => h.hp).join(' ')})`);
     assert(H.length === n && H[n - 1].last && H[n - 1].hp <= 0, `(spare) run ${run}: the last blow fells him (${H[n - 1]?.hp})`);
+  }
+  // (heavy) THE HEAVY SET (?dbMoves=heavy, ADR-deathblow-moves): the blows before the last are the cleave to a knee, the
+  // launcher and the wheel in that order, each followed through before the next; off ('0') by default
+  {
+    assert(DR0.DBMOVES_DEFAULT === '0', `(heavy) off by default (${DR0.DBMOVES_DEFAULT})`);
+    DR0.setDbMoves('heavy');
+    const t = take('deathblow', { near: true, run: 6, secs: 8 });
+    DR0.setDbMoves(DR0.DBMOVES_DEFAULT);
+    const n = t.hits.length, want = ['kneel', 'launch', 'wheel', 'kneel', 'launch', 'wheel'];
+    out(`   (heavy) ${n} blows · ${t.clips.join(' ')} · gaps ${t.hitT.slice(1).map((x, i) => (x - t.hitT[i]).toFixed(2)).join(' ')} · hurt ${t.hurt} · end ${JSON.stringify(t.end)} · his mode ${d.mode} hp ${d.hp} · gap ${t.hitGap.map((x) => x.toFixed(2)).join(" ")}`);
+    assert(n === 7 && t.end?.art === 'deathblow' && t.hurt === 0 && !t.nan, `(heavy) the combo of 7 runs, never hurt (${n})`);
+    assert(want.every((id, i) => t.clips[i] === id), `(heavy) the set in its order (${t.clips.join(' ')})`);
   }
   // (w) THE WEIGHT (`?dbfx=e`, the default; ADR-294): the hit-pause grows from weight.hold[0] to hold[1] and the finisher
   // holds finHold, its wind-up finWind; every blow drives him back further; the screen takes no cold cast

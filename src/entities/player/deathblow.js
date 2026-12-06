@@ -77,6 +77,26 @@ export const DBTHROUGH_DEFAULT = typeof location === 'undefined' ? '0' : 'a';
 export const DB_THROUGH = { opts: THRU_OPTS, mode: THRU_OPTS.includes(q('dbThrough')) ? q('dbThrough') : DBTHROUGH_DEFAULT, gap: 1.6, maxStep: 1.9, deep: 1.25 };
 export const setDbThrough = (m) => (DB_THROUGH.mode = THRU_OPTS.includes(m) ? m : DBTHROUGH_DEFAULT);
 const throughOn = () => DB_THROUGH.mode !== '0';
+// THE MOVES (`?dbMoves=`, the Lab's `dbMoves`; ADR-deathblow-moves). The owner, 2026-12-06: "the deathblow animations and
+// sword motion/attacks look boring and look like the normal attack. lets think of completely new cool epic weight
+// impactful new hits instead of reusing the default attacks". '0': the blows from the light combo's clips, as before;
+// 'heavy': the iron set (swings.js dbKneel / dbLaunch / dbWheel, in that order, the finisher as today): two hands on
+// the grip, a cleave that drops him to a knee and cracks the floor, a launcher that rises onto his toes, a full turn;
+// each wound up longer and its follow-through played (`follow` s) before the next. Off until the owner picks.
+const MOVES_OPTS = ['0', 'heavy'];
+export const DBMOVES_DEFAULT = '0';
+export const DB_MOVES = { opts: MOVES_OPTS, mode: MOVES_OPTS.includes(q('dbMoves')) ? q('dbMoves') : DBMOVES_DEFAULT };
+export const setDbMoves = (m) => (DB_MOVES.mode = MOVES_OPTS.includes(m) ? m : DBMOVES_DEFAULT);
+export const dbMovesMode = () => DB_MOVES.mode;
+const heavyOn = () => DB_MOVES.mode === 'heavy';
+/** The heavy set's blow `i` (0-based) of `n` before the last: wind (s), active (s), follow (s of the recovery played). */
+const HEAVY_SET = Object.freeze([
+  Object.freeze({ wind: 0.3, active: 0.09, follow: 0.16 }), // the cleave to a knee
+  Object.freeze({ wind: 0.2, active: 0.08, follow: 0.12 }), // the launcher
+  Object.freeze({ wind: 0.26, active: 0.12, follow: 0.12 }), // the wheel
+]);
+const HEAVY_ROOM = 0.4; // m more between them for the heavy set's blows (at 1.3 the launcher ran into him)
+const heavyAt = (i, n) => (heavyOn() && i < n - 1 ? HEAVY_SET[i % HEAVY_SET.length] : null);
 /** The hit landing now is the deathblow's last cut run through him under the kill frame's clean entry (killFrame.js
  *  KILL_CLEAN; the owner's note 2026-12-04: the blade goes in and its tip disappears into him): nothing may flash or
  *  spray where the blade goes in (the boss's own hit spark, the starburst, the weight's entry look). */
@@ -141,17 +161,22 @@ function pools() {
     // (the turn of Whirling Tempest, the heavy branch it was until ADR-300; its back near upright, `spinLean`)
     spinFin = mv('spinFin', 'a spinning cut', H[2], { clip: 'heavySpin', spin: -1, spinLean: 0.4 }, 0),
     thrust = Object.freeze({ id: 'thrust', name: 'a thrust through him', base: THRUST, anim: THRUST.anim, yaw: 0, kind: 'thrust' });
+  // (the heavy set, ?dbMoves=heavy: square on, its own wind-ups and follow-throughs, HEAVY_SET)
+  const kneel = mv('kneel', 'a cleave to a knee', H[4], { clip: 'dbKneel' }, 0),
+    launch = mv('launch', 'a rising launcher', H[1], { clip: 'dbLaunch', hop: 0.14 }, 0),
+    wheel = mv('wheel', 'a full turn', H[2], { clip: 'dbWheel', spin: -1, spinLean: 0.4 }, 0);
   POOLS = Object.freeze({
     open: [cutRL, cutLR, fallR, fallL, riseL, riseR],
     mid: [cutRL, cutLR, fallR, fallL, riseL, riseR, lunge, lowCut, rise, spin],
     fin: [overhead, thrust, spinFin],
+    heavy: [kneel, launch, wheel],
   });
   return POOLS;
 }
 /** The move library's ids (tests). */
 export const deathblowMoves = () => {
   const P = pools();
-  return [...new Set([...P.open, ...P.mid, ...P.fin].map((e) => e.id))];
+  return [...new Set([...P.open, ...P.mid, ...P.fin, ...P.heavy].map((e) => e.id))];
 };
 
 /** The attack definition of blow `i` (0-based) of `n` (its own clip and contact look, the combo's weights). */
@@ -169,7 +194,7 @@ function blowDef(e, wind, last, i, n) {
   const D = DEFENSE.deathblow, b = e.base, stop = blowStop(i, n);
   return Object.freeze({
     ...b, name: `db:${b.name}`, anim: e.anim, variants: null, button: null, keepYaw: true, chain: 9, lunge: 0, travel: 0,
-    windup: wind, active: last ? D.finActive : D.active, recovery: last ? D.finRecover : D.recover,
+    windup: wind, active: last ? D.finActive : heavyAt(i, n)?.active ?? D.active, recovery: last ? D.finRecover : D.recover + fin(heavyAt(i, n)?.follow),
     hitstop: stop / HIT_FEEL.crit.stop, shake: 0, punch: 0, kick: 0, // (the contact's weights are `deathblowLanded`'s)
   });
 }
@@ -177,14 +202,18 @@ function blowDef(e, wind, last, i, n) {
 /** The tempo: blow `i` (0-based) of `n`: its wind-up (s). */
 export const deathblowWind = (i, n, beat = false) => {
   const D = DEFENSE.deathblow;
-  const w = i === n - 1 ? (dbWeight() ? D.weight.finWind : D.finWind) : Math.max(D.windMin, D.wind0 * Math.pow(D.windK, i));
+  const hv = heavyAt(i, n);
+  const w = hv ? hv.wind : i === n - 1 ? (dbWeight() ? D.weight.finWind : D.finWind) : Math.max(D.windMin, D.wind0 * Math.pow(D.windK, i));
   return beat && i === 0 ? Math.max(w, D.read.entryWind) : w; // (the read's break: the first blow's step in is seen)
 };
 /** About how long a combo of `n` blows runs (s): the cast's hold. */
 export const deathblowDuration = (n, beat = false) => {
   const D = DEFENSE.deathblow;
   let t = 0;
-  for (let i = 0; i < n; i++) t += deathblowWind(i, n, beat) + D.ease.dur * 0.6 + (i === n - 1 ? D.finActive + blowStop(i, n) + (dbWeight() ? D.weight.finEase.dur * 0.5 : 0) : D.active + blowStop(i, n) + D.gap);
+  for (let i = 0; i < n; i++) {
+    const hv = heavyAt(i, n);
+    t += deathblowWind(i, n, beat) + D.ease.dur * 0.6 + (i === n - 1 ? D.finActive + blowStop(i, n) + (dbWeight() ? D.weight.finEase.dur * 0.5 : 0) : (hv ? hv.active + hv.follow : D.active) + blowStop(i, n) + D.gap);
+  }
   return t;
 };
 
@@ -214,6 +243,7 @@ function pickSeq(S, n) {
     }
   }
   if (throughOn()) seq[n - 1] = P.fin.find((e) => e.id === 'thrust') ?? seq[n - 1]; // (the run-through: always the thrust)
+  if (heavyOn()) for (let i = 0; i < n - 1; i++) seq[i] = P.heavy[i % P.heavy.length]; // (the heavy set: in its order)
   return seq;
 }
 
@@ -310,6 +340,8 @@ export function tickDeathblow(P, dt) {
       const d = a.def;
       // (a non-final blow gives way to the next the moment its freeze is over: the blows are one rush; the finisher plays out)
       if (S.holdT > 0 || S.easeT > 0) return holdEase(S, g);
+      const hv = heavyAt(S.i, S.n); // (the heavy set: its follow-through plays before the next blow)
+      if (hv && a.t < d.windup + d.active + hv.follow) return true;
       if (fin(g.hitstopTimer) > 0) { g.hitstopTimer = 0; g.hitstopScale = 1; } // (a stray freeze of his own: the pause is ours)
       if (S.i >= S.n - 1 && a.t < d.windup + d.active + DEFENSE.deathblow.gap) return true;
       if (S.i >= S.n - 1) {
@@ -515,11 +547,12 @@ function startBlow(P, att, i) {
   const room = c > 0 ? 0 : -b + Math.sqrt(Math.max(0, b * b - c)); // (to the disc's edge along the facing)
   let step = i % 2 === 0 || last ? clamp(Math.min(dist - D.minGap, room, last ? D.step : D.stepMid), 0, D.step) : 0;
   // the read: space (every blow follows him to `gap`, never nearer, no disc); the break's first blow steps in to him
-  const RD = D.read, gap = S.rs ? RD.gap : D.minGap;
+  const RD = D.read, gap = (S.rs ? RD.gap : D.minGap) + (heavyAt(i, S.n) ? HEAVY_ROOM : 0); // (the heavy set's long two-handed blows: more room)
   // (nearer than the gap, a non-final blow gives itself room: a short step back in its wind-up; a broken foe on his knee is never shoved)
   if (S.rs) step = clamp(dist - gap, last ? 0 : -RD.back, RD.follow);
   if (S.rb && i === 0) step = clamp(dist - gap, 0, RD.entry);
   if (far > 0) step = Math.max(step, dist - gap); // (the run in)
+  if (last && heavyOn()) step = Math.max(step, clamp(dist - gap, 0, D.step + HEAVY_ROOM)); // (the heavy set left him further off)
   if (last && throughOn()) step = clamp(dist - DB_THROUGH.gap, 0, DB_THROUGH.maxStep); // (the run-through: in to him)
   if (def.dash) a.travel = step;
   else a.lunge = step;

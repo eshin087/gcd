@@ -522,6 +522,64 @@ export const SWINGS = {
     ],
   },
 
+  // ---- the deathblow's heavy set (?dbMoves=heavy, deathblow.js; ADR-deathblow-moves) ----------------------------------
+  // (the owner, 2026-12-06: "the deathblow animations and sword motion/attacks look boring and look like the normal
+  // attack ... completely new cool epic weight impactful new hits". Two hands on the grip in all three, a body that
+  // goes all the way down and all the way up, a finish that is held: the deathblow plays its follow-through, `follow`)
+  /** Cleave to a knee: he gathers low, rises tall with the blade high behind his right shoulder, arched back, and
+   *  brings it down two-handed through him across his front into the floor before him, dropping onto his right knee
+   *  (the rear foot far back, the hips down 0.56 m), and holds it there. Its base is the slam: the point cracks the floor. */
+  dbKneel: {
+    line: 'right',
+    home: 0.6,
+    step: [0.4, 1.5],
+    drag: 0.3,
+    lF: [0.16, 0.52], rF: [-0.18, -0.62], fy: [0.2, -0.5],
+    keys: [
+      { u: 0.35, h: [-0.12, -0.12, 0.1], a: [-150, 10], two: 1, lp: [0.7, -0.6, 0.3], by: -0.14, hip: -0.3, sy: -0.3, sx: 0.22, hs: 0 },
+      { u: 0.75, h: [-0.08, 0.24, 0.08], a: [-150, 58], two: 1, by: 0.04, bz: -0.08, hip: -0.36, sy: -0.44, sx: -0.2, hx: -0.1, hy: 0.35 },
+      { u: 1.0, h: [-0.04, 0.3, 0.1], a: [-160, 50], two: 1, by: 0.05, bz: -0.09, hip: -0.4, sy: -0.48, sx: -0.24, hx: -0.12, hy: 0.4 },
+      { u: 1.25, h: [0.04, 0.28, 0.32], a: [-110, 50] },
+      { u: 1.5, h: [0.12, 0.08, 0.5], a: [-30, 20], two: 1, by: -0.24, bz: 0.06, hip: 0.02, sy: 0.0, sx: 0.36, hx: 0.0, hy: 0.0 },
+      { u: 1.75, h: [0.16, -0.3, 0.5], a: [10, -30] },
+      { u: 2.0, h: [0.14, -0.52, 0.42], a: [16, -62], two: 1, by: -0.56, bz: 0.14, hip: 0.24, sy: 0.28, sx: 0.7, sz: -0.05, hx: 0.1, hy: -0.35 },
+      { u: 2.15, by: -0.6, bz: 0.15, hip: 0.3, sy: 0.36, sx: 0.76 },
+      { u: 2.7, h: [0.14, -0.53, 0.42], a: [16, -64], two: 1, by: -0.58, bz: 0.14, hip: 0.26, sy: 0.3, sx: 0.72, hx: 0.18, hy: -0.3 },
+    ],
+  },
+  /** The rising launcher: out of the crouch, the blade trailing low behind his right hip, he explodes upward and
+   *  carries it two-handed from low right across his front to high over his left, rising onto his toes (a small hop),
+   *  his head up after the foe he threw. */
+  dbLaunch: {
+    line: 'left',
+    home: 0.55,
+    keys: [
+      { u: 0.5, by: -0.42, bz: -0.04, hip: -0.46, sy: -0.5, sx: 0.5 },
+      { u: 1.0, h: [-0.22, -0.48, -0.04], a: [-160, -30], two: 1, lp: [0.7, -0.6, 0.3], by: -0.46, bz: -0.04, bx: -0.04, hip: -0.5, sy: -0.54, sx: 0.52, hs: 0 },
+      { u: 1.25, h: [-0.18, -0.4, 0.26], a: [-100, -24] },
+      { u: 1.5, h: [-0.02, -0.16, 0.48], a: [-20, 6], two: 1, by: -0.2, bz: 0.08, hip: -0.04, sy: -0.02, sx: 0.22 },
+      { u: 1.75, h: [0.08, 0.14, 0.42], a: [20, 45] },
+      { u: 2.0, h: [0.12, 0.34, 0.24], a: [40, 72], two: 1, by: 0.06, bz: 0.1, hip: 0.36, sy: 0.4, sx: -0.12, sz: -0.04, hx: -0.05, hy: 0.4 },
+      { u: 2.15, by: 0.08, hip: 0.42, sy: 0.48, sx: -0.16 },
+      { u: 2.6, h: [0.12, 0.32, 0.22], a: [42, 70], two: 1, by: 0.04, bz: 0.08, hip: 0.38, sy: 0.42, sx: -0.12, hy: 0.35 },
+    ],
+  },
+  /** The wheel: the body wound far to his left with the blade over his left shoulder, then one full turn to his right
+   *  (the clip's `spin`) with the arms long, the blade spiralling down from shoulder height to his waist, and he ends
+   *  low and wide with the blade out past his right side. */
+  dbWheel: {
+    line: 'spiral',
+    home: 0.55,
+    keys: [
+      { u: 0.5, by: -0.1, hip: 0.5, sy: 0.5, sx: 0.1 },
+      { u: 1.0, h: [0.24, 0.12, 0.06], a: [150, 30], two: 1, lp: [0.7, -0.6, 0.3], by: -0.12, hip: 0.56, sy: 0.56, sx: 0.06, hs: 0 },
+      { u: 1.5, h: [0.0, -0.02, 0.5], a: [40, 8], two: 1, by: -0.24, hip: 0.2, sy: 0.16, sx: 0.12 },
+      { u: 2.0, h: [-0.26, -0.12, 0.34], a: [-70, -4], two: 1, by: -0.32, bz: 0.06, hip: -0.3, sy: -0.24, sx: 0.14, bx: 0.04 },
+      { u: 2.15, by: -0.34, hip: -0.38, sy: -0.32, sx: 0.15 },
+      { u: 2.6, h: [-0.28, -0.14, 0.3], a: [-80, -6], two: 1, by: -0.32, hip: -0.34, sy: -0.28, sx: 0.14 },
+    ],
+  },
+
   // ---- out of a sprint / a roll ----------------------------------------------------------------
   /** The sprint slash: on the run, from behind the right knee up across his front to high left. */
   sprintSlash: {
