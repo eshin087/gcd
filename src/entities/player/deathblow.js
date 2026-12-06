@@ -122,7 +122,7 @@ const xAt = (i, n) => styleAt(i, n)?.x ?? null;
 /** THE IAI's timeline (real s; m): the set (the crouch, the sword sheathed), the draw (he is past him), the
  *  stillness (the world at `stillScale`), the cuts `gap` apart (each `cutHold` frozen, the last the finisher's own),
  *  then he holds and goes home (`after`); he ends `pass` m past his centre and `side` m to the side. */
-export const IAI = Object.freeze({ set: 0.45, draw: 0.06, still: 0.5, stillScale: 0.04, gap: 0.08, cutHold: 0.03, after: 0.7, pass: 1.7, side: 0.55, chest: 1.15 });
+export const IAI = Object.freeze({ set: 0.45, draw: 0.06, still: 0.5, stillScale: 0.04, gap: 0.08, cutHold: 0.03, after: 0.7, pass: 0.9, side: 1.1, chest: 1.15 });
 /** The hit landing now is the deathblow's last cut run through him under the kill frame's clean entry (killFrame.js
  *  KILL_CLEAN; the owner's note 2026-12-04: the blade goes in and its tip disappears into him): nothing may flash or
  *  spray where the blade goes in (the boss's own hit spark, the starburst, the weight's entry look). */
