@@ -1,0 +1,626 @@
+import * as THREE from 'three';
+import { partGeometry } from '../heroGeo.js';
+import * as FIXED from '../tripoParts.js';
+import * as RAW from '../tripoPartsRaw.js';
+import { buildFreeHand } from './hands.js';
+import { tripoGripRoll } from '../tripoClip.js';
+import { REF11_ITEMS, REF11_TINT } from './ref11.js';
+
+// OUTFIT OPTION "Tripo assassin" (gear/looks.js `tripo`, ADR-tripo-hero; the owner, 2026-12-05: "lets try this new
+// gcd.glb ... put the ascii design on the new model"). Not built in code: a rigged Tripo AI model (docs/art/tripo/gcd.glb,
+// not committed: a hooded figure, a torn cowl and a cloak to below the knees, a crystal on the chest, a belt, baggy
+// trousers, metal gauntlets and strapped boots, a crystal sword) cut into rigid parts on the hero's joints by its own skin
+// weights (scripts/blender/tripo_hero.py, `node scripts/blender/build-tripo-hero.mjs`): tripoParts.js, keyed
+// `<joint>.<material>`. Every part is already in its joint's rest space, turned from the model's pose onto the rig's
+// bones, so the animator moves it like any other piece of gear (the model's own walk / run clips are not used). Its
+// sword is cut away: the game's own blade (`wanderer.sword`) is drawn on the `sword` joint, and the model's right fist
+// hangs there, round its grip. Its texture is gone (the art pass prints shape, not paint): the material per part comes
+// from the texture's colour and from where the part is, and the texture's tone is the ink-line field (aPart) that draws
+// its seams, straps and torn edges.
+//   head   tripo.hood    the hood (no hair, the face in shadow), lifted and tipped back (TRIPO_HOOD)
+//   chest  tripo.body    the crystal and the belt's top (the cloth above the belt: tripo.coat, below)
+//   arms   tripo.arms    the sleeves, the gauntlets, the right fist on the grip, the left hand
+//   legs   tripo.legs    the trousers, the boots
+//   waist  tripo.coat    ALL the body's cloth: the cowl, the torso, the cloak and the skirts, on costume 11's own cloth
+//                        joints (borrowCloth, below): the cloak and its skirts move as costume 11's do
+// His build is thicker than the model's (tripo_hero.py WIDE: the model is slim, and at the game camera he read thin beside
+// costume 11), and every bend (knee, elbow, hip, wrist) is drawn on both sides, a hair inside, so no seam opens there.
+// The cloth is drawn inside too (the `lining` ink, back faces): the model's cloak is one thin sheet, and through its
+// openings the culled inside showed as holes.
+
+/** `?tripoFix=1`: the adjustments made for the model before (the hood lifted, the cloth on costume 11's cloth joints,
+ *  drawn inside too). Off by default (the owner, 2026-12-05, of a new model: "don't do any of the code fixes yet. i want
+ *  to first see how the default new model does in game before we adjust it"): the model as it is, its cloth rigid. */
+export const TRIPO_FIX = (() => {
+  try {
+    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoFix') === '1';
+  } catch {
+    return false;
+  }
+})();
+
+// the two cuts of the model: with the fixes (thickened, drawn across each bend, the cloth below the hips on three skirt
+// panels: tripoParts.js) and as it is (`build-tripo-hero.mjs --raw`: tripoPartsRaw.js)
+const { TRIPO_PARTS, TRIPO_PIVOTS } = TRIPO_FIX ? FIXED : RAW;
+
+/** The model's materials (tripo_hero.py mat_of) as the hero's inks (model.js HERO_INK). */
+export const TRIPO_MATS = Object.freeze({ cloth: 'coat', pants: 'pants', metal: 'armor', belt: 'trim', gem: 'bladeTip' });
+
+/** The hood on the head joint (the owner, 2026-12-05: "when the character runs it looks like his neck is hunched too
+ *  much"). The rig leans him exactly as costume 11 in the run, but costume 11's hood is tall, its peak standing up and
+ *  back, and the model's is a low dome sunk in the cowl: the same lean read as a hunch. Lifted `lift` m and tipped back
+ *  `tilt` rad about the neck. */
+export const TRIPO_HOOD = Object.freeze({ lift: 0.035, back: -0.01, tilt: 0.16 });
+
+// The trousers in the cloak's cloth (the owner, 2026-12-06: "gcd's pants are too black, especially from the back angle.
+// have his pants be similar to the cloak grayish color and also texture. the pure blackness is very distracting and
+// doesn't flow with the rest of his outfit"; costume 11's twelfth pass did the same, REF11_TINT): the model's trouser
+// pieces drawn in `coat`, the cloak's grey letters and fold shade. `?tripoPants=0`: the near-black `pants` before.
+const PANTS_COAT = TRIPO_FIX && (() => {
+  try {
+    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoPants') === '0');
+  } catch {
+    return true;
+  }
+})();
+/** Every part of the table on joint key `j` ('chest', 'upperR', ...), hung on `parent` in its material; the cloth (but
+ *  the hood's: its inside is the face's shadow) drawn inside too, in the lining. `skip(mat)`: parts left to another. */
+function hang({ M, mesh }, parent, j, skip = null, turn = 0) {
+  for (const key of Object.keys(TRIPO_PARTS)) {
+    const [joint, mat] = key.split('.');
+    if (joint !== j || key === 'handL.metal' || skip?.(mat)) continue;
+    const g = partGeometry(key, TRIPO_PARTS);
+    // the sword hand centred on the grip, then a quarter round it (tripoClip.js GRIP_ROLL, TripoGrip): the model's sword ran
+    // along the bottom of its fingers, so the game's grip passed ~5 cm beside the fist (the owner, 2026-12-06: "the right
+    // hand is floating on its own"). Its middle (the centre of its cross-section across the grip) goes onto the grip line;
+    // `userData.gripAnchor` keeps where the cut's origin (the wrist, where the forearm ends) went, for TripoGrip to set the
+    // sword so the wrist stays on the forearm.
+    if (turn) {
+      const c = gripCentre(g);
+      g.translate(-c.x, -c.y, 0).rotateZ(turn);
+      parent.userData.gripAnchor = new THREE.Vector3(-c.x, -c.y, 0).applyAxisAngle(new THREE.Vector3(0, 0, 1), turn);
+    }
+    if (STATURE && key === 'pelvis.belt') {
+      if (TRIM) dropSide(g, TRIPO_BELT_SIDE);
+      g.translate(0, TRIPO_BELT_UP, 0);
+    }
+    // the boots and the gloves (the forearms' cuffs and the sword hand: the model's metal there) in the silver plate
+    const plate = STATURE && mat === 'metal' && /^(foot|shin|fore|sword)/.test(joint) && (TRIM || !/^(fore|sword)/.test(joint));
+    mesh(parent, g, M[plate ? 'spike' : mat === 'pants' && PANTS_COAT ? 'coat' : TRIPO_MATS[mat] ?? 'coat']);
+    if (TRIPO_FIX && mat === 'cloth' && j !== 'head' && M.lining) mesh(parent, g, M.lining);
+  }
+}
+
+/** The belt, raised `TRIPO_BELT_UP` m (the owner, 2026-12-05: "make the belt a little bit more up to match the old model
+ *  look"), and the boots in costume 11's silver plate (`spike`, its colour in TRIPO_TINT: "make the new model boots have
+ *  the same white color"); both with `?tripoFix=1`. */
+export const TRIPO_BELT_UP = 0.045;
+/** The belt's pouch at his right hip, left out (the owner, 2026-12-05, of the run to the right: "it looks like the belt
+ *  or something is distracting and off during the run. have it not show"): 44 triangles of the belt more than this far
+ *  (m) from the middle, rigid on the pelvis while the cape round it bends, so it stuck out of the cape in the run. */
+export const TRIPO_BELT_SIDE = 0.25;
+/** The centre of a sword hand's cross-section across the grip (its vertices within 5 cm of the grip centre along the
+ *  blade, sword space: blade +Z), {x, y}. */
+function gripCentre(g) {
+  const P = g.attributes.position;
+  let x = 0, y = 0, n = 0;
+  for (let i = 0; i < P.count; i++) {
+    if (Math.abs(P.getZ(i)) > 0.05) continue;
+    x += P.getX(i);
+    y += P.getY(i);
+    n++;
+  }
+  return n ? { x: x / n, y: y / n } : { x: 0, y: 0 };
+}
+/** Leaves out every triangle of indexed geometry `g` whose centre is more than `x` m from the middle (|x|). */
+function dropSide(g, x) {
+  const P = g.attributes.position.array, I = g.index.array, keep = [];
+  for (let t = 0; t < I.length; t += 3) {
+    const cx = (P[I[t] * 3] + P[I[t + 1] * 3] + P[I[t + 2] * 3]) / 3;
+    if (Math.abs(cx) <= x) keep.push(I[t], I[t + 1], I[t + 2]);
+  }
+  g.setIndex(new THREE.BufferAttribute(new Uint16Array(keep), 1));
+  g.computeBoundingSphere();
+}
+// (`?tripoStature=0`: the belt and the boots as before; the thicker build is in the cut, tripo_hero.py WIDE)
+const STATURE = TRIPO_FIX && (() => {
+  try {
+    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoStature') === '0');
+  } catch {
+    return true;
+  }
+})();
+// (`?tripoTrim=0`: the pouch shown and the gloves dark again, as before the owner's note of 2026-12-05)
+const TRIM = STATURE && (() => {
+  try {
+    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoTrim') === '0');
+  } catch {
+    return true;
+  }
+})();
+// The cloak's fold shade softer (the same note as the trousers, PANTS_COAT: "too black, especially from the back
+// angle"): the model's painted texture is darkest down the middle of the cloak's back, and that tone is its fold field
+// (aPart), so the coat's fold shade (`sub`, 0.72) printed the crease as a black band from the shoulders to the hem, read
+// from behind as black trousers between the cloak's halves. At TRIPO_COAT_SUB the crease is a shadow, not a hole; the
+// drawn fold lines are unchanged. `?tripoCrease=0`: the shade as before.
+export const TRIPO_COAT_SUB = 0.3;
+const CREASE_SOFT = TRIPO_FIX && (() => {
+  try {
+    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoCrease') === '0');
+  } catch {
+    return true;
+  }
+})();
+/** Its colours (model.js tintHero): the boots' plate and its lines as costume 11's; the cloak's softer fold shade. */
+export const TRIPO_TINT = STATURE || CREASE_SOFT ? Object.freeze({
+  ...(STATURE ? { spike: REF11_TINT.spike, bevel: REF11_TINT.bevel } : {}),
+  ...(CREASE_SOFT ? { coat: { sub: TRIPO_COAT_SUB } } : {}),
+}) : null;
+
+/** How the skirt panels follow the thighs (anim.js), for the skirt cloth that no joint of costume 11's is near (below):
+ *  the front halves all of their thigh's forward swing and half of a backward one; the back panel all of the
+ *  furthest-back thigh's swing and 0.6 of a forward one. */
+const SKIRTS = {
+  skirtR: { legs: ['R'], fwd: 1.0, back: 0.5, side: 0.8 },
+  skirtL: { legs: ['L'], fwd: 1.0, back: 0.5, side: 0.8 },
+  skirtB: { legs: ['R', 'L'], fwd: 0.6, back: 1.0, side: 0.5 },
+};
+
+// ---------------------------------------------------------------- the cloth on costume 11's joints
+// The owner, 2026-12-05: "the cloak at the bottom is stuck ... try to get the same animation from the original to the
+// new model for the cloak". Costume 11's cloak (hangSheet sheets on the chest, their torn points, the sections under
+// them, the shoulder cape that follows the arms) and its skirts (panelSkirt, the coat springs) are built on this
+// skeleton as they are, their joints kept (the animator springs them exactly as costume 11's), their own meshes not
+// hung. Each triangle of the model's cloth goes to the joint of the nearest piece of costume 11's moving cloth of its
+// kind: its weights, taken from the original. The kind by where it is (the model's mesh is ~1,400 loose pieces, so not by
+// piece): behind his back and legs, the long cloak (all of it, to the hem: nearest to a skirt panel, the cloak's lower
+// half had stayed hanging while its top flew); over the shoulders, the shoulder cape (within `reach`); in front below
+// the hips, the skirts (within `reach`). Where two joints of a kind meet (the second nearest within `seam` of the
+// nearest) it is drawn on both, the copy `inset` inside, so the cloth overlaps where they part instead of opening. What
+// none is near (the torso's front, the cowl's top) stays on its own joint.
+const BORROW = Object.freeze({
+  items: ['ref11.skirt', 'ref11.cloak'], reach: 0.16, seam: 0.025, inset: 0.004, stride: 2,
+  backZ: 0.02, // behind this (m, root space: + = forward) the cloak's
+  capeY: 1.3, capeX: 0.12, // above this and this far out to a side, the shoulder cape's
+  hipY: 0.98, // below this in front, the skirts'
+  sheetSeam: 0.06, // (the cloak's sheets part wider in a run than the skirts: their overlap wider)
+  underY: 1.15, // a sheet of costume 11's that hangs from below this (root space) is a section under the cloak
+});
+/** The kind of costume 11's cloth a triangle of the model's at (x, y, z) (root space, rest) takes its joint from. */
+/** `?tripoCape=0`: the cloak as it was hung before (on the sections under it and the torn tips too, the narrow overlap):
+ *  the cut down the middle, kept to compare. */
+const CAPE_BEFORE = (() => {
+  try {
+    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoCape') === '0';
+  } catch {
+    return false;
+  }
+})();
+const kindAt = (x, y, z) => (y > BORROW.capeY && Math.abs(x) > BORROW.capeX ? 'cape' : z < BORROW.backZ && y < 1.5 ? 'sheet' : y < BORROW.hipY ? 'coat' : null);
+
+function borrowCloth(ctx, homes) {
+  const { root, mesh, M } = ctx;
+  // 1. costume 11's cloth on this skeleton: its joints hung, its meshes only read (where each joint's cloth is)
+  const seen = [];
+  const read = (parent, geo, mat, x = 0, y = 0, z = 0) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    seen.push({ parent, m });
+    return m;
+  };
+  const out = { coat: [], streamers: [], follows: [] };
+  for (const id of BORROW.items) {
+    const it = REF11_ITEMS.find((i) => i.id === id);
+    const h = it?.build({ ...ctx, mesh: read });
+    if (h?.coat) out.coat.push(...h.coat);
+    if (h?.streamers) out.streamers.push(...h.streamers);
+    if (h?.follows) out.follows.push(...h.follows);
+  }
+  // (its clasp joint: player.js finds the clasp by name for a glint, and this cloak has no clasp)
+  root.traverse((o) => {
+    if (o.name === 'clasp') o.name = '';
+  });
+  // the joints that move on their own, by kind: under a coat panel's anchor, a sheet's root, a joint that follows an arm
+  const tops = new Map();
+  for (const c of out.coat) tops.set(c.anchor, 'coat');
+  for (const f of out.follows) tops.set(f.joint, 'cape');
+  // (the outer sheets only: costume 11's sections under them hang from the waist, one just either side of his spine, and
+  // the model's cloak is one layer: on them its back opened down the middle as the two swung apart; the owner,
+  // 2026-12-05: "the cape looks like its cut in 2 for some reason in the middle". They still swing, unseen.)
+  root.updateMatrixWorld(true);
+  const _top = new THREE.Vector3(), _rootInv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  // (each sheet's chain: its two segments and their bends, never its torn points: costume 11's cloak ends in ten loose
+  // tips across its hem, each swinging on its own, and the model's cloak is one sheet to below the knees; hung on the
+  // tips, its lower half parted wherever two tips swung apart: the same cut down the middle)
+  const chain = new Set();
+  for (const st of out.streamers) {
+    if (_top.setFromMatrixPosition(st.segs[0].matrixWorld).applyMatrix4(_rootInv).y < BORROW.underY && !CAPE_BEFORE) continue;
+    tops.set(st.segs[0].parent ?? st.segs[0], 'sheet');
+    for (const j of [...st.segs, ...(st.mids ?? [])]) chain.add(j);
+  }
+  const onChain = (j) => {
+    for (let q = j; q && q !== root; q = q.parent) if (chain.has(q)) return q;
+    return j;
+  };
+  const kindOf = (j) => {
+    for (let q = j; q && q !== root; q = q.parent) if (tops.has(q)) return tops.get(q);
+    return null;
+  };
+  root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  const rel = (o) => new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+  // their vertices in the root's space at rest, each with its joint
+  const SP = [], SJ = [], joints = [];
+  const BY = { sheet: [], cape: [], coat: [] }; // each kind's points
+  const jIndex = new Map();
+  const v = new THREE.Vector3();
+  for (const { parent, m } of seen) {
+    const kd = kindOf(parent);
+    if (!kd) continue;
+    m.updateMatrix();
+    const W = rel(parent).multiply(m.matrix);
+    const jt = kd === 'sheet' && !CAPE_BEFORE ? onChain(parent) : parent;
+    let k = jIndex.get(jt);
+    if (k === undefined) jIndex.set(jt, (k = joints.push(jt) - 1));
+    const a = m.geometry.attributes.position;
+    for (let i = 0; i < a.count; i += BORROW.stride) {
+      v.fromBufferAttribute(a, i).applyMatrix4(W);
+      BY[kd].push(SJ.length);
+      SP.push(v.x, v.y, v.z);
+      SJ.push(k);
+    }
+    m.geometry.dispose();
+  }
+  if (BEND) return bendCloth(ctx, homes, { SP, SJ, joints, BY, rel, out });
+  // 2. the model's cloth, triangle by triangle, to a joint of costume 11's (or its own home)
+  const bins = new Map(); // joint -> { parent, mats: Map(mat -> {p, n, uv, k}) }
+  const binOf = (parent, mat) => {
+    let b = bins.get(parent);
+    if (!b) bins.set(parent, (b = new Map()));
+    let s = b.get(mat);
+    if (!s) b.set(mat, (s = { p: [], n: [], uv: [], k: [] }));
+    return s;
+  };
+  const c = new THREE.Vector3(), q = new THREE.Vector3(), nn = new THREE.Vector3();
+  const nm = new THREE.Matrix3();
+  for (const [j, home] of Object.entries(homes)) {
+    for (const key of Object.keys(TRIPO_PARTS)) {
+      const [pj, mat] = key.split('.');
+      if (pj !== j || mat !== 'cloth') continue;
+      const g = partGeometry(key, TRIPO_PARTS);
+      const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.aGUV, K = g.attributes.aPart, I = g.index.array;
+      const W = rel(home);
+      const inv2 = new Map(); // target joint -> its rest matrix inverse (root -> joint)
+      const toJ = (t) => {
+        let m = inv2.get(t);
+        if (!m) inv2.set(t, (m = rel(t).invert()));
+        return m;
+      };
+      for (let t = 0; t < I.length; t += 3) {
+        c.set(0, 0, 0);
+        for (let e = 0; e < 3; e++) c.add(v.fromBufferAttribute(P, I[t + e]).applyMatrix4(W));
+        c.multiplyScalar(1 / 3);
+        // the nearest of costume 11's moving cloth of its kind, and the nearest on another joint
+        const kd = kindAt(c.x, c.y, c.z);
+        const pts = kd ? BY[kd] : [];
+        let d1 = Infinity, j1 = -1, d2 = Infinity, j2 = -1;
+        for (const s of pts) {
+          const dx = SP[s * 3] - c.x, dy = SP[s * 3 + 1] - c.y, dz = SP[s * 3 + 2] - c.z;
+          const d = dx * dx + dy * dy + dz * dz;
+          if (d >= d2) continue;
+          const js = SJ[s];
+          if (d < d1) {
+            if (js !== j1) (d2 = d1), (j2 = j1);
+            (d1 = d), (j1 = js);
+          } else if (js !== j1) (d2 = d), (j2 = js);
+        }
+        d1 = Math.sqrt(d1);
+        d2 = Math.sqrt(d2);
+        const targets = [];
+        if (j1 >= 0 && (kd === 'sheet' || d1 < BORROW.reach)) {
+          targets.push([joints[j1], 0]);
+          if (j2 >= 0 && d2 - d1 < (kd === 'sheet' && !CAPE_BEFORE ? BORROW.sheetSeam : BORROW.seam)) targets.push([joints[j2], BORROW.inset]);
+        } else targets.push([home, 0]);
+        for (const [tj, inset] of targets) {
+          const Mt = tj === home ? null : toJ(tj).clone().multiply(W);
+          nm.getNormalMatrix(Mt ?? new THREE.Matrix4());
+          const s = binOf(tj, mat);
+          for (let e = 0; e < 3; e++) {
+            const i = I[t + e];
+            q.fromBufferAttribute(P, i);
+            nn.fromBufferAttribute(N, i);
+            if (inset) q.addScaledVector(nn, -inset);
+            if (Mt) {
+              q.applyMatrix4(Mt);
+              nn.applyMatrix3(nm).normalize();
+            }
+            s.p.push(q.x, q.y, q.z);
+            s.n.push(nn.x, nn.y, nn.z);
+            s.uv.push(U.getX(i), U.getY(i));
+            s.k.push(K.getX(i));
+          }
+        }
+      }
+      g.dispose();
+    }
+  }
+  // 3. one mesh per joint and material (and its lining)
+  for (const [parent, b] of bins) {
+    for (const [mat, s] of b) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(s.p, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(s.n, 3));
+      g.setAttribute('aGUV', new THREE.Float32BufferAttribute(s.uv, 2));
+      g.setAttribute('aPart', new THREE.Float32BufferAttribute(s.k, 1));
+      g.computeBoundingSphere();
+      mesh(parent, g, M[TRIPO_MATS[mat] ?? 'coat']);
+      if (M.lining) mesh(parent, g, M.lining);
+    }
+  }
+  return out;
+}
+
+/** `?tripoBend=0`: the cloth cut into rigid pieces, one per joint (before the owner's "theres still like a hole in the
+ *  cape", 2026-12-05): wherever two neighbours swung apart, a hole opened. */
+const BEND = (() => {
+  try {
+    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoBend') === '0');
+  } catch {
+    return true;
+  }
+})();
+
+/** How the bending cloth blends: each point on its `k` nearest of costume 11's cloth joints of its kind, weighted
+ *  1 / (d² + soft²) (d: from the point to the nearest of that joint's cloth, m); where its nearest is farther than
+ *  BORROW.reach (the cape's and the skirts' kinds: the sheet's reaches everywhere behind him) it fades over `fade` of
+ *  the reach onto the body (chest, spine, pelvis, blended by height) or its skirt hinge. */
+const BEND_W = Object.freeze({ k: 3, soft: 0.04, fade: 0.4 });
+
+/** THE CLOTH THAT BENDS (the owner, 2026-12-05: "theres still like a hole in the cape. i dont understand since the new
+ *  tripo 3d model is 1 full cape"; "build it"). The model's mesh is ~1,300 loose pieces that only stay together because
+ *  its rig bends every point smoothly between bones; cut into rigid pieces, one per joint, they parted wherever two
+ *  joints swung apart. So the cloth is skinned instead, on the CPU (the glyph shaders do not skin): one mesh on the root,
+ *  every point a blend of up to `k` joints' moves by where it is (never by which piece it is in, so two pieces' corners
+ *  that meet at rest move as one), recomputed each frame after the cloth's springs (anim.js update: rig.skins). */
+class TripoSkin {
+  constructor(root, geo, rest, restN, idx, wts, joints, binv) {
+    Object.assign(this, { root, geo, rest, restN, idx, wts, joints, binv });
+    this.S = new Float32Array(joints.length * 12);
+    this._ri = new THREE.Matrix4();
+    this._m = new THREE.Matrix4();
+  }
+
+  update() {
+    const { root, joints, binv, S, rest, restN, idx, wts } = this;
+    this._ri.copy(root.matrixWorld).invert();
+    for (let j = 0; j < joints.length; j++) {
+      const e = this._m.multiplyMatrices(this._ri, joints[j].matrixWorld).multiply(binv[j]).elements;
+      const o = j * 12;
+      // (row-major 3x4: x' = S0 x + S1 y + S2 z + S3)
+      S[o] = e[0]; S[o + 1] = e[4]; S[o + 2] = e[8]; S[o + 3] = e[12];
+      S[o + 4] = e[1]; S[o + 5] = e[5]; S[o + 6] = e[9]; S[o + 7] = e[13];
+      S[o + 8] = e[2]; S[o + 9] = e[6]; S[o + 10] = e[10]; S[o + 11] = e[14];
+    }
+    const P = this.geo.attributes.position.array, N = this.geo.attributes.normal.array;
+    for (let i = 0, n = rest.length / 3; i < n; i++) {
+      const x = rest[i * 3], y = rest[i * 3 + 1], z = rest[i * 3 + 2];
+      const nx = restN[i * 3], ny = restN[i * 3 + 1], nz = restN[i * 3 + 2];
+      let px = 0, py = 0, pz = 0, qx = 0, qy = 0, qz = 0;
+      for (let k = 0; k < 4; k++) {
+        const w = wts[i * 4 + k];
+        if (w === 0) continue;
+        const o = idx[i * 4 + k] * 12;
+        px += w * (S[o] * x + S[o + 1] * y + S[o + 2] * z + S[o + 3]);
+        py += w * (S[o + 4] * x + S[o + 5] * y + S[o + 6] * z + S[o + 7]);
+        pz += w * (S[o + 8] * x + S[o + 9] * y + S[o + 10] * z + S[o + 11]);
+        qx += w * (S[o] * nx + S[o + 1] * ny + S[o + 2] * nz);
+        qy += w * (S[o + 4] * nx + S[o + 5] * ny + S[o + 6] * nz);
+        qz += w * (S[o + 8] * nx + S[o + 9] * ny + S[o + 10] * nz);
+      }
+      if (!(Number.isFinite(px) && Number.isFinite(py) && Number.isFinite(pz))) continue; // (never a NaN on screen)
+      P[i * 3] = px; P[i * 3 + 1] = py; P[i * 3 + 2] = pz;
+      const l = Math.hypot(qx, qy, qz) || 1;
+      N[i * 3] = qx / l; N[i * 3 + 1] = qy / l; N[i * 3 + 2] = qz / l;
+    }
+    this.geo.attributes.position.needsUpdate = true;
+    this.geo.attributes.normal.needsUpdate = true;
+  }
+}
+
+/** The model's cloth as one bending mesh (TripoSkin) on costume 11's cloth joints (read by borrowCloth). */
+function bendCloth(ctx, homes, { SP, SJ, joints, BY, rel, out }) {
+  const { root, mesh, M, chest, spine, pelvis } = ctx;
+  // the joints a point may take: costume 11's, then the body's and the skirt hinges
+  const all = [...joints];
+  const idxOf = (j) => {
+    let i = all.indexOf(j);
+    if (i < 0) i = all.push(j) - 1;
+    return i;
+  };
+  const yOf = (j) => new THREE.Vector3().setFromMatrixPosition(rel(j)).y;
+  const body = [[pelvis, yOf(pelvis)], [spine, yOf(spine)], [chest, yOf(chest)]].sort((a, b) => a[1] - b[1]);
+  // the body's share at height y: two of its joints, by height
+  const bodyAt = (y, out2) => {
+    if (y <= body[0][1]) return out2.push([idxOf(body[0][0]), 1]);
+    for (let b = 0; b < body.length - 1; b++) {
+      const [j0, y0] = body[b], [j1, y1] = body[b + 1];
+      if (y <= y1) {
+        const t = (y - y0) / (y1 - y0);
+        out2.push([idxOf(j0), 1 - t], [idxOf(j1), t]);
+        return;
+      }
+    }
+    out2.push([idxOf(body[body.length - 1][0]), 1]);
+  };
+  const isBody = new Set([chest, spine, pelvis]);
+  const P = [], N = [], U = [], K = [], IDX = [], WTS = [];
+  const v = new THREE.Vector3(), nv = new THREE.Vector3(), nm = new THREE.Matrix3();
+  const dj = new Float32Array(joints.length);
+  const smooth = (a, b, x) => {
+    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  for (const [j, home] of Object.entries(homes)) {
+    for (const key of Object.keys(TRIPO_PARTS)) {
+      const [pj, mat] = key.split('.');
+      if (pj !== j || mat !== 'cloth') continue;
+      const g = partGeometry(key, TRIPO_PARTS);
+      const gp = g.attributes.position, gn = g.attributes.normal, gu = g.attributes.aGUV, gk = g.attributes.aPart, I = g.index.array;
+      const W = rel(home);
+      nm.getNormalMatrix(W);
+      for (let t = 0; t < I.length; t++) {
+        const i = I[t];
+        v.fromBufferAttribute(gp, i).applyMatrix4(W);
+        nv.fromBufferAttribute(gn, i).applyMatrix3(nm).normalize();
+        P.push(v.x, v.y, v.z);
+        N.push(nv.x, nv.y, nv.z);
+        U.push(gu.getX(i), gu.getY(i));
+        K.push(gk.getX(i));
+        // its weights: the nearest joints of its kind (each joint's distance: to the nearest of its cloth)
+        const kd = kindAt(v.x, v.y, v.z);
+        const ws = [];
+        let d1 = Infinity;
+        if (kd) {
+          dj.fill(Infinity);
+          for (const s of BY[kd]) {
+            const dx = SP[s * 3] - v.x, dy = SP[s * 3 + 1] - v.y, dz = SP[s * 3 + 2] - v.z;
+            const d = dx * dx + dy * dy + dz * dz;
+            if (d < dj[SJ[s]]) dj[SJ[s]] = d;
+          }
+          const near = [];
+          for (let q = 0; q < dj.length; q++) if (dj[q] < Infinity) near.push(q);
+          near.sort((a, b) => dj[a] - dj[b]);
+          d1 = near.length ? Math.sqrt(dj[near[0]]) : Infinity;
+          for (const q of near.slice(0, BEND_W.k)) ws.push([q, 1 / (dj[q] + BEND_W.soft * BEND_W.soft)]);
+        }
+        const homeK = kd === 'sheet' && ws.length ? 0 : ws.length ? smooth(BORROW.reach * (1 - BEND_W.fade), BORROW.reach, d1) : 1;
+        let sum = 0;
+        for (const w of ws) sum += w[1];
+        const fin = ws.map(([q, w]) => [q, (w / sum) * (1 - homeK)]);
+        if (homeK > 0) {
+          const hb = [];
+          if (isBody.has(home)) bodyAt(v.y, hb);
+          else hb.push([idxOf(home), 1]);
+          for (const [q, w] of hb) fin.push([q, w * homeK]);
+        }
+        fin.sort((a, b) => b[1] - a[1]);
+        const top = fin.slice(0, 4);
+        let tw = 0;
+        for (const w of top) tw += w[1];
+        for (let k = 0; k < 4; k++) {
+          IDX.push(top[k] ? top[k][0] : 0);
+          WTS.push(top[k] ? top[k][1] / tw : 0);
+        }
+      }
+      g.dispose();
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('aGUV', new THREE.Float32BufferAttribute(U, 2));
+  geo.setAttribute('aPart', new THREE.Float32BufferAttribute(K, 1));
+  geo.computeBoundingSphere();
+  const binv = all.map((j) => rel(j).invert());
+  const skin = new TripoSkin(root, geo, new Float32Array(P), new Float32Array(N), new Uint16Array(IDX), new Float32Array(WTS), all, binv);
+  const keep = [mesh(root, geo, M.coat)];
+  if (M.lining) keep.push(mesh(root, geo, M.lining));
+  for (const m of keep) if (m) m.frustumCulled = false;
+  return { ...out, skins: [skin], keep: keep.filter(Boolean) };
+}
+
+export const TRIPO_ITEMS = [
+  {
+    id: 'tripo.hood', slot: 'head', name: 'Tripo Hood', hidesHair: true, shadowsFace: true, headScale: 1.0,
+    build(ctx) {
+      if (!TRIPO_FIX) return hang(ctx, ctx.head, 'head');
+      const h = ctx.joint(ctx.head, 0, TRIPO_HOOD.lift, TRIPO_HOOD.back);
+      h.rotation.x = -TRIPO_HOOD.tilt; // (chin up: the peak back)
+      hang(ctx, h, 'head');
+    },
+  },
+  {
+    id: 'tripo.body', slot: 'chest', name: 'Tripo Coat',
+    build(ctx) {
+      // (its cloth: tripo.coat, on costume 11's cloth joints)
+      const notCloth = TRIPO_FIX ? (mat) => mat === 'cloth' : null;
+      hang(ctx, ctx.chest, 'chest', notCloth);
+      hang(ctx, ctx.spine, 'spine', notCloth);
+    },
+  },
+  {
+    id: 'tripo.arms', slot: 'arms', name: 'Tripo Sleeves',
+    build(ctx) {
+      const { arms, sword } = ctx;
+      for (const s of ['R', 'L']) {
+        hang(ctx, arms[s].upper, `upper${s}`);
+        hang(ctx, arms[s].fore, `fore${s}`);
+      }
+      hang(ctx, sword, 'sword', null, tripoGripRoll());
+      // the free hand (the animator shows one of open / grip / fingers: gear/README.md): the shared hands in the
+      // gauntlet's material, the open one swapped for the model's own hand (cut in the forearm's space, moved to the wrist's)
+      const free = buildFreeHand(ctx, STATURE && TRIM ? ctx.M.spike : ctx.M.armor);
+      const g = partGeometry('handL.metal', TRIPO_PARTS);
+      const wp = arms.L.wrist?.position;
+      if (wp && free.offHand.open.parent === arms.L.wrist) g.translate(-wp.x, -wp.y, -wp.z);
+      free.offHand.open.geometry.dispose();
+      free.offHand.open.geometry = g;
+      // (the free hand's fist on the grip turns with the sword hand: the thumbs on the same edge)
+      if (tripoGripRoll()) free.offHand.grip.geometry.rotateZ(tripoGripRoll());
+      return free;
+    },
+  },
+  {
+    id: 'tripo.legs', slot: 'legs', name: 'Tripo Trousers',
+    build(ctx) {
+      const { legs } = ctx;
+      for (const s of ['R', 'L']) {
+        hang(ctx, legs[s].thigh, `thigh${s}`);
+        hang(ctx, legs[s].shin, `shin${s}`);
+        hang(ctx, legs[s].foot, `foot${s}`);
+      }
+    },
+  },
+  {
+    id: 'tripo.coat', slot: 'waist', name: 'Tripo Skirts',
+    build(ctx) {
+      if (!TRIPO_FIX) return hang(ctx, ctx.pelvis, 'pelvis');
+      const notCloth = (mat) => mat === 'cloth';
+      hang(ctx, ctx.pelvis, 'pelvis', notCloth);
+      // the leftover skirts' hinges (what no joint of costume 11's is near hangs on them)
+      const homes = { chest: ctx.chest, spine: ctx.spine, pelvis: ctx.pelvis };
+      const follows = [];
+      for (const [k, F] of Object.entries(SKIRTS)) {
+        const at = TRIPO_PIVOTS[k];
+        if (!at) continue;
+        const j = ctx.joint(ctx.pelvis, at[0], at[1], at[2]);
+        homes[k] = j;
+        follows.push({ joint: j, ...F });
+      }
+      const h = borrowCloth(ctx, homes);
+      return { coat: h.coat, streamers: h.streamers, follows: [...h.follows, ...follows], skins: h.skins, keep: h.keep };
+    },
+  },
+];
+
+export const TRIPO_LOADOUT = Object.freeze({
+  head: 'tripo.hood', chest: 'tripo.body', shoulders: null, arms: 'tripo.arms',
+  legs: 'tripo.legs', waist: 'tripo.coat', back: null, weapon: 'wanderer.sword',
+});
+
+// Its ink lines (model.js partsHero, the player's tables only). The cut model is full of edges (the cowl's rags, the
+// cloak's torn hem, every facet), and at today's line strength it printed near-white up close; by default its
+// cloth and leather lines are dimmed to costume 11's tone (REF11_PARTS, ADR-309), so he reads as a dark figure.
+// `?tripoInk=raw`: today's lines, the bright print.
+const TRIPO_INK = (() => {
+  try {
+    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoInk') === 'raw' ? 'raw' : 'dim';
+  } catch {
+    return 'dim';
+  }
+})();
+export const TRIPO_PARTS_INK = TRIPO_INK === 'raw' ? null : Object.freeze({
+  coat: { line: [0.85, 0.85, 1.0, 0.2], rimLine: [0.6, 0.64, 1.0, 0.6], farFill: 0.85 },
+  pants: { line: [0.9, 0.9, 1.0, 0.2], rimLine: [0.6, 0.64, 1.0, 0.55] },
+  armor: { line: [1, 1, 1, 0.35], rimLine: [0.6, 0.64, 1.0, 0.7] },
+});
