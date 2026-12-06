@@ -46,8 +46,10 @@ export const TUNING_TRIPO = Object.freeze({
   /** the machine's glowing green LEFT eye (the owner, 2026-12-06): the visor slit's triangles past this x at rest (m,
    *  his left is +x) drawn in the sensors' green (FS_ART flask); out this long into his dying (s, look.js SENSOR_OUT[0]);
    *  its lamp (tripo.js eyeLamp): radius r (head space) x 1 at `near` m from the camera up to x k at `far`; its light
-   *  glow[0] + glow[1] x d.eyesK (today's sensors 0.28 + 0.5; the owner, 2026-12-06: "brighter / bigger") */
-  eyeL: { x0: 0.015, out: 1.0, r: 0.005, near: 5, far: 26, k: 16, glow: [0.5, 0.5] },
+   *  glow[0] + glow[1] x d.eyesK (today's sensors 0.28 + 0.5). The owner, 2026-12-06: "brighter / bigger", then "way
+   *  too big, a normal eye size, the glow a bit bright to be noticeable": ~3 cm across up close, growing only to about one
+   *  letter or two at the far camera (x5; with no growth or x3 it vanished there; x16 was three letters), the light near full */
+  eyeL: { x0: 0.015, out: 1.0, r: 0.009, near: 5, far: 26, k: 5, glow: [0.85, 0.15] },
   /** the letter pass's box round the printed models, on his root (rig units): [reach either way, bottom, top] */
   printBox: [1.5, -0.15, 2.5],
   /** the clip on the pose: fade in at the move's start, out after it ends (s) */

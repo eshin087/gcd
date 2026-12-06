@@ -166,8 +166,10 @@ not stack history here (that is the devlog's job). Keep each section short.
   glowing green LEFT eye (`?tripoEye=0` off); then "brighter / bigger" (lamp radius 0.005 growing x16 by 26 m, light
   0.5 + 0.5 x eyes). "More letters" looked like FEWER letters to the owner (views a/b print through the creatures'
   bigger digits); what they want is finer letters that keep the model's detail: view `c` (his own letters toned by the
-  texture) and `?tripoFine=1|2` (letters 1-2 sizes finer, bends the one-letter-size rule) await their pick. Tripo's
-  output licence is unchecked.
+  texture) and `?tripoFine=1|2` (letters 1-2 sizes finer, bends the one-letter-size rule). [owner, 2026-12-06, page 4]
+  The machine keeps today's letters (`?tripoFine` stays off); the eye "way too big": now ~3 cm up close, x5 by the far
+  camera (x1 and x3 vanished there), light 0.85; the man "too detailed, not ascii like the main character": view `c` at
+  his normal letter size awaits their pick. Tripo's output licence is unchecked.
 - **[owner, 2026-11-29] The grove: thin, dense bamboo E** (ADR-316, `?bamboo=`); thick "timber" canes were
   rejected.
 

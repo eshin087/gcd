@@ -77,6 +77,16 @@ smallest (a phone, a small window) nothing changes. It bends the house style's o
 The eye's lamp: radius 0.005 growing x16 by the far distance (the game camera keeps the bigger eye, the close views a
 small one).
 
+**The owner's verdict (fourth page, 2026-12-06).** The machine keeps today's letters (no finer letters; `?tripoFine`
+stays an option, off). The eye: "way too big, keep it like a normal eye size, just make the glow a bit bright to be noticeable
+during the fight and player camera". The man: "his ascii detail is too detailed and doesn't have the ascii art like the main
+character". The far camera of the films had grown the lamp x16 (three letters wide). Now: radius 0.009 (about 3 cm across up
+close), growing only x5 by 26 m, light 0.85 + 0.15 x d.eyesK. Filmed: with no growth, or x3, the eye vanished at the far camera
+(under a letter cell); x5 prints one small green letter there, and at the fight camera behind the hero a small green eye. The
+man: view `a` is mostly the model's own picture under faint letters (the "too detailed"); view `c` at his normal letter size
+prints him in his own letters as the hero is printed, the suit's tones in them; `?tripoView=0` (plain letters) looked nearly
+the same as `c`, so only `c` went on the fifth page.
+
 **Files:** `scripts/blender/tripo_saint.py`, `scripts/blender/build-tripo-saint.mjs`, `src/entities/enemies/falseSaint/`
 (`tripo.js`, `tripoClip.js`, `tripoParts.js`, `tuningTripo.js`, `moves/tripoMoves.js`, `moves/melee.js`, `look.js`),
 `tests/integration/saint.mjs` (`tripo`), `src/render/pipeline.js` (`uArtUnder`, `artBox`, the negative bold's guard),
