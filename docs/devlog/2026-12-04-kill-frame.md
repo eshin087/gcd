@@ -135,6 +135,18 @@ Every blob of the ball and the beam is `FIRE_SEEN` (drawn over the scene), so hi
 passes through him. No `blast` and no burst spray for l. The field peaks near 2600 of 6000 blobs in the headless run.
 The `(wave)` test now counts only a run's own kill frame (the one before could still be running as it starts).
 
+**Round 13 (2026-12-06): the clip's burst and beam, the boss driven back** (`?dbLance=m`, unpicked). The owner on l:
+none of them; get the clip's impact, burst and beam hitting and passing through the boss, and push the boss back a
+little for weight. Read off the clip's frames 98-140 (30 fps): the contact throws a thin lance out of the target with
+a ring round it and spiky rays on the far side, a four-point flare; the paper frames; then energy rushes in from behind
+the attacker, a ring and burst at the hit, a long lance out past the target, the whole line bursts into jagged white
+shards, red ribbons fade off it (green afterglow left out: not in the palette). m: l's finale plus `clipContact` (lance,
+ring, rays; the lance and ring `FIRE_SEEN`); after the frames `clipBeam` (`LANCE_LOOK.clipM`): a comet from 5 m behind
+the hero to the wound in 0.12 s (redrawn head and 2.2 m tail, so no column stays behind him), the hit (a ring thrown
+out round the line, crackling spikes, shorter downward, a shake 0.55), the boss driven back 1 m over 0.32 s
+(`dragon.moveBy`, so the world and his bound hold him), the bolt to 17 m in 0.12 s held 0.42 s with a halo round
+the line, the line bursting into shards at 0.3 s and red ribbons at 0.42 s. Field peak ~3500 of 6000 headless.
+
 **Files:** `src/combat/killLance.js` (new: the lance), `src/entities/player/deathblow.js` (`DB_THROUGH`, `deathblowWaits`), `src/combat/killFrame.js` (new), `src/combat/refHits.js` (new), `src/render/pipeline.js` (the
 `uKill` block in the final pass), `src/render/fireField.js` (`paletteOf`), `src/ui/tells.js` (built and
 stepped there), `src/entities/player/player.js` (`_tryKillDash`, the kill dash's hit and pass-through),

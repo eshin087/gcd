@@ -94,6 +94,12 @@ frames froze a touch and a shove.
   and the beam through him "looks like it's clipping" (the fire field's soft depth test hid it inside his body). l:
   no streak behind the hero, no downward ray; after the frames a spiky ball grows on the wound (0.2 s), the beam fires
   out of it along the blow (0.16 s), holds (0.34 s) and fades (0.22 s); the ball and the beam are drawn over the scene.
+  Round 13 (2026-12-06): on l, none; "try again and do your best to get the same vfx impact/burst and the beam to
+  hit and pass through the boss", and the boss pushed back a little. m follows the clip's frames 98-140: at the
+  contact a lance thrown out of his back, a ring round the line, rays; after the frames a comet from behind the hero
+  to the wound, a spiky burst and a ring there, the boss driven back 1 m, a bolt out of his back with a halo, the
+  whole line bursting into jagged shards, red ribbons drifting off. The rush is a comet, never a column behind the
+  hero (K's still column was the "bottom section").
 - `?bigHit=` / `?crescent=a` (`combat/refHits.js` `RefHits`, on `player:hitDragon`): a small steel
   starburst and two spinning rings on a heavy / flurry / 5th combo hit; a fire crescent through him on a
   heavy and steel crescents with a short cyan tint on a light cut.

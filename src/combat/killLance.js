@@ -100,7 +100,7 @@
 
 import { FIRE_KIND, FIRE_SEEN } from '../render/firePalettes.js';
 
-const OPTS = ['0', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l'];
+const OPTS = ['0', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm'];
 const q = (name) => {
   try {
     return typeof location !== 'undefined' ? new URLSearchParams(location.search).get(name) : null;
@@ -126,28 +126,29 @@ export const DB_EASY = { opts: EASY_OPTS, mode: easyOk(q('dbEasy')) ? q('dbEasy'
 const easy = (k) => DB_EASY.mode === 'all' || DB_EASY.mode.split(',').includes(k);
 export const setLanceLook = (o, m) => (o.mode = o.opts.includes(m) || (o === DB_EASY && easyOk(m)) ? m : o.opts[0]);
 /** f: the lance plays on every blow of the combo (the streak, the aftershock, the short paper flash). */
-export const lanceEvery = () => DB_LANCE.mode === 'f' || DB_LANCE.mode === 'i' || DB_LANCE.mode === 'j' || DB_LANCE.mode === 'k' || DB_LANCE.mode === 'l';
+export const lanceEvery = () => DB_LANCE.mode === 'f' || DB_LANCE.mode === 'i' || DB_LANCE.mode === 'j' || DB_LANCE.mode === 'k' || DB_LANCE.mode === 'l' || DB_LANCE.mode === 'm';
 /** f, i: a short paper flash on every blow before the last (j: none, its black and white is the last blow's alone). */
 export const lanceTaps = () => DB_LANCE.mode === 'f' || DB_LANCE.mode === 'i';
-const J = () => DB_LANCE.mode === 'j' || DB_LANCE.mode === 'k' || DB_LANCE.mode === 'l'; // (k, l: j's earlier blows)
-const KF = () => DB_LANCE.mode === 'k' || DB_LANCE.mode === 'l'; // (l: k's finale, no bottom ray)
-const LL = () => DB_LANCE.mode === 'l';
+const J = () => 'jklm'.includes(DB_LANCE.mode) && DB_LANCE.mode !== ''; // (k, l, m: j's earlier blows)
+const KF = () => 'klm'.includes(DB_LANCE.mode) && DB_LANCE.mode !== ''; // (l, m: k's finale, no bottom ray)
+const LL = () => DB_LANCE.mode === 'l' || DB_LANCE.mode === 'm'; // (no streak behind the hero at the contact, no ray down)
+const MM = () => DB_LANCE.mode === 'm';
 /** A blob drawn over the scene (l: the beam through him, never cut by his body). */
 const SEEN = FIRE_KIND.void + FIRE_SEEN;
 /** g, h, i: the clip's black and white from the contact, its shapes drawn frame by frame (round 9). */
-const CLIP = () => DB_LANCE.mode === 'g' || DB_LANCE.mode === 'h' || DB_LANCE.mode === 'i' || DB_LANCE.mode === 'j' || DB_LANCE.mode === 'k' || DB_LANCE.mode === 'l';
+const CLIP = () => DB_LANCE.mode === 'g' || DB_LANCE.mode === 'h' || DB_LANCE.mode === 'i' || DB_LANCE.mode === 'j' || DB_LANCE.mode === 'k' || DB_LANCE.mode === 'l' || DB_LANCE.mode === 'm';
 
 /** The numbers (m, s; heat as the fire field reads it). */
 export const LANCE_LOOK = Object.freeze({
   // the contact's hold and when the impact frames begin, per variant (the kill frame's own: 0.12 / 0.12)
-  hold: { a: 0.14, b: 0.22, c: 0.22, d: 0.14, e: 0.02, f: 0.14, g: 0, h: 0, i: 0, j: 0.25, k: 0.18, l: 0.18 },
+  hold: { a: 0.14, b: 0.22, c: 0.22, d: 0.14, e: 0.02, f: 0.14, g: 0, h: 0, i: 0, j: 0.25, k: 0.18, l: 0.18, m: 0.18 },
   // the impact frames for the round-7 looks (one letter per 1/30 s, the kill frame's W paper; null: the kill frame's)
-  frames: { d: 'WWWWWWWW', e: 'WWWWWWWWWW', f: 'WWWWWWWW', g: 'WWWBRWWK', h: 'WWWWWW', i: 'WWWWWW', j: 'WWWBRWWK', k: 'WWWMMWW', l: 'WWWMMWW' },
+  frames: { d: 'WWWWWWWW', e: 'WWWWWWWWWW', f: 'WWWWWWWW', g: 'WWWBRWWK', h: 'WWWWWW', i: 'WWWWWW', j: 'WWWBRWWK', k: 'WWWMMWW', l: 'WWWMMWW', m: 'WWWMMWW' },
   // after the frames: [s, scale] of slow motion (the kill frame's own: 0.35 s at 0.4)
-  slow: { a: [0.4, 0.4], b: [0.45, 0.38], c: [0.6, 0.32], d: [0.55, 0.34], e: [0.55, 0.34], f: [0.55, 0.34], g: [0.55, 0.34], h: [0.55, 0.34], i: [0.55, 0.34], j: [0.55, 0.34], k: [0.7, 0.34], l: [0.95, 0.34] },
+  slow: { a: [0.4, 0.4], b: [0.45, 0.38], c: [0.6, 0.32], d: [0.55, 0.34], e: [0.55, 0.34], f: [0.55, 0.34], g: [0.55, 0.34], h: [0.55, 0.34], i: [0.55, 0.34], j: [0.55, 0.34], k: [0.7, 0.34], l: [0.95, 0.34], m: [1.1, 0.34] },
   // the line: from `front` m before his centre to `len` m past it, a blob every `step` m; `core` the white heart
   // just out of his back (`exit` m past his centre), tapering to `tip` at the far end
-  line: { front: 0.9, exit: 0.35, step: 0.07, len: { a: 6.5, b: 7.5, c: 8.5, d: 8.5, e: 8.5, f: 8.5, g: 8.5, h: 8.5, i: 8.5, j: 8.5, k: 8.5, l: 8.5 }, w: [0.12, 0.55, 0.07], heat: [1.3, 3.0, 0.9], life: [0.22, 0.38] },
+  line: { front: 0.9, exit: 0.35, step: 0.07, len: { a: 6.5, b: 7.5, c: 8.5, d: 8.5, e: 8.5, f: 8.5, g: 8.5, h: 8.5, i: 8.5, j: 8.5, k: 8.5, l: 8.5, m: 8.5 }, w: [0.12, 0.55, 0.07], heat: [1.3, 3.0, 0.9], life: [0.22, 0.38] },
   head: { n: 8, speed: 30, size: 0.42, heat: 2.6, life: 0.24 }, // the racing head out of his back
   // the cross flare at the exit, in the picture's plane: long [right, up] rays, short rays, the core, the halo
   flare: { long: [2.6, 1.7], w: 0.28, short: 12, shortLen: [0.4, 0.9], core: 0.8, heat: 2.6, life: 0.16, halo: { r: 0.7, n: 34, grow: 3.2, w: 0.2, life: 0.26 } },
@@ -157,7 +158,7 @@ export const LANCE_LOOK = Object.freeze({
   // the paper frame's ink splat (c): spikes round the wound
   splat: { n: 24, len: [0.8, 2.8], w: 0.46, step: 0.07, heat: 2.6, life: 0.42, core: 1.4 },
   // the burst when the world comes back: streaks along the line (`spread` rad off it), sparks
-  burst: { n: { a: 26, b: 32, c: 52, d: 46, e: 46, f: 46, g: 52, h: 52, i: 52, j: 52, k: 40, l: 0 }, seg: 10, speed: [10, 28], spread: 0.26, up: 0.35, w: [0.34, 0.05], heat: 2.1, life: [0.32, 0.6], drag: 2.2, core: 1.1, sparks: { a: 40, b: 50, c: 90, d: 110, e: 110, f: 110, g: 120, h: 120, i: 120, j: 120, k: 120, l: 0 } },
+  burst: { n: { a: 26, b: 32, c: 52, d: 46, e: 46, f: 46, g: 52, h: 52, i: 52, j: 52, k: 40, l: 0, m: 0 }, seg: 10, speed: [10, 28], spread: 0.26, up: 0.35, w: [0.34, 0.05], heat: 2.1, life: [0.32, 0.6], drag: 2.2, core: 1.1, sparks: { a: 40, b: 50, c: 90, d: 110, e: 110, f: 110, g: 120, h: 120, i: 120, j: 120, k: 120, l: 0, m: 0 } },
   // d, e: the charge on the blade's point through the run-in (u: 0 at the last cut's start, 1 at its wind-up's end):
   // the core; the streak behind it (`len` m, a blob every `step`); the crown's spikes (red: low heat); the fan ahead
   // (sized for the game camera, ~28 m off: a 0.1 m blob is ~4 px there, so everything here is big). `path`: the
@@ -201,7 +202,7 @@ export const LANCE_LOOK = Object.freeze({
   // paper's vignette (the share it greys toward the picture's edge)
   clip: {
     g: ['splat0', 'splat', 'splat', 'lines', 'lines', 'frags', 'comet', ''], h: ['splat0', 'splat', 'splat', 'frags', 'comet', 'comet'],
-    i: ['splat0', 'splat', 'splat', 'frags', 'comet', 'comet'], k: ['', '', '', '', '', 'comet', 'comet'], l: ['', '', '', '', '', '', ''], vig: 0.42,
+    i: ['splat0', 'splat', 'splat', 'frags', 'comet', 'comet'], k: ['', '', '', '', '', 'comet', 'comet'], l: ['', '', '', '', '', '', ''], m: ['', '', '', '', '', '', ''], vig: 0.42,
   },
   // i, every blow before the last: one paper frame of the small splat on the contact
   tapClip: { at: 0, frames: 'W' },
@@ -248,6 +249,26 @@ export const LANCE_LOOK = Object.freeze({
   // shoots out of it along the blow over `fire` (the head eased out to `to` m past the wound, a bulb `head` wide), holds
   // `hold`, thins and fades over `fade`. Redrawn every frame with a short `life` (fx s), so it holds and thins as one.
   // Every blob is drawn over the scene: the part inside him was cut away by his body (the owner: "it looks like it's clipping").
+  // m, the clip's last hit as close as the house style gets (round 13; its frames 98-140 at 30 fps). At the contact
+  // (`contact`): a thin lance flying out of his back along the blow (`lance`: blobs thrown at `speed`), a ring round the
+  // blow's line (in the plane square to it, `ring`), radial `rays` on his far side. After the frames (real s from the
+  // release): the `rush` (a wide cone racing from `back` m behind the hero to the wound in `dur`, its tail dying behind
+  // it), the `hit` on the wound (a ring thrown out, a spiky burst, the boss driven back `push` m over `pushDur`), the
+  // `bolt` out of his back to `to` m in `dur` (held to `hold`), the line bursting into jagged `shards` at `at`, and red
+  // `ribbons` drifting off it. Every blob of the rush, the bolt and the hit is drawn over the scene (SEEN).
+  clipM: {
+    contact: {
+      lance: { n: 18, speed: [16, 34], size: [0.3, 0.12], heat: 2.6, life: 0.4, drag: 1.4 },
+      ring: { r: 0.95, n: 44, w: 0.2, heat: 2.4, life: 0.36 },
+      rays: { n: 16, len: [0.8, 2.6], step: 0.12, w: [0.26, 0.04], heat: [2.4, 1.1], life: 0.3, cone: 1.2 },
+    },
+    rush: { back: 5, dur: 0.12, step: 0.1, tail: 2.2, w: [0.25, 1.0], heat: [1.1, 2.5], life: 0.022 },
+    hit: { ring: { r: [0.5, 2.2], n: 48, w: 0.26, heat: 2.6, life: 0.16, speed: 9 }, spikes: 22, len: [0.7, 3.0], step: 0.12, w: [0.34, 0.05], heat: [2.7, 1.2], life: 0.1, shake: 0.55 },
+    push: 1.0, pushDur: 0.32,
+    bolt: { to: 17, dur: 0.12, hold: 0.42, step: 0.12, core: [0.24, 0.1], glow: [0.6, 0.3], coreHeat: 2.8, glowHeat: 1.6, life: 0.035, jag: 0.12, ring: { r: 1.0, n: 40, w: 0.1, heat: 1.7 } },
+    shards: { at: 0.3, every: 0.35, n: 3, seg: 6, speed: [6, 16], along: [-3, 8], w: [0.42, 0.06], heat: 2.6, life: [0.25, 0.5], drag: 2.4, sparks: 60 },
+    ribbons: { at: 0.42, n: 130, size: [0.16, 0.4], heat: 0.8, life: [0.45, 0.85], drift: 0.8, rise: 0.35 },
+  },
   beamL: {
     charge: 0.2, fire: 0.16, hold: 0.34, fade: 0.22, to: 13, step: 0.12, life: 0.035,
     core: [0.42, 0.3], glow: [1.0, 0.75], coreHeat: 2.8, glowHeat: 1.55, head: 1.5, wave: 0.16,
@@ -297,7 +318,7 @@ let KILLFX_MODE = () => 'b';
 export const lanceBind = (fn) => (KILLFX_MODE = fn);
 const fin = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 const V = (k) => (k !== '0' && OPTS.includes(k) ? k : 'a');
-const REF = () => 'defghijkl'.includes(DB_LANCE.mode) && DB_LANCE.mode !== '0'; // (the round-7 looks; f: d's last blow)
+const REF = () => 'defghijklm'.includes(DB_LANCE.mode) && DB_LANCE.mode !== '0'; // (the round-7 looks; f: d's last blow)
 const PRE = { lent: false, armed: false, t0: -1, last: -1, path: new Float32Array(3 * 32), pt: new Float32Array(32), pn: 0, blow: -1, seen: -1 }; // (+ the charge's point path, pooled) // the wind-up: the last cut's start (real time)
 
 /** The kill frame's contact hold for the switch (null: the kill frame's own). */
@@ -847,6 +868,7 @@ export function lanceBlow(kf, o) {
     if (J()) {
       waveHit(kf, F, B.last ? LANCE_LOOK.wave.last : 1);
       if (KF() && B.last) finale(kf, F);
+      if (MM() && B.last) clipContact(kf, F);
       kf._lend?.(); // (the slot is lent through the combo: lancePrelude; the kill frame keeps it for the last)
       return true;
     }
@@ -1149,15 +1171,18 @@ function finale(kf, F) {
   }
 }
 
-const BEAM = { t0: -1, s: 0, last: -1 };
+const BEAM = { t0: -1, s: 0, last: -1, gap: 1.2, ph: 0, pushed: 0 };
 /** k: the release began (the kill frame's second beat): the beam starts from behind the hero. */
 export function lanceBeamStart(kf) {
   if (!KF() || !kf?.blood) return;
   const hp = kf.game?.player?.position, b = kf.game?.dragon?.position;
   const gap = hp && b ? Math.max(0.5, Math.hypot(fin(hp.x) - fin(b.x), fin(hp.z) - fin(b.z))) : 1.2;
   BEAM.t0 = kf.realNow;
-  BEAM.s = LL() ? 0 : -(gap + LANCE_LOOK.beam.from); // (l: out of the wound, never behind the hero)
+  BEAM.s = MM() ? -(gap + LANCE_LOOK.clipM.rush.back) : LL() ? 0 : -(gap + LANCE_LOOK.beam.from); // (l: out of the wound, never behind the hero; m: the rush from behind him)
   BEAM.last = -1;
+  BEAM.gap = gap;
+  BEAM.ph = 0;
+  BEAM.pushed = 0;
 }
 /** k, every frame after the release: the beam's head runs along the blow, its trail and streaks behind it. */
 export function lanceAfter(kf) {
@@ -1165,6 +1190,7 @@ export function lanceAfter(kf) {
     if (BEAM.t0 < 0 || !KF()) return;
     const F = kf?.game?.fx?.fire, BM = LANCE_LOOK.beam;
     if (!F) return;
+    if (MM()) return clipBeam(kf, F);
     if (LL()) return kamehameha(kf, F);
     const now = kf.realNow, u = Math.min(1, (now - BEAM.t0) / BM.dur);
     if (now - BEAM.last < 1 / 60 && u < 1) return; // (once a frame)
@@ -1192,6 +1218,150 @@ export function lanceAfter(kf) {
     if (u >= 1) BEAM.t0 = -1;
   } catch (err) {
     console.error('[lance] beam failed', err);
+  }
+}
+
+/** The blow's frame: `side` square to it on the floor, `up`. */
+const SIDE = { x: 0, y: 0, z: 0 }, UPV = { x: 0, y: 1, z: 0 };
+function sideOf(d) {
+  SIDE.x = -d.z;
+  SIDE.z = d.x;
+  return SIDE;
+}
+
+/** m, the last blow's contact (the clip's 100-104): a thin lance thrown out of his back, a ring round the blow's line,
+ *  rays fanned out on his far side; drawn over the scene (the lance goes through him). */
+function clipContact(kf, F) {
+  const C = LANCE_LOOK.clipM.contact, B = kf.bl, c = B.c, d = B.d, sd = sideOf(d), cr = kf.cr, cu = kf.cu;
+  const L = C.lance;
+  for (let i = 0; i < L.n; i++) {
+    const f = i / (L.n - 1), sp = L.speed[0] + (L.speed[1] - L.speed[0]) * f, w = L.size[0] + (L.size[1] - L.size[0]) * f;
+    F.spawn({ x: c.x + d.x * 0.3, y: c.y, z: c.z + d.z * 0.3, vx: d.x * sp, vz: d.z * sp, life: L.life * (0.7 + 0.3 * f), size: w, sizeEnd: w * 0.4, heat: L.heat, heatEnd: 0.5, kind: SEEN, drag: L.drag });
+  }
+  const R = C.ring;
+  for (let i = 0; i < R.n; i++) {
+    const a = (i / R.n) * Math.PI * 2, ca = Math.cos(a) * R.r, sa = Math.sin(a) * R.r;
+    F.spawn({ x: c.x + sd.x * ca, y: c.y + sa, z: c.z + sd.z * ca, life: R.life, size: R.w, sizeEnd: R.w * 0.5, heat: R.heat, heatEnd: 0.4, kind: SEEN });
+  }
+  // the rays: in the picture's plane, round the direction the blow runs on screen (up, away from the hero)
+  let du = d.x * cr.x + d.z * cr.z, dv = d.x * cu.x + d.z * cu.z;
+  const dn = Math.hypot(du, dv) || 1;
+  const a0 = Math.atan2(dv / dn, du / dn), RY = C.rays;
+  for (let i = 0; i < RY.n; i++) {
+    const a = a0 + kf._r(-RY.cone, RY.cone), ca = Math.cos(a), sa = Math.sin(a), Ln = kf._r(RY.len[0], RY.len[1]), m = Math.max(3, Math.round(Ln / RY.step));
+    for (let j = 1; j <= m; j++) {
+      const t = j / m, u = ca * Ln * t, v = sa * Ln * t, w = RY.w[0] + (RY.w[1] - RY.w[0]) * t;
+      F.spawn({ x: c.x + cr.x * u + cu.x * v, y: c.y + cr.y * u + cu.y * v, z: c.z + cr.z * u + cu.z * v, life: RY.life * (1 - 0.3 * t), size: w, sizeEnd: w * 0.4, heat: RY.heat[0] + (RY.heat[1] - RY.heat[0]) * t, heatEnd: 0.2, kind: 'void' });
+    }
+  }
+}
+
+/** m, every frame after the release (LANCE_LOOK.clipM): the rush from behind the hero to the wound, the hit (ring,
+ *  spikes, the boss driven back, a shake), the bolt out of his back, the shards off the line, the ribbons. */
+function clipBeam(kf, F) {
+  const M = LANCE_LOOK.clipM, now = kf.realNow, t = now - BEAM.t0;
+  if (now - BEAM.last < 1 / 60) return; // (once a frame)
+  BEAM.last = now;
+  const g = kf.game, B = kf.bl, c = B.c, d = B.d, sd = sideOf(d), cr = kf.cr, cu = kf.cu, A = g?.fx?.add, SP = LANCE_LOOK.spark;
+  const RU = M.rush, BO = M.bolt, end = RU.dur + BO.hold + 0.2;
+  if (t > Math.max(end, M.ribbons.at + 0.05)) return void (BEAM.t0 = -1);
+  const pt = (s, out) => ((out.x = c.x + d.x * s), (out.y = c.y), (out.z = c.z + d.z * s), out);
+  // the rush: a wide cone racing from behind the hero to the wound; only the stretch the head crossed this frame is drawn
+  if (t <= RU.dur + 1 / 60) {
+    // (a comet: the head and a short tail redrawn each frame; it never leaves a column behind the hero)
+    const s0 = -(BEAM.gap + RU.back), u = Math.min(1, t / RU.dur), sh = s0 * (1 - u * u), st = Math.max(s0, sh - RU.tail);
+    for (let s = st; s <= sh; s += RU.step) {
+      const f = (s - st) / Math.max(0.01, sh - st), w = RU.w[0] + (RU.w[1] - RU.w[0]) * f * f;
+      pt(s, P0);
+      F.spawn({ x: P0.x, y: P0.y, z: P0.z, life: RU.life, size: w, sizeEnd: w * 0.6, heat: RU.heat[0] + (RU.heat[1] - RU.heat[0]) * f, heatEnd: 0.4, kind: SEEN });
+    }
+    BEAM.s = sh;
+  }
+  if (t < RU.dur) return;
+  // the hit, once: a ring thrown out round the line, spikes all round the wound, a shake
+  const H = M.hit;
+  if (BEAM.ph < 1) {
+    BEAM.ph = 1;
+    BEAM.s = 0;
+    for (let i = 0; i < H.ring.n; i++) {
+      const a = (i / H.ring.n) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), r = H.ring.r[0];
+      F.spawn({ x: c.x + sd.x * ca * r, y: c.y + sa * r, z: c.z + sd.z * ca * r, vx: sd.x * ca * H.ring.speed, vy: sa * H.ring.speed, vz: sd.z * ca * H.ring.speed, life: H.ring.life, size: H.ring.w, sizeEnd: H.ring.w * 0.6, heat: H.ring.heat, heatEnd: 0.5, kind: SEEN, drag: 3 });
+    }
+    g?.shake?.(H.shake);
+  }
+  // the spikes: a fresh crackling set each frame while the bolt is young
+  if (t < RU.dur + 0.16) {
+    const k = 1 - (t - RU.dur) / 0.16;
+    for (let i = 0; i < H.spikes; i++) {
+      const a = (i / H.spikes) * Math.PI * 2 + kf._r(-0.15, 0.15), ca = Math.cos(a), sa = Math.sin(a);
+      const Ln = kf._r(H.len[0], H.len[1]) * (sa < -0.3 ? 0.45 : 1) * (0.6 + 0.4 * k), m = Math.max(2, Math.round(Ln / H.step));
+      for (let j = 1; j <= m; j++) {
+        const f = j / m, r = 0.3 + Ln * f, w = H.w[0] + (H.w[1] - H.w[0]) * f;
+        F.spawn({ x: c.x + (cr.x * ca + cu.x * sa) * r, y: c.y + (cr.y * ca + cu.y * sa) * r, z: c.z + (cr.z * ca + cu.z * sa) * r, life: H.life, size: w, sizeEnd: w * 0.4, heat: H.heat[0] + (H.heat[1] - H.heat[0]) * f, heatEnd: 0.3, kind: SEEN });
+      }
+    }
+  }
+  // the push: he is driven back along the blow, eased out
+  const dr = g?.dragon, pu = Math.min(1, (t - RU.dur) / M.pushDur), want = M.push * (1 - (1 - pu) * (1 - pu));
+  if (dr?.moveBy && want > BEAM.pushed) {
+    dr.moveBy(d.x * (want - BEAM.pushed), d.z * (want - BEAM.pushed));
+    BEAM.pushed = want;
+  }
+  // the bolt: out of his back to `to`, held, redrawn each frame (a jagged white heart in a red glow), thinning at the end
+  const tb = t - RU.dur;
+  if (tb < BO.hold) {
+    const u = Math.min(1, tb / BO.dur), sh = BO.to * (1 - (1 - u) * (1 - u)), fade = tb < BO.hold - 0.12 ? 1 : (BO.hold - tb) / 0.12;
+    const n = Math.max(1, Math.round(sh / BO.step)), BR = BO.ring;
+    for (let i = 0; i < BR.n; i++) {
+      // (the halo round the line where it goes into him, as the clip's ring round its beam)
+      const a = (i / BR.n) * Math.PI * 2, ca = Math.cos(a) * BR.r, sa = Math.sin(a) * BR.r;
+      F.spawn({ x: c.x + sd.x * ca, y: c.y + sa, z: c.z + sd.z * ca, life: BO.life, size: BR.w * fade, sizeEnd: BR.w * 0.7 * fade, heat: BR.heat, heatEnd: 0.6, kind: SEEN });
+    }
+    for (let i = 0; i <= n; i++) {
+      const s = (sh * i) / n, f = s / BO.to, jx = kf._r(-BO.jag, BO.jag), jy = kf._r(-BO.jag, BO.jag);
+      const gw = (BO.glow[0] + (BO.glow[1] - BO.glow[0]) * f) * fade, cw = (BO.core[0] + (BO.core[1] - BO.core[0]) * f) * (0.4 + 0.6 * fade);
+      pt(s, P0);
+      F.spawn({ x: P0.x, y: P0.y, z: P0.z, life: BO.life, size: gw, sizeEnd: gw * 0.8, heat: BO.glowHeat, heatEnd: 0.5, kind: SEEN });
+      F.spawn({ x: P0.x + sd.x * jx, y: P0.y + jy, z: P0.z + sd.z * jx, life: BO.life, size: cw, sizeEnd: cw * 0.7, heat: BO.coreHeat, heatEnd: 1.0, kind: SEEN });
+    }
+  }
+  // the shards, once: the line bursts into jagged streaks flying off it
+  const S = M.shards;
+  if (t >= S.at && BEAM.ph < 2) {
+    BEAM.ph = 2;
+    for (let s = 0; s <= BO.to; s += S.every) {
+      const near = Math.max(0.35, 1 - s / BO.to);
+      for (let q = 0; q < S.n; q++) {
+        const a = kf._r(0, Math.PI * 2), ca = Math.cos(a), sa = Math.sin(a) * 0.8 + 0.2, al = kf._r(S.along[0], S.along[1]) * 0.3;
+        const top = kf._r(S.speed[0], S.speed[1]) * near, life = kf._r(S.life[0], S.life[1]);
+        const vx = (sd.x * ca + d.x * al) * top, vy = sa * top, vz = (sd.z * ca + d.z * al) * top;
+        pt(s, P0);
+        for (let j = 0; j < S.seg; j++) {
+          const f = j / (S.seg - 1);
+          F.spawn({ x: P0.x, y: P0.y, z: P0.z, vx: vx * (0.35 + 0.65 * f), vy: vy * (0.35 + 0.65 * f), vz: vz * (0.35 + 0.65 * f), life: life * (0.6 + 0.4 * f), size: S.w[0] * (0.5 + 0.5 * f), sizeEnd: S.w[1], heat: S.heat * (0.7 + 0.3 * f), heatEnd: 0.2, kind: SEEN, drag: S.drag });
+        }
+      }
+    }
+    if (A) {
+      for (let i = 0; i < S.sparks; i++) {
+        const s = kf._r(0, BO.to * 0.7), a = kf._r(0, Math.PI * 2), sp = kf._r(4, 12);
+        pt(s, P0);
+        A.spawn({
+          x: P0.x, y: P0.y, z: P0.z, vx: sd.x * Math.cos(a) * sp + d.x * 3, vy: Math.sin(a) * sp * 0.6 + 1.5, vz: sd.z * Math.cos(a) * sp + d.z * 3,
+          life: kf._r(0.25, 0.55), size: kf._r(SP.size[0], SP.size[1]), sizeEnd: 0.03, glyph: ".'", color: SP.color, colorEnd: SP.colorEnd, alpha: 1, alphaEnd: 0, drag: 1.6, gravity: -3,
+        });
+      }
+    }
+  }
+  // the ribbons, once: red heat drifting off the line, slowly fading
+  const RB = M.ribbons;
+  if (t >= RB.at && BEAM.ph < 3) {
+    BEAM.ph = 3;
+    for (let i = 0; i < RB.n; i++) {
+      const s = kf._r(0, BO.to), sz = kf._r(RB.size[0], RB.size[1]), sw = kf._r(-RB.drift, RB.drift);
+      pt(s, P0);
+      F.spawn({ x: P0.x + sd.x * kf._r(-0.3, 0.3), y: P0.y + kf._r(-0.2, 0.2), z: P0.z + sd.z * kf._r(-0.3, 0.3), vx: sd.x * sw, vy: RB.rise * kf._r(0.5, 1), vz: sd.z * sw, life: kf._r(RB.life[0], RB.life[1]), size: sz, sizeEnd: sz * 1.3, heat: RB.heat, heatEnd: 0.1, kind: 'void', drag: 0.8 });
+    }
   }
 }
 
