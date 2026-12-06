@@ -457,6 +457,17 @@ const TAIL_SINK = 0.55;
 const WHISKER = { k: [160, 26], zeta: 0.32, wave: 1.6 };
 /** Tail segments swing at most this far from their rest direction (rad: soft from [0], capped at [1]). */
 const TAIL_DEV = [0.6, 1.2];
+/**
+ * The tail's strikes (the jab, the sweep, the lashes: pose.tailLegacy) keep it stretched out: the v0.4 solve had no
+ * limit there, and as the spin stopped the tail folded back under the body (the jab's tip ended 2.4 m from the
+ * hips), so it read as tucked away, not as a weapon that reaches the hero (the owner, 2026-12-05). Each segment stays
+ * within `dev` (rad: soft from [0], capped at [1]) of the rest shape. Its hit spheres ride this chain: the blow is
+ * where it is drawn. `?tailStrike=0` the v0.4 solve; the headless suites keep it (their timings were measured on it;
+ * GCD_TAIL_STRIKE=1 runs them on this one: integ timing / reach pass with it).
+ */
+const TAIL_STRIKE = { dev: [0.6, 1.2] }; // (TAIL_DEV's; [0.35, 0.75] landed close tail blows 100 ms before their flash + lead)
+export const tailStrikeTune = TAIL_STRIKE; // (a console / the Lab may tune it live)
+const TAIL_STRIKE_ON = globalThis.location ? new URLSearchParams(globalThis.location.search).get('tailStrike') !== '0' : globalThis.process?.env?.GCD_TAIL_STRIKE === '1';
 
 const mixParams = (a, b, t, out) => {
   for (const k in a) out[k] = a[k] + ((b[k] ?? 0) - a[k]) * t;
@@ -1535,6 +1546,10 @@ export class Rig {
     tail.buildRest(this._pTailBase, qTailBase, p);
     tail.devSoft = tw < 1e-3 ? Infinity : TAIL_DEV[0] + loose;
     tail.devMax = tw < 1e-3 ? Infinity : TAIL_DEV[1] + loose;
+    if (legacy && TAIL_STRIKE_ON) {
+      tail.devSoft = TAIL_STRIKE.dev[0];
+      tail.devMax = TAIL_STRIKE.dev[1];
+    }
     if (snap) tail.snap();
     else {
       this._stiff = damp(this._stiff ?? 1, stiff, 6, dt);

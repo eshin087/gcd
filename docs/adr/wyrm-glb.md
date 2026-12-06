@@ -30,6 +30,11 @@
     elbow, wrist and finger tips ease to stay out on their own side (`keepSide`, `WING.keep`). That moves a wing off its
     hit spheres only over the back at the top of the beat (the windup, the downstroke's first frames), where no hero
     stands; out at its side, where it strikes, the clamp does nothing.
+  - Two changes to the wyrm itself, both looks (the drake's too), asked for in the review: its tail strikes keep the
+    tail stretched out (`TAIL_STRIKE` in `rig/anim.js`: a bend limit on the v0.4 solve, which folded the tail under
+    the body as a spin stopped; `?tailStrike=0` that solve, which the headless suites keep), and the wing buffet's
+    downstroke rumbles and cracks the floor where it lands (`WING_GROUND`: shake, a shock ring, `slam` and `cut`
+    floor marks; no damage of its own).
   - The tells the drake's materials showed are on the GLB's material (`texLook`, driven by `Dragon._applyMaterials`):
     the red / black tell, the hit flash, the death's dissolve, the throat charge rising along the chest-to-mouth line
     (`Dragon.heatLine`), and the fire inside: veins between the scales of the chest, belly, throat and tail's

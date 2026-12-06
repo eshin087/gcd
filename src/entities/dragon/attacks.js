@@ -1989,7 +1989,19 @@ const WING = {
     for (let i = 1; i < 3; i++) d.fx.dustRing(w.tips[i].x, w.tips[i].z, 0.7 * S, 16, 0.9);
     d.game.world?.gust?.(w.knuckles[1].x, w.knuckles[1].z, 1.8, 10 * S);
     wallWind(d, w.knuckles[1].x, w.knuckles[1].z, 'buffet');
-    d.game.shake?.(0.2);
+    const G = h.spec.groundHit;
+    d.game.shake?.(G?.shake ?? 0.2);
+    if (G) {
+      // the wing's weight (the buffet: the owner, 2026-12-05): the ground rumbles where the fingers struck (a
+      // shock ring through the dust) and cracks there, a crater where the middle fingers came down and a split
+      // along the wing's edge from the knuckles out (world.groundBlow: a mark only, it damages nothing)
+      const t1 = w.tips[1], t2 = w.tips[2], k1 = w.knuckles[1];
+      const cx = (t1.x + t2.x) / 2, cz = (t1.z + t2.z) / 2;
+      d.fx.groundShock?.(cx, cz, G.shock * S, G.shockK ?? 0.6);
+      wyrmMark(d, cx, cz, 'slam', G.crack, NaN, NaN, NaN, 0, G.crackR * S);
+      const dx = cx - k1.x, dz = cz - k1.z, L = Math.hypot(dx, dz);
+      if (L > 0.5) wyrmMark(d, k1.x, k1.z, 'cut', G.split, dx / L, dz / L, L + G.splitPast * S);
+    }
   },
   recover(d, a, h, k) {
     // the wing rides back up as the beat dies (its phase held at the bottom)

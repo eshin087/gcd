@@ -22,6 +22,13 @@ const DEG = Math.PI / 180;
  */
 export const SCALE = 1.875;
 const S = SCALE;
+/**
+ * The wing buffet's downstroke meeting the ground (attacks.js WING.endActive, the owner, 2026-12-05: its weight and
+ * power): `shake` the camera, a shock ring `shock` model units wide (strength `shockK`), a crater mark of POWER
+ * `crack` and radius `crackR` where the middle fingers land, and a split of POWER `split` along the wing's edge from
+ * its knuckles, `splitPast` beyond. Marks only: the blow's damage is the wing's hit, as before.
+ */
+const WING_GROUND = Object.freeze({ shake: 0.38, shock: 4.5, shockK: 0.6, crack: 1.1, crackR: 1.4, split: 0.9, splitPast: 0.8 });
 
 export const TUNING = {
   // v0.5 "epic wyrm fight" starting difficulty (the lead tunes after the merge): a 3-5 min fight for
@@ -379,9 +386,10 @@ export const TUNING = {
         // wing extras: face = rad off the nose the hero is turned to, spread = the struck wing's
         // opening, amp = the beat (rad), roll / twist = the body leaning / the chest swinging the wing
         // forward through the blow
-        { kind: 'wing', side: 1, tell: TELL.NORMAL, windup: 0.8, active: 0.3, impact: 0.25, damage: 18, knockback: 5, face: 1.15, spread: 0.45, amp: 0.95, roll: 0.38, twist: 0.6 },
-        { kind: 'wing', side: -1, tell: TELL.BLUE, flare: true, windup: 0.9, active: 0.3, impact: 0.25, damage: 22, knockback: 7, face: 1.15, spread: 0.45, amp: 0.95, roll: 0.38, twist: 0.6 },
+        { kind: 'wing', side: 1, tell: TELL.NORMAL, windup: 0.8, active: 0.3, impact: 0.25, damage: 18, knockback: 5, face: 1.15, spread: 0.45, amp: 0.95, roll: 0.38, twist: 0.6, groundHit: WING_GROUND },
+        { kind: 'wing', side: -1, tell: TELL.BLUE, flare: true, windup: 0.9, active: 0.3, impact: 0.25, damage: 22, knockback: 7, face: 1.15, spread: 0.45, amp: 0.95, roll: 0.38, twist: 0.6, groundHit: { ...WING_GROUND, shake: 0.45, crack: 1.3, shockK: 0.75 } },
       ],
+      // groundHit: the wing's weight where its fingers strike (WING_GROUND)
       // the wing comes down ~7-8 model units out (its fingers): a mid-range answer to a hero standing
       // off out of claw reach (any side: the windup turns the flank to him)
       recovery: 1.0, cooldown: 6, weight: [1.8, 2.0, 1.8], range: [6.8, 8.3], maxAng: 2.6, // (tuning: [2.2, 2.4, 2.4])
