@@ -1352,6 +1352,7 @@ async function scenarioTripo() {
   const T = await imp('src/entities/enemies/halcyon/tripo.js');
   assert(!build().game.dragon.rig.root.userData.halSkin && !T.halTripoNow(), "no switch: today's body (no skin on his rig)");
   LS.setLook('halModel', 'tripo');
+  LS.setLook('halLand', '0'); // (he hovers here: the landing has its own scenario below)
   await T.halTripoLoad();
   try {
     const G = build();
@@ -1410,19 +1411,20 @@ async function scenarioTripo() {
     // the walk: only on the floor; never in the air
     assert(!!C && C.w === 0, `the walk clip waits while he flies (shown ${C?.w?.toFixed(2)})`);
   } finally {
+    LS.setLook('halLand', null);
     LS.setLook('halModel', null);
   }
   await scenarioTripoLand(LS, T);
   await scenarioTripoClips(LS, T);
 }
 
-/** `?halLand=a`: after a close blow nothing follows, he comes down onto the floor and stands; his next move takes him up
+/** `?halLand=a` (the default with the model; `0` hovers): after a close blow nothing follows, he comes down onto the floor and stands; his next move takes him up
  *  again before its blow; never down through a windup. */
 async function scenarioTripoLand(LS, T) {
   LS.setLook('halModel', 'tripo');
   // (the same two moves with the switch off and on: where he is at the second's blow must not change)
   const take = async (land) => {
-    LS.setLook('halLand', land ? 'a' : null);
+    LS.setLook('halLand', land ? 'a' : '0');
     const G = build();
     const d = G.game.dragon;
     duel(G, { dist: 4 });

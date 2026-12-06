@@ -24,12 +24,15 @@ keep the body before. The store build never loads it (`STORE_BUILD`).
   carries, so the box covers the whole body. Nothing in the shared engine changed.
 - The beams leave from the model's eyes (`head.userData.halEye`, read by `glare.eyePoint`).
 - The walk and run clips (`tripoClip.js`) play only where he moves ON the floor in footwork; Flight is the game's own.
-- `?halLand=a` (the owner: "land him on the floor between some moves"; awaiting a pick): he comes down in the recovery
+- `?halLand=a` (the owner: "land him on the floor between some moves"; picked from the films, 2026-12-05: "Land him";
+  the default with the model, `?halLand=0` he always hovers): he comes down in the recovery
   of a punch or a kick that nothing chains straight onto, and in slow footwork near the hero (`flight.js` `_land`,
   `TUNING.land`); standing, his legs ease straight under him (`tripoClip.js`); his next move lifts him at `liftEase`.
   Landing in footwork alone was tried first: his gaps between moves (0.1 to 0.7 s) are too short to settle, 0 landings
   in 45 s.
-- `?halClips=a` (the owner: "yes, try them"; awaiting a pick): Tian Lei's model's five fighting clips become his blows
+- `?halClips=a` (the owner: "yes, try them"; picked from the films, 2026-12-05: "Yes, give him the five", thrown on the
+  street rather than hovering; the default with the model, `?halClips=0` none): Tian Lei's model's five fighting clips
+  become his blows
   (Stepping Jab, Lead Hook, Rising Cross, Turning Kick, Spinning Heel; `moves.js` clipMoves, `TUNING.clips`), thrown on the
   floor. `tripo_halcyon.py --clips-from` turns the other model's actions onto the rig from ITS bind pose, so a clip made for
   one Tripo model fits another's skin on the same rig. The move data and contacts are Tian Lei's branch's (same clips, same

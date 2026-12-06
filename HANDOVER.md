@@ -158,8 +158,9 @@ not stack history here (that is the devlog's job). Keep each section short.
 - **[owner, 2026-12-05] Halcyon wears the Tripo model** (ADR-hal-tripo, `?halModel=0` the body before): one skinned
   body on his rig, his cape on its spring, his own colours, the beams from the model's eyes ("yes, right"). The game's
   default only on the dev server: the release build leaves `tripoParts.js` out until Tripo's output licence is
-  checked, and the headless suites keep the body before. The owner asked to land him between some moves
-  (`?halLand=a`) and to try Tian Lei's model's punches and kicks on him (`?halClips=a`): both await a pick.
+  checked, and the headless suites keep the body before. On the model he lands on the street between some moves
+  (`?halLand=0` he always hovers) and throws five blows from Tian Lei's model's boxing and kick clips, on the street,
+  not hovering (`?halClips=0` none): both the owner's picks, 2026-12-05 ("Land him", "Yes, give him the five").
 - **[owner, 2026-12-01] The False Saint fights in a cathedral by day, open to its town** (ADR-saint-cathedral,
   look `warm`): no people shown, no black void above an interior (62 m ceiling), grass outside. His beams'
   floor marks are soot and a cooling glow, no letters (`?fsMarks=glow`).

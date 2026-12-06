@@ -56,12 +56,14 @@ let DATA = halTripoOn() ? await halTripoParts() : null;
 /** The model is loaded and his rig will wear it. */
 export const halTripoNow = () => !!DATA && halTripoOn();
 /** `?halLand=a`: he lands between moves and walks (flight.js land, tripoClip.js); only on the model (today's body has
- *  no legs for the floor: his poses hang them). */
-export const halLandOn = () => halTripoNow() && lookOf('halLand', '0') === 'a';
+ *  no legs for the floor: his poses hang them). On by default with the model (the owner's pick, 2026-12-05: "Land him");
+ *  `?halLand=0` he always hovers. */
+export const halLandOn = () => halTripoNow() && lookOf('halLand', 'a') === 'a';
 /** (`?halClips=a`, with the model) Tian Lei's model's boxing and kicks as his own blows, thrown on the floor (moves.js
- *  clipMoves; tripoClip.js plays them). `keys`: the same blows on the shared builders' poses, no clip (for comparing). */
-export const halClipsOn = () => halTripoNow() && ['a', 'keys'].includes(lookOf('halClips', '0'));
-export const halClipsPlay = () => halTripoNow() && lookOf('halClips', '0') === 'a';
+ *  clipMoves; tripoClip.js plays them). On by default with the model (the owner's pick, 2026-12-05: "Yes, give him the
+ *  five", on the street); `?halClips=0` none; `keys`: the same blows on the shared builders' poses, no clip (for comparing). */
+export const halClipsOn = () => halTripoNow() && ['a', 'keys'].includes(lookOf('halClips', 'a'));
+export const halClipsPlay = () => halTripoNow() && lookOf('halClips', 'a') === 'a';
 /** Loads the model after the module did (the headless suite: `setLook('halModel', 'tripo')`, then this, then the build). */
 export async function halTripoLoad() {
   DATA ??= await halTripoParts();
