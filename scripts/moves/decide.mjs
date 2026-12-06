@@ -50,6 +50,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import { clipHandler } from './clipServe.mjs';
 
 const args = process.argv.slice(2);
 const flag = (n, d) => { const i = args.indexOf(`--${n}`); return i < 0 ? d : args[i + 1]; };
@@ -246,28 +247,10 @@ ${answersUi}
 console.log(`decide: built ${spec.items.length} decision(s), ${fs.readdirSync(dir).filter((f) => f.endsWith('.mp4')).length} clips, in ${dir}`);
 if (has('no-serve')) process.exit(0);
 
-// ---- serve: only this folder, with range requests and the right types --------------------------------------------
-const types = { '.mp4': 'video/mp4', '.html': 'text/html; charset=utf-8' };
+// ---- serve: only this folder, with range requests and the right types (scripts/moves/clipServe.mjs) -------------
 const port = +flag('port', 5260);
 const lan = has('lan');
-http.createServer((q, r) => {
-  let n = decodeURIComponent(q.url.split('?')[0]);
-  if (n === '/') n = '/index.html';
-  const f = path.join(dir, path.basename(n));
-  if (!fs.existsSync(f)) { r.writeHead(404); return r.end('no'); }
-  const size = fs.statSync(f).size, type = types[path.extname(f)] ?? 'application/octet-stream';
-  const m = /bytes=(\d*)-(\d*)/.exec(q.headers.range ?? '');
-  const base = { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store' };
-  if (m) {
-    const a = m[1] === '' ? Math.max(0, size - +m[2]) : +m[1];
-    const b = m[1] === '' || m[2] === '' ? size - 1 : Math.min(+m[2], size - 1);
-    r.writeHead(206, { ...base, 'Content-Range': `bytes ${a}-${b}/${size}`, 'Content-Length': b - a + 1 });
-    fs.createReadStream(f, { start: a, end: b }).pipe(r);
-  } else {
-    r.writeHead(200, { ...base, 'Content-Length': size });
-    fs.createReadStream(f).pipe(r);
-  }
-}).on('error', (e) => die(e.code === 'EADDRINUSE' ? `port ${port} is taken: pass --port <other>` : e.message))
+http.createServer(clipHandler(dir)).on('error', (e) => die(e.code === 'EADDRINUSE' ? `port ${port} is taken: pass --port <other>` : e.message))
   .listen(port, lan ? '0.0.0.0' : '127.0.0.1', () => {
     console.log(`decide: page for this PC: http://127.0.0.1:${port}/`);
     if (lan) {
