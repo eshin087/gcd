@@ -38,7 +38,7 @@
     (`tailGive.js`: the strike's springs, a bend limit growing toward the tip, the GLB's tail spring; `b`, the owner's
     pick 2026-12-06) to keep each blow on its
     flash + lead: a timing change, not only a look. How it comes to rest: `TAIL_STRIKE.settle` damps it once nothing
-    drives it, so it stops instead of wiggling on (`?tailSettle=0` without). `?tailStrike=0` the solve and flashes before, which the headless
+    drives it, so it stops instead of wiggling on (`tailGive.js` `TAIL_SETTLES`, `?tailSettle=a|b|dead|0`). `?tailStrike=0` the solve and flashes before, which the headless
     suites keep (`GCD_TAIL_STRIKE=1` runs them on the new one). And the wing buffet's
     downstroke rumbles and cracks the floor where it lands (`WING_GROUND`: shake, a shock ring, `slam` and `cut`
     floor marks; no damage of its own).

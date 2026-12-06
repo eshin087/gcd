@@ -7,7 +7,7 @@ import { Gait } from './gait.js';
 import { fixOn } from '../motionFix.js';
 import { lookOf } from '../../enemies/duelist/lookSwitch.js';
 import { NeckCollar } from './collar.js';
-import { TAIL_GIVE } from '../tailGive.js';
+import { TAIL_GIVE, TAIL_SETTLE, TAIL_SETTLE_NAME } from '../tailGive.js';
 
 /**
  * ?wyrmNeck= (ADR-wyrm-neck; the owner's audit, 2026-12-03: "the transition from neck and chest doesn't look
@@ -481,20 +481,14 @@ const TAIL_STRIKE = {
   grow: TAIL_GIVE.grow,
   cap: TAIL_GIVE.cap,
   stiff: TAIL_GIVE.stiff, // x the move's tailStiff in a strike
-  // the settle: once nothing drives the tail (its rest shape's tip slows from drive[1] to drive[0] m/s: the turn or the
-  // swing stopped), in a strike and for `hold` s after it, the tail's springs are damped up to `zeta` (from 0.5): it comes
-  // to rest in one move instead of wiggling on (the owner, 2026-12-06: "when the dragon stops turning, the tail still
-  // wiggles instead of naturally coming into a stop"); while a swing or a turn drives it, as before (the whip untouched).
-  // `rate` 1/s how fast it comes and goes
-  settle: { zeta: 2.2, drive: [12, 30], hold: 1.2, rate: 25 },
+  settle: TAIL_SETTLE, // how it comes to rest after a strike (tailGive.js TAIL_SETTLES, ?tailSettle=)
   rate: 7, // 1/s: how fast the stretch comes in as a strike starts and lets go after it (no pop)
 };
 export const tailStrikeTune = TAIL_STRIKE; // (a console / the Lab may tune it live)
 const TAIL_STRIKE_ON = globalThis.location ? new URLSearchParams(globalThis.location.search).get('tailStrike') !== '0' : globalThis.process?.env?.GCD_TAIL_STRIKE === '1';
 /** The straight striking tail is on (its blows' flashes come TUNING.tailStrikeFlash earlier: attacks.js tailFlash). */
 export const tailStrikeOn = () => TAIL_STRIKE_ON;
-// `?tailSettle=0` (GCD_TAIL_SETTLE=0): no settle, the tail wiggles on after a strike as in round 6
-const TAIL_SETTLE_ON = (globalThis.location ? new URLSearchParams(globalThis.location.search).get('tailSettle') : globalThis.process?.env?.GCD_TAIL_SETTLE) !== '0';
+const TAIL_SETTLE_ON = TAIL_SETTLE_NAME !== '0'; // (`?tailSettle=0`: no settle, the tail wiggles on as in round 6)
 
 const mixParams = (a, b, t, out) => {
   for (const k in a) out[k] = a[k] + ((b[k] ?? 0) - a[k]) * t;
