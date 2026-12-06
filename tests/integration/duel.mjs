@@ -2789,6 +2789,23 @@ async function scenarioTraining() {
     T3.stop();
     assert(!Object.prototype.hasOwnProperty.call(d3.brain, 'guardUp') && typeof d3.brain.guardUp === 'function', 'stopped, the dummy gives him his own guard back');
   }
+  // the free fight (Training's FREE FIGHT, `?show=fight`): his AI ON, god on, never ends by itself, never lets him die
+  {
+    const G4 = build();
+    duel(G4, { dist: 4 });
+    const { game: g4 } = G4;
+    const T4 = g4.lab.training, d4 = g4.dragon;
+    assert(!T4.list().some((s) => s.id === 'fight') && T4.find('fight')?.free === true, 'the free fight is found by id but is not in the list the suites play');
+    T4.run('fight');
+    let f = 0;
+    while (T4.ph !== 'run' && f < Math.round(10 / DT)) { G4.tick(DT); f++; }
+    for (let i = 0; i < Math.round(3 / DT); i++) G4.tick(DT);
+    assert(T4.ph === 'run' && T4.cur?.id === 'fight' && g4.player.debug.god && d4.debug.aiEnabled !== false, `the free fight runs with his AI on and god on (${T4.ph}, AI ${d4.debug.aiEnabled})`);
+    d4.hp = d4.maxHp * 0.05;
+    for (let i = 0; i < Math.round(1 / DT); i++) G4.tick(DT);
+    assert(d4.hp > d4.maxHp * 0.1 - 1e-6, `his health is refilled before he can die (${d4.hp.toFixed(0)} of ${d4.maxHp})`);
+    T4.stop();
+  }
   return G;
 }
 
