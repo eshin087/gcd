@@ -89,11 +89,10 @@ export const TUNING = {
     },
     tString: {
       label: 'Iron String', kind: 'melee', act: 'tString', tripo: true, range: [0, 4.2], weight: [1.1, 1.5, 1.8], cd: 3, track: 0.25,
-      // (0.9 / 1.2 = 0.75 s in phase 1; 0.85 and 0.87 move s apart: 0.46 / 0.47 s at phase 3's 1.85)
+      // two big blows (the owner's pick, 2026-12-05): 0.9 / 1.2 = 0.75 s in phase 1; 1.1 move s apart: 0.59 s at phase 3's 1.85
       hits: [
-        { at: 0.9, tell: 'normal', part: 'fistL', r: 1.5, damage: 10, knockback: 0.8 },
-        { at: 1.75, tell: 'normal', part: 'fistL', r: 1.5, damage: 12, knockback: 1 },
-        { at: 2.62, tell: 'blue', flare: true, part: 'fistR', r: 1.8, damage: 26, knockback: 3 },
+        { at: 0.9, tell: 'normal', part: 'fistL', r: 1.6, damage: 16, knockback: 1.6 },
+        { at: 2.0, tell: 'blue', flare: true, part: 'fistR', r: 1.9, damage: 28, knockback: 3.5 },
       ],
     },
     tWheel: {
@@ -168,10 +167,12 @@ export const TUNING = {
 // transformer"): the whole Hauler drawn `a` 1.4x or `b` 1.8x today's size (every form), and what is measured in
 // metres round its body grows with it: its footprint, its melee reach (each move's `range` max and each blow's `r`;
 // the blows land at the fist / foot, which the scale carries), the range it closes to, the execution's reach, the
-// band it ploughs and its footfalls. Its walk is faster by the square root (a longer stride, the same cadence).
+// band it ploughs and its footfalls, and the range it boosts in from. Its walk and boost are faster by the square
+// root (a longer stride, the same cadence).
 // Read once, from the URL, when the module loads; without it nothing changes.
 export const HAULER_SIZES = { a: 1.4, b: 1.8 };
-export const HAULER_SIZE = HAULER_SIZES[lookOf('haulerSize', '0')] ?? 1;
+// (`b`, the owner's pick 2026-12-05, the default; `?haulerSize=0` today's size)
+export const HAULER_SIZE = HAULER_SIZES[lookOf('haulerSize', 'b', 'b')] ?? 1;
 export function sizeTuning(T, fx, k) {
   if (!(k > 0) || k === 1) return;
   const sk = Math.sqrt(k);
@@ -183,6 +184,8 @@ export function sizeTuning(T, fx, k) {
   T.walk.far *= k;
   T.walk.speed *= sk;
   T.walk.back *= sk;
+  T.boost.from *= k;
+  T.boost.speed *= sk;
   for (const f of Object.keys(T.plough.width)) {
     T.plough.width[f] *= k;
     T.plough.front[f] *= k;

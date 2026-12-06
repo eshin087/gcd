@@ -61,3 +61,12 @@ turn the boxing and kick clips into new close-range attacks; the truck and the o
   melee reach and blow radii, the range it closes to, the execution's reach, the plough band, its footfalls; the walk
   by the square root. The Tripo body's height now grows with the scale (`TRIPO_TUNE.baseScale`). Default 1 (today)
   until the owner picks.
+- **The owner's answers** (2026-12-05, the decision page): size **B (1.8x) is the default** for the whole Hauler,
+  every form (`?haulerSize=0` today's size; the boost's range and speed grow with it too); at that size the Tripo body
+  prints **lighter still** (`?tripoView=b` is its default; `a` the step before); all five Tripo attacks stay; the
+  **Iron String is two big blows** (the clip from after its double push: the left at 0.9, the right drawn back and
+  held, then the blue flare at 2.0; 0.75 s first windup, 0.59 s apart at phase 3).
+- **The Tripo body runs in, it does not skate** (the owner: the Hauler "would roll to me"): past `boost.from` the
+  block body still crouches on its thrusters; the Tripo body keeps `skate` at 0 and plays its run clip at the boost
+  speed (at 1.8x the clip's own run is ~16 m/s, the boost ~14.8: mostly the run, at its own cadence), each footfall
+  marked as in the walk.

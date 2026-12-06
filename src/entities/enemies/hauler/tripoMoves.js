@@ -6,7 +6,8 @@
 //          (COMBAT.md rule 2) however fast the clip threw it
 //   lean   [[t, rad], ...]: the spine tipped forward (shared down Spine / Spine1 / Spine2): a 3.35 m robot punches
 //          DOWN at a 1.8 m hero
-//   yaw    [[t, rad], ...]: the whole body turned on its feet (a clip that kicks to its side is turned onto the hero)
+//   yaw    [[t, rad], ...]: the whole body turned on its feet (a clip that kicks to its side is turned onto the hero;
+//          a blow wound up and snapped through)
 //   tracks []: nothing on the block rig (hidden while the Tripo body is drawn); dur: the move's length (move s)
 // The clips' contact frames (24 fps, measured from the hand / foot paths: scripts/blender/tripo_hauler.py --report):
 //   box_01 the left lunge jab lands at f15 (0.625 s); box_03 the left overhand at f16-18 (0.67-0.75 s);
@@ -28,11 +29,17 @@ export const TRIPO_ACTS = {
     warp: [[0, 0], [0.45, 0.42], [0.74, 0.5], [0.95, 0.72], [1.35, 1.1], [2.0, 2.5]],
     lean: [[0, 0], [0.74, -0.06], [0.95, 0.42], [1.35, 0.3], [2.0, 0]],
   },
-  // the string: a double push, a left, and the big right (the clip's feints between are its footwork)
+  // the string: two big blows (the owner's pick, 2026-12-05: the three-blow string did not read): the clip from after
+  // its double push, the left lands, then the right is drawn back and HELD before it comes over (the clip's 0.2 s
+  // chamber stretched to 0.45 move s), the spine thrown into each
   tString: {
-    clip: 'box_02', dur: 3.2, tracks: [],
-    warp: [[0, 0], [0.9, 0.83], [1.75, 1.67], [2.25, 2.0], [2.62, 2.29], [3.2, 2.8]],
-    lean: [[0, 0], [0.9, 0.28], [1.75, 0.24], [2.25, 0.1], [2.62, 0.38], [3.2, 0]],
+    clip: 'box_02', dur: 2.6, tracks: [],
+    warp: [[0, 1.2], [0.55, 1.4], [0.9, 1.67], [1.3, 1.85], [1.75, 2.05], [2.0, 2.29], [2.6, 2.8]],
+    // the right is loaded by leaning back, then thrown in with the spine
+    lean: [[0, 0], [0.55, 0.0], [0.9, 0.5], [1.3, 0.15], [1.75, -0.25], [2.0, 0.7], [2.6, 0]],
+    // the whole body wound up and snapped into the left (a blind watcher read the clip's arms alone as a guard and a
+    // poke); a twist into the right as well read as the body swinging round to the camera, so the right has none
+    yaw: [[0, 0], [0.55, 0.25], [0.9, -0.25], [1.3, -0.1], [1.75, 0], [2.6, 0]],
   },
   // a wheel kick: the body winds round and the right foot sweeps from behind across its front
   tWheel: {

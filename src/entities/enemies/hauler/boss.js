@@ -328,8 +328,9 @@ export class HaulerBoss {
     else if (d > T.walk.near) want = T.walk.speed * Math.max(0, Math.cos(turn));
     else if (d < 2.0 * HAULER_SIZE) want = -T.walk.back;
     this._v0 = (this._v0 ?? 0) + (want - (this._v0 ?? 0)) * Math.min(1, dt * (boost ? 6 : 8));
-    // (skating on the thrusters the legs do not step: the rig crouches into it instead)
-    h.skate += ((boost ? 1 : 0) - h.skate) * Math.min(1, dt * 8);
+    // (skating on the thrusters the legs do not step: the rig crouches into it instead; the Tripo body runs in on
+    // its own run clip, the owner's call 2026-12-05: "i want him to use the walk or run motion")
+    h.skate += ((boost && !h.tripo ? 1 : 0) - h.skate) * Math.min(1, dt * 8);
     h.walk = this._v0 * (1 - h.skate);
     h.x += Math.sin(h.yaw) * this._v0 * dt;
     h.z += Math.cos(h.yaw) * this._v0 * dt;
