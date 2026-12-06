@@ -4761,6 +4761,7 @@ export class HeroAnimator {
     r.flask.visible = f > 0.03;
     r.flask.scale.setScalar(Math.max(0.01, f));
     if (this.freeHand) this._tossSword(); // (before the put-away's: a toss cut in the air recalls the sword through it)
+    if (Number.isFinite(this.stowHold) && this.stowHold > 0) this.stow = Math.max(fin(this.stow), Math.min(1, this.stowHold)); // (the deathblow's iai: sheathed, deathblow.js)
     if (this.freeHand) this._stowSword(this.stow);
   }
 

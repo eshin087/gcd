@@ -20,13 +20,13 @@
 // strikes from `gap` m (following him, or a short step back for room), and every blow drives him back `shove` m; c) A CLEAN
 // CONTACT: the heat flash at each contact smaller, moved to his far side and gone with the hit-pause's first
 // frames, the exit burst thinner, his white hurt flash dim. `all`: the three. '0': as before. Damage never changes.
-import { clamp, lerp } from '../../core/math.js';
+import { clamp, lerp, smoothstep } from '../../core/math.js';
 import { mulberry32 } from '../../core/rng.js';
 import { DEFENSE } from '../../combat/rules.js';
 import { streakTier } from '../../combat/streak.js';
 import { deathblowHit, getDbFx } from '../../combat/deathblowFx.js';
 import { killCleanFinisher } from '../../combat/killFrame.js';
-import { lanceWeight, lanceBeamThrough } from '../../combat/killLance.js';
+import { lanceWeight, lanceBeamThrough, LANCE_SKIP } from '../../combat/killLance.js';
 import { deathblowMatrixStart, deathblowMatrixHit, deathblowMatrixEnd } from '../../combat/deathblowMatrix.js';
 import { LIGHT, HEAVY, THRUST, ROLL_ATK, CHARGE, HIT_FEEL, chargeStats } from './combat.js';
 import * as THREE from 'three';
@@ -79,30 +79,56 @@ export const setDbThrough = (m) => (DB_THROUGH.mode = THRU_OPTS.includes(m) ? m 
 const throughOn = () => DB_THROUGH.mode !== '0';
 // THE MOVES (`?dbMoves=`, the Lab's `dbMoves`; ADR-deathblow-moves). The owner, 2026-12-06: "the deathblow animations and
 // sword motion/attacks look boring and look like the normal attack. lets think of completely new cool epic weight
-// impactful new hits instead of reusing the default attacks". '0': the blows from the light combo's clips, as before;
-// 'heavy': the iron set (swings.js dbKneel / dbLaunch / dbWheel, in that order, the finisher as today): two hands on
-// the grip, a cleave that drops him to a knee and cracks the floor, a launcher that rises onto his toes, a full turn;
-// each wound up longer and its follow-through played (`follow` s) before the next. Off until the owner picks.
-const MOVES_OPTS = ['0', 'heavy'];
+// impactful new hits instead of reusing the default attacks". '0': the blows from the light combo's clips, as before.
+// The sets (swings.js, the `db*` clips; each blow wound up longer, its contact timed to the clip's own contact key `at`
+// (a fraction of the active window: the steel, the knee or the pommel IN him, not the coil), its follow-through played
+// (`follow` s) before the next):
+//   heavy   two-handed: a cleave that drops him to a knee and cracks the floor, a launcher, a full turn; the run-through
+//           (the owner, on its first film: "looks like its hitting empty air": its contacts were the coil, and 0.4 m
+//           more room; both changed)
+//   brutal  close: the pommel to his face, a flying knee, a shoulder that drives him back; the run-through
+//   air     a launcher throws him up (held there, `lift`: brain.js airHold), leaping cuts keep him up (`up`), the last
+//           a leap and a cut down through him that slams him to the floor (`slam`); no beam
+//   iai     the sword sheathed in a crouch, he flashes past him, stillness, then every cut lands at once; no beam
+// Off until the owner picks.
+const MOVES_OPTS = ['0', 'heavy', 'brutal', 'air', 'iai'];
 export const DBMOVES_DEFAULT = '0';
 export const DB_MOVES = { opts: MOVES_OPTS, mode: MOVES_OPTS.includes(q('dbMoves')) ? q('dbMoves') : DBMOVES_DEFAULT };
 export const setDbMoves = (m) => (DB_MOVES.mode = MOVES_OPTS.includes(m) ? m : DBMOVES_DEFAULT);
 export const dbMovesMode = () => DB_MOVES.mode;
-const heavyOn = () => DB_MOVES.mode === 'heavy';
-/** The heavy set's blow `i` (0-based) of `n` before the last: wind (s), active (s), follow (s of the recovery played). */
-const HEAVY_SET = Object.freeze([
-  Object.freeze({ wind: 0.3, active: 0.09, follow: 0.16 }), // the cleave to a knee
-  Object.freeze({ wind: 0.2, active: 0.08, follow: 0.12 }), // the launcher
-  Object.freeze({ wind: 0.26, active: 0.12, follow: 0.12 }), // the wheel
-]);
-const HEAVY_ROOM = 0.4; // m more between them for the heavy set's blows (at 1.3 the launcher ran into him)
-const heavyAt = (i, n) => (heavyOn() && i < n - 1 ? HEAVY_SET[i % HEAVY_SET.length] : null);
+const styleOn = () => DB_MOVES.mode !== '0';
+/** A set with its own ending (no run-through, no beam). */
+const ownFin = () => DB_MOVES.mode === 'air' || DB_MOVES.mode === 'iai';
+/** The finisher is the run-through thrust. */
+const thruFin = () => throughOn() && !ownFin();
+/** Each set's order (move ids, pools()) and how much nearer or further than the read's gap its blows are struck. */
+const STYLES = Object.freeze({
+  heavy: Object.freeze({ mid: ['kneel', 'launch', 'wheel'], room: 0 }),
+  brutal: Object.freeze({ mid: ['pommel', 'knee', 'shoulder'], room: -0.3 }),
+  air: Object.freeze({ first: 'launch', mid: ['airFall', 'airRise'], fin: 'slamDown', room: 0 }),
+});
+/** The set's move for blow `i` (0-based) of `n`, or null (the finisher of a set without its own, or the set off). */
+function styleAt(i, n) {
+  const st = STYLES[DB_MOVES.mode];
+  if (!st) return null;
+  const P = pools(), last = i >= n - 1;
+  if (last) return st.fin ? P.byId[st.fin] : null;
+  if (st.first && i === 0) return P.byId[st.first];
+  const k = st.first ? i - 1 : i;
+  return P.byId[st.mid[k % st.mid.length]];
+}
+/** That move's numbers ({ wind, active, follow, at, lift, up, slam }), or null. */
+const xAt = (i, n) => styleAt(i, n)?.x ?? null;
+/** THE IAI's timeline (real s; m): the set (the crouch, the sword sheathed), the draw (he is past him), the
+ *  stillness (the world at `stillScale`), the cuts `gap` apart (each `cutHold` frozen, the last the finisher's own),
+ *  then he holds and goes home (`after`); he ends `pass` m past his centre and `side` m to the side. */
+export const IAI = Object.freeze({ set: 0.45, draw: 0.06, still: 0.5, stillScale: 0.04, gap: 0.08, cutHold: 0.03, after: 0.7, pass: 1.7, side: 0.55, chest: 1.15 });
 /** The hit landing now is the deathblow's last cut run through him under the kill frame's clean entry (killFrame.js
  *  KILL_CLEAN; the owner's note 2026-12-04: the blade goes in and its tip disappears into him): nothing may flash or
  *  spray where the blade goes in (the boss's own hit spark, the starburst, the weight's entry look). */
 export const deathblowBareHit = (P) => {
   const S = P?.db;
-  return !!P?.atk?.rip?.db && !!S && S.i >= S.n - 1 && throughOn() && killCleanFinisher();
+  return !!P?.atk?.rip?.db && !!S && S.i >= S.n - 1 && thruFin() && killCleanFinisher();
 };
 
 /** Does the combo the hero's parry just armed take this parry from `att`'s blade lock? (player.deathblowClaims) */
@@ -161,22 +187,32 @@ function pools() {
     // (the turn of Whirling Tempest, the heavy branch it was until ADR-300; its back near upright, `spinLean`)
     spinFin = mv('spinFin', 'a spinning cut', H[2], { clip: 'heavySpin', spin: -1, spinLean: 0.4 }, 0),
     thrust = Object.freeze({ id: 'thrust', name: 'a thrust through him', base: THRUST, anim: THRUST.anim, yaw: 0, kind: 'thrust' });
-  // (the heavy set, ?dbMoves=heavy: square on, its own wind-ups and follow-throughs, HEAVY_SET)
-  const kneel = mv('kneel', 'a cleave to a knee', H[4], { clip: 'dbKneel' }, 0),
-    launch = mv('launch', 'a rising launcher', H[1], { clip: 'dbLaunch', hop: 0.14 }, 0),
-    wheel = mv('wheel', 'a full turn', H[2], { clip: 'dbWheel', spin: -1, spinLean: 0.4 }, 0);
+  // (the sets, ?dbMoves=: square on, each with its numbers `x`: STYLES, deathblowWaits)
+  const mx = (id, name, base, anim, x) => Object.freeze({ ...mv(id, name, base, anim, 0), x: Object.freeze(x) });
+  const kneel = mx('kneel', 'a cleave to a knee', H[4], { clip: 'dbKneel' }, { wind: 0.3, active: 0.09, follow: 0.16, at: 0.5 }),
+    launch = mx('launch', 'a rising launcher', H[1], { clip: 'dbLaunch', hop: 0.14 }, { wind: 0.2, active: 0.08, follow: 0.12, at: 0.5, lift: 1.3 }),
+    wheel = mx('wheel', 'a full turn', H[2], { clip: 'dbWheel', spin: -1, spinLean: 0.4 }, { wind: 0.26, active: 0.12, follow: 0.12, at: 0.5 }),
+    pommel = mx('pommel', 'the pommel to his face', L[3], { clip: 'dbPommel' }, { wind: 0.22, active: 0.1, follow: 0.14, at: 0.5 }),
+    knee = mx('knee', 'a flying knee', L[3], { clip: 'dbKnee', hop: 0.45, tuck: 1.8 }, { wind: 0.24, active: 0.1, follow: 0.14, at: 0.05 }),
+    shoulder = mx('shoulder', 'a shoulder into him', L[3], { clip: 'dbShoulder' }, { wind: 0.22, active: 0.12, follow: 0.16, at: 0.5 }),
+    airFall = mx('airFall', 'a leaping falling cut', L[0], { clip: 'dbAirFall', hop: 1.1, tuck: 1.3 }, { wind: 0.26, active: 0.1, follow: 0.06, at: 0.1, up: 0.15 }),
+    airRise = mx('airRise', 'a leaping rising cut', L[1], { clip: 'dbAirRise', hop: 1.1, tuck: 1.3 }, { wind: 0.26, active: 0.1, follow: 0.06, at: 0.1, up: 0.15 }),
+    slamDown = mx('slamDown', 'a leap and a cut down through him', H[4], { clip: 'dbSlamDown', hop: 1.5, tuck: 1.2 }, { wind: 0.34, active: 0.1, follow: 0, at: 0.15, slam: true }),
+    iai = mx('iai', 'the draw', L[0], { clip: 'dbIaiDraw' }, { wind: IAI.set, active: IAI.draw, follow: 0 });
   POOLS = Object.freeze({
     open: [cutRL, cutLR, fallR, fallL, riseL, riseR],
     mid: [cutRL, cutLR, fallR, fallL, riseL, riseR, lunge, lowCut, rise, spin],
     fin: [overhead, thrust, spinFin],
     heavy: [kneel, launch, wheel],
+    byId: Object.freeze(Object.fromEntries([kneel, launch, wheel, pommel, knee, shoulder, airFall, airRise, slamDown, iai].map((e) => [e.id, e]))),
+    iai,
   });
   return POOLS;
 }
 /** The move library's ids (tests). */
 export const deathblowMoves = () => {
   const P = pools();
-  return [...new Set([...P.open, ...P.mid, ...P.fin, ...P.heavy].map((e) => e.id))];
+  return [...new Set([...P.open, ...P.mid, ...P.fin, ...Object.keys(P.byId)].map((e) => (typeof e === 'string' ? e : e.id)))];
 };
 
 /** The attack definition of blow `i` (0-based) of `n` (its own clip and contact look, the combo's weights). */
@@ -194,7 +230,7 @@ function blowDef(e, wind, last, i, n) {
   const D = DEFENSE.deathblow, b = e.base, stop = blowStop(i, n);
   return Object.freeze({
     ...b, name: `db:${b.name}`, anim: e.anim, variants: null, button: null, keepYaw: true, chain: 9, lunge: 0, travel: 0,
-    windup: wind, active: last ? D.finActive : heavyAt(i, n)?.active ?? D.active, recovery: last ? D.finRecover : D.recover + fin(heavyAt(i, n)?.follow),
+    windup: wind, active: xAt(i, n)?.active ?? (last ? D.finActive : D.active), recovery: (last ? D.finRecover : D.recover) + fin(xAt(i, n)?.follow),
     hitstop: stop / HIT_FEEL.crit.stop, shake: 0, punch: 0, kick: 0, // (the contact's weights are `deathblowLanded`'s)
   });
 }
@@ -202,7 +238,7 @@ function blowDef(e, wind, last, i, n) {
 /** The tempo: blow `i` (0-based) of `n`: its wind-up (s). */
 export const deathblowWind = (i, n, beat = false) => {
   const D = DEFENSE.deathblow;
-  const hv = heavyAt(i, n);
+  const hv = xAt(i, n);
   const w = hv ? hv.wind : i === n - 1 ? (dbWeight() ? D.weight.finWind : D.finWind) : Math.max(D.windMin, D.wind0 * Math.pow(D.windK, i));
   return beat && i === 0 ? Math.max(w, D.read.entryWind) : w; // (the read's break: the first blow's step in is seen)
 };
@@ -210,8 +246,9 @@ export const deathblowWind = (i, n, beat = false) => {
 export const deathblowDuration = (n, beat = false) => {
   const D = DEFENSE.deathblow;
   let t = 0;
+  if (DB_MOVES.mode === 'iai') return IAI.set + IAI.draw + IAI.still + n * IAI.gap + DEFENSE.deathblow.finHold + IAI.after * 0.5;
   for (let i = 0; i < n; i++) {
-    const hv = heavyAt(i, n);
+    const hv = xAt(i, n);
     t += deathblowWind(i, n, beat) + D.ease.dur * 0.6 + (i === n - 1 ? D.finActive + blowStop(i, n) + (dbWeight() ? D.weight.finEase.dur * 0.5 : 0) : (hv ? hv.active + hv.follow : D.active) + blowStop(i, n) + D.gap);
   }
   return t;
@@ -242,8 +279,8 @@ function pickSeq(S, n) {
       seq[n - 1] = P.fin[(j + 1) % P.fin.length];
     }
   }
-  if (throughOn()) seq[n - 1] = P.fin.find((e) => e.id === 'thrust') ?? seq[n - 1]; // (the run-through: always the thrust)
-  if (heavyOn()) for (let i = 0; i < n - 1; i++) seq[i] = P.heavy[i % P.heavy.length]; // (the heavy set: in its order)
+  if (thruFin()) seq[n - 1] = P.fin.find((e) => e.id === 'thrust') ?? seq[n - 1]; // (the run-through: always the thrust)
+  if (styleOn()) for (let i = 0; i < n; i++) seq[i] = styleAt(i, n) ?? seq[i]; // (a set: in its order)
   return seq;
 }
 
@@ -274,9 +311,22 @@ function throwOpen(att) {
   return false;
 }
 
+/** Let go of a foe held in the air (`airHold`, the air set): he drops, starting at `v` m/s down. */
+function airRelease(att, v) {
+  if (!att || !Number.isFinite(att.airHold)) return;
+  att.airHold = NaN;
+  if (att.brain) {
+    att.brain.falling = fin(att.position?.y) > 0.05;
+    att.brain.fallV = v;
+  }
+}
+
 const clear = (P) => {
   deathblowMatrixEnd?.(); // (the code eases out if the combo did not end it)
   const S = P.db;
+  airRelease(S.att, 0);
+  if (P.anim) P.anim.stowHold = 0;
+  S.iai = null;
   S.phase = '';
   S.att = null;
 };
@@ -329,9 +379,10 @@ export function tickDeathblow(P, dt) {
   const a = P.atk, inAtk = P.state === 'attack' || P.state === 'heavy';
   if (S.phase === 'combo') {
     if (!P.alive || !inAtk || !a?.rip?.db) return finish(P);
+    if (S.iai) return tickIai(P, att, alive);
     sampleTip(P, g);
     // (the run-through: the lunge is measured again as the wind-up ends, from where he is now)
-    if (throughOn() && S.i >= S.n - 1 && !a.hit && att && a.t < a.def.windup && a.def.dash) {
+    if (thruFin() && S.i >= S.n - 1 && !a.hit && att && a.t < a.def.windup && a.def.dash) {
       const ddx = att.position.x - P.position.x, ddz = att.position.z - P.position.z;
       a.travel = clamp(Math.hypot(ddx, ddz) - DB_THROUGH.gap, 0, DB_THROUGH.maxStep);
       S.step = a.travel;
@@ -340,7 +391,7 @@ export function tickDeathblow(P, dt) {
       const d = a.def;
       // (a non-final blow gives way to the next the moment its freeze is over: the blows are one rush; the finisher plays out)
       if (S.holdT > 0 || S.easeT > 0) return holdEase(S, g);
-      const hv = heavyAt(S.i, S.n); // (the heavy set: its follow-through plays before the next blow)
+      const hv = S.i < S.n - 1 ? xAt(S.i, S.n) : null; // (a set: its follow-through plays before the next blow)
       if (hv && a.t < d.windup + d.active + hv.follow) return true;
       if (fin(g.hitstopTimer) > 0) { g.hitstopTimer = 0; g.hitstopScale = 1; } // (a stray freeze of his own: the pause is ours)
       if (S.i >= S.n - 1 && a.t < d.windup + d.active + DEFENSE.deathblow.gap) return true;
@@ -386,7 +437,7 @@ function holdEase(S, g) {
 /** The blade tip's world points along this swing's active part, into the pooled path (thinned when full). */
 function samplePath(P, world) {
   const S = P.db, a = P.atk;
-  if (!(P.sweep?.valid) || !a || (a.hit && !world)) return;
+  if (S.iai || !(P.sweep?.valid) || !a || (a.hit && !world)) return;
   if (!world && a.t < a.def.windup - 0.03) return;
   P._bladePoint(1, V);
   if (!Number.isFinite(V.x + V.y + V.z)) return;
@@ -501,7 +552,8 @@ function startCombo(P, att) {
   S.clips.length = 0;
   P.riposte.att = null; // (a flare counter waiting is replaced by this)
   P.kb.x = P.kb.z = 0;
-  if (!startBlow(P, att, 0)) {
+  LANCE_SKIP.on = styleOn() && ownFin(); // (the air and iai sets end without the beam through him)
+  if (!(DB_MOVES.mode === 'iai' ? startIai(P, att) : startBlow(P, att, 0))) {
     clear(P);
     return false;
   }
@@ -547,13 +599,13 @@ function startBlow(P, att, i) {
   const room = c > 0 ? 0 : -b + Math.sqrt(Math.max(0, b * b - c)); // (to the disc's edge along the facing)
   let step = i % 2 === 0 || last ? clamp(Math.min(dist - D.minGap, room, last ? D.step : D.stepMid), 0, D.step) : 0;
   // the read: space (every blow follows him to `gap`, never nearer, no disc); the break's first blow steps in to him
-  const RD = D.read, gap = (S.rs ? RD.gap : D.minGap) + (heavyAt(i, S.n) ? HEAVY_ROOM : 0); // (the heavy set's long two-handed blows: more room)
+  const RD = D.read, gap = Math.max(0.8, (S.rs ? RD.gap : D.minGap) + (xAt(i, S.n) ? fin(STYLES[DB_MOVES.mode]?.room) : 0)); // (a set's own spacing)
   // (nearer than the gap, a non-final blow gives itself room: a short step back in its wind-up; a broken foe on his knee is never shoved)
   if (S.rs) step = clamp(dist - gap, last ? 0 : -RD.back, RD.follow);
   if (S.rb && i === 0) step = clamp(dist - gap, 0, RD.entry);
   if (far > 0) step = Math.max(step, dist - gap); // (the run in)
-  if (last && heavyOn()) step = Math.max(step, clamp(dist - gap, 0, D.step + HEAVY_ROOM)); // (the heavy set left him further off)
-  if (last && throughOn()) step = clamp(dist - DB_THROUGH.gap, 0, DB_THROUGH.maxStep); // (the run-through: in to him)
+  if (last && styleOn()) step = Math.max(step, clamp(dist - gap, 0, D.step + 0.4)); // (a set may leave him further off)
+  if (last && thruFin()) step = clamp(dist - DB_THROUGH.gap, 0, DB_THROUGH.maxStep); // (the run-through: in to him)
   if (def.dash) a.travel = step;
   else a.lunge = step;
   S.step = step; // (tests, the films)
@@ -582,11 +634,125 @@ function startThrust(P, def) {
   return !!P.atk;
 }
 
+/** THE IAI (?dbMoves=iai): one attack, the draw (swings.js dbIaiDraw), its wind-up the set with the sword sheathed. */
+function startIai(P, att) {
+  const S = P.db, D = DEFENSE.deathblow;
+  const dist = aim(P, att, S);
+  if (dist < 0) return false;
+  const e = pools().iai;
+  const def = Object.freeze({ ...blowDef(e, IAI.set, false, 0, S.n), windup: IAI.set, active: IAI.draw, recovery: IAI.still + S.n * IAI.gap + D.finHold + IAI.after });
+  const yaw = Math.atan2(S.dx, S.dz);
+  P.yaw = yaw;
+  P.quickUntil = -Infinity;
+  P.kb.x = P.kb.z = 0;
+  if (!P._startAttack(def)) return false;
+  P.yaw = yaw;
+  P.object3d.rotation.y = yaw;
+  const a = P.atk;
+  a.lunge = 0;
+  a.rip = S.rip ??= { db: true, damage: 0, posture: 0, dx: 0, dz: 1, ox: 0, oz: 0, n: 1, counter: false, attack: null };
+  a.rip.damage = deathblowDamage(S.n)[0];
+  a.rip.dx = S.dx;
+  a.rip.dz = S.dz;
+  a.crit = true;
+  P.buf.action = null;
+  P.critTimer = 0;
+  P.hb.held = false;
+  P.iframeT = Math.max(fin(P.iframeT), def.windup + def.active + def.recovery + D.iframePad);
+  S.i = 0;
+  S.pathN = 0;
+  S.holdT = 0;
+  S.easeT = 0;
+  S.clips.push(e.id);
+  S.moveOf = e;
+  S.iai = { t: 0, passed: false, still: false, tStill: 0, k: 0 };
+  return true;
+}
+
+const A3 = new THREE.Vector3(), B3 = new THREE.Vector3();
+/** The iai, per frame (real time): sheathed through the set; at the draw he is past him (a streak along the way he
+ *  went); at its end the world stands still; then the cuts, `gap` apart, the last the finisher. */
+function tickIai(P, att, alive) {
+  const S = P.db, g = P.game, a = P.atk, st = S.iai, rd = fin(g.realDt, 0.016);
+  st.t += rd;
+  if (P.anim) P.anim.stowHold = st.passed ? 0 : smoothstep(0.04, 0.28, st.t);
+  if (!st.passed) {
+    if (a.t < a.def.windup) return true;
+    if (!alive) return finish(P);
+    st.passed = true;
+    const p = P.position, tp = att.position, sx = -S.dz, sz = S.dx, sd = S.side || 1;
+    A3.set(p.x, 0, p.z);
+    p.x = tp.x + S.dx * IAI.pass + sx * IAI.side * sd;
+    p.z = tp.z + S.dz * IAI.pass + sz * IAI.side * sd;
+    P.anim?.teleported?.();
+    B3.set(p.x, 0, p.z);
+    P.flurry?.fx?.streak?.(A3, B3, IAI.chest, S.dx, S.dz);
+    g.shake?.(0.2);
+    return true;
+  }
+  if (!st.still) {
+    if (a.t < a.def.windup + a.def.active) return true;
+    st.still = true;
+    st.tStill = st.t;
+    g.hitstopTimer = IAI.still; // (the stillness: everything nearly stops, he holds the draw)
+    g.hitstopScale = IAI.stillScale;
+    return true;
+  }
+  while (st.k < S.n && st.t - st.tStill >= IAI.still + st.k * IAI.gap) {
+    if (!alive || !iaiCut(P, att, S, st.k)) return finish(P);
+    st.k++;
+  }
+  if (st.k >= S.n) {
+    S.phase = 'tail';
+    S.iai = null;
+    end(P);
+  }
+  return true;
+}
+
+/** Cut `k` of the iai lands: a line across his body at a height of its own, dealt as a blow of the combo. */
+function iaiCut(P, att, S, k) {
+  const g = P.game, last = k >= S.n - 1, tp = att.position, r = S.rng;
+  S.i = k;
+  const sx = -S.dz, sz = S.dx, h = lerp(0.85, 1.65, r()), tilt = lerp(-0.45, 0.45, r()), w = lerp(0.35, 0.55, r());
+  const pt = { x: tp.x + sx * lerp(-0.12, 0.12, r()), y: fin(tp.y) + h, z: tp.z + sz * lerp(-0.12, 0.12, r()) };
+  // the cut's line across him (the hit effect reads it as the blade's sweep): from one side of him to the contact
+  S.path[0] = pt.x - sx * w;
+  S.path[1] = pt.y - tilt * w;
+  S.path[2] = pt.z - sz * w;
+  S.pathN = 1;
+  S.rip.damage = deathblowDamage(S.n)[last ? 1 : 0];
+  const out = deathblowTakeHit(P, pt, {});
+  out.cut = { x: sx, z: sz };
+  out.dir = { x: S.dx, z: S.dz };
+  let dealt = out.damage;
+  try {
+    const r2 = att.takeHit(out);
+    if (Number.isFinite(r2)) dealt = r2;
+  } catch (err) {
+    console.error('[deathblow] iai cut failed', err);
+    return false;
+  }
+  deathblowLanded(P, dealt);
+  P.flurry?.fx?.cut?.(pt.x, pt.y, pt.z, sx, sz, k, S.n);
+  if (!last) { // (the cuts come all at once: a frame's freeze each, not the combo's growing pause)
+    g.hitstopTimer = IAI.cutHold;
+    S.holdT = 0;
+    S.easeT = 0;
+  }
+  return true;
+}
+
 /** The run-through: true while the finisher's contact must wait (its tip not yet `deep` m past his centre, before the
  *  end of its active part). player._tryHit asks it. */
 export function deathblowWaits(P) {
   const S = P.db, a = P.atk, att = S?.att;
-  if (!throughOn() || !a?.rip?.db || !att || S.i < S.n - 1 || a.hit) return false;
+  if (a?.rip?.db && S && !a.hit && styleOn()) {
+    if (S.iai) return true; // (the iai's cuts are its own: tickIai)
+    const x = xAt(S.i, S.n); // (a set's contact: its clip's own key, `at` of the active window)
+    if (x && Number.isFinite(x.at) && a.t < a.def.windup + a.def.active * x.at) return true;
+  }
+  if (!thruFin() || !a?.rip?.db || !att || S.i < S.n - 1 || a.hit) return false;
   if (a.t >= a.def.windup + a.def.active * 0.95) return false;
   P._bladePoint?.(1, V);
   const past = (V.x - att.position.x) * S.dx + (V.z - att.position.z) * S.dz;
@@ -615,7 +781,10 @@ export function deathblowTakeHit(P, point, out) {
   const LW = lanceWeight(); // (?dbLance=j: driven back further)
   if (LW && !last) out.shove *= LW.shove;
   if (last) out.away = { x: p.x, z: p.z };
-  if (last && !lanceBeamThrough()) out.slam = 1; // (the last blow may throw a duelist into the set: ?slam=a, duelist/slam.js; not under the beam ending, which drives him back itself)
+  const x = xAt(S.i, S.n);
+  if (DB_MOVES.mode === 'air' || S.iai) out.shove = 0; // (held up in the air / the cuts all at once: he stays where he is)
+  if (x?.slam) airRelease(S.att, DEFENSE.deathblow.airSlamV); // (the air set's last: slammed down to the floor)
+  if (last && !lanceBeamThrough() && !(styleOn() && ownFin())) out.slam = 1; // (the last blow may throw a duelist into the set: ?slam=a, duelist/slam.js; not under the beam ending, which drives him back itself)
   S.point.x = point.x;
   S.point.y = point.y;
   S.point.z = point.z;
@@ -647,6 +816,10 @@ export function deathblowLanded(P, dealt) {
   const att = S.att;
   if (att && Number.isFinite(att.jolt)) att.jolt = Math.max(att.jolt, last ? 1.2 : D.jolt * (LW ? LW.jolt : 1));
   P._emit('player:flurryHit', { n: i + 1, of: n, last, damage: dealt, planted: true });
+  // the air set: the launcher throws him up and holds him there, each cut in the air lifts him a little more
+  const X = S.iai ? null : xAt(i, n);
+  if (att && X?.lift > 0 && att.mode !== 'dying' && att.mode !== 'dead') att.airHold = X.lift;
+  if (att && X?.up > 0 && Number.isFinite(att.airHold)) att.airHold = Math.min(DEFENSE.deathblow.airMax, att.airHold + X.up);
   // the hit effect at the contact: the blade's own direction, its swing in the screen
   let a0 = NaN, a1 = NaN;
   const cam = g.camera, pt = S.point;

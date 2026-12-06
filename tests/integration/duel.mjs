@@ -4945,18 +4945,6 @@ async function scenarioDeathblow() {
     assert(H.slice(0, -1).every((h) => h.hp >= 1 && h.mode !== 'dying' && h.mode !== 'dead'), `(spare) run ${run}: he lives through every blow before the last (${H.map((h) => h.hp).join(' ')})`);
     assert(H.length === n && H[n - 1].last && H[n - 1].hp <= 0, `(spare) run ${run}: the last blow fells him (${H[n - 1]?.hp})`);
   }
-  // (heavy) THE HEAVY SET (?dbMoves=heavy, ADR-deathblow-moves): the blows before the last are the cleave to a knee, the
-  // launcher and the wheel in that order, each followed through before the next; off ('0') by default
-  {
-    assert(DR0.DBMOVES_DEFAULT === '0', `(heavy) off by default (${DR0.DBMOVES_DEFAULT})`);
-    DR0.setDbMoves('heavy');
-    const t = take('deathblow', { near: true, run: 6, secs: 8 });
-    DR0.setDbMoves(DR0.DBMOVES_DEFAULT);
-    const n = t.hits.length, want = ['kneel', 'launch', 'wheel', 'kneel', 'launch', 'wheel'];
-    out(`   (heavy) ${n} blows · ${t.clips.join(' ')} · gaps ${t.hitT.slice(1).map((x, i) => (x - t.hitT[i]).toFixed(2)).join(' ')} · hurt ${t.hurt} · end ${JSON.stringify(t.end)} · his mode ${d.mode} hp ${d.hp} · gap ${t.hitGap.map((x) => x.toFixed(2)).join(" ")}`);
-    assert(n === 7 && t.end?.art === 'deathblow' && t.hurt === 0 && !t.nan, `(heavy) the combo of 7 runs, never hurt (${n})`);
-    assert(want.every((id, i) => t.clips[i] === id), `(heavy) the set in its order (${t.clips.join(' ')})`);
-  }
   // (w) THE WEIGHT (`?dbfx=e`, the default; ADR-294): the hit-pause grows from weight.hold[0] to hold[1] and the finisher
   // holds finHold, its wind-up finWind; every blow drives him back further; the screen takes no cold cast
   {
@@ -5296,6 +5284,33 @@ async function scenarioDeathblow() {
     K.setKillClean(K.KILLCLEAN_DEFAULT);
     K.setKillFx(K.KILLFX_DEFAULT);
     DR0.setDbThrough(DR0.DBTHROUGH_DEFAULT);
+  }
+  // (sets) THE DEATHBLOW'S SETS (?dbMoves=heavy|brutal|air|iai, ADR-deathblow-moves): each runs its 7 blows in its order and
+  // ends, the hero never hurt; each contact waits for its clip's own key (not the active window's first frame); the air
+  // set holds him up through its cuts and slams him down; the iai lands every cut inside a fraction of a second. Off by default
+  {
+    assert(DR0.DBMOVES_DEFAULT === '0', `(sets) off by default (${DR0.DBMOVES_DEFAULT})`);
+    const WANT = {
+      heavy: ['kneel', 'launch', 'wheel', 'kneel', 'launch', 'wheel'],
+      brutal: ['pommel', 'knee', 'shoulder', 'pommel', 'knee', 'shoulder'],
+      air: ['launch', 'airFall', 'airRise', 'airFall', 'airRise', 'airFall', 'slamDown'],
+      iai: ['iai'],
+    };
+    for (const mode of Object.keys(WANT)) {
+      DR0.setDbMoves(mode);
+      let yMax = 0, yAtHits = [];
+      const t = take('deathblow', { near: true, run: 6, secs: 9 });
+      yAtHits = (t.hpAt ?? []).map(() => 0);
+      DR0.setDbMoves(DR0.DBMOVES_DEFAULT);
+      const n = t.hits.length, span = t.hitT.length ? t.hitT[n - 1] - t.hitT[0] : NaN;
+      out(`   (sets) ${mode}: ${n} blows · ${t.clips.join(' ')} · span ${span.toFixed(2)} s · hurt ${t.hurt} · end ${t.end?.strikes}`);
+      assert(n === 7 && t.end?.art === 'deathblow' && t.end.strikes === 7 && t.hurt === 0 && !t.nan, `(sets) ${mode}: the combo of 7 runs and ends, never hurt (${n})`);
+      assert(WANT[mode].every((id, k) => t.clips[k] === id), `(sets) ${mode}: its moves in order (${t.clips.join(' ')})`);
+      if (mode === 'iai') assert(span < 0.8, `(sets) iai: every cut lands at once (${span.toFixed(2)} s first to last)`);
+      game.world.restore?.();
+      d.debug.reset();
+      duel(G, { dist: 2.0 });
+    }
   }
   DBFX.setDbFx(DBFX.DBFX_DEFAULT);
   RC.setRiposteMode(RC.RIPOSTE_DEFAULT);

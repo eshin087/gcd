@@ -113,7 +113,9 @@ export const DBLANCE_DEFAULT = typeof location === 'undefined' ? '0' : 'm';
 /** The switch (the Lab cycles it). */
 export const DB_LANCE = { opts: OPTS, mode: OPTS.includes(q('dbLance')) ? q('dbLance') : DBLANCE_DEFAULT };
 export const setDbLance = (m) => (DB_LANCE.mode = OPTS.includes(m) ? m : DBLANCE_DEFAULT);
-export const lanceOn = () => DB_LANCE.mode !== '0';
+/** `skip`: the deathblow's own ending (its iai and air sets, player/deathblow.js) has no beam through him. */
+export const LANCE_SKIP = { on: false };
+export const lanceOn = () => DB_LANCE.mode !== '0' && !LANCE_SKIP.on;
 // round 8's three looks (f only; the Lab cycles them)
 const sw = (name, opts) => ({ opts, mode: opts.includes(q(name)) ? q(name) : opts[0] });
 export const DB_AFTER = sw('dbAfter', ['crescent', 'lines', 'ring', 'both']);
@@ -133,7 +135,7 @@ export const lanceTaps = () => DB_LANCE.mode === 'f' || DB_LANCE.mode === 'i';
 const J = () => 'jklm'.includes(DB_LANCE.mode) && DB_LANCE.mode !== ''; // (k, l, m: j's earlier blows)
 const KF = () => 'klm'.includes(DB_LANCE.mode) && DB_LANCE.mode !== ''; // (l, m: k's finale, no bottom ray)
 const LL = () => DB_LANCE.mode === 'l' || DB_LANCE.mode === 'm'; // (no streak behind the hero at the contact, no ray down)
-const MM = () => DB_LANCE.mode === 'm';
+const MM = () => DB_LANCE.mode === 'm' && !LANCE_SKIP.on;
 /** A blob drawn over the scene (l: the beam through him, never cut by his body). */
 const SEEN = FIRE_KIND.void + FIRE_SEEN;
 /** g, h, i: the clip's black and white from the contact, its shapes drawn frame by frame (round 9). */

@@ -580,6 +580,109 @@ export const SWINGS = {
     ],
   },
 
+  // ---- the deathblow's other sets (?dbMoves=brutal | air | iai, deathblow.js STYLES) ---------------------------------
+  // (each contact is timed to its key, deathblow.js `at`: the blow lands where the clip puts the steel, the knee or the
+  // pommel IN him, not on the first frame of the active window with the blade still at the coil)
+  /** Brutal: the pommel to his face. The hilt drawn back to his right hip, the blade trailing behind, the free hand out
+   *  at his collar; the hand drives forward and up, the pommel leading, the body turning in behind it. */
+  dbPommel: {
+    line: 'point',
+    home: 0.5,
+    keys: [
+      { u: 0.5, by: -0.08, bz: -0.05, hip: -0.35, sy: -0.4, sx: 0.08 },
+      { u: 1.0, h: [0.0, -0.4, -0.08], a: [180, -25], fh: 'aim', l: [-0.05, -0.15, 0.45], by: -0.1, bz: -0.05, hip: -0.4, sy: -0.46, sx: 0.1, hs: 0 },
+      { u: 1.5, h: [0.12, 0.05, 0.55], a: [175, 20], fh: 'chest', by: -0.12, bz: 0.12, hip: 0.15, sy: 0.25, sx: 0.15 },
+      { u: 2.0, h: [0.12, 0.08, 0.5], a: [175, 25], fh: 'chest', by: -0.12, bz: 0.12, hip: 0.2, sy: 0.3, sx: 0.12 },
+      { u: 2.15, hip: 0.26, sy: 0.36 },
+      { u: 2.6, h: [0.1, 0.04, 0.46], a: [175, 22], fh: 'chest', by: -0.1, bz: 0.1, hip: 0.2, sy: 0.3, sx: 0.1 },
+    ],
+  },
+  /** Brutal: the flying knee. Both hands hold the hilt before his chest, the blade upright; he springs in (the clip's
+   *  hop, the knees drawn high: `tuck`), the hips driven forward and the chest back at the top, the knee in his body. */
+  dbKnee: {
+    line: 'down',
+    home: 0.5,
+    fold: 0,
+    keys: [
+      { u: 0.6, by: -0.22, bz: -0.04, sx: 0.22 },
+      { u: 1.0, h: [0.05, -0.15, 0.25], a: [10, 75], two: 1, lp: [0.7, -0.6, 0.3], by: 0.0, bz: 0.2, hip: 0.0, sy: 0.0, sx: -0.12, hs: 0 },
+      { u: 1.5, h: [0.05, -0.12, 0.28], a: [8, 78], two: 1, by: 0.0, bz: 0.22, sx: -0.16 },
+      { u: 2.0, h: [0.05, -0.2, 0.24], a: [10, 70], two: 1, by: -0.14, bz: 0.12, sx: 0.06 },
+      { u: 2.6, h: [0.05, -0.2, 0.24], a: [10, 70], two: 1, by: -0.1, bz: 0.08, sx: 0.04 },
+    ],
+  },
+  /** Brutal: the shoulder. He turns side-on, the left shoulder at him, the blade held low behind his right hip, and
+   *  drives his whole body into him, leaning in. */
+  dbShoulder: {
+    line: 'low',
+    home: 0.5,
+    keys: [
+      { u: 0.6, by: -0.15, bz: -0.06, hip: -0.3, sy: -0.3 },
+      { u: 1.0, h: [-0.12, -0.42, -0.05], a: [-170, -30], fh: 'chest', by: -0.22, bz: -0.05, hip: -0.55, sy: -0.65, sx: 0.2, hs: 0 },
+      { u: 1.5, h: [-0.12, -0.4, 0.0], a: [-170, -28], fh: 'chest', by: -0.18, bz: 0.18, hip: -0.7, sy: -0.8, sx: 0.3, sz: 0.12 },
+      { u: 2.0, h: [-0.12, -0.4, 0.0], a: [-170, -28], fh: 'chest', by: -0.2, bz: 0.2, hip: -0.72, sy: -0.82, sx: 0.32, sz: 0.12 },
+      { u: 2.6, h: [-0.12, -0.4, 0.0], a: [-170, -28], fh: 'chest', by: -0.18, bz: 0.14, hip: -0.6, sy: -0.7, sx: 0.25, sz: 0.08 },
+    ],
+  },
+  /** Air: a leaping falling cut (the clip's hop carries him up to the foe he threw): cocked high behind his right
+   *  shoulder at the top of the jump, across his chest at u 1.1 (the contact), down past his left hip as he lands. */
+  dbAirFall: {
+    line: 'right',
+    home: 0.5,
+    keys: [
+      { u: 0.4, by: -0.25, sx: 0.2 },
+      { u: 0.75, h: [-0.08, 0.22, 0.1], a: [-140, 50], two: 1, lp: [0.7, -0.6, 0.3], by: 0.0, hip: -0.3, sy: -0.4, sx: -0.1, hy: 0.3, hs: 0 },
+      { u: 1.1, h: [0.1, 0.12, 0.5], a: [-20, 30], two: 1, hip: 0.05, sy: 0.05, sx: 0.2, hy: 0.25 },
+      { u: 1.5, h: [0.18, -0.15, 0.45], a: [20, -25] },
+      { u: 2.0, h: [0.18, -0.35, 0.35], a: [20, -50], two: 1, by: -0.3, hip: 0.25, sy: 0.3, sx: 0.45, hy: -0.1 },
+      { u: 2.6, h: [0.18, -0.35, 0.35], a: [20, -50], two: 1, by: -0.25, hip: 0.22, sy: 0.28, sx: 0.4 },
+    ],
+  },
+  /** Air: a leaping rising cut: low behind his right hip as he springs, across his front at u 1.1, high over his left. */
+  dbAirRise: {
+    line: 'left',
+    home: 0.5,
+    keys: [
+      { u: 0.4, by: -0.3, hip: -0.3, sx: 0.3 },
+      { u: 0.75, h: [-0.2, -0.35, 0.05], a: [-150, -25], two: 1, lp: [0.7, -0.6, 0.3], by: -0.2, hip: -0.45, sy: -0.5, sx: 0.3, hy: 0.3, hs: 0 },
+      { u: 1.1, h: [0.0, -0.02, 0.5], a: [-10, 20], two: 1, hip: 0.0, sy: 0.0, sx: 0.1, hy: 0.3 },
+      { u: 1.5, h: [0.1, 0.2, 0.4], a: [30, 55] },
+      { u: 2.0, h: [0.12, 0.3, 0.25], a: [40, 70], two: 1, by: -0.15, hip: 0.35, sy: 0.4, sx: -0.05, hy: 0.2 },
+      { u: 2.6, h: [0.12, 0.3, 0.25], a: [40, 70], two: 1, by: -0.2, hip: 0.35, sy: 0.4, sx: 0.0 },
+    ],
+  },
+  /** Air, the finisher: the highest leap, the blade high behind his head, then driven down two-handed through him at
+   *  u 1.15 and on into the floor, landing on one knee (dbKneel's finish). */
+  dbSlamDown: {
+    line: 'right',
+    home: 0.6,
+    drag: 0.3,
+    lF: [0.16, 0.52], rF: [-0.18, -0.62], fy: [0.2, -0.5],
+    keys: [
+      { u: 0.4, by: -0.3, sx: 0.3 },
+      { u: 0.8, h: [-0.04, 0.3, 0.1], a: [-160, 55], two: 1, lp: [0.7, -0.6, 0.3], by: 0.05, hip: -0.35, sy: -0.4, sx: -0.25, hy: 0.4, hs: 0 },
+      { u: 1.15, h: [0.1, 0.12, 0.5], a: [-25, 15], two: 1, hip: 0.0, sy: 0.0, sx: 0.3, hy: 0.0 },
+      { u: 1.5, h: [0.15, -0.3, 0.5], a: [10, -35] },
+      { u: 2.0, h: [0.14, -0.52, 0.42], a: [16, -62], two: 1, by: -0.5, bz: 0.14, hip: 0.24, sy: 0.28, sx: 0.7, hx: 0.1, hy: -0.35 },
+      { u: 2.7, h: [0.14, -0.53, 0.42], a: [16, -64], two: 1, by: -0.52, bz: 0.14, hip: 0.26, sy: 0.3, sx: 0.72, hx: 0.18, hy: -0.3 },
+    ],
+  },
+  /** Iai: the draw. The sword hand crosses to the hilt at his left hip (the blade sheathed: deathblow.js hides it, the
+   *  put-away's `stow`), the free hand on the scabbard, a deep crouch turned to his left; the draw is one flat cut out
+   *  across his front to past his right side, and he HOLDS it (the stillness, then every cut lands at once). */
+  dbIaiDraw: {
+    line: 'flat',
+    home: 0.8,
+    keys: [
+      { u: 0.4, h: [0.32, -0.48, 0.1], a: [150, -20], fh: 'wrist', l: [-0.02, -0.5, 0.08], by: -0.2, hip: 0.3, sy: 0.35, sx: 0.25, hs: 0 },
+      { u: 1.0, h: [0.36, -0.52, 0.14], a: [160, -15], fh: 'wrist', l: [-0.02, -0.52, 0.1], by: -0.34, bz: -0.04, hip: 0.42, sy: 0.45, sx: 0.38, hx: 0.0, hy: 0.0 },
+      { u: 1.5, h: [0.1, -0.25, 0.48], a: [0, -5], fh: 'tail', by: -0.3, hip: 0.0, sy: 0.0, sx: 0.2 },
+      { u: 2.0, h: [-0.4, -0.2, 0.25], a: [-110, -15], fh: 'tail', by: -0.3, bz: 0.04, hip: -0.45, sy: -0.5, sx: 0.12 },
+      { u: 2.2, hip: -0.52, sy: -0.58 },
+      { u: 2.8, h: [-0.4, -0.2, 0.25], a: [-110, -15], fh: 'tail', by: -0.3, bz: 0.04, hip: -0.48, sy: -0.54, sx: 0.12 },
+    ],
+  },
+
   // ---- out of a sprint / a roll ----------------------------------------------------------------
   /** The sprint slash: on the run, from behind the right knee up across his front to high left. */
   sprintSlash: {
