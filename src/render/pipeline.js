@@ -1901,6 +1901,15 @@ export class Pipeline {
     let wMinX = Infinity, wMinY = Infinity, wMaxX = -Infinity, wMaxY = -Infinity;
     let bFull = false, wFull = false;
     const scene = this.scene;
+    // a wyrm drawn as a skinned model (the GLB trial, dragon/glbModel.js: not rigid-batched) prints anywhere
+    if (this.wyrmExtras?.size) {
+      for (const root of this.wyrmExtras) {
+        for (let o = root; o; o = o.parent) {
+          if (o.visible === false) break;
+          if (o === scene) { wFull = true; break; }
+        }
+      }
+    }
     for (let si = 0; si < sets.length; si++) {
       const set = sets[si];
       if (!set?.root) continue;
