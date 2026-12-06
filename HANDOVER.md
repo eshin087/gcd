@@ -163,7 +163,11 @@ not stack history here (that is the devlog's job). Keep each section short.
   rig's fixed lengths) and Rising Hands' small first punch. "Lighter ASCII" means the Hauler's way (the texture's
   detail showing between fainter letters, `?tripoView`), not brighter fills. [owner, 2026-12-06] The man prints in view
   `a` ("more letters"), the machine keeps its letters (a more-letters comparison still to show), and the machine has a
-  glowing green LEFT eye (`?tripoEye=0` off). Tripo's output licence is unchecked.
+  glowing green LEFT eye (`?tripoEye=0` off); then "brighter / bigger" (lamp radius 0.005 growing x16 by 26 m, light
+  0.5 + 0.5 x eyes). "More letters" looked like FEWER letters to the owner (views a/b print through the creatures'
+  bigger digits); what they want is finer letters that keep the model's detail: view `c` (his own letters toned by the
+  texture) and `?tripoFine=1|2` (letters 1-2 sizes finer, bends the one-letter-size rule) await their pick. Tripo's
+  output licence is unchecked.
 - **[owner, 2026-11-29] The grove: thin, dense bamboo E** (ADR-316, `?bamboo=`); thick "timber" canes were
   rejected.
 
