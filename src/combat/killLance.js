@@ -263,13 +263,16 @@ export const LANCE_LOOK = Object.freeze({
       rays: { n: 16, len: [0.8, 2.6], step: 0.12, w: [0.26, 0.04], heat: [2.4, 1.1], life: 0.3, cone: 1.2 },
     },
     rush: { back: 5, dur: 0.12, step: 0.1, tail: 2.2, w: [0.25, 1.0], heat: [1.1, 2.5], life: 0.022 },
-    hit: { ring: { r: [0.5, 2.2], n: 48, w: 0.26, heat: 2.6, life: 0.16, speed: 9 }, spikes: 22, len: [0.7, 3.0], step: 0.12, w: [0.34, 0.05], heat: [2.7, 1.2], life: 0.1, shake: 0.55 },
+    hit: { ring: { r: [0.5, 2.2], n: 48, w: 0.26, heat: 2.6, life: 0.16, speed: 9 }, spikes: 22, len: [0.5, 2.0], step: 0.12, w: [0.26, 0.05], hollow: 0.6, heat: [2.7, 1.2], life: 0.1, shake: 0.55 },
     push: 1.0, pushDur: 0.32,
-    bolt: { to: 4.5, dur: 0.16, hold: 0.52, step: 0.12, core: [0.24, 0.08], glow: [0.6, 0.3], coreHeat: [2.8, 1.25], glowHeat: [1.6, 0.85], life: 0.035, jag: 0.14,
+    // (round 16, the owner: "not like cover him but have the beam travel through the boss": it goes in at his front
+    //  (`body` m before his centre: a small flash there drawn over him), the rest depth-tested so his body hides it inside
+    //  him, and it comes out of his back (`exit`: a spray along the blow); it rides with him as he is driven back)
+    bolt: { body: 0.3, entry: { core: 0.42, heat: 2.6 }, exit: { n: 14, seg: 5, speed: [6, 14], spread: 0.35, w: [0.28, 0.05], heat: 2.3, life: [0.2, 0.35], drag: 2.6 }, to: 4.5, dur: 0.16, hold: 0.52, step: 0.12, core: [0.24, 0.08], glow: [0.6, 0.3], coreHeat: [2.8, 1.25], glowHeat: [1.6, 0.85], life: 0.035, jag: 0.14,
       // the owner, round 15: the beam shoots out whole, travels only `to` m past his back and stops (eased out over `dur`),
       // THEN it fizzles: from `fizzle` s it breaks into dashes `dash` m long that go out one by one (the far end first,
       // `gap` the share dark), cooling to red, `embers` a frame left where it goes out
-      dash: 0.6, gap: [0, 1.05], fizzle: 0.24, embers: 6, ring: { r: 1.0, n: 40, w: 0.1, heat: 1.7 } },
+      dash: 0.6, gap: [0, 1.05], fizzle: 0.24, embers: 6, ring: { r: 0.55, n: 30, w: 0.08, heat: 1.9 } },
     shards: { at: 0.36, every: 0.3, n: 3, seg: 6, speed: [6, 16], along: [-3, 8], w: [0.32, 0.05], heat: 2.2, life: [0.25, 0.5], drag: 2.4, sparks: 60 },
     ribbons: { at: 0.5, n: 90, size: [0.16, 0.4], heat: 0.8, life: [0.45, 0.85], drift: 0.8, rise: 0.35 },
   },
@@ -1175,7 +1178,7 @@ function finale(kf, F) {
   }
 }
 
-const BEAM = { t0: -1, s: 0, last: -1, gap: 1.2, ph: 0, pushed: 0, seed: 0 };
+const BEAM = { t0: -1, s: 0, last: -1, gap: 1.2, ph: 0, pushed: 0, seed: 0, ox: 0, oz: 0, sc: 0 };
 /** 0 .. 1 from a number, the same every time (a dash's gate). */
 const hash01 = (x) => {
   const v = Math.sin(x * 12.9898 + 4.1414) * 43758.5453;
@@ -1246,7 +1249,7 @@ function clipContact(kf, F) {
   const L = C.lance;
   for (let i = 0; i < L.n; i++) {
     const f = i / (L.n - 1), sp = L.speed[0] + (L.speed[1] - L.speed[0]) * f, w = L.size[0] + (L.size[1] - L.size[0]) * f;
-    F.spawn({ x: c.x + d.x * 0.3, y: c.y, z: c.z + d.z * 0.3, vx: d.x * sp, vz: d.z * sp, life: L.life * (0.7 + 0.3 * f), size: w, sizeEnd: w * 0.4, heat: L.heat, heatEnd: 0.5, kind: SEEN, drag: L.drag });
+    F.spawn({ x: c.x + d.x * 0.3, y: c.y, z: c.z + d.z * 0.3, vx: d.x * sp, vz: d.z * sp, life: L.life * (0.7 + 0.3 * f), size: w, sizeEnd: w * 0.4, heat: L.heat, heatEnd: 0.5, kind: 'void', drag: L.drag }); // (his body hides it inside him)
   }
   const R = C.ring;
   for (let i = 0; i < R.n; i++) {
@@ -1290,9 +1293,14 @@ function clipBeam(kf, F) {
   if (t < RU.dur) return;
   // the hit, once: a ring thrown out round the line, spikes all round the wound, a shake
   const H = M.hit;
+  const dr0 = g?.dragon?.position;
   if (BEAM.ph < 1) {
     BEAM.ph = 1;
     BEAM.s = 0;
+    // (the beam rides with him: its line from where he stands now; s along it from the contact; his centre at `sc`)
+    BEAM.ox = fin(dr0?.x, c.x);
+    BEAM.oz = fin(dr0?.z, c.z);
+    BEAM.sc = dr0 ? (dr0.x - c.x) * d.x + (dr0.z - c.z) * d.z : 0.3;
     for (let i = 0; i < H.ring.n; i++) {
       const a = (i / H.ring.n) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), r = H.ring.r[0];
       F.spawn({ x: c.x + sd.x * ca * r, y: c.y + sa * r, z: c.z + sd.z * ca * r, vx: sd.x * ca * H.ring.speed, vy: sa * H.ring.speed, vz: sd.z * ca * H.ring.speed, life: H.ring.life, size: H.ring.w, sizeEnd: H.ring.w * 0.6, heat: H.ring.heat, heatEnd: 0.5, kind: SEEN, drag: 3 });
@@ -1306,7 +1314,7 @@ function clipBeam(kf, F) {
       const a = (i / H.spikes) * Math.PI * 2 + kf._r(-0.15, 0.15), ca = Math.cos(a), sa = Math.sin(a);
       const Ln = kf._r(H.len[0], H.len[1]) * (sa < -0.3 ? 0.45 : 1) * (0.6 + 0.4 * k), m = Math.max(2, Math.round(Ln / H.step));
       for (let j = 1; j <= m; j++) {
-        const f = j / m, r = 0.3 + Ln * f, w = H.w[0] + (H.w[1] - H.w[0]) * f;
+        const f = j / m, r = H.hollow + Ln * f, w = H.w[0] + (H.w[1] - H.w[0]) * f; // (hollow: he shows through the burst's middle)
         F.spawn({ x: c.x + (cr.x * ca + cu.x * sa) * r, y: c.y + (cr.y * ca + cu.y * sa) * r, z: c.z + (cr.z * ca + cu.z * sa) * r, life: H.life, size: w, sizeEnd: w * 0.4, heat: H.heat[0] + (H.heat[1] - H.heat[0]) * f, heatEnd: 0.3, kind: SEEN });
       }
     }
@@ -1317,20 +1325,26 @@ function clipBeam(kf, F) {
     dr.moveBy(d.x * (want - BEAM.pushed), d.z * (want - BEAM.pushed));
     BEAM.pushed = want;
   }
-  // the bolt: out of his back to `to`, held, redrawn each frame (a jagged white heart in a red glow), thinning at the end
-  const tb = t - RU.dur;
+  // the bolt: in at his front, hidden inside him, out of his back to `to` m past it, eased to a stop, THEN fizzling
+  // (dashes going out one by one, the far end first, cooling to red, embers); it rides with him (the push)
+  const tb = t - RU.dur, mx = fin(dr0?.x, BEAM.ox) - BEAM.ox, mz = fin(dr0?.z, BEAM.oz) - BEAM.oz;
+  const ptB = (s, out) => ((out.x = c.x + mx + d.x * s), (out.y = c.y), (out.z = c.z + mz + d.z * s), out);
+  const sIn = BEAM.sc - BO.body, sOut = BEAM.sc + BO.body, len = 2 * BO.body + BO.to;
   if (tb < BO.hold) {
-    const u = Math.min(1, tb / BO.dur), sh = BO.to * (1 - (1 - u) * (1 - u) * (1 - u)), fade = tb < BO.hold - 0.1 ? 1 : (BO.hold - tb) / 0.1;
+    const u = Math.min(1, tb / BO.dur), sh = len * (1 - (1 - u) * (1 - u) * (1 - u)), fade = tb < BO.hold - 0.1 ? 1 : (BO.hold - tb) / 0.1;
     const z = Math.max(0, Math.min(1, (tb - BO.fizzle) / (BO.hold - BO.fizzle))), zz = z * z * (3 - 2 * z); // (the fizzle, 0 .. 1)
     const gap = BO.gap[0] + (BO.gap[1] - BO.gap[0]) * zz, coreHeat = BO.coreHeat[0] + (BO.coreHeat[1] - BO.coreHeat[0]) * zz, glowHeat = BO.glowHeat[0] + (BO.glowHeat[1] - BO.glowHeat[0]) * zz;
-    const n = Math.max(1, Math.round(sh / BO.step)), BR = BO.ring;
+    const n = Math.max(1, Math.round(sh / BO.step)), BR = BO.ring, EN = BO.entry;
+    // the entry: where it goes into his front, a small flash and a thin ring round the line, drawn over him
+    ptB(sIn - 0.05, P1);
+    F.spawn({ x: P1.x, y: P1.y, z: P1.z, life: BO.life, size: EN.core * (0.5 + 0.5 * fade) * (1 - 0.5 * zz), sizeEnd: EN.core * 0.6, heat: EN.heat - 1.2 * zz, heatEnd: 0.8, kind: SEEN });
     for (let i = 0; i < BR.n; i++) {
-      // (the halo round the line where it goes into him, as the clip's ring round its beam)
       const a = (i / BR.n) * Math.PI * 2, ca = Math.cos(a) * BR.r, sa = Math.sin(a) * BR.r;
-      F.spawn({ x: c.x + sd.x * ca, y: c.y + sa, z: c.z + sd.z * ca, life: BO.life, size: BR.w * fade, sizeEnd: BR.w * 0.7 * fade, heat: BR.heat, heatEnd: 0.6, kind: SEEN });
+      F.spawn({ x: P1.x + sd.x * ca, y: P1.y + sa, z: P1.z + sd.z * ca, life: BO.life, size: BR.w * fade * (1 - zz), sizeEnd: BR.w * 0.7, heat: BR.heat, heatEnd: 0.6, kind: SEEN });
     }
+    // the beam itself, depth-tested: his body hides the stretch inside him
     for (let i = 0; i <= n; i++) {
-      const s = (sh * i) / n, f = s / BO.to, k = Math.floor(s / BO.dash), inD = s / BO.dash - k;
+      const q = (sh * i) / n, s = sIn + q, f = q / len, k = Math.floor(q / BO.dash), inD = q / BO.dash - k;
       // (once it fizzles, each dash keeps its own gate, so the lit ones go out in turn, the far end first, their ends
       //  tapering into streaks)
       const gate = hash01(k * 1.7 + BEAM.seed) * 0.8 + (1 - f) * 0.2;
@@ -1338,14 +1352,28 @@ function clipBeam(kf, F) {
       if (gate < gap || inD < lo || inD > hi) continue;
       const taper = z > 0 ? Math.pow(Math.sin(Math.PI * Math.min(1, (inD - lo) / (hi - lo))), zz) : 1, jx = kf._r(-BO.jag, BO.jag), jy = kf._r(-BO.jag, BO.jag);
       const gw = (BO.glow[0] + (BO.glow[1] - BO.glow[0]) * f) * fade * (0.45 + 0.55 * taper), cw = (BO.core[0] + (BO.core[1] - BO.core[0]) * f) * (0.4 + 0.6 * fade) * (0.5 + 0.5 * taper);
-      pt(s, P0);
-      F.spawn({ x: P0.x, y: P0.y, z: P0.z, life: BO.life, size: gw, sizeEnd: gw * 0.8, heat: glowHeat, heatEnd: 0.5, kind: SEEN });
-      F.spawn({ x: P0.x + sd.x * jx, y: P0.y + jy, z: P0.z + sd.z * jx, life: BO.life, size: cw, sizeEnd: cw * 0.7, heat: coreHeat, heatEnd: 1.0, kind: SEEN });
+      ptB(s, P0);
+      F.spawn({ x: P0.x, y: P0.y, z: P0.z, life: BO.life, size: gw, sizeEnd: gw * 0.8, heat: glowHeat, heatEnd: 0.5, kind: 'void' });
+      F.spawn({ x: P0.x + sd.x * jx, y: P0.y + jy, z: P0.z + sd.z * jx, life: BO.life, size: cw, sizeEnd: cw * 0.7, heat: coreHeat, heatEnd: 1.0, kind: 'void' });
+    }
+    // the exit, once the head is out of his back: a spray thrown on along the blow
+    if (BEAM.ph < 1.5 && sIn + sh > sOut) {
+      BEAM.ph = 1.5;
+      const X = BO.exit;
+      ptB(sOut, P1);
+      for (let i = 0; i < X.n; i++) {
+        const a = kf._r(0, Math.PI * 2), r = kf._r(0, X.spread), top = kf._r(X.speed[0], X.speed[1]), life = kf._r(X.life[0], X.life[1]);
+        const ux = d.x + sd.x * Math.cos(a) * r, uy = Math.sin(a) * r, uz = d.z + sd.z * Math.cos(a) * r;
+        for (let j = 0; j < X.seg; j++) {
+          const f = j / (X.seg - 1), sp = top * (0.35 + 0.65 * f);
+          F.spawn({ x: P1.x, y: P1.y, z: P1.z, vx: ux * sp, vy: uy * sp, vz: uz * sp, life: life * (0.6 + 0.4 * f), size: X.w[0] * (0.5 + 0.5 * f), sizeEnd: X.w[1], heat: X.heat * (0.7 + 0.3 * f), heatEnd: 0.2, kind: 'void', drag: X.drag });
+        }
+      }
     }
     // embers where it goes out: small red heat left drifting off the line
     for (let i = 0; z > 0 && i < BO.embers; i++) {
-      const s = kf._r(0, sh), sw = kf._r(-0.6, 0.6), sz = kf._r(0.12, 0.26);
-      pt(s, P0);
+      const s = sOut + kf._r(0, Math.max(0, sh - 2 * BO.body)), sw = kf._r(-0.6, 0.6), sz = kf._r(0.12, 0.26);
+      ptB(s, P0);
       F.spawn({ x: P0.x, y: P0.y + kf._r(-0.15, 0.15), z: P0.z, vx: sd.x * sw + d.x * 1.5, vy: kf._r(0.1, 0.6), vz: sd.z * sw + d.z * 1.5, life: kf._r(0.2, 0.4), size: sz, sizeEnd: sz * 0.5, heat: 1.3, heatEnd: 0.15, kind: 'void', drag: 1.2 });
     }
   }
@@ -1353,23 +1381,23 @@ function clipBeam(kf, F) {
   const S = M.shards;
   if (t >= S.at && BEAM.ph < 2) {
     BEAM.ph = 2;
-    for (let s = 0; s <= BO.to; s += S.every) {
-      const near = Math.max(0.35, 1 - s / BO.to);
+    for (let s = sOut; s <= sOut + BO.to; s += S.every) {
+      const near = Math.max(0.35, 1 - (s - sOut) / BO.to);
       for (let q = 0; q < S.n; q++) {
         const a = kf._r(0, Math.PI * 2), ca = Math.cos(a), sa = Math.sin(a) * 0.8 + 0.2, al = kf._r(S.along[0], S.along[1]) * 0.3;
         const top = kf._r(S.speed[0], S.speed[1]) * near, life = kf._r(S.life[0], S.life[1]);
         const vx = (sd.x * ca + d.x * al) * top, vy = sa * top, vz = (sd.z * ca + d.z * al) * top;
-        pt(s, P0);
+        ptB(s, P0);
         for (let j = 0; j < S.seg; j++) {
           const f = j / (S.seg - 1);
-          F.spawn({ x: P0.x, y: P0.y, z: P0.z, vx: vx * (0.35 + 0.65 * f), vy: vy * (0.35 + 0.65 * f), vz: vz * (0.35 + 0.65 * f), life: life * (0.6 + 0.4 * f), size: S.w[0] * (0.5 + 0.5 * f), sizeEnd: S.w[1], heat: S.heat * (0.7 + 0.3 * f), heatEnd: 0.2, kind: SEEN, drag: S.drag });
+          F.spawn({ x: P0.x, y: P0.y, z: P0.z, vx: vx * (0.35 + 0.65 * f), vy: vy * (0.35 + 0.65 * f), vz: vz * (0.35 + 0.65 * f), life: life * (0.6 + 0.4 * f), size: S.w[0] * (0.5 + 0.5 * f), sizeEnd: S.w[1], heat: S.heat * (0.7 + 0.3 * f), heatEnd: 0.2, kind: 'void', drag: S.drag });
         }
       }
     }
     if (A) {
       for (let i = 0; i < S.sparks; i++) {
-        const s = kf._r(0, BO.to * 0.7), a = kf._r(0, Math.PI * 2), sp = kf._r(4, 12);
-        pt(s, P0);
+        const s = sOut + kf._r(0, BO.to * 0.7), a = kf._r(0, Math.PI * 2), sp = kf._r(4, 12);
+        ptB(s, P0);
         A.spawn({
           x: P0.x, y: P0.y, z: P0.z, vx: sd.x * Math.cos(a) * sp + d.x * 3, vy: Math.sin(a) * sp * 0.6 + 1.5, vz: sd.z * Math.cos(a) * sp + d.z * 3,
           life: kf._r(0.25, 0.55), size: kf._r(SP.size[0], SP.size[1]), sizeEnd: 0.03, glyph: ".'", color: SP.color, colorEnd: SP.colorEnd, alpha: 1, alphaEnd: 0, drag: 1.6, gravity: -3,
@@ -1382,8 +1410,8 @@ function clipBeam(kf, F) {
   if (t >= RB.at && BEAM.ph < 3) {
     BEAM.ph = 3;
     for (let i = 0; i < RB.n; i++) {
-      const s = kf._r(0, BO.to), sz = kf._r(RB.size[0], RB.size[1]), sw = kf._r(-RB.drift, RB.drift);
-      pt(s, P0);
+      const s = sOut + kf._r(0, BO.to), sz = kf._r(RB.size[0], RB.size[1]), sw = kf._r(-RB.drift, RB.drift);
+      ptB(s, P0);
       F.spawn({ x: P0.x + sd.x * kf._r(-0.3, 0.3), y: P0.y + kf._r(-0.2, 0.2), z: P0.z + sd.z * kf._r(-0.3, 0.3), vx: sd.x * sw, vy: RB.rise * kf._r(0.5, 1), vz: sd.z * sw, life: kf._r(RB.life[0], RB.life[1]), size: sz, sizeEnd: sz * 1.3, heat: RB.heat, heatEnd: 0.1, kind: 'void', drag: 0.8 });
     }
   }
