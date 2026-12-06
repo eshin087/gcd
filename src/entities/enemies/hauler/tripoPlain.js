@@ -106,12 +106,12 @@ export function attachPlain(tripo, kind = 'plain', U = null) {
     plainRoot.add(mesh);
     // (hidden, but still the letter pass's screen box: the model is drawn where they are; pipeline _updateActorBoxes)
     for (const m of tripo.meshes ?? []) (m.visible = false), (m.userData.boxHidden = true);
-    if (view && U) {
-      U.uArtUnder ??= { value: new THREE.Vector2() };
-      U.uArtUnder.value.set(view.under[0], view.under[1]);
-    }
+    if (view && U) U.uArtUnder ??= { value: new THREE.Vector2() };
     api.ready = true;
     api.update = () => {
+      // (the lighter print is a shared uniform over every creature's letters: on only while the model is the body shown,
+      // so the truck and the other forms print as before)
+      if (view && U) U.uArtUnder.value.set(tripo.shown ? view.under[0] : 0, tripo.shown ? view.under[1] : 0);
       tripo.root.updateMatrixWorld(true);
       for (let i = 0; i < sk.bones.length; i++) sk.bones[i].matrixWorld.multiplyMatrices(tripo.bones[kept[i]].matrixWorld, off[i]);
     };
