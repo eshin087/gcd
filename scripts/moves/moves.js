@@ -86,6 +86,12 @@ const HERO = {
     frame: (c, f) => { if (f === 1) free(c.g, '@heavy'); },
     done: (c, f) => f > 5 && !busy(c.g.player),
   },
+  charge: {
+    what: 'a heavy held 70 frames (the charge), then released (the cleave)', dist: 5, max: 4, tail: 16,
+    start: (c) => press(c.g, '@heavy'),
+    frame: (c, f) => { if (f === 70) free(c.g, '@heavy'); },
+    done: (c, f) => f > 75 && !busy(c.g.player),
+  },
   dodge: {
     what: 'a dodge roll up the screen (away from the camera)', dist: 5, max: 2.5, tail: 16,
     start: (c) => { c.g.input.setVirtualAxis(0, 1); press(c.g, '@dodge'); },

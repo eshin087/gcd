@@ -17,6 +17,7 @@ import { anticsList, anticsKey, ANTICS } from './antics.js';
 import { rollRunTune } from './rollRun.js';
 import { Joins, joinsTune } from './joins.js'; // ?joins= (ADR-hero-joins)
 import { plantsFeet, plantFeet } from './feetPlant.js'; // ?feetPlant= (ADR-hero-feet-plant)
+import { TripoClip, TripoGrip } from './tripoClip.js';
 
 // Procedural animation for the Wanderer, keyed to the owner's concept sheets ("Movement" / "Combat
 // key poses"). Every frame a target POSE (a flat Float32Array) is built for the current clip as a
@@ -65,6 +66,18 @@ const TURN_K = 650; // stiffness (1/s²) of the critically damped spring the dra
 const ANGLES = [P.pitch, P.yaw, P.roll];
 const ANK = DIM.ankle;
 const LEG_IDX = [P.rF, P.rF + 1, P.rF + 2, P.lF, P.lF + 1, P.lF + 2, P.rK, P.rK + 1, P.rK + 2, P.lK, P.lK + 1, P.lK + 2, P.footFlat, P.rFy, P.lFy, P.rFf, P.lFf];
+// the arms' channels: the hands, the elbows, the blade, the off hand's grip and the free hand (loco's lock guard)
+const ARM_IDX = [];
+for (let i = 13; i <= 30; i++) ARM_IDX.push(i);
+ARM_IDX.push(45, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61);
+const SCR_LG = new Float32Array(62);
+const moveGuardOn = (() => {
+  try {
+    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('moveGuard') !== '0';
+  } catch {
+    return true;
+  }
+})();
 const fin = (v, d = 0) => (Number.isFinite(v) ? v : d);
 const IDLE_LOOP = 2.4; // s (concept sheet: idle 2.4 s loop)
 const FIGHT_STATES = new Set(['bossIntro', 'boss']); // flow states in which the hero stands in his fight stance (stand())
@@ -646,6 +659,20 @@ export function loco(p, A) {
     for (let i = 0; i < 3; i++) p[P.lD + i] *= k;
     p[P.hs] = lerp(p[P.hs], 0, clamp(w * 2, 0, 1));
   }
+  // LOCKED ON, THE GUARD RIDES THE STRIDE (`?moveGuard=0` before; ADR-tripo-hero). The owner, 2026-12-06, of the walk back
+  // and the run in with the coiled guard: "holding his hand and sword too flat instead of gripping it correctly in the
+  // coiled guard stance". On the move FIGHT_RUN took the arms (the blade level at the right ribs, the free hand off the
+  // hilt), so every step dropped the guard he stood in. With the lock stance the arms keep the stand's own hold (both
+  // hands, the blade up) at any speed but a sprint; the legs, hips and chest still walk under it
+  if (hero && moveGuardOn && fw > 0.001 && stanceMode() === 'lock') {
+    const mw = A.moveW;
+    SCR_LG.set(p);
+    A.moveW = 0;
+    stand(SCR_LG, A);
+    A.moveW = mw;
+    const k = fw * fw * (3 - 2 * fw);
+    for (const i of ARM_IDX) p[i] += (SCR_LG[i] - p[i]) * k;
+  }
   turnTwist(p, A);
 }
 /** Blend only the legs toward the walking gait (block / charge can move). */
@@ -839,6 +866,9 @@ function swingClip(name) {
       rF: def.rF ?? null, lF: def.lF ?? null, step: def.step ?? null, drag: def.drag ?? 0.22, home: def.home ?? SW_HOME, rearHome: def.rearHome ?? null,
       lead: Array.isArray(def.lead) ? def.lead : SW_LEAD, fy: Array.isArray(def.fy) ? def.fy : null,
       fold: Number.isFinite(def.fold) ? def.fold : 1, // × the bite's chest fold and head nod (attackPose)
+      // [u0, u1]: the sword arm opens to its full reach over these phases and stays open (the soft reach, ADR-044, is for
+      // every other pose; swings.js `open`, read through _swordOpen as A.swingOpen)
+      open: Array.isArray(def.open) ? def.open : null,
       hipCoil: keys.find((k) => k.hip != null && k.u >= 0.9 && k.u <= 1.0)?.hip ?? null, // the hips' turn at the coil
     };
     // (with lungeFeet the feet are its own too: it starts them from where they stood, A.entry, and
@@ -996,6 +1026,7 @@ function swingPose(p, A, k, t, W, Ac, R) {
   // sink and turn scaled, its lead stretched; production's without one)
   const Fl = feelLook();
   const u = warpPhase(swingPhase(t, W, Ac, R), Fl);
+  if (p === A.target) A.swingOpen = C.open ? smoothstep(C.open[0], C.open[1], u) : 0;
   const F = A.from;
   // the body runs AHEAD of the hand: the hips by lead[0] s, the chest by lead[1] (the kinetic chain:
   // hips, then chest, then arm, then blade). It ramps in through the windup (later when the entry's
@@ -3231,6 +3262,7 @@ const _cR = new THREE.Vector3(), _cV = new THREE.Vector3(), _cC = new THREE.Quat
 const _cS = new THREE.Quaternion(), _cT = new THREE.Quaternion();
 const PAULDRON_FOLLOW = 0.35; // how much of the sword arm's swing the shoulder armour follows
 const _fD = new THREE.Vector3(), _fR = new THREE.Vector3(), _fQ = new THREE.Quaternion(); // (an outfit's `follows`)
+const _fE = new THREE.Euler();
 // the charge's updraft (× A.updraft 0..1): extra outward flare of the coat panels and the
 // torn strips (rad), and an upward pull on the hair tips (m of tip displacement)
 const UPDRAFT_COAT = 0.3, UPDRAFT_STRIP = 0.35, UPDRAFT_HAIR = 0.12;
@@ -3690,6 +3722,7 @@ export class HeroAnimator {
     this._hair(0);
     this._streamers(0);
     this.rig.root.updateMatrixWorld(true);
+    for (const s of this.rig.skins ?? []) s.update();
   }
 
   /** The body jumped (Ghostep / teleport): forget the last positions so cloth and hair don't
@@ -3800,7 +3833,9 @@ export class HeroAnimator {
     this.armSign = damp(fin(this.armSign, 1), fin(this.armDir, 1), 12, dt);
     if (sp > 0.2) this.backW = damp(this.backW, 1 - smoothstep(-0.75, -0.15, this.mz), 6, dt);
     this.sprintW = damp(this.sprintW, pl.state === 'sprint' ? 1 : 0, 6, dt);
-    this.swordW = damp(this.swordW, this.moveW, 7, dt);
+    // (in the guard taken while locked on, `?stance=lock`, the sword arm settles twice as fast: the owner, 2026-12-06, the
+    // sword took too long to come into the stance at a stop; the headless suites' 'fight' keeps the rate they measured)
+    this.swordW = damp(this.swordW, this.moveW, stanceMode() === 'lock' && this.fightW > 0.5 ? 15 : 7, dt);
     // the charge's updraft (0..1): lifts the coat tails and the hair as the cleave charges
     // (a pilot may raise a wind of its own under its cloth: `updraft` 0..1, a duelist's casts)
     this.updraft = damp(this.updraft, this.key === 'charge' ? clamp(fin(pl.chargeK), 0, 1) : clamp(fin(pl.updraft), 0, 1), 5, dt);
@@ -3871,7 +3906,8 @@ export class HeroAnimator {
       // he fights from the stand he keeps out of a fight
       const force = pl.debug?.fightStance;
       this.inFight = !!pl.lockOn || FIGHT_STATES.has(pl.game?.state);
-      const fight = typeof force === 'boolean' ? force : stanceMode() === 'fight' && this.inFight;
+      const mode = stanceMode();
+      const fight = typeof force === 'boolean' ? force : (mode === 'fight' && this.inFight) || (mode === 'lock' && !!pl.lockOn);
       this.fightW = damp(fin(this.fightW), fight ? 1 : 0, FIGHT_EASE[fight ? 0 : 1], dt);
     }
     this._idleLife(dt, sp);
@@ -3914,6 +3950,10 @@ export class HeroAnimator {
     }
     gripNudge(this.cur, this.player?.guardNudge); // (CONTACT: a guard nudged onto the blow it meets)
     this.apply(this.cur);
+    // the Tripo model's own walk and run over the pose (`?tripoAnim=1`, tripoClip.js; none for any other rig)
+    if (this._tcRig !== this.rig) (this._tcRig = this.rig), (this.tripoClip = TripoClip.for(this.rig)), (this.tripoGrip = TripoGrip.for(this.rig));
+    this.tripoClip?.step(this, dt);
+    this.tripoGrip?.step(this, dt); // (the Tripo fist's quarter turn on the grip, back out of the cuts)
     if (visual) {
       const vdt = this._visDt > 0 ? Math.min(0.1, dt + this._visDt) : dt;
       this._visDt = 0;
@@ -3924,6 +3964,11 @@ export class HeroAnimator {
       this._visDt = (this._visDt || 0) + dt;
     }
     if (updateWorld) this.rig.root.updateMatrixWorld(true);
+    // meshes that bend on the joints just posed (rig.skins: the Tripo model's cloth)
+    if (this.rig.skins?.length) {
+      if (!updateWorld) this.rig.root.updateMatrixWorld(true);
+      for (const s of this.rig.skins) s.update();
+    }
   }
 
   /** The look of the attack starting now: its `anim` or one of its `variants` (combat.js), at
@@ -4550,6 +4595,43 @@ export class HeroAnimator {
     F.lift = 0;
   }
 
+  /** The outfit's `follows` joints (model.js), from the arms and legs as posed now (apply; again after the Tripo
+   *  model's own walk / run turns them: tripoClip.js). */
+  _outfitFollows(r) {
+    // an outfit's joints that follow part of an arm (model.js `follows`: a shoulder cape's sides): turned `k` of the way
+    // from his arm's hanging line to where the upper arm points now (its swing, never its twist)
+    for (const F of r.follows ?? []) {
+      const up = r.arms[F.arm]?.upper;
+      if (!up || !F.joint) continue;
+      _fD.set(0, -1, 0).applyQuaternion(up.quaternion);
+      _fR.set(F.arm === 'L' ? 0.12 : -0.12, -1, 0).normalize();
+      _fQ.setFromUnitVectors(_fR, _fD);
+      F.joint.quaternion.slerpQuaternions(_qId, _fQ, F.k);
+    }
+    // an outfit's joints on the pelvis that follow the thighs (model.js `follows` with `legs`: a skirt panel hinged at the
+    // hip). Each thigh's swing in the pelvis (never its twist) as a forward and a sideways angle; a panel takes `fwd` of a
+    // forward swing and `back` of a backward one (a front panel all of a forward one: the thigh never swings through it),
+    // `side` of the sideways. With two legs, the backward share follows the leg furthest back, the forward the mean.
+    for (const F of r.follows ?? []) {
+      if (!F.legs || !F.joint) continue;
+      let fMin = Infinity, fSum = 0, sSum = 0;
+      for (const s of F.legs) {
+        const th = r.legs[s]?.thigh;
+        if (!th) continue;
+        _fD.set(0, -1, 0).applyQuaternion(th.quaternion);
+        const fw = Math.atan2(_fD.z, Math.max(1e-4, -_fD.y));
+        fMin = Math.min(fMin, fw);
+        fSum += fw;
+        sSum += Math.atan2(_fD.x, Math.max(1e-4, -_fD.y));
+      }
+      if (fMin === Infinity) continue;
+      const n = F.legs.length;
+      const fw = fMin < 0 ? fMin * F.back : (fSum / n) * F.fwd;
+      _fE.set(-fw, 0, (sSum / n) * F.side, 'XZY');
+      F.joint.quaternion.setFromEuler(_fE);
+    }
+  }
+
   apply(p) {
     const r = this.rig;
     r.body.position.set(p[P.bodyX], DIM.pivot + p[P.bodyY], p[P.bodyZ]);
@@ -4613,6 +4695,7 @@ export class HeroAnimator {
       if (_bz.lengthSq() < 1e-6) _bz.set(0, 0, 1);
       _bz.normalize();
       _G.copy(r.sword.position).addScaledVector(_bz, fin(p[P.offAt]) - TWO_HAND_GRIP); // body space
+      if (this.gripShift) _G.add(this.gripShift); // (a sword set off the wrist: the Tripo hand, tripoClip.js TripoGrip)
       r.body.localToWorld(_G);
       r.chest.worldToLocal(_G);
       _T.copy(_TL).lerp(_G, two);
@@ -4625,18 +4708,9 @@ export class HeroAnimator {
     else if (this.freeWrist) this._bossWrist(r, p, two);
     // the pauldron rides on the shoulder, following part of the sword arm's swing
     r.pauldron.quaternion.slerpQuaternions(_qId, r.arms.R.upper.quaternion, PAULDRON_FOLLOW);
-    // an outfit's joints that follow part of an arm (model.js `follows`: a shoulder cape's sides): turned `k` of the way
-    // from his arm's hanging line to where the upper arm points now (its swing, never its twist)
-    for (const F of r.follows ?? []) {
-      const up = r.arms[F.arm]?.upper;
-      if (!up || !F.joint) continue;
-      _fD.set(0, -1, 0).applyQuaternion(up.quaternion);
-      _fR.set(F.arm === 'L' ? 0.12 : -0.12, -1, 0).normalize();
-      _fQ.setFromUnitVectors(_fR, _fD);
-      F.joint.quaternion.slerpQuaternions(_qId, _fQ, F.k);
-    }
     this._leg(r.legs.R, p, P.rF, P.rK, P.rFy, P.rFf);
     this._leg(r.legs.L, p, P.lF, P.lK, P.lFy, P.lFf);
+    this._outfitFollows(r);
 
     // sword: blade along +Z = swD, flat normal (+Y) = swF, both in body axes
     _bz.set(p[P.swD], p[P.swD + 1], p[P.swD + 2]);
@@ -5205,7 +5279,7 @@ export class HeroAnimator {
    *  the loco clip's own value (A.reachT: the run's straight trailing arm, ADR-229) cross-faded like a
    *  pose channel from where the last clip left it. */
   _swordOpen() {
-    const tgt = this.key === 'loco' ? clamp(fin(this.reachT), 0, 1) : 0;
+    const tgt = this.key === 'loco' ? clamp(fin(this.reachT), 0, 1) : this.key === 'attack' ? clamp(fin(this.swingOpen), 0, 1) : 0;
     if (!(this.blendT < this.blendDur)) return tgt;
     const u = clamp(this.blendT / this.blendDur, 0, 1);
     return lerp(clamp(fin(this.reachFrom), 0, 1), tgt, this.easeOut ? smoothstep(0, ENTRY_EASE, u) : u * u * (3 - 2 * u));

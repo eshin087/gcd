@@ -20,6 +20,16 @@ import { setFeel, setFeelHand } from './feel.js';
 import { atkThrustClip } from './lightStep.js';
 
 const hit = (clip, w, a, r, ch, extra = null, fin = null) => ({ anim: { kind: 'clip', clip, ...(extra ?? {}) }, windup: w, active: a, recovery: r, chain: ch, fin });
+// hit 3 of combo A as the flip cut (swings.js flipCut): on by default with the Tripo model, `?hit3=0` off, `a` every look
+function hit3Flip() {
+  try {
+    if (typeof location === 'undefined') return false;
+    const q = new URLSearchParams(location.search), v = q.get('hit3');
+    return v === 'a' || (v == null && q.get('heroLook') === 'tripo');
+  } catch {
+    return false;
+  }
+}
 const FIN = { kind: 'light', heavy: true, contact: 'sweep' }; // a finisher that is not the slam
 export const COMBOS = {
   a: {
@@ -32,7 +42,8 @@ export const COMBOS = {
     hits: [
       hit('drawCut', 0.09, 0.1, 0.28, 0.28, { turn: 0.3 }),
       hit('flatBackhand', 0.09, 0.1, 0.28, 0.28, { turn: -0.4 }),
-      hit('risingSlash', 0.1, 0.11, 0.28, 0.28, { hop: 0.12 }),
+      // (hit 3 with the Tripo model: the flip cut, from over the right shoulder down to the left; `?hit3=0` the rising slash)
+      hit3Flip() ? hit('flipCut', 0.1, 0.11, 0.28, 0.28) : hit('risingSlash', 0.1, 0.11, 0.28, 0.28, { hop: 0.12 }),
       // (a straight thrust, level at the foe from every side, not the rising thrust: the owner, 2026-11-28)
       hit(atkThrustClip(), 0.09, 0.09, 0.28, 0.28),
       hit('heavyCrush', 0.24, 0.13, 0.45, 0.3, null, FIN),
