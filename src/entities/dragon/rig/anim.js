@@ -7,6 +7,7 @@ import { Gait } from './gait.js';
 import { fixOn } from '../motionFix.js';
 import { lookOf } from '../../enemies/duelist/lookSwitch.js';
 import { NeckCollar } from './collar.js';
+import { TAIL_GIVE } from '../tailGive.js';
 
 /**
  * ?wyrmNeck= (ADR-wyrm-neck; the owner's audit, 2026-12-03: "the transition from neck and chest doesn't look
@@ -472,9 +473,14 @@ const TAIL_DEV = [0.6, 1.2];
  * timings were measured on it); GCD_TAIL_STRIKE=1 runs them on this one (integ timing passes with it).
  */
 const TAIL_STRIKE = {
-  dev: [0.2, 0.45], // (round 3, TAIL_DEV's [0.6, 1.2], still read as tucked in: "it needs to fully lengthen almost straight";
-  // round 4, [0.12, 0.3] with curl 0.15: "looks right but a bit stiff")
-  curl: 0.25, // of the move's pose.tailCurl kept (the coil a strike asks for, 0.03-0.06 rad a segment, bent it into a hook)
+  // (round 3, TAIL_DEV's [0.6, 1.2], still read as tucked in: "it needs to fully lengthen almost straight"; round 4,
+  // [0.12, 0.3] with curl 0.15: "looks right but a bit stiff"; round 5, [0.2, 0.45] with 0.25: "still too stiff").
+  // How stiff, `?tailGive=` (tailGive.js): dev, curl, the tip's give (grow, cap) and the springs (stiff)
+  dev: TAIL_GIVE.dev,
+  curl: TAIL_GIVE.curl,
+  grow: TAIL_GIVE.grow,
+  cap: TAIL_GIVE.cap,
+  stiff: TAIL_GIVE.stiff, // of the move's pose.tailCurl kept (the coil a strike asks for, 0.03-0.06 rad a segment, bent it into a hook)
   rate: 7, // 1/s: how fast the stretch comes in as a strike starts and lets go after it (no pop)
 };
 export const tailStrikeTune = TAIL_STRIKE; // (a console / the Lab may tune it live)
@@ -1571,9 +1577,11 @@ export class Rig {
       tail.devSoft = Math.min(tail.devSoft, TAIL_STRIKE.dev[0] + lo);
       tail.devMax = Math.min(tail.devMax, TAIL_STRIKE.dev[1] + lo);
     }
+    tail.devGrow = TAIL_STRIKE.grow * ts;
+    tail.devCap = ts > 1e-3 ? TAIL_STRIKE.cap + (1 - ts) * 6 : Infinity;
     if (snap) tail.snap();
     else {
-      this._stiff = damp(this._stiff ?? 1, stiff, 6, dt);
+      this._stiff = damp(this._stiff ?? 1, stiff * (1 - (1 - TAIL_STRIKE.stiff) * ts), 6, dt);
       tail.relax = !legacy && fixOn() && s.airborne < 0.5 ? 4 : 0; // (the motion audit: kinks where it meets the ground smoothed out; not in flight)
       tail.spring(Math.min(dt, 1 / 30), 70 * this._stiff, 10 * this._stiff * this._stiff, 0.5);
     }

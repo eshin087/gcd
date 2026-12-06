@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ANATOMY as A } from './tuning.js';
+import { TAIL_GIVE } from './tailGive.js';
 import { LAYER_CASTER } from '../../render/pipeline.js';
 
 // The wyrm drawn from a rigged 3D model (the owner's Tripo dragon, assets/models/wyrm-tripo.glb) instead of the
@@ -784,7 +785,7 @@ const TAIL = {
   f0: 9, f1: 4.2, z0: 0.65, z1: 0.5, couple: 0.7, maxDev: [0.08, 0.22], // (maxDev: rad, base .. tip)
   // while the tail strikes (owner, 2026-12-05: in the tail lash it lagged and curved off the attack): x `f` the
   // springs' Hz, x `couple` the coupling, x `dev` the lag allowed; `rate` (1/s) how fast it eases in and out
-  weapon: { f: 1.6, couple: 0.35, dev: 0.45, rate: 8 },
+  weapon: { f: TAIL_GIVE.glbF, couple: 0.35, dev: TAIL_GIVE.glbDev, rate: 8 } /* (?tailGive: tailGive.js) */,
 };
 /**
  * The tail's sway, on top of the drake's tail: each bone turned side to side (and `pitch` of that up and down) by
