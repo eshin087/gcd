@@ -22,7 +22,14 @@
     has got to (`TAIL.couple`), held within `TAIL.maxDev` of the drake's own direction so the tail's hit spheres stay
     on it (tip within ~2.3 m through the tail lash; independent springs drifted up to 5.6 m). A slow wave runs down it
     (`SWAY`), as much as the drake's `tailWave` asks: 0 in the tail attacks, asleep and dead. `?wyrmTail=0` follows
-    the drake's tail stiffly.
+    the drake's tail stiffly. While a beat strikes with the tail it follows the drake's closely (`TAIL.weapon`: the
+    owner saw the lash's tail lag and curve off the attack).
+  - The fire leaves from the middle of the open mouth, a little inside the tip (`FIRE`; `fx.mouthShift`, visual only:
+    the hit cones keep `pt.mouth`), not from the lip line at the snout's tip, where it read as coming from the nose.
+  - The wings keep apart: the drake's beat crosses its wings over its back (a buffet's windup), so each GLB wing's
+    elbow, wrist and finger tips ease to stay out on their own side (`keepSide`, `WING.keep`). That moves a wing off its
+    hit spheres only over the back at the top of the beat (the windup, the downstroke's first frames), where no hero
+    stands; out at its side, where it strikes, the clamp does nothing.
   - The tells the drake's materials showed are on the GLB's material (`texLook`, driven by `Dragon._applyMaterials`):
     the red / black tell, the hit flash, the death's dissolve, the throat charge rising along the chest-to-mouth line
     (`Dragon.heatLine`), and the fire inside: veins between the scales of the chest, belly, throat and tail's

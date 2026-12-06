@@ -127,7 +127,7 @@ if (!Array.isArray(spec.items) || !spec.items.length) die('the spec needs items[
 const name = String(spec.name ?? 'review').replace(/[^\w-]+/g, '-');
 const dir = path.resolve(flag('out', path.join('.moves', 'decide', name)));
 // (validate everything before the folder is touched or an encode starts)
-const ANGLES = [['right', 'From his right'], ['front', 'From the front'], ['back', 'From behind'], ['left', 'From his left']];
+const ANGLES = [['head', 'Close on the head'], ['right', 'From his right'], ['front', 'From the front'], ['back', 'From behind'], ['left', 'From his left']];
 const plan = spec.items.map((it, i) => {
   const n = `item ${i + 1}`;
   let video, found = [], rows;

@@ -162,7 +162,8 @@ function setup(h, model, gltf, mode, userScale, dragon) {
     const wb = s > 0 ? ['bone_15', 'bone_16', 'bone_17', 'bone_18'] : ['bone_20', 'bone_21', 'bone_22', 'bone_23'];
     const wend = s > 0 ? 'bone_19' : 'bone_24';
     // (the arm stretched to the drake's, so the GLB's wrist is on the drake's: its fingers fan from there)
-    if (wing) chains.push({ direct: true, twist: true, bones: wb, end: wend, rig: [model.chest, wing.humerus, wing.forearm, wing.wrist, wing.distal?.[1] ?? wing.fingers[1]], tip: wing.wrist });
+    // (keep: the least the joint stays out on its own side, root units: the elbow, the wrist and beyond; WING.keep)
+    if (wing) chains.push({ direct: true, twist: true, side: s, keep: [null, null, 0, 1, 1], bones: wb, end: wend, rig: [model.chest, wing.humerus, wing.forearm, wing.wrist, wing.distal?.[1] ?? wing.fingers[1]], tip: wing.wrist });
   }
   chains.push({ bones: [], end: null, head: true }); // (the head below)
 
@@ -208,6 +209,7 @@ function setup(h, model, gltf, mode, userScale, dragon) {
       bone, frame, D, from, to, axis: childDir(bone), rel: new THREE.Quaternion(),
       swing: o.swing === true, restLocal: bone.quaternion.clone(), lag: o.lag ?? 0, sq: new THREE.Quaternion(), init: false,
       spring: o.spring ?? null, av: new THREE.Vector3(), raw: new THREE.Quaternion(), parentEntry: null,
+      side: o.side ?? 0, keepFrom: o.keepFrom ?? null, keepTo: o.keepTo ?? null,
     });
   };
 
@@ -221,6 +223,7 @@ function setup(h, model, gltf, mode, userScale, dragon) {
   // reaches the drake's head and the feet always stand on its contacts: the neck and feet passes below)
   const fit = new URLSearchParams(globalThis.location?.search ?? '').get('wyrmFit') !== '0';
   const legDefs = []; // the four legs, for the feet's IK pass
+  const tailState = { w: 0 }; // (w: how much the tail is the weapon now, 0 .. 1; see TAIL.weapon)
   const stretch = []; // [bone, factor]: its offset from its parent, scaled after the table is built
   const clampR = (r) => Math.min(2.5, Math.max(0.5, Number.isFinite(r) ? r : 1));
   for (const c of chains) {
@@ -230,7 +233,7 @@ function setup(h, model, gltf, mode, userScale, dragon) {
     const rig = c.rig.filter(Boolean);
     if (c.direct && rig.length === gb.length + 1) {
       const endB = B(c.end);
-      gb.forEach((b, i) => add(b, rig[i], { j: rig[i] }, { j: rig[i + 1] }, { swing: c.twist !== true }));
+      gb.forEach((b, i) => add(b, rig[i], { j: rig[i] }, { j: rig[i + 1] }, { swing: c.twist !== true, side: c.side, keepFrom: c.keep?.[i], keepTo: c.keep?.[i + 1] }));
       // a leg's feet: placed by the IK pass in sync (see `legs` below)
       if (c.leg && endB && c.tip) legDefs.push({ bones: gb, end: endB, proc: c.tip, kind: c.leg, k: c.k, hG: relP(endB, new THREE.Vector3()).y, bend: restBend(gb[gb.length - 2], gb[gb.length - 1], endB) });
       if (fit && c.fit !== false) {
@@ -266,7 +269,7 @@ function setup(h, model, gltf, mode, userScale, dragon) {
       gb.forEach((b, i) => {
         const f0 = cum[i] / cum[cum.length - 1], f1 = cum[i + 1] / cum[cum.length - 1];
         const s0 = at(f0), s1 = at(f1);
-        add(b, s0.t < 0.5 ? s0.a : s0.b, s0, s1, { swing: true, lag: c.lag?.[i] ?? 0, spring: c.spring ? tailSpring(i / Math.max(1, gb.length - 1)) : null });
+        add(b, s0.t < 0.5 ? s0.a : s0.b, s0, s1, { swing: true, lag: c.lag?.[i] ?? 0, spring: c.spring ? tailSpring(i / Math.max(1, gb.length - 1), tailState) : null });
       });
       if (fit) {
         const R = clampR(rcum[rcum.length - 1] / cum[cum.length - 1]);
@@ -404,6 +407,11 @@ function setup(h, model, gltf, mode, userScale, dragon) {
         bone: jawBone,
         rest: glbRest(jawBone).clone(),
         H: new THREE.Quaternion(), L: new THREE.Quaternion(), D: new THREE.Quaternion(), P: new THREE.Quaternion(),
+        // where the fire leaves: the middle of the open mouth, between the upper lip (on the skull) and the lower
+        // (on the jaw), a little way in from the tip (FIRE)
+        up: mouthIn(src, b6, FIRE.up),
+        lo: mouthIn(src, jawBone, FIRE.lo),
+        shift: new THREE.Vector3(),
       }
     : null;
 
@@ -411,7 +419,7 @@ function setup(h, model, gltf, mode, userScale, dragon) {
   const fingers = [];
   hands.forEach((H, j) => {
     const k = model.wings.findIndex((w) => w.side === (j ? -1 : 1));
-    if (H && k >= 0) fingers.push({ k, hand: H.hand, bones: H.bones, lens: H.lens, rest: H.bones.map((b) => b.quaternion.clone()), QH: new THREE.Quaternion(), Q: new THREE.Quaternion() });
+    if (H && k >= 0) fingers.push({ k, side: j ? -1 : 1, hand: H.hand, bones: H.bones, lens: H.lens, rest: H.bones.map((b) => b.quaternion.clone()), QH: new THREE.Quaternion(), Q: new THREE.Quaternion() });
   });
 
   const hipsP = new THREE.Vector3();
@@ -433,12 +441,23 @@ function setup(h, model, gltf, mode, userScale, dragon) {
     rootBone.position.copy(hipsP).sub(_v).divideScalar(g);
     swayT += Math.min(Math.max(dt, 0), 0.1);
     const rs = dragon?.rig?.s;
+    // the tail as the weapon (a beat struck with its tip, up to its recovery): it follows the drake's tail closely,
+    // only its tip a little behind, so the swing reads as the attack drawn (TAIL.weapon); eased in and out
+    const act = dragon?.brain?.action;
+    const wpn = act?.cur?.part === 'tailTip' && act.phase !== 'recovery' ? 1 : 0;
+    tailState.w += (wpn - tailState.w) * (1 - Math.exp(-Math.min(Math.max(dt, 0), 0.1) * TAIL.weapon.rate));
+    const tw = tailState.w;
+    const couple = TAIL.couple * (1 - (1 - TAIL.weapon.couple) * tw), devK = 1 - (1 - TAIL.weapon.dev) * tw;
     const swayK = rs ? Math.min(SWAY.max, Math.max(0, (rs.tailWave ?? 0) / SWAY.ref)) * (1 - (rs.sleep ?? 0)) * (1 - (rs.dead ?? 0)) : 0;
     for (const e of entries) {
       const Q = e.swing && e.parentRel ? e.rel.copy(e.parentRel).multiply(e.restLocal) : relQ(e.frame, e.rel).multiply(e.D);
       if (e.from && e.to) {
         pointOf(e.from, P0);
         pointOf(e.to, P1);
+        if (e.side) {
+          keepSide(P0, e.side, e.keepFrom);
+          keepSide(P1, e.side, e.keepTo);
+        }
         _d.subVectors(P1, P0);
         if (_d.lengthSq() > 1e-10) {
           _d.normalize();
@@ -465,14 +484,14 @@ function setup(h, model, gltf, mode, userScale, dragon) {
         }
         e.raw.copy(Q);
         const pe = e.parentEntry;
-        if (pe?.spring && TAIL.couple > 0) {
+        if (pe?.spring && couple > 0) {
           _q2.copy(pe.raw).invert().premultiply(pe.rel).multiply(Q); // parent sprung * inv(parent raw) * raw
-          Q.slerp(_q2, TAIL.couple);
+          Q.slerp(_q2, couple);
         }
         Q.premultiply(rootW);
         stepSpring(e, Q, dt);
         _q2.copy(e.raw).premultiply(rootW); // (the rig's own, world)
-        const dev = e.sq.angleTo(_q2), lim = TAIL.maxDev[0] + (TAIL.maxDev[1] - TAIL.maxDev[0]) * e.spring.t;
+        const dev = e.sq.angleTo(_q2), lim = devK * (TAIL.maxDev[0] + (TAIL.maxDev[1] - TAIL.maxDev[0]) * e.spring.t);
         if (dev > lim) {
           e.sq.rotateTowards(_q2, dev - lim);
           e.av.multiplyScalar(0.6);
@@ -517,6 +536,16 @@ function setup(h, model, gltf, mode, userScale, dragon) {
       jaw.D.copy(H).multiply(jaw.L).multiply(jaw.rest);
       b6.updateWorldMatrix(true, false);
       jaw.bone.quaternion.copy(relQ(b6, jaw.P).invert().multiply(jaw.D));
+      // the fire's start (fx.mouthShift, visual only): the drake's mouth is the model's lip line at the snout's tip,
+      // so its fire burst out over the nose; it leaves from between the jaws instead. The hit cones keep rig.pt.mouth.
+      const fx = dragon?.fx, m = dragon?.rig?.pt?.mouth;
+      if (fx && m && jaw.up && jaw.lo) {
+        jaw.bone.updateWorldMatrix(false, false);
+        _v.copy(jaw.up).applyMatrix4(b6.matrixWorld);
+        jaw.shift.copy(jaw.lo).applyMatrix4(jaw.bone.matrixWorld).add(_v).multiplyScalar(0.5).sub(m);
+        if (jaw.shift.lengthSq() < FIRE.max * FIRE.max) fx.mouthShift = jaw.shift;
+        else fx.mouthShift = null;
+      }
     }
     if (legs.length) {
       if (!neck) rootBone.updateMatrixWorld(true);
@@ -533,7 +562,7 @@ function setup(h, model, gltf, mode, userScale, dragon) {
       for (let i = 0; i < F.bones.length; i++) {
         const t = tips[i], b = F.bones[i];
         if (!t || !Number.isFinite(t.x + t.y + t.z)) continue;
-        _d.copy(t).applyMatrix4(rootInv).sub(P0);
+        keepSide(_d.copy(t).applyMatrix4(rootInv), F.side, 2).sub(P0);
         const len = _d.length();
         if (!(len > 1e-5)) continue;
         _d.divideScalar(len);
@@ -718,9 +747,32 @@ const _one = new THREE.Vector3(1, 1, 1);
  * stray vertex or a short flap does not set it; `outer`: the shortest a finger is), leading edge (the higher end) first; each one's length is the membrane's farthest reach within `window`
  * (rad) of it. `minStretch` / `maxStretch`: how far a finger may stretch to reach the drake's tip.
  */
-const WING = { rigid: 0.04, soft: 0.11, outer: 0.2, far: 0.32, spread: [0.03, 0.97], window: 0.22, minStretch: 0.3, maxStretch: 2.5 };
+const WING = {
+  rigid: 0.04, soft: 0.11, outer: 0.2, far: 0.32, spread: [0.03, 0.97], window: 0.22, minStretch: 0.3, maxStretch: 2.5,
+  keep: [0.8, 1.2, 1.4], // (root units, see keepSide: the elbow, the wrist, the finger tips)
+  keepW: 0.35,
+};
+/**
+ * The wings keep apart. The drake's beat raises both wings over its back and its chest twist crosses them there (a
+ * buffet's windup: the wrists swap sides by up to ~2.5 m), which its thin bones hid; the GLB's membranes went
+ * through each other. A wing's joint (`k`: WING.keep's index) stays out on its own side (`side` 1: +x in the root's
+ * frame): x * side eases to no less than keep[k], from keepW above it (smooth, untouched farther out). In place.
+ */
+function keepSide(p, side, k) {
+  const m = k == null ? null : WING.keep[k];
+  if (m == null || !side) return p;
+  const u = p.x * side, w = WING.keepW;
+  if (u < m + w) p.x = side * (m + w * Math.exp((u - m - w) / w));
+  return p;
+}
 /** The mouth's front, between the jaws at the snout: placed on the drake's mouth joint (rig.pt.mouth). */
 const MOUTH_MESH = [0, 0.234, 0.488];
+/**
+ * Where the fire leaves the mouth (mesh space, the head's +Z the snout): the middle of `up` (the upper lip, on the
+ * skull) and `lo` (the lower, on the jaw) as the jaw opens, a little way in from the tip (0.488) so the jaws frame it;
+ * `max` (m): a shift larger than this is ignored (a pose gone wrong).
+ */
+const FIRE = { up: [0, 0.254, 0.462], lo: [0, 0.226, 0.462], max: 2.5 };
 
 /**
  * The tail's springs: each bone's by where it is along the tail (0 base .. 1 tip; Hz and damping ratio from f0 / z0
@@ -728,7 +780,12 @@ const MOUTH_MESH = [0, 0.234, 0.488];
  * (1: wholly; the lag then adds up down the tail, a whip) rather than the rig's direction (0: each bone alone);
  * `maxDev` (rad, base .. tip): the farthest a bone may lag from the rig's direction (the hit spheres ride the rig).
  */
-const TAIL = { f0: 8, f1: 3.2, z0: 0.6, z1: 0.42, couple: 0.85, maxDev: [0.1, 0.3] }; // (maxDev: rad, base .. tip)
+const TAIL = {
+  f0: 9, f1: 4.2, z0: 0.65, z1: 0.5, couple: 0.7, maxDev: [0.08, 0.22], // (maxDev: rad, base .. tip)
+  // while the tail strikes (owner, 2026-12-05: in the tail lash it lagged and curved off the attack): x `f` the
+  // springs' Hz, x `couple` the coupling, x `dev` the lag allowed; `rate` (1/s) how fast it eases in and out
+  weapon: { f: 2, couple: 0.35, dev: 0.3, rate: 8 },
+};
 /**
  * The tail's sway, on top of the drake's tail: each bone turned side to side (and `pitch` of that up and down) by
  * `amp` (rad, base .. tip) x the drake's s.tailWave / `ref` (its resting wave; at most `max` x), `hz` times a second,
@@ -736,8 +793,12 @@ const TAIL = { f0: 8, f1: 3.2, z0: 0.6, z1: 0.42, couple: 0.85, maxDev: [0.1, 0.
  */
 const SWAY = { amp: [0.02, 0.11], hz: 0.36, lag: 2.6, pitch: 0.35, ref: 0.07, max: 2.5 };
 const _Y = new THREE.Vector3(0, 1, 0);
-function tailSpring(t) {
-  return { t, get f() { return TAIL.f0 + (TAIL.f1 - TAIL.f0) * t; }, get z() { return TAIL.z0 + (TAIL.z1 - TAIL.z0) * t; } };
+function tailSpring(t, st) {
+  return {
+    t,
+    get f() { return (TAIL.f0 + (TAIL.f1 - TAIL.f0) * t) * (1 + (TAIL.weapon.f - 1) * (st?.w ?? 0)); },
+    get z() { return TAIL.z0 + (TAIL.z1 - TAIL.z0) * t; },
+  };
 }
 
 const _sq = new THREE.Quaternion(), _se = new THREE.Vector3();
@@ -752,7 +813,7 @@ function stepSpring(e, target, dt) {
   const w = 2 * Math.PI * e.spring.f, k = w * w, c = 2 * e.spring.z * w;
   let left = Math.min(dt, 0.1);
   while (left > 1e-6) {
-    const h = Math.min(left, 1 / 120);
+    const h = Math.min(left, 1 / 240); // (fine enough for the weapon's stiffer springs: c * h < 1)
     left -= h;
     _sq.copy(e.sq).invert().premultiply(target); // target * inv(sq)
     if (_sq.w < 0) _sq.set(-_sq.x, -_sq.y, -_sq.z, -_sq.w);
@@ -770,11 +831,11 @@ function stepSpring(e, target, dt) {
   }
 }
 
-/** A point given in mesh space, in `bone`'s own frame (bind pose), or null. */
-function mouthIn(mesh, bone) {
+/** A point given in mesh space (default the mouth's front), in `bone`'s own frame (bind pose), or null. */
+function mouthIn(mesh, bone, p = MOUTH_MESH) {
   const i = mesh.skeleton.bones.indexOf(bone);
   if (i < 0) return null;
-  return new THREE.Vector3(...MOUTH_MESH).applyMatrix4(new THREE.Matrix4().copy(mesh.skeleton.boneInverses[i]).multiply(mesh.bindMatrix));
+  return new THREE.Vector3(...p).applyMatrix4(new THREE.Matrix4().copy(mesh.skeleton.boneInverses[i]).multiply(mesh.bindMatrix));
 }
 
 /**
