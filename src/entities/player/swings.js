@@ -125,6 +125,26 @@ export const SWINGS = {
       { u: 2.4, h: [0.34, -0.36, 0.16], a: [126, -24], by: -0.25, bz: 0.1, bx: 0.04, hip: 0.43, sy: 0.47, sx: 0.38, sz: -0.06, fh: 'highWing' },
     ],
   },
+  /** The flip cut (hit 3 of combo A after the long backhand: `?hit3=0` the rising slash; ADR-tripo-hero). The owner,
+   *  2026-12-06: from the arm straight out to the right "gcd quickly flips his right hand to have his fist up with the
+   *  sword and goes back to a natural right arm bent to swing to the left"; the sword reference's third cut is the same
+   *  (from over the right shoulder down to the left hip). The falling cut, with the flip keyed first: the arm still out,
+   *  the wrist turns the blade straight up (u 0.8), then the elbow bends and cocks it beside the head (u 1.0). */
+  flipCut: {
+    line: 'right',
+    lF: [0.15, 0.48], rF: [-0.17, -0.46], fy: [0.15, -0.75], drag: 0.14,
+    keys: [
+      { u: 0.6, by: -0.12, bz: -0.08, bx: -0.06, hip: -0.44, sy: -0.5, sx: 0.0 },
+      { u: 0.8, h: [-0.47, 0.12, 0.02], a: [-100, 80] },
+      { u: 1.0, h: [-0.08, 0.2, 0.02], a: [-150, 42], by: -0.08, bz: -0.07, bx: -0.05, hip: -0.36, sy: -0.44, sx: -0.04, sz: 0.05, fh: 'aim' },
+      { u: 1.25, h: [0.02, 0.14, 0.24], a: [-102, 32] },
+      { u: 1.5, h: [0.14, -0.05, 0.46], a: [-30, 12], by: -0.21, bz: 0.09, bx: 0.01, hip: 0.18, sy: 0.0, sx: 0.3, sz: 0.0, l: [0.26, -0.06, 0.06], lp: [0.45, -0.85, -0.3], ld: [70, 15], pn: [-0.3, -1, 0], lk: 0 },
+      { u: 1.75, h: [0.25, -0.22, 0.41], a: [30, -16] },
+      { u: 2.0, h: [0.31, -0.33, 0.3], a: [72, -34], by: -0.28, bz: 0.13, bx: 0.05, hip: 0.38, sy: 0.4, sx: 0.42, sz: -0.07, fh: 'highWing', l: [0.32, 0.01, -0.22] },
+      { u: 2.15, by: -0.3, bz: 0.15, bx: 0.06, hip: 0.48, sy: 0.54, sx: 0.47 },
+      { u: 2.4, h: [0.34, -0.36, 0.16], a: [126, -24], by: -0.25, bz: 0.1, bx: 0.04, hip: 0.43, sy: 0.47, sx: 0.38, sz: -0.06, fh: 'highWing' },
+    ],
+  },
   /** The draw cut: low from behind the right hip, sinking into it, rising a little as it ends. */
   drawCut: {
     line: 'flat',
@@ -420,6 +440,10 @@ export const SWINGS = {
       { u: 2.55, h: [0.13, -0.05, 0.46], a: [0, 6], two: 1, by: -0.28, bz: 0.14, hip: 0.2, sy: 0.28, sx: 0.42, bx: 0.03 },
     ],
   },
+  /** Piercing Gale with the off hand taking the grip in front of him before the draw back (`?heavyGrip=a`, the default since
+   *  the owner picked it 2026-12-05; heavyEntry.js):
+   *  heavyThrust's keys, and at u 0.65 both hands meet on the grip before his belly, the point still at the foe. */
+  heavyThrustGrip: null,
   /** Rising Crescent (HEAVY[1], after the first light, which leaves the blade low on his left): both
    *  hands sink to the left hip and the blade rises across his front to high on his right. */
   heavyRise: {
@@ -528,3 +552,59 @@ export const SWINGS = {
     ],
   },
 };
+
+// (heavyThrustGrip: heavyThrust and one more key, built from it so the two never drift apart)
+SWINGS.heavyThrustGrip = {
+  ...SWINGS.heavyThrust,
+  keys: [...SWINGS.heavyThrust.keys, { u: 0.65, h: [-0.02, -0.36, 0.22], a: [6, 4], two: 1, lp: [0.7, -0.6, 0.3], hs: 0 }],
+};
+
+// THE BACKHAND ENDS LONG (`?armEnd=a`; ADR-tripo-hero). The owner, 2026-12-06, of hit 2 on the Tripo model: "the elbow is
+// still not in the right angle and arms and sword are not right ... research how the swings should look like in motions and
+// anatomy". The flat backhand ended with the fist pulled in 0.34 m off the shoulder and the blade pointing back past it:
+// the arm had to fold, the wrist bent back ~130°, the elbow out to the side. The reference (docs/motion-ref-claude,
+// katana light 2: "right arm straight out to the side and back at shoulder height, blade in line with the arm"; rule 6:
+// "the arm ends long and does not lock") ends it long: the last keys reach out along the blade's line. Default off until
+// the owner picks it.
+const armEnd = (() => {
+  try {
+    if (typeof location === 'undefined') return false;
+    const q = new URLSearchParams(location.search), v = q.get('armEnd');
+    // on by default with the Tripo model (the arm the owner flagged), `?armEnd=0` off, `a` on for every look
+    return v === 'a' || (v == null && q.get('heroLook') === 'tripo');
+  } catch {
+    return false;
+  }
+})();
+if (armEnd) {
+  const K = SWINGS.flatBackhand.keys;
+  // (straight at the end, the owner, 2026-12-06, of the picture at hit 2's end: "the hand and arm are not fully straight on
+  // the way back. it should be straight": the hand at the arm's full reach, 0.55, the blade on the arm's own line)
+  // (`?armStraight=0`: the long end before, 0.47-0.5 m out and the soft reach's bend)
+  let straight = true;
+  try {
+    straight = new URLSearchParams(location.search).get('armStraight') !== '0';
+  } catch {}
+  if (straight) {
+    K[6] = { ...K[6], h: [-0.52, 0.0, 0.18], a: [-74, 5] };
+    K[8] = { ...K[8], h: [-0.55, 0.03, -0.07], a: [-97, 4] };
+    SWINGS.flatBackhand.open = [1.6, 1.9]; // (the soft reach would keep a 26-37° bend at the elbow: anim.js swingClip `open`)
+    SWINGS.flatBackhand.home = 0.8; // (holds the straight arm until the next cut takes it: home at 0.21 folded it back before hit 3 began)
+  } else {
+    K[6] = { ...K[6], h: [-0.42, -0.02, 0.2], a: [-78, 8] };
+    K[8] = { ...K[8], h: [-0.5, 0.02, -0.06], a: [-102, 6] };
+  }
+  // (and hit 3's chamber, the owner, 2026-12-06: "the transition from 2nd to 3rd swing the arm angle and motion looks off
+  // as the 3rd swing is going from right to left". The rising slash's coil tucked the fist against the back of the hip
+  // (0.42 m off the shoulder), so the arm folded and the elbow stood out at shoulder height, the upper arm level out to
+  // the side while the hand dropped past it. The coil hangs the arm down his side now, nearly straight, the blade back
+  // and low (ulnar-bent, in line with the arm as a low side guard holds it): from the long backhand the arm swings down
+  // like a pendulum and the elbow stays under the shoulder. The cut from u 1.25 on is as it was)
+  // (`?armChamber=0`: the coil as it was, the backhand's long end kept)
+  let chamberOn = true;
+  try {
+    chamberOn = new URLSearchParams(location.search).get('armChamber') !== '0';
+  } catch {}
+  const R = SWINGS.risingSlash.keys;
+  if (chamberOn) R[1] = { ...R[1], h: [-0.12, -0.5, -0.16] }; // (no `rp`: one keyed pole turns the automatic elbow off for the whole clip)
+}

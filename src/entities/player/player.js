@@ -32,6 +32,7 @@ import { Presence } from './presence.js';
 import { BREAK, SCAR } from '../../world/breakTuning.js';
 import { chipLook, cutStops } from '../../world/destructibles.js';
 import { mowSwing } from '../../world/grass.js';
+import { chargeBlend, pendingT } from './heavyEntry.js';
 
 // The Wanderer. Owns input → state machine → movement/collision → animation → sword hits → FX.
 // Contract: docs/ARCHITECTURE.md (Player). Combat rules: docs/COMBAT.md + src/combat/rules.js.
@@ -3069,7 +3070,7 @@ export class Player {
     if (this.buf.action === 'light' || this.buf.action === 'heavy') this.buf.action = null;
     this.chargeK = chargeStats(this.hb.t).k;
     this.chargeFull = false;
-    this._enter('charge', 'charge', 0.16);
+    this._enter('charge', 'charge', chargeBlend()); // (0.16 s; `?chargeIn=a` longer: heavyEntry.js)
     this._emit('player:charge', { t: Math.max(0.25, CHARGE.full - this.hb.t) });
     return true;
   }
@@ -3247,7 +3248,7 @@ export class Player {
       this._bounce(at, a.wpush);
       return;
     }
-    a.t = a.pending ? Math.min(W, a.t + dt) : a.t + dt; // a held light waits at the coil
+    a.t = a.pending ? pendingT(a.t, dt, W) : a.t + dt; // a held light waits at the coil (`?chargeIn=a`: creeps to the gather, heavyEntry.js)
     const t = a.t;
     if (a.pin?.pin) a.show = pinStep(a.pin, t, dt); // (CONTACT: the swing shown held where it met him, _cutContact)
     else a.show = 0;

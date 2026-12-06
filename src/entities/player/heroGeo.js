@@ -360,9 +360,10 @@ export function sub(g, k) {
  * as a geometry with the hero's attributes (position, normal, aGUV, aPart). The key names the part
  * only: the caller picks the joint it hangs on and its material.
  */
-export function partGeometry(key) {
-  const P = HERO_PARTS[key];
-  if (!P) throw new Error(`hero part "${key}" is not in heroParts.js (run scripts/blender/build-hero-parts.mjs)`);
+export function partGeometry(key, table = HERO_PARTS) {
+  // (`table`: another generated table in the same encoding: tripoParts.js, gear/tripo.js)
+  const P = table[key];
+  if (!P) throw new Error(`hero part "${key}" is not in ${table === HERO_PARTS ? "heroParts.js (run scripts/blender/build-hero-parts.mjs)" : "its parts table"}`);
   const bytes = (s) => {
     const b = atob(s), a = new Uint8Array(b.length);
     for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clamp, lerp } from '../../core/math.js';
 import { DIM } from './model.js';
+import { heavyThrustClip } from './heavyEntry.js';
 
 // Attack data + the blade sweep used for hit detection. No stamina: pacing comes from windup /
 // recovery only (docs/COMBAT.md). Moveset (ADR-041; owner concept sheet "Combat key poses"):
@@ -152,7 +153,7 @@ export const HEAVY = [
     name: 'piercingGale', label: 'Piercing Gale', kind: 'heavy', button: 'heavy', combo: 0, damage: 54, poise: 34, heavy: true, dash: true,
     windup: 0.3, active: 0.14, recovery: 0.42, chain: 0.35, lunge: 0, travel: 2.8, reach: 2.4,
     hitstop: 0.1, shake: 0.3, bite: 1.2, contact: 'point', punch: 1.2, kick: 0.16, glint: 'ridge',
-    anim: { kind: 'clip', clip: 'heavyThrust', feet: 'dash', dashW: true },
+    anim: { kind: 'clip', clip: heavyThrustClip(), feet: 'dash', dashW: true }, // (`?heavyGrip=`: heavyEntry.js)
   },
   {
     name: 'risingCrescent', label: 'Rising Crescent', kind: 'heavy', button: 'heavy', combo: 1, damage: 50, poise: 36, heavy: true, reel: 2,

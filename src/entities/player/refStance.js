@@ -207,9 +207,10 @@ HOLDS.l = {
 };
 export const HOLD_IDS = Object.freeze(['a', 'ref', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'k', 'l']);
 export const HOLD_NAMES = Object.freeze({ a: 'the middle guard, the blade at the foe (the owner’s pick before; the headless default)', ref: 'the two-handed hold before, the blade up and out (ADR-207)', b: 'the high guard, the blade upright by his head (turned down)', c: 'the sword fingers, one hand (turned down)', d: 'the low trailing guard, one hand (turned down)', e: 'the coiled middle guard: A sunk, wide, turned (the owner’s pick before)', f: 'the low middle: the point at the chest, across (to try)', g: 'side-on low: both hands at the hip, the point down (to try)', h: 'the one-hand lead: the blade up across (to try)', k: 'the middle guard fixed: the chest square, the fists ahead and to the right, the elbow down and out, the point at the throat (the owner’s pick, the default)', l: 'the low guard: k with the fists at the right hip, the point at the knee across the centre (to try)' });
-/** The hold the game opens in: K, the owner's pick 2026-12-01 (E before it, 2026-11-30; `?hold=e` keeps it); the
+/** The hold the game opens in: E, the coiled guard, the owner's pick 2026-12-06 for the stance taken while locked on
+ *  (`?stance=lock`, the default since; K before it, the pick of 2026-12-01: `?hold=k`); the
  *  headless suites (no `location`) keep A, the hold their reach, contact and pose checks were measured on. */
-export const HOLD_DEFAULT = typeof location !== 'undefined' ? 'k' : 'a';
+export const HOLD_DEFAULT = typeof location !== 'undefined' ? 'e' : 'a';
 const HPICK = { id: 'ref', h: REF_HOLD };
 /** The fight hold drawn now (an id of HOLD_IDS). */
 export const holdMode = () => HPICK.id;
@@ -232,10 +233,15 @@ setHold(q('hold') ?? HOLD_DEFAULT);
  *  the one he fights in (his swings, guard, dodges and parries start and end there); `?stance=fight` brings
  *  back the guard taken while locked on or in a boss fight. The headless suites (no `location`) keep 'fight',
  *  the stance their reach, contact and pose checks were measured on. */
-export const STANCE_IDS = Object.freeze(['ease', 'fight']);
-export const STANCE_DEFAULT = typeof location !== 'undefined' ? 'ease' : 'fight';
+// 'lock' (the owner, 2026-12-06: "i also want to add a combat stance when he's in combat and locked onto a target. it looks
+// weird when he comes into his neutral stance where he looks relaxed after a run animation and in general during the
+// fight"): the guard only while locked on, at ease otherwise (a boss fight without a lock included). The owner picked it
+// with hold E, the coiled guard (2026-12-06, of three filmed: K, E, the blade upright), over ease: the browser opens
+// with 'lock' and HOLD_DEFAULT 'e'; `?stance=ease` is the stand at ease of ADR-no-fight-stance.
+export const STANCE_IDS = Object.freeze(['ease', 'fight', 'lock']);
+export const STANCE_DEFAULT = typeof location !== 'undefined' ? 'lock' : 'fight';
 const SPICK = { id: STANCE_DEFAULT };
-/** 'ease' (no fight stance) or 'fight' (the guard in a fight). */
+/** 'ease' (no fight stance), 'fight' (the guard in a fight) or 'lock' (the guard while locked on). */
 export const stanceMode = () => SPICK.id;
 /** Lab / tests: switch live. Returns the id now set. */
 export function setStanceMode(id) {
