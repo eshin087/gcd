@@ -131,7 +131,8 @@ not stack history here (that is the devlog's job). Keep each section short.
   behind `?wyrmModel=0` as the house style's reference. From the owner's reviews of it: the fire leaves from inside
   the open mouth (not the snout's tip: "from the nose"), the two wings never pass through each other (the buffet
   crossed them), the tail lies out almost straight in a tail strike (`TAIL_STRIKE`, its blows' flash 0.06 s earlier to match;
-  `?tailStrike=0`: it folded under the body, "tucked in"; a bend limit alone still read as tucked), and the buffet's downstroke rumbles and cracks the floor (`WING_GROUND`).
+  `?tailStrike=0`: it folded under the body, "tucked in"; a bend limit alone still read as tucked; round 4's tighter
+  limits read "a bit stiff"), and what the striking tail sweeps through breaks as it passes (`world.tailStrike`), and the buffet's downstroke rumbles and cracks the floor (`WING_GROUND`).
 - **[owner, 2026-12-04] The wyrm's neck** (ADR-wyrm-neck, `?wyrmNeck=0` the neck before): the chest turns and dips
   after the head (CARRY: "More" in round 1, "about right" at yawK 0.6 / yawMax 0.55 / pitchMax 0.3; only in the
   idle, the walk and the head-led moves, `CARRY_MOVES`: in a paw, wing or tail move the chest carries the blows'

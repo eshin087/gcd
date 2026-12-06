@@ -784,7 +784,7 @@ const TAIL = {
   f0: 9, f1: 4.2, z0: 0.65, z1: 0.5, couple: 0.7, maxDev: [0.08, 0.22], // (maxDev: rad, base .. tip)
   // while the tail strikes (owner, 2026-12-05: in the tail lash it lagged and curved off the attack): x `f` the
   // springs' Hz, x `couple` the coupling, x `dev` the lag allowed; `rate` (1/s) how fast it eases in and out
-  weapon: { f: 2, couple: 0.35, dev: 0.3, rate: 8 },
+  weapon: { f: 1.6, couple: 0.35, dev: 0.45, rate: 8 },
 };
 /**
  * The tail's sway, on top of the drake's tail: each bone turned side to side (and `pitch` of that up and down) by

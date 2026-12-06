@@ -50,6 +50,10 @@ export const TUNING = {
   // what its blows do to the world (ADR-107; world/breakTuning.js POWER scale: 1 fells a tree)
   world: {
     melee: 0.7, // a striking part, x its radius in body units (a claw 0.77, the charge's chest 1.2)
+    // a tail strike (the jab, the sweep, the whip: attacks.js tailWorld) along the whole tail and its path each frame
+    // of the strike, once a piece: a tree or a stone it meets goes then (the owner, 2026-12-06: "make sure the trees or
+    // any breakable terrain object breaks the moment the tail hits and sweeps through"; its melee blow, ~0.3, shook them)
+    tailStrike: 2.4,
     stomp: 0.8, leap: 1.4, hop: 1.2, dive: 1.8, // (tuning, 2026-11-15: stomp 1.0, leap 1.7, dive 2.5)
     nova: [1.2, 0.3, 0.45], // (tuning: [2.2, 0.45, 0.45]: its heart flattened ten metres of the clearing)
     // a ground blow (the stomp, a leap, a hop, a dive, the nova) is this much weaker at its rim than at

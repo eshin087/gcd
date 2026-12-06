@@ -472,8 +472,9 @@ const TAIL_DEV = [0.6, 1.2];
  * timings were measured on it); GCD_TAIL_STRIKE=1 runs them on this one (integ timing passes with it).
  */
 const TAIL_STRIKE = {
-  dev: [0.12, 0.3], // (round 3, TAIL_DEV's [0.6, 1.2], still read as tucked in: "it needs to fully lengthen almost straight")
-  curl: 0.15, // of the move's pose.tailCurl kept (the coil a strike asks for, 0.03-0.06 rad a segment, bent it into a hook)
+  dev: [0.2, 0.45], // (round 3, TAIL_DEV's [0.6, 1.2], still read as tucked in: "it needs to fully lengthen almost straight";
+  // round 4, [0.12, 0.3] with curl 0.15: "looks right but a bit stiff")
+  curl: 0.25, // of the move's pose.tailCurl kept (the coil a strike asks for, 0.03-0.06 rad a segment, bent it into a hook)
   rate: 7, // 1/s: how fast the stretch comes in as a strike starts and lets go after it (no pop)
 };
 export const tailStrikeTune = TAIL_STRIKE; // (a console / the Lab may tune it live)

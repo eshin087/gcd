@@ -33,7 +33,8 @@
   - Two changes to the wyrm itself (the drake's too), asked for in the review: its tail strikes lay the tail out
     almost straight (`TAIL_STRIKE` in `rig/anim.js`: the curl and hook out of the rest shape and a tight bend limit on
     the v0.4 solve, which folded the tail under the body as a spin stopped). The straight tail meets the hero sooner,
-    so the jab's, sweep's and whip's flashes come `TUNING.tailStrikeFlash` (0.06 s) earlier to keep each blow on its
+    so the jab's, sweep's and whip's flashes come `TUNING.tailStrikeFlash` (0.06 s) earlier, and what it sweeps
+    through breaks as it passes (`tailWorld`, `TUNING.world.tailStrike`) to keep each blow on its
     flash + lead: a timing change, not only a look. `?tailStrike=0` the solve and flashes before, which the headless
     suites keep (`GCD_TAIL_STRIKE=1` runs them on the new one). And the wing buffet's
     downstroke rumbles and cracks the floor where it lands (`WING_GROUND`: shake, a shock ring, `slam` and `cut`

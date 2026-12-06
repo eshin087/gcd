@@ -660,9 +660,51 @@ function tailSweepPose(d, st, stage, k, dt, spec) {
     pose.speed = 2;
   }
 }
+/**
+ * A tail strike against the world (TUNING.world.tailStrike): each frame of its active, every segment from the tail's
+ * root on sweeps the pieces it lies across and the path its joint took since the last frame, at its height, one blow a
+ * piece a strike (its own swing id). After the hero is struck too: what the tail sweeps through goes as it passes.
+ */
+function tailWorld(d, a, st, stage, k, chain, radii) {
+  const W = d.game.world?.destructibles, P = TUNING.world?.tailStrike ?? 0;
+  if (!W?.sweepRec || !(P > 0)) return;
+  const n = Math.min(chain.n, 63);
+  const on = stage === 'active' || (stage === 'recovery' && k < 0.15);
+  const prev = (st.wPrev ??= new Float32Array(64 * 3));
+  if (on) {
+    const o = (st.wBlow ??= { kind: 'blunt', by: 'boss', dx: 0, dz: 0, y: 0, src: 0 }), w = (st.wSeg ??= { ax: 0, az: 0, bx: 0, bz: 0, r: 0, power: 0 });
+    if (!st.wSrc) st.wSrc = W.swing();
+    o.src = st.wSrc;
+    for (let i = 2; i <= n; i++) {
+      const A = chain.p[i - 1], B = chain.p[i], j = i * 3;
+      const r = Math.max(0.03, radii[Math.min(i, radii.length - 1)] ?? 0.2) * S;
+      w.r = r;
+      w.power = P;
+      o.y = B.y;
+      // the tail lying across a piece
+      o.dx = B.x - prev[j];
+      o.dz = B.z - prev[j + 2];
+      w.ax = A.x; w.az = A.z; w.bx = B.x; w.bz = B.z;
+      W.sweepRec(w, o);
+      // the path its joint swept since the last frame (a fast tail would step over a trunk between frames)
+      if (st.wSeen) {
+        w.ax = prev[j]; w.az = prev[j + 2]; w.bx = B.x; w.bz = B.z;
+        W.sweepRec(w, o);
+      }
+    }
+  }
+  for (let i = 0; i <= n; i++) {
+    const q = chain.p[i], j = i * 3;
+    prev[j] = q.x;
+    prev[j + 1] = q.y;
+    prev[j + 2] = q.z;
+  }
+  st.wSeen = true;
+}
 /** Sweep hit test (after the rig, every frame of the hit: the tail's angle is tracked from its windup). */
 function tailSweepHit(d, a, st, spec, stage, k) {
   const chain = d.rig.tail, radii = d.model.tailRadii, keys = tailKeys(chain.n);
+  tailWorld(d, a, st, stage, k, chain, radii);
   // angle of the visible tail (mid segment) around the root, tracked every frame
   const mid = chain.p[Math.min(9, chain.n)];
   const ang = Math.atan2(mid.x - d.position.x, mid.z - d.position.z);
