@@ -1,4 +1,4 @@
-// node scripts/blender/build-tripo-halcyon.mjs [model.glb] [--render DIR]
+// node scripts/blender/build-tripo-halcyon.mjs [model.glb] [--render DIR] [--clips-from other.glb]
 //
 // Rebuilds src/entities/enemies/halcyon/tripoParts.js: the rigged Tripo AI model of Halcyon (default:
 // docs/art/tripo/halycyon.glb, the file's own spelling) as one skinned body on the hero's skeleton
@@ -16,14 +16,15 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..', '..');
 const { DIM, BODY } = await import('../../src/entities/player/heroDims.js');
 const args = process.argv.slice(2);
-let glb = args.find((a) => a.endsWith('.glb'));
-if (!glb) {
-  // (a worktree without the untracked model: the main checkout's copy)
-  for (const d of [path.join(root, 'docs', 'art', 'tripo'), path.resolve(root, '..', '..', '..', 'docs', 'art', 'tripo')]) {
-    if (existsSync(path.join(d, 'halycyon.glb'))) { glb = path.join(d, 'halycyon.glb'); break; }
-  }
-}
+const ci = args.indexOf('--clips-from');
+let glb = args.find((a, i) => a.endsWith('.glb') && i !== ci + 1);
+// (a worktree without the untracked models: the main checkout's copies)
+const ART = [path.join(root, 'docs', 'art', 'tripo'), path.resolve(root, '..', '..', '..', 'docs', 'art', 'tripo')];
+const art = (f) => ART.map((d) => path.join(d, f)).find((p) => existsSync(p));
+glb ??= art('halycyon.glb');
 if (!glb) throw new Error('no .glb given and no docs/art/tripo/halycyon.glb');
+// the boxing and kicks borrowed for `?halClips=a` (ADR-hal-tripo): Tian Lei's model's, unless another is named
+if (ci < 0 && art('Tian Lei.glb')) args.push('--clips-from', art('Tian Lei.glb'));
 const candidates = [
   process.env.BLENDER,
   'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe',

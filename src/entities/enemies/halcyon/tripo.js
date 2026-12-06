@@ -9,8 +9,9 @@ import { halGoldOf } from './look.js';
 import { REF_CAPE } from './refGear.js';
 
 // HALCYON FROM THE TRIPO MODEL (`?halModel=tripo`; ADR-hal-tripo). The owner, 2026-12-05: new Tripo AI models for the
-// bosses, "use the new rigging and animation, make the existing attacks and moveset look good on the new model". Off by
-// default: today's anchor body (refGear.js) until the owner picks; the headless suites never see it (no URL).
+// bosses, "use the new rigging and animation, make the existing attacks and moveset look good on the new model". The
+// game's default since the owner picked it the same day (HAL_MODEL_DEFAULT); `?halModel=0` today's anchor body
+// (refGear.js); the headless suites keep today's body.
 //
 // The model (docs/art/tripo/halycyon.glb, not committed: a navy suit edged in gold, a gold belt, a gold mantle over the
 // shoulders and a cape to the ankles, blond hair, bare hands) is ONE SKINNED BODY on the hero's skeleton, baked by
@@ -29,8 +30,15 @@ import { REF_CAPE } from './refGear.js';
 // His colours are the anchor's (look.js tintHalcyon, `?halSuit=c` as picked: the navy suit, the gold, the gold cape, the
 // blond): the model's texture only says which part is which, and its tone is the ink-line field that draws its seams.
 
-/** `?halModel=tripo` (read when the module loads: his rig is built once a level; never in the store build). */
-export const halTripoOn = () => !STORE_BUILD && lookOf('halModel', '0') === 'tripo';
+/**
+ * `?halModel=tripo` (read when the module loads: his rig is built once a level; never in the store build). The game's
+ * default since the owner picked it (2026-12-05, from the decision page): a page with no `?halModel=` draws the model,
+ * `?halModel=0` today's body. The headless suites (no `location`) keep today's body, as the hero's suites keep the
+ * Wanderer (gear/looks.js DEFAULT_LOOK): another rig would move every seeded fight. Not in lookSwitch's PICKED for that
+ * reason: PICKED is read headless too.
+ */
+export const HAL_MODEL_DEFAULT = globalThis.location ? 'tripo' : '0';
+export const halTripoOn = () => !STORE_BUILD && lookOf('halModel', HAL_MODEL_DEFAULT) === 'tripo';
 /**
  * The baked model (tripoParts.js, ~0.5 MB), loaded only with the switch on. Its path is a variable so the release
  * bundle (scripts/build.mjs inlines every literal import()) does not carry it to every player and to the build that is
@@ -47,6 +55,13 @@ export async function halTripoParts() {
 let DATA = halTripoOn() ? await halTripoParts() : null;
 /** The model is loaded and his rig will wear it. */
 export const halTripoNow = () => !!DATA && halTripoOn();
+/** `?halLand=a`: he lands between moves and walks (flight.js land, tripoClip.js); only on the model (today's body has
+ *  no legs for the floor: his poses hang them). */
+export const halLandOn = () => halTripoNow() && lookOf('halLand', '0') === 'a';
+/** (`?halClips=a`, with the model) Tian Lei's model's boxing and kicks as his own blows, thrown on the floor (moves.js
+ *  clipMoves; tripoClip.js plays them). `keys`: the same blows on the shared builders' poses, no clip (for comparing). */
+export const halClipsOn = () => halTripoNow() && ['a', 'keys'].includes(lookOf('halClips', '0'));
+export const halClipsPlay = () => halTripoNow() && lookOf('halClips', '0') === 'a';
 /** Loads the model after the module did (the headless suite: `setLook('halModel', 'tripo')`, then this, then the build). */
 export async function halTripoLoad() {
   DATA ??= await halTripoParts();

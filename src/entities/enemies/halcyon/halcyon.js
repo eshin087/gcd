@@ -16,7 +16,7 @@ import { HalFx } from './fx.js';
 import { Glare } from './glare.js';
 import { Flight } from './flight.js';
 import { Terrain } from './terrain.js';
-import { halTripoNow, HAL_TRIPO_LOADOUT, skinHalcyon } from './tripo.js';
+import { halTripoNow, halClipsOn, HAL_TRIPO_LOADOUT, skinHalcyon } from './tripo.js';
 import { HalTripoClip } from './tripoClip.js';
 
 // Halcyon, the Last Saviour: the boss of Halcyon Plaza (`?level=city`; ADR-160). An evil flying strongman
@@ -237,6 +237,8 @@ export class Halcyon extends Duelist {
   weigh(name, def, w) {
     // (the snap blows come with his reworked motion: ADR-225, `?halMotion=a`)
     if (def.snap && !halMotionOn()) return 0;
+    // (his boxing and kicks: Tian Lei's model's clips, only with the Tripo model and `?halClips=a`; ADR-hal-tripo)
+    if (def.halClip && !halClipsOn()) return 0;
     if (def.once || def.beats.some((b) => b.halCurb || b.halArm)) w = this.terrain.weigh(def, w);
     if (!(w > 0)) return 0;
     const pl = this.game.player;

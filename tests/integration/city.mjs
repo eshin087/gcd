@@ -1412,6 +1412,113 @@ async function scenarioTripo() {
   } finally {
     LS.setLook('halModel', null);
   }
+  await scenarioTripoLand(LS, T);
+  await scenarioTripoClips(LS, T);
+}
+
+/** `?halLand=a`: after a close blow nothing follows, he comes down onto the floor and stands; his next move takes him up
+ *  again before its blow; never down through a windup. */
+async function scenarioTripoLand(LS, T) {
+  LS.setLook('halModel', 'tripo');
+  // (the same two moves with the switch off and on: where he is at the second's blow must not change)
+  const take = async (land) => {
+    LS.setLook('halLand', land ? 'a' : null);
+    const G = build();
+    const d = G.game.dragon;
+    duel(G, { dist: 4 });
+    G.game.player.debug.god = true;
+    run(G, 0.1);
+    await new Promise((r) => setTimeout(r, 0)); // (the clips decode on the parts' promise)
+    d.debug.tidy();
+    place(G, 2.2);
+    d.debug.trigger('meetAndGreet');
+    const o = { low: 9, landedT: 0, stand: 0, downInWindup: false, yAt: NaN };
+    run(G, 4, () => {
+      const a = d.brain.act;
+      if (d.flight.landed) o.landedT += 1 / 60;
+      // (a frame after the move began: the flag is the footwork's until flight.frame runs)
+      if (a && a.t > 1 / 30 && a.t < a.recoveryStart && d.flight.landed) o.downInWindup = true;
+      if (!a) o.low = Math.min(o.low, d.position.y);
+      o.stand = Math.max(o.stand, d._tripoClip?.ws ?? 0);
+    }, () => d.mode === 'foot' && d.brain.modeT > 0.6);
+    d.debug.trigger('backhand');
+    const b = d.brain.act?.beats.find((x) => !x.feint);
+    run(G, 3, () => { if (Number.isNaN(o.yAt) && d.brain.act && d.brain.act.t >= b.impact) o.yAt = d.position.y; }, () => !Number.isNaN(o.yAt));
+    return o;
+  };
+  try {
+    const off = await take(false), on = await take(true);
+    assert(off.landedT === 0 && off.low > 0.3, `without the switch he hovers (lowest ${off.low.toFixed(2)} m between the moves)`);
+    assert(on.landedT > 0.25 && on.low < 0.05 && on.stand > 0.5 && !on.downInWindup, `with it, after Meet and Greet he lands and stands (on the floor ${on.landedT.toFixed(2)} s, lowest ${on.low.toFixed(2)} m, stand ${on.stand.toFixed(2)}; never down in a windup)`);
+    assert(Math.abs(on.yAt - off.yAt) < 0.06, `his next move takes him up before its blow (${on.yAt.toFixed(2)} m at the impact; ${off.yAt.toFixed(2)} without landing)`);
+  } finally {
+    LS.setLook('halLand', null);
+    LS.setLook('halModel', null);
+  }
+}
+
+/** `?halClips=a`: the five clip blows keep COMBAT.md's floors; with the switch they play their clip on the floor, the
+ *  skin whole; without it they are not in MOVES. */
+async function scenarioTripoClips(LS, T) {
+  const M = await imp('src/entities/enemies/halcyon/moves.js');
+  const names = Object.keys(M.HAL_CLIP_MOVES);
+  assert(names.length === 5 && !names.some((n) => n in M.MOVES), `five clip blows, none in MOVES without the switch (${names.join(', ')})`);
+  LS.setLook('halModel', 'tripo');
+  LS.setLook('halClips', 'a');
+  Object.assign(M.MOVES, M.HAL_CLIP_MOVES);
+  try {
+    // the move rules (the DATA scenario's, at both ends of the roll): a tell per hit, the first windup >= 0.7 s in phase 1
+    // (COMBAT.md) and >= minFirstWindup after, hits >= minHitGap apart, a zone, the damage caps
+    const CAP = { [TELL.NORMAL]: 26, [TELL.BLUE]: 26, [TELL.RED]: 30, [TELL.BLACK]: 45 };
+    const bad = [];
+    for (const name of names) for (const f of [1, 2, 3]) for (const r of [0, 0.999]) {
+      const A = M.realise(name, f, () => r), real = A.beats.filter((b) => !b.feint), w = real[0].impact - real[0].tellAt;
+      if (!real.every((b) => [TELL.NORMAL, TELL.BLUE, TELL.RED].includes(b.def.tell) && b.def.zone && b.def.damage <= CAP[b.def.tell] && b.def.clip)) bad.push(`${name} P${f}: tell / zone / cap / clip`);
+      if (!(w >= (f === 1 ? 0.7 : TUNING.minFirstWindup) - 1e-6)) bad.push(`${name} P${f}: first windup ${w.toFixed(2)}`);
+      for (let i = 1; i < real.length; i++) if (!(real[i].impact - real[i - 1].impact >= TUNING.minHitGap - 1e-6)) bad.push(`${name} P${f}: hits ${(real[i].impact - real[i - 1].impact).toFixed(2)} s apart`);
+    }
+    assert(!bad.length, `the clip blows keep the floors (first windup >= 0.7 s in phase 1, hits >= ${TUNING.minHitGap} s apart, a tell, a zone)${bad.length ? ': ' + bad.join('; ') : ''}`);
+    const G = build();
+    const d = G.game.dragon, sk = d.rig.root.userData.halSkin;
+    duel(G, { dist: 4 });
+    G.game.player.debug.god = true;
+    run(G, 0.1);
+    await new Promise((r) => setTimeout(r, 0));
+    const C = d._tripoClip;
+    assert(!!C?.attacks && Object.keys(C.attacks).length === 5, `the five clips decoded (${Object.keys(C?.attacks ?? {}).join(', ')})`);
+    const res = [];
+    let nan = 0, far = 0, ok = true;
+    for (const name of names) {
+      d.debug.tidy();
+      place(G, 2);
+      if (!d.debug.trigger(name)) { ok = false; res.push(`${name} did not start`); continue; }
+      let shown = 0, yHit = NaN;
+      const imps = d.brain.act.beats.filter((b) => !b.feint).map((b) => b.impact);
+      run(G, 4, () => {
+        const a = d.brain.act;
+        if (a?.name === name) {
+          shown = Math.max(shown, C.pa);
+          if (Number.isNaN(yHit) && a.t >= imps[0]) yHit = d.position.y;
+        }
+        for (const p of sk.parts) {
+          const v = p.geo.attributes.position.array;
+          for (let i = 0; i < v.length; i += 9) {
+            if (!Number.isFinite(v[i] + v[i + 1] + v[i + 2])) nan++;
+            else far = Math.max(far, Math.hypot(v[i], v[i + 1] - 0.9, v[i + 2]));
+          }
+        }
+      }, () => quiet(d) && d.mode === 'foot');
+      if (!(shown > 0.99 && yHit < 0.08)) ok = false;
+      res.push(`${name} clip ${shown.toFixed(2)}, ${yHit.toFixed(2)} m up at the blow`);
+    }
+    out(`   ${res.join(' · ')}`);
+    assert(ok, 'each clip blow plays its clip in full, on the floor at its blow');
+    assert(nan === 0 && far < 2.2, `the skin whole through the clip blows (${nan} NaN; the farthest ${far.toFixed(2)} m from his middle)`);
+  } finally {
+    for (const n of names) delete M.MOVES[n];
+    LS.setLook('halClips', null);
+    LS.setLook('halModel', null);
+  }
 }
 
 // ================================================================== scenario: looks

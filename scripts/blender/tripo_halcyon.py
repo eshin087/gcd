@@ -1,6 +1,6 @@
 # Run by scripts/blender/build-tripo-halcyon.mjs inside a headless Blender:
 #   blender --background --factory-startup --python tripo_halcyon.py -- <dims.json> <model.glb> <out tripoParts.js>
-#           [--render DIR]
+#           [--render DIR] [--clips-from <another model.glb>]
 #
 # Halcyon from a rigged Tripo AI model (`?halModel=tripo`, src/entities/enemies/halcyon/tripo.js; ADR-hal-tripo). The
 # model (docs/art/tripo/halycyon.glb, not committed: a navy suit edged in gold, a gold belt, a gold mantle and a cape to the
@@ -18,7 +18,9 @@
 #   5. each joint's map from the model's bind pose onto the rig's rest (a limb turned from the model's bone onto the
 #      rig's and stretched along it within reason; the torso and the head where the model has them): a vertex is drawn
 #      at sum_k w_k * joint_k * map_k(p), so at rest every piece meets its neighbours exactly as the model has it;
-#   6. the model's own clips (walk, run) turned onto the rig's joints (tripo_hero.py's section 6), for tripoClip.js.
+#   6. the model's own clips (walk, run) turned onto the rig's joints (tripo_hero.py's section 6), for tripoClip.js;
+#      with `--clips-from <glb>`, another Tripo model's boxing and kicks (box_*, front_kick_*: Tian Lei's), turned onto
+#      the rig from that model's own bind pose (`?halClips=a`); `--eff <file>` writes their hands' and feet's paths.
 # --render DIR writes the classes (front, side, back).
 import base64
 import colorsys
@@ -430,71 +432,117 @@ CLIP_PARENT = {'spine': 'pelvis', 'chest': 'spine', 'head': 'chest', 'upperR': '
 CAX = Matrix(((1, 0, 0), (0, 0, 1), (0, -1, 0)))  # Blender -> game axes
 
 
-def rig_off(j):
-    if j in ('pelvis', 'spine', 'chest', 'head') or j.startswith('foot'):
-        return Matrix.Identity(3)
-    a, b = MJ[j], MEND[j]
-    A, B = J[j], END[j]
-    return (b - a).normalized().rotation_difference((B - A).normalized()).to_matrix()
+def bake_clips(arm, AW, K, MJ, MEND, pick, CLIPS):
+    """Each action of `arm` that pick(name) names (-> (clip name, loop)) sampled onto the rig's joints into CLIPS."""
+    A3 = AW.to_3x3().normalized()
+    pb_of = {pb.name.split(':')[-1]: pb for pb in arm.pose.bones}
+
+    def off(j):
+        if j in ('pelvis', 'spine', 'chest', 'head') or j.startswith('foot'):
+            return Matrix.Identity(3)
+        return (MEND[j] - MJ[j]).normalized().rotation_difference((END[j] - J[j]).normalized()).to_matrix()
+
+    ad = arm.animation_data
+    if not ad:
+        return
+    for t in ad.nla_tracks:
+        t.mute = True
+    hips_rest = AW @ pb_of['Hips'].bone.head_local
+    leg_k = (J['thighR'].y - J['footR'].y) / max(0.1, (MJ['thighR'].y - MJ['footR'].y))  # the hips' travel at the rig's legs
+    fps = bpy.context.scene.render.fps / bpy.context.scene.render.fps_base
+    for act in list(bpy.data.actions):
+        got = pick(act.name.split('.')[0].lower())
+        if not got:
+            continue
+        name, loop = got
+        ad.action = act
+        try:
+            if getattr(act, 'slots', None) and len(act.slots):
+                ad.action_slot = act.slots[0]
+        except Exception:
+            pass
+        f0, f1 = int(round(act.frame_range[0])), int(round(act.frame_range[1]))
+        frames = list(range(f0, f1)) if loop else list(range(f0, f1 + 1))  # (a loop's last frame is its first again)
+        Q, HIP, FOOT, EFF = [], [], [], []
+        prev = {}
+        for fr in frames:
+            bpy.context.scene.frame_set(fr)
+            Gs = {}
+            for j in CLIP_J:
+                pb = pb_of[CLIP_BONE[j]]
+                Dm = (pb.matrix @ pb.bone.matrix_local.inverted()).to_3x3().normalized()
+                Rg = CAX @ (A3 @ Dm @ A3.inverted()) @ CAX.transposed()
+                Gs[j] = Rg @ off(j).inverted()
+            for j in CLIP_J:
+                L = Gs[j] if j not in CLIP_PARENT else Gs[CLIP_PARENT[j]].inverted() @ Gs[j]
+                q = L.to_quaternion()
+                if j in prev and prev[j].dot(q) < 0:
+                    q.negate()
+                prev[j] = q
+                Q += [q.x, q.y, q.z, q.w]
+            hp = pb_of['Hips']
+            h = CAX @ ((AW @ hp.head) - hips_rest) * K
+            if not loop:
+                h = h * leg_k
+            HIP.append(h)
+            fl = CAX @ ((AW @ pb_of['LeftFoot'].head) - (AW @ hp.head)) * K
+            FOOT.append(fl.z)
+            EFF.append({e: tuple(round(c, 2) for c in (CAX @ ((AW @ pb_of[e].head) - (AW @ hp.head)) * K))
+                        for e in ('RightHand', 'LeftHand', 'RightFoot', 'LeftFoot')})
+        n = len(frames)
+        if loop:
+            dur = n / fps
+            travel = (HIP[-1].z - HIP[0].z) * n / max(1, n - 1) if n > 1 else 0.0
+            if abs(travel) > 0.2:
+                speed = abs(travel) / dur
+                HIP = [h - Vector((0, 0, travel * i / n)) for i, h in enumerate(HIP)]
+            else:
+                speed = 2 * (max(FOOT) - min(FOOT)) / dur
+            hz = sum(h.z for h in HIP) / n
+            HIP = [Vector((h.x, h.y, h.z - hz)) for h in HIP]
+        else:
+            dur, speed = (n - 1) / fps, 0.0  # (an attack keeps its travel: the step is drawn on the body)
+        CLIPS[name] = {'n': n, 'dur': dur, 'speed': speed, 'loop': loop,
+                       'q': b64(struct.pack(f'<{len(Q)}h', *(max(-32767, min(32767, round(x * 32767))) for x in Q))),
+                       'hip': b64(q16([c for h in HIP for c in h]))}
+        if not loop:
+            CLIPS[name]['eff'] = EFF
+        print(f'clip {name} ({act.name}): {n} frames, {dur:.2f} s, {speed:.2f} m/s, hips y {min(h.y for h in HIP):+.3f}..{max(h.y for h in HIP):+.3f} m')
 
 
 CLIPS = {}
-A3 = AW.to_3x3().normalized()
-pb_of = {pb.name.split(':')[-1]: pb for pb in arm.pose.bones}
-ad = arm.animation_data
-if ad:
-    for t in ad.nla_tracks:
-        t.mute = True
-for act in list(bpy.data.actions):
-    name = 'run' if act.name.lower().startswith('run') else 'walk' if act.name.lower().startswith('walk') else None
-    if not name or not ad:
-        continue
-    ad.action = act
-    try:
-        if getattr(act, 'slots', None) and len(act.slots):
-            ad.action_slot = act.slots[0]
-    except Exception:
-        pass
-    f0, f1 = int(round(act.frame_range[0])), int(round(act.frame_range[1]))
-    fps = bpy.context.scene.render.fps / bpy.context.scene.render.fps_base
-    frames = list(range(f0, f1))  # (the last frame is the first again)
-    Q, HIP, FOOT = [], [], []
-    prev = {}
-    for fr in frames:
-        bpy.context.scene.frame_set(fr)
-        Gs = {}
-        for j in CLIP_J:
-            pb = pb_of[CLIP_BONE[j]]
-            Dm = (pb.matrix @ pb.bone.matrix_local.inverted()).to_3x3().normalized()
-            Rg = CAX @ (A3 @ Dm @ A3.inverted()) @ CAX.transposed()
-            Gs[j] = Rg @ rig_off(j).inverted()
-        for j in CLIP_J:
-            L = Gs[j] if j not in CLIP_PARENT else Gs[CLIP_PARENT[j]].inverted() @ Gs[j]
-            q = L.to_quaternion()
-            if j in prev and prev[j].dot(q) < 0:
-                q.negate()
-            prev[j] = q
-            Q += [q.x, q.y, q.z, q.w]
-        hp = pb_of['Hips']
-        h = CAX @ ((AW @ hp.head) - (AW @ hp.bone.head_local)) * K
-        HIP.append(h)
-        fl = CAX @ ((AW @ pb_of['LeftFoot'].head) - (AW @ hp.head)) * K
-        FOOT.append(fl.z)
-    n = len(frames)
-    dur = n / fps
-    travel = HIP[-1].z - HIP[0].z if n > 1 else 0.0
-    travel = travel * n / max(1, n - 1)
-    if abs(travel) > 0.2:
-        speed = abs(travel) / dur
-        HIP = [h - Vector((0, 0, travel * i / n)) for i, h in enumerate(HIP)]
-    else:
-        speed = 2 * (max(FOOT) - min(FOOT)) / dur
-    hz = sum(h.z for h in HIP) / n
-    HIP = [Vector((h.x, h.y, h.z - hz)) for h in HIP]
-    CLIPS[name] = {'n': n, 'dur': dur, 'speed': speed,
-                   'q': b64(struct.pack(f'<{len(Q)}h', *(max(-32767, min(32767, round(x * 32767))) for x in Q))),
-                   'hip': b64(q16([c for h in HIP for c in h]))}
-    print(f'clip {name} ({act.name}): {n} frames, {dur:.2f} s, {speed:.2f} m/s, bob {min(h.y for h in HIP):+.3f}..{max(h.y for h in HIP):+.3f} m')
+bake_clips(arm, AW, K, MJ, MEND,
+           lambda nm: ('run', True) if nm.startswith('run') else ('walk', True) if nm.startswith('walk') else None, CLIPS)
+
+# (`--clips-from <glb>`: another Tripo model's fighting clips, the boxing and the kicks (box_*, front_kick_*), turned onto
+# the same rig's joints from THAT model's own bind pose, so they fit Halcyon's skin as his own walk does: `?halClips=a`)
+CLIPS_FROM = opt('--clips-from')
+if CLIPS_FROM:
+    have = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=CLIPS_FROM)
+    arm2 = next(x for x in bpy.data.objects if x.type == 'ARMATURE' and x not in have)
+    o2 = next(x for x in bpy.data.objects if x not in have and x.type == 'MESH' and x.vertex_groups)
+    z2 = [(o2.matrix_world @ v.co).z for v in o2.data.vertices]
+    K2 = HEIGHT / (max(z2) - min(z2))
+    AW2 = arm2.matrix_world
+    bone2 = {bb.name.split(':')[-1]: bb for bb in arm2.data.bones}
+    h2 = AW2 @ bone2['Hips'].head_local
+    G2 = lambda co: Vector(((co.x - h2.x) * K2, (co.z - min(z2)) * K2, -(co.y - h2.y) * K2))
+    BH2 = {nn: G2(AW2 @ bb.head_local) for nn, bb in bone2.items()}
+    MJ2, MEND2 = {}, {}
+    for s_, side in (('R', 'Right'), ('L', 'Left')):
+        MJ2[f'upper{s_}'], MJ2[f'fore{s_}'] = BH2[f'{side}Arm'], BH2[f'{side}ForeArm']
+        MJ2[f'thigh{s_}'], MJ2[f'shin{s_}'], MJ2[f'foot{s_}'] = BH2[f'{side}UpLeg'], BH2[f'{side}Leg'], BH2[f'{side}Foot']
+        MEND2[f'upper{s_}'], MEND2[f'fore{s_}'] = MJ2[f'fore{s_}'], BH2[f'{side}Hand']
+        MEND2[f'thigh{s_}'], MEND2[f'shin{s_}'] = MJ2[f'shin{s_}'], MJ2[f'foot{s_}']
+    print(f'clips from {os.path.basename(CLIPS_FROM)}: scale {K2:.3f}')
+    bake_clips(arm2, AW2, K2, MJ2, MEND2,
+               lambda nm: (nm, False) if nm.startswith(('box_', 'front_kick_')) else None, CLIPS)
+    EFF_OUT = opt('--eff')  # (`--eff <file>`: the hands' and feet's paths, for picking contact frames; not committed)
+    if EFF_OUT:
+        with open(EFF_OUT, 'w', encoding='utf-8', newline='\n') as fh:
+            json.dump({k: v['eff'] for k, v in CLIPS.items() if 'eff' in v}, fh)
+        print(f'contacts (hands and feet from the hips, per frame) -> {EFF_OUT}')
 
 # ------------------------------------------------------------------ the module
 EYE = G(Vector((hip0.x + EYE_MODEL[0], EYE_MODEL[1], EYE_MODEL[2])))
@@ -525,10 +573,12 @@ for m in MATS:
     lines.append(f"  {m}: {{ n: {Q_['n']}, src: '{Q_['src']}', nrm: '{Q_['nrm']}', k: '{Q_['k']}', i: '{Q_['i']}' }},")
 lines.append('};')
 lines.append("// the model's clips on the rig (6): per frame each of HAL_TRIPO_JOINTS' local turn (Int16 / 32767 x, y, z, w) and the")
-lines.append("// hips' offset (Int16 / 8192 m); `speed` m/s at which the feet keep pace with the ground")
+lines.append("// hips' offset (Int16 / 8192 m); `speed` m/s at which the feet keep pace with the ground; `loop: false` an attack")
+lines.append("// (another model's: --clips-from), its hips' travel kept")
 lines.append('export const HAL_TRIPO_CLIPS = {')
 for nm_, C_ in sorted(CLIPS.items()):
-    lines.append(f"  {nm_}: {{ n: {C_['n']}, dur: {C_['dur']:.4f}, speed: {C_['speed']:.4f}, q: '{C_['q']}', hip: '{C_['hip']}' }},")
+    lp = '' if C_['loop'] else ', loop: false'
+    lines.append(f"  {nm_}: {{ n: {C_['n']}, dur: {C_['dur']:.4f}, speed: {C_['speed']:.4f}{lp}, q: '{C_['q']}', hip: '{C_['hip']}' }},")
 lines.append('};')
 lines.append("// his eyes (the model's pupils), in the head joint's space at rest, m: the beams start between them")
 lines.append(f'export const HAL_TRIPO_EYES = {{ x: {abs(EYE_L.x):.4f}, y: {EYE_L.y:.4f}, z: {EYE_L.z:.4f} }};')

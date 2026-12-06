@@ -4,6 +4,7 @@ import { TELL, RESULT } from '../../../combat/rules.js';
 import { perPhase } from '../duelist/realise.js';
 import { TUNE as HERO_TUNE } from '../../player/player.js';
 import { halMotionOn, halLimbsOn, halZipOn } from './motion.js';
+import { halLandOn } from './tripo.js';
 
 // Halcyon's flight (ADR-160): the rule that keeps a sword fight fair, the pass, the crash, the carry.
 //
@@ -42,6 +43,9 @@ export class Flight {
     this.cr = { on: false };
     this.carry = { on: false };
     this.hold = 0;
+    /** On the floor between moves (`?halLand=a`: land()). */
+    this.landed = false;
+    this._landT = 0;
     this.stats = { out: 0, outMax: 0, outFoot: 0, outPhase: [0, 0, 0], passes: 0, crashes: 0, skids: 0, carries: 0 };
     this._t = 0;
     this._o = { kind: 'blunt', by: 'player', dx: 0, dz: 0, y: 1.0, src: -1, scar: true };
@@ -53,6 +57,8 @@ export class Flight {
   }
 
   reset() {
+    this.landed = false;
+    this._landT = 0;
     this.pass.on = false;
     this.cr.on = false;
     this.carry.on = false;
@@ -86,7 +92,7 @@ export class Flight {
         return 6 + (F.hover - 6) * ease(u);
       }
       case 'foot':
-        return F.hover + this._zipRise();
+        return this.landed ? 0 : F.hover + this._zipRise();
       case 'act': {
         const a = br.act;
         if (a?.def?.transition) {
@@ -96,6 +102,9 @@ export class Flight {
         }
         // a move spent on the floor (Meteor, the falling sky): its recovery on the ground
         if (a?.def?.grounded && a.t >= a.recoveryStart) return 0;
+        // his boxing and kicks (`?halClips=a`): thrown on the floor, from the windup on
+        if (a?.def?.halClip) return 0;
+        if (this.landed) return 0;
         if (a && halMotionOn()) return this._dip(a, F.hover);
         return F.hover;
       }
@@ -104,6 +113,36 @@ export class Flight {
       default:
         return 0;
     }
+  }
+
+  /** (`?halLand=a`, ADR-hal-tripo) Whether he stands on the floor now. Two ways down: the recovery of a close blow
+   *  (a punch or a kick, `mo` beats) that no next move follows straight on (a breather or plain footwork after it),
+   *  and footwork slow and near the hero for T.land.after s. He stays down through footwork while slower than
+   *  speed x lift; his next move, or a run, takes him off again (fast: liftEase). */
+  _land(dt) {
+    const L = this.T.land, d = this.d;
+    if (!L || !halLandOn()) {
+      this.landed = false;
+      this._landT = 0;
+      return;
+    }
+    const v = d.pilot?.groundVel, pl = this.game?.player?.position;
+    const sp = v ? Math.hypot(fin(v.x), fin(v.z)) : 0, dist = pl ? Math.hypot(pl.x - d.position.x, pl.z - d.position.z) : Infinity;
+    if (d.mode === 'act') {
+      this._landT = 0;
+      this.landed = this._landAct(d.brain.act);
+      return;
+    }
+    this._landT = d.mode === 'foot' && sp <= L.speed && dist <= L.near ? this._landT + dt : 0;
+    if (!this.landed) this.landed = this._landT >= L.after;
+    else if (d.mode !== 'foot' || sp > L.speed * L.lift) this.landed = false;
+  }
+
+  /** A close blow's recovery with nothing chained straight after it: he comes down onto the floor. */
+  _landAct(a) {
+    if (!a || a.def?.transition || a.def?.counter || a.t < a.recoveryStart || a.next) return false;
+    if (a.end - a.t < (this.T.land.minLeft ?? 0)) return this.landed;
+    return a.beats.some((b) => !!b.def?.mo);
   }
 
   /** (ADR-295, `?halZip=a`) A long dash at the hero flown up off the street: from `riseFrom` m/s his
@@ -142,13 +181,16 @@ export class Flight {
     if (this.cr.on) this._crash(dt);
     if (this.carry.on) this._carry(dt);
     if (this.hold > 0) this._hold(dt);
+    this._land(dt);
     if (!this.owns() && !d.brain.falling) {
       const want = this._want();
       const F = this.T.fly;
       this._t += dt;
       const bob = want > 0.2 ? F.bob * Math.sin(this._t * F.bobHz * Math.PI * 2) : 0;
-      // (`?halZip=a`: he flies his dashes' arcs fast, up and down, at `zip.lift`)
-      const ez = halZipOn() && this.T.zip ? Math.max(F.ease, this.T.zip.lift) : F.ease;
+      // (`?halZip=a`: he flies his dashes' arcs fast, up and down, at `zip.lift`; `?halLand=a`: off the floor quickly;
+      // `?halClips=a`: down to the floor quickly for his boxing and kicks)
+      let ez = halZipOn() && this.T.zip ? Math.max(F.ease, this.T.zip.lift) : F.ease;
+      if ((halLandOn() && want > p.y && p.y < F.hover * 0.8) || d.brain.act?.def?.halClip) ez = Math.max(ez, this.T.land?.liftEase ?? ez);
       const k = 1 - Math.exp(-dt * (want < p.y ? ez * 1.6 : ez));
       p.y += (want + bob - p.y) * k;
       if (!(p.y >= 0)) p.y = 0;
