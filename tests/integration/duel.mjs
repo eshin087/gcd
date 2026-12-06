@@ -5502,7 +5502,12 @@ async function scenarioKillFrame() {
     };
     const l0 = lance('0'), la = lance('a'), lc = lance('c'), ld = lance('d');
     out(`   lance 0: reaches ${l0.far.toFixed(2)} m past him · a: ${la.far.toFixed(2)} m, ${la.n} blobs · c: ${lc.far.toFixed(2)} m, splat ${lc.splat} (a: ${la.splat})`);
-    assert(LN.DBLANCE_DEFAULT === '0', '?dbLance=0 is the default: the kill frame as the owner last saw it');
+    assert(LN.DBLANCE_DEFAULT === '0', '?dbLance=0 is the headless default (the browser default is m, the owner pick of 2026-12-06)');
+    {
+      // the browser's default: the same module read where a page's location exists
+      const src = fs.readFileSync(`${ROOT}/src/combat/killLance.js`, 'utf8');
+      assert(/DBLANCE_DEFAULT = typeof location === 'undefined' \? '0' : 'm';/.test(src), '?dbLance: the browser default is m, the headless one 0');
+    }
     assert(la.far >= LN.LANCE_LOOK.line.len.a - 0.3 && la.far > l0.far + 2, `?dbLance=a: the lance reaches ${la.far.toFixed(2)} m out of his back (want ${LN.LANCE_LOOK.line.len.a} m; without it ${l0.far.toFixed(2)} m)`);
     assert(la.pal === FP.FIRE_PALETTES.glare && l0.pal === FP.FIRE_PALETTES.glareDeep, '?dbLance: the void slot lent the brighter glare (the deep crimson without it)');
     assert(lc.splat > la.splat + 100, `?dbLance=c: the ink splat drawn as the impact frames begin (${lc.splat} blobs then; a ${la.splat})`);

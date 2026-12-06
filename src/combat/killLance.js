@@ -108,7 +108,8 @@ const q = (name) => {
     return null;
   }
 };
-export const DBLANCE_DEFAULT = '0';
+// the owner's pick, 2026-12-06 (round 17): m, the beam through him; the headless suites keep it off unless a test asks
+export const DBLANCE_DEFAULT = typeof location === 'undefined' ? '0' : 'm';
 /** The switch (the Lab cycles it). */
 export const DB_LANCE = { opts: OPTS, mode: OPTS.includes(q('dbLance')) ? q('dbLance') : DBLANCE_DEFAULT };
 export const setDbLance = (m) => (DB_LANCE.mode = OPTS.includes(m) ? m : DBLANCE_DEFAULT);
