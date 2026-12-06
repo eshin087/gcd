@@ -4,5 +4,5 @@
   on, he takes the coiled guard and keeps it while he moves.
 
 ## What's new
-- A new look for gcd is being tried behind a link switch (`?heroLook=tripo`); it is not on by default.
+- A new look for gcd is being tried behind a link switch; it is not on by default.
 - Locked on, gcd holds the coiled guard while he walks and runs.
