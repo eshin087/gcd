@@ -7,6 +7,7 @@ import { Gait } from './gait.js';
 import { fixOn } from '../motionFix.js';
 import { lookOf } from '../../enemies/duelist/lookSwitch.js';
 import { NeckCollar } from './collar.js';
+import { TAIL_GIVE, TAIL_SETTLE, TAIL_SETTLE_NAME } from '../tailGive.js';
 
 /**
  * ?wyrmNeck= (ADR-wyrm-neck; the owner's audit, 2026-12-03: "the transition from neck and chest doesn't look
@@ -259,6 +260,7 @@ export function createPose() {
     tailStiff: 1, // spring stiffness multiplier (tail sweep keeps the tail extended)
     tailLift: 1, // 1 = the arched resting tail (REST_POSE.tail), 0 = dragged low (tail sweep, stomp tripod)
     tailLegacy: false, // the v0.4 tail solve exactly (the tail sweep: its hit spheres ride the chain)
+    tailStraight: false, // a tail strike (jab, sweep, whip): with tailLegacy, the straight striking tail (TAIL_STRIKE)
     eyes: 1,
     idle: 0, // 1 = no attack running (the AI's idle / walk): the rig's idle life plays
     speed: 0, // ground speed for the gait
@@ -316,6 +318,7 @@ export function resetPose(p) {
   p.tailStiff = 1;
   p.tailLift = 1;
   p.tailLegacy = false;
+  p.tailStraight = false;
   p.eyes = 1;
   p.idle = 0;
   return p;
@@ -457,6 +460,35 @@ const TAIL_SINK = 0.55;
 const WHISKER = { k: [160, 26], zeta: 0.32, wave: 1.6 };
 /** Tail segments swing at most this far from their rest direction (rad: soft from [0], capped at [1]). */
 const TAIL_DEV = [0.6, 1.2];
+/**
+ * The tail's strikes (the jab, the sweep, the whip: pose.tailStraight with pose.tailLegacy) lay it out almost straight:
+ * the v0.4 solve had no limit there, and as the spin stopped the tail folded back under the body (the lash's jab tip
+ * came in to 2.8 m from the root), so it read as tucked away, not as a weapon that reaches the hero; "it needs to
+ * fully lengthen almost straight" (the owner, 2026-12-05). Most of the move's curl and all of the hook go from the
+ * rest shape and each segment stays within `dev` (rad: soft from [0], capped at [1]) of it, eased in and out
+ * (`rate`): the tip lies at 91-96 % of the tail's length through the strikes. Its hit spheres ride this chain: the
+ * blow is where it is drawn. It meets the hero sooner than the folded tail the impacts were set on, so those blows'
+ * flashes come TUNING.tailStrikeFlash earlier (attacks.js tailFlash). The turn that puts its back to the hero keeps
+ * the v0.4 tail, the slam its own. `?tailStrike=0` the v0.4 solve and flashes; the headless suites keep it (their
+ * timings were measured on it); GCD_TAIL_STRIKE=1 runs them on this one (integ timing passes with it).
+ */
+const TAIL_STRIKE = {
+  // (round 3, TAIL_DEV's [0.6, 1.2], still read as tucked in: "it needs to fully lengthen almost straight"; round 4,
+  // [0.12, 0.3] with curl 0.15: "looks right but a bit stiff"; round 5, [0.2, 0.45] with 0.25: "still too stiff").
+  // How stiff, `?tailGive=` (tailGive.js): dev, curl, the tip's give (grow, cap) and the springs (stiff)
+  dev: TAIL_GIVE.dev,
+  curl: TAIL_GIVE.curl, // of the move's pose.tailCurl kept (the coil a strike asks for, 0.03-0.06 rad a segment, bent it into a hook)
+  grow: TAIL_GIVE.grow,
+  cap: TAIL_GIVE.cap,
+  stiff: TAIL_GIVE.stiff, // x the move's tailStiff in a strike
+  settle: TAIL_SETTLE, // how it comes to rest after a strike (tailGive.js TAIL_SETTLES, ?tailSettle=)
+  rate: 7, // 1/s: how fast the stretch comes in as a strike starts and lets go after it (no pop)
+};
+export const tailStrikeTune = TAIL_STRIKE; // (a console / the Lab may tune it live)
+const TAIL_STRIKE_ON = globalThis.location ? new URLSearchParams(globalThis.location.search).get('tailStrike') !== '0' : globalThis.process?.env?.GCD_TAIL_STRIKE === '1';
+/** The straight striking tail is on (its blows' flashes come TUNING.tailStrikeFlash earlier: attacks.js tailFlash). */
+export const tailStrikeOn = () => TAIL_STRIKE_ON;
+const TAIL_SETTLE_ON = TAIL_SETTLE_NAME !== '0'; // (`?tailSettle=0`: no settle, the tail wiggles on as in round 6)
 
 const mixParams = (a, b, t, out) => {
   for (const k in a) out[k] = a[k] + ((b[k] ?? 0) - a[k]) * t;
@@ -589,6 +621,9 @@ export class Rig {
       hover: 0, glide: 0, dive: 0,
     };
     this.s.tailNew = 1; // 0..1 the round-2 tail limits (0 = the v0.4 solve: pose.tailLegacy)
+    this.s.tailStrike = 0; // 0..1 the strike's straight tail (TAIL_STRIKE)
+    this.s.tailAfter = 0; // 1 .. 0 over TAIL_STRIKE.settle.hold s after a strike
+    this.s.tailCalm = 0; // 0..1 the tail's settle (TAIL_STRIKE.settle: its springs damped toward a stop; glbModel.js reads it)
     this.s.drape = [0, 0];
     this.time = 0;
     this.breathPhase = 0;
@@ -892,7 +927,7 @@ export class Rig {
     this._leftFlat.set(fwdFlat.z, 0, -fwdFlat.x);
 
     this._updateNeck(dt, pose, snap, qChestG, qNeckBase, qChest);
-    this._updateTail(dt, snap, qTailBase, pose.tailStiff, pose.tailLegacy);
+    this._updateTail(dt, snap, qTailBase, pose.tailStiff, pose.tailLegacy, pose.tailStraight);
     this._updateLegs(dt, pose, snap, lying, fwd, up, left, fwdFlat);
     this._updateWings(dt, lying, qChest, fwdFlat, up, snap);
 
@@ -1492,7 +1527,7 @@ export class Rig {
     }
   }
 
-  _updateTail(dt, snap, qTailBase, stiff = 1, legacy = false) {
+  _updateTail(dt, snap, qTailBase, stiff = 1, legacy = false, straight = false) {
     const s = this.s, tail = this.tail;
     const set = (o, pitch0, pitchStep, yaw0, yawStep, yawCurve, waveAmp, wavePhase) => {
       o.pitch0 = pitch0;
@@ -1507,9 +1542,14 @@ export class Rig {
     // standing: leaves the rump ~20° down, lies on the ground from ~40 %, hooks to model-right;
     // a big tailCurl (tail sweep) straightens the hook. Resting (s.tailLift) it arches instead: carried
     // off the rump about level and sweeping down to the ground in a long curve (REST_POSE.tail)
-    const hook = TAIL_HOOK * clamp(1 - Math.abs(s.tailCurl) * 8, 0, 1);
+    // a strike (TAIL_STRIKE) straightens it: most of the curl and all of the hook go, so it lies out to its length
+    // (a strike only: the turn that puts its back to the hero keeps the v0.4 tail, the tail slam its own)
+    const strike = legacy && straight && TAIL_STRIKE_ON ? 1 : 0;
+    s.tailStrike = snap ? strike : damp(s.tailStrike ?? 0, strike, TAIL_STRIKE.rate, dt);
+    const ts = s.tailStrike, curl = s.tailCurl * (1 - (1 - TAIL_STRIKE.curl) * ts);
+    const hook = TAIL_HOOK * clamp(1 - Math.abs(s.tailCurl) * 8, 0, 1) * (1 - ts);
     const R = REST_POSE.tail, lw = s.tailLift;
-    const base = set(this._tb[0], lerp(-0.8, R.pitch0, lw), lerp(0.07, R.pitchStep, lw), 0, s.tailCurl + 0.035 * hook / TAIL_HOOK, hook, s.tailWave, this.time * 1.4);
+    const base = set(this._tb[0], lerp(-0.8, R.pitch0, lw), lerp(0.07, R.pitchStep, lw), 0, curl + 0.035 * hook / TAIL_HOOK, hook, s.tailWave * (1 - ts), this.time * 1.4);
     base.pitchCurve = R.pitchCurve * lw;
     base.dipAmp = R.dipAmp * lw;
     // in the air it streams back as a rudder, a little below level (a 15.6 m tail held 34° down reached
@@ -1535,11 +1575,27 @@ export class Rig {
     tail.buildRest(this._pTailBase, qTailBase, p);
     tail.devSoft = tw < 1e-3 ? Infinity : TAIL_DEV[0] + loose;
     tail.devMax = tw < 1e-3 ? Infinity : TAIL_DEV[1] + loose;
+    if (ts > 1e-3) {
+      // (eased: the limits close in from loose as the strike starts, and open out again after it)
+      const lo = (1 - ts) * 6;
+      tail.devSoft = Math.min(tail.devSoft, TAIL_STRIKE.dev[0] + lo);
+      tail.devMax = Math.min(tail.devMax, TAIL_STRIKE.dev[1] + lo);
+    }
+    tail.devGrow = TAIL_STRIKE.grow * ts;
+    tail.devCap = ts > 1e-3 ? TAIL_STRIKE.cap + (1 - ts) * 6 : Infinity;
     if (snap) tail.snap();
     else {
-      this._stiff = damp(this._stiff ?? 1, stiff, 6, dt);
+      this._stiff = damp(this._stiff ?? 1, stiff * (1 - (1 - TAIL_STRIKE.stiff) * ts), 6, dt);
       tail.relax = !legacy && fixOn() && s.airborne < 0.5 ? 4 : 0; // (the motion audit: kinks where it meets the ground smoothed out; not in flight)
-      tail.spring(Math.min(dt, 1 / 30), 70 * this._stiff, 10 * this._stiff * this._stiff, 0.5);
+      // the settle (TAIL_STRIKE.settle): how fast the rest shape's tip moves (a strike or a turn drives it at
+      // 17 - 270 m/s; once the move lets go it drifts at under 9)
+      const SE = TAIL_STRIKE.settle, rt = (this._rTip ??= tail.rest[tail.n].clone());
+      const sp = dt > 0 ? rt.distanceTo(tail.rest[tail.n]) / dt : 0;
+      rt.copy(tail.rest[tail.n]);
+      s.tailAfter = ts > 0.05 ? 1 : Math.max(0, s.tailAfter - dt / SE.hold);
+      const u = clamp((sp - SE.drive[0]) / (SE.drive[1] - SE.drive[0]), 0, 1);
+      s.tailCalm = TAIL_SETTLE_ON ? damp(s.tailCalm, Math.max(ts, s.tailAfter) * (1 - u * u * (3 - 2 * u)), SE.rate, dt) : 0;
+      tail.spring(Math.min(dt, 1 / 30), 70 * this._stiff, 10 * this._stiff * this._stiff, 0.5 + (SE.zeta - 0.5) * s.tailCalm);
     }
     tail.apply(qTailBase, this._q[2]);
   }

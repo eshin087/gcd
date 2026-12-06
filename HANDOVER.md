@@ -129,8 +129,17 @@ not stack history here (that is the devlog's job). Keep each section short.
 - **[owner, 2026-11-26] Bosses are drawn like the hero in STYLE, not in colours** (ADR-193, ADR-220): each boss
   keeps his own colours, outfit and detail (Shen Hui's straw hat). Darkening a boss toward the hero's cloak
   was rejected.
-- **[owner, 2026-11-20] The wyrm: build C** (lean, head high, quill mane; ADR-123, `?wyrmLook=`). Keep its
-  surface, letters and palette: three full redraws were rejected. Change build, pose and menace only.
+- **[owner, 2026-12-05] The wyrm is the owner's own GLB model in its own texture** (ADR-wyrm-glb, `?wyrmModel=0`
+  the drake, `tripo` the model in the wyrm's letters, which they liked less). The drake's rig still drives it: keep
+  the GLB's points on the rig's (mouth, finger tips, feet, tail). Before it, **[owner, 2026-11-20] build C** of the
+  drake (lean, head high, quill mane; ADR-123, `?wyrmLook=`): three full redraws of the drake were rejected; it stays
+  behind `?wyrmModel=0` as the house style's reference. From the owner's reviews of it: the fire leaves from inside
+  the open mouth (not the snout's tip: "from the nose"), the two wings never pass through each other (the buffet
+  crossed them), the tail lies out almost straight in a tail strike (`TAIL_STRIKE`, its blows' flash 0.06 s earlier to match;
+  `?tailStrike=0`: it folded under the body, "tucked in"; a bend limit alone still read as tucked; round 4's tighter
+  limits read "a bit stiff", round 5's "still too stiff"; **[owner, 2026-12-06] give `b`** of three, `?tailGive=a|b|c`:
+  the outer half whips; then "when the dragon stops turning, the tail still wiggles": `TAIL_STRIKE.settle` damps it
+  once nothing drives it; at 2.2 it "stops too dead"; **[owner, 2026-12-06] settle `a`**, one swing back then it fades, `?tailSettle=a|b|dead|0`), and what the striking tail sweeps through breaks as it passes (`world.tailStrike`), and the buffet's downstroke rumbles and cracks the floor (`WING_GROUND`).
 - **[owner, 2026-12-04] The wyrm's neck** (ADR-wyrm-neck, `?wyrmNeck=0` the neck before): the chest turns and dips
   after the head (CARRY: "More" in round 1, "about right" at yawK 0.6 / yawMax 0.55 / pitchMax 0.3; only in the
   idle, the walk and the head-led moves, `CARRY_MOVES`: in a paw, wing or tail move the chest carries the blows'

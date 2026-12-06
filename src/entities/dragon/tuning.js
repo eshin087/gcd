@@ -22,6 +22,13 @@ const DEG = Math.PI / 180;
  */
 export const SCALE = 1.875;
 const S = SCALE;
+/**
+ * The wing buffet's downstroke meeting the ground (attacks.js WING.endActive, the owner, 2026-12-05: its weight and
+ * power): `shake` the camera, a shock ring `shock` model units wide (strength `shockK`), a crater mark of POWER
+ * `crack` and radius `crackR` where the middle fingers land, and a split of POWER `split` along the wing's edge from
+ * its knuckles, `splitPast` beyond. Marks only: the blow's damage is the wing's hit, as before.
+ */
+const WING_GROUND = Object.freeze({ shake: 0.38, shock: 4.5, shockK: 0.6, crack: 1.1, crackR: 1.4, split: 0.9, splitPast: 0.8 });
 
 export const TUNING = {
   // v0.5 "epic wyrm fight" starting difficulty (the lead tunes after the merge): a 3-5 min fight for
@@ -43,6 +50,10 @@ export const TUNING = {
   // what its blows do to the world (ADR-107; world/breakTuning.js POWER scale: 1 fells a tree)
   world: {
     melee: 0.7, // a striking part, x its radius in body units (a claw 0.77, the charge's chest 1.2)
+    // a tail strike (the jab, the sweep, the whip: attacks.js tailWorld) along the whole tail and its path each frame
+    // of the strike, once a piece: a tree or a stone it meets goes then (the owner, 2026-12-06: "make sure the trees or
+    // any breakable terrain object breaks the moment the tail hits and sweeps through"; its melee blow, ~0.3, shook them)
+    tailStrike: 2.4,
     stomp: 0.8, leap: 1.4, hop: 1.2, dive: 1.8, // (tuning, 2026-11-15: stomp 1.0, leap 1.7, dive 2.5)
     nova: [1.2, 0.3, 0.45], // (tuning: [2.2, 0.45, 0.45]: its heart flattened ten metres of the clearing)
     // a ground blow (the stomp, a leap, a hop, a dive, the nova) is this much weaker at its rim than at
@@ -283,6 +294,9 @@ export const TUNING = {
   unlockStagger: [1.5, 1.6, 1.5], // (v0.6: 2, 2.5, 2) the new moves arrive faster
   // the tell's timing cue: combat:flash + in-world flash this many seconds before impact (COMBAT.md)
   flashLead: 0.35,
+  // the straight striking tail (TAIL_STRIKE, rig/anim.js) meets the hero as its active starts, sooner than the folded
+  // v0.4 tail these impacts were set on: its tail blows' flash comes this much earlier (s; integ timing, GCD_TAIL_STRIKE=1)
+  tailStrikeFlash: -0.06,
   // how late after its impact a string's bite may still connect (s; inside the 0.085 s timing
   // tolerance): a hero standing inside the snout was caught by the lunge 0.1 s after the flash said
   // it would land (cataclysm's held bite at 3 m); past this the bite misses instead (2026-11-20)
@@ -379,9 +393,10 @@ export const TUNING = {
         // wing extras: face = rad off the nose the hero is turned to, spread = the struck wing's
         // opening, amp = the beat (rad), roll / twist = the body leaning / the chest swinging the wing
         // forward through the blow
-        { kind: 'wing', side: 1, tell: TELL.NORMAL, windup: 0.8, active: 0.3, impact: 0.25, damage: 18, knockback: 5, face: 1.15, spread: 0.45, amp: 0.95, roll: 0.38, twist: 0.6 },
-        { kind: 'wing', side: -1, tell: TELL.BLUE, flare: true, windup: 0.9, active: 0.3, impact: 0.25, damage: 22, knockback: 7, face: 1.15, spread: 0.45, amp: 0.95, roll: 0.38, twist: 0.6 },
+        { kind: 'wing', side: 1, tell: TELL.NORMAL, windup: 0.8, active: 0.3, impact: 0.25, damage: 18, knockback: 5, face: 1.15, spread: 0.45, amp: 0.95, roll: 0.38, twist: 0.6, groundHit: WING_GROUND },
+        { kind: 'wing', side: -1, tell: TELL.BLUE, flare: true, windup: 0.9, active: 0.3, impact: 0.25, damage: 22, knockback: 7, face: 1.15, spread: 0.45, amp: 0.95, roll: 0.38, twist: 0.6, groundHit: { ...WING_GROUND, shake: 0.45, crack: 1.3, shockK: 0.75 } },
       ],
+      // groundHit: the wing's weight where its fingers strike (WING_GROUND)
       // the wing comes down ~7-8 model units out (its fingers): a mid-range answer to a hero standing
       // off out of claw reach (any side: the windup turns the flank to him)
       recovery: 1.0, cooldown: 6, weight: [1.8, 2.0, 1.8], range: [6.8, 8.3], maxAng: 2.6, // (tuning: [2.2, 2.4, 2.4])

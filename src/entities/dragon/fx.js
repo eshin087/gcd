@@ -134,6 +134,10 @@ export class DragonFx {
   constructor(dragon) {
     this.d = dragon;
     this.game = dragon.game;
+    // where the fire leaves the jaws, off rig.pt.mouth (the GLB model's open mouth, set by glbModel each frame;
+    // null: the mouth itself). Visual only: the hit cones keep rig.pt.mouth (ADR-wyrm-glb)
+    this.mouthShift = null;
+    this._mouthAt = new THREE.Vector3();
     this.lights = new Set();
     this.breathLights = [];
     this.breathing = false;
@@ -603,6 +607,7 @@ export class DragonFx {
    * left glowing. Each blob is placed along this frame's path (born part-way through it): no beads.
    */
   breathEmit(dt, mouth, aimYaw, pitch = 0.17) {
+    mouth = this._jaws(mouth);
     if (!mouth || !(dt > 0) || !Number.isFinite(mouth.x + mouth.y + mouth.z + aimYaw + pitch)) return;
     const T = TUNING.attacks.breath;
     const R = T.range, HA = T.halfAngle;
@@ -618,6 +623,7 @@ export class DragonFx {
    * breath's own).
    */
   breathBody(dt, mouth, aimYaw, pitch, R, HA, k = 1) {
+    mouth = this._jaws(mouth);
     if (!mouth || !(dt > 0) || !(R > 0) || !(k > 0) || !Number.isFinite(mouth.x + mouth.y + mouth.z + aimYaw + pitch + R + HA)) return;
     this._brT += dt;
     const look = BREATH_LOOK;
@@ -812,8 +818,17 @@ export class DragonFx {
     }
   }
 
+  /** Where fire drawn at `m` leaves the jaws: rig.pt.mouth moved by mouthShift (a temporary), any other point as given. */
+  _jaws(m) {
+    const s = this.mouthShift;
+    if (!s || !m || m !== this.d?.rig?.pt?.mouth) return m;
+    return this._mouthAt.copy(m).add(s);
+  }
+
   /** Embers leaking from the mouth / nostrils while the throat charges. */
   mouthEmbers(dt, mouth, rate, fwd, up = 0) {
+    mouth = this._jaws(mouth);
+    if (!mouth) return;
     this.emberAcc += dt * rate;
     const fx = fwd?.x ?? 0, fz = fwd?.z ?? 0;
     while (this.emberAcc >= 1) {
@@ -845,6 +860,7 @@ export class DragonFx {
    * Heat in the fire field, never a sprite. Called by the brain (ai.js postRig) for every such move.
    */
   inhaleTell(dt, mouth, fwd, k) {
+    mouth = this._jaws(mouth);
     const I = TUNING.inhale;
     if (!I || !mouth || !Number.isFinite(mouth.x + mouth.y + mouth.z + k)) return;
     const lerp = (r) => r[0] + (r[1] - r[0]) * k;
