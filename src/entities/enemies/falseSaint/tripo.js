@@ -62,6 +62,14 @@ export function tripoView(kind = 'human') {
   return TUNING_TRIPO.view[w] ? w : null;
 }
 const BARE = !STORE_BUILD && lookOf('tripoBare', '0') === '1';
+/** `?tripoFine=1|2` (the owner, 2026-12-06: "more detailed letters"): his letters that many sizes FINER while the models
+ *  are on (his kit's letterBold, negative: pipeline _updateBossLetters, HERO_CELLS); 0 = his size. Bends the one letter
+ *  size of the house style: an option to judge. */
+export function tripoLetterBold() {
+  if (STORE_BUILD || !saintModelOn()) return 0;
+  const n = Math.round(Number(lookOf('tripoFine', '0')));
+  return Number.isFinite(n) && n > 0 ? -Math.min(2, n) : 0;
+}
 /** The machine's green left eye (the owner, 2026-12-06); `?tripoEye=0` the visor as before (comparisons). */
 export const tripoEyeOn = () => lookOf('tripoEye', 'a') !== '0';
 let MATCAP = null;
@@ -112,6 +120,10 @@ function tripoPrint(T, d) {
     for (const P of B.parts) P.g.setAttribute('uv', aT);
     const tex = TEX[B.kind];
     if (!tex) continue;
+    if (o.ink) {
+      tripoInk(B, tex, uv);
+      continue;
+    }
     tex.colorSpace = THREE.SRGBColorSpace;
     const m = new THREE.MeshMatcapMaterial({ map: tex, matcap: matcap() });
     m.onBeforeCompile = (sh) => {
@@ -124,6 +136,65 @@ function tripoPrint(T, d) {
     const U = d.game?.U;
     if (U) (U.uArtUnder ??= { value: new THREE.Vector2() }).value.set(o.under[0], o.under[1]);
   }
+}
+
+/**
+ * View `c` (the owner, 2026-12-06: "more detailed letters so the ascii fuzzy look doesn't hide too much of the 3d model
+ * detail"): the model stays in HIS OWN fine letters (the human bosses' print, FLAG.ART_HERO: the creatures' pass prints
+ * bigger digits, which read as fewer letters), each letter's fill tone taken from the texture. Per part, a twin of his
+ * material that shares its uniform objects (every per-frame write still lands) and reads its fill as
+ * uArtFill x texture / the texture's mean over that part: today's palette per part, the model's detail inside it.
+ */
+function tripoInk(B, tex, uv) {
+  const img = tex.image, W = img?.width, H = img?.height;
+  if (!W || !H) return;
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const cx = cv.getContext('2d', { willReadFrequently: true });
+  cx.drawImage(img, 0, 0);
+  const px = cx.getImageData(0, 0, W, H).data;
+  const raw = tex.clone();
+  raw.colorSpace = THREE.NoColorSpace; // (his fills are written as plain values: the texture's own, undecoded)
+  raw.flipY = tex.flipY;
+  raw.needsUpdate = true;
+  const twins = new Map();
+  for (const P of B.parts) {
+    const base = P.m.material;
+    if (P.mat === 'eyeL' || !base?.uniforms?.uArtFill || !base.fragmentShader) continue;
+    // the texture's mean over this part's triangles (as the shader reads it: v flipped with flipY)
+    let r = 0, g = 0, b = 0, n = 0;
+    for (let k = 0; k < P.src.length; k += 7) {
+      const v = P.src[k], u = uv[v * 2], w = uv[v * 2 + 1];
+      const x = Math.min(W - 1, Math.max(0, Math.floor(u * W))), y = Math.min(H - 1, Math.max(0, Math.floor((raw.flipY ? 1 - w : w) * H)));
+      const i = (y * W + x) * 4;
+      r += px[i];
+      g += px[i + 1];
+      b += px[i + 2];
+      n++;
+    }
+    const mean = n ? [r / n / 255, g / n / 255, b / n / 255].map((c) => Math.max(0.02, c)) : [1, 1, 1];
+    const m = base.clone();
+    m.uniforms = Object.assign({}, base.uniforms, { uTripoTex: { value: raw }, uTripoMean: { value: new THREE.Vector3(...mean) } });
+    m.vertexShader = base.vertexShader.replace('void main() {', `varying vec2 vTripoUv;
+void main() {
+  vTripoUv = uv;`);
+    m.fragmentShader = base.fragmentShader.replace(
+      'uniform vec3 uArtFill;',
+      `uniform vec3 uArtFill;
+uniform sampler2D uTripoTex;
+uniform vec3 uTripoMean;
+varying vec2 vTripoUv;
+vec3 tripoFill() { return uArtFill * clamp(texture2D(uTripoTex, vTripoUv).rgb / uTripoMean, 0.0, ${TUNING_TRIPO.view.c.most.toFixed(2)}); }
+#define uArtFill tripoFill()`,
+    );
+    if (m.fragmentShader === base.fragmentShader) continue;
+    m.name = `${base.name || P.mat}.tripoInk`;
+    m.customProgramCacheKey = () => `saintTripoInk:${base.name || P.mat}`;
+    m.needsUpdate = true;
+    twins.set(P, m);
+  }
+  for (const [P, m] of twins) P.m.material = m;
 }
 
 let DATA = null, LOADING = null;
@@ -513,7 +584,7 @@ export function tripoDress(d, D, dt) {
   // the machine's green left eye: the sensors' light (look.js sensors() stands aside for the models; d.eyesK flares it),
   // and out a second into his dying as the first sensor went
   const fu = d.rig.materials?.flask?.uniforms, ek = Number.isFinite(d.eyesK) ? Math.min(1, Math.max(0, d.eyesK)) : 0;
-  const gk = 0.28 + 0.5 * ek;
+  const gk = TUNING_TRIPO.eyeL.glow[0] + TUNING_TRIPO.eyeL.glow[1] * ek;
   if (fu && gk !== T.glowK) {
     T.glowK = gk;
     if (fu.uGlow) fu.uGlow.value = gk;

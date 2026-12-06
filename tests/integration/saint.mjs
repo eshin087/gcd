@@ -4359,14 +4359,18 @@ async function scenarioTripo() {
     assert(!bad.length, `${checked} realisations: windups, gaps, tells, zones and clip frames as the rules ask${bad.length ? ': ' + bad.join('; ') : ''}`);
     // the lighter letters (`?tripoView=a|b`): only the views in the tuning, each with finite numbers; both bakes carry
     // one texture point per vertex for the print
-    const { tripoView } = await imp('src/entities/enemies/falseSaint/tripo.js');
+    const { tripoView, tripoLetterBold } = await imp('src/entities/enemies/falseSaint/tripo.js');
+    // the finer letters (`?tripoFine`): a negative bold, at most two sizes, none without it
+    const fine = [null, '1', '5', 'x'].map((v) => (setLook('tripoFine', v), tripoLetterBold()));
+    setLook('tripoFine', null);
+    assert(fine.join(' ') === '0 -1 -2 0', `tripoFine -> letterBold: ${fine.join(' ')}`);
     const { TUNING_TRIPO } = await imp('src/entities/enemies/falseSaint/tuningTripo.js');
     const seen = [];
-    for (const v of [null, '0', 'x', 'a', 'b']) { setLook('tripoView', v); seen.push(`${v ?? 'none'}->${tripoView('human')}/${tripoView('cyborg')}`); }
+    for (const v of [null, '0', 'x', 'a', 'b', 'c']) { setLook('tripoView', v); seen.push(`${v ?? 'none'}->${tripoView('human')}/${tripoView('cyborg')}`); }
     setLook('tripoView', null);
     // (no switch: the owner's picks of 2026-12-06, the man in `a` and the machine in its letters)
-    assert(seen.join(' ') === 'none->a/null 0->null/null x->null/null a->a/a b->b/b', `tripoView (man/machine): ${seen.join(' ')}`);
-    const nums = Object.values(TUNING_TRIPO.view).flatMap((o) => [o.lift, o.gain, ...o.under]).concat(TUNING_TRIPO.printBox, TUNING_TRIPO.eyeL.x0, TUNING_TRIPO.eyeL.out);
+    assert(seen.join(' ') === 'none->a/null 0->null/null x->null/null a->a/a b->b/b c->c/c', `tripoView (man/machine): ${seen.join(' ')}`);
+    const nums = Object.values(TUNING_TRIPO.view).flatMap((o) => [o.lift, o.gain, ...o.under, ...(o.ink ? [o.most] : [])]).concat(TUNING_TRIPO.printBox, TUNING_TRIPO.eyeL.x0, TUNING_TRIPO.eyeL.out, TUNING_TRIPO.eyeL.r, TUNING_TRIPO.eyeL.k, ...TUNING_TRIPO.eyeL.glow);
     assert(nums.every(Number.isFinite) && TUNING_TRIPO.printBox[2] > TUNING_TRIPO.printBox[1], `the view's numbers are finite (${nums.length})`);
     const tuvN = (B) => Math.floor((Buffer.from(B.tuv ?? '', 'base64').length) / 4);
     assert(tuvN(P.TRIPO_HUMAN) === P.TRIPO_HUMAN.n && tuvN(P.TRIPO_CYBORG) === P.TRIPO_CYBORG.n, `texture points: man ${tuvN(P.TRIPO_HUMAN)} / ${P.TRIPO_HUMAN.n}, machine ${tuvN(P.TRIPO_CYBORG)} / ${P.TRIPO_CYBORG.n}`);

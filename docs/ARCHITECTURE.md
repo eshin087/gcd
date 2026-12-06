@@ -415,7 +415,7 @@ Render helpers for creature modules:
     `HALCYON_KIT`, a getter behind `?halLetters=a`, **[owner, 2026-11-23: Halcyon's letters]** the owner's pick, ADR-166; and Xin Yi's `WOKEN_KIT`, the same getter
     behind `?oneLetters=a`; a kit's optional `letterBias` (Xin Yi's `?onePrint=b`) steps his cell that many `HERO_CELLS`
     bolder on a frame under `BOSS_BIAS_H` (540) px tall: main.js `pipeline.bossLetterBias`, `_updateBossLetters` keeps
-    the rule's own cell in `_bossBase`; undefined = 0; a kit's optional `letterBold` steps it that many cells bolder on EVERY frame, Halcyon's `?halAscii`:
+    the rule's own cell in `_bossBase`; undefined = 0; a kit's optional `letterBold` steps it that many cells bolder on EVERY frame (negative: finer, held at the smallest; the False Saint's `?tripoFine`), Halcyon's `?halAscii`:
     `pipeline.bossLetterBold`; a kit's optional `printOwn` / `printShade` (0..1, read every frame: Xin Yi's `?oneRefInk`,
     ADR-298) keep his own cloth fill instead of the bosses' lift (`U.uBossHero.y`) and shade him as the hero is
     (`U.uBossHero.x`, the max with the level's `?<boss>Hero` switch); undefined = 0) has the bosses' cell `uHeroCell`, its atlas `tHeroArt` and its line width `uHeroPx.x`

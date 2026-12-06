@@ -62,15 +62,31 @@ the Hauler's lines copied as they are).
   stands aside for the models); it goes out a second into his dying, as the first sensor did. `?tripoEye=0`: the visor as
   before.
 
+**The owner's verdict (third page, 2026-12-06).** The eye: "brighter / bigger" (lamp radius 0.01 -> 0.016, light 0.5 +
+0.5 x d.eyesK, from the sensors' 0.28 + 0.5). The machine in `a`: "more letters looks like less letters? I mean more
+detailed letters so the ascii fuzzy look doesn't hide too much of the 3d model detail". The cause: views `a` / `b` print
+through the CREATURES' letter pass, whose digits are bigger than his own letters, so a printed model has fewer, larger
+letters. View `c` (`tripoInk`) keeps him in his own fine letters (the human bosses' print) and takes each letter's tone
+from the texture: per part a twin of his material sharing its uniform objects, whose fill is `uArtFill x texture / the
+texture's mean over the part` (clamped at 2.5x): today's palette per part, the model's panels and piping inside it.
+Filmed, `c` alone changed the machine little (its plates were already split by the texture's tones in the bake): the limit
+is the letter size. `?tripoFine=1|2` (Tripo models only) asks for his letters that many sizes finer through his kit's
+`letterBold` (negative), which the pipeline already reads for Halcyon (`_updateBossLetters`; one guard added so a step
+below the smallest size, 4 px, stays there). At 1080p his letters go one size down; on a frame where he is already on the
+smallest (a phone, a small window) nothing changes. It bends the house style's one letter size: an option to judge.
+The eye's lamp: radius 0.005 growing x16 by the far distance (the game camera keeps the bigger eye, the close views a
+small one).
+
 **Files:** `scripts/blender/tripo_saint.py`, `scripts/blender/build-tripo-saint.mjs`, `src/entities/enemies/falseSaint/`
 (`tripo.js`, `tripoClip.js`, `tripoParts.js`, `tuningTripo.js`, `moves/tripoMoves.js`, `moves/melee.js`, `look.js`),
-`tests/integration/saint.mjs` (`tripo`), `src/render/pipeline.js` (`uArtUnder`, `artBox`), `docs/ARCHITECTURE.md`.
+`tests/integration/saint.mjs` (`tripo`), `src/render/pipeline.js` (`uArtUnder`, `artBox`, the negative bold's guard),
+`falseSaint/saint.js` (`letterBold`), `docs/ARCHITECTURE.md`.
 The GLBs and the textures stay untracked in `docs/art/tripo/`.
 
 **Tested by:** `node tests/integration/saint.mjs . tripo` (off: no Tripo blow; on: data rules, clip frames, contact on
 the impact), `saint.mjs . data`; films with `scripts/moves/sheet.mjs --actor foundry --query saintModel=tripo`.
 
-**Open:** the owner's pick of the machine with more letters (`?tripoView=a` on the machine), and of the eye; Tripo's output licence before anything ships; the legs read ~10 % shorter than Tripo drew
+**Open:** the owner's pick of view `c` + `?tripoFine=1` for the machine and the man; Tripo's output licence before anything ships; the legs read ~10 % shorter than Tripo drew
 them (the rig's fixed lengths); the clips' own root travel is not used (a step can slide); the jacket's skirt is read as
 pants (both charcoal); Rising Hands' first (left) punch is small; the machine's blows are gated by phase (3-4) while the
 drawn model follows the shards; not yet checked: the guns against the Tripo hands, the death on the models, a blind

@@ -1766,7 +1766,7 @@ export class Pipeline {
     // a kit's letterBold: that many steps bolder on any frame (bigger letters hide the model's facets)
     const bold = this.bossLetterBold | 0;
     const ci = HERO_CELLS.indexOf(cell);
-    if (bold && ci >= 0) cell = HERO_CELLS[Math.min(HERO_CELLS.length - 1, ci + bold)];
+    if (bold && ci >= 0) cell = HERO_CELLS[Math.min(HERO_CELLS.length - 1, Math.max(0, ci + bold))]; // (a negative bold: finer)
     let art = this._selfArt.get(cell);
     if (!art) this._selfArt.set(cell, (art = createPixelArtAtlas(cell / 4)));
     const px = Math.max(1, Math.round(cell / 4 - (CONFIG.render.heroLetters?.thin ?? 0.01)));

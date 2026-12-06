@@ -37,13 +37,17 @@ export const TUNING_TRIPO = Object.freeze({
    *  pass, c^lift x gain (the texture is read in linear light, where his charcoal suit is ~2 % bright: the Hauler's
    *  plain x 1.9 left it black, an exp curve whitened his face); under = [how bright the model shows between the
    *  letters, how much the letters dim] (pipeline uArtUnder) */
-  view: { a: { lift: 0.62, gain: 1.0, under: [0.5, 0.1] }, b: { lift: 0.62, gain: 1.0, under: [0.8, 0.25] } },
+  // (c: the owner, 2026-12-06, "more detailed letters so the ascii fuzzy look doesn't hide too much of the 3d model
+  // detail": his OWN fine letters with each letter's tone from the texture (tripo.js tripoInk), each part's fill x the
+  // texture over its mean, at most `most` x)
+  view: { a: { lift: 0.62, gain: 1.0, under: [0.5, 0.1] }, b: { lift: 0.62, gain: 1.0, under: [0.8, 0.25] }, c: { ink: true, most: 2.5, lift: 1, gain: 1, under: [0, 0] } },
   /** with no `?tripoView`, each model's view (the owner's picks, 2026-12-06: the man in `a`, the machine its letters) */
   viewDefault: { human: 'a', cyborg: null },
   /** the machine's glowing green LEFT eye (the owner, 2026-12-06): the visor slit's triangles past this x at rest (m,
    *  his left is +x) drawn in the sensors' green (FS_ART flask); out this long into his dying (s, look.js SENSOR_OUT[0]);
-   *  its lamp (tripo.js eyeLamp): radius r (head space) x 1 at `near` m from the camera up to x k at `far` */
-  eyeL: { x0: 0.015, out: 1.0, r: 0.01, near: 5, far: 26, k: 5 },
+   *  its lamp (tripo.js eyeLamp): radius r (head space) x 1 at `near` m from the camera up to x k at `far`; its light
+   *  glow[0] + glow[1] x d.eyesK (today's sensors 0.28 + 0.5; the owner, 2026-12-06: "brighter / bigger") */
+  eyeL: { x0: 0.015, out: 1.0, r: 0.005, near: 5, far: 26, k: 16, glow: [0.5, 0.5] },
   /** the letter pass's box round the printed models, on his root (rig units): [reach either way, bottom, top] */
   printBox: [1.5, -0.15, 2.5],
   /** the clip on the pose: fade in at the move's start, out after it ends (s) */

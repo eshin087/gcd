@@ -44,6 +44,11 @@ checked before anything ships (the owner plans to sell the game).
   (`TUNING_TRIPO.viewDefault`); `?tripoView=a|b` prints both for comparisons. The machine gets a glowing green LEFT eye:
   the visor's left half in the sensors' green, with a lamp that grows with the camera's distance so it still lights a letter
   cell at the game camera, as today's sensors do (`?tripoEye=0` the visor as before).
+- **View `c`, his own letters carrying the texture (2026-12-06):** the creatures' pass (views `a` / `b`) prints bigger
+  digits than his own letters, which the owner read as "less letters". `c` keeps the human bosses' fine print and only
+  changes each part's fill to `uArtFill x texture / mean` through a twin of his material that shares its uniforms.
+  `?tripoFine=1|2` makes his letters a size or two finer while the models are on (his kit's `letterBold`, negative), which
+  bends the house style's one letter size; it is an option for the owner to judge, not a default.
 - **Off by default.** No switch = today's body, kit and timing; the headless suites never set it (the saint suite's
   `tripo` scenario forces it to check the data).
 
