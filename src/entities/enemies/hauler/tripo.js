@@ -24,8 +24,10 @@ import { lookOf } from '../duelist/lookSwitch.js';
 //   hurtPoints(out)              the hurt spheres on the Tripo body
 //   onStep(side, x, z)           optional: a foot of the walk / run came down
 
-// `?tripoFix=0`: the axe kick's upright pelvis and the swap's width ease off (the film's before; default on)
+// `?tripoFix=0`: the swap's width ease off (the film's before; default on). `?axeUp=a`: the axe kick's pelvis turned back
+// upright (the owner kept the clip's tipping kick, 2026-12-06: "do the before tips over"; default 0)
 export const TRIPO_FIX = lookOf('tripoFix', 'a', 'a') !== '0';
+export const AXE_UP = lookOf('axeUp', '0', '0') === 'a';
 
 export const TRIPO_TUNE = {
   height: 3.35, // m: the robot's height to its horns at `baseScale` (today's block robot stands ~3.3 m); the root's robot stretch is undone on it
@@ -345,7 +347,7 @@ export class TripoBody {
     // an attack's pelvis turned back toward upright (`upright` keys: the share, x the clip's weight): the spine rises with
     // it, both legs keep their direction in the world (the kick stays up, the standing leg stays down), and the hips shift
     // so the standing (lower) foot stays where it was (the axe kick's clip is a side kick that lays the pelvis on its side)
-    const upS = act && act.def.upright && TRIPO_FIX ? sampleKeys(act.def.upright, act.t) * wA : 0;
+    const upS = act && act.def.upright && AXE_UP ? sampleKeys(act.def.upright, act.t) * wA : 0;
     if (upS > 0.002) {
       const H = this.bones[0], FL = this.bones[this.index.LeftFoot], FR = this.bones[this.index.RightFoot];
       this.root.worldToLocal(FL.getWorldPosition(_v));

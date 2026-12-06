@@ -74,7 +74,8 @@ turn the boxing and kick clips into new close-range attacks; the truck and the o
   0.6 s of a chase) and then walked at 6.7 m/s, the walk clip played 1.5x fast. Now (`TRIPO_GAIT`) the Tripo body
   runs at the boost speed whenever the hero is more than `runFrom` (1.5 m x size) beyond the range it closes to, and
   walks only at its walk clip's own pace (2.45 m/s x size) for the last steps.
-- **The axe kick stays upright** (`upright` keys on an act, tripo.js): the clip is a side kick that lays the pelvis
+- **The axe kick tips over, as the clip throws it** (the owner, 2026-12-06, after the before / after film: "do the
+  before tips over"). The upright version stays behind `?axeUp=a` (`upright` keys on an act, tripo.js): the clip is a side kick that lays the pelvis
   86 deg on its side; the pelvis is turned 70 % back toward upright through the chamber, the spine rising with it,
   both legs keeping their direction in the world (the kick stays up, the standing leg stays down) and the hips shifted
   so the standing (lower) foot stays planted. (A first try turned the whole body rigidly round the foot: the standing
@@ -83,8 +84,8 @@ turn the boxing and kick clips into new close-range attacks; the truck and the o
   batched parts, and the Tripo model hid those parts, so the box was the block rig's: a lunge out of it printed black.
   The hidden parts now still make the box (`userData.boxHidden`, pipeline `_updateActorBoxes`).
 - **The swap eases its width** (`TRIPO_TUNE.swapEase` 0.25 s; the block comes in at 0.71 of its width): the body coming in starts at the other's shoulder width
-  (measured from the shoulder joints at build) and eases to its own. `?tripoFix=0` turns these two off (the films'
-  before).
+  (measured from the shoulder joints at build) and eases to its own. `?tripoFix=0` turns it off (the film's
+  before; kept by the owner, 2026-12-06).
 - **The Tripo body is the default** (the owner, 2026-12-05: "Yes, make the new body the default"; `?haulerBody=sheet`
   body B before it). The cost budget counts the level's set, not the boss: unchanged. Without the GLB (and in
   the sold build, where the plain / lighter views are off) it prints the cut's letters; the lighter look needs the GLB

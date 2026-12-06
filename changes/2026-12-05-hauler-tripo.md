@@ -6,8 +6,7 @@
   the other's width. For review, `?tripoView=plain` (dev only) draws the model itself, unlettered, so its detail can be
   seen; `?tripoView=a|b` keep the letters but lighter, the model showing between them (`b` is the default, the owner's
   pick). *Changed:* the Hauler is 1.8x bigger in every form (the owner's pick; `?haulerSize=0` today's size, `a`
-  1.4x), its reach and footprint with it; the robot runs in on the model's run instead of skating. *Fixed:* the axe
-  kick no longer lays him flat; no black patches on the lighter letters when he lunges.
+  1.4x), its reach and footprint with it; the robot runs in on the model's run instead of skating. *Fixed:* no black patches on the lighter letters when he lunges.
 
 ## What's new
 - The Hauler is much bigger now, in every form.

@@ -20,7 +20,8 @@
   B is the default for the whole Hauler, the Tripo body prints `b` (lighter still), it runs in on its run clip
   instead of skating, and the Iron String is two big blows. Then: the run fixed (he ran only 0.6 s, then a sped-up
   walk; `TRIPO_GAIT`), the axe kick kept upright (`upright` keys: the pelvis and spine turned up, the legs keep their
-  direction, the standing foot planted), the swap's width eased (`swapEase` 0.25 s); `?tripoFix=0` the before. The
+  direction, the standing foot planted), the swap's width eased (`swapEase` 0.25 s); `?tripoFix=0` the before. The owner kept the swap and the run, and chose
+  the tipping axe kick ("do the before tips over"): the upright one is behind `?axeUp=a`. The
   black patches on the lighter letters were the letter pass's screen box (it was built from the hidden letter parts'
   stand-in, the block rig): the hidden parts now still count (`userData.boxHidden`). Then, on the owner's word, the
   Tripo body is the default (`?haulerBody=sheet` body B before it).

@@ -56,8 +56,8 @@ export const TRIPO_ACTS = {
     warp: [[0, 0], [0.5, 0.62], [1.12, 1.13], [1.3, 1.25], [1.55, 1.75], [2.25, 2.54]],
     yaw: [[0, -PI2], [2.25, -PI2]],
     lean: [[0, 0], [1.3, -0.08], [1.55, 0.22], [2.25, 0]],
-    // (the clip lays the pelvis on its side, 86 deg at the chamber: turned 70 % back toward upright on the standing
-    // foot, so the leg rises in front and the body stays up; a blind watcher read the flat body as a jump)
+    // (?axeUp=a only, the owner kept the tipping kick: the clip lays the pelvis on its side, 86 deg at the chamber;
+    // turned 70 % back toward upright on the standing foot, so the leg rises in front and the body stays up; a blind watcher read the flat body as a jump)
     upright: [[0, 0], [0.45, 0], [0.75, 0.7], [1.3, 0.7], [1.55, 0.4], [1.8, 0], [2.25, 0]],
   },
 };
