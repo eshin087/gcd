@@ -9,6 +9,7 @@ import { makeMotion } from './motion.js';
 import { buildPace, paceOn, paceCue } from './pace.js';
 import { kiMoves } from './moves/ki.js';
 import { terrainMoves } from './moves/terrain.js';
+import { tripoMoves, ascModelOn } from './moves/tripo.js';
 
 // Tian Lei's moves and reaction clips, as data (MOVES.md, the owner's approved moveset). The format is
 // the duelist's (ashDisciple/moves.js header; duelist/realise.js: `pick` alternatives, `fixed`
@@ -428,7 +429,8 @@ export const X = Object.freeze({
   feet: Object.freeze({ OR, OR_IN, PIVOT, LOW, LUNGE, SOUTH }), HANDS, FIST_UP, FIST_FLAT, ANK, TAU,
 });
 
-export const MOVES = { ...meleeMoves(X), ...kiMoves(X), ...terrainMoves(X) };
+// (the Tripo model's clip blows only with the model on, `?ascModel=tripo`: ADR-tripo-tian-lei)
+export const MOVES = { ...meleeMoves(X), ...kiMoves(X), ...terrainMoves(X), ...(ascModelOn() ? tripoMoves(X) : {}) };
 export const MOVE_NAMES = Object.keys(MOVES);
 /** Each form's flurry (the kit's `streakMove`), its transformation, its counter out of his guard. */
 export const STREAKS = Object.freeze(['streakFlurry', 'streakFlurry2', 'streakFlurry3']);

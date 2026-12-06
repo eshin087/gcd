@@ -62,6 +62,22 @@ export const TUNING = {
   // (he does not lunge for them), `band` m from the hero at most. A snap's windup may sit under
   // minFirstWindup (tests DATA: >= `min`, white, damage <= `maxDamage`, the flash after the tell)
   snap: { windup: 0.3, damage: 8, hook: 9, close: 0.5, band: 2.2, cooldown: 5, recovery: 0.45, min: 0.28, maxDamage: 10 },
+  // ---- the clip blows (ADR-tripo-tian-lei, `?ascModel=tripo` only: moves/tripo.js): the Tripo model's own five
+  // attacks. Windups at form 1's pace (>= pace.first 0.7 s for a first blow, >= pace.gap 0.45 s between two;
+  // windupScale tightens the later forms); zones where the clip's fist / foot is at its contact frame, measured on the
+  // drawn model at its contact frame (m ahead of his root, drawn size: jab 1.45, hook 1.16, the straight 0.70 and the cross
+  // 1.02, the turning kick's heel 1.97, the spinning heel round at 1.2), each zone's centre of reach (brain _ideal) 0.3 m past it
+  // so the limb meets the hero's front; `close` m of step-in at most (the clip's own step is drawn). Weights [form 1, 2, 3].
+  clips: {
+    jab: { windup: 0.75, damage: 12, weight: [1.3, 1.0, 0.8], cooldown: 5, band: 2.6, recovery: 0.75, close: 0.6, zone: { kind: 'sector', r: 0.9, ang: 0.6, fwd: 1.15 } },
+    hook: { windup: 0.72, damage: 13, weight: [1.1, 1.0, 0.8], cooldown: 5, band: 2.2, recovery: 0.75, close: 0.5, zone: { kind: 'sector', r: 0.9, ang: 0.9, fwd: 0.86 } },
+    cross: {
+      windup: 1.0, damage: 12, windup2: 0.46, damage2: 20, weight: [1.0, 1.1, 1.0], cooldown: 7, band: 2.4, recovery: 0.8,
+      close: 0.5, zone: { kind: 'sector', r: 0.9, ang: 0.6, fwd: 0.4 }, zone2: { kind: 'sector', r: 0.9, ang: 0.6, fwd: 0.72 },
+    },
+    side: { windup: 0.9, damage: 20, weight: [0.9, 1.0, 1.0], cooldown: 7, band: 3.2, recovery: 0.85, travel: 1, close: 0.6, zone: { kind: 'sector', r: 0.9, ang: 0.5, fwd: 1.67 } },
+    spin: { windup: 0.85, damage: 24, weight: [0.6, 0.9, 1.1], cooldown: 8, band: 2.6, recovery: 0.8, close: 0.4, zone: { kind: 'sector', r: 1.75, ang: 1.2 } },
+  },
 
   // ---- posture (the Sekiro rule, as the Lord's)
   posture: {
