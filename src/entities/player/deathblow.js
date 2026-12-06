@@ -534,6 +534,7 @@ export function deathblowTakeHit(P, point, out) {
   // the weight: every blow drives him back further than the one before (the finisher's stagger is its reel 2)
   if (dbWeight() && !last) out.shove = lerp(DEFENSE.deathblow.weight.shove[0], DEFENSE.deathblow.weight.shove[1], weightK(S.i, S.n));
   if (last) out.away = { x: p.x, z: p.z };
+  if (last) out.slam = 1; // (the last blow may throw a duelist into the set: ?slam=a, duelist/slam.js)
   S.point.x = point.x;
   S.point.y = point.y;
   S.point.z = point.z;
