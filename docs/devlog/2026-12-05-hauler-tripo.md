@@ -11,12 +11,14 @@
   Lunge Jab, Overhand (blue), Iron String (three blows, the last a blue flare), Wheel Kick, Axe Kick (red, knockdown,
   the heel marks the road).
 - The change-over sits inside the fold (7 % in / from 88 % back) under a burst of sparks and steam.
+- `?tripoView=plain` (dev only, `tripoPlain.js`): the GLB itself, skinned to the Tripo bones each frame and drawn
+  without letters, because the owner could not see the model's detail through the print.
 - The model was scaled to today's robot (3.35 m to the horns) and the robot form's 8 % height stretch is undone on it.
 
 **Files:** `scripts/blender/tripo_hauler.py`, `scripts/blender/build-tripo-hauler.mjs` (the cut, Blender 4.2+),
 `src/entities/enemies/hauler/tripoParts.js` (generated), `tripo.js` (the body, the retarget, the layers),
 `tripoMoves.js` (the clip acts), `tuning.js` (the five moves, `TRIPO_FX`), `moves.js` (spreads the acts),
-`boss.js` (the gate, foot / heel points, the ground blow, steps, the swap burst), `hauler.js`, `body.js`
+`boss.js` (the gate, foot / heel points, the ground blow, steps, the swap burst), `tripoPlain.js` (the plain view), `hauler.js`, `body.js`
 (`foldBodyOf`), `docs/adr/hauler-tripo.md`.
 
 **Tested by:** `npm test -- --changed` (standard checks the new moves' floors; world, whiff, bossmotion, cost and

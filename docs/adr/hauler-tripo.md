@@ -41,3 +41,10 @@ turn the boxing and kick clips into new close-range attacks; the truck and the o
 - Open: the string's first two blows do not read at the game camera (a blind watcher saw one blow); the axe kick's
   chamber tips the body near horizontal (the clip's side-kick lean; a watcher read a jump); the swap still changes the
   silhouette's width in one frame under the sparks. No duelist engine code was touched.
+- **A plain view to see the model** (`?tripoView=plain`, `tripoPlain.js`): the owner could not see the model's
+  detail through the letters, so a review aid loads the GLB itself and drives its own skin from the Tripo bones each
+  frame, drawn unlettered (alpha 0 = `FLAG.NONE`) under a matcap (the game has no scene lights). It is not a look to
+  ship (the ASCII rule): it does nothing in the sold build (`STORE_BUILD`) or without the GLB on disk, and the GLTF
+  loader is imported only when the switch is on. A "paint" print (the model's texture through the bosses' letter
+  pass, `FLAG.ART`) was tried and came out darker than the cut's letters (the pass expects its own shading
+  inputs); dropped.

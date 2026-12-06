@@ -132,6 +132,7 @@ export class TripoBody {
     root.scale.setScalar(this.K);
     h.body.add(root);
     this.bones = [];
+    this.meshes = []; // the letter parts (the plain view hides them: tripoPlain.js)
     for (let i = 0; i < NB; i++) {
       const g = new THREE.Group();
       g.name = `tripo:${this.names[i]}`;
@@ -144,7 +145,7 @@ export class TripoBody {
     this.restPos = this.bones.map((b) => b.position.clone());
     for (const P of Object.values(TRIPO_PARTS)) {
       const b = this.bones[this.index[P.bone]];
-      if (b) add(b, partGeometry(P), P.mat);
+      if (b) this.meshes.push(add(b, partGeometry(P), P.mat));
     }
     // the layers' working quaternions (local, per bone)
     const Q = () => this.names.map(() => new THREE.Quaternion());

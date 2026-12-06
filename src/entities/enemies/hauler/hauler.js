@@ -4,6 +4,8 @@ import { markCaster } from '../../../render/pipeline.js';
 import { finish, wheelParts, createHaulerMaterials } from './parts.js';
 import { buildBody, WHEEL_R, bodyOf, foldBodyOf, sheetArmour, modelArmour } from './body.js';
 import { TripoBody, TRIPO_TUNE } from './tripo.js';
+import { attachPlain } from './tripoPlain.js';
+import { lookOf } from '../duelist/lookSwitch.js';
 import { HAULER_PARTS } from './haulerParts.js';
 import { HAULER_MODEL_PARTS } from './haulerModel.js';
 import { makePoses, CLIPS, sampleKeys, ROTOR_HUB } from './fold.js';
@@ -189,6 +191,8 @@ export class Hauler {
     if (bodyOf() === 'tripo') {
       this.tripo = new TripoBody(this, (parent, geo, m) => add(parent, geo, m));
       this.tripo.onStep = (s, x, z) => this.onStep?.(s, x, z);
+      // ?tripoView=plain: the model itself, no letters (a review aid, dev only: tripoPlain.js)
+      if (lookOf('tripoView', 'letters') === 'plain') this.tripoPlain = attachPlain(this.tripo);
       this._showTripo(true);
     }
     root.visible = false;
@@ -361,6 +365,7 @@ export class Hauler {
         }
       }
       T.update(dt);
+      if (this.tripoPlain?.ready) this.tripoPlain.update();
     }
     this._points();
   }
