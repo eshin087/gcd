@@ -36,6 +36,8 @@ export const LOOK_SWITCHES = Object.freeze([
   ['ascLook', ['a', 'c', 'd', 'h', 'g', 'v', 'e', 'r', 'w'], 'a', 'e', true, ['ring'], 'Tian Lei\'s body: a tunic, c monk, d = a in the dragon look; homages h orange gi, g purple gi, v blue suit; the gi with wraps e ember, r crimson, w bone (a reload)'],
   ['ascLetters', ['0', 'a'], '0', 'a', false, ['ring'], 'Tian Lei\'s letters: 0 the bosses\' fine cell, a they follow his size as the hero\'s do'],
   ['ascHair', ['0', 'a', 'b', 'c', 'd', 'e'], '0', 'c', true, ['ring'], 'Tian Lei\'s hair (forms 2 - 3): 0 the tall gold crown, a a short crown, b his own hair risen gold; kept dark: c risen (the pick), d risen with a rim of the aura\'s gold, e risen without the lock over the brow (a reload)'],
+  ['ascModel', ['0', 'tripo'], '0', 'tripo', true, ['ring'], 'Tian Lei\'s model: tripo the Tripo AI model on his rig, its own walk and run and its five clip attacks (Stepping Jab, Lead Hook, Rising Cross, Turning Kick, Spinning Heel; the pick, ADR-tripo-tian-lei); 0 as he shipped before (a reload)'],
+  ['ascView', ['letters', 'a', 'b'], 'letters', 'letters', true, ['ring'], 'the Tripo model\'s letters: letters as picked (his inks, the human bosses\' print); a lighter: printed from the model\'s own texture, the model faintly between them; b mostly the model (the owner kept letters, 2026-12-06; ADR-tripo-tian-lei; a reload)'],
   ['ascLift', ['0', 'a', 'b'], 'a', 'b', true, ['ring'], 'Tian Lei\'s print: 0 as the body shipped, a lifted off the floor, b the hero\'s quieter print (a reload)'],
   //
   // --- ring: Tian Lei's effects (the aura, the beam, the blasts, the transformation)

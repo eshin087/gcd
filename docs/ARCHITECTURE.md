@@ -359,7 +359,18 @@ Render helpers for creature modules:
     branch outside `uWyrmBox` (or when `uHasWyrm == 0`), and fetches `tScene(px / uRes)` once per
     pixel for reuse across branches. **Rigid-batch actor contract:** `_updateActorBoxes()` discovers
     creatures via `RigidBatchSet` meshes — any future unbatched `FLAG.ART` creature must register its
-    bounds there or force full-screen bounds, otherwise pixels outside the box skip its ASCII branch.
+    bounds there or force full-screen bounds, otherwise pixels outside the box skip its ASCII branch. A hidden
+    source is skipped unless it sets `userData.boxHidden = true` (a batched part another mesh draws in its place:
+    the Hauler's Tripo model over its letter parts, `hauler/tripoPlain.js`).
+  - **A human boss drawn as a creature too** (ADR-tripo-tian-lei) **[contract]**: a rigid set whose root carries
+    `userData.artToo = true` counts as a `FLAG.ART` creature in `_updateActorBoxes()` (its `uWyrmBox` from the set's
+    own sources), so unbatched `FLAG.ART` meshes under it are printed by the creatures' letter pass. Tian Lei's Tripo
+    model under `?ascView=a|b` (`ascendant/tripo.js` `_printTexture`): his body printed from the model's own texture
+    (`tripoTex.js`) under a matcap, alpha `FLAG.ART`, and `U.uArtUnder` (below) set from `TRIPO_VIEW`.
+  - **A batched body drawn by another mesh** (ADR-tripo-tian-lei) **[contract]**: a rigid set whose root carries
+    `userData.batchUnseen = true` draws none of its batch meshes (`RigidBatch.sync()`), but keeps its bone matrices,
+    its sources' screen box and its shadow proxy: Tian Lei's Tripo model over the rig's own body (`ascendant/tripo.js`
+    `frame`). Hiding a batch mesh by hand does nothing: `sync()` runs after the actors and sets `visible` again.
   - **A boss's arms and legs** (ADR-162): `HeroAnimator.armSoft` / `legSoft` (`[where the reach starts
     to give, the most it opens]` as fractions of the limb's length; null = as always: `ARM_SOFT`, an elbow of
     ~130° at a full stretch, and a leg that reaches straight). Tian Lei sets both in `_setup` from
@@ -687,6 +698,11 @@ Render helpers for creature modules:
     Shared uniforms, created lazily: `U.uWyrmGrid` (xy the art cell px, zw the wyrm's grid anchor px;
     `Pipeline._updateWyrmGrid()` writes it at the TOP of `render()`, before the scene pass) and
     `U.uWyrmLetGo` (x dissolve 0..1, y top row, z rows, w half width in cells; the dragon writes it).
+  - *The picture under the letters* (`U.uArtUnder`, vec2, created lazily, default 0 = off): x = how bright a
+    creature's own source picture shows between its art letters, y = how much the letters dim
+    (`max(letters × (1 − y), source × x)`). Written by the Hauler's Tripo review views
+    (`hauler/tripoPlain.js`, `?tripoView=a|b`; ADR-hauler-tripo) and by Tian Lei's Tripo model
+    (`ascendant/tripo.js`, `?ascView=a|b`; ADR-tripo-tian-lei).
   - *Shed digits* (`render/shedDigits.js` exports `class ShedDigits`; `game.fx.shed`): its own small
     instanced pool of single art cells, pixel-snapped. `burst(x, y, z, dx, dz, n, look)`,
     `stream(dt, x, y, z, r, rate, look)`, `update(dt)`, `clear()`. It consumes `player:hitDragon`

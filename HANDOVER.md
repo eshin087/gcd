@@ -163,10 +163,23 @@ not stack history here (that is the devlog's job). Keep each section short.
   docs, commits or the game; write "the source". Move ids may keep old words (`wokenOne`, `azureDraw`) on
   purpose. Xin Yi is "the Keeper of the Page"; "the Source" (phase 3's scene) is still open with the owner.
   Tian Lei wears the ember gi (the source's colours are off on purpose).
+- **[owner, 2026-12-05] Tian Lei is the Tripo model** (ADR-tripo-tian-lei, `?ascModel=0` the rig's own body before):
+  its own walk and run, and all five clip blows (Stepping Jab, Lead Hook, Rising Cross, Turning Kick, Spinning Heel)
+  kept in his moves alongside every old one ("yes, all together"). The headless suites still build the rig's body on
+  purpose (seeded fights). His letters stay today's print (`ascView: 'letters'`, the owner's pick 2026-12-06): the Hauler-style letters from the
+  model's own texture (`?ascView=a|b`) were built, filmed and played, and turned down; kept behind the switch. Tripo's output licence is to be checked before the game is sold.
 - **[owner, 2026-12-01] The Hauler: body B** (sculpted armour on the block rig; ADR-hauler-sheet-body,
   `?haulerBody=box|model`). Its forms are machines, never animals (the beast was rejected); every
   transformation is a quick strike, one every 6-8 s with a ~0.5 s opening on landing (ADR-hauler-strikes).
   The drill is gone. The owner wants the whole game fast-paced: speed from folds and chaining, not the floors.
+  - **[owner, 2026-12-05] The Hauler is 1.8x bigger in every form** ("he's a transformer"; `?haulerSize=b`, the
+    default; `0` today's, `a` 1.4x; ADR-hauler-tripo). The Tripo robot is his robot form (the owner, 2026-12-05: "make
+    the new body the default"; `?haulerBody=sheet` body B before it). It prints lighter letters with the model showing
+    between them (`?tripoView=b` at this size: "lower the ascii effect", not drop it; needs the GLB, see the ADR's
+    licence note), runs in on its own run clip (never the thruster skate, never the walk at a run's speed) and keeps
+    all five of its attacks; its Iron String is two big blows (kept, 2026-12-05). The axe kick tips over as the
+    clip throws it (2026-12-06: "do the before tips over"; `?axeUp=a` the upright one, turned down) and the swap eases
+    its width (`?tripoFix=0` the before).
 - **[owner, 2026-12-01] The False Saint fights in a cathedral by day, open to its town** (ADR-saint-cathedral,
   look `warm`): no people shown, no black void above an interior (62 m ceiling), grass outside. His beams'
   floor marks are soot and a cooling glow, no letters (`?fsMarks=glow`).
