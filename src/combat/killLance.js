@@ -265,8 +265,12 @@ export const LANCE_LOOK = Object.freeze({
     rush: { back: 5, dur: 0.12, step: 0.1, tail: 2.2, w: [0.25, 1.0], heat: [1.1, 2.5], life: 0.022 },
     hit: { ring: { r: [0.5, 2.2], n: 48, w: 0.26, heat: 2.6, life: 0.16, speed: 9 }, spikes: 22, len: [0.7, 3.0], step: 0.12, w: [0.34, 0.05], heat: [2.7, 1.2], life: 0.1, shake: 0.55 },
     push: 1.0, pushDur: 0.32,
-    bolt: { to: 17, dur: 0.12, hold: 0.42, step: 0.12, core: [0.24, 0.1], glow: [0.6, 0.3], coreHeat: 2.8, glowHeat: 1.6, life: 0.035, jag: 0.12, ring: { r: 1.0, n: 40, w: 0.1, heat: 1.7 } },
-    shards: { at: 0.3, every: 0.35, n: 3, seg: 6, speed: [6, 16], along: [-3, 8], w: [0.42, 0.06], heat: 2.6, life: [0.25, 0.5], drag: 2.4, sparks: 60 },
+    bolt: { to: 17, dur: 0.12, hold: 0.36, step: 0.12, core: [0.24, 0.08], glow: [0.55, 0.2], coreHeat: [2.8, 1.25], glowHeat: [1.6, 0.85], life: 0.035, jag: 0.14,
+      // never one solid beam (the owner, round 14: "not a full beam ... fizzle out like the vid clip"): dashes `dash` m long,
+      // `gap` of them dark from the start, the rest going out one by one (the far ones first) from `fizzle` s, cooling to red;
+      // `embers` a frame left where it goes out
+      dash: 1.7, gap: [0.42, 1.05], fizzle: 0.06, embers: 6, ring: { r: 1.0, n: 40, w: 0.1, heat: 1.7 } },
+    shards: { at: 0.26, every: 0.6, n: 2, seg: 6, speed: [6, 16], along: [-3, 8], w: [0.32, 0.05], heat: 2.2, life: [0.25, 0.5], drag: 2.4, sparks: 60 },
     ribbons: { at: 0.42, n: 130, size: [0.16, 0.4], heat: 0.8, life: [0.45, 0.85], drift: 0.8, rise: 0.35 },
   },
   beamL: {
@@ -1171,7 +1175,12 @@ function finale(kf, F) {
   }
 }
 
-const BEAM = { t0: -1, s: 0, last: -1, gap: 1.2, ph: 0, pushed: 0 };
+const BEAM = { t0: -1, s: 0, last: -1, gap: 1.2, ph: 0, pushed: 0, seed: 0 };
+/** 0 .. 1 from a number, the same every time (a dash's gate). */
+const hash01 = (x) => {
+  const v = Math.sin(x * 12.9898 + 4.1414) * 43758.5453;
+  return v - Math.floor(v);
+};
 /** k: the release began (the kill frame's second beat): the beam starts from behind the hero. */
 export function lanceBeamStart(kf) {
   if (!KF() || !kf?.blood) return;
@@ -1181,6 +1190,7 @@ export function lanceBeamStart(kf) {
   BEAM.s = MM() ? -(gap + LANCE_LOOK.clipM.rush.back) : LL() ? 0 : -(gap + LANCE_LOOK.beam.from); // (l: out of the wound, never behind the hero; m: the rush from behind him)
   BEAM.last = -1;
   BEAM.gap = gap;
+  BEAM.seed = kf._r?.(0, 97) ?? 0;
   BEAM.ph = 0;
   BEAM.pushed = 0;
 }
@@ -1311,6 +1321,8 @@ function clipBeam(kf, F) {
   const tb = t - RU.dur;
   if (tb < BO.hold) {
     const u = Math.min(1, tb / BO.dur), sh = BO.to * (1 - (1 - u) * (1 - u)), fade = tb < BO.hold - 0.12 ? 1 : (BO.hold - tb) / 0.12;
+    const z = Math.max(0, Math.min(1, (tb - BO.fizzle) / (BO.hold - BO.fizzle))), zz = z * z * (3 - 2 * z); // (the fizzle, 0 .. 1)
+    const gap = BO.gap[0] + (BO.gap[1] - BO.gap[0]) * zz, coreHeat = BO.coreHeat[0] + (BO.coreHeat[1] - BO.coreHeat[0]) * zz, glowHeat = BO.glowHeat[0] + (BO.glowHeat[1] - BO.glowHeat[0]) * zz;
     const n = Math.max(1, Math.round(sh / BO.step)), BR = BO.ring;
     for (let i = 0; i < BR.n; i++) {
       // (the halo round the line where it goes into him, as the clip's ring round its beam)
@@ -1318,11 +1330,22 @@ function clipBeam(kf, F) {
       F.spawn({ x: c.x + sd.x * ca, y: c.y + sa, z: c.z + sd.z * ca, life: BO.life, size: BR.w * fade, sizeEnd: BR.w * 0.7 * fade, heat: BR.heat, heatEnd: 0.6, kind: SEEN });
     }
     for (let i = 0; i <= n; i++) {
-      const s = (sh * i) / n, f = s / BO.to, jx = kf._r(-BO.jag, BO.jag), jy = kf._r(-BO.jag, BO.jag);
-      const gw = (BO.glow[0] + (BO.glow[1] - BO.glow[0]) * f) * fade, cw = (BO.core[0] + (BO.core[1] - BO.core[0]) * f) * (0.4 + 0.6 * fade);
+      const s = (sh * i) / n, f = s / BO.to, k = Math.floor(s / BO.dash), inD = s / BO.dash - k;
+      // (each dash keeps its own gate, so the dark ones stay dark and the lit ones go out in turn, the far end first;
+      //  its ends taper, so the beam reads as broken streaks, never one bar)
+      const gate = hash01(k * 1.7 + BEAM.seed) * 0.8 + (1 - f) * 0.2;
+      if (gate < gap || inD < 0.12 || inD > 0.7) continue;
+      const taper = Math.sin(Math.PI * Math.min(1, (inD - 0.12) / 0.58)), jx = kf._r(-BO.jag, BO.jag), jy = kf._r(-BO.jag, BO.jag);
+      const gw = (BO.glow[0] + (BO.glow[1] - BO.glow[0]) * f) * fade * (0.45 + 0.55 * taper), cw = (BO.core[0] + (BO.core[1] - BO.core[0]) * f) * (0.4 + 0.6 * fade) * (0.5 + 0.5 * taper);
       pt(s, P0);
-      F.spawn({ x: P0.x, y: P0.y, z: P0.z, life: BO.life, size: gw, sizeEnd: gw * 0.8, heat: BO.glowHeat, heatEnd: 0.5, kind: SEEN });
-      F.spawn({ x: P0.x + sd.x * jx, y: P0.y + jy, z: P0.z + sd.z * jx, life: BO.life, size: cw, sizeEnd: cw * 0.7, heat: BO.coreHeat, heatEnd: 1.0, kind: SEEN });
+      F.spawn({ x: P0.x, y: P0.y, z: P0.z, life: BO.life, size: gw, sizeEnd: gw * 0.8, heat: glowHeat, heatEnd: 0.5, kind: SEEN });
+      F.spawn({ x: P0.x + sd.x * jx, y: P0.y + jy, z: P0.z + sd.z * jx, life: BO.life, size: cw, sizeEnd: cw * 0.7, heat: coreHeat, heatEnd: 1.0, kind: SEEN });
+    }
+    // embers where it goes out: small red heat left drifting off the line
+    for (let i = 0; z > 0 && i < BO.embers; i++) {
+      const s = kf._r(0, sh), sw = kf._r(-0.6, 0.6), sz = kf._r(0.12, 0.26);
+      pt(s, P0);
+      F.spawn({ x: P0.x, y: P0.y + kf._r(-0.15, 0.15), z: P0.z, vx: sd.x * sw + d.x * 1.5, vy: kf._r(0.1, 0.6), vz: sd.z * sw + d.z * 1.5, life: kf._r(0.2, 0.4), size: sz, sizeEnd: sz * 0.5, heat: 1.3, heatEnd: 0.15, kind: 'void', drag: 1.2 });
     }
   }
   // the shards, once: the line bursts into jagged streaks flying off it

@@ -100,6 +100,8 @@ frames froze a touch and a shove.
   to the wound, a spiky burst and a ring there, the boss driven back 1 m, a bolt out of his back with a halo, the
   whole line bursting into jagged shards, red ribbons drifting off. The rush is a comet, never a column behind the
   hero (K's still column was the "bottom section").
+  Round 14 (2026-12-06): the owner picked m, "not a full beam" and "fizzle out like the vid clip": the bolt is broken
+  dashes that go out one by one, cooling to red, into embers.
 - `?bigHit=` / `?crescent=a` (`combat/refHits.js` `RefHits`, on `player:hitDragon`): a small steel
   starburst and two spinning rings on a heavy / flurry / 5th combo hit; a fire crescent through him on a
   heavy and steel crescents with a short cyan tint on a light cut.

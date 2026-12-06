@@ -147,6 +147,12 @@ out round the line, crackling spikes, shorter downward, a shake 0.55), the boss 
 (`dragon.moveBy`, so the world and his bound hold him), the bolt to 17 m in 0.12 s held 0.42 s with a halo round
 the line, the line bursting into shards at 0.3 s and red ribbons at 0.42 s. Field peak ~3500 of 6000 headless.
 
+**Round 14 (2026-12-06): m picked, the beam broken and fizzling** (the owner: "make it not a full beam and have it
+fizzle out like the vid clip"). The bolt is drawn as dashes 1.7 m long (each with its own gate, 42 % dark from the
+start, the lit ones going out in turn, the far end first, from 0.06 s), their ends tapered, cooling from white to red
+as it goes out, embers left drifting where it fizzles; held 0.36 s; the shards sparser and less white (every 0.6 m,
+heat 2.2, at 0.26 s).
+
 **Files:** `src/combat/killLance.js` (new: the lance), `src/entities/player/deathblow.js` (`DB_THROUGH`, `deathblowWaits`), `src/combat/killFrame.js` (new), `src/combat/refHits.js` (new), `src/render/pipeline.js` (the
 `uKill` block in the final pass), `src/render/fireField.js` (`paletteOf`), `src/ui/tells.js` (built and
 stepped there), `src/entities/player/player.js` (`_tryKillDash`, the kill dash's hit and pass-through),
