@@ -150,9 +150,9 @@ not stack history here (that is the devlog's job). Keep each section short.
   build today's): his body and his selves' cut from the rigged model, its walk and run, and all four clip attacks kept
   (Paw Through the Gate, Under the Willow, Fox Tail High, The Turning Leaf). The model's own scarf tails were cut out:
   the owner chose tails that "hang and swing" (h1's two tails on the streamers' springs). A lighter print to show
-  more of the model at the player's camera: the owner liked `?foxPrint=a`, letters one step finer (the default;
-  `?foxPrint=0` the print before) and asked for finer still: `c`, a new 3 px cell with no gap, waits for the pick. A flat
-  light (washed his colours out) and b, the painted tone on top (darker, hardly different), were turned down unshown.
+  more of the model at the player's camera: the owner picked `?foxPrint=a`, letters one step finer (the default;
+  `?foxPrint=0` the print before), and kept it over finer still (a 3 px cell with no gap, taken out). A flat light
+  (washed his colours out) and b, the painted tone on top (darker, hardly different), were turned down unshown.
 - **[owner] Homage bosses keep their own names and drop the source's signature marks** (legal pass,
   2026-12-01: ADR-fox-pearl-fire, ADR-wj-own-marks, ADR-hall-set-marks). Never name an outside work in code,
   docs, commits or the game; write "the source". Move ids may keep old words (`wokenOne`, `azureDraw`) on

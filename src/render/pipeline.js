@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { CONFIG } from '../core/config.js';
 import { FS_VERT, HERO_PARTS, LAYER_CASTER, LAYER_CASTER_RIGID, RIGID_VERT_GLSL, shadowPcfMode } from './shaderLib.js';
 import { rigidBones } from './rigidBatch.js';
-import { createGridAtlas, createPixelArtAtlas, pixelArtCell, GRID_COLS, GRID_ROW, TIGHT_CELL } from './glyphs.js';
+import { createGridAtlas, createPixelArtAtlas, pixelArtCell, GRID_COLS, GRID_ROW } from './glyphs.js';
 import { createWyrmArtAtlas, wyrmArtLadder, zoomArtStep } from './wyrmGlyphs.js';
 import { HERO_ART } from './materials.js';
 import { LET_GO_GLSL, letGoUniforms } from './letGo.js';
@@ -70,8 +70,6 @@ const IS_HERO_GLSL =
  * letter's strokes are 1 and 2 px wide; at a quarter step they smear.
  */
 export const HERO_CELLS = [4, 6, 8, 10, 12, 16, 20, 24, 32];
-// a boss's finer steps (a letterBold below 0): one more below the finest, glyphs touching (glyphs.js TIGHT_CELL)
-const FINE_CELLS = [TIGHT_CELL, ...HERO_CELLS];
 /** A boss's letterBias (kit.letterBias) applies on a frame under this many pixels tall (a phone in
  *  landscape: 393, 343; at 720p and up the hero's rule already sizes the letters). */
 export const BOSS_BIAS_H = 540;
@@ -1760,13 +1758,12 @@ export class Pipeline {
     const bias = this.bossLetterBias | 0;
     if (bias && this.height < BOSS_BIAS_H) cell = HERO_CELLS[Math.min(HERO_CELLS.length - 1, Math.max(0, HERO_CELLS.indexOf(cell) + bias))] ?? cell;
     // a kit's letterBold: that many steps bolder on any frame (bigger letters hide the model's facets); below 0 that
-    // many finer (Wen Yao's ?foxPrint, more letters over his model), down to the tight 3 px cell and never past it
+    // many finer (Wen Yao's ?foxPrint, more letters over his model), never past the finest cell
     const bold = this.bossLetterBold | 0;
-    const steps = bold < 0 ? FINE_CELLS : HERO_CELLS;
-    const ci = steps.indexOf(cell);
-    if (bold && ci >= 0) cell = steps[Math.max(0, Math.min(steps.length - 1, ci + bold))];
+    const ci = HERO_CELLS.indexOf(cell);
+    if (bold && ci >= 0) cell = HERO_CELLS[Math.max(0, Math.min(HERO_CELLS.length - 1, ci + bold))];
     let art = this._selfArt.get(cell);
-    if (!art) this._selfArt.set(cell, (art = createPixelArtAtlas(cell / 4, cell < 4)));
+    if (!art) this._selfArt.set(cell, (art = createPixelArtAtlas(cell / 4)));
     const px = Math.max(1, Math.round(cell / 4 - (CONFIG.render.heroLetters?.thin ?? 0.01)));
     // (compared every frame: setSize writes the fixed cell's atlas and line width back)
     if (cell !== cur || u.uHeroCell.value !== this.bossCell || u.tHeroArt.value !== art.texture || u.uHeroPx.value.x !== px) {

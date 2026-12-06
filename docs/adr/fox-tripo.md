@@ -55,4 +55,4 @@ game camera, so the page shows a only (b stays behind its switch). The owner lik
 it is the default. They asked for finer still: at 1080p a is already the finest cell there was (4 px: a 3x3 glyph and
 a one-pixel gap), so c adds one cell below it for this use only, 3 px with the glyphs touching (`glyphs.js TIGHT_CELL`,
 `pipeline.js FINE_CELLS`, reached only by a letterBold below 0): about 1.8x a's letters, reading more like a pixel
-picture up close. Waiting for the pick between a and c.
+picture up close. The owner kept a ("keep the finer letters"): c and its cell were taken out of the render code.
