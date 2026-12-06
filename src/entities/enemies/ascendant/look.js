@@ -185,6 +185,33 @@ export function tintAscendant(M) {
 export const TRIPO_TINT = { pants: [0.3, 0.29, 0.31], collar: [0.06, 0.055, 0.055] };
 export function tintTripo(M) {
   for (const k in TRIPO_TINT) M[k]?.uniforms?.uArtFill?.value.setRGB(...TRIPO_TINT[k]);
+  lightTripo(M, lookOf('ascLight', '0', '0'));
+}
+
+// The model's print, lighter (the owner, 2026-12-05, of the model at the player's camera: "show me a lighter ascii option
+// to show more of his new detail"; `?ascLight=`, awaiting the pick). Per material of his body (materials.js SG_HERO_ART):
+// two steps of one idea: his own colours (uArtOwn 0.8: no grey lift, no pale hem, no fall-off toward dark down the body
+// and on the shadow side), every fill's brightest channel lifted to at least `floor` (his near-black sash, boots and
+// hair), a flat light and a stronger key added (`shade` [flat, key share, ridge]). By the letter pass's ramp (pipeline.js
+// v = 1 - exp(-(luma - 0.06) x 3)) his red coat prints at ~0.45 lit / ~0.14 in shadow with `a`, ~0.62 / ~0.3 with `b`
+// (today's print: ~0.4 lit up top, ~0.05 down the body and on the shadow side)
+export const TRIPO_LIGHT = {
+  a: { own: 0.8, floor: 0.16, shade: [0.45, 1.3, 0.2] },
+  b: { own: 0.8, floor: 0.24, shade: [0.9, 1.6, 0.35] },
+};
+const TRIPO_INKS = ['coat', 'leather', 'pants', 'hem', 'skin', 'shirt', 'collar'];
+export function lightTripo(M, opt) {
+  const L = TRIPO_LIGHT[opt];
+  if (!L) return;
+  for (const k of TRIPO_INKS) {
+    const u = M[k]?.uniforms;
+    if (!u?.uArtShade) continue;
+    u.uArtShade.value.set(...L.shade);
+    if (k === 'skin') continue; // (his face and hands keep their own fill and print)
+    if (u.uArtOwn) u.uArtOwn.value = L.own;
+    const c = u.uArtFill?.value, mx = c ? Math.max(c.r, c.g, c.b, 1e-3) : 1;
+    if (c && mx < L.floor) c.multiplyScalar(L.floor / mx);
+  }
 }
 
 const rgbOf = (m) => {

@@ -1,4 +1,4 @@
-## 2026-12-05 — Tian Lei on the Tripo model, behind a switch (claude/tripo-tian-lei-09d562, ADR-tripo-tian-lei)
+## 2026-12-05 — Tian Lei on the Tripo model (claude/tripo-tian-lei-09d562, ADR-tripo-tian-lei)
 
 The owner's Tripo AI model of Tian Lei (`docs/art/tripo/Tian Lei.glb`, untracked) as his body behind `?ascModel=tripo`,
 with its own walk and run and its five fighting clips as new attacks. Today's Tian Lei stays the default; the headless
@@ -39,13 +39,21 @@ reads as standing still (the clips' first frames are a stand): the cue carries t
 GPU 1.00 → 1.02 ms at 1080p, script 3.03 → 3.34 ms a frame (the boss 0.46 → 0.92 ms: the CPU skin of 13 k vertices).
 `cost.mjs` unchanged (the suites do not build the model).
 
+**The owner's pick** (the decision page): use the new model, keep all five blows, his old moves with them. It is the
+default now (PICKED `ascModel: 'tripo'`; `?ascModel=0` the rig's body); the headless suites still build the rig's body
+(`ascModelOn` needs a `location`). Their note: "show me a lighter ascii option to show more of his new detail from the
+player camera perspective": `?ascLight=a` (lighter: his own colours, evenly lit, the near-black pieces lifted) and `b` (lightest:
+the same, lit further), filmed against today's at the game camera; awaiting the pick. A first `b` (the print kept, its
+lit side lifted) read as today's at the game camera and was dropped.
+
 **Files:** `scripts/blender/tripo_ascendant.py`, `scripts/blender/build-tripo-ascendant.mjs`,
 `src/entities/enemies/ascendant/tripo.js`, `tripoModel.js` (generated), `moves/tripo.js`, `moves.js`, `tuning.js`,
-`ascendant.js`, `look.js` (`tintTripo`), `src/dev/labLooks.js` (`ascModel`, awaiting).
+`ascendant.js`, `look.js` (`tintTripo`, `lightTripo`), `src/dev/labLooks.js` (`ascModel`, `ascLight`),
+`duelist/lookSwitch.js` (the pick's line), `HANDOVER.md`.
 **Tested by:** `node tests/integration/asc.mjs .` (model off: all passed); the clip blows' timings against COMBAT.md's
 floors checked with `realise` under `setLook('ascModel', 'tripo')`.
 
-**Open.** The owner's look and pick (decision page); `tripoModel.js` is ~540 KB in every page load while the switch is
-off (load it lazily if kept); Tripo's output licence must be checked before anything built from the model ships (the owner
+**Open.** The print's lightness (`ascLight`, the owner's pick); `tripoModel.js` is ~540 KB in every page load, every
+level (the release is one file: slim it rather than load it lazily); Tripo's output licence must be checked before anything built from the model ships (the owner
 plans to sell the game); the model's face is the texture's at the letter size; the clip blows have no own tells pose
 beyond the clip (the cue glints at the limb as for every blow).

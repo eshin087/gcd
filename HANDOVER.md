@@ -151,6 +151,11 @@ not stack history here (that is the devlog's job). Keep each section short.
   docs, commits or the game; write "the source". Move ids may keep old words (`wokenOne`, `azureDraw`) on
   purpose. Xin Yi is "the Keeper of the Page"; "the Source" (phase 3's scene) is still open with the owner.
   Tian Lei wears the ember gi (the source's colours are off on purpose).
+- **[owner, 2026-12-05] Tian Lei is the Tripo model** (ADR-tripo-tian-lei, `?ascModel=0` the rig's own body before):
+  its own walk and run, and all five clip blows (Stepping Jab, Lead Hook, Rising Cross, Turning Kick, Spinning Heel)
+  kept in his moves alongside every old one ("yes, all together"). The headless suites still build the rig's body on
+  purpose (seeded fights). The print's lightness is open (`?ascLight=a|b`, the owner asked for a lighter option to
+  show the model's detail at the player's camera). Tripo's output licence is to be checked before the game is sold.
 - **[owner, 2026-12-01] The Hauler: body B** (sculpted armour on the block rig; ADR-hauler-sheet-body,
   `?haulerBody=box|model`). Its forms are machines, never animals (the beast was rejected); every
   transformation is a quick strike, one every 6-8 s with a ~0.5 s opening on landing (ADR-hauler-strikes).

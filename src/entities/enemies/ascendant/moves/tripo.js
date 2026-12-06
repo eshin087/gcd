@@ -13,8 +13,10 @@
 
 import { lookOf } from '../../duelist/lookSwitch.js';
 
-/** The Tripo model on (`?ascModel=tripo`; the default and the headless suites: today's Tian Lei). */
-export const ascModelOn = () => lookOf('ascModel', '0', '0') === 'tripo';
+/** The Tripo model on: the owner's pick (2026-12-05, PICKED `ascModel: 'tripo'`); `?ascModel=0` today's Tian Lei. The
+ *  headless suites, with no `location`, build today's Tian Lei (another rig would move every seeded fight, as the hero's
+ *  GAME_LOOK / DEFAULT_LOOK split does; gear/looks.js). */
+export const ascModelOn = () => !!globalThis.location && lookOf('ascModel', '0', '0') === 'tripo';
 
 export function tripoMoves(X) {
   const { TELL: { N, B, R }, punch, kick, TUNING } = X;
