@@ -14,7 +14,9 @@
 - `?tripoView=plain` (dev only, `tripoPlain.js`): the GLB itself, skinned to the Tripo bones each frame and drawn
   without letters, because the owner could not see the model's detail through the print. Then, on the owner's
   word (lower the letters, don't drop them), `?tripoView=a|b`: letters printed from the model's own texture with the
-  model showing between them, through a new shared uniform `U.uArtUnder` in `render/pipeline.js` (0 = off).
+  model showing between them, through a new shared uniform `U.uArtUnder` in `render/pipeline.js` (0 = off). The
+  owner picked `a` (the Tripo body's default now), and asked for him bigger: `?haulerSize=a|b` (1.4x / 1.8x, `tuning.js`
+  `sizeTuning`: scale, footprint, melee reach, closing range, execution reach, plough, footfalls).
 - The model was scaled to today's robot (3.35 m to the horns) and the robot form's 8 % height stretch is undone on it.
 
 **Files:** `scripts/blender/tripo_hauler.py`, `scripts/blender/build-tripo-hauler.mjs` (the cut, Blender 4.2+),

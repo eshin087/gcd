@@ -53,3 +53,11 @@ turn the boxing and kick clips into new close-range attacks; the truck and the o
   cut's print) and the pipeline shows the model between them through a new shared uniform, `U.uArtUnder` (x the
   model's share between the letters, y how much the letters dim; 0 everywhere else, so no other creature changes):
   `a` 0.1, `b` 0.2 with the letters x0.9 (`TRIPO_VIEW`). A first try at 0.35 / 0.6 hid the letters entirely.
+- **The owner picked `a`** (2026-12-05): the Tripo body draws the lighter letters by default (`?tripoView=letters`
+  the cut's print, `b` lighter still, `plain` none). Without the GLB on disk, and in the sold build, it stays the cut's
+  print: shipping the look means shipping the model file (after the licence check).
+- **Bigger** (`?haulerSize=a|b`, `tuning.js` `HAULER_SIZES`: 1.4x / 1.8x; the owner: "hauler should be bigger anyways
+  since hes a transformer"): the whole Hauler's scale, and with it what is measured round its body: footprint,
+  melee reach and blow radii, the range it closes to, the execution's reach, the plough band, its footfalls; the walk
+  by the square root. The Tripo body's height now grows with the scale (`TRIPO_TUNE.baseScale`). Default 1 (today)
+  until the owner picks.

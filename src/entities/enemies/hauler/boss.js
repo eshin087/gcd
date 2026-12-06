@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Hauler } from './hauler.js';
 import { HaulerFx } from './fx.js';
-import { TUNING, TRIPO_FX, FLASH } from './tuning.js';
+import { TUNING, TRIPO_FX, FLASH, HAULER_SIZE } from './tuning.js';
 import { ACTS } from './moves.js';
 import { CLIPS } from './fold.js';
 import { TELL, RESULT, POSTURE, tellDefaults, isFlare } from '../../../combat/rules.js';
@@ -326,7 +326,7 @@ export class HaulerBoss {
     const boost = d > T.boost.from;
     if (boost) want = T.boost.speed * Math.max(0.3, Math.cos(turn));
     else if (d > T.walk.near) want = T.walk.speed * Math.max(0, Math.cos(turn));
-    else if (d < 2.0) want = -T.walk.back;
+    else if (d < 2.0 * HAULER_SIZE) want = -T.walk.back;
     this._v0 = (this._v0 ?? 0) + (want - (this._v0 ?? 0)) * Math.min(1, dt * (boost ? 6 : 8));
     // (skating on the thrusters the legs do not step: the rig crouches into it instead)
     h.skate += ((boost ? 1 : 0) - h.skate) * Math.min(1, dt * 8);

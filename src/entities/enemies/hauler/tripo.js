@@ -24,7 +24,8 @@ import { sampleKeys } from './fold.js';
 //   onStep(side, x, z)           optional: a foot of the walk / run came down
 
 export const TRIPO_TUNE = {
-  height: 3.35, // m: the robot's height to its horns (today's block robot stands ~3.3 m); the root's robot stretch is undone on it
+  height: 3.35, // m: the robot's height to its horns at `baseScale` (today's block robot stands ~3.3 m); the root's robot stretch is undone on it
+  baseScale: 0.43, // the Hauler's scale `height` is measured at (tuning.js TUNING.scale before ?haulerSize): it grows with the scale
   align: 1, // how far the stand pose is turned onto the block rig's rest (0 = the model's own A-pose)
   fade: 0.14, // s: an attack clip fades in and out
   locoFade: 0.2, // s: the walk / run clip fades in and out
@@ -128,7 +129,7 @@ export class TripoBody {
     // the rig: under the body (its heading, the stretch), scaled from file metres to the robot's height in model units
     const root = (this.root = new THREE.Group());
     root.name = 'hauler:tripo';
-    this.K = TRIPO_TUNE.height / h.scale / TRIPO_HEIGHT;
+    this.K = TRIPO_TUNE.height / TRIPO_TUNE.baseScale / TRIPO_HEIGHT;
     root.scale.setScalar(this.K);
     h.body.add(root);
     this.bones = [];

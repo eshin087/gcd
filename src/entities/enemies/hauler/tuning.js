@@ -10,6 +10,8 @@
 // Every move is open in every phase (the owner, 2026-12-01: "dont make a phase only have a certain
 // transformation"): `weight` is per phase; the later phases lean to the forms and chain moves without a pause.
 
+import { lookOf } from '../duelist/lookSwitch.js';
+
 export const FLASH = 0.35;
 
 // the Tripo body (?haulerBody=tripo, ADR-hauler-tripo): a foot of its walk / run down (a print of `stepPower` and
@@ -161,3 +163,41 @@ export const TUNING = {
     },
   },
 };
+
+// `?haulerSize=a|b` (ADR-hauler-tripo; the owner, 2026-12-05: "hauler should be bigger anyways since hes a
+// transformer"): the whole Hauler drawn `a` 1.4x or `b` 1.8x today's size (every form), and what is measured in
+// metres round its body grows with it: its footprint, its melee reach (each move's `range` max and each blow's `r`;
+// the blows land at the fist / foot, which the scale carries), the range it closes to, the execution's reach, the
+// band it ploughs and its footfalls. Its walk is faster by the square root (a longer stride, the same cadence).
+// Read once, from the URL, when the module loads; without it nothing changes.
+export const HAULER_SIZES = { a: 1.4, b: 1.8 };
+export const HAULER_SIZE = HAULER_SIZES[lookOf('haulerSize', '0')] ?? 1;
+export function sizeTuning(T, fx, k) {
+  if (!(k > 0) || k === 1) return;
+  const sk = Math.sqrt(k);
+  T.scale *= k;
+  T.bodyR *= k;
+  T.execRange *= k;
+  T.edgePad *= k;
+  T.walk.near *= k;
+  T.walk.far *= k;
+  T.walk.speed *= sk;
+  T.walk.back *= sk;
+  for (const f of Object.keys(T.plough.width)) {
+    T.plough.width[f] *= k;
+    T.plough.front[f] *= k;
+  }
+  for (const def of Object.values(T.moves)) {
+    if (def.kind !== 'melee') continue;
+    def.range = [def.range[0], def.range[1] * k];
+    for (const h of def.hits ?? []) {
+      h.r *= k;
+      if (h.ground) h.ground = { ...h.ground, r: h.ground.r * k };
+    }
+  }
+  fx.stepR *= k;
+  fx.swapR *= k;
+  fx.stepShake *= sk;
+  fx.shakeNear *= k;
+}
+sizeTuning(TUNING, TRIPO_FX, HAULER_SIZE);

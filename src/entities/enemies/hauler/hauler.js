@@ -191,9 +191,9 @@ export class Hauler {
     if (bodyOf() === 'tripo') {
       this.tripo = new TripoBody(this, (parent, geo, m) => add(parent, geo, m));
       this.tripo.onStep = (s, x, z) => this.onStep?.(s, x, z);
-      // ?tripoView=plain: the model itself, no letters; a / b: lighter letters over it (review aids, dev only:
-      // tripoPlain.js)
-      const tv = lookOf('tripoView', 'letters');
+      // the letters lighter over the model itself (`a`, the owner's pick 2026-12-05); ?tripoView=b lighter still,
+      // plain no letters, letters the cut's print (dev only: tripoPlain.js; without the GLB the cut's print stays)
+      const tv = lookOf('tripoView', 'a', 'a');
       if (tv === 'plain' || tv === 'a' || tv === 'b') this.tripoPlain = attachPlain(this.tripo, tv, this.game?.U);
       this._showTripo(true);
     }
