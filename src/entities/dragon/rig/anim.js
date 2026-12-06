@@ -477,16 +477,24 @@ const TAIL_STRIKE = {
   // [0.12, 0.3] with curl 0.15: "looks right but a bit stiff"; round 5, [0.2, 0.45] with 0.25: "still too stiff").
   // How stiff, `?tailGive=` (tailGive.js): dev, curl, the tip's give (grow, cap) and the springs (stiff)
   dev: TAIL_GIVE.dev,
-  curl: TAIL_GIVE.curl,
+  curl: TAIL_GIVE.curl, // of the move's pose.tailCurl kept (the coil a strike asks for, 0.03-0.06 rad a segment, bent it into a hook)
   grow: TAIL_GIVE.grow,
   cap: TAIL_GIVE.cap,
-  stiff: TAIL_GIVE.stiff, // of the move's pose.tailCurl kept (the coil a strike asks for, 0.03-0.06 rad a segment, bent it into a hook)
+  stiff: TAIL_GIVE.stiff, // x the move's tailStiff in a strike
+  // the settle: once nothing drives the tail (its rest shape's tip slows from drive[1] to drive[0] m/s: the turn or the
+  // swing stopped), in a strike and for `hold` s after it, the tail's springs are damped up to `zeta` (from 0.5): it comes
+  // to rest in one move instead of wiggling on (the owner, 2026-12-06: "when the dragon stops turning, the tail still
+  // wiggles instead of naturally coming into a stop"); while a swing or a turn drives it, as before (the whip untouched).
+  // `rate` 1/s how fast it comes and goes
+  settle: { zeta: 2.2, drive: [12, 30], hold: 1.2, rate: 25 },
   rate: 7, // 1/s: how fast the stretch comes in as a strike starts and lets go after it (no pop)
 };
 export const tailStrikeTune = TAIL_STRIKE; // (a console / the Lab may tune it live)
 const TAIL_STRIKE_ON = globalThis.location ? new URLSearchParams(globalThis.location.search).get('tailStrike') !== '0' : globalThis.process?.env?.GCD_TAIL_STRIKE === '1';
 /** The straight striking tail is on (its blows' flashes come TUNING.tailStrikeFlash earlier: attacks.js tailFlash). */
 export const tailStrikeOn = () => TAIL_STRIKE_ON;
+// `?tailSettle=0` (GCD_TAIL_SETTLE=0): no settle, the tail wiggles on after a strike as in round 6
+const TAIL_SETTLE_ON = (globalThis.location ? new URLSearchParams(globalThis.location.search).get('tailSettle') : globalThis.process?.env?.GCD_TAIL_SETTLE) !== '0';
 
 const mixParams = (a, b, t, out) => {
   for (const k in a) out[k] = a[k] + ((b[k] ?? 0) - a[k]) * t;
@@ -620,6 +628,8 @@ export class Rig {
     };
     this.s.tailNew = 1; // 0..1 the round-2 tail limits (0 = the v0.4 solve: pose.tailLegacy)
     this.s.tailStrike = 0; // 0..1 the strike's straight tail (TAIL_STRIKE)
+    this.s.tailAfter = 0; // 1 .. 0 over TAIL_STRIKE.settle.hold s after a strike
+    this.s.tailCalm = 0; // 0..1 the tail's settle (TAIL_STRIKE.settle: its springs damped toward a stop; glbModel.js reads it)
     this.s.drape = [0, 0];
     this.time = 0;
     this.breathPhase = 0;
@@ -1583,7 +1593,15 @@ export class Rig {
     else {
       this._stiff = damp(this._stiff ?? 1, stiff * (1 - (1 - TAIL_STRIKE.stiff) * ts), 6, dt);
       tail.relax = !legacy && fixOn() && s.airborne < 0.5 ? 4 : 0; // (the motion audit: kinks where it meets the ground smoothed out; not in flight)
-      tail.spring(Math.min(dt, 1 / 30), 70 * this._stiff, 10 * this._stiff * this._stiff, 0.5);
+      // the settle (TAIL_STRIKE.settle): how fast the rest shape's tip moves (a strike or a turn drives it at
+      // 17 - 270 m/s; once the move lets go it drifts at under 9)
+      const SE = TAIL_STRIKE.settle, rt = (this._rTip ??= tail.rest[tail.n].clone());
+      const sp = dt > 0 ? rt.distanceTo(tail.rest[tail.n]) / dt : 0;
+      rt.copy(tail.rest[tail.n]);
+      s.tailAfter = ts > 0.05 ? 1 : Math.max(0, s.tailAfter - dt / SE.hold);
+      const u = clamp((sp - SE.drive[0]) / (SE.drive[1] - SE.drive[0]), 0, 1);
+      s.tailCalm = TAIL_SETTLE_ON ? damp(s.tailCalm, Math.max(ts, s.tailAfter) * (1 - u * u * (3 - 2 * u)), SE.rate, dt) : 0;
+      tail.spring(Math.min(dt, 1 / 30), 70 * this._stiff, 10 * this._stiff * this._stiff, 0.5 + (SE.zeta - 0.5) * s.tailCalm);
     }
     tail.apply(qTailBase, this._q[2]);
   }

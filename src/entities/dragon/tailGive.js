@@ -1,6 +1,7 @@
 // How much give the wyrm's tail has in its strikes (ADR-wyrm-glb, the owner's reviews 2026-12-05/06): the strike lays it
 // out almost straight (rig/anim.js TAIL_STRIKE); these say how stiff that straight tail is. `?tailGive=a|b|c`
-// (GCD_TAIL_GIVE in the headless suites): `a` round 5 ("still too stiff"), `b` and `c` looser, each with more of a whip:
+// (GCD_TAIL_GIVE in the headless suites): `b` the default, the owner's pick 2026-12-06 ("looks about right"); `a` round 5
+// ("still too stiff"), `c` looser still (not picked). Each looser one has more of a whip:
 // the tip may lag further behind the straight line (`grow`: the bend limit grows toward the tip, to at most `cap` rad),
 // the drake's springs are softer in the strike (`stiff`, x the move's tailStiff) and the GLB's own tail spring is
 // let go further from the drake's (`glbF`, `glbDev`: glbModel.js TAIL.weapon).
@@ -16,10 +17,10 @@ export const TAIL_GIVES = Object.freeze({
 
 const pick = () => {
   const q = globalThis.location ? new URLSearchParams(globalThis.location.search).get('tailGive') : globalThis.process?.env?.GCD_TAIL_GIVE;
-  return q && TAIL_GIVES[q] ? q : 'a';
+  return q && TAIL_GIVES[q] ? q : 'b';
 };
 
-/** The chosen give's name ('a' | 'b' | 'c'). */
+/** The chosen give's name ('a' | 'b' | 'c'; default 'b'). */
 export const TAIL_GIVE_NAME = pick();
 /** The chosen give. */
 export const TAIL_GIVE = TAIL_GIVES[TAIL_GIVE_NAME];

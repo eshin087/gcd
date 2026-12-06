@@ -224,7 +224,7 @@ function setup(h, model, gltf, mode, userScale, dragon) {
   // reaches the drake's head and the feet always stand on its contacts: the neck and feet passes below)
   const fit = new URLSearchParams(globalThis.location?.search ?? '').get('wyrmFit') !== '0';
   const legDefs = []; // the four legs, for the feet's IK pass
-  const tailState = { w: 0 }; // (w: how much the tail is the weapon now, 0 .. 1; see TAIL.weapon)
+  const tailState = { w: 0, calm: 0 }; // (w: how much the tail is the weapon now, 0 .. 1, TAIL.weapon; calm: its settle, TAIL.settleZ)
   const stretch = []; // [bone, factor]: its offset from its parent, scaled after the table is built
   const clampR = (r) => Math.min(2.5, Math.max(0.5, Number.isFinite(r) ? r : 1));
   for (const c of chains) {
@@ -448,6 +448,7 @@ function setup(h, model, gltf, mode, userScale, dragon) {
     const wpn = act?.cur?.part === 'tailTip' && act.phase !== 'recovery' ? 1 : 0;
     tailState.w += (wpn - tailState.w) * (1 - Math.exp(-Math.min(Math.max(dt, 0), 0.1) * TAIL.weapon.rate));
     const tw = tailState.w;
+    tailState.calm = rs?.tailCalm ?? 0;
     const couple = TAIL.couple * (1 - (1 - TAIL.weapon.couple) * tw), devK = 1 - (1 - TAIL.weapon.dev) * tw;
     const swayK = rs ? Math.min(SWAY.max, Math.max(0, (rs.tailWave ?? 0) / SWAY.ref)) * (1 - (rs.sleep ?? 0)) * (1 - (rs.dead ?? 0)) : 0;
     for (const e of entries) {
@@ -786,6 +787,8 @@ const TAIL = {
   // while the tail strikes (owner, 2026-12-05: in the tail lash it lagged and curved off the attack): x `f` the
   // springs' Hz, x `couple` the coupling, x `dev` the lag allowed; `rate` (1/s) how fast it eases in and out
   weapon: { f: TAIL_GIVE.glbF, couple: 0.35, dev: TAIL_GIVE.glbDev, rate: 8 } /* (?tailGive: tailGive.js) */,
+  // as the drake's tail settles after a strike (its rig.s.tailCalm, rig/anim.js TAIL_STRIKE.settle) the damping goes to this
+  settleZ: 1.8,
 };
 /**
  * The tail's sway, on top of the drake's tail: each bone turned side to side (and `pitch` of that up and down) by
@@ -798,7 +801,7 @@ function tailSpring(t, st) {
   return {
     t,
     get f() { return (TAIL.f0 + (TAIL.f1 - TAIL.f0) * t) * (1 + (TAIL.weapon.f - 1) * (st?.w ?? 0)); },
-    get z() { return TAIL.z0 + (TAIL.z1 - TAIL.z0) * t; },
+    get z() { const z = TAIL.z0 + (TAIL.z1 - TAIL.z0) * t; return z + (TAIL.settleZ - z) * (st?.calm ?? 0); },
   };
 }
 
