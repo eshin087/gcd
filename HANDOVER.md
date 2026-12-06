@@ -172,6 +172,12 @@ not stack history here (that is the devlog's job). Keep each section short.
   `?haulerBody=box|model`). Its forms are machines, never animals (the beast was rejected); every
   transformation is a quick strike, one every 6-8 s with a ~0.5 s opening on landing (ADR-hauler-strikes).
   The drill is gone. The owner wants the whole game fast-paced: speed from folds and chaining, not the floors.
+- **[owner, 2026-12-05] Halcyon wears the Tripo model** (ADR-hal-tripo, `?halModel=0` the body before): one skinned
+  body on his rig, his cape on its spring, his own colours, the beams from the model's eyes ("yes, right"). The game's
+  default only on the dev server: the release build leaves `tripoParts.js` out until Tripo's output licence is
+  checked, and the headless suites keep the body before. On the model he lands on the street between some moves
+  (`?halLand=0` he always hovers) and throws five blows from Tian Lei's model's boxing and kick clips, on the street,
+  not hovering (`?halClips=0` none): both the owner's picks, 2026-12-05 ("Land him", "Yes, give him the five").
   - **[owner, 2026-12-05] The Hauler is 1.8x bigger in every form** ("he's a transformer"; `?haulerSize=b`, the
     default; `0` today's, `a` 1.4x; ADR-hauler-tripo). The Tripo robot is his robot form (the owner, 2026-12-05: "make
     the new body the default"; `?haulerBody=sheet` body B before it). It prints lighter letters with the model showing
