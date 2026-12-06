@@ -40,12 +40,14 @@ export function saintModelOn() {
 /** The materials of the bake (tripo_saint.py mat_human / mat_cyborg) as his inks (FS_ART). */
 export const TRIPO_MATS = Object.freeze({
   human: Object.freeze({ skin: 'skin', hair: 'hair', coat: 'coat', pants: 'pants', welt: 'welt', piping: 'piping', armor: 'armor', shirt: 'shirt' }),
-  cyborg: Object.freeze({ armor: 'armor', spike: 'spike', lining: 'lining', piping: 'piping', eye: 'eye' }),
+  cyborg: Object.freeze({ armor: 'armor', spike: 'spike', lining: 'lining', piping: 'piping', eye: 'eye', eyeL: 'flask' }),
 });
 /** How far each hand shape curls toward the fist (0 the model's open hand, 1 its fist) and how fast it moves (1/s). */
 export const TRIPO_FIST = Object.freeze({ open: 0, guard: 0.55, clench: 1, rate: 14 });
 
 /**
+ * The lighter print per model. No `?tripoView`: the owner's picks (TUNING_TRIPO.viewDefault, 2026-12-06: the man in
+ * `a`, the machine in its letters); `?tripoView=a|b` both models in that view (the comparisons); `?tripoView=0` neither.
  * `?tripoView=a|b` (the owner's note on the first page, 2026-12-05: "a little light ascii to show his new details", as
  * the Hauler's Tripo body does it: hauler/tripoPlain.js): the models print their letters from their OWN texture (the
  * creatures' letter pass, FLAG.ART, in place of his flat inks) and the model itself shows faintly between the letters
@@ -53,11 +55,15 @@ export const TRIPO_FIST = Object.freeze({ open: 0, guard: 0.55, clench: 1, rate:
  * beside the GLBs (docs/art/tripo/saint-<kind>.png, not committed): without them his print stays as it is. Never in
  * the sold build. Anything else: his print. Numbers in TUNING_TRIPO.view.
  */
-export function tripoView() {
-  const v = lookOf('tripoView', '0');
-  return !STORE_BUILD && TUNING_TRIPO.view[v] ? v : null;
+export function tripoView(kind = 'human') {
+  if (STORE_BUILD) return null;
+  const v = lookOf('tripoView', 'pick');
+  const w = v === 'pick' ? TUNING_TRIPO.viewDefault[kind] : v;
+  return TUNING_TRIPO.view[w] ? w : null;
 }
 const BARE = !STORE_BUILD && lookOf('tripoBare', '0') === '1';
+/** The machine's green left eye (the owner, 2026-12-06); `?tripoEye=0` the visor as before (comparisons). */
+export const tripoEyeOn = () => lookOf('tripoEye', 'a') !== '0';
 let MATCAP = null;
 function matcap() {
   // a soft studio ball (the Hauler's): a key light up and to the left, a cool fill, a dark rim; the game has no lights
@@ -93,10 +99,11 @@ function printBox(root) {
 /** The lighter print on the built bodies: the texture points on every part, then (once the texture has loaded) one
  *  texture material per model, written as FLAG.ART (alpha 0.5) so the creatures' pass prints it, and his set marked
  *  for that pass's box (pipeline _updateActorBoxes, `userData.artBox`). */
-function tripoPrint(T, d, view) {
-  const o = TUNING_TRIPO.view[view];
-  if (!o || typeof document === 'undefined') return;
+function tripoPrint(T, d) {
+  if (typeof document === 'undefined') return;
   for (const B of Object.values(T.bodies)) {
+    const view = tripoView(B.kind), o = TUNING_TRIPO.view[view];
+    if (!o) continue;
     const src = DATA[`TRIPO_${B.kind.toUpperCase()}`];
     if (!src?.tuv) continue;
     const q = new Uint16Array(bytes(src.tuv).buffer), uv = new Float32Array(q.length);
@@ -112,7 +119,7 @@ function tripoPrint(T, d, view) {
     };
     m.customProgramCacheKey = () => `saintTripoPrint:${view}`;
     m.name = `tripo.${B.kind}.print`;
-    for (const P of B.parts) P.m.material = m;
+    for (const P of B.parts) if (P.mat !== 'eyeL') P.m.material = m; // (the green eye keeps its glow)
     if (d.object3d && !d.object3d.userData.artBox) d.object3d.userData.artBox = [printBox(d.object3d)];
     const U = d.game?.U;
     if (U) (U.uArtUnder ??= { value: new THREE.Vector2() }).value.set(o.under[0], o.under[1]);
@@ -125,11 +132,11 @@ const TEX = {}; // kind -> the lighter print's texture (tripoLoad)
 export function tripoLoad() {
   if (DATA || LOADING) return LOADING;
   // (with the lighter print, its textures come with the data: the bodies are built printed from their first frame)
-  const view = tripoView() && typeof document !== 'undefined';
+  const page = typeof document !== 'undefined';
   const tex = (kind) => new THREE.TextureLoader().loadAsync(`docs/art/tripo/saint-${kind}.png`).then((t) => (TEX[kind] = t), (err) => {
     console.warn(`[saint] no texture for the lighter print (docs/art/tripo/saint-${kind}.png): his print stays`, err?.message ?? err);
   });
-  LOADING = Promise.all([import('./tripoParts.js'), view && tex('human'), view && tex('cyborg')])
+  LOADING = Promise.all([import('./tripoParts.js'), page && tripoView('human') && tex('human'), page && tripoView('cyborg') && tex('cyborg')])
     .then(([m]) => (DATA = m))
     .catch((err) => console.error('[saint] tripoParts.js', err));
   return LOADING;
@@ -230,8 +237,17 @@ class TripoBody {
     geo0.dispose();
     this.parts = [];
     const M = rig.materials, MAT = TRIPO_MATS[kind];
-    for (const [mat, b64] of Object.entries(T.tris)) {
-      const src = new Uint16Array(bytes(b64).buffer);
+    const tris = Object.entries(T.tris).map(([mat, b64]) => [mat, new Uint16Array(bytes(b64).buffer)]);
+    // the machine's green left eye: the visor slit's triangles on his left (+x at rest) as their own part
+    const eye = kind === 'cyborg' && tripoEyeOn() ? tris.find((e) => e[0] === 'eye') : null;
+    if (eye) {
+      const x0 = TUNING_TRIPO.eyeL.x0, r = this.rest, keep = [], left = [];
+      const s = eye[1];
+      for (let t = 0; t < s.length; t += 3) (r[s[t] * 3] + r[s[t + 1] * 3] + r[s[t + 2] * 3] > 3 * x0 ? left : keep).push(s[t], s[t + 1], s[t + 2]);
+      eye[1] = Uint16Array.from(keep);
+      if (left.length) tris.push(['eyeL', Uint16Array.from(left)]);
+    }
+    for (const [mat, src] of tris) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', this.pos);
       g.setAttribute('normal', this.nrm);
@@ -349,6 +365,33 @@ class TripoBody {
   }
 }
 
+/** The machine's green left eye as a lamp (the owner, 2026-12-06): the visor's left half is far under a letter cell at the
+ *  game camera, so, as today's sensors do (look.js SENSOR_FAR), a small ball in the sensors' green (FS_ART flask) sits
+ *  on it, on the head joint, and grows with the camera's distance (tripoDress). */
+function eyeLamp(B, names, J, rig) {
+  const P = B?.parts.find((q) => q.mat === 'eyeL'), hi = names.indexOf('head'), M = rig.materials?.flask;
+  if (!P || hi < 0 || !J.head || !M) return null;
+  const seen = new Set(), c = new THREE.Vector3(), n = new THREE.Vector3();
+  for (const v of P.src) {
+    if (seen.has(v)) continue;
+    seen.add(v);
+    c.x += B.rest[v * 3]; c.y += B.rest[v * 3 + 1]; c.z += B.rest[v * 3 + 2];
+    n.x += B.restN[v * 3]; n.y += B.restN[v * 3 + 1]; n.z += B.restN[v * 3 + 2];
+  }
+  if (!seen.size) return null;
+  c.multiplyScalar(1 / seen.size).applyMatrix4(B.bind[hi]);
+  n.transformDirection(B.bind[hi]);
+  const E = TUNING_TRIPO.eyeL;
+  const m = new THREE.Mesh(new THREE.SphereGeometry(E.r, 10, 6), M);
+  m.position.copy(c).addScaledVector(n, E.r * 0.5);
+  m.name = 'tripo.cyborg.eyeLamp';
+  m.frustumCulled = false;
+  m.userData.noBatch = true;
+  m.visible = false;
+  J.head.add(m);
+  return m;
+}
+
 /** Build both models on his rig and put today's body away (null when the bake is not loaded yet). */
 function build(d, D) {
   if (!DATA) return null;
@@ -416,9 +459,9 @@ function build(d, D) {
     B.assign(owners);
     T.bodies[kind] = B;
   }
-  const view = tripoView();
-  if (view) tripoPrint(T, d, view);
-  const mine = new Set();
+  if (tripoView('human') || tripoView('cyborg')) tripoPrint(T, d);
+  T.lamp = eyeLamp(T.bodies.cyborg, names, J, rig);
+  const mine = new Set(T.lamp ? [T.lamp] : []);
   for (const B of Object.values(T.bodies)) for (const P of B.parts) mine.add(P.m);
   for (const m of d.object3d?.userData.artBox ?? []) mine.add(m); // (the print's box: kept at size)
   // today's body at no size (kept: the reveal and the hits read it)
@@ -467,6 +510,15 @@ export function tripoDress(d, D, dt) {
   if (!T) return false;
   // (films only, never in the sold build: `?tripoBare=1` with `?fsReveal=a` holds his shell off, the machine bared)
   if (BARE && d.shell && !(d.shell.exposure > 0.99)) d.shell.force(1);
+  // the machine's green left eye: the sensors' light (look.js sensors() stands aside for the models; d.eyesK flares it),
+  // and out a second into his dying as the first sensor went
+  const fu = d.rig.materials?.flask?.uniforms, ek = Number.isFinite(d.eyesK) ? Math.min(1, Math.max(0, d.eyesK)) : 0;
+  const gk = 0.28 + 0.5 * ek;
+  if (fu && gk !== T.glowK) {
+    T.glowK = gk;
+    if (fu.uGlow) fu.uGlow.value = gk;
+    if (fu.uInkGlow) fu.uInkGlow.value = gk;
+  }
   // which triangles show: a signature of every shard, the torn sleeve, the gun hand, the hands' skin
   const tear = !!D._tearOn, hide = formsOn() && !!D.formHideR;
   const hR = T.bodies.human?.parts && D.hands.find((h) => h.side === 'R' && !h.wrist), hL = D.hands.find((h) => h.side === 'L' && !h.wrist);
@@ -481,6 +533,18 @@ export function tripoDress(d, D, dt) {
     };
     T.bodies.human?.show((o) => goneAt(o) === false);
     T.bodies.cyborg?.show((o) => goneAt(o) === true);
+  }
+  const out = d.mode === 'dead' || (d.mode === 'dying' && (d.brain?.modeT ?? 0) >= TUNING_TRIPO.eyeL.out);
+  let lit = false;
+  for (const P of T.bodies.cyborg?.parts ?? []) if (P.mat === 'eyeL') lit = P.m.visible = !out && P.shown > 0;
+  if (T.lamp) {
+    T.lamp.visible = lit;
+    const cam = d.game?.camera?.position, hp = d.position, E = TUNING_TRIPO.eyeL;
+    if (lit && cam && hp) {
+      const dx = cam.x - hp.x, dy = cam.y - hp.y - 1.8, dz = cam.z - hp.z;
+      const f = Math.min(1, Math.max(0, (Math.sqrt(dx * dx + dy * dy + dz * dz) - E.near) / (E.far - E.near)));
+      T.lamp.scale.setScalar(1 + (E.k - 1) * (Number.isFinite(f) ? f : 1));
+    }
   }
   // the hands' shapes (look.js hands: the forms' open palm, the booster's fist, the pose's ask)
   const fh = formsOn() ? D.formHand : '';

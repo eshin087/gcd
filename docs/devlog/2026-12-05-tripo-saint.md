@@ -50,6 +50,18 @@ the Hauler's lines copied as they are).
 - Never in the sold build (`STORE_BUILD`). For films, `?tripoBare=1` with `?fsReveal=a` holds his shell off so the
   machine shows (the default hit mode only tears where blows land; dev only).
 
+**The owner's verdict (second page, 2026-12-06).** The man: "more letters" (`a`). The machine: keep its letters, show
+"a more letters comparison" next time, and "add a glowing left green eye for the cyborg".
+- With `?saintModel=tripo` and no `?tripoView`, each model takes its pick (`TUNING_TRIPO.viewDefault`: the man `a`, the
+  machine its letters); `?tripoView=a|b` prints both (the comparisons), `?tripoView=0` neither. Only the textures a view
+  needs are fetched.
+- The green left eye: the visor slit's triangles on his left (+x at rest past `eyeL.x0`) become their own part in the
+  sensors' green (`FS_ART.flask`, which glows). The half-slit is far under a letter cell at the game camera (nothing green
+  showed), so a small lamp in the same green sits on it on the head joint and grows with the camera's distance, as today's
+  sensors do (`eyeLamp`; x1 at 5 m up to x5 at 26 m). Its light follows `d.eyesK` as the sensors' does (look.js `sensors()`
+  stands aside for the models); it goes out a second into his dying, as the first sensor did. `?tripoEye=0`: the visor as
+  before.
+
 **Files:** `scripts/blender/tripo_saint.py`, `scripts/blender/build-tripo-saint.mjs`, `src/entities/enemies/falseSaint/`
 (`tripo.js`, `tripoClip.js`, `tripoParts.js`, `tuningTripo.js`, `moves/tripoMoves.js`, `moves/melee.js`, `look.js`),
 `tests/integration/saint.mjs` (`tripo`), `src/render/pipeline.js` (`uArtUnder`, `artBox`), `docs/ARCHITECTURE.md`.
@@ -58,7 +70,7 @@ The GLBs and the textures stay untracked in `docs/art/tripo/`.
 **Tested by:** `node tests/integration/saint.mjs . tripo` (off: no Tripo blow; on: data rules, clip frames, contact on
 the impact), `saint.mjs . data`; films with `scripts/moves/sheet.mjs --actor foundry --query saintModel=tripo`.
 
-**Open:** the owner's pick of the lighter letters (a / b or neither); Tripo's output licence before anything ships; the legs read ~10 % shorter than Tripo drew
+**Open:** the owner's pick of the machine with more letters (`?tripoView=a` on the machine), and of the eye; Tripo's output licence before anything ships; the legs read ~10 % shorter than Tripo drew
 them (the rig's fixed lengths); the clips' own root travel is not used (a step can slide); the jacket's skirt is read as
 pants (both charcoal); Rising Hands' first (left) punch is small; the machine's blows are gated by phase (3-4) while the
 drawn model follows the shards; not yet checked: the guns against the Tripo hands, the death on the models, a blind

@@ -38,6 +38,12 @@ export const TUNING_TRIPO = Object.freeze({
    *  plain x 1.9 left it black, an exp curve whitened his face); under = [how bright the model shows between the
    *  letters, how much the letters dim] (pipeline uArtUnder) */
   view: { a: { lift: 0.62, gain: 1.0, under: [0.5, 0.1] }, b: { lift: 0.62, gain: 1.0, under: [0.8, 0.25] } },
+  /** with no `?tripoView`, each model's view (the owner's picks, 2026-12-06: the man in `a`, the machine its letters) */
+  viewDefault: { human: 'a', cyborg: null },
+  /** the machine's glowing green LEFT eye (the owner, 2026-12-06): the visor slit's triangles past this x at rest (m,
+   *  his left is +x) drawn in the sensors' green (FS_ART flask); out this long into his dying (s, look.js SENSOR_OUT[0]);
+   *  its lamp (tripo.js eyeLamp): radius r (head space) x 1 at `near` m from the camera up to x k at `far` */
+  eyeL: { x0: 0.015, out: 1.0, r: 0.01, near: 5, far: 26, k: 5 },
   /** the letter pass's box round the printed models, on his root (rig units): [reach either way, bottom, top] */
   printBox: [1.5, -0.15, 2.5],
   /** the clip on the pose: fade in at the move's start, out after it ends (s) */
