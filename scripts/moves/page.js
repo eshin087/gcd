@@ -297,14 +297,17 @@ async function grab(plan, f, i, tr, actor) {
   const o = plan.out;
   const anchor = plan.anchor; // the world point the close crops are centred on (the pelvis at contact)
   const side = sidePx(anchor, plan.crop.metres);
-  if (plan.clip && i >= plan.clipFrom && i <= plan.clipTo) {
+  if (plan.angle && i >= plan.clipFrom && i <= plan.clipTo) out.push(angleFrame(plan, f, i, tr, actor));
+  if (plan.clip && !plan.angle && i >= plan.clipFrom && i <= plan.clipTo) {
     // the clip's frame: the full game frame (half size) beside the close crop
     const src = g.renderer.domElement;
     const W = plan.clipW ?? 960, H = Math.round((W * src.height) / src.width);
     const c = canvas(W + H, H), x = c.getContext('2d');
     x.imageSmoothingEnabled = true;
     x.drawImage(src, 0, 0, src.width, src.height, 0, 0, W, H);
-    const cr = cropAt(anchor, side, H, false);
+    // (`follow` metres: the close crop tracks the pelvis frame by frame, that wide, for a move that travels)
+    const fa = plan.follow > 0 ? tr.pts.pelvis().toArray() : anchor;
+    const cr = cropAt(fa, plan.follow > 0 ? sidePx(fa, plan.follow) : side, H, false);
     x.drawImage(cr.c, W, 0);
     x.strokeStyle = '#333';
     x.beginPath();
@@ -380,6 +383,43 @@ function sides(plan, i, actor, tr) {
   return out;
 }
 const o = (plan) => plan.out;
+
+let angleYaw = null; // the actor's facing when the angle clip starts: the camera keeps its side of the world, not of his turning
+/** One frame of an ANGLE clip (--angles): the move from his front / right / back / left, the camera following his
+ *  pelvis at a fixed bearing, the world and the other fighter drawn (the ground shows what the feet do). Game time is held
+ *  while the view is placed, as the four sides do; the game camera comes back after. 540 x 540 into frames-<angle>/. */
+function angleFrame(plan, f, i, tr, actor) {
+  const yaw = actor.yaw ?? actor.object3d.rotation.y;
+  if (angleYaw == null || i === plan.clipFrom) angleYaw = yaw;
+  const off = { front: 0, right: -Math.PI / 2, back: Math.PI, left: Math.PI / 2 }[plan.angle] ?? 0;
+  const ts = g.debugTimeScale;
+  g.debugTimeScale = 0;
+  const pel = tr.pts.pelvis().clone();
+  let reach = 0;
+  for (const p of Object.values(tr.pts)) { const w = p(); if (w) reach = Math.max(reach, w.distanceTo(pel)); }
+  const H = tr.kind === 'wyrm' ? Math.max(reach * 1.4, 10) : tr.height * (actor.drawScale ?? 1);
+  const dist = H * 3, up = H * 0.55, a = angleYaw + off;
+  const target = { x: pel.x, y: pel.y + H * 0.05, z: pel.z };
+  g.viewOverride = { pos: { x: pel.x + Math.sin(a) * dist, y: pel.y + up, z: pel.z + Math.cos(a) * dist }, target, focus: target };
+  T(2);
+  clean();
+  const src = g.renderer.domElement;
+  const [cx, cy] = proj([target.x, target.y, target.z]);
+  const sideW = Math.round(src.height * 0.95);
+  const c = canvas(540, 540), x = c.getContext('2d');
+  x.fillStyle = '#000';
+  x.fillRect(0, 0, 540, 540);
+  x.imageSmoothingEnabled = true;
+  x.drawImage(src, cx - sideW / 2, cy - sideW / 2, sideW, sideW, 0, 0, 540, 540);
+  x.fillStyle = 'rgba(0,0,0,0.65)';
+  x.fillRect(0, 0, 250, 28);
+  x.font = 'bold 18px monospace';
+  x.fillStyle = '#e8e8e8';
+  x.fillText(`${f.t.toFixed(2)} s  ${plan.angle}`, 10, 20);
+  g.viewOverride = null;
+  g.debugTimeScale = ts;
+  return post(c, `${plan.out}/frames-${plan.angle}/${String(i).padStart(4, '0')}.jpg`, 'image/jpeg', 0.9);
+}
 
 /** Where a world point lands on the paths panel (its camera kept by grab()). */
 export function pathProject(w) {

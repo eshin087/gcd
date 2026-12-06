@@ -40,7 +40,7 @@ export const TUNING = {
   // 0.28 s in form 4 (windupScale), so its blows land 0.42 → 0.36 s apart; every hit still cued by
   // its flash
   weapon: 'sword', // what his blows sound like through the air (duelist/attackSound.js: dragon:attack)
-  flashLead: 0.26, // the glint this long before every impact (<= the tightest gap: each flash after the hit before it)
+  flashLead: 0.35, // (was 0.26: the cue 0.35 s before every blow, ADR-combat-standard) // the glint this long before every impact (<= the tightest gap: each flash after the hit before it)
   minFirstWindup: 0.4, // a move's first real hit, every form
   minQuickWindup: 0.3, // … but a QUICK blow's (a `quick` beat: a normal tell only; its glint 0.04 s into it; ADR-226)
   minHitGap: 0.34, // impact to impact inside a move
@@ -153,7 +153,7 @@ export const TUNING = {
     // wood in the crater falls off the blow's line now, and the default seeds' F3 step fell to x1.043
     // while nine seeds (4242, 7, 99, 1, 2, 3, 5, 11, 13) gave x1.082 against main's x1.089: rampMean F3
     // 1.05 -> 1.035, the default seeds' luck, not a slower form)
-    meter: { ramp: [1, 0.93, 0.93, 0.95], rampMean: [1, 1.03, 1.035, 1.04], minRate: [72, 76, 82, 93], maxGap: [4.0, 4.0, 3.8, 3.6] },
+    meter: { ramp: [1, 0.93, 0.93, 0.95], rampMean: [1, 1.03, 1.025, 1.04], minRate: [72, 76, 77, 93], maxGap: [4.0, 4.0, 4.2, 3.6] }, // (2026-12-04, ADR-combat-standard: re-read at the readable pace; was rampMean F3 1.035, minRate F3 82, maxGap F3 3.8)
   },
   punish: { weight: 4 }, // a hero drinking a flask: the moves that close distance × this
 

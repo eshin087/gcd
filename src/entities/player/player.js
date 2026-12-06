@@ -3,7 +3,7 @@ import { CONFIG } from '../../core/config.js';
 import { clamp, damp, dampAngle, turnToward, wrapAngle, smoothstep, lerp } from '../../core/math.js';
 import { markCaster } from '../../render/pipeline.js';
 import { batchRigid } from '../../render/rigidBatch.js';
-import { TELL, RESULT, DEFENSE, GUARD, tellDefaults, facingDelta, dodgeOnly, tellOf, perfectParryWindow } from '../../combat/rules.js';
+import { TELL, RESULT, DEFENSE, GUARD, guardTune, guardStakes, tellDefaults, facingDelta, dodgeOnly, tellOf, perfectParryWindow } from '../../combat/rules.js';
 import { buildHero, setHeroGlyphScale, installLean, tintHero, partsHero, LEAN, PLAYER_SCALE, BLADE_BASE, HERO_INK, DIM } from './model.js';
 import { HERO_LOOKS, DEFAULT_LOOK, LOOK_IDS, getLook } from './gear/looks.js';
 import { HeroAnimator, ROLL_SLIDE } from './anim.js';
@@ -27,6 +27,7 @@ import { deathblowMatrixUpdate, deathblowMatrixClear } from '../../combat/deathb
 import { SwordMystic } from './swordMystic.js';
 import { bladeLook, bladeInk } from './bladeLook.js';
 import { parryMoveDef } from './parryMove.js';
+import { weightOf, weightDef, PARRY_WEIGHT } from '../../combat/parryWeight.js';
 import { Presence } from './presence.js';
 import { BREAK, SCAR } from '../../world/breakTuning.js';
 import { chipLook, cutStops } from '../../world/destructibles.js';
@@ -238,6 +239,7 @@ export class Player {
     this.vel = { x: 0, z: 0 }; // own movement
     this.want = { x: 0, z: 0 }; // desired movement this frame
     this.kb = { x: 0, z: 0 }; // knockback slide
+    this.kbDecay = TUNE.knockbackDecay; // 1/s: how fast the slide slows (_setKb)
     // the throw through the world (a hit's `wjCrash`, TUNE.crash): on while the slide carries him
     this.crash = { on: false, power: 0, damage: 0, t: 0, n: 0, hits: [], by: null };
     this._crashNear = [];
@@ -269,6 +271,7 @@ export class Player {
     this.maxGuard = GUARD.max;
     this.guard = GUARD.max;
     this.guardWait = 0;
+    this.openHold = 0; // (the guard with stakes, ADR-guard-stakes: how long a broken guard holds him open, until the next blow lands)
     this.staggerLen = TUNE.staggerDur;
     this.slowmoPending = 0; // Ghostep slow-mo waiting for a harsher freeze to end (s)
     // a riposte waiting for the parry's own freeze to end (flurry.js `riposte`; DEFENSE.flurry)
@@ -332,7 +335,9 @@ export class Player {
     // side / high / nudge: where the deflect pose puts the blade (anim.js deflectPose): on the side
     // the blow's steel is, raised for a blow from above (high > 0) or hung point-down for a low cut
     // (high < 0), the grip moved (nx, ny, nz, body axes, model metres) until the two blades touch
-    this.deflect = { n: 0, t: -Infinity, side: 1, perfect: false, high: 0, nx: 0, ny: 0, nz: 0, gap0: 0, gap: 0, knock: false };
+    this.deflect = { n: 0, t: -Infinity, side: 1, perfect: false, high: 0, nx: 0, ny: 0, nz: 0, gap0: 0, gap: 0, knock: false, w: null };
+    // the parry's skid (?parryWeight, combat/parryWeight.js): where the slide began, its weight, its time, the dust's clock
+    this.skid = { on: false, x0: 0, z0: 0, nx: 0, nz: 0, t: 0, dustT: 0, w: null };
     this._cp = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
     this.tradeT = -Infinity; // when the last trade clash was (DEFENSE.trade.rearm)
     this.quickUntil = -Infinity; // a light started before this is the counter cut (DEFENSE.perfectParry)
@@ -506,7 +511,7 @@ export class Player {
       return RESULT.DODGED;
     }
 
-    const dmg = Math.max(0, fin(hit.damage, 0));
+    let dmg = Math.max(0, fin(hit.damage, 0));
     const kb = clamp(fin(hit.knockback, 0), 0, 14);
     const burn = clamp(fin(hit.burn, 0), 0, 15);
     const knockdown = !!hit.knockdown;
@@ -590,8 +595,13 @@ export class Player {
     if (chip) this.chipGuard = TUNE.chipGuard;
     this._streakEnd(); // hurt: the streak of perfect dodges is over
     this.parryRun = 0; // (and the perfect parries toward a deathblow)
-    if (!chip) this.guardWait = Math.max(this.guardWait, GUARD.regenDelay);
+    if (!chip) this.guardWait = Math.max(this.guardWait, guardTune().regenDelay);
     if (!chip) this.hurtN++;
+    // (the guard with stakes: the blow that lands in a broken guard's opening is capped, and ends it; ADR-guard-stakes)
+    if (this.openHold > 0 && !chip) {
+      dmg = Math.min(dmg, GUARD.stakes.capFrac * fin(this.maxHp, 100));
+      this._openEnd();
+    }
     this._damage(dmg);
     if (burn > 0) this.burnT = Math.max(this.burnT, burn);
     this._crashArm(hit, attacker, kb);
@@ -731,6 +741,7 @@ export class Player {
     this.want.x = this.want.z = 0;
     this.kb.x = this.kb.z = 0;
     this.crash.on = false;
+    this.skid.on = false;
     this.groundVel.x = this.groundVel.z = 0;
     this.atk = null;
     this.bladeLock = null;
@@ -775,6 +786,7 @@ export class Player {
     deathblowMatrixClear?.(this.game);
     this.guard = this.maxGuard;
     this.guardWait = 0;
+    this.openHold = 0;
     this.riposte.att = null;
     this.flurry.clear();
     this.tradeT = -Infinity;
@@ -877,6 +889,7 @@ export class Player {
     this.hp = this.maxHp;
     this.guard = this.maxGuard;
     this.guardWait = 0;
+    this.openHold = 0;
     this.flasks = this.maxFlasks;
     this.buf.action = null;
     this.critTimer = 0;
@@ -898,9 +911,11 @@ export class Player {
     if (this.critTimer > 0) this.critTimer = Math.max(0, this.critTimer - dt);
     if (this.iframeT > 0) this.iframeT = Math.max(0, this.iframeT - dt);
     if (this.assist.t > 0) this.assist.t -= dt;
-    // the guard meter refills by itself, whatever he is doing (GUARD)
+    // the guard meter refills by itself (GUARD); with stakes, only once he has stopped guarding and attacking for
+    // regenDelay s (the owner's note 2026-12-04; ADR-guard-stakes)
+    if (guardStakes() && (this.blocking || this.state === 'attack' || this.state === 'heavy')) this.guardWait = Math.max(fin(this.guardWait), guardTune().regenDelay);
     if (this.guardWait > 0) this.guardWait -= dt;
-    else if (this.guard < this.maxGuard && this.alive) this.guard = Math.min(this.maxGuard, this.guard + GUARD.regenRate * dt);
+    else if (this.guard < this.maxGuard && this.alive) this.guard = Math.min(this.maxGuard, this.guard + guardTune().regenRate * dt);
     if (this.streak > 0 && DEFENSE.flurry.keepStreak > 0) {
       this.streakT += dt;
       if (this.streakT > DEFENSE.flurry.keepStreak) this._streakEnd();
@@ -1167,6 +1182,7 @@ export class Player {
 
   // ------------------------------------------------------------------ state machine
   _enter(state, animKey, blend, easeOut = false) {
+    if (this.openHold > 0 && (state !== 'stagger' || this.state === 'stagger')) this._openEnd(); // (any other state ends a broken guard's opening)
     this.state = state;
     this.stateT = 0;
     this.onceMask = 0;
@@ -1244,7 +1260,10 @@ export class Player {
         break;
       case 'stagger':
         this.want.x = this.want.z = 0;
-        if (this.stateT >= this.staggerLen) this._toLoco(0.14);
+        if (this.stateT >= this.staggerLen && !(this.openHold > 0 && this.stateT < this.openHold)) {
+          if (this.openHold > 0) this._openEnd(); // (no blow came: up again, the meter at its floor)
+          this._toLoco(0.14);
+        }
         break;
       case 'guardBreak':
         this.want.x = this.want.z = 0;
@@ -1396,12 +1415,19 @@ export class Player {
     this.atk = null;
     this.chargeK = 0;
     this.blockStunT = 0;
-    // light: a deflected bullet (hit.light). The same clash, without the weight of a claw behind it
-    this._setKb(nx, nz, TUNE.deflectPush * (tell === TELL.BLUE ? 1.6 : 1) * (light ? 0.25 : 1));
+    // light: a deflected bullet (hit.light). The same clash, without the weight of a claw behind it.
+    // (?parryWeight=a, combat/parryWeight.js: the push by the blow's weight; the skid below)
+    const W = weightOf({ tell, last: hit?.last, moment: !!hit?.flare && tell === TELL.BLUE, light });
+    const WD = weightDef(W);
+    D.w = W;
+    if (WD) this._setKb(nx, nz, WD.push, PARRY_WEIGHT.skid.decay);
+    else this._setKb(nx, nz, TUNE.deflectPush * (tell === TELL.BLUE ? 1.6 : 1) * (light ? 0.25 : 1));
+    this._skidStart(WD ? W : null, nx, nz);
     // the blow's steel is met (a duelist's blade: _meetBlade); else the clash sits in front of the guard
     // (the knock, ?parryMove, is a blow's: a deflected bullet keeps the small snap, `light`)
     const M = this._meetBlade(!light && hit?.steel ? hit.attacker : null, hit?.last !== false, nx, nz, !light);
     const cv = this._v, e1 = M.e1, e2 = M.e2, spray = M.spray, met = M.met;
+    const meetX = cv.x, meetY = cv.y, meetZ = cv.z;
     const last = hit?.last !== false; // (a string's non-final blow says `last: false`)
     const big = tell === TELL.BLUE;
     const ret = light && !!perfect; // a bullet sent back (bullets.js reads deflect.perfect)
@@ -1459,7 +1485,8 @@ export class Player {
     // screen reads them: flow.js). `clash`: the clash dance's run this parry makes on a duelist (his
     // clashPeek, before his onParried counts it; 0: off, or no blade / body of a duelist's: audio.js rings it)
     const clash = !light && typeof hit?.attacker?.clashPeek === 'function' ? hit.attacker.clashPeek() | 0 : 0;
-    this._emit('player:parry', { tell, attack, chain: D.n, clash, light, perfect: !!perfect, last, flare: moment, feel: PM?.mode ?? 'today', beat: PM?.beat ?? '' });
+    // (x / y / z: where the blades met, the clash's crossing: the clash gust's ring starts there, ADR-clash-gust)
+    this._emit('player:parry', { tell, attack, chain: D.n, clash, light, perfect: !!perfect, last, flare: moment, feel: PM?.mode ?? 'today', beat: PM?.beat ?? '', x: meetX, y: meetY, z: meetZ });
   }
 
   /** The riposte a parried last blow asked for: starts as the parry's freeze ends, if the hero is
@@ -1488,6 +1515,12 @@ export class Player {
     this.flurry.start(att, kind === 'air', this.streak, R.attack, R.tell, { riposte: true, counter: R.counter });
   }
 
+  /** The broken guard's opening is over (a blow landed in it, or none came): the meter back at its floor. */
+  _openEnd() {
+    this.openHold = 0;
+    this.guard = Math.max(fin(this.guard), Math.min(this.maxGuard, GUARD.stakes.restore));
+  }
+
   /** Guard given back (a parry, a cut of his own that landed). */
   _guardGain(n) {
     if (!(n > 0)) return;
@@ -1503,7 +1536,7 @@ export class Player {
   _guardOpen(attack, nx, nz, black = false) {
     const g = this.game;
     if (!(black && this.debug.god)) this.guard = 0;
-    this.guardWait = GUARD.openDelay;
+    this.guardWait = guardTune().openDelay;
     this._bladePoint(0.4, this._v);
     this.fx.guardBreak(this._v.x, this._v.y, this._v.z, nx, nz);
     if (black) this.fx.blackBreak?.(this._v.x, this._v.y, this._v.z, nx, nz);
@@ -1519,7 +1552,9 @@ export class Player {
       if (Number.isFinite(nx + nz) && nx * nx + nz * nz > 1e-4) this.yaw = Math.atan2(-nx, -nz);
     }
     this._enter('stagger', 'guardBreak', 0.07);
-    this.staggerLen = black ? GUARD.black.openDur : GUARD.openDur;
+    this.staggerLen = black ? GUARD.black.openDur : guardTune().openDur;
+    // (the guard with stakes: held open until the boss's next blow lands, holdMax s at most; that blow capped, ADR-guard-stakes)
+    this.openHold = guardStakes() ? Math.max(this.staggerLen, GUARD.stakes.holdMax) : 0;
     this.anim.kickCoat?.(black ? 0.9 : 0.5);
   }
 
@@ -1931,8 +1966,9 @@ export class Player {
     if (!this.debug?.god && fin(this.guard) - cost <= 0) return false;
     if (!this.debug?.god) {
       this.guard = Math.max(0, fin(this.guard) - cost);
-      this.guardWait = Math.max(fin(this.guardWait), GUARD.regenDelay);
+      this.guardWait = Math.max(fin(this.guardWait), guardTune().regenDelay);
     }
+    this.kbDecay = TUNE.knockbackDecay; // (a block's push slows as every push did)
     const kb = this.kb, v = Math.max(0, fin(push)) * TUNE.knockbackDecay, now = fin(kb.x) * fin(dx) + fin(kb.z) * fin(dz);
     if (now < v) {
       kb.x = fin(kb.x) + fin(dx) * (v - now);
@@ -1957,7 +1993,7 @@ export class Player {
     else if (!this.debug.god) {
       const cost = Number.isFinite(guardCost) && guardCost >= 0 ? guardCost : clamp(dmg * (GUARD.cost[tell] ?? GUARD.cost.normal), GUARD.costMin, GUARD.costMax);
       this.guard = Math.max(0, fin(this.guard) - cost);
-      this.guardWait = Math.max(this.guardWait, GUARD.regenDelay);
+      this.guardWait = Math.max(this.guardWait, guardTune().regenDelay);
       open = this.guard <= 0;
     }
     const own = Number(blockPush);
@@ -1996,7 +2032,7 @@ export class Player {
 
   _guardBreak(dmg, kind, burn, kb, attack, nx, nz, hasSrc) {
     const g = this.game;
-    this.guardWait = Math.max(this.guardWait, GUARD.regenDelay);
+    this.guardWait = Math.max(this.guardWait, guardTune().regenDelay);
     this.hurtN++;
     this._damage(dmg);
     if (burn > 0) this.burnT = Math.max(this.burnT, burn);
@@ -2028,6 +2064,7 @@ export class Player {
    * behind it).
    */
   _perfectDodge(attacker, attack, tell, allowPlunge = true) {
+    if (guardStakes()) this._guardGain(GUARD.stakes.perfectDodge); // (the guard with stakes: a perfect dodge fills it too)
     const n = this._streakUp();
     // (ADR-102) only a red blow is answered with the flurry: a white or heavy one can be parried, so
     // its perfect dodge counts in the streak and gives the slow-mo where he stands (no crit window),
@@ -3365,8 +3402,70 @@ export class Player {
     this.hp = Math.max(0, this.hp - Math.max(0, fin(amount)));
   }
 
-  _setKb(nx, nz, dist) {
-    const v = Math.max(0, fin(dist)) * TUNE.knockbackDecay; // exp decay → total slide = dist
+  /** A parry's skid begins (?parryWeight; `w` null: none): the slide's start and its weight. */
+  _skidStart(w, nx, nz) {
+    const S = this.skid;
+    if (S.on && S.w) this._skidEnd(); // (a parry in a string ends the last one's skid where it is)
+    S.on = !!w;
+    if (!w) return;
+    S.w = w;
+    S.x0 = this.position.x;
+    S.z0 = this.position.z;
+    S.nx = nx;
+    S.nz = nz;
+    S.t = 0;
+    S.dustT = 0;
+  }
+
+  /** The skid as he slides: dust off his feet while he is fast, the furrows once he has stopped (or after
+   *  PARRY_WEIGHT.skid.max s, or out of the parry). Real game time, so the parry's freeze holds it. */
+  _skidStep(dt) {
+    const S = this.skid, K = PARRY_WEIGHT.skid, WD = weightDef(S.w);
+    if (!WD) {
+      S.on = false;
+      return;
+    }
+    S.t += dt;
+    const sp = Math.hypot(this.kb.x, this.kb.z);
+    // (the slide runs on into the guard or the stand after the parry; an action of his own ends it where he is)
+    const busy = this.state === 'parry' || this.state === 'block' || this.state === 'idle';
+    if (WD.dust > 0 && sp >= K.speed && this.game.visualStep !== false && dt > 0) {
+      S.dustT += dt;
+      if (S.dustT >= 0.1 / WD.dust) {
+        S.dustT = 0;
+        // (one puff off one foot or the other, low, thrown back along the slide)
+        const side = (Math.floor(S.t * 40) & 1) ? 1 : -1, f = K.foot * side, p = this.position;
+        this.fx.dust?.(p.x - S.nz * f, p.z + S.nx * f, 1, 0.55, 0.04);
+      }
+    }
+    if (S.t > K.max || (S.t > 0.05 && sp < K.speed * 0.5) || !busy) this._skidEnd();
+  }
+
+  /** The skid ends: a shallow furrow under each foot from where he stood to where he stopped (a heavy parry). */
+  _skidEnd() {
+    const S = this.skid, WD = weightDef(S.w);
+    S.on = false;
+    const w = this.game.world, p = this.position;
+    // (where his heels stop: a puff thrown on along the slide, the earth he pushed)
+    if (WD?.heel > 0 && Math.hypot(p.x - S.x0, p.z - S.z0) > 0.08) this.fx.dust?.(p.x + S.nx * 0.2, p.z + S.nz * 0.2, WD.heel, 0.8, 0.05);
+    if (!WD || !(WD.furrow > 0) || !w?.groundBlow) return;
+    const dx = p.x - S.x0, dz = p.z - S.z0, len = Math.hypot(dx, dz);
+    if (!(len > 0.05) || !Number.isFinite(len)) return;
+    const ux = dx / len, uz = dz / len, f = PARRY_WEIGHT.skid.foot;
+    // (the furrow's shortest is 0.8 m, SCAR.mark.dash.len: it is laid to END under his heels, its heap there)
+    const L = Math.max(len, 0.8);
+    const o = (this._skidO ??= { kind: 'dash', power: 0, dx: 0, dz: 1, len: 0.8, by: 'player' });
+    o.power = WD.furrow;
+    o.dx = ux;
+    o.dz = uz;
+    o.len = L;
+    for (const side of [-1, 1]) w.groundBlow(p.x - ux * L - uz * f * side, p.z - uz * L + ux * f * side, o);
+  }
+
+  _setKb(nx, nz, dist, decay = TUNE.knockbackDecay) {
+    // (exp decay → total slide = dist; `decay` 1/s: how fast it slows, TUNE.knockbackDecay unless a caller asks for a
+    // quicker slide of the same length: a weighted parry's skid, ?parryWeight)
+    const v = Math.max(0, fin(dist)) * (this.kbDecay = fin(decay, TUNE.knockbackDecay));
     this.kb.x = fin(nx) * v;
     this.kb.z = fin(nz) * v;
   }
@@ -3545,7 +3644,7 @@ export class Player {
       v.x = damp(v.x, w.x, lambda, dt);
       v.z = damp(v.z, w.z, lambda, dt);
     }
-    const kd = Math.exp(-TUNE.knockbackDecay * dt);
+    const kd = Math.exp(-fin(this.kbDecay, TUNE.knockbackDecay) * dt);
     this.kb.x *= kd;
     this.kb.z *= kd;
 
@@ -3554,6 +3653,7 @@ export class Player {
     p.x += (v.x + this.kb.x) * dt;
     p.z += (v.z + this.kb.z) * dt;
     if (this.crash.on) this._crashStep(dt);
+    if (this.skid.on) this._skidStep(dt);
     this._collide();
     if (!Number.isFinite(p.x) || !Number.isFinite(p.z)) {
       p.x = fin(ox, CONFIG.world.playerSpawn.x);
@@ -3940,8 +4040,9 @@ export class Player {
     const dp = dr.position, x0 = fin(dp?.x, NaN), y0 = fin(dp?.y, NaN), z0 = fin(dp?.z, NaN);
     let dealt = damage;
     try {
-      // (`reel` 2: a blow that throws a duelist out of what he is doing, the Rising Crescent)
-      const r = dr.takeHit(a.rip ? (a.rip.db ? deathblowTakeHit : riposteTakeHit)(this, point, { cut }) : { damage, part, point, dir, cut, poise: a.poise, heavy, crit, swing: true, ...(d.reel ? { reel: d.reel } : null), ...(limb ? { limb } : null) });
+      // (`reel` 2: a blow that throws a duelist out of what he is doing, the Rising Crescent; `slam`: the charged
+      // cleave may throw a duelist into the set, ?slam=a, duelist/slam.js)
+      const r = dr.takeHit(a.rip ? (a.rip.db ? deathblowTakeHit : riposteTakeHit)(this, point, { cut }) : { damage, part, point, dir, cut, poise: a.poise, heavy, crit, swing: true, ...(d.reel ? { reel: d.reel } : null), ...(limb ? { limb } : null), ...(d.kind === 'cleave' ? { slam: Math.max(0.01, fin(a.charge, 0)) } : null) });
       if (Number.isFinite(r)) dealt = r;
     } catch (err) {
       console.error('[player] dragon.takeHit failed', err);
@@ -4436,6 +4537,7 @@ export class Player {
     this.hp = this.maxHp;
     this.guard = this.maxGuard;
     this.guardWait = 0;
+    this.openHold = 0;
     this._clearBurn();
     return true;
   }

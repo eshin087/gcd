@@ -779,10 +779,11 @@ guidance unless tagged.*
   step they are smaller; not yet looked at in phase 3.
 
 ### The blackout, the red trail and the black impact (2026-11-27, ADR-271)
-*Kind: **[owner, 2026-11-27: the blackout b, the red trail a, the black impact a]**; the numbers are tuning
+*Kind: **[owner, 2026-12-02: the blackout d]**, **[owner, 2026-11-27: the red trail a, the black impact a]**; the numbers are tuning
 (`TELL_STYLE.black`).*
 The owner's Phantom Blade Zero reference (a boss fight, 2026-11-27). The owner picked from the films: the
-blackout **b** and the red trail **a** are the defaults (`?black=0`, `?redTrail=0`: the looks before).
+blackout **b** and the red trail **a** were the defaults (`?black=0`, `?redTrail=0`: the looks before); on 2026-12-02
+the owner picked the blackout **d** over b (ADR-black-blow-d), the default since.
 - **The blackout (`?black=a|b|c`, `combat/blackout.js`).** The one place a background's colour changes
   for a tell, and only for a BLACK blow (the owner's exception to "no background colour change"): as a
   boss charges it, the whole picture drains toward dark grey and dims; the boss keeps his colours and
@@ -797,7 +798,10 @@ blackout **b** and the red trail **a** are the defaults (`?black=0`, `?redTrail=
   darkened body, no dark screen edges (`TELL_STYLE.black.pale`). Variants, one dimension apart from
   `a`: **a** the film (the dark drops in over the last 0.3 s before the cue), **b** the dark builds
   through the whole ~1.5 s charge, **c** as a, darker (depth 0.93 against 0.78). Numbers:
-  `TELL_STYLE.black.out` (`rules.js`).
+  `TELL_STYLE.black.out` (`rules.js`). **d** THE DEFAULT (ADR-black-blow-d, the owner's pick 2026-12-02): the
+  cut, the dark all there on the cue's frame, held through the strike, colour back over 0.3 s (eased) instead of
+  the snap; **e** as d, the dark all there from the charge's first frame. A blow that comes as it fades keeps the
+  dark; at most three cuts from light a second (a fourth eases in over 0.2 s).
 - **The red trail (`?redTrail=a|b`, `combat/redTrail.js`).** From a red blow's flare to just past its
   impact, a blade's cut (`DuelFx.sweep`) leaves one thin line of fire at a low heat (it prints as red
   strokes) a hand's width outside the white edge of its sweep: a red crescent on every cut of a red
@@ -1313,6 +1317,8 @@ is the look as it was before the option existed, `a` its author's proposal, `b` 
 | `?ascOrb=` | Heaven's Lantern, Tian Lei's great orb (the third wave, 2026-11-22) | - | a sun: a round ball of gold heat, a pale heart, letters orbiting it | a lantern: a bright rim round a dim heart that pulses, trailing motes | `c` the pale gathered sphere: steel-kind heat (near white), drawn as large as its hit, both arms straight up in the gather (a reload for the pose) | a (the author's; not yet picked) |
 | `?ascBeamPose=` | Tian Lei's beams (2026-11-22, ADR-150; read when the moves are built) | the palm thrust | - | - | `cup`: both hands cupped at the hip, a ball of light between the palms (`fx.cupCharge`), both palms thrust together; the clash held with both cupped hands | 0 (not yet picked) |
 | `?foxLook=` | Wen Yao's body, bare-handed (ADR-147, ADR-154; read when his rigs are built) | - | the Shrine Fox (art path): the bone mask, a short robe with its sleeves tied back, the fur stole, the sash | the Wild Fox (art path): an amber sleeveless jacket, a vermilion scarf, a dark red-brown crest, a half-mask at the temple | the Pelt Brawler (art path); `d` = a in the ink-line art; **`h1`** (the default) the Wild Fox in the hero's INK-LINE art, bright: a big russet crest with pale tips, a short open amber jacket, dark trousers, pale wraps, a long vermilion scarf; `h2` a vermilion jacket, a black scarf; `h3` a long pale coat lined in vermilion | not picked yet (h1 drawn) |
+| `?foxModel=` | Wen Yao's body and his selves' (ADR-fox-tripo; read when the page loads; the headless suites build `0`) | today's figure (`?foxLook=`) | - | - | - | **`tripo`** (the owner's pick, 2026-12-05): the rigged Tripo model cut on his skeleton (joints at every bend), in his own five materials and ink-line art, h1's scarf tails on springs; its walk and run, and four moves from its clips |
+| `?foxPrint=` | his print on the Tripo model (ADR-fox-tripo; look.js FOX_PRINT; read when a rig is built) | as the ink-line outfits print | **finer** (Shipped, the owner's pick 2026-12-05, kept over a finer 3 px cell): his letters one step smaller at any distance, so more of the model shows | a, and the model's painted tone as light and dark letters, no pale hem below the knee | - | not picked yet (0) |
 | `?foxLetters=` | his ink-line letters (ADR-154; live) | - | a fixed cell, as every boss's | b (the default): they follow his size on screen as the hero's do (`kit.letters`) | - | not picked yet (b) |
 | `?foxfire=` | the Pearl's colour: the orb, its threads, Pearl Rain (read when his effects are built) | - | jade (a palette swapped into the void slot) | the wyrm's orange fire | **pale blue-white** (`FIRE_PALETTES.pearl`, the default since ADR-154) | not picked yet (c) |
 | `?foxFire3=` | phase 3's fire: the mantle, the tail, the pounce, the selves burning up, the Nine-Tailed Fox and its beam (ADR-154) | - | **the wyrm's orange-red** (`K_FIRE`, the default) | jade (the void slot turned to foxfire; an orb on that slot moves to the steel kind) | - | not picked yet (a) |

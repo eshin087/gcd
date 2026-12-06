@@ -250,7 +250,11 @@ export const TUNING = {
     // rule, ADR-122). The same seed replays a different fight whenever the scenarios before it change
     // (2026-11-23, the streak pass: seed 1337 read 66.5 -> 70.7 inside `all`, x1.06, and 60.0 -> 77.0
     // alone; over ten seeds alone every one ramps at least x1.21, main x1.31)
-    meter: { ramp: 1.12, rampSeed: 1.05, maxGap: [5.5, 5, 4.5], minRate: [28, 48, 64] },
+    // maxGap: the longest gap in the seeds' MEAN; maxGapSeed: per seed (the same split as the ramp, the owner's
+    // call 2026-12-04, ADR-pace-seed-mean). One fight replays differently after any change to the wyrm (the neck
+    // pass: seed 4242 parts from main 5 s in and meets a close-range ember storm, P1 3.42 -> 5.85 s); on five fresh
+    // seeds main's P1 longest gaps were 4.40 - 6.40 s, two of them over 5.5. P2 and P3 per seed as before
+    meter: { ramp: 1.12, rampSeed: 1.05, maxGap: [5.5, 5, 4.5], maxGapSeed: [6.5, 5, 4.5], minRate: [28, 48, 64] },
   },
   // the wyrm's heat per phase: crack glow (glowTarget) and body embers per second (phase 3 burns
   // white-hot)

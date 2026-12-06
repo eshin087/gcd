@@ -48,6 +48,8 @@ export const PICKED = Object.freeze({
   ascOrb: 'a', // Heaven's Lantern, the great orb: a sun (b a lantern, c the pale gathered sphere; the owner has not chosen yet, 2026-11-22)
   ascMotion: 'b', // his motion: the held windups and snap blows (a, ADR-225) and straight limbs: long punches down his centre, straight kicks, the sweep from a drop stance (the owner's pick, 2026-11-27, ADR-248; a without the limbs, 0 as before)
   ascPace: 'a', // his pace at rule 10's floor: first blows 0.7 s, blows 0.45 s apart, the cue 0.35 s, a held cock (the owner's pick, 2026-11-27, ADR-248; 0 as he shipped)
+  ascModel: 'tripo', // his body: the Tripo model on his rig, its walk, run and five clip blows (the owner's pick, 2026-12-05, ADR-tripo-tian-lei; the headless suites build him as before: moves/tripo.js ascModelOn; 0 as he shipped)
+  ascView: 'letters', // the Tripo model printed in his inks, the human bosses' print (the owner's pick, 2026-12-06, over a / b: letters from the model's own texture, ADR-tripo-tian-lei)
   ascShot: 'a', // his ki blast: the sun (the owner's pick, 2026-11-27, of three, ADR-248; b the comet, 0 as he shipped)
   ascBeamPose: '0', // his beams: the palm thrust (cup: both hands cupped at the hip; the owner has not chosen yet, 2026-11-22)
   // the Windless Grove and Lu Wusheng, the Sheathed (the owner, 2026-11-22: "keep the recommended")
@@ -65,7 +67,7 @@ export const PICKED = Object.freeze({
   halLetters: 'a', // his letters follow his size, the hero's cell (the owner's pick, 2026-11-23, of two; ADR-166)
   halPrint: 'a', // the hero's quieter print (the owner's pick, 2026-11-23, of three; ADR-166)
   halMotion: 'b', // his motion: a's flier's limbs, straight punches on the line, straight kicks, long trailing legs, a level fly-by (the owner's pick, 2026-11-27, ADR-254; was a, 2026-11-26, ADR-225: a flier's legs, blows aimed at the hero, the held windups, the snap blows)
-  halPace: '0', // his pace: the fast one he shipped with (the owner's pick, 2026-11-27, over a, rule 10's floor; ADR-254)
+  halPace: 'a', // (2026-12-04, ADR-combat-standard: the owner's 'fix all'; was 0) // his pace: the fast one he shipped with (the owner's pick, 2026-11-27, over a, rule 10's floor; ADR-254)
   halEyes: 'a', // his eye beams: heat vision, twin threads, a shimmer, a molten spot (the owner's pick, 2026-11-27, of three; ADR-254)
   halShock: 'a', // Applause / Meteor's landing: the thunderclap ring of air (the owner's pick, 2026-11-27, of three; ADR-254)
   halRef: 'a', // his body rebuilt after the reference pack (the owner's pick, 2026-11-28: "push out the pr"; ADR-289)
@@ -101,6 +103,7 @@ export const PICKED = Object.freeze({
   igniteFx: 'a', // a form's ignition: the cocoon (a column of letters, bursting out flat)
   // every human boss
   bossPrint: 'b', // printed the hero's way, in his own colours (the owner's pick, 2026-11-24, of three: 0 as before, a the hero's greys; ADR-194)
+  slam: 'a', // the charged heavy and the riposte's last blow throw him into the set (the owner's picks, 2026-12-05, from the films: both throw, on by default; ADR-arena-throws; 0 off)
   // the motion pass (ADR-223; the owner's picks, 2026-11-26, from the films: A for all three, every quick blow)
   sheathMotion: 'a', // Lu Wusheng's blue / red blows held at the cock, blue tall, red sunk
   foxMotion: 'a', // Wen Yao's, the same, and his lifted feet eased off their spot
@@ -108,7 +111,7 @@ export const PICKED = Object.freeze({
   sheathQuick: 'a', // Before the Word
   // Lu Wusheng's audit (ADR-252; the owner's picks, 2026-11-27, from the before / after films)
   sheathForm: 'a', // the fist on the hilt, the scabbard drawn back, the draw's lunge, thrusts in line, the diagonal overhead, the sweep's feet
-  sheathPace: '0', // his fast pace kept (a: COMBAT rule 10's floor as held cocks)
+  sheathPace: 'a', // (2026-12-04, ADR-combat-standard: the owner's 'fix all'; was 0) // his fast pace kept (a: COMBAT rule 10's floor as held cocks)
   drawFx: '0', // the draw's one white line kept (a the drawn breath, b hanging leaves, c the late sound)
   foxQuick: 'a', // Fox Snap, Fox Knee
   foxCues: 'a', // Wen Yao's Paper Rain ends on a backfist: the uppercut is only ever Hand to Hand's blue flare (ADR-249; the owner's pick from the films, 2026-11-27)
@@ -120,6 +123,9 @@ export const PICKED = Object.freeze({
   wyrmFix: 'a', // the wyrm's motion audit fixes (ADR-281; the owner: "Yes, fix them all", 2026-11-28); 0 the wyrm before them
   pawRed: 'a', // the red stomp: the leap (off the ground with a wing beat, down on both paws); 0 the rear-up as shipped
   wyrmHead: 'a', // the meteors' roar: the head up and forward, never tipped back past upright (the owner asked, 2026-11-27; ADR-258)
+  wyrmNeck: 'a', // the wyrm's neck: the chest carries it, a collar joins it to the chest, a foe behind is lost, the look holds through the flash cuts (the owner's pick, 2026-12-04, from two rounds of films; ADR-wyrm-neck); 0 the neck before
+  wyrmSlam: 'a', // the slam after the first perfect dodge: the head rides the spin with the body, looks along its body at the ground in the slam, finds the hero as it rises, on a loose neck (the owner's pick, 2026-12-04, round 4; ADR-wyrm-neck); 0 the slam before
+  wyrmNeckMoves: 'a', // the neck in every move but the flights: its roll held to ~340 deg/s, the tail whip's spin (pivot lash, cinder rake, rear guard, cataclysm) carries the head with the body (the owner's pick, 2026-12-05; ADR-wyrm-neck); 0 as before
   wyrmStrike: 'a', // the wyrm's bites: the body surges first, the head snaps onto the beat (the owner's pick, 2026-11-27, from the films; ADR-257)
   // drawn in the hero's style (the owner's picks, 2026-11-26, ADR-220; 0 each as he shipped)
   ashHero: 'c', // Shen Hui: the hero's shading and his outline (a the shading, b the outline)

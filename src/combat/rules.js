@@ -118,6 +118,15 @@ export const TELL_STYLE = Object.freeze({
       a: { over: 0.3, depth: 0.78, grey: 0.92 },
       b: { over: null, depth: 0.78, grey: 0.92 },
       c: { over: 0.3, depth: 0.93, grey: 1.0 },
+      // the cut (ADR-black-blow-d; d the default, the owner's pick 2026-12-02): the dark drops in AT ONCE,
+      // no ramp (`at`: on the 'cue', or on the 'charge's start), holds through the strike, and colour
+      // fades back over `fade` s (eased, real time) instead of snapping; a moment that comes while it
+      // fades keeps the dark it has (it never lightens to drop again). Same depth and grey as b.
+      d: { at: 'cue', fade: 0.3, depth: 0.78, grey: 0.92 },
+      e: { at: 'charge', fade: 0.3, depth: 0.78, grey: 0.92 },
+      // the flash budget (d, e; photosensitivity): at most `n` drops from light (k under `from`) in `per` s
+      // of real time; one past it eases in over `ease` s instead of cutting
+      budget: { n: 3, per: 1, from: 0.3, ease: 0.2 },
       hold: 0.3, snap: 0.08, drop: 0.25, hero: 0.6, keep: [0.5, 0.85], reach: 0.7,
     },
   },
@@ -489,7 +498,32 @@ export const GUARD = Object.freeze({
   // the whole meter is gone and the guard is knocked open for `openDur` s (longer than a worn-out
   // guard's: the charge was the warning), thrown back `push` m
   black: { openDur: 0.8, push: 2.4 },
+  // THE GUARD WITH STAKES (the owner's pick 2026-12-04, ADR-guard-stakes; `?guardMeter=old` the meter above): moving,
+  // rolling and attacking never touch it, blocking drains it (cost, as above), parries (+ `parry`) and perfect dodges
+  // (+ `perfectDodge`) fill it, and it refills by itself only slowly (`regenRate` / s from `regenDelay` s after the
+  // last blow he blocked or took, and after he stops guarding or attacking: about 12 s from empty; the owner's note
+  // 2026-12-04: "start refilling like a second after you stop", was 3 s). A broken guard is a real opening: he is stunned at least
+  // `openDur` s and held there until the boss's next blow lands on him (`holdMax` s at most; the duelists punish it
+  // at once, brain.js), that blow capped at `capFrac` of his health, and the meter comes back at `restore` as he
+  // gets up, so it cannot break twice in a row. Numbers to playtest.
+  stakes: { regenDelay: 1.0, regenRate: 8, openDur: 1.2, openDelay: 1.2, holdMax: 2.4, restore: 40, capFrac: 0.2, perfectDodge: 15 },
 });
+
+const guardQ = (() => {
+  try {
+    return typeof location !== 'undefined' ? new URLSearchParams(location.search).get('guardMeter') : null;
+  } catch {
+    return null;
+  }
+})();
+/** The guard meter's mode: `stakes` (the game's default, ADR-guard-stakes) or `old` (ADR-095's, before; the
+ *  headless suites' default, where there is no page: a suite that tests the stakes calls setGuardMode). */
+export const GUARD_MODE = { opts: ['stakes', 'old'], mode: typeof location !== 'undefined' && guardQ !== 'old' ? 'stakes' : 'old' };
+export const setGuardMode = (m) => (GUARD_MODE.mode = m === 'old' ? 'old' : 'stakes');
+/** The guard meter's live numbers: regenDelay, regenRate, openDur, openDelay (and the stakes' own under `stakes`). */
+export const guardTune = () => (GUARD_MODE.mode === 'stakes' ? GUARD.stakes : GUARD);
+/** Is the guard with stakes on. */
+export const guardStakes = () => GUARD_MODE.mode === 'stakes';
 
 /** Attacker posture (enemy "break" meter, shown under the boss HP bar). */
 export const POSTURE = Object.freeze({

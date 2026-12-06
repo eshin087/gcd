@@ -90,7 +90,7 @@ and `tyrant|viper|revenant` (ADR-124) the heads the owner passed on. The owner's
 wyrm's lean build; 0 = the wyrm before; ADR-123), `?zoomArt=a|c` (b: the letters
 follow the zoom) and `?ablaze=off|a|c` (b: the wyrm's phase 3 fire). The impact pass's pieces (ADR-149): `?impact=off|all|stamp,ripple,react,thump` (default all; Lab: the 'impact' row), and
 `?calm=0..3` the light at the contact (default 1; 0 = as before; Lab: the row's `calm` button). The streak pass's switches (ADR-167): `?streakfx=off|all|storm,tiers,aura,counter,sound,world`,
-`?tempo=0` (the storm without its tempo: the pace of ADR-167), `?chain=0` (the flurry's passes teleport round the ring again, with the crescents and the 'A' shards: the paths before the chain), `?figure=any|star|zigzag|cage|spiral|cross` (the shape the chained passes draw; default any: a different one each flurry), `?perfect=today|sharp|cinema` (default sharp), `?burst=0..3` (default 2), `?streakCount=` and `?auraFire=` (Lab: the 'streak' row); the flurry's cuts ripping the picture `?rip=off|tear|strip|ghosts|negative` (default strip, the owner's pick; player/timeRip.js; Lab: the streak row's `rip`); the perfect parry's spark spit `?parryFx=0|a` (default a; ADR-181; Lab: the streak row's `parryFx`). The tells' looks (ADR-271; the owner's picks are the defaults): `?black=0|a|b|c` (default b: a black blow drains the picture to dark grey, the boss lit; `0` = the violet charge), `?redTrail=0|a|b` (default a: a red string's cuts leave a red crescent) and `?blackImpact=0|a` (default a: a black blow lands a crater and a shock, hit or miss) (Lab: the streak row's `black`, `redTrail`, `blackImpact`). Bites (a blow knocks the bricks, the letters, out of
+`?tempo=0` (the storm without its tempo: the pace of ADR-167), `?chain=0` (the flurry's passes teleport round the ring again, with the crescents and the 'A' shards: the paths before the chain), `?figure=any|star|zigzag|cage|spiral|cross` (the shape the chained passes draw; default any: a different one each flurry), `?perfect=today|sharp|cinema` (default sharp), `?burst=0..3` (default 2), `?streakCount=` and `?auraFire=` (Lab: the 'streak' row); the flurry's cuts ripping the picture `?rip=off|tear|strip|ghosts|negative` (default strip, the owner's pick; player/timeRip.js; Lab: the streak row's `rip`); the perfect parry's spark spit `?parryFx=0|a` (default a; ADR-181; Lab: the streak row's `parryFx`). The tells' looks (ADR-271; the owner's picks are the defaults): `?black=0|a|b|c|d|e` (default d, the owner's pick 2026-12-02: a black blow cuts the picture to dark grey at once on its cue, the boss lit, and it fades back over 0.3 s after the strike; `b` the dark building through the charge before; `0` = the violet charge; ADR-black-blow-d), `?redTrail=0|a|b` (default a: a red string's cuts leave a red crescent) and `?blackImpact=0|a` (default a: a black blow lands a crater and a shock, hit or miss) (Lab: the streak row's `black`, `redTrail`, `blackImpact`). Bites (a blow knocks the bricks, the letters, out of
 a piece where it struck; the hero's blade goes clean through what it does not fell, chipping it along
 the cut) are on: `?chip=0` turns them off (ADR-132); `?cutStop=1` gives back the blade that stops there
 (ADR-177; Lab: WORLD → Blade). Floor marks (every boss blow that meets the ground leaves a mark of its
@@ -216,6 +216,30 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   speed and slowed (~0.4x), in TWO framings: a close shot of the thing itself, and the player's view (the
   game camera behind the hero, as he plays it). Seed `Math.random` and step the page with `__tick` so every
   take is the same moment; label each tile. Stills are for a quick look on top, never instead.
+- **Hand every comparison over as a decision page, never as a pile of files (the owner's rule, 2026-12-02,
+  ADR-review-pages).** The owner was lost in fourteen clips and a list of letters. Whenever the owner must watch
+  and decide, build ONE page with `node scripts/moves/decide.mjs <spec.json> --lan --port <yours>` (grid helper:
+  `decide.mjs grid <clip.mp4>`; the spec's format is at the top of the script and in `scripts/moves/README.md`),
+  run it in the background, and give the owner its link (the phone opens it too). The page holds, per DECISION:
+  a one-line heading, one plain sentence on what to look at (top = today, bottom = new), the clip with a
+  **blinking yellow box and a label on the thing to watch that fades after ~2.5 s** so the animation itself is
+  clean, **the player's camera (the game camera, as he plays it) beside the close-up, and the other angles (right,
+  front, behind)**, and the question ("keep today's, or turn on `x`?"). A close-up alone is never enough (the owner,
+  2026-12-02: the roll came with no player view): the tool is fed a `sheet.mjs --base` folder, whose `compare.mp4`
+  has both views and whose `compare-<angle>.mp4` are the angles, and it refuses a bare clip.
+  Rules: one clip per decision, two decisions per page at most unless the owner asks for more; no variants the owner need not choose between (drop the ones you
+  measured worse, say so in a line); say in one or two plain sentences what changed and what each answer means,
+  with no jargon; never `.mp4` through the dev server (it cannot seek) and never a folder path as the hand-over.
+  Stop the page's server once the owner has answered. Cost: one command and a short spec, a few thousand tokens;
+  do not hand-roll ffmpeg or HTML for this.
+  **Every page takes the owner's answers (the owner's rule, 2026-12-03: "very helpful").** Under each clip the owner
+  taps a choice (the spec's `choices`, default Yes / No) and may write a note; your questions go in the spec's
+  `questions` (tap-to-answer, recommended option first, each with a note); one yellow button copies everything for a
+  Claude session. Write the spec's `brief` so that paste ALONE lets a fresh chat carry on: the worktree and branch, what
+  was built or found, the tools and commands, the measured numbers, the rules that apply (the page adds where it was
+  built). Use the same page when you only found problems and changed nothing yet (an audit: `"choices": ["Yes, fix
+  it", "No, leave it"]`, the clips of today with the player's camera). Away from home the owner cannot open it: send
+  small phone copies of the clips with `SendUserFile` and ask in the chat.
 - **Performance is a budget (ADR-206): the owner wants 60 fps on every device.** `npm test` holds a cost
   budget per level (`tests/integration/cost.mjs`, `tests/cost-baseline.json`: triangles, shadow triangles,
   meshes, bones, breakables, colliders, geometry memory, counted from the real build, never timed). A

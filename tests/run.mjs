@@ -128,6 +128,8 @@ const TASKS = [
   ['dggrass', ['tests/integration/dgGrass.mjs', '.'], {}, 1],
   ['dpfloor', ['tests/integration/dpfloor.mjs', '.', 'all'], {}, 16],
   ['records', ['tests/integration/records.mjs', '.', 'all'], {}, 1],
+  // every boss against the combat standard's floors (ADR-combat-standard)
+  ['standard', ['tests/integration/standard.mjs', '.'], {}, 3],
   ['autoq', ['tests/integration/autoq.mjs', '.', 'all'], {}, 1],
   ['bosshero', ['tests/integration/bosshero.mjs', '.'], {}, 1],
   // every level's boss through its suite's `bossmotion` with the hard bars asserted (ADR-302), in three parts of three

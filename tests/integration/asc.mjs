@@ -435,7 +435,7 @@ async function scenarioData() {
   for (const [ph, mv] of Object.entries(TRANSITIONS)) assert(MOVES[mv]?.transition && MOVES[mv].phase === Number(ph) && Math.abs(realise(mv, Number(ph) - 1, () => 0.5).beats[0].impact - TUNING.transform.windup) < 1e-6, `form ${ph} begins with ${mv} (${TUNING.transform.windup} s, then the ring)`);
   assert(COUNTERS.length === FORMS && COUNTERS.every((n, i) => MOVES[n]?.counter && realise(n, i + 1, () => 0.5)) && STREAKS.every((n) => MOVES[n]?.streak), 'every form has its counter and its flurry');
   assert(COUNTER_LISTS.length === FORMS && COUNTER_LISTS.every((L, i) => L.includes(COUNTERS[i]) && L.every((n) => MOVES[n]?.counter && !MOVES[n].streak && realise(n, i + 1, () => 0.5))), `every counter in a form's list is a counter move realisable in that form (${COUNTER_LISTS.map((L) => L.join('+')).join(' / ')})`);
-  assert(TUNING.flashLead <= TUNING.minHitGap + 1e-9, `the glint (${TUNING.flashLead} s) fits inside the tightest gap (${TUNING.minHitGap} s)`);
+  assert(TUNING.flashLead <= TUNING.pace.gap - 0.05 + 1e-9, `the glint (${TUNING.flashLead} s) fits inside the readable pace's gap (${TUNING.pace.gap} s) after the blow before lands (0.05 s; ADR-combat-standard)`);
   const gap = (f) => { const A = realise(f === 1 ? 'gates' : f === 2 ? 'goldenGates' : 'thousand', f, () => 0.2); const h = A.beats.filter((b) => !b.feint); return h[1].impact - h[0].impact; };
   const gaps = [1, 2, 3].map(gap);
   if (!paceOn()) assert(gaps[0] > gaps[1] && gaps[1] > gaps[2] && gaps[2] >= TUNING.minHitGap, `a string's hits come faster form by form: ${gaps.map((g) => g.toFixed(3)).join(' > ')} s`);
@@ -1155,13 +1155,14 @@ async function scenarioShots() {
     assert(r.ok && h.length === 1 && h[0].r === RESULT.HIT && G.game.player.hp < hp0, `Spirit Shot from 9 m, unanswered: it lands (${(hp0 - G.game.player.hp).toFixed(1)} damage)`);
   }
   {
-    const G = shotStage(1, 9);
+    // (from 11 m: at 24 m/s its own glint comes in flight, the cue lead (0.35 s) before contact; from 9 m it comes at the launch)
+    const G = shotStage(1, 11);
     Math.random = () => 0.9;
     G.defend = makeDefender(G, { early: PLAIN_LEAD }); // a plain parry (a perfect one sends it back)
     const d = G.game.dragon, hp0 = d.hp, php = G.game.player.hp;
     const r = shotCast(G, 'spiritShot', { step: () => G.defend.act() });
     const h = hitBy(r, 'spiritShot');
-    assert(h.some((x) => x.r === RESULT.PARRIED) && G.game.player.hp === php && d.hp === hp0, `a parry turns it: no damage either way (${h.map((x) => x.r).join(', ')})`);
+    assert(h.some((x) => x.r === RESULT.PARRIED) && G.game.player.hp === php && d.hp === hp0, `a parry turns it: no damage either way (${h.map((x) => x.r).join(", ")})`);
   }
   {
     const G = shotStage(1, 9);
@@ -4001,7 +4002,9 @@ async function scenarioReadable() {
       if (!A || !A0) continue;
       // (off: the realiser's own cue; on: the same windups, only the holds longer)
       const lead0 = Array.isArray(TUNING.flashLead) ? TUNING.flashLead[f - 1] : TUNING.flashLead;
-      if (A0.beats.some((b) => Math.abs(b.impact - b.flash - lead0) > 1e-6)) same.push(`${name}/${f} cue`);
+      // (every cue through cueBeat: lead s before, never before its floor; ADR-combat-standard)
+      const cueAt = (b, lead) => Math.min(b.impact, Math.max(b.cueFloor ?? b.start, b.impact - lead));
+      if (A0.beats.some((b) => Math.abs(b.flash - cueAt(b, lead0)) > 1e-6)) same.push(`${name}/${f} cue`);
       if (A0.beats.length !== A.beats.length || A0.beats.some((b, i) => Math.abs(b.W - A.beats[i].W) > 1e-6 || A.beats[i].H < b.H - 1e-6)) same.push(`${name}/${f} windup`);
       if (PACED.exempt(def)) {
         // (an exempt move: as it shipped)
@@ -4014,7 +4017,7 @@ async function scenarioReadable() {
       const real = A.beats.filter((b) => !b.feint && (b.def.damage ?? 0) > 0);
       if (real.length && !PACED.spell(real[0].def) && !PACED.runIn(real[0].def) && real[0].impact - real[0].start < P.first * ws - 1e-6) bad.push(`${name}/${f} first ${(real[0].impact - real[0].start).toFixed(2)}`);
       for (let i = 1; i < real.length; i++) if (!PACED.spell(real[i].def) && !PACED.runIn(real[i].def) && real[i].impact - real[i - 1].impact < P.gap - 1e-6) bad.push(`${name}/${f} gap ${(real[i].impact - real[i - 1].impact).toFixed(2)}`);
-      for (const b of A.beats) if (Math.abs(b.flash - (PACED.spell(b.def) ? b.impact - lead0 : Math.max(b.tellAt, b.impact - P.flashLead))) > 1e-6) bad.push(`${name}/${f} cue`);
+      for (const b of A.beats) if (Math.abs(b.flash - cueAt(b, PACED.spell(b.def) ? lead0 : P.flashLead)) > 1e-6) bad.push(`${name}/${f} cue`);
     }
   }
   LS.setLook('ascPace', null);

@@ -11,9 +11,12 @@ import { CLOTH, clothMode } from './clothCalm.js';
 import { BEARING, FLICK, bearingOn, flickOn, flickFromFinish } from './bearing.js';
 import { feelLook, warpPhase } from './feel.js';
 import { parryMoveDef } from './parryMove.js';
+import { weightDef } from '../../combat/parryWeight.js';
 import { atkFeetKeep, atkLevelK, ATK_LEVEL_AT, comboCloakOn } from './lightStep.js';
 import { anticsList, anticsKey, ANTICS } from './antics.js';
 import { rollRunTune } from './rollRun.js';
+import { Joins, joinsTune } from './joins.js'; // ?joins= (ADR-hero-joins)
+import { plantsFeet, plantFeet } from './feetPlant.js'; // ?feetPlant= (ADR-hero-feet-plant)
 
 // Procedural animation for the Wanderer, keyed to the owner's concept sheets ("Movement" / "Combat
 // key poses"). Every frame a target POSE (a flat Float32Array) is built for the current clip as a
@@ -191,6 +194,8 @@ export function dirLerp(out, i, ax, ay, az, bx, by, bz, t, mem = null) {
   }
   v3(out, i, x, y, z);
 }
+/** dirLerp between two poses' blades (joins.js: the way round an inertial join takes). */
+const dirPath = (out, i, a, b, t, mem) => dirLerp(out, i, a[i], a[i + 1], a[i + 2], b[i], b[i + 1], b[i + 2], t, mem);
 /** Turn the blade direction p[i..i+2] toward (x, y, z) by t, round the outside (see dirLerp). */
 function dirTo(p, i, x, y, z, t) {
   if (!(t > 0)) return;
@@ -218,6 +223,7 @@ function bodyPointTo(p, i, x, y, z, t) {
 }
 
 const SCRATCH = new Float32Array(N);
+const REAR_STAND = new Float32Array(N); // (attackPose: the stance a dash's rear foot steps home to, `rearHome`)
 const SCR_LEGS = new Float32Array(N);
 const SW_T = new Float32Array(3); // loco: the moving blade's target direction
 
@@ -830,7 +836,7 @@ function swingClip(name) {
       two: keys.some((k) => k.two > 0), // (a two-handed clip keeps its free hand: offHand.js)
       flat: Array.isArray(def.flat) ? def.flat : SW_UP,
       camLift: Number.isFinite(def.camLift) ? def.camLift * SW_DEG : 0, // (camLift(): degrees in swings.js)
-      rF: def.rF ?? null, lF: def.lF ?? null, step: def.step ?? null, drag: def.drag ?? 0.22, home: def.home ?? SW_HOME,
+      rF: def.rF ?? null, lF: def.lF ?? null, step: def.step ?? null, drag: def.drag ?? 0.22, home: def.home ?? SW_HOME, rearHome: def.rearHome ?? null,
       lead: Array.isArray(def.lead) ? def.lead : SW_LEAD, fy: Array.isArray(def.fy) ? def.fy : null,
       fold: Number.isFinite(def.fold) ? def.fold : 1, // × the bite's chest fold and head nod (attackPose)
       hipCoil: keys.find((k) => k.hip != null && k.u >= 0.9 && k.u <= 1.0)?.hip ?? null, // the hips' turn at the coil
@@ -1125,7 +1131,9 @@ function attackPose(p, A) {
     blend(p, p, SCRATCH, b, HOME_WAY);
     for (let j = 0; j < FOOT_CH.length; j++) p[FOOT_CH[j]] = FOOT_KEEP[j];
     p[P.rH + 2] += 0.24 * Math.sin(Math.PI * b);
-    const u = smoothstep(0.42, 0.9, rec); // home a beat before the blade crosses back in front of the legs
+    // (`rearHome`: the rear foot steps in first (below), the front one after it, `front` of the recovery)
+    const RH = k.feet === 'dash' ? swingClip(k.clip)?.rearHome : null;
+    const u = RH ? smoothstep(RH.front[0], RH.front[1], rec) : smoothstep(0.42, 0.9, rec); // home a beat before the blade crosses back in front of the legs
     // (the foot that STEPPED: it was always the left, so after a right-foot step the rear left foot
     // stepped 13 cm forward while the right stayed out. A dash and the thrust land the left in front)
     const sL = k.feet === 'dash' || k.kind === 'thrust' || A.stepL !== false, fI = sL ? P.lF : P.rF, fY = sL ? P.lFy : P.rFy;
@@ -1133,8 +1141,23 @@ function attackPose(p, A) {
     const uh = Math.min(1, u / 0.9);
     p[fI] = lerp(p[fI], SCRATCH[fI], uh);
     p[fI + 2] = lerp(p[fI + 2], SCRATCH[fI + 2], uh);
-    p[fI + 1] = lerp(p[fI + 1], ANK, u) + 0.07 * Math.sin(Math.PI * u);
+    p[fI + 1] = lerp(p[fI + 1], ANK, u) + (RH ? RH.frontLift : 0.07) * Math.sin(Math.PI * u);
     p[fY] = lerp(p[fY], SCRATCH[fY], uh);
+  }
+  // (`rearHome` on a dash clip, swings.js: the rear foot, left behind the lunge, steps through to its place in the
+  // stance (in front of him: ~0.8 m), from `rear[0]` to `rear[1]` of the recovery with the knee lifting `lift` m, a beat
+  // before the front foot draws back, so the attack ends with both feet home. Without it the stance planner stepped it
+  // in after the attack had ended; squeezed into the way home's last third (0.08 s for 0.8 m) it read as a snap)
+  const RH = k.feet === 'dash' && rec > 0 ? swingClip(k.clip)?.rearHome : null;
+  if (RH && rec > RH.rear[0]) {
+    stand(REAR_STAND, A);
+    const ur = smoothstep(RH.rear[0], RH.rear[1], rec), urh = Math.min(1, ur / 0.9);
+    const v = clamp((rec - RH.rear[0]) / (RH.rear[1] - RH.rear[0]), 0, 1);
+    p[P.rF] = lerp(p[P.rF], REAR_STAND[P.rF], urh);
+    p[P.rF + 2] = lerp(p[P.rF + 2], REAR_STAND[P.rF + 2], urh);
+    p[P.rF + 1] = lerp(p[P.rF + 1], ANK, ur) + RH.lift * Math.sin(Math.PI * v);
+    p[P.rFy] = lerp(p[P.rFy], REAR_STAND[P.rFy], urh);
+    p[P.rFf] = lerp(p[P.rFf], REAR_STAND[P.rFf], urh);
   }
   // inertia: the root's push-off leaves the chest behind the hips; its brake pitches it on over the
   // planted foot (A.leanF: the smoothed root acceleration, the loco's lean spring, set in update()
@@ -1512,13 +1535,19 @@ const DASH = {
   lLand: 0.275, // s: front foot touchdown (the dash is ~93 % done)
   rSpot: [-0.16, 0.2], lSpot: [0.15, 0.58], // touchdown spots (model x, z)
   rReach: -0.5, // model z: the stretched rear leg drags its toe from here on
+  // s: the windup the times above were tuned on (the cleave's 0.08). A dash that starts later (Piercing Gale's
+  // 0.3 s windup, `dashW`) shifts them by the difference: unshifted, both touchdowns fell inside its windup, the
+  // feet stayed on their spots while the dash carried him 3 m on, and the rear one hung 0.8 m up off the grass
+  // through the whole recovery, dropping only after the attack had ended (the owner, 2026-12-02)
+  w0: 0.08,
 };
 function dashFeet(p, A, W) {
   const t = A.t, E = A.entry, tr = A.trav;
   // (this attack's own charge: the stale releaseK, set only by a heavy, gave the sprint slash the last
   // cleave's timing)
   const k = clamp(fin(A.player?.atk?.charge, 0), 0, 1);
-  const tR1 = lerp(DASH.rLand[0], DASH.rLand[1], k), tL0 = tR1 - DASH.lLift, tL1 = DASH.lLand;
+  const sh = Math.max(0, W - DASH.w0);
+  const tR1 = sh + lerp(DASH.rLand[0], DASH.rLand[1], k), tL0 = tR1 - DASH.lLift, tL1 = sh + DASH.lLand;
   const m0 = A.mark(0, W), m1 = A.mark(1, tL0), m2 = A.mark(2, tR1), m3 = A.mark(3, tL1);
   // rear (right) foot
   let x, y, z, fl;
@@ -2531,6 +2560,16 @@ function deflectPose(p, A) {
   p[P.spX] -= 0.12 * push * s;
   p[P.bodyZ] -= 0.05 * push;
   p[P.hdX] -= 0.08 * push;
+  parrySink(p, A, f);
+}
+
+/** ?parryWeight (combat/parryWeight.js): the body drops with the blow's weight at the contact and rises with the
+ *  parry's way home (`f`: 1 at the contact, 0 home). A heavy blow also bends the knees a little more (the feet stay). */
+function parrySink(p, A, f) {
+  const WD = A.freeHand === true ? weightDef(A.player?.deflect?.w) : null;
+  if (!WD || !(WD.sink > 0) || !(f > 0)) return;
+  p[P.bodyY] -= WD.sink * f;
+  p[P.spX] += WD.sink * 0.8 * f; // (the chest over the load, not sat back)
 }
 
 /** ?parryMove=a|b (parryMove.js, the numbers `K`; b is the default): the deflect as a KNOCK. The contact is deflectPose's on the
@@ -2624,6 +2663,7 @@ function deflectKnock(p, A, K) {
     else p[P.rF + 2] += st;
     p[P.bodyY] -= 0.03 * k;
   }
+  parrySink(p, A, f);
 }
 
 /** Blades locked (player.js startBladeLock): both hands on the grip, driven forward at chest height,
@@ -3417,6 +3457,8 @@ export class HeroAnimator {
       { joint: rig.spine, x: 0, y: 0.06, z: 0, r: 0.11 },
       { joint: rig.pelvis, x: 0, y: -0.02, z: 0, r: 0.13 },
     ];
+    // ?joins=a (joins.js, ADR-hero-joins): the hero's joins as an inertial offset instead of the cross-fade
+    this.joins = this.freeHand ? new Joins(N, P.swD, ANGLES, dirPath) : null;
     this.reset();
   }
 
@@ -3494,6 +3536,7 @@ export class HeroAnimator {
     this.rrFeet = this.rrEntry > 0.5;
     if (this.rrEntry > 0) this.blendDur = this.rrEntry >= 0.999 ? 0 : this.blendDur * (1 - this.rrEntry);
     this.rrK = 0;
+    if (this.joins) this.joins.start(this.blendDur, joinsTune()); // ?joins=a (joins.js)
     if (key === 'roll') {
       this.rrHold = -1;
       this.rrPhased = false;
@@ -3618,6 +3661,7 @@ export class HeroAnimator {
     this.from.set(this.cur);
     this.target.set(this.cur);
     this.blendT = this.blendDur = 1;
+    this.joins?.reset();
     for (const st of this.coatState) {
       for (const c of st) c.x = c.vx = c.z = c.vz = 0;
     }
@@ -3835,12 +3879,16 @@ export class HeroAnimator {
     this.poses[this.key](this.target, this);
     if (this.key === 'roll') this._rollRun(dt);
     if (this.freeHand) this._bearing(dt);
-    if (this.blendT < this.blendDur) {
+    const JT = this.joins ? joinsTune() : null; // ?joins=a (joins.js): the inertial offset instead of the fade
+    if (JT && JT.kind !== 'dead' && this.joins.step(this.cur, this.from, this.target, dt, this.pathCh, JT)) {
+      if (this.blendT < this.blendDur) this.blendT += dt;
+    } else if (this.blendT < this.blendDur) {
       this.blendT += dt;
       const u = clamp(this.blendT / this.blendDur, 0, 1);
       // attack entries (easeOut) get there early and hold the coil, but start from rest: an
       // ease-out cubic jumped the blade a third of the way (~80° round the body) in its first frame
-      blend(this.cur, this.from, this.target, this.easeOut ? smoothstep(0, ENTRY_EASE, u) : u * u * (3 - 2 * u), this.fadeMem);
+      // (?joins=c, joins.js: from the start pose carried on at the speed it had, not frozen)
+      blend(this.cur, JT?.kind === 'dead' ? this.joins.carry(this.from, this.blendT, JT) : this.from, this.target, this.easeOut ? smoothstep(0, ENTRY_EASE, u) : u * u * (3 - 2 * u), this.fadeMem);
       if (this.pathCh) {
         // a windup path (light 1's loop, the slam's raise) already starts from the entry pose: the
         // channels it drives are final
@@ -3850,6 +3898,7 @@ export class HeroAnimator {
       this.cur.set(this.target);
     }
     if (this.arriveDur > 0) this._arriveMix(dt > 0 ? Math.max(dt, fin(this.player?.game?.realDt, dt)) : 0); // (real time: the freeze)
+    if (this.joins) this.joins.note(this.cur, dt, P.swD); // (joins.js: the pose and its speed for the next join)
     this._feet(dt);
     if (this.freeHand) this._sideLinger(dt);
     for (let i = 0; i < N; i++) {
@@ -3858,6 +3907,7 @@ export class HeroAnimator {
         this.wristL.ok = false;
         this.from.set(this.cur);
         this.blendT = this.blendDur;
+        this.joins?.reset();
         for (const F of this.feet) F.init = false;
         break;
       }
@@ -4234,6 +4284,7 @@ export class HeroAnimator {
     if (!WALK_KEYS.has(this.key) || !pl.position) {
       // a clip that asks for it (a duelist's move: `steps`) keeps its feet on the ground too
       if (pl.position && pl.atk?.def?.steps) this._feetClip(dt);
+      else if (pl.position && plantsFeet(this)) plantFeet(this, dt, P, ANK); // ?feetPlant=a (feetPlant.js)
       else for (const F of this.feet) F.init = false;
       return;
     }

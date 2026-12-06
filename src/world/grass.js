@@ -317,7 +317,8 @@ export function createGrass(U, { count = 260000, extent = 150, density, height, 
           // a gust stirs the meadow in loose local patches (G.w: how far), never as a band across the
           // view: an uneven pattern that rides the field's travel, so a patch comes and goes as it passes
           float pt = (0.5 + 0.5 * sin(ps * 0.83 + 2.1 * sin(pc * 0.37 + ps * 0.11))) * (0.5 + 0.5 * sin(pc * 0.61 - ps * 0.29 + 1.3 * sin(ps * 0.17)));
-          fk *= mix(1.0, smoothstep(0.25, 0.75, pt), G.w);
+          // (a ring front, the clash gust's, is laid on below as a gust of its own: wRingK, WIND_GLSL)
+          fk = (fk - wRingK) * mix(1.0, smoothstep(0.25, 0.75, pt), G.w);
           vec2 bend = wd * (spN * (G.x + G.y * (g - 0.5) * 2.0)) + fd * (fk * G.z);
           // inside a stirred patch the blades flutter, neighbours together (short waves running downwind)
           float flutter = sin(uTime * 6.0 - ps * 1.3 + 0.6 * sin(pc * 0.9)) * 0.06 * fk;
@@ -329,6 +330,16 @@ export function createGrass(U, { count = 260000, extent = 150, density, height, 
         off *= ${(pr ?? DG.blades).sway.toFixed(2)};
         vec3 offW = off;
 #endif
+        // the clash gust's ring (WIND_GLSL wRingD: its way out x its strength x its grass gain): the blades lie
+        // flat away from the contact as its edge passes, whole round the ring (no patches), and, after the print's
+        // wind sample, so the laid blades catch the moon as the wake and a wing's gust do. No ring: wRingD is 0
+        float rbl = length(wRingD), ringLay = 0.0;
+        if (rbl > 1e-4) {
+          float rb = min(rbl * uWindFronts[WIND_SLOTS * 2 + 2].z, 0.9);
+          off.xz += (wRingD / rbl) * rb * h;
+          off.y -= 0.5 * rb * rb * h;
+          ringLay = smoothstep(0.15, 0.8, rb);
+        }
         // trodden (the scorch map's b: world/life/steps.js): it lies flatter, every way
         if (trample > 0.004) {
           float a = iRoot.w * 6.2832;
@@ -343,6 +354,9 @@ export function createGrass(U, { count = 260000, extent = 150, density, height, 
           off.y -= uBendS.w * tb.w * h;
           bendK = tb.w;
         }
+        // (laid flat by the ring: the wake's sheen, its whole length catching the moon, so the ring reads as a
+        // band of lit blades running out from the contact; no new colour)
+        bendK = max(bendK, ringLay);
         // trample / pushers (ignore airborne ones: y > 1.5)
         for (int i = 0; i < MAX_PUSH; i++) {
           vec4 P = uPushers[i];

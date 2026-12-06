@@ -20,6 +20,8 @@ import { CONTACT as STRIKE, ContactBody, contactOn, contactReach, contactStep, f
 import { reachOn } from '../../../combat/reach.js';
 import { clashNext, clashMult, clashRegenK } from '../../../combat/clashDance.js';
 import { bossMotionOn, BOSS_MOTION, bossAnimOpts } from './bossMotion.js';
+import { slamStart } from './slam.js';
+import { weightDef, PARRY_WEIGHT } from '../../../combat/parryWeight.js';
 
 // A duelist: a human boss on the hero's skeleton and animator (the Ash Disciple; the Starless Lord).
 // It fills a level's boss slot (game.dragon === game.boss) and offers the Dragon contract's surface
@@ -267,8 +269,10 @@ export class Duelist {
   }
 
   /**
-   * A hit from the player ({ damage, part, point, dir, poise, heavy, crit, exact, posture, flash }:
-   * `exact` = final damage past his guard, `flash` = the most the hurt flash may be). Strikes
+   * A hit from the player ({ damage, part, point, dir, poise, heavy, crit, exact, posture, flash, slam }:
+   * `exact` = final damage past his guard, `flash` = the most the hurt flash may be, `slam` 0..1 = a blow
+   * that may throw him into the set (?slam=a: the charged cleave's charge, 1 the riposte's last blow;
+   * duelist/slam.js)). Strikes
    * into his front while his guard is up are deflected: no damage, guard posture, a clash (and a
    * counter becomes likelier); a heavy strike with this.T.guard.crushPoise posture crushes the guard
    * (it lands, and he staggers). Returns the damage dealt (0 = guarded or ignored).
@@ -426,6 +430,8 @@ export class Duelist {
         if (this.brain.startReact('flinch') && this.brain.react) this.brain.react.travel = -Math.max(0, fin(o.shove, 0));
       }
     } else this.brain.onStruck(heavy);
+    // the slam (?slam=a, ADR-arena-throws): a blow that just staggered him throws him back along it
+    if (o.slam > 0) slamStart(this, o.slam, dx / l, dz / l);
     return dmg;
   }
 
@@ -481,7 +487,9 @@ export class Duelist {
     }
     // (no burst of his own: the hero's parry draws the one clash, on the crossing of the two blades)
     this.flash = Math.max(this.flash, 0.5);
-    this.jolt = Math.max(this.jolt, tell === TELL.BLUE ? 0.75 : 0.55); // the turned blow jars him
+    // (?parryWeight=a, combat/parryWeight.js: the hero's parry chose its weight; he is thrown back to match. Off: wk = 1)
+    const wk = weightDef(this.game.player?.deflect?.w)?.boss ?? 1;
+    this.jolt = Math.max(this.jolt, Math.min(PARRY_WEIGHT.joltMax, (tell === TELL.BLUE ? 0.75 : 0.55) * wk)); // the turned blow jars him
     this.addPosture((POSTURE.parry[tell] ?? POSTURE.parry.normal) * (this.game.player?.deflect?.perfect ? POSTURE.perfect : 1) * this._clashMult());
     if (this.mode !== 'act' || !a) return; // the parry broke his posture (broken) or the move is gone
     if (a) a.parried = (a.parried ?? 0) + 1;
@@ -498,7 +506,7 @@ export class Duelist {
       if (this.mode === 'act') this.brain.startReact('reeling');
       return;
     }
-    if (last) this.brain.startReact('recoil');
+    if (last && this.brain.startReact('recoil') && wk !== 1 && this.brain.react) this.brain.react.travel *= wk;
   }
 
   /**
@@ -1326,7 +1334,7 @@ export class Duelist {
     // the sword motion pass (ADR-226; kit.motion: the boss's numbers while its switch is on, else null):
     // the forearm turned toward the steel, the arms opening at the end of a blow
     if (this.kit.motion) {
-      const M = this.kit.motion();
+      const M = this.kit.motion(this); // (the duelist: a kit may answer by the move he is in; the False Saint's Long Walk)
       this.anim.gripMax = M?.gripMax ?? 0;
       // (the grip's side turned at a rate, not flipped in a frame: the boss motion audit, ADR-302)
       this.anim.gripRate = bossMotionOn() ? BOSS_MOTION.gripRate : 0;
