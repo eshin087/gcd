@@ -4717,6 +4717,7 @@ async function scenarioDeathblow() {
     run(G, o.secs ?? 5, () => {
       game.mouseGround.set(d.position.x, 0, d.position.z);
       if (!o.hurt && flashT !== null && !pressed && game.time >= flashT + lead) { pressed = true; input.up(1); input.click(1); }
+      o.each?.();
       if (t.parry) {
         t.far = Math.max(t.far, Math.hypot(p.position.x - t.ox, p.position.z - t.oz));
         t.minGap = Math.min(t.minGap, Math.hypot(p.position.x - d.position.x, p.position.z - d.position.z));
@@ -5285,32 +5286,36 @@ async function scenarioDeathblow() {
     K.setKillFx(K.KILLFX_DEFAULT);
     DR0.setDbThrough(DR0.DBTHROUGH_DEFAULT);
   }
-  // (sets) THE DEATHBLOW'S SETS (?dbMoves=heavy|brutal|air|iai, ADR-deathblow-moves): each runs its 7 blows in its order and
-  // ends, the hero never hurt; each contact waits for its clip's own key (not the active window's first frame); the air
-  // set holds him up through its cuts and slams him down; the iai lands every cut inside a fraction of a second. Off by default
+  // (sets) THE DEATHBLOW'S SETS (?dbMoves=brutal|iai|mix, ADR-deathblow-moves): each runs its 7 blows in its order and
+  // ends, the hero never hurt; each contact waits for its clip's own key (not the active window's first frame); the iai
+  // zips him through to stand behind the foe and lands every cut inside a fraction of a second; mix plays brutal, then
+  // the iai, by turns. Off by default
   {
     assert(DR0.DBMOVES_DEFAULT === '0', `(sets) off by default (${DR0.DBMOVES_DEFAULT})`);
-    const WANT = {
-      heavy: ['kneel', 'launch', 'wheel', 'kneel', 'launch', 'wheel'],
-      brutal: ['pommel', 'knee', 'shoulder', 'pommel', 'knee', 'shoulder'],
-      air: ['launch', 'airFall', 'airRise', 'airFall', 'airRise', 'airFall', 'slamDown'],
-      iai: ['iai'],
-    };
-    for (const mode of Object.keys(WANT)) {
-      DR0.setDbMoves(mode);
-      let yMax = 0, yAtHits = [];
-      const t = take('deathblow', { near: true, run: 6, secs: 9 });
-      yAtHits = (t.hpAt ?? []).map(() => 0);
-      DR0.setDbMoves(DR0.DBMOVES_DEFAULT);
+    const BRUTAL = ['pommel', 'elbow', 'shoulder', 'grab', 'pommel', 'elbow'];
+    const RUNS = [['brutal', 'brutal', BRUTAL], ['iai', 'iai', ['iai']], ['mix', 'brutal', BRUTAL], ['mix', 'iai', ['iai']]];
+    let last = '';
+    for (const [mode, set, want] of RUNS) {
+      if (mode !== last) DR0.setDbMoves(mode);
+      last = mode;
+      let behind = NaN;
+      const t = take('deathblow', { near: true, run: 6, secs: 9, each: () => {
+        const S = p.db;
+        if (S?.iai?.passed && !Number.isFinite(behind) && S.att) behind = (p.position.x - S.att.position.x) * S.dx + (p.position.z - S.att.position.z) * S.dz;
+      } });
       const n = t.hits.length, span = t.hitT.length ? t.hitT[n - 1] - t.hitT[0] : NaN;
-      out(`   (sets) ${mode}: ${n} blows · ${t.clips.join(' ')} · span ${span.toFixed(2)} s · hurt ${t.hurt} · end ${t.end?.strikes}`);
+      out(`   (sets) ${mode} (${set}): ${n} blows · ${t.clips.join(' ')} · span ${span.toFixed(2)} s · hurt ${t.hurt} · end ${t.end?.strikes}${set === 'iai' ? ` · behind him ${behind.toFixed(2)} m` : ''}`);
       assert(n === 7 && t.end?.art === 'deathblow' && t.end.strikes === 7 && t.hurt === 0 && !t.nan, `(sets) ${mode}: the combo of 7 runs and ends, never hurt (${n})`);
-      assert(WANT[mode].every((id, k) => t.clips[k] === id), `(sets) ${mode}: its moves in order (${t.clips.join(' ')})`);
-      if (mode === 'iai') assert(span < 0.8, `(sets) iai: every cut lands at once (${span.toFixed(2)} s first to last)`);
+      assert(want.every((id, k) => t.clips[k] === id), `(sets) ${mode}: ${set}'s moves in order (${t.clips.join(' ')})`);
+      if (set === 'iai') {
+        assert(span < 0.9, `(sets) iai: every cut lands at once (${span.toFixed(2)} s first to last)`);
+        assert(behind > 1.2, `(sets) iai: he zips through to stand behind him (${behind.toFixed(2)} m past his centre)`);
+      }
       game.world.restore?.();
       d.debug.reset();
       duel(G, { dist: 2.0 });
     }
+    DR0.setDbMoves(DR0.DBMOVES_DEFAULT);
   }
   DBFX.setDbFx(DBFX.DBFX_DEFAULT);
   RC.setRiposteMode(RC.RIPOSTE_DEFAULT);

@@ -431,9 +431,7 @@ export class DuelBrain {
       default:
         break;
     }
-    // (`airHold`: a height someone else holds him at, the deathblow's air juggle, player/deathblow.js; NaN: his own)
-    if (Number.isFinite(d.airHold)) this._held(dt);
-    else if (this.falling) this._fall(dt);
+    if (this.falling) this._fall(dt);
     d.brainFrame?.(dt);
   }
 
@@ -441,7 +439,6 @@ export class DuelBrain {
    *  without it the root is put on the floor at once (as before). */
   _ground() {
     const d = this.d, F = this.T.airFall;
-    if (Number.isFinite(d.airHold)) return; // (held up: _held)
     if (F?.g > 0 && d.position.y > 0.05) {
       if (!this.falling) this.fallV = 0;
       this.falling = true;
@@ -449,14 +446,6 @@ export class DuelBrain {
     }
     this.falling = false;
     d.position.y = 0;
-  }
-
-  /** Held in the air at `d.airHold` m (eased to it); let go, he drops with `_fall` (deathblow.js airRelease). */
-  _held(dt) {
-    const d = this.d, y = Math.max(0, d.airHold);
-    d.position.y += (y - d.position.y) * Math.min(1, dt * 12);
-    this.falling = false;
-    this.fallV = 0;
   }
 
   /** The drop (T.airFall): gravity until the floor; a beat that flies (`lift`, `leap`) takes over. */

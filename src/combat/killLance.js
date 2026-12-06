@@ -113,10 +113,7 @@ export const DBLANCE_DEFAULT = typeof location === 'undefined' ? '0' : 'm';
 /** The switch (the Lab cycles it). */
 export const DB_LANCE = { opts: OPTS, mode: OPTS.includes(q('dbLance')) ? q('dbLance') : DBLANCE_DEFAULT };
 export const setDbLance = (m) => (DB_LANCE.mode = OPTS.includes(m) ? m : DBLANCE_DEFAULT);
-/** `skip`: the deathblow's own ending (its iai and air sets, player/deathblow.js) has no beam through him. */
-export const LANCE_SKIP = { on: false, all: false }; // (on: no ending beam, the air set; all: no lance look at all, the iai)
-const LM = () => (LANCE_SKIP.all ? '0' : DB_LANCE.mode); // (the iai: every look of the lance off, deathblow.js)
-export const lanceOn = () => LM() !== '0' && !LANCE_SKIP.on;
+export const lanceOn = () => DB_LANCE.mode !== '0';
 // round 8's three looks (f only; the Lab cycles them)
 const sw = (name, opts) => ({ opts, mode: opts.includes(q(name)) ? q(name) : opts[0] });
 export const DB_AFTER = sw('dbAfter', ['crescent', 'lines', 'ring', 'both']);
@@ -130,17 +127,17 @@ export const DB_EASY = { opts: EASY_OPTS, mode: easyOk(q('dbEasy')) ? q('dbEasy'
 const easy = (k) => DB_EASY.mode === 'all' || DB_EASY.mode.split(',').includes(k);
 export const setLanceLook = (o, m) => (o.mode = o.opts.includes(m) || (o === DB_EASY && easyOk(m)) ? m : o.opts[0]);
 /** f: the lance plays on every blow of the combo (the streak, the aftershock, the short paper flash). */
-export const lanceEvery = () => LM() === 'f' || LM() === 'i' || LM() === 'j' || LM() === 'k' || LM() === 'l' || LM() === 'm';
+export const lanceEvery = () => DB_LANCE.mode === 'f' || DB_LANCE.mode === 'i' || DB_LANCE.mode === 'j' || DB_LANCE.mode === 'k' || DB_LANCE.mode === 'l' || DB_LANCE.mode === 'm';
 /** f, i: a short paper flash on every blow before the last (j: none, its black and white is the last blow's alone). */
-export const lanceTaps = () => LM() === 'f' || LM() === 'i';
-const J = () => 'jklm'.includes(LM()) && LM() !== ''; // (k, l, m: j's earlier blows)
-const KF = () => 'klm'.includes(LM()) && LM() !== ''; // (l, m: k's finale, no bottom ray)
-const LL = () => LM() === 'l' || LM() === 'm'; // (no streak behind the hero at the contact, no ray down)
-const MM = () => LM() === 'm' && !LANCE_SKIP.on;
+export const lanceTaps = () => DB_LANCE.mode === 'f' || DB_LANCE.mode === 'i';
+const J = () => 'jklm'.includes(DB_LANCE.mode) && DB_LANCE.mode !== ''; // (k, l, m: j's earlier blows)
+const KF = () => 'klm'.includes(DB_LANCE.mode) && DB_LANCE.mode !== ''; // (l, m: k's finale, no bottom ray)
+const LL = () => DB_LANCE.mode === 'l' || DB_LANCE.mode === 'm'; // (no streak behind the hero at the contact, no ray down)
+const MM = () => DB_LANCE.mode === 'm';
 /** A blob drawn over the scene (l: the beam through him, never cut by his body). */
 const SEEN = FIRE_KIND.void + FIRE_SEEN;
 /** g, h, i: the clip's black and white from the contact, its shapes drawn frame by frame (round 9). */
-const CLIP = () => LM() === 'g' || LM() === 'h' || LM() === 'i' || LM() === 'j' || LM() === 'k' || LM() === 'l' || LM() === 'm';
+const CLIP = () => DB_LANCE.mode === 'g' || DB_LANCE.mode === 'h' || DB_LANCE.mode === 'i' || DB_LANCE.mode === 'j' || DB_LANCE.mode === 'k' || DB_LANCE.mode === 'l' || DB_LANCE.mode === 'm';
 
 /** The numbers (m, s; heat as the fire field reads it). */
 export const LANCE_LOOK = Object.freeze({
@@ -338,18 +335,18 @@ let KILLFX_MODE = () => 'b';
 export const lanceBind = (fn) => (KILLFX_MODE = fn);
 const fin = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 const V = (k) => (k !== '0' && OPTS.includes(k) ? k : 'a');
-const REF = () => 'defghijklm'.includes(LM()) && LM() !== '0'; // (the round-7 looks; f: d's last blow)
+const REF = () => 'defghijklm'.includes(DB_LANCE.mode) && DB_LANCE.mode !== '0'; // (the round-7 looks; f: d's last blow)
 const PRE = { lent: false, armed: false, t0: -1, last: -1, path: new Float32Array(3 * 32), pt: new Float32Array(32), pn: 0, blow: -1, seen: -1 }; // (+ the charge's point path, pooled) // the wind-up: the last cut's start (real time)
 
 /** The kill frame's contact hold for the switch (null: the kill frame's own). */
-export const lanceHold = () => (lanceOn() ? LANCE_LOOK.hold[V(LM())] : null);
+export const lanceHold = () => (lanceOn() ? LANCE_LOOK.hold[V(DB_LANCE.mode)] : null);
 /** The slow motion after the frames (null: the kill frame's own). */
-export const lanceSlow = () => (lanceOn() ? LANCE_LOOK.slow[V(LM())] : null);
+export const lanceSlow = () => (lanceOn() ? LANCE_LOOK.slow[V(DB_LANCE.mode)] : null);
 
 /** The impact frames for the switch (null: the kill frame's own). */
 /** The palette the kill frame lends the void slot for the finisher's lance, or null for its own pick (m: glare, flat). */
 export const lancePal = (base) => (MM() && LANCE_LOOK.clipM.under && base ? { ...base, ...LANCE_LOOK.clipM.pal } : null);
-export const lanceFrames = () => (lanceOn() ? (J() && !KF() && easyRun()?.frames) || LANCE_LOOK.frames[LM()] || null : null);
+export const lanceFrames = () => (lanceOn() ? (J() && !KF() && easyRun()?.frames) || LANCE_LOOK.frames[DB_LANCE.mode] || null : null);
 /** The paper's ink edge colour for the switch (null: none). */
 export const lanceRim = () => (REF() ? LANCE_LOOK.rim : null);
 
@@ -368,7 +365,7 @@ export function lanceContact(kf, late = false) {
   try {
     if (!lanceOn() || !kf?.blood) return;
     if (CLIP() && !late) return; // (g, h, i: the paper comes first; the lance with the colour, lanceRelease)
-    const F = kf.game?.fx?.fire, L = LANCE_LOOK.line, k = V(LM()), d = kf.d;
+    const F = kf.game?.fx?.fire, L = LANCE_LOOK.line, k = V(DB_LANCE.mode), d = kf.d;
     if (!F) return;
     const len = L.len[k], n = Math.round((L.front + len) / L.step);
     for (let i = 0; i <= n; i++) {
@@ -445,7 +442,7 @@ export function lanceRelease(kf) {
 export function lanceInkFrame(kf, idx) {
   try {
     if (!CLIP() || !kf?.blood) return;
-    const F = kf.game?.fx?.fire, key = ((J() && !KF() && easyRun()?.shapes) || LANCE_LOOK.clip[LM() === 'j' ? 'g' : LM()])?.[idx];
+    const F = kf.game?.fx?.fire, key = ((J() && !KF() && easyRun()?.shapes) || LANCE_LOOK.clip[DB_LANCE.mode === 'j' ? 'g' : DB_LANCE.mode])?.[idx];
     if (!F || !key) return;
     const b = kf.game?.dragon?.position;
     if (!b) return;
@@ -552,10 +549,10 @@ function clipShape(kf, F, key, c, d, last = false, hk = 1) {
 /** The impact frames begin (c): a splat of hot spikes round the wound, printed as black ink on the paper. */
 export function lanceSplat(kf) {
   try {
-    if ((LM() !== 'c' && !REF()) || !kf?.blood || CLIP()) return; // (g, h, i: lanceInkFrame)
+    if ((DB_LANCE.mode !== 'c' && !REF()) || !kf?.blood || CLIP()) return; // (g, h, i: lanceInkFrame)
     const F = kf.game?.fx?.fire, S = LANCE_LOOK.splat, cr = kf.cr, cu = kf.cu;
     if (!F) return;
-    if (LM() === 'f' && DB_INK.mode === 'line') return inkLine(kf, F, (lanceFrames() ?? 'WWWWWWWW').length, LANCE_LOOK.after.last); // (f: the stroke)
+    if (DB_LANCE.mode === 'f' && DB_INK.mode === 'line') return inkLine(kf, F, (lanceFrames() ?? 'WWWWWWWW').length, LANCE_LOOK.after.last); // (f: the stroke)
     if (REF()) return inkComet(kf, F); // (d, e: the comet of ink out of his back and the streak's lines)
     along(kf, LANCE_LOOK.line.exit * 0.5, P1);
     F.spawn({ x: P1.x, y: P1.y, z: P1.z, life: S.life, size: S.core, sizeEnd: S.core * 0.8, heat: S.heat + 0.4, heatEnd: 0.5, kind: 'void' }); // (the blot's body)
@@ -578,7 +575,7 @@ export function lanceSplat(kf) {
 export function lanceBurst(kf) {
   try {
     if (!lanceOn() || !kf?.blood) return;
-    const F = kf.game?.fx?.fire, A = kf.game?.fx?.add, B = LANCE_LOOK.burst, k = V(LM()), d = kf.d, both = k === 'c' || REF();
+    const F = kf.game?.fx?.fire, A = kf.game?.fx?.add, B = LANCE_LOOK.burst, k = V(DB_LANCE.mode), d = kf.d, both = k === 'c' || REF();
     if (!F) return;
     along(kf, LANCE_LOOK.line.exit, P1);
     if (!CLIP()) F.spawn({ x: P1.x, y: P1.y, z: P1.z, life: 0.16, size: B.core * (both ? 1.3 : 1), sizeEnd: 0.2, heat: 3.0, heatEnd: 0, kind: 'void' }); // (g, h, i: no white core: it read as a lamp on his chest)
@@ -624,13 +621,16 @@ export function lanceBurst(kf) {
  *  charge on his blade's point instead; f: the streak on the point through EVERY blow's swing, d's charge on the last) */
 export function lancePrelude(kf) {
   try {
-    const k = LM();
+    const k = DB_LANCE.mode;
     if (k !== 'b' && k !== 'c' && !REF()) return (PRE.armed = false);
     if (KILLFX_MODE() === '0') return (PRE.armed = false);
     const g = kf?.game, P = g?.player, S = P?.db, F = g?.fx?.fire;
     const now = kf.realNow, every = lanceEvery();
     const lastCut = !!S && S.n >= 1 && S.i >= S.n - 1;
-    const live = !!F && !kf.on && !!P?.atk?.rip?.db && !P.atk.hit && !!S && S.n >= 1 && (every || lastCut);
+    // (the deathblow's iai, player/deathblow.js: its blade is sheathed through the set and he zips through him, so the
+    // point's streak would draw a dot behind him and a bar across the teleport; its cuts bring their own: lanceBlow)
+    if (S?.iai) PRE.pn = 0;
+    const live = !!F && !kf.on && !!P?.atk?.rip?.db && !P.atk.hit && !!S && !S.iai && S.n >= 1 && (every || lastCut);
     // (f: the slot stays lent through the whole combo and a little after it, while its aftershocks still fly)
     if (every && S?.phase === 'combo') PRE.seen = now;
     const keep = every && (now - PRE.seen < 0.8 || fin(kf.tapT, -1) >= 0);
@@ -912,7 +912,7 @@ export function lanceTapInk(kf) {
     const F = kf?.game?.fx?.fire;
     if (!F || !lanceEvery()) return;
     const nF = lanceTap().frames.length;
-    if (LM() === 'i') return clipShape(kf, F, 'splat0', kf.bl.c, kf.bl.d); // (i: the small splat on the contact)
+    if (DB_LANCE.mode === 'i') return clipShape(kf, F, 'splat0', kf.bl.c, kf.bl.d); // (i: the small splat on the contact)
     if (DB_INK.mode === 'cometAll') {
       const d0x = kf.d.x, d0z = kf.d.z; // (the comet reads the kill frame's bearing: this blow's for the while)
       kf.d.x = kf.bl.d.x;
@@ -927,7 +927,7 @@ export function lanceTapInk(kf) {
 }
 
 /** The tap's frames (the kill frame plays them inside the blow's own hit-pause). */
-export const lanceTap = () => (LM() === 'i' ? LANCE_LOOK.tapClip : LANCE_LOOK.tap);
+export const lanceTap = () => (DB_LANCE.mode === 'i' ? LANCE_LOOK.tapClip : LANCE_LOOK.tap);
 /** The paper's vignette for the switch (0: none). */
 export const lanceVig = () => (CLIP() ? (J() && easy('grey') ? LANCE_LOOK.easy.vig : LANCE_LOOK.clip.vig) : 0);
 
@@ -1201,7 +1201,7 @@ const hash01 = (x) => {
 };
 /** k: the release began (the kill frame's second beat): the beam starts from behind the hero. */
 export function lanceBeamStart(kf) {
-  if (!KF() || !kf?.blood || LANCE_SKIP.on) return;
+  if (!KF() || !kf?.blood) return;
   const hp = kf.game?.player?.position, b = kf.game?.dragon?.position;
   const gap = hp && b ? Math.max(0.5, Math.hypot(fin(hp.x) - fin(b.x), fin(hp.z) - fin(b.z))) : 1.2;
   BEAM.t0 = kf.realNow;
@@ -1215,7 +1215,7 @@ export function lanceBeamStart(kf) {
 /** k, every frame after the release: the beam's head runs along the blow, its trail and streaks behind it. */
 export function lanceAfter(kf) {
   try {
-    if (BEAM.t0 < 0 || !KF() || LANCE_SKIP.on) return;
+    if (BEAM.t0 < 0 || !KF()) return;
     const F = kf?.game?.fx?.fire, BM = LANCE_LOOK.beam;
     if (!F) return;
     if (MM()) return clipBeam(kf, F);

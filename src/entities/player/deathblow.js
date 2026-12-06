@@ -26,7 +26,7 @@ import { DEFENSE } from '../../combat/rules.js';
 import { streakTier } from '../../combat/streak.js';
 import { deathblowHit, getDbFx } from '../../combat/deathblowFx.js';
 import { killCleanFinisher } from '../../combat/killFrame.js';
-import { lanceWeight, lanceBeamThrough, LANCE_SKIP } from '../../combat/killLance.js';
+import { lanceWeight, lanceBeamThrough } from '../../combat/killLance.js';
 import { deathblowMatrixStart, deathblowMatrixHit, deathblowMatrixEnd } from '../../combat/deathblowMatrix.js';
 import { LIGHT, HEAVY, THRUST, ROLL_ATK, CHARGE, HIT_FEEL, chargeStats } from './combat.js';
 import * as THREE from 'three';
@@ -83,33 +83,38 @@ const throughOn = () => DB_THROUGH.mode !== '0';
 // The sets (swings.js, the `db*` clips; each blow wound up longer, its contact timed to the clip's own contact key `at`
 // (a fraction of the active window: the steel, the knee or the pommel IN him, not the coil), its follow-through played
 // (`follow` s) before the next):
-//   heavy   two-handed: a cleave that drops him to a knee and cracks the floor, a launcher, a full turn; the run-through
-//           (the owner, on its first film: "looks like its hitting empty air": its contacts were the coil, and 0.4 m
-//           more room; both changed)
-//   brutal  close: the pommel to his face, a flying knee, a shoulder that drives him back; the run-through
-//   air     a launcher throws him up (held there, `lift`: brain.js airHold), leaping cuts keep him up (`up`), the last
-//           a leap and a cut down through him that slams him to the floor (`slam`); no beam
-//   iai     the sword sheathed in a crouch, he flashes past him, stillness, then every cut lands at once; no beam
-// Off until the owner picks.
-const MOVES_OPTS = ['0', 'heavy', 'brutal', 'air', 'iai'];
+//   brutal  close: the pommel to his face, an elbow to his jaw, a shoulder that drives him back, a grab at his collar
+//           and a cut across his belly; the run-through (the owner, round 1: hits 1 and 3 kept, "2nd and 4th hit is the
+//           same thrust from other attacks": the flying knee and the second pommel gave way to the elbow and the grab)
+//   iai     the sword sheathed in a crouch, he zips through him to stand behind him, stillness, then every cut lands as a
+//           straight line, the last today's ending out of his side (the owner, round 1, after a reference clip)
+//   mix     brutal and iai by turns, one deathblow each (the owner: "mix the ones I said yes to")
+// (heavy and the air juggle were turned down, 2026-12-06: deleted.) Off until the owner picks.
+const MOVES_OPTS = ['0', 'brutal', 'iai', 'mix'];
 export const DBMOVES_DEFAULT = '0';
 export const DB_MOVES = { opts: MOVES_OPTS, mode: MOVES_OPTS.includes(q('dbMoves')) ? q('dbMoves') : DBMOVES_DEFAULT };
-export const setDbMoves = (m) => (DB_MOVES.mode = MOVES_OPTS.includes(m) ? m : DBMOVES_DEFAULT);
+/** The set this deathblow plays (`mix`: brutal and iai by turns, chosen as the combo starts). */
+const CUR = { mode: DB_MOVES.mode === 'mix' ? 'brutal' : DB_MOVES.mode, turn: 0 };
+export const setDbMoves = (m) => {
+  DB_MOVES.mode = MOVES_OPTS.includes(m) ? m : DBMOVES_DEFAULT;
+  CUR.mode = DB_MOVES.mode === 'mix' ? 'brutal' : DB_MOVES.mode;
+  CUR.turn = 0;
+  return DB_MOVES.mode;
+};
 export const dbMovesMode = () => DB_MOVES.mode;
-const styleOn = () => DB_MOVES.mode !== '0';
-/** A set with its own ending (no run-through, no beam). */
-const ownFin = () => DB_MOVES.mode === 'air' || DB_MOVES.mode === 'iai';
-/** The finisher is the run-through thrust. */
+/** The set the current (or next) deathblow plays: '0' | 'brutal' | 'iai'. */
+export const dbMovesSet = () => CUR.mode;
+const styleOn = () => CUR.mode !== '0';
+/** A set with its own ending (no run-through). */
+const ownFin = () => CUR.mode === 'iai';
 const thruFin = () => throughOn() && !ownFin();
 /** Each set's order (move ids, pools()) and how much nearer or further than the read's gap its blows are struck. */
 const STYLES = Object.freeze({
-  heavy: Object.freeze({ mid: ['kneel', 'launch', 'wheel'], room: 0 }),
-  brutal: Object.freeze({ mid: ['pommel', 'knee', 'shoulder'], room: -0.3 }),
-  air: Object.freeze({ first: 'launch', mid: ['airFall', 'airRise'], fin: 'slamDown', room: 0 }),
+  brutal: Object.freeze({ mid: ['pommel', 'elbow', 'shoulder', 'grab'], room: -0.3 }),
 });
 /** The set's move for blow `i` (0-based) of `n`, or null (the finisher of a set without its own, or the set off). */
 function styleAt(i, n) {
-  const st = STYLES[DB_MOVES.mode];
+  const st = STYLES[CUR.mode];
   if (!st) return null;
   const P = pools(), last = i >= n - 1;
   if (last) return st.fin ? P.byId[st.fin] : null;
@@ -119,10 +124,19 @@ function styleAt(i, n) {
 }
 /** That move's numbers ({ wind, active, follow, at, lift, up, slam }), or null. */
 const xAt = (i, n) => styleAt(i, n)?.x ?? null;
-/** THE IAI's timeline (real s; m): the set (the crouch, the sword sheathed), the draw (he is past him), the
- *  stillness (the world at `stillScale`), the cuts `gap` apart (each `cutHold` frozen, the last the finisher's own),
- *  then he holds and goes home (`after`); he ends `pass` m past his centre and `side` m to the side. */
-export const IAI = Object.freeze({ set: 0.45, draw: 0.06, still: 0.5, stillScale: 0.04, gap: 0.08, cutHold: 0.03, after: 0.7, pass: 0.9, side: 1.1, chest: 1.15 });
+/** THE IAI's timeline (real s; m): the set (the crouch, the sword sheathed), the draw (he has zipped through him and
+ *  stands `pass` m behind him, square on his line), the stillness (the world at `stillScale`), the cuts `gap` apart
+ *  (each `cutHold` frozen, the last the finisher's own), then he holds the draw's finish and goes home (`after`). */
+export const IAI = Object.freeze({ set: 0.5, draw: 0.05, still: 0.45, stillScale: 0.04, gap: 0.11, cutHold: 0.035, after: 0.8, pass: 1.5, chest: 1.15 });
+/** The zip (the iai's dash through him, the owner: "instantaneous speed so fast that it looks like a zip teleport like
+ *  anime"): a hairline of white-hot steel along the way at `y` m (blobs `step` m apart, `w` m wide at birth / death,
+ *  living `life` s from where he left to where he stands: it goes out behind him), `hair` the faint speed lines beside
+ *  it ([dy m, heat]), the afterimage where he stood, dust thrown both ways (`kick`), a gust through the grass. */
+export const IAI_ZIP = Object.freeze({ y: 1.0, step: 0.09, w: [0.2, 0.03], life: [0.1, 0.34], heat: 2.4, hair: Object.freeze([[0.32, 0.9], [-0.38, 0.8]]), kick: [1.8, 1.3], gust: [0.9, 0.6], shake: 0.3 });
+/** The iai's cuts, as he stands behind him: straight lines across his body, each its angle off level (degrees, a
+ *  crossing pattern, not at random) and its height up him (m); the last is the draw's own line, level at his waist.
+ *  `len`: m of the cut's line through him (the streak and the lance's per-blow look follow it). */
+export const IAI_CUTS = Object.freeze({ deg: Object.freeze([14, -40, 64, -12, 36, -62]), h: Object.freeze([1.35, 1.0, 1.25, 1.5, 0.95, 1.2]), lastH: 1.0, len: 1.6 });
 /** The hit landing now is the deathblow's last cut run through him under the kill frame's clean entry (killFrame.js
  *  KILL_CLEAN; the owner's note 2026-12-04: the blade goes in and its tip disappears into him): nothing may flash or
  *  spray where the blade goes in (the boss's own hit spark, the starburst, the weight's entry look). */
@@ -189,22 +203,16 @@ function pools() {
     thrust = Object.freeze({ id: 'thrust', name: 'a thrust through him', base: THRUST, anim: THRUST.anim, yaw: 0, kind: 'thrust' });
   // (the sets, ?dbMoves=: square on, each with its numbers `x`: STYLES, deathblowWaits)
   const mx = (id, name, base, anim, x) => Object.freeze({ ...mv(id, name, base, anim, 0), x: Object.freeze(x) });
-  const kneel = mx('kneel', 'a cleave to a knee', H[4], { clip: 'dbKneel' }, { wind: 0.3, active: 0.09, follow: 0.16, at: 0.5 }),
-    launch = mx('launch', 'a rising launcher', H[1], { clip: 'dbLaunch', hop: 0.14 }, { wind: 0.2, active: 0.08, follow: 0.12, at: 0.5, lift: 0.9 }),
-    wheel = mx('wheel', 'a full turn', H[2], { clip: 'dbWheel', spin: -1, spinLean: 0.4 }, { wind: 0.26, active: 0.12, follow: 0.12, at: 0.5 }),
-    pommel = mx('pommel', 'the pommel to his face', L[3], { clip: 'dbPommel' }, { wind: 0.22, active: 0.1, follow: 0.14, at: 0.5 }),
-    knee = mx('knee', 'a flying knee', L[3], { clip: 'dbKnee', hop: 0.45, tuck: 1.8 }, { wind: 0.24, active: 0.1, follow: 0.14, at: 0.05 }),
+  const pommel = mx('pommel', 'the pommel to his face', L[3], { clip: 'dbPommel' }, { wind: 0.22, active: 0.1, follow: 0.14, at: 0.5 }),
+    elbow = mx('elbow', 'an elbow to his jaw', L[0], { clip: 'dbElbow' }, { wind: 0.22, active: 0.1, follow: 0.16, at: 0.55 }),
     shoulder = mx('shoulder', 'a shoulder into him', L[3], { clip: 'dbShoulder' }, { wind: 0.22, active: 0.12, follow: 0.16, at: 0.5 }),
-    airFall = mx('airFall', 'a leaping falling cut', L[0], { clip: 'dbAirFall', hop: 1.1, tuck: 1.3 }, { wind: 0.26, active: 0.1, follow: 0.06, at: 0.1, up: 0.08 }),
-    airRise = mx('airRise', 'a leaping rising cut', L[1], { clip: 'dbAirRise', hop: 1.1, tuck: 1.3 }, { wind: 0.26, active: 0.1, follow: 0.06, at: 0.1, up: 0.08 }),
-    slamDown = mx('slamDown', 'a leap and a cut down through him', H[4], { clip: 'dbSlamDown', hop: 1.5, tuck: 1.2 }, { wind: 0.34, active: 0.1, follow: 0, at: 0.15, slam: true }),
+    grab = mx('grab', 'a grab at his collar and a cut across his belly', L[0], { clip: 'dbGrab' }, { wind: 0.26, active: 0.1, follow: 0.16, at: 0.5 }),
     iai = mx('iai', 'the draw', L[0], { clip: 'dbIaiDraw' }, { wind: IAI.set, active: IAI.draw, follow: 0 });
   POOLS = Object.freeze({
     open: [cutRL, cutLR, fallR, fallL, riseL, riseR],
     mid: [cutRL, cutLR, fallR, fallL, riseL, riseR, lunge, lowCut, rise, spin],
     fin: [overhead, thrust, spinFin],
-    heavy: [kneel, launch, wheel],
-    byId: Object.freeze(Object.fromEntries([kneel, launch, wheel, pommel, knee, shoulder, airFall, airRise, slamDown, iai].map((e) => [e.id, e]))),
+    byId: Object.freeze(Object.fromEntries([pommel, elbow, shoulder, grab, iai].map((e) => [e.id, e]))),
     iai,
   });
   return POOLS;
@@ -246,7 +254,7 @@ export const deathblowWind = (i, n, beat = false) => {
 export const deathblowDuration = (n, beat = false) => {
   const D = DEFENSE.deathblow;
   let t = 0;
-  if (DB_MOVES.mode === 'iai') return IAI.set + IAI.draw + IAI.still + n * IAI.gap + DEFENSE.deathblow.finHold + IAI.after * 0.5;
+  if (CUR.mode === 'iai') return IAI.set + IAI.draw + IAI.still + n * IAI.gap + DEFENSE.deathblow.finHold + IAI.after * 0.5;
   for (let i = 0; i < n; i++) {
     const hv = xAt(i, n);
     t += deathblowWind(i, n, beat) + D.ease.dur * 0.6 + (i === n - 1 ? D.finActive + blowStop(i, n) + (dbWeight() ? D.weight.finEase.dur * 0.5 : 0) : (hv ? hv.active + hv.follow : D.active) + blowStop(i, n) + D.gap);
@@ -311,20 +319,9 @@ function throwOpen(att) {
   return false;
 }
 
-/** Let go of a foe held in the air (`airHold`, the air set): he drops, starting at `v` m/s down. */
-function airRelease(att, v) {
-  if (!att || !Number.isFinite(att.airHold)) return;
-  att.airHold = NaN;
-  if (att.brain) {
-    att.brain.falling = fin(att.position?.y) > 0.05;
-    att.brain.fallV = v;
-  }
-}
-
 const clear = (P) => {
   deathblowMatrixEnd?.(); // (the code eases out if the combo did not end it)
   const S = P.db;
-  airRelease(S.att, 0);
   if (P.anim) P.anim.stowHold = 0;
   S.iai = null;
   S.phase = '';
@@ -552,9 +549,8 @@ function startCombo(P, att) {
   S.clips.length = 0;
   P.riposte.att = null; // (a flare counter waiting is replaced by this)
   P.kb.x = P.kb.z = 0;
-  LANCE_SKIP.on = styleOn() && ownFin(); // (the air and iai sets end without the beam through him)
-  LANCE_SKIP.all = styleOn() && DB_MOVES.mode === 'iai'; // (the iai's cuts are its own look: no lance on them either)
-  if (!(DB_MOVES.mode === 'iai' ? startIai(P, att) : startBlow(P, att, 0))) {
+  if (DB_MOVES.mode === 'mix') CUR.mode = CUR.turn++ % 2 ? 'iai' : 'brutal'; // (mix: the sets by turns, brutal first)
+  if (!(CUR.mode === 'iai' ? startIai(P, att) : startBlow(P, att, 0))) {
     clear(P);
     return false;
   }
@@ -600,7 +596,7 @@ function startBlow(P, att, i) {
   const room = c > 0 ? 0 : -b + Math.sqrt(Math.max(0, b * b - c)); // (to the disc's edge along the facing)
   let step = i % 2 === 0 || last ? clamp(Math.min(dist - D.minGap, room, last ? D.step : D.stepMid), 0, D.step) : 0;
   // the read: space (every blow follows him to `gap`, never nearer, no disc); the break's first blow steps in to him
-  const RD = D.read, gap = Math.max(0.8, (S.rs ? RD.gap : D.minGap) + (xAt(i, S.n) ? fin(STYLES[DB_MOVES.mode]?.room) : 0)); // (a set's own spacing)
+  const RD = D.read, gap = Math.max(0.8, (S.rs ? RD.gap : D.minGap) + (xAt(i, S.n) ? fin(STYLES[CUR.mode]?.room) : 0)); // (a set's own spacing)
   // (nearer than the gap, a non-final blow gives itself room: a short step back in its wind-up; a broken foe on his knee is never shoved)
   if (S.rs) step = clamp(dist - gap, last ? 0 : -RD.back, RD.follow);
   if (S.rb && i === 0) step = clamp(dist - gap, 0, RD.entry);
@@ -667,12 +663,13 @@ function startIai(P, att) {
   S.clips.push(e.id);
   S.moveOf = e;
   S.iai = { t: 0, passed: false, still: false, tStill: 0, k: 0 };
+  S.cutD ??= { x: 0, z: 1 };
   return true;
 }
 
 const A3 = new THREE.Vector3(), B3 = new THREE.Vector3();
-/** The iai, per frame (real time): sheathed through the set; at the draw he is past him (a streak along the way he
- *  went); at its end the world stands still; then the cuts, `gap` apart, the last the finisher. */
+/** The iai, per frame (real time): sheathed through the set; at the draw he has zipped through him (zipFx) and stands
+ *  behind him; at its end the world stands still; then the cuts, `gap` apart, the last the finisher. */
 function tickIai(P, att, alive) {
   const S = P.db, g = P.game, a = P.atk, st = S.iai, rd = fin(g.realDt, 0.016);
   st.t += rd;
@@ -681,21 +678,28 @@ function tickIai(P, att, alive) {
     if (a.t < a.def.windup) return true;
     if (!alive) return finish(P);
     st.passed = true;
-    const p = P.position, tp = att.position, sx = -S.dz, sz = S.dx, sd = S.side || 1;
-    A3.set(p.x, 0, p.z);
-    p.x = tp.x + S.dx * IAI.pass + sx * IAI.side * sd;
-    p.z = tp.z + S.dz * IAI.pass + sz * IAI.side * sd;
+    const p = P.position, tp = att.position;
+    // the afterimage of the crouch he leaves (the flurry's blink: PlayerFx._afterimage), then he is behind him
+    const segs = P._sampleGhost?.() ?? 0;
+    A3.set(p.x, p.y, p.z);
+    if (segs > 0) P.flurry?.fx?.vanish?.(P._ghostSegs, segs, p.x, p.y, p.z, false, S.dx, S.dz);
+    p.x = tp.x + S.dx * IAI.pass;
+    p.z = tp.z + S.dz * IAI.pass;
     P.anim?.teleported?.();
-    B3.set(p.x, 0, p.z);
-    P.flurry?.fx?.streak?.(A3, B3, IAI.chest, S.dx, S.dz);
-    g.shake?.(0.2);
+    if (P.anim) {
+      P.anim.stowHold = 0;
+      P.anim.stow = 0; // (the blade whole on the draw's first frame)
+    }
+    if (P.sweep) P.sweep.valid = false;
+    B3.set(p.x, p.y, p.z);
+    zipFx(P, A3, B3, S.dx, S.dz);
     return true;
   }
   if (!st.still) {
     if (a.t < a.def.windup + a.def.active) return true;
     st.still = true;
     st.tStill = st.t;
-    g.hitstopTimer = IAI.still; // (the stillness: everything nearly stops, he holds the draw)
+    g.hitstopTimer = IAI.still; // (the stillness: everything nearly stops, he holds the draw's finish)
     g.hitstopScale = IAI.stillScale;
     return true;
   }
@@ -711,21 +715,56 @@ function tickIai(P, att, alive) {
   return true;
 }
 
-/** Cut `k` of the iai lands: a line across his body at a height of its own, dealt as a blow of the combo. */
+/** The zip from `a` to `b` (he went that way, (dx, dz)): IAI_ZIP. Everything in one frame: the hairline is whole at
+ *  once and goes out from where he left toward where he stands. Fire-field heat (`steel`: crisp, a thin line). */
+function zipFx(P, a, b, dx, dz) {
+  const g = P.game, Z = IAI_ZIP, F = g.fx?.fire, fx = P.flurry?.fx;
+  const ex = b.x - a.x, ez = b.z - a.z, L = Math.hypot(ex, ez);
+  if (!(L > 0.3) || !Number.isFinite(L)) return;
+  const y0 = Math.min(a.y, b.y);
+  if (F) {
+    const n = Math.max(2, Math.ceil(L / Z.step));
+    for (let j = 0; j <= n; j++) {
+      const t = j / n, x = a.x + ex * t, z = a.z + ez * t;
+      F.spawn({ x, y: y0 + Z.y, z, life: lerp(Z.life[0], Z.life[1], t), size: Z.w[0], sizeEnd: Z.w[1], heat: Z.heat, heatEnd: 0.1, kind: 'steel' });
+      for (const [dy, h] of Z.hair) {
+        if (j % 2) continue; // (the speed lines: every other blob, fainter, shorter-lived)
+        F.spawn({ x, y: y0 + Z.y + dy, z, life: lerp(Z.life[0], Z.life[1], t) * 0.6, size: Z.w[0] * 0.45, sizeEnd: Z.w[1], heat: h, heatEnd: 0, kind: 'steel' });
+      }
+    }
+  }
+  fx?.streak?.(a, b, IAI.chest, dx, dz);
+  fx?.kick?.(a.x, a.z, -dx, -dz, Z.kick[0]); // (the floor thrown back where he left)
+  fx?.kick?.(b.x, b.z, dx, dz, Z.kick[1]); // (and on ahead where he stops)
+  g.world?.gust?.((a.x + b.x) / 2, (a.z + b.z) / 2, Z.gust[0], L * Z.gust[1] + 1);
+  g.shake?.(Z.shake);
+}
+
+/** Cut `k` of the iai lands: a straight line across his body (IAI_CUTS: its angle and height), dealt as a blow of
+ *  the combo; the hit effect and the lance's per-blow streak follow the line (S.path); the last is the draw's own. */
 function iaiCut(P, att, S, k) {
-  const g = P.game, last = k >= S.n - 1, tp = att.position, r = S.rng;
+  const g = P.game, last = k >= S.n - 1, tp = att.position, C = IAI_CUTS;
   S.i = k;
-  const sx = -S.dz, sz = S.dx, h = lerp(0.85, 1.65, r()), tilt = lerp(-0.45, 0.45, r()), w = lerp(0.35, 0.55, r());
-  const pt = { x: tp.x + sx * lerp(-0.12, 0.12, r()), y: fin(tp.y) + h, z: tp.z + sz * lerp(-0.12, 0.12, r()) };
-  // the cut's line across him (the hit effect reads it as the blade's sweep): from one side of him to the contact
-  S.path[0] = pt.x - sx * w;
-  S.path[1] = pt.y - tilt * w;
-  S.path[2] = pt.z - sz * w;
-  S.pathN = 1;
+  const rx = -S.dz, rz = S.dx; // (his right: the way the draw went)
+  const deg = last ? 0 : C.deg[k % C.deg.length], an = (deg * Math.PI) / 180, ca = Math.cos(an), sa = Math.sin(an);
+  const h = last ? C.lastH : C.h[k % C.h.length];
+  const pt = { x: tp.x, y: fin(tp.y) + h, z: tp.z };
+  // the cut's line: from his left across to the contact on his right side of centre (the hit effect reads the last
+  // point as the contact and the way into it as the blade's sweep)
+  const ux = rx * ca, uy = sa, uz = rz * ca, half = C.len / 2;
+  S.cutD.x = rx;
+  S.cutD.z = rz;
+  const N = 6;
+  for (let j = 0; j < N; j++) {
+    const t = -half + (half - 0.05) * (j / (N - 1));
+    S.path[j * 3] = pt.x + ux * t;
+    S.path[j * 3 + 1] = pt.y + uy * t;
+    S.path[j * 3 + 2] = pt.z + uz * t;
+  }
+  S.pathN = N;
   S.rip.damage = deathblowDamage(S.n)[last ? 1 : 0];
   const out = deathblowTakeHit(P, pt, {});
-  out.cut = { x: sx, z: sz };
-  out.dir = { x: S.dx, z: S.dz };
+  out.cut = { x: ux, z: uz };
   let dealt = out.damage;
   try {
     const r2 = att.takeHit(out);
@@ -735,8 +774,7 @@ function iaiCut(P, att, S, k) {
     return false;
   }
   deathblowLanded(P, dealt);
-  P.flurry?.fx?.cut?.(pt.x, pt.y, pt.z, sx, sz, k, S.n);
-  if (!last) { // (the cuts come all at once: a frame's freeze each, not the combo's growing pause)
+  if (!last) { // (the cuts come all at once: a short freeze each, not the combo's growing pause)
     g.hitstopTimer = IAI.cutHold;
     S.holdT = 0;
     S.easeT = 0;
@@ -766,7 +804,7 @@ export function deathblowTakeHit(P, point, out) {
   out.damage = S.rip.damage;
   out.part = 'body';
   out.point = point;
-  out.dir = { x: S.dx, z: S.dz };
+  out.dir = S.iai && S.cutD ? { x: S.cutD.x, z: S.cutD.z } : { x: S.dx, z: S.dz };
   out.heavy = true;
   out.crit = true;
   out.exact = true;
@@ -782,9 +820,9 @@ export function deathblowTakeHit(P, point, out) {
   const LW = lanceWeight(); // (?dbLance=j: driven back further)
   if (LW && !last) out.shove *= LW.shove;
   if (last) out.away = { x: p.x, z: p.z };
-  const x = xAt(S.i, S.n);
-  if (DB_MOVES.mode === 'air' || S.iai) out.shove = 0; // (held up in the air / the cuts all at once: he stays where he is)
-  if (x?.slam) airRelease(S.att, DEFENSE.deathblow.airSlamV); // (the air set's last: slammed down to the floor)
+  if (S.iai) out.shove = 0; // (the cuts all at once: he stays where he is)
+  // (the iai's last: he reels away along the draw, to his side, the way today's ending throws its beam: iaiCut)
+  if (last && S.iai && S.att?.position) out.away = { x: S.att.position.x + S.dz, z: S.att.position.z - S.dx };
   if (last && !lanceBeamThrough() && !(styleOn() && ownFin())) out.slam = 1; // (the last blow may throw a duelist into the set: ?slam=a, duelist/slam.js; not under the beam ending, which drives him back itself)
   S.point.x = point.x;
   S.point.y = point.y;
@@ -817,10 +855,13 @@ export function deathblowLanded(P, dealt) {
   const att = S.att;
   if (att && Number.isFinite(att.jolt)) att.jolt = Math.max(att.jolt, last ? 1.2 : D.jolt * (LW ? LW.jolt : 1));
   P._emit('player:flurryHit', { n: i + 1, of: n, last, damage: dealt, planted: true });
-  // the air set: the launcher throws him up and holds him there, each cut in the air lifts him a little more
-  const X = S.iai ? null : xAt(i, n);
-  if (att && X?.lift > 0 && att.mode !== 'dying' && att.mode !== 'dead') att.airHold = X.lift;
-  if (att && X?.up > 0 && Number.isFinite(att.airHold)) att.airHold = Math.min(DEFENSE.deathblow.airMax, att.airHold + X.up);
+  // the iai's last cut: today's ending (the kill frame's burst, its black and white, the beam) goes out of his SIDE,
+  // along the draw (killFrame.js aims from the hero to him, and the hero stands behind him: the beam would fire at
+  // the camera); his right, the way the draw went
+  if (last && S.iai && g.killFrame?.d) {
+    g.killFrame.d.x = -S.dz;
+    g.killFrame.d.z = S.dx;
+  }
   // the hit effect at the contact: the blade's own direction, its swing in the screen
   let a0 = NaN, a1 = NaN;
   const cam = g.camera, pt = S.point;
@@ -854,9 +895,9 @@ export function deathblowLanded(P, dealt) {
   const hilt = P.sweep?.valid ? P._bladePoint(0, V) : null;
   const base = { x: fin(hilt?.x, pt.x), y: fin(hilt?.y, pt.y), z: fin(hilt?.z, pt.z) };
   try {
-    const o = { x: pt.x, y: pt.y, z: pt.z, dx: S.dx, dz: S.dz, i: i + 1, n, last, a0, a1, thrust: S.moveOf?.kind === 'thrust', path: S.path.subarray(0, S.pathN * 3), base, hold, clean: S.rc, bare: deathblowBareHit(P) };
+    const o = { x: pt.x, y: pt.y, z: pt.z, dx: S.iai ? S.cutD.x : S.dx, dz: S.iai ? S.cutD.z : S.dz, i: i + 1, n, last, a0, a1, thrust: S.moveOf?.kind === 'thrust', path: S.path.subarray(0, S.pathN * 3), base, hold, clean: S.rc, bare: deathblowBareHit(P) };
     deathblowHit?.(g, o);
-    if (!S.iai || last) g.killFrame?.blow?.(o); // (?dbLance=f: the lance on every blow, killFrame.js / killLance.js; the iai's cuts, all at once, only the last)
+    g.killFrame?.blow?.(o); // (?dbLance=f: the lance on every blow, killFrame.js / killLance.js; the iai's cuts too: the owner wants today's streak on them)
   } catch (err) {
     console.error('[deathblow] fx failed', err);
   }
