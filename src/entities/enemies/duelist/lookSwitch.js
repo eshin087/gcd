@@ -103,6 +103,7 @@ export const PICKED = Object.freeze({
   igniteFx: 'a', // a form's ignition: the cocoon (a column of letters, bursting out flat)
   // every human boss
   bossPrint: 'b', // printed the hero's way, in his own colours (the owner's pick, 2026-11-24, of three: 0 as before, a the hero's greys; ADR-194)
+  slam: 'a', // the charged heavy and the riposte's last blow throw him into the set (the owner's picks, 2026-12-05, from the films: both throw, on by default; ADR-arena-throws; 0 off)
   // the motion pass (ADR-223; the owner's picks, 2026-11-26, from the films: A for all three, every quick blow)
   sheathMotion: 'a', // Lu Wusheng's blue / red blows held at the cock, blue tall, red sunk
   foxMotion: 'a', // Wen Yao's, the same, and his lifted feet eased off their spot

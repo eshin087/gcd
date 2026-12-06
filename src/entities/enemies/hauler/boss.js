@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Hauler } from './hauler.js';
 import { HaulerFx } from './fx.js';
-import { TUNING, FLASH } from './tuning.js';
+import { TUNING, TRIPO_FX, TRIPO_GAIT, FLASH, HAULER_SIZE } from './tuning.js';
 import { ACTS } from './moves.js';
 import { CLIPS } from './fold.js';
 import { TELL, RESULT, POSTURE, tellDefaults, isFlare } from '../../../combat/rules.js';
@@ -64,6 +64,9 @@ export class HaulerBoss {
     this._v = new THREE.Vector3();
     this._chest = new THREE.Vector3();
     this.h.onBeat = (n) => this._beat(n);
+    // the Tripo body (?haulerBody=tripo, ADR-hauler-tripo): its heavy steps, and the change-over inside a fold
+    this.h.onStep = (s, x, z) => this._tripoStep(x, z);
+    this.h.onSwap = (show) => this._tripoSwap(show);
     this.debug = this._makeDebug();
     this.reset();
   }
@@ -320,13 +323,16 @@ export class HaulerBoss {
     const turn = this._face(dt, T.walk.turn);
     // walk in to its range, back off when the hero is under its feet
     let want = 0;
-    const boost = d > T.boost.from;
+    // (the Tripo body: runs in from nearer, and walks only at its walk clip's pace: TRIPO_GAIT)
+    const tg = !!h.tripo;
+    const boost = d > (tg ? T.walk.near + TRIPO_GAIT.runFrom : T.boost.from);
     if (boost) want = T.boost.speed * Math.max(0.3, Math.cos(turn));
-    else if (d > T.walk.near) want = T.walk.speed * Math.max(0, Math.cos(turn));
-    else if (d < 2.0) want = -T.walk.back;
+    else if (d > T.walk.near) want = (tg ? TRIPO_GAIT.walk : T.walk.speed) * Math.max(0, Math.cos(turn));
+    else if (d < 2.0 * HAULER_SIZE) want = -T.walk.back;
     this._v0 = (this._v0 ?? 0) + (want - (this._v0 ?? 0)) * Math.min(1, dt * (boost ? 6 : 8));
-    // (skating on the thrusters the legs do not step: the rig crouches into it instead)
-    h.skate += ((boost ? 1 : 0) - h.skate) * Math.min(1, dt * 8);
+    // (skating on the thrusters the legs do not step: the rig crouches into it instead; the Tripo body runs in on
+    // its own run clip, the owner's call 2026-12-05: "i want him to use the walk or run motion")
+    h.skate += ((boost && !h.tripo ? 1 : 0) - h.skate) * Math.min(1, dt * 8);
     h.walk = this._v0 * (1 - h.skate);
     h.x += Math.sin(h.yaw) * this._v0 * dt;
     h.z += Math.cos(h.yaw) * this._v0 * dt;
@@ -349,6 +355,7 @@ export class HaulerBoss {
       const pick = [];
       for (const [name, def] of Object.entries(T.moves)) {
         if (!!def.strike !== pool) continue;
+        if (def.tripo && !this.h.tripo) continue; // (the Tripo body's own clips: ?haulerBody=tripo only)
         if ((this.cd[name] ?? 0) > 0) continue;
         if (d < def.range[0] || d > def.range[1]) continue;
         if (name === this._lastMove) continue; // (never the same move twice running)
@@ -367,7 +374,7 @@ export class HaulerBoss {
 
   _start(name) {
     const def = T.moves[name];
-    if (!def) return false;
+    if (!def || (def.tripo && !this.h.tripo)) return false;
     this.h.walk = 0;
     this.h.skate = 0;
     this._v0 = 0;
@@ -445,6 +452,8 @@ export class HaulerBoss {
     if (part === 'fistL') return out.copy(P.fist[0]);
     if (part === 'fistR') return out.copy(P.fist[1]);
     if (part === 'ring') return out.copy(P.foot[1]);
+    if (part === 'footR') return out.copy(P.foot[1]);
+    if (part === 'heelR') return out.copy(P.heel?.[1] ?? P.foot[1]);
     if (part === 'point' && at) return out.set(at.x, at.y ?? 0.4, at.z);
     if (part === 'front') return out.copy(P.chest);
     return out.copy(P.chest);
@@ -557,8 +566,16 @@ export class HaulerBoss {
       reach = this._reaches(p.x, p.z, b.r);
       // the fist meets whatever stands there (a pillar, a lantern)
       g.world?.impact?.(p.x, p.z, 1.0, 0.8, { by: 'boss', y: p.y });
+      // a heel chopped into the road: its mark, the dust, the shake (the Tripo body's axe kick)
+      if (b.ground) {
+        g.world?.groundBlow?.(p.x, p.z, { kind: b.ground.kind, power: b.ground.power, r: b.ground.r, by: 'boss' });
+        g.world?.impact?.(p.x, p.z, b.ground.r, b.ground.power, { by: 'boss', y: 0.3 });
+        g.cameraRig?.addTrauma?.(0.35);
+        this.fx.puff(p.x, p.z, b.ground.r, 26);
+        this.fx.debris(p.x, p.z, 8);
+      }
     }
-    this.emit('dragon:attack', { name: m.name, weapon: 'fist', weight: b.tell === 'normal' ? 'light' : 'heavy', shape: b.part === 'ring' ? 'kick' : 'cut', tell: b.tell, impactIn: 0, x: h.x, z: h.z });
+    this.emit('dragon:attack', { name: m.name, weapon: 'fist', weight: b.tell === 'normal' ? 'light' : 'heavy', shape: b.part === 'ring' || b.part === 'footR' || b.part === 'heelR' ? 'kick' : 'cut', tell: b.tell, impactIn: 0, x: h.x, z: h.z });
     if (!reach) return;
     this.hitPlayer({ attack: m.name, tell: b.tell, flare: b.flare, damage: b.damage, knockback: b.knockback, knockdown: b.knockdown, last, hit: i, melee: true, point: p });
   }
@@ -1324,6 +1341,33 @@ export class HaulerBoss {
     }
   }
 
+  /** A foot of the Tripo body's walk / run came down: a print, a puff, a thud (the shake only near the hero). */
+  _tripoStep(x, z) {
+    const g = this.game, F2 = TRIPO_FX;
+    if (!(Number.isFinite(x) && Number.isFinite(z))) return;
+    g.world?.groundBlow?.(x, z, { kind: 'step', power: F2.stepPower, r: F2.stepR, by: 'boss' });
+    this.fx.puff(x, z, F2.stepR, F2.stepPuff);
+    this.emit('dragon:step', { x, z, heavy: true });
+    const p = this._hero();
+    if (p && Math.hypot(p.x - x, p.z - z) < F2.shakeNear) g.cameraRig?.addTrauma?.(F2.stepShake);
+  }
+
+  /** The fold hands the body over (the Tripo body shown or hidden): a burst of sparks and steam over the seams. */
+  _tripoSwap() {
+    const h = this.h, P = h.P, F = this.game.fx?.fire;
+    // (sparks down the whole body: the bulky block body and the slim Tripo one differ in width, so the change-over
+    // is dressed as plates shifting, head to feet)
+    for (const q of [P.chest, P.head, P.fist?.[0], P.fist?.[1], P.foot?.[0], P.foot?.[1]]) if (q) this.fx.spark(q.x, q.y, q.z);
+    if (P.chest) for (let n = 0; n < TRIPO_FX.sparks; n++) this.fx.spark(h.x + (this._rnd() - 0.5) * 1.6, 0.4 + this._rnd() * (P.chest.y + 0.6), h.z + (this._rnd() - 0.5) * 1.6);
+    this.fx.puff(h.x, h.z, TRIPO_FX.swapR, TRIPO_FX.swapPuff);
+    if (F && P.chest) {
+      for (let n = 0; n < TRIPO_FX.steam; n++) {
+        const a = this._rnd() * Math.PI * 2, r = 0.4 + this._rnd() * 0.8;
+        F.spawn({ x: P.chest.x + Math.cos(a) * r, y: P.chest.y - 0.6 + this._rnd() * 1.2, z: P.chest.z + Math.sin(a) * r, vx: Math.cos(a) * 1.5, vy: 1.2 + this._rnd(), vz: Math.sin(a) * 1.5, life: 0.6, size: 0.35, sizeEnd: 1.1, heat: 0.5, heatEnd: 0, kind: 'smoke', drag: 2.5 });
+      }
+    }
+  }
+
   // ---------------------------------------------------------------- the hero's blows
   takeHit(o = {}) {
     if (!this.isTargetable()) return 0;
@@ -1473,7 +1517,7 @@ export class HaulerBoss {
   _makeDebug() {
     const self = this;
     return {
-      abilities: () => Object.entries(T.moves).map(([name, d]) => ({ name, label: d.label, tell: d.kind === 'melee' ? d.hits[d.hits.length - 1].tell : d.kind === 'cannon' ? 'normal' : 'red', phase: 1 })),
+      abilities: () => Object.entries(T.moves).filter(([, d]) => !d.tripo || self.h.tripo).map(([name, d]) => ({ name, label: d.label, tell: d.kind === 'melee' ? d.hits[d.hits.length - 1].tell : d.kind === 'cannon' ? 'normal' : 'red', phase: 1 })),
       trigger(name) {
         if (self.state === 'sleeping' || self.state === 'waking') self.debug.startFight();
         if (self.move || self.broken || self.state === 'dying' || self.state === 'dead') return false;

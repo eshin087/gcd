@@ -436,7 +436,8 @@ export class Pipeline {
         // LETTING GO (letGo.js): the dying wyrm's letters let go cell by cell and fall; shared with
         // its materials (uWyrmGrid: the art cell and the grid anchor; uWyrmLetGo.x: 0 = off)
         ...letGoUniforms(U),
-        // the source picture under a creature's letters (Tian Lei's Tripo model, ascendant/tripo.js `?ascView=a|b`): x = how
+        // the source picture under a creature's letters (the Hauler's `?tripoView=a|b`, hauler/tripoPlain.js; Tian Lei's
+        // `?ascView=a|b`, ascendant/tripo.js): x = how
         // bright the model shows between the letters, y = how much the letters dim; x = 0 (everywhere else): off
         uArtUnder: (U.uArtUnder ??= { value: new THREE.Vector2(0, 0) }),
         // a falling letter: x = how much it takes the ember colour as it falls, y = its brightness
@@ -1946,7 +1947,9 @@ export class Pipeline {
       const extraR = wyrm ? 0.35 : 0.2;
       for (let bi = 0; bi < srcs.length; bi++) {
         const src = srcs[bi];
-        if (!src || src.visible === false) continue;
+        // (a hidden source still counts when it marks itself `userData.boxHidden`: a part another mesh draws in its
+        // place, e.g. the Hauler's Tripo model over its cut letter parts, tripoPlain.js)
+        if (!src || (src.visible === false && !src.userData?.boxHidden)) continue;
         const m = src.matrixWorld?.elements;
         if (!m) continue;
         const sp = this._localSphere(src.geometry);

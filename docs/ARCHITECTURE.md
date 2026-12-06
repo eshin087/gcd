@@ -359,7 +359,9 @@ Render helpers for creature modules:
     branch outside `uWyrmBox` (or when `uHasWyrm == 0`), and fetches `tScene(px / uRes)` once per
     pixel for reuse across branches. **Rigid-batch actor contract:** `_updateActorBoxes()` discovers
     creatures via `RigidBatchSet` meshes — any future unbatched `FLAG.ART` creature must register its
-    bounds there or force full-screen bounds, otherwise pixels outside the box skip its ASCII branch.
+    bounds there or force full-screen bounds, otherwise pixels outside the box skip its ASCII branch. A hidden
+    source is skipped unless it sets `userData.boxHidden = true` (a batched part another mesh draws in its place:
+    the Hauler's Tripo model over its letter parts, `hauler/tripoPlain.js`).
   - **A human boss drawn as a creature too** (ADR-tripo-tian-lei) **[contract]**: a rigid set whose root carries
     `userData.artToo = true` counts as a `FLAG.ART` creature in `_updateActorBoxes()` (its `uWyrmBox` from the set's
     own sources), so unbatched `FLAG.ART` meshes under it are printed by the creatures' letter pass. Tian Lei's Tripo
@@ -698,7 +700,8 @@ Render helpers for creature modules:
     `U.uWyrmLetGo` (x dissolve 0..1, y top row, z rows, w half width in cells; the dragon writes it).
   - *The picture under the letters* (`U.uArtUnder`, vec2, created lazily, default 0 = off): x = how bright a
     creature's own source picture shows between its art letters, y = how much the letters dim
-    (`max(letters × (1 − y), source × x)`). Only Tian Lei's Tripo model writes it
+    (`max(letters × (1 − y), source × x)`). Written by the Hauler's Tripo review views
+    (`hauler/tripoPlain.js`, `?tripoView=a|b`; ADR-hauler-tripo) and by Tian Lei's Tripo model
     (`ascendant/tripo.js`, `?ascView=a|b`; ADR-tripo-tian-lei).
   - *Shed digits* (`render/shedDigits.js` exports `class ShedDigits`; `game.fx.shed`): its own small
     instanced pool of single art cells, pixel-snapped. `burst(x, y, z, dx, dz, n, look)`,
@@ -3362,7 +3365,15 @@ Counters `subs`, `dips`, `extends` (tests).
 cut) flinches him where he stands whatever he was doing (`brain.startReact('flinch')`, travel 0) and
 does not shove him; `reel` 2 (the last blow) staggers him and `away` ({ x, z }: where the hero is
 when the blow is over) picks the way he stumbles: away from that point. Any actor that takes the
-flurry's hits may ignore both. **The afterimage** (`PlayerFx._afterimage(fx, segs, n, { dx, dz,
+flurry's hits may ignore both. **[contract] The slam (ADR-arena-throws, `?slam=a`, on by default; `?slam=0` off).** `takeHit({ ..., slam })`:
+`slam` 0..1 marks a blow that may throw a duelist into the set: the hero's charged cleave (its charge, at least 0.01;
+`player._applyHit`) and the last blow of every riposte (1: `deathblowTakeHit`, `riposteTakeHit`, the flurry's
+riposte). With the switch on, a duelist that this very hit put into a fresh `stagger` is thrown along `dir`
+(`duelist/slam.js` `slamStart`: the throw replaces the stagger's step back, `brain.react.throw`, stepped by
+`slamStep` from `brain._react`); a piece on his path takes his body (`world.destructibles.sweep`, blunt, `by:
+'player'`, at his back's height, falling away from the hero), the floor keeps a 'dash' furrow and a 'slam' mark
+(`world.groundBlow`), and his stagger starts over (`react.extra` s longer). Numbers: `DUEL_SLAM`
+(`duelist/worldTuning.js`; `T.slam` per boss). Any other actor ignores the field. **The afterimage** (`PlayerFx._afterimage(fx, segs, n, { dx, dz,
 light })`, `blinkStream(fx, x, y, z)`, `blinkIn(fx, x, y, z)`) reads `PlayerFx.body` / `bodyN`:
 world points of the hero's body, written by `player._sampleGhost()` (which calls `_sampleBody()`)
 every time a pose is sampled.
