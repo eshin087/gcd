@@ -687,6 +687,10 @@ Render helpers for creature modules:
     Shared uniforms, created lazily: `U.uWyrmGrid` (xy the art cell px, zw the wyrm's grid anchor px;
     `Pipeline._updateWyrmGrid()` writes it at the TOP of `render()`, before the scene pass) and
     `U.uWyrmLetGo` (x dissolve 0..1, y top row, z rows, w half width in cells; the dragon writes it).
+  - *The picture under the letters* (`U.uArtUnder`, vec2, created lazily, default 0 = off): x = how bright a
+    creature's own source picture shows between its art letters, y = how much the letters dim
+    (`max(letters × (1 − y), source × x)`). Only the Hauler's Tripo review views write it
+    (`hauler/tripoPlain.js`, `?tripoView=a|b`; ADR-hauler-tripo).
   - *Shed digits* (`render/shedDigits.js` exports `class ShedDigits`; `game.fx.shed`): its own small
     instanced pool of single art cells, pixel-snapped. `burst(x, y, z, dx, dz, n, look)`,
     `stream(dt, x, y, z, r, rate, look)`, `update(dt)`, `clear()`. It consumes `player:hitDragon`

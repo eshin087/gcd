@@ -48,3 +48,8 @@ turn the boxing and kick clips into new close-range attacks; the truck and the o
   loader is imported only when the switch is on. A "paint" print (the model's texture through the bosses' letter
   pass, `FLAG.ART`) was tried and came out darker than the cut's letters (the pass expects its own shading
   inputs); dropped.
+- **Lighter letters** (`?tripoView=a|b`): the owner then asked to lower the ASCII effect so more of the model's detail
+  shows, not to drop it. The letters are printed from the GLB's own texture (`FLAG.ART`, brightness x1.9 to match the
+  cut's print) and the pipeline shows the model between them through a new shared uniform, `U.uArtUnder` (x the
+  model's share between the letters, y how much the letters dim; 0 everywhere else, so no other creature changes):
+  `a` 0.1, `b` 0.2 with the letters x0.9 (`TRIPO_VIEW`). A first try at 0.35 / 0.6 hid the letters entirely.

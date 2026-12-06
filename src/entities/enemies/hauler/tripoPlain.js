@@ -1,15 +1,25 @@
-// `?tripoView=plain` (with `?haulerBody=tripo`; a review aid, never in the sold build, ADR-hauler-tripo): the Tripo
-// model ITSELF, its own texture and its own smooth skin, with no letters, so the owner can see the 3D model the
-// letters print. The GLB is loaded from docs/art/tripo/ (not committed: the view only works where the file is), and its
+// `?tripoView=plain|a|b` (with `?haulerBody=tripo`; review aids, never in the sold build, ADR-hauler-tripo): the Tripo
+// model ITSELF, its own texture and its own smooth skin. `plain` draws it with no letters, so the owner can see the 3D
+// model the letters print. `a` / `b` keep the letters but lighter, so the model's detail shows: the letters are printed
+// from the model's own texture (FLAG.ART, in place of the cut's six flat materials) and the model shows between them
+// (the pipeline's uArtUnder: `a` faint, `b` stronger with the letters dimmed; numbers in TRIPO_VIEW).
+// The GLB is loaded from docs/art/tripo/ (not committed: the views only work where the file is), and its
 // bones follow the Tripo rig's bones every frame (each kept bone: rig bone x its bind offset; the bones the rig does not
 // keep, the fingers and the ends, ride on their nearest kept ancestor). Lit by a matcap: the game has no scene lights.
 // The letter parts are hidden while it is drawn (the rigid batch collapses a hidden source).
 //
-//   attachPlain(tripo)   starts the load; returns { root, update() } at once (update is a no-op until it has loaded)
+//   attachPlain(tripo, kind, U)   kind 'plain' | 'a' | 'b', U the shared uniforms; starts the load; returns
+//                                 { root, update() } at once (update is a no-op until it has loaded)
 import * as THREE from 'three';
 import { STORE_BUILD } from '../../../core/build.js';
 
 export const TRIPO_GLB = 'docs/art/tripo/transformerbase.glb';
+// per view: gain = the model's brightness into the letter pass (the cut's materials print brighter than a plain
+// matcap), under = [how bright the model shows between the letters, how much the letters dim] (pipeline uArtUnder)
+export const TRIPO_VIEW = {
+  a: { gain: 1.9, under: [0.1, 0] },
+  b: { gain: 1.9, under: [0.2, 0.1] },
+};
 // (a specifier esbuild leaves alone: the loader is a dev aid and must not be bundled)
 const LOADER = 'three/addons/loaders/GLTFLoader.js';
 
@@ -30,7 +40,8 @@ function matcap() {
   return t;
 }
 
-export function attachPlain(tripo) {
+export function attachPlain(tripo, kind = 'plain', U = null) {
+  const view = TRIPO_VIEW[kind] ?? null;
   const api = { root: null, ready: false, error: null, update() {} };
   if (STORE_BUILD || typeof document === 'undefined') return api;
   const plainRoot = new THREE.Group();
@@ -51,11 +62,13 @@ export function attachPlain(tripo) {
     const mc = matcap();
     const mats = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map((m) => {
       const mm = new THREE.MeshMatcapMaterial({ map: m.map ?? null, matcap: mc, color: m.color ?? 0xffffff });
-      // alpha is the frame's letter flag (materials.js FLAG): 0 = NONE, drawn as rendered, not printed in letters
+      // alpha is the frame's letter flag (materials.js FLAG): plain writes 0 = NONE (drawn as rendered, no letters);
+      // a / b write 0.5 = ART, so the creatures' letter pass prints the model
+      const tail = view ? `  gl_FragColor.rgb *= ${view.gain.toFixed(3)};\n  gl_FragColor.a = 0.5;\n}` : '  gl_FragColor.a = 0.0;\n}';
       mm.onBeforeCompile = (sh) => {
-        sh.fragmentShader = sh.fragmentShader.replace(/}\s*$/, '  gl_FragColor.a = 0.0;\n}');
+        sh.fragmentShader = sh.fragmentShader.replace(/}\s*$/, tail);
       };
-      mm.customProgramCacheKey = () => 'tripoPlain';
+      mm.customProgramCacheKey = () => `tripoPlain:${kind}`;
       return mm;
     });
     mesh.material = mats.length === 1 ? mats[0] : mats;
@@ -91,6 +104,10 @@ export function attachPlain(tripo) {
     mesh.matrix.identity();
     plainRoot.add(mesh);
     for (const m of tripo.meshes ?? []) m.visible = false;
+    if (view && U) {
+      U.uArtUnder ??= { value: new THREE.Vector2() };
+      U.uArtUnder.value.set(view.under[0], view.under[1]);
+    }
     api.ready = true;
     api.update = () => {
       tripo.root.updateMatrixWorld(true);
