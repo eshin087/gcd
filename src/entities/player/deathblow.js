@@ -190,13 +190,13 @@ function pools() {
   // (the sets, ?dbMoves=: square on, each with its numbers `x`: STYLES, deathblowWaits)
   const mx = (id, name, base, anim, x) => Object.freeze({ ...mv(id, name, base, anim, 0), x: Object.freeze(x) });
   const kneel = mx('kneel', 'a cleave to a knee', H[4], { clip: 'dbKneel' }, { wind: 0.3, active: 0.09, follow: 0.16, at: 0.5 }),
-    launch = mx('launch', 'a rising launcher', H[1], { clip: 'dbLaunch', hop: 0.14 }, { wind: 0.2, active: 0.08, follow: 0.12, at: 0.5, lift: 1.3 }),
+    launch = mx('launch', 'a rising launcher', H[1], { clip: 'dbLaunch', hop: 0.14 }, { wind: 0.2, active: 0.08, follow: 0.12, at: 0.5, lift: 0.9 }),
     wheel = mx('wheel', 'a full turn', H[2], { clip: 'dbWheel', spin: -1, spinLean: 0.4 }, { wind: 0.26, active: 0.12, follow: 0.12, at: 0.5 }),
     pommel = mx('pommel', 'the pommel to his face', L[3], { clip: 'dbPommel' }, { wind: 0.22, active: 0.1, follow: 0.14, at: 0.5 }),
     knee = mx('knee', 'a flying knee', L[3], { clip: 'dbKnee', hop: 0.45, tuck: 1.8 }, { wind: 0.24, active: 0.1, follow: 0.14, at: 0.05 }),
     shoulder = mx('shoulder', 'a shoulder into him', L[3], { clip: 'dbShoulder' }, { wind: 0.22, active: 0.12, follow: 0.16, at: 0.5 }),
-    airFall = mx('airFall', 'a leaping falling cut', L[0], { clip: 'dbAirFall', hop: 1.1, tuck: 1.3 }, { wind: 0.26, active: 0.1, follow: 0.06, at: 0.1, up: 0.15 }),
-    airRise = mx('airRise', 'a leaping rising cut', L[1], { clip: 'dbAirRise', hop: 1.1, tuck: 1.3 }, { wind: 0.26, active: 0.1, follow: 0.06, at: 0.1, up: 0.15 }),
+    airFall = mx('airFall', 'a leaping falling cut', L[0], { clip: 'dbAirFall', hop: 1.1, tuck: 1.3 }, { wind: 0.26, active: 0.1, follow: 0.06, at: 0.1, up: 0.08 }),
+    airRise = mx('airRise', 'a leaping rising cut', L[1], { clip: 'dbAirRise', hop: 1.1, tuck: 1.3 }, { wind: 0.26, active: 0.1, follow: 0.06, at: 0.1, up: 0.08 }),
     slamDown = mx('slamDown', 'a leap and a cut down through him', H[4], { clip: 'dbSlamDown', hop: 1.5, tuck: 1.2 }, { wind: 0.34, active: 0.1, follow: 0, at: 0.15, slam: true }),
     iai = mx('iai', 'the draw', L[0], { clip: 'dbIaiDraw' }, { wind: IAI.set, active: IAI.draw, follow: 0 });
   POOLS = Object.freeze({
@@ -855,7 +855,7 @@ export function deathblowLanded(P, dealt) {
   try {
     const o = { x: pt.x, y: pt.y, z: pt.z, dx: S.dx, dz: S.dz, i: i + 1, n, last, a0, a1, thrust: S.moveOf?.kind === 'thrust', path: S.path.subarray(0, S.pathN * 3), base, hold, clean: S.rc, bare: deathblowBareHit(P) };
     deathblowHit?.(g, o);
-    g.killFrame?.blow?.(o); // (?dbLance=f: the lance on every blow, killFrame.js / killLance.js)
+    if (!S.iai || last) g.killFrame?.blow?.(o); // (?dbLance=f: the lance on every blow, killFrame.js / killLance.js; the iai's cuts, all at once, only the last)
   } catch (err) {
     console.error('[deathblow] fx failed', err);
   }

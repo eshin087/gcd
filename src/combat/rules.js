@@ -413,7 +413,7 @@ export const DEFENSE = Object.freeze({
     slow: Object.freeze({ slowmo: 1, dur: 0.4, zoom: -12, weight: 0.6 }), // the camera leans 12 m in (of 36) for the combo (+ dur s after it), the rig scales it for the phone; slowmo 1: no slow motion
     wMid: 0.4, wLast: 1.35, flash: 0.8, iframePad: 0.05,
     // the air set (?dbMoves=air, deathblow.js): he is held at most `airMax` m up; the last blow slams him down at `airSlamV` m/s
-    airMax: 2.2, airSlamV: 14,
+    airMax: 1.3, airSlamV: 14,
     // the read (`?dbread=`, ADR-264; deathblow.js): a) the break: `beat` real s from the parry to the first blow
     // (he is thrown into his reeling), that blow's wind-up at least `entryWind` s and its step in at most `entry`
     // m; b) space: every blow steps in after him to `gap` m (centre to centre), at most `follow` m (nearer: a
