@@ -153,6 +153,14 @@ start, the lit ones going out in turn, the far end first, from 0.06 s), their en
 as it goes out, embers left drifting where it fizzles; held 0.36 s; the shards sparser and less white (every 0.6 m,
 heat 2.2, at 0.26 s).
 
+**Round 15 (2026-12-06): the beam first, then the fizzle, and short** (the owner: "you made it fizzle out then the
+beam happens. it should be the other way around ... i also dont want the beam to be so long or endless. it should only
+travel out a bit behind the back of the boss and naturally stop and fizzle out"). The bolt now shoots out whole to
+4.5 m past the wound, eased out (a cubic) over 0.16 s so it stops, stays whole to 0.24 s, then fizzles: dashes 0.6 m
+that go out one by one (the far end first) and shrink to streaks, cooling to red, embers left (held 0.52 s); the
+shards burst along the short line at 0.36 s, the ribbons at 0.5 s; the contact's lance stops a few metres past him
+(speed 8-16 m/s, drag 3.2).
+
 **Files:** `src/combat/killLance.js` (new: the lance), `src/entities/player/deathblow.js` (`DB_THROUGH`, `deathblowWaits`), `src/combat/killFrame.js` (new), `src/combat/refHits.js` (new), `src/render/pipeline.js` (the
 `uKill` block in the final pass), `src/render/fireField.js` (`paletteOf`), `src/ui/tells.js` (built and
 stepped there), `src/entities/player/player.js` (`_tryKillDash`, the kill dash's hit and pass-through),

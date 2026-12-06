@@ -102,6 +102,8 @@ frames froze a touch and a shove.
   hero (K's still column was the "bottom section").
   Round 14 (2026-12-06): the owner picked m, "not a full beam" and "fizzle out like the vid clip": the bolt is broken
   dashes that go out one by one, cooling to red, into embers.
+  Round 15: the order was wrong (it broke up before it shot out) and it ran too far: the bolt now shoots out whole,
+  only 4.5 m past his back, stops, and only then fizzles.
 - `?bigHit=` / `?crescent=a` (`combat/refHits.js` `RefHits`, on `player:hitDragon`): a small steel
   starburst and two spinning rings on a heavy / flurry / 5th combo hit; a fire crescent through him on a
   heavy and steel crescents with a short cyan tint on a light cut.

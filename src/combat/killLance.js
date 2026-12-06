@@ -258,20 +258,20 @@ export const LANCE_LOOK = Object.freeze({
   // `ribbons` drifting off it. Every blob of the rush, the bolt and the hit is drawn over the scene (SEEN).
   clipM: {
     contact: {
-      lance: { n: 18, speed: [16, 34], size: [0.3, 0.12], heat: 2.6, life: 0.4, drag: 1.4 },
+      lance: { n: 18, speed: [8, 16], size: [0.3, 0.12], heat: 2.6, life: 0.36, drag: 3.2 }, // (stops a few metres past him)
       ring: { r: 0.95, n: 44, w: 0.2, heat: 2.4, life: 0.36 },
       rays: { n: 16, len: [0.8, 2.6], step: 0.12, w: [0.26, 0.04], heat: [2.4, 1.1], life: 0.3, cone: 1.2 },
     },
     rush: { back: 5, dur: 0.12, step: 0.1, tail: 2.2, w: [0.25, 1.0], heat: [1.1, 2.5], life: 0.022 },
     hit: { ring: { r: [0.5, 2.2], n: 48, w: 0.26, heat: 2.6, life: 0.16, speed: 9 }, spikes: 22, len: [0.7, 3.0], step: 0.12, w: [0.34, 0.05], heat: [2.7, 1.2], life: 0.1, shake: 0.55 },
     push: 1.0, pushDur: 0.32,
-    bolt: { to: 17, dur: 0.12, hold: 0.36, step: 0.12, core: [0.24, 0.08], glow: [0.55, 0.2], coreHeat: [2.8, 1.25], glowHeat: [1.6, 0.85], life: 0.035, jag: 0.14,
-      // never one solid beam (the owner, round 14: "not a full beam ... fizzle out like the vid clip"): dashes `dash` m long,
-      // `gap` of them dark from the start, the rest going out one by one (the far ones first) from `fizzle` s, cooling to red;
-      // `embers` a frame left where it goes out
-      dash: 1.7, gap: [0.42, 1.05], fizzle: 0.06, embers: 6, ring: { r: 1.0, n: 40, w: 0.1, heat: 1.7 } },
-    shards: { at: 0.26, every: 0.6, n: 2, seg: 6, speed: [6, 16], along: [-3, 8], w: [0.32, 0.05], heat: 2.2, life: [0.25, 0.5], drag: 2.4, sparks: 60 },
-    ribbons: { at: 0.42, n: 130, size: [0.16, 0.4], heat: 0.8, life: [0.45, 0.85], drift: 0.8, rise: 0.35 },
+    bolt: { to: 4.5, dur: 0.16, hold: 0.52, step: 0.12, core: [0.24, 0.08], glow: [0.6, 0.3], coreHeat: [2.8, 1.25], glowHeat: [1.6, 0.85], life: 0.035, jag: 0.14,
+      // the owner, round 15: the beam shoots out whole, travels only `to` m past his back and stops (eased out over `dur`),
+      // THEN it fizzles: from `fizzle` s it breaks into dashes `dash` m long that go out one by one (the far end first,
+      // `gap` the share dark), cooling to red, `embers` a frame left where it goes out
+      dash: 0.6, gap: [0, 1.05], fizzle: 0.24, embers: 6, ring: { r: 1.0, n: 40, w: 0.1, heat: 1.7 } },
+    shards: { at: 0.36, every: 0.3, n: 3, seg: 6, speed: [6, 16], along: [-3, 8], w: [0.32, 0.05], heat: 2.2, life: [0.25, 0.5], drag: 2.4, sparks: 60 },
+    ribbons: { at: 0.5, n: 90, size: [0.16, 0.4], heat: 0.8, life: [0.45, 0.85], drift: 0.8, rise: 0.35 },
   },
   beamL: {
     charge: 0.2, fire: 0.16, hold: 0.34, fade: 0.22, to: 13, step: 0.12, life: 0.035,
@@ -1320,7 +1320,7 @@ function clipBeam(kf, F) {
   // the bolt: out of his back to `to`, held, redrawn each frame (a jagged white heart in a red glow), thinning at the end
   const tb = t - RU.dur;
   if (tb < BO.hold) {
-    const u = Math.min(1, tb / BO.dur), sh = BO.to * (1 - (1 - u) * (1 - u)), fade = tb < BO.hold - 0.12 ? 1 : (BO.hold - tb) / 0.12;
+    const u = Math.min(1, tb / BO.dur), sh = BO.to * (1 - (1 - u) * (1 - u) * (1 - u)), fade = tb < BO.hold - 0.1 ? 1 : (BO.hold - tb) / 0.1;
     const z = Math.max(0, Math.min(1, (tb - BO.fizzle) / (BO.hold - BO.fizzle))), zz = z * z * (3 - 2 * z); // (the fizzle, 0 .. 1)
     const gap = BO.gap[0] + (BO.gap[1] - BO.gap[0]) * zz, coreHeat = BO.coreHeat[0] + (BO.coreHeat[1] - BO.coreHeat[0]) * zz, glowHeat = BO.glowHeat[0] + (BO.glowHeat[1] - BO.glowHeat[0]) * zz;
     const n = Math.max(1, Math.round(sh / BO.step)), BR = BO.ring;
@@ -1331,11 +1331,12 @@ function clipBeam(kf, F) {
     }
     for (let i = 0; i <= n; i++) {
       const s = (sh * i) / n, f = s / BO.to, k = Math.floor(s / BO.dash), inD = s / BO.dash - k;
-      // (each dash keeps its own gate, so the dark ones stay dark and the lit ones go out in turn, the far end first;
-      //  its ends taper, so the beam reads as broken streaks, never one bar)
+      // (once it fizzles, each dash keeps its own gate, so the lit ones go out in turn, the far end first, their ends
+      //  tapering into streaks)
       const gate = hash01(k * 1.7 + BEAM.seed) * 0.8 + (1 - f) * 0.2;
-      if (gate < gap || inD < 0.12 || inD > 0.7) continue;
-      const taper = Math.sin(Math.PI * Math.min(1, (inD - 0.12) / 0.58)), jx = kf._r(-BO.jag, BO.jag), jy = kf._r(-BO.jag, BO.jag);
+      const lo = 0.12 * zz, hi = 1 - 0.3 * zz; // (whole until it fizzles; then each dash shrinks to a streak)
+      if (gate < gap || inD < lo || inD > hi) continue;
+      const taper = z > 0 ? Math.pow(Math.sin(Math.PI * Math.min(1, (inD - lo) / (hi - lo))), zz) : 1, jx = kf._r(-BO.jag, BO.jag), jy = kf._r(-BO.jag, BO.jag);
       const gw = (BO.glow[0] + (BO.glow[1] - BO.glow[0]) * f) * fade * (0.45 + 0.55 * taper), cw = (BO.core[0] + (BO.core[1] - BO.core[0]) * f) * (0.4 + 0.6 * fade) * (0.5 + 0.5 * taper);
       pt(s, P0);
       F.spawn({ x: P0.x, y: P0.y, z: P0.z, life: BO.life, size: gw, sizeEnd: gw * 0.8, heat: glowHeat, heatEnd: 0.5, kind: SEEN });
