@@ -23,6 +23,14 @@ export const TUNING = {
   // the quick blows (`?foxQuick=a`, ADR-223): snapped out of his guard with no gather, the stance their
   // tell; white, `fixed` windups (no phase makes them shorter), never under flashLead (the glint shows as
   // they start); exempt from minFirstWindup, close range only, never links
+  // his Tripo model's own clips as four more moves (`?foxModel=tripo`, ADR-fox-tripo; moves.js TRIPO_MOVES): new moves
+  // keep COMBAT.md's floors (a first blow >= 0.7 s, a string's blows >= 0.45 s apart), not his 0.42 s exception
+  tripo: {
+    jab: { windup: 0.74, damage: 14, weight: [1.5, 1.1, 0.8], cooldown: 3.5, band: [1.0, 3.4], recovery: 0.5 },
+    weave: { windup: [0.92, 0.52], damage: [12, 16], weight: [1.3, 1.3, 1.0], cooldown: 4.5, band: [0, 3.0], recovery: 0.55 },
+    high: { windup: 0.8, damage: 20, weight: [0.9, 1.1, 1.1], cooldown: 6, band: [0, 3.0], recovery: 0.6 },
+    spin: { windup: 0.84, damage: 24, weight: [0.6, 1.0, 1.2], cooldown: 7, band: [0, 3.2], recovery: 0.65 },
+  },
   quick: { windup: 0.3, damage: 8, band: [0, 2.0], cooldown: [5, 4.5, 4], weight: { jab: [1.2, 1.2, 1.2], knee: [0.8, 1.0, 1.0] } },
   // (phase 3 is no faster than phase 2: the 0.42 s floor holds; its ramp is in what he does)
   windupScale: [1, 0.92, 0.92], // the windups of later phases (moves are authored with first windups >= 0.46)

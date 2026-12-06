@@ -8,6 +8,7 @@ import {
 import { toDragonLook } from '../ashDisciple/bodyArt.js';
 import { FOX_ART } from './bodyArt.js';
 import { foxLookNow } from './look.js';
+import { foxTripo, buildTripoSlot } from './tripo.js';
 
 // Wen Yao's outfit (ADR-147): gear items `fox.*` on the hero's skeleton, so he and each of his five
 // paper selves are built by the same buildHero(U, FOX_LOADOUT) and driven by the same animator. One
@@ -564,6 +565,8 @@ function waistH(ctx, look) {
  *  (the figure: look.js foxLookNow().base). */
 function opted(fn) {
   return (ctx) => {
+    // (`?foxModel=tripo`: the Tripo model instead, every slot; tripo.js)
+    if (foxTripo()) return buildTripoSlot(ctx);
     const L = foxLookNow();
     if (L.art) toDragonLook(ctx, FOX_ART[L.base] ?? FOX_ART.a);
     const f = typeof fn === 'function' ? fn : fn[L.base];
@@ -578,7 +581,11 @@ export const FOX_ITEMS = [
   {
     id: 'fox.head', slot: 'head', name: 'Kitsune Mask', hidesHair: true,
     get shadowsFace() {
-      return foxLookNow().base === 'a';
+      return !foxTripo() && foxLookNow().base === 'a';
+    },
+    // (the Tripo model's head is drawn at its own size: tripo.js)
+    get headScale() {
+      return foxTripo() ? 1 : undefined;
     },
     build: opted({ a: headA, b: headB, c: headC, h: headH, h3: headH }),
   },
