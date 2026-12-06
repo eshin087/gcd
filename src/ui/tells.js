@@ -1,6 +1,8 @@
 import { TELL } from '../combat/rules.js';
 import { el, num } from './dom.js';
 import { Blackout, blackOn } from '../combat/blackout.js';
+import { KillFrame } from '../combat/killFrame.js';
+import { RefHits } from '../combat/refHits.js';
 import { BlackImpact } from '../combat/blackImpact.js';
 
 // Screen-edge cues. The attack tells themselves live in the world (docs/COMBAT.md): a blow is read
@@ -49,6 +51,12 @@ export class TellEdges {
     // ... and the black blow's impact, hit or miss (combat/blackImpact.js), stepped with it
     this.impact = new BlackImpact(game);
     game.blackImpact = this.impact;
+    // ... and the death blow's kill frame (combat/killFrame.js, ?killfx=), stepped with them
+    this.kill = new KillFrame(game);
+    game.killFrame = this.kill;
+    // ... and the reference's hit looks (combat/refHits.js, ?bigHit= / ?crescent=)
+    this.refHits = new RefHits(game);
+    game.refHits = this.refHits;
     const ev = game.events;
     ev?.on('combat:flash', (d) => this._onFlash(d));
     ev?.on('combat:charge', (d) => {
@@ -121,6 +129,8 @@ export class TellEdges {
     if (g.prefs?.get?.('tellLabels')) this._label(red, sx, sy, W, H);
     this.black.update();
     this.impact.update();
+    this.kill.update();
+    this.refHits.update();
   }
 
   /** The tell label (SETTINGS → tell labels): its words at the attacker, fading with the flare. */

@@ -769,6 +769,17 @@ export function deathblowHit(game, o) {
     P.pathS[1] = LY[0];
     sampleLine(cellM, rowM);
     const bd = exitBurstDir(o);
+    // `bare` (the last cut under the kill frame's clean entry, killFrame.js KILL_CLEAN): nothing at the entry (no
+    // flash, no bite, no blood where the blade goes in); only what flies out of his back (exitBurst)
+    const bare = o.bare === true;
+    P.bare = bare;
+    if (bare) {
+      exitBurst(game, o, mode, ang, i, last, floor);
+      P.looksSpawned = P.spawned - s0;
+      P.alive = count;
+      if (count > P.peak) P.peak = count;
+      return count;
+    }
     if (DB_BLOOD.on) blood(game, x, y, z, i, last, floor, bd.dx, bd.dz);
     if (mode === 'b') {
       buildLine(o, x, y, z, ang, last, true, 3);

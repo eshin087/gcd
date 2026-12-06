@@ -4946,6 +4946,330 @@ async function scenarioDeathblow() {
     assert(t.cine && t.cine.zoom === W.zoom && W.zoom >= -4, `(w) the camera leans at most 4 m in, the letters keep their size (zoom ${t.cine?.zoom})`);
     DBFX.setDbFx('b');
   }
+  // (thru) THE RUN-THROUGH (?dbThrough=a, ADR-kill-frame; the owner, 2026-12-04: "the sword is penetrating the boss inside
+  // the body and comes out"): the finisher is the thrust, it lands once its point is out of his back, from close, and he
+  // does not slide off the blade through its hold; '0' (the headless default) the finisher as before
+  {
+    DR0.setDbRead(DR0.DBREAD_DEFAULT);
+    DBFX.setDbFx(DBFX.DBFX_DEFAULT);
+    const V3 = new THREE.Vector3();
+    const { setLook: setLookS } = await imp('src/entities/enemies/duelist/lookSwitch.js');
+    setLookS('slam', '0'); // (the arena slam, ADR-arena-throws, is its own switch: this part measures the thrust alone)
+    const thru = (mode) => {
+      DR0.setDbThrough(mode);
+      const m = { tip: null, at: null, slide: 0 };
+      const off = game.events.on('player:flurryHit', (e) => {
+        if (!e?.last) return;
+        p._bladePoint(1, V3);
+        const dx = d.position.x - p.position.x, dz = d.position.z - p.position.z, l = Math.hypot(dx, dz) || 1;
+        m.tip = ((V3.x - d.position.x) * dx + (V3.z - d.position.z) * dz) / l;
+        m.at = { x: d.position.x, z: d.position.z, t: game.realTime };
+      });
+      const t = take('deathblow', { move: 'fallingAsh', run: 3, secs: 6, posture: 20, until: () => !!m.at && game.realTime > m.at.t + 0.3 });
+      if (m.at) m.slide = Math.hypot(d.position.x - m.at.x, d.position.z - m.at.z);
+      off();
+      return { ...m, n: t.hits.length, fin: t.moves[t.moves.length - 1], gap: t.hitGap[t.hitGap.length - 1] ?? -1 };
+    };
+    const t0 = thru('0'), ta = thru('a');
+    out(`   (thru) 0: ${t0.n} blows, finisher ${t0.fin}, contact from ${t0.gap.toFixed(2)} m, tip ${t0.tip?.toFixed(2)} m past him, slid ${t0.slide.toFixed(2)} m in 0.3 s · a: ${ta.n} blows, finisher ${ta.fin}, from ${ta.gap.toFixed(2)} m, tip ${ta.tip?.toFixed(2)} m, slid ${ta.slide.toFixed(2)} m`);
+    assert(DR0.DBTHROUGH_DEFAULT === '0', '(thru) the headless suites build the finisher as before');
+    assert(ta.n === t0.n && ta.n >= 2 && ta.fin === 'thrust', `(thru) a: the same number of blows (${ta.n} / ${t0.n}), the finisher is the thrust (${ta.fin})`);
+    assert(ta.tip >= DR0.DB_THROUGH.deep - 0.05 && ta.tip > (t0.tip ?? 0) + 0.5, `(thru) a: the blow lands with the point out of his back (${ta.tip?.toFixed(2)} m past his centre; before ${t0.tip?.toFixed(2)})`);
+    assert(ta.gap <= DR0.DB_THROUGH.gap + 0.4 && ta.gap >= DB.minGap - 0.45, `(thru) a: the contact within ${DR0.DB_THROUGH.gap + 0.4} m of him (${ta.gap.toFixed(2)} m; before ${t0.gap.toFixed(2)}), never on top of him`);
+    assert(ta.slide <= 0.25, `(thru) a: he does not slide off the blade through the first 0.3 s (${ta.slide.toFixed(2)} m)`);
+    DR0.setDbThrough(DR0.DBTHROUGH_DEFAULT);
+    setLookS('slam', null);
+  }
+  // (clean) THE CLEAN ENTRY (?killClean=a, ADR-kill-frame; the owner, 2026-12-04: "make it go into the charcter and the
+  // tip disappears like its going intto him"): on the run-through's last cut nothing is drawn in front of his chest (the
+  // kill frame's flash and cut line, the starburst, his hit spark: fire and ash letters), player:hitDragon says `bare`,
+  // and the kill frame's wound is at his back; '0' as before (the headless default)
+  {
+    const K = await imp('src/combat/killFrame.js');
+    DR0.setDbRead(DR0.DBREAD_DEFAULT);
+    DBFX.setDbFx(DBFX.DBFX_DEFAULT);
+    DR0.setDbThrough('a');
+    K.setKillFx('b');
+    K.setKillAt('finisher');
+    const watch = (sys, m) => {
+      const f = sys.spawn;
+      sys.spawn = (o) => {
+        const S = p.db;
+        // (every spawn of the last blow, its real time kept: counted from the contact's frame, see below)
+        if (o && Number.isFinite(o.x) && p.atk?.rip?.db && S && S.i >= S.n - 1) {
+          const dx = d.position.x - p.position.x, dz = d.position.z - p.position.z, l = Math.hypot(dx, dz) || 1;
+          const ax = ((o.x - d.position.x) * dx + (o.z - d.position.z) * dz) / l, lat = Math.abs(((o.x - d.position.x) * dz - (o.z - d.position.z) * dx) / l);
+          if (ax > -0.8 && ax < 0.25 && lat < 0.8 && (o.y ?? 1) > 0.4) m.seen.push(game.realTime);
+        }
+        return f.call(sys, o);
+      };
+      return () => (sys.spawn = f);
+    };
+    const clean = (mode) => {
+      K.setKillClean(mode);
+      const m = { front: 0, seen: [], tHit: -1, bare: [], tEnd: -1, wound: null };
+      const un = [watch(game.fx.fire, m), watch(game.fx.alpha, m)];
+      const offH = game.events.on('player:hitDragon', (e) => {
+        if (!p.atk?.rip?.db) return;
+        m.bare.push(!!e.bare);
+        const S = p.db;
+        if (S && S.i >= S.n - 1) m.tHit = game.realTime; // (the last cut's contact frame: his own hit spark is drawn in it, before this event)
+      });
+      const offF = game.events.on('player:flurryHit', (e) => {
+        if (!e?.last) return;
+        m.tEnd = game.realTime + 0.15;
+        const kf = game.killFrame, dx = d.position.x - p.position.x, dz = d.position.z - p.position.z, l = Math.hypot(dx, dz) || 1;
+        if (kf?.on) m.wound = ((kf.p.x - d.position.x) * dx + (kf.p.z - d.position.z) * dz) / l;
+      });
+      take('deathblow', { move: 'fallingAsh', run: 3, secs: 6, posture: 20, until: () => m.tEnd > 0 && game.realTime > m.tEnd + 0.1 });
+      un.forEach((u) => u());
+      m.front = m.seen.filter((t) => m.tHit >= 0 && t >= m.tHit && t <= m.tHit + 0.15).length;
+      offH();
+      offF();
+      return m;
+    };
+    const c0 = clean('0'), ca = clean('a');
+    out(`   (clean) 0: ${c0.front} letters in front of his chest on the last cut, wound ${c0.wound?.toFixed(2)} m, bare ${c0.bare.join(',')} · a: ${ca.front}, wound ${ca.wound?.toFixed(2)} m, bare ${ca.bare.join(',')}`);
+    assert(K.KILLCLEAN_DEFAULT === '0', '(clean) the headless suites keep the clean entry off');
+    assert(c0.front > 0 && ca.front === 0, `(clean) a: nothing drawn in front of his chest on the last cut (${ca.front}; before ${c0.front})`);
+    assert(ca.bare.length >= 2 && ca.bare[ca.bare.length - 1] === true && ca.bare.slice(0, -1).every((b) => !b) && c0.bare.every((b) => !b), `(clean) player:hitDragon is bare on the last cut only (${ca.bare.join(',')}; 0: ${c0.bare.join(',')})`);
+    assert(ca.wound >= K.KILL_CLEAN.exitAt - 0.05 && c0.wound < 0, `(clean) the wound at his back (${ca.wound?.toFixed(2)} m past his centre; before ${c0.wound?.toFixed(2)})`);
+    K.setKillClean(K.KILLCLEAN_DEFAULT);
+    K.setKillFx(K.KILLFX_DEFAULT);
+    DR0.setDbThrough(DR0.DBTHROUGH_DEFAULT);
+  }
+  // (charge) THE LANCE'S CHARGE (?dbLance=d|e, combat/killLance.js; the owner, 2026-12-05: "i want the lance effect to
+  // show as the character is doing his motion"): through the last cut's run-in, before it lands, the charge is drawn on
+  // the blade's point (void heat, every frame); without the switch nothing of the lance is drawn before the contact
+  {
+    const K = await imp('src/combat/killFrame.js');
+    const LN = await imp('src/combat/killLance.js');
+    DR0.setDbRead(DR0.DBREAD_DEFAULT);
+    DBFX.setDbFx(DBFX.DBFX_DEFAULT);
+    DR0.setDbThrough('a');
+    K.setKillFx('b');
+    K.setKillAt('finisher');
+    K.setKillClean('a');
+    const charge = (mode) => {
+      LN.setDbLance(mode);
+      const m = { pre: 0, frames: 0, hit: false, end: -1, fl: '' };
+      const F = game.fx.fire, f = F.spawn, S0 = new Set();
+      F.spawn = (o) => {
+        const S = p.db;
+        if (o?.kind === 'void' && !m.hit && p.atk?.rip?.db && S && S.i >= S.n - 1 && !game.killFrame?.on) {
+          m.pre++;
+          S0.add(game.realTime);
+        }
+        return f.call(F, o);
+      };
+      const offF = game.events.on('player:flurryHit', (e) => {
+        if (!e?.last) return;
+        m.hit = true;
+        m.end = game.realTime + 0.5;
+      });
+      take('deathblow', { move: 'fallingAsh', run: 3, secs: 6, posture: 20, until: () => m.end > 0 && game.realTime > m.end });
+      F.spawn = f;
+      offF();
+      m.frames = S0.size;
+      m.fl = LN.lanceFrames() ?? '';
+      return m;
+    };
+    const g0 = charge('0'), gd = charge('d'), ge = charge('e');
+    out(`   (charge) 0: ${g0.pre} void blobs before the last cut lands · d: ${gd.pre} over ${gd.frames} frames · e: ${ge.pre} (frames ${gd.fl} / ${ge.fl})`);
+    assert(LN.DBLANCE_DEFAULT === '0', '(charge) the headless suites keep the lance off');
+    assert(g0.pre === 0 && gd.pre > 200 && gd.frames >= 5 && ge.pre > 200, `(charge) d, e: the charge drawn through the run-in (${gd.pre} blobs over ${gd.frames} frames; e ${ge.pre}; without ${g0.pre})`);
+    assert(gd.fl.length > 0 && /^W+$/.test(gd.fl) && ge.fl.length > gd.fl.length && LN.LANCE_LOOK.hold.e < LN.LANCE_LOOK.hold.d, `(charge) d: paper frames after a held contact (${gd.fl}, hold ${LN.LANCE_LOOK.hold.d} s); e: on the contact (${ge.fl}, ${LN.LANCE_LOOK.hold.e} s)`);
+    // (every) ?dbLance=f (round 8, the owner 2026-12-05: "every deathblow hit would cause the vfx black and white"): on
+    // EVERY blow, the red streak on the point through its swing, the aftershock at the contact (?dbAfter=), and before
+    // the last blow a short paper flash inside its own hit-pause with its ink (?dbInk=); the last blow is d's
+    const every = (after = 'crescent', ink = 'line') => {
+      LN.setDbLance('f');
+      LN.setLanceLook(LN.DB_AFTER, after);
+      LN.setLanceLook(LN.DB_INK, ink);
+      const kf = game.killFrame, m = { n: 0, streak: new Set(), after: [], taps: 0, paper: new Set(), ink: [], end: -1, lastOn: false };
+      const F = game.fx.fire, f = F.spawn, blow = kf.blow, tap = kf._tap, wr = kf._write;
+      let into = null;
+      F.spawn = (o) => {
+        const S = p.db;
+        if (into) into.k++;
+        else if (o?.kind === 'void' && p.atk?.rip?.db && !p.atk.hit && S && S.i < S.n - 1) m.streak.add(S.i);
+        return f.call(F, o);
+      };
+      kf.blow = function (o) {
+        into = { k: 0 };
+        const r = blow.call(this, o);
+        m.after.push(into.k);
+        into = null;
+        if (o?.last) m.lastOn = this.on;
+        else if (this.tapT >= 0) m.taps++;
+        return r;
+      };
+      kf._tap = function () {
+        const was = this.tapInked;
+        into = { k: 0 };
+        const r = tap.call(this);
+        if (!was && this.tapInked) m.ink.push(into.k);
+        into = null;
+        return r;
+      };
+      kf._write = function (mode) {
+        if (mode === 1 && !this.on) m.paper.add(p.db?.i ?? -1);
+        return wr.call(this, mode);
+      };
+      const offF = game.events.on('player:flurryHit', (e) => {
+        m.n = e?.of ?? m.n;
+        if (e?.last) m.end = game.realTime + 0.5;
+      });
+      take('deathblow', { move: 'fallingAsh', run: 3, secs: 6, posture: 20, until: () => m.end > 0 && game.realTime > m.end });
+      F.spawn = f;
+      delete kf.blow; // (the class's own methods back)
+      delete kf._tap;
+      delete kf._write;
+      offF();
+      return m;
+    };
+    const ec = every(), el = every('lines'), er = every('ring'), eb = every('both'), ea = every('crescent', 'cometAll');
+    const sum = (a) => a.reduce((s, v) => s + v, 0);
+    out(`   (every) f: ${ec.n} blows · streak on blows ${[...ec.streak].join(',')} · aftershock blobs ${ec.after.join(',')} · taps ${ec.taps} (paper on blows ${[...ec.paper].join(',')}) · ink ${ec.ink.join(',')} · lines ${sum(el.after)} ring ${sum(er.after)} both ${sum(eb.after)} · cometAll ink ${ea.ink.join(',')}`);
+    assert(ec.n >= 3 && ec.streak.size === ec.n - 1, `(every) f: the streak on the point through every blow before the last (${ec.streak.size} of ${ec.n - 1})`);
+    assert(ec.after.length === ec.n && ec.after.every((k) => k > 40), `(every) f: an aftershock at every contact (${ec.after.join(',')})`);
+    assert(ec.taps === ec.n - 1 && ec.paper.size === ec.n - 1 && ec.lastOn, `(every) f: a paper flash on each blow before the last (${ec.taps} taps, paper on ${ec.paper.size}) and d's kill frame on the last (${ec.lastOn})`);
+    assert(ec.ink.length === ec.n - 1 && ec.ink.every((k) => k > 10), `(every) f: each flash prints its ink stroke (${ec.ink.join(',')})`);
+    assert(sum(el.after) > 0 && sum(er.after) > sum(ec.after) && sum(eb.after) > sum(ec.after) && sum(ea.ink) > sum(ec.ink), `(every) the looks differ: lines ${sum(el.after)}, ring ${sum(er.after)} and both ${sum(eb.after)} vs crescent ${sum(ec.after)}; cometAll's ink ${sum(ea.ink)} vs the stroke ${sum(ec.ink)}`);
+    // (clip) ?dbLance=g|h|i (round 9, the owner 2026-12-05: "the black and white flash needs to happen as soon as the hit
+    // lands ... capture the VFX as closely as the video"): the paper frames start ON the contact (no hold), each frame
+    // draws its own shape (the splat, the lines, the fragments, the comet), the colour lance waits for the end of the
+    // frames; h has no dark frame; i adds one paper frame on the contact of every blow before the last
+    const clip = (mode) => {
+      LN.setDbLance(mode);
+      const kf = game.killFrame, m = { atStart: 0, byFrame: {}, taps: 0, end: -1 };
+      const F = game.fx.fire, f = F.spawn, start = kf.start, blow = kf.blow;
+      let inStart = false;
+      F.spawn = (o) => {
+        if (inStart) m.atStart++;
+        else if (kf.on && kf.stage === 1 && kf.fi >= 0) m.byFrame[kf.fi] = (m.byFrame[kf.fi] ?? 0) + 1;
+        return f.call(F, o);
+      };
+      kf.start = function (b) {
+        inStart = true;
+        const r = start.call(this, b);
+        inStart = false;
+        return r;
+      };
+      kf.blow = function (o) {
+        const r = blow.call(this, o);
+        if (!o?.last && this.tapT >= 0) m.taps++;
+        return r;
+      };
+      const offF = game.events.on('player:flurryHit', (e) => e?.last && (m.end = game.realTime + 0.6));
+      take('deathblow', { move: 'fallingAsh', run: 3, secs: 6, posture: 20, until: () => m.end > 0 && game.realTime > m.end });
+      F.spawn = f;
+      delete kf.start;
+      delete kf.blow;
+      offF();
+      m.fl = LN.lanceFrames() ?? '';
+      m.hold = LN.lanceHold();
+      return m;
+    };
+    const cd = clip('d'), cg = clip('g'), ch = clip('h'), ci = clip('i');
+    const fr = (m) => Object.keys(m.byFrame).sort().map((k) => `${k}:${m.byFrame[k]}`).join(' ');
+    out(`   (clip) d: ${cd.atStart} blobs at the contact · g: ${cg.atStart}, frames ${cg.fl} hold ${cg.hold}, per frame ${fr(cg)} · h: ${ch.fl} ${fr(ch)} · i: taps ${ci.taps}`);
+    assert(cg.hold === 0 && cg.fl === 'WWWBRWWK' && !/[BRK]/.test(ch.fl), `(clip) g: the clip's eight frames from the contact itself (${cg.fl}, hold ${cg.hold}); h: paper only (${ch.fl})`);
+    assert(cg.atStart < cd.atStart * 0.5, `(clip) g: the colour lance waits for the end of the frames (${cg.atStart} blobs at the contact; d ${cd.atStart})`);
+    assert([0, 1, 2, 3, 5, 6].every((k) => (cg.byFrame[k] ?? 0) > 40), `(clip) g: every frame but the black one draws its shape (${fr(cg)})`);
+    assert(ci.taps === 3 && ch.taps === 0 && cg.taps === 0, `(clip) i: a paper frame on each blow before the last (${ci.taps}); g, h none (${cg.taps}, ${ch.taps})`);
+    // (wave) ?dbLance=j (round 10, the owner 2026-12-05: "i dont want the black and white effect on every hit, only on
+    // the last one ... each non finisher deathblow swing should show the red wave effect from the video and each hit
+    // needs to look impactful and weightful ... the impact of the power comes a split second after the hit"): no paper
+    // before the last blow, the star and its shards at every contact, the blows before the last held longer, the last
+    // blow's frames a quarter second after its contact; ?dbEasy= changes the frames (nodark, fewer) and the print (grey, fade)
+    const wave = (mode) => {
+      LN.setDbLance(mode);
+      const kf = game.killFrame, m = { paperEarly: 0, star: [], holds: [], end: -1, wave: new Set(), after: 0, modes: '', behind: 0, seen: 0, s2: -1, far: -1, peak: 0, firstBehind: -1, at2: null, push: 0, minS: 99 };
+      const F = game.fx.fire, f = F.spawn, blow = kf.blow, wr = kf._write;
+      let into = null;
+      F.spawn = (o) => {
+        if (into) into.k++;
+        else if (o?.kind === 'void' && p.atk?.rip?.db && !p.atk.hit && p.db) m.wave.add(p.db.i);
+        if (kf.on && kf.stage === 2 && m.mine) {
+          m.after++;
+          // (l: where the blob sits along the blow from the wound, and when the beam first reaches far past him)
+          const c = kf.bl.c, d = kf.bl.d, s = (o.x - c.x) * d.x + (o.z - c.z) * d.z;
+          if (m.s2 < 0) (m.s2 = game.realTime), (m.at2 = { x: game.dragon.position.x, z: game.dragon.position.z }), (m.sc = (() => { const ln = game.dragon.lean, hy = c.y - (game.dragon.position.y || 0), lx = ln?.on ? ln.k * ln.dx * hy + (ln.ox || 0) : 0, lz = ln?.on ? ln.k * ln.dz * hy + (ln.oz || 0) : 0; return +((m.at2.x + lx - c.x) * d.x + (m.at2.z + lz - c.z) * d.z).toFixed(2); })()), (m.lean = +(game.dragon.lean?.k ?? -1).toFixed(2));
+          const line = Math.abs((o.x - c.x) * d.z - (o.z - c.z) * d.x) < 0.05 && Math.abs(o.y - c.y) < 0.05; // (on the blow's line: the beam, not the ball's spikes)
+          if (line) m.minS = Math.min(m.minS, +s.toFixed(2));
+          if (line && s < -0.5) m.behind++, m.firstBehind < 0 && (m.firstBehind = game.realTime);
+          if (line && s > 3 && m.far < 0) m.far = game.realTime;
+          m.peak = Math.max(m.peak, F.count);
+          if (o.kind === 6) m.seen++;
+        }
+        return f.call(F, o);
+      };
+      kf.blow = function (o) {
+        into = { k: 0 };
+        if (o?.last) m.mine = true; // (this run's own kill frame: the last one may still be running as it starts)
+        const r = blow.call(this, o);
+        m.star.push(into.k);
+        into = null;
+        return r;
+      };
+      kf._write = function (mode, ...rest) {
+        if (mode > 0 && !this.on) m.paperEarly++;
+        if (mode > 0 && this.on && m.modes.length < 40 && m.modes.at(-1) !== String(mode) + this.fi) m.modes += String(mode) + this.fi;
+        return wr.call(this, mode, ...rest);
+      };
+      const offF = game.events.on('player:flurryHit', (e) => e?.last && (m.end = game.realTime + (mode === 'l' || mode === 'm' ? 1.6 : 0.6)));
+      take('deathblow', { move: 'fallingAsh', run: 3, secs: 6, posture: 20, until: () => m.end > 0 && game.realTime > m.end });
+      F.spawn = f;
+      delete kf.blow;
+      delete kf._write;
+      offF();
+      if (m.at2) m.push = +((game.dragon.position.x - m.at2.x) * kf.bl.d.x + (game.dragon.position.z - m.at2.z) * kf.bl.d.z).toFixed(2);
+      m.holds = p.db.hitLog.map((h) => +h.hold.toFixed(3));
+      m.fl = LN.lanceFrames() ?? '';
+      m.hold = LN.lanceHold();
+      return m;
+    };
+    const { setLook: setLookW } = await imp('src/entities/enemies/duelist/lookSwitch.js');
+    setLookW('slam', '0'); // (the lance's own pushes are measured alone; the slam is checked on its own below)
+    const w0 = wave('h'), wj = wave('j'), wk = wave('k'), wl = wave('l'), wm = wave('m');
+    setLookW('slam', 'a');
+    const wms = wave('m'), wls = wave('l'); // (the arena slam on, as the game plays)
+    setLookW('slam', null);
+    LN.setDbLance('j'); // (?dbEasy='s frames are j's; grey and fade apply to k too)
+    const easyOf = (e) => {
+      LN.setLanceLook(LN.DB_EASY, e);
+      const r = { fl: LN.lanceFrames(), g: LN.lanceEasy(0, 8, 1 / 30).gain, mix: LN.lanceEasy(0, 8, 1 / 30).mix };
+      return r;
+    };
+    const eN = easyOf('none'), eG = easyOf('grey'), eF = easyOf('fade'), eD = easyOf('nodark'), eW = easyOf('fewer'), eA = easyOf('all');
+    LN.setLanceLook(LN.DB_EASY, 'none');
+    LN.setDbLance('0');
+    out(`   (wave) j: the red wave on blows ${[...wj.wave].join(',')} · paper before the last ${wj.paperEarly} · star blobs ${wj.star.join(',')} · holds ${wj.holds.join(' ')} (h ${w0.holds.join(' ')}) · frames ${wj.fl} after ${wj.hold} s · easy none ${eN.fl} grey ${eG.g} fade ${eF.mix} nodark ${eD.fl} fewer ${eW.fl} all ${eA.fl}/${eA.g}/${eA.mix}`);
+    // (a swing of a frame or two leaves no streak on the point: the arc stamped at the contact, in the star's count, is its wave)
+    assert(wj.wave.size >= wj.star.length - 1, `(wave) j: the red wave on the point through the blows (${[...wj.wave].join(',')} of ${wj.star.length})`);
+    assert(wj.paperEarly === 0 && wj.star.length >= 3 && wj.star.every((k) => k > 60), `(wave) j: no paper before the last blow (${wj.paperEarly}), a star at every contact (${wj.star.join(',')})`);
+    assert(wj.holds.length === w0.holds.length && wj.holds.slice(0, -1).every((h, i) => h > w0.holds[i] * 1.2), `(wave) j: the blows before the last held longer (${wj.holds.join(' ')} vs ${w0.holds.join(' ')})`);
+    assert(wj.hold >= 0.2 && wj.fl === 'WWWBRWWK', `(wave) j: the clip's frames (${wj.fl}) a split second after the contact (${wj.hold} s)`);
+    out(`   (wave) k: frames ${wk.fl} after ${wk.hold} s (written ${wk.modes.replace(/(\d)(\d)/g, '$1')}) · last blow ${wk.star.at(-1)} blobs (j ${wj.star.at(-1)}) · after the frames ${wk.after} (j ${wj.after}) · paper before the last ${wk.paperEarly}`);
+    assert(wk.fl === 'WWWMMWW' && /5/.test(wk.modes) && wk.paperEarly === 0 && wk.hold > 0.1, `(wave) k: the clip's order (${wk.fl}, the mixed dark frame written: ${/5/.test(wk.modes)}), a split second after the contact (${wk.hold} s), no paper before the last (${wk.paperEarly})`);
+    const lBurst = wl.far > 0 ? +(wl.far - wl.s2).toFixed(2) : -1;
+    out(`   (wave) l: frames ${wl.fl} after ${wl.hold} s · after the frames ${wl.after} blobs (${wl.seen} drawn over the scene), ${wl.behind} behind the wound · the beam past him ${lBurst} s after the release · the field's peak ${wl.peak} of ${game.fx.fire.max}`);
+    assert(wl.fl === 'WWWMMWW' && wl.behind === 0 && lBurst >= 0.15 && wl.seen > wl.after * 0.9 && wl.peak < game.fx.fire.max * 0.85, `(wave) l: no beam behind the wound (${wl.behind}), the burst before the beam (${lBurst} s), drawn over him (${wl.seen} of ${wl.after}), room left in the field (${wl.peak})`);
+    const mBolt = wm.far > 0 && wm.s2 > 0 ? +(wm.far - wm.s2).toFixed(2) : -1;
+    out(`   (wave) m: after the frames ${wm.after} blobs (${wm.seen} drawn over the scene) · on the line behind the wound ${wm.behind}, the line starts at ${wm.minS} m (his drawn centre ${wm.sc}, lean ${wm.lean}), past him ${mBolt} s after the release · the boss driven back ${wm.push} m (l ${wl.push}) · the field's peak ${wm.peak}`);
+    assert(wm.fl === 'WWWMMWW' && wm.minS > wm.sc - 0.15 && wm.minS < wm.sc + 0.6 && mBolt > 0 && wm.push > wl.push + 0.6 && wm.seen === 0 && wm.after > 500 && wm.peak < game.fx.fire.max * 0.85, `(wave) m: the beam starts inside him at the hit (${wm.minS} m, his centre ${wm.sc}; never in front of him) and leaves his back (${mBolt} s), the boss driven back further (${wm.push} m; l ${wl.push}, its own stagger), nothing drawn over him (${wm.seen} of ${wm.after}), room in the field (${wm.peak})`);
+    out(`   (wave) m with the arena slam on: driven back ${wms.push} m (off ${wm.push}) · l with it: ${wls.push} m (off ${wl.push})`);
+    assert(Math.abs(wms.push - wm.push) < 0.3 && wls.push > wl.push + 0.8, `(wave) m: the beam ending drives him back itself, the arena slam (?slam=a) does not throw him on top of it (${wms.push} m; off ${wm.push}); the others are thrown (l ${wls.push} m; off ${wl.push})`);
+    assert(wk.star.at(-1) > wj.star.at(-1) * 2 && wk.after > wj.after + 150, `(wave) k: the finale at the last contact (${wk.star.at(-1)} vs j ${wj.star.at(-1)}) and the beam after the frames (${wk.after} vs j ${wj.after})`);
+    assert(eN.g === 1 && eN.mix === 1 && eG.g < 0.8 && eF.mix < 0.6 && !/[BRK]/.test(eD.fl) && eW.fl.length <= 4 && eA.g < 0.8 && eA.mix < 0.6 && !/[BRK]/.test(eA.fl), `(wave) ?dbEasy=: grey ${eG.g}, fade ${eF.mix}, nodark ${eD.fl}, fewer ${eW.fl}, all ${eA.fl}`);
+    LN.setLanceLook(LN.DB_AFTER, 'crescent');
+    LN.setLanceLook(LN.DB_INK, 'line');
+    LN.setDbLance(LN.DBLANCE_DEFAULT);
+    K.setKillClean(K.KILLCLEAN_DEFAULT);
+    K.setKillFx(K.KILLFX_DEFAULT);
+    DR0.setDbThrough(DR0.DBTHROUGH_DEFAULT);
+  }
   DBFX.setDbFx(DBFX.DBFX_DEFAULT);
   RC.setRiposteMode(RC.RIPOSTE_DEFAULT);
   assert(RC.RIPOSTE_CUT.opts.includes('old') && RC.RIPOSTE_CUT.opts.includes('planted') && RC.RIPOSTE_DEFAULT === 'deathblow', 'deathblow is the default; old and planted stay options');
@@ -5216,6 +5540,159 @@ async function scenarioFxLooks() {
   RC.setRiposteMode(RC.RIPOSTE_DEFAULT);
   clear();
   return build();
+}
+
+// ================================================================== scenario: kill frame (ADR-kill-frame)
+// ?killfx= (combat/killFrame.js): the death blow's blood and impact frames, in their order, back to nothing, the
+// void slot's palette given back; off by default (nothing written). ?killMove=a: the blow that would kill him in
+// his last phase is a thrust that runs through him. ?bigHit= / ?crescent= (combat/refHits.js): a landed hit draws.
+async function scenarioKillFrame() {
+  out('\n== scenario KILLFRAME (the death blow: blood, impact frames in order, a single-flash b; the dash-through; the hit looks) ==');
+  const K = await imp('src/combat/killFrame.js');
+  const RH = await imp('src/combat/refHits.js');
+  const MODES = { 1: 'W', 2: 'B', 3: 'R', 4: 'K' };
+  /** Kill him with the switch on; the impact frames' letters run by run, what the fire field drew. */
+  const killWith = (mode, at = 'death', fire = (G) => G.game.dragon._kill()) => {
+    K.setKillFx(mode);
+    K.setKillAt(at);
+    const G = build();
+    duel(G, { dist: 2.5 });
+    const { game } = G, d = game.dragon, kf = game.killFrame, F = game.fx.fire;
+    const pal0 = F.paletteOf('void');
+    let spawned = 0;
+    const sp = F.spawn.bind(F);
+    F.spawn = (o) => { spawned++; return sp(o); };
+    const seq = [];
+    const w = kf._write.bind(kf);
+    kf._write = (m) => { seq.push(m); return w(m); };
+    fire(G);
+    let lent = null;
+    run(G, 3, null, () => { if (kf.lent && !lent) lent = F.paletteOf('void'); return false; });
+    const runs = [];
+    for (const m of seq) if (m && MODES[m] !== runs[runs.length - 1]) runs.push(MODES[m]);
+    // (a run of the same letter is one frame or more: the letters as the sequence reads them)
+    return { runs: runs.join(''), last: seq[seq.length - 1] ?? 0, spawned, lent, pal0, palEnd: F.paletteOf('void'), on: kf.on, G, blood: kf.blood };
+  };
+  const off = killWith('0');
+  assert(K.KILLFX_DEFAULT === '0' && off.runs === '' && !off.lent && off.palEnd === off.pal0, `?killfx=0 (the headless default; the game's is b): no impact frame written, the palette untouched (the death's own fire: ${off.spawned} blobs)`);
+  const a = killWith('a');
+  const want = (sq) => sq.replace(/(.)\1+/g, '$1');
+  assert(a.runs === want(K.KILL_LOOK.frames.a) && a.last === 0 && !a.on, `?killfx=a: the impact frames ${a.runs} (want ${want(K.KILL_LOOK.frames.a)}), back to none, done`);
+  assert(a.spawned > off.spawned + 60 && a.lent && a.lent !== a.pal0 && a.palEnd === a.pal0, `... the blood drawn (${a.spawned - off.spawned} more blobs), the void slot lent its crimson and given back`);
+  const b = killWith('b');
+  const darks = (b.runs.match(/[BRK]+/g) ?? []).length;
+  assert(b.runs === want(K.KILL_LOOK.frames.b) && darks === 1 && b.last === 0, `?killfx=b: paper, then the dark once (${b.runs}: ${darks} dark run)`);
+  // when it plays (?killAt=): the perfect parry of a blue blow (the default; sparks, no palette lent), the deathblow's
+  // finisher (blood), never the other's moment
+  const emit = (ev, data) => (G) => G.game.events.emit(ev, data);
+  const pBlue = killWith('b', 'parry', emit('player:parry', { tell: 'blue', perfect: true, light: false }));
+  const pWhite = killWith('b', 'parry', emit('player:parry', { tell: 'normal', perfect: true, light: false }));
+  const pDeath = killWith('b', 'parry');
+  assert(K.KILL_AT.opts[0] === 'parry' && pBlue.runs === 'WR' && !pBlue.blood && !pBlue.lent && pWhite.runs === '' && pDeath.runs === '',
+    `?killAt=parry: a perfect parry of a blue blow plays it with sparks (${pBlue.runs}, no palette lent); a white one (${pWhite.runs || 'none'}) and his death (${pDeath.runs || 'none'}) do not`);
+  const fin = (G) => { G.game.events.emit('player:flurry', { art: 'deathblow', strikes: 3 }); G.game.events.emit('player:flurryHit', { n: 3, of: 3, last: true, planted: true }); };
+  const fMid = (G) => { G.game.events.emit('player:flurry', { art: 'deathblow', strikes: 3 }); G.game.events.emit('player:flurryHit', { n: 1, of: 3, last: false, planted: true }); };
+  const fLast = killWith('b', 'finisher', fin), fFirst = killWith('b', 'finisher', fMid);
+  assert(fLast.runs === 'WR' && fLast.blood && fLast.lent && fFirst.runs === '', `?killAt=finisher: the deathblow's last blow plays it with his blood (${fLast.runs}); an earlier blow does not (${fFirst.runs || 'none'})`);
+  // the lance (?dbLance=, combat/killLance.js; the owner's reference again, 2026-12-05): on the finisher a line through
+  // him reaching far out of his back, the brighter glare lent; the ink splat only with c; the arcing gushes left out;
+  // '0' (the default) the kill frame as before
+  {
+    const LN = await imp('src/combat/killLance.js');
+    const FP = await imp('src/render/firePalettes.js');
+    const lance = (mode) => {
+      LN.setDbLance(mode);
+      K.setKillFx('b');
+      K.setKillAt('finisher');
+      const G = build();
+      duel(G, { dist: 2.5 });
+      const { game } = G, d = game.dragon, p = game.player, kf = game.killFrame, F = game.fx.fire;
+      const m = { far: -9, n: 0, pal: null, splat: 0, stage: 0 };
+      const sp = F.spawn.bind(F);
+      F.spawn = (o) => {
+        m.n++;
+        const dx = d.position.x - p.position.x, dz = d.position.z - p.position.z, l = Math.hypot(dx, dz) || 1;
+        const ax = ((o.x - d.position.x) * dx + (o.z - d.position.z) * dz) / l;
+        if (kf.stage === 0 && kf.on) m.far = Math.max(m.far, ax);
+        if (kf.stage === 1) m.splat++;
+        return sp(o);
+      };
+      fin(G);
+      m.pal = F.paletteOf('void');
+      run(G, 3);
+      F.spawn = sp;
+      return m;
+    };
+    const l0 = lance('0'), la = lance('a'), lc = lance('c'), ld = lance('d');
+    out(`   lance 0: reaches ${l0.far.toFixed(2)} m past him · a: ${la.far.toFixed(2)} m, ${la.n} blobs · c: ${lc.far.toFixed(2)} m, splat ${lc.splat} (a: ${la.splat})`);
+    assert(LN.DBLANCE_DEFAULT === '0', '?dbLance=0 is the headless default (the browser default is m, the owner pick of 2026-12-06)');
+    {
+      // the browser's default: the same module read where a page's location exists
+      const src = fs.readFileSync(`${ROOT}/src/combat/killLance.js`, 'utf8');
+      assert(/DBLANCE_DEFAULT = typeof location === 'undefined' \? '0' : 'm';/.test(src), '?dbLance: the browser default is m, the headless one 0');
+    }
+    assert(la.far >= LN.LANCE_LOOK.line.len.a - 0.3 && la.far > l0.far + 2, `?dbLance=a: the lance reaches ${la.far.toFixed(2)} m out of his back (want ${LN.LANCE_LOOK.line.len.a} m; without it ${l0.far.toFixed(2)} m)`);
+    assert(la.pal === FP.FIRE_PALETTES.glare && l0.pal === FP.FIRE_PALETTES.glareDeep, '?dbLance: the void slot lent the brighter glare (the deep crimson without it)');
+    assert(lc.splat > la.splat + 100, `?dbLance=c: the ink splat drawn as the impact frames begin (${lc.splat} blobs then; a ${la.splat})`);
+    assert(ld.far >= LN.LANCE_LOOK.line.len.d - 0.3 && ld.splat > la.splat + 100, `?dbLance=d: the lance out of his back (${ld.far.toFixed(2)} m) and the paper frames' ink comet (${ld.splat} blobs; a ${la.splat})`);
+    LN.setDbLance(LN.DBLANCE_DEFAULT);
+  }
+  K.setKillFx(K.KILLFX_DEFAULT);
+  K.setKillAt('finisher');
+
+  // --- the kill move: a light press against him in his last phase with little health left
+  const dash = (mode) => {
+    K.setKillMove(mode);
+    const G = build();
+    duel(G, { dist: 3 });
+    const { game } = G, d = game.dragon, p = game.player;
+    p.debug.god = true;
+    const mp = d.kit?.maxPhase ?? (d.T?.phaseAt?.length ?? 2) + 1;
+    for (let ph = (d.phase ?? 1) + 1; ph <= mp; ph++) d.enterPhase(ph);
+    d.brain.guardUp = () => false;
+    place(G, 3);
+    run(G, 0.3);
+    d.hp = 5;
+    const b0 = { x: d.position.x, z: d.position.z }, h0 = { x: p.position.x, z: p.position.z };
+    const ux = b0.x - h0.x, uz = b0.z - h0.z, ul = Math.hypot(ux, uz);
+    let killDash = false;
+    p._buffer('light');
+    run(G, 1.6, null, () => { if (p.atk?.killDash) killDash = true; return false; });
+    const past = ((p.position.x - b0.x) * ux + (p.position.z - b0.z) * uz) / ul;
+    return { killDash, dead: d.mode === 'dying' || d.mode === 'dead' || d.state === 'dead', past, gate: d.nextPhaseHp };
+  };
+  const m0 = dash('0');
+  assert(!m0.killDash, '?killMove=0 (the default): the press is an ordinary cut');
+  const ma = dash('a');
+  assert(ma.killDash && ma.dead && ma.past > 0.8, `?killMove=a: the press is the dash-through thrust, he dies, the hero ends ${ma.past.toFixed(2)} m past where he stood`);
+  K.setKillMove('0');
+
+  // --- the hit looks: a landed blow draws only with its switch on (a death blow never: the kill frame's)
+  const hits = (big, cres, ev) => {
+    RH.setBigHit(big);
+    RH.setCrescent(cres);
+    const G = build();
+    duel(G, { dist: 2.5 });
+    const { game } = G, F = game.fx.fire;
+    let n = 0;
+    const sp = F.spawn.bind(F);
+    F.spawn = (o) => { n++; return sp(o); };
+    const pt = game.dragon.position;
+    game.events.emit('player:hitDragon', { damage: 30, part: 'body', point: { x: pt.x, y: 1.2, z: pt.z }, ...ev });
+    run(G, 0.2);
+    return { n, tint: !!game.refHits.tint };
+  };
+  const h0 = hits('0', '0', { heavy: true, combo: 5, kind: 'heavy' });
+  const hb = hits('a', '0', { heavy: true, combo: 5, kind: 'heavy' });
+  const hl = hits('a', '0', { heavy: false, combo: 1, kind: 'light' });
+  const hc = hits('0', 'a', { heavy: false, combo: 3, kind: 'light' });
+  const hg = hits('a', 'a', { heavy: true, combo: 5, kind: 'heavy', guarded: true });
+  assert(h0.n === 0 && hb.n > 40 && hl.n === 0 && hc.n > 20 && hc.tint && hg.n === 0, `the hit looks: off draws nothing (${h0.n}); bigHit a on a heavy (${hb.n} blobs), not on a light (${hl.n}); crescent a on a light, dyed cyan (${hc.n}); a guarded blow nothing (${hg.n})`);
+  const looks = RH.REF_HITS.bigOpts.filter((m) => m !== '0').map((m) => [m, hits(m, '0', { heavy: true, combo: 5, kind: 'heavy' }).n]);
+  assert(looks.length >= 1 && looks.every(([, n]) => n > 30), `every burst look draws on a heavy: ${looks.map(([m, n]) => `${m} ${n}`).join(', ')}`);
+  RH.setBigHit(RH.BIG_DEFAULT);
+  RH.setCrescent('0');
+  return a.G;
 }
 
 // ================================================================== scenario: blackout (ADR-271)
@@ -6574,6 +7051,7 @@ const SCENARIOS = {
   deathblow: scenarioDeathblow,
   flare: scenarioFlare,
   blackout: scenarioBlackout,
+  killframe: scenarioKillFrame,
   fxlooks: scenarioFxLooks,
   telemetry: scenarioTelemetry,
   heavy: scenarioHeavy,

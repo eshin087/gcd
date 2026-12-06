@@ -1574,6 +1574,17 @@ export class Pipeline {
         uBlackKeep: { value: new THREE.Vector2(0.5, 0.85) },
         uBlackCell: { value: this.artCell },
         tFlag: { value: this.sceneRT.texture },
+        // the kill frame (combat/killFrame.js, ?killfx=; ADR-kill-frame): the death blow's impact frames,
+        // 0 none, 1 paper (the fighters and the blow in ink), 2 black (the blow in white), 3 black (only the
+        // hit lit red), 4 black; the fighters read off the ASCII flag as the blackout reads them
+        uKill: { value: 0 },
+        uKillInk: { value: new THREE.Vector3(0.02, 0, 0) },
+        uKillPaper: { value: new THREE.Vector3(0.95, 0.93, 0.9) },
+        uKillRed: { value: new THREE.Vector3(1, 0.07, 0.05) },
+        uKillVig: { value: 0 }, // (the paper's vignette, the clip's looks: combat/killLance.js lanceVig)
+        uKillGain: { value: 1 }, // (?dbEasy=grey: how bright the kill frame prints; killLance.js lanceEasy)
+        uKillMix: { value: 1 }, // (?dbEasy=fade: how far the kill frame is in over the picture)
+        uKillRim: { value: new THREE.Vector4(0, 0, 0, 0) }, // (the paper frame's ink edge: rgb, strength; combat/killLance.js)
       },
       vertexShader: FS_VERT,
       fragmentShader: /* glsl */ `
@@ -1595,6 +1606,14 @@ export class Pipeline {
         uniform vec2 uBlackKeep;
         uniform vec2 uBlackCell;
         uniform sampler2D tFlag;
+        uniform float uKill;
+        uniform vec3 uKillInk;
+        uniform vec3 uKillPaper;
+        uniform vec3 uKillRed;
+        uniform vec4 uKillRim;
+        uniform float uKillVig;
+        uniform float uKillGain;
+        uniform float uKillMix;
         varying vec2 vUv;
         // (x: a boss or a creature, y: the hero) at uv, from the scene's ASCII flag (materials.js FLAG,
         // CREATURE_FLAG, HERO_ART): the creatures' codes 0.04 - 0.41, the hero 0.42 - 0.45, a human boss's
@@ -1650,6 +1669,39 @@ export class Pipeline {
             float lit = smoothstep(uBlackKeep.x, uBlackKeep.y, bl);
             col = mix(col, vec3(bl) * vec3(0.96, 0.98, 1.0), k * uBlackK.y);
             col *= 1.0 - k * (1.0 - uBlackK.x) * (1.0 - lit);
+          }
+          if (uKill > 0.5) {
+            vec3 col0 = col; // (the picture under it, for ?dbEasy=fade)
+            // the kill frame: the fighters (the mask spread a little round them) and whatever burns bright
+            // are the ink; the rest is the paper, or the dark
+            vec2 tapK = uBlackCell * 0.6 / vec2(textureSize(tFlag, 0));
+            vec2 mk = blackActor(vUv);
+            mk = max(mk, blackActor(vUv + vec2(tapK.x, 0.0)));
+            mk = max(mk, blackActor(vUv - vec2(tapK.x, 0.0)));
+            mk = max(mk, blackActor(vUv + vec2(0.0, tapK.y)));
+            mk = max(mk, blackActor(vUv - vec2(0.0, tapK.y)));
+            float body = max(mk.x, mk.y);
+            float kl = dot(col, vec3(0.2126, 0.7152, 0.0722));
+            float hot = smoothstep(0.42, 0.62, kl);
+            float redness = clamp((col.r - max(col.g, col.b)) * 3.0, 0.0, 1.0);
+            float blood = redness * smoothstep(0.06, 0.16, kl); // (the blood prints as ink on the paper too)
+            if (uKill < 1.5) {
+              float inkK = max(max(body, hot), blood);
+              vec2 qk = (vUv - 0.5) * vec2(uAspect, 1.0);
+              col = mix(uKillPaper * (1.0 - uKillVig * smoothstep(0.12, 0.8, length(qk))), uKillInk, inkK);
+              // (the lance's looks: a rust-red edge where the ink thins out, as on the reference's paper frame)
+              col = mix(col, uKillRim.rgb, uKillRim.w * smoothstep(0.02, 0.3, inkK) * (1.0 - smoothstep(0.45, 0.85, inkK)));
+            }
+            else if (uKill < 2.5) col = vec3(hot * (1.0 - body * 0.85));
+            else if (uKill < 3.5) col = uKillRed * max(hot, redness * smoothstep(0.12, 0.3, kl)) * (1.0 - body * 0.7);
+            else if (uKill > 4.5) {
+              // (black, the hot effects white and the red ones red, the fighters dark red: ?dbLance=k's dark frame)
+              vec3 wk = vec3(hot) * (1.0 - body * 0.6);
+              vec3 rk = uKillRed * max(redness * smoothstep(0.08, 0.25, kl), body * 0.22);
+              col = max(wk, rk);
+            }
+            else col = vec3(0.0);
+            col = mix(col0, col * uKillGain, uKillMix);
           }
           vec2 q = (vUv - 0.5) * vec2(uAspect, 1.0);
           float r = length(q);

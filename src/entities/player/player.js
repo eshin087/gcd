@@ -21,7 +21,7 @@ import { HitReact } from '../enemies/duelist/react.js';
 import { impactK } from '../../combat/impact.js';
 import { Flurry } from './flurry.js';
 import { riposteMode, startRiposteCut, riposteTakeHit, riposteCutLanded, riposteContact } from './riposteCut.js';
-import { newDeathblowState, armDeathblow, tickDeathblow, deathblowTakeHit, deathblowLanded, deathblowClaims, dbWeight } from './deathblow.js';
+import { newDeathblowState, armDeathblow, tickDeathblow, deathblowTakeHit, deathblowLanded, deathblowClaims, dbWeight, deathblowWaits, deathblowBareHit } from './deathblow.js';
 import { deathblowFxUpdate, deathblowFxClear } from '../../combat/deathblowFx.js';
 import { deathblowMatrixUpdate, deathblowMatrixClear } from '../../combat/deathblowMatrix.js';
 import { SwordMystic } from './swordMystic.js';
@@ -32,6 +32,7 @@ import { Presence } from './presence.js';
 import { BREAK, SCAR } from '../../world/breakTuning.js';
 import { chipLook, cutStops } from '../../world/destructibles.js';
 import { mowSwing } from '../../world/grass.js';
+import { KILL_MOVE } from '../../combat/killFrame.js';
 
 // The Wanderer. Owns input → state machine → movement/collision → animation → sword hits → FX.
 // Contract: docs/ARCHITECTURE.md (Player). Combat rules: docs/COMBAT.md + src/combat/rules.js.
@@ -2490,6 +2491,7 @@ export class Player {
    *  execution thrust (_startExecuteThrust). */
   _tryExecution() {
     const d = this.game.dragon;
+    if (KILL_MOVE.mode !== '0' && this._tryKillDash(d)) return true;
     if (!d?.broken) return false;
     if (!this._plungeable(d)) return this._startExecuteThrust(d);
     if (!this._startPlunge(d, true)) return false;
@@ -2518,13 +2520,49 @@ export class Player {
     return true;
   }
 
+  /**
+   * THE KILL MOVE (?killMove=a, combat/killFrame.js KILL_MOVE): the blow that would kill a duelist in his last
+   * phase is a dash-through thrust: the execution's thrust, carried past him (`atk.killDash`: no push-out
+   * from his body while it runs; the hit lands as the point crosses him). False when it does not apply.
+   */
+  _tryKillDash(d) {
+    const K = KILL_MOVE;
+    if (!d || typeof d.takeHit !== 'function' || typeof d.onExecute !== 'function' || d.state === 'dying' || d.state === 'dead') return false;
+    if (typeof d.isTargetable === 'function' && !d.isTargetable()) return false;
+    if (fin(d.nextPhaseHp, 0) > 0 || !(fin(d.hp, 0) > 0) || d.hp > Math.max(K.hpMin, K.hp * fin(d.maxHp, 0))) return false;
+    const p = this.position, dp = d.position;
+    if (!dp) return false;
+    const dx = dp.x - p.x, dz = dp.z - p.z, dist = Math.hypot(dx, dz);
+    if (!(dist <= K.range)) return false;
+    const yaw = Math.atan2(dx, dz);
+    if (Math.abs(wrapAngle(yaw - this._aimYaw(this.yaw))) > K.arc) return false;
+    this._startHeavy(THRUST, chargeStats(CHARGE.full, THRUST));
+    this.yaw = yaw;
+    this.object3d.rotation.y = yaw;
+    this.atk.exec = d;
+    this.atk.killDash = true;
+    this.atk.travel = clamp(dist + K.past, 0, K.maxTravel);
+    this.hb.held = false;
+    this._emit('player:plunge', { execution: true });
+    return true;
+  }
+
   /** The execution thrust reaches him (see _startExecuteThrust). */
   _executeHit(a) {
     const d = a.exec;
+    // (the kill move's thrust lands as the point crosses him, not on its first active frame)
+    if (a.killDash) {
+      const dp = d?.position, near = dp ? Math.hypot(dp.x - this.position.x, dp.z - this.position.z) : 0;
+      if (near > KILL_MOVE.at && a.t < a.def.windup + a.def.active - 0.03) return;
+    }
     a.hit = true;
     let dealt = 0;
     try {
-      dealt = fin(d.onExecute({ damage: DEFENSE.plunge.execDamage }), 0);
+      if (a.killDash) {
+        const dir = { x: Math.sin(this.yaw), z: Math.cos(this.yaw) };
+        const lp = d.position;
+        dealt = fin(d.takeHit({ damage: Math.max(1, fin(d.hp, 1)) * 4 + 50, part: 'body', point: { x: lp.x, y: 1.2, z: lp.z }, dir, poise: 99, heavy: true, crit: true, exact: true, swing: true }), 0);
+      } else dealt = fin(d.onExecute({ damage: DEFENSE.plunge.execDamage }), 0);
     } catch (err) {
       console.error('[player] onExecute failed', err);
     }
@@ -3669,7 +3707,8 @@ export class Player {
   _collide() {
     const p = this.position, r = this.radius;
     const circles = this.game.dragon?.bodyCircles;
-    if (Array.isArray(circles)) {
+    // (the kill move's thrust runs through him: no push-out while it does)
+    if (Array.isArray(circles) && !(this.atk?.killDash && (this.state === 'heavy' || this.state === 'attack'))) {
       for (let i = 0; i < circles.length; i++) {
         const c = circles[i];
         if (!c || !(c.r > 0) || !Number.isFinite(c.x + c.z)) continue;
@@ -4009,6 +4048,7 @@ export class Player {
     if (dr.state === 'dead' || dr.state === 'dying') return;
     const spheres = dr.hurtSpheres;
     if (!Array.isArray(spheres) || !spheres.length) return;
+    if (a.rip?.db && deathblowWaits(this)) return; // (the run-through: the contact waits for the blade out of his back)
     const h = this._hit;
     if (!this.sweep.test(spheres, h, fin(a.def.up, REACH.up))) {
       if (!a.rip) return;
@@ -4078,12 +4118,13 @@ export class Player {
       }
     }
     // (the slam's ground shards: the blade is in the ground, no cut: no cut weight, no blade sound)
-    this._emit('player:hitDragon', { damage: dealt, part, point, heavy, crit, kind: d.kind, guarded, combo: d.combo ?? 1, weight: viaShards ? null : d.contact ?? (heavy ? 'slam' : 'light'), shards: viaShards });
+    this._emit('player:hitDragon', { damage: dealt, part, point, heavy, crit, kind: d.kind, guarded, combo: d.combo ?? 1, weight: viaShards ? null : d.contact ?? (heavy ? 'slam' : 'light'), shards: viaShards, bare: deathblowBareHit(this) });
     // turned by a guard: the guard draws the clash and sets its own freeze; no cut, no sparks of his
     if (guarded) return;
     if (dealt > 0) this._guardGain(heavy ? GUARD.hit.heavy : GUARD.hit.light);
     // (the steel flares at its own contact: not when the shards hit and the blade is in the ground)
-    if (!viaShards) this.bladeFlare = Math.max(this.bladeFlare, heavy || crit ? TUNE.bladeFlare.hit[1] : TUNE.bladeFlare.hit[0]);
+    // (not on the deathblow's clean finisher: the tip goes into him unlit, deathblow.js deathblowBareHit)
+    if (!viaShards && !deathblowBareHit(this)) this.bladeFlare = Math.max(this.bladeFlare, heavy || crit ? TUNE.bladeFlare.hit[1] : TUNE.bladeFlare.hit[0]);
     // the contact, for the animator and other areas: when (the attack clock: anim.js attackPose's bite;
     // −1 = none) and which way the blade went
     a.hitAt = a.t;

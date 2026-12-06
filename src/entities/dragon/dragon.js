@@ -1,4 +1,5 @@
 import { calmBossFlash } from '../../combat/impactCalm.js';
+import { deathblowBareHit } from '../player/deathblow.js';
 import * as THREE from 'three';
 import { CONFIG } from '../../core/config.js';
 import { markCaster, LAYER_CASTER } from '../../render/pipeline.js';
@@ -299,7 +300,7 @@ export class Dragon {
       sx /= sl;
       sz /= sl;
     }
-    if (pt && Number.isFinite(pt.x + pt.y + pt.z)) this.fx.hitSpark(pt.x, pt.y, pt.z, sx, sz, !!o.heavy || crit);
+    if (pt && Number.isFinite(pt.x + pt.y + pt.z) && !deathblowBareHit(this.game?.player)) this.fx.hitSpark(pt.x, pt.y, pt.z, sx, sz, !!o.heavy || crit); // (the clean finisher: nothing at the entry)
     // the struck part answers (drawn only; nothing at impactK('react') 0)
     try {
       this.react.hit(o, part);

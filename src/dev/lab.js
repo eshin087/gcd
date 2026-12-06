@@ -17,7 +17,7 @@ import { IMPACT } from '../combat/impact.js';
 import { STREAK_FX, setPerfectMode, perfectMode } from '../combat/streak.js';
 import { RIP_MODES, ripMode, setRipMode } from '../entities/player/timeRip.js';
 import { DB_FX, getDbFx, setDbFx } from '../combat/deathblowFx.js';
-import { DB_READ, dbReadMode, setDbRead, DB_LOCK, dbLockMode, setDbLock } from '../entities/player/deathblow.js';
+import { DB_READ, dbReadMode, setDbRead, DB_LOCK, dbLockMode, setDbLock, DB_THROUGH, setDbThrough } from '../entities/player/deathblow.js';
 import { STRIKE_GAP, strikeGapMode, setStrikeGap } from '../entities/enemies/duelist/strikeGap.js';
 import { PARRY_CLASH, parryClashMode, setParryClash } from '../combat/perfectFx.js';
 import { BLUE_TELL_LOOK, blueTellMode, setBlueTell } from '../entities/enemies/duelist/fx.js';
@@ -25,6 +25,9 @@ import { DB_MATRIX, getDbMatrix, setDbMatrix } from '../combat/deathblowMatrix.j
 import { BLACK, getBlack, setBlack } from '../combat/blackout.js';
 import { RED_TRAIL, getRedTrail, setRedTrail } from '../combat/redTrail.js';
 import { BLACK_IMPACT, getBlackImpact, setBlackImpact } from '../combat/blackImpact.js';
+import { KILLFX, getKillFx, setKillFx, KILL_MOVE, setKillMove, KILL_AT, setKillAt, KILL_CLEAN, setKillClean } from '../combat/killFrame.js';
+import { DB_LANCE, setDbLance, DB_AFTER, DB_STREAK, DB_INK, DB_EASY, setLanceLook } from '../combat/killLance.js';
+import { REF_HITS, setBigHit, setCrescent } from '../combat/refHits.js';
 import { DB_SFX, getDbSfx, setDbSfx } from '../audio/deathblowSfx.js';
 import { PARRY_FX, parryFxMode, setParryFx, parryGrowMode, setParryGrow } from '../combat/parrySparks.js';
 import { RIPOSTE_CUT, riposteMode, setRiposteMode } from '../entities/player/riposteCut.js';
@@ -1870,6 +1873,12 @@ export class Lab {
       this._syncCutBtns();
     });
     this.ui.dbLockBtn.title = "a perfect parry of a blue blow that would cross the blades (?dbLock=; ADR-280): combo, the deathblow combo takes it (he recoils, the combo follows); lock, the blade lock as before. Read at the parry";
+    this.ui.dbThruBtn = button(stkGrid, `dbThru ${DB_THROUGH.mode}`, () => {
+      const M = DB_THROUGH.opts;
+      setDbThrough(M[(M.indexOf(DB_THROUGH.mode) + 1) % M.length]);
+      this._syncCutBtns();
+    });
+    this.ui.dbThruBtn.title = "the deathblow's last blow (?dbThrough=; ADR-kill-frame): a (the default) = always the thrust, stepping in so the blade runs through him and out of his back, the blow landing once the point is out; 0 = the finisher as before (it lands at his front and shoves him)";
     this.ui.strikeGapBtn = button(stkGrid, `strikeGap ${strikeGapMode()}`, () => {
       const M = STRIKE_GAP.opts;
       setStrikeGap(M[(M.indexOf(strikeGapMode()) + 1) % M.length]);
@@ -1901,6 +1910,52 @@ export class Lab {
       this._syncCutBtns();
     });
     this.ui.blackImpactBtn.title = "a black blow's landing (?blackImpact=; ADR-271): a (the default) = hit or miss, it lands with a blast: a crater, what stands near breaks, a shock front of dust, a hard shake, a held frame, an explosion's sound; 0 = only what its move did before";
+    // the owner's Unity reference (ADR-kill-frame): the death blow, the kill move, the big hits' burst, the crescents
+    const cyc = (opts, cur) => opts[(opts.indexOf(cur) + 1) % opts.length];
+    this.ui.killfxBtn = button(stkGrid, `killfx ${getKillFx()}`, () => {
+      setKillFx(cyc(KILLFX.opts, getKillFx()));
+      this.game.killFrame?.clear();
+      this._syncCutBtns();
+    });
+    this.ui.killfxBtn.title = "the impact frames (?killfx=; ADR-kill-frame): b (the default, the owner's pick) = paper, then the hit lit red: one flash; a = paper / black / red / paper / black; 0 = none. When: the killAt button";
+    this.ui.killAtBtn = button(stkGrid, `killAt ${KILL_AT.mode}`, () => {
+      setKillAt(cyc(KILL_AT.opts, KILL_AT.mode));
+      this.game.killFrame?.clear();
+      this._syncCutBtns();
+    });
+    this.ui.killAtBtn.title = "when the impact frames play (?killAt=; ADR-kill-frame): finisher (the default, the owner's pick) = the deathblow's last blow, his blood; parry = the perfect parry of a blue blow, steel sparks at the crossed blades; death = the blow that kills him";
+    this.ui.killCleanBtn = button(stkGrid, `killClean ${KILL_CLEAN.mode}`, () => {
+      setKillClean(cyc(KILL_CLEAN.opts, KILL_CLEAN.mode));
+      this._syncCutBtns();
+    });
+    this.ui.killCleanBtn.title = "the deathblow's last cut, run through him (?killClean=; ADR-kill-frame): a (the default, the owner's note 2026-12-04) = nothing is drawn where the blade goes in (no flash, cut line, starburst, hit spark, blade flare or damage number): its point vanishes in him and his blood bursts out of his back; 0 = as before";
+    this.ui.dbLanceBtn = button(stkGrid, `dbLance ${DB_LANCE.mode}`, () => {
+      setDbLance(cyc(DB_LANCE.opts, DB_LANCE.mode));
+      this._syncCutBtns();
+    });
+    this.ui.dbLanceBtn.title = "the deathblow's last cut after the owner's reference clip (?dbLance=; ADR-kill-frame; combat/killLance.js): 0 (the default) = as before; a = a long white-pink lance through him and far out of his back, a cross flare, streaks out of his back after the impact frames; b = a + a ring spiralling in on him through the last cut's run-in; c = b + a black ink splat on the paper frame and the streaks both ways, bigger, slower; d = the charge on his blade through the last cut's swing, the lance out of his back with a ring, then a black-and-white frame with a comet of ink; e = d with the black-and-white frame on the contact; f = d on the last blow and, on every blow, a red streak on the blade through its swing, an aftershock at the contact and a short black-and-white flash (its looks: the dbAfter, dbStreak and dbInk buttons); g = the reference clip's black and white from the contact of the last blow, its eight frames each with its own ink shape (splat, lines, fragments, comet), the colour lance after; h = g on paper only, no dark frame; i = h and one paper frame of a small splat on every earlier blow; j = on every blow a red wave on the blade, a star, red shards and a lingering glow and a heavier hit, no black and white; on the last a quarter second after the hit the reference clip's black and white (the dbEasy button: easier on the eyes), then a big blast; k = j's earlier hits, and on the last the reference clip's order: the colour hit (a streak from behind the hero through him, a star, a crescent), the same effects as ink on white, on black in white and red, on white again, then a beam from behind the hero through him; l = k with no line behind the hero and no downward ray: a spiky burst grows on the wound, then the beam fires forward out of it, drawn over him; m = the clip's burst and beam: a comet from behind the hero, a burst and ring on the wound, the bolt out of his back, the line bursting into shards, the boss driven back";
+    for (const [key, sw, tip] of [['dbAfter', DB_AFTER, 'f: the aftershock at each contact (?dbAfter=): crescent = an air crescent in the shape of the swing flies on through him; lines = straight speed lines out of his back; ring = the crescent and a thin shock ring; both = the crescent and the lines'], ['dbStreak', DB_STREAK, 'f: the streak on the blade through each swing (?dbStreak=): hot = red with a white-hot core; deep = deep red only; ramp = faint red before the last blow, hot on the last'], ['dbInk', DB_INK, 'f: the ink of the black-and-white frame (?dbInk=): line = a sharp stroke along the swing; comet = the stroke, and the ink comet on the last blow; cometAll = the ink comet on every blow'], ['dbEasy', DB_EASY, 'j: the last blow black and white made easier on the eyes (?dbEasy=): none = as the clip; grey = grey paper, every frame dimmer; fade = eased in and out; nodark = no dark frame; fewer = half as many frames; all = every one of them']]) {
+      const b = button(stkGrid, `${key} ${sw.mode}`, () => {
+        setLanceLook(sw, cyc(sw.opts, sw.mode));
+        b.textContent = `${key} ${sw.mode}`;
+      });
+      b.title = tip;
+    }
+    this.ui.killMoveBtn = button(stkGrid, `killMove ${KILL_MOVE.mode}`, () => {
+      setKillMove(cyc(KILL_MOVE.opts, KILL_MOVE.mode));
+      this._syncCutBtns();
+    });
+    this.ui.killMoveBtn.title = "the kill move (?killMove=; ADR-kill-frame): a = the blow that would kill a duelist in his last phase is a dash-through thrust; 0 = as before";
+    this.ui.bigHitBtn = button(stkGrid, `bigHit ${REF_HITS.bigHit}`, () => {
+      setBigHit(cyc(REF_HITS.bigOpts, REF_HITS.bigHit));
+      this._syncCutBtns();
+    });
+    this.ui.bigHitBtn.title = "a big hit's burst (?bigHit=; ADR-kill-frame): a (the default, the owner's pick) = a small white star, two tilted rings turning, blood drops; 0 = none";
+    this.ui.crescentBtn = button(stkGrid, `crescent ${REF_HITS.crescent}`, () => {
+      setCrescent(cyc(REF_HITS.opts, REF_HITS.crescent));
+      this._syncCutBtns();
+    });
+    this.ui.crescentBtn.title = "crescents (?crescent=; ADR-kill-frame): a = a heavy blow draws a fire crescent through him, a light one thin cyan crescents round him; 0 = as before";
     this.ui.redTrailBtn = button(stkGrid, `redTrail ${getRedTrail()}`, () => {
       const M = RED_TRAIL.opts;
       setRedTrail(M[(M.indexOf(getRedTrail()) + 1) % M.length]);
@@ -2233,6 +2288,7 @@ export class Lab {
     if (this.ui.dbfxBtn) this.ui.dbfxBtn.textContent = `dbfx ${getDbFx()}`;
     if (this.ui.dbreadBtn) this.ui.dbreadBtn.textContent = `dbread ${dbReadMode()}`;
     if (this.ui.dbLockBtn) this.ui.dbLockBtn.textContent = `dbLock ${dbLockMode()}`;
+    if (this.ui.dbThruBtn) this.ui.dbThruBtn.textContent = `dbThru ${DB_THROUGH.mode}`;
     if (this.ui.parryKindBtn) this.ui.parryKindBtn.textContent = `parry ${PARRY_KIND.mode}`;
     if (this.ui.strikeGapBtn) this.ui.strikeGapBtn.textContent = `strikeGap ${strikeGapMode()}`;
     if (this.ui.parryClashBtn) this.ui.parryClashBtn.textContent = `parryClash ${parryClashMode()}`;
@@ -2240,6 +2296,13 @@ export class Lab {
     if (this.ui.blackBtn) this.ui.blackBtn.textContent = `black ${getBlack()}`;
     if (this.ui.redTrailBtn) this.ui.redTrailBtn.textContent = `redTrail ${getRedTrail()}`;
     if (this.ui.blackImpactBtn) this.ui.blackImpactBtn.textContent = `blackImpact ${getBlackImpact()}`;
+    if (this.ui.killfxBtn) this.ui.killfxBtn.textContent = `killfx ${getKillFx()}`;
+    if (this.ui.killAtBtn) this.ui.killAtBtn.textContent = `killAt ${KILL_AT.mode}`;
+    if (this.ui.killCleanBtn) this.ui.killCleanBtn.textContent = `killClean ${KILL_CLEAN.mode}`;
+    if (this.ui.dbLanceBtn) this.ui.dbLanceBtn.textContent = `dbLance ${DB_LANCE.mode}`;
+    if (this.ui.killMoveBtn) this.ui.killMoveBtn.textContent = `killMove ${KILL_MOVE.mode}`;
+    if (this.ui.bigHitBtn) this.ui.bigHitBtn.textContent = `bigHit ${REF_HITS.bigHit}`;
+    if (this.ui.crescentBtn) this.ui.crescentBtn.textContent = `crescent ${REF_HITS.crescent}`;
     if (this.ui.dbmatrixBtn) this.ui.dbmatrixBtn.textContent = `dbmatrix ${getDbMatrix()}`;
     if (this.ui.dbsfxBtn) this.ui.dbsfxBtn.textContent = `dbsfx ${getDbSfx()}`;
     if (this.ui.burstBtn) this.ui.burstBtn.textContent = `burst ${burstLevel()}`;
