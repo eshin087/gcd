@@ -31,6 +31,11 @@ const CSS = `
 .trn-btn:hover { border-color: #8ff0ff; color: #fff; }
 .trn-btn.on { background: rgba(110, 230, 255, 0.25); border-color: #8ff0ff; color: #fff; box-shadow: 0 0 8px rgba(110, 230, 255, 0.4); }
 .trn-btn.big { padding: 4px 10px; font-weight: 700; }
+.trn-free { padding: 8px 10px 4px; }
+.trn-btn.free { display: block; width: 100%; padding: 14px 10px; font-size: 18px; font-weight: 900; letter-spacing: 0.18em; color: #1a1100;
+  background: linear-gradient(#ffe27a, #ffb42e); border: 2px solid #fff3b0; border-radius: 4px; box-shadow: 0 0 16px rgba(255, 200, 60, 0.75); }
+.trn-btn.free:hover { background: linear-gradient(#fff0a8, #ffc84a); color: #000; box-shadow: 0 0 24px rgba(255, 220, 90, 1); }
+.trn-btn.free.on { background: linear-gradient(#9dffb0, #3fe070); border-color: #eafff0; box-shadow: 0 0 20px rgba(90, 255, 130, 0.9); }
 .trn-list { flex: 1; overflow-y: auto; padding: 2px 0 6px; min-height: 120px; }
 .trn-cat { padding: 7px 10px 3px; color: #ffd27a; font-size: 10px; font-weight: 800; letter-spacing: 0.22em; cursor: pointer; user-select: none; }
 .trn-cat::before { content: '▾ '; color: #8a6d36; }
@@ -163,6 +168,12 @@ export class TrainingPanel {
       const x = el('button', 'trn-x', '×', head);
       x.addEventListener('click', () => this.setOpen(false));
       x.title = 'close (F4)';
+
+      // free play (training.js FIGHT): the boss fights for real, the player plays freely. Big and bright on purpose.
+      const fp = el('div', 'trn-free', null, root);
+      const fb = this._btn(fp, '⚔ FREE FIGHT', () => this.T.run('fight'), 'free');
+      fb.title = 'free play: the boss fights you for real (his AI on), you cannot die and he never does (■ or Esc stops)';
+      this.freeBtn = fb;
 
       // play controls
       const bar = el('div', 'trn-bar', null, root);
@@ -412,6 +423,9 @@ export class TrainingPanel {
         selRow.r.scrollIntoView?.({ block: 'nearest' });
       }
       setClass(this.loopBtn, 'on', T.loop);
+      const fighting = T.running && cur?.id === 'fight';
+      setClass(this.freeBtn, 'on', fighting);
+      if (this.freeBtn) setText(this.freeBtn, fighting ? '⚔ FIGHTING · ■ to stop' : '⚔ FREE FIGHT');
       const ts = this.game.debugTimeScale ?? 1;
       for (const { v, b } of this.speedBtns ?? []) setClass(b, 'on', Math.abs(ts - v) < 1e-3);
       for (const { k, b } of this.answerBtns ?? []) setClass(b, 'on', T.moveAnswer === k);

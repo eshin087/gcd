@@ -11,6 +11,10 @@ import { BLUE_TIMING, blueTiming } from './tuningMotion.js';
 import { blackBody } from '../../combat/blackout.js';
 import { TUNING, SCALE } from './tuning.js';
 import { buildDrake, SHED } from './model.js';
+import { wyrmModelSwitch, attachWyrmGlb } from './glbModel.js';
+// the GLB's painted embers: the phase-1 smoulder, x the body's glow (phase 2 0.5, dying 0.85), x the throat charge
+const GLB_GLOW = { ember: 0.35, body: 1.0, throat: 1.0 };
+const HEAT_LINE_N = 12; // (the GLB look's uHeatLine holds this many points)
 import { Rig, createPose, resetPose, NECK_MODE, neckOn } from './rig/anim.js';
 import { Brain, SEQ, NO_PLUNGE } from './ai.js';
 import { ATTACKS, MELEE, perPhase, wyrmMark } from './attacks.js';
@@ -76,6 +80,9 @@ export class Dragon {
     // (the headless sims reseed their random stream here: three.js draws an id from Math.random for
     // every object a model builds, so without it a new horn would move every roll the fight makes)
     game.onModelBuilt?.('dragon');
+    // ?wyrmModel=tripo|tex: the owner's rigged GLB drawn over the drake's rig (glbModel.js; a trial, off by default)
+    const glbMode = wyrmModelSwitch();
+    this.glb = glbMode !== '0' ? attachWyrmGlb(this.model, glbMode, game, this) : null;
     this.object3d = this.model.root;
     this.position = this.object3d.position;
     this.yaw = 0;
@@ -148,6 +155,9 @@ export class Dragon {
     this._heatS = 0; // where the front is: 0 the belly .. 1 the maw
     this._heatPath = Array.from({ length: 20 }, () => new THREE.Vector3()); // scratch: the path's points
     this._heatLen = new Float32Array(20); // ... and the length up to each
+    // the path from the deep chest up to the front, for the GLB model's look (glbModel.js texLook: its
+    // throat glows along this line, as the drake's throat parts did); xyz per point, n of them
+    this.heatLine = { pts: new Float32Array(3 * HEAT_LINE_N), n: 0 };
     this._heatW = 0; // its strength
     this._throatPrev = 0;
     /** The letters a landed cut knocks loose (render/shedDigits.js reads it: a boss without one sheds none). */
@@ -1032,7 +1042,7 @@ export class Dragon {
       const vdt = this._visDt > 0 ? dt + this._visDt : dt;
       this._visDt = 0;
       if (this.state !== 'dying') {
-        if (wyrmTopKnobs().glint) this.fx.eyeGlints(vdt, this.react.eyes(this.rig.pt.eyes), this.rig.s.eyes);
+        if (wyrmTopKnobs().glint && !this.glb?.ready) this.fx.eyeGlints(vdt, this.react.eyes(this.rig.pt.eyes), this.rig.s.eyes);
         // phase 2 smoulders, phase 3 burns (TUNING.phaseEmbers)
         const embers = perPhase(TUNING.phaseEmbers, this.phase);
         if (embers > 0) this.fx.bodyEmbers(vdt, this.hurtSpheres, embers, this.phase >= 3);
@@ -1040,6 +1050,16 @@ export class Dragon {
       // the drawn reaction to a hit goes on last (react.js: taken off again at the next step's start)
       this.react.apply(vdt);
       this._reactApplied = true;
+      if (this.glb?.ready) {
+        try {
+          this.glb.sync(vdt);
+          // the GLB's painted eyes are smaller than a letter at the game camera: the wyrm's eye glints burn on them
+          if (this.glb.eyes && this.state !== 'dying') this.fx.eyeGlints(vdt, this.glb.eyes, Math.max(0.6, this.rig.s.eyes ?? 0));
+        } catch (e) {
+          this.glb.ready = false;
+          console.error('[wyrmModel] sync failed', e);
+        }
+      }
     } else {
       this._visDt = (this._visDt || 0) + dt;
     }
@@ -1280,6 +1300,17 @@ export class Dragon {
       m.eye.uniforms.uGlow.value = eyes;
       m.eye.uniforms.uInkGlow.value = eyes * 1.3; // a hot amber slit, not a glowing ball
     }
+    // the GLB model's textured look (glbModel.js texLook): the same tells on its own material
+    const gl = this.glb?.ready ? this.glb.look : null;
+    if (gl) {
+      gl.uFlash.value = flash;
+      gl.uDissolve.value = this.dissolve;
+      gl.uWarn.value.set(this.warnRGB[0], this.warnRGB[1], this.warnRGB[2], warn);
+      const v = GLB_GLOW.ember * ember + GLB_GLOW.body * body;
+      gl.uGlow.value = Number.isFinite(v) ? v : 0;
+      gl.uThroat.value = Number.isFinite(throat) ? throat * GLB_GLOW.throat : 0;
+      gl.uHeatLineN.value = this.heatLine.n;
+    }
   }
 
   /**
@@ -1300,6 +1331,7 @@ export class Dragon {
     this._heatW = damp(this._heatW, rising ? 1 : 0, rising ? R.on : R.fade, dt);
     if (!(this._heatW > 0.01)) {
       H.w = F.w = 0;
+      this.heatLine.n = 0;
       return;
     }
     // the path: the deep chest, up the neck's joints, down the head to the mouth
@@ -1320,7 +1352,15 @@ export class Dragon {
     if (Number.isFinite(v.x + v.y + v.z + P[0].x + P[0].y + P[0].z)) {
       H.set(v.x, v.y, v.z, this._heatW);
       F.set(P[0].x, P[0].y, P[0].z, this._heatW * th * R.front);
-    } else H.w = F.w = 0;
+      // the line so far: the path's points behind the front, then the front
+      const hl = this.heatLine, m = Math.min(k, HEAT_LINE_N - 1);
+      for (let i = 0; i < m; i++) hl.pts.set([P[i].x, P[i].y, P[i].z], 3 * i);
+      hl.pts.set([v.x, v.y, v.z], 3 * m);
+      hl.n = m + 1;
+    } else {
+      H.w = F.w = 0;
+      this.heatLine.n = 0;
+    }
   }
 
   /**

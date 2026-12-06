@@ -582,6 +582,7 @@ export function createSurfaceGlyphMaterial(U, o = {}) {
     },
     vertexShader: /* glsl */ `
       ${RIGID_VERT_GLSL}
+      #include <skinning_pars_vertex>
       attribute vec2 aGUV;
       varying vec3 vW;
       varying vec3 vN;
@@ -621,6 +622,18 @@ export function createSurfaceGlyphMaterial(U, o = {}) {
         // the mesh's own matrix, or its bone's when it is drawn as part of a rigid batch
         mat4 mm = rigidMatrix();
         vec3 pos = position, nrm = normal;
+#ifdef USE_SKINNING
+        // a skinned model drawn in these letters (the wyrm's GLB trial, dragon/glbModel.js; three sets USE_SKINNING)
+        {
+          mat4 bX = getBoneMatrix(skinIndex.x), bY = getBoneMatrix(skinIndex.y);
+          mat4 bZ = getBoneMatrix(skinIndex.z), bW = getBoneMatrix(skinIndex.w);
+          vec4 sv = bindMatrix * vec4(pos, 1.0);
+          vec4 sk = bX * sv * skinWeight.x + bY * sv * skinWeight.y + bZ * sv * skinWeight.z + bW * sv * skinWeight.w;
+          pos = (bindMatrixInverse * sk).xyz;
+          mat4 skm = bindMatrixInverse * (skinWeight.x * bX + skinWeight.y * bY + skinWeight.z * bZ + skinWeight.w * bW) * bindMatrix;
+          nrm = (skm * vec4(nrm, 0.0)).xyz;
+        }
+#endif
 #ifdef SG_HERO_ART
         if (aCloth.z > 0.0 && (uHeroCloth.y > 0.0 || uHeroCloth.z > 0.0)) {
           // out from his back, one way for the whole cloak (each piece's frame is turned aCloth.w from the middle's), so
