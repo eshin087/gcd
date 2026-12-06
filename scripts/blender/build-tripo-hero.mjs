@@ -1,6 +1,6 @@
-// node scripts/blender/build-tripo-hero.mjs [model.glb] [--render DIR]
+// node scripts/blender/build-tripo-hero.mjs [model.glb] [--raw] [--render DIR]
 //
-// Rebuilds src/entities/player/tripoParts.js: a rigged Tripo AI model (default: docs/art/tripo/gcd.glb) cut into rigid
+// Rebuilds src/entities/player/tripoParts.js (with `--raw`, tripoPartsRaw.js): a rigged Tripo AI model (default: docs/art/tripo/gcd.glb) cut into rigid
 // parts on the hero's joints by its skin weights (scripts/blender/tripo_hero.py, in a headless Blender), worn by
 // `?heroLook=tripo` (gear/tripo.js). The GLB itself is not committed: only the parts it makes.
 //
@@ -34,7 +34,8 @@ const candidates = [
 const blender = candidates.find((c) => c === 'blender' || existsSync(c));
 const dims = path.join(os.tmpdir(), `gcd-tripo-dims-${process.pid}.json`);
 await fs.writeFile(dims, JSON.stringify({ DIM, BODY }));
-const out = path.join(root, 'src', 'entities', 'player', 'tripoParts.js');
+// (`--raw`, the model as it is: tripoPartsRaw.js, the raw look's data; without it the cut with the fixes: tripoParts.js)
+const out = path.join(root, 'src', 'entities', 'player', args.includes('--raw') ? 'tripoPartsRaw.js' : 'tripoParts.js');
 const rest = args.filter((a) => a !== glb);
 const r = spawnSync(blender, ['--background', '--factory-startup', '--python-exit-code', '1', '--python', path.join(here, 'tripo_hero.py'), '--', dims, glb, out, ...rest], { stdio: 'inherit' });
 await fs.rm(dims, { force: true });
