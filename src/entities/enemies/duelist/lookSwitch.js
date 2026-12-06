@@ -49,6 +49,7 @@ export const PICKED = Object.freeze({
   ascMotion: 'b', // his motion: the held windups and snap blows (a, ADR-225) and straight limbs: long punches down his centre, straight kicks, the sweep from a drop stance (the owner's pick, 2026-11-27, ADR-248; a without the limbs, 0 as before)
   ascPace: 'a', // his pace at rule 10's floor: first blows 0.7 s, blows 0.45 s apart, the cue 0.35 s, a held cock (the owner's pick, 2026-11-27, ADR-248; 0 as he shipped)
   ascModel: 'tripo', // his body: the Tripo model on his rig, its walk, run and five clip blows (the owner's pick, 2026-12-05, ADR-tripo-tian-lei; the headless suites build him as before: moves/tripo.js ascModelOn; 0 as he shipped)
+  ascView: 'letters', // the Tripo model printed in his inks, the human bosses' print (the owner's pick, 2026-12-06, over a / b: letters from the model's own texture, ADR-tripo-tian-lei)
   ascShot: 'a', // his ki blast: the sun (the owner's pick, 2026-11-27, of three, ADR-248; b the comet, 0 as he shipped)
   ascBeamPose: '0', // his beams: the palm thrust (cup: both hands cupped at the hip; the owner has not chosen yet, 2026-11-22)
   // the Windless Grove and Lu Wusheng, the Sheathed (the owner, 2026-11-22: "keep the recommended")

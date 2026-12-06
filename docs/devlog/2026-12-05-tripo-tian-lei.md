@@ -51,7 +51,8 @@ Hauler's PR, so the two merge cleanly). The duelist's set is human, so its root 
 counts it in the creatures' box. Filmed first at the Hauler's numbers (gain 1.9): his dark cloth sank into the floor, fewer letters than
 today. Tuned live with `__inspect`: `a` gain 4.2, under [0.2, 0.1] (the coat and legs print as letters in their own
 colours, the model between them); `b` gain 3.0, under [0.4, 0.15] (letters on the bright parts, more of the model);
-awaiting the owner.
+The owner played both and kept today's letters (PICKED `ascView: 'letters'`, 2026-12-06); `a` / `b` stay behind
+the switch.
 
 **Files:** `scripts/blender/tripo_ascendant.py`, `scripts/blender/build-tripo-ascendant.mjs`,
 `src/entities/enemies/ascendant/tripo.js`, `tripoModel.js` (generated), `moves/tripo.js`, `moves.js`, `tuning.js`,
@@ -70,7 +71,7 @@ none of its own). (2) The texture is hundreds of tiny islands; at the game camer
 averaged the coat's red with the trousers' grey and the skin: no mipmaps now (`LinearFilter`). The few letters `b`
 had on him were the old body's arms; with it gone, `b` is mostly the model and `a` keeps letters on the coat and legs.
 
-**Open.** The letters (`ascView`, the owner's pick); the textured material does not take the bosses' hit flash;
-`tripoModel.js` (~613 KB with its UVs) and `tripoTex.js` (105 KB) are in every page load, every level (the release is one file: slim it rather than load it lazily); Tripo's output licence must be checked before anything built from the model ships (the owner
+**Open.** The textured material (`a` / `b`) does not take the bosses' hit flash; `tripoTex.js` (105 KB) serves only
+those turned-down options and could go if they are not revisited; `tripoModel.js` (~613 KB with its UVs) is in every page load, every level (the release is one file: slim it rather than load it lazily); Tripo's output licence must be checked before anything built from the model ships (the owner
 plans to sell the game); the model's face is the texture's at the letter size; the clip blows have no own tells pose
 beyond the clip (the cue glints at the limb as for every blow).

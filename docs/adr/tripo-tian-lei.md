@@ -9,8 +9,8 @@ attacks. Today's Tian Lei (the duelist rig dressed in his gear) stays the defaul
 **Decision.** The model is Tian Lei's body in the game (the owner's pick, 2026-12-05, from the decision page: "use the
 new model", all five clip blows kept, his old moves with them). Lab: LOOKS → `ascModel` (PICKED `tripo`; `?ascModel=0`
 the rig's own body before). The headless suites, with no `location`, build the rig's body (`ascModelOn`), as the hero's
-suites build DEFAULT_LOOK, not GAME_LOOK: another rig would move every seeded fight. The letters wait for a
-second pick (`?ascView=a|b`, `tripo.js` `TRIPO_VIEW`): the owner asked for "a lighter ascii option to show more of his
+suites build DEFAULT_LOOK, not GAME_LOOK: another rig would move every seeded fight. The letters stay his inks' print (PICKED `ascView: 'letters'`, the owner's
+second pick, 2026-12-06, after watching and playing both options behind it: `?ascView=a|b`, `tripo.js` `TRIPO_VIEW`): the owner asked for "a lighter ascii option to show more of his
 new detail from the player camera", and meant the letters, not the colour: the human bosses' print (one ink per piece)
 hides the model's own detail. So, as on the Hauler's Tripo model: the model is drawn with its own texture (baked to
 `tripoTex.js`, a 512 px JPEG) under a matcap, flagged `FLAG.ART`, and the creatures' letter pass prints it; the picture
