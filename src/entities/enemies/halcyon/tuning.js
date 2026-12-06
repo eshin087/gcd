@@ -140,6 +140,26 @@ export const TUNING = {
     maxOut: [2.6, 2.2, 2.2],
     recover: [0.8, 0.7, 0.6], // a move that leaves reach ends back at hover in at least this
   },
+  // ---- LANDING (flight.js land; `?halLand=a` on the Tripo model, ADR-hal-tripo; the owner, 2026-12-05: "land him on
+  // the floor between some moves"): after a punch or a kick that no move follows straight on (with at least
+  // `minLeft` s of its recovery left), or in footwork, gliding no faster than `speed` m/s within `near` m of the hero
+  // for `after` s, he settles to the floor and stands or walks (the model's own walk and run, tripoClip.js); faster
+  // than `speed` x `lift`, or a move begun, and he is off again, rising at `liftEase` /s (a windup starts from the hover).
+  land: { speed: 3.6, near: 4.5, after: 0.35, lift: 1.3, liftEase: 12, minLeft: 0.3 },
+  // ---- his boxing and kicks (`?halClips=a` with the model, ADR-hal-tripo; moves.js HAL_CLIP_MOVES): Tian Lei's model's five
+  // fighting clips, thrown on the floor. Tian Lei's numbers (ascendant/tuning.js clips on his branch: the same clips on the
+  // same rig at the same 1.8 m, zones measured there on the drawn model): windups >= COMBAT.md's 0.7 s for a first blow and
+  // 0.45 s between two; `close` m of step-in at most (the clip's own step is drawn); weights [phase 1, 2, 3].
+  clips: {
+    jab: { windup: 0.75, damage: 12, weight: [1.3, 1.0, 0.8], cooldown: 5, band: 2.6, recovery: 0.75, close: 0.6, zone: { kind: 'sector', r: 0.9, ang: 0.6, fwd: 1.15 } },
+    hook: { windup: 0.72, damage: 13, weight: [1.1, 1.0, 0.8], cooldown: 5, band: 2.2, recovery: 0.75, close: 0.5, zone: { kind: 'sector', r: 0.9, ang: 0.9, fwd: 0.86 } },
+    cross: {
+      windup: 1.0, damage: 12, windup2: 0.46, damage2: 20, weight: [1.0, 1.1, 1.0], cooldown: 7, band: 2.4, recovery: 0.8,
+      close: 0.5, zone: { kind: 'sector', r: 0.9, ang: 0.6, fwd: 0.4 }, zone2: { kind: 'sector', r: 0.9, ang: 0.6, fwd: 0.72 },
+    },
+    side: { windup: 0.9, damage: 20, weight: [0.9, 1.0, 1.0], cooldown: 7, band: 3.2, recovery: 0.85, travel: 1, close: 0.6, zone: { kind: 'sector', r: 0.9, ang: 0.5, fwd: 1.67 } },
+    spin: { windup: 0.85, damage: 24, weight: [0.6, 0.9, 1.1], cooldown: 8, band: 2.6, recovery: 0.8, close: 0.4, zone: { kind: 'sector', r: 1.75, ang: 1.2 } },
+  },
   // ---- the pass (Fly-By) and THE CRASH (flight.js): what a good answer buys
   pass: {
     back: [14, 18], // he backs off this far before he comes through
