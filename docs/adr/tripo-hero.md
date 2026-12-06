@@ -41,6 +41,8 @@ repo: its art and licence are checked before anything ships.
   the middle of the cloak's back, that tone is its fold field, and the shade printed the crease as a black band read
   from behind as black trousers (the owner, 2026-12-06: "the pure blackness is very distracting").
 
+- Every tweak, its switch, numbers and the owner's words, from the first model to PR 318: `docs/tripo-hero-tweaks.md`.
+
 ### Consequences
 - The headless suites never build the Tripo rig; they keep the stand, hold and stance they were measured on.
 - The model's rigid per-joint pieces part at bends where the code-built gear is round: what the round sleeve hid
