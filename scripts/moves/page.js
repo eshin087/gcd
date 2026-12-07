@@ -393,14 +393,16 @@ function angleFrame(plan, f, i, tr, actor) {
   if (angleYaw == null || i === plan.clipFrom) angleYaw = yaw;
   // (`head`: close on the snout from ahead and to its right, following it: a mouth, a jaw, where a breath leaves)
   const head = plan.angle === 'head' && (tr.pts.snout?.() ?? tr.pts.head?.() ?? null);
-  const off = { front: 0, right: -Math.PI / 2, back: Math.PI, left: Math.PI / 2, head: -Math.PI / 5 }[plan.angle] ?? 0;
+  // (`armsL` / `armsR`: close on the chest and both forelegs, from ahead and to his left / right: a wyrm's arms)
+  const arms = (plan.angle === 'armsL' || plan.angle === 'armsR') && (tr.pts.chest?.() ?? null);
+  const off = { front: 0, right: -Math.PI / 2, back: Math.PI, left: Math.PI / 2, head: -Math.PI / 5, armsL: Math.PI / 4, armsR: -Math.PI / 4 }[plan.angle] ?? 0;
   const ts = g.debugTimeScale;
   g.debugTimeScale = 0;
-  const pel = (head || tr.pts.pelvis()).clone();
+  const pel = (head || arms || tr.pts.pelvis()).clone();
   let reach = 0;
   for (const p of Object.values(tr.pts)) { const w = p(); if (w) reach = Math.max(reach, w.distanceTo(pel)); }
-  const H = head ? (tr.kind === 'wyrm' ? 6 : 0.6) : tr.kind === 'wyrm' ? Math.max(reach * 1.4, 10) : tr.height * (actor.drawScale ?? 1);
-  const dist = H * (head ? 3.5 : 3), up = H * (head ? 0.7 : 0.55), a = angleYaw + off;
+  const H = arms ? (tr.kind === 'wyrm' ? 10 : 1) : head ? (tr.kind === 'wyrm' ? 6 : 0.6) : tr.kind === 'wyrm' ? Math.max(reach * 1.4, 10) : tr.height * (actor.drawScale ?? 1);
+  const dist = H * (head ? 3.5 : 3), up = H * (head ? 0.7 : arms ? 0.3 : 0.55), a = angleYaw + off;
   const target = { x: pel.x, y: pel.y + H * 0.05, z: pel.z };
   g.viewOverride = { pos: { x: pel.x + Math.sin(a) * dist, y: pel.y + up, z: pel.z + Math.cos(a) * dist }, target, focus: target };
   T(2);

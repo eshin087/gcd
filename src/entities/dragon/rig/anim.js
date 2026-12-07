@@ -232,9 +232,31 @@ export function createPose() {
       { w: 0, pos: new THREE.Vector3() },
     ],
     pawOvRate: 10,
+    // (`?wyrmPaws=d`, ADR-wyrm-claws) a free paw's own shape, keyed by the claw blows (clawKeys.js): `dir` the claws'
+    // direction from the wrist (world, unit), `pole` the side the elbow bends to (world), `w` how much of both
+    // (0: the paw hangs under the wrist and the elbow takes the rig's own side, as before); the GLB model follows it
+    pawAim: [
+      { w: 0, dir: new THREE.Vector3(0, -1, 0), pole: new THREE.Vector3(0, 0, -1) },
+      { w: 0, dir: new THREE.Vector3(0, -1, 0), pole: new THREE.Vector3(0, 0, -1) },
+    ],
+    // (`?wyrmPaws=e`, ADR-wyrm-claws) a free paw's hand in line with its forearm (0 .. 1): the arm reaches the claws
+    // bending at the shoulder and the elbow only (a free paw otherwise hangs a hand's length straight under its wrist,
+    // which put a far-out swipe's wrist past the arm's reach: the arm snapped straight, 42 cm in a frame)
+    pawLine: [0, 0],
+    // (`?wyrmPaws=f`, the swat) the wrist's curl (rad, + cocks the paw back): the GLB's paw turned about its wrist's hinge
+    // while it is lifted (glbModel.js footIK); the drake's own paw and the hit spheres keep the hand in line
+    pawCurl: [0, 0],
+    // (the swat) how much the lifted paw is turned to show its pad to the hero, 0 .. 1: the GLB's forearm and paw rolled
+    // about the forearm (glbModel.js footIK, PAD_TURN); the hit spheres do not move
+    pawSole: [0, 0],
+    // (the swat) a planted forepaw held where it is (the gait does not step it home while set): the weight on it
+    pawHold: [false, false],
     // true for one frame: the paw lands at pawOv.pos and becomes a ground contact (the gait then
     // steps it home): the rake's end, the stomp's slam
     pawPlant: [false, false],
+    // (`?wyrmPaws=d`) a planted paw lets go of its blow over a few frames (pawOvRate) instead of at once: the wrist
+    // eases from the blow's shape into the stance's, the toe already on its spot
+    pawSoft: false,
     // stance (model units, smoothed): front / hind feet set wider (+) and forward (+) of their homes
     stanceF: 0,
     stanceH: 0,
@@ -301,7 +323,13 @@ export function resetPose(p) {
   p.flapHz = 2;
   p.pawOv[0].w = p.pawOv[1].w = 0;
   p.pawOvRate = 10;
+  p.pawAim[0].w = p.pawAim[1].w = 0;
+  p.pawLine[0] = p.pawLine[1] = 0;
+  p.pawCurl[0] = p.pawCurl[1] = 0;
+  p.pawSole[0] = p.pawSole[1] = 0;
+  p.pawHold[0] = p.pawHold[1] = false;
   p.pawPlant[0] = p.pawPlant[1] = false;
+  p.pawSoft = false;
   p.stanceF = p.stanceH = p.strideF = p.strideH = 0;
   p.restep = 0;
   p.hindLock = false;
@@ -614,7 +642,7 @@ export class Rig {
     this.gait = new Gait((limb) => dragon.onStep?.(limb), S);
     this.s = {
       pitch: 0, roll: 0, lower: 0, twist: 0, alt: 0, airborne: 0, rear: 0, sleep: 0, dead: 0, stagger: 0,
-      jaw: 0, spread: [0, 0], pawW: [0, 0], flapAmp: 0, flapPhase: 0, eyes: 0, tailCurl: 0, tailWave: 0.07,
+      jaw: 0, spread: [0, 0], pawW: [0, 0], pawAimW: [0, 0], pawLineW: [0, 0], pawCurl: [0, 0], pawSole: [0, 0], pawLanded: [false, false], flapAmp: 0, flapPhase: 0, eyes: 0, tailCurl: 0, tailWave: 0.07,
       lookDown: 0.14, gaitRoll: 0, frontDip: 0,
       droop: 0, mantle: 0, stanceF: 0, stanceH: 0, strideF: 0, strideH: 0, restep: 0, elbowsOut: 0, swell: 0, airReach: 0,
       rest: 0, sweep: [0, 0], lookYaw: 0, idle: 0, rouse: 0, rouseP: 0, tailLift: 0, still: 0,
@@ -635,7 +663,8 @@ export class Rig {
     this._yawPrev = null;
     this.yawRate = 0;
     // per-limb IK bend memory (unit vectors, see solveTwoBone): hind legs, forelegs, wings
-    this._bend = { legs: [V(), V()], arms: [V(), V()], wings: [V(), V()] };
+    this._bend = { legs: [V(), V()], arms: [V(), V()], wings: [V(), V()], line: [V(), V()] };
+    this._line = [V(), V(), V()]; // (`?wyrmPaws=e`) the hand-in-line solve: elbow, toe reached, wrist
     // scapula glide per foreleg (model units along the chest's z / y): the shoulder rolls toward the
     // paw, adding reach (the columnar forelegs alone reach only ~1 model unit to either side)
     this._scap = [{ z: 0, y: 0 }, { z: 0, y: 0 }];
@@ -732,14 +761,15 @@ export class Rig {
    * Clamp world point `p` (in place, y = 0) into front paw k's planted reach: the spot a straight-ish
    * foreleg can still put the paw on the ground from the current shoulder (wrist 0.42 up).
    */
-  clampPaw(k, p) {
+  clampPaw(k, p, shY = NaN) {
     const sh = this.pt.arms[k]?.shoulder;
     if (!sh || !Number.isFinite(sh.x + sh.y + sh.z) || (sh.x === 0 && sh.y === 0 && sh.z === 0)) {
       p.y = 0;
       return p;
     }
     const L = (A.humerus + A.forearm) * S * 0.95, wy = A.wristOff[1] * S;
-    const dy = Math.max(0, sh.y - wy);
+    // (`shY`: the reach with the shoulder at that height instead of where it is now, e.g. as it will be at a blow's contact)
+    const dy = Math.max(0, (Number.isFinite(shY) ? shY : sh.y) - wy);
     const r = Math.sqrt(Math.max(0, L * L - dy * dy));
     const dx = p.x - sh.x, dz = p.z - sh.z, l = Math.hypot(dx, dz);
     if (l > r && l > 1e-6) {
@@ -806,12 +836,18 @@ export class Rig {
     s.rest = sm(s.rest, restT, restT > s.rest ? 2.5 : pose.restOut);
     for (let k = 0; k < 2; k++) {
       s.spread[k] = fixOn() ? _spring(s.spread[k], pose.spread[k], pose.spreadRate, dt, (this._spV ??= [0, 0, 0]), k, snap) : sm(s.spread[k], pose.spread[k], pose.spreadRate);
+      if (pose.pawOv[k].w > 0) s.pawLanded[k] = false;
       s.pawW[k] = sm(s.pawW[k], pose.pawOv[k].w, pose.pawOvRate);
+      s.pawAimW[k] = sm(s.pawAimW[k], pose.pawAim[k].w, 10);
+      s.pawLineW[k] = sm(s.pawLineW[k], pose.pawLine[k], 10);
+      s.pawCurl[k] = sm(s.pawCurl[k], Number.isFinite(pose.pawCurl[k]) ? pose.pawCurl[k] : 0, 14);
+      s.pawSole[k] = sm(s.pawSole[k], Number.isFinite(pose.pawSole[k]) ? pose.pawSole[k] : 0, 12);
       // a paw that lands (rake end, slam) becomes a ground contact at once (within the leg's reach);
       // the gait steps it home
       if (pose.pawPlant[k]) {
         this.gait.plantAt(2 + k, this.clampPaw(k, pose.pawOv[k].pos));
-        s.pawW[k] = 0;
+        if (!pose.pawSoft) s.pawW[k] = 0;
+        else s.pawLanded[k] = true; // (on the ground for the gait while the wrist eases: it must not drift home)
       }
     }
     s.droop = sm(s.droop, pose.droop, 3);
@@ -1664,13 +1700,14 @@ export class Rig {
       l.home.add(lv);
       l.home.y = 0;
       const wasFree = l.free;
-      l.free = s.airborne > 0.3 || s.rear > 0.35 || s.pawW[k] > 0.35;
+      l.free = s.airborne > 0.3 || s.rear > 0.35 || (s.pawW[k] > 0.35 && !s.pawLanded[k]);
       if (fixOn() && wasFree && !l.free && !snap && s.airborne > 0.05) {
         gait.plantAt(2 + k, pt.arms[k].toe); // (a landing, as the hind feet)
         l.landed = true;
       }
       if (l.free || s.airborne < 0.01) l.landed = false;
-      l.lock = s.dead > 0.01 && !l.free;
+      // (the swat: the slapped paw held under the weight for a moment; never past its reach)
+      l.lock = (s.dead > 0.01 || (!!pose.pawHold[k] && l.reach < 1)) && !l.free;
     }
 
     // scapula glide: each shoulder rolls fore / aft toward its paw (and sinks a little as it reaches),
@@ -1812,6 +1849,14 @@ export class Rig {
       // a free paw hangs a hand's length under the wrist so the toe lands ON its target (a paw held on
       // the ground by an override no longer sinks 0.2 into it)
       wristT.y += lerp(wristOff.y * wo, A.hand * S, freeW);
+      // (`?wyrmPaws=d`) a keyed claw blow's paw: the wrist a hand's length back along the claws' own direction (the
+      // paw curls under as it lifts, snaps out as it strikes), so the toe is still ON its target
+      const aimW = s.pawAimW[k] * freeW;
+      if (aimW > 0.001) {
+        const ad = pose.pawAim[k].dir;
+        v[13].copy(toeT).addScaledVector(ad, -A.hand * S);
+        wristT.lerp(v[13], aimW);
+      }
       // elbow back (the reverse of the hind knee), out a little; further out on a rake
       // braced / buckled forelegs bow their elbows outward (elbowsOut). A paw raised in front of the
       // chest (rear-up, airborne tuck) points the shoulder -> wrist axis forward, straight into the
@@ -1819,6 +1864,19 @@ export class Rig {
       // stomp's slam)
       const raised = Math.max(s.rear, s.airborne) * (1 - s.elbowsOut);
       const pole = v[8].copy(fwd).multiplyScalar(-1 + s.elbowsOut * 0.6).addScaledVector(left, side * (0.2 + freeW * 0.6 + s.elbowsOut * 1.6)).addScaledVector(up, -0.1 - 0.9 * raised);
+      // (`?wyrmPaws=d`) the keyed blow's elbow side
+      if (aimW > 0.001) pole.normalize().lerp(pose.pawAim[k].pole, aimW);
+      // (`?wyrmPaws=e`) the hand in line with the forearm: the arm solved shoulder -> toe over (humerus, forearm + hand),
+      // easing into full reach (soft) instead of snapping straight, the wrist on that line a forearm from the elbow
+      const lineW = s.pawLineW[k] * freeW;
+      if (lineW > 0.001) {
+        const L2 = A.forearm * S, L3 = A.hand * S;
+        const [le, lt, lw] = this._line, lb = this._bend.line[k];
+        if (snap) lb.set(0, 0, 0);
+        solveTwoBone(out.shoulder, toeT, A.humerus * S, L2 + L3, pole, le, lt, lb, 0.12);
+        lw.subVectors(lt, le).multiplyScalar(L2 / (L2 + L3)).add(le);
+        wristT.lerp(lw, lineW);
+      }
       const bend = this._bend.arms[k];
       if (snap) bend.set(0, 0, 0);
       solveTwoBone(out.shoulder, wristT, A.humerus * S, A.forearm * S, pole, out.elbow, out.wrist, bend);

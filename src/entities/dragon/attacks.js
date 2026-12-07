@@ -10,13 +10,15 @@ import { FIRE_SPELLS } from './spellsFire.js';
 import { snapFire, snapSmoke, rakeSparks, wingSlamBurst, tailSlamLine } from './meleeFx.js';
 import { wallWind } from './wallReach.js';
 import { heldMode, tellPose } from './tellPose.js';
-import { WYRM_HELD, BLUE_TIMING, blueTiming, swingWindup, swingRecover } from './tuningMotion.js';
+import { WYRM_HELD, BLUE_TIMING, blueTiming, swingWindup, swingRecover, WYRM_PAWS, WYRM_CLAW } from './tuningMotion.js';
 import { biteLead, biteSnap } from './strike.js';
 import { fixOn } from './motionFix.js';
-import { pawBlueOf, pawRedOf, blueWindup, blueAim, blueActive, blueEnd, redWindup } from './pawTells.js';
+import { pawBlueOf, pawRedOf, blueWindup, blueAim, blueActive, blueEnd, redWindup, pawsOn, clawsKeyed, clawsSwat } from './pawTells.js';
+import { clawFrame, clawHold, rakeSpec } from './clawKeys.js';
 import { reachWyrm } from '../../combat/reach.js';
 import { slamOn, movesOn, SPIN_HEAD, tailStrikeOn } from './rig/anim.js';
 import { WYRM_REACH } from './tuningReach.js';
+import { FIRE_GROUND, fireGroundOn } from './fireWarn.js';
 
 /** THE REACH (combat/reach.js, ADR-304; tuningReach.js): a hit sphere's radius (x S), drawn-size with the reach on. */
 const hr = (part, old) => (reachWyrm() ? WYRM_REACH.r[part] ?? old : old) * S;
@@ -380,13 +382,63 @@ const SWIPE_P2 = [-0.4, 0.3, 4.6];
 const SWIPE_LUNGE = 0.5; // root travel through the active phase (model units): the 2.9 leg reaches P1
 
 function swipeCurve(side) {
+  // (`?wyrmPaws=c`, ADR-wyrm-paws: the body lifts and drops the paw; p0 is where the raised paw is as the rake starts)
+  const P = pawsOn() ? WYRM_PAWS.swipe : null, P1 = P?.p1 ?? SWIPE_P1, P2 = P?.p2 ?? SWIPE_P2;
   return {
     side,
     wi: wingIndex(side), // paw / arm index (0 = left +X, 1 = right)
     p0: [side * SWIPE_P0[0], SWIPE_P0[1], SWIPE_P0[2]],
-    p1: [side * SWIPE_P1[0], SWIPE_P1[1], SWIPE_P1[2]],
-    p2: [side * SWIPE_P2[0], SWIPE_P2[1], SWIPE_P2[2]],
+    p1: [side * P1[0], P1[1], P1[2]],
+    p2: [side * P2[0], P2[1], P2[2]],
   };
+}
+
+/** A point in the chest's frame (model units, as the rig's rear-up lift), into `out` (world). */
+function chestPt(d, out, x, y, z) {
+  const c = d.model?.chest;
+  if (!c) return d.rootPt(out, x, y + 1.48, z + 1.28); // (the chest's rest spot in the root frame)
+  return out.set(x, y, z).applyMatrix4(c.matrixWorld);
+}
+
+/** The body's turn through a rake (rad, toward the striking side). 0.6 turned the root at ~140 deg/s: the standing
+ *  forepaw's spot swung round at ~35 m/s and the gait scrambled it 5 - 6 m in a 0.13 s step every rake (measured headless,
+ *  `wyrmPaws=0` and `c` alike). `?wyrmPaws=c` turns less and lets the body's twist carry the sweep (`WYRM_PAWS.swipe.turn`). */
+const rakeTurn = () => (pawsOn() ? WYRM_PAWS.swipe.turn : 0.6);
+const rakeLunge = () => (pawsOn() ? WYRM_PAWS.swipe.lunge : SWIPE_LUNGE);
+
+/** World point -> root frame (model units), into the array `a`. */
+function rootArr(d, p, a) {
+  const dx = p.x - d.position.x, dz = p.z - d.position.z, c = Math.cos(d.yaw), sn = Math.sin(d.yaw);
+  a[0] = (dx * c - dz * sn) / S;
+  a[1] = p.y / S;
+  a[2] = (dx * sn + dz * c) / S;
+  return a;
+}
+
+/**
+ * (`?wyrmPaws=c`) The swipe's windup moved by the body, like the blows the owner marked natural: it sits back on its
+ * haunches nose-up and rolls off the striking side, coiled away from it; the paw rises with the chest and is held out
+ * beside it, under it (the chest's frame).
+ */
+function pawSwipeWindup(d, w, k, dt, turn) {
+  const pose = d.pose, ov = pose.pawOv[w.wi], P = WYRM_PAWS.swipe;
+  d.turnToward(d.sense.yawTo - w.side * 0.5, d.turnRate * turn, dt);
+  const e = smoothstep(0, 0.6, k);
+  ov.w = 1;
+  chestPt(d, ov.pos, w.side * P.lift[0], P.lift[1], P.lift[2]);
+  pose.pawOvRate = lerp(4, 9, e);
+  pose.pitch = P.pitch * e;
+  pose.roll = w.side * P.roll * e;
+  pose.twist = -w.side * P.coil * e;
+  pose.lower = 0;
+  pose.bodyRate = 6;
+  pose.spread[w.wi] = 0.45;
+  pose.spreadRate = 5;
+  pose.stanceF = 0.15;
+  // the standing forepaw is set back under the sat-back chest (a calm settle step in the windup): left where it
+  // stood, the sit-back stretched it to the edge of its reach and the drop into the rake past it
+  pose.strideF = P.set * e;
+  pose.jaw = 0.25;
 }
 
 /**
@@ -394,7 +446,17 @@ function swipeCurve(side) {
  * rolls away, the far foreleg braces wide), the chest twists toward the swing, the elbow flares out;
  * the body turns so the player sits on the swing side.
  */
-function swipeWindup(d, w, k, dt, turn = 0.5) {
+function swipeWindup(d, w, k, dt, turn = 0.5, dur = 0) {
+  if (pawsOn()) return pawSwipeWindup(d, w, k, dt, turn);
+  if (clawsKeyed()) {
+    // (`?wyrmPaws=d`, ADR-wyrm-claws: the keyed rake, clawKeys.js)
+    d.turnToward(d.sense.yawTo - w.side * 0.5, d.turnRate * turn, dt);
+    clawFrame(d, w, 'rake', 'w', k, dur, dt);
+    d.pose.spread[w.wi] = 0.45;
+    d.pose.spreadRate = 5;
+    d.pose.jaw = 0.25;
+    return;
+  }
   const pose = d.pose, ov = pose.pawOv[w.wi];
   d.turnToward(d.sense.yawTo - w.side * 0.5, d.turnRate * turn, dt);
   ov.w = 1;
@@ -425,8 +487,8 @@ function rakeAim(d, w) {
   const y0 = d.yaw, x0 = d.position.x, z0 = d.position.z;
   let best = Infinity, bk = 0, bx = 0, bz = 0;
   for (let i = 0; i <= 20; i++) {
-    const k = i / 20, e = easeInOutSine(k), u = 1 - e, yaw = y0 + w.side * 0.6 * k, c = Math.cos(yaw), sn = Math.sin(yaw);
-    const x = (u * u * w.p0[0] + 2 * u * e * w.p1[0] + e * e * w.p2[0]) * S, z = (u * u * w.p0[2] + 2 * u * e * w.p1[2] + e * e * w.p2[2]) * S + SWIPE_LUNGE * S * k;
+    const k = i / 20, e = easeInOutSine(k), u = 1 - e, yaw = y0 + w.side * rakeTurn() * k, c = Math.cos(yaw), sn = Math.sin(yaw);
+    const x = (u * u * w.p0[0] + 2 * u * e * w.p1[0] + e * e * w.p2[0]) * S, z = (u * u * w.p0[2] + 2 * u * e * w.p1[2] + e * e * w.p2[2]) * S + rakeLunge() * S * k;
     const wx = x0 + x * c + z * sn, wz = z0 - x * sn + z * c, dd = Math.hypot(p.x - wx, p.z - wz);
     if (dd < best) {
       best = dd;
@@ -436,14 +498,24 @@ function rakeAim(d, w) {
     }
   }
   // (the miss, in the root frame of that moment, in model units; the later control points carry (1 - u^2) of it)
-  const yaw = y0 + w.side * 0.6 * bk, c = Math.cos(yaw), sn = Math.sin(yaw), e = easeInOutSine(bk), g = Math.max(0.35, 1 - (1 - e) * (1 - e));
+  const yaw = y0 + w.side * rakeTurn() * bk, c = Math.cos(yaw), sn = Math.sin(yaw), e = easeInOutSine(bk), g = Math.max(0.35, 1 - (1 - e) * (1 - e));
   let ax = (bx * c - bz * sn) / S / g, az = (bx * sn + bz * c) / S / g;
   const l = Math.hypot(ax, az), M = WYRM_REACH.aim;
   if (l > M) {
     ax *= M / l;
     az *= M / l;
   }
+  ax = pawAimX(w, ax);
   w.dp = { p1: [w.p1[0] + ax, w.p1[1], w.p1[2] + az], p2: [w.p2[0] + ax, w.p2[1], w.p2[2] + az], ax, az, k: 0 };
+}
+
+/** (`?wyrmPaws=b`) The aim's sideways shift, kept to what the foreleg reaches: the sweep never ends nearer the
+ *  midline than `WYRM_PAWS.swipe.inner` (the aim dragged it a metre past the far shoulder) nor swings out wider
+ *  than `out`. The sweep itself crosses the front, so a hero in front of the chest is still met. */
+function pawAimX(w, ax) {
+  if (!pawsOn()) return ax;
+  const A = WYRM_PAWS.swipe, s = w.side, lo = A.inner - s * w.p2[0], hi = A.out - s * w.p1[0];
+  return s * clamp(s * ax, Math.min(lo, 0), Math.max(hi, 0));
 }
 
 /** ... and steered through the strike (each active frame up to the arc's middle, from where the body has really
@@ -455,8 +527,8 @@ function rakeSteer(d, w, k) {
   const y0 = d.yaw, x0 = d.position.x, z0 = d.position.z;
   let best = Infinity, bk = k, bx = 0, bz = 0;
   for (let i = 0; i <= 10; i++) {
-    const kk = k + ((1 - k) * i) / 10, e = easeInOutSine(kk), u = 1 - e, yaw = y0 + w.side * 0.6 * (kk - k), c = Math.cos(yaw), sn = Math.sin(yaw);
-    const x = (u * u * w.p0[0] + 2 * u * e * D.p1[0] + e * e * D.p2[0]) * S, z = (u * u * w.p0[2] + 2 * u * e * D.p1[2] + e * e * D.p2[2]) * S + SWIPE_LUNGE * S * (kk - k);
+    const kk = k + ((1 - k) * i) / 10, e = easeInOutSine(kk), u = 1 - e, yaw = y0 + w.side * rakeTurn() * (kk - k), c = Math.cos(yaw), sn = Math.sin(yaw);
+    const x = (u * u * w.p0[0] + 2 * u * e * D.p1[0] + e * e * D.p2[0]) * S, z = (u * u * w.p0[2] + 2 * u * e * D.p1[2] + e * e * D.p2[2]) * S + rakeLunge() * S * (kk - k);
     const wx = x0 + x * c + z * sn, wz = z0 - x * sn + z * c, dd = Math.hypot(p.x - wx, p.z - wz);
     if (dd < best) {
       best = dd;
@@ -465,13 +537,14 @@ function rakeSteer(d, w, k) {
       bz = p.z - wz;
     }
   }
-  const yaw = y0 + w.side * 0.6 * (bk - k), c = Math.cos(yaw), sn = Math.sin(yaw), e = easeInOutSine(bk), g = Math.max(0.35, 1 - (1 - e) * (1 - e));
+  const yaw = y0 + w.side * rakeTurn() * (bk - k), c = Math.cos(yaw), sn = Math.sin(yaw), e = easeInOutSine(bk), g = Math.max(0.35, 1 - (1 - e) * (1 - e));
   let ax = D.ax + (0.6 * (bx * c - bz * sn)) / S / g, az = D.az + (0.6 * (bx * sn + bz * c)) / S / g;
   const l = Math.hypot(ax, az), M = WYRM_REACH.aim;
   if (l > M) {
     ax *= M / l;
     az *= M / l;
   }
+  ax = pawAimX(w, ax);
   D.p1[0] = w.p1[0] + ax;
   D.p1[2] = w.p1[2] + az;
   D.p2[0] = w.p2[0] + ax;
@@ -482,7 +555,24 @@ function rakeSteer(d, w, k) {
 
 function swipeActive(d, w, k, dt, dur) {
   const pose = d.pose, ov = pose.pawOv[w.wi];
+  if (clawsKeyed()) {
+    clawFrame(d, w, 'rake', 'a', k, dur, dt);
+    if (w.ck?.slapNow) clawSlap(d, w);
+    const P = rakeSpec(w);
+    // the root turns into the sweep and travels, both on a bell (no jolt as the strike starts or ends) leaning early,
+    // 12k(1-k)^2: fastest a third of the way in, so the body leads the paw (on 6k(1-k), fastest halfway, the blind
+    // watcher read the paw pulling the body: the paw's peak 1.02 s, the chest's and hips' 1.09)
+    const kk = clamp(k, 0, 1), bell = 12 * kk * (1 - kk) * (1 - kk);
+    d.yaw -= (w.side * P.turn * bell * dt) / Math.max(0.05, dur);
+    // (the swat lunges on after a hero past its reach of the ground: `lungeX`, clawKeys.js clawAim)
+    d.moveForward(((P.lunge * S + (w.ck?.lungeX ?? 0)) * bell) / Math.max(0.05, dur), dt);
+    pose.spread[w.wi] = 0.4;
+    pose.jaw = 0.5;
+    return;
+  }
   ov.w = 1;
+  // (`?wyrmPaws=c`: the rake starts where the body has raised the paw)
+  if (pawsOn() && !w.aimed && d.rig?.pt?.arms?.[w.wi]?.toe) rootArr(d, d.rig.pt.arms[w.wi].toe, (w.p0 = [0, 0, 0]));
   if (!w.aimed) rakeAim(d, w);
   else rakeSteer(d, w, k);
   rootBezier(d, ov.pos, w.p0, w.dp?.p1 ?? w.p1, w.dp?.p2 ?? w.p2, easeInOutSine(k));
@@ -493,8 +583,19 @@ function swipeActive(d, w, k, dt, dur) {
   pose.lower = 0.3;
   pose.pitch = 0.1;
   pose.bodyRate = 9;
-  d.yaw += (w.side * 0.6 * dt) / Math.max(0.05, dur);
-  d.moveForward((SWIPE_LUNGE * S) / Math.max(0.05, dur), dt);
+  if (pawsOn()) {
+    // the body drops forward and twists into the rake, a little ahead of the paw (it carries the paw down)
+    const P = WYRM_PAWS.swipe, u = smoothstep(0, 0.6, k);
+    pose.pitch = lerp(P.pitch, P.drop, u);
+    pose.lower = lerp(0, P.lower, u);
+    pose.twist = lerp(-w.side * P.coil, w.side * P.twist, u);
+    pose.roll = w.side * P.roll;
+    pose.bodyRate = 14;
+    pose.stanceF = 0.15;
+    pose.strideF = P.set;
+  }
+  d.yaw += (w.side * rakeTurn() * dt) / Math.max(0.05, dur);
+  d.moveForward((rakeLunge() * S) / Math.max(0.05, dur), dt);
   pose.jaw = 0.5;
 }
 
@@ -502,8 +603,24 @@ function swipeActive(d, w, k, dt, dur) {
  * The raking paw slaps down where the arc ended (as far as the leg reaches: claws in the ground,
  * dust) and plants there as a ground contact; the gait later steps it home.
  */
-function swipeRecover(d, w, k) {
+function swipeRecover(d, w, k, dur = 0) {
   const pose = d.pose, ov = pose.pawOv[w.wi];
+  if (clawsKeyed() && w.ck) {
+    // (inside a string, `dur` 0: the recovery runs squeezed under the next windup, the paw comes straight down)
+    const P = rakeSpec(w);
+    if (clawFrame(d, w, dur > 0 ? 'rake' : 'rakeChain', 'r', k, dur, 1 / 60) && !P.slap) {
+      // the claws in the ground: dust, the step, three short gashes the way the paw swept
+      const p = w.ck.plant;
+      d.fx.dustRing(p.x, p.z, 0.35 * S, 12, 0.45);
+      d.emit('dragon:step', { x: p.x, z: p.z, heavy: false });
+      const sx = -d.fwd.z * w.side, sz = d.fwd.x * w.side; // (across the front, toward the midline)
+      wyrmMark(d, p.x, p.z, 'cut', TUNING.world.marks.rake, -sx + d.fwd.x * 0.6, -sz + d.fwd.z * 0.6, TUNING.world.marks.clawLen * 0.7, 3);
+    }
+    if (w.ck.slapNow) clawSlap(d, w);
+    // (the paw lands near its home: the gait steps it when it needs to; `restep` forces one)
+    if (w.ck.planted && P.restep != null && k >= P.restep) pose.restep = 1;
+    return;
+  }
   if (!w.plant) {
     w.plant = d.rig.clampPaw(w.wi, d.rootPt(V(), w.p2[0], 0, w.p2[2]));
     w.from = V().copy(d.rig.pt.arms[w.wi].toe);
@@ -528,9 +645,23 @@ function swipeRecover(d, w, k) {
   if (w.planted) pose.restep = 1; // the planted paw steps home within the recovery
 }
 
+/** (`?wyrmPaws=f`) The swat's paw hits the ground (clawKeys.js `slap`): dust off the claws, the thud, a small shake, and
+ *  the three claws' gash the way they drag on. */
+function clawSlap(d, w) {
+  const C = w.ck, p = C?.touch, dir = C?.dragDir, SL = rakeSpec(w).slap;
+  if (!p || !dir || !SL) return;
+  d.fx.dustRing(p.x, p.z, 0.5 * S, 18, 0.75);
+  d.emit('dragon:step', { x: p.x, z: p.z, heavy: false });
+  d.game.shake?.(SL.shake);
+  const M = TUNING.world.marks;
+  wyrmMark(d, p.x, p.z, 'cut', M.rake, dir.x, dir.z, SL.drag * S + M.clawLen * 0.4, 3);
+}
+
 function swipeHit(d, a, w, spec) {
   const ap = d.rig.pt.arms[w.wi];
-  d.fx.clawTrail?.(w.wi, ap.toe, spec?.kind === 'overhead'); // the paw's burning wake (every active frame)
+  // the paw's burning wake (every active frame). (`?wyrmPaws=f`: none; the owner on the swat, 2026-12-07: "get rid of
+  // the animation trail effects showing the arm motion")
+  if (!clawsSwat()) d.fx.clawTrail?.(w.wi, ap.toe, spec?.kind === 'overhead');
   if (a.hitDone) return;
   _b.lerpVectors(ap.elbow, ap.wrist, 0.5);
   // the paw sphere covers the four claws around the toe; plus the wrist and the forearm
@@ -562,9 +693,9 @@ const swipe = {
     a.w = swipeCurve(d.sense.ang >= 0 ? 1 : -1); // + = player on the model-left (+X) side
   },
   update(d, a, dt) {
-    if (a.phase === 'windup') swipeWindup(d, a.w, a.k, dt);
+    if (a.phase === 'windup') swipeWindup(d, a.w, a.k, dt, 0.5, a.dur);
     else if (a.phase === 'active') swipeActive(d, a.w, a.k, dt, a.dur);
-    else swipeRecover(d, a.w, a.k);
+    else swipeRecover(d, a.w, a.k, a.dur);
   },
   hit(d, a) {
     if (a.phase === 'active') swipeHit(d, a, a.w, T.swipe);
@@ -1268,7 +1399,7 @@ const fireball = {
     const r = Math.hypot(t.x, t.z), max = 30;
     if (r > max) t.multiplyScalar(max / r);
     t.y = 0;
-    const real = d.fx.launchFireball(from, t, a.volley);
+    const real = d.fx.launchFireball(from, t, a.volley, i > 0);
     a.recoil = 1;
     a.headX = i === 0 ? 0 : i === 1 ? -FIREBALL_JERK : FIREBALL_JERK; // shell 1 flies to the model-right flank
     // the windup only guessed the flight from the start distance: re-time the timing flash to the
@@ -1703,20 +1834,23 @@ const CLAW = {
   part: 'claw',
   init(d, a, h) {
     h.w = swipeCurve((h.spec.side || 1) * a.side0);
+    h.w.inString = true;
     h.wi = h.w.wi;
   },
   enterWindup(d, a, h) {
     autoSide(d, a, h, (s) => {
       h.w = swipeCurve(s);
+      h.w.inString = true;
       h.wi = h.w.wi;
     });
   },
   windup(d, a, h, k, dt) {
-    swipeWindup(d, h.w, k, dt, h.spec.turn ?? 0.5);
-    if (h.holdK > 0) {
+    swipeWindup(d, h.w, k, dt, h.spec.turn ?? 0.5, h.base ?? a.dur); // (the windup's own length: a hold comes after it)
+    if (h.holdK > 0 && clawsKeyed()) clawHold(d, h.w, h.holdK);
+    else if (h.holdK > 0) {
       // a delayed claw: the cocked paw lifts a little higher and trembles, the head lowers to watch
       const ov = d.pose.pawOv[h.wi], e = smoothstep(0, 0.35, h.holdK);
-      ov.pos.y += (0.35 * e + Math.sin(d.time * 29) * 0.05 * e) * S;
+      ov.pos.y += ((pawsOn() ? WYRM_PAWS.swipe.hold : 0.35) * e + Math.sin(d.time * 29) * 0.05 * e) * S;
       d.pose.jaw = 0.15;
       d.pose.lower += 0.08 * e;
     }
@@ -1725,7 +1859,7 @@ const CLAW = {
     swipeActive(d, h.w, k, dt, a.dur);
   },
   recover(d, a, h, k) {
-    swipeRecover(d, h.w, k);
+    swipeRecover(d, h.w, k); // (the recovery runs under the next windup: its own length is not a.dur)
   },
   hit(d, a, h, stage) {
     if (stage === 'active') swipeHit(d, a, h.w, h.spec);
@@ -1758,16 +1892,38 @@ const OVERHEAD = {
     if (blueWindup(d, h, k, dt)) return;
     const pose = d.pose, side = h.w.side, ov = pose.pawOv[h.wi];
     d.turnToward(d.sense.yawTo - side * 0.2, d.turnRate * (h.spec.turn ?? 0.8), dt);
+    if (clawsKeyed()) {
+      // (`?wyrmPaws=d`, ADR-wyrm-claws) the keyed smash: clawKeys.js, WYRM_CLAW.smash
+      clawFrame(d, h.w, 'smash', 'w', k, h.base ?? a.dur, dt);
+      if (h.holdK > 0) clawHold(d, h.w, h.holdK, 'smash');
+      pose.spread[h.wi] = 0.72;
+      pose.spread[1 - h.wi] = 0.45;
+      pose.spreadRate = 5;
+      pose.jaw = 0.4 + 0.25 * smoothstep(0, 0.7, k);
+      return;
+    }
     ov.w = 1;
     // up out of the stance beside the chest, then high over the shoulder, claws spread; the chest
     // lifts and twists toward the raised paw, the weight shifts onto the other three legs
     const e = smoothstep(0, 0.7, k);
-    d.rootPt(ov.pos, side * lerp(1.4, OVH_RAISE[0], e), lerp(0.6, OVH_RAISE[1], e) + 0.25 * Math.sin(k * Math.PI), lerp(2.3, OVH_RAISE[2], e));
-    pose.pawOvRate = 7;
-    pose.pitch = -0.14 * e;
-    pose.lower = -0.1 * e;
-    pose.roll = side * 0.08 * e;
-    pose.twist = side * 0.18 * e;
+    if (pawsOn()) {
+      // (`?wyrmPaws=c`) it sits back on its haunches and the paw rises with the chest, held in front under it
+      const P = WYRM_PAWS.stomp;
+      chestPt(d, ov.pos, side * P.lift[0], P.lift[1], P.lift[2]);
+      pose.pawOvRate = lerp(4, 9, e);
+      pose.pitch = P.pitch * e;
+      pose.lower = 0;
+      pose.roll = side * 0.06 * e;
+      pose.twist = side * 0.1 * e;
+      pose.bodyRate = 6;
+    } else {
+      d.rootPt(ov.pos, side * lerp(1.4, OVH_RAISE[0], e), lerp(0.6, OVH_RAISE[1], e) + 0.25 * Math.sin(k * Math.PI), lerp(2.3, OVH_RAISE[2], e));
+      pose.pawOvRate = 7;
+      pose.pitch = -0.14 * e;
+      pose.lower = -0.1 * e;
+      pose.roll = side * 0.08 * e;
+      pose.twist = side * 0.18 * e;
+    }
     pose.spread[h.wi] = 0.72;
     pose.spread[1 - h.wi] = 0.45;
     pose.spreadRate = 5;
@@ -1788,12 +1944,24 @@ const OVERHEAD = {
     // the arc's top: above the raised paw, a third of the way to the smash point
     d.rootPt(h.p1, lerp(side * OVH_RAISE[0], lx, 0.35), OVH_RAISE[1] + 0.9, lerp(OVH_RAISE[2], lz, 0.35));
     h.p0.copy(d.rig.pt.arms[h.wi].toe);
+    // (`?wyrmPaws=c`: from where the body raised the paw, straight down over a low top)
+    if (pawsOn()) h.p1.lerpVectors(h.p0, h.slam, 0.4).y += WYRM_PAWS.stomp.top * S;
+    // (`?wyrmPaws=d`) the keyed smash ends on the ground at the smash point
+    if (clawsKeyed() && h.w.ck) h.w.ck.to = V().set(h.slam.x, 0, h.slam.z);
     h.lungeV = (travel * S) / Math.max(0.05, a.dur);
     blueAim(d, h);
   },
   active(d, a, h, k, dt) {
     if (blueActive(d, h, k, dt)) return;
     const pose = d.pose, side = h.w.side, ov = pose.pawOv[h.wi];
+    if (clawsKeyed() && h.w.ck) {
+      // (the lunge carries the root, and with it the smash point: it is in the world, so the paw still lands on it)
+      clawFrame(d, h.w, 'smash', 'a', k, a.dur, dt);
+      pose.spread[h.wi] = 0.5;
+      pose.jaw = 0.75;
+      if (h.lungeV > 0) d.moveForward(h.lungeV, dt);
+      return;
+    }
     ov.w = 1;
     // over the top and down, accelerating into the ground
     const u = k * k;
@@ -1806,9 +1974,15 @@ const OVERHEAD = {
     pose.pawOvRate = 45;
     pose.pitch = lerp(-0.14, 0.24, u);
     pose.lower = lerp(-0.1, 0.32, u);
+    if (pawsOn()) {
+      // the body drops out of its sit and carries the paw down (a little ahead of it)
+      const P = WYRM_PAWS.stomp, b = smoothstep(0, 0.7, k);
+      pose.pitch = lerp(P.pitch, P.drop, b);
+      pose.lower = lerp(0, P.lower, b);
+    }
     pose.roll = -side * 0.1 * u;
     pose.twist = side * 0.32;
-    pose.bodyRate = 10;
+    pose.bodyRate = pawsOn() ? 14 : 10;
     pose.spread[h.wi] = 0.5;
     pose.jaw = 0.75;
     if (h.lungeV > 0) d.moveForward(h.lungeV, dt);
@@ -1826,6 +2000,10 @@ const OVERHEAD = {
   },
   recover(d, a, h, k) {
     const pose = d.pose, ov = pose.pawOv[h.wi];
+    if (clawsKeyed() && h.w.ck && !(h.look && h.look !== '0')) {
+      clawFrame(d, h.w, 'smash', 'r', k, 0, 1 / 60);
+      return;
+    }
     if (h.plant && !h.planted) {
       ov.w = 1;
       // (the motion audit: the paw slides from where its strike left it onto the plant over the first 15 %
@@ -2339,15 +2517,19 @@ function autoSide(d, a, h, apply) {
  * the blow was the attack's own. `G` = the hit's `ground` data {w, linger, tick, tickDamage, burn,
  * delay, speed}. The world catches along it (ADR-107).
  */
-function groundFire(d, a, ax, az, bx, bz, G) {
+function groundFire(d, a, ax, az, bx, bz, G, roll = false) {
   const H = d.hazards;
   if (!G || !H?.strip || !Number.isFinite(ax + az + bx + bz)) return null;
+  const ig = TUNING.world?.ignite?.strip ?? 1;
   const ref = H.strip({
-    kind: 'meleeFire', attack: a.name, ax, az, bx, bz, w: G.w, speed: G.speed ?? 45, linger: G.linger,
+    kind: 'meleeFire', attack: a.name, ax, az, bx, bz, w: G.w, speed: roll ? FIRE_GROUND.speed : G.speed ?? 45, linger: G.linger,
     tick: G.tick, tickDamage: G.tickDamage, tickBurn: G.burn ?? 0, delay: G.delay ?? 0.05,
     noBlow: true, // contact fire only (the strip's front would be a second, red blow)
+    // (rolled out: the grass catches as the front reaches it, FIRE_GROUND)
+    ignite: roll ? { n: 2, r: G.w * 0.6, k: ig } : null,
   });
-  const W = d.game.world, ig = TUNING.world?.ignite?.strip ?? 1;
+  if (roll) return ref;
+  const W = d.game.world;
   for (let i = 0; i <= 2; i++) {
     const x = lerp(ax, bx, i / 2), z = lerp(az, bz, i / 2);
     W?.scorch?.burnCircle?.(x, z, G.w * 0.6, 0.4, 0.9);
@@ -2740,6 +2922,7 @@ const TAIL_SLAM = {
 // any side: the windup whirls it round to face him first (`turn` rad/s).
 const FIRE_SNAP = {
   part: 'mouth',
+  fire: true, // (its windup puffs smoke: fireWarn.js)
   init(d, a, h) {
     h.aimYaw = 0;
     h.next = 0;
@@ -2818,8 +3001,12 @@ const FIRE_SNAP = {
         d.emit('dragon:breathStart');
         // the ground the gout reaches burns on for a moment
         const G = Sp.ground;
-        // (from under the neck: the gout splashes back under the thrusting head)
-        if (G) groundFire(d, a, nb.x + sa * 0.5 * S, nb.z + ca * 0.5 * S, m.x + sa * Sp.range * 0.9, m.z + ca * Sp.range * 0.9, G);
+        // (from under the neck: the gout splashes back under the thrusting head; FIRE_GROUND: from under the jaws, rolling
+        // out along the gout)
+        if (G && fireGroundOn()) {
+          const j = d.fx.fireFrom?.(m) ?? m, bk = FIRE_GROUND.back * S;
+          groundFire(d, a, j.x - sa * bk, j.z - ca * bk, j.x + sa * Sp.range * 0.9, j.z + ca * Sp.range * 0.9, G, true);
+        } else if (G) groundFire(d, a, nb.x + sa * 0.5 * S, nb.z + ca * 0.5 * S, m.x + sa * Sp.range * 0.9, m.z + ca * Sp.range * 0.9, G);
       }
     }
   },
@@ -2870,6 +3057,7 @@ const EMBER_RAKE = {
   enterWindup(d, a, h) {
     autoSide(d, a, h, (s) => {
       h.w = swipeCurve(s);
+      h.w.inString = true;
       h.wi = h.w.wi;
     });
     h.lastX = h.lastZ = NaN;

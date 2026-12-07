@@ -11892,6 +11892,10 @@ async function scenarioBroodBusy() {
   // (the same for the neck, `?wyrmNeck=0` (ADR-wyrm-neck): its chest carry and lost look shift the moves by frames
   // again and the one late cue is gone)
   setLook('wyrmNeck', '0');
+  // (the same for the fire snap's rolled-out ground, `?fireGround=0` (ADR-fire-tells): it burns him and lights the
+  // grass at other moments, and the one late cue is gone again)
+  const FW = await imp('src/entities/dragon/fireWarn.js');
+  FW.FIRE_GROUND.on = false;
   // (the drakelings, `?phoenix=off`: their dives after busyWait are the subject; the phoenixes: PHOENIX)
   const PHX = await imp('src/entities/dragon/phoenix.js'), phx0 = PHX.phoenixLook();
   PHX.setPhoenixLook('off');
@@ -12010,6 +12014,7 @@ async function scenarioBroodBusy() {
   G.watch = null;
   setLook('wyrmFix', null);
   setLook('wyrmNeck', null);
+  FW.FIRE_GROUND.on = true;
   PHX.setPhoenixLook(phx0);
   return G;
 }
@@ -12059,7 +12064,7 @@ async function scenarioPhoenix() {
       if (!c.alive) continue;
       if (c.state === 'pwind') k++;
       if (!Number.isFinite(c.x + c.y + c.z + c.vx + c.vy + c.vz)) nan++;
-      maxY = Math.max(maxY, c.y);
+      if (!(c.spitT > 0)) maxY = Math.max(maxY, c.y); // (not while it is spat from the jaws: fireWarn.js FIRE_SPIT)
       // (the hero steps aside the moment a dive is committed: it must not follow him)
       if (c.state === 'strike' && c.st < 0.02 && sidestep < 2) { sidestep++; p.position.x += 1.2; }
     }

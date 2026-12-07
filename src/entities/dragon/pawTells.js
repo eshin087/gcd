@@ -24,6 +24,29 @@ export const pawBlueOf = (spec) => (spec?.tell === TELL.BLUE ? pick('pawBlue', P
 /** The stomp's option (read once when it starts). */
 export const pawRedOf = () => pick('pawRed', PAW_RED_OPTS);
 
+// THE PAW BLOWS MOVED BY THE BODY (tuningMotion.js WYRM_PAWS, ADR-wyrm-paws): `?wyrmPaws=c` the claw swipes and the white
+// overhead sit back and drop with the body, the paw kept under the chest. The default is `f`, the swat (ADR-wyrm-claws; the
+// owner's pick 2026-12-07: the claw combo "Yes, keep it", then both moves); '0' the claw blows as before.
+const PAWS_MODE = (() => {
+  try {
+    const v = new URLSearchParams(globalThis.location?.search ?? '').get('wyrmPaws');
+    return v === '0' || v === 'c' || v === 'd' || v === 'e' || v === 'f' ? v : 'f';
+  } catch {
+    return 'f';
+  }
+})();
+/** Are the paw blows moved by the body (`?wyrmPaws=c`)? */
+export const pawsOn = () => PAWS_MODE === 'c';
+/** Are the claw blows keyed (`?wyrmPaws=d|e|f`, ADR-wyrm-claws: clawKeys.js)? */
+export const clawsKeyed = () => PAWS_MODE === 'd' || PAWS_MODE === 'e' || PAWS_MODE === 'f';
+/** Is the rake the swat (`?wyrmPaws=f`: `e`'s arm, the paw cocked out wide and swung across into the ground; the owner,
+ *  2026-12-07, on `e`: "the arm is too stiff ... swat a fly and do a sideways swipe and hit the ground naturally")? */
+export const clawsSwat = () => PAWS_MODE === 'f';
+/** Do the keys also shape the paw and the elbow (`d`: the claws' direction and the elbow's side, on the GLB)? `e` leaves
+ *  them to the leg, as every other paw blow does: the paw in line with its forearm, the model's own elbow (the owner,
+ *  2026-12-07, on `d`: "the claw hand area is bending down unnaturally ... only [at] the joints"). */
+export const clawsShaped = () => PAWS_MODE === 'd';
+
 // ---------------------------------------------------------------- blue: the overhead's options
 /** Windup (k 0..1 of its own windup, 1 through a hold). `h.look` set at the hit's init. */
 export function blueWindup(d, h, k, dt) {
