@@ -113,13 +113,13 @@ class ModelFist {
  *  stock fist's middle: the arm does reach it, the hand is simply not his). So that fist is drawn as his right glove
  *  mirrored into a left one (tripoHand.js 'sword.glove'), `dz` m down the grip (the right glove's fingers span ~10 cm of
  *  it), and turned round the grip every frame until its wrist faces the left forearm (ModelFist, as the model fist).
- *  `?tripoOffFist=0`: the stock fist as before. */
+ *  `?tripoOffFist=1` turns it on; OFF by default (the stock fist) until the owner says this is the fist they meant. */
 export const TRIPO_OFF_FIST = Object.freeze({ dz: -0.098 });
 const OFF_FIST = (() => {
   try {
-    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoOffFist') === '0');
+    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoOffFist') === '1';
   } catch {
-    return true;
+    return false;
   }
 })();
 // (mirrored across the grip's plane: the forearm leaves the left glove on the other side of the grip)

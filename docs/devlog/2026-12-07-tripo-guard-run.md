@@ -45,7 +45,8 @@ down both charges. Their notes, and what was found:
   model's glove; the left forearm reaches it (4 cm), the hand is not his. The gcd2 session's notes (shared notes
   folder, ADR-tripo-model-fist) fixed the same fault for open-handed models with the segmented glove turned to the
   forearm. Fix: that glove mirrored into a left one, 9.8 cm down the grip, turned to the left forearm (`ModelFist`, now
-  given a side; it snaps when the hand closes on the grip). Left forearm's end 2.4 cm from it (`?tripoOffFist=0` before).
+  given a side; it snaps when the hand closes on the grip). Left forearm's end 2.4 cm from it. Behind `?tripoOffFist=1`, OFF by default: the parent session asked the owner whether
+  this is the fist they meant (no screenshot of their moment), and filmed close in the guard and the charge for the page.
 - **Charge:** costume 11's charge is the same `chargePose`; filmed beside the Tripo's, what reads better there is its long
   coat over the wide stance and a cloak that hangs straight, while the Tripo cloak (skinned hips → chest) wrings with
   the 31° turn between hips and chest. `chargePose` now takes every part from `TRIPO_CHARGE` (each optional):

@@ -50,7 +50,8 @@
   - `?tripoSeal` (on with the Tripo fixes; `=0` as before): a core inside the coat (`TRIPO_CORE`: an elliptic tube from
     the trousers' top to the chest, 1.5-3 cm inside the coat, bent with the body in the cloth's own skin, in the coat's
     ink and fold tone), and the trousers drawn inside too, in the lining, as the cloth already was.
-  - `?tripoOffFist` (on wherever the sword hand is a glove; `=0` the stock fist): the fist on the grip is his right
+  - `?tripoOffFist=1` (OFF by default until the owner confirms this is the fist they meant; then on wherever the sword
+    hand is a glove): the fist on the grip is his right
     glove mirrored into a left one (`tripoHand.js` 'sword.glove'), `TRIPO_OFF_FIST.dz` 0.098 m down the grip, turned
     round it every frame until its wrist faces the left forearm (`ModelFist`, given the mirrored glove's side; it turns
     at once when the hand closes on the grip). Measured: the left forearm's end 2.4 cm from the glove.
@@ -58,4 +59,5 @@
   suites wear the Wanderer and have no `location`, so they never see a switch. The seal adds 260 triangles to the
   cloak's skin (skinned on the CPU with it) and draws the trousers twice (outside and lining), as the cloth already is. The charge waits on
   the owner's pick between `c`, `d` and today's; the picked one becomes the default in `tripoPose.js`, its line in
-  `HANDOVER.md`.
+  `HANDOVER.md`. The left glove waits on the owner's word that the stock fist is the one they meant; then
+  `OFF_FIST` in `gear/tripo.js` defaults on (`=0` the switch back).

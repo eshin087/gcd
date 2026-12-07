@@ -187,7 +187,8 @@ not stack history here (that is the devlog's job). Keep each section short.
   round-1 options (`a` the front foot at the foe, `b` half the coil) were turned down: "i still don't like the leg
   placement, angles, overall shape, and the way the arms and sword are being held. something about the cape gets
   twisted too"; `c` (costume 11's charge) and `d` (a high guard) wait on a pick. With them, on by default: his waist and
-  knees sealed (`?tripoSeal=0`) and the left hand on the grip his own glove (`?tripoOffFist=0`).
+  knees sealed (`?tripoSeal=0` before). The left hand on the grip as his own glove (`?tripoOffFist=1`) is OFF until the
+  owner confirms the stock fist is the "another close fist" they meant.
 - **[owner, 2026-12-02] Smoother joins and gripping feet are ON** (ADR-hero-joins `?joins=c`, ADR-hero-feet-plant
   `?feetPlant=a`; `=0` gives the old motion). Picked on film: a move's way out no longer stops a limb dead, and in his
   cuts a planted foot holds its spot and re-steps instead of sliding. Joins `a` and `b` (inertialization) were worse
