@@ -1,4 +1,4 @@
-## ADR-tripo-guard-run — The Tripo hero's guard, charge and run sword, behind switches (2026-12-07)
+## ADR-tripo-guard-run — The Tripo hero's guard, charge and run sword; his waist and knees sealed, his left hand his glove (2026-12-07)
 
 - **Context:** the owner, 2026-12-07, of the game's hero (the Tripo segmented look, ADR-tripo-default): "when guarding,
   the cloak, leg, and arm angle and character bent pose looks very off and awkward ... the foot placement looks unnatural
@@ -17,21 +17,45 @@
   - **The run:** the model's own run clip (`?tripoAnim`) swings the sword arm freely (elbow 16-117°) and the hand sits
     on the model's all-but-fixed wrist (`REST_BEND` 0.15), so every stride the blade swings from 70° down (the tip at
     the ground) to 62° up (the tip 1.86 m, over his head), up to 30 cm a frame.
-- **Decision:** three URL switches, OFF by default (today's motion), read only on a rig wearing the Tripo model; the
-  numbers in `src/entities/player/tripoPose.js`:
-  - `?tripoGuard=a`: the chest 12° (spX 0.12 + 0.06 k), the head level, the sword elbow hanging (pole down, the arm
-    solver kept 0.2 of the way), the hands up over 0.14 s (the block itself is up at once, as before). `b`: `a`, and
-    the feet settle into a fighting base (the right foot back 0.17 m and turned out 40°, the left at the foe): it bends
-    the owner's `?guardFeet=a`, offered beside it.
-  - `?tripoCharge=a`: the front toe at the foe (5°), the rear turned out (43°), knees over them; the body 0.17 m down,
-    not 0.25; a held press's gather 40 % of its drop (eased, so a release into the rest of the windup does not pop);
-    the game's sword elbow out at his side (the solver eased off over 0.15 s in the charge); no updraft on the cloak.
-    `b`: `a` with half the coil.
-  - `?tripoRunSword=a`: the clip's sword arm swings 0.35 as far about its own mean, the blade turned 0.75 of the way to
-    a carry forward and down beside the right leg (14° out, 26° down) and the wrist free to 0.8 rad to hold it: the
-    blade sways 34° (was 132°), the tip 0.12-0.67 m up, at most 8.6 cm a frame. `b`: the game's own sword arm and
-    blade on the clip's legs; measured worse (the blade 1.1 m out at his right side, as the game's run puts it on this
-    rig) and not put to the owner.
-- **Consequences:** nothing changes for a player until the owner picks; every other look reads none of it. The
-  headless suites wear the Wanderer and have no `location`, so they never see a switch. A picked option becomes the
-  Tripo look's default in `tripoPose.js` (as `GUARD_SINK_TRIPO` did), and its line goes in `HANDOVER.md`.
+  - Round 1 went to the owner as options on a decision page. Their answers: guard **b**, run sword **a**, neither
+    charge ("i still don't like the leg placement, angles, overall shape, and the way the arms and sword are being held.
+    something about the cape gets twisted too. look at costume 11 on how it did the charge there for one of the
+    options"), and two faults: "when guarding the upper leg torso area of gcd model starts clipping and looks like
+    [holes] ... this happens during the heavy charge pose as well", and "the right hand is having the bug where its
+    replacing the hand with another close fist" (the fault ADR-tripo-model-fist fixed for open-handed models).
+  - **The holes,** found on a bright backdrop: the model's coat has no points at his sides between 0.92 and 1.10 m
+    (rest), so with the hands up at the grip (the guard, the charge, two-handed cuts) the background shows straight
+    through his waist (standing, the arms hang over the gap); and the trousers were drawn from the outside only, so a
+    bent knee or hip, where the rigid pieces part, was see-through. Re-weighting the cloth to the body did not close
+    the side gap: it is missing cloth, not a bad weight.
+  - **The second fist:** in every two-handed hold the game hides the free hand and shows its stock fist on the grip
+    (`hands.js` `buildFreeHand`), a small bare fist of another make pressed against the segmented model's gloved right
+    fist (their middles 9-10 cm apart). The left forearm does reach it (its end 4 cm from the fist's middle): the hand
+    on it is simply not his.
+- **Decision:**
+  - `?tripoGuard=b` is the Tripo look's guard (`=0` the guard before; `a` kept): the chest 12° (spX 0.12 + 0.06 k), the
+    head level, the sword elbow hanging (pole down, the arm solver kept 0.2 of the way), the hands up over 0.14 s, and
+    the feet settle into a fighting base (the right foot back 0.17 m and turned out 40°, the left at the foe). It bends
+    ADR-308's `?guardFeet=a` (feet stay where he stands) on the Tripo look only.
+  - `?tripoRunSword=a` is the Tripo look's run (`=0` the run before): the clip's sword arm swings 0.35 as far about its
+    own mean, the blade turned 0.75 of the way to a carry forward and down beside the right leg (14° out, 26° down), the
+    wrist free to 0.8 rad to hold it: the blade sways 34° (was 132°), the tip 0.12-0.67 m up, at most 8.6 cm a frame.
+  - The charge's round-1 options are gone; two new ones, off until picked (`tripoPose.js` `TRIPO_CHARGE`; every field
+    `anim.js` `chargePose` reads is optional, the rest today's): `c` costume 11's charge (its feet, sink, hands and
+    blade; the same 52° turn carried by the hips, 19° wrung between hips and chest, not 31°, because this cloak is
+    skinned from the hips to the chest and the wring twisted it; no updraft; the arm solver off), and `d` a high guard
+    (the front foot at the foe, the rear turned out 46° with its knee over its toes, 11 cm down, the weight back, upright,
+    the trunk turned ~45° as one, both hands beside the right cheek with the elbows down, the blade up beside his head
+    tipping out and back as it charges).
+  - `?tripoSeal` (on with the Tripo fixes; `=0` as before): a core inside the coat (`TRIPO_CORE`: an elliptic tube from
+    the trousers' top to the chest, 1.5-3 cm inside the coat, bent with the body in the cloth's own skin, in the coat's
+    ink and fold tone), and the trousers drawn inside too, in the lining, as the cloth already was.
+  - `?tripoOffFist` (on wherever the sword hand is a glove; `=0` the stock fist): the fist on the grip is his right
+    glove mirrored into a left one (`tripoHand.js` 'sword.glove'), `TRIPO_OFF_FIST.dz` 0.098 m down the grip, turned
+    round it every frame until its wrist faces the left forearm (`ModelFist`, given the mirrored glove's side; it turns
+    at once when the hand closes on the grip). Measured: the left forearm's end 2.4 cm from the glove.
+- **Consequences:** guard b and run sword a change the game's hero; every other look reads none of it. The headless
+  suites wear the Wanderer and have no `location`, so they never see a switch. The seal adds 260 triangles to the
+  cloak's skin (skinned on the CPU with it) and draws the trousers twice (outside and lining), as the cloth already is. The charge waits on
+  the owner's pick between `c`, `d` and today's; the picked one becomes the default in `tripoPose.js`, its line in
+  `HANDOVER.md`.

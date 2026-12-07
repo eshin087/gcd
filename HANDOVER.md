@@ -179,6 +179,15 @@ not stack history here (that is the devlog's job). Keep each section short.
   Tripo hero": every other look keeps `today`'s deep crouch; `a` / `c` the others filmed). The guard sinks the hips 9 cm, the knees 58 deg and pointing ahead
   (before: 26 cm, 92 deg, pushed out: a frog squat once the feet stayed planted). Picked of three filmed crouches
   (A 74 deg, B 58, C 45) on the Tripo hero: "the leg movement and bent shape is still looking bad and unnatural".
+- **[owner, 2026-12-07] The Tripo hero's guard B and his run sword A** (ADR-tripo-guard-run, `?tripoGuard=b`,
+  `?tripoRunSword=a`; `=0` the motion before; picked on a decision page over `a` and today's): in the guard he stands
+  upright (chest 12°, not 24°) with the sword elbow hanging, and his feet settle into a fighting base (right foot back
+  and turned out, left at the foe), which bends ADR-308's `?guardFeet=a` on the Tripo hero only; in the run the blade is
+  carried forward and down beside the right leg instead of swinging from the ground to over his head. The charge's
+  round-1 options (`a` the front foot at the foe, `b` half the coil) were turned down: "i still don't like the leg
+  placement, angles, overall shape, and the way the arms and sword are being held. something about the cape gets
+  twisted too"; `c` (costume 11's charge) and `d` (a high guard) wait on a pick. With them, on by default: his waist and
+  knees sealed (`?tripoSeal=0`) and the left hand on the grip his own glove (`?tripoOffFist=0`).
 - **[owner, 2026-12-02] Smoother joins and gripping feet are ON** (ADR-hero-joins `?joins=c`, ADR-hero-feet-plant
   `?feetPlant=a`; `=0` gives the old motion). Picked on film: a move's way out no longer stops a limb dead, and in his
   cuts a planted foot holds its spot and re-steps instead of sliding. Joins `a` and `b` (inertialization) were worse

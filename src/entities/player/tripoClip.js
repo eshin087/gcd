@@ -306,7 +306,7 @@ const ELBOW_OVER = 0.03; // m: the most the elbow rises above the lower of the s
 const ELBOW_HIGH = 0.25; // m: hands this far above the shoulder (overhead) may take the elbow up to the shoulder
 const ELBOW_RATE = 14; // rad/s: the most the elbow swings round the shoulder → wrist line (anim.js ELBOW_RATE)
 const TWIST_MAX = 1.6; // rad: the most the forearm turns round its own line
-const CHARGE_ELBOW_FADE = 0.15; // s: the solver off into the charge, back on after it (`?tripoCharge=a|b`)
+const CHARGE_ELBOW_FADE = 0.15; // s: the solver off into the charge, back on after it (`?tripoCharge=c|d`)
 const _eD0i = new THREE.Quaternion(...TRIPO_WRIST).normalize().invert();
 const _eW = new THREE.Vector3(), _eS = new THREE.Vector3(), _eT = new THREE.Vector3(), _eP = new THREE.Vector3(), _eC = new THREE.Vector3(), _eE = new THREE.Vector3();
 const _eQc = new THREE.Quaternion(), _eQh = new THREE.Quaternion(), _eF = new THREE.Quaternion(), _eQu = new THREE.Quaternion();
@@ -450,7 +450,7 @@ export class TripoGrip {
    *  forearm. Chest space; allocates nothing; a non-finite result leaves the arm as the pose put it. */
   _elbow(anim, dt) {
     const r = this.rig, A = r.arms?.R, sw = r.sword;
-    // (the Tripo clip's own arms are left as they are; `?tripoCharge=a|b`: the charge keeps the pose's elbow, out at his side,
+    // (the Tripo clip's own arms are left as they are; `?tripoCharge=c|d`: the charge keeps the pose's elbow, out at his side,
     // tripoPose.js: the solver stood the forearm under the hilt)
     // (eased both ways over CHARGE_ELBOW_FADE: back on at the release the solver's elbow would land in one frame)
     // (and `?tripoGuard=a|b`: the guard's elbow hangs as the pose puts it, the solver kept only TG.solver of the way)
