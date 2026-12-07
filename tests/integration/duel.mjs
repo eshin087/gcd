@@ -4691,7 +4691,7 @@ async function scenarioDeathblow() {
     run(G, 0.3);
     d.posture = o.near ? nearBreak() : o.posture ?? 0;
     d.postureTimer = 0;
-    d.hp = d.maxHp;
+    d.hp = o.hp ?? d.maxHp;
     p.hp = p.maxHp;
     p.debug.god = !o.hurt;
     p.streak = o.streak ?? 0;
@@ -4704,6 +4704,7 @@ async function scenarioDeathblow() {
       if (nm === 'combat:flash' && e?.attack === move && flashT === null) flashT = game.time;
       if (nm === 'player:parry' && !t.parry) { t.parry = { ...e }; t.ox = p.position.x; t.oz = p.position.z; t.run1 = p.parryRun; t.tParryR = game.realTime; t.parryGap = Math.hypot(p.position.x - d.position.x, p.position.z - d.position.z); }
       if (nm === 'player:flurry') { t.ev = { ...e }; t.tFlurry = game.realTime; }
+      if (nm === 'player:flurryHit') (t.hpAt ??= []).push({ hp: d.hp, mode: d.mode, last: !!e.last });
       if (nm === 'player:flurryHit') { t.hits.push({ ...e }); t.hitT.push(game.time); t.hitR.push(game.realTime); t.hitGap.push(Math.hypot(p.position.x - d.position.x, p.position.z - d.position.z)); t.steps.push(p.db.step ?? 0); }
       if (nm === 'player:flurryEnd') { t.end = { ...e }; t.tCut = game.realTime; }
       if (nm === 'player:hurt') t.hurt++;
@@ -4716,6 +4717,7 @@ async function scenarioDeathblow() {
     run(G, o.secs ?? 5, () => {
       game.mouseGround.set(d.position.x, 0, d.position.z);
       if (!o.hurt && flashT !== null && !pressed && game.time >= flashT + lead) { pressed = true; input.up(1); input.click(1); }
+      o.each?.();
       if (t.parry) {
         t.far = Math.max(t.far, Math.hypot(p.position.x - t.ox, p.position.z - t.oz));
         t.minGap = Math.min(t.minGap, Math.hypot(p.position.x - d.position.x, p.position.z - d.position.z));
@@ -4868,7 +4870,7 @@ async function scenarioDeathblow() {
         const t = take('deathblow', o);
         const n = 3, k = n, mid = DB.mid.base + DB.mid.per * k, fin = DB.fin.base + DB.fin.per * k, exp = mid * (n - 1) + fin;
         const wait = t.tFlurry - t.tParryR, after = t.hitGap.slice(1);
-        out(`   (f) ${mode} ${kind}: hits ${t.hits.length} · hp lost ${t.hpLost} (${exp}) · parry → combo ${wait.toFixed(2)} s · gaps at the hits ${t.hitGap.map((x) => x.toFixed(2)).join(' ')} · steps ${t.steps.map((x) => x.toFixed(2)).join(' ')} · his reactions ${[...t.reacts].join(',')} · hurt flash ${t.flashMax.toFixed(2)} · fx clean ${FX.DBFX_LAST.clean} · hurt ${t.hurt}`);
+        out(`   (f) ${mode} ${kind}: hits ${t.hits.length} · hp lost ${t.hpLost} (${exp}) · parry → combo ${wait.toFixed(2)} s · gaps at the hits ${t.hitGap.map((x) => x.toFixed(2)).join(' ')} · steps ${t.steps.map((x) => x.toFixed(2)).join(' ')} · his reactions ${[...t.reacts].join(',')} · hurt flash ${t.flashMax.toFixed(2)} · fx clean ${FX.DBFX_LAST.clean} · hurt ${t.hurt} · end ${JSON.stringify(t.end)} · his mode ${d.mode} hp ${d.hp} · gap ${t.hitGap.map((x) => x.toFixed(2)).join(" ")}`);
         assert(t.ev?.art === 'deathblow' && t.hits.length === n && t.hits.every((h, i) => Math.abs(h.damage - (i === n - 1 ? fin : mid)) < 0.51) && Math.abs(t.hpLost - exp) < 0.51, `(f) ${mode} ${kind}: ${n} blows, ${exp} damage, as today (${t.hits.length}, ${t.hpLost})`);
         assert(t.hurt === 0 && !t.nan && t.end?.art === 'deathblow' && t.runAfter === 0, `(f) ${mode} ${kind}: never hurt, it ends, parryRun spent`);
         assert(t.winds.length === n && Math.abs(t.winds[n - 1] - DB.finWind) < 1e-6 && t.winds.slice(1, n - 1).every((w, i) => w <= t.winds[i] + 1e-6), `(f) ${mode} ${kind}: the tempo quickens, the finisher held (${t.winds.map((w) => w.toFixed(2)).join(' ')})`);
@@ -4900,7 +4902,7 @@ async function scenarioDeathblow() {
       SG.setStrikeGap(mode);
       const t = take('deathblow', { move: 'fallingAsh', run: 0, perfect: false, secs: 6, posture: 0 });
       gaps[mode] = t.parryGap;
-      out(`   (g) strikeGap ${mode}: parried ${!!t.parry} (${t.parry?.tell}) at ${t.parryGap.toFixed(2)} m · combo ${!!t.ev} · hurt ${t.hurt}`);
+      out(`   (g) strikeGap ${mode}: parried ${!!t.parry} (${t.parry?.tell}) at ${t.parryGap.toFixed(2)} m · combo ${!!t.ev} · hurt ${t.hurt} · end ${JSON.stringify(t.end)} · his mode ${d.mode} hp ${d.hp} · gap ${t.hitGap.map((x) => x.toFixed(2)).join(" ")}`);
       assert(t.parry && t.parry.tell === 'blue' && t.ev?.art === 'deathblow' && t.hurt === 0, `(g) ${mode}: the blue blow still reaches and is parried, the deathblow follows`);
     }
     assert(gaps.a >= gaps['0'] - 0.02 && gaps.b >= gaps.a - 0.02 && gaps.b >= 1.4, `(g) the floor holds him off: ${gaps['0'].toFixed(2)} → a ${gaps.a.toFixed(2)} → b ${gaps.b.toFixed(2)} m`);
@@ -4925,10 +4927,24 @@ async function scenarioDeathblow() {
     DF.setBlueTell('a');
     {
       const t = take('deathblow', { move: 'fallingAsh', run: 3, perfect: false, secs: 6, posture: 20 });
-      out(`   (g) blueTell a: parried ${!!t.parry} (${t.parry?.tell}) · combo ${t.ev?.art} · hurt ${t.hurt}`);
+      out(`   (g) blueTell a: parried ${!!t.parry} (${t.parry?.tell}) · combo ${t.ev?.art} · hurt ${t.hurt} · end ${JSON.stringify(t.end)} · his mode ${d.mode} hp ${d.hp} · gap ${t.hitGap.map((x) => x.toFixed(2)).join(" ")}`);
       assert(t.parry?.tell === 'blue' && t.ev?.art === 'deathblow' && t.hurt === 0, '(g) blueTell a: the blue blow is still cued, parried and answered');
     }
     DF.setBlueTell(DF.BLUE_TELL_DEFAULT);
+  }
+  // (spare) THE LAST BLOW KILLS (the owner, 2026-12-06: the whole combo always plays): a boss low enough to die on the
+  // first blow keeps 1 hp through every blow before the last (takeHit's `spare`), and the last one fells him
+  for (const [run, hp] of [[2, 20], [5, 40]]) {
+    const full = take('deathblow', { move: 'fallingAsh', run, secs: 6, posture: run > 0 ? 20 : 0 });
+    const t = take('deathblow', { move: 'fallingAsh', run, secs: 6, posture: run > 0 ? 20 : 0, hp });
+    game.world.restore?.(); // (he died: bring him back for the parts after this one)
+    d.debug.reset();
+    duel(G, { dist: 2.0 });
+    const H = t.hpAt ?? [], n = t.hits.length;
+    out(`   (spare) run ${run} hp ${hp}: ${n} blows (full hp ${full.hits.length}) · hp after each ${H.map((h) => `${Math.round(h.hp)}${h.mode === 'dying' || h.mode === 'dead' ? '†' : ''}`).join(' ')}`);
+    assert(n >= 2 && n === full.hits.length && t.end?.art === 'deathblow' && t.end.strikes === n, `(spare) run ${run}: the whole combo plays at ${hp} hp (${n} of ${full.hits.length})`);
+    assert(H.slice(0, -1).every((h) => h.hp >= 1 && h.mode !== 'dying' && h.mode !== 'dead'), `(spare) run ${run}: he lives through every blow before the last (${H.map((h) => h.hp).join(' ')})`);
+    assert(H.length === n && H[n - 1].last && H[n - 1].hp <= 0, `(spare) run ${run}: the last blow fells him (${H[n - 1]?.hp})`);
   }
   // (w) THE WEIGHT (`?dbfx=e`, the default; ADR-294): the hit-pause grows from weight.hold[0] to hold[1] and the finisher
   // holds finHold, its wind-up finWind; every blow drives him back further; the screen takes no cold cast
@@ -5269,6 +5285,74 @@ async function scenarioDeathblow() {
     K.setKillClean(K.KILLCLEAN_DEFAULT);
     K.setKillFx(K.KILLFX_DEFAULT);
     DR0.setDbThrough(DR0.DBTHROUGH_DEFAULT);
+  }
+  const LN0 = await imp('src/combat/killLance.js');
+  // (sets) THE DEATHBLOW'S SETS (?dbMoves=iai|mix, ADR-deathblow-moves): each runs its 7 blows and ends, the hero never
+  // hurt; the iai zips him through to stand behind the foe and lands every cut inside a fraction of a second, its last
+  // knocking him BACKWARDS (along the zip, toward the hero) and never onto the hero; mix plays today's blows, then the
+  // iai, by turns (?iaiWhen=turns), on a full streak only (streak), or from a shuffled bag (bag, the default). The game's default is mix; the headless suites keep today's
+  {
+    assert(DR0.DBMOVES_DEFAULT === '0' && DR0.IAIWHEN_DEFAULT === 'bag' && LN0.IAI_BURST.mode === 'c', `(sets) today's in the headless suites (the game's default is mix: ${DR0.DBMOVES_DEFAULT}); the mix deals from the bag (${DR0.IAIWHEN_DEFAULT}); the iai's burst c (${LN0.IAI_BURST.mode})`);
+    // (the iai's runs with the ending as it plays, the kill frame b and the beam m (killLance.js), and each ?iaiBurst=)
+    const KF = await imp('src/combat/killFrame.js'), LN = await imp('src/combat/killLance.js');
+    const RUNS = [['iai', 'iai', 6, 'turns', '0'], ['mix', '0', 6, 'turns', '0'], ['mix', 'iai', 6, 'turns', 'a'], ['mix', '0', 5, 'streak', '0'], ['mix', 'iai', 6, 'streak', 'b'], ['iai', 'iai', 6, 'turns', 'c'], ['mix', '0', 6, 'bag', 'c']]; // (the parry that breaks him counts: a run of 6 is the cap, 7 blows)
+    let last = '';
+    const F = game.fx.fire, spawn0 = F.spawn;
+    for (const [mode, set0, run, when, burst] of RUNS) {
+      if (mode !== last) DR0.setDbMoves(mode);
+      last = mode;
+      DR0.setIaiWhen(when);
+      KF.setKillFx('b');
+      LN.setDbLance('m');
+      LN.setIaiBurst(burst);
+      // (every blob the ending draws past him along the blow: how near the hero it comes)
+      const kf = game.killFrame, beam = { n: 0, near: 99 };
+      F.spawn = (o) => {
+        if (kf.on && kf.bl?.iai && kf.bl.last && o && Number.isFinite(o.x + o.z)) {
+          const d = kf.bl.d, c = kf.bl.c, s = (o.x - c.x) * d.x + (o.z - c.z) * d.z, off = Math.abs((o.x - c.x) * d.z - (o.z - c.z) * d.x);
+          if (s > 0.5 && off < 0.6 && !o.vx && !o.vz) (beam.n++), (beam.near = Math.min(beam.near, (p.position.x - o.x) * d.x + (p.position.z - o.z) * d.z));
+        }
+        return spawn0.call(F, o);
+      };
+      let behind = NaN, b0 = null, dir = null;
+      const t = take('deathblow', { near: true, run, secs: 9, each: () => {
+        const S = p.db;
+        if (S?.iai?.passed && !Number.isFinite(behind) && S.att) behind = (p.position.x - S.att.position.x) * S.dx + (p.position.z - S.att.position.z) * S.dz;
+        if (S?.iai?.passed && !b0) (b0 = { x: d.position.x, z: d.position.z }), (dir = { x: S.dx, z: S.dz });
+      } });
+      F.spawn = spawn0;
+      const set = when === 'bag' ? DR0.dbMovesSet() : set0; // (bag: the set the run's stream dealt)
+      const back = b0 ? (d.position.x - b0.x) * dir.x + (d.position.z - b0.z) * dir.z : NaN, apart = Math.hypot(d.position.x - p.position.x, d.position.z - p.position.z);
+      const n = t.hits.length, span = t.hitT.length ? t.hitT[n - 1] - t.hitT[0] : NaN;
+      out(`   (sets) ${mode} (${set}, run ${run}, ${when}): ${n} blows · ${t.clips.join(' ')} · span ${span.toFixed(2)} s · hurt ${t.hurt} · end ${t.end?.strikes}${set === 'iai' ? ` · behind him ${behind.toFixed(2)} m · knocked back ${back.toFixed(2)} m · apart ${apart.toFixed(2)} m · burst ${burst}: beam ${beam.n} blobs, nearest ${beam.near.toFixed(2)} m before the hero` : ''}`);
+      assert(n === Math.min(run + 1, 7) && t.end?.art === 'deathblow' && t.end.strikes === n && t.hurt === 0 && !t.nan, `(sets) ${mode}: the combo of ${n} runs and ends, never hurt (${n})`);
+      assert(set === 'iai' ? t.clips[0] === 'iai' : !t.clips.includes('iai'), `(sets) ${mode}: ${set === 'iai' ? 'the draw' : "today's blows"} (${t.clips.join(' ')})`);
+      if (set === 'iai') {
+        assert(span < 0.9, `(sets) iai: every cut lands at once (${span.toFixed(2)} s first to last)`);
+        assert(behind > 1.2, `(sets) iai: he zips through to stand behind him (${behind.toFixed(2)} m past his centre)`);
+        assert(back > 0.1, `(sets) iai: the last cut knocks him backwards, along the zip (${back.toFixed(2)} m)`);
+        assert(apart > 1.0, `(sets) iai: he never ends on the hero (${apart.toFixed(2)} m apart)`);
+        assert(beam.n > 20 && beam.near > 0.6, `(sets) iai (${burst}): the beam comes out of his back and stops short of the hero (${beam.n} blobs, the nearest ${beam.near.toFixed(2)} m before him)`);
+      }
+      game.world.restore?.();
+      d.debug.reset();
+      duel(G, { dist: 2.0 });
+    }
+    // (?iaiWhen=bag: every set once per bag, in a shuffled order: never more than two of one running, each its share)
+    {
+      const bag = [], rng = (await imp('src/core/rng.js')).mulberry32(7), seq = [];
+      for (let i = 0; i < 40; i += 1) seq.push(DR0.bagDeal(bag, rng));
+      const runs = seq.reduce((a, x, i) => (i && x === seq[i - 1] ? (a[a.length - 1] += 1) : a.push(1), a), []), nI = seq.filter((x) => x === 'iai').length;
+      let pairs = true;
+      for (let i = 0; i < 40; i += 2) pairs &&= new Set(seq.slice(i, i + 2)).size === 2;
+      out(`   (sets) bag: ${seq.map((x) => (x === 'iai' ? 'I' : 'T')).join('')} · the iai ${nI}/40 · longest run ${Math.max(...runs)}`);
+      assert(pairs && nI === 20 && Math.max(...runs) <= 2 && new Set(runs).size > 1, `(sets) bag: each set once per bag, never three running, not by turns (${seq.join(' ')})`);
+    }
+    DR0.setDbMoves(DR0.DBMOVES_DEFAULT);
+    DR0.setIaiWhen(DR0.IAIWHEN_DEFAULT);
+    KF.setKillFx(KF.KILLFX_DEFAULT);
+    LN.setDbLance(LN.DBLANCE_DEFAULT);
+    LN.setIaiBurst('c');
   }
   DBFX.setDbFx(DBFX.DBFX_DEFAULT);
   RC.setRiposteMode(RC.RIPOSTE_DEFAULT);

@@ -308,7 +308,10 @@ export class Duelist {
     const P = this.T.parts;
     const part = P[o.part] !== undefined ? o.part : 'body';
     const broken = this.broken;
-    const dmg = o.exact ? Math.max(1, Math.round(raw)) : Math.max(1, Math.round(raw * P[part] * (broken ? this.T.posture.breakCritMult : 1)));
+    let dmg = o.exact ? Math.max(1, Math.round(raw)) : Math.max(1, Math.round(raw * P[part] * (broken ? this.T.posture.breakCritMult : 1)));
+    // (`spare`: a blow that may not kill, the deathblow's before its last: he keeps 1 hp, so the whole combo plays and
+    // its last blow is the one that fells him; the owner's call, 2026-12-06)
+    if (o.spare) dmg = Math.min(dmg, Math.max(0, Math.ceil(this.hp) - 1));
     const crit = !!o.crit || broken;
     this._applyDamage(dmg);
     this.flash = Math.max(this.flash, calmBossFlash(Math.min(heavy || crit ? 1 : 0.8, fin(o.flash, 1))));
