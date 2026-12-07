@@ -5314,9 +5314,15 @@ async function scenarioDeathblow() {
         }
         return spawn0.call(F, o);
       };
-      let behind = NaN, b0 = null, dir = null;
+      let behind = NaN, b0 = null, dir = null, rt0 = NaN, lock = 0, freed = false;
       const t = take('deathblow', { near: true, run, secs: 9, each: () => {
         const S = p.db;
+        // (the owner, 2026-12-07: after the last blow, how long he stays locked in the attack outside the world's freezes)
+        if (!freed && (S?.phase === 'tail' || Number.isFinite(rt0))) {
+          if (p.atk && !(game.hitstopTimer > 0) && Number.isFinite(rt0)) lock += game.realTime - rt0;
+          rt0 = game.realTime;
+          if (!p.atk) freed = true;
+        }
         if (S?.iai?.passed && !Number.isFinite(behind) && S.att) behind = (p.position.x - S.att.position.x) * S.dx + (p.position.z - S.att.position.z) * S.dz;
         if (S?.iai?.passed && !b0) (b0 = { x: d.position.x, z: d.position.z }), (dir = { x: S.dx, z: S.dz });
       } });
@@ -5324,9 +5330,10 @@ async function scenarioDeathblow() {
       const set = when === 'bag' ? DR0.dbMovesSet() : set0; // (bag: the set the run's stream dealt)
       const back = b0 ? (d.position.x - b0.x) * dir.x + (d.position.z - b0.z) * dir.z : NaN, apart = Math.hypot(d.position.x - p.position.x, d.position.z - p.position.z);
       const n = t.hits.length, span = t.hitT.length ? t.hitT[n - 1] - t.hitT[0] : NaN;
-      out(`   (sets) ${mode} (${set}, run ${run}, ${when}): ${n} blows · ${t.clips.join(' ')} · span ${span.toFixed(2)} s · hurt ${t.hurt} · end ${t.end?.strikes}${set === 'iai' ? ` · behind him ${behind.toFixed(2)} m · knocked back ${back.toFixed(2)} m · apart ${apart.toFixed(2)} m · burst ${burst}: beam ${beam.n} blobs, nearest ${beam.near.toFixed(2)} m before the hero` : ''}`);
+      out(`   (sets) ${mode} (${set}, run ${run}, ${when}): ${n} blows · ${t.clips.join(' ')} · span ${span.toFixed(2)} s · hurt ${t.hurt} · end ${t.end?.strikes}${set === 'iai' ? ` · behind him ${behind.toFixed(2)} m · knocked back ${back.toFixed(2)} m · apart ${apart.toFixed(2)} m · burst ${burst}: beam ${beam.n} blobs, nearest ${beam.near.toFixed(2)} m before the hero` : ''} · locked after ${lock.toFixed(2)} s`);
       assert(n === Math.min(run + 1, 7) && t.end?.art === 'deathblow' && t.end.strikes === n && t.hurt === 0 && !t.nan, `(sets) ${mode}: the combo of ${n} runs and ends, never hurt (${n})`);
       assert(set === 'iai' ? t.clips[0] === 'iai' : !t.clips.includes('iai'), `(sets) ${mode}: ${set === 'iai' ? 'the draw' : "today's blows"} (${t.clips.join(' ')})`);
+      assert(freed && lock < 0.45, `(sets) ${mode} (${set}): free soon after the last blow's freezes (locked ${lock.toFixed(2)} s outside them)`);
       if (set === 'iai') {
         assert(span < 0.9, `(sets) iai: every cut lands at once (${span.toFixed(2)} s first to last)`);
         assert(behind > 1.2, `(sets) iai: he zips through to stand behind him (${behind.toFixed(2)} m past his centre)`);

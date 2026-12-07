@@ -147,7 +147,7 @@ const thruFin = () => throughOn() && !ownFin();
 // pose": `pass` 4 m (was 1.5; round 5: 5.5, room for the beam out of his back, which stops short of him), shortened
 // in steps of `passStep` to no less than `passMin` where a wall, a collider or the
 // edge of his ground stands in the way, iaiPass)
-export const IAI = Object.freeze({ set: 0.5, draw: 0.05, still: 0.45, stillScale: 0.04, gap: 0.11, cutHold: 0.035, after: 0.8, pass: 5.5, passMin: 1.5, passStep: 0.5, chest: 1.15 });
+export const IAI = Object.freeze({ set: 0.5, draw: 0.05, still: 0.45, stillScale: 0.04, gap: 0.11, cutHold: 0.035, after: 0.8, free: 0.15, pass: 5.5, passMin: 1.5, passStep: 0.5, chest: 1.15 });
 /** The zip (the iai's dash through him, the owner: "instantaneous speed so fast that it looks like a zip teleport like
  *  anime"): a hairline of white-hot steel along the way at `y` m (blobs `step` m apart, `w` m wide at birth / death,
  *  living `life` s from where he left to where he stands: it goes out behind him), `hair` the faint speed lines beside
@@ -723,6 +723,15 @@ function tickIai(P, att, alive) {
     S.phase = 'tail';
     S.iai = null;
     end(P);
+    // (the owner, 2026-12-07: "too much of a delay where gcd is frozen": the attack's clock crawled through the
+    // stillness (IAI.stillScale), so its recovery still had ~2 s to run after the last cut. Skip to the clip's home
+    // ease (dbIaiDraw holds its finish until then): he is free IAI.free of the recovery after the kill's freeze, and
+    // movement takes over at once (past TUNE.moveCancel); the burst and the beam play on, they are not his)
+    if (a?.def) {
+      const W = a.def.windup + a.def.active, R = a.def.recovery;
+      a.t = Math.max(a.t, W + R * (1 - IAI.free));
+      P.iframeT = Math.min(fin(P.iframeT), R * IAI.free + DEFENSE.deathblow.finHold + DEFENSE.deathblow.iframePad);
+    }
   }
   return true;
 }
