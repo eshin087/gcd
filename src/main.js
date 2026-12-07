@@ -69,7 +69,7 @@ async function boot() {
   // the Hauler in the level's boss slot (`?boss=hauler`: a prototype fight, ADR-hauler-fight; dev only)
   const level = !STORE_BUILD && /[?&]boss=hauler\b/.test(location.search) ? (await import('./entities/enemies/hauler/level.js')).withHauler(level0) : level0;
   applyLevel(level);
-  // the hero's outfit (`?heroLook=shroud`; gear/looks.js: costume 11 when the URL names none, GAME_LOOK)
+  // the hero's outfit (`?heroLook=shroud`; gear/looks.js: the Tripo look when the URL names none, GAME_LOOK)
   const heroLook = heroLookFromSearch(location.search);
 
   const canvas = document.getElementById('game');

@@ -4,6 +4,7 @@ import { SWALLOW_LOADOUT, SWALLOW_SHADED_LOADOUT, SWALLOW_TINT } from './swallow
 import { WARDEN_LOADOUT, WARDEN_SHADED_LOADOUT, WARDEN_TINT } from './warden.js';
 import { REF11_LOADOUT, REF11_TINT, REF11_SLASH, REF11_PARTS, REF11_SWORD_HAND } from './ref11.js';
 import { TRIPO_FIX, TRIPO_LOADOUT, TRIPO_PARTS_INK, TRIPO_TINT } from './tripo.js';
+import { GAME_LOOK } from './gameLook.js';
 
 // The hero's OUTFIT OPTIONS (ADR-089; kept for later use: the owner, 2026-11-14, "keep the new skins
 // for now to be used in the future", with today's look as the default): each look is a
@@ -44,7 +45,7 @@ export const HERO_LOOKS = Object.freeze({
 // checks (integ `looks`). `?heroLook=shroud` the Wanderer as before. The game's outfit is now the Tripo hero (the owner,
 // 2026-12-06: "create a PR" to make it the default, ADR-tripo-default); `?heroLook=ref11` is costume 11 as it was.
 export const DEFAULT_LOOK = 'shroud';
-export const GAME_LOOK = 'tripo';
+export { GAME_LOOK };
 export const LOOK_IDS = Object.keys(HERO_LOOKS);
 
 /** The look registered under `id`, or null. */
