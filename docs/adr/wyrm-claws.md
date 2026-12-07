@@ -139,6 +139,16 @@
   from a third of the way into the strike and met the hero 0.13 - 0.17 s before its cue (integ `pawtells`, `timing`'s
   sky hammer). The strike's middle key (`smash`) now comes later and higher (k 0.7, the paw 0.6 under the chest, was
   0.4 and 1.25): it lands 0.05 s before the cue's lead, within the tests' 85 ms.
+  Three seeded checks then landed just over their bars. The wyrm's attack rate is unchanged (~50 cues a minute in the
+  whiff meter with the old claws, the swat, and the swat without its extra lunge `lungeFar`); only the melee share falls
+  (393 / 336 / 365 blows), so the lunge stays. The owner's call (2026-12-07), raise the bars:
+  - integ `pressure`, P1's mean longest gap 5.5 -> 6.0 s (tuning.js `pressure.meter.maxGap`): 5.64 s (4.94, 6.20,
+    5.78) against main's 5.15, every seed inside main's own five-seed spread (4.40 - 6.40);
+  - whiff's share 4 -> 5 % (`WHIFF_BAR`): cinderwood 2 air blows of 47 (the pivot lash, as on main, and a storm
+    flurry); its long meter 3.3 %, the old claws 2.5 %;
+  - integ `broodbusy` plays the claws as before (`setPawsMode('0')`, as it already turns off `wyrmFix`, `wyrmNeck` and
+    the fire ground): the furnace maw opens on two claws, and the swat moved its scripted spell a frame and lost the one
+    late cue the scenario is about.
 - **Consequences:** `?wyrmPaws=f` is the default; `?wyrmPaws=0` keeps the blows before; `c`, `d` and `e` stay behind the switch, `?wyrmPad=up|0` the paw's other rolls. The scythe (blue
   overhead), the uppercut, the stomps, the pounce and the jab are unchanged. Rejected on the way: planting the paw
   far out where the strike ended (the gait stepped it straight home); a paw keyed under the floor while the body

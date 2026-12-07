@@ -11896,6 +11896,10 @@ async function scenarioBroodBusy() {
   // grass at other moments, and the one late cue is gone again)
   const FW = await imp('src/entities/dragon/fireWarn.js');
   FW.FIRE_GROUND.on = false;
+  // (the same for the claws, `?wyrmPaws=0` (ADR-wyrm-claws): the furnace maw opens on two claws, the swat moves the
+  // spell by a frame (28.3 -> 28.2 s) and the one late cue is gone)
+  const PT = await imp('src/entities/dragon/pawTells.js'), paws0 = PT.pawsMode();
+  PT.setPawsMode('0');
   // (the drakelings, `?phoenix=off`: their dives after busyWait are the subject; the phoenixes: PHOENIX)
   const PHX = await imp('src/entities/dragon/phoenix.js'), phx0 = PHX.phoenixLook();
   PHX.setPhoenixLook('off');
@@ -12015,6 +12019,7 @@ async function scenarioBroodBusy() {
   setLook('wyrmFix', null);
   setLook('wyrmNeck', null);
   FW.FIRE_GROUND.on = true;
+  PT.setPawsMode(paws0);
   PHX.setPhoenixLook(phx0);
   return G;
 }

@@ -145,6 +145,11 @@ meleeFx,skyFx,pawTells,tuningMotion,glbModel}.js, src/entities/dragon/rig/anim.j
 ship both"; `pawTells.js` `PAWS_MODE`, the Lab row). As the default, the white overhead's keyed smash landed 0.13 -
 0.17 s before its cue (integ `pawtells` pawBlue=0, `timing`'s sky hammer; and through it `pressure` and `broodbusy`):
 its middle strike key moved to k 0.7, the paw higher (`tuningMotion.js` `smash`); it lands 0.05 s early, all pass.
+Three seeded checks still landed just over their bars with the swat; the attack rate is unchanged (~50 cues a minute),
+only the melee share falls, and the lunge is not the cause (tested). The owner's call: the bars rise. integ `pressure`
+P1 mean longest gap 5.5 -> 6.0 s (`tuning.js`), whiff's share 4 -> 5 % (`whiff.mjs`), and `broodbusy` plays the claws
+as before (`pawTells.js` `setPawsMode`). (A trap on the way: `integ.mjs` runs only its FIRST scenario argument;
+several go comma-separated.)
 
 **Next:** the scythe and the uppercut from more
 angles, the rear-up's peak lowered; the moves' own pops (the turn's head jump, the flurries'

@@ -27,7 +27,7 @@ export const pawRedOf = () => pick('pawRed', PAW_RED_OPTS);
 // THE PAW BLOWS MOVED BY THE BODY (tuningMotion.js WYRM_PAWS, ADR-wyrm-paws): `?wyrmPaws=c` the claw swipes and the white
 // overhead sit back and drop with the body, the paw kept under the chest. The default is `f`, the swat (ADR-wyrm-claws; the
 // owner's pick 2026-12-07: the claw combo "Yes, keep it", then both moves); '0' the claw blows as before.
-const PAWS_MODE = (() => {
+let PAWS_MODE = (() => {
   try {
     const v = new URLSearchParams(globalThis.location?.search ?? '').get('wyrmPaws');
     return v === '0' || v === 'c' || v === 'd' || v === 'e' || v === 'f' ? v : 'f';
@@ -35,6 +35,11 @@ const PAWS_MODE = (() => {
     return 'f';
   }
 })();
+/** The claws' mode, and (the tests) a scripted scenario that is about something else plays them as before. */
+export const pawsMode = () => PAWS_MODE;
+export const setPawsMode = (v) => {
+  if (v === '0' || v === 'c' || v === 'd' || v === 'e' || v === 'f') PAWS_MODE = v;
+};
 /** Are the paw blows moved by the body (`?wyrmPaws=c`)? */
 export const pawsOn = () => PAWS_MODE === 'c';
 /** Are the claw blows keyed (`?wyrmPaws=d|e|f`, ADR-wyrm-claws: clawKeys.js)? */
