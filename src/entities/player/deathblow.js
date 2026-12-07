@@ -84,10 +84,15 @@ const throughOn = () => DB_THROUGH.mode !== '0';
 //   iai     the sword sheathed in a crouch (swings.js dbIaiDraw), he zips through him to stand behind him, stillness, then
 //           every cut lands as a straight line, the last today's ending out of his side (the owner, round 1, after a
 //           reference clip)
+//   phantom the phantom steps (2026-12-07, the owner's pick of five new combos, round 6: "he flickers to three or four
+//           points round him and cuts from each side (front, flank, behind), ending back in front with an X cut"): today's
+//           blows and tempo, each from a point round him (PHANTOM.bear, dealt at random), a flicker between (his
+//           afterimage left behind); the last two from the front, a falling cut from his right and one from his left
+//           (the X), the second the finisher with today's ending out of his back. Not in the mix until the owner picks it
 //   mix     today's blows or the iai, one deathblow each, dealt from a shuffled bag (?iaiWhen=, below): the default,
 //           the owner's pick (round 4: "Mix"; the iai approved in round 10); the headless suites keep today's
 // (heavy, the air juggle and brutal close combat were turned down, 2026-12-06: deleted.)
-const MOVES_OPTS = ['0', 'iai', 'mix'];
+const MOVES_OPTS = ['0', 'iai', 'phantom', 'mix'];
 export const DBMOVES_DEFAULT = typeof location === 'undefined' ? '0' : 'mix'; // (the headless suites keep today's)
 export const DB_MOVES = { opts: MOVES_OPTS, mode: MOVES_OPTS.includes(q('dbMoves')) ? q('dbMoves') : DBMOVES_DEFAULT };
 /** The set this deathblow plays (`mix`: today's and the iai by turns, chosen as the combo starts). */
@@ -137,8 +142,15 @@ function mixSet(S, att) {
 }
 /** The set the current (or next) deathblow plays: '0' | 'iai'. */
 export const dbMovesSet = () => CUR.mode;
-/** A set with its own ending (no run-through): the iai. */
-const ownFin = () => CUR.mode === 'iai';
+/** A set with its own ending (no run-through): the iai, the phantom steps (the X). */
+const ownFin = () => CUR.mode === 'iai' || CUR.mode === 'phantom';
+const phantomOn = () => CUR.mode === 'phantom';
+/** THE PHANTOM STEPS (?dbMoves=phantom): each blow but the X's two from a point `r` m from his centre (no nearer than
+ *  `rMin` where the ground runs out), at a bearing round him off the line to where the hero parried (deg, `bear`: the
+ *  flanks, behind, the back corners, the front corners; dealt at random, each at least `minTurn` from the one before and
+ *  never twice); `wind` the wind-up after each flicker (he is seen where he appears), `xWind` the X's first cut's,
+ *  `finWind` its second's (the finisher). */
+export const PHANTOM = Object.freeze({ r: 1.5, rMin: 1.15, wind: 0.16, xWind: 0.09, finWind: 0.14, bear: Object.freeze([90, -90, 180, 135, -135, 50, -50]), minTurn: 80 });
 const thruFin = () => throughOn() && !ownFin();
 /** THE IAI's timeline (real s; m): the set (the crouch, the sword sheathed), the draw (he has zipped through him and
  *  stands `pass` m behind him, square on his line), the stillness (the world at `stillScale`), the cuts `gap` apart
@@ -228,6 +240,7 @@ function pools() {
     mid: [cutRL, cutLR, fallR, fallL, riseL, riseR, lunge, lowCut, rise, spin],
     fin: [overhead, thrust, spinFin],
     byId: Object.freeze({ iai }),
+    x: Object.freeze([fallR, fallL]), // (the phantom steps' X: from high right, then from high left)
     iai,
   });
   return POOLS;
@@ -261,6 +274,7 @@ function blowDef(e, wind, last, i, n) {
 /** The tempo: blow `i` (0-based) of `n`: its wind-up (s). */
 export const deathblowWind = (i, n, beat = false) => {
   const D = DEFENSE.deathblow;
+  if (phantomOn()) return i === n - 1 ? PHANTOM.finWind : i === n - 2 ? PHANTOM.xWind : PHANTOM.wind;
   const w = i === n - 1 ? (dbWeight() ? D.weight.finWind : D.finWind) : Math.max(D.windMin, D.wind0 * Math.pow(D.windK, i));
   return beat && i === 0 ? Math.max(w, D.read.entryWind) : w; // (the read's break: the first blow's step in is seen)
 };
@@ -301,6 +315,17 @@ function pickSeq(S, n) {
     }
   }
   if (thruFin()) seq[n - 1] = P.fin.find((e) => e.id === 'thrust') ?? seq[n - 1]; // (the run-through: always the thrust)
+  if (phantomOn()) { // (the X: its two cuts end it; the blows before from the middle pool)
+    if (n >= 2) seq[n - 2] = P.x[0];
+    seq[n - 1] = P.x[1];
+    // (the blows round him never the X's own two clips, nor one twice running: the X reads as its own)
+    const pool = P.mid.filter((e) => !P.x.includes(e));
+    for (let j = 0; j < n - 2; j++) {
+      if (!P.x.includes(seq[j]) && seq[j] !== seq[j - 1]) continue;
+      const ok = pool.filter((e) => e !== seq[j - 1] && e !== seq[j + 1]);
+      seq[j] = ok[Math.floor(S.rng() * ok.length) % ok.length] ?? pool[0];
+    }
+  }
   return seq;
 }
 
@@ -560,6 +585,14 @@ function startCombo(P, att) {
   P.riposte.att = null; // (a flare counter waiting is replaced by this)
   P.kb.x = P.kb.z = 0;
   if (DB_MOVES.mode === 'mix') CUR.mode = mixSet(S, att); // (mix: ?iaiWhen=)
+  if (phantomOn()) {
+    // (the seq was picked before the set was known under the mix: the X goes on its end again)
+    const Px = pools();
+    if (S.n >= 2) seq[S.n - 2] = Px.x[0];
+    seq[S.n - 1] = Px.x[1];
+    aim(P, att, S); // (his front: toward where the hero parried)
+    phantomDeal(P, att, S);
+  }
   if (!(CUR.mode === 'iai' ? startIai(P, att) : startBlow(P, att, 0))) {
     clear(P);
     return false;
@@ -581,16 +614,17 @@ function startCombo(P, att) {
 /** Blow `i` (0-based): its clip on its tempo, turned a little to alternating sides, a step inside the disc. */
 function startBlow(P, att, i) {
   const S = P.db, D = DEFENSE.deathblow, p = P.position, e = S.seq[i], last = i === S.n - 1;
+  if (phantomOn()) phantomStep(P, att, S, i); // (the phantom steps: he flickers to this blow's point round him)
   const dist = aim(P, att, S);
   if (dist < 0) return finish(P);
   // the run in (a blue blow parried from afar, DEFENSE.deathblow.close): the first blow covers the distance on the
   // ground at `speed` m/s, its wind-up as long as the run takes (planted: no blink, no leap)
-  const far = i === 0 ? Math.max(0, dist - (S.rs ? D.read.gap : D.minGap) - D.read.entry) : 0;
+  const far = i === 0 && !phantomOn() ? Math.max(0, dist - (S.rs ? D.read.gap : D.minGap) - D.read.entry) : 0;
   const wind = far > 0 ? Math.max(deathblowWind(i, S.n, S.rb), (far + D.read.entry) / D.close.speed) : deathblowWind(i, S.n, S.rb);
   const def = blowDef(e, wind, last, i, S.n);
   // the turn: the foe's bearing, a little to this blow's side (alternating); the finisher faces him square
   S.side = -S.side;
-  const off = last ? 0 : S.side * e.yaw * (0.8 + 0.4 * S.rng());
+  const off = last || (phantomOn() && i >= S.n - 2) ? 0 : S.side * e.yaw * (0.8 + 0.4 * S.rng());
   const yaw = Math.atan2(S.dx, S.dz) + off;
   P.yaw = yaw;
   P.quickUntil = -Infinity;
@@ -632,6 +666,63 @@ function startBlow(P, att, i) {
   S.moveOf = e;
   return true;
 }
+
+/** The phantom steps' bearings for this combo (S.bear, deg round him; the X's two are 0, the front): dealt from
+ *  PHANTOM.bear by the run's stream, never twice, each at least `minTurn` from the one before (the first from the front). */
+function phantomDeal(P, att, S) {
+  const B = PHANTOM.bear, k = Math.max(0, S.n - 2), left = B.slice(), out = (S.bear ??= []);
+  out.length = 0;
+  S.fx0 = -S.dx; // (his front: from his centre toward where the hero parried)
+  S.fz0 = -S.dz;
+  let prev = 0;
+  for (let j = 0; j < k; j++) {
+    if (!left.length) left.push(...B);
+    const ok = left.filter((b) => Math.abs((((b - prev) % 360) + 540) % 360 - 180) >= PHANTOM.minTurn);
+    const from = ok.length ? ok : left, b = from[Math.floor(S.rng() * from.length) % from.length];
+    left.splice(left.indexOf(b), 1);
+    out.push(b);
+    prev = b;
+  }
+  out.push(0, 0);
+}
+/** Is (x, z) a spot the hero may stand on (no collider, on his ground, as iaiPass asks)? */
+function standable(g, fx, fz, x, z) {
+  const C = g.world?.colliders, E = g.world?.edge;
+  if (C?.contains?.(x, z, 0.5) || C?.blocked?.(fx, fz, x, z, 0.4)) return false;
+  const r = E?.heroAt?.(x, z);
+  return !(Number.isFinite(r) && Math.hypot(x, z) > r - 0.6);
+}
+/** Blow `i` of the phantom steps: he flickers to its point round him (his afterimage left, a streak between). */
+function phantomStep(P, att, S, i) {
+  const g = P.game, p = P.position, tp = att?.position;
+  if (!tp || !S.bear) return;
+  const b0 = fin(S.bear[Math.min(i, S.bear.length - 1)]);
+  let x = NaN, z = NaN;
+  for (const b of [b0, -b0, b0 * 0.5]) {
+    const an = (b * Math.PI) / 180, ca = Math.cos(an), sa = Math.sin(an);
+    const ux = S.fx0 * ca + S.fz0 * sa, uz = -S.fx0 * sa + S.fz0 * ca;
+    for (const r of [PHANTOM.r, PHANTOM.rMin]) {
+      const cx = tp.x + ux * r, cz = tp.z + uz * r;
+      if (standable(g, tp.x, tp.z, cx, cz)) { x = cx; z = cz; break; }
+    }
+    if (Number.isFinite(x)) break;
+  }
+  if (!Number.isFinite(x + z) || Math.hypot(x - p.x, z - p.z) < 0.5) return; // (nowhere to go, or there: no flicker)
+  const segs = P._sampleGhost?.() ?? 0;
+  A3.set(p.x, p.y, p.z);
+  const ex = x - p.x, ez = z - p.z, L = Math.hypot(ex, ez) || 1;
+  if (segs > 0) P.flurry?.fx?.vanish?.(P._ghostSegs, segs, p.x, p.y, p.z, false, ex / L, ez / L);
+  p.x = x;
+  p.z = z;
+  P.anim?.teleported?.();
+  if (P.sweep) P.sweep.valid = false;
+  S.tipN = 0; // (the swing's screen samples start again where he stands)
+  B3.set(p.x, p.y, p.z);
+  P.flurry?.fx?.streak?.(A3, B3, IAI.chest, ex / L, ez / L);
+  P.flurry?.fx?.kick?.(x, z, ex / L, ez / L, PHANTOM_KICK);
+  g.world?.gust?.(x, z, 0.5, 1.5);
+}
+const PHANTOM_KICK = 0.8;
 
 /** The thrust runs as the heavy's machinery (uncharged: a charged thrust's tip streak prints a white blot). */
 function startThrust(P, def) {

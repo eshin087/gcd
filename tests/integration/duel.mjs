@@ -5295,7 +5295,7 @@ async function scenarioDeathblow() {
     assert(DR0.DBMOVES_DEFAULT === '0' && DR0.IAIWHEN_DEFAULT === 'bag' && LN0.IAI_BURST.mode === 'c', `(sets) today's in the headless suites (the game's default is mix: ${DR0.DBMOVES_DEFAULT}); the mix deals from the bag (${DR0.IAIWHEN_DEFAULT}); the iai's burst c (${LN0.IAI_BURST.mode})`);
     // (the iai's runs with the ending as it plays, the kill frame b and the beam m (killLance.js), and each ?iaiBurst=)
     const KF = await imp('src/combat/killFrame.js'), LN = await imp('src/combat/killLance.js');
-    const RUNS = [['iai', 'iai', 6, 'turns', '0'], ['mix', '0', 6, 'turns', '0'], ['mix', 'iai', 6, 'turns', 'a'], ['mix', '0', 5, 'streak', '0'], ['mix', 'iai', 6, 'streak', 'b'], ['iai', 'iai', 6, 'turns', 'c'], ['mix', '0', 6, 'bag', 'c']]; // (the parry that breaks him counts: a run of 6 is the cap, 7 blows)
+    const RUNS = [['iai', 'iai', 6, 'turns', '0'], ['mix', '0', 6, 'turns', '0'], ['mix', 'iai', 6, 'turns', 'a'], ['mix', '0', 5, 'streak', '0'], ['mix', 'iai', 6, 'streak', 'b'], ['iai', 'iai', 6, 'turns', 'c'], ['mix', '0', 6, 'bag', 'c'], ['phantom', 'phantom', 6, 'turns', '0'], ['phantom', 'phantom', 2, 'turns', '0']]; // (the parry that breaks him counts: a run of 6 is the cap, 7 blows)
     let last = '';
     const F = game.fx.fire, spawn0 = F.spawn;
     for (const [mode, set0, run, when, burst] of RUNS) {
@@ -5315,8 +5315,13 @@ async function scenarioDeathblow() {
         return spawn0.call(F, o);
       };
       let behind = NaN, b0 = null, dir = null, rt0 = NaN, lock = 0, freed = false;
+      const bears = []; // (the phantom steps: the hero's bearing round him at each blow's contact, deg off his front)
       const t = take('deathblow', { near: true, run, secs: 9, each: () => {
         const S = p.db;
+        if (S?.bear && S.phase === 'combo' && p.atk?.hit && bears.length === S.i) {
+          const ux = p.position.x - d.position.x, uz = p.position.z - d.position.z;
+          bears.push(Math.round(Math.atan2(S.fx0 * uz - S.fz0 * ux, S.fx0 * ux + S.fz0 * uz) * 57.3));
+        }
         // (the owner, 2026-12-07: after the last blow, how long he stays locked in the attack outside the world's freezes)
         if (!freed && (S?.phase === 'tail' || Number.isFinite(rt0))) {
           if (p.atk && !(game.hitstopTimer > 0) && Number.isFinite(rt0)) lock += game.realTime - rt0;
@@ -5333,6 +5338,12 @@ async function scenarioDeathblow() {
       out(`   (sets) ${mode} (${set}, run ${run}, ${when}): ${n} blows · ${t.clips.join(' ')} · span ${span.toFixed(2)} s · hurt ${t.hurt} · end ${t.end?.strikes}${set === 'iai' ? ` · behind him ${behind.toFixed(2)} m · knocked back ${back.toFixed(2)} m · apart ${apart.toFixed(2)} m · burst ${burst}: beam ${beam.n} blobs, nearest ${beam.near.toFixed(2)} m before the hero` : ''} · locked after ${lock.toFixed(2)} s`);
       assert(n === Math.min(run + 1, 7) && t.end?.art === 'deathblow' && t.end.strikes === n && t.hurt === 0 && !t.nan, `(sets) ${mode}: the combo of ${n} runs and ends, never hurt (${n})`);
       assert(set === 'iai' ? t.clips[0] === 'iai' : !t.clips.includes('iai'), `(sets) ${mode}: ${set === 'iai' ? 'the draw' : "today's blows"} (${t.clips.join(' ')})`);
+      if (set === 'phantom') {
+        const round = bears.slice(0, -2), xs = bears.slice(-2), sides = new Set(round.map((b) => (Math.abs(b) > 150 ? 'behind' : b > 0 ? 'right' : 'left')));
+        out(`   (sets) phantom: the blows' bearings round him ${bears.join(' ')} · ${t.clips.join(' ')}`);
+        assert(bears.length === n && xs.every((b) => Math.abs(b) < 30) && t.clips.slice(-2).join(' ') === (n >= 2 ? 'fallR fallL' : 'fallL'), `(sets) phantom: the X's two cuts from his front (${xs.join(' ')}; ${t.clips.slice(-2).join(' ')})`);
+        assert(round.every((b) => Math.abs(b) >= 40) && (round.length < 3 || sides.size >= 3), `(sets) phantom: every blow before the X from round him, ${round.length >= 3 ? 'from three sides' : 'off his front'} (${round.join(' ')})`);
+      }
       assert(freed && lock < 0.45, `(sets) ${mode} (${set}): free soon after the last blow's freezes (locked ${lock.toFixed(2)} s outside them)`);
       if (set === 'iai') {
         assert(span < 0.9, `(sets) iai: every cut lands at once (${span.toFixed(2)} s first to last)`);
