@@ -1,4 +1,7 @@
-// node scripts/blender/build-tripo-hero.mjs [model.glb] [--raw] [--render DIR]
+// node scripts/blender/build-tripo-hero.mjs [model.glb] [--raw] [--out FILE] [--no-sword] [--render DIR]
+//
+// `--out FILE`: write the parts there instead (another model's own cut, e.g. src/entities/player/tripoPartsGcd2.js for
+// `?tripoModel=gcd2`; tripoParts.js / tripoPartsRaw.js untouched). `--no-sword`: the model's right hand may be empty.
 //
 // Rebuilds src/entities/player/tripoParts.js (with `--raw`, tripoPartsRaw.js): a rigged Tripo AI model (default: docs/art/tripo/gcd.glb) cut into rigid
 // parts on the hero's joints by its skin weights (scripts/blender/tripo_hero.py, in a headless Blender), worn by
@@ -35,8 +38,10 @@ const blender = candidates.find((c) => c === 'blender' || existsSync(c));
 const dims = path.join(os.tmpdir(), `gcd-tripo-dims-${process.pid}.json`);
 await fs.writeFile(dims, JSON.stringify({ DIM, BODY }));
 // (`--raw`, the model as it is: tripoPartsRaw.js, the raw look's data; without it the cut with the fixes: tripoParts.js)
-const out = path.join(root, 'src', 'entities', 'player', args.includes('--raw') ? 'tripoPartsRaw.js' : 'tripoParts.js');
-const rest = args.filter((a) => a !== glb);
+const oi = args.indexOf('--out');
+const out = oi >= 0 && args[oi + 1] ? path.resolve(args[oi + 1])
+  : path.join(root, 'src', 'entities', 'player', args.includes('--raw') ? 'tripoPartsRaw.js' : 'tripoParts.js');
+const rest = args.filter((a, i) => a !== glb && !(oi >= 0 && (i === oi || i === oi + 1)));
 const r = spawnSync(blender, ['--background', '--factory-startup', '--python-exit-code', '1', '--python', path.join(here, 'tripo_hero.py'), '--', dims, glb, out, ...rest], { stdio: 'inherit' });
 await fs.rm(dims, { force: true });
 if (r.error) throw r.error;

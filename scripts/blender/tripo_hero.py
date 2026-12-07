@@ -37,6 +37,8 @@ RENDER = opt('--render')
 # --raw: the model as it is (the owner, 2026-12-05, of a new model: "i want to first see how the default new model does
 # in game before we adjust it"): no thickening (3b), no copies across a bend and no skirt panels (4c)
 RAW = '--raw' in argv
+# --no-sword: the model's right hand may be empty (no sword island to cut; the grip measured from the hand)
+ALLOW_NO_SWORD = '--no-sword' in argv
 DIM, BODY = D['DIM'], D['BODY']
 
 HEIGHT = 1.8  # the hero's height, crown of the hood (model.js: crown 1.775 under the hair)
@@ -190,24 +192,35 @@ for isl in ISL:
     if on_hand > 0.5 and reach > 0.2:
         SWORD.update(f.index for f in isl)
         print(f'sword island: {len(isl)} faces, reaching {reach:.2f} m from the hand')
-if not SWORD:
-    raise SystemExit('no sword island found in the right hand')
-spts = np.array([[*P[v.index]] for i in SWORD for v in bm.faces[i].verts])
-mean = spts.mean(axis=0)
-_, _, vt = np.linalg.svd(spts - mean)
-BD = Vector(vt[0])  # along the blade
-tip = max(SWORD, key=lambda i: (P[bm.faces[i].verts[0].index] - hand_R).length)
-if (P[bm.faces[tip].verts[0].index] - hand_R).dot(BD) < 0:
-    BD = -BD  # toward the point
-# the grip centre: the fist's middle (the finger roots' and the thumb's), on the blade's line
+# (a model with no sword in its hand, gcd2.glb's open hand (`?tripoModel=gcd2`): nothing is cut, and the grip is measured
+# from the hand alone, below)
+NO_SWORD = not SWORD
+if NO_SWORD and not ALLOW_NO_SWORD:
+    raise SystemExit('no sword island found in the right hand (--no-sword: a model with an empty hand)')
 fing = [BH[f'RightHand{k}1'] for k in ('Index', 'Middle', 'Ring', 'Pinky')]
 knuck = sum(fing, Vector()) / 4
 fist = (knuck + hand_R) / 2
-M0 = Vector(mean)
-GRIP = M0 + BD * (fist - M0).dot(BD)
+if NO_SWORD:
+    # the grip a fist would close round: across the palm's middle (the hand's root to the knuckles), the blade out of the
+    # index finger's side (from the little finger's root to the index finger's), as a sword sits in a fist
+    BD = (BH['RightHandIndex1'] - BH['RightHandPinky1']).normalized()
+    GRIP = fist.copy()
+    print('no sword in the right hand: the grip measured from the hand (the fist it would close into)')
+else:
+    spts = np.array([[*P[v.index]] for i in SWORD for v in bm.faces[i].verts])
+    mean = spts.mean(axis=0)
+    _, _, vt = np.linalg.svd(spts - mean)
+    BD = Vector(vt[0])  # along the blade
+    tip = max(SWORD, key=lambda i: (P[bm.faces[i].verts[0].index] - hand_R).length)
+    if (P[bm.faces[tip].verts[0].index] - hand_R).dot(BD) < 0:
+        BD = -BD  # toward the point
+    # the grip centre: the fist's middle (the finger roots' and the thumb's), on the blade's line
+    M0 = Vector(mean)
+    GRIP = M0 + BD * (fist - M0).dot(BD)
 # ... and the small pieces on its line beyond the fist (the crossguard's curls and its gem toward the blade, the pommel
-# past the heel of the hand); the fingers round the grip lie on the same line, inside the fist's span
-for isl in ISL:
+# past the heel of the hand); the fingers round the grip lie on the same line, inside the fist's span (none with no sword:
+# an open hand's fingers lie on that line too)
+for isl in ([] if NO_SWORD else ISL):
     if len(isl) > 150 or isl[0].index in SWORD:
         continue
     if sum(1 for f in isl if FJ[f.index] == 'sword') / len(isl) <= 0.5:
@@ -348,7 +361,14 @@ def joint_of(f, c):
         if d > 0.12 or c.z < -0.12:
             return 'pelvis'
     # the cloak beside the hands that the weights hang on them: the body (a fist would swing it round with the sword)
-    if j == 'sword' and (c - GRIP).length > 0.1 or j == 'handL' and (c - HAND_L).length > 0.1:
+    # (an open hand, NO_SWORD: its fingers reach past 0.1 m; measured from the hand's lines, the root to the middle
+    # finger's tip and to the thumb's, instead, so no finger is taken for cloak)
+    if NO_SWORD and j in ('sword', 'handL'):
+        sd = 'Right' if j == 'sword' else 'Left'
+        tip = lambda k: BH.get(f'{sd}Hand{k}4', BH[f'{sd}Hand{k}3'])
+        if min(seg_dist(c, BH[f'{sd}Hand'], tip(k))[0] for k in ('Middle', 'Thumb')) > 0.06:
+            return 'chest' if c.y > BH['Spine1'].y else 'pelvis'
+    elif j == 'sword' and (c - GRIP).length > 0.1 or j == 'handL' and (c - HAND_L).length > 0.1:
         return 'chest' if c.y > BH['Spine1'].y else 'pelvis'
     # the cloak beside the arms (its back, the drape past the elbows): the chest above the belt, the pelvis below
     if j.startswith(('upper', 'fore')):
@@ -586,7 +606,11 @@ if ad:
     for t in ad.nla_tracks:
         t.mute = True
 for act in list(bpy.data.actions):
-    name = 'run' if act.name.lower().startswith('run') else 'walk' if act.name.lower().startswith('walk') else None
+    # (by its name alone, `walk` / `run` and Blender's `.001`: a model with Tripo's 19 presets also has `run_upstairs`)
+    base = act.name.lower().split('|')[-1].split('.')[0]
+    name = base if base in ('walk', 'run') else None
+    if not name and not any(a.name.lower().split('|')[-1].split('.')[0] in ('walk', 'run') for a in bpy.data.actions):
+        name = 'run' if act.name.lower().startswith('run') else 'walk' if act.name.lower().startswith('walk') else None
     if not name or not ad:
         continue
     ad.action = act
@@ -631,9 +655,11 @@ for act in list(bpy.data.actions):
         speed = 2 * (max(FOOT) - min(FOOT)) / dur
     hz = sum(h.z for h in HIP) / n
     HIP = [Vector((h.x, h.y, h.z - hz)) for h in HIP]
-    CLIPS[name] = {'n': n, 'dur': dur, 'speed': speed, 'q': b64(struct.pack(f'<{len(Q)}h', *(max(-32767, min(32767, round(x * 32767))) for x in Q))),
+    # (where the left foot is furthest ahead, as the game's gait phase: two gait cycles a clip, so 2u; tripoClip.js GAIT_C)
+    gait_c = (2 * max(range(n), key=lambda i: FOOT[i]) / n) % 1.0
+    CLIPS[name] = {'n': n, 'dur': dur, 'speed': speed, 'gaitC': gait_c, 'q': b64(struct.pack(f'<{len(Q)}h', *(max(-32767, min(32767, round(x * 32767))) for x in Q))),
                    'hip': b64(q16([c for h in HIP for c in h]))}
-    print(f'clip {name} ({act.name}): {n} frames, {dur:.2f} s, {speed:.2f} m/s ({"root travel" if abs(travel) > 0.2 else "in place"}), bob {min(h.y for h in HIP):+.3f}..{max(h.y for h in HIP):+.3f} m')
+    print(f'clip {name} ({act.name}): gait {gait_c:.3f}, {n} frames, {dur:.2f} s, {speed:.2f} m/s ({"root travel" if abs(travel) > 0.2 else "in place"}), bob {min(h.y for h in HIP):+.3f}..{max(h.y for h in HIP):+.3f} m')
 
 lines = [
     f'// GENERATED by scripts/blender/build-tripo-hero.mjs (scripts/blender/tripo_hero.py, {bpy.app.version_string}). Do not edit.',
@@ -655,11 +681,15 @@ lines.append('// x, y, z, w; the sword joint in body space) and the hips\' offse
 lines.append(f"export const TRIPO_CLIP_JOINTS = {json.dumps(CLIP_J)};")
 lines.append('export const TRIPO_CLIPS = {')
 for nm_, C_ in sorted(CLIPS.items()):
-    lines.append(f"  {nm_}: {{ n: {C_['n']}, dur: {C_['dur']:.4f}, speed: {C_['speed']:.4f}, q: '{C_['q']}', hip: '{C_['hip']}' }},")
+    lines.append(f"  {nm_}: {{ n: {C_['n']}, dur: {C_['dur']:.4f}, speed: {C_['speed']:.4f}, gaitC: {C_['gaitC']:.3f}, q: '{C_['q']}', hip: '{C_['hip']}' }},")
 lines.append('};')
 lines.append("// the skirt panels' hinges, from the pelvis joint at rest (m): gear/tripo.js hangs a joint there for each")
 piv = ', '.join(f"{k}: [{(v - J['pelvis']).x:.4f}, {(v - J['pelvis']).y:.4f}, {(v - J['pelvis']).z:.4f}]" for k, v in sorted(PIV.items()))
 lines.append(f'export const TRIPO_PIVOTS = {{ {piv} }};')
+# the sword hand (gear/tripo.js, ADR-tripo-model-fist): open when the model holds no sword (--no-sword), so the game
+# closes it into a fist round the grip
+lines.append("// the sword hand: open (the model holds no sword): the game draws a fist round the grip in its place")
+lines.append(f'export const TRIPO_SWORD_HAND = {{ open: {"true" if NO_SWORD else "false"} }};')
 with open(OUT, 'w', encoding='utf-8', newline='\n') as fh:
     fh.write('\n'.join(lines) + '\n')
 print(f'TRIPO_PARTS: {len(PARTS)} parts, {tv} vertices, {tt} triangles -> {OUT}')

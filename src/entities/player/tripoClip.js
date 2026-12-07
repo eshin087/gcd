@@ -2,7 +2,11 @@ import * as THREE from 'three';
 import { TRIPO_ARM_WRIST } from './tripoHand.js';
 import { DIM } from './heroDims.js';
 import { solveTwoBone } from './anim.js';
-import { TRIPO_CLIPS, TRIPO_CLIP_JOINTS } from './tripoParts.js';
+import * as GCD1 from './tripoParts.js';
+import { TRIPO_MODEL, TRIPO_MODEL_PARTS } from './tripoModel.js';
+
+// the clips of the model worn: gcd.glb's, or another's (`?tripoModel=`, tripoModel.js)
+const { TRIPO_CLIPS, TRIPO_CLIP_JOINTS } = TRIPO_MODEL_PARTS ?? GCD1;
 
 // THE TRIPO MODEL'S OWN WALK AND RUN (`?tripoAnim=1`, with `?heroLook=tripo`; ADR-tripo-hero). The owner, 2026-12-05:
 // "if i use the tripo preset animation (run, walk) can we reuse those animations to see what it looks like in game? if it
@@ -61,7 +65,7 @@ function decode(C) {
     }
     frames.push({ q: qs, hip: new THREE.Vector3(h[f * 3] / 8192, h[f * 3 + 1] / 8192, h[f * 3 + 2] / 8192) });
   }
-  return { n: C.n, dur: C.dur, speed: C.speed, frames };
+  return { n: C.n, dur: C.dur, speed: C.speed, gaitC: C.gaitC, frames };
 }
 
 const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _v = new THREE.Vector3(), _h = new THREE.Vector3(), _h2 = new THREE.Vector3();
@@ -155,7 +159,9 @@ export class TripoClip {
     // on another step. Each clip cycle holds two gait cycles; GAIT_C is where the clip's left foot is furthest ahead (the
     // game's gait phase 0). While the clip leads, the game's phase is kept on the clip's step; once the stick is let go
     // the clip follows the game's phase and hands the legs over within FADE_STOP, the same foot down in both.
-    const c = GAIT_C[0] + (GAIT_C[1] - GAIT_C[0]) * k;
+    // (a model's cut measures its own, tripo_hero.py 6 `gaitC`; gcd.glb's cut predates it)
+    const gw = W.gaitC ?? GAIT_C[0], gr = R.gaitC ?? GAIT_C[1];
+    const c = gw + (gr - gw) * k;
     if (stopOn && want === 0) {
       const g = anim.phase - Math.floor(anim.phase), u0 = (((g + c) / 2) % 1 + 1) % 1, u1 = (u0 + 0.5) % 1;
       const d0 = Math.abs(wrapH(u0 - this.u)), d1 = Math.abs(wrapH(u1 - this.u));
@@ -219,7 +225,9 @@ export class TripoClip {
 export const GRIP_ROLL = -Math.PI / 2;
 const FADE_ROLL = [0.06, 0.2]; // s: into a cut, out of one
 const CUT_KEYS = new Set(['attack', 'charge', 'flurry', 'plunge', 'parry', 'block', 'lock']);
-const gripRollOn = (() => {
+// (off with another model, `?tripoModel=`: a fix made for gcd.glb's fist; and with it the arm's (tripoElbow) and the
+// hand's at rest (tripoRest): TripoGrip is not built)
+const gripRollOn = !TRIPO_MODEL && (() => {
   try {
     return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('gripRoll') === '0');
   } catch {
@@ -252,7 +260,7 @@ const elbowOn = (() => {
 export const TRIPO_ARM_SEG = (() => {
   try {
     const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
-    return !!q && q.get('tripoFix') !== '0' && q.get('tripoArm') !== '0';
+    return !TRIPO_MODEL && !!q && q.get('tripoFix') !== '0' && q.get('tripoArm') !== '0';
   } catch {
     return false;
   }
