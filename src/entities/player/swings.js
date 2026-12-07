@@ -90,6 +90,8 @@
 // It is never flung from in front of him to behind him and snapped forward again for the next coil
 // in one frame: the arm-snap test bounds it.
 
+import { searchLook } from './gear/gameLook.js';
+
 /** The free hand's places (a key's `fh`; the key's own fields win): where it is (`l`), its elbow
  *  (`lp`), where the sword fingers point (`ld`), the palm (`pn`) and the sword wrist (`lk`). */
 export const FH = {
@@ -602,8 +604,9 @@ const armEnd = (() => {
   try {
     if (typeof location === 'undefined') return false;
     const q = new URLSearchParams(location.search), v = q.get('armEnd');
-    // on by default with the Tripo model (the arm the owner flagged), `?armEnd=0` off, `a` on for every look
-    return v === 'a' || (v == null && q.get('heroLook') === 'tripo');
+    // on by default with the Tripo model (the arm the owner flagged), `?armEnd=0` off, `a` on for every look; the Tripo
+    // model whether the URL names it or it is the game's look (gear/gameLook.js, ADR-tripo-default)
+    return v === 'a' || (v == null && searchLook(location.search) === 'tripo');
   } catch {
     return false;
   }
