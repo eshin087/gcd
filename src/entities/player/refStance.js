@@ -60,6 +60,31 @@ export function setGuard(id) {
   return GPICK.mode;
 }
 
+// ---------------------------------------------------------------- the guard's crouch (`?guardSink=`, ADR-guard-sink)
+// The owner, 2026-12-06, on the Tripo hero: "the leg movement and bent shape is still looking bad and unnatural during
+// the guard stance". The crouch was built for REF_GUARD's wide feet; since `?guardFeet=a` (ADR-308) the feet stay in
+// the stand, so the same sink folded both knees to ~90 deg (a frog squat, the knees pushed out) and dropped him 25 cm
+// on every press. Costume 11's trousers hide it; the Tripo legs show it. at: the body's drop as the guard starts (m);
+// drop: the sink added over REF_GUARD.sink (m); knees: the knees' push out [right x, left x].
+export const GUARD_SINK = Object.freeze({
+  today: Object.freeze({ at: 0.08, drop: 0.17, knees: Object.freeze([-0.6, 0.5]) }), // knees ~92 deg
+  a: Object.freeze({ at: 0.06, drop: 0.1, knees: Object.freeze([-0.45, 0.4]) }), // ~74
+  b: Object.freeze({ at: 0.04, drop: 0.06, knees: Object.freeze([-0.35, 0.3]) }), // ~58
+  c: Object.freeze({ at: 0.03, drop: 0.03, knees: Object.freeze([-0.25, 0.25]) }), // ~47 (the stand: ~25)
+});
+export const GUARD_SINK_IDS = Object.freeze(Object.keys(GUARD_SINK));
+// the owner's pick, 2026-12-06: B ("Use B"), then "Only the Tripo hero": every other look keeps today's crouch
+export const GUARD_SINK_DEFAULT = 'today';
+export const GUARD_SINK_TRIPO = 'b';
+const SINK = { mode: GUARD_SINK[q('guardSink')] ? q('guardSink') : null }; // null: each look's own default
+/** The crouch drawn now; `tripo`: the rig wears the Tripo model. */
+export const guardSinkMode = (tripo = false) => SINK.mode ?? (tripo ? GUARD_SINK_TRIPO : GUARD_SINK_DEFAULT);
+/** Lab / tests: switch live (an unknown id: back to each look's default). Returns the id now set or null. */
+export function setGuardSink(id) {
+  SINK.mode = GUARD_SINK[id] ? String(id) : null;
+  return SINK.mode;
+}
+
 // ---------------------------------------------------------------- the poses (content is data)
 /** The stand at ease (body axes, m; blade [azimuth + his left, elevation] in degrees). */
 export const REF_STAND = {
@@ -378,12 +403,26 @@ export function refReady(p, P, A) {
   p[P.footFlat] = 0.95;
 }
 
+/** The guard's blade (the owner, 2026-12-06: "guard stance from facing left side doesnt show swords flat side still").
+ *  REF_GUARD holds the blade across his face to his left and up (82 degrees round, 32 up) with its flat to the foe, so
+ *  from the camera behind him the flat shows (0.9 - 0.97 of it, costume 11 and the Tripo hero alike), and from his left
+ *  side the blade points almost straight at the camera: end-on, however it is turned. `a`: the blade more upright and
+ *  less to his left (`sw`: degrees round, up), its flat turned halfway between behind him and his left (`flat`, body
+ *  axes: + x his left, + z ahead), so about 0.7 of the flat shows from behind and from his left. '0' the guard as it was.
+ *  Both looks. */
+export const GUARD_BLADE = Object.freeze({ a: Object.freeze({ sw: [40, 55], flat: [0.71, 0, -0.71] }) });
+export const GUARD_BLADE_ID = (() => {
+  const v = q('guardBlade');
+  return v && GUARD_BLADE[v] ? v : '0';
+})();
+
 /** The guard's upper body and crouch (anim.js blockPose writes the feet, the breath, the recoil). */
 export function refGuard(p, P, A) {
   const G = REF_GUARD, t = Number.isFinite(A.t) ? A.t : 1;
   const k = smoothstep(0, G.sink, t); // the body sinks into the crouch
   p[P.bodyX] = 0;
-  p[P.bodyY] = -0.08 - 0.17 * k;
+  const S = GUARD_SINK[guardSinkMode(A.rig?.loadout?.waist === 'tripo.coat')] ?? GUARD_SINK.today; // (?guardSink=, above)
+  p[P.bodyY] = -S.at - S.drop * k;
   p[P.bodyZ] = 0.01 * k;
   p[P.pelvX] = 0.06 * k;
   p[P.pelvY] = -0.25;
@@ -396,14 +435,17 @@ export function refGuard(p, P, A) {
   p[P.hdZ] = 0;
   set3(p, P.rH, G.rH[0], G.rH[1], G.rH[2]);
   set3(p, P.rP, G.rP[0], G.rP[1], G.rP[2]);
-  dir(p, P.swD, G.sw[0], G.sw[1]);
-  set3(p, P.swF, -0.12, 0, 1); // the flat to the foe
+  // (`?guardBlade=`: the blade more upright, its flat to behind him and his left, GUARD_BLADE)
+  const GB = GUARD_BLADE[GUARD_BLADE_ID];
+  dir(p, P.swD, GB ? GB.sw[0] : G.sw[0], GB ? GB.sw[1] : G.sw[1]);
+  if (GB) set3(p, P.swF, GB.flat[0], GB.flat[1], GB.flat[2]);
+  else set3(p, P.swF, -0.12, 0, 1); // the flat to the foe
   set3(p, P.lH, G.lH[0], G.lH[1], G.lH[2]);
   set3(p, P.lP, G.lP[0], G.lP[1], G.lP[2]);
   p[P.twoHand] = 1;
   p[P.offAt] = 0;
   p[P.hs] = 0;
   p[P.lk] = 0;
-  set3(p, P.rK, -0.6, 0, 1); // the knees out
-  set3(p, P.lK, 0.5, 0, 1);
+  set3(p, P.rK, S.knees[0], 0, 1); // the knees out
+  set3(p, P.lK, S.knees[1], 0, 1);
 }

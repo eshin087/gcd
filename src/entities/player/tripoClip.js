@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { TRIPO_ARM_WRIST } from './tripoHand.js';
 import { DIM } from './heroDims.js';
 import { solveTwoBone } from './anim.js';
 import { TRIPO_CLIPS, TRIPO_CLIP_JOINTS } from './tripoParts.js';
@@ -36,9 +37,10 @@ const backOn = (() => {
 
 const on = (() => {
   try {
-    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoAnim') === '1';
+    // on by default: the owner picked the model's own walk and run over the game's (2026-12-06); `?tripoAnim=0` off
+    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoAnim') === '0');
   } catch {
-    return false;
+    return true;
   }
 })();
 
@@ -65,7 +67,7 @@ function decode(C) {
 const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _v = new THREE.Vector3(), _h = new THREE.Vector3(), _h2 = new THREE.Vector3();
 
 export class TripoClip {
-  /** For a rig wearing the Tripo model with `?tripoAnim=1`, else null. */
+  /** For a rig wearing the Tripo model (unless `?tripoAnim=0`), else null. */
   static for(rig) {
     if (!on || rig?.loadout?.waist !== 'tripo.coat' || !TRIPO_CLIPS?.walk || !TRIPO_CLIPS?.run) return null;
     return new TripoClip(rig);
@@ -244,7 +246,19 @@ const elbowOn = (() => {
     return true;
   }
 })();
-const TRIPO_WRIST = [0.327, -0.03, -0.546, 0.771]; // the hand in the forearm's frame, the run clip's mean (x, y, z, w)
+// THE RIGHT ARM FROM THE SEGMENTED MODEL (`?tripoArm=0` gcd.glb's; with `?tripoFix=1`; gear/tripo.js, tripoHand.js): its
+// sleeve and bracer on the upper arm and forearm, so the hand's rest turn in the forearm is that model's own (as it holds
+// its fist), not gcd.glb's run clip's.
+export const TRIPO_ARM_SEG = (() => {
+  try {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    return !!q && q.get('tripoFix') === '1' && q.get('tripoArm') !== '0';
+  } catch {
+    return false;
+  }
+})();
+// the hand in the forearm's frame (x, y, z, w): gcd.glb's run clip's mean, or the segmented model's arm at rest
+export const TRIPO_WRIST = TRIPO_ARM_SEG ? TRIPO_ARM_WRIST : [0.327, -0.03, -0.546, 0.771];
 const ELBOW_K = 0.8; // the share of the way to the elbow the hand asks for
 const ELBOW_OVER = 0.03; // m: the most the elbow rises above the lower of the shoulder and the hand
 const ELBOW_HIGH = 0.25; // m: hands this far above the shoulder (overhead) may take the elbow up to the shoulder
@@ -255,6 +269,43 @@ const _eW = new THREE.Vector3(), _eS = new THREE.Vector3(), _eT = new THREE.Vect
 const _eQc = new THREE.Quaternion(), _eQh = new THREE.Quaternion(), _eF = new THREE.Quaternion(), _eQu = new THREE.Quaternion();
 const _eQf = new THREE.Quaternion(), _eQx = new THREE.Quaternion();
 const _xAxis = new THREE.Vector3(1, 0, 0), _yAxis = new THREE.Vector3(0, 1, 0);
+
+// THE HAND AT REST ON ITS WRIST (`?tripoRest=0` the hand as before; ADR-tripo-hero). The owner, 2026-12-06, of the stand and
+// the run, close up: "the right hand holding the sword looks really bad. it looks like its floating, clipping, detached";
+// and at the game camera "the sword should look like costume 11 where the sword side is fully visible ... right now it
+// looks like the sword is facing down and too thin". Measured standing: the hand 3 cm off the forearm's end and the wrist
+// bent 76° (29° - 83° in the run): the pose sets the blade and the hand is carried by it, and _elbow cannot lift the
+// elbow far enough to meet it (an elbow hangs). And outside the cuts the blade was turned edge-on (GRIP_ROLL turned back).
+// So outside the cuts the hand is set by the forearm instead, at the model's own wrist (TRIPO_WRIST), and the forearm turns
+// round its line until the blade lies where the pose holds it: the blade keeps its place, the hand is on the arm, and the
+// turned fist (the thumb on the edge) shows the blade's flat. Into a cut it fades out with the grip's roll (FADE_ROLL).
+const restOn = (() => {
+  try {
+    const v = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('tripoRest') : null;
+    return v === '0' ? false : v === 'a' ? 'a' : true;
+  } catch {
+    return true;
+  }
+})();
+// `n` candidate turns round the forearm (then four halvings round the best); a new one wins only `keep` better (no flip
+// between two near-equal turns)
+const REST_TWIST = Object.freeze({ n: 24, keep: 0.02 });
+const REST_RATE = 10; // rad/s: the most the forearm's turn changes
+// (the owner, 2026-12-06, of the first try, REST_BEND 0.4 and no drop: "something about it doesn't look like the hand
+// is holding the sword correctly. like i'm not seeing the bottom tip of the sword. it looks like the sword is the hand".
+// The wrist bent 0.4 toward the pose's blade brought the blade within 39° of the forearm's line, and the hilt's end (21 cm
+// behind the hand's middle) went into the model's thick forearm: 9 cm off its line, 15 cm before. So the wrist bends
+// less and the forearm hangs straighter instead (REST_DROP, round the elbow's hinge; the elbow 41° → 24° bent): the
+// blade 19° down as the pose holds it, 53° off the forearm, the hilt's end 14 cm clear; the hand ~7 cm further back,
+// 3 cm lower. (0.1 / 0.4 put the hilt 15 cm clear but left the arm all but straight, 18°.)
+// `?tripoRest=a`: the first try.)
+const REST_BEND = restOn === 'a' ? 0.4 : 0.15; // rad: the most the wrist bends off the model's own toward the pose's blade
+const REST_DROP = restOn === 'a' ? 0 : 0.3; // rad: the forearm straightened at the elbow
+const REST_STRAIGHT = 0.2; // rad: the least bend the elbow keeps
+// the sword in the model's hand frame: the hand (TRIPO_WRIST in the forearm) with the grip's roll undone (Qh = sword · Rz(GRIP_ROLL))
+const _rH = new THREE.Quaternion(...TRIPO_WRIST).normalize().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -GRIP_ROLL));
+const _rS = new THREE.Quaternion(), _rF = new THREE.Quaternion(), _rQ = new THREE.Quaternion();
+const _rB = new THREE.Vector3(), _rT = new THREE.Vector3(), _rP = new THREE.Vector3(), _rP0 = new THREE.Vector3();
 export class TripoGrip {
   static for(rig) {
     return gripRollOn && rig?.loadout?.arms === 'tripo.arms' ? new TripoGrip(rig) : null;
@@ -274,6 +325,9 @@ export class TripoGrip {
     const sw = this.rig.sword;
     if (this.w > 0.002) sw.quaternion.multiply(_qr.setFromAxisAngle(_zAxis, -GRIP_ROLL * this.w));
     if (elbowOn) this._elbow(anim, dt);
+    // (not while the sword is off the hand: the toss idle (anim.js _tossSword) has already turned it through its cartwheels,
+    // and setting it from the forearm would undo them mid-air; the review of PR 320)
+    if (restOn && this.w > 0.002 && !(anim.toss?.eff > 0.001)) this._restHand(dt);
     // the sword set so the hand's wrist (gear/tripo.js gripAnchor) stays where the arm put the grip: the forearm's end;
     // the free hand's place on the grip follows next frame (anim.gripShift)
     const A = sw.userData.gripAnchor;
@@ -282,6 +336,67 @@ export class TripoGrip {
       sw.position.add(_gs);
       (anim.gripShift ??= new THREE.Vector3()).copy(_gs);
     }
+  }
+
+  /** Outside the cuts, THE HAND FOLLOWS THE FOREARM (tripoRest): the hand at the model's own wrist on the forearm
+   *  (TRIPO_WRIST), the forearm turned round its own line by the angle that lays the blade closest to where the pose
+   *  holds it (REST_TWIST: candidates, then one refinement, never faster than REST_RATE). Weighted by this.w (1 outside the
+   *  cuts, 0 in one). Allocates nothing. */
+  _restHand(dt) {
+    const r = this.rig, A = r.arms?.R, sw = r.sword;
+    if (!A || !sw.parent) return;
+    sw.parent.updateWorldMatrix(true, false);
+    A.fore.updateWorldMatrix(true, false);
+    // the pose's blade (world): where the blade should still point
+    sw.getWorldQuaternion(_rS);
+    _rB.set(0, 0, 1).applyQuaternion(_rS);
+    // (the forearm hung REST_DROP straighter at the elbow, the sword carried to its new end)
+    // (never past REST_STRAIGHT short of a straight arm: the elbow's bend now, the forearm's line against the upper arm's)
+    const bend = Math.acos(Math.max(-1, Math.min(1, -_rT.set(0, -1, 0).applyQuaternion(A.fore.quaternion).y)));
+    const drop = Math.min(REST_DROP, Math.max(0, bend - REST_STRAIGHT)) * this.w;
+    if (drop > 1e-4) {
+      A.fore.localToWorld(_rP0.set(0, -DIM.foreArm, 0));
+      A.fore.quaternion.premultiply(_qr.setFromAxisAngle(_xAxis, drop));
+      A.fore.updateWorldMatrix(false, false);
+      A.fore.localToWorld(_rP.set(0, -DIM.foreArm, 0));
+      sw.parent.worldToLocal(_rP);
+      sw.parent.worldToLocal(_rP0);
+      if (Number.isFinite(_rP.x + _rP.y + _rP.z + _rP0.x + _rP0.y + _rP0.z)) sw.position.add(_rP.sub(_rP0));
+    }
+    A.fore.getWorldQuaternion(_rF);
+    const score = (t) => _rT.set(0, 0, 1).applyQuaternion(_rQ.copy(_rF).multiply(_qr.setFromAxisAngle(_yAxis, t)).multiply(_rH)).dot(_rB);
+    let best = this.rest ?? 0, bs = score(best);
+    for (let k = 0; k < REST_TWIST.n; k++) {
+      const t = -Math.PI + (2 * Math.PI * k) / REST_TWIST.n, s = score(t);
+      if (s > bs + REST_TWIST.keep) (bs = s), (best = t);
+    }
+    for (let st = Math.PI / REST_TWIST.n, i = 0; i < 4; i++, st *= 0.5) {
+      const a = score(best - st), b = score(best + st);
+      if (a > bs && a >= b) (bs = a), (best -= st);
+      else if (b > bs) (bs = b), (best += st);
+    }
+    // (continuous: the shortest way round from last frame's, at most REST_RATE)
+    if (this.rest != null && dt > 0) {
+      let d = best - this.rest;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      const lim = REST_RATE * dt;
+      best = this.rest + Math.max(-lim, Math.min(lim, d));
+    }
+    if (!Number.isFinite(best)) return;
+    this.rest = best;
+    const w = this.w;
+    // the forearm turned (by the weight), then the sword set from it: the hand on the model's wrist
+    A.fore.quaternion.multiply(_qr.setFromAxisAngle(_yAxis, best * w));
+    A.fore.updateWorldMatrix(false, false);
+    A.fore.getWorldQuaternion(_rQ).multiply(_rH);
+    // (and the wrist bent toward the pose's blade, at most REST_BEND: a wrist dips the point, a hand at rest is not rigid)
+    _rT.set(0, 0, 1).applyQuaternion(_rQ);
+    const dip = Math.min(REST_BEND, Math.acos(Math.max(-1, Math.min(1, _rT.dot(_rB)))));
+    _rT.cross(_rB);
+    if (dip > 1e-4 && _rT.lengthSq() > 1e-10) _rQ.premultiply(_qr.setFromAxisAngle(_rT.normalize(), dip));
+    sw.parent.getWorldQuaternion(_rS).invert();
+    _rQ.premultiply(_rS);
+    if (Number.isFinite(_rQ.w)) sw.quaternion.slerp(_rQ, w);
   }
 
   /** The sword arm set by the hand (tripoElbow): the elbow where the fist's grip puts the forearm (TRIPO_WRIST), the
