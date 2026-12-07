@@ -112,3 +112,25 @@ it now covers every Tripo model (it was gated on gcd.glb's sword hand or an open
 tripoSegHand returns its turn), `HANDOVER.md`, `docs/tripo-hero-tweaks.md`, the ADR.
 **Tested by:** the hand probes above; `sheet.mjs --base . --base-query tripoFreeHand=0&tripoOffFist=0` (idle, guard,
 charge; angles hands, close); `npm test` hero tasks.
+
+### Round 5: the charge's two left hands, the double fist, a closed free hand
+The owner on round 4: standing "its better but make it a closed fist"; the guard "Still a double fist"; the charge "the
+right hand clips and it looks like theres 2 left hands holding the sword"; "fix the bugginess of the charge attack first".
+- **Measured** (browser pane, an isolated render of the hands, the gloves in sword space frame by frame): the sword glove
+  is a C round the grip (a 135° gap, 4 to 1 cm under the hand's centre) and the charge's front and hands cameras look into
+  it; the left arm's IK aimed the forearm's END onto the grip's axis, so gcd.glb's cuff sat on the grip as a second fist;
+  the two gloves overlapped 2 cm; the gather is past the arm's reach for 4 frames (6-8 cm short), so the fist blinked off.
+- **`?tripoGloveShut`** (on): the glove's ring near the grip spun shut round it (gap 135° → 0°), both grip gloves.
+- **`?tripoGripPair`** (on): the left glove 2.5 cm lower (the gloves 1.8 cm apart), the IK aimed at that glove's wrist
+  (`offHand.gripReach`, solved exactly so the sword's roll after the IK changes nothing), the glove turned to its forearm
+  and following the IK's shortfall (`offHand.gripMiss`, up to 10 cm), its fist kept to 9-10 cm (`offHand.snap`). The
+  charge: no blink, the forearm's end on its glove within 0-0.5 cm in the hold. Left: the release's first 3 frames (the
+  sword rolls a full turn in 0.2 s; the forearm parts from its glove by 5-11 cm).
+- **`?tripoFreeFist`** (on): the free hand is the glove shut and its hollow pressed in: a closed fist.
+- The sword hand is not moved: its place on the grip sets the blade's reach (the round-4 question, still open).
+
+**Files (round 5):** `gear/tripo.js` (TRIPO_GLOVE_SHUT, TRIPO_GRIP_PAIR, TRIPO_FREE_FIST, OffGlove, shutGlove, pressFist),
+`anim.js` (the two-hand target reads `offHand.gripAt / gripReach / snap`, writes `gripMiss`), `docs/ARCHITECTURE.md` and
+`gear/README.md` (the offHand contract), `tests/integration/integ.mjs` (`tripo` compares the free hand's pieces, not its data), `HANDOVER.md`, `docs/tripo-hero-tweaks.md`, the ADR.
+**Tested by:** the in-page probes above; `sheet.mjs --base . --base-query tripoGloveShut=0&tripoFreeFist=0&tripoGripPair=0`
+(idle, guard, charge; angles hands, close); `npm test` hero tasks.

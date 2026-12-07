@@ -1489,7 +1489,12 @@ Shrouded set's bare hands do; the Wanderer's arms return no `offHand`). For a du
 `opts.freeHand`) `grip` shows only once the hand is THERE: `twoHand` > 0.6 and `anim.gripGap` (the IK
 end to its place on the grip, chest local, model metres) under `OFF_SNAP[0]` 3.5 cm, kept until it
 passes `OFF_SNAP[1]` 5 cm (`OFF_SNAP[2]` 8 cm while `twoHand` ≥ 0.95: a free arm that cannot quite
-reach the hilt, the plunge's raised fists, keeps its fist); off the grip `fingers` shows while the pose's `hs` > 0.6 (kept to 0.4),
+reach the hilt, the plunge's raised fists, keeps its fist; an `offHand` may carry its own `snap`, the same three numbers). An
+`offHand` may also carry `gripAt` (its place on the grip below the sword hand, metres; default `TWO_HAND_GRIP`)
+and `gripReach` `{ r, z, turn }` (where the forearm's end sits off the grip's axis when that hand holds it: the
+animator aims the IK there, turned to face the elbow); with `gripReach` the animator writes `offHand.gripMiss`
+(world vector, the IK end minus its place: what the arm could not reach, 0 off the grip) for the hand to follow
+(the Tripo grip glove, ADR-tripo-guard-run). Off the grip `fingers` shows while the pose's `hs` > 0.6 (kept to 0.4),
 else `open` (`anim.handFX { fingers, fist }`). **The free hand** (the hero only, `opts.freeHand`):
 `_wristL` turns `arms.L.wrist` so the fingers point along the pose's `lD` and the palm faces `lN`
 (body axes; each vector's LENGTH is its weight: 0 = the hand rigid on the forearm, today's look),

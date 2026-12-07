@@ -107,8 +107,31 @@
     sword joint, and where the sword hand sits on the grip sets the blade's reach, so moving either is a change of the
     hand's place on the grip or of the sword: asked, not built. The dark blocks by his hip in the close shots behind
     the left hand are the coat's torn strip ends (they go with the coat hidden), not the hand.
+- **Round 5** (the owner on round 4: standing "its better but make it a closed fist"; the guard "Still a double fist";
+  the charge "the right hand clips and it looks like theres 2 left hands holding the sword"; "fix the bugginess of
+  the charge attack first"). Measured frame by frame in the charge and the guard (the gloves in sword space against
+  the grip and each other, the forearm's end against its glove, the fist's shown frames):
+  - **The sword glove is a C.** Round the grip, 4 to 1 cm below the hand's centre, it has a 135° gap with no cloth
+    (the curl's open side, centred 338° in sword space). The front and hands cameras of the charge look straight into it:
+    the grip shows through the palm ("the right hand clips"). **`?tripoGloveShut`** (on): the glove's ring of vertices
+    within 3.5-6 cm of the grip is spun shut round it, each by its angle from the spine (`TRIPO_GLOVE_SHUT`): gap
+    135° → 0°. On both gloves on the grip, and on a model's own glove fist.
+  - **The forearm was the second hand.** The left arm's IK aimed its END onto the grip's axis, so gcd.glb's left cuff sat
+    on the grip beside the glove: a second fist-shaped lump ("2 left hands", "Still a double fist"); the two gloves also
+    overlapped 2 cm. And the charge's gather is past the arm's reach for 4 frames (arm 55-56 cm straight, 6-8 cm short):
+    the fist blinked off and the open hand showed. **`?tripoGripPair`** (on): the left glove sits 2.5 cm lower
+    (`TRIPO_GRIP_PAIR.down`; the bands now right -4.8..5.7 cm, left -17.1..-6.6, apart by 1.8 cm), the IK aims where
+    that glove's wrist is when it holds the grip turned to face the elbow (`offHand.gripReach`, an exact solve, so the
+    sword's roll after the IK changes nothing), the glove turns to its forearm, follows the IK's shortfall up to 10 cm
+    (`gripMiss`) and keeps its fist to 9-10 cm (`snap`). The charge: no blink, the forearm's end on the glove's wrist
+    within 0-0.5 cm in the hold (1.7 cm at most early). Left: the release's first 3 frames, where the sword rolls a full
+    turn round the grip in 0.2 s and the forearm parts from its glove by 5-11 cm.
+  - **The free hand closed.** `?tripoFreeFist` (on): the free glove spun shut (as above) and its hollow pressed in
+    (`TRIPO_FREE_FIST`: within 5 cm of its axis, nothing nearer than 2.4 cm stays open).
+  - **Not moved: the sword hand.** It sets the blade's reach, so it waits on the owner (the round-4 question: move both
+    hands up the grip). With the gloves apart the left one mostly holds the pommel.
 - **Consequences:** guard b and run sword a change the game's hero; every other look reads none of it. The headless
   suites wear the Wanderer and have no `location`, so they never see a switch. The seal adds 260 triangles to the
   cloak's skin (skinned on the CPU with it) and draws the trousers twice (outside and lining), as the cloth already is. The charge waits on
-  the owner's pick between `c`, `d` and today's; the picked one becomes the default in `tripoPose.js`, its line in
+  the owner's pick between `e`, `f` and today's; the picked one becomes the default in `tripoPose.js`, its line in
   `HANDOVER.md`.

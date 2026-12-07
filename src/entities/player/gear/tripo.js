@@ -7,6 +7,7 @@ import { tripoGripRoll, TRIPO_WRIST, TRIPO_ARM_SEG } from '../tripoClip.js';
 import { REF11_ITEMS, REF11_TINT, gripHand } from './ref11.js';
 import { TRIPO_HAND_PARTS, TRIPO_HAND_FIST, TRIPO_HAND_FORE, TRIPO_HAND_WRIST, TRIPO_ARM_PARTS, TRIPO_ARM_OVER } from '../tripoHand.js';
 import { TRIPO_MODEL, TRIPO_MODEL_PARTS } from '../tripoModel.js';
+import { DIM } from '../heroDims.js';
 
 // OUTFIT OPTION "Tripo segmented" (was "Tripo assassin"; renamed by the owner 2026-12-06) (gear/looks.js `tripo`, ADR-tripo-hero; the owner, 2026-12-05: "lets try this new
 // gcd.glb ... put the ascii design on the new model"). Not built in code: a rigged Tripo AI model (docs/art/tripo/gcd.glb,
@@ -124,10 +125,94 @@ const OFF_FIST = (() => {
 })();
 // (mirrored across the grip's plane: the forearm leaves the left glove on the other side of the grip)
 const OFF_FIST_FORE_A = Math.atan2(TRIPO_HAND_FORE[1], -TRIPO_HAND_FORE[0]);
-/** The right glove mirrored into a left one, `TRIPO_OFF_FIST.dz` down the grip (sword space). */
+/** The right glove mirrored into a left one, `offGripAt()` m down the grip (sword space). */
 function offFistGeometry() {
-  return mirrorX(partGeometry('sword.glove', TRIPO_HAND_PARTS)).translate(0, 0, TRIPO_OFF_FIST.dz);
+  return mirrorX(gripGlove(partGeometry('sword.glove', TRIPO_HAND_PARTS))).translate(0, 0, -offGripAt());
 }
+
+/** THE LEFT GLOVE ON THE GRIP AS THE FREE HAND ON ITS ARM (ADR-tripo-guard-run, round 5; the owner, 2026-12-07: "the guard
+ *  heavy has double fist", then of round 4's guard "Still a double fist" and of the charge "it looks like theres 2 left
+ *  hands holding the sword", "fix the bugginess of the charge attack first"). Measured in the charge's hold (the hands
+ *  camera, both gloves, each alone, each forearm alone; a frame-by-frame log of the hand on the grip):
+ *  - the left arm aims its forearm's END at the grip's line (anim.js: the stock fist's middle, DIM.offGrip down the grip),
+ *    so gcd.glb's broad left cuff closed round the grip right under the sword hand like a second fist, the mirrored glove
+ *    round it; on the free wrist (TRIPO_FREE_GLOVE) the same glove's wrist sits 1.5 cm above the forearm's end, ~10 cm
+ *    out from the grip;
+ *  - the glove's fingers ran 2 cm into the sword hand's (TRIPO_OFF_FIST.dz: the gloves' bands -16 .. -4 and -6 .. +6 cm);
+ *  - the arm cannot reach the grip early in the hold (a straight arm, 0.55 m, up to 8 cm short over frames 22 - 26):
+ *    the glove left the grip and the open free hand showed beside it for 4 frames, then the glove came back;
+ *  - the glove spun round the grip with the forearm's side of it: ~140° in 0.15 s in the cleave, where the forearm passes
+ *    within a few degrees of the grip's line (its side round the grip is then noise).
+ *  So with the switch on (OffGlove): the glove sits `down` m lower (its fingers against the sword hand's, not in them);
+ *  the arm aims its forearm's end where the free glove's would be (the glove's own wrist, mirrored, `below` m above it:
+ *  offHand.gripOff, read by anim.js), so the cuff meets the glove's wrist and the same hand, at the same size, closes
+ *  on the grip; while the arm falls short (up to `follow` m) the glove slides off the grip with the forearm instead of
+ *  vanishing (offHand.snap: the fist kept that far; the open hand only past it); and it turns round the grip only as
+ *  far as the forearm stands clear of the grip's line (none under `line[0]` of its length off it, the full rate from
+ *  `line[1]`). `?tripoGripPair=0`: round 4's glove on the grip. */
+export const TRIPO_GRIP_PAIR = Object.freeze({ down: 0.025, follow: 0.1, snap: [0.035, 0.09, 0.1], line: [0.12, 0.3] });
+const GRIP_PAIR = OFF_FIST && (() => {
+  try {
+    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoGripPair') === '0');
+  } catch {
+    return true;
+  }
+})();
+/** How far down the grip from the sword hand the left glove's middle sits (m). */
+function offGripAt() {
+  return -TRIPO_OFF_FIST.dz + (GRIP_PAIR ? TRIPO_GRIP_PAIR.down : 0);
+}
+const _ogE = new THREE.Vector3(), _ogQ = new THREE.Quaternion(), _ogS = new THREE.Quaternion(), _ogD = new THREE.Vector3();
+/** The left glove on the grip turned to its forearm and met by it (TRIPO_GRIP_PAIR; rig.skins: run after the joints). */
+class OffGlove {
+  constructor(mesh, fore, hand, wristY) {
+    this.mesh = mesh;
+    this.fore = fore;
+    this.hand = hand;
+    this.a = null;
+    this.shown = false;
+    // the right glove's forearm line and wrist in its own frame (tripoHand.js, before the grip's turn), mirrored with it:
+    // the forearm's end `gap` m short of the free glove's wrist (the rig's wrist joint `wristY` m down the forearm, the
+    // glove's wrist `below` m under that, the forearm's end DIM.foreArm down it)
+    const F = new THREE.Vector3(0, 1, 0).applyQuaternion(new THREE.Quaternion(...TRIPO_WRIST).normalize().invert()).normalize();
+    F.x = -F.x;
+    const gap = DIM.foreArm - wristY - TRIPO_FREE_GLOVE.below;
+    this.end = new THREE.Vector3(-TRIPO_HAND_WRIST[0], TRIPO_HAND_WRIST[1], TRIPO_HAND_WRIST[2]).addScaledVector(F, -gap);
+    this.foreA = Math.atan2(F.y, F.x);
+    this.at = offGripAt();
+    // for the arm (anim.js): the glove's middle `gripAt` m down the grip; the forearm's end `r` m off the grip's line, in
+    // the forearm's own side of it turned `turn` rad round the blade, and `z` m along it (so the sword's own roll round
+    // its blade, set after the arm, moves none of it); the fist kept on the grip as far as `snap`
+    hand.gripAt = this.at;
+    hand.gripReach = Object.freeze({ r: Math.hypot(this.end.x, this.end.y), z: this.end.z, turn: wrapA(Math.atan2(this.end.y, this.end.x) - this.foreA) });
+    hand.snap = TRIPO_GRIP_PAIR.snap;
+  }
+  update() {
+    const sword = this.mesh.parent;
+    if (!sword) return;
+    const fresh = this.mesh.visible && !this.shown;
+    this.shown = this.mesh.visible;
+    sword.getWorldQuaternion(_ogS).invert();
+    // the forearm's line toward the elbow, in sword space: its side round the grip, and how clear of the grip's line it is;
+    // the glove turned to it (held while the line runs along the grip, where its side is noise)
+    _ogD.set(0, 1, 0).applyQuaternion(this.fore.getWorldQuaternion(_ogQ)).applyQuaternion(_ogS);
+    const side = Math.hypot(_ogD.x, _ogD.y), [l0, l1] = TRIPO_GRIP_PAIR.line;
+    if (side > l0) {
+      const want = Math.atan2(_ogD.y, _ogD.x) - this.foreA;
+      this.a = this.a === null || fresh ? want : wrapA(this.a + wrapA(want - this.a) * Math.min(1, (side - l0) / (l1 - l0)));
+    }
+    if (this.a === null || !Number.isFinite(this.a)) return;
+    this.mesh.rotation.z = this.a;
+    // how far the arm fell short of the glove's wrist (anim.js: gripMiss, its gripGap; a straight arm), the glove slid that
+    // way with it
+    if (this.hand.gripMiss) _ogE.copy(this.hand.gripMiss).applyQuaternion(_ogS);
+    else _ogE.set(0, 0, 0);
+    const l = _ogE.length(), max = TRIPO_GRIP_PAIR.follow;
+    if (Number.isFinite(l)) this.mesh.position.copy(_ogE).multiplyScalar(l > max ? max / l : 1);
+    this.mesh.updateMatrixWorld();
+  }
+}
+const _zAxis = new THREE.Vector3(0, 0, 1);
 
 /** The model's materials (tripo_hero.py mat_of) as the hero's inks (model.js HERO_INK). */
 export const TRIPO_MATS = Object.freeze({ cloth: 'coat', pants: 'pants', metal: 'armor', belt: 'trim', gem: 'bladeTip' });
@@ -245,7 +330,7 @@ function hang({ M, mesh }, parent, j, skip = null, turn = 0) {
     if (joint !== j || key === 'handL.metal' || skip?.(mat)) continue;
     // (TRIPO_MODEL_FIST: another model's open sword hand left out, a fist round the grip turned to the forearm instead)
     if (TRIPO_MODEL_FIST && j === 'sword' && mat === 'metal') {
-      const fist = mesh(parent, partGeometry('sword.glove', TRIPO_HAND_PARTS), M[STATURE && TRIM ? 'spike' : 'armor']);
+      const fist = mesh(parent, gripGlove(partGeometry('sword.glove', TRIPO_HAND_PARTS)), M[STATURE && TRIM ? 'spike' : 'armor']);
       (parent.userData.modelFists ??= []).push(fist);
       continue;
     }
@@ -267,7 +352,7 @@ function hang({ M, mesh }, parent, j, skip = null, turn = 0) {
       if (HAND === 'seg') {
         const { geo, anchor } = tripoSegHand(turn);
         parent.userData.gripAnchor = anchor;
-        mesh(parent, geo, M[STATURE && TRIM ? 'spike' : 'armor']);
+        mesh(parent, gripGlove(geo), M[STATURE && TRIM ? 'spike' : 'armor']);
       } else mesh(parent, tripoFist(turn), M[STATURE ? 'spike' : 'armor']);
       continue;
     }
@@ -351,6 +436,113 @@ function mirrorX(g) {
   return g;
 }
 
+/** THE GLOVE SHUT ROUND THE GRIP (ADR-tripo-guard-run, round 5; the owner, 2026-12-07, of the heavy charge: "the right
+ *  hand clips and it looks like theres 2 left hands holding the sword"). The segmented model's glove (tripoHand.js
+ *  'sword.glove') is not a fist: it is a C round an empty grip, the fingers wrapping 225° of it and stopping 135° short of
+ *  the heel of the hand (measured on its triangles 1 - 4 cm down the grip, within 3.5 cm of it). From the open side the
+ *  grip runs across the palm in front of the hand, and in the charge and the guard that side faces the camera (in the
+ *  charge's hold the hands camera looks 8° off the middle of the gap): the grip read as passing through the hand, and the
+ *  hand, seen from its open side, as the back of a left one beside the real left glove. So every glove on a grip (the
+ *  sword hand, the free hand's fist on the grip, another model's fist: TRIPO_MODEL_FIST) is shut: each point within
+ *  `near` m of the grip turns round it away from the back of the hand (the middle of the C), the C's two ends (the
+ *  fingertips, the thumb and the heel) carried round until they meet `over` rad past each other; less with distance, none
+ *  past `far` (the wrist and the cuff stay where the forearm meets them). Nothing moves along the grip. The gap is found
+ *  on the glove's own triangles (gloveGap), so a glove cut again is shut the same way. `?tripoGloveShut=0`: the open C. */
+export const TRIPO_GLOVE_SHUT = Object.freeze({ band: [-0.04, -0.01], reach: 0.035, near: 0.035, far: 0.06, over: 16 * (Math.PI / 180) });
+const GLOVE_SHUT = (() => {
+  try {
+    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoGloveShut') === '0');
+  } catch {
+    return true;
+  }
+})();
+const _gv = new THREE.Vector3();
+const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+/** The widest arc round the grip (the Z axis through the origin) with none of a glove's triangles near it, in its band
+ *  down the grip: its middle and its width (rad). */
+function gloveGap(geo) {
+  const S = TRIPO_GLOVE_SHUT, P = geo.attributes.position, I = geo.index, N = 72, hit = new Uint8Array(N), a = [0, 0, 0];
+  const n = (I ? I.count : P.count) / 3;
+  for (let t = 0; t < n; t++) {
+    let cx = 0, cy = 0, cz = 0;
+    for (let k = 0; k < 3; k++) {
+      _gv.fromBufferAttribute(P, I ? I.getX(3 * t + k) : 3 * t + k);
+      cx += _gv.x / 3;
+      cy += _gv.y / 3;
+      cz += _gv.z / 3;
+      a[k] = Math.atan2(_gv.y, _gv.x);
+    }
+    if (cz < S.band[0] || cz > S.band[1] || Math.hypot(cx, cy) > S.reach) continue;
+    const c = Math.atan2(cy, cx);
+    let lo = 0, hi = 0;
+    for (const ak of a) {
+      const d = wrapA(ak - c);
+      lo = Math.min(lo, d);
+      hi = Math.max(hi, d);
+    }
+    if (hi - lo > 2) continue; // (a triangle across the grip: no side of it is known)
+    for (let s = Math.floor(((c + lo) / (2 * Math.PI)) * N); s <= Math.ceil(((c + hi) / (2 * Math.PI)) * N); s++) hit[((s % N) + N) % N] = 1;
+  }
+  let best = 0, at = 0, run = 0;
+  for (let i = 0; i < 2 * N; i++) {
+    if (hit[i % N]) run = 0;
+    else if (++run > best && run <= N) {
+      best = run;
+      at = i - run + 1;
+    }
+  }
+  return { at: ((at + best / 2) / N) * 2 * Math.PI, wide: (best / N) * 2 * Math.PI };
+}
+/** A glove round the grip (the Z axis) shut (TRIPO_GLOVE_SHUT), in place; its normals made again. */
+function shutGlove(geo) {
+  const S = TRIPO_GLOVE_SHUT, { at, wide } = gloveGap(geo);
+  if (!(wide > 0.2) || wide >= 2 * Math.PI - 0.2) return geo;
+  const spine = at + Math.PI, h = Math.PI - wide / 2, H = Math.PI + S.over / 2, P = geo.attributes.position;
+  for (let i = 0; i < P.count; i++) {
+    _gv.fromBufferAttribute(P, i);
+    const r = Math.hypot(_gv.x, _gv.y), w = 1 - Math.min(1, Math.max(0, (r - S.near) / (S.far - S.near)));
+    if (r < 1e-6 || w <= 0) continue;
+    const d = wrapA(Math.atan2(_gv.y, _gv.x) - spine), A = Math.abs(d);
+    const A2 = A <= h ? (A * H) / h : H + ((A - h) * (Math.PI - H)) / (Math.PI - h);
+    const b = spine + Math.sign(d) * (A + (A2 - A) * w);
+    P.setXYZ(i, Math.cos(b) * r, Math.sin(b) * r, _gv.z);
+  }
+  P.needsUpdate = true;
+  geo.computeVertexNormals();
+  return geo;
+}
+/** A glove on the grip as the model cut it, shut unless `?tripoGloveShut=0`. */
+const gripGlove = (geo) => (GLOVE_SHUT ? shutGlove(geo) : geo);
+
+/** THE FREE HAND A CLOSED FIST (ADR-tripo-guard-run, round 5; the owner, 2026-12-07, of the free hand as round 4's
+ *  glove: "its better but make it a closed fist"). The glove holds no grip off it, so its curl round the empty grip read
+ *  as a hand round something missing: a 3.8 cm hollow through the middle of the fist. Shut (TRIPO_GLOVE_SHUT) and then
+ *  pressed shut: every point within `reach` m of the grip's line drawn in toward it, the hollow (`hollow` m: the
+ *  fingers' inner faces) to nothing, so the fingers close into the palm; the knuckles, the back of the hand and the wrist
+ *  are left as they are. `?tripoFreeFist=0`: the glove curled round the empty grip (round 4). */
+export const TRIPO_FREE_FIST = Object.freeze({ hollow: 0.024, reach: 0.05 });
+const FREE_FIST = (() => {
+  try {
+    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoFreeFist') === '0');
+  } catch {
+    return true;
+  }
+})();
+/** A glove's hollow round the grip (the Z axis) pressed shut, in place; its normals made again. */
+function pressFist(geo) {
+  const { hollow, reach } = TRIPO_FREE_FIST, P = geo.attributes.position;
+  for (let i = 0; i < P.count; i++) {
+    _gv.fromBufferAttribute(P, i);
+    const r = Math.hypot(_gv.x, _gv.y);
+    if (r < 1e-6 || r >= reach) continue;
+    const k = Math.max(0, r - hollow) * (reach / (reach - hollow)) / r;
+    P.setXYZ(i, _gv.x * k, _gv.y * k, _gv.z);
+  }
+  P.needsUpdate = true;
+  geo.computeVertexNormals();
+  return geo;
+}
+
 /** THE FREE HAND AS HIS OWN GLOVE (ADR-tripo-guard-run; the owner, 2026-12-07: "in neutral the hand looks all bugged").
  *  The free (left) hand was each model's own open hand (`handL.metal`, swapped into the shared free hand's open shape): on
  *  gcd.glb a torn glove, measured in the standing idle as 316 triangles of flat plates, 7 loose shards floating at the
@@ -374,6 +566,8 @@ const FREE_GLOVE = (() => {
 function freeGloveGeometry() {
   const turn = tripoGripRoll();
   const { geo, anchor, rot } = tripoSegHand(turn);
+  // (TRIPO_FREE_FIST: shut round the grip's line and pressed shut, in sword space, where the grip runs through it)
+  if (FREE_FIST) pressFist(shutGlove(geo));
   // sword space → the forearm's, at rest (TripoGrip: the sword at TRIPO_WRIST · Rz(-turn) in the forearm)
   const Q = new THREE.Quaternion(...TRIPO_WRIST).normalize().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -turn));
   geo.translate(-anchor.x, -anchor.y, -anchor.z).applyQuaternion(Q);
@@ -1080,7 +1274,9 @@ export const TRIPO_ITEMS = [
       if (OFF_FIST) {
         free.offHand.grip.geometry.dispose();
         free.offHand.grip.geometry = offFistGeometry();
-        skins.push(new ModelFist(free.offHand.grip, arms.L.fore, OFF_FIST_FORE_A));
+        // (TRIPO_GRIP_PAIR: met by the forearm as the free glove is, slid with it when the arm falls short, no spin)
+        if (GRIP_PAIR) skins.push(new OffGlove(free.offHand.grip, arms.L.fore, free.offHand, -(arms.L.wrist?.position.y ?? -0.24)));
+        else skins.push(new ModelFist(free.offHand.grip, arms.L.fore, OFF_FIST_FORE_A));
       } else if (tripoGripRoll()) free.offHand.grip.geometry.rotateZ(tripoGripRoll()); // (the stock fist turns with the sword hand: the thumbs on the same edge)
       // (TRIPO_MODEL_FIST: the fist on the grip turns to the forearm each frame)
       const fists = sword.userData.modelFists;

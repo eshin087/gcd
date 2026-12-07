@@ -3236,6 +3236,7 @@ const WRIST_CLEAR_COS = Math.cos(70 * (Math.PI / 180)); // … and, there, the l
 const ELBOW_RATE = 14; // rad/s: the most an elbow swings round its shoulder → hand line (~13° a frame)
 const _eA = new THREE.Vector3(), _eW = new THREE.Vector3(), _eP = new THREE.Vector3(), _eC = new THREE.Vector3();
 const TWO_HAND_GRIP = DIM.offGrip; // m down the grip from the sword hand to the off hand (two-handed)
+const _gO = new THREE.Vector3(), _gO2 = new THREE.Vector3();
 // THE GRIP (a sword-wielding boss's animator only: `gripMax`, ADR-226): the most the blade turns off the
 // sword forearm's line before the forearm itself is turned toward the steel round the elbow (the hand
 // moves, the blade's direction does not; the elbow stays where the arm put it, folded no tighter than
@@ -4752,8 +4753,26 @@ export class HeroAnimator {
       _bz.set(p[P.swD], p[P.swD + 1], p[P.swD + 2]);
       if (_bz.lengthSq() < 1e-6) _bz.set(0, 0, 1);
       _bz.normalize();
-      _G.copy(r.sword.position).addScaledVector(_bz, fin(p[P.offAt]) - TWO_HAND_GRIP); // body space
+      // (an outfit's own place for the hand on the grip: rig.offHand.gripAt, m down it; and gripReach, the forearm's end
+      // off the grip's line toward the elbow's side of it: the Tripo glove, gear/tripo.js TRIPO_GRIP_PAIR)
+      const OH = r.offHand;
+      _G.copy(r.sword.position).addScaledVector(_bz, fin(p[P.offAt]) - (OH?.gripAt ?? TWO_HAND_GRIP)); // body space
       if (this.gripShift) _G.add(this.gripShift); // (a sword set off the wrist: the Tripo hand, tripoClip.js TripoGrip)
+      const GR = OH?.gripReach;
+      if (GR) {
+        // (round the blade from the elbow where the last frame left it, GR.r off the grip's line at the angle whose line to
+        // the elbow runs GR.turn short of it, as the glove's wrist lies off its forearm's line; along the blade GR.z)
+        r.body.worldToLocal(r.arms.L.fore.getWorldPosition(_gO)).sub(_G);
+        _gO.addScaledVector(_bz, -_gO.dot(_bz));
+        const gl = _gO.length();
+        if (gl > GR.r) {
+          const t = GR.turn + Math.asin(Math.max(-1, Math.min(1, (-GR.r * Math.sin(GR.turn)) / gl)));
+          _gO.multiplyScalar(1 / gl);
+          _gO2.crossVectors(_bz, _gO);
+          _G.addScaledVector(_gO, GR.r * Math.cos(t)).addScaledVector(_gO2, GR.r * Math.sin(t));
+        }
+        _G.addScaledVector(_bz, GR.z);
+      }
       r.body.localToWorld(_G);
       r.chest.worldToLocal(_G);
       _T.copy(_TL).lerp(_G, two);
@@ -4762,6 +4781,12 @@ export class HeroAnimator {
     // (before _wristLimit, which reuses _G) how far the free hand is from its place on the grip
     // (chest local, model metres: the measure of the tests' offGap)
     this.gripGap = two > 0.001 ? _end.distanceTo(_G) : 1;
+    // (an outfit's glove that slides with an arm falling short of it: rig.offHand.gripMiss, world space; gear/tripo.js)
+    if (r.offHand?.gripReach) {
+      const M = (r.offHand.gripMiss ??= new THREE.Vector3());
+      if (two > 0.001) r.chest.localToWorld(M.copy(_end)).sub(r.chest.localToWorld(_gO.copy(_G)));
+      else M.set(0, 0, 0);
+    }
     if (this.freeHand) this._wristL(r, p, two, lk);
     else if (this.freeWrist) this._bossWrist(r, p, two);
     // the pauldron rides on the shoulder, following part of the sword arm's swing
@@ -4802,7 +4827,8 @@ export class HeroAnimator {
         // hysteresis, wider while fully two-handed), never while it is still on its way; off the grip
         // it shows the sword fingers or the open hand by the pose's shape (hs, with hysteresis)
         const H = this.handFX, fg = r.offHand.fingers ?? null, hs = fin(p[P.hs]);
-        const snap = !H.fist ? OFF_SNAP[0] : two >= 0.95 ? OFF_SNAP[2] : OFF_SNAP[1];
+        const S = r.offHand.snap ?? OFF_SNAP; // (an outfit's own: gear/tripo.js TRIPO_GRIP_PAIR)
+        const snap = !H.fist ? S[0] : two >= 0.95 ? S[2] : S[1];
         H.fist = two > 0.6 && this.gripGap < snap && !(p[P.offAt] > 0.04); // (a palm braced on the blade stays open)
         H.fingers = hs > 0.6 || (H.fingers && hs > 0.4);
         r.offHand.grip.visible = H.fist;
