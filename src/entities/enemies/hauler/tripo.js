@@ -29,6 +29,16 @@ import { lookOf } from '../duelist/lookSwitch.js';
 export const TRIPO_FIX = lookOf('tripoFix', 'a', 'a') !== '0';
 export const AXE_UP = lookOf('axeUp', '0', '0') === 'a';
 
+/**
+ * The robot in finer letters (the owner, 2026-12-06: the truck and the other forms "look very detailed and clear and
+ * thats the feel i want on the boss itself too"; at the game camera his limbs were 3-4 creature letters wide, so they
+ * printed as edges, while the truck's panels are 6-10 wide). That many steps down the zoom ladder's fonts (the same
+ * letters, smaller: 1080p's 6x9 cells -> 5x8 -> 4x6) on the robot alone while it is shown (pipeline setFineArt, the set
+ * root's `userData.artFine`; ADR-hauler-fine). Default 2 (the owner's pick, two sizes smaller); `?haulerFine=0` the
+ * letters before, `1` one size smaller. Bends the one letter size of the house style for him (STYLE.md).
+ */
+export const TRIPO_FINE = Math.max(0, Math.min(3, Math.round(Number(lookOf('haulerFine', '2', '2'))) || 0));
+
 export const TRIPO_TUNE = {
   height: 3.35, // m: the robot's height to its horns at `baseScale` (today's block robot stands ~3.3 m); the root's robot stretch is undone on it
   baseScale: 0.43, // the Hauler's scale `height` is measured at (tuning.js TUNING.scale before ?haulerSize): it grows with the scale

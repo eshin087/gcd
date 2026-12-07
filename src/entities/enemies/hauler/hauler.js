@@ -3,7 +3,7 @@ import { batchRigid } from '../../../render/rigidBatch.js';
 import { markCaster } from '../../../render/pipeline.js';
 import { finish, wheelParts, createHaulerMaterials } from './parts.js';
 import { buildBody, WHEEL_R, bodyOf, foldBodyOf, sheetArmour, modelArmour } from './body.js';
-import { TripoBody, TRIPO_TUNE, TRIPO_FIX } from './tripo.js';
+import { TripoBody, TRIPO_TUNE, TRIPO_FIX, TRIPO_FINE } from './tripo.js';
 import { attachPlain } from './tripoPlain.js';
 import { lookOf } from '../duelist/lookSwitch.js';
 import { HAULER_PARTS } from './haulerParts.js';
@@ -211,6 +211,8 @@ export class Hauler {
     root.updateMatrixWorld(true);
     markCaster(root);
     this.batch = U ? batchRigid(U, root) : null;
+    // (the robot's letters finer while it is shown: the pipeline's second creature grid; TRIPO_FINE, ADR-hauler-fine)
+    if (TRIPO_FINE > 0 && this.tripo) this.game?.pipeline?.setFineArt?.(TRIPO_FINE);
   }
 
   // ---------------------------------------------------------------- the surface
@@ -415,6 +417,8 @@ export class Hauler {
     if (!T) return;
     T.shown = on;
     T.root.visible = on;
+    // (the set's root marks the robot for the finer letters while it is shown: pipeline _updateFineArt)
+    this.root.userData.artFine = on && TRIPO_FINE > 0;
     this.J.hips.visible = !on;
   }
 
