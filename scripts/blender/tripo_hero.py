@@ -439,6 +439,8 @@ def skirt_of(c):
 
 
 groups = {}
+# inset: False for the face itself, else the kind of copy (drawn a hair inside): 1 a limb's bend, 2 the hold at the hip /
+# shoulder (the trousers' top on the pelvis, the sleeve's top on the chest), 3 the skirts' seams and hip line
 put = lambda j, m, f, inset: groups.setdefault((j, m), []).append((f, inset))
 n_copy = n_skirt = 0
 for f in bm.faces:
@@ -453,23 +455,23 @@ for f in bm.faces:
             put(k, m, f, False)
             n_skirt += 1
             if c.y > SKIRT_Y - BAND:
-                put('pelvis', m, f, True)  # (the hip line: the rigid hips hold a copy above the hinge)
+                put('pelvis', m, f, 3)  # (the hip line: the rigid hips hold a copy above the hinge)
         else:
             put('pelvis', m, f, False)
             k = skirt_of(c)
-            put(k, m, f, True)
+            put(k, m, f, 3)
         # the panels' own edges: the side seam and the front's middle
         k = skirt_of(c)
         if abs(c.z - SIDE_Z) < BAND:
             other = 'skirtB' if k != 'skirtB' else ('skirtR' if c.x < 0 else 'skirtL')
-            put(other, m, f, True)
+            put(other, m, f, 3)
         if k != 'skirtB' and abs(c.x) < BAND:
-            put('skirtL' if k == 'skirtR' else 'skirtR', m, f, True)
+            put('skirtL' if k == 'skirtR' else 'skirtR', m, f, 3)
         continue
     put(j, m, f, False)
     for k in (() if RAW else COPY_TO.get(j, ())):
         if FW[f.index].get(k, 0.0) >= COPY_W:
-            put(k, mat_of(f, c, k), f, True)
+            put(k, mat_of(f, c, k), f, 2 if k in ('pelvis', 'chest') else 1)
             n_copy += 1
 print(f'sword: {len(SWORD)} faces cut; skirts: {n_skirt} faces below {SKIRT_Y:.3f} m; {n_copy} faces copied across a bend')
 
@@ -541,7 +543,7 @@ for (j, mat), faces in sorted(groups.items()):
         # seams, the torn edges the texture paints)
         kf = max(0.0, min(0.9, 0.45 + 0.45 * (lum - med[mat]) / spread[mat]))
         for v in f.verts:
-            key = (v.index, round(kf, 1), inset)
+            key = (v.index, round(kf, 1), bool(inset))
             if key not in vid:
                 vid[key] = len(Pp) // 3
                 pw = PW[v.index]
@@ -567,6 +569,14 @@ for (j, mat), faces in sorted(groups.items()):
         'i': b64(struct.pack(f'<{len(I)}H', *I)),
         'tris': len(I) // 3,
     }
+    # (which triangles are copies, drawn a hair inside (4c), and of which kind: two bits each, in order (0 the face
+    # itself, 1 a limb's bend, 2 the hold at the hip / shoulder, 3 the skirts' seams); gear/tripo.js `?tripoClean`)
+    cb = bytearray((len(faces) + 3) // 4)
+    for t_, (_f, inset_) in enumerate(faces):
+        if inset_:
+            cb[t_ >> 2] |= int(inset_) << ((t_ & 3) * 2)
+    if any(cb):
+        PARTS[f'{j}.{mat}']['c'] = b64(bytes(cb))
 
 # ------------------------------------------------------------------ 6. the model's own clips (walk, run) on the rig
 # Each clip sampled frame by frame and turned onto the rig's joints (gear/tripo.js, anim.js `?tripoAnim=`): a part cut
@@ -666,7 +676,9 @@ lines = [
     f"// The rigged Tripo AI model {os.path.basename(GLB)!r} cut into rigid parts on the hero's joints by its skin weights",
     "// (gear/tripo.js, `?heroLook=tripo`), keyed `<joint>.<material>`. heroParts.js's encoding: n vertices; base64",
     '// little-endian p = Int16 positions / 8192 m, nrm = Int8 normals / 127, uv = Int16 aGUV / 8192, k = Uint8 aPart / 200,',
-    '// i = Uint16 triangle indices. Decoded by heroGeo.js partGeometry(key, TRIPO_PARTS).',
+    '// i = Uint16 triangle indices, c = two bits a triangle: 0 the face, else a copy (1 a bend, 2 the hip / shoulder hold, 3 a',
+    '// skirt seam; gear/tripo.js `?tripoClean`).',
+    '// Decoded by heroGeo.js partGeometry(key, TRIPO_PARTS).',
     'export const TRIPO_PARTS = {',
 ]
 tv = tt = 0
@@ -674,7 +686,8 @@ for name in sorted(PARTS):
     Q = PARTS[name]
     tv += Q['n']
     tt += Q['tris']
-    lines.append(f"  '{name}': {{ n: {Q['n']}, p: '{Q['p']}', nrm: '{Q['nrm']}', uv: '{Q['uv']}', k: '{Q['k']}', i: '{Q['i']}' }},")
+    cc = f", c: '{Q['c']}'" if 'c' in Q else ''
+    lines.append(f"  '{name}': {{ n: {Q['n']}, p: '{Q['p']}', nrm: '{Q['nrm']}', uv: '{Q['uv']}', k: '{Q['k']}', i: '{Q['i']}'{cc} }},")
 lines.append('};')
 lines.append("// the model's own clips on the rig (tripo_hero.py 6): per frame, each of TRIPO_CLIP_JOINTS' local turn (Int16 / 32767")
 lines.append('// x, y, z, w; the sword joint in body space) and the hips\' offset (Int16 / 8192 m); `speed` m/s at which the feet keep')

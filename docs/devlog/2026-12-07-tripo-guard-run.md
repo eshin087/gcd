@@ -134,3 +134,28 @@ right hand clips and it looks like theres 2 left hands holding the sword"; "fix 
 `gear/README.md` (the offHand contract), `tests/integration/integ.mjs` (`tripo` compares the free hand's pieces, not its data), `HANDOVER.md`, `docs/tripo-hero-tweaks.md`, the ADR.
 **Tested by:** the in-page probes above; `sheet.mjs --base . --base-query tripoGloveShut=0&tripoFreeFist=0&tripoGripPair=0`
 (idle, guard, charge; angles hands, close); `npm test` hero tasks.
+
+### Round 6: why the model is messy, the copies left out
+The owner, direct: "lets focus on fixing the bug on the guard pose and the clipping and clean up of the model. theres
+still a lot of clipping, holes, and random floating pieces around the model. why is the model so messy? did something
+cause this?", then "the mess of the model is apparent everywhere regardless of the pose".
+- **Measured.** gcd.glb is an AI mesh in about 1,300 loose pieces (538 islands, 435 under 20 triangles, 218 m of open
+  edges; costume 11: 222, 17, 154 m). Our fixed cut (PR 318) then drew every face near a bend on both joints and every
+  face along the skirt seams and the hip line on both sides, 6 mm inside: 884 copied triangles. In rest space that is 448
+  loose pieces, 385 small (the raw cut: 126 and 65). At rest the copies hide; in a bend they poke out as shards, each
+  outlined by the art pass.
+- **`?tripoClean`** (on): the cutter marks each triangle's kind of copy (`c`: 1 a limb bend, 2 the hip / shoulder hold, 3
+  the skirt seams and hip line; `tripo_hero.py` `put()`), `tripoParts.js` regenerated with the same geometry plus `c`,
+  and `gear/tripo.js` `tripoPart` leaves them out of the index. `=0` all drawn; `bend,hold,seam` a list of kinds.
+- **Results** (posed, every piece in world space welded at 1 mm): loose pieces 359 → 124, small ones 277 → 44 (40 within
+  5 mm of the body), in the idle, the guard and the charge alike. Six poses x six sides of a flat render: shard area
+  377k → 90k px, holes 213 → 211. Each kind alone left out the left-hip "hole", which is the open space between the
+  thigh and the hanging coat tail, there before too (the copies had filled it with shards).
+- **Found, not changed:** the bracers are open tubes whose elbow end shows as a ring when the forearm points at the
+  camera; the torn hem's teeth and the texture's tone lines are the model's own design.
+
+**Files (round 6):** `scripts/blender/tripo_hero.py` (the copy's kind), `src/entities/player/tripoParts.js`
+(regenerated: `c` on 24 parts), `gear/tripo.js` (`TRIPO_COPY`, `TRIPO_CLEAN`, `tripoPart`), `HANDOVER.md`,
+`docs/tripo-hero-tweaks.md`, the ADR.
+**Tested by:** the in-page scans above (`.moves/iso.js`, `float.js`, `frag.py`: scratch); `sheet.mjs --base .
+--base-query tripoClean=0` (idle, guard, charge, run; angles close, front, back); `npm test` hero tasks.

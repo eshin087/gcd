@@ -130,6 +130,29 @@
     (`TRIPO_FREE_FIST`: within 5 cm of its axis, nothing nearer than 2.4 cm stays open).
   - **Not moved: the sword hand.** It sets the blade's reach, so it waits on the owner (the round-4 question: move both
     hands up the grip). With the gloves apart the left one mostly holds the pommel.
+- **Round 6: the copies left out** (the owner, 2026-12-07: "theres still a lot of clipping, holes, and random floating
+  pieces around the model. why is the model so messy? did something cause this?"; "the mess of the model is apparent
+  everywhere regardless of the pose"). Two causes, measured:
+  - **gcd.glb itself is tattered.** An AI mesh of 9,599 faces in about 1,300 loose pieces: 538 islands after the cut's
+    merge, 435 of them under 20 triangles, and 218 m of open edges (costume 11: 222, 17 and 154 m). Its coat's hem is
+    cut into teeth that hang over the trousers, and the art pass outlines each one.
+  - **Our own cut multiplied the loose bits.** The fixed cut draws a face near a bend on both joints, the copy 6 mm
+    inside (`COPY_TO`), and the faces along the skirt panels' seams and the hip line on both sides (`BAND`): 884 copied
+    triangles (564 at a limb's bend, 115 held on the hips or chest, 205 along the seams). In rest space the cut is 448
+    loose pieces, 385 under 20 triangles (the raw cut: 126 and 65). Hidden at rest, each copy pokes through as a loose
+    shard with its own ink line wherever a joint or the bending coat moves it off its original: the guard's hips and
+    knees, the charge, the cuts. Since round 3 the joints are filled (`TRIPO_JOINT_FILL`), which is what the copies were for.
+  - **`?tripoClean`** (on, `all`; `=0` every copy drawn; a comma list of `bend,hold,seam` leaves out those kinds): the
+    cutter writes each triangle's kind of copy (`c`, two bits a triangle in `tripoParts.js`; the geometry is unchanged)
+    and `tripoPart` drops them from the index. Posed and welded in world space at 1 mm: 359 loose pieces, 277 small,
+    become 124 and 44 (40 of them within 5 mm of the body; the rest is a strap that hangs from the belt), the same in the
+    guard and the charge. Seen in six poses from six sides (an isolated flat render, the small pieces in magenta): the
+    shards' area 377k → 90k px; the holes seen through him 213 → 211. The idle's larger hole area (+7k px from his left)
+    is the open space between his thigh and the hanging coat tail, there with the copies too: the copies only filled it
+    with shards, which closed it to the counter.
+  - **Found, not changed:** the bracers (the metal forearms) are open tubes, and seen down the forearm in the guard their
+    elbow end shows as a ring (with or without the copies); the coat's torn teeth and the texture's tone lines (`aPart`)
+    are the model's design. Each would be its own look option for the owner.
 - **Consequences:** guard b and run sword a change the game's hero; every other look reads none of it. The headless
   suites wear the Wanderer and have no `location`, so they never see a switch. The seal adds 260 triangles to the
   cloak's skin (skinned on the CPU with it) and draws the trousers twice (outside and lining), as the cloth already is. The charge waits on

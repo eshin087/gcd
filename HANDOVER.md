@@ -196,7 +196,10 @@ not stack history here (that is the devlog's job). Keep each section short.
   neutral the hand looks all bugged": gcd.glb's left hand is a torn glove with loose shards at the cuff). Round 5, on
   until the owner says otherwise: the grip glove shut round the grip (`?tripoGloveShut=0`; "the right hand clips"), the
   left glove 2.5 cm lower with the arm aimed at its wrist, not the grip (`?tripoGripPair=0`; "theres 2 left hands holding
-  the sword", "Still a double fist"), the free hand a closed fist (`?tripoFreeFist=0`; "make it a closed fist"). The
+  the sword", "Still a double fist"), the free hand a closed fist (`?tripoFreeFist=0`; "make it a closed fist"). Round 6, on until the owner says otherwise: the cut's copies left out (`?tripoClean=0` before; "random floating
+  pieces around the model ... did something cause this?"): PR 318's cut drew every face near a bend and along the skirt
+  seams twice, 6 mm inside, and those 884 copies were the shards that poked out wherever he bent; the joints are filled
+  since round 3. Do not bring the copies back to close a seam: fill the joint. The
   sword hand's place on the grip is NOT moved: it sets the reach; ask the owner first.
 - **[owner, 2026-12-02] Smoother joins and gripping feet are ON** (ADR-hero-joins `?joins=c`, ADR-hero-feet-plant
   `?feetPlant=a`; `=0` gives the old motion). Picked on film: a move's way out no longer stops a limb dead, and in his

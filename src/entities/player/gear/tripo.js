@@ -302,6 +302,44 @@ const SEAL = TRIPO_FIX && (() => {
   }
 })();
 
+/** The cut without its copies (ADR-tripo-guard-run, round 6; the owner, 2026-12-07: "theres still a lot of clipping, holes,
+ *  and random floating pieces around the model. why is the model so messy? did something cause this?"; "the mess of the
+ *  model is apparent everywhere regardless of the pose"). The fixed cut (tripo_hero.py 4c) draws a face near a bend on
+ *  both joints, the copy 6 mm inside, and the faces along the skirt panels' seams and the hip line on both sides: 884
+ *  copied triangles (564 at a limb's bend, 115 held on the hips or chest, 205 along the seams), which left the cut in 448
+ *  loose pieces, 385 of them under 20 triangles (the raw model: 126 and 65). Hidden at rest, wherever a joint or the
+ *  bending cloak moves a copy off its original it pokes through as a loose shard with its own ink line. Measured on the
+ *  posed hero (every piece in world space, welded at 1 mm): 359 loose pieces, 277 of them small, with the copies; 124
+ *  and 44 without (40 of those within 5 mm of the body, the rest a strap that hangs from the belt); the shards seen in
+ *  six poses from six sides, 4x fewer; the holes seen through him, the same. The joints are filled since round 3
+ *  (`TRIPO_JOINT_FILL`), so the copies are left out: `c`, two bits a triangle in tripoParts.js, the copy's kind
+ *  (`TRIPO_COPY`). `?tripoClean=0`: every copy drawn, as before; `?tripoClean=all`: every copy left out; a comma list
+ *  of kinds: those left out. */
+export const TRIPO_COPY = Object.freeze({ bend: 1, hold: 2, seam: 3 });
+const CLEAN_DEFAULT = 'all';
+const CLEAN_KINDS = (() => {
+  let v = CLEAN_DEFAULT;
+  try {
+    if (typeof location !== 'undefined') v = new URLSearchParams(location.search).get('tripoClean') ?? CLEAN_DEFAULT;
+  } catch { /* the default */ }
+  if (!TRIPO_FIX || v === '0') return 0;
+  const names = v === 'all' ? Object.keys(TRIPO_COPY) : v.split(',');
+  return names.reduce((m, n) => m | (TRIPO_COPY[n] ? 1 << TRIPO_COPY[n] : 0), 0);
+})();
+export const TRIPO_CLEAN = CLEAN_KINDS !== 0;
+/** A part of the cut (heroGeo.js partGeometry), the copies of the kinds `?tripoClean` names left out (`c`'s two bits). */
+function tripoPart(key, table) {
+  const g = partGeometry(key, table), c = CLEAN_KINDS ? table[key]?.c : null;
+  if (!c) return g;
+  const b = atob(c), I = g.index.array, keep = [];
+  for (let t = 0; t < I.length / 3; t++) {
+    const kind = (b.charCodeAt(t >> 2) >> ((t & 3) * 2)) & 3;
+    if (!kind || !(CLEAN_KINDS & (1 << kind))) keep.push(I[t * 3], I[t * 3 + 1], I[t * 3 + 2]);
+  }
+  g.setIndex(new THREE.BufferAttribute(new Uint16Array(keep), 1));
+  return g;
+}
+
 /** The hood on the head joint (the owner, 2026-12-05: "when the character runs it looks like his neck is hunched too
  *  much"). The rig leans him exactly as costume 11 in the run, but costume 11's hood is tall, its peak standing up and
  *  back, and the model's is a low dome sunk in the cowl: the same lean read as a hunch. Lifted `lift` m and tipped back
@@ -334,7 +372,7 @@ function hang({ M, mesh }, parent, j, skip = null, turn = 0) {
       (parent.userData.modelFists ??= []).push(fist);
       continue;
     }
-    const g = partGeometry(key, table);
+    const g = tripoPart(key, table);
     // the sword hand centred on the grip, then a quarter round it (tripoClip.js GRIP_ROLL, TripoGrip): the model's sword ran
     // along the bottom of its fingers, so the game's grip passed ~5 cm beside the fist (the owner, 2026-12-06: "the right
     // hand is floating on its own"). Its middle (the centre of its cross-section across the grip) goes onto the grip line;
@@ -790,7 +828,7 @@ function borrowCloth(ctx, homes) {
     for (const key of Object.keys(TRIPO_PARTS)) {
       const [pj, mat] = key.split('.');
       if (pj !== j || mat !== 'cloth') continue;
-      const g = partGeometry(key, TRIPO_PARTS);
+      const g = tripoPart(key, TRIPO_PARTS);
       const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.aGUV, K = g.attributes.aPart, I = g.index.array;
       const W = rel(home);
       const inv2 = new Map(); // target joint -> its rest matrix inverse (root -> joint)
@@ -1048,7 +1086,7 @@ function bendCloth(ctx, homes, { SP, SJ, joints, BY, rel, out }) {
     for (const key of Object.keys(TRIPO_PARTS)) {
       const [pj, mat] = key.split('.');
       if (pj !== j || mat !== 'cloth') continue;
-      const g = partGeometry(key, TRIPO_PARTS);
+      const g = tripoPart(key, TRIPO_PARTS);
       const gp = g.attributes.position, gn = g.attributes.normal, gu = g.attributes.aGUV, gk = g.attributes.aPart, I = g.index.array;
       const W = rel(home);
       nm.getNormalMatrix(W);
