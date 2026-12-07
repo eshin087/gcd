@@ -3,9 +3,9 @@ import { partGeometry, mergeGeometries } from '../heroGeo.js';
 import * as FIXED from '../tripoParts.js';
 import * as RAW from '../tripoPartsRaw.js';
 import { buildFreeHand } from './hands.js';
-import { tripoGripRoll, TRIPO_WRIST } from '../tripoClip.js';
+import { tripoGripRoll, TRIPO_WRIST, TRIPO_ARM_SEG } from '../tripoClip.js';
 import { REF11_ITEMS, REF11_TINT, gripHand } from './ref11.js';
-import { TRIPO_HAND_PARTS, TRIPO_HAND_FIST, TRIPO_HAND_FORE } from '../tripoHand.js';
+import { TRIPO_HAND_PARTS, TRIPO_HAND_FIST, TRIPO_HAND_FORE, TRIPO_ARM_PARTS, TRIPO_ARM_OVER } from '../tripoHand.js';
 
 // OUTFIT OPTION "Tripo segmented" (was "Tripo assassin"; renamed by the owner 2026-12-06) (gear/looks.js `tripo`, ADR-tripo-hero; the owner, 2026-12-05: "lets try this new
 // gcd.glb ... put the ascii design on the new model"). Not built in code: a rigged Tripo AI model (docs/art/tripo/gcd.glb,
@@ -67,10 +67,13 @@ const PANTS_COAT = TRIPO_FIX && (() => {
 /** Every part of the table on joint key `j` ('chest', 'upperR', ...), hung on `parent` in its material; the cloth (but
  *  the hood's: its inside is the face's shadow) drawn inside too, in the lining. `skip(mat)`: parts left to another. */
 function hang({ M, mesh }, parent, j, skip = null, turn = 0) {
-  for (const key of Object.keys(TRIPO_PARTS)) {
+  // (the right arm's sleeve and bracer from the segmented model, `?tripoArm=`: TRIPO_ARM_SEG, tripoHand.js)
+  const segArm = TRIPO_ARM_SEG && (j === 'upperR' || j === 'foreR');
+  const table = segArm ? TRIPO_ARM_PARTS : TRIPO_PARTS;
+  for (const key of Object.keys(table)) {
     const [joint, mat] = key.split('.');
     if (joint !== j || key === 'handL.metal' || skip?.(mat)) continue;
-    const g = partGeometry(key, TRIPO_PARTS);
+    const g = partGeometry(key, table);
     // the sword hand centred on the grip, then a quarter round it (tripoClip.js GRIP_ROLL, TripoGrip): the model's sword ran
     // along the bottom of its fingers, so the game's grip passed ~5 cm beside the fist (the owner, 2026-12-06: "the right
     // hand is floating on its own"). Its middle (the centre of its cross-section across the grip) goes onto the grip line;
@@ -93,7 +96,7 @@ function hang({ M, mesh }, parent, j, skip = null, turn = 0) {
       continue;
     }
     // (TRIPO_TUCK: the sleeves' two ragged tails, rigid on the upper arm, cut at the elbow)
-    if (TUCK && mat === 'cloth' && /^upper/.test(joint)) dropBelow(g, -TRIPO_TUCK.sleeve);
+    if (TUCK && !segArm && mat === 'cloth' && /^upper/.test(joint)) dropBelow(g, -TRIPO_TUCK.sleeve);
     if (STATURE && key === 'pelvis.belt') {
       if (TRIM) dropSide(g, TRIPO_BELT_SIDE);
       g.translate(0, TRIPO_BELT_UP, 0);
@@ -151,6 +154,11 @@ function tripoFist(turn) {
 /** The segmented model's hand on the grip, turned round it to this rig's forearm; its anchor (the fist's middle). */
 function tripoSegHand(turn) {
   const D = foreInSword(turn);
+  // (on the segmented model's own arm the hand's rest turn is the model's (TRIPO_WRIST): it needs only the grip's turn, and
+  // it sits where the cut forearm ends, TRIPO_ARM_OVER past the rig's forearm end)
+  if (TRIPO_ARM_SEG) {
+    return { geo: partGeometry('sword.glove', TRIPO_HAND_PARTS).rotateZ(turn), anchor: D.clone().multiplyScalar(TRIPO_ARM_OVER) };
+  }
   const a = Math.atan2(D.y, D.x) - Math.atan2(TRIPO_HAND_FORE[1], TRIPO_HAND_FORE[0]);
   const geo = partGeometry('sword.glove', TRIPO_HAND_PARTS).rotateZ(a);
   const anchor = new THREE.Vector3(...TRIPO_HAND_FIST).applyAxisAngle(new THREE.Vector3(0, 0, 1), a).addScaledVector(D, -TRIPO_SEG_HAND.up);

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { TRIPO_ARM_WRIST } from './tripoHand.js';
 import { DIM } from './heroDims.js';
 import { solveTwoBone } from './anim.js';
 import { TRIPO_CLIPS, TRIPO_CLIP_JOINTS } from './tripoParts.js';
@@ -245,7 +246,19 @@ const elbowOn = (() => {
     return true;
   }
 })();
-export const TRIPO_WRIST = [0.327, -0.03, -0.546, 0.771]; // the hand in the forearm's frame, the run clip's mean (x, y, z, w)
+// THE RIGHT ARM FROM THE SEGMENTED MODEL (`?tripoArm=0` gcd.glb's; with `?tripoFix=1`; gear/tripo.js, tripoHand.js): its
+// sleeve and bracer on the upper arm and forearm, so the hand's rest turn in the forearm is that model's own (as it holds
+// its fist), not gcd.glb's run clip's.
+export const TRIPO_ARM_SEG = (() => {
+  try {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    return !!q && q.get('tripoFix') === '1' && q.get('tripoArm') !== '0';
+  } catch {
+    return false;
+  }
+})();
+// the hand in the forearm's frame (x, y, z, w): gcd.glb's run clip's mean, or the segmented model's arm at rest
+export const TRIPO_WRIST = TRIPO_ARM_SEG ? TRIPO_ARM_WRIST : [0.327, -0.03, -0.546, 0.771];
 const ELBOW_K = 0.8; // the share of the way to the elbow the hand asks for
 const ELBOW_OVER = 0.03; // m: the most the elbow rises above the lower of the shoulder and the hand
 const ELBOW_HIGH = 0.25; // m: hands this far above the shoulder (overhead) may take the elbow up to the shoulder

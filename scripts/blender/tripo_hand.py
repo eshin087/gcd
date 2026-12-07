@@ -1,5 +1,5 @@
 # Run by scripts/blender/build-tripo-hand.mjs inside a headless Blender:
-#   blender --background --factory-startup --python tripo_hand.py -- <model.glb> <out tripoHand.js> [--render DIR]
+#   blender --background --factory-startup --python tripo_hand.py -- <model.glb> <out tripoHand.js> <dims.json>
 #
 # The sword hand of the segmented Tripo model (docs/art/tripo/gcdsegmentApose.glb: ~34 skinned parts on a Mixamo-style
 # skeleton with finger bones, 1 m tall, facing glTF +Z), for the Tripo hero's `sword` joint (gear/tripo.js, `?tripoHand=`).
@@ -11,6 +11,14 @@
 #   the curl (circles fitted to each finger's joints, across the axis), the knuckles toward +X, the thumb on +Y; scaled to
 #   the hero's height (x `HAND_K`, as tripo_hero.py's WIDE['hand']). The wrist (the RightHand bone's head) is written too:
 #   gear/tripo.js turns the hand round the grip so its wrist meets the forearm.
+# And the rest of the right ARM (`?tripoArm=`; the owner, 2026-12-06, of the hand alone on gcd.glb's arm: "the right hand
+# itself is fixed now but everything above it it still broken ... lets restore the right arm to this model"): the model's
+# arm segments (the sleeve, the bracer, the strap at the shoulder: those whose weights are all on the right arm and that
+# lie along it) cut onto the rig's upper arm and forearm as tripo_hero.py cuts gcd.glb's (each face to the bone that
+# carries most of it, turned from the model's bone onto the rig's, stretched along it within reason, widened as gcd.glb's
+# arms are, the faces across the elbow copied onto both sides). The forearm ends at the grip's centre (the rig's forearm
+# end is the sword joint), and the hand's rest turn in the forearm (TRIPO_ARM_WRIST) is the model's own: so at rest the
+# hand meets the arm exactly as the model holds it.
 import base64
 import math
 import os
@@ -24,6 +32,9 @@ from mathutils import Matrix, Vector
 
 argv = sys.argv[sys.argv.index('--') + 1:]
 GLB, OUT = argv[0], argv[1]
+import json
+with open(argv[2], encoding='utf-8') as fh:
+    DIM = json.load(fh)['DIM']
 HEIGHT, HAND_K = 1.8, 1.1
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -182,6 +193,157 @@ fist = loc((knuck + B['RightHand']) / 2)  # (tripo_hero.py's grip point: the mid
 elbow = loc(B['RightForeArm'])
 print(f'wrist {tuple(round(x, 4) for x in wrist)}, forearm toward {tuple(round(x, 3) for x in (elbow - wrist).normalized())}')
 
+# ------------------------------------------------------------------ the right arm (tripo_hero.py 3-5, for this arm only)
+WIDE = {'upperR': 1.3, 'foreR': 1.45}  # (tripo_hero.py WIDE['upper'], ['fore']: the left arm, cut from gcd.glb, has them)
+INSET = 0.006  # m: the copies across the elbow sunk this far under the surface (tripo_hero.py 4c)
+SHARE = 0.25  # a face this much on the other bone is copied onto it too
+zmin = min(zs)
+hip0 = B['Hips']
+G = lambda co: Vector(((co.x - hip0.x) * K, (co.z - zmin) * K, -(co.y - hip0.y) * K))  # Blender -> game metres
+CAX = Matrix(((1, 0, 0), (0, 0, 1), (0, -1, 0)))
+MJ = {'upperR': G(B['RightArm']), 'foreR': G(B['RightForeArm'])}
+MEND = {'upperR': MJ['foreR'], 'foreR': G(GRIP)}
+chest = Vector((0, DIM['pivot'] + 0.015, 0)) + Vector(DIM['pelvis']) + Vector(DIM['spine']) + Vector(DIM['chest'])
+sh = DIM['shoulder']
+RJ = {'upperR': chest + Vector((-sh[0], sh[1], sh[2]))}
+RJ['foreR'] = RJ['upperR'] + Vector((0, -DIM['upperArm'], 0))
+REND = {'upperR': RJ['foreR'], 'foreR': RJ['foreR'] + Vector((0, -DIM['foreArm'], 0))}
+MAP = {}
+for j in ('upperR', 'foreR'):
+    a_, b_ = MJ[j], MEND[j]
+    A_, B_ = RJ[j], REND[j]
+    R_ = (b_ - a_).normalized().rotation_difference((B_ - A_).normalized()).to_matrix()
+    k_ = max(0.85, min(1.2, (B_ - A_).length / (b_ - a_).length))
+    u_ = (b_ - a_).normalized()
+    MAP[j] = (a_, R_ @ (Matrix.Identity(3) + (k_ - 1) * Matrix((u_ * u_.x, u_ * u_.y, u_ * u_.z))), R_)
+    print(f'{j}: the model\'s bone {(b_ - a_).length:.3f} m onto the rig\'s {(B_ - A_).length:.3f} (stretch {k_:.2f})')
+OVER = (MAP['foreR'][1] @ (MEND['foreR'] - MJ['foreR'])).length - (REND['foreR'] - RJ['foreR']).length
+print(f'the forearm reaches {OVER:+.4f} m past the rig' + "'s (its stretch held to 0.85): the hand goes there")
+
+
+def seg_q(p, j):
+    a_, b_ = MJ[j], MEND[j]
+    ab = b_ - a_
+    t = max(0.0, min(1.0, (p - a_).dot(ab) / ab.length_squared))
+    return a_ + ab * t
+
+
+ARM_J = {'RightArm': 'upperR', 'RightForeArm': 'foreR'}
+chainB = [B['RightArm'], B['RightForeArm'], B['RightHand']]
+
+
+def dist_arm(p):
+    best = 9.0
+    for a_, b_ in zip(chainB, chainB[1:]):
+        ab = b_ - a_
+        t = max(0.0, min(1.0, (p - a_).dot(ab) / ab.length_squared))
+        best = min(best, (p - (a_ + ab * t)).length)
+    return best
+
+
+H_M = max(zs) - min(zs)
+ARMP = {}  # (joint, mat) -> [(world points, normals, tone, inset)]
+tones = {}
+for ob in meshes:
+    nm_ = [g.name.split(':')[-1] for g in ob.vertex_groups]
+    bm2 = bmesh.new()
+    bm2.from_mesh(ob.data)
+    bmesh.ops.triangulate(bm2, faces=bm2.faces[:])
+    dl2 = bm2.verts.layers.deform.verify()
+    uv2 = bm2.loops.layers.uv.active
+    W2 = ob.matrix_world
+    tops, on_arm, dsum = [], 0, 0.0
+    for f in bm2.faces:
+        w = {}
+        for vv in f.verts:
+            for gi, x in vv[dl2].items():
+                w[nm_[gi]] = w.get(nm_[gi], 0.0) + x
+        top = max(w, key=w.get) if w else ''
+        tops.append((f, w, top))
+        on_arm += top in ARM_J or top.startswith('RightHand')
+        dsum += dist_arm(W2 @ f.calc_center_median())
+    nf = len(tops)
+    if not nf or on_arm / nf < 0.8 or dsum / nf > 0.06 * H_M:
+        continue
+    img2 = next((nd.image for m in ob.data.materials if m and m.node_tree for nd in m.node_tree.nodes if nd.type == 'TEX_IMAGE' and nd.image), None)
+    im2 = img2.copy()
+    im2.scale(256, 256)
+    T2 = np.empty(256 * 256 * 4, np.float32)
+    im2.pixels.foreach_get(T2)
+    T2 = T2.reshape(256, 256, 4)
+    mat = 'metal' if ob.name == 'tripo_part_1' else 'cloth'  # (the glove and its bracer; the sleeve and the shoulder strap)
+    N2 = W2.to_3x3().inverted().transposed()
+    kept = 0
+    for f, w, top in tops:
+        if top.startswith('RightHand'):
+            continue  # (the hand: the sword joint's part above)
+        c = np.zeros(4, np.float32)
+        for lp in f.loops:
+            uvv = lp[uv2].uv
+            c += T2[min(255, max(0, int((uvv.y % 1.0) * 256))), min(255, max(0, int((uvv.x % 1.0) * 256)))]
+        lum_ = float(0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) / 3
+        tones.setdefault(mat, []).append(lum_)
+        # widened about the arm's bones by its own weights (the sleeve's corners blended between the two)
+        pts = []
+        for vv in f.verts:
+            pg = G(W2 @ vv.co)
+            ws = {ARM_J[nm_[gi]]: x for gi, x in vv[dl2].items() if nm_[gi] in ARM_J}
+            tot = sum(ws.values())
+            if tot <= 0:
+                ws, tot = {('foreR' if top == 'RightForeArm' else 'upperR'): 1.0}, 1.0
+            out = Vector()
+            for jj, x in ws.items():
+                q = seg_q(pg, jj)
+                out += (q + (pg - q) * WIDE[jj]) * (x / tot)
+            pts.append((out, CAX @ (N2 @ vv.normal).normalized()))
+        fn_ = CAX @ (N2 @ f.normal).normalized()
+        tot = sum(w.get(b_, 0.0) for b_ in ARM_J) or 1.0
+        for b_, jj in ARM_J.items():
+            share = w.get(b_, 0.0) / tot
+            if b_ == top or (top in ARM_J and share >= SHARE):
+                ARMP.setdefault((jj, mat), []).append((pts, fn_, lum_, b_ != top))
+                kept += 1
+            elif top not in ARM_J and jj == 'upperR':
+                ARMP.setdefault((jj, mat), []).append((pts, fn_, lum_, False))  # (a corner on the shoulder: the upper arm)
+                kept += 1
+    print(f'arm segment {ob.name}: {nf} faces ({mat}), {kept} kept on the arm')
+TONE = {m: (float(np.median(v)), max(0.02, float(np.percentile(v, 80) - np.percentile(v, 20)))) for m, v in tones.items()}
+
+
+def pack(entries, j):
+    a_, M_, R_ = MAP[j]
+    vid_, Pq, Nq, Uq, Kq, Iq = {}, [], [], [], [], []
+    for pts, fn_, lum_, inset in entries:
+        med_, spr_ = TONE[entries_mat[0]]
+        kf = max(0.0, min(0.9, 0.45 + 0.45 * (lum_ - med_) / spr_))
+        for pg, nv in pts:
+            if inset:
+                pg = pg - nv * INSET
+            p_ = M_ @ (pg - a_)
+            n_ = (R_ @ (nv * 0.6 + fn_ * 0.4)).normalized()
+            Pq += [p_.x, p_.y, p_.z]
+            Nq += [n_.x, n_.y, n_.z]
+            wv = pg - a_
+            Uq += [math.atan2(wv.x, wv.z) * 0.14, pg.y]
+            Kq.append(kf)
+            Iq.append(len(Pq) // 3 - 1)
+    nq = len(Pq) // 3
+    return (f"{{ n: {nq}, p: '{b64(q16(Pq))}', nrm: '{b64(struct.pack(f'<{len(Nq)}b', *(max(-127, min(127, round(x * 127))) for x in Nq)))}', "
+            f"uv: '{b64(q16(Uq))}', k: '{b64(struct.pack(f'<{nq}B', *(max(0, min(200, round(x * 200))) for x in Kq)))}', i: '{b64(struct.pack(f'<{len(Iq)}H', *Iq))}' }}", len(Iq) // 3)
+
+
+ARM_OUT = []
+for (j, mat), entries in sorted(ARMP.items()):
+    entries_mat = [mat]
+    txt, nt = pack(entries, j)
+    ARM_OUT.append(f"  '{j}.{mat}': {txt},")
+    print(f'  {j}.{mat}: {nt} triangles')
+# the hand at rest in the forearm, as the model holds it: the sword frame's axes (GM's rows, Blender) in the forearm's rest
+# frame (the cut's turn R of the forearm, in game axes) -- three.js's (x, y, z, w)
+Mw = MAP['foreR'][2] @ CAX @ GM.transposed()
+qw = Mw.to_quaternion()
+print(f'the hand in the forearm at rest: ({qw.x:.3f}, {qw.y:.3f}, {qw.z:.3f}, {qw.w:.3f})')
+
 lines = [
     f'// GENERATED by scripts/blender/build-tripo-hand.mjs (scripts/blender/tripo_hand.py, {bpy.app.version_string}). Do not edit.',
     f"// The sword hand of the segmented Tripo model {os.path.basename(GLB)!r} (its own gloved fist round an empty grip), in",
@@ -196,6 +358,15 @@ lines = [
     '// the middle of the fist (as tripo_hero.py measures the grip on gcd.glb: where its forearm ends), its anchor on the arm',
     f'export const TRIPO_HAND_FIST = [{fist.x:.4f}, {fist.y:.4f}, {fist.z:.4f}];',
     f'export const TRIPO_HAND_FORE = [{(elbow - wrist).normalized().x:.4f}, {(elbow - wrist).normalized().y:.4f}, {(elbow - wrist).normalized().z:.4f}];',
+    "// the right arm's sleeve and bracer on the rig's upper arm / forearm (each in its joint's rest space; `?tripoArm=`), the",
+    "// forearm ending at the grip's centre",
+    'export const TRIPO_ARM_PARTS = {',
+    *ARM_OUT,
+    '};',
+    "// the hand (sword space before the grip's turn) in the forearm's frame at rest, as the model holds it (x, y, z, w)",
+    f'export const TRIPO_ARM_WRIST = [{qw.x:.4f}, {qw.y:.4f}, {qw.z:.4f}, {qw.w:.4f}];',
+    "// m: how far the cut forearm's end (the grip's centre) lies past the rig's forearm end, along it (its stretch held to 0.85)",
+    f'export const TRIPO_ARM_OVER = {OVER:.4f};',
 ]
 with open(OUT, 'w', encoding='utf-8', newline='\n') as fh:
     fh.write('\n'.join(lines) + '\n')

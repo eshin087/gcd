@@ -137,7 +137,9 @@ not stack history here (that is the devlog's job). Keep each section short.
   `tripoHand.js` from `scripts/blender/build-tripo-hand.mjs`): "the right hand should look like this. its completely
   broken". The body is cut from `gcd.glb`, whose sword is fused into the hand, so its glove came out in shards; costume
   11's fist (`tripoHand=fist`, "Always, on the Tripo look", round 6) was the first fix. Do not go back to cutting the hand
-  from `gcd.glb`. With it the coat's hips are drawn back behind the arms and the sleeves' two ragged tails cut at the
+  from `gcd.glb`. The whole right arm (sleeve, bracer) is that model's too (`tripoArm`, "lets restore the right arm to
+  this model"), its hand's rest turn in the forearm the model's own (`TRIPO_ARM_WRIST`); the rest of the body is still
+  `gcd.glb`'s. With it the coat's hips are drawn back behind the arms and the sleeves' two ragged tails cut at the
   elbow (`tripoTuck`), after "a lot of the cloak clipping through the hands". Not yet rated by the owner (round 7).
   [owner, 2026-12-06] The model's OWN walk and run play by default on this look (`tripoAnim`, `?tripoAnim=0` the
   game's), picked over the game's on film (walk, run up and across the screen), though the blade drops out of view
