@@ -381,6 +381,12 @@ export class Pipeline {
         uWyrmGlyph: { value: new THREE.Vector4(0.12, 0.42, 0.08, 1) },
         // atlas columns (wyrmGlyphs.js): mid set start, bright set start, stroke start, glyphs in the row
         uWyrmAtlas: { value: new THREE.Vector4(10, 20, 28, 32) },
+        // a creature printed in finer letters (setFineArt: the Hauler's Tripo robot, ?haulerFine): inside uFineBox the
+        // creatures' cells are uFine.yz px and read tFineArt (its sets in uFineAtlas); uFine.x 0 = off
+        tFineArt: { value: null },
+        uFineAtlas: { value: new THREE.Vector4(10, 20, 28, 32) },
+        uFine: { value: new THREE.Vector4(0, 6, 9, 0) },
+        uFineBox: { value: new THREE.Vector4(1, 1, -1, -1) },
         // the art letters' brightness at a zoom ladder step (?zoomArt): the frame size's own font's ink
         // over this font's (a smaller font fills more of its cell), so an object keeps its tone as its
         // letters shrink; 1 at step 0 (option a, the default zoom)
@@ -551,6 +557,11 @@ export class Pipeline {
         uniform vec4 uWyrmTone;
         uniform vec4 uWyrmGlyph;
         uniform vec4 uWyrmAtlas;
+        uniform sampler2D tFineArt;
+        uniform vec4 uFineAtlas;
+        uniform vec4 uFine;
+        uniform vec4 uFineBox;
+        bool gFine; // the creature cell being drawn is on the finer grid (uFine)
         uniform float uArtInk;
         uniform float uWyrmOutline;
         uniform vec2 uWyrmAnchor;
@@ -704,6 +715,7 @@ export class Pipeline {
         // brightest letter, y gamma, z value below which a cell prints nothing, w own-pixel share;
         // glyph = x / y set steps, z their dither; lum = x black point, y curve, z dimmest letter)
         vec3 artLetters(vec3 c, vec3 cp, vec2 acell, vec2 local, float stroke, vec4 tone, vec4 glyph, vec3 lum) {
+          vec4 WA = gFine ? uFineAtlas : uWyrmAtlas;
           float v = 1.0 - exp(-max(luma(c) - lum.x, 0.0) * lum.y);
           float h = hash12(acell * 1.37 + 11.0);
           // heat haze: a share of the cells takes the fire's roll for its letter (it re-rolls on the
@@ -717,12 +729,12 @@ export class Pipeline {
           float rw = gRip.z, rt = gRip.w;
           if (rw > 0.004 && hash12(acell * 0.29 + 4.1) < rw * uRip.x) h = fract(h + 0.37 + floor(rw * 4.0) * 0.21);
           float d = (hash12(acell * 0.71 + 3.7) - 0.5) * glyph.z;
-          float s0 = v < glyph.x + d ? 1.0 : v < glyph.y + d ? uWyrmAtlas.x : uWyrmAtlas.y;
-          float s1 = v < glyph.x + d ? uWyrmAtlas.x : v < glyph.y + d ? uWyrmAtlas.y : uWyrmAtlas.z;
+          float s0 = v < glyph.x + d ? 1.0 : v < glyph.y + d ? WA.x : WA.y;
+          float s1 = v < glyph.x + d ? WA.x : v < glyph.y + d ? WA.y : WA.z;
           float idx = s0 + min(floor(h * (s1 - s0)), s1 - s0 - 1.0);
-          if (stroke >= 0.0) idx = uWyrmAtlas.z + stroke;
+          if (stroke >= 0.0) idx = WA.z + stroke;
           if (v < tone.z) idx = 0.0;
-          float m = texture2D(tArt, vec2((idx + local.x) / uWyrmAtlas.w, local.y)).a;
+          float m = gFine ? texture2D(tFineArt, vec2((idx + local.x) / WA.w, local.y)).a : texture2D(tArt, vec2((idx + local.x) / WA.w, local.y)).a;
           vec3 s = mix(c, cp, tone.w);
           float vp = 1.0 - exp(-max(luma(s) - lum.x, 0.0) * lum.y);
           float mx = max(max(s.r, s.g), s.b);
@@ -1130,6 +1142,7 @@ export class Pipeline {
         bool inBox(vec2 px, vec4 b) { return px.x >= b.x && px.x <= b.z && px.y >= b.y && px.y <= b.w; }
 
         void cellMain() {
+          gFine = false;
           vec2 px = gCutPx;
           // the hero first: his own pixel-font grid, drawn as ink-line art. The player on the grid
           // that follows his size (only the box round him is searched), then the human bosses on theirs
@@ -1155,17 +1168,20 @@ export class Pipeline {
           // the wyrm (and other FLAG.ART creatures, e.g. FoxSpirit or dragon-look bosses): skipped when
           // none are visible or outside their screen box
           if (uHasWyrm > 0.5 && inBox(px, uWyrmBox)) {
+            // (a creature printed finer, uFine: its own cell inside its box, the same letters from a smaller font)
+            vec2 AC = uArtCell;
+            if (uFine.x > 0.5 && inBox(px, uFineBox)) { AC = uFine.yz; gFine = true; }
             // the impact ripple on the wyrm: the same, on its art grid (whole letters slide a pixel or
             // two along the cut; pa is where this pixel reads the wyrm's grid from)
             vec2 pa = px;
             if (uRipN > 0.5) {
-              vec2 ac0 = (floor((px - uWyrmAnchor) / uArtCell) + 0.5) * uArtCell + uWyrmAnchor;
-              rippleCell(ac0, linDepth(ac0 / uRes), uArtCell.x);
+              vec2 ac0 = (floor((px - uWyrmAnchor) / AC) + 0.5) * AC + uWyrmAnchor;
+              rippleCell(ac0, linDepth(ac0 / uRes), AC.x);
               pa = px - gRip.xy;
             }
             // the wyrm (other creatures): the art grid, anchored to the wyrm's screen position
-            vec2 acell = floor((pa - uWyrmAnchor) / uArtCell);
-            vec2 abase = acell * uArtCell + uWyrmAnchor;
+            vec2 acell = floor((pa - uWyrmAnchor) / AC);
+            vec2 abase = acell * AC + uWyrmAnchor;
             vec3 asum = vec3(0.0);
             float ahits = 0.0, dmin = 1e9, dmax = 0.0;
             vec4 votes = vec4(0.0); // wyrm stroke codes (alpha 0.51 .. 0.54, materials.js wyrmMain)
@@ -1173,7 +1189,7 @@ export class Pipeline {
             vec4 amask = vec4(0.0); // which samples hit the wyrm: x BL, y BR, z TL, w TR
             for (int i = 0; i < 4; i++) {
               vec2 o = vec2(i == 1 || i == 3 ? 0.75 : 0.25, i >= 2 ? 0.75 : 0.25);
-              vec2 suv = (abase + o * uArtCell) / uRes;
+              vec2 suv = (abase + o * AC) / uRes;
               vec4 sa = texture2D(tScene, suv);
               if (isArt(sa.a) && !isHero(sa.a)) {
                 if (i == 0) amask.x = 1.0; else if (i == 1) amask.y = 1.0; else if (i == 2) amask.z = 1.0; else amask.w = 1.0;
@@ -1229,13 +1245,13 @@ export class Pipeline {
                 if (uWyrmTaps < 1.5) {
                   for (int j = 0; j < 16; j++) {
                     vec2 o2 = (vec2(mod(float(j), 4.0), floor(float(j) / 4.0)) + 0.5) * 0.25;
-                    vec4 sb = texture2D(tScene, (abase + o2 * uArtCell) / uRes);
+                    vec4 sb = texture2D(tScene, (abase + o2 * AC) / uRes);
                     if (isArt(sb.a) && !isHero(sb.a)) { s2 += sb.rgb; n2 += 1.0; }
                   }
                 } else {
                   for (int j = 0; j < 9; j++) {
                     vec2 o2 = (vec2(mod(float(j), 3.0), floor(float(j) / 3.0)) + 0.5) / 3.0;
-                    vec4 sb = texture2D(tScene, (abase + o2 * uArtCell) / uRes);
+                    vec4 sb = texture2D(tScene, (abase + o2 * AC) / uRes);
                     if (isArt(sb.a) && !isHero(sb.a)) { s2 += sb.rgb; n2 += 1.0; }
                   }
                 }
@@ -1247,14 +1263,15 @@ export class Pipeline {
               // the ripple's front: a share of its cells print a stroke lying along it (the house
               // style's outline strokes), for the frame or two the front is on them
               if (gRipS >= 0.0 && stroke < 0.0) stroke = gRipS;
-              if (uFlame.z > 0.5) hazeCell(abase + 0.5 * uArtCell, acell);
+              if (uFlame.z > 0.5) hazeCell(abase + 0.5 * AC, acell);
               // (a thin dark gap round the hero where this cell covers him: his cyan figure stays apart
               // from the wyrm's letters, also over its glow)
-              vec3 wc = wyrmCell(ca, cp, acell, (pa - abase) / uArtCell, stroke);
+              vec3 wc = wyrmCell(ca, cp, acell, (pa - abase) / AC, stroke);
               if (uArtUnder.x > 0.0 && isArt(sp.a) && !isHero(sp.a)) wc = max(wc * (1.0 - uArtUnder.y), sp.rgb * uArtUnder.x);
               gl_FragColor = vec4(wc * (1.0 - seenHalo(px)), 1.0);
               return;
             }
+            gFine = false;
             gRip = vec4(0.0); // (the props never take it)
           }
           vec4 cPx = texture2D(tScene, px / uRes);
@@ -1946,6 +1963,7 @@ export class Pipeline {
       u.uWyrmBox.value.set(-1e9, -1e9, 1e9, 1e9);
       u.uHasHumanBoss.value = 1;
       u.uHasWyrm.value = 1;
+      u.uFine.value.x = 0;
     };
     if (!sets || sets.length === 0 || this.rigid._warned || !(W > 0 && H > 0) || !P || !V) {
       full();
@@ -1960,6 +1978,8 @@ export class Pipeline {
     let bMinX = Infinity, bMinY = Infinity, bMaxX = -Infinity, bMaxY = -Infinity;
     let wMinX = Infinity, wMinY = Infinity, wMaxX = -Infinity, wMaxY = -Infinity;
     let bFull = false, wFull = false;
+    // (a set whose root says `userData.artFine` prints in finer letters, setFineArt: its own box)
+    let fMinX = Infinity, fMinY = Infinity, fMaxX = -Infinity, fMaxY = -Infinity, fOn = false;
     const scene = this.scene;
     // a wyrm drawn as a skinned model (the GLB trial, dragon/glbModel.js: not rigid-batched) prints anywhere
     if (this.wyrmExtras?.size) {
@@ -2011,6 +2031,7 @@ export class Pipeline {
         if (wyrm) wFull = true;
         continue;
       }
+      const fine = wyrm && !!set.root.userData?.artFine && this.fineSteps > 0;
       const extraR = wyrm ? 0.35 : 0.2;
       const nSrc = srcs.length + (extra ? extra.length : 0);
       for (let bi = 0; bi < nSrc; bi++) {
@@ -2059,6 +2080,11 @@ export class Pipeline {
           if (px0 < wMinX) wMinX = px0; if (px1 > wMaxX) wMaxX = px1;
           if (py0 < wMinY) wMinY = py0; if (py1 > wMaxY) wMaxY = py1;
         }
+        if (fine) {
+          fOn = true;
+          if (px0 < fMinX) fMinX = px0; if (px1 > fMaxX) fMaxX = px1;
+          if (py0 < fMinY) fMinY = py0; if (py1 > fMaxY) fMaxY = py1;
+        }
       }
     }
     // account for impact-ripple pixel shove (uRipN > 0) so pushed letters never clip
@@ -2084,6 +2110,7 @@ export class Pipeline {
       u.uBossBox.value.set(1, 1, -1, -1);
       u.uHasHumanBoss.value = 0;
     }
+    this._updateFineArt(fOn, fMinX, fMinY, fMaxX, fMaxY);
     if (wFull) {
       u.uWyrmBox.value.set(-1e9, -1e9, 1e9, 1e9);
       u.uHasWyrm.value = 1;
@@ -2095,6 +2122,51 @@ export class Pipeline {
       u.uWyrmBox.value.set(1, 1, -1, -1);
       u.uHasWyrm.value = 0;
     }
+  }
+
+  /**
+   * A creature printed in finer letters (the Hauler's Tripo robot, `?haulerFine`): `steps` along the zoom ladder below
+   * the picture's own creature font (wyrmArtLadder: the same letters, smaller), for the sets whose root says
+   * `userData.artFine`, inside their own screen box (_updateActorBoxes). 0 = off.
+   */
+  setFineArt(steps) {
+    this.fineSteps = Math.max(0, steps | 0);
+    if (!this.fineSteps) this.asciiMat.uniforms.uFine.value.x = 0;
+  }
+
+  _updateFineArt(on, x0, y0, x1, y1) {
+    const u = this.asciiMat.uniforms;
+    if (!on || !(this.fineSteps > 0) || !(x1 >= x0) || !Number.isFinite(x0 + y0 + x1 + y1)) {
+      u.uFine.value.x = 0;
+      return;
+    }
+    // the finer font: `fineSteps` below the creature cell drawn now, never past the ladder's last (cached per key)
+    const key = `${this.height}|${this.artCell.x}x${this.artCell.y}|${this.fineSteps}`;
+    if (this._fineKey !== key) {
+      this._fineKey = key;
+      const L = wyrmArtLadder(this.height);
+      let cur = L.findIndex((f) => f.cell[0] === this.artCell.x && f.cell[1] === this.artCell.y);
+      if (cur < 0) cur = 0;
+      const f = L[Math.min(L.length - 1, cur + this.fineSteps)];
+      const wk = `${f.font}x${f.s}`;
+      let atlas = this._wyrmAtlasCache.get(wk);
+      if (!atlas) {
+        atlas = createWyrmArtAtlas(f.font, f.s);
+        this._wyrmAtlasCache.set(wk, atlas);
+        this.renderer.initTexture?.(atlas.texture);
+      }
+      this._fine = f.cell[1] < this.artCell.y ? { cell: f.cell, atlas } : null;
+    }
+    const F = this._fine;
+    if (!F) {
+      u.uFine.value.x = 0;
+      return;
+    }
+    u.tFineArt.value = F.atlas.texture;
+    u.uFineAtlas.value.set(F.atlas.sets[0], F.atlas.sets[1], F.atlas.sets[2], F.atlas.total);
+    u.uFine.value.set(1, F.cell[0], F.cell[1], 0);
+    const pad = 3 * Math.max(F.cell[0], F.cell[1]) + 8;
+    u.uFineBox.value.set(x0 - pad, y0 - pad, x1 + pad, y1 + pad);
   }
 
   /**
