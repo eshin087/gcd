@@ -63,7 +63,9 @@ turn the boxing and kick clips into new close-range attacks; the truck and the o
   until the owner picks.
 - **The owner's answers** (2026-12-05, the decision page): size **B (1.8x) is the default** for the whole Hauler,
   every form (`?haulerSize=0` today's size; the boost's range and speed grow with it too); at that size the Tripo body
-  prints **lighter still** (`?tripoView=b` is its default; `a` the step before); all five Tripo attacks stay; the
+  prints **lighter still** (`?tripoView=b` was its default; `a` the step before; turned down 2026-12-06 as "too dark
+  and doesn't fit the games artstyle": the default is the cut's letters again, as the live game, which has no GLB,
+  always drew; ADR-hauler-fine); all five Tripo attacks stay; the
   **Iron String is two big blows** (the clip from after its double push: the left at 0.9, the right drawn back and
   held, then the blue flare at 2.0; 0.75 s first windup, 0.59 s apart at phase 3).
 - **The Tripo body runs in, it does not skate** (the owner: the Hauler "would roll to me"): past `boost.from` the

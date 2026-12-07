@@ -227,9 +227,10 @@ not stack history here (that is the devlog's job). Keep each section short.
   not hovering (`?halClips=0` none): both the owner's picks, 2026-12-05 ("Land him", "Yes, give him the five").
   - **[owner, 2026-12-05] The Hauler is 1.8x bigger in every form** ("he's a transformer"; `?haulerSize=b`, the
     default; `0` today's, `a` 1.4x; ADR-hauler-tripo). The Tripo robot is his robot form (the owner, 2026-12-05: "make
-    the new body the default"; `?haulerBody=sheet` body B before it). It prints lighter letters with the model showing
-    between them (`?tripoView=b` at this size: "lower the ascii effect", not drop it; needs the GLB, see the ADR's
-    licence note), runs in on its own run clip (never the thruster skate, never the walk at a run's speed) and keeps
+    the new body the default"; `?haulerBody=sheet` body B before it). It prints the cut's letters, as the live game always
+    has (the owner, 2026-12-06: "go back to the live today version"; the model's textured views, `?tripoView=b` the
+    lighter letters over the model picked 2026-12-05 and `a`, turned down as "too dark and doesn't fit the games
+    artstyle"; they need the GLB, so only dev ever drew them, and they are no longer the default there), runs in on its own run clip (never the thruster skate, never the walk at a run's speed) and keeps
     all five of its attacks; its Iron String is two big blows (kept, 2026-12-05). The axe kick tips over as the
     clip throws it (2026-12-06: "do the before tips over"; `?axeUp=a` the upright one, turned down) and the swap eases
     its width (`?tripoFix=0` the before).

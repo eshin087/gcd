@@ -18,3 +18,9 @@ and the jet's wings print in the same small letters as the robot, and the fold n
 **Tested by:** `npm test -- --only glyphcheck,world,whiff,bossmotion,standard,cost,changelogcheck` (all 10 pass: the Hauler builds and
 fights; cost unchanged, no geometry added); the films above.
 **Next:** nothing open.
+
+**Also: the dev default is the cut's letters.** The owner opened the play links and saw the model's textured view, not
+the letters: in dev the robot still defaulted to `?tripoView=b` (the lighter letters over the GLB, picked 2026-12-05,
+turned down 2026-12-06), which draws wherever `docs/art/tripo/` is on disk. The live game never had the GLB, so it always
+printed the cut's letters. The default is now `0` everywhere (`hauler.js`), so dev matches live; `?tripoView=a|b|plain`
+stay as review aids. HANDOVER.md and ADR-hauler-tripo updated.
