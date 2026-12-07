@@ -393,14 +393,20 @@ function angleFrame(plan, f, i, tr, actor) {
   if (angleYaw == null || i === plan.clipFrom) angleYaw = yaw;
   // (`head`: close on the snout from ahead and to its right, following it: a mouth, a jaw, where a breath leaves)
   const head = plan.angle === 'head' && (tr.pts.snout?.() ?? tr.pts.head?.() ?? null);
-  const off = { front: 0, right: -Math.PI / 2, back: Math.PI, left: Math.PI / 2, head: -Math.PI / 5 }[plan.angle] ?? 0;
+  // (`hands`: very close on both hands, from ahead and to his right: how the hands and arms hold a guard or a grip;
+  // `close`: the whole of him close, from the same side. The owner, 2026-12-07: "the guard stance close up in different
+  // view distances, one very close to see how the hands and arms look in the guard, and a general close up")
+  const wr = tr.pts.wristR?.(), wl = tr.pts.wristL?.();
+  const hands = plan.angle === 'hands' && wr && wl ? wr.clone().add(wl).multiplyScalar(0.5) : null;
+  const close = plan.angle === 'close' && tr.kind !== 'wyrm' ? tr.pts.chest() : null;
+  const off = { front: 0, right: -Math.PI / 2, back: Math.PI, left: Math.PI / 2, head: -Math.PI / 5, hands: -Math.PI / 5, close: -Math.PI / 5 }[plan.angle] ?? 0;
   const ts = g.debugTimeScale;
   g.debugTimeScale = 0;
-  const pel = (head || tr.pts.pelvis()).clone();
+  const pel = (head || hands || close || tr.pts.pelvis()).clone();
   let reach = 0;
   for (const p of Object.values(tr.pts)) { const w = p(); if (w) reach = Math.max(reach, w.distanceTo(pel)); }
-  const H = head ? (tr.kind === 'wyrm' ? 6 : 0.6) : tr.kind === 'wyrm' ? Math.max(reach * 1.4, 10) : tr.height * (actor.drawScale ?? 1);
-  const dist = H * (head ? 3.5 : 3), up = H * (head ? 0.7 : 0.55), a = angleYaw + off;
+  const H = head ? (tr.kind === 'wyrm' ? 6 : 0.6) : hands ? 0.42 : close ? 1.0 : tr.kind === 'wyrm' ? Math.max(reach * 1.4, 10) : tr.height * (actor.drawScale ?? 1);
+  const dist = H * (head || hands || close ? 3.5 : 3), up = H * (head ? 0.7 : hands || close ? 0.45 : 0.55), a = angleYaw + off;
   const target = { x: pel.x, y: pel.y + H * 0.05, z: pel.z };
   g.viewOverride = { pos: { x: pel.x + Math.sin(a) * dist, y: pel.y + up, z: pel.z + Math.cos(a) * dist }, target, focus: target };
   T(2);
