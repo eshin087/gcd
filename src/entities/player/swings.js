@@ -522,6 +522,38 @@ export const SWINGS = {
     ],
   },
 
+  // ---- the deathblow's iai (?dbMoves=iai | mix, deathblow.js IAI; ADR-deathblow-moves) ------------------------------
+  // (the owner, 2026-12-06: "completely new cool epic weight impactful new hits" instead of the light combo's clips;
+  // of the sets tried (heavy, the air juggle, brutal close combat) the iai is the one kept)
+  /** Iai: the draw (after the owner's reference clip and two pictures; approved in round 10, 2026-12-06). The set: a
+   *  crouch, the hips turned to his left (hip 0.3, the chest 0.22 more on them) so the right arm reaches across, the
+   *  sword sheathed at his left waist: the hilt beside the waist (not before the belly), the blade lying back from it
+   *  nearly level (2° down) with its flat toward his body, so the game camera sees only its thin top (`f`; round 8, the
+   *  owner: "the handle of the sword should be next to gcd's left waist, not above it ... the player back camera
+   *  needs to show the top thin view"); both hands on the hilt, the left below the right (`two`, round 10: a fist on
+   *  the blade, holding the scabbard we do not draw, read as the blade clipping through it), the left elbow back and
+   *  out, the right elbow low before him. The draw is measured clear of his body and his left hand (a probe every
+   *  3 ms). At u 1 he has zipped through him; the draw is one flat cut out across his front, and it ends with the
+   *  sword arm straight out to his side, a little behind the shoulder line at its height, the blade rising out of the
+   *  fist up and away (the owner's picture: "the right hand needs to extend a back more"; round 5's arm was raised
+   *  over his shoulder, the blade near upright), and the free hand tucked in at his chest (round 5's: "near the chest
+   *  side tucked in like the video"); he HOLDS it (the stillness, every cut, then home). (`h` from the right
+   *  shoulder, `l` from the left, both in the chest's frame; `a` round the body.) */
+  dbIaiDraw: {
+    line: 'flat',
+    home: 0.85,
+    ownHand: true, // (both hands on the hilt, then the free hand at his chest: keyed, not offHand.js's look)
+    keys: [
+      { u: 0.4, h: [0.34, -0.4, 0.06], rp: [0.15, -0.45, 0.88], a: [168, -2], f: [1, 0, 0], two: 1, offAt: 0, lp: [0.45, -0.1, -0.9], lk: 0, hs: 0, by: -0.2, hip: 0.24, sy: 0.18, sx: 0.25 },
+      { u: 1.0, h: [0.35, -0.42, 0.04], rp: [0.15, -0.45, 0.88], a: [168, -2], f: [1, 0, 0], two: 1, offAt: 0, lp: [0.45, -0.1, -0.9], lk: 0, hs: 0, by: -0.3, bz: -0.04, hip: 0.3, sy: 0.22, sx: 0.35, hx: 0.0, hy: 0.0 },
+      { u: 1.4, h: [0.06, -0.24, 0.5], a: [8, -4], two: 0, offAt: 0, lk: 0, l: [0.03, -0.39, -0.12], ld: [160, -30], pn: [1, 0, 0], hs: 0, by: -0.3, hip: 0.05, sy: 0.05, sx: 0.22 },
+      { u: 1.8, h: [-0.4, -0.08, 0.36], a: [-70, 10], fh: 'chest', by: -0.28, bz: 0.04, hip: -0.3, sy: -0.32, sx: 0.12 },
+      { u: 2.0, h: [-0.53, -0.04, 0.08], a: [-114, 26], f: [0, 1, 0], fh: 'chest', by: -0.26, bz: 0.04, hip: -0.36, sy: -0.4, sx: 0.04 },
+      { u: 2.15, h: [-0.53, -0.05, 0.06], a: [-118, 28], by: -0.25 },
+      { u: 2.85, h: [-0.53, -0.05, 0.06], a: [-118, 28], f: [0, 1, 0], fh: 'chest', by: -0.24, bz: 0.04, hip: -0.36, sy: -0.4, sx: 0.04 },
+    ],
+  },
+
   // ---- out of a sprint / a roll ----------------------------------------------------------------
   /** The sprint slash: on the run, from behind the right knee up across his front to high left. */
   sprintSlash: {

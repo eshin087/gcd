@@ -133,6 +133,23 @@ export const lanceTaps = () => DB_LANCE.mode === 'f' || DB_LANCE.mode === 'i';
 const J = () => 'jklm'.includes(DB_LANCE.mode) && DB_LANCE.mode !== ''; // (k, l, m: j's earlier blows)
 const KF = () => 'klm'.includes(DB_LANCE.mode) && DB_LANCE.mode !== ''; // (l, m: k's finale, no bottom ray)
 const LL = () => DB_LANCE.mode === 'l' || DB_LANCE.mode === 'm'; // (no streak behind the hero at the contact, no ray down)
+// THE IAI'S ENDING (?iaiBurst=0|a|b|c; ADR-deathblow-moves). The owner, 2026-12-06 (round 4 of the iai, deathblow.js): its
+// last cut lands front to back (he zipped through him), so the beam comes out of his BACK along the zip and he is knocked
+// back that way (the blow's line: o.beam), and it stops `iai.gapMin` m short of the hero, who stands on that line; and
+// "the burst sparks are also too circly/fireworks like. make it more spiky/slash cool effect like. show me some
+// variations": on the iai's last cut the rings, the crescent and the round sprays give way to
+//   a  the cross: two long thin slashes crossing on the wound, flashing again longer at the release, breaking into needles
+//   b  needles: long thin needles thrown out of his back in a tight cone along the blow, a few short ones back
+//   c  the cuts: every cut of the iai flashes across him at once as a thin straight line, then they slide apart in needles
+//      (the default: the owner's pick, round 5, "C, the cuts")
+//   0  the shapes of today's ending
+const IAIB_OPTS = ['0', 'a', 'b', 'c'];
+export const IAI_BURST = { opts: IAIB_OPTS, mode: IAIB_OPTS.includes(q('iaiBurst')) ? q('iaiBurst') : 'c' };
+export const setIaiBurst = (m) => (IAI_BURST.mode = IAIB_OPTS.includes(m) ? m : 'c');
+/** The iai's last cut is being drawn (its beam stops short of the hero). */
+const iaiLast = (kf) => !!kf?.bl?.iai && !!kf.bl.last;
+/** Its burst's variant, '' when today's shapes are drawn. */
+const iaiB = (kf) => (iaiLast(kf) && IAI_BURST.mode !== '0' ? IAI_BURST.mode : '');
 const MM = () => DB_LANCE.mode === 'm';
 /** A blob drawn over the scene (l: the beam through him, never cut by his body). */
 const SEEN = FIRE_KIND.void + FIRE_SEEN;
@@ -299,6 +316,15 @@ export const LANCE_LOOK = Object.freeze({
     nodark: { frames: 'WWWWWW', shapes: ['splat0', 'splat', 'splat', 'frags', 'comet', 'comet'] },
     fewer: { frames: 'WWBW', shapes: ['splat0', 'splat', 'lines', 'comet'] },
     both: { frames: 'WWWW', shapes: ['splat0', 'splat', 'frags', 'comet'] },
+  },
+  // the iai's ending (?iaiBurst=): `gapMin` m left between the beam's head and the hero; a needle is a straight line of
+  // heat, thin at its ends (`w` at its widest), hot at its heart; `fly`: m/s a thrown needle travels, all of it at once
+  iai: {
+    gapMin: 1.0,
+    cross: { len: [3.6, 5.6], turn: 1.1, w: 0.3, step: 0.09, heat: [3.0, 1.4], life: [0.32, 0.2], needles: 12, nLen: [0.6, 1.5], fly: [5, 12] },
+    needles: { n: 22, cone: 0.38, up: 0.3, len: [1.2, 3.4], back: 6, backLen: [0.4, 1.0], w: 0.26, step: 0.09, heat: [2.9, 1.3], life: [0.3, 0.42], fly: [3, 9] },
+    cuts: { len: 2.8, w: 0.22, step: 0.09, heat: [2.9, 1.3], life: [0.36, 0.24], slide: 2.2, needles: 2, nLen: [0.5, 1.2] },
+    drag: 2.4,
   },
 });
 
@@ -627,7 +653,10 @@ export function lancePrelude(kf) {
     const g = kf?.game, P = g?.player, S = P?.db, F = g?.fx?.fire;
     const now = kf.realNow, every = lanceEvery();
     const lastCut = !!S && S.n >= 1 && S.i >= S.n - 1;
-    const live = !!F && !kf.on && !!P?.atk?.rip?.db && !P.atk.hit && !!S && S.n >= 1 && (every || lastCut);
+    // (the deathblow's iai, player/deathblow.js: its blade is sheathed through the set and he zips through him, so the
+    // point's streak would draw a dot behind him and a bar across the teleport; its cuts bring their own: lanceBlow)
+    if (S?.iai) PRE.pn = 0;
+    const live = !!F && !kf.on && !!P?.atk?.rip?.db && !P.atk.hit && !!S && !S.iai && S.n >= 1 && (every || lastCut);
     // (f: the slot stays lent through the whole combo and a little after it, while its aftershocks still fly)
     if (every && S?.phase === 'combo') PRE.seen = now;
     const keep = every && (now - PRE.seen < 0.8 || fin(kf.tapT, -1) >= 0);
@@ -860,6 +889,7 @@ export function lanceBlow(kf, o) {
     // the blow's line on the floor: the hero through him (the bearing; the blade's own hilt-to-point runs across a
     // cut, and an aftershock along it flew off to his side)
     let dx = fin(o.dx), dz = fin(o.dz, 1);
+    if (o.beam) (dx = fin(o.beam.x)), (dz = fin(o.beam.z, 1)); // (the iai's last: front to back along the zip, not the cut)
     const dl = Math.hypot(dx, dz) || 1;
     B.d.x = dx / dl;
     B.d.z = dz / dl;
@@ -878,6 +908,10 @@ export function lanceBlow(kf, o) {
     B.path[n * 3] = o.x; B.path[n * 3 + 1] = o.y; B.path[n * 3 + 2] = o.z;
     B.pn = n + 1;
     B.last = !!o.last;
+    B.iai = !!o.iai; // (the iai's cuts: its last one's ending, ?iaiBurst=)
+    B.cuts = o.cuts ?? null;
+    B.cutH = o.cutH ?? null;
+    B.cutY0 = o.cutY0;
     const cam = kf.game?.camera;
     if (cam?.matrixWorld) {
       const m = cam.matrixWorld.elements;
@@ -886,7 +920,7 @@ export function lanceBlow(kf, o) {
     }
     if (J()) {
       waveHit(kf, F, B.last ? LANCE_LOOK.wave.last : 1);
-      if (KF() && B.last) finale(kf, F);
+      if (KF() && B.last) (iaiB(kf) ? iaiBurst(kf, F, false) : finale(kf, F)); // (the iai's: its burst in place of the star, crescent and spikes)
       if (MM() && B.last) clipContact(kf, F);
       kf._lend?.(); // (the slot is lent through the combo: lancePrelude; the kill frame keeps it for the last)
       return true;
@@ -1061,10 +1095,13 @@ const SW = { u: 1, v: 0 };
 function waveHit(kf, F, k) {
   const W = LANCE_LOOK.wave, S = W.star, B = kf.bl, cr = kf.cr, cu = kf.cu, c = B.c;
   const px = (u, v) => c.x + cr.x * u + cu.x * v, py = (u, v) => c.y + cr.y * u + cu.y * v, pz = (u, v) => c.z + cr.z * u + cu.z * v;
-  F.spawn({ x: c.x, y: c.y, z: c.z, life: S.coreLife, size: S.core * k, sizeEnd: S.core * k * 0.3, heat: S.coreHeat, heatEnd: 0.6, kind: 'void' });
+  // (?iaiBurst=: on every cut of the iai, not its last alone: its seven land within 0.4 s, and their round stars, sprays
+  // and glows piled up into one white ball on him; each cut keeps its arc and the two long rays along it, a smaller core)
+  const spiky = !!B.iai && IAI_BURST.mode !== '0';
+  F.spawn({ x: c.x, y: c.y, z: c.z, life: S.coreLife, size: S.core * k * (spiky ? 0.45 : 1), sizeEnd: S.core * k * 0.3, heat: S.coreHeat, heatEnd: 0.6, kind: 'void' });
   waveArc(kf, F, k);
   swingOnScreen(kf, SW);
-  for (let i = 0; i < S.rays; i++) {
+  for (let i = 0; i < (spiky ? 2 : S.rays); i++) {
     // (two long rays along the swing, the rest round it)
     const a = i < 2 ? Math.atan2(SW.v, SW.u) + (i ? Math.PI : 0) : (i / S.rays) * Math.PI * 2 + kf._r(-0.25, 0.25);
     const ca = Math.cos(a), sa = Math.sin(a), L = (i < 2 ? S.ray[1] * 1.2 : kf._r(S.ray[0], S.ray[1])) * k, n = Math.max(3, Math.round(L / S.step));
@@ -1075,6 +1112,7 @@ function waveHit(kf, F, k) {
     }
   }
   const SH = W.shards;
+  if (spiky) return;
   for (let i = 0; i < SH.n; i++) {
     const a = kf._r(0, Math.PI * 2), ca = Math.cos(a), sa = Math.sin(a), sp = kf._r(SH.speed[0], SH.speed[1]) * k;
     const vx = (cr.x * ca + cu.x * sa) * sp, vy = (cr.y * ca + cu.y * sa) * sp, vz = (cr.z * ca + cu.z * sa) * sp, sz = kf._r(SH.size[0], SH.size[1]) * k;
@@ -1267,11 +1305,12 @@ const LEANV = { x: 0, z: 0 };
  *  rays fanned out on his far side; drawn over the scene (the lance goes through him). */
 function clipContact(kf, F) {
   const C = LANCE_LOOK.clipM.contact, B = kf.bl, c = B.c, d = B.d, sd = sideOf(d), cr = kf.cr, cu = kf.cu;
-  const L = C.lance;
+  const L = C.lance, room = iaiLast(kf) ? Math.min(1, Math.max(0.1, iaiRoom(kf, c.x, c.z) / (L.speed[1] / L.drag))) : 1;
   for (let i = 0; i < L.n; i++) {
-    const f = i / (L.n - 1), sp = L.speed[0] + (L.speed[1] - L.speed[0]) * f, w = L.size[0] + (L.size[1] - L.size[0]) * f;
+    const f = i / (L.n - 1), sp = (L.speed[0] + (L.speed[1] - L.speed[0]) * f) * room, w = L.size[0] + (L.size[1] - L.size[0]) * f;
     F.spawn({ x: c.x + d.x * 0.3, y: c.y, z: c.z + d.z * 0.3, vx: d.x * sp, vz: d.z * sp, life: L.life * (0.7 + 0.3 * f), size: w, sizeEnd: w * 0.4, heat: L.heat, heatEnd: 0.5, kind: 'void', drag: L.drag }); // (his body hides it inside him)
   }
+  if (iaiB(kf)) return; // (?iaiBurst=: no ring, no fan of rays)
   const R = C.ring, lv = LANCE_LOOK.clipM.under ? leanOf(kf.game, LEANV) : ((LEANV.x = 0), (LEANV.z = 0), LEANV);
   for (let i = 0; i < R.n; i++) {
     const a = (i / R.n) * Math.PI * 2, ca = Math.cos(a) * R.r, sa = Math.sin(a) * R.r;
@@ -1286,6 +1325,81 @@ function clipContact(kf, F) {
     for (let j = 1; j <= m; j++) {
       const t = j / m, u = ca * Ln * t, v = sa * Ln * t, w = RY.w[0] + (RY.w[1] - RY.w[0]) * t;
       F.spawn({ x: c.x + cr.x * u + cu.x * v, y: c.y + cr.y * u + cu.y * v, z: c.z + cr.z * u + cu.z * v, life: RY.life * (1 - 0.3 * t), size: w, sizeEnd: w * 0.4, heat: RY.heat[0] + (RY.heat[1] - RY.heat[0]) * t, heatEnd: 0.2, kind: 'void' });
+    }
+  }
+}
+
+/** The iai's last cut: m along the blow from (x, z) to `gapMin` m short of the hero (he stands on the blow's line). */
+function iaiRoom(kf, x, z) {
+  const hp = kf.game?.player?.position, d = kf.bl.d;
+  if (!hp) return 9;
+  return (fin(hp.x) - x) * d.x + (fin(hp.z) - z) * d.z - LANCE_LOOK.iai.gapMin;
+}
+/** One needle: a straight line of heat `L` m along (ux, uy, uz) from (ax, ay, az) (`both`: centred on it), thin at its
+ *  ends, `w` at its widest, `h0` hot at its heart to `h1` at its ends; `fly` m/s along `v` (all of it at once). */
+function needle(F, ax, ay, az, ux, uy, uz, L, w, step, h0, h1, life, both, kind, fly = 0, vx = 0, vy = 0, vz = 0) {
+  const m = Math.max(2, Math.round(L / step)), drag = LANCE_LOOK.iai.drag;
+  for (let j = 0; j <= m; j++) {
+    const t = j / m, sp = both ? (t - 0.5) * L : t * L;
+    const prof = both ? Math.pow(Math.sin(Math.PI * t), 0.6) : Math.pow(1 - t, 0.8) * Math.min(1, 0.35 + 6 * t);
+    const ww = w * Math.max(0.12, prof), e = both ? Math.abs(t - 0.5) * 2 : t, h = h0 + (h1 - h0) * e;
+    F.spawn({ x: ax + ux * sp, y: ay + uy * sp, z: az + uz * sp, vx: vx * fly, vy: vy * fly, vz: vz * fly, life: life * (0.7 + 0.3 * prof), size: ww, sizeEnd: ww * 0.35, heat: h, heatEnd: 0.25, kind, drag: fly ? drag : 0 });
+  }
+}
+/** The iai's burst (?iaiBurst=a|b|c), at the contact (`release` false) and once more as the world comes back. */
+function iaiBurst(kf, F, release) {
+  const k = iaiB(kf), I = LANCE_LOOK.iai, B = kf.bl, c = B.c, d = B.d, cr = kf.cr, cu = kf.cu, sd = { x: -d.z, z: d.x };
+  if (!k) return;
+  const r = (a, b) => kf._r(a, b), li = release ? 1 : 0;
+  if (k === 'a') {
+    // the cross: two slashes on the wound in the picture's plane, one along the swing on screen, one turned `turn` off it
+    const C = I.cross;
+    swingOnScreen(kf, SW);
+    const a0 = Math.atan2(SW.v, SW.u);
+    for (let q = 0; q < 2; q++) {
+      const a = a0 + q * C.turn, ca = Math.cos(a), sa = Math.sin(a);
+      const ux = cr.x * ca + cu.x * sa, uy = cr.y * ca + cu.y * sa, uz = cr.z * ca + cu.z * sa, L = C.len[li] * (q ? 0.8 : 1);
+      needle(F, c.x, c.y, c.z, ux, uy, uz, L, C.w * (release ? 0.8 : 1), C.step, C.heat[0], C.heat[1], C.life[li], true, SEEN);
+      if (!release) continue;
+      for (let i = 0; i < C.needles; i++) { // (the slash breaks: needles thrown on along it, both ways)
+        const sg = i % 2 ? 1 : -1, at = r(0.15, 0.5) * L * sg, nl = r(C.nLen[0], C.nLen[1]);
+        needle(F, c.x + ux * at, c.y + uy * at, c.z + uz * at, ux * sg, uy * sg, uz * sg, nl, C.w * 0.55, C.step, C.heat[0] - 0.4, C.heat[1], C.life[1] + 0.12, false, 'void', r(C.fly[0], C.fly[1]), ux * sg, uy * sg, uz * sg);
+      }
+    }
+    return;
+  }
+  if (k === 'b') {
+    // needles out of his back in a tight cone along the blow (the room before the hero caps them), a few short ones back
+    const N = I.needles, room = Math.max(0.6, iaiRoom(kf, c.x, c.z)), n = release ? N.n : Math.round(N.n * 0.6);
+    for (let i = 0; i < n + N.back; i++) {
+      const back = i >= n, a = r(-N.cone, N.cone) * (back ? 1.6 : 1), up = r(-N.up, N.up) + (back ? 0.15 : 0.05), ca = Math.cos(a), sa = Math.sin(a);
+      let ux = (d.x * ca + sd.x * sa) * (back ? -1 : 1), uz = (d.z * ca + sd.z * sa) * (back ? -1 : 1), uy = up;
+      const un = Math.hypot(ux, uy, uz) || 1;
+      ux /= un; uy /= un; uz /= un;
+      const L = back ? r(N.backLen[0], N.backLen[1]) : Math.min(room * 0.8, r(N.len[0], N.len[1]) * (release ? 1.2 : 1)), fly = back ? 0 : Math.min(r(N.fly[0], N.fly[1]), room * 1.5);
+      const o = back ? 0.2 : 0.35;
+      needle(F, c.x + ux * o, c.y + uy * o, c.z + uz * o, ux, uy, uz, L, N.w * (back ? 0.6 : 1), N.step, N.heat[0], N.heat[1], N.life[li], false, 'void', release ? fly : fly * 0.3, ux, uy, uz);
+    }
+    return;
+  }
+  // c: every cut of the iai across him (its angle in the plane square to the zip, its height), at once; at the release
+  // each line comes apart, its halves sliding off along it, and breaks into needles
+  const C = I.cuts, deg = B.cuts?.length ? B.cuts : [0], hs = B.cutH?.length ? B.cutH : null, y0 = fin(B.cutY0, 1);
+  const n = deg.length + 1;
+  for (let i = 0; i < n; i++) {
+    const an = ((i < deg.length ? deg[i] : 0) * Math.PI) / 180, ca = Math.cos(an), sa = Math.sin(an);
+    const ux = sd.x * ca, uy = sa, uz = sd.z * ca, y = c.y + (hs && i < deg.length ? fin(hs[i], y0) - y0 : 0);
+    if (!release) {
+      needle(F, c.x, y, c.z, ux, uy, uz, C.len, C.w, C.step, C.heat[0], C.heat[1], C.life[0], true, SEEN);
+      continue;
+    }
+    for (const sg of [-1, 1]) { // (the two halves of the line, sliding apart)
+      const h = C.len * 0.5, ax = c.x + ux * sg * h * 0.5, ay = y + uy * sg * h * 0.5, az = c.z + uz * sg * h * 0.5;
+      needle(F, ax, ay, az, ux, uy, uz, h, C.w * 0.8, C.step, C.heat[0] - 0.3, C.heat[1], C.life[1], true, SEEN, C.slide, ux * sg, uy * sg, uz * sg);
+      for (let q = 0; q < C.needles; q++) {
+        const nl = r(C.nLen[0], C.nLen[1]);
+        needle(F, ax + ux * sg * h * 0.5, ay + uy * sg * h * 0.5, az + uz * sg * h * 0.5, ux * sg, uy * sg, uz * sg, nl, C.w * 0.5, C.step, C.heat[0] - 0.5, C.heat[1], C.life[1] + 0.1, false, 'void', C.slide * r(1.6, 3), ux * sg, uy * sg, uz * sg);
+      }
     }
   }
 }
@@ -1326,14 +1440,15 @@ function clipBeam(kf, F) {
     //  root the centre sat ~0.6 m in front of his drawn chest and the beam was drawn over him; round 17)
     const ln = g?.dragon?.lean, hy = c.y - fin(dr0?.y, 0), lx = ln?.on ? fin(ln.k) * fin(ln.dx) * hy + fin(ln.ox) : 0, lz = ln?.on ? fin(ln.k) * fin(ln.dz) * hy + fin(ln.oz) : 0;
     BEAM.sc = dr0 ? (dr0.x + lx - c.x) * d.x + (dr0.z + lz - c.z) * d.z : 0.3;
-    for (let i = 0; i < H.ring.n; i++) {
+    if (iaiB(kf)) iaiBurst(kf, F, true); // (?iaiBurst=: the burst again, no ring)
+    for (let i = 0; i < (iaiB(kf) ? 0 : H.ring.n); i++) {
       const a = (i / H.ring.n) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), r = H.ring.r[0];
       F.spawn({ x: c.x + sd.x * ca * r + lv.x * sa * r, y: c.y + sa * r, z: c.z + sd.z * ca * r + lv.z * sa * r, vx: (sd.x * ca + lv.x * sa) * H.ring.speed, vy: sa * H.ring.speed, vz: (sd.z * ca + lv.z * sa) * H.ring.speed, life: H.ring.life, size: H.ring.w, sizeEnd: H.ring.w * 0.6, heat: H.ring.heat, heatEnd: 0.5, kind: HK, drag: 3 });
     }
     g?.shake?.(H.shake);
   }
   // the spikes: a fresh crackling set each frame while the bolt is young
-  if (t < rd + 0.16) {
+  if (t < rd + 0.16 && !iaiB(kf)) {
     const k = 1 - (t - rd) / 0.16;
     for (let i = 0; i < H.spikes; i++) {
       const a = (i / H.spikes) * Math.PI * 2 + kf._r(-0.15, 0.15), ca = Math.cos(a), sa = Math.sin(a);
@@ -1356,7 +1471,9 @@ function clipBeam(kf, F) {
   const tb = t - rd, mx = fin(dr0?.x, BEAM.ox) - BEAM.ox, mz = fin(dr0?.z, BEAM.oz) - BEAM.oz;
   const ptB = (s, out) => ((out.x = c.x + mx + d.x * s), (out.y = c.y), (out.z = c.z + mz + d.z * s), out);
   // (round 17: from `from` m before his centre, 0: it starts inside him, so no blob of it is ever in front of him)
-  const sIn = BEAM.sc - BO.from, sOut = BEAM.sc + BO.body, len = BO.from + BO.body + BO.to;
+  // (the iai's last: the hero stands on the line, `gapMin` m past where it stops; the room shrinks as he is driven back)
+  const roomS = iaiLast(kf) ? iaiRoom(kf, c.x + mx, c.z + mz) : Infinity;
+  const sIn = BEAM.sc - BO.from, sOut = BEAM.sc + BO.body, toB = Math.max(0.3, Math.min(BO.to, roomS - sOut)), len = BO.from + BO.body + toB;
   if (tb < BO.hold) {
     const u = Math.min(1, tb / BO.dur), sh = len * (1 - (1 - u) * (1 - u) * (1 - u)), fade = tb < BO.hold - 0.1 ? 1 : (BO.hold - tb) / 0.1;
     const z = Math.max(0, Math.min(1, (tb - BO.fizzle) / (BO.hold - BO.fizzle))), zz = z * z * (3 - 2 * z); // (the fizzle, 0 .. 1)
@@ -1386,10 +1503,10 @@ function clipBeam(kf, F) {
     // the exit, once the head is out of his back: a spray thrown on along the blow
     if (BEAM.ph < 1.5 && sIn + sh > sOut) {
       BEAM.ph = 1.5;
-      const X = BO.exit;
+      const X = BO.exit, xk = iaiLast(kf) ? Math.min(1, toB / (X.speed[1] / X.drag)) : 1; // (the iai: inside the room)
       ptB(sOut, P1);
       for (let i = 0; i < X.n; i++) {
-        const a = kf._r(0, Math.PI * 2), r = kf._r(0, X.spread), top = kf._r(X.speed[0], X.speed[1]), life = kf._r(X.life[0], X.life[1]);
+        const a = kf._r(0, Math.PI * 2), r = kf._r(0, X.spread), top = kf._r(X.speed[0], X.speed[1]) * xk, life = kf._r(X.life[0], X.life[1]);
         const ux = d.x + sd.x * Math.cos(a) * r, uy = Math.sin(a) * r, uz = d.z + sd.z * Math.cos(a) * r;
         for (let j = 0; j < X.seg; j++) {
           const f = j / (X.seg - 1), sp = top * (0.35 + 0.65 * f);
@@ -1408,8 +1525,8 @@ function clipBeam(kf, F) {
   const S = M.shards;
   if (t >= S.at && BEAM.ph < 2) {
     BEAM.ph = 2;
-    for (let s = sOut; s <= sOut + BO.to; s += S.every) {
-      const near = Math.max(0.35, 1 - (s - sOut) / BO.to);
+    for (let s = sOut; s <= sOut + toB; s += S.every) {
+      const near = Math.max(0.35, 1 - (s - sOut) / toB);
       for (let q = 0; q < S.n; q++) {
         const a = kf._r(0, Math.PI * 2), ca = Math.cos(a), sa = Math.sin(a) * 0.8 + 0.2, al = kf._r(S.along[0], S.along[1]) * 0.3;
         const top = kf._r(S.speed[0], S.speed[1]) * near, life = kf._r(S.life[0], S.life[1]);
@@ -1421,9 +1538,9 @@ function clipBeam(kf, F) {
         }
       }
     }
-    if (A) {
+    if (A && !iaiB(kf)) { // (?iaiBurst=: no round spray of sparks)
       for (let i = 0; i < S.sparks; i++) {
-        const s = sOut + kf._r(0, BO.to * 0.7), a = kf._r(0, Math.PI * 2), sp = kf._r(4, 12);
+        const s = sOut + kf._r(0, toB * 0.7), a = kf._r(0, Math.PI * 2), sp = kf._r(4, 12);
         ptB(s, P0);
         A.spawn({
           x: P0.x, y: P0.y, z: P0.z, vx: sd.x * Math.cos(a) * sp + d.x * 3, vy: Math.sin(a) * sp * 0.6 + 1.5, vz: sd.z * Math.cos(a) * sp + d.z * 3,
@@ -1437,7 +1554,7 @@ function clipBeam(kf, F) {
   if (t >= RB.at && BEAM.ph < 3) {
     BEAM.ph = 3;
     for (let i = 0; i < RB.n; i++) {
-      const s = sOut + kf._r(0, BO.to), sz = kf._r(RB.size[0], RB.size[1]), sw = kf._r(-RB.drift, RB.drift);
+      const s = sOut + kf._r(0, toB), sz = kf._r(RB.size[0], RB.size[1]), sw = kf._r(-RB.drift, RB.drift);
       ptB(s, P0);
       F.spawn({ x: P0.x + sd.x * kf._r(-0.3, 0.3), y: P0.y + kf._r(-0.2, 0.2), z: P0.z + sd.z * kf._r(-0.3, 0.3), vx: sd.x * sw, vy: RB.rise * kf._r(0.5, 1), vz: sd.z * sw, life: kf._r(RB.life[0], RB.life[1]), size: sz, sizeEnd: sz * 1.3, heat: RB.heat, heatEnd: 0.1, kind: 'void', drag: 0.8 });
     }
