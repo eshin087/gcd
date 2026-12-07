@@ -158,6 +158,11 @@ not stack history here (that is the devlog's job). Keep each section short.
   it from "0 - tripo gcd", the planned look that is not segmented). The default look since 2026-12-06 (ADR-tripo-default; the owner: "Yes, follow-up PR" to make it the default): `GAME_LOOK` = `tripo`, its fixes on (`?tripoFix=0` the raw model), costume 11 behind `?heroLook=ref11`.
 - **[owner, 2026-12-01] Sword length B, 1.12 m** (ADR-sword-b); the glacier blade look (deep cold blue, soft
   bloom at rest; ADR-318, `?blade=`). Hit reach did not change with the look.
+- **[owner, 2026-12-07] The knight sword (`?sword=knight`, ADR-knight-sword) at size B**: the owner's
+  `gcdknightsword.glb`, its whole blade 1.6x as wide (95 mm) and 12 cm longer than modelled (`?knightSize=b`, the
+  default with `?sword=knight`; a, c passed over, `0` as modelled: "too small"). Widen the WHOLE blade: its foot sits
+  inside the guard, and widening only past the guard flared it toward the point. Not the default sword yet: where
+  it goes is the owner's to say ("don't ask this anymore. i'll let you know").
 - **[owner, 2026-12-01] The light step stops 1 m off the boss's hurt surface** (ADR-lunge-stop, `?lungeStop=`):
   before, the step-in assist only ever lengthened a step and pushed him into the boss's face.
 - **[owner, 2026-11-26] Attacks: combo A with the ending slash** (PR 167, `combos.js`, `slashFx.js`). The slash

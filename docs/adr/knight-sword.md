@@ -14,7 +14,8 @@ sword joint, so the reach, the trail and the flame keep the game's numbers. Its 
 59 mm across and 35 mm through, its edges ground to ~2 mm (today's: 90-140 mm across, 24 mm through).
 
 Its size (`?knightSize=a|b|c`, the owner's "a bit bigger" of round 1): the blade past the guard 1.4x / 1.6x / 1.8x
-as wide and 0.06 / 0.12 / 0.18 m longer; the drawn and steel points move out with it, the hilt keeps its size. Built on
+as wide and 0.06 / 0.12 / 0.18 m longer; the drawn and steel points move out with it, the hilt keeps its size. The owner picked b (round 4); with no `?knightSize` the knight sword is drawn at b,
+`?knightSize=0` as modelled. Built on
 PR 328's run (the blade carried low beside the leg), the owner's pick for the run.
 
 **Consequences.** Nothing changes for a player without the switch. The model is 9,153 triangles (the grip alone 5,333):

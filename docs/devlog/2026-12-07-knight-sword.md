@@ -29,3 +29,6 @@ gets wider". Cause, measured: the model's blade is one long prism whose foot sit
 vertices past the guard were widened, so the edges ran from 59 mm at the guard to 1.8x that at the shoulders. Now every
 blade vertex widens (sliced in the page: parallel to within 1 mm, the same both sides), and the point grows by the
 width's factor so it keeps the model's angle; the straight blade takes the rest of the length.
+
+**Round 4:** the owner picked size b (95 mm across, 12 cm longer) and passed a and c; the run with PR 328's sword
+"looks right". `?sword=knight` now draws size b with no `?knightSize`; `a`, `c` and `0` (as modelled) stay behind it.

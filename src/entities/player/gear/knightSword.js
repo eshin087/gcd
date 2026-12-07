@@ -15,6 +15,14 @@
 // Measured (sliced, at game size): the blade 59 mm across and 35 mm through the middle, its edges ground to ~2 mm (the
 // last sword, scrapped the same day, kept ~10 mm edges and read blunt); today's sword is 90-140 mm across (its barbs the
 // widest) and 24 mm through. It ends 0.18 m below the grip's centre (today's 0.21).
+//
+// Its size (`?knightSize=a|b|c`; none: b, the owner's pick of the three filmed, 2026-12-07; `0`: as modelled). The
+// owner, of the first film: "the blade length and width seems too small. lets make it a bit bigger to scale well with
+// the character". The whole blade is drawn SIZE.wide x as wide (its thickness kept, so the edges stay ground thin) and
+// SIZE.len m longer: the drawn point (DIM.drawnTip) and the animator's steel point (DIM.steelTip) move out with it, as
+// `?bladeLen=` does, so the trail and the flame follow it; the hilt, the guard and the grip keep their size round the
+// hand. The hit reach (DIM.bladeTip 1.5 + REACH.tipExt) is not drawn and still reaches past the longest. b: 95 mm
+// across, its point 1.05 m from the grip's centre (today's sword 0.93).
 
 import { DIM as HERO_DIM } from '../heroDims.js';
 import { partGeometry } from '../heroGeo.js';
@@ -33,7 +41,10 @@ export const KNIGHT_SIZES = Object.freeze({
   b: Object.freeze({ wide: 1.6, len: 0.12 }),
   c: Object.freeze({ wide: 1.8, len: 0.18 }),
 });
-const SIZE = q('sword') === 'knight' ? KNIGHT_SIZES[q('knightSize')] ?? null : null;
+/** The knight sword's size when none is asked for: b, the owner's pick of the three filmed (2026-12-07). */
+export const KNIGHT_SIZE_DEFAULT = 'b';
+// (`?knightSize=0`: the model as it came)
+const SIZE = q('sword') === 'knight' ? KNIGHT_SIZES[q('knightSize') ?? KNIGHT_SIZE_DEFAULT] ?? null : null;
 // (the drawn point and the steel point out with the longer blade, before anything reads them: the hilt's scale keeps
 // the length before, HILT_TIP)
 const HILT_TIP = HERO_DIM.drawnTip;
