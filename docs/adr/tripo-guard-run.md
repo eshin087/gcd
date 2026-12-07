@@ -50,14 +50,65 @@
   - `?tripoSeal` (on with the Tripo fixes; `=0` as before): a core inside the coat (`TRIPO_CORE`: an elliptic tube from
     the trousers' top to the chest, 1.5-3 cm inside the coat, bent with the body in the cloth's own skin, in the coat's
     ink and fold tone), and the trousers drawn inside too, in the lining, as the cloth already was.
-  - `?tripoOffFist=1` (OFF by default until the owner confirms this is the fist they meant; then on wherever the sword
-    hand is a glove): the fist on the grip is his right
+  - `?tripoOffFist` (on wherever the sword hand is a glove, the owner's word 2026-12-07 that the stock fist was the one
+    they meant; `=0` the stock fist): the fist on the grip is his right
     glove mirrored into a left one (`tripoHand.js` 'sword.glove'), `TRIPO_OFF_FIST.dz` 0.098 m down the grip, turned
     round it every frame until its wrist faces the left forearm (`ModelFist`, given the mirrored glove's side; it turns
     at once when the hand closes on the grip). Measured: the left forearm's end 2.4 cm from the glove.
+- **Round 3** (the owner's second page: charges `c` and `d` turned down, "i dont like the feet also changing position as
+  the charge happens. the feet need to be in the final charge pose from the beginning ... i dont want the character to
+  be doing any bending or twisting as the cloak looks really bad. its mainly the back and gcd facing the camera poses
+  and angles that look weird"; the seal "still off": "there are so many holes and random stuff clipping and floating ...
+  do an audit"):
+  - **Measured, today's charge:** within 0.1 s of the press the chest wrings 69° to his right over hips at 30° and the
+    knees fold to 86° (21 cm down: Piercing Gale's gather, ADR-heavy-entry); 0.4 s in, both feet step out 33 cm into the
+    charge's straddle (the game's `stance` spots, a wider base than where the Tripo clip stands him, and settle.js walks
+    them there). His stand is square (hips -3°, chest -1°).
+  - **`?tripoCharge=e|f`**, off until picked: `chargePose` reads `feet: 'keep'` (the feet, toes and all, stay where the
+    charge began: `A.entry`, as the guard's), `from` (the height it starts at) and `bow`'s third (the lean it starts
+    at); the held press's gather reads `wind` (the share of its turn and lean kept), on at once with the press. Both: no
+    turn, upright (spX 0.05), 5 cm down, the gather's squat at 0.25 and its twist at 0. `e` raises both hands from the
+    gather's grip in front over his forehead, the blade above his head tipping back (74° → 64°); `f` holds them beside
+    his right temple, the blade up beside his head and out to his right (80° → 70°). Probe: the ankles move 0 cm from the
+    press to the release; hips and chest at 0°; knees 35-48° (today 86°); the release's wrist jolt 47 cm/frame² for `e`
+    (its hands come down from overhead to the cleave's coil at his right), 32 for `f`, 13-35 today.
+  - **The audit:** on a bright backdrop, seven poses (stand, guard, charge, release, run, a cut, the dodge) from six
+    sides, a flood fill from the border counting the background enclosed by the body. The commonest hole was a slit under
+    the hood, standing too (the hood rides 3.5 cm over a collar that reaches 1.25-1.30 m behind the neck, and nothing was
+    inside); then the backs of the shoulders through the chest, the crotch, and every bent limb joint (rigid pieces part
+    there). The seal now also carries the core up into the chest and down to 0.84 m (`TRIPO_CORE_UP`), fills the hood's
+    lower inside with a plug (a neck-wide one changed nothing: the sightline passed behind it), lines the hood, and puts a
+    ball inside each hip, knee, ankle, shoulder and elbow and a tube down each shin (`TRIPO_JOINT_FILL`, radius 0.85 of
+    the thinner piece near the joint), each in its piece's cloth. Holes, the seven poses from 36 sides each: 1124 (883k px) with no seal → 563 (333k px); the six largest left are all
+    between an arm and the body or hood, or between the legs in the release's lunge. What is left is
+    open by design: between an arm and the body, the hands at his head in the guard, between the legs under the split
+    coat, the cloak's tatters, the fingers. The owner gets a turntable of every pose, before / after, to audit by eye.
+- **Round 4** (the owner, of the build without this PR: "why do we keep having the fist bug? in neutral the hand looks
+  all bugged and the guard heavy has double fist. i thought this was fixed"):
+  - **The glove on the grip on every Tripo model** (`OFF_FIST`): it was gated on gcd.glb's segmented sword hand or an
+    open-handed model's (`TRIPO_MODEL_FIST`); a model whose own sword hand is a fist kept the stock fist on the grip.
+  - **Measured, the standing idle** (a close camera on each hand from eight sides, a green backdrop, the hands also
+    alone; 30 s of idle sampled): the sword hand's glove keeps within 0-3° of its forearm's line, its curl 1.94 cm round
+    a grip of 1.7 cm (snug), its wrist inside the bracer: nothing to fix. The free hand was gcd.glb's own left hand
+    (`handL.metal`): a torn glove of 316 triangles of flat plates, with 7 loose shards (10 triangles, ~6 cm each, joined
+    to nothing) floating at the cuff and 6 % sliver triangles at its torn fingertips (the sword glove: 1 %); a make
+    unlike the glove on the sword; and the pose's sword fingers drew the stock bare hand. Its wrist bends 16-21° and
+    turns 36-37° there in the idle, but the hand stays inside the cuff (a ring of the cuff's radius by sector: 0
+    vertices out), so the hand itself was the fault, not the wrist.
+  - **`?tripoFreeHand`** (on; `=0` each model's own open hand): the open hand and the sword fingers are the segmented
+    glove mirrored (`TRIPO_FREE_GLOVE`), laid on the left wrist as the right glove lies on the right forearm at rest
+    (`TRIPO_WRIST` with the grip's turn undone, then mirrored: the right glove spans x -8.2..4.7 cm in its forearm, the
+    left -4.7..8.2), its own wrist (`TRIPO_HAND_WRIST`) on the forearm's line 1.5 cm under the wrist joint. In the
+    idle: 2 of 105 vertices round the cuff stand out of it by at most 1.5 cm; 15.2 cm of hand shows below the cuff
+    (the sword hand: 15.7). A loose fist, curled as round a grip; built from the hand table, so every model gets it.
+  - **Left for the owner:** in a two-handed hold both gloves sit at the hilt's lower end: the left one's grip span
+    (z -15.7..-3.4 cm) overlaps the sword hand's (-5.9..6.4) by 2.5 cm and runs 5.5 cm past the pommel (-10.2), while
+    11.3 cm of grip shows bare above the sword hand. The anim reaches the left wrist `DIM.offGrip` (8 cm) under the
+    sword joint, and where the sword hand sits on the grip sets the blade's reach, so moving either is a change of the
+    hand's place on the grip or of the sword: asked, not built. The dark blocks by his hip in the close shots behind
+    the left hand are the coat's torn strip ends (they go with the coat hidden), not the hand.
 - **Consequences:** guard b and run sword a change the game's hero; every other look reads none of it. The headless
   suites wear the Wanderer and have no `location`, so they never see a switch. The seal adds 260 triangles to the
   cloak's skin (skinned on the CPU with it) and draws the trousers twice (outside and lining), as the cloth already is. The charge waits on
   the owner's pick between `c`, `d` and today's; the picked one becomes the default in `tripoPose.js`, its line in
-  `HANDOVER.md`. The left glove waits on the owner's word that the stock fist is the one they meant; then
-  `OFF_FIST` in `gear/tripo.js` defaults on (`=0` the switch back).
+  `HANDOVER.md`.

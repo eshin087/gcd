@@ -1054,9 +1054,15 @@ function swingPose(p, A, k, t, W, Ac, R) {
   if (lvK !== 1) p[P.bodyY] = ATK_LEVEL_AT + (p[P.bodyY] - ATK_LEVEL_AT) * lvK;
   // (`?tripoCharge=c|d`: a held heavy's gather keeps TC.gather of its drop (the stance's and the windup's): its feet have not
   // stepped out)
+  // and `wind` of its turn and lean (the hips', the chest's: a held press rises square into the charge, unwrung)
   if (A.tcGather > 0.001) {
     const TC = tripoCharge(A.rig);
     if (TC) p[P.bodyY] = lerp(p[P.bodyY], p[P.bodyY] * TC.gather, A.tcGather);
+    if (TC?.wind != null) {
+      const g = lerp(1, TC.wind, A.tcGather);
+      for (const ch of [P.pelvY, P.pelvZ, P.spY, P.spZ]) p[ch] *= g;
+      p[P.spX] = lerp(TC.bow?.[0] ?? 0.1, p[P.spX], g);
+    }
   }
   const H = C.hand;
   if (H && u < H.U[1]) {
@@ -1679,22 +1685,32 @@ function chargePose(p, A) {
   // grip from the right shoulder, and its rise with the charge), `elbow` / `offElbow` (the elbows' poles), `blade`, `flat`)
   const TC = tripoCharge(A.rig), coil = TC?.coil ?? 1;
   stance(p, A, 0);
-  const F = TC?.feet;
-  v3(p, P.rF, F ? F[0] : -0.18, ANK, F ? F[1] : -0.47);
-  v3(p, P.lF, F ? F[2] : 0.17, ANK, F ? F[3] : 0.44);
-  v3(p, P.rK, TC?.knees ? TC.knees[0] : -0.5, 0, 1);
-  v3(p, P.lK, TC?.knees ? TC.knees[1] : 0.45, 0, 1);
+  // (`feet: 'keep'`: the feet stay where they stood as the charge began, toes and all, as the guard's do (blockPose): the
+  // stance's spots are a wider base than the Tripo clip's stand, and settling into them stepped both feet out)
+  const F = TC?.feet, keepFeet = F === 'keep';
+  if (keepFeet) {
+    const E = A.entry;
+    v3(p, P.rF, E[0], ANK, E[2]);
+    v3(p, P.lF, E[3], ANK, E[5]);
+    p[P.rFy] = E[6];
+    p[P.lFy] = E[7];
+  } else {
+    v3(p, P.rF, F ? F[0] : -0.18, ANK, F ? F[1] : -0.47);
+    v3(p, P.lF, F ? F[2] : 0.17, ANK, F ? F[3] : 0.44);
+    v3(p, P.rK, TC?.knees ? TC.knees[0] : -0.5, 0, 1);
+    v3(p, P.lK, TC?.knees ? TC.knees[1] : 0.45, 0, 1);
+  }
   if (TC?.toes) {
     p[P.rFy] = TC.toes[0];
     p[P.lFy] = TC.toes[1];
   }
-  p[P.bodyY] = lerp(-0.12, TC ? TC.drop[0] : -0.2, s) + (TC ? TC.drop[1] : -0.05) * w;
+  p[P.bodyY] = lerp(TC?.from ?? -0.12, TC ? TC.drop[0] : -0.2, s) + (TC ? TC.drop[1] : -0.05) * w;
   p[P.bodyZ] = (TC?.back ?? -0.03) * s; // the weight back over the rear leg
   const T = TC?.turn;
   p[P.pelvY] = T ? T[0] * s + T[1] * w : (-0.28 * s - 0.08 * w) * coil;
   p[P.spY] = T ? T[2] * s + T[3] * w : (-0.4 * s - 0.14 * w) * coil;
   const B = TC?.bow;
-  p[P.spX] = B ? lerp(0.1, B[0], s) + B[1] * w : lerp(0.1, 0.2, s) + 0.05 * w; // (0.26 + 0.07: the bow carried his head forward into the steel)
+  p[P.spX] = B ? lerp(B[2] ?? 0.1, B[0], s) + B[1] * w : lerp(0.1, 0.2, s) + 0.05 * w; // (0.26 + 0.07: the bow carried his head forward into the steel)
   p[P.spZ] = 0;
   p[P.hdY] = -(p[P.pelvY] + p[P.spY]) * 0.85; // eyes stay on the target
   p[P.hdX] = -0.1 * s;
@@ -3835,8 +3851,9 @@ export class HeroAnimator {
     }
     // (`?tripoCharge=c|d`, tripoPose.js: a held heavy's gather on the Tripo hero sinks only TC.gather of the windup's drop,
     // eased in and out so a release into the rest of the windup does not drop him in one frame)
+    // (on at once with the press: the windup's own turn starts from his stand, so a ramp let the chest wring 16° for 0.1 s)
     const tcG = this.key === 'attack' && pl.atk?.pending && tripoCharge(this.rig) ? 1 : 0;
-    this.tcGather = damp(fin(this.tcGather), tcG, 20, dt);
+    this.tcGather = tcG ? 1 : damp(fin(this.tcGather), 0, 20, dt);
     // a blocked blow drives the guard in over 2-3 frames (an impact, not a one-frame pop)
     const rc = clamp(fin(pl.recoil), 0, 1);
     this.recoil = rc > this.recoil ? Math.min(rc, this.recoil + dt * 24) : rc;
