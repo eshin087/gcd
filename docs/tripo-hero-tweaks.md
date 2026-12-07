@@ -72,6 +72,9 @@ Only in the fixed cut (`tripoParts.js`; `--raw` writes `tripoPartsRaw.js` withou
 | `?armChamber=0` | on | the rising slash's coil hangs the arm down his side (no `rp` key: one keyed pole turns the automatic elbow off for the whole clip) | "the transition from 2nd to 3rd swing ... looks off"; now only with `?hit3=0` |
 | `?armStraight=0` | on | hit 2's end fully straight (elbow 141° → 167°) and held until hit 3 (`open: [1.6, 1.9]` lifts the soft reach; `home: 0.8`) | "the hand ... and arm are not fully straight on the way back" |
 | `?hit3=0` | on | combo A hit 3 is the flip cut (`flipCut`): the blade turned up with the arm still out, the elbow bends, the cut from over the right shoulder down to the left hip | "gcd quickly flips his right hand to have his fist up with the sword and goes back to a natural right arm bent to swing to the left" |
+| `?tripoGuard=a\|b` | off (ADR-tripo-guard-run, awaiting the owner's pick) | the guard: the chest 12° not 24° over the shallow crouch, the sword elbow hanging (the arm solver kept 0.2), the hands up over 0.14 s; `b` also the feet into a fighting base (bends `?guardFeet=a`) (`tripoPose.js`) | "when guarding, the cloak, leg, and arm angle and character bent pose looks very off and awkward ... the foot placement looks unnatural too" |
+| `?tripoCharge=a\|b` | off (same) | the charge: the front toe at the foe, the rear out, the knees over them, 0.17 m down not 0.25, the gather 40 % of its squat, the game's sword elbow (the solver eased off), no updraft on the cloak; `b` half the coil | "same while heavy charging" |
+| `?tripoRunSword=a` | off (same) | the run clip's sword arm swings 0.35 as far, the blade held 0.75 of the way to a carry forward and down beside the leg, the wrist free to 0.8 rad: it sways 34° (was 132°, 70° down to 62° up) | "while running, the sword movement, animation, and angle looks off and bad" |
 
 ## 4. Made on this model, changed the game for every look
 

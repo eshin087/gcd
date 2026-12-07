@@ -34,6 +34,7 @@ import { smoothstep } from '../../core/math.js';
 import { DIM } from './heroDims.js';
 import { standLife } from './stances.js';
 import { REF11_FIST_POSE } from './gear/ref11.js';
+import { tripoGuard } from './tripoPose.js';
 
 const ANK = DIM.ankle;
 const DEG = Math.PI / 180;
@@ -427,14 +428,17 @@ export function refGuard(p, P, A) {
   p[P.pelvX] = 0.06 * k;
   p[P.pelvY] = -0.25;
   p[P.pelvZ] = 0;
-  p[P.spX] = 0.16 + 0.26 * k; // leaning in over the front knee
+  // (`?tripoGuard=a|b`, tripoPose.js: on the Tripo hero the chest stays nearer upright over the shallow crouch)
+  const TG = tripoGuard(A.rig);
+  p[P.spX] = TG ? TG.spX[0] + TG.spX[1] * k : 0.16 + 0.26 * k; // leaning in over the front knee
   p[P.spY] = 0.12;
   p[P.spZ] = 0;
-  p[P.hdX] = -0.12 - 0.2 * k; // the head up behind the blade, the eyes ahead
+  p[P.hdX] = TG ? TG.hdX[0] + TG.hdX[1] * k : -0.12 - 0.2 * k; // the head up behind the blade, the eyes ahead
   p[P.hdY] = 0.12;
   p[P.hdZ] = 0;
   set3(p, P.rH, G.rH[0], G.rH[1], G.rH[2]);
-  set3(p, P.rP, G.rP[0], G.rP[1], G.rP[2]);
+  if (TG) set3(p, P.rP, TG.rP[0], TG.rP[1], TG.rP[2]);
+  else set3(p, P.rP, G.rP[0], G.rP[1], G.rP[2]);
   // (`?guardBlade=`: the blade more upright, its flat to behind him and his left, GUARD_BLADE)
   const GB = GUARD_BLADE[GUARD_BLADE_ID];
   dir(p, P.swD, GB ? GB.sw[0] : G.sw[0], GB ? GB.sw[1] : G.sw[1]);

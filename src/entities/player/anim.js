@@ -18,6 +18,7 @@ import { rollRunTune } from './rollRun.js';
 import { Joins, joinsTune } from './joins.js'; // ?joins= (ADR-hero-joins)
 import { plantsFeet, plantFeet } from './feetPlant.js'; // ?feetPlant= (ADR-hero-feet-plant)
 import { TripoClip, TripoGrip } from './tripoClip.js';
+import { tripoGuard, tripoCharge } from './tripoPose.js';
 
 // Procedural animation for the Wanderer, keyed to the owner's concept sheets ("Movement" / "Combat
 // key poses"). Every frame a target POSE (a flat Float32Array) is built for the current clip as a
@@ -1051,6 +1052,12 @@ function swingPose(p, A, k, t, W, Ac, R) {
   // own mid crouch)
   const lvK = atkLevelK(A.player?.atk?.def);
   if (lvK !== 1) p[P.bodyY] = ATK_LEVEL_AT + (p[P.bodyY] - ATK_LEVEL_AT) * lvK;
+  // (`?tripoCharge=a|b`: a held heavy's gather keeps TC.gather of its drop (the stance's and the windup's): its feet have not
+  // stepped out)
+  if (A.tcGather > 0.001) {
+    const TC = tripoCharge(A.rig);
+    if (TC) p[P.bodyY] = lerp(p[P.bodyY], p[P.bodyY] * TC.gather, A.tcGather);
+  }
   const H = C.hand;
   if (H && u < H.U[1]) {
     // the sword hand's way to the coil comes round in FRONT of his chest: a straight line from one
@@ -1666,15 +1673,22 @@ function dashFeet(p, A, W) {
 const CHARGE_SW = [-82, 80, 74]; // the blade: azimuth, elevation at no charge … full (degrees)
 function chargePose(p, A) {
   const k = clamp(A.chargeK, 0, 1), s = smoothstep(0, 0.25, A.t), w = s * k;
+  // (`?tripoCharge=a|b`, tripoPose.js: on the Tripo hero the front foot points at the foe, the knees over the toes, a
+  // shallower sink, `b` half the coil)
+  const TC = tripoCharge(A.rig), coil = TC ? TC.coil : 1;
   stance(p, A, 0);
   v3(p, P.rF, -0.18, ANK, -0.47);
   v3(p, P.lF, 0.17, ANK, 0.44);
-  v3(p, P.rK, -0.5, 0, 1);
-  v3(p, P.lK, 0.45, 0, 1);
-  p[P.bodyY] = lerp(-0.12, -0.2, s) - 0.05 * w;
+  v3(p, P.rK, TC ? TC.knees[0] : -0.5, 0, 1);
+  v3(p, P.lK, TC ? TC.knees[1] : 0.45, 0, 1);
+  if (TC) {
+    p[P.rFy] = TC.toes[0];
+    p[P.lFy] = TC.toes[1];
+  }
+  p[P.bodyY] = lerp(-0.12, TC ? TC.drop[0] : -0.2, s) + (TC ? TC.drop[1] : -0.05) * w;
   p[P.bodyZ] = -0.03 * s; // the weight back over the rear leg
-  p[P.pelvY] = -0.28 * s - 0.08 * w;
-  p[P.spY] = -0.4 * s - 0.14 * w;
+  p[P.pelvY] = (-0.28 * s - 0.08 * w) * coil;
+  p[P.spY] = (-0.4 * s - 0.14 * w) * coil;
   p[P.spX] = lerp(0.1, 0.2, s) + 0.05 * w; // (0.26 + 0.07: the bow carried his head forward into the steel)
   p[P.spZ] = 0;
   p[P.hdY] = -(p[P.pelvY] + p[P.spY]) * 0.85; // eyes stay on the target
@@ -1691,7 +1705,8 @@ function chargePose(p, A) {
   // (the elbow lifts out once the blade is up: lifted at once, the upper arm stood in the way of the
   // steel coming up from a light swing's coil)
   const lift = smoothstep(0.12, 0.36, A.t);
-  v3(p, P.rP, lerp(-0.85, -0.92, lift), lerp(-0.5, -0.06, lift), lerp(-0.15, -0.3, lift));
+  if (TC) v3(p, P.rP, lerp(-0.85, TC.elbow[0], lift), lerp(-0.5, TC.elbow[1], lift), lerp(-0.15, TC.elbow[2], lift));
+  else v3(p, P.rP, lerp(-0.85, -0.92, lift), lerp(-0.5, -0.06, lift), lerp(-0.15, -0.3, lift));
   const az = CHARGE_SW[0] * SW_DEG, el = lerp(CHARGE_SW[1], CHARGE_SW[2], k) * SW_DEG;
   v3(p, P.swD, Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
   v3(p, P.swF, 0.8, 0.3, -0.5);
@@ -1771,6 +1786,15 @@ function blockPose(p, A) {
     const hip = lerp(GUARD_HIP, REF_READY.hip, f * f * (3 - 2 * f));
     p[P.spY] += p[P.pelvY] - hip; // the chest keeps the guard's turn
     p[P.pelvY] = hip;
+  }
+  // (`?tripoGuard=b`, tripoPose.js: on the Tripo hero the feet settle into a fighting base instead of the stand's)
+  const TGF = ref ? tripoGuard(A.rig) : null;
+  if (TGF?.feet) {
+    BF = TGF.feet;
+    toeR = TGF.toes[0];
+    toeL = TGF.toes[1];
+    v3(p, P.rK, TGF.knees[0], 0, 1);
+    v3(p, P.lK, TGF.knees[1], 0, 1);
   }
   const E = A.entry, fw = smoothstep(0.16, 0.4, A.t);
   v3(p, P.rF, lerp(E[0], BF[0], fw), ANK, lerp(E[2], BF[1], fw));
@@ -3799,6 +3823,10 @@ export class HeroAnimator {
       this.leadK = damp(fin(this.leadK, 1), held ? 0 : 1, SW_LEAD_FADE, dt);
       this.coilHold = damp(fin(this.coilHold, 0), held ? 1 : 0, COIL_HOLD.rate, dt);
     }
+    // (`?tripoCharge=a|b`, tripoPose.js: a held heavy's gather on the Tripo hero sinks only TC.gather of the windup's drop,
+    // eased in and out so a release into the rest of the windup does not drop him in one frame)
+    const tcG = this.key === 'attack' && pl.atk?.pending && tripoCharge(this.rig) ? 1 : 0;
+    this.tcGather = damp(fin(this.tcGather), tcG, 20, dt);
     // a blocked blow drives the guard in over 2-3 frames (an impact, not a one-frame pop)
     const rc = clamp(fin(pl.recoil), 0, 1);
     this.recoil = rc > this.recoil ? Math.min(rc, this.recoil + dt * 24) : rc;
@@ -3840,7 +3868,8 @@ export class HeroAnimator {
     this.swordW = damp(this.swordW, this.moveW, stanceMode() === 'lock' && this.fightW > 0.5 ? 15 : 7, dt);
     // the charge's updraft (0..1): lifts the coat tails and the hair as the cleave charges
     // (a pilot may raise a wind of its own under its cloth: `updraft` 0..1, a duelist's casts)
-    this.updraft = damp(this.updraft, this.key === 'charge' ? clamp(fin(pl.chargeK), 0, 1) : clamp(fin(pl.updraft), 0, 1), 5, dt);
+    // (`?tripoCharge=a|b`, tripoPose.js: none on the Tripo hero's cloak: it hangs)
+    this.updraft = damp(this.updraft, this.key === 'charge' ? clamp(fin(pl.chargeK), 0, 1) * (tripoCharge(this.rig)?.updraft ?? 1) : clamp(fin(pl.updraft), 0, 1), 5, dt);
     // acceleration (model space) for the lean into starts / the sit-back on stops, and the turn rate
     // of the velocity heading for banking into curves
     const P0 = this._pv;
