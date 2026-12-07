@@ -18,14 +18,17 @@
 import { LIGHT } from './combat.js';
 import { setFeel, setFeelHand } from './feel.js';
 import { atkThrustClip } from './lightStep.js';
+import { searchLook } from './gear/gameLook.js';
 
 const hit = (clip, w, a, r, ch, extra = null, fin = null) => ({ anim: { kind: 'clip', clip, ...(extra ?? {}) }, windup: w, active: a, recovery: r, chain: ch, fin });
 // hit 3 of combo A as the flip cut (swings.js flipCut): on by default with the Tripo model, `?hit3=0` off, `a` every look
+// (the Tripo model whether the URL names it or it is the game's look, gear/gameLook.js: since ADR-tripo-default the URL
+// usually names none)
 function hit3Flip() {
   try {
     if (typeof location === 'undefined') return false;
     const q = new URLSearchParams(location.search), v = q.get('hit3');
-    return v === 'a' || (v == null && q.get('heroLook') === 'tripo');
+    return v === 'a' || (v == null && searchLook(location.search) === 'tripo');
   } catch {
     return false;
   }
