@@ -16,3 +16,10 @@ Lab's sword row picks it up).
 
 **Next:** the owner's look at the page. Open: 9,153 triangles (decimate the grip if it is kept); its width against
 today's if they find it thin.
+
+**Round 2 (the owner's answers):** the guard: "the blade length and width seems too small. lets make it a bit bigger to
+scale well with the character" → `?knightSize=a|b|c`, the blade past the guard 1.4x / 1.6x / 1.8x as wide (thickness
+kept, edges still ground thin) and 0.06 / 0.12 / 0.18 m longer (DIM.drawnTip and DIM.steelTip with it, as `?bladeLen=`
+does; the hilt keeps its size). Standing: "looks right". The run: "looks off. i think the 0 - gcd animation guard heavy
+has a sword run fix so apply that" → PR 328's branch (claude/tripo-guard-run-95b728: `?tripoRunSword=a` on the Tripo
+hero by default) merged into this one; this branch waits for 328. The cut: left until the hero's model fixes are done.
