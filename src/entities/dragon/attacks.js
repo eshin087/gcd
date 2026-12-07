@@ -603,12 +603,12 @@ function swipeActive(d, w, k, dt, dur) {
  * The raking paw slaps down where the arc ended (as far as the leg reaches: claws in the ground,
  * dust) and plants there as a ground contact; the gait later steps it home.
  */
-function swipeRecover(d, w, k, dur = 0) {
+function swipeRecover(d, w, k, dur = 0, dt = 1 / 60) {
   const pose = d.pose, ov = pose.pawOv[w.wi];
   if (clawsKeyed() && w.ck) {
     // (inside a string, `dur` 0: the recovery runs squeezed under the next windup, the paw comes straight down)
     const P = rakeSpec(w);
-    if (clawFrame(d, w, dur > 0 ? 'rake' : 'rakeChain', 'r', k, dur, 1 / 60) && !P.slap) {
+    if (clawFrame(d, w, dur > 0 ? 'rake' : 'rakeChain', 'r', k, dur, dt) && !P.slap) {
       // the claws in the ground: dust, the step, three short gashes the way the paw swept
       const p = w.ck.plant;
       d.fx.dustRing(p.x, p.z, 0.35 * S, 12, 0.45);
@@ -695,7 +695,7 @@ const swipe = {
   update(d, a, dt) {
     if (a.phase === 'windup') swipeWindup(d, a.w, a.k, dt, 0.5, a.dur);
     else if (a.phase === 'active') swipeActive(d, a.w, a.k, dt, a.dur);
-    else swipeRecover(d, a.w, a.k, a.dur);
+    else swipeRecover(d, a.w, a.k, a.dur, dt);
   },
   hit(d, a) {
     if (a.phase === 'active') swipeHit(d, a, a.w, T.swipe);
@@ -1858,8 +1858,8 @@ const CLAW = {
   active(d, a, h, k, dt) {
     swipeActive(d, h.w, k, dt, a.dur);
   },
-  recover(d, a, h, k) {
-    swipeRecover(d, h.w, k); // (the recovery runs under the next windup: its own length is not a.dur)
+  recover(d, a, h, k, dt) {
+    swipeRecover(d, h.w, k, 0, dt); // (the recovery runs under the next windup: its own length is not a.dur)
   },
   hit(d, a, h, stage) {
     if (stage === 'active') swipeHit(d, a, h.w, h.spec);
@@ -1998,10 +1998,10 @@ const OVERHEAD = {
     // its claws in the ground: three deep gashes, dragged back toward it
     { const M = TUNING.world.marks; wyrmMark(d, h.plant.x, h.plant.z, 'cut', M.claws, -d.fwd.x, -d.fwd.z, M.clawLen, 3); }
   },
-  recover(d, a, h, k) {
+  recover(d, a, h, k, dt) {
     const pose = d.pose, ov = pose.pawOv[h.wi];
     if (clawsKeyed() && h.w.ck && !(h.look && h.look !== '0')) {
-      clawFrame(d, h.w, 'smash', 'r', k, 0, 1 / 60);
+      clawFrame(d, h.w, 'smash', 'r', k, 0, dt);
       return;
     }
     if (h.plant && !h.planted) {
