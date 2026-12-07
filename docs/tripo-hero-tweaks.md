@@ -29,7 +29,7 @@ Always (the pipeline itself, raw or fixed):
   band. (A texture with lighting baked in turns its painted shadows into fold shading: ask Tripo for no lighting.)
 - The clips (section 6) are turned onto the rig's joints (`TRIPO_CLIPS`).
 
-Only in the fixed cut (`tripoParts.js`; `--raw` writes `tripoPartsRaw.js` without them; picked by `?tripoFix=1`):
+Only in the fixed cut (`tripoParts.js`; `--raw` writes `tripoPartsRaw.js` without them; picked by `?tripoFix=0` for the raw cut, the fixed one by default since ADR-tripo-default):
 
 | What | Numbers | Why |
 |---|---|---|
@@ -37,7 +37,7 @@ Only in the fixed cut (`tripoParts.js`; `--raw` writes `tripoPartsRaw.js` withou
 | Overlap copies across bends (`COPY_TO`, `COPY_W` 0.25, `INSET` 6 mm) | a face whose weights give the next bone ≥ 0.25 is drawn on it too, 6 mm inside | rigid cuts of a skinned mesh open seams at the bends |
 | Skirt panels | three panels (right, left, back) hinged at the hips (`SKIRT_Y` = hip − 4 cm), following the thighs (gear/tripo.js `SKIRTS`: front halves take all of their thigh's forward swing and half its back swing; the back panel all of the furthest-back thigh's, 0.6 of a forward one) | the cloak was one board on the pelvis: holes between the legs in the cuts, a plank in the roll |
 
-## 2. The look (`src/entities/player/gear/tripo.js`) — Tripo only, all need `?tripoFix=1`
+## 2. The look (`src/entities/player/gear/tripo.js`) — Tripo only, all on with the fixes (default; `?tripoFix=0` turns the fixes off)
 
 | Switch | Default | What | Why |
 |---|---|---|---|
