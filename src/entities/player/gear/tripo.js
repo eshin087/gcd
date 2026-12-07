@@ -6,6 +6,7 @@ import { buildFreeHand } from './hands.js';
 import { tripoGripRoll, TRIPO_WRIST, TRIPO_ARM_SEG } from '../tripoClip.js';
 import { REF11_ITEMS, REF11_TINT, gripHand } from './ref11.js';
 import { TRIPO_HAND_PARTS, TRIPO_HAND_FIST, TRIPO_HAND_FORE, TRIPO_ARM_PARTS, TRIPO_ARM_OVER } from '../tripoHand.js';
+import { TRIPO_MODEL, TRIPO_MODEL_PARTS } from '../tripoModel.js';
 
 // OUTFIT OPTION "Tripo segmented" (was "Tripo assassin"; renamed by the owner 2026-12-06) (gear/looks.js `tripo`, ADR-tripo-hero; the owner, 2026-12-05: "lets try this new
 // gcd.glb ... put the ascii design on the new model"). Not built in code: a rigged Tripo AI model (docs/art/tripo/gcd.glb,
@@ -33,8 +34,9 @@ import { TRIPO_HAND_PARTS, TRIPO_HAND_FIST, TRIPO_HAND_FORE, TRIPO_ARM_PARTS, TR
  *  segmented right arm and hand). ON in the game (the owner, 2026-12-06: the Tripo hero is the game's, ADR-tripo-default;
  *  before it was `?tripoFix=1`, off by default after "don't do any of the code fixes yet. i want to first see how the
  *  default new model does in game before we adjust it", 2026-12-05). `?tripoFix=0` the model as it is, its cloth rigid.
- *  Off in the headless suites (no `location`): they build the base rig. */
-export const TRIPO_FIX = (() => {
+ *  Off in the headless suites (no `location`): they build the base rig. Off with another model (`?tripoModel=`,
+ *  tripoModel.js): the fixes were made for gcd.glb. */
+export const TRIPO_FIX = !TRIPO_MODEL && (() => {
   try {
     return typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoFix') !== '0';
   } catch {
@@ -43,8 +45,59 @@ export const TRIPO_FIX = (() => {
 })();
 
 // the two cuts of the model: with the fixes (thickened, drawn across each bend, the cloth below the hips on three skirt
-// panels: tripoParts.js) and as it is (`build-tripo-hero.mjs --raw`: tripoPartsRaw.js)
-const { TRIPO_PARTS, TRIPO_PIVOTS } = TRIPO_FIX ? FIXED : RAW;
+// panels: tripoParts.js) and as it is (`build-tripo-hero.mjs --raw`: tripoPartsRaw.js); or another model's own cut, as it
+// is (`?tripoModel=`, tripoModel.js)
+const { TRIPO_PARTS, TRIPO_PIVOTS } = TRIPO_MODEL_PARTS ?? (TRIPO_FIX ? FIXED : RAW);
+
+/** A MODEL'S OPEN SWORD HAND CLOSED INTO A FIST (ADR-tripo-model-fist). The owner, 2026-12-07, of gcd2 in the guard: "the
+ *  right hand is having the same issue where theres another hand attached to it", then "make it so this doesn't happen in
+ *  the future". A model made in an A pose holds no sword: its right hand is open (tripo_hero.py `--no-sword`), and in every
+ *  two-handed hold the game closes the free hand into its stock fist on the grip (hands.js), right under it: an open hand
+ *  with a second hand stuck to it. gcd.glb never showed it because its sword hand is a fist (TRIPO_HAND 'seg'). So any model
+ *  whose cut says its sword hand is open (TRIPO_SWORD_HAND.open, written by the cutter) wears the segmented model's gloved
+ *  fist round the grip instead (tripoHand.js 'sword.glove', in the free hand's material, so both gloves match), and every
+ *  frame it turns round the grip until its wrist faces this rig's forearm (ModelFist): with none of gcd.glb's arm fixes the
+ *  rig's wrist bends freely, so no fixed turn meets the arm in every pose. Nothing changes for gcd.glb.
+ *  `?tripoModelFist=0`: the model's open hand, as cut. */
+export const TRIPO_MODEL_FIST = !!TRIPO_MODEL_PARTS?.TRIPO_SWORD_HAND?.open && (() => {
+  try {
+    return new URLSearchParams(location.search).get('tripoModelFist') !== '0';
+  } catch {
+    return true;
+  }
+})();
+// the share of the way to the forearm's side the fist turns each frame (~a tenth of a second to settle), and the least the
+// forearm's line may stand off the grip's to be read (in line with the grip, its side round it is noise: the fist holds)
+const MODEL_FIST_K = 0.35;
+const MODEL_FIST_XY = 0.15;
+const _mfF = new THREE.Quaternion(), _mfS = new THREE.Quaternion(), _mfD = new THREE.Vector3();
+const FIST_FORE_A = Math.atan2(TRIPO_HAND_FORE[1], TRIPO_HAND_FORE[0]);
+/** The fist on the grip turned round it toward the forearm (rig.skins: run after the joints are posed). */
+class ModelFist {
+  constructor(mesh, fore) {
+    this.mesh = mesh;
+    this.fore = fore;
+    this.a = null;
+  }
+  update() {
+    const sword = this.mesh.parent;
+    if (!sword) return;
+    // the forearm's line from the wrist toward the elbow (the arm joints run down -Y) in sword space
+    _mfD.set(0, 1, 0).applyQuaternion(this.fore.getWorldQuaternion(_mfF)).applyQuaternion(sword.getWorldQuaternion(_mfS).invert());
+    if (Math.hypot(_mfD.x, _mfD.y) > MODEL_FIST_XY) {
+      const want = Math.atan2(_mfD.y, _mfD.x) - FIST_FORE_A;
+      if (this.a === null) this.a = want;
+      else {
+        const d = want - this.a;
+        this.a += Math.atan2(Math.sin(d), Math.cos(d)) * MODEL_FIST_K;
+        this.a = Math.atan2(Math.sin(this.a), Math.cos(this.a));
+      }
+    }
+    if (this.a === null || !Number.isFinite(this.a)) return;
+    this.mesh.rotation.z = this.a;
+    this.mesh.updateMatrixWorld();
+  }
+}
 
 /** The model's materials (tripo_hero.py mat_of) as the hero's inks (model.js HERO_INK). */
 export const TRIPO_MATS = Object.freeze({ cloth: 'coat', pants: 'pants', metal: 'armor', belt: 'trim', gem: 'bladeTip' });
@@ -75,6 +128,12 @@ function hang({ M, mesh }, parent, j, skip = null, turn = 0) {
   for (const key of Object.keys(table)) {
     const [joint, mat] = key.split('.');
     if (joint !== j || key === 'handL.metal' || skip?.(mat)) continue;
+    // (TRIPO_MODEL_FIST: another model's open sword hand left out, a fist round the grip turned to the forearm instead)
+    if (TRIPO_MODEL_FIST && j === 'sword' && mat === 'metal') {
+      const fist = mesh(parent, partGeometry('sword.glove', TRIPO_HAND_PARTS), M[STATURE && TRIM ? 'spike' : 'armor']);
+      (parent.userData.modelFists ??= []).push(fist);
+      continue;
+    }
     const g = partGeometry(key, table);
     // the sword hand centred on the grip, then a quarter round it (tripoClip.js GRIP_ROLL, TripoGrip): the model's sword ran
     // along the bottom of its fingers, so the game's grip passed ~5 cm beside the fist (the owner, 2026-12-06: "the right
@@ -751,6 +810,12 @@ export const TRIPO_ITEMS = [
       free.offHand.open.geometry = g;
       // (the free hand's fist on the grip turns with the sword hand: the thumbs on the same edge)
       if (tripoGripRoll()) free.offHand.grip.geometry.rotateZ(tripoGripRoll());
+      // (TRIPO_MODEL_FIST: the fist on the grip turns to the forearm each frame)
+      const fists = sword.userData.modelFists;
+      if (fists?.length) {
+        delete sword.userData.modelFists;
+        return { ...free, skins: fists.map((m) => new ModelFist(m, arms.R.fore)) };
+      }
       return free;
     },
   },
@@ -795,9 +860,10 @@ export const TRIPO_LOADOUT = Object.freeze({
 // Its ink lines (model.js partsHero, the player's tables only). The cut model is full of edges (the cowl's rags, the
 // cloak's torn hem, every facet), and at today's line strength it printed near-white up close; by default its
 // cloth and leather lines are dimmed to costume 11's tone (REF11_PARTS, ADR-309), so he reads as a dark figure.
-// `?tripoInk=raw`: today's lines, the bright print.
+// `?tripoInk=raw`: today's lines, the bright print (and with another model, `?tripoModel=`, a fix made for gcd.glb).
 const TRIPO_INK = (() => {
   try {
+    if (TRIPO_MODEL) return 'raw';
     return typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoInk') === 'raw' ? 'raw' : 'dim';
   } catch {
     return 'dim';
