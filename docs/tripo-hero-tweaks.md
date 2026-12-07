@@ -94,6 +94,10 @@ These are game picks now, not model fixes: an untouched test of a new model keep
 - Two gait cycles per clip loop; the game's phase 0 is the left foot furthest ahead. Anything that rewrites the game's
   feet happens one frame early.
 - Film at the game camera AND from behind: the black crease, the pouch and the cape's split all showed from behind first.
+- A model whose hands are open (an A pose, no sword: `--no-sword`) gets a fist on the grip by itself: the cutter writes
+  `TRIPO_SWORD_HAND.open` and gear/tripo.js draws the segmented model's gloved fist there, turned to the forearm each
+  frame (`?tripoModelFist=0` the open hand; ADR-tripo-model-fist). Without it, every two-handed hold put the game's stock
+  left fist under an open right hand: "another hand attached to it".
 
 ## 6. The next test: the new model untouched
 
