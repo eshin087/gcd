@@ -233,10 +233,12 @@ not stack history here (that is the devlog's job). Keep each section short.
     all five of its attacks; its Iron String is two big blows (kept, 2026-12-05). The axe kick tips over as the
     clip throws it (2026-12-06: "do the before tips over"; `?axeUp=a` the upright one, turned down) and the swap eases
     its width (`?tripoFix=0` the before).
-    The robot prints in letters two sizes smaller than the rest of the game (4x6 at 1080p; the owner, 2026-12-06, after
-    "the truck ... look very detailed and clear and thats the feel i want on the boss itself too": at the interchange's
-    camera his limbs were 3-4 letters wide and printed as edges; `?haulerFine=0` the letters before, `1` one size
-    smaller; ADR-hauler-fine). Turned down the same day as too small a change: no stroke marks inside him with smooth
+    He prints in letters two sizes smaller than the rest of the game (4x6 at 1080p), in EVERY form: first the robot
+    (the owner, 2026-12-06, after "the truck ... look very detailed and clear and thats the feel i want on the boss
+    itself too": at the interchange's camera his limbs were 3-4 letters wide and printed as edges), then the same day
+    every vehicle form, the folds and any future form ("make sure all the existing forms and any new future forms also
+    have the same prints in letters as the boss so its consistent"; the whole set is marked, so a new form needs
+    nothing); `?haulerFine=0` the letters before, `1` one size smaller; ADR-hauler-fine). Turned down the same day as too small a change: no stroke marks inside him with smooth
     shading, a side light, his facets grown into flat panels.
 - **[owner, 2026-12-01] The False Saint fights in a cathedral by day, open to its town** (ADR-saint-cathedral,
   look `warm`): no people shown, no black void above an interior (62 m ceiling), grass outside. His beams'

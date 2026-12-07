@@ -49,11 +49,13 @@ the wyrm next to it, it is wrong, however good it looks alone.
    it has at the default distance (**[owner, 2026-11-16: letters that follow the zoom]** `?zoomArt=b`, the owner's pick of three, 2026-11-16, ADR-120;
    `a` the fixed letters of before, `c` half way). Zooming in never grows them; a phone keeps its
    4x6 letters.
-   **[owner, 2026-12-06: the Hauler's robot two sizes finer]** The one exception to the one size: the Hauler's
-   Tripo robot prints its letters two fonts down the same ladder (4x6 at 1080p) while it is shown, because at the
-   interchange's camera its limbs were 3-4 letters wide and printed as edges ("the truck ... look very detailed and
-   clear and thats the feel i want on the boss itself too"; `?haulerFine=0|1`, ADR-hauler-fine). Same letters, sets
-   and ramp; it binds that robot only.
+   **[owner, 2026-12-06: the Hauler two sizes finer, every form]** The one exception to the one size: the Hauler
+   prints its letters two fonts down the same ladder (4x6 at 1080p) in every form (the robot, the truck, the jet and
+   the rest, the folds between them and any form he gains later), because at the interchange's camera the robot's
+   limbs were 3-4 letters wide and printed as edges ("the truck ... look very detailed and clear and thats the feel i
+   want on the boss itself too"), then "make sure all the existing forms and any new future forms also have the same
+   prints in letters as the boss so its consistent" (`?haulerFine=0|1`, ADR-hauler-fine). Same letters, sets and
+   ramp; it binds the Hauler only.
 2. **Brightness draws the shape, not letter density.** The same three letter sets everywhere
    (`WYRM_SETS`); a cell's brightness picks the set and how bright its digit is.
 3. **A dark body, light only where it is caught.** Most of a shape is dim; brighter digits sit on
