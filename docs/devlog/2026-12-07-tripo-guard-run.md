@@ -45,8 +45,8 @@ down both charges. Their notes, and what was found:
   model's glove; the left forearm reaches it (4 cm), the hand is not his. The gcd2 session's notes (shared notes
   folder, ADR-tripo-model-fist) fixed the same fault for open-handed models with the segmented glove turned to the
   forearm. Fix: that glove mirrored into a left one, 9.8 cm down the grip, turned to the left forearm (`ModelFist`, now
-  given a side; it snaps when the hand closes on the grip). Left forearm's end 2.4 cm from it. Behind `?tripoOffFist=1`, OFF by default: the parent session asked the owner whether
-  this is the fist they meant (no screenshot of their moment), and filmed close in the guard and the charge for the page.
+  given a side; it snaps when the hand closes on the grip). Left forearm's end 2.4 cm from it. On by default after the owner confirmed on the second page that the stock fist was the one
+  they meant (`?tripoOffFist=0` before).
 - **Charge:** costume 11's charge is the same `chargePose`; filmed beside the Tripo's, what reads better there is its long
   coat over the wide stance and a cloak that hangs straight, while the Tripo cloak (skinned hips → chest) wrings with
   the 31° turn between hips and chest. `chargePose` now takes every part from `TRIPO_CHARGE` (each optional):
@@ -57,3 +57,35 @@ down both charges. Their notes, and what was found:
 
 **Files (round 2):** `gear/tripo.js` (TRIPO_CORE, the trousers' lining, TRIPO_OFF_FIST, ModelFist's side),
 `tripoPose.js` (defaults, TRIPO_CHARGE c / d), `anim.js` (chargePose reads every TRIPO_CHARGE field), `HANDOVER.md`.
+
+### Round 3: a planted charge, and the model audited
+The owner's second page: neither charge ("i dont like the feet also changing position as the charge happens. the feet
+need to be in the final charge pose from the beginning ... i dont want the character to be doing any bending or
+twisting as the cloak looks really bad. its mainly the back and gcd facing the camera poses and angles"), the seal
+"still off" ("so many holes and random stuff clipping and floating ... show me a close camera of the model close up
+showing its full figure"), and yes to the glove (now on by default, `?tripoOffFist=0` the stock fist).
+- **The charge, measured** (the probe, now with the hips' and chest's yaw): within 0.1 s of the press the chest wrings
+  69° right over hips at 30° and the knees fold to 86° (the held press is Piercing Gale's gather), then 0.4 s in both
+  feet step out 33 cm: the charge sets the game's `stance` spots, a wider base than where the Tripo idle clip stands him,
+  and the settle step walks them there. His stand is square (hips -3°, chest -1°).
+- **`?tripoCharge=e|f`**: `feet: 'keep'` holds the feet at `A.entry` (where the charge began, as the guard does), no turn,
+  upright, 5 cm down; the gather keeps 0.25 of its squat and none of its twist (`wind`, applied from the press's first
+  frame: eased in, the chest still wrung 16° for 0.1 s). `e` overhead, `f` high at the right temple. Probe: the ankles move
+  0 cm from the press to the release, hips and chest 0°, knees 35-48°. The first `e` held the grip 20 cm ahead of the
+  shoulders: from the front and the back the hood hid the hands and the blade seemed to grow out of his head (sheet
+  sides), so the grip went to 32 cm ahead and the blade back AND out to his right (straight back, it points at the game
+  camera, 58° down, whenever he faces away). Release jolt (wrists): `e` ~44, `f` 32, today 13-35 cm/frame² (`e`'s hands
+  come down from overhead to the cleave's coil at his right).
+- **The audit:** a scratch rig in the browser pane (the world hidden, a green backdrop, `__tick` frozen) and a hole
+  finder (a flood fill from the border; enclosed backdrop = a hole). Seal round 3 (`gear/tripo.js`): the core on up into
+  the chest and down to the crotch, a plug filling the hood's lower inside (a neck-wide one did nothing), the hood lined,
+  balls in the hip, knee, ankle, shoulder and elbow and a tube down the shin (`TRIPO_JOINT_FILL`). Holes over seven poses x 36 sides: 1124 (883k px) with no seal → 563 (333k px); the largest left are between an arm and
+  the body or hood and between the legs in the release's lunge (open by design). The finder is pure numpy / scipy now
+  (the per-pixel Python fill took over 10 minutes for 504 frames; 50 s).
+  For the owner: a turntable film, seven poses, before / after, the player's camera beside it.
+
+**Files (round 3):** `tripoPose.js` (TRIPO_CHARGE e / f, PLANTED), `anim.js` (chargePose `feet: 'keep'`, `from`, bow's
+start; the gather's `wind`; tcGather on at once), `gear/tripo.js` (TRIPO_CORE_UP, TRIPO_JOINT_FILL, the hood's lining,
+OFF_FIST on), `HANDOVER.md`, `docs/tripo-hero-tweaks.md`.
+**Tested by:** the probe and the films (`sheet.mjs --base . --base-query today=1`, angles front, back, close, hands); the
+turntable and hole counts; `npm test` hero tasks (the suites wear the Wanderer and read no switch).

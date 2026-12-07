@@ -113,13 +113,13 @@ class ModelFist {
  *  stock fist's middle: the arm does reach it, the hand is simply not his). So that fist is drawn as his right glove
  *  mirrored into a left one (tripoHand.js 'sword.glove'), `dz` m down the grip (the right glove's fingers span ~10 cm of
  *  it), and turned round the grip every frame until its wrist faces the left forearm (ModelFist, as the model fist).
- *  `?tripoOffFist=1` turns it on; OFF by default (the stock fist) until the owner says this is the fist they meant. */
+ *  On (the owner, 2026-12-07, of the stock fist on the grip: "Yes, that one"); `?tripoOffFist=0`: the stock fist as before. */
 export const TRIPO_OFF_FIST = Object.freeze({ dz: -0.098 });
 const OFF_FIST = (() => {
   try {
-    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoOffFist') === '1';
+    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoOffFist') === '0');
   } catch {
-    return false;
+    return true;
   }
 })();
 // (mirrored across the grip's plane: the forearm leaves the left glove on the other side of the grip)
@@ -147,6 +147,72 @@ export const TRIPO_MATS = Object.freeze({ cloth: 'coat', pants: 'pants', metal: 
  *  spine -> chest by height, the cloth's own skin), in the coat's ink at the coat's mean fold tone `part`; and the
  *  trousers drawn inside too, in the lining, as the cloth already is. `?tripoSeal=0`: as before. */
 export const TRIPO_CORE = Object.freeze({ y: [0.9, 1.24], a: 0.125, b: 0.1, z: -0.01, seg: 20, rows: 6, part: 0.19 });
+/** The core carried up into the chest and a NECK inside the hood (the owner, 2026-12-07, of a close look: "there are so
+ *  many holes and random stuff clipping and floating ... make sure the model doesnt have random holes or clipping or
+ *  gaps"). Found on a bright backdrop from six sides in seven poses (idle, guard, charge, the release, the run, a cut, the
+ *  dodge): the commonest hole was a slit of background under the hood, standing too: the hood rides 3.5 cm up
+ *  (TRIPO_HOOD.lift) over a collar that reaches only 1.25 - 1.30 m behind the neck, and nothing is inside, so from the side
+ *  the eye passes under the rim, through the empty hood and out the other side. And small holes at the back of the
+ *  shoulders, through the chest. `chest`: rings [y, half-width, half-depth, centre z] (m, rest) lofted on from the waist's
+ *  core (1.24), 1 - 3 cm inside the chest's shell (measured by height and side); `neck`: rings up from inside the collar
+ *  into the hood, closed with a dome at `top`, on the chest then the head (`head`: [from, to] y of the blend), in a darker
+ *  tone `part` (the face's shadow). Not a neck's width: a plug that fills the hood's lower inside, behind the neck too (a
+ *  7 cm neck changed nothing: the sightline passed behind it, through the hood's empty back). `crotch`: the waist's core
+ *  carried down to 0.84 m, closing the slit between the legs under the coat. All in the cloth's own skin, as the waist's.
+ *  The hood is lined inside too (the lining, as the coat; with the seal). Measured, seven poses x 36 sides on a bright
+ *  backdrop, holes the background shows through: 1124 (883k px) before, 563 (333k px) after; what is left is open by design
+ *  (between the arm and the body, the hands at the head in the guard, between the legs under the split coat, the cloak's
+ *  tatters, the fingers). */
+export const TRIPO_CORE_UP = Object.freeze({
+  crotch: Object.freeze([0.84, 0.1, 0.08, -0.01]),
+  chest: Object.freeze([[1.3, 0.118, 0.094, -0.008], [1.38, 0.112, 0.09, -0.004], [1.44, 0.1, 0.085, 0]]),
+  neck: Object.freeze([[1.34, 0.07, 0.07, 0], [1.42, 0.095, 0.115, -0.005], [1.5, 0.11, 0.125, -0.005], [1.6, 0.11, 0.115, 0], [1.7, 0.09, 0.095, 0.01]]),
+  top: 1.8, head: Object.freeze([1.38, 1.5]), part: 0.7,
+});
+/** THE JOINTS FILLED (same audit): every limb is rigid pieces, one per joint, so wherever a joint bends the pieces part
+ *  and the background shows through the seam (the back of the shoulder, the hip as the leg swings, the knee, the ankle
+ *  into the boot). A ball at each joint, on the lower piece, its radius `r` m 0.85 of the thinnest of the two pieces'
+ *  cross-sections within 4 cm of the joint (measured on the model: hip 8.1, knee 8.5, ankle 4.9, shoulder 7.8, elbow
+ *  5.6 - 6.6 cm), in that piece's cloth: hidden inside the limb until a seam opens, then it is what shows. */
+export const TRIPO_JOINT_FILL = Object.freeze({
+  hip: Object.freeze({ r: 0.068, mat: 'legs' }), shin: Object.freeze({ r: [0.062, 0.05], mat: 'legs' }), knee: Object.freeze({ r: 0.072, mat: 'legs' }), ankle: Object.freeze({ r: 0.055, mat: 'boot' }),
+  shoulder: Object.freeze({ r: 0.066, mat: 'sleeve' }), elbow: Object.freeze({ r: 0.05, mat: 'sleeve' }), seg: 12, rings: 8, part: 0.19,
+});
+/** A ball of radius `r` at the joint's origin, with the attributes the glyph materials read (aGUV, aPart). */
+function fillBall(r) {
+  const F = TRIPO_JOINT_FILL, g = new THREE.SphereGeometry(r, F.seg, F.rings).toNonIndexed();
+  const p = g.attributes.position, n = p.count, uv = new Float32Array(n * 2), k = new Float32Array(n).fill(F.part);
+  for (let i = 0; i < n; i++) {
+    uv[i * 2] = Math.atan2(p.getX(i), p.getZ(i)) * r;
+    uv[i * 2 + 1] = p.getY(i);
+  }
+  g.setAttribute('aGUV', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('aPart', new THREE.Float32BufferAttribute(k, 1));
+  g.deleteAttribute('uv');
+  return g;
+}
+/** The ball of joint `j` (TRIPO_JOINT_FILL) on `at`, in its piece's material. */
+function fill({ M, mesh }, at, j, to = null) {
+  const J = TRIPO_JOINT_FILL[j];
+  if (!J || !at) return;
+  const mat = J.mat === 'boot' ? (STATURE ? 'spike' : 'armor') : J.mat === 'legs' && !PANTS_COAT ? 'pants' : 'coat';
+  mesh(at, to ? fillTube(J.r, to) : fillBall(J.r), M[mat]);
+}
+/** A tube from the joint's origin to `to` (the next joint, in its space), radius `r[0]` there tapering to `r[1]`. */
+function fillTube(r, to) {
+  const F = TRIPO_JOINT_FILL, len = to.length();
+  const g = new THREE.CylinderGeometry(r[1], r[0], len, F.seg, 3, true).translate(0, len / 2, 0).toNonIndexed();
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().normalize()));
+  const p = g.attributes.position, n = p.count, uv = new Float32Array(n * 2), k = new Float32Array(n).fill(F.part);
+  for (let i = 0; i < n; i++) {
+    uv[i * 2] = Math.atan2(p.getX(i), p.getZ(i)) * r[0];
+    uv[i * 2 + 1] = p.getY(i);
+  }
+  g.setAttribute('aGUV', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('aPart', new THREE.Float32BufferAttribute(k, 1));
+  g.deleteAttribute('uv');
+  return g;
+}
 const SEAL = TRIPO_FIX && (() => {
   try {
     return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoSeal') === '0');
@@ -218,7 +284,7 @@ function hang({ M, mesh }, parent, j, skip = null, turn = 0) {
     // the boots and the gloves (the forearms' cuffs and the sword hand: the model's metal there) in the silver plate
     const plate = STATURE && mat === 'metal' && /^(foot|shin|fore|sword)/.test(joint) && (TRIM || !/^(fore|sword)/.test(joint));
     mesh(parent, g, M[plate ? 'spike' : mat === 'pants' && PANTS_COAT ? 'coat' : TRIPO_MATS[mat] ?? 'coat']);
-    if (TRIPO_FIX && M.lining && ((mat === 'cloth' && j !== 'head') || (SEAL && mat === 'pants'))) mesh(parent, g, M.lining);
+    if (TRIPO_FIX && M.lining && ((mat === 'cloth' && (j !== 'head' || SEAL)) || (SEAL && mat === 'pants'))) mesh(parent, g, M.lining);
   }
 }
 
@@ -850,6 +916,63 @@ function bendCloth(ctx, homes, { SP, SJ, joints, BY, rel, out }) {
       const m = { x: 0, y: C.y[0], z: C.z, nx: 0, nz: 0, u: 0 };
       put({ ...m }, -1); put({ ...b, nx: 0, nz: 0 }, -1); put({ ...a, nx: 0, nz: 0 }, -1);
     }
+    // (TRIPO_CORE_UP: the core on up into the chest, and the neck into the hood: rings lofted, weights by height)
+    const U2 = TRIPO_CORE_UP, head = ctx.head;
+    const loft = (rings, wAt, part, top, bottom = false) => {
+      const at = (R, k, o) => {
+        const t = (k / n) * Math.PI * 2, s = Math.sin(t), c = Math.cos(t);
+        o.x = s * R[1]; o.y = R[0]; o.z = R[3] + c * R[2]; o.nx = s / R[1]; o.nz = c / R[2]; o.u = Math.atan2(s, c) * (R[1] + R[2]) * 0.5;
+        return o;
+      };
+      const put2 = (q, ny = 0) => {
+        const l = Math.hypot(q.nx, ny, q.nz) || 1;
+        P.push(q.x, q.y, q.z);
+        N.push(q.nx / l, ny / l, q.nz / l);
+        U.push(q.u, q.y);
+        K.push(part);
+        const hb = wAt(q.y);
+        for (let k = 0; k < 4; k++) {
+          IDX.push(hb[k] ? hb[k][0] : 0);
+          WTS.push(hb[k] ? hb[k][1] : 0);
+        }
+      };
+      for (let r = 0; r + 1 < rings.length; r++) {
+        for (let k = 0; k < n; k++) {
+          at(rings[r], k, a); at(rings[r], k + 1, b); at(rings[r + 1], k + 1, c); at(rings[r + 1], k, d);
+          put2(a); put2(b); put2(c);
+          put2(a); put2(c); put2(d);
+        }
+      }
+      if (bottom) {
+        const R = rings[0];
+        for (let k = 0; k < n; k++) {
+          at(R, k, a); at(R, k + 1, b);
+          put2({ x: 0, y: R[0], z: R[3], nx: 0, nz: 0, u: 0 }, -1); put2(b, -0.6); put2(a, -0.6);
+        }
+      }
+      if (top != null) {
+        const R = rings[rings.length - 1];
+        for (let k = 0; k < n; k++) {
+          at(R, k, a); at(R, k + 1, b);
+          put2(a, 0.6); put2(b, 0.6); put2({ x: 0, y: top, z: R[3], nx: 0, nz: 0, u: 0 }, 1);
+        }
+      }
+    };
+    const body2 = (y) => {
+      const hb = [];
+      bodyAt(y, hb);
+      return hb;
+    };
+    loft([[C.y[1], C.a, C.b, C.z], ...U2.chest], body2, C.part, null);
+    loft([U2.crotch, [C.y[0], C.a, C.b, C.z]], body2, C.part, null, true);
+    if (head) {
+      const hi = idxOf(head), ci = idxOf(chest);
+      const neckW = (y) => {
+        const t = smooth(U2.head[0], U2.head[1], y);
+        return t >= 1 ? [[hi, 1]] : t <= 0 ? [[ci, 1]] : [[ci, 1 - t], [hi, t]];
+      };
+      loft(U2.neck, neckW, U2.part, U2.top);
+    }
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3).setUsage(THREE.DynamicDrawUsage));
@@ -891,6 +1014,8 @@ export const TRIPO_ITEMS = [
       for (const s of ['R', 'L']) {
         hang(ctx, arms[s].upper, `upper${s}`);
         hang(ctx, arms[s].fore, `fore${s}`);
+        // (TRIPO_JOINT_FILL: the shoulder and the elbow filled)
+        if (SEAL) for (const [j, at] of [['shoulder', arms[s].upper], ['elbow', arms[s].fore]]) fill(ctx, at, j);
       }
       hang(ctx, sword, 'sword', null, tripoGripRoll());
       // the free hand (the animator shows one of open / grip / fingers: gear/README.md): the shared hands in the
@@ -925,6 +1050,11 @@ export const TRIPO_ITEMS = [
         hang(ctx, legs[s].thigh, `thigh${s}`);
         hang(ctx, legs[s].shin, `shin${s}`);
         hang(ctx, legs[s].foot, `foot${s}`);
+        // (TRIPO_JOINT_FILL: the hip, the knee and the ankle filled)
+        if (SEAL) {
+          for (const [j, at] of [['hip', legs[s].thigh], ['knee', legs[s].shin], ['ankle', legs[s].foot]]) fill(ctx, at, j);
+          fill(ctx, legs[s].shin, 'shin', legs[s].foot.position.clone());
+        }
       }
     },
   },
