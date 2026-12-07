@@ -12,9 +12,14 @@ cut gaps to run.
   finish until `home: 0.85`, so nothing pops): `IAI.free` (0.15) of the recovery is left, which is past
   `TUNE.moveCancel`, so the stick takes over the moment the slow-motion ends; with no input he stands at rest 0.3 s
   later. His iframes are capped to match.
-- Not changed: the kill hold, the burst, the beam and the slow-motion after it (the approved ending).
+- Round 2 (the owner: "still too slow"): the lance's slow-motion after the burst, [1.1 s, 0.34], was min-merged
+  (`game.hitstop`) with the kill hold's 0.03 still running, so the world and gcd stood near still for 1.1 s. For the
+  iai it is now `IAI_SLOW` (killLance.js, [0.3 s, 0.45]), SET by killFrame.js, not merged: from the last cut he runs
+  after 0.42 s (the freeze on the burst), slowed for 0.3 s, then at full speed (round 1: 1.5 s; main: 3.5 s). The
+  beam out of his back fades in about half the time (the world no longer holds while it plays). Today's deathblow
+  keeps its slow-motion.
 
-**Files:** src/entities/player/deathblow.js, tests/integration/duel.mjs.
+**Files:** src/entities/player/deathblow.js, src/combat/killLance.js, src/combat/killFrame.js, tests/integration/duel.mjs.
 
 **Tested by:** `node tests/integration/duel.mjs . deathblow`, (sets): every set is free soon after its last blow's
 freezes (locked 0.30 s for the iai, 0.12 s for today's, outside the world's freezes; bound 0.45 s).
