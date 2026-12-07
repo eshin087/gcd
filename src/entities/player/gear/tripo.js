@@ -5,6 +5,7 @@ import * as RAW from '../tripoPartsRaw.js';
 import { buildFreeHand } from './hands.js';
 import { tripoGripRoll, TRIPO_WRIST } from '../tripoClip.js';
 import { REF11_ITEMS, REF11_TINT, gripHand } from './ref11.js';
+import { TRIPO_HAND_PARTS, TRIPO_HAND_FIST, TRIPO_HAND_FORE } from '../tripoHand.js';
 
 // OUTFIT OPTION "Tripo segmented" (was "Tripo assassin"; renamed by the owner 2026-12-06) (gear/looks.js `tripo`, ADR-tripo-hero; the owner, 2026-12-05: "lets try this new
 // gcd.glb ... put the ascii design on the new model"). Not built in code: a rigged Tripo AI model (docs/art/tripo/gcd.glb,
@@ -80,10 +81,15 @@ function hang({ M, mesh }, parent, j, skip = null, turn = 0) {
       g.translate(-c.x, -c.y, 0).rotateZ(turn);
       parent.userData.gripAnchor = new THREE.Vector3(-c.x, -c.y, 0).applyAxisAngle(new THREE.Vector3(0, 0, 1), turn);
     }
-    // (TRIPO_FIST: the model's glove on the grip left out, costume 11's hand round it instead)
-    if (FIST && j === 'sword' && mat === 'metal') {
+    // (TRIPO_HAND: the model's torn glove on the grip left out, the segmented model's own hand round it instead; or
+    // costume 11's fist, `?tripoHand=fist`)
+    if (HAND !== '0' && j === 'sword' && mat === 'metal') {
       g.dispose();
-      mesh(parent, tripoFist(turn), M[STATURE ? 'spike' : 'armor']);
+      if (HAND === 'seg') {
+        const { geo, anchor } = tripoSegHand(turn);
+        parent.userData.gripAnchor = anchor;
+        mesh(parent, geo, M[STATURE && TRIM ? 'spike' : 'armor']);
+      } else mesh(parent, tripoFist(turn), M[STATURE ? 'spike' : 'armor']);
       continue;
     }
     // (TRIPO_TUCK: the sleeves' two ragged tails, rigid on the upper arm, cut at the elbow)
@@ -106,23 +112,49 @@ function hang({ M, mesh }, parent, j, skip = null, turn = 0) {
  *  the thumb over the front) takes its place, in the glove's silver plate, laid out along this rig's forearm: the
  *  model's wrist (tripoClip.js TRIPO_WRIST) with the grip's turn, so the back of the hand runs into the gauntlet.
  *  The grip's anchor (where the wrist meets the grip, TripoGrip) is kept, so the arm meets the hand where it did.
- *  `?tripoFist=0`: the model's glove. */
+ *  `?tripoHand=fist` (the segmented model's own hand, below, is the default). */
 export const TRIPO_FIST = Object.freeze({ k: 1.12 });
-const FIST = TRIPO_FIX && (() => {
+/** THE SEGMENTED MODEL'S OWN SWORD HAND (the owner, 2026-12-06, with a picture of gcdsegmentApose.glb's hands: "the right
+ *  hand should look like this. its completely broken. are you sure you're using the right hand"). The body is cut from
+ *  gcd.glb, whose sword is one mesh with the right hand: cutting the sword out (tripo_hero.py 2) left the glove in shards
+ *  round where the blade had been, and costume 11's fist in its place was not his hand. The segmented model's right hand
+ *  holds no sword: a gloved fist curled round an empty grip, with its fingers and its thumb. tripo_hand.py lays it in
+ *  sword space, the grip through the middle of its curl (tripoHand.js); here it turns round the grip until its forearm
+ *  side lies along this rig's forearm (TRIPO_WRIST with the grip's turn, as the fist below), and its fist's middle is the
+ *  grip's anchor (where the forearm ends: TripoGrip), as the glove's was, less `up` m along the forearm: standing, the
+ *  forearm's cuff ended 2.4 cm short of the hand's wrist; `up` puts the wrist ~1 cm inside it. In the free hand's material, so both gloves
+ *  match. `?tripoHand=` 'seg' (default) | 'fist' costume 11's fist (this round's first fix) | '0' the torn glove
+ *  (`?tripoFist=0`, the switch before, still reads as '0'). */
+export const TRIPO_SEG_HAND = Object.freeze({ up: 0.035 });
+const HAND = !TRIPO_FIX ? '0' : (() => {
   try {
-    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoFist') === '0');
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    const v = q?.get('tripoHand');
+    if (v === '0' || v === 'fist' || v === 'seg') return v;
+    return q?.get('tripoFist') === '0' ? '0' : 'seg';
   } catch {
-    return true;
+    return 'seg';
   }
 })();
-/** Costume 11's hand round the grip, along this rig's forearm (sword space, the grip's turn `turn` applied). */
-function tripoFist(turn) {
-  const D = new THREE.Vector3(0, 1, 0)
+/** This rig's forearm direction in sword space (the model's wrist, TRIPO_WRIST, with the grip's turn `turn`). */
+function foreInSword(turn) {
+  return new THREE.Vector3(0, 1, 0)
     .applyQuaternion(new THREE.Quaternion(...TRIPO_WRIST).normalize().invert())
     .applyAxisAngle(new THREE.Vector3(0, 0, 1), turn)
     .normalize();
-  const F = gripHand(TRIPO_FIST.k, D);
+}
+/** Costume 11's hand round the grip, along this rig's forearm (sword space, the grip's turn `turn` applied). */
+function tripoFist(turn) {
+  const F = gripHand(TRIPO_FIST.k, foreInSword(turn));
   return mergeGeometries([...F.fingers, F.palm, F.thumb, F.back, ...F.knuckles]);
+}
+/** The segmented model's hand on the grip, turned round it to this rig's forearm; its anchor (the fist's middle). */
+function tripoSegHand(turn) {
+  const D = foreInSword(turn);
+  const a = Math.atan2(D.y, D.x) - Math.atan2(TRIPO_HAND_FORE[1], TRIPO_HAND_FORE[0]);
+  const geo = partGeometry('sword.glove', TRIPO_HAND_PARTS).rotateZ(a);
+  const anchor = new THREE.Vector3(...TRIPO_HAND_FIST).applyAxisAngle(new THREE.Vector3(0, 0, 1), a).addScaledVector(D, -TRIPO_SEG_HAND.up);
+  return { geo, anchor };
 }
 
 /** The belt, raised `TRIPO_BELT_UP` m (the owner, 2026-12-05: "make the belt a little bit more up to match the old model

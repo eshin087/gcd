@@ -133,10 +133,12 @@ not stack history here (that is the devlog's job). Keep each section short.
   sets the hand on its wrist from the forearm outside the cuts, the forearm a little straighter so the hilt's end
   shows below the fist ("i'm not seeing the bottom tip of the sword"); this reverses `gripRoll`'s edge-on blade at rest
   only (the cuts keep the turned fist).
-  [owner, 2026-12-06] The sword hand is costume 11's FIST round the grip, always on this look (`tripoFist`, "Always, on
-  the Tripo look"): the model's glove never closed round the hilt. With it the coat's hips are drawn back behind the
-  arms and the sleeves' two ragged tails cut at the elbow (`tripoTuck`), after "a lot of the cloak clipping through the
-  hands". Not yet rated by the owner (the page of 2026-12-06 round 6).
+  [owner, 2026-12-06] The sword hand is the SEGMENTED model's own right hand (`gcdsegmentApose.glb`, `tripoHand=seg`,
+  `tripoHand.js` from `scripts/blender/build-tripo-hand.mjs`): "the right hand should look like this. its completely
+  broken". The body is cut from `gcd.glb`, whose sword is fused into the hand, so its glove came out in shards; costume
+  11's fist (`tripoHand=fist`, "Always, on the Tripo look", round 6) was the first fix. Do not go back to cutting the hand
+  from `gcd.glb`. With it the coat's hips are drawn back behind the arms and the sleeves' two ragged tails cut at the
+  elbow (`tripoTuck`), after "a lot of the cloak clipping through the hands". Not yet rated by the owner (round 7).
   [owner, 2026-12-06] The model's OWN walk and run play by default on this look (`tripoAnim`, `?tripoAnim=0` the
   game's), picked over the game's on film (walk, run up and across the screen), though the blade drops out of view
   beside the leg in them. The look is named "Tripo segmented" in the game (was "Tripo assassin"; the owner: to tell

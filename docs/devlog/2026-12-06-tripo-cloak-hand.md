@@ -44,6 +44,19 @@ hidden in the cloak, the blade showing its thin edge).
   and not showing its full hand", and for the fist "Always, on the Tripo look". Costume 11's hand round the grip
   (`ref11.js` `gripHand`, now exported and given the forearm's direction `D`: the rig's wrist comes into the grip 28°
   off costume 11's) replaces it, in the glove's silver plate. The grip's anchor (TripoGrip) is kept.
+- The sword hand, again: the model's OWN hand (`?tripoHand=seg`, the default; `fist` the fist above, `0` the cut glove;
+  `?tripoFist=0` still reads as `0`). The owner, with two pictures of `gcdsegmentApose.glb`'s gloves: "the right hand
+  should look like this. its completely broken. are you sure you're using the right hand". The cause: the body is cut
+  from `gcd.glb`, an older model whose sword is one mesh with the right hand; cutting the sword out (`tripo_hero.py` 2)
+  left the glove in shards round where the blade had been, and the segmented model had never been used. Its right hand
+  (`tripo_part_1`, the 490 faces its weights hang on `RightHand*`) holds no sword: a gloved fist curled round an empty
+  grip. `scripts/blender/tripo_hand.py` (`node scripts/blender/build-tripo-hand.mjs`) writes it to
+  `src/entities/player/tripoHand.js` in sword space: the grip axis along the finger roots (pinky to index), its centre
+  the largest empty circle inside the curl seen along that axis (radius 1.9 cm at his size; the finger bones' own
+  circles put it 2.9 cm off, on the fingers), the hand's middle and wrist with it. `gear/tripo.js` `tripoSegHand` turns
+  it round the grip until its forearm side lies along this rig's forearm, makes the fist's middle the grip's anchor
+  less `TRIPO_SEG_HAND.up` 3.5 cm along the arm (standing, the forearm's cuff ended 2.4 cm short of its wrist), and draws
+  it in the free hand's material so the two gloves match. The forearms and the bracers are still `gcd.glb`'s.
 - The coat and the sleeves off the hands (`?tripoTuck=0`, `TRIPO_TUCK`): the clipping was the model's coat, which flares
   to 0.40 m either side at the hips (the arms hang at 0.26): standing, it hung outside the forearm and over the fist.
   In the rest shape (before the skinning, `bendCloth`) the cloth beside the arms is drawn back behind the forearm's
@@ -65,7 +78,7 @@ inside `TripoGrip.step` or in root space. The cloak's springs alone barely move 
 the visible lift is the bends' air, the wave and the halves' trail together, and with all of them at zero the hem still
 lifts ~6° (the flare). Wind (`life`) makes runs differ: `life=off` and a fresh page per setting.
 
-**Files:** `src/entities/player/gear/tripo.js`, `src/entities/player/gear/ref11.js`, `src/entities/player/tripoClip.js`, `src/entities/player/refStance.js`, `scripts/moves/moves.js`,
+**Files:** `src/entities/player/gear/tripo.js`, `src/entities/player/tripoHand.js` (generated), `scripts/blender/tripo_hand.py`, `scripts/blender/build-tripo-hand.mjs`, `src/entities/player/gear/ref11.js`, `src/entities/player/tripoClip.js`, `src/entities/player/refStance.js`, `scripts/moves/moves.js`,
 `docs/tripo-hero-tweaks.md`, `HANDOVER.md`, `tests/integration/integ.mjs`, `docs/adr/guard-sink.md`.
 **Tested by:** `integ`, `duel` (the guard's blade still meets a duelist's blow; the headless hero builds the default guard), (the hero suites build the Wanderer: unchanged); filmed with `sheet.mjs` (`runFwd`, `idle`,
 `--base . --base-query`) at the game camera and four sides.
