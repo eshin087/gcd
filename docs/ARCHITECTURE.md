@@ -372,8 +372,9 @@ Render helpers for creature modules:
     `_updateFineArt()` writes `uFine` (x on, yz the cell px), `tFineArt` and `uFineAtlas` (the atlas's sets, cached
     with the ladder's in `_wyrmAtlasCache`). Inside `uFineBox` the wyrm branch of `cellMain()` counts its cells on
     `uFine.yz` from the same anchor (`uWyrmAnchor`) and `artLetters` reads `tFineArt` (`gFine`); everything else in
-    the branch (outline strokes, taps, ripple) is unchanged. Today: the Hauler's Tripo robot while it is shown
-    (`hauler.js` `_showTripo`, `TRIPO_FINE`). A creature that dissolves letter by letter (`U.uWyrmGrid`, letGo.js)
+    the branch (outline strokes, taps, ripple) is unchanged. Today: the whole Hauler, every form (the robot, the
+    vehicles, the folds; `hauler.js` marks the set's root at build, `HAULER_FINE` in `hauler/tuning.js`): a form added to
+    his set later is printed the same with no change. A creature that dissolves letter by letter (`U.uWyrmGrid`, letGo.js)
     counts the main grid's cells, so it must not be marked `artFine`.
   - **A human boss drawn as a creature too** (ADR-tripo-tian-lei) **[contract]**: a rigid set whose root carries
     `userData.artToo = true` counts as a `FLAG.ART` creature in `_updateActorBoxes()` (its `uWyrmBox` from the set's

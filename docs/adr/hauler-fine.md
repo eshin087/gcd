@@ -20,8 +20,15 @@ sizes smaller, 2026-12-06): the same letters from the smaller fonts the game alr
 branch counts cells on `uFine.yz` and `artLetters` reads `tFineArt` (ARCHITECTURE.md, the contract). `TRIPO_FINE`
 (hauler/tripo.js) defaults to 2; `?haulerFine=0` the letters before, `1` one size smaller.
 
+**Amended the same day: every form.** The owner, once the robot shipped (PR #321): "make sure all the existing forms
+and any new future forms also have the same prints in letters as the boss so its consistent". The whole Hauler is one
+rigid set, so its root is marked `artFine` at build, whatever the body and whatever the form: the robot, the truck, the
+jet, the tank, the heli, the bike, the missile, the car, the folds between them and any form added to the set later.
+The switch moved to `HAULER_FINE` (hauler/tuning.js); `?haulerFine` is unchanged.
+
 **Consequences.** This bends the house style's one letter size (STYLE.md item 1, a [hard] rule the owner reopened for
-this robot only). The truck and the other forms, the swap's sparks and the rest of the level keep the frame's letters.
+the Hauler only). Every form of his prints finer (the amendment above); his effects that are not in his set (the swap's
+sparks, the fire field, the dust) and the rest of the level keep the frame's letters.
 The close-up barely changes (he already has many letters there). At the smallest font (a phone, or a far zoom step) there
 is no finer font, so he prints as before. A creature that dissolves letter by letter must not be marked `artFine` (its
 material counts the main grid's cells). The extra shader work is one box test per creature pixel and a second atlas

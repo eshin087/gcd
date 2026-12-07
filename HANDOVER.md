@@ -238,16 +238,19 @@ not stack history here (that is the devlog's job). Keep each section short.
   not hovering (`?halClips=0` none): both the owner's picks, 2026-12-05 ("Land him", "Yes, give him the five").
   - **[owner, 2026-12-05] The Hauler is 1.8x bigger in every form** ("he's a transformer"; `?haulerSize=b`, the
     default; `0` today's, `a` 1.4x; ADR-hauler-tripo). The Tripo robot is his robot form (the owner, 2026-12-05: "make
-    the new body the default"; `?haulerBody=sheet` body B before it). It prints lighter letters with the model showing
-    between them (`?tripoView=b` at this size: "lower the ascii effect", not drop it; needs the GLB, see the ADR's
-    licence note), runs in on its own run clip (never the thruster skate, never the walk at a run's speed) and keeps
+    the new body the default"; `?haulerBody=sheet` body B before it). It prints the cut's letters, as the live game always
+    has (the owner, 2026-12-06: "go back to the live today version"; the model's textured views, `?tripoView=b` the
+    lighter letters over the model picked 2026-12-05 and `a`, turned down as "too dark and doesn't fit the games
+    artstyle"; they need the GLB, so only dev ever drew them, and they are no longer the default there), runs in on its own run clip (never the thruster skate, never the walk at a run's speed) and keeps
     all five of its attacks; its Iron String is two big blows (kept, 2026-12-05). The axe kick tips over as the
     clip throws it (2026-12-06: "do the before tips over"; `?axeUp=a` the upright one, turned down) and the swap eases
     its width (`?tripoFix=0` the before).
-    The robot prints in letters two sizes smaller than the rest of the game (4x6 at 1080p; the owner, 2026-12-06, after
-    "the truck ... look very detailed and clear and thats the feel i want on the boss itself too": at the interchange's
-    camera his limbs were 3-4 letters wide and printed as edges; `?haulerFine=0` the letters before, `1` one size
-    smaller; ADR-hauler-fine). Turned down the same day as too small a change: no stroke marks inside him with smooth
+    He prints in letters two sizes smaller than the rest of the game (4x6 at 1080p), in EVERY form: first the robot
+    (the owner, 2026-12-06, after "the truck ... look very detailed and clear and thats the feel i want on the boss
+    itself too": at the interchange's camera his limbs were 3-4 letters wide and printed as edges), then the same day
+    every vehicle form, the folds and any future form ("make sure all the existing forms and any new future forms also
+    have the same prints in letters as the boss so its consistent"; the whole set is marked, so a new form needs
+    nothing); `?haulerFine=0` the letters before, `1` one size smaller; ADR-hauler-fine). Turned down the same day as too small a change: no stroke marks inside him with smooth
     shading, a side light, his facets grown into flat panels.
 - **[owner, 2026-12-01] The False Saint fights in a cathedral by day, open to its town** (ADR-saint-cathedral,
   look `warm`): no people shown, no black void above an interior (62 m ceiling), grass outside. His beams'

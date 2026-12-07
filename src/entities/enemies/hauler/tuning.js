@@ -177,6 +177,19 @@ export const TUNING = {
 export const HAULER_SIZES = { a: 1.4, b: 1.8 };
 // (`b`, the owner's pick 2026-12-05, the default; `?haulerSize=0` today's size)
 export const HAULER_SIZE = HAULER_SIZES[lookOf('haulerSize', 'b', 'b')] ?? 1;
+
+/**
+ * The Hauler in finer letters, every form (ADR-hauler-fine): that many steps down the zoom ladder's fonts (the same
+ * letters, smaller: 1080p's 6x9 cells -> 5x8 -> 4x6) on the whole Hauler, the robot, every vehicle form, the folds
+ * between them and any form added to his set later (hauler.js marks the set's root `userData.artFine`; pipeline
+ * setFineArt). The owner, 2026-12-06: first the robot ("the truck ... look very detailed and clear and thats the feel i
+ * want on the boss itself too"; at the game camera his limbs were 3-4 letters wide), then "make sure all the existing
+ * forms and any new future forms also have the same prints in letters as the boss so its consistent". Default 2 (the
+ * owner's pick, two sizes smaller); `?haulerFine=0` the letters before, `1` one size smaller. Bends the one letter size
+ * of the house style for him (STYLE.md).
+ */
+export const HAULER_FINE = Math.max(0, Math.min(3, Math.round(Number(lookOf('haulerFine', '2', '2'))) || 0));
+
 export function sizeTuning(T, fx, k, gait = TRIPO_GAIT) {
   if (!(k > 0) || k === 1) return;
   const sk = Math.sqrt(k);
