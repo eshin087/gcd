@@ -132,7 +132,12 @@ not stack history here (that is the devlog's job). Keep each section short.
   [owner, 2026-12-06] At rest the blade shows its FLAT, like costume 11 ("the sword side is full visible"): `tripoRest`
   sets the hand on its wrist from the forearm outside the cuts, the forearm a little straighter so the hilt's end
   shows below the fist ("i'm not seeing the bottom tip of the sword"); this reverses `gripRoll`'s edge-on blade at rest
-  only (the cuts keep the turned fist).
+  only (the cuts keep the turned fist). Not yet rated: very close, the model's sword hand is a crumpled glove of flat
+  shards that never closes round the hilt (costume 11's is a fist); the owner asked to be reminded in the next audit.
+  [owner, 2026-12-06] The model's OWN walk and run play by default on this look (`tripoAnim`, `?tripoAnim=0` the
+  game's), picked over the game's on film (walk, run up and across the screen), though the blade drops out of view
+  beside the leg in them. The look is named "Tripo segmented" in the game (was "Tripo assassin"; the owner: to tell
+  it from "0 - tripo gcd", the planned look that is not segmented). Not the default look yet ("not yet").
 - **[owner, 2026-12-01] Sword length B, 1.12 m** (ADR-sword-b); the glacier blade look (deep cold blue, soft
   bloom at rest; ADR-318, `?blade=`). Hit reach did not change with the look.
 - **[owner, 2026-12-01] The light step stops 1 m off the boss's hurt surface** (ADR-lunge-stop, `?lungeStop=`):
@@ -152,8 +157,8 @@ not stack history here (that is the devlog's job). Keep each section short.
   cleave land on the same frames as before.
 - **[owner, 2026-11-30] Guard feet stay planted; the roll rises with the point out at his side** (ADR-308,
   `?guardFeet=a`, `?rollRise=b`).
-- **[owner, 2026-12-06] The guard's crouch is shallower: B** (ADR-guard-sink, `?guardSink=b`, every look; `today` the
-  crouch before, `a` / `c` the others filmed). The guard sinks the hips 9 cm, the knees 58 deg and pointing ahead
+- **[owner, 2026-12-06] The Tripo hero's guard crouch is shallower: B** (ADR-guard-sink, `?guardSink=b`; "Only the
+  Tripo hero": every other look keeps `today`'s deep crouch; `a` / `c` the others filmed). The guard sinks the hips 9 cm, the knees 58 deg and pointing ahead
   (before: 26 cm, 92 deg, pushed out: a frog squat once the feet stayed planted). Picked of three filmed crouches
   (A 74 deg, B 58, C 45) on the Tripo hero: "the leg movement and bent shape is still looking bad and unnatural".
 - **[owner, 2026-12-02] Smoother joins and gripping feet are ON** (ADR-hero-joins `?joins=c`, ADR-hero-feet-plant

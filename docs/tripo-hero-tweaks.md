@@ -58,7 +58,7 @@ Only in the fixed cut (`tripoParts.js`; `--raw` writes `tripoPartsRaw.js` withou
 
 | Switch | Default | What | Why |
 |---|---|---|---|
-| `?tripoAnim=1` | off (needs the switch) | the model's own walk and run in `loco` (`tripoClip.js`): walk under 2.2 m/s, run over 3.6, paced by his speed; the skirts and cape rerun after the clip so they follow its legs (anim.js `_outfitFollows`) | "try the model's own Tripo preset clips ... the game's own animation the default and the fallback" |
+| `?tripoAnim=0` | on (the owner's pick 2026-12-06, over the game's walk and run on film) | the model's own walk and run in `loco` (`tripoClip.js`): walk under 2.2 m/s, run over 3.6, paced by his speed; the skirts and cape rerun after the clip so they follow its legs (anim.js `_outfitFollows`) | "try the model's own Tripo preset clips ... the game's own animation the default and the fallback" |
 | `?tripoBack=0` | on | the clip fades by velocity · facing (none below 0.25 of his speed along his facing): backing off or sidestepping plays the game's walk | walking back played the Tripo run forward |
 | always | on | in the fight stance the clip drives the legs only; the sword's weight settles at 15 locked | "the stance clip: sword too slow" |
 | `?tripoStop=0` | on | the game's gait and the clip share one phase (`GAIT_C`: the clips hold two gait cycles a loop); at the stick's release the foot planner takes the feet where the clip drew them; the walk / run mix frozen at the last running frame | "legs skip" at the stop (the hand-over jumped 13 cm) |

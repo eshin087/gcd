@@ -73,12 +73,15 @@ export const GUARD_SINK = Object.freeze({
   c: Object.freeze({ at: 0.03, drop: 0.03, knees: Object.freeze([-0.25, 0.25]) }), // ~47 (the stand: ~25)
 });
 export const GUARD_SINK_IDS = Object.freeze(Object.keys(GUARD_SINK));
-export const GUARD_SINK_DEFAULT = 'b'; // the owner's pick, 2026-12-06 ("Use B")
-const SINK = { mode: GUARD_SINK[q('guardSink')] ? q('guardSink') : GUARD_SINK_DEFAULT };
-export const guardSinkMode = () => SINK.mode;
-/** Lab / tests: switch live. Returns the id now set. */
+// the owner's pick, 2026-12-06: B ("Use B"), then "Only the Tripo hero": every other look keeps today's crouch
+export const GUARD_SINK_DEFAULT = 'today';
+export const GUARD_SINK_TRIPO = 'b';
+const SINK = { mode: GUARD_SINK[q('guardSink')] ? q('guardSink') : null }; // null: each look's own default
+/** The crouch drawn now; `tripo`: the rig wears the Tripo model. */
+export const guardSinkMode = (tripo = false) => SINK.mode ?? (tripo ? GUARD_SINK_TRIPO : GUARD_SINK_DEFAULT);
+/** Lab / tests: switch live (an unknown id: back to each look's default). Returns the id now set or null. */
 export function setGuardSink(id) {
-  SINK.mode = GUARD_SINK[id] ? String(id) : GUARD_SINK_DEFAULT;
+  SINK.mode = GUARD_SINK[id] ? String(id) : null;
   return SINK.mode;
 }
 
@@ -405,7 +408,7 @@ export function refGuard(p, P, A) {
   const G = REF_GUARD, t = Number.isFinite(A.t) ? A.t : 1;
   const k = smoothstep(0, G.sink, t); // the body sinks into the crouch
   p[P.bodyX] = 0;
-  const S = GUARD_SINK[SINK.mode] ?? GUARD_SINK.today; // (?guardSink=, above)
+  const S = GUARD_SINK[guardSinkMode(A.rig?.loadout?.waist === 'tripo.coat')] ?? GUARD_SINK.today; // (?guardSink=, above)
   p[P.bodyY] = -S.at - S.drop * k;
   p[P.bodyZ] = 0.01 * k;
   p[P.pelvX] = 0.06 * k;

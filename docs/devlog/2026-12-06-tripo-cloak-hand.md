@@ -31,9 +31,17 @@ hidden in the cloak, the blade showing its thin edge).
   the stand, so the same sink folded both knees to 92° (standing ~25°) on every press: a frog squat. Costume 11's
   trousers hide it; the Tripo legs, below the shorter cloak, show it. Options, measured in the held guard (the shin's
   local bend, the pelvis's drop): `today` 92°, 26 cm; `a` 74°, 16 cm; `b` 58°, 9 cm; `c` 45°, 5 cm (the knees' push
-  out eased with it). The owner picked B ("Use B"): the default now, every look; `?guardSink=today` the crouch before. `integ` HEROREF's sink bound follows the table (today ≥ 12 cm; B ≥ 0.6 of its drop from
+  out eased with it). The owner picked B ("Use B"), then "Only the Tripo hero": B is the default on the Tripo rig (`tripo.coat`), every
+  other look keeps today's 92° (`guardSinkMode(tripo)`); `?guardSink=` forces one on every look. `integ` HEROREF's sink bound follows the table (today ≥ 12 cm; B ≥ 0.6 of its drop from
   the stand, 11 cm measured, and ≥ 2 cm from the already crouched hold, 3 cm).
-- `scripts/moves/moves.js`: a hero move `runFwd` (the stick up the screen, his back to the camera, then the stop).
+- The model's own walk and run (`?tripoAnim=0` off, `tripoClip.js`): on by default for the Tripo look. Filmed against
+  the game's walk / run on the same model (`walkFwd`, a new hero move at stick 0.4 = 1.8 m/s; `runFwd`; `run`), the
+  owner picked the model's for both, though in it the blade drops out of view beside / behind the leg.
+- The look's name in the game: "Tripo segmented" (was "Tripo assassin"), the owner: to tell it from "0 - tripo gcd".
+- Found, not fixed: very close (5.5° lens, 2.5 m), the Tripo sword hand is a crumpled glove of flat shards that never
+  closes round the hilt; costume 11's is a fist with the pommel showing. `tripoRest` moves the arm, not the hand's
+  shape. Next: costume 11's grip fist in the glove's grey on the Tripo rig, behind a switch, for the owner to rate.
+- `scripts/moves/moves.js`: hero moves `runFwd` (the stick up the screen, his back to the camera, then the stop) and `walkFwd`.
 
 **Measuring notes:** the hero is drawn sheared, so a world quaternion read after the frame is off by ~15°: measure
 inside `TripoGrip.step` or in root space. The cloak's springs alone barely move its segments in a run (a few degrees);

@@ -8,8 +8,8 @@
 - **Decision:** `GUARD_SINK` in `src/entities/player/refStance.js` holds the crouch as data (`at`: the drop as the
   guard starts, `drop`: the sink added over `REF_GUARD.sink`, `knees`: the knees' push out), picked by
   `?guardSink=today|a|b|c` (knees 92 / 74 / 58 / 45°, the hips 26 / 16 / 9 / 5 cm down). The owner picked **B** of
-  the three filmed options (2026-12-06, "Use B"): the default, for every look (the cross ward, `?guard=ward`, is
-  untouched).
+  the three filmed options (2026-12-06, "Use B"), then "Only the Tripo hero": `GUARD_SINK_TRIPO` 'b' is the default
+  on a rig wearing the Tripo model (`tripo.coat`), `GUARD_SINK_DEFAULT` 'today' on every other look; `?guardSink=`
+  forces one on all (the cross ward, `?guard=ward`, is untouched).
 - **Consequences:** a shallower guard raises the blade by the same few centimetres (the hands ride the body). The
-  headless suites build the default, so `duel` (the guard's blade meeting a duelist 1.5 m off) and `integ`'s guard
-  scenarios run on B.
+  headless hero wears the Wanderer, so the suites keep today's crouch; HEROREF's sink bound follows the table.

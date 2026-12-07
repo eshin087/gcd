@@ -36,9 +36,10 @@ const backOn = (() => {
 
 const on = (() => {
   try {
-    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoAnim') === '1';
+    // on by default: the owner picked the model's own walk and run over the game's (2026-12-06); `?tripoAnim=0` off
+    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoAnim') === '0');
   } catch {
-    return false;
+    return true;
   }
 })();
 
@@ -65,7 +66,7 @@ function decode(C) {
 const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _v = new THREE.Vector3(), _h = new THREE.Vector3(), _h2 = new THREE.Vector3();
 
 export class TripoClip {
-  /** For a rig wearing the Tripo model with `?tripoAnim=1`, else null. */
+  /** For a rig wearing the Tripo model (unless `?tripoAnim=0`), else null. */
   static for(rig) {
     if (!on || rig?.loadout?.waist !== 'tripo.coat' || !TRIPO_CLIPS?.walk || !TRIPO_CLIPS?.run) return null;
     return new TripoClip(rig);

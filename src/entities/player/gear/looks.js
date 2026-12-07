@@ -35,7 +35,7 @@ export const HERO_LOOKS = Object.freeze({
   // by the art pass like any outfit; hooded (the face in the hood's shadow), its lines dimmed as costume 11's (?tripoInk=raw the bright print); costume 11's slash and steel,
   // its cloak on costume 11's cloth joints (gear/tripo.js borrowCloth) and its presence (the cloak's sway, the wisp: the owner, 2026-12-05,
   // "get the same animation from the original to the new model for the cloak and character")
-  tripo: Object.freeze({ id: 'tripo', name: 'Tripo assassin', loadout: TRIPO_LOADOUT, tint: TRIPO_TINT, parts: TRIPO_PARTS_INK, hooded: true, slash: REF11_SLASH, bladeLit: 0.3, presence: TRIPO_FIX ? ['sway', 'wisp'] : undefined }),
+  tripo: Object.freeze({ id: 'tripo', name: 'Tripo segmented', loadout: TRIPO_LOADOUT, tint: TRIPO_TINT, parts: TRIPO_PARTS_INK, hooded: true, slash: REF11_SLASH, bladeLit: 0.3, presence: TRIPO_FIX ? ['sway', 'wisp'] : undefined }),
 });
 // DEFAULT_LOOK: the code's base rig (DEFAULT_LOADOUT, no tint), what a Player wears when it is given no look: every
 // headless suite builds it. GAME_LOOK: the outfit the game starts in when the URL names none (the owner, 2026-11-28,

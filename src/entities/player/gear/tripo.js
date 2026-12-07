@@ -6,7 +6,7 @@ import { buildFreeHand } from './hands.js';
 import { tripoGripRoll } from '../tripoClip.js';
 import { REF11_ITEMS, REF11_TINT } from './ref11.js';
 
-// OUTFIT OPTION "Tripo assassin" (gear/looks.js `tripo`, ADR-tripo-hero; the owner, 2026-12-05: "lets try this new
+// OUTFIT OPTION "Tripo segmented" (was "Tripo assassin"; renamed by the owner 2026-12-06) (gear/looks.js `tripo`, ADR-tripo-hero; the owner, 2026-12-05: "lets try this new
 // gcd.glb ... put the ascii design on the new model"). Not built in code: a rigged Tripo AI model (docs/art/tripo/gcd.glb,
 // not committed: a hooded figure, a torn cowl and a cloak to below the knees, a crystal on the chest, a belt, baggy
 // trousers, metal gauntlets and strapped boots, a crystal sword) cut into rigid parts on the hero's joints by its own skin
