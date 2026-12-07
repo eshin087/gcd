@@ -5286,36 +5286,73 @@ async function scenarioDeathblow() {
     K.setKillFx(K.KILLFX_DEFAULT);
     DR0.setDbThrough(DR0.DBTHROUGH_DEFAULT);
   }
-  // (sets) THE DEATHBLOW'S SETS (?dbMoves=brutal|iai|mix, ADR-deathblow-moves): each runs its 7 blows in its order and
-  // ends, the hero never hurt; each contact waits for its clip's own key (not the active window's first frame); the iai
-  // zips him through to stand behind the foe and lands every cut inside a fraction of a second; mix plays brutal, then
-  // the iai, by turns. Off by default
+  const LN0 = await imp('src/combat/killLance.js');
+  // (sets) THE DEATHBLOW'S SETS (?dbMoves=iai|mix, ADR-deathblow-moves): each runs its 7 blows and ends, the hero never
+  // hurt; the iai zips him through to stand behind the foe and lands every cut inside a fraction of a second, its last
+  // knocking him BACKWARDS (along the zip, toward the hero) and never onto the hero; mix plays today's blows, then the
+  // iai, by turns (?iaiWhen=turns), on a full streak only (streak), or from a shuffled bag (bag, the default). The game's default is mix; the headless suites keep today's
   {
-    assert(DR0.DBMOVES_DEFAULT === '0', `(sets) off by default (${DR0.DBMOVES_DEFAULT})`);
-    const BRUTAL = ['pommel', 'elbow', 'shoulder', 'grab', 'pommel', 'elbow'];
-    const RUNS = [['brutal', 'brutal', BRUTAL], ['iai', 'iai', ['iai']], ['mix', 'brutal', BRUTAL], ['mix', 'iai', ['iai']]];
+    assert(DR0.DBMOVES_DEFAULT === '0' && DR0.IAIWHEN_DEFAULT === 'bag' && LN0.IAI_BURST.mode === 'c', `(sets) today's in the headless suites (the game's default is mix: ${DR0.DBMOVES_DEFAULT}); the mix deals from the bag (${DR0.IAIWHEN_DEFAULT}); the iai's burst c (${LN0.IAI_BURST.mode})`);
+    // (the iai's runs with the ending as it plays, the kill frame b and the beam m (killLance.js), and each ?iaiBurst=)
+    const KF = await imp('src/combat/killFrame.js'), LN = await imp('src/combat/killLance.js');
+    const RUNS = [['iai', 'iai', 6, 'turns', '0'], ['mix', '0', 6, 'turns', '0'], ['mix', 'iai', 6, 'turns', 'a'], ['mix', '0', 5, 'streak', '0'], ['mix', 'iai', 6, 'streak', 'b'], ['iai', 'iai', 6, 'turns', 'c'], ['mix', '0', 6, 'bag', 'c']]; // (the parry that breaks him counts: a run of 6 is the cap, 7 blows)
     let last = '';
-    for (const [mode, set, want] of RUNS) {
+    const F = game.fx.fire, spawn0 = F.spawn;
+    for (const [mode, set0, run, when, burst] of RUNS) {
       if (mode !== last) DR0.setDbMoves(mode);
       last = mode;
-      let behind = NaN;
-      const t = take('deathblow', { near: true, run: 6, secs: 9, each: () => {
+      DR0.setIaiWhen(when);
+      KF.setKillFx('b');
+      LN.setDbLance('m');
+      LN.setIaiBurst(burst);
+      // (every blob the ending draws past him along the blow: how near the hero it comes)
+      const kf = game.killFrame, beam = { n: 0, near: 99 };
+      F.spawn = (o) => {
+        if (kf.on && kf.bl?.iai && kf.bl.last && o && Number.isFinite(o.x + o.z)) {
+          const d = kf.bl.d, c = kf.bl.c, s = (o.x - c.x) * d.x + (o.z - c.z) * d.z, off = Math.abs((o.x - c.x) * d.z - (o.z - c.z) * d.x);
+          if (s > 0.5 && off < 0.6 && !o.vx && !o.vz) (beam.n++), (beam.near = Math.min(beam.near, (p.position.x - o.x) * d.x + (p.position.z - o.z) * d.z));
+        }
+        return spawn0.call(F, o);
+      };
+      let behind = NaN, b0 = null, dir = null;
+      const t = take('deathblow', { near: true, run, secs: 9, each: () => {
         const S = p.db;
         if (S?.iai?.passed && !Number.isFinite(behind) && S.att) behind = (p.position.x - S.att.position.x) * S.dx + (p.position.z - S.att.position.z) * S.dz;
+        if (S?.iai?.passed && !b0) (b0 = { x: d.position.x, z: d.position.z }), (dir = { x: S.dx, z: S.dz });
       } });
+      F.spawn = spawn0;
+      const set = when === 'bag' ? DR0.dbMovesSet() : set0; // (bag: the set the run's stream dealt)
+      const back = b0 ? (d.position.x - b0.x) * dir.x + (d.position.z - b0.z) * dir.z : NaN, apart = Math.hypot(d.position.x - p.position.x, d.position.z - p.position.z);
       const n = t.hits.length, span = t.hitT.length ? t.hitT[n - 1] - t.hitT[0] : NaN;
-      out(`   (sets) ${mode} (${set}): ${n} blows · ${t.clips.join(' ')} · span ${span.toFixed(2)} s · hurt ${t.hurt} · end ${t.end?.strikes}${set === 'iai' ? ` · behind him ${behind.toFixed(2)} m` : ''}`);
-      assert(n === 7 && t.end?.art === 'deathblow' && t.end.strikes === 7 && t.hurt === 0 && !t.nan, `(sets) ${mode}: the combo of 7 runs and ends, never hurt (${n})`);
-      assert(want.every((id, k) => t.clips[k] === id), `(sets) ${mode}: ${set}'s moves in order (${t.clips.join(' ')})`);
+      out(`   (sets) ${mode} (${set}, run ${run}, ${when}): ${n} blows · ${t.clips.join(' ')} · span ${span.toFixed(2)} s · hurt ${t.hurt} · end ${t.end?.strikes}${set === 'iai' ? ` · behind him ${behind.toFixed(2)} m · knocked back ${back.toFixed(2)} m · apart ${apart.toFixed(2)} m · burst ${burst}: beam ${beam.n} blobs, nearest ${beam.near.toFixed(2)} m before the hero` : ''}`);
+      assert(n === Math.min(run + 1, 7) && t.end?.art === 'deathblow' && t.end.strikes === n && t.hurt === 0 && !t.nan, `(sets) ${mode}: the combo of ${n} runs and ends, never hurt (${n})`);
+      assert(set === 'iai' ? t.clips[0] === 'iai' : !t.clips.includes('iai'), `(sets) ${mode}: ${set === 'iai' ? 'the draw' : "today's blows"} (${t.clips.join(' ')})`);
       if (set === 'iai') {
         assert(span < 0.9, `(sets) iai: every cut lands at once (${span.toFixed(2)} s first to last)`);
         assert(behind > 1.2, `(sets) iai: he zips through to stand behind him (${behind.toFixed(2)} m past his centre)`);
+        assert(back > 0.1, `(sets) iai: the last cut knocks him backwards, along the zip (${back.toFixed(2)} m)`);
+        assert(apart > 1.0, `(sets) iai: he never ends on the hero (${apart.toFixed(2)} m apart)`);
+        assert(beam.n > 20 && beam.near > 0.6, `(sets) iai (${burst}): the beam comes out of his back and stops short of the hero (${beam.n} blobs, the nearest ${beam.near.toFixed(2)} m before him)`);
       }
       game.world.restore?.();
       d.debug.reset();
       duel(G, { dist: 2.0 });
     }
+    // (?iaiWhen=bag: every set once per bag, in a shuffled order: never more than two of one running, each its share)
+    {
+      const bag = [], rng = (await imp('src/core/rng.js')).mulberry32(7), seq = [];
+      for (let i = 0; i < 40; i += 1) seq.push(DR0.bagDeal(bag, rng));
+      const runs = seq.reduce((a, x, i) => (i && x === seq[i - 1] ? (a[a.length - 1] += 1) : a.push(1), a), []), nI = seq.filter((x) => x === 'iai').length;
+      let pairs = true;
+      for (let i = 0; i < 40; i += 2) pairs &&= new Set(seq.slice(i, i + 2)).size === 2;
+      out(`   (sets) bag: ${seq.map((x) => (x === 'iai' ? 'I' : 'T')).join('')} · the iai ${nI}/40 · longest run ${Math.max(...runs)}`);
+      assert(pairs && nI === 20 && Math.max(...runs) <= 2 && new Set(runs).size > 1, `(sets) bag: each set once per bag, never three running, not by turns (${seq.join(' ')})`);
+    }
     DR0.setDbMoves(DR0.DBMOVES_DEFAULT);
+    DR0.setIaiWhen(DR0.IAIWHEN_DEFAULT);
+    KF.setKillFx(KF.KILLFX_DEFAULT);
+    LN.setDbLance(LN.DBLANCE_DEFAULT);
+    LN.setIaiBurst('c');
   }
   DBFX.setDbFx(DBFX.DBFX_DEFAULT);
   RC.setRiposteMode(RC.RIPOSTE_DEFAULT);

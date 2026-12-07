@@ -522,82 +522,35 @@ export const SWINGS = {
     ],
   },
 
-  // ---- the deathblow's sets (?dbMoves=brutal | iai | mix, deathblow.js STYLES; ADR-deathblow-moves) ---------------------
-  // (the owner, 2026-12-06: "completely new cool epic weight impactful new hits" instead of the light combo's clips.
-  // Each contact is timed to its key, deathblow.js `at`: the blow lands where the clip puts the steel, the elbow or the
-  // pommel IN him, not on the first frame of the active window with the blade still at the coil)
-  /** Brutal: the pommel to his face. The hilt drawn back to his right hip, the blade trailing behind, the free hand out
-   *  at his collar; the hand drives forward and up, the pommel leading, the body turning in behind it. */
-  dbPommel: {
-    line: 'point',
-    home: 0.5,
-    keys: [
-      { u: 0.5, by: -0.08, bz: -0.05, hip: -0.35, sy: -0.4, sx: 0.08 },
-      { u: 1.0, h: [0.0, -0.4, -0.08], a: [180, -25], fh: 'aim', l: [-0.05, -0.15, 0.45], by: -0.1, bz: -0.05, hip: -0.4, sy: -0.46, sx: 0.1, hs: 0 },
-      { u: 1.5, h: [0.12, 0.05, 0.55], a: [175, 20], fh: 'chest', by: -0.12, bz: 0.12, hip: 0.15, sy: 0.25, sx: 0.15 },
-      { u: 2.0, h: [0.12, 0.08, 0.5], a: [175, 25], fh: 'chest', by: -0.12, bz: 0.12, hip: 0.2, sy: 0.3, sx: 0.12 },
-      { u: 2.15, hip: 0.26, sy: 0.36 },
-      { u: 2.6, h: [0.1, 0.04, 0.46], a: [175, 22], fh: 'chest', by: -0.1, bz: 0.1, hip: 0.2, sy: 0.3, sx: 0.1 },
-    ],
-  },
-  /** Brutal: the shoulder. He turns side-on, the left shoulder at him, the blade held low behind his right hip, and
-   *  drives his whole body into him, leaning in. */
-  dbShoulder: {
-    line: 'low',
-    home: 0.5,
-    keys: [
-      { u: 0.6, by: -0.15, bz: -0.06, hip: -0.3, sy: -0.3 },
-      { u: 1.0, h: [-0.12, -0.42, -0.05], a: [-170, -30], fh: 'chest', by: -0.22, bz: -0.05, hip: -0.55, sy: -0.65, sx: 0.2, hs: 0 },
-      { u: 1.5, h: [-0.12, -0.4, 0.0], a: [-170, -28], fh: 'chest', by: -0.18, bz: 0.18, hip: -0.7, sy: -0.8, sx: 0.3, sz: 0.12 },
-      { u: 2.0, h: [-0.12, -0.4, 0.0], a: [-170, -28], fh: 'chest', by: -0.2, bz: 0.2, hip: -0.72, sy: -0.82, sx: 0.32, sz: 0.12 },
-      { u: 2.6, h: [-0.12, -0.4, 0.0], a: [-170, -28], fh: 'chest', by: -0.18, bz: 0.14, hip: -0.6, sy: -0.7, sx: 0.25, sz: 0.08 },
-    ],
-  },
-  /** Brutal: the elbow to his jaw. The sword hand drawn back past his right hip, the blade trailing low behind, the
-   *  hips wound to his right; he whips round to his left and the right elbow leads across at his jaw height, the
-   *  forearm level, the fist at his own left collar, the blade pointing back over his left shoulder. */
-  dbElbow: {
-    line: 'left',
-    home: 0.5,
-    keys: [
-      { u: 0.5, by: -0.1, bz: -0.06, hip: -0.4, sy: -0.5, sx: 0.06 },
-      { u: 1.0, h: [-0.18, -0.42, -0.12], a: [175, -35], fh: 'chest', by: -0.14, bz: -0.06, hip: -0.55, sy: -0.7, sx: 0.12, hs: 0 },
-      { u: 1.3, h: [0.05, -0.08, 0.3], a: [120, 5], rp: [-0.6, 0.1, 0.8], by: -0.1, bz: 0.1, hip: 0.0, sy: 0.05, sx: 0.22 },
-      { u: 1.6, h: [0.3, 0.02, 0.18], a: [150, 15], rp: [-0.2, 0.15, 1], fh: 'chest', by: -0.08, bz: 0.16, hip: 0.4, sy: 0.6, sx: 0.28 },
-      { u: 2.0, h: [0.32, 0.0, 0.15], a: [155, 12], rp: [-0.1, 0.1, 1], fh: 'chest', by: -0.1, bz: 0.16, hip: 0.46, sy: 0.68, sx: 0.26 },
-      { u: 2.6, h: [0.28, -0.04, 0.16], a: [150, 8], fh: 'chest', by: -0.1, bz: 0.12, hip: 0.4, sy: 0.6, sx: 0.2 },
-    ],
-  },
-  /** Brutal: the grab and the gut cut. The free hand shoots out and takes his collar, the sword cocked low behind the
-   *  right hip; he hauls him in onto a short rising cut across his belly from low right to his left side. */
-  dbGrab: {
-    line: 'left',
-    home: 0.5,
-    keys: [
-      { u: 0.45, l: [-0.05, -0.02, 0.5], ld: [0, 5], pn: [0, -1, 0], hs: 0, by: -0.06, bz: 0.08, hip: -0.25, sy: -0.3, sx: 0.12 },
-      { u: 1.0, h: [-0.2, -0.45, -0.05], a: [-150, -25], l: [-0.05, -0.02, 0.52], ld: [0, 5], pn: [0, -1, 0], hs: 0, by: -0.16, bz: 0.06, hip: -0.5, sy: -0.55, sx: 0.18 },
-      { u: 1.25, h: [-0.16, -0.42, 0.3], a: [-80, -10], l: [-0.02, -0.04, 0.42], hs: 0 },
-      { u: 1.5, h: [-0.02, -0.3, 0.45], a: [-10, 10], l: [0.0, -0.08, 0.3], hs: 0, by: -0.18, bz: 0.14, hip: 0.05, sy: 0.1, sx: 0.25 },
-      { u: 2.0, h: [0.28, -0.05, 0.32], a: [70, 35], fh: 'chest', by: -0.14, bz: 0.12, hip: 0.4, sy: 0.5, sx: 0.2 },
-      { u: 2.6, h: [0.26, -0.08, 0.3], a: [65, 30], fh: 'chest', by: -0.12, bz: 0.1, hip: 0.36, sy: 0.45, sx: 0.16 },
-    ],
-  },
-  /** Iai: the draw (after the owner's reference clip). The set: a deep crouch, the sword hand across at the hilt by
-   *  his left hip, the blade sheathed (deathblow.js hides it, the put-away's `stow`), the free hand on the scabbard. At
-   *  u 1 he has zipped through him; the draw is one flat cut out across his front, and it ends with the sword arm out
-   *  to his right and raised, the blade carrying that line on up (pointing up and out), the free hand back at the
-   *  scabbard by his left hip, a wide low stance; he HOLDS it (the stillness, every cut, then home). */
+  // ---- the deathblow's iai (?dbMoves=iai | mix, deathblow.js IAI; ADR-deathblow-moves) ------------------------------
+  // (the owner, 2026-12-06: "completely new cool epic weight impactful new hits" instead of the light combo's clips;
+  // of the sets tried (heavy, the air juggle, brutal close combat) the iai is the one kept)
+  /** Iai: the draw (after the owner's reference clip and two pictures; approved in round 10, 2026-12-06). The set: a
+   *  crouch, the hips turned to his left (hip 0.3, the chest 0.22 more on them) so the right arm reaches across, the
+   *  sword sheathed at his left waist: the hilt beside the waist (not before the belly), the blade lying back from it
+   *  nearly level (2° down) with its flat toward his body, so the game camera sees only its thin top (`f`; round 8, the
+   *  owner: "the handle of the sword should be next to gcd's left waist, not above it ... the player back camera
+   *  needs to show the top thin view"); both hands on the hilt, the left below the right (`two`, round 10: a fist on
+   *  the blade, holding the scabbard we do not draw, read as the blade clipping through it), the left elbow back and
+   *  out, the right elbow low before him. The draw is measured clear of his body and his left hand (a probe every
+   *  3 ms). At u 1 he has zipped through him; the draw is one flat cut out across his front, and it ends with the
+   *  sword arm straight out to his side, a little behind the shoulder line at its height, the blade rising out of the
+   *  fist up and away (the owner's picture: "the right hand needs to extend a back more"; round 5's arm was raised
+   *  over his shoulder, the blade near upright), and the free hand tucked in at his chest (round 5's: "near the chest
+   *  side tucked in like the video"); he HOLDS it (the stillness, every cut, then home). (`h` from the right
+   *  shoulder, `l` from the left, both in the chest's frame; `a` round the body.) */
   dbIaiDraw: {
     line: 'flat',
     home: 0.85,
+    ownHand: true, // (both hands on the hilt, then the free hand at his chest: keyed, not offHand.js's look)
     keys: [
-      { u: 0.4, h: [0.32, -0.48, 0.1], a: [150, -20], fh: 'wrist', l: [-0.02, -0.5, 0.08], by: -0.2, hip: 0.3, sy: 0.35, sx: 0.25, hs: 0 },
-      { u: 1.0, h: [0.36, -0.52, 0.14], a: [160, -15], fh: 'wrist', l: [-0.02, -0.52, 0.1], by: -0.34, bz: -0.04, hip: 0.42, sy: 0.45, sx: 0.38, hx: 0.0, hy: 0.0 },
-      { u: 1.4, h: [0.08, -0.3, 0.5], a: [5, -4], fh: 'tail', by: -0.32, hip: 0.05, sy: 0.05, sx: 0.22 },
-      { u: 1.8, h: [-0.38, -0.08, 0.34], a: [-70, 18], fh: 'tail', by: -0.32, bz: 0.04, hip: -0.3, sy: -0.32, sx: 0.12 },
-      { u: 2.0, h: [-0.48, 0.14, 0.16], a: [-80, 48], l: [0.2, -0.46, 0.06], ld: [175, -60], pn: [-1, 0, 0], hs: 0, by: -0.3, bz: 0.04, hip: -0.36, sy: -0.4, sx: 0.06 },
-      { u: 2.15, h: [-0.5, 0.17, 0.14], a: [-82, 52], by: -0.31 },
-      { u: 2.85, h: [-0.5, 0.17, 0.14], a: [-82, 52], l: [0.2, -0.46, 0.06], ld: [175, -60], pn: [-1, 0, 0], hs: 0, by: -0.3, bz: 0.04, hip: -0.36, sy: -0.4, sx: 0.06 },
+      { u: 0.4, h: [0.34, -0.4, 0.06], rp: [0.15, -0.45, 0.88], a: [168, -2], f: [1, 0, 0], two: 1, offAt: 0, lp: [0.45, -0.1, -0.9], lk: 0, hs: 0, by: -0.2, hip: 0.24, sy: 0.18, sx: 0.25 },
+      { u: 1.0, h: [0.35, -0.42, 0.04], rp: [0.15, -0.45, 0.88], a: [168, -2], f: [1, 0, 0], two: 1, offAt: 0, lp: [0.45, -0.1, -0.9], lk: 0, hs: 0, by: -0.3, bz: -0.04, hip: 0.3, sy: 0.22, sx: 0.35, hx: 0.0, hy: 0.0 },
+      { u: 1.4, h: [0.06, -0.24, 0.5], a: [8, -4], two: 0, offAt: 0, lk: 0, l: [0.03, -0.39, -0.12], ld: [160, -30], pn: [1, 0, 0], hs: 0, by: -0.3, hip: 0.05, sy: 0.05, sx: 0.22 },
+      { u: 1.8, h: [-0.4, -0.08, 0.36], a: [-70, 10], fh: 'chest', by: -0.28, bz: 0.04, hip: -0.3, sy: -0.32, sx: 0.12 },
+      { u: 2.0, h: [-0.53, -0.04, 0.08], a: [-114, 26], f: [0, 1, 0], fh: 'chest', by: -0.26, bz: 0.04, hip: -0.36, sy: -0.4, sx: 0.04 },
+      { u: 2.15, h: [-0.53, -0.05, 0.06], a: [-118, 28], by: -0.25 },
+      { u: 2.85, h: [-0.53, -0.05, 0.06], a: [-118, 28], f: [0, 1, 0], fh: 'chest', by: -0.24, bz: 0.04, hip: -0.36, sy: -0.4, sx: 0.04 },
     ],
   },
 

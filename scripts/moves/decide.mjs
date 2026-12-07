@@ -168,7 +168,7 @@ const sections = plan.map(({ it, video, found, rows }, i) => {
 <section><h2>${esc(it.heading)}</h2>
 ${it.text ? `<p>${esc(it.text)}</p>` : ''}
 <video src="${main}" controls loop playsinline preload="metadata"></video>
-<p class="cap">${rows === 2 ? 'Top row = today, bottom row = new. ' : ''}Left: the player's camera, as he plays it. Right: a close-up. Real speed, then 0.4x.</p>
+<p class="cap">${rows === 2 ? `Top row = ${esc(labels.today)}, bottom row = ${esc(labels.new)}. ` : ''}Left: the player's camera, as he plays it. Right: a close-up. Real speed, then 0.4x.</p>
 ${extra.length ? `<h3>The same move from other sides</h3><div class="grid">${extra.join('')}</div>` : ''}
 <p class="d"><b>Decide:</b> ${esc(it.decide)}</p>
 <div class="ans" data-n="${i + 1}">${choicesOf(it).map((c, k) => `<button type="button" data-k="${k}">${esc(c)}</button>`).join('')}</div>
