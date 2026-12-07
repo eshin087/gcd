@@ -17,7 +17,9 @@ hidden in the cloak, the blade showing its thin edge).
   movement"), now ~2-5°; side sway ±12 → ±26 cm. `wob` is not linear: 1.0 → ±12 cm, 1.25 → ±26 cm. The first round's
   numbers came from a run screen-left with the aim on the boss (a half strafe): measure a straight run (`runFwd`).
 - `tripoRest` (`?tripoRest=0`; `?tripoRest=a` the first try, `tripoClip.js` `TripoGrip._restHand`): outside the cuts
-  the hand is set by the forearm at the model's own wrist (`TRIPO_WRIST`). The first try bent the wrist up to 0.4 rad
+  the hand is set by the forearm at the model's own wrist (`TRIPO_WRIST`). Not while the sword is off the hand (the toss idle,
+  `anim.toss.eff`): it would undo the sword's cartwheels mid-air (the PR's code review; the flight now matches `?tripoRest=0`
+  angle for angle). The first try bent the wrist up to 0.4 rad
   toward the pose's blade; the owner: "i'm not seeing the bottom tip of the sword. it looks like the sword is the hand".
   Measured: the blade 39° off the forearm's line, the hilt's end (21 cm behind the hand's middle) 9 cm off the forearm,
   inside the model's thick forearm. Now the forearm hangs 0.3 rad straighter at the elbow (`REST_DROP`, the elbow 41° →

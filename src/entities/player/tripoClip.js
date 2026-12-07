@@ -325,7 +325,9 @@ export class TripoGrip {
     const sw = this.rig.sword;
     if (this.w > 0.002) sw.quaternion.multiply(_qr.setFromAxisAngle(_zAxis, -GRIP_ROLL * this.w));
     if (elbowOn) this._elbow(anim, dt);
-    if (restOn && this.w > 0.002) this._restHand(dt);
+    // (not while the sword is off the hand: the toss idle (anim.js _tossSword) has already turned it through its cartwheels,
+    // and setting it from the forearm would undo them mid-air; the review of PR 320)
+    if (restOn && this.w > 0.002 && !(anim.toss?.eff > 0.001)) this._restHand(dt);
     // the sword set so the hand's wrist (gear/tripo.js gripAnchor) stays where the arm put the grip: the forearm's end;
     // the free hand's place on the grip follows next frame (anim.gripShift)
     const A = sw.userData.gripAnchor;
