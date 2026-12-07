@@ -50,15 +50,22 @@ const DIMS = {
   steelTip: HERO_DIM.steelTip, drawnTip: HERO_DIM.drawnTip, bladeBase: HERO_DIM.bladeBase, bladeTip: HERO_DIM.bladeTip,
 };
 
-/** The size on the blade (sword space, metres, in place): wider by SIZE.wide, stretched from where the blade leaves
- *  the guard (`from`) so its point meets the drawn point; the normals by the inverse stretch. */
-function grow(g, from) {
+/** The size on the blade (sword space, metres, in place). Every vertex wider by SIZE.wide, so the edges stay parallel
+ *  (the model's blade is one long prism whose foot sits 4.5 cm inside the guard: widening only what lay past the guard
+ *  flared it from 59 mm at the guard to 1.8x that at the point; the owner, 2026-12-07: "it looks like from bottom to tip
+ *  the tip gets wider"). The point (from its shoulders, `shoulder`, to the tip) grows by the same factor as the width, so
+ *  it keeps the model's angle; the straight blade between the guard (`from`) and the shoulders takes the rest of the
+ *  length, so the point meets the drawn point. The normals by the inverse stretch. */
+function grow(g, from, shoulder) {
   const a = g.attributes.position, n = g.attributes.normal;
-  const sz = (HERO_DIM.drawnTip - from) / (HILT_TIP - from), sx = SIZE.wide;
+  const sx = SIZE.wide, tip = HERO_DIM.drawnTip;
+  const sh = tip - (HILT_TIP - shoulder) * sx; // (the shoulders' new place)
+  const sBlade = (sh - from) / (shoulder - from);
   for (let i = 0; i < a.count; i++) {
     const z = a.getZ(i);
-    if (z < from) continue;
-    a.setXYZ(i, a.getX(i) * sx, a.getY(i), from + (z - from) * sz);
+    const sz = z < from ? 1 : z < shoulder ? sBlade : sx;
+    const nz0 = z < from ? z : z < shoulder ? from + (z - from) * sBlade : sh + (z - shoulder) * sx;
+    a.setXYZ(i, a.getX(i) * sx, a.getY(i), nz0);
     if (n) {
       const nx = n.getX(i) / sx, ny = n.getY(i), nz = n.getZ(i) / sz, l = Math.hypot(nx, ny, nz) || 1;
       n.setXYZ(i, nx / l, ny / l, nz / l);
@@ -68,12 +75,27 @@ function grow(g, from) {
   if (n) n.needsUpdate = true;
 }
 
+/** Where the point's shoulders are (m): the highest vertex of the blade still at nine tenths of its full width. */
+function shoulderOf(geos) {
+  let half = 0, z = 0;
+  for (const g of geos) { const a = g.attributes.position; for (let i = 0; i < a.count; i++) half = Math.max(half, Math.abs(a.getX(i))); }
+  for (const g of geos) { const a = g.attributes.position; for (let i = 0; i < a.count; i++) if (Math.abs(a.getX(i)) > half * 0.9) z = Math.max(z, a.getZ(i)); }
+  return z;
+}
+
 function buildKnightSword({ sword, M, mesh, joint }) {
   const k = HILT_TIP / KNIGHT_SWORD.tip;
+  const geos = {};
   for (const key of Object.keys(KNIGHT_SWORD_PARTS)) {
-    const g = partGeometry(key, KNIGHT_SWORD_PARTS);
-    g.scale(k, k, k);
-    if (SIZE && (key === 'blade' || key === 'edge')) grow(g, KNIGHT_SWORD.blade * k);
+    geos[key] = partGeometry(key, KNIGHT_SWORD_PARTS);
+    geos[key].scale(k, k, k);
+  }
+  const blade = [geos.blade, geos.edge].filter(Boolean);
+  if (SIZE) {
+    const shoulder = shoulderOf(blade);
+    for (const g of blade) grow(g, KNIGHT_SWORD.blade * k, shoulder);
+  }
+  for (const [key, g] of Object.entries(geos)) {
     g.computeBoundingSphere();
     mesh(sword, g, M[MATS[key] ?? 'trim']);
   }

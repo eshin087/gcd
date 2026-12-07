@@ -23,3 +23,9 @@ kept, edges still ground thin) and 0.06 / 0.12 / 0.18 m longer (DIM.drawnTip and
 does; the hilt keeps its size). Standing: "looks right". The run: "looks off. i think the 0 - gcd animation guard heavy
 has a sword run fix so apply that" → PR 328's branch (claude/tripo-guard-run-95b728: `?tripoRunSword=a` on the Tripo
 hero by default) merged into this one; this branch waits for 328. The cut: left until the hero's model fixes are done.
+
+**Round 3:** the owner: "the bigger sword size made it lose its symmetry and it looks like from bottom to tip the tip
+gets wider". Cause, measured: the model's blade is one long prism whose foot sits 4.5 cm inside the guard; only the
+vertices past the guard were widened, so the edges ran from 59 mm at the guard to 1.8x that at the shoulders. Now every
+blade vertex widens (sliced in the page: parallel to within 1 mm, the same both sides), and the point grows by the
+width's factor so it keeps the model's angle; the straight blade takes the rest of the length.
