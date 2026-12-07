@@ -245,7 +245,7 @@ const elbowOn = (() => {
     return true;
   }
 })();
-const TRIPO_WRIST = [0.327, -0.03, -0.546, 0.771]; // the hand in the forearm's frame, the run clip's mean (x, y, z, w)
+export const TRIPO_WRIST = [0.327, -0.03, -0.546, 0.771]; // the hand in the forearm's frame, the run clip's mean (x, y, z, w)
 const ELBOW_K = 0.8; // the share of the way to the elbow the hand asks for
 const ELBOW_OVER = 0.03; // m: the most the elbow rises above the lower of the shoulder and the hand
 const ELBOW_HIGH = 0.25; // m: hands this far above the shoulder (overhead) may take the elbow up to the shoulder

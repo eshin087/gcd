@@ -1,4 +1,4 @@
-## 2026-12-06 — The Tripo hero's cloak shorter and lower in a run, the sword hand on its wrist, a shallower guard (player/tripo-cloak-length, ADR-tripo-hero, ADR-guard-sink)
+## 2026-12-06 — The Tripo hero's cloak shorter and lower in a run, the sword hand on its wrist and closed round the grip, the coat off the hands, a shallower guard (player/tripo-cloak-length, ADR-tripo-hero, ADR-guard-sink)
 
 **Why:** the owner, of `?heroLook=tripo&tripoFix=1`: "make the coat a little shorter so the character's feet isn't
 completely hidden from the back view", "the bottom half of the cloak floats too high during a run"; then, on an audit
@@ -38,9 +38,26 @@ hidden in the cloak, the blade showing its thin edge).
   the game's walk / run on the same model (`walkFwd`, a new hero move at stick 0.4 = 1.8 m/s; `runFwd`; `run`), the
   owner picked the model's for both, though in it the blade drops out of view beside / behind the leg.
 - The look's name in the game: "Tripo segmented" (was "Tripo assassin"), the owner: to tell it from "0 - tripo gcd".
-- Found, not fixed: very close (5.5° lens, 2.5 m), the Tripo sword hand is a crumpled glove of flat shards that never
-  closes round the hilt; costume 11's is a fist with the pommel showing. `tripoRest` moves the arm, not the hand's
-  shape. Next: costume 11's grip fist in the glove's grey on the Tripo rig, behind a switch, for the owner to rate.
+- The sword hand (`?tripoFist=0` the model's glove; `gear/tripo.js` `TRIPO_FIST`): very close (5.5° lens, 2.5 m) the
+  model's glove on the grip was a block of flat shards that never closed round the hilt. The owner, on the audit page
+  of the close photos: "i see a lot of the cloak clipping through the hands and the hand seems to be like clipping out
+  and not showing its full hand", and for the fist "Always, on the Tripo look". Costume 11's hand round the grip
+  (`ref11.js` `gripHand`, now exported and given the forearm's direction `D`: the rig's wrist comes into the grip 28°
+  off costume 11's) replaces it, in the glove's silver plate. The grip's anchor (TripoGrip) is kept.
+- The coat and the sleeves off the hands (`?tripoTuck=0`, `TRIPO_TUCK`): the clipping was the model's coat, which flares
+  to 0.40 m either side at the hips (the arms hang at 0.26): standing, it hung outside the forearm and over the fist.
+  In the rest shape (before the skinning, `bendCloth`) the cloth beside the arms is drawn back behind the forearm's
+  line, its depth squeezed so its layers keep their order, its weights taken from where it was. The sleeves' two ragged
+  tails, rigid on the upper arm and ~35 cm past the elbow, are cut 5 cm past it. (A red herring on the way: hiding the
+  hero's meshes one group at a time left a gauntlet hanging under the fist: the LEFT hand, seen through the hidden
+  body; the animator re-shows the free hand every frame.)
+- The guard seen from his left (`?guardBlade=a`, `refStance.js` `GUARD_BLADE`, every look; default as before): the owner,
+  "guard stance from facing left side doesnt show swords flat side still". Measured (|flat normal · view|): the guard
+  holds the blade across his face to his left (82° round, 32° up) with the flat to the foe, so from behind it shows
+  0.9 - 0.97 of the flat (costume 11 and Tripo alike) and from his left the blade points at the camera, end-on
+  (0.01 - 0.13). Turning the blade on its own line cannot help (tried: the flat's normal is squared to the blade and
+  nothing changes). `a` holds it more upright and less to his left (40° round, 55° up), its flat halfway between behind
+  him and his left: his left 0.74, behind 0.69, behind-left 0.99, behind-right edge-on. Waiting on the owner's pick.
 - `scripts/moves/moves.js`: hero moves `runFwd` (the stick up the screen, his back to the camera, then the stop) and `walkFwd`.
 
 **Measuring notes:** the hero is drawn sheared, so a world quaternion read after the frame is off by ~15°: measure
@@ -48,7 +65,7 @@ inside `TripoGrip.step` or in root space. The cloak's springs alone barely move 
 the visible lift is the bends' air, the wave and the halves' trail together, and with all of them at zero the hem still
 lifts ~6° (the flare). Wind (`life`) makes runs differ: `life=off` and a fresh page per setting.
 
-**Files:** `src/entities/player/gear/tripo.js`, `src/entities/player/tripoClip.js`, `src/entities/player/refStance.js`, `scripts/moves/moves.js`,
+**Files:** `src/entities/player/gear/tripo.js`, `src/entities/player/gear/ref11.js`, `src/entities/player/tripoClip.js`, `src/entities/player/refStance.js`, `scripts/moves/moves.js`,
 `docs/tripo-hero-tweaks.md`, `HANDOVER.md`, `tests/integration/integ.mjs`, `docs/adr/guard-sink.md`.
 **Tested by:** `integ`, `duel` (the guard's blade still meets a duelist's blow; the headless hero builds the default guard), (the hero suites build the Wanderer: unchanged); filmed with `sheet.mjs` (`runFwd`, `idle`,
 `--base . --base-query`) at the game camera and four sides.

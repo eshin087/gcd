@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { partGeometry } from '../heroGeo.js';
+import { partGeometry, mergeGeometries } from '../heroGeo.js';
 import * as FIXED from '../tripoParts.js';
 import * as RAW from '../tripoPartsRaw.js';
 import { buildFreeHand } from './hands.js';
-import { tripoGripRoll } from '../tripoClip.js';
-import { REF11_ITEMS, REF11_TINT } from './ref11.js';
+import { tripoGripRoll, TRIPO_WRIST } from '../tripoClip.js';
+import { REF11_ITEMS, REF11_TINT, gripHand } from './ref11.js';
 
 // OUTFIT OPTION "Tripo segmented" (was "Tripo assassin"; renamed by the owner 2026-12-06) (gear/looks.js `tripo`, ADR-tripo-hero; the owner, 2026-12-05: "lets try this new
 // gcd.glb ... put the ascii design on the new model"). Not built in code: a rigged Tripo AI model (docs/art/tripo/gcd.glb,
@@ -80,6 +80,14 @@ function hang({ M, mesh }, parent, j, skip = null, turn = 0) {
       g.translate(-c.x, -c.y, 0).rotateZ(turn);
       parent.userData.gripAnchor = new THREE.Vector3(-c.x, -c.y, 0).applyAxisAngle(new THREE.Vector3(0, 0, 1), turn);
     }
+    // (TRIPO_FIST: the model's glove on the grip left out, costume 11's hand round it instead)
+    if (FIST && j === 'sword' && mat === 'metal') {
+      g.dispose();
+      mesh(parent, tripoFist(turn), M[STATURE ? 'spike' : 'armor']);
+      continue;
+    }
+    // (TRIPO_TUCK: the sleeves' two ragged tails, rigid on the upper arm, cut at the elbow)
+    if (TUCK && mat === 'cloth' && /^upper/.test(joint)) dropBelow(g, -TRIPO_TUCK.sleeve);
     if (STATURE && key === 'pelvis.belt') {
       if (TRIM) dropSide(g, TRIPO_BELT_SIDE);
       g.translate(0, TRIPO_BELT_UP, 0);
@@ -89,6 +97,32 @@ function hang({ M, mesh }, parent, j, skip = null, turn = 0) {
     mesh(parent, g, M[plate ? 'spike' : mat === 'pants' && PANTS_COAT ? 'coat' : TRIPO_MATS[mat] ?? 'coat']);
     if (TRIPO_FIX && mat === 'cloth' && j !== 'head' && M.lining) mesh(parent, g, M.lining);
   }
+}
+
+/** The sword hand as costume 11's (the owner, 2026-12-06, of the very close photos: "i see a lot of the cloak clipping
+ *  through the hands and the hand seems to be like clipping out and not showing its full hand"). The model's glove on
+ *  the grip is one stiff block: its fingers never close round the grip, so close up the hilt ran into the side of it.
+ *  Costume 11's hand round the grip (ref11.js gripHand: four fingers, the knuckle row, the back of the hand, the palm,
+ *  the thumb over the front) takes its place, in the glove's silver plate, laid out along this rig's forearm: the
+ *  model's wrist (tripoClip.js TRIPO_WRIST) with the grip's turn, so the back of the hand runs into the gauntlet.
+ *  The grip's anchor (where the wrist meets the grip, TripoGrip) is kept, so the arm meets the hand where it did.
+ *  `?tripoFist=0`: the model's glove. */
+export const TRIPO_FIST = Object.freeze({ k: 1.12 });
+const FIST = TRIPO_FIX && (() => {
+  try {
+    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoFist') === '0');
+  } catch {
+    return true;
+  }
+})();
+/** Costume 11's hand round the grip, along this rig's forearm (sword space, the grip's turn `turn` applied). */
+function tripoFist(turn) {
+  const D = new THREE.Vector3(0, 1, 0)
+    .applyQuaternion(new THREE.Quaternion(...TRIPO_WRIST).normalize().invert())
+    .applyAxisAngle(new THREE.Vector3(0, 0, 1), turn)
+    .normalize();
+  const F = gripHand(TRIPO_FIST.k, D);
+  return mergeGeometries([...F.fingers, F.palm, F.thumb, F.back, ...F.knuckles]);
 }
 
 /** The belt, raised `TRIPO_BELT_UP` m (the owner, 2026-12-05: "make the belt a little bit more up to match the old model
@@ -111,6 +145,15 @@ function gripCentre(g) {
     n++;
   }
   return n ? { x: x / n, y: y / n } : { x: 0, y: 0 };
+}
+/** Leaves out every triangle of indexed geometry `g` whose centre is lower than `y` (its joint's space). */
+function dropBelow(g, y) {
+  const P = g.attributes.position.array, I = g.index.array, keep = [];
+  for (let t = 0; t < I.length; t += 3) {
+    if ((P[I[t] * 3 + 1] + P[I[t + 1] * 3 + 1] + P[I[t + 2] * 3 + 1]) / 3 >= y) keep.push(I[t], I[t + 1], I[t + 2]);
+  }
+  g.setIndex(new THREE.BufferAttribute(new Uint16Array(keep), 1));
+  g.computeBoundingSphere();
 }
 /** Leaves out every triangle of indexed geometry `g` whose centre is more than `x` m from the middle (|x|). */
 function dropSide(g, x) {
@@ -379,6 +422,43 @@ const BEND = (() => {
   }
 })();
 
+/** The cloth at his hips drawn back behind the arms (the owner, 2026-12-06, of the very close photos: "i see a lot of
+ *  the cloak clipping through the hands and the hand seems to be like clipping out and not showing its full hand"). The
+ *  model's coat flares out at the hips to 0.40 m either side, and the arms hang at 0.26: standing, its side hung outside
+ *  the forearm and over the fist, so from the side the hand showed through it in pieces. Here, beside the arms (out
+ *  past `x` m, fading in over `xIn`), between `y` m (root space, rest; faded over `fade`), the cloth in front of the
+ *  forearm's back (`back`: z at the hand's height y[0] and the elbow's y[1], m, + = forward) is drawn back behind it,
+ *  its depth squeezed into the `room` m from `from` to that line, so its layers keep their order. A cloak thrown back
+ *  off the sword arm. And the sleeves' two ragged tails (rigid on the upper arm, they hung ~35 cm past the elbow, across
+ *  the forearm and the fist whatever the arm did) cut `sleeve` m below the shoulder, 5 cm past the elbow: 3 of 314
+ *  triangles. `?tripoTuck=0`: the coat and the sleeves as the model has them. */
+export const TRIPO_TUCK = Object.freeze({ x: 0.17, xIn: 0.07, y: [0.68, 1.22], fade: 0.08, back: [-0.01, -0.12], from: -0.24, sleeve: 0.33 });
+const TUCK = TRIPO_FIX && (() => {
+  try {
+    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoTuck') === '0');
+  } catch {
+    return true;
+  }
+})();
+const smooth01 = (a, b, x) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+/** `out` = rest point `v` tucked behind the arms (TRIPO_TUCK). */
+function tuck(v, out) {
+  const T = TRIPO_TUCK;
+  out.copy(v);
+  const w = smooth01(T.x, T.x + T.xIn, Math.abs(v.x)) * smooth01(T.y[0] - T.fade, T.y[0], v.y) * (1 - smooth01(T.y[1], T.y[1] + T.fade, v.y));
+  if (w <= 0 || v.z <= T.from) return out;
+  // the forearm's back at this height: from the hand's (low) to the elbow's (high)
+  const zb = T.back[0] + (T.back[1] - T.back[0]) * smooth01(0.94, 1.18, v.y);
+  if (zb <= T.from) return out;
+  // its depth from `from` forward (the deepest a hip's cloth reaches, ~0.16) squeezed in behind zb
+  const z = T.from + ((v.z - T.from) / (0.16 - T.from)) * (zb - T.from);
+  out.z = v.z + (Math.min(v.z, z) - v.z) * w;
+  return out;
+}
+
 /** How the bending cloth blends: each point on its `k` nearest of costume 11's cloth joints of its kind, weighted
  *  1 / (d² + soft²) (d: from the point to the nearest of that joint's cloth, m); where its nearest is farther than
  *  BORROW.reach (the cape's and the skirts' kinds: the sheet's reaches everywhere behind him) it fades over `fade` of
@@ -507,7 +587,7 @@ function bendCloth(ctx, homes, { SP, SJ, joints, BY, rel, out }) {
   };
   const isBody = new Set([chest, spine, pelvis]);
   const P = [], N = [], U = [], K = [], IDX = [], WTS = [];
-  const v = new THREE.Vector3(), nv = new THREE.Vector3(), nm = new THREE.Matrix3();
+  const v = new THREE.Vector3(), nv = new THREE.Vector3(), nm = new THREE.Matrix3(), tv = new THREE.Vector3();
   const dj = new Float32Array(joints.length);
   const smooth = (a, b, x) => {
     const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -531,7 +611,10 @@ function bendCloth(ctx, homes, { SP, SJ, joints, BY, rel, out }) {
           nv.y /= TRIPO_HEM.k;
           nv.normalize();
         }
-        P.push(v.x, v.y, v.z);
+        // (TRIPO_TUCK: the cloth beside the arms drawn back behind them; its weights still from where it was)
+        if (TUCK) tuck(v, tv);
+        else tv.copy(v);
+        P.push(tv.x, tv.y, tv.z);
         N.push(nv.x, nv.y, nv.z);
         U.push(gu.getX(i), gu.getY(i));
         K.push(gk.getX(i));

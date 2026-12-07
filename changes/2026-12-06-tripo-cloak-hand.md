@@ -2,7 +2,10 @@
   behind `?heroLook=tripo` (now named "Tripo segmented"): the guard no longer drops him into a deep squat (the knees
   about 58 degrees, was 92; `?guardSink=today`), the model's own walk and run play (`?tripoAnim=0` the game's), the
   cloak ends higher so his boots show from behind, it hangs low and waves from side to side in a run, and at rest
-  the sword hand sits on its wrist, the hilt showing below the fist and the blade's flat toward the camera.
+  the sword hand sits on its wrist, the hilt showing below the fist and the blade's flat toward the camera; the hand
+  is a fist closed round the grip (`?tripoFist=0` the model's glove) and the coat's hips and sleeves no longer cut
+  through it (`?tripoTuck=0`). *Added:* `?guardBlade=a`, every look: the guard's blade held more upright, its flat
+  showing from his left too.
 
 ## What's new
-- On the new look being tried (Tripo segmented): his own walk and run, a guard without the deep squat, a shorter cloak that hangs low and waves when he runs, and a sword hand that sits right on his arm.
+- On the new look being tried (Tripo segmented): his own walk and run, a guard without the deep squat, a shorter cloak that hangs low and waves when he runs, and a sword hand that sits right on his arm, closed round the grip, with the coat no longer cutting through it.

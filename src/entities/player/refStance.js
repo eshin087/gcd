@@ -403,6 +403,19 @@ export function refReady(p, P, A) {
   p[P.footFlat] = 0.95;
 }
 
+/** The guard's blade (the owner, 2026-12-06: "guard stance from facing left side doesnt show swords flat side still").
+ *  REF_GUARD holds the blade across his face to his left and up (82 degrees round, 32 up) with its flat to the foe, so
+ *  from the camera behind him the flat shows (0.9 - 0.97 of it, costume 11 and the Tripo hero alike), and from his left
+ *  side the blade points almost straight at the camera: end-on, however it is turned. `a`: the blade more upright and
+ *  less to his left (`sw`: degrees round, up), its flat turned halfway between behind him and his left (`flat`, body
+ *  axes: + x his left, + z ahead), so about 0.7 of the flat shows from behind and from his left. '0' the guard as it was.
+ *  Both looks. */
+export const GUARD_BLADE = Object.freeze({ a: Object.freeze({ sw: [40, 55], flat: [0.71, 0, -0.71] }) });
+export const GUARD_BLADE_ID = (() => {
+  const v = q('guardBlade');
+  return v && GUARD_BLADE[v] ? v : '0';
+})();
+
 /** The guard's upper body and crouch (anim.js blockPose writes the feet, the breath, the recoil). */
 export function refGuard(p, P, A) {
   const G = REF_GUARD, t = Number.isFinite(A.t) ? A.t : 1;
@@ -422,8 +435,11 @@ export function refGuard(p, P, A) {
   p[P.hdZ] = 0;
   set3(p, P.rH, G.rH[0], G.rH[1], G.rH[2]);
   set3(p, P.rP, G.rP[0], G.rP[1], G.rP[2]);
-  dir(p, P.swD, G.sw[0], G.sw[1]);
-  set3(p, P.swF, -0.12, 0, 1); // the flat to the foe
+  // (`?guardBlade=`: the blade more upright, its flat to behind him and his left, GUARD_BLADE)
+  const GB = GUARD_BLADE[GUARD_BLADE_ID];
+  dir(p, P.swD, GB ? GB.sw[0] : G.sw[0], GB ? GB.sw[1] : G.sw[1]);
+  if (GB) set3(p, P.swF, GB.flat[0], GB.flat[1], GB.flat[2]);
+  else set3(p, P.swF, -0.12, 0, 1); // the flat to the foe
   set3(p, P.lH, G.lH[0], G.lH[1], G.lH[2]);
   set3(p, P.lP, G.lP[0], G.lP[1], G.lP[2]);
   p[P.twoHand] = 1;
