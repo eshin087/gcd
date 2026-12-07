@@ -13964,9 +13964,14 @@ async function scenarioHeroRef() {
   // stay in the stance he stands in, the stand's 0.58 m and the hold's 0.56 m)
   const { guardFeetMode } = await imp('src/entities/player/settle.js');
   const SPREAD = guardFeetMode() === 'today' ? 0.6 : 0.5;
+  // (the sink: the deep crouch (≥ 12 cm) with `?guardSink=today`; since the owner's pick `b` (ADR-guard-sink) he sinks
+  // about 11 cm from the stand, ≥ 0.6 of the table's drop, and from the hold, already crouched, he never rises: ≥ 2 cm)
+  const { guardSinkMode, GUARD_SINK } = await imp('src/entities/player/refStance.js');
+  const GS = GUARD_SINK[guardSinkMode()];
+  const SINK = (name) => (guardSinkMode() === 'today' ? 0.12 : name === 'stand' ? 0.6 * (GS.at + GS.drop) : 0.02);
   for (const [name, R] of Object.entries(guardRow)) {
     assert(R.x >= 0.7 && R.rise >= 20 && R.rise <= 45 && R.side <= 15, `the guard from the ${name}: the blade rises ${R.rise.toFixed(0)}° (20-45) across his face to his left (x ${R.x.toFixed(2)} ≥ 0.7) and seen from his side stands ${R.side.toFixed(0)}° off upright (≤ 15), as the footage's four views have it`);
-    assert(R.handUp >= 0.0 && R.sink >= 0.12 && R.spread >= SPREAD && R.hand <= 0.02 && R.core <= -0.05, `the guard from the ${name}: the hands up before the chin (${(R.handUp * 100).toFixed(0)} cm over the chest joint ≥ 0), sunk ${(R.sink * 100).toFixed(0)} cm (≥ 12), the feet ${R.spread.toFixed(2)} m apart (≥ ${SPREAD}), the free hand never through him on its way (${(R.hand * 100).toFixed(1)} cm), the blade out of him`);
+    assert(R.handUp >= 0.0 && R.sink >= SINK(name) && R.spread >= SPREAD && R.hand <= 0.02 && R.core <= -0.05, `the guard from the ${name}: the hands up before the chin (${(R.handUp * 100).toFixed(0)} cm over the chest joint ≥ 0), sunk ${(R.sink * 100).toFixed(0)} cm (≥ ${(SINK(name) * 100).toFixed(0)}), the feet ${R.spread.toFixed(2)} m apart (≥ ${SPREAD}), the free hand never through him on its way (${(R.hand * 100).toFixed(1)} cm), the blade out of him`);
     // (the block's cross-fade is 0.08 s, its timing untouched: the cross ward entered from the stance before at 58 cm)
     assert(R.pop <= 0.45, `into the guard from the ${name}: the worst jump ${(R.pop * 100).toFixed(1)} cm (${R.popAt}; ≤ 45: the 0.08 s cross-fade into the cross ward from the stance before reached 58)`);
   }

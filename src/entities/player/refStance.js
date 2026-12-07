@@ -60,6 +60,28 @@ export function setGuard(id) {
   return GPICK.mode;
 }
 
+// ---------------------------------------------------------------- the guard's crouch (`?guardSink=`, ADR-guard-sink)
+// The owner, 2026-12-06, on the Tripo hero: "the leg movement and bent shape is still looking bad and unnatural during
+// the guard stance". The crouch was built for REF_GUARD's wide feet; since `?guardFeet=a` (ADR-308) the feet stay in
+// the stand, so the same sink folded both knees to ~90 deg (a frog squat, the knees pushed out) and dropped him 25 cm
+// on every press. Costume 11's trousers hide it; the Tripo legs show it. at: the body's drop as the guard starts (m);
+// drop: the sink added over REF_GUARD.sink (m); knees: the knees' push out [right x, left x].
+export const GUARD_SINK = Object.freeze({
+  today: Object.freeze({ at: 0.08, drop: 0.17, knees: Object.freeze([-0.6, 0.5]) }), // knees ~92 deg
+  a: Object.freeze({ at: 0.06, drop: 0.1, knees: Object.freeze([-0.45, 0.4]) }), // ~74
+  b: Object.freeze({ at: 0.04, drop: 0.06, knees: Object.freeze([-0.35, 0.3]) }), // ~58
+  c: Object.freeze({ at: 0.03, drop: 0.03, knees: Object.freeze([-0.25, 0.25]) }), // ~47 (the stand: ~25)
+});
+export const GUARD_SINK_IDS = Object.freeze(Object.keys(GUARD_SINK));
+export const GUARD_SINK_DEFAULT = 'b'; // the owner's pick, 2026-12-06 ("Use B")
+const SINK = { mode: GUARD_SINK[q('guardSink')] ? q('guardSink') : GUARD_SINK_DEFAULT };
+export const guardSinkMode = () => SINK.mode;
+/** Lab / tests: switch live. Returns the id now set. */
+export function setGuardSink(id) {
+  SINK.mode = GUARD_SINK[id] ? String(id) : GUARD_SINK_DEFAULT;
+  return SINK.mode;
+}
+
 // ---------------------------------------------------------------- the poses (content is data)
 /** The stand at ease (body axes, m; blade [azimuth + his left, elevation] in degrees). */
 export const REF_STAND = {
@@ -383,7 +405,8 @@ export function refGuard(p, P, A) {
   const G = REF_GUARD, t = Number.isFinite(A.t) ? A.t : 1;
   const k = smoothstep(0, G.sink, t); // the body sinks into the crouch
   p[P.bodyX] = 0;
-  p[P.bodyY] = -0.08 - 0.17 * k;
+  const S = GUARD_SINK[SINK.mode] ?? GUARD_SINK.today; // (?guardSink=, above)
+  p[P.bodyY] = -S.at - S.drop * k;
   p[P.bodyZ] = 0.01 * k;
   p[P.pelvX] = 0.06 * k;
   p[P.pelvY] = -0.25;
@@ -404,6 +427,6 @@ export function refGuard(p, P, A) {
   p[P.offAt] = 0;
   p[P.hs] = 0;
   p[P.lk] = 0;
-  set3(p, P.rK, -0.6, 0, 1); // the knees out
-  set3(p, P.lK, 0.5, 0, 1);
+  set3(p, P.rK, S.knees[0], 0, 1); // the knees out
+  set3(p, P.lK, S.knees[1], 0, 1);
 }

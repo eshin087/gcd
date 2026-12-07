@@ -235,6 +235,15 @@ function borrowCloth(ctx, homes) {
   const chain = new Set();
   for (const st of out.streamers) {
     if (_top.setFromMatrixPosition(st.segs[0].matrixWorld).applyMatrix4(_rootInv).y < BORROW.underY && !CAPE_BEFORE) continue;
+    // (TRIPO_RUN: the cloak's lower half trails and lifts less in a run; new arrays, costume 11's own are shared)
+    if (RUN_LOW) {
+      const R = RUN_LOW === 'a' ? TRIPO_RUN_A : TRIPO_RUN;
+      if (st.lagS) st.lagS = [st.lagS[0] * R.lag0, st.lagS[1] * R.lagS];
+      if (st.runFlap) st.runFlap = [st.runFlap[0] * R.flap, st.runFlap[1]];
+      if (st.wave) st.wave = { ...st.wave, lift: [st.wave.lift[0], st.wave.lift[1] * R.air] };
+      if (st.capeBend) st.capeBend = { ...st.capeBend, air: [st.capeBend.air[0], st.capeBend.air[1] * R.air] };
+      if (R.wob && WAVE_ON) st.wob = (st.wob ?? 1) * R.wob;
+    }
     tops.set(st.segs[0].parent ?? st.segs[0], 'sheet');
     for (const j of [...st.segs, ...(st.mids ?? [])]) chain.add(j);
   }
@@ -376,6 +385,50 @@ const BEND = (() => {
  *  the reach onto the body (chest, spine, pelvis, blended by height) or its skirt hinge. */
 const BEND_W = Object.freeze({ k: 3, soft: 0.04, fade: 0.4 });
 
+/** The cloak shorter (the owner, 2026-12-06: "make the coat a little shorter so the character's feet isn't completely
+ *  hidden from the back view"): the model's cloth hung to the grass behind him (its hem ~4 cm up, the torn tips to the
+ *  ground), over his boots from the game camera. Below `from` m (root space, rest; above the knee, 0.47) the cloth is
+ *  drawn up to `k` of its length, so the hem keeps its torn shape and ends ~23 cm up, the tips ~10 cm: the boots show
+ *  under it. `?tripoHem=0`: the length before. */
+export const TRIPO_HEM = Object.freeze({ from: 0.6, k: 0.66 });
+const HEM = (() => {
+  try {
+    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoHem') === '0');
+  } catch {
+    return true;
+  }
+})();
+
+/** The cloak's trail in a run (the owner, 2026-12-06: "the bottom half of the cloak floats too high during a run. lower
+ *  the angle a bit so its not so floaty"; then, of the straight run up the screen, "Yes, but lower still", twice, the
+ *  second time "and more natural realistic like cloak waving movement"). Costume 11's springs (REF11_RUN `fit`: the
+ *  halves' trail `lagS` [0.22, 0.85], the hem's lift and drop `runFlap` 0.25 rad, the run's air on the bends
+ *  `capeBend.air` and the lift `wave.lift`) carried the model's long cloak out behind him near level. Here the upper
+ *  half trails `lag0` x as far, the lower `lagS` x, the hem lifts `flap` x as much and the run's air is `air` x
+ *  (standing the same), and the sheets sway sideways `wob` x (the stride's swing, anim.js `wob`: the hem waves from side
+ *  to side instead of standing out). Measured in a straight run at 4.6 m/s (`life=off`), the back hem's lift above its
+ *  standing drape: costume 11's springs ~40°, the first cut ~28°, the second (`?tripoRun=a`) ~9°, this ~2-5°, its side
+ *  sway ±12 cm → ±26 cm (`?tripoWave=0`: without it). The sections under the cloak (unseen) keep theirs.
+ *  `?tripoRun=0`: costume 11's. */
+export const TRIPO_RUN = Object.freeze({ lag0: 0.15, lagS: 0.12, flap: 0.15, air: 0.3, wob: 1.25 });
+/** `?tripoRun=a`: the second cut, shown 2026-12-06 ("lower still"). */
+export const TRIPO_RUN_A = Object.freeze({ lag0: 0.4, lagS: 0.35, flap: 0.25, air: 0.5, wob: 0 });
+const RUN_LOW = (() => {
+  try {
+    const v = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('tripoRun') : null;
+    return v === '0' ? false : v === 'a' ? 'a' : true;
+  } catch {
+    return true;
+  }
+})();
+const WAVE_ON = (() => {
+  try {
+    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoWave') === '0');
+  } catch {
+    return true;
+  }
+})();
+
 /** THE CLOTH THAT BENDS (the owner, 2026-12-05: "theres still like a hole in the cape. i dont understand since the new
  *  tripo 3d model is 1 full cape"; "build it"). The model's mesh is ~1,300 loose pieces that only stay together because
  *  its rig bends every point smoothly between bones; cut into rigid pieces, one per joint, they parted wherever two
@@ -472,6 +525,12 @@ function bendCloth(ctx, homes, { SP, SJ, joints, BY, rel, out }) {
         const i = I[t];
         v.fromBufferAttribute(gp, i).applyMatrix4(W);
         nv.fromBufferAttribute(gn, i).applyMatrix3(nm).normalize();
+        // (TRIPO_HEM: the cloth below `from` drawn up; its normals tilted to match the shorter slope)
+        if (HEM && v.y < TRIPO_HEM.from) {
+          v.y = TRIPO_HEM.from + (v.y - TRIPO_HEM.from) * TRIPO_HEM.k;
+          nv.y /= TRIPO_HEM.k;
+          nv.normalize();
+        }
         P.push(v.x, v.y, v.z);
         N.push(nv.x, nv.y, nv.z);
         U.push(gu.getX(i), gu.getY(i));

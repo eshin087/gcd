@@ -126,6 +126,13 @@ not stack history here (that is the devlog's job). Keep each section short.
   and holds) and `hit3` (the flip: the blade turned up with the arm still out, then hit 3 cut from over the right
   shoulder down to the left; `armChamber`, the rising slash's coil, only applies with `?hit3=0`). Being rated: the
   trousers in the cloak's cloth (`tripoPants`) and the cloak's softer fold shade (`tripoCrease`, `sub` 0.3).
+  Kept 2026-12-06: the cloak shorter, the boots seen from behind (`tripoHem`, `TRIPO_HEM` 0.6 / 0.66), and lower in a
+  run (`tripoRun`, `TRIPO_RUN`; asked "lower still" twice, then waving: the hem's lift ~2-5° over its drape, costume
+  11's springs ~40°, swaying ±26 cm with the stride, `wob` 1.25).
+  [owner, 2026-12-06] At rest the blade shows its FLAT, like costume 11 ("the sword side is full visible"): `tripoRest`
+  sets the hand on its wrist from the forearm outside the cuts, the forearm a little straighter so the hilt's end
+  shows below the fist ("i'm not seeing the bottom tip of the sword"); this reverses `gripRoll`'s edge-on blade at rest
+  only (the cuts keep the turned fist).
 - **[owner, 2026-12-01] Sword length B, 1.12 m** (ADR-sword-b); the glacier blade look (deep cold blue, soft
   bloom at rest; ADR-318, `?blade=`). Hit reach did not change with the look.
 - **[owner, 2026-12-01] The light step stops 1 m off the boss's hurt surface** (ADR-lunge-stop, `?lungeStop=`):
@@ -145,6 +152,10 @@ not stack history here (that is the devlog's job). Keep each section short.
   cleave land on the same frames as before.
 - **[owner, 2026-11-30] Guard feet stay planted; the roll rises with the point out at his side** (ADR-308,
   `?guardFeet=a`, `?rollRise=b`).
+- **[owner, 2026-12-06] The guard's crouch is shallower: B** (ADR-guard-sink, `?guardSink=b`, every look; `today` the
+  crouch before, `a` / `c` the others filmed). The guard sinks the hips 9 cm, the knees 58 deg and pointing ahead
+  (before: 26 cm, 92 deg, pushed out: a frog squat once the feet stayed planted). Picked of three filmed crouches
+  (A 74 deg, B 58, C 45) on the Tripo hero: "the leg movement and bent shape is still looking bad and unnatural".
 - **[owner, 2026-12-02] Smoother joins and gripping feet are ON** (ADR-hero-joins `?joins=c`, ADR-hero-feet-plant
   `?feetPlant=a`; `=0` gives the old motion). Picked on film: a move's way out no longer stops a limb dead, and in his
   cuts a planted foot holds its spot and re-steps instead of sliding. Joins `a` and `b` (inertialization) were worse
