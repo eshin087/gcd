@@ -191,7 +191,9 @@ not stack history here (that is the devlog's job). Keep each section short.
   really bad". Round 3's `e` (overhead) and `f` (high at the right temple) keep the feet where he stood, square and
   upright, and wait on a pick. With them, on by default: his waist, knees, hood and joints sealed (`?tripoSeal=0`
   before; the owner: "so many holes and random stuff clipping and floating"). The left hand on the grip is his own glove
-  (`?tripoOffFist=0` the stock fist): the owner confirmed the stock fist was the "another close fist" they meant.
+  (`?tripoOffFist=0` the stock fist): the owner confirmed the stock fist was the "another close fist" they meant. His
+  free hand is that glove too, on every Tripo model (`?tripoFreeHand=0` each model's own open hand; the owner: "in
+  neutral the hand looks all bugged": gcd.glb's left hand is a torn glove with loose shards at the cuff).
 - **[owner, 2026-12-02] Smoother joins and gripping feet are ON** (ADR-hero-joins `?joins=c`, ADR-hero-feet-plant
   `?feetPlant=a`; `=0` gives the old motion). Picked on film: a move's way out no longer stops a limb dead, and in his
   cuts a planted foot holds its spot and re-steps instead of sliding. Joins `a` and `b` (inertialization) were worse

@@ -89,3 +89,26 @@ start; the gather's `wind`; tcGather on at once), `gear/tripo.js` (TRIPO_CORE_UP
 OFF_FIST on), `HANDOVER.md`, `docs/tripo-hero-tweaks.md`.
 **Tested by:** the probe and the films (`sheet.mjs --base . --base-query today=1`, angles front, back, close, hands); the
 turntable and hole counts; `npm test` hero tasks (the suites wear the Wanderer and read no switch).
+
+### Round 4: his free hand, the glove on every model
+The owner, of the build without this PR: "why do we keep having the fist bug? in neutral the hand looks all bugged and
+the guard heavy has double fist. i thought this was fixed". The glove on the grip (`?tripoOffFist`) was already on here;
+it now covers every Tripo model (it was gated on gcd.glb's sword hand or an open-handed model's).
+- **The idle, measured:** a close camera on each hand from eight sides (near plane 3 cm; the page must be resumed with
+  `flow.pause(false)`, it pauses when the pane hides), the hands also alone, and 30 s of idle sampled. The sword hand is
+  fine: its glove within 0-3° of the forearm, its curl 1.94 cm round a 1.7 cm grip. The free hand was gcd.glb's torn
+  left glove: 316 triangles, 7 loose shards at the cuff (10 triangles, ~6 cm each), 6 % sliver triangles at the torn
+  fingertips (the sword glove 1 %), and the stock bare hand for the sword fingers. Its wrist bends 16-21° and turns 36-37°
+  in the idle, but nothing of it leaves the cuff (cuff radius by sector).
+- **`?tripoFreeHand`** (on): the open hand and the sword fingers are the segmented glove mirrored, laid on the left
+  wrist as the right glove lies on the right forearm at rest, its wrist 1.5 cm under the wrist joint: 15.2 cm shows
+  below the cuff (the sword hand 15.7), 2 of 105 cuff-band vertices stand out by at most 1.5 cm. A runtime geometry swap
+  shows nothing (the hero is drawn from a batch built at load): change the code and reload.
+- **Found, not changed:** two-handed, the left glove overlaps the sword hand's by 2.5 cm and runs 5.5 cm past the
+  pommel, 11.3 cm of grip bare above the sword hand (the anim reaches the left wrist 8 cm under the sword joint; the
+  sword hand's place sets the reach). The dark blocks behind the left hand in close shots are the coat's strip ends.
+
+**Files (round 4):** `gear/tripo.js` (TRIPO_FREE_GLOVE, freeGloveGeometry, mirrorX; OFF_FIST on every model;
+tripoSegHand returns its turn), `HANDOVER.md`, `docs/tripo-hero-tweaks.md`, the ADR.
+**Tested by:** the hand probes above; `sheet.mjs --base . --base-query tripoFreeHand=0&tripoOffFist=0` (idle, guard,
+charge; angles hands, close); `npm test` hero tasks.

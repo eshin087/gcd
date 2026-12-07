@@ -83,6 +83,30 @@
     between an arm and the body or hood, or between the legs in the release's lunge. What is left is
     open by design: between an arm and the body, the hands at his head in the guard, between the legs under the split
     coat, the cloak's tatters, the fingers. The owner gets a turntable of every pose, before / after, to audit by eye.
+- **Round 4** (the owner, of the build without this PR: "why do we keep having the fist bug? in neutral the hand looks
+  all bugged and the guard heavy has double fist. i thought this was fixed"):
+  - **The glove on the grip on every Tripo model** (`OFF_FIST`): it was gated on gcd.glb's segmented sword hand or an
+    open-handed model's (`TRIPO_MODEL_FIST`); a model whose own sword hand is a fist kept the stock fist on the grip.
+  - **Measured, the standing idle** (a close camera on each hand from eight sides, a green backdrop, the hands also
+    alone; 30 s of idle sampled): the sword hand's glove keeps within 0-3° of its forearm's line, its curl 1.94 cm round
+    a grip of 1.7 cm (snug), its wrist inside the bracer: nothing to fix. The free hand was gcd.glb's own left hand
+    (`handL.metal`): a torn glove of 316 triangles of flat plates, with 7 loose shards (10 triangles, ~6 cm each, joined
+    to nothing) floating at the cuff and 6 % sliver triangles at its torn fingertips (the sword glove: 1 %); a make
+    unlike the glove on the sword; and the pose's sword fingers drew the stock bare hand. Its wrist bends 16-21° and
+    turns 36-37° there in the idle, but the hand stays inside the cuff (a ring of the cuff's radius by sector: 0
+    vertices out), so the hand itself was the fault, not the wrist.
+  - **`?tripoFreeHand`** (on; `=0` each model's own open hand): the open hand and the sword fingers are the segmented
+    glove mirrored (`TRIPO_FREE_GLOVE`), laid on the left wrist as the right glove lies on the right forearm at rest
+    (`TRIPO_WRIST` with the grip's turn undone, then mirrored: the right glove spans x -8.2..4.7 cm in its forearm, the
+    left -4.7..8.2), its own wrist (`TRIPO_HAND_WRIST`) on the forearm's line 1.5 cm under the wrist joint. In the
+    idle: 2 of 105 vertices round the cuff stand out of it by at most 1.5 cm; 15.2 cm of hand shows below the cuff
+    (the sword hand: 15.7). A loose fist, curled as round a grip; built from the hand table, so every model gets it.
+  - **Left for the owner:** in a two-handed hold both gloves sit at the hilt's lower end: the left one's grip span
+    (z -15.7..-3.4 cm) overlaps the sword hand's (-5.9..6.4) by 2.5 cm and runs 5.5 cm past the pommel (-10.2), while
+    11.3 cm of grip shows bare above the sword hand. The anim reaches the left wrist `DIM.offGrip` (8 cm) under the
+    sword joint, and where the sword hand sits on the grip sets the blade's reach, so moving either is a change of the
+    hand's place on the grip or of the sword: asked, not built. The dark blocks by his hip in the close shots behind
+    the left hand are the coat's torn strip ends (they go with the coat hidden), not the hand.
 - **Consequences:** guard b and run sword a change the game's hero; every other look reads none of it. The headless
   suites wear the Wanderer and have no `location`, so they never see a switch. The seal adds 260 triangles to the
   cloak's skin (skinned on the CPU with it) and draws the trousers twice (outside and lining), as the cloth already is. The charge waits on

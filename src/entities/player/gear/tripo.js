@@ -5,7 +5,7 @@ import * as RAW from '../tripoPartsRaw.js';
 import { buildFreeHand } from './hands.js';
 import { tripoGripRoll, TRIPO_WRIST, TRIPO_ARM_SEG } from '../tripoClip.js';
 import { REF11_ITEMS, REF11_TINT, gripHand } from './ref11.js';
-import { TRIPO_HAND_PARTS, TRIPO_HAND_FIST, TRIPO_HAND_FORE, TRIPO_ARM_PARTS, TRIPO_ARM_OVER } from '../tripoHand.js';
+import { TRIPO_HAND_PARTS, TRIPO_HAND_FIST, TRIPO_HAND_FORE, TRIPO_HAND_WRIST, TRIPO_ARM_PARTS, TRIPO_ARM_OVER } from '../tripoHand.js';
 import { TRIPO_MODEL, TRIPO_MODEL_PARTS } from '../tripoModel.js';
 
 // OUTFIT OPTION "Tripo segmented" (was "Tripo assassin"; renamed by the owner 2026-12-06) (gear/looks.js `tripo`, ADR-tripo-hero; the owner, 2026-12-05: "lets try this new
@@ -126,11 +126,7 @@ const OFF_FIST = (() => {
 const OFF_FIST_FORE_A = Math.atan2(TRIPO_HAND_FORE[1], -TRIPO_HAND_FORE[0]);
 /** The right glove mirrored into a left one, `TRIPO_OFF_FIST.dz` down the grip (sword space). */
 function offFistGeometry() {
-  const g = partGeometry('sword.glove', TRIPO_HAND_PARTS).scale(-1, 1, 1).translate(0, 0, TRIPO_OFF_FIST.dz);
-  // (a mirror turns every triangle inside out: wound back)
-  const I = g.index;
-  if (I) for (let i = 0; i + 2 < I.count; i += 3) { const b = I.getX(i + 1); I.setX(i + 1, I.getX(i + 2)); I.setX(i + 2, b); }
-  return g;
+  return mirrorX(partGeometry('sword.glove', TRIPO_HAND_PARTS)).translate(0, 0, TRIPO_OFF_FIST.dz);
 }
 
 /** The model's materials (tripo_hero.py mat_of) as the hero's inks (model.js HERO_INK). */
@@ -331,18 +327,59 @@ function tripoFist(turn) {
   const F = gripHand(TRIPO_FIST.k, foreInSword(turn));
   return mergeGeometries([...F.fingers, F.palm, F.thumb, F.back, ...F.knuckles]);
 }
-/** The segmented model's hand on the grip, turned round it to this rig's forearm; its anchor (the fist's middle). */
+/** The segmented model's hand on the grip, turned round it to this rig's forearm; its anchor (the fist's middle) and the
+ *  turn round the grip it was given (`rot`, rad). */
 function tripoSegHand(turn) {
   const D = foreInSword(turn);
   // (on the segmented model's own arm the hand's rest turn is the model's (TRIPO_WRIST): it needs only the grip's turn, and
   // it sits where the cut forearm ends, TRIPO_ARM_OVER past the rig's forearm end)
   if (TRIPO_ARM_SEG) {
-    return { geo: partGeometry('sword.glove', TRIPO_HAND_PARTS).rotateZ(turn), anchor: D.clone().multiplyScalar(TRIPO_ARM_OVER) };
+    return { geo: partGeometry('sword.glove', TRIPO_HAND_PARTS).rotateZ(turn), anchor: D.clone().multiplyScalar(TRIPO_ARM_OVER), rot: turn };
   }
   const a = Math.atan2(D.y, D.x) - Math.atan2(TRIPO_HAND_FORE[1], TRIPO_HAND_FORE[0]);
   const geo = partGeometry('sword.glove', TRIPO_HAND_PARTS).rotateZ(a);
   const anchor = new THREE.Vector3(...TRIPO_HAND_FIST).applyAxisAngle(new THREE.Vector3(0, 0, 1), a).addScaledVector(D, -TRIPO_SEG_HAND.up);
-  return { geo, anchor };
+  return { geo, anchor, rot: a };
+}
+
+/** A geometry mirrored across its x = 0 plane (a right hand into a left one), its triangles wound back (a mirror turns
+ *  each one inside out). */
+function mirrorX(g) {
+  g.scale(-1, 1, 1);
+  const I = g.index;
+  if (I) for (let i = 0; i + 2 < I.count; i += 3) { const b = I.getX(i + 1); I.setX(i + 1, I.getX(i + 2)); I.setX(i + 2, b); }
+  return g;
+}
+
+/** THE FREE HAND AS HIS OWN GLOVE (ADR-tripo-guard-run; the owner, 2026-12-07: "in neutral the hand looks all bugged").
+ *  The free (left) hand was each model's own open hand (`handL.metal`, swapped into the shared free hand's open shape): on
+ *  gcd.glb a torn glove, measured in the standing idle as 316 triangles of flat plates, 7 loose shards floating at the
+ *  cuff (10 triangles, ~6 cm each, joined to nothing) and 6 % sliver triangles at the torn fingertips (the sword hand's
+ *  glove: 1 %), a make unlike the glove on the sword. And when the pose asks for the sword fingers (hs) the shared bare
+ *  stock hand showed instead. Now every Tripo model's free hand is the segmented model's gloved hand (tripoHand.js
+ *  'sword.glove', the sword hand's own, as on the grip: TRIPO_OFF_FIST) mirrored into a left one, laid on the left wrist as
+ *  the right glove lies on the right forearm at rest (TRIPO_WRIST with the grip's turn undone), its own wrist (the glove's
+ *  bone head, TRIPO_HAND_WRIST) on the forearm's line `below` m under the rig's wrist joint, so it bends where a wrist
+ *  bends and ~15 cm of it shows below gcd.glb's cuff (the sword hand: 15.7 cm). The open and the sword-finger shapes both
+ *  wear it: a loose fist, curled as round a grip. `?tripoFreeHand=0`: each model's own open hand, as before. */
+export const TRIPO_FREE_GLOVE = Object.freeze({ below: 0.015 });
+const FREE_GLOVE = (() => {
+  try {
+    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoFreeHand') === '0');
+  } catch {
+    return true;
+  }
+})();
+/** The free hand's glove in the left wrist's space (origin: the wrist joint; the forearm runs up +Y). */
+function freeGloveGeometry() {
+  const turn = tripoGripRoll();
+  const { geo, anchor, rot } = tripoSegHand(turn);
+  // sword space → the forearm's, at rest (TripoGrip: the sword at TRIPO_WRIST · Rz(-turn) in the forearm)
+  const Q = new THREE.Quaternion(...TRIPO_WRIST).normalize().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -turn));
+  geo.translate(-anchor.x, -anchor.y, -anchor.z).applyQuaternion(Q);
+  const W = new THREE.Vector3(...TRIPO_HAND_WRIST).applyAxisAngle(new THREE.Vector3(0, 0, 1), rot).sub(anchor).applyQuaternion(Q);
+  mirrorX(geo);
+  return geo.translate(W.x, -TRIPO_FREE_GLOVE.below - W.y, -W.z);
 }
 
 /** The belt, raised `TRIPO_BELT_UP` m (the owner, 2026-12-05: "make the belt a little bit more up to match the old model
@@ -1021,14 +1058,26 @@ export const TRIPO_ITEMS = [
       // the free hand (the animator shows one of open / grip / fingers: gear/README.md): the shared hands in the
       // gauntlet's material, the open one swapped for the model's own hand (cut in the forearm's space, moved to the wrist's)
       const free = buildFreeHand(ctx, STATURE && TRIM ? ctx.M.spike : ctx.M.armor);
-      const g = partGeometry('handL.metal', TRIPO_PARTS);
       const wp = arms.L.wrist?.position;
-      if (wp && free.offHand.open.parent === arms.L.wrist) g.translate(-wp.x, -wp.y, -wp.z);
-      free.offHand.open.geometry.dispose();
-      free.offHand.open.geometry = g;
+      if (FREE_GLOVE && free.offHand.open.parent === arms.L.wrist) {
+        // (TRIPO_FREE_GLOVE: the open hand and the sword fingers both his own glove, mirrored)
+        const glove = freeGloveGeometry();
+        for (const k of ['open', 'fingers']) {
+          const m = free.offHand[k];
+          if (!m || m.parent !== arms.L.wrist) continue;
+          m.geometry.dispose();
+          m.geometry = k === 'open' ? glove : glove.clone();
+        }
+      } else {
+        const g = partGeometry('handL.metal', TRIPO_PARTS);
+        if (wp && free.offHand.open.parent === arms.L.wrist) g.translate(-wp.x, -wp.y, -wp.z);
+        free.offHand.open.geometry.dispose();
+        free.offHand.open.geometry = g;
+      }
       const skins = [];
-      // (TRIPO_OFF_FIST: the free hand's fist on the grip as his right glove mirrored, turned to the left forearm each frame)
-      if (OFF_FIST && (HAND === 'seg' || TRIPO_MODEL_FIST)) {
+      // (TRIPO_OFF_FIST: the free hand's fist on the grip as his right glove mirrored, turned to the left forearm each frame;
+      // on every Tripo model, whatever its own sword hand: the stock fist is no model's)
+      if (OFF_FIST) {
         free.offHand.grip.geometry.dispose();
         free.offHand.grip.geometry = offFistGeometry();
         skins.push(new ModelFist(free.offHand.grip, arms.L.fore, OFF_FIST_FORE_A));

@@ -2,7 +2,8 @@
   *Changed:* the guard stands upright over its shallow crouch with the sword elbow hanging and the feet in a fighting
   base (`?tripoGuard=b`; `=0` before); the run carries the blade forward and down beside the leg (`?tripoRunSword=a`;
   `=0` before). *Fixed:* the background no longer shows through his waist and knees with his hands up (`?tripoSeal=0`
-  before); the fist on the grip in two-handed holds is his own glove, not a stock fist (`?tripoOffFist=0` before); no
+  before); the fist on the grip in two-handed holds is his own glove, not a stock fist (`?tripoOffFist=0` before), and so is his
+  free hand, no longer a torn glove with loose shards (`?tripoFreeHand=0` before); no
   background through his hood, chest, crotch or bent joints (the same `?tripoSeal=0`). *Added:* two planted heavy charges
   to try, his feet still and his body square (`?tripoCharge=e|f`).
 
@@ -11,3 +12,4 @@
 - While running, gcd carries his sword low beside his leg.
 - No more gaps through gcd's waist, knees, hood and joints.
 - Both of gcd's hands on the grip are his own gloves.
+- gcd's free hand is his own glove too, no longer torn.
