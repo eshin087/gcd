@@ -1,12 +1,14 @@
 import * as THREE from 'three';
-import { partGeometry } from '../heroGeo.js';
+import { partGeometry, mergeGeometries } from '../heroGeo.js';
 import * as FIXED from '../tripoParts.js';
 import * as RAW from '../tripoPartsRaw.js';
 import { buildFreeHand } from './hands.js';
-import { tripoGripRoll } from '../tripoClip.js';
-import { REF11_ITEMS, REF11_TINT } from './ref11.js';
+import { tripoGripRoll, TRIPO_WRIST, TRIPO_ARM_SEG } from '../tripoClip.js';
+import { REF11_ITEMS, REF11_TINT, gripHand } from './ref11.js';
+import { TRIPO_HAND_PARTS, TRIPO_HAND_FIST, TRIPO_HAND_FORE, TRIPO_ARM_PARTS, TRIPO_ARM_OVER } from '../tripoHand.js';
+import { TRIPO_MODEL, TRIPO_MODEL_PARTS } from '../tripoModel.js';
 
-// OUTFIT OPTION "Tripo assassin" (gear/looks.js `tripo`, ADR-tripo-hero; the owner, 2026-12-05: "lets try this new
+// OUTFIT OPTION "Tripo segmented" (was "Tripo assassin"; renamed by the owner 2026-12-06) (gear/looks.js `tripo`, ADR-tripo-hero; the owner, 2026-12-05: "lets try this new
 // gcd.glb ... put the ascii design on the new model"). Not built in code: a rigged Tripo AI model (docs/art/tripo/gcd.glb,
 // not committed: a hooded figure, a torn cowl and a cloak to below the knees, a crystal on the chest, a belt, baggy
 // trousers, metal gauntlets and strapped boots, a crystal sword) cut into rigid parts on the hero's joints by its own skin
@@ -28,20 +30,74 @@ import { REF11_ITEMS, REF11_TINT } from './ref11.js';
 // The cloth is drawn inside too (the `lining` ink, back faces): the model's cloak is one thin sheet, and through its
 // openings the culled inside showed as holes.
 
-/** `?tripoFix=1`: the adjustments made for the model before (the hood lifted, the cloth on costume 11's cloth joints,
- *  drawn inside too). Off by default (the owner, 2026-12-05, of a new model: "don't do any of the code fixes yet. i want
- *  to first see how the default new model does in game before we adjust it"): the model as it is, its cloth rigid. */
-export const TRIPO_FIX = (() => {
+/** The adjustments made for the model (the hood lifted, the cloth on costume 11's cloth joints, drawn inside too, the
+ *  segmented right arm and hand). ON in the game (the owner, 2026-12-06: the Tripo hero is the game's, ADR-tripo-default;
+ *  before it was `?tripoFix=1`, off by default after "don't do any of the code fixes yet. i want to first see how the
+ *  default new model does in game before we adjust it", 2026-12-05). `?tripoFix=0` the model as it is, its cloth rigid.
+ *  Off in the headless suites (no `location`): they build the base rig. Off with another model (`?tripoModel=`,
+ *  tripoModel.js): the fixes were made for gcd.glb. */
+export const TRIPO_FIX = !TRIPO_MODEL && (() => {
   try {
-    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoFix') === '1';
+    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoFix') !== '0';
   } catch {
     return false;
   }
 })();
 
 // the two cuts of the model: with the fixes (thickened, drawn across each bend, the cloth below the hips on three skirt
-// panels: tripoParts.js) and as it is (`build-tripo-hero.mjs --raw`: tripoPartsRaw.js)
-const { TRIPO_PARTS, TRIPO_PIVOTS } = TRIPO_FIX ? FIXED : RAW;
+// panels: tripoParts.js) and as it is (`build-tripo-hero.mjs --raw`: tripoPartsRaw.js); or another model's own cut, as it
+// is (`?tripoModel=`, tripoModel.js)
+const { TRIPO_PARTS, TRIPO_PIVOTS } = TRIPO_MODEL_PARTS ?? (TRIPO_FIX ? FIXED : RAW);
+
+/** A MODEL'S OPEN SWORD HAND CLOSED INTO A FIST (ADR-tripo-model-fist). The owner, 2026-12-07, of gcd2 in the guard: "the
+ *  right hand is having the same issue where theres another hand attached to it", then "make it so this doesn't happen in
+ *  the future". A model made in an A pose holds no sword: its right hand is open (tripo_hero.py `--no-sword`), and in every
+ *  two-handed hold the game closes the free hand into its stock fist on the grip (hands.js), right under it: an open hand
+ *  with a second hand stuck to it. gcd.glb never showed it because its sword hand is a fist (TRIPO_HAND 'seg'). So any model
+ *  whose cut says its sword hand is open (TRIPO_SWORD_HAND.open, written by the cutter) wears the segmented model's gloved
+ *  fist round the grip instead (tripoHand.js 'sword.glove', in the free hand's material, so both gloves match), and every
+ *  frame it turns round the grip until its wrist faces this rig's forearm (ModelFist): with none of gcd.glb's arm fixes the
+ *  rig's wrist bends freely, so no fixed turn meets the arm in every pose. Nothing changes for gcd.glb.
+ *  `?tripoModelFist=0`: the model's open hand, as cut. */
+export const TRIPO_MODEL_FIST = !!TRIPO_MODEL_PARTS?.TRIPO_SWORD_HAND?.open && (() => {
+  try {
+    return new URLSearchParams(location.search).get('tripoModelFist') !== '0';
+  } catch {
+    return true;
+  }
+})();
+// the share of the way to the forearm's side the fist turns each frame (~a tenth of a second to settle), and the least the
+// forearm's line may stand off the grip's to be read (in line with the grip, its side round it is noise: the fist holds)
+const MODEL_FIST_K = 0.35;
+const MODEL_FIST_XY = 0.15;
+const _mfF = new THREE.Quaternion(), _mfS = new THREE.Quaternion(), _mfD = new THREE.Vector3();
+const FIST_FORE_A = Math.atan2(TRIPO_HAND_FORE[1], TRIPO_HAND_FORE[0]);
+/** The fist on the grip turned round it toward the forearm (rig.skins: run after the joints are posed). */
+class ModelFist {
+  constructor(mesh, fore) {
+    this.mesh = mesh;
+    this.fore = fore;
+    this.a = null;
+  }
+  update() {
+    const sword = this.mesh.parent;
+    if (!sword) return;
+    // the forearm's line from the wrist toward the elbow (the arm joints run down -Y) in sword space
+    _mfD.set(0, 1, 0).applyQuaternion(this.fore.getWorldQuaternion(_mfF)).applyQuaternion(sword.getWorldQuaternion(_mfS).invert());
+    if (Math.hypot(_mfD.x, _mfD.y) > MODEL_FIST_XY) {
+      const want = Math.atan2(_mfD.y, _mfD.x) - FIST_FORE_A;
+      if (this.a === null) this.a = want;
+      else {
+        const d = want - this.a;
+        this.a += Math.atan2(Math.sin(d), Math.cos(d)) * MODEL_FIST_K;
+        this.a = Math.atan2(Math.sin(this.a), Math.cos(this.a));
+      }
+    }
+    if (this.a === null || !Number.isFinite(this.a)) return;
+    this.mesh.rotation.z = this.a;
+    this.mesh.updateMatrixWorld();
+  }
+}
 
 /** The model's materials (tripo_hero.py mat_of) as the hero's inks (model.js HERO_INK). */
 export const TRIPO_MATS = Object.freeze({ cloth: 'coat', pants: 'pants', metal: 'armor', belt: 'trim', gem: 'bladeTip' });
@@ -66,10 +122,19 @@ const PANTS_COAT = TRIPO_FIX && (() => {
 /** Every part of the table on joint key `j` ('chest', 'upperR', ...), hung on `parent` in its material; the cloth (but
  *  the hood's: its inside is the face's shadow) drawn inside too, in the lining. `skip(mat)`: parts left to another. */
 function hang({ M, mesh }, parent, j, skip = null, turn = 0) {
-  for (const key of Object.keys(TRIPO_PARTS)) {
+  // (the right arm's sleeve and bracer from the segmented model, `?tripoArm=`: TRIPO_ARM_SEG, tripoHand.js)
+  const segArm = TRIPO_ARM_SEG && (j === 'upperR' || j === 'foreR');
+  const table = segArm ? TRIPO_ARM_PARTS : TRIPO_PARTS;
+  for (const key of Object.keys(table)) {
     const [joint, mat] = key.split('.');
     if (joint !== j || key === 'handL.metal' || skip?.(mat)) continue;
-    const g = partGeometry(key, TRIPO_PARTS);
+    // (TRIPO_MODEL_FIST: another model's open sword hand left out, a fist round the grip turned to the forearm instead)
+    if (TRIPO_MODEL_FIST && j === 'sword' && mat === 'metal') {
+      const fist = mesh(parent, partGeometry('sword.glove', TRIPO_HAND_PARTS), M[STATURE && TRIM ? 'spike' : 'armor']);
+      (parent.userData.modelFists ??= []).push(fist);
+      continue;
+    }
+    const g = partGeometry(key, table);
     // the sword hand centred on the grip, then a quarter round it (tripoClip.js GRIP_ROLL, TripoGrip): the model's sword ran
     // along the bottom of its fingers, so the game's grip passed ~5 cm beside the fist (the owner, 2026-12-06: "the right
     // hand is floating on its own"). Its middle (the centre of its cross-section across the grip) goes onto the grip line;
@@ -80,6 +145,19 @@ function hang({ M, mesh }, parent, j, skip = null, turn = 0) {
       g.translate(-c.x, -c.y, 0).rotateZ(turn);
       parent.userData.gripAnchor = new THREE.Vector3(-c.x, -c.y, 0).applyAxisAngle(new THREE.Vector3(0, 0, 1), turn);
     }
+    // (TRIPO_HAND: the model's torn glove on the grip left out, the segmented model's own hand round it instead; or
+    // costume 11's fist, `?tripoHand=fist`)
+    if (HAND !== '0' && j === 'sword' && mat === 'metal') {
+      g.dispose();
+      if (HAND === 'seg') {
+        const { geo, anchor } = tripoSegHand(turn);
+        parent.userData.gripAnchor = anchor;
+        mesh(parent, geo, M[STATURE && TRIM ? 'spike' : 'armor']);
+      } else mesh(parent, tripoFist(turn), M[STATURE ? 'spike' : 'armor']);
+      continue;
+    }
+    // (TRIPO_TUCK: the sleeves' two ragged tails, rigid on the upper arm, cut at the elbow)
+    if (TUCK && !segArm && mat === 'cloth' && /^upper/.test(joint)) dropBelow(g, -TRIPO_TUCK.sleeve);
     if (STATURE && key === 'pelvis.belt') {
       if (TRIM) dropSide(g, TRIPO_BELT_SIDE);
       g.translate(0, TRIPO_BELT_UP, 0);
@@ -89,6 +167,63 @@ function hang({ M, mesh }, parent, j, skip = null, turn = 0) {
     mesh(parent, g, M[plate ? 'spike' : mat === 'pants' && PANTS_COAT ? 'coat' : TRIPO_MATS[mat] ?? 'coat']);
     if (TRIPO_FIX && mat === 'cloth' && j !== 'head' && M.lining) mesh(parent, g, M.lining);
   }
+}
+
+/** The sword hand as costume 11's (the owner, 2026-12-06, of the very close photos: "i see a lot of the cloak clipping
+ *  through the hands and the hand seems to be like clipping out and not showing its full hand"). The model's glove on
+ *  the grip is one stiff block: its fingers never close round the grip, so close up the hilt ran into the side of it.
+ *  Costume 11's hand round the grip (ref11.js gripHand: four fingers, the knuckle row, the back of the hand, the palm,
+ *  the thumb over the front) takes its place, in the glove's silver plate, laid out along this rig's forearm: the
+ *  model's wrist (tripoClip.js TRIPO_WRIST) with the grip's turn, so the back of the hand runs into the gauntlet.
+ *  The grip's anchor (where the wrist meets the grip, TripoGrip) is kept, so the arm meets the hand where it did.
+ *  `?tripoHand=fist` (the segmented model's own hand, below, is the default). */
+export const TRIPO_FIST = Object.freeze({ k: 1.12 });
+/** THE SEGMENTED MODEL'S OWN SWORD HAND (the owner, 2026-12-06, with a picture of gcdsegmentApose.glb's hands: "the right
+ *  hand should look like this. its completely broken. are you sure you're using the right hand"). The body is cut from
+ *  gcd.glb, whose sword is one mesh with the right hand: cutting the sword out (tripo_hero.py 2) left the glove in shards
+ *  round where the blade had been, and costume 11's fist in its place was not his hand. The segmented model's right hand
+ *  holds no sword: a gloved fist curled round an empty grip, with its fingers and its thumb. tripo_hand.py lays it in
+ *  sword space, the grip through the middle of its curl (tripoHand.js); here it turns round the grip until its forearm
+ *  side lies along this rig's forearm (TRIPO_WRIST with the grip's turn, as the fist below), and its fist's middle is the
+ *  grip's anchor (where the forearm ends: TripoGrip), as the glove's was, less `up` m along the forearm: standing, the
+ *  forearm's cuff ended 2.4 cm short of the hand's wrist; `up` puts the wrist ~1 cm inside it. In the free hand's material, so both gloves
+ *  match. `?tripoHand=` 'seg' (default) | 'fist' costume 11's fist (this round's first fix) | '0' the torn glove
+ *  (`?tripoFist=0`, the switch before, still reads as '0'). */
+export const TRIPO_SEG_HAND = Object.freeze({ up: 0.035 });
+const HAND = !TRIPO_FIX ? '0' : (() => {
+  try {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    const v = q?.get('tripoHand');
+    if (v === '0' || v === 'fist' || v === 'seg') return v;
+    return q?.get('tripoFist') === '0' ? '0' : 'seg';
+  } catch {
+    return 'seg';
+  }
+})();
+/** This rig's forearm direction in sword space (the model's wrist, TRIPO_WRIST, with the grip's turn `turn`). */
+function foreInSword(turn) {
+  return new THREE.Vector3(0, 1, 0)
+    .applyQuaternion(new THREE.Quaternion(...TRIPO_WRIST).normalize().invert())
+    .applyAxisAngle(new THREE.Vector3(0, 0, 1), turn)
+    .normalize();
+}
+/** Costume 11's hand round the grip, along this rig's forearm (sword space, the grip's turn `turn` applied). */
+function tripoFist(turn) {
+  const F = gripHand(TRIPO_FIST.k, foreInSword(turn));
+  return mergeGeometries([...F.fingers, F.palm, F.thumb, F.back, ...F.knuckles]);
+}
+/** The segmented model's hand on the grip, turned round it to this rig's forearm; its anchor (the fist's middle). */
+function tripoSegHand(turn) {
+  const D = foreInSword(turn);
+  // (on the segmented model's own arm the hand's rest turn is the model's (TRIPO_WRIST): it needs only the grip's turn, and
+  // it sits where the cut forearm ends, TRIPO_ARM_OVER past the rig's forearm end)
+  if (TRIPO_ARM_SEG) {
+    return { geo: partGeometry('sword.glove', TRIPO_HAND_PARTS).rotateZ(turn), anchor: D.clone().multiplyScalar(TRIPO_ARM_OVER) };
+  }
+  const a = Math.atan2(D.y, D.x) - Math.atan2(TRIPO_HAND_FORE[1], TRIPO_HAND_FORE[0]);
+  const geo = partGeometry('sword.glove', TRIPO_HAND_PARTS).rotateZ(a);
+  const anchor = new THREE.Vector3(...TRIPO_HAND_FIST).applyAxisAngle(new THREE.Vector3(0, 0, 1), a).addScaledVector(D, -TRIPO_SEG_HAND.up);
+  return { geo, anchor };
 }
 
 /** The belt, raised `TRIPO_BELT_UP` m (the owner, 2026-12-05: "make the belt a little bit more up to match the old model
@@ -111,6 +246,15 @@ function gripCentre(g) {
     n++;
   }
   return n ? { x: x / n, y: y / n } : { x: 0, y: 0 };
+}
+/** Leaves out every triangle of indexed geometry `g` whose centre is lower than `y` (its joint's space). */
+function dropBelow(g, y) {
+  const P = g.attributes.position.array, I = g.index.array, keep = [];
+  for (let t = 0; t < I.length; t += 3) {
+    if ((P[I[t] * 3 + 1] + P[I[t + 1] * 3 + 1] + P[I[t + 2] * 3 + 1]) / 3 >= y) keep.push(I[t], I[t + 1], I[t + 2]);
+  }
+  g.setIndex(new THREE.BufferAttribute(new Uint16Array(keep), 1));
+  g.computeBoundingSphere();
 }
 /** Leaves out every triangle of indexed geometry `g` whose centre is more than `x` m from the middle (|x|). */
 function dropSide(g, x) {
@@ -235,6 +379,15 @@ function borrowCloth(ctx, homes) {
   const chain = new Set();
   for (const st of out.streamers) {
     if (_top.setFromMatrixPosition(st.segs[0].matrixWorld).applyMatrix4(_rootInv).y < BORROW.underY && !CAPE_BEFORE) continue;
+    // (TRIPO_RUN: the cloak's lower half trails and lifts less in a run; new arrays, costume 11's own are shared)
+    if (RUN_LOW) {
+      const R = RUN_LOW === 'a' ? TRIPO_RUN_A : TRIPO_RUN;
+      if (st.lagS) st.lagS = [st.lagS[0] * R.lag0, st.lagS[1] * R.lagS];
+      if (st.runFlap) st.runFlap = [st.runFlap[0] * R.flap, st.runFlap[1]];
+      if (st.wave) st.wave = { ...st.wave, lift: [st.wave.lift[0], st.wave.lift[1] * R.air] };
+      if (st.capeBend) st.capeBend = { ...st.capeBend, air: [st.capeBend.air[0], st.capeBend.air[1] * R.air] };
+      if (R.wob && WAVE_ON) st.wob = (st.wob ?? 1) * R.wob;
+    }
     tops.set(st.segs[0].parent ?? st.segs[0], 'sheet');
     for (const j of [...st.segs, ...(st.mids ?? [])]) chain.add(j);
   }
@@ -370,11 +523,92 @@ const BEND = (() => {
   }
 })();
 
+/** The cloth at his hips drawn back behind the arms (the owner, 2026-12-06, of the very close photos: "i see a lot of
+ *  the cloak clipping through the hands and the hand seems to be like clipping out and not showing its full hand"). The
+ *  model's coat flares out at the hips to 0.40 m either side, and the arms hang at 0.26: standing, its side hung outside
+ *  the forearm and over the fist, so from the side the hand showed through it in pieces. Here, beside the arms (out
+ *  past `x` m, fading in over `xIn`), between `y` m (root space, rest; faded over `fade`), the cloth in front of the
+ *  forearm's back (`back`: z at the hand's height y[0] and the elbow's y[1], m, + = forward) is drawn back behind it,
+ *  its depth squeezed into the `room` m from `from` to that line, so its layers keep their order. A cloak thrown back
+ *  off the sword arm. And the sleeves' two ragged tails (rigid on the upper arm, they hung ~35 cm past the elbow, across
+ *  the forearm and the fist whatever the arm did) cut `sleeve` m below the shoulder, 5 cm past the elbow: 3 of 314
+ *  triangles. `?tripoTuck=0`: the coat and the sleeves as the model has them. */
+export const TRIPO_TUCK = Object.freeze({ x: 0.17, xIn: 0.07, y: [0.68, 1.22], fade: 0.08, back: [-0.01, -0.12], from: -0.24, sleeve: 0.33 });
+const TUCK = TRIPO_FIX && (() => {
+  try {
+    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoTuck') === '0');
+  } catch {
+    return true;
+  }
+})();
+const smooth01 = (a, b, x) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+/** `out` = rest point `v` tucked behind the arms (TRIPO_TUCK). */
+function tuck(v, out) {
+  const T = TRIPO_TUCK;
+  out.copy(v);
+  const w = smooth01(T.x, T.x + T.xIn, Math.abs(v.x)) * smooth01(T.y[0] - T.fade, T.y[0], v.y) * (1 - smooth01(T.y[1], T.y[1] + T.fade, v.y));
+  if (w <= 0 || v.z <= T.from) return out;
+  // the forearm's back at this height: from the hand's (low) to the elbow's (high)
+  const zb = T.back[0] + (T.back[1] - T.back[0]) * smooth01(0.94, 1.18, v.y);
+  if (zb <= T.from) return out;
+  // its depth from `from` forward (the deepest a hip's cloth reaches, ~0.16) squeezed in behind zb
+  const z = T.from + ((v.z - T.from) / (0.16 - T.from)) * (zb - T.from);
+  out.z = v.z + (Math.min(v.z, z) - v.z) * w;
+  return out;
+}
+
 /** How the bending cloth blends: each point on its `k` nearest of costume 11's cloth joints of its kind, weighted
  *  1 / (d² + soft²) (d: from the point to the nearest of that joint's cloth, m); where its nearest is farther than
  *  BORROW.reach (the cape's and the skirts' kinds: the sheet's reaches everywhere behind him) it fades over `fade` of
  *  the reach onto the body (chest, spine, pelvis, blended by height) or its skirt hinge. */
 const BEND_W = Object.freeze({ k: 3, soft: 0.04, fade: 0.4 });
+
+/** The cloak shorter (the owner, 2026-12-06: "make the coat a little shorter so the character's feet isn't completely
+ *  hidden from the back view"): the model's cloth hung to the grass behind him (its hem ~4 cm up, the torn tips to the
+ *  ground), over his boots from the game camera. Below `from` m (root space, rest; above the knee, 0.47) the cloth is
+ *  drawn up to `k` of its length, so the hem keeps its torn shape and ends ~23 cm up, the tips ~10 cm: the boots show
+ *  under it. `?tripoHem=0`: the length before. */
+export const TRIPO_HEM = Object.freeze({ from: 0.6, k: 0.66 });
+const HEM = (() => {
+  try {
+    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoHem') === '0');
+  } catch {
+    return true;
+  }
+})();
+
+/** The cloak's trail in a run (the owner, 2026-12-06: "the bottom half of the cloak floats too high during a run. lower
+ *  the angle a bit so its not so floaty"; then, of the straight run up the screen, "Yes, but lower still", twice, the
+ *  second time "and more natural realistic like cloak waving movement"). Costume 11's springs (REF11_RUN `fit`: the
+ *  halves' trail `lagS` [0.22, 0.85], the hem's lift and drop `runFlap` 0.25 rad, the run's air on the bends
+ *  `capeBend.air` and the lift `wave.lift`) carried the model's long cloak out behind him near level. Here the upper
+ *  half trails `lag0` x as far, the lower `lagS` x, the hem lifts `flap` x as much and the run's air is `air` x
+ *  (standing the same), and the sheets sway sideways `wob` x (the stride's swing, anim.js `wob`: the hem waves from side
+ *  to side instead of standing out). Measured in a straight run at 4.6 m/s (`life=off`), the back hem's lift above its
+ *  standing drape: costume 11's springs ~40°, the first cut ~28°, the second (`?tripoRun=a`) ~9°, this ~2-5°, its side
+ *  sway ±12 cm → ±26 cm (`?tripoWave=0`: without it). The sections under the cloak (unseen) keep theirs.
+ *  `?tripoRun=0`: costume 11's. */
+export const TRIPO_RUN = Object.freeze({ lag0: 0.15, lagS: 0.12, flap: 0.15, air: 0.3, wob: 1.25 });
+/** `?tripoRun=a`: the second cut, shown 2026-12-06 ("lower still"). */
+export const TRIPO_RUN_A = Object.freeze({ lag0: 0.4, lagS: 0.35, flap: 0.25, air: 0.5, wob: 0 });
+const RUN_LOW = (() => {
+  try {
+    const v = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('tripoRun') : null;
+    return v === '0' ? false : v === 'a' ? 'a' : true;
+  } catch {
+    return true;
+  }
+})();
+const WAVE_ON = (() => {
+  try {
+    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoWave') === '0');
+  } catch {
+    return true;
+  }
+})();
 
 /** THE CLOTH THAT BENDS (the owner, 2026-12-05: "theres still like a hole in the cape. i dont understand since the new
  *  tripo 3d model is 1 full cape"; "build it"). The model's mesh is ~1,300 loose pieces that only stay together because
@@ -454,7 +688,7 @@ function bendCloth(ctx, homes, { SP, SJ, joints, BY, rel, out }) {
   };
   const isBody = new Set([chest, spine, pelvis]);
   const P = [], N = [], U = [], K = [], IDX = [], WTS = [];
-  const v = new THREE.Vector3(), nv = new THREE.Vector3(), nm = new THREE.Matrix3();
+  const v = new THREE.Vector3(), nv = new THREE.Vector3(), nm = new THREE.Matrix3(), tv = new THREE.Vector3();
   const dj = new Float32Array(joints.length);
   const smooth = (a, b, x) => {
     const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -472,7 +706,16 @@ function bendCloth(ctx, homes, { SP, SJ, joints, BY, rel, out }) {
         const i = I[t];
         v.fromBufferAttribute(gp, i).applyMatrix4(W);
         nv.fromBufferAttribute(gn, i).applyMatrix3(nm).normalize();
-        P.push(v.x, v.y, v.z);
+        // (TRIPO_HEM: the cloth below `from` drawn up; its normals tilted to match the shorter slope)
+        if (HEM && v.y < TRIPO_HEM.from) {
+          v.y = TRIPO_HEM.from + (v.y - TRIPO_HEM.from) * TRIPO_HEM.k;
+          nv.y /= TRIPO_HEM.k;
+          nv.normalize();
+        }
+        // (TRIPO_TUCK: the cloth beside the arms drawn back behind them; its weights still from where it was)
+        if (TUCK) tuck(v, tv);
+        else tv.copy(v);
+        P.push(tv.x, tv.y, tv.z);
         N.push(nv.x, nv.y, nv.z);
         U.push(gu.getX(i), gu.getY(i));
         K.push(gk.getX(i));
@@ -567,6 +810,12 @@ export const TRIPO_ITEMS = [
       free.offHand.open.geometry = g;
       // (the free hand's fist on the grip turns with the sword hand: the thumbs on the same edge)
       if (tripoGripRoll()) free.offHand.grip.geometry.rotateZ(tripoGripRoll());
+      // (TRIPO_MODEL_FIST: the fist on the grip turns to the forearm each frame)
+      const fists = sword.userData.modelFists;
+      if (fists?.length) {
+        delete sword.userData.modelFists;
+        return { ...free, skins: fists.map((m) => new ModelFist(m, arms.R.fore)) };
+      }
       return free;
     },
   },
@@ -611,9 +860,10 @@ export const TRIPO_LOADOUT = Object.freeze({
 // Its ink lines (model.js partsHero, the player's tables only). The cut model is full of edges (the cowl's rags, the
 // cloak's torn hem, every facet), and at today's line strength it printed near-white up close; by default its
 // cloth and leather lines are dimmed to costume 11's tone (REF11_PARTS, ADR-309), so he reads as a dark figure.
-// `?tripoInk=raw`: today's lines, the bright print.
+// `?tripoInk=raw`: today's lines, the bright print (and with another model, `?tripoModel=`, a fix made for gcd.glb).
 const TRIPO_INK = (() => {
   try {
+    if (TRIPO_MODEL) return 'raw';
     return typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoInk') === 'raw' ? 'raw' : 'dim';
   } catch {
     return 'dim';

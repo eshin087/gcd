@@ -29,7 +29,7 @@ Always (the pipeline itself, raw or fixed):
   band. (A texture with lighting baked in turns its painted shadows into fold shading: ask Tripo for no lighting.)
 - The clips (section 6) are turned onto the rig's joints (`TRIPO_CLIPS`).
 
-Only in the fixed cut (`tripoParts.js`; `--raw` writes `tripoPartsRaw.js` without them; picked by `?tripoFix=1`):
+Only in the fixed cut (`tripoParts.js`; `--raw` writes `tripoPartsRaw.js` without them; picked by `?tripoFix=0` for the raw cut, the fixed one by default since ADR-tripo-default):
 
 | What | Numbers | Why |
 |---|---|---|
@@ -37,7 +37,7 @@ Only in the fixed cut (`tripoParts.js`; `--raw` writes `tripoPartsRaw.js` withou
 | Overlap copies across bends (`COPY_TO`, `COPY_W` 0.25, `INSET` 6 mm) | a face whose weights give the next bone ≥ 0.25 is drawn on it too, 6 mm inside | rigid cuts of a skinned mesh open seams at the bends |
 | Skirt panels | three panels (right, left, back) hinged at the hips (`SKIRT_Y` = hip − 4 cm), following the thighs (gear/tripo.js `SKIRTS`: front halves take all of their thigh's forward swing and half its back swing; the back panel all of the furthest-back thigh's, 0.6 of a forward one) | the cloak was one board on the pelvis: holes between the legs in the cuts, a plank in the roll |
 
-## 2. The look (`src/entities/player/gear/tripo.js`) — Tripo only, all need `?tripoFix=1`
+## 2. The look (`src/entities/player/gear/tripo.js`) — Tripo only, all on with the fixes (default; `?tripoFix=0` turns the fixes off)
 
 | Switch | Default | What | Why |
 |---|---|---|---|
@@ -51,17 +51,23 @@ Only in the fixed cut (`tripoParts.js`; `--raw` writes `tripoPartsRaw.js` withou
 | `?tripoPants=0` | on | the trousers drawn in the cloak's cloth (`coat`) | "pants are too black ... have his pants be similar to the cloak grayish color and also texture" |
 | `?tripoCrease=0` | on | the cloak's fold shade 0.3, was 0.72 (`TRIPO_COAT_SUB`) | the same note: the black seen from behind was the cloak's painted middle crease printed as a black band |
 | always | on | presence `sway` + `wisp`, as costume 11 | the same presence as the costume it replaces |
+| `?tripoHem=0` | on | the cloth below 0.6 m (rest, root space) drawn up to 0.66 of its length (`TRIPO_HEM`): standing, the cloak ends ~28 cm off the grass, was ~3 cm, the torn hem's shape kept | "make the coat a little shorter so the character's feet isn't completely hidden from the back view" |
+| `?tripoRun=0` | on | in a run the cloak's upper half trails 0.15 x, the lower 0.12 x as far as costume 11's, the hem lifts (`runFlap`) 0.15 x, the run's air on the bends and the lift 0.3 x, and the sheets sway sideways 1.25 x (`wob`: the hem waves with the stride; `?tripoWave=0` without) (`TRIPO_RUN`; `?tripoRun=a` the second cut, `TRIPO_RUN_A`); straight run at 4.6 m/s (`life=off`), the back hem's lift above its standing drape: ~40° (costume 11's springs) → ~28° (first cut) → ~9° (second) → ~2-5°, its side sway ±12 → ±26 cm | "the bottom half of the cloak floats too high during a run"; then twice "lower still", the second time "and more natural realistic like cloak waving movement" |
 
 ## 3. The motion — Tripo only
 
 | Switch | Default | What | Why |
 |---|---|---|---|
-| `?tripoAnim=1` | off (needs the switch) | the model's own walk and run in `loco` (`tripoClip.js`): walk under 2.2 m/s, run over 3.6, paced by his speed; the skirts and cape rerun after the clip so they follow its legs (anim.js `_outfitFollows`) | "try the model's own Tripo preset clips ... the game's own animation the default and the fallback" |
+| `?tripoAnim=0` | on (the owner's pick 2026-12-06, over the game's walk and run on film) | the model's own walk and run in `loco` (`tripoClip.js`): walk under 2.2 m/s, run over 3.6, paced by his speed; the skirts and cape rerun after the clip so they follow its legs (anim.js `_outfitFollows`) | "try the model's own Tripo preset clips ... the game's own animation the default and the fallback" |
 | `?tripoBack=0` | on | the clip fades by velocity · facing (none below 0.25 of his speed along his facing): backing off or sidestepping plays the game's walk | walking back played the Tripo run forward |
 | always | on | in the fight stance the clip drives the legs only; the sword's weight settles at 15 locked | "the stance clip: sword too slow" |
 | `?tripoStop=0` | on | the game's gait and the clip share one phase (`GAIT_C`: the clips hold two gait cycles a loop); at the stick's release the foot planner takes the feet where the clip drew them; the walk / run mix frozen at the last running frame | "legs skip" at the stop (the hand-over jumped 13 cm) |
 | `?gripRoll=0` | on | the sword fist turned a quarter round the grip (`GRIP_ROLL` −90°), turned back outside the cuts and the fight stance; the hand centred on the grip (it was 5 cm off) | "thumbs facing forward" but the blade's flat showed; "the right hand is floating on its own". The cause is game-wide (heroGeo gripFist: thumb on the flat), fixed for this look only |
 | `?tripoElbow=0` | on | after the pose the elbow is placed from the hand (`TRIPO_WRIST`, the run clip's mean hand-in-forearm; capped at the lower of shoulder and hand + 3 cm; up to 14 rad/s) and the forearm turns round its own line (≤ 1.6 rad) | "hand detached, elbow wrong": the game's arm hinges the forearm with no twist; the round code sleeve hid it, the detailed model showed it |
+| `?tripoHand=seg\|fist\|0` | `seg` (the owner, with pictures of the segmented model's gloves: "the right hand should look like this") | `seg`: the segmented model's own right hand (`tripoHand.js`, `scripts/blender/tripo_hand.py`), the grip through the middle of its curl, turned round the grip to this rig's forearm, the fist's middle the grip's anchor less 3.5 cm along the arm (`TRIPO_SEG_HAND`), in the free hand's material. `gcd.glb`'s own glove was cut from round its fused sword and came out in shards. `fist` (`?tripoFist=0` reads as `0`): the sword hand is costume 11's hand round the grip (`ref11.js` `gripHand`: four fingers, the knuckles, the back of the hand, the palm, the thumb) in the glove's silver plate, laid along this rig's forearm (`TRIPO_WRIST` with the grip's turn); the model's glove on the grip is left out; the grip's anchor kept, so the arm meets the hand where it did (`gear/tripo.js` `TRIPO_FIST`) | of the very close photos: the model's glove "seems to be like clipping out and not showing its full hand" |
+| `?tripoArm=0` | on (the owner: "lets restore the right arm to this model") | the right arm's sleeve, bracer and shoulder strap from `gcdsegmentApose.glb` (`tripoHand.js` `TRIPO_ARM_PARTS`, cut by `tripo_hand.py` as `tripo_hero.py` cuts `gcd.glb`'s, widened 1.3 / 1.45), the forearm ending at the grip's centre; the hand's rest turn in the forearm the model's (`TRIPO_ARM_WRIST` replaces `TRIPO_WRIST`), the hand 3.8 cm past the rig's forearm end (`TRIPO_ARM_OVER`: the model's forearm is 0.36 m to the rig's 0.27, its stretch held to 0.85) | "the right hand itself is fixed now but everything above it it still broken" |
+| `?tripoTuck=0` | on | the coat's cloth beside the arms (past 0.17 m out, 0.68 - 1.22 m up, rest) drawn back behind the forearm's line, its layers' order kept, its weights from where it was (`TRIPO_TUCK`); the sleeves' two ragged tails cut 0.33 m below the shoulder. The model's coat flared to 0.40 m at the hips and the arms hang at 0.26: it hung over the forearm and the fist | "i see a lot of the cloak clipping through the hands" |
+| `?tripoRest=0` | on | outside the cuts the sword hand is set by the forearm at the model's own wrist (`TRIPO_WRIST`): the forearm straightened 0.3 rad at the elbow (`REST_DROP`, never under 0.2 rad of bend), turned round its line so the blade lies nearest the pose's, the wrist bending at most 0.15 rad toward it (`REST_BEND`) (`tripoClip.js` `_restHand`); fades out into a cut with the grip's roll. Standing: the wrist bend 76° → ~9°, the hand on the forearm's end, the blade 19° down and 53° off the forearm, the hilt's end 14 cm clear of the forearm (9 cm with `?tripoRest=a`, the first try: bend 0.4, no drop), the flat to the game camera 0.35 → ~0.7 | "the right hand ... floating, clipping, detached"; "the sword should look like costume 11 where the the sword side is full visible"; of the first try "i'm not seeing the bottom tip of the sword. it looks like the sword is the hand" |
 | `?armEnd=0` | on | combo A hit 2 (the backhand) ends with the arm out to the right at shoulder height, the blade in line | the sword reference's second cut; the fist had been pulled in, the point behind him |
 | `?armChamber=0` | on | the rising slash's coil hangs the arm down his side (no `rp` key: one keyed pole turns the automatic elbow off for the whole clip) | "the transition from 2nd to 3rd swing ... looks off"; now only with `?hit3=0` |
 | `?armStraight=0` | on | hit 2's end fully straight (elbow 141° → 167°) and held until hit 3 (`open: [1.6, 1.9]` lifts the soft reach; `home: 0.8`) | "the hand ... and arm are not fully straight on the way back" |
@@ -88,6 +94,10 @@ These are game picks now, not model fixes: an untouched test of a new model keep
 - Two gait cycles per clip loop; the game's phase 0 is the left foot furthest ahead. Anything that rewrites the game's
   feet happens one frame early.
 - Film at the game camera AND from behind: the black crease, the pouch and the cape's split all showed from behind first.
+- A model whose hands are open (an A pose, no sword: `--no-sword`) gets a fist on the grip by itself: the cutter writes
+  `TRIPO_SWORD_HAND.open` and gear/tripo.js draws the segmented model's gloved fist there, turned to the forearm each
+  frame (`?tripoModelFist=0` the open hand; ADR-tripo-model-fist). Without it, every two-handed hold put the game's stock
+  left fist under an open right hand: "another hand attached to it".
 
 ## 6. The next test: the new model untouched
 

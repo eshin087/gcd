@@ -4,6 +4,7 @@ import { SWALLOW_LOADOUT, SWALLOW_SHADED_LOADOUT, SWALLOW_TINT } from './swallow
 import { WARDEN_LOADOUT, WARDEN_SHADED_LOADOUT, WARDEN_TINT } from './warden.js';
 import { REF11_LOADOUT, REF11_TINT, REF11_SLASH, REF11_PARTS, REF11_SWORD_HAND } from './ref11.js';
 import { TRIPO_FIX, TRIPO_LOADOUT, TRIPO_PARTS_INK, TRIPO_TINT } from './tripo.js';
+import { GAME_LOOK } from './gameLook.js';
 
 // The hero's OUTFIT OPTIONS (ADR-089; kept for later use: the owner, 2026-11-14, "keep the new skins
 // for now to be used in the future", with today's look as the default): each look is a
@@ -35,15 +36,16 @@ export const HERO_LOOKS = Object.freeze({
   // by the art pass like any outfit; hooded (the face in the hood's shadow), its lines dimmed as costume 11's (?tripoInk=raw the bright print); costume 11's slash and steel,
   // its cloak on costume 11's cloth joints (gear/tripo.js borrowCloth) and its presence (the cloak's sway, the wisp: the owner, 2026-12-05,
   // "get the same animation from the original to the new model for the cloak and character")
-  tripo: Object.freeze({ id: 'tripo', name: 'Tripo assassin', loadout: TRIPO_LOADOUT, tint: TRIPO_TINT, parts: TRIPO_PARTS_INK, hooded: true, slash: REF11_SLASH, bladeLit: 0.3, presence: TRIPO_FIX ? ['sway', 'wisp'] : undefined }),
+  tripo: Object.freeze({ id: 'tripo', name: 'Tripo segmented', loadout: TRIPO_LOADOUT, tint: TRIPO_TINT, parts: TRIPO_PARTS_INK, hooded: true, slash: REF11_SLASH, bladeLit: 0.3, presence: TRIPO_FIX ? ['sway', 'wisp'] : undefined }),
 });
 // DEFAULT_LOOK: the code's base rig (DEFAULT_LOADOUT, no tint), what a Player wears when it is given no look: every
 // headless suite builds it. GAME_LOOK: the outfit the game starts in when the URL names none (the owner, 2026-11-28,
 // of costume 11: "make it the default"; ADR-291). They differ on purpose: an outfit changes no gameplay, and another rig
 // in the suites would move every seeded fight (each object draws a uuid from Math.random); costume 11 has its own
-// checks (integ `looks`). `?heroLook=shroud` the Wanderer as before.
+// checks (integ `looks`). `?heroLook=shroud` the Wanderer as before. The game's outfit is now the Tripo hero (the owner,
+// 2026-12-06: "create a PR" to make it the default, ADR-tripo-default); `?heroLook=ref11` is costume 11 as it was.
 export const DEFAULT_LOOK = 'shroud';
-export const GAME_LOOK = 'ref11';
+export { GAME_LOOK };
 export const LOOK_IDS = Object.keys(HERO_LOOKS);
 
 /** The look registered under `id`, or null. */

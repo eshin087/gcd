@@ -114,7 +114,9 @@ not stack history here (that is the devlog's job). Keep each section short.
   his side a little behind the shoulder, the blade rising, the left hand at his chest. Which one plays: `?iaiWhen=bag`
   (each set once per bag, never three running; 'big' / 'kill' were "too rare"); a new set joins MIX_SETS. Turned down
   and deleted: heavy ("hitting empty air"), the air juggle, brutal close combat. The screen-wide slash lines are gone
-  from the deathblow (`?dbScreenCut=1` brings them back) and he lives until its last blow.
+  from the deathblow (`?dbScreenCut=1` brings them back) and he lives until its last blow. After the iai he runs 0.4 s
+  after the last cut (the owner, 2026-12-07: "too much of a delay where gcd is frozen", then "still too slow": the last
+  cut skips his clock to the clip's home ease, `IAI.free`, and the burst's slow-motion is the short `IAI_SLOW`).
 - **[owner, 2026-12-04] Big hits: starburst a** (`?bigHit=a`: a small white star, two tilted rings turning, a
   few drops). Turned down: the glint, the echo, the ember (fire) and the ground ring.
 - **[owner] Grove: an unanswered sword draw costs about half health (75 of 160 + knockdown), not a kill**;
@@ -130,13 +132,32 @@ not stack history here (that is the devlog's job). Keep each section short.
   guards before were turned down: change the hold only when the owner asks.
   On the move his arms keep the guard (the owner's pick 2026-12-06; `?moveGuard=0`: the blade level at the right
   hip, which they called "too flat" from the side and front).
-- **[owner, 2026-12-06] The Tripo model's fixes stay on behind `?heroLook=tripo`** (ADR-tripo-hero): the turned fist
+- **[owner, 2026-12-06] The Tripo model's fixes stay on (the game's look since ADR-tripo-default; `?tripoFix=0` the raw model)** (ADR-tripo-hero): the turned fist
   (`gripRoll`), the arm following the hand (`tripoElbow`), no Tripo run when backing off (`tripoBack`), the run's stop
   from the clip's own step (`tripoStop`, picked). The owner rated each "better" or asked for more, never back: improve
   them, don't revert them. Picked 2026-12-06: `armEnd` with `armStraight` (hit 2 ends fully straight out to the right
   and holds) and `hit3` (the flip: the blade turned up with the arm still out, then hit 3 cut from over the right
   shoulder down to the left; `armChamber`, the rising slash's coil, only applies with `?hit3=0`). Being rated: the
   trousers in the cloak's cloth (`tripoPants`) and the cloak's softer fold shade (`tripoCrease`, `sub` 0.3).
+  Kept 2026-12-06: the cloak shorter, the boots seen from behind (`tripoHem`, `TRIPO_HEM` 0.6 / 0.66), and lower in a
+  run (`tripoRun`, `TRIPO_RUN`; asked "lower still" twice, then waving: the hem's lift ~2-5° over its drape, costume
+  11's springs ~40°, swaying ±26 cm with the stride, `wob` 1.25).
+  [owner, 2026-12-06] At rest the blade shows its FLAT, like costume 11 ("the sword side is full visible"): `tripoRest`
+  sets the hand on its wrist from the forearm outside the cuts, the forearm a little straighter so the hilt's end
+  shows below the fist ("i'm not seeing the bottom tip of the sword"); this reverses `gripRoll`'s edge-on blade at rest
+  only (the cuts keep the turned fist).
+  [owner, 2026-12-06] The sword hand is the SEGMENTED model's own right hand (`gcdsegmentApose.glb`, `tripoHand=seg`,
+  `tripoHand.js` from `scripts/blender/build-tripo-hand.mjs`): "the right hand should look like this. its completely
+  broken". The body is cut from `gcd.glb`, whose sword is fused into the hand, so its glove came out in shards; costume
+  11's fist (`tripoHand=fist`, "Always, on the Tripo look", round 6) was the first fix. Do not go back to cutting the hand
+  from `gcd.glb`. The whole right arm (sleeve, bracer) is that model's too (`tripoArm`, "lets restore the right arm to
+  this model"), its hand's rest turn in the forearm the model's own (`TRIPO_ARM_WRIST`); the rest of the body is still
+  `gcd.glb`'s. With it the coat's hips are drawn back behind the arms and the sleeves' two ragged tails cut at the
+  elbow (`tripoTuck`), after "a lot of the cloak clipping through the hands". The owner, of the arm and hand: "ok this is fixed" (2026-12-06).
+  [owner, 2026-12-06] The model's OWN walk and run play by default on this look (`tripoAnim`, `?tripoAnim=0` the
+  game's), picked over the game's on film (walk, run up and across the screen), though the blade drops out of view
+  beside the leg in them. The look is named "Tripo segmented" in the game (was "Tripo assassin"; the owner: to tell
+  it from "0 - tripo gcd", the planned look that is not segmented). The default look since 2026-12-06 (ADR-tripo-default; the owner: "Yes, follow-up PR" to make it the default): `GAME_LOOK` = `tripo`, its fixes on (`?tripoFix=0` the raw model), costume 11 behind `?heroLook=ref11`.
 - **[owner, 2026-12-01] Sword length B, 1.12 m** (ADR-sword-b); the glacier blade look (deep cold blue, soft
   bloom at rest; ADR-318, `?blade=`). Hit reach did not change with the look.
 - **[owner, 2026-12-01] The light step stops 1 m off the boss's hurt surface** (ADR-lunge-stop, `?lungeStop=`):
@@ -156,6 +177,10 @@ not stack history here (that is the devlog's job). Keep each section short.
   cleave land on the same frames as before.
 - **[owner, 2026-11-30] Guard feet stay planted; the roll rises with the point out at his side** (ADR-308,
   `?guardFeet=a`, `?rollRise=b`).
+- **[owner, 2026-12-06] The Tripo hero's guard crouch is shallower: B** (ADR-guard-sink, `?guardSink=b`; "Only the
+  Tripo hero": every other look keeps `today`'s deep crouch; `a` / `c` the others filmed). The guard sinks the hips 9 cm, the knees 58 deg and pointing ahead
+  (before: 26 cm, 92 deg, pushed out: a frog squat once the feet stayed planted). Picked of three filmed crouches
+  (A 74 deg, B 58, C 45) on the Tripo hero: "the leg movement and bent shape is still looking bad and unnatural".
 - **[owner, 2026-12-02] Smoother joins and gripping feet are ON** (ADR-hero-joins `?joins=c`, ADR-hero-feet-plant
   `?feetPlant=a`; `=0` gives the old motion). Picked on film: a move's way out no longer stops a limb dead, and in his
   cuts a planted foot holds its spot and re-steps instead of sliding. Joins `a` and `b` (inertialization) were worse

@@ -958,23 +958,28 @@ function ghPlace(g, X, Y, Z, at) {
 }
 /** A point in the hand's frame: d along D, n along N, w along Wp, z along the grip. */
 const ghAt = (k, d = 0, n = 0, w = 0, z = 0) => new THREE.Vector3().addScaledVector(GH_D, d * k).addScaledVector(GH_N, n * k).addScaledVector(GH_WP, w * k).addScaledVector(GH_Z, z * k);
-function gripHand(k0) {
+export function gripHand(k0, D = GH_D) {
+  // (`D`: the wrist's side in sword space, when the forearm comes in another way: gear/tripo.js TRIPO_FIST)
+  const N = D === GH_D ? GH_N : new THREE.Vector3().crossVectors(GH_Z, D).normalize();
+  const WP = D === GH_D ? GH_WP : new THREE.Vector3().crossVectors(N, GH_Z).normalize();
+  const ZH = D === GH_D ? GH_ZH : new THREE.Vector3().crossVectors(D, N).normalize();
+  const ghAt = (k, d = 0, n = 0, w = 0, z = 0) => new THREE.Vector3().addScaledVector(D, d * k).addScaledVector(N, n * k).addScaledVector(WP, w * k).addScaledVector(GH_Z, z * k);
   const k = (k0 / 1.12) * 1.06, Z4 = [-0.035, -0.0115, 0.0115, 0.035];
   const fingers = [], knuckles = [];
   Z4.forEach((z, i) => {
     const r = 1 + 0.035 * i; // (the index finger the thickest)
-    fingers.push(sub(ghPlace(ellipsoidGeometry(0.035 * r * k, 0.037 * r * k, 0.0162 * k, { widthSegs: 12, heightSegs: 6 }), GH_WP, GH_N, GH_Z, ghAt(k, 0, 0.004, -0.002, z)), i & 1));
-    knuckles.push(sub(ghPlace(ellipsoidGeometry(0.0135 * k, 0.0115 * k, 0.0112 * k, { widthSegs: 7, heightSegs: 5 }), GH_WP, GH_N, GH_Z, ghAt(k, 0, 0.037, -0.013, z)), (i + 1) & 1));
+    fingers.push(sub(ghPlace(ellipsoidGeometry(0.035 * r * k, 0.037 * r * k, 0.0162 * k, { widthSegs: 12, heightSegs: 6 }), WP, N, GH_Z, ghAt(k, 0, 0.004, -0.002, z)), i & 1));
+    knuckles.push(sub(ghPlace(ellipsoidGeometry(0.0135 * k, 0.0115 * k, 0.0112 * k, { widthSegs: 7, heightSegs: 5 }), WP, N, GH_Z, ghAt(k, 0, 0.037, -0.013, z)), (i + 1) & 1));
   });
   // the back of the hand: a plate from the knuckles to the wrist, flat across the back
-  const back = sub(ghPlace(ellipsoidGeometry(0.038 * k, 0.016 * k, 0.046 * k, { widthSegs: 10, heightSegs: 6 }), GH_D, GH_N, GH_ZH, ghAt(k, 0.03, 0.02)), 0);
+  const back = sub(ghPlace(ellipsoidGeometry(0.038 * k, 0.016 * k, 0.046 * k, { widthSegs: 10, heightSegs: 6 }), D, N, ZH, ghAt(k, 0.03, 0.02)), 0);
   // the palm under it (the heel of the hand over the grip's pommel end)
-  const palm = sub(ghPlace(ellipsoidGeometry(0.03 * k, 0.02 * k, 0.04 * k, { widthSegs: 10, heightSegs: 6 }), GH_D, GH_N, GH_ZH, ghAt(k, 0.03, -0.006)), 1);
+  const palm = sub(ghPlace(ellipsoidGeometry(0.03 * k, 0.02 * k, 0.04 * k, { widthSegs: 10, heightSegs: 6 }), D, N, ZH, ghAt(k, 0.03, -0.006)), 1);
   // the thumb: from the palm's index side, round the grip's front onto the index and middle fingers
-  const t0 = ghAt(k, 0.036, -0.02).addScaledVector(GH_ZH, 0.03 * k), t1 = ghAt(k, 0, -0.036, -0.006, 0.022);
+  const t0 = ghAt(k, 0.036, -0.02).addScaledVector(ZH, 0.03 * k), t1 = ghAt(k, 0, -0.036, -0.006, 0.022);
   const tx = new THREE.Vector3().subVectors(t1, t0), L = tx.length();
   tx.normalize();
-  const ty = new THREE.Vector3().crossVectors(GH_N, tx).normalize(), tz = new THREE.Vector3().crossVectors(tx, ty);
+  const ty = new THREE.Vector3().crossVectors(N, tx).normalize(), tz = new THREE.Vector3().crossVectors(tx, ty);
   const thumb = sub(ghPlace(ellipsoidGeometry(L * 0.62, 0.0135 * k, 0.0145 * k, { widthSegs: 8, heightSegs: 5 }), tx, ty, tz, t0.clone().lerp(t1, 0.55)), 1);
   return { fingers, knuckles, back, palm, thumb };
 }

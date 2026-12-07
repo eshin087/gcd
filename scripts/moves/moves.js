@@ -67,6 +67,20 @@ const HERO = {
     frame: (c, f) => { if (f === 75) c.g.input.setVirtualAxis(0, 0); },
     done: (c, f) => f >= 75 && c.g.player.groundVel && Math.hypot(c.g.player.groundVel.x, c.g.player.groundVel.z) < 0.2,
   },
+  // (the run as the player sees it most: up the screen, away from the camera, his back to it)
+  runFwd: {
+    what: 'a run up the screen (away from the camera) and the stop', dist: 6, max: 3, freeAim: true, tail: 30,
+    start: (c) => { c.setAim(null); c.g.input.setVirtualAxis(0, 1); },
+    frame: (c, f) => { if (f === 75) c.g.input.setVirtualAxis(0, 0); },
+    done: (c, f) => f >= 75 && c.g.player.groundVel && Math.hypot(c.g.player.groundVel.x, c.g.player.groundVel.z) < 0.2,
+  },
+  // (a walk up the screen: the stick tilted 0.4, 1.8 m/s, under the 2.2 m/s where `?tripoAnim=1` plays the model's walk)
+  walkFwd: {
+    what: 'a walk up the screen (the stick at 0.4) and the stop', dist: 6, max: 3.5, freeAim: true, tail: 30,
+    start: (c) => { c.setAim(null); c.g.input.setVirtualAxis(0, 0.4); },
+    frame: (c, f) => { if (f === 120) c.g.input.setVirtualAxis(0, 0); },
+    done: (c, f) => f >= 120 && c.g.player.groundVel && Math.hypot(c.g.player.groundVel.x, c.g.player.groundVel.z) < 0.2,
+  },
   // (the names of the shipped combo's hits, combo a, ADR-240 / ADR-292: shared with tests/integration/moveChecks.mjs)
   hit1_drawCut: chain(1, 1, 'light hit 1 of the shipped combo: the draw cut'),
   hit2_flatBackhand: chain(2, 2, 'light hit 2 (after hit 1): the flat backhand'),
