@@ -104,6 +104,17 @@ not stack history here (that is the devlog's job). Keep each section short.
   drawn sheared away from the camera (`installLean`), so aim at his drawn centre (`dragon.lean`), never his root.
   Under this ending the last blow does NOT ask for the arena slam (`?slam=a`, ADR-arena-throws): the beam's own
   ~1 m drive-back is the weight the owner approved, and a 1.6-3 m throw on top of it was never filmed.
+- **[owner, 2026-12-06] Two deathblows, dealt from a shuffled bag: `?dbMoves=mix`** (ADR-deathblow-moves; the
+  default, the headless suites keep today's). Today's blows ship as they are, the quickening tempo on purpose ("i
+  really like the 'today' one"). The iai (`?dbMoves=iai`): sheathed in a crouch, he zips through to stand behind him,
+  stillness, every cut opens at once, the last knocks him BACKWARDS along the zip and the beam stops 1 m short of the
+  hero; burst `?iaiBurst=c` (the cuts; the round sprays were "circly/fireworks like"). The pose took ten rounds: the
+  hilt beside his left waist, the blade near level with its flat toward his body (the camera sees its thin top), both
+  hands on the hilt (a fist on the blade, holding a scabbard we do not draw, read as clipping), the finish arm out to
+  his side a little behind the shoulder, the blade rising, the left hand at his chest. Which one plays: `?iaiWhen=bag`
+  (each set once per bag, never three running; 'big' / 'kill' were "too rare"); a new set joins MIX_SETS. Turned down
+  and deleted: heavy ("hitting empty air"), the air juggle, brutal close combat. The screen-wide slash lines are gone
+  from the deathblow (`?dbScreenCut=1` brings them back) and he lives until its last blow.
 - **[owner, 2026-12-04] Big hits: starburst a** (`?bigHit=a`: a small white star, two tilted rings turning, a
   few drops). Turned down: the glint, the echo, the ember (fire) and the ground ring.
 - **[owner] Grove: an unanswered sword draw costs about half health (75 of 160 + knockdown), not a kill**;
@@ -250,12 +261,20 @@ not stack history here (that is the devlog's job). Keep each section short.
   not hovering (`?halClips=0` none): both the owner's picks, 2026-12-05 ("Land him", "Yes, give him the five").
   - **[owner, 2026-12-05] The Hauler is 1.8x bigger in every form** ("he's a transformer"; `?haulerSize=b`, the
     default; `0` today's, `a` 1.4x; ADR-hauler-tripo). The Tripo robot is his robot form (the owner, 2026-12-05: "make
-    the new body the default"; `?haulerBody=sheet` body B before it). It prints lighter letters with the model showing
-    between them (`?tripoView=b` at this size: "lower the ascii effect", not drop it; needs the GLB, see the ADR's
-    licence note), runs in on its own run clip (never the thruster skate, never the walk at a run's speed) and keeps
+    the new body the default"; `?haulerBody=sheet` body B before it). It prints the cut's letters, as the live game always
+    has (the owner, 2026-12-06: "go back to the live today version"; the model's textured views, `?tripoView=b` the
+    lighter letters over the model picked 2026-12-05 and `a`, turned down as "too dark and doesn't fit the games
+    artstyle"; they need the GLB, so only dev ever drew them, and they are no longer the default there), runs in on its own run clip (never the thruster skate, never the walk at a run's speed) and keeps
     all five of its attacks; its Iron String is two big blows (kept, 2026-12-05). The axe kick tips over as the
     clip throws it (2026-12-06: "do the before tips over"; `?axeUp=a` the upright one, turned down) and the swap eases
     its width (`?tripoFix=0` the before).
+    He prints in letters two sizes smaller than the rest of the game (4x6 at 1080p), in EVERY form: first the robot
+    (the owner, 2026-12-06, after "the truck ... look very detailed and clear and thats the feel i want on the boss
+    itself too": at the interchange's camera his limbs were 3-4 letters wide and printed as edges), then the same day
+    every vehicle form, the folds and any future form ("make sure all the existing forms and any new future forms also
+    have the same prints in letters as the boss so its consistent"; the whole set is marked, so a new form needs
+    nothing); `?haulerFine=0` the letters before, `1` one size smaller; ADR-hauler-fine). Turned down the same day as too small a change: no stroke marks inside him with smooth
+    shading, a side light, his facets grown into flat panels.
 - **[owner, 2026-12-01] The False Saint fights in a cathedral by day, open to its town** (ADR-saint-cathedral,
   look `warm`): no people shown, no black void above an interior (62 m ceiling), grass outside. His beams'
   floor marks are soot and a cooling glow, no letters (`?fsMarks=glow`).

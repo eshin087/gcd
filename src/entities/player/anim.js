@@ -861,6 +861,7 @@ function swingClip(name) {
       tracks, dir, hand: tracks.find((T) => T.ch === P.rH) ?? null, ch: [...new Set(ch)],
       autoR: has('h') && !has('rp'), autoL: has('l') && !has('lp'), autoHy: !has('hy'), autoHx: !has('hx'), keyedF: has('f'),
       two: keys.some((k) => k.two > 0), // (a two-handed clip keeps its free hand: offHand.js)
+      ownHand: def.ownHand === true, // (a clip that keys its free hand itself keeps it too: the deathblow's iai draw)
       flat: Array.isArray(def.flat) ? def.flat : SW_UP,
       camLift: Number.isFinite(def.camLift) ? def.camLift * SW_DEG : 0, // (camLift(): degrees in swings.js)
       rF: def.rF ?? null, lF: def.lF ?? null, step: def.step ?? null, drag: def.drag ?? 0.22, home: def.home ?? SW_HOME, rearHome: def.rearHome ?? null,
@@ -1224,7 +1225,8 @@ function attackPose(p, A) {
   // its way home included (HeroAnimator._sideHand; it lingers there a moment after: _sideLinger)
   if (k.kind === 'clip' && A.freeHand) {
     const L = offHandLook();
-    if (L && !swingClip(k.clip)?.two) sideHand(p, 0, p, L);
+    const C = swingClip(k.clip);
+    if (L && !C?.two && !C?.ownHand) sideHand(p, 0, p, L);
   }
 }
 
@@ -4761,6 +4763,7 @@ export class HeroAnimator {
     r.flask.visible = f > 0.03;
     r.flask.scale.setScalar(Math.max(0.01, f));
     if (this.freeHand) this._tossSword(); // (before the put-away's: a toss cut in the air recalls the sword through it)
+    if (Number.isFinite(this.stowHold) && this.stowHold > 0) this.stow = Math.max(fin(this.stow), Math.min(1, this.stowHold)); // (the deathblow's iai: sheathed, deathblow.js)
     if (this.freeHand) this._stowSword(this.stow);
   }
 

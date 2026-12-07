@@ -4,6 +4,7 @@ import { markCaster } from '../../../render/pipeline.js';
 import { finish, wheelParts, createHaulerMaterials } from './parts.js';
 import { buildBody, WHEEL_R, bodyOf, foldBodyOf, sheetArmour, modelArmour } from './body.js';
 import { TripoBody, TRIPO_TUNE, TRIPO_FIX } from './tripo.js';
+import { HAULER_FINE } from './tuning.js';
 import { attachPlain } from './tripoPlain.js';
 import { lookOf } from '../duelist/lookSwitch.js';
 import { HAULER_PARTS } from './haulerParts.js';
@@ -191,9 +192,11 @@ export class Hauler {
     if (bodyOf() === 'tripo') {
       this.tripo = new TripoBody(this, (parent, geo, m) => add(parent, geo, m));
       this.tripo.onStep = (s, x, z) => this.onStep?.(s, x, z);
-      // the letters lighter still over the model itself (`b`, the owner's pick at size B, 2026-12-05); ?tripoView=a
-      // lighter, plain no letters, letters the cut's print (dev only: tripoPlain.js; without the GLB the cut's print stays)
-      const tv = lookOf('tripoView', 'b', 'b');
+      // the cut's letter print by default, as the live game draws it (the owner, 2026-12-06: "go back to the live today
+      // version", the model's textured views "too dark and doesn't fit the games artstyle"); review aids (dev only,
+      // tripoPlain.js, need the GLB): ?tripoView=b the letters lighter still over the model itself (the pick of
+      // 2026-12-05, turned down), a lighter, plain no letters
+      const tv = lookOf('tripoView', '0', '0');
       if (tv === 'plain' || tv === 'a' || tv === 'b') this.tripoPlain = attachPlain(this.tripo, tv, this.game?.U);
       this._showTripo(true);
       // the two bodies' shoulder widths (the block's shoulder joints, the Tripo's upper-arm heads, in the body's frame):
@@ -211,6 +214,10 @@ export class Hauler {
     root.updateMatrixWorld(true);
     markCaster(root);
     this.batch = U ? batchRigid(U, root) : null;
+    // (every form in the finer letters: the whole set on the pipeline's second creature grid, so the robot, the
+    // vehicles, the folds and any form added to this set later print alike; HAULER_FINE, ADR-hauler-fine)
+    root.userData.artFine = HAULER_FINE > 0;
+    if (HAULER_FINE > 0) this.game?.pipeline?.setFineArt?.(HAULER_FINE);
   }
 
   // ---------------------------------------------------------------- the surface

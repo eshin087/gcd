@@ -365,6 +365,17 @@ Render helpers for creature modules:
     `printBox`, `?tripoView`; ADR-tripo-saint). A hidden source is skipped unless it sets `userData.boxHidden = true`
     (a batched part another mesh draws in its place: the Hauler's Tripo model over its letter parts,
     `hauler/tripoPlain.js`).
+  - **A creature printed in finer letters** (ADR-hauler-fine) **[contract]**: `pipeline.setFineArt(steps)` (0 = off)
+    asks for a second creature grid `steps` fonts down the zoom ladder (`wyrmArtLadder`) from the creature cell drawn
+    now (1080p: 6x9 -> 5x8 -> 4x6; never past the ladder's last). A rigid set whose root carries
+    `userData.artFine = true` is that creature: `_updateActorBoxes()` gathers its sources into `uFineBox` and
+    `_updateFineArt()` writes `uFine` (x on, yz the cell px), `tFineArt` and `uFineAtlas` (the atlas's sets, cached
+    with the ladder's in `_wyrmAtlasCache`). Inside `uFineBox` the wyrm branch of `cellMain()` counts its cells on
+    `uFine.yz` from the same anchor (`uWyrmAnchor`) and `artLetters` reads `tFineArt` (`gFine`); everything else in
+    the branch (outline strokes, taps, ripple) is unchanged. Today: the whole Hauler, every form (the robot, the
+    vehicles, the folds; `hauler.js` marks the set's root at build, `HAULER_FINE` in `hauler/tuning.js`): a form added to
+    his set later is printed the same with no change. A creature that dissolves letter by letter (`U.uWyrmGrid`, letGo.js)
+    counts the main grid's cells, so it must not be marked `artFine`.
   - **A human boss drawn as a creature too** (ADR-tripo-tian-lei) **[contract]**: a rigid set whose root carries
     `userData.artToo = true` counts as a `FLAG.ART` creature in `_updateActorBoxes()` (its `uWyrmBox` from the set's
     own sources), so unbatched `FLAG.ART` meshes under it are printed by the creatures' letter pass. Tian Lei's Tripo
