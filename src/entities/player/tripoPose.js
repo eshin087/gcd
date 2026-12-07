@@ -37,9 +37,10 @@ const q = (name) => {
     return null;
   }
 };
-const pick = (name, table) => {
+// (`def`: the owner's pick, the default on the Tripo look; `?<switch>=0` brings back the motion before it)
+const pick = (name, table, def = '0') => {
   const v = q(name);
-  return v && Object.hasOwn(table, v) ? v : '0';
+  return v === '0' ? '0' : v && Object.hasOwn(table, v) ? v : def;
 };
 
 // ---------------------------------------------------------------- the guard
@@ -69,9 +70,10 @@ export const TRIPO_RUN_SWORD = Object.freeze({
   b: Object.freeze({ bend: 0.8, game: true }),
 });
 
-export const TRIPO_GUARD_ID = pick('tripoGuard', TRIPO_GUARD);
+// the owner's picks, 2026-12-07 (the decision page): guard b, run sword a; neither charge (a new one is being made)
+export const TRIPO_GUARD_ID = pick('tripoGuard', TRIPO_GUARD, 'b');
 export const TRIPO_CHARGE_ID = pick('tripoCharge', TRIPO_CHARGE);
-export const TRIPO_RUN_SWORD_ID = pick('tripoRunSword', TRIPO_RUN_SWORD);
+export const TRIPO_RUN_SWORD_ID = pick('tripoRunSword', TRIPO_RUN_SWORD, 'a');
 /** A rig wearing the Tripo model. */
 export const isTripoRig = (rig) => rig?.loadout?.waist === 'tripo.coat';
 /** The guard / charge / run-sword option for this rig, or null (today's motion). */
