@@ -246,13 +246,13 @@ const elbowOn = (() => {
     return true;
   }
 })();
-// THE RIGHT ARM FROM THE SEGMENTED MODEL (`?tripoArm=0` gcd.glb's; with `?tripoFix=1`; gear/tripo.js, tripoHand.js): its
+// THE RIGHT ARM FROM THE SEGMENTED MODEL (`?tripoArm=0` gcd.glb's; with the fixes, on unless `?tripoFix=0`; gear/tripo.js, tripoHand.js): its
 // sleeve and bracer on the upper arm and forearm, so the hand's rest turn in the forearm is that model's own (as it holds
 // its fist), not gcd.glb's run clip's.
 export const TRIPO_ARM_SEG = (() => {
   try {
     const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
-    return !!q && q.get('tripoFix') === '1' && q.get('tripoArm') !== '0';
+    return !!q && q.get('tripoFix') !== '0' && q.get('tripoArm') !== '0';
   } catch {
     return false;
   }

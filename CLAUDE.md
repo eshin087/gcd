@@ -82,7 +82,7 @@ owner's picks; kata, stretch, palm, shoo behind it) and the fairy's ways `?fairy
 `loops,perch,explore,startle`; `burst` behind it), `?fairyHide=1` the fairy hidden behind him (ADR-322; Lab: `antics`, `fairy`).
 The sword is the crystal blade D, glacier (ADR-318; `?blade=0` the dark steel before, `a|b|c` the looks turned down,
 at the length before the crystal looks (ADR-sword-b, the owner's pick B: 1.12 m; `?bladeLen=` metres added, -0.25 .. 0.3, `0.116` the glacier's length before; `?bladeW=` the blade's width factor); Lab: `blade`; the headless suites build the steel before).
-The hero wears costume 11 by default (ADR-291, `GAME_LOOK`; the headless suites build the Wanderer, `DEFAULT_LOOK`):
+The hero wears the Tripo segmented look by default (ADR-tripo-default, `GAME_LOOK`, the owner's call 2026-12-06; its fixes are on, `?tripoFix=0` the raw model; `?heroLook=ref11` costume 11, the default before, ADR-291; the headless suites build the Wanderer, `DEFAULT_LOOK`):
 `?heroLook=shroud` the Wanderer as before; kept for later use (ADR-089): `?heroLook=robe|swallow|warden`
 (`-shade`: the face in shadow) and `?sword=sheet|ribbon|crescent` dress the hero (Lab: OUTFIT, sword);
 `?wyrmTop=0|a|b` the drake head from above before the owner's pick `c` (ADR-189); `?wyrmFace=old` gives the wyrm the face it had before the drake (ADR-124), `skull|loong|demon` (ADR-120)

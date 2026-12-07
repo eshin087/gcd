@@ -41,9 +41,10 @@ export const HERO_LOOKS = Object.freeze({
 // headless suite builds it. GAME_LOOK: the outfit the game starts in when the URL names none (the owner, 2026-11-28,
 // of costume 11: "make it the default"; ADR-291). They differ on purpose: an outfit changes no gameplay, and another rig
 // in the suites would move every seeded fight (each object draws a uuid from Math.random); costume 11 has its own
-// checks (integ `looks`). `?heroLook=shroud` the Wanderer as before.
+// checks (integ `looks`). `?heroLook=shroud` the Wanderer as before. The game's outfit is now the Tripo hero (the owner,
+// 2026-12-06: "create a PR" to make it the default, ADR-tripo-default); `?heroLook=ref11` is costume 11 as it was.
 export const DEFAULT_LOOK = 'shroud';
-export const GAME_LOOK = 'ref11';
+export const GAME_LOOK = 'tripo';
 export const LOOK_IDS = Object.keys(HERO_LOOKS);
 
 /** The look registered under `id`, or null. */

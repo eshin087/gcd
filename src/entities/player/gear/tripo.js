@@ -29,12 +29,14 @@ import { TRIPO_HAND_PARTS, TRIPO_HAND_FIST, TRIPO_HAND_FORE, TRIPO_ARM_PARTS, TR
 // The cloth is drawn inside too (the `lining` ink, back faces): the model's cloak is one thin sheet, and through its
 // openings the culled inside showed as holes.
 
-/** `?tripoFix=1`: the adjustments made for the model before (the hood lifted, the cloth on costume 11's cloth joints,
- *  drawn inside too). Off by default (the owner, 2026-12-05, of a new model: "don't do any of the code fixes yet. i want
- *  to first see how the default new model does in game before we adjust it"): the model as it is, its cloth rigid. */
+/** The adjustments made for the model (the hood lifted, the cloth on costume 11's cloth joints, drawn inside too, the
+ *  segmented right arm and hand). ON in the game (the owner, 2026-12-06: the Tripo hero is the game's, ADR-tripo-default;
+ *  before it was `?tripoFix=1`, off by default after "don't do any of the code fixes yet. i want to first see how the
+ *  default new model does in game before we adjust it", 2026-12-05). `?tripoFix=0` the model as it is, its cloth rigid.
+ *  Off in the headless suites (no `location`): they build the base rig. */
 export const TRIPO_FIX = (() => {
   try {
-    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoFix') === '1';
+    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoFix') !== '0';
   } catch {
     return false;
   }

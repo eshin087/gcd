@@ -130,7 +130,7 @@ not stack history here (that is the devlog's job). Keep each section short.
   guards before were turned down: change the hold only when the owner asks.
   On the move his arms keep the guard (the owner's pick 2026-12-06; `?moveGuard=0`: the blade level at the right
   hip, which they called "too flat" from the side and front).
-- **[owner, 2026-12-06] The Tripo model's fixes stay on behind `?heroLook=tripo`** (ADR-tripo-hero): the turned fist
+- **[owner, 2026-12-06] The Tripo model's fixes stay on (the game's look since ADR-tripo-default; `?tripoFix=0` the raw model)** (ADR-tripo-hero): the turned fist
   (`gripRoll`), the arm following the hand (`tripoElbow`), no Tripo run when backing off (`tripoBack`), the run's stop
   from the clip's own step (`tripoStop`, picked). The owner rated each "better" or asked for more, never back: improve
   them, don't revert them. Picked 2026-12-06: `armEnd` with `armStraight` (hit 2 ends fully straight out to the right
@@ -155,7 +155,7 @@ not stack history here (that is the devlog's job). Keep each section short.
   [owner, 2026-12-06] The model's OWN walk and run play by default on this look (`tripoAnim`, `?tripoAnim=0` the
   game's), picked over the game's on film (walk, run up and across the screen), though the blade drops out of view
   beside the leg in them. The look is named "Tripo segmented" in the game (was "Tripo assassin"; the owner: to tell
-  it from "0 - tripo gcd", the planned look that is not segmented). Not the default look yet ("not yet").
+  it from "0 - tripo gcd", the planned look that is not segmented). The default look since 2026-12-06 (ADR-tripo-default; the owner: "Yes, follow-up PR" to make it the default): `GAME_LOOK` = `tripo`, its fixes on (`?tripoFix=0` the raw model), costume 11 behind `?heroLook=ref11`.
 - **[owner, 2026-12-01] Sword length B, 1.12 m** (ADR-sword-b); the glacier blade look (deep cold blue, soft
   bloom at rest; ADR-318, `?blade=`). Hit reach did not change with the look.
 - **[owner, 2026-12-01] The light step stops 1 m off the boss's hurt surface** (ADR-lunge-stop, `?lungeStop=`):
