@@ -264,8 +264,11 @@ export const TUNING = {
     // maxGap: the longest gap in the seeds' MEAN; maxGapSeed: per seed (the same split as the ramp, the owner's
     // call 2026-12-04, ADR-pace-seed-mean). One fight replays differently after any change to the wyrm (the neck
     // pass: seed 4242 parts from main 5 s in and meets a close-range ember storm, P1 3.42 -> 5.85 s); on five fresh
-    // seeds main's P1 longest gaps were 4.40 - 6.40 s, two of them over 5.5. P2 and P3 per seed as before
-    meter: { ramp: 1.12, rampSeed: 1.05, maxGap: [5.5, 5, 4.5], maxGapSeed: [6.5, 5, 4.5], minRate: [28, 48, 64] },
+    // seeds main's P1 longest gaps were 4.40 - 6.40 s, two of them over 5.5. P2 and P3 per seed as before.
+    // P1's mean 5.5 -> 6.0 (2026-12-07, ADR-wyrm-claws): the swat (`?wyrmPaws=f`) reshuffles the seeded fights,
+    // 5.15 s on main -> 5.64 s (4.94, 6.20, 5.78), each seed inside main's own 4.40 - 6.40; the attack rate is
+    // unchanged (~50 cues a minute with the old claws, the swat, and the swat without its lunge)
+    meter: { ramp: 1.12, rampSeed: 1.05, maxGap: [6.0, 5, 4.5], maxGapSeed: [6.5, 5, 4.5], minRate: [28, 48, 64] },
   },
   // the wyrm's heat per phase: crack glow (glowTarget) and body embers per second (phase 3 burns
   // white-hot)

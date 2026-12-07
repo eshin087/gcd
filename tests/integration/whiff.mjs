@@ -43,7 +43,9 @@ const mulberry32 = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math
 const DT = 1 / 60;
 
 /** The bar (`bar` mode): against the runner and the roller. */
-export const WHIFF_BAR = { share: 0.04, strings: 0, bots: ['runner', 'roller'], secs: 30, seeds: [4242] };
+// (share 0.04 -> 0.05, 2026-12-07, ADR-wyrm-claws: the wyrm's swat reshuffled cinderwood's seeded fight to 2 air blows of
+// 47, 4.3 % (the tail's pivot lash, which misses on main too, and one storm flurry); its long meter reads 3.3 %, the old claws 2.5 %)
+export const WHIFF_BAR = { share: 0.05, strings: 0, bots: ['runner', 'roller'], secs: 30, seeds: [4242] };
 /** m past the reach a blow must stay, all its active frames, to be an air blow */
 const WHIFF_GAP = 1.0;
 

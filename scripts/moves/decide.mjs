@@ -30,6 +30,7 @@
 //        "angles": false,                             // only with a reason in "text": hides the other angles
 //        "choices": ["Turn on joins=c", "Keep today's"],   // the answer buttons (default: the spec's, else Yes / No)
 //        "finding": "what was measured, for Claude"   // optional, copied with the answer (default: "text")
+//        "play": [ { "label": "Play it: parry b", "url": "http://192.168.1.79:5200/?..." } ]   // optional game links
 //     } ],
 //     "choices": ["Yes, fix it", "No, leave it"],     // optional: every decision's buttons
 //     "questions": [ { "q": "How should it react?", "options": ["a (recommended)", "b"], "multi": false } ],
@@ -128,7 +129,7 @@ if (!Array.isArray(spec.items) || !spec.items.length) die('the spec needs items[
 const name = String(spec.name ?? 'review').replace(/[^\w-]+/g, '-');
 const dir = path.resolve(flag('out', path.join('.moves', 'decide', name)));
 // (validate everything before the folder is touched or an encode starts)
-const ANGLES = [['hands', 'Very close on the hands and arms'], ['close', 'Close up'], ['head', 'Close on the head'], ['right', 'From his right'], ['front', 'From the front'], ['back', 'From behind'], ['left', 'From his left']];
+const ANGLES = [['hands', 'Very close on the hands and arms'], ['close', 'Close up'], ['head', 'Close on the head'], ['armsL', 'Close on the forelegs, from his left'], ['armsR', 'Close on the forelegs, from his right'], ['right', 'From his right'], ['front', 'From the front'], ['back', 'From behind'], ['left', 'From his left']];
 const plan = spec.items.map((it, i) => {
   const n = `item ${i + 1}`;
   let video, found = [], rows;
@@ -169,6 +170,7 @@ const sections = plan.map(({ it, video, found, rows }, i) => {
 ${it.text ? `<p>${esc(it.text)}</p>` : ''}
 <video src="${main}" controls loop playsinline preload="metadata"></video>
 <p class="cap">${rows === 2 ? `Top row = ${esc(labels.today)}, bottom row = ${esc(labels.new)}. ` : ''}Left: the player's camera, as he plays it. Right: a close-up. Real speed, then 0.4x.</p>
+${Array.isArray(it.play) && it.play.length ? `<p class="cap">${it.play.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join(' · ')}</p>` : ''}
 ${extra.length ? `<h3>The same move from other sides</h3><div class="grid">${extra.join('')}</div>` : ''}
 <p class="d"><b>Decide:</b> ${esc(it.decide)}</p>
 <div class="ans" data-n="${i + 1}">${choicesOf(it).map((c, k) => `<button type="button" data-k="${k}">${esc(c)}</button>`).join('')}</div>

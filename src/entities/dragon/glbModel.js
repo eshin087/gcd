@@ -316,6 +316,11 @@ function setup(h, model, gltf, mode, userScale, dragon) {
         bend: L.bend.clone().applyQuaternion(glbRest(rootBone).clone().invert()), pv: L.bend.clone(),
         // the foot planted: its rest turn against the body's (Root's), so it stays flat on the ground
         flat: glbRest(rootBone).clone().invert().multiply(glbRest(L.end)),
+        // (a fore paw) its claws in the paw bone's own frame: the axis from the wrist and the length (model units)
+        claw: L.kind === 'arms' ? clawAxis(src, L.end, g) : null,
+        padS: 0, // (the pad's turn, eased)
+        // (a fore paw) its pad: straight down at rest (the GLB stands on its pads), in the paw bone's own frame
+        sole: L.kind === 'arms' ? new THREE.Vector3(0, -1, 0).applyQuaternion(glbRest(L.end).clone().invert()) : null,
       });
     }
   }
@@ -323,8 +328,17 @@ function setup(h, model, gltf, mode, userScale, dragon) {
   const NB = new THREE.Vector3(), NC = new THREE.Vector3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion();
   const _u = new THREE.Vector3(), _w = new THREE.Vector3();
   const qFlat = new THREE.Quaternion(), qFollow = new THREE.Quaternion();
+  const CD = new THREE.Vector3(), CT = new THREE.Vector3(), CE = new THREE.Vector3();
   const LIFT_FULL = 1.2 / 1.875; // (model units) a foot this high off the ground follows its leg fully
-  const footIK = () => {
+  // (the swat) the lifted paw's pad turned toward the hero: at most `max` rad about the forearm, `fore` of it as the
+  // forearm's roll (the rest at the wrist), aimed at the hero `y` m above his feet. One way round only (the left paw one
+  // way, the right mirrored): the shorter way round flipped between the two ways in 0.1 s as the forearm rose. A target
+  // a little the other way (`back` rad) eases the turn to 0. (`?wyrmPad=up`: rolled the other way, palm up toward the
+  // game's camera, 60 degrees above the line to the hero: the owner 2026-12-07 "no its doing it the opposite way";
+  // `?wyrmPad=0`: the paw as the owner first saw `f`, its pad out to the side)
+  const padQ = new URLSearchParams(globalThis.location?.search ?? '').get('wyrmPad');
+  const PAD_TURN = { max: Math.PI / 2, fore: 0.5, y: 2, rise: Math.PI / 3, up: padQ === 'up', back: Math.PI / 3, rate: 8, on: padQ !== '0' };
+  const footIK = (dt = 1 / 60) => {
     for (const L of legs) {
       relP(L.b1, LA);
       relP(L.b2, LB);
@@ -342,6 +356,18 @@ function setup(h, model, gltf, mode, userScale, dragon) {
         if (LT.y < L.minY) L.minY = LT.y;
         LT.y += L.hG - L.minY;
       }
+      // (`?wyrmPaws=d`, ADR-wyrm-claws) a keyed claw blow (pose.pawAim): the claws ON the rig's toe (the hit sphere), the
+      // paw along the blow's own claw direction, the elbow to the rig's elbow side; blended by how much the blow holds it
+      let aw = 0;
+      if (L.claw && toe) {
+        const rs = dragon?.rig?.s, pa = dragon?.pose?.pawAim?.[L.k];
+        if (rs && pa) aw = Math.min(1, (rs.pawAimW?.[L.k] ?? 0) * Math.max(rs.pawW?.[L.k] ?? 0, rs.rear ?? 0, rs.airborne ?? 0));
+        if (aw > 0.001) {
+          CD.copy(pa.dir).applyQuaternion(rootQInv).normalize();
+          CT.copy(toe).applyMatrix4(rootInv).addScaledVector(CD, -L.claw.len);
+          LT.lerp(CT, aw);
+        } else aw = 0;
+      }
       const a = LA.distanceTo(LB), b = LB.distanceTo(LC);
       _d.subVectors(LT, LA);
       let dist = _d.length();
@@ -352,6 +378,15 @@ function setup(h, model, gltf, mode, userScale, dragon) {
       // elbow instead, the arm flipped 40-50 degrees in a frame whenever the drake's planted arm stood nearly
       // straight: its elbow crossed the shoulder-to-foot line from one side to the other.)
       _v.copy(L.bend).applyQuaternion(rootEntry.rel);
+      if (aw > 0) {
+        // the rig's elbow off the shoulder -> wrist line, unit, blended in
+        const el = dragon.rig.pt.arms?.[L.k]?.elbow;
+        if (el) {
+          CE.copy(el).applyMatrix4(rootInv).sub(LA);
+          CE.addScaledVector(_d, -CE.dot(_d));
+          if (CE.lengthSq() > 1e-8) _v.normalize().lerp(CE.normalize(), aw);
+        }
+      }
       _v.addScaledVector(_d, -_v.dot(_d));
       if (_v.lengthSq() > 1e-6) L.pv.copy(_v.normalize());
       else _v.copy(L.pv);
@@ -371,6 +406,67 @@ function setup(h, model, gltf, mode, userScale, dragon) {
       qFlat.copy(rootEntry.rel).multiply(L.flat);
       qFollow.copy(L.e2.rel).multiply(L.eEnd.restLocal);
       qFlat.slerp(qFollow, Math.min(1, Math.max(0, up / LIFT_FULL)));
+      if (aw > 0) {
+        // the paw swung (from following its forearm) so its claws point along the blow's direction: the wrist curls
+        // and snaps with the keys
+        _u.copy(L.claw.axis).applyQuaternion(qFollow);
+        q1.setFromUnitVectors(_u, CD);
+        q2.copy(qFollow).premultiply(q1);
+        qFlat.slerp(q2, aw);
+      }
+      // (`?wyrmPaws=f`, the swat) the wrist's curl: the paw turned about the wrist's hinge (across the forearm and the
+      // elbow's bend side), as much as it is lifted. + cocks it back, the claws up: measured on the GLB's bones the
+      // wrist's bend reaches -23 degrees at the swat's cock, inside the -39 .. 6 of the stomps and the pounce; the other
+      // way (+23) folded the paw back under itself, as the owner turned down on `d`
+      const cu = L.claw ? dragon?.rig?.s?.pawCurl?.[L.k] ?? 0 : 0;
+      if (Math.abs(cu) > 1e-3 && Number.isFinite(cu)) {
+        _u.subVectors(NC, NB).normalize();
+        _w.crossVectors(_u, L.pv);
+        if (_w.lengthSq() > 1e-8) {
+          q1.setFromAxisAngle(_w.normalize(), cu * Math.min(1, Math.max(0, up / LIFT_FULL)));
+          qFlat.premultiply(q1);
+        }
+      }
+      // (`?wyrmPaws=f`, the swat; the owner 2026-12-07: "the paw bottom needs to be showing when it lifts its paw") the
+      // pad turned toward the hero while the paw is raised: the forearm and the paw rolled about the forearm (the
+      // wrist's turn, shared so neither joint twists past what the stomps do), by the keyed weight (pose.pawSole) and
+      // how far the paw is lifted. Cocked out wide without it, the pad faced out to the side and a little down
+      const so = L.sole && PAD_TURN.on ? dragon?.rig?.s?.pawSole?.[L.k] ?? 0 : 0;
+      const hp = dragon?.game?.player?.position;
+      if (so > 1e-3 && Number.isFinite(so) && hp && Number.isFinite(hp.x)) {
+        _u.subVectors(NC, NB).normalize();
+        CT.copy(L.sole).applyQuaternion(qFlat); // the pad now
+        if (PAD_TURN.up) {
+          // (`?wyrmPad=up`: up, and toward the hero)
+          CE.copy(hp).applyMatrix4(rootInv).sub(NC).setY(0);
+          if (CE.lengthSq() > 1e-8) CE.normalize().multiplyScalar(Math.cos(PAD_TURN.rise));
+          CE.y = Math.sin(PAD_TURN.rise);
+        } else CE.set(hp.x, hp.y + PAD_TURN.y, hp.z).applyMatrix4(rootInv).sub(NC); // (at the hero)
+        CT.addScaledVector(_u, -CT.dot(_u));
+        CE.addScaledVector(_u, -CE.dot(_u));
+        if (CT.lengthSq() > 1e-8 && CE.lengthSq() > 1e-8) {
+          CT.normalize();
+          CE.normalize();
+          // (the turn its one way, 0 .. 2 pi; past `max` held there, the last `back` of the circle easing back to 0:
+          // continuous all the way round)
+          const sg = (L.k === 0 ? -1 : 1) * (PAD_TURN.up ? -1 : 1);
+          let a = Math.atan2(_w.crossVectors(CT, CE).dot(_u), CT.dot(CE)) * sg;
+          if (a < 0) a += 2 * Math.PI;
+          const M = PAD_TURN.max, B2 = 2 * Math.PI - PAD_TURN.back;
+          a = a <= M ? a : a < B2 ? M : (M * (2 * Math.PI - a)) / PAD_TURN.back;
+          // (eased, `rate` 1/s: as the paw swept past the hero in the strike the aim swung 38 degrees and back in three
+          // frames, a pop at the wrist)
+          if (Number.isFinite(a)) L.padS += (a - L.padS) * (1 - Math.exp(-PAD_TURN.rate * Math.max(0, Math.min(0.1, dt))));
+          const ang = L.padS * sg * Math.min(1, so) * Math.min(1, Math.max(0, up / LIFT_FULL));
+          if (Number.isFinite(ang) && Math.abs(ang) > 1e-4) {
+            q1.setFromAxisAngle(_u, ang * PAD_TURN.fore);
+            L.e2.rel.premultiply(q1);
+            L.b2.quaternion.copy(inv.copy(L.e1.rel).invert().multiply(L.e2.rel));
+            q1.setFromAxisAngle(_u, ang);
+            qFlat.premultiply(q1);
+          }
+        }
+      } else if (L.claw) L.padS = 0;
       L.end.quaternion.copy(inv.copy(L.e2.rel).invert().multiply(qFlat));
     }
   };
@@ -551,7 +647,7 @@ function setup(h, model, gltf, mode, userScale, dragon) {
     }
     if (legs.length) {
       if (!neck) rootBone.updateMatrixWorld(true);
-      footIK();
+      footIK(dt);
     }
     for (const F of fingers) {
       // each finger from the GLB's wrist to the drake's finger tip there (rig.pt.wings[k].tips[i], world), swung
@@ -695,6 +791,41 @@ function addGUV(geo, skeleton, g) {
     out[v * 2 + 1] = ang * r * g;
   }
   geo.setAttribute('aGUV', new THREE.BufferAttribute(out, 2));
+}
+
+/**
+ * (`?wyrmPaws=d`) A fore paw's claws in its bone's own frame: the unit axis from the wrist to the claw tips (the mean of
+ * the paw's farthest 8 % of vertices, those the paw bone holds most) and that length in model units (x g). Null when the
+ * mesh does not say.
+ */
+function clawAxis(mesh, bone, g) {
+  const sk = mesh.skeleton, geo = mesh.geometry;
+  const bi = sk.bones.indexOf(bone);
+  const pos = geo.attributes.position, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
+  if (bi < 0 || !pos || !si || !sw) return null;
+  const inv = sk.boneInverses[bi];
+  const pts = [];
+  for (let v = 0; v < pos.count; v++) {
+    let best = -1, bw = -1;
+    for (let k = 0; k < 4; k++) {
+      const w = sw.getComponent(v, k);
+      if (w > bw) {
+        bw = w;
+        best = si.getComponent(v, k);
+      }
+    }
+    if (best !== bi || bw < 0.6) continue;
+    pts.push(new THREE.Vector3().fromBufferAttribute(pos, v).applyMatrix4(inv));
+  }
+  if (pts.length < 10) return null;
+  pts.sort((a, b) => b.lengthSq() - a.lengthSq());
+  const n = Math.max(3, Math.round(pts.length * 0.08));
+  const tip = new THREE.Vector3();
+  for (let i = 0; i < n; i++) tip.add(pts[i]);
+  tip.divideScalar(n);
+  const len = tip.length();
+  if (!(len > 1e-5)) return null;
+  return { axis: tip.clone().divideScalar(len), len: len * g };
 }
 
 // Where this GLB's eyes are, in its mesh space: two small red dots low on the snout, found by rendering the

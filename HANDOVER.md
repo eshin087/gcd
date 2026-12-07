@@ -214,6 +214,30 @@ not stack history here (that is the devlog's job). Keep each section short.
   limits read "a bit stiff", round 5's "still too stiff"; **[owner, 2026-12-06] give `b`** of three, `?tailGive=a|b|c`:
   the outer half whips; then "when the dragon stops turning, the tail still wiggles": `TAIL_STRIKE.settle` damps it
   once nothing drives it; at 2.2 it "stops too dead"; **[owner, 2026-12-06] settle `a`**, one swing back then it fades, `?tailSettle=a|b|dead|0`), and what the striking tail sweeps through breaks as it passes (`world.tailStrike`), and the buffet's downstroke rumbles and cracks the floor (`WING_GROUND`).
+  **[owner, 2026-12-06] Every fire comes from its mouth** (ADR-fire-tells): smoke from the nose and jaws before it,
+  spells spat from the jaws (not written in place), each wave's spark on the fire itself 0.35 s out, red kept for
+  dodge-only (the phoenix's spark is red, on the bird); the snap's burning ground rolls out from the jaws.
+  **[owner, 2026-12-06] Its forelegs only stomp (up and down, in front) or swipe** ("study the skeleton rig"): a cat's
+  or lizard's leg, elbow back; no paw over the head, behind the shoulder or out wide and high. **[owner, 2026-12-07]
+  Natural: the leap stomp, the quake stomp, the pounce** (OK: the rear-up, its peak too high; bad: the claw swipe, the
+  claws, the white overhead, the jab): the paw stays under the chest on its own side and the BODY gives the blow its
+  height (sits back, pitches, drops). The claws and the overhead rebuilt that way: `?wyrmPaws=c` (ADR-wyrm-paws),
+  **turned down 2026-12-07: "still looks really stiff and unnatural"**; then keyed like an animator's curves
+  (`?wyrmPaws=d`, ADR-wyrm-claws: the paw's own path, the claws' aim and the elbow's side keyed in the chest's frame,
+  the body leading it), **turned down 2026-12-07: "the claw hand area is bending down unnaturally"; the arm bends
+  only at the shoulder, the elbow and the wrist** (the owner's marks on the model). Then `?wyrmPaws=e`: d's keys,
+  the paw in line with its forearm and the model's own elbow, as every other paw blow: **2026-12-07 "much better",
+  but "the arm is too stiff ... swat a fly ... a sideways swipe and hit the ground naturally" (it swept through the
+  air and landed after the blow)**. Then `?wyrmPaws=f`: e's arm, the swipe as a swat (cocked out wide, the elbow
+  folded, the paw cocked back on its wrist (-23 degrees, the stomps' way; the palm's way folds it under as on `d`),
+  swung across INTO the ground in the strike, the body falling onto the planted paw and lunging on after a far hero;
+  **the default since the owner's pick, 2026-12-07: the claw combo "Yes, keep it", then "Yes, ship both"**;
+  `?wyrmPaws=0` the blows before): **2026-12-07 "getting better"; no trail; "the paw bottom needs to be showing when it lifts its
+  paw for both left and right attacks"**: the swat draws no trail and the raised paw rolls its pad toward the hero
+  (the forearm and paw rolled about the forearm, 90 degrees at most, one way round; `?wyrmPad=0` the paw before).
+  **Palm up (the pad to the camera above) turned down 2026-12-07: "no its doing it the opposite way"**
+  (`?wyrmPad=up`). Fix a bad-looking arm in the drake's paths and body, not in the model's IK (the pad's roll is the
+  one turn the IK adds, about the forearm itself); never aim the paw against its forearm.
 - **[owner, 2026-12-04] The wyrm's neck** (ADR-wyrm-neck, `?wyrmNeck=0` the neck before): the chest turns and dips
   after the head (CARRY: "More" in round 1, "about right" at yawK 0.6 / yawMax 0.55 / pitchMax 0.3; only in the
   idle, the walk and the head-led moves, `CARRY_MOVES`: in a paw, wing or tail move the chest carries the blows'
@@ -338,6 +362,9 @@ not stack history here (that is the devlog's job). Keep each section short.
 - A terminal / screen-filter finish, or a typed lattice ground (2026-11-14).
 - Screen grade, dimming or vignettes for a single perfect parry / dodge (2026-11-23).
 - The Hauler's drill and beast forms (2026-12-01).
+- The wyrm's foreleg IK override `?wyrmArms=b` (elbow held open, the lifted paw straightened; 2026-12-06: "got worse").
+- The wyrm's paw paths lifted to the shoulder with the body still `?wyrmPaws=b` (2026-12-06: "still look bad"; the
+  paw went over the chest while the body hardly moved).
 
 ## Tuned on purpose
 

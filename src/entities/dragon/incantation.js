@@ -2,6 +2,7 @@ import { SCALE } from './tuning.js';
 import { BROOD } from './tuningBrood.js';
 import { K_FIRE, K_VOID } from '../enemies/duelist/fx.js';
 import { FIRE_PALETTES } from '../../render/firePalettes.js';
+import { fireSpitOn, spitTime, spitAt } from './fireWarn.js';
 
 // The wyrm's incantation (ADR-197): the roar that opens a cast spell, and the seal of burning script
 // it draws on the ground round it (or hanging before its jaws), in the fire field's small letters
@@ -163,6 +164,14 @@ export class Incantation {
       else this._flat(c);
     }
     if (c.ink !== 'fire') this._dress(c.ink);
+    // a circle away from the wyrm on the ground is spat there first (fireWarn.js FIRE_SPIT): a bolt from its jaws, and
+    // the circle starts writing itself where it lands (its own clock waits; the spell's does not)
+    c.spitLeft = 0;
+    const jaws = c.kind === 'ground' && !c.under && fireSpitOn() && d.rig?.pt?.mouth ? (d.fx?._jaws?.(d.rig.pt.mouth) ?? d.rig.pt.mouth) : null;
+    if (jaws && Number.isFinite(jaws.x + jaws.y + jaws.z)) {
+      c.spitFrom = { x: jaws.x, y: jaws.y, z: jaws.z };
+      c.spitT = c.spitLeft = spitTime(jaws, c.x, c.y, c.z);
+    }
     this.live++;
     return c.id;
   }
@@ -232,6 +241,15 @@ export class Incantation {
         continue;
       }
       n++;
+      if (c.spitLeft > 0) {
+        // the bolt in flight: the circle is not written yet
+        c.t -= step;
+        c.flashT -= step;
+        c.spitLeft = Math.max(0, c.spitLeft - step);
+        const B = spitAt(c.spitFrom, c, 1 - c.spitLeft / c.spitT, this._q);
+        this.d.fx?.spitBolt?.(B.x, B.y, B.z, B.vx, B.vy, B.vz);
+        continue;
+      }
       if (c.follow) this._toJaws(c);
       else if (c.under) this._toRoot(c);
       else if (c.kind === 'jaws') this._toCamera(c);
