@@ -20,7 +20,7 @@
 // strikes from `gap` m (following him, or a short step back for room), and every blow drives him back `shove` m; c) A CLEAN
 // CONTACT: the heat flash at each contact smaller, moved to his far side and gone with the hit-pause's first
 // frames, the exit burst thinner, his white hurt flash dim. `all`: the three. '0': as before. Damage never changes.
-import { clamp, lerp } from '../../core/math.js';
+import { clamp, lerp, smoothstep } from '../../core/math.js';
 import { mulberry32 } from '../../core/rng.js';
 import { DEFENSE } from '../../combat/rules.js';
 import { streakTier } from '../../combat/streak.js';
@@ -89,10 +89,15 @@ const throughOn = () => DB_THROUGH.mode !== '0';
 //           blows and tempo, each from a point round him (PHANTOM.bear, dealt at random), a flicker between (his
 //           afterimage left behind); the last two from the front, a falling cut from his right and one from his left
 //           (the X), the second the finisher with today's ending out of his back. Not in the mix until the owner picks it
+//   rgrip   the reverse grip (2026-12-08, the owner's pick of five, round 6: "he flips the sword to a backhand grip, a close
+//           flurry of short cuts stepping round him, then flips it back for a thrust through him"): the first blow's
+//           wind-up spins the blade half round in his fist (anim.js _bladeRevPose), short cuts from close (swings.js
+//           rgOut / rgHook / rgRise), each a step round him one way (REV.step), the blade spun back in the last blow's
+//           wind-up and the thrust through him. Not in the mix until the owner picks it
 //   mix     today's blows or the iai, one deathblow each, dealt from a shuffled bag (?iaiWhen=, below): the default,
 //           the owner's pick (round 4: "Mix"; the iai approved in round 10); the headless suites keep today's
 // (heavy, the air juggle and brutal close combat were turned down, 2026-12-06: deleted.)
-const MOVES_OPTS = ['0', 'iai', 'phantom', 'mix'];
+const MOVES_OPTS = ['0', 'iai', 'phantom', 'rgrip', 'mix'];
 export const DBMOVES_DEFAULT = typeof location === 'undefined' ? '0' : 'mix'; // (the headless suites keep today's)
 export const DB_MOVES = { opts: MOVES_OPTS, mode: MOVES_OPTS.includes(q('dbMoves')) ? q('dbMoves') : DBMOVES_DEFAULT };
 /** The set this deathblow plays (`mix`: today's and the iai by turns, chosen as the combo starts). */
@@ -117,8 +122,9 @@ export const dbMovesMode = () => DB_MOVES.mode;
 //           new set joins the bag by being listed in MIX_SETS
 // Today's blows otherwise (turns, streak, kill, big). Only under ?dbMoves=mix.
 const WHEN_OPTS = ['turns', 'streak', 'kill', 'big', 'bag'];
-// (the phantom steps joined the bag on 2026-12-07, the owner's yes on round 2)
-const MIX_SETS = ['0', 'iai', 'phantom'];
+// (the phantom steps joined the bag on 2026-12-07, the owner's yes on round 2; the reverse grip on 2026-12-08, round 5:
+// "looks good lets ship it")
+const MIX_SETS = ['0', 'iai', 'phantom', 'rgrip'];
 export const IAIWHEN_DEFAULT = 'bag'; // (the owner's pick, round 6: "The bag: random, every combo its share")
 export const IAI_WHEN = { opts: WHEN_OPTS, mode: WHEN_OPTS.includes(q('iaiWhen')) ? q('iaiWhen') : IAIWHEN_DEFAULT };
 export const setIaiWhen = (m) => (IAI_WHEN.mode = WHEN_OPTS.includes(m) ? m : IAIWHEN_DEFAULT);
@@ -136,12 +142,13 @@ export const IAIEND_DEFAULT = 'w';
  *  sheathe starts, past the recovery's move cancel: a step or the guard cuts it), so the sheathe plays (1 − from)·R s;
  *  his iframes run `ifr` s past the kill's freeze, as the other finishes'. */
 export const IAI_SHEATHE = Object.freeze({ R: 2.5, from: 0.6, ifr: 0.33 });
-// THE IAI'S POSE (?iaiPose=0|ws; default 0, today's). ws (2026-12-08, the owner: "the iai attack and ending pose/animation
+// THE IAI'S POSE (?iaiPose=0|ws; default ws, the owner's pick 2026-12-08: "make the lu wusheng pose the default iai"; 0 =
+// the pose before, ADR-iai-wusheng-pose). ws (2026-12-08, the owner: "the iai attack and ending pose/animation
 // still looks really off from gcd in different angles ... mirror lu wusheng boss sheath attack as that looks good on all
 // angles"): the settle, the finish and the flick as Lu Wusheng's One Breath poses them (swings.js dbIaiDrawWS); under the
 // sheathe ending (w) only
 const IAIPOSE_OPTS = ['0', 'ws'];
-export const IAIPOSE_DEFAULT = '0';
+export const IAIPOSE_DEFAULT = 'ws';
 export const IAI_POSE = { opts: IAIPOSE_OPTS, mode: IAIPOSE_OPTS.includes(q('iaiPose')) ? q('iaiPose') : IAIPOSE_DEFAULT };
 export const setIaiPose = (m) => {
   IAI_POSE.mode = IAIPOSE_OPTS.includes(m) ? m : IAIPOSE_DEFAULT;
@@ -169,7 +176,7 @@ export function bagDeal(bag, rng) {
   }
   return bag.shift();
 }
-/** The mix's set for this deathblow ('0' | 'iai' | 'phantom': the bag deals all three; the other ways today's or the iai). */
+/** The mix's set for this deathblow ('0' | 'iai' | 'phantom' | 'rgrip': the bag deals all four; the other ways today's or the iai). */
 function mixSet(S, att) {
   const w = IAI_WHEN.mode;
   if (w === 'turns') return CUR.turn++ % 2 ? 'iai' : '0';
@@ -177,11 +184,23 @@ function mixSet(S, att) {
   const full = S.run >= DEFENSE.deathblow.cap, hp = fin(att?.hp, Infinity), kill = deathblowTotal(S.n) >= hp;
   return (w === 'streak' ? full : w === 'kill' ? kill : full || kill) ? 'iai' : '0';
 }
-/** The set the current (or next) deathblow plays: '0' | 'iai' | 'phantom'. */
+/** The set the current (or next) deathblow plays: '0' | 'iai' | 'phantom' | 'rgrip'. */
 export const dbMovesSet = () => CUR.mode;
 /** A set with its own ending (no run-through): the iai, the phantom steps (the X). */
 const ownFin = () => CUR.mode === 'iai' || CUR.mode === 'phantom';
 const phantomOn = () => CUR.mode === 'phantom';
+const rgripOn = () => CUR.mode === 'rgrip';
+/** THE REVERSE GRIP (?dbMoves=rgrip): `gap` m from his centre he cuts from (the reverse grip's reach is the arm's), the
+ *  first blow's step in at most `entry` m; each cut after the first a step `step` degrees round him (one way, the
+ *  combo's side); `flipWind` the first blow's wind-up (the sword tossed and caught in the reverse grip, `toss`),
+ *  `wind` every other cut's, `finWind` the thrust's (the blade spins back over `back` of it). */
+// `settle`: a cut plays on this long past its contact window before the next starts, so he is back in the guard (the
+// clips' RG_GUARD at u 2.45 of their 0.2 s recovery) between cuts (the owner, 2026-12-08: "always have the blade in the
+// reversed natural position after every attack"; a blow handed over at its freeze's end, mid-swing, before)
+// `toss`: the first blow's wind-up (`flipWind`) as fractions: the sword let go of at [0], caught in the reverse grip at [1]
+// (anim.js _tossBlade; the owner, 2026-12-08: "throw the sword lightly upwards to the right to make it go into the natural
+// reverse grip angle and grab it in the reverse grip as the sword falls"; the flight's shape: anim.js REV_TOSS)
+export const REV = Object.freeze({ gap: 0.95, entry: 1.2, step: 32, flipWind: 0.72, toss: Object.freeze([0.18, 0.64]), wind: 0.17, finWind: 0.26, back: Object.freeze([0.0, 0.65]), settle: 0.11 });
 /** THE PHANTOM STEPS (?dbMoves=phantom): each blow but the X's two from a point `r` m from his centre (no nearer than
  *  `rMin` where the ground runs out), at a bearing round him off the line to where the hero parried (deg, `bear`: the
  *  flanks, behind, the back corners, the front corners; dealt at random, each at least `minTurn` from the one before and
@@ -281,13 +300,24 @@ function pools() {
     // 2026-12-07, "have the left hand down in neutral position after it ends not lifted up"; swings.js fallingBackhandRest)
     x: Object.freeze([fallR, mv('fallL', 'a falling diagonal from high left', L[1], { clip: 'fallingBackhandRest' }, 0.3)]),
     iai,
+    // (the reverse grip's cuts, ?dbMoves=rgrip: the backhand out, the hook in, the rise; square on)
+    rg: Object.freeze([
+      mv('rgOut', 'a reverse-grip backhand, out to the right', L[1], { clip: 'rgOut' }, 0),
+      mv('rgHook', 'a reverse-grip hook, in to the left', L[0], { clip: 'rgHook' }, 0),
+      mv('rgRise', 'a reverse-grip rise, low right to high left', L[2], { clip: 'rgRise' }, 0),
+    ]),
+    // (the first cut's: the same two with the blade spun over in place before the chamber, swings.js rgFirst)
+    rg1: Object.freeze([
+      mv('rgOut1', 'a reverse-grip backhand, out to the right, after the spin', L[1], { clip: 'rgOut1' }, 0),
+      mv('rgHook1', 'a reverse-grip hook, in to the left, after the spin', L[0], { clip: 'rgHook1' }, 0),
+    ]),
   });
   return POOLS;
 }
 /** The move library's ids (tests). */
 export const deathblowMoves = () => {
   const P = pools();
-  return [...new Set([...P.open, ...P.mid, ...P.fin, ...Object.keys(P.byId)].map((e) => (typeof e === 'string' ? e : e.id)))];
+  return [...new Set([...P.open, ...P.mid, ...P.fin, ...P.rg, ...P.rg1, ...Object.keys(P.byId)].map((e) => (typeof e === 'string' ? e : e.id)))];
 };
 
 /** The attack definition of blow `i` (0-based) of `n` (its own clip and contact look, the combo's weights). */
@@ -314,6 +344,7 @@ function blowDef(e, wind, last, i, n) {
 export const deathblowWind = (i, n, beat = false) => {
   const D = DEFENSE.deathblow;
   if (phantomOn()) return i === n - 1 ? PHANTOM.finWind : i === n - 2 ? PHANTOM.xWind : PHANTOM.wind;
+  if (rgripOn()) return i === n - 1 ? REV.finWind : i === 0 ? REV.flipWind : REV.wind;
   const w = i === n - 1 ? (dbWeight() ? D.weight.finWind : D.finWind) : Math.max(D.windMin, D.wind0 * Math.pow(D.windK, i));
   return beat && i === 0 ? Math.max(w, D.read.entryWind) : w; // (the read's break: the first blow's step in is seen)
 };
@@ -355,7 +386,35 @@ function pickSeq(S, n) {
   }
   if (thruFin()) seq[n - 1] = P.fin.find((e) => e.id === 'thrust') ?? seq[n - 1]; // (the run-through: always the thrust)
   if (phantomOn()) phantomX(seq, n, S.rng);
+  if (rgripOn()) rgSeq(seq, n, S.rng);
   return seq;
+}
+/** The reverse grip's sequence: its cuts, never one twice running (the first the backhand or the hook: the pick needs
+ *  the blade already turned), and the thrust through him at the end. */
+function rgSeq(seq, n, rng) {
+  const P = pools(), R = P.rg, thrust = P.fin.find((e) => e.id === 'thrust'), base = (e) => e?.id?.replace(/1$/, '');
+  for (let j = 0; j < n - 1; j++) {
+    const ok = (j === 0 ? P.rg1 : R).filter((e) => base(e) !== base(seq[j - 1]));
+    seq[j] = ok[Math.floor(rng() * ok.length) % ok.length] ?? R[0];
+  }
+  seq[n - 1] = thrust ?? seq[n - 1];
+}
+/** The reverse grip's turn of the blade in the fist this frame (anim.js `revHold`): spun in over the first blow's
+ *  wind-up, held through the cuts, spun back over the thrust's; null outside the set (a one-blow combo is the thrust). */
+function rgHold(P, S) {
+  const a = P.atk;
+  if (!rgripOn() || S.n < 2 || !a?.def) return null;
+  const W = fin(a.def.windup, 0), u = W > 0 ? clamp(fin(a.t, 0) / W, 0, 1) : 1;
+  if (S.i === 0) return u >= REV.toss[1] ? 1 : 0; // (in the air between: the toss flies the blade, rgToss)
+  if (S.i >= S.n - 1) return 1 - smoothstep(REV.back[0], REV.back[1], u);
+  return 1;
+}
+/** The first blow's toss (anim.js `revToss`): its flight 0 → 1 between REV.toss's marks of the wind-up; null outside it. */
+function rgToss(P, S) {
+  const a = P.atk;
+  if (!rgripOn() || S.n < 2 || S.i !== 0 || !a?.def) return null;
+  const W = fin(a.def.windup, 0), u = W > 0 ? fin(a.t, 0) / W : 1;
+  return u <= REV.toss[0] ? null : clamp((u - REV.toss[0]) / (REV.toss[1] - REV.toss[0]), 0, 1);
 }
 /** The phantom steps' sequence: the X's two cuts end it; the blows before from the middle pool, never the X's own two
  *  clips (by id: the X's left cut is its own clip), nor one twice running: the X reads as its own. */
@@ -401,7 +460,11 @@ function throwOpen(att) {
 const clear = (P) => {
   deathblowMatrixEnd?.(); // (the code eases out if the combo did not end it)
   const S = P.db;
-  if (P.anim) P.anim.stowHold = 0;
+  if (P.anim) {
+    P.anim.stowHold = 0;
+    P.anim.revHold = null; // (the reverse grip spins back on its own, anim.js REV_BACK)
+    P.anim.revToss = null;
+  }
   S.iai = null;
   S.phase = '';
   S.att = null;
@@ -456,6 +519,7 @@ export function tickDeathblow(P, dt) {
   if (S.phase === 'combo') {
     if (!P.alive || !inAtk || !a?.rip?.db) return finish(P);
     if (S.iai) return tickIai(P, att, alive);
+    if (P.anim) (P.anim.revHold = rgHold(P, S)), (P.anim.revToss = rgToss(P, S));
     sampleTip(P, g);
     // (the run-through: the lunge is measured again as the wind-up ends, from where he is now)
     if (thruFin() && S.i >= S.n - 1 && !a.hit && att && a.t < a.def.windup && a.def.dash) {
@@ -475,12 +539,14 @@ export function tickDeathblow(P, dt) {
         return true;
       }
       if (!alive) return finish(P);
+      if (rgripOn() && a.t < d.windup + d.active + REV.settle) return true; // (the reverse grip: back to the guard first)
       return startBlow(P, att, S.i + 1);
     }
     if (a.t > a.def.windup + a.def.active + 0.3) return finish(P); // (no contact: give up)
     return true;
   }
   if (S.phase === 'tail') {
+    if (P.anim) (P.anim.revHold = null), (P.anim.revToss = null);
     if (!inAtk || !a?.rip?.db) clear(P);
     return true;
   }
@@ -659,7 +725,7 @@ function startBlow(P, att, i) {
   if (dist < 0) return finish(P);
   // the run in (a blue blow parried from afar, DEFENSE.deathblow.close): the first blow covers the distance on the
   // ground at `speed` m/s, its wind-up as long as the run takes (planted: no blink, no leap)
-  const far = i === 0 && !phantomOn() ? Math.max(0, dist - (S.rs ? D.read.gap : D.minGap) - D.read.entry) : 0;
+  const far = i === 0 && !phantomOn() ? Math.max(0, dist - (rgripOn() ? REV.gap : S.rs ? D.read.gap : D.minGap) - D.read.entry) : 0;
   const wind = far > 0 ? Math.max(deathblowWind(i, S.n, S.rb), (far + D.read.entry) / D.close.speed) : deathblowWind(i, S.n, S.rb);
   const def = blowDef(e, wind, last, i, S.n);
   // the turn: the foe's bearing, a little to this blow's side (alternating); the finisher faces him square
@@ -686,6 +752,7 @@ function startBlow(P, att, i) {
   if (S.rb && i === 0) step = clamp(dist - gap, 0, RD.entry);
   if (far > 0) step = Math.max(step, dist - gap); // (the run in)
   if (last && thruFin()) step = clamp(dist - DB_THROUGH.gap, 0, DB_THROUGH.maxStep); // (the run-through: in to him)
+  if (rgripOn() && !last) step = rgStep(P, att, S, i, dist, far, a); // (the reverse grip: in close, then round him)
   if (def.dash) a.travel = step;
   else a.lunge = step;
   S.step = step; // (tests, the films)
@@ -705,6 +772,33 @@ function startBlow(P, att, i) {
   S.clips.push(e.id);
   S.moveOf = e;
   return true;
+}
+
+/** The reverse grip's step for blow `i` (m forward; the side step goes on `a.slide`, m to his right): the first in to
+ *  REV.gap of his centre, every one after it round him REV.step degrees, one way (the combo's first side), to a spot
+ *  he may stand on (or the other way round; nowhere: in to the gap). */
+function rgStep(P, att, S, i, dist, far, a) {
+  const p = P.position, tp = att?.position;
+  a.slide = 0;
+  const inTo = () => clamp(dist - REV.gap, -0.3, far > 0 ? dist : REV.entry);
+  if (i === 0 || !tp) {
+    S.rgSide = S.side;
+    return inTo();
+  }
+  let ux = p.x - tp.x, uz = p.z - tp.z;
+  const r0 = Math.hypot(ux, uz) || 1;
+  ux /= r0;
+  uz /= r0;
+  for (const sgn of [S.rgSide || 1, -(S.rgSide || 1)]) {
+    const an = (sgn * REV.step * Math.PI) / 180, ca = Math.cos(an), sa = Math.sin(an);
+    const x = tp.x + (ux * ca - uz * sa) * REV.gap, z = tp.z + (ux * sa + uz * ca) * REV.gap;
+    if (!standable(P.game, tp.x, tp.z, x, z)) continue;
+    S.rgSide = sgn;
+    const ex = x - p.x, ez = z - p.z, fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
+    a.slide = ex * -fz + ez * fx; // (his right: (-fz, fx))
+    return ex * fx + ez * fz;
+  }
+  return inTo();
 }
 
 /** The phantom steps' bearings for this combo (S.bear, deg round him; the X's two are 0, the front): dealt from

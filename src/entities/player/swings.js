@@ -693,6 +693,104 @@ for (const [id, el] of [['A', 40], ['B', 55], ['C', 70]]) {
   };
 }
 
+// THE REVERSE GRIP'S CUTS (the deathblow's `?dbMoves=rgrip`, deathblow.js REV). The owner's pick of 2026-12-06 (five new
+// deathblow combos, round 6): "he flips the sword to a backhand grip, a close flurry of short cuts stepping round him, then
+// flips it back for a thrust through him". In a reverse grip the blade leaves the little finger's side of the fist: the
+// animator turns the blade's joint half round in the hand (anim.js _bladeRevPose), so these keys give the HAND's frame
+// (`a`: where a hammer grip's blade would point), written through `rg(az, el)` from the REAL blade's direction.
+// The owner, 2026-12-08, of the first two rounds: "gcd should always have the blade in the reversed natural position after
+// every attack ... right now he keeps changing grips and poses". So every cut starts from and returns to ONE guard
+// (`RG_GUARD`: the fist before his right chest, the blade lying back along the outside of the forearm, the point low
+// behind his right hip), and the blade keeps one side of the fist through every cut: it stands out of the little finger's
+// side square to the forearm (palm down, the blade to the right of the forearm) and swings with the fist, never round to
+// the fist's other side. deathblow.js lets each cut play out to the guard (REV.settle) before the next starts.
+// Three cuts: out to the right (from the cross-body chamber, the blade across his chest), in to the left (the blade
+// trailing the fist), and the rise (low right to high left, the blade hanging out of the fist).
+const rg = (az, el) => [((az + 360) % 360) - 180, -el];
+const RG_GUARD = Object.freeze({ h: [-0.22, 0.0, 0.42], a: rg(-160, -35), by: -0.12, bz: 0.02, bx: 0, hip: -0.12, sy: -0.14, sx: 0.08, fh: 'chest' });
+const rgGuard = (u) => ({ u, ...RG_GUARD });
+SWINGS.rgOut = {
+  line: 'flat',
+  grip: 'reverse', // (`a` keys the hand's frame, the blade turned half round in it: tests skip the hammer grip's plane checks)
+  lF: [0.2, 0.36], fy: [0.7, -0.55],
+  // (the owner, 2026-12-08, of attacks 1, 3 and 5: "unnatural and awkward": the arm locked straight out (the elbow 20-34
+  // degrees from straight) and the blade standing square off the forearm. Now the fist stays within ~0.4 m of the
+  // shoulder (`h` is from it), the elbow bent and out to his right, and the blade lies back along the forearm's outside
+  // as it does in the guard, swept across by the arm and the hips' turn)
+  keys: [
+    { u: 0.6, by: -0.18, bz: -0.06, bx: -0.05, hip: 0.44, sy: 0.52, sx: 0.16, fh: 'chest' },
+    // the chamber: the fist drawn across before his left chest, the blade lying down across his front to the right
+    { u: 1.0, h: [0.2, 0.0, 0.2], a: rg(-50, -30), by: -0.2, bz: -0.06, bx: -0.05, hip: 0.46, sy: 0.54, sx: 0.18, fh: 'chest' },
+    { u: 1.25, h: [0.08, -0.03, 0.36], a: rg(-75, -22) },
+    // out across his front to the right, the elbow leading, the blade swept along with the forearm, through him; the
+    // fist stops before his right shoulder (further out, the blade ran on in line with the forearm: a broken wrist)
+    { u: 1.5, h: [-0.06, -0.05, 0.42], a: rg(-105, -18), by: -0.22, bz: 0.08, bx: 0.01, hip: -0.08, sy: 0.0, sx: 0.22, fh: 'wing' },
+    { u: 1.75, h: [-0.18, -0.04, 0.42], a: rg(-135, -20) },
+    { u: 2.0, h: [-0.26, -0.04, 0.36], a: rg(-158, -24), by: -0.2, bz: 0.1, bx: 0.05, hip: -0.4, sy: -0.4, sx: 0.12, fh: 'wing' },
+    { u: 2.25, h: [-0.24, -0.03, 0.4], a: rg(-162, -30), by: -0.18, bz: 0.08, bx: 0.04, hip: -0.32, sy: -0.34, sx: 0.12 },
+    rgGuard(2.45),
+  ],
+};
+SWINGS.rgHook = {
+  line: 'flat',
+  grip: 'reverse', // (`a` keys the hand's frame, the blade turned half round in it: tests skip the hammer grip's plane checks)
+  lF: [0.18, 0.4], fy: [0.55, -0.6],
+  keys: [
+    { u: 0.6, by: -0.18, bz: -0.06, bx: -0.05, hip: -0.46, sy: -0.52, sx: 0.2, fh: 'chest' },
+    // the guard drawn back to the right, the blade back along the forearm
+    { u: 1.0, h: [-0.36, -0.02, 0.3], a: rg(-150, -14), by: -0.2, bz: -0.06, bx: -0.05, hip: -0.42, sy: -0.48, sx: 0.22, fh: 'chest' },
+    { u: 1.25, h: [-0.24, -0.06, 0.46], a: rg(-120, -12) },
+    // in across his front to the left, the blade trailing the fist, through him
+    { u: 1.5, h: [-0.04, -0.06, 0.56], a: rg(-90, -10), by: -0.24, bz: 0.08, bx: 0.01, hip: 0.12, sy: 0.04, sx: 0.28, fh: 'chest' },
+    { u: 1.75, h: [0.14, -0.06, 0.5], a: rg(-62, -10) },
+    { u: 2.0, h: [0.24, -0.06, 0.36], a: rg(-38, -12), by: -0.22, bz: 0.11, bx: 0.05, hip: 0.4, sy: 0.42, sx: 0.24, fh: 'chest' },
+    { u: 2.25, h: [0.18, -0.08, 0.32], a: rg(-55, -15), by: -0.2, bz: 0.08, bx: 0.04, hip: 0.3, sy: 0.32, sx: 0.18 },
+    rgGuard(2.45),
+  ],
+};
+// The first cut, out of the parry (the owner, 2026-12-08: "he has to somehow like throw the sword lightly upwards to the right
+// to make it go into the natural reverse grip angle and grab it in the reverse grip as the sword falls"). On the wind-up's
+// clock (deathblow.js REV.flipWind, the toss's marks REV.toss): the hand dips with the blade still in the parry's hammer
+// grip, flicks up and out to the right and lets go (u 0.18), drops away and rises again under it; the blade turns over to
+// his right in the air (anim.js _tossBlade) and falls point down into the fist (u 0.64), the hand gives with its weight, and
+// the cut's own chamber follows. Before the catch `a` is the real blade's direction (the hand still holds it, or its fist
+// waits for it); from the catch on it is the reverse grip's (`rg`)
+const RG_TOSS_BODY = Object.freeze({ by: -0.12, bz: 0.02, bx: 0, hip: -0.16, sy: -0.18, sx: 0.08 });
+const RG_TOSS = Object.freeze([
+  // the dip: the hand settles low before him, the blade ahead and to the right (the parry's beat put away)
+  { u: 0.08, h: [-0.22, -0.12, 0.34], a: [-28, -6], ...RG_TOSS_BODY, by: -0.14, fh: 'chest' },
+  // the flick: up and out to the right, at the shoulder, the blade raised; it leaves the hand here
+  { u: 0.18, h: [-0.3, 0.02, 0.32], a: [-40, 55], ...RG_TOSS_BODY, sy: -0.22, fh: 'chest' },
+  // the hand drops away from it and turns over, then rises a little to meet it, the fist turned to take the hilt point down
+  { u: 0.3, h: [-0.28, -0.06, 0.34], a: [-60, 10] },
+  { u: 0.52, h: [-0.26, 0.08, 0.38], a: rg(-165, -68), ...RG_TOSS_BODY },
+  // the catch, and the give: the fist drops with the blade's weight and the point swings back into the guard's line
+  { u: 0.64, h: [-0.25, 0.07, 0.39], a: rg(-165, -68) },
+  { u: 0.76, h: [-0.23, -0.04, 0.4], a: rg(-162, -48), ...RG_TOSS_BODY, by: -0.15 },
+]);
+const rgFirst = (c) => ({ ...c, ownWind: true, keys: [...RG_TOSS, ...c.keys.filter((k) => k.u >= 1)] }); // (ownWind: anim.js, the feel's warp would run the toss early)
+SWINGS.rgOut1 = rgFirst(SWINGS.rgOut);
+SWINGS.rgHook1 = rgFirst(SWINGS.rgHook);
+SWINGS.rgRise = {
+  line: 'right',
+  grip: 'reverse', // (`a` keys the hand's frame, the blade turned half round in it: tests skip the hammer grip's plane checks)
+  lF: [0.15, 0.48], rF: [-0.17, -0.46], fy: [0.15, -0.75], drag: 0.14,
+  // the rise (the owner, 2026-12-08: the 4th and 6th "hit him from a different angle" than the pick driven down): the fist
+  // dropped low by the right hip, the blade hanging back out of it, then driven up across him to the left shoulder, the
+  // blade below the fist cutting up through him; it finishes by his left shoulder, the blade slanting down across him (the
+  // contact's freeze holds the finish: a fist above the head read as the pick's wind-up)
+  keys: [
+    { u: 0.6, by: -0.22, bz: -0.06, bx: -0.05, hip: -0.36, sy: -0.4, sx: 0.24, fh: 'wingLo' },
+    { u: 1.0, h: [-0.3, -0.3, 0.18], a: rg(-150, -40), by: -0.26, bz: -0.04, bx: -0.05, hip: -0.34, sy: -0.4, sx: 0.26, fh: 'wingLo' },
+    { u: 1.25, h: [-0.18, -0.2, 0.44], a: rg(-115, -45) },
+    { u: 1.5, h: [-0.04, -0.1, 0.52], a: rg(-100, -45), by: -0.16, bz: 0.08, bx: 0.01, hip: 0.06, sy: 0.06, sx: 0.16, fh: 'wingLo' },
+    { u: 1.75, h: [0.1, -0.02, 0.46], a: rg(-105, -42) },
+    { u: 2.0, h: [0.2, 0.02, 0.36], a: rg(-115, -40), by: -0.1, bz: 0.08, bx: 0.04, hip: 0.32, sy: 0.36, sx: 0.04, fh: 'wingLo' },
+    { u: 2.25, h: [0.12, 0.0, 0.38], a: rg(-135, -34), by: -0.1, bz: 0.06, bx: 0.03, hip: 0.22, sy: 0.24, sx: 0.06 },
+    rgGuard(2.45),
+  ],
+};
+
 // THE BACKHAND ENDS LONG (`?armEnd=a`; ADR-tripo-hero). The owner, 2026-12-06, of hit 2 on the Tripo model: "the elbow is
 // still not in the right angle and arms and sword are not right ... research how the swings should look like in motions and
 // anatomy". The flat backhand ended with the fist pulled in 0.34 m off the shoulder and the blade pointing back past it:

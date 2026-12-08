@@ -227,7 +227,7 @@ export class SwordMystic {
     const P = this.player, g = this.game;
     const fdt = Math.max(Number.isFinite(g?.fxDt) ? g.fxDt : 0, Number.isFinite(dt) ? dt : 0);
     if (!(fdt > 0) || !P) return;
-    const e = P.rig?.sword?.matrixWorld?.elements;
+    const e = (P.rig?.blade ?? P.rig?.sword)?.matrixWorld?.elements;
     const armed = !!P.rig?.loadout?.weapon;
     const hidden = P.state === 'flurry' || (P.state === 'plunge' && P.pl?.phase === 0) || P.object3d?.visible === false;
     const lb = this._letters();

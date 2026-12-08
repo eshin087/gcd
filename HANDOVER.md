@@ -104,14 +104,18 @@ not stack history here (that is the devlog's job). Keep each section short.
   drawn sheared away from the camera (`installLean`), so aim at his drawn centre (`dragon.lean`), never his root.
   Under this ending the last blow does NOT ask for the arena slam (`?slam=a`, ADR-arena-throws): the beam's own
   ~1 m drive-back is the weight the owner approved, and a 1.6-3 m throw on top of it was never filmed.
-- **[owner, 2026-12-06] Three deathblows, dealt from a shuffled bag: `?dbMoves=mix`** (ADR-deathblow-moves; the
+- **[owner, 2026-12-06] Four deathblows, dealt from a shuffled bag: `?dbMoves=mix`** (ADR-deathblow-moves; the
   default, the headless suites keep today's). Today's blows ship as they are, the quickening tempo on purpose ("i
   really like the 'today' one"). The iai (`?dbMoves=iai`): sheathed in a crouch, he zips through to stand behind him,
   stillness, every cut opens at once, the last knocks him BACKWARDS along the zip and the beam stops 1 m short of the
   hero; burst `?iaiBurst=c` (the cuts; the round sprays were "circly/fireworks like"). The pose took ten rounds: the
   hilt beside his left waist, the blade near level with its flat toward his body (the camera sees its thin top), both
-  hands on the hilt (a fist on the blade, holding a scabbard we do not draw, read as clipping), the finish arm out to
-  his side a little behind the shoulder, the blade rising, the left hand at his chest. Which one plays: `?iaiWhen=bag`
+  hands on the hilt (a fist on the blade, holding a scabbard we do not draw, read as clipping). The pose is now Lu
+  Wusheng's draw (`?iaiPose=ws`, the owner's yes 2026-12-08, ADR-iai-wusheng-pose; the owner: it "looks really off from
+  gcd in different angles"): the set deep and side-on, right foot ahead; the finish arm straight at shoulder height,
+  the blade level and forward-right, the body lunging along the cut; the flick from there, the point off the floor.
+  This reverses round 5's "finish arm a little behind the shoulder": from his right the blade read as a stub.
+  `?iaiPose=0` the pose before. Which one plays: `?iaiWhen=bag`
   (each set once per bag, never three running; 'big' / 'kill' were "too rare"); a new set joins MIX_SETS. Turned down
   and deleted: heavy ("hitting empty air"), the air juggle, brutal close combat. The screen-wide slash lines are gone
   from the deathblow (`?dbScreenCut=1` brings them back) and he lives until its last blow. After the iai he runs 0.4 s
@@ -125,6 +129,11 @@ not stack history here (that is the devlog's job). Keep each section short.
   before each cut (never the same side twice), today's cuts, then the X from his front (high right, then high left)
   and the beam. Its last cut keys its own free hand (`fallingBackhandRest`, `ownHand`): the owner, "have the left hand
   down in neutral position after it ends not lifted up" (the combo's fist by the chest lingered after the kill).
+  The reverse grip (`?dbMoves=rgrip`, the owner's yes 2026-12-08, round 5, ADR-deathblow-rgrip): the sword tossed up to
+  the right and caught point down (the spin inside the hand was turned down twice), close cuts round him from ONE guard
+  ("always ... the blade in the reversed natural position after every attack"), the arm bent and the blade along the
+  forearm (a straight arm and a blade square to it were "unnatural and awkward"; the pick driven down was turned down),
+  then today's thrust in the forward grip.
 - **[owner, 2026-12-04] Big hits: starburst a** (`?bigHit=a`: a small white star, two tilted rings turning, a
   few drops). Turned down: the glint, the echo, the ember (fire) and the ground ring.
 - **[owner] Grove: an unanswered sword draw costs about half health (75 of 160 + knockdown), not a kill**;

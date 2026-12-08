@@ -261,7 +261,7 @@ export class StreakFx {
     const g = this.game, P = g.player, add = g.fx?.add, A = STREAK_AURA;
     if (!add || !P) return;
     // the edge line breaks into a few strokes that fall away
-    const sw = P.rig?.sword, e = sw?.matrixWorld?.elements;
+    const sw = P.rig?.blade ?? P.rig?.sword, e = sw?.matrixWorld?.elements;
     if (e && wasEdge > 0) {
       const z0 = 0.2, z1 = 0.2 + (0.9 - 0.2) * wasEdge, ns = A.drop.strokes;
       for (let i = 0; i < ns; i++) {
@@ -477,7 +477,7 @@ export class StreakFx {
     }
     const body = n;
     // the blade (tier 3 and up): its back edge is part of the rim
-    const e = P.rig?.sword?.matrixWorld?.elements, z0 = DIM.forte, z1 = DIM.drawnTip ?? DIM.steelTip;
+    const e = (P.rig?.blade ?? P.rig?.sword)?.matrixWorld?.elements, z0 = DIM.forte, z1 = DIM.drawnTip ?? DIM.steelTip;
     if (F.blade[t] && e) {
       for (let s = 0; s <= 8 && n < PI.length; s++) {
         const zz = z0 + ((z1 - z0) * s) / 8;

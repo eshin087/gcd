@@ -167,9 +167,12 @@ export class GunAim {
       _q.setFromRotationMatrix(_m);
       hand.matrixWorld.decompose(_p, _qp, _s);
       _q.premultiply(_qp.invert());
+      // (the right gun hangs on the weapon's joint under the fist, rig.blade (model.js; it turns only for the hero's reverse
+      // grip, ADR-deathblow-rgrip): at rest it is the fist's own frame)
+      const gunJ = i ? hand : R.blade ?? hand;
       for (let j = i * 2; j < i * 2 + 2; j++) {
         const m = G[j];
-        if (!m || m.parent !== hand) continue;
+        if (!m || m.parent !== gunJ) continue;
         m.quaternion.copy(this.home[j].q).premultiply(_q);
         // (turned round the grip: the gun stays in the hand; pulled back along its barrel by the kick)
         _a.copy(this.home[j].p);
