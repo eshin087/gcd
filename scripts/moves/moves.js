@@ -74,6 +74,14 @@ const HERO = {
     frame: (c, f) => { if (f === 75) c.g.input.setVirtualAxis(0, 0); },
     done: (c, f) => f >= 75 && c.g.player.groundVel && Math.hypot(c.g.player.groundVel.x, c.g.player.groundVel.z) < 0.2,
   },
+  // (ADR-run-swing: the run down the screen, toward the camera, his front to it (the cursor held 10 m down the screen
+  // ahead of him, so he faces his way): where the owner saw the sword sway)
+  runDown: {
+    what: 'a run down the screen (toward the camera, facing it) and the stop', dist: 6, max: 3, freeAim: true, tail: 30,
+    start: (c) => { c.setAim({ x: c.g.player.position.x, z: c.g.player.position.z + 10 }); c.g.input.setVirtualAxis(0, -1); },
+    frame: (c, f) => { c.setAim({ x: c.g.player.position.x, z: c.g.player.position.z + 10 }); if (f === 75) c.g.input.setVirtualAxis(0, 0); },
+    done: (c, f) => f >= 75 && c.g.player.groundVel && Math.hypot(c.g.player.groundVel.x, c.g.player.groundVel.z) < 0.2,
+  },
   // (a walk up the screen: the stick tilted 0.4, 1.8 m/s, under the 2.2 m/s where `?tripoAnim=1` plays the model's walk)
   walkFwd: {
     what: 'a walk up the screen (the stick at 0.4) and the stop', dist: 6, max: 3.5, freeAim: true, tail: 30,
