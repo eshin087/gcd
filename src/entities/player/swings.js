@@ -617,6 +617,49 @@ SWINGS.fallingBackhandRest = {
   keys: SWINGS.fallingBackhand.keys.map(({ l, ...k }) => (k.u >= 2 ? { ...k, fh: 'rest' } : l ? { ...k, l } : k)),
 };
 
+// (dbIaiDrawA/B/C: the iai's held finish with the blade raised, `?iaiEnd=a|b|c`, deathblow.js. The owner, 2026-12-07: "his
+// angle of the sword looks like it needs to be a higher angle for a natural sheathe ending pose". The cut (u 2.0, 26°
+// up) is the draw's own; from the follow-through on (u 2.15, the hold) the blade lifts to 40° / 55° / 70° up, its
+// bearing out to his right side and back kept, the hand where it was)
+for (const [id, el] of [['A', 40], ['B', 55], ['C', 70]]) {
+  SWINGS['dbIaiDraw' + id] = { ...SWINGS.dbIaiDraw, keys: SWINGS.dbIaiDraw.keys.map((k) => (k.u > 2.1 && Array.isArray(k.a) ? { ...k, a: [k.a[0], el] } : k)) };
+}
+
+// (dbIaiDrawW: the iai ended as Lu Wusheng ends his draw, `?iaiEnd=w`, deathblow.js. The owner, 2026-12-08: "wusheng has a
+// good sheath unsheathe attack, especially on how it ends". His One Breath (sheathed/moves.js CUT_END, resheatheKeys):
+// the follow-through held dead still, low in the lunge, the blade out level at full reach, the free hand at the left
+// hip; then a short flick down and aside, the blade brought round his front to the left hip, slid home slowly, and up.
+// The hero has no scabbard: the blade slides home along the iai's own sheathe line (the set's: the hilt beside the left
+// waist, the blade lying back, round 8) and goes in his green flame there (`stow`, anim.js: the put-away's fade, idles.js
+// STOW; the owner: "the sword fades out in its own green flame at his left hip"). The draw and the cut are the iai's own
+// (to u 1.8); deathblow.js runs the hold through the cuts and starts the sheathe at u 2.6 after the last one)
+{
+  const D = SWINGS.dbIaiDraw.keys, HOLD = { h: [-0.58, -0.1, 0.1], a: [-108, 6], f: [0, 1, 0], fh: 'rest', by: -0.34, bz: 0.08, hip: -0.38, sy: -0.42, sx: 0.14 };
+  SWINGS.dbIaiDrawW = {
+    ...SWINGS.dbIaiDraw,
+    home: 0.95,
+    // (u on the recovery's own clock, swingPhase: the last cut jumps it to u 2.69; then ~0.1 s a 0.01, faster first)
+    stow: [2.84, 2.93], // (u: the blade goes into the flame as it slides home)
+    keys: [
+      ...D.filter((k) => k.u < 2),
+      { u: 2.0, ...HOLD, by: -0.32 },
+      { u: 2.15, ...HOLD },
+      { u: 2.71, ...HOLD, by: -0.35 },
+      // the flick (chiburi): the blade snaps down and out at his right, the hand drops and comes a little forward
+      { u: 2.74, h: [-0.5, -0.24, 0.2], a: [-96, -42], f: [0, 1, 0], fh: 'rest', by: -0.36, bz: 0.08, hip: -0.36, sy: -0.4, sx: 0.16 },
+      { u: 2.76, h: [-0.48, -0.26, 0.22], a: [-94, -44], f: [0, 1, 0], by: -0.36 },
+      // round his front, low (the short way to the left hip: never behind him)
+      { u: 2.785, h: [0.06, -0.36, 0.34], a: [30, -24], f: [1, 0, 0], by: -0.33, hip: -0.05, sy: -0.05, sx: 0.16 },
+      // the hilt at the left waist, the blade lying back along the sheathe line (the set's)
+      { u: 2.81, h: [0.32, -0.4, 0.08], rp: [0.15, -0.45, 0.88], a: [166, -4], f: [1, 0, 0], fh: 'rest', by: -0.3, hip: 0.22, sy: 0.16, sx: 0.2 },
+      // slid home slowly: the hilt goes back along the blade's line, into the flame
+      { u: 2.93, h: [0.33, -0.41, -0.04], rp: [0.15, -0.45, 0.88], a: [166, -4], f: [1, 0, 0], by: -0.26, hip: 0.2, sy: 0.14, sx: 0.16 },
+      // and up
+      { u: 3.0, h: [0.3, -0.42, -0.02], a: [166, -4], f: [1, 0, 0], fh: 'rest', by: -0.14, hip: 0.1, sy: 0.06, sx: 0.08 },
+    ],
+  };
+}
+
 // THE BACKHAND ENDS LONG (`?armEnd=a`; ADR-tripo-hero). The owner, 2026-12-06, of hit 2 on the Tripo model: "the elbow is
 // still not in the right angle and arms and sword are not right ... research how the swings should look like in motions and
 // anatomy". The flat backhand ended with the fist pulled in 0.34 m off the shoulder and the blade pointing back past it:

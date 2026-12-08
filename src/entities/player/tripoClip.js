@@ -4,7 +4,7 @@ import { DIM } from './heroDims.js';
 import { solveTwoBone } from './anim.js';
 import * as GCD1 from './tripoParts.js';
 import { TRIPO_MODEL, TRIPO_MODEL_PARTS } from './tripoModel.js';
-import { diagRun, guardCharge, tripoCharge, tripoChargeFlat, tripoGuard, tripoRunSword } from './tripoPose.js';
+import { diagRun, guardCharge, runSwing, tripoCharge, tripoChargeFlat, tripoGuard, tripoRunSword } from './tripoPose.js';
 
 // the clips of the model worn: gcd.glb's, or another's (`?tripoModel=`, tripoModel.js)
 const { TRIPO_CLIPS, TRIPO_CLIP_JOINTS } = TRIPO_MODEL_PARTS ?? GCD1;
@@ -72,6 +72,11 @@ function decode(C) {
 const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _v = new THREE.Vector3(), _h = new THREE.Vector3(), _h2 = new THREE.Vector3();
 const _qm = new THREE.Quaternion(), _qc = new THREE.Quaternion(), _qd = new THREE.Quaternion(), _yUp = new THREE.Vector3(0, 1, 0);
 const DEG = Math.PI / 180;
+const _xAx = new THREE.Vector3(1, 0, 0);
+const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const FP_RATE = 1.5; // 1/s: the forearm's running mean pitch (`?runSwing=b`) follows his stride's
+/** A joint's turn mirrored left for right (x → -x): the arms' joints rest unturned, mirror images of each other. */
+const mirrorQ = (q) => q.set(q.x, -q.y, -q.z, q.w);
 /** The mean of unit quaternions (each flipped to the first's hemisphere; fine for a clip's one joint). */
 function meanQ(qs) {
   const m = new THREE.Quaternion(0, 0, 0, 0), a = qs[0];
@@ -109,6 +114,13 @@ export class TripoClip {
     this.legJ = TRIPO_CLIP_JOINTS.map((j) => /^(thigh|shin|foot)/.test(j));
     this.dr = diagRun(rig);
     this.dth = 0; // (the diagonal's turn, eased: `?diagRun`)
+    this.sw = this.rs && !this.rs.game ? runSwing(rig) : null; // (`?runSwing=a|b`: the arm's swing along his side)
+    if (this.sw?.mirror) {
+      // (`b`: the free arm's joints, and each clip's mean of them mirrored onto the sword side)
+      this.iArmL = [TRIPO_CLIP_JOINTS.indexOf('upperL'), TRIPO_CLIP_JOINTS.indexOf('foreL')];
+      this.armMeanL = [this.walk, this.run].map((C) => this.iArmL.map((j) => mirrorQ(meanQ(C.frames.map((f) => f.q[j])))));
+    }
+    this.pitch = [0, 0]; // (the upper arm's and the forearm's swing round their side-to-side axis, rad, this frame)
   }
 
   /** THE DIAGONAL RUN (`?diagRun=a|b`, ADR-diag-run, tripoPose.js DIAG_RUN): the clip runs forward along his facing; when
@@ -158,6 +170,12 @@ export class TripoClip {
         f.cx = f.cz = f.cyaw = 0;
       }
     }
+  }
+
+  /** One joint of the clip at phase u into out. */
+  _sampleJ(C, u, j, out) {
+    const x = (((u % 1) + 1) % 1) * C.n, f0 = Math.floor(x) % C.n, f1 = (f0 + 1) % C.n;
+    return out.slerpQuaternions(C.frames[f0].q[j], C.frames[f1].q[j], x - Math.floor(x));
   }
 
   /** The clip's pose at phase u into qs[] and hip. */
@@ -240,13 +258,65 @@ export class TripoClip {
         if (RS.game) continue; // (`b`: the game's own sword arm, ?runSword's carry)
         // (`a`: the clip's swing kept RS.swing of the way out from its own mean)
         _qm.copy(this.armMean[0][ai]).slerp(this.armMean[1][ai], k);
-        _qa.copy(_qm.slerp(_qa, RS.swing));
+        const SW = this.sw;
+        if (SW?.mirror) {
+          // (`?runSwing=b`, tripoPose.js RUN_SWING: the sword arm moves as the free arm does, mirrored, SW.shift of the
+          // clip's cycle on (each clip cycle holds two strides: a quarter is the other arm's beat); of its swing about its
+          // mean SW.side of the turn across him kept and SW.arm of all of it)
+          const jl = this.iArmL[ai];
+          this._sampleJ(W, this.u + SW.shift, jl, _qd);
+          this._sampleJ(R, this.u + SW.shift, jl, _qc);
+          _qd.slerp(_qc, k);
+          mirrorQ(_qd);
+          _qm.copy(this.armMeanL[0][ai]).slerp(this.armMeanL[1][ai], k);
+          _qd.multiply(_qc.copy(_qm).invert()); // (the swing, in the parent's frame)
+          if (_qd.w < 0) _qd.set(-_qd.x, -_qd.y, -_qd.z, -_qd.w);
+          let ang = 2 * Math.atan2(_qd.x, _qd.w);
+          if (!Number.isFinite(ang)) ang = 0;
+          if (ai === 0) this.pitch[0] = ang;
+          _qc.setFromAxisAngle(_xAx, ang); // (the turn fore and aft, round the side-to-side axis)
+          _qd.multiply(_qb.copy(_qc).invert()); // (the rest: across him)
+          if (_qd.w < 0) _qd.set(-_qd.x, -_qd.y, -_qd.z, -_qd.w);
+          const amp = ai ? SW.fore : SW.arm; // (the elbow's bend scaled apart: the wrist must hold the blade on the forearm)
+          _qa.identity().slerp(_qd, SW.side * amp).multiply(_qc.setFromAxisAngle(_xAx, ang * amp)).multiply(_qm);
+        } else if (SW) {
+          // (`?runSwing=a`, tripoPose.js RUN_SWING: of the swing only its turn round the joint's side-to-side axis (x),
+          // SW.arm of it, the joint held at its mean here and swung below, after the body, round HIS side-to-side axis:
+          // the clip's chest twists ±16° a stride, and a swing round the chest's axis went 23 cm across him with it; the
+          // model's elbow hinge is angled in, and its bend brought the hand 18 cm in to his middle as it came forward)
+          _qd.copy(_qa).multiply(_qc.copy(_qm).invert());
+          if (_qd.w < 0) _qd.set(-_qd.x, -_qd.y, -_qd.z, -_qd.w);
+          const ang = 2 * Math.atan2(_qd.x, _qd.w);
+          this.pitch[ai] = Number.isFinite(ang) ? ang : 0;
+          _qa.copy(_qm);
+        } else _qa.copy(_qm.slerp(_qa, RS.swing));
       }
       this.joints[j].quaternion.slerp(_qa, this.legJ[j] ? w : wu);
     }
     // (`?diagRun=a|b`, tripoPose.js DIAG_RUN: on a diagonal the hips and legs run along the way he goes)
     const DR = this.dr;
     if (DR) this._diag(anim, pl, dt, w, want, DR);
+    // (`?runSwing=a`: the upper arm, then the forearm, swung round his body's side-to-side axis as each joint's parent
+    // sees it: the hand goes front and back along his side)
+    // (and first the upper arm turned back by SW.steady of the chest's twist on his hips: the clip's chest turns ±16° a
+    // stride, and the arm hanging from it swung its forearm 12 cm across him with it)
+    // (`b`: the free arm's motion is set in the joints above; no swing here)
+    if (this.sw && !this.sw.mirror && wu > 0.002) {
+      r.body.getWorldQuaternion(_qc);
+      for (let i = 0; i < 2; i++) {
+        const J = i ? r.arms.R.fore : r.arms.R.upper;
+        J.parent.updateWorldMatrix(true, false);
+        J.parent.getWorldQuaternion(_qd).invert();
+        if (i === 0 && this.sw.steady) {
+          _qb.copy(_qd).invert().premultiply(_qm.copy(_qc).invert()); // (the chest in his body's frame)
+          const yaw = 2 * Math.atan2(_qb.y, _qb.w);
+          _v.set(0, 1, 0).applyQuaternion(_qc).applyQuaternion(_qd);
+          if (Number.isFinite(yaw + _v.x + _v.y + _v.z)) J.quaternion.premultiply(_qm.setFromAxisAngle(_v.normalize(), Math.atan2(Math.sin(yaw), Math.cos(yaw)) * this.sw.steady * wu));
+        }
+        _v.copy(_xAx).applyQuaternion(_qc).applyQuaternion(_qd);
+        if (Number.isFinite(_v.x + _v.y + _v.z)) J.quaternion.premultiply(_qd.setFromAxisAngle(_v.normalize(), this.pitch[i] * this.sw.arm * wu));
+      }
+    }
     // the outfit's joints that follow the arms and thighs (a cape's sides, skirt panels: `?tripoFix=1`) follow the clip's
     anim._outfitFollows?.(r);
     // the body: the clip's own lean and bob (the game's pitch and roll faded out, its heading kept)
@@ -259,9 +329,23 @@ export class TripoClip {
     _qb.copy(this.qa[this.iSword]).slerp(this.qb[this.iSword], k);
     if (RS && !RS.game) {
       // (`a`: the blade turned to the carry, body axes; TripoGrip's rest hand bends the wrist toward it, RS.bend)
-      const az = RS.carry[0] * DEG, el = RS.carry[1] * DEG;
+      // (`?runSwing=a`: the carry pitched with the upper arm's swing; `b`: with the forearm's, SW.pitch of its swing
+      // about its running mean (a wrist holds a blade only so far off its forearm); held SW.hold of the way)
+      const SW = this.sw;
+      let lean = SW ? -this.pitch[0] * SW.arm * SW.pitch : 0;
+      if (SW?.mirror) {
+        r.arms.R.fore.getWorldQuaternion(_qd);
+        r.body.getWorldQuaternion(_qc).invert();
+        _v.set(0, -1, 0).applyQuaternion(_qd).applyQuaternion(_qc);
+        const fp = Math.atan2(_v.z, -_v.y);
+        if (Number.isFinite(fp)) {
+          this.fpMean = this.fpMean == null || this.w < 0.05 ? fp : this.fpMean + wrapA(fp - this.fpMean) * Math.min(1, dt * FP_RATE);
+          lean = Math.max(-SW.low * DEG - RS.carry[1] * DEG, wrapA(fp - this.fpMean) * SW.pitch);
+        } else lean = 0;
+      }
+      const az = RS.carry[0] * DEG, el = RS.carry[1] * DEG + lean + (SW?.lift ?? 0) * DEG; // (SW.lift: deg, the carry raised)
       _qc.setFromUnitVectors(_v.set(0, 0, 1).applyQuaternion(_qb), _h2.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)));
-      _qb.premultiply(_qm.identity().slerp(_qc, RS.hold));
+      _qb.premultiply(_qm.identity().slerp(_qc, SW ? SW.hold : RS.hold));
     }
     if (!RS?.game) {
       r.arms.R.fore.localToWorld(_v.set(0, -DIM.foreArm, 0));

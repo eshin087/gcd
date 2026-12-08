@@ -117,6 +117,10 @@ not stack history here (that is the devlog's job). Keep each section short.
   from the deathblow (`?dbScreenCut=1` brings them back) and he lives until its last blow. After the iai he runs 0.4 s
   after the last cut (the owner, 2026-12-07: "too much of a delay where gcd is frozen", then "still too slow": the last
   cut skips his clock to the clip's home ease, `IAI.free`, and the burst's slow-motion is the short `IAI_SLOW`).
+  The iai's ending is Lu Wusheng's (`?iaiEnd=w`, the owner's yes 2026-12-08, ADR-iai-sheathe): the finish held, the
+  flick, the blade swept round to his left hip and sheathed into its flame, then up; ~0.8 s locked if the player does
+  nothing (on purpose: it is the sheathe), a step cuts it at once. `?iaiEnd=0` the ending before; `a|b|c` (the blade
+  raised to 40 / 55 / 70 deg) were never answered.
   The phantom steps (`?dbMoves=phantom`, the owner's yes 2026-12-07, round 2): a flicker to a point 1.5 m round him
   before each cut (never the same side twice), today's cuts, then the X from his front (high right, then high left)
   and the beam. Its last cut keys its own free hand (`fallingBackhandRest`, `ownHand`): the owner, "have the left hand
@@ -247,6 +251,14 @@ not stack history here (that is the devlog's job). Keep each section short.
   Out of the guard into the heavy, the sword rolls the short way and a held press rises into the charge from the guard
   ("the sword gets all messed up" was a 90° flat flip plus the guard's half turn unwinding, and a dip to Piercing Gale's
   gather). Both are held by `tripohands`. No walk key: the owner turned one down ("I don't want to press a walk key").
+- **[owner, 2026-12-08] The Tripo hero's run sword arm: B** (ADR-run-swing `?runSwing=b`; `=a` the pendulum, `=0` the
+  swing before; picked on a decision page, round 2). Running, the sword arm plays the free arm's own clip motion,
+  mirrored, at 0.7, and the blade pitches front and back with the forearm, its heading held ("the sword moves left and
+  right ... should be moving front and back based on the arm motions"). Round 1's `a` (the arm a stiff pendulum by his
+  side) was picked first, then: "the right hand arm and forearm ... stiff and looks unnatural ... get the right arm to
+  move like [the left]". The owner accepted that the sword hand comes in across him as the arm swings forward, as the
+  free hand does. 0.7, not the full swing: at 1 the wrist cannot hold the blade (the glove 52° off its forearm). Held by
+  `tripohands`.
 - **[owner, 2026-12-02] Smoother joins and gripping feet are ON** (ADR-hero-joins `?joins=c`, ADR-hero-feet-plant
   `?feetPlant=a`; `=0` gives the old motion). Picked on film: a move's way out no longer stops a limb dead, and in his
   cuts a planted foot holds its spot and re-steps instead of sliding. Joins `a` and `b` (inertialization) were worse
