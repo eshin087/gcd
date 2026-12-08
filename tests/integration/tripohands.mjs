@@ -2,7 +2,7 @@
 // PR 328, ADR-tripo-guard-run) and its fix, held by a number. The game's own hero, as a player sees him: the page's
 // defaults (a `location` with no switches, set before any module loads, so every `?tripo...` fix is on), the Tripo look,
 // the knight sword. Driven through the moves where the bugs showed (the stand, the guard, the heavy's charge and release,
-// the light combo, the run, the roll, the guard into the heavy, the diagonal run); each number is the worst over the move, sampled every other frame.
+// the light combo, the run, the roll, the guard into the heavy, the diagonal run, the run's sword arm); each number is the worst over the move, sampled every other frame.
 //
 // A limit sits between today's number and the number with its fix turned off (measured once with `--q=<switch>=0`, the
 // table in docs/adr/tripo-hands-test.md). A FAIL names the bug that came back and its switch. If a change MEANT to move
@@ -232,7 +232,34 @@ function footSlide(ax, ay) {
   return n ? sum / n : 99;
 }
 const slide = { diag: footSlide(-Math.SQRT1_2, Math.SQRT1_2), straight: footSlide(0, 1) };
-if (TABLE) for (const [k, v] of Object.entries({ ...M, gcHold: GC.hold, gcTap: GC.tap, slide })) out(`   ${k.padEnd(9)} ${JSON.stringify(v, (_, x) => (typeof x === 'number' ? +x.toFixed(1) : x))}`);
+/** The run's sword arm (ADR-run-swing): the straight run, the cursor ahead, 48 frames (a stride and more), every frame: the
+ *  blade's heading in his body's axes (its turn left and right, deg) and its pitch (up and down), and the sword elbow's bend
+ *  (deg, the upper arm's line against the forearm's); each a [lowest, highest]. */
+function runArm() {
+  p.debug.teleport(0, 20);
+  input.axis = { x: 0, y: 1 };
+  G.run(0.8, aim);
+  const D = 180 / Math.PI, qb = new THREE.Quaternion(), A = r.arms.R, w = { az: [99, -99], el: [99, -99], bend: [999, -999] };
+  const span = (k, x) => { w[k][0] = Math.min(w[k][0], x); w[k][1] = Math.max(w[k][1], x); };
+  for (let f = 0; f < 48; f++) {
+    G.run(1 / 60, aim);
+    p.object3d.updateMatrixWorld(true);
+    const e = r.sword.matrixWorld.elements;
+    r.body.getWorldQuaternion(qb);
+    const b = new THREE.Vector3(e[8], e[9], e[10]).normalize().applyQuaternion(qb.invert()); // the blade, body axes (+z his front)
+    span('az', Math.atan2(b.x, b.z) * D);
+    span('el', Math.asin(Math.max(-1, Math.min(1, b.y))) * D);
+    const sh = V(), el = V(), wr = V();
+    A.upper.getWorldPosition(sh);
+    A.fore.getWorldPosition(el);
+    A.fore.localToWorld(wr.set(0, -0.27, 0));
+    span('bend', el.clone().sub(sh).normalize().angleTo(wr.sub(el).normalize()) * D);
+  }
+  settle();
+  return w;
+}
+const RA = runArm();
+if (TABLE) for (const [k, v] of Object.entries({ ...M, gcHold: GC.hold, gcTap: GC.tap, slide, runArm: RA })) out(`   ${k.padEnd(9)} ${JSON.stringify(v, (_, x) => (typeof x === 'number' ? +x.toFixed(1) : x))}`);
 
 const f1 = (x) => x.toFixed(1), f0 = (x) => x.toFixed(0);
 out('\n== every move: finite, and both his hands are the segmented glove ==');
@@ -278,6 +305,12 @@ assert(GC.tap.hand <= 16, `a tap out of the guard: the sword hand ${f1(GC.tap.ha
 out('\n== the diagonal run (ADR-diag-run) ==');
 // (?diagRun=0: the planted foot slides 5.7 cm a frame on the diagonal; the straight run 2.0)
 assert(slide.diag <= 4, `W+A with the cursor ahead: the planted foot slides ${f1(slide.diag)} cm a frame (≤ 4; the straight run ${f1(slide.straight)}) ("he looks like he's running straight": ?diagRun)`);
+
+out("\n== the run's sword arm (ADR-run-swing) ==");
+// (?runSwing=0: the blade turns 17.8° left and right a stride, the elbow bends 39° (27..67); ?runSwing=a: 6.2°, 35°)
+const az = RA.az[1] - RA.az[0], bend = RA.bend[1] - RA.bend[0];
+assert(az <= 12, `running: the blade turns ${f1(az)}° left and right a stride (≤ 12) ("the sword moves left and right ... while gcd is running": ?runSwing)`);
+assert(bend >= 60, `running: the sword elbow bends ${f0(bend)}° a stride, ${f0(RA.bend[0])}° .. ${f0(RA.bend[1])}° (≥ 60) ("the right hand arm and forearm ... stiff ... get the right arm to move like [the left]": ?runSwing=b)`);
 
 out(`\nconsole errors: ${H.errors.length}`);
 if (H.errors.length) H.errors.slice(0, 5).forEach((e) => out('  ', e));
