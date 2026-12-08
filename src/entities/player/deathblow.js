@@ -583,6 +583,9 @@ function startCombo(P, att) {
   S.easeT = 0;
   S.hitLog.length = 0;
   S.side = S.rng() < 0.5 ? 1 : -1;
+  // (mix: this combo's set is dealt before its blows are picked: pickSeq's run-through thrust and the phantom's X read
+  //  the set; dealt after, a combo after a phantom kept the X's ending under today's set; ?iaiWhen=)
+  if (DB_MOVES.mode === 'mix') CUR.mode = mixSet(S, att);
   const seq = pickSeq(S, S.n);
   S.seq = seq;
   S.last = seq.map((e) => e.id).join('|');
@@ -590,10 +593,7 @@ function startCombo(P, att) {
   S.clips.length = 0;
   P.riposte.att = null; // (a flare counter waiting is replaced by this)
   P.kb.x = P.kb.z = 0;
-  if (DB_MOVES.mode === 'mix') CUR.mode = mixSet(S, att); // (mix: ?iaiWhen=)
   if (phantomOn()) {
-    // (the seq was picked before the set was known under the mix: the X on its end, the blows before off its cuts)
-    phantomX(seq, S.n, S.rng);
     aim(P, att, S); // (his front: toward where the hero parried)
     phantomDeal(P, att, S);
   }
