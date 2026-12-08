@@ -678,6 +678,7 @@ const RG_GUARD = Object.freeze({ h: [-0.22, 0.0, 0.42], a: rg(-160, -35), by: -0
 const rgGuard = (u) => ({ u, ...RG_GUARD });
 SWINGS.rgOut = {
   line: 'flat',
+  grip: 'reverse', // (`a` keys the hand's frame, the blade turned half round in it: tests skip the hammer grip's plane checks)
   lF: [0.2, 0.36], fy: [0.7, -0.55],
   // (the owner, 2026-12-08, of attacks 1, 3 and 5: "unnatural and awkward": the arm locked straight out (the elbow 20-34
   // degrees from straight) and the blade standing square off the forearm. Now the fist stays within ~0.4 m of the
@@ -699,6 +700,7 @@ SWINGS.rgOut = {
 };
 SWINGS.rgHook = {
   line: 'flat',
+  grip: 'reverse', // (`a` keys the hand's frame, the blade turned half round in it: tests skip the hammer grip's plane checks)
   lF: [0.18, 0.4], fy: [0.55, -0.6],
   keys: [
     { u: 0.6, by: -0.18, bz: -0.06, bx: -0.05, hip: -0.46, sy: -0.52, sx: 0.2, fh: 'chest' },
@@ -738,6 +740,7 @@ SWINGS.rgOut1 = rgFirst(SWINGS.rgOut);
 SWINGS.rgHook1 = rgFirst(SWINGS.rgHook);
 SWINGS.rgRise = {
   line: 'right',
+  grip: 'reverse', // (`a` keys the hand's frame, the blade turned half round in it: tests skip the hammer grip's plane checks)
   lF: [0.15, 0.48], rF: [-0.17, -0.46], fy: [0.15, -0.75], drag: 0.14,
   // the rise (the owner, 2026-12-08: the 4th and 6th "hit him from a different angle" than the pick driven down): the fist
   // dropped low by the right hip, the blade hanging back out of it, then driven up across him to the left shoulder, the

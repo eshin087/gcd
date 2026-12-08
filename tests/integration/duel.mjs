@@ -5336,7 +5336,7 @@ async function scenarioDeathblow() {
           const ax = p.position.x - d.position.x, az = p.position.z - d.position.z, l = Math.hypot(ax, az) || 1;
           input.axis = { x: ax / l, y: -az / l }; // (away from him)
         }
-        if (mode === 'rgrip' && S?.phase === 'combo') {
+        if (DR0.dbMovesSet() === 'rgrip' && S?.phase === 'combo') { // (the set playing: the bag deals it under mix too)
           const k = p.anim.bladeRev || 0, bl = p.rig.blade;
           rg.max = Math.max(rg.max, k);
           const ts = p.anim.revToss, flying = Number.isFinite(ts) && ts > 0 && ts < 1;
