@@ -46,10 +46,13 @@ export const KNIGHT_SIZES = Object.freeze({
   // b's width, 6 cm shorter (ADR-sword-106: the owner, 2026-12-07, "the current new sword model is a bit long"; picked
   // of b and b 6 / 12 / 18 cm shorter, filmed through the combo)
   d: Object.freeze({ wide: 1.6, len: 0.06 }),
+  // d's width, 6 cm shorter again, 1.00 m of the crystal blade's measure (ADR-sword-100: the owner tried it on the
+  // play link after d and switched to it)
+  e: Object.freeze({ wide: 1.6, len: 0 }),
 });
-/** The knight sword's size when none is asked for: d, b's width 6 cm shorter (the owner's pick, 2026-12-07;
- *  `?knightSize=b` the length before). */
-export const KNIGHT_SIZE_DEFAULT = 'd';
+/** The knight sword's size when none is asked for: e, b's width 12 cm shorter (the owner's pick, 2026-12-08;
+ *  `?knightSize=d|b` the lengths before). */
+export const KNIGHT_SIZE_DEFAULT = 'e';
 // (`?knightSize=0`: the model as it came)
 // It is the Tripo hero's own sword (TRIPO_LOADOUT, ADR-tripo-guard-run; the owner, 2026-12-07: "lets replace the current
 // sword with the new sword model ... that i chose"), so the size is on whenever the page draws it: `?sword=knight`, or the

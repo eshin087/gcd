@@ -164,9 +164,9 @@ not stack history here (that is the devlog's job). Keep each section short.
   it from "0 - tripo gcd", the planned look that is not segmented). The default look since 2026-12-06 (ADR-tripo-default; the owner: "Yes, follow-up PR" to make it the default): `GAME_LOOK` = `tripo`, its fixes on (`?tripoFix=0` the raw model), costume 11 behind `?heroLook=ref11`.
 - **[owner, 2026-12-01] Sword length B, 1.12 m** (ADR-sword-b); the glacier blade look (deep cold blue, soft
   bloom at rest; ADR-318, `?blade=`). Hit reach did not change with the look.
-- **[owner, 2026-12-07] The knight sword (`?sword=knight`, ADR-knight-sword) at size D**: the owner's
-  `gcdknightsword.glb`, its whole blade 1.6x as wide (95 mm) and 6 cm longer than modelled (`?knightSize=d`, the
-  default; ADR-sword-106: b, 12 cm longer, was "a bit long"; 6 cm shorter picked over 12 and 18 cm shorter on film;
+- **[owner, 2026-12-07] The knight sword (`?sword=knight`, ADR-knight-sword) at size E**: the owner's
+  `gcdknightsword.glb`, its whole blade 1.6x as wide (95 mm) and as long as modelled (`?knightSize=e`, the
+  default; ADR-sword-106/100: b, 12 cm longer, was "a bit long"; d, 6 cm shorter, then e, 12 cm shorter, the owner's pick after trying both in game;
   a, c passed over, `0` as modelled: "too small"). Widen the WHOLE blade: its foot sits
   inside the guard, and widening only past the guard flared it toward the point. The Tripo hero's sword since
   2026-12-07 (ADR-tripo-guard-run round 9: "lets replace the current sword with the new sword model ... that i chose";
@@ -331,6 +331,12 @@ not stack history here (that is the devlog's job). Keep each section short.
   more of the model at the player's camera: the owner picked `?foxPrint=a`, letters one step finer (the default;
   `?foxPrint=0` the print before), and kept it over finer still (a 3 px cell with no gap, taken out). A flat light
   (washed his colours out) and b, the painted tone on top (darker, hardly different), were turned down unshown.
+- **[owner, 2026-12-08] Lu Wusheng on his Tripo model** (ADR-sheath-tripo): the owner picked the model as his body
+  and its hit reactions, and kept his kneel for his death over the model's fall (`?wsDeath=a`, turned down: the kneel
+  ends the grove). `?wsModel=0` the Wanderer before; the headless suites keep the Wanderer. Wen Yao's way: the model
+  cut into rigid parts, its walk, run and five hit clips (the sword arm at 0.2 of a hit clip and held in the world:
+  the clips are unarmed and flung the sword out), a flat scabbard fitted to the model's sword (it has none), the
+  gameplay spans today's. `?wsPrint=a` (finer, Wen Yao's pick) is the model's default.
 - **[owner] Homage bosses keep their own names and drop the source's signature marks** (legal pass,
   2026-12-01: ADR-fox-pearl-fire, ADR-wj-own-marks, ADR-hall-set-marks). Never name an outside work in code,
   docs, commits or the game; write "the source". Move ids may keep old words (`wokenOne`, `azureDraw`) on
