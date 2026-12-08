@@ -164,6 +164,12 @@ not stack history here (that is the devlog's job). Keep each section short.
   it from "0 - tripo gcd", the planned look that is not segmented). The default look since 2026-12-06 (ADR-tripo-default; the owner: "Yes, follow-up PR" to make it the default): `GAME_LOOK` = `tripo`, its fixes on (`?tripoFix=0` the raw model), costume 11 behind `?heroLook=ref11`.
 - **[owner, 2026-12-01] Sword length B, 1.12 m** (ADR-sword-b); the glacier blade look (deep cold blue, soft
   bloom at rest; ADR-318, `?blade=`). Hit reach did not change with the look.
+- **[owner, 2026-12-07] The knight sword (`?sword=knight`, ADR-knight-sword) at size B**: the owner's
+  `gcdknightsword.glb`, its whole blade 1.6x as wide (95 mm) and 12 cm longer than modelled (`?knightSize=b`, the
+  default with `?sword=knight`; a, c passed over, `0` as modelled: "too small"). Widen the WHOLE blade: its foot sits
+  inside the guard, and widening only past the guard flared it toward the point. The Tripo hero's sword since
+  2026-12-07 (ADR-tripo-guard-run round 9: "lets replace the current sword with the new sword model ... that i chose";
+  `?sword=today` the crystal blade); the other outfits keep theirs. Its grip is thinned to 1,065 triangles.
 - **[owner, 2026-12-01] The light step stops 1 m off the boss's hurt surface** (ADR-lunge-stop, `?lungeStop=`):
   before, the step-in assist only ever lengthened a step and pushed him into the boss's face.
 - **[owner, 2026-11-26] Attacks: combo A with the ending slash** (PR 167, `combos.js`, `slashFx.js`). The slash
@@ -185,6 +191,40 @@ not stack history here (that is the devlog's job). Keep each section short.
   Tripo hero": every other look keeps `today`'s deep crouch; `a` / `c` the others filmed). The guard sinks the hips 9 cm, the knees 58 deg and pointing ahead
   (before: 26 cm, 92 deg, pushed out: a frog squat once the feet stayed planted). Picked of three filmed crouches
   (A 74 deg, B 58, C 45) on the Tripo hero: "the leg movement and bent shape is still looking bad and unnatural".
+- **[owner, 2026-12-07] The Tripo hero's guard B and his run sword A** (ADR-tripo-guard-run, `?tripoGuard=b`,
+  `?tripoRunSword=a`; `=0` the motion before; picked on a decision page over `a` and today's): in the guard he stands
+  upright (chest 12°, not 24°) with the sword elbow hanging, and his feet settle into a fighting base (right foot back
+  and turned out, left at the foe), which bends ADR-308's `?guardFeet=a` on the Tripo hero only; in the run the blade is
+  carried forward and down beside the right leg instead of swinging from the ground to over his head. The charge's
+  round-1 options (`a` the front foot at the foe, `b` half the coil) were turned down: "i still don't like the leg
+  placement, angles, overall shape, and the way the arms and sword are being held. something about the cape gets
+  twisted too"; round 2's `c` (costume 11's charge) and `d` (a high guard) too: "i dont like the feet also changing
+  position as the charge happens ... i dont want the character to be doing any bending or twisting as the cloak looks
+  really bad". Round 3's `e` (overhead) and `f` (high at the right temple) keep the feet where he stood, square and
+  upright, and wait on a pick. With them, on by default: his waist, knees, hood and joints sealed (`?tripoSeal=0`
+  before; the owner: "so many holes and random stuff clipping and floating"). The left hand on the grip is his own glove
+  (`?tripoOffFist=0` the stock fist): the owner confirmed the stock fist was the "another close fist" they meant. His
+  free hand is that glove too, on every Tripo model (`?tripoFreeHand=0` each model's own open hand; the owner: "in
+  neutral the hand looks all bugged": gcd.glb's left hand is a torn glove with loose shards at the cuff). Round 5, on
+  until the owner says otherwise: the grip glove shut round the grip (`?tripoGloveShut=0`; "the right hand clips"), the
+  left glove 2.5 cm lower with the arm aimed at its wrist, not the grip (`?tripoGripPair=0`; "theres 2 left hands holding
+  the sword", "Still a double fist"), the free hand a closed fist (`?tripoFreeFist=0`; "make it a closed fist"). Round 6, on until the owner says otherwise: the cut's copies left out (`?tripoClean=0` before; "random floating
+  pieces around the model ... did something cause this?"): PR 318's cut drew every face near a bend and along the skirt
+  seams twice, 6 mm inside, and those 884 copies were the shards that poked out wherever he bent; the joints are filled
+  since round 3. Do not bring the copies back to close a seam: fill the joint. Round 7, on until the owner
+  says otherwise: no letters' seam (`?tripoSeam=0` before; "the cape still looks like 2 separate parts": the stripe down
+  the cape was the letters squeezed where they wrap round, not the cloth), and in the guard the sword a half turn in the
+  hand so the glove meets its forearm (`?tripoGuardHand=0` before; "the right hand looks all messed up on the guard"; the
+  blade keeps its line). Round 8, on until the owner says otherwise: the trousers lined under
+  the holes where the coat's teeth were fused on (`?tripoSleeve=0` before) and the coat pushed back out of the legs in a
+  bend (`?tripoPush=0` before); "i'm still seeing a lot of clipping". The far floating thing the owner saw is the wisp. And the cloak's weights eased across
+  it (`?tripoBlend=0` before, 32 passes): "looks like its 2 separate pieces and about to fall apart" in the lunge was a row
+  of cloth torn open where the cape's joints meet the skirt's. Round 9: the shoulder cape follows 0.4 of costume 11's
+  lift over a raised arm (`?tripoCapeArm=0` before): "the upper part of the cloak bends a bit ... like 2 pieces subtly"
+  in the guard and the charge was a band stretched across his shoulder blades. Round 10: in the charge the blade's flat
+  is turned (`?tripoChargeArm=0` before, `TRIPO_CHARGE_FLAT`) so the arm solver's elbow comes out at his side: "the right
+  arm like disappears and clips" was the elbow 9 cm inside his chest. The
+  sword hand's place on the grip is NOT moved: it sets the reach; ask the owner first.
 - **[owner, 2026-12-02] Smoother joins and gripping feet are ON** (ADR-hero-joins `?joins=c`, ADR-hero-feet-plant
   `?feetPlant=a`; `=0` gives the old motion). Picked on film: a move's way out no longer stops a limb dead, and in his
   cuts a planted foot holds its spot and re-steps instead of sliding. Joins `a` and `b` (inertialization) were worse

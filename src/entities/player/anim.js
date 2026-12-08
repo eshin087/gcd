@@ -18,6 +18,7 @@ import { rollRunTune } from './rollRun.js';
 import { Joins, joinsTune } from './joins.js'; // ?joins= (ADR-hero-joins)
 import { plantsFeet, plantFeet } from './feetPlant.js'; // ?feetPlant= (ADR-hero-feet-plant)
 import { TripoClip, TripoGrip } from './tripoClip.js';
+import { tripoGuard, tripoCharge, tripoChargeFlat } from './tripoPose.js';
 
 // Procedural animation for the Wanderer, keyed to the owner's concept sheets ("Movement" / "Combat
 // key poses"). Every frame a target POSE (a flat Float32Array) is built for the current clip as a
@@ -1051,6 +1052,18 @@ function swingPose(p, A, k, t, W, Ac, R) {
   // own mid crouch)
   const lvK = atkLevelK(A.player?.atk?.def);
   if (lvK !== 1) p[P.bodyY] = ATK_LEVEL_AT + (p[P.bodyY] - ATK_LEVEL_AT) * lvK;
+  // (`?tripoCharge=c|d`: a held heavy's gather keeps TC.gather of its drop (the stance's and the windup's): its feet have not
+  // stepped out)
+  // and `wind` of its turn and lean (the hips', the chest's: a held press rises square into the charge, unwrung)
+  if (A.tcGather > 0.001) {
+    const TC = tripoCharge(A.rig);
+    if (TC) p[P.bodyY] = lerp(p[P.bodyY], p[P.bodyY] * TC.gather, A.tcGather);
+    if (TC?.wind != null) {
+      const g = lerp(1, TC.wind, A.tcGather);
+      for (const ch of [P.pelvY, P.pelvZ, P.spY, P.spZ]) p[ch] *= g;
+      p[P.spX] = lerp(TC.bow?.[0] ?? 0.1, p[P.spX], g);
+    }
+  }
   const H = C.hand;
   if (H && u < H.U[1]) {
     // the sword hand's way to the coil comes round in FRONT of his chest: a straight line from one
@@ -1664,18 +1677,65 @@ function dashFeet(p, A, W) {
 // leans forward. It leans out to his right now and the hands sit lower and further forward: the
 // steel passes ≥ 0.26 m from the head's axis, a hand's width clear of the hood.)
 const CHARGE_SW = [-82, 80, 74]; // the blade: azimuth, elevation at no charge … full (degrees)
+// s: the charge's flat turned from today's to the Tripo rig's over this (chargePose). Over the charge's first quarter second,
+// the shorter way (with tripoClip.js CHARGE_ELBOW_OUT): the arm hidden from behind 21-27 % over the charge-up, 46 % at worst
+// (today 71-74 %, 92 %; held 19-25 %, today 88 %), the steel's roll at most 17° a frame (today's lift 8°). Set at once it
+// flicked over 23° a frame; over 0.05-0.5 s the elbow crossed his chest as today's did, for 0.2 s; the longer way round
+// over 0.3 s rolled the blade 40° a frame; from the wind-up's own flat, 71°.
+const CHARGE_FLAT_T = [0, 0.25];
+/** The blade's flat (P.swF) set to (fx, fy, fz) turned round the blade (P.swD) toward the flat it holds, by t (0: the
+ *  given one, 1: the held one), the shorter way. Both laid square to the blade first; allocates nothing. */
+function turnFlat(p, fx, fy, fz, t) {
+  if (t >= 1) return;
+  const i = P.swD, j = P.swF;
+  const bl = Math.hypot(p[i], p[i + 1], p[i + 2]) || 1, dx = p[i] / bl, dy = p[i + 1] / bl, dz = p[i + 2] / bl;
+  let d = fx * dx + fy * dy + fz * dz;
+  let ax = fx - d * dx, ay = fy - d * dy, az = fz - d * dz;
+  d = p[j] * dx + p[j + 1] * dy + p[j + 2] * dz;
+  let bx = p[j] - d * dx, by = p[j + 1] - d * dy, bz = p[j + 2] - d * dz;
+  const la = Math.hypot(ax, ay, az), lb = Math.hypot(bx, by, bz);
+  if (!(la > 1e-6 && lb > 1e-6)) return;
+  (ax /= la), (ay /= la), (az /= la), (bx /= lb), (by /= lb), (bz /= lb);
+  // (the turn from a to b round the blade, signed; then a turned by t of it: a·cos + (blade × a)·sin)
+  const cx = dy * az - dz * ay, cy = dz * ax - dx * az, cz = dx * ay - dy * ax;
+  const th = Math.atan2(cx * bx + cy * by + cz * bz, ax * bx + ay * by + az * bz) * Math.max(0, t);
+  const c = Math.cos(th), s = Math.sin(th);
+  v3(p, j, ax * c + cx * s, ay * c + cy * s, az * c + cz * s);
+}
 function chargePose(p, A) {
   const k = clamp(A.chargeK, 0, 1), s = smoothstep(0, 0.25, A.t), w = s * k;
+  // (`?tripoCharge=`, tripoPose.js TRIPO_CHARGE: the Tripo hero's charge. Any field it leaves out is today's: `feet` where the
+  // feet stand, `toes`, `knees` (the knees' push to the side), `drop`, `back` (the weight over the rear leg), `turn` (the hips'
+  // and the chest's turn, settled and with the charge) or `coil` (a share of today's), `bow` (the chest's lean), `hand` (the
+  // grip from the right shoulder, and its rise with the charge), `elbow` / `offElbow` (the elbows' poles), `blade`, `flat`)
+  const TC = tripoCharge(A.rig), coil = TC?.coil ?? 1;
   stance(p, A, 0);
-  v3(p, P.rF, -0.18, ANK, -0.47);
-  v3(p, P.lF, 0.17, ANK, 0.44);
-  v3(p, P.rK, -0.5, 0, 1);
-  v3(p, P.lK, 0.45, 0, 1);
-  p[P.bodyY] = lerp(-0.12, -0.2, s) - 0.05 * w;
-  p[P.bodyZ] = -0.03 * s; // the weight back over the rear leg
-  p[P.pelvY] = -0.28 * s - 0.08 * w;
-  p[P.spY] = -0.4 * s - 0.14 * w;
-  p[P.spX] = lerp(0.1, 0.2, s) + 0.05 * w; // (0.26 + 0.07: the bow carried his head forward into the steel)
+  // (`feet: 'keep'`: the feet stay where they stood as the charge began, toes and all, as the guard's do (blockPose): the
+  // stance's spots are a wider base than the Tripo clip's stand, and settling into them stepped both feet out)
+  const F = TC?.feet, keepFeet = F === 'keep';
+  if (keepFeet) {
+    const E = A.entry;
+    v3(p, P.rF, E[0], ANK, E[2]);
+    v3(p, P.lF, E[3], ANK, E[5]);
+    p[P.rFy] = E[6];
+    p[P.lFy] = E[7];
+  } else {
+    v3(p, P.rF, F ? F[0] : -0.18, ANK, F ? F[1] : -0.47);
+    v3(p, P.lF, F ? F[2] : 0.17, ANK, F ? F[3] : 0.44);
+    v3(p, P.rK, TC?.knees ? TC.knees[0] : -0.5, 0, 1);
+    v3(p, P.lK, TC?.knees ? TC.knees[1] : 0.45, 0, 1);
+  }
+  if (TC?.toes) {
+    p[P.rFy] = TC.toes[0];
+    p[P.lFy] = TC.toes[1];
+  }
+  p[P.bodyY] = lerp(TC?.from ?? -0.12, TC ? TC.drop[0] : -0.2, s) + (TC ? TC.drop[1] : -0.05) * w;
+  p[P.bodyZ] = (TC?.back ?? -0.03) * s; // the weight back over the rear leg
+  const T = TC?.turn;
+  p[P.pelvY] = T ? T[0] * s + T[1] * w : (-0.28 * s - 0.08 * w) * coil;
+  p[P.spY] = T ? T[2] * s + T[3] * w : (-0.4 * s - 0.14 * w) * coil;
+  const B = TC?.bow;
+  p[P.spX] = B ? lerp(B[2] ?? 0.1, B[0], s) + B[1] * w : lerp(0.1, 0.2, s) + 0.05 * w; // (0.26 + 0.07: the bow carried his head forward into the steel)
   p[P.spZ] = 0;
   p[P.hdY] = -(p[P.pelvY] + p[P.spY]) * 0.85; // eyes stay on the target
   p[P.hdX] = -0.1 * s;
@@ -1687,16 +1747,25 @@ function chargePose(p, A) {
   // to the steel. (Session 26, owner: "while charging the right hand makes an unnatural angle": the
   // hands were 0.11 m before the shoulder. The sword elbow was folded to 18°, the forearm stood up
   // under the hilt in one line with the blade, and the off hand was inside his chest.)
-  v3(p, P.rH, -0.1, -0.11 + 0.02 * k, 0.31);
+  const H = TC?.hand;
+  if (H) v3(p, P.rH, H[0], H[1] + H[3] * k, H[2]);
+  else v3(p, P.rH, -0.1, -0.11 + 0.02 * k, 0.31);
   // (the elbow lifts out once the blade is up: lifted at once, the upper arm stood in the way of the
   // steel coming up from a light swing's coil)
   const lift = smoothstep(0.12, 0.36, A.t);
-  v3(p, P.rP, lerp(-0.85, -0.92, lift), lerp(-0.5, -0.06, lift), lerp(-0.15, -0.3, lift));
-  const az = CHARGE_SW[0] * SW_DEG, el = lerp(CHARGE_SW[1], CHARGE_SW[2], k) * SW_DEG;
+  if (TC) v3(p, P.rP, lerp(-0.85, TC.elbow[0], lift), lerp(-0.5, TC.elbow[1], lift), lerp(-0.15, TC.elbow[2], lift));
+  else v3(p, P.rP, lerp(-0.85, -0.92, lift), lerp(-0.5, -0.06, lift), lerp(-0.15, -0.3, lift));
+  const SW = TC?.blade ?? CHARGE_SW;
+  const az = SW[0] * SW_DEG, el = lerp(SW[1], SW[2], k) * SW_DEG;
   v3(p, P.swD, Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
-  v3(p, P.swF, 0.8, 0.3, -0.5);
+  const Fl = TC?.flat ?? tripoChargeFlat(A.rig); // (tripoPose.js TRIPO_CHARGE_FLAT: today's charge on the Tripo rig)
+  v3(p, P.swF, Fl ? Fl[0] : 0.8, Fl ? Fl[1] : 0.3, Fl ? Fl[2] : -0.5);
+  // (TRIPO_CHARGE_FLAT is turned to from today's round the blade as the charge settles, the shorter way: set at once, the
+  // cross-fade from the stand's flat to one all but opposite passed through nothing and the steel flicked over, 23° a frame)
+  if (Fl && !TC?.flat) turnFlat(p, 0.8, 0.3, -0.5, smoothstep(CHARGE_FLAT_T[0], CHARGE_FLAT_T[1], A.t));
   p[P.twoHand] = smoothstep(0.1, 0.7, s);
-  v3(p, P.lP, 0.8, -0.45, 0.35);
+  const O = TC?.offElbow;
+  v3(p, P.lP, O ? O[0] : 0.8, O ? O[1] : -0.45, O ? O[2] : 0.35);
   p[P.hs] = 0; // an open hand to the grip
   if (k >= 0.999) {
     const q = Math.sin(A.time * 47) * 0.012;
@@ -1771,6 +1840,15 @@ function blockPose(p, A) {
     const hip = lerp(GUARD_HIP, REF_READY.hip, f * f * (3 - 2 * f));
     p[P.spY] += p[P.pelvY] - hip; // the chest keeps the guard's turn
     p[P.pelvY] = hip;
+  }
+  // (`?tripoGuard=b`, tripoPose.js: on the Tripo hero the feet settle into a fighting base instead of the stand's)
+  const TGF = ref ? tripoGuard(A.rig) : null;
+  if (TGF?.feet) {
+    BF = TGF.feet;
+    toeR = TGF.toes[0];
+    toeL = TGF.toes[1];
+    v3(p, P.rK, TGF.knees[0], 0, 1);
+    v3(p, P.lK, TGF.knees[1], 0, 1);
   }
   const E = A.entry, fw = smoothstep(0.16, 0.4, A.t);
   v3(p, P.rF, lerp(E[0], BF[0], fw), ANK, lerp(E[2], BF[1], fw));
@@ -3186,6 +3264,7 @@ const WRIST_CLEAR_COS = Math.cos(70 * (Math.PI / 180)); // … and, there, the l
 const ELBOW_RATE = 14; // rad/s: the most an elbow swings round its shoulder → hand line (~13° a frame)
 const _eA = new THREE.Vector3(), _eW = new THREE.Vector3(), _eP = new THREE.Vector3(), _eC = new THREE.Vector3();
 const TWO_HAND_GRIP = DIM.offGrip; // m down the grip from the sword hand to the off hand (two-handed)
+const _gO = new THREE.Vector3(), _gO2 = new THREE.Vector3();
 // THE GRIP (a sword-wielding boss's animator only: `gripMax`, ADR-226): the most the blade turns off the
 // sword forearm's line before the forearm itself is turned toward the steel round the elbow (the hand
 // moves, the blade's direction does not; the elbow stays where the arm put it, folded no tighter than
@@ -3799,6 +3878,11 @@ export class HeroAnimator {
       this.leadK = damp(fin(this.leadK, 1), held ? 0 : 1, SW_LEAD_FADE, dt);
       this.coilHold = damp(fin(this.coilHold, 0), held ? 1 : 0, COIL_HOLD.rate, dt);
     }
+    // (`?tripoCharge=c|d`, tripoPose.js: a held heavy's gather on the Tripo hero sinks only TC.gather of the windup's drop,
+    // eased in and out so a release into the rest of the windup does not drop him in one frame)
+    // (on at once with the press: the windup's own turn starts from his stand, so a ramp let the chest wring 16° for 0.1 s)
+    const tcG = this.key === 'attack' && pl.atk?.pending && tripoCharge(this.rig) ? 1 : 0;
+    this.tcGather = tcG ? 1 : damp(fin(this.tcGather), 0, 20, dt);
     // a blocked blow drives the guard in over 2-3 frames (an impact, not a one-frame pop)
     const rc = clamp(fin(pl.recoil), 0, 1);
     this.recoil = rc > this.recoil ? Math.min(rc, this.recoil + dt * 24) : rc;
@@ -3840,7 +3924,8 @@ export class HeroAnimator {
     this.swordW = damp(this.swordW, this.moveW, stanceMode() === 'lock' && this.fightW > 0.5 ? 15 : 7, dt);
     // the charge's updraft (0..1): lifts the coat tails and the hair as the cleave charges
     // (a pilot may raise a wind of its own under its cloth: `updraft` 0..1, a duelist's casts)
-    this.updraft = damp(this.updraft, this.key === 'charge' ? clamp(fin(pl.chargeK), 0, 1) : clamp(fin(pl.updraft), 0, 1), 5, dt);
+    // (`?tripoCharge=c|d`, tripoPose.js: none on the Tripo hero's cloak: it hangs)
+    this.updraft = damp(this.updraft, this.key === 'charge' ? clamp(fin(pl.chargeK), 0, 1) * (tripoCharge(this.rig)?.updraft ?? 1) : clamp(fin(pl.updraft), 0, 1), 5, dt);
     // acceleration (model space) for the lean into starts / the sit-back on stops, and the turn rate
     // of the velocity heading for banking into curves
     const P0 = this._pv;
@@ -4696,8 +4781,26 @@ export class HeroAnimator {
       _bz.set(p[P.swD], p[P.swD + 1], p[P.swD + 2]);
       if (_bz.lengthSq() < 1e-6) _bz.set(0, 0, 1);
       _bz.normalize();
-      _G.copy(r.sword.position).addScaledVector(_bz, fin(p[P.offAt]) - TWO_HAND_GRIP); // body space
+      // (an outfit's own place for the hand on the grip: rig.offHand.gripAt, m down it; and gripReach, the forearm's end
+      // off the grip's line toward the elbow's side of it: the Tripo glove, gear/tripo.js TRIPO_GRIP_PAIR)
+      const OH = r.offHand;
+      _G.copy(r.sword.position).addScaledVector(_bz, fin(p[P.offAt]) - (OH?.gripAt ?? TWO_HAND_GRIP)); // body space
       if (this.gripShift) _G.add(this.gripShift); // (a sword set off the wrist: the Tripo hand, tripoClip.js TripoGrip)
+      const GR = OH?.gripReach;
+      if (GR) {
+        // (round the blade from the elbow where the last frame left it, GR.r off the grip's line at the angle whose line to
+        // the elbow runs GR.turn short of it, as the glove's wrist lies off its forearm's line; along the blade GR.z)
+        r.body.worldToLocal(r.arms.L.fore.getWorldPosition(_gO)).sub(_G);
+        _gO.addScaledVector(_bz, -_gO.dot(_bz));
+        const gl = _gO.length();
+        if (gl > GR.r) {
+          const t = GR.turn + Math.asin(Math.max(-1, Math.min(1, (-GR.r * Math.sin(GR.turn)) / gl)));
+          _gO.multiplyScalar(1 / gl);
+          _gO2.crossVectors(_bz, _gO);
+          _G.addScaledVector(_gO, GR.r * Math.cos(t)).addScaledVector(_gO2, GR.r * Math.sin(t));
+        }
+        _G.addScaledVector(_bz, GR.z);
+      }
       r.body.localToWorld(_G);
       r.chest.worldToLocal(_G);
       _T.copy(_TL).lerp(_G, two);
@@ -4706,6 +4809,12 @@ export class HeroAnimator {
     // (before _wristLimit, which reuses _G) how far the free hand is from its place on the grip
     // (chest local, model metres: the measure of the tests' offGap)
     this.gripGap = two > 0.001 ? _end.distanceTo(_G) : 1;
+    // (an outfit's glove that slides with an arm falling short of it: rig.offHand.gripMiss, world space; gear/tripo.js)
+    if (r.offHand?.gripReach) {
+      const M = (r.offHand.gripMiss ??= new THREE.Vector3());
+      if (two > 0.001) r.chest.localToWorld(M.copy(_end)).sub(r.chest.localToWorld(_gO.copy(_G)));
+      else M.set(0, 0, 0);
+    }
     if (this.freeHand) this._wristL(r, p, two, lk);
     else if (this.freeWrist) this._bossWrist(r, p, two);
     // the pauldron rides on the shoulder, following part of the sword arm's swing
@@ -4746,7 +4855,8 @@ export class HeroAnimator {
         // hysteresis, wider while fully two-handed), never while it is still on its way; off the grip
         // it shows the sword fingers or the open hand by the pose's shape (hs, with hysteresis)
         const H = this.handFX, fg = r.offHand.fingers ?? null, hs = fin(p[P.hs]);
-        const snap = !H.fist ? OFF_SNAP[0] : two >= 0.95 ? OFF_SNAP[2] : OFF_SNAP[1];
+        const S = r.offHand.snap ?? OFF_SNAP; // (an outfit's own: gear/tripo.js TRIPO_GRIP_PAIR)
+        const snap = !H.fist ? S[0] : two >= 0.95 ? S[2] : S[1];
         H.fist = two > 0.6 && this.gripGap < snap && !(p[P.offAt] > 0.04); // (a palm braced on the blade stays open)
         H.fingers = hs > 0.6 || (H.fingers && hs > 0.4);
         r.offHand.grip.visible = H.fist;

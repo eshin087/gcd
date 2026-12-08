@@ -1,0 +1,151 @@
+// THE TRIPO HERO'S GUARD, CHARGE AND RUN SWORD (ADR-tripo-guard-run; the owner, 2026-12-07, of the game's hero, the Tripo
+// segmented look: "when guarding, the cloak, leg, and arm angle and character bent pose looks very off and awkward ... the
+// foot placement looks unnatural too. same while heavy charging. while running, the sword movement, animation, and angle
+// looks off and bad"). Three switches; the owner picked guard b and run sword a (2026-12-07: the defaults on this look,
+// `=0` the motion before), the charge is still open (OFF by default). Only a rig wearing the
+// Tripo model reads them (`tripo`: rig.loadout.waist === 'tripo.coat'), every other look keeps its own. Content is data:
+// the numbers live here, anim.js / refStance.js / tripoClip.js / player.js read them.
+//
+// `?tripoGuard=a|b` the guard (refStance.js refGuard, anim.js blockPose, player.js _startBlock). Measured today (headless,
+//   the real rig, ?guardSink=b): the chest bowed 24° forward (spX 0.42) over a crouch of only 9 cm, so he folds at the
+//   waist and the cloak, hung from the chest, swings out behind him like a tail; the sword elbow winged 20 cm out at the
+//   height of the hands (rP); the feet those of the stand (the owner's ?guardFeet=a), both toes turned out; the hands
+//   rise 29 cm in two frames (a 0.08 s cross-fade).
+//     a  upright: the chest 12° over the hips, the head level, the sword elbow hanging below the grip (the arm solver's
+//        wing let go), the hands up over 0.14 s. The feet stay where he stands (?guardFeet=a kept).
+//     b  a, and the feet settle into a fighting base over ~0.25 s: the right (rear) foot slides back and turns out, the
+//        left points at the foe (bends ?guardFeet=a: offered beside it, never its replacement unless the owner says).
+// `?tripoCharge=c|d|e|f` the charge (anim.js chargePose, tripoClip.js _elbow, the cloak's updraft). Measured today: hips 23 cm
+//   down over a 91 cm stance with BOTH toes turned out (right 30°, left 23°) and the knees over them (a straddle, bowed
+//   from the front); the hips and chest coiled ~52° away, and the updraft lifting the cloak out to his right (a sail from
+//   behind); and the Tripo arm solver (tripoElbow) pulling the sword elbow from 25 cm out at his side to the middle of his
+//   chest, the forearm standing under the hilt in one line with the blade (the "unnatural angle" Session 26 fixed).
+//   The first round's a (the front foot at the foe, 15 cm down, the game's elbow, no updraft) and b (a with half the coil)
+//   were turned down (2026-12-07), then c and d (round 2); e and f below, OFF by default until the owner picks.
+// `?tripoRunSword=a|b` the run (tripoClip.js TripoClip / TripoGrip._restHand). Measured today (the model's own run clip,
+//   ?tripoAnim on): the sword hand rides the clip's free-swinging arm (the elbow 16° .. 117°) at the model's fixed wrist,
+//   so every stride the blade swings from 70° down (the tip at the ground) to 62° up (the tip 1.86 m, over his head),
+//   up to 30 cm a frame.
+//     a  carried: the clip's sword arm swings a third as far about its own mean, and the wrist holds the blade forward
+//        and down beside the right leg (the game's carry, ?runSword=g2's line) as the arm swings.
+//     b  the game's own run arm and blade (?runSword=g2, the owner's pick for the game's run) on the clip's legs and body.
+const q = (name) => {
+  try {
+    return typeof location !== 'undefined' ? new URLSearchParams(location.search).get(name) : null;
+  } catch {
+    return null;
+  }
+};
+// (`def`: the owner's pick, the default on the Tripo look; `?<switch>=0` brings back the motion before it)
+const pick = (name, table, def = '0') => {
+  const v = q(name);
+  return v === '0' ? '0' : v && Object.hasOwn(table, v) ? v : def;
+};
+
+// ---------------------------------------------------------------- the guard
+// spX: the chest's lean [at once, + with the crouch k] (rad; today 0.16 + 0.26 k); hdX: the head's [ , ] (today -0.12 - 0.2 k);
+// rP: the sword elbow's pole (today [-0.85, -0.45, -0.25]); solver: the share of the Tripo arm solver kept (tripoClip.js
+// _elbow; today 1: it winged the elbow out level with the hands); blend: the cross-fade in (s; today 0.08);
+// feet: null = the stand's (today, ?guardFeet=a), else [right x, z, left x, z] the base it settles into, toes [right, left] (rad)
+export const TRIPO_GUARD = Object.freeze({
+  a: Object.freeze({ spX: [0.12, 0.06], hdX: [-0.08, -0.06], rP: Object.freeze([-0.5, -0.85, -0.15]), solver: 0.2, blend: 0.14, feet: null }),
+  b: Object.freeze({ spX: [0.12, 0.06], hdX: [-0.08, -0.06], rP: Object.freeze([-0.5, -0.85, -0.15]), solver: 0.2, blend: 0.14, feet: Object.freeze([-0.2, -0.3, 0.2, 0.2]), toes: Object.freeze([-0.7, 0.12]), knees: Object.freeze([-0.45, 0.12]) }),
+});
+// ---------------------------------------------------------------- the charge
+// (the owner, 2026-12-07, turned down a and b: "i still don't like the leg placement, angles, overall shape, and the way the
+// arms and sword are being held. something about the cape gets twisted too. look at costume 11 on how it did the charge
+// there for one of the options but think of a way to make the heavy attack charge to look cool natural and good transition")
+// Any field left out is today's (anim.js chargePose): feet [right x, z, left x, z] (m; today -0.18, -0.47, 0.17, 0.44);
+// toes [right, left] (rad); knees: the knees' push [right x, left x] (today -0.5, 0.45: both out, a straddle); drop: the
+// body's height [settled, more at full charge] (m; today -0.2, -0.05); back: the weight over the rear leg (m; today -0.03);
+// turn: [hips settled, + at full, chest on the hips settled, + at full] (rad, + = his left; today -0.28, -0.08, -0.4, -0.14)
+// or coil, a share of today's; bow: the chest's lean [settled, + at full] (today 0.2, 0.05); hand: the grip from the right
+// shoulder [x his left, y, z ahead, rise at full] (today -0.1, -0.11, 0.31, 0.02); elbow / offElbow: the elbows' poles
+// (today [-0.92, -0.06, -0.3] / [0.8, -0.45, 0.35]); blade: [azimuth, elevation settled, at full] (deg; today -82, 80, 74);
+// gather: the share of the held press's windup drop kept (anim.js swingPose; today 1); updraft: the share of the cloak's
+// updraft (today 1: on this cloak a sail out to his right).
+//     c  costume 11's charge (the owner's reference): its feet, knees, sink, hands and blade, on this body. The pose is the
+//        one costume 11 runs; what reads better there is its long coat over the wide stance and a cloak that hangs straight.
+//        So the same total turn (52° at full) is carried by the hips (35°) more than wrung between hips and chest (19°, not
+//        31°): this cloak is skinned from the hips to the chest, and the wring twisted it; no updraft (it sailed); the Tripo
+//        arm solver off (the elbows as costume 11's).
+//     d  a high guard, new: the front foot at the foe, the rear foot back and turned out with its knee over its toes (no
+//        straddle), 11 cm down, the weight back; hips and chest turned together ~45° away (a coil of the whole trunk, not
+//        a wring between hips and chest: today's 52° wring twisted the cloak, which is skinned from the hips to the
+//        chest); upright; both hands beside his right cheek, elbows down, the blade up beside his head and tipping out and back
+//        to his right as it charges.
+// (the owner, 2026-12-07, turned down c and d: "i dont like the feet also changing position as the charge happens. the feet
+// need to be in the final charge pose from the beginning ... i dont want the character to be doing any bending or twisting
+// as the cloak looks really bad. its mainly the back and gcd facing the camera poses and angles that look weird". Measured
+// today: within 0.1 s of the press the chest wrings 69° to his right over hips at 30° and the knees fold to 86° (21 cm
+// down: Piercing Gale's gather, heavyEntry.js); 0.4 s in, both feet step out 33 cm into the charge's straddle. His stand
+// is square, hips -3°, chest -1°.) More fields: feet 'keep' (the feet, toes and all, stay where the charge began: nothing
+// steps); from: the body's height the charge starts at (m; today -0.12); bow's third: the lean it starts at (today 0.1);
+// wind: the share of the held press's windup turn and lean kept (anim.js swingPose; today 1).
+//     e  planted, overhead: the feet where he stood, square (no turn), upright, 5 cm down; from the gather's grip in front
+//        both hands rise above and before his forehead (34 cm ahead of the shoulders: at 20 cm the hood hid them from the
+//        front and the back, and the blade seemed to grow out of his head), the blade back over his head and out to his
+//        right (from straight back it pointed at the game camera, 58° down, whenever he faces away), tipping back as it
+//        charges.
+//     f  planted, high at his right temple: e's body; the hands beside his right temple, the blade up beside his head and
+//        out to his right (today's line, without the coil).
+const PLANTED = Object.freeze({
+  feet: 'keep', drop: Object.freeze([-0.05, -0.02]), from: -0.05, back: 0, turn: Object.freeze([0, 0, 0, 0]), bow: Object.freeze([0.05, 0, 0.05]),
+  gather: 0.25, wind: 0, updraft: 0,
+});
+export const TRIPO_CHARGE = Object.freeze({
+  c: Object.freeze({ drop: [-0.2, -0.05], turn: Object.freeze([-0.46, -0.1, -0.22, -0.12]), gather: 1, elbow: Object.freeze([-0.92, -0.06, -0.3]), updraft: 0 }),
+  d: Object.freeze({
+    feet: Object.freeze([-0.17, -0.34, 0.13, 0.36]), toes: Object.freeze([-0.8, 0.1]), knees: Object.freeze([-0.9, 0.06]),
+    drop: [-0.11, -0.04], back: -0.05, turn: Object.freeze([-0.48, -0.06, -0.2, -0.08]), bow: [0.05, 0.02],
+    hand: Object.freeze([-0.06, 0.05, 0.24, 0.03]), elbow: Object.freeze([-0.55, -0.8, -0.2]), offElbow: Object.freeze([0.45, -0.85, 0.25]),
+    blade: Object.freeze([-112, 76, 66]), gather: 0.4, updraft: 0,
+  }),
+  e: Object.freeze({ ...PLANTED, hand: Object.freeze([0.17, 0.32, 0.32, 0.03]), elbow: Object.freeze([-0.7, 0.1, 0.6]), offElbow: Object.freeze([0.7, 0.1, 0.6]), blade: Object.freeze([-155, 62, 52]), flat: Object.freeze([0.9, 0, -0.4]) }),
+  f: Object.freeze({ ...PLANTED, hand: Object.freeze([0.0, 0.12, 0.22, 0.03]), elbow: Object.freeze([-0.6, -0.7, -0.1]), offElbow: Object.freeze([0.5, -0.8, 0.3]), blade: Object.freeze([-100, 80, 70]) }),
+});
+// ---------------------------------------------------------------- the run sword
+// swing: the share of the clip's sword-arm swing kept about its mean; carry: the blade the wrist holds toward [azimuth + his
+// left, elevation] (deg, body axes), hold of the way from the clip's (the rest of its sway kept), up to bend rad off the
+// model's wrist (tripoClip.js REST_BEND 0.15: the model's wrist all but fixed); game: the game's own arm and blade
+export const TRIPO_RUN_SWORD = Object.freeze({
+  a: Object.freeze({ swing: 0.35, carry: Object.freeze([-14, -26]), hold: 0.75, bend: 0.8, game: false }),
+  b: Object.freeze({ bend: 0.8, game: true }),
+});
+
+// the owner's picks, 2026-12-07 (the decision page): guard b, run sword a; neither charge (a new one is being made)
+export const TRIPO_GUARD_ID = pick('tripoGuard', TRIPO_GUARD, 'b');
+export const TRIPO_CHARGE_ID = pick('tripoCharge', TRIPO_CHARGE);
+export const TRIPO_RUN_SWORD_ID = pick('tripoRunSword', TRIPO_RUN_SWORD, 'a');
+/** A rig wearing the Tripo model. */
+export const isTripoRig = (rig) => rig?.loadout?.waist === 'tripo.coat';
+/** The guard / charge / run-sword option for this rig, or null (today's motion). */
+export const tripoGuard = (rig) => (isTripoRig(rig) ? TRIPO_GUARD[TRIPO_GUARD_ID] ?? null : null);
+export const tripoCharge = (rig) => (isTripoRig(rig) ? TRIPO_CHARGE[TRIPO_CHARGE_ID] ?? null : null);
+export const tripoRunSword = (rig) => (isTripoRig(rig) ? TRIPO_RUN_SWORD[TRIPO_RUN_SWORD_ID] ?? null : null);
+
+// THE SWORD ARM OUT OF HIS CHEST IN THE CHARGE (ADR-tripo-guard-run, round 10; the owner, 2026-12-07: "during the heavy
+// charge up, the right arm like disappears and clips"). In today's charge (no `?tripoCharge=`) the arm solver (tripoClip.js
+// _elbow) sets the elbow from the fist: the forearm runs out of the fist as the model's wrist holds it, and with the
+// blade's flat turned as today's (anim.js chargePose: 0.8, 0.3, -0.5) the forearm came from his left: the elbow 9 cm past
+// the middle of his chest and 5 cm before it, the upper arm through his chest, and the coat hid two thirds of the arm
+// (from behind 83 %, from his right 64 %). Here the fist is turned half round the upright blade (the flat's plane all
+// but the same, so the blade reads as it did): the forearm comes from his right, the elbow 27 cm out to his right and
+// 24 cm ahead, a little below the shoulder; the arm hidden 18 % (behind 23 %, his right 4 %), posed at once. (The glove's
+// angle to its forearm when he presses the charge depends on the stance he pressed from, as today's: 32-48°, today 12-47°.) Turning the solver off instead brought the elbow out but left the glove 137° off its forearm.
+// `?tripoChargeArm=0`: today's fist. Only with no `?tripoCharge=` option (each option keeps its own flat).
+// (with tripoClip.js CHARGE_ELBOW_OUT, the elbow's pole leant out in the charge, and anim.js turnFlat: turned to over 0.25 s)
+export const TRIPO_CHARGE_FLAT = Object.freeze([-0.9, -0.3, 0.25]);
+// (`?tripoChargeArm=x,y,z`: another flat, to tune)
+const CHARGE_ARM = (() => {
+  try {
+    const v = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('tripoChargeArm') : null;
+    if (v === '0') return null;
+    const a = v ? v.split(',').map(Number) : null;
+    return a && a.length === 3 && a.every(Number.isFinite) ? a : TRIPO_CHARGE_FLAT;
+  } catch {
+    return TRIPO_CHARGE_FLAT;
+  }
+})();
+/** The blade's flat in today's charge on the Tripo rig (TRIPO_CHARGE_FLAT), or null (today's). */
+export const tripoChargeFlat = (rig) => (CHARGE_ARM && isTripoRig(rig) && !tripoCharge(rig) ? CHARGE_ARM : null);

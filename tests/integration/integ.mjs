@@ -10133,7 +10133,8 @@ async function scenarioLooks() {
       const L = HERO_LOOKS[id];
       if (L.id !== id) bad.push(`${id}: id`);
       try { resolveLoadout(L.loadout); } catch (e) { bad.push(`${id}: ${e.message}`); }
-      if (L.loadout.weapon !== DEFAULT_LOADOUT.weapon) bad.push(`${id}: weapon ${L.loadout.weapon}`);
+      // (the hero's sword on every look but the Tripo hero's, who carries the owner's knight sword: ADR-tripo-guard-run)
+      if (L.loadout.weapon !== (id === 'tripo' ? 'knight.sword' : DEFAULT_LOADOUT.weapon)) bad.push(`${id}: weapon ${L.loadout.weapon}`);
       // a shaded-face twin: its lit look's loadout and colours, the head item's `shadowsFace` twin
       if (L.of) {
         const B = HERO_LOOKS[L.of], h = getItem(L.loadout.head), h0 = getItem(B?.loadout.head);
@@ -10177,7 +10178,8 @@ async function scenarioLooks() {
       // (27k: today's look with the sword fingers and the closed fists draws ~26.6k triangles)
       assert(src.length <= n0 && tris <= 27000 && mats <= 21 && p.batch.meshes.length <= 21 && r.streamers.length <= 6 && r.coat.length <= 6 && strips <= 12,
         `${id}: costs no more than today (${src.length} meshes of ${n0}, ${tris} triangles ≤ 27000, ${mats} materials and ${p.batch.meshes.length} draws ≤ 21)`);
-      const keys = Object.keys(r.offHand ?? {}).filter((k) => r.offHand[k]).sort().join();
+      // (the hand's pieces only: an outfit may also give the animator data, gripAt / gripReach / snap, ARCHITECTURE.md)
+      const keys = Object.keys(r.offHand ?? {}).filter((k) => r.offHand[k]?.isObject3D).sort().join();
       if (!isNew) offKeys0 = keys;
       const fist = r.sword.children.some((o) => o.isMesh && o.userData.slot === 'arms');
       assert(keys === offKeys0 && keys.includes('open') && fist, `${id}: the free hand (${keys}) as today's, the sword hand's fist on the grip`);

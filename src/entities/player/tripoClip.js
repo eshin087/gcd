@@ -4,6 +4,7 @@ import { DIM } from './heroDims.js';
 import { solveTwoBone } from './anim.js';
 import * as GCD1 from './tripoParts.js';
 import { TRIPO_MODEL, TRIPO_MODEL_PARTS } from './tripoModel.js';
+import { tripoCharge, tripoChargeFlat, tripoGuard, tripoRunSword } from './tripoPose.js';
 
 // the clips of the model worn: gcd.glb's, or another's (`?tripoModel=`, tripoModel.js)
 const { TRIPO_CLIPS, TRIPO_CLIP_JOINTS } = TRIPO_MODEL_PARTS ?? GCD1;
@@ -69,6 +70,17 @@ function decode(C) {
 }
 
 const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _v = new THREE.Vector3(), _h = new THREE.Vector3(), _h2 = new THREE.Vector3();
+const _qm = new THREE.Quaternion(), _qc = new THREE.Quaternion();
+const DEG = Math.PI / 180;
+/** The mean of unit quaternions (each flipped to the first's hemisphere; fine for a clip's one joint). */
+function meanQ(qs) {
+  const m = new THREE.Quaternion(0, 0, 0, 0), a = qs[0];
+  for (const q of qs) {
+    const g = q.dot(a) < 0 ? -1 : 1;
+    m.set(m.x + g * q.x, m.y + g * q.y, m.z + g * q.z, m.w + g * q.w);
+  }
+  return m.normalize();
+}
 
 export class TripoClip {
   /** For a rig wearing the Tripo model (unless `?tripoAnim=0`), else null. */
@@ -90,6 +102,10 @@ export class TripoClip {
           : j.startsWith('fore') ? r.arms[j.slice(-1)].fore
             : r.legs[j.slice(-1)][j.slice(0, -1)]);
     this.iSword = TRIPO_CLIP_JOINTS.indexOf('sword');
+    // (`?tripoRunSword=a|b`, tripoPose.js: the sword arm's joints, and each clip's mean pose of them)
+    this.iArm = [TRIPO_CLIP_JOINTS.indexOf('upperR'), TRIPO_CLIP_JOINTS.indexOf('foreR')];
+    this.rs = tripoRunSword(rig);
+    if (this.rs && !this.rs.game) this.armMean = [this.walk, this.run].map((C) => this.iArm.map((j) => meanQ(C.frames.map((f) => f.q[j]))));
     this.legJ = TRIPO_CLIP_JOINTS.map((j) => /^(thigh|shin|foot)/.test(j));
   }
 
@@ -143,6 +159,7 @@ export class TripoClip {
     if (this.w < 0.002) {
       this.w = 0;
       anim.tripoArmW = 0;
+      anim.tripoRunW = 0;
       return;
     }
     let k = Math.min(1, Math.max(0, (sp - WALK_RUN[0]) / (WALK_RUN[1] - WALK_RUN[0])));
@@ -184,9 +201,18 @@ export class TripoClip {
     // swung the blade down and back, and at the stop it fell to the ground and climbed back up)
     const wu = w * (1 - Math.min(1, Math.max(0, anim.fightW || 0)));
     anim.tripoArmW = wu; // (TripoGrip leaves the clip's own arm alone: tripoElbow)
+    anim.tripoRunW = wu; // (`?tripoRunSword=b`: the game's arm in the clip's run, TripoGrip's wrist freer)
+    const RS = this.rs;
     for (let j = 0; j < this.joints.length; j++) {
       _qa.copy(this.qa[j]).slerp(this.qb[j], k);
       if (j === this.iSword) continue;
+      const ai = RS ? this.iArm.indexOf(j) : -1;
+      if (ai >= 0) {
+        if (RS.game) continue; // (`b`: the game's own sword arm, ?runSword's carry)
+        // (`a`: the clip's swing kept RS.swing of the way out from its own mean)
+        _qm.copy(this.armMean[0][ai]).slerp(this.armMean[1][ai], k);
+        _qa.copy(_qm.slerp(_qa, RS.swing));
+      }
       this.joints[j].quaternion.slerp(_qa, this.legJ[j] ? w : wu);
     }
     // the outfit's joints that follow the arms and thighs (a cape's sides, skirt panels: `?tripoFix=1`) follow the clip's
@@ -199,10 +225,18 @@ export class TripoClip {
     r.root.updateMatrixWorld(true);
     // the sword joint (posed in body space): at the right forearm's end, turned as the clip's right hand
     _qb.copy(this.qa[this.iSword]).slerp(this.qb[this.iSword], k);
-    r.arms.R.fore.localToWorld(_v.set(0, -DIM.foreArm, 0));
-    r.body.worldToLocal(_v);
-    r.sword.position.lerp(_v, wu);
-    r.sword.quaternion.slerp(_qb, wu);
+    if (RS && !RS.game) {
+      // (`a`: the blade turned to the carry, body axes; TripoGrip's rest hand bends the wrist toward it, RS.bend)
+      const az = RS.carry[0] * DEG, el = RS.carry[1] * DEG;
+      _qc.setFromUnitVectors(_v.set(0, 0, 1).applyQuaternion(_qb), _h2.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)));
+      _qb.premultiply(_qm.identity().slerp(_qc, RS.hold));
+    }
+    if (!RS?.game) {
+      r.arms.R.fore.localToWorld(_v.set(0, -DIM.foreArm, 0));
+      r.body.worldToLocal(_v);
+      r.sword.position.lerp(_v, wu);
+      r.sword.quaternion.slerp(_qb, wu);
+    }
     r.root.updateMatrixWorld(true);
     if (stopOn) {
       this.feetW ??= [new THREE.Vector3(), new THREE.Vector3()];
@@ -237,6 +271,24 @@ const gripRollOn = !TRIPO_MODEL && (() => {
 /** For a rig wearing the Tripo sleeves, the grip's turn (`gripRoll`), else 0: gear/tripo.js turns the fist by it. */
 export const tripoGripRoll = () => (gripRollOn ? GRIP_ROLL : 0);
 const _qr = new THREE.Quaternion(), _zAxis = new THREE.Vector3(0, 0, 1), _gs = new THREE.Vector3();
+// THE GUARD'S HAND ON ITS FOREARM (ADR-tripo-guard-run, round 7; `?tripoGuardHand=0` the guard's hand before). The owner,
+// 2026-12-07: "the right hand looks all messed up on the guard". The guard (`block`) holds the cutting grip, and the pose
+// brings the forearm in along the grip from the pommel's side, on the far side of it from the glove's wrist: measured
+// held for 2 s, the right glove's open wrist faced 91° away from its forearm (standing: 6 - 8°, the run 21°), so the
+// forearm went into the glove's fingers and the wrist gaped on the other side of the grip, the inside of the glove
+// showing. So in the guard the sword turns a half turn round its own line in the hand (GUARD_ROLL_T to turn, in and out):
+// the glove's wrist comes round onto the forearm, 32° off its line, the fingers round the grip toward the camera; the
+// blade keeps its line (20° up, across him), the hand stays on the forearm's end (gripAnchor), the left glove turns to its
+// own forearm as before (87 - 90°). (Tried first: the guard's hand held as at rest, `_restHand`: the wrist 23° off, but
+// the sword moved off the left hand's reach, the left hand hung open beside the grip and the blade fell to 6°.)
+const GUARD_ROLL_T = 0.12; // s: the half turn, into the guard and out of it
+const GUARD_HAND = (() => {
+  try {
+    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoGuardHand') === '0');
+  } catch {
+    return true;
+  }
+})();
 
 // THE SWORD ARM FOLLOWS THE HAND (`?tripoElbow=0` the arm as the pose solves it; ADR-tripo-hero). The owner, 2026-12-06, of
 // the cuts: "the right hand and sword look like its detached and the right hand is floating on its own ... during the back
@@ -270,8 +322,12 @@ export const TRIPO_WRIST = TRIPO_ARM_SEG ? TRIPO_ARM_WRIST : [0.327, -0.03, -0.5
 const ELBOW_K = 0.8; // the share of the way to the elbow the hand asks for
 const ELBOW_OVER = 0.03; // m: the most the elbow rises above the lower of the shoulder and the hand
 const ELBOW_HIGH = 0.25; // m: hands this far above the shoulder (overhead) may take the elbow up to the shoulder
+// the charge's elbow pole leant out to the sword arm's side (chest space, a share of the unit pole; `?tripoChargeArm`): over
+// the charge-up the elbow keeps 24 cm or more out from his middle (none: 4 cm), its worst jolt 4.3 cm/frame² (8.8); 2: 28 cm, 5.4
+const CHARGE_ELBOW_OUT = 1;
 const ELBOW_RATE = 14; // rad/s: the most the elbow swings round the shoulder → wrist line (anim.js ELBOW_RATE)
 const TWIST_MAX = 1.6; // rad: the most the forearm turns round its own line
+const CHARGE_ELBOW_FADE = 0.15; // s: the solver off into the charge, back on after it (`?tripoCharge=c|d`)
 const _eD0i = new THREE.Quaternion(...TRIPO_WRIST).normalize().invert();
 const _eW = new THREE.Vector3(), _eS = new THREE.Vector3(), _eT = new THREE.Vector3(), _eP = new THREE.Vector3(), _eC = new THREE.Vector3(), _eE = new THREE.Vector3();
 const _eQc = new THREE.Quaternion(), _eQh = new THREE.Quaternion(), _eF = new THREE.Quaternion(), _eQu = new THREE.Quaternion();
@@ -333,9 +389,18 @@ export class TripoGrip {
     const sw = this.rig.sword;
     if (this.w > 0.002) sw.quaternion.multiply(_qr.setFromAxisAngle(_zAxis, -GRIP_ROLL * this.w));
     if (elbowOn) this._elbow(anim, dt);
+    // (GUARD_HAND: in the guard the sword a half turn round its own line, the glove's wrist onto the forearm; eased)
+    if (GUARD_HAND) {
+      const gw = anim.key === 'block' ? 1 : 0, g0 = this.gw ?? 0;
+      this.gw = gw > g0 ? Math.min(gw, g0 + dt / GUARD_ROLL_T) : Math.max(gw, g0 - dt / GUARD_ROLL_T);
+      if (this.gw > 0.002) sw.quaternion.multiply(_qr.setFromAxisAngle(_zAxis, Math.PI * this.gw * this.gw * (3 - 2 * this.gw)));
+    }
     // (not while the sword is off the hand: the toss idle (anim.js _tossSword) has already turned it through its cartwheels,
     // and setting it from the forearm would undo them mid-air; the review of PR 320)
-    if (restOn && this.w > 0.002 && !(anim.toss?.eff > 0.001)) this._restHand(dt);
+    // (`?tripoRunSword=a`, tripoPose.js: in the clip's run the wrist may bend further, to hold the carry)
+    const RS = tripoRunSword(this.rig), arm = Math.min(1, Math.max(0, anim.tripoArmW || 0));
+    const bend = RS ? REST_BEND + (RS.bend - REST_BEND) * (RS.game ? Math.min(1, Math.max(0, anim.tripoRunW || 0)) : arm) : REST_BEND;
+    if (restOn && this.w > 0.002 && !(anim.toss?.eff > 0.001)) this._restHand(dt, bend);
     // the sword set so the hand's wrist (gear/tripo.js gripAnchor) stays where the arm put the grip: the forearm's end;
     // the free hand's place on the grip follows next frame (anim.gripShift)
     const A = sw.userData.gripAnchor;
@@ -350,7 +415,7 @@ export class TripoGrip {
    *  (TRIPO_WRIST), the forearm turned round its own line by the angle that lays the blade closest to where the pose
    *  holds it (REST_TWIST: candidates, then one refinement, never faster than REST_RATE). Weighted by this.w (1 outside the
    *  cuts, 0 in one). Allocates nothing. */
-  _restHand(dt) {
+  _restHand(dt, bendMax = REST_BEND) {
     const r = this.rig, A = r.arms?.R, sw = r.sword;
     if (!A || !sw.parent) return;
     sw.parent.updateWorldMatrix(true, false);
@@ -399,7 +464,7 @@ export class TripoGrip {
     A.fore.getWorldQuaternion(_rQ).multiply(_rH);
     // (and the wrist bent toward the pose's blade, at most REST_BEND: a wrist dips the point, a hand at rest is not rigid)
     _rT.set(0, 0, 1).applyQuaternion(_rQ);
-    const dip = Math.min(REST_BEND, Math.acos(Math.max(-1, Math.min(1, _rT.dot(_rB)))));
+    const dip = Math.min(bendMax, Math.acos(Math.max(-1, Math.min(1, _rT.dot(_rB)))));
     _rT.cross(_rB);
     if (dip > 1e-4 && _rT.lengthSq() > 1e-10) _rQ.premultiply(_qr.setFromAxisAngle(_rT.normalize(), dip));
     sw.parent.getWorldQuaternion(_rS).invert();
@@ -412,7 +477,14 @@ export class TripoGrip {
    *  forearm. Chest space; allocates nothing; a non-finite result leaves the arm as the pose put it. */
   _elbow(anim, dt) {
     const r = this.rig, A = r.arms?.R, sw = r.sword;
-    const c = 1 - Math.min(1, Math.max(0, anim.tripoArmW || 0)); // (the Tripo clip's own arms are left as they are)
+    // (the Tripo clip's own arms are left as they are; `?tripoCharge=c|d`: the charge keeps the pose's elbow, out at his side,
+    // tripoPose.js: the solver stood the forearm under the hilt)
+    // (eased both ways over CHARGE_ELBOW_FADE: back on at the release the solver's elbow would land in one frame)
+    // (and `?tripoGuard=a|b`: the guard's elbow hangs as the pose puts it, the solver kept only TG.solver of the way)
+    const TG = anim.key === 'block' ? tripoGuard(this.rig) : null;
+    const off = anim.key === 'charge' && tripoCharge(this.rig) ? 1 : TG ? 1 - TG.solver : 0;
+    this.chargeOff = off > (this.chargeOff ?? 0) ? Math.min(off, (this.chargeOff ?? 0) + dt / CHARGE_ELBOW_FADE) : Math.max(off, (this.chargeOff ?? 0) - dt / CHARGE_ELBOW_FADE);
+    const c = (1 - Math.min(1, Math.max(0, anim.tripoArmW || 0))) * (1 - this.chargeOff);
     if (!A || c < 0.002) {
       this.ok = false;
       return;
@@ -440,6 +512,12 @@ export class TripoGrip {
       _eP.copy(_eW).multiplyScalar(i === 2 ? 0 : k).addScaledVector(_eC, i === 2 ? 1 : 1 - k);
       solveTwoBone(A.upper.position, _eT, _eP, a, b, 1, _eQu, _eE);
       if (A.upper.position.y + _eS.set(0, -a, 0).applyQuaternion(_eQu).y <= top) break;
+    }
+    // (`?tripoChargeArm`, tripoPose.js: in the charge the elbow's pole is leant out to his side by CHARGE_ELBOW_OUT; as the
+    // wind-up's grip came forward the fist asked for an elbow through the middle of his chest, 4 cm from it, then back out)
+    if (anim.key === 'charge' && tripoChargeFlat(r)) {
+      _eP.normalize();
+      _eP.x += Math.sign(A.upper.position.x || -1) * CHARGE_ELBOW_OUT;
     }
     // (turned toward it at most ELBOW_RATE: as the hand spins in a cut the elbow it asks for can jump)
     if (this.ok && dt > 0) {
