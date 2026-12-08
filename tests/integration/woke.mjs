@@ -2679,7 +2679,7 @@ function gunAudit(list = ['twoThunders', 'ironRain', 'ironLeap', 'closeIron', 't
       const offElbow = ang3(ob.upper.getWorldPosition(V()), ob.fore.getWorldPosition(V()), (left ? R.sword : (R.arms.L.wrist ?? R.arms.L.fore)).getWorldPosition(V()));
       const facing = Math.abs(wrapA(d.yaw - toHero)) * DEG;
       // (the muzzle as drawn: the gun mesh's bright cell, world; the shot leaves from (ox, oy, oz))
-      const gm = (R.root.userData.dress?.guns ?? []).filter((m) => m.parent === (left ? (R.arms.L.wrist ?? R.arms.L.fore) : R.sword));
+      const gm = (R.root.userData.dress?.guns ?? []).filter((m) => m.parent === (left ? (R.arms.L.wrist ?? R.arms.L.fore) : (R.blade ?? R.sword))); // (the weapon hangs on rig.blade, ADR-deathblow-rgrip)
       let mzl = null;
       for (const m of gm) { m.geometry.computeBoundingBox(); const c = m.geometry.boundingBox.getCenter(V()); if (m.geometry.boundingBox.max.x - m.geometry.boundingBox.min.x < 0.04 && m.geometry.boundingBox.max.y - m.geometry.boundingBox.min.y < 0.04) mzl = c.applyMatrix4(m.matrixWorld); }
       const fw = (left ? (R.arms.L.wrist ?? R.arms.L.fore) : R.sword).getWorldPosition(V());
