@@ -136,10 +136,22 @@ export const IAIEND_DEFAULT = 'w';
  *  sheathe starts, past the recovery's move cancel: a step or the guard cuts it), so the sheathe plays (1 − from)·R s;
  *  his iframes run `ifr` s past the kill's freeze, as the other finishes'. */
 export const IAI_SHEATHE = Object.freeze({ R: 2.5, from: 0.6, ifr: 0.33 });
+// THE IAI'S POSE (?iaiPose=0|ws; default 0, today's). ws (2026-12-08, the owner: "the iai attack and ending pose/animation
+// still looks really off from gcd in different angles ... mirror lu wusheng boss sheath attack as that looks good on all
+// angles"): the settle, the finish and the flick as Lu Wusheng's One Breath poses them (swings.js dbIaiDrawWS); under the
+// sheathe ending (w) only
+const IAIPOSE_OPTS = ['0', 'ws'];
+export const IAIPOSE_DEFAULT = '0';
+export const IAI_POSE = { opts: IAIPOSE_OPTS, mode: IAIPOSE_OPTS.includes(q('iaiPose')) ? q('iaiPose') : IAIPOSE_DEFAULT };
+export const setIaiPose = (m) => {
+  IAI_POSE.mode = IAIPOSE_OPTS.includes(m) ? m : IAIPOSE_DEFAULT;
+  POOLS = null; // (the move library holds the clip)
+  return IAI_POSE.mode;
+};
 export const IAI_END = {
   opts: IAIEND_OPTS,
   mode: IAIEND_OPTS.includes(q('iaiEnd')) ? q('iaiEnd') : IAIEND_DEFAULT,
-  clip: () => (IAI_END.mode === '0' ? 'dbIaiDraw' : 'dbIaiDraw' + IAI_END.mode.toUpperCase()),
+  clip: () => (IAI_END.mode === '0' ? 'dbIaiDraw' : 'dbIaiDraw' + IAI_END.mode.toUpperCase() + (IAI_END.mode === 'w' && IAI_POSE.mode === 'ws' ? 'S' : '')),
 };
 export const setIaiEnd = (m) => {
   IAI_END.mode = IAIEND_OPTS.includes(m) ? m : IAIEND_DEFAULT;

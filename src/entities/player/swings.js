@@ -660,6 +660,39 @@ for (const [id, el] of [['A', 40], ['B', 55], ['C', 70]]) {
   };
 }
 
+// (dbIaiDrawWS: the iai posed as Lu Wusheng draws, `?iaiPose=ws`, deathblow.js IAI_POSE. The owner, 2026-12-08: "the iai
+// attack and ending pose/animation still looks really off from gcd in different angles ... mirror lu wusheng boss sheath
+// attack as that looks good on all angles". His One Breath (sheathed/moves.js SETTLE, CUT_END, resheatheKeys) reads from
+// every side by three things today's iai lacked: the settle deep and side-on (sunk, the hips and chest turned well to his
+// left so the right side leads, the chest leaning into it, the right foot ahead), the finish with the arm straight at
+// SHOULDER height a little forward of his side, the blade level and on the arm's line, the body turned through and
+// lunging along the cut (today's: the fist at his waist out to the side and a little behind, square legs: from his
+// right the blade shrank to a stub), and the flick from that height (today's put the point on the floor). The hands on
+// the hilt at the set, the zip, the cuts' timing, the sheathe and the stow are today's (W's))
+{
+  const W = SWINGS.dbIaiDrawW, D = SWINGS.dbIaiDraw.keys;
+  const SET_BODY = { by: -0.38, bz: -0.04, hip: 0.58, sy: 0.32, sx: 0.36 };
+  const HOLD = { h: [-0.5, -0.02, 0.32], a: [-72, 8], f: [0, 1, 0], fh: 'rest', by: -0.36, bz: 0.14, hip: -0.36, sy: -0.4, sx: 0.24 };
+  SWINGS.dbIaiDrawWS = {
+    ...W,
+    rF: [-0.16, 0.42], lF: [0.2, -0.36], // (the right foot ahead, as his: the stance of the draw)
+    keys: [
+      { ...D[0], by: -0.3, hip: 0.5, sy: 0.3, sx: 0.3 },
+      { ...D[1], ...SET_BODY },
+      // the draw: out of the left hip, low across his front, rising to the shoulder's height out at his right front
+      { ...D[2], h: [0.04, -0.2, 0.52], a: [10, -2], by: -0.34, bz: 0.04, hip: 0.1, sy: 0.05, sx: 0.28 },
+      { u: 1.8, h: [-0.36, -0.06, 0.44], a: [-55, 6], fh: 'rest', by: -0.35, bz: 0.1, hip: -0.3, sy: -0.34, sx: 0.24 },
+      { u: 2.0, ...HOLD, by: -0.34 },
+      { u: 2.15, ...HOLD },
+      { u: 2.71, ...HOLD, by: -0.37 },
+      // the flick from the shoulder's height: the blade snaps down and out ahead of his right, the point well off the floor
+      { u: 2.74, h: [-0.46, -0.14, 0.36], a: [-62, -40], f: [0, 1, 0], fh: 'rest', by: -0.37, bz: 0.12, hip: -0.34, sy: -0.38, sx: 0.22 },
+      { u: 2.76, h: [-0.44, -0.16, 0.38], a: [-60, -42], f: [0, 1, 0], by: -0.37 },
+      ...W.keys.filter((k) => k.u > 2.77),
+    ],
+  };
+}
+
 // THE BACKHAND ENDS LONG (`?armEnd=a`; ADR-tripo-hero). The owner, 2026-12-06, of hit 2 on the Tripo model: "the elbow is
 // still not in the right angle and arms and sword are not right ... research how the swings should look like in motions and
 // anatomy". The flat backhand ended with the fist pulled in 0.34 m off the shoulder and the blade pointing back past it:
