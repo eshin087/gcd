@@ -16,7 +16,8 @@
 // last sword, scrapped the same day, kept ~10 mm edges and read blunt); today's sword is 90-140 mm across (its barbs the
 // widest) and 24 mm through. It ends 0.18 m below the grip's centre (today's 0.21).
 //
-// Its size (`?knightSize=a|b|c`; none: b, the owner's pick of the three filmed, 2026-12-07; `0`: as modelled). The
+// Its size (`?knightSize=a|b|c|d`; none: d, b's width 6 cm shorter, the owner's pick of 2026-12-07 after b (ADR-sword-106);
+// `0`: as modelled). The
 // owner, of the first film: "the blade length and width seems too small. lets make it a bit bigger to scale well with
 // the character". The whole blade is drawn SIZE.wide x as wide (its thickness kept, so the edges stay ground thin) and
 // SIZE.len m longer: the drawn point (DIM.drawnTip) and the animator's steel point (DIM.steelTip) move out with it, as
@@ -42,9 +43,13 @@ export const KNIGHT_SIZES = Object.freeze({
   a: Object.freeze({ wide: 1.4, len: 0.06 }),
   b: Object.freeze({ wide: 1.6, len: 0.12 }),
   c: Object.freeze({ wide: 1.8, len: 0.18 }),
+  // b's width, 6 cm shorter (ADR-sword-106: the owner, 2026-12-07, "the current new sword model is a bit long"; picked
+  // of b and b 6 / 12 / 18 cm shorter, filmed through the combo)
+  d: Object.freeze({ wide: 1.6, len: 0.06 }),
 });
-/** The knight sword's size when none is asked for: b, the owner's pick of the three filmed (2026-12-07). */
-export const KNIGHT_SIZE_DEFAULT = 'b';
+/** The knight sword's size when none is asked for: d, b's width 6 cm shorter (the owner's pick, 2026-12-07;
+ *  `?knightSize=b` the length before). */
+export const KNIGHT_SIZE_DEFAULT = 'd';
 // (`?knightSize=0`: the model as it came)
 // It is the Tripo hero's own sword (TRIPO_LOADOUT, ADR-tripo-guard-run; the owner, 2026-12-07: "lets replace the current
 // sword with the new sword model ... that i chose"), so the size is on whenever the page draws it: `?sword=knight`, or the

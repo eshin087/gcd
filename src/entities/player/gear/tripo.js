@@ -1762,7 +1762,7 @@ export const TRIPO_ITEMS = [
 
 export const TRIPO_LOADOUT = Object.freeze({
   head: 'tripo.hood', chest: 'tripo.body', shoulders: null, arms: 'tripo.arms',
-  // (the owner's knight sword, gear/knightSword.js at size b, ADR-knight-sword; the owner, 2026-12-07: "lets replace the
+  // (the owner's knight sword, gear/knightSword.js at size d, ADR-knight-sword, ADR-sword-106; the owner, 2026-12-07: "lets replace the
   // current sword with the new sword model". `?sword=today`: the crystal blade before)
   legs: 'tripo.legs', waist: 'tripo.coat', back: null, weapon: 'knight.sword',
 });
