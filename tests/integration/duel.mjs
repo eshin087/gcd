@@ -5400,7 +5400,7 @@ async function scenarioDeathblow() {
         //  the sheathe plays out when he does nothing, and he ends standing with the sword put away)
         out(`   (sets) iai (w): the sheathe locks him ${lock.toFixed(2)} s (its ${shT.toFixed(2)} s) · sheathed ${sheathed} · at the end ${sheathedEnd ? 'put away' : 'out'} (stow ${stowEnd.toFixed(2)}) · ${finClip}`);
         assert(freed && lock > shT * 0.6 && lock < shT + 0.2, `(sets) iai (w): the sheathe plays out, then he is free (locked ${lock.toFixed(2)} s outside the freezes; the sheathe ${shT.toFixed(2)} s)`);
-        assert(finClip === 'dbIaiDrawW' && sheathed && sheathedEnd && stowEnd > 0.99, `(sets) iai (w): the sword goes home and stays put away while he stands (${finClip}; sheathed ${sheathed}, at the end ${sheathedEnd}, stow ${stowEnd.toFixed(2)})`);
+        assert(finClip === (DR0.IAI_POSE?.mode === 'ws' ? 'dbIaiDrawWS' : 'dbIaiDrawW') && sheathed && sheathedEnd && stowEnd > 0.99, `(sets) iai (w): the sword goes home and stays put away while he stands (${finClip}; sheathed ${sheathed}, at the end ${sheathedEnd}, stow ${stowEnd.toFixed(2)})`);
       } else assert(freed && lock < 0.45, `(sets) ${mode} (${set}${set === 'iai' ? `, ending ${end}${runOff ? ', the player runs off' : ''}` : ''}): free soon after the last blow's freezes (locked ${lock.toFixed(2)} s outside them)`);
       if (set === 'iai' && runOff) assert(!sheathedEnd && stowEnd < 0.01, `(sets) iai (w, the player runs off): the step cuts the sheathe, the sword stays out (stow ${stowEnd.toFixed(2)})`);
       if (set === 'iai') {

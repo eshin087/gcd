@@ -110,8 +110,12 @@ not stack history here (that is the devlog's job). Keep each section short.
   stillness, every cut opens at once, the last knocks him BACKWARDS along the zip and the beam stops 1 m short of the
   hero; burst `?iaiBurst=c` (the cuts; the round sprays were "circly/fireworks like"). The pose took ten rounds: the
   hilt beside his left waist, the blade near level with its flat toward his body (the camera sees its thin top), both
-  hands on the hilt (a fist on the blade, holding a scabbard we do not draw, read as clipping), the finish arm out to
-  his side a little behind the shoulder, the blade rising, the left hand at his chest. Which one plays: `?iaiWhen=bag`
+  hands on the hilt (a fist on the blade, holding a scabbard we do not draw, read as clipping). The pose is now Lu
+  Wusheng's draw (`?iaiPose=ws`, the owner's yes 2026-12-08, ADR-iai-wusheng-pose; the owner: it "looks really off from
+  gcd in different angles"): the set deep and side-on, right foot ahead; the finish arm straight at shoulder height,
+  the blade level and forward-right, the body lunging along the cut; the flick from there, the point off the floor.
+  This reverses round 5's "finish arm a little behind the shoulder": from his right the blade read as a stub.
+  `?iaiPose=0` the pose before. Which one plays: `?iaiWhen=bag`
   (each set once per bag, never three running; 'big' / 'kill' were "too rare"); a new set joins MIX_SETS. Turned down
   and deleted: heavy ("hitting empty air"), the air juggle, brutal close combat. The screen-wide slash lines are gone
   from the deathblow (`?dbScreenCut=1` brings them back) and he lives until its last blow. After the iai he runs 0.4 s
