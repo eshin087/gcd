@@ -29,6 +29,7 @@ happen in future and existing chat sessions?"
 | `tripoFreeFist` | the free glove's hollow across the grip's line | 0.7 cm | 2.8 cm |
 | `guardCharge` (ADR-guard-charge) | out of the guard into the heavy: the sword's roll a frame / the sword hand a frame on his root, held / tapped | 14.7° / 1.1, 13 cm | 45.5° / 19.5, 19.7 cm |
 | `diagRun` (ADR-diag-run) | W+A, the cursor ahead: the planted foot's slide a frame (the straight run 2.0) | 2.5 cm | 5.7 cm |
+| `runSwing` (ADR-run-swing) | running straight: the blade's turn left and right a stride / the sword elbow's bend a stride | 7.3° / 84° | 17.8° / 39° (`a`: 6.2° / 35°) |
 
 - `gear/tripo.js` exports `gloveGap` and `freeGloveFist` (the free glove made as a fist in sword space, split out of
   `freeGloveGeometry`) so the test measures what the build makes.

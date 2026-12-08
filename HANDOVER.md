@@ -239,6 +239,14 @@ not stack history here (that is the devlog's job). Keep each section short.
   Out of the guard into the heavy, the sword rolls the short way and a held press rises into the charge from the guard
   ("the sword gets all messed up" was a 90° flat flip plus the guard's half turn unwinding, and a dip to Piercing Gale's
   gather). Both are held by `tripohands`. No walk key: the owner turned one down ("I don't want to press a walk key").
+- **[owner, 2026-12-08] The Tripo hero's run sword arm: B** (ADR-run-swing `?runSwing=b`; `=a` the pendulum, `=0` the
+  swing before; picked on a decision page, round 2). Running, the sword arm plays the free arm's own clip motion,
+  mirrored, at 0.7, and the blade pitches front and back with the forearm, its heading held ("the sword moves left and
+  right ... should be moving front and back based on the arm motions"). Round 1's `a` (the arm a stiff pendulum by his
+  side) was picked first, then: "the right hand arm and forearm ... stiff and looks unnatural ... get the right arm to
+  move like [the left]". The owner accepted that the sword hand comes in across him as the arm swings forward, as the
+  free hand does. 0.7, not the full swing: at 1 the wrist cannot hold the blade (the glove 52° off its forearm). Held by
+  `tripohands`.
 - **[owner, 2026-12-02] Smoother joins and gripping feet are ON** (ADR-hero-joins `?joins=c`, ADR-hero-feet-plant
   `?feetPlant=a`; `=0` gives the old motion). Picked on film: a move's way out no longer stops a limb dead, and in his
   cuts a planted foot holds its spot and re-steps instead of sliding. Joins `a` and `b` (inertialization) were worse
