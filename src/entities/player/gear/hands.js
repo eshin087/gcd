@@ -15,8 +15,11 @@ import { shapedHand, fistHand } from './handShape.js';
  * context; `mat` = the hand's material (skin). Returns { offHand: { open, grip, fingers }, keep:
  * [open, grip, fingers] }: put both in the item's return value (keep: the three are toggled, so the
  * merge must leave them apart). Build-time only.
+ * `own` (optional) = an outfit's own hand in all three shapes, { open, fingers, grip } geometries (open and
+ * fingers in the free wrist's space, grip in the sword's): the stock hand is then never built, so no pose can
+ * show a hand that is not the outfit's (gear/tripo.js, ADR-tripo-no-stock-hands).
  */
-export function buildFreeHand({ arms, sword, M, DIM, BODY, mesh }, mat = null) {
+export function buildFreeHand({ arms, sword, M, DIM, BODY, mesh }, mat = null, own = null) {
   // the owner's pick of size and ink (`?handLook=`, gear/handLook.js; today's by default)
   const look = handLook();
   if (!mat) mat = M[look.mat] ?? M.skin;
@@ -27,6 +30,14 @@ export function buildFreeHand({ arms, sword, M, DIM, BODY, mesh }, mat = null) {
   // hand turns on it), else on the forearm. looseHand is built in forearm space: shift it into the
   // wrist's (a wrist joint hangs on the forearm, unturned at build time)
   const wj = arms.L.wrist ?? fore, wp = arms.L.wrist?.position;
+  if (own) {
+    const open = mesh(wj, own.open, mat);
+    const fingers = mesh(wj, own.fingers, mat);
+    fingers.visible = false;
+    const grip = mesh(sword, own.grip, mat);
+    grip.visible = false;
+    return { offHand: { open, grip, fingers }, keep: [open, grip, fingers] };
+  }
   // (a reshaped hand when the look asks for one: `shape` is its curl, 0 open … 1 a fist; `fist`: a closed
   // fist by its overall shape, its number the cuff's flare)
   const H = look.fist != null ? fistHand(DIM.foreArm - 0.03, 1, look.k, look.fist) : look.shape != null ? shapedHand(DIM.foreArm - 0.03, 1, look.k, look.shape) : looseHand(DIM.foreArm - 0.03, 1, HK);
