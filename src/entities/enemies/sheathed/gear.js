@@ -5,6 +5,7 @@ import { shellGeometry, skirtSheet, sheetOffset, tatterStrip, bandGeometry, boxG
 import { toDragonLook, ART_CLOTH, ART_SKIN, ART_KEEP } from '../ashDisciple/bodyArt.js';
 import { ROBE_PANELS } from '../ashDisciple/gear.js'; // (the robe skirt's cut: Shen Hui's panels)
 import { sheathArtNow, sheathMarkNow, sheathLookNow, sheathDigits, sheathTuned, wandererDigits } from './look.js';
+import { wsTripo, buildTripoSlot, buildTripoSword } from './tripo.js';
 
 export { sheathArtNow, sheathLookNow };
 
@@ -105,6 +106,8 @@ const mirrored = (g) => {
  *  look first (once per rig: toDragonLook; 1 and 2 with the Wanderer's palette, `wandererDigits`); in
  *  the ink-line art (3, a) the rig keeps the hero's materials and sheathed.js _tint fills them. */
 const opted = (build) => (ctx) => {
+  // (`?wsModel=tripo`: the Tripo model and its sword instead, every slot; tripo.js, ADR-sheath-tripo)
+  if (wsTripo()) return ctx.slot === 'weapon' ? buildTripoSword(ctx) : buildTripoSlot(ctx);
   if (sheathDigits()) {
     const look = sheathLookNow();
     toDragonLook(ctx, look === 'd' && sheathArtNow() !== '0' ? wandererDigits(SHEATH_ART.d) : SHEATH_ART[look]);

@@ -153,6 +153,11 @@ export const PICKED = Object.freeze({
   wjStrike: 'a', // a cut on his barrier: a faint patch of the shell where it landed (the owner's own description, 2026-11-28, ADR-266; 0 the ripple)
   wjHead: 'b', // his head: swept-back hair and a smoked visor that hangs at his neck from phase 2 (the owner's pick, 2026-12-01, from the films; ADR-wj-own-marks; 0 the spiky hair and band)
   wjSpells: 'c', // his pull, push and beam in one family, cold jade (the owner's pick, 2026-12-01, from the films; ADR-wj-own-marks; 0 blue, red and violet)
+  // Lu Wusheng on his Tripo model (the owner's picks, 2026-12-08, from the films; ADR-sheath-tripo): the model and its hit
+  // reactions, his letters one step finer, his kneel kept for his death (0 the Wanderer; a the model's fall)
+  wsModel: 'tripo',
+  wsPrint: 'a',
+  wsDeath: '0',
 });
 
 /** Switches the owner has not picked yet (their rendered options wait for the owner): in the Lab's LOOKS
