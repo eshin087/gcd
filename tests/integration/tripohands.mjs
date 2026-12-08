@@ -237,9 +237,9 @@ if (TABLE) for (const [k, v] of Object.entries({ ...M, gcHold: GC.hold, gcTap: G
 const f1 = (x) => x.toFixed(1), f0 = (x) => x.toFixed(0);
 out('\n== every move: finite, and both his hands are the segmented glove ==');
 assert(Object.values(M).every((w) => w.finite && w.n > 10), 'the sword arm and the sword finite through every move');
-// (?tripoHand=0: one glove, the sword hand the model's own; ?tripoFreeHand=0: the free hand torn plates; ?tripoOffFist=0:
-// the stock fist on the grip, the "second fist" / "double fist")
-for (const k of Object.keys(M)) assert(M[k].gloves[0] === 2 && M[k].gloves[1] === 2, `${k}: two gloves drawn, the sword hand's and the left's (${M[k].gloves.join('-')}; one = the stock hand is back: ?tripoHand / ?tripoFreeHand / ?tripoOffFist)`);
+// (?tripoHand=0: one glove, the sword hand the model's own. The free hand's stock shapes, the "second fist" / "double
+// fist", are no longer built for a Tripo hero at all: ADR-tripo-no-stock-hands)
+for (const k of Object.keys(M)) assert(M[k].gloves[0] === 2 && M[k].gloves[1] === 2, `${k}: two gloves drawn, the sword hand's and the left's (${M[k].gloves.join('-')}; one = a hand that is not his glove: ?tripoHand, or a stock hand built again for the Tripo hero, ADR-tripo-no-stock-hands)`);
 
 out('\n== the sword hand on its forearm ==');
 // (?tripoRest=0 stand 90°, run 48°; ?gripRoll=0 stand 77°, run 48°; ?tripoHand=0 run 127°, the hand 67 cm off)

@@ -18,7 +18,7 @@ happen in future and existing chat sessions?"
 
 | Fix (switch) | Check | Today | Fix off |
 |---|---|---|---|
-| `tripoHand`, `tripoFreeHand`, `tripoOffFist` | two glove meshes drawn in every move | 2 | 1 |
+| `tripoHand` (`tripoFreeHand`, `tripoOffFist`: removed by ADR-tripo-no-stock-hands, the stock hand is no longer built) | two glove meshes drawn in every move | 2 | 1 |
 | `tripoRest`, `gripRoll` | the sword glove's angle to its forearm, standing / running / rolling | 19° / 20° / 43° | up to 90° / 48° / 146° |
 | `tripoGuardHand` | the same in the guard | 37° | 105° |
 | `tripoArm` (and `gripRoll`) | the same in the held charge | 45° | 86° (120°) |
