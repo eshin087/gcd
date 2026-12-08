@@ -941,6 +941,10 @@ export class TripoGrip {
       best = this.rest + Math.max(-lim, Math.min(lim, d));
     }
     if (!Number.isFinite(best)) return;
+    // (kept within one turn: stepped on from last frame's, it wound up whole turns while an idle antic turned the wrist
+    // round; at w 1 a whole turn shows nothing, but out of every cut w fades in from 0 and `best * w` swept the sword
+    // through each stored turn, a windmill after every light swing that grew with each antic; the owner, 2026-12-08)
+    best = wrap(best);
     this.rest = best;
     const w = this.w;
     // the forearm turned (by the weight), then the sword set from it: the hand on the model's wrist
