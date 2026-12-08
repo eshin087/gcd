@@ -589,6 +589,16 @@ export const SWINGS = {
   },
 };
 
+// THE LEFT HAND HOLDS THROUGH THE CLEAVE (`?cleaveHold=0` before; ADR-cleave-hold). The owner, 2026-12-07: "the left hand also
+// needs to stay holding the sword until the heavy swing animation is over before it lets go". The cleave let go at u 2.25
+// (two 0) and snapped the free hand into sword fingers at the foe: measured, the left hand was 40 cm off the grip from 0.4 s
+// into the swing. Here the finish keys keep both hands on the grip (two 1, the free hand's own look off); it lets go only as
+// the attack blends back to the stand.
+SWINGS.cleaveHold = {
+  ...SWINGS.cleave,
+  keys: SWINGS.cleave.keys.map(({ fh, l, ld, ...k }) => (k.u >= 2.25 ? { ...k, two: 1, hs: 0 } : { ...k, ...(fh ? { fh } : {}), ...(l ? { l } : {}), ...(ld ? { ld } : {}) })),
+};
+
 // (heavyThrustGrip: heavyThrust and one more key, built from it so the two never drift apart)
 SWINGS.heavyThrustGrip = {
   ...SWINGS.heavyThrust,

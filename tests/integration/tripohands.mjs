@@ -85,7 +85,7 @@ function glove(o) {
     c.multiplyScalar(1 / comp.length);
     let rad = 0;
     comp.forEach((i) => (rad += W[i].distanceTo(c)));
-    loops.push({ n: comp.length, c, rad: rad / comp.length });
+    loops.push({ n: comp.length, c, rad: rad / comp.length, pts: comp.map((i) => W[i]) });
   }
   loops.sort((a, b) => b.n * b.rad - a.n * a.rad);
   return { o, W, cen, cuff: loops[0] };
@@ -93,11 +93,17 @@ function glove(o) {
 /** The glove against its forearm: the angle between the glove's way out of its cuff and the forearm's line (deg), and how
  *  far the forearm's line passes from the cuff (cm). A hand on its wrist: both small. */
 function onArm(g, fore) {
+  // the cuff's gap: how far the cuff's rim lies from the nearest vertex of the arm's own meshes (the sleeve and the bracer), the
+  // mean over the rim (cm): a hand on its sleeve ~2; a cuff with no arm under it (a floating hand) 10 and more
+  const AV = [];
+  fore.traverse((o) => { if (o.isMesh && o.visible && tris(o) !== GLOVE_TRIS && o.geometry.attributes.position) { const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i++) AV.push(V().fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld)); } });
+  let gs = 0;
+  for (const c of g.cuff.pts) { let b = 9; for (const a of AV) b = Math.min(b, a.distanceTo(c)); gs += b; }
   const elbow = V();
   fore.getWorldPosition(elbow);
   const f = V().set(0, 1, 0).applyQuaternion(fore.getWorldQuaternion(new THREE.Quaternion()));
   const toE = elbow.clone().sub(g.cuff.c), cd = g.cuff.c.clone().sub(g.cen).normalize();
-  return { deg: (Math.acos(Math.max(-1, Math.min(1, cd.dot(f)))) * 180) / Math.PI, off: toE.sub(f.clone().multiplyScalar(toE.dot(f))).length() * 100 };
+  return { gap: (gs / g.cuff.pts.length) * 100, deg: (Math.acos(Math.max(-1, Math.min(1, cd.dot(f)))) * 180) / Math.PI, off: toE.sub(f.clone().multiplyScalar(toE.dot(f))).length() * 100 };
 }
 /** A glove's band down the grip (sword space, its vertices within 4 cm of the blade's line), m. */
 function band(g) {
@@ -117,20 +123,31 @@ function measure() {
   p.object3d.traverse((o) => { if (o.isMesh && !o.userData.rigidBatch && shown(o) && tris(o) === GLOVE_TRIS) gl.push(glove(o)); });
   gl.forEach((g) => (g.ds = g.cen.distanceTo(sp)));
   gl.sort((a, b) => a.ds - b.ds);
-  const R = gl[0], L = gl[1];
+  // (the sword hand is the glove `gripSwap` slides, ADR-tripo-grip-order: in a two-handed hold it is at the pommel end and the
+  // left glove, on top, is the nearer to the sword joint; before the swap, the nearest)
+  const sg = r.sword.userData.gripSwap?.glove;
+  const R = (sg && gl.find((g) => g.o === sg)) || gl[0], L = gl.find((g) => g !== R);
   const e = V();
   r.arms.R.fore.getWorldPosition(e);
   r.chest.worldToLocal(e);
-  const m = { gloves: gl.length, R: R ? onArm(R, r.arms.R.fore) : null, elbowX: e.x * 100, finite: Number.isFinite(e.x + e.y + e.z + sp.x + sp.y + sp.z) };
+  // the boots' lowest point against the floor (cm; the courtyard's floor is y 0 here): below 0, the sole in the ground
+  let sole = 9;
+  for (const s of ['R', 'L']) r.legs?.[s]?.foot.traverse((o) => {
+    if (!o.isMesh || o.userData.rigidBatch || !o.geometry.attributes.position) return;
+    const P = o.geometry.attributes.position, w = V();
+    for (let i = 0; i < P.count; i++) sole = Math.min(sole, w.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld).y);
+  });
+  const m = { gloves: gl.length, R: R ? onArm(R, r.arms.R.fore) : null, held: !!(L && L.ds < 0.2), elbowX: e.x * 100, sole: sole * 100, finite: Number.isFinite(e.x + e.y + e.z + sp.x + sp.y + sp.z) };
   if (R && L && L.ds < 0.2) {
     const a = band(R), b = band(L);
     m.clear = (Math.max(a[0], b[0]) - Math.min(a[1], b[1])) * 100;
+    m.above = ((b[0] + b[1] - a[0] - a[1]) / 2) * 100; // the left glove's middle over the sword hand's, along the grip (cm)
   }
   return m;
 }
 /** The worst of each number over `sec` s of play, sampled every other frame. */
 function over(sec, drive) {
-  const w = { n: 0, Rdeg: 0, Roff: 0, elbowX: -99, gloves: [9, 0], clear: 99, finite: true };
+  const w = { n: 0, Rdeg: 0, Rgap: 0, Roff: 0, elbowX: -99, held: 0, gloves: [9, 0], clear: 99, above: 99, sole: 99, finite: true };
   let f = 0;
   G.run(sec, () => {
     aim();
@@ -139,10 +156,14 @@ function over(sec, drive) {
     const m = measure();
     w.n++;
     w.Rdeg = Math.max(w.Rdeg, m.R?.deg ?? 999);
+    w.Rgap = Math.max(w.Rgap, m.R?.gap ?? 999);
     w.Roff = Math.max(w.Roff, m.R?.off ?? 999);
     w.elbowX = Math.max(w.elbowX, m.elbowX);
+    w.held += m.held ? 1 : 0;
     w.gloves = [Math.min(w.gloves[0], m.gloves), Math.max(w.gloves[1], m.gloves)];
     if (m.clear != null) w.clear = Math.min(w.clear, m.clear);
+    if (m.above != null) w.above = Math.min(w.above, m.above);
+    w.sole = Math.min(w.sole, m.sole);
     w.finite &&= m.finite;
   });
   return w;
@@ -173,7 +194,7 @@ M.run = over(1.0);
 input.tap('Space');
 M.roll = over(0.8);
 settle();
-const gapR = (() => { p.object3d.updateMatrixWorld(true); const sp = V(); r.sword.getWorldPosition(sp); let best = null; p.object3d.traverse((o) => { if (o.isMesh && shown(o) && tris(o) === GLOVE_TRIS) { const c = V(); o.getWorldPosition(c); if (!best || c.distanceTo(sp) < best.d) best = { o, d: c.distanceTo(sp) }; } }); return best ? (gloveGap(best.o.geometry).wide * 180) / Math.PI : 999; })();
+const gapR = (() => { p.object3d.updateMatrixWorld(true); const sp = V(); r.sword.getWorldPosition(sp); let best = null; const sg = r.sword.userData.gripSwap?.glove; p.object3d.traverse((o) => { if (o.isMesh && shown(o) && tris(o) === GLOVE_TRIS) { const c = V(); o.getWorldPosition(c); if (sg ? o === sg : !best || c.distanceTo(sp) < best.d) best = { o, d: c.distanceTo(sp) }; } }); return best ? (gloveGap(best.o.geometry).wide * 180) / Math.PI : 999; })();
 const fist = (() => {
   const g = freeGloveFist().geo, P = g.attributes.position, rs = [];
   for (let i = 0; i < P.count; i++) if (Math.abs(P.getZ(i)) < 0.03) rs.push(Math.hypot(P.getX(i), P.getY(i)));
@@ -183,6 +204,7 @@ const fist = (() => {
 if (TABLE) for (const [k, v] of Object.entries(M)) out(`   ${k.padEnd(9)} ${JSON.stringify(v, (_, x) => (typeof x === 'number' ? +x.toFixed(1) : x))}`);
 
 const f1 = (x) => x.toFixed(1), f0 = (x) => x.toFixed(0);
+const SOLE_MIN = -2.5; // (?bootSole=0: the stand -3.8, the guard -4.4, the charge -5.6; with it 0.1, -0.3, -1.1)
 out('\n== every move: finite, and both his hands are the segmented glove ==');
 assert(Object.values(M).every((w) => w.finite && w.n > 10), 'the sword arm and the sword finite through every move');
 // (?tripoHand=0: one glove, the sword hand the model's own. The free hand's stock shapes, the "second fist" / "double
@@ -202,15 +224,44 @@ assert(M.charge.Rdeg <= 65, `the held charge: ${f0(M.charge.Rdeg)}° (≤ 65) (?
 // (?tripoElbow=0: 24.5 cm; ?gripRoll=0: 28.9 cm)
 assert(M.combo.Roff <= 22.5, `the light combo: the forearm's line ${f1(M.combo.Roff)} cm from the cuff at worst (≤ 22.5) ("hand detached, elbow wrong" in the cuts: ?tripoElbow)`);
 
+out('\n== the cuff on its sleeve (ADR-tripo-wrist-roll) ==');
+// (the owner, 2026-12-07: the right hand "floating and detached" in the guard, "the right arm detaching/floating" in the heavy's
+// charge-up and cleave; ?gloveRoll=0: the guard 4.5, the charge-up 10.8, the release 16.9, the combo 16.6)
+assert(M.guard.Rgap <= 3.5, `the guard: the cuff's rim ${f1(M.guard.Rgap)} cm from the sleeve on average at worst (<= 3.5) ("the right hand looks floating": ?gloveRoll)`);
+assert(M.chargeUp.Rgap <= 6.5, `the heavy's charge-up: ${f1(M.chargeUp.Rgap)} cm (<= 6.5) ("the right arm detaching": ?gloveRoll)`);
+// (the cleave's worst frame is ~0.17 s in, as the grip swap slides the glove 12 cm down the grip; the wrist rolled about
+// its rest point instead of the swapped glove: 16.3, rolled about the glove (ADR-tripo-model-clean, 2026-12-08) 7.6:
+// "at the 1.27 s mark the right hand completely gets detached")
+assert(M.release.Rgap <= 12, `the heavy's cleave: ${f1(M.release.Rgap)} cm (<= 12) (the wrist roll about the swapped glove, ?gloveRoll)`);
+assert(M.combo.Rgap <= 12.5, `the light combo: ${f1(M.combo.Rgap)} cm (<= 12.5) (?gloveRoll)`);
+
+out('\n== the boots on the ground (ADR-tripo-model-clean) ==');
+// (the owner, 2026-12-08: "the feet are clipping into the ground as well"; ?bootSole=0: SOLE_OFF below. The run and the roll
+// are left out: there the game's own foot planner puts the sole ~6 cm down, every character)
+for (const k of ['stand', 'guard', 'charge']) assert(M[k].sole >= SOLE_MIN, `${k}: the boots' lowest point ${f1(M[k].sole)} cm from the floor at worst (>= ${SOLE_MIN}; ?bootSole)`);
+
 out('\n== the sword elbow out of his chest in the heavy charge ==');
 // (chest space, his right is -x; ?tripoChargeArm=0: the charge-up 0 cm, held +10 cm: inside his chest)
 assert(M.chargeUp.elbowX <= -12 && M.charge.elbowX <= -12, `the elbow ${f0(-M.chargeUp.elbowX)} cm right of his chest's middle at worst in the charge-up, ${f0(-M.charge.elbowX)} held (≥ 12; below 0 is across his chest) ("the right arm like disappears and clips": ?tripoChargeArm)`);
+
+out('\n== the heavy cleave: both hands to the end, the elbow off his chest (ADR-cleave-hold) ==');
+// (the owner, 2026-12-07: "the left hand also needs to stay holding the sword until the heavy swing animation is over";
+// ?cleaveHold=0: the left hand off the grip from 0.4 s)
+// (2026-12-08: the glove 1.4 - 5.5 cm from the grip through the swing, then 11, 31, 44 cm in the last samples as he goes back
+// to standing, where the hold ends; ?cleaveHold=0 lets go from 0.4 s, a third of the samples)
+assert(M.release.held >= M.release.n - 2, `the left glove on the grip in ${M.release.held} of ${M.release.n} samples of the cleave (all but the last two, the way back to standing; ?cleaveHold)`);
+// ("during the swing the right arm detaches"; ?cleaveElbow=0: the elbow 1 - 9 cm right of his chest's middle, the upper arm through it)
+assert(M.release.elbowX <= -12, `the cleave: the sword elbow ${f0(-M.release.elbowX)} cm right of his chest's middle at worst (>= 12; ?cleaveElbow)`);
 
 out('\n== the gloves on the grip ==');
 // (?tripoGloveShut=0: 110°)
 assert(gapR <= 40, `the sword glove shut round the grip: its widest open arc ${f0(gapR)}° (≤ 40) ("the right hand clips": ?tripoGloveShut)`);
 // (?tripoGripPair=0: the left glove 2 cm into the right one, 6.6 in the combo)
 for (const k of ['guard', 'charge', 'release', 'combo']) assert(M[k].clear >= 0, `${k}: the two gloves on the grip ${f1(M[k].clear)} cm apart at the closest (≥ 0; overlapping read as a second fist: ?tripoGripPair)`);
+
+// (ADR-tripo-grip-order, the owner, 2026-12-07: "the right hand needs to be at the bottom of the sword and the left hand on top";
+// ?gripOrder=0: the left glove 12 cm BELOW the sword hand, -12)
+for (const k of ['guard', 'charge', 'release']) assert(M[k].above >= 8, `${k}: the left glove ${f1(M[k].above)} cm above the sword hand's along the grip at the least (>= 8; negative = the right hand on top: ?gripOrder)`);
 
 out('\n== the free hand a closed fist ==');
 // (?tripoFreeFist=0: its hollow 2.8 cm across)

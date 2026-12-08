@@ -226,7 +226,13 @@ not stack history here (that is the devlog's job). Keep each section short.
   in the guard and the charge was a band stretched across his shoulder blades. Round 10: in the charge the blade's flat
   is turned (`?tripoChargeArm=0` before, `TRIPO_CHARGE_FLAT`) so the arm solver's elbow comes out at his side: "the right
   arm like disappears and clips" was the elbow 9 cm inside his chest. The
-  sword hand's place on the grip is NOT moved: it sets the reach; ask the owner first. **Every hand and arm fix above is
+  sword hand's place on the grip is NOT moved in a one-handed hold: it sets the reach; ask the owner first. **[owner, 2026-12-07]
+  In every two-handed hold (the guard, the heavy's charge and cleave) the right hand is at the BOTTOM of the grip and the left
+  hand on top** (`?gripOrder=0` before, ADR-tripo-grip-order; **[owner, 2026-12-07]** the gloves print SMOOTH, not as finger bands, `?gloveSmooth=0` before, ADR-tripo-glove-smooth; and the sword hand ROLLS on the grip toward the elbow so it never reads detached from its arm, `?gloveRoll=0` before, ADR-tripo-wrist-roll; "the right hand needs to be at the bottom of the sword and the left
+  hand on top"): the sword hand slides 12.3 cm to the pommel by `twoHand`, the blade and every hit stay put. 2026-12-08
+  (asked for by the owner, the look pending their pick): the hood is gcdlatest.glb's, closed below the eyes by its face
+  mask (`?hood=0` gcd.glb's open hood, ADR-tripo-model-clean); the boots stand on the ground, the bracers print smooth, the
+  cloak's tucked scraps move with the cloak (`?bootSole=0`, `?wrapSmooth=0`, `?tuckWeights=0`). **Every hand and arm fix above is
   held by `npm test` (`tripohands`, ADR-tripo-hands-test, the owner's ask 2026-12-07: "make sure all the hand bugs we
   fixed doesn't happen"):** a FAIL names the bug and its switch; never widen a limit to pass, move it only when the owner
   changed the pose or the model, between the new number and the bug's.

@@ -216,6 +216,14 @@ export const ROLL_ATK = {
  *  crosses his front over the last 40 % of the active frames), ending low in a long lunge.
  *  (Was a lunging thrust: the owner, session 25: "an impactful slash with a cool weightful hit
  *  instead of a poke".) */
+// (`?cleaveHold=0`: the free hand lets go at the cleave's finish as before; swings.js cleaveHold, ADR-cleave-hold)
+const CLEAVE_HOLD = (() => {
+  try {
+    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('cleaveHold') === '0');
+  } catch {
+    return true;
+  }
+})();
 export const CLEAVE = {
   name: 'cleave', kind: 'cleave', combo: 1, heavy: true, dash: true,
   damage: [70, 110], poise: [30, 50], // lerped by charge (see chargeStats)
@@ -223,7 +231,7 @@ export const CLEAVE = {
   windup: 0.08, active: 0.24, recovery: 0.45, lunge: 0, reach: 2.3,
   hitstop: 0.15, shake: 0.45, bite: 1.5, contact: 'cleave', punch: [1.2, 2.0], kick: [0.14, 0.24],
   // (the freeze × 1 + 0.3 × charge: player.js; the bite's drag caps at 1: the blade holds where it bit)
-  anim: { kind: 'clip', clip: 'cleave', feet: 'dash', dashW: true },
+  anim: { kind: 'clip', clip: CLEAVE_HOLD ? 'cleaveHold' : 'cleave', feet: 'dash', dashW: true },
 };
 
 /** The lunging thrust: the execution against a broken duelist (player.js _startExecuteThrust). The

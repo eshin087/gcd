@@ -7,6 +7,7 @@ import { tripoGripRoll, TRIPO_WRIST, TRIPO_ARM_SEG } from '../tripoClip.js';
 import { REF11_ITEMS, REF11_TINT, gripHand } from './ref11.js';
 import { TRIPO_HAND_PARTS, TRIPO_HAND_FIST, TRIPO_HAND_FORE, TRIPO_HAND_WRIST, TRIPO_ARM_PARTS, TRIPO_ARM_OVER } from '../tripoHand.js';
 import { TRIPO_MODEL, TRIPO_MODEL_PARTS } from '../tripoModel.js';
+import { TRIPO_HOOD_PARTS } from '../tripoHoodParts.js';
 import { DIM } from '../heroDims.js';
 
 // OUTFIT OPTION "Tripo segmented" (was "Tripo assassin"; renamed by the owner 2026-12-06) (gear/looks.js `tripo`, ADR-tripo-hero; the owner, 2026-12-05: "lets try this new
@@ -121,7 +122,7 @@ export const TRIPO_OFF_FIST = Object.freeze({ dz: -0.098 });
 const OFF_FIST_FORE_A = Math.atan2(TRIPO_HAND_FORE[1], -TRIPO_HAND_FORE[0]);
 /** The right glove mirrored into a left one, `offGripAt()` m down the grip (sword space). */
 function offFistGeometry() {
-  return mirrorX(gripGlove(seamless(partGeometry('sword.glove', TRIPO_HAND_PARTS)))).translate(0, 0, -offGripAt());
+  return mirrorX(gripGlove(seamless(gloveMesh()))).translate(0, 0, -offGripAt());
 }
 
 /** THE LEFT GLOVE ON THE GRIP AS THE FREE HAND ON ITS ARM (ADR-tripo-guard-run, round 5; the owner, 2026-12-07: "the guard
@@ -154,6 +155,10 @@ const GRIP_PAIR = (() => {
 })();
 /** How far down the grip from the sword hand the left glove's middle sits (m). */
 function offGripAt() {
+  return SWAP ? 0 : swapDown();
+}
+/** How far down the grip the left glove sat under the sword hand before the swap (m): the glove's own band plus the gap. */
+function swapDown() {
   return -TRIPO_OFF_FIST.dz + (GRIP_PAIR ? TRIPO_GRIP_PAIR.down : 0);
 }
 const _ogE = new THREE.Vector3(), _ogQ = new THREE.Quaternion(), _ogS = new THREE.Quaternion(), _ogD = new THREE.Vector3();
@@ -203,6 +208,9 @@ class OffGlove {
     else _ogE.set(0, 0, 0);
     const l = _ogE.length(), max = TRIPO_GRIP_PAIR.follow;
     if (Number.isFinite(l)) this.mesh.position.copy(_ogE).multiplyScalar(l > max ? max / l : 1);
+    // (SWAP: the sword hand is below this glove now, so a glove that slides with a short arm may leave the grip sideways or
+    // up but never down onto the sword hand: 3 cm into it in the cleave's first frames, a second fist; TRIPO_GRIP_ORDER)
+    if (SWAP && this.mesh.position.z < -TRIPO_GRIP_ORDER.apart) this.mesh.position.z = -TRIPO_GRIP_ORDER.apart;
     this.mesh.updateMatrixWorld();
   }
 }
@@ -479,6 +487,70 @@ const SEAM = TRIPO_FIX && (() => {
     return true;
   }
 })();
+/** THE GLOVES SMOOTH (ADR-tripo-glove-smooth; the owner, 2026-12-07: "make the gloves texture smooth instead of the multiple
+ *  bands ... it looks like fingers from far away"). The glove part carries a 0 .. 0.84 field in aPart (the ink pass draws
+ *  a line wherever the sub-id changes), so its contours printed as rows of lines across the knuckles: fingers. Flat 0: the
+ *  outline and the lit relief only. `?gloveSmooth=0`: the bands as before. */
+/** The smoothing's passes and its two steps (Taubin: lambda shrinks, mu < -lambda inflates back). */
+export const TRIPO_GLOVE_SMOOTH = Object.freeze({ passes: 6, lambda: 0.5, mu: -0.53 });
+const GLOVE_SMOOTH = !(() => {
+  try {
+    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('gloveSmooth') === '0';
+  } catch {
+    return false;
+  }
+})();
+function gloveMesh() {
+  const g = partGeometry('sword.glove', TRIPO_HAND_PARTS);
+  return GLOVE_SMOOTH ? smoothPart(g) : g;
+}
+// THE WRIST WRAPS SMOOTH TOO (ADR-tripo-glove-smooth; the owner, 2026-12-08: "make the gloves wrist area also smooth instead of
+// having the multi rectangle design"). The forearms' cuffs (each `fore*.metal` part: the model's bandage wraps, 774 triangles
+// on the sword arm) printed the same rows of lines and wrap ridges the gloves did. `?wrapSmooth=0`: as before.
+const WRAP_SMOOTH = (() => {
+  try {
+    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wrapSmooth') === '0');
+  } catch {
+    return true;
+  }
+})();
+/** A part made smooth (in place, returned): its `aPart` sub-id flat 0 and its welded vertices Taubin-smoothed. */
+function smoothPart(g) {
+  if (!g.index) return g;
+  g.attributes.aPart?.array.fill(0);
+  if (g.attributes.aPart) g.attributes.aPart.needsUpdate = true;
+  // the knuckle grooves are in the mesh too: Taubin smoothing (a shrink step, then an inflate one) of the welded
+  // vertices, so the glove keeps its size and loses the fingers' ridges
+  const P = g.attributes.position, I = g.index.array, key = new Map(), id = new Int32Array(P.count);
+  const pts = [];
+  for (let i = 0; i < P.count; i++) {
+    const k = `${Math.round(P.getX(i) * 4e4)},${Math.round(P.getY(i) * 4e4)},${Math.round(P.getZ(i) * 4e4)}`;
+    let j = key.get(k);
+    if (j === undefined) key.set(k, (j = pts.length)), pts.push([P.getX(i), P.getY(i), P.getZ(i)]);
+    id[i] = j;
+  }
+  const nb = pts.map(() => new Set());
+  for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) {
+    const a = id[I[t + e]], b = id[I[t + ((e + 1) % 3)]];
+    if (a !== b) nb[a].add(b), nb[b].add(a);
+  }
+  const step = (k) => {
+    const out = pts.map((p, i) => {
+      const n = nb[i];
+      if (!n.size) return p;
+      let x = 0, y = 0, z = 0;
+      for (const j of n) x += pts[j][0], y += pts[j][1], z += pts[j][2];
+      return [p[0] + k * (x / n.size - p[0]), p[1] + k * (y / n.size - p[1]), p[2] + k * (z / n.size - p[2])];
+    });
+    for (let i = 0; i < pts.length; i++) pts[i] = out[i];
+  };
+  for (let it = 0; it < TRIPO_GLOVE_SMOOTH.passes; it++) step(TRIPO_GLOVE_SMOOTH.lambda), step(TRIPO_GLOVE_SMOOTH.mu);
+  for (let i = 0; i < P.count; i++) P.setXYZ(i, pts[id[i]][0], pts[id[i]][1], pts[id[i]][2]);
+  P.needsUpdate = true;
+  g.computeVertexNormals();
+  g.computeBoundingSphere();
+  return g;
+}
 /** `g` with no triangle across its letters' seam (`period` = a full turn of aGUV x); in place, returned. */
 function seamless(g, period = 2 * Math.PI * TRIPO_GUV_R) {
   const U = g?.attributes.aGUV;
@@ -521,6 +593,24 @@ function seamless(g, period = 2 * Math.PI * TRIPO_GUV_R) {
  *  back, and the model's is a low dome sunk in the cowl: the same lean read as a hunch. Lifted `lift` m and tipped back
  *  `tilt` rad about the neck. */
 export const TRIPO_HOOD = Object.freeze({ lift: 0.035, back: -0.01, tilt: 0.16 });
+/** THE CLEAN HOOD (the owner, 2026-12-08, of the close-up: "the front hood looks like theres a ton of clipping. and the
+ *  opening of the hood is way too big on the bottom part ... i put gcdlatest.glb ... for you to use as reference on what
+ *  a clean model should look like"). gcd.glb's hood is open from the brow to the collar, with nothing inside: the neck
+ *  plug (TRIPO_CORE_UP.neck) filled it, a dark oval that stood out past the rim in front and ran down onto the chest.
+ *  gcdlatest.glb's hood is closed below the eyes by a wrapped face mask. `?hood=latest` wears its hood and mask
+ *  (tripoHoodParts.js, its head.cloth cut) on the head joint in place of gcd.glb's, without the lift and tip back
+ *  TRIPO_HOOD gave the low one; `?hood=0`: gcd.glb's hood as before. */
+/** With the closed hood, the neck plug (TRIPO_CORE_UP.neck) `k` x its size, `z` m back and its dome `top` m lower: it
+ *  fills the hood's back behind the mask (the sightline under the rim at the nape) and never reaches the face. */
+export const TRIPO_HOOD_PLUG = Object.freeze({ k: 0.7, z: -0.04, top: 0.06 });
+const HOOD_LOOK = TRIPO_FIX && !TRIPO_MODEL && (() => {
+  try {
+    const v = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('hood') : null;
+    return v === '0' ? null : 'latest';
+  } catch {
+    return 'latest';
+  }
+})();
 
 // The trousers in the cloak's cloth (the owner, 2026-12-06: "gcd's pants are too black, especially from the back angle.
 // have his pants be similar to the cloak grayish color and also texture. the pure blackness is very distracting and
@@ -535,16 +625,78 @@ const PANTS_COAT = TRIPO_FIX && (() => {
 })();
 /** Every part of the table on joint key `j` ('chest', 'upperR', ...), hung on `parent` in its material; the cloth (but
  *  the hood's: its inside is the face's shadow) drawn inside too, in the lining. `skip(mat)`: parts left to another. */
+// THE BOOTS ON THE GROUND (ADR-tripo-model-clean; the owner, 2026-12-08: "the feet are clipping into the ground as well"). The
+// model's boot hangs on the rig's ankle as the model has it (the boot stays flat: tripo_hero.py bone_map), and the model's
+// sole sat 3.4 cm under the sole the game plants (the foot joint's `DIM.ankle` above the ground): measured, the boots sank
+// 3.5 - 4.4 cm into the floor standing and in the guard, 10 - 12 cm in the lunge and the run. Each boot is lifted so its
+// lowest point is the game's sole. `?bootSole=0`: as before.
+const BOOT_SOLE = (() => {
+  try {
+    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('bootSole') === '0');
+  } catch {
+    return true;
+  }
+})();
+function soleOnGround(meshes) {
+  let lo = Infinity;
+  for (const o of meshes) {
+    if (!o.isMesh) continue;
+    o.geometry.computeBoundingBox();
+    lo = Math.min(lo, o.geometry.boundingBox.min.y + o.position.y);
+  }
+  const up = -DIM.ankle - lo;
+  if (!(up > 0 && up < 0.1)) return;
+  // and the sole rocks like the game's own foot (DIM.foot, an ellipsoid the foot planner plants): the boot's flat sole, toe
+  // and heel bent up onto an ellipsoid of the boot's own size, so a foot the planner tips on its toe or its edge does not
+  // dig its flat corners into the floor (the toe: 4 cm under the game's foot at the tip)
+  const bb = new THREE.Box3();
+  for (const o of meshes) if (o.isMesh) bb.union(o.geometry.boundingBox);
+  const rx = Math.max(-bb.min.x, bb.max.x), cz = (bb.min.z + bb.max.z) / 2, rz = (bb.max.z - bb.min.z) / 2, sole = -DIM.ankle, ry = 0.05;
+  const done = new Set();
+  for (const o of meshes) {
+    if (!o.isMesh) continue;
+    o.position.y += up;
+    const P = o.geometry.attributes.position;
+    if (done.has(P)) continue;
+    done.add(P);
+    for (let i = 0; i < P.count; i++) {
+      const y = P.getY(i) + up;
+      if (y > sole + ry) continue;
+      const q = 1 - (P.getX(i) / rx) ** 2 * 0.5 - ((P.getZ(i) - cz) / rz) ** 2;
+      const floor = sole + ry - ry * Math.sqrt(Math.max(0, q));
+      if (y < floor) P.setY(i, floor - up);
+    }
+    P.needsUpdate = true;
+    o.geometry.computeBoundingBox();
+  }
+}
+
+/** The boot's shaft hung on the shin (the model weighted the boot's top and back to the shin) kept above the sole: a
+ *  shin piece reaching the ground dug in as the leg leant (ADR-tripo-model-clean). */
+function shaftOffSole(meshes, shinLen) {
+  const lim = -(shinLen + DIM.ankle) + 0.04;
+  const done = new Set();
+  for (const o of meshes) {
+    if (!o.isMesh) continue;
+    const P = o.geometry.attributes.position;
+    if (done.has(P)) continue;
+    done.add(P);
+    let n = 0;
+    for (let i = 0; i < P.count; i++) if (P.getY(i) < lim) { P.setY(i, lim); n++; }
+    if (n) { P.needsUpdate = true; o.geometry.computeBoundingBox(); }
+  }
+}
+
 function hang({ M, mesh }, parent, j, skip = null, turn = 0) {
   // (the right arm's sleeve and bracer from the segmented model, `?tripoArm=`: TRIPO_ARM_SEG, tripoHand.js)
   const segArm = TRIPO_ARM_SEG && (j === 'upperR' || j === 'foreR');
-  const table = segArm ? TRIPO_ARM_PARTS : TRIPO_PARTS;
+  const table = segArm ? TRIPO_ARM_PARTS : HOOD_LOOK && j === 'head' ? TRIPO_HOOD_PARTS : TRIPO_PARTS;
   for (const key of Object.keys(table)) {
     const [joint, mat] = key.split('.');
     if (joint !== j || key === 'handL.metal' || skip?.(mat)) continue;
     // (TRIPO_MODEL_FIST: another model's open sword hand left out, a fist round the grip turned to the forearm instead)
     if (TRIPO_MODEL_FIST && j === 'sword' && mat === 'metal') {
-      const fist = mesh(parent, gripGlove(seamless(partGeometry('sword.glove', TRIPO_HAND_PARTS))), M[STATURE && TRIM ? 'spike' : 'armor']);
+      const fist = mesh(parent, gripGlove(seamless(gloveMesh())), M[STATURE && TRIM ? 'spike' : 'armor']);
       (parent.userData.modelFists ??= []).push(fist);
       continue;
     }
@@ -566,12 +718,15 @@ function hang({ M, mesh }, parent, j, skip = null, turn = 0) {
       if (HAND === 'seg') {
         const { geo, anchor } = tripoSegHand(turn);
         parent.userData.gripAnchor = anchor;
-        mesh(parent, gripGlove(geo), M[STATURE && TRIM ? 'spike' : 'armor']);
+        const glove = mesh(parent, gripGlove(geo), M[STATURE && TRIM ? 'spike' : 'armor']);
+        // (SWAP: in a two-handed hold this glove slides down the grip to the pommel end, tripoClip.js TripoGrip)
+        if (SWAP) parent.userData.gripSwap = { s: swapDown(), a: TRIPO_GRIP_ORDER.from, b: TRIPO_GRIP_ORDER.to, glove };
       } else mesh(parent, tripoFist(turn), M[STATURE ? 'spike' : 'armor']);
       continue;
     }
     // (TRIPO_TUCK: the sleeves' two ragged tails, rigid on the upper arm, cut at the elbow)
     if (TUCK && !segArm && mat === 'cloth' && /^upper/.test(joint)) dropBelow(g, -TRIPO_TUCK.sleeve);
+    if (WRAP_SMOOTH && mat === 'metal' && /^fore/.test(joint)) smoothPart(g);
     if (STATURE && key === 'pelvis.belt') {
       if (TRIM) dropSide(g, TRIPO_BELT_SIDE);
       g.translate(0, TRIPO_BELT_UP, 0);
@@ -614,6 +769,24 @@ const HAND = !TRIPO_FIX ? '0' : (() => {
     return 'seg';
   }
 })();
+/** THE RIGHT HAND AT THE BOTTOM OF THE GRIP, THE LEFT ON TOP (the owner, 2026-12-07, of the guard and the heavy: "the right
+ *  hand needs to be at the bottom of the sword and the left hand on top ... the right arm is completely missing and its 2
+ *  left hands"). Measured on the sword (sword space, blade +z): the sword hand's glove was at the top of the grip, under the
+ *  crossguard (middle +0.5 cm, band -5.5 .. +6.2), the left glove under it at the pommel (-11.8, band -17.8 .. -6.0), so from
+ *  the front the upper fist was the right and the lower the left. Now, in a two-handed hold, the sword hand slides down the
+ *  grip by `swapDown()` (12.3 cm: the glove's band and the gap between the two) to the pommel end, and the left glove takes
+ *  the place it left (offGripAt 0); the blade, the joint and every hit stay where the pose keys them (anim.js moves the
+ *  wrist target back along the blade by the same amount, TripoGrip draws the glove there). One-handed the hand stays at the
+ *  guard. The slide is weighted by the pose's `twoHand`, from `from` to `to` (smoothstep), so the right hand is at the
+ *  bottom before the left glove shows on the grip. `?gripOrder=0`: the right hand on top as before. */
+export const TRIPO_GRIP_ORDER = Object.freeze({ from: 0, to: 0.7, apart: 0.003 });
+const SWAP = HAND === 'seg' && GRIP_PAIR && !TRIPO_MODEL_FIST && (() => {
+  try {
+    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('gripOrder') === '0');
+  } catch {
+    return true;
+  }
+})();
 /** This rig's forearm direction in sword space (the model's wrist, TRIPO_WRIST, with the grip's turn `turn`). */
 function foreInSword(turn) {
   return new THREE.Vector3(0, 1, 0)
@@ -633,10 +806,10 @@ function tripoSegHand(turn) {
   // (on the segmented model's own arm the hand's rest turn is the model's (TRIPO_WRIST): it needs only the grip's turn, and
   // it sits where the cut forearm ends, TRIPO_ARM_OVER past the rig's forearm end)
   if (TRIPO_ARM_SEG) {
-    return { geo: seamless(partGeometry('sword.glove', TRIPO_HAND_PARTS)).rotateZ(turn), anchor: D.clone().multiplyScalar(TRIPO_ARM_OVER), rot: turn };
+    return { geo: seamless(gloveMesh()).rotateZ(turn), anchor: D.clone().multiplyScalar(TRIPO_ARM_OVER), rot: turn };
   }
   const a = Math.atan2(D.y, D.x) - Math.atan2(TRIPO_HAND_FORE[1], TRIPO_HAND_FORE[0]);
-  const geo = seamless(partGeometry('sword.glove', TRIPO_HAND_PARTS)).rotateZ(a);
+  const geo = seamless(gloveMesh()).rotateZ(a);
   const anchor = new THREE.Vector3(...TRIPO_HAND_FIST).applyAxisAngle(new THREE.Vector3(0, 0, 1), a).addScaledVector(D, -TRIPO_SEG_HAND.up);
   return { geo, anchor, rot: a };
 }
@@ -1126,6 +1299,19 @@ const TUCK = TRIPO_FIX && (() => {
     return true;
   }
 })();
+/** The tucked cloth weighted where it is drawn (the owner, 2026-12-08, on the heavy: "parts of the cloak is hanging mid
+ *  air on the right side during the attack"). TRIPO_TUCK draws the coat beside the arms back behind them, but each point
+ *  kept the weights of where it was: in front of the hip, past every joint of costume 11's within reach, so the skirt
+ *  hinge that follows the thigh. Drawn behind the arm, inside the cloak's side, those scraps went with the thigh: in the
+ *  charge's wide stance the cloak's side swung back and they hung alone in the air beside his right hip. Weighted where
+ *  they are drawn, they are the cloak's side and move with it. `?tuckWeights=0`: the weights from before the tuck. */
+const TUCK_WEIGHTS = TUCK && (() => {
+  try {
+    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tuckWeights') === '0');
+  } catch {
+    return true;
+  }
+})();
 const smooth01 = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -1510,6 +1696,8 @@ function bendCloth(ctx, homes, { SP, SJ, joints, BY, rel, out }) {
         // (TRIPO_TUCK: the cloth beside the arms drawn back behind them; its weights still from where it was)
         if (TUCK) tuck(v, tv);
         else tv.copy(v);
+        // (TUCK_WEIGHTS: weighted where it is drawn, behind the arm)
+        if (TUCK_WEIGHTS) v.copy(tv);
         P.push(tv.x, tv.y, tv.z);
         N.push(nv.x, nv.y, nv.z);
         U.push(gu.getX(i), gu.getY(i));
@@ -1649,7 +1837,10 @@ function bendCloth(ctx, homes, { SP, SJ, joints, BY, rel, out }) {
         const t = smooth(U2.head[0], U2.head[1], y);
         return t >= 1 ? [[hi, 1]] : t <= 0 ? [[ci, 1]] : [[ci, 1 - t], [hi, t]];
       };
-      loft(U2.neck, neckW, U2.part, U2.top);
+      // (HOOD_LOOK: the closed hood's mask fills the front; the plug only behind it, smaller: TRIPO_HOOD_PLUG)
+      const HP = TRIPO_HOOD_PLUG;
+      const rings = HOOD_LOOK ? U2.neck.map(([y, a, b, z]) => [y, a * HP.k, b * HP.k, z + HP.z]) : U2.neck;
+      loft(rings, neckW, U2.part, HOOD_LOOK ? U2.top - HP.top : U2.top);
     }
   }
   const geo = new THREE.BufferGeometry();
@@ -1673,8 +1864,8 @@ export const TRIPO_ITEMS = [
     id: 'tripo.hood', slot: 'head', name: 'Tripo Hood', hidesHair: true, shadowsFace: true, headScale: 1.0,
     build(ctx) {
       if (!TRIPO_FIX) return hang(ctx, ctx.head, 'head');
-      const h = ctx.joint(ctx.head, 0, TRIPO_HOOD.lift, TRIPO_HOOD.back);
-      h.rotation.x = -TRIPO_HOOD.tilt; // (chin up: the peak back)
+      const h = HOOD_LOOK ? ctx.head : ctx.joint(ctx.head, 0, TRIPO_HOOD.lift, TRIPO_HOOD.back);
+      if (!HOOD_LOOK) h.rotation.x = -TRIPO_HOOD.tilt; // (chin up: the peak back)
       hang(ctx, h, 'head');
     },
   },
@@ -1723,8 +1914,12 @@ export const TRIPO_ITEMS = [
       const { legs } = ctx;
       for (const s of ['R', 'L']) {
         hang(ctx, legs[s].thigh, `thigh${s}`);
+        const m0 = legs[s].shin.children.length;
         hang(ctx, legs[s].shin, `shin${s}`);
+        if (BOOT_SOLE) shaftOffSole(legs[s].shin.children.slice(m0), legs[s].foot.position.length());
+        const n0 = legs[s].foot.children.length;
         hang(ctx, legs[s].foot, `foot${s}`);
+        if (BOOT_SOLE) soleOnGround(legs[s].foot.children.slice(n0));
         // (TRIPO_JOINT_FILL: the hip, the knee and the ankle filled)
         if (SEAL) {
           for (const [j, at] of [['hip', legs[s].thigh], ['knee', legs[s].shin], ['ankle', legs[s].foot]]) fill(ctx, at, j);
