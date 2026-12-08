@@ -5296,8 +5296,10 @@ async function scenarioDeathblow() {
     assert(DR0.DBMOVES_DEFAULT === '0' && DR0.IAIWHEN_DEFAULT === 'bag' && LN0.IAI_BURST.mode === 'c', `(sets) today's in the headless suites (the game's default is mix: ${DR0.DBMOVES_DEFAULT}); the mix deals from the bag (${DR0.IAIWHEN_DEFAULT}); the iai's burst c (${LN0.IAI_BURST.mode})`);
     // (the iai's runs with the ending as it plays, the kill frame b and the beam m (killLance.js), and each ?iaiBurst=)
     const KF = await imp('src/combat/killFrame.js'), LN = await imp('src/combat/killLance.js');
-    const RUNS = [['iai', 'iai', 6, 'turns', '0'], ['mix', '0', 6, 'turns', '0'], ['mix', 'iai', 6, 'turns', 'a'], ['mix', '0', 5, 'streak', '0'], ['mix', 'iai', 6, 'streak', 'b'], ['iai', 'iai', 6, 'turns', 'c'], ['mix', '0', 6, 'bag', 'c'], ['mix', '0', 6, 'bag', 'c'], ['mix', '0', 6, 'bag', 'c'], ['phantom', 'phantom', 6, 'turns', '0'], ['phantom', 'phantom', 2, 'turns', '0']]; // (the parry that breaks him counts: a run of 6 is the cap, 7 blows)
-    let last = '';
+    const RUNS = [['iai', 'iai', 6, 'turns', '0'], ['mix', '0', 6, 'turns', '0'], ['mix', 'iai', 6, 'turns', 'a'], ['mix', '0', 5, 'streak', '0'], ['mix', 'iai', 6, 'streak', 'b'], ['iai', 'iai', 6, 'turns', 'c'], ['mix', '0', 6, 'bag', 'c'], ['mix', '0', 6, 'bag', 'c'], ['mix', '0', 6, 'bag', 'c'], ['mix', '0', 6, 'turns', '0'], ['phantom', 'phantom', 6, 'turns', '0'], ['phantom', 'phantom', 2, 'turns', '0']]; // (the parry that breaks him counts: a run of 6 is the cap, 7 blows)
+    // (the mix run after the bag's: today's by turns straight after whatever the bag dealt last, the phantom today; PR 332's
+    //  review: the set dealt after the blows were picked kept the X's ending on a combo after a phantom)
+    let last = '', prevSet = '';
     const F = game.fx.fire, spawn0 = F.spawn;
     const bagSets = []; // (three mix runs from the bag in a row: one whole bag, so every set plays from it once)
     for (const [mode, set0, run, when, burst] of RUNS) {
@@ -5338,6 +5340,8 @@ async function scenarioDeathblow() {
       F.spawn = spawn0;
       const set = when === 'bag' ? DR0.dbMovesSet() : set0; // (bag: the set the run's stream dealt)
       if (when === 'bag') bagSets.push(set);
+      if (mode === 'mix' && when === 'turns' && prevSet === 'phantom') out(`   (sets) mix (${set}) straight after a phantom deal: ${t.clips.join(' ')}`);
+      prevSet = DR0.dbMovesSet();
       const back = b0 ? (d.position.x - b0.x) * dir.x + (d.position.z - b0.z) * dir.z : NaN, apart = Math.hypot(d.position.x - p.position.x, d.position.z - p.position.z);
       const n = t.hits.length, span = t.hitT.length ? t.hitT[n - 1] - t.hitT[0] : NaN;
       out(`   (sets) ${mode} (${set}, run ${run}, ${when}): ${n} blows · ${t.clips.join(' ')} · span ${span.toFixed(2)} s · hurt ${t.hurt} · end ${t.end?.strikes}${set === 'iai' ? ` · behind him ${behind.toFixed(2)} m · knocked back ${back.toFixed(2)} m · apart ${apart.toFixed(2)} m · burst ${burst}: beam ${beam.n} blobs, nearest ${beam.near.toFixed(2)} m before the hero` : ''} · locked after ${lock.toFixed(2)} s`);
@@ -5355,6 +5359,9 @@ async function scenarioDeathblow() {
         assert(!xClip.length, `(sets) phantom: no blow before the X uses the X's own cuts (${t.clips.join(' ')})`);
         assert(round.every((b) => Math.abs(b) >= 40) && (round.length < 3 || sides.size >= 3), `(sets) phantom: every blow before the X from round him, ${round.length >= 3 ? 'from three sides' : 'off his front'} (${round.join(' ')})`);
       }
+      // (PR 332's review: under the mix the set was dealt after the blows were picked, so a combo after a phantom
+      //  kept the X's ending; only the phantom ends on the X's left cut)
+      if (set !== 'phantom') assert(finClip !== 'fallingBackhandRest' && t.clips.slice(-2).join(' ') !== 'fallR fallL', `(sets) ${mode} (${set}): not the phantom's X at the end (${finClip}; ${t.clips.join(' ')})`);
       assert(freed && lock < 0.45, `(sets) ${mode} (${set}): free soon after the last blow's freezes (locked ${lock.toFixed(2)} s outside them)`);
       if (set === 'iai') {
         assert(span < 0.9, `(sets) iai: every cut lands at once (${span.toFixed(2)} s first to last)`);
