@@ -235,7 +235,7 @@ export class StreakCounter {
       const dx = Q.x - P.x;
       if (Math.abs(dx) > COUNTER.bossClear * h) return dx > 0 ? -1 : 1;
     }
-    const m = g.player?.rig?.sword?.matrixWorld?.elements;
+    const m = (g.player?.rig?.blade ?? g.player?.rig?.sword)?.matrixWorld?.elements;
     if (m && this.proj.project(num(m[12]), num(m[13]), num(m[14]), Q)) {
       const dx = Q.x - P.x;
       if (Math.abs(dx) > 2) return dx > 0 ? -1 : 1;

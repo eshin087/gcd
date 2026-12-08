@@ -874,6 +874,9 @@ function swingClip(name) {
       // [u0, u1]: the sword goes into its green flame over these phases (the put-away's fade, idles.js STOW) and stays
       // gone while he stands still after the attack (_idleLife; the iai's sheathe, swings.js dbIaiDrawW)
       stow: Array.isArray(def.stow) ? def.stow : null,
+      // the windup on the clip's own clock, not the feel's warp (the reverse grip's toss: its keys meet the blade's flight,
+      // timed on the attack's clock in deathblow.js REV.toss)
+      ownWind: def.ownWind === true,
       hipCoil: keys.find((k) => k.hip != null && k.u >= 0.9 && k.u <= 1.0)?.hip ?? null, // the hips' turn at the coil
     };
     // (with lungeFeet the feet are its own too: it starts them from where they stood, A.entry, and
@@ -1031,7 +1034,8 @@ function swingPose(p, A, k, t, W, Ac, R) {
   // sink and turn scaled, its lead stretched; production's without one)
   const Fl = feelLook();
   // (a clip that sheathes, `stow`: its recovery on the clip's own clock, not the feel's warp: the sheathe is timed)
-  const ph = swingPhase(t, W, Ac, R), u = C.stow && ph >= 2 ? ph : warpPhase(ph, Fl);
+  const own = (x) => (C.stow && x >= 2) || (C.ownWind && x < 1);
+  const ph = swingPhase(t, W, Ac, R), u = own(ph) ? ph : warpPhase(ph, Fl);
   if (p === A.target) A.swingOpen = C.open ? smoothstep(C.open[0], C.open[1], u) : 0;
   if (p === A.target) A.swingStow = C.stow ? smoothstep(C.stow[0], C.stow[1], u) : 0;
   const F = A.from;
@@ -1040,7 +1044,7 @@ function swingPose(p, A, k, t, W, Ac, R) {
   // hips stand on the far side: they would whip round). A held light's hips settle back (A.leadK)
   const L = C.lead, far = C.hipCoil != null && Math.abs(wrapAngle(F[P.pelvY]) - C.hipCoil) > SW_LEAD_FAR;
   const ramp = smoothstep(SW_LEAD_IN0[far ? 1 : 0] * W, W, t) * clamp(fin(A.leadK, 1), 0, 1) * (Fl ? Fl.lead : 1);
-  const wp = (x) => (C.stow && x >= 2 ? x : warpPhase(x, Fl)); // (the sheathe's recovery on its own clock, as `u`)
+  const wp = (x) => (own(x) ? x : warpPhase(x, Fl)); // (the sheathe's recovery, the toss's windup on their own clock, as `u`)
   const uH = ramp > 0 ? wp(swingPhase(t + L[0] * ramp, W, Ac, R)) : u, uC = ramp > 0 && L[1] > 0 ? wp(swingPhase(t + L[1] * ramp, W, Ac, R)) : u;
   const gIn = Fl ? smoothstep(0, 0.5, u) : 0; // (the feel's gains ease in over the windup's first half)
   // `bx` is toward the foot that steps (+): mirrored when the right foot steps (the entry slot keeps its own)
@@ -3264,6 +3268,17 @@ const ARM_FOLD = 40 * (Math.PI / 180), LEG_FOLD = 32 * (Math.PI / 180);
 const ARM_NEAR = Math.sqrt(DIM.upperArm ** 2 + DIM.foreArm ** 2 - 2 * DIM.upperArm * DIM.foreArm * Math.cos(ARM_FOLD));
 const LEG_NEAR = Math.sqrt(DIM.thigh ** 2 + DIM.shin ** 2 - 2 * DIM.thigh * DIM.shin * Math.cos(LEG_FOLD));
 const TORSO_R = [0.15, 0.115]; // m: the ribs' half-width and half-depth round the chest's axis (a hand stays outside)
+// the reverse grip's turn of the blade in the fist (_bladeRevPose): round the flat's normal (the blade spins in its own
+// plane), and how long it takes to spin back with no hold (s)
+const REV_AXIS = new THREE.Vector3(0, 1, 0);
+const REV_BACK = 0.15;
+const _revE = new THREE.Vector3(), _revZ = new THREE.Vector3(0, 0, 1), _revM = new THREE.Matrix4(), _revQ = new THREE.Quaternion(), _revQ2 = new THREE.Quaternion();
+// the toss (the reverse grip's first blow): the blade's flight in the body's frame, from its hold at the release to the
+// catch in the hand; `spin` its half turn round his forward axis (the top over to his right), `lift` m its rise over the
+// straight line, `right` m its bow out to his right, `settle` the flight's share over which it turns onto the catch
+const REV_TOSS = Object.freeze({ spin: Math.PI, lift: 0.34, right: 0.1, settle: [0.55, 1] });
+const _tM = new THREE.Matrix4(), _tM2 = new THREE.Matrix4(), _tP = new THREE.Vector3(), _tP2 = new THREE.Vector3(), _tS = new THREE.Vector3();
+const _tQ = new THREE.Quaternion(), _tQ2 = new THREE.Quaternion(), _tQ3 = new THREE.Quaternion();
 const WRIST_BACK = 128 * (Math.PI / 180); // the most the blade folds back from the forearm's line (0 = in line with it, a point)
 const WRIST_COS = Math.cos(WRIST_BACK), WRIST_SIN = Math.sin(WRIST_BACK);
 const WRIST_CLEAR_COS = Math.cos(70 * (Math.PI / 180)); // … and, there, the least angle round the forearm between the steel and the upper arm
@@ -3472,6 +3487,17 @@ export class HeroAnimator {
     this.stow = 0;
     this._stowK = 0;
     this._stowScale = null;
+    // the reverse grip (_bladeRevPose): 0 the blade as built … 1 turned half round in the fist; its hold (deathblow.js)
+    this.bladeRev = 0;
+    this.revHold = null;
+    this._revOn = false;
+    this._revAx = new THREE.Vector3(0, 1, 0); // (the spin's axis in the hand's frame, set as each spin starts)
+    this._revTw = 0; // (the spin back's roll round the blade, spread over it: its axis is the arm's then, not the spin in's)
+    this._revFull = false;
+    this.revToss = null; // (the deathblow's toss: 0 → 1 the blade in the air, _tossBlade)
+    this._tossOn = false;
+    this._tossP = new THREE.Vector3();
+    this._tossQ = new THREE.Quaternion();
     // the attack's look (combat.js `variants`): which def it was picked for, the anim block, its index
     this.atkDef = null;
     this.atkAnim = null;
@@ -4871,7 +4897,9 @@ export class HeroAnimator {
       this._bladeClear(r, false);
     }
     this._wristLimit(r);
-    this._tipFloor(r);
+    // (the floor keeps the hand frame's point up; in a reverse grip that is the pommel's side: the clip keeps the real
+    //  point clear itself, deathblow.js REV)
+    if (!(this.bladeRev > 0.01)) this._tipFloor(r);
     _by.set(p[P.swF], p[P.swF + 1], p[P.swF + 2]);
     _by.addScaledVector(_bz, -_by.dot(_bz));
     if (_by.lengthSq() < 1e-6) {
@@ -4882,6 +4910,7 @@ export class HeroAnimator {
     _bx.crossVectors(_by, _bz);
     _m4.makeBasis(_bx, _by, _bz);
     r.sword.quaternion.setFromRotationMatrix(_m4);
+    this._bladeRevPose(r);
 
     if (r.offHand?.open && r.offHand.grip) {
       if (this.freeHand) {
@@ -4909,6 +4938,103 @@ export class HeroAnimator {
     if (this.freeHand) this._tossSword(); // (before the put-away's: a toss cut in the air recalls the sword through it)
     if (Number.isFinite(this.stowHold) && this.stowHold > 0) this.stow = Math.max(fin(this.stow), Math.min(1, this.stowHold)); // (the deathblow's iai: sheathed, deathblow.js)
     if (this.freeHand) this._stowSword(this.stow);
+  }
+
+  /** THE REVERSE GRIP (the deathblow's `?dbMoves=rgrip`, deathblow.js REV): the blade turned half round in the fist,
+   *  so it leaves the little finger's side and lies back along the forearm. The pose keys the HAND's frame as ever
+   *  (swD: where a hammer grip's blade would point, so the wrist, the arm solvers and the Tripo fist hold it as any
+   *  grip); the blade's joint (model.js `blade`) turns `bladeRev` × 180° in that frame, a spin in the fingers as it
+   *  goes 0 → 1: over the knuckles, in the plane of the blade and the forearm (halfway, the blade points on along the
+   *  forearm, out past the fist: how a hand turns a sword over; the owner, 2026-12-08, of a spin round the grip's up
+   *  axis, out through the side of the fist: "the transition to the first reverse grip looks off and unnatural"). The
+   *  axis is taken from the forearm as the spin starts and kept until it is back at 0 (REV_AXIS if the arm is in line). Its hold comes from the deathblow every frame (`revHold`); without one it spins back
+   *  over REV_BACK s. Nothing turns while it is 0 (the joint is left as built). */
+  _bladeRevPose(r) {
+    const B = r.blade;
+    if (!B) return;
+    const ts = this.revToss;
+    if (Number.isFinite(ts) && ts < 1) return this._tossBlade(r, B, ts);
+    if (this._tossOn) {
+      // caught (or the toss cut off): the blade is the hand's again, in the reverse grip the catch aimed it at
+      this._tossOn = false;
+      if (Number.isFinite(ts)) (this.bladeRev = 1), (this._revOn = true), (this._revFull = true), (this._revTw = 0);
+      else (this.bladeRev = 0), (this._revOn = false), B.quaternion.identity();
+      B.position.set(0, 0, 0);
+    }
+    const h = this.revHold;
+    if (Number.isFinite(h)) this.bladeRev = clamp(h, 0, 1);
+    else if (this.bladeRev > 0) this.bladeRev = Math.max(0, this.bladeRev - fin(this.frameDt) / REV_BACK);
+    const k = fin(this.bladeRev, 0);
+    if (k <= 1e-4) {
+      if (this._revOn) B.quaternion.identity();
+      this._revOn = this._revFull = false;
+      this._revTw = 0;
+      return;
+    }
+    if (!this._revOn) (this._revAxisFrom(r), (this._revTw = 0));
+    this._revOn = true;
+    if (k >= 1 - 1e-4) this._revFull = true;
+    else if (this._revFull) {
+      // the spin back starts: over the knuckles of the arm as it is now (the spin in's axis could carry the point down
+      // into the floor from the thrust's chamber); the two half turns differ by a roll round the blade, C = R(n, -π)·Q,
+      // spread over the spin back so nothing pops
+      this._revFull = false;
+      _revQ.copy(B.quaternion);
+      this._revAxisFrom(r);
+      _revQ2.setFromAxisAngle(this._revAx, -Math.PI).multiply(_revQ);
+      this._revTw = Number.isFinite(_revQ2.z + _revQ2.w) ? 2 * Math.atan2(_revQ2.z, _revQ2.w) : 0;
+    }
+    const sk = smoothstep(0, 1, k);
+    B.quaternion.setFromAxisAngle(this._revAx, Math.PI * sk);
+    if (this._revTw) B.quaternion.multiply(_revQ.setFromAxisAngle(_revZ, this._revTw * sk));
+  }
+
+  /** THE TOSS (the reverse grip's first blow, the owner's 2026-12-08): the sword flicked up off the parry's hand, a half
+   *  turn over to his right in the air, and caught point down in the reverse grip. `s` 0 → 1 its flight: from where
+   *  the blade was as it left the hand (its frame in the body's, kept) to where the hand holds it reversed now (R(n, π)
+   *  in the hand's frame, n from the forearm as ever), a straight line lifted `lift`·4s(1−s) and bowed out to his
+   *  right, turned `spin` round his forward axis, and eased onto the catch's own turn over its last part (`settle`). */
+  _tossBlade(r, B, s) {
+    const S = r.sword, root = r.root;
+    if (!S || !root) return;
+    S.updateWorldMatrix(true, false);
+    const inv = _tM.copy(root.matrixWorld).invert();
+    if (!this._tossOn) {
+      // the release: the blade as the hand held it (in the normal grip), in the body's frame
+      this._tossOn = true;
+      this.bladeRev = 0;
+      _tM2.multiplyMatrices(inv, S.matrixWorld).decompose(this._tossP, this._tossQ, _tS);
+    }
+    // the catch: the hand's frame now, the blade turned half round in it
+    this._revAxisFrom(r);
+    _tQ.setFromAxisAngle(this._revAx, Math.PI);
+    _tM2.multiplyMatrices(inv, S.matrixWorld).decompose(_tP, _tQ2, _tS);
+    _tQ2.multiply(_tQ); // (the catch's blade, in the body's frame)
+    const k = clamp(fin(s, 0), 0, 1), lift = 4 * k * (1 - k);
+    _tP2.copy(this._tossP).lerp(_tP, k);
+    _tP2.y += REV_TOSS.lift * lift / Math.max(1e-3, root.scale.y || 1);
+    _tP2.x -= REV_TOSS.right * Math.sin(Math.PI * k) / Math.max(1e-3, root.scale.x || 1);
+    // the flight's turn: the release's frame turned round his forward axis (z), then onto the catch's
+    _tQ3.setFromAxisAngle(_fz, REV_TOSS.spin * smoothstep(0, 1, k)).multiply(this._tossQ);
+    _tQ3.slerp(_tQ2, smoothstep(REV_TOSS.settle[0], REV_TOSS.settle[1], k));
+    // into the hand's frame: blade local = S⁻¹ · root · flight
+    _tM2.compose(_tP2, _tQ3, _tS.set(1, 1, 1));
+    _tM.multiplyMatrices(root.matrixWorld, _tM2);
+    _tM2.copy(S.matrixWorld).invert().multiply(_tM);
+    _tM2.decompose(B.position, B.quaternion, _tS);
+  }
+
+  /** The reverse grip's spin axis, in the hand's frame (r.sword): n = z × f, f the forearm's line from the elbow to the
+   *  grip, so a half turn of the blade (z) passes through f, out past the fist (round n by 90°: n × z = f's part across z). */
+  _revAxisFrom(r) {
+    const S = r.sword, el = r.arms?.R?.fore;
+    this._revAx.copy(REV_AXIS);
+    if (!S || !el) return;
+    S.updateWorldMatrix(true, false);
+    el.getWorldPosition(_revE);
+    _revE.applyMatrix4(_revM.copy(S.matrixWorld).invert()).negate(); // (the grip at the origin: the elbow → grip line)
+    const n = _revE.cross(_revZ).negate(); // (z × f)
+    if (n.lengthSq() > 1e-6 && Number.isFinite(n.x + n.y + n.z)) this._revAx.copy(n.normalize());
   }
 
   /** The put-away (idles.js STOW, ADR-207; the hero only): the weapon's own meshes (rig.slots.weapon: the
@@ -5810,8 +5936,9 @@ export class HeroAnimator {
    *  frame's pose; [0] = the grip); returns how many (0 on a bad frame). */
   _bladePts() {
     const r = this.rig;
-    r.sword.updateWorldMatrix(true, false);
-    _mC.copy(r.pelvis.matrixWorld).invert().multiply(r.sword.matrixWorld);
+    const bl = r.blade ?? r.sword; // (the blade: turned in the fist by a reverse grip, model.js)
+    bl.updateWorldMatrix(true, false);
+    _mC.copy(r.pelvis.matrixWorld).invert().multiply(bl.matrixWorld);
     const n = NB_STEEL, z0 = DIM.forte, z1 = DIM.drawnTip ?? DIM.steelTip;
     BLADE_PTS[0].set(0, 0, 0).applyMatrix4(_mC);
     for (let k = 1; k < n; k++) BLADE_PTS[k].set(0, 0, z0 + ((z1 - z0) * (k - 1)) / (n - 2)).applyMatrix4(_mC);
@@ -6597,7 +6724,7 @@ export class HeroAnimator {
     r.sword.updateMatrixWorld();
     let n = 0;
     for (const [z, rad] of COL_BLADE) {
-      COL_P[n].set(0, 0, z).applyMatrix4(r.sword.matrixWorld);
+      COL_P[n].set(0, 0, z).applyMatrix4((r.blade ?? r.sword).matrixWorld);
       COL_R[n] = rad;
       COL_ARM[n++] = 0;
     }

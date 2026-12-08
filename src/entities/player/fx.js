@@ -410,7 +410,7 @@ export class PlayerFx {
    * last flick into line led with an edge). No Math.random.
    */
   edgeGlint(sw, z0, z1, far = 1, crit = false, realDt = 1 / 60, ridge = false) {
-    const fx = this.add, s = this.rig?.sword;
+    const fx = this.add, s = this.rig?.blade ?? this.rig?.sword; // (the blade: turned in the fist by a reverse grip, model.js)
     if (!fx || !s || !sw?.valid || !Number.isFinite(z0 + z1)) return;
     const G = EDGE_GLINT, e = s.matrixWorld.elements, side = ridge ? 0 : leadSide(sw, e);
     const n = Math.max(1, Math.min(G.maxSub, Math.ceil(Math.abs(z1 - z0) / G.step)));
@@ -438,7 +438,7 @@ export class PlayerFx {
    * on (EDGE_GLINT.flash). `ridge`: as edgeGlint.
    */
   edgeFlash(sw, zc, heavy = false, crit = false, ridge = false, hold = NaN) {
-    const fx = this.add, s = this.rig?.sword;
+    const fx = this.add, s = this.rig?.blade ?? this.rig?.sword; // (the blade: turned in the fist by a reverse grip, model.js)
     if (!fx || !s || !sw?.valid || !Number.isFinite(zc)) return;
     const G = EDGE_GLINT, F = G.flash, e = s.matrixWorld.elements, side = ridge ? 0 : leadSide(sw, e);
     const zl = Math.hypot(e[8], e[9], e[10]) || 1, rot = alongRot(e[8] / zl, e[9] / zl, e[10] / zl);
@@ -815,7 +815,7 @@ export class PlayerFx {
       o.cut.x = o.cut.y = o.cut.z = NaN;
       o.edge.x = o.edge.y = o.edge.z = NaN;
     }
-    const sw = this.rig?.sword;
+    const sw = this.rig?.blade ?? this.rig?.sword;
     o.hilt = sw?.matrixWorld ? (this._hiltV ?? (this._hiltV = new THREE.Vector3())).set(0, 0, DIM.guard).applyMatrix4(sw.matrixWorld) : null;
     // the weight of the hit beyond the cut's line (combat/impact.js): the stamp printed in the letter
     // grid, the struck body's letters taking the blow. Each behind its own switch; neither may throw
@@ -1583,7 +1583,7 @@ export class PlayerFx {
    */
   bladeHalo(dt, k, far = 1, edge = 0, edgeA = 0, top = 0) {
     const fx = this.add;
-    const sw = this.rig?.sword;
+    const sw = this.rig?.blade ?? this.rig?.sword;
     if (!fx || !sw || !(k > 0 || edge > 0)) return;
     const e = sw.matrixWorld.elements;
     const tip = DIM.drawnTip ?? DIM.steelTip; // the drawn point (model.js), not anim's grass-clamp point
