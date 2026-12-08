@@ -14,6 +14,7 @@ import { GroveFan, airPulseOn } from './fan.js';
 import { MOTION_FIX } from '../duelist/heldTells.js';
 import { lookOf } from '../duelist/lookSwitch.js';
 import { formOn } from './form.js';
+import { wsTripo, wsPrint, tintTripo, buildTripoOffSheath, installTripo } from './tripo.js';
 
 // Lu Wusheng, the Sheathed (ADR-144, ADR-145; COMBAT.md → "The Sheathed"): a wandering swordsman whose
 // blade stays in the scabbard until one blink-fast draw cut the hero must parry or roll (ADR-316: his
@@ -63,6 +64,13 @@ export const SHEATHED_KIT = Object.freeze({
   get scale() {
     return sheathLookNow() === 'd' ? HERO_SCALE * 0.93 : 0;
   },
+  // (`?wsModel=tripo`, `?wsPrint=a`: his letters follow his size, one step finer, to show the model: tripo.js WS_PRINT)
+  get letters() {
+    return !!wsPrint();
+  },
+  get letterBold() {
+    return -(wsPrint()?.fine ?? 0);
+  },
 });
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _bx = new THREE.Vector3(), _by = new THREE.Vector3(), _bz = new THREE.Vector3(), _m4 = new THREE.Matrix4();
@@ -76,6 +84,8 @@ const segDist = (px, pz, ax, az, bx, bz) => {
 export class Sheathed extends Duelist {
   constructor(game) {
     super(game, SHEATHED_KIT);
+    // (`?wsModel=tripo`: the model's own clips over his animator's pose; tripo.js. None without the switch)
+    installTripo(this.anim, this.rig, this.pilot, this);
   }
 
   // ---------------------------------------------------------------- build
@@ -92,6 +102,8 @@ export class Sheathed extends Duelist {
         for (const k of ['coat', 'lining', 'hem', 'shirt', 'pants', 'leather', 'hair', 'collar']) if (A[k]?.ink) fill(M[k], ...A[k].ink);
       }
     }
+    // (on the Tripo model: the model's own colours over the palette's; tripo.js)
+    if (wsTripo()) tintTripo(M);
     fill(M.trim, 0.025, 0.022, 0.024); // the black lacquer scabbard and the hilt's fittings
     fill(M.facing, 0.55, 0.52, 0.46); // its pale throat and butt cap
     fill(M.armor, 0.52, 0.54, 0.58); // the bare blade
@@ -113,7 +125,7 @@ export class Sheathed extends Duelist {
       });
       return out;
     };
-    const off = buildOffSheath(r.materials, 1);
+    const off = (wsTripo() && buildTripoOffSheath(r.materials)) || buildOffSheath(r.materials, 1);
     r.body.add(off.root);
     // print 3 (flat): every cloth piece one piece (its fold and band sub-pieces folded into one, aPart
     // 0): the art pass draws no crease line inside it, only the outline and the part edges

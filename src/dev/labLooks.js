@@ -102,6 +102,10 @@ export const LOOK_SWITCHES = Object.freeze([
   ['sheathArt', ['0', '1', '2', '3', 'a'], '0', 'a', true, ['grove'], 'Lu Wusheng\'s print, five steps: 0 the wyrm\'s digits as shipped, 1 digits in his colours, 2 digits lit and outlined, 3 ink-line flattened, a the hero\'s ink-line art (the default since ADR-194; a reload)'],
   ['sheathTone', ['a', 'b', 'c'], 'a', 'a', true, ['grove'], 'the Wanderer\'s palette: a indigo and sand, b pale and cold, c moss and rust (a reload)'],
   ['sheathMark', ['a', 'b', '0'], 'a', 'a', true, ['grove'], 'his mark: a a torn strip on the scabbard, b a white streak in the hair, 0 none (a reload)', 'awaiting'],
+  // --- Lu Wusheng on his Tripo model (ADR-sheath-tripo; awaiting: the owner picks from the films)
+  ['wsModel', ['0', 'tripo'], '0', 'tripo', true, ['grove'], "Lu Wusheng's body: tripo the rigged model (his coat, scarf and sleeves; a straight sword with a cross guard in a black scabbard; the model's walk, run and hit reactions); 0 the Wanderer as shipped (a reload)", 'awaiting'],
+  ['wsPrint', ['0', 'a'], 'a', 'a', true, ['grove'], "his letters on the Tripo model: a one step finer, following his size on screen (Wen Yao's pick); 0 the bosses' cell (a reload; only with wsModel=tripo)", 'awaiting'],
+  ['wsDeath', ['0', 'a'], '0', 'a', true, ['grove'], "his death on the Tripo model: a the model's fall (he crumples to the ground); 0 the kneel as shipped (a reload; only with wsModel=tripo)", 'awaiting'],
   // --- the motion pass (ADR-223; live; the owner picked a for all, 2026-11-26): held blue / red windups, the quick blows
   ['sheathMotion', ['0', 'a', 'b'], '0', 'a', false, ['grove'], "Lu Wusheng's blue / red blows: 0 as shipped; a held at the cock, blue tall, red sunk; b held only"],
   ['sheathQuick', ['0', 'a'], '0', 'a', false, ['grove'], 'Before the Word: a quick white pommel snap from his carry (a: in his moves)'],
