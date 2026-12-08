@@ -296,6 +296,44 @@ function runArm() {
   return w;
 }
 const RA = runArm();
+/** A light swing from the stand with the rest hand's forearm twist (TripoGrip.rest) wound `turns` whole turns past its
+ *  own angle (as an idle antic that turns the wrist round left it; the owner, 2026-12-08: "the sword will twirl like a
+ *  windmill for a split sec" after every light swing): the blade's worst turn in one frame once the cut has ended. */
+function swingOut(turns) {
+  p.debug.teleport(0, 0);
+  G.run(1.5, aim);
+  const TG = p.anim.tripoGrip;
+  if (TG && Number.isFinite(TG.rest)) TG.rest += turns * 2 * Math.PI;
+  G.run(0.3, aim);
+  input.click(0);
+  let worst = 0, prev = null, ended = false;
+  for (let f = 0; f < 90; f++) {
+    G.run(1 / 60, aim);
+    p.object3d.updateMatrixWorld(true);
+    const e = r.sword.matrixWorld.elements, b = new THREE.Vector3(e[8], e[9], e[10]).normalize();
+    if (p.anim.key !== 'attack') ended = true;
+    if (ended && prev) worst = Math.max(worst, (prev.angleTo(b) * 180) / Math.PI);
+    prev = b;
+  }
+  settle();
+  return worst;
+}
+const SO = { plain: swingOut(0), wound: swingOut(-2) };
+/** The same twist across ±π mid-fade (w 0.5): stored on the same side, never wrapped round (a wrap there snaps the
+ *  forearm by nearly half a turn); how far it moved in one 60 Hz step, radians. */
+function fadeCross() {
+  const TG = p.anim.tripoGrip;
+  if (!TG) return 0;
+  const w0 = TG.w, from = Math.PI + 0.3;
+  TG.w = 0.5;
+  TG.rest = from;
+  TG._restHand(1 / 60);
+  const moved = Math.abs(TG.rest - from);
+  TG.w = w0;
+  settle();
+  return moved;
+}
+SO.fade = fadeCross();
 if (TABLE) for (const [k, v] of Object.entries({ ...M, gcHold: GC.hold, gcTap: GC.tap, slide, runArm: RA })) out(`   ${k.padEnd(9)} ${JSON.stringify(v, (_, x) => (typeof x === 'number' ? +x.toFixed(1) : x))}`);
 
 const f1 = (x) => x.toFixed(1), f0 = (x) => x.toFixed(0);
@@ -384,6 +422,12 @@ out("\n== the run's sword arm (ADR-run-swing) ==");
 const az = RA.az[1] - RA.az[0], bend = RA.bend[1] - RA.bend[0];
 assert(az <= 12, `running: the blade turns ${f1(az)}° left and right a stride (≤ 12) ("the sword moves left and right ... while gcd is running": ?runSwing)`);
 assert(bend >= 60, `running: the sword elbow bends ${f0(bend)}° a stride, ${f0(RA.bend[0])}° .. ${f0(RA.bend[1])}° (≥ 60) ("the right hand arm and forearm ... stiff ... get the right arm to move like [the left]": ?runSwing=b)`);
+
+out('\n== out of a light swing, after the idle antics (the owner, 2026-12-08) ==');
+// (before the fix, the twist wound two turns: the sword swept round twice as the rest hand faded back in, 100°+ a frame)
+assert(SO.plain <= 25, `a light swing from the stand: the blade turns ${f1(SO.plain)}° a frame at worst after the cut (≤ 25)`);
+assert(SO.wound <= 25, `the same with the rest twist wound two turns: ${f1(SO.wound)}° a frame at worst (≤ 25; "the sword will twirl like a windmill": TripoGrip._restHand wraps its twist)`);
+assert(SO.fade <= 0.2, `mid-fade (w 0.5) the twist past ±π stays on its side: moved ${SO.fade.toFixed(3)} rad in one step (≤ 0.2; a wrap would jump ~2π and snap the forearm)`);
 
 out(`\nconsole errors: ${H.errors.length}`);
 if (H.errors.length) H.errors.slice(0, 5).forEach((e) => out('  ', e));
