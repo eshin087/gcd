@@ -17,7 +17,7 @@ import { anticsList, anticsKey, ANTICS } from './antics.js';
 import { rollRunTune } from './rollRun.js';
 import { Joins, joinsTune } from './joins.js'; // ?joins= (ADR-hero-joins)
 import { plantsFeet, plantFeet } from './feetPlant.js'; // ?feetPlant= (ADR-hero-feet-plant)
-import { TripoClip, TripoGrip } from './tripoClip.js';
+import { TripoClip, TripoGrip, TripoFeet } from './tripoClip.js';
 import { tripoGuard, tripoCharge, tripoChargeFlat, guardCharge } from './tripoPose.js';
 
 // Procedural animation for the Wanderer, keyed to the owner's concept sheets ("Movement" / "Combat
@@ -1712,6 +1712,15 @@ function turnFlat(p, fx, fy, fz, t) {
   const c = Math.cos(th), s = Math.sin(th);
   v3(p, j, ax * c + cx * s, ay * c + cy * s, az * c + cz * s);
 }
+/** THE HEAVY'S FEET FORWARD (ADR-heavy-feet-forward; `?chargeFeet=0` before): the toes [right, left] (rad) the charge settles into
+ *  square to the foe (held: right -5, left -9 degrees off straight at 0.75 s; was 33 and -19). */
+const CHARGE_FEET = (() => {
+  try {
+    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('chargeFeet') === '0' ? null : [0.15, -0.17];
+  } catch {
+    return [0.15, -0.17];
+  }
+})();
 function chargePose(p, A) {
   const k = clamp(A.chargeK, 0, 1), s = smoothstep(0, 0.25, A.t), w = s * k;
   // (`?tripoCharge=`, tripoPose.js TRIPO_CHARGE: the Tripo hero's charge. Any field it leaves out is today's: `feet` where the
@@ -1738,6 +1747,11 @@ function chargePose(p, A) {
   if (TC?.toes) {
     p[P.rFy] = TC.toes[0];
     p[P.lFy] = TC.toes[1];
+  }
+  if (CHARGE_FEET && !TC?.toes && !keepFeet) {
+    // (the owner, 2026-12-07: "the feet need to be pointing forward during the heavy attack not sideways": the toes square to the foe)
+    p[P.rFy] = lerp(p[P.rFy], CHARGE_FEET[0], s);
+    p[P.lFy] = lerp(p[P.lFy], CHARGE_FEET[1], s);
   }
   p[P.bodyY] = lerp(TC?.from ?? -0.12, TC ? TC.drop[0] : -0.2, s) + (TC ? TC.drop[1] : -0.05) * w;
   p[P.bodyZ] = (TC?.back ?? -0.03) * s; // the weight back over the rear leg
@@ -4087,9 +4101,12 @@ export class HeroAnimator {
     gripNudge(this.cur, this.player?.guardNudge); // (CONTACT: a guard nudged onto the blow it meets)
     this.apply(this.cur);
     // the Tripo model's own walk and run over the pose (`?tripoAnim=1`, tripoClip.js; none for any other rig)
-    if (this._tcRig !== this.rig) (this._tcRig = this.rig), (this.tripoClip = TripoClip.for(this.rig)), (this.tripoGrip = TripoGrip.for(this.rig));
+    if (this._tcRig !== this.rig) (this._tcRig = this.rig), (this.tripoClip = TripoClip.for(this.rig)), (this.tripoGrip = TripoGrip.for(this.rig)), (this.tripoFeet = undefined);
     this.tripoClip?.step(this, dt);
     this.tripoGrip?.step(this, dt); // (the Tripo fist's quarter turn on the grip, back out of the cuts)
+    // (the Tripo boots' soles kept on the floor, last of the pose; read off the boots on the first frame they are posed)
+    if (this.tripoFeet === undefined) this.tripoFeet = TripoFeet.for(this.rig);
+    this.tripoFeet?.step();
     if (visual) {
       const vdt = this._visDt > 0 ? Math.min(0.1, dt + this._visDt) : dt;
       this._visDt = 0;
@@ -4807,7 +4824,24 @@ export class HeroAnimator {
     _qBC.copy(_qChest).invert().multiply(_qBody); // body axes → chest local
     _qBP.copy(_qPelvis).invert().multiply(_qBody); // body axes → pelvis local
 
-    this._arm(r.arms.R, this._handTarget(r.arms.R, p, P.rH), p, P.rP, true);
+    // (THE RIGHT HAND AT THE BOTTOM OF THE GRIP, gear/tripo.js TRIPO_GRIP_ORDER: in a two-handed hold an outfit's sword hand
+    // slides `gripSwapK` m down the blade to the pommel end, so the arm reaches that much behind where the pose keys the
+    // grip and the joint (the blade, every hit) is set back on the keyed point in _arm)
+    const GS = r.sword.userData.gripSwap;
+    let swapK = 0;
+    if (GS) {
+      const u = clamp((clamp(fin(p[P.twoHand]), 0, 1) - GS.a) / (GS.b - GS.a), 0, 1);
+      swapK = GS.s * u * u * (3 - 2 * u);
+    }
+    this.gripSwapK = swapK;
+    const HT = this._handTarget(r.arms.R, p, P.rH);
+    if (swapK > 1e-4) {
+      (this.gripSwapB ??= new THREE.Vector3()).set(p[P.swD], p[P.swD + 1], p[P.swD + 2]);
+      if (this.gripSwapB.lengthSq() < 1e-6) this.gripSwapB.set(0, 0, 1);
+      this.gripSwapB.normalize();
+      HT.addScaledVector(_hz.copy(this.gripSwapB).applyQuaternion(_qBC), -swapK);
+    }
+    this._arm(r.arms.R, HT, p, P.rP, true);
     if (this.gripMax > 0) this._gripAlign(r.arms.R, p);
     // off hand: its own target, or (twoHand) down the grip below the sword hand
     this._handTarget(r.arms.L, p, P.lH);
@@ -5626,6 +5660,7 @@ export class HeroAnimator {
       // grip = the reached wrist point, re-expressed in body space
       this.rig.chest.localToWorld(_w.copy(_end));
       this.rig.body.worldToLocal(_w);
+      if (this.gripSwapK > 1e-4) _w.addScaledVector(this.gripSwapB, this.gripSwapK);
       this.rig.sword.position.copy(_w);
     }
   }

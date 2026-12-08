@@ -9355,7 +9355,8 @@ async function scenarioHeroWeight() {
     }
     out(`   bite: ${rows.length} landed hits; the hips drop ${Math.min(...rows.map((R) => R.drop * 100)).toFixed(1)}-${Math.max(...rows.map((R) => R.drop * 100)).toFixed(1)} cm into the first freeze frame, the tip moves ≤ ${Math.max(...rows.map((R) => R.move * 100)).toFixed(1)} cm (≥ ${Math.min(...rows.map((R) => R.along * 100)).toFixed(1)} cm along the cut); after it ≤ ${Math.max(...rows.map((R) => R.after * 100)).toFixed(0)} cm a frame, the arms ≤ ${Math.max(...rows.map((R) => R.arm)).toFixed(0)}° a frame`);
     out(`         ${rows.map((R) => `${R.clip} ${(R.drop * 100).toFixed(1)}/${(R.move * 100).toFixed(0)}/${(R.after * 100).toFixed(0)}`).join(' · ')}`);
-    const nOf = (c) => rows.filter((R) => R.clip === c).length;
+    // (the cleave plays 'cleaveHold' since ADR-cleave-hold, 'cleave' with ?cleaveHold=0)
+    const nOf = (c) => rows.filter((R) => R.clip === c || (c === 'cleave' && R.clip === 'cleaveHold')).length;
     assert(rows.length >= 13 && nOf('cleave') >= 2 && nOf('sprintSlash') >= 1 && rows.every((R) => R.freeze), `the chain lands ${rows.length - nOf('cleave') - nOf('sprintSlash')} blows 2.5 m from the wyrm, the cleave ${nOf('cleave')} (≥ 2), the sprint slash ${nOf('sprintSlash')} (≥ 1), each followed by a freeze frame`);
     assert(rows.every((R) => R.drop >= 0.035 && R.move <= 0.2 && R.along >= -0.04),
       `the edge bites: into the first freeze frame the hips drop ≥ 3.5 cm (${Math.min(...rows.map((R) => R.drop * 100)).toFixed(1)}), the tip holds within 20 cm (${Math.max(...rows.map((R) => R.move * 100)).toFixed(1)}) and is never pulled back > 4 cm against the cut (${Math.min(...rows.map((R) => R.along * 100)).toFixed(1)})`);

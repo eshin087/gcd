@@ -236,7 +236,15 @@ not stack history here (that is the devlog's job). Keep each section short.
   in the guard and the charge was a band stretched across his shoulder blades. Round 10: in the charge the blade's flat
   is turned (`?tripoChargeArm=0` before, `TRIPO_CHARGE_FLAT`) so the arm solver's elbow comes out at his side: "the right
   arm like disappears and clips" was the elbow 9 cm inside his chest. The
-  sword hand's place on the grip is NOT moved: it sets the reach; ask the owner first. **Every hand and arm fix above is
+  sword hand's place on the grip is NOT moved in a one-handed hold: it sets the reach; ask the owner first. **[owner, 2026-12-07]
+  In every two-handed hold (the guard, the heavy's charge and cleave) the right hand is at the BOTTOM of the grip and the left
+  hand on top** (`?gripOrder=0` before, ADR-tripo-grip-order; **[owner, 2026-12-07]** the gloves print SMOOTH, not as finger bands, `?gloveSmooth=0` before, ADR-tripo-glove-smooth; and the sword hand ROLLS on the grip toward the elbow so it never reads detached from its arm, `?gloveRoll=0` before, ADR-tripo-wrist-roll; "the right hand needs to be at the bottom of the sword and the left
+  hand on top"): the sword hand slides 12.3 cm to the pommel by `twoHand`, the blade and every hit stay put. **[owner,
+  2026-12-08]** the hood is gcdlatest.glb's, closed below the eyes by its face mask (`?hood=0` gcd.glb's open hood,
+  ADR-tripo-model-clean); the boots stand on the ground, the bracers print smooth, the cloak's tucked scraps move with the
+  cloak (`?bootSole=0`, `?wrapSmooth=0`, `?tuckWeights=0`, kept by the owner). Round 3 (asked for, **[owner, 2026-12-08]** "all looks good"): a
+  wrist runs from the bracer into the sword glove ("a hole at the end of the wrist", `?wristFill=0`) and the boots are kept on
+  the floor in every move, the run clip's ankle lifted and tipped feet turned up (`?soleFloor=0`). **Every hand and arm fix above is
   held by `npm test` (`tripohands`, ADR-tripo-hands-test, the owner's ask 2026-12-07: "make sure all the hand bugs we
   fixed doesn't happen"):** a FAIL names the bug and its switch; never widen a limit to pass, move it only when the owner
   changed the pose or the model, between the new number and the bug's.
@@ -248,6 +256,14 @@ not stack history here (that is the devlog's job). Keep each section short.
   Out of the guard into the heavy, the sword rolls the short way and a held press rises into the charge from the guard
   ("the sword gets all messed up" was a 90° flat flip plus the guard's half turn unwinding, and a dip to Piercing Gale's
   gather). Both are held by `tripohands`. No walk key: the owner turned one down ("I don't want to press a walk key").
+- **[owner, 2026-12-08] The Tripo hero's run sword arm: B** (ADR-run-swing `?runSwing=b`; `=a` the pendulum, `=0` the
+  swing before; picked on a decision page, round 2). Running, the sword arm plays the free arm's own clip motion,
+  mirrored, at 0.7, and the blade pitches front and back with the forearm, its heading held ("the sword moves left and
+  right ... should be moving front and back based on the arm motions"). Round 1's `a` (the arm a stiff pendulum by his
+  side) was picked first, then: "the right hand arm and forearm ... stiff and looks unnatural ... get the right arm to
+  move like [the left]". The owner accepted that the sword hand comes in across him as the arm swings forward, as the
+  free hand does. 0.7, not the full swing: at 1 the wrist cannot hold the blade (the glove 52° off its forearm). Held by
+  `tripohands`.
 - **[owner, 2026-12-02] Smoother joins and gripping feet are ON** (ADR-hero-joins `?joins=c`, ADR-hero-feet-plant
   `?feetPlant=a`; `=0` gives the old motion). Picked on film: a move's way out no longer stops a limb dead, and in his
   cuts a planted foot holds its spot and re-steps instead of sliding. Joins `a` and `b` (inertialization) were worse

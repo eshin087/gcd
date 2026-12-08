@@ -12,7 +12,7 @@
 //   node scripts/moves/sheet.mjs --actor ash --move <move> ...
 // Options: --level <id> (the hero's level, default ash) · --dist <m> · --with <boss move> (the hero's
 // parry) · --size 1920x1080 · --seed n · --query a=b&c=d (extra URL parameters) · --no-sides · --no-clip
-// · --angles right,front,back,left,head,hands,close,armsL,armsR | none (head: close on the snout, from ahead and to its right; hands: very
+// · --angles right,front,back,left,head,hands,close,body,feet,armsL,armsR | none (feet: both boots close, the eye just above the floor; body: head to feet as close as fits, from ahead and to his right; head: close on the snout, from ahead and to its right; hands: very
 //   close on both hands, close: the whole of him close, both from ahead and to his right; armsL / armsR: close on a wyrm's chest and
 //   forelegs from ahead and to its left / right; the move's moving clips from other sides, one more run each; default right,front,back;
 //   not with --no-sides / --no-clip) · --keep-frames · --port n (5191) · --cdp n (9391)
