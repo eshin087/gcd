@@ -114,15 +114,9 @@ class ModelFist {
  *  stock fist's middle: the arm does reach it, the hand is simply not his). So that fist is drawn as his right glove
  *  mirrored into a left one (tripoHand.js 'sword.glove'), `dz` m down the grip (the right glove's fingers span ~10 cm of
  *  it), and turned round the grip every frame until its wrist faces the left forearm (ModelFist, as the model fist).
- *  On (the owner, 2026-12-07, of the stock fist on the grip: "Yes, that one"); `?tripoOffFist=0`: the stock fist as before. */
+ *  The owner, 2026-12-07, of the stock fist on the grip: "Yes, that one". Since ADR-tripo-no-stock-hands the stock fist
+ *  is never built for a Tripo hero (no `?tripoOffFist=0` any more): buildFreeHand gets this glove as the hand's own. */
 export const TRIPO_OFF_FIST = Object.freeze({ dz: -0.098 });
-const OFF_FIST = (() => {
-  try {
-    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoOffFist') === '0');
-  } catch {
-    return true;
-  }
-})();
 // (mirrored across the grip's plane: the forearm leaves the left glove on the other side of the grip)
 const OFF_FIST_FORE_A = Math.atan2(TRIPO_HAND_FORE[1], -TRIPO_HAND_FORE[0]);
 /** The right glove mirrored into a left one, `offGripAt()` m down the grip (sword space). */
@@ -151,7 +145,7 @@ function offFistGeometry() {
  *  far as the forearm stands clear of the grip's line (none under `line[0]` of its length off it, the full rate from
  *  `line[1]`). `?tripoGripPair=0`: round 4's glove on the grip. */
 export const TRIPO_GRIP_PAIR = Object.freeze({ down: 0.025, follow: 0.1, snap: [0.035, 0.09, 0.1], line: [0.12, 0.3] });
-const GRIP_PAIR = OFF_FIST && (() => {
+const GRIP_PAIR = (() => {
   try {
     return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoGripPair') === '0');
   } catch {
@@ -773,15 +767,10 @@ function pressFist(geo) {
  *  the right glove lies on the right forearm at rest (TRIPO_WRIST with the grip's turn undone), its own wrist (the glove's
  *  bone head, TRIPO_HAND_WRIST) on the forearm's line `below` m under the rig's wrist joint, so it bends where a wrist
  *  bends and ~15 cm of it shows below gcd.glb's cuff (the sword hand: 15.7 cm). The open and the sword-finger shapes both
- *  wear it: a loose fist, curled as round a grip. `?tripoFreeHand=0`: each model's own open hand, as before. */
+ *  wear it: a loose fist, curled as round a grip. Since ADR-tripo-no-stock-hands it is the only free hand a Tripo hero
+ *  has (no `?tripoFreeHand=0` any more: that switch brought back the torn plates and, in the sword fingers, the stock
+ *  bare hand). */
 export const TRIPO_FREE_GLOVE = Object.freeze({ below: 0.015 });
-const FREE_GLOVE = (() => {
-  try {
-    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoFreeHand') === '0');
-  } catch {
-    return true;
-  }
-})();
 /** The free hand's glove in sword space (the grip's line on +Z through the origin): shut round that line and pressed shut
  *  (TRIPO_FREE_FIST), as freeGloveGeometry lays it on the wrist. (tests/integration/tripohands.mjs measures it here.) */
 export function freeGloveFist(turn = tripoGripRoll()) {
@@ -1709,35 +1698,16 @@ export const TRIPO_ITEMS = [
         if (SEAL) for (const [j, at] of [['shoulder', arms[s].upper], ['elbow', arms[s].fore]]) fill(ctx, at, j);
       }
       hang(ctx, sword, 'sword', null, tripoGripRoll());
-      // the free hand (the animator shows one of open / grip / fingers: gear/README.md): the shared hands in the
-      // gauntlet's material, the open one swapped for the model's own hand (cut in the forearm's space, moved to the wrist's)
-      const free = buildFreeHand(ctx, STATURE && TRIM ? ctx.M.spike : ctx.M.armor);
-      const wp = arms.L.wrist?.position;
-      if (FREE_GLOVE && free.offHand.open.parent === arms.L.wrist) {
-        // (TRIPO_FREE_GLOVE: the open hand and the sword fingers both his own glove, mirrored)
-        const glove = freeGloveGeometry();
-        for (const k of ['open', 'fingers']) {
-          const m = free.offHand[k];
-          if (!m || m.parent !== arms.L.wrist) continue;
-          m.geometry.dispose();
-          m.geometry = k === 'open' ? glove : glove.clone();
-        }
-      } else {
-        const g = seamless(partGeometry('handL.metal', TRIPO_PARTS));
-        if (wp && free.offHand.open.parent === arms.L.wrist) g.translate(-wp.x, -wp.y, -wp.z);
-        free.offHand.open.geometry.dispose();
-        free.offHand.open.geometry = g;
-      }
+      // the free hand (the animator shows one of open / grip / fingers: gear/README.md), in the gauntlet's material, all
+      // three his own glove (ADR-tripo-no-stock-hands): the stock hand is never built, so no pose can show a second hand
+      // - open and the sword fingers: his right glove mirrored on the left wrist (TRIPO_FREE_GLOVE)
+      // - on the grip: the same glove mirrored, turned to the left forearm each frame (TRIPO_OFF_FIST; the stock fist is no
+      //   model's), met by the forearm and slid with it when the arm falls short (TRIPO_GRIP_PAIR; `?tripoGripPair=0` round 4's)
+      const glove = freeGloveGeometry();
+      const free = buildFreeHand(ctx, STATURE && TRIM ? ctx.M.spike : ctx.M.armor, { open: glove, fingers: glove.clone(), grip: offFistGeometry() });
       const skins = [];
-      // (TRIPO_OFF_FIST: the free hand's fist on the grip as his right glove mirrored, turned to the left forearm each frame;
-      // on every Tripo model, whatever its own sword hand: the stock fist is no model's)
-      if (OFF_FIST) {
-        free.offHand.grip.geometry.dispose();
-        free.offHand.grip.geometry = offFistGeometry();
-        // (TRIPO_GRIP_PAIR: met by the forearm as the free glove is, slid with it when the arm falls short, no spin)
-        if (GRIP_PAIR) skins.push(new OffGlove(free.offHand.grip, arms.L.fore, free.offHand, -(arms.L.wrist?.position.y ?? -0.24)));
-        else skins.push(new ModelFist(free.offHand.grip, arms.L.fore, OFF_FIST_FORE_A));
-      } else if (tripoGripRoll()) free.offHand.grip.geometry.rotateZ(tripoGripRoll()); // (the stock fist turns with the sword hand: the thumbs on the same edge)
+      if (GRIP_PAIR) skins.push(new OffGlove(free.offHand.grip, arms.L.fore, free.offHand, -(arms.L.wrist?.position.y ?? -0.24)));
+      else skins.push(new ModelFist(free.offHand.grip, arms.L.fore, OFF_FIST_FORE_A));
       // (TRIPO_MODEL_FIST: the fist on the grip turns to the forearm each frame)
       const fists = sword.userData.modelFists;
       if (fists?.length) {

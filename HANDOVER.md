@@ -203,9 +203,11 @@ not stack history here (that is the devlog's job). Keep each section short.
   really bad". Round 3's `e` (overhead) and `f` (high at the right temple) keep the feet where he stood, square and
   upright, and wait on a pick. With them, on by default: his waist, knees, hood and joints sealed (`?tripoSeal=0`
   before; the owner: "so many holes and random stuff clipping and floating"). The left hand on the grip is his own glove
-  (`?tripoOffFist=0` the stock fist): the owner confirmed the stock fist was the "another close fist" they meant. His
-  free hand is that glove too, on every Tripo model (`?tripoFreeHand=0` each model's own open hand; the owner: "in
-  neutral the hand looks all bugged": gcd.glb's left hand is a torn glove with loose shards at the cuff). Round 5, on
+  : the owner confirmed the stock fist was the "another close fist" they meant. His free hand is that glove too, on every
+  Tripo model (the owner: "in neutral the hand looks all bugged": gcd.glb's left hand is a torn glove with loose shards
+  at the cuff). The game's stock left hand is never built for the Tripo hero (ADR-tripo-no-stock-hands, the owner
+  2026-12-07: "stop the ultimate root cause of the random 2 hand issue"): `?tripoOffFist=0` and `?tripoFreeHand=0` are
+  gone; do not bring a stock hand back under his glove. Round 5, on
   until the owner says otherwise: the grip glove shut round the grip (`?tripoGloveShut=0`; "the right hand clips"), the
   left glove 2.5 cm lower with the arm aimed at its wrist, not the grip (`?tripoGripPair=0`; "theres 2 left hands holding
   the sword", "Still a double fist"), the free hand a closed fist (`?tripoFreeFist=0`; "make it a closed fist"). Round 6, on until the owner says otherwise: the cut's copies left out (`?tripoClean=0` before; "random floating
