@@ -679,8 +679,8 @@ const GLOVE_SHUT = (() => {
 const _gv = new THREE.Vector3();
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 /** The widest arc round the grip (the Z axis through the origin) with none of a glove's triangles near it, in its band
- *  down the grip: its middle and its width (rad). */
-function gloveGap(geo) {
+ *  down the grip: its middle and its width (rad). (tests/integration/tripohands.mjs measures the drawn gloves with it) */
+export function gloveGap(geo) {
   const S = TRIPO_GLOVE_SHUT, P = geo.attributes.position, I = geo.index, N = 72, hit = new Uint8Array(N), a = [0, 0, 0];
   const n = (I ? I.count : P.count) / 3;
   for (let t = 0; t < n; t++) {
@@ -782,12 +782,17 @@ const FREE_GLOVE = (() => {
     return true;
   }
 })();
+/** The free hand's glove in sword space (the grip's line on +Z through the origin): shut round that line and pressed shut
+ *  (TRIPO_FREE_FIST), as freeGloveGeometry lays it on the wrist. (tests/integration/tripohands.mjs measures it here.) */
+export function freeGloveFist(turn = tripoGripRoll()) {
+  const S = tripoSegHand(turn);
+  if (FREE_FIST) pressFist(shutGlove(S.geo));
+  return S;
+}
 /** The free hand's glove in the left wrist's space (origin: the wrist joint; the forearm runs up +Y). */
 function freeGloveGeometry() {
   const turn = tripoGripRoll();
-  const { geo, anchor, rot } = tripoSegHand(turn);
-  // (TRIPO_FREE_FIST: shut round the grip's line and pressed shut, in sword space, where the grip runs through it)
-  if (FREE_FIST) pressFist(shutGlove(geo));
+  const { geo, anchor, rot } = freeGloveFist(turn);
   // sword space → the forearm's, at rest (TripoGrip: the sword at TRIPO_WRIST · Rz(-turn) in the forearm)
   const Q = new THREE.Quaternion(...TRIPO_WRIST).normalize().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -turn));
   geo.translate(-anchor.x, -anchor.y, -anchor.z).applyQuaternion(Q);

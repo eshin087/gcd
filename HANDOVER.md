@@ -224,7 +224,10 @@ not stack history here (that is the devlog's job). Keep each section short.
   in the guard and the charge was a band stretched across his shoulder blades. Round 10: in the charge the blade's flat
   is turned (`?tripoChargeArm=0` before, `TRIPO_CHARGE_FLAT`) so the arm solver's elbow comes out at his side: "the right
   arm like disappears and clips" was the elbow 9 cm inside his chest. The
-  sword hand's place on the grip is NOT moved: it sets the reach; ask the owner first.
+  sword hand's place on the grip is NOT moved: it sets the reach; ask the owner first. **Every hand and arm fix above is
+  held by `npm test` (`tripohands`, ADR-tripo-hands-test, the owner's ask 2026-12-07: "make sure all the hand bugs we
+  fixed doesn't happen"):** a FAIL names the bug and its switch; never widen a limit to pass, move it only when the owner
+  changed the pose or the model, between the new number and the bug's.
 - **[owner, 2026-12-02] Smoother joins and gripping feet are ON** (ADR-hero-joins `?joins=c`, ADR-hero-feet-plant
   `?feetPlant=a`; `=0` gives the old motion). Picked on film: a move's way out no longer stops a limb dead, and in his
   cuts a planted foot holds its spot and re-steps instead of sliding. Joins `a` and `b` (inertialization) were worse
