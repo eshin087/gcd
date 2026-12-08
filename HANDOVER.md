@@ -233,7 +233,7 @@ not stack history here (that is the devlog's job). Keep each section short.
   hand on top"): the sword hand slides 12.3 cm to the pommel by `twoHand`, the blade and every hit stay put. **[owner,
   2026-12-08]** the hood is gcdlatest.glb's, closed below the eyes by its face mask (`?hood=0` gcd.glb's open hood,
   ADR-tripo-model-clean); the boots stand on the ground, the bracers print smooth, the cloak's tucked scraps move with the
-  cloak (`?bootSole=0`, `?wrapSmooth=0`, `?tuckWeights=0`, kept by the owner). Round 3 (asked for, pending the owner's look): a
+  cloak (`?bootSole=0`, `?wrapSmooth=0`, `?tuckWeights=0`, kept by the owner). Round 3 (asked for, **[owner, 2026-12-08]** "all looks good"): a
   wrist runs from the bracer into the sword glove ("a hole at the end of the wrist", `?wristFill=0`) and the boots are kept on
   the floor in every move, the run clip's ankle lifted and tipped feet turned up (`?soleFloor=0`). **Every hand and arm fix above is
   held by `npm test` (`tripohands`, ADR-tripo-hands-test, the owner's ask 2026-12-07: "make sure all the hand bugs we
