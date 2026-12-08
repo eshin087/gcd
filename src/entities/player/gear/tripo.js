@@ -127,7 +127,7 @@ const OFF_FIST = (() => {
 const OFF_FIST_FORE_A = Math.atan2(TRIPO_HAND_FORE[1], -TRIPO_HAND_FORE[0]);
 /** The right glove mirrored into a left one, `offGripAt()` m down the grip (sword space). */
 function offFistGeometry() {
-  return mirrorX(gripGlove(partGeometry('sword.glove', TRIPO_HAND_PARTS))).translate(0, 0, -offGripAt());
+  return mirrorX(gripGlove(seamless(partGeometry('sword.glove', TRIPO_HAND_PARTS)))).translate(0, 0, -offGripAt());
 }
 
 /** THE LEFT GLOVE ON THE GRIP AS THE FREE HAND ON ITS ARM (ADR-tripo-guard-run, round 5; the owner, 2026-12-07: "the guard
@@ -270,7 +270,7 @@ function fillBall(r) {
   g.setAttribute('aGUV', new THREE.Float32BufferAttribute(uv, 2));
   g.setAttribute('aPart', new THREE.Float32BufferAttribute(k, 1));
   g.deleteAttribute('uv');
-  return g;
+  return seamless(g, 2 * Math.PI * r);
 }
 /** The ball of joint `j` (TRIPO_JOINT_FILL) on `at`, in its piece's material. */
 function fill({ M, mesh }, at, j, to = null) {
@@ -292,7 +292,7 @@ function fillTube(r, to) {
   g.setAttribute('aGUV', new THREE.Float32BufferAttribute(uv, 2));
   g.setAttribute('aPart', new THREE.Float32BufferAttribute(k, 1));
   g.deleteAttribute('uv');
-  return g;
+  return seamless(g, 2 * Math.PI * r[0]);
 }
 const SEAL = TRIPO_FIX && (() => {
   try {
@@ -330,13 +330,67 @@ export const TRIPO_CLEAN = CLEAN_KINDS !== 0;
 /** A part of the cut (heroGeo.js partGeometry), the copies of the kinds `?tripoClean` names left out (`c`'s two bits). */
 function tripoPart(key, table) {
   const g = partGeometry(key, table), c = CLEAN_KINDS ? table[key]?.c : null;
-  if (!c) return g;
+  if (!c) return seamless(g);
   const b = atob(c), I = g.index.array, keep = [];
   for (let t = 0; t < I.length / 3; t++) {
     const kind = (b.charCodeAt(t >> 2) >> ((t & 3) * 2)) & 3;
     if (!kind || !(CLEAN_KINDS & (1 << kind))) keep.push(I[t * 3], I[t * 3 + 1], I[t * 3 + 2]);
   }
   g.setIndex(new THREE.BufferAttribute(new Uint16Array(keep), 1));
+  return seamless(g);
+}
+
+/** THE LETTERS' SEAM (ADR-tripo-guard-run, round 7; the owner, 2026-12-07: "the cape still looks like 2 separate parts",
+ *  and 2026-12-05: "the cape looks like its cut in 2 for some reason in the middle"). The cutter (tripo_hero.py,
+ *  tripo_hand.py) lays the letters' x (aGUV) round each joint's axis, atan2(x, z) x `r` m: from -0.44 to +0.44, the two
+ *  ends meeting straight behind the joint. A triangle across that line had one corner at +0.44 and another at -0.44, the
+ *  whole grid squeezed into it (measured on the cape's back: the grid 5 - 9 times as dense as on the triangles beside
+ *  them), so the letters printed as one solid black stripe: down the middle of the cloak's back from the cape to the hem,
+ *  over the hood's crown and up the back of each limb. Here such a triangle's corners on the minus side are carried on
+ *  round by a full turn (2 pi r; an indexed part's vertices copied for it), so the letters run on across the line.
+ *  `?tripoSeam=0`: the stripe as before. */
+export const TRIPO_GUV_R = 0.14;
+const SEAM = TRIPO_FIX && (() => {
+  try {
+    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoSeam') === '0');
+  } catch {
+    return true;
+  }
+})();
+/** `g` with no triangle across its letters' seam (`period` = a full turn of aGUV x); in place, returned. */
+function seamless(g, period = 2 * Math.PI * TRIPO_GUV_R) {
+  const U = g?.attributes.aGUV;
+  if (!SEAM || !U) return g;
+  const half = period / 2, n0 = U.count;
+  const span = (a, b, c) => Math.max(a, b, c) - Math.min(a, b, c) > half;
+  if (!g.index) {
+    for (let t = 0; t + 2 < n0; t += 3) {
+      if (!span(U.getX(t), U.getX(t + 1), U.getX(t + 2))) continue;
+      for (let e = 0; e < 3; e++) if (U.getX(t + e) < 0) U.setX(t + e, U.getX(t + e) + period);
+    }
+    U.needsUpdate = true;
+    return g;
+  }
+  const I = new Uint32Array(g.index.array), dup = new Map(), extra = [];
+  for (let t = 0; t < I.length; t += 3) {
+    if (!span(U.getX(I[t]), U.getX(I[t + 1]), U.getX(I[t + 2]))) continue;
+    for (let e = 0; e < 3; e++) {
+      const i = I[t + e];
+      if (U.getX(i) >= 0) continue;
+      let d = dup.get(i);
+      if (d === undefined) dup.set(i, (d = n0 + extra.push(i) - 1));
+      I[t + e] = d;
+    }
+  }
+  if (!extra.length) return g;
+  for (const name of Object.keys(g.attributes)) {
+    const A = g.attributes[name], k = A.itemSize, arr = new A.array.constructor((n0 + extra.length) * k);
+    arr.set(A.array.subarray(0, n0 * k));
+    extra.forEach((i, m) => arr.set(A.array.subarray(i * k, i * k + k), (n0 + m) * k));
+    if (name === 'aGUV') for (let m = 0; m < extra.length; m++) arr[(n0 + m) * k] += period;
+    g.setAttribute(name, new THREE.BufferAttribute(arr, k, A.normalized));
+  }
+  g.setIndex(new THREE.BufferAttribute(n0 + extra.length > 65535 ? I : new Uint16Array(I), 1));
   return g;
 }
 
@@ -368,7 +422,7 @@ function hang({ M, mesh }, parent, j, skip = null, turn = 0) {
     if (joint !== j || key === 'handL.metal' || skip?.(mat)) continue;
     // (TRIPO_MODEL_FIST: another model's open sword hand left out, a fist round the grip turned to the forearm instead)
     if (TRIPO_MODEL_FIST && j === 'sword' && mat === 'metal') {
-      const fist = mesh(parent, gripGlove(partGeometry('sword.glove', TRIPO_HAND_PARTS)), M[STATURE && TRIM ? 'spike' : 'armor']);
+      const fist = mesh(parent, gripGlove(seamless(partGeometry('sword.glove', TRIPO_HAND_PARTS))), M[STATURE && TRIM ? 'spike' : 'armor']);
       (parent.userData.modelFists ??= []).push(fist);
       continue;
     }
@@ -457,10 +511,10 @@ function tripoSegHand(turn) {
   // (on the segmented model's own arm the hand's rest turn is the model's (TRIPO_WRIST): it needs only the grip's turn, and
   // it sits where the cut forearm ends, TRIPO_ARM_OVER past the rig's forearm end)
   if (TRIPO_ARM_SEG) {
-    return { geo: partGeometry('sword.glove', TRIPO_HAND_PARTS).rotateZ(turn), anchor: D.clone().multiplyScalar(TRIPO_ARM_OVER), rot: turn };
+    return { geo: seamless(partGeometry('sword.glove', TRIPO_HAND_PARTS)).rotateZ(turn), anchor: D.clone().multiplyScalar(TRIPO_ARM_OVER), rot: turn };
   }
   const a = Math.atan2(D.y, D.x) - Math.atan2(TRIPO_HAND_FORE[1], TRIPO_HAND_FORE[0]);
-  const geo = partGeometry('sword.glove', TRIPO_HAND_PARTS).rotateZ(a);
+  const geo = seamless(partGeometry('sword.glove', TRIPO_HAND_PARTS)).rotateZ(a);
   const anchor = new THREE.Vector3(...TRIPO_HAND_FIST).applyAxisAngle(new THREE.Vector3(0, 0, 1), a).addScaledVector(D, -TRIPO_SEG_HAND.up);
   return { geo, anchor, rot: a };
 }
@@ -1301,7 +1355,7 @@ export const TRIPO_ITEMS = [
           m.geometry = k === 'open' ? glove : glove.clone();
         }
       } else {
-        const g = partGeometry('handL.metal', TRIPO_PARTS);
+        const g = seamless(partGeometry('handL.metal', TRIPO_PARTS));
         if (wp && free.offHand.open.parent === arms.L.wrist) g.translate(-wp.x, -wp.y, -wp.z);
         free.offHand.open.geometry.dispose();
         free.offHand.open.geometry = g;

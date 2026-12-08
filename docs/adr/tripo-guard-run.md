@@ -153,6 +153,35 @@
   - **Found, not changed:** the bracers (the metal forearms) are open tubes, and seen down the forearm in the guard their
     elbow end shows as a ring (with or without the copies); the coat's torn teeth and the texture's tone lines (`aPart`)
     are the model's design. Each would be its own look option for the owner.
+- **Round 7: the cape's stripe and the guard's hand** (the owner, 2026-12-07: "the cape still looks like 2 separate parts
+  and the right hand looks all messed up on the guard"; asked for close stills and 360° turntables, in the game's look
+  and in the flat hole-finding render).
+  - **The stripe down the cape was the letters' seam, not the cloth.** The cutter lays each part's letters (aGUV x) round
+    its joint's axis, `atan2(x, z) x 0.14 m`: from -0.44 to +0.44, the two ends meeting straight behind the joint. A
+    triangle across that line had corners at +0.42 and -0.42, so the whole grid was squeezed into it (5 - 9 times as dense
+    as on its neighbours, measured by ray on the cape's back) and printed as one solid black stripe: down the middle of the
+    cloak's back from under the shoulder cape to the hem (what read as "2 separate parts"), and on the hood's crown and the
+    back of each limb. Ruled out first: the shadow map (lights' shadows off: the same), the texture's tone (`aPart`
+    clamped: the same), flipped normals (82 of 4,095 cloak triangles, none there). **`?tripoSeam`** (on; `=0` the stripe):
+    `gear/tripo.js` `seamless()` carries such a triangle's minus-side corners on by a full turn (2 pi r; an indexed part's
+    vertices copied), on every part of the cut, both gloves, the left hand's metal and the joint fills. The flat render
+    does not draw letters, so it shows no change; the game's own does. Left alone: the core and neck lofts inside the coat
+    (34 triangles, unseen), and the bosses' Tripo cuts, which share the cutter's seam (a follow-up).
+  - **The guard's right hand: the glove on backwards round the grip.** The guard (`block`) holds the cutting grip, and its
+    pose brings the forearm in along the grip from the pommel's side, on the far side from the glove's wrist. Measured
+    held for 2 s (`.moves/audit7.js`: the glove's open wrist found as its largest open loop, against the forearm's line):
+    the right glove's wrist faced **91°** away from its forearm (standing 6 - 8°, the run 21°), so the forearm went into
+    the glove's fingers and its open wrist gaped on the other side, the inside of the glove showing (in the flat render
+    orange; over a 72-step turntable of the hands, 1.60M px of the glove's inside seen). **`?tripoGuardHand`** (on; `=0`
+    today's): in the guard the sword turns a half turn round its own line in the hand (`tripoClip.js` TripoGrip,
+    `GUARD_ROLL_T` 0.12 s in and out): the glove's wrist onto the forearm, **32°** off its line, the fingers round the grip;
+    the blade keeps its line (20° up, across him), the hand stays on the forearm's end, the left glove as before (87 - 90°).
+    The glove's inside seen over the same turntable: 0.94M px. Tried first and dropped: the guard's hand held as at rest
+    (`_restHand`): the wrist 23° off, but the sword moved out of the left hand's reach, the left hand hung open beside the
+    grip and the blade fell to 6°.
+  - **Found, not changed:** the left glove's wrist is 87 - 90° off its forearm in the guard too (the round-5 pairing keeps it
+    on the grip); the bracers' elbow ends are open rings (magenta in the flat render); the coat's inside shows orange from
+    the sides where it hangs open.
 - **Consequences:** guard b and run sword a change the game's hero; every other look reads none of it. The headless
   suites wear the Wanderer and have no `location`, so they never see a switch. The seal adds 260 triangles to the
   cloak's skin (skinned on the CPU with it) and draws the trousers twice (outside and lining), as the cloth already is. The charge waits on

@@ -159,3 +159,27 @@ cause this?", then "the mess of the model is apparent everywhere regardless of t
 `docs/tripo-hero-tweaks.md`, the ADR.
 **Tested by:** the in-page scans above (`.moves/iso.js`, `float.js`, `frag.py`: scratch); `sheet.mjs --base .
 --base-query tripoClean=0` (idle, guard, charge, run; angles close, front, back); `npm test` hero tasks.
+
+### Round 7: the cape's stripe, the guard's hand, a 360° audit
+The owner, direct: "the cape still looks like 2 separate parts and the right hand looks all messed up on the guard. can
+you show me better close up static screenshots and clips giving me a full 360 of the character to audit. show it to me
+in that weird color that helps detect holes that you were testing as well".
+- **The cape.** A black stripe ran down the middle of the cloak's back in the game's picture, none in the flat render.
+  Shadows off, the texture's tone clamped: the same; normals: none flipped there. A ray on the stripe hit cloak triangles
+  whose letter coordinates ran from +0.42 to -0.42: the cutter wraps the letters round each joint (`atan2 x 0.14`), the two
+  ends meeting straight behind it, so every triangle across that line had the grid squeezed 5 - 9x and printed black.
+  `?tripoSeam` (on): `seamless()` in `gear/tripo.js` carries those corners on by a full turn (the hood's crown and the
+  limbs' backs had the same seam).
+- **The right hand in the guard.** Measured held 2 s: the glove's open wrist 91° off its forearm, the forearm going into
+  its fingers. `?tripoGuardHand` (on): the sword a half turn round its own line in the guard (TripoGrip, 0.12 s): 32°, the
+  fingers round the grip, the blade's line kept (20° up). The first try (the guard's hand at rest) took the sword out of
+  the left hand's reach and was dropped.
+- **The audit.** Turntables of 72 steps (5°) in both renders: the idle, the guard, the charge (body), the guard's hands at
+  0.8 m, the cape from behind; holes painted yellow, the inside of the model orange, loose pieces magenta
+  (`.moves/tt.js`, `audit7.js`, `mark-holes.py`: scratch). The game camera's near plane is 1 m: close shots set it to 5 cm
+  for the shot. The scratch pose helper ran with the game paused (the hidden pane pauses it) until `__pose` unpaused it.
+
+**Files (round 7):** `gear/tripo.js` (`TRIPO_GUV_R`, `seamless`, `?tripoSeam`), `tripoClip.js` (`GUARD_HAND`,
+`GUARD_ROLL_T`, `?tripoGuardHand`), `HANDOVER.md`, `docs/tripo-hero-tweaks.md`, the ADR.
+**Tested by:** the in-page measures above; `sheet.mjs --base . --base-query tripoSeam=0&tripoGuardHand=0` (guard: hands,
+close, back, right; idle: back, close, right); `npm test` hero tasks.

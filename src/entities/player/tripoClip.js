@@ -271,6 +271,24 @@ const gripRollOn = !TRIPO_MODEL && (() => {
 /** For a rig wearing the Tripo sleeves, the grip's turn (`gripRoll`), else 0: gear/tripo.js turns the fist by it. */
 export const tripoGripRoll = () => (gripRollOn ? GRIP_ROLL : 0);
 const _qr = new THREE.Quaternion(), _zAxis = new THREE.Vector3(0, 0, 1), _gs = new THREE.Vector3();
+// THE GUARD'S HAND ON ITS FOREARM (ADR-tripo-guard-run, round 7; `?tripoGuardHand=0` the guard's hand before). The owner,
+// 2026-12-07: "the right hand looks all messed up on the guard". The guard (`block`) holds the cutting grip, and the pose
+// brings the forearm in along the grip from the pommel's side, on the far side of it from the glove's wrist: measured
+// held for 2 s, the right glove's open wrist faced 91° away from its forearm (standing: 6 - 8°, the run 21°), so the
+// forearm went into the glove's fingers and the wrist gaped on the other side of the grip, the inside of the glove
+// showing. So in the guard the sword turns a half turn round its own line in the hand (GUARD_ROLL_T to turn, in and out):
+// the glove's wrist comes round onto the forearm, 32° off its line, the fingers round the grip toward the camera; the
+// blade keeps its line (20° up, across him), the hand stays on the forearm's end (gripAnchor), the left glove turns to its
+// own forearm as before (87 - 90°). (Tried first: the guard's hand held as at rest, `_restHand`: the wrist 23° off, but
+// the sword moved off the left hand's reach, the left hand hung open beside the grip and the blade fell to 6°.)
+const GUARD_ROLL_T = 0.12; // s: the half turn, into the guard and out of it
+const GUARD_HAND = (() => {
+  try {
+    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoGuardHand') === '0');
+  } catch {
+    return true;
+  }
+})();
 
 // THE SWORD ARM FOLLOWS THE HAND (`?tripoElbow=0` the arm as the pose solves it; ADR-tripo-hero). The owner, 2026-12-06, of
 // the cuts: "the right hand and sword look like its detached and the right hand is floating on its own ... during the back
@@ -368,6 +386,12 @@ export class TripoGrip {
     const sw = this.rig.sword;
     if (this.w > 0.002) sw.quaternion.multiply(_qr.setFromAxisAngle(_zAxis, -GRIP_ROLL * this.w));
     if (elbowOn) this._elbow(anim, dt);
+    // (GUARD_HAND: in the guard the sword a half turn round its own line, the glove's wrist onto the forearm; eased)
+    if (GUARD_HAND) {
+      const gw = anim.key === 'block' ? 1 : 0, g0 = this.gw ?? 0;
+      this.gw = gw > g0 ? Math.min(gw, g0 + dt / GUARD_ROLL_T) : Math.max(gw, g0 - dt / GUARD_ROLL_T);
+      if (this.gw > 0.002) sw.quaternion.multiply(_qr.setFromAxisAngle(_zAxis, Math.PI * this.gw * this.gw * (3 - 2 * this.gw)));
+    }
     // (not while the sword is off the hand: the toss idle (anim.js _tossSword) has already turned it through its cartwheels,
     // and setting it from the forearm would undo them mid-air; the review of PR 320)
     // (`?tripoRunSword=a`, tripoPose.js: in the clip's run the wrist may bend further, to hold the carry)

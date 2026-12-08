@@ -6,7 +6,9 @@
   free hand, no longer a torn glove with loose shards (`?tripoFreeHand=0` before), now a closed fist (`?tripoFreeFist=0` before);
   the sword hand no longer shows the grip through its palm (`?tripoGloveShut=0` before), and the left hand on the grip no
   longer doubles as a second fist or blinks open in the heavy charge (`?tripoGripPair=0` before); no loose shards poke out of his coat,
-  hips and knees where he bends (`?tripoClean=0` before); no
+  hips and knees where he bends (`?tripoClean=0` before); no black stripe down the middle of
+  his cape, his hood or his limbs (`?tripoSeam=0` before); his sword hand in the guard sits on its forearm, no longer
+  open at the wrist (`?tripoGuardHand=0` before); no
   background through his hood, chest, crotch or bent joints (the same `?tripoSeal=0`). *Added:* two planted heavy charges
   to try, his feet still and his body square (`?tripoCharge=e|f`).
 
@@ -18,3 +20,5 @@
 - gcd's free hand is his own glove too, no longer torn, and closes into a fist.
 - In the heavy charge gcd holds his sword with two clean hands, no second fist.
 - gcd's model is cleaner: the loose shards that poked out of his coat, hips and knees when he moved are gone.
+- gcd's cape is one piece again: the black stripe down its back is gone.
+- gcd's sword hand sits right in his guard.
