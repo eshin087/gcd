@@ -7,7 +7,7 @@ attacks". Four sets were built behind `?dbMoves=` and filmed on decision pages o
 same day: no screen-wide slash lines on the deathblow, and the boss alive until its last blow.
 
 **Decision.**
-- `?dbMoves=0|iai|mix` (src/entities/player/deathblow.js). `0` today's blows from the light combo's clips (kept: "i
+- `?dbMoves=0|iai|phantom|mix` (src/entities/player/deathblow.js). `0` today's blows from the light combo's clips (kept: "i
   really like the 'today' one"; its tempo quickens blow by blow on purpose). `iai`: a crouch with the sword sheathed
   (swings.js `dbIaiDraw`), he zips through the foe to stand `IAI.pass` m behind him on his line, the world goes still
   (`IAI.stillScale`), every cut lands as a straight line within ~0.4 s, the last knocks him backwards along the zip.
@@ -27,6 +27,12 @@ same day: no screen-wide slash lines on the deathblow, and the boss alive until 
 - The HUD's screen-wide slash line (`.ab-slash`) is not drawn on deathblow blows (`?dbScreenCut=1` brings it back;
   the dodge flurry keeps it), and the foe keeps 1 hp through every blow before the last (takeHit's `spare`).
 
+- The phantom steps (`phantom`, 2026-12-07, joined `MIX_SETS` on the owner's yes in round 2): `PHANTOM`'s flicker to
+  a point round him before each blow but the X (bearings `bear` off his front, each `minTurn` from the last;
+  `phantomStep` is the iai's teleport), today's cuts never the X's own (`phantomX`), the X from his front, no
+  run-through. Its finisher `fallingBackhandRest` (swings.js) keys its free hand down to the stand's rest (`FH.rest`,
+  `ownHand`): offHand.js's look lingers after every one-handed attack, and the owner wanted the hand down after it.
+
 **Turned down and deleted.** Heavy: its contact froze with the blade at the coil ("hitting empty air"); the sets now
 wait for their clip's contact key (`deathblowWaits`). The air juggle and brutal close combat: the owner kept today's.
 In the iai: a fist round the blade holding the scabbard (we draw no scabbard, so it read as the blade clipping
@@ -34,6 +40,6 @@ through the hand), a crouch with the hands at his chest over an upright back, a 
 low, a full side-on twist (the blade hid inside his cloak), a finish raised over his shoulder; bursts a (the cross)
 and b (needles).
 
-**Consequences.** Five more sets are next (phantom steps, reverse grip, whirlwind, the pin, sheathe and open), each
+**Consequences.** Four more sets are next (reverse grip, whirlwind, the pin, sheathe and open; the phantom steps joined), each
 joining `MIX_SETS`. `node tests/integration/duel.mjs . deathblow` ((sets) block) holds every set's run, the iai's
 knockback and beam room for every burst, the when rules and the bag's deal.

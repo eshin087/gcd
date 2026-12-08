@@ -117,7 +117,8 @@ export const dbMovesMode = () => DB_MOVES.mode;
 //           new set joins the bag by being listed in MIX_SETS
 // Today's blows otherwise (turns, streak, kill, big). Only under ?dbMoves=mix.
 const WHEN_OPTS = ['turns', 'streak', 'kill', 'big', 'bag'];
-const MIX_SETS = ['0', 'iai'];
+// (the phantom steps joined the bag on 2026-12-07, the owner's yes on round 2)
+const MIX_SETS = ['0', 'iai', 'phantom'];
 export const IAIWHEN_DEFAULT = 'bag'; // (the owner's pick, round 6: "The bag: random, every combo its share")
 export const IAI_WHEN = { opts: WHEN_OPTS, mode: WHEN_OPTS.includes(q('iaiWhen')) ? q('iaiWhen') : IAIWHEN_DEFAULT };
 export const setIaiWhen = (m) => (IAI_WHEN.mode = WHEN_OPTS.includes(m) ? m : IAIWHEN_DEFAULT);
@@ -132,7 +133,7 @@ export function bagDeal(bag, rng) {
   }
   return bag.shift();
 }
-/** The mix's set for this deathblow ('0' | 'iai'). */
+/** The mix's set for this deathblow ('0' | 'iai' | 'phantom': the bag deals all three; the other ways today's or the iai). */
 function mixSet(S, att) {
   const w = IAI_WHEN.mode;
   if (w === 'turns') return CUR.turn++ % 2 ? 'iai' : '0';
@@ -140,7 +141,7 @@ function mixSet(S, att) {
   const full = S.run >= DEFENSE.deathblow.cap, hp = fin(att?.hp, Infinity), kill = deathblowTotal(S.n) >= hp;
   return (w === 'streak' ? full : w === 'kill' ? kill : full || kill) ? 'iai' : '0';
 }
-/** The set the current (or next) deathblow plays: '0' | 'iai'. */
+/** The set the current (or next) deathblow plays: '0' | 'iai' | 'phantom'. */
 export const dbMovesSet = () => CUR.mode;
 /** A set with its own ending (no run-through): the iai, the phantom steps (the X). */
 const ownFin = () => CUR.mode === 'iai' || CUR.mode === 'phantom';
@@ -240,7 +241,9 @@ function pools() {
     mid: [cutRL, cutLR, fallR, fallL, riseL, riseR, lunge, lowCut, rise, spin],
     fin: [overhead, thrust, spinFin],
     byId: Object.freeze({ iai }),
-    x: Object.freeze([fallR, fallL]), // (the phantom steps' X: from high right, then from high left)
+    // (the phantom steps' X: from high right, then from high left, its free hand down at its rest as it ends: the owner,
+    // 2026-12-07, "have the left hand down in neutral position after it ends not lifted up"; swings.js fallingBackhandRest)
+    x: Object.freeze([fallR, mv('fallL', 'a falling diagonal from high left', L[1], { clip: 'fallingBackhandRest' }, 0.3)]),
     iai,
   });
   return POOLS;
@@ -315,18 +318,21 @@ function pickSeq(S, n) {
     }
   }
   if (thruFin()) seq[n - 1] = P.fin.find((e) => e.id === 'thrust') ?? seq[n - 1]; // (the run-through: always the thrust)
-  if (phantomOn()) { // (the X: its two cuts end it; the blows before from the middle pool)
-    if (n >= 2) seq[n - 2] = P.x[0];
-    seq[n - 1] = P.x[1];
-    // (the blows round him never the X's own two clips, nor one twice running: the X reads as its own)
-    const pool = P.mid.filter((e) => !P.x.includes(e));
-    for (let j = 0; j < n - 2; j++) {
-      if (!P.x.includes(seq[j]) && seq[j] !== seq[j - 1]) continue;
-      const ok = pool.filter((e) => e !== seq[j - 1] && e !== seq[j + 1]);
-      seq[j] = ok[Math.floor(S.rng() * ok.length) % ok.length] ?? pool[0];
-    }
-  }
+  if (phantomOn()) phantomX(seq, n, S.rng);
   return seq;
+}
+/** The phantom steps' sequence: the X's two cuts end it; the blows before from the middle pool, never the X's own two
+ *  clips (by id: the X's left cut is its own clip), nor one twice running: the X reads as its own. */
+function phantomX(seq, n, rng) {
+  const P = pools(), isX = (e) => P.x.some((x) => x.id === e.id);
+  if (n >= 2) seq[n - 2] = P.x[0];
+  seq[n - 1] = P.x[1];
+  const pool = P.mid.filter((e) => !isX(e));
+  for (let j = 0; j < n - 2; j++) {
+    if (!isX(seq[j]) && seq[j] !== seq[j - 1]) continue;
+    const ok = pool.filter((e) => e !== seq[j - 1] && e !== seq[j + 1]);
+    seq[j] = ok[Math.floor(rng() * ok.length) % ok.length] ?? pool[0];
+  }
 }
 
 /** Arm the watch: the parry just met a blow of `att` (a duelist); a break, if it comes, comes in this call stack. */
@@ -586,10 +592,8 @@ function startCombo(P, att) {
   P.kb.x = P.kb.z = 0;
   if (DB_MOVES.mode === 'mix') CUR.mode = mixSet(S, att); // (mix: ?iaiWhen=)
   if (phantomOn()) {
-    // (the seq was picked before the set was known under the mix: the X goes on its end again)
-    const Px = pools();
-    if (S.n >= 2) seq[S.n - 2] = Px.x[0];
-    seq[S.n - 1] = Px.x[1];
+    // (the seq was picked before the set was known under the mix: the X on its end, the blows before off its cuts)
+    phantomX(seq, S.n, S.rng);
     aim(P, att, S); // (his front: toward where the hero parried)
     phantomDeal(P, att, S);
   }
