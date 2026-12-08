@@ -4,7 +4,7 @@ import { DIM } from './heroDims.js';
 import { solveTwoBone } from './anim.js';
 import * as GCD1 from './tripoParts.js';
 import { TRIPO_MODEL, TRIPO_MODEL_PARTS } from './tripoModel.js';
-import { tripoCharge, tripoChargeFlat, tripoGuard, tripoRunSword } from './tripoPose.js';
+import { diagRun, guardCharge, tripoCharge, tripoChargeFlat, tripoGuard, tripoRunSword } from './tripoPose.js';
 
 // the clips of the model worn: gcd.glb's, or another's (`?tripoModel=`, tripoModel.js)
 const { TRIPO_CLIPS, TRIPO_CLIP_JOINTS } = TRIPO_MODEL_PARTS ?? GCD1;
@@ -70,7 +70,7 @@ function decode(C) {
 }
 
 const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _v = new THREE.Vector3(), _h = new THREE.Vector3(), _h2 = new THREE.Vector3();
-const _qm = new THREE.Quaternion(), _qc = new THREE.Quaternion();
+const _qm = new THREE.Quaternion(), _qc = new THREE.Quaternion(), _qd = new THREE.Quaternion(), _yUp = new THREE.Vector3(0, 1, 0);
 const DEG = Math.PI / 180;
 /** The mean of unit quaternions (each flipped to the first's hemisphere; fine for a clip's one joint). */
 function meanQ(qs) {
@@ -107,6 +107,34 @@ export class TripoClip {
     this.rs = tripoRunSword(rig);
     if (this.rs && !this.rs.game) this.armMean = [this.walk, this.run].map((C) => this.iArm.map((j) => meanQ(C.frames.map((f) => f.q[j]))));
     this.legJ = TRIPO_CLIP_JOINTS.map((j) => /^(thigh|shin|foot)/.test(j));
+    this.dr = diagRun(rig);
+    this.dth = 0; // (the diagonal's turn, eased: `?diagRun`)
+  }
+
+  /** THE DIAGONAL RUN (`?diagRun=a|b`, ADR-diag-run, tripoPose.js DIAG_RUN): the clip runs forward along his facing; when
+   *  he goes off it (θ, the way he moves against his heading, up to DR.max), the hips (and the legs on them) turn by θ so
+   *  the stride runs along the ground he covers, the body by DR.body of it, the chest back toward the aim by DR.chest and
+   *  the head by DR.head (both all the way in the fight stance). θ eases at DR.rate; all of it weighted by the clip's w.
+   *  Joint space, after the clip's pose, before the sword is set on the forearm; allocates nothing. */
+  _diag(anim, pl, dt, w, want, DR) {
+    const r = this.rig, vx = pl?.vel?.x || 0, vz = pl?.vel?.z || 0, sp = Math.hypot(vx, vz);
+    let th = 0;
+    if (want > 0 && sp > 0.5) {
+      th = Math.atan2(vx, vz) - (pl.yaw || 0);
+      th = Math.atan2(Math.sin(th), Math.cos(th));
+      th = Math.max(-DR.max, Math.min(DR.max, th));
+    }
+    this.dth += (th - this.dth) * Math.min(1, dt * DR.rate);
+    if (!Number.isFinite(this.dth)) this.dth = 0;
+    const t = this.dth * w;
+    if (Math.abs(t) < 1e-4) return;
+    const f = Math.min(1, Math.max(0, anim.fightW || 0));
+    const B = DR.body * (1 - f), C = DR.chest + (1 - DR.chest) * f, H = DR.head + (1 - DR.head) * f;
+    const turn = (o, a) => o.quaternion.premultiply(_qd.setFromAxisAngle(_yUp, a));
+    if (B) turn(r.body, t * B);
+    turn(r.pelvis, t * (1 - B));
+    turn(r.spine, -t * C);
+    turn(r.head, t * (C - H));
   }
 
   /** The stick let go: the game's foot planner takes the feet where the clip has them (its own were planted elsewhere,
@@ -158,6 +186,7 @@ export class TripoClip {
     if (!handNow) this.w += (want - this.w) * Math.min(1, dt / (stopOn && want < this.w ? FADE_STOP : FADE));
     if (this.w < 0.002) {
       this.w = 0;
+      this.dth = 0;
       anim.tripoArmW = 0;
       anim.tripoRunW = 0;
       return;
@@ -215,6 +244,9 @@ export class TripoClip {
       }
       this.joints[j].quaternion.slerp(_qa, this.legJ[j] ? w : wu);
     }
+    // (`?diagRun=a|b`, tripoPose.js DIAG_RUN: on a diagonal the hips and legs run along the way he goes)
+    const DR = this.dr;
+    if (DR) this._diag(anim, pl, dt, w, want, DR);
     // the outfit's joints that follow the arms and thighs (a cape's sides, skirt panels: `?tripoFix=1`) follow the clip's
     anim._outfitFollows?.(r);
     // the body: the clip's own lean and bob (the game's pitch and roll faded out, its heading kept)
@@ -270,7 +302,7 @@ const gripRollOn = !TRIPO_MODEL && (() => {
 })();
 /** For a rig wearing the Tripo sleeves, the grip's turn (`gripRoll`), else 0: gear/tripo.js turns the fist by it. */
 export const tripoGripRoll = () => (gripRollOn ? GRIP_ROLL : 0);
-const _qr = new THREE.Quaternion(), _zAxis = new THREE.Vector3(0, 0, 1), _gs = new THREE.Vector3();
+const _qr = new THREE.Quaternion(), _zAxis = new THREE.Vector3(0, 0, 1), _gs = new THREE.Vector3(), _qI = new THREE.Quaternion();
 // THE GUARD'S HAND ON ITS FOREARM (ADR-tripo-guard-run, round 7; `?tripoGuardHand=0` the guard's hand before). The owner,
 // 2026-12-07: "the right hand looks all messed up on the guard". The guard (`block`) holds the cutting grip, and the pose
 // brings the forearm in along the grip from the pommel's side, on the far side of it from the glove's wrist: measured
@@ -388,6 +420,10 @@ export class TripoGrip {
     this.w = want < this.w ? Math.max(want, this.w - dt / FADE_ROLL[0]) : Math.min(want, this.w + dt / FADE_ROLL[1]);
     const sw = this.rig.sword;
     if (this.w > 0.002) sw.quaternion.multiply(_qr.setFromAxisAngle(_zAxis, -GRIP_ROLL * this.w));
+    // (`?guardCharge=a|b`, tripoPose.js: out of the guard into a cut the hand and blade roll the short way; before the arm
+    // solver, so the elbow follows the hand)
+    const GC = guardCharge(this.rig);
+    if (GC) this._carry(anim, dt, GC);
     if (elbowOn) this._elbow(anim, dt);
     // (GUARD_HAND: in the guard the sword a half turn round its own line, the glove's wrist onto the forearm; eased)
     if (GUARD_HAND) {
@@ -409,6 +445,28 @@ export class TripoGrip {
       sw.position.add(_gs);
       (anim.gripShift ??= new THREE.Vector3()).copy(_gs);
     }
+    if (GC) {
+      (this.lastQ ??= new THREE.Quaternion()).copy(sw.quaternion);
+      this.lastKey = anim.key;
+    }
+  }
+
+  /** OUT OF THE GUARD INTO A CUT (`?guardCharge=a|b`, ADR-guard-charge): the frame the guard ('block') gives way to an
+   *  attack or the charge, what is left between the sword as it was drawn last frame (the guard's flat and its half turn
+   *  in the hand) and as the cut has it now becomes one turn, the shorter way round (≤ 180°), let go over GC.carry s; the
+   *  guard's own half turn is dropped at once (its 180° is in that turn). Body space; allocates nothing after the first. */
+  _carry(anim, dt, GC) {
+    const sw = this.rig.sword, key = anim.key;
+    if (this.lastKey === 'block' && (key === 'attack' || key === 'charge') && this.lastQ) {
+      (this.cq ??= new THREE.Quaternion()).copy(this.lastQ).multiply(_qc.copy(sw.quaternion).invert());
+      if (this.cq.w < 0) this.cq.set(-this.cq.x, -this.cq.y, -this.cq.z, -this.cq.w);
+      this.ct = 0;
+      this.gw = 0;
+    }
+    if (!(this.ct < GC.carry) || !this.cq) return;
+    this.ct += dt;
+    const u = Math.min(1, this.ct / GC.carry), s = u * u * (3 - 2 * u);
+    if (Number.isFinite(this.cq.w)) sw.quaternion.premultiply(_qc.copy(this.cq).slerp(_qI, s));
   }
 
   /** Outside the cuts, THE HAND FOLLOWS THE FOREARM (tripoRest): the hand at the model's own wrist on the forearm
