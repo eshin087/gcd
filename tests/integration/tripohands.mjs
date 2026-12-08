@@ -1,0 +1,223 @@
+// THE TRIPO HERO'S HANDS (ADR-tripo-hands-test): every hand and arm bug the owner found on the Tripo hero (PR 318, PR 320,
+// PR 328, ADR-tripo-guard-run) and its fix, held by a number. The game's own hero, as a player sees him: the page's
+// defaults (a `location` with no switches, set before any module loads, so every `?tripo...` fix is on), the Tripo look,
+// the knight sword. Driven through the moves where the bugs showed (the stand, the guard, the heavy's charge and release,
+// the light combo, the run, the roll); each number is the worst over the move, sampled every other frame.
+//
+// A limit sits between today's number and the number with its fix turned off (measured once with `--q=<switch>=0`, the
+// table in docs/adr/tripo-hands-test.md). A FAIL names the bug that came back and its switch. If a change MEANT to move
+// a number (the owner picked a new pose, a new model): run `--q=<switch>=0` to see the bug's number again, move the limit
+// to sit between the two, and say so in the PR. Never just widen a limit to pass.
+//
+// usage: node tests/integration/tripohands.mjs <repoRoot> [--q=<url query>] [--table]
+//   --q=tripoGuardHand=0   the page's query (a fix off: its check must FAIL)
+//   --table                print every number per move
+globalThis.location = new URL('http://localhost/?' + (process.argv.find((a) => a.startsWith('--q='))?.slice(4) ?? ''));
+import path from 'node:path';
+import { pathToFileURL, fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : path.join(HERE, '../..'));
+const TABLE = process.argv.includes('--table');
+const out = (...a) => process.stdout.write(a.join(' ') + '\n');
+let fails = 0;
+const assert = (c, m) => { if (!c) { fails++; out('FAIL', m); } else out('ok  ', m); };
+
+const { makeHarness } = await import(pathToFileURL(path.join(HERE, 'moveHarness.mjs')).href);
+const H = await makeHarness(ROOT);
+const { THREE } = H;
+const { gloveGap, freeGloveFist } = await H.imp('src/entities/player/gear/tripo.js');
+const G = H.build('ash');
+const { game, input } = G;
+const p = game.player, r = p.rig, d = game.dragon;
+
+out(`\n== the Tripo hero's hands (query: '${location.search}') ==`);
+assert(r.loadout?.arms === 'tripo.arms', `the game's hero is the Tripo look (arms ${r.loadout?.arms})`);
+if (r.loadout?.arms !== 'tripo.arms') process.exit(1);
+
+// the stage: a fight with the boss 14 m ahead and still, the hero facing him (moveRecord.mjs heroStage)
+G.run(0.2);
+game.flow.debug.toState('boss');
+d.debug.setAI?.(false);
+p.debug.god = true;
+d.position.set(0, 0, -14);
+p.debug.teleport(0, 0);
+p.yaw = Math.PI;
+const aim = () => { game.mouseGround.set(p.position.x, 0, p.position.z - 60); d.position.set(0, 0, -14); };
+G.run(1.0, aim);
+
+const V = () => new THREE.Vector3();
+const GLOVE_TRIS = 490; // the segmented model's glove (tripoHand.js 'sword.glove'): the sword hand, the grip's left, the free hand
+const tris = (o) => (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
+const shown = (o) => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
+/** A glove in the world: its vertices, its middle and its cuff (the open wrist: its longest boundary loop). */
+function glove(o) {
+  const pos = o.geometry.attributes.position, idx = o.geometry.index, W = [];
+  for (let i = 0; i < pos.count; i++) W.push(V().fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld));
+  const rep = new Map(), id = [];
+  for (let i = 0; i < pos.count; i++) {
+    const k = W[i].toArray().map((x) => Math.round(x * 1000)).join(',');
+    if (!rep.has(k)) rep.set(k, i);
+    id.push(rep.get(k));
+  }
+  const cen = V();
+  W.forEach((w) => cen.add(w));
+  cen.multiplyScalar(1 / W.length);
+  const E = new Map(), at = (t, e) => id[idx ? idx.getX(t * 3 + e) : t * 3 + e];
+  for (let t = 0; t < tris(o); t++) for (let e = 0; e < 3; e++) {
+    const a = at(t, e), b = at(t, (e + 1) % 3), k = a < b ? `${a}_${b}` : `${b}_${a}`;
+    E.set(k, (E.get(k) || 0) + 1);
+  }
+  const adj = new Map();
+  for (const [k, c] of E) if (c === 1) {
+    const [a, b] = k.split('_').map(Number);
+    (adj.get(a) || adj.set(a, []).get(a)).push(b);
+    (adj.get(b) || adj.set(b, []).get(b)).push(a);
+  }
+  const seen = new Set(), loops = [];
+  for (const s of adj.keys()) {
+    if (seen.has(s)) continue;
+    const comp = [], st = [s];
+    seen.add(s);
+    while (st.length) { const x = st.pop(); comp.push(x); for (const y of adj.get(x)) if (!seen.has(y)) { seen.add(y); st.push(y); } }
+    const c = V();
+    comp.forEach((i) => c.add(W[i]));
+    c.multiplyScalar(1 / comp.length);
+    let rad = 0;
+    comp.forEach((i) => (rad += W[i].distanceTo(c)));
+    loops.push({ n: comp.length, c, rad: rad / comp.length });
+  }
+  loops.sort((a, b) => b.n * b.rad - a.n * a.rad);
+  return { o, W, cen, cuff: loops[0] };
+}
+/** The glove against its forearm: the angle between the glove's way out of its cuff and the forearm's line (deg), and how
+ *  far the forearm's line passes from the cuff (cm). A hand on its wrist: both small. */
+function onArm(g, fore) {
+  const elbow = V();
+  fore.getWorldPosition(elbow);
+  const f = V().set(0, 1, 0).applyQuaternion(fore.getWorldQuaternion(new THREE.Quaternion()));
+  const toE = elbow.clone().sub(g.cuff.c), cd = g.cuff.c.clone().sub(g.cen).normalize();
+  return { deg: (Math.acos(Math.max(-1, Math.min(1, cd.dot(f)))) * 180) / Math.PI, off: toE.sub(f.clone().multiplyScalar(toE.dot(f))).length() * 100 };
+}
+/** A glove's band down the grip (sword space, its vertices within 4 cm of the blade's line), m. */
+function band(g) {
+  const inv = r.sword.matrixWorld.clone().invert();
+  let lo = 9, hi = -9;
+  for (const w of g.W) {
+    const v = w.clone().applyMatrix4(inv);
+    if (Math.hypot(v.x, v.y) < 0.04) { lo = Math.min(lo, v.z); hi = Math.max(hi, v.z); }
+  }
+  return [lo, hi];
+}
+function measure() {
+  p.object3d.updateMatrixWorld(true);
+  const sp = V();
+  r.sword.getWorldPosition(sp);
+  const gl = [];
+  p.object3d.traverse((o) => { if (o.isMesh && !o.userData.rigidBatch && shown(o) && tris(o) === GLOVE_TRIS) gl.push(glove(o)); });
+  gl.forEach((g) => (g.ds = g.cen.distanceTo(sp)));
+  gl.sort((a, b) => a.ds - b.ds);
+  const R = gl[0], L = gl[1];
+  const e = V();
+  r.arms.R.fore.getWorldPosition(e);
+  r.chest.worldToLocal(e);
+  const m = { gloves: gl.length, R: R ? onArm(R, r.arms.R.fore) : null, elbowX: e.x * 100, finite: Number.isFinite(e.x + e.y + e.z + sp.x + sp.y + sp.z) };
+  if (R && L && L.ds < 0.2) {
+    const a = band(R), b = band(L);
+    m.clear = (Math.max(a[0], b[0]) - Math.min(a[1], b[1])) * 100;
+  }
+  return m;
+}
+/** The worst of each number over `sec` s of play, sampled every other frame. */
+function over(sec, drive) {
+  const w = { n: 0, Rdeg: 0, Roff: 0, elbowX: -99, gloves: [9, 0], clear: 99, finite: true };
+  let f = 0;
+  G.run(sec, () => {
+    aim();
+    drive?.();
+    if (f++ % 2) return;
+    const m = measure();
+    w.n++;
+    w.Rdeg = Math.max(w.Rdeg, m.R?.deg ?? 999);
+    w.Roff = Math.max(w.Roff, m.R?.off ?? 999);
+    w.elbowX = Math.max(w.elbowX, m.elbowX);
+    w.gloves = [Math.min(w.gloves[0], m.gloves), Math.max(w.gloves[1], m.gloves)];
+    if (m.clear != null) w.clear = Math.min(w.clear, m.clear);
+    w.finite &&= m.finite;
+  });
+  return w;
+}
+const settle = () => { input.up(1); input.up(2); input.axis = { x: 0, y: 0 }; G.run(1.2, aim); };
+
+// the moves (block: the middle click, button 1; heavy: the right click, button 2; ADR-115)
+const M = {};
+M.stand = over(1.0);
+input.press(1);
+G.run(0.3, aim);
+M.guard = over(0.5);
+settle();
+input.press(2);
+M.chargeUp = over(0.5);
+M.charge = over(0.8);
+input.up(2);
+M.release = over(0.7);
+settle();
+{
+  let k = 0;
+  M.combo = over(3.0, () => { if (k++ % 24 === 0) input.click(0); });
+}
+settle();
+input.axis = { x: 0, y: 1 };
+G.run(0.6, aim);
+M.run = over(1.0);
+input.tap('Space');
+M.roll = over(0.8);
+settle();
+const gapR = (() => { p.object3d.updateMatrixWorld(true); const sp = V(); r.sword.getWorldPosition(sp); let best = null; p.object3d.traverse((o) => { if (o.isMesh && shown(o) && tris(o) === GLOVE_TRIS) { const c = V(); o.getWorldPosition(c); if (!best || c.distanceTo(sp) < best.d) best = { o, d: c.distanceTo(sp) }; } }); return best ? (gloveGap(best.o.geometry).wide * 180) / Math.PI : 999; })();
+const fist = (() => {
+  const g = freeGloveFist().geo, P = g.attributes.position, rs = [];
+  for (let i = 0; i < P.count; i++) if (Math.abs(P.getZ(i)) < 0.03) rs.push(Math.hypot(P.getX(i), P.getY(i)));
+  rs.sort((a, b) => a - b);
+  return { gap: (gloveGap(g).wide * 180) / Math.PI, hollow: rs[Math.floor(rs.length * 0.05)] * 100 };
+})();
+if (TABLE) for (const [k, v] of Object.entries(M)) out(`   ${k.padEnd(9)} ${JSON.stringify(v, (_, x) => (typeof x === 'number' ? +x.toFixed(1) : x))}`);
+
+const f1 = (x) => x.toFixed(1), f0 = (x) => x.toFixed(0);
+out('\n== every move: finite, and both his hands are the segmented glove ==');
+assert(Object.values(M).every((w) => w.finite && w.n > 10), 'the sword arm and the sword finite through every move');
+// (?tripoHand=0: one glove, the sword hand the model's own; ?tripoFreeHand=0: the free hand torn plates; ?tripoOffFist=0:
+// the stock fist on the grip, the "second fist" / "double fist")
+for (const k of Object.keys(M)) assert(M[k].gloves[0] === 2 && M[k].gloves[1] === 2, `${k}: two gloves drawn, the sword hand's and the left's (${M[k].gloves.join('-')}; one = the stock hand is back: ?tripoHand / ?tripoFreeHand / ?tripoOffFist)`);
+
+out('\n== the sword hand on its forearm ==');
+// (?tripoRest=0 stand 90°, run 48°; ?gripRoll=0 stand 77°, run 48°; ?tripoHand=0 run 127°, the hand 67 cm off)
+assert(M.stand.Rdeg <= 40 && M.stand.Roff <= 12, `standing: the glove ${f0(M.stand.Rdeg)}° off its forearm (≤ 40), ${f1(M.stand.Roff)} cm off its line (≤ 12) ("hand detached": ?tripoRest, ?gripRoll, ?tripoHand)`);
+assert(M.run.Rdeg <= 35 && M.run.Roff <= 13, `running: ${f0(M.run.Rdeg)}° (≤ 35), ${f1(M.run.Roff)} cm (≤ 13) (?tripoRest, ?gripRoll)`);
+// (?tripoRest=0 / ?gripRoll=0: 146° / 143°)
+assert(M.roll.Rdeg <= 90, `rolling: ${f0(M.roll.Rdeg)}° (≤ 90) (?tripoRest, ?gripRoll)`);
+// (?tripoGuardHand=0: 105°; ?gripRoll=0: 66°)
+assert(M.guard.Rdeg <= 55, `the guard: ${f0(M.guard.Rdeg)}° (≤ 55) ("the right hand looks all messed up on the guard": ?tripoGuardHand)`);
+// (?gripRoll=0: 120°; ?tripoArm=0: 86°)
+assert(M.charge.Rdeg <= 65, `the held charge: ${f0(M.charge.Rdeg)}° (≤ 65) (?gripRoll, ?tripoArm)`);
+// (?tripoElbow=0: 24.5 cm; ?gripRoll=0: 28.9 cm)
+assert(M.combo.Roff <= 22.5, `the light combo: the forearm's line ${f1(M.combo.Roff)} cm from the cuff at worst (≤ 22.5) ("hand detached, elbow wrong" in the cuts: ?tripoElbow)`);
+
+out('\n== the sword elbow out of his chest in the heavy charge ==');
+// (chest space, his right is -x; ?tripoChargeArm=0: the charge-up 0 cm, held +10 cm: inside his chest)
+assert(M.chargeUp.elbowX <= -12 && M.charge.elbowX <= -12, `the elbow ${f0(-M.chargeUp.elbowX)} cm right of his chest's middle at worst in the charge-up, ${f0(-M.charge.elbowX)} held (≥ 12; below 0 is across his chest) ("the right arm like disappears and clips": ?tripoChargeArm)`);
+
+out('\n== the gloves on the grip ==');
+// (?tripoGloveShut=0: 110°)
+assert(gapR <= 40, `the sword glove shut round the grip: its widest open arc ${f0(gapR)}° (≤ 40) ("the right hand clips": ?tripoGloveShut)`);
+// (?tripoGripPair=0: the left glove 2 cm into the right one, 6.6 in the combo)
+for (const k of ['guard', 'charge', 'release', 'combo']) assert(M[k].clear >= 0, `${k}: the two gloves on the grip ${f1(M[k].clear)} cm apart at the closest (≥ 0; overlapping read as a second fist: ?tripoGripPair)`);
+
+out('\n== the free hand a closed fist ==');
+// (?tripoFreeFist=0: its hollow 2.8 cm across)
+assert(fist.hollow <= 1.5, `the free hand's glove: its hollow ${f1(fist.hollow)} cm across (≤ 1.5) ("make it a closed fist": ?tripoFreeFist)`);
+
+out(`\nconsole errors: ${H.errors.length}`);
+if (H.errors.length) H.errors.slice(0, 5).forEach((e) => out('  ', e));
+assert(!H.errors.length, 'no errors');
+out(fails ? `\n${fails} FAILED` : '\nALL PASSED');
+process.exit(fails ? 1 : 0);

@@ -61,7 +61,8 @@ npm test         # headless integration sims (real game modules, mocked DOM/WebG
                  #  --shard I/N one of CI's parallel shares, --list shows the shares; ADR-153)
                  # (one suite: node tests/integration/lord.mjs . <scenario>, also integ.mjs / duel.mjs / world.mjs / asc.mjs / fox.mjs / city.mjs / veil.mjs / saint.mjs;
                  #  `duel.mjs . pace` / `lord.mjs . pace`: the duelists' pressure meter, GCD_PSEEDS / GCD_PSECS;
-                 #  woke.mjs: Xin Yi, `woke.mjs . strategy` opt-in)
+                 #  woke.mjs: Xin Yi, `woke.mjs . strategy` opt-in; tripohands.mjs: the Tripo hero's hand fixes,
+                 #  `--q=<switch>=0` one fix off, `--table` the numbers; ADR-tripo-hands-test)
                  # --only integ,life: only those tasks (names from --list). Locally every run
                  # shares 8 slots machine-wide (ABYSS_JOBS) at low priority; CI is unchanged (ADR-205)
                  # --changed: only the tasks that cover what this branch changed since origin/main
