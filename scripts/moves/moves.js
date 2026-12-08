@@ -81,6 +81,23 @@ const HERO = {
     frame: (c, f) => { if (f === 120) c.g.input.setVirtualAxis(0, 0); },
     done: (c, f) => f >= 120 && c.g.player.groundVel && Math.hypot(c.g.player.groundVel.x, c.g.player.groundVel.z) < 0.2,
   },
+  // (ADR-diag-run: the diagonal run as the owner plays it: W+A, the cursor held 10 m up the screen ahead of him, so
+  // he faces up the screen and travels 45 degrees to its left; `runDiag`, `walkDiag` (the stick at 0.4), `sprintDiag`
+  // (Shift: he faces his way), each 1.25 s of it and the stop)
+  runDiag: diag(1, false, 'a run up-left (W+A) with the cursor ahead, up the screen, and the stop'),
+  walkDiag: diag(0.4, false, 'a walk up-left (the stick at 0.4, up-left) with the cursor ahead, and the stop'),
+  sprintDiag: diag(1, true, 'a sprint up-left (W+A + Shift) with the cursor ahead, and the stop'),
+  // (ADR-diag-run: the guard held, the heavy pressed and held 70 frames in it, released, the guard held on)
+  guardCharge: {
+    what: 'the guard held 0.6 s, a heavy charged from it (held 70 frames, the guard still held), released', dist: 5, max: 4.5, tail: 24,
+    start: (c) => press(c.g, '@block'),
+    frame: (c, f) => {
+      if (f === 36) press(c.g, '@heavy');
+      if (f === 106) free(c.g, '@heavy');
+      if (f === 150) free(c.g, '@block');
+    },
+    done: (c, f) => f > 150 && !busy(c.g.player) && c.g.player.state !== 'block',
+  },
   // (the names of the shipped combo's hits, combo a, ADR-240 / ADR-292: shared with tests/integration/moveChecks.mjs)
   hit1_drawCut: chain(1, 1, 'light hit 1 of the shipped combo: the draw cut'),
   hit2_flatBackhand: chain(2, 2, 'light hit 2 (after hit 1): the flat backhand'),
@@ -184,6 +201,32 @@ const HERO = {
   // (the trade clash, combat:clash: his cut meets the boss's blow in the air; the cut 0.15 s before the impact)
   trade: { ...parry(0.15, 'the trade clash: his cut meets the blow in the air, and the 1.5 s after it', '@attack'), dist: 2.2, tail: 90 },
 };
+
+/** The diagonal run (ADR-diag-run): the stick up-left at `mag`, Shift held when `sprint`, the cursor kept 10 m up the
+ *  screen (world −Z) ahead of him every frame; 75 frames, then the stick let go. */
+function diag(mag, sprint, what) {
+  const k = mag * Math.SQRT1_2;
+  const ahead = (c) => {
+    const p = c.g.player.position;
+    c.setAim({ x: p.x, z: p.z - 10 });
+  };
+  return {
+    what, dist: 6, max: mag < 0.6 ? 3.5 : 3, freeAim: true, tail: 30,
+    start: (c) => {
+      ahead(c);
+      if (sprint) press(c.g, '@sprint');
+      c.g.input.setVirtualAxis(-k, k);
+    },
+    frame: (c, f) => {
+      ahead(c);
+      if (f === 75) {
+        c.g.input.setVirtualAxis(0, 0);
+        if (sprint) free(c.g, '@sprint');
+      }
+    },
+    done: (c, f) => f >= 75 && c.g.player.groundVel && Math.hypot(c.g.player.groundVel.x, c.g.player.groundVel.z) < 0.2,
+  };
+}
 
 /** The hero parries a boss blow: the boss's first normal (or blue) move at him, the block tapped
  *  `lead` s before its first real beat lands. */

@@ -231,6 +231,14 @@ not stack history here (that is the devlog's job). Keep each section short.
   held by `npm test` (`tripohands`, ADR-tripo-hands-test, the owner's ask 2026-12-07: "make sure all the hand bugs we
   fixed doesn't happen"):** a FAIL names the bug and its switch; never widen a limit to pass, move it only when the owner
   changed the pose or the model, between the new number and the bug's.
+- **[owner, 2026-12-07] The Tripo hero's diagonal run and his guard into the heavy: both B** (ADR-diag-run `?diagRun=b`,
+  ADR-guard-charge `?guardCharge=b`; `=0` the motion before; picked on a decision page over `a` and today's). Running
+  W+A with the cursor ahead, his whole figure turns onto the way he goes, the head 40 % back toward the cursor (the model's
+  run clip only runs forward: "he looks like he's running straight" was the clip facing the cursor while he slid 45° off,
+  the planted foot skating). `a` turned only the hips and twisted the cloak: the owner does not want the trunk twisted.
+  Out of the guard into the heavy, the sword rolls the short way and a held press rises into the charge from the guard
+  ("the sword gets all messed up" was a 90° flat flip plus the guard's half turn unwinding, and a dip to Piercing Gale's
+  gather). Both are held by `tripohands`. No walk key: the owner turned one down ("I don't want to press a walk key").
 - **[owner, 2026-12-02] Smoother joins and gripping feet are ON** (ADR-hero-joins `?joins=c`, ADR-hero-feet-plant
   `?feetPlant=a`; `=0` gives the old motion). Picked on film: a move's way out no longer stops a limb dead, and in his
   cuts a planted foot holds its spot and re-steps instead of sliding. Joins `a` and `b` (inertialization) were worse

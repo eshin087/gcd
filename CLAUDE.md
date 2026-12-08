@@ -270,6 +270,10 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
     it held 269 GB, almost all PNG frames left behind by capture rigs.)
     - When a clip, sheet or screenshot is made, delete the frames and scratch copies it came from. Keep
       only what the owner still needs, in the project if it must last.
+    - **Make every worktree under `.claude/worktrees/<name>` and nowhere else** (it is git-ignored). Never
+      beside the checkout (`E:\Vibe Coding\Claude Code\gcd-...`, `gcdAbyss-...`), never in the session scratch
+      folder (`.claude-temp`), never in another tool's folder. Sibling folders pile up unseen next to the
+      repo and nothing cleans them (the owner's call, 2026-12-07: 9 of them, several GB).
     - When a worktree's work is done (its PR merged or closed), remove it with `git worktree remove`.
       The branch stays.
     - When the scratch folder has grown to tens of GB, delete other sessions' folders whose newest file
