@@ -1,10 +1,10 @@
-## 2026-12-07 — Lu Wusheng on his Tripo model and sword, behind a switch (claude/tripo-wusheng-6cc47b, ADR-sheath-tripo)
+## 2026-12-07 — Lu Wusheng on his Tripo model and sword (claude/tripo-wusheng-6cc47b, ADR-sheath-tripo)
 
 **Why:** the owner had a rigged Tripo model of Lu Wusheng made (`docs/art/tripo/Wusheng.glb`) and one of his sword
 (`wushengsword.glb`), and asked for him on them: every move working and looking good, the bamboo still falling along
 his cuts, the model's walk and run as his gait, its hit clips as his reactions, its fall for his death if it fits.
 
-**What changed (all behind `?wsModel=tripo`; off by default, the headless suites never see it):**
+**What changed (`?wsModel=tripo`; the owner's pick, 2026-12-08, the game's default; the headless suites never see it):**
 - `scripts/blender/tripo_sheath.py` (run by `node scripts/blender/build-tripo-sheath.mjs`, Blender 4.2+) curls the
   model's open hands into fists, then cuts it on the hero's joints by its skin weights into 102 rigid parts (13.1 k
   triangles), three tween joints per bend; the wide sleeves stay on the arms, cloth far from a leg goes to the
@@ -23,7 +23,11 @@ his cuts, the model's walk and run as his gait, its hit clips as his reactions, 
   floor). The sword joint follows the forearm when a clip moves it.
 - `?wsPrint=a` (the default with the model): his letters one step finer and following his size on screen, Wen
   Yao's pick; `0` the bosses' fixed cell (`SHEATHED_KIT.letters / letterBold`).
-- Lab rows `wsModel`, `wsPrint`, `wsDeath` (awaiting, `lookSwitch.js PENDING`). No shared engine file touched.
+- Lab rows `wsModel`, `wsPrint`, `wsDeath`. No shared engine file touched.
+
+**The owner's picks** (2026-12-08, a decision page of the films, `.moves/decide/ws-tripo.json`): the model as his body
+(yes), its hit reactions (yes), his death: the kneel kept over the model's fall. In `lookSwitch PICKED`: `wsModel:
+'tripo'`, `wsPrint: 'a'`, `wsDeath: '0'`; `?wsModel=0` the Wanderer before.
 
 **Filmed** (`node scripts/moves/sheet.mjs --actor grove --move <m> --query wsModel=tripo`, and `--base` an unchanged
 checkout for the compare films): the idle, One Breath (the drawn blade at contact; the only one-frame jumps are the

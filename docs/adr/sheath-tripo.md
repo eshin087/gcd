@@ -1,4 +1,4 @@
-## ADR-sheath-tripo — Lu Wusheng on a rigged Tripo model and its sword, behind a switch (2026-12-07)
+## ADR-sheath-tripo — Lu Wusheng on a rigged Tripo model and its sword (2026-12-07)
 
 **Context.** The owner had a rigged Tripo AI model of Lu Wusheng made (`docs/art/tripo/Wusheng.glb`: a long grey coat
 with tiered sleeves, a pale scarf, balloon trousers and wrapped shins, 30 k vertices, eight clips: a walk, a run, five
@@ -8,8 +8,11 @@ from the clips, the hit clips as his reactions, the fall for his death if it fit
 models' licence is still unchecked; the owner plans to sell the game). Wen Yao went the same way (ADR-fox-tripo).
 
 **Decision.**
-- `?wsModel=tripo` (`sheathed/tripo.js`; off by default until the owner picks it; the headless suites never see it).
-  Without it nothing changes: the generated parts (`tripoParts.js` ~0.76 MB, `tripoSword.js` ~0.1 MB) are not loaded.
+- `?wsModel=tripo` (`sheathed/tripo.js`): **the owner picked it, 2026-12-08, from the films** (One Breath and the
+  stagger, today's against the model): his body in the game (lookSwitch `PICKED`), its hit reactions kept, his kneel
+  kept for his death (`wsDeath: '0'`). `?wsModel=0` (or `?looks=old`) brings back the Wanderer; the headless suites
+  never see the model (their budgets and benches are of the Wanderer). With `?wsModel=0` the generated parts
+  (`tripoParts.js` ~0.76 MB, `tripoSword.js` ~0.1 MB) are not loaded.
 - **The body** is Wen Yao's way, copied (the two fold together later): the model's mesh cut into rigid parts on the
   hero's joints by its skin weights, every bend spread over tween joints (`scripts/blender/tripo_sheath.py`, run by
   `node scripts/blender/build-tripo-sheath.mjs`, Blender 4.2+). Its fists are curled in Blender before the cut (the
@@ -33,7 +36,7 @@ models' licence is still unchecked; the owner plans to sell the game). Wen Yao w
   When a clip moves the forearm, the sword joint moves with it.
 - **His print**: `?wsPrint=a` (the default with the model) one step finer and following his size on screen, Wen Yao's
   pick (`?foxPrint=a`); `0` the bosses' fixed cell.
-- Lab rows `wsModel`, `wsPrint`, `wsDeath` (awaiting; `lookSwitch PENDING`).
+- Lab rows `wsModel`, `wsPrint`, `wsDeath`; the picks in `lookSwitch PICKED` (`tripo`, `a`, `0`).
 
 **Consequences.** One more Tripo character the shared engine never sees; the cost budget does not move (the headless
 build never makes the model). His draw, click and cuts are unchanged in time and reach. What still reads off is in the

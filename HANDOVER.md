@@ -322,12 +322,12 @@ not stack history here (that is the devlog's job). Keep each section short.
   more of the model at the player's camera: the owner picked `?foxPrint=a`, letters one step finer (the default;
   `?foxPrint=0` the print before), and kept it over finer still (a 3 px cell with no gap, taken out). A flat light
   (washed his colours out) and b, the painted tone on top (darker, hardly different), were turned down unshown.
-- **[awaiting the owner, 2026-12-07] Lu Wusheng on his Tripo model** (ADR-sheath-tripo, `?wsModel=tripo`; off: the
-  Wanderer stays the default until the owner picks). Wen Yao's way: the model cut into rigid parts, its walk, run and
-  five hit clips (the sword arm at 0.2 of a hit clip and held in the world: the clips are unarmed and flung the
-  sword out), a flat scabbard fitted to the model's sword (it has none), the gameplay spans today's. `?wsPrint=a`
-  (finer, Wen Yao's pick) is the model's default; `?wsDeath=a` the model's fall, off by default (his kneel ends the
-  grove).
+- **[owner, 2026-12-08] Lu Wusheng on his Tripo model** (ADR-sheath-tripo): the owner picked the model as his body
+  and its hit reactions, and kept his kneel for his death over the model's fall (`?wsDeath=a`, turned down: the kneel
+  ends the grove). `?wsModel=0` the Wanderer before; the headless suites keep the Wanderer. Wen Yao's way: the model
+  cut into rigid parts, its walk, run and five hit clips (the sword arm at 0.2 of a hit clip and held in the world:
+  the clips are unarmed and flung the sword out), a flat scabbard fitted to the model's sword (it has none), the
+  gameplay spans today's. `?wsPrint=a` (finer, Wen Yao's pick) is the model's default.
 - **[owner] Homage bosses keep their own names and drop the source's signature marks** (legal pass,
   2026-12-01: ADR-fox-pearl-fire, ADR-wj-own-marks, ADR-hall-set-marks). Never name an outside work in code,
   docs, commits or the game; write "the source". Move ids may keep old words (`wokenOne`, `azureDraw`) on

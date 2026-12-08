@@ -5,8 +5,9 @@ import { limbGeometry } from '../../../render/glyphGeometry.js';
 import { lookOf } from '../duelist/lookSwitch.js';
 
 // LU WUSHENG ON HIS TRIPO MODEL (`?wsModel=tripo`; ADR-sheath-tripo). The owner, 2026-12-07: his body from a rigged Tripo AI
-// model and his sword from a second one (docs/art/tripo/Wusheng.glb, wushengsword.glb; neither committed). Off by default
-// until the owner picks it (today's Wanderer draws); the headless suites never see it.
+// model and his sword from a second one (docs/art/tripo/Wusheng.glb, wushengsword.glb; neither committed). The owner picked
+// it, 2026-12-08: his body in the game (lookSwitch PICKED; `?wsModel=0` the Wanderer before), its hit reactions kept, his
+// kneel kept for his death. The headless suites never see it (they keep the Wanderer: their budgets are of that figure).
 //
 // THE BODY is Wen Yao's way (thousandFox/tripo.js, ADR-fox-tripo, copied: the two fold together later): he is the hero's
 // skeleton dressed in gear and drawn by the rigid batch (one bone per mesh), so scripts/blender/tripo_sheath.py cuts the
@@ -30,8 +31,9 @@ import { lookOf } from '../duelist/lookSwitch.js';
 // the sword joint moves with the forearm (it is the body's child, posed by the hand's IK before the clip).
 
 const HEADLESS = typeof location === 'undefined';
-/** True on his Tripo model (`?wsModel=tripo`; read when a rig is built and when the module loads). */
-export const wsTripo = () => !HEADLESS && lookOf('wsModel', '0') === 'tripo';
+/** True on his Tripo model (the game's default, the owner's pick; `?wsModel=0` the Wanderer; read when a rig is built and
+ *  when the module loads). */
+export const wsTripo = () => !HEADLESS && lookOf('wsModel', '0', 'tripo') === 'tripo';
 // (the parts, ~0.9 MB, loaded only when asked for)
 const T = wsTripo() ? await import('./tripoParts.js') : null;
 const SW = wsTripo() ? await import('./tripoSword.js') : null;
