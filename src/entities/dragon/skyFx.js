@@ -227,6 +227,7 @@ function updateBolts(fx, s, dt) {
  * a stream of overlapping blobs climbing ~40 m/s, swelling and cooling, a thin hot vein in it.
  */
 export function skyPillar(fx, dt, mouth, k = 1) {
+  mouth = fx.fireFrom?.(mouth) ?? mouth; // (from the GLB's jaws when it draws them)
   if (!mouth || !Number.isFinite(mouth.x + mouth.y + mouth.z) || !(k > 0)) return;
   const s = sky(fx);
   s.accPillar += dt * 260 * k;
@@ -265,6 +266,7 @@ export function skyPillar(fx, dt, mouth, k = 1) {
  * the chest to the jaws, small and cool (it is a glow under the scales, not a flame), embers off it.
  */
 export function skyThroat(fx, dt, chest, mouth, k) {
+  mouth = fx.fireFrom?.(mouth) ?? mouth;
   if (!chest || !mouth || !Number.isFinite(chest.x + chest.y + chest.z + mouth.x + mouth.y + mouth.z) || !(k > 0)) return;
   const s = sky(fx);
   s.accThroat += dt * (20 + 70 * k);

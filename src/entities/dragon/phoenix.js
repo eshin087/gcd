@@ -2,6 +2,7 @@ import { TUNING } from './tuning.js';
 import { BROOD } from './tuningBrood.js';
 import { TELL, RESULT } from '../../combat/rules.js';
 import { K_FIRE, K_SMOKE } from '../enemies/duelist/fx.js';
+import { spitAt } from './fireWarn.js';
 
 // The fire phoenixes (ADR-phoenix): the drakelings' move (broodAttacks.js) calls these up instead of
 // drakelings. They live in the brood's drakeling pool (brood.js: same spawn, count, hp, cut, hold and
@@ -44,9 +45,22 @@ export const setPhoenixLook = (k) => {
   if (PHOENIX_LOOKS.includes(k)) LOOK = k;
   return LOOK;
 };
+// where a red dive's cue is drawn (`?phoenixSpark=0`: on the ground where it will burst, as before). Default: on the
+// phoenix itself as it dives (the owner, 2026-12-06: the spark must show on it before it dives, so a roll at the spark is
+// a perfect dodge), and the spot it will burst on heats up (the wyrm's heatFlare) so where it lands still reads
+let SPARK_ON_BODY = true;
+try {
+  SPARK_ON_BODY = new URLSearchParams(globalThis.location?.search ?? '').get('phoenixSpark') !== '0';
+} catch {
+  /* headless */
+}
+/** Is a red dive's cue drawn on the phoenix (`?phoenixSpark=0`: on the ground)? */
+export const phoenixSparkOnBody = () => SPARK_ON_BODY;
+
 /** Does the drakelings' move call up phoenixes now? */
 export const phoenixOn = () => LOOK !== 'off';
 
+const _sp = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 };
 const TAU = Math.PI * 2;
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const perPh = (v, ph) => (Array.isArray(v) ? v[Math.max(0, Math.min(v.length - 1, (ph | 0) - 1))] : v);
@@ -59,6 +73,25 @@ export function phoenixStep(B, c, dt, p) {
   const lead = TUNING.flashLead;
   switch (c.state) {
     case 'emerge': {
+      if (c.spitT > 0) {
+        // spat from the jaws to its sigil (brood.js spawn, fireWarn.js FIRE_SPIT)
+        const u = Math.min(1, c.st / c.spitT), P = spitAt(c.spitFrom, c.spitTo, u, _sp);
+        c.x = P.x;
+        c.y = P.y;
+        c.z = P.z;
+        c.vx = P.vx / c.spitT;
+        c.vy = P.vy / c.spitT;
+        c.vz = P.vz / c.spitT;
+        if (u >= 1) {
+          // it lands on its sigil and bursts up out of the circle, as before
+          c.spitT = 0;
+          c.vx = c.spitTo.vx;
+          c.vy = c.spitTo.vy;
+          c.vz = c.spitTo.vz;
+          B._burstOut(c);
+        }
+        break;
+      }
       // thrown up out of the circle, climbing to its height, wings beating hard
       c.vy += (PX.height + 0.6 - c.y) * dt * 3 - c.vy * dt * 1.5;
       c.vx *= Math.exp(-1.5 * dt);
@@ -185,7 +218,9 @@ function commit(B, c, p, S) {
   c.tx = p.x;
   c.tz = p.z;
   c.ty = S.aimY;
-  B._flash(c, c.tell, red ? p.x : c.x, red ? 0.6 : c.y, red ? p.z : c.z);
+  if (red && !SPARK_ON_BODY) B._flash(c, c.tell, p.x, 0.6, p.z);
+  else B._flash(c, c.tell, c.x, c.y, c.z); // (the cue on its body: red for a dive, blue for a strike)
+  if (red && SPARK_ON_BODY) B.d.fx?.heatFlare?.(p.x, p.z, PS.red.r); // (where it will burst)
   const dx = c.tx - c.x, dy = c.ty - c.y, dz = c.tz - c.z;
   c.vx = dx / lead;
   c.vy = dy / lead;

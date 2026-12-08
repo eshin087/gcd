@@ -4,6 +4,7 @@ import { clamp, smoothstep } from '../../core/math.js';
 import { skyMeteor, skyImpact, skyCrater, skyDeck, skyUpdate, skyReset, skyFeed, skyFrom } from './skyFx.js';
 import { trailStart, trailHead, trailRelease, trailUpdate, trailReset, layFront } from './fireTrails.js';
 import { TRAILS } from './tuningFire.js';
+import { waveSparkOn } from './fireWarn.js';
 
 // Fire hazards (contract 3): pooled world-space threats that run on their own, independent of the
 // wyrm's current action, so it can fight while meteors fall. Dragon.update calls update(dt) every
@@ -225,7 +226,7 @@ function blank(i) {
     // strip contact fire
     linger: 0, tick: 0, tickT: 0, tickDamage: 0, tickBurn: 0,
     // tells
-    announce: false, told: false, flashed: false, group: -1,
+    announce: false, told: false, flashed: false, sparked: false, group: -1,
     // projectile (meteor / shell): origin + visible fall; size: drawn scale; great: Armageddon's last
     // meteor (the biggest impact); dark: no light of its own (a wave keeps ~10 in the air)
     fall: 0, ox: 0, oy: 0, oz: 0, fell: false, shell: false, size: 1, great: false, dark: false,
@@ -398,6 +399,10 @@ export class Hazards {
     h.tickDamage = num(o.tickDamage, 0);
     h.tickBurn = num(o.tickBurn, 0);
     h.end = h.impact + h.len / h.speed + h.linger;
+    // `ignite` { n, r, k }: the world (grass, scorch) catches at n + 1 points along it as the front reaches each, not
+    // all at once when it is laid (ADR-fire-tells: the fire snap's ground)
+    h.ignite = o.ignite ?? null;
+    h.ignited = 0;
     return this._ref(h);
   }
 
@@ -837,7 +842,14 @@ export class Hazards {
         if (h.kind === 'meteor') {
           // (from its source: an arc, `lob` m over the straight line, its tail along the way it goes)
           const de = 0.75 + 0.5 * u, arc = h.lob * 4 * u * (1 - u);
-          skyMeteor(fx, life, h, dt, h.ox + (h.x - h.ox) * e, h.oy * (1 - e) + arc, h.oz + (h.z - h.oz) * e, (h.x - h.ox) * de, -h.oy * de + h.lob * 4 * (1 - 2 * u), (h.z - h.oz) * de, h.size);
+          const mx = h.ox + (h.x - h.ox) * e, my = h.oy * (1 - e) + arc, mz = h.oz + (h.z - h.oz) * e;
+          skyMeteor(fx, life, h, dt, mx, my, mz, (h.x - h.ox) * de, -h.oy * de + h.lob * 4 * (1 - 2 * u), (h.z - h.oz) * de, h.size);
+          if (!h.sparked && left <= TUNING.flashLead + 1e-6 && waveSparkOn()) {
+            // every meteor's own spark on it, flashLead s out (fireWarn.js; red: roll), wherever the hero is (the
+            // ground's cue, _announce, only comes for one he stands by)
+            h.sparked = true;
+            fx.tells?.hazardFlash?.(TELL.RED, mx, my, mz, 1.1);
+          }
         }
         else if (h.shell) fx.meteor(life, h, dt, h.ox + (h.x - h.ox) * e, h.oy * (1 - e), h.oz + (h.z - h.oz) * e, h.x - h.ox, -h.oy, h.z - h.oz, false);
       }
@@ -879,6 +891,16 @@ export class Hazards {
     // the ground heats up ahead of the front; flames behind it
     if (f < h.len) fx.stripWarn(life, h, dt, f, clamp(1 - Math.max(0, -run) / Math.max(0.3, h.impact), 0, 1), run > -TUNING.flashLead);
     if (run > 0) fx.stripFire(h, dt, b0, f, run < h.len / h.speed);
+    const IG = h.ignite;
+    if (IG && run > 0) {
+      const W = this.d.game?.world;
+      while (h.ignited <= IG.n && f >= (h.len * h.ignited) / IG.n - 1e-6) {
+        const s = (h.len * h.ignited) / IG.n, x = h.ax + h.dx * s, z = h.az + h.dz * s;
+        W?.scorch?.burnCircle?.(x, z, IG.r, 0.4, 0.9);
+        W?.ignite?.(x, z, IG.r, IG.k);
+        h.ignited++;
+      }
+    }
     const ex = px - h.ax, ez = pz - h.az;
     const s = ex * h.dx + ez * h.dz;
     const l = Math.abs(ex * h.dz - ez * h.dx);
