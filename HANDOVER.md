@@ -104,7 +104,7 @@ not stack history here (that is the devlog's job). Keep each section short.
   drawn sheared away from the camera (`installLean`), so aim at his drawn centre (`dragon.lean`), never his root.
   Under this ending the last blow does NOT ask for the arena slam (`?slam=a`, ADR-arena-throws): the beam's own
   ~1 m drive-back is the weight the owner approved, and a 1.6-3 m throw on top of it was never filmed.
-- **[owner, 2026-12-06] Two deathblows, dealt from a shuffled bag: `?dbMoves=mix`** (ADR-deathblow-moves; the
+- **[owner, 2026-12-06] Three deathblows, dealt from a shuffled bag: `?dbMoves=mix`** (ADR-deathblow-moves; the
   default, the headless suites keep today's). Today's blows ship as they are, the quickening tempo on purpose ("i
   really like the 'today' one"). The iai (`?dbMoves=iai`): sheathed in a crouch, he zips through to stand behind him,
   stillness, every cut opens at once, the last knocks him BACKWARDS along the zip and the beam stops 1 m short of the
@@ -117,6 +117,10 @@ not stack history here (that is the devlog's job). Keep each section short.
   from the deathblow (`?dbScreenCut=1` brings them back) and he lives until its last blow. After the iai he runs 0.4 s
   after the last cut (the owner, 2026-12-07: "too much of a delay where gcd is frozen", then "still too slow": the last
   cut skips his clock to the clip's home ease, `IAI.free`, and the burst's slow-motion is the short `IAI_SLOW`).
+  The phantom steps (`?dbMoves=phantom`, the owner's yes 2026-12-07, round 2): a flicker to a point 1.5 m round him
+  before each cut (never the same side twice), today's cuts, then the X from his front (high right, then high left)
+  and the beam. Its last cut keys its own free hand (`fallingBackhandRest`, `ownHand`): the owner, "have the left hand
+  down in neutral position after it ends not lifted up" (the combo's fist by the chest lingered after the kill).
 - **[owner, 2026-12-04] Big hits: starburst a** (`?bigHit=a`: a small white star, two tilted rings turning, a
   few drops). Turned down: the glint, the echo, the ember (fire) and the ground ring.
 - **[owner] Grove: an unanswered sword draw costs about half health (75 of 160 + knockdown), not a kill**;

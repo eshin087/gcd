@@ -107,6 +107,8 @@ export const FH = {
   wingLo: { l: [0.4, -0.3, -0.14], lp: [0.3, -0.45, -0.85], ld: [110, -35], pn: [0, -1, 0], lk: 0 }, // low, out to his left
   tail: { l: [0.22, -0.38, -0.22], lp: [0.75, -0.3, -0.6], ld: [170, -58], pn: [-1, 0, 0], lk: 0 }, // behind the hip, the fingers back and down
   high: { l: [0.2, 0.3, -0.1], lp: [0.85, -0.3, 0.4], ld: [-10, 75], pn: [0.2, 0, 1], lk: 0 }, // RARE (the low sweep only): beside the head, never over the crown
+  // (the stand's own rest, anim.js: the sword fingers low by the left hip, ahead and down, the palm down and back, the elbow by the ribs)
+  rest: { l: [0.07, -0.5, 0.06], lp: [0.36, -0.2, -0.9], ld: [14, -50], pn: [-0.35, -0.6, -0.72], lk: 0 },
 };
 
 export const SWINGS = {
@@ -591,6 +593,18 @@ export const SWINGS = {
 SWINGS.heavyThrustGrip = {
   ...SWINGS.heavyThrust,
   keys: [...SWINGS.heavyThrust.keys, { u: 0.65, h: [-0.02, -0.36, 0.22], a: [6, 4], two: 1, lp: [0.7, -0.6, 0.3], hs: 0 }],
+};
+
+// (fallingBackhandRest: the phantom steps' finisher, deathblow.js. The owner, 2026-12-07: "have the left hand down in
+// neutral position after it ends not lifted up". Every one-handed cut wears the combo's free-hand look (offHand.js:
+// combo A's fist up beside the chest), and it lingers there 0.35 s after the attack before easing down: the hand stood
+// up for ~0.7 s after the kill. This clip keys its own free hand (`ownHand`, as the iai's draw does): the backhand's
+// gestures through the cut, then down to the stand's rest as it follows through, so it is already down as he stands.
+// The body's keys are the backhand's own)
+SWINGS.fallingBackhandRest = {
+  ...SWINGS.fallingBackhand,
+  ownHand: true,
+  keys: SWINGS.fallingBackhand.keys.map(({ l, ...k }) => (k.u >= 2 ? { ...k, fh: 'rest' } : l ? { ...k, l } : k)),
 };
 
 // THE BACKHAND ENDS LONG (`?armEnd=a`; ADR-tripo-hero). The owner, 2026-12-06, of hit 2 on the Tripo model: "the elbow is
