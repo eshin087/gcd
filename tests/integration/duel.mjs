@@ -5296,14 +5296,18 @@ async function scenarioDeathblow() {
     assert(DR0.DBMOVES_DEFAULT === '0' && DR0.IAIWHEN_DEFAULT === 'bag' && LN0.IAI_BURST.mode === 'c', `(sets) today's in the headless suites (the game's default is mix: ${DR0.DBMOVES_DEFAULT}); the mix deals from the bag (${DR0.IAIWHEN_DEFAULT}); the iai's burst c (${LN0.IAI_BURST.mode})`);
     // (the iai's runs with the ending as it plays, the kill frame b and the beam m (killLance.js), and each ?iaiBurst=)
     const KF = await imp('src/combat/killFrame.js'), LN = await imp('src/combat/killLance.js');
-    const RUNS = [['iai', 'iai', 6, 'turns', '0'], ['mix', '0', 6, 'turns', '0'], ['mix', 'iai', 6, 'turns', 'a'], ['mix', '0', 5, 'streak', '0'], ['mix', 'iai', 6, 'streak', 'b'], ['iai', 'iai', 6, 'turns', 'c'], ['mix', '0', 6, 'bag', 'c'], ['mix', '0', 6, 'bag', 'c'], ['mix', '0', 6, 'bag', 'c'], ['phantom', 'phantom', 6, 'turns', '0'], ['phantom', 'phantom', 2, 'turns', '0']]; // (the parry that breaks him counts: a run of 6 is the cap, 7 blows)
+    const RUNS = [['iai', 'iai', 6, 'turns', '0'], ['mix', '0', 6, 'turns', '0'], ['mix', 'iai', 6, 'turns', 'a'], ['mix', '0', 5, 'streak', '0'], ['mix', 'iai', 6, 'streak', 'b'], ['iai', 'iai', 6, 'turns', 'c'], ['mix', '0', 6, 'bag', 'c'], ['mix', '0', 6, 'bag', 'c'], ['mix', '0', 6, 'bag', 'c'], ['phantom', 'phantom', 6, 'turns', '0'], ['phantom', 'phantom', 2, 'turns', '0'], ['iai', 'iai', 6, 'turns', '0', '0'], ['iai', 'iai', 6, 'turns', 'c', 'w', true]]; // (the parry that breaks him counts: a run of 6 is the cap, 7 blows)
+    // (the iai's ending, ?iaiEnd: w, Lu Wusheng's sheathe, by default (the owner's pick, 2026-12-08); a row on today's
+    //  ending before it (0), and one where the player runs off as the tail begins: a step cuts the sheathe, as it does
+    //  every attack's recovery)
     let last = '';
     const F = game.fx.fire, spawn0 = F.spawn;
     const bagSets = []; // (three mix runs from the bag in a row: one whole bag, so every set plays from it once)
-    for (const [mode, set0, run, when, burst] of RUNS) {
+    for (const [mode, set0, run, when, burst, end = DR0.IAIEND_DEFAULT, runOff = false] of RUNS) {
       if (mode !== last) DR0.setDbMoves(mode);
       last = mode;
       DR0.setIaiWhen(when);
+      DR0.setIaiEnd(end);
       KF.setKillFx('b');
       LN.setDbLance('m');
       LN.setIaiBurst(burst);
@@ -5318,10 +5322,16 @@ async function scenarioDeathblow() {
       };
       let behind = NaN, b0 = null, dir = null, rt0 = NaN, lock = 0, freed = false;
       let finClip = ''; // (the finisher's clip as the tail plays: the phantom's free hand ends at its rest)
+      let sheathed = false; // (?iaiEnd=w: the sword went home into its flame after the last cut)
       const bears = []; // (the phantom steps: the hero's bearing round him at each blow's contact, deg off his front)
       const t = take('deathblow', { near: true, run, secs: 9, each: () => {
         const S = p.db;
         if (S?.phase === 'tail' && !finClip) finClip = p.atk?.def?.anim?.clip ?? '?';
+        if (p.anim.sheathed && (S?.phase === 'tail' || Number.isFinite(rt0))) sheathed = true;
+        if (runOff && (S?.phase === 'tail' || Number.isFinite(rt0))) {
+          const ax = p.position.x - d.position.x, az = p.position.z - d.position.z, l = Math.hypot(ax, az) || 1;
+          input.axis = { x: ax / l, y: -az / l }; // (away from him)
+        }
         if (S?.bear && S.phase === 'combo' && p.atk?.hit && bears.length === S.i) {
           const ux = p.position.x - d.position.x, uz = p.position.z - d.position.z;
           bears.push(Math.round(Math.atan2(S.fx0 * uz - S.fz0 * ux, S.fx0 * ux + S.fz0 * uz) * 57.3));
@@ -5336,6 +5346,8 @@ async function scenarioDeathblow() {
         if (S?.iai?.passed && !b0) (b0 = { x: d.position.x, z: d.position.z }), (dir = { x: S.dx, z: S.dz });
       } });
       F.spawn = spawn0;
+      input.axis = { x: 0, y: 0 };
+      const stowEnd = p.anim.stow, sheathedEnd = !!p.anim.sheathed;
       const set = when === 'bag' ? DR0.dbMovesSet() : set0; // (bag: the set the run's stream dealt)
       if (when === 'bag') bagSets.push(set);
       const back = b0 ? (d.position.x - b0.x) * dir.x + (d.position.z - b0.z) * dir.z : NaN, apart = Math.hypot(d.position.x - p.position.x, d.position.z - p.position.z);
@@ -5355,7 +5367,15 @@ async function scenarioDeathblow() {
         assert(!xClip.length, `(sets) phantom: no blow before the X uses the X's own cuts (${t.clips.join(' ')})`);
         assert(round.every((b) => Math.abs(b) >= 40) && (round.length < 3 || sides.size >= 3), `(sets) phantom: every blow before the X from round him, ${round.length >= 3 ? 'from three sides' : 'off his front'} (${round.join(' ')})`);
       }
-      assert(freed && lock < 0.45, `(sets) ${mode} (${set}): free soon after the last blow's freezes (locked ${lock.toFixed(2)} s outside them)`);
+      const sh = set === 'iai' && end === 'w' && !runOff, SH = DR0.IAI_SHEATHE, shT = (1 - SH.from) * SH.R;
+      if (sh) {
+        // (Lu Wusheng's ending: the held finish, the flick, the sweep round his front, the sword home at his hip, then up;
+        //  the sheathe plays out when he does nothing, and he ends standing with the sword put away)
+        out(`   (sets) iai (w): the sheathe locks him ${lock.toFixed(2)} s (its ${shT.toFixed(2)} s) · sheathed ${sheathed} · at the end ${sheathedEnd ? 'put away' : 'out'} (stow ${stowEnd.toFixed(2)}) · ${finClip}`);
+        assert(freed && lock > shT * 0.6 && lock < shT + 0.2, `(sets) iai (w): the sheathe plays out, then he is free (locked ${lock.toFixed(2)} s outside the freezes; the sheathe ${shT.toFixed(2)} s)`);
+        assert(finClip === 'dbIaiDrawW' && sheathed && sheathedEnd && stowEnd > 0.99, `(sets) iai (w): the sword goes home and stays put away while he stands (${finClip}; sheathed ${sheathed}, at the end ${sheathedEnd}, stow ${stowEnd.toFixed(2)})`);
+      } else assert(freed && lock < 0.45, `(sets) ${mode} (${set}${set === 'iai' ? `, ending ${end}${runOff ? ', the player runs off' : ''}` : ''}): free soon after the last blow's freezes (locked ${lock.toFixed(2)} s outside them)`);
+      if (set === 'iai' && runOff) assert(!sheathedEnd && stowEnd < 0.01, `(sets) iai (w, the player runs off): the step cuts the sheathe, the sword stays out (stow ${stowEnd.toFixed(2)})`);
       if (set === 'iai') {
         assert(span < 0.9, `(sets) iai: every cut lands at once (${span.toFixed(2)} s first to last)`);
         assert(behind > 1.2, `(sets) iai: he zips through to stand behind him (${behind.toFixed(2)} m past his centre)`);

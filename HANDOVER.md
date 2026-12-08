@@ -117,6 +117,10 @@ not stack history here (that is the devlog's job). Keep each section short.
   from the deathblow (`?dbScreenCut=1` brings them back) and he lives until its last blow. After the iai he runs 0.4 s
   after the last cut (the owner, 2026-12-07: "too much of a delay where gcd is frozen", then "still too slow": the last
   cut skips his clock to the clip's home ease, `IAI.free`, and the burst's slow-motion is the short `IAI_SLOW`).
+  The iai's ending is Lu Wusheng's (`?iaiEnd=w`, the owner's yes 2026-12-08, ADR-iai-sheathe): the finish held, the
+  flick, the blade swept round to his left hip and sheathed into its flame, then up; ~0.8 s locked if the player does
+  nothing (on purpose: it is the sheathe), a step cuts it at once. `?iaiEnd=0` the ending before; `a|b|c` (the blade
+  raised to 40 / 55 / 70 deg) were never answered.
   The phantom steps (`?dbMoves=phantom`, the owner's yes 2026-12-07, round 2): a flicker to a point 1.5 m round him
   before each cut (never the same side twice), today's cuts, then the X from his front (high right, then high left)
   and the beam. Its last cut keys its own free hand (`fallingBackhandRest`, `ownHand`): the owner, "have the left hand

@@ -660,7 +660,10 @@ export function lancePrelude(kf) {
     // (the deathblow's iai, player/deathblow.js: its blade is sheathed through the set and he zips through him, so the
     // point's streak would draw a dot behind him and a bar across the teleport; its cuts bring their own: lanceBlow)
     if (S?.iai) PRE.pn = 0;
-    const live = !!F && !kf.on && !!P?.atk?.rip?.db && !P.atk.hit && !!S && !S.iai && S.n >= 1 && (every || lastCut);
+    // (never in the tail, after the last blow: the iai's cuts land through iaiCut, not the attack's own hit, so its
+    // attack never `hit` and the prelude woke as S.iai cleared, burning a white ball on the point until he let go;
+    // ?iaiEnd=w's sheathe held it there ~1 s)
+    const live = !!F && !kf.on && !!P?.atk?.rip?.db && !P.atk.hit && !!S && !S.iai && S.phase !== 'tail' && S.n >= 1 && (every || lastCut);
     // (f: the slot stays lent through the whole combo and a little after it, while its aftershocks still fly)
     if (every && S?.phase === 'combo') PRE.seen = now;
     const keep = every && (now - PRE.seen < 0.8 || fin(kf.tapT, -1) >= 0);

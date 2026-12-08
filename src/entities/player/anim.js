@@ -870,6 +870,9 @@ function swingClip(name) {
       // [u0, u1]: the sword arm opens to its full reach over these phases and stays open (the soft reach, ADR-044, is for
       // every other pose; swings.js `open`, read through _swordOpen as A.swingOpen)
       open: Array.isArray(def.open) ? def.open : null,
+      // [u0, u1]: the sword goes into its green flame over these phases (the put-away's fade, idles.js STOW) and stays
+      // gone while he stands still after the attack (_idleLife; the iai's sheathe, swings.js dbIaiDrawW)
+      stow: Array.isArray(def.stow) ? def.stow : null,
       hipCoil: keys.find((k) => k.hip != null && k.u >= 0.9 && k.u <= 1.0)?.hip ?? null, // the hips' turn at the coil
     };
     // (with lungeFeet the feet are its own too: it starts them from where they stood, A.entry, and
@@ -1026,15 +1029,18 @@ function swingPose(p, A, k, t, W, Ac, R) {
   // (the swings' feel, feel.js `?feel=`: the same keys on another clock inside the same phases, the body's
   // sink and turn scaled, its lead stretched; production's without one)
   const Fl = feelLook();
-  const u = warpPhase(swingPhase(t, W, Ac, R), Fl);
+  // (a clip that sheathes, `stow`: its recovery on the clip's own clock, not the feel's warp: the sheathe is timed)
+  const ph = swingPhase(t, W, Ac, R), u = C.stow && ph >= 2 ? ph : warpPhase(ph, Fl);
   if (p === A.target) A.swingOpen = C.open ? smoothstep(C.open[0], C.open[1], u) : 0;
+  if (p === A.target) A.swingStow = C.stow ? smoothstep(C.stow[0], C.stow[1], u) : 0;
   const F = A.from;
   // the body runs AHEAD of the hand: the hips by lead[0] s, the chest by lead[1] (the kinetic chain:
   // hips, then chest, then arm, then blade). It ramps in through the windup (later when the entry's
   // hips stand on the far side: they would whip round). A held light's hips settle back (A.leadK)
   const L = C.lead, far = C.hipCoil != null && Math.abs(wrapAngle(F[P.pelvY]) - C.hipCoil) > SW_LEAD_FAR;
   const ramp = smoothstep(SW_LEAD_IN0[far ? 1 : 0] * W, W, t) * clamp(fin(A.leadK, 1), 0, 1) * (Fl ? Fl.lead : 1);
-  const uH = ramp > 0 ? warpPhase(swingPhase(t + L[0] * ramp, W, Ac, R), Fl) : u, uC = ramp > 0 && L[1] > 0 ? warpPhase(swingPhase(t + L[1] * ramp, W, Ac, R), Fl) : u;
+  const wp = (x) => (C.stow && x >= 2 ? x : warpPhase(x, Fl)); // (the sheathe's recovery on its own clock, as `u`)
+  const uH = ramp > 0 ? wp(swingPhase(t + L[0] * ramp, W, Ac, R)) : u, uC = ramp > 0 && L[1] > 0 ? wp(swingPhase(t + L[1] * ramp, W, Ac, R)) : u;
   const gIn = Fl ? smoothstep(0, 0.5, u) : 0; // (the feel's gains ease in over the windup's first half)
   // `bx` is toward the foot that steps (+): mirrored when the right foot steps (the entry slot keeps its own)
   const side = k.feet === 'dash' || A.stepL !== false ? 1 : -1;
@@ -4026,6 +4032,17 @@ export class HeroAnimator {
     // else does; every other frame the sword is whole (the swept blade is the hit test)
     this.stow = 0;
     const still = this.key === 'loco' && pl.state === 'idle' && sp < 0.1 && this.moveW < 0.05 && !(fin(pl.guardHold) > 0.001);
+    // a clip that sheathes the sword (swings.js `stow`: the iai's sheathe, ?iaiEnd=w): gone into the flame as it plays,
+    // and kept gone while he stands still after it; anything else he does draws it again (the flame's way back)
+    const swSt = this.key === 'attack' ? clamp(fin(this.swingStow, 0), 0, 1) : 0;
+    if (this.key !== 'attack') this.swingStow = 0;
+    if (swSt > 0) {
+      this.stow = swSt;
+      this.sheathed = swSt > 0.99;
+    } else if (this.sheathed) {
+      if (still || (this.key === 'loco' && pl.state === 'idle' && sp < 0.1 && this.moveW < 0.05)) this.stow = 1;
+      else this.sheathed = false;
+    }
     const old = idlesOld();
     if (this.idlesWas !== idlesMode() + anticsKey()) {
       // (the idles switched under an action: its index means another list now)
