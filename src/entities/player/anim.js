@@ -18,7 +18,7 @@ import { rollRunTune } from './rollRun.js';
 import { Joins, joinsTune } from './joins.js'; // ?joins= (ADR-hero-joins)
 import { plantsFeet, plantFeet } from './feetPlant.js'; // ?feetPlant= (ADR-hero-feet-plant)
 import { TripoClip, TripoGrip } from './tripoClip.js';
-import { tripoGuard, tripoCharge, tripoChargeFlat } from './tripoPose.js';
+import { tripoGuard, tripoCharge, tripoChargeFlat, guardCharge } from './tripoPose.js';
 
 // Procedural animation for the Wanderer, keyed to the owner's concept sheets ("Movement" / "Combat
 // key poses"). Every frame a target POSE (a flat Float32Array) is built for the current clip as a
@@ -3881,6 +3881,23 @@ export class HeroAnimator {
     this.frameDt = dt;
     this.time += dt;
     this.t = fin(pl.animT, fin(pl.stateT));
+    // (`?guardCharge=b`, tripoPose.js GUARD_CHARGE: a heavy pressed in the guard keeps the guard's hands while the press is
+    // held (the clip at its entry pose, the guard), so a charge rises from the guard instead of from the windup's gather at
+    // his belly; a tap's windup then runs from the guard over the time it has left, eased in (GCo.ease: the hands leave the
+    // guard slowly), its blow on the frames it had)
+    const GCo = this.key === 'attack' && pl.atk ? guardCharge(this.rig) : null;
+    if (GCo?.hold) {
+      const at = pl.atk;
+      if (this.gcAtk !== at) this.gcAtk = this.fromKey === 'block' && at.pending ? at : null;
+      if (this.gcAtk === at) {
+        const W = fin(at.def?.windup, 0), r = fin(at.relT, 0);
+        if (at.pending) this.t = 0;
+        else if (this.t < W && W - r > 1e-3) {
+          const u = Math.min(1, Math.max(0, (this.t - r) / (W - r)));
+          this.t = W * Math.pow(u, GCo.ease);
+        }
+      }
+    }
     this.def = pl.atk ? pl.atk.def : null;
     this.chargeK = fin(pl.chargeK);
     this.releaseK = fin(pl.releaseK);

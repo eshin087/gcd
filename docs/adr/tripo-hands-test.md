@@ -27,6 +27,8 @@ happen in future and existing chat sessions?"
 | `tripoGloveShut` | the sword glove's widest open arc round the grip | 10° | 110° |
 | `tripoGripPair` | the two gloves on the grip apart (guard, charge, release, combo) | 0.5 cm | -2 to -6.6 cm (overlap) |
 | `tripoFreeFist` | the free glove's hollow across the grip's line | 0.7 cm | 2.8 cm |
+| `guardCharge` (ADR-guard-charge) | out of the guard into the heavy: the sword's roll a frame / the sword hand a frame on his root, held / tapped | 14.7° / 1.1, 13 cm | 45.5° / 19.5, 19.7 cm |
+| `diagRun` (ADR-diag-run) | W+A, the cursor ahead: the planted foot's slide a frame (the straight run 2.0) | 2.5 cm | 5.7 cm |
 
 - `gear/tripo.js` exports `gloveGap` and `freeGloveFist` (the free glove made as a fist in sword space, split out of
   `freeGloveGeometry`) so the test measures what the build makes.

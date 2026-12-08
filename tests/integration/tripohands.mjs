@@ -2,7 +2,7 @@
 // PR 328, ADR-tripo-guard-run) and its fix, held by a number. The game's own hero, as a player sees him: the page's
 // defaults (a `location` with no switches, set before any module loads, so every `?tripo...` fix is on), the Tripo look,
 // the knight sword. Driven through the moves where the bugs showed (the stand, the guard, the heavy's charge and release,
-// the light combo, the run, the roll); each number is the worst over the move, sampled every other frame.
+// the light combo, the run, the roll, the guard into the heavy, the diagonal run); each number is the worst over the move, sampled every other frame.
 //
 // A limit sits between today's number and the number with its fix turned off (measured once with `--q=<switch>=0`, the
 // table in docs/adr/tripo-hands-test.md). A FAIL names the bug that came back and its switch. If a change MEANT to move
@@ -201,7 +201,59 @@ const fist = (() => {
   rs.sort((a, b) => a - b);
   return { gap: (gloveGap(g).wide * 180) / Math.PI, hollow: rs[Math.floor(rs.length * 0.05)] * 100 };
 })();
-if (TABLE) for (const [k, v] of Object.entries(M)) out(`   ${k.padEnd(9)} ${JSON.stringify(v, (_, x) => (typeof x === 'number' ? +x.toFixed(1) : x))}`);
+/** Out of the guard into the heavy (ADR-guard-charge), every frame: the sword's roll round its own line (deg a frame) and
+ *  how far the sword hand (the sword's origin, in the glove) moves on his root (cm a frame), the worst of each. */
+function everyFrame(frames, drive) {
+  const w = { spin: 0, hand: 0 };
+  let prev = null;
+  for (let f = 0; f < frames; f++) {
+    G.run(1 / 60, () => { aim(); drive?.(f); });
+    p.object3d.updateMatrixWorld(true);
+    const e = r.sword.matrixWorld.elements; // (its axes from the matrix: the scale is mirrored)
+    const X = new THREE.Vector3(e[0], e[1], e[2]).normalize(), Z = new THREE.Vector3(e[8], e[9], e[10]).normalize();
+    const at = p.object3d.worldToLocal(V().setFromMatrixPosition(r.sword.matrixWorld)); // (on his root: not the dash)
+    if (prev) {
+      const xp = X.clone().sub(Z.clone().multiplyScalar(X.dot(Z))).normalize(), xq = prev.X.clone().sub(Z.clone().multiplyScalar(prev.X.dot(Z))).normalize();
+      w.spin = Math.max(w.spin, (Math.acos(Math.max(-1, Math.min(1, xp.dot(xq)))) * 180) / Math.PI);
+      w.hand = Math.max(w.hand, at.distanceTo(prev.at) * 100);
+    }
+    prev = { X, at };
+  }
+  return w;
+}
+const GC = {};
+input.press(1);
+G.run(0.65, aim);
+input.press(2);
+GC.hold = everyFrame(20); // the press held: the charge rises out of the guard
+input.up(2);
+settle();
+input.press(1);
+G.run(0.65, aim);
+input.press(2);
+GC.tap = everyFrame(14, (f) => { if (f === 8) input.up(2); }); // a tap: the windup out of the guard, to the thrust
+settle();
+/** The diagonal run (ADR-diag-run): W+A with the cursor ahead; the planted foot's slide over the ground (cm a frame, the
+ *  mean while it is down), and the straight run's for comparison. */
+function footSlide(ax, ay) {
+  const ft = [V(), V()], pr = [V(), V()];
+  let sum = 0, n = 0;
+  input.axis = { x: ax, y: ay };
+  for (let f = 0; f < 75; f++) {
+    G.run(1 / 60, aim);
+    p.object3d.updateMatrixWorld(true);
+    r.legs.R.foot.getWorldPosition(ft[0]);
+    r.legs.L.foot.getWorldPosition(ft[1]);
+    const low = ft[0].y < ft[1].y ? 0 : 1;
+    if (f > 25 && ft[low].y < 0.06) { sum += Math.hypot(ft[low].x - pr[low].x, ft[low].z - pr[low].z) * 100; n++; }
+    pr[0].copy(ft[0]);
+    pr[1].copy(ft[1]);
+  }
+  settle();
+  return n ? sum / n : 99;
+}
+const slide = { diag: footSlide(-Math.SQRT1_2, Math.SQRT1_2), straight: footSlide(0, 1) };
+if (TABLE) for (const [k, v] of Object.entries({ ...M, gcHold: GC.hold, gcTap: GC.tap, slide })) out(`   ${k.padEnd(9)} ${JSON.stringify(v, (_, x) => (typeof x === 'number' ? +x.toFixed(1) : x))}`);
 
 const f1 = (x) => x.toFixed(1), f0 = (x) => x.toFixed(0);
 const SOLE_MIN = -2.5; // (?bootSole=0: the stand -3.8, the guard -4.4, the charge -5.6; with it 0.1, -0.3, -1.1)
@@ -266,6 +318,17 @@ for (const k of ['guard', 'charge', 'release']) assert(M[k].above >= 8, `${k}: t
 out('\n== the free hand a closed fist ==');
 // (?tripoFreeFist=0: its hollow 2.8 cm across)
 assert(fist.hollow <= 1.5, `the free hand's glove: its hollow ${f1(fist.hollow)} cm across (≤ 1.5) ("make it a closed fist": ?tripoFreeFist)`);
+
+out('\n== out of the guard into the heavy (ADR-guard-charge) ==');
+// (?guardCharge=0: the sword rolls 45.5° in a frame, the hand 19.5 cm a frame on his root into the charge, 19.7 in a tap;
+// ?guardCharge=a: the roll 12.9°, the hand still 19.5)
+assert(GC.hold.spin <= 25 && GC.tap.spin <= 25, `the sword's roll round its line: ${f1(GC.hold.spin)}° a frame at worst into the charge, ${f1(GC.tap.spin)}° in a tap (≤ 25) ("the sword gets all messed up": ?guardCharge)`);
+assert(GC.hold.hand <= 8, `the charge rises from the guard: the sword hand ${f1(GC.hold.hand)} cm a frame at worst (≤ 8; the dip to the gather: ?guardCharge=b)`);
+assert(GC.tap.hand <= 16, `a tap out of the guard: the sword hand ${f1(GC.tap.hand)} cm a frame at worst in the windup (≤ 16; ?guardCharge=b)`);
+
+out('\n== the diagonal run (ADR-diag-run) ==');
+// (?diagRun=0: the planted foot slides 5.7 cm a frame on the diagonal; the straight run 2.0)
+assert(slide.diag <= 4, `W+A with the cursor ahead: the planted foot slides ${f1(slide.diag)} cm a frame (≤ 4; the straight run ${f1(slide.straight)}) ("he looks like he's running straight": ?diagRun)`);
 
 out(`\nconsole errors: ${H.errors.length}`);
 if (H.errors.length) H.errors.slice(0, 5).forEach((e) => out('  ', e));
