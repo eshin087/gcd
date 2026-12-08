@@ -10133,7 +10133,8 @@ async function scenarioLooks() {
       const L = HERO_LOOKS[id];
       if (L.id !== id) bad.push(`${id}: id`);
       try { resolveLoadout(L.loadout); } catch (e) { bad.push(`${id}: ${e.message}`); }
-      if (L.loadout.weapon !== DEFAULT_LOADOUT.weapon) bad.push(`${id}: weapon ${L.loadout.weapon}`);
+      // (the hero's sword on every look but the Tripo hero's, who carries the owner's knight sword: ADR-tripo-guard-run)
+      if (L.loadout.weapon !== (id === 'tripo' ? 'knight.sword' : DEFAULT_LOADOUT.weapon)) bad.push(`${id}: weapon ${L.loadout.weapon}`);
       // a shaded-face twin: its lit look's loadout and colours, the head item's `shadowsFace` twin
       if (L.of) {
         const B = HERO_LOOKS[L.of], h = getItem(L.loadout.head), h0 = getItem(B?.loadout.head);

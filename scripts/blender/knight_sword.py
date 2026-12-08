@@ -102,6 +102,59 @@ for f in bm.faces:
     groups.setdefault(part_of(f), []).append(f)
 
 lum_of = lambda f: 0.3 * COL[f.index][0] + 0.59 * COL[f.index][1] + 0.11 * COL[f.index][2]
+# each part's faces as records: (vertex keys, positions and normals in world space, the face's normal, its tone)
+NRM3 = MW.to_3x3()
+REC = {name: [([v.index for v in f.verts], [W[v.index] for v in f.verts], [(NRM3 @ v.normal).normalized() for v in f.verts],
+               (NRM3 @ f.normal).normalized(), lum_of(f)) for f in faces] for name, faces in groups.items()}
+
+# The grip thinned (GRIP_KEEP of its triangles; 1: as modelled): it is wrapped in fine ridges, 5,333 triangles of the
+# sword's 9,153, inside the hands and a few pixels wide at the game camera (ADR-tripo-guard-run: the knight sword the
+# Tripo hero's default). Collapsed by Blender's Decimate (the UVs kept), its tone sampled from the texture again.
+GRIP_KEEP = float(argv[2]) if len(argv) > 2 else 0.2
+if GRIP_KEEP < 1 and groups.get('grip'):
+    gb = bmesh.new()
+    guv = gb.loops.layers.uv.new()
+    vm = {}
+    for f in groups['grip']:
+        vs = []
+        for v in f.verts:
+            if v.index not in vm:
+                vm[v.index] = gb.verts.new(W[v.index])
+            vs.append(vm[v.index])
+        try:
+            nf = gb.faces.new(vs)
+        except ValueError:
+            continue
+        for lp, lo in zip(nf.loops, f.loops):
+            lp[guv].uv = lo[uvl].uv
+    bmesh.ops.remove_doubles(gb, verts=gb.verts[:], dist=1e-6)
+    gme = bpy.data.meshes.new('grip')
+    gb.to_mesh(gme)
+    gb.free()
+    gob = bpy.data.objects.new('grip', gme)
+    bpy.context.scene.collection.objects.link(gob)
+    mod = gob.modifiers.new('thin', 'DECIMATE')
+    mod.ratio = GRIP_KEEP
+    ev = gob.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    gm = bmesh.new()
+    gm.from_mesh(ev.to_mesh())
+    bmesh.ops.triangulate(gm, faces=gm.faces[:])
+    gm.normal_update()
+    gu = gm.loops.layers.uv.active
+    base = len(W)
+    recs = []
+    for f in gm.faces:
+        uv3 = [lp[gu].uv for lp in f.loops]
+        c = np.zeros(4, np.float32)
+        for a, b, d in BARY:
+            u = a * uv3[0].x + b * uv3[1].x + d * uv3[2].x
+            v = a * uv3[0].y + b * uv3[1].y + d * uv3[2].y
+            c += TEX[min(S - 1, max(0, int((v % 1.0) * S))), min(S - 1, max(0, int((u % 1.0) * S)))]
+        c /= len(BARY)
+        recs.append(([base + v.index for v in f.verts], [v.co.copy() for v in f.verts], [v.normal.normalized() for v in f.verts],
+                     f.normal.normalized(), 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]))
+    print(f'grip thinned: {len(groups["grip"])} -> {len(recs)} tris')
+    REC['grip'] = recs
 
 
 def q16(vals):
@@ -111,21 +164,21 @@ def q16(vals):
 b64 = lambda b: base64.b64encode(b).decode('ascii')
 NRM = lambda n: Vector((n.x, n.y, n.z))
 PARTS = {}
-for name, faces in sorted(groups.items()):
-    ls = [lum_of(f) for f in faces]
+for name, faces in sorted(REC.items()):
+    ls = [f[4] for f in faces]
     med = float(np.median(ls))
     spread = max(0.02, float(np.percentile(ls, 80) - np.percentile(ls, 20)))
     vid = {}
     P, N, UV, K, I = [], [], [], [], []
-    for f in faces:
-        kf = max(0.0, min(0.9, 0.45 + 0.45 * (lum_of(f) - med) / spread))
-        fn = NRM((MW.to_3x3() @ f.normal).normalized())
-        for v in f.verts:
-            key = (v.index, round(kf, 1))
+    for keys, pos, nrms, fnw, lum in faces:
+        kf = max(0.0, min(0.9, 0.45 + 0.45 * (lum - med) / spread))
+        fn = NRM(fnw)
+        for vk, w, vn in zip(keys, pos, nrms):
+            key = (vk, round(kf, 1))
             if key not in vid:
                 vid[key] = len(P) // 3
-                p = SW(W[v.index])
-                n = (NRM((MW.to_3x3() @ v.normal).normalized()) * 0.6 + fn * 0.4).normalized()
+                p = SW(w)
+                n = (NRM(vn) * 0.6 + fn * 0.4).normalized()
                 P += [p.x, p.y, p.z]
                 N += [n.x, n.y, n.z]
                 UV += [p.x, p.z]

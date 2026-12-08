@@ -10,7 +10,7 @@
   his cape, his hood or his limbs (`?tripoSeam=0` before); his sword hand in the guard sits on its forearm, no longer
   open at the wrist (`?tripoGuardHand=0` before); no pieces of his coat show through holes in his
   trousers (`?tripoSleeve=0` before), and his coat no longer sinks into his legs when he bends (`?tripoPush=0` before); his cloak no longer tears into two pieces
-  held by threads when he lunges (`?tripoBlend=0` before); no
+  held by threads when he lunges (`?tripoBlend=0` before), nor bends into two over his shoulders in the guard and the heavy charge (`?tripoCapeArm=0` before); he carries the owner's knight sword (`?sword=today` the crystal blade); no
   background through his hood, chest, crotch or bent joints (the same `?tripoSeal=0`). *Added:* two planted heavy charges
   to try, his feet still and his body square (`?tripoCharge=e|f`).
 
@@ -26,3 +26,5 @@
 - gcd's sword hand sits right in his guard.
 - gcd's trousers are whole: no more cloth clipping through his legs.
 - gcd's cloak stays in one piece when he lunges.
+- gcd's cloak no longer bends in two over his shoulders when he guards or charges.
+- gcd now carries the knight sword.

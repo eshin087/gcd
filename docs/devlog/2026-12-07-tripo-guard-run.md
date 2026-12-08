@@ -211,3 +211,27 @@ hands' turntable, "Looks right").
 `HANDOVER.md`, `docs/tripo-hero-tweaks.md`, the ADR.
 **Tested by:** the in-page measures above; `sheet.mjs --base . --base-query tripoSleeve=0&tripoPush=0` (idle, charge,
 dodge), and with `&tripoBlend=0` (charge, dodge); `npm test` hero tasks.
+
+### Round 9: the cloak's top in the guard and the charge, and the knight sword
+The owner: "during the guard or heavy charge pose, the upper part of the cloak bends a bit and makes the cloak look a bit
+weird and makes it kinda look like 2 pieces subtly. lets replace the current sword with the new sword model from 1 - gcd
+testing (sword) that i chose" (a third edit to come; the PR waits for the owner's test).
+- **Found** by the stretch paint (`.moves/r8/stretch.js`, pink / yellow / red at 1.4x / 2x / 3x): one band across his
+  shoulder blades in both poses, worst in the charge. Costume 11's shoulder cape follows 0.8 of each arm's swing, and
+  the model's cloak over his shoulders hangs on it while its back hangs on the cloak's sheets.
+- **`?tripoCapeArm`** (on, 0.4): the cape's joints follow 0.4 of that (`TRIPO_CAPE_ARM`; the follow objects are new per
+  build, so costume 11's own cloak is untouched). Over 2x: guard 79 → 6, charge 84 → 27; torn over 3 cm summed: guard
+  0.31 → 0.07 m, charge 1.49 → 0.2 m; idle unchanged. Front and sides (flat by layer): no arm through the cloak. The
+  run's frozen pose is not the same moment between two loads, so its numbers do not compare.
+- **The knight sword** (PR 331 merged into this branch): `TRIPO_LOADOUT.weapon = 'knight.sword'`; its size is now on when
+  the page draws it (`?sword=knight`, or the Tripo look and no other `?sword=`), never with no `location` (the suites).
+  `?sword=today` the crystal blade: checked in the page (DIM.drawnTip 1.05 vs 0.93). The grip thinned 5,333 → 1,065
+  triangles (`knight_sword.py`, Blender's Decimate, the UVs kept, its tone sampled again; the other parts byte for byte
+  as before); close shots of the hands show no difference. `npm run perf --levels ash` (before the thinning):
+  199k → 216k triangles, GPU 1.04 → 1.01 ms, script 5.5 → 5.7 ms.
+
+**Files (round 9):** `gear/tripo.js` (`TRIPO_CAPE_ARM`, `TRIPO_LOADOUT`), `gear/knightSword.js` (when its size is on),
+`scripts/blender/knight_sword.py` + `knightSword.js` (the grip), `HANDOVER.md`, `CLAUDE.md` (the sword line),
+`docs/tripo-hero-tweaks.md`, `docs/adr/knight-sword.md`, the ADR.
+**Tested by:** the in-page measures above; `sheet.mjs --base . --base-query tripoCapeArm=0` (charge, guard); `npm test`
+hero tasks.

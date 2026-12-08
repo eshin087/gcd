@@ -219,6 +219,22 @@
   - **Left, and why:** the coat's torn teeth that lie on the trousers are the model's design: they no longer clip, but
     they still print as teeth. A model with the cloth made apart from the body would end it; this one cannot be cut
     cleaner without redrawing it.
+- **Round 9: the cloak's top, and the owner's sword** (the owner, 2026-12-07: "during the guard or heavy charge pose,
+  the upper part of the cloak bends a bit and makes the cloak look a bit weird and makes it kinda look like 2 pieces
+  subtly. lets replace the current sword with the new sword model from 1 - gcd testing (sword) that i chose").
+  - **The cloak's top.** Painted by stretch (`.moves/r8/stretch.js`), the guard and the charge tear one band across his
+    shoulder blades: costume 11's shoulder cape follows 0.8 of each arm's swing (ref11.js `CAPE_ARMS.k`, so a raised arm
+    lifts the cape over it), the model's cloak over his shoulders hangs on those joints, and its back on the cloak's
+    sheets: with both arms up the shoulders rise off the back. **`?tripoCapeArm`** (on, 0.4; `=0` before, `=<k>` to
+    tune): the cape's joints follow 0.4 of that, 0.32 of the arm's swing (`TRIPO_CAPE_ARM`, `gear/tripo.js`; costume
+    11's own cloak keeps its 0.8). Triangles stretched over 2x: guard 79 → 6, charge 84 → 27; the stretch summed over 3 cm
+    tears: guard 0.31 → 0.07 m, charge 1.49 → 0.2 m. From the front and sides no arm comes through the cloak.
+  - **The sword.** The knight sword (PR 331, ADR-knight-sword, size b) is the Tripo look's weapon (`TRIPO_LOADOUT`);
+    its size is on whenever the page draws it (`?sword=knight`, or the Tripo look with no other `?sword=`), and
+    `?sword=today` gives back the crystal blade. Its grip, 5,333 of its 9,153 triangles in fine wrapped ridges, is
+    thinned to 1,065 by Blender's Decimate in `knight_sword.py` (the blade, the guard and the crystal untouched; the
+    hands cover it). `npm run perf` on Ashfall: 199k → 216k triangles before the grip was thinned (about 8k fewer after),
+    the GPU frame 1.04 → 1.01 ms (noise on this PC), script 5.5 → 5.7 ms.
 - **Consequences:** guard b and run sword a change the game's hero; every other look reads none of it. The headless
   suites wear the Wanderer and have no `location`, so they never see a switch. The seal adds 260 triangles to the
   cloak's skin (skinned on the CPU with it) and draws the trousers twice (outside and lining), as the cloth already is. The charge waits on

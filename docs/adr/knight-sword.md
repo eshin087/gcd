@@ -21,3 +21,9 @@ PR 328's run (the blade carried low beside the leg), the owner's pick for the ru
 **Consequences.** Nothing changes for a player without the switch. The model is 9,153 triangles (the grip alone 5,333):
 if it becomes the default, decimate the grip first and run `npm run perf`. Where it goes once picked (every outfit or
 only the Tripo hero) is the owner's to say when they are done editing; do not ask.
+
+**Later (2026-12-07, ADR-tripo-guard-run round 9).** The owner: "lets replace the current sword with the new sword model
+... that i chose". It is the Tripo hero's sword (`TRIPO_LOADOUT`, the game's look); the other outfits keep theirs. Its
+size b is on whenever the page draws it (`?sword=knight`, or the Tripo look with no other `?sword=`); `?sword=today` is
+the crystal blade before. The grip is thinned to 1,065 triangles in `knight_sword.py` (Blender's Decimate, the UVs kept,
+its tone sampled again; a third argument sets the share kept, 1 as modelled).

@@ -910,6 +910,24 @@ const CAPE_BEFORE = (() => {
     return false;
   }
 })();
+/** The shoulder cape on less of the arm's lift (ADR-tripo-guard-run, round 9). The owner, 2026-12-07: "during the guard
+ *  or heavy charge pose, the upper part of the cloak bends a bit and makes the cloak look a bit weird and makes it kinda
+ *  look like 2 pieces subtly". Costume 11's shoulder cape follows 0.8 of each arm's swing (ref11.js CAPE_ARMS.k), and the
+ *  model's cloak over the shoulders took those joints while its back hung on the cloak's sheets: with the arms raised
+ *  (the guard's blade across his face, the heavy's two-handed lift) the shoulders rose off the back and the cloth
+ *  stretched along one line across his shoulder blades. Here the cape's joints follow `k` of what costume 11's did.
+ *  `?tripoCapeArm=0`: as before (all of it); `=<k>` (0 .. 1) to tune. */
+export const TRIPO_CAPE_ARM = Object.freeze({ k: 0.4 });
+const CAPE_ARM = TRIPO_FIX ? (() => {
+  try {
+    const v = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('tripoCapeArm') : null;
+    if (v === '0') return 1;
+    const x = Number(v);
+    return v !== null && x > 0 && x <= 1 ? x : TRIPO_CAPE_ARM.k;
+  } catch {
+    return TRIPO_CAPE_ARM.k;
+  }
+})() : 1;
 const kindAt = (x, y, z) => (y > BORROW.capeY && Math.abs(x) > BORROW.capeX ? 'cape' : z < BORROW.backZ && y < 1.5 ? 'sheet' : y < BORROW.hipY ? 'coat' : null);
 
 function borrowCloth(ctx, homes) {
@@ -937,7 +955,10 @@ function borrowCloth(ctx, homes) {
   // the joints that move on their own, by kind: under a coat panel's anchor, a sheet's root, a joint that follows an arm
   const tops = new Map();
   for (const c of out.coat) tops.set(c.anchor, 'coat');
-  for (const f of out.follows) tops.set(f.joint, 'cape');
+  for (const f of out.follows) {
+    tops.set(f.joint, 'cape');
+    if (CAPE_ARM !== 1 && typeof f.k === 'number') f.k *= CAPE_ARM; // (TRIPO_CAPE_ARM; costume 11's own objects are new each build)
+  }
   // (the outer sheets only: costume 11's sections under them hang from the waist, one just either side of his spine, and
   // the model's cloak is one layer: on them its back opened down the middle as the two swung apart; the owner,
   // 2026-12-05: "the cape looks like its cut in 2 for some reason in the middle". They still swing, unseen.)
@@ -1766,7 +1787,9 @@ export const TRIPO_ITEMS = [
 
 export const TRIPO_LOADOUT = Object.freeze({
   head: 'tripo.hood', chest: 'tripo.body', shoulders: null, arms: 'tripo.arms',
-  legs: 'tripo.legs', waist: 'tripo.coat', back: null, weapon: 'wanderer.sword',
+  // (the owner's knight sword, gear/knightSword.js at size b, ADR-knight-sword; the owner, 2026-12-07: "lets replace the
+  // current sword with the new sword model". `?sword=today`: the crystal blade before)
+  legs: 'tripo.legs', waist: 'tripo.coat', back: null, weapon: 'knight.sword',
 });
 
 // Its ink lines (model.js partsHero, the player's tables only). The cut model is full of edges (the cowl's rags, the

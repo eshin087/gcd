@@ -27,6 +27,8 @@
 import { DIM as HERO_DIM } from '../heroDims.js';
 import { partGeometry } from '../heroGeo.js';
 import { KNIGHT_SWORD, KNIGHT_SWORD_PARTS } from '../knightSword.js';
+import { searchLook } from './gameLook.js';
+import { SWORD_PARAM } from './moonblade.js';
 
 const q = (name) => {
   try {
@@ -44,7 +46,14 @@ export const KNIGHT_SIZES = Object.freeze({
 /** The knight sword's size when none is asked for: b, the owner's pick of the three filmed (2026-12-07). */
 export const KNIGHT_SIZE_DEFAULT = 'b';
 // (`?knightSize=0`: the model as it came)
-const SIZE = q('sword') === 'knight' ? KNIGHT_SIZES[q('knightSize') ?? KNIGHT_SIZE_DEFAULT] ?? null : null;
+// It is the Tripo hero's own sword (TRIPO_LOADOUT, ADR-tripo-guard-run; the owner, 2026-12-07: "lets replace the current
+// sword with the new sword model ... that i chose"), so the size is on whenever the page draws it: `?sword=knight`, or the
+// Tripo look (the game's, GAME_LOOK) with no other `?sword=` asked for (`?sword=today`: the crystal blade before). Read
+// once at load, as the blade look is: the Lab's OUTFIT row switching to or from the Tripo look keeps the load's length.
+// No location (the headless suites): never, so their sword keeps its numbers.
+const ASKED = q('sword');
+const DRAWN = typeof location !== 'undefined' && (ASKED === 'knight' || (!SWORD_PARAM[ASKED] && searchLook(location.search) === 'tripo'));
+const SIZE = DRAWN ? KNIGHT_SIZES[q('knightSize') ?? KNIGHT_SIZE_DEFAULT] ?? null : null;
 // (the drawn point and the steel point out with the longer blade, before anything reads them: the hilt's scale keeps
 // the length before, HILT_TIP)
 const HILT_TIP = HERO_DIM.drawnTip;

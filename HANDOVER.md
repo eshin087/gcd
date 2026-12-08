@@ -161,8 +161,9 @@ not stack history here (that is the devlog's job). Keep each section short.
 - **[owner, 2026-12-07] The knight sword (`?sword=knight`, ADR-knight-sword) at size B**: the owner's
   `gcdknightsword.glb`, its whole blade 1.6x as wide (95 mm) and 12 cm longer than modelled (`?knightSize=b`, the
   default with `?sword=knight`; a, c passed over, `0` as modelled: "too small"). Widen the WHOLE blade: its foot sits
-  inside the guard, and widening only past the guard flared it toward the point. Not the default sword yet: where
-  it goes is the owner's to say ("don't ask this anymore. i'll let you know").
+  inside the guard, and widening only past the guard flared it toward the point. The Tripo hero's sword since
+  2026-12-07 (ADR-tripo-guard-run round 9: "lets replace the current sword with the new sword model ... that i chose";
+  `?sword=today` the crystal blade); the other outfits keep theirs. Its grip is thinned to 1,065 triangles.
 - **[owner, 2026-12-01] The light step stops 1 m off the boss's hurt surface** (ADR-lunge-stop, `?lungeStop=`):
   before, the step-in assist only ever lengthened a step and pushed him into the boss's face.
 - **[owner, 2026-11-26] Attacks: combo A with the ending slash** (PR 167, `combos.js`, `slashFx.js`). The slash
@@ -212,7 +213,9 @@ not stack history here (that is the devlog's job). Keep each section short.
   the holes where the coat's teeth were fused on (`?tripoSleeve=0` before) and the coat pushed back out of the legs in a
   bend (`?tripoPush=0` before); "i'm still seeing a lot of clipping". The far floating thing the owner saw is the wisp. And the cloak's weights eased across
   it (`?tripoBlend=0` before, 32 passes): "looks like its 2 separate pieces and about to fall apart" in the lunge was a row
-  of cloth torn open where the cape's joints meet the skirt's. The
+  of cloth torn open where the cape's joints meet the skirt's. Round 9: the shoulder cape follows 0.4 of costume 11's
+  lift over a raised arm (`?tripoCapeArm=0` before): "the upper part of the cloak bends a bit ... like 2 pieces subtly"
+  in the guard and the charge was a band stretched across his shoulder blades. The
   sword hand's place on the grip is NOT moved: it sets the reach; ask the owner first.
 - **[owner, 2026-12-02] Smoother joins and gripping feet are ON** (ADR-hero-joins `?joins=c`, ADR-hero-feet-plant
   `?feetPlant=a`; `=0` gives the old motion). Picked on film: a move's way out no longer stops a limb dead, and in his
