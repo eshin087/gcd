@@ -164,9 +164,9 @@ not stack history here (that is the devlog's job). Keep each section short.
   it from "0 - tripo gcd", the planned look that is not segmented). The default look since 2026-12-06 (ADR-tripo-default; the owner: "Yes, follow-up PR" to make it the default): `GAME_LOOK` = `tripo`, its fixes on (`?tripoFix=0` the raw model), costume 11 behind `?heroLook=ref11`.
 - **[owner, 2026-12-01] Sword length B, 1.12 m** (ADR-sword-b); the glacier blade look (deep cold blue, soft
   bloom at rest; ADR-318, `?blade=`). Hit reach did not change with the look.
-- **[owner, 2026-12-07] The knight sword (`?sword=knight`, ADR-knight-sword) at size D**: the owner's
-  `gcdknightsword.glb`, its whole blade 1.6x as wide (95 mm) and 6 cm longer than modelled (`?knightSize=d`, the
-  default; ADR-sword-106: b, 12 cm longer, was "a bit long"; 6 cm shorter picked over 12 and 18 cm shorter on film;
+- **[owner, 2026-12-07] The knight sword (`?sword=knight`, ADR-knight-sword) at size E**: the owner's
+  `gcdknightsword.glb`, its whole blade 1.6x as wide (95 mm) and as long as modelled (`?knightSize=e`, the
+  default; ADR-sword-106/100: b, 12 cm longer, was "a bit long"; d, 6 cm shorter, then e, 12 cm shorter, the owner's pick after trying both in game;
   a, c passed over, `0` as modelled: "too small"). Widen the WHOLE blade: its foot sits
   inside the guard, and widening only past the guard flared it toward the point. The Tripo hero's sword since
   2026-12-07 (ADR-tripo-guard-run round 9: "lets replace the current sword with the new sword model ... that i chose";
