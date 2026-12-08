@@ -5,6 +5,7 @@ import { SWALLOW_ITEMS } from './swallow.js';
 import { WARDEN_ITEMS } from './warden.js';
 import { REF11_ITEMS } from './ref11.js';
 import { TRIPO_ITEMS } from './tripo.js';
+import { KNIGHT_SWORD_ITEMS } from './knightSword.js';
 import { BASE_ITEMS, BASE_LOADOUT } from './base.js';
 import { MOONBLADE_ITEMS, SWORD_PARAM } from './moonblade.js';
 
@@ -37,12 +38,12 @@ export function getItem(id) {
 // (the outfit options' items, moon / swallow / warden: gear/looks.js; the sword looks:
 // gear/moonblade.js. Both are kept for later use: the owner, 2026-11-14, keeps today's look and sword
 // as the default)
-for (const item of [...WANDERER_ITEMS, ...SHROUD_ITEMS, ...MOON_ITEMS, ...SWALLOW_ITEMS, ...WARDEN_ITEMS, ...REF11_ITEMS, ...TRIPO_ITEMS, ...BASE_ITEMS, ...MOONBLADE_ITEMS]) registerItem(item);
+for (const item of [...WANDERER_ITEMS, ...SHROUD_ITEMS, ...MOON_ITEMS, ...SWALLOW_ITEMS, ...WARDEN_ITEMS, ...REF11_ITEMS, ...TRIPO_ITEMS, ...KNIGHT_SWORD_ITEMS, ...BASE_ITEMS, ...MOONBLADE_ITEMS]) registerItem(item);
 
 /** ?sword= (the owner's pick of the sword looks, gear/moonblade.js): value → weapon item id. */
 export { SWORD_PARAM };
 
-/** The weapon item the page's ?sword= asks for (today | sheet | ribbon | crescent), or null (none,
+/** The weapon item the page's ?sword= asks for (today | sheet | ribbon | crescent | knight), or null (none,
  *  an unknown value, no location: the tests). */
 export function swordFromUrl() {
   try {

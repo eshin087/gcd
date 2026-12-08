@@ -61,7 +61,8 @@ npm test         # headless integration sims (real game modules, mocked DOM/WebG
                  #  --shard I/N one of CI's parallel shares, --list shows the shares; ADR-153)
                  # (one suite: node tests/integration/lord.mjs . <scenario>, also integ.mjs / duel.mjs / world.mjs / asc.mjs / fox.mjs / city.mjs / veil.mjs / saint.mjs;
                  #  `duel.mjs . pace` / `lord.mjs . pace`: the duelists' pressure meter, GCD_PSEEDS / GCD_PSECS;
-                 #  woke.mjs: Xin Yi, `woke.mjs . strategy` opt-in)
+                 #  woke.mjs: Xin Yi, `woke.mjs . strategy` opt-in; tripohands.mjs: the Tripo hero's hand fixes,
+                 #  `--q=<switch>=0` one fix off, `--table` the numbers; ADR-tripo-hands-test)
                  # --only integ,life: only those tasks (names from --list). Locally every run
                  # shares 8 slots machine-wide (ABYSS_JOBS) at low priority; CI is unchanged (ADR-205)
                  # --changed: only the tasks that cover what this branch changed since origin/main
@@ -80,7 +81,7 @@ Cinderwood); the title screen and the Lab pick one too. The hero's idles and gua
 and draw) and `?guard=ward` (the cross ward; default `ref`: the braced guard, the blade across his face); no fight stance: he fights from his stand at ease (ADR-no-fight-stance, the owner's call 2026-12-01; `?stance=fight` brings the fight stance back; the headless suites keep it); the fight stance's hold `?hold=a|e|l|ref|...` (ADR-275, ADR-guard-hands; default `k`, the owner's pick 2026-12-01: the middle guard fixed, chest square, fists ahead and to the right, the point at the throat; `e` the coiled guard before it, `a` the middle guard before that and the headless suites' hold, `l` the low guard to try) (Lab: `idles`, `guard`, `hold`, `idle ▸`). The parry's motion `?parryMove=old|a` (ADR-307; default `b`, the owner's pick: he meets the blow in front, steps in and beats it down and away; `old` the parry before, `a` a smaller knock) (Lab: `parry`). The guard's feet `?guardFeet=today|b` (default `a`, the owner's pick: they stay where he stands; `b` the rear one braces back; `today` the swap before) and the roll's get-up `?rollRise=today|a` (default `b`, the owner's pick: the blade keeps its line out at his side and rises with the hand; `a` the point ahead; `today` before) (ADR-308; Lab: `gFeet`, `rise`). The roll into a run `?rollRun=0|a` (ADR-roll-run; default `b`, the owner's pick: with the stick held the run comes in from the end of the roll's turn, the kneel skipped; `a` the run over the kneel; `0` the kneel, then the run after the lock) (Lab: `rRun`). The roll's knee `?rollKnee=0` (ADR-roll-knee; default `a`: the kneel spots turn over with him, the knee comes down in front; `0` the right knee flipping round behind) (Lab: `rKnee`). The end of the roll's turn `?rollTurn=0|b` (ADR-roll-turn; default `a`, the owner's pick: the turn eases into upright; `b` carried past and settled back; `0` it stops dead) (Lab: `rTurn`). The idle antics `?antics=0|all|<names>` (default `toss,shoulder,glance,perch`, the
 owner's picks; kata, stretch, palm, shoo behind it) and the fairy's ways `?fairy=0|all|<ways>` (default
 `loops,perch,explore,startle`; `burst` behind it), `?fairyHide=1` the fairy hidden behind him (ADR-322; Lab: `antics`, `fairy`).
-The sword is the crystal blade D, glacier (ADR-318; `?blade=0` the dark steel before, `a|b|c` the looks turned down,
+The Tripo hero (the game's look) carries the owner's knight sword at size e (b's width, 12 cm shorter; ADR-knight-sword, ADR-sword-106, ADR-sword-100, ADR-tripo-guard-run; `?knightSize=d|b` the lengths before; `?sword=today` the crystal blade). The other looks' sword is the crystal blade D, glacier (ADR-318; `?blade=0` the dark steel before, `a|b|c` the looks turned down,
 at the length before the crystal looks (ADR-sword-b, the owner's pick B: 1.12 m; `?bladeLen=` metres added, -0.25 .. 0.3, `0.116` the glacier's length before; `?bladeW=` the blade's width factor); Lab: `blade`; the headless suites build the steel before).
 The hero wears the Tripo segmented look by default (ADR-tripo-default, `GAME_LOOK`, the owner's call 2026-12-06; its fixes are on, `?tripoFix=0` the raw model; `?heroLook=ref11` costume 11, the default before, ADR-291; the headless suites build the Wanderer, `DEFAULT_LOOK`):
 `?heroLook=shroud` the Wanderer as before; kept for later use (ADR-089): `?heroLook=robe|swallow|warden`
@@ -269,6 +270,10 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
     it held 269 GB, almost all PNG frames left behind by capture rigs.)
     - When a clip, sheet or screenshot is made, delete the frames and scratch copies it came from. Keep
       only what the owner still needs, in the project if it must last.
+    - **Make every worktree under `.claude/worktrees/<name>` and nowhere else** (it is git-ignored). Never
+      beside the checkout (`E:\Vibe Coding\Claude Code\gcd-...`, `gcdAbyss-...`), never in the session scratch
+      folder (`.claude-temp`), never in another tool's folder. Sibling folders pile up unseen next to the
+      repo and nothing cleans them (the owner's call, 2026-12-07: 9 of them, several GB).
     - When a worktree's work is done (its PR merged or closed), remove it with `git worktree remove`.
       The branch stays.
     - When the scratch folder has grown to tens of GB, delete other sessions' folders whose newest file

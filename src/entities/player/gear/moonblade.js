@@ -48,7 +48,8 @@ export const SWORD_LOOKS = {
 };
 
 /** ?sword= value → the weapon item id (gear/index.js swordFromUrl; the Lab's 'sword' row). */
-export const SWORD_PARAM = { today: 'wanderer.sword', sheet: 'moon.sheet', ribbon: 'moon.ribbon', crescent: 'moon.crescent' };
+// (`knight`: the owner's knight sword, gear/knightSword.js, ADR-knight-sword)
+export const SWORD_PARAM = { today: 'wanderer.sword', sheet: 'moon.sheet', ribbon: 'moon.ribbon', crescent: 'moon.crescent', knight: 'knight.sword' };
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const lerp = (a, b, t) => a + (b - a) * t;

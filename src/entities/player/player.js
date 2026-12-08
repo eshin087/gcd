@@ -34,6 +34,7 @@ import { chipLook, cutStops } from '../../world/destructibles.js';
 import { mowSwing } from '../../world/grass.js';
 import { KILL_MOVE } from '../../combat/killFrame.js';
 import { chargeBlend, pendingT } from './heavyEntry.js';
+import { tripoGuard } from './tripoPose.js';
 
 // The Wanderer. Owns input → state machine → movement/collision → animation → sword hits → FX.
 // Contract: docs/ARCHITECTURE.md (Player). Combat rules: docs/COMBAT.md + src/combat/rules.js.
@@ -1339,6 +1340,9 @@ export class Player {
 
   // --- block / parry -------------------------------------------------
   _startBlock(blend = 0.08) {
+    // (`?tripoGuard=a|b`, tripoPose.js: on the Tripo hero the hands rise over a little longer; the block itself is up at once)
+    const TG = tripoGuard(this.anim?.rig);
+    if (TG) blend = Math.max(blend, TG.blend);
     this.atk = null;
     this.chargeK = 0;
     if (this.buf.action === 'light' || this.buf.action === 'heavy') this.buf.action = null;
