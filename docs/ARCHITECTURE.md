@@ -1420,7 +1420,11 @@ draws a uuid from Math.random, which the seeded sims replay). The hair is gold (
 builds each slot's item (an empty chest / arms /
 legs slot gets the `base.*` undersuit), merges static meshes per joint + material + slot, and
 returns the usual rig plus `rig.loadout` (slot → id or null) and `rig.slots` (slot → the objects it
-hung on the skeleton). Geometry builders live in `player/heroGeo.js`, the body's measurements in
+hung on the skeleton). `rig.blade` is a joint under `sword` at its origin that the weapon slot hangs on (the weapon item's
+`sword` is the blade): identity unless the blade turns in the hand (the reverse grip, ADR-deathblow-rgrip:
+`anim.revHold` 0..1 sets `anim.bladeRev`, the blade a half turn round the grip's up axis). Everything that reads the
+drawn blade's line (the sweep, contacts, colliders, trails, the fire) reads `rig.blade ?? rig.sword`; the hand's
+frame stays `rig.sword` (the grip hand, the solvers, the toss). Geometry builders live in `player/heroGeo.js`, the body's measurements in
 `player/heroDims.js` (`model.js` re-exports them). `player.loadout`, `player.equip(slot, id | null)`
 and `player.setLoadout(loadout)` swap gear at runtime: the rig is rebuilt under the same root
 (`object3d` and `position` stay the same objects), the animator is recreated (the pose restarts from
