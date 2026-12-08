@@ -8,7 +8,9 @@
   longer doubles as a second fist or blinks open in the heavy charge (`?tripoGripPair=0` before); no loose shards poke out of his coat,
   hips and knees where he bends (`?tripoClean=0` before); no black stripe down the middle of
   his cape, his hood or his limbs (`?tripoSeam=0` before); his sword hand in the guard sits on its forearm, no longer
-  open at the wrist (`?tripoGuardHand=0` before); no
+  open at the wrist (`?tripoGuardHand=0` before); no pieces of his coat show through holes in his
+  trousers (`?tripoSleeve=0` before), and his coat no longer sinks into his legs when he bends (`?tripoPush=0` before); his cloak no longer tears into two pieces
+  held by threads when he lunges (`?tripoBlend=0` before); no
   background through his hood, chest, crotch or bent joints (the same `?tripoSeal=0`). *Added:* two planted heavy charges
   to try, his feet still and his body square (`?tripoCharge=e|f`).
 
@@ -22,3 +24,5 @@
 - gcd's model is cleaner: the loose shards that poked out of his coat, hips and knees when he moved are gone.
 - gcd's cape is one piece again: the black stripe down its back is gone.
 - gcd's sword hand sits right in his guard.
+- gcd's trousers are whole: no more cloth clipping through his legs.
+- gcd's cloak stays in one piece when he lunges.

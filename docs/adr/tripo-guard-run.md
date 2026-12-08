@@ -182,6 +182,43 @@
   - **Found, not changed:** the left glove's wrist is 87 - 90° off its forearm in the guard too (the round-5 pairing keeps it
     on the grip); the bracers' elbow ends are open rings (magenta in the flat render); the coat's inside shows orange from
     the sides where it hangs open.
+- **Round 8: the clipping on his legs** (the owner, 2026-12-07, on the round-7 audit: "still some random floating pieces
+  on the right of the leg and something floating a bit far from the chracter. i'm still seeing a lot of clipping, is that
+  fixable?"). Rendered by layer (the trousers blue, their inside cyan; the coat grey, its inside orange), the clipping had
+  two causes:
+  - **The trousers have holes where the coat's teeth were fused on.** gcd.glb's trousers are open in a zigzag down each
+    thigh and shin, where the AI model joined the coat's torn teeth to them; the cut gave each tooth to the coat, so the
+    trouser's inside showed through every gap, and the art pass outlined each one: what read as pieces of cloth clipping
+    through his legs, standing and moving. **`?tripoSleeve`** (on; `=0` before): a lining inside each thigh and shin
+    (`TRIPO_SLEEVE`, `legGrid` / `sleeveGeometry` in `gear/tripo.js`): rays cast out from the leg's axis (28 round, 16
+    along) find the trouser's own surface, gaps filled round the ring, and a tube is laid 8 mm inside it in the
+    trousers' material, rigid with the leg. The trousers' inside seen (cyan), idle and charge from three sides:
+    74.9k → 10.6k px.
+  - **The coat sinks into the legs when they bend.** The coat bends on costume 11's cloth joints and the legs are rigid,
+    so as a thigh swings (the roll, the cut, the charge) the coat stays behind and the thigh passes through it; a tooth
+    whose middle sinks leaves its tip hanging beside the leg as if loose ("floating pieces on the right of the leg").
+    **`?tripoPush`** (on; `=0` before): each frame after the coat is skinned, every place of it is kept from coming
+    nearer a thigh's or shin's trouser surface (the same rays, a table of 24 rings) than it sat at rest, and never nearer
+    than 12 mm unless it was at rest; pushed straight out from the leg's axis, twice round where the thighs meet. Places
+    of the coat sunk into a leg that were not at rest: idle 2 → 0, guard 4 → 0, charge 6 → 0, run 7 → 1 (0.2 cm), cut
+    8 → 0 (it was 9 cm deep), roll 119 → 5 (9 cm → 2.5 cm). Standing looks as before. Cost: +0.12 ms a frame on this PC
+    (the coat's skin 0.64 ms), each place done once (12,285 corners, 3,194 places) and only those within a leg's reach.
+  - **The cloak torn in two in the lunge** (the owner, the same day, on a still of the heavy's release from his right:
+    "the cloak here looks all messed up and looks like its 2 separate pieces and about to fall apart"). Each point of the
+    cloth takes the nearest joints of its kind (the cape's, the skirt's, the sheet's), so where two kinds meet the weights
+    jumped from one row of triangles to the next, and two corners at one place, from parts with different homes, could
+    disagree. In the release the cape's joints swing back while the skirt's follow the legs: that row tore open, thin
+    bands across the shoulder blades and one over the front thigh, stretched up to 45 times their length (a 50 cm edge
+    from 1 cm), printed as streaks: two pieces held by threads. **`?tripoBlend`** (on; `=0` before; `=<n>` n passes, to
+    tune): at build time every place takes the mean of its corners' weights, then eases 32 times halfway to its
+    neighbours' (`TRIPO_BLEND`, `blendWeights`), the four largest kept. 0.3 s into the release: triangles over 3x their
+    length 225 → 12, those stretched more than 3 cm 375 → 31, the stretch summed 36 m → 1.6 m, the worst edge +48 cm →
+    +10 cm; standing 50 → 1. 8 passes gave 103, 16 gave 55, 32 gave 12. Nothing per frame; 47 ms once as he is built.
+    The roll's sinking with the push on is 21 places with it (5 without): the eased cloth reaches both legs at once.
+  - **"Something floating a bit far from the character"**: the wisp (`presence.js`), the owner's pick; not changed.
+  - **Left, and why:** the coat's torn teeth that lie on the trousers are the model's design: they no longer clip, but
+    they still print as teeth. A model with the cloth made apart from the body would end it; this one cannot be cut
+    cleaner without redrawing it.
 - **Consequences:** guard b and run sword a change the game's hero; every other look reads none of it. The headless
   suites wear the Wanderer and have no `location`, so they never see a switch. The seal adds 260 triangles to the
   cloak's skin (skinned on the CPU with it) and draws the trousers twice (outside and lining), as the cloth already is. The charge waits on

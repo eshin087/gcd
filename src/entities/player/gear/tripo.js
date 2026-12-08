@@ -294,6 +294,134 @@ function fillTube(r, to) {
   g.deleteAttribute('uv');
   return seamless(g, 2 * Math.PI * r[0]);
 }
+/** THE TROUSERS LINED (ADR-tripo-guard-run, round 8; the owner, 2026-12-07, of the 360° audit: "i'm still seeing a lot of
+ *  clipping, is that fixable?"). The model's trousers are not closed: the generator fused the coat's torn teeth onto them
+ *  and left no cloth under the teeth, so each thigh piece's top edge is one zigzag 2.4 m long running 43 cm down the
+ *  thigh (the shins' tops the same, smaller), and through every gap the eye sees the far inside of the trouser leg (the
+ *  lining). Standing as much as moving (the raw model too), and the art pass inks every tooth: the jagged lines across
+ *  his legs. Here a lining fitted inside each thigh and shin: rings along the piece's axis (`from` .. `to` of its
+ *  length, `rings`), on each ring `seg` rays out from the axis to the trousers, the lining `inset` m inside the nearest
+ *  cloth; where a ray finds none (a gap) its radius is carried round from the rays either side. A ring where fewer than
+ *  `min` of the rays find cloth is left out. In the trousers' cloth and tone: hidden inside the leg where it is whole,
+ *  what shows through a gap. `?tripoSleeve=0`: the trousers open as before. */
+export const TRIPO_SLEEVE = Object.freeze({ seg: 28, rings: 16, from: -0.1, to: 1.0, inset: 0.008, min: 0.35, reach: 0.22, part: 0.19 });
+const SLEEVE = TRIPO_FIX && (() => {
+  try {
+    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoSleeve') === '0');
+  } catch {
+    return true;
+  }
+})();
+/** The trousers' surface round part `g` (its joint's space) along the axis from the joint's origin to `to`
+ *  (TRIPO_SLEEVE): `rings` [{ k (along, 0 the joint .. 1 the child), r[seg] (m from the axis; a gap's carried round) }],
+ *  the axis `ax`, the ring's frame `u`, `w`, the length `len`. Read by the lining and by the coat's push (TRIPO_PUSH). */
+export function legGrid(g, to) {
+  const S = TRIPO_SLEEVE, P = g.attributes.position, I = g.index, tc = I ? I.count / 3 : P.count / 3;
+  const len = to.length(), ax = to.clone().normalize();
+  const u = new THREE.Vector3(1, 0, 0);
+  if (Math.abs(u.dot(ax)) > 0.9) u.set(0, 0, 1);
+  u.sub(ax.clone().multiplyScalar(u.dot(ax))).normalize();
+  const w = ax.clone().cross(u);
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+  const h = new THREE.Vector3(), s = new THREE.Vector3(), q = new THREE.Vector3(), o = new THREE.Vector3(), d = new THREE.Vector3();
+  const at = (t, k) => (I ? I.getX(t * 3 + k) : t * 3 + k);
+  // the nearest cloth along a ray (Möller - Trumbore, both faces), or Infinity
+  const cast = () => {
+    let best = Infinity;
+    for (let t = 0; t < tc; t++) {
+      A.fromBufferAttribute(P, at(t, 0)); B.fromBufferAttribute(P, at(t, 1)); C.fromBufferAttribute(P, at(t, 2));
+      e1.subVectors(B, A); e2.subVectors(C, A); h.crossVectors(d, e2);
+      const det = e1.dot(h);
+      if (Math.abs(det) < 1e-9) continue;
+      const f = 1 / det;
+      s.subVectors(o, A);
+      const uu = f * s.dot(h);
+      if (uu < 0 || uu > 1) continue;
+      q.crossVectors(s, e1);
+      const vv = f * d.dot(q);
+      if (vv < 0 || uu + vv > 1) continue;
+      const tt = f * e2.dot(q);
+      if (tt > 0.005 && tt < best) best = tt;
+    }
+    return best;
+  };
+  const rings = [];
+  for (let i = 0; i < S.rings; i++) {
+    const k = S.from + ((S.to - S.from) * i) / (S.rings - 1);
+    const r = new Array(S.seg);
+    let hit = 0;
+    for (let j = 0; j < S.seg; j++) {
+      const a = (j / S.seg) * Math.PI * 2;
+      o.copy(ax).multiplyScalar(k * len);
+      d.copy(u).multiplyScalar(Math.cos(a)).addScaledVector(w, Math.sin(a));
+      const c = cast();
+      r[j] = c < S.reach ? c : null;
+      if (r[j] != null) hit++;
+    }
+    if (hit < S.min * S.seg) continue;
+    // a gap's radius carried round from the cloth either side (linear in the angle; from the rays that found cloth)
+    const cast0 = r.slice();
+    for (let j = 0; j < S.seg; j++) {
+      if (cast0[j] != null) continue;
+      let a = 1, b = 1;
+      while (cast0[(j - a + S.seg) % S.seg] == null) a++;
+      while (cast0[(j + b) % S.seg] == null) b++;
+      const ra = cast0[(j - a + S.seg) % S.seg], rb = cast0[(j + b) % S.seg];
+      r[j] = ra + ((rb - ra) * a) / (a + b);
+    }
+    rings.push({ k, r });
+  }
+  return rings.length < 2 ? null : { ax, u, w, len, rings };
+}
+/** The lining inside part `g` (its joint's space) along the axis from the joint's origin to `to` (TRIPO_SLEEVE), or null. */
+export function sleeveGeometry(g, to) {
+  const S = TRIPO_SLEEVE, G = legGrid(g, to);
+  if (!G) return null;
+  const { ax, u, w, len } = G, rings = G.rings.map((R) => ({ k: R.k, r: R.r.map((x) => Math.max(0.02, x - S.inset)) }));
+  const rMean = rings.reduce((m, R) => m + R.r.reduce((a, b) => a + b, 0) / S.seg, 0) / rings.length;
+  const pos = [], uv = [];
+  const pt = (R, j) => {
+    const a = (j / S.seg) * Math.PI * 2;
+    return ax.clone().multiplyScalar(R.k * len).addScaledVector(u, Math.cos(a) * R.r[j % S.seg]).addScaledVector(w, Math.sin(a) * R.r[j % S.seg]);
+  };
+  const push = (R, j) => {
+    const p = pt(R, j);
+    pos.push(p.x, p.y, p.z);
+    const a = (j / S.seg) * Math.PI * 2;
+    uv.push((a > Math.PI ? a - 2 * Math.PI : a) * rMean, R.k * len);
+  };
+  for (let i = 0; i + 1 < rings.length; i++) {
+    for (let j = 0; j < S.seg; j++) {
+      // outward-facing (the cloth's front faces out)
+      push(rings[i], j); push(rings[i], j + 1); push(rings[i + 1], j + 1);
+      push(rings[i], j); push(rings[i + 1], j + 1); push(rings[i + 1], j);
+    }
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  out.setAttribute('aGUV', new THREE.Float32BufferAttribute(uv, 2));
+  out.setAttribute('aPart', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3).fill(S.part), 1));
+  out.computeVertexNormals();
+  // (the winding outward: flip if the first face's normal points to the axis)
+  const n0 = new THREE.Vector3().fromBufferAttribute(out.attributes.normal, 0), p0 = new THREE.Vector3().fromBufferAttribute(out.attributes.position, 0);
+  const radial = p0.clone().sub(ax.clone().multiplyScalar(p0.dot(ax)));
+  if (n0.dot(radial) < 0) {
+    for (let t = 0; t < pos.length / 9; t++) {
+      for (const name of ['position', 'aGUV']) {
+        const at2 = out.attributes[name], k2 = at2.itemSize, arr = at2.array;
+        for (let c = 0; c < k2; c++) { const x = arr[(t * 3 + 1) * k2 + c]; arr[(t * 3 + 1) * k2 + c] = arr[(t * 3 + 2) * k2 + c]; arr[(t * 3 + 2) * k2 + c] = x; }
+      }
+    }
+    out.computeVertexNormals();
+  }
+  return seamless(out, 2 * Math.PI * rMean);
+}
+/** The lining (TRIPO_SLEEVE) inside joint `j`'s trousers ('thighR', 'shinL', ...) on `at`, to its child at `to`. */
+function sleeve({ M, mesh }, at, j, to) {
+  if (!at || !to || !TRIPO_PARTS[`${j}.pants`]) return;
+  const g = sleeveGeometry(partGeometry(`${j}.pants`, TRIPO_PARTS), to);
+  if (g) mesh(at, g, M[PANTS_COAT ? 'coat' : 'pants']);
+}
 const SEAL = TRIPO_FIX && (() => {
   try {
     return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoSeal') === '0');
@@ -1098,8 +1226,218 @@ class TripoSkin {
       const l = Math.hypot(qx, qy, qz) || 1;
       N[i * 3] = qx / l; N[i * 3 + 1] = qy / l; N[i * 3 + 2] = qz / l;
     }
+    if (this.push) this._push(P);
     this.geo.attributes.position.needsUpdate = true;
     this.geo.attributes.normal.needsUpdate = true;
+  }
+
+  /** TRIPO_PUSH: every point no nearer a leg's cloth than its floor, pushed straight out from the leg's axis. Each
+   *  place once (the cloth's corners stand three to a place, moved alike), only those that can reach the leg, then the
+   *  pushed ones once more (one pushed out of a thigh may land in the other where the thighs meet), then copied to the
+   *  corners that share their place. */
+  _push(P) {
+    const { legs, rep, hit, list } = this.push;
+    let n = 0;
+    for (const leg of legs) n = this._out(leg, P, leg.ids, leg.ids.length, list, n, hit);
+    const m = n;
+    for (const leg of legs) this._out(leg, P, list, m, null, 0, null);
+    for (let k = 0; k < m; k++) hit[list[k]] = 0;
+    if (!m) return;
+    for (let i = 0, c = rep.length; i < c; i++) {
+      const r = rep[i];
+      if (r === i) continue;
+      P[i * 3] = P[r * 3]; P[i * 3 + 1] = P[r * 3 + 1]; P[i * 3 + 2] = P[r * 3 + 2];
+    }
+  }
+
+  /** One leg against the points `ids[0..count)`; a pushed one is listed once in `list` from `n` (when given). */
+  _out(leg, P, ids, count, list, n, hit) {
+    const L = this._m.multiplyMatrices(this._ri, leg.joint.matrixWorld), e = L.elements;
+    // (the joint's frame is rigid: its inverse is the transpose of its turn)
+    const tx = e[12], ty = e[13], tz = e[14], F = leg.floor, q = _q3;
+    // (the cheap tests first: along the leg, then how far from its axis, in root space)
+    const ax = e[0] * leg.ax.x + e[4] * leg.ax.y + e[8] * leg.ax.z;
+    const ay = e[1] * leg.ax.x + e[5] * leg.ax.y + e[9] * leg.ax.z;
+    const az = e[2] * leg.ax.x + e[6] * leg.ax.y + e[10] * leg.ax.z;
+    const lo = leg.k0 * leg.len, hi = leg.k1 * leg.len, far = (leg.rMax + TRIPO_PUSH.reach) ** 2;
+    for (let t = 0; t < count; t++) {
+      const i = ids[t];
+      const dx = P[i * 3] - tx, dy = P[i * 3 + 1] - ty, dz = P[i * 3 + 2] - tz;
+      const al = dx * ax + dy * ay + dz * az;
+      if (al < lo || al > hi || dx * dx + dy * dy + dz * dz - al * al > far) continue;
+      q.x = e[0] * dx + e[1] * dy + e[2] * dz;
+      q.y = e[4] * dx + e[5] * dy + e[6] * dz;
+      q.z = e[8] * dx + e[9] * dy + e[10] * dz;
+      const c = clearance(leg, q);
+      if (c == null || c >= F[i] - 1e-4) continue;
+      // out along the radial by the shortfall, back into the root's space
+      const k = (F[i] - c) / leg._d;
+      q.x += leg._rx * k; q.y += leg._ry * k; q.z += leg._rz * k;
+      P[i * 3] = e[0] * q.x + e[4] * q.y + e[8] * q.z + tx;
+      P[i * 3 + 1] = e[1] * q.x + e[5] * q.y + e[9] * q.z + ty;
+      P[i * 3 + 2] = e[2] * q.x + e[6] * q.y + e[10] * q.z + tz;
+      if (list && !hit[i]) { hit[i] = 1; list[n++] = i; }
+    }
+    return n;
+  }
+}
+const _q3 = new THREE.Vector3();
+
+/** THE CLOTH KEPT OUT OF THE LEGS (ADR-tripo-guard-run, round 8; the owner, 2026-12-07: "i'm still seeing a lot of
+ *  clipping, is that fixable?"). The coat bends on costume 11's skirt and cloak joints and the legs are rigid pieces, so
+ *  as a thigh swings forward or out (the charge, a lunge, the guard's step) the skirt panels and the coat's torn teeth
+ *  stay behind and the thigh passes through them: the cloth's teeth show in pieces on the trousers and their curled tips
+ *  hang beside the leg as if loose. Here, each frame after the cloth bends, every point of it is kept from coming nearer
+ *  the cloth of a thigh or a shin (the trousers' surface: legGrid, the lining's rays, in the joint's space) than it was
+ *  at rest, and never nearer than `margin` (m) unless it was at rest: pushed straight out from the leg's axis. Standing
+ *  as it was; only a bend moves it. The surface as a table of `rows` rings by the lining's rays; `slack` (m) how much
+ *  further than its own reach a place may stray from its rest towards a leg and still be looked at. `?tripoPush=0`: the
+ *  cloth through the legs as before. */
+export const TRIPO_PUSH = Object.freeze({ margin: 0.012, rows: 24, reach: 0.06, slack: 0.1 });
+const PUSH = TRIPO_FIX && (() => {
+  try {
+    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoPush') === '0');
+  } catch {
+    return true;
+  }
+})();
+/** Point `q` (the leg joint's space) against `leg`'s surface: its clearance (m, < 0 inside), or null off the leg; the
+ *  radial (`leg._rx/_ry/_rz`) and its length (`leg._d`) kept for the push. */
+function clearance(leg, q) {
+  const { ax, u, w, len, k0, k1, rows, seg, tab, rMax } = leg;
+  const along = q.x * ax.x + q.y * ax.y + q.z * ax.z, k = along / len;
+  if (k < k0 || k > k1) return null;
+  const rx = q.x - ax.x * along, ry = q.y - ax.y * along, rz = q.z - ax.z * along;
+  const d2 = rx * rx + ry * ry + rz * rz;
+  if (d2 > (rMax + TRIPO_PUSH.reach) ** 2 || d2 < 1e-10) return null;
+  const d = Math.sqrt(d2);
+  let a = Math.atan2(rx * w.x + ry * w.y + rz * w.z, rx * u.x + ry * u.y + rz * u.z);
+  if (a < 0) a += Math.PI * 2;
+  const fj = (a / (Math.PI * 2)) * seg, j0 = Math.floor(fj) % seg, j1 = (j0 + 1) % seg, tj = fj - Math.floor(fj);
+  const fi = ((k - k0) / (k1 - k0)) * (rows - 1), i0 = Math.min(rows - 2, Math.floor(fi)), ti = fi - i0;
+  const r0 = tab[i0 * seg + j0] + (tab[i0 * seg + j1] - tab[i0 * seg + j0]) * tj;
+  const r1 = tab[(i0 + 1) * seg + j0] + (tab[(i0 + 1) * seg + j1] - tab[(i0 + 1) * seg + j0]) * tj;
+  leg._rx = rx; leg._ry = ry; leg._rz = rz; leg._d = d;
+  return d - (r0 + (r1 - r0) * ti);
+}
+/** The legs' surfaces for the coat's push (TRIPO_PUSH), each point's floor read at rest (`P`, root space; `rel`). A
+ *  leg looks only at the places that can reach it: within its length and girth of its joint, however it turns. */
+function legPush(legs, P, rel) {
+  const T = TRIPO_PUSH, seg = TRIPO_SLEEVE.seg, out = [], n = P.length / 3;
+  // (one point per place: the cloth's corners are unshared, three or more to a place, and move alike)
+  const at0 = new Map(), rep = new Int32Array(n), reps = [];
+  for (let i = 0; i < n; i++) {
+    const key = `${P[i * 3]},${P[i * 3 + 1]},${P[i * 3 + 2]}`;
+    let r = at0.get(key);
+    if (r === undefined) { at0.set(key, i); r = i; reps.push(i); }
+    rep[i] = r;
+  }
+  for (const s of ['R', 'L']) {
+    for (const [j, at, to] of [[`thigh${s}`, legs[s]?.thigh, legs[s]?.shin], [`shin${s}`, legs[s]?.shin, legs[s]?.foot]]) {
+      if (!at || !to || !TRIPO_PARTS[`${j}.pants`]) continue;
+      const G = legGrid(partGeometry(`${j}.pants`, TRIPO_PARTS), to.position.clone());
+      if (!G) continue;
+      const k0 = G.rings[0].k, k1 = G.rings[G.rings.length - 1].k, rows = T.rows, tab = new Float32Array(rows * seg);
+      for (let i = 0; i < rows; i++) {
+        const k = k0 + ((k1 - k0) * i) / (rows - 1);
+        let b = 1;
+        while (b < G.rings.length - 1 && G.rings[b].k < k) b++;
+        const A = G.rings[b - 1], B = G.rings[b], f = Math.min(1, Math.max(0, (k - A.k) / (B.k - A.k)));
+        for (let jj = 0; jj < seg; jj++) tab[i * seg + jj] = A.r[jj] + (B.r[jj] - A.r[jj]) * f;
+      }
+      const leg = { joint: at, ax: G.ax, u: G.u, w: G.w, len: G.len, k0, k1, rows, seg, tab, rMax: Math.max(...tab), floor: new Float32Array(n) };
+      const inv = rel(at).invert(), q = new THREE.Vector3(), ids = [];
+      const R = Math.max(Math.abs(k0), Math.abs(k1)) * G.len + leg.rMax + T.reach + T.slack;
+      for (const i of reps) {
+        q.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]).applyMatrix4(inv);
+        const c = clearance(leg, q);
+        leg.floor[i] = c == null ? T.margin : Math.min(c, T.margin);
+        if (q.length() < R) ids.push(i);
+      }
+      leg.ids = Uint32Array.from(ids);
+      out.push(leg);
+    }
+  }
+  return out.length ? { legs: out, rep, hit: new Uint8Array(n), list: new Uint32Array(n) } : null;
+}
+
+/** THE CLOAK IN ONE PIECE (ADR-tripo-guard-run, round 8; the owner, 2026-12-07, on the heavy's release seen from his
+ *  right: "the cloak here looks all messed up and looks like its 2 separate pieces and about to fall apart"). Each point
+ *  of the cloth takes the nearest joints of its kind (the cape's, the skirt's, the sheet's), so where two kinds meet the
+ *  weights jump from one row of triangles to the next, and two corners at one place, from two parts with different
+ *  homes, could even disagree. In a lunge the cape's joints swing back while the skirt's follow the legs, and that row
+ *  stretched up to 40-50 times its length: thin bands across the shoulder blades and over the front thigh that print as
+ *  streaks, the cloak hanging in two pieces held by threads. Here, at build time, every place takes the mean of its
+ *  corners' weights and then `passes` times eases towards its neighbours' (by `k`), the four largest kept: the change
+ *  from one kind to the next spread over a hand's width of cloth. Nothing per frame. `?tripoBlend=0`: the weights as
+ *  before; `=<n>` n passes. */
+export const TRIPO_BLEND = Object.freeze({ passes: 32, k: 0.5 });
+// (`?tripoBlend=<n>`: n passes instead, to tune)
+const BLEND = TRIPO_FIX && (() => {
+  try {
+    const v = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('tripoBlend') : null;
+    return v === '0' ? 0 : Number(v) > 0 ? Math.min(64, Number(v)) : TRIPO_BLEND.passes;
+  } catch {
+    return TRIPO_BLEND.passes;
+  }
+})();
+/** TRIPO_BLEND: the cloth's weights (`IDX` / `WTS`, four a corner; `P` its corners, three to a triangle) eased. */
+function blendWeights(P, IDX, WTS, nAll) {
+  const passes = BLEND, k = TRIPO_BLEND.k, n = P.length / 3;
+  // (only the joints some corner uses: column c is joint used[c])
+  const col = new Int32Array(nAll).fill(-1), used = [];
+  for (let i = 0; i < n * 4; i++) if (WTS[i] > 0 && col[IDX[i]] < 0) col[IDX[i]] = used.push(IDX[i]) - 1;
+  const nJ = used.length;
+  const at = new Map(), place = new Int32Array(n);
+  let m = 0;
+  for (let i = 0; i < n; i++) {
+    const key = `${P[i * 3]},${P[i * 3 + 1]},${P[i * 3 + 2]}`;
+    let p = at.get(key);
+    if (p === undefined) at.set(key, (p = m++));
+    place[i] = p;
+  }
+  const nb = Array.from({ length: m }, () => new Set());
+  for (let t = 0; t + 2 < n; t += 3) {
+    for (let e = 0; e < 3; e++) {
+      const a = place[t + e], b = place[t + ((e + 1) % 3)];
+      if (a !== b) { nb[a].add(b); nb[b].add(a); }
+    }
+  }
+  let w = new Float32Array(m * nJ), nw = new Float32Array(m * nJ);
+  const cnt = new Float32Array(m);
+  for (let i = 0; i < n; i++) {
+    const p = place[i];
+    cnt[p]++;
+    for (let q = 0; q < 4; q++) if (WTS[i * 4 + q] > 0) w[p * nJ + col[IDX[i * 4 + q]]] += WTS[i * 4 + q];
+  }
+  for (let p = 0; p < m; p++) for (let j = 0; j < nJ; j++) w[p * nJ + j] /= cnt[p];
+  const nbs = nb.map((s) => [...s]);
+  for (let r = 0; r < passes; r++) {
+    for (let p = 0; p < m; p++) {
+      const L = nbs[p], o = p * nJ;
+      if (!L.length) { for (let j = 0; j < nJ; j++) nw[o + j] = w[o + j]; continue; }
+      for (let j = 0; j < nJ; j++) {
+        let s = 0;
+        for (const q of L) s += w[q * nJ + j];
+        nw[o + j] = w[o + j] * (1 - k) + (s / L.length) * k;
+      }
+    }
+    [w, nw] = [nw, w];
+  }
+  // (the four largest, summing to one)
+  const top = [], best = new Array(m);
+  for (let p = 0; p < m; p++) {
+    const o = p * nJ;
+    top.length = 0;
+    for (let j = 0; j < nJ; j++) if (w[o + j] > 1e-4) top.push(j);
+    top.sort((a, b) => w[o + b] - w[o + a]);
+    let s = 0;
+    for (let q = 0; q < 4 && q < top.length; q++) s += w[o + top[q]];
+    best[p] = [0, 1, 2, 3].map((q) => (q < top.length && s > 0 ? [used[top[q]], w[o + top[q]] / s] : [0, 0]));
+  }
+  for (let i = 0; i < n; i++) {
+    const b = best[place[i]];
+    for (let q = 0; q < 4; q++) { IDX[i * 4 + q] = b[q][0]; WTS[i * 4 + q] = b[q][1]; }
   }
 }
 
@@ -1200,6 +1538,8 @@ function bendCloth(ctx, homes, { SP, SJ, joints, BY, rel, out }) {
       g.dispose();
     }
   }
+  // (TRIPO_BLEND: the weights eased across the cloth, so no line between two kinds of joint tears open in a lunge)
+  if (BLEND) blendWeights(P, IDX, WTS, all.length);
   // (TRIPO_CORE: the torso's core inside the coat, on the body's joints by height)
   if (SEAL) {
     const C = TRIPO_CORE, n = C.seg, rows = C.rows;
@@ -1305,6 +1645,8 @@ function bendCloth(ctx, homes, { SP, SJ, joints, BY, rel, out }) {
   geo.computeBoundingSphere();
   const binv = all.map((j) => rel(j).invert());
   const skin = new TripoSkin(root, geo, new Float32Array(P), new Float32Array(N), new Uint16Array(IDX), new Float32Array(WTS), all, binv);
+  // (TRIPO_PUSH: the cloth kept out of the legs)
+  if (PUSH && ctx.legs) skin.push = legPush(ctx.legs, P, rel);
   const keep = [mesh(root, geo, M.coat)];
   if (M.lining) keep.push(mesh(root, geo, M.lining));
   for (const m of keep) if (m) m.frustumCulled = false;
@@ -1391,6 +1733,11 @@ export const TRIPO_ITEMS = [
         if (SEAL) {
           for (const [j, at] of [['hip', legs[s].thigh], ['knee', legs[s].shin], ['ankle', legs[s].foot]]) fill(ctx, at, j);
           fill(ctx, legs[s].shin, 'shin', legs[s].foot.position.clone());
+        }
+        // (TRIPO_SLEEVE: the trousers lined, under the coat's teeth)
+        if (SLEEVE) {
+          sleeve(ctx, legs[s].thigh, `thigh${s}`, legs[s].shin.position.clone());
+          sleeve(ctx, legs[s].shin, `shin${s}`, legs[s].foot.position.clone());
         }
       }
     },

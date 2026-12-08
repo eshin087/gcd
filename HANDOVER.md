@@ -203,7 +203,11 @@ not stack history here (that is the devlog's job). Keep each section short.
   says otherwise: no letters' seam (`?tripoSeam=0` before; "the cape still looks like 2 separate parts": the stripe down
   the cape was the letters squeezed where they wrap round, not the cloth), and in the guard the sword a half turn in the
   hand so the glove meets its forearm (`?tripoGuardHand=0` before; "the right hand looks all messed up on the guard"; the
-  blade keeps its line). The
+  blade keeps its line). Round 8, on until the owner says otherwise: the trousers lined under
+  the holes where the coat's teeth were fused on (`?tripoSleeve=0` before) and the coat pushed back out of the legs in a
+  bend (`?tripoPush=0` before); "i'm still seeing a lot of clipping". The far floating thing the owner saw is the wisp. And the cloak's weights eased across
+  it (`?tripoBlend=0` before, 32 passes): "looks like its 2 separate pieces and about to fall apart" in the lunge was a row
+  of cloth torn open where the cape's joints meet the skirt's. The
   sword hand's place on the grip is NOT moved: it sets the reach; ask the owner first.
 - **[owner, 2026-12-02] Smoother joins and gripping feet are ON** (ADR-hero-joins `?joins=c`, ADR-hero-feet-plant
   `?feetPlant=a`; `=0` gives the old motion). Picked on film: a move's way out no longer stops a limb dead, and in his

@@ -183,3 +183,31 @@ in that weird color that helps detect holes that you were testing as well".
 `GUARD_ROLL_T`, `?tripoGuardHand`), `HANDOVER.md`, `docs/tripo-hero-tweaks.md`, the ADR.
 **Tested by:** the in-page measures above; `sheet.mjs --base . --base-query tripoSeam=0&tripoGuardHand=0` (guard: hands,
 close, back, right; idle: back, close, right); `npm test` hero tasks.
+
+### Round 8: the clipping on his legs
+The owner, on the round-7 audit: "still some random floating pieces on the right of the leg and something floating a bit
+far from the chracter. i'm still seeing a lot of clipping, is that fixable?" (kept: the guard hand, "Yes, keep it"; the
+hands' turntable, "Looks right").
+- **Found** by a flat render by layer (`.moves/r8/slot.js`: the trousers blue, their inside cyan; the coat grey, its
+  inside orange): the trousers are open in a zigzag where the AI model fused the coat's teeth onto them, so their inside
+  showed in every gap, in the raw model too; and in a bend the thigh passes through the coat, which stays on its cloth
+  joints, leaving the tips of sunk teeth beside the leg. The far floating thing is the wisp.
+- **`?tripoSleeve`** (on): a lining tube 8 mm inside each thigh and shin, laid on the trouser's own surface found by
+  rays from the leg's axis (`legGrid`). Cyan seen: 74.9k → 10.6k px (idle, charge; three sides). The first gap-filling
+  read its own filled values; it reads the casts only now.
+- **`?tripoPush`** (on): TripoSkin pushes the coat back out of the legs each frame, never nearer the trouser than at rest
+  (`.moves/r8/sink.js` counts the places sunk: roll 119 → 5, cut 8 → 0, charge 6 → 0). First cut cost 1.5 ms a frame:
+  every corner, every leg, twice; now each place once, only within a leg's reach, the cheap tests first: +0.12 ms.
+- **The cloak in two pieces in the lunge** (the owner, on a still of the heavy's release from his right). Frame by frame
+  (`.moves/r8/stretch.js`: each cloak triangle's longest edge against its rest length, painted pink / yellow / red at 1.4x /
+  2x / 3x): rows of cloth torn open across the shoulder blades and over the front thigh, edges stretched up to 45x, where
+  the weights jump between the cape's joints and the skirt's. `?tripoBlend` (on): the weights eased across the cloth at
+  build time, 32 passes (8: 103 torn rows' triangles left, 16: 55, 32: 12; today 225). Gotchas: the hidden pane's heavy
+  fails every other try (stamina): retry until the state is `heavy`; `__noLean` lays the release's flat render on its
+  side: leave the lean on for it.
+
+**Files (round 8):** `gear/tripo.js` (`TRIPO_SLEEVE`, `legGrid`, `sleeveGeometry`, `TRIPO_PUSH`, TripoSkin `_push`,
+`TRIPO_BLEND`, `blendWeights`),
+`HANDOVER.md`, `docs/tripo-hero-tweaks.md`, the ADR.
+**Tested by:** the in-page measures above; `sheet.mjs --base . --base-query tripoSleeve=0&tripoPush=0` (idle, charge,
+dodge), and with `&tripoBlend=0` (charge, dodge); `npm test` hero tasks.
