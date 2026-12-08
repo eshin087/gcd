@@ -367,7 +367,11 @@ const PRE = { lent: false, armed: false, t0: -1, last: -1, path: new Float32Arra
 /** The kill frame's contact hold for the switch (null: the kill frame's own). */
 export const lanceHold = () => (lanceOn() ? LANCE_LOOK.hold[V(DB_LANCE.mode)] : null);
 /** The slow motion after the frames (null: the kill frame's own). */
-export const lanceSlow = () => (lanceOn() ? LANCE_LOOK.slow[V(DB_LANCE.mode)] : null);
+/** The iai's slow motion after its burst (the owner, 2026-12-07, "still too slow": the lance's [1.1, 0.34], min-merged with
+ *  the kill hold's 0.03, held the world and gcd near still for 1.1 s): short, and SET, not merged, so it runs at its own
+ *  scale and the stick moves him through it. */
+export const IAI_SLOW = Object.freeze(Object.assign([0.3, 0.45], { set: true }));
+export const lanceSlow = (kf) => (lanceOn() ? (iaiLast(kf) ? IAI_SLOW : LANCE_LOOK.slow[V(DB_LANCE.mode)]) : null);
 
 /** The impact frames for the switch (null: the kill frame's own). */
 /** The palette the kill frame lends the void slot for the finisher's lance, or null for its own pick (m: glare, flat). */

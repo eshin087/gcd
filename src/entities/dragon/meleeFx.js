@@ -24,6 +24,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
  * it bursts out (a puff at the maw).
  */
 export function snapFire(fx, st, dt, mouth, yaw, pitch, range, u, first) {
+  mouth = fx.fireFrom?.(mouth) ?? mouth; // (from the GLB's jaws when it draws them)
   if (!mouth || !Number.isFinite(mouth.x + mouth.y + mouth.z + yaw)) return;
   const sa = Math.sin(yaw), ca = Math.cos(yaw);
   const fade = u > 0.75 ? Math.max(0.2, 1 - (u - 0.75) / 0.25) : 1;
@@ -61,6 +62,7 @@ export function snapFire(fx, st, dt, mouth, yaw, pitch, range, u, first) {
 
 /** The heat left in the jaws as the gout dies: a few licks of flame and smoke at the maw. */
 export function snapSmoke(fx, st, dt, mouth, fwd) {
+  mouth = fx.fireFrom?.(mouth) ?? mouth;
   if (!mouth || !Number.isFinite(mouth.x + mouth.y + mouth.z)) return;
   st.smokeAcc = (st.smokeAcc ?? 0) + dt * 14;
   while (st.smokeAcc >= 1) {

@@ -5,6 +5,7 @@ import { distPointSegment } from '../../core/math.js';
 import { K_FIRE, K_SMOKE, K_VOID } from '../enemies/duelist/fx.js';
 import { incantInk } from './incantation.js';
 import { phoenixOn, phoenixStep, drawPhoenix } from './phoenix.js';
+import { fireSpitOn, spitTime } from './fireWarn.js';
 
 // The drakeling's look (`?drakeling=a|b`, a the default; _drawDrake): a a body of fire (a dim core in
 // a hot rim), b a dark wyrm of smoke with burning seams. Read once (headless runs have no location).
@@ -165,12 +166,24 @@ export class Brood {
       c.vy = 7;
       c.fx = ox / ol;
       c.fz = oz / ol;
+      // a phoenix is spat out of the jaws to its sigil first (fireWarn.js FIRE_SPIT; phoenix.js emerge): it flies
+      // there inside its emerge (no cut, no strike), bursts out of the circle as it lands
+      c.spitT = 0;
+      const jaws = c.phx && fireSpitOn() && d.rig?.pt?.mouth ? (d.fx?._jaws?.(d.rig.pt.mouth) ?? d.rig.pt.mouth) : null;
+      if (jaws && Number.isFinite(jaws.x + jaws.y + jaws.z)) {
+        c.spitTo = { x: c.x, y: c.y, z: c.z, vx: c.vx, vy: c.vy, vz: c.vz };
+        c.spitFrom = { x: jaws.x, y: jaws.y, z: jaws.z };
+        c.spitT = Math.min(spitTime(jaws, c.x, c.y, c.z), BROOD.phoenix.emerge * 0.7);
+        c.x = jaws.x;
+        c.y = jaws.y;
+        c.z = jaws.z;
+      }
       for (let i = 0; i < SEGS; i++) {
         c.chain[i * 3] = c.x;
         c.chain[i * 3 + 1] = c.y - i * LINK;
         c.chain[i * 3 + 2] = c.z;
       }
-      this._burstOut(c);
+      if (!(c.spitT > 0)) this._burstOut(c);
     } else {
       c.hp = 1;
       c.life = WP.life;

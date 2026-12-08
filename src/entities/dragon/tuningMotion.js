@@ -152,3 +152,151 @@ export const WYRM_PAW = Object.freeze({
   //    (the paws off the ground, the wings snapped open) and slams
   quake: Object.freeze({ lower: 0.46, pitch: 0.18, spread: 0.0, paws: [2.4, 3.1], head: [0, 1.6, 4.6], shake: [0.05, 37], heave: 0.78, heavePitch: -0.5, heaveLower: -0.18, heavePaws: [1.7, 2.6, 3.0], heaveSpread: 0.95 }),
 });
+
+/** THE PAW BLOWS MOVED BY THE BODY (ADR-wyrm-paws, `?wyrmPaws=c`; '0' the blows before). The owner marked every
+ *  kind of paw blow (2026-12-07): natural the leap stomp, the quake stomp and the pounce, OK the rear-up ("the leg
+ *  peak ... not so high"), bad the claw swipe, the claws left and right, the overhead smash and the jab. Measured on
+ *  those films (the wrist against the chest, in the body's frame): in every natural one the paw never rises above
+ *  the chest (1.1 - 2.2 m under it), stays on its own side (1.3 m or more out), and the HEIGHT comes from the body (the
+ *  chest up to 8.7 - 9.3 m in the leap and the pounce, the body pitched up 27 deg in the quake, 47 in the rear-up). In
+ *  every bad one the paw went 2.0 - 3.4 m ABOVE the chest, crossed the midline, and the body hardly moved (pitch 9
+ *  deg): a leg lifted like an arm. A first rebuild (`b`, lifted paths, the body as before) was turned down too.
+ *  Here the body does it: it sits back on its haunches nose-up (a planted foreleg cannot follow the chest up, so the
+ *  rig sits it back: the rear-up's way, on one paw), the striking paw held under and beside the chest (chest frame,
+ *  as the rear-up holds both, `lift`), then the body drops forward and the paw comes down with it. `pitch` rad,
+ *  nose-up negative; positions in model units, x mirrored by the paw's side: `lift` in the chest's frame, the rest in
+ *  the root frame. */
+export const WYRM_PAWS = Object.freeze({
+  // THE SWIPE (claw, emberRake, the swipe): sat back and rolled off the striking side, the paw raised out beside the
+  // chest under it; then the body drops forward and twists into it and the paw rakes out-forward and down (p1) to the
+  // ground in front of its own shoulder (p2). `hold`: a held claw's paw lifts this much more. The reach's aim (ADR-304)
+  // shifts the rake sideways only while it ends no nearer the midline than `inner` (on its own side) and swings out
+  // at most to `out`.
+  swipe: Object.freeze({ lift: [1.7, -1.6, 1.15], pitch: -0.32, roll: 0.18, coil: 0.14, drop: 0.2, lower: 0.32, twist: 0.32, p1: [2.1, 0.8, 4.0], p2: [0.85, 0.2, 4.4], hold: 0.12, inner: 0.7, out: 2.4, turn: 0.15, lunge: 0.25, set: -0.35 }),
+  // THE ONE-PAW STOMP (the white overhead): sat back further (less than the rear-up's 47 deg, "not so high"), the paw
+  // raised in front under the chest; then the body drops and the paw comes straight down on the hero over a top
+  // `top` above the line between them
+  stomp: Object.freeze({ lift: [1.2, -1.5, 1.45], pitch: -0.42, drop: 0.26, lower: 0.34, top: 0.25 }),
+});
+
+/** THE KEYED CLAW BLOWS (ADR-wyrm-claws, `?wyrmPaws=d`; clawKeys.js). The owner on `c`: "still looks really stiff and
+ *  unnatural". Filmed side-on with the bones drawn, `c`'s windup eased the paw to one spot by 40 % of it and held it
+ *  there still for ~0.4 s, the elbow cocked out, up and behind (a wing, not a paw); the strike eased in and out evenly;
+ *  the paw a rigid block on the forearm. Here every blow is a timeline of KEYS played on a spline (arcs, slow into
+ *  and out of each extreme, fast through the contact, no held pose): `ph` the phase (w windup, a active, r recovery)
+ *  and `k` how far through it; `toe` the claws (chest frame: x out on the striking side, y up, z forward; model
+ *  units), `dir` the claws' direction from the wrist (curled back as the paw lifts, snapped forward in the strike),
+ *  `pole` the elbow's side; the body's `pitch` (nose-down +), `roll` (the striking side up +) and `twist` (the chest turned toward the striking side +: coiled; − into the sweep) and
+ *  `lower` (a crouch +) on their own keys, the body a little ahead of the paw. `plant`: the recovery key where the paw
+ *  lands (it plants there, at `plantAt`: root frame x, z on the ground, by its home). Every
+ *  `toe` key stays within the leg's reach of the shoulder (about 2.7 from (1, -0.12, 0.65)): the body brings it further. `turn` / `lunge`: the root's turn (rad) and travel (model units)
+ *  through the active (`turn` into the sweep, away from the striking side; both on a bell leaning early, no jolt at
+ *  either end). `lead`: the body's keys play this far (s) ahead of the paw's, so the body moves first. */
+export const WYRM_CLAW = Object.freeze({
+  rake: Object.freeze({
+    turn: 0.15, lunge: 0.3, plant: 0.36, plantAt: [1.5, 2.3], plantAim: 0.2, hold: 0.1, restep: null, lead: 0.1,
+    keys: Object.freeze([
+      // the weight comes off the paw: a small dip, the heel peels up, the claws last off the ground
+      { ph: 'w', k: 0.22, toe: [1.36, -2.5, 1.32], dir: [0.05, -0.97, -0.15], pole: [0.25, -0.35, -0.9], pitch: -0.04, roll: 0.08, twist: 0.03, lower: 0.05 },
+      // lifted under the chest, curled (the claws back), the body sitting back and rolling onto the other foreleg
+      { ph: 'w', k: 0.58, toe: [1.55, -1.95, 1.45], dir: [0.1, -0.6, -0.8], pole: [0.4, -0.55, -0.7], pitch: -0.2, roll: 0.14, twist: 0.1, lower: -0.04 },
+      // cocked: raised in front of the shoulder and a little out, the paw curled and hanging (claws back), the elbow
+      // down under the forearm, the chest turned toward the paw (its shoulder drawn back: the coil), slow into it
+      { ph: 'w', k: 1.0, toe: [1.7, -1.35, 1.35], dir: [0.15, -0.75, -0.65], pole: [0.3, -0.8, -0.5], pitch: -0.3, roll: 0.17, twist: 0.2, lower: -0.08 },
+      // the body leads: it uncoils (the chest turning into the sweep) and starts down while the paw swings out wide,
+      // the wrist still trailing
+      // (a short way from the cock: a strike from rest keeps speeding up into the contact. Out 0.65 and 0.7 forward
+      // here, the paw rushed out and slowed (46 -> 15 cm a frame on film, a hitch) before the sweep)
+      // (the claws already turning forward: flipped from out [0.6, -0.7, 0.1] in the next 0.075 s they dragged the
+      // wrist back against the swing, 41 -> 18 cm a frame)
+      { ph: 'a', k: 0.3, toe: [1.95, -1.55, 1.75], dir: [0.3, -0.75, 0.45], pole: [0.6, -0.45, -0.6], pitch: -0.04, roll: 0.15, twist: 0.06, lower: 0.12 },
+      // the contact: across the front at full speed, the chest turned into it, the claws snapped forward and in
+      { ph: 'a', k: 0.6, toe: [1.35, -1.95, 2.55], dir: [-0.45, -0.5, 0.74], pole: [0.5, -0.6, -0.6], pitch: 0.16, roll: 0.1, twist: -0.16, lower: 0.18 },
+      // the follow-through: still going, slowing, down toward the ground in front of the chest
+      { ph: 'a', k: 1.0, toe: [1.0, -1.45, 2.3], dir: [-0.75, -0.55, 0.35], pole: [0.4, -0.75, -0.5], pitch: 0.2, roll: 0.06, twist: -0.28, lower: 0.22 },
+      // the body sinks on (overshoots a little) as the paw is drawn back out under its shoulder, the claws turning
+      // down to land; it is set down at its home (`plant`), the weight comes onto it, the body settles back up
+      { ph: 'r', k: 0.12, toe: [1.3, -1.15, 1.95], dir: [-0.2, -0.75, 0.6], pole: [0.3, -0.5, -0.8], pitch: 0.22, roll: 0.03, twist: -0.26, lower: 0.25 },
+      { ph: 'r', k: 0.28, dir: [0.05, -0.88, 0.47], pole: [0.15, -0.1, -0.98] },
+      { ph: 'r', k: 0.45, pitch: 0.1, roll: 0, twist: -0.12, lower: 0.14 },
+      { ph: 'r', k: 1.0, pitch: 0, roll: 0, twist: 0, lower: 0 },
+    ]),
+  }),
+  // THE SWAT (`?wyrmPaws=f`, the rake's place). The owner on `e`: "the arm is too stiff and make it like look its going to
+  // swat a fly and do a sideways swipe and hit the ground naturally. right now it looks like its hitting the air with no
+  // impact and weight". On `e`'s film the paw crossed the front 0.4 - 0.9 m off the ground, skimmed it for two frames
+  // (0.97 s), rose again and only landed 0.35 s after the strike: a sweep through the air. Here the paw is cocked OUT
+  // WIDE on its own side (in front of the shoulder, the elbow folded, the paw cocked back on its wrist: `curl`, rad,
+  // the GLB's paw about its wrist's hinge while lifted; -23 degrees of bend at the cock on the model, inside the stomps'
+  // -39 .. 6; `sole`, 0 .. 1: how far the lifted paw is rolled, its pad and claws toward the hero, the owner
+  // 2026-12-07: "the paw bottom needs to be showing when it lifts its paw" (palm up was "the opposite way");
+  // glbModel.js PAD_TURN),
+  // swings out and across the front, the elbow opening and
+  // the wrist trailing, and comes down INTO the ground in the strike (`slap`: the plant key in the active, its speed
+  // kept into the ground; the claws then drag `drag` model units on the way it was going over `dragT` s, slowing, and
+  // plant): dust, a short gash, a small shake. The body falls with it: its drop is keyed onto the slap (a short `lead`:
+  // with `e`'s 0.1 s and the drop keyed through the strike, the chest fell 1.7 m before the paw was down and the ground
+  // came up to meet the paw out wide, half way through the sweep), sinks on as the paw lands (the crouch's overshoot)
+  // and the paw stays planted under the weight `slap.hold` s (the gait would step it home at once: it lands a stride
+  // from its home) before it steps home. `plantAt`: the slap, root frame (x on the striking side, z ahead); `chainAt`
+  // the same in a string (nearer its home: the next windup sits the body back).
+  swat: Object.freeze({
+    // (`lungeFar`: model units the body lunges on, at most, after a hero standing past the paw's reach of the ground:
+    // the shoulder and the slap carried on together; clawKeys.js clawAim)
+    turn: 0.18, lunge: 0.3, lungeFar: 0.4, plantPh: 'a', plant: 0.72, plantAt: [0.95, 3.7], chainAt: [1.15, 3.4], plantAim: 1, hold: 0.1, restep: null, lead: 0.05,
+    // (`chainDrag` / `chainDragT`: in a string the drag is shorter and ends inside the strike, the paw is not held and the
+    // gait steps it home at once: clawKeys.js SWAT_CHAIN. `shY`: the shoulder's height at the slap, model units (measured
+    // 3.41 m), for the aim's reach: clawKeys.js clawAim)
+    slap: Object.freeze({ drag: 0.35, dragT: 0.1, shake: 0.1, hold: 0.3, chainDrag: 0.2, chainDragT: 0.05, shY: 1.85 }),
+    keys: Object.freeze([
+      // the weight comes off the paw: a small dip, the heel peels up, the wrist starting to curl
+      { ph: 'w', k: 0.18, toe: [1.42, -2.45, 1.38], curl: 0.15, sole: 0.1, pitch: -0.04, roll: 0.08, twist: 0.04, lower: 0.06 },
+      // lifting out to its side, the elbow folding, the body sitting back and rolling onto the other foreleg
+      { ph: 'w', k: 0.55, toe: [2.0, -1.75, 1.4], curl: 0.45, sole: 0.75, pitch: -0.2, roll: 0.17, twist: 0.15, lower: -0.03 },
+      // cocked: out wide in front of the shoulder, the elbow folded, the paw curled; the chest turned toward it (the coil)
+      { ph: 'w', k: 1.0, toe: [2.55, -1.1, 1.65], curl: 0.6, sole: 1, pitch: -0.3, roll: 0.22, twist: 0.26, lower: -0.08 },
+      // the body starts to uncoil; the paw starts across and down, the elbow opening, the wrist still curled (trailing)
+      { ph: 'a', k: 0.3, toe: [2.5, -1.35, 2.05], curl: 0.45, sole: 0.6, pitch: -0.14, roll: 0.15, twist: 0.1, lower: 0.03 },
+      // across the front and down, speeding up, the wrist opening
+      { ph: 'a', k: 0.55, toe: [1.95, -1.6, 2.45], curl: 0.15, sole: 0.1 },
+      // (the slap at plant, `plantAt`: flat)
+      { ph: 'a', k: 0.72, curl: 0, sole: 0 },
+      // the body falls with the slap: pitched onto the paw, dropped, turned into the sweep
+      { ph: 'a', k: 0.85, pitch: 0.22, roll: -0.02, twist: -0.22, lower: 0.3 },
+      // the weight lands on it: the body sinks on (overshoots), holds, settles back up
+      { ph: 'r', k: 0.15, pitch: 0.28, roll: -0.04, twist: -0.27, lower: 0.38 },
+      { ph: 'r', k: 0.35, pitch: 0.25, roll: -0.03, twist: -0.24, lower: 0.34 },
+      { ph: 'r', k: 0.65, pitch: 0.08, roll: 0, twist: -0.08, lower: 0.1 },
+      { ph: 'r', k: 1.0, pitch: 0, roll: 0, twist: 0, lower: 0 },
+    ]),
+  }),
+  // (the rake inside a string, clawCombo and the flurries, `rakeChain`: its recovery runs squeezed under the next blow's
+  // windup, so the paw is not drawn home: it comes down where the strike left it, straight down, and stands there for
+  // the next blow; the gait steps it when it must: clawKeys.js CHAIN, built from the rake)
+  // THE ONE-PAW SMASH (the white overhead: the sky hammer's): sat back, the paw raised in front under the chest,
+  // curled; then the body drops forward and the paw comes over and down onto the hero, the claws turning down to land
+  // flat, at full speed into the ground (the strike's last key is the smash point, OVERHEAD's aim: `to`); it plants
+  // there as the strike ends (`plantPh` 'a', `plant` 1) and the body sinks onto it, then pushes back up. No sideways
+  // aim (`aim` false: the smash point is the aim).
+  smash: Object.freeze({
+    turn: 0, lunge: 0, plantPh: 'a', plant: 1, plantAt: null, aim: false, hold: 0.1, restep: null, lead: 0.1,
+    keys: Object.freeze([
+      // the weight comes off the paw, the body starts to sit back
+      { ph: 'w', k: 0.2, toe: [1.3, -2.45, 1.4], dir: [0.05, -0.97, -0.1], pole: [0.2, -0.35, -0.9], pitch: -0.08, roll: 0.04, twist: 0.04, lower: 0.03 },
+      // lifting, curled, the body sitting back onto its haunches
+      { ph: 'w', k: 0.55, toe: [1.35, -1.75, 1.6], dir: [0.05, -0.6, -0.8], pole: [0.25, -0.6, -0.75], pitch: -0.26, roll: 0.07, twist: 0.1, lower: -0.03 },
+      // raised in front of the shoulder and out beside the chest (it reads from the front), the elbow down under it,
+      // the paw hanging curled; slow into it
+      { ph: 'w', k: 1.0, toe: [1.6, -1.3, 1.7], dir: [0.05, -0.55, -0.83], pole: [0.3, -0.85, -0.45], pitch: -0.36, roll: 0.08, twist: 0.12, lower: -0.05 },
+      // the body leads down; the paw pushed forward over the top, uncurling (kept high until late: at k 0.4 and 1.25
+      // under the chest it met the hero 0.13 s before its cue; integ pawtells, timing)
+      { ph: 'a', k: 0.7, toe: [1.5, -0.6, 2.1], dir: [0, -0.85, 0.5], pole: [0.2, -0.6, -0.75], pitch: -0.08, roll: 0.03, twist: 0.04, lower: 0.06 },
+      // (the smash point, `to`) the claws down and forward, flat to land, the elbow back as it stands
+      { ph: 'a', k: 1.0, dir: [0.05, -0.88, 0.47], pole: [0.15, -0.1, -0.98], pitch: 0.24, roll: -0.04, twist: -0.04, lower: 0.3 },
+      // the weight lands on it: the body sinks on (overshoots), then pushes back up
+      { ph: 'r', k: 0.12, pitch: 0.28, roll: -0.04, twist: -0.04, lower: 0.36 },
+      { ph: 'r', k: 0.5, pitch: 0.1, roll: 0, twist: 0, lower: 0.12 },
+      { ph: 'r', k: 1.0, pitch: 0, roll: 0, twist: 0, lower: 0 },
+    ]),
+  }),
+});

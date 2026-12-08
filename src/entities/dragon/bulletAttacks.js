@@ -68,6 +68,10 @@ export function headYaw(d) {
   return Math.atan2(f.x, f.z);
 }
 
+/** Where the fire leaves the jaws: rig.pt.mouth, moved to the GLB's jaws when the model draws them (fx._jaws; a shared
+ * temporary, read it at once). The bullet flies from where it is drawn. */
+const jaws = (d) => d.fx?.fireFrom?.(d.rig.pt.mouth) ?? d.rig.pt.mouth;
+
 /** Horizontal distance and bearing from the mouth to the hero (out.D, out.th). */
 function mouthGeo(d, out) {
   const m = d.rig.pt.mouth, p = d.sense.pos;
@@ -84,7 +88,7 @@ const _geo = { D: 0, th: 0 };
  * over). Returns the record or null.
  */
 export function spit(d, kind, attack, dyaw, speed, grp = -1, life = 0) {
-  const m = d.rig.pt.mouth;
+  const m = jaws(d);
   const b = d.bullets.spawn(kind, attack, m.x, m.y, m.z, headYaw(d) + dyaw, speed, grp, life);
   if (b) {
     const p = d.sense.pos, D = Math.hypot(p.x - m.x, p.z - m.z);
@@ -272,7 +276,7 @@ function coneCue(d, attack, kind, tFire, speed) {
   if (fl >= FL) return;
   const tt = Math.max(0, tFire) + fl;
   if (tt > FL + (orb ? 0.04 : 0) || tt < BK.cueMin + (orb ? 0.03 : 0)) return;
-  const m = d.rig.pt.mouth;
+  const m = jaws(d);
   d.bullets.cue(kind, attack, orb ? TELL.RED : TELL.NORMAL, tt, m.x, m.y, m.z);
 }
 
@@ -318,7 +322,7 @@ function streamCue(d, a) {
   const FL = TUNING.flashLead;
   const G = mouthGeo(d, _geo);
   if (!Number.isFinite(G.D + G.th)) return;
-  const m = d.rig.pt.mouth;
+  const m = jaws(d);
   const R = BK.ember.r + playerR(d.game);
   const fl = Math.max(0, G.D - R) / ES.speed;
   if (fl < FL && a.t < a.barkAt) {
@@ -582,7 +586,7 @@ function burstCue(d, a) {
   const spacing = n > 1 ? (2 * (e.orb ? FV.orbSpread : FV.spread)) / (n - 1) : 0;
   const q = e.off === 0 ? 0 : 0.5; // spacings from the hero to the nearest bullet (the head is on him)
   if (G.D * Math.sin(Math.min(1.5, q * spacing)) > R) return;
-  const m = d.rig.pt.mouth;
+  const m = jaws(d);
   d.bullets.cue(e.orb ? BULLET.ORB : BULLET.EMBER, 'fanVolley', e.orb ? TELL.RED : TELL.NORMAL, tt, m.x, m.y, m.z);
 }
 

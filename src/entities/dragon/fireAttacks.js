@@ -1273,7 +1273,7 @@ const APOC = MR.looks?.[APOC_LOOK] ?? MR.looks?.a ?? {};
 const AIR_APOC = APOC_LOOK === 'c';
 
 function fireBolt(d, a) {
-  const m = d.rig.pt.mouth;
+  const m = d.fx.fireFrom?.(d.rig.pt.mouth) ?? d.rig.pt.mouth; // (from the GLB's jaws when it draws them)
   const cone = APOC.cone ?? MR.missileCone;
   const ang = Math.random() * Math.PI * 2, tilt = Math.random() * cone, sp = MR.missileSpeed;
   // (leaning a little toward the camera (+z): the game camera looks north and down, so a column

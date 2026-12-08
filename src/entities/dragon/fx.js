@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { TUNING, SCALE } from './tuning.js';
 import { wallWind, carryFire } from './wallReach.js';
 import { DuelFx } from '../enemies/duelist/fx.js';
+import { FIRE_WARN, FIRE_SPIT, waveSparkOn, fireJawsOn } from './fireWarn.js';
+import { TELL } from '../../combat/rules.js';
 
 /** A blast as a blow on the world (world.impact). */
 const FIRE_BLOW = Object.freeze({ kind: 'blast', by: 'boss', falloff: TUNING.world.falloff, hot: true }); // (weaker toward its rim; its floor mark is charred)
@@ -19,6 +21,9 @@ const FIRE_BLOW = Object.freeze({ kind: 'blast', by: 'boss', falloff: TUNING.wor
 const S = SCALE;
 const EMBER = ".'`*";
 const DUST = ",.`:'";
+// the fire warning's smoke letters (fireSmoke): soft, round, pale; SMOKE_COL their grey before they fade to dust
+const SMOKE_GLYPHS = "~-:.oc'";
+const SMOKE_COL = [0.78, 0.76, 0.72];
 // the timing cues' scale (DuelFx.tellFlash's k: 1 = a human's): the wyrm's are half again as big
 const TELL_K = 1.5;
 // parry sparks: hot white core, white + gold sparks (blue parries are bigger, not blue)
@@ -27,6 +32,13 @@ const PARRY_GOLD = [3.4, 2.3, 0.75];
 const PARRY_END = [0.8, 0.5, 0.2];
 const PARRY_LIGHT = [1, 0.88, 0.62];
 const rand = (a, b) => a + Math.random() * (b - a);
+// (the fire warning's and the spat bolts' own stream, fireWarn.js: never Math.random, which the seeded sims replay)
+let _wrN = 0;
+const wr = (a, b) => {
+  _wrN = (_wrN + 1) % 1e6;
+  const h = Math.sin(_wrN * 12.9898 + 78.233) * 43758.5453;
+  return a + (h - Math.floor(h)) * (b - a);
+};
 // scorch + ground flames along the breath: [distance from the mouth, radius] (v0.1 metres)
 const SCORCH_STEPS = [[4, 1.4], [6.5, 1.7], [9, 2.0], [11.5, 2.2]];
 // fire hazards / spells / flight (dragon-fire): atlas glyphs and linear HDR colours
@@ -825,6 +837,11 @@ export class DragonFx {
     return this._mouthAt.copy(m).add(s);
   }
 
+  /** Where a bolt, bullet, shell or gout leaves the jaws: _jaws, unless `?fireJaws=0` (the lip line as before; ADR-fire-tells). */
+  fireFrom(m) {
+    return fireJawsOn() ? this._jaws(m) : m;
+  }
+
   /** Embers leaking from the mouth / nostrils while the throat charges. */
   mouthEmbers(dt, mouth, rate, fwd, up = 0) {
     mouth = this._jaws(mouth);
@@ -891,7 +908,8 @@ export class DragonFx {
    * `volley`: shared {hitDone} so a whole volley damages the player at most once.
    * Returns the shell's flight time (s) to the ground, 0 if no shell slot was free.
    */
-  launchFireball(from, target, volley = null) {
+  launchFireball(from, target, volley = null, flank = false) {
+    from = this.fireFrom(from); // (from the GLB's jaws when it draws them)
     const T = TUNING.attacks.fireball;
     const slot = this.projectiles.find((p) => !p.alive);
     if (!slot) return 0;
@@ -904,6 +922,8 @@ export class DragonFx {
     slot.trail = 0;
     slot.smoke = 0;
     slot.hold = 0;
+    slot.flight = flight;
+    slot.cue = flank && waveSparkOn(); // (a flank shell's own spark, fireWarn.js: the first shell's is its beat's)
     slot.p.copy(from);
     slot.v.set(dx / flight, (0 - from.y + 0.5 * T.gravity * flight * flight) / flight, dz / flight);
     slot.light = this._light({ x: from.x, y: from.y, z: from.z, color: [1, 0.55, 0.2], intensity: 4.6, radius: 10, fade: 0.2, flicker: 0.35 });
@@ -944,6 +964,12 @@ export class DragonFx {
         continue;
       }
       pr.light?.set(p.x, p.y, p.z);
+      if (pr.cue && pr.age >= pr.flight - TUNING.flashLead) {
+        // its spark, flashLead s before it lands (a white glint: the volley is an ordinary blow; no event, the
+        // first shell's beat carries the cue's sound and the timing)
+        pr.cue = false;
+        this.tells?.hazardFlash?.(TELL.NORMAL, p.x, p.y, p.z, 1.1);
+      }
       // the shell: a ball of fire. Two held blobs on top of each other, a white-hot heart inside an
       // orange skin (exactly one copy a frame, see _hold); behind it the heat it sheds, a burning tail
       const life = this._hold(pr, 'hold', dt);
@@ -1134,6 +1160,93 @@ export class DragonFx {
     this._ripple(x, z, 0.85, 1.2 * S, r1, 0.75, 0.48, 0.8, 0.3, 2.2, 0.42);
     this._ripple(x, z, 0.85, 1.0 * S, r1 * 0.82, 0.9, 0.34, 0.75, 0.32, 2.2, 0.48);
     this._shock(x, z, 1.4 * S, r1 * 0.7, 0.7, 0.45 * s, 0, 0.05, 'b');
+  }
+
+  /**
+   * The fire warning (fireWarn.js): smoke puffing out of the nostrils and the jaws before a fire move, `k` 0 -> 1 toward
+   * its cue (quicker, thicker, faster, with embers from the jaws). Grey smoke letters in the fire field.
+   */
+  fireSmoke(dt, nostrils, mouth, fwd, k) {
+    const W = FIRE_WARN, lerp = (r) => r[0] + (r[1] - r[0]) * k;
+    const jaws = this._jaws(mouth), sh = this.mouthShift;
+    if (!jaws || !Number.isFinite(jaws.x + jaws.y + jaws.z + k)) return;
+    this.warnAcc = (this.warnAcc ?? 0) + dt * lerp(W.rate);
+    if (this.warnAcc < 1) return;
+    this.warnAcc = Math.min(this.warnAcc - 1, 1);
+    let fx = fwd?.x ?? 0, fy = fwd?.y ?? 0, fz = fwd?.z ?? 1;
+    const fl = Math.hypot(fx, fy, fz) || 1;
+    fx /= fl; fy /= fl; fz /= fl;
+    const out = lerp(W.out) * S, sz = W.size[0] * S, se = W.size[1] * S;
+    const puff = (x, y, z, n) => {
+      for (let i = 0; i < n; i++) {
+        const sp = out * wr(0.75, 1.15);
+        this._blob(x + wr(-0.06, 0.06) * S, y + wr(-0.05, 0.05) * S, z + wr(-0.06, 0.06) * S,
+          fx * sp + wr(-0.25, 0.25), fy * sp + W.up * wr(0.7, 1.3), fz * sp + wr(-0.25, 0.25),
+          wr(W.life[0], W.life[1]), sz * wr(0.85, 1.15), se * wr(0.8, 1.2), W.heat * (0.8 + 0.4 * k), 0, 1.2, 0, 1);
+      }
+      // the puff's letters: the field's smoke is soot (FIRE_SMOKE, near black), lost on the dark forest; a clump of
+      // pale grey letters, a letter cell each, spreading out of the nostril as they fade, is what reads at the camera
+      const L = W.letters, m = Math.round(L.n[0] + (L.n[1] - L.n[0]) * k);
+      for (let i = 0; i < m; i++) {
+        const sp = out * wr(0.5, 1.2);
+        const o = this._rec(x + wr(-0.08, 0.08) * S, y + wr(-0.06, 0.06) * S, z + wr(-0.08, 0.08) * S,
+          wr(L.life[0], L.life[1]), wr(L.size[0], L.size[1]), L.size[1] * L.grow * wr(0.85, 1.15), SMOKE_GLYPHS);
+        o.vx = fx * sp + wr(-L.spread, L.spread);
+        o.vy = fy * sp + W.up * L.rise * wr(0.6, 1.5);
+        o.vz = fz * sp + wr(-L.spread, L.spread);
+        o.drag = 1.6;
+        o.gravity = 0;
+        o.alpha = wr(L.alpha[0], L.alpha[1]) * (0.7 + 0.3 * k);
+        o.alphaEnd = 0;
+        o.spin = wr(-1.5, 1.5);
+        this._col(SMOKE_COL, wr(0.85, 1.15), DUST_COL, 0.8);
+        this._spawn(this.alpha, o);
+      }
+    };
+    // each nostril (on the model's snout: the drake's nostril moved as its mouth is, fx._jaws)
+    for (const p of nostrils) {
+      if (!p || !Number.isFinite(p.x + p.y + p.z)) continue;
+      const x = p.x + (sh?.x ?? 0), y = p.y + (sh?.y ?? 0), z = p.z + (sh?.z ?? 0);
+      puff(x, y, z, 1 + (k > 0.5 ? 1 : 0));
+    }
+    // and the jaws, with a few embers as the fire nears
+    puff(jaws.x, jaws.y, jaws.z, 2);
+    const ne = Math.round(lerp(W.embers));
+    for (let i = 0; i < ne; i++) {
+      const o = this._rec(jaws.x, jaws.y, jaws.z, wr(0.4, 0.8), wr(0.11, 0.16) * S, 0.04 * S, EMBER);
+      o.vx = fx * out * 1.2 + wr(-0.5, 0.5);
+      o.vy = wr(0.4, 1.4);
+      o.vz = fz * out * 1.2 + wr(-0.5, 0.5);
+      o.drag = 1.4;
+      o.gravity = 0.8;
+      o.flicker = 0.6;
+      this._col(EMBER_COL, 0.8, DARK, 0.7);
+      this._spawn(this.add, o);
+    }
+  }
+
+  /** One frame of a fire bolt spat from the jaws (fireWarn.js FIRE_SPIT): a white-hot core, a trail of fire behind it
+   *  along (vx, vy, vz), a few embers. Heat in the fire field. */
+  spitBolt(x, y, z, vx, vy, vz) {
+    if (!Number.isFinite(x + y + z + vx + vy + vz)) return;
+    const l = Math.hypot(vx, vy, vz) || 1, ux = vx / l, uy = vy / l, uz = vz / l, s = FIRE_SPIT.size * S;
+    this._blob(x, y, z, ux * 2, uy * 2, uz * 2, 0.08, s, s * 0.7, 1.7, 1.2);
+    for (let i = 1; i <= 4; i++) {
+      const b = i * 0.22 * S;
+      this._blob(x - ux * b, y - uy * b, z - uz * b, -ux * 1.5 + wr(-0.5, 0.5), wr(0, 0.8), -uz * 1.5 + wr(-0.5, 0.5), wr(0.18, 0.3), s * (1 - i * 0.14), s * 0.3, 1.2 - i * 0.18, 0.2, 2);
+    }
+    if (wr(0, 1) < 0.5) {
+      const o = this._rec(x, y, z, wr(0.3, 0.6), wr(0.11, 0.16) * S, 0.04 * S, EMBER);
+      o.vx = -ux * 2 + wr(-1, 1);
+      o.vy = wr(0, 1.5);
+      o.vz = -uz * 2 + wr(-1, 1);
+      o.drag = 1.4;
+      o.gravity = 0.8;
+      o.flicker = 0.6;
+      this._col(EMBER_COL, 0.9, DARK, 0.7);
+      this._spawn(this.add, o);
+    }
+    this._blob(x, y, z, 0, 0.3, 0, 0.5, 0.25 * S, 0.7 * S, 0.25, 0, 1.2, 0, 1); // (a little smoke behind)
   }
 
   /** Ember puff from the nostrils (sleeping breaths, snorts). */

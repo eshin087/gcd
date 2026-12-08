@@ -349,8 +349,9 @@ export class KillFrame {
     this._write(0);
     if (this.stage === 1 && fl >= nF * L.frame) {
       this.stage = 2;
-      const sl = this.lance ? lanceSlow() : L.slowAfter;
-      this.game?.hitstop?.(sl[0], sl[1]);
+      const sl = this.lance ? lanceSlow(this) : L.slowAfter, g = this.game;
+      if (sl.set && g) { g.hitstopTimer = sl[0]; g.hitstopScale = sl[1]; } // (the iai's: killLance.js IAI_SLOW)
+      else g?.hitstop?.(sl[0], sl[1]);
       this._explode();
       if (this.lance) {
         lanceRelease(this); // (g, h, i: the colour lance after the paper)

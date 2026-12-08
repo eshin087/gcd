@@ -104,7 +104,7 @@ not stack history here (that is the devlog's job). Keep each section short.
   drawn sheared away from the camera (`installLean`), so aim at his drawn centre (`dragon.lean`), never his root.
   Under this ending the last blow does NOT ask for the arena slam (`?slam=a`, ADR-arena-throws): the beam's own
   ~1 m drive-back is the weight the owner approved, and a 1.6-3 m throw on top of it was never filmed.
-- **[owner, 2026-12-06] Two deathblows, dealt from a shuffled bag: `?dbMoves=mix`** (ADR-deathblow-moves; the
+- **[owner, 2026-12-06] Three deathblows, dealt from a shuffled bag: `?dbMoves=mix`** (ADR-deathblow-moves; the
   default, the headless suites keep today's). Today's blows ship as they are, the quickening tempo on purpose ("i
   really like the 'today' one"). The iai (`?dbMoves=iai`): sheathed in a crouch, he zips through to stand behind him,
   stillness, every cut opens at once, the last knocks him BACKWARDS along the zip and the beam stops 1 m short of the
@@ -114,7 +114,13 @@ not stack history here (that is the devlog's job). Keep each section short.
   his side a little behind the shoulder, the blade rising, the left hand at his chest. Which one plays: `?iaiWhen=bag`
   (each set once per bag, never three running; 'big' / 'kill' were "too rare"); a new set joins MIX_SETS. Turned down
   and deleted: heavy ("hitting empty air"), the air juggle, brutal close combat. The screen-wide slash lines are gone
-  from the deathblow (`?dbScreenCut=1` brings them back) and he lives until its last blow.
+  from the deathblow (`?dbScreenCut=1` brings them back) and he lives until its last blow. After the iai he runs 0.4 s
+  after the last cut (the owner, 2026-12-07: "too much of a delay where gcd is frozen", then "still too slow": the last
+  cut skips his clock to the clip's home ease, `IAI.free`, and the burst's slow-motion is the short `IAI_SLOW`).
+  The phantom steps (`?dbMoves=phantom`, the owner's yes 2026-12-07, round 2): a flicker to a point 1.5 m round him
+  before each cut (never the same side twice), today's cuts, then the X from his front (high right, then high left)
+  and the beam. Its last cut keys its own free hand (`fallingBackhandRest`, `ownHand`): the owner, "have the left hand
+  down in neutral position after it ends not lifted up" (the combo's fist by the chest lingered after the kill).
 - **[owner, 2026-12-04] Big hits: starburst a** (`?bigHit=a`: a small white star, two tilted rings turning, a
   few drops). Turned down: the glint, the echo, the ember (fire) and the ground ring.
 - **[owner] Grove: an unanswered sword draw costs about half health (75 of 160 + knockdown), not a kill**;
@@ -252,6 +258,30 @@ not stack history here (that is the devlog's job). Keep each section short.
   limits read "a bit stiff", round 5's "still too stiff"; **[owner, 2026-12-06] give `b`** of three, `?tailGive=a|b|c`:
   the outer half whips; then "when the dragon stops turning, the tail still wiggles": `TAIL_STRIKE.settle` damps it
   once nothing drives it; at 2.2 it "stops too dead"; **[owner, 2026-12-06] settle `a`**, one swing back then it fades, `?tailSettle=a|b|dead|0`), and what the striking tail sweeps through breaks as it passes (`world.tailStrike`), and the buffet's downstroke rumbles and cracks the floor (`WING_GROUND`).
+  **[owner, 2026-12-06] Every fire comes from its mouth** (ADR-fire-tells): smoke from the nose and jaws before it,
+  spells spat from the jaws (not written in place), each wave's spark on the fire itself 0.35 s out, red kept for
+  dodge-only (the phoenix's spark is red, on the bird); the snap's burning ground rolls out from the jaws.
+  **[owner, 2026-12-06] Its forelegs only stomp (up and down, in front) or swipe** ("study the skeleton rig"): a cat's
+  or lizard's leg, elbow back; no paw over the head, behind the shoulder or out wide and high. **[owner, 2026-12-07]
+  Natural: the leap stomp, the quake stomp, the pounce** (OK: the rear-up, its peak too high; bad: the claw swipe, the
+  claws, the white overhead, the jab): the paw stays under the chest on its own side and the BODY gives the blow its
+  height (sits back, pitches, drops). The claws and the overhead rebuilt that way: `?wyrmPaws=c` (ADR-wyrm-paws),
+  **turned down 2026-12-07: "still looks really stiff and unnatural"**; then keyed like an animator's curves
+  (`?wyrmPaws=d`, ADR-wyrm-claws: the paw's own path, the claws' aim and the elbow's side keyed in the chest's frame,
+  the body leading it), **turned down 2026-12-07: "the claw hand area is bending down unnaturally"; the arm bends
+  only at the shoulder, the elbow and the wrist** (the owner's marks on the model). Then `?wyrmPaws=e`: d's keys,
+  the paw in line with its forearm and the model's own elbow, as every other paw blow: **2026-12-07 "much better",
+  but "the arm is too stiff ... swat a fly ... a sideways swipe and hit the ground naturally" (it swept through the
+  air and landed after the blow)**. Then `?wyrmPaws=f`: e's arm, the swipe as a swat (cocked out wide, the elbow
+  folded, the paw cocked back on its wrist (-23 degrees, the stomps' way; the palm's way folds it under as on `d`),
+  swung across INTO the ground in the strike, the body falling onto the planted paw and lunging on after a far hero;
+  **the default since the owner's pick, 2026-12-07: the claw combo "Yes, keep it", then "Yes, ship both"**;
+  `?wyrmPaws=0` the blows before): **2026-12-07 "getting better"; no trail; "the paw bottom needs to be showing when it lifts its
+  paw for both left and right attacks"**: the swat draws no trail and the raised paw rolls its pad toward the hero
+  (the forearm and paw rolled about the forearm, 90 degrees at most, one way round; `?wyrmPad=0` the paw before).
+  **Palm up (the pad to the camera above) turned down 2026-12-07: "no its doing it the opposite way"**
+  (`?wyrmPad=up`). Fix a bad-looking arm in the drake's paths and body, not in the model's IK (the pad's roll is the
+  one turn the IK adds, about the forearm itself); never aim the paw against its forearm.
 - **[owner, 2026-12-04] The wyrm's neck** (ADR-wyrm-neck, `?wyrmNeck=0` the neck before): the chest turns and dips
   after the head (CARRY: "More" in round 1, "about right" at yawK 0.6 / yawMax 0.55 / pitchMax 0.3; only in the
   idle, the walk and the head-led moves, `CARRY_MOVES`: in a paw, wing or tail move the chest carries the blows'
@@ -376,6 +406,9 @@ not stack history here (that is the devlog's job). Keep each section short.
 - A terminal / screen-filter finish, or a typed lattice ground (2026-11-14).
 - Screen grade, dimming or vignettes for a single perfect parry / dodge (2026-11-23).
 - The Hauler's drill and beast forms (2026-12-01).
+- The wyrm's foreleg IK override `?wyrmArms=b` (elbow held open, the lifted paw straightened; 2026-12-06: "got worse").
+- The wyrm's paw paths lifted to the shoulder with the body still `?wyrmPaws=b` (2026-12-06: "still look bad"; the
+  paw went over the chest while the body hardly moved).
 
 ## Tuned on purpose
 

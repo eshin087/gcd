@@ -16,6 +16,7 @@ const SCEN = process.argv[3] || 'all';
 const imp = (p) => import(pathToFileURL(`${ROOT}/${p}`).href);
 const THREE = await import(pathToFileURL(`${ROOT}/node_modules/three/build/three.module.js`).href);
 const { CONFIG } = await imp('src/core/config.js');
+const { SWINGS, FH } = await imp('src/entities/player/swings.js');
 const { Events } = await imp('src/core/events.js');
 const { CameraRig } = await imp('src/core/cameraRig.js');
 const { createSharedUniforms } = await imp('src/render/shaderLib.js');
@@ -5295,9 +5296,12 @@ async function scenarioDeathblow() {
     assert(DR0.DBMOVES_DEFAULT === '0' && DR0.IAIWHEN_DEFAULT === 'bag' && LN0.IAI_BURST.mode === 'c', `(sets) today's in the headless suites (the game's default is mix: ${DR0.DBMOVES_DEFAULT}); the mix deals from the bag (${DR0.IAIWHEN_DEFAULT}); the iai's burst c (${LN0.IAI_BURST.mode})`);
     // (the iai's runs with the ending as it plays, the kill frame b and the beam m (killLance.js), and each ?iaiBurst=)
     const KF = await imp('src/combat/killFrame.js'), LN = await imp('src/combat/killLance.js');
-    const RUNS = [['iai', 'iai', 6, 'turns', '0'], ['mix', '0', 6, 'turns', '0'], ['mix', 'iai', 6, 'turns', 'a'], ['mix', '0', 5, 'streak', '0'], ['mix', 'iai', 6, 'streak', 'b'], ['iai', 'iai', 6, 'turns', 'c'], ['mix', '0', 6, 'bag', 'c']]; // (the parry that breaks him counts: a run of 6 is the cap, 7 blows)
-    let last = '';
+    const RUNS = [['iai', 'iai', 6, 'turns', '0'], ['mix', '0', 6, 'turns', '0'], ['mix', 'iai', 6, 'turns', 'a'], ['mix', '0', 5, 'streak', '0'], ['mix', 'iai', 6, 'streak', 'b'], ['iai', 'iai', 6, 'turns', 'c'], ['mix', '0', 6, 'bag', 'c'], ['mix', '0', 6, 'bag', 'c'], ['mix', '0', 6, 'bag', 'c'], ['mix', '0', 6, 'turns', '0'], ['phantom', 'phantom', 6, 'turns', '0'], ['phantom', 'phantom', 2, 'turns', '0']]; // (the parry that breaks him counts: a run of 6 is the cap, 7 blows)
+    // (the mix run after the bag's: today's by turns straight after whatever the bag dealt last, the phantom today; PR 332's
+    //  review: the set dealt after the blows were picked kept the X's ending on a combo after a phantom)
+    let last = '', prevSet = '';
     const F = game.fx.fire, spawn0 = F.spawn;
+    const bagSets = []; // (three mix runs from the bag in a row: one whole bag, so every set plays from it once)
     for (const [mode, set0, run, when, burst] of RUNS) {
       if (mode !== last) DR0.setDbMoves(mode);
       last = mode;
@@ -5314,19 +5318,51 @@ async function scenarioDeathblow() {
         }
         return spawn0.call(F, o);
       };
-      let behind = NaN, b0 = null, dir = null;
+      let behind = NaN, b0 = null, dir = null, rt0 = NaN, lock = 0, freed = false;
+      let finClip = ''; // (the finisher's clip as the tail plays: the phantom's free hand ends at its rest)
+      const bears = []; // (the phantom steps: the hero's bearing round him at each blow's contact, deg off his front)
       const t = take('deathblow', { near: true, run, secs: 9, each: () => {
         const S = p.db;
+        if (S?.phase === 'tail' && !finClip) finClip = p.atk?.def?.anim?.clip ?? '?';
+        if (S?.bear && S.phase === 'combo' && p.atk?.hit && bears.length === S.i) {
+          const ux = p.position.x - d.position.x, uz = p.position.z - d.position.z;
+          bears.push(Math.round(Math.atan2(S.fx0 * uz - S.fz0 * ux, S.fx0 * ux + S.fz0 * uz) * 57.3));
+        }
+        // (the owner, 2026-12-07: after the last blow, how long he stays locked in the attack outside the world's freezes)
+        if (!freed && (S?.phase === 'tail' || Number.isFinite(rt0))) {
+          if (p.atk && !(game.hitstopTimer > 0) && Number.isFinite(rt0)) lock += game.realTime - rt0;
+          rt0 = game.realTime;
+          if (!p.atk) freed = true;
+        }
         if (S?.iai?.passed && !Number.isFinite(behind) && S.att) behind = (p.position.x - S.att.position.x) * S.dx + (p.position.z - S.att.position.z) * S.dz;
         if (S?.iai?.passed && !b0) (b0 = { x: d.position.x, z: d.position.z }), (dir = { x: S.dx, z: S.dz });
       } });
       F.spawn = spawn0;
       const set = when === 'bag' ? DR0.dbMovesSet() : set0; // (bag: the set the run's stream dealt)
+      if (when === 'bag') bagSets.push(set);
+      if (mode === 'mix' && when === 'turns' && prevSet === 'phantom') out(`   (sets) mix (${set}) straight after a phantom deal: ${t.clips.join(' ')}`);
+      prevSet = DR0.dbMovesSet();
       const back = b0 ? (d.position.x - b0.x) * dir.x + (d.position.z - b0.z) * dir.z : NaN, apart = Math.hypot(d.position.x - p.position.x, d.position.z - p.position.z);
       const n = t.hits.length, span = t.hitT.length ? t.hitT[n - 1] - t.hitT[0] : NaN;
-      out(`   (sets) ${mode} (${set}, run ${run}, ${when}): ${n} blows · ${t.clips.join(' ')} · span ${span.toFixed(2)} s · hurt ${t.hurt} · end ${t.end?.strikes}${set === 'iai' ? ` · behind him ${behind.toFixed(2)} m · knocked back ${back.toFixed(2)} m · apart ${apart.toFixed(2)} m · burst ${burst}: beam ${beam.n} blobs, nearest ${beam.near.toFixed(2)} m before the hero` : ''}`);
+      out(`   (sets) ${mode} (${set}, run ${run}, ${when}): ${n} blows · ${t.clips.join(' ')} · span ${span.toFixed(2)} s · hurt ${t.hurt} · end ${t.end?.strikes}${set === 'iai' ? ` · behind him ${behind.toFixed(2)} m · knocked back ${back.toFixed(2)} m · apart ${apart.toFixed(2)} m · burst ${burst}: beam ${beam.n} blobs, nearest ${beam.near.toFixed(2)} m before the hero` : ''} · locked after ${lock.toFixed(2)} s`);
       assert(n === Math.min(run + 1, 7) && t.end?.art === 'deathblow' && t.end.strikes === n && t.hurt === 0 && !t.nan, `(sets) ${mode}: the combo of ${n} runs and ends, never hurt (${n})`);
       assert(set === 'iai' ? t.clips[0] === 'iai' : !t.clips.includes('iai'), `(sets) ${mode}: ${set === 'iai' ? 'the draw' : "today's blows"} (${t.clips.join(' ')})`);
+      if (set === 'phantom') {
+        const round = bears.slice(0, -2), xs = bears.slice(-2), sides = new Set(round.map((b) => (Math.abs(b) > 150 ? 'behind' : b > 0 ? 'right' : 'left')));
+        out(`   (sets) phantom: the blows' bearings round him ${bears.join(' ')} · ${t.clips.join(' ')}`);
+        assert(bears.length === n && xs.every((b) => Math.abs(b) < 30) && t.clips.slice(-2).join(' ') === (n >= 2 ? 'fallR fallL' : 'fallL'), `(sets) phantom: the X's two cuts from his front (${xs.join(' ')}; ${t.clips.slice(-2).join(' ')})`);
+        // (the owner, 2026-12-07: "have the left hand down in neutral position after it ends not lifted up": the X's
+        // left cut is the falling backhand with its follow-through's free hand at the stand's rest, swings.js)
+        const restK = (SWINGS.fallingBackhandRest?.keys || []).filter((k) => k.u >= 2 && k.fh);
+        assert(finClip === 'fallingBackhandRest' && SWINGS.fallingBackhandRest.ownHand === true && restK.length >= 2 && restK.every((k) => k.fh === 'rest' && !k.l) && FH.rest?.l?.[1] <= -0.45, `(sets) phantom: the finisher ends with the free hand down at its rest (${finClip}; ${restK.map((k) => k.fh).join(' ')})`);
+        const xClip = t.clips.slice(0, -2).filter((c) => c === 'fallR' || c === 'fallL');
+        assert(!xClip.length, `(sets) phantom: no blow before the X uses the X's own cuts (${t.clips.join(' ')})`);
+        assert(round.every((b) => Math.abs(b) >= 40) && (round.length < 3 || sides.size >= 3), `(sets) phantom: every blow before the X from round him, ${round.length >= 3 ? 'from three sides' : 'off his front'} (${round.join(' ')})`);
+      }
+      // (PR 332's review: under the mix the set was dealt after the blows were picked, so a combo after a phantom
+      //  kept the X's ending; only the phantom ends on the X's left cut)
+      if (set !== 'phantom') assert(finClip !== 'fallingBackhandRest' && t.clips.slice(-2).join(' ') !== 'fallR fallL', `(sets) ${mode} (${set}): not the phantom's X at the end (${finClip}; ${t.clips.join(' ')})`);
+      assert(freed && lock < 0.45, `(sets) ${mode} (${set}): free soon after the last blow's freezes (locked ${lock.toFixed(2)} s outside them)`);
       if (set === 'iai') {
         assert(span < 0.9, `(sets) iai: every cut lands at once (${span.toFixed(2)} s first to last)`);
         assert(behind > 1.2, `(sets) iai: he zips through to stand behind him (${behind.toFixed(2)} m past his centre)`);
@@ -5338,15 +5374,17 @@ async function scenarioDeathblow() {
       d.debug.reset();
       duel(G, { dist: 2.0 });
     }
+    assert(bagSets.length === 3 && new Set(bagSets).size === 3, `(sets) bag: three mix runs in a row deal one whole bag, today's, the iai and the phantom steps once each (${bagSets.join(' ')})`);
     // (?iaiWhen=bag: every set once per bag, in a shuffled order: never more than two of one running, each its share)
     {
-      const bag = [], rng = (await imp('src/core/rng.js')).mulberry32(7), seq = [];
-      for (let i = 0; i < 40; i += 1) seq.push(DR0.bagDeal(bag, rng));
-      const runs = seq.reduce((a, x, i) => (i && x === seq[i - 1] ? (a[a.length - 1] += 1) : a.push(1), a), []), nI = seq.filter((x) => x === 'iai').length;
-      let pairs = true;
-      for (let i = 0; i < 40; i += 2) pairs &&= new Set(seq.slice(i, i + 2)).size === 2;
-      out(`   (sets) bag: ${seq.map((x) => (x === 'iai' ? 'I' : 'T')).join('')} · the iai ${nI}/40 · longest run ${Math.max(...runs)}`);
-      assert(pairs && nI === 20 && Math.max(...runs) <= 2 && new Set(runs).size > 1, `(sets) bag: each set once per bag, never three running, not by turns (${seq.join(' ')})`);
+      const bag = [], rng = (await imp('src/core/rng.js')).mulberry32(7), seq = [], N = 42, K = 3;
+      for (let i = 0; i < N; i += 1) seq.push(DR0.bagDeal(bag, rng));
+      const runs = seq.reduce((a, x, i) => (i && x === seq[i - 1] ? (a[a.length - 1] += 1) : a.push(1), a), []);
+      const share = ['0', 'iai', 'phantom'].map((m) => seq.filter((x) => x === m).length);
+      let whole = true;
+      for (let i = 0; i < N; i += K) whole &&= new Set(seq.slice(i, i + K)).size === K;
+      out(`   (sets) bag: ${seq.map((x) => ({ iai: 'I', phantom: 'P' })[x] ?? 'T').join('')} · today's / the iai / the phantom ${share.join(' / ')} of ${N} · longest run ${Math.max(...runs)}`);
+      assert(whole && share.every((c) => c === N / K) && Math.max(...runs) <= 2 && new Set(runs).size > 1, `(sets) bag: each set once per bag, never three running, not by turns (${seq.join(' ')})`);
     }
     DR0.setDbMoves(DR0.DBMOVES_DEFAULT);
     DR0.setIaiWhen(DR0.IAIWHEN_DEFAULT);
