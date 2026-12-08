@@ -474,6 +474,128 @@ const ARM_TWIST_ON = (() => {
     return true;
   }
 })();
+/** THE SOLES ON THE FLOOR (ADR-tripo-model-clean, round 3; the owner, 2026-12-08, of the boots after round 2: "fix the feet
+ *  clipping into the ground issue", and of the run and the lunge: "yes fix the boots"). Measured frame by frame, the boots'
+ *  lowest point against the floor: the stand, the guard and the charge on it (0 to -1 cm, gear/tripo.js BOOT_SOLE), but the
+ *  run -6.6 cm, the heavy's release -8.7, the light combo -8.2, the roll -7.5. Two causes: the model's own run clip
+ *  (TripoClip) brings the ankle down to 2.7 cm off the floor, where the game's legs keep it at DIM.ankle (7 cm); and in the
+ *  cuts and the roll the foot tips 50 - 67° with the shin (the pose's footFlat < 1), its toe or its heel through the floor.
+ *  So, last of the pose (after TripoClip and TripoGrip), each leg: an ankle under `ank` x DIM.ankle off the floor is lifted
+ *  to it, the leg re-solved (the knee bending on its own side, the foot keeping its turn in the world); then a boot whose
+ *  sole is still under the floor turns about its ankle, the least turn that brings its lowest point onto it (`passes`
+ *  times: the turn moves which point is lowest). The boot is read off its own meshes once (its farthest point in each of
+ *  `dirs` directions over the sphere: whichever end of it tips down is one of them; the lowest point of the flat sole
+ *  alone missed the toe's tip on the run's push-off, -6.6 cm). The floor is his root's height. `?soleFloor=0`: as
+ *  before. Measured after: every move's boots within 0.4 cm of the floor (stand, guard, charge, release, run, combo, roll). */
+export const TRIPO_SOLE_FLOOR = Object.freeze({ ank: 1, dirs: 96, passes: 3, eps: 0.001 });
+const soleFloorOn = (() => {
+  try {
+    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('soleFloor') === '0');
+  } catch {
+    return true;
+  }
+})();
+const _sfA = new THREE.Vector3(), _sfP = new THREE.Vector3(), _sfS = new THREE.Vector3(), _sfT = new THREE.Vector3(), _sfK = new THREE.Vector3(),
+  _sfE = new THREE.Vector3(), _sfU = new THREE.Vector3(), _sfQ = new THREE.Quaternion(), _sfQ2 = new THREE.Quaternion(), _sfQ3 = new THREE.Quaternion(),
+  _sfM = new THREE.Matrix4(), _sfR = new THREE.Vector3();
+export class TripoFeet {
+  static for(rig) {
+    return soleFloorOn && rig?.loadout?.legs === 'tripo.legs' ? new TripoFeet(rig) : null;
+  }
+  constructor(rig) {
+    this.rig = rig;
+    this.soles = ['R', 'L'].map((s) => this._sole(rig.legs[s].foot));
+  }
+  /** The boot's hull in the foot's space (x, y, z each): its farthest point in each of `dirs` directions spread over the
+   *  sphere (a tipped boot's lowest point is one of them: the heel's back, the toe's tip, an edge of the sole). */
+  _sole(foot) {
+    const N = TRIPO_SOLE_FLOOR.dirs, best = new Float32Array(N).fill(-Infinity), at = new Float32Array(N * 3), v = new THREE.Vector3(), M = new THREE.Matrix4();
+    const D = [];
+    for (let i = 0; i < N; i++) {
+      const y = 1 - (2 * (i + 0.5)) / N, rr = Math.sqrt(1 - y * y), a = i * Math.PI * (3 - Math.sqrt(5));
+      D.push([Math.cos(a) * rr, y, Math.sin(a) * rr]);
+    }
+    foot.updateWorldMatrix(true, true);
+    const inv = foot.matrixWorld.clone().invert();
+    foot.traverse((o) => {
+      if (!o.isMesh || o.userData.rigidBatch || !o.geometry?.attributes?.position) return;
+      M.multiplyMatrices(inv, o.matrixWorld);
+      const P = o.geometry.attributes.position;
+      for (let i = 0; i < P.count; i++) {
+        v.fromBufferAttribute(P, i).applyMatrix4(M);
+        for (let k = 0; k < N; k++) {
+          const d = v.x * D[k][0] + v.y * D[k][1] + v.z * D[k][2];
+          if (d > best[k]) (best[k] = d), (at[k * 3] = v.x), (at[k * 3 + 1] = v.y), (at[k * 3 + 2] = v.z);
+        }
+      }
+    });
+    // (each point once: many directions share one)
+    const seen = new Set(), out = [];
+    for (let k = 0; k < N; k++) {
+      if (!(best[k] > -Infinity)) continue;
+      const key = `${at[k * 3].toFixed(4)},${at[k * 3 + 1].toFixed(4)},${at[k * 3 + 2].toFixed(4)}`;
+      if (!seen.has(key)) seen.add(key), out.push(at[k * 3], at[k * 3 + 1], at[k * 3 + 2]);
+    }
+    return new Float32Array(out);
+  }
+  step() {
+    const r = this.rig, F = TRIPO_SOLE_FLOOR;
+    const g = _sfA.setFromMatrixPosition(r.root.matrixWorld).y;
+    for (let k = 0; k < 2; k++) {
+      const leg = r.legs[k ? 'L' : 'R'], sole = this.soles[k];
+      leg.thigh.updateWorldMatrix(true, true);
+      // 1. the ankle no lower than the game's own: the leg re-solved to the lifted ankle (pelvis space)
+      leg.foot.getWorldPosition(_sfE);
+      const need = g + DIM.ankle * F.ank - _sfE.y;
+      if (need > F.eps && Number.isFinite(need)) {
+        leg.foot.getWorldQuaternion(_sfQ3); // (the foot keeps its turn in the world)
+        _sfT.copy(_sfE);
+        _sfT.y += need;
+        r.pelvis.worldToLocal(_sfT);
+        leg.shin.getWorldPosition(_sfK);
+        r.pelvis.worldToLocal(_sfK).sub(leg.thigh.position);
+        _sfS.copy(leg.thigh.position);
+        const beta = solveTwoBone(_sfS, _sfT, _sfK, DIM.thigh, DIM.shin, -1, _sfQ, _sfP);
+        if (Number.isFinite(beta) && Number.isFinite(_sfQ.w)) {
+          leg.thigh.quaternion.copy(_sfQ);
+          leg.shin.rotation.set(beta, 0, 0);
+          leg.shin.updateWorldMatrix(true, false);
+          leg.foot.quaternion.copy(leg.shin.getWorldQuaternion(_sfQ2).invert().multiply(_sfQ3));
+          leg.thigh.updateWorldMatrix(false, true);
+        }
+      }
+      // 2. the sole no lower than the floor: the boot turned about its ankle
+      for (let pass = 0; pass < F.passes; pass++) {
+        leg.foot.updateWorldMatrix(false, false);
+        _sfM.copy(leg.foot.matrixWorld);
+        _sfE.setFromMatrixPosition(_sfM);
+        let lo = Infinity, li = -1;
+        for (let i = 0; i < sole.length; i += 3) {
+          if (!Number.isFinite(sole[i + 1])) continue;
+          const y = _sfP.set(sole[i], sole[i + 1], sole[i + 2]).applyMatrix4(_sfM).y;
+          if (y < lo) (lo = y), (li = i);
+        }
+        if (li < 0 || !(lo < g - F.eps)) break;
+        // the lowest point from the ankle, raised in its own upright plane to the floor's height
+        _sfP.set(sole[li], sole[li + 1], sole[li + 2]).applyMatrix4(_sfM).sub(_sfE);
+        const L = _sfP.length(), h = Math.hypot(_sfP.x, _sfP.z);
+        if (!(L > 1e-4) || !(h > 1e-4)) break;
+        const want = Math.max(-L, Math.min(L, g - _sfE.y));
+        const turn = Math.asin(want / L) - Math.asin(Math.max(-1, Math.min(1, _sfP.y / L)));
+        if (!(turn > 1e-4)) break;
+        // (about the level line square to the point's way out from the ankle: lifting it)
+        _sfU.set(_sfP.z, 0, -_sfP.x).divideScalar(h);
+        _sfR.crossVectors(_sfU, _sfP);
+        if (_sfR.y < 0) _sfU.negate();
+        leg.foot.getWorldQuaternion(_sfQ3).premultiply(_sfQ.setFromAxisAngle(_sfU, turn));
+        leg.shin.getWorldQuaternion(_sfQ2).invert();
+        leg.foot.quaternion.copy(_sfQ2.multiply(_sfQ3));
+        leg.foot.updateWorldMatrix(false, true);
+      }
+    }
+  }
+}
+
 const _wA = new THREE.Vector3(), _wE = new THREE.Vector3(), _wI = new THREE.Quaternion();
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 export class TripoGrip {

@@ -216,6 +216,219 @@ class OffGlove {
 }
 const _zAxis = new THREE.Vector3(0, 0, 1);
 
+/** THE WRIST CLOSED (ADR-tripo-model-clean, round 3; the owner, 2026-12-08, of the guard: "the hands arm pose is much better
+ *  but theres still a hole at the end of the wrist where the hand connects and doesn't look natural. this also happens
+ *  during the heavy swing"). The sword glove rides the grip and the bracer rides the forearm: two rigid pieces, and the
+ *  bracer's end is an open flared tube (its rim ~5 cm round, the glove's cuff 3.5), so wherever the wrist bends, or the
+ *  glove slides down the grip in a two-handed hold (TRIPO_GRIP_ORDER), the eye sees into the empty bracer beside the
+ *  glove (rendered plain from four sides: the guard and the release). So a wrist: a tube bent each frame from `inA` m up
+ *  inside the bracer's end (`kA` of its rim's radius) to `inB` m into the glove's cuff (`kB` of its radius), leaving each
+ *  along its own line (a cubic, its handles `bend` of the gap), in the glove's plate. `?wristFill=0`: as before. */
+export const TRIPO_WRIST_FILL = Object.freeze({ inA: 0.01, kA: 0.95, inB: 0.012, kB: 0.95, bend: 0.4, seg: 20, rings: 7 });
+const WRIST_FILL = (() => {
+  try {
+    return !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wristFill') === '0');
+  } catch {
+    return true;
+  }
+})();
+/** The open rims of a geometry (its boundary loops of 8 points or more), `M` applied: each one's middle, mean radius and
+ *  point count; the widest first. */
+function rims(geo, M) {
+  const P = geo.attributes.position, I = geo.index, W = [], rep = new Map(), id = [];
+  for (let i = 0; i < P.count; i++) {
+    const w = new THREE.Vector3().fromBufferAttribute(P, i).applyMatrix4(M);
+    const k = `${Math.round(w.x * 2000)},${Math.round(w.y * 2000)},${Math.round(w.z * 2000)}`;
+    if (!rep.has(k)) rep.set(k, i);
+    id.push(rep.get(k));
+    W.push(w);
+  }
+  const n = I ? I.count : P.count, E = new Map(), at = (t) => id[I ? I.getX(t) : t];
+  for (let t = 0; t < n; t += 3) for (let e = 0; e < 3; e++) {
+    const a = at(t + e), b = at(t + ((e + 1) % 3)), k = a < b ? a * 1e6 + b : b * 1e6 + a;
+    E.set(k, (E.get(k) || 0) + 1);
+  }
+  const adj = new Map();
+  for (const [k, c] of E) {
+    if (c !== 1) continue;
+    const a = Math.floor(k / 1e6), b = k % 1e6;
+    (adj.get(a) || adj.set(a, []).get(a)).push(b);
+    (adj.get(b) || adj.set(b, []).get(b)).push(a);
+  }
+  const seen = new Set(), out = [];
+  for (const s of adj.keys()) {
+    if (seen.has(s)) continue;
+    const comp = [], st = [s];
+    seen.add(s);
+    while (st.length) {
+      const x = st.pop();
+      comp.push(x);
+      for (const y of adj.get(x)) if (!seen.has(y)) seen.add(y), st.push(y);
+    }
+    if (comp.length < 8) continue;
+    const c = new THREE.Vector3();
+    for (const i of comp) c.add(W[i]);
+    c.multiplyScalar(1 / comp.length);
+    let r = 0;
+    for (const i of comp) r += W[i].distanceTo(c);
+    out.push({ c, r: r / comp.length, n: comp.length, pts: comp.map((i) => W[i]) });
+  }
+  return out.sort((a, b) => b.n * b.r - a.n * a.r);
+}
+const RIM_BINS = 64;
+/** A rim's radius round its middle `c` in the plane of `u`, `v` (`RIM_BINS` angles from `u` toward `v`), `k` x, gaps
+ *  filled from their neighbours, lightly smoothed: the ring a tube's end fits to. */
+function rimTable(pts, c, u, v, k) {
+  const T = new Float32Array(RIM_BINS).fill(-1), d = new THREE.Vector3();
+  for (const p of pts) {
+    d.copy(p).sub(c);
+    const x = d.dot(u), y = d.dot(v), b = Math.round(((Math.atan2(y, x) / (2 * Math.PI)) * RIM_BINS + RIM_BINS) % RIM_BINS) % RIM_BINS;
+    T[b] = Math.max(T[b], Math.hypot(x, y));
+  }
+  for (let pass = 0; pass < RIM_BINS && T.some((x) => x < 0); pass++) {
+    const S = T.slice();
+    for (let i = 0; i < RIM_BINS; i++) if (S[i] < 0) {
+      const a = S[(i + RIM_BINS - 1) % RIM_BINS], b = S[(i + 1) % RIM_BINS];
+      if (a >= 0 || b >= 0) T[i] = a >= 0 && b >= 0 ? (a + b) / 2 : Math.max(a, b);
+    }
+  }
+  const S = T.slice();
+  for (let i = 0; i < RIM_BINS; i++) T[i] = k * (S[(i + RIM_BINS - 1) % RIM_BINS] + 2 * S[i] + S[(i + 1) % RIM_BINS]) / 4;
+  return T;
+}
+/** The table's radius at angle `a` (rad from its `u`). */
+function rimAt(T, a) {
+  const f = ((((a / (2 * Math.PI)) * RIM_BINS) % RIM_BINS) + RIM_BINS) % RIM_BINS, i = Math.floor(f), t = f - i;
+  return T[i % RIM_BINS] * (1 - t) + T[(i + 1) % RIM_BINS] * t;
+}
+const _wfM = new THREE.Matrix4(), _wfB = new THREE.Vector3(), _wfN = new THREE.Vector3(), _wfU = new THREE.Vector3(), _wfV = new THREE.Vector3(),
+  _wfT = new THREE.Vector3(), _wfP = new THREE.Vector3(), _wfQ = new THREE.Vector3();
+/** The wrist between the bracer (on `fore`) and the sword glove (rig.skins: run after the joints and the grip's turn). */
+class WristFill {
+  constructor(mesh, fore, glove, a, b) {
+    const F = TRIPO_WRIST_FILL;
+    Object.assign(this, { mesh, fore, glove });
+    // the bracer's end in the forearm's space: the ring `inA` up inside it, its line down the arm (`a.dir`), its radius
+    // round the line fitted to the rim's own shape (the bracer's end is not round)
+    this.dA = a.dir.clone();
+    this.cA = a.c.clone().addScaledVector(this.dA, -F.inA);
+    this.uA = new THREE.Vector3(1, 0, 0).addScaledVector(this.dA, -this.dA.x).normalize();
+    this.vA = new THREE.Vector3().crossVectors(this.dA, this.uA);
+    this.TA = rimTable(a.pts, a.c, this.uA, this.vA, F.kA);
+    // the glove's cuff in the glove's space: the ring `inB` inside it, its way out of the glove toward the arm (`b.out`), the
+    // radius fitted the same way, round the line the tube arrives along (into the glove)
+    this.nB = b.out.clone();
+    this.cB = b.c.clone().addScaledVector(this.nB, -F.inB);
+    const inB = this.nB.clone().negate();
+    this.uB = new THREE.Vector3(1, 0, 0).addScaledVector(inB, -inB.x);
+    if (this.uB.lengthSq() < 1e-6) this.uB.set(0, 1, 0).addScaledVector(inB, -inB.y);
+    this.uB.normalize();
+    this.vB = new THREE.Vector3().crossVectors(inB, this.uB);
+    this.TB = rimTable(b.pts, b.c, this.uB, this.vB, F.kB);
+    this.n = F.rings;
+    this.s = F.seg;
+  }
+  update() {
+    const { mesh, fore, glove, n, s } = this;
+    if (!mesh.parent) return;
+    mesh.visible = glove.visible && glove.parent?.visible !== false;
+    if (!mesh.visible) return;
+    // the glove's cuff in the forearm's space
+    _wfM.copy(fore.matrixWorld).invert().multiply(glove.matrixWorld);
+    _wfB.copy(this.cB).applyMatrix4(_wfM);
+    _wfN.copy(this.nB).transformDirection(_wfM);
+    const k = Math.cbrt(Math.abs(_wfM.determinant())) || 1;
+    const gap = _wfB.distanceTo(this.cA);
+    if (!(Number.isFinite(gap) && gap < 0.4)) return void (mesh.visible = false);
+    const h = gap * TRIPO_WRIST_FILL.bend;
+    // where the glove's own across-line has turned to, against the bracer's carried to the glove's end (the tube arrives
+    // along -nB, so its frame there is uA made square to that): the glove ring's angle `phi` off it
+    _wfT.copy(_wfN).negate();
+    _wfU.copy(this.uA).addScaledVector(_wfT, -this.uA.dot(_wfT));
+    if (_wfU.lengthSq() < 1e-8) _wfU.copy(this.vA).addScaledVector(_wfT, -this.vA.dot(_wfT));
+    _wfU.normalize();
+    _wfV.crossVectors(_wfT, _wfU);
+    _wfQ.copy(this.uB).transformDirection(_wfM);
+    const phi = Math.atan2(_wfQ.dot(_wfV), _wfQ.dot(_wfU));
+    // (the sword's scale is mirrored: then the glove's angles run the other way round)
+    const sg = _wfQ.copy(this.vB).transformDirection(_wfM).dot(_wfV) < 0 ? -1 : 1;
+    const P = mesh.geometry.attributes.position.array;
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1), t2 = t * t, t3 = t2 * t;
+      const h00 = 2 * t3 - 3 * t2 + 1, h10 = t3 - 2 * t2 + t, h01 = -2 * t3 + 3 * t2, h11 = t3 - t2;
+      // the ring's middle on the cubic (out of the bracer down the arm, into the glove against its way out), and its line
+      _wfP.copy(this.cA).multiplyScalar(h00).addScaledVector(this.dA, h * h10).addScaledVector(_wfB, h01).addScaledVector(_wfN, -h * h11);
+      const d00 = 6 * t2 - 6 * t, d10 = 3 * t2 - 4 * t + 1, d01 = -6 * t2 + 6 * t, d11 = 3 * t2 - 2 * t;
+      _wfT.copy(this.cA).multiplyScalar(d00).addScaledVector(this.dA, h * d10).addScaledVector(_wfB, d01).addScaledVector(_wfN, -h * d11);
+      if (_wfT.lengthSq() < 1e-10) _wfT.copy(this.dA);
+      _wfT.normalize();
+      // its frame: the bracer's own across-line carried along (no twist about the tube)
+      _wfU.copy(this.uA).addScaledVector(_wfT, -this.uA.dot(_wfT));
+      if (_wfU.lengthSq() < 1e-8) _wfU.copy(this.vA).addScaledVector(_wfT, -this.vA.dot(_wfT));
+      _wfU.normalize();
+      _wfV.crossVectors(_wfT, _wfU);
+      const e = 3 * t2 - 2 * t3;
+      for (let j = 0; j <= s; j++) {
+        // (the angle from the carried frame: the bracer's ring at `a`, the glove's at `a - phi` in its own)
+        const a = (j / s) * Math.PI * 2, o = (i * (s + 1) + j) * 3;
+        const r = rimAt(this.TA, a) * (1 - e) + rimAt(this.TB, sg * (a - phi)) * k * e;
+        _wfQ.copy(_wfP).addScaledVector(_wfU, Math.cos(a) * r).addScaledVector(_wfV, Math.sin(a) * r);
+        P[o] = _wfQ.x; P[o + 1] = _wfQ.y; P[o + 2] = _wfQ.z;
+      }
+    }
+    mesh.geometry.attributes.position.needsUpdate = true;
+    mesh.geometry.computeVertexNormals();
+  }
+}
+/** The wrist's tube: `rings` x (`seg` + 1) points (the last column the first again, its letters a full turn on), indexed. */
+function wristFillGeometry() {
+  const { seg: s, rings: n } = TRIPO_WRIST_FILL, R = TRIPO_GUV_R, g = new THREE.BufferGeometry();
+  const pos = new Float32Array(n * (s + 1) * 3), uv = new Float32Array(n * (s + 1) * 2), idx = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j <= s; j++) {
+    const o = i * (s + 1) + j;
+    uv[o * 2] = (j / s) * Math.PI * 2 * R;
+    uv[o * 2 + 1] = (i / (n - 1)) * 0.06;
+    if (i < n - 1 && j < s) {
+      const a = o, b = o + 1, c = o + s + 1, d = o + s + 2;
+      idx.push(a, b, c, b, d, c); // (outward: round the tube, then along it)
+    }
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(pos.length), 3));
+  g.setAttribute('aGUV', new THREE.BufferAttribute(uv, 2));
+  g.setAttribute('aPart', new THREE.BufferAttribute(new Float32Array(n * (s + 1)), 1));
+  g.setIndex(idx);
+  return g;
+}
+/** The wrist built on the sword arm (TRIPO_WRIST_FILL), or null: the bracer's end read off the forearm's metal parts (their
+ *  rim lowest down the arm, and its line from the same part's other rim), the cuff off the glove (its widest rim, its way
+ *  out from the glove's middle). */
+function wristFill(ctx, fore, glove, mat) {
+  if (!WRIST_FILL || !fore || !glove?.geometry) return null;
+  let a = null;
+  for (const o of fore.children) {
+    if (!o.isMesh || o.material !== mat) continue;
+    const L = rims(o.geometry, o.matrix);
+    if (L.length < 2) continue;
+    L.sort((p, q) => p.c.y - q.c.y);
+    if (!a || L[0].c.y < a.c.y) a = { c: L[0].c, r: L[0].r, pts: L[0].pts, dir: L[0].c.clone().sub(L[L.length - 1].c).normalize() };
+  }
+  const gl = rims(glove.geometry, new THREE.Matrix4())[0];
+  if (!a || !gl) return null;
+  const P = glove.geometry.attributes.position, mid = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) mid.x += P.getX(i), mid.y += P.getY(i), mid.z += P.getZ(i);
+  mid.multiplyScalar(1 / P.count);
+  const b = { c: gl.c, r: gl.r, pts: gl.pts, out: gl.c.clone().sub(mid).normalize() };
+  const g = wristFillGeometry();
+  g.attributes.position.setUsage(THREE.DynamicDrawUsage);
+  g.attributes.normal.setUsage(THREE.DynamicDrawUsage);
+  const m = ctx.mesh(fore, g, mat);
+  m.frustumCulled = false;
+  m.userData.noBatch = true; // (its points move each frame: never merged into the rigid batch, rigidBatch.js)
+  m.userData.wristFill = true;
+  return new WristFill(m, fore, glove, a, b);
+}
+
 /** The model's materials (tripo_hero.py mat_of) as the hero's inks (model.js HERO_INK). */
 export const TRIPO_MATS = Object.freeze({ cloth: 'coat', pants: 'pants', metal: 'armor', belt: 'trim', gem: 'bladeTip' });
 
@@ -719,6 +932,7 @@ function hang({ M, mesh }, parent, j, skip = null, turn = 0) {
         const { geo, anchor } = tripoSegHand(turn);
         parent.userData.gripAnchor = anchor;
         const glove = mesh(parent, gripGlove(geo), M[STATURE && TRIM ? 'spike' : 'armor']);
+        parent.userData.swordGlove = glove; // (TRIPO_WRIST_FILL: the wrist runs into it)
         // (SWAP: in a two-handed hold this glove slides down the grip to the pommel end, tripoClip.js TripoGrip)
         if (SWAP) parent.userData.gripSwap = { s: swapDown(), a: TRIPO_GRIP_ORDER.from, b: TRIPO_GRIP_ORDER.to, glove };
       } else mesh(parent, tripoFist(turn), M[STATURE ? 'spike' : 'armor']);
@@ -1905,7 +2119,12 @@ export const TRIPO_ITEMS = [
         delete sword.userData.modelFists;
         skins.push(...fists.map((m) => new ModelFist(m, arms.R.fore)));
       }
-      return skins.length ? { ...free, skins } : free;
+      // (TRIPO_WRIST_FILL: the wrist from the bracer into the sword glove, bent after everything above has moved)
+      const SG = sword.userData.swordGlove, wf = SG && wristFill(ctx, arms.R.fore, SG, SG.material);
+      if (wf) skins.push(wf);
+      // (kept out of the joint's merged mesh, model.js mergeStatic: its points move)
+      const keep = wf ? [...(free.keep ?? []), wf.mesh] : free.keep;
+      return skins.length ? { ...free, skins, ...(keep ? { keep } : {}) } : free;
     },
   },
   {

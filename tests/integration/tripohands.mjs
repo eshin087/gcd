@@ -96,7 +96,8 @@ function onArm(g, fore) {
   // the cuff's gap: how far the cuff's rim lies from the nearest vertex of the arm's own meshes (the sleeve and the bracer), the
   // mean over the rim (cm): a hand on its sleeve ~2; a cuff with no arm under it (a floating hand) 10 and more
   const AV = [];
-  fore.traverse((o) => { if (o.isMesh && o.visible && tris(o) !== GLOVE_TRIS && o.geometry.attributes.position) { const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i++) AV.push(V().fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld)); } });
+  // (the wrist between them, TRIPO_WRIST_FILL, left out: it meets the cuff by design, the gap is the arm's)
+  fore.traverse((o) => { if (o.isMesh && o.visible && !o.userData.wristFill && tris(o) !== GLOVE_TRIS && o.geometry.attributes.position) { const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i++) AV.push(V().fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld)); } });
   let gs = 0;
   for (const c of g.cuff.pts) { let b = 9; for (const a of AV) b = Math.min(b, a.distanceTo(c)); gs += b; }
   const elbow = V();
@@ -137,7 +138,19 @@ function measure() {
     const P = o.geometry.attributes.position, w = V();
     for (let i = 0; i < P.count; i++) sole = Math.min(sole, w.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld).y);
   });
-  const m = { gloves: gl.length, R: R ? onArm(R, r.arms.R.fore) : null, held: !!(L && L.ds < 0.2), elbowX: e.x * 100, sole: sole * 100, finite: Number.isFinite(e.x + e.y + e.z + sp.x + sp.y + sp.z) };
+  // the wrist into the cuff (TRIPO_WRIST_FILL): the cuff's rim from the nearest point of the wrist, the mean (cm); 99 with no
+  // wrist drawn (the open bracer beside the glove: "a hole at the end of the wrist")
+  let wrist = 99;
+  const fill = r.arms.R.fore.children.find((o) => o.userData.wristFill);
+  if (R && fill && shown(fill)) {
+    const P = fill.geometry.attributes.position, FW = [];
+    for (let i = 0; i < P.count; i++) FW.push(V().fromBufferAttribute(P, i).applyMatrix4(fill.matrixWorld));
+    let s = 0;
+    for (const c of R.cuff.pts) { let b = 9; for (const a of FW) b = Math.min(b, a.distanceTo(c)); s += b; }
+    wrist = (s / R.cuff.pts.length) * 100;
+    if (!FW.every((a) => Number.isFinite(a.x + a.y + a.z))) wrist = 999;
+  }
+  const m = { gloves: gl.length, R: R ? onArm(R, r.arms.R.fore) : null, held: !!(L && L.ds < 0.2), elbowX: e.x * 100, sole: sole * 100, wrist, finite: Number.isFinite(e.x + e.y + e.z + sp.x + sp.y + sp.z) };
   if (R && L && L.ds < 0.2) {
     const a = band(R), b = band(L);
     m.clear = (Math.max(a[0], b[0]) - Math.min(a[1], b[1])) * 100;
@@ -147,7 +160,7 @@ function measure() {
 }
 /** The worst of each number over `sec` s of play, sampled every other frame. */
 function over(sec, drive) {
-  const w = { n: 0, Rdeg: 0, Rgap: 0, Roff: 0, elbowX: -99, held: 0, gloves: [9, 0], clear: 99, above: 99, sole: 99, finite: true };
+  const w = { n: 0, Rdeg: 0, Rgap: 0, Roff: 0, elbowX: -99, held: 0, gloves: [9, 0], clear: 99, above: 99, sole: 99, wrist: 0, finite: true };
   let f = 0;
   G.run(sec, () => {
     aim();
@@ -164,6 +177,7 @@ function over(sec, drive) {
     if (m.clear != null) w.clear = Math.min(w.clear, m.clear);
     if (m.above != null) w.above = Math.min(w.above, m.above);
     w.sole = Math.min(w.sole, m.sole);
+    w.wrist = Math.max(w.wrist, m.wrist);
     w.finite &&= m.finite;
   });
   return w;
@@ -245,7 +259,9 @@ function footSlide(ax, ay) {
     r.legs.R.foot.getWorldPosition(ft[0]);
     r.legs.L.foot.getWorldPosition(ft[1]);
     const low = ft[0].y < ft[1].y ? 0 : 1;
-    if (f > 25 && ft[low].y < 0.06) { sum += Math.hypot(ft[low].x - pr[low].x, ft[low].z - pr[low].z) * 100; n++; }
+    // (a foot down: its ankle within 2 cm of DIM.ankle; under 6 cm before the soles were kept on the floor, TRIPO_SOLE_FLOOR:
+    // the run clip planted the ankle at 2.7 - 4 cm)
+    if (f > 25 && ft[low].y < 0.09) { sum += Math.hypot(ft[low].x - pr[low].x, ft[low].z - pr[low].z) * 100; n++; }
     pr[0].copy(ft[0]);
     pr[1].copy(ft[1]);
   }
@@ -256,7 +272,7 @@ const slide = { diag: footSlide(-Math.SQRT1_2, Math.SQRT1_2), straight: footSlid
 if (TABLE) for (const [k, v] of Object.entries({ ...M, gcHold: GC.hold, gcTap: GC.tap, slide })) out(`   ${k.padEnd(9)} ${JSON.stringify(v, (_, x) => (typeof x === 'number' ? +x.toFixed(1) : x))}`);
 
 const f1 = (x) => x.toFixed(1), f0 = (x) => x.toFixed(0);
-const SOLE_MIN = -2.5; // (?bootSole=0: the stand -3.8, the guard -4.4, the charge -5.6; with it 0.1, -0.3, -1.1)
+const SOLE_MIN = -2.5; // (the numbers with each fix off: the boots' check below)
 out('\n== every move: finite, and both his hands are the segmented glove ==');
 assert(Object.values(M).every((w) => w.finite && w.n > 10), 'the sword arm and the sword finite through every move');
 // (?tripoHand=0: one glove, the sword hand the model's own. The free hand's stock shapes, the "second fist" / "double
@@ -287,10 +303,16 @@ assert(M.chargeUp.Rgap <= 6.5, `the heavy's charge-up: ${f1(M.chargeUp.Rgap)} cm
 assert(M.release.Rgap <= 12, `the heavy's cleave: ${f1(M.release.Rgap)} cm (<= 12) (the wrist roll about the swapped glove, ?gloveRoll)`);
 assert(M.combo.Rgap <= 12.5, `the light combo: ${f1(M.combo.Rgap)} cm (<= 12.5) (?gloveRoll)`);
 
+out('\n== the wrist into the sword glove (TRIPO_WRIST_FILL) ==');
+// (the owner, 2026-12-08: "theres still a hole at the end of the wrist where the hand connects ... this also happens during the
+// heavy swing"; the cuff's rim from the wrist, the mean: 0.8 - 1.8 cm in every move; ?wristFill=0: no wrist, 99)
+for (const k of Object.keys(M)) assert(M[k].wrist <= 2.5, `${k}: the glove's cuff ${f1(M[k].wrist)} cm from the wrist at worst (<= 2.5; the open bracer beside the glove: ?wristFill)`);
+
 out('\n== the boots on the ground (ADR-tripo-model-clean) ==');
-// (the owner, 2026-12-08: "the feet are clipping into the ground as well"; ?bootSole=0: SOLE_OFF below. The run and the roll
-// are left out: there the game's own foot planner puts the sole ~6 cm down, every character)
-for (const k of ['stand', 'guard', 'charge']) assert(M[k].sole >= SOLE_MIN, `${k}: the boots' lowest point ${f1(M[k].sole)} cm from the floor at worst (>= ${SOLE_MIN}; ?bootSole)`);
+// (the owner, 2026-12-08: "the feet are clipping into the ground as well", then of the run and the lunge "yes fix the boots".
+// ?bootSole=0: the stand -3.8, the guard -4.4, the charge -5.6; ?soleFloor=0: the release -5.7, the run -6.6, the light combo
+// -8.1, the roll -7.3 (the run clip's ankle 2.7 cm off the floor, the cuts' tipped toes and heels); with both, every move -1.5 at worst)
+for (const k of Object.keys(M)) assert(M[k].sole >= SOLE_MIN, `${k}: the boots' lowest point ${f1(M[k].sole)} cm from the floor at worst (>= ${SOLE_MIN}; ?bootSole, ?soleFloor)`);
 
 out('\n== the sword elbow out of his chest in the heavy charge ==');
 // (chest space, his right is -x; ?tripoChargeArm=0: the charge-up 0 cm, held +10 cm: inside his chest)

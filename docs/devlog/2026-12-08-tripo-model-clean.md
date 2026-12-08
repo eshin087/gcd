@@ -27,10 +27,26 @@ gcdlatest.glb as the reference for a clean model.
   `scripts/moves/page.js` / `sheet.mjs` / `decide.mjs` (the `body` angle: head to feet close), `HANDOVER.md`,
   `docs/tripo-hero-tweaks.md`, `docs/adr/tripo-model-clean.md`, `docs/adr/cleave-hold.md`.
 
-**Tested by:** `tripohands` (the cleave's cuff gap <= 12 cm, bug 16.3; the boots' lowest point >= -2.5 cm standing, in the
-guard and the charge, `?bootSole=0` -3.8 to -5.6; the left hand held through the cleave's swing, letting go only on the way
-back to standing; the elbow off his chest at the release).
+**Round 2's answers:** kept the hood, the cloak, the swing hand, the left hand and the smooth wrists; "theres still a hole at
+the end of the wrist where the hand connects ... this also happens during the heavy swing"; the boots "no", "fix the feet
+clipping into the ground issue", and the run and lunge "yes fix the boots".
 
-**Open:** the hood is a look for the owner to pick on the page. In the lunge and the run the boots still dip 5.7 - 6.6 cm, as
-deep as the game's own foot planner puts the foot (an engine matter). The heavy's first frame out of the stand jumps the hand
-(the shared entry blend), and the release bends the wrist ~100 degrees for two frames at 0.15 - 0.18 s.
+- **Found:** the bracer's end is an open, flared, oval tube and the glove sat beside its opening (the OBJ renders); the run clip
+  brings the ankle to 2.7 cm off the floor (the game's legs: 7) and the cuts and the roll tip the foot 50 - 67°, toe or heel
+  through the floor (run -6.6, release -8.7, combo -8.2, roll -7.5 cm).
+- **Changed:** `?wristFill` (`gear/tripo.js` `WristFill`: a tube bent each frame from the bracer's lip into the glove's cuff, each
+  end fitted to its rim); `?soleFloor` (`tripoClip.js` `TripoFeet`, called last of the pose in `anim.js`: a low ankle lifted, the
+  leg re-solved; a tipped boot turned up about its ankle until its lowest hull point is on the floor). The move sheet's new
+  `feet` angle (both boots close, the eye just above the floor).
+- **Turned down:** the boot's flat-sole outline as the points to keep up (the toe's tip on the push-off went 6.6 cm under it).
+- **Files (round 3):** `src/entities/player/gear/tripo.js`, `tripoClip.js`, `anim.js`, `tests/integration/tripohands.mjs`,
+  `scripts/moves/page.js` / `sheet.mjs` / `decide.mjs`.
+
+**Tested by:** `tripohands` (the cleave's cuff gap <= 12 cm, bug 16.3; the glove's cuff <= 2.5 cm from the wrist in every
+move, `?wristFill=0` 99; the boots' lowest point >= -2.5 cm in every move, `?bootSole=0` -3.8 to -5.6 standing, `?soleFloor=0`
+-5.7 to -8.1 in the release, run, combo and roll; the run's planted foot slide unchanged, 3.3 cm a frame; the left hand held
+through the cleave's swing, letting go only on the way back to standing; the elbow off his chest at the release).
+
+**Open:** the heavy's first frame out of the stand jumps the hand (the shared entry blend), and the release bends the wrist
+~100 degrees for two frames at 0.15 - 0.18 s. The floor under the boots is his root's height (flat arenas; a slope would want
+the ground's height under each foot).

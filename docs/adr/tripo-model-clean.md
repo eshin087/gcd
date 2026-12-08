@@ -29,6 +29,24 @@
 - **Turned down on the way:** blending the cloth's weights by distance across the loose pieces (every point the mean of all
   within 6 - 14 cm): the scraps' neighbours were the same skirt, so it changed nothing; and the skirt hinges not following the
   thigh at all: the scraps still floated.
-- **Consequences:** the boots stand on the ground standing, in the guard and the charge (0 to -1.1 cm); in the lunge and the run
-  they dip 5.7 - 6.6 cm, as deep as the game's own foot planner puts the foot (-5 to -6 cm), an engine matter left open. The
-  hood adds ~2,300 vertices to the hero. The hood is a look: the owner picks it on the decision page.
+- **Consequences:** the boots stand on the ground standing, in the guard and the charge (0 to -1.1 cm). The hood adds ~2,300
+  vertices to the hero.
+- **Round 2's answers (the owner, 2026-12-08):** kept the hood, the cloak's tucked scraps, the swing hand, the left hand out
+  of the coat and the smooth wrists; of the guard's right hand: "much better but theres still a hole at the end of the wrist
+  where the hand connects and doesn't look natural. this also happens during the heavy swing"; of the boots, "no": "fix the
+  feet clipping into the ground issue", and of the run and the lunge, "yes fix the boots". Found (the same OBJ renders, and
+  the boots' lowest point measured every frame):
+  - the wrist: the sword glove rides the grip and the bracer the forearm, and the bracer's end is an open, flared, oval tube
+    (rim ~5 cm round; the glove's cuff 3.5): the glove sat beside its opening and the eye saw into the empty bracer;
+  - the boots: the model's own run clip (TripoClip) brings the ankle down to 2.7 cm off the floor where the game's legs keep
+    it at DIM.ankle (7 cm), and in the cuts and the roll the foot tips 50 - 67° with the shin, the toe or the heel through the
+    floor: the run -6.6 cm, the release -8.7, the light combo -8.2, the roll -7.5.
+- **Decision, round 3:**
+  - `?wristFill=0` (`gear/tripo.js` `TRIPO_WRIST_FILL`, `WristFill`): a wrist, a tube bent every frame from just inside the
+    bracer's lip to just inside the glove's cuff, each end fitted to its rim's own shape and leaving along its own line, in
+    the glove's plate (a rig skin, after the grip's turn; kept out of the joint's merged mesh);
+  - `?soleFloor=0` (`tripoClip.js` `TRIPO_SOLE_FLOOR`, `TripoFeet`, last of the pose): an ankle under DIM.ankle is lifted to
+    it, the leg re-solved; then a boot still under the floor turns about its ankle until its lowest point (from the boot's
+    hull, 96 directions) is on it. The flat sole's outline alone missed the toe's tip on the push-off (-6.6 cm left).
+  - Measured after: every move's boots within 1.5 cm of the floor (stand, guard, charge, release, run, combo, roll), the
+    glove's cuff 0.8 - 1.8 cm from the wrist; the run's planted foot slides as before (3.3 cm a frame on the diagonal).

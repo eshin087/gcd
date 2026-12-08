@@ -17,7 +17,7 @@ import { anticsList, anticsKey, ANTICS } from './antics.js';
 import { rollRunTune } from './rollRun.js';
 import { Joins, joinsTune } from './joins.js'; // ?joins= (ADR-hero-joins)
 import { plantsFeet, plantFeet } from './feetPlant.js'; // ?feetPlant= (ADR-hero-feet-plant)
-import { TripoClip, TripoGrip } from './tripoClip.js';
+import { TripoClip, TripoGrip, TripoFeet } from './tripoClip.js';
 import { tripoGuard, tripoCharge, tripoChargeFlat, guardCharge } from './tripoPose.js';
 
 // Procedural animation for the Wanderer, keyed to the owner's concept sheets ("Movement" / "Combat
@@ -4069,9 +4069,12 @@ export class HeroAnimator {
     gripNudge(this.cur, this.player?.guardNudge); // (CONTACT: a guard nudged onto the blow it meets)
     this.apply(this.cur);
     // the Tripo model's own walk and run over the pose (`?tripoAnim=1`, tripoClip.js; none for any other rig)
-    if (this._tcRig !== this.rig) (this._tcRig = this.rig), (this.tripoClip = TripoClip.for(this.rig)), (this.tripoGrip = TripoGrip.for(this.rig));
+    if (this._tcRig !== this.rig) (this._tcRig = this.rig), (this.tripoClip = TripoClip.for(this.rig)), (this.tripoGrip = TripoGrip.for(this.rig)), (this.tripoFeet = undefined);
     this.tripoClip?.step(this, dt);
     this.tripoGrip?.step(this, dt); // (the Tripo fist's quarter turn on the grip, back out of the cuts)
+    // (the Tripo boots' soles kept on the floor, last of the pose; read off the boots on the first frame they are posed)
+    if (this.tripoFeet === undefined) this.tripoFeet = TripoFeet.for(this.rig);
+    this.tripoFeet?.step();
     if (visual) {
       const vdt = this._visDt > 0 ? Math.min(0.1, dt + this._visDt) : dt;
       this._visDt = 0;
