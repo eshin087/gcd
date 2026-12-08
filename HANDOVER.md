@@ -215,7 +215,9 @@ not stack history here (that is the devlog's job). Keep each section short.
   it (`?tripoBlend=0` before, 32 passes): "looks like its 2 separate pieces and about to fall apart" in the lunge was a row
   of cloth torn open where the cape's joints meet the skirt's. Round 9: the shoulder cape follows 0.4 of costume 11's
   lift over a raised arm (`?tripoCapeArm=0` before): "the upper part of the cloak bends a bit ... like 2 pieces subtly"
-  in the guard and the charge was a band stretched across his shoulder blades. The
+  in the guard and the charge was a band stretched across his shoulder blades. Round 10: in the charge the blade's flat
+  is turned (`?tripoChargeArm=0` before, `TRIPO_CHARGE_FLAT`) so the arm solver's elbow comes out at his side: "the right
+  arm like disappears and clips" was the elbow 9 cm inside his chest. The
   sword hand's place on the grip is NOT moved: it sets the reach; ask the owner first.
 - **[owner, 2026-12-02] Smoother joins and gripping feet are ON** (ADR-hero-joins `?joins=c`, ADR-hero-feet-plant
   `?feetPlant=a`; `=0` gives the old motion). Picked on film: a move's way out no longer stops a limb dead, and in his

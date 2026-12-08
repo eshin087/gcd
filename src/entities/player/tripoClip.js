@@ -4,7 +4,7 @@ import { DIM } from './heroDims.js';
 import { solveTwoBone } from './anim.js';
 import * as GCD1 from './tripoParts.js';
 import { TRIPO_MODEL, TRIPO_MODEL_PARTS } from './tripoModel.js';
-import { tripoCharge, tripoGuard, tripoRunSword } from './tripoPose.js';
+import { tripoCharge, tripoChargeFlat, tripoGuard, tripoRunSword } from './tripoPose.js';
 
 // the clips of the model worn: gcd.glb's, or another's (`?tripoModel=`, tripoModel.js)
 const { TRIPO_CLIPS, TRIPO_CLIP_JOINTS } = TRIPO_MODEL_PARTS ?? GCD1;
@@ -322,6 +322,9 @@ export const TRIPO_WRIST = TRIPO_ARM_SEG ? TRIPO_ARM_WRIST : [0.327, -0.03, -0.5
 const ELBOW_K = 0.8; // the share of the way to the elbow the hand asks for
 const ELBOW_OVER = 0.03; // m: the most the elbow rises above the lower of the shoulder and the hand
 const ELBOW_HIGH = 0.25; // m: hands this far above the shoulder (overhead) may take the elbow up to the shoulder
+// the charge's elbow pole leant out to the sword arm's side (chest space, a share of the unit pole; `?tripoChargeArm`): over
+// the charge-up the elbow keeps 24 cm or more out from his middle (none: 4 cm), its worst jolt 4.3 cm/frame² (8.8); 2: 28 cm, 5.4
+const CHARGE_ELBOW_OUT = 1;
 const ELBOW_RATE = 14; // rad/s: the most the elbow swings round the shoulder → wrist line (anim.js ELBOW_RATE)
 const TWIST_MAX = 1.6; // rad: the most the forearm turns round its own line
 const CHARGE_ELBOW_FADE = 0.15; // s: the solver off into the charge, back on after it (`?tripoCharge=c|d`)
@@ -509,6 +512,12 @@ export class TripoGrip {
       _eP.copy(_eW).multiplyScalar(i === 2 ? 0 : k).addScaledVector(_eC, i === 2 ? 1 : 1 - k);
       solveTwoBone(A.upper.position, _eT, _eP, a, b, 1, _eQu, _eE);
       if (A.upper.position.y + _eS.set(0, -a, 0).applyQuaternion(_eQu).y <= top) break;
+    }
+    // (`?tripoChargeArm`, tripoPose.js: in the charge the elbow's pole is leant out to his side by CHARGE_ELBOW_OUT; as the
+    // wind-up's grip came forward the fist asked for an elbow through the middle of his chest, 4 cm from it, then back out)
+    if (anim.key === 'charge' && tripoChargeFlat(r)) {
+      _eP.normalize();
+      _eP.x += Math.sign(A.upper.position.x || -1) * CHARGE_ELBOW_OUT;
     }
     // (turned toward it at most ELBOW_RATE: as the hand spins in a cut the elbow it asks for can jump)
     if (this.ok && dt > 0) {

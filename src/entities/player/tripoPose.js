@@ -123,3 +123,29 @@ export const isTripoRig = (rig) => rig?.loadout?.waist === 'tripo.coat';
 export const tripoGuard = (rig) => (isTripoRig(rig) ? TRIPO_GUARD[TRIPO_GUARD_ID] ?? null : null);
 export const tripoCharge = (rig) => (isTripoRig(rig) ? TRIPO_CHARGE[TRIPO_CHARGE_ID] ?? null : null);
 export const tripoRunSword = (rig) => (isTripoRig(rig) ? TRIPO_RUN_SWORD[TRIPO_RUN_SWORD_ID] ?? null : null);
+
+// THE SWORD ARM OUT OF HIS CHEST IN THE CHARGE (ADR-tripo-guard-run, round 10; the owner, 2026-12-07: "during the heavy
+// charge up, the right arm like disappears and clips"). In today's charge (no `?tripoCharge=`) the arm solver (tripoClip.js
+// _elbow) sets the elbow from the fist: the forearm runs out of the fist as the model's wrist holds it, and with the
+// blade's flat turned as today's (anim.js chargePose: 0.8, 0.3, -0.5) the forearm came from his left: the elbow 9 cm past
+// the middle of his chest and 5 cm before it, the upper arm through his chest, and the coat hid two thirds of the arm
+// (from behind 83 %, from his right 64 %). Here the fist is turned half round the upright blade (the flat's plane all
+// but the same, so the blade reads as it did): the forearm comes from his right, the elbow 27 cm out to his right and
+// 24 cm ahead, a little below the shoulder; the arm hidden 18 % (behind 23 %, his right 4 %), posed at once. (The glove's
+// angle to its forearm when he presses the charge depends on the stance he pressed from, as today's: 32-48°, today 12-47°.) Turning the solver off instead brought the elbow out but left the glove 137° off its forearm.
+// `?tripoChargeArm=0`: today's fist. Only with no `?tripoCharge=` option (each option keeps its own flat).
+// (with tripoClip.js CHARGE_ELBOW_OUT, the elbow's pole leant out in the charge, and anim.js turnFlat: turned to over 0.25 s)
+export const TRIPO_CHARGE_FLAT = Object.freeze([-0.9, -0.3, 0.25]);
+// (`?tripoChargeArm=x,y,z`: another flat, to tune)
+const CHARGE_ARM = (() => {
+  try {
+    const v = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('tripoChargeArm') : null;
+    if (v === '0') return null;
+    const a = v ? v.split(',').map(Number) : null;
+    return a && a.length === 3 && a.every(Number.isFinite) ? a : TRIPO_CHARGE_FLAT;
+  } catch {
+    return TRIPO_CHARGE_FLAT;
+  }
+})();
+/** The blade's flat in today's charge on the Tripo rig (TRIPO_CHARGE_FLAT), or null (today's). */
+export const tripoChargeFlat = (rig) => (CHARGE_ARM && isTripoRig(rig) && !tripoCharge(rig) ? CHARGE_ARM : null);

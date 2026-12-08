@@ -18,7 +18,7 @@ import { rollRunTune } from './rollRun.js';
 import { Joins, joinsTune } from './joins.js'; // ?joins= (ADR-hero-joins)
 import { plantsFeet, plantFeet } from './feetPlant.js'; // ?feetPlant= (ADR-hero-feet-plant)
 import { TripoClip, TripoGrip } from './tripoClip.js';
-import { tripoGuard, tripoCharge } from './tripoPose.js';
+import { tripoGuard, tripoCharge, tripoChargeFlat } from './tripoPose.js';
 
 // Procedural animation for the Wanderer, keyed to the owner's concept sheets ("Movement" / "Combat
 // key poses"). Every frame a target POSE (a flat Float32Array) is built for the current clip as a
@@ -1677,6 +1677,31 @@ function dashFeet(p, A, W) {
 // leans forward. It leans out to his right now and the hands sit lower and further forward: the
 // steel passes ≥ 0.26 m from the head's axis, a hand's width clear of the hood.)
 const CHARGE_SW = [-82, 80, 74]; // the blade: azimuth, elevation at no charge … full (degrees)
+// s: the charge's flat turned from today's to the Tripo rig's over this (chargePose). Over the charge's first quarter second,
+// the shorter way (with tripoClip.js CHARGE_ELBOW_OUT): the arm hidden from behind 21-27 % over the charge-up, 46 % at worst
+// (today 71-74 %, 92 %; held 19-25 %, today 88 %), the steel's roll at most 17° a frame (today's lift 8°). Set at once it
+// flicked over 23° a frame; over 0.05-0.5 s the elbow crossed his chest as today's did, for 0.2 s; the longer way round
+// over 0.3 s rolled the blade 40° a frame; from the wind-up's own flat, 71°.
+const CHARGE_FLAT_T = [0, 0.25];
+/** The blade's flat (P.swF) set to (fx, fy, fz) turned round the blade (P.swD) toward the flat it holds, by t (0: the
+ *  given one, 1: the held one), the shorter way. Both laid square to the blade first; allocates nothing. */
+function turnFlat(p, fx, fy, fz, t) {
+  if (t >= 1) return;
+  const i = P.swD, j = P.swF;
+  const bl = Math.hypot(p[i], p[i + 1], p[i + 2]) || 1, dx = p[i] / bl, dy = p[i + 1] / bl, dz = p[i + 2] / bl;
+  let d = fx * dx + fy * dy + fz * dz;
+  let ax = fx - d * dx, ay = fy - d * dy, az = fz - d * dz;
+  d = p[j] * dx + p[j + 1] * dy + p[j + 2] * dz;
+  let bx = p[j] - d * dx, by = p[j + 1] - d * dy, bz = p[j + 2] - d * dz;
+  const la = Math.hypot(ax, ay, az), lb = Math.hypot(bx, by, bz);
+  if (!(la > 1e-6 && lb > 1e-6)) return;
+  (ax /= la), (ay /= la), (az /= la), (bx /= lb), (by /= lb), (bz /= lb);
+  // (the turn from a to b round the blade, signed; then a turned by t of it: a·cos + (blade × a)·sin)
+  const cx = dy * az - dz * ay, cy = dz * ax - dx * az, cz = dx * ay - dy * ax;
+  const th = Math.atan2(cx * bx + cy * by + cz * bz, ax * bx + ay * by + az * bz) * Math.max(0, t);
+  const c = Math.cos(th), s = Math.sin(th);
+  v3(p, j, ax * c + cx * s, ay * c + cy * s, az * c + cz * s);
+}
 function chargePose(p, A) {
   const k = clamp(A.chargeK, 0, 1), s = smoothstep(0, 0.25, A.t), w = s * k;
   // (`?tripoCharge=`, tripoPose.js TRIPO_CHARGE: the Tripo hero's charge. Any field it leaves out is today's: `feet` where the
@@ -1733,8 +1758,11 @@ function chargePose(p, A) {
   const SW = TC?.blade ?? CHARGE_SW;
   const az = SW[0] * SW_DEG, el = lerp(SW[1], SW[2], k) * SW_DEG;
   v3(p, P.swD, Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
-  const Fl = TC?.flat;
+  const Fl = TC?.flat ?? tripoChargeFlat(A.rig); // (tripoPose.js TRIPO_CHARGE_FLAT: today's charge on the Tripo rig)
   v3(p, P.swF, Fl ? Fl[0] : 0.8, Fl ? Fl[1] : 0.3, Fl ? Fl[2] : -0.5);
+  // (TRIPO_CHARGE_FLAT is turned to from today's round the blade as the charge settles, the shorter way: set at once, the
+  // cross-fade from the stand's flat to one all but opposite passed through nothing and the steel flicked over, 23° a frame)
+  if (Fl && !TC?.flat) turnFlat(p, 0.8, 0.3, -0.5, smoothstep(CHARGE_FLAT_T[0], CHARGE_FLAT_T[1], A.t));
   p[P.twoHand] = smoothstep(0.1, 0.7, s);
   const O = TC?.offElbow;
   v3(p, P.lP, O ? O[0] : 0.8, O ? O[1] : -0.45, O ? O[2] : 0.35);

@@ -230,6 +230,27 @@ testing (sword) that i chose" (a third edit to come; the PR waits for the owner'
   as before); close shots of the hands show no difference. `npm run perf --levels ash` (before the thinning):
   199k → 216k triangles, GPU 1.04 → 1.01 ms, script 5.5 → 5.7 ms.
 
+**Round 10** (the owner: "the last issue to fix is during the heavy charge up, the right arm like disappears and clips.
+review that and fix it"; the third edit dropped).
+- **Found** with a flat render by part (`.moves/r10/arm.js`: the right arm red; the share of it hidden from a side): held,
+  the coat hid 83 % of the arm from behind and 64 % from his right. The arm solver puts the elbow where the fist's grip
+  asks, and the charge's flat turned the fist so the elbow sat 9 cm past the middle of his chest.
+- **`?tripoChargeArm`** (on; `=0` before): the charge's flat on the Tripo rig `TRIPO_CHARGE_FLAT` (-0.9, -0.3, 0.25),
+  turned to from today's round the blade over the first 0.25 s (`turnFlat`), and in the charge the solver's elbow pole
+  leant out to his side (`CHARGE_ELBOW_OUT`, `tripoClip.js`: without it the elbow bobbed through his chest's middle as
+  the grip came forward, 4 cm from it; now 24 cm out at least). Hidden over the charge-up 21-27 % behind / 2-4 % right,
+  46 % at worst (today 71-74 / 41-48, 92); held 19-25 / 0-1 (today 88 / 50-59). Blade roll ≤ 17°/frame (today 8). Set
+  at once it flicked 23°/frame; later, the long way round or from the wind-up's flat was worse (numbers in the ADR). A first measure said the held
+  blade spun 41°/frame: it read the sword's quaternion, which the mirrored scale makes unstable; the drawn matrix moves
+  0.1° a frame.
+- **Open:** the glove's angle to its forearm and the blade's rise in the held charge depend on the stance he pressed from
+  (glove today 12-47°, new 32-48°; rise today 51-66°, new 51-74°): the solver's forearm twist keeps what it found.
+
+**Files (round 10):** `tripoPose.js` (`TRIPO_CHARGE_FLAT`, `tripoChargeFlat`), `anim.js` (`turnFlat`, `CHARGE_FLAT_T`,
+`chargePose`), `tripoClip.js` (`CHARGE_ELBOW_OUT`), `HANDOVER.md`, `docs/tripo-hero-tweaks.md`, the ADR.
+**Tested by:** the in-page measures above; `sheet.mjs --base . --base-query tripoChargeArm=0 --move charge`; `npm test`
+hero tasks.
+
 **Files (round 9):** `gear/tripo.js` (`TRIPO_CAPE_ARM`, `TRIPO_LOADOUT`), `gear/knightSword.js` (when its size is on),
 `scripts/blender/knight_sword.py` + `knightSword.js` (the grip), `HANDOVER.md`, `CLAUDE.md` (the sword line),
 `docs/tripo-hero-tweaks.md`, `docs/adr/knight-sword.md`, the ADR.

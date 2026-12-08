@@ -235,6 +235,29 @@
     thinned to 1,065 by Blender's Decimate in `knight_sword.py` (the blade, the guard and the crystal untouched; the
     hands cover it). `npm run perf` on Ashfall: 199k → 216k triangles before the grip was thinned (about 8k fewer after),
     the GPU frame 1.04 → 1.01 ms (noise on this PC), script 5.5 → 5.7 ms.
+- **Round 10: the sword arm out of his chest in the heavy charge** (the owner, 2026-12-07: "during the heavy charge up,
+  the right arm like disappears and clips"; the third round-9 edit dropped).
+  - **Found** by a flat render (the right arm red, the rest of him grey, `.moves/r10/arm.js`): in the held charge the
+    coat hid 2/3 of the right arm (83 % from behind, 64 % from his right). The arm solver (`TripoGrip._elbow`) puts the
+    elbow where the fist's grip asks for it (TRIPO_WRIST); the charge's blade flat turned the fist so the forearm came
+    back from it across his chest, the elbow 9 cm past its middle. Over the charge-up the elbow swept from out at his
+    right side into the chest. The solver off (the pose's own elbow, `?tripoCharge=` style) left the glove 137° off its
+    forearm; pushing the coat out of the upper arm did nothing (the arm is inside the chest, not the coat in the arm).
+  - **`?tripoChargeArm`** (on; `=0` today's; `=x,y,z` another flat to tune): on the Tripo rig the charge holds the
+    blade's flat at (-0.9, -0.3, 0.25) (`TRIPO_CHARGE_FLAT`, `tripoPose.js`), turned to from today's round the blade over
+    the charge's first quarter second, the shorter way (`turnFlat`, `CHARGE_FLAT_T`, `anim.js`). The fist then asks for
+    the elbow out at his side (27 cm right of the chest's middle, 24 cm ahead). As the wind-up's grip comes forward the
+    fist still asked for an elbow through his chest's middle (4 cm from it) and back out, a bob; so in the charge the
+    solver's elbow pole leans out to his right (`CHARGE_ELBOW_OUT` 1, `tripoClip.js`): the elbow keeps 24 cm or more out,
+    its worst jolt 4.3 cm/frame² (without the lean 8.8; 2 keeps 28 cm, 5.4). The arm hidden from behind over the
+    charge-up 21-27 %, 46 % at worst (today 71-74 %, 92 %), from his right 2-4 % (today 41-48 %); held, 19-25 % and 0-1 %
+    (today 88 % and 50-59 %). The blade's own roll peaks at 17° a frame in the lift (today 8°). Set at once, the flat's
+    cross-fade from the stand's (all but opposite) passed through nothing and the steel flicked over, 23° a frame; turned
+    over 0.05-0.5 s the elbow still crossed his chest for 0.2 s; the longer way round over 0.3 s rolled the blade 40° a
+    frame; turned from the wind-up's own flat, 71°. The release is as today's (the cut's own elbow kick, 35 cm/frame², is
+    in both). In the held charge the glove's angle to its forearm and the blade's rise vary from one press to the next in
+    both (glove today 12-47°, new 32-48°; rise today 51-66°, new 51-74°): the solver's twist keeps what it found, so it
+    depends on the stance he pressed from.
 - **Consequences:** guard b and run sword a change the game's hero; every other look reads none of it. The headless
   suites wear the Wanderer and have no `location`, so they never see a switch. The seal adds 260 triangles to the
   cloak's skin (skinned on the CPU with it) and draws the trousers twice (outside and lining), as the cloth already is. The charge waits on
