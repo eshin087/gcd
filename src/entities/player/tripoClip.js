@@ -944,9 +944,11 @@ export class TripoGrip {
     // (kept within one turn: stepped on from last frame's, it wound up whole turns while an idle antic turned the wrist
     // round; at w 1 a whole turn shows nothing, but out of every cut w fades in from 0 and `best * w` swept the sword
     // through each stored turn, a windmill after every light swing that grew with each antic; the owner, 2026-12-08)
-    best = wrap(best);
-    this.rest = best;
+    // (only at full weight or none, where a whole turn shows nothing: mid-fade `best * w` must stay continuous, a wrap
+    // across ±π there would snap the forearm by nearly half a turn in one frame)
     const w = this.w;
+    if (w >= 1 || w <= 0) best = wrap(best);
+    this.rest = best;
     // the forearm turned (by the weight), then the sword set from it: the hand on the model's wrist
     A.fore.quaternion.multiply(_qr.setFromAxisAngle(_yAxis, best * w));
     A.fore.updateWorldMatrix(false, false);
