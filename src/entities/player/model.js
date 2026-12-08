@@ -545,6 +545,19 @@ function mergeStatic(root, keep) {
  *   slots    slot → the Object3Ds that slot hung on the skeleton (each with its whole subtree, all
  *            tagged userData.slot), so a slot can be emptied and rebuilt without touching the rest
  */
+// (a build-time object on a stream of its own, so the seeded build stream draws what it drew before; duelist/freeWrist.js)
+let QS = 0x6b1ade;
+function quietly(fn) {
+  const mr = Math.random;
+  let s = (QS = (QS + 0x9e3779b1) >>> 0);
+  Math.random = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
+  try {
+    return fn();
+  } finally {
+    Math.random = mr;
+  }
+}
+
 export function buildHero(U, loadout = DEFAULT_LOADOUT, { self = false } = {}) {
   // `self`: the player's own rig (the art pass prints it on its own letter cell; materials.js HERO_ART)
   // (the materials the worn items ask for beyond the shared set: an item's `mats`)
@@ -609,6 +622,12 @@ export function buildHero(U, loadout = DEFAULT_LOADOUT, { self = false } = {}) {
   }
   // the weapon joint: posed directly in body space (anim.js); origin = grip centre, blade along +Z
   const sword = joint(body);
+  // the blade's own joint on it: the weapon item hangs its meshes here, the fists on the grip stay on `sword` (the hand's
+  // frame). It is turned half round in the fist for a reverse grip (anim.js `bladeRev`, the deathblow's reverse grip),
+  // and everything that reads the drawn blade (the swept hit, the trails, the bites) reads it. Made on a stream of its
+  // own: one more object on the seeded build stream moves every later roll (memory: seeded-rng-shifts-with-new-objects)
+  const blade = quietly(() => joint(sword));
+  blade.name = 'blade';
 
   // ---------------------------------------------------------------- body: head and hair
   // a head item may keep only part of the hair under it: `hair` = the pieces to build ('cap' and
@@ -663,7 +682,7 @@ export function buildHero(U, loadout = DEFAULT_LOADOUT, { self = false } = {}) {
   for (const { slot, item } of worn) {
     equipped[slot] = item ? item.id : null;
     if (!item) continue;
-    const h = item.build({ ...skeleton, M, U, DIM, BODY, REST, slot, item, ...helpers(slot) });
+    const h = item.build({ ...skeleton, ...(slot === 'weapon' ? { sword: blade } : null), M, U, DIM, BODY, REST, slot, item, ...helpers(slot) });
     if (h?.coat) handles.coat.push(...h.coat);
     if (h?.streamers) handles.streamers.push(...h.streamers);
     if (h?.keep) handles.keep.push(...h.keep);
@@ -677,7 +696,7 @@ export function buildHero(U, loadout = DEFAULT_LOADOUT, { self = false } = {}) {
   // panels, no streamers, the gem's marker joint at its usual spot on the weapon joint (its glow
   // sprite and glints, player.js), and the body's own flask
   const { coat, streamers } = handles;
-  const gem = handles.gem ?? joint(sword, 0, 0, DIM.gem);
+  const gem = handles.gem ?? joint(blade, 0, 0, DIM.gem);
   // flask, shown only while healing
   const flask = handles.flask ?? mesh(arms.L.fore, orient.up(ellipsoidGeometry(0.036, 0.036, 0.055, { widthSegs: 10, heightSegs: 6 })), M.flask, 0, -DIM.foreArm - 0.03, 0.068);
   flask.visible = false;
@@ -694,7 +713,7 @@ export function buildHero(U, loadout = DEFAULT_LOADOUT, { self = false } = {}) {
 
   const mats = Object.values(M);
   return {
-    root, body, pelvis, spine, chest, head, hair, arms, legs, coat, streamers, sword, gem, pauldron, flask,
+    root, body, pelvis, spine, chest, head, hair, arms, legs, coat, streamers, sword, blade, gem, pauldron, flask,
     // { open, grip, fingers? } | null: the free hand open, the same hand closed on the grip below the
     // sword hand, and (optional) the sword fingers; open and fingers hang on arms.L.wrist. The
     // animator shows one of them (`twoHand` and the grip gap, `hs`; gear/README.md)

@@ -387,7 +387,7 @@ export class Player {
     this.flurry = new Flurry(this, TUNE);
     // camera lean (model.js LEAN): visual only; hits and the dragon's aim use unleaned positions
     this.lean = installLean(this.object3d, this.drawScale);
-    this.sweep = new SwordSweep(this.rig.sword, (v) => this.unlean(v));
+    this.sweep = new SwordSweep(this.rig.blade ?? this.rig.sword, (v) => this.unlean(v));
     // CONTACT (?contact=a): his body answers where a blow met it (the duelists' HitReact, drawn only: after
     // the sword's sweep is read, off again before the animator runs)
     this.hitReact = new HitReact(this);
@@ -863,7 +863,7 @@ export class Player {
     this.anim = new HeroAnimator(rig, this, null, { freeHand: true });
     this.anim.onFootstep = onFootstep;
     this.fx.rig = rig;
-    this.sweep.sword = rig.sword;
+    this.sweep.sword = rig.blade ?? rig.sword;
     this.sweep.valid = false;
     markCaster(root);
     this.batch = batchRigid(this.game.U, root);
@@ -1663,7 +1663,7 @@ export class Player {
     const B = this._cBody ?? (this._cBody = new ContactBody(THREE));
     this.object3d.updateMatrixWorld(true);
     if (!B.fromRig(this.rig, this.drawScale || 1)) return false;
-    const s = this.rig.sword, G0 = (this._cG0 ??= new THREE.Vector3()), G1 = (this._cG1 ??= new THREE.Vector3());
+    const s = this.rig.blade ?? this.rig.sword, G0 = (this._cG0 ??= new THREE.Vector3()), G1 = (this._cG1 ??= new THREE.Vector3());
     G0.set(0, 0, DIM.bladeBase).applyMatrix4(s.matrixWorld);
     G1.set(0, 0, DIM.drawnTip).applyMatrix4(s.matrixWorld);
     this._cGuard = !!guard;
@@ -1770,7 +1770,7 @@ export class Player {
     if (N.k > 0) {
       this._poseNow();
       this.object3d.updateMatrixWorld(true);
-      const s = this.rig.sword;
+      const s = this.rig.blade ?? this.rig.sword;
       G0.set(0, 0, DIM.bladeBase).applyMatrix4(s.matrixWorld);
       G1.set(0, 0, DIM.drawnTip).applyMatrix4(s.matrixWorld);
       closestOnSegments(G0, G1, limb ? t : h, t, C[0], C[1]);
@@ -2831,7 +2831,7 @@ export class Player {
     const B = this._cFoe ?? (this._cFoe = new ContactBody(THREE, 48));
     if (!(att.rig?.pelvis && typeof att.drawnPoint === 'function' ? B.fromRig(att.rig, fin(att.drawScale, 1)) : B.fromSpheres(att.hurtSpheres))) return null;
     this.object3d.updateMatrixWorld(true);
-    const s = this.rig.sword, A0 = (this._cK0 ??= new THREE.Vector3()), A1 = (this._cK1 ??= new THREE.Vector3()), P = (this._cK2 ??= new THREE.Vector3());
+    const s = this.rig.blade ?? this.rig.sword, A0 = (this._cK0 ??= new THREE.Vector3()), A1 = (this._cK1 ??= new THREE.Vector3()), P = (this._cK2 ??= new THREE.Vector3());
     A0.set(0, 0, DIM.bladeBase).applyMatrix4(s.matrixWorld);
     A1.set(0, 0, DIM.drawnTip).applyMatrix4(s.matrixWorld);
     // (the entry: walk the steel from the hilt to the first point inside the body)
@@ -3297,7 +3297,7 @@ export class Player {
     if (t < W && !d.keepYaw) this.yaw = turnToward(this.yaw, this._aimYaw(this.yaw), TUNE.windupSteer * dt);
     // lunge forward through the strike (stretched by the step-in assist); a dashing heavy's root
     // travel (the cleave, the execution's thrust) is front-loaded through its active frames
-    let lv = 0, shaped = false;
+    let lv = 0, sv = 0, shaped = false;
     if (d.dash) {
       if (t >= W && t <= W + A) lv = (a.travel / A) * (1.5 - (t - W) / A);
     } else if (a.travel > 0) {
@@ -3313,10 +3313,13 @@ export class Player {
       if (!a.pending && t > l0 && t - dt < l1 && dt > 1e-6) {
         if (a.lunge === null) a.lunge = this._lungeFor(d);
         lv = (a.lunge * (smoothstep(l0, l1, t) - smoothstep(l0, l1, t - dt))) / dt;
+        // (a step to the side on the same shape, m to his right: the deathblow's reverse grip steps round him)
+        if (a.slide) sv = (a.slide * (smoothstep(l0, l1, t) - smoothstep(l0, l1, t - dt))) / dt;
       }
     }
-    this.want.x = Math.sin(this.yaw) * lv * sp;
-    this.want.z = Math.cos(this.yaw) * lv * sp;
+    // (his right: (-cos yaw, sin yaw) for a facing of (sin yaw, cos yaw))
+    this.want.x = (Math.sin(this.yaw) * lv - Math.cos(this.yaw) * sv) * sp;
+    this.want.z = (Math.cos(this.yaw) * lv + Math.sin(this.yaw) * sv) * sp;
     a.shaped = shaped; // (_integrate lands the root's velocity on this step's shape)
 
     if (t >= W + A) {
@@ -4163,7 +4166,7 @@ export class Player {
     const B = this._cFoe ?? (this._cFoe = new ContactBody(THREE, 48));
     const ok = dr.rig?.pelvis && typeof dr.drawnPoint === 'function' ? B.fromRig(dr.rig, fin(dr.drawScale, 1), dx, dy, dz) : B.fromSpheres(dr.hurtSpheres);
     if (!ok) return null;
-    const s = this.rig.sword, K = CONTACT.hero;
+    const s = this.rig.blade ?? this.rig.sword, K = CONTACT.hero;
     const A0 = (this._cK0 ??= new THREE.Vector3()), A1 = (this._cK1 ??= new THREE.Vector3()), P = (this._cK2 ??= new THREE.Vector3());
     const H0 = (this._cK3 ??= new THREE.Vector3()), H1 = (this._cK4 ??= new THREE.Vector3()), C = this._cp;
     // his steel (a guard): his blade as drawn, shifted with him
@@ -4215,7 +4218,7 @@ export class Player {
     if (!contactOn() || !dr?.rig?.pelvis || typeof dr.drawnPoint !== 'function') return null;
     const B = this._cFoe ?? (this._cFoe = new ContactBody(THREE, 48));
     if (!B.fromRig(dr.rig, fin(dr.drawScale, 1))) return null;
-    const s = this.rig.sword, A0 = (this._cK0 ??= new THREE.Vector3()), A1 = (this._cK1 ??= new THREE.Vector3());
+    const s = this.rig.blade ?? this.rig.sword, A0 = (this._cK0 ??= new THREE.Vector3()), A1 = (this._cK1 ??= new THREE.Vector3());
     A0.set(0, 0, DIM.bladeBase).applyMatrix4(s.matrixWorld);
     A1.set(0, 0, DIM.drawnTip).applyMatrix4(s.matrixWorld);
     return Number.isFinite(B.gap(A0, A1, CONTACT.edge)) ? B.struck : null;
@@ -4632,7 +4635,7 @@ export class Player {
   // (only while he is on his feet and moving as a body: in a swing the point turns faster than the hilt travels, so a
   // particle riding gv would float off the steel)
   _crystalSparkle(dt, gv) {
-    const S = bladeLook()?.sparkle, s = this.rig?.sword;
+    const S = bladeLook()?.sparkle, s = this.rig?.blade ?? this.rig?.sword;
     if (!S || !s || !(dt > 0)) return;
     const r = () => (this._sparkSeed = (Math.imul(this._sparkSeed ?? 0x2545f491, 1664525) + 1013904223) >>> 0) / 4294967296;
     this._sparkT = (this._sparkT ?? S[0]) - dt;
