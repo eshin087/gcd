@@ -122,6 +122,30 @@ const MIX_SETS = ['0', 'iai', 'phantom'];
 export const IAIWHEN_DEFAULT = 'bag'; // (the owner's pick, round 6: "The bag: random, every combo its share")
 export const IAI_WHEN = { opts: WHEN_OPTS, mode: WHEN_OPTS.includes(q('iaiWhen')) ? q('iaiWhen') : IAIWHEN_DEFAULT };
 export const setIaiWhen = (m) => (IAI_WHEN.mode = WHEN_OPTS.includes(m) ? m : IAIWHEN_DEFAULT);
+// THE IAI'S FINISH (?iaiEnd=0|a|b|c|w; default w). The owner, 2026-12-07: "his angle of the sword looks like it needs to be a higher
+// angle for a natural sheathe ending pose". 0 the finish as approved (the blade 28° up, out to his right side and back);
+// a, b, c lift it to 40°, 55°, 70° as he holds the finish (swings.js dbIaiDrawA/B/C; the cut itself unchanged).
+// w (2026-12-08, the owner: "wusheng has a good sheath unsheathe attack, especially on how it ends. study wusheng's
+// unsheathe attack and apply it to the deathblow isai"): Lu Wusheng's ending: the finish held low with the blade level at
+// full reach, then the flick, the blade round to his left hip and slid home into its green flame (swings.js dbIaiDrawW,
+// IAI_SHEATHE); the owner's pick on 2026-12-08 ("yes" to W as the default; a, b, c were left unanswered behind it)
+const IAIEND_OPTS = ['0', 'a', 'b', 'c', 'w'];
+export const IAIEND_DEFAULT = 'w';
+/** The sheathe (?iaiEnd=w): the attack's recovery is `R` s (the stillness runs on real time, so its length only paces
+ *  what follows the last cut); after the last cut its clock jumps to `from` of it (dbIaiDrawW's u 2.6, where the
+ *  sheathe starts, past the recovery's move cancel: a step or the guard cuts it), so the sheathe plays (1 − from)·R s;
+ *  his iframes run `ifr` s past the kill's freeze, as the other finishes'. */
+export const IAI_SHEATHE = Object.freeze({ R: 2.5, from: 0.6, ifr: 0.33 });
+export const IAI_END = {
+  opts: IAIEND_OPTS,
+  mode: IAIEND_OPTS.includes(q('iaiEnd')) ? q('iaiEnd') : IAIEND_DEFAULT,
+  clip: () => (IAI_END.mode === '0' ? 'dbIaiDraw' : 'dbIaiDraw' + IAI_END.mode.toUpperCase()),
+};
+export const setIaiEnd = (m) => {
+  IAI_END.mode = IAIEND_OPTS.includes(m) ? m : IAIEND_DEFAULT;
+  POOLS = null; // (the move library holds the clip: built again on next use)
+  return IAI_END.mode;
+};
 /** The bag's next set: a fresh bag of MIX_SETS when it is empty, shuffled from `rng` (Fisher-Yates). */
 export function bagDeal(bag, rng) {
   if (!bag.length) {
@@ -235,7 +259,7 @@ function pools() {
     spinFin = mv('spinFin', 'a spinning cut', H[2], { clip: 'heavySpin', spin: -1, spinLean: 0.4 }, 0),
     thrust = Object.freeze({ id: 'thrust', name: 'a thrust through him', base: THRUST, anim: THRUST.anim, yaw: 0, kind: 'thrust' });
   // (the iai, ?dbMoves=iai: square on, the draw's clip; its timeline is IAI's)
-  const iai = Object.freeze({ ...mv('iai', 'the draw', L[0], { clip: 'dbIaiDraw' }, 0), x: Object.freeze({ wind: IAI.set, active: IAI.draw, follow: 0 }) });
+  const iai = Object.freeze({ ...mv('iai', 'the draw', L[0], { clip: IAI_END.clip() }, 0), x: Object.freeze({ wind: IAI.set, active: IAI.draw, follow: 0 }) });
   POOLS = Object.freeze({
     open: [cutRL, cutLR, fallR, fallL, riseL, riseR],
     mid: [cutRL, cutLR, fallR, fallL, riseL, riseR, lunge, lowCut, rise, spin],
@@ -741,7 +765,8 @@ function startIai(P, att) {
   const dist = aim(P, att, S);
   if (dist < 0) return false;
   const e = pools().iai;
-  const def = Object.freeze({ ...blowDef(e, IAI.set, false, 0, S.n), windup: IAI.set, active: IAI.draw, recovery: IAI.still + S.n * IAI.gap + D.finHold + IAI.after });
+  const sheathe = IAI_END.mode === 'w';
+  const def = Object.freeze({ ...blowDef(e, IAI.set, false, 0, S.n), windup: IAI.set, active: IAI.draw, recovery: sheathe ? IAI_SHEATHE.R : IAI.still + S.n * IAI.gap + D.finHold + IAI.after });
   const yaw = Math.atan2(S.dx, S.dz);
   P.yaw = yaw;
   P.quickUntil = -Infinity;
@@ -823,9 +848,9 @@ function tickIai(P, att, alive) {
     // ease (dbIaiDraw holds its finish until then): he is free IAI.free of the recovery after the kill's freeze, and
     // movement takes over at once (past TUNE.moveCancel); the burst and the beam play on, they are not his)
     if (a?.def) {
-      const W = a.def.windup + a.def.active, R = a.def.recovery;
-      a.t = Math.max(a.t, W + R * (1 - IAI.free));
-      P.iframeT = Math.min(fin(P.iframeT), R * IAI.free + DEFENSE.deathblow.finHold + DEFENSE.deathblow.iframePad);
+      const W = a.def.windup + a.def.active, R = a.def.recovery, sh = IAI_END.mode === 'w';
+      a.t = Math.max(a.t, W + R * (sh ? IAI_SHEATHE.from : 1 - IAI.free)); // (?iaiEnd=w: to the sheathe, IAI_SHEATHE)
+      P.iframeT = Math.min(fin(P.iframeT), (sh ? IAI_SHEATHE.ifr : R * IAI.free) + DEFENSE.deathblow.finHold + DEFENSE.deathblow.iframePad);
     }
   }
   return true;
