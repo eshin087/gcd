@@ -134,6 +134,7 @@ const TASKS = [
   ['bosshero', ['tests/integration/bosshero.mjs', '.'], {}, 1],
   // the Tripo hero's hands: every hand and arm bug the owner found, held by a number (ADR-tripo-hands-test)
   ['tripohands', ['tests/integration/tripohands.mjs', '.'], {}, 6],
+  ['bodyskin', ['tests/integration/bodyskin.mjs', '.'], {}, 6], // (the Tripo hero's skinned body, ?tripoSkin=b: ADR-tripo-body-skin)
   // every level's boss through its suite's `bossmotion` with the hard bars asserted (ADR-302), in three parts of three
   // bosses so the shares can spread them: as one task (~8 min on a shared CI runner) it pushed a share past the
   // 20-minute job limit. Each part checks the whole level registry. (Check `--shard I/6 --list` when you change an

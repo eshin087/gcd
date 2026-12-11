@@ -5,7 +5,7 @@ import * as THREE from 'three';
 // they part wherever two joints swing apart: the seams at the elbows, knees, hips and shoulders that the fills, the
 // linings and the copies across a bend (gear/tripo.js SEAL, SLEEVE, TRIPO_CLEAN) were made to hide. Here, once the hero is
 // built exactly as today (every one of those fixes applied), the pieces hung on the body's joints are lifted off them
-// into ONE mesh on the root and skinned on the CPU like the cloak (TripoSkin): every point follows its own joint and,
+// into ONE mesh on the root, skinned on the GPU (three's SkinnedMesh): every point follows its own joint and,
 // near the joint above or below it, a smooth blend of both (by where it lies along the bone, the blend `r` m either
 // side of the pivot), so the pieces' edges move as one surface. The hands, the sword, the hood's joint and the cloak are
 // untouched. Off: the rigid pieces as before.
@@ -18,22 +18,30 @@ export const TRIPO_BODY_SKIN = Object.freeze({
   lat: { hip: 0.13, shoulder: 0.11, neck: 0.16 }, latK: 1.6,
 });
 
-export const TRIPO_SKIN = (() => {
+// `?tripoSkin=a` (or `1`): the skin over today's hero, its patches kept; `b`: the skin without the patches it replaces: the
+// balls and the tube that fill the knee, the shin, the ankle and the elbow (TRIPO_JOINT_FILL), made to hide seams the skin
+// closes. The hip's and the shoulder's balls stay (those pieces meet the coat and the cloak, which have their own skin), and
+// so do the trousers' linings (TRIPO_SLEEVE: the trousers are open under the coat's teeth standing still too).
+const SKIN_MODE = (() => {
   try {
-    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('tripoSkin') === '1';
+    const v = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('tripoSkin') : null;
+    return v === '1' || v === 'a' ? 'a' : v === 'b' ? 'b' : '';
   } catch {
-    return false;
+    return '';
   }
 })();
+export const TRIPO_SKIN = SKIN_MODE !== '';
+/** The skin without the knee's, shin's, ankle's and elbow's fills (`?tripoSkin=b`). */
+export const TRIPO_SKIN_BARE = SKIN_MODE === 'b';
 
 const smooth = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
 
-/** Lift the body's rigid pieces into one skinned mesh. `Skin`: gear/tripo.js TripoSkin. Returns { skins, keep }. */
-export function skinBody(ctx, Skin, slots = ['head', 'chest', 'arms', 'legs', 'waist']) {
-  const { root, mesh, pelvis, spine, chest, head, arms, legs } = ctx;
+/** Lift the body's rigid pieces into one skinned mesh, bent on the GPU. Returns { skins, keep }. */
+export function skinBody(ctx, slots = ['head', 'chest', 'arms', 'legs', 'waist']) {
+  const { root, pelvis, spine, chest, head, arms, legs } = ctx;
   const C = TRIPO_BODY_SKIN;
   root.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
@@ -156,9 +164,15 @@ export function skinBody(ctx, Skin, slots = ['head', 'chest', 'arms', 'legs', 'w
       }
     }
   }
-  // the shared buffers, and one mesh per material, each its own triangles
-  const pos = new THREE.BufferAttribute(new Float32Array(P), 3).setUsage(THREE.DynamicDrawUsage);
-  const nrm = new THREE.BufferAttribute(new Float32Array(N), 3).setUsage(THREE.DynamicDrawUsage);
+  // off the joints, every piece taken (its geometry, unless another place still draws it)
+  const used = new Set(take.map((t) => t.m.geometry));
+  for (const t of take) t.m.parent?.remove(t.m);
+  for (const g of used) g.dispose();
+
+  // one skinned mesh per material on the root, all sharing the points: the GPU bends them (three's skinning, which the
+  // art material reads: materials.js USE_SKINNING), each point on up to four of the body's joints
+  const pos = new THREE.BufferAttribute(P, 3), nrm = new THREE.BufferAttribute(N, 3);
+  const sIdx = new THREE.Uint16BufferAttribute(IDX, 4), sW = new THREE.BufferAttribute(WTS, 4);
   const attrs = Object.fromEntries(extra.map((a) => [a, new THREE.BufferAttribute(X[a], sizeOf[a])]));
   const tris = new Map(); // material -> [indices]
   const seen = new Set();
@@ -172,36 +186,37 @@ export function skinBody(ctx, Skin, slots = ['head', 'chest', 'arms', 'legs', 'w
     else for (let q = 0; q < g.attributes.position.count; q++) list.push(e.base + q);
     tris.set(mat, list);
   }
-  // off the joints, every piece taken (its geometry, unless another place still draws it)
-  const used = new Set(take.map((t) => t.m.geometry));
-  for (const t of take) t.m.parent?.remove(t.m);
-  for (const g of used) g.dispose();
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', pos);
-  geo.setAttribute('normal', nrm);
-  for (const [a, A] of Object.entries(attrs)) geo.setAttribute(a, A);
+  const joints = J.map((n) => n.joint);
+  // (bound as the hero stands now, built: each joint's inverse at rest, the mesh on the root, which carries it about)
+  const skeleton = new THREE.Skeleton(joints, joints.map((j) => j.matrixWorld.clone().invert()));
   const keep = [];
   for (const [mat, list] of tris) {
-    const g = geo.clone();
-    // (clone copies the attributes: share them instead, so the skin writes them once)
+    const g = new THREE.BufferGeometry();
     g.setAttribute('position', pos);
     g.setAttribute('normal', nrm);
+    g.setAttribute('skinIndex', sIdx);
+    g.setAttribute('skinWeight', sW);
     for (const [a, A] of Object.entries(attrs)) g.setAttribute(a, A);
     g.setIndex(new THREE.BufferAttribute(total > 65535 ? new Uint32Array(list) : new Uint16Array(list), 1));
     g.computeBoundingSphere();
-    const m = mesh(root, g, mat);
-    if (m) {
-      m.frustumCulled = false;
-      m.userData.noBatch = true;
-      keep.push(m);
-    }
+    const m = new THREE.SkinnedMesh(g, mat);
+    m.userData.slot = 'waist'; // (built by the coat's item: gear/tripo.js tripo.coat)
+    m.frustumCulled = false;
+    m.castShadow = true;
+    m.receiveShadow = true;
+    m.userData.noBatch = true;
+    root.add(m);
+    m.updateMatrixWorld(true);
+    m.bind(skeleton, m.matrixWorld);
+    keep.push(m);
   }
-  const joints = J.map((n) => n.joint);
-  const binv = J.map((n) => rel(n.joint).invert());
-  geo.dispose();
-  const skin = new Skin(root, { attributes: { position: pos, normal: nrm } }, P, N, IDX, WTS, joints, binv);
-  // (for the checks: each point's own joint, the rigid piece it came from)
-  skin.bodySkin = { joints: J.length, verts: total, pieces: take.length, mats: tris.size, own: OWN, names: J.map((n) => n.name) };
-  return { skins: [skin], keep };
+  // (for the checks: the points at rest in the root's space, each one's own joint (the rigid piece it came from), its
+  // joints and weights)
+  if (keep[0]) {
+    keep[0].userData.bodySkin = {
+      joints: J.length, verts: total, pieces: take.length, mats: tris.size, own: OWN, names: J.map((n) => n.name),
+      rest: P, idx: IDX, wts: WTS, nodes: joints, binv: J.map((n) => rel(n.joint).invert()),
+    };
+  }
+  return { skins: [], keep };
 }
