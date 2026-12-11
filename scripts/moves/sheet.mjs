@@ -351,7 +351,7 @@ export function makePlan(run, mv) {
 // ------------------------------------------------------------------ one move
 /** Capture one move into outDir (relative to the rig's output root). Returns its summary. */
 export async function captureMove(rig, o) {
-  const { root = ROOT, level, subject, out, query = '', sides = true, clip = true, dist, withMove, follow, angles = [], clipW, angleSize, angleSolo, stampAt } = o;
+  const { root = ROOT, level, subject, out, query = '', sides = true, clip = true, dist, withMove, follow, angles = [] } = o;
   let move = o.move;
   const outDir = path.join(rig.outRoot, out);
   fs.rmSync(outDir, { recursive: true, force: true });
@@ -371,7 +371,7 @@ export async function captureMove(rig, o) {
   r1.subject = subject;
   const plan = makePlan(r1, mvMeta);
   log(` ${r1.frames.length} frames, window ${(plan.win[1] - plan.win[0] + 1)} frames\n  pass 2 (strip, clip, contact) ...`);
-  const P2 = { out, anchor: plan.anchor, crop: { metres: plan.metres }, strip: plan.strip, full: plan.keys.contact, keys: plan.keys, clip, clipFrom: plan.win[0], clipTo: plan.win[1], sides: false, follow: follow ? Number(follow) : 0, ...(clipW ? { clipW } : null), ...(stampAt ? { stampAt } : null) };
+  const P2 = { out, anchor: plan.anchor, crop: { metres: plan.metres }, strip: plan.strip, full: plan.keys.contact, keys: plan.keys, clip, clipFrom: plan.win[0], clipTo: plan.win[1], sides: false, follow: follow ? Number(follow) : 0 };
   await rig.load(root, level, query);
   const r2 = await rig.eval(`window.__M.take(${JSON.stringify(spec)}, ${JSON.stringify(P2)})`);
   const pathCam = await rig.eval('window.__movesPathCam ?? null');
@@ -394,7 +394,7 @@ export async function captureMove(rig, o) {
       log(` done
   angle ${ang} `);
       await rig.load(root, level, query);
-      await rig.eval(`window.__M.take(${JSON.stringify(spec)}, ${JSON.stringify({ ...P2, strip: [], full: -1, clip: false, sides: false, angle: ang, angleSize, angleSolo, stopAt: plan.win[1] })})`);
+      await rig.eval(`window.__M.take(${JSON.stringify(spec)}, ${JSON.stringify({ ...P2, strip: [], full: -1, clip: false, sides: false, angle: ang, stopAt: plan.win[1] })})`);
       if (encodeClip(outDir, plan.win, o.keepFrames, `frames-${ang}`, `clip-${ang}.mp4`)) angleOk.push(ang);
     }
   }
@@ -480,7 +480,7 @@ function projectPath(P, w) {
 function writeData(outDir, run, plan, summary) {
   const frames = run.frames.map((f) => ({
     i: f.i, t: f.t, gameTime: f.gt, phase: f.phase, state: f.state, tag: f.tag ?? null, beat: f.beat ?? null, tell: f.tell ?? null,
-    events: f.ev, root: f.root, yaw: f.yaw, hipsYaw: f.hipsYaw, chestYaw: f.chestYaw, feetYaw: f.feetYaw ?? null,
+    events: f.ev, root: f.root, yaw: f.yaw, hipsYaw: f.hipsYaw, chestYaw: f.chestYaw,
     joints: Object.fromEntries(Object.entries(f.j).map(([k, v]) => [k, v ? { world: v.w, actor: v.a } : null])),
     inWindow: f.i >= plan.win[0] && f.i <= plan.win[1],
   }));

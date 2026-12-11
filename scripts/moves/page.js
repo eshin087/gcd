@@ -127,15 +127,10 @@ function trackerFor(actor) {
     const e = o.matrixWorld.elements; // the joint's +z in the world
     return yawOf(e[8], e[10]);
   };
-  const fwd3 = (o) => {
-    o.updateWorldMatrix(true, false);
-    const e = o.matrixWorld.elements, n = Math.hypot(e[8], e[9], e[10]) || 1; // the joint's +z in the world, unit
-    return [e[8] / n, e[9] / n, e[10] / n];
-  };
   // (a bare-handed duelist's 'blade' is his fist: a tip a hand's width out; his effector is then the fastest
   // of his fists and feet, picked by the tool)
   const bladeKind = !hasBlade ? null : (blade.tip ?? 1) < 0.35 ? 'fist' : 'sword';
-  return { kind, pts, effector: bladeKind === 'sword' ? 'tip' : null, hand: 'wristR', free: 'wristL', turns: () => [fwd(r.pelvis), fwd(r.chest)], feet: () => [...fwd3(r.legs.L.foot), ...fwd3(r.legs.R.foot)], height: 1.9, blade: bladeKind };
+  return { kind, pts, effector: bladeKind === 'sword' ? 'tip' : null, hand: 'wristR', free: 'wristL', turns: () => [fwd(r.pelvis), fwd(r.chest)], height: 1.9, blade: bladeKind };
 }
 function bladeShown(sword) {
   if (!sword || sword.visible === false) return false;
@@ -158,8 +153,7 @@ function sample(actor, tr) {
     out[k] = { w: [r4(w.x), r4(w.y), r4(w.z)], a: [r4(l.x), r4(l.y), r4(l.z)] };
   }
   const [hips, chest] = tr.turns();
-  const ft = tr.feet?.() ?? null;
-  return { j: out, hipsYaw: r4(hips), chestYaw: r4(chest), feetYaw: ft ? ft.map(r4) : null, root: [r4(actor.position.x), r4(actor.position.y), r4(actor.position.z)], yaw: r4(actor.yaw ?? o.rotation.y) };
+  return { j: out, hipsYaw: r4(hips), chestYaw: r4(chest), root: [r4(actor.position.x), r4(actor.position.y), r4(actor.position.z)], yaw: r4(actor.yaw ?? o.rotation.y) };
 }
 const r4 = (v) => Math.round(v * 1e4) / 1e4;
 
@@ -320,13 +314,12 @@ async function grab(plan, f, i, tr, actor) {
     x.moveTo(W + 0.5, 0);
     x.lineTo(W + 0.5, H);
     x.stroke();
-    const [sx, sy] = plan.stampAt ?? [0, 0]; // (where the time and phase are stamped: a tool that crops the frame moves it)
     x.fillStyle = 'rgba(0,0,0,0.65)';
-    x.fillRect(sx, sy, 330, 28);
+    x.fillRect(0, 0, 330, 28);
     x.font = 'bold 18px monospace';
     x.fillStyle = '#e8e8e8';
-    x.fillText(`${f.t.toFixed(2)} s  ${f.phase}`, sx + 10, sy + 20);
-    out.push(post(c, `${o}/frames/${String(i).padStart(4, '0')}.jpg`, 'image/jpeg', 0.97));
+    x.fillText(`${f.t.toFixed(2)} s  ${f.phase}`, 10, 20);
+    out.push(post(c, `${o}/frames/${String(i).padStart(4, '0')}.jpg`, 'image/jpeg', 0.9));
   }
   if (plan.strip?.includes(i)) {
     const cr = cropAt(anchor, side, plan.tile ?? 216, false);
@@ -399,7 +392,7 @@ function angleFrame(plan, f, i, tr, actor) {
   const yaw = actor.yaw ?? actor.object3d.rotation.y;
   if (angleYaw == null || i === plan.clipFrom) angleYaw = yaw;
   // (`head`: close on the snout from ahead and to its right, following it: a mouth, a jaw, where a breath leaves)
-  const head = (plan.angle === 'head' || plan.angle === 'jaws') && (tr.pts.snout?.() ?? tr.pts.head?.() ?? null);
+  const head = plan.angle === 'head' && (tr.pts.snout?.() ?? tr.pts.head?.() ?? null);
   // (`hands`: very close on both hands, from ahead and to his right: how the hands and arms hold a guard or a grip;
   // `close`: the whole of him close, from the same side. The owner, 2026-12-07: "the guard stance close up in different
   // view distances, one very close to see how the hands and arms look in the guard, and a general close up")
@@ -414,17 +407,14 @@ function angleFrame(plan, f, i, tr, actor) {
   // (`feet`: both boots close, the eye just above the floor, from ahead and to his right: where the soles meet the ground)
   const al = tr.pts.ankleL?.(), ar = tr.pts.ankleR?.();
   const feet = plan.angle === 'feet' && al && ar ? al.clone().add(ar).multiplyScalar(0.5).setY((actor.object3d?.position?.y ?? 0) + 0.08) : null;
-  const off = { front: 0, right: -Math.PI / 2, back: Math.PI, left: Math.PI / 2, head: -Math.PI / 5, jaws: 0, hands: -Math.PI / 5, close: -Math.PI / 5, body: -Math.PI / 5, feet: -Math.PI / 3, armsL: Math.PI / 4, armsR: -Math.PI / 4 }[plan.angle] ?? 0;
+  const off = { front: 0, right: -Math.PI / 2, back: Math.PI, left: Math.PI / 2, head: -Math.PI / 5, hands: -Math.PI / 5, close: -Math.PI / 5, body: -Math.PI / 5, feet: -Math.PI / 3, armsL: Math.PI / 4, armsR: -Math.PI / 4 }[plan.angle] ?? 0;
   const ts = g.debugTimeScale;
   g.debugTimeScale = 0;
-  // (`angleSolo`: the other fighter hidden while the view is drawn, so he never stands between the camera and the subject)
-  const ov = plan.angleSolo ? (actor === g.player ? g.dragon : g.player)?.object3d : null, ovis = ov?.visible;
-  if (ov) ov.visible = false;
   const pel = (head || hands || close || body || feet || arms || tr.pts.pelvis()).clone();
   let reach = 0;
   for (const p of Object.values(tr.pts)) { const w = p(); if (w) reach = Math.max(reach, w.distanceTo(pel)); }
   const H = arms ? (tr.kind === 'wyrm' ? 10 : 1) : head ? (tr.kind === 'wyrm' ? 6 : 0.6) : hands ? 0.42 : close ? 1.0 : body ? 1.45 : feet ? 0.7 : tr.kind === 'wyrm' ? Math.max(reach * 1.4, 10) : tr.height * (actor.drawScale ?? 1);
-  const dist = H * (head || hands || close || body || feet ? 3.5 : 3), up = H * (plan.angle === 'jaws' ? 0.2 : head ? 0.7 : hands || close ? 0.45 : body ? 0.3 : feet ? 0.12 : arms ? 0.3 : 0.55), a = angleYaw + off;
+  const dist = H * (head || hands || close || body || feet ? 3.5 : 3), up = H * (head ? 0.7 : hands || close ? 0.45 : body ? 0.3 : feet ? 0.12 : arms ? 0.3 : 0.55), a = angleYaw + off;
   const target = { x: pel.x, y: pel.y + H * 0.05, z: pel.z };
   g.viewOverride = { pos: { x: pel.x + Math.sin(a) * dist, y: pel.y + up, z: pel.z + Math.cos(a) * dist }, target, focus: target };
   T(2);
@@ -432,21 +422,19 @@ function angleFrame(plan, f, i, tr, actor) {
   const src = g.renderer.domElement;
   const [cx, cy] = proj([target.x, target.y, target.z]);
   const sideW = Math.round(src.height * 0.95);
-  const S = plan.angleSize ?? 540; // (the tile's side in px)
-  const c = canvas(S, S), x = c.getContext('2d');
+  const c = canvas(540, 540), x = c.getContext('2d');
   x.fillStyle = '#000';
-  x.fillRect(0, 0, S, S);
+  x.fillRect(0, 0, 540, 540);
   x.imageSmoothingEnabled = true;
-  x.drawImage(src, cx - sideW / 2, cy - sideW / 2, sideW, sideW, 0, 0, S, S);
+  x.drawImage(src, cx - sideW / 2, cy - sideW / 2, sideW, sideW, 0, 0, 540, 540);
   x.fillStyle = 'rgba(0,0,0,0.65)';
   x.fillRect(0, 0, 250, 28);
   x.font = 'bold 18px monospace';
   x.fillStyle = '#e8e8e8';
   x.fillText(`${f.t.toFixed(2)} s  ${plan.angle}`, 10, 20);
   g.viewOverride = null;
-  if (ov) ov.visible = ovis;
   g.debugTimeScale = ts;
-  return post(c, `${plan.out}/frames-${plan.angle}/${String(i).padStart(4, '0')}.jpg`, 'image/jpeg', 0.97);
+  return post(c, `${plan.out}/frames-${plan.angle}/${String(i).padStart(4, '0')}.jpg`, 'image/jpeg', 0.9);
 }
 
 /** Where a world point lands on the paths panel (its camera kept by grab()). */

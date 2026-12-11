@@ -13,23 +13,17 @@ const busy = (p) => p.state === 'attack' || p.state === 'heavy' || p.state === '
 /** The two fighters side by side across the screen, the subject on the left facing right (east):
  *  the hero west of the boss for his own moves, east of him for the boss's. Held there for 50 frames
  *  so the boss turns to him and the hero settles into his stance. */
-//  `?filmFace=up` (scripts/moves/audit.mjs, the player's view): the hero south of the boss instead, his back
-//  to the game camera, the boss up the screen, as the game is usually played.
 function stage(ctx, dist = 3) {
   const { g, T, actor } = ctx;
   const p = g.player, d = g.dragon;
   const heroSubject = actor === p;
   const bx = d.position.x, bz = d.position.z;
-  let up = false;
-  try { up = new URLSearchParams(location.search).get('filmFace') === 'up'; } catch { up = false; }
-  const hx = up ? bx : heroSubject ? bx - dist : bx + dist;
-  const hz = up ? bz + dist : bz; // (TEMP film rig: the hero on the camera's side for the boss's moves too, so its face shows)
-  p.debug.teleport(hx, hz);
+  const hx = heroSubject ? bx - dist : bx + dist;
+  p.debug.teleport(hx, bz);
   g.input.releaseVirtual();
   for (let i = 0; i < 50; i++) {
-    p.debug.teleport(hx, hz);
-    p.yaw = Math.atan2(bx - hx, bz - hz);
-    if (!heroSubject && d.yaw != null) d.yaw = Math.atan2(hx - bx, hz - bz); // (TEMP film rig: the boss faces him, so the player's view sees its face)
+    p.debug.teleport(hx, bz);
+    p.yaw = Math.atan2(bx - hx, 0);
     ctx.setAim({ x: bx, z: bz });
     p.hp = p.maxHp;
     T(1);
@@ -239,69 +233,6 @@ const HERO = {
   perfectParryAfter: { ...parry(0.04, 'a perfect parry and the 1.5 s after it'), tail: 90 },
   // (the trade clash, combat:clash: his cut meets the boss's blow in the air; the cut 0.15 s before the impact)
   trade: { ...parry(0.15, 'the trade clash: his cut meets the blow in the air, and the 1.5 s after it', '@attack'), dist: 2.2, tail: 90 },
-
-  // (the move audit, scripts/moves/audit.mjs: every attack and every way he moves. Directions here are
-  // relative to the boss, not the screen, so the side film and the player's view, ?filmFace=up, show one move)
-  branch1_risingCrescent: branch(1, 'L then H: Rising Crescent, the heavy after hit 1'),
-  branch2_horizonCleave: branch(2, 'L L then H: Horizon Cleave, the heavy after hit 2'),
-  branch3_mountainSplitter: branch(3, 'L L L then H: Mountain Splitter, the heavy after hit 3'),
-  branch4_earthbreaker: branch(4, 'L L L L then H: Earthbreaker, the heavy after hit 4'),
-  chargeHalf: charge(40, 'the heavy held 0.67 s and let go: the dashing cleave, half charged'),
-  chargeFull: charge(80, 'the heavy held 1.33 s (full) and let go: the dashing cleave, fully charged'),
-  sprintSlash: {
-    what: 'a sprint at the boss from 11 m, light pressed out of it: the bounding sprint slash', dist: 11, max: 3, tail: 16,
-    start: (c) => { c.dir = rel(c, 1, 0); faceRun(c); press(c.g, '@sprint'); c.g.input.setVirtualAxis(c.dir.x, c.dir.y); },
-    frame: (c, f) => {
-      faceRun(c);
-      if (f === 42) { press(c.g, '@attack'); c.cut = true; }
-      if (f === 43) { free(c.g, '@attack'); free(c.g, '@sprint'); c.g.input.setVirtualAxis(0, 0); }
-    },
-    done: (c, f) => f > 46 && !busy(c.g.player),
-  },
-  rollCut: {
-    what: 'a roll at the boss, light pressed in the roll: the low rising roll cut', dist: 6, max: 2.5, tail: 16,
-    start: (c) => { c.dir = rel(c, 1, 0); c.g.input.setVirtualAxis(c.dir.x, c.dir.y); press(c.g, '@dodge'); },
-    frame: (c, f) => {
-      if (f === 1) free(c.g, '@dodge');
-      if (f === 3) c.g.input.setVirtualAxis(0, 0);
-      if (f === 14) press(c.g, '@attack');
-      if (f === 15) free(c.g, '@attack');
-    },
-    done: (c, f) => f > 16 && !busy(c.g.player) && c.g.player.state !== 'roll',
-  },
-  runAttack: {
-    what: 'a run at the boss from 9 m, hit 1 out of it, the stick let go (runCut, toward the boss from either staging)', dist: 9, max: 3, tail: 30,
-    start: (c) => { c.dir = rel(c, 1, 0); faceRun(c); c.g.input.setVirtualAxis(c.dir.x, c.dir.y); },
-    frame: (c, f) => {
-      if (f < 40) faceRun(c);
-      else if (f === 40) { c.setAim({ x: c.g.dragon.position.x, z: c.g.dragon.position.z }); c.g.player._buffer('light'); }
-      if (f === 46) c.g.input.setVirtualAxis(0, 0);
-    },
-    done: (c, f) => f > 60 && !busy(c.g.player),
-  },
-  rollForward: roll(1, 0, 'a dodge roll toward the boss'),
-  rollBackward: roll(-1, 0, 'a dodge roll away from the boss (the stick held back)'),
-  rollLeft: roll(0, -1, 'a dodge roll to his left'),
-  rollRight: roll(0, 1, 'a dodge roll to his right'),
-  rollRun: {
-    what: 'a dodge roll to his left with the stick held: the roll straight into the run, then the stop', dist: 5, max: 3, tail: 24,
-    start: (c) => { c.dir = rel(c, 0, -1); faceRun(c); c.g.input.setVirtualAxis(c.dir.x, c.dir.y); press(c.g, '@dodge'); },
-    frame: (c, f) => {
-      faceRun(c);
-      if (f === 1) free(c.g, '@dodge');
-      if (f === 70) c.g.input.setVirtualAxis(0, 0);
-    },
-    done: (c, f) => f > 70 && c.g.player.state !== 'roll' && speed(c) < 0.2,
-  },
-  runAway: runMove('a run away from the boss (facing where he runs), the stick let go: the start, the run and the stop', [[0, -1, 0], [75, 0, 0]], 75),
-  turnaround: runMove('a run away from the boss, the stick swung back at him (the turn round), then let go', [[0, -1, 0], [50, 1, 0], [100, 0, 0]], 100),
-  sprintStop: runMove('a sprint away from the boss, the stick let go: the sprint and its stop', [[0, -1, 0, true], [80, 0, 0]], 80),
-  strafe: {
-    what: 'a run to his right with the aim kept on the boss (lock-on or mouse aim): the sideways run, then the stop', dist: 5, max: 3, tail: 24,
-    start: (c) => { c.dir = rel(c, 0, 1); c.g.input.setVirtualAxis(c.dir.x, c.dir.y); },
-    frame: (c, f) => { if (f === 70) c.g.input.setVirtualAxis(0, 0); },
-    done: (c, f) => f > 70 && speed(c) < 0.2,
-  },
 };
 
 /** The diagonal run (ADR-diag-run): the stick up-left at `mag`, Shift held when `sprint`, the cursor kept 10 m up the
@@ -327,78 +258,6 @@ function diag(mag, sprint, what) {
       }
     },
     done: (c, f) => f >= 75 && c.g.player.groundVel && Math.hypot(c.g.player.groundVel.x, c.g.player.groundVel.z) < 0.2,
-  };
-}
-
-/** The stick for `f` toward the boss and `r` to the hero's right, as the virtual stick (x right, y up the screen). */
-function rel(c, f, r) {
-  const p = c.g.player.position, d = c.g.dragon.position;
-  let fx = d.x - p.x, fz = d.z - p.z;
-  const L = Math.hypot(fx, fz) || 1;
-  fx /= L;
-  fz /= L;
-  // (facing (fx, fz), his right is (-fz, fx); the stick's y is −z: up the screen is north)
-  const wx = f * fx - r * fz, wz = f * fz + r * fx;
-  return { x: wx, y: -wz };
-}
-const speed = (c) => Math.hypot(c.g.player.groundVel?.x ?? 0, c.g.player.groundVel?.z ?? 0);
-/** The aim on the hero himself: no aim point to face, so he faces where he runs (as with a pad). */
-const faceRun = (c) => c.setAim({ x: c.g.player.position.x, z: c.g.player.position.z });
-
-/** A run: steps [frame, forward, right, sprint?] (the stick from that frame on), done once he stands after `last`. */
-function runMove(what, steps, last) {
-  return {
-    what, dist: 5, max: 3.5, tail: 30,
-    start: (c) => { c.dirs = steps.map(([f, fw, r, s]) => ({ f, s, ...rel(c, fw, r) })); faceRun(c); apply(c, 0); },
-    frame: (c, f) => { faceRun(c); apply(c, f); },
-    done: (c, f) => f >= last && speed(c) < 0.2,
-  };
-  function apply(c, f) {
-    const st = c.dirs.find((d) => d.f === f);
-    if (!st) return;
-    c.g.input.setVirtualAxis(st.x, st.y);
-    c.g.input.setVirtual('@sprint', !!st.s);
-  }
-}
-
-/** A dodge roll with the stick `f` toward the boss and `r` to his right, the aim kept on the boss. */
-function roll(f, r, what) {
-  return {
-    what, dist: 5, max: 2.5, tail: 20,
-    start: (c) => { c.dir = rel(c, f, r); c.g.input.setVirtualAxis(c.dir.x, c.dir.y); press(c.g, '@dodge'); },
-    frame: (c, fr) => {
-      if (fr === 1) free(c.g, '@dodge');
-      if (fr === 3) c.g.input.setVirtualAxis(0, 0);
-    },
-    done: (c, fr) => fr > 5 && c.g.player.state !== 'roll',
-  };
-}
-
-/** n light hits, then the heavy pressed in the n-th hit's recovery: that hit's heavy branch (combat.js
- *  heavyAfter). focus: the heavy only (the sheet's hit n + 1). */
-function branch(n, what) {
-  const base = chain(n, n, what);
-  return {
-    ...base, max: 5, tail: 12,
-    focus: { from: n + 1, to: n + 1 },
-    start: (c) => { base.start(c); c.heavyAt = -1; },
-    frame: (c, f) => {
-      const p = c.g.player, a = p.atk;
-      if (c.hits < n && (a || c.hits === 0)) p._buffer('light');
-      if (c.hits === n && c.heavyAt < 0 && a && a.t >= (a.def.windup ?? 0) + (a.def.active ?? 0)) { press(c.g, '@heavy'); c.heavyAt = f; }
-      if (c.heavyAt >= 0 && f === c.heavyAt + 1) free(c.g, '@heavy');
-    },
-    done: (c, f) => c.hits > n && !busy(c.g.player),
-  };
-}
-
-/** The heavy held `frames` and let go: the charge, then the dashing cleave. */
-function charge(frames, what) {
-  return {
-    what, dist: 5, max: 4, tail: 16,
-    start: (c) => press(c.g, '@heavy'),
-    frame: (c, f) => { if (f === frames) free(c.g, '@heavy'); },
-    done: (c, f) => f > frames + 4 && !busy(c.g.player),
   };
 }
 
@@ -497,24 +356,8 @@ function bossList(d) {
       done: (c, f) => f > 2 && (kind === 'wyrm' ? !c.g.dragon.brain?.action : c.g.dragon.mode !== 'act'),
     };
   }
-  if (kind === 'wyrm') Object.assign(out, wyrmBetween());
-  if (kind === 'wyrm') {
-    // (the wyrm polish pass, agent hind: its stand and its turns, the AI off: it turns to watch the hero)
-    out.wyrmIdle = { what: 'standing and watching (6 s)', dist: 11, max: 6.2, start: () => true, done: (c, f) => f >= 360, tail: 0 };
-    const turnTo = (deg, what) => ({
-      what, dist: 11, max: 3.6, tail: 0,
-      start: (c) => {
-        const d = c.g.dragon, a = d.yaw + (deg * Math.PI) / 180, r = 11;
-        c.g.player.debug.teleport(d.position.x + Math.sin(a) * r, d.position.z + Math.cos(a) * r);
-        return true;
-      },
-      done: (c, f) => f >= 200,
-    });
-    out.wyrmTurn = turnTo(150, 'the hero put 150 degrees round to its left: it turns to face him (the AI off)');
-    out.wyrmTurn90 = turnTo(-90, 'the hero put 90 degrees round to its right: it turns to face him (the AI off)');
-  }
   if (kind !== 'duelist') return out;
-  out.idle ={ what: 'his guard, standing (3 s)', dist: 3, max: 3.2, start: () => true, done: (c, f) => f >= 180, tail: 0 };
+  out.idle = { what: 'his guard, standing (3 s)', dist: 3, max: 3.2, start: () => true, done: (c, f) => f >= 180, tail: 0 };
   // his footwork with the AI on and no move chosen (brain.gapT held off): a walk in from 9 m, circling at 3 m
   const foot = (dist, secs, what) => ({
     what, dist, max: secs + 0.5, tail: 0,
@@ -578,40 +421,6 @@ function bossList(d) {
     };
   }
   return out;
-}
-/** The wyrm between its moves (the tail's flow, ?tailFlow): standing, walking at a far hero, turning to one behind it.
- *  The AI on where it moves, with no move chosen (its idle timer held). */
-function wyrmBetween() {
-  const still = (c) => {
-    const b = c.g.dragon.brain;
-    b.idleTimer = 5;
-    if (b.seek) b.seek.on = false;
-    hold(c);
-  };
-  const keep = (c, ang, r) => {
-    const d = c.g.dragon, a = d.yaw + ang;
-    c.g.player.debug.teleport(d.position.x + Math.sin(a) * r, d.position.z + Math.cos(a) * r);
-  };
-  const end = (secs) => (c, f) => {
-    if (f < secs * 60) return false;
-    c.g.dragon.debug.setAI(false);
-    return true;
-  };
-  return {
-    idle: { what: 'the wyrm standing between its moves (5 s)', dist: 11, max: 5.5, tail: 0, start: () => true, done: (c, f) => f >= 300 },
-    walk: {
-      what: 'the wyrm walking at a far hero (4 s, the AI on, no move chosen)', dist: 11, max: 4.5, tail: 0,
-      start: (c) => { c.g.dragon.debug.setAI(true); still(c); keep(c, 0, 40); },
-      frame: (c, f) => { still(c); keep(c, 0.15 * Math.sin(f / 60), 40); },
-      done: end(4),
-    },
-    turn: {
-      what: 'the wyrm turning to a hero behind it (4 s, the AI on, no move chosen)', dist: 11, max: 4.5, tail: 0,
-      start: (c) => { c.g.dragon.debug.setAI(true); still(c); keep(c, Math.PI * 0.85, 13); c.turnAt = { x: c.g.player.position.x, z: c.g.player.position.z }; },
-      frame: (c) => { still(c); if (c.turnAt) c.g.player.debug.teleport(c.turnAt.x, c.turnAt.z); },
-      done: end(4),
-    },
-  };
 }
 const REACTS = new Set(['flinch', 'stagger', 'recoil', 'parried', 'guardHit', 'block', 'knockdown', 'broken', 'hurt', 'deflect', 'staggerHeavy']);
 const hold = (c) => {
