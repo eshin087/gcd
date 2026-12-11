@@ -11,6 +11,7 @@ import { clamp, damp, angleDiff, lerp, smoothstep } from '../../core/math.js';
 import { BLUE_TIMING, blueTiming, blueGlow } from './tuningMotion.js';
 import { airOn } from '../../combat/air.js';
 import { fireWarnStep } from './fireWarn.js';
+import { mouthFireStep } from './polish/mouthfire.js';
 
 // Boss brain: owns the action runner (attacks + scripted sequences, tell beats) and the combat
 // decision loop. Acts only while game.state === 'boss' and the AI is enabled; otherwise idles /
@@ -1172,6 +1173,7 @@ export class Brain {
     }
     // the fire warning (fireWarn.js): smoke out of the nose and jaws before every fire move
     if (b) fireWarnStep(this.d, b, dt);
+    mouthFireStep(this.d, b ?? null, dt); // (?fireMouth=a: the fire in the jaws, polish/mouthfire.js)
   }
 
   /** A posture break / ordinary stagger may start now (not mid-air, not during scripted beats). */
