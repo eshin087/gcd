@@ -317,8 +317,9 @@ straight on the game with a dark halo.
 - **No name plate** (name, level, class): it was decoration. **No minimap** (ADR-no-minimap, the
   owner 2026-12-10: "not required"): an arena with one boss needs none. The corner keeps only the FPS
   line and the boss rush's clock.
-- Menus (pause, title, record) and the desktop log keep thin-bordered translucent panels: they are
-  read, not glanced at.
+- Menus (pause, title, record) keep thin-bordered translucent panels: they are read, not glanced at.
+  The desktop log has no panel: its frame is typed in letters, `.--[ GENERAL ]--( Combat )--.`, the tab in view
+  in capitals (ADR-log-looks; `?logLook=old` the panel before).
 
 ## How this codebase does it (v0.3)
 *Kind: history, the techniques table and rules of thumb: guidance and description unless a line is tagged.*

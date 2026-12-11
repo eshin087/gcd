@@ -112,8 +112,38 @@ export const PRESENCE = {
     : { r: 0.75, y: 1.55, spin: [0.7, 2.4], k: 9, behind: 0.24, bob: [0.05, 1.9], core: 2, size: 0.028, tail: 6, hot: [1.0, 0.92, 1.3], color: [0.7, 0.6, 1.0], end: [0.24, 0.18, 0.4], alpha: 0.95, flit: [0.07, 3.3, 0.05, 4.1, 0.07, 2.7], twinkle: [0.3, 9] },
   aura: { ring: 56, rise: 22, speed: [2.2, 3.4], life: [0.42, 0.7], color: [0.62, 0.32, 1.05], end: [0.12, 0.04, 0.26], alpha: 0.8 },
 };
-const CHARS = ".,'`~:*";
+const CHARS = ".,'`~:*-|o/\\+";
 const MAX = 520;
+// The round wisp (ADR-wisp-circle, 2026-12-10; the owner: "the wisp needs to look like a perfect circle but made in
+// ascii ... with some very subtle halo/aura around it", the fairy's star and trail read as a leaf; then, of a first
+// try at 2-3 times its size in stroke letters: "i dont want to increase its size ... its too blocky"). `?wispLook=`:
+// `ring` a ring of single dots, `orb` the ring with a bright dot in its middle; none: today's fairy. Then (2026-12-11:
+// "i want the wisp to be the size of #1 but just a perfect circle"): the fairy's own size, about 6 px across at
+// 720p, as measured on film (the 8 px ring before: r 3.6, 12 dots). The owner picked the orb, "but make it smaller"
+// (2026-12-11): the default, its ring at r 1.5 (about 5 px across with its bright middle); `?wispLook=fairy` the
+// fairy's star and trail before, `ring` the hollow ring (r 2.0). Its letters sit on true circles facing the camera
+// (radii in 720p pixels; the letter cell is 5 x 8 of them, LetterBatch, but a '.' lights one pixel, so a dozen of them make a smooth ring); `rings`:
+// each its radius, letters and letter (`edge`: stroke letters along the curve, - | / \), `core` the bright one.
+// Its halo: `n` faint dots round it at `r` times its radius, `a` their alpha, turning `spin` rad/s.
+const WISP_CIRCLES = {
+  ring: { rings: [{ r: 2.0, n: 8, ch: '.' }], halo: { n: 12, r: 2.1, a: 0.2, spin: 0.6 } },
+  orb: { rings: [{ r: 1.5, n: 8, ch: '.' }, { r: 0, n: 1, ch: '.', core: true }], halo: { n: 12, r: 2.2, a: 0.2, spin: 0.6 } },
+};
+function WISP_LOOK() {
+  try {
+    const v = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('wispLook') : null;
+    return v === 'fairy' ? '' : v && (v === 'old' || WISP_CIRCLES[v]) ? v : 'orb';
+  } catch {
+    return 'orb';
+  }
+}
+const WISP_PICK = { id: WISP_LOOK() };
+/** Lab / tests: the wisp's look ('' the fairy's star before, 'old', or a key of WISP_CIRCLES); returns the id now set. */
+export function setWispLook(v) {
+  WISP_PICK.id = v === 'old' || WISP_CIRCLES[v] ? v : '';
+  return WISP_PICK.id;
+}
+export const WISP_LOOKS = Object.freeze(Object.keys(WISP_CIRCLES));
 const read = () => {
   try {
     const v = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('presence') : null;
@@ -377,6 +407,12 @@ export class Presence {
     T[this.tn * 3] = w.x;
     T[this.tn * 3 + 1] = w.y;
     T[this.tn * 3 + 2] = w.z;
+    // the round wisp: a circle of letters facing the camera and its faint halo, no tail
+    const circ = WISP_CIRCLES[WISP_PICK.id];
+    if (circ && this._circle(circ, w, W, dt)) {
+      this.wispFrames++;
+      return;
+    }
     // the core: a small clump of letters round its centre, turning, the brightest in the middle
     const sz = W.size * (1 + 0.4 * w.lit), al = W.alpha * (W.twinkle ? 1 - W.twinkle[0] * (0.5 + 0.5 * Math.sin(this._twk(dt, W.twinkle[1]))) : 1);
     for (let i = 0; i < W.core; i++) {
@@ -394,6 +430,48 @@ export class Presence {
       if (seen > 0.01) lb.put(T[q * 3], T[q * 3 + 1], T[q * 3 + 2], 1, lb.col(j & 1 ? '.' : "'"), 0, c3, seen * al * 0.7 * f * f);
     }
     this.wispFrames++;
+  }
+
+  /** The round wisp (WISP_CIRCLES): its cells laid out on the camera's plane round the wisp's centre, at the size a
+   *  letter cell has at that depth, and its halo of faint dots. False when there is no camera to lay it out on. */
+  _circle(C, w, W, dt) {
+    const cam = this.game?.camera, e = cam?.matrixWorld?.elements, m = cam?.matrixWorldInverse?.elements, lb = this.lb;
+    if (!e || !m || !lb) return false;
+    const dep = -(m[2] * w.x + m[6] * w.y + m[10] * w.z + m[14]);
+    if (!(dep > 0.05)) return true;
+    // (metres per 720p pixel at that depth)
+    const px = (2 * dep * Math.tan(((Number.isFinite(cam.fov) ? cam.fov : 60) * Math.PI) / 180 / 2)) / 720;
+    const rx = e[0] * px, ry = e[1] * px, rz = e[2] * px, ux = e[4] * px, uy = e[5] * px, uz = e[6] * px;
+    const seen = this._seen(w.x, w.y, w.z);
+    if (seen <= 0.01) return true;
+    const tw = W.twinkle ? 1 - W.twinkle[0] * 0.6 * (0.5 + 0.5 * Math.sin(this._twk(dt, W.twinkle[1]))) : 1;
+    const al = W.alpha * tw * seen;
+    let R = 0;
+    C.rings.forEach((ring, ri) => {
+      R = Math.max(R, ring.r);
+      const edge = ring.ch === 'edge', col = edge ? 0 : lb.col(ring.ch);
+      // (the inner rings turn a little against each other: it shimmers, the outline stays still)
+      const turn = edge || ri === 0 ? 0 : this.t * (ri & 1 ? -0.8 : 0.6);
+      for (let k = 0; k < ring.n; k++) {
+        const th = (k / ring.n) * TAU + Math.PI / 2 + turn, ox = Math.cos(th) * ring.r, oy = Math.sin(th) * ring.r;
+        let c = col;
+        if (edge) {
+          // the tangent's slope, 0..180 degrees: - / | \
+          const sl = ((Math.atan2(Math.cos(th), -Math.sin(th)) * 180) / Math.PI + 360) % 180;
+          c = lb.col(sl < 22.5 || sl >= 157.5 ? '-' : sl < 67.5 ? '/' : sl < 112.5 ? '|' : '\\');
+        }
+        const c3 = ring.core || ri === 0 ? W.hot : W.color, a = ring.core || ri === 0 ? 1 : 0.5 + 0.3 * w.lit;
+        lb.put(w.x + rx * ox + ux * oy, w.y + ry * ox + uy * oy, w.z + rz * ox + uz * oy, 1, c, 0, c3, al * a);
+      }
+    });
+    // the halo: faint dots on a wider circle, turning slowly, each breathing a little on its own
+    const H = C.halo, RH = R * H.r, dot = lb.col('.');
+    for (let k = 0; k < H.n; k++) {
+      const ang = (k / H.n) * TAU + this.t * H.spin, ox = Math.cos(ang) * RH, oy = Math.sin(ang) * RH;
+      const br = 0.6 + 0.4 * Math.sin(this.t * 2.3 + k * 1.7);
+      lb.put(w.x + rx * ox + ux * oy, w.y + ry * ox + uy * oy, w.z + rz * ox + uz * oy, 1, dot, 0, W.color, al * H.a * br * (1 + w.lit));
+    }
+    return true;
   }
 
   /** How much of a letter at (x, y, z) shows (0..1): none where the hero's body stands between it and the camera (the
