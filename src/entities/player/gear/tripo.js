@@ -7,6 +7,7 @@ import { tripoGripRoll, TRIPO_WRIST, TRIPO_ARM_SEG } from '../tripoClip.js';
 import { REF11_ITEMS, REF11_TINT, gripHand } from './ref11.js';
 import { TRIPO_HAND_PARTS, TRIPO_HAND_FIST, TRIPO_HAND_FORE, TRIPO_HAND_WRIST, TRIPO_ARM_PARTS, TRIPO_ARM_OVER } from '../tripoHand.js';
 import { TRIPO_MODEL, TRIPO_MODEL_PARTS } from '../tripoModel.js';
+import { TRIPO_SKIN, skinBody } from './tripoBodySkin.js';
 import { TRIPO_HOOD_PARTS } from '../tripoHoodParts.js';
 import { DIM } from '../heroDims.js';
 
@@ -2169,7 +2170,12 @@ export const TRIPO_ITEMS = [
         follows.push({ joint: j, ...F });
       }
       const h = borrowCloth(ctx, homes);
-      return { coat: h.coat, streamers: h.streamers, follows: [...h.follows, ...follows], skins: h.skins, keep: h.keep };
+      // (TRIPO_SKIN, `?tripoSkin=1`: the body's rigid pieces lifted into one skinned mesh, after everything above is built)
+      const b = TRIPO_SKIN ? skinBody(ctx, TripoSkin) : null;
+      return {
+        coat: h.coat, streamers: h.streamers, follows: [...h.follows, ...follows],
+        skins: [...(b?.skins ?? []), ...(h.skins ?? [])], keep: [...(h.keep ?? []), ...(b?.keep ?? [])],
+      };
     },
   },
 ];
