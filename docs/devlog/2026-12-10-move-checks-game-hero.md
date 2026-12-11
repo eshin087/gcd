@@ -16,7 +16,7 @@ true, on, 3, 75 k. Every hero move both ways (21 rows each, no failures): the ro
 slide 0.26 → 0.71 m. Those three are the next motion leads.
 
 **Files:** `tests/integration/moveChecks.mjs`, `tests/integration/moveChecks.README.md`,
-`.claude/skills/animate-move/checks-cheatsheet.md`, `docs/adr/move-checks-game-hero.md`.
+`.claude/skills/animate-move/checks-cheatsheet.md`, `tests/changed.mjs` (the move checks run no task; their harness runs tripohands), `docs/adr/move-checks-game-hero.md`.
 **Tested by:** the checks themselves (opt-in; not in `tests/run.mjs`): `node tests/integration/moveChecks.mjs . hero`
 and `--headless`.
 
