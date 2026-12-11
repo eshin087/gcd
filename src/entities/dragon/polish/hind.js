@@ -99,7 +99,8 @@ export function hindBody(rig, pose, dt, snap, lying) {
   const rockT = (Math.sin(ph) * 0.8 + Math.sin(ph * 0.5 + 0.7) * 0.2) * still;
   H.rock = snap ? rockT : damp(H.rock, rockT, HIND.idle.rate, dt);
   // the step's carry: over the hind foot that stays down
-  const carry = (G[1].lift - G[0].lift) * (G[0].free || G[1].free ? 0 : 1);
+  // (the lift squared: sin^2 starts and ends at rest, where sin's own start jolted the pelvis)
+  const carry = (G[1].lift * G[1].lift - G[0].lift * G[0].lift) * (G[0].free || G[1].free ? 0 : 1);
   // the haunches: sink in the windup, push in the blow
   const sg = stage(rig);
   const cT = sg === 1 ? 1 : 0, pT = sg === 2 ? 1 : 0;
