@@ -465,6 +465,22 @@ const ELBOW_EASE = (() => {
 })();
 const ELBOW_RATE = 14; // rad/s: the most the elbow swings round the shoulder → wrist line (anim.js ELBOW_RATE)
 const TWIST_MAX = 1.6; // rad: the most the forearm turns round its own line
+// THE FOREARM'S TWIST, CONTINUOUS (`?foreTwist=a`, ADR-fore-twist; the owner's plan 2026-12-10, step 2: the arm fixed once in
+// shared code). The solvers below take the forearm's turn round its own line as "what is left between it and the hand", the
+// short way round, then cap it at TWIST_MAX. Measured on the game's hero (moveChecks, 2026-12-10): in the light combo the
+// turn it asks for is past the cap on 107 of 192 frames, and where it passes half a turn the short way changes side: the
+// forearm flipped +92° to -92° and back within three frames of the first cut (177° a frame) and the elbow jumped 17 then 27
+// cm. With `a` the turn is picked among the three ways round (-1, 0, +1 whole turns) by what the hand is left to bend
+// after the cap, a change of side costing `hyst` more, and it turns from last frame's at most
+// `rate` rad/s. Default off.
+export const TRIPO_FORE_TWIST = Object.freeze({ rate: 25, hyst: 0.8 });
+const FORE_TWIST = (() => {
+  try {
+    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('foreTwist') === 'a' ? TRIPO_FORE_TWIST : null;
+  } catch {
+    return null;
+  }
+})();
 const CHARGE_ELBOW_FADE = 0.15; // s: the solver off into the charge, back on after it (`?tripoCharge=c|d`)
 const _eD0i = new THREE.Quaternion(...TRIPO_WRIST).normalize().invert();
 const _eW = new THREE.Vector3(), _eS = new THREE.Vector3(), _eT = new THREE.Vector3(), _eP = new THREE.Vector3(), _eC = new THREE.Vector3(), _eE = new THREE.Vector3();
@@ -702,6 +718,7 @@ export class TripoGrip {
     if (this.w > 0.002) sw.quaternion.multiply(_qr.setFromAxisAngle(_zAxis, -GRIP_ROLL * this.w));
     // (`?guardCharge=a|b`, tripoPose.js: out of the guard into a cut the hand and blade roll the short way; before the arm
     // solver, so the elbow follows the hand)
+    this.twNow = null;
     const GC = guardCharge(this.rig);
     if (GC) this._carry(anim, dt, GC);
     this._handsOut(anim, dt);
@@ -732,12 +749,33 @@ export class TripoGrip {
     }
     if (this.outV && anim.gripShift) anim.gripShift.add(this.outV);
     this._wristRoll(anim, dt);
+    // (the turn the solvers picked this frame, for `?foreTwist`: not read back off the forearm, where the rest hand has
+    // added its own turn (_restHand); none picked (the solver off), none kept)
+    if (FORE_TWIST) this.tw0 = this.twNow ?? null;
     this._armTwist();
     this._leftElbow(anim, dt);
     if (GC) {
       (this.lastQ ??= new THREE.Quaternion()).copy(sw.quaternion);
       this.lastKey = anim.key;
     }
+  }
+
+  /** The forearm's turn round its own line for the turn `raw` (rad, the short way round) the hand asks for: capped at
+   *  TWIST_MAX; with `?foreTwist=a` (FORE_TWIST) continuous from last frame's (`this.tw0`): of the three ways round, the
+   *  one that leaves the hand the least to bend past the cap (a change of side costs `hyst` more), turned to at most
+   *  `rate` rad/s. Allocates nothing. */
+  _twist(raw, dt) {
+    const cap = (t) => Math.max(-TWIST_MAX, Math.min(TWIST_MAX, t));
+    const F = FORE_TWIST, t0 = this.tw0;
+    if (!F || t0 == null || !(dt > 0) || !Number.isFinite(raw)) return (this.twNow = cap(raw));
+    let best = cap(raw), cost = Infinity;
+    for (let k = -1; k <= 1; k++) {
+      const c = raw + k * 2 * Math.PI, cc = cap(c);
+      const e = Math.abs(c - cc) + (Math.abs(cc - t0) > Math.PI / 2 ? F.hyst : 0);
+      if (e < cost) (cost = e), (best = cc);
+    }
+    const lim = F.rate * dt;
+    return (this.twNow = t0 + Math.max(-lim, Math.min(lim, best - t0)));
   }
 
   /** THE HANDS IN FRONT OF HIM (TRIPO_HANDS_OUT): outside the cuts, the sword (both hands on it) eased forward, chest space,
@@ -871,7 +909,7 @@ export class TripoGrip {
     _eQf.setFromAxisAngle(_xAxis, -beta);
     _eQx.copy(_eQu).multiply(_eQf).invert().multiply(_eQh).multiply(_eD0i);
     if (_eQx.w < 0) _eQx.set(-_eQx.x, -_eQx.y, -_eQx.z, -_eQx.w);
-    const tw = Math.max(-TWIST_MAX, Math.min(TWIST_MAX, 2 * Math.atan2(_eQx.y, _eQx.w)));
+    const tw = this._twist(2 * Math.atan2(_eQx.y, _eQx.w), dt);
     _eQf.multiply(_qr.setFromAxisAngle(_yAxis, tw));
     A.upper.quaternion.copy(_eQu);
     A.fore.quaternion.copy(_eQf);
@@ -1050,7 +1088,7 @@ export class TripoGrip {
     // the forearm's turn round its own line: what is left between it and the hand, toward the model's wrist (TWIST_MAX)
     _eQx.copy(_eQu).multiply(_eQf).invert().multiply(_eQh).multiply(_eD0i);
     if (_eQx.w < 0) _eQx.set(-_eQx.x, -_eQx.y, -_eQx.z, -_eQx.w);
-    const tw = Math.max(-TWIST_MAX, Math.min(TWIST_MAX, 2 * Math.atan2(_eQx.y, _eQx.w)));
+    const tw = this._twist(2 * Math.atan2(_eQx.y, _eQx.w), dt);
     _eQf.multiply(_qr.setFromAxisAngle(_yAxis, tw));
     A.upper.quaternion.slerp(_eQu, c);
     A.fore.quaternion.slerp(_eQf, c);
