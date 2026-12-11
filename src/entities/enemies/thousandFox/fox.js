@@ -25,7 +25,7 @@ import { installTripo } from './tripo.js';
 // the duel's moments; brain.js: the mind and timeline). One health bar, three phases. What only he does:
 //   - THE PAPER SELVES (clones.js FoxClones): extra bodies of his own, a fixed pool built here, stepped
 //     from brainFrame and posed from afterPose. They pop in one hit (takeHit: a sphere marked 'cloneN').
-//     The real one is always findable: the lock-on, the name tag, the boss bar and the minimap follow only
+//     The real one is always findable: the lock-on, the name tag and the boss bar follow only
 //     him; only he holds the Pearl (its threads end in his hand); only he casts a shadow; only his blade
 //     is steel (the sweep trail, the lit edge); in phase 3 only he wears the mantle.
 //   - THE PEARL (pearl.js FoxPearl): charged over the blade (fed by a thread from every live self), batted

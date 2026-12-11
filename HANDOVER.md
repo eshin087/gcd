@@ -439,8 +439,8 @@ not stack history here (that is the devlog's job). Keep each section short.
 
 ## UI
 
-- **[owner, 2026-11-14] The HUD is bare and faint** (ADR-096, 098): the lock-on mark fades within 3 s; a tiny
-  faint minimap; touch controls are outlines that do not cover the game; portrait is a real layout. A new
+- **[owner, 2026-11-14] The HUD is bare and faint** (ADR-096, 098): the lock-on mark fades within 3 s; no
+  minimap (removed 2026-12-10, "not required"; ADR-no-minimap: do not bring it back); touch controls are outlines that do not cover the game; portrait is a real layout. A new
   marker defaults to small, dim and temporary.
 
 ## Scrapped: do not revive unless the owner raises it

@@ -2343,7 +2343,7 @@ async function scenarioAsciiHud() {
   const gates = (d.phaseAt ?? []).slice(1).filter((x) => x > 0 && x < 1).length;
   assert(hud.bossBar.root.children.filter((e) => e.classList?.contains('tick')).length === gates, `the boss's meter marks its ${gates} phase gates`);
   assert(!cls('ab-pf-name') && !cls('ab-pf-lv') && !cls('ab-bar'), 'no name plate, no scaled-div bars');
-  assert(cls('ab-pf') && !cls('ab-pf').classList.contains('ab-panel') && !cls('ab-map').classList.contains('ab-panel'), 'the player\'s rows and the minimap have no panel');
+  assert(cls('ab-pf') && !cls('ab-pf').classList.contains('ab-panel') && !cls('ab-corner').classList.contains('ab-panel') && !cls('ab-map'), 'the player\'s rows and the corner have no panel, and there is no minimap');
   // a banner: block letters, the plain text kept
   hud.banner('YOU DIED', 'death');
   const rows = hud.bannerUi.block.textContent.split('\n');

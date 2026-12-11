@@ -182,27 +182,25 @@ const CSS = `
   100% { opacity: 0; filter: grayscale(1); transform: none; }
 }
 
-/* ---------- minimap (top-right) ---------- */
-.ab-map {
+/* ---------- the corner's lines (top-right): FPS, the boss rush's clock; no minimap (ADR-no-minimap) ---------- */
+.ab-corner {
   position: absolute;
   right: 12px;
   top: 12px;
-  text-align: center;
+  text-align: right;
   opacity: 0.6;
   z-index: 2;
 }
-.ab-map-zone, .ab-map-line:not(.fps) { display: none; }
-.ab-map canvas { display: block; width: 72px; height: 72px; margin: 0 auto; }
-.ab-map-line { font-size: 9px; color: var(--ab-dim); margin-top: 2px; font-variant-numeric: tabular-nums; }
-.ab-map-line.fps { color: #9fd18b; display: none; }
-.ab-map-line.fps.on { display: block; }
-/* the boss rush's line under the disc (ADR-179): the fight's number and the rush's time */
-.ab-map-line.rush { display: none; color: #d9dfec; letter-spacing: 0.08em; font-size: 10px; }
-.ab-map-line.rush.on { display: block; }
-.ab-map-line.split { display: none; font-size: 9.5px; letter-spacing: 0.06em; }
-.ab-map-line.split.on { display: block; }
-.ab-map-line.split.ahead { color: #8fd18b; }
-.ab-map-line.split.behind { color: #ff7a5c; }
+.ab-corner-line { font-size: 9px; color: var(--ab-dim); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.ab-corner-line.fps { color: #9fd18b; display: none; }
+.ab-corner-line.fps.on { display: block; }
+/* the boss rush's line (ADR-179): the fight's number and the rush's time */
+.ab-corner-line.rush { display: none; color: #d9dfec; letter-spacing: 0.08em; font-size: 10px; }
+.ab-corner-line.rush.on { display: block; }
+.ab-corner-line.split { display: none; font-size: 9.5px; letter-spacing: 0.06em; }
+.ab-corner-line.split.on { display: block; }
+.ab-corner-line.split.ahead { color: #8fd18b; }
+.ab-corner-line.split.behind { color: #ff7a5c; }
 
 /* ---------- log (bottom-left) ---------- */
 .ab-log {
@@ -250,7 +248,7 @@ const CSS = `
 @keyframes ab-age { to { opacity: 0.32; } }
 
 /* ---------- boss bar (bottom-centre) ---------- */
-/* the boss's rows: top centre (between the player's rows and the minimap) */
+/* the boss's rows: top centre (between the player's rows and the corner) */
 .ab-boss {
   position: absolute;
   left: 50%;
@@ -976,7 +974,7 @@ html.gcd-pad .kb-only, html.gcd-pad .tp-only { display: none !important; }
 .ab-moves-row .st { color: var(--ab-faint); font-size: 9.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ab-moves-none { padding: 14px 0; color: var(--ab-faint); font-size: 10px; text-align: center; letter-spacing: 0.08em; }
 /* SETTINGS → hud size: the corner panels scale (game/prefs.js applyPrefs sets --ab-hud on the root) */
-.ab-pf, .ab-boss, .ab-log, .ab-map { zoom: var(--ab-hud, 1); }
+.ab-pf, .ab-boss, .ab-log, .ab-corner { zoom: var(--ab-hud, 1); }
 /* SETTINGS → tell labels (colour-blind): the flare's answer in words by the attacker (src/ui/tells.js) */
 .ab-tell-label { position: absolute; left: 0; top: 0; display: none; pointer-events: none; transform: translate(-50%, -50%); padding: 3px 9px; font-size: 13px; font-weight: 700; letter-spacing: 0.2em; color: #fff; background: rgba(0, 0, 0, 0.72); border: 2px solid #fff; white-space: nowrap; z-index: 4; }
 .ab-root.tell-labels .ab-tell-label { display: block; }
@@ -1074,11 +1072,10 @@ html.gcd-pad .kb-only, html.gcd-pad .tp-only { display: none !important; }
   .ab-touch .ab-sep { margin: 9px 0 8px; }
   .ab-touch .ab-ctrls { font-size: 10px; }
 }
-/* phones, either way up: the minimap is smaller and fainter still */
+/* phones, either way up: the corner's lines are smaller and fainter still */
 @media (max-height: 560px), (max-width: 560px) {
-  .ab-touch .ab-map { right: 6px; top: 6px; opacity: 0.5; }
-  .ab-touch .ab-map canvas { width: 40px; height: 40px; }
-  .ab-touch .ab-map-line.fps { font-size: 8px; margin-top: 1px; }
+  .ab-touch .ab-corner { right: 6px; top: 6px; opacity: 0.5; }
+  .ab-touch .ab-corner-line.fps { font-size: 8px; margin-top: 1px; }
 }
 /* a phone held upright (~360-430 px wide): the frame and the boss bar at the top, the prompt and
    the banners above the thumbs, the menus as wide as the screen */
