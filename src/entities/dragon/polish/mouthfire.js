@@ -16,8 +16,8 @@
 //      leaves and grows to its full size over `grow.time` s (a cone of embers no longer sums into one white disc at the
 //      lip: they part as they grow), and the muzzle flash / spit puff / snap burst is born inside the jaws and pours out
 //      through them instead of a stacked hot heart on the lip.
-// Heat in the fire field only (game.fx.fire through fx._blob), and a few ember glyph particles; its own random stream (it
-// never draws Math.random: a look moves nothing the fight reads).
+// Heat in the fire field only (game.fx.fire through fx._blob), and a few ember glyph particles; its own random stream; where
+// it stands in for a drawing that took Math.random it burns the same count (burn below), so the fight's stream is untouched.
 //
 //   mouthFireStep(d, a, dt)          every frame (ai.js postRig): the core, the licks, the threads
 //   mfBorn(fx, ref, kind)            a projectile left the jaws (bulletAttacks spit, fx.launchFireball)
@@ -32,18 +32,18 @@ import { TUNING, SCALE } from '../tuning.js';
 const S = SCALE;
 
 export const MOUTH_FIRE = {
-  back: 0.32, // m (x SCALE) the core sits behind the jaws' midpoint, toward the throat
+  back: 0.14, // m (x SCALE) the core sits behind the jaws' midpoint, toward the throat
   // the core: `n` held blobs (one copy a frame) within `r` m of its centre; size and heat k 0 -> 1 (each: they overlap, so
   // the heart sums to ~n x heat x 0.6: a yellow heart in an orange skin at the end, never one white disc)
-  core: { n: 5, r: 0.16, size: [0.24, 0.46], heat: [0.1, 0.3], beat: 13 },
+  core: { n: 5, r: 0.16, size: [0.3, 0.56], heat: [0.16, 0.42], beat: 13 },
   // the licks: born in the core, out between the jaws and up over the lip (k 0 -> 1)
-  licks: { rate: [10, 46], life: [0.14, 0.28], size: [0.3, 0.14], heat: [0.2, 0.36], out: [0.5, 1.8], up: [0.6, 1.6], side: 0.5 },
+  licks: { rate: [14, 60], life: [0.16, 0.3], size: [0.38, 0.16], heat: [0.28, 0.46], out: [0.6, 2.0], up: [0.6, 1.6], side: 0.5 },
   regather: 0.55, // the core's level between coughs (a cast phase)
   rise: 9, // 1/s the core's level follows its target
   spend: 0.15, // the level left by a launch
   fade: 10, // 1/s the core dies once no fire is coming
   // the thread from the core to a projectile, while it leaves
-  bridge: { time: 0.14, n: 6, size: [0.22, 0.38], heat: 0.3 },
+  bridge: { time: 0.14, n: 6, size: [0.26, 0.42], heat: 0.42 },
   // a projectile's drawn size / heat grows from `from` to 1 over `time` s
   grow: { time: 0.13, from: 0.3, ember: 0.32, shell: 0.4 },
   // the muzzle flash, the spit puff, the snap burst: blobs born along the jaws' line from the core out past the lip
@@ -281,6 +281,22 @@ function pour(fx, st, n, dx, dy, dz, speed, k = 1) {
   }
 }
 
+/**
+ * Draw what the replaced code would have drawn from Math.random and throw it away: its look took its
+ * randomness from the game's stream, and the bullets' spread, the brood and the rest draw from the same
+ * stream after it. Burning the same count keeps every later draw (and a seeded test run) exactly as with
+ * the switch off. (BFX.muzzle(n): 12 for its heart when n >= 6, then 10 a puff, 9 an ember; the
+ * fireball's spit 9 x 6; the snap's burst 14 x 7.)
+ */
+function burn(n) {
+  for (let i = 0; i < n; i++) Math.random();
+}
+function muzzleDraws(n) {
+  let k = n >= 6 ? 12 : 0;
+  for (let i = 0; i < n; i++) k += i % 3 !== 2 ? 10 : 9;
+  return k;
+}
+
 /** The bullets' muzzle flash (BFX.muzzle's place): born in the jaws, pouring out along the head's facing. */
 export function mfMuzzle(fx, d, n = 8) {
   if (!on() || !fx?._blob) return false;
@@ -301,6 +317,7 @@ export function mfMuzzle(fx, d, n = 8) {
     fx._spawn(fx.add, o);
   }
   if (n >= 6) fx._light({ x: st.c.x + st.fx * S, y: st.c.y, z: st.c.z + st.fz * S, color: FIRE_LIGHT, intensity: 2 + 1.6 * k, radius: 7, life: 0.12, fade: 0.1 });
+  burn(muzzleDraws(n));
   return true;
 }
 
@@ -311,6 +328,7 @@ export function mfSpit(fx, v) {
   if (!place(fx, fx.d, st)) return false;
   const l = Math.hypot(v.x, v.y, v.z) || 1;
   pour(fx, st, 9, v.x / l, v.y / l, v.z / l, [2, 6], 1);
+  burn(54);
   return true;
 }
 
@@ -331,6 +349,7 @@ export function mfSnapBurst(fx, mouth, yaw, pitch, vMax) {
   }
   const sa = Math.sin(yaw), ca = Math.cos(yaw);
   fx._light({ x: mouth.x + sa * 3, y: 1.4, z: mouth.z + ca * 3, color: [1, 0.5, 0.16], intensity: 3.2, radius: 6 * S, life: 0.5, fadeIn: 0.05, fade: 0.3, flicker: 0.5 });
+  burn(98);
   return true;
 }
 
