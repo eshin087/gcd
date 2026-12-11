@@ -12028,6 +12028,56 @@ async function scenarioBroodBusy() {
   return G;
 }
 
+// ================================================================== scenario: wyrmsmoke (wyrm polish pass, ?wyrmSmoke=a)
+// The fire warning's smoke as billows of tiny letters (entities/dragon/polish/smoke.js): the same fight with the
+// switch off and on, from the same seed, gives the same cues, the same hurts and the same wyrm, frame for frame
+// (visual only, its own random stream); with it on the puffs come out of the nostrils and the jaws through the
+// warning, the letters stay under their cap and nothing is NaN; off, none is made.
+async function scenarioWyrmSmoke() {
+  out('\n== scenario WYRMSMOKE (?wyrmSmoke=a: the warning smoke as tiny letters; visual only, on its cue) ==');
+  const SM = await imp('src/entities/dragon/polish/smoke.js');
+  const moves = ['breath', 'fanVolley', 'cinderSpit', 'fireball'];
+  const one = (mode) => {
+    SM.setWyrmSmoke(mode);
+    const G = build();
+    fightSetup(G);
+    const { game } = G;
+    const d = game.dragon, p = game.player;
+    const log = [];
+    let peakL = 0, peakP = 0, bad = false, near = Infinity;
+    G.watch = (n, e) => {
+      if ((n === 'combat:flash' || n === 'combat:tell') && e?.source === 'dragon') log.push(`${n} ${e.attack} ${e.tell} ${game.time.toFixed(3)}`);
+      if (n === 'player:hurt') log.push(`hurt ${game.time.toFixed(3)} ${p.hp.toFixed(2)}`);
+    };
+    for (const name of moves) {
+      settle(G);
+      place(G, 9, 0.1);
+      d.brain.cooldowns = {};
+      d.debug.trigger(name);
+      for (let i = 0; i < Math.round(6 / DT); i++) {
+        G.tick(DT);
+        const st = SM.smokeStats(d.fx);
+        peakL = Math.max(peakL, st.letters);
+        peakP = Math.max(peakP, st.puffs);
+        if (!Number.isFinite(d.position.x + d.position.z + d.rig.pt.head.y + p.position.x)) bad = true;
+        if (!d.brain.action) break;
+      }
+      log.push(`${name} end ${game.time.toFixed(3)} ${d.position.x.toFixed(4)} ${d.position.z.toFixed(4)} ${p.hp.toFixed(2)}`);
+    }
+    G.watch = null;
+    SM.setWyrmSmoke('0');
+    return { log, peakL, peakP, bad, G };
+  };
+  const off = one('0'), on = one('a');
+  const diff = off.log.findIndex((l, i) => l !== on.log[i]);
+  out(`   off: ${off.log.length} events, puffs ${off.peakP} · on: ${on.log.length} events, at most ${on.peakP} puffs, ${on.peakL} letters (cap ${SM.WYRM_SMOKE.max}) · first difference ${diff < 0 && off.log.length === on.log.length ? 'none' : `${diff}: ${off.log[diff]} | ${on.log[diff]}`}`);
+  assert(off.peakP === 0 && off.peakL === 0, 'switch off: no puff is made (the smoke as before)');
+  assert(on.peakP > 6 && on.peakL > 100 && on.peakL <= SM.WYRM_SMOKE.max, `switch on: the warning puffs (${on.peakP} puffs, ${on.peakL} letters, at most ${SM.WYRM_SMOKE.max})`);
+  assert(!off.bad && !on.bad, 'no NaN with it off or on');
+  assert(diff < 0 && off.log.length === on.log.length && off.log.length >= moves.length * 2, `the same cues, hurts and wyrm with it on as off (${off.log.length} / ${on.log.length} lines)`);
+  return on.G;
+}
+
 // ================================================================== scenario: phoenix (ADR-phoenix)
 // The drakelings' move calls up fire phoenixes by default (`?phoenix=a|b|c`; `off` the drakelings): they
 // burst out of the circle, climb and wheel, then each strikes ONCE like a missile: a red (or, from
@@ -17632,6 +17682,7 @@ const SCENARIOS = {
   bullets: scenarioBullets,
   brood: scenarioBrood,
   broodbusy: scenarioBroodBusy,
+  wyrmsmoke: scenarioWyrmSmoke,
   phoenix: scenarioPhoenix,
   strings: scenarioStrings,
   plungeReact: scenarioPlungeReact,
