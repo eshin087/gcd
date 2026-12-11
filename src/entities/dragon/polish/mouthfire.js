@@ -24,6 +24,7 @@
 //   mfMuzzle(fx, d, n) -> bool       the bullets' muzzle flash from inside the jaws (false: off, draw as before)
 //   mfSpit(fx, from, v) -> bool      the fireball's spit puff (false: off)
 //   mfSnapBurst(fx, mouth, yaw, pitch, vMax) -> bool   the fire snap's first burst (false: off)
+//   mfDim(t) -> 0..1                 an ember's drawn heat at age t: mfGrow, a crowded cough's fresh embers dimmer
 //   mfGrow(t, kind) -> 0..1          an ember's / shell's drawn size and heat at age t (1: off, or grown)
 //   mfInhaleCore() -> bool           does the inhale draw its own core at the lip (true: off)
 
@@ -45,7 +46,7 @@ export const MOUTH_FIRE = {
   // the thread from the core to a projectile, while it leaves
   bridge: { time: 0.14, n: 6, size: [0.26, 0.42], heat: 0.42 },
   // a projectile's drawn size / heat grows from `from` to 1 over `time` s
-  grow: { time: 0.13, from: 0.3, ember: 0.32, shell: 0.4 },
+  grow: { time: 0.13, from: 0.3, ember: 0.32, shell: 0.4, crowd: 0.22 },
   // the muzzle flash, the spit puff, the snap burst: blobs born along the jaws' line from the core out past the lip
   muzzle: { heat: 0.3, size: [0.32, 0.55], sizeEnd: [1.0, 1.5], life: [0.22, 0.42], speed: [2, 7] },
 };
@@ -252,6 +253,7 @@ export function mfBorn(fx, ref, kind = 0) {
   // (the cough's threads share: 1 for one, ~1 / sqrt(n) each for n)
   const share = 1 / Math.sqrt(st.bornNow);
   for (const b of st.births) if (b.on && b.age === 0) b.share = share;
+  if (kind === 0) crowd = st.bornNow;
 }
 
 /** An ember's (kind 0) or a shell's (kind 1) drawn size and heat at age `t` s: grows from `from` to 1 (1 when off). */
@@ -261,6 +263,19 @@ export function mfGrow(t, kind = 0) {
   const from = kind === 1 ? G.shell : G.ember;
   if (!(t >= 0)) return from;
   return t >= G.time ? 1 : from + (1 - from) * smooth(t / G.time);
+}
+
+/**
+ * An ember's drawn heat at age `t` s (bulletFx's dim): mfGrow, and while a cough's embers still sit on top of each other
+ * (`crowd` born on one frame) each one at 1 / sqrt(crowd), back to full by `grow.crowd` s as they part (1 when off).
+ */
+let crowd = 1;
+export function mfDim(t) {
+  if (!on()) return 1;
+  const g = mfGrow(t, 0), T = MOUTH_FIRE.grow.crowd;
+  if (!(t >= 0) || t >= T || crowd <= 1) return g;
+  const c = 1 / Math.sqrt(crowd);
+  return g * (c + (1 - c) * smooth(t / T));
 }
 
 const EMBER_TAIL = ".'`*";

@@ -14,7 +14,7 @@
 //   orb    red '@' in a turning 'O' ring, a '!' / '#' tail    (dodge only)
 
 import { TELL_STYLE } from '../../combat/rules.js';
-import { mfGrow } from './polish/mouthfire.js';
+import { mfGrow, mfDim } from './polish/mouthfire.js';
 
 const EMBER_CORE = '*';
 const EMBER_TAIL = ".'`*";
@@ -45,7 +45,7 @@ const frac = (v) => v - Math.floor(v);
 /** One bullet, every frame: a held core (+ halo) and a thin trail. */
 export function drawBullet(fx, b, dt) {
   const life = fx._hold(b, 'hold', dt);
-  const dim = (b.dud ? 0.45 : 1) * (b.kind === 2 ? 1 : mfGrow(b.t)); // (?fireMouth=a: an ember leaving the jaws grows)
+  const dim = (b.dud ? 0.45 : 1) * (b.kind === 2 ? 1 : mfDim(b.t)); // (?fireMouth=a: an ember leaving the jaws grows)
   const pulse = 1 + 0.12 * Math.sin(b.t * 14 + b.seed);
   if (life > 0) {
     let o;

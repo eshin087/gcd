@@ -16819,7 +16819,7 @@ async function scenarioMouthFire() {
         if (n === 'combat:flash' || n === 'player:hurt' || n === 'dragon:fireball' || n === 'combat:tell') trace.push(`${name} ${n} ${(game.time - t0).toFixed(4)}`);
       };
       d.debug.trigger(name);
-      let peak = 0;
+      let peak = 0, last = MF.mfStats(d.fx).total;
       for (let i = 0; i < Math.round(6 / DT); i++) {
         G.tick(DT);
         p.debug.heal();
@@ -16829,7 +16829,8 @@ async function scenarioMouthFire() {
         trace.push(h);
         const st = MF.mfStats(d.fx);
         if (!Number.isFinite(st.lvl) || !Number.isFinite(d.rig.pt.mouth.x)) bad = true;
-        peak = Math.max(peak, st.frame);
+        peak = Math.max(peak, st.total - last); // (all it drew this frame: the hooks draw before and after its step)
+        last = st.total;
         if (!d.brain.action && i > 30) break;
       }
       G.watch = null;
@@ -16847,6 +16848,7 @@ async function scenarioMouthFire() {
   out(`  heat blobs it drew: off ${off.drawn}, on ${on.drawn}; its peak per frame: ${Object.entries(on.peaks).map(([k, v]) => `${k} ${v}`).join(', ')}`);
   assert(diff < 0 && cues > 0, 'the fire in the jaws moves nothing: every bullet, shell, cue and blow the same with it off and on');
   assert(off.drawn === 0 && on.drawn > 0 && !on.bad && !off.bad, 'it draws only with ?fireMouth=a, and never NaN');
+  assert(on.peaks.furnaceMaw >= 14 && on.peaks.fanVolley >= 9, 'the snap\'s burst and a cough are born in the jaws (furnaceMaw, fanVolley)');
   assert(Math.max(...Object.values(on.peaks)) <= 120, 'its heat per frame stays small (<= 120 blobs)');
   return on.G;
 }
