@@ -7,6 +7,7 @@ import { tripoGripRoll, TRIPO_WRIST, TRIPO_ARM_SEG } from '../tripoClip.js';
 import { REF11_ITEMS, REF11_TINT, gripHand } from './ref11.js';
 import { TRIPO_HAND_PARTS, TRIPO_HAND_FIST, TRIPO_HAND_FORE, TRIPO_HAND_WRIST, TRIPO_ARM_PARTS, TRIPO_ARM_OVER } from '../tripoHand.js';
 import { TRIPO_MODEL, TRIPO_MODEL_PARTS } from '../tripoModel.js';
+import { TRIPO_SKIN, TRIPO_SKIN_BARE, skinBody } from './tripoBodySkin.js';
 import { TRIPO_HOOD_PARTS } from '../tripoHoodParts.js';
 import { DIM } from '../heroDims.js';
 
@@ -2100,7 +2101,9 @@ export const TRIPO_ITEMS = [
         hang(ctx, arms[s].upper, `upper${s}`);
         hang(ctx, arms[s].fore, `fore${s}`);
         // (TRIPO_JOINT_FILL: the shoulder and the elbow filled)
-        if (SEAL) for (const [j, at] of [['shoulder', arms[s].upper], ['elbow', arms[s].fore]]) fill(ctx, at, j);
+        // (under the skin, `?tripoSkin=b`, the elbow's seam no longer opens: its ball left out; the shoulder meets the cloak,
+        // which the body's skin does not hold, and keeps its own)
+        if (SEAL) for (const [j, at] of [['shoulder', arms[s].upper], ['elbow', arms[s].fore]]) if (!(TRIPO_SKIN_BARE && j === 'elbow')) fill(ctx, at, j);
       }
       hang(ctx, sword, 'sword', null, tripoGripRoll());
       // the free hand (the animator shows one of open / grip / fingers: gear/README.md), in the gauntlet's material, all
@@ -2139,10 +2142,14 @@ export const TRIPO_ITEMS = [
         const n0 = legs[s].foot.children.length;
         hang(ctx, legs[s].foot, `foot${s}`);
         if (BOOT_SOLE) soleOnGround(legs[s].foot.children.slice(n0));
-        // (TRIPO_JOINT_FILL: the hip, the knee and the ankle filled)
+        // (TRIPO_JOINT_FILL: the hip, the knee and the ankle filled; under the skin, `?tripoSkin=b`, only the hip, which meets
+        // the coat: the knee's and the ankle's seams no longer open)
         if (SEAL) {
-          for (const [j, at] of [['hip', legs[s].thigh], ['knee', legs[s].shin], ['ankle', legs[s].foot]]) fill(ctx, at, j);
-          fill(ctx, legs[s].shin, 'shin', legs[s].foot.position.clone());
+          fill(ctx, legs[s].thigh, 'hip');
+          if (!TRIPO_SKIN_BARE) {
+            for (const [j, at] of [['knee', legs[s].shin], ['ankle', legs[s].foot]]) fill(ctx, at, j);
+            fill(ctx, legs[s].shin, 'shin', legs[s].foot.position.clone());
+          }
         }
         // (TRIPO_SLEEVE: the trousers lined, under the coat's teeth)
         if (SLEEVE) {
@@ -2169,7 +2176,12 @@ export const TRIPO_ITEMS = [
         follows.push({ joint: j, ...F });
       }
       const h = borrowCloth(ctx, homes);
-      return { coat: h.coat, streamers: h.streamers, follows: [...h.follows, ...follows], skins: h.skins, keep: h.keep };
+      // (TRIPO_SKIN, `?tripoSkin=1`: the body's rigid pieces lifted into one skinned mesh, after everything above is built)
+      const b = TRIPO_SKIN ? skinBody(ctx) : null;
+      return {
+        coat: h.coat, streamers: h.streamers, follows: [...h.follows, ...follows],
+        skins: [...(b?.skins ?? []), ...(h.skins ?? [])], keep: [...(h.keep ?? []), ...(b?.keep ?? [])],
+      };
     },
   },
 ];

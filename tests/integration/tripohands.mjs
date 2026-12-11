@@ -90,6 +90,29 @@ function glove(o) {
   loops.sort((a, b) => b.n * b.rad - a.n * a.rad);
   return { o, W, cen, cuff: loops[0] };
 }
+/** The points of the body's skinned mesh (gear/tripoBodySkin.js) that came off joint `j`, in the world as the GPU bends
+ *  them (each its four joints' matrices, weighted); none without the skin. */
+let BODY_SKIN;
+function skinnedOf(j) {
+  if (BODY_SKIN === undefined) {
+    BODY_SKIN = null;
+    r.root.traverse((o) => { if (o.userData.bodySkin) BODY_SKIN = o.userData.bodySkin; });
+  }
+  const B = BODY_SKIN, k = B?.nodes.indexOf(j) ?? -1;
+  if (k < 0) return [];
+  const ri = new THREE.Matrix4().copy(r.root.matrixWorld).invert(), M = B.nodes.map((n, i) => new THREE.Matrix4().multiplyMatrices(r.root.matrixWorld, new THREE.Matrix4().multiplyMatrices(ri, n.matrixWorld)).multiply(B.binv[i]));
+  const out = [], p = V(), q = V();
+  for (let i = 0; i < B.verts; i++) {
+    if (B.own[i] !== k) continue;
+    p.set(0, 0, 0);
+    for (let c = 0; c < 4; c++) {
+      const w = B.wts[i * 4 + c];
+      if (w) p.addScaledVector(q.set(B.rest[i * 3], B.rest[i * 3 + 1], B.rest[i * 3 + 2]).applyMatrix4(M[B.idx[i * 4 + c]]), w);
+    }
+    out.push(p.clone());
+  }
+  return out;
+}
 /** The glove against its forearm: the angle between the glove's way out of its cuff and the forearm's line (deg), and how
  *  far the forearm's line passes from the cuff (cm). A hand on its wrist: both small. */
 function onArm(g, fore) {
@@ -98,6 +121,9 @@ function onArm(g, fore) {
   const AV = [];
   // (the wrist between them, TRIPO_WRIST_FILL, left out: it meets the cuff by design, the gap is the arm's)
   fore.traverse((o) => { if (o.isMesh && o.visible && !o.userData.wristFill && tris(o) !== GLOVE_TRIS && o.geometry.attributes.position) { const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i++) AV.push(V().fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld)); } });
+  // (with the body skinned, `?tripoSkin=`: the sleeve is no longer on the forearm's joint but in the body's skinned mesh,
+  // ADR-tripo-body-skin: its points that came off this forearm, placed as the GPU bends them)
+  AV.push(...skinnedOf(fore));
   let gs = 0;
   for (const c of g.cuff.pts) { let b = 9; for (const a of AV) b = Math.min(b, a.distanceTo(c)); gs += b; }
   const elbow = V();
