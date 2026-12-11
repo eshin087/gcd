@@ -23,7 +23,8 @@ import { ANATOMY as A, SCALE as S } from '../tuning.js';
 const OPTS = ['0', 'a'];
 let MODE = (() => {
   try {
-    const v = new URLSearchParams(globalThis.location?.search ?? '').get('wyrmHind');
+    // (headless, no page: GCD_WYRM_HIND=a runs a suite on it, as GCD_TAIL_STRIKE)
+    const v = globalThis.location ? new URLSearchParams(globalThis.location.search ?? '').get('wyrmHind') : globalThis.process?.env?.GCD_WYRM_HIND;
     return OPTS.includes(v) ? v : '0';
   } catch {
     return '0';
@@ -71,7 +72,7 @@ function stage(rig) {
  * The pelvis's carriage (anim.js, once the hips and the chest are set, before the anchors): the weight rock, the
  * step's carry and the haunches' sink and push. The hips move; the chest is then put back exactly where it was in the
  * world (its local transform under the moved hips), so the neck, the head, the shoulders, the forelegs, the wings and
- * every blow keyed in the chest's frame do not move. Only the pelvis, the hind legs and the tail's root do. Nothing in a
+ * every blow keyed in the chest's frame do not move; the tail's root likewise. Only the pelvis and the hind legs do. Nothing in a
  * tail strike (the hips drive its tail), in the air, asleep or dead.
  */
 export function hindBody(rig, pose, dt, snap, lying) {
@@ -82,6 +83,13 @@ export function hindBody(rig, pose, dt, snap, lying) {
   if (!G || !m?.hips || !m.chest) return;
   // (the chest's place under the hips is set once at the build: put it back every frame before it is held again)
   m.chest.position.set(A.chest[0], A.chest[1], A.chest[2]);
+  // (the tail's root too: its turn under the hips is the build's, kept from the first frame)
+  const tb = m.tailBase;
+  if (tb) {
+    rig._hindTbQ ??= tb.quaternion.clone();
+    tb.position.set(A.tailBase[0], A.tailBase[1], A.tailBase[2]);
+    tb.quaternion.copy(rig._hindTbQ);
+  }
   const ok = (1 - clamp(s.airborne * 3, 0, 1)) * (1 - lying) * (tailWeapon(pose) ? 0 : 1);
   // (out of a tail strike fast: its hips drive the tail and its hit spheres)
   H.w = snap ? ok : damp(H.w, ok, ok < H.w && tailWeapon(pose) ? 14 : 6, dt);
@@ -113,6 +121,10 @@ export function hindBody(rig, pose, dt, snap, lying) {
   rig._upd(m.chest);
   const T = (rig._hindT ??= { m0: new THREE.Matrix4(), mi: new THREE.Matrix4(), sc: new THREE.Vector3(), qBase: new THREE.Quaternion(), qMine: new THREE.Quaternion(), q: new THREE.Quaternion() });
   T.m0.copy(m.chest.matrixWorld);
+  if (tb) {
+    rig._upd(tb);
+    (T.t0 ??= new THREE.Matrix4()).copy(tb.matrixWorld);
+  }
   T.qBase.copy(m.chest.quaternion);
   m.hips.position.x += x;
   m.hips.position.y -= drop;
@@ -124,10 +136,27 @@ export function hindBody(rig, pose, dt, snap, lying) {
   T.mi.decompose(m.chest.position, T.q, T.sc);
   if (!Number.isFinite(m.chest.position.x + m.chest.position.y + m.chest.position.z + T.q.x + T.q.y + T.q.z + T.q.w)) {
     m.chest.position.set(A.chest[0], A.chest[1], A.chest[2]);
+  // (the tail's root too: its turn under the hips is the build's, kept from the first frame)
+  const tb = m.tailBase;
+  if (tb) {
+    rig._hindTbQ ??= tb.quaternion.clone();
+    tb.position.set(A.tailBase[0], A.tailBase[1], A.tailBase[2]);
+    tb.quaternion.copy(rig._hindTbQ);
+  }
     return;
   }
   m.chest.quaternion.copy(T.q);
   T.qMine.copy(T.q);
+  // the tail's root held as well: the tail (a weapon in its strikes, its spring driven from here) starts every move
+  // where it would have; only the short span from the pelvis to it turns
+  if (tb) {
+    T.mi.copy(m.hips.matrixWorld).invert().multiply(T.t0);
+    T.mi.decompose(T.p ??= new THREE.Vector3(), T.q, T.sc);
+    if (Number.isFinite(T.p.x + T.p.y + T.p.z + T.q.x + T.q.y + T.q.z + T.q.w)) {
+      tb.position.copy(T.p);
+      tb.quaternion.copy(T.q);
+    }
+  }
   H.comp = true;
 }
 
