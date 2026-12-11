@@ -56,12 +56,24 @@ export async function tailFlowScenario(h) {
     place(G, 6, 0);
     run(G, 0.5, { passive: true });
     reset();
+    // (and the standing tail's own sway never passes the speed at which a tail sphere wrecks the world: dragon.js _wreck)
+    const WB = TUNING.world.body, hp0 = d.hurtSpheres.map((s) => ({ x: s.x, y: s.y, z: s.z }));
+    let wreck = 0;
     for (let i = 0; i < Math.round(4 / DT); i++) {
       run(G, DT, { passive: true });
       p.hp = p.maxHp;
       frame();
+      d.hurtSpheres.forEach((s, k) => {
+        const q = hp0[k];
+        if (!q) return;
+        const v = Math.hypot(s.x - q.x, s.y - q.y, s.z - q.z) / DT;
+        if (s.part === 'tail' && v > WB.minSpeed + TF.tailFlowWreckPad(d.rig, s)) wreck = Math.max(wreck, v);
+        q.x = s.x;
+        q.y = s.y;
+        q.z = s.z;
+      });
     }
-    r.idle = { ...m, range: m.hMax - m.hMin };
+    r.idle = { ...m, range: m.hMax - m.hMin, wreck };
     // the tail blows, the hero behind (the sweep) or in front (the strings), kept alive
     for (const name of MOVES) {
       const ph = TUNING.attacks[name]?.phase ?? 1;
@@ -100,11 +112,12 @@ export async function tailFlowScenario(h) {
   for (const w of ['b', 'c']) {
     const B = R[w];
     out(`  ${w} (the wag${w === 'c' ? ', lifting' : ''}): the standing tail's heading over 4 s ${f1(A.idle.range)}° → ${f1(B.idle.range)}°, far bend ${f1(A.idle.bendD)}° → ${f1(B.idle.bendD)}°`);
+    assert(B.idle.wreck <= O.idle.wreck && A.idle.wreck <= O.idle.wreck, `${w}: the standing tail's own sway wrecks no more than the tail before it (fastest tail sphere over its wreck speed: ${f1(B.idle.wreck)} m/s; a ${f1(A.idle.wreck)}, off ${f1(O.idle.wreck)}, its turn to the hero)`);
     assert(!B.idle.nan && B.idle.bendD <= 20 && B.idle.range >= A.idle.range + 4, `${w}: the standing tail wags wider than a's (${f1(B.idle.range)}° >= ${f1(A.idle.range)} + 4), still open (${f1(B.idle.bendD)}° <= 20), no NaN`);
     for (const name of MOVES) {
       const a = A.moves[name], b = B.moves[name];
       const ht = (x) => x.hits.map((q) => `${q.t.toFixed(3)} ${q.r}`).join(', ') || 'none';
-      out(`    ${name}: kink ${f1(a.kinkD)}° → ${f1(b.kinkD)}°, the wag at most ${b.wagHot.toFixed(3)} in the windup (from 0.4 s) and the active window; hits ${ht(b)}`);
+      out(`    ${name}: kink ${f1(a.kinkD)}° → ${f1(b.kinkD)}°, the wag at most ${b.wagHot.toFixed(3)} in the windup (from 0.4 s) and the active window; hits ${ht(b)}${process.env.TFDBG ? ` (at ${b.at} / a ${a.at})` : ''}`);
       assert(!b.nan && b.kinkD <= 10 && b.kinkD <= a.kinkD + 0.5, `${w} ${name}: the far tail as smooth as a's (${f1(b.kinkD)}° <= ${f1(a.kinkD)} + 0.5), no NaN`);
       assert(b.wagHot <= 0.05, `${w} ${name}: no wag in the blow's windup (past 0.4 s) or active window (${b.wagHot.toFixed(3)} <= 0.05)`);
       const same = b.hits.length === a.hits.length && b.hits.every((q, i) => q.r === a.hits[i].r && Math.abs(q.t - a.hits[i].t) <= 2 * DT + 1e-6);

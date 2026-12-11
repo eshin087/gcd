@@ -29,6 +29,7 @@ import { WyrmReact } from './react.js';
 import { CONTACT, contactOn } from '../../combat/contact.js';
 import { Incantation } from './incantation.js';
 import { fixOn } from './motionFix.js';
+import { tailFlowWreckPad } from './polish/tail.js'; // (?tailFlow: the tail's own sway is not a blow on the world)
 import { Brood } from './brood.js';
 import { wyrmTopKnobs } from './faces.js';
 
@@ -1184,8 +1185,9 @@ export class Dragon {
         const d2 = dx * dx + dy * dy + dz * dz;
         if (d2 > jump || !Number.isFinite(d2)) continue;
         const speed = Math.sqrt(d2) / dt;
-        if (speed <= B.minSpeed || h.y - h.r > B.maxY) continue;
-        const power = Math.min(B.max, (speed - B.minSpeed) * B.perSpeed * (M[h.part] ?? 1));
+        const min = h.part === 'tail' ? B.minSpeed + tailFlowWreckPad(this.rig, h) : B.minSpeed;
+        if (speed <= min || h.y - h.r > B.maxY) continue;
+        const power = Math.min(B.max, (speed - min) * B.perSpeed * (M[h.part] ?? 1));
         if (power < 0.04) continue;
         o.dx = dx;
         o.dz = dz;
