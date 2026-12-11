@@ -1,21 +1,23 @@
 // The tail's flow (`?tailFlow=a`, src/entities/dragon/polish/tail.js), the integ scenario `tailflow`: the same fight
-// built twice, the flow off ('0', the tail as it ships) and on ('a'). Measured on the rig's tail chain (where the hit
+// built four times: the flow off ('0', the tail before it), on ('a', the default) and with the wag ('b', 'c'). Measured on the rig's tail chain (where the hit
 // spheres ride): between moves the tail is open (no joint near the bend limit) and moves against the body; in the tail
 // blows its far third bends smoothly (no joint bent far past its neighbours: the hooked tip), nothing is NaN, and every
-// blow lands on the same frame (within two) with the same result as with the flow off.
+// blow lands on the same frame (within two) with the same result as with the flow off. The wag ('b', 'c') swings the
+// standing tail wider than 'a', is gone in the tail blows' active windows (and all but gone 0.4 s into a windup), keeps
+// the far tail as smooth and lands every blow as 'a' does.
 
 const deg = (r) => (r * 180) / Math.PI;
 
 export async function tailFlowScenario(h) {
   const { imp, out, assert, build, fightSetup, settle, place, run, DT } = h;
-  out('\n== scenario TAILFLOW (?tailFlow=a: the tail open and moving between moves, a smooth whip, its blows on the same frames) ==');
+  out('\n== scenario TAILFLOW (?tailFlow: the tail open and moving between moves, a smooth whip, its blows on the same frames; the wag) ==');
   const TF = await imp('src/entities/dragon/polish/tail.js');
   const { ATTACKS } = await imp('src/entities/dragon/attacks.js');
   const { TUNING } = await imp('src/entities/dragon/tuning.js');
   const mode0 = TF.tailFlowMode();
   const MOVES = ['tail', 'tailLash', 'pivotLash'].filter((m) => ATTACKS[m]).sort((a, b) => (TUNING.attacks[a]?.phase ?? 1) - (TUNING.attacks[b]?.phase ?? 1));
   const R = {};
-  for (const mode of ['0', 'a']) {
+  for (const mode of ['0', 'a', 'b', 'c']) {
     TF.setTailFlow(mode);
     const G = build();
     fightSetup(G);
@@ -25,8 +27,8 @@ export async function tailFlowScenario(h) {
     const bend = new Float64Array(n + 1);
     // one frame's measures: the far joints' (from the 10th of 15) bend and kink (bend past its neighbours' mean), NaN,
     // the tail's middle heading in the body's frame
-    const m = { bendD: 0, kinkD: 0, nan: false, hMin: Infinity, hMax: -Infinity };
-    const reset = () => Object.assign(m, { bendD: 0, kinkD: 0, nan: false, hMin: Infinity, hMax: -Infinity });
+    const m = { bendD: 0, kinkD: 0, nan: false, hMin: Infinity, hMax: -Infinity, wagHot: 0 };
+    const reset = () => Object.assign(m, { bendD: 0, kinkD: 0, nan: false, hMin: Infinity, hMax: -Infinity, wagHot: 0 });
     const frame = () => {
       for (let j = 1; j < n; j++) {
         const a = P[j], b = P[j - 1], c = P[j + 1];
@@ -44,6 +46,9 @@ export async function tailFlowScenario(h) {
       const hd = deg(Math.atan2(dx * c - dz * s, -(dx * s + dz * c)));
       m.hMin = Math.min(m.hMin, hd);
       m.hMax = Math.max(m.hMax, hd);
+      // the wag's share in a blow's active window, or past the first 0.4 s of its windup
+      const act = d.brain.action, ph = String(act?.phase ?? '');
+      if (act && (/^active/.test(ph) || (/^windup/.test(ph) && (act.t ?? act.time ?? 1) >= 0.4))) m.wagHot = Math.max(m.wagHot, d.rig._tailFlow?.wag ?? 0);
     };
     const r = (R[mode] = { idle: null, moves: {}, G });
     // between moves: 4 s standing
@@ -91,6 +96,20 @@ export async function tailFlowScenario(h) {
     assert(!a.nan && a.kinkD <= 10, `${name}: a smooth whip with the flow (no far joint bent more than 10° past its neighbours: ${f1(a.kinkD)}°; off ${f1(o.kinkD)}°), no NaN`);
     const same = a.hits.length === o.hits.length && a.hits.every((q, i) => q.r === o.hits[i].r && Math.abs(q.t - o.hits[i].t) <= 2 * DT + 1e-6);
     assert(o.hits.length > 0 && same, `${name}: its blows land as with the flow off (the same results, within two frames: ${ht(o)} / ${ht(a)})`);
+  }
+  for (const w of ['b', 'c']) {
+    const B = R[w];
+    out(`  ${w} (the wag${w === 'c' ? ', lifting' : ''}): the standing tail's heading over 4 s ${f1(A.idle.range)}° → ${f1(B.idle.range)}°, far bend ${f1(A.idle.bendD)}° → ${f1(B.idle.bendD)}°`);
+    assert(!B.idle.nan && B.idle.bendD <= 20 && B.idle.range >= A.idle.range + 4, `${w}: the standing tail wags wider than a's (${f1(B.idle.range)}° >= ${f1(A.idle.range)} + 4), still open (${f1(B.idle.bendD)}° <= 20), no NaN`);
+    for (const name of MOVES) {
+      const a = A.moves[name], b = B.moves[name];
+      const ht = (x) => x.hits.map((q) => `${q.t.toFixed(3)} ${q.r}`).join(', ') || 'none';
+      out(`    ${name}: kink ${f1(a.kinkD)}° → ${f1(b.kinkD)}°, the wag at most ${b.wagHot.toFixed(3)} in the windup (from 0.4 s) and the active window; hits ${ht(b)}`);
+      assert(!b.nan && b.kinkD <= 10 && b.kinkD <= a.kinkD + 0.5, `${w} ${name}: the far tail as smooth as a's (${f1(b.kinkD)}° <= ${f1(a.kinkD)} + 0.5), no NaN`);
+      assert(b.wagHot <= 0.05, `${w} ${name}: no wag in the blow's windup (past 0.4 s) or active window (${b.wagHot.toFixed(3)} <= 0.05)`);
+      const same = b.hits.length === a.hits.length && b.hits.every((q, i) => q.r === a.hits[i].r && Math.abs(q.t - a.hits[i].t) <= 2 * DT + 1e-6);
+      assert(a.hits.length > 0 && same, `${w} ${name}: its blows land as with a (within two frames: ${ht(a)} / ${ht(b)})`);
+    }
   }
   return R.a.G;
 }

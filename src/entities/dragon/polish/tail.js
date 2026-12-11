@@ -2,7 +2,7 @@ import { clamp, damp } from '../../../core/math.js';
 import { frameDir } from '../rig/chain.js';
 import { SCALE } from '../tuning.js';
 
-// THE TAIL'S FLOW (`?tailFlow=a`; '0' or absent: the tail exactly as it ships). The owner (2026-12-10): "in idle,
+// THE TAIL'S FLOW (`?tailFlow=a`, the default; '0': the tail as it shipped before; 'b' / 'c': the wag, below). The owner (2026-12-10): "in idle,
 // walking, turning and non-tail moves the tail stays parked in a stiff S/C-loop rotating with the torso; in the tail
 // sweep, the tail lash and tight turns the distal tip bends into a sharp angular C-hook kink instead of a smooth whip."
 //
@@ -32,20 +32,22 @@ import { SCALE } from '../tuning.js';
 // straight tail; the legacy tail of a non-strike legacy move (the turn that puts its back to the hero, the terrain lash)
 // keeps its v0.4 shape (weight `F`, eased).
 
-export const TAIL_FLOW_OPTS = Object.freeze(['0', 'a']);
+// 'a' is the default (the owner kept it, 2026-12-11); '0' the tail before the flow; 'b' a + the wag (a slow side to
+// side swing like a dog's, from the base down to the tip as a wave); 'c' b + the tail lifting and dropping as it wags.
+export const TAIL_FLOW_OPTS = Object.freeze(['0', 'a', 'b', 'c']);
+const modeOf = (v) => (TAIL_FLOW_OPTS.includes(v) ? v : 'a');
 let MODE = (() => {
   try {
-    const v = new URLSearchParams(globalThis.location?.search ?? '').get('tailFlow');
-    return v === 'a' ? 'a' : '0';
+    return modeOf(new URLSearchParams(globalThis.location?.search ?? '').get('tailFlow'));
   } catch {
-    return '0';
+    return 'a';
   }
 })();
-/** The tail's flow ('0' as it ships, 'a'). */
+/** The tail's flow ('0' as before the flow, 'a' the default, 'b' / 'c' with the wag). */
 export const tailFlowMode = () => MODE;
-/** (the tests) */
+/** (the tests; null: the default) */
 export const setTailFlow = (v) => {
-  MODE = v === 'a' ? 'a' : '0';
+  MODE = modeOf(v);
 };
 
 /** The tuning (a console may tune it live: `__game.dragon` ... import). Angles in rad, rates in 1/s. */
@@ -71,6 +73,13 @@ export const TAIL_FLOW = {
   glbSway: 0.3,
   glbDev: 0.6,
   rate: 5, // 1/s: how fast the flow comes in and goes (the legacy moves)
+  // the wag ('b', 'c'): a side to side swing travelling from the base to the tip. `root` rad the base swings, `amp` rad a
+  // segment bends at the tip (from `rise` of it at the base), `hz`, `lambda` rad a segment (the lag down the tail: the
+  // tip swings last and widest); 'c' lifts it off the ground and lets it down, every segment tilted up to `up` rad,
+  // `upPhase` behind the swing (the tip draws an arc). `hz` 0.42 ran into the walk's counterweight (a 6° kink where
+  // the drawn tail's curve ended); 0.3 keeps the kinks at a's. Between moves, in walks and turns, in recoveries; out in
+  // any move's windup and active window (`out` 1/s), back in at `in` 1/s
+  wag: { root: 0.14, amp: 0.055, rise: 0.25, hz: 0.3, lambda: 0.2, up: 0.25, upPhase: 1.5708, in: 1.5, out: 8 },
 };
 
 const N_MAX = 64;
@@ -97,7 +106,7 @@ function bumpOf(n) {
 
 /** The per-rig state (on the rig: no allocation after the first frame). */
 function stateOf(rig) {
-  return (rig._tailFlow ??= { F: 1, yo: 0, yv: 0, po: 0, pv: 0, lx: 0, ly: 0, has: false, vx: 0, vy: 0, t: 0 });
+  return (rig._tailFlow ??= { F: 1, yo: 0, yv: 0, po: 0, pv: 0, lx: 0, ly: 0, has: false, vx: 0, vy: 0, t: 0, wag: 0, wt: 0 });
 }
 
 const fin = (x) => (Number.isFinite(x) ? x : 0);
@@ -108,7 +117,7 @@ const fin = (x) => (Number.isFinite(x) ? x : 0);
  * Returns false (nothing done) when the flow is off.
  */
 export function tailFlowRest(rig, tail, p, dt, snap, ts, legacy, straight, hook, hookStep, origin, frameQ) {
-  if (MODE !== 'a' || !tail || tail.n > N_MAX) return false;
+  if (MODE === '0' || !tail || tail.n > N_MAX) return false;
   const s = rig.s, st = stateOf(rig), n = tail.n, T = TAIL_FLOW;
   const h = snap || !(dt > 0) ? 0 : Math.min(dt, 1 / 30);
   // (a legacy tail that is not a strike keeps its v0.4 shape: its hit test rides it)
@@ -148,7 +157,15 @@ export function tailFlowRest(rig, tail, p, dt, snap, ts, legacy, straight, hook,
   const wk = clamp(fin(s.tailWave) / V.ref, V.min, V.max);
   const tw = rig.time ?? 0;
   const yo = st.yo;
-  let yaw0 = 0, cum = 0;
+  // the wag's share: on between moves and in recoveries, off in any move's windup and active window (and, as all the
+  // flow's bends, with the strike's straight tail: `free`)
+  const Wg = T.wag, act = d?.brain?.action, busy = act && /^(windup|active)/.test(String(act.phase ?? '')) ? 1 : 0;
+  const wagOn = MODE === 'b' || MODE === 'c' ? 1 - busy : 0;
+  st.wag = snap ? wagOn : damp(fin(st.wag), wagOn, wagOn > st.wag ? Wg.in : Wg.out, h);
+  if (st.wag < 1e-4 && wagOn === 0) st.wag = 0;
+  st.wt += h * (0.35 + 0.65 * st.wag); // (its own clock, slowed while it fades: no jump in phase)
+  const wg = st.wag * free, wph = 2 * Math.PI * Wg.hz * st.wt, lift = MODE === 'c' ? 1 : 0;
+  let yaw0 = 0, cum = 0, cumP = 0;
   for (let i = 0; i < n; i++) {
     const u = i / n;
     // what the base asked for (anim.js: the hook, yawStep 0.035 hook / TAIL_HOOK and yawCurve hook, and the wave)
@@ -156,11 +173,18 @@ export function tailFlowRest(rig, tail, p, dt, snap, ts, legacy, straight, hook,
     // the flow: an open curve, two travelling bends (rising toward the tip), the counterweight's bow
     const env = V.rise + (1 - V.rise) * u;
     const k = (C.total * bump[i] + wk * env * (V.amp * Math.sin(2 * Math.PI * V.hz * t - V.lambda * i) + V.amp2 * Math.sin(2 * Math.PI * V.hz2 * t + 1.7 - V.lambda2 * i))) * free + yo * K.bow * bump[i];
-    cum += i === 0 ? 0 : k; // (segment 0 leaves along the base; the bends start at its end)
-    if (i === 0) yaw0 = yo * (1 - K.bow) + k;
+    // the wag: the base swings, a bend runs down after it (each segment a little later: the tip last and widest)
+    const we = Wg.rise + (1 - Wg.rise) * u;
+    const kw = wg * (i === 0 ? Wg.root * Math.sin(wph) : Wg.amp * we * Math.sin(wph - Wg.lambda * i));
+    cum += i === 0 ? 0 : k + kw; // (segment 0 leaves along the base; the bends start at its end)
+    if (i === 0) yaw0 = yo * (1 - K.bow) + k + kw;
     _yaw[i] = W * (yaw0 + cum - old);
+    // ('c': every segment tilts up and down together, a little later down the tail: the tail lifts and drops whole,
+    // its curve kept; a bend laid into each joint folded the tail where it meets the ground)
+    // (a lift off the ground and back down to it, 0 .. up: a drop below the rest only pressed the far tail into the ground)
+    if (lift) cumP = wg * Wg.up * (0.5 - 0.5 * Math.cos(wph - Wg.upPhase - Wg.lambda * i));
     // (the root lifts or drops, the rest bows back toward its own shape: the far tail stays on the ground)
-    _pitch[i] = W * (st.po + T.breath.amp * free * Math.sin(2 * Math.PI * T.breath.hz * t)) * (1 - u) * (1 - u);
+    _pitch[i] = W * ((st.po + T.breath.amp * free * Math.sin(2 * Math.PI * T.breath.hz * t)) * (1 - u) * (1 - u) + cumP);
   }
   buildRestFlow(tail, origin, frameQ, p, _yaw, _pitch);
   return true;
@@ -209,7 +233,7 @@ function d4(a, b, q, c, e) {
  * (Chain.enforce), and the springs' velocities carry it as they carry the chain's own constraints.
  */
 export function tailFlowAfter(rig, tail, dt) {
-  if (MODE !== 'a' || !tail || !(dt > 0)) return;
+  if (MODE === '0' || !tail || !(dt > 0)) return;
   const p = tail.p, n = tail.n, M = TAIL_FLOW.smooth, w = clamp(M.w, 0, 0.6) / 6;
   if (n < 5 || !(w > 0)) return;
   for (let it = 0; it < M.iters; it++) {
@@ -239,9 +263,9 @@ export function tailFlowAfter(rig, tail, dt) {
 }
 
 /** glbModel.js SWAY's share under the flow (1 when off). */
-export const tailFlowSwayK = () => (MODE === 'a' ? TAIL_FLOW.glbSway : 1);
+export const tailFlowSwayK = () => (MODE !== '0' ? TAIL_FLOW.glbSway : 1);
 /** x the GLB's TAIL.maxDev (1 when off). */
-export const tailFlowDevK = () => (MODE === 'a' ? TAIL_FLOW.glbDev : 1);
+export const tailFlowDevK = () => (MODE !== '0' ? TAIL_FLOW.glbDev : 1);
 
 // ---- the GLB's tail on a smooth curve through the rig's joints
 const G = { model: null, list: null, idx: null, pts: [], knot: [], n: 0 };
@@ -250,7 +274,7 @@ const G = { model: null, list: null, idx: null, pts: [], knot: [], n: 0 };
  * tail base, the tail's joints, its tip) in the drake root's frame. `toRoot` = the root's inverse world matrix.
  */
 export function tailFlowGlbFrame(model, toRoot) {
-  if (MODE !== 'a' || !model?.tail?.length || !toRoot) return;
+  if (MODE === '0' || !model?.tail?.length || !toRoot) return;
   if (G.model !== model) {
     const list = [model.hips, model.tailBase, ...model.tail, model.tailTip].filter(Boolean);
     G.model = model;
@@ -324,7 +348,7 @@ const _o = { x: 0, y: 0, z: 0 };
  * `out` (a Vector3, the root's frame). False when the flow is off or the point is not on the tail's list.
  */
 export function tailFlowGlbPoint(s, out) {
-  if (MODE !== 'a' || !G.list || !s || s.j) return false;
+  if (MODE === '0' || !G.list || !s || s.j) return false;
   const ia = G.idx.get(s.a), ib = G.idx.get(s.b);
   if (ia === undefined || ib === undefined) return false;
   const ka = G.knot[ia], kb = G.knot[ib];
