@@ -509,6 +509,34 @@ const restOn = (() => {
 // between two near-equal turns)
 const REST_TWIST = Object.freeze({ n: 24, keep: 0.02 });
 const REST_RATE = 10; // rad/s: the most the forearm's turn changes
+// THE REST TWIST HELD THROUGH THE IDLES (`?restTwist=0` as before; ADR-rest-twist-idle). The owner, 2026-12-10: "while idle,
+// gcd's sword movement twirls randomly ... throughout the different idle animations". Measured standing 240 s through the
+// idles (the rendered sword, a frame at a time): the shoulder carry rolled the sword round its own line up to 51° a frame
+// for 150 frames, the figure-eight 72°, the toss 17°, the put-away 12° (with `?tripoRest=0`, the pose's own sword: 7, 13, 3,
+// 5). Two causes in _restHand: (1) its turn was kept relative to the forearm the elbow solver had just set, and that
+// solver's own turn flips across ±TWIST_MAX the short way round (+92° to -92° in a frame, ADR-fore-twist): the rest turn
+// kept its value and the sword flipped with the forearm, 133° in one frame; (2) when the pose's blade comes near the
+// forearm's own line (the blade onto the shoulder, over the head, the eight's loops) every turn of the forearm lays the
+// blade about as well, the best turn runs round the arm as fast as REST_RATE lets it, and the sword rolls round with it.
+// So: (1) a flip of the solver's turn (`flip` rad or more from last frame's, in one frame) is taken back by the rest's, the
+// forearm's whole turn kept; a smooth turn of the solver's own is the hand following the pose and is kept (taken back too,
+// at the toss's catch opening out, 66° over four frames, it swung the blade 27° a frame); (2) the rest turn moves only as
+// fast as turning the forearm still matters for where the blade lies: REST_RATE times a share of the candidates' spread
+// (max - min of the 24 scores), none below `c0`, all of it from `c1`. The same 240 s with both: the blade's worst step
+// 139° → 25° a frame (frames over 25°: 23 → 0, over 15°: 84 → 35), the eight's roll 72° → 7°, the shoulder carry's 51° →
+// 17° (its swing up is the arm's own turn, the solver following the pose's hand: as fast with the rest turn's rate at 4).
+// Tried and dropped: letting the blade go to the pose's where the rest hand cannot reach it (60° and more off: the shoulder,
+// the eight, the put-away), as into a cut: the two swords are up to half a turn apart round the blade, so the fade between
+// them is itself a twirl (salute, perch and eight 15 - 21° a frame), and a slerp across half a turn changes side (77° in a
+// frame); a wrist bent further toward the pose's blade: no better (the roll is round the blade, which a bend does not touch).
+export const REST_TWIST_HOLD = Object.freeze({ c0: 0.6, c1: 1.2, flip: Math.PI / 2 });
+const REST_HOLD = (() => {
+  try {
+    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('restTwist') === '0' ? null : REST_TWIST_HOLD;
+  } catch {
+    return REST_TWIST_HOLD;
+  }
+})();
 // (the owner, 2026-12-06, of the first try, REST_BEND 0.4 and no drop: "something about it doesn't look like the hand
 // is holding the sword correctly. like i'm not seeing the bottom tip of the sword. it looks like the sword is the hand".
 // The wrist bent 0.4 toward the pose's blade brought the blade within 39° of the forearm's line, and the hilt's end (21 cm
@@ -735,6 +763,7 @@ export class TripoGrip {
     const RS = tripoRunSword(this.rig), arm = Math.min(1, Math.max(0, anim.tripoArmW || 0));
     const bend = RS ? REST_BEND + (RS.bend - REST_BEND) * (RS.game ? Math.min(1, Math.max(0, anim.tripoRunW || 0)) : arm) : REST_BEND;
     if (restOn && this.w > 0.002 && !(anim.toss?.eff > 0.001)) this._restHand(dt, bend);
+    else this.restTw = null; // (not run this frame: next time it starts from its own turn, the solver's not carried over)
     // the sword set so the hand's wrist (gear/tripo.js gripAnchor) stays where the arm put the grip: the forearm's end;
     // the free hand's place on the grip follows next frame (anim.gripShift)
     const A = sw.userData.gripAnchor;
@@ -960,10 +989,17 @@ export class TripoGrip {
       if (Number.isFinite(_rP.x + _rP.y + _rP.z + _rP0.x + _rP0.y + _rP0.z)) sw.position.add(_rP.sub(_rP0));
     }
     A.fore.getWorldQuaternion(_rF);
+    // (REST_HOLD: the forearm's own turn round its line as the solver left it, Rx·Ry; last frame's whole turn carried on
+    // from it: a flip of the solver's turn is taken back here)
+    const HOLD = REST_HOLD, q0 = A.fore.quaternion, tw0 = 2 * Math.atan2(q0.y, q0.w);
+    const jump = HOLD && this.restTw != null && Number.isFinite(tw0) ? wrap(this.restTw - tw0) : 0;
+    const from = this.rest == null ? null : HOLD && Math.abs(jump) > HOLD.flip ? this.rest + jump : this.rest;
     const score = (t) => _rT.set(0, 0, 1).applyQuaternion(_rQ.copy(_rF).multiply(_qr.setFromAxisAngle(_yAxis, t)).multiply(_rH)).dot(_rB);
-    let best = this.rest ?? 0, bs = score(best);
+    let best = from ?? 0, bs = score(best), lo = Infinity, hi = -Infinity;
     for (let k = 0; k < REST_TWIST.n; k++) {
       const t = -Math.PI + (2 * Math.PI * k) / REST_TWIST.n, s = score(t);
+      if (s < lo) lo = s;
+      if (s > hi) hi = s;
       if (s > bs + REST_TWIST.keep) (bs = s), (best = t);
     }
     for (let st = Math.PI / REST_TWIST.n, i = 0; i < 4; i++, st *= 0.5) {
@@ -971,13 +1007,15 @@ export class TripoGrip {
       if (a > bs && a >= b) (bs = a), (best -= st);
       else if (b > bs) (bs = b), (best += st);
     }
-    // (continuous: the shortest way round from last frame's, at most REST_RATE)
-    if (this.rest != null && dt > 0) {
-      let d = best - this.rest;
+    // (continuous: the shortest way round from last frame's, at most REST_RATE; REST_HOLD: slower as the turn matters less)
+    if (from != null && dt > 0) {
+      let d = best - from;
       d = Math.atan2(Math.sin(d), Math.cos(d));
-      const lim = REST_RATE * dt;
-      best = this.rest + Math.max(-lim, Math.min(lim, d));
+      const k = HOLD ? Math.min(1, Math.max(0, (hi - lo - HOLD.c0) / (HOLD.c1 - HOLD.c0))) : 1;
+      const lim = REST_RATE * dt * k;
+      best = from + Math.max(-lim, Math.min(lim, d));
     }
+    this.restTw = Number.isFinite(tw0) ? tw0 : null;
     if (!Number.isFinite(best)) return;
     // (kept within one turn: stepped on from last frame's, it wound up whole turns while an idle antic turned the wrist
     // round; at w 1 a whole turn shows nothing, but out of every cut w fades in from 0 and `best * w` swept the sword

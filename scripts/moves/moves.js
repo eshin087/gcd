@@ -59,8 +59,33 @@ function chain(n, from = n, what = '') {
   };
 }
 
+/** One idle action at ease, by name (anim.js playIdle, the Lab's idle buttons): the stance held at ease
+ *  (player.debug.fightStance false, as the Lab's), the action played, filmed through to `secs` s. One that swings the
+ *  blade from a high rest goes to a low rest first (playIdle), so `secs` leaves room for that. */
+function idleAct(name, secs) {
+  return {
+    what: `the idle action '${name}' at ease (${secs} s)`, dist: 6, max: secs + 0.2, tail: 0,
+    start: (c) => {
+      c.g.player.debug.fightStance = false;
+      c.g.player.anim.playIdle(name);
+      return true;
+    },
+    frame: (c, f) => {
+      // (still standing at ease after 10 frames, the rest settled: start it then if it was refused at once)
+      if (f === 10 && !c.g.player.anim.fidget?.name) c.g.player.anim.playIdle(name);
+    },
+    done: (c, f) => f >= secs * 60,
+  };
+}
+
 const HERO = {
   idle: { what: 'standing in the fight stance (3 s)', dist: 5, max: 3.2, start: () => true, done: (c, f) => f >= 180, tail: 0 },
+  // (ADR-rest-twist-idle: the idles where the sword twirled; the antics on are the page's defaults, ?antics=)
+  idleShoulder: idleAct('shoulder', 5),
+  idleEight: idleAct('eight', 4),
+  idleToss: idleAct('toss', 4),
+  idleSalute: idleAct('salute', 4.5),
+  idleStow: idleAct('stow', 6),
   run: {
     what: 'a run to screen-left and the stop', dist: 6, max: 3, freeAim: true, tail: 30,
     start: (c) => { c.setAim(null); c.g.input.setVirtualAxis(-1, 0); },
