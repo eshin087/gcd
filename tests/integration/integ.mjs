@@ -12028,14 +12028,16 @@ async function scenarioBroodBusy() {
   return G;
 }
 
-// ================================================================== scenario: wyrmsmoke (wyrm polish pass, ?wyrmSmoke=a)
-// The fire warning's smoke as billows of tiny letters (entities/dragon/polish/smoke.js): the same fight with the
-// switch off and on, from the same seed, gives the same cues, the same hurts and the same wyrm, frame for frame
-// (visual only, its own random stream); with it on the puffs come out of the nostrils and the jaws through the
-// warning, the letters stay under their cap and nothing is NaN; off, none is made.
+// ================================================================== scenario: wyrmsmoke (wyrm polish pass, ?wyrmSmoke=0|a|b)
+// The fire warning's smoke as billows of tiny letters (entities/dragon/polish/smoke.js; `a` the default): the same
+// fight with the switch off, `a` and `b`, from the same seed, gives the same cues, the same hurts and the same wyrm,
+// frame for frame (visual only, its own random stream); with it on the puffs come out of the nostrils and the jaws
+// through the warning, the letters stay under their cap and nothing is NaN; off, none is made. `b` (the rising
+// stream) puffs on the warning's first frame, climbs faster than `a` and draws more letters.
 async function scenarioWyrmSmoke() {
-  out('\n== scenario WYRMSMOKE (?wyrmSmoke=a: the warning smoke as tiny letters; visual only, on its cue) ==');
+  out('\n== scenario WYRMSMOKE (?wyrmSmoke=0|a|b: the warning smoke as tiny letters; visual only, on its cue) ==');
   const SM = await imp('src/entities/dragon/polish/smoke.js');
+  const mode0 = SM.smokeStats(null).mode;
   const moves = ['breath', 'fanVolley', 'cinderSpit', 'fireball'];
   const one = (mode) => {
     SM.setWyrmSmoke(mode);
@@ -12044,7 +12046,7 @@ async function scenarioWyrmSmoke() {
     const { game } = G;
     const d = game.dragon, p = game.player;
     const log = [];
-    let peakL = 0, peakP = 0, bad = false, near = Infinity;
+    let peakL = 0, peakP = 0, bad = false, peakVy = 0, late = 0;
     G.watch = (n, e) => {
       if ((n === 'combat:flash' || n === 'combat:tell') && e?.source === 'dragon') log.push(`${n} ${e.attack} ${e.tell} ${game.time.toFixed(3)}`);
       if (n === 'player:hurt') log.push(`hurt ${game.time.toFixed(3)} ${p.hp.toFixed(2)}`);
@@ -12054,28 +12056,41 @@ async function scenarioWyrmSmoke() {
       place(G, 9, 0.1);
       d.brain.cooldowns = {};
       d.debug.trigger(name);
+      let first = -1;
       for (let i = 0; i < Math.round(6 / DT); i++) {
         G.tick(DT);
         const st = SM.smokeStats(d.fx);
         peakL = Math.max(peakL, st.letters);
         peakP = Math.max(peakP, st.puffs);
+        peakVy = Math.max(peakVy, st.vy);
+        if (first < 0 && st.puffs > 0) first = i;
         if (!Number.isFinite(d.position.x + d.position.z + d.rig.pt.head.y + p.position.x)) bad = true;
         if (!d.brain.action) break;
       }
       log.push(`${name} end ${game.time.toFixed(3)} ${d.position.x.toFixed(4)} ${d.position.z.toFixed(4)} ${p.hp.toFixed(2)}`);
+      late = Math.max(late, first);
     }
     G.watch = null;
-    SM.setWyrmSmoke('0');
-    return { log, peakL, peakP, bad, G };
+    SM.setWyrmSmoke(mode0);
+    return { log, peakL, peakP, bad, peakVy, late, G };
   };
-  const off = one('0'), on = one('a');
-  const diff = off.log.findIndex((l, i) => l !== on.log[i]);
-  out(`   off: ${off.log.length} events, puffs ${off.peakP} · on: ${on.log.length} events, at most ${on.peakP} puffs, ${on.peakL} letters (cap ${SM.WYRM_SMOKE.max}) · first difference ${diff < 0 && off.log.length === on.log.length ? 'none' : `${diff}: ${off.log[diff]} | ${on.log[diff]}`}`);
+  assert(mode0 === 'a', `the default is the smoke a (${mode0})`);
+  const off = one('0'), on = one('a'), b = one('b');
+  const diffOf = (r) => {
+    const i = off.log.findIndex((l, j) => l !== r.log[j]);
+    return i < 0 && off.log.length === r.log.length ? 'none' : `${i}: ${off.log[i]} | ${r.log[i]}`;
+  };
+  const da = diffOf(on), db = diffOf(b);
+  out(`   off: ${off.log.length} events, puffs ${off.peakP} · a: ${on.log.length} events, at most ${on.peakP} puffs, ${on.peakL} letters (cap ${SM.WYRM_SMOKE.max}), first puff after ${on.late} frames, rising at most ${on.peakVy.toFixed(2)} m/s, first difference ${da}`);
+  out(`   b: ${b.log.length} events, at most ${b.peakP} puffs, ${b.peakL} letters (cap ${SM.WYRM_SMOKE_B.max}), first puff after ${b.late} frames, rising at most ${b.peakVy.toFixed(2)} m/s, first difference ${db}`);
   assert(off.peakP === 0 && off.peakL === 0, 'switch off: no puff is made (the smoke as before)');
-  assert(on.peakP > 6 && on.peakL > 100 && on.peakL <= SM.WYRM_SMOKE.max, `switch on: the warning puffs (${on.peakP} puffs, ${on.peakL} letters, at most ${SM.WYRM_SMOKE.max})`);
-  assert(!off.bad && !on.bad, 'no NaN with it off or on');
-  assert(diff < 0 && off.log.length === on.log.length && off.log.length >= moves.length * 2, `the same cues, hurts and wyrm with it on as off (${off.log.length} / ${on.log.length} lines)`);
-  return on.G;
+  assert(on.peakP > 6 && on.peakL > 100 && on.peakL <= SM.WYRM_SMOKE.max, `switch a: the warning puffs (${on.peakP} puffs, ${on.peakL} letters, at most ${SM.WYRM_SMOKE.max})`);
+  assert(b.peakP > on.peakP && b.peakL > on.peakL && b.peakL <= SM.WYRM_SMOKE_B.max, `switch b: more puffs and letters than a (${b.peakP} > ${on.peakP}, ${b.peakL} > ${on.peakL}, at most ${SM.WYRM_SMOKE_B.max})`);
+  assert(b.late <= 1, `switch b: the stream starts on the warning's first frame (after ${b.late} frames; a: ${on.late})`);
+  assert(b.peakVy > on.peakVy, `switch b: it climbs faster than a (${b.peakVy.toFixed(2)} > ${on.peakVy.toFixed(2)} m/s)`);
+  assert(!off.bad && !on.bad && !b.bad, 'no NaN with it off, a or b');
+  assert(da === 'none' && db === 'none' && off.log.length >= moves.length * 2, `the same cues, hurts and wyrm with a and b as off (${off.log.length} / ${on.log.length} / ${b.log.length} lines)`);
+  return b.G;
 }
 
 // ================================================================== scenario: phoenix (ADR-phoenix)
