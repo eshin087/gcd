@@ -851,12 +851,24 @@ export class Player {
     partsHero(U, HERO_LOOKS[this.look]?.parts);
     const root = this.object3d, old = this.rig;
     this.batch?.dispose(); // the old rig's rigid batches (their bone slots are reused below)
-    for (const c of [...root.children]) root.remove(c);
+    const gone = [...root.children];
+    for (const c of gone) root.remove(c);
     for (const c of [...rig.root.children]) root.add(c);
     rig.root = root;
     old.body?.traverse((o) => {
       if (o.isMesh) o.geometry?.dispose();
     });
+    // (the body skinned on the GPU, `?tripoSkin=`, gear/tripoBodySkin.js: its meshes hang on the root, not the body, and
+    // share one skeleton, whose bone texture is freed once)
+    const skels = new Set();
+    for (const c of gone) {
+      c.traverse((o) => {
+        if (!o.isSkinnedMesh) return;
+        o.geometry?.dispose();
+        if (o.skeleton) skels.add(o.skeleton);
+      });
+    }
+    for (const k of skels) k.dispose();
     for (const m of old.mats) m.dispose();
     this.rig = rig;
     const onFootstep = this.anim.onFootstep;

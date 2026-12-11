@@ -118,5 +118,17 @@ for (const [bn, re] of Object.entries(bends)) {
   // (1.5 cm: the sword arm's elbow, whose two pieces sit 7 mm apart at rest, opens 1.0 in the combo; rigid, 13.9)
   assert(skn <= 0.015, `${bn}: skinned, it opens ${(skn * 100).toFixed(1)} cm at worst (<= 1.5)`);
 }
+// a new loadout (the Lab, a look) builds the hero again: the old skinned body's buffers and its skeleton are freed
+{
+  const old = [], skels = new Set();
+  let freed = 0, skFreed = 0;
+  r.root.traverse((o) => { if (o.isSkinnedMesh) { old.push(o); o.geometry.addEventListener('dispose', () => freed++); skels.add(o.skeleton); } });
+  for (const k of skels) { const d = k.dispose.bind(k); k.dispose = () => { skFreed++; d(); }; }
+  p.setLoadout({ ...r.loadout });
+  let now = 0;
+  p.rig.root.traverse((o) => { if (o.isSkinnedMesh) now++; });
+  assert(old.length > 0 && freed === old.length && skFreed === skels.size, `a new loadout frees the old body's ${old.length} skinned meshes (${freed}) and its skeleton (${skFreed} of ${skels.size})`);
+  assert(now === old.length, `and builds its own skinned body (${now} meshes)`);
+}
 out(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
