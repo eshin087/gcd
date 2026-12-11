@@ -120,14 +120,15 @@ const MAX = 520;
 // `ring` a ring of single dots, `orb` the ring with a bright dot in its middle; none: today's fairy. Then (2026-12-11:
 // "i want the wisp to be the size of #1 but just a perfect circle"): the fairy's own size, about 6 px across at
 // 720p, as measured on film (the 8 px ring before: r 3.6, 12 dots). The owner picked the orb, "but make it smaller"
-// (2026-12-11): the default, its ring at r 1.5 (about 5 px across with its bright middle); `?wispLook=fairy` the
+// (2026-12-11), then "still too big ... the faint halo around it isn't visible": the default, a bright core of
+// 3 px (four dots at r 0.6 round one), smaller than the fairy's star, and its halo out at 3.6 px, brighter; `?wispLook=fairy` the
 // fairy's star and trail before, `ring` the hollow ring (r 2.0). Its letters sit on true circles facing the camera
 // (radii in 720p pixels; the letter cell is 5 x 8 of them, LetterBatch, but a '.' lights one pixel, so a dozen of them make a smooth ring); `rings`:
 // each its radius, letters and letter (`edge`: stroke letters along the curve, - | / \), `core` the bright one.
 // Its halo: `n` faint dots round it at `r` times its radius, `a` their alpha, turning `spin` rad/s.
 const WISP_CIRCLES = {
   ring: { rings: [{ r: 2.0, n: 8, ch: '.' }], halo: { n: 12, r: 2.1, a: 0.2, spin: 0.6 } },
-  orb: { rings: [{ r: 1.5, n: 8, ch: '.' }, { r: 0, n: 1, ch: '.', core: true }], halo: { n: 12, r: 2.2, a: 0.2, spin: 0.6 } },
+  orb: { rings: [{ r: 0.6, n: 4, ch: '.' }, { r: 0, n: 1, ch: '.', core: true }], halo: { n: 12, r: 6, a: 0.6, spin: 0.6 } },
 };
 function WISP_LOOK() {
   try {
