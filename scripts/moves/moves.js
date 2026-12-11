@@ -331,8 +331,23 @@ function bossList(d) {
       done: (c, f) => f > 2 && (kind === 'wyrm' ? !c.g.dragon.brain?.action : c.g.dragon.mode !== 'act'),
     };
   }
+  if (kind === 'wyrm') {
+    // (the wyrm polish pass, agent hind: its stand and its turns, the AI off: it turns to watch the hero)
+    out.wyrmIdle = { what: 'standing and watching (6 s)', dist: 11, max: 6.2, start: () => true, done: (c, f) => f >= 360, tail: 0 };
+    const turnTo = (deg, what) => ({
+      what, dist: 11, max: 3.6, tail: 0,
+      start: (c) => {
+        const d = c.g.dragon, a = d.yaw + (deg * Math.PI) / 180, r = 11;
+        c.g.player.debug.teleport(d.position.x + Math.sin(a) * r, d.position.z + Math.cos(a) * r);
+        return true;
+      },
+      done: (c, f) => f >= 200,
+    });
+    out.wyrmTurn = turnTo(150, 'the hero put 150 degrees round to its left: it turns to face him (the AI off)');
+    out.wyrmTurn90 = turnTo(-90, 'the hero put 90 degrees round to its right: it turns to face him (the AI off)');
+  }
   if (kind !== 'duelist') return out;
-  out.idle = { what: 'his guard, standing (3 s)', dist: 3, max: 3.2, start: () => true, done: (c, f) => f >= 180, tail: 0 };
+  out.idle ={ what: 'his guard, standing (3 s)', dist: 3, max: 3.2, start: () => true, done: (c, f) => f >= 180, tail: 0 };
   // his footwork with the AI on and no move chosen (brain.gapT held off): a walk in from 9 m, circling at 3 m
   const foot = (dist, secs, what) => ({
     what, dist, max: secs + 0.5, tail: 0,

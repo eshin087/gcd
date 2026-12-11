@@ -8,6 +8,7 @@ import { fixOn } from '../motionFix.js';
 import { lookOf } from '../../enemies/duelist/lookSwitch.js';
 import { NeckCollar } from './collar.js';
 import { TAIL_GIVE, TAIL_SETTLE, TAIL_SETTLE_NAME } from '../tailGive.js';
+import { hindBody, hindFoot, hindToe } from '../polish/hind.js'; // (?wyrmHind, the wyrm polish pass)
 
 /**
  * ?wyrmNeck= (ADR-wyrm-neck; the owner's audit, 2026-12-03: "the transition from neck and chest doesn't look
@@ -930,6 +931,7 @@ export class Rig {
     m.hips.position.set(0, A.hipY - lower + bob + s.alt / S, A.hipZ);
     const carry = this._chestCarry(dt, snap, lying, pose.carry);
     m.hips.rotation.set(s.pitch + s.sleep * 0.08, s.twist * 0.3 + 0.025 * turnSway, s.roll + s.gaitRoll + s.dead * 0.75 + 0.02 * sway);
+    hindBody(this, pose, dt, snap, lying); // (?wyrmHind=a: the hind legs carry the weight; nothing by default)
     const chX = -br * 0.02 + s.stagger * 0.12 + s.frontDip * 0.022, chY = s.twist * 0.7 + 0.035 * Math.sin(t * 0.43 - 0.2) * iw, chZ = -0.012 * sway;
     m.chest.rotation.set(chX, chY, chZ);
     this._updateAnchors();
@@ -1691,6 +1693,7 @@ export class Rig {
       // dying, every foot stays where it stands: the body falls and rolls over them (they used to
       // keep stepping toward the lying homes, or be hauled out stiff through the rolling body)
       l.lock = (!!pose.hindLock || s.dead > 0.01) && !l.free;
+      hindFoot(this, k, l, pose, fwdFlat); // (?wyrmHind=a)
     }
     for (let k = 0; k < 2; k++) {
       const side = m.arms[k].side;
@@ -1767,6 +1770,7 @@ export class Rig {
         if (fixOn() && limb.landed) toeT.y = lerp(toeT.y, tuck.y, s.airborne);
         else toeT.lerp(tuck, s.airborne);
       }
+      hindToe(this, k, toeT); // (?wyrmHind=a: the tail spin's hop)
       // (the motion audit) the hock's offset from the toe is as long as the metatarsus, so the toe drawn
       // at the end of that bone lands on its contact: the offset lerps between the standing and the lying
       // one (sleep, wake, death) and is ~15 % shorter halfway, so the toe was drawn up to 0.3 m past its
