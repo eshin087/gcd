@@ -3,8 +3,9 @@ import { mulberry32 } from '../../../core/rng.js';
 import { SCALE } from '../tuning.js';
 import { FIRE_WARN } from '../fireWarn.js';
 
-// The fire warning's smoke as billows of tiny letters (`?wyrmSmoke=a`; `0`, the default: the smoke as before,
-// fx.fireSmoke's glyph particles over the fire field's soot; wyrm polish pass, 2026-12-10).
+// The fire warning's smoke as billows of tiny letters (`?wyrmSmoke=a`, the default since the owner kept it on
+// 2026-12-11; `0`: the smoke as before, fx.fireSmoke's glyph particles over the fire field's soot; `b`: a rising stream,
+// below; wyrm polish pass, 2026-12-10).
 //
 // The owner: "warning smoke from the nostrils and mouth is barely visible, and FIRE_WARN.letters throws oversized
 // billboard glyph particles ... whose ASCII detail/size looks too big and different from the dragon and fire effects".
@@ -25,8 +26,16 @@ import { FIRE_WARN } from '../fireWarn.js';
 //   smokeWarn(fx, dt, nostrils, mouth, fwd, k)   one frame of the warning (from fx.fireSmoke): new puffs
 //   smokeFlow(fx, dt)              every frame (fx.update): the puffs move, the letters are written
 //   smokeReset(fx)                 nothing stays (fx.reset)
+//
+// `?wyrmSmoke=b` (round 2; the owner: "the smoke needs to clearly come from the nose and mouth moving upwards in a
+// smoky manner and a bit more volume to show a clear warning"): the same letters, as a steady STREAM that leaves the
+// two nostrils and the two corners of the lips slowly and mostly UP (no jet ahead of the jaws, nothing gathering in
+// front of them: the open mouth and its fire stay clear), dense at the source, then climbs on its warmth (it speeds
+// up as it goes), sways and curls, rolls over its own top like a rising mushroom (each clump turns about a ring),
+// swells and thins as it climbs and leans with the one wind. More puffs (WYRM_SMOKE_B.rate, its own pace, from the
+// warning's first frame), more letters each, longer lives; the jaws' embers keep their pace (FIRE_WARN.rate).
 //   smokeStats(fx)                 { puffs, letters } now (tests, the capture rig)
-//   setWyrmSmoke(v)                tests: '0' | 'a'
+//   setWyrmSmoke(v)                tests: '0' | 'a' | 'b'
 
 const S = SCALE;
 
@@ -72,22 +81,75 @@ export const WYRM_SMOKE = {
   phone: 0.6, // share of the letters on a phone (settings.quality 0)
 };
 
-const MODES = ['0', 'a'];
-let MODE = '0';
+// `?wyrmSmoke=b`: a stream that rises from the nostrils and the lip corners (what differs from `a`)
+export const WYRM_SMOKE_B = {
+  ...WYRM_SMOKE,
+  max: 6000, // letters at most (one draw call)
+  puffs: 160,
+  per: 64,
+  rate: [7, 12], // emissions a second, start -> cue (each: a puff from both nostrils and both lip corners)
+  n: [52, 64], // letters a nostril's puff, start -> cue
+  jaws: 0.9, // a lip corner's puff, x a nostril's
+  life: [2.6, 3.4],
+  out: [0.6, 0.9], // m/s (x S) it leaves its source: up, the warmth carries it on
+  // its way out: `up` up to one of the head's facing (a nostril's), `lipFwd` for a lip corner's; leaning out to its
+  // side (off the head's outline, where the ground behind is dark)
+  up: 2.4,
+  lipUp: 0.8, // a lip corner's: out to its side first, then up (a wisp curling off each corner of the mouth)
+  lipFwd: 0.1,
+  lipOut: 1.3, // a lip corner's speed, x `out`
+  flare: 0.8,
+  lipFlare: 2.0,
+  lip: 0.24,
+  // where it leaves: the nostrils take this share of the jaws' shift back into the head (fx.mouthShift; a: all of it),
+  // the lip corners sit this share of the way from between the jaws out to the lip line (a: 0), so the stream
+  // starts on the face's surface, not inside the head where it is hidden until it clears the skull
+  nosShift: 0,
+  lipFront: 0.8,
+  drag: 1.0,
+  rise: [1.8, 2.6], // m/s^2 it climbs, start -> cue, up to riseMax m/s (start -> cue)
+  riseMax: [2.2, 3.0],
+  r: [0.1, 0.7], // m (x S): a tight knot at the source -> a wide thin billow up high
+  swell: 0.9,
+  jet: 0.8, // young, it is drawn longer along its way (a column)
+  roll: [0.8, 1.7], // rad/s its letters turn about the clump's ring (over the top and out)
+  ring: 0.55, // the ring's radius, a share of the clump's
+  curl: [0.4, 0.8], // m/s it sways across, growing over its first second
+  curlW: [1.2, 2.4], // rad/s
+  wind: 0.6,
+  windIn: 1.0, // s: the air takes it as it climbs (near the face it keeps to both sides of the head)
+  die: [0.3, 1], // a letter's death share of its puff's life: it thins as it climbs
+  born: 0.2, // s: its letters come in over this
+  thin: 0.45, // its alpha falls by this share over its life
+  // a little more soot than a: from the game camera the rising smoke lies over the wyrm's own pale head and neck
+  // (the soot reads there), the lip corners' wisps on the dark ground beside it (the pale reads there)
+  dark: [0.6, 0.4],
+  paleAt: 0.7,
+  alpha: [0.45, 0.5],
+  phone: 0.5,
+};
+
+const MODES = ['0', 'a', 'b'];
+let MODE = 'a';
 try {
   const v = new URLSearchParams(globalThis.location?.search ?? '').get('wyrmSmoke');
   if (MODES.includes(v)) MODE = v;
 } catch {
   /* headless */
 }
-/** Is the smoke drawn as billows of tiny letters (`?wyrmSmoke=a`)? */
-export const smokeOn = () => MODE === 'a';
-/** Tests: '0' (as before) | 'a'. */
+/** Is the smoke drawn as billows of tiny letters (`?wyrmSmoke=a|b`)? */
+export const smokeOn = () => MODE !== '0';
+/** Tests: '0' (as before) | 'a' | 'b'. */
 export const setWyrmSmoke = (v) => {
   if (MODES.includes(String(v))) MODE = String(v);
 };
 
-const CHARS = [...new Set(WYRM_SMOKE.core + WYRM_SMOKE.mid + WYRM_SMOKE.edge)].join('');
+const CHARS = [...new Set(WYRM_SMOKE.core + WYRM_SMOKE.mid + WYRM_SMOKE.edge + WYRM_SMOKE_B.core + WYRM_SMOKE_B.mid + WYRM_SMOKE_B.edge)].join('');
+const tune = () => (MODE === 'b' ? WYRM_SMOKE_B : WYRM_SMOKE);
+// the arrays hold either mode's (a puff's letters at slot * PER)
+const PUFFS = Math.max(WYRM_SMOKE.puffs, WYRM_SMOKE_B.puffs);
+const PER = Math.max(WYRM_SMOKE.per, WYRM_SMOKE_B.per);
+const MAX = Math.max(WYRM_SMOKE.max, WYRM_SMOKE_B.max);
 // the jaws' embers (as fx.js's EMBER, EMBER_COL, DARK)
 const EMBER = ".'`*";
 const EMBER_COL = [3.0, 1.0, 0.18];
@@ -100,7 +162,7 @@ class Smoke {
     this.fx = fx;
     this.game = fx.game;
     this.rnd = mulberry32(0x5a0c3e);
-    const W = WYRM_SMOKE, P = W.puffs, L = P * W.per;
+    const P = PUFFS, L = P * PER;
     // puffs: centre, velocity, age, life, radius start / end, roll axis (x, z: horizontal), jet dir, n letters, shade k
     this.px = new Float32Array(P); this.py = new Float32Array(P); this.pz = new Float32Array(P);
     this.vx = new Float32Array(P); this.vy = new Float32Array(P); this.vz = new Float32Array(P);
@@ -112,6 +174,8 @@ class Smoke {
     this.nl = new Uint8Array(P);
     this.ak = new Float32Array(P);
     this.alive = new Uint8Array(P);
+    this.cph = new Float32Array(P); this.cw = new Float32Array(P); this.ca = new Float32Array(P); // its sway (b)
+    this.rm = new Float32Array(P); // its top speed up (b)
     // letters (per puff slot): offset (unit ball), roll speed, phase, its death share of the puff's life, birth delay, column
     this.ox = new Float32Array(L); this.oy = new Float32Array(L); this.oz = new Float32Array(L);
     this.lw = new Float32Array(L); this.lph = new Float32Array(L); this.ld = new Float32Array(L); this.lb = new Float32Array(L);
@@ -127,6 +191,10 @@ class Smoke {
     this._coreCols = null;
     this._edgeCols = null;
     this._midCols = null;
+    this.clock = 0; // s (flow)
+    this.lastWarn = -1; // the clock at the last warning frame (b: a new warning starts at once)
+    this.acc = 0; // b's own pace
+    this.mode = MODE;
   }
 
   rand(a, b) {
@@ -143,7 +211,7 @@ class Smoke {
     const mr = Math.random;
     Math.random = this.rnd;
     try {
-      const b = new LetterBatch(g, WYRM_SMOKE.max, CHARS, { additive: false, spawned: 0, rand: this.rnd });
+      const b = new LetterBatch(g, MAX, CHARS, { additive: false, spawned: 0, rand: this.rnd });
       b.uniforms.uSoft.value = WYRM_SMOKE.soft;
       pl.registerParticles(b);
       this._coreCols = [...WYRM_SMOKE.core].map((c) => b.col(c));
@@ -161,7 +229,7 @@ class Smoke {
   /** A puff from (x, y, z) along (dx, dy, dz) (unit) at `sp` m/s, `n` letters, warning share k. */
   puff(x, y, z, dx, dy, dz, sp, n, k) {
     if (!fin(x + y + z + dx + dy + dz + sp + n + k)) return;
-    const W = WYRM_SMOKE, i = this.next;
+    const W = tune(), i = this.next % W.puffs;
     this.next = (i + 1) % W.puffs;
     this.alive[i] = 1;
     this.px[i] = x; this.py[i] = y; this.pz[i] = z;
@@ -178,9 +246,16 @@ class Smoke {
     this.r0[i] = W.r[0] * S * this.rand(0.8, 1.2);
     this.r1[i] = W.r[1] * S * this.rand(0.8, 1.2) * (n > W.n[1] ? 1.2 : 1);
     this.ak[i] = k;
+    if (W.curl) {
+      this.cph[i] = this.rand(0, Math.PI * 2);
+      this.cw[i] = this.rand(W.curlW[0], W.curlW[1]) * (this.rnd() < 0.5 ? -1 : 1);
+      this.ca[i] = W.curl[0] + (W.curl[1] - W.curl[0]) * this.rnd();
+      this.rm[i] = W.riseMax[0] + (W.riseMax[1] - W.riseMax[0]) * k;
+    }
     const m = Math.max(1, Math.min(W.per, Math.round(n)));
     this.nl[i] = m;
-    const base = i * W.per, cl = this._coreCols, el = this._edgeCols;
+    const die = W.die ?? [0.5, 1], born = W.born ?? 0.12;
+    const base = i * PER, cl = this._coreCols, el = this._edgeCols;
     for (let j = 0; j < m; j++) {
       const q = base + j;
       // a point in the ball, denser at the heart
@@ -191,8 +266,8 @@ class Smoke {
       this.oz[q] = s * Math.sin(t) * rr;
       this.lw[q] = this.rand(W.roll[0], W.roll[1]);
       this.lph[q] = this.rand(0, Math.PI * 2);
-      this.ld[q] = this.rand(0.5, 1);
-      this.lb[q] = this.rand(0, 0.12);
+      this.ld[q] = this.rand(die[0], die[1]);
+      this.lb[q] = this.rand(0, born);
       this.ls[q] = this.rnd();
       // the heart in letters with body, the rim thin
       const e = rr + this.rand(-0.15, 0.15);
@@ -203,6 +278,8 @@ class Smoke {
 
   /** One frame of the warning: puffs out of both nostrils and the jaws (FIRE_WARN.rate, as before). */
   warn(dt, nostrils, mouth, fwd, k) {
+    this._mode();
+    if (MODE === 'b') return this.warnB(dt, nostrils, mouth, fwd, k);
     const fx = this.fx, F = FIRE_WARN, W = WYRM_SMOKE;
     const lerp = (r) => r[0] + (r[1] - r[0]) * k;
     const jaws = fx._jaws?.(mouth) ?? mouth, sh = fx.mouthShift;
@@ -243,6 +320,64 @@ class Smoke {
     for (let i = 0; i < ne; i++) this.ember(jaws, hx, hz, out);
   }
 
+  /** The mode changed (tests): nothing of the other mode's stays. */
+  _mode() {
+    if (this.mode === MODE) return;
+    this.mode = MODE;
+    this.alive.fill(0);
+    this.next = 0;
+  }
+
+  /** `b`: one frame of the warning, a stream rising from both nostrils and both lip corners, from its first frame. */
+  warnB(dt, nostrils, mouth, fwd, k) {
+    const fx = this.fx, F = FIRE_WARN, W = WYRM_SMOKE_B;
+    const lerp = (r) => r[0] + (r[1] - r[0]) * k;
+    const jaws = fx._jaws?.(mouth) ?? mouth, sh = fx.mouthShift;
+    if (!jaws || !fin(jaws.x + jaws.y + jaws.z + k + dt)) return;
+    // a new warning (none in the last 0.2 s) puffs on its first frame
+    if (!(this.lastWarn >= 0) || this.clock - this.lastWarn > 0.2) {
+      this.acc = 1;
+      fx.warnAcc = 0;
+    }
+    this.lastWarn = this.clock;
+    this._batch();
+    let hx = fwd?.x ?? 0, hz = fwd?.z ?? 1;
+    const hl = Math.hypot(hx, hz) || 1;
+    hx /= hl; hz /= hl; // the head's facing, level: the stream leans off it, it never jets along it
+    const sx = -hz, sz = hx;
+    const share = this.game.settings?.quality === 0 ? W.phone : 1;
+    const out = lerp(W.out) * S, n = lerp(W.n) * share;
+    const jet = (x, y, z, side, nn, fw, flare, up = W.up, sp = out) => {
+      let dx = hx * fw + sx * side * flare + this.rand(-0.15, 0.15);
+      let dy = up + this.rand(-0.2, 0.2);
+      let dz = hz * fw + sz * side * flare + this.rand(-0.15, 0.15);
+      const l = Math.hypot(dx, dy, dz) || 1;
+      dx /= l; dy /= l; dz /= l;
+      this.puff(x, y, z, dx, dy, dz, sp * this.rand(0.8, 1.2), nn * this.rand(0.85, 1.15), k);
+    };
+    this.acc += dt * lerp(W.rate);
+    for (let guard = 0; this.acc >= 1 && guard < 3; guard++) {
+      this.acc -= 1;
+      // each nostril (moved with the jaws, fx._jaws), up and out to its side
+      let side = -1;
+      const ns = W.nosShift, lf = -W.lipFront;
+      for (const p of nostrils ?? []) {
+        if (p && fin(p.x + p.y + p.z)) jet(p.x + (sh?.x ?? 0) * ns, p.y + (sh?.y ?? 0) * ns, p.z + (sh?.z ?? 0) * ns, side, n, 1, W.flare);
+        side = -side;
+      }
+      // each corner of the lips, up and out to its side (the gap between the jaws left clear)
+      const lw = W.lip * S, jx = jaws.x + (sh?.x ?? 0) * lf, jy = jaws.y + (sh?.y ?? 0) * lf, jz = jaws.z + (sh?.z ?? 0) * lf;
+      for (let c = -1; c <= 1; c += 2) jet(jx + sx * c * lw, jy, jz + sz * c * lw, c, n * W.jaws, W.lipFwd, W.lipFlare, W.lipUp, out * W.lipOut);
+    }
+    this.acc = Math.min(this.acc, 1);
+    // the jaws' embers at their own pace (as before)
+    fx.warnAcc = (fx.warnAcc ?? 0) + dt * lerp(F.rate);
+    if (fx.warnAcc < 1) return;
+    fx.warnAcc = Math.min(fx.warnAcc - 1, 1);
+    const ne = Math.round(lerp(F.embers));
+    for (let i = 0; i < ne; i++) this.ember(jaws, hx, hz, out * 2);
+  }
+
   /** An ember from the jaws, as fx.fireSmoke throws them (a glyph particle a letter cell big). */
   ember(jaws, hx, hz, out) {
     const fx = this.fx;
@@ -261,7 +396,9 @@ class Smoke {
   /** Every frame: the puffs move and swell, the letters are written. */
   flow(dt) {
     if (!(dt >= 0) || !fin(dt)) return;
-    const W = WYRM_SMOKE, b = this.batch;
+    this.clock += dt;
+    this._mode();
+    const W = tune(), b = this.batch, isB = MODE === 'b';
     let live = 0;
     for (let i = 0; i < W.puffs; i++) if (this.alive[i]) live++;
     if (!live) {
@@ -289,11 +426,17 @@ class Smoke {
       // it slows, lifts and rides the air
       const k = this.ak[i];
       this.vx[i] *= drag; this.vz[i] *= drag;
-      this.vy[i] = Math.min(W.riseMax, this.vy[i] * drag + (W.rise[0] + (W.rise[1] - W.rise[0]) * k) * dt);
+      this.vy[i] = Math.min(isB ? this.rm[i] : W.riseMax, this.vy[i] * drag + (W.rise[0] + (W.rise[1] - W.rise[0]) * k) * dt);
       let wx = 0, wz = 0;
+      if (isB) {
+        // it sways across as it climbs (along a horizontal of its own)
+        const sw = this.ca[i] * Math.min(1, age) * Math.sin(this.cph[i] + this.cw[i] * age);
+        wx += this.az[i] * sw; wz -= this.ax[i] * sw;
+      }
       if (wind?.at) {
         wind.at(this.px[i], this.pz[i], w);
-        if (fin(w.x + w.z)) { wx = w.x * W.wind; wz = w.z * W.wind; }
+        const ws = W.wind * (W.windIn ? Math.min(1, age / W.windIn) : 1);
+        if (fin(w.x + w.z)) { wx += w.x * ws; wz += w.z * ws; }
       }
       this.px[i] += (this.vx[i] + wx) * dt;
       this.py[i] += this.vy[i] * dt;
@@ -302,12 +445,13 @@ class Smoke {
       const R = this.r0[i] + (this.r1[i] - this.r0[i]) * (1 - Math.exp(-W.swell * age));
       // a fast puff is a jet: drawn longer along its way
       const sp = Math.hypot(this.vx[i], this.vy[i], this.vz[i]);
-      const st = 1 + W.jet * clamp01(sp / this.v0[i]);
+      const st = 1 + W.jet * (isB ? Math.exp(-1.5 * age) : clamp01(sp / this.v0[i])); // (b: a column while young)
       // the dark share falls as it spreads
       const pk = clamp01(t / W.paleAt), dk = W.dark[0] + (W.dark[1] - W.dark[0]) * pk;
-      const a0 = (W.alpha[0] + (W.alpha[1] - W.alpha[0]) * k);
+      const a0 = (W.alpha[0] + (W.alpha[1] - W.alpha[0]) * k) * (1 - (W.thin ?? 0) * t);
+      const ring = W.ring ?? 0.55;
       const ax = this.ax[i], az = this.az[i], ddx = this.dx[i], ddy = this.dy[i], ddz = this.dz[i];
-      const base = i * W.per, m = this.nl[i], cx = this.px[i], cy = this.py[i], cz = this.pz[i];
+      const base = i * PER, m = this.nl[i], cx = this.px[i], cy = this.py[i], cz = this.pz[i];
       for (let j = 0; j < m; j++) {
         const q = base + j;
         const la = age - this.lb[q];
@@ -321,11 +465,19 @@ class Smoke {
         const ang = this.lph[q] + this.lw[q] * age;
         const co = Math.cos(ang), si = Math.sin(ang);
         let ox = this.ox[q], oy = this.oy[q], oz = this.oz[q];
+        if (isB) {
+          // b: it turns about the clump's ring (up through the middle, out over the top, down the outside)
+          const rho = Math.hypot(ox, oz), d = rho - ring;
+          const d2 = d * co + oy * si, y2 = oy * co - d * si;
+          const f = rho > 1e-4 ? (ring + d2) / rho : 0;
+          ox *= f; oz *= f; oy = y2;
+        } else {
         const dot = ox * ax + oz * az;
         const rx = ox * co + (-az * oy) * si + ax * dot * (1 - co); // cross(axis, o) = (ay*oz - az*oy, az*ox - ax*oz, ax*oy - ay*ox), ay = 0
         const ry = oy * co + (az * ox - ax * oz) * si;
         const rz = oz * co + (ax * oy) * si + az * dot * (1 - co);
         ox = rx; oy = ry; oz = rz;
+        }
         // stretched along its way while it is a jet
         const along = (ox * ddx + oy * ddy + oz * ddz) * (st - 1);
         const x = cx + (ox + ddx * along) * R, y = cy + (oy + ddy * along) * R, z = cz + (oz + ddz * along) * R;
@@ -365,7 +517,7 @@ const smokeOf = (fx) => {
   return s;
 };
 
-/** One frame of the warning (fx.fireSmoke with `?wyrmSmoke=a`). */
+/** One frame of the warning (fx.fireSmoke with `?wyrmSmoke=a|b`). */
 export function smokeWarn(fx, dt, nostrils, mouth, fwd, k) {
   if (!fx || !(dt > 0) || !fin(k)) return;
   smokeOf(fx).warn(dt, nostrils, mouth, fwd, clamp01(k));
@@ -373,7 +525,7 @@ export function smokeWarn(fx, dt, nostrils, mouth, fwd, k) {
 
 /** Every frame (fx.update): the puffs move, the letters are written. Nothing when the switch is off. */
 export function smokeFlow(fx, dt) {
-  if (MODE !== 'a' || !fx) return;
+  if (MODE === '0' || !fx) return;
   const s = ALL.get(fx);
   if (s) s.flow(dt);
 }
@@ -384,8 +536,13 @@ export function smokeReset(fx) {
   if (s) s.reset();
 }
 
-/** { puffs, letters } drawn now (tests, the capture rig). */
+/** { mode, puffs, letters, vy } now (tests, the capture rig): vy the live puffs' mean climb, m/s. */
 export function smokeStats(fx) {
   const s = fx && ALL.get(fx);
-  return { mode: MODE, puffs: s?.live ?? 0, letters: s?.drawn ?? 0 };
+  let vy = 0, n = 0;
+  if (s) for (let i = 0; i < s.alive.length; i++) if (s.alive[i]) { vy += s.vy[i]; n++; }
+  return { mode: MODE, puffs: s?.live ?? 0, letters: s?.drawn ?? 0, vy: n ? vy / n : 0 };
 }
+
+/** The smoke's state (the capture rig's checks; read only). */
+export const smokeDebug = (fx) => (fx && ALL.get(fx)) || null;
