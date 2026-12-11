@@ -139,6 +139,23 @@ const WISP_CIRCLES = {
 // second slower swell), the wind's push (`wind`); its own moves (loops, darts, the startle...) at `pace` of their
 // speed, their springs no stiffer than `kMax`.
 export const WISP_DRIFT = { turn: [0.2, 0.22, 0.11], r: [0.6, 1.05, 0.17], follow: 2, catch: 4, far: 1.8, k: 3.4, zeta: 0.85, wander: [0.11, 0.83, 1.27, 0.61, 1.09], bob: [0.08, 0.9, 0.05, 0.33], wind: 0.18, pace: 0.6, kMax: 4.5 };
+// Out of his way (2026-12-11; the owner: "make it so the gcd can never clip through the wisp. the wisp needs to get
+// out of its way if gcd is going to run through it"): it is never inside his body (`r` m round his axis, up to `top`
+// m over his feet), and when his path for the next `ahead` s passes within `path` m of it, it slips aside off that
+// path to `room` m, at up to `flee` m/s. Not while it sits on him or flies to his call (the shoulder, the sword, the
+// palm: there it is meant to touch him). `?wispClear=0` turns it off.
+export const WISP_CLEAR = { r: 0.45, top: 2.05, ahead: 0.55, path: 0.6, room: 0.75, flee: 5 };
+const CLEAR = { on: true };
+try {
+  CLEAR.on = typeof location === 'undefined' || new URLSearchParams(location.search).get('wispClear') !== '0';
+} catch {
+  CLEAR.on = true;
+}
+/** Lab / tests: the wisp keeps out of his way (true, the default) or not. */
+export function setWispClear(on) {
+  CLEAR.on = !!on;
+  return CLEAR.on;
+}
 function WISP_MOVE() {
   try {
     return typeof location !== 'undefined' && new URLSearchParams(location.search).get('wispMove') === 'old' ? 'old' : 'drift';
@@ -434,6 +451,8 @@ export class Presence {
     if (W.flit) this._mind(dt, FT);
     // (drifting, its own moves go at its own unhurried pace: only a perch it sits on and the hero's calls hold tight)
     if (drift && !this.fm.sat && this.fm.mode !== 'call') FT.k = Math.min(FT.k, WISP_DRIFT.kMax);
+    const free = CLEAR.on && !this.fm.sat && this.fm.mode !== 'call' && this.fm.mode !== 'perch';
+    if (free) this._clearPath(FT);
     // (in steps short enough for its stiffest spring: a frame's hitch never throws it)
     const k = FT.k, c = 2 * (drift ? WISP_DRIFT.zeta : 0.7) * k, n = Math.min(8, Math.max(1, Math.ceil((dt * k) / 0.25))), h = dt / n;
     for (let s = 0; s < n; s++) {
@@ -444,6 +463,7 @@ export class Presence {
       w.y += w.vy * h;
       w.z += w.vz * h;
     }
+    if (free) this._clearBody();
     if (!Number.isFinite(w.x + w.y + w.z)) {
       w.on = false;
       return;
@@ -477,6 +497,74 @@ export class Presence {
       if (seen > 0.01) lb.put(T[q * 3], T[q * 3 + 1], T[q * 3 + 2], 1, lb.col(j & 1 ? '.' : "'"), 0, c3, seen * al * 0.7 * f * f);
     }
     this.wispFrames++;
+  }
+
+  /** Out of his way (WISP_CLEAR), before its spring: where his path for the next moment passes near it, its target
+   *  moves aside off that path, to the side it is already on, and it starts aside at once (its spring alone is too
+   *  slow for a run). */
+  _clearPath(T) {
+    const C = WISP_CLEAR, P = this.player, p = P.position, w = this.wp, v = P.vel;
+    if (w.y > p.y + C.top) return;
+    const vx = Number.isFinite(v?.x) ? v.x : 0, vz = Number.isFinite(v?.z) ? v.z : 0, sp = Math.hypot(vx, vz);
+    // (the nearest point to it on his path: from where he stands to where he will be)
+    const dx = vx * C.ahead, dz = vz * C.ahead, L2 = dx * dx + dz * dz;
+    const u = L2 > 1e-6 ? clamp01(((w.x - p.x) * dx + (w.z - p.z) * dz) / L2) : 0;
+    const qx = p.x + dx * u, qz = p.z + dz * u, need = u > 0 ? C.path : C.r;
+    let ox = w.x - qx, oz = w.z - qz, d = Math.hypot(ox, oz);
+    // its target, too, is kept off his path (it would only fly back in)
+    const tu = L2 > 1e-6 ? clamp01(((T.x - p.x) * dx + (T.z - p.z) * dz) / L2) : 0;
+    const tqx = p.x + dx * tu, tqz = p.z + dz * tu, td = Math.hypot(T.x - tqx, T.z - tqz);
+    if (d >= need && td >= need) return;
+    // (aside: across his way, to the side it is on; standing, straight out from him)
+    let nx, nz;
+    if (sp > 0.3) {
+      const sx = -vz / sp, sz = vx / sp, side = ox * sx + oz * sz >= 0 ? 1 : -1;
+      nx = sx * side;
+      nz = sz * side;
+    } else if (d > 1e-4) {
+      nx = ox / d;
+      nz = oz / d;
+    } else {
+      nx = 1;
+      nz = 0;
+    }
+    if (td < need) {
+      // (the target set aside of the path, as far along it as it was)
+      T.x = tqx + nx * C.room;
+      T.z = tqz + nz * C.room;
+    }
+    if (d < need) {
+      // (it starts aside now: its speed off the path at least what the danger calls for)
+      const want = C.flee * (1 - d / need) + sp * 0.5, have = w.vx * nx + w.vz * nz;
+      if (have < want) {
+        w.vx += (want - have) * nx;
+        w.vz += (want - have) * nz;
+      }
+    }
+  }
+
+  /** Out of his way, after its spring: never inside his body (WISP_CLEAR.r round his axis), its speed into him gone. */
+  _clearBody() {
+    const C = WISP_CLEAR, p = this.player.position, w = this.wp;
+    if (w.y > p.y + C.top) return;
+    const ox = w.x - p.x, oz = w.z - p.z, d = Math.hypot(ox, oz);
+    if (d >= C.r) return;
+    let nx = 1, nz = 0;
+    if (d > 1e-4) {
+      nx = ox / d;
+      nz = oz / d;
+    } else {
+      const yw = Number.isFinite(this.player.yaw) ? this.player.yaw : 0;
+      nx = Math.cos(yw);
+      nz = -Math.sin(yw);
+    }
+    w.x = p.x + nx * C.r;
+    w.z = p.z + nz * C.r;
+    const vin = w.vx * nx + w.vz * nz;
+    if (vin < 0) {
+      w.vx -= vin * nx;
+      w.vz -= vin * nz;
+    }
   }
 
   /** The round wisp (WISP_CIRCLES): its cells laid out on the camera's plane round the wisp's centre, at the size a

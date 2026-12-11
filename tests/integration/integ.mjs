@@ -6877,6 +6877,32 @@ async function scenarioHeroAntics() {
       const off = s(ux * 0.4, 1.3, uz * 0.4);
       assert(off > 0.99, `?fairyHide off (the default): drawn over him as before (${off.toFixed(2)})`);
     }
+    // (4c) out of his way (WISP_CLEAR; the owner: "the gcd can never clip through the wisp"): run at it from four
+    // ways, the wisp set in his path; it is never within WISP_CLEAR.r of his axis, and with it off it would have been
+    const through = (on) => {
+      PR.setWispClear(on);
+      let least = 9;
+      for (const [ax, ay] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
+        settle();
+        input.axis = { x: ax, y: ay };
+        go(0.5);
+        const vx = p.vel?.x ?? 0, vz = p.vel?.z ?? 0, sp = Math.hypot(vx, vz) || 1;
+        Pz.wp.x = p.position.x + (vx / sp) * 1.6;
+        Pz.wp.z = p.position.z + (vz / sp) * 1.6;
+        Pz.wp.vx = Pz.wp.vy = Pz.wp.vz = 0;
+        Pz.fm.mode = 'orbit';
+        Pz.fm.wait = 9;
+        go(1.2, () => {
+          if (Pz.fm.sat || Pz.fm.mode === 'call' || Pz.fm.mode === 'perch') return;
+          least = Math.min(least, Math.hypot(Pz.wp.x - p.position.x, Pz.wp.z - p.position.z));
+        });
+        input.axis = { x: 0, y: 0 };
+      }
+      return least;
+    };
+    const offLeast = through(false), onLeast = through(true);
+    out(`   run through the wisp from four ways: nearest to his axis ${onLeast.toFixed(3)} m (with ?wispClear=0: ${offLeast.toFixed(3)})`);
+    assert(onLeast >= PR.WISP_CLEAR.r - 1e-6 && offLeast < PR.WISP_CLEAR.r, `the wisp gets out of his way: never within ${PR.WISP_CLEAR.r} m of his axis (${onLeast.toFixed(3)}); off, he would have run through it (${offLeast.toFixed(3)})`);
     // (5) off: none in the pool, the fairy circles as before
     AN.setAntics('0');
     PR.setFairy('0');

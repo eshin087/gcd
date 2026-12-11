@@ -15,6 +15,11 @@
   before): a place of its own near him wandering slowly round him and in and out, following him lazily on a soft
   spring, a slow wander and float in place of the flit, its own moves at 0.6 pace, none of the loops or darts while
   he runs.
+- **Then (2026-12-11):** "make it so the gcd can never clip through the wisp ... get out of its way if gcd is going
+  to run through it" (`WISP_CLEAR`, `?wispClear=0` off): where his path for the next 0.55 s passes within 0.6 m of
+  it, its target is set 0.75 m aside of the path (to the side it is on) and it starts aside at once (up to 5 m/s; its
+  soft spring alone is too slow for a run); after its spring it is pushed out to 0.45 m of his axis, its speed into
+  him dropped. Not while it sits on him or answers his calls, where it is meant to touch him.
 - **Consequences:** the f4x6 letter font has no `(` `)` and a tiny glyph blurs, so a circle at this size is made of
   one-pixel dots placed on a circle, not of shaped letters; below about 6 px a ring of dots cannot stay hollow, so
   the orb is a filled dot and the halo carries the circle. Its radius is in screen pixels, so it keeps its size on

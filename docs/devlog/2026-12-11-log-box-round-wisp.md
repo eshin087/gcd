@@ -20,6 +20,10 @@ Two owner picks made on decision pages, in the same PR as the minimap removal (P
   hero's calls stay tight); no loops or darts while he runs (a dart while running left it metres behind). Filmed
   before / after (idle, run, turn, stop, a hit): its speed relative to him while running 3.1 avg / 16.5 max px a
   frame before, 2.3 / 4.3 after.
+- **Out of his way** ("the gcd can never clip through the wisp"): `WISP_CLEAR` (`_clearPath` before its spring,
+  `_clearBody` after; `?wispClear=0` off). It slips aside off his path for the next 0.55 s and is never within
+  0.45 m of his axis, except sitting on him or at his calls. **Tested by:** `integ.mjs . heroantics` (4c): run at
+  it from four ways, the wisp set 1.6 m ahead in his path: nearest 0.67 m (0.09 m with it off).
 - The decision-page template now copies the notes in one tap over the home network (an `execCommand` fallback when
   the clipboard API is refused on plain http) and its box has a Copy button.
 
