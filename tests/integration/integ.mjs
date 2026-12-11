@@ -12028,14 +12028,15 @@ async function scenarioBroodBusy() {
   return G;
 }
 
-// ================================================================== scenario: wyrmsmoke (wyrm polish pass, ?wyrmSmoke=0|a|b)
+// ================================================================== scenario: wyrmsmoke (wyrm polish pass, ?wyrmSmoke=0|a|b|c|d)
 // The fire warning's smoke as billows of tiny letters (entities/dragon/polish/smoke.js; `a` the default): the same
 // fight with the switch off, `a` and `b`, from the same seed, gives the same cues, the same hurts and the same wyrm,
 // frame for frame (visual only, its own random stream); with it on the puffs come out of the nostrils and the jaws
 // through the warning, the letters stay under their cap and nothing is NaN; off, none is made. `b` (the rising
-// stream) puffs on the warning's first frame, climbs faster than `a` and draws more letters.
+// stream) puffs on the warning's first frame, climbs faster than `a` and draws more letters; `c` (breathed-out puffs)
+// and `d` (a slow column) start on its first frame too.
 async function scenarioWyrmSmoke() {
-  out('\n== scenario WYRMSMOKE (?wyrmSmoke=0|a|b: the warning smoke as tiny letters; visual only, on its cue) ==');
+  out('\n== scenario WYRMSMOKE (?wyrmSmoke=0|a|b|c|d: the warning smoke as tiny letters; visual only, on its cue) ==');
   const SM = await imp('src/entities/dragon/polish/smoke.js');
   const mode0 = SM.smokeStats(null).mode;
   const moves = ['breath', 'fanVolley', 'cinderSpit', 'fireball'];
@@ -12075,12 +12076,12 @@ async function scenarioWyrmSmoke() {
     return { log, peakL, peakP, bad, peakVy, late, G };
   };
   assert(mode0 === 'a', `the default is the smoke a (${mode0})`);
-  const off = one('0'), on = one('a'), b = one('b');
+  const off = one('0'), on = one('a'), b = one('b'), c = one('c'), dd = one('d');
   const diffOf = (r) => {
     const i = off.log.findIndex((l, j) => l !== r.log[j]);
     return i < 0 && off.log.length === r.log.length ? 'none' : `${i}: ${off.log[i]} | ${r.log[i]}`;
   };
-  const da = diffOf(on), db = diffOf(b);
+  const da = diffOf(on), db = diffOf(b), dc = diffOf(c), dD = diffOf(dd);
   out(`   off: ${off.log.length} events, puffs ${off.peakP} · a: ${on.log.length} events, at most ${on.peakP} puffs, ${on.peakL} letters (cap ${SM.WYRM_SMOKE.max}), first puff after ${on.late} frames, rising at most ${on.peakVy.toFixed(2)} m/s, first difference ${da}`);
   out(`   b: ${b.log.length} events, at most ${b.peakP} puffs, ${b.peakL} letters (cap ${SM.WYRM_SMOKE_B.max}), first puff after ${b.late} frames, rising at most ${b.peakVy.toFixed(2)} m/s, first difference ${db}`);
   assert(off.peakP === 0 && off.peakL === 0, 'switch off: no puff is made (the smoke as before)');
@@ -12088,7 +12089,11 @@ async function scenarioWyrmSmoke() {
   assert(b.peakP > on.peakP && b.peakL > on.peakL && b.peakL <= SM.WYRM_SMOKE_B.max, `switch b: more puffs and letters than a (${b.peakP} > ${on.peakP}, ${b.peakL} > ${on.peakL}, at most ${SM.WYRM_SMOKE_B.max})`);
   assert(b.late <= 1, `switch b: the stream starts on the warning's first frame (after ${b.late} frames; a: ${on.late})`);
   assert(b.peakVy > on.peakVy, `switch b: it climbs faster than a (${b.peakVy.toFixed(2)} > ${on.peakVy.toFixed(2)} m/s)`);
-  assert(!off.bad && !on.bad && !b.bad, 'no NaN with it off, a or b');
+  out(`   c: ${c.log.length} events, at most ${c.peakP} puffs, ${c.peakL} letters (cap ${SM.WYRM_SMOKE_C.max}), first puff after ${c.late} frames, first difference ${dc} · d: at most ${dd.peakP} puffs, ${dd.peakL} letters (cap ${SM.WYRM_SMOKE_D.max}), first puff after ${dd.late} frames, first difference ${dD}`);
+  assert(c.peakP > 6 && c.peakL > 100 && c.peakL <= SM.WYRM_SMOKE_C.max && c.late <= 1, `switch c: the breaths puff from the warning's first frame (${c.peakP} puffs, ${c.peakL} letters, after ${c.late} frames)`);
+  assert(dd.peakP > 6 && dd.peakL > 100 && dd.peakL <= SM.WYRM_SMOKE_D.max && dd.late <= 1, `switch d: the column rises from the warning's first frame (${dd.peakP} puffs, ${dd.peakL} letters, after ${dd.late} frames)`);
+  assert(!off.bad && !on.bad && !b.bad && !c.bad && !dd.bad, 'no NaN with it off, a, b, c or d');
+  assert(dc === 'none' && dD === 'none', `the same cues, hurts and wyrm with c and d as off (${c.log.length} / ${dd.log.length} lines)`);
   assert(da === 'none' && db === 'none' && off.log.length >= moves.length * 2, `the same cues, hurts and wyrm with a and b as off (${off.log.length} / ${on.log.length} / ${b.log.length} lines)`);
   return b.G;
 }
