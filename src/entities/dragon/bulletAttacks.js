@@ -42,6 +42,7 @@ import { clamp, angleDiff, easeInOutSine } from '../../core/math.js';
 import { beat, perPhase } from './attacks.js';
 import { BULLET } from './bullets.js';
 import * as BFX from './bulletFx.js';
+import { mfBorn, mfMuzzle } from './polish/mouthfire.js';
 
 const T = TUNING.attacks;
 const BK = TUNING.bullets;
@@ -93,6 +94,7 @@ export function spit(d, kind, attack, dyaw, speed, grp = -1, life = 0) {
   if (b) {
     const p = d.sense.pos, D = Math.hypot(p.x - m.x, p.z - m.z);
     b.drop = clamp((BK.dropK * (Number.isFinite(D) ? D : 10)) / Math.max(1, speed), BK.dropMin, BK.dropMax);
+    if (attack === 'fanVolley' || attack === 'cinderSpit') mfBorn(d.fx, b, 0); // (?fireMouth=a: pulled out of the jaws' fire)
   }
   return b;
 }
@@ -557,7 +559,7 @@ function cough(d, a, e) {
     const b = spit(d, e.orb ? BULLET.ORB : BULLET.EMBER, 'fanVolley', q * spacing, speed, a.grp, e.orb ? 5 : FV.life);
     if (e.i === 0 && !e.tap && Math.abs(q) < 1e-6 && b) B.setLead(b);
   }
-  BFX.muzzle(d.fx, m.x, m.y, m.z, f.x, f.z, e.orb ? 16 : 10);
+  if (!mfMuzzle(d.fx, d, e.orb ? 16 : 10)) BFX.muzzle(d.fx, m.x, m.y, m.z, f.x, f.z, e.orb ? 16 : 10);
   a.last = a.t;
   a.kick = 1;
   d.game.shake?.(e.orb ? 0.3 : 0.14);
@@ -739,13 +741,13 @@ const cinderSpit = {
     if (a.shots === 0) {
       a.shots = 1;
       cone(d, 'cinderSpit', BULLET.EMBER, a.n, (CS.spread * (a.n - 1)) / 2, CS.speed, even ? 0.5 : 0, a.grp, CS.life, true);
-      BFX.muzzle(d.fx, m.x, m.y, m.z, f.x, f.z, 9);
+      if (!mfMuzzle(d.fx, d, 9)) BFX.muzzle(d.fx, m.x, m.y, m.z, f.x, f.z, 9);
       a.kick = 1;
       d.game.shake?.(0.1);
     } else if (a.shots === 1 && a.two && a.t >= CS.twiceGap) {
       a.shots = 2;
       cone(d, 'cinderSpit', BULLET.EMBER, a.n, (CS.spread * (a.n - 1)) / 2, CS.speed, even ? 0 : 0.5, a.grp, CS.life);
-      BFX.muzzle(d.fx, m.x, m.y, m.z, f.x, f.z, 7);
+      if (!mfMuzzle(d.fx, d, 7)) BFX.muzzle(d.fx, m.x, m.y, m.z, f.x, f.z, 7);
       a.kick = 1;
     }
   },

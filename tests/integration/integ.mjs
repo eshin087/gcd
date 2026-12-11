@@ -16842,6 +16842,67 @@ async function scenarioPawTells() {
   return G;
 }
 
+// ================================================================== scenario: mouthfire (?fireMouth=a, polish/mouthfire.js)
+// The owner: the fire "spawns out of thin air instead of visibly building inside the mouth". `?fireMouth=a` draws a core
+// in the jaws through the windup, a thread to each ember / shell as it leaves and grows it from the jaws. Visual only: the
+// same seeded fight with it off and on must give the same frames (where every bullet, shell and the wyrm is, every cue and
+// blow, to the bit), it draws only with it on, and never NaN.
+async function scenarioMouthFire() {
+  out('\n== scenario MOUTHFIRE (?fireMouth=a: the fire in the jaws moves nothing; it draws only when on) ==');
+  const MF = await imp('src/entities/dragon/polish/mouthfire.js');
+  const m0 = MF.fireMouthMode();
+  const MOVES = [['cinderSpit', 9, 1], ['fanVolley', 12, 1], ['fireball', 15, 1], ['breath', 9, 1], ['furnaceMaw', 4, 2]];
+  const take = (mode) => {
+    MF.setFireMouth(mode);
+    const G = build();
+    fightSetup(G);
+    const { game } = G;
+    const d = game.dragon, p = game.player;
+    const trace = [], peaks = {};
+    let bad = false, drawn = 0;
+    for (const [name, dist, ph] of MOVES) {
+      if (ph > (d.phase ?? 1)) { d.enterPhase(ph); settle(G, 12); }
+      settle(G);
+      place(G, dist, 0);
+      const t0 = game.time;
+      G.watch = (n, e) => {
+        if (n === 'combat:flash' || n === 'player:hurt' || n === 'dragon:fireball' || n === 'combat:tell') trace.push(`${name} ${n} ${(game.time - t0).toFixed(4)}`);
+      };
+      d.debug.trigger(name);
+      let peak = 0, last = MF.mfStats(d.fx).total;
+      for (let i = 0; i < Math.round(6 / DT); i++) {
+        G.tick(DT);
+        p.debug.heal();
+        let h = `${d.position.x.toFixed(5)},${d.position.z.toFixed(5)},${d.rig.pt.mouth.y.toFixed(5)}`;
+        for (const b of d.bullets.pool) if (b.alive) h += `|${b.x.toFixed(5)},${b.y.toFixed(5)},${b.z.toFixed(5)}`;
+        for (const s of d.fx.projectiles) if (s.alive) h += `|s${s.p.x.toFixed(5)},${s.p.y.toFixed(5)},${s.p.z.toFixed(5)}`;
+        trace.push(h);
+        const st = MF.mfStats(d.fx);
+        if (!Number.isFinite(st.lvl) || !Number.isFinite(d.rig.pt.mouth.x)) bad = true;
+        peak = Math.max(peak, st.total - last); // (all it drew this frame: the hooks draw before and after its step)
+        last = st.total;
+        if (!d.brain.action && i > 30) break;
+      }
+      G.watch = null;
+      peaks[name] = peak;
+    }
+    drawn = MF.mfStats(d.fx).total;
+    return { trace, peaks, bad, drawn, G };
+  };
+  const off = take('0'), on = take('a');
+  MF.setFireMouth(m0);
+  let diff = -1;
+  for (let i = 0; i < Math.max(off.trace.length, on.trace.length); i++) if (off.trace[i] !== on.trace[i]) { diff = i; break; }
+  const cues = off.trace.filter((l) => / combat:flash | player:hurt /.test(l)).length;
+  out(`  off and on: ${off.trace.length} / ${on.trace.length} frames and events (${cues} cues and blows), first difference ${diff < 0 ? 'none' : `#${diff}: ${off.trace[diff]} vs ${on.trace[diff]}`}`);
+  out(`  heat blobs it drew: off ${off.drawn}, on ${on.drawn}; its peak per frame: ${Object.entries(on.peaks).map(([k, v]) => `${k} ${v}`).join(', ')}`);
+  assert(diff < 0 && cues > 0, 'the fire in the jaws moves nothing: every bullet, shell, cue and blow the same with it off and on');
+  assert(off.drawn === 0 && on.drawn > 0 && !on.bad && !off.bad, 'it draws only with ?fireMouth=a, and never NaN');
+  assert(on.peaks.furnaceMaw >= 14 && on.peaks.fanVolley >= 9, 'the snap\'s burst and a cough are born in the jaws (furnaceMaw, fanVolley)');
+  assert(Math.max(...Object.values(on.peaks)) <= 120, 'its heat per frame stays small (<= 120 blobs)');
+  return on.G;
+}
+
 // ================================================================== scenario: wyrmmotion (opt-in, 2026-11-28: every move and state's motion, flagged)
 async function scenarioWyrmMotion() {
   out('\n== scenario WYRMMOTION (every move and state of the wyrm, frame by frame: snaps, skating feet, parts through the ground or the body, kinks, spins, stretch) ==');
@@ -17678,6 +17739,7 @@ const SCENARIOS = {
   shakeprobe: scenarioShakeProbe,
   bluetiming: scenarioBlueTiming,
   rollrun: scenarioRollRun,
+  mouthfire: scenarioMouthFire,
 };
 // (one parry, ADR-279: ?parry=one, the default, makes every parry perfect. These scenarios press a PLAIN parry on purpose
 // (a perfect one would lock the blades, break him, or send a shot back): they run with ?parry=two)
