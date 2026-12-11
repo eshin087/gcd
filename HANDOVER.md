@@ -162,7 +162,9 @@ not stack history here (that is the devlog's job). Keep each section short.
   [owner, 2026-12-06] At rest the blade shows its FLAT, like costume 11 ("the sword side is full visible"): `tripoRest`
   sets the hand on its wrist from the forearm outside the cuts, the forearm a little straighter so the hilt's end
   shows below the fist ("i'm not seeing the bottom tip of the sword"); this reverses `gripRoll`'s edge-on blade at rest
-  only (the cuts keep the turned fist).
+  only (the cuts keep the turned fist). Its forearm turn (`_restHand`) takes back the elbow solver's ±92° flips and turns
+  only as fast as it moves the blade (`restTwist`, ADR-rest-twist-idle, 2026-12-10: "the sword twirls randomly" in the
+  idles); letting the blade go to the pose's in the tricks was tried and is itself a half-turn twirl: don't.
   [owner, 2026-12-06] The sword hand is the SEGMENTED model's own right hand (`gcdsegmentApose.glb`, `tripoHand=seg`,
   `tripoHand.js` from `scripts/blender/build-tripo-hand.mjs`): "the right hand should look like this. its completely
   broken". The body is cut from `gcd.glb`, whose sword is fused into the hand, so its glove came out in shards; costume
