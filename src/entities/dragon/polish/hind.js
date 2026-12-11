@@ -136,13 +136,6 @@ export function hindBody(rig, pose, dt, snap, lying) {
   T.mi.decompose(m.chest.position, T.q, T.sc);
   if (!Number.isFinite(m.chest.position.x + m.chest.position.y + m.chest.position.z + T.q.x + T.q.y + T.q.z + T.q.w)) {
     m.chest.position.set(A.chest[0], A.chest[1], A.chest[2]);
-  // (the tail's root too: its turn under the hips is the build's, kept from the first frame)
-  const tb = m.tailBase;
-  if (tb) {
-    rig._hindTbQ ??= tb.quaternion.clone();
-    tb.position.set(A.tailBase[0], A.tailBase[1], A.tailBase[2]);
-    tb.quaternion.copy(rig._hindTbQ);
-  }
     return;
   }
   m.chest.quaternion.copy(T.q);
