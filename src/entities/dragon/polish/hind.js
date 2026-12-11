@@ -16,6 +16,7 @@
 //  - a tail strike's spin (the tail sweep, the lash): the hind feet hop round with the haunches instead of skating,
 //    lifted and tucked while the spin is too fast to step, set down where they are drawn as it slows. The hips are
 //    left alone in a tail strike: they drive its tail and so its hit spheres and timing.
+import * as THREE from 'three';
 import { clamp, damp } from '../../../core/math.js';
 import { ANATOMY as A, SCALE as S } from '../tuning.js';
 
@@ -67,14 +68,20 @@ function stage(rig) {
 }
 
 /**
- * The hips' carriage (anim.js, after the hips are set and before the anchors): the weight rock, the step's carry and
- * the haunches' sink. Adds to m.hips (model units / rad); nothing in a tail strike, in the air, asleep or dead.
+ * The pelvis's carriage (anim.js, once the hips and the chest are set, before the anchors): the weight rock, the
+ * step's carry and the haunches' sink and push. The hips move; the chest is then put back exactly where it was in the
+ * world (its local transform under the moved hips), so the neck, the head, the shoulders, the forelegs, the wings and
+ * every blow keyed in the chest's frame do not move. Only the pelvis, the hind legs and the tail's root do. Nothing in a
+ * tail strike (the hips drive its tail), in the air, asleep or dead.
  */
 export function hindBody(rig, pose, dt, snap, lying) {
   if (!hindOn()) return;
   rig._hindDt = dt;
   const H = st(rig), s = rig.s, m = rig.m, G = rig.gait?.limbs;
-  if (!G || !m?.hips) return;
+  H.comp = false;
+  if (!G || !m?.hips || !m.chest) return;
+  // (the chest's place under the hips is set once at the build: put it back every frame before it is held again)
+  m.chest.position.set(A.chest[0], A.chest[1], A.chest[2]);
   const ok = (1 - clamp(s.airborne * 3, 0, 1)) * (1 - lying) * (tailWeapon(pose) ? 0 : 1);
   // (out of a tail strike fast: its hips drive the tail and its hit spheres)
   H.w = snap ? ok : damp(H.w, ok, ok < H.w && tailWeapon(pose) ? 14 : 6, dt);
@@ -97,13 +104,43 @@ export function hindBody(rig, pose, dt, snap, lying) {
   const x = (I.shift * H.rock + HIND.step.shift * carry) * w;
   // the resting side drops (a +x rock loads the left foot: the right hip sinks, a + roll raises the left)
   const roll = I.roll * H.rock * w;
-  // the chest held where it was: the hips' drop taken back at the shoulders by a nose-up pitch about the hips
+  // the pelvis tips with the sink (the rump down, the haunches folding under it)
   const pitch = -Math.asin(clamp(drop / SHOULDER_Z, -0.5, 0.5));
   if (!Number.isFinite(x + drop + roll + pitch)) return;
+  // the chest's world transform before the pelvis moves
+  m.root.updateWorldMatrix(true, false);
+  rig._upd(m.hips);
+  rig._upd(m.chest);
+  const T = (rig._hindT ??= { m0: new THREE.Matrix4(), mi: new THREE.Matrix4(), sc: new THREE.Vector3(), qBase: new THREE.Quaternion(), qMine: new THREE.Quaternion(), q: new THREE.Quaternion() });
+  T.m0.copy(m.chest.matrixWorld);
+  T.qBase.copy(m.chest.quaternion);
   m.hips.position.x += x;
   m.hips.position.y -= drop;
   m.hips.rotation.x += pitch;
   m.hips.rotation.z += roll;
+  rig._upd(m.hips);
+  // the chest put back: its local transform under the moved hips = hips^-1 x its old world
+  T.mi.copy(m.hips.matrixWorld).invert().multiply(T.m0);
+  T.mi.decompose(m.chest.position, T.q, T.sc);
+  if (!Number.isFinite(m.chest.position.x + m.chest.position.y + m.chest.position.z + T.q.x + T.q.y + T.q.z + T.q.w)) {
+    m.chest.position.set(A.chest[0], A.chest[1], A.chest[2]);
+    return;
+  }
+  m.chest.quaternion.copy(T.q);
+  T.qMine.copy(T.q);
+  H.comp = true;
+}
+
+/** After the neck's carry turned the drawn chest (anim.js): the carry's turn kept, on the chest held as above. */
+export function hindChest(rig) {
+  const H = rig._hind, T = rig._hindT, m = rig.m;
+  if (!H?.comp || !T || !m?.chest) return;
+  const q = m.chest.quaternion;
+  if (Math.abs(q.dot(T.qMine)) > 1 - 1e-12) return; // (no carry this frame)
+  // the carry's own turn on the chest's local frame: qBase^-1 x q, laid on the held chest
+  T.q.copy(T.qBase).invert().multiply(q);
+  m.chest.quaternion.copy(T.qMine).multiply(T.q);
+  rig._updateAnchors();
 }
 
 /**

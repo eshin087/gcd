@@ -8,7 +8,7 @@ import { fixOn } from '../motionFix.js';
 import { lookOf } from '../../enemies/duelist/lookSwitch.js';
 import { NeckCollar } from './collar.js';
 import { TAIL_GIVE, TAIL_SETTLE, TAIL_SETTLE_NAME } from '../tailGive.js';
-import { hindBody, hindFoot, hindToe } from '../polish/hind.js'; // (?wyrmHind, the wyrm polish pass)
+import { hindBody, hindChest, hindFoot, hindToe } from '../polish/hind.js'; // (?wyrmHind, the wyrm polish pass)
 
 /**
  * ?wyrmNeck= (ADR-wyrm-neck; the owner's audit, 2026-12-03: "the transition from neck and chest doesn't look
@@ -931,9 +931,9 @@ export class Rig {
     m.hips.position.set(0, A.hipY - lower + bob + s.alt / S, A.hipZ);
     const carry = this._chestCarry(dt, snap, lying, pose.carry);
     m.hips.rotation.set(s.pitch + s.sleep * 0.08, s.twist * 0.3 + 0.025 * turnSway, s.roll + s.gaitRoll + s.dead * 0.75 + 0.02 * sway);
-    hindBody(this, pose, dt, snap, lying); // (?wyrmHind=a: the hind legs carry the weight; nothing by default)
     const chX = -br * 0.02 + s.stagger * 0.12 + s.frontDip * 0.022, chY = s.twist * 0.7 + 0.035 * Math.sin(t * 0.43 - 0.2) * iw, chZ = -0.012 * sway;
     m.chest.rotation.set(chX, chY, chZ);
+    hindBody(this, pose, dt, snap, lying); // (?wyrmHind=a: the pelvis carries the weight, the chest held; nothing by default)
     this._updateAnchors();
     // the chest as every move was tuned on: the measured neck's base and frame, the look, the head's aim and
     // every attack's aim (pt.neckBase) read it. The carry (neckOn) turns only the DRAWN chest after it: the
@@ -947,6 +947,7 @@ export class Rig {
       m.chest.rotation.set(chX + carry.p, chY + carry.y, chZ);
       this._updateAnchors();
     }
+    hindChest(this); // (?wyrmHind=a: the chest still held under the carry)
 
     const qHips = this._wq(m.hips, this._qHips);
     const qChest = this._wq(m.chest, this._qChest);
