@@ -32,18 +32,19 @@ import { SCALE } from '../tuning.js';
 // straight tail; the legacy tail of a non-strike legacy move (the turn that puts its back to the hero, the terrain lash)
 // keeps its v0.4 shape (weight `F`, eased).
 
-// 'a' is the default (the owner kept it, 2026-12-11); '0' the tail before the flow; 'b' a + the wag (a slow side to
-// side swing like a dog's, from the base down to the tip as a wave); 'c' b + the tail lifting and dropping as it wags.
+// 'b' is the default (the owner's pick, 2026-12-11): 'a' + the wag (a slow side to side swing like a dog's, from the
+// base down to the tip as a wave); 'a' the open curve without the wag; '0' the tail before the flow; 'c' b + the tail
+// lifting and dropping as it wags.
 export const TAIL_FLOW_OPTS = Object.freeze(['0', 'a', 'b', 'c']);
-const modeOf = (v) => (TAIL_FLOW_OPTS.includes(v) ? v : 'a');
+const modeOf = (v) => (TAIL_FLOW_OPTS.includes(v) ? v : 'b');
 let MODE = (() => {
   try {
     return modeOf(new URLSearchParams(globalThis.location?.search ?? '').get('tailFlow'));
   } catch {
-    return 'a';
+    return 'b';
   }
 })();
-/** The tail's flow ('0' as before the flow, 'a' the default, 'b' / 'c' with the wag). */
+/** The tail's flow ('0' as before the flow, 'a' without the wag, 'b' the default with it, 'c' the wag and a lift). */
 export const tailFlowMode = () => MODE;
 /** (the tests; null: the default) */
 export const setTailFlow = (v) => {

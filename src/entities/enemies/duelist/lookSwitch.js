@@ -125,6 +125,7 @@ export const PICKED = Object.freeze({
   wyrmPaws: 'f', // the claw swipes as swats and the keyed white overhead (ADR-wyrm-claws; the owner, 2026-12-07: "Yes, keep it", then "Yes, ship both"); 0 the claws as before
   fireMouth: 'a', // the fire builds in the jaws through the windup and is pulled out of them (the wyrm polish pass; the owner kept it, 2026-12-11); 0 the fire as before
   clawWrist: 'a', // the swat's paw keeps its wrist in range, no limp fold under the landing (the wyrm polish pass; the owner kept it, 2026-12-11); b it and the landing eased; 0 the paw as before
+  tailFlow: 'b', // the wyrm's tail: an open curve, a smooth whip and a slow dog's wag at rest (the wyrm polish pass; the owner's pick, 2026-12-11); a without the wag, c with a lift, 0 the tail as before
   wyrmHind: 'a', // the hind legs carry the weight, drawn only: rock and re-plant standing, crouch and push in the bites and swats, hop round the tail spin (the wyrm polish pass; the owner kept it, 2026-12-11); 0 the legs as before
   wyrmHead: 'a', // the meteors' roar: the head up and forward, never tipped back past upright (the owner asked, 2026-11-27; ADR-258)
   wyrmNeck: 'a', // the wyrm's neck: the chest carries it, a collar joins it to the chest, a foe behind is lost, the look holds through the flash cuts (the owner's pick, 2026-12-04, from two rounds of films; ADR-wyrm-neck); 0 the neck before
@@ -166,7 +167,7 @@ export const PICKED = Object.freeze({
 /** Switches the owner has not picked yet (their rendered options wait for the owner): in the Lab's LOOKS
  *  rows, deliberately NOT in PICKED; each draws its call site's default until picked. When the
  *  owner picks, the switch moves from here into PICKED. */
-export const PENDING = Object.freeze(['foxLook', 'foxfire', 'clones', 'foxLetters', 'foxFire3', 'foxSpirit', 'oneLook', 'hall', 'script', 'lordRef', 'lordRefMove', 'freeWrist', 'tailFlow', 'wyrmSmoke']); // (the wyrm polish pass, 2026-12-11: its switches awaiting the owner's picks) // (halRef / halRefMove: Halcyon after his reference pack, ADR-289; halZip: his super speed, ADR-295); Wen Yao (ADR-147, ADR-154); Xin Yi and his hall (ADR-156, ADR-157; his figure and moves rebuilt and picked, ADR-221); Halcyon and his city: all picked (ADR-161, ADR-164, ADR-166); Varr Nihil after the reference pack, his look and his motion (ADR-277); Xin Yi's: picked (ADR-296, ADR-298)
+export const PENDING = Object.freeze(['foxLook', 'foxfire', 'clones', 'foxLetters', 'foxFire3', 'foxSpirit', 'oneLook', 'hall', 'script', 'lordRef', 'lordRefMove', 'freeWrist', 'wyrmSmoke']); // (the wyrm polish pass, 2026-12-11: its switches awaiting the owner's picks) // (halRef / halRefMove: Halcyon after his reference pack, ADR-289; halZip: his super speed, ADR-295); Wen Yao (ADR-147, ADR-154); Xin Yi and his hall (ADR-156, ADR-157; his figure and moves rebuilt and picked, ADR-221); Halcyon and his city: all picked (ADR-161, ADR-164, ADR-166); Varr Nihil after the reference pack, his look and his motion (ADR-277); Xin Yi's: picked (ADR-296, ADR-298)
 
 const fromUrl = new Map();
 const forced = new Map();
