@@ -55,9 +55,9 @@ const MODES = ['0', 'a'];
 let MODE = (() => {
   try {
     const v = new URLSearchParams(globalThis.location?.search ?? '').get('fireMouth');
-    return MODES.includes(v) ? v : '0';
+    return MODES.includes(v) ? v : 'a'; // (the owner kept a, 2026-12-11: ?fireMouth=0 the fire as before)
   } catch {
-    return '0';
+    return 'a';
   }
 })();
 /** The mode (`?fireMouth=0|a`). */

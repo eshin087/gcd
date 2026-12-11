@@ -130,12 +130,9 @@ export const LOOK_SWITCHES = Object.freeze([
   // --- the wyrm polish pass (2026-12-10; awaiting: the owner picks from the decision page; each 0 = as shipped)
   ['tailFlow', ['0', 'a'], '0', 'a', true, ['cinderwood'], "the wyrm's tail (a reload): a an open curve that sways and answers the hips, a smooth whip, no hooked tip; 0 as shipped", 'awaiting'],
   ['wyrmHind', ['0', 'a'], '0', 'a', true, ['cinderwood'], "the wyrm's hind legs (a reload): a they carry the weight: rock and re-plant standing, crouch and push in the bites and swats, hop round the tail spin; 0 as shipped", 'awaiting'],
-  ['fireMouth', ['0', 'a'], '0', 'a', true, ['cinderwood'], "the wyrm's fire (a reload): a the fire builds in the jaws through the windup and is pulled out of them; 0 as shipped", 'awaiting'],
+  ['fireMouth', ['0', 'a'], 'a', 'a', true, ['cinderwood'], "the wyrm's fire (a reload): a the fire builds in the jaws through the windup and is pulled out of them (the owner's pick, 2026-12-11); 0 as before"],
   ['wyrmSmoke', ['0', 'a'], '0', 'a', true, ['cinderwood'], "the wyrm's warning smoke (a reload): a billows of tiny letters out of the nostrils and the lip corners; 0 as shipped", 'awaiting'],
-  ['clawWrist', ['0', 'a', 'b'], '0', 'a', true, ['cinderwood'], "the swat's paw (a reload): a no longer folds limp under the landing; b also eases its landing (smoother wrist, claws touch down a beat late); 0 as shipped", 'awaiting'],
-  ['biteNeck', ['0', 'a'], '0', 'a', true, ['cinderwood'], "the wyrm's bites (a reload): a the head held on its neck, a lower coil, the jaw open before the strike, a carried-through recovery; 0 as shipped", 'awaiting'],
-  ['wingFold', ['0', 'a'], '0', 'a', true, ['cinderwood'], "the wyrm's wings (a reload): a folded along its back on the ground, opened wide on a roar, the breath, a takeoff and its wing blows; 0 as shipped", 'awaiting'],
-  ['leapArc', ['0', 'a'], '0', 'a', true, ['cinderwood'], "the leap slam (a reload): a an aerial arc: a beat to launch, legs tucked, a nose-down dive, a braced landing; 0 as shipped", 'awaiting'],
+  ['clawWrist', ['0', 'a', 'b'], 'a', 'a', true, ['cinderwood'], "the swat's paw (a reload): a no longer folds limp under the landing (the owner's pick, 2026-12-11); b also eases its landing (smoother wrist, claws touch down a beat late); 0 as before"],
   ['wyrmHead', ['0', 'a'], '0', 'a', false, ['cinderwood'], "the meteors' roar (ADR-258): a the neck rises up and forward, the snout to the sky ahead of it; 0 the head tipped back past upright"],
   // --- city: Halcyon Plaza and Halcyon (ADR-161; every one waits for the owner, read when built: a reload)
   ['halLook', ['a', 'b', 'c'], 'a', 'a', true, ['city'], 'Halcyon\'s body: a blue suit and red cape, b the idol, c tomorrow\'s tyrant (a reload)'],

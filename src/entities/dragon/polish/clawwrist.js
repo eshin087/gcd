@@ -30,13 +30,13 @@ import * as THREE from 'three';
 const read = () => {
   try {
     const v = new URLSearchParams(globalThis.location?.search ?? '').get('clawWrist');
-    return v === 'a' || v === 'b' ? v : '0';
+    return v === '0' || v === 'b' ? v : 'a'; // (the owner kept a, 2026-12-11: ?clawWrist=0 the paw as before)
   } catch {
-    return '0';
+    return 'a';
   }
 };
 let MODE = read();
-/** The switch: '0' today, 'a' the taut swat, 'b' it and the landing eased. */
+/** The switch: 'a' the taut swat (the default, the owner's pick), 'b' it and the landing eased, '0' the paw before. */
 export const clawWristMode = () => MODE;
 export const setClawWrist = (v) => {
   MODE = v === 'a' || v === 'b' ? v : '0';
