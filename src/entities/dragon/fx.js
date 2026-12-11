@@ -4,6 +4,7 @@ import { wallWind, carryFire } from './wallReach.js';
 import { DuelFx } from '../enemies/duelist/fx.js';
 import { FIRE_WARN, FIRE_SPIT, waveSparkOn, fireJawsOn } from './fireWarn.js';
 import { TELL } from '../../combat/rules.js';
+import { smokeOn, smokeWarn, smokeFlow, smokeReset } from './polish/smoke.js';
 
 /** A blast as a blow on the world (world.impact). */
 const FIRE_BLOW = Object.freeze({ kind: 'blast', by: 'boss', falloff: TUNING.world.falloff, hot: true }); // (weaker toward its rim; its floor mark is charred)
@@ -564,6 +565,7 @@ export class DragonFx {
 
   reset() {
     this.tells.reset();
+    smokeReset(this);
     this.breathing = false;
     this.breathLights.length = 0;
     for (const l of this.lights) {
@@ -1167,6 +1169,7 @@ export class DragonFx {
    * its cue (quicker, thicker, faster, with embers from the jaws). Grey smoke letters in the fire field.
    */
   fireSmoke(dt, nostrils, mouth, fwd, k) {
+    if (smokeOn()) return smokeWarn(this, dt, nostrils, mouth, fwd, k); // (?wyrmSmoke=a: billows of tiny letters)
     const W = FIRE_WARN, lerp = (r) => r[0] + (r[1] - r[0]) * k;
     const jaws = this._jaws(mouth), sh = this.mouthShift;
     if (!jaws || !Number.isFinite(jaws.x + jaws.y + jaws.z + k)) return;
@@ -2545,5 +2548,6 @@ export class DragonFx {
     this._updateBolts(dt);
     this._updateShocks(dt);
     this._pruneLights();
+    smokeFlow(this, dt);
   }
 }
