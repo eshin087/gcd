@@ -8,6 +8,7 @@
 // usage: node tests/integration/moveChecks.mjs <repoRoot> <scenario> [move] [flags]
 //   scenario: list | all | good | show | <actor> | <actor> <move>
 //   flags: --json <file>  --base <other checkout>  --ratings <file> [--rows <file>]  --cast <file>  --moves a,b
+//          --query a=b&c=d (switches, as in the page's URL)  --headless (the test suites' build, not the game's)
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -18,7 +19,7 @@ const argv = process.argv.slice(2);
 const flags = {}, pos = [];
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
-  if (a.startsWith('--')) { const k = a.slice(2); const nx = argv[i + 1]; if (nx != null && !nx.startsWith('--') && !['quiet', 'noCast', 'progress', 'child'].includes(k)) { flags[k] = nx; i++; } else flags[k] = true; } else pos.push(a);
+  if (a.startsWith('--')) { const k = a.slice(2); const nx = argv[i + 1]; if (nx != null && !nx.startsWith('--') && !['quiet', 'noCast', 'progress', 'child', 'headless'].includes(k)) { flags[k] = nx; i++; } else flags[k] = true; } else pos.push(a);
 }
 const ROOT = path.resolve(pos[0] ?? '.');
 const SCEN = pos[1] ?? 'list';
@@ -26,6 +27,26 @@ const MOVE = pos[2] ?? null;
 const out = (...a) => { if (!flags.quiet) process.stdout.write(a.join(' ') + '\n'); };
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CAST = flags.cast ?? path.join(os.tmpdir(), 'gcd-moveChecks-cast.json');
+
+// THE GAME'S HERO (ADR-move-checks-game-hero; the owner, 2026-12-10: "make the checks watch the real hero"). About a
+// hundred switches in src/ pick the browser's default only when `location` exists (the Tripo look's fixes, its arm,
+// its clips, the stance held while locked on, the hold, the light step ...) and the test suites' build otherwise, so
+// these checks measured a hero no player sees: the Tripo outfit raw, on the old stance and arm. Here the run is given
+// a page address before the game is imported, so every switch takes what the game takes with a bare URL, plus any the
+// `--query` names (`--query tripoSkin=1`). `--headless`: the test suites' build, as these checks measured before.
+// (Nothing in src/ navigates while a move is measured: the Lab's and main.js's uses of `location` are click handlers.)
+const AS_GAME = !flags.headless;
+const QUERY = typeof flags.query === 'string' ? flags.query.replace(/^\?/, '') : '';
+if (AS_GAME && typeof globalThis.location === 'undefined') {
+  const u = new URL(`http://localhost:5173/${QUERY ? `?${QUERY}` : ''}`);
+  globalThis.location = {
+    href: u.href, search: u.search, hash: '', host: u.host, hostname: u.hostname, port: u.port, origin: u.origin,
+    pathname: u.pathname, protocol: u.protocol, assign() {}, replace() {}, reload() {},
+  };
+}
+/** The flags a child run or a --base run needs to build the same hero. */
+const BUILD = AS_GAME ? `game${QUERY ? `?${QUERY}` : ''}` : 'headless';
+const buildFlags = () => [...(flags.headless ? ['--headless'] : []), ...(QUERY ? ['--query', QUERY] : [])];
 
 // the game's own console noise stays out of the report (counted)
 let noise = 0;
@@ -235,7 +256,7 @@ function heroRecipeOf(m) {
  *  and geometry buffers, and a whole cast in one process grows past 1.5 GB per big boss (a segfault once). */
 function measureChild(actor, names) {
   const tmp = path.join(os.tmpdir(), `gcd-moveChecks-${process.pid}-${actor}.json`);
-  const args = [fileURLToPath(import.meta.url), ROOT, actor, '--json', tmp, '--quiet', '--noCast', '--child'];
+  const args = [fileURLToPath(import.meta.url), ROOT, actor, '--json', tmp, '--quiet', '--noCast', '--child', ...buildFlags()];
   if (names) args.push('--moves', names.join(','));
   if (flags.progress) args.push('--progress');
   const r = spawnSync(process.execPath, args, { stdio: ['ignore', 'ignore', 'inherit'] });
@@ -304,7 +325,7 @@ async function main() {
   if (SCEN !== 'all' && !flags.noCast && fs.existsSync(CAST)) {
     try {
       const c = JSON.parse(fs.readFileSync(CAST, 'utf8'));
-      if (path.resolve(c.root) === ROOT) {
+      if (path.resolve(c.root) === ROOT && (c.build ?? 'headless') === BUILD) {
         const have = new Set(ref.map((r) => `${r.actor}/${r.move}`));
         ref = ref.concat(c.rows.filter((r) => !have.has(`${r.actor}/${r.move}`)));
         castNote = `the cast spread from the last \`all\` (${c.when}, ${c.rows.length} rows: ${CAST})`;
@@ -315,7 +336,9 @@ async function main() {
   let baseRows = null;
   if (flags.base) {
     const tmp = path.join(os.tmpdir(), `gcd-moveChecks-base-${process.pid}.json`);
-    const args = [fileURLToPath(import.meta.url), path.resolve(flags.base), ...pos.slice(1), '--json', tmp, '--quiet', '--noCast'];
+    // (--base-query: the base run's own switches, so one checkout can measure a switch off against on)
+    const bq = typeof flags['base-query'] === 'string' ? ['--query', flags['base-query']] : buildFlags();
+    const args = [fileURLToPath(import.meta.url), path.resolve(flags.base), ...pos.slice(1), '--json', tmp, '--quiet', '--noCast', ...(flags.headless ? ['--headless'] : []), ...bq.filter((a) => a !== '--headless')];
     if (flags.moves) args.push('--moves', flags.moves);
     const r = spawnSync(process.execPath, args, { stdio: ['ignore', 'ignore', 'inherit'] });
     if (r.status === 0 && fs.existsSync(tmp)) { baseRows = JSON.parse(fs.readFileSync(tmp, 'utf8')).rows; fs.rmSync(tmp, { force: true }); }
@@ -325,7 +348,7 @@ async function main() {
   if (flags.ratings) {
     printRatings(readRatings(flags.ratings), rows);
   } else if (SCEN === 'all' || !MOVE || rows.length > 3) {
-    out(`== move checks: ${rows.length} rows in ${((Date.now() - t0) / 1000).toFixed(1)} s (root ${ROOT}; the game camera: ${cam.pxPerM.toFixed(1)} px/m at 720p; combo ${H.combo}) ==`);
+    out(`== move checks: ${rows.length} rows in ${((Date.now() - t0) / 1000).toFixed(1)} s (root ${ROOT}; the ${BUILD === 'headless' ? 'test suites\' build (--headless)' : `game's hero (${BUILD})`}; the game camera: ${cam.pxPerM.toFixed(1)} px/m at 720p; combo ${H.combo}) ==`);
     if (castNote) out(`  compared with ${castNote}`);
     printTable(rows, S);
     printSpread(S);
@@ -345,7 +368,7 @@ async function main() {
     for (const r of rows) printOne(r, S, baseOf(r));
   }
   if (noise) out(`\n  (${noise} console lines from the game were muted)`);
-  if (flags.json) fs.writeFileSync(flags.json, JSON.stringify({ root: ROOT, when: new Date().toISOString(), scenario: SCEN, combo: H.combo, camera: { pitch: cam.pitch, distance: cam.distance, fov: cam.fov, height: cam.height, pxPerM: cam.pxPerM }, metrics: METRICS, spread: S, rows }, null, 1));
-  if (SCEN === 'all' && !flags.quiet) fs.writeFileSync(CAST, JSON.stringify({ root: ROOT, when: new Date().toISOString(), rows }));
+  if (flags.json) fs.writeFileSync(flags.json, JSON.stringify({ root: ROOT, build: BUILD, when: new Date().toISOString(), scenario: SCEN, combo: H.combo, camera: { pitch: cam.pitch, distance: cam.distance, fov: cam.fov, height: cam.height, pxPerM: cam.pxPerM }, metrics: METRICS, spread: S, rows }, null, 1));
+  if (SCEN === 'all' && !flags.quiet) fs.writeFileSync(CAST, JSON.stringify({ root: ROOT, build: BUILD, when: new Date().toISOString(), rows }));
 }
 await main();
