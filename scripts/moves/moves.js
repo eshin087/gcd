@@ -331,6 +331,7 @@ function bossList(d) {
       done: (c, f) => f > 2 && (kind === 'wyrm' ? !c.g.dragon.brain?.action : c.g.dragon.mode !== 'act'),
     };
   }
+  if (kind === 'wyrm') Object.assign(out, wyrmBetween());
   if (kind !== 'duelist') return out;
   out.idle = { what: 'his guard, standing (3 s)', dist: 3, max: 3.2, start: () => true, done: (c, f) => f >= 180, tail: 0 };
   // his footwork with the AI on and no move chosen (brain.gapT held off): a walk in from 9 m, circling at 3 m
@@ -396,6 +397,40 @@ function bossList(d) {
     };
   }
   return out;
+}
+/** The wyrm between its moves (the tail's flow, ?tailFlow): standing, walking at a far hero, turning to one behind it.
+ *  The AI on where it moves, with no move chosen (its idle timer held). */
+function wyrmBetween() {
+  const still = (c) => {
+    const b = c.g.dragon.brain;
+    b.idleTimer = 5;
+    if (b.seek) b.seek.on = false;
+    hold(c);
+  };
+  const keep = (c, ang, r) => {
+    const d = c.g.dragon, a = d.yaw + ang;
+    c.g.player.debug.teleport(d.position.x + Math.sin(a) * r, d.position.z + Math.cos(a) * r);
+  };
+  const end = (secs) => (c, f) => {
+    if (f < secs * 60) return false;
+    c.g.dragon.debug.setAI(false);
+    return true;
+  };
+  return {
+    idle: { what: 'the wyrm standing between its moves (5 s)', dist: 11, max: 5.5, tail: 0, start: () => true, done: (c, f) => f >= 300 },
+    walk: {
+      what: 'the wyrm walking at a far hero (4 s, the AI on, no move chosen)', dist: 11, max: 4.5, tail: 0,
+      start: (c) => { c.g.dragon.debug.setAI(true); still(c); keep(c, 0, 40); },
+      frame: (c, f) => { still(c); keep(c, 0.15 * Math.sin(f / 60), 40); },
+      done: end(4),
+    },
+    turn: {
+      what: 'the wyrm turning to a hero behind it (4 s, the AI on, no move chosen)', dist: 11, max: 4.5, tail: 0,
+      start: (c) => { c.g.dragon.debug.setAI(true); still(c); keep(c, Math.PI * 0.85, 13); c.turnAt = { x: c.g.player.position.x, z: c.g.player.position.z }; },
+      frame: (c) => { still(c); if (c.turnAt) c.g.player.debug.teleport(c.turnAt.x, c.turnAt.z); },
+      done: end(4),
+    },
+  };
 }
 const REACTS = new Set(['flinch', 'stagger', 'recoil', 'parried', 'guardHit', 'block', 'knockdown', 'broken', 'hurt', 'deflect', 'staggerHeavy']);
 const hold = (c) => {

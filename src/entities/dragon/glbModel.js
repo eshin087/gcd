@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ANATOMY as A } from './tuning.js';
 import { TAIL_GIVE, TAIL_SETTLE } from './tailGive.js';
-import { tailFlowGlbFrame, tailFlowGlbPoint, tailFlowSwayK } from './polish/tail.js'; // (?tailFlow=a: the tail's flow)
+import { tailFlowGlbFrame, tailFlowGlbPoint, tailFlowSwayK, tailFlowDevK } from './polish/tail.js'; // (?tailFlow=a: the tail's flow)
 import { LAYER_CASTER } from '../../render/pipeline.js';
 
 // The wyrm drawn from a rigged 3D model (the owner's Tripo dragon, assets/models/wyrm-tripo.glb) instead of the
@@ -546,7 +546,7 @@ function setup(h, model, gltf, mode, userScale, dragon) {
     tailState.w += (wpn - tailState.w) * (1 - Math.exp(-Math.min(Math.max(dt, 0), 0.1) * TAIL.weapon.rate));
     const tw = tailState.w;
     tailState.calm = rs?.tailCalm ?? 0;
-    const couple = TAIL.couple * (1 - (1 - TAIL.weapon.couple) * tw), devK = 1 - (1 - TAIL.weapon.dev) * tw;
+    const couple = TAIL.couple * (1 - (1 - TAIL.weapon.couple) * tw), devK = (1 - (1 - TAIL.weapon.dev) * tw) * tailFlowDevK();
     const swayK = rs ? Math.min(SWAY.max, Math.max(0, (rs.tailWave ?? 0) / SWAY.ref)) * (1 - (rs.sleep ?? 0)) * (1 - (rs.dead ?? 0)) * tailFlowSwayK() : 0;
     tailFlowGlbFrame(model, rootInv);
     for (const e of entries) {

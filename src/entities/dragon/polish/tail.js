@@ -26,8 +26,8 @@ import { SCALE } from '../tuning.js';
 //  3. after the springs, the chain's curvature is smoothed (`smooth`: a light bi-Laplacian pass, which keeps an even
 //     curve and flattens a joint bent past its neighbours), in every move: the hit spheres ride this chain;
 //  4. the GLB samples a smooth curve through the rig's joints (centripetal Catmull-Rom) instead of the polyline, and its
-//     own sway (glbModel.js SWAY, which pulled the drawn tip ~0.5 m off the hit spheres) is scaled by `glbSway`: the
-//     rig carries the life now.
+//     own sway (glbModel.js SWAY, which pulled the drawn tip ~0.5 m off the hit spheres) is scaled by `glbSway`, and its
+//     springs' lag limit by `glbDev`: the rig carries the life now.
 // The hook and wave are faded by the strike's own blend (s.tailStrike), as they were, so the strike lays out the same
 // straight tail; the legacy tail of a non-strike legacy move (the turn that puts its back to the hero, the terrain lash)
 // keeps its v0.4 shape (weight `F`, eased).
@@ -63,11 +63,17 @@ export const TAIL_FLOW = {
   // of `hz` and damping `zeta` (under 1: it swings past and settles); `bow` the share laid along the curve (the rest
   // turns the root)
   counter: { yawK: 0.22, latK: 0.45, upK: 0.3, max: 0.65, maxP: 0.3, hz: 1.15, zeta: 0.45, bow: 0.55 },
-  // the curvature smoothing after the springs: `w` a pass, `iters` passes
-  smooth: { w: 0.4, iters: 3 },
-  // the GLB's own sway (glbModel.js SWAY) x this
+  // the curvature smoothing after the springs: `w` a pass, `iters` passes (the whip's wave after a strike ran down the
+  // tail as one joint bent 18 - 25° between straight ones: at 0.4 x 3 it kept 11°, at 0.6 x 5 under 5°)
+  smooth: { w: 0.6, iters: 5 },
+  // the GLB's own sway (glbModel.js SWAY) x this; the farthest its sprung bones may lag off the rig (TAIL.maxDev) x glbDev:
+  // the lag adds up down the 12 bones, and the rig's tail (the hit spheres) moves more now
   glbSway: 0.3,
+  glbDev: 0.6,
   rate: 5, // 1/s: how fast the flow comes in and goes (the legacy moves)
+  // 1/s: how fast the curve comes back after a strike's straight tail lets go (it goes at once with the strike): the
+  // strike's own blend gives it back in ~0.15 s, which sent a 20° bend running down a tail still moving from the blow
+  back: 2.5,
 };
 
 const N_MAX = 64;
@@ -94,7 +100,7 @@ function bumpOf(n) {
 
 /** The per-rig state (on the rig: no allocation after the first frame). */
 function stateOf(rig) {
-  return (rig._tailFlow ??= { F: 1, yo: 0, yv: 0, po: 0, pv: 0, lx: 0, ly: 0, has: false, vx: 0, vy: 0, t: 0 });
+  return (rig._tailFlow ??= { F: 1, fr: 1, yo: 0, yv: 0, po: 0, pv: 0, lx: 0, ly: 0, has: false, vx: 0, vy: 0, t: 0 });
 }
 
 const fin = (x) => (Number.isFinite(x) ? x : 0);
@@ -113,7 +119,10 @@ export function tailFlowRest(rig, tail, p, dt, snap, ts, legacy, straight, hook,
   st.F = snap ? Ft : damp(st.F, Ft, T.rate, h);
   // the base shape's share of the blend (air, sleep and death have their own shapes, no hook)
   const wb = (1 - fin(s.airborne)) * (1 - fin(s.sleep)) * (1 - fin(s.dead));
-  const free = 1 - clamp(fin(ts), 0, 1);
+  const free0 = 1 - clamp(fin(ts), 0, 1);
+  // (the flow's share: gone with the strike at once, back slowly)
+  st.fr = snap ? free0 : Math.min(free0, damp(fin(st.fr), free0, T.back, h));
+  const free = st.fr;
   const W = wb * st.F;
   // the counterweight: the body's turn and the rump's motion in the body's frame
   const d = rig.d, yaw = fin(d?.yaw), px = fin(origin.x) - fin(d?.position?.x), pz = fin(origin.z) - fin(d?.position?.z);
@@ -149,7 +158,7 @@ export function tailFlowRest(rig, tail, p, dt, snap, ts, legacy, straight, hook,
   for (let i = 0; i < n; i++) {
     const u = i / n;
     // what the base asked for (anim.js: the hook, yawStep 0.035 hook / TAIL_HOOK and yawCurve hook, and the wave)
-    const old = hookStep * i + hook * i * i + fin(s.tailWave) * free * Math.sin(tw * 1.4 - i * 0.5) * u;
+    const old = hookStep * i + hook * i * i + fin(s.tailWave) * free0 * Math.sin(tw * 1.4 - i * 0.5) * u;
     // the flow: an open curve, two travelling bends (rising toward the tip), the counterweight's bow
     const env = V.rise + (1 - V.rise) * u;
     const k = (C.total * bump[i] + wk * env * (V.amp * Math.sin(2 * Math.PI * V.hz * t - V.lambda * i) + V.amp2 * Math.sin(2 * Math.PI * V.hz2 * t + 1.7 - V.lambda2 * i))) * free + yo * K.bow * bump[i];
@@ -237,6 +246,8 @@ export function tailFlowAfter(rig, tail, dt) {
 
 /** glbModel.js SWAY's share under the flow (1 when off). */
 export const tailFlowSwayK = () => (MODE === 'a' ? TAIL_FLOW.glbSway : 1);
+/** x the GLB's TAIL.maxDev (1 when off). */
+export const tailFlowDevK = () => (MODE === 'a' ? TAIL_FLOW.glbDev : 1);
 
 // ---- the GLB's tail on a smooth curve through the rig's joints
 const G = { model: null, list: null, idx: null, pts: [], knot: [], n: 0 };
