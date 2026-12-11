@@ -13,8 +13,9 @@ import { FIRE_WARN } from '../fireWarn.js';
 // many tiny letters in the house letter (LetterBatch: one cell of the wyrm's pixel font, the size the wyrm and the fire
 // field print at, whatever the distance), written every frame round the puff's centre: it leaves the nostril or the
 // jaws as a narrow jet, slows, swells and rolls over itself as it rises, rides the level's air and thins out.
-// Fresh smoke is dark (soot: it reads over the pale snout and horns), it pales as it spreads (it reads on the dark
-// forest), and the side of a billow facing up is lit a little paler than its underside (STYLE.md "The living world":
+// Every clump is two tones: dark soot letters (they read over the pale snout and horns; more of them while it is
+// fresh) among pale grey ones (they read on the night forest), the side of a billow facing up lit a little paler
+// (STYLE.md "The living world":
 // many tiny faint letters in a clump; a shape that does not read gets more letters, never bigger or brighter ones).
 // Visual only: nothing here touches a hit, a timing, the AI or Math.random (its own stream). When it puffs, how often
 // and which moves get it stay as before (fireWarn.js `fireWarnStep`, FIRE_WARN.rate, FIRE_WARN.moves); the jaws'
@@ -30,11 +31,11 @@ import { FIRE_WARN } from '../fireWarn.js';
 const S = SCALE;
 
 export const WYRM_SMOKE = {
-  max: 1600, // letters at most (one draw call)
+  max: 2400, // letters at most (one draw call)
   puffs: 80, // puffs alive at most (each a clump)
-  per: 44, // letter slots a puff
+  per: 64, // letter slots a puff
   // letters a puff, start -> cue (a nostril's; the jaws' puff is `jaws` x this)
-  n: [24, 36],
+  n: [40, 56],
   jaws: 1.25,
   life: [1.4, 2.1], // s a puff lives
   out: [1.1, 2.6], // m/s it leaves along the head's facing, start -> cue (x S: the head's size)
@@ -49,13 +50,16 @@ export const WYRM_SMOKE = {
   roll: [1.0, 2.4], // rad/s its letters roll over its top (a billow), each its own
   wind: 0.7, // share of the level's air it rides
   // the letters: one cell each; `~ : -` the body, `. , ' \`` the thin edge
-  core: 'oce~s=o~',
-  mid: ':;-^r~',
-  edge: ".,'`-:",
-  // shade: fresh soot -> spread pale grey; the top of a billow lit this much more
-  soot: [0.07, 0.065, 0.06],
+  core: '(){}O8So',
+  mid: 'oces~%=',
+  edge: ".,'`-:~",
+  // two tones in every clump: dark soot letters (they read over the pale snout and horns) among pale grey ones
+  // (they read on the night forest); the dark share falls from dark[0] to dark[1] as the puff spreads (paleAt: the
+  // share of its life by then), and the side of a billow facing up is lit this much more
+  soot: [0.05, 0.045, 0.04],
   pale: [0.62, 0.62, 0.6],
-  paleAt: 0.55, // share of its life by which it has paled
+  dark: [0.55, 0.25],
+  paleAt: 0.6,
   lit: 0.18,
   alpha: [0.45, 0.5], // a letter's alpha, start -> cue (the clump is what reads: STYLE.md at most 0.5)
   fadeIn: 0.08, // s
@@ -107,6 +111,7 @@ class Smoke {
     this.ox = new Float32Array(L); this.oy = new Float32Array(L); this.oz = new Float32Array(L);
     this.lw = new Float32Array(L); this.lph = new Float32Array(L); this.ld = new Float32Array(L); this.lb = new Float32Array(L);
     this.lc = new Uint8Array(L);
+    this.ls = new Float32Array(L); // its tone: dark below the puff's dark share, pale above
     this.next = 0;
     this.live = 0;
     this.batch = null;
@@ -183,6 +188,7 @@ class Smoke {
       this.lph[q] = this.rand(0, Math.PI * 2);
       this.ld[q] = this.rand(0.5, 1);
       this.lb[q] = this.rand(0, 0.12);
+      this.ls[q] = this.rnd();
       // the heart in letters with body, the rim thin
       const e = rr + this.rand(-0.15, 0.15);
       const list = e < 0.45 ? cl : e < 0.75 ? this._midCols : el;
@@ -291,8 +297,8 @@ class Smoke {
       // a fast puff is a jet: drawn longer along its way
       const sp = Math.hypot(this.vx[i], this.vy[i], this.vz[i]);
       const st = 1 + W.jet * clamp01(sp / this.v0[i]);
-      // fresh soot -> pale grey as it spreads
-      const pk = clamp01(t / W.paleAt);
+      // the dark share falls as it spreads
+      const pk = clamp01(t / W.paleAt), dk = W.dark[0] + (W.dark[1] - W.dark[0]) * pk;
       const a0 = (W.alpha[0] + (W.alpha[1] - W.alpha[0]) * k);
       const ax = this.ax[i], az = this.az[i], ddx = this.dx[i], ddy = this.dy[i], ddz = this.dz[i];
       const base = i * W.per, m = this.nl[i], cx = this.px[i], cy = this.py[i], cz = this.pz[i];
@@ -317,9 +323,11 @@ class Smoke {
         // stretched along its way while it is a jet
         const along = (ox * ddx + oy * ddy + oz * ddz) * (st - 1);
         const x = cx + (ox + ddx * along) * R, y = cy + (oy + ddy * along) * R, z = cz + (oz + ddz * along) * R;
-        // shade: soot -> pale, the upper side lit
-        const lit = W.lit * clamp01(oy * 0.5 + 0.5) * pk;
-        for (let e = 0; e < 3; e++) c[e] = W.soot[e] + (W.pale[e] - W.soot[e]) * pk + lit;
+        // shade: a dark soot letter or a pale one, the upper side lit
+        if (this.ls[q] < dk) { c[0] = W.soot[0]; c[1] = W.soot[1]; c[2] = W.soot[2]; } else {
+          const lit = W.lit * clamp01(oy * 0.5 + 0.5);
+          for (let e = 0; e < 3; e++) c[e] = W.pale[e] + lit;
+        }
         if (!fin(x + y + z)) continue;
         if (drawn < W.max) drawn++;
         b?.put(x, y, z, 0, this.lc[q], 0, c, a);
