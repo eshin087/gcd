@@ -31,6 +31,7 @@ import { Incantation } from './incantation.js';
 import { fixOn } from './motionFix.js';
 import { Brood } from './brood.js';
 import { wyrmTopKnobs } from './faces.js';
+import { hindDraw, hindUndraw } from './polish/hind.js'; // (?wyrmHind, the wyrm polish pass)
 
 // VAELGRIM, THE CINDER WYRM — the boss. Public contract: see docs/ARCHITECTURE.md (Dragon).
 // Wiring: Brain (ai.js) writes pose targets + root motion and runs the attack tell beats, Rig
@@ -1051,6 +1052,7 @@ export class Dragon {
       this.react.apply(vdt);
       this._reactApplied = true;
       if (this.glb?.ready) {
+        const hd = hindDraw(this.rig, vdt); // (?wyrmHind=a: the hind legs' weight, drawn on the GLB only; off again below)
         try {
           this.glb.sync(vdt);
           // the GLB's painted eyes are smaller than a letter at the game camera: the wyrm's eye glints burn on them
@@ -1059,6 +1061,7 @@ export class Dragon {
           this.glb.ready = false;
           console.error('[wyrmModel] sync failed', e);
         }
+        if (hd) hindUndraw(this.rig);
       }
     } else {
       this._visDt = (this._visDt || 0) + dt;

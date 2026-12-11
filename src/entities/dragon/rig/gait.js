@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { fixOn } from '../motionFix.js';
-import { hindLift } from '../polish/hind.js'; // (?wyrmHind, the wyrm polish pass)
 
 // Foot planting for the four ground contacts of the drake: two hind feet and two front paws.
 // A contact stays planted until its home (root-relative rest spot + velocity / turn lead) drifts
@@ -150,7 +149,6 @@ export class Gait {
     l.dur = adapt ? Math.max(MIN_DUR, Math.min(dur, fast)) : dur;
     const quick = l.dur < 0.22 && adapt;
     l.height = (l.hind ? 0.3 : 0.35) * Math.min(1.4, 0.8 + speed * 0.05) * sc * (quick ? 0.7 : 1);
-    if (l.hind) l.height *= hindLift(); // (?wyrmHind=a: the hind feet lift higher; 1 by default)
     l.from.copy(l.plant);
     l.to.copy(l.home);
     l.off.set(0, 0, 0);
