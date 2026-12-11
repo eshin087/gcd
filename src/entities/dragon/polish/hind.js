@@ -200,7 +200,12 @@ export function hindFoot(rig, k, l, pose, fwdFlat) {
   if ((hT > 0 || H.hop[k] > HIND.hop.off) && !l.free && !l.stepping) {
     l.free = true;
     l.lock = false;
+    H.hopAct = rig.d?.brain?.action ?? null;
   }
+  // between the spins of a strike that already hopped, a landed hind foot stays down for the next hop: a step
+  // started there held the gait's one free step slot through the next spin, and a forefoot skidded round
+  // instead of stepping (tailLash)
+  if (spinning && !l.free && !l.stepping && H.hopAct && H.hopAct === rig.d?.brain?.action) l.lock = true;
   // the lift eases in from where the foot left the ground (a foot that went free on the frame its step landed jumped)
   H.hopFree[k] = damp(H.hopFree[k], l.free && H.hop[k] > 0 ? H.hop[k] : 0, HIND.hop.ease, dt);
 }
