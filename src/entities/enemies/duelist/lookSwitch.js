@@ -123,6 +123,8 @@ export const PICKED = Object.freeze({
   wyrmFix: 'a', // the wyrm's motion audit fixes (ADR-281; the owner: "Yes, fix them all", 2026-11-28); 0 the wyrm before them
   pawRed: 'a', // the red stomp: the leap (off the ground with a wing beat, down on both paws); 0 the rear-up as shipped
   wyrmPaws: 'f', // the claw swipes as swats and the keyed white overhead (ADR-wyrm-claws; the owner, 2026-12-07: "Yes, keep it", then "Yes, ship both"); 0 the claws as before
+  fireMouth: 'a', // the fire builds in the jaws through the windup and is pulled out of them (the wyrm polish pass; the owner kept it, 2026-12-11); 0 the fire as before
+  clawWrist: 'a', // the swat's paw keeps its wrist in range, no limp fold under the landing (the wyrm polish pass; the owner kept it, 2026-12-11); b it and the landing eased; 0 the paw as before
   wyrmHead: 'a', // the meteors' roar: the head up and forward, never tipped back past upright (the owner asked, 2026-11-27; ADR-258)
   wyrmNeck: 'a', // the wyrm's neck: the chest carries it, a collar joins it to the chest, a foe behind is lost, the look holds through the flash cuts (the owner's pick, 2026-12-04, from two rounds of films; ADR-wyrm-neck); 0 the neck before
   wyrmSlam: 'a', // the slam after the first perfect dodge: the head rides the spin with the body, looks along its body at the ground in the slam, finds the hero as it rises, on a loose neck (the owner's pick, 2026-12-04, round 4; ADR-wyrm-neck); 0 the slam before
