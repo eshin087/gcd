@@ -38,6 +38,9 @@ Flags (combine freely):
 | `--cast <file>` | the cast spread to compare one move against (default: the last `all`, kept in the OS temp dir as `gcd-moveChecks-cast.json`) |
 | `--noCast` | compare against the hero's good set only |
 | `--progress` | print each move's time to stderr |
+| `--query <a=b&c=d>` | switches, as in the page's URL: the hero (and the bosses) built with them on top of the game's defaults (`--query tripoSkin=1`) |
+| `--base-query <a=b>` | with `--base`: the base run's own switches instead (`--base . --query x=1 --base-query x=0` measures a switch off against on in one checkout) |
+| `--headless` | the test suites' build instead of the game's (below): how these checks measured before 2026-12-10 |
 
 A one-move report compares the move with the hero's good set (always measured, ~3 s) and, when an `all` has
 run from the same checkout before, with the whole cast. Run `all` once per session for the full picture.
@@ -59,6 +62,26 @@ on purpose: `!` misses a fault the whole cast shares (today nearly every boss st
 none is an outlier on `peakSpread`); `·` shows it, and says nothing where the good set is itself extreme (the
 hero's cuts pop by design).
 
+## Which hero: the game's (ADR-move-checks-game-hero)
+
+About a hundred switches in `src/` take the browser's default only when `location` exists, and the test suites'
+build otherwise: the Tripo look's fixes (`TRIPO_FIX`), its segmented arm and grip solver, its own walk and run
+clips, the stance held while locked on, the hold, the light step, the polish of the combo. Until 2026-12-10 these
+checks ran with no `location`, so they measured a hero no player sees: the Tripo outfit raw (48 k triangles, one
+bending part), on the old stance, arm and combo clips. Now the run is given a page address
+(`http://localhost:5173/` plus `--query`) before the game is imported, so every switch takes what the game takes
+with a bare URL: the hero you play (75 k triangles, the cloak, the skirts and the free hand bending, the game's
+hit 3 `flipCut` and hit 4 `straightThrustB`). `--headless` measures the old way. The cast spread saved by `all`
+records which build made it and is only compared with a run of the same build.
+
+What changed on the first run (2026-12-10, headless → game): the roll's biggest one-frame move 377 → 3019 (the
+sword's tip at 0.33 s, the end of the roll: the owner's 2026-11-30 note "the sword motion from roll to getup
+doesn't follow"), the join from hit 3 into hit 4 `jumpV` 27 → 73 cm, the run's `wrist` 15° → 82° and its foot
+`slide` 0.26 → 0.71 m.
+
+The other suites (`tests/run.mjs`) keep the test build on purpose: one more object in a build draws more uuids
+from the seeded `Math.random` and moves every seeded fight.
+
 ## What is played
 
 - **The hero** (on the Ashfall Courtyard, the Ash Disciple standing 14 m north with his AI off, the hero facing
@@ -69,7 +92,7 @@ hero's cuts pop by design).
   forward); `guard` (the braced guard raised, held 1 s, let go); `parry` (a real parry of the disciple's blue
   falling cut, the tap 0.1 s before its impact); `stand` (explore, 3 s); `hold` (the fight hold, 3 s); `run`
   (north toward the foe, 1.6 s steady); `strafe` (east, across the foe; not in the good set). The hero wears the
-  game's default outfit (costume 11).
+  game's default outfit (the Tripo hero) with every browser default on (above).
 - **Every duelist-engine boss** (the Ash Disciple, the Starless Lord, Tian Lei, Wen Yao, Lu Wusheng, Xin Yi,
   Halcyon, Bai Wuji, Anselm): every move in its `moves.js` (transitions included, `hidden` ones not), triggered
   through the Lab hook `d.debug.trigger` in its own form (`setForm` / `setPhase` / `enterPhase`), his AI off, the
