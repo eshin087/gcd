@@ -4,6 +4,7 @@ import { ANATOMY as A } from './tuning.js';
 import { TAIL_GIVE, TAIL_SETTLE } from './tailGive.js';
 import { tailFlowGlbFrame, tailFlowGlbPoint, tailFlowSwayK, tailFlowDevK } from './polish/tail.js'; // (?tailFlow=a: the tail's flow)
 import { LAYER_CASTER } from '../../render/pipeline.js';
+import { clawWristW, clawWristLift, clawWristPaw } from './polish/clawwrist.js';
 
 // The wyrm drawn from a rigged 3D model (the owner's Tripo dragon, assets/models/wyrm-tripo.glb) instead of the
 // procedural drake: the default since 2026-12-05 (the owner's pick, ADR-wyrm-glb). The procedural rig (model.js)
@@ -341,6 +342,7 @@ function setup(h, model, gltf, mode, userScale, dragon) {
   const PAD_TURN = { max: Math.PI / 2, fore: 0.5, y: 2, rise: Math.PI / 3, up: padQ === 'up', back: Math.PI / 3, rate: 8, on: padQ !== '0' };
   const footIK = (dt = 1 / 60) => {
     for (const L of legs) {
+      clawWristW(L, dragon, dt); // (`?clawWrist=a|b`: the swat's weight on this paw, polish/clawwrist.js)
       relP(L.b1, LA);
       relP(L.b2, LB);
       relP(L.end, LC);
@@ -404,6 +406,7 @@ function setup(h, model, gltf, mode, userScale, dragon) {
       L.b1.quaternion.copy(inv.copy(L.e1.parentRel).invert().multiply(L.e1.rel));
       L.b2.quaternion.copy(inv.copy(L.e1.rel).invert().multiply(L.e2.rel));
       // the foot: flat with the body while planted, following its leg as it lifts (a swipe, a step)
+      up = clawWristLift(L, up, LIFT_FULL, dt); // (`?clawWrist=b`: the swat paw's lift let go over frames, polish/clawwrist.js)
       qFlat.copy(rootEntry.rel).multiply(L.flat);
       qFollow.copy(L.e2.rel).multiply(L.eEnd.restLocal);
       qFlat.slerp(qFollow, Math.min(1, Math.max(0, up / LIFT_FULL)));
@@ -428,6 +431,7 @@ function setup(h, model, gltf, mode, userScale, dragon) {
           qFlat.premultiply(q1);
         }
       }
+      if (L.claw && L.cwW > 1e-3) clawWristPaw(L, qFlat, _u.subVectors(NC, NB).normalize(), up / LIFT_FULL); // (`?clawWrist=a|b`: the wrist kept in range)
       // (`?wyrmPaws=f`, the swat; the owner 2026-12-07: "the paw bottom needs to be showing when it lifts its paw") the
       // pad turned toward the hero while the paw is raised: the forearm and the paw rolled about the forearm (the
       // wrist's turn, shared so neither joint twists past what the stomps do), by the keyed weight (pose.pawSole) and

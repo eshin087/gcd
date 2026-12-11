@@ -16839,6 +16839,45 @@ async function scenarioPawTells() {
     out(`  death: the head at most ${hinge.toFixed(0)}° off the neck's end (was 62°), the neck's sharpest bend ${kink.toFixed(0)}° (was 36°), the head at most ${(peak - y0).toFixed(2)} m above where it stood (was 1.49)`);
     assert(hinge <= 40 && kink <= 35 && peak - y0 <= 1.2, `the death's neck: no hinge (${hinge.toFixed(0)}° <= 40), no kink (${kink.toFixed(0)}° <= 35), no fling (${(peak - y0).toFixed(2)} m <= 1.2)`);
   }
+  // 4. (`?clawWrist=a|b`, polish/clawwrist.js) the swat's GLB wrist: in range lifted and planted; b: and its lift let
+  // go over frames; nothing NaN; with the switch off every hook passes its input through (the GLB is not built headless: its
+  // pure helpers here)
+  {
+    const CW = await imp('src/entities/dragon/polish/clawwrist.js');
+    const V = (x, y, z) => new THREE.Vector3(x, y, z);
+    const L = { k: 0, claw: { axis: V(0, 0, 1) }, sole: V(0, -1, 0) }, dd = { time: 0, _cwMark: [0, -1e9] };
+    const fore = V(0, 0, 1); // (the forearm level ahead; the paw turned 57 degrees claws-down about its hinge: folded)
+    const folded = () => new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), 1.0);
+    const extOf = (q) => {
+      const a = V(0, 0, 1).applyQuaternion(q), n = V(0, -1, 0).applyQuaternion(q);
+      return (Math.atan2(n.dot(fore), a.dot(fore)) * 180) / Math.PI;
+    };
+    CW.setClawWrist('0');
+    CW.clawWristW(L, dd, DT);
+    const q0 = folded(), q1 = q0.clone();
+    CW.clawWristPaw(L, q1, fore, 1);
+    const offSame = q1.equals(q0) && CW.clawWristLift(L, 0.3, 0.64, DT) === 0.3 && CW.clawWristW(L, dd, DT) === 0;
+    CW.setClawWrist('a');
+    for (let i = 0; i < 90; i++) {
+      dd.time += DT;
+      dd._cwMark[0] = dd.time;
+      CW.clawWristW(L, dd, DT);
+    }
+    const qL = folded(), qP = folded();
+    CW.clawWristPaw(L, qL, fore, 1);
+    CW.clawWristPaw(L, qP, fore, 0);
+    const liftA = CW.clawWristLift(L, 0, 0.64, DT);
+    CW.setClawWrist('b');
+    CW.clawWristLift(L, 0.64, 0.64, DT);
+    const drop = [];
+    for (let i = 0; i < 12; i++) drop.push(CW.clawWristLift(L, 0, 0.64, DT) / 0.64);
+    CW.setClawWrist('0');
+    const eL = extOf(qL), eP = extOf(qP), e0 = extOf(q0);
+    out(`  clawWrist=a: the folded wrist ${e0.toFixed(1)}° -> lifted ${eL.toFixed(1)}°, planted ${eP.toFixed(1)}°; b: the lift after the drop ${drop.slice(0, 4).map((v) => v.toFixed(2)).join(' ')} .. ${drop[11].toFixed(2)}`);
+    assert(offSame, 'clawWrist=0: every hook passes its input through');
+    assert(L.cwW > 0.99 && Math.abs(eL + 10) < 0.5 && Math.abs(eP + 25) < 0.5 && liftA === 0, 'clawWrist=a: the wrist unfolded to its limits (lifted -10, planted -25), the lift itself as today, no NaN');
+    assert(drop[0] > 0.85 && drop[0] < 0.95 && drop[11] === 0 && drop.every(Number.isFinite), 'clawWrist=b: the lift let go over ~10 frames');
+  }
   return G;
 }
 
