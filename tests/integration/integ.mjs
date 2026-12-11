@@ -16792,6 +16792,12 @@ async function scenarioPawTells() {
   return G;
 }
 
+// ================================================================== scenario: tailflow (?tailFlow=a, the tail's flow: tests/integration/tailFlow.mjs)
+async function scenarioTailFlow() {
+  const { tailFlowScenario } = await import(pathToFileURL(`${ROOT}/tests/integration/tailFlow.mjs`).href);
+  return tailFlowScenario({ imp, out, assert, build, fightSetup, settle, place, run, DT });
+}
+
 // ================================================================== scenario: wyrmmotion (opt-in, 2026-11-28: every move and state's motion, flagged)
 async function scenarioWyrmMotion() {
   out('\n== scenario WYRMMOTION (every move and state of the wyrm, frame by frame: snaps, skating feet, parts through the ground or the body, kinks, spins, stretch) ==');
@@ -17627,6 +17633,7 @@ const SCENARIOS = {
   shakeprobe: scenarioShakeProbe,
   bluetiming: scenarioBlueTiming,
   rollrun: scenarioRollRun,
+  tailflow: scenarioTailFlow,
 };
 // (one parry, ADR-279: ?parry=one, the default, makes every parry perfect. These scenarios press a PLAIN parry on purpose
 // (a perfect one would lock the blades, break him, or send a shot back): they run with ?parry=two)

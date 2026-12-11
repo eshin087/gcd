@@ -71,9 +71,6 @@ export const TAIL_FLOW = {
   glbSway: 0.3,
   glbDev: 0.6,
   rate: 5, // 1/s: how fast the flow comes in and goes (the legacy moves)
-  // 1/s: how fast the curve comes back after a strike's straight tail lets go (it goes at once with the strike): the
-  // strike's own blend gives it back in ~0.15 s, which sent a 20° bend running down a tail still moving from the blow
-  back: 2.5,
 };
 
 const N_MAX = 64;
@@ -100,7 +97,7 @@ function bumpOf(n) {
 
 /** The per-rig state (on the rig: no allocation after the first frame). */
 function stateOf(rig) {
-  return (rig._tailFlow ??= { F: 1, fr: 1, yo: 0, yv: 0, po: 0, pv: 0, lx: 0, ly: 0, has: false, vx: 0, vy: 0, t: 0 });
+  return (rig._tailFlow ??= { F: 1, yo: 0, yv: 0, po: 0, pv: 0, lx: 0, ly: 0, has: false, vx: 0, vy: 0, t: 0 });
 }
 
 const fin = (x) => (Number.isFinite(x) ? x : 0);
@@ -119,10 +116,7 @@ export function tailFlowRest(rig, tail, p, dt, snap, ts, legacy, straight, hook,
   st.F = snap ? Ft : damp(st.F, Ft, T.rate, h);
   // the base shape's share of the blend (air, sleep and death have their own shapes, no hook)
   const wb = (1 - fin(s.airborne)) * (1 - fin(s.sleep)) * (1 - fin(s.dead));
-  const free0 = 1 - clamp(fin(ts), 0, 1);
-  // (the flow's share: gone with the strike at once, back slowly)
-  st.fr = snap ? free0 : Math.min(free0, damp(fin(st.fr), free0, T.back, h));
-  const free = st.fr;
+  const free = 1 - clamp(fin(ts), 0, 1);
   const W = wb * st.F;
   // the counterweight: the body's turn and the rump's motion in the body's frame
   const d = rig.d, yaw = fin(d?.yaw), px = fin(origin.x) - fin(d?.position?.x), pz = fin(origin.z) - fin(d?.position?.z);
@@ -158,7 +152,7 @@ export function tailFlowRest(rig, tail, p, dt, snap, ts, legacy, straight, hook,
   for (let i = 0; i < n; i++) {
     const u = i / n;
     // what the base asked for (anim.js: the hook, yawStep 0.035 hook / TAIL_HOOK and yawCurve hook, and the wave)
-    const old = hookStep * i + hook * i * i + fin(s.tailWave) * free0 * Math.sin(tw * 1.4 - i * 0.5) * u;
+    const old = hookStep * i + hook * i * i + fin(s.tailWave) * free * Math.sin(tw * 1.4 - i * 0.5) * u;
     // the flow: an open curve, two travelling bends (rising toward the tip), the counterweight's bow
     const env = V.rise + (1 - V.rise) * u;
     const k = (C.total * bump[i] + wk * env * (V.amp * Math.sin(2 * Math.PI * V.hz * t - V.lambda * i) + V.amp2 * Math.sin(2 * Math.PI * V.hz2 * t + 1.7 - V.lambda2 * i))) * free + yo * K.bow * bump[i];
