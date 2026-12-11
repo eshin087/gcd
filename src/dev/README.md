@@ -58,7 +58,7 @@ nothing is needed, as the flow follows the dragon into `boss` on its own.
 ## Training (ADR-099)
 A fighting game's training mode: every situation worth seeing, one click each.
 - **Open:** **F4**, the **TRAINING** button in the Lab's header, or load with `?training`
-  (`http://localhost:5173/?training&stage=lab`). The panel sits on the right, under the minimap.
+  (`http://localhost:5173/?training&stage=lab`). The panel sits on the right.
 - **The list** (`dev/training.js` `SITUATIONS`, for the boss loaded): HERO STREAK (perfect dodges
   at a streak of 1, 2, 3, 5, 7; a whole string perfect-dodged; the streak lost / kept), HERO ARTS
   (each art of this boss's three at four blows; the longest flurry), PARRY & RIPOSTE (a parry, a

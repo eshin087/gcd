@@ -279,7 +279,12 @@ not stack history here (that is the devlog's job). Keep each section short.
   the sword); a blade "in line" with the forearm reads as a pole.
 - **[owner, 2026-11-30] Idles** (ADR-319): antics toss / shoulder / glance / perch and fairy loops / perch /
   explore / startle. Turned down: kata, stretch, palm, shoo, fairy sparkles, hiding the fairy. The fairy
-  glides at ≤ 2.4 m/s (springs read "too fast").
+  glides at ≤ 2.4 m/s (springs read "too fast"). Its look: a small round orb of dots with a faint halo, no trail (the owner, 2026-12-11; ADR-wisp-circle:
+  the star "looks like a leaf"; stroke letters were "too blocky", larger was turned down: keep it this small). It
+  drifts on its own (`?wispMove=old` the circle before: "too fast and like its stuck on him"): a slow wandering place
+  near him that follows lazily on a soft spring, its own moves at 0.6 pace, no loops or darts while he runs. He
+  never runs through it (`WISP_CLEAR`, `?wispClear=0` off): it slips aside off his path and is never within 0.45 m
+  of his axis, except where it is meant to touch him (sitting on him, his calls).
 - **[owner, 2026-11-21] Letter size B and a dark figure** (ADR-129): one dark figure of chunky letters, a dim
   rim, light only where something happens. The glowing swing arc is the owner's: do not dim it. Judge his look
   at 1440p as well as 720p (a look tied to a pixel size is a different look per screen).
@@ -441,9 +446,12 @@ not stack history here (that is the devlog's job). Keep each section short.
 
 ## UI
 
-- **[owner, 2026-11-14] The HUD is bare and faint** (ADR-096, 098): the lock-on mark fades within 3 s; a tiny
-  faint minimap; touch controls are outlines that do not cover the game; portrait is a real layout. A new
+- **[owner, 2026-11-14] The HUD is bare and faint** (ADR-096, 098): the lock-on mark fades within 3 s; no
+  minimap (removed 2026-12-10, "not required"; ADR-no-minimap: do not bring it back); touch controls are outlines that do not cover the game; portrait is a real layout. A new
   marker defaults to small, dim and temporary.
+- **[owner, 2026-12-11] The combat log is an ASCII box** (ADR-log-looks): B with header 1 (`.--[ GENERAL ]--( Combat
+  )--.`), no panel behind it; picked over a bare log, a glyph feed and a lit rule, and over a terminal and a titled
+  double-rule header.
 
 ## Scrapped: do not revive unless the owner raises it
 

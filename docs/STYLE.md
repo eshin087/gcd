@@ -314,10 +314,12 @@ straight on the game with a dark halo.
   phase calls are built from the same six-row block face as the title logo, sized to the
   screen and stacked word by word on a narrow one. Names that are too long for that (the boss's)
   are wide-spaced capitals in the game's monospace. There is no serif font in the HUD.
-- **No name plate** (name, level, class): it was decoration. **The minimap** is a small faint disc
-  (72 px, 40 px on phones) with no frame: an arena with one boss barely needs it.
-- Menus (pause, title, record) and the desktop log keep thin-bordered translucent panels: they are
-  read, not glanced at.
+- **No name plate** (name, level, class): it was decoration. **No minimap** (ADR-no-minimap, the
+  owner 2026-12-10: "not required"): an arena with one boss needs none. The corner keeps only the FPS
+  line and the boss rush's clock.
+- Menus (pause, title, record) keep thin-bordered translucent panels: they are read, not glanced at.
+  The desktop log has no panel: its frame is typed in letters, `.--[ GENERAL ]--( Combat )--.`, the tab in view
+  in capitals (ADR-log-looks; `?logLook=old` the panel before).
 
 ## How this codebase does it (v0.3)
 *Kind: history, the techniques table and rules of thumb: guidance and description unless a line is tagged.*

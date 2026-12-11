@@ -2794,7 +2794,7 @@ springboard off a standing self (the Burial is its pack), Paper Punch.
 - **[hard]** **The rules hold for every pack** (`fox.mjs data`): a body shows at least 0.42 s before its blow, the
   move's cues (his and the pack's) at least 0.32 s apart, a red cue after a guard's at least 0.36 s
   later.
-- **The real one is always findable:** the lock-on, the boss bar, the name tag and the minimap follow
+- **The real one is always findable:** the lock-on, the boss bar and the name tag follow
   only him; only he casts a shadow; and now a self is only ever out inside an attack.
 
 ### The Pearl
@@ -3985,7 +3985,7 @@ stands again when the fight resets (a death, a rest at the bonfire, the Lab's Re
   it (he stands 7 m inside its rim). A wall tree that falls onto ground he can now stand on is a red
   blow again (the strip, the flash). Stumps stand in his way out there as they do in the clearing;
   trunks lie where they fell and he walks over them. The feed says once a fight that the wall is torn
-  open, and the minimap draws back to keep him on it. A death, a rest or the Lab's Restore stands
+  open. A death, a rest or the Lab's Restore stands
   the wall up again and shuts the ground. Measured (headless, seeds 1337 / 7 / 99, 80 s a phase, a hero
   who roams 7 m inside his ground's edge): of 120 directions round the ring 33 / 21 / 52 are open by
   the end of phase 1 and 88 / 86 / 90 by the end, the furthest 51 / 54 / 51 m out; the hero's ground
@@ -4003,8 +4003,7 @@ stands again when the fight resets (a death, a rest at the bonfire, the Lab's Re
   between moves; a hero who keeps far off meets more of its ranged moves). Nothing out there is
   shelter (as above: a meteor lands where he stands, a barrage moves with him), and the forest is
   thicker to rip and burn through (young trees, snags, fallen logs, undergrowth). The wall's
-  edge event and the feed's line are not sent on this ground; the minimap draws back to the ridge
-  while he is out in the forest. The Lab's Restore brings a hero out among the trees back to the
+  edge event and the feed's line are not sent on this ground. The Lab's Restore brings a hero out among the trees back to the
   bonfire first.
 - **The floors break** (ADR-122; `BREAK.floor`, `world/floor.js`). Each slab of the courtyard's paving
   and each plate of the crater is a breakable piece with three states that read at the game camera:
