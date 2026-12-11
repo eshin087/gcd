@@ -1,4 +1,5 @@
 import { SFX_ROOT, SLOTS, slotFiles } from './sampleList.js';
+import { ELEVEN_ROOT, ELEVEN_FILES } from './elevenList.js';
 
 // Runtime for the recorded / designed one-shots (the attack sounds, the blue / red cues and the combat
 // core; sampleList.js): fetch +
@@ -23,17 +24,23 @@ export const DEFAULT_SFX = 'old';
 let mode = DEFAULT_SFX;
 try {
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('sfx') : null;
-  if (q === 'new' || q === 'old') mode = q;
+  if (q === 'new' || q === 'old' || q === 'eleven') mode = q;
 } catch {
   /* no location */
 }
-/** 'old' (the default: the original synth) | 'new' (the recorded / designed sounds of the sound passes). */
+// `?sfx=eleven` (ADR-eleven-sfx): the ElevenLabs set the owner picked for gcd and the Cinder Wyrm
+// (elevenList.js), in place of the synth recipes it stands in for; the recorded set of 'new' stays off.
+export const SFX_MODES = ['old', 'new', 'eleven'];
+/** 'old' (the default: the original synth) | 'new' (the recorded / designed sounds of the sound passes) |
+ *  'eleven' (the ElevenLabs set). */
 export const sfxMode = () => mode;
+/** Is the recorded set of the sound passes ('new') on? */
+export const recOn = () => mode === 'new';
 const BANKS = new Set();
 /** Switch live (the Lab); returns the mode now. Switching to 'new' starts loading the files. */
 export function setSfxMode(m) {
-  mode = m === 'new' ? 'new' : 'old';
-  if (mode === 'new') for (const bank of BANKS) bank.load();
+  mode = SFX_MODES.includes(m) ? m : 'old';
+  if (mode !== 'old') for (const bank of BANKS) bank.load();
   return mode;
 }
 
@@ -80,7 +87,16 @@ export class SampleBank {
     this.failed = 0;
     this.total = 0;
     this.base = SFX_ROOT;
+    this.mode = 'new'; // the sfx mode this bank plays in
     this._seed = 0x6a09e667;
+  }
+
+  /** The slots it loads, and a slot's files ([{ file, peak_ms }]). */
+  slots() {
+    return SLOTS;
+  }
+  files(slot) {
+    return slotFiles(slot);
   }
 
   /** 0..1 from the bank's own stream. */
@@ -91,9 +107,9 @@ export class SampleBank {
 
   /** Start loading every slot's files (once per context; a no-op without fetch). */
   load() {
-    if (this.total || !canFetch() || mode === 'old') return;
+    if (this.total || !canFetch() || mode !== this.mode) return;
     const jobs = [];
-    for (const slot of SLOTS) for (const f of slotFiles(slot)) if (f && typeof f.file === 'string') jobs.push(f);
+    for (const slot of this.slots()) for (const f of this.files(slot)) if (f && typeof f.file === 'string') jobs.push(f);
     this.total = jobs.length;
     let i = 0;
     const next = () => {
@@ -132,16 +148,16 @@ export class SampleBank {
 
   /** Is any file of `slot` ready (and the new sounds on)? */
   has(slot) {
-    if (mode === 'old' || !this.loaded) return false;
-    for (const f of slotFiles(slot)) if (this.recs.get(f.file)) return true;
+    if (mode !== this.mode || !this.loaded) return false;
+    for (const f of this.files(slot)) if (this.recs.get(f.file)) return true;
     return false;
   }
 
   /** A loaded file of `slot` ({ buf, off, peak }), not the one played last when it has another; or null.
    *  `commit` false: look only (the caller may still not play it). */
   pick(slot, commit = true) {
-    if (mode === 'old' || !this.loaded) return null;
-    const list = slotFiles(slot);
+    if (mode !== this.mode || !this.loaded) return null;
+    const list = this.files(slot);
     const n = list.length;
     if (!n) return null;
     const prev = this.last.get(slot) ?? -1;
@@ -191,5 +207,22 @@ export class SampleBank {
     v.sources.push(src);
     v.nodes.push(src);
     return g;
+  }
+}
+
+/** The ElevenLabs set (`?sfx=eleven`): one file per sound (elevenList.js), loaded only in that mode. */
+export class ElevenBank extends SampleBank {
+  constructor(E) {
+    super(E);
+    this.base = ELEVEN_ROOT;
+    this.mode = 'eleven';
+    this._seed = 0x3c6ef372;
+  }
+  slots() {
+    return Object.keys(ELEVEN_FILES);
+  }
+  files(slot) {
+    const f = ELEVEN_FILES[slot];
+    return f ? [f] : [];
   }
 }

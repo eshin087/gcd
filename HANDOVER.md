@@ -436,6 +436,10 @@ not stack history here (that is the devlog's job). Keep each section short.
   rock). Five rounds of swing and warning sounds were all turned down: before another, ask the owner what
   they want (a reference, an instrument) instead of offering a menu.
 - **[owner] Serious, weighty sounds**: pitch climbs and bells read "for kids".
+- **[owner, 2026-12-10] The ElevenLabs set for gcd and the Cinder Wyrm** (ADR-eleven-sfx, `?sfx=eleven`): 39 takes
+  picked by ear over eleven rounds; the footstep, the heal and the wyrm's windup stay today's synth (their pick). The
+  wyrm's voice shares one finish so its takes sound like one animal; ElevenLabs' Voice Changer was tried and turned
+  down. The owner wrote many prompts themself and asked for them as written: see `scripts/audio/elevenlabs-sfx.json`.
 
 ## UI
 

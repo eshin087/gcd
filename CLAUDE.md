@@ -108,7 +108,7 @@ trees fall, burning debris, cover and the charge's crash, rocks and phase-3 pits
 default (the owner's pick; `?life=off` turns it all off; Lab: WORLD → the 'life' rows and the layers' buttons).
 The attack sounds: the default plays the first synth sounds (a tick on every tell, all synth; the owner's
 "start from baseline", ADR-176); `?sfx=new` plays the recorded and designed ones (cues only on blue / red
-blows, every boss's blade or fist through the air; Lab: the 'sfx' row).
+blows, every boss's blade or fist through the air; Lab: the 'sfx' row); `?sfx=eleven` plays the ElevenLabs sounds the owner picked for gcd and the Cinder Wyrm (ADR-eleven-sfx).
 The duelists' look switches (`?kindle=`, `?qi=`, `?ashLook=`, `?lordLook=`, `?floor=` ...; ADR-122): no
 parameter draws the owner's picks, `?looks=old` the looks before that pass, one switch its option
 (Lab: LOOKS); the table is STYLE.md → "The look switches". In the dev server: append `?lab` to the URL (or press **F1**) for the **Lab** — trigger any boss

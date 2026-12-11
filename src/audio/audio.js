@@ -3,7 +3,8 @@ import { DEFENSE } from '../combat/rules.js';
 import { createNoiseBuffers, createImpulse, limiterCurve, holdAt, num, arand } from './dsp.js';
 import { Voice } from './voice.js';
 import { SFX, bladeWhooshPeak, CUT_SND, cutPitch, RX_FIRE } from './sfx.js';
-import { SampleBank, sfxMode, chainMode } from './samples.js';
+import { SampleBank, ElevenBank, sfxMode, recOn, chainMode } from './samples.js';
+import { elevenKey, ELEVEN, DRAGON_VOICE, DRAGON_FINISH } from './elevenList.js';
 import { SLOT, HEAVY, BLOWS, HERO, BEAST, blowSlot, HERO_SLOT, HURT, HIT_HEAVY, CUT_SLOT, CUT_REF, FLURRY, EXEC, GUARD_HEAVY, CLASH_HEAVY } from './sampleList.js';
 import { PARRY_CHAIN, chainRate, chainGain, chainLayers } from './parryChain.js';
 import { clashRing } from '../combat/clashDance.js';
@@ -216,7 +217,7 @@ export class AudioEngine {
       this.master = this.duck = this.sfxBus = this.musicBus = this.ambientBus = this.uiBus = null;
       this.sfxPref = this.cuePref = this.musicPref = null;
       this.cueBus = this.slowLp = this.slowGain = this.musicDip = this.thumpDip = null;
-      this.reverbIn = this.reverb = this.reverbOut = this._irCache = this.ambience = this.breath = this.charge = this.music = this.tracks = this.samples = null;
+      this.reverbIn = this.reverb = this.reverbOut = this._irCache = this.ambience = this.breath = this.charge = this.music = this.tracks = this.samples = this.eleven = null;
       this._fading.length = 0;
       for (const l of this._poolLists) l.length = 0;
       return;
@@ -253,6 +254,14 @@ export class AudioEngine {
     }
     if (!def) return false;
     const now = ctx.currentTime;
+    // ?sfx=eleven: the ElevenLabs pick that stands in for this recipe, when it has loaded (elevenList.js)
+    if (this.eleven && o.elev !== false && sfxMode() === 'eleven') {
+      const k = elevenKey(name, o, this._wyrm());
+      if (k) {
+        const r = this.eleven.pick(k);
+        if (r) return this._playEleven(name, def, k, r, o, now);
+      }
+    }
     if (def.gap) {
       const last = this._last.get(name);
       if (last !== undefined && now - last < def.gap && now >= last) return false;
@@ -278,6 +287,65 @@ export class AudioEngine {
     return true;
   }
 
+  /** Is the boss the Cinder Wyrm (the wyrm's sounds of ?sfx=eleven are its own)? */
+  _wyrm() {
+    const g = this.game;
+    return g.dragon?.kind !== 'duelist' && (g.level?.id ?? 'cinderwood') === 'cinderwood';
+  }
+
+  /**
+   * ?sfx=eleven: play the ElevenLabs file `r` of sound `k` in place of synth recipe `name` (def): the
+   * recipe's gap, bus, pan, distance and reverb, the file at ELEVEN[k]'s level; the wyrm's voice through the
+   * shared finish (DRAGON_FINISH). Returns true (handled: played, or dropped by the gap / a full pool).
+   */
+  _playEleven(name, def, k, r, o, now) {
+    if (def.gap) {
+      const last = this._last.get(name);
+      if (last !== undefined && now - last < def.gap && now >= last) return false;
+      this._last.set(name, now);
+    }
+    const C = ELEVEN[k] || EMPTY;
+    let pan = clamp(num(o.pan, 0), -1, 1);
+    let gain = Math.max(0, num(o.gain, 1)) * (def.gain ?? 1) * num(C.gain, 1);
+    if (o.x !== undefined && o.z !== undefined) {
+      const sp = this._spatial(o.x, o.z, def.falloff ?? 1);
+      pan = sp.pan;
+      gain *= sp.gain;
+    }
+    const voice = DRAGON_VOICE.has(k);
+    const bus = def.bus === 'ui' ? this.uiBus : def.bus === 'cue' ? this.cueBus || this.sfxBus : this.sfxBus;
+    const v = this._voice('sfx', { bus, pan, gain, rev: voice ? DRAGON_FINISH.rev : def.rev ?? 0.12, prio: def.prio ?? 2 });
+    if (!v) return true;
+    const bank = this.eleven;
+    let rate = 1 + (bank.rand() * 2 - 1) * num(C.jitter, 0);
+    if (C.combo) rate *= 1 + C.combo * clamp(num(o.combo, 1) - 1, 0, 4);
+    if (C.flurry) {
+      const n = clamp(num(o.n, 1), 1, 8);
+      rate *= Math.min(2, o.f > 0 && o.base > 0 ? o.f / o.base : Math.pow(2, (2 * (n - 1)) / 12));
+    }
+    try {
+      let so = null;
+      if (voice) {
+        // the shared finish: a low shelf, an eased upper mid, the top rolled off (in the voice: killed with it)
+        const F = DRAGON_FINISH, c = v.ctx;
+        const lo = c.createBiquadFilter(), mid = c.createBiquadFilter(), top = c.createBiquadFilter();
+        lo.type = 'lowshelf'; lo.frequency.value = F.lowHz; lo.gain.value = F.lowDb;
+        mid.type = 'peaking'; mid.frequency.value = F.midHz; mid.Q.value = F.midQ; mid.gain.value = F.midDb;
+        top.type = 'lowpass'; top.frequency.value = F.topHz;
+        lo.connect(mid).connect(top).connect(v.out);
+        v.nodes.push(lo, mid, top);
+        so = this._smpStart;
+        so.from = 0; so.fadeIn = 0; so.cut = 0; so.fadeOut = 0.01; so.dest = lo;
+      }
+      bank.start(v, now + 0.006 + Math.max(0, num(o.delay, 0)), r, 1, Math.max(0.25, rate), so);
+      if (so) so.dest = null;
+    } catch (err) {
+      v.kill(now);
+      this._warn(`eleven:${k}`, err);
+    }
+    return true;
+  }
+
   /**
    * A recorded one-shot of `slot` (sampleList.js). False when the slot has nothing ready (no file, not
    * loaded, failed, no fetch, `?sfx=old`): the caller plays its synth recipe. True when it is handled,
@@ -294,7 +362,7 @@ export class AudioEngine {
    */
   _sample(slot, o, gainMul = 1, rateMul = 1, who, layer) {
     const ctx = this.ctx, bank = this.samples, C = SLOT[slot];
-    if (!ctx || ctx.state === 'closed' || !bank || !C || sfxMode() === 'old') return false;
+    if (!ctx || ctx.state === 'closed' || !bank || !C || !recOn()) return false;
     const r = bank.pick(slot);
     if (!r) return false;
     const now = ctx.currentTime;
@@ -406,7 +474,7 @@ export class AudioEngine {
    * two sign-off), the synth `parry` with its old chain value until the file loads and with `?sfx=old`.
    */
   _parryAlso(o) {
-    if (sfxMode() !== 'old' && this._sample('parry-blue', null)) return true;
+    if (recOn() && this._sample('parry-blue', null)) return true;
     return this.play('parry', o);
   }
 
@@ -581,6 +649,8 @@ export class AudioEngine {
     this.tracks.load();
     this.samples = new SampleBank(this);
     this.samples.load();
+    this.eleven = new ElevenBank(this);
+    this.eleven.load();
 
     this._applyMaster(0.35);
     if (this._ducked) this._duck(true);
@@ -1095,7 +1165,7 @@ export class AudioEngine {
     on('player:counter', (e) => {
       // the flash chain's links (?counter=chain, ADR-246): each link's steel rings higher and louder
       const L = e?.links > 1 ? e.link | 0 : 0;
-      if (L > 1 && sfxMode() !== 'old' && this._sample('parry-blue', null, 1 + CHAIN_RING.gain * (L - 1), 1 + CHAIN_RING.rate * (L - 1))) return;
+      if (L > 1 && recOn() && this._sample('parry-blue', null, 1 + CHAIN_RING.gain * (L - 1), 1 + CHAIN_RING.rate * (L - 1))) return;
       this._parryAlso({ tell: 'blue', chain: 7, perfect: true });
     });
     // a deep gong under the slow motion (the blade lock's camera push-in has its own clash and no slow-mo)
@@ -1126,7 +1196,7 @@ export class AudioEngine {
       if (d.bullet) return; // a bullet's cue is its combat:flash ping alone (dozens per pattern)
       this.streakSound?.onTell(); // (the streak's climb dips under every tell)
       const o = this._atEvent(d);
-      const old = sfxMode() === 'old';
+      const old = !recOn();
       if (d.phoenix) this.play('screech', o); // a fire phoenix rears: its cry (ADR-phoenix)
       if (d.hazard) this.play('hazardTell', o); // a fire hazard's own tell (meteors, pillars): no brass sting
       else if (d.tell === 'blue') {
@@ -1143,7 +1213,7 @@ export class AudioEngine {
       if (d.phoenix) this.play('screech', { ...o, dive: true }); // a phoenix dives: its shriek
       // (the black flare cracks like the red one; a blue flare is the crystal ping, louder: a moment)
       o.tell = d.tell === 'black' ? 'red' : d.tell === 'blue' || d.tell === 'red' ? d.tell : 'normal';
-      if (sfxMode() === 'old' || d.bullet || d.hazard) {
+      if (!recOn() || d.bullet || d.hazard) {
         if (this.play('flash', o) && !d.bullet) this._dipMusic();
       } else if (o.tell !== 'normal') {
         // (the white glint of an ordinary blow is visual alone)
@@ -1174,7 +1244,7 @@ export class AudioEngine {
       // a duelist's blow (duelist/brain.js; a fox's paper self): its weapon through the air
       // (told by its weapon: the wyrm's carries none; `?sfx=old`: a duelist's blade had no sound)
       if (d.weapon) {
-        if (sfxMode() !== 'old') this._blow(d);
+        if (recOn()) this._blow(d);
         return;
       }
       if (!beast()) return;
@@ -1183,6 +1253,8 @@ export class AudioEngine {
       // the wyrm: a claw or a tail / body sweep recorded (sampleList.js BEAST), else the synth swipe
       const slot = sfxMode() === 'old' ? undefined : BEAST_SLOT.get(name);
       const o = this._atDragon();
+      // (?sfx=eleven: the claw or the tail picked, through play()'s stand-in)
+      o.beast = slot && sfxMode() === 'eleven' ? (slot === 'beast-claw' ? 'claw' : 'tail') : null;
       if (!slot || !this._sample(slot, o)) this.play('dragonSwipe', o);
     });
     // two cuts meet (the trade clash)
@@ -1264,11 +1336,11 @@ export class AudioEngine {
       const o = { x: d.x, z: d.z, mat: d.mat, power: num(d.power, 0.5) };
       if (d.kind === 'chip') this.play('chip', o);
       else if (d.kind === 'wear') this.play('wear', o); // (a stage reached: quiet, not a crash)
-      else if (d.kind === 'burn') this.play('sizzle', o);
+      else if (d.kind === 'burn') this.play('sizzle', { ...o, elev: false }); // (the world's fire, not the hero: the synth in every set)
       else if (d.kind === 'burnout') this.play('emberHiss', o);
       else this.play('crash', o);
     });
-    on('world:fire', (d) => this.play('sizzle', { x: d.x, z: d.z }));
+    on('world:fire', (d) => this.play('sizzle', { x: d.x, z: d.z, elev: false }));
     on('dragon:bite', () => this.play('bite', this._atDragon()));
     on('dragon:hurt', (d) => {
       if (!beast()) return;
