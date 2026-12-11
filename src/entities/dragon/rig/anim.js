@@ -9,7 +9,6 @@ import { lookOf } from '../../enemies/duelist/lookSwitch.js';
 import { NeckCollar } from './collar.js';
 import { TAIL_GIVE, TAIL_SETTLE, TAIL_SETTLE_NAME } from '../tailGive.js';
 import { tailFlowRest, tailFlowAfter } from '../polish/tail.js'; // (?tailFlow=a: the tail's flow)
-import { hindBody, hindChest, hindFoot, hindToe } from '../polish/hind.js'; // (?wyrmHind, the wyrm polish pass)
 
 /**
  * ?wyrmNeck= (ADR-wyrm-neck; the owner's audit, 2026-12-03: "the transition from neck and chest doesn't look
@@ -934,7 +933,6 @@ export class Rig {
     m.hips.rotation.set(s.pitch + s.sleep * 0.08, s.twist * 0.3 + 0.025 * turnSway, s.roll + s.gaitRoll + s.dead * 0.75 + 0.02 * sway);
     const chX = -br * 0.02 + s.stagger * 0.12 + s.frontDip * 0.022, chY = s.twist * 0.7 + 0.035 * Math.sin(t * 0.43 - 0.2) * iw, chZ = -0.012 * sway;
     m.chest.rotation.set(chX, chY, chZ);
-    hindBody(this, pose, dt, snap, lying); // (?wyrmHind=a: the pelvis carries the weight, the chest held; nothing by default)
     this._updateAnchors();
     // the chest as every move was tuned on: the measured neck's base and frame, the look, the head's aim and
     // every attack's aim (pt.neckBase) read it. The carry (neckOn) turns only the DRAWN chest after it: the
@@ -948,7 +946,6 @@ export class Rig {
       m.chest.rotation.set(chX + carry.p, chY + carry.y, chZ);
       this._updateAnchors();
     }
-    hindChest(this); // (?wyrmHind=a: the chest still held under the carry)
 
     const qHips = this._wq(m.hips, this._qHips);
     const qChest = this._wq(m.chest, this._qChest);
@@ -1696,7 +1693,6 @@ export class Rig {
       // dying, every foot stays where it stands: the body falls and rolls over them (they used to
       // keep stepping toward the lying homes, or be hauled out stiff through the rolling body)
       l.lock = (!!pose.hindLock || s.dead > 0.01) && !l.free;
-      hindFoot(this, k, l, pose, fwdFlat); // (?wyrmHind=a)
     }
     for (let k = 0; k < 2; k++) {
       const side = m.arms[k].side;
@@ -1773,7 +1769,6 @@ export class Rig {
         if (fixOn() && limb.landed) toeT.y = lerp(toeT.y, tuck.y, s.airborne);
         else toeT.lerp(tuck, s.airborne);
       }
-      hindToe(this, k, toeT); // (?wyrmHind=a: the tail spin's hop)
       // (the motion audit) the hock's offset from the toe is as long as the metatarsus, so the toe drawn
       // at the end of that bone lands on its contact: the offset lerps between the standing and the lying
       // one (sleep, wake, death) and is ~15 % shorter halfway, so the toe was drawn up to 0.3 m past its
