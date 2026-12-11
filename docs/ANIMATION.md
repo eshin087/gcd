@@ -192,6 +192,14 @@ snaps. Check your reading against their eye early, with a film of what you think
   blade and the elbow as three unrelated curves, so the wrist takes whatever angle is left over, which reads
   as a stiff arm. The attempt built on it (a joint-posed arm) was closed for how it looked; the finding was
   never disproved and is not fixed on `main`. Not verified since.
+- *The Tripo hero's sword forearm* (2026-12-10, ADR-fore-twist, measured every frame on the game's hero). `TripoGrip`
+  turns the forearm round its own line by what is left between it and the hand, the short way round, capped at 92°. In
+  the light combo the hand asks for more than the cap on 107 of 192 frames, and where it asks for half a turn the short
+  way changes side: the forearm snapped +92° → -92° → +92° within three frames of hit 1, the elbow 17 and 27 cm a frame.
+  **An angle picked "the short way" each frame, near ±180°, flips; pick it from last frame's.** `?foreTwist=a` keeps the
+  side and rate-limits it. Under it, still open: in hit 4 (`straightThrustB`) the hand asks for half a turn no forearm
+  makes, the glove 70 - 93° off the forearm: the pose's blade flat against an elbow that must hang. Measure a twist as the
+  solver's own pick, not read back off a bone another layer turned too (`_restHand` adds its own).
 - *Stiffness on many bosses at once* (2026-11-29, ADR-302, measured on all nine duelists, every move): **it is
   shared, in the duelist engine.**
   - **Everything starts and stops together.** `duelist/poses.js` `evalClip` reads every channel at the same clip
