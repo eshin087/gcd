@@ -43,6 +43,11 @@ export const WYRM_SMOKE = {
   rise: [0.45, 0.8], // m/s^2 it lifts (warm), start -> cue; capped at `riseMax` m/s
   riseMax: 0.9,
   flare: 0.35, // a nostril's jet leans out to its side, x its speed
+  // the jaws' smoke leaves from the two corners of the lips (m x S off the jaws' middle, across the head), leaning
+  // out to its side and up, so the open mouth and the fire gathering in it (`?fireMouth=a`) stay clear in front
+  lip: 0.2,
+  lipFlare: 1.0,
+  lipLift: 0.35,
   dip: 0.12, // and down a little (a snort), x its speed
   r: [0.05, 0.3], // m (x S) a puff's radius: leaving -> spread out
   swell: 2.0, // 1/s how fast it swells toward r[1]
@@ -216,10 +221,10 @@ class Smoke {
     let sx = -hz, sz = hx;
     const sl = Math.hypot(sx, sz) || 1;
     sx /= sl; sz /= sl;
-    const jet = (x, y, z, side, nn, sp) => {
-      let dx = hx + sx * side * W.flare + this.rand(-0.12, 0.12);
-      let dy = hy - W.dip + this.rand(-0.06, 0.06);
-      let dz = hz + sz * side * W.flare + this.rand(-0.12, 0.12);
+    const jet = (x, y, z, side, nn, sp, flare = W.flare, lift = -W.dip) => {
+      let dx = hx + sx * side * flare + this.rand(-0.12, 0.12);
+      let dy = hy + lift + this.rand(-0.06, 0.06);
+      let dz = hz + sz * side * flare + this.rand(-0.12, 0.12);
       const l = Math.hypot(dx, dy, dz) || 1;
       dx /= l; dy /= l; dz /= l;
       this.puff(x, y, z, dx, dy, dz, sp * this.rand(0.85, 1.15), nn * this.rand(0.85, 1.15), k);
@@ -230,8 +235,9 @@ class Smoke {
       if (p && fin(p.x + p.y + p.z)) jet(p.x + (sh?.x ?? 0), p.y + (sh?.y ?? 0), p.z + (sh?.z ?? 0), side, n, out);
       side = -side;
     }
-    // the jaws: a bigger, slower roll straight out
-    jet(jaws.x, jaws.y, jaws.z, 0, n * W.jaws, out * 0.8);
+    // the jaws: from each corner of the lips, out to the side and up (the gap between the jaws left clear)
+    const lw = W.lip * S;
+    for (let c = -1; c <= 1; c += 2) jet(jaws.x + sx * c * lw, jaws.y, jaws.z + sz * c * lw, c, n * W.jaws * 0.6, out * 0.8, W.lipFlare, W.lipLift);
     // the embers from the jaws as the fire nears (as before: fx.fireSmoke's)
     const ne = Math.round(lerp(F.embers));
     for (let i = 0; i < ne; i++) this.ember(jaws, hx, hz, out);
