@@ -10,7 +10,16 @@ Two owner picks made on decision pages, in the same PR as the minimap removal (P
   so the circle is single `.` dots placed on a true circle on the camera's plane (`_circle` in `presence.js`), in
   720p pixels at the wisp's depth. Sizes were measured on film against the fairy's star: 8 px (r 3.6) was too big,
   the orb at r 1.5 was still too big with its halo unseen, so the default is a 3 px core (smaller than the fairy's
-  5 px star) with a brighter halo of dots out at 3.6 px. `?wispLook=fairy|ring|old` keep the others.
+  5 px star) with a brighter halo of dots out at 3.6 px; then "make it smaller": one bright dot (about 1 px lit, 3 px
+  with its blur) and a halo of 9 dots at 2.8 px, alpha 0.55 (the halo's radius now in pixels, `abs`). `?wispLook=fairy|ring|old` keep the others.
+- **The wisp's flight** ("too fast and like its stuck on him instead of being natural and seeming like its own
+  being"): `WISP_DRIFT` (`?wispMove=drift`, the default; `old` the circle before). It keeps a place of its own
+  that wanders slowly round him and in and out (0.6-1.05 m), the place following him lazily (2 /s, 4 /s past 1.8 m),
+  on a soft spring (k 3.4, damping 0.85) with a slow wander and float instead of the 3-4 Hz flit; no fast spin while
+  he strikes; its own moves at 0.6 of their pace with springs no stiffer than 4.5 (a perch it sits on and the
+  hero's calls stay tight); no loops or darts while he runs (a dart while running left it metres behind). Filmed
+  before / after (idle, run, turn, stop, a hit): its speed relative to him while running 3.1 avg / 16.5 max px a
+  frame before, 2.3 / 4.3 after.
 - The decision-page template now copies the notes in one tap over the home network (an `execCommand` fallback when
   the clipboard API is refused on plain http) and its box has a Copy button.
 

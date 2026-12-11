@@ -278,7 +278,9 @@ not stack history here (that is the devlog's job). Keep each section short.
 - **[owner, 2026-11-30] Idles** (ADR-319): antics toss / shoulder / glance / perch and fairy loops / perch /
   explore / startle. Turned down: kata, stretch, palm, shoo, fairy sparkles, hiding the fairy. The fairy
   glides at ≤ 2.4 m/s (springs read "too fast"). Its look: a small round orb of dots with a faint halo, no trail (the owner, 2026-12-11; ADR-wisp-circle:
-  the star "looks like a leaf"; stroke letters were "too blocky", larger was turned down: keep it this small).
+  the star "looks like a leaf"; stroke letters were "too blocky", larger was turned down: keep it this small). It
+  drifts on its own (`?wispMove=old` the circle before: "too fast and like its stuck on him"): a slow wandering place
+  near him that follows lazily on a soft spring, its own moves at 0.6 pace, no loops or darts while he runs.
 - **[owner, 2026-11-21] Letter size B and a dark figure** (ADR-129): one dark figure of chunky letters, a dim
   rim, light only where something happens. The glowing swing arc is the owner's: do not dim it. Judge his look
   at 1440p as well as 720p (a look tied to a pixel size is a different look per screen).

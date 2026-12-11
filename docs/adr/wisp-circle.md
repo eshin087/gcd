@@ -10,6 +10,11 @@
   on film), and a faint lavender halo of 12 dots turning round it at 3.6 px, alpha 0.6. No trail. It flies
   as the fairy did (loops, perch, explore, startle; hidden behind his body). `?wispLook=fairy` the star and trail
   before, `ring` the hollow ring (r 2.0), `old` the clump before ADR-319 (`WISP_CIRCLES`, `presence.js`).
+- **Then (2026-12-11):** "make it smaller", and the flight "too fast and like its stuck on him": the core is one
+  bright dot and the halo 9 dots at 2.8 px (alpha 0.55); it drifts (`WISP_DRIFT`, `?wispMove=old` the circle
+  before): a place of its own near him wandering slowly round him and in and out, following him lazily on a soft
+  spring, a slow wander and float in place of the flit, its own moves at 0.6 pace, none of the loops or darts while
+  he runs.
 - **Consequences:** the f4x6 letter font has no `(` `)` and a tiny glyph blurs, so a circle at this size is made of
   one-pixel dots placed on a circle, not of shaped letters; below about 6 px a ring of dots cannot stay hollow, so
   the orb is a filled dot and the halo carries the circle. Its radius is in screen pixels, so it keeps its size on

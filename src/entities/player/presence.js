@@ -128,8 +128,30 @@ const MAX = 520;
 // Its halo: `n` faint dots round it at `r` times its radius, `a` their alpha, turning `spin` rad/s.
 const WISP_CIRCLES = {
   ring: { rings: [{ r: 2.0, n: 8, ch: '.' }], halo: { n: 12, r: 2.1, a: 0.2, spin: 0.6 } },
-  orb: { rings: [{ r: 0.6, n: 4, ch: '.' }, { r: 0, n: 1, ch: '.', core: true }], halo: { n: 12, r: 6, a: 0.6, spin: 0.6 } },
+  orb: { rings: [{ r: 0, n: 1, ch: '.', core: true }], halo: { n: 9, r: 2.8, a: 0.55, spin: 0.35, abs: true } },
 };
+// How it moves (ADR-wisp-circle, 2026-12-11; the owner: "the wisp movement looks too fast and like its stuck on him
+// instead of being natural and seeming like its own being"). `?wispMove=old`: the circle round him at his heels on a
+// stiff spring, flitting 3-4 times a second, spinning fast while he strikes. The default `drift`: it keeps a place of
+// its own near him that wanders slowly round him and in and out (`turn` rad/s [base, swing, swing's rate], `r` m
+// [near, far, rate]), the place itself following him lazily (`follow` /s, `catch` /s past `far` m), on a soft spring
+// (`k` rad/s, `zeta`); its own small wander (`wander` m, rad/s, two slow rates a side) and float (`bob` m, rad/s, a
+// second slower swell), the wind's push (`wind`); its own moves (loops, darts, the startle...) at `pace` of their
+// speed, their springs no stiffer than `kMax`.
+export const WISP_DRIFT = { turn: [0.2, 0.22, 0.11], r: [0.6, 1.05, 0.17], follow: 2, catch: 4, far: 1.8, k: 3.4, zeta: 0.85, wander: [0.11, 0.83, 1.27, 0.61, 1.09], bob: [0.08, 0.9, 0.05, 0.33], wind: 0.18, pace: 0.6, kMax: 4.5 };
+function WISP_MOVE() {
+  try {
+    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('wispMove') === 'old' ? 'old' : 'drift';
+  } catch {
+    return 'drift';
+  }
+}
+const WISP_MOV = { id: WISP_MOVE() };
+/** Lab / tests: how the wisp moves ('drift' the default, 'old' the circle before); returns the id now set. */
+export function setWispMove(v) {
+  WISP_MOV.id = v === 'old' ? 'old' : 'drift';
+  return WISP_MOV.id;
+}
 function WISP_LOOK() {
   try {
     const v = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('wispLook') : null;
@@ -187,6 +209,7 @@ export class Presence {
     this._swayOn = false;
     // the wisp: where it is, its speed, its angle round him, its tail (a ring of past places), how lit it is
     this.wp = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, th: 0, lit: 0, on: false };
+    this.wc = { x: 0, z: 0, th: 0, on: false }; // (drifting: the centre it keeps near him, its angle round it)
     this.tail = new Float32Array(PRESENCE.wisp.tail * 3);
     this.tn = 0;
     this.wispFrames = 0; // (tests)
@@ -366,8 +389,29 @@ export class Presence {
       ty += F[2] * Math.sin(t * F[3] + 1.1);
       fz = F[4] * Math.cos(t * F[5] + 0.4);
     }
-    const tx = tx0 + fx, tz = tz0 + fz;
+    let tx = tx0 + fx, tz = tz0 + fz;
+    const drift = W.flit && WISP_MOV.id === 'drift';
+    if (drift) {
+      // (its own place near him: the centre follows him lazily, the place wanders round it slowly)
+      const D = WISP_DRIFT, t = this.t, c = this.wc;
+      if (!c.on) {
+        c.x = p.x;
+        c.z = p.z;
+        c.on = true;
+      }
+      const gap = Math.hypot(p.x - c.x, p.z - c.z), fr = 1 - Math.exp(-dt * (gap > D.far ? D.catch : D.follow));
+      c.x += (p.x - c.x) * fr;
+      c.z += (p.z - c.z) * fr;
+      c.th = (c.th + dt * (D.turn[0] + D.turn[1] * Math.sin(t * D.turn[2]))) % TAU;
+      w.th = c.th;
+      const rr = D.r[0] + (D.r[1] - D.r[0]) * (0.5 + 0.5 * Math.sin(t * D.r[2] + 0.7));
+      const A = D.wander;
+      tx = c.x + Math.sin(c.th) * rr + A[0] * (Math.sin(t * A[1]) + 0.6 * Math.sin(t * A[3] + 2.1)) + wd.x * D.wind;
+      tz = c.z + Math.cos(c.th) * rr + A[0] * (Math.cos(t * A[2] + 0.4) + 0.6 * Math.sin(t * A[4] + 1.3)) + wd.z * D.wind;
+      ty = p.y + W.y + D.bob[0] * Math.sin(t * D.bob[1]) + D.bob[2] * Math.sin(t * D.bob[3] + 1.9) + 0.06 * w.lit;
+    }
     if (!w.on) {
+      this.wc.on = false;
       w.x = tx;
       w.y = ty;
       w.z = tz;
@@ -386,10 +430,12 @@ export class Presence {
     FT.x = tx;
     FT.y = ty;
     FT.z = tz;
-    FT.k = W.k;
+    FT.k = drift ? WISP_DRIFT.k : W.k;
     if (W.flit) this._mind(dt, FT);
+    // (drifting, its own moves go at its own unhurried pace: only a perch it sits on and the hero's calls hold tight)
+    if (drift && !this.fm.sat && this.fm.mode !== 'call') FT.k = Math.min(FT.k, WISP_DRIFT.kMax);
     // (in steps short enough for its stiffest spring: a frame's hitch never throws it)
-    const k = FT.k, c = 2 * 0.7 * k, n = Math.min(8, Math.max(1, Math.ceil((dt * k) / 0.25))), h = dt / n;
+    const k = FT.k, c = 2 * (drift ? WISP_DRIFT.zeta : 0.7) * k, n = Math.min(8, Math.max(1, Math.ceil((dt * k) / 0.25))), h = dt / n;
     for (let s = 0; s < n; s++) {
       w.vx += (k * k * (FT.x - w.x) - c * w.vx) * h;
       w.vy += (k * k * (FT.y - w.y) - c * w.vy) * h;
@@ -466,7 +512,7 @@ export class Presence {
       }
     });
     // the halo: faint dots on a wider circle, turning slowly, each breathing a little on its own
-    const H = C.halo, RH = R * H.r, dot = lb.col('.');
+    const H = C.halo, RH = H.abs ? H.r : R * H.r, dot = lb.col('.');
     for (let k = 0; k < H.n; k++) {
       const ang = (k / H.n) * TAU + this.t * H.spin, ox = Math.cos(ang) * RH, oy = Math.sin(ang) * RH;
       const br = 0.6 + 0.4 * Math.sin(this.t * 2.3 + k * 1.7);
@@ -556,7 +602,7 @@ export class Presence {
     const v = P.vel, sp = v ? Math.hypot(v.x ?? 0, v.z ?? 0) : 0;
     const yw = Number.isFinite(P.yaw) ? P.yaw : 0, fx = Math.sin(yw), fz = Math.cos(yw);
     F.still = sp < 0.2 && P.state === 'idle' ? F.still + dt : 0;
-    F.t += dt;
+    F.t += dt * (WISP_MOV.id === 'drift' ? WISP_DRIFT.pace : 1);
     // the hero's call (antics.js: the blade, the palm, his face): before anything of its own
     const AN = P.anim?.antic, call = AN && AN.kind && AN.w > 0.05 ? AN.kind : '';
     if (call) {
@@ -621,7 +667,8 @@ export class Presence {
       F.wait = FT.gap[0] + (FT.gap[1] - FT.gap[0]) * rnd();
       const can = _can;
       can.length = 0;
-      if (fairyHas('loops')) can.push('loop', 'eight', 'dart');
+      // (drifting, it plays only while he stands or walks: running, it keeps up with him)
+      if (fairyHas('loops') && (WISP_MOV.id !== 'drift' || sp < 2.5)) can.push('loop', 'eight', 'dart');
       if (fairyHas('perch') && F.still > FT.perch.after) can.push('perch', 'perch');
       if (fairyHas('explore') && sp < 2.5) can.push('explore');
       if (!can.length) return;
