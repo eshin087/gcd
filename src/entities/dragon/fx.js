@@ -4,6 +4,7 @@ import { wallWind, carryFire } from './wallReach.js';
 import { DuelFx } from '../enemies/duelist/fx.js';
 import { FIRE_WARN, FIRE_SPIT, waveSparkOn, fireJawsOn } from './fireWarn.js';
 import { TELL } from '../../combat/rules.js';
+import { mfBorn, mfGrow, mfSpit, mfInhaleCore } from './polish/mouthfire.js';
 
 /** A blast as a blow on the world (world.impact). */
 const FIRE_BLOW = Object.freeze({ kind: 'blast', by: 'boss', falloff: TUNING.world.falloff, hot: true }); // (weaker toward its rim; its floor mark is charred)
@@ -900,7 +901,7 @@ export class DragonFx {
     }
     if (this.inhaleAcc > 4) this.inhaleAcc = 0;
     // the maw's core: a short-lived hot blob held at the jaws every frame
-    this._blob(mouth.x + fx * 0.15 * S, mouth.y, mouth.z + fz * 0.15 * S, 0, 0.2, 0, 0.1, lerp(I.coreSize), lerp(I.coreSize) * 0.8, lerp(I.core), lerp(I.core) * 0.8, 0, 0, 0);
+    if (mfInhaleCore()) this._blob(mouth.x + fx * 0.15 * S, mouth.y, mouth.z + fz * 0.15 * S, 0, 0.2, 0, 0.1, lerp(I.coreSize), lerp(I.coreSize) * 0.8, lerp(I.core), lerp(I.core) * 0.8, 0, 0, 0);
   }
 
   // ---------------------------------------------------------------- fireballs
@@ -928,8 +929,9 @@ export class DragonFx {
     slot.v.set(dx / flight, (0 - from.y + 0.5 * T.gravity * flight * flight) / flight, dz / flight);
     slot.light = this._light({ x: from.x, y: from.y, z: from.z, color: [1, 0.55, 0.2], intensity: 4.6, radius: 10, fade: 0.2, flicker: 0.35 });
     this.game.events?.emit('dragon:fireball', { x: from.x, y: from.y, z: from.z });
-    // the spit: a puff of flame at the maw, a few sparks
-    for (let i = 0; i < 9; i++) {
+    // the spit: a puff of flame at the maw, a few sparks (?fireMouth=a: from inside the jaws, the shell pulled out of them)
+    mfBorn(this, slot, 1);
+    for (let i = 0, n = mfSpit(this, slot.v) ? 0 : 9; i < n; i++) {
       this._blob(
         from.x, from.y, from.z, slot.v.x * 0.15 + rand(-3, 3), rand(-1, 3), slot.v.z * 0.15 + rand(-3, 3),
         rand(0.2, 0.36), rand(0.7, 1.0), rand(1.3, 1.8), 0.4, 0, 3, 1.5,
@@ -979,7 +981,7 @@ export class DragonFx {
         for (let i = 0; i < 7; i++) {
           const j = i < 2 ? 0.15 : 0.42;
           const ht = i < 2 ? 0.42 : rand(0.22, 0.32);
-          const sz = i < 2 ? rand(0.7, 0.9) : rand(0.8, 1.2);
+          const sz = (i < 2 ? rand(0.7, 0.9) : rand(0.8, 1.2)) * mfGrow(pr.age, 1); // (?fireMouth=a: it grows as it leaves)
           this._blob(p.x + rand(-j, j), p.y + rand(-j, j), p.z + rand(-j, j), 0, 0, 0, life, sz, sz, ht, ht);
         }
       }

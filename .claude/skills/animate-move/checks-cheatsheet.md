@@ -9,7 +9,12 @@ you the move is good. Never chase a number the pictures do not agree with.
 node tests/integration/moveChecks.mjs . <actor> <move>                          # one-move report (~5 s)
 node tests/integration/moveChecks.mjs . <actor> <move> --base <unchanged>       # + base and Δ columns
 node tests/integration/moveChecks.mjs . all                                     # the whole cast's spread: ~3-4 min, heavy; only when you need it
+node tests/integration/moveChecks.mjs . <actor> <move> --base . --query x=1 --base-query x=0   # a switch on against off
 ```
+
+The checks build the hero the PLAYER sees: the Tripo look with every browser default on (its fixes, its arm, its
+clips, the stance, the combo the game plays), plus any `--query` switches (ADR-move-checks-game-hero). Before
+2026-12-10 they built the test suites' hero instead; `--headless` still does, and its numbers are not the game's.
 
 Columns: `value`, (`base`, `Δ`), the cast's min / median / max (only after an `all` in this checkout;
 otherwise only the good set is shown), the hero's good set's min / max. `!` = an outlier of the whole cast on

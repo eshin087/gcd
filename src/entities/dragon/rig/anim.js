@@ -8,6 +8,7 @@ import { fixOn } from '../motionFix.js';
 import { lookOf } from '../../enemies/duelist/lookSwitch.js';
 import { NeckCollar } from './collar.js';
 import { TAIL_GIVE, TAIL_SETTLE, TAIL_SETTLE_NAME } from '../tailGive.js';
+import { tailFlowRest, tailFlowAfter } from '../polish/tail.js'; // (?tailFlow=a: the tail's flow)
 
 /**
  * ?wyrmNeck= (ADR-wyrm-neck; the owner's audit, 2026-12-03: "the transition from neck and chest doesn't look
@@ -1608,7 +1609,7 @@ export class Rig {
     s.tailNew = legacy || snap ? (legacy ? 0 : 1) : damp(s.tailNew, 1, 2.5, dt);
     const tw = s.tailNew, loose = (1 - tw) * 6;
     p.sinkMax = tw < 1e-3 ? Infinity : TAIL_SINK + loose;
-    tail.buildRest(this._pTailBase, qTailBase, p);
+    if (!tailFlowRest(this, tail, p, dt, snap, ts, legacy, straight, hook, (0.035 * hook) / TAIL_HOOK, this._pTailBase, qTailBase)) tail.buildRest(this._pTailBase, qTailBase, p);
     tail.devSoft = tw < 1e-3 ? Infinity : TAIL_DEV[0] + loose;
     tail.devMax = tw < 1e-3 ? Infinity : TAIL_DEV[1] + loose;
     if (ts > 1e-3) {
@@ -1632,6 +1633,7 @@ export class Rig {
       const u = clamp((sp - SE.drive[0]) / (SE.drive[1] - SE.drive[0]), 0, 1);
       s.tailCalm = TAIL_SETTLE_ON ? damp(s.tailCalm, Math.max(ts, s.tailAfter) * (1 - u * u * (3 - 2 * u)), SE.rate, dt) : 0;
       tail.spring(Math.min(dt, 1 / 30), 70 * this._stiff, 10 * this._stiff * this._stiff, 0.5 + (SE.zeta - 0.5) * s.tailCalm);
+      tailFlowAfter(this, tail, dt);
     }
     tail.apply(qTailBase, this._q[2]);
   }

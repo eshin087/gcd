@@ -272,7 +272,7 @@ html.gcd-touch #game { cursor: default; image-rendering: pixelated; }
 .tc-guard.low::after { background: linear-gradient(90deg, #ff9a5a, #ff9a5a) left / calc(var(--tc-gd, 1) * 100%) 100% no-repeat, rgba(255, 138, 61, 0.2); }
 .tc-guard.low { border-color: rgba(255, 138, 61, 0.55); }
 .tc-flask { box-sizing: border-box; }
-/* top right, left of the small minimap (phones, either way up); sized with the screen (--tc-f) */
+/* top right, left of the corner's lines (phones, either way up); sized with the screen (--tc-f) */
 .tc-lock { right: calc(98px * var(--tc-f, 1)); top: 6px; width: calc(38px * var(--tc-f, 1)); height: calc(38px * var(--tc-f, 1)); }
 .tc-pause { right: calc(54px * var(--tc-f, 1)); top: 6px; width: calc(38px * var(--tc-f, 1)); height: calc(38px * var(--tc-f, 1)); }
 .tc-lock .g, .tc-pause .g { font-size: calc(16px * var(--tc-f, 1)); }
@@ -281,7 +281,7 @@ html.gcd-touch #game { cursor: default; image-rendering: pixelated; }
 .tc-lock .t { display: none; }
 .tc-flask .g { color: var(--tc-gold); text-shadow: 0 0 6px rgba(216, 184, 106, 0.45); }
 
-/* tablets: the minimap is full size there */
+/* tablets: further in, as when the minimap stood in the corner (kept where thumbs learned them) */
 @media (min-height: 561px) and (min-width: 561px) {
   .tc-lock { right: 142px; top: 12px; }
   .tc-pause { right: 96px; top: 12px; }

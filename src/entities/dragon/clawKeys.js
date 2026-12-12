@@ -4,6 +4,7 @@ import { SCALE } from './tuning.js';
 import { WYRM_CLAW } from './tuningMotion.js';
 import { WYRM_REACH } from './tuningReach.js';
 import { clawsShaped, clawsSwat } from './pawTells.js';
+import { clawWristMark } from './polish/clawwrist.js';
 
 // THE KEYED CLAW BLOWS (`?wyrmPaws=d`, ADR-wyrm-claws). A claw blow is a timeline of keys (tuningMotion.js WYRM_CLAW)
 // played on a spline, instead of a target the paw eases toward and holds: the paw moves in arcs, slows into each
@@ -141,6 +142,7 @@ function channel(C, keys, name, c, x, endFree = false, extra = null) {
 export function clawFrame(d, w, kind, ph, k, dur, dt) {
   const P = clawOf(kind, w);
   if (!chestM(d) || !d.rig?.pt?.arms?.[w.wi]) return false; // (no model yet: nothing to key)
+  if (P.slap) clawWristMark(d, w.wi); // (`?clawWrist=a`: the swat's paw, for the GLB's wrist: polish/clawwrist.js)
   const C = w.ck ?? begin(d, w, P);
   C.slapNow = false;
   const pose = d.pose, side = w.side, wi = w.wi, ov = pose.pawOv[wi], aim = pose.pawAim[wi];

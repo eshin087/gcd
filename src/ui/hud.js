@@ -7,7 +7,7 @@ import { el, fillKeyText, flashClass, num, relabelChips, safeDt, setChipSource }
 import { CombatFeed } from './feed.js';
 import { injectHudStyle } from './hudStyle.js';
 import { LogPanel } from './logPanel.js';
-import { Minimap } from './minimap.js';
+import { CornerLines } from './cornerLines.js';
 import { NameTags } from './nameTags.js';
 import { ScreenProjector } from './project.js';
 import { ChangelogPanel } from './changelogPanel.js';
@@ -31,8 +31,8 @@ const DB_SCREEN_CUT = (() => {
 
 // HUD (ADR-098): an ASCII overlay drawn straight on the game, with no panels in play: the player's
 // rows (HP, guard, crit, streak, flasks) and the boss's name and bars are text meters
-// (ui/glyphBar.js), the big words are block letters (ui/blockText.js), the minimap a small faint
-// disc; plus the tabbed log (desktop), name tags and the boss bar
+// (ui/glyphBar.js), the big words are block letters (ui/blockText.js), no minimap (ADR-no-minimap:
+// the corner keeps only the FPS and the rush's clock, ui/cornerLines.js); plus the tabbed log (desktop), name tags and the boss bar
 // (HP + posture), screen-edge cues (red flash on a dodge-only tell's timing cue, cyan Ghostep pulse;
 // the tells themselves are shown in the world, never as HUD text), call-outs (PARRY, GHOSTEP,
 // GUARD BROKEN, damage numbers), the streak of perfect dodges (a row of pips under the HP bar, the
@@ -43,7 +43,7 @@ const DB_SCREEN_CUT = (() => {
 
 const DMG_FADE = 1.6; // seconds after the last hit before the boss damage counter fades
 // The top row shares one line: the hero's meters on the left, the boss's in the middle, the corner
-// buttons and the minimap on the right. _fit() gives each what the screen has (ADR-131).
+// buttons and the corner's lines on the right. _fit() gives each what the screen has (ADR-131).
 const FIT = {
   hp: 24, // cells of the hero's HP / guard meters ...
   hpCompact: 16, // ... and on a touch screen too narrow for that (a phone, a tablet held upright)
@@ -77,7 +77,7 @@ export class Hud {
 
     this.tells = new TellEdges(game, this.root, this.proj);
     this._buildPlayerFrame();
-    this.map = new Minimap(game, this.root);
+    this.corner = new CornerLines(game, this.root);
     this.logPanel = new LogPanel(game, this.root);
     this._buildBossBar();
     this.promptEl = el('div', 'ab-prompt ab-panel', null, this.root);
@@ -226,7 +226,7 @@ export class Hud {
       (dt) => this.tells.update(dt),
       (dt) => this.calls.update(dt),
       (dt) => this.streakUi.update(dt),
-      (dt) => this.map.update(dt),
+      (dt) => this.corner.update(dt),
       (dt) => this.bannerUi.update(dt),
       (dt) => this.titleUi.update(dt),
       () => this.pauseUi.refresh(),
@@ -484,9 +484,9 @@ export class Hud {
       const pr = rect(this.pfEl), cells = this.hpBar.cells;
       const pfLeft = pr ? pr.left : touch && short ? 8 : 14;
       left = Math.max(pr ? pr.right : 0, pfLeft + (2 + 1 + cells + 2 + 1 + (compact ? 4 : 9)) * pfFont * FIT.glyph);
-      // the corner: LOCK (the leftmost of the touch buttons), else the minimap
-      const cr = rect(touch ? this.game.touch?.btn?.lock?.el : null) ?? rect(this.map?.root);
-      right = cr ? cr.left : w - (touch ? (short ? 136 : 180) : 84);
+      // the corner: LOCK (the leftmost of the touch buttons), else the screen's edge (no minimap: ADR-no-minimap)
+      const cr = rect(touch ? this.game.touch?.btn?.lock?.el : null);
+      right = cr ? cr.left : w - (touch ? (short ? 136 : 180) : 14);
     }
     const ch = bossFont * FIT.glyph;
     const fits = (width) => Math.floor(width / ch) - 2;

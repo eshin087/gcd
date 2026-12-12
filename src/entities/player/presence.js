@@ -112,8 +112,78 @@ export const PRESENCE = {
     : { r: 0.75, y: 1.55, spin: [0.7, 2.4], k: 9, behind: 0.24, bob: [0.05, 1.9], core: 2, size: 0.028, tail: 6, hot: [1.0, 0.92, 1.3], color: [0.7, 0.6, 1.0], end: [0.24, 0.18, 0.4], alpha: 0.95, flit: [0.07, 3.3, 0.05, 4.1, 0.07, 2.7], twinkle: [0.3, 9] },
   aura: { ring: 56, rise: 22, speed: [2.2, 3.4], life: [0.42, 0.7], color: [0.62, 0.32, 1.05], end: [0.12, 0.04, 0.26], alpha: 0.8 },
 };
-const CHARS = ".,'`~:*";
+const CHARS = ".,'`~:*-|o/\\+";
 const MAX = 520;
+// The round wisp (ADR-wisp-circle, 2026-12-10; the owner: "the wisp needs to look like a perfect circle but made in
+// ascii ... with some very subtle halo/aura around it", the fairy's star and trail read as a leaf; then, of a first
+// try at 2-3 times its size in stroke letters: "i dont want to increase its size ... its too blocky"). `?wispLook=`:
+// `ring` a ring of single dots, `orb` the ring with a bright dot in its middle; none: today's fairy. Then (2026-12-11:
+// "i want the wisp to be the size of #1 but just a perfect circle"): the fairy's own size, about 6 px across at
+// 720p, as measured on film (the 8 px ring before: r 3.6, 12 dots). The owner picked the orb, "but make it smaller"
+// (2026-12-11), then "still too big ... the faint halo around it isn't visible": the default, a bright core of
+// 3 px (four dots at r 0.6 round one), smaller than the fairy's star, and its halo out at 3.6 px, brighter; `?wispLook=fairy` the
+// fairy's star and trail before, `ring` the hollow ring (r 2.0). Its letters sit on true circles facing the camera
+// (radii in 720p pixels; the letter cell is 5 x 8 of them, LetterBatch, but a '.' lights one pixel, so a dozen of them make a smooth ring); `rings`:
+// each its radius, letters and letter (`edge`: stroke letters along the curve, - | / \), `core` the bright one.
+// Its halo: `n` faint dots round it at `r` times its radius, `a` their alpha, turning `spin` rad/s.
+const WISP_CIRCLES = {
+  ring: { rings: [{ r: 2.0, n: 8, ch: '.' }], halo: { n: 12, r: 2.1, a: 0.2, spin: 0.6 } },
+  orb: { rings: [{ r: 0, n: 1, ch: '.', core: true }], halo: { n: 9, r: 2.8, a: 0.55, spin: 0.35, abs: true } },
+};
+// How it moves (ADR-wisp-circle, 2026-12-11; the owner: "the wisp movement looks too fast and like its stuck on him
+// instead of being natural and seeming like its own being"). `?wispMove=old`: the circle round him at his heels on a
+// stiff spring, flitting 3-4 times a second, spinning fast while he strikes. The default `drift`: it keeps a place of
+// its own near him that wanders slowly round him and in and out (`turn` rad/s [base, swing, swing's rate], `r` m
+// [near, far, rate]), the place itself following him lazily (`follow` /s, `catch` /s past `far` m), on a soft spring
+// (`k` rad/s, `zeta`); its own small wander (`wander` m, rad/s, two slow rates a side) and float (`bob` m, rad/s, a
+// second slower swell), the wind's push (`wind`); its own moves (loops, darts, the startle...) at `pace` of their
+// speed, their springs no stiffer than `kMax`.
+export const WISP_DRIFT = { turn: [0.2, 0.22, 0.11], r: [0.6, 1.05, 0.17], follow: 2, catch: 4, far: 1.8, k: 3.4, zeta: 0.85, wander: [0.11, 0.83, 1.27, 0.61, 1.09], bob: [0.08, 0.9, 0.05, 0.33], wind: 0.18, pace: 0.6, kMax: 4.5 };
+// Out of his way (2026-12-11; the owner: "make it so the gcd can never clip through the wisp. the wisp needs to get
+// out of its way if gcd is going to run through it"): it is never inside his body (`r` m round his axis, up to `top`
+// m over his feet), and when his path for the next `ahead` s passes within `path` m of it, it slips aside off that
+// path to `room` m, at up to `flee` m/s. Not while it sits on him or flies to his call (the shoulder, the sword, the
+// palm: there it is meant to touch him). `?wispClear=0` turns it off.
+export const WISP_CLEAR = { r: 0.45, top: 2.05, ahead: 0.55, path: 0.6, room: 0.75, flee: 5 };
+const CLEAR = { on: true };
+try {
+  CLEAR.on = typeof location === 'undefined' || new URLSearchParams(location.search).get('wispClear') !== '0';
+} catch {
+  CLEAR.on = true;
+}
+/** Lab / tests: the wisp keeps out of his way (true, the default) or not. */
+export function setWispClear(on) {
+  CLEAR.on = !!on;
+  return CLEAR.on;
+}
+function WISP_MOVE() {
+  try {
+    return typeof location !== 'undefined' && new URLSearchParams(location.search).get('wispMove') === 'old' ? 'old' : 'drift';
+  } catch {
+    return 'drift';
+  }
+}
+const WISP_MOV = { id: WISP_MOVE() };
+/** Lab / tests: how the wisp moves ('drift' the default, 'old' the circle before); returns the id now set. */
+export function setWispMove(v) {
+  WISP_MOV.id = v === 'old' ? 'old' : 'drift';
+  return WISP_MOV.id;
+}
+function WISP_LOOK() {
+  try {
+    const v = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('wispLook') : null;
+    return v === 'fairy' ? '' : v && (v === 'old' || WISP_CIRCLES[v]) ? v : 'orb';
+  } catch {
+    return 'orb';
+  }
+}
+const WISP_PICK = { id: WISP_LOOK() };
+/** Lab / tests: the wisp's look ('' the fairy's star before, 'old', or a key of WISP_CIRCLES); returns the id now set. */
+export function setWispLook(v) {
+  WISP_PICK.id = v === 'old' || WISP_CIRCLES[v] ? v : '';
+  return WISP_PICK.id;
+}
+export const WISP_LOOKS = Object.freeze(Object.keys(WISP_CIRCLES));
 const read = () => {
   try {
     const v = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('presence') : null;
@@ -156,6 +226,7 @@ export class Presence {
     this._swayOn = false;
     // the wisp: where it is, its speed, its angle round him, its tail (a ring of past places), how lit it is
     this.wp = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, th: 0, lit: 0, on: false };
+    this.wc = { x: 0, z: 0, th: 0, on: false }; // (drifting: the centre it keeps near him, its angle round it)
     this.tail = new Float32Array(PRESENCE.wisp.tail * 3);
     this.tn = 0;
     this.wispFrames = 0; // (tests)
@@ -335,8 +406,29 @@ export class Presence {
       ty += F[2] * Math.sin(t * F[3] + 1.1);
       fz = F[4] * Math.cos(t * F[5] + 0.4);
     }
-    const tx = tx0 + fx, tz = tz0 + fz;
+    let tx = tx0 + fx, tz = tz0 + fz;
+    const drift = W.flit && WISP_MOV.id === 'drift';
+    if (drift) {
+      // (its own place near him: the centre follows him lazily, the place wanders round it slowly)
+      const D = WISP_DRIFT, t = this.t, c = this.wc;
+      if (!c.on) {
+        c.x = p.x;
+        c.z = p.z;
+        c.on = true;
+      }
+      const gap = Math.hypot(p.x - c.x, p.z - c.z), fr = 1 - Math.exp(-dt * (gap > D.far ? D.catch : D.follow));
+      c.x += (p.x - c.x) * fr;
+      c.z += (p.z - c.z) * fr;
+      c.th = (c.th + dt * (D.turn[0] + D.turn[1] * Math.sin(t * D.turn[2]))) % TAU;
+      w.th = c.th;
+      const rr = D.r[0] + (D.r[1] - D.r[0]) * (0.5 + 0.5 * Math.sin(t * D.r[2] + 0.7));
+      const A = D.wander;
+      tx = c.x + Math.sin(c.th) * rr + A[0] * (Math.sin(t * A[1]) + 0.6 * Math.sin(t * A[3] + 2.1)) + wd.x * D.wind;
+      tz = c.z + Math.cos(c.th) * rr + A[0] * (Math.cos(t * A[2] + 0.4) + 0.6 * Math.sin(t * A[4] + 1.3)) + wd.z * D.wind;
+      ty = p.y + W.y + D.bob[0] * Math.sin(t * D.bob[1]) + D.bob[2] * Math.sin(t * D.bob[3] + 1.9) + 0.06 * w.lit;
+    }
     if (!w.on) {
+      this.wc.on = false;
       w.x = tx;
       w.y = ty;
       w.z = tz;
@@ -355,10 +447,14 @@ export class Presence {
     FT.x = tx;
     FT.y = ty;
     FT.z = tz;
-    FT.k = W.k;
+    FT.k = drift ? WISP_DRIFT.k : W.k;
     if (W.flit) this._mind(dt, FT);
+    // (drifting, its own moves go at its own unhurried pace: only a perch it sits on and the hero's calls hold tight)
+    if (drift && !this.fm.sat && this.fm.mode !== 'call') FT.k = Math.min(FT.k, WISP_DRIFT.kMax);
+    const free = CLEAR.on && !this.fm.sat && this.fm.mode !== 'call' && this.fm.mode !== 'perch';
+    if (free) this._clearPath(FT);
     // (in steps short enough for its stiffest spring: a frame's hitch never throws it)
-    const k = FT.k, c = 2 * 0.7 * k, n = Math.min(8, Math.max(1, Math.ceil((dt * k) / 0.25))), h = dt / n;
+    const k = FT.k, c = 2 * (drift ? WISP_DRIFT.zeta : 0.7) * k, n = Math.min(8, Math.max(1, Math.ceil((dt * k) / 0.25))), h = dt / n;
     for (let s = 0; s < n; s++) {
       w.vx += (k * k * (FT.x - w.x) - c * w.vx) * h;
       w.vy += (k * k * (FT.y - w.y) - c * w.vy) * h;
@@ -367,6 +463,7 @@ export class Presence {
       w.y += w.vy * h;
       w.z += w.vz * h;
     }
+    if (free) this._clearBody();
     if (!Number.isFinite(w.x + w.y + w.z)) {
       w.on = false;
       return;
@@ -377,6 +474,12 @@ export class Presence {
     T[this.tn * 3] = w.x;
     T[this.tn * 3 + 1] = w.y;
     T[this.tn * 3 + 2] = w.z;
+    // the round wisp: a circle of letters facing the camera and its faint halo, no tail
+    const circ = WISP_CIRCLES[WISP_PICK.id];
+    if (circ && this._circle(circ, w, W, dt)) {
+      this.wispFrames++;
+      return;
+    }
     // the core: a small clump of letters round its centre, turning, the brightest in the middle
     const sz = W.size * (1 + 0.4 * w.lit), al = W.alpha * (W.twinkle ? 1 - W.twinkle[0] * (0.5 + 0.5 * Math.sin(this._twk(dt, W.twinkle[1]))) : 1);
     for (let i = 0; i < W.core; i++) {
@@ -394,6 +497,116 @@ export class Presence {
       if (seen > 0.01) lb.put(T[q * 3], T[q * 3 + 1], T[q * 3 + 2], 1, lb.col(j & 1 ? '.' : "'"), 0, c3, seen * al * 0.7 * f * f);
     }
     this.wispFrames++;
+  }
+
+  /** Out of his way (WISP_CLEAR), before its spring: where his path for the next moment passes near it, its target
+   *  moves aside off that path, to the side it is already on, and it starts aside at once (its spring alone is too
+   *  slow for a run). */
+  _clearPath(T) {
+    const C = WISP_CLEAR, P = this.player, p = P.position, w = this.wp, v = P.vel;
+    if (w.y > p.y + C.top) return;
+    const vx = Number.isFinite(v?.x) ? v.x : 0, vz = Number.isFinite(v?.z) ? v.z : 0, sp = Math.hypot(vx, vz);
+    // (the nearest point to it on his path: from where he stands to where he will be)
+    const dx = vx * C.ahead, dz = vz * C.ahead, L2 = dx * dx + dz * dz;
+    const u = L2 > 1e-6 ? clamp01(((w.x - p.x) * dx + (w.z - p.z) * dz) / L2) : 0;
+    const qx = p.x + dx * u, qz = p.z + dz * u, need = u > 0 ? C.path : C.r;
+    let ox = w.x - qx, oz = w.z - qz, d = Math.hypot(ox, oz);
+    // its target, too, is kept off his path (it would only fly back in)
+    const tu = L2 > 1e-6 ? clamp01(((T.x - p.x) * dx + (T.z - p.z) * dz) / L2) : 0;
+    const tqx = p.x + dx * tu, tqz = p.z + dz * tu, td = Math.hypot(T.x - tqx, T.z - tqz);
+    if (d >= need && td >= need) return;
+    // (aside: across his way, to the side it is on; standing, straight out from him)
+    let nx, nz;
+    if (sp > 0.3) {
+      const sx = -vz / sp, sz = vx / sp, side = ox * sx + oz * sz >= 0 ? 1 : -1;
+      nx = sx * side;
+      nz = sz * side;
+    } else if (d > 1e-4) {
+      nx = ox / d;
+      nz = oz / d;
+    } else {
+      nx = 1;
+      nz = 0;
+    }
+    if (td < need) {
+      // (the target set aside of the path, as far along it as it was)
+      T.x = tqx + nx * C.room;
+      T.z = tqz + nz * C.room;
+    }
+    if (d < need) {
+      // (it starts aside now: its speed off the path at least what the danger calls for)
+      const want = C.flee * (1 - d / need) + sp * 0.5, have = w.vx * nx + w.vz * nz;
+      if (have < want) {
+        w.vx += (want - have) * nx;
+        w.vz += (want - have) * nz;
+      }
+    }
+  }
+
+  /** Out of his way, after its spring: never inside his body (WISP_CLEAR.r round his axis), its speed into him gone. */
+  _clearBody() {
+    const C = WISP_CLEAR, p = this.player.position, w = this.wp;
+    if (w.y > p.y + C.top) return;
+    const ox = w.x - p.x, oz = w.z - p.z, d = Math.hypot(ox, oz);
+    if (d >= C.r) return;
+    let nx = 1, nz = 0;
+    if (d > 1e-4) {
+      nx = ox / d;
+      nz = oz / d;
+    } else {
+      const yw = Number.isFinite(this.player.yaw) ? this.player.yaw : 0;
+      nx = Math.cos(yw);
+      nz = -Math.sin(yw);
+    }
+    w.x = p.x + nx * C.r;
+    w.z = p.z + nz * C.r;
+    const vin = w.vx * nx + w.vz * nz;
+    if (vin < 0) {
+      w.vx -= vin * nx;
+      w.vz -= vin * nz;
+    }
+  }
+
+  /** The round wisp (WISP_CIRCLES): its cells laid out on the camera's plane round the wisp's centre, at the size a
+   *  letter cell has at that depth, and its halo of faint dots. False when there is no camera to lay it out on. */
+  _circle(C, w, W, dt) {
+    const cam = this.game?.camera, e = cam?.matrixWorld?.elements, m = cam?.matrixWorldInverse?.elements, lb = this.lb;
+    if (!e || !m || !lb) return false;
+    const dep = -(m[2] * w.x + m[6] * w.y + m[10] * w.z + m[14]);
+    if (!(dep > 0.05)) return true;
+    // (metres per 720p pixel at that depth)
+    const px = (2 * dep * Math.tan(((Number.isFinite(cam.fov) ? cam.fov : 60) * Math.PI) / 180 / 2)) / 720;
+    const rx = e[0] * px, ry = e[1] * px, rz = e[2] * px, ux = e[4] * px, uy = e[5] * px, uz = e[6] * px;
+    const seen = this._seen(w.x, w.y, w.z);
+    if (seen <= 0.01) return true;
+    const tw = W.twinkle ? 1 - W.twinkle[0] * 0.6 * (0.5 + 0.5 * Math.sin(this._twk(dt, W.twinkle[1]))) : 1;
+    const al = W.alpha * tw * seen;
+    let R = 0;
+    C.rings.forEach((ring, ri) => {
+      R = Math.max(R, ring.r);
+      const edge = ring.ch === 'edge', col = edge ? 0 : lb.col(ring.ch);
+      // (the inner rings turn a little against each other: it shimmers, the outline stays still)
+      const turn = edge || ri === 0 ? 0 : this.t * (ri & 1 ? -0.8 : 0.6);
+      for (let k = 0; k < ring.n; k++) {
+        const th = (k / ring.n) * TAU + Math.PI / 2 + turn, ox = Math.cos(th) * ring.r, oy = Math.sin(th) * ring.r;
+        let c = col;
+        if (edge) {
+          // the tangent's slope, 0..180 degrees: - / | \
+          const sl = ((Math.atan2(Math.cos(th), -Math.sin(th)) * 180) / Math.PI + 360) % 180;
+          c = lb.col(sl < 22.5 || sl >= 157.5 ? '-' : sl < 67.5 ? '/' : sl < 112.5 ? '|' : '\\');
+        }
+        const c3 = ring.core || ri === 0 ? W.hot : W.color, a = ring.core || ri === 0 ? 1 : 0.5 + 0.3 * w.lit;
+        lb.put(w.x + rx * ox + ux * oy, w.y + ry * ox + uy * oy, w.z + rz * ox + uz * oy, 1, c, 0, c3, al * a);
+      }
+    });
+    // the halo: faint dots on a wider circle, turning slowly, each breathing a little on its own
+    const H = C.halo, RH = H.abs ? H.r : R * H.r, dot = lb.col('.');
+    for (let k = 0; k < H.n; k++) {
+      const ang = (k / H.n) * TAU + this.t * H.spin, ox = Math.cos(ang) * RH, oy = Math.sin(ang) * RH;
+      const br = 0.6 + 0.4 * Math.sin(this.t * 2.3 + k * 1.7);
+      lb.put(w.x + rx * ox + ux * oy, w.y + ry * ox + uy * oy, w.z + rz * ox + uz * oy, 1, dot, 0, W.color, al * H.a * br * (1 + w.lit));
+    }
+    return true;
   }
 
   /** How much of a letter at (x, y, z) shows (0..1): none where the hero's body stands between it and the camera (the
@@ -477,7 +690,7 @@ export class Presence {
     const v = P.vel, sp = v ? Math.hypot(v.x ?? 0, v.z ?? 0) : 0;
     const yw = Number.isFinite(P.yaw) ? P.yaw : 0, fx = Math.sin(yw), fz = Math.cos(yw);
     F.still = sp < 0.2 && P.state === 'idle' ? F.still + dt : 0;
-    F.t += dt;
+    F.t += dt * (WISP_MOV.id === 'drift' ? WISP_DRIFT.pace : 1);
     // the hero's call (antics.js: the blade, the palm, his face): before anything of its own
     const AN = P.anim?.antic, call = AN && AN.kind && AN.w > 0.05 ? AN.kind : '';
     if (call) {
@@ -542,7 +755,8 @@ export class Presence {
       F.wait = FT.gap[0] + (FT.gap[1] - FT.gap[0]) * rnd();
       const can = _can;
       can.length = 0;
-      if (fairyHas('loops')) can.push('loop', 'eight', 'dart');
+      // (drifting, it plays only while he stands or walks: running, it keeps up with him)
+      if (fairyHas('loops') && (WISP_MOV.id !== 'drift' || sp < 2.5)) can.push('loop', 'eight', 'dart');
       if (fairyHas('perch') && F.still > FT.perch.after) can.push('perch', 'perch');
       if (fairyHas('explore') && sp < 2.5) can.push('explore');
       if (!can.length) return;

@@ -162,7 +162,9 @@ not stack history here (that is the devlog's job). Keep each section short.
   [owner, 2026-12-06] At rest the blade shows its FLAT, like costume 11 ("the sword side is full visible"): `tripoRest`
   sets the hand on its wrist from the forearm outside the cuts, the forearm a little straighter so the hilt's end
   shows below the fist ("i'm not seeing the bottom tip of the sword"); this reverses `gripRoll`'s edge-on blade at rest
-  only (the cuts keep the turned fist).
+  only (the cuts keep the turned fist). Its forearm turn (`_restHand`) takes back the elbow solver's ±92° flips and turns
+  only as fast as it moves the blade (`restTwist`, ADR-rest-twist-idle, 2026-12-10: "the sword twirls randomly" in the
+  idles); letting the blade go to the pose's in the tricks was tried and is itself a half-turn twirl: don't.
   [owner, 2026-12-06] The sword hand is the SEGMENTED model's own right hand (`gcdsegmentApose.glb`, `tripoHand=seg`,
   `tripoHand.js` from `scripts/blender/build-tripo-hand.mjs`): "the right hand should look like this. its completely
   broken". The body is cut from `gcd.glb`, whose sword is fused into the hand, so its glove came out in shards; costume
@@ -277,7 +279,12 @@ not stack history here (that is the devlog's job). Keep each section short.
   the sword); a blade "in line" with the forearm reads as a pole.
 - **[owner, 2026-11-30] Idles** (ADR-319): antics toss / shoulder / glance / perch and fairy loops / perch /
   explore / startle. Turned down: kata, stretch, palm, shoo, fairy sparkles, hiding the fairy. The fairy
-  glides at ≤ 2.4 m/s (springs read "too fast").
+  glides at ≤ 2.4 m/s (springs read "too fast"). Its look: a small round orb of dots with a faint halo, no trail (the owner, 2026-12-11; ADR-wisp-circle:
+  the star "looks like a leaf"; stroke letters were "too blocky", larger was turned down: keep it this small). It
+  drifts on its own (`?wispMove=old` the circle before: "too fast and like its stuck on him"): a slow wandering place
+  near him that follows lazily on a soft spring, its own moves at 0.6 pace, no loops or darts while he runs. He
+  never runs through it (`WISP_CLEAR`, `?wispClear=0` off): it slips aside off his path and is never within 0.45 m
+  of his axis, except where it is meant to touch him (sitting on him, his calls).
 - **[owner, 2026-11-21] Letter size B and a dark figure** (ADR-129): one dark figure of chunky letters, a dim
   rim, light only where something happens. The glowing swing arc is the owner's: do not dim it. Judge his look
   at 1440p as well as 720p (a look tied to a pixel size is a different look per screen).
@@ -345,6 +352,12 @@ not stack history here (that is the devlog's job). Keep each section short.
   turned down in the flights ("not better ... the head looks completely detached": the sky hunt's takeoff): they
   keep it free and are their own pass. Left on purpose: the maw bites' fast snap (the strike pass, ADR-257, the
   owner's pick: "leave the bite as it is").
+- **[owner, 2026-12-11] Vaelgrim's polish pass** (ADR-wyrm-polish; each switch's `0` the wyrm before): the tail's
+  open curve, smooth whip and slow dog's wag at rest (`?tailFlow=b`: "Keep the RIGHT: do b"; `a` without the wag),
+  the hind legs carrying the weight (`?wyrmHind=a`), the fire built inside the jaws and pulled out of them
+  (`?fireMouth=a`), the swat's paw kept off a limp fold as it lands (`?clawWrist=a`). All drawn only: the rig's gait,
+  hit spheres and seeded fights are untouched (a hind-leg build that moved the gait changed seeded fights). Turned
+  down: the bites' neck, the wings' fold, the leap's arc; the warning smoke set aside (below).
 - **[owner, 2026-12-05] Wen Yao is his Tripo model** (ADR-fox-tripo; `?foxModel=0` today's figure; the headless suites
   build today's): his body and his selves' cut from the rigged model, its walk and run, and all four clip attacks kept
   (Paw Through the Gate, Under the Willow, Fox Tail High, The Turning Leaf). The model's own scarf tails were cut out:
@@ -448,9 +461,12 @@ not stack history here (that is the devlog's job). Keep each section short.
 
 ## UI
 
-- **[owner, 2026-11-14] The HUD is bare and faint** (ADR-096, 098): the lock-on mark fades within 3 s; a tiny
-  faint minimap; touch controls are outlines that do not cover the game; portrait is a real layout. A new
+- **[owner, 2026-11-14] The HUD is bare and faint** (ADR-096, 098): the lock-on mark fades within 3 s; no
+  minimap (removed 2026-12-10, "not required"; ADR-no-minimap: do not bring it back); touch controls are outlines that do not cover the game; portrait is a real layout. A new
   marker defaults to small, dim and temporary.
+- **[owner, 2026-12-11] The combat log is an ASCII box** (ADR-log-looks): B with header 1 (`.--[ GENERAL ]--( Combat
+  )--.`), no panel behind it; picked over a bare log, a glyph feed and a lit rule, and over a terminal and a titled
+  double-rule header.
 
 ## Scrapped: do not revive unless the owner raises it
 
@@ -467,6 +483,9 @@ not stack history here (that is the devlog's job). Keep each section short.
 - The wyrm's foreleg IK override `?wyrmArms=b` (elbow held open, the lifted paw straightened; 2026-12-06: "got worse").
 - The wyrm's paw paths lifted to the shoulder with the body still `?wyrmPaws=b` (2026-12-06: "still look bad"; the
   paw went over the chest while the body hardly moved).
+- The wyrm polish pass's bites' neck, wings' fold and leap arc (`biteNeck`, `wingFold`, `leapArc`; 2026-12-11), and
+  its warning smoke: b "doesn't look like natural smoke ... it just scatters"; c (puffs) and d (a column) set aside
+  ("we'll worry about it later"; local branch `wp/smoke-scrapped`).
 
 ## Tuned on purpose
 

@@ -8,6 +8,7 @@
 // once, a tail slam ~50 at once. The ground they set burning is the hazards' strip (hazards.js).
 
 import { SCALE } from './tuning.js';
+import { mfSnapBurst } from './polish/mouthfire.js';
 
 const S = SCALE;
 const EMBER_STAR = ".'*•";
@@ -30,7 +31,7 @@ export function snapFire(fx, st, dt, mouth, yaw, pitch, range, u, first) {
   const fade = u > 0.75 ? Math.max(0.2, 1 - (u - 0.75) / 0.25) : 1;
   // speed so that drag 1.5 over the life carries a blob to ~range (v / drag x (1 - e^-drag life))
   const vMax = (range * 1.5) / 0.6;
-  if (first) {
+  if (first && !mfSnapBurst(fx, mouth, yaw, pitch, vMax)) {
     // the burst: fire balls out of the maw all at once, wider than the stream that follows
     for (let i = 0; i < 14; i++) {
       const y = yaw + rand(-0.35, 0.35), pj = pitch + rand(-0.12, 0.1), cp = Math.cos(pj), sp = rand(0.25, 0.6) * vMax;

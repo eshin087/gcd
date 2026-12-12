@@ -90,6 +90,29 @@ function glove(o) {
   loops.sort((a, b) => b.n * b.rad - a.n * a.rad);
   return { o, W, cen, cuff: loops[0] };
 }
+/** The points of the body's skinned mesh (gear/tripoBodySkin.js) that came off joint `j`, in the world as the GPU bends
+ *  them (each its four joints' matrices, weighted); none without the skin. */
+let BODY_SKIN;
+function skinnedOf(j) {
+  if (BODY_SKIN === undefined) {
+    BODY_SKIN = null;
+    r.root.traverse((o) => { if (o.userData.bodySkin) BODY_SKIN = o.userData.bodySkin; });
+  }
+  const B = BODY_SKIN, k = B?.nodes.indexOf(j) ?? -1;
+  if (k < 0) return [];
+  const ri = new THREE.Matrix4().copy(r.root.matrixWorld).invert(), M = B.nodes.map((n, i) => new THREE.Matrix4().multiplyMatrices(r.root.matrixWorld, new THREE.Matrix4().multiplyMatrices(ri, n.matrixWorld)).multiply(B.binv[i]));
+  const out = [], p = V(), q = V();
+  for (let i = 0; i < B.verts; i++) {
+    if (B.own[i] !== k) continue;
+    p.set(0, 0, 0);
+    for (let c = 0; c < 4; c++) {
+      const w = B.wts[i * 4 + c];
+      if (w) p.addScaledVector(q.set(B.rest[i * 3], B.rest[i * 3 + 1], B.rest[i * 3 + 2]).applyMatrix4(M[B.idx[i * 4 + c]]), w);
+    }
+    out.push(p.clone());
+  }
+  return out;
+}
 /** The glove against its forearm: the angle between the glove's way out of its cuff and the forearm's line (deg), and how
  *  far the forearm's line passes from the cuff (cm). A hand on its wrist: both small. */
 function onArm(g, fore) {
@@ -98,6 +121,9 @@ function onArm(g, fore) {
   const AV = [];
   // (the wrist between them, TRIPO_WRIST_FILL, left out: it meets the cuff by design, the gap is the arm's)
   fore.traverse((o) => { if (o.isMesh && o.visible && !o.userData.wristFill && tris(o) !== GLOVE_TRIS && o.geometry.attributes.position) { const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i++) AV.push(V().fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld)); } });
+  // (with the body skinned, `?tripoSkin=`: the sleeve is no longer on the forearm's joint but in the body's skinned mesh,
+  // ADR-tripo-body-skin: its points that came off this forearm, placed as the GPU bends them)
+  AV.push(...skinnedOf(fore));
   let gs = 0;
   for (const c of g.cuff.pts) { let b = 9; for (const a of AV) b = Math.min(b, a.distanceTo(c)); gs += b; }
   const elbow = V();
@@ -334,6 +360,34 @@ function fadeCross() {
   return moved;
 }
 SO.fade = fadeCross();
+/** An idle action at ease, by name (anim.js playIdle, the Lab's buttons; the stance held at ease as the Lab holds it): the
+ *  rendered blade's worst turn in one frame through it and the second after, and its worst roll round its own line (deg).
+ *  (The owner, 2026-12-10: "while idle, gcd's sword movement twirls randomly ... throughout the different idle animations";
+ *  ADR-rest-twist-idle.) */
+function idleTwirl(name, secs) {
+  p.debug.teleport(0, 0);
+  p.debug.fightStance = false;
+  G.run(1.5, aim);
+  p.anim.playIdle(name);
+  let step = 0, roll = 0, prev = null, played = false;
+  for (let f = 0; f < secs * 60; f++) {
+    G.run(1 / 60, aim);
+    played ||= p.anim.fidget?.name === name;
+    p.object3d.updateMatrixWorld(true);
+    const e = r.sword.matrixWorld.elements;
+    const x = new THREE.Vector3(e[0], e[1], e[2]).normalize(), z = new THREE.Vector3(e[8], e[9], e[10]).normalize();
+    if (prev) {
+      step = Math.max(step, (prev.z.angleTo(z) * 180) / Math.PI);
+      const a = prev.x.clone().addScaledVector(z, -prev.x.dot(z)), b = x.clone().addScaledVector(z, -x.dot(z));
+      if (a.lengthSq() > 1e-8 && b.lengthSq() > 1e-8) roll = Math.max(roll, (a.angleTo(b) * 180) / Math.PI);
+    }
+    prev = { x, z };
+  }
+  p.debug.fightStance = null;
+  settle();
+  return { played, step, roll };
+}
+const IT = { shoulder: idleTwirl('shoulder', 5), eight: idleTwirl('eight', 4.5) };
 if (TABLE) for (const [k, v] of Object.entries({ ...M, gcHold: GC.hold, gcTap: GC.tap, slide, runArm: RA })) out(`   ${k.padEnd(9)} ${JSON.stringify(v, (_, x) => (typeof x === 'number' ? +x.toFixed(1) : x))}`);
 
 const f1 = (x) => x.toFixed(1), f0 = (x) => x.toFixed(0);
@@ -428,6 +482,12 @@ out('\n== out of a light swing, after the idle antics (the owner, 2026-12-08) ==
 assert(SO.plain <= 25, `a light swing from the stand: the blade turns ${f1(SO.plain)}° a frame at worst after the cut (≤ 25)`);
 assert(SO.wound <= 25, `the same with the rest twist wound two turns: ${f1(SO.wound)}° a frame at worst (≤ 25; "the sword will twirl like a windmill": TripoGrip._restHand wraps its twist)`);
 assert(SO.fade <= 0.2, `mid-fade (w 0.5) the twist past ±π stays on its side: moved ${SO.fade.toFixed(3)} rad in one step (≤ 0.2; a wrap would jump ~2π and snap the forearm)`);
+
+out('\n== the sword through the idles (ADR-rest-twist-idle) ==');
+// (?restTwist=0: the shoulder carry 133° a frame and 51° of roll, the eight 129° and 72°; the pose's own sword (?tripoRest=0) 13°, 7°)
+for (const [k, v] of Object.entries(IT)) assert(v.played, `the idle '${k}' played (anim.playIdle at ease)`);
+assert(IT.shoulder.step <= 35 && IT.shoulder.roll <= 30, `the shoulder carry: the blade turns ${f1(IT.shoulder.step)}° a frame at worst (<= 35), rolls ${f1(IT.shoulder.roll)}° round its line (<= 30) ("the sword twirls randomly" while idle: ?restTwist)`);
+assert(IT.eight.step <= 35 && IT.eight.roll <= 25, `the figure-eight: ${f1(IT.eight.step)}° a frame (<= 35), rolls ${f1(IT.eight.roll)}° (<= 25) (?restTwist)`);
 
 out(`\nconsole errors: ${H.errors.length}`);
 if (H.errors.length) H.errors.slice(0, 5).forEach((e) => out('  ', e));
