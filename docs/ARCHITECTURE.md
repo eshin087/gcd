@@ -3374,11 +3374,11 @@ owner's pick of 2026-11-23). `cue-blue` and `time-blue` have no file: the synth 
   `plunge-dive` (its peak `DEFENSE.plunge.dive` s on: the landing), `player:plungeHit` → `plunge-hit` (× `EXEC`
   on an execution). `combat:clash` → `clash` (heavy × 1.25). `dragon:guard` not a deflect → `boss-guard`
   (heavy × `GUARD_HEAVY`); a deflect → the synth `deflected`.
-- `?sfx=old` (the default since ADR-178) / `?sfx=new` (`samples.js` `sfxMode()` / `setSfxMode()`, `DEFAULT_SFX`;
+- `?sfx=old` (the default from ADR-178 to 2026-12-12, when `eleven` became it) / `?sfx=new` (`samples.js` `sfxMode()` / `setSfxMode()`, `DEFAULT_SFX`;
   the Lab's `sfx` row flips it live): `old` is exactly the sounds before: a tick on every tell, the flash's ping on
   every blow, all synth, no sound of a duelist's blade; `new` the recorded / designed sounds. The bank fetches
   nothing while the mode is `old` and loads when `setSfxMode('new')` runs.
-- `?sfx=eleven` (ADR-eleven-sfx; `samples.js` `SFX_MODES`, `recOn()` is true only for `new`): the ElevenLabs set the
+- `?sfx=eleven`, the default since 2026-12-12 (ADR-eleven-sfx; `samples.js` `SFX_MODES`, `recOn()` is true only for `new`): the ElevenLabs set the
   owner picked for gcd and the Cinder Wyrm (`audio/elevenList.js`, files `assets/audio/sfx-eleven/` built by
   `scripts/audio/build-eleven.py` into `audio/elevenFiles.js`). Every cue and blow behaves as `old`; inside
   `AudioEngine.play(name, opts)` the pick that stands in for that recipe (`elevenKey(name, opts, wyrm)`) plays its

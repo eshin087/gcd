@@ -444,7 +444,8 @@ not stack history here (that is the devlog's job). Keep each section short.
 
 ## Sound
 
-- **[owner, 2026-11-24] Sound effects are the original synth** (ADR-178, `?sfx=new` turns the recordings on);
+- **[owner, 2026-11-24] Sound effects are the original synth** (ADR-178, `?sfx=new` turns the recordings on;
+  superseded 2026-12-12 for gcd and the Cinder Wyrm by the ElevenLabs set below, `?sfx=old` the synth alone);
   the recorded MUSIC stays (ADR-117: dark ambience to explore, brooding / choral in fights; no chiptune, no
   rock). Five rounds of swing and warning sounds were all turned down: before another, ask the owner what
   they want (a reference, an instrument) instead of offering a menu.
@@ -458,6 +459,8 @@ not stack history here (that is the devlog's job). Keep each section short.
   (Edge rush, Throat snap, Giant turn, Deep focus held on its 0.9-1.9 s loop while charging, Chest hit). A light cut
   landing on the wyrm plays ONE blended hit (`?cutMix=c`: the scale's thud half as loud and cut at 0.16 s under the
   blade's, the whoosh faded at contact): the three layers together read cluttered (`?cutMix=0` brings them back).
+  2026-12-12: the owner made this set THE DEFAULT (`DEFAULT_SFX = 'eleven'`); every cue behaves as the synth's
+  (a tick on every tell), the other bosses keep their synth sounds, `?sfx=old` plays the synth alone.
 
 ## UI
 
