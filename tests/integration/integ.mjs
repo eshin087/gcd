@@ -16280,6 +16280,122 @@ async function scenarioSfx() {
   }
   return G;
 }
+
+// ================================================================== scenario: eleven (ADR-eleven-sfx)
+async function scenarioEleven() {
+  out('\n== scenario ELEVEN (the ElevenLabs set, ?sfx=eleven: the picks stand in for their synth recipes, the wyrm\'s only on the wyrm) ==');
+  const SMP = await imp('src/audio/samples.js');
+  const EL = await imp('src/audio/elevenList.js');
+  const man = JSON.parse(fs.readFileSync(`${ROOT}/scripts/audio/elevenlabs-sfx.json`, 'utf8'));
+  assert(SMP.sfxMode() === SMP.DEFAULT_SFX && SMP.DEFAULT_SFX === 'old', 'the ElevenLabs set is off by default');
+  // the data: every pick built, every file on disk, every sound with its numbers
+  const picked = Object.entries(man.slots).filter(([, s]) => !s.keepToday && s.keep?.length).map(([k]) => k);
+  const missing = picked.filter((k) => !EL.ELEVEN_FILES[k] || !fs.existsSync(`${ROOT}/${EL.ELEVEN_ROOT}${EL.ELEVEN_FILES[k].file}`));
+  assert(picked.length >= 30 && !missing.length, `every picked take is built and on disk (${picked.length} picks; missing: ${missing.join(', ') || 'none'})`);
+  const noNum = Object.keys(EL.ELEVEN_FILES).filter((k) => !(EL.ELEVEN[k]?.gain > 0));
+  assert(!noNum.length, `every built sound has its level (${noNum.join(', ') || 'all'})`);
+  const kept = Object.entries(man.slots).filter(([, s]) => s.keepToday).map(([k]) => k);
+  assert(kept.every((k) => !EL.ELEVEN_FILES[k]), `the sounds the owner kept as today's stay synth (${kept.join(', ')})`);
+  // the mapping: which synth recipe each pick stands in for
+  const K = (n, o, w = true) => EL.elevenKey(n, o, w);
+  assert(K('swing', {}) === 'swing' && K('swing', { heavy: true }) === 'swing-heavy' && K('swing', { thrust: true }) === 'swing-thrust', 'the hero\'s swing: light, heavy, thrust');
+  assert(K('cut', { weight: 'light' }) === 'cut-light' && K('cut', { weight: 'execute' }) === 'cut-heavy', 'a landed cut\'s blade by its weight');
+  assert(K('hit', { body: 'scale' }) === 'hit' && K('hit', { body: 'cloth' }) === null && K('hit', { body: 'scale', part: 'wing' }) === null, 'a cut on the wyrm\'s scales (not a wing, not a duelist\'s cloth)');
+  assert(K('parry', { tell: 'normal', melee: true }) === 'parry' && K('parry', { tell: 'blue', melee: true }) === 'parry' && K('parry', { perfectMelee: true, melee: true }) === 'parry' && K('parry', { melee: false }) === null, 'the parry: one sound for the ordinary, blue and perfect parry; a bullet\'s keeps the synth');
+  assert(['blue', 'red', 'normal'].every((t) => K('flash', { tell: t }) === null) && K('tellBlue', {}) === null && K('tellRed', {}) === null && !EL.ELEVEN_FILES.tellBlue && !EL.ELEVEN_FILES.tellRed, 'the blue / red warnings and their timing flashes keep the original synth (round 16)');
+  const ch = EL.ELEVEN_FILES.charge;
+  assert(ch && Array.isArray(ch.loop) && ch.loop[0] === 0.9 && ch.loop[1] === 1.9 && /\.wav$/.test(ch.file), `the charge holds on its loop, a WAV (no MP3 delay to shift it): ${JSON.stringify(ch)}`);
+  const r16 = ['swing-heavy', 'bite', 'beast-tail', 'charge', 'hurt'].filter((k) => !man.slots[k].source || !fs.existsSync(`${ROOT}/${EL.ELEVEN_ROOT}${EL.ELEVEN_FILES[k]?.file}`));
+  assert(!r16.length, `round 16's designed picks are built from their sources (${r16.join(', ') || 'all five'})`);
+  assert(K('dragonStep', {}, true) === 'dragonStep' && EL.ELEVEN.dragonStep?.silent, 'the wyrm\'s step is silent');
+  assert(K('footstep', {}) === null && K('heal', {}) === null && K('windup', {}) === null, 'the footstep, the heal and the windup keep their synth');
+  assert(K('roar', {}) === 'roar' && K('roar', {}, false) === null && K('land', {}, false) === null && K('dragonSwipe', { beast: 'tail' }) === 'beast-tail' && K('dragonSwipe', {}) === null, 'the wyrm\'s sounds only on the wyrm; its swipe by claw / tail');
+  // the engine, headless: the bank fetches nothing, so every recipe plays its synth as before
+  SMP.setSfxMode('eleven');
+  assert(!SMP.recOn(), '?sfx=eleven keeps the recorded set of ?sfx=new off');
+  const G = build();
+  const { game, input } = G;
+  input.tap('Space');
+  G.tick(DT);
+  const A = game.audio, ctx = AUDIO.ctx;
+  try {
+    assert(ctx && A.eleven && A.eleven.total === 0 && !A.samples.total, 'both banks are built and load nothing headless');
+    let srcs = 0;
+    const st0 = A.eleven.start;
+    A.eleven.start = function (...x) { srcs++; return st0.apply(this, x); };
+    try {
+      ctx.currentTime += 1;
+      const s0 = srcs;
+      assert(A.play('roar', {}) && srcs === s0, 'with no file loaded the roar is the synth (no ElevenLabs file started)');
+      // a pick injected as loaded: it plays its file in place of the recipe
+      A.eleven.recs.set(EL.ELEVEN_FILES.roar.file, { buf: ctx.createBuffer(1, 4410, 44100), off: 0, peak: 0.1 });
+      A.eleven.loaded = 1;
+      ctx.currentTime += 1;
+      const s1 = srcs;
+      assert(A.play('roar', {}) && srcs === s1 + 1, `a loaded pick plays its file in place of the synth (${srcs - s1} started)`);
+      ctx.currentTime += 1;
+      const s3 = srcs;
+      A.play('heal', {});
+      assert(srcs === s3, 'a sound the owner kept as today\'s (the heal) stays synth');
+      // the blue flare's ping is part of the timing flash: the synth's, even with the parry's file loaded (round 16)
+      A.eleven.recs.set(EL.ELEVEN_FILES.parry.file, { buf: ctx.createBuffer(1, 4410, 44100), off: 0, peak: 0.05 });
+      ctx.currentTime += 1;
+      const s4 = srcs;
+      game.dragon.emit('combat:flash', { source: 'dragon', attack: 'probe', tell: 'blue', x: 0, y: 1, z: 0, flare: true });
+      assert(srcs === s4, `a blue flare's timing flash stays the synth (${srcs - s4} ElevenLabs files started)`);
+      ctx.currentTime += 1;
+      assert(A.play('parry', { tell: 'blue' }) && srcs === s4 + 1, 'the parry itself plays its file (t17)');
+      // ?cutMix=: a landed light cut on the wyrm's scales as both layers / one impact / one blended hit
+      const rHit = { buf: ctx.createBuffer(1, 44100, 44100), off: 0, peak: 0.066 };
+      const rCut = { buf: ctx.createBuffer(1, 44100, 44100), off: 0, peak: 0.085 };
+      A.eleven.recs.set(EL.ELEVEN_FILES.hit.file, rHit);
+      A.eleven.recs.set(EL.ELEVEN_FILES['cut-light'].file, rCut);
+      const got = [];
+      const st1 = A.eleven.start;
+      A.eleven.start = function (v, t, r, g, rate, so) { got.push({ r, t, cut: so?.cut || 0 }); return st1.call(this, v, t, r, g, rate, so); };
+      const cutOn = (mix, ev = {}) => {
+        EL.setCutMix(mix);
+        ctx.currentTime += 1;
+        got.length = 0;
+        game.events.emit('player:hitDragon', { damage: 30, part: 'body', point: { x: 0, y: 1, z: 0 }, combo: 1, crit: false, heavy: false, weight: 'light', kind: 'light', ...ev });
+        return { hit: got.find((s) => s.r === rHit), cut: got.find((s) => s.r === rCut) };
+      };
+      try {
+        assert(EL.cutMix() === 'c' && EL.DEFAULT_CUT_MIX === 'c', 'cutMix: the blended hit c is the default (the owner\'s pick)');
+        let m = cutOn('0');
+        assert(m.hit && m.cut && !m.hit.cut, 'cutMix 0: the scale\'s thud and the blade\'s, as before');
+        m = cutOn('a');
+        assert(m.hit && !m.cut, 'cutMix a: the scale\'s thud alone');
+        m = cutOn('b');
+        assert(!m.hit && m.cut, 'cutMix b: the blade\'s thud alone');
+        m = cutOn('c');
+        const dp = (EL.ELEVEN_FILES['cut-light'].peak_ms - EL.ELEVEN_FILES.hit.peak_ms) / 1000;
+        const lead = m.hit && m.cut ? m.hit.t - m.cut.t : NaN;
+        assert(m.hit && m.cut && m.hit.cut > 0 && Math.abs(lead - dp) < 1e-6,
+          `cutMix c: both, the scale's cut short and the two peaks together (scale ${(lead * 1000).toFixed(1)} ms after the blade, peaks ${(dp * 1000).toFixed(0)} ms apart)`);
+        m = cutOn('b', { heavy: true, weight: 'slam', kind: 'slam' });
+        assert(m.hit, 'cutMix b: a heavy blow keeps its scale thud');
+        m = cutOn('a', { part: 'wing' });
+        assert(m.cut && !m.hit, 'cutMix a: a wing keeps its blade layer (and the synth membrane)');
+      } finally {
+        A.eleven.start = st1;
+        EL.setCutMix(EL.DEFAULT_CUT_MIX);
+      }
+      SMP.setSfxMode('old');
+      ctx.currentTime += 1;
+      const s2 = srcs;
+      A.play('roar', {});
+      assert(srcs === s2, '?sfx=old: the synth roar again');
+    } finally {
+      A.eleven.start = st0;
+      A.eleven.recs.clear();
+      A.eleven.loaded = 0;
+    }
+  } finally {
+    SMP.setSfxMode(SMP.DEFAULT_SFX);
+  }
+  return G;
+}
 const num0 = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
 // ================================================================== scenario: spells (ADR-197)
@@ -17745,6 +17861,7 @@ const SCENARIOS = {
   thump: scenarioThump,
   streaksound: scenarioStreakSound,
   sfx: scenarioSfx,
+  eleven: scenarioEleven,
   flight: scenarioFlight,
   tongues: scenarioTongues,
   fxlooks: scenarioFxLooks,

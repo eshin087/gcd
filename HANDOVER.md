@@ -449,6 +449,15 @@ not stack history here (that is the devlog's job). Keep each section short.
   rock). Five rounds of swing and warning sounds were all turned down: before another, ask the owner what
   they want (a reference, an instrument) instead of offering a menu.
 - **[owner] Serious, weighty sounds**: pitch climbs and bells read "for kids".
+- **[owner, 2026-12-10] The ElevenLabs set for gcd and the Cinder Wyrm** (ADR-eleven-sfx, `?sfx=eleven`): 39 takes
+  picked by ear over eleven rounds; the footstep, the heal and the wyrm's windup stay today's synth (their pick). The
+  wyrm's voice shares one finish so its takes sound like one animal; ElevenLabs' Voice Changer was tried and turned
+  down. The owner wrote many prompts themself and asked for them as written: see `scripts/audio/elevenlabs-sfx.json`.
+  2026-12-11 (rounds 12-16): the blue / red warnings and their timing flashes stay the original synth; the wyrm's
+  step is silent in this set; one parry sound for every blade parry (t17); five designed picks from the Astra round
+  (Edge rush, Throat snap, Giant turn, Deep focus held on its 0.9-1.9 s loop while charging, Chest hit). A light cut
+  landing on the wyrm plays ONE blended hit (`?cutMix=c`: the scale's thud half as loud and cut at 0.16 s under the
+  blade's, the whoosh faded at contact): the three layers together read cluttered (`?cutMix=0` brings them back).
 
 ## UI
 

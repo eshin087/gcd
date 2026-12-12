@@ -1,5 +1,7 @@
 import { NodeBag } from './voice.js';
 import { holdAt, num } from './dsp.js';
+import { sfxMode } from './samples.js';
+import { ELEVEN, elevenFile } from './elevenList.js';
 
 // Heavy-attack charge hum: starts on 'player:charge', rises in pitch / brightness while LMB is
 // held, and stops on release ('player:attack') or interruption (the engine also polls the
@@ -11,6 +13,7 @@ const RISE = 0.9; // s to reach the top of the sweep (when the event gives no us
 const LEVEL = 0.8; // output level at full charge
 const MAX_AGE = 4; // s safety stop (unpaused time)
 const REPEAT = 0.25; // s: a repeated 'player:charge' this soon is the same charge, not a new one
+const HELD_RELEASE = 0.08; // s: the release of a held charge file (Deep focus: as auditioned, round 16)
 const HOLD_STATES = new Set(['charge', 'attack', 'heavy']); // player states the hum survives
 
 export class ChargeHum {
@@ -43,6 +46,31 @@ export class ChargeHum {
     b.out.connect(E.sfxBus);
     if (E.reverbIn) b.out.connect(b.gain(0.18)).connect(E.reverbIn);
 
+    // ?sfx=eleven with a picked charge file: the file is the rise (it builds on its own); a file with a loop
+    // (Deep focus, round 16: 0.9 .. 1.9 s, phase-matched) holds on it for as long as the charge is held; the
+    // release fades it (stop(), as the hum)
+    const rec = sfxMode() === 'eleven' ? E.eleven?.pick('charge') : null;
+    if (rec) {
+      const lp = elevenFile('charge')?.loop;
+      if (Array.isArray(lp) && lp[1] > lp[0] && lp[1] <= rec.buf.duration) {
+        const s = ctx.createBufferSource();
+        s.buffer = rec.buf;
+        s.loop = true;
+        s.loopStart = lp[0];
+        s.loopEnd = lp[1];
+        s.connect(b.gain(num(ELEVEN.charge?.gain, 1))).connect(b.out);
+        s.start(now, Math.min(rec.off, lp[0]));
+        b.sources.push(s);
+        b.nodes.push(s);
+        b.held = true;
+      } else E.eleven.start(b, now, rec, num(ELEVEN.charge?.gain, 1), 1, { dest: b.out });
+      b.out.gain.setValueAtTime(0, now);
+      b.out.gain.linearRampToValueAtTime(LEVEL, now + 0.03);
+      this.cur = b;
+      this.paused = false;
+      this.grace = 0.12;
+      return;
+    }
     // body: two detuned saws an octave apart through a lowpass that opens as the charge builds
     const lp = b.filter('lowpass', 380, 4);
     lp.frequency.setValueAtTime(380, now);
@@ -83,6 +111,7 @@ export class ChargeHum {
   stop(fade = 0.08) {
     const b = this.cur;
     if (!b) return;
+    if (b.held) fade = Math.max(fade, HELD_RELEASE); // the held file lets go over its own release, not a click
     this.cur = null;
     this.paused = false;
     const now = this.E.ctx.currentTime;

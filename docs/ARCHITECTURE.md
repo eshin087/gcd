@@ -3378,6 +3378,14 @@ owner's pick of 2026-11-23). `cue-blue` and `time-blue` have no file: the synth 
   the Lab's `sfx` row flips it live): `old` is exactly the sounds before: a tick on every tell, the flash's ping on
   every blow, all synth, no sound of a duelist's blade; `new` the recorded / designed sounds. The bank fetches
   nothing while the mode is `old` and loads when `setSfxMode('new')` runs.
+- `?sfx=eleven` (ADR-eleven-sfx; `samples.js` `SFX_MODES`, `recOn()` is true only for `new`): the ElevenLabs set the
+  owner picked for gcd and the Cinder Wyrm (`audio/elevenList.js`, files `assets/audio/sfx-eleven/` built by
+  `scripts/audio/build-eleven.py` into `audio/elevenFiles.js`). Every cue and blow behaves as `old`; inside
+  `AudioEngine.play(name, opts)` the pick that stands in for that recipe (`elevenKey(name, opts, wyrm)`) plays its
+  file (`ElevenBank`) through the recipe's own gap, bus, pan, distance and reverb at `ELEVEN[key].gain` (matched to
+  the synth). The wyrm's sounds only while the boss is the wyrm (`_wyrm()`: not a duelist, level `cinderwood`);
+  its voice (`DRAGON_VOICE`) through one shared finish (`DRAGON_FINISH`). `opts.elev === false` keeps the synth
+  (the world's fire sizzle). No file, not loaded, or no fetch: the synth recipe.
 
 **Recorded music (ADR-117).** The sound effects stay synthesised. The background music is recorded:
 each level's exploring track and one track per boss phase, all CC0 from OpenGameArt, picked by the

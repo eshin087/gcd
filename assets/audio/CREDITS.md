@@ -70,3 +70,48 @@ encodes them into `assets/audio/sfx/` (the game plays its synth sounds for any s
 | The plunge lands | [150 combat sound effects](https://opengameart.org/content/150-combat-sound-effects) (impact_punch_heavy_002_48kHz_16bit_0.46s_565485a1_s02.wav) | untamedpixels | CC0 1.0 | page lists CC0 only; LICENSES.txt inside: all 150 wavs CC0 1.0, a compilation by untamedpixels; the file used comes from Kenney "Impact Sounds" [s02], listed CC0. | `sfx/plunge-hit-1.mp3` |
 | Two cuts meet | [Medieval sound effects weapon impacts](https://opengameart.org/content/medieval-sound-effects-weapon-impacts) (Norse Sword Katana Blade on Blade.wav) | MedicineStorm | CC0 1.0 | page lists CC0 only. Uploader MedicineStorm is not the author: the CC0 statement is quoted from StillNorthMedia ("use freely, no royalties, no credit") and its sister FreeFirearmsSFX project ("CC0 NO RIGHTS RESERVED"); the original site survives only on archive.org. The two 7z archives hold only the 48 WAVs (192 kHz 24-bit mono), no licence or readme file. Same source family as the katana / axe swings the owner picked. | `sfx/clash-1.mp3` |
 | The boss holds your strike on his guard | Made for gcd: "Lacquered wood guard" (Your blade knocks on a hard lacquered guard: hollow and wooden, nothing gained.) | gcd | made for gcd | (designed for the game) | `sfx/boss-guard-1.mp3` |
+
+## ElevenLabs sounds
+
+Made for gcd with ElevenLabs text to sound effects (model `eleven_text_to_sound_v3`, a paid plan with commercial use), each take picked by ear by the owner (`?sfx=eleven`; scripts/audio/elevenlabs-sfx.json holds every prompt). The picks marked as designed (round 16) were made for gcd from those takes and synthesized layers. Built by scripts/audio/build-eleven.py.
+
+| File | When it plays | Pick | Prompt |
+|---|---|---|---|
+| `sfx-eleven/swing.mp3` | every light cut gcd makes: heard constantly | take 12 | Single fast, crisp katana sword whoosh slicing through air, sharp cold steel whistle, tight and lethal, close-mic, dry studio recording, no reverb |
+| `sfx-eleven/swing-heavy.mp3` | gcd's heavy cut | D2 · Edge rush (Astra round 16, designed) | Designed by Astra in round 16 from the project's own takes and synthesized layers: The clearest, fastest rush of moving steel. |
+| `sfx-eleven/swing-thrust.mp3` | gcd's thrust | take 5 | A fast light sword thrust stabbing straight forward, a short sharp stab of air, quick, light and precise |
+| `sfx-eleven/hit.mp3` | gcd's cut lands on the wyrm's scales | take 8 | A sword striking the thick hide of a huge dragon, a solid deep thud of steel on tough leathery scales, heavy, muffled and low |
+| `sfx-eleven/cut-light.mp3` | the blade's bite on a landed light cut | take 13 | Single sharp blade slicing cleanly through tough leather and flesh, crisp metallic bite with a tight wet impact, dark realistic martial arts combat sound effect, dry, no reverb |
+| `sfx-eleven/cut-heavy.mp3` | the blade's bite on a landed heavy cut or slam | take 2 | A heavy sword cleaving deep into a huge beast, strong meaty slash with a low thud |
+| `sfx-eleven/slam.mp3` | gcd's slam into the ground | take 11 | A sword smashed down into the earth with tremendous force, a deep booming ground impact, a low thump and a burst of dirt, low pitched, no high whistle |
+| `sfx-eleven/parry.mp3` | gcd parries a claw or a blow | take 17 | A katana deflecting a sword strike, a solid low metallic clang with a short dark ring, low pitched, no high whistle |
+| `sfx-eleven/block.mp3` | gcd blocks a blow on his guard | take 14 | Single heavy dull metallic thud of a sword blocking a strong strike, braced steel absorbing impact, low weighty clank with minimal ring, gritty realistic combat, dry |
+| `sfx-eleven/guardBreak.mp3` | gcd's guard is broken | take 4 | A sword guard smashed open by a huge blow, a harsh metallic clang that buckles, heavy and jarring |
+| `sfx-eleven/hurt.mp3` | a blow lands on gcd | D2 · Chest hit (Astra round 16, designed) | Designed by Astra in round 16 from the project's own takes and synthesized layers: A deep, blunt impact with very little slicing sound. |
+| `sfx-eleven/sizzle.mp3` | gcd stands in fire, burning ground | take 19 | General cloth slowly burning, a gentle steady crackle of fabric catching and smouldering, soft, low and close |
+| `sfx-eleven/dodge.mp3` | gcd's dodge step | take 7 | A quick dodge, a clear fast swish of cloth and air as a body darts aside, crisp and present |
+| `sfx-eleven/roll.mp3` | gcd rolls (a dodge roll) | take 18 | A quick evasive roll, leather and cloth brushing the ground with a soft low thud, smooth and calm |
+| `sfx-eleven/noFlask.mp3` | gcd tries to drink with no flask left | take 9 | A soft hollow tap on an empty wooden flask, a muted gentle wooden knock, quiet and warm, clearly empty |
+| `sfx-eleven/flurry-cut.mp3` | each flash cut of the flurry (pitched up a step each) | take 6 | A single lightning-fast sword slash, a crisp short slice of air with a faint steel edge |
+| `sfx-eleven/flurry-coil.mp3` | the flurry's last blow coiling before it strikes | take 7 | Air gathering and rushing inward before a sword strike, a low rising swell of wind ending on a heavy release, low pitched, no high whistle |
+| `sfx-eleven/plunge-dive.mp3` | gcd dives sword-first from above | take 10 | A warrior diving down from a great height with his sword, a powerful roaring rush of wind building fast, heavy and intense |
+| `sfx-eleven/plunge-hit.mp3` | the plunge lands, the sword driven into the wyrm | take 4 | A sword driven down hard into a huge beast, heavy deep impact with a low boom and a stab |
+| `sfx-eleven/gong.mp3` | a deathblow: the killing strike (today a gong) | take 4 | A powerful killing blow, a heavy sword strike landing with a deep booming impact and a dark resonant shockwave, cinematic and final |
+| `sfx-eleven/roar.mp3` | the Cinder Wyrm's roar | take 16 | Dragon mighty scary roar |
+| `sfx-eleven/wake.mp3` | the wyrm wakes as the fight starts | take 12 | Huge slumbering dragon awakening, heavy stone and charred scales shifting and scraping, deep rumbling inhale followed by a low threatening furnace-like growl, ominous and weighty, dry |
+| `sfx-eleven/phase2.mp3` | the wyrm enters a new phase, ablaze | take 5 | An enraged dragon roaring as it bursts into flames, a furious bellow over a whoosh of igniting fire |
+| `sfx-eleven/wingFlap.mp3` | a wing beat | take 10 | A gigantic dragon wing beating once, a massive powerful whoosh of displaced air with a deep thump, heavy and forceful |
+| `sfx-eleven/takeoff.mp3` | the wyrm takes off (plays once per take-off) | take 17 | Giant dragon taking flight, two deep heavy leathery wing flaps accelerating upward, huge gusts of displaced air and low rumbling wind surge, grounded monster sound, dry |
+| `sfx-eleven/land.mp3` | the wyrm lands | take 4 | A colossal dragon landing, an enormous heavy body crashing onto the ground, a deep earth-shaking impact, very weighty, dirt and debris |
+| `sfx-eleven/bite.mp3` | the wyrm's bite | D3 · Throat snap (Astra round 16, designed) | Designed by Astra in round 16 from the project's own takes and synthesized layers: A deeper, more vocal snap with a rough chest sound. |
+| `sfx-eleven/beast-claw.mp3` | the wyrm's claw swipes | take 5 | A giant dragon claw slashing fast through the air, a heavy sharp swipe with talons ripping the air |
+| `sfx-eleven/beast-tail.mp3` | the wyrm's tail and body sweeps | D3 · Giant turn (Astra round 16, designed) | Designed by Astra in round 16 from the project's own takes and synthesized layers: The largest, lowest pass, with more weight after the turn. |
+| `sfx-eleven/dragonPain.mp3` | the wyrm is hurt | take 26 | Single terrifying deep sub-bass roar of a colossal adult dragon struck by a weapon, massive cavernous crocodile bellow layered with a furious low tiger snarl and crackling furnace fire, huge chest resonance, sharp reactive flinch, not high-pitched, no human voice, no ogre grunt, dry close-mic |
+| `sfx-eleven/dragonRecoil.mp3` | the wyrm recoils from a parry | take 28 | A large dragon startled and knocked back, a short rough guttural growl that rises then falls, breathy, under one second, clean and close |
+| `sfx-eleven/postureBreak.mp3` | the wyrm's posture breaks: it staggers open | take 3 | A huge dragon knocked off balance and collapsing to its knees, a heavy crashing thud and a stunned groan |
+| `sfx-eleven/stagger.mp3` | the wyrm staggers | take 13 | Massive wounded dragon staggering and collapsing briefly, heavy thudding claws slipping on stone, deep strained gravelly groan and shuddering exhale, weighty and vulnerable, dry |
+| `sfx-eleven/fireball.mp3` | the wyrm spits a fireball | take 4 | A dragon spitting a fireball, a crackling roaring burst of fire and flame, fiery and hot, not a whoosh |
+| `sfx-eleven/explosion.mp3` | a fireball or fire spell bursts | take 6 | A fireball exploding on the ground, a deep fiery boom with crackling flames |
+| `sfx-eleven/emberHiss.mp3` | fire burning out; the wyrm's death | take 9 | Embers slowly dying out, a soft airy hiss with tiny crackles and pops fading away over a low rumble of cooling fire, gentle |
+| `sfx-eleven/dragonDeath.mp3` | the wyrm dies | take 9 | A colossal dragon's dying cry, a long deep monstrous roar sinking into a low rattling breath, pitched-down crocodile and lion layered, creature sound design, ending as a huge body falls |
+| `sfx-eleven/charge.wav` | gcd holds a charged heavy attack (it rises until he lets go) | D2 · Deep focus (Astra round 16, designed) | Designed by Astra in round 16 from the project's own takes and synthesized layers: A slower gathering motion with more of the original warmth; a phase-matched one-second hold loop (0.9-1.9 s). |

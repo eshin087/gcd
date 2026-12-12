@@ -1983,15 +1983,17 @@ export class Lab {
     // every tell, all synth); new = cues on blue / red only, recorded / designed where loaded, each boss's
     // blade or fist through the air
     const sfr = el('div', 'lab-row', null, body);
-    el('span', 'lab-lbl', 'sfx', sfr).title = 'the sound effects: old = the original synth (the default), new = the recorded / designed sounds of the sound passes (?sfx=new)';
+    el('span', 'lab-lbl', 'sfx', sfr).title = 'the sound effects: old = the original synth (the default), new = the recorded / designed sounds of the sound passes (?sfx=new), eleven = the ElevenLabs set (?sfx=eleven)';
     const sfGrid = el('div', 'lab-grid', null, sfr);
     sfGrid.style.flex = '1';
-    this.ui.sfxBtns = ['old', 'new'].map((m) => {
+    this.ui.sfxBtns = ['old', 'new', 'eleven'].map((m) => {
       const b = button(sfGrid, m, () => {
         setSfxMode(m);
         this._syncCutBtns();
       });
-      b.title = m === 'new'
+      b.title = m === 'eleven'
+        ? "the ElevenLabs set (?sfx=eleven): gcd's and the Cinder Wyrm's sounds the owner picked, the wyrm's voice through one shared finish"
+        : m === 'new'
         ? 'the sound passes: cues on blue / red blows only, recorded / designed sounds where loaded, a boss blade or fist through the air'
         : 'the original synth (the default): a tick on every tell, the flash ping on every blow, all synth, no boss swing sound';
       return { m, el: b };
