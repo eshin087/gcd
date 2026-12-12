@@ -400,7 +400,8 @@ hazard the ground heats up from its spawn     its edge shows, the heat flares, a
   hero's own light cut is pitched a little above theirs (his heavy cut and thrust are the synth's).
   Hazards and bullets keep their cues.
   **[owner, 2026-11-23: every sound effect back to its first synth]** Off by default since ADR-178: the default is the original synth (a tick on every tell, the ping on every
-  flash, all synth); `?sfx=new` turns these sounds on.
+  flash, all synth); `?sfx=new` turns these sounds on. Since 2026-12-12 the default is `?sfx=eleven` (ADR-eleven-sfx):
+  the same cues, gcd's and the Cinder Wyrm's sounds from the ElevenLabs picks; `?sfx=old` the synth alone.
   ARCHITECTURE.md → Audio, "The attack sounds".
 - **The combat core's sounds (2026-11-23, round 2).** The parry of a blade is a recorded steel clash
   (an ordinary blow; a bigger one for a blue blow and a perfect parry, which keeps its crack and high bell

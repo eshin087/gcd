@@ -16048,7 +16048,7 @@ async function scenarioBladeStop() {
 async function scenarioSfx() {
   out('\n== scenario SFX (the attack sounds: cues only on blue / red, recorded where loaded, the synth until then; hazards / bullets as before; ?sfx=old) ==');
   const SMP = await imp('src/audio/samples.js');
-  assert(SMP.DEFAULT_SFX === 'old' && SMP.sfxMode() === 'old', 'the recorded / designed sounds are off by default: every sound effect is its original synth (ADR-176)');
+  assert(SMP.DEFAULT_SFX === 'eleven' && SMP.sfxMode() === 'eleven' && !SMP.recOn(), 'the recorded / designed sounds are off by default (ADR-176); the default is the ElevenLabs set (ADR-eleven-sfx)');
   SMP.setSfxMode('new'); // (the sound passes are off by default, ADR-176: this scenario tests them)
   const { SAMPLE_FILES } = await imp('src/audio/sampleFiles.js');
   const { SLOT, BEAST, blowSlot } = await imp('src/audio/sampleList.js');
@@ -16287,7 +16287,7 @@ async function scenarioEleven() {
   const SMP = await imp('src/audio/samples.js');
   const EL = await imp('src/audio/elevenList.js');
   const man = JSON.parse(fs.readFileSync(`${ROOT}/scripts/audio/elevenlabs-sfx.json`, 'utf8'));
-  assert(SMP.sfxMode() === SMP.DEFAULT_SFX && SMP.DEFAULT_SFX === 'old', 'the ElevenLabs set is off by default');
+  assert(SMP.sfxMode() === SMP.DEFAULT_SFX && SMP.DEFAULT_SFX === 'eleven', 'the ElevenLabs set is the default (the owner, 2026-12-12)');
   // the data: every pick built, every file on disk, every sound with its numbers
   const picked = Object.entries(man.slots).filter(([, s]) => !s.keepToday && s.keep?.length).map(([k]) => k);
   const missing = picked.filter((k) => !EL.ELEVEN_FILES[k] || !fs.existsSync(`${ROOT}/${EL.ELEVEN_ROOT}${EL.ELEVEN_FILES[k].file}`));
