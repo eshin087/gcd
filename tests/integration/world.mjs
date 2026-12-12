@@ -216,7 +216,9 @@ const S = {
       W.game.events.on('dragon:roar', () => T.causes.push({ t: W.game.time, kind: 'roar' }));
       W.game.events.on('dragon:land', () => T.causes.push({ t: W.game.time, kind: 'land' }));
       W.game.events.on('dragon:step', (e) => { if (e?.heavy) T.causes.push({ t: W.game.time, kind: 'step' }); });
-      W.game.events.on('world:impact', (e) => { if (e.kind === 'wear') T.wear.push({ t: W.game.time, ...e }); });
+      // (the hazards' creak only: it is sent by 'world'; a tree the wyrm's own blows wear down, its tail's sweep
+      // through the treeline since ADR-wyrm-polish, is sent by 'boss' and is the destruction, not a hazard)
+      W.game.events.on('world:impact', (e) => { if (e.kind === 'wear' && e.by === 'world') T.wear.push({ t: W.game.time, ...e }); });
       const th = W.game.player.takeHit.bind(W.game.player);
       W.game.player.takeHit = (h) => { T.hits.push({ t: W.game.time, attack: h.attack, damage: h.damage, kind: h.kind, tell: h.tell }); return th(h); };
       return T;
@@ -403,17 +405,20 @@ const S = {
         const hx = t.x * (1 - 2.5 / R), hz = t.z * (1 - 2.5 / R);
         game.player.position.set(hx, 0, hz);
         W.world.destructibles.ignite(t.x, t.z, t.r + 0.1, 1);
-        W.run(7, () => game.player.position.set(hx, 0, hz));
         const S = d.terrainHaz.stats;
+        const c00 = S.collapses, sp00 = S.splinters, t0 = game.time;
+        W.run(7, () => game.player.position.set(hx, 0, hz));
         const bt = T.tells.find((e) => e.attack === 'burningBranch');
         const bh = T.hits.find((h) => h.attack === 'burningBranch');
         assert(S.branches >= 1 && bt, `a tree alight by the hero sheds ${S.branches} flaming branch(es), cued`);
         assert(!bh || (bt && bh.t - bt.t >= 0.45), `a branch hits only after its cue (${bh && bt ? (bh.t - bt.t).toFixed(2) + ' s' : 'no hit'})`);
         // a burning tree that goes over: its fall is the world's red blow (cued from the moment it goes), and
-        // burning splinters fly where its crown lands
-        const c0 = S.collapses, sp0 = S.splinters;
-        const t1 = game.time;
-        assert(d.debug.hazard('collapse'), 'the Lab can send a burning tree over');
+        // burning splinters fly where its crown lands. (The tree he lit may go over by itself in those 7 s, as it
+        // does in the fight since ADR-wyrm-polish; only when none has does the Lab send one over.)
+        const self = S.collapses > c00;
+        const c0 = self ? c00 : S.collapses, sp0 = self ? sp00 : S.splinters;
+        const t1 = self ? t0 : game.time;
+        if (!self) assert(d.debug.hazard('collapse'), 'the Lab can send a burning tree over');
         W.run(4, () => game.player.position.set(hx, 0, hz));
         const ct = T.tells.find((e) => e.attack === 'fallingDebris' && e.t >= t1);
         assert(S.collapses > c0 && ct && S.splinters > sp0, `it goes over burning, told (${ct ? ct.impactIn.toFixed(2) + ' s before it lands' : 'no tell'}), and ${S.splinters - sp0} burning splinter(s) fly where its crown lands`);
