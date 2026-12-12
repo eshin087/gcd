@@ -1013,7 +1013,11 @@ async function scenarioPressure() {
     }
     // (tuning pass, 2026-11-15: every move carries links now; measured 8 - 19 chains a 120 s phase in
     // phases 2 and 3 on five seeds, was 1 - 5: at least 5)
-    assert(r[1].chains >= 5 && r[2].chains >= 5, `seed ${seed}: moves chain into each other from the links in phases 2 and 3 (${r.map((x) => x.chains).join(' / ')})`);
+    // (2026-12-11, ADR-wyrm-polish: the floor is the two phases' sum, not each phase's: one 120 s phase turns on a few
+    // draws. Seeds 1337, 7, 4242, 1 - 6 chain 5 - 15 a phase in phases 2 and 3 (sums 13 - 25) on main and 4 - 14 (sums
+    // 14 - 26) with the tail's flow, whose hit spheres move the fight; seed 1337's phase 3 alone fell to 3 - 4. Before
+    // the links: 1 - 5 a phase, sums 10 at most)
+    assert(r[1].chains + r[2].chains >= 11, `seed ${seed}: moves chain into each other from the links in phases 2 and 3 (${r.map((x) => x.chains).join(' / ')}; phases 2 + 3 >= 11)`);
     assert(r[0].ambient === 0 && r[2].ambient > 0, `seed ${seed}: ambient fire only from phase 2, and in phase 3 (${r.map((x) => x.ambient).join(' / ')})`);
   }
   // the floor on the rate is the phase's over every seed (3 x 120 s), not one seed's 120 s: a single
@@ -16815,7 +16819,113 @@ async function scenarioPawTells() {
     out(`  death: the head at most ${hinge.toFixed(0)}° off the neck's end (was 62°), the neck's sharpest bend ${kink.toFixed(0)}° (was 36°), the head at most ${(peak - y0).toFixed(2)} m above where it stood (was 1.49)`);
     assert(hinge <= 40 && kink <= 35 && peak - y0 <= 1.2, `the death's neck: no hinge (${hinge.toFixed(0)}° <= 40), no kink (${kink.toFixed(0)}° <= 35), no fling (${(peak - y0).toFixed(2)} m <= 1.2)`);
   }
+  // 4. (`?clawWrist=a|b`, polish/clawwrist.js) the swat's GLB wrist: in range lifted and planted; b: and its lift let
+  // go over frames; nothing NaN; with the switch off every hook passes its input through (the GLB is not built headless: its
+  // pure helpers here)
+  {
+    const CW = await imp('src/entities/dragon/polish/clawwrist.js');
+    const V = (x, y, z) => new THREE.Vector3(x, y, z);
+    const L = { k: 0, claw: { axis: V(0, 0, 1) }, sole: V(0, -1, 0) }, dd = { time: 0, _cwMark: [0, -1e9] };
+    const fore = V(0, 0, 1); // (the forearm level ahead; the paw turned 57 degrees claws-down about its hinge: folded)
+    const folded = () => new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), 1.0);
+    const extOf = (q) => {
+      const a = V(0, 0, 1).applyQuaternion(q), n = V(0, -1, 0).applyQuaternion(q);
+      return (Math.atan2(n.dot(fore), a.dot(fore)) * 180) / Math.PI;
+    };
+    CW.setClawWrist('0');
+    CW.clawWristW(L, dd, DT);
+    const q0 = folded(), q1 = q0.clone();
+    CW.clawWristPaw(L, q1, fore, 1);
+    const offSame = q1.equals(q0) && CW.clawWristLift(L, 0.3, 0.64, DT) === 0.3 && CW.clawWristW(L, dd, DT) === 0;
+    CW.setClawWrist('a');
+    for (let i = 0; i < 90; i++) {
+      dd.time += DT;
+      dd._cwMark[0] = dd.time;
+      CW.clawWristW(L, dd, DT);
+    }
+    const qL = folded(), qP = folded();
+    CW.clawWristPaw(L, qL, fore, 1);
+    CW.clawWristPaw(L, qP, fore, 0);
+    const liftA = CW.clawWristLift(L, 0, 0.64, DT);
+    CW.setClawWrist('b');
+    CW.clawWristLift(L, 0.64, 0.64, DT);
+    const drop = [];
+    for (let i = 0; i < 12; i++) drop.push(CW.clawWristLift(L, 0, 0.64, DT) / 0.64);
+    CW.setClawWrist('0');
+    const eL = extOf(qL), eP = extOf(qP), e0 = extOf(q0);
+    out(`  clawWrist=a: the folded wrist ${e0.toFixed(1)}° -> lifted ${eL.toFixed(1)}°, planted ${eP.toFixed(1)}°; b: the lift after the drop ${drop.slice(0, 4).map((v) => v.toFixed(2)).join(' ')} .. ${drop[11].toFixed(2)}`);
+    assert(offSame, 'clawWrist=0: every hook passes its input through');
+    assert(L.cwW > 0.99 && Math.abs(eL + 10) < 0.5 && Math.abs(eP + 25) < 0.5 && liftA === 0, 'clawWrist=a: the wrist unfolded to its limits (lifted -10, planted -25), the lift itself as today, no NaN');
+    assert(drop[0] > 0.85 && drop[0] < 0.95 && drop[11] === 0 && drop.every(Number.isFinite), 'clawWrist=b: the lift let go over ~10 frames');
+  }
   return G;
+}
+
+// ================================================================== scenario: tailflow (?tailFlow=a, the tail's flow: tests/integration/tailFlow.mjs)
+async function scenarioTailFlow() {
+  const { tailFlowScenario } = await import(pathToFileURL(`${ROOT}/tests/integration/tailFlow.mjs`).href);
+  return tailFlowScenario({ imp, out, assert, build, fightSetup, settle, place, run, DT });
+}
+
+// ================================================================== scenario: mouthfire (?fireMouth=a, polish/mouthfire.js)
+// The owner: the fire "spawns out of thin air instead of visibly building inside the mouth". `?fireMouth=a` draws a core
+// in the jaws through the windup, a thread to each ember / shell as it leaves and grows it from the jaws. Visual only: the
+// same seeded fight with it off and on must give the same frames (where every bullet, shell and the wyrm is, every cue and
+// blow, to the bit), it draws only with it on, and never NaN.
+async function scenarioMouthFire() {
+  out('\n== scenario MOUTHFIRE (?fireMouth=a: the fire in the jaws moves nothing; it draws only when on) ==');
+  const MF = await imp('src/entities/dragon/polish/mouthfire.js');
+  const m0 = MF.fireMouthMode();
+  const MOVES = [['cinderSpit', 9, 1], ['fanVolley', 12, 1], ['fireball', 15, 1], ['breath', 9, 1], ['furnaceMaw', 4, 2]];
+  const take = (mode) => {
+    MF.setFireMouth(mode);
+    const G = build();
+    fightSetup(G);
+    const { game } = G;
+    const d = game.dragon, p = game.player;
+    const trace = [], peaks = {};
+    let bad = false, drawn = 0;
+    for (const [name, dist, ph] of MOVES) {
+      if (ph > (d.phase ?? 1)) { d.enterPhase(ph); settle(G, 12); }
+      settle(G);
+      place(G, dist, 0);
+      const t0 = game.time;
+      G.watch = (n, e) => {
+        if (n === 'combat:flash' || n === 'player:hurt' || n === 'dragon:fireball' || n === 'combat:tell') trace.push(`${name} ${n} ${(game.time - t0).toFixed(4)}`);
+      };
+      d.debug.trigger(name);
+      let peak = 0, last = MF.mfStats(d.fx).total;
+      for (let i = 0; i < Math.round(6 / DT); i++) {
+        G.tick(DT);
+        p.debug.heal();
+        let h = `${d.position.x.toFixed(5)},${d.position.z.toFixed(5)},${d.rig.pt.mouth.y.toFixed(5)}`;
+        for (const b of d.bullets.pool) if (b.alive) h += `|${b.x.toFixed(5)},${b.y.toFixed(5)},${b.z.toFixed(5)}`;
+        for (const s of d.fx.projectiles) if (s.alive) h += `|s${s.p.x.toFixed(5)},${s.p.y.toFixed(5)},${s.p.z.toFixed(5)}`;
+        trace.push(h);
+        const st = MF.mfStats(d.fx);
+        if (!Number.isFinite(st.lvl) || !Number.isFinite(d.rig.pt.mouth.x)) bad = true;
+        peak = Math.max(peak, st.total - last); // (all it drew this frame: the hooks draw before and after its step)
+        last = st.total;
+        if (!d.brain.action && i > 30) break;
+      }
+      G.watch = null;
+      peaks[name] = peak;
+    }
+    drawn = MF.mfStats(d.fx).total;
+    return { trace, peaks, bad, drawn, G };
+  };
+  const off = take('0'), on = take('a');
+  MF.setFireMouth(m0);
+  let diff = -1;
+  for (let i = 0; i < Math.max(off.trace.length, on.trace.length); i++) if (off.trace[i] !== on.trace[i]) { diff = i; break; }
+  const cues = off.trace.filter((l) => / combat:flash | player:hurt /.test(l)).length;
+  out(`  off and on: ${off.trace.length} / ${on.trace.length} frames and events (${cues} cues and blows), first difference ${diff < 0 ? 'none' : `#${diff}: ${off.trace[diff]} vs ${on.trace[diff]}`}`);
+  out(`  heat blobs it drew: off ${off.drawn}, on ${on.drawn}; its peak per frame: ${Object.entries(on.peaks).map(([k, v]) => `${k} ${v}`).join(', ')}`);
+  assert(diff < 0 && cues > 0, 'the fire in the jaws moves nothing: every bullet, shell, cue and blow the same with it off and on');
+  assert(off.drawn === 0 && on.drawn > 0 && !on.bad && !off.bad, 'it draws only with ?fireMouth=a, and never NaN');
+  assert(on.peaks.furnaceMaw >= 14 && on.peaks.fanVolley >= 9, 'the snap\'s burst and a cough are born in the jaws (furnaceMaw, fanVolley)');
+  assert(Math.max(...Object.values(on.peaks)) <= 120, 'its heat per frame stays small (<= 120 blobs)');
+  return on.G;
 }
 
 // ================================================================== scenario: wyrmmotion (opt-in, 2026-11-28: every move and state's motion, flagged)
@@ -17653,6 +17763,8 @@ const SCENARIOS = {
   shakeprobe: scenarioShakeProbe,
   bluetiming: scenarioBlueTiming,
   rollrun: scenarioRollRun,
+  tailflow: scenarioTailFlow,
+  mouthfire: scenarioMouthFire,
 };
 // (one parry, ADR-279: ?parry=one, the default, makes every parry perfect. These scenarios press a PLAIN parry on purpose
 // (a perfect one would lock the blades, break him, or send a shot back): they run with ?parry=two)

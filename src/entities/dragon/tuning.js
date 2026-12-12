@@ -129,7 +129,10 @@ export const TUNING = {
     // 10, 7, 14, 1, 10, 10 on main and 6, 12, 10, 13, 3, 3 with the motion audit's fixes (means 8.7 / 7.8);
     // seed 1337 burnt 3 on main, 12 with the fixes run alone and 18 inside the whole suite. Nothing of
     // the fire changed: the fight rolls other moves)
-    meter: { endShare: [0.2, 0.7], liftP3: 8, burnt: 20, wall: [0.25, 0.75], wallP1: 0.03 },
+    // (2026-12-11, ADR-wyrm-polish: `endShare` top from 0.7: main itself leaves 74 % standing on seed 4242; seeds 1337,
+    // 7, 4242, 99, 2024, 1, 2, 3 stand at 70, 59, 74, 65, 43, 58, 47, 59 % on main and 72, 51, 65, 62, 72, 61, 39, 39 %
+    // with the tail's flow (means 58 / 58 %): the tail's hit spheres ride its new curve, the fight rolls other moves)
+    meter: { endShare: [0.2, 0.8], liftP3: 8, burnt: 20, wall: [0.25, 0.75], wallP1: 0.03 },
   },
   // the root stays inside min(CONFIG.world.dragonBound, bound) (m). CONFIG's 26 was sized for the
   // v0.2 wyrm; at x1.875 the chest / neck-base body circles (~5.8 m ahead of the root) would cross

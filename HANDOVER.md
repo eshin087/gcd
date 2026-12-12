@@ -352,6 +352,12 @@ not stack history here (that is the devlog's job). Keep each section short.
   turned down in the flights ("not better ... the head looks completely detached": the sky hunt's takeoff): they
   keep it free and are their own pass. Left on purpose: the maw bites' fast snap (the strike pass, ADR-257, the
   owner's pick: "leave the bite as it is").
+- **[owner, 2026-12-11] Vaelgrim's polish pass** (ADR-wyrm-polish; each switch's `0` the wyrm before): the tail's
+  open curve, smooth whip and slow dog's wag at rest (`?tailFlow=b`: "Keep the RIGHT: do b"; `a` without the wag),
+  the hind legs carrying the weight (`?wyrmHind=a`), the fire built inside the jaws and pulled out of them
+  (`?fireMouth=a`), the swat's paw kept off a limp fold as it lands (`?clawWrist=a`). All drawn only: the rig's gait,
+  hit spheres and seeded fights are untouched (a hind-leg build that moved the gait changed seeded fights). Turned
+  down: the bites' neck, the wings' fold, the leap's arc; the warning smoke set aside (below).
 - **[owner, 2026-12-05] Wen Yao is his Tripo model** (ADR-fox-tripo; `?foxModel=0` today's figure; the headless suites
   build today's): his body and his selves' cut from the rigged model, its walk and run, and all four clip attacks kept
   (Paw Through the Gate, Under the Willow, Fox Tail High, The Turning Leaf). The model's own scarf tails were cut out:
@@ -468,6 +474,9 @@ not stack history here (that is the devlog's job). Keep each section short.
 - The wyrm's foreleg IK override `?wyrmArms=b` (elbow held open, the lifted paw straightened; 2026-12-06: "got worse").
 - The wyrm's paw paths lifted to the shoulder with the body still `?wyrmPaws=b` (2026-12-06: "still look bad"; the
   paw went over the chest while the body hardly moved).
+- The wyrm polish pass's bites' neck, wings' fold and leap arc (`biteNeck`, `wingFold`, `leapArc`; 2026-12-11), and
+  its warning smoke: b "doesn't look like natural smoke ... it just scatters"; c (puffs) and d (a column) set aside
+  ("we'll worry about it later"; local branch `wp/smoke-scrapped`).
 
 ## Tuned on purpose
 

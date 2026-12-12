@@ -1513,10 +1513,12 @@ export class TerrainHazards {
       const n = W.around(hero.x, hero.z, 12, near, 256);
       let b = null;
       // (one already alight first, else the nearest tall tree, lit now)
-      for (let i = 0; i < n && !b; i++) if (near[i].mat === 'wood' && near[i].h >= 4 && !near[i].wall && near[i].kind !== 'cinderBough' && near[i].burn > 0) b = near[i];
-      for (let i = 0; i < n && !b; i++) if (near[i].mat === 'wood' && near[i].h >= 4 && !near[i].wall && near[i].kind !== 'cinderBough') b = near[i];
+      // (a standing tree only: one already going over, or down, is not the Lab's to send)
+      for (let i = 0; i < n && !b; i++) if (near[i].state === INTACT && near[i].mat === 'wood' && near[i].h >= 4 && !near[i].wall && near[i].kind !== 'cinderBough' && near[i].burn > 0) b = near[i];
+      for (let i = 0; i < n && !b; i++) if (near[i].state === INTACT && near[i].mat === 'wood' && near[i].h >= 4 && !near[i].wall && near[i].kind !== 'cinderBough') b = near[i];
       if (!b) return false;
       if (!(b.burn > 0)) W.ignite(b.x, b.z, b.r + 0.1, 1);
+      if (!(b.burn > 0)) return false; // (it did not catch)
       if (what === 'branch') return this._branch(b, hero, Math.hypot(hero.x - b.x, hero.z - b.z));
       if (what === 'collapse') {
         for (const r of this.burns) if (r.on && r.b === b) r.on = false;

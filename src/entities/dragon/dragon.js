@@ -29,8 +29,10 @@ import { WyrmReact } from './react.js';
 import { CONTACT, contactOn } from '../../combat/contact.js';
 import { Incantation } from './incantation.js';
 import { fixOn } from './motionFix.js';
+import { tailFlowWreckPad } from './polish/tail.js'; // (?tailFlow: the tail's own sway is not a blow on the world)
 import { Brood } from './brood.js';
 import { wyrmTopKnobs } from './faces.js';
+import { hindDraw, hindUndraw } from './polish/hind.js'; // (?wyrmHind, the wyrm polish pass)
 
 // VAELGRIM, THE CINDER WYRM — the boss. Public contract: see docs/ARCHITECTURE.md (Dragon).
 // Wiring: Brain (ai.js) writes pose targets + root motion and runs the attack tell beats, Rig
@@ -1051,6 +1053,7 @@ export class Dragon {
       this.react.apply(vdt);
       this._reactApplied = true;
       if (this.glb?.ready) {
+        const hd = hindDraw(this.rig, vdt); // (?wyrmHind=a: the hind legs' weight, drawn on the GLB only; off again below)
         try {
           this.glb.sync(vdt);
           // the GLB's painted eyes are smaller than a letter at the game camera: the wyrm's eye glints burn on them
@@ -1059,6 +1062,7 @@ export class Dragon {
           this.glb.ready = false;
           console.error('[wyrmModel] sync failed', e);
         }
+        if (hd) hindUndraw(this.rig);
       }
     } else {
       this._visDt = (this._visDt || 0) + dt;
@@ -1184,8 +1188,9 @@ export class Dragon {
         const d2 = dx * dx + dy * dy + dz * dz;
         if (d2 > jump || !Number.isFinite(d2)) continue;
         const speed = Math.sqrt(d2) / dt;
-        if (speed <= B.minSpeed || h.y - h.r > B.maxY) continue;
-        const power = Math.min(B.max, (speed - B.minSpeed) * B.perSpeed * (M[h.part] ?? 1));
+        const min = h.part === 'tail' ? B.minSpeed + tailFlowWreckPad(this.rig, h) : B.minSpeed;
+        if (speed <= min || h.y - h.r > B.maxY) continue;
+        const power = Math.min(B.max, (speed - min) * B.perSpeed * (M[h.part] ?? 1));
         if (power < 0.04) continue;
         o.dx = dx;
         o.dz = dz;

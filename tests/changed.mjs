@@ -56,6 +56,8 @@ export const RULES = [
   // the move checks (opt-in, report-only, not in run.mjs; moveChecks.README.md): no task runs them, but
   // tripohands builds its hero on their harness
   [file('tests/integration/moveHarness.mjs'), ['tripohands']],
+  // the wyrm polish pass's tail probe (integ's tailflow scenario imports it)
+  [file('tests/integration/tailFlow.mjs'), ['integ']],
   [/^tests\/integration\/move(Checks|Record|Metrics|Wyrm)\.mjs$/, []],
   // the tests themselves: a suite's own file runs that suite, a helper the suites that import it
   // (suiteRule, before these rules); a test file no suite reads falls through to ALL
