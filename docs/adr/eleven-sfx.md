@@ -34,3 +34,9 @@ three layers within 0.2 s (the whoosh, the scale's thud, the blade's: two takes 
 cluttered; `?cutMix=0|a|b|c` (`elevenList.js`) offered all three, the scale alone, the blade alone and one blended hit,
 and the owner picked `c`: the blade leads, the scale's thud plays under it at half level and is cut at 0.16 s, and the
 hero's whoosh fades at the contact. Heavy blows, the wings and the duelists are unchanged in every mix.
+
+**Update (2026-12-12): the default.** The owner made the set the default: `samples.js` `DEFAULT_SFX = 'eleven'`. Every
+cue and blow still behaves as `old` (a tick on every tell, the flash's ping on every blow); only the sounds that have a
+pick play their file, and only once it has loaded (the synth until then). The other bosses keep their synth sounds
+(the hero's own still play his picks there). The page now fetches the set's 38 files (~690 KB) at start, on every
+level. `?sfx=old` plays the synth alone, `?sfx=new` the recorded set as before.

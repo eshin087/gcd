@@ -20,7 +20,9 @@ const SILENT = 0.0025; // |sample| under which a file's head counts as encoder p
 // only on blue / red, a boss's blade or fist through the air, steel on the parry and so on. The default plays
 // exactly the sounds before them: a tick on every tell, the flash's ping on every blow, all synth, no sound of
 // a boss's blade. The files are not fetched until the mode is switched on.
-export const DEFAULT_SFX = 'old';
+// Since 2026-12-12 the default is 'eleven' (ADR-eleven-sfx, the owner's call): the ElevenLabs picks for gcd and
+// the Cinder Wyrm over exactly those synth sounds ('old' plays the synth alone).
+export const DEFAULT_SFX = 'eleven';
 let mode = DEFAULT_SFX;
 try {
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('sfx') : null;
