@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/gcd-sync.mjs\" --hook",
+            "timeout": 9
+          }
+        ]
+      }
+    ]
+  }
+}

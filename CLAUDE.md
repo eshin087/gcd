@@ -26,6 +26,11 @@ Read this file first, every session.
 - Stack: Three.js 0.180 (WebGL2), plain ES modules, no framework, esbuild only for the release bundle.
 
 ## Start-of-session checklist
+Run `npm run sync` first unless the startup hook already reported for this checkout.
+Review overlaps before editing. Keep merges manual. For a new Claude task use
+`npm run worktree -- <name> --claude` and work in the printed folder. See
+[the worktree guide](docs/agent-sync.md) for pinned handoffs and older checkouts.
+
 0. Read `HANDOVER.md` (the project root): what is deliberate in the game and why, the owner's picks, numbers
    tuned on purpose and what was scrapped. Do not "fix" a line of it back; if one blocks you, ask the owner.
 1. See where work stands: `npm run history` (the newest of each history file), `npm run history -- devlog 5`
@@ -270,9 +275,10 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
     it held 269 GB, almost all PNG frames left behind by capture rigs.)
     - When a clip, sheet or screenshot is made, delete the frames and scratch copies it came from. Keep
       only what the owner still needs, in the project if it must last.
-    - **Make every worktree under `.claude/worktrees/<name>` and nowhere else** (it is git-ignored). Never
-      beside the checkout (`E:\Vibe Coding\Claude Code\gcd-...`, `gcdAbyss-...`), never in the session scratch
-      folder (`.claude-temp`), never in another tool's folder. Sibling folders pile up unseen next to the
+    - **Make every Claude worktree under `.claude/worktrees/<name>`** (it is git-ignored).
+      Codex uses its own `$CODEX_HOME/worktrees/<name>/<repo>` via `--codex`.
+      Keep worktrees out of sibling folders, session scratch (`.claude-temp`) and other tools' folders.
+      Sibling folders pile up unseen next to the
       repo and nothing cleans them (the owner's call, 2026-12-07: 9 of them, several GB).
     - When a worktree's work is done (its PR merged or closed), remove it with `git worktree remove`.
       The branch stays.

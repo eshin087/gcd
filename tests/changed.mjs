@@ -42,6 +42,7 @@ export const RULES = [
   // changes/ to WHAT'S NEW
   [/^(changes|docs\/(devlog|adr|roadmap))\//, ['changelogcheck']],
   [file('scripts/history.mjs'), ['changelogcheck', 'servecheck', 'pagecheck']],
+  [/^(scripts\/gcd-sync\.mjs|tests\/synccheck\.mjs|\.claude\/settings\.json|\.codex\/hooks\.json|AGENTS\.md)$/, ['synccheck']],
   [/^(scripts\/serve|scripts\/moves\/(decide|clipServe)|tests\/servecheck)\.mjs$/, ['servecheck']], // the dev server and the decision page's: this PC only, no private files, no crash on a bad range
   [file('vercel.json'), ['gatecheck', 'pagecheck']], // what Vercel builds, and the headers it answers with
   [/^(scripts\/vercel-ignore\.mjs|tests\/gatecheck\.mjs|\.github\/workflows\/deploy-live\.yml)$/, ['gatecheck']],

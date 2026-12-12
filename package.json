@@ -2,6 +2,9 @@
   "name": "gcd",
   "version": "0.4.0",
   "scripts": {
+    "sync": "node scripts/gcd-sync.mjs",
+    "worktree": "node scripts/gcd-sync.mjs worktree",
+    "history": "node scripts/history.mjs",
     "dev": "node scripts/serve.mjs",
     "build": "node scripts/build.mjs",
     "build:store": "node scripts/build.mjs --store",

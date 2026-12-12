@@ -53,6 +53,7 @@ expect(['src/entities/enemies/halcyon/halcyon.js'], 'bossmotion,changelogcheck,c
 expect(['docs/DEVLOG.md', 'CHANGELOG.md'], 'changelogcheck');
 expect(['changes/2026-11-30-a.md', 'docs/devlog/2026-11-30-a.md', 'docs/adr/a.md', 'docs/roadmap/2026-11-30-a.md'], 'changelogcheck');
 expect(['scripts/history.mjs'], 'changelogcheck,pagecheck,servecheck');
+expect(['scripts/gcd-sync.mjs', '.claude/settings.json', '.codex/hooks.json'], 'changelogcheck,synccheck');
 expect(['src/levels/veil.js', 'tests/integration/veil.mjs'], 'changelogcheck,cost,glyphcheck,veil,veil pace,veil reach,world');
 expect(['src/world/life/wind.js'], 'changelogcheck,cost,glyphcheck,life');
 expect(['src/combat/rules.js'], ALL);
