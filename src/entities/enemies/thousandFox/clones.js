@@ -36,7 +36,7 @@ import { pearlLook } from './look.js';
 // side (twin), the one he trades places with (swapIn), and the bodies of the Burial he springs off
 // (the pile). Each appears in a puff and bursts when its part is done.
 //
-// Never the real one: the lock-on, the name tag, the boss bar and the minimap follow only him; only he
+// Never the real one: the lock-on, the name tag and the boss bar follow only him; only he
 // casts a shadow; a self never blocks the hero's way (no body circle).
 //
 // Surface (fox.js): new FoxClones(d) (inside his constructor: every rig is built there, so a seeded

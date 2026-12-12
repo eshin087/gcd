@@ -182,27 +182,25 @@ const CSS = `
   100% { opacity: 0; filter: grayscale(1); transform: none; }
 }
 
-/* ---------- minimap (top-right) ---------- */
-.ab-map {
+/* ---------- the corner's lines (top-right): FPS, the boss rush's clock; no minimap (ADR-no-minimap) ---------- */
+.ab-corner {
   position: absolute;
   right: 12px;
   top: 12px;
-  text-align: center;
+  text-align: right;
   opacity: 0.6;
   z-index: 2;
 }
-.ab-map-zone, .ab-map-line:not(.fps) { display: none; }
-.ab-map canvas { display: block; width: 72px; height: 72px; margin: 0 auto; }
-.ab-map-line { font-size: 9px; color: var(--ab-dim); margin-top: 2px; font-variant-numeric: tabular-nums; }
-.ab-map-line.fps { color: #9fd18b; display: none; }
-.ab-map-line.fps.on { display: block; }
-/* the boss rush's line under the disc (ADR-179): the fight's number and the rush's time */
-.ab-map-line.rush { display: none; color: #d9dfec; letter-spacing: 0.08em; font-size: 10px; }
-.ab-map-line.rush.on { display: block; }
-.ab-map-line.split { display: none; font-size: 9.5px; letter-spacing: 0.06em; }
-.ab-map-line.split.on { display: block; }
-.ab-map-line.split.ahead { color: #8fd18b; }
-.ab-map-line.split.behind { color: #ff7a5c; }
+.ab-corner-line { font-size: 9px; color: var(--ab-dim); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.ab-corner-line.fps { color: #9fd18b; display: none; }
+.ab-corner-line.fps.on { display: block; }
+/* the boss rush's line (ADR-179): the fight's number and the rush's time */
+.ab-corner-line.rush { display: none; color: #d9dfec; letter-spacing: 0.08em; font-size: 10px; }
+.ab-corner-line.rush.on { display: block; }
+.ab-corner-line.split { display: none; font-size: 9.5px; letter-spacing: 0.06em; }
+.ab-corner-line.split.on { display: block; }
+.ab-corner-line.split.ahead { color: #8fd18b; }
+.ab-corner-line.split.behind { color: #ff7a5c; }
 
 /* ---------- log (bottom-left) ---------- */
 .ab-log {
@@ -249,8 +247,99 @@ const CSS = `
 @keyframes ab-in { from { opacity: 0; transform: translateX(-6px); } }
 @keyframes ab-age { to { opacity: 0.32; } }
 
+/* (the looks without a panel lean on a heavier halo) */
+/* ---------- the log's looks (ADR-log-looks; ?logLook=a|b|c|d; none: the panel above) ---------- */
+/* a: bare. No panel, no tabs, no clock; halo'd text, older lines dimmer, each gone after 8 s */
+.ab-log.log-a { width: 360px; padding: 0; }
+.log-a .ab-lines { min-height: 0; padding: 0; }
+.log-a .ab-ln { text-shadow: ${SHADOW}, 0 0 6px #000, 0 0 10px rgba(0, 0, 0, 0.8); animation: ab-in 0.25s ease-out, ab-gone 1.2s ease 8s forwards; }
+.log-a .ab-ln:nth-last-child(n+2) { opacity: 0.72; }
+.log-a .ab-ln:nth-last-child(n+3) { opacity: 0.5; }
+.log-a .ab-ln:nth-last-child(n+4) { opacity: 0.34; }
+@keyframes ab-gone { to { opacity: 0; } }
+
+/* b: the ASCII box. The frame is typed in letters; its header one of three (?logHead=1|2|3, default 1) */
+.ab-log.log-b { width: 46ch; padding: 0; font-size: 11px; line-height: 15px; text-shadow: ${SHADOW}, 0 0 6px #000; color: var(--ab-ink); }
+.log-b .ab-tabs { border: 0; white-space: nowrap; overflow: hidden; color: var(--ab-dim); }
+.log-b .ab-box-edge, .log-b .ab-box-fill, .log-b .ab-box-top, .log-b .ab-box-sep, .log-b .ab-box-bottom { color: var(--ab-dim); }
+.log-b .ab-tab { border: 0; padding: 0; font-size: 11px; color: var(--ab-dim); background: none; }
+.log-b .ab-tab.on { color: #f2f4fa; background: none; text-transform: uppercase; font-weight: 700; letter-spacing: 0.06em; }
+.log-b .ab-tab.on::before, .log-b .ab-tab.on::after, .log-b .ab-tab::before, .log-b .ab-tab::after { color: var(--ab-dim); font-weight: 400; letter-spacing: 0; }
+.log-b .ab-tab:hover { color: var(--ab-ink); }
+.log-b .ab-box-fill { flex: 1; overflow: hidden; }
+.log-b .ab-box-top, .log-b .ab-box-sep { display: none; white-space: nowrap; overflow: hidden; }
+.log-b .ab-lines { min-height: 0; padding: 0; }
+.log-b .ab-ln { position: relative; padding: 0 2ch; }
+.log-b .ab-ln::before, .log-b .ab-ln::after { content: '|\\A|\\A|\\A|'; white-space: pre; position: absolute; top: 0; bottom: 0; overflow: hidden; color: var(--ab-dim); }
+.log-b .ab-ln::before { left: 0; }
+.log-b .ab-ln::after { right: 0; }
+.log-b .ab-ln:first-child { margin-top: 0; }
+.log-b .ab-box-bottom { white-space: nowrap; overflow: hidden; display: flex; }
+.log-b .ab-box-bottom::before { flex: 1; overflow: hidden; }
+.log-b .ab-ln .ts { color: var(--ab-faint); margin-right: 1ch; }
+/* 1: .--[ GENERAL ]--( combat )--( system )-----.  and  a rounded foot */
+.log-b.head-1 .ab-box-edge::before { content: '.-'; }
+.log-b.head-1 .ab-tab::before { content: '-( '; }
+.log-b.head-1 .ab-tab::after { content: ' )-'; }
+.log-b.head-1 .ab-tab.on::before { content: '-[ '; }
+.log-b.head-1 .ab-tab.on::after { content: ' ]-'; }
+.log-b.head-1 .ab-box-fill::before { content: '------------------------------------------------------------------------------------------------------------------------'; }
+.log-b.head-1 .ab-tabs::after { content: '.'; }
+.log-b.head-1 .ab-box-bottom::before { content: '\`------------------------------------------------------------------------------------------------------------------------'; }
+.log-b.head-1 .ab-box-bottom::after { content: "'"; }
+/* 2: a terminal. +-----+ / | > GENERAL   combat   system | / +-----+ */
+.log-b.head-2 .ab-box-top, .log-b.head-2 .ab-box-sep { display: flex; }
+.log-b.head-2 .ab-box-top::before, .log-b.head-2 .ab-box-sep::before { content: '+------------------------------------------------------------------------------------------------------------------------'; flex: 1; overflow: hidden; }
+.log-b.head-2 .ab-box-top::after, .log-b.head-2 .ab-box-sep::after { content: '+'; }
+.log-b.head-2 .ab-box-edge::before { content: '| '; }
+.log-b.head-2 .ab-tab { margin-right: 3ch; }
+.log-b.head-2 .ab-tab::before { content: '\\00a0\\00a0'; }
+.log-b.head-2 .ab-tab.on::before { content: '> '; color: #8fd1ff; font-weight: 700; }
+.log-b.head-2 .ab-box-fill::before { content: '                                                                                                                        '; }
+.log-b.head-2 .ab-tabs::after { content: '|'; }
+.log-b.head-2 .ab-box-bottom::before { content: '+------------------------------------------------------------------------------------------------------------------------'; }
+.log-b.head-2 .ab-box-bottom::after { content: '+'; }
+/* 3: +== LOG ==[ GENERAL ]= combat = system ====+ */
+.log-b.head-3 .ab-box-edge::before { content: '+== '; }
+.log-b.head-3 .ab-box-edge::after { content: 'LOG'; color: var(--ab-gold); letter-spacing: 0.16em; font-weight: 700; }
+.log-b.head-3 .ab-box-edge { margin-right: 1ch; }
+.log-b.head-3 .ab-tab::before { content: '=\\00a0'; }
+.log-b.head-3 .ab-tab::after { content: '\\00a0'; }
+.log-b.head-3 .ab-tab.on::before { content: '=[ '; }
+.log-b.head-3 .ab-tab.on::after { content: '\\00a0]\\00a0'; }
+.log-b.head-3 .ab-box-fill::before { content: '========================================================================================================================'; }
+.log-b.head-3 .ab-tabs::after { content: '+'; }
+.log-b.head-3 .ab-box-bottom::before { content: '+------------------------------------------------------------------------------------------------------------------------'; }
+.log-b.head-3 .ab-box-bottom::after { content: '+'; }
+
+/* c: the glyph feed. A mark per kind, each line typing itself in, the newest bright, the older stepping down */
+.ab-log.log-c { width: 440px; padding: 0; }
+.log-c .ab-lines { min-height: 0; padding: 0; }
+.log-c .ab-ln { text-shadow: ${SHADOW}, 0 0 6px #000, 0 0 10px rgba(0, 0, 0, 0.8); display: flex; white-space: nowrap; animation: none; }
+.log-c .ab-ln .mk { width: 2ch; flex: none; color: var(--ab-faint); font-weight: 700; }
+.log-c .ab-ln.ch-combat .mk { color: #f4d7a6; }
+.log-c .ab-ln.ch-warn .mk { color: var(--ab-ember); }
+.log-c .ab-ln.ch-lore .mk { color: var(--ab-gold); }
+.log-c .ab-ln .tx { display: inline-block; overflow: hidden; vertical-align: top; animation: ab-type calc(var(--n, 40) * 0.018s) steps(var(--n, 40), end); }
+@keyframes ab-type { from { max-width: 0; } to { max-width: calc(var(--n, 40) * 1ch); } }
+.log-c .ab-ln:nth-last-child(n+2) { opacity: 0.62; }
+.log-c .ab-ln:nth-last-child(n+3) { opacity: 0.44; }
+.log-c .ab-ln:nth-last-child(n+4) { opacity: 0.3; }
+.log-c .ab-ln:nth-last-child(n+5) { opacity: 0.2; }
+
+/* d: the rule. A thin lit rule at the left, small-capital tabs over it, the clock on the right, a soft fade behind */
+.ab-log.log-d { width: 340px; padding: 4px 0 4px 10px; border-left: 1px solid rgba(207, 214, 230, 0.28);
+  background: linear-gradient(90deg, rgba(4, 6, 10, 0.55), rgba(4, 6, 10, 0.25) 60%, rgba(4, 6, 10, 0)); }
+.log-d .ab-tabs { border: 0; gap: 12px; margin-bottom: 3px; }
+.log-d .ab-tab { border: 0; padding: 0; font-size: 9px; letter-spacing: 0.22em; color: var(--ab-faint); background: none; }
+.log-d .ab-tab.on { color: #eef1f8; background: none; text-decoration: underline; text-underline-offset: 3px; }
+.log-d .ab-lines { min-height: 0; padding: 0; }
+.log-d .ab-ln { display: flex; text-shadow: ${SHADOW}, 0 0 6px #000; }
+.log-d .ab-ln .tx { flex: 1; min-width: 0; }
+.log-d .ab-ln .ts { order: 9; flex: none; white-space: nowrap; margin: 0 0 0 auto; padding-left: 10px; font-size: 9px; color: var(--ab-faint); }
+
 /* ---------- boss bar (bottom-centre) ---------- */
-/* the boss's rows: top centre (between the player's rows and the minimap) */
+/* the boss's rows: top centre (between the player's rows and the corner) */
 .ab-boss {
   position: absolute;
   left: 50%;
@@ -976,7 +1065,7 @@ html.gcd-pad .kb-only, html.gcd-pad .tp-only { display: none !important; }
 .ab-moves-row .st { color: var(--ab-faint); font-size: 9.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ab-moves-none { padding: 14px 0; color: var(--ab-faint); font-size: 10px; text-align: center; letter-spacing: 0.08em; }
 /* SETTINGS → hud size: the corner panels scale (game/prefs.js applyPrefs sets --ab-hud on the root) */
-.ab-pf, .ab-boss, .ab-log, .ab-map { zoom: var(--ab-hud, 1); }
+.ab-pf, .ab-boss, .ab-log, .ab-corner { zoom: var(--ab-hud, 1); }
 /* SETTINGS → tell labels (colour-blind): the flare's answer in words by the attacker (src/ui/tells.js) */
 .ab-tell-label { position: absolute; left: 0; top: 0; display: none; pointer-events: none; transform: translate(-50%, -50%); padding: 3px 9px; font-size: 13px; font-weight: 700; letter-spacing: 0.2em; color: #fff; background: rgba(0, 0, 0, 0.72); border: 2px solid #fff; white-space: nowrap; z-index: 4; }
 .ab-root.tell-labels .ab-tell-label { display: block; }
@@ -1074,11 +1163,10 @@ html.gcd-pad .kb-only, html.gcd-pad .tp-only { display: none !important; }
   .ab-touch .ab-sep { margin: 9px 0 8px; }
   .ab-touch .ab-ctrls { font-size: 10px; }
 }
-/* phones, either way up: the minimap is smaller and fainter still */
+/* phones, either way up: the corner's lines are smaller and fainter still */
 @media (max-height: 560px), (max-width: 560px) {
-  .ab-touch .ab-map { right: 6px; top: 6px; opacity: 0.5; }
-  .ab-touch .ab-map canvas { width: 40px; height: 40px; }
-  .ab-touch .ab-map-line.fps { font-size: 8px; margin-top: 1px; }
+  .ab-touch .ab-corner { right: 6px; top: 6px; opacity: 0.5; }
+  .ab-touch .ab-corner-line.fps { font-size: 8px; margin-top: 1px; }
 }
 /* a phone held upright (~360-430 px wide): the frame and the boss bar at the top, the prompt and
    the banners above the thumbs, the menus as wide as the screen */

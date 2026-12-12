@@ -3154,9 +3154,9 @@ where the Fullscreen API exists). With `.ab-touch` the log, the key hint and the
 hidden, the prompt becomes a tap target ("TAP › Rest at bonfire"), the pause panel scrolls; below
 560 px of height (phones in landscape) the player's rows and the boss's are set in 10 px type, the boss
 sits at the bottom centre between the thumbs, and the title / record compact.
-The **minimap** is a bare disc in the top right corner on every device: 72 px at 60 % opacity, on a
-phone (a side ≤ 560 px) 40 px at 50 %; no panel, no zone title, no coordinates (the FPS line stays
-when on).
+There is **no minimap** (ADR-no-minimap, the owner 2026-12-10: "not required"). The top right corner
+holds only small faint lines (`ui/cornerLines.js`, `.ab-corner`, 60 % opacity, 50 % on a phone): the FPS
+line when on, and in a boss rush the rush's clock and split; no panel.
 **Held upright** (`(max-width: 560px) and (orientation: portrait)`; ADR-097): the frame top left,
 the boss's rows under them, the prompt and banners above the thumbs, the pause panel in the upper half so the pad shows below it, the title's logo and
 lists to the screen's width.
@@ -3186,7 +3186,7 @@ with room. **The top row is fitted** (ADR-131; `hud._fit()`, first of the HUD's 
 window, the touch layer or the boss's name changes; `FIT` in `ui/hud.js`; both meters have
 `resize(cells)`): on a touch screen with a short side ≤ 560 px or narrower than 900 px the hero's
 meters are 16 cells and the HP reads as one number (`.ab-compact`, `hud.compact`). The boss's meter
-takes what is left between the hero's rows and the corner (LOCK on touch, else the minimap; measured
+takes what is left between the hero's rows and the corner (LOCK on touch, else the screen's edge; measured
 where there is a layout, estimated at 0.6 em a letter headless), never more than 48 cells nor fewer
 than 18: on the screen's middle while that leaves 36 cells, else in the middle of the free stretch
 (`bossEl.style.left`). Posture is two thirds of it. A name too long for the stretch gets `.tight`
@@ -3210,8 +3210,7 @@ blow; the GHOSTEP call-out counts the same way from the second perfect dodge of 
 ("BLADE LOCK" / "BREAKTHROUGH"), `player:mikiri` ("MIKIRI"), `dragon:deflected` ("PERFECT DEFLECT"),
 `dragon:guard` ("GUARDED", or "DEFLECTED" in red when `deflect`). The boss bar draws a thin tick at each
 phase gate (`dragon.phaseAt` after the first, read at construction: 66 % and 33 %) and takes the
-`p2` (orange) / `p3` (white-hot) style from `dragon.phase`; the minimap's wyrm dot follows the same
-three colours.
+`p2` (orange) / `p3` (white-hot) style from `dragon.phase`.
 
 **The streak counter** (`ui/streakCounter.js` `class StreakCounter`, `COUNTER`, `TIER_WORDS`, `COUNTER_LOOKS`; ADR-167): `hud.streakUi`, built in the call-outs' layer; `onStreak(d)` (from `player:streak`: a rise to 2 or more shows the number, a loss of 2 or more shows it struck), `handoff()` (on `player:flurry`), `clear()` (with the call-outs: title, death, retry), `update(realDt)`; `shown` ({ n, tier, word, lost }; tests). Its DOM is built on the first number. `?streakCount=lines | brackets | ticks` (default lines). With `streakK('counter')` > 0 `Callouts.ghostep` / `riposte` drop their ×N, and `Callouts.count` ticks a live count in place while its pop is younger than 0.2 s. `Callouts.banner(text, sub, tier)` passes `tier` to `MiniBanner.show(text, sub, tier)`: 4 and 5 add thin rules (classes `t4` / `t5`, `long` for a long name), never size. `hud.js` exports `FLURRY_TIER_NAMES` ({ 4: 'HUNDREDFOLD FLASH', 5: 'THOUSANDFOLD FLASH' }): a full flurry's banner takes it from the streak's tier (read on `player:flurry`) while `streakK('tiers')` > 0.
 
@@ -4285,9 +4284,7 @@ the last one, and the edge only the backstop behind them.
 - `version` counts his stepping out and back in (the minimap's zoom); `refresh()` returns false and
   sends **no `world:edge`** in walk mode (his ground never changes; the feed's line is said only where a
   wall still closes the ground).
-- The minimap (`ui/minimap.js`): with a walk edge it draws back to the ridge while he stands out in the
-  forest, keeps the clearing's scale (and no dashed line round it) while he is in the clearing, and
-  never fills torn lanes. The Lab's **Restore** first sends a hero who is out among the trees back to
+- (The minimap that drew back to the ridge here is gone: ADR-no-minimap.) The Lab's **Restore** first sends a hero who is out among the trees back to
   the bonfire (`flow._respawnPlayer`), as the level's own reset does; **Open wall** on a walk edge opens
   ground for the wyrm only.
 - A set may also give **`setQuality(k)`**: `destructibles.setQuality(k)` calls it with the budget
@@ -7194,7 +7191,7 @@ so the shapes and rules here are its contract. Modules (all `src/game/`): `rank.
 `rush.js` (the boss rush's state across page loads), `recorder.js` (`flow.recorder`: between GameFlow
 and the three). The screens: `ui/recordLooks.js` (the grade and the bests, behind `?gradeLook=` /
 `?recLook=`; **[owner: the record screens' looks]** the owner's picks ship: `a` / `b`), `ui/screens.js` (`TitleScreen` records argument, `StatsPanel.show(rows, head)`),
-`ui/minimap.js` (the rush's line under the disc).
+`ui/cornerLines.js` (the rush's line in the top right corner).
 
 **The run record** (`buildRecord(o)` is the one function that writes one; version `v: 1`):
 ```
@@ -7277,7 +7274,7 @@ the rush's place and time, and `[interact] Next boss` loads the next page (`reco
 the last, the rush record (each split, the totals, the overall grade, NEW BEST) and `[interact] Back to
 the title`. QUIT TO TITLE ends the rush with no record (`recorder.quit()`); so does any page of the
 game without `?rush`. The HUD: `recorder.rushClock()` → `{ index, count, ms, delta, live }` drawn as `3 / 8  4:12.3`
-under the minimap (no panel; none on the record screen), and under it `delta` against the best rush's splits
+in the top right corner (`ui/cornerLines.js`; no panel; none on the record screen), and under it `delta` against the best rush's splits
 (ADR-settings-panel; green ahead, red behind): after a fight the splits so far against the best's, during one, once
 the clock has passed where the best finished it, counting live; none without a best rush run in the same order.
 
