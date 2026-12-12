@@ -4,7 +4,7 @@ import { createNoiseBuffers, createImpulse, limiterCurve, holdAt, num, arand } f
 import { Voice } from './voice.js';
 import { SFX, bladeWhooshPeak, CUT_SND, cutPitch, RX_FIRE } from './sfx.js';
 import { SampleBank, ElevenBank, sfxMode, recOn, chainMode } from './samples.js';
-import { elevenKey, ELEVEN, DRAGON_VOICE, DRAGON_FINISH } from './elevenList.js';
+import { elevenKey, elevenFile, ELEVEN, DRAGON_VOICE, DRAGON_FINISH, CUT_HEAVY, CUT_BLEND, cutMix, cutLayers } from './elevenList.js';
 import { SLOT, HEAVY, BLOWS, HERO, BEAST, blowSlot, HERO_SLOT, HURT, HIT_HEAVY, CUT_SLOT, CUT_REF, FLURRY, EXEC, GUARD_HEAVY, CLASH_HEAVY } from './sampleList.js';
 import { PARRY_CHAIN, chainRate, chainGain, chainLayers } from './parryChain.js';
 import { clashRing } from '../combat/clashDance.js';
@@ -257,6 +257,7 @@ export class AudioEngine {
     // ?sfx=eleven: the ElevenLabs pick that stands in for this recipe, when it has loaded (elevenList.js)
     if (this.eleven && o.elev !== false && sfxMode() === 'eleven') {
       const k = elevenKey(name, o, this._wyrm());
+      if (k && ELEVEN[k]?.silent) return true;
       if (k) {
         const r = this.eleven.pick(k);
         if (r) return this._playEleven(name, def, k, r, o, now);
@@ -317,7 +318,8 @@ export class AudioEngine {
     const v = this._voice('sfx', { bus, pan, gain, rev: voice ? DRAGON_FINISH.rev : def.rev ?? 0.12, prio: def.prio ?? 2 });
     if (!v) return true;
     const bank = this.eleven;
-    let rate = 1 + (bank.rand() * 2 - 1) * num(C.jitter, 0);
+    // rate: the pick played lower (< 1) or higher; jitter: a small random spread round it
+    let rate = num(C.rate, 1) * (1 + (bank.rand() * 2 - 1) * num(C.jitter, 0));
     if (C.combo) rate *= 1 + C.combo * clamp(num(o.combo, 1) - 1, 0, 4);
     if (C.flurry) {
       const n = clamp(num(o.n, 1), 1, 8);
@@ -336,9 +338,15 @@ export class AudioEngine {
         v.nodes.push(lo, mid, top);
         so = this._smpStart;
         so.from = 0; so.fadeIn = 0; so.cut = 0; so.fadeOut = 0.01; so.dest = lo;
+      } else if (o.cut > 0) {
+        // cut short (?cutMix=c: the scale's thud under the blade's)
+        so = this._smpStart;
+        so.from = 0; so.fadeIn = 0; so.cut = o.cut; so.fadeOut = num(o.fadeOut, 0.01); so.dest = null;
       }
       bank.start(v, now + 0.006 + Math.max(0, num(o.delay, 0)), r, 1, Math.max(0.25, rate), so);
-      if (so) so.dest = null;
+      if (so) { so.dest = null; so.cut = 0; }
+      // the hero's light whoosh, so a blended landed cut can fade it at the contact (?cutMix=c)
+      if (k === 'swing') this._swingV = v;
     } catch (err) {
       v.kill(now);
       this._warn(`eleven:${k}`, err);
@@ -489,7 +497,7 @@ export class AudioEngine {
   }
 
   /** A landed cut's body sound: the wyrm's scales recorded (not a wing), a duelist's cloth the synth. */
-  _hit(d, x, z, beast) {
+  _hit(d, x, z, beast, blend = null) {
     if (beast && d.part !== 'wing') {
       const heavy = !!d.heavy;
       if (this._sample('hit-scale', this._at(x, z), heavy ? HIT_HEAVY.gain : 1, heavy ? HIT_HEAVY.rate : 1)) {
@@ -497,7 +505,19 @@ export class AudioEngine {
         return;
       }
     }
-    this.play('hit', { heavy: d.heavy, crit: d.crit, part: d.part, damage: d.damage, body: beast ? 'scale' : 'cloth', x, z });
+    const o = { heavy: d.heavy, crit: d.crit, part: d.part, damage: d.damage, body: beast ? 'scale' : 'cloth', x, z };
+    if (blend) Object.assign(o, blend);
+    this.play('hit', o);
+  }
+
+  /** ?cutMix=c: the scale's thud under the blade's, their peaks together (the later one's lead), cut short. */
+  _cutBlend() {
+    const B = CUT_BLEND;
+    const dp = (num(elevenFile('cut-light')?.peak_ms, 0) - num(elevenFile('hit')?.peak_ms, 0)) / 1000;
+    return {
+      scale: { gain: B.scaleGain, cut: B.scaleCut + Math.max(0, dp), fadeOut: B.scaleFade, delay: Math.max(0, dp) },
+      blade: { delay: Math.max(0, -dp) },
+    };
   }
 
   /** A landed cut's blade layer: recorded per weight (CUT_SLOT), at the synth's pitch up the chain. */
@@ -1035,12 +1055,23 @@ export class AudioEngine {
         if (this._db && getDbSfx() !== '0') return; // (the deathblow's finisher has its own sound)
       }
       const x = d.point?.x, z = d.point?.z, beast = this.game.dragon?.kind !== 'duelist';
-      this._hit(d, x, z, beast);
+      const weight = d.weight ?? (d.heavy ? 'slam' : 'light');
+      // ?cutMix= (elevenList.js): a light cut on the wyrm's scales as one impact, or one blended hit
+      const light = sfxMode() === 'eleven' && !!this.eleven && beast && this._wyrm() && d.part !== 'wing' && !d.heavy && !CUT_HEAVY.has(weight);
+      const L = cutLayers(cutMix(), light);
+      const B = L.blend ? this._cutBlend() : null;
+      if (L.scale) this._hit(d, x, z, beast, B?.scale);
+      if (B) {
+        const now = this.ctx?.currentTime ?? 0, sv = this._swingV;
+        if (sv && !sv.killed && sv.end > now) sv.kill(now, CUT_BLEND.swingFade);
+      }
       // the blade's own layer on top: a slice and a ring, per weight, rising a semitone up the chain
       // (not the slam's ground shards: the blade is in the ground, the shards hit)
       if (d.shards) return;
-      this._cutN = (this._cutN + 1) | 0;
-      this._cut({ weight: d.weight ?? (d.heavy ? 'slam' : 'light'), combo: d.combo, crit: d.crit, alt: this._cutN & 1, x, z });
+      if (L.blade) {
+        this._cutN = (this._cutN + 1) | 0;
+        this._cut({ weight, combo: d.combo, crit: d.crit, alt: this._cutN & 1, x, z, ...(B?.blade || EMPTY) });
+      }
       // the impact pass: the sub under a heavy blow and the music's dip (thump.js; off: nothing at all)
       this.thump?.onHit(d);
     });
@@ -1219,7 +1250,8 @@ export class AudioEngine {
         // (the white glint of an ordinary blow is visual alone)
         if (this._sample(o.tell === 'red' ? 'time-red' : 'time-blue', o) || this.play('flash', o)) this._dipMusic();
       }
-      if (d.flare && d.tell === 'blue') this._parryAlso({ tell: 'blue', chain: 3 });
+      // (the flare's ping is part of the blue timing flash: the synth's, never ?sfx=eleven's parry: round 16)
+      if (d.flare && d.tell === 'blue') this._parryAlso({ tell: 'blue', chain: 3, elev: false });
     });
     // the counter blow (a parried blue flare blow answered by the hero, ADR-118)
     on('player:flareCounter', () => this._parryAlso({ tell: 'blue', chain: 6, perfect: true }));

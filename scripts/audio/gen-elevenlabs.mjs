@@ -75,10 +75,12 @@ async function main() {
   const listed = [];
   for (const [slot, s] of slots) {
     const takes = a.takes ?? s.takes ?? def.takes ?? 4;
-    const text = man.style && !s.raw ? `${s.prompt}. ${man.style}` : s.prompt;
     for (let n = 1; n <= takes; n++) {
       const file = path.join(out, slot, `${slot}-t${n}.mp3`);
-      const job = { slot, n, file, prompt: s.prompt, text, duration: s.duration ?? null, influence: s.prompt_influence ?? def.prompt_influence ?? 0.3 };
+      // `prompts`: one per new take in turn (variety inside one round), else the slot's `prompt`
+      const prompt = Array.isArray(s.prompts) && s.prompts.length ? s.prompts[(n - 1) % s.prompts.length] : s.prompt;
+      const text = man.style && !s.raw ? `${prompt}. ${man.style}` : prompt;
+      const job = { slot, n, file, prompt, text, duration: s.duration ?? null, influence: s.prompt_influence ?? def.prompt_influence ?? 0.3 };
       listed.push(job);
       if (!fs.existsSync(file)) jobs.push(job);
     }

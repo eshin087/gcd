@@ -1,6 +1,6 @@
 {
   "about": "ElevenLabs candidates for gcd's own sounds and the Cinder Wyrm's (Cinderwood Hollow). Keys are the engine's sound names (src/audio/audio.js, sfx.js); `slot` names the recorded slot of src/audio/sampleList.js it already plays through, absent = a synth sound with no slot yet (wiring one is engine work after the picks). scripts/audio/gen-elevenlabs.mjs generates up to `takes` of each into .sfx-gen/<key>/ (takes on disk are kept; each take's prompt is in its .json beside it). `keep`: the takes the owner kept so far; `note`: the owner's last note. Prompts ask for single sounds: the game adds its own reverb, pitch and timing. The blue / red warning and timing cues are left out on purpose.",
-  "round": 12,
+  "round": 16,
   "style": "Cinematic video game sound effect, single sound, full and weighty with a warm low end, smooth and pleasant on the ears, no music.",
   "defaults": {
     "takes": 3,
@@ -11,37 +11,50 @@
       "group": "gcd",
       "slot": "sword-light",
       "when": "every light cut gcd makes: heard constantly",
-      "duration": 0.6,
-      "takes": 16,
+      "duration": 0.5,
+      "takes": 21,
       "keep": [
         "t12"
       ],
       "note": "",
-      "prompt": "Single fast, crisp katana sword whoosh slicing through air, sharp cold steel whistle, tight and lethal, close-mic, dry studio recording, no reverb",
+      "prompt": "A katana swung fast through the air, a low deep whoosh, dark and smooth, low pitched, no high whistle",
       "keepToday": false,
       "prompt_influence": 0.6,
       "repeat": null,
       "settled": true,
       "check": false,
       "why": null,
-      "raw": true
+      "raw": false,
+      "prompts": [
+        "A katana swung fast through the air, a low deep whoosh, dark and smooth, low pitched, no high whistle",
+        "A sword cutting the air, a heavy low swoosh with a soft rounded body, deep and calm, low pitched, no high whistle"
+      ]
     },
     "swing-heavy": {
       "group": "gcd",
       "when": "gcd's heavy cut",
       "duration": 0.8,
-      "takes": 9,
+      "takes": 15,
       "prompt_influence": 0.6,
-      "note": "",
-      "prompt": "A massive greatsword swung with full strength, a deep powerful whoosh of heavy air with a low rumble, a big cinematic swing",
+      "note": "round 16: the owner picked D2 · Edge rush",
+      "prompt": "A heavy weapon swung with full force, a deep dull whump of a heavy mass moving, no metallic ring, very little air hiss",
       "keepToday": false,
       "keep": [
-        "t9"
+        "r16-d2"
       ],
       "repeat": null,
       "settled": true,
       "check": false,
-      "why": null
+      "why": "You asked for less sharp sword sound and less air: a heavy, dull swing of weight.",
+      "prompts": [
+        "A heavy weapon swung with full force, a deep dull whump of a heavy mass moving, no metallic ring, very little air hiss",
+        "A big heavy blade swung slowly and hard, a low muffled thrum of weight, no steel shing, barely any wind",
+        "A massive weapon swing, a deep soft low whoosh of body and weight, dark and rounded, no sharp edge, no airy hiss"
+      ],
+      "raw": false,
+      "source": ".sfx-gen/astra/round16/designed/swing-heavy-d2.wav",
+      "pickLabel": "D2 · Edge rush (Astra round 16, designed)",
+      "pickNote": "Designed by Astra in round 16 from the project's own takes and synthesized layers: The clearest, fastest rush of moving steel."
     },
     "swing-thrust": {
       "group": "gcd",
@@ -83,19 +96,24 @@
       "slot": "cut-light",
       "when": "the blade's bite on a landed light cut",
       "duration": 0.5,
-      "takes": 13,
+      "takes": 16,
       "keep": [
         "t13"
       ],
       "note": "",
-      "prompt": "Single sharp blade slicing cleanly through tough leather and flesh, crisp metallic bite with a tight wet impact, dark realistic martial arts combat sound effect, dry, no reverb",
+      "prompt": "A sword striking the thick hide of a huge dragon, a solid sharp thud of steel on tough leathery scales, crisp and punchy",
       "keepToday": false,
       "prompt_influence": 0.6,
       "repeat": null,
       "settled": true,
       "check": false,
       "why": null,
-      "raw": true
+      "raw": true,
+      "prompts": [
+        "A sword striking the thick hide of a huge dragon, a solid sharp thud of steel on tough leathery scales, crisp and punchy",
+        "A katana hacking into hard reptile scales, a hard tight impact with a short steel bite, loud and clean",
+        "A blade slashing into the armoured hide of a giant beast, a firm punchy chop with a crack of scales, dry and close"
+      ]
     },
     "cut-heavy": {
       "group": "gcd",
@@ -120,55 +138,68 @@
       "slot": "slam",
       "when": "gcd's slam into the ground",
       "duration": 1.2,
-      "takes": 9,
+      "takes": 11,
       "prompt_influence": 0.6,
       "note": "",
-      "prompt": "A sword smashed down into the earth with tremendous force, a deep booming ground impact, a low thump and a burst of dirt, cinematic and heavy",
+      "prompt": "A sword smashed down into the earth with tremendous force, a deep booming ground impact, a low thump and a burst of dirt, low pitched, no high whistle",
       "keepToday": false,
       "keep": [
-        "t8"
+        "t11"
       ],
       "repeat": null,
       "settled": true,
       "check": false,
-      "why": null
+      "why": null,
+      "prompts": [
+        "A sword smashed down into the earth with tremendous force, a deep booming ground impact, a low thump and a burst of dirt, low pitched, no high whistle",
+        "A heavy blade slammed into stone ground, a huge deep boom and crunch of rock, dark and heavy, low pitched, no high whistle"
+      ],
+      "raw": false
     },
     "parry": {
       "group": "gcd",
       "slot": "parry",
       "when": "gcd parries a claw or a blow",
       "duration": 1.4,
-      "takes": 16,
+      "takes": 18,
       "prompt_influence": 0.6,
       "note": "",
-      "prompt": "A katana deflecting a sword strike, a crisp bright metallic clang with a short shimmering ring and a small crackle of sparks, clean and satisfying, a samurai action game deflect",
+      "prompt": "A katana deflecting a sword strike, a solid low metallic clang with a short dark ring, low pitched, no high whistle",
       "keepToday": false,
       "keep": [
-        "t15"
+        "t17"
       ],
       "repeat": null,
       "settled": true,
       "check": false,
       "why": null,
-      "raw": false
+      "raw": false,
+      "prompts": [
+        "A katana deflecting a sword strike, a solid low metallic clang with a short dark ring, low pitched, no high whistle",
+        "Two steel swords clashing, a heavy mid-low clank with a brief deep ring and a few sparks, low pitched, no high whistle"
+      ]
     },
     "parry-blue": {
       "group": "gcd",
       "slot": "parry-blue",
       "when": "gcd parries a blue blow, a perfect parry",
       "duration": 1,
-      "takes": 12,
+      "takes": 14,
       "prompt_influence": 0.6,
       "note": "",
-      "prompt": "A massive sword parry, two heavy steel blades smashing together with enormous force, a deep low metal impact with a dark resonant ring, weighty",
+      "prompt": "A massive sword parry, two heavy steel blades smashing together with enormous force, a deep low metal impact with a dark resonant ring, low pitched, no high whistle",
       "keepToday": false,
-      "keep": [
-        "t8"
-      ],
+      "keep": [],
       "repeat": null,
       "settled": true,
       "check": false,
-      "why": "Take 8 asked again a little deeper (“deep, low, dark ring”); one more is take 8 itself lowered two semitones."
+      "why": "The owner: the perfect parry is the parry sound (round 13).",
+      "prompts": [
+        "A massive sword parry, two heavy steel blades smashing together with enormous force, a deep low metal impact with a dark resonant ring, low pitched, no high whistle",
+        "A perfect sword parry, a huge low steel clash like a struck bell of iron, deep and powerful, low pitched, no high whistle"
+      ],
+      "raw": false,
+      "sameAs": "parry"
     },
     "block": {
       "group": "gcd",
@@ -210,18 +241,27 @@
       "slot": "hurt",
       "when": "a blow lands on gcd",
       "duration": 0.5,
-      "takes": 9,
+      "takes": 12,
       "prompt_influence": 0.6,
-      "note": "",
-      "prompt": "A giant monster striking a warrior, a heavy crushing impact with the crunch of a massive jaw, powerful and violent body hit",
+      "note": "round 16: the owner picked D2 · Chest hit",
+      "prompt": "A giant monster striking a warrior, a heavy crushing body impact, powerful and violent, dry and close, no reverb, no echo",
       "keepToday": false,
       "keep": [
-        "t7"
+        "r16-d2"
       ],
       "repeat": null,
       "settled": true,
       "check": false,
-      "why": null
+      "why": null,
+      "prompts": [
+        "A giant monster striking a warrior, a heavy crushing body impact, powerful and violent, dry and close, no reverb, no echo",
+        "A warrior hit hard by a huge beast, a punchy heavy body blow with a short crunch, completely dry, no echo",
+        "A brutal heavy hit to a body, a deep thud and crunch, tight and close-miked, no room sound, no echo"
+      ],
+      "raw": true,
+      "source": ".sfx-gen/astra/round16/designed/hurt-d2.wav",
+      "pickLabel": "D2 · Chest hit (Astra round 16, designed)",
+      "pickNote": "Designed by Astra in round 16 from the project's own takes and synthesized layers: A deep, blunt impact with very little slicing sound."
     },
     "sizzle": {
       "group": "gcd",
@@ -245,36 +285,46 @@
       "group": "gcd",
       "when": "gcd's dodge step",
       "duration": 0.5,
-      "takes": 6,
+      "takes": 8,
       "prompt_influence": 0.6,
       "note": "",
-      "prompt": "A light quick dodge, a soft gentle swish of cloth moving through the air, airy, light and pleasant",
+      "prompt": "A quick dodge, a clear fast swish of cloth and air as a body darts aside, crisp and present",
       "keepToday": false,
       "keep": [
-        "t4"
-      ],
-      "repeat": null,
-      "settled": true,
-      "check": false,
-      "why": null
-    },
-    "roll": {
-      "group": "gcd",
-      "when": "gcd's roll",
-      "duration": 0.8,
-      "takes": 15,
-      "prompt_influence": 0.6,
-      "note": "",
-      "prompt": "Single quick martial arts combat roll on grass and dirt, a full heavy cloth rustle and a solid soft thump of a body meeting the ground, close and full-bodied, warm low end",
-      "keepToday": false,
-      "keep": [
-        "t9"
+        "t7"
       ],
       "repeat": null,
       "settled": true,
       "check": false,
       "why": null,
+      "prompts": [
+        "A quick dodge, a clear fast swish of cloth and air as a body darts aside, crisp and present",
+        "A fast sidestep, a sharp swoosh of a coat flicking through the air, clear and close"
+      ],
       "raw": true
+    },
+    "roll": {
+      "group": "gcd",
+      "when": "gcd rolls (a dodge roll)",
+      "duration": 0.6,
+      "takes": 18,
+      "prompt_influence": 0.6,
+      "note": "",
+      "prompt": "A body rolling quickly across grass and earth, a soft cloth rustle and a gentle low thump as the shoulder meets the ground",
+      "keepToday": false,
+      "keep": [
+        "t18"
+      ],
+      "repeat": null,
+      "settled": true,
+      "check": false,
+      "why": null,
+      "raw": false,
+      "prompts": [
+        "A body rolling quickly across grass and earth, a soft cloth rustle and a gentle low thump as the shoulder meets the ground",
+        "A swift tumble on the forest floor, a short rustle of a heavy cloak and a muffled padded landing",
+        "A quick evasive roll, leather and cloth brushing the ground with a soft low thud, smooth and calm"
+      ]
     },
     "footstep": {
       "group": "gcd",
@@ -335,54 +385,71 @@
       "slot": "flurry-cut",
       "when": "each flash cut of the flurry (pitched up a step each)",
       "duration": 0.5,
-      "takes": 7,
+      "takes": 10,
       "keep": [
         "t6"
       ],
       "note": "",
-      "prompt": "A single lightning-fast sword slash, a crisp short slice of air with a faint steel edge",
+      "prompt": "A single lightning-fast sword slash that hits, a sharp slice and a crisp punchy impact, powerful",
       "keepToday": false,
       "prompt_influence": 0.6,
       "repeat": null,
       "settled": true,
       "check": false,
-      "why": null
+      "why": null,
+      "prompts": [
+        "A single lightning-fast sword slash that hits, a sharp slice and a crisp punchy impact, powerful",
+        "A fast katana strike, a hard cutting whip of steel with a heavy snap at the end, impactful",
+        "A rapid powerful sword cut, a crack of air and a deep slicing hit, short and forceful"
+      ],
+      "raw": true
     },
     "flurry-coil": {
       "group": "gcd",
       "slot": "flurry-coil",
       "when": "the flurry's last blow coiling before it strikes",
       "duration": 1.2,
-      "takes": 5,
+      "takes": 7,
       "keep": [
-        "t4"
+        "t7"
       ],
-      "prompt": "Air gathering and rushing inward building up to a single sword strike, rising swell of wind ending on a sharp release",
+      "prompt": "Air gathering and rushing inward before a sword strike, a low rising swell of wind ending on a heavy release, low pitched, no high whistle",
       "note": "",
       "keepToday": false,
       "prompt_influence": 0.6,
       "repeat": null,
       "settled": true,
       "check": false,
-      "why": null
+      "why": null,
+      "prompts": [
+        "Air gathering and rushing inward before a sword strike, a low rising swell of wind ending on a heavy release, low pitched, no high whistle",
+        "Energy and wind drawing in around a swordsman, a deep building rumble swelling to a sharp low release, low pitched, no high whistle"
+      ],
+      "raw": false
     },
     "plunge-dive": {
       "group": "gcd",
       "slot": "plunge-dive",
       "when": "gcd dives sword-first from above",
       "duration": 1,
-      "takes": 7,
+      "takes": 10,
       "keep": [
-        "t3"
+        "t10"
       ],
       "note": "",
-      "prompt": "A swordsman diving down from above, a falling rush of wind growing louder toward the ground",
+      "prompt": "A warrior diving down from a great height with his sword, a powerful roaring rush of wind building fast, heavy and intense",
       "keepToday": false,
       "repeat": null,
       "settled": true,
       "check": false,
-      "why": "More of your pick, from the same prompt.",
-      "prompt_influence": 0.6
+      "why": null,
+      "prompt_influence": 0.6,
+      "prompts": [
+        "A warrior diving down from a great height with his sword, a powerful roaring rush of wind building fast, heavy and intense",
+        "A fast heavy fall through the air, a deep tearing whoosh growing louder and stronger, dramatic",
+        "A swordsman plunging from the sky, a thick forceful gust of wind accelerating downward with a low rumble, cinematic"
+      ],
+      "raw": true
     },
     "plunge-hit": {
       "group": "gcd",
@@ -421,19 +488,24 @@
       "group": "wyrm",
       "when": "the Cinder Wyrm's roar",
       "duration": 3,
-      "takes": 15,
+      "takes": 18,
       "keep": [
-        "t14"
+        "t16"
       ],
       "note": "",
-      "prompt": "Massive dragon roar, a deep powerful bellow from a huge chest, full and resonant, a long natural tail rolling out across a forest clearing, ancient and terrifying, cinematic",
+      "prompt": "Dragon mighty scary roar",
       "keepToday": false,
       "prompt_influence": 0.6,
       "repeat": null,
       "settled": true,
       "check": false,
       "why": null,
-      "raw": true
+      "raw": true,
+      "prompts": [
+        "Dragon mighty scary roar",
+        "A colossal dragon's mighty, terrifying roar, a huge deep bellow with a ragged snarling edge, loud and full",
+        "A giant fire dragon roaring in rage, a massive frightening roar from a huge throat, powerful and long"
+      ]
     },
     "wake": {
       "group": "wyrm",
@@ -471,31 +543,36 @@
     },
     "dragonStep": {
       "group": "wyrm",
-      "when": "every wyrm footstep",
-      "duration": 0.8,
-      "takes": 8,
+      "when": "the wyrm walks: about six steps a second",
+      "duration": 0.5,
+      "takes": 11,
       "prompt_influence": 0.6,
       "note": "",
-      "prompt": "A colossal dragon's footstep, a massive heavy clawed foot crashing onto the ground, a deep earth-shaking thud, scary and powerful",
+      "prompt": "A single heavy footstep of a huge reptile on forest earth, a short deep soft thud, quick and clean",
       "keepToday": false,
-      "keep": [
-        "t4"
-      ],
+      "keep": [],
       "repeat": null,
       "settled": true,
       "check": false,
-      "why": null
+      "why": "The owner: no wyrm footstep sound for now (?sfx=eleven plays none).",
+      "prompts": [
+        "One big clawed foot pressing into soil and leaves, a short muffled low thump",
+        "A short heavy step of a giant beast on dirt, a brief deep thud with a light crunch of leaves",
+        "A single heavy footstep of a huge reptile on forest earth, a short deep soft thud, quick and clean"
+      ],
+      "raw": false,
+      "silent": true
     },
     "wingFlap": {
       "group": "wyrm",
       "when": "a wing beat",
       "duration": 1,
-      "takes": 10,
+      "takes": 13,
       "keep": [
         "t10"
       ],
       "note": "",
-      "prompt": "A gigantic dragon wing beating once, a massive powerful whoosh of displaced air with a deep thump, heavy and forceful",
+      "prompt": "A gigantic dragon wing beating once, a powerful whoosh of air with a crisp leathery snap, clear and present",
       "keepToday": false,
       "prompt_influence": 0.6,
       "repeat": [
@@ -503,7 +580,13 @@
       ],
       "settled": true,
       "check": false,
-      "why": "More of your pick, from the same prompt. Plays again on each wing beat in the clip."
+      "why": null,
+      "prompts": [
+        "A gigantic dragon wing beating once, a powerful whoosh of air with a crisp leathery snap, clear and present",
+        "A huge leathery wing flapping once hard, a sharp clear crack of membrane and a big gust, not muffled",
+        "One massive wing beat, a strong whump of air with the flutter and snap of thick hide, clear and detailed"
+      ],
+      "raw": true
     },
     "takeoff": {
       "group": "wyrm",
@@ -548,19 +631,27 @@
       "group": "wyrm",
       "when": "the wyrm's bite",
       "duration": 0.8,
-      "takes": 23,
+      "takes": 29,
       "prompt_influence": 0.6,
-      "note": "",
-      "prompt": "Single massive alligator jaw snapping shut violently, loud percussive bone-hard clack of huge teeth slamming together, deep heavy impact thud, purely mechanical foley, no vocal, no growl, no grunt, dry close-mic",
+      "note": "round 16: the owner picked D3 · Throat snap",
+      "prompt": "A massive beast lunging and biting, a sharp vicious snap of huge teeth clamping together, a hard dry clack, quick and snappy, no gulp, no swallowing",
       "keepToday": false,
       "keep": [
-        "t22"
+        "r16-d3"
       ],
       "repeat": null,
       "settled": true,
       "check": false,
-      "why": null,
-      "raw": true
+      "why": "You liked B best but it gulped: B's bite made snappier, a hard dry snap of teeth, no gulp.",
+      "raw": true,
+      "prompts": [
+        "A massive beast lunging and biting, a sharp vicious snap of huge teeth clamping together, a hard dry clack, quick and snappy, no gulp, no swallowing",
+        "Huge jaws snapping shut fast, a crisp loud snap of giant teeth meeting, short and punchy, dry, no gulping or slurping",
+        "A giant reptile biting at the air, a fast hard snap and clack of big teeth, tight and snappy, no wet gulp"
+      ],
+      "source": ".sfx-gen/astra/round16/designed/bite-d3.wav",
+      "pickLabel": "D3 · Throat snap (Astra round 16, designed)",
+      "pickNote": "Designed by Astra in round 16 from the project's own takes and synthesized layers: A deeper, more vocal snap with a rough chest sound."
     },
     "windup": {
       "group": "wyrm",
@@ -602,12 +693,12 @@
       "slot": "beast-tail",
       "when": "the wyrm's tail and body sweeps",
       "duration": 1,
-      "takes": 10,
+      "takes": 16,
       "keep": [
-        "t9"
+        "r16-d3"
       ],
-      "note": "",
-      "prompt": "Single colossal heavy dragon tail sweeping fast across the air and ground, deep booming low-frequency whoosh with scraping scales and rushing wind, massive momentum, dry",
+      "note": "round 16: the owner picked D3 · Giant turn",
+      "prompt": "Large tail spinning fast and powerful",
       "keepToday": false,
       "prompt_influence": 0.6,
       "repeat": [
@@ -616,17 +707,25 @@
       ],
       "settled": true,
       "check": false,
-      "why": null,
-      "raw": true
+      "why": "Your note: a large tail spinning fast and powerful.",
+      "raw": true,
+      "prompts": [
+        "Large tail spinning fast and powerful",
+        "A huge dragon spinning round fast, its massive tail sweeping a full circle, a powerful rushing whoosh of air and scales",
+        "A giant heavy tail whirling around at speed, a strong forceful swoosh that swells and passes, powerful and fast"
+      ],
+      "source": ".sfx-gen/astra/round16/designed/beast-tail-d3.wav",
+      "pickLabel": "D3 · Giant turn (Astra round 16, designed)",
+      "pickNote": "Designed by Astra in round 16 from the project's own takes and synthesized layers: The largest, lowest pass, with more weight after the turn."
     },
     "dragonPain": {
       "group": "wyrm",
       "when": "the wyrm is hurt",
       "duration": 0.8,
-      "takes": 28,
+      "takes": 31,
       "prompt_influence": 0.6,
       "note": "",
-      "prompt": "Single terrifying deep sub-bass roar of a colossal adult dragon struck by a weapon, massive cavernous crocodile bellow layered with a furious low tiger snarl and crackling furnace fire, huge chest resonance, sharp reactive flinch, not high-pitched, no human voice, no ogre grunt, dry close-mic",
+      "prompt": "A huge dragon struck by a sword, a short pained roar, deep and angry, a hurt bellow",
       "keepToday": false,
       "keep": [
         "t26"
@@ -635,25 +734,35 @@
       "settled": true,
       "check": false,
       "why": null,
-      "raw": true
+      "raw": false,
+      "prompts": [
+        "A huge dragon struck by a sword, a short pained roar, deep and angry, a hurt bellow",
+        "A giant reptile wounded, a sharp painful shriek over a deep growl, brief and furious",
+        "A massive dragon hit hard, a guttural snarling yelp of pain from a huge throat, short"
+      ]
     },
     "dragonRecoil": {
       "group": "wyrm",
       "when": "the wyrm recoils from a parry",
       "duration": 0.8,
-      "takes": 27,
+      "takes": 30,
       "prompt_influence": 0.6,
-      "prompt": "Gigantic 50-foot fire dragon recoiling in anger, thunderous low-frequency reptilian bellow snapping backward with a deep roaring burst of furnace air and heavy scales slamming against stone, terrifying massive weight, deep bass, not high-pitched, no squeak, no ogre grunt, dry",
+      "prompt": "A large dragon startled and knocked back, a short rough guttural growl that rises then falls, breathy, under one second, clean and close",
       "note": "",
       "keepToday": false,
       "keep": [
-        "t27"
+        "t28"
       ],
       "repeat": null,
       "settled": true,
       "check": false,
       "why": null,
-      "raw": true
+      "raw": true,
+      "prompts": [
+        "A large dragon startled and knocked back, a short rough guttural growl that rises then falls, breathy, under one second, clean and close",
+        "A giant reptile recoiling from a blow, a quick snarling grunt rising and dropping in pitch, raspy and breathy",
+        "A huge beast jolted back, a short throaty rasping growl with a little crackle, rising then sinking"
+      ]
     },
     "postureBreak": {
       "group": "wyrm",
@@ -757,6 +866,112 @@
       "settled": true,
       "check": false,
       "why": null
+    },
+    "tellBlue": {
+      "group": "cue",
+      "when": "a blue blow (parry it) starts its windup",
+      "duration": 0.5,
+      "why": "You found the takes cheap: a powerful attack warning, big and cinematic.",
+      "prompts": [
+        "A powerful incoming attack warning in a cinematic action game, a heavy sharp metallic impact with a bright steel ring and a deep boom underneath, intense",
+        "A dramatic combat warning hit, a big blade clang with a deep cinematic boom and a ringing metallic tail, powerful and urgent",
+        "An intense sword fight alert, a powerful steel strike with a deep sub boom and a sharp shimmering ring, epic and weighty"
+      ],
+      "prompt": "A powerful incoming attack warning in a cinematic action game, a heavy sharp metallic impact with a bright steel ring and a deep boom underneath, intense",
+      "raw": true,
+      "prompt_influence": 0.6,
+      "settled": true,
+      "keep": [],
+      "keepToday": true,
+      "note": "round 16: the owner kept the original synth (warning and timing flash)",
+      "takes": 9
+    },
+    "tellRed": {
+      "group": "cue",
+      "when": "a red blow (dodge it) starts its windup",
+      "duration": 0.7,
+      "why": "Your note: like today's but better quality. Today's is a short, deep, distorted horn stab with a heavy thump; its pitch sags at the end.",
+      "prompts": [
+        "A deep distorted brass horn stab warning, a low menacing power chord blast with a heavy thump, the pitch sagging at the end, short and ominous, cinematic danger cue",
+        "A short ominous low horn blast with a gritty distorted edge and a deep drum thump, dark and threatening, the tone bending down as it fades",
+        "A heavy cinematic danger stinger, a low growling brass blare with a booming hit, menacing, the pitch dropping at the tail, under one second"
+      ],
+      "prompt": "A deep distorted brass horn stab warning, a low menacing power chord blast with a heavy thump, the pitch sagging at the end, short and ominous, cinematic danger cue",
+      "raw": true,
+      "prompt_influence": 0.6,
+      "settled": true,
+      "keep": [],
+      "keepToday": true,
+      "note": "round 16: the owner kept the original synth (warning and timing flash)",
+      "takes": 9
+    },
+    "time-blue": {
+      "group": "cue",
+      "when": "just before a blue blow lands: parry now",
+      "duration": 0.5,
+      "why": "The owner: the timing sound is the warning sound.",
+      "prompts": [
+        "A tiny crisp metallic tick, very short and clean",
+        "A very short soft steel click, clean and precise",
+        "A quick short sword-edge flick, a tiny bright tick of metal"
+      ],
+      "prompt": "A tiny crisp metallic tick, very short and clean",
+      "raw": false,
+      "prompt_influence": 0.6,
+      "settled": true,
+      "keep": [],
+      "keepToday": false,
+      "note": "",
+      "takes": 3,
+      "sameAs": "tellBlue"
+    },
+    "time-red": {
+      "group": "cue",
+      "when": "just before a red blow lands: dodge now",
+      "duration": 0.5,
+      "why": "The owner: the timing sound is the warning sound.",
+      "prompts": [
+        "A short low whoosh pulse, a quick deep push of air, very short",
+        "A very short deep thump with a quick breath of wind",
+        "A brief low drum tap with a short dark whoosh"
+      ],
+      "prompt": "A short low whoosh pulse, a quick deep push of air, very short",
+      "raw": false,
+      "prompt_influence": 0.6,
+      "settled": true,
+      "keep": [],
+      "keepToday": false,
+      "note": "",
+      "takes": 3,
+      "sameAs": "tellRed"
+    },
+    "charge": {
+      "group": "gcd",
+      "when": "gcd holds a charged heavy attack (it rises until he lets go)",
+      "duration": 2,
+      "why": "Your note: a magical sword charging.",
+      "prompts": [
+        "A magical sword charging, a shimmering rising hum of arcane energy building with sparkling resonance",
+        "An enchanted blade gathering power, a smooth rising magical tone with crystal shimmer and soft swirling energy",
+        "A mystical sword charging up, a glowing hum that rises steadily with chimes of magic and a soft whoosh of power"
+      ],
+      "prompt": "A magical sword charging, a shimmering rising hum of arcane energy building with sparkling resonance",
+      "raw": true,
+      "prompt_influence": 0.6,
+      "settled": true,
+      "keep": [
+        "r16-d2"
+      ],
+      "keepToday": false,
+      "note": "round 16: the owner picked D2 · Deep focus",
+      "takes": 9,
+      "source": ".sfx-gen/astra/round16/designed/charge-d2.wav",
+      "pickLabel": "D2 · Deep focus (Astra round 16, designed)",
+      "loop": [
+        0.9,
+        1.9
+      ],
+      "pickNote": "Designed by Astra in round 16 from the project's own takes and synthesized layers: A slower gathering motion with more of the original warmth; a phase-matched one-second hold loop (0.9-1.9 s)."
     }
   },
   "dragonVoice": {

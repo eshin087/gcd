@@ -21,3 +21,16 @@ default. Sounds that repeat with a motion (wing beats, tail lashes) repeat by th
 bell and the deflect chain's climb are not layered on the picked parry (the owner dislikes bells and climbs). The
 other bosses keep their sounds. Takes live outside git (`.sfx-gen/`, gitignored); the picks and prompts are in git.
 `node tests/integration/integ.mjs . eleven` checks the data, the mapping and the fallback.
+
+**Update (2026-12-11, rounds 12-16).** The owner re-auditioned the set and kept the original synth for the blue / red
+warnings and their timing flashes (no ElevenLabs file maps to `tellBlue`, `tellRed` or `flash`; the blue flare's ping
+calls the synth parry with `elev: false`). One parry sound for every blade parry, the perfect one too (t17). The wyrm's
+step is `silent` in this set. A review round by another model ("Astra") designed takes from the project's own takes and
+synthesized layers; the owner picked five, which the manifest names by `source` (a designed WAV under `.sfx-gen/astra/`,
+outside git like every take). The charge (Deep focus) is the one held sound: built at its own rate as a WAV (an MP3's
+encoder delay would move the loop points), its manifest `loop: [0.9, 1.9]` reaches `elevenFiles.js`, and `charge.js`
+plays it looped from the start until the release, then fades 80 ms. A light cut landing on the wyrm's scales played
+three layers within 0.2 s (the whoosh, the scale's thud, the blade's: two takes of one prompt), which the owner found
+cluttered; `?cutMix=0|a|b|c` (`elevenList.js`) offered all three, the scale alone, the blade alone and one blended hit,
+and the owner picked `c`: the blade leads, the scale's thud plays under it at half level and is cut at 0.16 s, and the
+hero's whoosh fades at the contact. Heavy blows, the wings and the duelists are unchanged in every mix.
