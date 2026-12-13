@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
+import './supportView.test.mjs';
 import { canDraw, createGeometry } from './geometry.js';
 import { makeReader } from './measure.mjs';
 import { surfaceReader } from './surface.mjs';
