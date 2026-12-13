@@ -251,7 +251,12 @@ export class HeroMotion {
   contact(view) {
     try {
       const clear = this.track && this.clearance.allowed(this.p, view);
-      if (view.pending || view.active || clear) this.show(false);
+      // The incoming edge may first meet an idle parry or held guard
+      // inside step(), before any crossing is pending. Read the same
+      // arm and grip transforms here that the renderer will see.
+      const ready = this.p.state === 'block' || this.p.state === 'idle';
+      const approach = ready && this.p.game.dragon?.mode === 'act';
+      if (view.pending || view.active || clear || approach) this.show(false);
       if (clear) {
         this.clearance.solve(this.p);
         this.clearance.show();

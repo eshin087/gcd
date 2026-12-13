@@ -11,7 +11,10 @@ the drawn frame. Also check the guard transition, step back and both side rolls.
 
 **Tested by:** `node tests/integration/heroMotion.mjs .` compares the enabled and
 disabled inputs, checks both gloves, forearm and shin clearance, roll height,
-contact, cloth update count and restoration after rendering. Replay the
+contact, cloth update count and restoration after rendering. The guard tests
+cover the first frame an incoming attack reaches a held block or a parry at
+30, 60 and 120 Hz. Read the fitted grip on that frame so the crossing cannot
+pull either glove back to the underlying pose. Replay the
 sweeping follow-up at 30, 50, 60 and 120 Hz. Compare
 `?level=ash&stage=lab&show=heavy0` with `&heroMotion=0`. Check `trade`, `parry`
 and `blockString` as well. Further visual review is needed in moving fights.

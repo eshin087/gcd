@@ -8,6 +8,7 @@ globalThis.location = new URL('http://localhost/');
 const { build, imp, THREE, errors } = await makeHarness(path.resolve(process.argv[2] ?? '.'));
 const { simSteps } = await imp('src/core/timestep.js');
 const { DuelContact } = await imp('src/combat/duelContact.js');
+const { Training } = await imp('src/dev/training.js');
 const { ContactBody, CONTACT } = await imp('src/combat/contact.js');
 const { HeroMotion } = await imp('src/entities/player/motion/heroMotion.js');
 const { DIM } = await imp('src/entities/player/heroDims.js');
@@ -196,6 +197,41 @@ for (const hz of [30, 50, 120]) {
     assert.deepEqual(play(scene, true, hz), before, scene + ' at ' + hz + ' Hz changed gameplay');
   }
 }
+// A late guard can become active on this very step. Measure both
+// glove meshes on the first approach, before a particle or hit pause.
+function guardEntry(id, scene, hz) {
+  const G = build(id), g = G.game, p = g.player;
+  const training = new Training(g), h = p.heroMotion = new HeroMotion(p);
+  const view = g.duelContact = DuelContact.for(g);
+  const step = simSteps(1 / hz);
+  G.allowHitstop = true;
+  assert.ok(training.run(scene));
+  let entries = 0;
+  for (let frame = 0; frame < 3 * hz; frame++) {
+    const active = view.active;
+    for (let i = 0; i < step.n; i++) {
+      g.visualStep = i === step.n - 1;
+      training.update(step.dt);
+      G.tick(step.dt);
+      h.contact(view);
+    }
+    const before = snapshot(p.rig);
+    h.draw({ render() {
+      if (!view.active || !h.visible || !h.arms) return;
+      if (!active && view.kind === 'approach') entries++;
+      check(g, id + ' ' + scene + ' at ' + hz + ' Hz', frame, false);
+    } }, view);
+    assert.deepEqual(snapshot(p.rig), before, 'guard pose leaked into gameplay');
+  }
+  return entries;
+}
+
+for (const hz of [30, 60, 120]) {
+  const n = guardEntry('ash', 'parry', hz) + guardEntry('starless', 'blockString', hz) +
+    guardEntry('grove', 'perfectParry', hz);
+  assert.ok(n > 0, 'no guard entry at ' + hz + ' Hz');
+}
+
 assert.equal(moves.size, 13, [...moves].join(', '));
 for (const key of ['loco', 'block', 'roll', 'backstep', 'stride', 'charge', 'attack']) assert.ok(poses.has(key), key);
 assert.ok(paired > 100 && contacts >= 23);
