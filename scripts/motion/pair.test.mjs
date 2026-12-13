@@ -6,7 +6,41 @@ import assert from 'node:assert/strict';
 import {match,checkPair,validateTake} from './pair.js';
 import {searchTakes} from './search.js';
 import {reviewRoute,playlists} from './library.js';
-import {captureExport,placement,visibleInView,jointTrace} from './compare.js';
+import {landmark,measure} from './review.js';
+import {captureExport,placement,visibleInView,jointTrace,drawSplit} from './compare.js';
+
+test('chest-relative elbow steps and seam spans share anchors without altering the points',async()=>{
+  const a=recording(),b=recording();
+  for(const [i,clip] of [a,b].entries()){
+    const p=clip.frames[1].player;
+    p.points.elbowR=[i ? .1 : 0,0,0];
+    p.points.cuff=[.1,.2,0];
+    p.metrics={elbowStepR:i ? .061 : .319,cuffGap:i ? .043 : .901};
+  }
+  const pair=match(a,b),frame=pair.frames[1],p=frame.player;
+  const row={...p,ik:p.skin};
+  for(const [k,expected] of [['elbowStepR',[31.9,6.1]],['cuffGap',[90.1,4.3]]]){
+    const v=measure(row,null,k);
+    assert.equal(v.unit,'cm');
+    assert.ok(Math.abs(v.value-expected[0])<1e-6);
+    assert.ok(Math.abs(v.preview-expected[1])<1e-6);
+    assert.equal(measure({...row,ik:{points:{}}},null,k).preview,null);
+    assert.ok(visibleInView(frame,'player',k,'game',true));
+    const panels=[0,1].map(()=>({children:[{style:{}},{},{},{}]}));
+    drawSplit({children:panels},pair,1,'player',k,{pointer:true});
+    for(const [side,panel] of panels.entries()){
+      const svg=panel.children[1].innerHTML;
+      assert.ok(svg.includes(expected[side].toFixed(1)+' cm'));
+      assert.doesNotMatch(svg,/°|NaN/);
+    }
+  }
+  assert.equal(landmark(p,'elbowStepR'),p.points.elbowR);
+  assert.equal(landmark(p,'cuffGap'),p.points.cuff);
+  assert.equal(landmark(p,'elbowStepL'),undefined);
+  const data=JSON.parse(await (await captureExport(pair,{frame:1,point:'cuffGap'})).text());
+  assert.deepEqual(data.frames[1].player.points,a.frames[1].player.points);
+  assert.equal(data.point,'cuffGap');
+});
 
 test('a partial variable-rate sequence fails before touching the game',async()=>{
   for(const steps of [[.01], [.01,0], [.01,NaN], [.01,,], 'no', {}])

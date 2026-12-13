@@ -1,4 +1,4 @@
-import {markers,measure,chart,phaseRuns,highlights,overlay,lens} from './review.js';
+import {markers,distances,localCm,measure,chart,phaseRuns,highlights,overlay,lens} from './review.js';
 import {playbackClock} from './timeline.js';
 import {drawSplit,jointTrace} from './compare.js';
 import {retargetRecording} from './retarget.js';
@@ -98,6 +98,9 @@ export function inspector(take,role,point,mode,seek,focus){
     const p=row[role];
     for(const k in p.points)if(p.points[k]||p.skin?.points?.[k])points.add(k);
     if(p.contact.point)points.add('contact');
+    for(const [k,anchor] of Object.entries(distances)){
+      if((p.points[anchor]&&localCm(p.metrics,k)!=null)||(p.skin?.points?.[anchor]&&localCm(p.skin.metrics,k)!=null))points.add(k);
+    }
   }
   for(const [k,label] of Object.entries(markers)){
     if(points.has(k))options.push(new Option(label,k));
@@ -107,7 +110,7 @@ export function inspector(take,role,point,mode,seek,focus){
   // Only the surface cameras know individual vertices. In a regular
   // camera fall back to the corresponding measured joint or wheel hub.
   const joint=point?.replace(/^forePad/,'wrist').replace(/^(hindPad|bootLow)/,'ankle').replace(/Low([LR])$/,'$1');
-  const key=[point,joint,'pelvis','root'].find(k=>options.some(o=>o.value===k))??options[0].value;
+  const key=[point,joint,distances[point],'pelvis','root'].find(k=>options.some(o=>o.value===k))??options[0].value;
   $('point').value=key;
   const series=rows.map((f,i)=>measure(f[role],rows[i-1]?.[role],key));
   $('spark').innerHTML=chart(series);

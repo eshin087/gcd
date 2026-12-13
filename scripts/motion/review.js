@@ -10,6 +10,7 @@ export const modelMarkers={lean:'Body lean',turn:'Shoulder turn',compression:'Hi
 Object.assign(markers,modelMarkers,{
   neck:'Neck',mouth:'Mouth',tail:'Tail',spine:'Spine',soleL:'Left sole reference',soleR:'Right sole reference',
   hipL:'Left hip',hipR:'Right hip',wristL:'Left wrist',wristR:'Right wrist',offGrip:'Second grip target',
+  cuffGap:'Wrist span',elbowStepL:'L elbow shift',elbowStepR:'R elbow shift',
   cuff:'Right cuff',twist:'Glove roll',poleL:'Left elbow axis',poleR:'Right elbow axis',
   wheelFrontL:'Front left wheel',wheelFrontR:'Front right wheel',wheelRearL:'Rear left wheel',wheelRearR:'Rear right wheel',
   root:'Root',cue:'Last Astra cue',effect:'Effect origin',sheath:'Scabbard',muzzleL:'Left emitter',muzzleR:'Right emitter',
@@ -28,6 +29,18 @@ const lines = [
     ['pelvis','hip'+s,'knee'+s,'ankle'+s,'sole'+s]
   ])
 ];
+
+// These distances share an existing endpoint. Keep the source point table
+// untouched so a portable export retains exactly the recorded landmarks.
+export const distances=Object.freeze({cuffGap:'cuff',elbowStepL:'elbowL',elbowStepR:'elbowR'});
+export function landmark(pose,key){
+  if(key==='contact')return pose?.contact?.point;
+  return pose?.points[Object.hasOwn(distances,key)?distances[key]:key];
+}
+export function localCm(metrics,key){
+  const n=metrics?.[key];
+  return Object.hasOwn(distances,key)&&Number.isFinite(n)?n*100:null;
+}
 
 export function project(point,m) {
   if (!point) return null;
@@ -104,6 +117,10 @@ export function measure(pose,previous,key) {
     const height=pose=>pose[key]?100*pose[key][1]:null;
     return result(height(a),height(b),'cm','Lowest sampled surface relative to the flat floor. A negative value is below the floor.');
   }
+  if(Object.hasOwn(distances,key)){
+    const note=key==='cuffGap'?'Distance between the sleeve and glove openings in the forearm’s local scale. The wrist mesh can fill this span.':'Elbow travel relative to the chest since the previous frame. Excludes the motion of the whole body.';
+    return result(localCm(m,key),localCm(n,key),'cm',note);
+  }
   if(key==='flight')return result(distance(a.flight,prev?.flight),distance(b.flight,other?.flight),'cm','Travel of the tracked projectile between renders. This is a simulation point, even when its effect is invisible.');
   if(key==='cue')return result(null,null,'','Last observed Astra effect origin. Both panes use this same reference point.');
   const angleLabels={
@@ -172,8 +189,8 @@ export function overlay(frame,actor,key,{actual,solved,pointer}) {
   if (!pointer) return out;
   const source=key==='contact';
   const name=source ? pose.contact.label : markers[key]??'Landmark';
-  const a=project(source ? pose.contact.point : pose.points[key],matrix);
-  const b=preview && !source ? project(pose.ik.points[key],matrix) : null;
+  const a=project(landmark(pose,key),matrix);
+  const b=preview && !source ? project(landmark(pose.ik,key),matrix) : null;
   if (!a || a[0]<0 || a[0]>960 || a[1]<0 || a[1]>540) {
     return out + label(20,510,!a ? 'Point unavailable' : 'Outside camera',orange);
   }
@@ -218,9 +235,9 @@ export function chart(series) {
 // size on stage, including the small difference that disappears in Gameplay.
 export function lens(frame,actor,key,solved) {
   const pose=frame[actor], source=key==='contact';
-  const a=project(source?pose.contact.point:pose.points[key],frame.view);
+  const a=project(landmark(pose,key),frame.view);
   if(!a || a[0]<0 || a[0]>960 || a[1]<0 || a[1]>540) return null;
-  const b=solved && pose.ik.supported && !source ? project(pose.ik.points[key],frame.view) : null;
+  const b=solved && pose.ik.supported && !source ? project(landmark(pose.ik,key),frame.view) : null;
   const center=[120,85];
   let svg=circle(center,15,'#000','none',6)+circle(center,15,orange,'none',3)+circle(center,4,'#000',orange);
   if(b) {

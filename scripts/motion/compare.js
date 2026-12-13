@@ -1,5 +1,5 @@
 import {solveRecording} from './record.js';
-import {markers, orange, cyan, project} from './review.js';
+import {markers, orange, cyan, project, landmark, distances, localCm} from './review.js';
 
 // Standard portable Motion Lab imports need matching embedded data URLs.
 // The faster local library uses Blob URLs, which are scoped to the current tab.
@@ -73,7 +73,7 @@ const ring = (x,y,r,color)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="none"
   '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="none" stroke="'+color+'" stroke-width="3"/>';
 const limit=(x,min,max)=>Math.max(min,Math.min(max,x));
 
-function pointerAt(x,y,name,color,joint,anchorX,anchorY) {
+function pointerAt(x,y,name,color,joint,anchorX,anchorY,cm) {
   if(x<0 || x>480 || y<0 || y>540) return '';
   // The same labels occupy the same place in both panes. Keep hip labels
   // left of the landing and lean labels above the line they describe.
@@ -81,12 +81,14 @@ function pointerAt(x,y,name,color,joint,anchorX,anchorY) {
   const left=limit(anchorX+dir*60-(dir<0?w:0),10,470-w);
   const threshold=joint==='lean'?140:joint==='turn'||joint.startsWith('roll')?270:241;
   const below=anchorY<threshold;
-  const top=limit(anchorY+(below?64:-94),anchorY>=270?200:55,489);
-  const line='M'+x+' '+y+' L'+(x+dir*40)+' '+(top+19)+' H'+(dir<0?left+w:left);
+  const metric=Object.hasOwn(distances,joint),h=metric?57:38;
+  const top=limit(anchorY+(below?64:-56-h),anchorY>=270?200:55,527-h);
+  const line='M'+x+' '+y+' L'+(x+dir*40)+' '+(top+h/2)+' H'+(dir<0?left+w:left);
   return '<path d="'+line+'" fill="none" stroke="#030910" stroke-width="5"/><path d="'+line+'" fill="none" stroke="'+color+'" stroke-width="2"/>'+
     ring(x,y,13,color)+'<circle fill="'+color+'" cx="'+x+'" cy="'+y+'" r="2.8"/>'+
-    '<rect x="'+left+'" y="'+top+'" width="'+w+'" height="38" rx="7" fill="#06121af5" stroke="'+color+'"/>'+
-    '<text x="'+(left+w/2)+'" y="'+(top+25)+'" text-anchor="middle" font-family="Consolas,monospace" font-size="16" font-weight="bold" fill="'+color+'">'+safe(name)+'</text>';
+    '<rect x="'+left+'" y="'+top+'" width="'+w+'" height="'+h+'" rx="7" fill="#06121af5" stroke="'+color+'"/>'+
+    '<text x="'+(left+w/2)+'" y="'+(top+25)+'" text-anchor="middle" font-family="Consolas,monospace" font-size="16" font-weight="bold" fill="'+color+'">'+safe(name)+'</text>'+
+    (metric?'<text x="'+(left+w/2)+'" y="'+(top+46)+'" text-anchor="middle" font-family="Consolas,monospace" font-size="16" fill="#f3f9ff">'+(cm==null?'—':cm.toFixed(1)+' cm')+'</text>':'');
 }
 
 // Each dial resets to twelve o'clock on the preceding sample. The wedge
@@ -123,9 +125,9 @@ function shoulderDial(deg,prior,color,left,low){
 // A single crop for both panes. Whenever possible keep both landmarks
 // inside the viewport, even on a frame with a large correction.
 export function placement(f,actor,joint,angle) {
-  const pose=f[actor],contact=joint==='contact';
-  const a=project(contact?pose.contact.point:pose.points[joint],f.view);
-  const b=pose.skin&&project(contact?pose.skin.contact.point:pose.skin.points[joint],f.view);
+  const pose=f[actor];
+  const a=project(landmark(pose,joint),f.view);
+  const b=pose.skin&&project(landmark(pose.skin,joint),f.view);
   const hip=project(pose.points.pelvis,f.view);
   // Hand cameras already track the selected wrist. The hip can be several
   // screens away and would drag the fingers to the edge on each turn.
@@ -168,7 +170,7 @@ export function jointTrace(take,index,actor,key,after=false,offset=0){
         if(elapsed>.200000001)break;
       }
       const pose=f[actor],p=after?pose.skin:pose;
-      const xy=project(p?.points[key],view);
+      const xy=project(landmark(p,key),view);
       if(!xy||!xy.every(Number.isFinite)||xy.some(v=>Math.abs(v)>5000))break;
       pts.push([xy[0]-offset,xy[1]]);
     }
@@ -199,7 +201,7 @@ export function drawSplit(root,take,index,actor,joint,shown) {
     if(caption.textContent!==label)caption.textContent=label;
     const alt=label+' · '+actor;
     if(img.alt!==alt)img.alt=alt;
-    let overlay=shown.pointer&&point ? pointerAt(point[0]-offset,point[1],title,color,joint,anchorX-offset,anchorY) : '';
+    let overlay=shown.pointer&&point ? pointerAt(point[0]-offset,point[1],title,color,joint,anchorX-offset,anchorY,localCm((i?pose.skin:pose).metrics,joint)) : '';
     if(shown.pointer && point && joint==='turn'){
       const body=i?pose.skin.points:pose.points;
       const other=project(body.shoulderL,f.view);
@@ -220,7 +222,7 @@ export function drawSplit(root,take,index,actor,joint,shown) {
     if(!hand && shown.pointer && point && /^(compression|fence|cuff|twist|palm|wrist|elbow|pole|bend|flex|roll|knee|ankle|boot)/.test(joint)){
       const body=i?pose.skin.points:pose.points;
       const bending=/^(bend|flex|pole|elbow|knee)/.test(joint);
-      const side=/[LR]$/.test(joint)?joint.at(-1):['twist','cuff'].includes(joint)?'R':'L';
+      const side=/[LR]$/.test(joint)?joint.at(-1):['twist','cuff','cuffGap'].includes(joint)?'R':'L';
       const links=/^(compression|bend|ankle|knee|boot)/.test(joint)?['hip'+side,'knee'+side,'ankle'+side]:['shoulder'+side,'elbow'+side,'palm'+side];
       const arc=links.map(key=>project(body[key],f.view));
       if(arc.every(Boolean)){
@@ -233,7 +235,7 @@ export function drawSplit(root,take,index,actor,joint,shown) {
       // Same projected location as the left pane. The inset retains it too.
       overlay='<circle cx="'+(a[0]-offset)+'" cy="'+a[1]+'" r="10" fill="none" stroke="'+orange+'" stroke-width="2" stroke-dasharray="4 3"/>'+overlay;
     }
-    if(shown.pointer && point && /^(pole|flex|roll|twist|cuff)/.test(joint)){
+    if(shown.pointer && point && /^(pole[LR]|flex[LR]|roll[LR]|twist|cuff)$/.test(joint)){
       const angle=(i?pose.skin:pose).metrics[joint];
       overlay+=twistDial(angle,color,!left,low);
     }

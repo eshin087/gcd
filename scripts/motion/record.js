@@ -260,7 +260,7 @@ export async function session(w,spec,shot=shots[spec.name],recipe={}) {
   if(shot.steps!=null&&(!Array.isArray(shot.steps)||shot.steps.length!==shot.frames||
      Array.from(shot.steps).some(v=>!Number.isFinite(v)||v<=0)))throw Error('Invalid frame intervals');
   const tick=await prepare(w,spec,shot,recipe),g=w.__game;
-  const player=performer(g.player,g,1/fps),boss=performer(g.dragon,g,1/fps,recipe.points);
+  const player=performer(g.player,g,1/fps,recipe.playerPoints),boss=performer(g.dragon,g,1/fps,recipe.points);
   const profiles={player:profileFor(g.player),boss:profileFor(g.dragon)};
   const input=recipe.input?recipe.input(g,shot): (recipe.schedule??schedule)(g,spec.name);
   const matrix=new g.THREE.Matrix4();
