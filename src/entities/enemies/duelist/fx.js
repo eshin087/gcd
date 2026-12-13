@@ -251,6 +251,7 @@ export class DuelFx {
     b.vy = vy;
     b.vz = vz;
     b.oneFrame = life === ONE_FRAME;
+    b.priority = b.oneFrame ? this.game.fxDt > 0 : undefined;
     b.life = b.oneFrame ? 0 : life;
     b.size = size;
     b.sizeEnd = sizeEnd;

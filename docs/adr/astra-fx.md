@@ -36,6 +36,13 @@ expiry and shape, including the final blue star in Storm of Ash. Each blade foll
 simulated position. No cue is added for a hero standing between shots. Both previews retain these
 marks. Close cuts, other duelists, lights and flares keep their existing drawing path.
 
+When the fire pool is full, those marks can replace individual fire or smoke samples at or below
+0.005 heat, a tenth of the print threshold, that will stay that faint or fade. Fresh samples use
+their starting heat and older ones use the previous upload. A single cursor checks each slot at
+most once between field updates. Steel, void, overlay cues, warming samples and other static marks
+keep their slots. With no eligible sample, the pool still rejects the new mark. Very faint samples
+can add up, so a crowded patch of background fire or smoke can thin out.
+
 **Consequences.** No new timing signal, renderer pass, mesh, sound, camera impulse or gameplay event.
 The game continues to draw its dangerous edges and cues. Only added particles compete for the preview
 budget. It keeps eight pending bursts and the last 48 path samples, draws once per displayed frame

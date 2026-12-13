@@ -278,7 +278,7 @@ for (const hz of [10, 15, 20, 30, 60]) {
 // world step at 30 Hz used to retire both the steel bow and its white cross
 // before the renderer saw either. A spawn count alone misses that regression.
 function crescent(mode, { rates, distance = 10, cover, phase = 1, attack = 'ashCrescent', level = 'ash',
-  headless, beat = ASH_KIT.MOVES.ashCrescent.beats[0], lane = 0, gap = false }) {
+  headless, beat = ASH_KIT.MOVES.ashCrescent.beats[0], lane = 0, gap = false, pressure = 0 }) {
   const g = game(mode === 'low', level), d = g.dragon;
   if (!mode) delete g.fx.astra;
   g.realTime = 0;
@@ -309,7 +309,7 @@ function crescent(mode, { rates, distance = 10, cover, phase = 1, attack = 'ashC
   fire.spawn = function(o) {
     if (o.oneFrame) assert.ok(preview && g.visualStep, 'only the selected final step can stamp an edge or glint');
     const index = FireField.prototype.spawn.call(this, o);
-    assert.ok(index >= 0, 'shot samples fit in the fire pool');
+    if (!pressure || o.oneFrame) assert.ok(index >= 0, 'shot samples fit in the fire pool');
     return index;
   };
   AshDisciple.prototype.onRelease.call(d, { def: beat }, null, { name: attack });
@@ -317,6 +317,8 @@ function crescent(mode, { rates, distance = 10, cover, phase = 1, attack = 'ashC
   else assert.equal(fx.crescents.filter(c => c.alive).length, perPhase(beat.release.count, phase));
   const aimed = fx.crescents.find(c => c.alive && Math.abs(c.dz + Math.sin(angle)) < 1e-6);
   for (; g.realTime < 1.2; frame++) {
+    // Occupy the field with faint smoke each frame, including the warning.
+    for (let i = fire.count; i < pressure; i++) fire.spawn({ kind: 'smoke', heat: 0.001, life: 0.5 });
     runFrame(1 / rates[frame % rates.length], (step, i, n) => {
       g.visualStep = i === n - 1;
       g.realTime += step;
@@ -388,9 +390,41 @@ for (const [attack, phase] of [['emberFan', 2], ['qiStorm', 3], ['chaseRain', 2]
 for (const opt of [
   { rates: [30], distance: 4 }, { rates: [30], distance: 6 }, { rates: [30], distance: 16 },
   { rates: [30], phase: 2 }, { rates: [30], cover: 2 }, { rates: [30], cover: 6 },
+  { rates: [30], phase: 2, pressure: 5700 },
+  { rates: mixed, attack: 'qiStorm', phase: 3, beat: ASH_KIT.MOVES.qiStorm.beats.at(-1), pressure: 6000 },
   { rates: [30], headless: true }, { rates: [30], attack: 'paperBlades' }, { rates: [30], level: 'code' },
   { rates: mixed }, ...[10, 15, 20, 24, 30, 60, 120, 240].map(hz => ({ rates: [hz] })),
 ]) compareCrescent(opt);
+
+{
+  // An ordinary spawn never borrows. A priority mark may replace a faint
+  // tail, leaving live cues and warming or bright fire alone.
+  const f = new FireField({}, { max: 6 });
+  const mark = { oneFrame: true, priority: true, kind: K_STEEL, x: 8, heat: 2 };
+  f.spawn({ kind: K_STEEL + FIRE_SEEN, heat: 0.001 });
+  f.spawn({ kind: 'void', heat: 0.001 });
+  f.spawn({ kind: 'steel', heat: 0.001 });
+  f.spawn({ heat: 0.001, heatEnd: 1 });
+  f.spawn({ heat: 1 });
+  f.spawn({ kind: 'smoke', heat: 0.5, heatEnd: 0, life: 1 });
+  assert.equal(f.spawn(mark), -1);
+  f.update(0.98);
+  assert.equal(f.spawn({ ...mark, priority: false }), -1);
+  assert.equal(f.spawn({ ...mark, oneFrame: false }), -1);
+  assert.equal(f.spawn(mark), 5);
+  assert.equal(f.spawn(mark), -1);
+  f.update(0.01);
+  f.update(0);
+  assert.equal(f.count, 6);
+  assert.equal(f.iPos.array[15], 8);
+  assert.equal(f.iData.array[16], 2);
+  f.update(0.005);
+  assert.equal(f.count, 5);
+  f.clear();
+  for (let i = 0; i < f.max; i++) f.spawn({ heat: 0.001 });
+  assert.equal(f.spawn({ ...mark, x: NaN }), -1);
+  assert.equal(f.spawn(mark), 0);
+}
 
 {
   // A static stroke can be compacted between two ordinary particles. Pause
