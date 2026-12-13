@@ -127,6 +127,7 @@ const TASKS = [
   ['dragonProps', ['tests/integration/dragonProps.mjs', '.', 'all'], {}, 39],
   ['dggrass', ['tests/integration/dgGrass.mjs', '.'], {}, 1],
   ['dpfloor', ['tests/integration/dpfloor.mjs', '.', 'all'], {}, 16],
+  ['astrapractice', ['tests/integration/astraPractice.mjs', '.'], {}, 8],
   ['records', ['tests/integration/records.mjs', '.', 'all'], {}, 1],
   // every boss against the combat standard's floors (ADR-combat-standard)
   ['standard', ['tests/integration/standard.mjs', '.'], {}, 3],

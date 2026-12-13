@@ -104,6 +104,7 @@ export const RULES = [
   [file('src/audio/deathblowSfx.js'), ['dbsfx']],
   [file('src/ui/changelog.js'), ['changelogcheck']],
   [file('src/ui/changelogPanel.js'), ['changelogcheck']],
+  [file('src/dev/astraPractice.js'), ['astrapractice', 'integ', 'records']],
   [dir('src/dev'), ['integ']],
 
   // everything else under src/ (core, combat, the hero, the duelist engine, render, ui, audio, game,
