@@ -8,7 +8,9 @@ A normal tell can describe a sword cut or sustained fire. The Wyrm's breath is b
 
 On the web, `?astraPractice=1` opens the Training Room. A separate Lab Training instance places the actors and triggers a single move. The player supplies every response. The runner accepts a held block at both ends of a drill. Feedback uses actual combat answers and the clash, lock and Mikiri events. The ordinary simulation, input bindings, camera, cues and settings stay in charge.
 
-`&drill=field` or a level without a drill keeps ordinary encounters. The death recap reads the lethal combat answer, its damage kind when available, and the flow's burn fallback. Move-specific advice precedes a tell fallback. Field and lessons use memory-only records, unlocks and move totals. A field rush needs page travel, so only its splits and clock use a separate session key. The regular rush is never opened during practice. Input and accessibility preferences remain shared.
+`&drill=field` or a level without a drill keeps ordinary encounters. The death recap reads the lethal combat answer, its damage kind when available, and the flow's burn fallback. Move-specific advice precedes a tell fallback. Field and lessons use memory-only records, unlocks and move totals. A field rush needs page travel, so only its splits and clock use a separate session key. Input and accessibility preferences remain shared.
+
+Only the Exit control reads the ordinary session key. For a valid unfinished scored run it offers Resume Rush, names the saved level and warns of a death if a fight was running. It checks again on click and requires a fresh click if the save changed. Return opens the same game path with only the saved level and rush flag so practice switches cannot void the run. The normal recorder handles arrival and any reload death under ADR-179.
 
 ### Consequences
 

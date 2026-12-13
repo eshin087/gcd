@@ -3,3 +3,4 @@
 ## What's new
 - On the web, add ?astraPractice=1 to try eleven short drills. Tap Interact to repeat the move or hold it for the next lesson. Release it between attempts.
 - Field lets you practice full encounters without changing your records or earned techniques. Guarding the Wyrm's breath still costs health.
+- If you left a Boss Rush in this tab, Resume Rush takes you back to the saved level. Resuming an interrupted fight counts as one death.

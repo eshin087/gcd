@@ -1,4 +1,5 @@
 // ADR-astra-practice. The Lab places the fighters and fires one move. Only the player answers.
+import { RUSH_KEY, rushUrl } from '../game/rush.js';
 
 export const lessons = [
   { id: 'guard', level: 'ash', move: 'plumThrust', title: 'White · guard', goal: 'blocked',
@@ -111,9 +112,28 @@ function lessonRunner(game) {
   return new LessonRunner(game);
 }
 
+// Only offer a return for a coherent, unfinished scored run. Never give Rush the
+// real session here. Even its constructor can remove a completed or stale run.
+function savedRush(raw, levels = []) {
+  let s;
+  try { s = JSON.parse(raw); } catch { return null; }
+  if (s?.v !== 1 || s.done !== false || s.void !== null || typeof s.live !== 'boolean' || typeof s.id !== 'string') return null;
+
+  const count = n => Number.isSafeInteger(n) && n >= 0;
+  if (!count(s.index) || !count(s.deaths) || !count(s.flasks) || !Number.isFinite(s.levelMs) || s.levelMs < 0) return null;
+  const { order, index, splits } = s;
+  if (!Array.isArray(order) || index >= order.length || order.length > levels.length ||
+      new Set(order).size !== order.length || !order.every(id => levels.some(l => l.id === id))) return null;
+  if (!Array.isArray(splits) || splits.length !== index ||
+      !splits.every((split, i) => split?.level === order[i] && split.eligible !== false &&
+        count(split.timeMs) && count(split.deaths))) return null;
+  return { level: levels.find(l => l.id === order[index]), live: s.live };
+}
+
 class Practice {
-  // The field's rush crosses page loads, but must never read or abandon a scored rush.
+  // Only Exit can inspect the scored key. The field's own Rush stays on its separate key.
   session(storage) {
+    this.readRush = () => storage?.getItem(RUSH_KEY);
     if (!storage || this.lesson) return null;
     return {
       getItem: k => storage.getItem('practice.' + k),
@@ -133,8 +153,49 @@ class Practice {
     return url.href;
   }
 
+  // Check again on click, including after browser history restores this page.
+  // A changed destination or death warning needs a fresh click.
+  refreshExit() {
+    let raw;
+    try { raw = this.readRush?.() ?? null; } catch {
+      if (!this.resume) return false;
+      this.exit.textContent = 'Retry';
+      this.hint.textContent = 'Could not check your saved Rush. Try again.';
+      this.lastRush = undefined;
+      return true;
+    }
+    if (raw === this.lastRush) return false;
+    this.lastRush = raw;
+    const saved = raw && savedRush(raw, this.game.levels);
+    if (!saved && !this.resume) return false;
+    this.resume = saved;
+    this.exit.textContent = saved ? 'Resume Rush' : 'Exit';
+    this.exit.setAttribute('aria-describedby', saved ? 'astra-rush-return' : '');
+    this.hint?.remove();
+    if (this.note) {
+      this.note.style.whiteSpace = saved ? 'normal' : 'nowrap';
+      this.note.style.width = saved ? 'max-content' : '';
+      this.note.style.maxWidth = saved ? 'calc(100vw - 24px)' : '';
+    }
+    if (saved) {
+      const hint = this.hint = document.createElement('small');
+      hint.id = 'astra-rush-return';
+      hint.style.display = 'block';
+      hint.textContent = saved.level.name + (saved.live ? ' · Resuming mid-fight counts as one death.' : '');
+      this.exit.parentNode.append(hint);
+    }
+    return true;
+  }
+
   leave() {
+    if (this.refreshExit()) return;
     const url = new URL(location.href);
+    if (this.resume) {
+      // Lab, technique and other practice switches could void the resumed run.
+      url.search = url.hash = '';
+      location.assign(rushUrl(this.resume.level.id, url.href));
+      return;
+    }
     for (const key of ['astraPractice', 'drill', 'stage', 'rush']) url.searchParams.delete(key);
     location.assign(url.href);
   }
@@ -182,6 +243,8 @@ class Practice {
       note.append(exit);
       document.body.append(note);
       this.note = note;
+      this.exit = exit;
+      this.refreshExit();
       return;
     }
     this.runner = lessonRunner(game);
@@ -207,7 +270,8 @@ class Practice {
     this.retry = button('Start', () => this.run());
     button('Next', () => this.next());
     button('Field', () => location.assign(this.fieldUrl(location.href)));
-    button('Exit', () => this.leave());
+    this.exit = button('Exit', () => this.leave());
+    this.refreshExit();
     game.events.on('combat:clash', () => { if (this.runner.ph === 'run') this.clash = true; });
     game.events.on('player:mikiri', () => { if (this.runner.ph === 'run') this.mikiri = true; });
     game.events.on('player:lock', e => { if (this.runner.ph === 'run') this.lock = e.phase; });
