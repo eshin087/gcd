@@ -33,6 +33,16 @@ export function playlists(lib){
   });
 }
 
+export function markedFrame(t,index=0,cam,phase=t.phase??'all'){
+  const cue=t.review[index];
+  const params=new URLSearchParams({reel:1,phase,take:t.name,f:cue.frame,
+    actor:cue.actor??t.actor,point:cue.point,play:0});
+  const angle=cam??cue.cam??t.angle;
+  if(angle)params.set('cam',angle);
+  if(t.kind==='interface'&&cue.zoom!==false)params.set('focusUI','1');
+  return './lab.html?'+params;
+}
+
 export function liveLibrary() {
   const takes=Object.keys(shots).map(name=>({
     name,title:titles[name],review:takeGuide[name],boss:'Shen Hui',
@@ -64,16 +74,39 @@ export async function library(offline) {
   return lib;
 }
 
-async function archived(id,signal,urls,update) {
+async function metadata(id,signal){
   if(!/^[a-z0-9_-]+$/i.test(id))throw Error('Invalid film id');
-  const [meta,film]=await Promise.all([get('./'+id+'.json.gz',signal),get('./'+id+'.frames',signal)]);
+  const meta=await get('./'+id+'.json.gz',signal);
   // The review-only server sends the metadata with Content-Encoding: gzip.
   // Also work on simple static servers which send the gzip file as-is.
   const bytes=new Uint8Array(await meta.arrayBuffer());
   const json=bytes[0]===31&&bytes[1]===139?
     await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text():
     new TextDecoder().decode(bytes);
-  const take=JSON.parse(json);
+  signal.throwIfAborted();
+  return JSON.parse(json);
+}
+
+// Read only the camera matrices and measurements until a view fits. In
+// particular, a long review take need not load its pictures a second time.
+export async function findView(entry,current,actor,signal,accept){
+  const order=new Set(['bodyFront','bodyLeft','close','anatomy','game',...Object.keys(entry.angles)]);
+  for(const angle of order){
+    signal.throwIfAborted();
+    if(angle===current||actor!==entry.actor&&isSurface(angle))continue;
+    const ids=entry.angles[angle];
+    if(!ids)continue;
+    const layers=await Promise.all(ids.map(id=>metadata(id,signal)));
+    signal.throwIfAborted();
+    if(layers.some(t=>t.spec.angle!==angle||t.spec.name!==(entry.sourceTake??entry.name)))
+      throw Error('Mismatched view');
+    if(accept(match(...layers),angle))return angle;
+  }
+}
+
+async function archived(id,signal,urls,update) {
+  if(!/^[a-z0-9_-]+$/i.test(id))throw Error('Invalid film id');
+  const [take,film]=await Promise.all([metadata(id,signal),get('./'+id+'.frames',signal)]);
   const total=take.sizes.reduce((a,b)=>a+b,0);
   update(id,0,total);
   let loaded=0;

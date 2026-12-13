@@ -64,3 +64,6 @@ kbd{font:13px var(--mono);padding:1px 5px;background:#1c2f3d;border:1px solid #3
 #items small{grid-column:1/-1;color:#b9cfe1;white-space:pre-wrap;font-size:13px}
 #items a:focus-visible{outline-offset:-2px}
 @media(max-width:520px){#myNotes{padding:12px}#totals{display:block;margin:5px 14px}#first{padding:15px}#first .links{white-space:normal}}
+#frameIndex{display:flex;justify-content:space-between;align-items:center;color:var(--mint);border:1px solid #325155;background:#10252c;padding:7px 12px;border-radius:6px;margin-top:12px;font-size:14px;font-weight:600}
+#frameIndex:hover{border-color:var(--mint)}
+#frameIndex span{font-size:18px}

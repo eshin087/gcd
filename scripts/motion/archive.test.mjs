@@ -1,3 +1,5 @@
+import {markedFrame,findView} from './library.js';
+import {cardWriter,readCards} from './cards.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -73,4 +75,73 @@ test('playback only exposes named media and static modules. Posters use the corr
   lib.takes[0].angles.close=['../bad'];
   fs.writeFileSync(path.join(dir,'library.json'),JSON.stringify(lib));
   assert.throws(()=>createReview(dir),/clip name/);
+});
+
+test('optional frame index includes only verified stills for this recording and question',async t=>{
+  const {dir,lib}=scratch(t);
+  const take=lib.takes[0],bytes=Buffer.from([255,216,0,1,255,217]);
+  take.review=[{frame:0,point:'poleR',cam:'close',text:'Check the elbow.'}];
+  fs.writeFileSync(path.join(dir,'library.json'),JSON.stringify(lib));
+  assert.equal(readCards(dir,lib),null);
+  const write=cardWriter(dir,lib);
+  assert.throws(()=>write.finish(),/Incomplete/);
+  assert.throws(()=>write.save(take,0,'front',bytes),/angle/);
+  assert.throws(()=>write.save(take,1,'close',bytes),/question/);
+  write.save(take,0,'close',bytes);
+  assert.equal(readCards(dir,lib),null);
+  write.finish();
+  const [card]=readCards(dir,lib);
+  assert.equal(readCards(dir,{...lib,round:'next'}),null);
+  const server=createReview(dir);
+  await new Promise((ok,no)=>server.once('error',no).listen(0,'127.0.0.1',ok));
+  const get=file=>fetch('http://127.0.0.1:'+server.address().port+'/'+file);
+  try{
+    assert.deepEqual(await (await get('frames.json')).json(),[{index:0,cam:'close'}]);
+    assert.equal((await get('frames.html')).status,200);
+    assert.deepEqual(Buffer.from(await (await get('cards/0.jpg')).arrayBuffer()),bytes);
+    for(const name of ['cards/1.jpg','cards/0.json','review-cards.json','cards.mjs',path.basename(card.file)])
+      assert.equal((await get(name)).status,404);
+  }finally{
+    server.closeAllConnections();
+    await new Promise(resolve=>server.close(resolve));
+  }
+  fs.writeFileSync(card.file,Buffer.from([255,216,2,1,255,217]));
+  assert.throws(()=>createReview(dir),/Still changed/);
+});
+
+test('marked frame links keep the actor, paused frame, requested zoom and camera',()=>{
+  const t={name:'a+b',phase:'5',actor:'boss',angle:'game',kind:'interface',review:[
+    {frame:0,point:'palmR',zoom:false},{frame:100,point:'palmL',actor:'player',cam:'close'}]};
+  const first=new URL(markedFrame(t),'http://test/').searchParams;
+  assert.deepEqual(Object.fromEntries(first),{reel:'1',phase:'5',take:'a+b',f:'0',actor:'boss',point:'palmR',play:'0',cam:'game'});
+  const card=new URL(markedFrame(t,1),'http://test/').searchParams;
+  assert.equal(card.get('actor'),'player');
+  assert.equal(card.get('cam'),'close');
+  assert.equal(card.get('f'),'100');
+  assert.equal(card.get('focusUI'),'1');
+  assert.equal(new URL(markedFrame(t,0,'right','first'),'http://test/').searchParams.get('phase'),'first');
+});
+
+test('find a point at the same instant using only the appropriate camera metadata',async t=>{
+  const entry={name:'dash',actor:'player',angles:{game:['game'],close:['close'],bodyFront:['bodyFront'],left:['left']}};
+  const files=[];
+  t.mock.method(globalThis,'fetch',async file=>{
+    const id=file.match(/^\.\/([a-zA-Z]+)\.json\.gz$/)?.[1];
+    assert.ok(id,'Do not load pictures while checking the other views');
+    files.push(id);
+    return Response.json({spec:{name:'dash',angle:id},frames:[{},{inFrame:id==='close'}]});
+  });
+  const controller=new AbortController(),{signal}=controller;
+  const accepts=layer=>layer.frames[1].inFrame;
+  assert.equal(await findView(entry,'game','player',signal,accepts),'close');
+  assert.deepEqual(files.splice(0),['bodyFront','close']);
+  assert.equal(await findView(entry,'game','boss',signal,accepts),'close');
+  assert.deepEqual(files.splice(0),['close']);
+  assert.equal(await findView(entry,'close','boss',signal,accepts),undefined);
+  assert.deepEqual(files.splice(0),['game','left']);
+  controller.abort();
+  await assert.rejects(findView(entry,'game','player',signal,accepts),{name:'AbortError'});
+  assert.deepEqual(files,[]);
+  const other={...entry,sourceTake:'wrong'};
+  await assert.rejects(findView(other,'game','player',new AbortController().signal,accepts),/Mismatched/);
 });

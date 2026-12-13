@@ -32,13 +32,26 @@ test('side, front and close views restore game pose, camera and render uniforms 
       seen++;
       assert.notEqual(state(),before);
       assert.ok(U.uCamPos.value.equals(camera.position));
+      if(angle==='close')assert.equal(U.uFocus.value.y,frame===0?2:14);
       assert.ok(U.uPlayerScreen.value.toArray().every(Number.isFinite));
       return value;
     }};
-    cameraFor(game,{actor:'player',angle},{});
+    if(angle==='close'){
+      const check=track=>cameraFor(game,{actor:'player',angle},{frames:2,closeHeight:track});
+      assert.throws(()=>check([1]),/height track/);
+      assert.throws(()=>check([1,NaN]),/height track/);
+    }
+    let frame=0;
+    cameraFor(game,{actor:'player',angle},{frames:2,closeHeight:[2,14]},()=>frame);
     assert.equal(pipeline.render(42),42);
     assert.equal(seen,1);
     assert.equal(state(),before,angle);
+    if(angle==='close'){
+      frame=1;
+      assert.equal(pipeline.render(8),8);
+      assert.equal(pipeline.render(9),9);
+      assert.equal(state(),before);
+    }
     throwing=true;
     assert.throws(()=>pipeline.render(),/Failed to draw/);
     assert.equal(state(),before,angle);
@@ -91,6 +104,7 @@ test('body cameras keep the starting axes, scale and production hip track',()=>{
     assert.ok(isBody(name)&&isSurface(name));
     const [a,b]=bodyViews(ref,name);
     assert.deepEqual(a.slice(0,12),b.slice(0,12));
+    assert.equal(pos([-7,0,12],a).y,pos([8,0,-16],a).y,'The ground has one screen height at every depth');
     assert.ok(pos([1,.055,0],a).length()<1e-9);
     assert.ok(pos([2,4.055,0],b).length()<1e-9);
     const near=pos([1+delta[0],.055,delta[2]],a);
@@ -102,4 +116,57 @@ test('body cameras keep the starting axes, scale and production hip track',()=>{
   assert.throws(()=>bodyViews(ref,'side'),/body camera/);
   delete ref.frames[1].player.points.pelvis;
   assert.throws(()=>bodyViews(ref,'bodyBack'),/pelvis/);
+});
+
+test('rendered bounds make room for wings, a changing form and a high turn without zoom',()=>{
+  const ref={spec:{actor:'boss'},frames:[2,28,3].map((y,i)=>({
+    frame:i,combat:{boss:[0,0,0,0,0,0,0,0,.43+i]},
+    boss:{points:{pelvis:[.1*i,y,-i]}}
+  }))};
+  const bounds=[[-19,-2,-31,23,13,30],[-4,26,-5,3,35,6],[-3,0,-2,4,3,3]];
+  for(const angle of ['bodyBack','bodyLeft','bodyRight','bodyFront']){
+    const cameras=bodyViews(ref,angle,16/9,bounds);
+    let pelvis;
+    cameras.forEach((m,i)=>{
+      assert.deepEqual(m.slice(0,12),cameras[0].slice(0,12));
+      const view=new THREE.Matrix4().fromArray(m),b=bounds[i];
+      for(let j=0;j<8;j++){
+        const p=new THREE.Vector3(b[j&1?3:0],b[j&2?4:1],b[j&4?5:2]).applyMatrix4(view);
+        assert.ok(p.toArray().every(v=>Math.abs(v)<.9),'The visible surface should fit with a margin');
+      }
+      const here=new THREE.Vector3(...ref.frames[i].boss.points.pelvis).applyMatrix4(view);
+      if(pelvis)assert.ok(pelvis.distanceTo(here)<1e-9);
+      pelvis=here;
+    });
+  }
+  for(const boxes of [[],bounds.slice(0,2),[...bounds.slice(0,2),[0,0,0,-1,2,2]],
+    [bounds[0],[NaN,0,0,1,1,1],bounds[2]]])
+    assert.throws(()=>bodyViews(ref,'bodyBack',1,boxes),/body box/);
+});
+
+test('Body removes the overhead shear even as the camera moves, preserving the actual bend',()=>{
+  const heading=.74;
+  const source=new THREE.Matrix4().makeRotationY(heading).multiply(new THREE.Matrix4().makeRotationX(.23))
+    .scale(new THREE.Vector3(1.2,1.2,1.2));
+  const poses=[[0,0],[.48,-.3],[-.47,.24]].map(([a,b],i)=>{
+    const m=new THREE.Matrix4().set(1,a,0,2, 0,1,0,1, 0,b,1,-3, 0,0,0,1).multiply(source);
+    const point=(...v)=>new THREE.Vector3(...v).applyMatrix4(m).toArray();
+    return {frame:i,combat:{boss:[0,0,0,0,0,0,0,0,heading]},boss:{
+      rootInverse:m.clone().invert().toArray(),
+      points:{pelvis:point(0,1,0),head:point(0,1.8,.08),palmR:point(-.15,1.3,.32)}
+    }};
+  });
+  const ref={spec:{actor:'boss'},profiles:{boss:{scale:1.2,family:'humanoid'}},frames:poses};
+  const before=JSON.stringify(ref);
+  for(const side of ['bodyLeft','bodyRight','bodyFront','bodyBack']){
+    const views=bodyViews(ref,side);
+    for(const key of ['head','pelvis','palmR']){
+      const projected=poses.map((f,i)=>new THREE.Vector3(...f.boss.points[key]).applyMatrix4(new THREE.Matrix4().fromArray(views[i])));
+      assert.ok(projected.every(v=>v.distanceTo(projected[0])<1e-10));
+      if(side==='bodyLeft'&&key==='head')assert.ok(Math.abs(projected[0].x)>.08);
+    }
+  }
+  assert.equal(JSON.stringify(ref),before);
+  ref.frames[0].boss.rootInverse[0]=NaN;
+  assert.throws(()=>bodyViews(ref,'bodyLeft'),/body transform/);
 });

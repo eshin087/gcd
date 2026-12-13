@@ -1,17 +1,9 @@
-import {library,reviewRoute,playlists} from './library.js';
+import {library,reviewRoute,playlists,markedFrame} from './library.js';
 import {copyText,pickLabels,pickKeyFor,noteKeyFor,decisionText,takeLabel,packetFor,downloadFeedback} from './reviewTools.js';
 const $=id=>document.getElementById(id);
 const url=(t,stop=false,phase=t.phase??'all')=>{
   const q=new URLSearchParams({reel:'1',take:t.name,phase});
-  if(stop&&t.review?.length){
-    const r=t.review[0];
-    q.set('f',r.frame);
-    q.set('point',r.point);
-    q.set('actor',r.actor??t.actor);
-    if(r.cam)q.set('cam',r.cam);
-    if(t.kind==='interface')q.set('focusUI','1');
-    q.set('play','0');
-  }
+  if(stop&&t.review?.length)return markedFrame(t,0,undefined,phase);
   return './lab.html?'+q;
 };
 // Optional, independent local servers. The archived viewer never runs
@@ -107,6 +99,9 @@ async function boot(){
   $('source').textContent=lib.source??'Local review';
   $('about').textContent=lib.intro??$('about').textContent;
   playLinks(lib.play);
+  fetch('./frames.json').then(r=>r.ok?r.json():null).then(items=>{
+    if(items?.length===lib.takes.length)$('frameIndex').hidden=false;
+  }).catch(()=>{}); // Optional contact sheet. Playback works without it.
   const first=reviewRoute(lib);
   $('first').hidden=!first.length;
   $('playLink').hidden=$('game').hidden;

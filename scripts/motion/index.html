@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Motion Lab · gcd / Astra 6.3</title>
+  <link rel="icon" href="./motion.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./motion.css">
   <link rel="stylesheet" href="./clean.css">
   <link rel="stylesheet" href="./tools.css">
@@ -147,6 +148,7 @@
       </div>
       <div class="section detail">
         <label>Track a point<select id="point" aria-label="Track a point"></select></label>
+        <button id="locate" type="button" hidden aria-keyshortcuts="F" title="Find the selected point in another camera at this frame">Out of view · Find point <kbd>F</kbd></button>
         <div id="meter"></div>
         <svg id="spark" viewBox="0 0 280 56" preserveAspectRatio="none" aria-label="Measurements over this take"></svg>
         <div id="note"></div>
@@ -189,7 +191,8 @@
     <dt><kbd>U</kbd></dt><dd>Next take without a pick</dd>
     <dt><kbd>W</kbd></dt><dd>Drag the divider across two matched frames. Press W again to compare side by side.</dd>
     <dt><kbd>V</kbd></dt><dd>Compare, production or candidate</dd>
-    <dt><kbd>I</kbd></dt><dd>Isolate the recorded body or return to the scene. Back, Left, Front and Right use the subject’s starting direction in this view.</dd>
+    <dt><kbd>F</kbd></dt><dd>Pause and look for a camera that includes the selected point at this frame. A point can still be behind the model.</dd>
+    <dt><kbd>I</kbd></dt><dd>Isolate the recorded body or return to the scene. Back, Left, Front and Right use the subject’s starting direction. On humanoids this view removes the overhead camera’s tilt and keeps the actual bend of the pose.</dd>
     <dt><kbd>A</kbd></dt><dd>Switch actor</dd>
     <dt><kbd>T</kbd></dt><dd>Trace a selected joint’s path in the current camera</dd>
     <dt><kbd>O</kbd></dt><dd>Hide overlays at the current size</dd>

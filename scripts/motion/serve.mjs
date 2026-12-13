@@ -7,12 +7,13 @@ import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {gunzipSync} from 'node:zlib';
 import {pipeline} from 'node:stream';
+import {readCards} from './cards.mjs';
 
 const here=path.dirname(fileURLToPath(import.meta.url));
 const modules=['app','review','reviewTools','inspector','clean','compare','pair','library','guide','record',
   'rig','surface','detail','timeline','takes','retarget','constraints','home','search'];
 const styles=['motion','clean','tools','library','home'];
-const types={'.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8',
+const types={'.svg':'image/svg+xml','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8',
   '.html':'text/html; charset=utf-8','.frames':'application/octet-stream','.jpg':'image/jpeg',
   '.json':'application/json; charset=utf-8','.gz':'application/json; charset=utf-8'};
 
@@ -22,17 +23,29 @@ export function createReview(dir){
   const manifest=JSON.parse(fs.readFileSync(file,'utf8'));
   const films=new Set(manifest.takes.flatMap(t=>Object.values(t.angles).flat()));
   const files=new Map([['/',path.join(here,'home.html')],['/lab.html',path.join(here,'index.html')],['/library.json',file]]);
+  files.set('/motion.svg',path.join(here,'motion.svg'));
   for(const name of modules)files.set('/'+name+'.js',path.join(here,name+'.js'));
   for(const name of styles)files.set('/'+name+'.css',path.join(here,name+'.css'));
   for(const id of films) {
     if(!/^[a-z0-9_-]+$/i.test(id))throw Error('Bad clip name');
     for(const ext of ['.frames','.json.gz'])files.set('/'+id+ext,path.join(root,id+ext));
   }
+  const cards=readCards(root,manifest);
+  if(cards){
+    for(const ext of ['js','css','html'])files.set('/frames.'+ext,path.join(here,'frames.'+ext));
+    cards.forEach(({file},i)=>files.set('/cards/'+i+'.jpg',file));
+  }
+  const index=JSON.stringify(cards?.map(({index,cam})=>({index,cam}))??null);
   return http.createServer((req,res)=>{
     const end=status=>{res.writeHead(status);res.end()};
     if(!['GET','HEAD'].includes(req.method))return end(405);
     try{
       const key=new URL(req.url,'http://localhost').pathname;
+      if(key==='/frames.json'){
+        res.writeHead(200,{'Content-Type':types['.json'],'Content-Length':Buffer.byteLength(index),
+          'Cross-Origin-Resource-Policy':'same-origin','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+        return res.end(req.method==='HEAD'?undefined:index);
+      }
       let src=files.get(key),start=0,length;
       const poster=/^\/still\/([a-zA-Z0-9_-]+)\/(\d+)\.jpg$/.exec(key);
       if(poster&&films.has(poster[1])){

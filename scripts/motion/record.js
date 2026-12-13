@@ -19,43 +19,93 @@ export const isSurface=angle=>isBody(angle)||['anatomy','hand','handBack','handL
 // Extra diagnostic angles use only the production take. The camera follows
 // the pelvis in translation and keeps the initial bearing and a single scale.
 // Turns and flips stay visible, even if a much larger actor obscures the view.
-export function bodyViews(reference,angle,aspect=16/9){
+// For non-human forms, optional world-space boxes from the rendered production
+// mesh also account for wings and machinery that have no tracking landmarks.
+export function bodyViews(reference,angle,aspect=16/9,boxes=null){
   const actor=reference.spec.actor,first=reference.frames[0],scale=reference.profiles?.[actor]?.scale??1;
   const heading=first?.combat?.[actor]?.[actor==='player'?10:8];
   if(!isBody(angle)||!Number.isFinite(heading)||!Number.isFinite(aspect)||aspect<=0||
     !Number.isFinite(scale)||scale<=0)throw Error('Invalid body camera');
-  const yaw=heading+bodyYaw[angle],c=Math.cos(yaw),s=Math.sin(yaw),pitch=.055;
-  const cp=Math.cos(pitch),sp=Math.sin(pitch);
-  const right=[c,0,-s],up=[-sp*s,cp,-sp*c],back=[cp*s,sp,cp*c];
+  // Keep the diagnostic ground line at y=0, including where it crosses
+  // behind a tall model. A pitched lens would shift the distant line.
+  const yaw=heading+bodyYaw[angle],c=Math.cos(yaw),s=Math.sin(yaw);
+  const right=[c,0,-s],up=[0,1,0],back=[s,0,c];
   const dot=(v,w)=>v[0]*w[0]+v[1]*w[1]+v[2]*w[2];
   const anatomy=['head','palmR','palmL','elbowR','elbowL','kneeR','kneeL','ankleR','ankleL','bootR','bootL'];
-  const centers=[];
-  let half=1.4*scale;
+  if(boxes!=null&&(!Array.isArray(boxes)||!boxes.length||boxes.length!==reference.frames.length))
+    throw Error('Invalid body boxes');
+  const humanoid=reference.profiles?.[actor]?.family==='humanoid';
+  const centers=[],lean=[],axes=[right,up,back];
+  const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+  let half=1.4*scale,depth=20*scale;
   for(const frame of reference.frames){
     const p=frame[actor].points;
     if(!p.pelvis?.every(Number.isFinite)||p.pelvis.length!==3)throw Error('Missing pelvis at '+frame.frame);
-    const center=[p.pelvis[0],p.pelvis[1]+.055*scale,p.pelvis[2]];
+    const [x,z]=humanoid?unlean(frame[actor].rootInverse):[0,0];
+    lean.push([x,z]);
+    const level=([a,b,c])=>[a+x*b,b,c+z*b];
+    const center=level(p.pelvis);
+    center[1]+=.055*scale;
     centers.push(center);
+    if(boxes){
+      const box=boxes[centers.length-1];
+      if(!Array.isArray(box)||box.length!==6||!box.every(Number.isFinite)||
+        box.slice(0,3).some((x,i)=>x>box[i+3]))throw Error('Invalid body box at '+frame.frame);
+      for(let i=0;i<8;i++){
+        const corner=[box[i&1?3:0],box[i&2?4:1],box[i&4?5:2]];
+        axes.forEach((axis,k)=>{
+          const d=dot(level(corner),axis)-dot(center,axis);
+          lo[k]=Math.min(lo[k],d);
+          hi[k]=Math.max(hi[k],d);
+        });
+      }
+      continue;
+    }
     // Do not fit to a thrown prop or a long trail.
     for(const k of anatomy){
-      const v=p[k];
-      if(!v)continue;
+      if(!p[k])continue;
+      const v=level(p[k]);
       const dx=Math.abs(dot(v,right)-dot(center,right));
       const dy=Math.abs(dot(v,up)-dot(center,up));
       half=Math.max(half,(dx+.26*scale)/aspect,dy+(k==='head' ? .38 : .24)*scale);
     }
   }
-  if(!Number.isFinite(half))throw Error('Invalid body extent');
-  return centers.map(center=>{
-    const h=half*aspect,z=-1/(20*scale);
+  if(boxes){
+    // A constant framing offset preserves motion relative to the hip.
+    const mid=lo.map((v,i)=>(v+hi[i])/2);
+    const offset=mid.map((_,i)=>right[i]*mid[0]+up[i]*mid[1]+back[i]*mid[2]);
+    for(const center of centers)for(let i=0;i<3;i++)center[i]+=offset[i];
+    half=Math.max(half,.56*(hi[0]-lo[0])/aspect,.56*(hi[1]-lo[1]));
+    depth=Math.max(depth,.65*(hi[2]-lo[2]));
+  }
+  if(!Number.isFinite(half+depth))throw Error('Invalid body extent');
+  return centers.map((center,i)=>{
+    const h=half*aspect,z=-1/depth;
+    const level=axis=>axis[1]+lean[i][0]*axis[0]+lean[i][1]*axis[2];
     return [
       right[0]/h,up[0]/half,back[0]*z,0,
-      right[1]/h,up[1]/half,back[1]*z,0,
+      level(right)/h,level(up)/half,level(back)*z,0,
       right[2]/h,up[2]/half,back[2]*z,0,
       -dot(center,right)/h,-dot(center,up)/half,-dot(center,back)*z,1
     ];
   });
 }
+
+// installLean multiplies the rotated, uniformly scaled body by a horizontal
+// shear for the overhead game camera. In the inverse root the Y column
+// contains that shear along X and Z. Dot products cancel scale and rotation,
+// leaving the authored pose and any real forward lean intact. Apply this
+// correction to the diagnostic projection only, never to the actor.
+function unlean(m){
+  if(!m)return [0,0];
+  const dot=(i,j)=>m[i]*m[j]+m[i+1]*m[j+1]+m[i+2]*m[j+2];
+  const norm=dot(0,0);
+  const x=dot(0,4)/norm,z=dot(8,4)/norm;
+  const error=Math.abs(dot(8,8)/norm-1)+Math.abs(dot(0,8)/norm)+Math.abs(dot(4,4)/norm-1-x*x-z*z);
+  if(!(error<1e-5))throw Error('Unexpected humanoid body transform');
+  return [x,z];
+}
+
 export const cameras = {
   ...pairedCameras, bodyFront:'Body · Front', bodyRight:'Body · Right', bodyBack:'Body · Back', bodyLeft:'Body · Left',
   anatomy:'Anatomy · surface', hand:'Right hand · inside', handBack:'Right hand · outside',
@@ -72,9 +122,15 @@ export function orbitGameplay({cameraRig,camera,THREE},angle){
   camera.updateMatrixWorld();
 }
 
-export function cameraFor(g,spec,shot){
+export function cameraFor(g,spec,shot,at=()=>0){
   const {angle,actor}=spec;
   if(angle==='game'||isSurface(angle))return;
+  // A flying actor can leave both the floor and the fixed close view.
+  // In that case both recordings can use the same vertical track from
+  // the original actor. Keep the orbit, distance and game views intact.
+  const height=angle==='close'?shot.closeHeight:null;
+  if(height!=null&&(!Array.isArray(height)||height.length!==shot.frames||
+    !Array.from(height).every(Number.isFinite)))throw Error('Invalid close view height track');
   const {player:p,dragon:d,THREE,U,camera:cam,pipeline}=g;
   const target=new THREE.Vector3(),forward=target.clone(),v=target.clone();
   const focus=actor==='boss'?d:p;
@@ -104,7 +160,11 @@ export function cameraFor(g,spec,shot){
       else{
         const a=focus.position,b=focus===d?p.position:d.position;
         target.copy(a);
-        target.y+=shot.centerY??(d.h&&focus===d?1.75:1.04);
+        if(height){
+          const y=height[at()];
+          if(!Number.isFinite(y))throw Error('Missing close view height');
+          target.y=y;
+        }else target.y+=shot.centerY??(d.h&&focus===d?1.75:1.04);
         if(Number.isFinite(yaw)) {
           const t=focus.yaw+yaw;
           cam.position.set(target.x+radius*Math.sin(t),target.y+.44,target.z+radius*Math.cos(t));
@@ -248,8 +308,10 @@ export async function prepare(w,spec,shot,recipe={}){
     }
     p.debug.god=false;
   }
-  cameraFor(g,spec,shot);
-  return tick;
+  let frame=0;
+  cameraFor(g,spec,shot,()=>frame);
+  if(spec.angle!=='close'||!shot.closeHeight)return tick;
+  return dt=>{tick(dt);frame++};
 }
 
 function combat(g){

@@ -1,7 +1,7 @@
 import {playbackClock} from './timeline.js';
 import {cameras,isSurface,isBody} from './record.js';
 import {installSearch} from './search.js';
-import {library,openTake,reviewRoute,playlists} from './library.js';
+import {library,openTake,findView,reviewRoute,playlists} from './library.js';
 import {inspector,jump,canTransfer,frameLabel} from './inspector.js';
 import {captureExport,visibleInView,canTrace} from './compare.js';
 import {installCleanView} from './clean.js';
@@ -15,7 +15,7 @@ const showClean=installCleanView();
 const shown={actual:true,solved:true,pointer:true,zoom:true,trace:params.get('trace')==='1'};
 const localPicks=new Map();
 let warm,timing,lib,phases,route,tools,entry,take,controller,display,playing=false,request,frame=0,clock=0,start=0;
-let focusUI=params.get('focusUI')==='1';
+let focusUI=params.get('focusUI')==='1',guidedUI=focusUI;
 let mode=params.get('mode'),role,point,rate=1,resume=true;
 const phaseOf=t=>t.phase??'all';
 const shortList=()=>$('round').value==='first';
@@ -113,6 +113,39 @@ function lookAhead(take) {
   };
 }
 
+function mayLocate(){
+  return !!take&&!lib.live&&entry.kind!=='interface'&&mode!=='wipe'&&Object.keys(entry.angles).length>1;
+}
+function locateHint(){
+  $('locate').hidden=playing||!mayLocate()||
+    visibleInView(take.frames[frame],role,point,$('cam').value,mode==='split');
+}
+async function locate(){
+  if(!mayLocate())return;
+  stop();
+  const {signal}=controller,at=frame,key=point,actor=role,viewMode=mode;
+  const current=()=>!signal.aborted&&frame===at&&point===key&&role===actor&&mode===viewMode&&!playing;
+  const fits=(film,cam)=>!!film.frames[at]&&visibleInView(film.frames[at],actor,key,cam,viewMode==='split');
+  const button=$('locate');
+  shown.pointer=true;
+  pressed($('pointer'),true);
+  draw(at);
+  remember();
+  if(button.hidden){tools.flash('Point in frame');return}
+  button.disabled=true;
+  try {
+    tools.flash('Looking for another angle…');
+    const angle=await findView(entry,$('cam').value,actor,signal,fits);
+    if(!current())return;
+    if(angle)load({angle,same:true});
+    else tools.flash('Point outside the recorded views');
+  }catch{
+    if(current())tools.flash('Could not check the other cameras');
+  }finally{
+    if(!signal.aborted)button.disabled=false;
+  }
+}
+
 function draw(i){
   if(!take||!display)return;
   frame=clamp(i);
@@ -120,6 +153,7 @@ function draw(i){
   const hud=take.section==='interface'&&mode!=='audit';
   const magnify=mode!=='wipe'&&hud&&focusUI;
   display.draw(frame,hud?{actual:false,solved:false,pointer:false,zoom:false}:shown);
+  if(!playing)locateHint();
   $('traceHint').hidden=!shown.trace||$('trace').hidden;
   $('stage').classList.toggle('readCard',magnify);
   if(magnify){
@@ -133,6 +167,7 @@ function draw(i){
 function stop(){
   if(playing)cancelAnimationFrame(request);
   playing=resume=false;
+  locateHint();
   $('play').textContent='▶';
   $('play').setAttribute('aria-label','Play');
 }
@@ -147,7 +182,16 @@ function animate(t){
 }
 function run(){
   if(!take||playing)return;
+  // A question may have zoomed into a lesson card. Return to the entire
+  // encounter on Play. Leave an explicit zoom by the reviewer alone.
+  if(guidedUI&&take.section==='interface'&&focusUI){
+    guidedUI=focusUI=false;
+    pressed($('zoom'),false);
+    draw(frame);
+    remember();
+  }
   playing=resume=true;
+  $('locate').hidden=true;
   start=frame===last()?0:frame;
   warm?.(start);
   clock=performance.now();
@@ -186,7 +230,7 @@ function stepStop(dir){
 function focus(i,key,actor,cam,zoom=true){
   if(!take)return;
   stop();
-  if(take.section==='interface')focusUI=zoom;
+  if(take.section==='interface')guidedUI=focusUI=zoom;
   point=key;
   role=actor;
   frame=clamp(i);
@@ -225,6 +269,7 @@ function inspect(){
   const info=wipe?'Drag across the frame · production left, Astra right':
     mode==='transfer'?'Proposed rig transfer · game image unchanged':
     mode==='audit'?take.corrected?'Measured landmarks from both renders':'Proposed IK landmarks · game image unchanged':
+    isBody($('cam').value)&&take.profiles[role]?.family==='humanoid'?'Rendered body · overhead camera lean removed':
     surface?'Rendered rig surfaces · diagnostic colors':
     entry.kind==='interface'?'Recorded interface and game':entry.kind==='effect'?'Recorded game effects':'Recorded game models';
   $('modeInfo').textContent=info;
@@ -277,9 +322,10 @@ function changeView(){
   if(document.body.classList.contains('clean'))tools.flash(title());
 }
 function ready(yes){
-  for(const id of ['copy','save','prev','next','play','scrub','point','clean','zoom','trace','player','boss',...modes])
+  for(const id of ['copy','save','prev','next','play','scrub','point','clean','zoom','trace','locate','player','boss',...modes])
     $(id).disabled=!yes;
   $('busy').hidden=yes;
+  if(!yes)$('locate').hidden=true;
   $('zoom').hidden=!yes;
 }
 function progress(message,amount,image){
@@ -331,7 +377,7 @@ async function load({angle,first=false,same=false}={}){
   const pair=Object.values(entry.angles)[0]?.length===2;
   if(!same){
     sceneReturn=undefined;
-    if(!first&&entry.kind==='interface')focusUI=false;
+    if(!first&&entry.kind==='interface')guidedUI=focusUI=false;
     role=first&&['player','boss'].includes(params.get('actor'))?params.get('actor'):entry.actor??'player';
     point=first&&params.get('point')||entry.point||prompts()[0]?.point||'palmR';
     frame=first&&params.has('f')?Number(params.get('f')):auto?0:entry.frame??prompts()[0]?.frame??0;
@@ -501,6 +547,7 @@ async function boot(){
   });
   $('round').onchange=()=>{takeMenu();mode=undefined;load({angle:entries()[0].angle})};
   $('take').onchange=()=>load();
+  $('locate').onclick=locate;
   $('cam').onchange=()=>load({same:true});
   for(const b of $('quickCam').children)b.onclick=()=>{
     if(!b.hidden&&b.dataset.target&&$('cam').value!==b.dataset.target)load({angle:b.dataset.target,same:true});
@@ -517,6 +564,7 @@ async function boot(){
     pressed($(key),shown[key]);
     $(key).onclick=()=>{
       if(key==='zoom'&&take?.section==='interface'&&mode!=='audit'){
+        guidedUI=false;
         focusUI=!focusUI;
         pressed($('zoom'),focusUI);
         remember();
