@@ -56,7 +56,7 @@ export class HeroMotion {
     this.track = null;
     this.deferred = false;
     this.clearance.active = false;
-    this.footwork.weight = 0;
+    this.footwork.reset();
     if (this.p.look !== 'tripo' || !r.sword.userData.gripSwap ||
         !r.sword.userData.gripAnchor || !r.arms.L.wrist ||
         !r.skins?.some(s => s.hand === r.offHand && s.end)) return;
@@ -93,13 +93,16 @@ export class HeroMotion {
     this.arms = this.legs = false;
     if (r !== this.rig) this.bind(r);
     if (!this.track || !p.alive || !r.sword.visible || !p.rig.loadout?.weapon ||
-        (p.game.state !== 'boss' && p.game.state !== 'explore') || p.hitReact?.active) return;
+        (p.game.state !== 'boss' && p.game.state !== 'explore') || p.hitReact?.active) {
+      this.footwork.reset();
+      return;
+    }
     this.key = a.key;
     this.state = p.state;
     const offset = p.want.x * Math.cos(p.yaw) - p.want.z * Math.sin(p.yaw);
     const lateral = Math.abs(offset) > 0.48 * Math.hypot(p.want.x, p.want.z) ? offset : 0;
     this.footwork.step(p, dt, lateral, a.key === 'loco' || a.key === 'block');
-    this.legs = this.footwork.weight > 0 || this.footwork.dashing;
+    this.legs = this.footwork.active;
     if (!this.track.advance(p, dt, lateral)) return;
     const pose = this.track.pose;
     const elapsed = this.state === 'flurry' ? p.game.realDt : dt;

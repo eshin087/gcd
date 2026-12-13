@@ -18,6 +18,11 @@ the reach or timing of attacks in existing fights.
   elbow plane, a bounded forearm turn and the glove's fitted attachment points.
   The off hand joins and leaves the grip over time. Give each leg a supporting
   interval during lateral movement, then ease into the first frames of a roll.
+- Start a change of direction from the previous drawn step. Hold the takeoff
+  position and orientation in the world as the body turns. Measure travel in model
+  units and allow a diagonal stride to move in depth. On a stop, start the return from
+  the last visible pose. Keep the boots apart while they settle. A second input
+  can interrupt this return.
 - Carry the feet through the heavy lunge and charged release on the attack
   clock. A contact can hold the chest pose behind the travelling root. Blend
   the ankle targets in model space, then return each foot to the original

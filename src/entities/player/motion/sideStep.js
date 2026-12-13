@@ -10,7 +10,7 @@ const up = new T.Vector3(0, 1, 0);
 
 // Translate a lateral stride into two alternating planted intervals.
 // The phase moves with displacement and can reverse on the same foot.
-// Each supporting sole moves back exactly as far as the root travels.
+// Match the supporting sole to root travel in model units.
 export class SideStep {
   constructor() {
     this.L = new Limb(true);
@@ -22,27 +22,47 @@ export class SideStep {
     this.legs = turn();
     this.toHips = turn();
     this.angle = new T.Euler();
-    this.weight = this.phase = 0;
+    this.phase = 0;
     this.prev = vector();
     for (const limb of [this.R, this.L]) {
       limb.exitStart = vector();
+      limb.takeoff = vector();
+      limb.neutral = vector();
       limb.facing = turn();
     }
-    this.dashing = false;
+    this.reset();
+  }
+
+  reset() {
+    this.dashing = this.forward = this.stepping = false;
+    this.weight = this.settle = this.age = this.bias = this.room = this.slope = 0;
     this.yaw = null;
     this.pivot = this.exit = 0;
     this.fading = false;
+  }
+
+  get active() {
+    return !!(this.weight || this.dashing || this.room);
   }
 
   step(p, dt, lateral, allowed) {
     const r = p.rig;
     this.dashing = false;
     const dx = p.position.x - this.prev.x, dz = p.position.z - this.prev.z;
-    const travel = dx * Math.cos(p.yaw) - dz * Math.sin(p.yaw);
+    const c = Math.cos(p.yaw), s = Math.sin(p.yaw);
+    const travel = dx * c - dz * s, advance = dx * s + dz * c;
     this.prev.copy(p.position);
     const before = this.yaw;
     this.yaw = p.yaw;
-    if (dx * dx + dz * dz > 1) this.weight = 0;
+    this.room = 0;
+    if (dx * dx + dz * dz > 1) {
+      this.reset();
+      return;
+    }
+    if (!allowed) {
+      this.stepping = this.forward = false;
+      this.settle = this.bias = this.slope = 0;
+    }
 
     // The input can turn the root instantly when the player rolls
     // sideways. Leave the feet in their last stride and carry the
@@ -70,16 +90,79 @@ export class SideStep {
       return;
     }
     this.pivot = 0;
+    if (this.fading && allowed) this.stepping = this.weight > 0;
     this.fading = false;
     if (!allowed) return this.dashStep(p);
-    if (!this.weight && !lateral) return;
-    if (!this.weight) this.phase = lateral > 0 ? 0 : 0.5;
-    this.weight = clamp(this.weight + (lateral ? 10.8 : -8) * dt, 0, 1);
-    if (!this.weight) return;
-    this.phase = euclideanModulo(this.phase + travel / gait.stride, 1);
+    // Take off from the actual last stride. The next locomotion frame
+    // may already have reassigned the supporting leg to the new heading.
+    if (!lateral && !this.settle && !this.weight) {
+      this.forward = Math.abs(advance) > 1.5 * dt;
+      this.slope = 0;
+      if (this.forward) {
+        this.hipFrame(r);
+        this.ankle(r.legs.R, this.R.takeoff);
+        this.ankle(r.legs.L, this.L.takeoff);
+        this.sole(r.legs.R, this.R.facing);
+        this.sole(r.legs.L, this.L.facing);
+      }
+      return;
+    }
+    if (!!lateral !== this.stepping) {
+      // A tap can end or restart halfway through a step.
+      if (this.weight) {
+        for (const leg of [this.L, this.R]) {
+          leg.takeoff.copy(leg.tip).applyQuaternion(this.legs).add(this.hips);
+          leg.facing.copy(this.legs).multiply(leg.upper).multiply(leg.lower).multiply(leg.end);
+        }
+      }
+      this.bias = (this.forward || this.weight) ? Math.sign(lateral) : 0;
+      if (lateral) this.phase = (lateral > 0 ? 0 : 0.5) + 0.088 * this.bias;
+      else this.weight = 1;
+      this.age = 0;
+    }
+    this.stepping = !!lateral;
+    this.forward = false;
+    this.settle = lateral ? 0.45 : Math.max(0, this.settle - dt);
+    this.weight = clamp(this.weight + (lateral ? 10.8 : -7.5) * dt, 0, 1);
+    this.age += dt;
+    if (this.age >= 0.17) this.bias = 0;
+    if (this.bias || (!lateral && this.weight)) {
+      // Keep the takeoff in world space as the root turns under it.
+      const delta = this.start.set(dx, 0, dz).multiplyScalar(1 / p.drawScale);
+      delta.applyQuaternion(this.rot.setFromAxisAngle(up, -p.yaw));
+      this.rot.setFromAxisAngle(up, before - p.yaw);
+      this.L.takeoff.applyQuaternion(this.rot).sub(delta);
+      this.R.takeoff.applyQuaternion(this.rot).sub(delta);
+      this.L.facing.premultiply(this.rot);
+      this.R.facing.premultiply(this.rot);
+    }
+
+    // Let a diagonal step follow the floor along both axes.
+    const diagonal = Math.abs(travel) > 1.5 * dt && Math.abs(advance) > 2.1 * dt;
+    const slope = diagonal ? clamp(advance / travel, -1.1, 1.1) : 0;
+    this.slope = T.MathUtils.damp(this.slope, slope, 20, dt);
+    this.phase = euclideanModulo(this.phase + travel / (gait.stride * p.drawScale), 1);
     this.hipFrame(r);
+    const left = this.ankle(r.legs.L, this.L.neutral);
+    const right = this.ankle(r.legs.R, this.R.neutral);
+    if (!lateral) {
+      // A foot can still be on its way to rest after the input ends.
+      // Share the clearance only when the boots are close in depth.
+      const near = 1 - smoothstep(Math.abs(left.z - right.z), 0.12, 0.28);
+      this.room = 0.5 * Math.max(0, 0.195 - left.x + right.x) * near * smoothstep(this.settle, 0, 0.1);
+      if (!this.active) return;
+    }
     this.plan(this.R, r.legs.R, -1, this.phase);
     this.plan(this.L, r.legs.L, 1, this.phase + 0.5);
+  }
+
+  ankle({ thigh, shin, foot }, point) {
+    return point.copy(foot.position).applyQuaternion(shin.quaternion).add(shin.position)
+      .applyQuaternion(thigh.quaternion).add(thigh.position).applyQuaternion(this.legs).add(this.hips);
+  }
+
+  sole({ thigh, shin, foot }, out) {
+    return out.copy(this.legs).multiply(thigh.quaternion).multiply(shin.quaternion).multiply(foot.quaternion);
   }
 
   hipFrame(r) {
@@ -123,11 +206,9 @@ export class SideStep {
     const phase = clamp(time, 0, 1);
     const arc = Math.sin(Math.PI * phase);
     const spot = this.foot.set(.16 * side, .078 + lift * arc, T.MathUtils.lerp(from, to, smoothstep(phase, 0, 1)));
-    const start = this.start.copy(foot.position).applyQuaternion(shin.quaternion).add(shin.position)
-      .applyQuaternion(thigh.quaternion).add(thigh.position).applyQuaternion(this.legs).add(this.hips);
-    spot.lerp(start, 1 - mix).sub(this.hips).applyQuaternion(this.toHips);
+    spot.lerp(this.ankle(leg, this.start), 1 - mix).sub(this.hips).applyQuaternion(this.toHips);
     limb.solve(thigh.position, spot, side, .24);
-    const sole = this.rot.copy(this.legs).multiply(thigh.quaternion).multiply(shin.quaternion).multiply(foot.quaternion);
+    const sole = this.sole(leg, this.rot);
     limb.end.setFromEuler(this.angle.set(.37 * arc, .1 * side, 0, 'YXZ'));
     sole.slerp(limb.end, mix);
     limb.end.copy(this.legs).multiply(limb.upper).multiply(limb.lower).invert().multiply(sole);
@@ -155,7 +236,8 @@ export class SideStep {
       r.body.quaternion.premultiply(q);
       r.body.position.applyQuaternion(q);
     }
-    const k = this.fading ? smoothstep(this.weight, 0, 0.24) : 1;
+    const k = this.stepping || this.dashing ? 1 :
+      Math.max(smoothstep(this.weight, 0, 0.24), smoothstep(this.room, 0, 0.022));
     for (const side of ['L', 'R']) {
       const leg = r.legs[side], b = this[side];
       leg.thigh.quaternion.slerp(b.upper, k);
@@ -165,7 +247,7 @@ export class SideStep {
   }
 
   plan(limb, leg, side, phase) {
-    const { thigh, shin, foot } = leg;
+    const { thigh } = leg;
     const k = smoothstep(this.weight, 0, 1);
     const s = euclideanModulo(phase + 0.12, 1);
     const air = clamp((s - 0.24) / 0.76, 0, 1);
@@ -174,15 +256,36 @@ export class SideStep {
     const x = gait.hip * side + slide * gait.stride;
     const target = this.foot.set(side * Math.max(0.106, x * side), 0.078 + gait.lift * lift,
       side * 0.062 + 0.062 * lift);
-    const start = this.start.copy(foot.position).applyQuaternion(shin.quaternion).add(shin.position)
-      .applyQuaternion(thigh.quaternion).add(thigh.position).applyQuaternion(this.legs).add(this.hips);
-    target.lerp(start, 1 - k);
-    target.x = side * Math.max(0.102, target.x * side);
+    target.z += this.slope * slide * gait.stride;
+    const from = limb.takeoff;
+    if (!this.stepping) {
+      target.copy(limb.neutral);
+      target.x += side * this.room;
+      target.lerp(from, k);
+      target.y += 0.037 * Math.sin(Math.PI * k) * Math.min(1, target.distanceToSquared(from) * 24);
+    } else if (this.bias) {
+      // Lead with the outside foot and let the trailing foot push off
+      // before it travels across. Preserve the depth of a running step.
+      const lead = side === this.bias, t = this.age;
+      const advance = lead ? smoothstep(t, 0, 0.13) : smoothstep(t, 0.052, 0.166);
+      const height = smoothstep(t, 0, lead ? 0.127 : 0.154);
+      target.x = T.MathUtils.lerp(from.x, target.x, advance);
+      target.z = T.MathUtils.lerp(from.z, target.z, smoothstep(t, 0, 0.15));
+      const liftOff = Math.sin(Math.PI * clamp((t - 0.01) / 0.14, 0, 1));
+      target.y = T.MathUtils.lerp(from.y, target.y, height) +
+        0.055 * liftOff * clamp(1 - (from.y - 0.078) * 7, 0, 1);
+    } else target.lerp(limb.neutral, 1 - k);
+    const spread = this.stepping ? smoothstep(this.age, 0, 0.1) : 0;
+    target.x = side * Math.max(-0.095 + 0.197 * spread, target.x * side);
     target.sub(this.hips).applyQuaternion(this.toHips);
     limb.solve(thigh.position, target, side, 0.27);
-    const ankle = this.rot.copy(this.legs).multiply(thigh.quaternion).multiply(shin.quaternion).multiply(foot.quaternion);
+    const ankle = this.sole(leg, this.rot);
     limb.end.setFromEuler(this.angle.set(0.22 * lift, side * 0.19, 0, 'YXZ'));
-    ankle.slerp(limb.end, k);
+    // The original clip can already be pointing the other toe down.
+    // Carry the orientation from the same instant as the ankle.
+    if (this.bias) ankle.copy(limb.facing);
+    if (!this.stepping) limb.end.copy(limb.facing);
+    ankle.slerp(limb.end, this.bias ? smoothstep(this.age, 0, 0.137) : k);
     limb.end.copy(this.legs).multiply(limb.upper).multiply(limb.lower).invert().multiply(ankle);
   }
 }

@@ -11,7 +11,10 @@ the drawn frame. Also check the guard transition, step back and both side rolls.
 
 **Tested by:** `node tests/integration/heroMotion.mjs .` compares the enabled and
 disabled inputs, checks both gloves, forearm and shin clearance, roll height,
-contact, cloth update count and restoration after rendering. The guard tests
+contact, cloth update count and restoration after rendering. Additional runs
+cover a sprint reversal and a turn from a run into a side step. Stop and
+interrupt the return to stance. Check the shins, ankle speed, ground travel
+and boot mesh height at 30, 50, 60 and 120 Hz. The guard tests
 cover the first frame an incoming attack reaches a held block or a parry at
 30, 60 and 120 Hz. Read the fitted grip on that frame so the crossing cannot
 pull either glove back to the underlying pose. A clash carries the last fitted

@@ -96,7 +96,7 @@ function play(name, on, hz = 60) {
   p.debug.teleport(0, 0);
   p.yaw = Math.PI;
   const trace = [];
-  let lastStep = null;
+  let lastStep = null, prevFeet = null;
   let deform = 0;
   const cloth = p.rig.skins.find(s => s.joints);
   const update = cloth.update.bind(cloth);
@@ -118,7 +118,8 @@ function play(name, on, hz = 60) {
       trace.push([p.state, p.anim.key, p.atk?.def?.name, d.mode, g.hitstopTimer, p.hp, d.hp, ...p.position, ...d.position]);
     }
   }
-  const distance = name === 'running' ? 6 : name === 'rolling' ? 5.9 : 2.4;
+  const turn = name === 'turn' || name === 'feint' || name === 'reverse';
+  const distance = turn ? 14 : name === 'running' ? 6 : name === 'rolling' ? 5.9 : 2.4;
   for (let i = 0; i < hz; i++) {
     d.position.set(0, 0, -distance);
     tick();
@@ -126,10 +127,31 @@ function play(name, on, hz = 60) {
   const move = x => { input.axis.x = x; };
   const branch = name.startsWith('heavy') ? Number(name.slice(-1)) : 5;
   let next = 0;
-  for (let frame = 0; frame < 3 * hz; frame++) {
+  for (let frame = 0; frame < (turn ? 1.35 : 3) * hz; frame++) {
     while (inputFrame(next) <= frame) {
       const i = next++;
-      if (name === 'stride') {
+      if (name === 'reverse') {
+        if (i === 3) {
+          input.hold('ShiftLeft');
+          input.axis.y = 1;
+        }
+        if (i === 39) input.axis.y = -1;
+        if (i === 75) {
+          input.release('ShiftLeft');
+          input.axis.y = 0;
+        }
+      } else if (turn) {
+        if (i === 6) input.axis.y = 1;
+        if (i === 33) {
+          input.axis.y = 0;
+          move(1);
+        }
+        if (name === 'feint') {
+          if (i === 36) move(0);
+          if (i === 38) move(-1);
+          if (i === 58) move(0);
+        } else if (i === 43) move(0);
+      } else if (name === 'stride') {
         if (i === 4) move(1);
         if (i === 31) input.press(1);
         if (i === 43) move(-1);
@@ -163,6 +185,38 @@ function play(name, on, hz = 60) {
     const before = snapshot(p.rig), sword = d.rig.sword.matrixWorld.clone();
     h.draw({ render() {
       check(g, name + ' at ' + hz + ' Hz', frame, hit);
+      // The ankle that was supporting a run should lift before it
+      // travels across the floor. Include the original pose on return.
+      if (turn) {
+        const { R, L } = p.rig.legs;
+        const feet = [at(R.foot), at(L.foot)];
+        const pivot = name === 'reverse' ? 39 : 33;
+        if (frame >= inputFrame(pivot)) {
+          const step = name + ' ' + frame + ' at ' + hz + ' Hz';
+          assert.ok(gap(at(R.shin), feet[0], at(L.shin), feet[1]) > .13, step + ' shin overlap');
+          // A raised ankle can still put the toe through the floor.
+          if (h.footwork.active) {
+            for (const shoe of [R.foot, L.foot]) shoe.traverseVisible(part => {
+              if (!part.geometry) return;
+              const e = part.matrixWorld.elements, a = part.geometry.attributes.position.array;
+              let floor = Infinity;
+              for (let j = 0; j < a.length; j += 3) {
+                floor = Math.min(floor, e[1] * a[j] + e[5] * a[j + 1] + e[9] * a[j + 2] + e[13]);
+              }
+              assert.ok(floor >= p.rig.root.matrixWorld.elements[13] - .004, step + ' toe below floor ' + floor);
+            });
+          }
+          for (const [i, foot] of feet.entries()) {
+            const prev = prevFeet[i];
+            if (h.footwork.active) assert.ok(foot.distanceTo(prev) * hz < 21, step + ' snapped ankle');
+            if (frame < inputFrame(pivot + 5) && Math.max(foot.y, prev.y) < .092) {
+              assert.ok(Math.hypot(foot.x - prev.x, foot.z - prev.z) * hz < 6, step + ' sliding boot');
+            }
+          }
+        }
+        prevFeet = feet;
+        return;
+      }
       // Relative ankle travel catches the single-frame pop after hit pause.
       // Sample the release on the drawn rig, including the step after impact.
       const a = p.atk;
@@ -187,12 +241,12 @@ function play(name, on, hz = 60) {
   return trace;
 }
 
-for (const scene of ['chain', 'heavy0', 'heavy1', 'heavy2', 'heavy3', 'heavy4', 'charged', 'running', 'rolling', 'stride']) {
+for (const scene of ['chain', 'heavy0', 'heavy1', 'heavy2', 'heavy3', 'heavy4', 'charged', 'running', 'rolling', 'stride', 'turn', 'feint', 'reverse']) {
   const before = play(scene, false);
   assert.deepEqual(play(scene, true), before, scene + ' changed gameplay');
 }
 for (const hz of [30, 50, 120]) {
-  for (const scene of ['heavy2', 'charged']) {
+  for (const scene of ['heavy2', 'charged', 'turn', 'feint', 'reverse']) {
     const before = play(scene, false, hz);
     assert.deepEqual(play(scene, true, hz), before, scene + ' at ' + hz + ' Hz changed gameplay');
   }
