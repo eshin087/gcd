@@ -1,11 +1,14 @@
-// ADR-astra-cast. Real actors and timelines, browser-default costumes. The
-// GLB needs a browser, so here we measure its underlying procedural drake.
+// ADR-astra-cast. Real actors and timelines, browser-default costumes.
+// Exercise both the procedural drake and the fitted GLB used in the game.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { makeHarness } from './moveHarness.mjs';
 import { prepare, trigger, takes, points } from '../../scripts/astraCast/takes.js';
 
 globalThis.location = new URL('http://127.0.0.1/?wyrmModel=0');
-const H = await makeHarness(process.argv[2] ?? '.');
+const root = process.argv[2] ?? '.';
+const H = await makeHarness(root);
 const { installAstraCast } = await H.imp('src/dev/astraCast/index.js');
 const { recipes, cue } = await H.imp('scripts/astraCast/recipes.js');
 const { Vector3, Quaternion } = H.THREE;
@@ -59,8 +62,11 @@ function floor(node) {
 }
 
 function wheelError(d) {
-  if (d.h?.mode !== 'truck') return 0;
-  return Math.max(...d.h.wheels.map(w => Math.abs(floor(w))));
+  const h = d.h;
+  if (h?.mode === 'truck') return Math.max(...h.wheels.map(w => Math.abs(floor(w))));
+  if (h?.clip?.b !== 'truck' || h.tripo?.shown) return 0;
+  // A stowing wheel can leave the road. An exposed tread cannot go below it.
+  return Math.max(0, ...h.wheels.filter(w => w.scale.y >= 0.7).map(w => -floor(w)));
 }
 
 function legError(d) {
@@ -123,6 +129,73 @@ function checkCrossing(G, t, api, watch) {
     g.pipeline.render();
     if (key) near(baseline, inside[key], t.name + ' ' + key + ' through crossing');
   }
+}
+
+// The harness has no image decoder. Substitute only the texture while
+// parsing the committed GLB, including the game's actual retargeting.
+async function checkPaws(t) {
+  const { attachWyrmGlb } = await H.imp('src/entities/dragon/glbModel.js');
+  const G = H.build(t.level), g = G.game, d = g.dragon;
+  G.allowHitstop = true;
+  const file = 'assets/models/wyrm-tripo.glb';
+  const bytes = readFileSync(root + '/' + file);
+  const original = GLTFLoader.prototype.loadAsync;
+  let loading;
+  try {
+    GLTFLoader.prototype.loadAsync = function (url) {
+      assert.equal(url, file);
+      this.register(() => ({ name: 'skip_image', loadTexture: async () => new H.THREE.Texture() }));
+      loading = this.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+      return loading;
+    };
+    d.glb = attachWyrmGlb(d.model, 'tex', g, d);
+  } finally {
+    GLTFLoader.prototype.loadAsync = original;
+  }
+  await loading;
+  assert.ok(d.glb.ready, 'fitted Wyrm loaded');
+
+  let mesh;
+  d.glb.holder.traverse(o => { if (o.isSkinnedMesh) mesh = o; });
+  const { skinIndex, skinWeight } = mesh.geometry.attributes;
+  const bones = mesh.skeleton.bones;
+  const pad = [], v = new Vector3();
+  for (let i = 0; i < skinIndex.count; i++) {
+    for (let j = 0; j < 4; j++) {
+      const bone = bones[skinIndex.getComponent(i, j)];
+      if (skinWeight.getComponent(i, j) > 0.5 && /0_(Left|Right)_Limb_3$/.test(bone.name)) pad.push(i);
+    }
+  }
+  function clearance() {
+    let low = Infinity;
+    for (const i of pad) low = Math.min(low, mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).y);
+    return low;
+  }
+
+  prepare(g, t, G.tick);
+  g.pipeline.render = () => {};
+  const api = installAstraCast(g);
+  let src;
+  api.onPose = () => {
+    if (!src) return;
+    const pose = points(g);
+    for (const key of ['mouth', 'wristL', 'wristR', 'palmL', 'palmR']) near(src[key], pose[key], key, 0.0005);
+    assert.ok(clearance() > -0.001, 'planted claws clear the floor');
+  };
+  for (let i = 0; i <= 156; i++) {
+    if (i === 6) trigger(g, t);
+    if (i === 155) d.debug.stagger();
+    G.tick(dt);
+    d.object3d.updateMatrixWorld(true);
+    src = i === 152 || i === 156 ? points(g) : null;
+    const low = src && clearance();
+    g.pipeline.render();
+    if (src) {
+      assert.ok(low < -0.15, 'deep crouch at ' + i + ', lowest vertex ' + low);
+      assert.ok(Math.abs(clearance() - low) < 1e-6, 'restored paws');
+    }
+  }
+  api.dispose();
 }
 
 function checkBoots(G, t, api) {
@@ -191,7 +264,7 @@ for (const t of takes) {
   prepare(g, t, G.tick);
   let calls = 0, draws = 0, posed = 0, inside, info, prev, srcWheel = 0, dstWheel = 0;
   let repeats = 0, sampleSleeve = false, rawGap = Infinity, fitGap = Infinity;
-  let crane, gather, amount = 0, srcFold = 0, dstFold = 0;
+  let crane, gather, stance, amount = 0, srcFold = 0, dstFold = 0;
   const render = g.pipeline.render = () => { draws++; };
   const api = installAstraCast(g);
   assert.equal(installAstraCast(g), api);
@@ -222,6 +295,17 @@ for (const t of takes) {
     srcFold = Math.max(srcFold, legError(d));
     g.pipeline.render();
     const after = points(g);
+    if (d.h && i === 5) stance = inside;
+    if (d.h && i === 6) {
+      assert.ok(d.h.tripo.shown && d.h.clip.fwd, 'first fold step still uses the rigid robot');
+      for (const side of ['L', 'R']) {
+        const knee = 'knee' + side, ankle = 'ankle' + side, palm = 'palm' + side;
+        assert.ok(distance(inside[knee], stance[knee]) < 0.24, 'fold knee ' + side);
+        near(src[palm], inside[palm], 'fold hand ' + side);
+        const flat = ([x, , z]) => [x, z];
+        near(flat(src[ankle]), flat(inside[ankle]), 'fold footprint ' + side);
+      }
+    }
     for (const key in src) {
       const label = t.level + ' ' + key + ' f' + i;
       near(src[key], after[key], label + ' restore');
@@ -316,6 +400,7 @@ for (const t of takes) {
   api.dispose();
   assert.equal(g.pipeline.render, render);
   assert.equal(g.astraCast, undefined);
+  if (t.level === 'cinderwood') await checkPaws(t);
   console.log(t.actor, t.name, cases.length, 'cases,', t.frames, 'draws');
 }
 if (!levels.length) {

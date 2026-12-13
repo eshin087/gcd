@@ -6,6 +6,8 @@
 
 The Wyrm bends around fixed ends of the GLB chains or the procedural drake. The Hauler's robot flexes each knee to keep its rigid boot on the road. A stomp uses a ground ring, so only the drawn boot height changes at contact. Toe and heel strikes keep their authored contact poses. The chassis folds back over the road and the cab pitches separately from the wheels.
 
+The default Wyrm's textured GLB also needs the sole angle limited while bracing for fire breath. Use the actual skin weights to keep the claws above the floor without moving the wrist or the rig that supplies attack origins. Keep that support if a stagger interrupts the crouch. On the default Hauler, let both thigh mounts retract inside the belt as a fold starts and keep the upper body in place. Check the exposed tyre treads during the swap. Alternate models and custom sizes keep their existing poses.
+
 Restore the transforms and CPU-skinned vertices in a finally block after each draw. An active contact presentation takes precedence. Hit stop retains the pose and advances it only by elapsed simulation time. This keeps a planted foot from dropping back through the ground on a frozen frame.
 
 **Consequences.** The inspection callback must sample inside the draw. Reading after the tick sees the source skeleton. The opt-in path adds work including two skin updates on Tian Lei and Halcyon. It makes no claim about sustained frame rate. Game timing, contacts, art settings, camera and effects remain owned by the original game. The source-only comparison and any future default selection are separate decisions.

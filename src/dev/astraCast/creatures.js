@@ -3,6 +3,8 @@
 import { Vector3, Quaternion, Matrix4 } from 'three';
 import { WHEEL_R } from '../../entities/enemies/hauler/body.js';
 import { arch, ease, sat } from './shapes.js';
+import { bracePaws, fittedWyrm, pawContacts } from './pawSupport.js';
+import { bottom, clearFold, compressFold, fittedHauler } from './foldSupport.js';
 
 const axis = new Vector3(), v = new Vector3();
 const delta = new Quaternion(), counter = new Quaternion();
@@ -37,13 +39,19 @@ export class WyrmPose {
     this.arms = d.model.arms;
     this.legs = d.model.legs;
     this.bones = null;
+    this.feet = null;
+    this.holdPaws = false;
   }
 
-  reset() {}
+  reset() {
+    this.holdPaws = false;
+  }
 
   bind() {
     const bones = this.bones = {};
+    const fitted = fittedWyrm(this.d.glb);
     this.d.glb.holder.traverse(o => {
+      if (fitted && o.isSkinnedMesh && !this.feet) this.feet = pawContacts(o);
       if (o.isBone) bones[o.name.replace(/^tripo(::)?/, '')] = o;
     });
     const limb = (prefix, side) => ({
@@ -54,6 +62,24 @@ export class WyrmPose {
   }
 
   apply(draw) {
+    const weight = this.brace(draw);
+    const d = this.d;
+    if (!this.feet?.length || !d.glb?.ready) return weight;
+    const action = d.brain.action;
+    // A stagger can interrupt a deep breath. Keep supporting the crouch
+    // until the paws clear the floor, including the first idle frame.
+    if (action?.name === 'breath') this.holdPaws = true;
+    else if ((action && action.name !== 'stagger') || (d.state !== 'combat' && d.state !== 'staggered')) this.holdPaws = false;
+    if (this.holdPaws) {
+      const before = draw.count;
+      if (before) d.glb.holder.updateMatrixWorld(true);
+      bracePaws(draw, d, this.feet);
+      if (!action && draw.count === before) this.holdPaws = false;
+    }
+    return weight;
+  }
+
+  brace(draw) {
     const d = this.d, m = d.model, a = d.brain.action;
     if (d.glb?.ready && !this.bones) this.bind();
     const b = this.bones;
@@ -125,19 +151,6 @@ function surfaces(node) {
   return result;
 }
 
-function bottom(meshes) {
-  let low = Infinity;
-  for (const o of meshes) {
-    if (!o.visible) continue;
-    const p = o.geometry.attributes.position, m = o.matrixWorld.elements;
-    for (let i = 0; i < p.count; i++) {
-      const y = m[1] * p.getX(i) + m[5] * p.getY(i) + m[9] * p.getZ(i) + m[13];
-      if (y < low) low = y;
-    }
-  }
-  return low;
-}
-
 // The sculpt's legs are shorter than the block rig's. Its crouches can
 // put the entire rigid boot under the road. Keep the horizontal footprint,
 // hinge lengths and boot attitude by shortening the reach at the knee.
@@ -194,6 +207,7 @@ export class HaulerPose {
     }));
     this.tires = d.h.wheels.map(node => ({ node, faces: surfaces(node) }));
     this.legs = [...surfaces(J.hipL), ...surfaces(J.hipR)];
+    this.fitFold = fittedHauler(d.h);
     const t = d.h.tripo;
     if (t) {
       const get = n => t.bones[t.index[n]];
@@ -208,6 +222,14 @@ export class HaulerPose {
   reset() {}
 
   apply(draw) {
+    const h = this.d.h;
+    if (this.fitFold && h.clip) compressFold(draw, h, h.tripo.shown ? this.boots : this.links);
+    const weight = this.form(draw);
+    if (this.fitFold && h.clip && !h.tripo.shown && road.has(h.clip.b)) clearFold(draw, h, this.links, this.tires);
+    return weight;
+  }
+
+  form(draw) {
     const h = this.d.h, J = h.J, clip = h.clip;
     const form = clip?.b ?? h.mode;
     if (h.tripo?.shown) {
