@@ -27,13 +27,14 @@ anything else. At 55% fire-field occupancy, Tian Lei's Sun halves its disc and r
 the floor glow and winding strands. Its bright centre, outside radius and straight stroke remain.
 The cue clock and collision checks keep their original timing.
 
-Shen Hui's Ash Crescent has the same split-step problem. Its steel edge and the white cross on the
-projectile use a static mark in the existing fire pool. The mark prints at full heat on the next field
-update and retires on the following positive step. A pause holds it. Only the final simulation step
-submits marks. If a flash occurred earlier in the frame, its first visible cross still opens at full
-size at the original flash point. The cross keeps its original age and expires on the usual clock.
-The blade follows the final simulated position. The normal and reduced previews both retain these
-marks. Other moves, other duelists and ordinary lights and flares keep their existing drawing path.
+Shen Hui's thrown qi has the same split-step problem in Ash Crescent, Ember Fan, Storm of Ash and
+the ranged endings of Chasing Rain and Parting Wind. Each steel edge and its glint use static marks
+in the existing fire pool. A mark prints at full heat on the next field update and retires on the
+following positive step. A pause holds it. Only the final simulation step submits marks. A glint
+triggered earlier in the frame opens at full size at its original flash point. It keeps its age,
+expiry and shape, including the final blue star in Storm of Ash. Each blade follows its own final
+simulated position. No cue is added for a hero standing between shots. Both previews retain these
+marks. Close cuts, other duelists, lights and flares keep their existing drawing path.
 
 **Consequences.** No new timing signal, renderer pass, mesh, sound, camera impulse or gameplay event.
 The game continues to draw its dangerous edges and cues. Only added particles compete for the preview

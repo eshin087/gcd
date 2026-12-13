@@ -2056,10 +2056,13 @@ export class DuelFx {
     }
   }
 
-  // Other moves share this projectile pool. Other duelists also use _bow.
+  // Only Shen Hui's thrown qi. A string ending in a close cut never comes
+  // through here. The last wave of Storm of Ash carries a blue tell.
   _astraCrescent(c) {
-    return c.attack === 'ashCrescent' && c.tell === TELL.NORMAL && !!this.game.fx?.astra
-      && this.game.level?.id === 'ash' && this.d.kit?.id === 'ashDisciple';
+    if (!this.game.fx?.astra || this.game.level?.id !== 'ash' || this.d.kit?.id !== 'ashDisciple') return false;
+    if (c.attack === 'qiStorm') return c.tell === TELL.NORMAL || c.tell === TELL.BLUE;
+    return c.tell === TELL.NORMAL && (c.attack === 'ashCrescent' || c.attack === 'emberFan'
+      || c.attack === 'chaseRain' || c.attack === 'partingWind');
   }
 
   /**
