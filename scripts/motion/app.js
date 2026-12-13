@@ -4,15 +4,14 @@ import {library,openTake,reviewRoute,playlists} from './library.js';
 import {inspector,jump,canTransfer,frameLabel} from './inspector.js';
 import {captureExport,visibleInView} from './compare.js';
 import {installCleanView} from './clean.js';
-import {installReviewTools} from './reviewTools.js';
+import {installReviewTools,copyText,pickLabels as choices,pickKeyFor,decisionText,takeLabel} from './reviewTools.js';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 const pressed=(el,on)=>el.setAttribute('aria-pressed',String(!!on));
-const modes=['split','before','after','audit','transfer'];
+const modes=['split','before','after','wipe','audit','transfer'];
 const showClean=installCleanView();
 const shown={actual:true,solved:true,pointer:true,zoom:true};
-const choices={keep:'Keep Astra',change:'Revise',stock:'Keep live'};
 const localPicks=new Map();
 let lib,phases,route,tools,entry,take,controller,display,playing=false,request,frame=0,clock=0,start=0;
 let focusUI=params.get('focusUI')==='1';
@@ -21,9 +20,9 @@ const phaseOf=t=>t.phase??'all';
 const shortList=()=>$('round').value==='first';
 const phase=()=>phases.find(r=>r.id===$('round').value);
 const entries=()=>shortList()?route:phase()?.entries??lib.takes.filter(t=>phaseOf(t)===$('round').value);
-const pickKey=name=>'astra.motion.pick.v1.'+JSON.stringify([lib.scope,name]);
+const pickKey=name=>pickKeyFor(lib.scope,name);
 const pick=name=>localPicks.get(name)||'';
-const decision=name=>pick(name)?'Pick · '+choices[pick(name)]:'';
+const decision=name=>decisionText(pick(name));
 const prompts=()=>entry.review??[];
 const title=()=>mode==='audit'?(take?.corrected?'Measured poses':'IK proposal'):$(mode).textContent;
 const context=()=>take?{frame:frameLabel(frame),role,actor:$(role).textContent,view:title()}:null;
@@ -64,6 +63,7 @@ function choose(button){
     return;
   }
   pickStatus();
+  tools.flash(value?choices[value]+' · saved here':'Pick cleared');
 }
 
 function link(){
@@ -71,6 +71,8 @@ function link(){
   const q=url.searchParams;
   for(const [k,v] of Object.entries({phase:$('round').value,take:entry.name,cam:$('cam').value,
     actor:role,point,mode,f:frame,speed:speed(),play:0}))q.set(k,v);
+  if(mode==='wipe')q.set('cut',$('divider').value);
+  else q.delete('cut');
   if(entry.kind==='interface'&&focusUI)q.set('focusUI','1');
   else q.delete('focusUI');
   url.hash='';
@@ -84,7 +86,7 @@ function draw(i){
   if(!take||!display)return;
   frame=clamp(i);
   const hud=take.section==='interface'&&mode!=='audit';
-  const magnify=hud&&focusUI;
+  const magnify=mode!=='wipe'&&hud&&focusUI;
   display.draw(frame,hud?{actual:false,solved:false,pointer:false,zoom:false}:shown);
   $('stage').classList.toggle('readCard',magnify);
   if(magnify){
@@ -182,9 +184,12 @@ function inspect(){
   $('zoom').textContent=hud?'Read text · Z':'4× detail';
   $('zoom').title=hud?'Enlarge the instruction or defeat message on both recordings (Z)':'Magnify the selected point (Z)';
   pressed($('zoom'),hud?focusUI:shown.zoom);
-  $('pointer').hidden=hud;
-  const split=mode==='split',solo=mode==='before'||mode==='after';
-  const info=mode==='transfer'?'Proposed rig transfer · game image unchanged':
+  const split=mode==='split',wipe=mode==='wipe',solo=mode==='before'||mode==='after';
+  $('wipeStage').hidden=!wipe;
+  $('zoom').hidden=wipe;
+  $('pointer').hidden=wipe||hud;
+  const info=wipe?'Drag across the frame · production left, Astra right':
+    mode==='transfer'?'Proposed rig transfer · game image unchanged':
     mode==='audit'?take.corrected?'Measured landmarks from both renders':'Proposed IK landmarks · game image unchanged':
     surface?'Rendered rig surfaces · diagnostic colors':
     entry.kind==='interface'?'Recorded interface and game':entry.kind==='effect'?'Recorded game effects':'Recorded game models';
@@ -195,17 +200,33 @@ function inspect(){
     pressed($(key),role===key);
     $(key).title=surface&&key!==role?'Switch to Close-up to inspect the other actor':'Inspect this actor';
   }
-  $('image').hidden=$('stamp').hidden=$('guides').hidden=split;
+  $('image').hidden=$('stamp').hidden=$('guides').hidden=split||wipe;
   $('pair').hidden=!split;
-  $('lens').hidden=split;
+  $('lens').hidden=split||wipe;
   $('stage').classList.toggle('split',split);
-  $('actual').hidden=split||hud;
-  $('solved').hidden=split||solo;
+  $('actual').hidden=split||wipe||hud;
+  $('solved').hidden=split||wipe||solo;
   $('actual').textContent=solo?'Skeleton':'Game rig';
   $('solved').textContent=mode==='transfer'?'Transfer':take.corrected?'Astra rig':'IK guide';
   $('stage').classList.toggle('interface',entry.kind==='interface');
   $('geometryKey').hidden=!surface;
-  $('gripKey').hidden=!$('cam').value.startsWith('hand');
+  const support=take.surface==='wyrm'||take.surface==='hauler';
+  const colors=support?
+    [...take.surface==='wyrm'?[['#459fff','Front paws'],['#f6cc58','Hind paws']]:
+      [['#459fff','Right leg'],['#f6cc58','Left leg'],['#62dfb4','Boots and wheels']],
+      ['#6de4e2','Floor'],['#fe8275','Below floor']]:
+    take.surface==='skin'?[]:
+      [['#459fff','Right arm'],['#ff8a49','Glove'],['#62dfb4','Wrist seam'],['#f6cc58','Left arm'],
+        ...$('cam').value.startsWith('hand')?[['#b987f4','Prop']]:[]];
+  const key=$('geometryKey');
+  const badge=document.createElement('b');
+  badge.textContent=take.surface==='skin'?'Rendered skin · neutral material':'Diagnostic surface';
+  key.replaceChildren(badge,...colors.map(([color,text])=>{
+    const label=document.createElement('span');
+    label.style.setProperty('--key',color);
+    label.textContent=text;
+    return label;
+  }));
   $('compareHint').hidden=!entry.hint;
   $('compareHint').textContent=entry.hint??'';
   display=inspector(take,role,point,mode,seek,focus);
@@ -264,14 +285,14 @@ async function load({angle,first=false,same=false}={}){
   $('player').textContent=lib.player??'gcd';
   $('boss').textContent=entry.boss??'Opponent';
   $('record').hidden=!lib.live;
-  $('after').hidden=$('split').hidden=!pair;
+  $('wipe').hidden=$('after').hidden=$('split').hidden=!pair;
   $('before').textContent=pair?'Production':'Game';
   $('verdict').hidden=!pair;
   $('reviewPrompts').parentElement.hidden=!prompts().length;
   for(const b of $('tour').children)b.setAttribute('aria-current',String(b.dataset.take===entry.name));
   if(!mode)mode=pair?'split':'audit';
   ready(false);
-  $('image').hidden=$('guides').hidden=$('lens').hidden=$('pair').hidden=$('stamp').hidden=true;
+  $('image').hidden=$('guides').hidden=$('lens').hidden=$('pair').hidden=$('wipeStage').hidden=$('stamp').hidden=true;
   for(const id of ['checks','events','meter','pins','spark','beats','legend','point','phase','note','parity','compareHint','count','windows'])$(id).replaceChildren();
   $('counter').textContent='F — / —';
   $('name').textContent=entry.title;
@@ -339,7 +360,7 @@ function takeMenu(wanted){
 
 async function copyLink(){
   const value=link();
-  try{await navigator.clipboard.writeText(value);tools.flash('Frame link copied')}
+  try{await copyText(value);tools.flash('Frame link copied')}
   catch{
     $('noteOutput').value=value;
     $('copyTitle').textContent='Copy frame link';
@@ -362,7 +383,7 @@ async function download(){
       return next;
     });
     const label=frameLabel(frame);
-    const report=await captureExport({...take,frames:rows},{mode,frame,point,actor:role},$('include').checked);
+    const report=await captureExport({...take,frames:rows},{mode,frame,point,actor:role,...(mode==='wipe'?{cut:+$('divider').value}:{})},$('include').checked);
     const a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob([JSON.stringify(report)],{type:'application/json'}));
     a.download='motion-'+name+'-'+angle+'-'+label+'.json';
@@ -397,8 +418,16 @@ async function boot(){
     }catch{/* A text backup remains available. */}
   }
   takeMenu(seed?.name);
-  const catalog=lib.takes.map(t=>({textContent:[t.group,t.title].filter(Boolean).join(' · '),value:t.name}));
-  tools=installReviewTools({scope:lib.scope,title:lib.title,context,play:toggle,stop,seek,showClean,stepStop,showReview,changeView,nextOpen,catalog,decision});
+  const catalog=lib.takes.map(t=>({textContent:takeLabel(t),value:t.name}));
+  const storageKeys=new Map(catalog.map(t=>[pickKey(t.value),t.value]));
+  window.addEventListener('storage',e=>{
+    if(e.key!==null&&!storageKeys.has(e.key))return;
+    if(e.key===null)localPicks.clear();
+    else if(Object.hasOwn(choices,e.newValue))localPicks.set(storageKeys.get(e.key),e.newValue);
+    else localPicks.delete(storageKeys.get(e.key));
+    if(entry)pickStatus();
+  });
+  tools=installReviewTools({scope:lib.scope,title:lib.title,context,play:toggle,stop,seek,showClean,stepStop,showReview,changeView,nextOpen,catalog,decision,choose});
   installSearch(lib,decision,stop,t=>{
     $('round').value=phaseOf(t);
     takeMenu(t.name);
@@ -438,6 +467,16 @@ async function boot(){
   $('play').onclick=toggle;
   $('prev').onclick=()=>seek(frame-1);
   $('next').onclick=()=>seek(frame+1);
+  const slider=$('divider');
+  function placeDivider(){
+    $('wipeStage').style.setProperty('--cut',slider.value+'%');
+    slider.setAttribute('aria-valuetext',slider.value+'% production');
+  }
+  if(params.has('cut'))slider.value=params.get('cut');
+  placeDivider();
+  slider.oninput=placeDivider;
+  slider.onchange=remember;
+  slider.ondblclick=()=>{slider.value='50';placeDivider();remember()};
   $('scrub').oninput=()=>seek(+$('scrub').value);
   $('point').onchange=()=>{point=$('point').value;inspect()};
   $('rate').onchange=()=>{if(playing){stop();run()}remember()};

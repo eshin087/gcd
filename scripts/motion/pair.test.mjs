@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {decisionText,noteKeyFor,pickKeyFor,takeLabel,packetFor} from './reviewTools.js';
 import assert from 'node:assert/strict';
 import {match,checkPair,validateTake} from './pair.js';
 import {searchTakes} from './search.js';
@@ -112,8 +113,22 @@ test('paired crops keep both poses visible while hand cameras ignore the hip',()
   assert.equal(visibleInView(row,'player','chest','game',true),false);
   assert.equal(visibleInView(row,'player','palmL','close',true),false);
   assert.equal(placement(row,'player','palmR','hand').offset,240);
+  for(const cam of ['handL','handLBack'])assert.equal(placement(row,'player','palmR',cam).offset,240);
   const back=placement(row,'player','palmR','handBack').offset;
   row.player.points.pelvis[0]=-10;
   assert.equal(placement(row,'player','palmR','handBack').offset,back);
   assert.equal(visibleInView(row,'player','chest','game',false),false);
+});
+
+test('notes follow take identity across routes and remain separate between rounds',()=>{
+  const t={group:'Arm review',title:'Entry',name:'entry'};
+  assert.equal(takeLabel(t),'Arm review · Entry · entry');
+  assert.equal(noteKeyFor('review',t.name),'astra.motion.notes.v1.["review","entry"]');
+  assert.notEqual(noteKeyFor('review',t.name),noteKeyFor('previous',t.name));
+  assert.notEqual(noteKeyFor('a.b','c'),noteKeyFor('a','b.c'));
+  assert.notEqual(noteKeyFor('review',t.name),pickKeyFor('review',t.name));
+  assert.equal(decisionText('change'),'Pick · Revise');
+  assert.equal(decisionText('toString'),'');
+  const report=packetFor('Review',[[takeLabel(t),decisionText('change')+'\nF012 · Keep wrist visible'],['Second',decisionText('stock')]]);
+  assert.ok(report.endsWith('## Arm review · Entry · entry\nPick · Revise\nF012 · Keep wrist visible\n\n## Second\nPick · Keep live'));
 });

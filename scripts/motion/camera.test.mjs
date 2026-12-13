@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {cameraFor,queryFor} from './record.js';
+import {cameraFor,queryFor,watchRenderRandom} from './record.js';
 
 test('a take preserves the setup and uses explicit URL flags',()=>{
   const shot={level:'ring',query:{stage:'lab'},combo:'a'};
@@ -43,4 +43,40 @@ test('side, front and close views restore game pose, camera and render uniforms 
     assert.throws(()=>pipeline.render(),/Failed to draw/);
     assert.equal(state(),before,angle);
   }
+});
+
+test('new visible materials cannot change the next gameplay reaction in a side view',()=>{
+  const run=(calls,plan)=>{
+    let cursor=0;
+    const random=()=>++cursor/100,math={random};
+    const pipeline={render(n){return Array.from({length:n},()=>math.random())}};
+    const render=pipeline.render;
+    const close=watchRenderRandom(pipeline,math,plan);
+    const pictures=calls.map(n=>pipeline.render(n));
+    const after=math.random(),draws=close();
+    assert.equal(math.random,random);
+    assert.equal(pipeline.render,render);
+    return {pictures,after,draws};
+  };
+  const original=run([0,8,1]);
+  assert.equal(original.after,.10);
+  assert.deepEqual(original.draws,[0,8,1]);
+  const side=run([4,0,2],original.draws);
+  assert.deepEqual(side.draws,[4,0,2]);
+  assert.equal(side.after,original.after);
+  assert.equal(side.pictures[2][0],original.pictures[2][0]);
+  assert.deepEqual(run([4,0,2],original.draws),side);
+});
+
+test('a failed render restores the simulation stream and a partial plan is rejected',()=>{
+  let n=0;
+  const math={random:()=>++n},rng=math.random;
+  const pipe=Object.create({render(){math.random();throw Error('Cannot draw')}});
+  assert.throws(()=>watchRenderRandom(pipe,math,[-1]),/Invalid/);
+  const close=watchRenderRandom(pipe,math,[5,0]);
+  assert.throws(()=>pipe.render(),/Cannot draw/);
+  assert.equal(math.random,rng);
+  assert.equal(n,5);
+  assert.throws(close,/Missing presentation/);
+  assert.ok(!Object.hasOwn(pipe,'render'));
 });

@@ -13,7 +13,12 @@ Object.assign(markers,modelMarkers,{
   cuff:'Right cuff',twist:'Glove roll',poleL:'Left elbow axis',poleR:'Right elbow axis',
   wheelFrontL:'Front left wheel',wheelFrontR:'Front right wheel',wheelRearL:'Rear left wheel',wheelRearR:'Rear right wheel',
   root:'Root',cue:'Last Astra cue',effect:'Effect origin',sheath:'Scabbard',muzzleL:'Left emitter',muzzleR:'Right emitter',
-  wheelMidL:'Middle left wheel',wheelMidR:'Middle right wheel'
+  wheelMidL:'Middle left wheel',wheelMidR:'Middle right wheel',flight:'Moving shot',
+  forePadL:'Left forepaw',forePadR:'Right forepaw',hindPadL:'Left hind paw',hindPadR:'Right hind paw',
+  bootLowL:'Left boot base',bootLowR:'Right boot base',
+  wheelFrontLowL:'Front left tread',wheelFrontLowR:'Front right tread',
+  wheelMidLowL:'Middle left tread',wheelMidLowR:'Middle right tread',
+  wheelRearLowL:'Rear left tread',wheelRearLowR:'Rear right tread'
 });
 export const orange='#ffb765', cyan='#6de4e2';
 const lines = [
@@ -95,6 +100,11 @@ export function measure(pose,previous,key) {
   const prev=previous?.points,other=previous?.ik?.points;
   const result=(value,preview,unit,note)=>({value:value??null,preview:preview??null,unit,note});
   const s=key.at(-1);
+  if(/^(?:forePad|hindPad|bootLow|wheel(?:Front|Mid|Rear)Low)[LR]$/.test(key)){
+    const height=pose=>pose[key]?100*pose[key][1]:null;
+    return result(height(a),height(b),'cm','Lowest sampled surface relative to the flat floor. A negative value is below the floor.');
+  }
+  if(key==='flight')return result(distance(a.flight,prev?.flight),distance(b.flight,other?.flight),'cm','Travel of the tracked projectile between renders. This is a simulation point, even when its effect is invisible.');
   if(key==='cue')return result(null,null,'','Last observed Astra effect origin. Both panes use this same reference point.');
   const angleLabels={
     cuff:'Change in the direction of the glove opening relative to the forearm.',

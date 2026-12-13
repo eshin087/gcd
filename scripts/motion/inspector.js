@@ -103,7 +103,10 @@ export function inspector(take,role,point,mode,seek,focus){
   }
   if(!options.length)options.push(new Option('Body root','root'));
   $('point').replaceChildren(...options);
-  const key=options.some(o=>o.value===point)?point:options[0].value;
+  // Only the surface cameras know individual vertices. In a regular
+  // camera fall back to the corresponding measured joint or wheel hub.
+  const joint=point?.replace(/^forePad/,'wrist').replace(/^(hindPad|bootLow)/,'ankle').replace(/Low([LR])$/,'$1');
+  const key=[point,joint,'pelvis','root'].find(k=>options.some(o=>o.value===k))??options[0].value;
   $('point').value=key;
   const series=rows.map((f,i)=>measure(f[role],rows[i-1]?.[role],key));
   $('spark').innerHTML=chart(series);
@@ -142,6 +145,9 @@ export function inspector(take,role,point,mode,seek,focus){
     for(const b of markersOnPage)b.setAttribute('aria-current',String(+b.dataset.frame===i));
     if(mode==='split'){
       drawSplit($('pair'),take,i,role,key,shown);
+    }else if(mode==='wipe'){
+      $('oldFilm').src=take.images[i];
+      $('newFilm').src=take.corrected[i];
     }else{
       const isAfter=mode==='after',audit=mode==='audit'||mode==='transfer';
       $('image').src=(isAfter?take.corrected:take.images)[i];

@@ -1,14 +1,60 @@
+// On the home network a browser may omit navigator.clipboard on HTTP.
+// Keep the synchronous copy inside the user's click. Callers offer a
+// selectable preview or TXT if the browser refuses both methods.
+export async function copyText(text) {
+  if(navigator.clipboard?.writeText){
+    try{await navigator.clipboard.writeText(text);return}
+    catch{/* Some browsers reserve clipboard access for secure tabs. */}
+  }
+  const field=document.createElement('textarea'),old=document.activeElement;
+  field.readOnly=true;
+  field.value=text;
+  field.style.cssText='position:fixed;left:-9999px;top:0;opacity:0;font-size:16px';
+  document.body.append(field);
+  try{
+    field.focus({preventScroll:true});
+    field.select();
+    field.setSelectionRange(0,text.length);
+    if(!document.execCommand?.('copy'))throw Error('Manual copy required');
+  }finally{
+    field.remove();
+    old?.focus?.({preventScroll:true});
+  }
+}
+
+// One catalogue identity per take, even in a short list or an inspection route.
+export const pickLabels={keep:'Keep Astra',change:'Revise',stock:'Keep live'};
+export const pickKeyFor=(scope,name)=>'astra.motion.pick.v1.'+JSON.stringify([scope,name]);
+export const noteKeyFor=(scope,name)=>'astra.motion.notes.v1.'+JSON.stringify([scope,name]);
+export const takeLabel=t=>[t.group,t.title,t.name].filter(Boolean).join(' · ');
+export const decisionText=key=>Object.hasOwn(pickLabels,key)?'Pick · '+pickLabels[key]:'';
+export function packetFor(title,entries){
+  return [
+    title+' · Motion Lab feedback',
+    'Please address these take notes in the isolated preview. Keep the earlier version available for comparison.',
+    ...entries.map(([label,body])=>'## '+label+'\n'+body.trim())
+  ].join('\n\n');
+}
+
+export function downloadFeedback(text){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));
+  a.download='motion-notes-'+new Date().toISOString().slice(0,10)+'.txt';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+}
+
 // Shared by the live viewer and the self-contained audit. Store plain text
 // per take, independently of build, camera, actor and exact-frame URLs.
-export function installReviewTools({scope,title,context,play,stop,seek,showClean,stepStop,showReview,catalog,decision,changeView,nextOpen}) {
+export function installReviewTools({scope,title,context,play,stop,seek,showClean,stepStop,showReview,catalog,decision,changeView,nextOpen,choose}) {
   const $=id=>document.getElementById(id);
   const picker=$('take'), notes=$('takeNotes'), help=$('shortcuts');
   const expanded=()=>document.body.classList.contains('clean');
   const inline=()=>document.body.classList.contains('inline-clean');
   const text=select=>select.selectedOptions[0]?.textContent||select.value;
   const choices=()=>Array.from(picker.options);
-  const storageKey=name=>'astra.motion.notes.v1.'+JSON.stringify([scope,name]);
-  const unsaved=new Map();
+  const storageKey=name=>noteKeyFor(scope,name);
+  const unsaved=new Map(),cache=new Map();
   let selected, unavailable=false, timer, returnToFilm=false;
 
   function flash(message) {
@@ -19,7 +65,12 @@ export function installReviewTools({scope,title,context,play,stop,seek,showClean
   }
   function read(name) {
     if(unsaved.has(name))return unsaved.get(name);
-    try{return localStorage.getItem(storageKey(name))??''}
+    if(cache.has(name))return cache.get(name);
+    try{
+      const value=localStorage.getItem(storageKey(name))??'';
+      cache.set(name,value);
+      return value;
+    }
     catch{unavailable=true;return ''}
   }
   function entries() {
@@ -38,6 +89,7 @@ export function installReviewTools({scope,title,context,play,stop,seek,showClean
     try {
       if(notes.value)localStorage.setItem(storageKey(selected),notes.value);
       else localStorage.removeItem(storageKey(selected));
+      cache.set(selected,notes.value);
       unsaved.delete(selected);
       unavailable=false;
     } catch {
@@ -50,6 +102,8 @@ export function installReviewTools({scope,title,context,play,stop,seek,showClean
   notes.onfocus=()=>stop();
   window.addEventListener('storage',event=>{
     if(selected==null)return;
+    if(event.key!==null&&!event.key.startsWith('astra.motion.notes.v1.'))return;
+    cache.clear();
     if(event.key===storageKey(selected) || event.key===null) {
       const next=read(selected);
       if(notes.value!==next)notes.value=next;
@@ -84,15 +138,11 @@ export function installReviewTools({scope,title,context,play,stop,seek,showClean
     store();
     notes.focus();
   };
-  const packet=()=>[
-    title+' · Motion Lab feedback',
-    'Please address these take notes in the isolated preview. Keep the earlier version available for comparison.',
-    ...entries().map(([label,body])=>'## '+label+'\n'+body.trim())
-  ].join('\n\n');
+  const packet=()=>packetFor(title,entries());
   $('copyNotes').onclick=async()=>{
     const output=packet();
     try{
-      await navigator.clipboard.writeText(output);
+      await copyText(output);
       flash('Copied all notes · paste into Codex');
     }catch{
       $('noteOutput').value=output;
@@ -101,13 +151,7 @@ export function installReviewTools({scope,title,context,play,stop,seek,showClean
     }
   };
   $('closeFallback').onclick=()=>$('copyFallback').close();
-  $('downloadNotes').onclick=()=>{
-    const a=document.createElement('a');
-    a.href=URL.createObjectURL(new Blob([packet()],{type:'text/plain;charset=utf-8'}));
-    a.download='motion-notes-'+new Date().toISOString().slice(0,10)+'.txt';
-    a.click();
-    setTimeout(()=>URL.revokeObjectURL(a.href),10000);
-  };
+  $('downloadNotes').onclick=()=>downloadFeedback(packet());
 
   function setInline(value){
     if(value && $('inlineClean').disabled)return;
@@ -197,7 +241,15 @@ export function installReviewTools({scope,title,context,play,stop,seek,showClean
     };
     if(showReview)actions.r=showReview;
     if(changeView)actions.v=changeView;
+    const wipe=$('wipe');
+    if(wipe&&!wipe.hidden&&!wipe.disabled)actions.w=()=>{
+      const back=wipe.getAttribute('aria-pressed')==='true';
+      $(back?'split':'wipe').onclick();
+      if(expanded())flash(back?'Compare':'Wipe');
+    };
     if(nextOpen)actions.u=nextOpen;
+    if(choose&&!$('verdict').hidden)for(const [code,value] of [['k','keep'],['x','change'],['b','stock']])
+      actions[code]=()=>choose(document.querySelector('[data-pick='+value+']'));
     if(stepStop)for(const [key,dir] of [['j',-1],['l',1]])actions[key]=()=>{
       const label=stepStop(dir);
       if(!label)flash('No guided stops in this take');
@@ -207,7 +259,7 @@ export function installReviewTools({scope,title,context,play,stop,seek,showClean
     else if(inline())actions.escape=()=>setInline(false);
     const key=e.code==='Space'?' ':k;
     if(!Object.hasOwn(actions,key))return;
-    if(e.target.matches('select')&&['home','end','arrowleft','arrowright'].includes(key))return;
+    if(e.target.matches('select,#divider')&&['home','end','arrowleft','arrowright'].includes(key))return;
     e.preventDefault();
     if(e.repeat && !['arrowleft','arrowright','-','=','+'].includes(key))return;
     if(!context()&&!['[',']','?','escape','enter','h','n'].includes(key))return;

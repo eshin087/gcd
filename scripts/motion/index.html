@@ -43,6 +43,7 @@
           <button id="split" aria-pressed="false">Compare</button>
           <button id="before" aria-pressed="false">Production</button>
           <button id="after" aria-pressed="false">Astra</button>
+          <button id="wipe" aria-pressed="false" aria-keyshortcuts="W" title="Drag across the same frame to reveal the change (W)" hidden>Wipe</button>
           <button id="audit" aria-pressed="true">Rig audit</button>
           <button id="transfer" aria-pressed="false">Transfer rig</button>
         </div>
@@ -57,8 +58,10 @@
           <button data-cam="frontgame">Front</button>
           <button data-cam="right">Right</button>
           <button data-cam="anatomy" hidden>Anatomy</button>
-          <button data-cam="hand" hidden>Hand</button>
-          <button data-cam="handBack" hidden>Reverse</button>
+          <button data-cam="hand" hidden title="Right palm">Palm R</button>
+          <button data-cam="handBack" hidden title="Outside the right hand">Back R</button>
+          <button data-cam="handL" hidden title="Left wrist from the front">Wrist L</button>
+          <button data-cam="handLBack" hidden title="Reverse angle on the left wrist">Back L</button>
         </div>
         <div class="watchButtons">
           <button id="inlineClean" aria-keyshortcuts="O" aria-pressed="false" title="Hide overlays without expanding the video (O)"><span id="inlineLabel">Hide overlays</span> <kbd>O</kbd></button>
@@ -71,6 +74,13 @@
         <div class="badge" id="stamp" hidden></div>
         <button id="zoom" aria-pressed="true" hidden>4× detail</button>
         <div id="lens" hidden><img id="crop" alt=""><svg id="detail" viewBox="0 0 240 170" aria-hidden="true"></svg></div>
+        <div id="wipeStage" hidden>
+          <img id="newFilm" alt="Candidate">
+          <img id="oldFilm" alt="Production">
+          <span class="amber">Production</span><span class="mint">Astra</span>
+          <div id="seam" aria-hidden="true"></div>
+          <input type="range" id="divider" min="0" max="100" value="50" aria-label="Reveal production on the left and Astra on the right">
+        </div>
         <div id="pair" hidden>
           <div class="half amber">
             <img alt="Original game model"><svg viewBox="0 0 480 540" aria-hidden="true"></svg><strong></strong>
@@ -98,7 +108,7 @@
           <select id="rate" aria-label="Playback speed"><option value=".1">0.1×</option><option value=".25">0.25×</option><option value=".4">0.4×</option><option value=".5">0.5×</option><option value=".75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
         </div>
       </div>
-      <div id="geometryKey" hidden><b>Diagnostic surface</b> <span>Right arm</span><span>Glove</span><span>Wrist seam</span><span>Left arm</span><span id="gripKey" hidden>Prop</span></div>
+      <div id="geometryKey" hidden></div>
       <div id="compareHint" hidden></div>
       <div class="keyStrip"><span><kbd>Space</kbd> Play / pause</span><span><kbd>[</kbd> <kbd>]</kbd> Take</span><span><kbd>C</kbd> Camera</span><span><kbd>R</kbd> Review</span><span><kbd>−</kbd> <kbd>+</kbd> Speed</span><span><kbd>←</kbd> <kbd>→</kbd> Frame</span><span><kbd>J</kbd><kbd>L</kbd> Stop</span><span><kbd>N</kbd> Notes</span></div>
       <div class="timeline">
@@ -121,7 +131,7 @@
       </div>
       <div class="section" id="verdict" hidden>
         <div class="bar"><span class="tiny">Your pick</span><span id="picked"></span><button id="unseen" aria-keyshortcuts="U">Next open <kbd>U</kbd></button></div>
-        <div class="bar choices"><button data-pick="keep">Keep Astra</button><button data-pick="change">Revise</button><button data-pick="stock">Keep live</button></div>
+        <div class="bar choices"><button data-pick="keep" title="Keep Astra (K)" aria-keyshortcuts="K">Keep Astra</button><button data-pick="change" title="Revise (X)" aria-keyshortcuts="X">Revise</button><button data-pick="stock" title="Keep live (B)" aria-keyshortcuts="B">Keep live</button></div>
       </div>
       <div id="notesPanel" class="section">
         <div class="bar"><label for="takeNotes">Take notes <kbd>N</kbd></label><span id="saved" role="status"></span></div>
@@ -172,7 +182,9 @@
     <dt><kbd>C</kbd> <kbd>Shift C</kbd></dt><dd>Next or previous camera</dd>
     <dt><kbd>/</kbd></dt><dd>Search all takes by name, actor or question</dd>
     <dt><kbd>Z</kbd></dt><dd>4× detail or magnify the practice text</dd>
+    <dt><kbd>K</kbd> <kbd>X</kbd> <kbd>B</kbd></dt><dd>Keep Astra, request a revision or prefer production. Repeat to clear.</dd>
     <dt><kbd>U</kbd></dt><dd>Next take without a pick</dd>
+    <dt><kbd>W</kbd></dt><dd>Drag the divider across two matched frames. Press W again to compare side by side.</dd>
     <dt><kbd>V</kbd></dt><dd>Compare, production or candidate</dd>
     <dt><kbd>A</kbd></dt><dd>Switch actor</dd>
     <dt><kbd>O</kbd></dt><dd>Hide overlays at the current size</dd>

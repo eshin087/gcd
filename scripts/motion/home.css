@@ -38,3 +38,29 @@ kbd{font:13px var(--mono);padding:1px 5px;background:#1c2f3d;border:1px solid #3
 #first h2{margin:6px 0 0}
 #first .links{margin:0;white-space:nowrap}
 @media(max-width:790px){#first{align-items:flex-start;flex-direction:column}}
+
+#game:not([hidden]){display:grid;grid-template-columns:1fr auto;align-items:center;gap:28px}
+#game{margin-top:18px;padding:22px}
+#game p{max-width:460px;font-size:14px}
+#game h2{margin:6px 0}
+.playChoices{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.playChoices .links{grid-column:1/-1}
+.playChoices label{color:var(--dim);font-size:12px}
+.playChoices select{display:block;max-width:100%;width:100%;margin-top:5px}
+@media(max-width:880px){#game:not([hidden]){grid-template-columns:minmax(0,1fr);gap:14px}#game{padding:16px}}
+#first .links{gap:8px;font-size:14px}
+#myNotes{margin:0 0 18px;padding:14px 20px}
+#myNotes summary{cursor:pointer;font-weight:600}
+#myNotes .bar{flex-wrap:wrap;margin-top:14px}
+#totals{color:var(--mint);font-weight:normal;font-size:13px;margin-left:8px}
+#myNotes label,#myNotes button{font:14px/1.4 "Segoe UI",sans-serif;text-transform:none;letter-spacing:normal}
+#myNotes button,#myNotes select{padding:6px 9px}
+#myNotes p{color:var(--dim);font-size:13px}
+#manual{display:block;width:100%;padding:8px;color:var(--ink);background:#08141e}
+#items{margin:14px auto 0;max-height:40dvh;overflow:auto}
+#items a{display:grid;gap:8px;grid-template-columns:minmax(0,1fr) auto;padding:11px 6px;border-top:1px solid var(--rule);overflow-wrap:anywhere;color:var(--ink);font-size:14px}
+#items a span{color:var(--mint)}
+#items a[data-pick=change] span{color:var(--amber)}
+#items small{grid-column:1/-1;color:#b9cfe1;white-space:pre-wrap;font-size:13px}
+#items a:focus-visible{outline-offset:-2px}
+@media(max-width:520px){#myNotes{padding:12px}#totals{display:block;margin:5px 14px}#first{padding:15px}#first .links{white-space:normal}}

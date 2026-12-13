@@ -7,7 +7,8 @@
 @media(max-width:560px){#clean kbd{display:none}.transport .keys #clean{padding:5px 7px}}
 body.clean{background:black;overflow:hidden;cursor:none;overscroll-behavior:none}
 body.clean :is(header,footer,aside,.heading,#notice,.monitor>:not(#stage)),
-body:is(.clean,.inline-clean) #stage>:not(#image,#pair,#busy),body:is(.clean,.inline-clean) #pair .half>:not(img){display:none!important}
+body:is(.clean,.inline-clean) #stage>:not(#image,#pair,#wipeStage,#busy),body:is(.clean,.inline-clean) #pair .half>:not(img){display:none!important}
+body:is(.clean,.inline-clean) #wipeStage>:not(img){display:none!important}
 body.clean :is(main.wrap,.grid){display:block;width:100%;margin:0}
 body.clean .monitor{position:fixed;inset:0;display:grid;place-items:center;z-index:1000;background:black;border:none;border-radius:0}
 body.clean #stage{width:min(100vw,177.777778vh);width:min(100vw,177.777778dvh);aspect-ratio:16/9;outline:none;background:black;user-select:none;touch-action:manipulation}

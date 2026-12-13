@@ -35,6 +35,7 @@ export function checkPair(before,after,{acrossViews=false}={}){
   };
   const keys=acrossViews?['name','actor']:['name','angle','actor','size'];
   for(const key of keys)check(before.spec[key],after.spec[key],key);
+  if(!acrossViews)check(before.surface,after.surface,'diagnostic surface');
   for(const key of ['fps','seed'])check(before[key],after[key],key);
   check(before.frames.length,after.frames.length,'frame count');
   for(const [i,row] of before.frames.entries()){

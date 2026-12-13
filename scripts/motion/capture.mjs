@@ -63,7 +63,7 @@ export async function launch({cdp=9671,port=5451,size=[960,540],recipes={}}={}){
     `});
   }catch(e){await close();throw e}
 
-  async function capture(root,spec,shot=shots[spec.name],{flags={},recipe,frames=shot.frames,measureOnly=false,referenceViews}={}){
+  async function capture(root,spec,shot=shots[spec.name],{flags={},recipe,frames=shot.frames,measureOnly=false,referenceViews,referenceDraws}={}){
     if(!simple(spec.name)||!Object.hasOwn(cameras,spec.angle))throw Error('Unknown take or angle');
     if(recipe&&!Object.hasOwn(recipes,recipe))throw Error('Recipe is not mounted');
     spec={...spec,size,revision:revision(root)};
@@ -87,7 +87,7 @@ export async function launch({cdp=9671,port=5451,size=[960,540],recipes={}}={}){
       const recipe=${recipe?"await import('/__moves/out/"+recipe+".js')":'{}'};
       const diagnostic=${isSurface(spec.angle)?"await import('/__moves/out/geometry.js')":'{}'};
       window.motion=await session(window,${toJS({...spec,screen:spec.screen||measureOnly})},${toJS(shot)},
-        {...recipe,...diagnostic,referenceViews:${toJS(referenceViews??null)}});
+        {...recipe,...diagnostic,referenceViews:${toJS(referenceViews??null)},referenceDraws:${toJS(referenceDraws??null)}});
       return [__game.level.id,__game.renderer.domElement.width,__game.renderer.domElement.height];
     })()`;
     const stage=await rig.eval(prelude);
@@ -171,11 +171,14 @@ async function main(){
     for(const name of names){
       if(!Object.hasOwn(shots,name))throw Error('Unknown take '+name);
       const entry={name,title:titles[name],boss:'Shen Hui',actor:actor(name),review:takeGuide[name],angles:{}};
-      for(const angle of views){
+      const master={};
+      for(const angle of [...new Set([...(views.includes('game')?['game']:[]),...views])]){
         const ids=[],pair=[];
         for(const build of sides){
-          const row=await recorder.capture(path.resolve(opt[build]??'.'),{name,build,angle,actor:entry.actor},
-            shots[name],{flags:build==='after'?flags:{}});
+          const row=await recorder.capture(path.resolve(opt[build]??'.'),{name,build,angle,actor:entry.actor,traceDraws:angle==='game'},
+            shots[name],{flags:build==='after'?flags:{},referenceDraws:master[build]?.draws});
+          if(angle==='game')master[build]=row;
+          else if(master[build])checkPair(master[build],row,{acrossViews:true});
           const id=[name,angle,build].join('-');
           ids.push(id);
           pair.push(saveClip(dir,id,row));

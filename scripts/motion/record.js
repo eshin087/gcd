@@ -12,9 +12,10 @@ export const pairedCameras = {
   close:'Close-up', game:'Gameplay · Back', left:'Gameplay · Left',
   frontgame:'Gameplay · Front', right:'Gameplay · Right'
 };
-export const isSurface=angle=>['anatomy','hand','handBack'].includes(angle);
+export const isSurface=angle=>['anatomy','hand','handBack','handL','handLBack'].includes(angle);
 export const cameras = {
-  ...pairedCameras, anatomy:'Anatomy · surface', hand:'Hand · inside', handBack:'Hand · outside', front:'Model · Front', side:'Model · Side', back:'Model · Back', quarter:'Model · Three-quarter'
+  ...pairedCameras, anatomy:'Anatomy · surface', hand:'Right hand · inside', handBack:'Right hand · outside',
+  handL:'Left hand · front', handLBack:'Left hand · reverse', front:'Model · Front', side:'Model · Side', back:'Model · Back', quarter:'Model · Three-quarter'
 };
 const nextPaint = () => new Promise(resolve => requestAnimationFrame(resolve));
 
@@ -217,6 +218,40 @@ function combat(g){
   };
 }
 
+// New visible materials can consume the game's random stream during a
+// render. Count those calls on the ordinary game camera. In an inspection
+// view only, give any extra allocations their own stream and consume the
+// omitted calls before simulation resumes. Never adjust input or game state.
+export function watchRenderRandom(pipeline,math,plan){
+  const counts=[],own=Object.hasOwn(pipeline,'render'),render=pipeline.render;
+  let seed=0x4a13a91b;
+  if(plan!=null&&(!Array.isArray(plan)||plan.some(n=>!Number.isSafeInteger(n)||n<0||n>1000000)))
+    throw Error('Invalid presentation draw counts');
+  function extra(){
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    return seed/4294967296;
+  }
+  pipeline.render=function(...args){
+    const random=math.random,limit=plan==null?Infinity:plan[counts.length];
+    if(limit===undefined)throw Error('Unexpected presentation');
+    let used=0;
+    math.random=()=>++used>limit?extra():random();
+    try{
+      return render.apply(this,args);
+    }finally{
+      math.random=random;
+      counts.push(used);
+      if(plan!=null)for(let i=used;i<limit;i++)random();
+    }
+  };
+  return ()=>{
+    if(own)pipeline.render=render;
+    else delete pipeline.render;
+    if(plan!=null&&counts.length!==plan.length)throw Error('Missing presentation');
+    return counts;
+  };
+}
+
 // Exposed to the offline recorder too. One logical step and one render per
 // picture. A different state, clock or hit fails the pairing check in pair.js.
 export async function session(w,spec,shot=shots[spec.name],recipe={}) {
@@ -233,6 +268,8 @@ export async function session(w,spec,shot=shots[spec.name],recipe={}) {
   const frames=[],images=[];
   const pipeline=g.pipeline,zoom=pipeline.updateZoomArt;
   const own=Object.hasOwn(pipeline,'updateZoomArt');
+  if(recipe.referenceDraws&&spec.angle==='game')throw Error('The gameplay camera owns the draw counts');
+  const finishDraws=spec.traceDraws||recipe.referenceDraws?watchRenderRandom(pipeline,w.Math,recipe.referenceDraws):null;
   let row;
   pipeline.updateZoomArt=function(...args){
     const photo=geometry?.draw(recipe.referenceViews?.[frames.length]);
@@ -240,6 +277,7 @@ export async function session(w,spec,shot=shots[spec.name],recipe={}) {
     if(photo)images.push(photo.image);
     const view=photo?.view??matrix.multiplyMatrices(g.camera.projectionMatrix,g.camera.matrixWorldInverse).toArray();
     row={frame:frames.length,time:g.time,steps:g.simSteps,view,player:player(),boss:boss(),combat:combat(g)};
+    if(photo?.points)Object.assign(row[spec.actor].points,photo.points);
     return zoom.apply(this,args);
   };
   return {
@@ -261,7 +299,10 @@ export async function session(w,spec,shot=shots[spec.name],recipe={}) {
       else delete pipeline.updateZoomArt;
       geometry?.dispose();
       observer.dispose();
-      return {spec,seed:633,fps,profiles,frames,images};
+      const draws=finishDraws?.();
+      if(draws&&draws.length!==frames.length)throw Error('Frame and render counts differ');
+      return {spec,seed:633,fps,profiles,frames,images,surface:geometry?.surface,draws,
+        referenceDraws:recipe.referenceDraws??undefined};
     }
   };
 }

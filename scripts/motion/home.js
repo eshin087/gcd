@@ -1,4 +1,5 @@
 import {library,reviewRoute,playlists} from './library.js';
+import {copyText,pickLabels,pickKeyFor,noteKeyFor,decisionText,takeLabel,packetFor,downloadFeedback} from './reviewTools.js';
 const $=id=>document.getElementById(id);
 const url=(t,stop=false,phase=t.phase??'all')=>{
   const q=new URLSearchParams({reel:'1',take:t.name,phase});
@@ -13,13 +14,103 @@ const url=(t,stop=false,phase=t.phase??'all')=>{
   }
   return './lab.html?'+q;
 };
+// Optional, independent local servers. The archived viewer never runs
+// the game itself. Only the port and query change on the current host.
+function playLinks(game){
+  if(!game||!game.opponents?.length||!game.variants?.length)return;
+  if(![game.before,game.after].every(p=>Number.isInteger(p)&&p>0&&p<=65535))return;
+  const opponent=$('opponent'),variant=$('variant');
+  for(const [id,label] of game.opponents)opponent.append(new Option(label,id));
+  for(const [i,v] of game.variants.entries())variant.append(new Option(v.title,String(i)));
+  function link(port,params){
+    const u=new URL('/',location.href);
+    u.port=port;
+    u.search=new URLSearchParams(params);
+    return u.href;
+  }
+  function select(){
+    const level=opponent.value;
+    $('trial').href=link(game.after,{level,...game.variants[+variant.value].flags});
+    $('original').href=link(game.before,{level});
+    $('practice').href=link(game.after,game.practice);
+  }
+  select();
+  opponent.onchange=variant.onchange=select;
+  $('game').hidden=false;
+}
+// Use the same packet and the same local keys as the viewer. Only explicit
+// feedback is listed here. No playback timestamps or storage values are sent.
+function feedback(lib){
+  let rows=[];
+  const output=()=>packetFor(lib.title,rows.map(({t,pick,note})=>
+    [takeLabel(t),[decisionText(pick),note].filter(Boolean).join('\n')]));
+  function show(){
+    const key=$('filter').value;
+    const list=rows.filter(row=>key==='all'||row.pick===key||(key==='notes'&&row.note));
+    $('items').replaceChildren(...list.map(({t,pick,note})=>{
+      const a=document.createElement('a'),label=document.createElement('span');
+      a.href=url(t);
+      a.textContent=t.title;
+      a.dataset.pick=pick;
+      label.textContent=pick?pickLabels[pick]:'Note';
+      a.append(label);
+      if(note){
+        const body=document.createElement('small');
+        body.textContent=note;
+        a.append(body);
+      }
+      return a;
+    }));
+    if(!list.length)$('items').textContent='No saved takes in this filter.';
+  }
+  $('filter').onchange=show;
+  $('myNotes').ontoggle=()=>{if($('myNotes').open)show()};
+  $('backup').onclick=()=>downloadFeedback(output());
+  $('collect').onclick=async()=>{
+    const text=output();
+    $('manual').hidden=true;
+    try{
+      await copyText(text);
+      $('copyResult').textContent='Copied all feedback. Paste it into Codex.';
+    }catch{
+      $('copyResult').textContent='Select and copy this text or use TXT.';
+      $('manual').hidden=false;
+      $('manual').value=text;
+      $('manual').select();
+    }
+  };
+  return ()=>{
+    const selected=new Set();
+    try{
+      rows=lib.takes.flatMap(t=>{
+        const key=localStorage.getItem(pickKeyFor(lib.scope,t.name));
+        const pick=Object.hasOwn(pickLabels,key)?key:'';
+        if(pick)selected.add(t.name);
+        const note=localStorage.getItem(noteKeyFor(lib.scope,t.name))?.trim()??'';
+        return pick||note?[{t,pick,note}]:[];
+      });
+      $('myNotes').hidden=!rows.length;
+      const changes=rows.filter(t=>t.pick==='change').length;
+      $('totals').textContent=rows.length+' saved · '+changes+' marked for revision';
+      if($('myNotes').open)show();
+      $('manual').hidden=true;
+    }catch{
+      $('myNotes').hidden=true;
+    }
+    return selected;
+  };
+}
+
 async function boot(){
   const lib=await library(true);
   $('edition').textContent=lib.round;
   $('source').textContent=lib.source??'Local review';
   $('about').textContent=lib.intro??$('about').textContent;
+  playLinks(lib.play);
   const first=reviewRoute(lib);
   $('first').hidden=!first.length;
+  $('playLink').hidden=$('game').hidden;
+  const refreshFeedback=feedback(lib);
   const reviews=[];
   const sections=[...(lib.phases??[{id:'all',title:lib.title}]),...playlists(lib)];
   for(const item of sections){
@@ -30,6 +121,10 @@ async function boot(){
     const ids=t.angles[angle];
     const card=$('row').content.cloneNode(true);
     const el=s=>card.querySelector(s);
+    if(item.id==='anatomy'){
+      $('inspect').href=url(t,true,item.id);
+      $('inspect').hidden=false;
+    }
     el('.photo').href=url(t,false,item.id);
     el('img').src='./still/'+ids.at(-1)+'/'+(t.poster??t.review?.[0]?.frame??0)+'.jpg';
     el('img').alt=t.title;
@@ -51,10 +146,8 @@ async function boot(){
   }
   function update(){
     let picks=0,decisions=0;
-    const saved=t=>{
-      try{return !!localStorage.getItem('astra.motion.pick.v1.'+JSON.stringify([lib.scope,t.name]))}
-      catch{return false}
-    };
+    const selected=refreshFeedback();
+    const saved=t=>selected.has(t.name);
     if(first.length){
       const left=first.filter(t=>!saved(t));
       const next=left[0]??first[0];

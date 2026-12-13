@@ -105,9 +105,9 @@ export function placement(f,actor,joint,angle) {
   const a=project(contact?pose.contact.point:pose.points[joint],f.view);
   const b=pose.skin&&project(contact?pose.skin.contact.point:pose.skin.points[joint],f.view);
   const hip=project(pose.points.pelvis,f.view);
-  // Both hand cameras already track the palm. The hip can be several
+  // Hand cameras already track the selected wrist. The hip can be several
   // screens away and would drag the fingers to the edge on each turn.
-  const hand=angle==='hand'||angle==='handBack';
+  const hand=angle?.startsWith('hand')??false;
   let center=hand?(angle==='handBack'?534:480):hip?.[0]??480;
   if(a&&!hand)center=limit(center,a[0]-180,a[0]+180);
   if(a&&b&&!hand){
