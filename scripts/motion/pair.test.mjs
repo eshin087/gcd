@@ -1,10 +1,18 @@
 import test from 'node:test';
+import {session} from './record.js';
+import {playbackClock} from './timeline.js';
 import {decisionText,noteKeyFor,pickKeyFor,takeLabel,packetFor} from './reviewTools.js';
 import assert from 'node:assert/strict';
 import {match,checkPair,validateTake} from './pair.js';
 import {searchTakes} from './search.js';
 import {reviewRoute,playlists} from './library.js';
 import {captureExport,placement,visibleInView,jointTrace} from './compare.js';
+
+test('a partial variable-rate sequence fails before touching the game',async()=>{
+  for(const steps of [[.01], [.01,0], [.01,NaN], [.01,,], 'no', {}])
+    await assert.rejects(session(null,{}, {frames:2,steps}),/frame intervals/);
+  await assert.rejects(session(null,{},{fps:Infinity}),/frame rate/);
+});
 
 test('joint traces reproject physical positions into the selected camera, without bridging gaps',()=>{
   const take=recording(),a=take.frames[0],b=take.frames[1];
@@ -51,9 +59,12 @@ test('real pose changes remain measurable without overwriting the source or its 
   assert.equal(both.frames[1].player.points.chest[0],0);
   assert.equal(both.frames[1].player.skin.points.chest[0],.2);
   assert.equal(both.frames[1].comparison.total,5);
-  const small=await captureExport(both,{frame:1});
+  const measurements=await captureExport(both,{frame:1});
+  assert.equal(measurements.type,'application/json');
+  const small=JSON.parse(await measurements.text());
   assert.ok(!small.images&&!small.corrected);
-  const full=await captureExport(both,{frame:1},true);
+  const film=await captureExport(both,{frame:1},true);
+  const full=JSON.parse(await film.text());
   assert.deepEqual(full[0].images,a.images);
   assert.deepEqual(full[1].images,b.images);
   assert.equal(full[1].frame,1);
@@ -63,6 +74,14 @@ test('real pose changes remain measurable without overwriting the source or its 
   assert.equal(full[0].frames[1].observations,undefined);
   assert.equal(both.frames[1].player.points.chest[0],0);
   assert.deepEqual(full[0].frames[1].events,a.frames[1].events);
+});
+test('large media exports are chunked and a camera change can cancel a pending file',async()=>{
+  const sample=recording(),ac=new AbortController(),sizes=[];
+  sample.images=Array.from({length:33},(_,i)=>'data:image/jpeg;base64,'+i);
+  const file=await captureExport(sample,{frame:0},true,{progress:(done,total)=>sizes.push([done,total])});
+  assert.deepEqual(sizes,[[8,33],[16,33],[24,33],[32,33],[33,33]]);
+  assert.deepEqual(JSON.parse(await file.text())[0].images,sample.images);
+  await assert.rejects(captureExport(sample,{},true,{signal:ac.signal,progress:()=>ac.abort()}),{name:'AbortError'});
 });
 test('different timing, move, immunity, resource, resolution or camera fails the pair',()=>{
   for(const mutate of [
@@ -152,4 +171,27 @@ test('notes follow take identity across routes and remain separate between round
   assert.equal(decisionText('toString'),'');
   const report=packetFor('Review',[[takeLabel(t),decisionText('change')+'\nF012 · Keep wrist visible'],['Second',decisionText('stock')]]);
   assert.ok(report.endsWith('## Arm review · Entry · entry\nPick · Revise\nF012 · Keep wrist visible\n\n## Second\nPick · Keep live'));
+});
+
+test('variable steps use their presentation intervals even when game time is frozen',()=>{
+  const t=recording();
+  assert.equal(playbackClock(t).advance(0,.018),1);
+  t.frames.push({...structuredClone(t.frames[1]),frame:2});
+  t.frames.forEach((f,i)=>{f.displayDt=[.02,.03,.07][i];f.time=0});
+  const clock=playbackClock(t);
+  assert.equal(clock.variable,true);
+  assert.equal(clock.seconds(2),.1);
+  assert.equal(clock.advance(0,.029),0);
+  assert.equal(clock.advance(0,.031),1);
+  assert.equal(clock.advance(1,.069),1);
+  assert.equal(clock.advance(1,.071),2);
+  assert.equal(clock.advance(0,.119),2);
+  assert.equal(clock.advance(0,.121),3);
+  assert.equal(clock.advance(0,.271),7);
+  const b=structuredClone(t);
+  checkPair(t,b);
+  b.frames[1].displayDt=.031;
+  assert.throws(()=>checkPair(t,b),/displayDt/);
+  delete b.frames[1].displayDt;
+  assert.throws(()=>validateTake(b),/interval/);
 });

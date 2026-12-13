@@ -5,7 +5,9 @@ import {markers, orange, cyan, project} from './review.js';
 // The faster local library uses Blob URLs, which are scoped to the current tab.
 async function embed(url) {
   if(url.startsWith('data:'))return url;
-  const blob=await (await fetch(url)).blob();
+  const response=await fetch(url);
+  if(!response.ok)throw Error('Frame missing');
+  const blob=await response.blob();
   return new Promise((resolve,reject)=>{
     const read=new FileReader();
     read.onload=()=>resolve(read.result);
@@ -14,10 +16,12 @@ async function embed(url) {
   });
 }
 
-export async function captureExport(take,selection,include=false) {
+export async function captureExport(take,selection,include=false,{signal,progress}={}) {
+  signal?.throwIfAborted();
+  const file=parts=>new Blob(parts,{type:'application/json'});
   const {images,corrected,sizes,dispose,...data}=take;
   const report={...data,...selection,version:7};
-  if(!include)return report;
+  if(!include)return file([JSON.stringify(report)]);
   // The portable template reads pose.points as the measured body. Give
   // each film its own measurements, then solve its optional IK overlay.
   // Otherwise the second film inherits the first film's original skeleton.
@@ -41,9 +45,27 @@ export async function captureExport(take,selection,include=false) {
     return item.profiles?solveRecording(item):item;
   }
   const pictures=[images,...corrected?[corrected]:[]];
-  return Promise.all(pictures.map(async (list,i)=>({
-    ...build(i===1),images:await Promise.all(list.map(embed))
-  })));
+  // A split 1440p clip can exceed the browser's single-string limit after
+  // base64 encoding. Never construct a string containing the whole film.
+  const total=pictures.reduce((n,list)=>n+list.length,0),parts=['['];
+  let done=0;
+  for(const [i,list] of pictures.entries()){
+    if(i)parts.push(',');
+    parts.push(file([JSON.stringify(build(i===1)).slice(0,-1),',"images":[']));
+    for(let j=0;j<list.length;j+=8){
+      signal?.throwIfAborted();
+      const batch=await Promise.all(list.slice(j,j+8).map(embed));
+      signal?.throwIfAborted();
+      if(j)parts.push(',');
+      parts.push(file([JSON.stringify(batch).slice(1,-1)]));
+      done+=batch.length;
+      progress?.(done,total);
+    }
+    parts.push(']}');
+  }
+  parts.push(']');
+  signal?.throwIfAborted();
+  return file(parts);
 }
 
 const safe = v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
@@ -134,12 +156,17 @@ export function canTrace(key){
 export function jointTrace(take,index,actor,key,after=false,offset=0){
   if(!canTrace(key))return '';
   const row=take.frames[index],view=row.view;
-  const count=Math.floor(take.fps*.2),tint=after?cyan:orange;
+  const count=row.displayDt!=null?take.frames.length:Math.floor(take.fps*.2),tint=after?cyan:orange;
   function half(dir){
     const pts=[];
+    let elapsed=0;
     for(let i=0;i<=count;i++){
       const f=take.frames[index+i*dir];
       if(!f)break;
+      if(i&&row.displayDt!=null){
+        elapsed+=dir>0?f.displayDt:take.frames[index-i+1].displayDt;
+        if(elapsed>.200000001)break;
+      }
       const pose=f[actor],p=after?pose.skin:pose;
       const xy=project(p?.points[key],view);
       if(!xy||!xy.every(Number.isFinite)||xy.some(v=>Math.abs(v)>5000))break;
@@ -168,15 +195,17 @@ export function drawSplit(root,take,index,actor,joint,shown) {
     const [img,svg,caption,detail]=panel.children;
     img.src=(i?take.corrected:take.images)[index];
     img.style.left=(-offset/4.8)+'%';
-    caption.textContent=take.labels?.[i]??(i?'After · Astra':'Before · game');
-    img.alt=caption.textContent+' · '+actor;
-    svg.innerHTML=shown.pointer&&point ? pointerAt(point[0]-offset,point[1],title,color,joint,anchorX-offset,anchorY) : '';
+    const label=take.labels?.[i]??(i?'After · Astra':'Before · game');
+    if(caption.textContent!==label)caption.textContent=label;
+    const alt=label+' · '+actor;
+    if(img.alt!==alt)img.alt=alt;
+    let overlay=shown.pointer&&point ? pointerAt(point[0]-offset,point[1],title,color,joint,anchorX-offset,anchorY) : '';
     if(shown.pointer && point && joint==='turn'){
       const body=i?pose.skin.points:pose.points;
       const other=project(body.shoulderL,f.view);
-      if(other)svg.innerHTML='<path d="M'+(other[0]-offset)+' '+other[1]+' L'+(point[0]-offset)+' '+point[1]+'" stroke="'+color+'" stroke-width="2.5"/>'+
-        ring(other[0]-offset,other[1],5,color)+svg.innerHTML;
-      svg.innerHTML+=shoulderDial((i?pose.skin:pose).metrics.turn,i?pose.metrics.turn:null,color,!left,low);
+      if(other)overlay='<path d="M'+(other[0]-offset)+' '+other[1]+' L'+(point[0]-offset)+' '+point[1]+'" stroke="'+color+'" stroke-width="2.5"/>'+
+        ring(other[0]-offset,other[1],5,color)+overlay;
+      overlay+=shoulderDial((i?pose.skin:pose).metrics.turn,i?pose.metrics.turn:null,color,!left,low);
     }
     if(shown.pointer && point && pose.points.head && joint==='lean') {
       const body=i?pose.skin.points:pose.points;
@@ -184,8 +213,8 @@ export function drawSplit(root,take,index,actor,joint,shown) {
       const vertical=project([body.pelvis[0],body.head[1],body.pelvis[2]],f.view);
       if(base && vertical) {
         const start='M'+(base[0]-offset)+' '+base[1]+' L';
-        svg.innerHTML='<path d="'+start+(vertical[0]-offset)+' '+vertical[1]+'" stroke="#fff" stroke-opacity=".75" stroke-dasharray="4 5" stroke-width="1.5"/>'+
-          '<path d="'+start+(point[0]-offset)+' '+point[1]+'" stroke="'+color+'" stroke-width="2.5"/>'+ring(base[0]-offset,base[1],6,color)+svg.innerHTML;
+        overlay='<path d="'+start+(vertical[0]-offset)+' '+vertical[1]+'" stroke="#fff" stroke-opacity=".75" stroke-dasharray="4 5" stroke-width="1.5"/>'+
+          '<path d="'+start+(point[0]-offset)+' '+point[1]+'" stroke="'+color+'" stroke-width="2.5"/>'+ring(base[0]-offset,base[1],6,color)+overlay;
       }
     }
     if(!hand && shown.pointer && point && /^(compression|fence|cuff|twist|palm|wrist|elbow|pole|bend|flex|roll|knee|ankle|boot)/.test(joint)){
@@ -196,19 +225,20 @@ export function drawSplit(root,take,index,actor,joint,shown) {
       const arc=links.map(key=>project(body[key],f.view));
       if(arc.every(Boolean)){
         const dots=bending?[arc[0],arc[2]]:[arc[1]];
-        svg.innerHTML='<polyline points="'+arc.map(([x,y])=>(x-offset)+','+y).join(' ')+'" stroke="'+color+'" fill="none" stroke-width="2.5"/>'+
-          dots.map(([x,y])=>ring(x-offset,y,5,color)).join('')+svg.innerHTML;
+        overlay='<polyline points="'+arc.map(([x,y])=>(x-offset)+','+y).join(' ')+'" stroke="'+color+'" fill="none" stroke-width="2.5"/>'+
+          dots.map(([x,y])=>ring(x-offset,y,5,color)).join('')+overlay;
       }
     }
     if(i && shown.pointer && a && b && Math.hypot(a[0]-b[0],a[1]-b[1])>=4){
       // Same projected location as the left pane. The inset retains it too.
-      svg.innerHTML='<circle cx="'+(a[0]-offset)+'" cy="'+a[1]+'" r="10" fill="none" stroke="'+orange+'" stroke-width="2" stroke-dasharray="4 3"/>'+svg.innerHTML;
+      overlay='<circle cx="'+(a[0]-offset)+'" cy="'+a[1]+'" r="10" fill="none" stroke="'+orange+'" stroke-width="2" stroke-dasharray="4 3"/>'+overlay;
     }
     if(shown.pointer && point && /^(pole|flex|roll|twist|cuff)/.test(joint)){
       const angle=(i?pose.skin:pose).metrics[joint];
-      svg.innerHTML+=twistDial(angle,color,!left,low);
+      overlay+=twistDial(angle,color,!left,low);
     }
-    if(shown.trace)svg.innerHTML=jointTrace(take,index,actor,joint,i>0,offset)+svg.innerHTML;
+    if(shown.trace)overlay=jointTrace(take,index,actor,joint,i>0,offset)+overlay;
+    svg.innerHTML=overlay;
     const visible=point&&point[0]>=offset&&point[0]<=offset+480&&point[1]>=0&&point[1]<=540;
     detail.hidden=!(shown.zoom && shown.pointer && visible);
     if(!detail.hidden) {

@@ -5,10 +5,12 @@ export function validateTake(take){
   const valid=(list,n)=>Array.isArray(list)&&list.length===n&&list.every(finite);
   if(!frames?.length||!valid(spec?.size,2)||!spec.size.every(x=>x>0)||
     !finite(take.fps)||take.fps<=0||!finite(take.seed))throw Error('Incomplete recording');
+  const variable=frames.some(f=>Object.hasOwn(f,'displayDt'));
   let when=-Infinity;
   for(const [i,f] of frames.entries()){
     const fail=what=>{throw Error('Invalid '+what+' at '+spec.name+' · '+spec.angle+' · '+i)};
     if(f.frame!==i||!finite(f.time)||f.time<when||!Number.isInteger(f.steps)||f.steps<0)fail('clock');
+    if(variable&&(!finite(f.displayDt)||f.displayDt<=0))fail('frame interval');
     when=f.time;
     if(!valid(f.view,16)||!f.view.some(Boolean))fail('camera');
     const c=f.combat;
@@ -40,7 +42,7 @@ export function checkPair(before,after,{acrossViews=false}={}){
   check(before.frames.length,after.frames.length,'frame count');
   for(const [i,row] of before.frames.entries()){
     const b=after.frames[i];
-    for(const k of ['frame','time','steps','combat','events'])check(row[k],b[k],k,i);
+    for(const k of ['frame','time','steps','combat','events','displayDt'])check(row[k],b[k],k,i);
     if(!acrossViews)check(row.view,b.view,'view',i);
     for(const key of ['player','boss']){
       check(row[key].phase,b[key].phase,key+' phase',i);

@@ -162,7 +162,8 @@ function fitShoulders(rows,frames,fps) {
       let last=0;
       for (let i=order===1?0:turns.length-1;i>=0&&i<turns.length;i+=order) {
         const t=turns[i], sign=Math.sign(t);
-        const allowance=Math.max(0,sign*last+speed*Math.PI/(180*fps));
+        const seconds=frames[order===1?i:Math.min(i+1,frames.length-1)].displayDt??1/fps;
+        const allowance=Math.max(0,sign*last+speed*Math.PI*seconds/180);
         last=turns[i]=sign*Math.min(Math.abs(t),allowance);
       }
     }
@@ -201,7 +202,7 @@ export function retargetRecording(take, actor, {fit=true}={}) {
     // destination sole, with the existing constraint solver handling release.
     const elapsed=frame.time-previous?.time;
     const solve=solver.step(p,{
-      dt:Number.isFinite(elapsed)&&elapsed>=0?elapsed:1/take.fps,
+      dt:Number.isFinite(elapsed)&&elapsed>=0?elapsed:frame.displayDt??1/take.fps,
       plantL:metrics.plantL, plantR:metrics.plantR, handL:p.offGrip, handR:p.grip,
       limits:target.limits,
     });

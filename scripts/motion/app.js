@@ -1,3 +1,4 @@
+import {playbackClock} from './timeline.js';
 import {cameras,isSurface} from './record.js';
 import {installSearch} from './search.js';
 import {library,openTake,reviewRoute,playlists} from './library.js';
@@ -13,7 +14,7 @@ const modes=['split','before','after','wipe','audit','transfer'];
 const showClean=installCleanView();
 const shown={actual:true,solved:true,pointer:true,zoom:true,trace:params.get('trace')==='1'};
 const localPicks=new Map();
-let lib,phases,route,tools,entry,take,controller,display,playing=false,request,frame=0,clock=0,start=0;
+let warm,timing,lib,phases,route,tools,entry,take,controller,display,playing=false,request,frame=0,clock=0,start=0;
 let focusUI=params.get('focusUI')==='1';
 let mode=params.get('mode'),role,point,rate=1,resume=true;
 const phaseOf=t=>t.phase??'all';
@@ -83,9 +84,39 @@ function remember(){
   if(!take)return;
   try{history.replaceState(null,'',link())}catch{/* Clipboard and download still work. */}
 }
+// Draw from a small moving set of decoded images on large recordings.
+// The source URLs and the frame clock are unchanged. Never hold a whole clip
+// as decoded surfaces. Old entries can be reclaimed as the window moves.
+function lookAhead(take) {
+  const [w,h]=take.spec?.size??[];
+  const layers=take.corrected?[take.images,take.corrected]:[take.images];
+  if(!(w>=1920&&h>0)||typeof Image.prototype.decode!=='function')return null;
+  const mb=navigator.deviceMemory<=4?40:96;
+  const keep=Math.min(3,Math.floor(mb*1024*1024/(w*h*layers.length*4)));
+  if(keep<1)return null;
+  const pool=new Map();
+  return (i)=>{
+    const next=new Set();
+    for(let k=1;k<=keep;k++)next.add((i+k)%take.frames.length);
+    for(const key of pool.keys())if(!next.has(key))pool.delete(key);
+    for(const key of next){
+      if(pool.has(key))continue;
+      const pair=layers.map(list=>{
+        const im=new Image();
+        im.decoding='async';
+        im.src=list[key];
+        im.decode().catch(()=>{}); // A canceled angle may revoke these URLs.
+        return im;
+      });
+      pool.set(key,pair);
+    }
+  };
+}
+
 function draw(i){
   if(!take||!display)return;
   frame=clamp(i);
+  if(warm&&document.visibilityState==='visible'&&(playing||frame===0))warm(frame);
   const hud=take.section==='interface'&&mode!=='audit';
   const magnify=mode!=='wipe'&&hud&&focusUI;
   display.draw(frame,hud?{actual:false,solved:false,pointer:false,zoom:false}:shown);
@@ -108,7 +139,7 @@ function stop(){
 function seek(i){if(take){stop();draw(i);remember()}}
 function animate(t){
   if(!playing||!take)return;
-  const next=Math.floor(start+(t-clock)*take.fps*rate/1000);
+  const next=timing.advance(start,(t-clock)*rate/1000);
   if(next>last()&&$('loop').getAttribute('aria-pressed')==='false'){seek(last());return}
   const at=((next%take.frames.length)+take.frames.length)%take.frames.length;
   if(frame!==at)draw(at);
@@ -118,6 +149,7 @@ function run(){
   if(!take||playing)return;
   playing=resume=true;
   start=frame===last()?0:frame;
+  warm?.(start);
   clock=performance.now();
   rate=speed();
   $('play').textContent='Ⅱ';
@@ -271,10 +303,11 @@ async function load({angle,first=false,same=false}={}){
   stop();
   resume=auto;
   controller?.abort();
+  $('save').textContent='Export JSON ↓';
   controller=new AbortController();
   const {signal}=controller;
   take?.dispose?.();
-  take=display=null;
+  warm=take=display=null;
   entry=entries().find(t=>t.name===$('take').value);
   for(const a of $('tour').children)a.setAttribute('aria-current',String(a.dataset.take===entry.name));
   const pair=Object.values(entry.angles)[0]?.length===2;
@@ -306,12 +339,15 @@ async function load({angle,first=false,same=false}={}){
     const result=await openTake(entry,$('cam').value,signal,progress);
     if(signal.aborted){result.dispose?.();return}
     take=result;
+    timing=playbackClock(take);
+    warm=lookAhead(take);
     take.section=entry.kind;
     take.labels=entry.labels??lib.labels??['Before · Game','After · Astra'];
     $('transfer').hidden=!canTransfer(take)||entry.kind==='interface'||isSurface($('cam').value);
     $('scrub').max=last();
-    $('parity').textContent=pair?(take.comparison.identical?'Identical images · control':take.frames.length+' matched frames'):take.fps+' fps · game recording';
-    $('evidence').textContent=[take.spec.revision?.slice(0,8),take.fps+' fps',take.spec.size?.join(' × ')].filter(Boolean).join(' · ');
+    const cadence=timing.variable?'Variable steps':take.fps+' fps';
+    $('parity').textContent=pair?(take.comparison.identical?'Identical images · control':take.frames.length+' matched frames'):cadence+' · game recording';
+    $('evidence').textContent=[take.spec.revision?.slice(0,8),cadence,take.spec.size?.join(' × ')].filter(Boolean).join(' · ');
     reviewList($('reviewPrompts'));
     ready(true);
     inspect();
@@ -375,7 +411,8 @@ async function copyLink(){
 
 async function download(){
   $('save').disabled=true;
-  const name=entry.name,angle=$('cam').value;
+  const name=entry.name,angle=$('cam').value,{signal}=controller;
+  const progress=(done,total)=>{$('save').textContent='Saving '+Math.floor(100*done/total)+'%'};
   try{
     const rows=display.rows.map(row=>{
       const next={...row};
@@ -386,15 +423,21 @@ async function download(){
       return next;
     });
     const label=frameLabel(frame);
-    const report=await captureExport({...take,frames:rows},{mode,frame,point,actor:role,...(mode==='wipe'?{cut:+$('divider').value}:{})},$('include').checked);
+    const data=await captureExport({...take,frames:rows},{mode,frame,point,actor:role,...(mode==='wipe'?{cut:+$('divider').value}:{})},$('include').checked,{signal,progress});
+    signal.throwIfAborted();
     const a=document.createElement('a');
-    a.href=URL.createObjectURL(new Blob([JSON.stringify(report)],{type:'application/json'}));
+    a.href=URL.createObjectURL(data);
     a.download='motion-'+name+'-'+angle+'-'+label+'.json';
     a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),30000);
     tools.flash('JSON exported · notes stay private');
-  }catch(e){tools.flash('Export failed · '+e.message)}
-  finally{$('save').disabled=!take}
+  }catch(e){tools.flash(signal.aborted?'Export canceled · take changed':'Export failed · '+e.message)}
+  finally{
+    if(!signal.aborted){
+      $('save').disabled=!take;
+      $('save').textContent='Export JSON ↓';
+    }
+  }
 }
 
 async function boot(){

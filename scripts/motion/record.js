@@ -106,10 +106,10 @@ export function cameraFor(g,spec,shot){
 function correction(profile, dt,create=createConstraints) {
   const solver = create();
   let prev;
-  return pose => {
+  return (pose,interval=dt) => {
     const {points,metrics} = pose;
     const ik = solver.step(points,{
-      dt, plantL:metrics.plantL, plantR:metrics.plantR, handL:points.offGrip,
+      dt:interval, plantL:metrics.plantL, plantR:metrics.plantR, handL:points.offGrip,
       humanoid:profile.family === 'humanoid', limits:profile.limits,
       locomotion:profile.id==='gcd' && (pose.travel?.grounded ?? ['Idle','Move','Sprint'].includes(pose.phase?.label))
     });
@@ -127,7 +127,7 @@ function correction(profile, dt,create=createConstraints) {
 export function solveRecording(take) {
   for (const actor of ['player','boss']) {
     const step=correction(take.profiles[actor],1/take.fps);
-    for (const frame of take.frames) step(frame[actor]);
+    for (const frame of take.frames) step(frame[actor],frame.displayDt);
   }
   return take;
 }
@@ -137,8 +137,8 @@ export function solveRecording(take) {
 function performer(actor,g,dt,extra){
   const history={};
   let prev;
-  return ()=>{
-    const pose=sampleRig(actor,prev,dt);
+  return (interval=dt)=>{
+    const pose=sampleRig(actor,prev,interval);
     prev=pose;
     const root=actor.rig?.root??actor.object3d;
     pose.rootInverse=root?.matrixWorld?.clone().invert().toArray()??null;
@@ -255,8 +255,11 @@ export function watchRenderRandom(pipeline,math,plan){
 // Exposed to the offline recorder too. One logical step and one render per
 // picture. A different state, clock or hit fails the pairing check in pair.js.
 export async function session(w,spec,shot=shots[spec.name],recipe={}) {
-  const tick=await prepare(w,spec,shot,recipe),g=w.__game;
   const fps=shot.fps??60;
+  if(!Number.isFinite(fps)||fps<=0)throw Error('Invalid nominal frame rate');
+  if(shot.steps!=null&&(!Array.isArray(shot.steps)||shot.steps.length!==shot.frames||
+     Array.from(shot.steps).some(v=>!Number.isFinite(v)||v<=0)))throw Error('Invalid frame intervals');
+  const tick=await prepare(w,spec,shot,recipe),g=w.__game;
   const player=performer(g.player,g,1/fps),boss=performer(g.dragon,g,1/fps,recipe.points);
   const profiles={player:profileFor(g.player),boss:profileFor(g.dragon)};
   const input=recipe.input?recipe.input(g,shot): (recipe.schedule??schedule)(g,spec.name);
@@ -276,7 +279,8 @@ export async function session(w,spec,shot=shots[spec.name],recipe={}) {
     if(geometry&&!photo)throw Error('Actor hidden at frame '+frames.length);
     if(photo)images.push(photo.image);
     const view=photo?.view??matrix.multiplyMatrices(g.camera.projectionMatrix,g.camera.matrixWorldInverse).toArray();
-    row={frame:frames.length,time:g.time,steps:g.simSteps,view,player:player(),boss:boss(),combat:combat(g)};
+    const interval=shot.steps?.[frames.length];
+    row={frame:frames.length,time:g.time,steps:g.simSteps,view,player:player(interval),boss:boss(interval),combat:combat(g)};
     if(photo?.points)Object.assign(row[spec.actor].points,photo.points);
     return zoom.apply(this,args);
   };
@@ -286,8 +290,11 @@ export async function session(w,spec,shot=shots[spec.name],recipe={}) {
       if(frames.length!==i)throw Error('Nonsequential input');
       input(i);
       row=null;
-      tick(shot.steps?.[i]??1/fps);
+      const dt=shot.steps?shot.steps[i]:1/fps;
+      if(!(Number.isFinite(dt)&&dt>0))throw Error('Invalid frame interval');
+      tick(dt);
       if(!row)throw Error('The presentation pass did not run');
+      if(shot.steps)row.displayDt=dt;
       row.events=observer.drain();
       if(recipe.inspect)row.observations=recipe.inspect(g,i);
       frames.push(row);

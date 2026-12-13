@@ -1,4 +1,5 @@
 import {markers,measure,chart,phaseRuns,highlights,overlay,lens} from './review.js';
+import {playbackClock} from './timeline.js';
 import {drawSplit,jointTrace} from './compare.js';
 import {retargetRecording} from './retarget.js';
 
@@ -121,7 +122,7 @@ export function inspector(take,role,point,mode,seek,focus){
     return box;
   }));
   const markersOnPage=Array.from(document.querySelectorAll('[data-frame]'));
-  const last=rows.length-1;
+  const last=rows.length-1,timing=playbackClock(take);
   const value=x=>Number.isFinite(x)?(Math.abs(x)<.005?'0':x.toFixed(1)):'—';
   function draw(i,shown) {
     const row=rows[i],pose=row[role],phase=pose.phase;
@@ -135,7 +136,7 @@ export function inspector(take,role,point,mode,seek,focus){
     if(phase.chain!=null)windows.push('Chain '+(phase.chain?'open':'closed'));
     if(role==='player'&&row.combat?.player?.[5])windows.push('Invulnerable');
     if(phase.hitstop)windows.push('Hit stop');
-    $('windows').textContent=windows.join(' · ')||'Time '+(i/take.fps).toFixed(2)+' s';
+    $('windows').textContent=windows.join(' · ')||'Time '+timing.seconds(i).toFixed(2)+' s';
     const data=series[i];
     for(const [k,x] of [data.value,data.preview].entries()){
       fields[k].textContent=value(x);

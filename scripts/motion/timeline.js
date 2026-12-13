@@ -141,3 +141,30 @@ export function watchEvents(game) {
     },
   };
 }
+
+// Gameplay time can freeze or slow during impact. Keep wall-clock playback
+// separate. A delta belongs to the frame which follows that interval. The
+// first delta is therefore the hold between the last frame and a new loop.
+export function playbackClock(take){
+  const {frames,fps}=take;
+  if(frames[0].displayDt==null)return {
+    variable:false,seconds:i=>i/fps,
+    advance:(i,dt)=>Math.floor(i+Math.max(0,dt)*fps)
+  };
+  const times=[0];
+  for(let i=1;i<frames.length;i++)times.push(times[i-1]+frames[i].displayDt);
+  const duration=times.at(-1)+frames[0].displayDt;
+  function advance(i,dt){
+    const time=times[i]+Math.max(0,dt);
+    const loops=Math.floor(time/duration);
+    const t=time-loops*duration;
+    let lo=0,hi=times.length;
+    while(lo+1<hi){
+      const mid=(lo+hi)>>1;
+      if(times[mid]<=t)lo=mid;
+      else hi=mid;
+    }
+    return loops*frames.length+lo;
+  }
+  return {variable:true,seconds:i=>times[i],advance};
+}
