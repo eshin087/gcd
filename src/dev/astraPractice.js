@@ -220,6 +220,8 @@ class Practice {
     const game = this.game;
     this.runner.stop();
     this.running = this.resetPending = false;
+    this.hold = 0;
+    this.firstPoll = true;
     this.result = '';
     game.flow.debug.toState('boss');
     game.dragon.debug.setAI(false);
@@ -239,6 +241,7 @@ class Practice {
 
   run() {
     if (this.game.state !== 'boss' || this.running) return;
+    this.hold = 0;
     this.game.flow.moves.reset();
     this.running = true;
     this.attempt++;
@@ -279,6 +282,9 @@ class Practice {
       this.hold = 0;
       return;
     }
+    // Each gesture starts here. A pad held across navigation reports a press on its first poll.
+    const pressed = g.input.actPressed('interact') && !(this.firstPoll && g.gamepad?.active);
+    this.firstPoll = false;
     if (this.running) {
       this.runner.update(dt);
       if (this.runner.ph === 'done') {
@@ -287,13 +293,10 @@ class Practice {
         this.runner.stop();
         this.paint();
       }
-    } else if (g.input.act('interact') || g.input.actPressed('interact')) {
-      this.hold = (this.hold || 0) + dt;
+    } else if (pressed || (this.hold && g.input.act('interact'))) {
+      this.hold += dt;
       if (this.hold >= 0.65) { this.hold = 0; this.next(); }
-    } else if (this.hold) {
-      this.hold = 0;
-      this.run();
-    }
+    } else if (this.hold) this.run();
     const device = g.gamepad?.active ? g.gamepad.layout : g.touch.active ? 'touch' : 'keys';
     const key = device + ':' + g.input.bindings.version + ':' + g.prefs.get('hud');
     if (this.key !== key) { this.key = key; this.paint(); }
