@@ -95,6 +95,7 @@ function play(name, on, hz = 60) {
   p.debug.teleport(0, 0);
   p.yaw = Math.PI;
   const trace = [];
+  let lastStep = null;
   let deform = 0;
   const cloth = p.rig.skins.find(s => s.joints);
   const update = cloth.update.bind(cloth);
@@ -159,7 +160,25 @@ function play(name, on, hz = 60) {
     tick();
     if (!h) continue;
     const before = snapshot(p.rig), sword = d.rig.sword.matrixWorld.clone();
-    h.draw({ render() { check(g, name + ' at ' + hz + ' Hz', frame, hit); } }, contact);
+    h.draw({ render() {
+      check(g, name + ' at ' + hz + ' Hz', frame, hit);
+      // Relative ankle travel catches the single-frame pop after hit pause.
+      // Sample the release on the drawn rig, including the step after impact.
+      const a = p.atk;
+      if (p.anim.key !== 'attack' || a?.def.name !== 'cleave') {
+        lastStep = null;
+        return;
+      }
+      const { legs, root } = p.rig;
+      const local = root.matrixWorld.clone().invert();
+      const foot = at(legs.L.foot).applyMatrix4(local);
+      if (lastStep) {
+        const speed = foot.distanceTo(lastStep) * hz;
+        assert.ok(speed < 25, name + ' ankle jump at ' + frame + ' at ' + hz + ' Hz, ' + speed);
+      }
+      assert.ok(foot.y > .052, 'low leading ankle at frame ' + frame);
+      lastStep = foot;
+    } }, contact);
     assert.equal(deform, 1, name + ' expected one cloth pass per draw');
     assert.deepEqual(snapshot(p.rig), before, 'motion leaked into the next tick');
     assert.ok(d.rig.sword.matrixWorld.equals(sword), 'opposing grip moved outside draw');
@@ -172,8 +191,10 @@ for (const scene of ['chain', 'heavy0', 'heavy1', 'heavy2', 'heavy3', 'heavy4', 
   assert.deepEqual(play(scene, true), before, scene + ' changed gameplay');
 }
 for (const hz of [30, 50, 120]) {
-  const before = play('heavy2', false, hz);
-  assert.deepEqual(play('heavy2', true, hz), before, 'frame rate ' + hz + ' changed gameplay');
+  for (const scene of ['heavy2', 'charged']) {
+    const before = play(scene, false, hz);
+    assert.deepEqual(play(scene, true, hz), before, scene + ' at ' + hz + ' Hz changed gameplay');
+  }
 }
 assert.equal(moves.size, 13, [...moves].join(', '));
 for (const key of ['loco', 'block', 'roll', 'backstep', 'stride', 'charge', 'attack']) assert.ok(poses.has(key), key);

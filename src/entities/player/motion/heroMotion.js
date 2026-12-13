@@ -99,7 +99,7 @@ export class HeroMotion {
     const offset = p.want.x * Math.cos(p.yaw) - p.want.z * Math.sin(p.yaw);
     const lateral = Math.abs(offset) > 0.48 * Math.hypot(p.want.x, p.want.z) ? offset : 0;
     this.footwork.step(p, dt, lateral, a.key === 'loco' || a.key === 'block');
-    this.legs = this.footwork.weight > 0;
+    this.legs = this.footwork.weight > 0 || this.footwork.dashing;
     if (!this.track.advance(p, dt, lateral)) return;
     const pose = this.track.pose;
     const elapsed = this.state === 'flurry' ? p.game.realDt : dt;

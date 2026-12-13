@@ -18,6 +18,10 @@ the reach or timing of attacks in existing fights.
   elbow plane, a bounded forearm turn and the glove's fitted attachment points.
   The off hand joins and leaves the grip over time. Give each leg a supporting
   interval during lateral movement, then ease into the first frames of a roll.
+- Carry the feet through the heavy lunge and charged release on the attack
+  clock. A contact can hold the chest pose behind the travelling root. Blend
+  the ankle targets in model space, then return each foot to the original
+  plant as the pose catches up. Footstep cues keep their original timing.
 - For a confirmed hit against a sword opponent, allow one adjustment toward
   the drawn body during the first 6 ms of the hold. Keep that angle in the
   existing guide through release so the wrist never chases a moving surface.

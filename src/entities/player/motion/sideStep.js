@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { comboMode, DEFAULT_COMBO } from '../combos.js';
 import { Limb } from './limbs.js';
 import { gait } from './gestures.js';
 
@@ -27,6 +28,7 @@ export class SideStep {
       limb.exitStart = vector();
       limb.facing = turn();
     }
+    this.dashing = false;
     this.yaw = null;
     this.pivot = this.exit = 0;
     this.fading = false;
@@ -34,6 +36,7 @@ export class SideStep {
 
   step(p, dt, lateral, allowed) {
     const r = p.rig;
+    this.dashing = false;
     const dx = p.position.x - this.prev.x, dz = p.position.z - this.prev.z;
     const travel = dx * Math.cos(p.yaw) - dz * Math.sin(p.yaw);
     this.prev.copy(p.position);
@@ -60,9 +63,7 @@ export class SideStep {
       this.pivot = this.startYaw * (1 - t);
       this.weight = 1 - t;
       if (this.weight) {
-        this.hips.copy(r.pelvis.position).applyQuaternion(r.body.quaternion).add(r.body.position);
-        this.legs.copy(r.body.quaternion).multiply(r.pelvis.quaternion);
-        this.toHips.copy(this.legs).invert();
+        this.hipFrame(r);
         this.exitStep(this.R, r.legs.R, -1, t);
         this.exitStep(this.L, r.legs.L, 1, t);
       }
@@ -70,17 +71,66 @@ export class SideStep {
     }
     this.pivot = 0;
     this.fading = false;
-    if (!allowed) return;
+    if (!allowed) return this.dashStep(p);
     if (!this.weight && !lateral) return;
     if (!this.weight) this.phase = lateral > 0 ? 0 : 0.5;
     this.weight = clamp(this.weight + (lateral ? 10.8 : -8) * dt, 0, 1);
     if (!this.weight) return;
     this.phase = euclideanModulo(this.phase + travel / gait.stride, 1);
+    this.hipFrame(r);
+    this.plan(this.R, r.legs.R, -1, this.phase);
+    this.plan(this.L, r.legs.L, 1, this.phase + 0.5);
+  }
+
+  hipFrame(r) {
     this.hips.copy(r.pelvis.position).applyQuaternion(r.body.quaternion).add(r.body.position);
     this.legs.copy(r.body.quaternion).multiply(r.pelvis.quaternion);
     this.toHips.copy(this.legs).invert();
-    this.plan(this.R, r.legs.R, -1, this.phase);
-    this.plan(this.L, r.legs.L, 1, this.phase + 0.5);
+  }
+
+  // The upper clip holds through contact while the dash keeps travelling.
+  // Drive the feet from the live attack time so the trailing knee does
+  // not have to swing through the full stride on a single catch-up frame.
+  dashStep(p) {
+    const { rig: r, atk: a, anim } = p;
+    const name = a?.def?.name;
+    if (anim.key !== 'attack' || (name !== 'cleave' && name !== 'piercingGale') ||
+        a.pending || a.exec || a.rip || comboMode() !== DEFAULT_COMBO) return;
+    const t = a.t - a.def.windup;
+    if (t <= 0 || t >= .23) return;
+    const charge = clamp(a.charge || 0, 0, 1);
+    this.dashing = true;
+    this.hipFrame(r);
+
+    const land = .094 + .042 * charge;
+    // Hand back to the planted ankle after its own touchdown, even if
+    // the clip is still behind the movement clock after the hit.
+    const step = Math.min(t, anim.t - a.def.windup);
+    const rear = smoothstep(t, .001, .022) * (1 - smoothstep(step, land, land + .03));
+    const lead = smoothstep(t, .008 + charge * .025, .047 + charge * .022) * (1 - smoothstep(step, .19, .23));
+    this.swingFoot(this.R, r.legs.R, -1, t / land, -.34 - charge * .18, .21, .19, rear);
+    this.swingFoot(this.L, r.legs.L, 1, (t - .045) / .15, -.16 - charge * .17, .57, .155, lead);
+  }
+
+  swingFoot(limb, leg, side, time, from, to, lift, mix) {
+    const { thigh, shin, foot } = leg;
+    if (mix < .02) {
+      limb.upper.copy(thigh.quaternion);
+      limb.lower.copy(shin.quaternion);
+      limb.end.copy(foot.quaternion);
+      return;
+    }
+    const phase = clamp(time, 0, 1);
+    const arc = Math.sin(Math.PI * phase);
+    const spot = this.foot.set(.16 * side, .078 + lift * arc, T.MathUtils.lerp(from, to, smoothstep(phase, 0, 1)));
+    const start = this.start.copy(foot.position).applyQuaternion(shin.quaternion).add(shin.position)
+      .applyQuaternion(thigh.quaternion).add(thigh.position).applyQuaternion(this.legs).add(this.hips);
+    spot.lerp(start, 1 - mix).sub(this.hips).applyQuaternion(this.toHips);
+    limb.solve(thigh.position, spot, side, .24);
+    const sole = this.rot.copy(this.legs).multiply(thigh.quaternion).multiply(shin.quaternion).multiply(foot.quaternion);
+    limb.end.setFromEuler(this.angle.set(.37 * arc, .1 * side, 0, 'YXZ'));
+    sole.slerp(limb.end, mix);
+    limb.end.copy(this.legs).multiply(limb.upper).multiply(limb.lower).invert().multiply(sole);
   }
 
   // Interpolating the joint angles independently can pull the ankles
