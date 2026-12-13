@@ -975,6 +975,9 @@ export class Player {
     this.lean.on = true;
     this.object3d.updateMatrixWorld(true);
     this._combat();
+    // A confirmed hit can re-pose the actor. Sample the visible swing
+    // after that correction, without feeding it back to the sweep.
+    this.heroMotion?.afterSweep(dt);
     if (this.hitReact.active) {
       // (drawn only, after the sweep read the blade: his hits and guards never see it)
       this.lean.on = false;
@@ -3811,7 +3814,7 @@ export class Player {
   _combat() {
     const sw = this.sweep;
     if (!sw.sample()) return;
-    this.slashFx?.update(); // (the straight line where the blade passed: slashFx.js)
+    if (!this.heroMotion) this.slashFx?.update();
     const a = this.atk;
     if (a && !a.pending && (this.state === 'attack' || this.state === 'heavy')) {
       const d = a.def, t = a.t;

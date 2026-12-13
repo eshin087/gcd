@@ -194,6 +194,8 @@ not stack history here (that is the devlog's job). Keep each section short.
   not bring back the rock-back or a contact beside the chest.
   The visible crossing and spark adjustment in sword duels (ADR-duel-contact) runs after both actors.
   Keep it out of the hit tests, event timings and next pose. Compare with `?duelContact=0` in development.
+  Hero motion (ADR-hero-motion) follows the same hit clocks. Check both glove anchors at the final draw.
+  Use `?heroMotion=0` for the previous hero poses with the sword contact view still on.
 - **[owner, 2026-12-02] Every parry shoves him back by its blow's weight** (ADR-parry-weight, `?parryWeight=b`):
   in five parries he moves five times (light 0.2 m, a string's last 0.3 m, a blue blow 0.95 m with a skid, dust
   and a furrow under each foot); the boss is thrown back to match. Picked over `a` (softer) and `0` (the even

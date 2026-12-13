@@ -255,7 +255,9 @@ export class SlashFx {
   }
 
   _blade() {
-    const e = (this.p.rig?.blade ?? this.p.rig?.sword)?.matrixWorld?.elements;
+    const motion = this.p.heroMotion;
+    const e = motion?.arms && motion.matches() ? motion.edge.elements :
+      (this.p.rig?.blade ?? this.p.rig?.sword)?.matrixWorld?.elements;
     if (!e) return false;
     // (the DRAWN point, model.js: the line sits on the steel the eye sees, not on the hit's reach past it)
     const zt = DIM.drawnTip, zh = DIM.bladeBase, T = this.T, H = this.H;

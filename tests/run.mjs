@@ -131,6 +131,7 @@ const TASKS = [
   // every boss against the combat standard's floors (ADR-combat-standard)
   ['standard', ['tests/integration/standard.mjs', '.'], {}, 3],
   ['duelcontact', ['tests/integration/duelContact.mjs', '.'], {}, 32],
+  ['heromotion', ['tests/integration/heroMotion.mjs', '.'], {}, 35],
   ['autoq', ['tests/integration/autoq.mjs', '.', 'all'], {}, 1],
   ['bosshero', ['tests/integration/bosshero.mjs', '.'], {}, 1],
   // the Tripo hero's hands: every hand and arm bug the owner found, held by a number (ADR-tripo-hands-test)

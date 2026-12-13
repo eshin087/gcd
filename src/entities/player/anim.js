@@ -4120,7 +4120,11 @@ export class HeroAnimator {
     // meshes that bend on the joints just posed (rig.skins: the Tripo model's cloth)
     if (this.rig.skins?.length) {
       if (!updateWorld) this.rig.root.updateMatrixWorld(true);
-      for (const s of this.rig.skins) s.update();
+      // Deform the visible cloth and wrist once, after the final contact
+      // pose. Drivers that affect joint placement still run on every pose.
+      for (const s of this.rig.skins) {
+        if (!this.player?.heroMotion?.defer(this.rig, s)) s.update();
+      }
     }
   }
 
