@@ -4798,6 +4798,13 @@ export class HeroAnimator {
 
   apply(p) {
     const r = this.rig;
+    // Respawn and Training can clear the combo before deathblow.js releases
+    // its grip. Let _bladeRevPose put the child back before the next sweep.
+    // A normal release already cleared both commands and keeps its return.
+    if ((this.revToss !== null || this.revHold !== null) && this.player?.db?.phase === '') {
+      this.revToss = this.revHold = null;
+      this.bladeRev = 0;
+    }
     r.body.position.set(p[P.bodyX], DIM.pivot + p[P.bodyY], p[P.bodyZ]);
     r.body.rotation.set(p[P.pitch], p[P.yaw], p[P.roll]);
     r.pelvis.rotation.set(p[P.pelvX], p[P.pelvY], p[P.pelvZ]);
