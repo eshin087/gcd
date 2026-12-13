@@ -86,6 +86,51 @@ for (const l of lessons) {
   }
 }
 
+// Interact is both a tap to retry and a hold for Next. A single gesture
+// must not cross a pause, a button click, or the first poll of a new page.
+{
+  const G = H.build('ash'), g = G.game;
+  g.prefs = new Prefs(null);
+  const p = g.practice = practicePlan('?astraPractice=1&drill=guard');
+  p.mount(g);
+  let advances = 0;
+  p.next = () => { advances++; };
+  const release = () => { G.input.release('KeyE'); G.run(0.08); };
+  const noExtra = n => {
+    release();
+    assert.equal(p.attempt, n);
+    assert.equal(p.running, false);
+    assert.equal(advances, 0);
+  };
+  g.gamepad = { active: true, layout: 'xbox', actionText: a => g.input.bindings.padText(a, 'xbox') };
+  G.input.hold('KeyE');
+  G.run(0.84);
+  noExtra(0);
+  g.gamepad.active = false;
+  G.input.hold('KeyE');
+  G.run(0.17);
+  g.flow.pause(true);
+  G.run(0.17);
+  g.flow.pause(false);
+  G.run(0.81);
+  noExtra(0);
+  G.input.hold('KeyE');
+  G.run(0.12);
+  p.retry.onclick();
+  assert.equal(p.attempt, 1);
+  release();
+  for (let i = 0; i < 720 && p.running; i++) G.tick(1 / 60);
+  noExtra(1);
+  G.input.hold('KeyE');
+  G.run(1.4);
+  release();
+  assert.equal(advances, 1);
+  G.input.tap('KeyE');
+  G.run(0.12);
+  assert.equal(p.attempt, 2);
+  assert.ok(p.running);
+}
+
 const tail = lessons.find(l => l.id === 'dodge');
 assert.equal(verdict(tail, { fired: true, answers: [
   { attack: 'quakeRock', result: 'hit' }, { attack: 'tail', result: 'perfectDodge' },

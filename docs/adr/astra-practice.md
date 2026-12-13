@@ -12,4 +12,4 @@ On the web, `?astraPractice=1` opens the Training Room. A separate Lab Training 
 
 ### Consequences
 
-No scored record, persistent technique or stored move totals come from practice. Leaving the field discards its unsaved techniques. A controller can tap the bound interact button to play and hold to advance. The store build excludes the practice runner at import time. Removing the flag restores the ordinary flow. No balance or sound setting changes.
+No scored record, persistent technique or stored move totals come from practice. Leaving the field discards its unsaved techniques. Tap Interact to play and hold it to advance. Only a new press counts. A held controller button on the first poll of a new lesson needs a release before the next press can register. The store build excludes the practice runner at import time. Removing the flag restores the ordinary flow. No balance or sound setting changes.
