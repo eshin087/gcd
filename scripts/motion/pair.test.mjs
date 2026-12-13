@@ -5,7 +5,7 @@ import {decisionText,noteKeyFor,pickKeyFor,takeLabel,packetFor} from './reviewTo
 import assert from 'node:assert/strict';
 import {match,checkPair,validateTake} from './pair.js';
 import {searchTakes} from './search.js';
-import {reviewRoute,playlists} from './library.js';
+import {openTake,reviewRoute,playlists} from './library.js';
 import {landmark,measure} from './review.js';
 import {captureExport,placement,visibleInView,jointTrace,drawSplit} from './compare.js';
 
@@ -65,6 +65,33 @@ test('knee pointers mark signed height on paired flat floors and leave other ter
   assert.doesNotMatch(render(true)[1],/data-floor/);
   delete pair.comparison.query.stage;
   for(const s of render(true))assert.doesNotMatch(s,/height<|data-floor| cm</);
+});
+
+test('a failed half cancels a pending partner with no late frames or progress',async t=>{
+  const fetch=globalThis.fetch;
+  t.after(()=>{globalThis.fetch=fetch});
+  const entry={name:'trial',title:'Arms',angles:{game:['slow','failed']}};
+  const view=new AbortController(),updates=[];
+  let pending,receiving;
+  globalThis.fetch=async(path,{signal})=>{
+    if(path==='./failed.frames')return new Response('Unavailable',{status:503});
+    if(path==='./slow.frames'){
+      pending=signal;
+      return new Promise((resolve,reject)=>{
+        receiving=resolve;
+        signal.addEventListener('abort',()=>reject(signal.reason),{once:true});
+      });
+    }
+    return Response.json({...recording(),sizes:[1,1]});
+  };
+  await assert.rejects(openTake(entry,'game',view.signal,msg=>updates.push(msg)),/HTTP 503/);
+  // Leave the outer controller alone. It also owns the viewer's export.
+  assert.equal(view.signal.aborted,false);
+  const cancelled=pending.aborted;
+  receiving(new Response('12'));
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(cancelled,true);
+  assert.deepEqual(updates,['Loading Arms']);
 });
 
 test('a partial variable-rate sequence fails before touching the game',async()=>{

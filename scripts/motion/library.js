@@ -99,6 +99,12 @@ async function archived(id,signal,urls,update) {
 export async function openTake(entry,angle,signal,progress){
   const names=entry.angles[angle];
   if(!names)return record({name:entry.name,actor:entry.actor,build:'Game',angle},signal,progress);
+  signal.throwIfAborted();
+  // If one film fails, stop the other before it can create more object
+  // URLs after dispose(). The viewer owns the outer signal.
+  const pair=new AbortController();
+  const cancel=()=>pair.abort();
+  signal.addEventListener('abort',cancel,{once:true});
   const urls=[];
   const dispose=()=>urls.splice(0).forEach(u=>URL.revokeObjectURL(u));
   try {
@@ -107,7 +113,7 @@ export async function openTake(entry,angle,signal,progress){
     let last=-1;
     function update(id,bytes,total){
       sizes.set(id,{bytes,total});
-      if(signal.aborted||sizes.size!==names.length)return;
+      if(pair.signal.aborted||sizes.size!==names.length)return;
       let ready=0,goal=0;
       for(const v of sizes.values()){ready+=v.bytes;goal+=v.total}
       const percent=Math.floor(100*ready/goal);
@@ -115,11 +121,12 @@ export async function openTake(entry,angle,signal,progress){
       last=percent;
       progress('Loading '+entry.title+' · '+percent+'%',ready/goal);
     }
-    const sources=await Promise.all(names.map(n=>archived(n,signal,urls,update)));
+    const sources=await Promise.all(names.map(n=>archived(n,pair.signal,urls,update)));
     signal.throwIfAborted();
     if(sources[0].spec.angle!==angle||sources[0].spec.name!==(entry.sourceTake??entry.name))throw Error('That film has a different take or camera');
     const take=match(solveRecording(sources[0]),sources[1]);
     take.dispose=dispose;
     return take;
-  }catch(e){dispose();throw e}
+  }catch(e){cancel();dispose();throw e}
+  finally{signal.removeEventListener('abort',cancel)}
 }
