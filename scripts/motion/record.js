@@ -12,9 +12,53 @@ export const pairedCameras = {
   close:'Close-up', game:'Gameplay · Back', left:'Gameplay · Left',
   frontgame:'Gameplay · Front', right:'Gameplay · Right'
 };
-export const isSurface=angle=>['anatomy','hand','handBack','handL','handLBack'].includes(angle);
+const bodyYaw={bodyFront:0,bodyRight:-Math.PI/2,bodyBack:Math.PI,bodyLeft:Math.PI/2};
+export const isBody=angle=>Object.hasOwn(bodyYaw,angle);
+export const isSurface=angle=>isBody(angle)||['anatomy','hand','handBack','handL','handLBack'].includes(angle);
+
+// Extra diagnostic angles use only the production take. The camera follows
+// the pelvis in translation and keeps the initial bearing and a single scale.
+// Turns and flips stay visible, even if a much larger actor obscures the view.
+export function bodyViews(reference,angle,aspect=16/9){
+  const actor=reference.spec.actor,first=reference.frames[0],scale=reference.profiles?.[actor]?.scale??1;
+  const heading=first?.combat?.[actor]?.[actor==='player'?10:8];
+  if(!isBody(angle)||!Number.isFinite(heading)||!Number.isFinite(aspect)||aspect<=0||
+    !Number.isFinite(scale)||scale<=0)throw Error('Invalid body camera');
+  const yaw=heading+bodyYaw[angle],c=Math.cos(yaw),s=Math.sin(yaw),pitch=.055;
+  const cp=Math.cos(pitch),sp=Math.sin(pitch);
+  const right=[c,0,-s],up=[-sp*s,cp,-sp*c],back=[cp*s,sp,cp*c];
+  const dot=(v,w)=>v[0]*w[0]+v[1]*w[1]+v[2]*w[2];
+  const anatomy=['head','palmR','palmL','elbowR','elbowL','kneeR','kneeL','ankleR','ankleL','bootR','bootL'];
+  const centers=[];
+  let half=1.4*scale;
+  for(const frame of reference.frames){
+    const p=frame[actor].points;
+    if(!p.pelvis?.every(Number.isFinite)||p.pelvis.length!==3)throw Error('Missing pelvis at '+frame.frame);
+    const center=[p.pelvis[0],p.pelvis[1]+.055*scale,p.pelvis[2]];
+    centers.push(center);
+    // Do not fit to a thrown prop or a long trail.
+    for(const k of anatomy){
+      const v=p[k];
+      if(!v)continue;
+      const dx=Math.abs(dot(v,right)-dot(center,right));
+      const dy=Math.abs(dot(v,up)-dot(center,up));
+      half=Math.max(half,(dx+.26*scale)/aspect,dy+(k==='head' ? .38 : .24)*scale);
+    }
+  }
+  if(!Number.isFinite(half))throw Error('Invalid body extent');
+  return centers.map(center=>{
+    const h=half*aspect,z=-1/(20*scale);
+    return [
+      right[0]/h,up[0]/half,back[0]*z,0,
+      right[1]/h,up[1]/half,back[1]*z,0,
+      right[2]/h,up[2]/half,back[2]*z,0,
+      -dot(center,right)/h,-dot(center,up)/half,-dot(center,back)*z,1
+    ];
+  });
+}
 export const cameras = {
-  ...pairedCameras, anatomy:'Anatomy · surface', hand:'Right hand · inside', handBack:'Right hand · outside',
+  ...pairedCameras, bodyFront:'Body · Front', bodyRight:'Body · Right', bodyBack:'Body · Back', bodyLeft:'Body · Left',
+  anatomy:'Anatomy · surface', hand:'Right hand · inside', handBack:'Right hand · outside',
   handL:'Left hand · front', handLBack:'Left hand · reverse', front:'Model · Front', side:'Model · Side', back:'Model · Back', quarter:'Model · Three-quarter'
 };
 const nextPaint = () => new Promise(resolve => requestAnimationFrame(resolve));
@@ -265,7 +309,9 @@ export async function session(w,spec,shot=shots[spec.name],recipe={}) {
   const input=recipe.input?recipe.input(g,shot): (recipe.schedule??schedule)(g,spec.name);
   const matrix=new g.THREE.Matrix4();
   const diagnostic=isSurface(spec.angle);
-  const geometry=diagnostic?recipe.createGeometry?.(g,spec.actor,...(spec.size??size),spec.angle):null;
+  const fixed=isBody(spec.angle);
+  if(fixed&&recipe.referenceViews?.length!==shot.frames)throw Error('Body camera needs the original view track');
+  const geometry=diagnostic?recipe.createGeometry?.(g,spec.actor,...(spec.size??size),fixed?'anatomy':spec.angle):null;
   if(diagnostic&&!geometry)throw Error('Anatomy camera unavailable for this rig');
   const observer=watchEvents(g);
   const frames=[],images=[];

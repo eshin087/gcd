@@ -241,6 +241,8 @@ export function installReviewTools({scope,title,context,play,stop,seek,showClean
     };
     if(showReview)actions.r=showReview;
     if(changeView)actions.v=changeView;
+    const isolate=$('isolate');
+    if(isolate&&!isolate.hidden)actions.i=()=>isolate.onclick();
     const trace=$('trace');
     if(trace&&!trace.hidden&&!trace.disabled&&!expanded()&&!inline())actions.t=()=>trace.onclick();
     const wipe=$('wipe');

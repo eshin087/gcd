@@ -6,6 +6,13 @@ const states = {
   guardBreak: 'Interrupted', bounce: 'Interrupted', broken: 'Interrupted',
 };
 
+// Keep the recorded move IDs intact, including the finisher sequence prefix.
+// Expand only the UI caption so old and new recordings read the same way.
+export function actionCaption(phase) {
+  const name = phase.name.replace(/^db:(.)/i, (_, c) => 'Finisher · ' + c.toUpperCase());
+  return phase.beat ? name + ' · ' + phase.beat : name;
+}
+
 export function actionPhase(actor, game) {
   const hero = actor === game.player;
   const state = hero ? actor.state : actor.mode ?? actor.state;

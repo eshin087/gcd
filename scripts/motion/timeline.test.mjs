@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { actionPhase, watchEvents } from './timeline.js';
+import { actionCaption, actionPhase, watchEvents } from './timeline.js';
+
+test('the inspector expands finisher IDs without changing the recorded data', () => {
+  const move = Object.freeze({ name: 'Db:rising Cut', beat: 2 });
+  assert.equal(actionCaption(move), 'Finisher · Rising Cut · 2');
+  assert.equal(actionCaption({ name: 'Db:whirl' }), 'Finisher · Whirl');
+  assert.equal(actionCaption({ name: 'True Frame (phase 4)' }), 'True Frame (phase 4)');
+  assert.equal(actionCaption({ name: 'Cleave', beat: 3 }), 'Cleave · 3');
+});
 
 test('player timeline reads simulation clock, guard cancel and chain independently', () => {
   const atk = {

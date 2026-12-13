@@ -50,6 +50,12 @@ The review server reads `library.json` from the capture folder. The `scope` is t
 
 Use `kind: "interface"` for full-screen recordings with a HUD. Each optional `regions` entry supplies the first applicable frame `from`, the left edge `x`, the vertical center `y` (both fractions of the original dimensions) and a magnification `scale`. Both panes use the same crop. Clean view always shows the full recording.
 
+### Unobstructed body views
+
+Press **I** or choose **Body only** to isolate the subject and use Back, Left, Front or Right. Press **I** again to return. When the other actor hides a gesture, the optional Body cameras show the measured surface from the front, back and both sides. They keep the subject’s initial facing and a fixed orthographic scale. They follow the production hips through a jump. Gameplay cameras remain available for judging the original framing and depth. The body views cannot tell you whether a foot slides against the floor.
+
+Record a production gameplay take first. For a humanoid with a geometry renderer, use `bodyViews(gameTake, angle, width / height)` from `record.js` as `referenceViews` on both builds. The angle IDs are `bodyFront`, `bodyLeft`, `bodyRight` and `bodyBack`. Match the gameplay take’s input, time and render draws, then check the pair before adding it to the library.
+
 ## New characters or review rounds
 
 Use the exported `launch`, `capture` on the returned object, `saveClip` and `readClip` from `capture.mjs`. Run the recorder from the game root. Mount trusted modules with `launch({recipes:{demo:absoluteFile}})`. Call `capture(root,spec,shot,{recipe:'demo',flags})`. The same input module runs in both builds.

@@ -1,5 +1,5 @@
 import {playbackClock} from './timeline.js';
-import {cameras,isSurface} from './record.js';
+import {cameras,isSurface,isBody} from './record.js';
 import {installSearch} from './search.js';
 import {library,openTake,reviewRoute,playlists} from './library.js';
 import {inspector,jump,canTransfer,frameLabel} from './inspector.js';
@@ -288,13 +288,31 @@ function progress(message,amount,image){
   else $('load').value=amount;
   if(image){$('image').hidden=false;$('image').src=image}
 }
+const bearings={game:'bodyBack',left:'bodyLeft',frontgame:'bodyFront',right:'bodyRight'};
+let sceneReturn;
 function camerasFor(wanted){
   const angles=Object.keys(entry.angles);
   $('cam').replaceChildren(...angles.map(v=>new Option(cameras[v],v)));
   $('cam').value=angles.includes(wanted)?wanted:entry.angle??angles[0];
-  for(const b of $('quickCam').children){
-    b.hidden=!angles.includes(b.dataset.cam);
-    pressed(b,b.dataset.cam===$('cam').value);
+  const angle=$('cam').value,solo=isBody(angle);
+  const isolate=$('isolate');
+  const paired=Object.keys(bearings).find(k=>bearings[k]===angle);
+  if(!solo)sceneReturn=angle;
+  else if(!angles.includes(sceneReturn)||bearings[sceneReturn]&&bearings[sceneReturn]!==angle)
+    sceneReturn=paired??'game';
+  isolate.hidden=!angles.some(isBody);
+  isolate.dataset.target=solo?sceneReturn:angles.includes(bearings[angle])?bearings[angle]:
+    angles.includes('bodyFront')?'bodyFront':angles.find(isBody)??'';
+  pressed(isolate,solo);
+  isolate.title=solo?'Return to '+cameras[sceneReturn]+' (I)':'Isolate the subject in four directions (I)';
+  $('quickCam').setAttribute('aria-label',solo?'Body camera':'Gameplay camera');
+  $('quickCam').title=solo?'These directions follow the subject’s starting pose. I returns to the scene.':
+    'Gameplay angles follow gcd’s starting direction. C cycles cameras.';
+  for(const b of $('quickCam').querySelectorAll('[data-cam]')){
+    const view=solo&&bearings[b.dataset.cam]||b.dataset.cam;
+    b.dataset.target=view;
+    b.hidden=!angles.includes(view);
+    pressed(b,view===angle);
   }
 }
 
@@ -312,6 +330,7 @@ async function load({angle,first=false,same=false}={}){
   for(const a of $('tour').children)a.setAttribute('aria-current',String(a.dataset.take===entry.name));
   const pair=Object.values(entry.angles)[0]?.length===2;
   if(!same){
+    sceneReturn=undefined;
     if(!first&&entry.kind==='interface')focusUI=false;
     role=first&&['player','boss'].includes(params.get('actor'))?params.get('actor'):entry.actor??'player';
     point=first&&params.get('point')||entry.point||prompts()[0]?.point||'palmR';
@@ -484,7 +503,7 @@ async function boot(){
   $('take').onchange=()=>load();
   $('cam').onchange=()=>load({same:true});
   for(const b of $('quickCam').children)b.onclick=()=>{
-    if($('cam').value!==b.dataset.cam)load({angle:b.dataset.cam,same:true});
+    if(!b.hidden&&b.dataset.target&&$('cam').value!==b.dataset.target)load({angle:b.dataset.target,same:true});
   };
   $('closeReview').onclick=()=>$('reviewDialog').close();
   for(const key of modes)$(key).onclick=()=>view(key);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {cameraFor,queryFor,watchRenderRandom} from './record.js';
+import {bodyViews,isBody,isSurface,cameraFor,queryFor,watchRenderRandom} from './record.js';
 
 test('a take preserves the setup and uses explicit URL flags',()=>{
   const shot={level:'ring',query:{stage:'lab'},combo:'a'};
@@ -79,4 +79,27 @@ test('a failed render restores the simulation stream and a partial plan is rejec
   assert.equal(n,5);
   assert.throws(close,/Missing presentation/);
   assert.ok(!Object.hasOwn(pipe,'render'));
+});
+
+test('body cameras keep the starting axes, scale and production hip track',()=>{
+  const ref={spec:{actor:'player'},profiles:{player:{scale:1}},frames:[0,1].map(i=>({
+    frame:i,combat:{player:[0,0,0,0,0,0,0,0,0,0,i*Math.PI]},
+    player:{points:{pelvis:[1+i,4*i,0],elbowR:[.75+i,4*i+1,0],head:[1+i,4*i+1,0],tip:[100,100,100]}}
+  }))};
+  const pos=(v,m)=>new THREE.Vector3(...v).applyMatrix4(new THREE.Matrix4().fromArray(m));
+  for(const [name,delta] of Object.entries({bodyFront:[0,0,1],bodyRight:[-1,0,0],bodyBack:[0,0,-1],bodyLeft:[1,0,0]})){
+    assert.ok(isBody(name)&&isSurface(name));
+    const [a,b]=bodyViews(ref,name);
+    assert.deepEqual(a.slice(0,12),b.slice(0,12));
+    assert.ok(pos([1,.055,0],a).length()<1e-9);
+    assert.ok(pos([2,4.055,0],b).length()<1e-9);
+    const near=pos([1+delta[0],.055,delta[2]],a);
+    assert.ok(Math.abs(near.x)<1e-9&&near.z<-.04);
+    const elbow=pos(ref.frames[0].player.points.elbowR,a);
+    assert.ok(elbow.y>.6&&elbow.y<.8,'A distant prop must not shrink the actor');
+  }
+  assert.ok(!isBody('anatomy')&&isSurface('anatomy')&&!isSurface('frontgame'));
+  assert.throws(()=>bodyViews(ref,'side'),/body camera/);
+  delete ref.frames[1].player.points.pelvis;
+  assert.throws(()=>bodyViews(ref,'bodyBack'),/pelvis/);
 });

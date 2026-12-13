@@ -1,5 +1,5 @@
 import {markers,distances,localCm,measure,chart,phaseRuns,highlights,overlay,lens} from './review.js';
-import {playbackClock} from './timeline.js';
+import {actionCaption,playbackClock} from './timeline.js';
 import {drawSplit,jointTrace} from './compare.js';
 import {retargetRecording} from './retarget.js';
 
@@ -133,7 +133,7 @@ export function inspector(take,role,point,mode,seek,focus){
     $('scrub').value=i;
     $('cursor').setAttribute('transform','translate('+(i*280/Math.max(last,1))+' 0)');
     $('phase').textContent=phase.label;
-    $('name').textContent=phase.name+(phase.beat?' · '+phase.beat:'');
+    $('name').textContent=actionCaption(phase);
     const windows=[];
     if(phase.cancel!=null)windows.push('Guard '+(phase.cancel?'open':'closed'));
     if(phase.chain!=null)windows.push('Chain '+(phase.chain?'open':'closed'));

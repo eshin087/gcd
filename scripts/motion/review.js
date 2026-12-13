@@ -13,7 +13,7 @@ Object.assign(markers,modelMarkers,{
   cuffGap:'Wrist span',elbowStepL:'L elbow shift',elbowStepR:'R elbow shift',
   cuff:'Right cuff',twist:'Glove roll',poleL:'Left elbow axis',poleR:'Right elbow axis',
   wheelFrontL:'Front left wheel',wheelFrontR:'Front right wheel',wheelRearL:'Rear left wheel',wheelRearR:'Rear right wheel',
-  root:'Root',cue:'Last Astra cue',effect:'Effect origin',sheath:'Scabbard',muzzleL:'Left emitter',muzzleR:'Right emitter',
+  root:'Root',propBase:'Prop base',priorMeet:'Parry point',cue:'Last Astra cue',effect:'Effect origin',sheath:'Scabbard',muzzleL:'Left emitter',muzzleR:'Right emitter',
   wheelMidL:'Middle left wheel',wheelMidR:'Middle right wheel',flight:'Moving shot',
   forePadL:'Left forepaw',forePadR:'Right forepaw',hindPadL:'Left hind paw',hindPadR:'Right hind paw',
   bootLowL:'Left boot base',bootLowR:'Right boot base',
