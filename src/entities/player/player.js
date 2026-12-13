@@ -3817,6 +3817,10 @@ export class Player {
         if (!a.hit && prevT <= end) this._tryHit(a);
         // the blade meets the world too (ADR-107): what it sweeps through is chipped, cut down, felled
         if (prevT <= end) this._cutWorld(a, sw, prevT);
+        // Only after the last collision sample. A late hit, a stopped blade or a ground slam isn't a whiff.
+        if (prevT <= end && t > end && armed && !a.hit && !a.wstop && !a.exec && !a.rip && !d.shards) {
+          this.game.fx?.astra?.mark('miss', sw.b, sw.pb);
+        }
         // (the arc bites as a cut lands: white-hot for 0.06 s of the attack clock after the contact)
         // (the instant slash draws one straight line instead of the crescent: slashFx.js; ?slash=arc the crescent)
         if (!this.slashFx?.owns(a)) this.fx.trail(sw.pa, sw.pb, sw.a, sw.b, d.kind, crit, true, a.hit && a.hitAt >= 0 && a.t - a.hitAt < 0.06);

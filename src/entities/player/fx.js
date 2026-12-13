@@ -939,6 +939,8 @@ export class PlayerFx {
     if (!this.add || !Number.isFinite(x + y + z)) return;
     // (never at the floor: a light ~0.3 m above the paving blows it out into a white disc)
     y = Math.max(0.75, y);
+    // Use the final crossing supplied by the contact pass. Mikiri has no parry options.
+    if (o && !o.light) this.game.fx?.astra?.mark('parry', { x, y, z });
     const n = Math.max(1, Math.min(6, Number.isFinite(chain) ? chain : 1));
     const fdx = Number.isFinite(dx) ? dx : 0, fdz = Number.isFinite(dz) ? dz : 0;
     const spray = o?.spray ?? (fdx || fdz ? SPRAY.set(fdx * 0.7, 0.6, fdz * 0.7) : null);
@@ -1075,6 +1077,7 @@ export class PlayerFx {
 
   /** Blocked blow: '#' sparks thrown off the guard, away from the attacker (nx, nz). */
   block(x, y, z, nx, nz, heavy) {
+    this.game.fx?.astra?.mark('guard', { x, y, z });
     const fx = this.add;
     if (!fx) return;
     const n = heavy ? 16 : 9;
