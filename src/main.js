@@ -16,6 +16,7 @@ import { ImpactRipple } from './render/impactRipple.js';
 import { StreakFx } from './entities/player/streakFx.js';
 import { TimeRip } from './entities/player/timeRip.js';
 import { stampUpdate, stampClear } from './combat/impactStamp.js';
+import { DuelContact } from './combat/duelContact.js';
 import { World } from './world/world.js';
 import { Player } from './entities/player/player.js';
 import { LEVELS, DEFAULT_LEVEL, getLevel, levelFromSearch, applyLevel, levelUrl, trainingUrl, withStage } from './levels/index.js';
@@ -207,6 +208,7 @@ async function boot() {
   // the boss slot (ARCHITECTURE.md → Levels): the wyrm or the level's own boss; game.boss is the same
   game.dragon = level.createBoss(game);
   game.boss = game.dragon;
+  if (STORE_BUILD || new URLSearchParams(location.search).get('duelContact') !== '0') game.duelContact = DuelContact.for(game);
   await step('interface');
   game.hud = new Hud(game);
   game.gamepad = new GamepadControls(game); // inert until a pad is connected and used
@@ -534,6 +536,7 @@ async function boot() {
     safe('flow', () => game.flow.update(dt, stepDt));
     safe('player', () => game.player.update(dt));
     safe('dragon', () => game.dragon.update(dt));
+    if (game.duelContact) safe('contact', () => game.duelContact.step());
     if (game.hauler) safe('hauler', () => game.hauler.update(dt));
   };
 
@@ -591,7 +594,8 @@ async function boot() {
 
     const tr = perf ? performance.now() : 0;
     pipeline.updateShadowCamera(viewAt ?? game.cameraRig.focus);
-    pipeline.render();
+    if (game.duelContact?.active) game.duelContact.render(pipeline);
+    else pipeline.render();
     if (perf) perf.add('render', performance.now() - tr);
     safe('lab', () => game.lab.postRender?.()); // the model viewer's sheet reads the frame back
     if (inspect.rect) inspect.draw();

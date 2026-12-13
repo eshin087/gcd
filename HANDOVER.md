@@ -192,6 +192,8 @@ not stack history here (that is the devlog's job). Keep each section short.
   follows the blade's path ON SCREEN; it is an ending slash, not a trace of the blade.
 - **[owner, 2026-11-30] The parry meets the blade in front and beats it away** (ADR-307, `?parryMove=b`). Do
   not bring back the rock-back or a contact beside the chest.
+  The visible crossing and spark adjustment in sword duels (ADR-duel-contact) runs after both actors.
+  Keep it out of the hit tests, event timings and next pose. Compare with `?duelContact=0` in development.
 - **[owner, 2026-12-02] Every parry shoves him back by its blow's weight** (ADR-parry-weight, `?parryWeight=b`):
   in five parries he moves five times (light 0.2 m, a string's last 0.3 m, a blue blow 0.95 m with a skid, dust
   and a furrow under each foot); the boss is thrown back to match. Picked over `a` (softer) and `0` (the even
