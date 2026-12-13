@@ -198,4 +198,73 @@ for (const [i, id] of order.entries()) {
 }
 assert.equal(new Rush(field.session(ss), '?rush=1').active, false);
 assert.equal(new Rush(ss, '?rush=1').id, 'scored');
+
+// Exit must not boot a non-rush page over a scored run. Only its own Recorder
+// may count a reload death, and only when the banked fight was live.
+{
+  const { Eligibility } = await H.imp('src/game/eligibility.js');
+  const previous = globalThis.location;
+  const targets = [];
+  let writes = 0;
+  const guarded = {
+    getItem: ss.getItem,
+    setItem: (k, v) => k === RUSH_KEY ? writes++ : ss.setItem(k, v),
+    removeItem: k => k === RUSH_KEY ? writes++ : ss.removeItem(k),
+  };
+  function open(query) {
+    const g = H.build('ash').game;
+    g.prefs = new Prefs(null);
+    globalThis.location = { href: 'https://example.invalid/game/' + query, assign: u => targets.push(new URL(u)) };
+    const p = g.practice = practicePlan(query);
+    g.records = new Records(null);
+    g.eligibility = new Eligibility(query);
+    g.rush = new Rush(p.session(guarded), query);
+    g.flow.recorder = new Recorder(g);
+    p.mount(g);
+    const ui = p.buttons || p.note;
+    return { ui, exit: ui.find(b => b.tagName === 'BUTTON' && /Exit|Rush/.test(b.textContent)) };
+  }
+  try {
+    Rush.start(field.session(ss), order, 'separate-practice');
+    const run = new Rush(ss, '?rush=1');
+    run.tick(2, true);
+    run.win({ eligible: true });
+    run.tick(3, true);
+    run.win({ eligible: true });
+    for (const live of [false, true]) {
+      run.tick(1.5, live);
+      const raw = ss.getItem(RUSH_KEY);
+      const query = live ? '?astraPractice=1&drill=guard&tech=draw' : '?astraPractice=1&level=city&rush=1&lab';
+      const { ui, exit } = open(query);
+      assert.match(exit.textContent, /Resume Rush/);
+      assert.ok(ui.textContent.includes(H.LEVELS[2].name));
+      assert.equal(ui.textContent.includes('one death'), live);
+      exit.onclick();
+      assert.equal(ss.getItem(RUSH_KEY), raw);
+      const url = targets.shift();
+      assert.equal(url.search, '?level=' + order[2] + '&rush=1');
+      const rec = new Recorder({ records: new Records(null), rush: new Rush(ss, url.search), eligibility: new Eligibility(url.search) });
+      assert.ok(rec.elig.eligible);
+      assert.equal(rec.reloadDeath, live);
+      assert.deepEqual(rec.rush.state, { ...JSON.parse(raw), live: false, deaths: Number(live) });
+      assert.equal(new Rush(ss, url.search).arrive(), false);
+    }
+    const ordinary = '?astraPractice=1&drill=field&stage=lab&level=city&heroLook=robe#view';
+    const { exit } = open(ordinary);
+    store.set(RUSH_KEY, JSON.stringify({ ...run.state, index: order.length }));
+    exit.onclick(); // stale button, refresh before leaving
+    assert.equal(targets.length, 0);
+    assert.equal(exit.textContent, 'Exit');
+    exit.onclick();
+    assert.equal(targets.shift().href, 'https://example.invalid/game/?level=city&heroLook=robe#view');
+    store.delete(RUSH_KEY);
+    const lesson = open('?astraPractice=1&drill=guard&heroLook=robe#view');
+    assert.equal(lesson.ui.textContent, 'StartNextFieldExit');
+    lesson.exit.onclick();
+    assert.equal(targets.shift().href, 'https://example.invalid/game/?heroLook=robe#view');
+    assert.equal(writes, 0);
+  } finally {
+    globalThis.location = previous;
+  }
+}
 console.log('Practice checks passed');
