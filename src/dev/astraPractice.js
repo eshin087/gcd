@@ -216,6 +216,18 @@ class Practice {
     game.events.on('game:retry', () => { this.kind = this.source = null; });
     const style = document.createElement('style');
     style.textContent = `
+      #astra-field { position:fixed; top:env(safe-area-inset-top,0px); left:50%; transform:translateX(-50%);
+        z-index:30; background:#17130fef; color:#efd29d; font:12px/1.5 monospace; white-space:nowrap;
+        box-sizing:border-box; padding:0 8px; pointer-events:auto }
+      .ab-title.gm > #astra-field { z-index:auto }
+      @media(max-width:1180px) {
+        .ab-title.gm > #astra-field { position:static; transform:none; flex:none; align-self:center;
+          text-align:center; margin-bottom:5px; max-width:100% !important }
+      }
+      @media(max-width:540px) {
+        .ab-title.gm > #astra-field ~ .gm-top { flex-wrap:wrap; justify-content:center; gap:6px 14px }
+        .ab-title.gm > #astra-field ~ .gm-top .gm-corner { flex-wrap:wrap; justify-content:center; gap:4px }
+      }
       .ab-banner .recap.on { white-space:normal; overflow-wrap:anywhere; padding:0 3vw; color:#ddd6c8 }
       #astra-practice { position:fixed; z-index:18; top:18%; left:2vw; width:min(350px,42vw);
         box-sizing:border-box; padding:10px 13px; border-left:2px solid #dcad68; color:#fff7df;
@@ -234,7 +246,7 @@ class Practice {
     document.head.append(style);
     if (!this.lesson) {
       const note = document.createElement('aside');
-      note.style.cssText = 'position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:30;background:#17130fef;color:#efd29d;font:12px/1.5 monospace;white-space:nowrap;padding:0 8px';
+      note.id = 'astra-field';
       note.textContent = 'PRACTICE · no saved progress ';
       const exit = document.createElement('button');
       exit.style.cssText = 'background:#26221d;color:#ffe2ae;border:1px solid #77634a;font:inherit;cursor:pointer';
@@ -243,6 +255,7 @@ class Practice {
       note.append(exit);
       document.body.append(note);
       this.note = note;
+      this.title = document.querySelector?.('.ab-title.gm');
       this.exit = exit;
       this.refreshExit();
       return;
@@ -335,6 +348,12 @@ class Practice {
   update(dt) {
     const g = this.game;
     if (!this.lesson) {
+      // On narrow titles, make space in the layout. A fixed notice can
+      // otherwise cover the logo and the buttons in the top corner.
+      if (this.title) {
+        const host = g.state === 'title' ? this.title : document.body;
+        if (this.note.parentNode !== host) host.prepend(this.note);
+      }
       const hidden = !['title', 'paused', 'dead', 'victory'].includes(g.state);
       if (this.note.hidden !== hidden) this.note.hidden = hidden;
       return;
