@@ -40,6 +40,8 @@ class Hinge {
     this.from = vector();
     this.to = vector();
     this.swing = rotation();
+    this.heldLean = rotation();
+    this.heldLift = rotation();
     this.saved = [rotation(), rotation(), rotation(), rotation()];
     this.firstLean = rotation();
     this.firstLift = rotation();
@@ -121,6 +123,9 @@ class Hinge {
     }
     if (this.repel(target.waist, target.neck, target.radius * 1.12)) moved = true;
     if (this.repel(target.neck, target.skull, target.radius * 0.91)) moved = true;
+    // Only an obstruction by the other actor warrants a different
+    // return path. Do not move the other wrist to fix a local sleeve.
+    this.crossDepth = this.buried;
     if (this.repel(this.waist, this.neck, this.radius * 1.13, true)) moved = true;
     if (this.repel(this.neck, this.skull, this.radius * 0.98, true)) moved = true;
     return moved;
@@ -156,6 +161,22 @@ class Hinge {
   limit(q, max) {
     const angle = q.angleTo(identity);
     if (angle > max) q.slerp(identity, 1 - max / angle);
+  }
+
+  hold() {
+    this.heldLean.copy(this.lean);
+    this.heldLift.copy(this.lift);
+  }
+
+  fade(k, bias = 0) {
+    this.lean.copy(this.heldLean).slerp(identity, 1 - k);
+    this.lift.copy(this.heldLift).slerp(identity, 1 - k);
+    if (this.pair) this.lift.set(this.lift.x, 0, 0, this.lift.w).normalize();
+    else if (bias) {
+      this.lift.premultiply(this.turn.setFromAxisAngle(xAxis, bias));
+      this.limit(this.lift, 0.84);
+    }
+    this.update();
   }
 
   apply(weight) {
@@ -312,6 +333,49 @@ export class ContactPose {
       gap = this.measure();
     }
     return gap;
+  }
+
+  // The blend out of a crossing can cut through a shoulder, even
+  // when both end poses clear it. Separate on the actual blended pose.
+  // Use the same held rotations for every sample to avoid accumulating
+  // correction or snapping back to the crossing when the actors part.
+  recover(k, first) {
+    const a = this.hero, b = this.foe;
+    if (first) {
+      a.hold();
+      b.hold();
+    }
+    a.fade(k);
+    b.fade(k);
+    let loss = this.separate();
+    if (loss <= 0.004 || b.pair) return;
+
+    // Trapped between an elbow and the torso. Try moving the incoming
+    // wrist above or below the obstruction, keeping the joint limits.
+    for (let side = 1; side >= -1; side -= 2) {
+      a.firstLean.copy(a.lean); a.firstLift.copy(a.lift);
+      b.firstLean.copy(b.lean); b.firstLift.copy(b.lift);
+      a.fade(k);
+      b.fade(k, side * 0.25);
+      const next = this.separate();
+      if (next + 0.001 < loss) {
+        loss = next;
+        if (loss <= 0.004) break;
+      } else {
+        a.lean.copy(a.firstLean); a.lift.copy(a.firstLift);
+        b.lean.copy(b.firstLean); b.lift.copy(b.firstLift);
+        a.update(); b.update();
+      }
+    }
+  }
+
+  separate() {
+    const a = this.hero, b = this.foe;
+    for (let i = 0; i < 16; i++) {
+      const moved = b.clear(a);
+      if (!a.clear(b) && !moved) break;
+    }
+    return Math.max(a.crossDepth, b.crossDepth);
   }
 
   apply(k) {
