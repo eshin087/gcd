@@ -212,6 +212,19 @@ export class MotionTrack {
       if (cut) this.land(p, attack);
       if (key === 'roll') this.clearFloor(p.rig);
       if (key === 'charge') pose.hand.y += 0.009 * Math.sin(a.t * 6.2);
+    } else if (key === 'bounce') {
+      // The strike can reverse into recoil in the middle of a cut.
+      // Start at the last fitted grip and follow the combat clock.
+      const u = smoothstep(this.age, 0, 0.143);
+      pose.chest.setFromEuler(this.angle.set(-0.214, -0.36, 0.064, 'YXZ'));
+      pose.hand.set(-0.296, 0.251, 0.287);
+      pose.edge.setFromEuler(this.angle.set(-1.184, -0.61, 0, 'YXZ'));
+      pose.pair = 0;
+      pose.pole = 0.58;
+      pose.free.set(0.344, -0.068, 0.316);
+      pose.blend(this.from, 1 - u);
+      pose.hand.z += 0.34 * u * (1 - u);
+      pose.blend(this.base, smoothstep(this.age, 0.152, 0.39));
     } else if (key === 'block') {
       // Carry the free hand into the existing guard. Let the contact
       // layer turn both arms together if the opponent meets the guard.

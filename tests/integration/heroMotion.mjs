@@ -207,6 +207,7 @@ function guardEntry(id, scene, hz) {
   G.allowHitstop = true;
   assert.ok(training.run(scene));
   let entries = 0;
+  let recoil = 0, last = null;
   for (let frame = 0; frame < 3 * hz; frame++) {
     const active = view.active;
     for (let i = 0; i < step.n; i++) {
@@ -217,12 +218,30 @@ function guardEntry(id, scene, hz) {
     }
     const before = snapshot(p.rig);
     h.draw({ render() {
+      if (p.state === 'bounce') {
+        // Work relative to the root, excluding knockback and camera shear.
+        assert.ok(h.visible && h.arms, 'lost fitted arms on recoil');
+        const r = p.rig, local = r.root.matrixWorld.clone().invert();
+        const wrists = ['L', 'R'].map(s => at(r.arms[s].fore, -DIM.foreArm).applyMatrix4(local));
+        if (last) {
+          for (let i = 0; i < 2; i++) {
+            const speed = wrists[i].distanceTo(last[i]) * hz;
+            assert.ok(speed < 15, id + ' recoil wrist jump at ' + hz + ' Hz on frame ' + frame);
+          }
+        }
+        last = wrists;
+        recoil++;
+        check(g, id + ' recoil at ' + hz + ' Hz', frame, false);
+        return;
+      }
+      last = null;
       if (!view.active || !h.visible || !h.arms) return;
       if (!active && view.kind === 'approach') entries++;
       check(g, id + ' ' + scene + ' at ' + hz + ' Hz', frame, false);
     } }, view);
     assert.deepEqual(snapshot(p.rig), before, 'guard pose leaked into gameplay');
   }
+  if (scene === 'trade') assert.ok(recoil >= hz * 0.2, 'missing recoil frames');
   return entries;
 }
 
@@ -230,6 +249,7 @@ for (const hz of [30, 60, 120]) {
   const n = guardEntry('ash', 'parry', hz) + guardEntry('starless', 'blockString', hz) +
     guardEntry('grove', 'perfectParry', hz);
   assert.ok(n > 0, 'no guard entry at ' + hz + ' Hz');
+  guardEntry('starless', 'trade', hz);
 }
 
 assert.equal(moves.size, 13, [...moves].join(', '));
