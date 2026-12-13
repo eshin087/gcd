@@ -17,6 +17,11 @@ Use the original burst if the actors separate too far or an incompatible action 
 Apply the rotations for rendering and restore them even if drawing fails. A grounded hit
 can also turn the recipient's upper body briefly. This adds no scene nodes or extra passes.
 
+Check separation again on the blend out of the crossing. Two clear end poses can overlap
+in between. Start each sample at the same held correction scaled by the remaining weight.
+If an elbow and the torso trap the incoming edge, also check an arc above and below it.
+Keep a hand on its grip throughout and return to the live guard on the final frame.
+
 **Consequences**
 
 The next tick still sees the original poses. Effects that read the combat event keep its

@@ -10,6 +10,7 @@ costs, hit-stop and parry windows unchanged. Leave other encounters on their own
 
 **Tested by:** `node tests/integration/duelContact.mjs .` replays the same fights with the
 view disabled and enabled. It compares combat state and events, checks wrist attachment,
-visible crossings and transform restoration, and checks the roster filter. Compare
+visible crossings and transform restoration, and checks the roster filter. Measure the
+clearance of both sleeves, the head and the chest as each contact blends out. Compare
 `?level=ash&stage=lab&show=parry` with `&duelContact=0` for a visual check. Also inspect
 `blockString`, `trade` and `hit`. Transitions into special counters still use their own clips.

@@ -19,6 +19,22 @@ const local = r => [r.chest, r.sword, r.arms.R.upper, r.arms.L.upper]
 const swords = ['ash', 'starless', 'grove'];
 const seen = new Set();
 let contacts = 0, frames = 0, widest = 0;
+
+// Test the blended return itself. Two clear endpoints can still put
+// the edge through a sleeve or the chest on the frames in between.
+const along = (node, y) => new THREE.Vector3(0, y, 0).applyMatrix4(node.matrixWorld);
+function recoveryGap(start, end, rig) {
+  const scale = new THREE.Vector3().setFromMatrixColumn(rig.chest.matrixWorld, 0).length();
+  const margin = (a, b, radius) =>
+    closestOnSegments(start, end, a, b, new THREE.Vector3(), new THREE.Vector3()) / scale - radius;
+  const neck = along(rig.chest, 0.205);
+  const sleeve = ({ upper, fore }) => Math.min(
+    margin(along(upper, 0), along(fore, 0), 0.09),
+    margin(along(fore, 0), along(fore, -DIM.foreArm), 0.09));
+  return Math.min(sleeve(rig.arms.L), sleeve(rig.arms.R),
+    margin(along(rig.pelvis, -0.02), neck, 0.18), margin(neck, along(rig.chest, 0.455), 0.145));
+}
+let releases = 0;
 function checkDraw(g) {
   const v = g.duelContact;
   const { hero, foe } = v.pose;
@@ -32,6 +48,13 @@ function checkDraw(g) {
     frames++;
     seen.add(v.kind);
     hands.forEach((args, i) => assert.ok(held[i].distanceTo(grip(...args)) < 1e-6, 'grip slipped'));
+    if (v.release >= 0 && v.kind !== 'approach' && g.player.state !== 'flurry') {
+      const edge = a.blade ?? a.sword;
+      const outward = recoveryGap(at(edge, DIM.bladeBase), at(edge, DIM.drawnTip), b);
+      const incoming = recoveryGap(at(b.sword, s.guard), at(b.sword, s.tip), a);
+      assert.ok(Math.min(outward, incoming) > 0, v.kind + ' recovery overlap ' + Math.min(outward, incoming));
+      releases++;
+    }
     if (v.weight < 1 || !['parry', 'trade', 'ward', 'guard'].includes(v.kind)) return;
     const edge = a.blade ?? a.sword;
     const p = new THREE.Vector3(), q = new THREE.Vector3();
@@ -81,6 +104,7 @@ for (const { id } of LEVELS) {
   assert.deepEqual(play(id, true), off, id + ': state, hit-stop or event drift');
   for (const kind of ['guard', 'trade', 'parry', 'hurt']) assert.ok(seen.has(kind), id + ': missing ' + kind);
 }
+assert.ok(releases >= 40, 'no release samples');
 assert.ok(contacts >= 15, 'missing a primary contact');
 assert.equal(errors.length, 0, errors.join('\n'));
-console.log(`Contact view: ${contacts} crossings, ${frames} frames, widest gap ${widest.toFixed(4)}, ${LEVELS.length} levels checked`);
+console.log(`Contact view: ${contacts} crossings, ${releases} recoveries, ${frames} frames, widest gap ${widest.toFixed(4)}, ${LEVELS.length} levels checked`);

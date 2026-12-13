@@ -84,46 +84,48 @@ export class DuelContact {
     draw(point.x, point.y, point.z, o);
   }
 
+  approach(g, p, d) {
+    const previous = this.active ? this.lift : 0;
+    this.lift = 0;
+    this.active = false;
+    // During a guard, keep an approaching silhouette outside the
+    // sleeves. No crossing or spark before the game awards one.
+    if (d.mode !== 'act' || !(p.state === 'block' || (p.state === 'idle' && p.time - p.rmb.parryT <= DEFENSE.parryWindow)) ||
+      p.position.distanceToSquared(d.position) > 9 || !this.accepts(d)) return;
+    const { hero, foe } = this.pose;
+    this.pose.read(p, d);
+    // An incoming thrust on a raised guard can otherwise turn
+    // overhead in one frame. Ease up over the last few frames of
+    // the wind-up, only for a real close approach along the centre.
+    const act = d.brain.act;
+    const dir = foe.to.subVectors(foe.end, foe.start).transformDirection(hero.inverse);
+    if (act && !foe.pair && dir.z < -0.94 && p.time - p.rmb.parryT <= DEFENSE.parryWindow) {
+      for (const beat of act.beats) {
+        if (beat.done || beat.feint || !beat.def?.zone || beat.def.cast || beat.def.projectile) continue;
+        this.lift = 1 - smoothstep(beat.impact - act.t, 0.023, 0.126);
+        break;
+      }
+    }
+    const delta = g.timeScale === 0 || g.debugTimeScale === 0 ? 0 : g.realDt * 15;
+    this.lift = THREE.MathUtils.clamp(this.lift, previous - delta, previous + delta);
+    if (this.lift > 0) {
+      this.pose.prepare(this.lift);
+      this.active = true;
+    }
+    for (let i = 0; i < 4; i++) {
+      const moved = hero.clear(foe);
+      if (!foe.clear(hero) && !moved) break;
+      this.active = true;
+    }
+    this.kind = 'approach';
+    this.weight = 1;
+  }
+
   // Run after both actors and before the particle and light pools advance.
   step() {
     const g = this.game, p = g.player, d = g.dragon;
-    if (!this.pending && (!this.active || this.kind === 'approach')) {
-      const previous = this.active ? this.lift : 0;
-      this.lift = 0;
-      this.active = false;
-      // During a guard, keep an approaching silhouette outside the
-      // sleeves. No crossing or spark before the game awards one.
-      if (d.mode !== 'act' || !(p.state === 'block' || (p.state === 'idle' && p.time - p.rmb.parryT <= DEFENSE.parryWindow)) ||
-        p.position.distanceToSquared(d.position) > 9 || !this.accepts(d)) return;
-      const { hero, foe } = this.pose;
-      this.pose.read(p, d);
-      // An incoming thrust on a raised guard can otherwise turn
-      // overhead in one frame. Ease up over the last few frames of
-      // the wind-up, only for a real close approach along the centre.
-      const act = d.brain.act;
-      const dir = foe.to.subVectors(foe.end, foe.start).transformDirection(hero.inverse);
-      if (act && !foe.pair && dir.z < -0.94 && p.time - p.rmb.parryT <= DEFENSE.parryWindow) {
-        for (const beat of act.beats) {
-          if (beat.done || beat.feint || !beat.def?.zone || beat.def.cast || beat.def.projectile) continue;
-          this.lift = 1 - smoothstep(beat.impact - act.t, 0.023, 0.126);
-          break;
-        }
-      }
-      const delta = g.timeScale === 0 || g.debugTimeScale === 0 ? 0 : g.realDt * 15;
-      this.lift = THREE.MathUtils.clamp(this.lift, previous - delta, previous + delta);
-      if (this.lift > 0) {
-        this.pose.prepare(this.lift);
-        this.active = true;
-      }
-      for (let i = 0; i < 4; i++) {
-        const moved = hero.clear(foe);
-        if (!foe.clear(hero) && !moved) break;
-        this.active = true;
-      }
-      this.kind = 'approach';
-      this.weight = 1;
-      return;
-    }
+    this.recovering = false;
+    if (!this.pending && (!this.active || this.kind === 'approach')) return this.approach(g, p, d);
     if (!this.accepts(d)) {
       if (this.pending) this.flush(false);
       this.active = false;
@@ -146,6 +148,7 @@ export class DuelContact {
       return;
     }
 
+    const first = this.release < 0;
     if (p.state === 'flurry' && this.high && !this.pending) {
       // The answer owns the hero immediately. Give the opponent a
       // brief return from the high guard as the answer passes.
@@ -162,8 +165,18 @@ export class DuelContact {
       // Carry the last correction out on the live animation. Chasing
       // separating actors after the pause would pull their arms back.
       this.weight = 1 - smoothstep(this.age - this.release, 0, 0.083);
-      if (this.weight <= 0) { this.active = false; return; }
+      if (this.weight <= 0) {
+        this.active = false;
+        return this.approach(g, p, d);
+      }
       pose.read(p, d, false);
+      if (p.state === 'flurry') {
+        pose.hero.hold();
+        pose.foe.hold();
+      } else {
+        pose.recover(this.weight, first);
+        this.recovering = true;
+      }
     } else {
       const gap = pose.solve(p, d, !!this.pending, this.kind, this.high);
       this.active = gap <= 0.065;
@@ -174,7 +187,7 @@ export class DuelContact {
 
   render(pipeline) {
     try {
-      this.pose.apply(this.weight);
+      this.pose.apply(this.recovering ? 1 : this.weight);
       pipeline.render();
     } finally {
       this.pose.restore();
