@@ -222,6 +222,11 @@ async function boot() {
     game.hauler = new HaulerShow(game, haulerFromSearch(location.search));
   }
 
+  // ADR-astra-cast. Review on the source server only, outside either bundle.
+  if (!STORE_BUILD && import.meta.url?.endsWith('/src/main.js') && new URLSearchParams(location.search).get('astraCast') === '1') {
+    const { installAstraCast } = await import(new URL('./dev/astraCast/index.js', import.meta.url));
+    installAstraCast(game);
+  }
   // AUTO quality (render/autoQuality.js, ADR-200): the render scale follows the frame time
   const screenRatio = () => Math.min(devicePixelRatio || 1, CONFIG.render.maxPixelRatio);
   game.autoQ = new AutoQuality(CONFIG.autoQuality, { cap: screenRatio(), floor: floorFromSearch(location.search), autoShadow: game.settings.autoShadow });

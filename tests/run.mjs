@@ -142,6 +142,7 @@ const TASKS = [
   ['bossmotion 1/3', ['tests/integration/bossMotionAll.mjs', '.', 'lord,saint,fox'], {}, 164],
   ['bossmotion 2/3', ['tests/integration/bossMotionAll.mjs', '.', 'duel,veil,city'], {}, 94],
   ['bossmotion 3/3', ['tests/integration/bossMotionAll.mjs', '.', 'woke,asc,sheath'], {}, 80],
+  ['astracast', ['tests/integration/astraCast.mjs', '.'], {}, 45],
   ['cost', ['tests/integration/cost.mjs', '.', 'all'], {}, 24],
   ['glyphcheck', ['tests/glyphcheck.mjs', '.'], {}, 1],
   ['changelogcheck', ['tests/changelogcheck.mjs', '.'], {}, 1],
