@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>gcd · Motion Lab</title>
+<link rel="stylesheet" href="./motion.css">
+<link rel="stylesheet" href="./home.css">
+<script type="module" src="./home.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="brand"><b>gcd<span>_</span></b> <span>ASTRA 6.3</span> <i>/</i> MOTION LAB</div>
+  <span id="source"></span>
+</div></header>
+<main class="wrap">
+  <section class="intro">
+    <div>
+      <div class="eyebrow" id="edition">Local animation review</div>
+      <h1>Motion Lab</h1>
+      <p id="about">Compare each take at the same frame. Open a question to pause on the joint or event it describes.</p>
+    </div>
+    <div class="summary">
+      <div class="pair"><span class="amber">● &nbsp;Production</span><span class="mint">● &nbsp;Candidate</span></div>
+      <div id="counts">Reading the recordings…</div>
+      <div class="thin"><span id="done"></span></div>
+    </div>
+  </section>
+  <section id="first" class="panel" hidden>
+    <div>
+      <div class="eyebrow">Start here</div>
+      <h2 id="firstTitle"></h2>
+      <p>Each question jumps to a frame. Use <kbd>]</kbd> for the next take and <kbd>U</kbd> to skip picks you’ve saved.</p>
+    </div>
+    <div class="links"><a id="firstLink">Begin review →</a></div>
+  </section>
+  <div id="groups"></div>
+  <section class="help">
+    <h2>Review controls</h2>
+    <div class="keys"><span><kbd>Space</kbd> Play / pause</span> <span><kbd>[</kbd> <kbd>]</kbd> Take</span>
+      <span><kbd>J</kbd> <kbd>L</kbd> Review stop</span> <span><kbd>C</kbd> Camera</span> <span><kbd>/</kbd> Find take</span> <span><kbd>O</kbd> Hide overlays</span>
+      <span><kbd>H</kbd> Clean view</span> <span><kbd>N</kbd> Notes</span> <span><kbd>?</kbd> All shortcuts</span>
+    </div>
+    <p>Notes and picks stay in this browser. Choose <b>Copy all for Codex</b> from any take to collect feedback across the review. Use TXT to keep a backup.</p>
+  </section>
+</main>
+<template id="row"><article class="panel">
+  <a class="photo" href="#"><img alt=""><div class="tag"></div><span aria-hidden="true">▶</span></a>
+  <div class="info">
+    <div class="meta"></div><h2></h2><p></p><div class="links"></div>
+  </div>
+</article></template>
+</body></html>

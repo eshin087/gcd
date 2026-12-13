@@ -1,0 +1,308 @@
+import {shots, schedule} from './takes.js';
+import {details} from './detail.js';
+import {profileFor, sampleRig} from './rig.js';
+import {actionPhase, watchEvents} from './timeline.js';
+import {createConstraints} from './constraints.js';
+
+const size = [960,540];
+// The camera labels refer to gcd's starting orientation. Keep the axes
+// fixed through a turn, including when the inspector changes actors.
+const orbit = {left:-Math.PI/2, right:Math.PI/2, frontgame:Math.PI};
+export const pairedCameras = {
+  close:'Close-up', game:'Gameplay · Back', left:'Gameplay · Left',
+  frontgame:'Gameplay · Front', right:'Gameplay · Right'
+};
+export const isSurface=angle=>['anatomy','hand','handBack'].includes(angle);
+export const cameras = {
+  ...pairedCameras, anatomy:'Anatomy · surface', hand:'Hand · inside', handBack:'Hand · outside', front:'Model · Front', side:'Model · Side', back:'Model · Back', quarter:'Model · Three-quarter'
+};
+const nextPaint = () => new Promise(resolve => requestAnimationFrame(resolve));
+
+// Orbital inspection runs after simulation. Leaving a side view in the game
+// between ticks changes the camera-facing lean, which can change the next hit.
+export function orbitGameplay({cameraRig,camera,THREE},angle){
+  const q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),orbit[angle]);
+  camera.position.sub(cameraRig.focus).applyQuaternion(q).add(cameraRig.focus);
+  camera.quaternion.premultiply(q);
+  camera.updateMatrixWorld();
+}
+
+export function cameraFor(g,spec,shot){
+  const {angle,actor}=spec;
+  if(angle==='game'||isSurface(angle))return;
+  const {player:p,dragon:d,THREE,U,camera:cam,pipeline}=g;
+  const target=new THREE.Vector3(),forward=target.clone(),v=target.clone();
+  const focus=actor==='boss'?d:p;
+  const radius=shot.radius??(shot.air?8.6:shot.art||shot.finisher?8:focus===d&&d.model?12:focus===d&&d.h?10:5.65);
+  const yaw={front:0,side:Math.PI/2,back:Math.PI,quarter:Math.PI/4}[angle];
+  const move=shot.movement||spec.name==='footwork'||shot.solo;
+  const base=cam.position.clone(),rotation=cam.quaternion.clone();
+  const bodies=[p,d].filter(a=>a.lean&&a._updateLean);
+  const saved=bodies.map(()=>({}));
+  const uniforms=['uCamPos','uFocus','uCamRight','uCamUp','uBladeUp','uPlayerScreen','uBossScreen']
+    .map(key=>[U[key].value,U[key].value.clone()]);
+  const render=pipeline.render;
+  const screen=(a,u,height)=>{
+    v.copy(a.position);
+    v.y+=height;
+    const depth=v.dot(forward)-cam.position.dot(forward);
+    v.project(cam);
+    u.set(.5*v.x+.5,.5*v.y+.5,depth,height===0?1:0);
+  };
+  pipeline.render=function(...args){
+    base.copy(cam.position);
+    rotation.copy(cam.quaternion);
+    for(const [live,backup] of uniforms)backup.copy(live);
+    bodies.forEach((a,i)=>Object.assign(saved[i],a.lean));
+    try{
+      if(Object.hasOwn(orbit,angle))orbitGameplay(g,angle);
+      else{
+        const a=focus.position,b=focus===d?p.position:d.position;
+        target.copy(a);
+        target.y+=shot.centerY??(d.h&&focus===d?1.75:1.04);
+        if(Number.isFinite(yaw)) {
+          const t=focus.yaw+yaw;
+          cam.position.set(target.x+radius*Math.sin(t),target.y+.44,target.z+radius*Math.cos(t));
+        } else {
+          if(!move) {
+            target.x+=Math.max(-.94,Math.min(.94,(b.x-a.x)*.34));
+            target.z+=Math.max(-.88,Math.min(.88,(b.z-a.z)*.34));
+          }
+          const t=shot.look??(move?2.54:1.85);
+          cam.position.set(target.x+radius*Math.sin(t),target.y+radius*(shot.lift??.19),target.z+radius*Math.cos(t));
+        }
+        cam.lookAt(target);
+        cam.updateMatrixWorld();
+        U.uFocus.value.copy(target);
+      }
+      U.uCamPos.value.copy(cam.position);
+      U.uCamRight.value.setFromMatrixColumn(cam.matrixWorld,0).normalize();
+      U.uCamUp.value.setFromMatrixColumn(cam.matrixWorld,1).normalize();
+      U.uBladeUp.value.set(0,1,0).lerp(U.uCamUp.value,.55).normalize();
+      cam.getWorldDirection(forward);
+      screen(p,U.uPlayerScreen.value,1);
+      screen(d,U.uBossScreen.value,0);
+      for(const a of bodies){
+        a._updateLean();
+        a.object3d.updateMatrixWorld(true);
+      }
+      return render.apply(this,args);
+    }finally{
+      cam.position.copy(base);
+      cam.quaternion.copy(rotation);
+      cam.updateMatrixWorld();
+      for(const [live,backup] of uniforms)live.copy(backup);
+      bodies.forEach((a,i)=>{
+        Object.assign(a.lean,saved[i]);
+        a.object3d.updateMatrixWorld(true);
+      });
+    }
+  };
+}
+
+// Solve in playback order, never in seek order. Cached and fresh recordings both
+// run the current constraints so an edit can be reviewed against identical input.
+function correction(profile, dt,create=createConstraints) {
+  const solver = create();
+  let prev;
+  return pose => {
+    const {points,metrics} = pose;
+    const ik = solver.step(points,{
+      dt, plantL:metrics.plantL, plantR:metrics.plantR, handL:points.offGrip,
+      humanoid:profile.family === 'humanoid', limits:profile.limits,
+      locomotion:profile.id==='gcd' && (pose.travel?.grounded ?? ['Idle','Move','Sprint'].includes(pose.phase?.label))
+    });
+    const drift = {};
+    for (const s of ['L','R']) {
+      const p = ik.points['ankle'+s], q = prev?.ik.points['ankle'+s];
+      drift[s] = p && q && metrics['plant'+s] && prev.metrics['plant'+s]
+        ? Math.hypot(p[0]-q[0],p[2]-q[2]) : null;
+    }
+    pose.ik = {...ik,drift};
+    prev = pose;
+  };
+}
+
+export function solveRecording(take) {
+  for (const actor of ['player','boss']) {
+    const step=correction(take.profiles[actor],1/take.fps);
+    for (const frame of take.frames) step(frame[actor]);
+  }
+  return take;
+}
+
+// The snapshot is taken before draw-only pose modifiers restore the graph.
+// Keep confirmed combat facts separate from the visible contact landmark.
+function performer(actor,g,dt,extra){
+  const history={};
+  let prev;
+  return ()=>{
+    const pose=sampleRig(actor,prev,dt);
+    prev=pose;
+    const root=actor.rig?.root??actor.object3d;
+    pose.rootInverse=root?.matrixWorld?.clone().invert().toArray()??null;
+    pose.phase=actionPhase(actor,g);
+    if(extra)Object.assign(pose.points,extra(g));
+    details(actor,pose,g.THREE,history);
+    if(actor===g.player) {
+      pose.travel={grounded:actor.anim.key==='loco'&&['idle','run','sprint'].includes(actor.state),
+        velocity:[actor.groundVel.x,actor.groundVel.z],locked:!!actor.lockOn};
+      if(actor.atk?.def && ['attack','heavy'].includes(actor.state)){
+        const {def,t}=actor.atk;
+        pose.clip={name:actor.anim.atkAnim?.clip??def.name,move:def.name,t,variant:actor.anim.atkVar??0};
+      }
+    }
+    return pose;
+  };
+}
+
+export function queryFor(spec,shot,flags={}){
+  const q=new URLSearchParams({level:shot.level??'ash',autoq:'0',fpscap:'0',...shot.query,...flags});
+  if(shot.combo)q.set('combo',shot.combo);
+  return q;
+}
+
+export async function prepare(w,spec,shot,recipe={}){
+  const g=w.__game,p=g.player,d=g.dragon;
+  const [width,height]=spec.size??size;
+  if(!Object.hasOwn(cameras,spec.angle))throw Error('Unknown camera');
+  if(spec.expect && !g[spec.expect])throw Error('Candidate unavailable · '+spec.expect);
+  if(d.glb && !d.glb.ready) {
+    const deadline=performance.now()+25000;
+    while(!d.glb.ready){
+      if(performance.now()>deadline)throw Error('The creature skin did not load');
+      await new Promise(resolve=>setTimeout(resolve,40));
+    }
+  }
+  g.input.mouse.ndcX=0;
+  g.input.mouse.ndcY=.35;
+  g.gamepad.update=()=>{};
+  g.applyQuality?.();
+  g.pipeline.setSize(width,height,1);
+  g.camera.aspect=width/height;
+  g.camera.updateProjectionMatrix();
+  const fps=shot.fps??60;
+  const tick=(step=1/fps)=>{g.flow.resume?.(); w.__tick(step,1,true)};
+  if(recipe.prepare){
+    await recipe.prepare(g,shot,w.__tick);
+  } else {
+    if(g.flow.state!=='boss')g.flow.debug.toState('boss');
+    w.__tick();
+    d.debug.setAI(false);
+    p.debug.god=true;
+    w.__tick(1/60,20);
+    g.input.releaseVirtual();
+    d.debug.setAI(false);
+    g.gamepad.update=()=>g.mouseGround.set(d.position.x,0,shot.aimBack?p.position.z+3:d.position.z);
+    p.debug.teleport(0,shot.dist/2);
+    p.yaw=shot.aimBack?0:Math.PI;
+    d.position.set(0,0,-shot.dist/2);
+    g.cameraRig.snap(p.position);
+    for(let i=0;i<fps+Math.round(.18*fps);i++){
+      tick();
+    }
+    p.debug.god=false;
+  }
+  cameraFor(g,spec,shot);
+  return tick;
+}
+
+function combat(g){
+  const p=g.player,d=g.dragon;
+  return {
+    player:[p.hp,p.guard,p.state,p.stateT,p.atk?.t,p.isInvulnerable(),p.iframeT,p.position.x,p.position.y,p.position.z,p.yaw],
+    boss:[d.hp,d.posture,d.mode??d.state,d.phase,d.brain?.act?.t,d.position.x,d.position.y,d.position.z,d.yaw],
+    flow:g.state,level:g.level.id,flasks:p.flasks,
+    clock:d.brain?.action?.t??d.move?.t??null,pause:g.hitstopTimer
+  };
+}
+
+// Exposed to the offline recorder too. One logical step and one render per
+// picture. A different state, clock or hit fails the pairing check in pair.js.
+export async function session(w,spec,shot=shots[spec.name],recipe={}) {
+  const tick=await prepare(w,spec,shot,recipe),g=w.__game;
+  const fps=shot.fps??60;
+  const player=performer(g.player,g,1/fps),boss=performer(g.dragon,g,1/fps,recipe.points);
+  const profiles={player:profileFor(g.player),boss:profileFor(g.dragon)};
+  const input=recipe.input?recipe.input(g,shot): (recipe.schedule??schedule)(g,spec.name);
+  const matrix=new g.THREE.Matrix4();
+  const diagnostic=isSurface(spec.angle);
+  const geometry=diagnostic?recipe.createGeometry?.(g,spec.actor,...(spec.size??size),spec.angle):null;
+  if(diagnostic&&!geometry)throw Error('Anatomy camera unavailable for this rig');
+  const observer=watchEvents(g);
+  const frames=[],images=[];
+  const pipeline=g.pipeline,zoom=pipeline.updateZoomArt;
+  const own=Object.hasOwn(pipeline,'updateZoomArt');
+  let row;
+  pipeline.updateZoomArt=function(...args){
+    const photo=geometry?.draw(recipe.referenceViews?.[frames.length]);
+    if(geometry&&!photo)throw Error('Actor hidden at frame '+frames.length);
+    if(photo)images.push(photo.image);
+    const view=photo?.view??matrix.multiplyMatrices(g.camera.projectionMatrix,g.camera.matrixWorldInverse).toArray();
+    row={frame:frames.length,time:g.time,steps:g.simSteps,view,player:player(),boss:boss(),combat:combat(g)};
+    return zoom.apply(this,args);
+  };
+  return {
+    images,frames,
+    step(i){
+      if(frames.length!==i)throw Error('Nonsequential input');
+      input(i);
+      row=null;
+      tick(shot.steps?.[i]??1/fps);
+      if(!row)throw Error('The presentation pass did not run');
+      row.events=observer.drain();
+      if(recipe.inspect)row.observations=recipe.inspect(g,i);
+      frames.push(row);
+      if(!spec.screen&&!geometry)images.push(g.renderer.domElement.toDataURL('image/jpeg',spec.quality??.88));
+      return row;
+    },
+    close(){
+      if(own)pipeline.updateZoomArt=zoom;
+      else delete pipeline.updateZoomArt;
+      geometry?.dispose();
+      observer.dispose();
+      return {spec,seed:633,fps,profiles,frames,images};
+    }
+  };
+}
+
+// No persistent game state is shared between takes or with the viewer.
+// The bootstrap page replaces both storage objects before importing game code.
+export async function record(spec,signal,progress){
+  const frame=document.createElement('iframe');
+  const [width,height]=spec.size??size;
+  frame.width=width;
+  frame.height=height;
+  frame.inert=true;
+  frame.title='Isolated simulation';
+  const shot=shots[spec.name];
+  frame.src=new URL('./engine.html?'+queryFor(spec,shot),import.meta.url).href;
+  document.body.append(frame);
+  const w=frame.contentWindow;
+  let recording;
+  try{
+    const deadline=performance.now()+45000;
+    while(!w.__game||!w.__tick){
+      await nextPaint();
+      signal.throwIfAborted();
+      if(performance.now()>deadline)throw Error('Game boot timed out. Check WebGL and the local server.');
+    }
+    progress('Staging the fighters');
+    recording=await session(w,spec,shot);
+    for(let i=0;i<shot.frames;i++){
+      signal.throwIfAborted();
+      recording.step(i);
+      if(i%5===0){
+        progress('Recording '+(i+1)+' / '+shot.frames,(i+1)/shot.frames,recording.images[i]);
+        await nextPaint();
+      }
+    }
+    const take=recording.close();
+    recording=null;
+    return solveRecording(take);
+  }finally{
+    recording?.close();
+    w.__game?.renderer?.forceContextLoss?.();
+    frame.remove();
+  }
+}

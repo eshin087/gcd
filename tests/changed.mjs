@@ -41,6 +41,8 @@ export const RULES = [
   // the history's fragments (ADR-history-fragments): changelogcheck reads them all, the dev server serves
   // changes/ to WHAT'S NEW
   [/^(changes|docs\/(devlog|adr|roadmap))\//, ['changelogcheck']],
+  [dir('scripts/motion'), ['motioncheck']],
+  [file('tests/motioncheck.mjs'), ['motioncheck']],
   [file('scripts/history.mjs'), ['changelogcheck', 'servecheck', 'pagecheck']],
   [/^(scripts\/gcd-sync\.mjs|tests\/synccheck\.mjs|\.claude\/settings\.json|\.codex\/hooks\.json|AGENTS\.md)$/, ['synccheck']],
   [/^(scripts\/serve|scripts\/moves\/(decide|clipServe)|tests\/servecheck)\.mjs$/, ['servecheck']], // the dev server and the decision page's: this PC only, no private files, no crash on a bad range

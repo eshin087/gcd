@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Motion Lab · gcd / Astra 6.3</title>
+  <link rel="stylesheet" href="./motion.css">
+  <link rel="stylesheet" href="./clean.css">
+  <link rel="stylesheet" href="./tools.css">
+  <script type="module" src="./app.js"></script>
+  <link rel="stylesheet" href="./library.css">
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="brand"><b>gcd<span>_</span></b> <span>ASTRA 6.3</span> <i>/</i> <span id="edition">MOTION LAB</span></div>
+  <nav><button id="findTake" aria-keyshortcuts="/" aria-haspopup="dialog" title="Search the complete review">Find take <kbd>/</kbd></button><button id="help" title="Keyboard shortcuts (?)" aria-haspopup="dialog">Shortcuts <kbd>?</kbd></button><a id="back" href="/">← Back to game</a><button id="copy" disabled>Copy frame link</button><label class="withImages" title="Include footage for the offline template. Model views export both versions."><input type="checkbox" id="include">Include frames</label><button id="save" disabled>Export JSON ↓</button></nav>
+</div></header>
+<main class="wrap">
+  <div class="bar heading">
+    <div><div class="eyebrow">gcd &nbsp; / &nbsp; ANIMATION AUDIT</div><h1>Motion Lab</h1></div>
+    <div class="options">
+      <label id="buildLabel" hidden>Review<select id="round" aria-label="Review phase"></select></label>
+      <div class="takeMenu">
+        <label for="take">Take <span id="takeIndex"></span><span class="takeHints"><kbd>[</kbd> Prev &nbsp; <kbd>]</kbd> Next</span></label>
+        <div class="takeRow">
+          <button id="backTake" aria-label="Previous take" title="Previous take ( [ )" aria-keyshortcuts="[">‹</button>
+          <select id="take" aria-label="Take"></select>
+          <button id="forwardTake" aria-label="Next take" title="Next take ( ] )" aria-keyshortcuts="]">›</button>
+        </div>
+      </div>
+      <label>Camera <kbd>C</kbd><select id="cam" aria-label="Camera" aria-keyshortcuts="C Shift+C"></select></label>
+      <button id="record" title="Run the same inputs again with a fresh game">↻ Record again</button>
+    </div>
+  </div>
+  <div class="grid">
+    <section class="panel brief" id="brief" aria-labelledby="briefTitle">
+      <div class="bar"><h2 id="briefTitle">What to review</h2><span>Click to jump <kbd>R</kbd></span></div>
+      <div id="reviewPrompts" aria-live="polite"></div>
+    </section>
+    <section class="panel monitor" aria-label="Take viewer">
+      <div class="bar modelBar">
+        <div id="views" role="group" aria-label="Model view">
+          <button id="split" aria-pressed="false">Compare</button>
+          <button id="before" aria-pressed="false">Production</button>
+          <button id="after" aria-pressed="false">Astra</button>
+          <button id="audit" aria-pressed="true">Rig audit</button>
+          <button id="transfer" aria-pressed="false">Transfer rig</button>
+        </div>
+        <span id="modeInfo">Original mesh with guides</span>
+      </div>
+      <div class="watchBar">
+        <div class="watchTitle"><strong id="watchName">Take</strong><span id="watchMode"></span></div>
+        <div id="quickCam" role="group" aria-label="Gameplay camera" title="Gameplay angles follow gcd’s starting direction. C cycles cameras.">
+          <button data-cam="close">Close</button>
+          <button data-cam="game">Back</button>
+          <button data-cam="left">Left</button>
+          <button data-cam="frontgame">Front</button>
+          <button data-cam="right">Right</button>
+          <button data-cam="anatomy" hidden>Anatomy</button>
+          <button data-cam="hand" hidden>Hand</button>
+          <button data-cam="handBack" hidden>Reverse</button>
+        </div>
+        <div class="watchButtons">
+          <button id="inlineClean" aria-keyshortcuts="O" aria-pressed="false" title="Hide overlays without expanding the video (O)"><span id="inlineLabel">Hide overlays</span> <kbd>O</kbd></button>
+          <button id="clean" aria-label="Clean view" aria-pressed="false" aria-keyshortcuts="H" title="Show only footage. Tap the video, H or Esc to restore controls." disabled><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 8V3h5m6 0h5v5m0 4v5h-5m-6 0H2v-5"/></svg>Clean view <kbd>H</kbd></button>
+        </div>
+      </div>
+      <div id="stage">
+        <img id="image" alt="Recorded game frame" hidden>
+        <svg id="guides" viewBox="0 0 960 540" aria-hidden="true"></svg>
+        <div class="badge" id="stamp" hidden></div>
+        <button id="zoom" aria-pressed="true" hidden>4× detail</button>
+        <div id="lens" hidden><img id="crop" alt=""><svg id="detail" viewBox="0 0 240 170" aria-hidden="true"></svg></div>
+        <div id="pair" hidden>
+          <div class="half amber">
+            <img alt="Original game model"><svg viewBox="0 0 480 540" aria-hidden="true"></svg><strong></strong>
+            <div class="loupe"><img alt=""><svg viewBox="0 0 180 108" aria-hidden="true"></svg></div>
+          </div>
+          <div class="half mint">
+            <img alt="Second recorded version"><svg viewBox="0 0 480 540" aria-hidden="true"></svg><strong></strong>
+            <div class="loupe"><img alt=""><svg viewBox="0 0 180 108" aria-hidden="true"></svg></div>
+          </div>
+        </div>
+        <div id="busy"><div><div id="feedback" role="status">Starting a local recording</div><progress id="load" max="1"></progress></div></div>
+      </div>
+      <div class="transport bar">
+        <div class="keys">
+          <button id="play" title="Play or pause (space)" aria-label="Play" disabled>▶</button>
+          <button id="prev" title="One frame back (left arrow)" aria-label="Previous frame" disabled>❮</button>
+          <button id="next" title="One frame forward (right arrow)" aria-label="Next frame" disabled>❯</button>
+          <output id="counter">F — / —</output>
+        </div>
+        <div class="keys">
+          <button class="amber" id="actual" aria-pressed="true">Game rig</button>
+          <button class="mint" id="solved" aria-pressed="true">IK preview</button>
+          <button id="pointer" aria-pressed="true">Pointer</button>
+          <button id="loop" aria-pressed="true" title="Loop this take">Loop</button>
+          <select id="rate" aria-label="Playback speed"><option value=".1">0.1×</option><option value=".25">0.25×</option><option value=".4">0.4×</option><option value=".5">0.5×</option><option value=".75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+        </div>
+      </div>
+      <div id="geometryKey" hidden><b>Diagnostic surface</b> <span>Right arm</span><span>Glove</span><span>Wrist seam</span><span>Left arm</span><span id="gripKey" hidden>Prop</span></div>
+      <div id="compareHint" hidden></div>
+      <div class="keyStrip"><span><kbd>Space</kbd> Play / pause</span><span><kbd>[</kbd> <kbd>]</kbd> Take</span><span><kbd>C</kbd> Camera</span><span><kbd>R</kbd> Review</span><span><kbd>−</kbd> <kbd>+</kbd> Speed</span><span><kbd>←</kbd> <kbd>→</kbd> Frame</span><span><kbd>J</kbd><kbd>L</kbd> Stop</span><span><kbd>N</kbd> Notes</span></div>
+      <div class="timeline">
+        <div class="track">
+          <div id="beats"></div><div id="pins"></div>
+          <input type="range" id="scrub" aria-label="Frame" min="0" max="1" value="0" disabled>
+        </div>
+        <div id="legend"></div>
+        <div class="bar summary"><span class="tiny">Combat events</span><span id="parity"></span></div>
+        <div id="events"></div>
+      </div>
+      <div class="tourBar" hidden><div id="tour" aria-label="Review shortcuts"></div><span id="progressMark"></span></div>
+    </section>
+    <aside class="panel" aria-label="Pose inspector">
+      <div class="bar actors"><button id="player" aria-pressed="true">gcd</button><button id="boss" aria-pressed="false">Shen Hui</button></div>
+      <div class="section" id="action">
+        <div class="bar"><span class="tiny">Current action</span><span id="phase"></span></div>
+        <h2 id="name">Preparing take…</h2>
+        <div id="windows">Reading combat timing</div>
+      </div>
+      <div class="section" id="verdict" hidden>
+        <div class="bar"><span class="tiny">Your pick</span><span id="picked"></span><button id="unseen" aria-keyshortcuts="U">Next open <kbd>U</kbd></button></div>
+        <div class="bar choices"><button data-pick="keep">Keep Astra</button><button data-pick="change">Revise</button><button data-pick="stock">Keep live</button></div>
+      </div>
+      <div id="notesPanel" class="section">
+        <div class="bar"><label for="takeNotes">Take notes <kbd>N</kbd></label><span id="saved" role="status"></span></div>
+        <div class="bar noteTake"><b id="noteTake"></b><button id="stampNote" title="Insert the current frame, actor, camera and view (Shift + N)">+ Frame</button></div>
+        <textarea id="takeNotes" rows="3" placeholder="What should change in this take?" aria-describedby="saved"></textarea>
+        <div class="bar noteActions">
+          <button id="copyNotes" title="Copy feedback for every take, grouped by title">Copy all for Codex <span id="noteCount"></span></button>
+          <button id="downloadNotes" title="Download all notes as a text file" aria-label="Download all notes">TXT ↓</button>
+        </div>
+      </div>
+      <div class="section detail">
+        <label>Track a point<select id="point" aria-label="Track a point"></select></label>
+        <div id="meter"></div>
+        <svg id="spark" viewBox="0 0 280 56" preserveAspectRatio="none" aria-label="Measurements over this take"></svg>
+        <div id="note"></div>
+      </div>
+      <div class="section">
+        <div class="bar"><span class="tiny">Jump to a check</span><span id="count"></span></div>
+        <div id="checks"></div>
+      </div>
+    </aside>
+  </div>
+  <footer><span>Notes save in this browser. Copy all for Codex, then paste into the chat.</span><span id="evidence"></span><span id="explainer">IK moves only the cyan guide. The recorded character stays unchanged.</span></footer>
+</main>
+<div id="flash" role="status" hidden></div>
+<dialog id="reviewDialog" class="brief" aria-labelledby="reviewTitle">
+  <div class="bar"><h2 id="reviewTitle">What to review</h2><button id="closeReview" aria-label="Close review">✕</button></div>
+  <div id="reviewChoices"></div>
+  <p>Select a frame to pause there, or press R to return.</p>
+</dialog>
+<dialog id="catalog" aria-labelledby="findTitle">
+  <div class="bar"><h2 id="findTitle">Find a take</h2><button id="closeCatalog" aria-label="Close search">✕</button></div>
+  <input type="search" id="lookup" placeholder="Try sprint, elbow, Shen Hui or Phase 4" aria-label="Search by move, actor or check" autocomplete="off">
+  <div id="matchCount" role="status"></div>
+  <div id="matches"></div>
+</dialog>
+<dialog id="shortcuts" aria-labelledby="shortcutTitle">
+  <div class="bar"><h2 id="shortcutTitle">Keyboard shortcuts</h2><button id="closeHelp" aria-label="Close shortcuts">✕</button></div>
+  <dl>
+    <dt><kbd>Space</kbd></dt><dd>Play or pause</dd>
+    <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Previous or next take</dd>
+    <dt><kbd>−</kbd> <kbd>+</kbd> <kbd>1</kbd></dt><dd>Slower, faster, normal speed</dd>
+    <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Step one frame, or ten with Shift</dd>
+    <dt><kbd>0</kbd> <kbd>End</kbd></dt><dd>First or last frame</dd>
+    <dt><kbd>J</kbd> <kbd>L</kbd></dt><dd>Previous or next guided review stop</dd>
+    <dt><kbd>E</kbd> <kbd>Shift E</kbd></dt><dd>Next or previous combat event</dd>
+    <dt><kbd>R</kbd></dt><dd>What to review, including in Clean view</dd>
+    <dt><kbd>C</kbd> <kbd>Shift C</kbd></dt><dd>Next or previous camera</dd>
+    <dt><kbd>/</kbd></dt><dd>Search all takes by name, actor or question</dd>
+    <dt><kbd>Z</kbd></dt><dd>4× detail or magnify the practice text</dd>
+    <dt><kbd>U</kbd></dt><dd>Next take without a pick</dd>
+    <dt><kbd>V</kbd></dt><dd>Compare, production or candidate</dd>
+    <dt><kbd>A</kbd></dt><dd>Switch actor</dd>
+    <dt><kbd>O</kbd></dt><dd>Hide overlays at the current size</dd>
+    <dt><kbd>H</kbd></dt><dd>Expand clean view or return</dd>
+    <dt><kbd>N</kbd> <kbd>Shift N</kbd></dt><dd>Write a note, or tag this frame and write</dd>
+    <dt><kbd>Esc</kbd></dt><dd>Leave notes, controls guide or clean view</dd>
+    <dt><kbd>?</kbd></dt><dd>Show or hide these shortcuts</dd>
+  </dl>
+  <p>Notes save as you type in this browser. Use + Frame to tag a moment and TXT to keep a backup. Copy all for Codex puts every take’s feedback on your clipboard.</p>
+</dialog>
+<dialog id="copyFallback" aria-labelledby="copyTitle">
+  <div class="bar"><h2 id="copyTitle">Copy your notes</h2><button id="closeFallback" aria-label="Close notes preview">✕</button></div>
+  <p>Clipboard access is unavailable. Copy the selected text or download a TXT file.</p>
+  <textarea id="noteOutput" readonly rows="10" aria-label="All take notes"></textarea>
+</dialog>
+</body>
+</html>

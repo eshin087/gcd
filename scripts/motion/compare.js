@@ -1,0 +1,199 @@
+import {solveRecording} from './record.js';
+import {markers, orange, cyan, project} from './review.js';
+
+// Standard portable Motion Lab imports need matching embedded data URLs.
+// The faster local library uses Blob URLs, which are scoped to the current tab.
+async function embed(url) {
+  if(url.startsWith('data:'))return url;
+  const blob=await (await fetch(url)).blob();
+  return new Promise((resolve,reject)=>{
+    const read=new FileReader();
+    read.onload=()=>resolve(read.result);
+    read.onerror=()=>reject(read.error);
+    read.readAsDataURL(blob);
+  });
+}
+
+export async function captureExport(take,selection,include=false) {
+  const {images,corrected,sizes,dispose,...data}=take;
+  const report={...data,...selection,version:7};
+  if(!include)return report;
+  // The portable template reads pose.points as the measured body. Give
+  // each film its own measurements, then solve its optional IK overlay.
+  // Otherwise the second film inherits the first film's original skeleton.
+  function build(after){
+    const layer=after?data.comparison:data;
+    const item={...report,spec:{...layer.spec,build:after?'Astra':'Game'},query:layer.query,digest:layer.digest};
+    if(!corrected)return item;
+    item.frames=data.frames.map(row=>{
+      const {comparison,...out}=row;
+      if(after)out.observations=comparison;
+      for(const k of ['player','boss']){
+        const {skin,...p}=row[k];
+        if(after&&skin){
+          const {points,metrics,contact,issues,rootInverse}=skin;
+          Object.assign(p,{points,metrics,contact,issues,rootInverse});
+        }
+        out[k]=p;
+      }
+      return out;
+    });
+    return item.profiles?solveRecording(item):item;
+  }
+  const pictures=[images,...corrected?[corrected]:[]];
+  return Promise.all(pictures.map(async (list,i)=>({
+    ...build(i===1),images:await Promise.all(list.map(embed))
+  })));
+}
+
+const safe = v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const ring = (x,y,r,color)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="none" stroke="#040b11" stroke-width="6"/>'+
+  '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="none" stroke="'+color+'" stroke-width="3"/>';
+const limit=(x,min,max)=>Math.max(min,Math.min(max,x));
+
+function pointerAt(x,y,name,color,joint,anchorX,anchorY) {
+  if(x<0 || x>480 || y<0 || y>540) return '';
+  // The same labels occupy the same place in both panes. Keep hip labels
+  // left of the landing and lean labels above the line they describe.
+  const dir=anchorX>(joint==='compression'?200:240)?-1:1, w=limit(name.length*9.4+30,100,178);
+  const left=limit(anchorX+dir*60-(dir<0?w:0),10,470-w);
+  const threshold=joint==='lean'?140:joint==='turn'||joint.startsWith('roll')?270:241;
+  const below=anchorY<threshold;
+  const top=limit(anchorY+(below?64:-94),anchorY>=270?200:55,489);
+  const line='M'+x+' '+y+' L'+(x+dir*40)+' '+(top+19)+' H'+(dir<0?left+w:left);
+  return '<path d="'+line+'" fill="none" stroke="#030910" stroke-width="5"/><path d="'+line+'" fill="none" stroke="'+color+'" stroke-width="2"/>'+
+    ring(x,y,13,color)+'<circle fill="'+color+'" cx="'+x+'" cy="'+y+'" r="2.8"/>'+
+    '<rect x="'+left+'" y="'+top+'" width="'+w+'" height="38" rx="7" fill="#06121af5" stroke="'+color+'"/>'+
+    '<text x="'+(left+w/2)+'" y="'+(top+25)+'" text-anchor="middle" font-family="Consolas,monospace" font-size="16" font-weight="bold" fill="'+color+'">'+safe(name)+'</text>';
+}
+
+// Each dial resets to twelve o'clock on the preceding sample. The wedge
+// is the actual signed angle in model space, independent of the camera.
+function twistDial(deg,color,left,low) {
+  if (deg==null) return '';
+  const a=deg*Math.PI/180,x=39*Math.sin(a),y=-39*Math.cos(a);
+  return '<g transform="translate('+(left?65:415)+' '+(low?461:114)+')">'+
+    '<circle r="46" fill="#060f19ed" stroke="#4b6577"/>'+
+    '<path d="M-38 0h5 M38 0h-5 M0 38v-5 M0 -39V0" fill="none" stroke="#98afbd" stroke-width="1.8"/>'+
+    '<path d="M0 0V-39 A39 39 0 0 '+Number(a>0)+' '+x+' '+y+'Z" stroke="'+color+'" fill="'+color+'" fill-opacity=".35" stroke-width="2"/>'+
+    '<circle cx="'+x+'" cy="'+y+'" r="4" fill="'+color+'"/>'+
+    '<text y="24" text-anchor="middle" font-size="16" font-weight="bold" font-family="Consolas,monospace" stroke="#060f19" stroke-width="4" paint-order="stroke" fill="'+color+'">'+Math.abs(deg).toFixed(1)+'°</text></g>';
+}
+
+// Signed angle of the shoulder line, seen from above. The white dash is
+// neutral. In the new pose the orange dash retains the old orientation.
+function shoulderDial(deg,prior,color,left,low){
+  if(deg==null)return '';
+  const bar=(angle,stroke,style)=>'<path transform="rotate('+(-angle)+')" d="M-37 0 H37" stroke="'+stroke+'" '+style+'/>';
+  if(!Number.isFinite(deg))return '';
+  const a=deg*Math.PI/180;
+  return '<g transform="translate('+(left?65:415)+' '+(low?450:110)+')">'+
+    '<circle r="46" fill="#060f19ed" stroke="#4b6577"/>'+
+    bar(0,'#c5d3e0','stroke-dasharray="3 4"')+
+    (prior==null?'':bar(prior,orange,'stroke-width="2" stroke-dasharray="5 4"'))+
+    bar(deg,color,'stroke-width="3"')+
+    '<g font-family="Consolas,monospace" font-weight="bold" text-anchor="middle">'+
+    '<g transform="translate('+35*Math.cos(a)+' '+(-35*Math.sin(a))+')"><circle r="10" fill="'+color+'"/>'+
+    '<text y="5" font-size="15" fill="#071019">R</text></g>'+
+    '<text y="64" font-size="16" fill="'+color+'" stroke="#060f19" stroke-width="4" paint-order="stroke">'+deg.toFixed(1)+'°</text></g></g>';
+}
+
+// A single crop for both panes. Whenever possible keep both landmarks
+// inside the viewport, even on a frame with a large correction.
+export function placement(f,actor,joint,angle) {
+  const pose=f[actor],contact=joint==='contact';
+  const a=project(contact?pose.contact.point:pose.points[joint],f.view);
+  const b=pose.skin&&project(contact?pose.skin.contact.point:pose.skin.points[joint],f.view);
+  const hip=project(pose.points.pelvis,f.view);
+  // Both hand cameras already track the palm. The hip can be several
+  // screens away and would drag the fingers to the edge on each turn.
+  const hand=angle==='hand'||angle==='handBack';
+  let center=hand?(angle==='handBack'?534:480):hip?.[0]??480;
+  if(a&&!hand)center=limit(center,a[0]-180,a[0]+180);
+  if(a&&b&&!hand){
+    const low=Math.max(a[0],b[0])-210,high=Math.min(a[0],b[0])+210;
+    center=low>high?(low+high)/2:limit(center,low,high);
+  }
+  return {a,b,hand,offset:Math.round(limit(center-240,0,480))};
+}
+
+export function visibleInView(row,actor,key,angle,split){
+  const {a,b,offset}=placement(row,actor,key,angle);
+  const low=split?offset:0, high=split?offset+480:960;
+  const inside=p=>!!p&&p[0]>low+9&&p[0]<high-9&&p[1]>39&&p[1]<530;
+  return inside(a)&&(!split||inside(b));
+}
+
+export function drawSplit(root,take,index,actor,joint,shown) {
+  const f=take.frames[index],pose=f[actor];
+  const title=joint==='contact'?pose.contact.label:markers[joint]??'Landmark';
+  const {a,b,hand,offset}=placement(f,actor,joint,take.spec.angle);
+  const [anchorX,anchorY]=a??b??[0,0];
+  const left=anchorX-offset>240, low=anchorY<270;
+  for (let i=0;i<2;i++) {
+    const panel=root.children[i], point=i?b:a, color=i?cyan:orange;
+    const [img,svg,caption,detail]=panel.children;
+    img.src=(i?take.corrected:take.images)[index];
+    img.style.left=(-offset/4.8)+'%';
+    caption.textContent=take.labels?.[i]??(i?'After · Astra':'Before · game');
+    img.alt=caption.textContent+' · '+actor;
+    svg.innerHTML=shown.pointer&&point ? pointerAt(point[0]-offset,point[1],title,color,joint,anchorX-offset,anchorY) : '';
+    if(shown.pointer && point && joint==='turn'){
+      const body=i?pose.skin.points:pose.points;
+      const other=project(body.shoulderL,f.view);
+      if(other)svg.innerHTML='<path d="M'+(other[0]-offset)+' '+other[1]+' L'+(point[0]-offset)+' '+point[1]+'" stroke="'+color+'" stroke-width="2.5"/>'+
+        ring(other[0]-offset,other[1],5,color)+svg.innerHTML;
+      svg.innerHTML+=shoulderDial((i?pose.skin:pose).metrics.turn,i?pose.metrics.turn:null,color,!left,low);
+    }
+    if(shown.pointer && point && pose.points.head && joint==='lean') {
+      const body=i?pose.skin.points:pose.points;
+      const base=project(body.pelvis,f.view);
+      const vertical=project([body.pelvis[0],body.head[1],body.pelvis[2]],f.view);
+      if(base && vertical) {
+        const start='M'+(base[0]-offset)+' '+base[1]+' L';
+        svg.innerHTML='<path d="'+start+(vertical[0]-offset)+' '+vertical[1]+'" stroke="#fff" stroke-opacity=".75" stroke-dasharray="4 5" stroke-width="1.5"/>'+
+          '<path d="'+start+(point[0]-offset)+' '+point[1]+'" stroke="'+color+'" stroke-width="2.5"/>'+ring(base[0]-offset,base[1],6,color)+svg.innerHTML;
+      }
+    }
+    if(!hand && shown.pointer && point && /^(compression|fence|cuff|twist|palm|wrist|elbow|pole|bend|flex|roll|knee|ankle|boot)/.test(joint)){
+      const body=i?pose.skin.points:pose.points;
+      const bending=/^(bend|flex|pole|elbow|knee)/.test(joint);
+      const side=/[LR]$/.test(joint)?joint.at(-1):['twist','cuff'].includes(joint)?'R':'L';
+      const links=/^(compression|bend|ankle|knee|boot)/.test(joint)?['hip'+side,'knee'+side,'ankle'+side]:['shoulder'+side,'elbow'+side,'palm'+side];
+      const arc=links.map(key=>project(body[key],f.view));
+      if(arc.every(Boolean)){
+        const dots=bending?[arc[0],arc[2]]:[arc[1]];
+        svg.innerHTML='<polyline points="'+arc.map(([x,y])=>(x-offset)+','+y).join(' ')+'" stroke="'+color+'" fill="none" stroke-width="2.5"/>'+
+          dots.map(([x,y])=>ring(x-offset,y,5,color)).join('')+svg.innerHTML;
+      }
+    }
+    if(i && shown.pointer && a && b && Math.hypot(a[0]-b[0],a[1]-b[1])>=4){
+      // Same projected location as the left pane. The inset retains it too.
+      svg.innerHTML='<circle cx="'+(a[0]-offset)+'" cy="'+a[1]+'" r="10" fill="none" stroke="'+orange+'" stroke-width="2" stroke-dasharray="4 3"/>'+svg.innerHTML;
+    }
+    if(shown.pointer && point && /^(pole|flex|roll|twist|cuff)/.test(joint)){
+      const angle=(i?pose.skin:pose).metrics[joint];
+      svg.innerHTML+=twistDial(angle,color,!left,low);
+    }
+    const visible=point&&point[0]>=offset&&point[0]<=offset+480&&point[1]>=0&&point[1]<=540;
+    detail.hidden=!(shown.zoom && shown.pointer && visible);
+    if(!detail.hidden) {
+      // Center one common 4× crop between the two poses. Both circles
+      // stay in frame through the crouch and the return to standing.
+      const [ax,ay]=a??point, [bx,by]=b??point;
+      const x=limit((ax+bx)/2,point[0]-18,point[0]+18);
+      const y=limit((ay+by)/2,point[1]-9,point[1]+9);
+      const [crop,dot]=detail.children;
+      crop.src=img.src;
+      detail.classList.toggle('bottom',anchorY<270);
+      detail.classList.toggle('right',!left);
+      crop.style.transform='translate('+100*(22.5-x)/960+'%,'+100*(13.5-y)/540+'%)';
+      const dx=4*(point[0]-x),dy=4*(point[1]-y);
+      const rx=4*(ax-x),ry=4*(ay-y);
+      // Retain the original point as a dashed ring in the corrected inset.
+      const ghost=i && Math.hypot(dx-rx,dy-ry)>4 ?
+        '<g stroke="'+orange+'" stroke-width="2" stroke-dasharray="4 3" fill="none"><circle cx="'+(90+rx)+'" cy="'+(54+ry)+'" r="11"/><path d="M'+(90+rx)+' '+(54+ry)+'L'+(90+dx)+' '+(54+dy)+'"/></g>' : '';
+      dot.innerHTML=ghost+ring(90+dx,54+dy,11,color);
+    }
+  }
+}
