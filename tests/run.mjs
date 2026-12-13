@@ -100,6 +100,7 @@ const TASKS = [
   ['lord pace', [LORD, '.', 'pace'], {}, 116],
   ['world', ['tests/integration/world.mjs', '.', 'all'], { GCD_SKIP: 'budget' }, 201],
   ['city pace', [CITY, '.', 'pace'], {}, 121],
+  ['astrahero', ['tests/integration/astraHero.mjs', '.'], {}, 35], // paired production moves and draw restoration
   ['integ hero + world', [INTEG, '.', INTEG_2.join(',')], {}, 428],
   ['sheath', ['tests/integration/sheath.mjs', '.', 'all'], {}, 124],
   ['lord fxlooks', [LORD, '.', 'fxlooks'], { GCD_FX: FX_TERRAIN.map((k) => `!${k}`).join(',') }, 72],
