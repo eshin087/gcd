@@ -17,7 +17,7 @@ Raining Suns follow the next hand in the live sequence. Only a successful launch
 The outgoing shot keeps its simulated height, including the fixed height for grounded shots. A fan
 shares its release at the palm. Each trail samples the shot on its actual substeps, including the
 return path. On burst, the last position sheds falling sparks. An uncued fizzle keeps its quiet exit.
-The observer ignores other levels' projectiles, including Xin Yi's, and leaves Heaven's Lantern alone.
+The observer leaves Xin Yi's projectiles and Heaven's Lantern alone.
 
 At 30 Hz the fire field can age two simulation steps together, longer than the one-and-a-half steps
 of the last blast drawing. Omit the one-frame body on intermediate steps. The drifting motes and the
@@ -26,6 +26,14 @@ outside the last sixth that fades during the pending update. Restore the shared 
 anything else. At 55% fire-field occupancy, Tian Lei's Sun halves its disc and ring samples and skips
 the floor glow and winding strands. Its bright centre, outside radius and straight stroke remain.
 The cue clock and collision checks keep their original timing.
+
+Shen Hui's Ash Crescent has the same split-step problem. Its steel edge and the white cross on the
+projectile use a static mark in the existing fire pool. The mark prints at full heat on the next field
+update and retires on the following positive step. A pause holds it. Only the final simulation step
+submits marks. If a flash occurred earlier in the frame, its first visible cross still opens at full
+size at the original flash point. The cross keeps its original age and expires on the usual clock.
+The blade follows the final simulated position. The normal and reduced previews both retain these
+marks. Other moves, other duelists and ordinary lights and flares keep their existing drawing path.
 
 **Consequences.** No new timing signal, renderer pass, mesh, sound, camera impulse or gameplay event.
 The game continues to draw its dangerous edges and cues. Only added particles compete for the preview

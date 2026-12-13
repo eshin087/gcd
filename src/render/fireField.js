@@ -418,6 +418,8 @@ export class FireField {
    * One blob of heat. `size` / `sizeEnd`: metres across at birth / death; `heat` / `heatEnd`: what it
    * adds at its centre (overlaps add up: ~0.4 a cool rim, ~1 the body, 2+ the white heart); `kind`:
    * 'fire' (default) | 'void' | 'steel' | 'smoke' (or a FIRE_KIND number); `gravity` > 0 rises.
+   * `oneFrame` prints a static mark on the next update. Submit it only on
+   * the final simulation step, as the field may advance between steps.
    */
   spawn(o) {
     if (this.count >= this.max) return -1;
@@ -427,7 +429,7 @@ export class FireField {
     const kind = o.kind;
     d[k] = x; d[k + 1] = y; d[k + 2] = z;
     d[k + 3] = o.vx ?? 0; d[k + 4] = o.vy ?? 0; d[k + 5] = o.vz ?? 0;
-    d[k + 6] = 0; d[k + 7] = Math.max(0.01, o.life ?? 1);
+    d[k + 6] = 0; d[k + 7] = o.oneFrame ? -1 : Math.max(0.01, o.life ?? 1);
     d[k + 8] = o.size ?? 1; d[k + 9] = o.sizeEnd ?? d[k + 8];
     d[k + 10] = o.heat ?? 0.6; d[k + 11] = o.heatEnd ?? d[k + 10] * 0.35;
     d[k + 12] = typeof kind === 'number' ? kind : FIRE_KIND[kind] ?? 0;
@@ -497,6 +499,15 @@ export class FireField {
     let w = 0;
     for (let i = 0; i < this.count; i++) {
       const k = i * FIELDS;
+      // Static marks share the bounded pool. A negative lifetime awaits its
+      // first print. Zero is spent, unless the whole game is paused.
+      if (d[k + 7] <= 0) {
+        if (d[k + 7] === 0 && dt > 0) continue;
+        if (w !== i) d.copyWithin(w * FIELDS, k, k + FIELDS);
+        d[w * FIELDS + 7] = 0;
+        w++;
+        continue;
+      }
       const age = d[k + 6] + dt;
       if (age >= d[k + 7]) continue;
       if (w !== i) d.copyWithin(w * FIELDS, k, k + FIELDS);
@@ -532,7 +543,7 @@ export class FireField {
       const P = this.iPos.array, D = this.iData.array;
       for (let i = 0; i < w; i++) {
         const k = i * FIELDS;
-        const t = d[k + 6] / d[k + 7];
+        const t = d[k + 7] === 0 ? 0 : d[k + 6] / d[k + 7];
         P[i * 3] = d[k]; P[i * 3 + 1] = d[k + 1]; P[i * 3 + 2] = d[k + 2];
         D[i * 3] = d[k + 8] + (d[k + 9] - d[k + 8]) * t;
         // the last sixth of its life a blob fades out, so nothing pops

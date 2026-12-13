@@ -9,6 +9,9 @@ import { FireField } from '../../src/render/fireField.js';
 import { GlyphParticles } from '../../src/render/particles.js';
 import { AstraFx } from '../../src/combat/astraFx.js';
 import { AscFx } from '../../src/entities/enemies/ascendant/fx.js';
+import { ASH_KIT, AshDisciple } from '../../src/entities/enemies/ashDisciple/disciple.js';
+import { DuelFx, K_STEEL, TELL_GLINT } from '../../src/entities/enemies/duelist/fx.js';
+import { FIRE_SEEN } from '../../src/render/firePalettes.js';
 import { PlayerFx } from '../../src/entities/player/fx.js';
 import { Player } from '../../src/entities/player/player.js';
 
@@ -269,4 +272,108 @@ for (const hz of [10, 15, 20, 30, 60]) {
     assert.equal(cores, n);
   }
 }
-console.log('astraFx: confirmed outcomes, surfaces, defence reserve, split steps, hit stop, interruption, cover and shot parity passed');
+
+// Ash Crescent uses the real release gate, flight and fire buffers. A paired
+// world step at 30 Hz used to retire both the steel bow and its white cross
+// before the renderer saw either. A spawn count alone misses that regression.
+function crescent(mode, { rates, distance = 10, cover, phase = 1, attack = 'ashCrescent', level = 'ash', headless }) {
+  const g = game(mode === 'low', level), d = g.dragon;
+  if (!mode) delete g.fx.astra;
+  g.realTime = 0;
+  g.player.position = new Vector3(distance, 0, 0);
+  if (!headless) Object.assign(g.pipeline, { width: 1280, artCell: { x: 5, y: 8 } });
+  g.camera.position.set(8, 27, 22);
+  g.camera.lookAt(8, 0, 0);
+  g.camera.updateMatrixWorld();
+  const fire = g.fx.fire = new FireField({});
+  const fx = d.fx = new DuelFx(d);
+  const events = [], samples = [];
+  let frame = 0, pending = 0, first = -1, flash = -1, hit = -1;
+  Object.assign(d, {
+    phase, kit: ASH_KIT, T: ASH_KIT.TUNING, yaw: Math.PI / 2,
+    emit(name, e) {
+      if (name === 'combat:flash') flash = frame;
+      events.push([g.time, name, e]);
+    },
+    hitPlayer(e) {
+      hit = frame;
+      events.push([g.time, 'contact', e]);
+      return 'hit';
+    },
+  });
+  if (cover) g.world.destructibles = { stop: (x, z, end) => x < cover && end >= cover };
+  const preview = mode && attack === 'ashCrescent' && level === 'ash';
+  fire.spawn = function(o) {
+    if (o.oneFrame) assert.ok(preview && g.visualStep, 'only the selected final step can stamp an edge or glint');
+    return FireField.prototype.spawn.call(this, o);
+  };
+  const beat = { def: ASH_KIT.MOVES.ashCrescent.beats[0] };
+  AshDisciple.prototype.onRelease.call(d, beat, null, { name: attack });
+  if (distance < 5) assert.ok(!fx.crescentsAlive, 'too close to warn, no launch');
+  else assert.equal(fx.crescents.filter(c => c.alive).length, phase === 1 ? 1 : 3);
+  for (; g.realTime < 1.2; frame++) {
+    runFrame(1 / rates[frame % rates.length], (step, i, n) => {
+      g.visualStep = i === n - 1;
+      g.realTime += step;
+      g.time += step;
+      g.fxDt = step;
+      pending += step;
+      fx.update(step, d);
+      samples.push(fx.crescents.filter(c => c.alive).map(c => [c.x, c.z, c.flashed, c.done]));
+    }, null, {}, false, () => {
+      fire.update(pending);
+      pending = 0;
+    });
+    let edge = false, cells = 0, heart = 0;
+    const rows = fire.iData.array;
+    for (let i = 0; i < fire.count * 3; i += 3) {
+      if (rows[i + 2] === K_STEEL && rows[i + 1] > 0.75) edge = true; // exclude the fizzle fragments
+      if (rows[i + 2] === K_STEEL + FIRE_SEEN) {
+        cells++;
+        heart = Math.max(heart, rows[i + 1]);
+      }
+    }
+    if (preview) {
+      assert.equal(edge, fx.crescentsAlive, 'a live edge at the final sample only');
+      assert.equal(cells > 0, fx.glints.some(q => q.alive), 'no gap or stale glint');
+      if (cells && first < 0) {
+        first = frame;
+        const style = TELL_GLINT.normal;
+        assert.equal(cells, 1 + 2 * (style.w + style.h), 'full cross on the first visible frame');
+        assert.equal(heart, Math.fround(style.heart));
+      }
+    }
+  }
+  if (preview) assert.equal(first, flash, 'first cross and warning share the display frame');
+  if (distance < 5 || cover) assert.equal(hit, -1, 'no hit through cover or from a suppressed launch');
+  else assert.ok(flash >= 0 && hit > flash, 'the warning leads a contact');
+  return { events, samples };
+}
+
+for (const opt of [
+  { rates: [30], distance: 4 }, { rates: [30], distance: 6 }, { rates: [30], distance: 16 },
+  { rates: [30], phase: 2 }, { rates: [30], cover: 2 }, { rates: [30], cover: 6 },
+  { rates: [30], headless: true }, { rates: [30], attack: 'emberFan' }, { rates: [30], level: 'code' },
+  { rates: [15, 65, 20, 30, 144, 52, 100] }, ...[10, 15, 20, 24, 30, 60, 120, 240].map(hz => ({ rates: [hz] })),
+]) {
+  const baseline = crescent(null, opt);
+  for (const mode of ['on', 'low']) assert.deepEqual(crescent(mode, opt), baseline);
+}
+
+{
+  // A static stroke can be compacted between two ordinary particles. Pause
+  // holds the printed frame, then the next positive update retires the stroke.
+  const f = new FireField({}, { max: 3 });
+  f.spawn({ life: 0.01 });
+  f.spawn({ oneFrame: true, x: 2, heat: 2, heatEnd: 0 });
+  f.spawn({ life: 1, x: 3 });
+  assert.equal(f.spawn({ oneFrame: true }), -1);
+  f.update(1 / 30);
+  f.update(0);
+  assert.equal(f.count, 2);
+  assert.equal(f.iData.array[1], 2);
+  f.update(1 / 240);
+  assert.equal(f.count, 1);
+  assert.equal(f.iPos.array[0], 3);
+}
+console.log('astraFx: Ash Crescent, confirmed outcomes, surfaces, defence reserve, split steps, hit stop, interruption, cover and shot parity passed');
