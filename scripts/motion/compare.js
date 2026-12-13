@@ -73,7 +73,24 @@ const ring = (x,y,r,color)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="none"
   '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="none" stroke="'+color+'" stroke-width="3"/>';
 const limit=(x,min,max)=>Math.max(min,Math.min(max,x));
 
-function pointerAt(x,y,name,color,joint,anchorX,anchorY,cm) {
+// On a known flat training floor, mark the exact ground point under
+// the knee. This stays meaningful in the isolated, hip-following camera.
+function kneeRuler(body,joint,view,offset,point) {
+  if(!body[joint])return '';
+  const [x,y,z]=body[joint];
+  if(y>.32)return '';
+  const foot=project([x,0,z],view);
+  if(!foot||!foot.every(Number.isFinite)||foot[0]<offset||foot[0]>offset+480||foot[1]<0||foot[1]>540)return '';
+  const a=foot[0]-offset,b=foot[1],color=y<0?'#ff8677':'#f3f9ff';
+  const line='M'+(point[0]-offset)+' '+point[1]+' L'+a+' '+b;
+  const mark='M'+(a-23)+' '+b+' h46';
+  return '<g data-floor="knee" fill="none" stroke-linecap="round">'+
+    '<path d="'+line+' '+mark+'" stroke="#030910" stroke-width="5"/>'+
+    '<path d="'+line+'" stroke="'+color+'" stroke-width="2" stroke-dasharray="3 4"/>'+
+    '<path d="'+mark+'" stroke="'+color+'" stroke-width="2.5"/></g>';
+}
+
+function pointerAt(x,y,name,color,joint,anchorX,anchorY,cm,height=false) {
   if(x<0 || x>480 || y<0 || y>540) return '';
   // The same labels occupy the same place in both panes. Keep hip labels
   // left of the landing and lean labels above the line they describe.
@@ -81,14 +98,15 @@ function pointerAt(x,y,name,color,joint,anchorX,anchorY,cm) {
   const left=limit(anchorX+dir*60-(dir<0?w:0),10,470-w);
   const threshold=joint==='lean'?140:joint==='turn'||joint.startsWith('roll')?270:241;
   const below=anchorY<threshold;
-  const metric=Object.hasOwn(distances,joint),h=metric?57:38;
+  const metric=height||Object.hasOwn(distances,joint),h=metric?57:38;
+  const value=cm==null?'—':(height&&cm>0?'+':'')+cm.toFixed(1)+' cm';
   const top=limit(anchorY+(below?64:-56-h),anchorY>=270?200:55,527-h);
   const line='M'+x+' '+y+' L'+(x+dir*40)+' '+(top+h/2)+' H'+(dir<0?left+w:left);
   return '<path d="'+line+'" fill="none" stroke="#030910" stroke-width="5"/><path d="'+line+'" fill="none" stroke="'+color+'" stroke-width="2"/>'+
     ring(x,y,13,color)+'<circle fill="'+color+'" cx="'+x+'" cy="'+y+'" r="2.8"/>'+
     '<rect x="'+left+'" y="'+top+'" width="'+w+'" height="'+h+'" rx="7" fill="#06121af5" stroke="'+color+'"/>'+
     '<text x="'+(left+w/2)+'" y="'+(top+25)+'" text-anchor="middle" font-family="Consolas,monospace" font-size="16" font-weight="bold" fill="'+color+'">'+safe(name)+'</text>'+
-    (metric?'<text x="'+(left+w/2)+'" y="'+(top+46)+'" text-anchor="middle" font-family="Consolas,monospace" font-size="16" fill="#f3f9ff">'+(cm==null?'—':cm.toFixed(1)+' cm')+'</text>':'');
+    (metric?'<text x="'+(left+w/2)+'" y="'+(top+46)+'" text-anchor="middle" font-family="Consolas,monospace" font-size="16" fill="'+(height&&cm<0?'#ff8677':'#f3f9ff')+'">'+value+'</text>':'');
 }
 
 // Each dial resets to twelve o'clock on the preceding sample. The wedge
@@ -188,7 +206,8 @@ export function jointTrace(take,index,actor,key,after=false,offset=0){
 
 export function drawSplit(root,take,index,actor,joint,shown) {
   const f=take.frames[index],pose=f[actor];
-  const title=joint==='contact'?pose.contact.label:markers[joint]??'Landmark';
+  const height=/^knee[LR]$/.test(joint)&&take.query?.stage==='lab'&&take.comparison?.query?.stage==='lab';
+  const title=height?joint.at(-1)+' knee height':joint==='contact'?pose.contact.label:markers[joint]??'Landmark';
   const {a,b,hand,offset}=placement(f,actor,joint,take.spec.angle);
   const [anchorX,anchorY]=a??b??[0,0];
   const left=anchorX-offset>240, low=anchorY<270;
@@ -201,7 +220,10 @@ export function drawSplit(root,take,index,actor,joint,shown) {
     if(caption.textContent!==label)caption.textContent=label;
     const alt=label+' · '+actor;
     if(img.alt!==alt)img.alt=alt;
-    let overlay=shown.pointer&&point ? pointerAt(point[0]-offset,point[1],title,color,joint,anchorX-offset,anchorY,localCm((i?pose.skin:pose).metrics,joint)) : '';
+    const measured=i?pose.skin:pose;
+    const cm=height&&point?measured.points[joint][1]*100:localCm(measured?.metrics,joint);
+    let overlay=shown.pointer&&point ? pointerAt(point[0]-offset,point[1],title,color,joint,anchorX-offset,anchorY,cm,height) : '';
+    if(height&&shown.pointer&&point)overlay=kneeRuler(measured.points,joint,f.view,offset,point)+overlay;
     if(shown.pointer && point && joint==='turn'){
       const body=i?pose.skin.points:pose.points;
       const other=project(body.shoulderL,f.view);

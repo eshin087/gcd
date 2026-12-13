@@ -42,6 +42,31 @@ test('chest-relative elbow steps and seam spans share anchors without altering t
   assert.equal(data.point,'cuffGap');
 });
 
+test('knee pointers mark signed height on paired flat floors and leave other terrain alone',()=>{
+  const a=recording(),b=recording();
+  for(const t of [a,b])t.query={stage:'lab'};
+  a.frames[1].boss.points.kneeL=[.1,-.057,0];
+  b.frames[1].boss.points.kneeL=[.1,.033,0];
+  const pair=match(a,b),panels=[0,1].map(()=>({children:[{style:{}},{},{},{}]}));
+  const render=pointer=>{
+    drawSplit({children:panels},pair,1,'boss','kneeL',{pointer});
+    return panels.map(c=>c.children[1].innerHTML);
+  };
+  const [left,right]=render(true);
+  assert.match(left,/-5\.7 cm/);
+  assert.match(right,/\+3\.3 cm/);
+  for(const s of [left,right]){
+    assert.match(s,/data-floor="knee"/);
+    assert.match(s,/L knee height/);
+    assert.match(s,/ 270 h46/);
+  }
+  assert.deepEqual(render(false),['','']);
+  b.frames[1].boss.points.kneeL[1]=.53;
+  assert.doesNotMatch(render(true)[1],/data-floor/);
+  delete pair.comparison.query.stage;
+  for(const s of render(true))assert.doesNotMatch(s,/height<|data-floor| cm</);
+});
+
 test('a partial variable-rate sequence fails before touching the game',async()=>{
   for(const steps of [[.01], [.01,0], [.01,NaN], [.01,,], 'no', {}])
     await assert.rejects(session(null,{}, {frames:2,steps}),/frame intervals/);

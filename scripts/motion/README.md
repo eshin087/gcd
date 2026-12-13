@@ -19,6 +19,8 @@ Every capture has a seeded frame table, receipt of the current checkout revision
 
 In **Track a point**, choose **L elbow shift** or **R elbow shift** to isolate arm travel relative to the chest between draws, in centimeters. The ordinary elbow landmark includes the whole body's travel. **Wrist span** compares the distance between sleeve and glove openings in the forearm's local scale. The wrist mesh can bridge this distance. Check the hand surfaces before reporting a detached glove. Compare only at the same sampling rate. The dial for a cuff angle and the width of the bridge answer different questions.
 
+On paired flat Training Room recordings, track **Left knee** or **Right knee** in split view for signed joint height. Near the ground, a short line marks the floor directly under the joint. A red negative value puts the knee pivot below the floor. The inspector still reports travel between frames. Clothing can extend lower than a joint.
+
 | Keys | Action |
 | --- | --- |
 | Space, ←, → | Play or pause, step back, step forward |
