@@ -56,6 +56,18 @@ export function createReview(dir){
         'Cross-Origin-Resource-Policy':'same-origin','X-Content-Type-Options':'nosniff',
         'Content-Security-Policy':"default-src 'self'; object-src 'none'; frame-ancestors 'none'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'self' blob:; base-uri 'none'"
       };
+      // Returning to a previous camera can otherwise transfer both full
+      // films again. Only revalidate private footage. saveClip installs a
+      // new file on replacement, even when its byte count is identical.
+      if(ext==='.frames'){
+        const tag='W/"'+[st.ino,st.size,st.mtimeMs,st.ctimeMs].join('-')+'"';
+        headers.ETag=tag;
+        if(req.headers['if-none-match']===tag){
+          delete headers['Content-Length'];
+          res.writeHead(304,headers);
+          return res.end();
+        }
+      }
       if(ext==='.gz')headers['Content-Encoding']='gzip';
       res.writeHead(200,headers);
       if(req.method==='HEAD')return res.end();
