@@ -26,6 +26,8 @@ function subject(game, role) {
 export function canDraw(game, role, angle = 'anatomy') {
   const actor = subject(game, role), r = actor?.rig;
   if (!r?.root || !r.pelvis || !r.arms?.R || !r.arms.L || actor.h || actor.glb) return false;
+  if (angle === 'handL' || angle === 'handLBack')
+    return actor === game.player && !!r.arms.L.wrist && !!r.offHand;
   if (angle === 'hand' || angle === 'handBack')
     return actor === game.player && !!r.sword?.userData.swordGlove?.geometry;
   if (angle !== 'anatomy') return false;
@@ -40,7 +42,8 @@ export function canDraw(game, role, angle = 'anatomy') {
  *  The first frame fixes the view direction. The camera follows translation,
  *  so a turn is visible rather than cancelled by a camera orbit. Pass the
  *  reference capture’s view to draw(view) to lock a comparison to its frame.
- *  Hand views follow the right glove with its long axis held upright. */
+ *  The two right-hand views keep its long axis upright. The two left-hand
+ *  views track the wrist from fixed directions so a hand flip stays visible. */
 export function createGeometry(game, role, width, height, angle = 'anatomy') {
   if (!canDraw(game, role, angle)) return null;
   return isolated(() => makeView(game, role, width, height, angle));
@@ -48,6 +51,7 @@ export function createGeometry(game, role, width, height, angle = 'anatomy') {
 
 function makeView(game, role, width, height, angle) {
   const hand = angle !== 'anatomy';
+  const left = angle === 'handL' || angle === 'handLBack';
   if (![width, height].every(n => Number.isInteger(n) && n > 0)) throw Error('invalid geometry view size');
   const T = game.THREE, actor = subject(game, role), rig = actor.rig;
   const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -71,6 +75,7 @@ function makeView(game, role, width, height, angle) {
       if (hand && o === rig.sword) return mats[5];
       if (o.userData.wristFill) return mats[3];
       if (o === rig.arms.R.fore || (!hand && o === rig.arms.R.upper)) return mats[1];
+      if (left && o === rig.arms.L.fore) return mats[4];
       if (o === rig.offHand?.grip || (!hand && (o === rig.arms.L.upper || o === rig.arms.L.fore)))
         return mats[4];
     }
@@ -83,7 +88,20 @@ function makeView(game, role, width, height, angle) {
     if (disposed || actor.rig !== rig || !canDraw(game, role, angle)) return null;
     rig.root.updateMatrixWorld(true);
     const scale = actor.drawScale || 1;
-    if (hand) {
+    if (left) {
+      // The open, pointing and closed hands are separate meshes. The joint
+      // stays on the forearm across those switches. Never follow a particular
+      // finger or the changing dominant-hand rotation with this camera.
+      center.setFromMatrixPosition(rig.arms.L.wrist.matrixWorld);
+      if (!oriented) {
+        if (angle === 'handL') offset.set(.67, .66, .96);
+        else offset.set(-.9, .28, -.51);
+        offset.applyAxisAngle(camera.up, actor.yaw ?? 0).normalize().multiplyScalar(3 * scale);
+        key.position.copy(offset).setY(4 * scale);
+        rim.position.copy(offset).negate().setY(1.45 * scale);
+        oriented = true;
+      }
+    } else if (hand) {
       // From the palm or across the curled fingertips. Look slightly down
       // the grip. No temporal easing or recentering on individual fingers.
       center.setFromMatrixPosition(glove.matrixWorld);
@@ -156,7 +174,7 @@ function makeView(game, role, width, height, angle) {
         y0 = Math.min(y0, y); y1 = Math.max(y1, y);
       }
     });
-    if (!body.children.length || (hand && !gloveShown)) return null;
+    if (!body.children.length || (hand && !left && !gloveShown)) return null;
     if (matchedView) {
       // VP is supplied in world space. Recover a projection that preserves
       // exactly that framing despite any translation of the second actor.
@@ -170,7 +188,8 @@ function makeView(game, role, width, height, angle) {
     if (hand) {
       // Fixed magnification. The forearm and prop intentionally continue
       // beyond the edge of the crop. Keep the glove clear of every edge.
-      const aspect = width / height, half = Math.max(.135, .17 / aspect) * scale;
+      const aspect = width / height;
+      const half = (left ? Math.max(.34, .62 / aspect) : Math.max(.135, .17 / aspect)) * scale;
       camera.left = -half * aspect;
       camera.right = half * aspect;
       camera.top = half;

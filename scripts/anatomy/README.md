@@ -48,4 +48,6 @@ Use `--list` for the current inventory. Each take has a name, driver or kind and
 
 For the Tripo hero, an optional fifth argument `'hand'` or `'handBack'` follows the submitted right glove with its long axis upright. The first view looks across the palm. The other exposes the curled fingertips from the opposite side. Lavender identifies the prop. Both use a fixed close crop that deliberately leaves the far end of the forearm and prop outside the frame. The rest of the body is hidden. Pair these views with the full-body camera to judge arm movement.
 
+Use `handL` and `handLBack` to inspect the support hand against the other sleeve. The camera tracks the left wrist from either of two fixed headings. The hand can change shape without changing the camera basis. Gold marks the left forearm and hand. Blue shows the opposite sleeve. An overlapping silhouette can still be separated in depth. Step the same frame on both sides before concluding the surfaces cross.
+
 For the Wyrm, Hauler and shared skins, use the [support camera](supportView.md) in place of `geometry.js`. It can identify points on the skinned paws and exposed tires, mark vertices below the ground plane and reproduce the same crop on both takes. The ground plane assumes a flat stage.

@@ -152,6 +152,32 @@ test('both hand cameras use the actual glove and can lock a world projection', (
     views.push(view);
   }
   assert.notDeepEqual(views[0], views[1]);
+  const wrist = game.player.rig.arms.L.wrist;
+  const directions = [];
+  for (const angle of ['handL', 'handLBack']) {
+    assert.equal(createGeometry(g, 'boss', 960, 540, angle), null);
+    const c = withoutRandomDraws(() => createGeometry(g, 'player', 960, 540, angle));
+    const { view } = withoutRandomDraws(() => c.draw());
+    assert.ok(materials.has(0xf6cc58) && materials.has(0x459fff));
+    const center = v().setFromMatrixPosition(wrist.matrixWorld).applyMatrix4(imageView);
+    near(center.x, 0);
+    near(center.y, 0);
+    const root = game.player.rig.root;
+    const original = root.quaternion.clone();
+    root.rotateY(1.1);
+    try {
+      const second = c.draw().view;
+      second.slice(0, 12).forEach((n, i) => near(n, view[i]));
+      assert.deepEqual(c.draw(view).view, view);
+      imageView.elements.forEach((n, i) => near(n, view[i]));
+    } finally {
+      root.quaternion.copy(original);
+      root.updateMatrixWorld(true);
+      c.dispose();
+    }
+    directions.push(view.slice(0, 12));
+  }
+  assert.notDeepEqual(directions[0], directions[1]);
 });
 
 test('hidden frames, large relocations and intentional tosses cannot inflate cuff peaks', () => {
