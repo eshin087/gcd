@@ -25,6 +25,7 @@ Every capture has a seeded frame table, receipt of the current checkout revision
 | J and L | Previous and next labeled review stop |
 | E and Shift+E | Next and previous event |
 | C and Shift+C | Cycle cameras, including gameplay back, left, front and right |
+| T | Trace a joint through the preceding and following 0.2 seconds. A solid path shows earlier positions and a dashed path shows later positions. All samples use this frame’s camera. Only recorded positions appear. |
 | W | Wipe between the same two frames. Drag horizontally to reveal the difference. Double-click to center the line. |
 | V and A | Cycle comparison modes and switch actor |
 | O and H | Hide overlays inline or expand a clean view |

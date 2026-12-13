@@ -2,7 +2,7 @@ import {cameras,isSurface} from './record.js';
 import {installSearch} from './search.js';
 import {library,openTake,reviewRoute,playlists} from './library.js';
 import {inspector,jump,canTransfer,frameLabel} from './inspector.js';
-import {captureExport,visibleInView} from './compare.js';
+import {captureExport,visibleInView,canTrace} from './compare.js';
 import {installCleanView} from './clean.js';
 import {installReviewTools,copyText,pickLabels as choices,pickKeyFor,decisionText,takeLabel} from './reviewTools.js';
 
@@ -11,7 +11,7 @@ const params=new URLSearchParams(location.search);
 const pressed=(el,on)=>el.setAttribute('aria-pressed',String(!!on));
 const modes=['split','before','after','wipe','audit','transfer'];
 const showClean=installCleanView();
-const shown={actual:true,solved:true,pointer:true,zoom:true};
+const shown={actual:true,solved:true,pointer:true,zoom:true,trace:params.get('trace')==='1'};
 const localPicks=new Map();
 let lib,phases,route,tools,entry,take,controller,display,playing=false,request,frame=0,clock=0,start=0;
 let focusUI=params.get('focusUI')==='1';
@@ -71,6 +71,7 @@ function link(){
   const q=url.searchParams;
   for(const [k,v] of Object.entries({phase:$('round').value,take:entry.name,cam:$('cam').value,
     actor:role,point,mode,f:frame,speed:speed(),play:0}))q.set(k,v);
+  if(shown.trace)q.set('trace','1');else q.delete('trace');
   if(mode==='wipe')q.set('cut',$('divider').value);
   else q.delete('cut');
   if(entry.kind==='interface'&&focusUI)q.set('focusUI','1');
@@ -88,6 +89,7 @@ function draw(i){
   const hud=take.section==='interface'&&mode!=='audit';
   const magnify=mode!=='wipe'&&hud&&focusUI;
   display.draw(frame,hud?{actual:false,solved:false,pointer:false,zoom:false}:shown);
+  $('traceHint').hidden=!shown.trace||$('trace').hidden;
   $('stage').classList.toggle('readCard',magnify);
   if(magnify){
     const crop=entry.regions?.findLast(v=>v.from<=frame)??{x:0,y:.3,scale:2.6};
@@ -231,6 +233,7 @@ function inspect(){
   $('compareHint').textContent=entry.hint??'';
   display=inspector(take,role,point,mode,seek,focus);
   point=display.key;
+  $('trace').hidden=wipe||hud||!canTrace(point);
   draw(frame);
   tools.refresh(true);
   remember();
@@ -242,7 +245,7 @@ function changeView(){
   if(document.body.classList.contains('clean'))tools.flash(title());
 }
 function ready(yes){
-  for(const id of ['copy','save','prev','next','play','scrub','point','clean','zoom','player','boss',...modes])
+  for(const id of ['copy','save','prev','next','play','scrub','point','clean','zoom','trace','player','boss',...modes])
     $(id).disabled=!yes;
   $('busy').hidden=yes;
   $('zoom').hidden=!yes;
@@ -458,6 +461,7 @@ async function boot(){
       }else{
         shown[key]=!shown[key];
         pressed($(key),shown[key]);
+        if(key==='trace')remember();
       }
       draw(frame);
     };

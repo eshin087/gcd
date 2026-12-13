@@ -241,6 +241,8 @@ export function installReviewTools({scope,title,context,play,stop,seek,showClean
     };
     if(showReview)actions.r=showReview;
     if(changeView)actions.v=changeView;
+    const trace=$('trace');
+    if(trace&&!trace.hidden&&!trace.disabled&&!expanded()&&!inline())actions.t=()=>trace.onclick();
     const wipe=$('wipe');
     if(wipe&&!wipe.hidden&&!wipe.disabled)actions.w=()=>{
       const back=wipe.getAttribute('aria-pressed')==='true';

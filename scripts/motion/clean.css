@@ -15,3 +15,7 @@ body.clean #stage{width:min(100vw,177.777778vh);width:min(100vw,177.777778dvh);a
 body.clean #stage img{pointer-events:none}
 body:is(.clean,.inline-clean) #pair .half{box-shadow:none}
 body.inline-clean #compareHint,body.inline-clean .transport :is(#pointer,#actual,#solved){display:none!important}
+
+#traceHint{padding:6px 15px 9px;font-size:13px;line-height:1.45;color:#c9f2ec;background:#102128}
+body:is(.inline-clean,.clean) :is(#trace,#traceHint){display:none!important}
+@media(max-width:900px){#trace kbd{display:none}}

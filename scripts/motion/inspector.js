@@ -1,5 +1,5 @@
 import {markers,measure,chart,phaseRuns,highlights,overlay,lens} from './review.js';
-import {drawSplit} from './compare.js';
+import {drawSplit,jointTrace} from './compare.js';
 import {retargetRecording} from './retarget.js';
 
 const $=id=>document.getElementById(id);
@@ -153,7 +153,12 @@ export function inspector(take,role,point,mode,seek,focus){
       $('image').src=(isAfter?take.corrected:take.images)[i];
       const solo=isAfter?{...row,[role]:{...pose,...pose.skin,ik:pose.ik}}:row;
       const guide=overlay(solo,role,key,{actual:shown.actual,solved:audit&&shown.solved,pointer:shown.pointer});
-      $('guides').innerHTML=isAfter?guide.replaceAll('#ffb765','#6de4e2'):guide;
+      let trail='';
+      if(shown.trace){
+        if(!isAfter)trail+=jointTrace(take,i,role,key);
+        if(isAfter||mode==='audit'&&take.corrected)trail+=jointTrace(take,i,role,key,true);
+      }
+      $('guides').innerHTML=trail+(isAfter?guide.replaceAll('#ffb765','#6de4e2'):guide);
       const detail=shown.zoom&&shown.pointer&&lens(solo,role,key,audit&&shown.solved);
       $('lens').hidden=!detail;
       if(detail){

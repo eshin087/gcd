@@ -4,7 +4,28 @@ import assert from 'node:assert/strict';
 import {match,checkPair,validateTake} from './pair.js';
 import {searchTakes} from './search.js';
 import {reviewRoute,playlists} from './library.js';
-import {captureExport,placement,visibleInView} from './compare.js';
+import {captureExport,placement,visibleInView,jointTrace} from './compare.js';
+
+test('joint traces reproject physical positions into the selected camera, without bridging gaps',()=>{
+  const take=recording(),a=take.frames[0],b=take.frames[1];
+  b.view[12]=.5;
+  assert.equal(jointTrace(take,0,'player','chest'),'');
+  b.player.points.chest=[.25,1.4,0];
+  const next=jointTrace(take,0,'player','chest',false,100);
+  assert.match(next,/data-trail="next"/);
+  assert.match(next,/380\.00,-108\.00 500\.00,-108\.00/);
+  assert.doesNotMatch(next,/data-trail="past"/);
+  const past=jointTrace(take,1,'player','chest');
+  assert.match(past,/840\.00,-108\.00 720\.00,-108\.00/);
+  a.player.skin=pose();b.player.skin=pose();
+  assert.equal(jointTrace(take,0,'player','chest',true),'');
+  b.player.skin.points.chest=[-.25,1.4,0];
+  assert.match(jointTrace(take,0,'player','chest',true),/360\.00,-108\.00/);
+  take.frames.push(structuredClone(b));
+  delete b.player.points.chest;
+  assert.equal(jointTrace(take,0,'player','chest'),'');
+  assert.equal(jointTrace(take,0,'player','contact'),'');
+});
 
 const pose=()=>({points:{chest:[0,1.4,0]},phase:{name:'Footwork',label:'Idle',beat:null},
   metrics:{},issues:[],contact:{label:'Palm',point:[.4,1.1,0]}});

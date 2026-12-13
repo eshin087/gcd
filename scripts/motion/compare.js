@@ -124,6 +124,39 @@ export function visibleInView(row,actor,key,angle,split){
   return inside(a)&&(!split||inside(b));
 }
 
+// Freeze the camera, never the actor. Reproject a short window of recorded
+// world-space positions into this frame so camera movement cannot create a
+// false joint arc. A projectile pool can switch targets and has no joint id.
+export function canTrace(key){
+  return !['cue','flight','contact'].includes(key);
+}
+
+export function jointTrace(take,index,actor,key,after=false,offset=0){
+  if(!canTrace(key))return '';
+  const row=take.frames[index],view=row.view;
+  const count=Math.floor(take.fps*.2),tint=after?cyan:orange;
+  function half(dir){
+    const pts=[];
+    for(let i=0;i<=count;i++){
+      const f=take.frames[index+i*dir];
+      if(!f)break;
+      const pose=f[actor],p=after?pose.skin:pose;
+      const xy=project(p?.points[key],view);
+      if(!xy||!xy.every(Number.isFinite)||xy.some(v=>Math.abs(v)>5000))break;
+      pts.push([xy[0]-offset,xy[1]]);
+    }
+    if(pts.length<2)return '';
+    const [x,y]=pts[0];
+    if(pts.every(p=>Math.abs(p[0]-x)+Math.abs(p[1]-y)<2))return '';
+    const path=pts.map(([a,b])=>a.toFixed(2)+','+b.toFixed(2)).join(' ');
+    const dash=dir>0?' stroke-dasharray="4.5 4"':'';
+    const outline='<polyline points="'+path+'" stroke="#030a13" stroke-width="5.6" opacity=".78"'+dash+'/>';
+    const ink='<polyline points="'+path+'" stroke="'+tint+'" stroke-width="2.6"'+dash+'/>';
+    return '<g data-trail="'+(dir>0?'next':'past')+'" fill="none" stroke-linecap="round" stroke-linejoin="round">'+outline+ink+'</g>';
+  }
+  return half(-1)+half(1);
+}
+
 export function drawSplit(root,take,index,actor,joint,shown) {
   const f=take.frames[index],pose=f[actor];
   const title=joint==='contact'?pose.contact.label:markers[joint]??'Landmark';
@@ -175,6 +208,7 @@ export function drawSplit(root,take,index,actor,joint,shown) {
       const angle=(i?pose.skin:pose).metrics[joint];
       svg.innerHTML+=twistDial(angle,color,!left,low);
     }
+    if(shown.trace)svg.innerHTML=jointTrace(take,index,actor,joint,i>0,offset)+svg.innerHTML;
     const visible=point&&point[0]>=offset&&point[0]<=offset+480&&point[1]>=0&&point[1]<=540;
     detail.hidden=!(shown.zoom && shown.pointer && visible);
     if(!detail.hidden) {
