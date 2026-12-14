@@ -44,6 +44,7 @@ export const RULES = [
   [file('scripts/history.mjs'), ['changelogcheck', 'servecheck', 'pagecheck']],
   [/^(scripts\/gcd-sync\.mjs|tests\/synccheck\.mjs|\.claude\/settings\.json|\.codex\/hooks\.json|AGENTS\.md)$/, ['synccheck']],
   [/^(scripts\/serve|scripts\/moves\/(decide|clipServe)|tests\/servecheck)\.mjs$/, ['servecheck']], // the dev server and the decision page's: this PC only, no private files, no crash on a bad range
+  [dir('scripts/astraHero'), ['astrahero']],
   [file('vercel.json'), ['gatecheck', 'pagecheck']], // what Vercel builds, and the headers it answers with
   [/^(scripts\/vercel-ignore\.mjs|tests\/gatecheck\.mjs|\.github\/workflows\/deploy-live\.yml)$/, ['gatecheck']],
   [/^(scripts\/keep-moving\.mjs|tests\/movecheck\.mjs|\.github\/workflows\/keep-moving\.yml)$/, ['movecheck']], // the bot that keeps PRs up to date
@@ -55,8 +56,8 @@ export const RULES = [
   [/^(\.gitignore|\.gitattributes)$/, []],
 
   // the move checks (opt-in, report-only, not in run.mjs; moveChecks.README.md): no task runs them, but
-  // tripohands builds its hero on their harness
-  [file('tests/integration/moveHarness.mjs'), ['tripohands']],
+  // tripohands and astrahero build the production hero on their harness
+  [file('tests/integration/moveHarness.mjs'), ['tripohands', 'astrahero']],
   // the wyrm polish pass's tail probe (integ's tailflow scenario imports it)
   [file('tests/integration/tailFlow.mjs'), ['integ']],
   [/^tests\/integration\/move(Checks|Record|Metrics|Wyrm)\.mjs$/, []],

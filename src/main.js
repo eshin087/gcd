@@ -210,6 +210,11 @@ async function boot() {
   game.unlocks = practice ? practice.unlocks() : new Unlocks();
   game.audio = new AudioEngine(game);
   game.player = new Player(game);
+  // Source-only hero review (ADR-astra-hero). Keep the optional rig outside both bundles.
+  if (!STORE_BUILD && /[?&]astraHero=1(?:&|$)/.test(location.search) && new URL(import.meta.url).pathname.endsWith('/src/main.js')) {
+    const review = new URL('../scripts/astraHero/index.js', import.meta.url);
+    (await import(review.href)).installHero(game);
+  }
   game.fx.streak = new StreakFx(game); // the streak on the hero and in the world (player/streakFx.js)
   game.fx.rip = new TimeRip(game); // the flurry's cuts rip the picture (player/timeRip.js, ?rip=)
   pipeline.setSeenThrough(game.player.object3d); // he prints through what covers him (ADR-106)
