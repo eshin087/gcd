@@ -101,7 +101,7 @@ export class GameFlow {
     this.stats = new RunStats();
     // what each of the boss's moves did to the hero (game/telemetry.js): this attempt's table and
     // the totals kept across sessions
-    this.moves = new MoveLog(globalThis.localStorage ?? null, game.level?.id ?? 'cinderwood');
+    this.moves = new MoveLog(game.practice ? null : globalThis.localStorage ?? null, game.level?.id ?? 'cinderwood');
     // saved records, the run's eligibility and the boss rush (game/recorder.js; ADR-179)
     this.recorder = new Recorder(game);
     this.recordView = null;
@@ -271,6 +271,7 @@ export class GameFlow {
     } catch (err) {
       this._report('update', err);
     }
+    if (g.practice) this._try(() => g.practice.update(rdt), 'practice');
     this._try(() => this.recorder.frame(rdt, g.state), 'recorder.frame');
     // the perfect parry's / dodge's marks (combat/perfectFx.js: drawn before the fire field's update)
     perfectUpdate(g, dt, realDt);
@@ -850,14 +851,16 @@ export class GameFlow {
       g.hud?.banner?.('YOU DIED', 'death', { hold: Infinity });
       g.hud?.bannerRecap?.(this.deathRecap());
     }
-    if (!this.canRetry && this.deathT >= TUNE.deathHold) {
+    const action = this.deathBanner && !this.respawning ? g.practice?.defeat() : null;
+    if (action === 'study') return;
+    if (!this.canRetry && this.deathT >= TUNE.deathHold && !this.respawning) {
       this.canRetry = true;
       g.hud?.bannerHint?.(g.gamepad?.active ? 'any other button: rise at the fire' : g.touch?.active ? 'tap to rise at the fire' : 'any other key: rise at the fire');
       // the quick retry (ADR-settings-panel): straight back to the boss, no walk (a tappable prompt on touch)
-      g.hud?.prompt?.('[@interact] Fight again at once');
+      if (!g.practice || g.practice.lesson) g.hud?.prompt?.('[@interact] Fight again at once');
     }
-    if (this.canRetry && !this.respawning) {
-      const quick = this._act('interact');
+    if ((this.canRetry || action === 'retry') && !this.respawning) {
+      const quick = action === 'retry' || this._act('interact');
       if (quick || this._dismissPressed()) {
         g.hud?.bannerHint?.(null);
         g.hud?.prompt?.(null);
@@ -962,7 +965,8 @@ export class GameFlow {
       out.push(`SLAIN BY ${this.moveLabel(M.killedBy.attack).toUpperCase()}`);
       // what it asked for (its tell), and how close the fight was (ADR-settings-panel)
       const T = { [TELL.NORMAL]: 'a white tell: block, parry or dodge it', [TELL.BLUE]: 'a blue tell: parry it', [TELL.RED]: 'a red tell: dodge it', [TELL.BLACK]: 'a charged blow: dodge it' }[M.killedBy.tell];
-      if (T) out.push(T);
+      const advice = this.game.practice?.advice(M.killedBy);
+      if (advice || T) out.push(advice || T);
     }
     const d = this.game.dragon, hp = finite(d?.hp, NaN), max = finite(d?.maxHp, NaN);
     if (max > 0 && Number.isFinite(hp)) {

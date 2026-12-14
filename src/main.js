@@ -65,10 +65,17 @@ async function boot() {
   } catch {
     ss = null;
   }
-  const rush = new Rush(ss, location.search);
-  const level0 = withStage((rush.active && getLevel(rush.level)) || levelFromSearch(location.search), location.search);
+  // ADR-astra-practice: isolate the session before Rush can abandon an existing run.
+  // Use the build define at the dynamic import so esbuild drops the entire Training dependency.
+  /* global __GCD_STORE__ */
+  const practice = typeof __GCD_STORE__ === 'undefined' && new URLSearchParams(location.search).get('astraPractice') === '1'
+    ? (await import('./dev/astraPractice.js')).practicePlan(location.search, getLevel) : null;
+  const rush = new Rush(practice ? practice.session(ss) : ss, location.search);
+  const level0 = practice?.lesson
+    ? withStage(getLevel(practice.lesson.level), '?stage=lab')
+    : withStage((rush.active && getLevel(rush.level)) || levelFromSearch(location.search), location.search);
   // the Hauler in the level's boss slot (`?boss=hauler`: a prototype fight, ADR-hauler-fight; dev only)
-  const level = !STORE_BUILD && /[?&]boss=hauler\b/.test(location.search) ? (await import('./entities/enemies/hauler/level.js')).withHauler(level0) : level0;
+  const level = !STORE_BUILD && !practice?.lesson && /[?&]boss=hauler\b/.test(location.search) ? (await import('./entities/enemies/hauler/level.js')).withHauler(level0) : level0;
   applyLevel(level);
   // the hero's outfit (`?heroLook=shroud`; gear/looks.js: the Tripo look when the URL names none, GAME_LOOK)
   const heroLook = heroLookFromSearch(location.search);
@@ -92,14 +99,16 @@ async function boot() {
     level,
     // the stage picker (title screen, Lab): every level, and a reload into one of them
     levels: LEVELS.map((L) => ({ id: L.id, name: L.name, sub: L.sub, boss: L.boss })),
+    practice,
     // this page came from the stage picker's travel: the flow skips the title, the fight starts at once
-    arrived: travelArrived(level?.id),
+    arrived: !practice?.lesson && travelArrived(level?.id),
     /** Reload into level `id`. The next page's loading screen names where the sword is going
      *  (index.html) and the page starts its fight without the title (bootLoader.travelArrived);
      *  `begin: false` (QUIT TO TITLE) opens on the title as before. */
     pickLevel(id, { begin = true } = {}) {
       travelNote(id, getLevel(id)?.name ?? null, begin);
-      location.assign(levelUrl(id, location.href));
+      const target = levelUrl(id, location.href);
+      location.assign(practice ? practice.fieldUrl(target) : target);
     },
     // the LAB buttons (title screen, pause menu): reload into the training room with the Cinder Wyrm
     openLab() {
@@ -191,14 +200,14 @@ async function boot() {
 
   await step('world');
   try {
-    game.records = new Records(globalThis.localStorage ?? null);
+    game.records = new Records(practice ? null : globalThis.localStorage ?? null);
   } catch {
     game.records = new Records(null);
   }
   game.world = new World(game);
   await step('hero');
   // what the hero has learned (ADR-146: One Breath, the Sheathed's reward; ?tech=draw|none)
-  game.unlocks = new Unlocks();
+  game.unlocks = practice ? practice.unlocks() : new Unlocks();
   game.audio = new AudioEngine(game);
   game.player = new Player(game);
   game.fx.streak = new StreakFx(game); // the streak on the hero and in the world (player/streakFx.js)
@@ -215,6 +224,7 @@ async function boot() {
   game.touch = new TouchControls(game); // inert on desktop; may pick the touch quality preset
   game.flow = new GameFlow(game);
   game.lab = new Lab(game);
+  practice?.mount(game);
   // the settings that live in the audio, the camera rig and the HUD: now and on every change
   applyPrefs(game);
   game.prefs.onChange(() => applyPrefs(game));

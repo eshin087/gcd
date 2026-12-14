@@ -37,6 +37,8 @@ not stack history here (that is the devlog's job). Keep each section short.
 
 ## Combat and fairness
 
+- **[owner, 2026-12-13] All boss rewards are paused** (ADR-rewards-paused). Keep One Breath and The Long Second unavailable to the hero, including in practice. Preserve existing saves and the bosses’ own moves. Wait for the owner to reopen the system.
+
 - **[hard] Timing floors** (COMBAT.md): first melee windup ≥ 0.7 s in phase 1, hits of a string ≥ 0.45 s
   apart, the cue ~0.35 s before impact. A boss is made fast by links, gap-closers, dashes and short
   recoveries, never by going under these. The owner was asked on 2026-12-01 and said "keep the limits".
