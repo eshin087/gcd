@@ -37,6 +37,8 @@ not stack history here (that is the devlog's job). Keep each section short.
 
 ## Combat and fairness
 
+- **[owner, 2026-12-13] All boss rewards are paused** (ADR-rewards-paused). Keep One Breath and The Long Second unavailable to the hero, including in practice. Preserve existing saves and the bosses’ own moves. Wait for the owner to reopen the system.
+
 - **[hard] Timing floors** (COMBAT.md): first melee windup ≥ 0.7 s in phase 1, hits of a string ≥ 0.45 s
   apart, the cue ~0.35 s before impact. A boss is made fast by links, gap-closers, dashes and short
   recoveries, never by going under these. The owner was asked on 2026-12-01 and said "keep the limits".
@@ -192,6 +194,8 @@ not stack history here (that is the devlog's job). Keep each section short.
   follows the blade's path ON SCREEN; it is an ending slash, not a trace of the blade.
 - **[owner, 2026-11-30] The parry meets the blade in front and beats it away** (ADR-307, `?parryMove=b`). Do
   not bring back the rock-back or a contact beside the chest.
+  The visible crossing and spark adjustment in sword duels (ADR-duel-contact) runs after both actors.
+  Keep it out of the hit tests, event timings and next pose. Compare with `?duelContact=0` in development.
 - **[owner, 2026-12-02] Every parry shoves him back by its blow's weight** (ADR-parry-weight, `?parryWeight=b`):
   in five parries he moves five times (light 0.2 m, a string's last 0.3 m, a blue blow 0.95 m with a skid, dust
   and a furrow under each foot); the boss is thrown back to match. Picked over `a` (softer) and `0` (the even

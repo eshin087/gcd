@@ -1246,6 +1246,8 @@ cut, `flurry.reelT`); a cut passes `reel: 1` to `takeHit`, the last blow `reel: 
 `takeHit({ breaksGuard: true })` (ADR-144, the Sheathed's draw): a blockable blow met on a HELD guard runs
 `_guardOpen(attack, nx, nz, true)` (no health, the whole guard meter, the guard knocked open, thrown back, as a black
 blow does to a guard) and returns BLOCKED; a parry press still parries; god mode is untouched.
+**Boss rewards paused** (ADR-rewards-paused, 2026-12-13). The runtime `Unlocks` API gives an empty loadout and ignores grants, toggles and clears. It never accesses saved techniques or reads `?tech=`. The technique descriptions below document dormant behavior. The bosses still use their own moves.
+
 **One Breath** (ADR-146; combat.js `ONE_BREATH`): `game.unlocks` (`game/unlocks.js` `Unlocks`: `has(id)`,
 `grant(id)` → true when new, `toggle(id, on)`, `all()`, `clear()`; localStorage `gcd.unlocks.v1`; `?tech=draw|none`;
 absent in the tests' worlds = nothing learned). A HEAVY press begun with the guard up or within 0.2 s of lowering it

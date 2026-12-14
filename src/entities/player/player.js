@@ -15,6 +15,7 @@ import { SlashFx, slashMode } from './slashFx.js';
 import './combos.js'; // (`?combo=`: four light combos for the ending slash, worn on LIGHT at load)
 import { DEFAULT_LOADOUT, swordFromUrl } from './gear/index.js';
 import { CLASH, clashBurst, clashGrind, closestOnSegments } from '../../combat/clashFx.js';
+import { crossingFx } from '../../combat/duelContact.js';
 import { CUT_LOOK } from '../../combat/cutFx.js';
 import { CONTACT, ContactBody, contactOn, findContact, newPin, pinAt, pinStep } from '../../combat/contact.js';
 import { HitReact } from '../enemies/duelist/react.js';
@@ -614,6 +615,7 @@ export class Player {
     const met = this._strikeMet(attacker, big || tell === TELL.BLUE, false, this._v) || (hit.melee === true && this._pointMet(hit.point, hasSrc ? sx : NaN, hasSrc ? sz : NaN, this._v));
     if (!met) this.getChestPos(this._v, true);
     this.fx.hurt(this._v.x, this._v.y, this._v.z, nx, nz, big);
+    if (hit.steel && !hit.bullet && !knockdown && attacker === this.game.dragon) this.game.duelContact?.hit(this, nx, nz, big);
     if (met) this._reactTo(this._v, this.struck, nx, nz, big || tell === TELL.BLUE);
     this._emit('player:hurt', { damage: dmg, kind, hp: this.hp });
 
@@ -1456,7 +1458,11 @@ export class Player {
     // today | sharp | cinema); `PM.T` null = today's numbers below. Nothing of the rules moves
     // (a parry moment ends his string: it counts as its last blow for cinema's full beat)
     const PM = perfect && !light ? this.fx.perfectMoment?.('parry', last || moment, fin(this.streak) + 1) : null, PT = PM?.T ?? null;
-    this.fx.parry(cv.x, cv.y, cv.z, big, D.n, -nx, -nz, { e1, e2, spray, perfect: !!perfect && !light, light, ring: light ? 0 : perfect || big ? 2 : last ? 1 : 0, met, feel: PM, last: !!last, streak: db ? this.parryRun + (perfect ? 1 : 0) : light ? undefined : fin(this.streak) + 1 });
+    const chain = D.n;
+    crossingFx(g, met && !light ? hit?.attacker : null, 'parry', cv.x, cv.y, cv.z,
+      { e1, e2, spray, perfect: !!perfect && !light, light, ring: light ? 0 : perfect || big ? 2 : last ? 1 : 0,
+        met, feel: PM, last: !!last, streak: db ? this.parryRun + (perfect ? 1 : 0) : light ? undefined : fin(this.streak) + 1 },
+      (x, y, z, o) => this.fx.parry(x, y, z, big, chain, -nx, -nz, o));
     if (moment) this.fx.flareParry?.(cv.x, cv.y, cv.z, -nx, -nz);
     if (ret) this.fx.perfectParry?.(cv.x, cv.y, cv.z, -nx, -nz);
     if (light) {
@@ -1920,7 +1926,9 @@ export class Player {
       e1 = M.e1;
       e2 = M.e2;
     }
-    clashBurst(g, cv.x, Math.max(0.75, cv.y), cv.z, { pal: counter ? CLASH.perfect : CLASH.trade, power: counter ? 2 : heavy ? 1.6 : 1.35, e1, e2, ring: 2 });
+    crossingFx(g, counter || crush ? null : att, 'trade', cv.x, cv.y, cv.z,
+      { pal: counter ? CLASH.perfect : CLASH.trade, power: counter ? 2 : heavy ? 1.6 : 1.35, e1, e2, ring: 2 },
+      (x, y, z, effects) => clashBurst(g, x, Math.max(0.75, y), z, effects));
     this._hitstop(counter ? K.stop : TUNE.tradeStop * (heavy ? 1.2 : 1), 0.02);
     g.shake?.(counter ? K.shake : heavy ? 0.5 : 0.4);
     g.punch?.(counter ? K.punch : TUNE.tradePunch);
@@ -2027,7 +2035,8 @@ export class Player {
     } else {
       this.recoil = heavy ? 1 : 0.7;
       if (heavy) this.blockStunT = TUNE.blockStun;
-      this.fx.block(this._v.x, this._v.y, this._v.z, nx, nz, heavy);
+      crossingFx(g, this._blowBy, 'guard', this._v.x, this._v.y, this._v.z, null,
+        (x, y, z) => this.fx.block(x, y, z, nx, nz, heavy));
       g.shake?.(heavy ? 0.28 : 0.14);
       this._hitstop(heavy ? 0.07 : 0.04);
     }

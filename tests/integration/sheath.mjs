@@ -1040,7 +1040,7 @@ function fight(seed, style, { mortal = false, skill = 1, max = 420, lean = null,
   G.marks = marks ? attachMarks(G.game) : null; // (the floor marks the fight leaves: they change nothing in it)
   const { game } = G;
   // (the Long Second learned: ADR-158's balance check, scenario LEAN)
-  if (lean) game.unlocks = new lean.Unlocks(null, '?tech=lean');
+  if (lean) game.unlocks = new lean.TechniqueStore(null, '?tech=lean');
   duel(G, { dist: 4, ai: true });
   G.defend = makeDefender(G, { skill, style, rng: mulberry32(seed * 3 + 1) });
   const d = game.dragon, p = game.player;
@@ -1253,7 +1253,14 @@ async function scenarioPace() {
 // ================================================================== scenario: reward (One Breath, ADR-146)
 async function scenarioReward() {
   out('\n== scenario REWARD (One Breath: locked by default, the store, the stance, the cut, the draw counter) ==');
-  const { Unlocks, UNLOCK_KEY } = await imp('src/game/unlocks.js');
+  // Exercise both the paused runtime and the dormant technique in isolation.
+  const { Unlocks: RuntimeUnlocks, TechniqueStore: Unlocks, UNLOCK_KEY } = await imp('src/game/unlocks.js');
+  const saved = JSON.stringify(['oneBreath', 'longSecond']);
+  let writes = 0;
+  const runtime = new RuntimeUnlocks({ getItem: () => saved, setItem: () => writes++ }, '?tech=draw');
+  assert(!runtime.has('oneBreath') && !runtime.grant('oneBreath') && !runtime.toggle('oneBreath', true), 'paused: no saved, granted, forced or toggled technique');
+  runtime.clear();
+  assert(runtime.all().length === 0 && writes === 0, 'paused: empty record loadout and preserved save');
   const { ONE_BREATH } = await imp('src/entities/player/combat.js');
   // the store
   const mem = new Map(), store = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)) };
@@ -1267,7 +1274,7 @@ async function scenarioReward() {
     const { game, input } = G;
     const p = game.player;
     if (learned) game.unlocks = new Unlocks(null, '?tech=draw');
-    else delete game.unlocks;
+    else game.unlocks = runtime;
     duel(G, { dist: 6 });
     p.debug.god = true;
     input.press(1);
@@ -1279,7 +1286,7 @@ async function scenarioReward() {
   {
     const G = build();
     const st = stance(G, false);
-    assert(st === 'charge', `locked (no store, the tests' worlds): guard + held heavy is the cleave's charge, as before (${st})`);
+    assert(st === 'charge', `paused (saved technique and URL override): guard + held heavy is the cleave's charge, as before (${st})`);
   }
   {
     const G = build();
