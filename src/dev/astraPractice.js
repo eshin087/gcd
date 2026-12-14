@@ -4,24 +4,20 @@ import { Unlocks } from '../game/unlocks.js';
 import { lessons, adviceFor, verdict, drillFor, passed } from './astraLessons.js';
 export { lessons, adviceFor, verdict };
 
-// Only these two existing techniques can be used. The fox's reward remains a keepsake (ADR-148).
-function rewardList(getLevel) {
-  return [
-    { level: 'fox', ...getLevel('fox').reward, hint: 'Keepsake only · decoy unavailable' },
-    { level: 'grove', id: 'oneBreath', name: 'One Breath', hint: 'Hold {block} and charge {heavy}, then release' },
-    { level: 'code', ...getLevel('code').reward, hint: 'Hold {block} and tap {dodge} without moving' },
-  ];
+// Practice victories never teach a technique, even for the rest of this page.
+// Keep the existing Lab's manual toggles separate from boss grants.
+class PracticeUnlocks extends Unlocks {
+  grant() { return false; }
 }
 
 const progressKey = 'practice.astra.v1';
 const lessonKeys = ['drill', 'stage', 'rush', 'repeatMove', 'repeatPhase', 'repeatTell', 'returnRush', 'opener'];
 
-function progress(storage, rewards) {
+function progress(storage) {
   let data;
   try { data = JSON.parse(storage?.getItem(progressKey)); } catch { /* use memory */ }
   return {
     cleared: new Set(lessons.filter(l => Array.isArray(data?.cleared) && data.cleared.includes(l.id)).map(l => l.id)),
-    won: new Set(rewards.filter(r => Array.isArray(data?.won) && data.won.includes(r.id)).map(r => r.id)),
   };
 }
 
@@ -95,7 +91,7 @@ class Practice {
   // Only Exit can inspect the scored key. The field's own Rush stays on its separate key.
   session(storage) {
     this.storage = storage;
-    this.progress = progress(storage, this.rewards);
+    this.progress = progress(storage);
     this.readRush = () => storage?.getItem(RUSH_KEY);
     if (!storage || this.lesson) return null;
     return {
@@ -108,32 +104,20 @@ class Practice {
   constructor(lesson, query, getLevel) {
     // Boot already loaded the registry. Reimporting the async level graph here stalls the web bundle.
     this.getLevel = getLevel;
-    this.rewards = rewardList(getLevel);
     this.lesson = lesson;
     this.query = query;
-    this.progress = progress(null, this.rewards);
+    this.progress = progress(null);
   }
 
   unlocks() {
-    const unlocks = new Unlocks(null);
-    for (const id of this.progress.won) if (id !== 'paperDouble') unlocks.grant(id);
-    return unlocks;
+    return new PracticeUnlocks(null);
   }
 
   save() {
-    const { cleared, won } = this.progress;
+    const { cleared } = this.progress;
     try {
-      this.storage?.setItem(progressKey, JSON.stringify({ cleared: [...cleared], won: [...won] }));
+      this.storage?.setItem(progressKey, JSON.stringify({ cleared: [...cleared] }));
     } catch { this.storage = null; }
-  }
-
-  // Only a field victory carries a reward across practice page loads. A Lab toggle never does.
-  reward() {
-    const r = this.rewards.find(r => r.level === this.game.level.id);
-    if (!r || this.lesson || this.progress.won.has(r.id)) return;
-    this.progress.won.add(r.id);
-    this.save();
-    this.notice.textContent = 'Practice · ' + r.name + ' · ' + promptText(this.game, r.hint) + ' ';
   }
 
   lessonUrl(drill, kill) {
@@ -265,7 +249,6 @@ class Practice {
       #astra-after button:first-child { background:#e7bc78; color:#180e06; font-weight:bold }
       #astra-practice select { width:100%; margin:6px 0; pointer-events:auto; font-size:.93em }
       #astra-practice button[data-selected=true] { outline:2px solid #ffdba6; color:#fff }
-      #astra-practice small:last-child { color:#b7aa98; margin-top:4px; font-size:11px; line-height:1.4 }
       #astra-practice strong { color:#f6c47b; font-size:.9em; letter-spacing:.06em }
       #astra-practice div { margin:5px 0 }
       #astra-practice small:not([hidden]) { display:block; color:#c7c3b9 }
@@ -280,7 +263,6 @@ class Practice {
       }
       @media(max-height:500px) { #astra-practice { width:36vw; font-size:11px; padding:4px 6px; top:12% }
         #astra-practice button { padding:4px 5px }
-        #astra-practice small:last-child { display:none }
         #astra-after { font-size:12px; bottom:calc(55% + 64px) }
         .ab-banner.k-death { top:45% }
         .ab-banner.k-death .sub { margin-top:55px; letter-spacing:.05em }
@@ -290,16 +272,14 @@ class Practice {
     if (!this.lesson) {
       const note = document.createElement('aside');
       note.id = 'astra-field';
-      this.notice = document.createElement('span');
-      this.notice.textContent = 'Practice · unscored ';
+      note.textContent = 'Practice · unscored ';
       const drills = document.createElement('button');
       drills.textContent = 'Drills';
       drills.onclick = () => location.assign(this.lessonUrl(lessons.find(l => l.level === game.level.id) || lessons[0]));
-      game.events.on('game:victory', () => this.reward());
       const exit = document.createElement('button');
       exit.textContent = 'Exit';
       exit.onclick = () => this.leave();
-      note.append(this.notice, drills, exit);
+      note.append(drills, exit);
       document.body.append(note);
       this.note = note;
       this.title = document.querySelector?.('.ab-title.gm');
@@ -342,9 +322,6 @@ class Practice {
     };
     this.fillSelector();
     this.progressText = add('small');
-    this.rewardText = add('small');
-    this.rewardText.textContent = 'Field wins · ' + this.rewards.map(r => this.progress.won.has(r.id)
-      ? r.name + (r.usable === false ? ' (keepsake)' : ' ✓') : this.getLevel(r.level).boss.split(',')[0] + ' → ' + r.name).join('  /  ');
     this.retry = button('Start', () => this.run());
     this.advance = button('Next', () => this.next());
     this.rematch = button(this.query.has('returnRush') ? 'Back to Rush' : 'Fight boss', () => this.fight());
@@ -599,7 +576,7 @@ class Practice {
     this.status.textContent = this.running ? 'Attempt ' + this.attempt : this.result
       ? '#' + this.attempt + (this.cleared ? '  ✓ ' : '  ') + this.result
       : l.goal === 'replay' ? 'Free replay · ungraded' : l.title;
-    this.selector.hidden = this.progressText.hidden = this.rewardText.hidden = this.running;
+    this.selector.hidden = this.progressText.hidden = this.running;
     this.progressText.textContent = this.progress.cleared.size + '/' + lessons.length + ' cleared · practice only' +
       (this.storage ? ' · this tab' : ' · this page');
     this.panel.setAttribute('data-running', String(this.running));

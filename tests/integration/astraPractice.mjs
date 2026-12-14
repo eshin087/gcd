@@ -190,7 +190,7 @@ blocked.save();
 assert.ok(!blocked.storage);
 assert.equal(blocked.progress.cleared.size, 1);
 const dirty = practicePlan('?astraPractice=1');
-dirty.session({ getItem: () => JSON.stringify({ won: ['paperDouble', 'bogus'], cleared: ['guard', 'guard', 'bogus'] }) });
+dirty.session({ getItem: () => JSON.stringify({ won: ['paperDouble', 'oneBreath', 'longSecond', 'bogus'], cleared: ['guard', 'guard', 'bogus'] }) });
 assert.deepEqual(dirty.unlocks().all(), []);
 assert.deepEqual([...dirty.progress.cleared], ['guard']);
 const field = practicePlan('?astraPractice=1&drill=field');
@@ -230,14 +230,9 @@ for (const [i, id] of order.entries()) {
   assert.equal(g.state, 'victory', id);
   assert.equal(g.flow.recordView.eligible, false);
   assert.equal(g.rush.splits.length, i + 1);
-  if (id === 'fox') {
-    assert.match(g.practice.notice.textContent, /Paper Double.*keepsake/i);
-    assert.ok(!g.unlocks.has('paperDouble'));
-  }
-  if (id === 'foundry') {
-    assert.deepEqual(new Set(g.unlocks.all()), new Set(['oneBreath', 'longSecond']));
-    assert.ok(g.practice.progress.won.has('paperDouble'));
-  }
+  assert.deepEqual(g.unlocks.all(), [], id + ' practice victory must not grant a technique');
+  assert.ok(!g.dragon.victoryNote?.());
+  assert.doesNotMatch(g.practice.note.textContent, /Paper Double|One Breath|Long Second/);
   assert.equal(store.get(RUSH_KEY), original);
   console.log('Practice split', i + 1, id);
 }
@@ -283,6 +278,8 @@ assert.equal(new Rush(ss, '?rush=1').id, 'scored');
     drill.p.run();
     drill.G.run(8);
     assert.ok(drill.p.progress.cleared.has('breath'));
+    assert.deepEqual(JSON.parse(ss.getItem('practice.astra.v1')), { cleared: ['breath'] });
+    assert.doesNotMatch(drill.p.panel.textContent, /Paper Double|Field wins/);
     drill.p.rematch.onclick();
     const back = boot(targets.shift().search);
     assert.ok(back.p.progress.cleared.has('breath'));
