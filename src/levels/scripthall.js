@@ -1,3 +1,4 @@
+import { BOSS_REWARDS_ENABLED } from '../game/unlocks.js';
 import { createScriptHall, HALL } from '../world/scriptHall.js';
 import { WokenOne } from '../entities/enemies/wokenOne/wokenOne.js';
 import { TUNING as BOSS_TUNING } from '../entities/enemies/wokenOne/tuning.js';
@@ -28,7 +29,7 @@ export const SCRIPTHALL = Object.freeze({
   buildSet: createScriptHall,
   createBoss: (game) => new WokenOne(game),
   /** The fixed reward of this level (ADR-158): the hero's second learned technique (game/unlocks.js). */
-  reward: Object.freeze({ id: 'longSecond', name: 'The Long Second', line: 'Guard, then dodge with no direction: lean back under the blow and stay in reach.', usable: true }),
+  reward: Object.freeze({ id: 'longSecond', name: 'The Long Second', line: 'Guard, then dodge with no direction: lean back under the blow and stay in reach.', usable: BOSS_REWARDS_ENABLED }),
   text: Object.freeze({
     arrive: ['Every wall of this hall is written in the same falling hand. At its far end a man in a long black coat stands with his back to you.', 'Rest at the bonfire to restore your flasks.'],
     stir: 'The falling letters hold still. He looks over his shoulder…',

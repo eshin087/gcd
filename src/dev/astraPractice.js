@@ -5,7 +5,7 @@ import { lessons, adviceFor, verdict, drillFor, passed } from './astraLessons.js
 export { lessons, adviceFor, verdict };
 
 // Practice victories never teach a technique, even for the rest of this page.
-// Keep the existing Lab's manual toggles separate from boss grants.
+// Keep this rule independent of the global pause on boss rewards.
 class PracticeUnlocks extends Unlocks {
   grant() { return false; }
 }

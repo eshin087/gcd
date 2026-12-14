@@ -389,7 +389,7 @@ async function scenarioLevels() {
   for (const k of ['arrive', 'stir', 'phase2', 'phase3', 'victory', 'fallen', 'restReset', 'again', 'rise']) assert(!!LVL.text[k], `the level has its ${k} line`);
   assert(LVL.name === 'The Hall of Falling Script' && LVL.text.phase2 === 'A HUNDRED IRON SEEDS' && LVL.text.phase3 === 'HE SEES THE SCRIPT', `${LVL.name}: ${LVL.sub}`);
   const R = LVL.reward;
-  assert(R && R.id === 'longSecond' && R.name === 'The Long Second' && typeof R.line === 'string' && R.usable === true, 'its fixed reward: the Long Second (ADR-158)');
+  assert(R && R.id === 'longSecond' && R.name === 'The Long Second' && typeof R.line === 'string' && R.usable === false, 'the Long Second is paused (ADR-rewards-paused)');
   assert(CONFIG.world.dragonBound === 13.5 && CONFIG.world.arenaRadius === 15 && CONFIG.world.bossTriggerZ === 15.4, "applyLevel merged the hall's layout into CONFIG.world");
   const G = build();
   const d = G.game.dragon;
@@ -885,7 +885,14 @@ async function scenarioFlow() {
 // ================================================================== scenario: reward (the Long Second, ADR-158)
 async function scenarioReward() {
   out('\n== scenario REWARD (the Long Second: locked by default, the gesture, the lean in place, its i-frames, the slow-mo; granted on his death) ==');
-  const { Unlocks, UNLOCK_KEY } = await imp('src/game/unlocks.js');
+  // Exercise both the paused runtime and the dormant technique in isolation.
+  const { Unlocks: RuntimeUnlocks, TechniqueStore: Unlocks, UNLOCK_KEY } = await imp('src/game/unlocks.js');
+  const saved = JSON.stringify(['oneBreath', 'longSecond']);
+  let writes = 0;
+  const runtime = new RuntimeUnlocks({ getItem: () => saved, setItem: () => writes++ }, '?tech=lean');
+  assert(!runtime.has('longSecond') && !runtime.grant('longSecond') && !runtime.toggle('longSecond', true), 'paused: no saved, granted, forced or toggled technique');
+  runtime.clear();
+  assert(runtime.all().length === 0 && writes === 0, 'paused: empty record loadout and preserved save');
   const { TUNE } = await imp('src/entities/player/player.js');
   const mem = new Map(), store = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)) };
   const U = new Unlocks(store, '');
@@ -898,7 +905,7 @@ async function scenarioReward() {
     const { game, input } = G;
     const p = game.player;
     if (learned) game.unlocks = new Unlocks(null, '?tech=lean');
-    else delete game.unlocks;
+    else game.unlocks = runtime;
     duel(G, { dist: 6 });
     p.debug.god = true;
     input.press(1);
@@ -916,7 +923,7 @@ async function scenarioReward() {
   };
   {
     const r = gesture(build(), false);
-    assert(r.st === 'roll' && r.back && !r.lean && r.moved > 1.0, `locked (no store, the tests' worlds): guard + dodge is the backstep, as before (moved ${r.moved.toFixed(2)} m)`);
+    assert(r.st === 'roll' && r.back && !r.lean && r.moved > 1.0, `paused (saved technique and URL override): guard + dodge is the backstep, as before (moved ${r.moved.toFixed(2)} m)`);
   }
   {
     const r = gesture(build(), true);
@@ -1194,7 +1201,7 @@ function fight(seed, style, { mortal = false, max = 480, lean = false, marks = t
   const G = build(seed, true);
   G.marks = marks ? attachMarks(G.game) : null; // (the floor marks the fight leaves: they change nothing in it)
   const { game } = G;
-  if (lean) game.unlocks = new (UNLOCKS.Unlocks)(null, '?tech=lean');
+  if (lean) game.unlocks = new (UNLOCKS.TechniqueStore)(null, '?tech=lean');
   duel(G, { dist: 4, ai: true });
   G.defend = makeDefender(G, { style, rng: mulberry32(seed * 3 + 1) });
   const d = game.dragon, p = game.player;

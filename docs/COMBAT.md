@@ -486,6 +486,8 @@ the sword wrist before a backhand and splits from it as the cut goes out, and en
 line through the body against the blade, out of its path (swings.js `FH`); he walks through them:
 the lead foot changes with every hit. The slam and the charged cleave are two-handed, the free fist
 shown on the grip only once the hand is there (`OFF_SNAP`).
+**Paused for the hero** (ADR-rewards-paused). Boss victories currently teach no techniques. The following draw counter is dormant. Lu Wusheng retains his own attack.
+
 **One Breath** (ADR-146; `ONE_BREATH`, learned by beating the Sheathed, `?tech=draw`): guard, then hold HEAVY
 (on touch: slide from BLOCK onto HEAVY and hold): the draw stance (the iai's coil at the right hip; no moving
 or guarding, a roll leaves it); release: a 5 m blink step along his aim, 46 damage, 0.55 s recovery. A white or
@@ -3115,7 +3117,7 @@ damage. His blows are Tian Lei's strike builders; the limb that strikes is what 
 - **[hard]** **Fairness**: every shot, bolt and brick asks the fairness guard before it flies (it hangs a moment or
   goes uncued and harmless); everything in the air is in the cue ledger.
 
-### The Long Second (his reward, ADR-158)
+### The Long Second (paused for the hero, ADR-158, ADR-rewards-paused)
 Learned on his death. From a held guard, DODGE with no direction: the hero leans back in place (no travel,
 i-frames 0.03 – 0.34 s against the backstep's 0.03 – 0.22, free to cut after 0.24 s). A perfect one slows
 time 0.9 s (the Ghostep's 0.6) and leaves three afterimages; white and heavy blows give a streak pip and no

@@ -1,3 +1,4 @@
+import { BOSS_REWARDS_ENABLED } from '../game/unlocks.js';
 import { CONFIG } from '../core/config.js';
 import { DEFENSE, TELL, PARRY_KIND, setParryKind } from '../combat/rules.js';
 import { ARTS } from '../entities/player/flurry.js';
@@ -1096,7 +1097,7 @@ export class Lab {
     }
     // the hero's One Breath (ADR-146; game/unlocks.js): learned or not
     const U = this.game.unlocks;
-    if (U) {
+    if (BOSS_REWARDS_ENABLED && U) {
       const ob = button(grid, `One Breath ${U.has('oneBreath') ? 'on' : 'off'}`, () => {
         ob.textContent = `One Breath ${U.toggle('oneBreath', !U.has('oneBreath')) ? 'on' : 'off'}`;
       });
