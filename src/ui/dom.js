@@ -151,7 +151,8 @@ export function button(parent, className, onClick) {
 }
 
 /** Has the hero learned id (game/unlocks.js; read when a grid is built)? */
-function learned(id) {
+function learned(id, practiceUnlocks) {
+  if (practiceUnlocks) return practiceUnlocks.has(id);
   try {
     return new Unlocks().has(id);
   } catch {
@@ -187,11 +188,11 @@ export const CONTROLS = [
 ];
 
 /** The controls grid for one device ('kb' | 'pad'): keys follow the bindings. */
-export function controlsGrid(parent, dev = 'kb') {
+export function controlsGrid(parent, dev = 'kb', practiceUnlocks = null) {
   const grid = el('div', 'ab-ctrls', null, parent);
   for (const [k, a, only, unlock] of CONTROLS) {
     if (only && only !== dev) continue;
-    if (unlock && !learned(unlock)) continue;
+    if (unlock && !learned(unlock, practiceUnlocks)) continue;
     const kc = el('span', 'k', null, grid);
     if (k[0] === '@') actionChip(kc, k.slice(1), dev, true);
     else el('span', 'ab-key', k, kc);
@@ -217,10 +218,10 @@ export const TOUCH_CONTROLS = [
   ['PINCH', 'zoom'],
 ];
 
-export function touchGrid(parent) {
+export function touchGrid(parent, practiceUnlocks = null) {
   const grid = el('div', 'ab-ctrls', null, parent);
   for (const [k, a, unlock] of TOUCH_CONTROLS) {
-    if (unlock && !learned(unlock)) continue;
+    if (unlock && !learned(unlock, practiceUnlocks)) continue;
     el('span', 'ab-key', k, el('span', 'k', null, grid));
     el('span', 'a', a, grid);
   }

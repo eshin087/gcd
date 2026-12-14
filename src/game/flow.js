@@ -851,14 +851,16 @@ export class GameFlow {
       g.hud?.banner?.('YOU DIED', 'death', { hold: Infinity });
       g.hud?.bannerRecap?.(this.deathRecap());
     }
-    if (!this.canRetry && this.deathT >= TUNE.deathHold) {
+    const action = this.deathBanner && !this.respawning ? g.practice?.defeat() : null;
+    if (action === 'study') return;
+    if (!this.canRetry && this.deathT >= TUNE.deathHold && !this.respawning) {
       this.canRetry = true;
       g.hud?.bannerHint?.(g.gamepad?.active ? 'any other button: rise at the fire' : g.touch?.active ? 'tap to rise at the fire' : 'any other key: rise at the fire');
       // the quick retry (ADR-settings-panel): straight back to the boss, no walk (a tappable prompt on touch)
-      g.hud?.prompt?.('[@interact] Fight again at once');
+      if (!g.practice || g.practice.lesson) g.hud?.prompt?.('[@interact] Fight again at once');
     }
-    if (this.canRetry && !this.respawning) {
-      const quick = this._act('interact');
+    if ((this.canRetry || action === 'retry') && !this.respawning) {
+      const quick = action === 'retry' || this._act('interact');
       if (quick || this._dismissPressed()) {
         g.hud?.bannerHint?.(null);
         g.hud?.prompt?.(null);

@@ -372,9 +372,10 @@ export class PauseMenu {
     // the buttons in order, for the gamepad's menu focus (ui/gamepad.js)
     this.buttons = [resume, this.btnQuality, this.btnMute, this.btnCap, this.btnControls, this.btnSettings, this.btnMoves, this.btnFull, this.btnPadPos, this.btnPadSize, this.btnPadLayout, this.btnLGuard, this.btnRGuard, this.btnPadHold, this.btnPadSwipe, this.btnNews, this.btnLab, this.btnQuit].filter(Boolean);
     el('div', 'ab-sep', null, panel);
-    controlsGrid(panel, 'kb').classList.add('kb-only');
-    touchGrid(panel).classList.add('tp-only');
-    controlsGrid(panel, 'pad').classList.add('pad-only');
+    const practiceUnlocks = game.practice ? game.unlocks : null;
+    controlsGrid(panel, 'kb', practiceUnlocks).classList.add('kb-only');
+    touchGrid(panel, practiceUnlocks).classList.add('tp-only');
+    controlsGrid(panel, 'pad', practiceUnlocks).classList.add('pad-only');
     tellLegend(panel);
     this.on = false;
     this._q = null;
@@ -489,13 +490,13 @@ function toggleFullscreen() {
 }
 
 export class HelpPanel {
-  constructor(parent) {
+  constructor(parent, practiceUnlocks = null) {
     this.root = el('div', 'ab-help ab-panel', null, parent);
     const head = el('div', 'ab-help-title', null, this.root);
     el('span', '', 'CONTROLS', head);
     fillKeyText(el('span', '', null, head), '[@help] close');
-    controlsGrid(this.root, 'kb').classList.add('kb-only');
-    controlsGrid(this.root, 'pad').classList.add('pad-only');
+    controlsGrid(this.root, 'kb', practiceUnlocks).classList.add('kb-only');
+    controlsGrid(this.root, 'pad', practiceUnlocks).classList.add('pad-only');
     el('div', 'ab-help-sub', 'ATTACK TELLS', this.root);
     tellLegend(this.root);
     this.on = false;

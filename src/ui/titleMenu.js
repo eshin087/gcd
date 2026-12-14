@@ -224,9 +224,9 @@ export class TitleMenu {
     el('span', '', 'CONTROLS', head);
     const close = button(head, 'gm-close', () => this.drawer(false));
     el('span', '', 'CLOSE', close);
-    controlsGrid(P, 'kb').classList.add('kb-only');
-    controlsGrid(P, 'pad').classList.add('pad-only');
-    touchGrid(P).classList.add('tp-only');
+    controlsGrid(P, 'kb', this.stage?.practiceUnlocks).classList.add('kb-only');
+    controlsGrid(P, 'pad', this.stage?.practiceUnlocks).classList.add('pad-only');
+    touchGrid(P, this.stage?.practiceUnlocks).classList.add('tp-only');
     el('div', 'gm-dsub', 'ATTACK TELLS', P);
     tellLegend(P);
     this.drawerEl = D;

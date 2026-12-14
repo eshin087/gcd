@@ -3,8 +3,13 @@ import assert from 'node:assert/strict';
 import { makeHarness } from './moveHarness.mjs';
 
 const H = await makeHarness(process.argv[2] || '.');
-const { lessons, adviceFor, practicePlan, promptText, verdict } = await H.imp('src/dev/astraPractice.js');
+const { lessons, adviceFor, practicePlan: plan, promptText, verdict } = await H.imp('src/dev/astraPractice.js');
+const { getLevel } = await H.imp('src/levels/index.js');
+const practicePlan = query => plan(query, getLevel);
 const { Prefs } = await H.imp('src/game/prefs.js');
+
+assert.equal(new Set(lessons.map(l => l.id)).size, lessons.length);
+assert.deepEqual(new Set(lessons.map(l => l.level)), new Set(H.LEVELS.map(l => l.id)));
 
 const success = {
   blocked: 'Guard held', step: 'Clear sidestep', parried: 'Parried', clashed: 'Blades clashed',
@@ -49,6 +54,7 @@ for (const l of lessons) {
     // The first (unaided) attempt must really threaten the hero. The retry injects the
     // Lab's timed virtual inputs on the test side only and must meet this lesson's goal.
     assert.equal(p.result, dt === 1 / 60 ? 'Hit · try again' : success[l.goal], l.id);
+    assert.equal(p.progress.cleared.has(l.id), dt === 1 / 30, l.id + ' award');
     if (dt === 1 / 60) assert.equal(p.answers[0].attack, l.move);
     if (dt === 1 / 30 && l.id === 'breath') {
       assert.ok(p.answers.length > 5 && p.answers.every(a => a.result === 'blocked'));
@@ -131,6 +137,28 @@ for (const l of lessons) {
   assert.ok(p.running);
 }
 
+// A single controller poll might cover several simulation steps. Navigation advances once.
+{
+  const G = H.build('ash'), g = G.game;
+  g.prefs = new Prefs(null);
+  const p = g.practice = practicePlan('?astraPractice=1');
+  p.mount(g);
+  G.run(0.1);
+  const eff = [];
+  g.gamepad = { active: true, layout: 'xbox', eff, actionText: a => g.input.bindings.padText(a, 'xbox') };
+  eff[15] = true;
+  G.run(0.1);
+  assert.equal(p.selected, 1);
+  eff[15] = false;
+  G.tick(1 / 60);
+  eff[14] = true;
+  G.run(0.1);
+  assert.equal(p.selected, 0);
+  g.input.bindings.bindPad('flask', 14);
+  G.tick(1 / 60);
+  assert.equal(p.canNavigate, false);
+}
+
 const tail = lessons.find(l => l.id === 'dodge');
 assert.equal(verdict(tail, { fired: true, answers: [
   { attack: 'quakeRock', result: 'hit' }, { attack: 'tail', result: 'perfectDodge' },
@@ -150,12 +178,21 @@ assert.match(adviceFor('interchange', { attack: 'missiles', tell: 'red' }), /lan
 const { Rush, RUSH_KEY } = await H.imp('src/game/rush.js');
 const { Recorder } = await H.imp('src/game/recorder.js');
 const { Records } = await H.imp('src/game/records.js');
-const { Unlocks } = await H.imp('src/game/unlocks.js');
 const store = new Map();
 const ss = { getItem: k => store.get(k), setItem: (k, v) => store.set(k, v), removeItem: k => store.delete(k) };
 const order = H.LEVELS.map(l => l.id);
 Rush.start(ss, order, 'scored');
 const original = store.get(RUSH_KEY);
+const blocked = practicePlan('?astraPractice=1');
+blocked.session({ getItem() { throw Error('blocked'); }, setItem() { throw Error('blocked'); } });
+blocked.progress.cleared.add('breath');
+blocked.save();
+assert.ok(!blocked.storage);
+assert.equal(blocked.progress.cleared.size, 1);
+const dirty = practicePlan('?astraPractice=1');
+dirty.session({ getItem: () => JSON.stringify({ won: ['paperDouble', 'bogus'], cleared: ['guard', 'guard', 'bogus'] }) });
+assert.deepEqual(dirty.unlocks().all(), []);
+assert.deepEqual([...dirty.progress.cleared], ['guard']);
 const field = practicePlan('?astraPractice=1&drill=field');
 assert.equal(field.lesson, null);
 assert.equal(practicePlan('?astraPractice=1&level=city').lesson, null);
@@ -167,7 +204,7 @@ for (const [i, id] of order.entries()) {
   g.rush = new Rush(g.practice.session(ss), '?rush=1');
   assert.equal(g.rush.level, id);
   g.records = new Records(null);
-  g.unlocks = new Unlocks(null);
+  g.unlocks = g.practice.unlocks();
   g.flow.recorder = new Recorder(g);
   g.flow.moves.storage = null;
   g.practice.mount(g);
@@ -193,11 +230,97 @@ for (const [i, id] of order.entries()) {
   assert.equal(g.state, 'victory', id);
   assert.equal(g.flow.recordView.eligible, false);
   assert.equal(g.rush.splits.length, i + 1);
+  if (id === 'fox') {
+    assert.match(g.practice.notice.textContent, /Paper Double.*keepsake/i);
+    assert.ok(!g.unlocks.has('paperDouble'));
+  }
+  if (id === 'foundry') {
+    assert.deepEqual(new Set(g.unlocks.all()), new Set(['oneBreath', 'longSecond']));
+    assert.ok(g.practice.progress.won.has('paperDouble'));
+  }
   assert.equal(store.get(RUSH_KEY), original);
   console.log('Practice split', i + 1, id);
 }
 assert.equal(new Rush(field.session(ss), '?rush=1').active, false);
 assert.equal(new Rush(ss, '?rush=1').id, 'scored');
+
+// Field death → exact drill, with real lethal chip, an early retry and no write to scored storage.
+{
+  const previous = globalThis.location;
+  const targets = [];
+  function boot(query, level = 'cinderwood') {
+    globalThis.location = { href: 'https://example.invalid/game/' + query,
+      assign: href => targets.push(new URL(href)) };
+    const G = H.build(level), g = G.game;
+    g.prefs = new Prefs(null);
+    const p = g.practice = practicePlan(query);
+    g.rush = new Rush(p.session(ss), query);
+    g.unlocks = p.unlocks();
+    g.flow.moves.storage = null;
+    p.mount(g);
+    return { G, g, p };
+  }
+  try {
+    const start = '?astraPractice=1&drill=field&opener=breath';
+    const { G, g, p } = boot(start);
+    G.run(8);
+    assert.equal(g.state, 'dead');
+    assert.equal(p.source.attack, 'breath');
+    assert.match(g.flow.deathRecap()[1], /hold MMB.*No parry/);
+    assert.match(p.study.textContent, /Practice Fire breath/);
+    g.input.bindings.bindKey('flask', 'KeyZ');
+    G.tick(1 / 60);
+    assert.match(p.study.textContent, /^Z/);
+    G.input.tap('KeyZ');
+    G.tick(1 / 60);
+    assert.ok(!g.flow.respawning);
+    const url = targets.shift();
+    assert.equal(url.searchParams.get('drill'), 'breath');
+    assert.equal(url.searchParams.has('opener'), false);
+    const drill = boot(url.search);
+    assert.equal(drill.p.lesson.move, 'breath');
+    drill.G.input.press(1);
+    drill.p.run();
+    drill.G.run(8);
+    assert.ok(drill.p.progress.cleared.has('breath'));
+    drill.p.rematch.onclick();
+    const back = boot(targets.shift().search);
+    assert.ok(back.p.progress.cleared.has('breath'));
+    assert.equal(back.g.state, 'boss');
+    assert.equal(back.g.player.hp, back.g.player.maxHp);
+    assert.equal(back.g.dragon.debug.aiEnabled, true);
+    const retry = boot(start);
+    for (let f = 0; f < 300 && retry.p.after.hidden; f++) retry.G.tick(1 / 30);
+    assert.equal(retry.p.after.hidden, false);
+    assert.equal(retry.g.flow.canRetry, false);
+    retry.p.again.onclick();
+    retry.G.tick(1 / 30);
+    assert.equal(retry.g.flow.respawning.quick, true);
+
+    // An ungraded replay must come from the actor's public list. A hazard is never replaced by a move.
+    const ash = boot('?astraPractice=1&level=ash&opener=fight', 'ash');
+    ash.g.player.hp = 1;
+    ash.g.player.takeHit({ attack: 'fallingStar', tell: 'blue', damage: 20, knockback: 1 });
+    ash.G.run(3);
+    assert.equal(ash.g.state, 'dead');
+    ash.p.study.onclick();
+    const replay = boot(targets.shift().search, 'ash');
+    assert.equal(replay.p.lesson.goal, 'replay');
+    replay.p.run();
+    replay.G.run(8);
+    assert.ok(replay.p.answers.some(a => a.attack === 'fallingStar'));
+    assert.equal(replay.p.progress.cleared.has('repeat'), false);
+    const hazard = boot('?astraPractice=1&level=ash&opener=fight', 'ash');
+    hazard.g.player.hp = 1;
+    hazard.g.player.takeHit({ attack: 'burningGround', damage: 5 });
+    hazard.G.run(3);
+    assert.match(hazard.p.study.textContent, /Browse drills/);
+    assert.equal(ss.getItem(RUSH_KEY), original);
+    assert.equal(targets.length, 0);
+  } finally {
+    globalThis.location = previous;
+  }
+}
 
 // Exit must not boot a non-rush page over a scored run. Only its own Recorder
 // may count a reload death, and only when the banked fight was live.
@@ -259,7 +382,7 @@ assert.equal(new Rush(ss, '?rush=1').id, 'scored');
     assert.equal(targets.shift().href, 'https://example.invalid/game/?level=city&heroLook=robe#view');
     store.delete(RUSH_KEY);
     const lesson = open('?astraPractice=1&drill=guard&heroLook=robe#view');
-    assert.equal(lesson.ui.textContent, 'StartNextFieldExit');
+    assert.equal(lesson.ui.textContent, 'StartNextFight bossFieldExit');
     lesson.exit.onclick();
     assert.equal(targets.shift().href, 'https://example.invalid/game/?heroLook=robe#view');
     assert.equal(writes, 0);

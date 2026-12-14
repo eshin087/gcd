@@ -69,7 +69,7 @@ async function boot() {
   // Use the build define at the dynamic import so esbuild drops the entire Training dependency.
   /* global __GCD_STORE__ */
   const practice = typeof __GCD_STORE__ === 'undefined' && new URLSearchParams(location.search).get('astraPractice') === '1'
-    ? (await import('./dev/astraPractice.js')).practicePlan(location.search) : null;
+    ? (await import('./dev/astraPractice.js')).practicePlan(location.search, getLevel) : null;
   const rush = new Rush(practice ? practice.session(ss) : ss, location.search);
   const level0 = practice?.lesson
     ? withStage(getLevel(practice.lesson.level), '?stage=lab')
@@ -207,7 +207,7 @@ async function boot() {
   game.world = new World(game);
   await step('hero');
   // what the hero has learned (ADR-146: One Breath, the Sheathed's reward; ?tech=draw|none)
-  game.unlocks = practice ? new Unlocks(null) : new Unlocks();
+  game.unlocks = practice ? practice.unlocks() : new Unlocks();
   game.audio = new AudioEngine(game);
   game.player = new Player(game);
   game.fx.streak = new StreakFx(game); // the streak on the hero and in the world (player/streakFx.js)
