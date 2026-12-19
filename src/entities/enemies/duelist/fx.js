@@ -24,6 +24,7 @@ const COVER_BLOW = Object.freeze({ kind: 'cut', by: 'boss', y: 0.9 });
 // Cosmetic randomness uses its own stream: the seeded sims replay the AI's Math.random draws.
 
 export const K_FIRE = FIRE_KIND.fire, K_SMOKE = FIRE_KIND.smoke, K_VOID = FIRE_KIND.void, K_STEEL = FIRE_KIND.steel;
+const ONE_FRAME = -1; // A static stroke for the next fire-field update only (ADR-astra-fx).
 const TAU = Math.PI * 2;
 const ASH = [0.5, 0.48, 0.46];
 const EMBER = [3.2, 1.1, 0.25];
@@ -147,7 +148,7 @@ export class DuelFx {
     this.ashAcc = 0;
     this._r = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0.1, size: 0.3, sizeEnd: 0.3, glyph: '.', color: [1, 1, 1], colorEnd: null, alpha: 1, alphaEnd: 0, drag: 0, gravity: 0, spin: 0, rot: 0, flicker: 0, stretch: 0 };
     // the fire field's reused blob record (no allocation per spawn)
-    this._b = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 1, size: 1, sizeEnd: 1, heat: 0.5, heatEnd: 0, drag: 0, gravity: 0, kind: K_STEEL };
+    this._b = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 1, oneFrame: false, size: 1, sizeEnd: 1, heat: 0.5, heatEnd: 0, drag: 0, gravity: 0, kind: K_STEEL };
     this._fNow = -1; // the frame clock of what is re-drawn every frame (_frame)
     this._fHold = 0;
     this._fLife = 0.02;
@@ -155,7 +156,7 @@ export class DuelFx {
     this._pt = { x: 0, y: 0, z: 0 };
     this._scr = { mpp: 0.025, px: 0, py: 0, cw: 5, ch: 8, W: 0, H: 0, ok: false }; // _screen's result
     // the white glints alive (re-drawn on the letter grid every frame of their short life)
-    this.glints = Array.from({ length: 6 }, () => ({ alive: false, x: 0, y: 0, z: 0, age: 0, k: 1, frame: -1, style: TELL_GLINT.normal }));
+    this.glints = Array.from({ length: 6 }, () => ({ alive: false, x: 0, y: 0, z: 0, age: 0, k: 1, frame: -1, oneFrame: false, style: TELL_GLINT.normal }));
     // the flares alive (the same: re-drawn on the letter grid every frame, and their tint zone kept)
     this.flares = Array.from({ length: 4 }, () => ({ alive: false, x: 0, y: 0, z: 0, age: 0, k: 1, frame: -1, tell: TELL.RED, id: 0, look: TELL_FLARE.streak }));
     this._chargeAcc = 0;
@@ -249,7 +250,9 @@ export class DuelFx {
     b.vx = vx;
     b.vy = vy;
     b.vz = vz;
-    b.life = life;
+    b.oneFrame = life === ONE_FRAME;
+    b.priority = b.oneFrame ? this.game.fxDt > 0 : undefined;
+    b.life = b.oneFrame ? 0 : life;
     b.size = size;
     b.sizeEnd = sizeEnd;
     b.heat = heat;
@@ -291,7 +294,7 @@ export class DuelFx {
     const dx = bx - ax, dy = by - ay, dz = bz - az, l = Math.hypot(dx, dy, dz);
     if (!Number.isFinite(l)) return;
     const held = !(life > 0);
-    if (held) {
+    if (held && life !== ONE_FRAME) {
       life = this._frame();
       if (!(life > 0)) return;
     }
@@ -352,8 +355,8 @@ export class DuelFx {
    */
   _ink(ax, ay, az, bx, by, bz, life, heat, heatEnd = 0, h1 = heat, from = 0, kind = K_STEEL) {
     if (!this.fire || !Number.isFinite(ax + ay + az + bx + by + bz + heat + h1)) return;
-    const held = !(life > 0);
-    if (held) {
+    const held = !(life > 0), requested = life;
+    if (held && life !== ONE_FRAME) {
       life = this._frame();
       if (!(life > 0)) return;
     }
@@ -361,7 +364,7 @@ export class DuelFx {
     const ok0 = S.ok, p0x = S.px, p0y = S.py, m0 = S.mpp, cw = S.cw, ch = S.ch, W = S.W, H = S.H;
     this._screen(bx, by, bz);
     if (!ok0 || !S.ok) {
-      this._line(ax, ay, az, bx, by, bz, held ? 0 : life, 0.27, heat * 0.8, heatEnd, kind, 0.1, h1 * 0.8);
+      this._line(ax, ay, az, bx, by, bz, requested, 0.27, heat * 0.8, heatEnd, kind, 0.1, h1 * 0.8);
       return;
     }
     const p1x = S.px, p1y = S.py, m1 = S.mpp, A = this._axes();
@@ -454,10 +457,10 @@ export class DuelFx {
    * a bolt from the sky, a thrown stone, a felled pillar): never the flare, which is a boss's own
    * blow (ADR-118). Red keeps the ragged red blaze where it lands, the others their white glint.
    */
-  hazardFlash(tell, x, y, z, k = 1) {
+  hazardFlash(tell, x, y, z, k = 1, oneFrame = false) {
     if (!Number.isFinite(x + y + z)) return;
     if (tell === TELL.RED || tell === TELL.BLACK) this._redFlash(x, y, z, k);
-    else this._glint(x, y, z, tell === TELL.BLUE ? TELL_GLINT.blue : TELL_GLINT.normal, k);
+    else this._glint(x, y, z, tell === TELL.BLUE ? TELL_GLINT.blue : TELL_GLINT.normal, k, oneFrame);
   }
 
   /** The flare: a record, drawn now and on every frame of its life (_drawFlare), a light in its
@@ -739,7 +742,7 @@ export class DuelFx {
   }
 
   /** The white tell: a glint record, drawn now and on every frame of its life (_drawGlint). */
-  _glint(x0, y0, z0, style, k = 1) {
+  _glint(x0, y0, z0, style, k = 1, oneFrame = false) {
     const L = this._toCamera(x0, y0, z0); // (its light: 1 m off the part, as it always was)
     const lx = L.x, ly = L.y, lz = L.z;
     const P = this._toCamera(x0, y0, z0, GLINT_SEEN ? GLINT_PUSH * k : 1);
@@ -759,6 +762,7 @@ export class DuelFx {
     g.age = 0;
     g.k = k;
     g.style = style;
+    g.oneFrame = oneFrame; // copied before the projectile slot can be reused
     g.frame = -1;
     this._drawGlint(g);
     // the heart's sparkle: one small star of light (the only bloom in it)
@@ -787,12 +791,16 @@ export class DuelFx {
    * heart.
    */
   _drawGlint(g) {
-    const life = this._frame();
-    if (!(life > 0)) return;
+    const clock = this._frame(); // advance the shared clock even when this stroke is skipped
+    if (g.oneFrame ? this.game.visualStep === false : !(clock > 0)) return;
     // (once a frame: the frame a glint is born, tellFlash draws it and update comes after)
     if (this._fNow !== undefined && g.frame === this._fNow) return;
+    // A flash can be born on an intermediate step. Open at full size on its
+    // first visible frame without changing its age, expiry or combat:flash.
+    const opening = g.oneFrame && g.frame === -1;
     g.frame = this._fNow;
-    const st = g.style, t = Math.min(1, g.age / st.life), A = this._axes(), S = this._screen(g.x, g.y, g.z);
+    const life = g.oneFrame ? ONE_FRAME : clock;
+    const st = g.style, t = opening ? 0 : Math.min(1, g.age / st.life), A = this._axes(), S = this._screen(g.x, g.y, g.z);
     const cw = S.cw * S.mpp, ch = S.ch * S.mpp, D = 12 * S.mpp;
     let x = g.x, y = g.y, z = g.z;
     if (S.ok) {
@@ -2028,7 +2036,7 @@ export class DuelFx {
           c.flashed = c.age;
           const fy = 0.7;
           d.emit('combat:flash', { source: 'dragon', attack: c.attack, tell: c.tell, x: c.x, y: fy, z: c.z });
-          this.hazardFlash(c.tell, c.x, fy, c.z);
+          this.hazardFlash(c.tell, c.x, fy, c.z, 1, this._astraCrescent(c));
         }
       }
       if (across < half && Math.abs(along) <= reach) {
@@ -2049,6 +2057,15 @@ export class DuelFx {
     }
   }
 
+  // Only Shen Hui's thrown qi. A string ending in a close cut never comes
+  // through here. The last wave of Storm of Ash carries a blue tell.
+  _astraCrescent(c) {
+    if (!this.game.fx?.astra || this.game.level?.id !== 'ash' || this.d.kit?.id !== 'ashDisciple') return false;
+    if (c.attack === 'qiStorm') return c.tell === TELL.NORMAL || c.tell === TELL.BLUE;
+    return c.tell === TELL.NORMAL && (c.attack === 'ashCrescent' || c.attack === 'emberFan'
+      || c.attack === 'chaseRain' || c.attack === 'partingWind');
+  }
+
   /**
    * A bowed blade across a path, drawn this frame: a thin line of `kind` from one horn to the other
    * (`half` m to each side, bulging `bow` m forward, `y` up, lifted `lift` more in the middle, set
@@ -2056,7 +2073,8 @@ export class DuelFx {
    */
   _bow(c, half, bow, y, lift, size, heat, kind = K_STEEL, back = 0, step = 0.1) {
     const life = this._frame();
-    if (!(life > 0)) return;
+    const mark = kind === K_STEEL && this._astraCrescent(c);
+    if (mark ? this.game.visualStep === false : !(life > 0)) return;
     const px = -c.dz, pz = c.dx;
     if (kind === K_STEEL) {
       // (an edge: written on the grid, piece by piece)
@@ -2065,7 +2083,7 @@ export class DuelFx {
       for (let i = 0; i <= n; i++) {
         const u = (i / n) * 2 - 1, f = 1 - u * u, bw = bow * f - back, h = heat * (0.45 + 0.55 * f);
         const x = c.x + px * u * half + c.dx * bw, yy = y + lift * f, z = c.z + pz * u * half + c.dz * bw;
-        if (i) this._ink(lx, ly, lz, x, yy, z, 0, lh, 0, h, i > 1 ? 1 : 0);
+        if (i) this._ink(lx, ly, lz, x, yy, z, mark ? ONE_FRAME : 0, lh, 0, h, i > 1 ? 1 : 0);
         lx = x;
         ly = yy;
         lz = z;

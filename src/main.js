@@ -10,6 +10,7 @@ import { createGlyphAtlas, loadFonts } from './render/glyphs.js';
 import { Pipeline } from './render/pipeline.js';
 import { LightPool } from './render/lights.js';
 import { GlyphParticles } from './render/particles.js';
+import { AstraFx } from './combat/astraFx.js';
 import { FireField } from './render/fireField.js';
 import { ShedDigits } from './render/shedDigits.js';
 import { ImpactRipple } from './render/impactRipple.js';
@@ -195,6 +196,9 @@ async function boot() {
   pipeline.registerParticles(game.fx.alpha);
   pipeline.registerParticles(game.fx.add);
   pipeline.registerFire(game.fx.fire);
+  if (!STORE_BUILD && new URLSearchParams(location.search).get('astraFx') === '1') {
+    game.fx.astra = new AstraFx(game, new URLSearchParams(location.search).get('astraFxReduced') === '1');
+  }
   game.fx.shed = new ShedDigits(game); // a struck or dissolving body sheds its letters (shedDigits.js)
   game.fx.ripple = new ImpactRipple(game); // a struck body's letters take the blow (impactRipple.js)
   game.fx.stamp = { clear: () => stampClear(game) }; // the hit printed at the contact (impactStamp.js)
@@ -555,6 +559,7 @@ async function boot() {
     game.realDt = stepDt;
     worldDt += dt;
     worldFxDt += fxDt;
+    if (game.fx.astra) game.fx.astra.worldFxDt = worldFxDt;
     worldRealDt += stepDt;
 
     safe('lab', () => game.lab.update(stepDt));
@@ -582,6 +587,7 @@ async function boot() {
     // its marks step in real time)
     game.fx.rip?.update(fxDt, stepDt);
     game.lights.update(fxDt, lightsAt ?? game.player.position);
+    if (game.fx.astra && game.visualStep) safe('astraFx', () => game.fx.astra.update(fxDt));
     game.fx.alpha.update(fxDt, game.time);
     game.fx.add.update(fxDt, game.time);
     game.fx.fire.update(fxDt);

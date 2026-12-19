@@ -43,19 +43,22 @@ function drawSun(F, s, hang) {
   const lf = F._frame(), k = s.size ?? 1, ret = s.returned, t = F._now() + s.seed;
   const grow = hang ? Math.min(1, s.age / Math.max(0.15, s.delay)) : 1;
   const R0 = 0.46 * k * (0.45 + 0.55 * grow), x = s.x, y = s.y, z = s.z;
+  // ADR-astra-fx. Leave room for the remaining heads and cues in a crowded
+  // volley. Keep the hot centre, outside radius and stroke along its path.
+  const crowded = F.game.fx?.astra && F.game.level?.id === 'ring' && F.fire && F.fire.count >= F.fire.max * 0.55;
   if (lf > 0) {
     // the heart and the body turning tight round it
     const P = F._toCamera(x, y, z);
     F._blob(P.x, P.y, P.z, 0, 0, 0, lf, 0.3 * k, 0.3 * k, ret ? 1.8 : 1.6, ret ? 1.8 : 1.6, K_STEEL);
-    F._disc(x, y, z, R0, 20, 0.26 * k, 0.8, K_VOID);
+    F._disc(x, y, z, R0, crowded ? 10 : 20, 0.26 * k, 0.8, K_VOID);
     for (let i = 0; i < 7; i++) {
       const a = t * 11 + (i / 7) * TAU, rr = R0 * (1.0 + 0.18 * Math.sin(t * 9 + i * 1.7));
       F._blob(x + Math.cos(a) * rr, y + Math.sin(a * 2 + i) * 0.1 * k, z + Math.sin(a) * rr, 0, 0, 0, lf, 0.26 * k, 0.26 * k, 0.85, 0.85, K_VOID);
     }
     // the torn ring, spinning the other way
-    F._ring(x, y, z, R0 + 0.28 * k, 14, 0.22 * k, 0.7, K_VOID, 3, -t * 8);
+    F._ring(x, y, z, R0 + 0.28 * k, crowded ? 7 : 14, 0.22 * k, 0.7, K_VOID, 3, -t * 8);
     // its pool on the floor, under it (a blast over 2.5 m up throws none)
-    if (y < 2.5) F._ring(x, GROUND_Y, z, 0.7 * k, 12, 0.45, 0.3 * GROUND_GAIN * (1 - y / 3), K_VOID, 3, t * 4);
+    if (!crowded && y < 2.5) F._ring(x, GROUND_Y, z, 0.7 * k, 12, 0.45, 0.3 * GROUND_GAIN * (1 - y / 3), K_VOID, 3, t * 4);
   }
   // the air drawn in on spirals (more while it hangs and gathers)
   const n = hang ? 3 : 1;
@@ -72,6 +75,7 @@ function drawSun(F, s, hang) {
   if (lf > 0) {
     // (its way, written on the letter grid: a hot line back from the body, as the blast's own tail)
     F._ink(x - dx * L, y, z - dz * L, x - dx * R0 * 0.8, y, z - dz * R0 * 0.8, 0, 0.12, 0, 0.75);
+    if (crowded) return;
     for (let st = 0; st < 2; st++) {
       let ax = x, ay = y, az = z;
       for (let j = 1; j <= 5; j++) {

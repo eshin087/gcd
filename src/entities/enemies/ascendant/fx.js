@@ -1015,6 +1015,7 @@ export class AscFx extends LordFx {
       s.phase = 'fly';
       s.done = true; // (it is not the hero's to meet)
     }
+    if (s.phase === 'fly') this.game.fx?.astra?.shot('release', s);
     return s;
   }
 
@@ -1098,6 +1099,7 @@ export class AscFx extends LordFx {
           s.dx = dx / l;
           s.dz = dz / l;
         }
+        this.game.fx?.astra?.shot('release', s);
         this.muzzle(s.x, s.y, s.z, s.dx, s.dz, 0.7 * s.size, s.form);
       }
       return;
@@ -1292,6 +1294,30 @@ export class AscFx extends LordFx {
    *  Charging (`hang`): it swells, motes drawn in. ~25 - 45 blobs a frame. */
   _drawBlast(s, hang) {
     if (s.lantern) return this.lanternDraw(s);
+    const g = this.game, preview = g.fx?.astra;
+    if (!hang) preview?.shot('wake', s);
+    // ADR-astra-fx. At 30 Hz the pool ages two steps together. The last
+    // step's 1.5-step drawing would die before presentation. Keep just that
+    // copy through this update, including the disc, rim and strands that read
+    // the same cached _frame() life. Never extend the cue or the next draw.
+    if (preview && g.level?.id === 'ring' && (g.visualStep === false || preview.worldFxDt > g.fxDt)) {
+      const life = this._frame();
+      if (life > 0 && (!g.visualStep || life <= preview.worldFxDt)) {
+        // Discard only the one-frame body on intermediate steps. The moving
+        // motes, shot path and impact checks still run. FireField fades the
+        // last sixth, so keep the presented sample just outside it.
+        this._fLife = g.visualStep ? preview.worldFxDt * 1.21 : 0;
+        try {
+          return this._printBlast(s, hang);
+        } finally {
+          this._fLife = life;
+        }
+      }
+    }
+    this._printBlast(s, hang);
+  }
+
+  _printBlast(s, hang) {
     // (ADR-248, `?ascShot=a|b`: the redrawn blast, fxShot.js; '0' today's, below)
     if (drawShot(this, s, hang)) return;
     const life = this._frame(), k = s.size ?? 1, A = this._axes(), ret = s.returned;
@@ -1338,6 +1364,7 @@ export class AscFx extends LordFx {
    *  thrown out, strokes, sparks; on the floor a small ragged shock and a scorch. ~70 blobs. */
   _blastBurst(s, floor, onHim) {
     if (s.lantern) return this.lanternBurst(s, onHim ? 'him' : floor ? 'floor' : 'cover');
+    this.game.fx?.astra?.shot('decay', s);
     s.alive = false;
     // (ADR-248, `?ascShot=a|b`: the redrawn burst, fxShot.js; the world's share as today's)
     if (burstShot(this, s, floor, onHim)) {

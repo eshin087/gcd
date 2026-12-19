@@ -123,6 +123,7 @@ const TASKS = [
   // his terrain moves on the Nave of Glass, the game's default stage (ADR-321); the rest of the suite runs on the Last Foundry
   ['saint nave', [SAINT, '.', 'nave,trCrucible,trRelic,trOffertory,trProstration,trDiesIrae,trChange'], { GCD_FSSTAGE: 'nave' }, 70],
   ['saint cathedral', [SAINT, '.', 'cathedral,trCrucible,trRelic,trOffertory,trProstration,trDiesIrae,trChange'], { GCD_FSSTAGE: 'cathedral' }, 75],
+  ['astrafx', ['tests/integration/astraFx.mjs', '.'], {}, 2],
   ['groundfx', ['tests/integration/groundfx.mjs', '.', 'all'], {}, 37],
   ['dragonProps', ['tests/integration/dragonProps.mjs', '.', 'all'], {}, 39],
   ['dggrass', ['tests/integration/dgGrass.mjs', '.'], {}, 1],

@@ -47,6 +47,7 @@ export class FireField {
     this.U = U;
     this.max = max;
     this.count = 0;
+    this._faint = 0;
     this.data = new Float32Array(max * FIELDS);
     this.active = false; // the flame texture holds something this frame
     this._warm = 0;
@@ -418,25 +419,47 @@ export class FireField {
    * One blob of heat. `size` / `sizeEnd`: metres across at birth / death; `heat` / `heatEnd`: what it
    * adds at its centre (overlaps add up: ~0.4 a cool rim, ~1 the body, 2+ the white heart); `kind`:
    * 'fire' (default) | 'void' | 'steel' | 'smoke' (or a FIRE_KIND number); `gravity` > 0 rises.
+   * `oneFrame` prints a static mark on the next update. Submit it only on
+   * the final simulation step, as the field may advance between steps.
+   * At capacity a priority mark can replace faint fire or smoke.
    */
   spawn(o) {
-    if (this.count >= this.max) return -1;
     const x = o.x ?? 0, y = o.y ?? 0, z = o.z ?? 0;
     if (!(x === x && y === y && z === z)) return -1; // NaN never reaches the buffer
-    const d = this.data, k = this.count * FIELDS;
+    const slot = this.count < this.max ? this.count++ : this._faintSlot(o);
+    if (slot < 0) return -1;
+    const d = this.data, k = slot * FIELDS;
     const kind = o.kind;
     d[k] = x; d[k + 1] = y; d[k + 2] = z;
     d[k + 3] = o.vx ?? 0; d[k + 4] = o.vy ?? 0; d[k + 5] = o.vz ?? 0;
-    d[k + 6] = 0; d[k + 7] = Math.max(0.01, o.life ?? 1);
+    d[k + 6] = 0; d[k + 7] = o.oneFrame ? -1 : Math.max(0.01, o.life ?? 1);
     d[k + 8] = o.size ?? 1; d[k + 9] = o.sizeEnd ?? d[k + 8];
     d[k + 10] = o.heat ?? 0.6; d[k + 11] = o.heatEnd ?? d[k + 10] * 0.35;
     d[k + 12] = typeof kind === 'number' ? kind : FIRE_KIND[kind] ?? 0;
     d[k + 13] = o.drag ?? 0; d[k + 14] = o.gravity ?? 0;
-    return this.count++;
+    return slot;
+  }
+
+  // Full pool only. Each slot is checked at most once between updates.
+  // One tenth of the print threshold, now and at the end of its life.
+  // Never borrow from another mark, steel, void or an overlaid cue.
+  _faintSlot(o) {
+    if (!o.oneFrame || !o.priority) return -1;
+    const d = this.data;
+    while (this._faint < this.max) {
+      const i = this._faint++, k = i * FIELDS, kind = d[k + 12];
+      if (d[k + 7] <= 0 || (kind !== FIRE_KIND.fire && kind !== FIRE_KIND.smoke)) continue;
+      // Compaction keeps the last uploaded heat at the same index. Fresh
+      // spawns have no upload yet, so use their starting heat.
+      const heat = d[k + 6] > 0 ? this.iData.array[i * 3 + 1] : d[k + 10];
+      if (d[k + 11] >= 0 && d[k + 11] <= heat && heat <= 0.005) return i;
+    }
+    return -1;
   }
 
   clear() {
     this.count = 0;
+    this._faint = 0;
     this.geometry.instanceCount = 0;
     if (this._drawn) this.blobs.visible = false;
     for (let i = 0; i < TINTS; i++) {
@@ -472,6 +495,7 @@ export class FireField {
   }
 
   update(dt) {
+    this._faint = 0;
     const d = this.data;
     for (let i = 0; i < TINTS; i++) {
       if (this._tintT[i] <= 0) continue;
@@ -497,6 +521,15 @@ export class FireField {
     let w = 0;
     for (let i = 0; i < this.count; i++) {
       const k = i * FIELDS;
+      // Static marks share the bounded pool. A negative lifetime awaits its
+      // first print. Zero is spent, unless the whole game is paused.
+      if (d[k + 7] <= 0) {
+        if (d[k + 7] === 0 && dt > 0) continue;
+        if (w !== i) d.copyWithin(w * FIELDS, k, k + FIELDS);
+        d[w * FIELDS + 7] = 0;
+        w++;
+        continue;
+      }
       const age = d[k + 6] + dt;
       if (age >= d[k + 7]) continue;
       if (w !== i) d.copyWithin(w * FIELDS, k, k + FIELDS);
@@ -532,7 +565,7 @@ export class FireField {
       const P = this.iPos.array, D = this.iData.array;
       for (let i = 0; i < w; i++) {
         const k = i * FIELDS;
-        const t = d[k + 6] / d[k + 7];
+        const t = d[k + 7] === 0 ? 0 : d[k + 6] / d[k + 7];
         P[i * 3] = d[k]; P[i * 3 + 1] = d[k + 1]; P[i * 3 + 2] = d[k + 2];
         D[i * 3] = d[k + 8] + (d[k + 9] - d[k + 8]) * t;
         // the last sixth of its life a blob fades out, so nothing pops
