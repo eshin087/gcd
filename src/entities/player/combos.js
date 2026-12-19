@@ -84,13 +84,20 @@ export const COMBOS = {
   },
 };
 export const COMBO_IDS = ['0', 'a', 'b', 'c', 'd'];
-const KEYS = ['anim', 'variants', 'windup', 'active', 'recovery', 'chain', 'kind', 'heavy', 'contact'];
+const KEYS = ['anim', 'variants', 'windup', 'active', 'recovery', 'chain', 'kind', 'heavy', 'contact', 'motionSpan'];
 const BASE = LIGHT.map((d) => Object.fromEntries(KEYS.map((k) => [k, d[k]])));
 let comboNow = '0';
 /** The light combo now ('0' production's, or a COMBOS key). */
 export const comboMode = () => comboNow;
-/** Wear a combo on the five light defs (and its feel); '0' gives production's back. False for an unknown id. */
-export function setCombo(m) {
+// Quick, in 60 Hz action ticks. Sample the entire prepared pose through
+// the shorter windup. Contact, link and recovery widths stay authored.
+const span = [25.8, 23.7, 20, 23.6, 34.6];
+const advance = [15, 13, 10, 13, 14];
+const quick = typeof location !== 'undefined' && searchLook(location.search) === 'tripo'
+  && new URLSearchParams(location.search).get('heroMotion') !== '0';
+export const quickActive = () => !!LIGHT[0].motionSpan;
+/** Apply the five light definitions and their feel. Pass '0' for the original moves. */
+export function setCombo(m, useQuick = quick) {
   const id = String(m);
   if (!COMBO_IDS.includes(id)) return false;
   const C = COMBOS[id] ?? null;
@@ -108,6 +115,10 @@ export function setCombo(m) {
     d.recovery = H.recovery;
     d.chain = H.chain;
     if (H.fin) Object.assign(d, H.fin);
+    if (id === 'a' && useQuick) {
+      d.motionSpan = span[i];
+      d.windup = (span[i] - advance[i]) / 60;
+    }
   });
   setFeel(C ? C.feel : '0');
   setFeelHand(C ? C.hand : null);

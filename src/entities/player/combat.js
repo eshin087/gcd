@@ -186,6 +186,9 @@ export const HEAVY = [
 /** The heavy that a heavy press makes after `def` (the attack in whose recovery it comes): after the
  *  n-th light (n 1-4) its branch HEAVY[n]; after anything else (the slam, a heavy, nothing) HEAVY[0]. */
 export function heavyAfter(def) {
+  // Quick uses a common entry on tap and hold. Keep the branch definitions
+  // available to the other combos and the riposte that uses Rising Crescent.
+  if (def?.motionSpan) return HEAVY[0];
   const n = def?.kind === 'light' ? Math.round(Number(def.combo) || 0) : 0;
   return HEAVY[n >= 1 && n <= 4 ? n : 0];
 }

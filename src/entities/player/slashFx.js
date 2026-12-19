@@ -1252,7 +1252,8 @@ export class SlashFx {
             o.alpha = Lk.hair.alpha * w;
             o.alphaEnd = 0;
           }
-          fx.spawn(o);
+          const index = fx.spawn(o);
+          this.game?.heroMotion?.trail.emitted(this.p, fx, index);
         }
       }
     }
