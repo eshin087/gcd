@@ -1,0 +1,217 @@
+/* Review controls, shared with the portable file. */
+:root{--subhead:#c5def1;--signal:#7ef2e3}
+header .bar{min-height:50px}
+.heading{margin:15px 0;gap:14px;flex-wrap:wrap}
+h1{font-size:clamp(28px,3vw,37px)}
+h2{line-height:1.2}
+.eyebrow{font-weight:700}
+label:not(.withImages),.tiny{font:700 12px/1.4 "Segoe UI",sans-serif;letter-spacing:.08em;color:var(--subhead)}
+.options label:not(.withImages){color:var(--signal)}
+.options{flex-wrap:wrap;gap:10px}
+.options select{font-weight:500;min-width:102px}
+.takeMenu>label{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+#takeIndex{letter-spacing:.02em;font:12px var(--mono);color:var(--dim)}
+.takeRow,.watchBar,.watchButtons,.keyStrip,.keyStrip span{display:flex;align-items:center}
+.takeRow{border:1px solid #40848a;background:#172934;border-radius:7px;overflow:hidden}
+.takeRow button{font:22px/1 "Segoe UI",sans-serif;border:none;border-radius:0;background:transparent;color:var(--signal);padding:6px 11px}
+.takeRow select{margin:0;min-height:35px;border:0;border-radius:0;border-inline:1px solid #33525e;background:#172934;color:white;min-width:140px}
+.takeRow button:hover,.takeRow select:hover{background:#213c47}
+.takeRow button:focus-visible,.takeRow select:focus-visible{outline-offset:-2px}
+#help{color:var(--signal)}
+kbd{display:inline-block;min-width:18px;text-align:center;color:#d1e8ee;font:11px/16px var(--mono);padding:0 4px;border-radius:4px;background:#0c171f;border:1px solid #405665;box-shadow:0 1px #060b11}
+#views button{color:#c5d3e0;font-weight:500}
+#views button[aria-pressed=true]{background:#143940;border-color:#38787e;color:var(--signal)}
+#modeInfo{font-size:12px}
+.modelBar,.tourBar{padding:6px 12px}
+#tour a{padding:5px 8px}
+.watchBar{padding:9px 14px;gap:8px;justify-content:space-between;flex-wrap:wrap;background:#131e29;border-bottom:1px solid #304251}
+.watchTitle{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}
+#watchName{font-size:16px;letter-spacing:-.01em}
+#watchMode{font-size:12px;color:#b3c7d5}
+.watchButtons{gap:7px;flex-wrap:wrap}
+.watchButtons button{font-size:13px;padding:6px 9px;display:inline-flex;align-items:center;gap:6px}
+#inlineClean[aria-pressed=true]{background:#174145;color:var(--signal);border-color:#52898b}
+.keyStrip{padding:0 16px 6px;gap:5px 15px;color:#acbfce;font-size:12px;flex-wrap:wrap}
+.keyStrip span{gap:5px}
+.section{padding:13px 16px}
+.section+.section{border-color:#2a3d4c}
+.section .tiny,.detail label,.summary .tiny{color:#cce6ff}
+.section .tiny:before,.detail label:before,.summary .tiny:before{content:"";display:inline-block;width:3px;height:12px;background:#69bfc8;margin-right:8px;vertical-align:-1px;border-radius:2px}
+#notesPanel{background:linear-gradient(112deg,#102b31,#12242c);border-color:#2a5056}
+#notesPanel label{color:var(--signal);font-size:13px}
+#notesPanel kbd{margin-left:3px}
+#saved{font-size:12px;color:#b7d3d6}
+#saved.amber{color:var(--amber)}
+.noteTake{margin:7px 0;gap:4px;font-size:13px}
+#noteTake{font-weight:500;overflow-wrap:anywhere}
+textarea{width:100%;display:block;background:#09161e;border:1px solid #3c5d69;color:var(--ink);font:14px/1.45 "Segoe UI",sans-serif;resize:vertical;padding:9px 10px;min-height:68px;border-radius:6px}
+textarea::placeholder{color:#9db1bf}
+textarea:focus{outline:1px solid var(--mint);outline-offset:0}
+#notesPanel button{font-size:12px;padding:6px 9px}
+#stampNote{background:#122029;border-color:#345260;color:#bfe6ea;padding:3px 8px!important}
+.noteActions{margin-top:8px;gap:6px}
+#copyNotes{background:var(--mint);border:1px solid var(--mint);color:#071519;flex:1;font-weight:650}
+#copyNotes:disabled{background:#153a40;color:#b3e8ea;opacity:.8;border-color:#395c66}
+#downloadNotes{background:#101c24;border-color:#41626d}
+#flash{position:fixed;bottom:7%;left:50%;transform:translateX(-50%);z-index:1300;pointer-events:none;background:#071019ed;color:#e7ffff;padding:9px 18px;border:1px solid #41646b;border-radius:8px;font-size:14px;text-align:center;box-shadow:0 4px 15px #0006}
+dialog{padding:22px;border:1px solid #375464;background:var(--paper);color:var(--ink);width:min(92vw,510px);border-radius:13px;max-height:88dvh;box-shadow:0 14px 80px #0009}
+dialog::backdrop{background:#030910ba}
+dialog h2{font-size:23px}
+dialog button{padding:6px 10px}
+dialog dl{display:grid;grid-template-columns:auto 1fr;gap:11px 18px;align-items:center}
+dialog dd{margin:0}
+dialog dt{white-space:nowrap}
+dialog kbd{font-size:13px;line-height:21px;min-width:23px}
+dialog p{color:#b4cbd6;font-size:13px;margin:14px 0 0;border-top:1px solid var(--rule);padding-top:12px}
+dialog textarea{margin-top:12px}
+body.clean:has(dialog[open]){cursor:auto}
+@media(min-width:831px) and (max-height:870px){
+  .wrap{width:min(96vw,clamp(1010px,calc(125vh + 175px),1500px))}
+  .heading{margin:9px 0}
+  .modelBar,.tourBar{padding:5px 10px}
+  #tour{gap:4px}
+  #tour a{font-size:11px;padding:5px}
+  #tour b{font-size:10px;margin-right:4px}
+  .watchBar{padding:6px 11px}
+  .transport{padding:8px 13px}
+  .section{padding:11px 14px}
+  body:not(.clean) .monitor:has(.modelBar){display:grid;grid-template-columns:minmax(0,1fr) auto}
+  .monitor:has(.modelBar)>*{grid-column:1/-1;min-width:0}
+  .monitor:has(.modelBar) .watchBar{grid-area:1/2/2/3;padding:4px 9px 4px 0;background:var(--paper);border-color:var(--rule)}
+  .monitor .modelBar{grid-area:1/1/2/2;padding:5px 8px}
+  .monitor:has(.modelBar) .watchTitle,#modeInfo{display:none}
+  #views{gap:0}
+  #views button{padding:6px 7px}
+  .watchButtons button{font-size:12px;padding:5px 7px}
+  .watchButtons{gap:5px}
+  .watchButtons kbd{font-size:10px}
+  #compareHint{padding:5px 13px}
+}
+@media(min-width:831px) and (max-width:1030px) and (max-height:870px){
+  .monitor:has(.modelBar) .watchBar,.monitor .modelBar{grid-area:auto/1/auto/-1;padding:5px 8px}
+  .monitor:has(.modelBar) .watchTitle{display:flex}
+}
+@media(max-width:1100px){
+  #modeInfo{display:none}
+  .watchTitle{gap:3px 10px}
+  .options{gap:7px}
+}
+@media(max-width:830px){
+  .options{width:100%}
+  .heading{gap:12px}
+  .bar nav{gap:6px}
+  .watchBar{padding:8px 10px}
+  .watchTitle{gap:3px 10px}
+  #notesPanel{padding:14px}
+  .keyStrip{padding:0 10px 6px}
+  .keys{flex-wrap:wrap}
+}
+@media(max-width:600px){
+  .options{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .takeMenu{grid-column:1/-1;grid-row:1}
+  .takeRow select{max-width:none!important;min-width:0;flex:1}
+  .options select{max-width:100%;min-width:0}
+  .options label{min-width:0}
+  .options #record{grid-column:1/-1;height:31px;padding:4px 7px;font-size:12px}
+  #buildLabel[hidden]~#record{grid-column:2/3;height:37px}
+  .takeRow button{padding:6px 16px}
+  #watchMode{font-size:11px}
+  .watchButtons{width:100%;gap:6px}
+  .watchButtons button{justify-content:center;flex:1}
+  .watchButtons kbd{display:none}
+  .watchTitle{justify-content:space-between;width:100%}
+  #watchName{font-size:14px}
+  .keyStrip{display:none}
+  .tourBar{gap:6px}
+  #tour a{font-size:11px}
+  .bar nav{gap:5px}
+  header .bar{gap:8px;padding:9px 0}
+  .heading{margin:12px 0}
+  .modelBar,.tourBar{padding:6px 7px}
+  dialog{padding:15px;font-size:13px}
+  dialog dl{gap:8px}
+  .options label:not(.withImages){font-size:11px}
+  .watchBar{gap:6px}
+  #stamp{max-width:65%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+
+/* Keep captions clear of the 4× button and detail panels, including
+   tablets where the inspector still sits beside the viewer. */
+#pair{container-type:inline-size}
+@container (max-width:710px){
+  #stage.split .half strong{font-size:10px;line-height:1.2;letter-spacing:.02em;top:8px;left:8px;padding:4px}
+  #stage.split .half+.half strong{max-width:calc(100% - 112px);text-wrap:balance}
+}
+@media(max-width:620px){
+  #stage.split .half strong{font-size:clamp(8px,2vw,10px);top:6px;left:6px;padding:3px}
+  #stage.split .half+.half strong{max-width:calc(100% - 70px)}
+  #stage.split #zoom{font-size:9px;right:5px}
+  #stage.split .loupe:not(.bottom){top:40px}
+}
+
+/* Keep the review at the top edge of the video on large screens and
+   between take selection and playback when the inspector stacks. */
+.takeHints{color:#c8dee9;font:12px/1.3 "Segoe UI",sans-serif;letter-spacing:0;text-transform:none}
+.options kbd{line-height:14px;font-size:11px}
+.grid{grid-template-rows:auto 1fr}
+.brief{background:linear-gradient(120deg,#142731,#101c28);border-color:#34555d;padding:13px}
+#brief{grid-area:1/2}
+.monitor{grid-area:1/1/3/2}
+.brief h2{font-size:16px;font-weight:650;color:var(--signal);letter-spacing:0}
+.brief .bar{gap:5px;margin-bottom:9px}
+.brief .bar span{color:#b4cdd9;font-size:12px}
+.brief button[data-frame]{display:flex;width:100%;gap:9px;padding:8px;align-items:baseline;
+  border-color:#314550;background:#0e1923;text-align:left;font-size:13px;line-height:1.4;white-space:normal}
+.brief button[data-frame]+button{margin-top:6px}
+.brief button[data-frame] b{color:var(--signal);font:600 12px var(--mono)}
+.brief button[data-frame]:disabled{opacity:.85}
+.brief button[data-frame]:hover,.brief button[aria-current=true]{background:#18363e;border-color:#499c9d}
+.brief p{color:#bdd0e0;font-size:12px;margin:8px 1px 0}
+#quickCam{display:flex;gap:2px;border-radius:7px;padding:2px;background:#09131c}
+#quickCam button{background:transparent;border:1px solid transparent;color:#b8cddc;
+  font:500 13px/1.2 "Segoe UI",sans-serif;padding:5px 8px;border-radius:5px}
+#quickCam button:hover{color:#fff;background:#233440}
+#quickCam button[aria-pressed=true]{background:#183d45;border-color:#3b7179;color:var(--signal)}
+body.clean #brief{display:none}
+@media(min-width:831px) and (max-width:1320px){
+  #watchMode{display:none}
+  #quickCam button{padding-inline:5px}
+}
+@media(min-width:831px) and (max-height:870px){
+  #brief #quickCam{margin-bottom:8px}
+  #brief #quickCam button{flex:1;padding-inline:4px}
+  #brief{padding:10px}
+  .brief button[data-frame]{padding:6px 8px}
+}
+@media(max-width:830px){
+  .grid{grid-template-rows:auto}
+  .monitor,#brief{grid-area:auto}
+  #brief{padding:10px}
+  .brief .bar{margin-bottom:5px}
+  #brief button[data-frame]{padding:5px 7px}
+  .brief button[data-frame]+button{margin-top:4px}
+  #quickCam{width:100%}
+  #quickCam button{flex:1;padding-inline:3px}
+}
+@media(max-width:360px){
+  #cam{font-size:12px;padding-inline:2px}
+}
+@media(max-width:600px){
+  /* Keep the questions, angles and film together. Secondary menus
+     follow the timeline on phones, where vertical space is limited. */
+  .monitor{display:flex;flex-direction:column}
+  .monitor :is(.modelBar,.tourBar){order:1}
+  .watchTitle{display:none}
+  .watchBar{padding:6px}
+  .heading{margin:8px 0;gap:7px}
+  .heading h1{font-size:22px}
+  .heading .eyebrow{font-size:10px}
+  .options{gap:5px}
+  #brief{padding:8px}
+  #brief button[data-frame]{font-size:12px;line-height:1.3}
+  .brief button[data-frame]+button{margin-top:3px}
+  #brief h2{font-size:15px}
+  .bar nav{gap:4px}
+  header .bar{gap:5px;padding:6px 0}
+  nav button{padding:5px 6px}
+}

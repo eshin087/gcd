@@ -1,0 +1,69 @@
+# Motion Lab
+
+Use a clean source checkout with `npm ci`. Run `npm run dev`, then open `/scripts/motion/index.html` on that server. Pick a take, choose a camera and click a review question. The game runs in a separate page with its own in-memory storage. The source mode shows actual gameplay and a cyan proposal on the same image. No edits to a fighter are applied by this page.
+
+## Compare two real builds
+
+From the checkout that contains these tools, run the following with a local Chrome or Edge installation. Supply real game roots with installed dependencies, and a new local output folder per round. Both roots may be the same for a feature flag comparison.
+
+```sh
+node scripts/motion/capture.mjs --before=../production --after=../candidate --flags=astraHero=1 --takes=combo,brace --angles=all --out=.moves/arms
+node scripts/motion/serve.mjs .moves/arms --port=5364
+```
+
+Open the URL printed by the server. Leave out `--after` for a single reference with proposed corrections. The built-in takes are in `takes.js`. `--takes=all` runs the entire set. `--angles=all` records close-up and four gameplay views. `front,side,back,quarter` are model turnarounds. The optional surface renderer uses a separate rig audit checkout and requires an explicit mount when using the capture API. The server defaults to loopback. Use `--lan` only on a trusted network to make these named captures available to other devices. Each browser and origin keeps its own feedback.
+
+Every capture has a seeded frame table, receipt of the current checkout revision, game query, JPEG digest and image lengths. Use clean commits for release comparisons. Where multiple angles include gameplay, the recorder counts the renderer’s random calls in the back view. A new visible object can make that count differ on a side camera. The inspection render consumes the recorded count so it cannot change the next random reaction. Both game views run with their own original random stream. The tool checks the same seed, frame count, clock, movement, guard, health, invulnerability, event locations, action phases and camera before pairing. A frame comparison does not prove visual approval or a speed improvement. Hardware and scheduling can change individual pixels on repeated runs.
+
+## Review
+
+In **Track a point**, choose **L elbow shift** or **R elbow shift** to isolate arm travel relative to the chest between draws, in centimeters. The ordinary elbow landmark includes the whole body's travel. **Wrist span** compares the distance between sleeve and glove openings in the forearm's local scale. The wrist mesh can bridge this distance. Check the hand surfaces before reporting a detached glove. Compare only at the same sampling rate. The dial for a cuff angle and the width of the bridge answer different questions.
+
+| Keys | Action |
+| --- | --- |
+| Space, ←, → | Play or pause, step back, step forward |
+| [ and ] | Previous and next take even in clean view |
+| −, + and 1 | Slow down, speed up, return to normal speed |
+| J and L | Previous and next labeled review stop |
+| E and Shift+E | Next and previous event |
+| C and Shift+C | Cycle cameras, including gameplay back, left, front and right |
+| T | Trace a joint through the preceding and following 0.2 seconds. A solid path shows earlier positions and a dashed path shows later positions. All samples use this frame’s camera. Only recorded positions appear. |
+| W | Wipe between the same two frames. Drag horizontally to reveal the difference. Double-click to center the line. |
+| V and A | Cycle comparison modes and switch actor |
+| O and H | Hide overlays inline or expand a clean view |
+| R and ? | Show the current review questions or all shortcuts |
+| N and Shift+N | Write a note or insert a frame reference |
+| / | Search across phases, characters and review questions |
+| Z | Toggle detail or enlarge the instruction on a recorded interface |
+| K, X and B | Keep the new version, request a revision, keep production. Repeat the key to clear a pick. |
+| U | Skip to the next take without a decision |
+
+For variable-rate simulation, pass an array of positive step durations in seconds as `shot.steps`. The recorder saves the interval that produced each frame as `displayDt`. The review player, motion path and diagnostic samplers use that timing. The two takes must have identical intervals. The frame slider always advances one recorded image at a time. A separate portable viewer that only reads `fps` may play these cases at an even rate.
+
+The orange marker follows the game and the cyan marker follows the second recording or a labeled proposal. The 4× crop and dotted source ring help locate small shifts. The arm direction meter follows the bend around the reach axis. It can change quickly near a straight arm. Inspect the surface before deciding whether that motion looks wrong. The separate transfer view only appears with two compatible skeletons.
+
+**Copy frame link** reopens a paused frame. **Export JSON** includes measurements, clock and selection. **Include frames** adds both recordings as embedded images for import in the portable animation audit template. Large paired recordings can produce files of several hundred megabytes. Wait for the download before changing the take or camera, which cancels an in-progress export. Feedback is independent of capture export. **Copy all for Codex** groups local notes and picks across the round. The review index lists saved takes and can filter them to show just revision requests, notes or either version. Copy and TXT always include every saved take in this round. Save TXT before clearing site data. There is no automatic submission.
+
+## A shared review list
+
+The review server reads `library.json` from the capture folder. The `scope` is the saved feedback key for a round. Use stable, distinct take names and a new scope when revising the footage. A phase card can set `start` to its first take name. An optional `first` list holds the names for a short cross-phase review. Each item in `routes` has an id, title and `items` keyed by take name. The route may override the default camera or questions and shares that take's feedback. A question can specify a `cam` to jump to a particular camera at the same time.
+
+Use `kind: "interface"` for full-screen recordings with a HUD. Each optional `regions` entry supplies the first applicable frame `from`, the left edge `x`, the vertical center `y` (both fractions of the original dimensions) and a magnification `scale`. Both panes use the same crop. Clean view always shows the full recording.
+
+### Unobstructed body views
+
+Press **I** or choose **Body only** to isolate the subject and use Back, Left, Front or Right. Press **I** again to return. When the other actor hides a gesture, the optional Body cameras show the measured surface from the front, back and both sides. They keep the subject’s initial facing and a fixed orthographic scale. They follow the production hips through a jump. Gameplay cameras remain available for judging the original framing and depth. The body views cannot tell you whether a foot slides against the floor.
+
+Record a production gameplay take first. For a humanoid with a geometry renderer, use `bodyViews(gameTake, angle, width / height)` from `record.js` as `referenceViews` on both builds. The angle IDs are `bodyFront`, `bodyLeft`, `bodyRight` and `bodyBack`. Match the gameplay take’s input, time and render draws, then check the pair before adding it to the library.
+
+## New characters or review rounds
+
+Use the exported `launch`, `capture` on the returned object, `saveClip` and `readClip` from `capture.mjs`. Run the recorder from the game root. Mount trusted modules with `launch({recipes:{demo:absoluteFile}})`. Call `capture(root,spec,shot,{recipe:'demo',flags})`. The same input module runs in both builds.
+
+- `spec` contains a short alphanumeric take name (hyphens and underscores are allowed), actor (`player` or `boss`), build label and angle. Set `screen:true` to capture the game's own interface. Set `expect` to a game property that must be active.
+- `shot` supplies level, frames, optional fps, camera radius, target offset and game query. A module may export `prepare(game,shot,tick)`, `input(game,shot)` returning a zero-based input function, `playerPoints(game)` for extra hero landmarks, `points(game)` for extra boss landmarks and `inspect(game,index)` for optional per-frame observations. The recorder advances the game after input. Do not tick twice. Always close the recorder in a finally block.
+- On recordings at least 1920 pixels wide, the viewer can decode up to three upcoming frames per pane ahead of playback. It skips this for unsupported browsers and limits the moving window on low-memory devices.
+- Each pair must pass `checkPair(a,b)` from `pair.js`. Set `spec.traceDraws` on the gameplay view and pass that recording’s `draws` array as `referenceDraws` on other cameras of the same build. Check extra views with `checkPair(back,side,{acrossViews:true})`. A surface comparison uses the original camera table as `referenceViews` and mounts the separate diagnostic renderer as `geometry`. The optional camera modules supply the full surface, right hand (`hand`, `handBack`), left wrist (`handL`, `handLBack`) and support on the ground plane. Use only supported rigs. A body hidden by its own skin cannot be judged from an inferred bone position.
+- Write `library.json` last, next to the capture files. Include `title`, `round`, a stable `scope`, optional `phases` with unique string IDs and titles, and `takes`. An optional `first` array of unique take names produces the short route. Group related takes by `group`, use unique names across the review, set `sourceTake` when reusing a base recording under another review name, and provide `review` as a list of zero-based frame, point and text objects. `angles` maps each angle to one or two clip IDs in playback order. Set `kind` to `interface` for a full desktop HUD or `effect` for effect comparisons. IDs refer to local .frames and .json.gz pairs. Never put source videos, user notes or absolute paths in the manifest.
+
+Run `npm test -- --only motioncheck`. In a browser, load a take, play, scrub, switch cameras, reload a note, copy a paused frame link and open the exported data in the portable audit template. Repeat in the narrow layout. Close the review server when done. The review folder can then be removed without changing the game.

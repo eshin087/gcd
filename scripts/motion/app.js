@@ -1,0 +1,556 @@
+import {playbackClock} from './timeline.js';
+import {cameras,isSurface,isBody} from './record.js';
+import {installSearch} from './search.js';
+import {library,openTake,reviewRoute,playlists} from './library.js';
+import {inspector,jump,canTransfer,frameLabel} from './inspector.js';
+import {captureExport,visibleInView,canTrace} from './compare.js';
+import {installCleanView} from './clean.js';
+import {installReviewTools,copyText,pickLabels as choices,pickKeyFor,decisionText,takeLabel} from './reviewTools.js';
+
+const $=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search);
+const pressed=(el,on)=>el.setAttribute('aria-pressed',String(!!on));
+const modes=['split','before','after','wipe','audit','transfer'];
+const showClean=installCleanView();
+const shown={actual:true,solved:true,pointer:true,zoom:true,trace:params.get('trace')==='1'};
+const localPicks=new Map();
+let warm,timing,lib,phases,route,tools,entry,take,controller,display,playing=false,request,frame=0,clock=0,start=0;
+let focusUI=params.get('focusUI')==='1';
+let mode=params.get('mode'),role,point,rate=1,resume=true;
+const phaseOf=t=>t.phase??'all';
+const shortList=()=>$('round').value==='first';
+const phase=()=>phases.find(r=>r.id===$('round').value);
+const entries=()=>shortList()?route:phase()?.entries??lib.takes.filter(t=>phaseOf(t)===$('round').value);
+const pickKey=name=>pickKeyFor(lib.scope,name);
+const pick=name=>localPicks.get(name)||'';
+const decision=name=>decisionText(pick(name));
+const prompts=()=>entry.review??[];
+const title=()=>mode==='audit'?(take?.corrected?'Measured poses':'IK proposal'):$(mode).textContent;
+const context=()=>take?{frame:frameLabel(frame),role,actor:$(role).textContent,view:title()}:null;
+const speed=()=>Number($('rate').value);
+const last=()=>take.frames.length-1;
+const clamp=i=>Math.min(last(),Math.max(0,Math.floor(i)||0));
+
+function pickStatus(){
+  const status=pick(entry.name);
+  $('picked').textContent=status?'Saved here':'Optional';
+  for(const button of document.querySelectorAll('[data-pick]'))pressed(button,button.dataset.pick===status);
+  const all=entries(),count=all.filter(t=>pick(t.name)).length;
+  $('progressMark').textContent=count+' / '+all.length+' reviewed';
+  for(const option of $('take').options){
+    const p=pick(option.value);
+    option.label=(p?{keep:'✓ ',change:'↻ ',stock:'○ '}[p]:'')+option.text;
+  }
+  tools.status();
+}
+function nextOpen(){
+  const rows=entries(),i=rows.indexOf(entry);
+  const next=rows.slice(i+1).concat(rows.slice(0,i)).find(t=>!pick(t.name)&&Object.values(t.angles)[0]?.length===2);
+  if(!next)return tools.flash('No other open takes in this phase');
+  $('take').value=next.name;
+  $('take').onchange();
+}
+function choose(button){
+  const label=button.dataset.pick;
+  const value=pick(entry.name)===label?'':label;
+  const key=pickKey(entry.name);
+  localPicks.set(entry.name,value);
+  try{
+    if(value)localStorage.setItem(key,value);else localStorage.removeItem(key);
+  }catch{
+    tools.flash('Pick saved in this tab only · back up TXT');
+    pickStatus();
+    $('picked').textContent='Back up TXT';
+    return;
+  }
+  pickStatus();
+  tools.flash(value?choices[value]+' · saved here':'Pick cleared');
+}
+
+function link(){
+  const url=new URL(location.href);
+  const q=url.searchParams;
+  for(const [k,v] of Object.entries({phase:$('round').value,take:entry.name,cam:$('cam').value,
+    actor:role,point,mode,f:frame,speed:speed(),play:0}))q.set(k,v);
+  if(shown.trace)q.set('trace','1');else q.delete('trace');
+  if(mode==='wipe')q.set('cut',$('divider').value);
+  else q.delete('cut');
+  if(entry.kind==='interface'&&focusUI)q.set('focusUI','1');
+  else q.delete('focusUI');
+  url.hash='';
+  return url.href;
+}
+function remember(){
+  if(!take)return;
+  try{history.replaceState(null,'',link())}catch{/* Clipboard and download still work. */}
+}
+// Draw from a small moving set of decoded images on large recordings.
+// The source URLs and the frame clock are unchanged. Never hold a whole clip
+// as decoded surfaces. Old entries can be reclaimed as the window moves.
+function lookAhead(take) {
+  const [w,h]=take.spec?.size??[];
+  const layers=take.corrected?[take.images,take.corrected]:[take.images];
+  if(!(w>=1920&&h>0)||typeof Image.prototype.decode!=='function')return null;
+  const mb=navigator.deviceMemory<=4?40:96;
+  const keep=Math.min(3,Math.floor(mb*1024*1024/(w*h*layers.length*4)));
+  if(keep<1)return null;
+  const pool=new Map();
+  return (i)=>{
+    const next=new Set();
+    for(let k=1;k<=keep;k++)next.add((i+k)%take.frames.length);
+    for(const key of pool.keys())if(!next.has(key))pool.delete(key);
+    for(const key of next){
+      if(pool.has(key))continue;
+      const pair=layers.map(list=>{
+        const im=new Image();
+        im.decoding='async';
+        im.src=list[key];
+        im.decode().catch(()=>{}); // A canceled angle may revoke these URLs.
+        return im;
+      });
+      pool.set(key,pair);
+    }
+  };
+}
+
+function draw(i){
+  if(!take||!display)return;
+  frame=clamp(i);
+  if(warm&&document.visibilityState==='visible'&&(playing||frame===0))warm(frame);
+  const hud=take.section==='interface'&&mode!=='audit';
+  const magnify=mode!=='wipe'&&hud&&focusUI;
+  display.draw(frame,hud?{actual:false,solved:false,pointer:false,zoom:false}:shown);
+  $('traceHint').hidden=!shown.trace||$('trace').hidden;
+  $('stage').classList.toggle('readCard',magnify);
+  if(magnify){
+    const crop=entry.regions?.findLast(v=>v.from<=frame)??{x:0,y:.3,scale:2.6};
+    const style=$('stage').style;
+    style.setProperty('--hudX',(-100*crop.x)+'%');
+    style.setProperty('--hudY',(-100*crop.y)+'%');
+    style.setProperty('--hudK',crop.scale);
+  }
+}
+function stop(){
+  if(playing)cancelAnimationFrame(request);
+  playing=resume=false;
+  $('play').textContent='▶';
+  $('play').setAttribute('aria-label','Play');
+}
+function seek(i){if(take){stop();draw(i);remember()}}
+function animate(t){
+  if(!playing||!take)return;
+  const next=timing.advance(start,(t-clock)*rate/1000);
+  if(next>last()&&$('loop').getAttribute('aria-pressed')==='false'){seek(last());return}
+  const at=((next%take.frames.length)+take.frames.length)%take.frames.length;
+  if(frame!==at)draw(at);
+  request=requestAnimationFrame(animate);
+}
+function run(){
+  if(!take||playing)return;
+  playing=resume=true;
+  start=frame===last()?0:frame;
+  warm?.(start);
+  clock=performance.now();
+  rate=speed();
+  $('play').textContent='Ⅱ';
+  $('play').setAttribute('aria-label','Pause');
+  request=requestAnimationFrame(animate);
+}
+function toggle(){if(playing){stop();remember()}else run()}
+
+function reviewList(parent){
+  parent.replaceChildren();
+  for(const cue of prompts()){
+    const b=jump(parent,cue.frame,cue.text,()=>{
+      if($('reviewDialog').open)$('reviewDialog').close();
+      focus(cue.frame,cue.point,cue.actor??entry.actor,cue.cam,cue.zoom);
+    });
+    b.disabled=!take;
+  }
+}
+function showReview(){
+  const dlg=$('reviewDialog');
+  if(dlg.open){dlg.close();return}
+  $('reviewTitle').textContent='What to review · '+entry.title;
+  reviewList($('reviewChoices'));
+  dlg.showModal();
+}
+function stepStop(dir){
+  const list=[...prompts()];
+  if(dir<0)list.reverse();
+  const cue=list.find(v=>dir*(v.frame-frame)>0)??list[0];
+  if(!cue)return;
+  focus(cue.frame,cue.point,cue.actor??entry.actor,cue.cam,cue.zoom);
+  return frameLabel(frame)+' · '+cue.text;
+}
+function focus(i,key,actor,cam,zoom=true){
+  if(!take)return;
+  stop();
+  if(take.section==='interface')focusUI=zoom;
+  point=key;
+  role=actor;
+  frame=clamp(i);
+  if(!shown.pointer){shown.pointer=true;pressed($('pointer'),true)}
+  const current=$('cam').value;
+  const next=Object.hasOwn(entry.angles,cam)?cam:current;
+  // Only a guided jump may bring an off-screen point back into view.
+  // Manual angle changes and frame stepping keep the requested camera.
+  let angle=isSurface(next)&&actor!==entry.actor?'close':next;
+  if(!cam&&angle===current&&entry.kind!=='interface'&&
+      !visibleInView(take.frames[frame],actor,key,current,mode==='split')){
+    const preferred=current.startsWith('hand')?'anatomy':entry.angle;
+    const fallback=[preferred,'close','game'].find(a=>a!==current&&Object.hasOwn(entry.angles,a)&&
+      (!isSurface(a)||actor===entry.actor));
+    if(fallback)angle=fallback;
+  }
+  if(angle!==current){
+    load({angle,same:true});
+    return;
+  }
+  inspect();
+}
+function inspect(){
+  if(!take)return;
+  const surface=isSurface($('cam').value);
+  if(surface)role=entry.actor;
+  if(!modes.includes(mode)||$(mode).hidden)mode=take.corrected?'split':'audit';
+  const hud=take.section==='interface'&&mode!=='audit';
+  $('zoom').textContent=hud?'Read text · Z':'4× detail';
+  $('zoom').title=hud?'Enlarge the instruction or defeat message on both recordings (Z)':'Magnify the selected point (Z)';
+  pressed($('zoom'),hud?focusUI:shown.zoom);
+  const split=mode==='split',wipe=mode==='wipe',solo=mode==='before'||mode==='after';
+  $('wipeStage').hidden=!wipe;
+  $('zoom').hidden=wipe;
+  $('pointer').hidden=wipe||hud;
+  const info=wipe?'Drag across the frame · production left, Astra right':
+    mode==='transfer'?'Proposed rig transfer · game image unchanged':
+    mode==='audit'?take.corrected?'Measured landmarks from both renders':'Proposed IK landmarks · game image unchanged':
+    surface?'Rendered rig surfaces · diagnostic colors':
+    entry.kind==='interface'?'Recorded interface and game':entry.kind==='effect'?'Recorded game effects':'Recorded game models';
+  $('modeInfo').textContent=info;
+  $('explainer').textContent=info;
+  for(const key of modes)pressed($(key),mode===key);
+  for(const key of ['player','boss']){
+    pressed($(key),role===key);
+    $(key).title=surface&&key!==role?'Switch to Close-up to inspect the other actor':'Inspect this actor';
+  }
+  $('image').hidden=$('stamp').hidden=$('guides').hidden=split||wipe;
+  $('pair').hidden=!split;
+  $('lens').hidden=split||wipe;
+  $('stage').classList.toggle('split',split);
+  $('actual').hidden=split||wipe||hud;
+  $('solved').hidden=split||wipe||solo;
+  $('actual').textContent=solo?'Skeleton':'Game rig';
+  $('solved').textContent=mode==='transfer'?'Transfer':take.corrected?'Astra rig':'IK guide';
+  $('stage').classList.toggle('interface',entry.kind==='interface');
+  $('geometryKey').hidden=!surface;
+  const support=take.surface==='wyrm'||take.surface==='hauler';
+  const colors=support?
+    [...take.surface==='wyrm'?[['#459fff','Front paws'],['#f6cc58','Hind paws']]:
+      [['#459fff','Right leg'],['#f6cc58','Left leg'],['#62dfb4','Boots and wheels']],
+      ['#6de4e2','Floor'],['#fe8275','Below floor']]:
+    take.surface==='skin'?[]:
+      [['#459fff','Right arm'],['#ff8a49','Glove'],['#62dfb4','Wrist seam'],['#f6cc58','Left arm'],
+        ...$('cam').value.startsWith('hand')?[['#b987f4','Prop']]:[]];
+  const key=$('geometryKey');
+  const badge=document.createElement('b');
+  badge.textContent=take.surface==='skin'?'Rendered skin · neutral material':'Diagnostic surface';
+  key.replaceChildren(badge,...colors.map(([color,text])=>{
+    const label=document.createElement('span');
+    label.style.setProperty('--key',color);
+    label.textContent=text;
+    return label;
+  }));
+  $('compareHint').hidden=!entry.hint;
+  $('compareHint').textContent=entry.hint??'';
+  display=inspector(take,role,point,mode,seek,focus);
+  point=display.key;
+  $('trace').hidden=wipe||hud||!canTrace(point);
+  draw(frame);
+  tools.refresh(true);
+  remember();
+}
+function view(key){mode=key;inspect()}
+function changeView(){
+  const list=take.corrected?['split','before','after']:['audit','before'];
+  view(list[(list.indexOf(mode)+1)%list.length]);
+  if(document.body.classList.contains('clean'))tools.flash(title());
+}
+function ready(yes){
+  for(const id of ['copy','save','prev','next','play','scrub','point','clean','zoom','trace','player','boss',...modes])
+    $(id).disabled=!yes;
+  $('busy').hidden=yes;
+  $('zoom').hidden=!yes;
+}
+function progress(message,amount,image){
+  $('feedback').textContent=message;
+  if(amount==null)$('load').removeAttribute('value');
+  else $('load').value=amount;
+  if(image){$('image').hidden=false;$('image').src=image}
+}
+const bearings={game:'bodyBack',left:'bodyLeft',frontgame:'bodyFront',right:'bodyRight'};
+let sceneReturn;
+function camerasFor(wanted){
+  const angles=Object.keys(entry.angles);
+  $('cam').replaceChildren(...angles.map(v=>new Option(cameras[v],v)));
+  $('cam').value=angles.includes(wanted)?wanted:entry.angle??angles[0];
+  const angle=$('cam').value,solo=isBody(angle);
+  const isolate=$('isolate');
+  const paired=Object.keys(bearings).find(k=>bearings[k]===angle);
+  if(!solo)sceneReturn=angle;
+  else if(!angles.includes(sceneReturn)||bearings[sceneReturn]&&bearings[sceneReturn]!==angle)
+    sceneReturn=paired??'game';
+  isolate.hidden=!angles.some(isBody);
+  isolate.dataset.target=solo?sceneReturn:angles.includes(bearings[angle])?bearings[angle]:
+    angles.includes('bodyFront')?'bodyFront':angles.find(isBody)??'';
+  pressed(isolate,solo);
+  isolate.title=solo?'Return to '+cameras[sceneReturn]+' (I)':'Isolate the subject in four directions (I)';
+  $('quickCam').setAttribute('aria-label',solo?'Body camera':'Gameplay camera');
+  $('quickCam').title=solo?'These directions follow the subject’s starting pose. I returns to the scene.':
+    'Gameplay angles follow gcd’s starting direction. C cycles cameras.';
+  for(const b of $('quickCam').querySelectorAll('[data-cam]')){
+    const view=solo&&bearings[b.dataset.cam]||b.dataset.cam;
+    b.dataset.target=view;
+    b.hidden=!angles.includes(view);
+    pressed(b,view===angle);
+  }
+}
+
+async function load({angle,first=false,same=false}={}){
+  const auto=first?params.get('play')!=='0':playing||(!take&&resume);
+  stop();
+  resume=auto;
+  controller?.abort();
+  $('save').textContent='Export JSON ↓';
+  controller=new AbortController();
+  const {signal}=controller;
+  take?.dispose?.();
+  warm=take=display=null;
+  entry=entries().find(t=>t.name===$('take').value);
+  for(const a of $('tour').children)a.setAttribute('aria-current',String(a.dataset.take===entry.name));
+  const pair=Object.values(entry.angles)[0]?.length===2;
+  if(!same){
+    sceneReturn=undefined;
+    if(!first&&entry.kind==='interface')focusUI=false;
+    role=first&&['player','boss'].includes(params.get('actor'))?params.get('actor'):entry.actor??'player';
+    point=first&&params.get('point')||entry.point||prompts()[0]?.point||'palmR';
+    frame=first&&params.has('f')?Number(params.get('f')):auto?0:entry.frame??prompts()[0]?.frame??0;
+  }
+  camerasFor(angle??((shortList()||phase()?.entries)&&!same?entry.angle:$('cam').value));
+  $('player').textContent=lib.player??'gcd';
+  $('boss').textContent=entry.boss??'Opponent';
+  $('record').hidden=!lib.live;
+  $('wipe').hidden=$('after').hidden=$('split').hidden=!pair;
+  $('before').textContent=pair?'Production':'Game';
+  $('verdict').hidden=!pair;
+  $('reviewPrompts').parentElement.hidden=!prompts().length;
+  for(const b of $('tour').children)b.setAttribute('aria-current',String(b.dataset.take===entry.name));
+  if(!mode)mode=pair?'split':'audit';
+  ready(false);
+  $('image').hidden=$('guides').hidden=$('lens').hidden=$('pair').hidden=$('wipeStage').hidden=$('stamp').hidden=true;
+  for(const id of ['checks','events','meter','pins','spark','beats','legend','point','phase','note','parity','compareHint','count','windows'])$(id).replaceChildren();
+  $('counter').textContent='F — / —';
+  $('name').textContent=entry.title;
+  tools.refresh(false,true);
+  reviewList($('reviewPrompts'));
+  pickStatus();
+  try{
+    const result=await openTake(entry,$('cam').value,signal,progress);
+    if(signal.aborted){result.dispose?.();return}
+    take=result;
+    timing=playbackClock(take);
+    warm=lookAhead(take);
+    take.section=entry.kind;
+    take.labels=entry.labels??lib.labels??['Before · Game','After · Astra'];
+    $('transfer').hidden=!canTransfer(take)||entry.kind==='interface'||isSurface($('cam').value);
+    $('scrub').max=last();
+    const cadence=timing.variable?'Variable steps':take.fps+' fps';
+    $('parity').textContent=pair?(take.comparison.identical?'Identical images · control':take.frames.length+' matched frames'):cadence+' · game recording';
+    $('evidence').textContent=[take.spec.revision?.slice(0,8),cadence,take.spec.size?.join(' × ')].filter(Boolean).join(' · ');
+    reviewList($('reviewPrompts'));
+    ready(true);
+    inspect();
+    if(first&&params.get('clean')==='1')showClean(true);
+    if(first&&params.get('inline')==='1')tools.setInline(true);
+    if(resume)run();
+  }catch(e){
+    if(signal.aborted)return;
+    console.error(e);
+    ready(false);
+    progress(e.message);
+    tools.refresh(false,false);
+  }
+}
+
+function takeMenu(wanted){
+  const group=phase();
+  document.querySelector('.eyebrow').textContent=group?.title??lib.round;
+  document.title=(group?.title??lib.title)+' · Motion Lab';
+  $('edition').textContent=group?.short??lib.title;
+  const all=entries(),select=$('take');
+  select.replaceChildren();
+  let parent=select;
+  for(const t of all){
+    if(t.group&&t.group!==parent.label){
+      parent=document.createElement('optgroup');
+      parent.label=t.group;
+      select.append(parent);
+    }else if(!t.group)parent=select;
+    parent.append(new Option(t.title,t.name));
+  }
+  select.value=all.some(t=>t.name===wanted)?wanted:all[0].name;
+  const quick=shortList()?all:all.filter(r=>r.featured);
+  $('tour').parentElement.hidden=!quick.length;
+  $('tour').replaceChildren(...quick.map(t=>{
+    const a=document.createElement('a');
+    a.href='?reel=1&phase='+encodeURIComponent($('round').value)+'&take='+encodeURIComponent(t.name);
+    a.textContent=typeof t.featured==='string'?t.featured:t.title;
+    a.onclick=e=>{
+      if(e.ctrlKey||e.metaKey||e.shiftKey)return;
+      e.preventDefault();
+      select.value=t.name;
+      select.onchange();
+    };
+    a.dataset.take=t.name;
+    return a;
+  }));
+}
+
+async function copyLink(){
+  const value=link();
+  try{await copyText(value);tools.flash('Frame link copied')}
+  catch{
+    $('noteOutput').value=value;
+    $('copyTitle').textContent='Copy frame link';
+    $('copyFallback').showModal();
+    $('noteOutput').select();
+    $('copyFallback').addEventListener('close',()=>{$('copyTitle').textContent='Copy your notes'},{once:true});
+  }
+}
+
+async function download(){
+  $('save').disabled=true;
+  const name=entry.name,angle=$('cam').value,{signal}=controller;
+  const progress=(done,total)=>{$('save').textContent='Saving '+Math.floor(100*done/total)+'%'};
+  try{
+    const rows=display.rows.map(row=>{
+      const next={...row};
+      if(mode!=='transfer')for(const k of ['player','boss']){
+        const p=row[k];
+        if(p.skin)next[k]={...p,ik:{...p.ik,...p.skin}};
+      }
+      return next;
+    });
+    const label=frameLabel(frame);
+    const data=await captureExport({...take,frames:rows},{mode,frame,point,actor:role,...(mode==='wipe'?{cut:+$('divider').value}:{})},$('include').checked,{signal,progress});
+    signal.throwIfAborted();
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(data);
+    a.download='motion-'+name+'-'+angle+'-'+label+'.json';
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    tools.flash('JSON exported · notes stay private');
+  }catch(e){tools.flash(signal.aborted?'Export canceled · take changed':'Export failed · '+e.message)}
+  finally{
+    if(!signal.aborted){
+      $('save').disabled=!take;
+      $('save').textContent='Export JSON ↓';
+    }
+  }
+}
+
+async function boot(){
+  lib=await library(params.has('reel'));
+  route=reviewRoute(lib);
+  phases=lib.phases?.slice()??[{id:'all',title:lib.round}];
+  phases.push(...playlists(lib));
+  if(route.length)phases.unshift({id:'first',title:'Start here · '+route.length+' checks',short:'First review'});
+  $('round').replaceChildren(...phases.map(p=>new Option(p.title,p.id)));
+  $('buildLabel').hidden=phases.length<2;
+  const seed=lib.takes.find(t=>t.name===params.get('take'));
+  const first=params.get('phase')==='first'&&route.includes(seed);
+  const inGroup=phases.find(p=>p.id===params.get('phase'))?.entries?.some(t=>t.name===seed?.name);
+  const wanted=seed&&!first&&!inGroup?phaseOf(seed):params.get('phase');
+  $('round').value=phases.find(p=>p.id===wanted)?.id??phases[0].id;
+  if(!lib.live){
+    $('back').textContent='← Review index';
+    $('back').href='./';
+  }
+  for(const t of lib.takes){
+    try{
+      const value=localStorage.getItem(pickKey(t.name));
+      if(Object.hasOwn(choices,value))localPicks.set(t.name,value);
+    }catch{/* A text backup remains available. */}
+  }
+  takeMenu(seed?.name);
+  const catalog=lib.takes.map(t=>({textContent:takeLabel(t),value:t.name}));
+  const storageKeys=new Map(catalog.map(t=>[pickKey(t.value),t.value]));
+  window.addEventListener('storage',e=>{
+    if(e.key!==null&&!storageKeys.has(e.key))return;
+    if(e.key===null)localPicks.clear();
+    else if(Object.hasOwn(choices,e.newValue))localPicks.set(storageKeys.get(e.key),e.newValue);
+    else localPicks.delete(storageKeys.get(e.key));
+    if(entry)pickStatus();
+  });
+  tools=installReviewTools({scope:lib.scope,title:lib.title,context,play:toggle,stop,seek,showClean,stepStop,showReview,changeView,nextOpen,catalog,decision,choose});
+  installSearch(lib,decision,stop,t=>{
+    $('round').value=phaseOf(t);
+    takeMenu(t.name);
+    mode=undefined;
+    load({angle:t.angle??Object.keys(t.angles)[0]});
+  });
+  $('round').onchange=()=>{takeMenu();mode=undefined;load({angle:entries()[0].angle})};
+  $('take').onchange=()=>load();
+  $('cam').onchange=()=>load({same:true});
+  for(const b of $('quickCam').children)b.onclick=()=>{
+    if(!b.hidden&&b.dataset.target&&$('cam').value!==b.dataset.target)load({angle:b.dataset.target,same:true});
+  };
+  $('closeReview').onclick=()=>$('reviewDialog').close();
+  for(const key of modes)$(key).onclick=()=>view(key);
+  for(const key of ['player','boss'])$(key).onclick=()=>{
+    if(!take)return;
+    role=key;
+    if(isSurface($('cam').value)&&key!==entry.actor)load({angle:'close',same:true});
+    else inspect();
+  };
+  for(const key in shown){
+    pressed($(key),shown[key]);
+    $(key).onclick=()=>{
+      if(key==='zoom'&&take?.section==='interface'&&mode!=='audit'){
+        focusUI=!focusUI;
+        pressed($('zoom'),focusUI);
+        remember();
+      }else{
+        shown[key]=!shown[key];
+        pressed($(key),shown[key]);
+        if(key==='trace')remember();
+      }
+      draw(frame);
+    };
+  }
+  for(const button of document.querySelectorAll('[data-pick]'))button.onclick=()=>choose(button);
+  $('record').onclick=()=>load({same:true});
+  $('play').onclick=toggle;
+  $('prev').onclick=()=>seek(frame-1);
+  $('next').onclick=()=>seek(frame+1);
+  const slider=$('divider');
+  function placeDivider(){
+    $('wipeStage').style.setProperty('--cut',slider.value+'%');
+    slider.setAttribute('aria-valuetext',slider.value+'% production');
+  }
+  if(params.has('cut'))slider.value=params.get('cut');
+  placeDivider();
+  slider.oninput=placeDivider;
+  slider.onchange=remember;
+  slider.ondblclick=()=>{slider.value='50';placeDivider();remember()};
+  $('scrub').oninput=()=>seek(+$('scrub').value);
+  $('point').onchange=()=>{point=$('point').value;inspect()};
+  $('rate').onchange=()=>{if(playing){stop();run()}remember()};
+  for(const opt of $('rate').options)if(+opt.value===+params.get('speed'))$('rate').value=opt.value;
+  $('loop').onclick=()=>pressed($('loop'),$('loop').getAttribute('aria-pressed')!=='true');
+  $('unseen').onclick=nextOpen;
+  $('copy').onclick=copyLink;
+  $('save').onclick=download;
+  await load({first:true,angle:params.get('cam')});
+}
+boot().catch(e=>{console.error(e);progress(e.message)});
