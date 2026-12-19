@@ -36,6 +36,7 @@ const WORLD = ['world', 'integ', 'life', 'groundfx', 'dpfloor', 'dragonProps', '
 const PRINT = ['dpfloor', 'dragonProps', 'dggrass', 'groundfx', 'world'];
 
 export const RULES = [
+  [dir('scripts/anatomy'), ['anatomy']],
   // docs and repo housekeeping: CI passes a docs-only PR at once; the WHAT'S NEW check reads CHANGELOG.md
   [file('CHANGELOG.md'), ['changelogcheck']],
   // the history's fragments (ADR-history-fragments): changelogcheck reads them all, the dev server serves

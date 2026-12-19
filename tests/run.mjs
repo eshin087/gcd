@@ -135,6 +135,7 @@ const TASKS = [
   ['duelcontact', ['tests/integration/duelContact.mjs', '.'], {}, 32],
   ['autoq', ['tests/integration/autoq.mjs', '.', 'all'], {}, 1],
   ['bosshero', ['tests/integration/bosshero.mjs', '.'], {}, 1],
+  ['anatomy', ['scripts/anatomy/check.test.mjs'], {}, 6],
   // the Tripo hero's hands: every hand and arm bug the owner found, held by a number (ADR-tripo-hands-test)
   ['tripohands', ['tests/integration/tripohands.mjs', '.'], {}, 6],
   ['gripreset', ['tests/integration/reverseGripReset.mjs', '.'], {}, 3], // interrupted finisher, reset and next contact
