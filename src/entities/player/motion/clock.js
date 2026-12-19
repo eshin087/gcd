@@ -1,0 +1,405 @@
+import { settleKnots } from './settle.js';
+import { swingFlow } from './flow.js';
+// Presentation clock only. No movement distances, input buffers, action definitions,
+// contact samples, effects lifetimes or damage parameters are changed here.
+import { dance } from './clips.js';
+const limits = (x, a, b) => Math.max(a, Math.min(x, b));
+const sat = (x) => limits(x, 0, 1);
+const smooth = (x) => sat(x) ** 2 * (3 - 2 * sat(x));
+const titles = {
+  L: 'Light 1',
+  LL: 'Light 2',
+  LLL: 'Light 3',
+  LLLL: 'Light 4',
+  LLLLL: 'Light 5',
+  H: 'Heavy 1',
+  HH: 'Heavy 2',
+  C: 'Charged 1',
+  CC: 'Charged 2',
+  RL: 'Running light',
+  RH: 'Running heavy',
+  Roll: 'Rolling attack',
+};
+const lights = { fallingCut: 'L', risingCut: 'LL', whirl: 'LLL', stab: 'LLLL', slam: 'LLLLL' };
+// The gameplay clock is faster. Keep a near-native sweep across the cue.
+// On either side, retime the loaded and planted phases, continuously.
+// The approved motion is sampled in its own time. Time savings go
+// into the preparation. Ease the rate back to 1 by the active frame.
+function lightTime(c, t) {
+  const n = c.span,
+    w = c.preparation;
+  if (n === w) return t;
+  if (t >= w) return n + (t - w);
+  // Match the approach to the distance travelled. Save most time before
+  // the fast arc, preserve the braking through contact and the full exit.
+  const u = sat(t / w),
+    late = 1 - u;
+  return t + (n - w) * (1 - late * late + 0.65 * u * u * late * late);
+}
+function swingOffset(token, x) {
+  const j = token.length - 1;
+  const through = [1.8, 0.12, 1.41, 0.55, -0.4][j];
+  const spread = [0.35, 0.3, 0.33, 0.33, 0.4][j];
+  const u = 1 - smooth((Math.abs(x) - (j === 4 ? 3.7 : 2)) / (j === 4 ? 10 : 11));
+  return (through - spread * x) * u;
+}
+function reach(t, span, left, right, taper = 0) {
+  if (t <= 0) return left;
+  if (t >= span) return right;
+  const v = right - left;
+  const speed = Math.min(1.07, v / span);
+  const x = t / span;
+  const u = taper ? smooth(x) : x * (1.28 + 0.44 * x - 0.72 * x * x);
+  return left + t * speed + (v - span * speed) * u;
+}
+// Spend more of the available startup on rapid turn and less on
+// the quiet drift of the wrist between the two changes of direction.
+// Measure the whole authored path, independent of display rate.
+function loaded(c, t) {
+  const { token, start, peak, span } = c;
+  const raw = reach(t, span, start, peak);
+  const travel = swingFlow[token];
+  if (!travel || t <= 0 || t >= span) return raw;
+  const count = travel.length;
+  const at = (u) => {
+    const i = Math.floor(u);
+    return travel[i] + (travel[i + 1] - travel[i]) * (u - i);
+  };
+  const to = at(start) + ((at(peak) - at(start)) * t) / span;
+  let i = Math.floor(start);
+  while (i + 1 < count && travel[i + 1] < to) i++;
+  const warped = i + (to - travel[i]) / (travel[i + 1] - travel[i]);
+  return warped;
+}
+// The two lead-ins show the same first follow-through on different clocks.
+// Match by time past that action, including when a provisional tap turns
+// into a hold (or a short hold is released) midway through a continuation.
+const spacing = dance.CC.peaks[0] - dance.HH.peaks[0];
+function settle(clip, peak, t) {
+  // Inside four of the longer returns, following the pose track at a
+  // constant multiple compressed the fastest hand movement. Allocate
+  // more of the same recovery to travel and less to the final hold.
+  const knots = settleKnots[clip];
+  if (knots && t > 14) {
+    const i = Math.floor(t);
+    if (i >= knots.length - 1) return knots.at(-1);
+    return knots[i] + (t - i) * (knots[i + 1] - knots[i]);
+  }
+  const tail = dance[clip].count - 1 - peak;
+  const dur = Math.min(tail, clip[0] === 'C' ? 80 : clip[0] === 'H' ? 70 : clip.startsWith('R') ? 68 : 57);
+  const x = sat(t / dur);
+  return peak + Math.min(dur, t) + (tail - dur) * x * x * (2 - x);
+}
+// Presentation time is independent of available contact time. In a
+// live hit the stock clock can already be in hit pause on the first
+// active sample. Place the visible crossing there after the arm filters.
+// Units are 60 Hz attack ticks, fitted phase, angular rate multiplier,
+// early travel and carry on the first displayed sample. The fourth
+// reversal has only six ticks, including its handoff from the third.
+// Return monotonically to the ordinary take clock during follow-through.
+const marks = {
+  L: [7, 11.34, 1.64],
+  LL: [7, 7.76, 1.13],
+  LLL: [8, 11.76, 1.45],
+  LLLL: [6, 9.4, 1.38, 0.42, 1.15],
+  LLLLL: [17, 20.55, 1.16],
+  H: [18, 26.4, 1],
+  HH: [18, 21.8, 1],
+  C: [9, 17.42, 1],
+  CC: [9, 11.72, 1],
+  RL: [8.72, 9.76, 1.19],
+  RH: [18, 23.97, 1],
+  Roll: [7.65, 12.74, 1.23],
+};
+// In the shortest attacks a simple time stretch can fit an entire
+// follow-through into two frames. Allocate startup by the angular and
+// linear travel of both wrists, the arm chain, torso and planted feet.
+// The ordinates below are phases of loaded(), not hand-authored poses.
+// Monotone Hermite slopes allow substeps at arbitrary refresh rates.
+function elastic(points, t) {
+  const i = Math.floor(t),
+    a = points[i],
+    b = points[i + 1],
+    v = b - a;
+  const start = i ? (2 * v * (a - points[i - 1])) / (b - points[i - 1]) : v;
+  const end = i + 2 < points.length ? (2 * v * (points[i + 2] - b)) / (points[i + 2] - a) : 1;
+  const x = t - i,
+    g = x * (1 - x);
+  return a + v * x + g * ((1 - x) * (start - v) - x * (end - v));
+}
+const fastest = {
+  L: { path: [0.81, 2.42, 4.11, 5.55, 7.03, 8.2, 9.69, 11.18], scale: 1.6, enter: 1.27 },
+  RL: { path: [0.62, 1.4, 2.37, 3.43, 4.56, 5.72, 6.92, 7.88, 8.77, 9.68], scale: 1.18 },
+  // Allocate the turn into Light 3 over all eight steps, including the leg exchange.
+  LLL: { path: [0.22, 2.2, 4.2, 5.76, 7.13, 8.24, 9.26, 10.48, 11.76], scale: 1.5, enter: 2.4 },
+  LLLL: { path: [1.27, 2.72, 4.09, 5.46, 6.65, 7.84, 9.07], scale: 1.35, enter: 1.94 },
+};
+function pace(c, t, offset) {
+  const k = marks[c.token];
+  if (!k || c.atk.pending) return t;
+  // Use the longer blend on a restart from walking or an interruption.
+  const flex = (c.enter < 2.5 || (c.token === 'LLL' && c.enter <= 3)) && !c.walking && !c.redirect && fastest[c.token];
+  if (flex?.enter) c.enter = flex.enter;
+  const [beat, through, scale, lead = 0, carry = 0] = flex ? [flex.path.length - 1, flex.path.at(-1), flex.scale] : k;
+  const dt = through - beat;
+  c.turnScale = 1 + (scale - 1) * smooth(1 - (t - beat) / 3.8);
+  if (t < offset) return t;
+  if (t < beat) {
+    if (flex) return elastic(flex.path, t);
+    const x = sat((t - offset) / Math.max(0.1, beat - offset));
+    return t + dt * x * (1 + (1 - x) * lead) + carry * (1 - x) ** 2;
+  }
+  const tail = Math.max(8.75, dt * 2.96);
+  return t + dt * (1 - smooth((t - beat) / tail));
+}
+export class AttackClock {
+  constructor(game) {
+    this.game = game;
+    this.reset();
+  }
+  reset() {
+    this.track = null;
+    this.since = 0;
+    this.previous = null;
+    this.elapsed = NaN;
+    const action = this.game.heroAction;
+    if (action) Object.assign(action, { take: '', current: '', refIndex: 0, status: '' });
+  }
+  start(token, stage, time, atk, start) {
+    const { track: prev } = this;
+    const clip = dance[token],
+      peak = clip.peaks.at(-1);
+    const span = atk ? (atk.def.windup + 0.5 * atk.def.active) * 60 : 0;
+    const old = prev?.frame ?? 5;
+    const match = token.length > 1 && token === prev?.token + token[0];
+    if (start == null) {
+      const prevPeak = clip.peaks.at(-2);
+      start = match ? limits(old, prevPeak + 5, prevPeak + (token[0] === 'L' ? 21 : 28)) : prevPeak ? prevPeak + 14 : 5;
+    }
+    // When interrupting a strike, the hand has to travel around the
+    // outside of either the raised knee or the hood. A direct local-space
+    // cross-fade through the parent turn can cut across both.
+    const redirect =
+      stage === 'roll' && prev?.token[0] === 'L'
+        ? 'tuck'
+        : token === 'L' && ['H', 'C'].includes(prev?.token[0])
+          ? 'rise'
+          : '';
+    // The same normal opening for every accepted heavy. Only the incoming
+    // body momentum differs. Remember it through a pending tap or hold.
+    const gather = (token === 'H' || token === 'C') && prev?.token[0] === 'L' && !prev.study;
+    return (this.track = {
+      gather,
+      redirect,
+      fromLoad: redirect === 'rise' && prev?.token[0] === 'C',
+      swept: redirect === 'rise' && prev?.token === 'CC',
+      token,
+      stage,
+      start,
+      frame: start,
+      peak,
+      span,
+      init: time,
+      atk,
+      age: 0,
+      weight: 1,
+      enter: gather
+        ? 13.6
+        : redirect === 'tuck'
+          ? 6.56
+          : redirect === 'rise'
+            ? 5.81
+            : match
+              ? token === 'LL' || token === 'LLLL'
+                ? 2.19
+                : 3
+              : token === 'RL' && prev?.token === token && Math.abs(start - old) < 4
+                ? 1
+                : token === 'L' && prev?.stage === 'settle' && prev.token[0] === 'L'
+                  ? 6.93
+                  : prev
+                    ? 4.4
+                    : token === 'L'
+                      ? 1.88
+                      : token === 'H'
+                        ? 3.21
+                        : 4.35,
+      switched: true,
+    });
+  }
+  sample(p, dt) {
+    const time = p.anim.time,
+      action = this.game.heroAction;
+    const a = p.atk,
+      d = a?.def,
+      k = d?.name,
+      phase = p.state;
+    const sim = dt * 60,
+      t = a?.t * 60;
+    let c = this.track;
+    if (c) {
+      c.switched = false;
+      c.age += sim;
+    }
+    const lastAttack = () => this.previous?.atk;
+    const legit = a && !a.rip && !a.exec && !p.anim.toss?.eff;
+    const previous = this.previous;
+    let title = '';
+    if (phase === 'sprint' && !p.anim.toss?.eff) {
+      if (c?.stage !== 'run') c = this.start('RL', 'run', time, null, 4);
+      // A shared approach. Only a real button press selects the exit.
+      let idx = c.age * 1.06;
+      c.frame = 4 + (idx <= 60 ? idx : 27 + ((idx - 60) % 33));
+      c.cycle = idx > 60 && (idx - 60) % 33 < sim * 1.06;
+      title = 'Sprint';
+    } else if (phase === 'roll' && !p.rollBack && !p.anim.toss?.eff) {
+      if (c?.stage !== 'roll') c = this.start('Roll', 'roll', time, null, 17);
+      // Spend the limited roll window on the airborne inversion and the
+      // non-axial return of the glove. The approach already contains steps.
+      const t = Math.max(0, p.stateT * 60);
+      const ramp = (x) => 0.5 * (x + Math.hypot(x, 1.8));
+      c.frame = Math.min(72, 17 + 2.047 * t - 0.792 * ramp(t - 15.4) + 1.17 * ramp(t - 22.8));
+      title = 'Forward roll';
+    } else if (
+      legit &&
+      phase === 'attack' &&
+      (lights[k] || k === 'sprintSlash' || k === 'rollCut' || k === 'piercingGale')
+    ) {
+      if (c?.atk !== a) {
+        let token = lights[k],
+          start = null;
+        if (k === 'rollCut') {
+          token = 'Roll';
+          start = limits(c?.stage === 'roll' ? c.frame : 67, 59, 73);
+        } else if (k === 'sprintSlash') {
+          token = 'RL';
+          start = Math.max(62, c?.stage === 'run' ? c.frame : 0);
+        } else if (k === 'piercingGale') {
+          const running = a.runningHeavy || previous?.state === 'sprint' || c?.stage === 'run';
+          const nextHeavy =
+            c?.token === 'H' && (previous?.state === 'attack' || (c?.stage === 'settle' && c.elapsed < 10));
+          const nextHeld =
+            c?.token === 'C' && (previous?.state === 'heavy' || (c?.stage === 'settle' && c.elapsed < 10));
+          token = running ? 'RH' : nextHeld ? (a.pending ? 'CC' : 'HH') : nextHeavy ? 'HH' : 'H';
+          if (nextHeld && !a.pending) start = limits(c.frame - spacing, dance.HH.peaks[0] + 5, dance.HH.peaks[0] + 28);
+          if (running) start = Math.max(62, c?.stage === 'run' ? c.frame : 0);
+        }
+        // A movement cancel can go directly from an outgoing pose through
+        // a single idle sample to a new opener, with no full gait step.
+        const restart = token === 'L' && c?.stage === 'settle' && c.token[0] === 'L' && c.elapsed <= 2;
+        c = this.start(token, 'strike', time, a, start);
+        if (lights[k] && d.motionSpan) {
+          c.natural = true;
+          c.preparation = d.windup * 60;
+          c.span = d.motionSpan;
+          if (c.token.length > 1) c.start += sim;
+          c.turnScale = 1;
+        }
+        // A moving entry begins with the legs split and the chest lower.
+        if (token === 'L' && (previous?.state === 'run' || restart)) {
+          c.walking = true;
+          c.enter = 4.89;
+        }
+      }
+      if (c.token === 'CC' && !a.pending) {
+        const now = c.frame - spacing;
+        c = this.start('HH', 'strike', time, a, now);
+        c.fromTap = Math.max(0, t - sim);
+        c.enter = 2.48;
+      }
+      // Stock H is provisional through the hold threshold. CC can start
+      // gathering during the previous C's recovery without releasing early.
+      if (c.natural) {
+        // Keep each beat. Ease a late or early link into the approach when
+        // a player pressed the next light ahead of or behind that beat.
+        const beat = (c.lightTime = lightTime(c, t));
+        const delta = c.peak - c.start - c.span;
+        const adjustment = delta * smooth(beat / (c.span * 0.8));
+        c.frame = Math.min(dance[c.token].count - 1, c.start + beat + adjustment + swingOffset(c.token, beat - c.span));
+      } else if (c.token === 'CC') {
+        c.frame = reach(Math.max(t, p.hb?.t * 60 || 0), 72, c.start, c.peak - 12, true);
+      } else {
+        const offset = c.fromTap || 0;
+        const warp = pace(c, t, offset);
+        c.frame =
+          warp < c.span
+            ? offset
+              ? loaded({ ...c, span: c.span - offset }, warp - offset)
+              : loaded(c, warp)
+            : settle(c.token, c.peak, warp - c.span);
+      }
+      if (a.pending) {
+        title = 'Heavy · gathering';
+        if (c.token === 'H' || c.token === 'HH') {
+          // Stock provisional H can pause its opening while charge time elapses.
+          const u = Math.max(t, (p.hb?.t ?? 0) * 49);
+          c.wait = reach(u, c.span, c.start, c.peak);
+        }
+      }
+      if (c.wait != null) {
+        if (c.gather && !a.pending && c.wait > c.frame) {
+          // Resume from the actual held sample on a late tap, without a
+          // stationary plateau while the slowed attack clock catches up.
+          c.fromTap = Math.min(17, Math.max(0, t - sim));
+          c.start = c.wait;
+          c.frame = loaded({ ...c, span: c.span - c.fromTap }, pace(c, t, c.fromTap) - c.fromTap);
+        }
+        if (c.gather && !a.pending) c.wait = null;
+        else c.frame = Math.max(c.frame, c.wait);
+      }
+    } else if (phase === 'charge' && !p.anim.toss?.eff) {
+      if (c?.stage !== 'charge') {
+        const two = c?.token === 'CC' || c?.token === 'C' || (c?.token === 'HH' && lastAttack());
+        const token = two ? 'CC' : 'C';
+        const at = two
+          ? c?.token === 'CC'
+            ? c.frame
+            : c?.token === 'HH'
+              ? Math.min(c.frame + spacing, 134)
+              : 105
+          : Math.min(39, Math.max(20, c?.frame ?? 25));
+        c = this.start(token, 'charge', time, null, c?.token[0] === 'L' ? 25 : at);
+        c.from = Math.max(0.3, p.hb?.t ?? 0.3);
+      }
+      const held = (p.hb?.t ?? c.from) - c.from;
+      c.frame = reach(held * 60, Math.max(1, (1.2 - c.from) * 60), c.start, c.peak - 12, true);
+      if ((p.hb?.t ?? 0) > 1.2) c.frame += 0.65 * Math.sin(Math.min(1.56, (p.hb.t - 1.2) * 4.7));
+      title = titles[c.token] + ((p.hb?.t ?? 0) >= 1.2 ? ' · held' : ' · charging');
+    } else if (phase === 'heavy' && legit && k === 'cleave') {
+      if (c?.atk !== a) {
+        const token = c?.token === 'CC' ? 'CC' : 'C',
+          peak = dance[token].peaks.at(-1);
+        c = this.start(token, 'strike', time, a, limits(c?.frame ?? peak - 12, peak - 35, peak - 9));
+      }
+      const warp = pace(c, t, 0);
+      c.frame = warp < c.span ? reach(warp, c.span, c.start, c.peak) : settle(c.token, c.peak, warp - c.span);
+    } else if (c && ['strike', 'settle'].includes(c.stage) && phase === 'idle' && !p.anim.toss?.eff) {
+      if (c.stage !== 'settle') {
+        // The game advances the outgoing attack even on the final update
+        // that clears it. Elapse this tick once from the last painted time.
+        c.stage = 'settle';
+        c.elapsed = 0;
+        const last = previous?.atk === c.atk ? previous.tick : (c.atk?.t ?? 0) * 60 - sim;
+        c.out = Math.max(0, last - c.span);
+      }
+      c.elapsed += sim;
+      c.frame = c.natural
+        ? Math.min(dance[c.token].count - 1, c.frame + sim)
+        : Math.max(c.frame, settle(c.token, c.peak, c.out + c.elapsed));
+      title = titles[c.token] + ' · recovery';
+      c.weight = smooth((dance[c.token].count - 1 - c.frame) / 17);
+      if (!c.weight) c = null;
+    } else c = null;
+    this.previous = { state: phase, atk: a, tick: t };
+    this.track = c;
+    if (c && c.stage === 'roll' && p.stateT > 0.434) c.weight = smooth((0.6 - p.stateT) / 0.166);
+    if (c && c.stage === 'run') c.weight = Math.min(1, (c.age + 1) / 7);
+    if (action) {
+      action.current = c ? title || titles[c.token] : '';
+      action.take = c?.token ?? '';
+      action.status = c?.stage ?? '';
+      action.refIndex = c?.frame ?? 0;
+    }
+    return c;
+  }
+}

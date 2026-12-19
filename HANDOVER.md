@@ -190,8 +190,10 @@ not stack history here (that is the devlog's job). Keep each section short.
   `?sword=today` the crystal blade); the other outfits keep theirs. Its grip is thinned to 1,065 triangles.
 - **[owner, 2026-12-01] The light step stops 1 m off the boss's hurt surface** (ADR-lunge-stop, `?lungeStop=`):
   before, the step-in assist only ever lengthened a step and pushed him into the boss's face.
-- **[owner, 2026-11-26] Attacks: combo A with the ending slash** (PR 167, `combos.js`, `slashFx.js`). The slash
-  follows the blade's path ON SCREEN; it is an ending slash, not a trace of the blade.
+- **[owner, 2026-12-18] Quick combo A and Wild Forks** (ADR-wild-forks). The default hero has five
+  lights and the same first heavy after every light. Keep the second rising hit, the charged walk and
+  broken lightning on the fitted blade path. Both opening thrusts bend in depth on one side of the
+  blade. Use `?heroMotion=0` to compare the old timing, heavy branches and ending slash (PR 167).
 - **[owner, 2026-11-30] The parry meets the blade in front and beats it away** (ADR-307, `?parryMove=b`). Do
   not bring back the rock-back or a contact beside the chest.
   The visible crossing and spark adjustment in sword duels (ADR-duel-contact) runs after both actors.

@@ -3081,6 +3081,9 @@ export class Player {
       pending: def.button === 'heavy' && this.hb.held,
       damage: fin(def.damage, 30), poise: fin(def.poise, 12), charge: 0, relT: 0, shaped: false, svx: 0, svz: 0,
     };
+    // RH shares its attack definition with the ordinary heavy. Remember
+    // the accepted sprint exit before _enter changes the locomotion state.
+    if (LIGHT[0].motionSpan && this.state === 'sprint' && def === HEAVY[0]) this.atk.runningHeavy = true;
     this.chargeK = 0;
     if (!def.keepYaw) this.yaw = this._aimYaw(this.yaw); // commit the swing direction
     // the cross-fade IS the windup: the body eases into the coil pose
@@ -3319,7 +3322,15 @@ export class Player {
     // lunge forward through the strike (stretched by the step-in assist); a dashing heavy's root
     // travel (the cleave, the execution's thrust) is front-loaded through its active frames
     let lv = 0, sv = 0, shaped = false;
-    if (d.dash) {
+    if (a.runningHeavy) {
+      // Push off during the swing and arrive with the catch. Exact step
+      // increments use the existing velocity integrator's shaped path.
+      // A held press can still become a charge, so spend no travel on it.
+      const start = W * 0.5, end = W + 1 / 60;
+      shaped = !a.pending;
+      if (shaped && dt > 1e-6 && t > start && t - dt < end)
+        lv = 0.56 * (smoothstep(start, end, t) - smoothstep(start, end, t - dt)) / dt;
+    } else if (d.dash) {
       if (t >= W && t <= W + A) lv = (a.travel / A) * (1.5 - (t - W) / A);
     } else if (a.travel > 0) {
       // a travelling light (the sprint slash): the run's momentum carries on through the windup and
@@ -3353,7 +3364,7 @@ export class Player {
         const next = d.kind === 'light' ? LIGHT[d.combo % LIGHT.length] : LIGHT[0];
         if (this._startAttack(next)) return;
       } else if (b === 'heavy' && r >= fin(d.chain, 0)) {
-        // the heavy branch: after the n-th light its own heavy (combat.js HEAVY); it ends the chain
+        // Quick hands every light off to the same heavy and resets the light chain.
         this.buf.action = null;
         if (this._tryExecution()) return;
         if (this._startAttack(heavyAfter(d))) return;

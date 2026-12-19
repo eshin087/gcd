@@ -19,6 +19,7 @@ import { stampUpdate, stampClear } from './combat/impactStamp.js';
 import { DuelContact } from './combat/duelContact.js';
 import { World } from './world/world.js';
 import { Player } from './entities/player/player.js';
+import { HeroMotion } from './entities/player/motion/index.js';
 import { LEVELS, DEFAULT_LEVEL, getLevel, levelFromSearch, applyLevel, levelUrl, trainingUrl, withStage } from './levels/index.js';
 import { Rush } from './game/rush.js';
 import { Records } from './game/records.js';
@@ -512,6 +513,20 @@ async function boot() {
     if (perf) perf.add(name, performance.now() - t);
   };
 
+  // The contact pass owns the crossing. Pose the attacker's draw inside
+  // that pass so both temporary graphs unwind in reverse order.
+  const hero = game.heroMotion = new HeroMotion(game);
+  const view = {
+    render() {
+      try {
+        safe('hero pose', () => hero.present());
+        pipeline.render();
+      } finally {
+        safe('hero restore', () => hero.restore());
+      }
+    },
+  };
+
   // One simulation step of `stepDt` real seconds: the clocks, then what the fight's timing hangs on
   // (the Lab, the flow, the hero, the boss). A frame runs one or more of them (core/timestep.js); the
   // world round them, the lights and the particles step once for every two (simulateWorld, ADR-199),
@@ -545,6 +560,7 @@ async function boot() {
     safe('lab', () => game.lab.update(stepDt));
     safe('flow', () => game.flow.update(dt, stepDt));
     safe('player', () => game.player.update(dt));
+    if (!game.visualStep && game.frameDt > 2 / 60 + 0.00001) safe('hero step', () => hero.advance());
     safe('dragon', () => game.dragon.update(dt));
     if (game.duelContact) safe('contact', () => game.duelContact.step());
     if (game.hauler) safe('hauler', () => game.hauler.update(dt));
@@ -604,8 +620,8 @@ async function boot() {
 
     const tr = perf ? performance.now() : 0;
     pipeline.updateShadowCamera(viewAt ?? game.cameraRig.focus);
-    if (game.duelContact?.active) game.duelContact.render(pipeline);
-    else pipeline.render();
+    if (game.duelContact?.active) game.duelContact.render(view);
+    else view.render();
     if (perf) perf.add('render', performance.now() - tr);
     safe('lab', () => game.lab.postRender?.()); // the model viewer's sheet reads the frame back
     if (inspect.rect) inspect.draw();
