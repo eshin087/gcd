@@ -163,3 +163,24 @@ export async function openTake(entry,angle,signal,progress){
   }catch(e){cancel();dispose();throw e}
   finally{signal.removeEventListener('abort',cancel)}
 }
+
+// Warm the browser's private, revalidated film cache one file at a time.
+// Do not retain decoded images or allocate object URLs for unused angles.
+// A broken optional angle must not interrupt the current recording.
+export async function prefetchViews(entry,current,signal,request=fetch){
+  const seen=new Set(entry.angles[current]??[]);
+  for(const angle of ['game','left','frontgame','right',...Object.keys(asciiViews)]){
+    for(const id of entry.angles[angle]??[]){
+      if(signal.aborted)return;
+      if(seen.has(id)||!/^[a-z0-9_-]+$/i.test(id))continue;
+      seen.add(id);
+      try{
+        const response=await request('./'+id+'.frames',{signal,priority:'low'});
+        if(!response.ok||!response.body)continue;
+        await response.body.pipeTo(new WritableStream({write(){}}),{signal});
+      }catch{
+        // Reopening a camera performs the usual size and recording checks.
+      }
+    }
+  }
+}

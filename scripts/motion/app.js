@@ -2,7 +2,7 @@ import {portablePage,portableConfig} from './portable.js';
 import {playbackClock} from './timeline.js';
 import {cameras,isSurface,isBody} from './record.js';
 import {installSearch} from './search.js';
-import {library,openTake,findView,reviewRoute,playlists} from './library.js';
+import {library,openTake,prefetchViews,findView,reviewRoute,playlists} from './library.js';
 import {inspector,jump,canTransfer,frameLabel} from './inspector.js';
 import {captureExport,visibleInView,canTrace} from './compare.js';
 import {installCleanView} from './clean.js';
@@ -518,6 +518,11 @@ async function load({angle,first=false,same=false,listAdvance=false}={}){
     if(first&&params.get('inline')==='1')tools.setInline(true);
     listUI();
     if(resume)run();
+    if(!lib.live&&!navigator.connection?.saveData){
+      const camera=$('cam').value,active=entry;
+      // Let a direct link or a quick camera change settle before any extra I/O.
+      setTimeout(()=>{if(!signal.aborted)void prefetchViews(active,camera,signal)},450);
+    }
   }catch(e){
     if(signal.aborted)return;
     stopList(true);

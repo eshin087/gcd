@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {captureExport} from './compare.js';
 import {portableConfig,embedPage,masterHash} from './portable.js';
+import {prefetchViews} from './library.js';
 import {cameraView,asciiViews} from './record.js';
 import {pickKeyFor,noteKeyFor,decisionText,decisionKeyFor} from './reviewTools.js';
 
@@ -59,4 +60,16 @@ test('existing per-take notes and picks retain their keys and old decisions need
   assert.equal(decisionText('keep'),'Accept');
   assert.equal(decisionText('stock'),'Keep original');
   assert.equal(decisionText('revisit',{frame:'F022',camera:'Left',build:'New'}),'Revisit · New · Left · F022');
+});
+
+test('background camera reads stay on this take and stop on a new selection',async()=>{
+  const entry={angles:{game:['shown'],asciiLeft:['left-A','left-B'],anatomy:['body'],right:['right'],asciiFront:['../outside']}};
+  const loaded=[],abort=new AbortController();
+  await prefetchViews(entry,'game',abort.signal,async(url,options)=>{
+    assert.equal(options.priority,'low');
+    loaded.push(url);
+    if(loaded.length===2)abort.abort();
+    return new Response('frame');
+  });
+  assert.deepEqual(loaded,['./right.frames','./left-A.frames']);
 });
