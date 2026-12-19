@@ -1,3 +1,4 @@
+import {portablePage,portableConfig} from './portable.js';
 import {playbackClock} from './timeline.js';
 import {cameras,isSurface,isBody} from './record.js';
 import {installSearch} from './search.js';
@@ -5,7 +6,7 @@ import {library,openTake,findView,reviewRoute,playlists} from './library.js';
 import {inspector,jump,canTransfer,frameLabel} from './inspector.js';
 import {captureExport,visibleInView,canTrace} from './compare.js';
 import {installCleanView} from './clean.js';
-import {installReviewTools,copyText,pickLabels as choices,pickKeyFor,decisionText,takeLabel} from './reviewTools.js';
+import {installReviewTools,copyText,pickLabels as choices,pickKeyFor,decisionKeyFor,decisionDetails,decisionText,takeLabel} from './reviewTools.js';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
@@ -23,7 +24,18 @@ const phase=()=>phases.find(r=>r.id===$('round').value);
 const entries=()=>shortList()?route:phase()?.entries??lib.takes.filter(t=>phaseOf(t)===$('round').value);
 const pickKey=name=>pickKeyFor(lib.scope,name);
 const pick=name=>localPicks.get(name)||'';
-const decision=name=>decisionText(pick(name));
+const pickContext=new Map(),pendingDecisions=new Set();
+const decision=name=>decisionText(pick(name),pickContext.get(name));
+decision.pending=()=>pendingDecisions.size>0;
+function loadDecision(name){
+  if(pendingDecisions.has(name))return;
+  try{
+    const key=localStorage.getItem(pickKey(name));
+    if(Object.hasOwn(choices,key))localPicks.set(name,key);
+    else localPicks.delete(name);
+    pickContext.set(name,decisionDetails(lib.scope,name,key));
+  }catch{/* Keep the in-memory copy if storage becomes unavailable. */}
+}
 const prompts=()=>entry.review??[];
 const title=()=>mode==='audit'?(take?.corrected?'Measured poses':'IK proposal'):$(mode).textContent;
 const context=()=>take?{frame:frameLabel(frame),role,actor:$(role).textContent,view:title()}:null;
@@ -33,13 +45,14 @@ const clamp=i=>Math.min(last(),Math.max(0,Math.floor(i)||0));
 
 function pickStatus(){
   const status=pick(entry.name);
-  $('picked').textContent=status?'Saved here':'Optional';
+  $('picked').textContent=decision(entry.name)||'No decision';
+  $('undoVote').disabled=!status;
   for(const button of document.querySelectorAll('[data-pick]'))pressed(button,button.dataset.pick===status);
   const all=entries(),count=all.filter(t=>pick(t.name)).length;
   $('progressMark').textContent=count+' / '+all.length+' reviewed';
   for(const option of $('take').options){
     const p=pick(option.value);
-    option.label=(p?{keep:'✓ ',change:'↻ ',stock:'○ '}[p]:'')+option.text;
+    option.label=(p?{keep:'✓ ',change:'↻ ',stock:'○ ',revisit:'◇ '}[p]:'')+option.text;
   }
   tools.status();
 }
@@ -51,20 +64,32 @@ function nextOpen(){
   $('take').onchange();
 }
 function choose(button){
-  const label=button.dataset.pick;
-  const value=pick(entry.name)===label?'':label;
-  const key=pickKey(entry.name);
-  localPicks.set(entry.name,value);
+  if(!entry||!take||!$('busy').hidden||$('verdict').hidden)return;
+  const key=button?.dataset.pick||'',name=entry.name;
+  if(key&&!Object.hasOwn(choices,key))return;
+  stop();
+  const info=context(),cam=$('cam');
+  const detail=key?{status:choices[key],build:info.view,frame:info.frame,camera:cam.selectedOptions[0]?.textContent||cam.value}:null;
+  localPicks.set(name,key);
+  pickContext.set(name,detail);
   try{
-    if(value)localStorage.setItem(key,value);else localStorage.removeItem(key);
-  }catch{
-    tools.flash('Pick saved in this tab only · back up TXT');
-    pickStatus();
-    $('picked').textContent='Back up TXT';
-    return;
-  }
+    if(detail){
+      localStorage.setItem(pickKey(name),key);
+      localStorage.setItem(decisionKeyFor(lib.scope,name),JSON.stringify(detail));
+    }else{
+      localStorage.removeItem(pickKey(name));
+      localStorage.removeItem(decisionKeyFor(lib.scope,name));
+    }
+    pendingDecisions.delete(name);
+  }catch{pendingDecisions.add(name)}
   pickStatus();
-  tools.flash(value?choices[value]+' · saved here':'Pick cleared');
+  tools.flash(pendingDecisions.has(name)?'Saved in this tab only · back up TXT':key?choices[key]+' · saved here':'Decision cleared');
+  if(key==='change'){
+    const field=$('takeNotes');
+    if(document.body.classList.contains('clean'))showClean(false);
+    field.focus();
+    field.setSelectionRange(field.value.length,field.value.length);
+  }
 }
 
 function link(){
@@ -164,7 +189,68 @@ function draw(i){
     style.setProperty('--hudK',crop.scale);
   }
 }
-function stop(){
+// Play the active phase, first pass or short list just once.
+let touring=false, pausedList=false, listComplete=false;
+const listButton=$('playList');
+function listUI(){
+  listButton.disabled=!touring&&(!take||!lib||entries().length<2||$('play').disabled);
+  listButton.setAttribute('aria-pressed',String(touring));
+  listButton.dataset.state=touring?'playing':pausedList?'paused':listComplete?'complete':'idle';
+  listButton.textContent=touring?'Pause list':pausedList?'Resume list':'Play list';
+}
+function stopList(reset=false){
+  if(reset){pausedList=false;listComplete=false}
+  else if(touring)pausedList=true;
+  touring=false;
+  listUI();
+}
+function nextList(row){
+  const cam=$('cam').value;
+  $('take').value=row.name;
+  load({listAdvance:true,angle:Object.hasOwn(row.angles,cam)?cam:row.angle});
+}
+function advanceList(){
+  const rows=entries(), index=rows.findIndex(t=>t.name===entry.name);
+  if(index>=0&&index+1<rows.length){nextList(rows[index+1]);return}
+  stop(true);
+  stopList(true);
+  draw(last());
+  remember();
+  listComplete=true;
+  listUI();
+  tools.flash('List complete · '+rows.length+' takes');
+}
+listButton.onclick=()=>{
+  if(touring){stop();if(take)remember();return}
+  if(!take||entries().length<2)return;
+  const rows=entries(),again=!pausedList&&entry.name===rows.at(-1).name&&frame===last();
+  const fromStart=!pausedList;
+  if(playing)stop(true);
+
+  touring=true;
+  pausedList=listComplete=false;
+  listUI();
+  if(again){nextList(rows[0]);return}
+  if(!fromStart&&frame===last()){advanceList();return}
+  if(fromStart){draw(0);remember()}
+  run();
+};
+function pauseForNotes(){
+  if(touring){stop();if(take)remember()}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseForNotes()});
+document.addEventListener('click',event=>{
+  if(event.target.closest?.('#dictate,#stampNote'))pauseForNotes();
+},true);
+document.addEventListener('keydown',event=>{
+  if(!event.repeat&&!event.isComposing&&!event.ctrlKey&&!event.altKey&&!event.metaKey&&
+     event.key.toLowerCase()==='m'&&!event.target.closest?.('input,textarea,select,[contenteditable]'))
+    pauseForNotes();
+},true);
+listUI();
+
+function stop(keepList=false){
+  if(keepList!==true&&touring)stopList();
   if(playing)cancelAnimationFrame(request);
   playing=resume=false;
   locateHint();
@@ -175,6 +261,7 @@ function seek(i){if(take){stop();draw(i);remember()}}
 function animate(t){
   if(!playing||!take)return;
   const next=timing.advance(start,(t-clock)*rate/1000);
+  if(touring&&next>last()){advanceList();return}
   if(next>last()&&$('loop').getAttribute('aria-pressed')==='false'){seek(last());return}
   const at=((next%take.frames.length)+take.frames.length)%take.frames.length;
   if(frame!==at)draw(at);
@@ -266,7 +353,7 @@ function inspect(){
   $('wipeStage').hidden=!wipe;
   $('zoom').hidden=wipe;
   $('pointer').hidden=wipe||hud;
-  const info=wipe?'Drag across the frame · production left, Astra right':
+  const info=wipe?'Drag across the frame · '+take.labels[0]+' left, '+take.labels[1]+' right':
     mode==='transfer'?'Proposed rig transfer · game image unchanged':
     mode==='audit'?take.corrected?'Measured landmarks from both renders':'Proposed IK landmarks · game image unchanged':
     isBody($('cam').value)&&take.profiles[role]?.family==='humanoid'?'Rendered body · overhead camera lean removed':
@@ -308,6 +395,10 @@ function inspect(){
   }));
   $('compareHint').hidden=!entry.hint;
   $('compareHint').textContent=entry.hint??'';
+  $('changeCopy').textContent=entry.changes||entry.hint||(take.corrected?
+    (take.comparison.identical?'Both recordings are identical.':'Compare the two recorded versions at the same frame.'):
+    'Game footage with a proposed IK guide. The guide does not change the rendered model.');
+  $('vTag').textContent=take.corrected?(entry.labels??take.labels??['Original','Candidate']).join(' → '):'Recorded pose';
   display=inspector(take,role,point,mode,seek,focus);
   point=display.key;
   $('trace').hidden=wipe||hud||!canTrace(point);
@@ -322,8 +413,13 @@ function changeView(){
   if(document.body.classList.contains('clean'))tools.flash(title());
 }
 function ready(yes){
+  $('pack').disabled=!yes;
+  $('swap').disabled=!yes||!take?.corrected;
+  $('swap').title=take?.corrected?'Swap matched versions (B)':'No matched version';
+  if(!yes&&!touring)listButton.disabled=true;
   for(const id of ['copy','save','prev','next','play','scrub','point','clean','zoom','trace','locate','player','boss',...modes])
     $(id).disabled=!yes;
+  $('wipe').disabled=$('swap').disabled;
   $('busy').hidden=yes;
   if(!yes)$('locate').hidden=true;
   $('zoom').hidden=!yes;
@@ -334,7 +430,7 @@ function progress(message,amount,image){
   else $('load').value=amount;
   if(image){$('image').hidden=false;$('image').src=image}
 }
-const bearings={game:'bodyBack',left:'bodyLeft',frontgame:'bodyFront',right:'bodyRight'};
+const bearings={ascii:'bodyBack',asciiLeft:'bodyLeft',asciiFront:'bodyFront',asciiRight:'bodyRight',game:'bodyBack',left:'bodyLeft',frontgame:'bodyFront',right:'bodyRight'};
 let sceneReturn;
 function camerasFor(wanted){
   const angles=Object.keys(entry.angles);
@@ -342,7 +438,7 @@ function camerasFor(wanted){
   $('cam').value=angles.includes(wanted)?wanted:entry.angle??angles[0];
   const angle=$('cam').value,solo=isBody(angle);
   const isolate=$('isolate');
-  const paired=Object.keys(bearings).find(k=>bearings[k]===angle);
+  const paired=angles.find(k=>bearings[k]===angle);
   if(!solo)sceneReturn=angle;
   else if(!angles.includes(sceneReturn)||bearings[sceneReturn]&&bearings[sceneReturn]!==angle)
     sceneReturn=paired??'game';
@@ -355,16 +451,17 @@ function camerasFor(wanted){
   $('quickCam').title=solo?'These directions follow the subject’s starting pose. I returns to the scene.':
     'Gameplay angles follow gcd’s starting direction. C cycles cameras.';
   for(const b of $('quickCam').querySelectorAll('[data-cam]')){
-    const view=solo&&bearings[b.dataset.cam]||b.dataset.cam;
+    const view=solo&&bearings[b.dataset.cam]||angles.find(a=>a===b.dataset.cam||bearings[a]&&bearings[a]===bearings[b.dataset.cam])||b.dataset.cam;
     b.dataset.target=view;
     b.hidden=!angles.includes(view);
     pressed(b,view===angle);
   }
 }
 
-async function load({angle,first=false,same=false}={}){
-  const auto=first?params.get('play')!=='0':playing||(!take&&resume);
-  stop();
+async function load({angle,first=false,same=false,listAdvance=false}={}){
+  if(!same&&!listAdvance)stopList(true);
+  const auto=first?params.get('play')!=='0':listAdvance||playing||(!take&&resume);
+  stop(true);
   resume=auto;
   controller?.abort();
   $('save').textContent='Export JSON ↓';
@@ -387,9 +484,10 @@ async function load({angle,first=false,same=false}={}){
   $('boss').textContent=entry.boss??'Opponent';
   $('record').hidden=!lib.live;
   $('wipe').hidden=$('after').hidden=$('split').hidden=!pair;
-  $('before').textContent=pair?'Production':'Game';
+  $('before').textContent=pair?(entry.labels??lib.labels)?.[0]??'Production':'Game';
+  $('after').textContent=(entry.labels??lib.labels)?.[1]??'Astra';
   $('verdict').hidden=!pair;
-  $('reviewPrompts').parentElement.hidden=!prompts().length;
+  $('briefTitle').hidden=$('briefTitle').nextElementSibling.hidden=!prompts().length;
   for(const b of $('tour').children)b.setAttribute('aria-current',String(b.dataset.take===entry.name));
   if(!mode)mode=pair?'split':'audit';
   ready(false);
@@ -412,15 +510,17 @@ async function load({angle,first=false,same=false}={}){
     $('scrub').max=last();
     const cadence=timing.variable?'Variable steps':take.fps+' fps';
     $('parity').textContent=pair?(take.comparison.identical?'Identical images · control':take.frames.length+' matched frames'):cadence+' · game recording';
-    $('evidence').textContent=[take.spec.revision?.slice(0,8),cadence,take.spec.size?.join(' × ')].filter(Boolean).join(' · ');
+    $('evidence').textContent=[[take.spec.revision,take.comparison?.spec.revision].filter(Boolean).map(r=>r.slice(0,8)).join(' → '),cadence,take.spec.size?.join(' × ')].filter(Boolean).join(' · ');
     reviewList($('reviewPrompts'));
     ready(true);
     inspect();
     if(first&&params.get('clean')==='1')showClean(true);
     if(first&&params.get('inline')==='1')tools.setInline(true);
+    listUI();
     if(resume)run();
   }catch(e){
     if(signal.aborted)return;
+    stopList(true);
     console.error(e);
     ready(false);
     progress(e.message);
@@ -474,7 +574,8 @@ async function copyLink(){
   }
 }
 
-async function download(){
+async function download(portable=false){
+  $('pack').disabled=true;
   $('save').disabled=true;
   const name=entry.name,angle=$('cam').value,{signal}=controller;
   const progress=(done,total)=>{$('save').textContent='Saving '+Math.floor(100*done/total)+'%'};
@@ -488,18 +589,24 @@ async function download(){
       return next;
     });
     const label=frameLabel(frame);
-    const data=await captureExport({...take,frames:rows},{mode,frame,point,actor:role,...(mode==='wipe'?{cut:+$('divider').value}:{})},$('include').checked,{signal,progress});
+    const changes=$('changeCopy').textContent;
+    const guide=prompts().filter(c=>!c.cam||c.cam===angle).map(({frame,point,text,actor})=>({frame,point,text,actor}));
+    const config=portable&&portableConfig({lib,entry,take,changes,guide,frame,point,actor:role,mode,
+      angle,camera:$('cam').selectedOptions[0].textContent,player:$('player').textContent,boss:$('boss').textContent});
+    const data=await captureExport({...take,frames:rows},{mode,frame,point,actor:role,changes,review:{guide},...(mode==='wipe'?{cut:+$('divider').value}:{})},portable||$('include').checked,{signal,progress});
     signal.throwIfAborted();
     const a=document.createElement('a');
-    a.href=URL.createObjectURL(data);
-    a.download='motion-'+name+'-'+angle+'-'+label+'.json';
+    const blob=portable?await portablePage(config,data,signal):data;
+    signal.throwIfAborted();
+    a.href=URL.createObjectURL(blob);
+    a.download='motion-'+name+'-'+angle+'-'+label+(portable?'.html':'.json');
     a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),30000);
-    tools.flash('JSON exported · notes stay private');
+    tools.flash(portable?'Saved page · notes stay private':'JSON exported · notes stay private');
   }catch(e){tools.flash(signal.aborted?'Export canceled · take changed':'Export failed · '+e.message)}
   finally{
     if(!signal.aborted){
-      $('save').disabled=!take;
+      $('pack').disabled=$('save').disabled=!take;
       $('save').textContent='Export JSON ↓';
     }
   }
@@ -522,20 +629,14 @@ async function boot(){
     $('back').textContent='← Review index';
     $('back').href='./';
   }
-  for(const t of lib.takes){
-    try{
-      const value=localStorage.getItem(pickKey(t.name));
-      if(Object.hasOwn(choices,value))localPicks.set(t.name,value);
-    }catch{/* A text backup remains available. */}
-  }
+  for(const t of lib.takes)loadDecision(t.name);
   takeMenu(seed?.name);
   const catalog=lib.takes.map(t=>({textContent:takeLabel(t),value:t.name}));
-  const storageKeys=new Map(catalog.map(t=>[pickKey(t.value),t.value]));
+  const storageKeys=new Map(catalog.flatMap(({value})=>[[pickKey(value),value],[decisionKeyFor(lib.scope,value),value]]));
   window.addEventListener('storage',e=>{
-    if(e.key!==null&&!storageKeys.has(e.key))return;
-    if(e.key===null)localPicks.clear();
-    else if(Object.hasOwn(choices,e.newValue))localPicks.set(storageKeys.get(e.key),e.newValue);
-    else localPicks.delete(storageKeys.get(e.key));
+    if(e.key===null)for(const t of catalog)loadDecision(t.value);
+    else if(storageKeys.has(e.key))loadDecision(storageKeys.get(e.key));
+    else return;
     if(entry)pickStatus();
   });
   tools=installReviewTools({scope:lib.scope,title:lib.title,context,play:toggle,stop,seek,showClean,stepStop,showReview,changeView,nextOpen,catalog,decision,choose});
@@ -577,6 +678,7 @@ async function boot(){
     };
   }
   for(const button of document.querySelectorAll('[data-pick]'))button.onclick=()=>choose(button);
+  $('undoVote').onclick=()=>choose(null);
   $('record').onclick=()=>load({same:true});
   $('play').onclick=toggle;
   $('prev').onclick=()=>seek(frame-1);
@@ -593,12 +695,14 @@ async function boot(){
   slider.ondblclick=()=>{slider.value='50';placeDivider();remember()};
   $('scrub').oninput=()=>seek(+$('scrub').value);
   $('point').onchange=()=>{point=$('point').value;inspect()};
-  $('rate').onchange=()=>{if(playing){stop();run()}remember()};
+  $('rate').onchange=()=>{if(playing){stop(true);run()}remember()};
   for(const opt of $('rate').options)if(+opt.value===+params.get('speed'))$('rate').value=opt.value;
   $('loop').onclick=()=>pressed($('loop'),$('loop').getAttribute('aria-pressed')!=='true');
   $('unseen').onclick=nextOpen;
   $('copy').onclick=copyLink;
-  $('save').onclick=download;
+  $('save').onclick=()=>download(false);
+  $('pack').onclick=()=>download(true);
+  $('swap').onclick=()=>{if(take?.corrected)view(mode==='before'?'after':'before')};
   await load({first:true,angle:params.get('cam')});
 }
 boot().catch(e=>{console.error(e);progress(e.message)});

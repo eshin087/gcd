@@ -14,7 +14,7 @@
 <body>
 <header><div class="wrap bar">
   <div class="brand"><b>gcd<span>_</span></b> <span>ASTRA 6.3</span> <i>/</i> <span id="edition">MOTION LAB</span></div>
-  <nav><button id="findTake" aria-keyshortcuts="/" aria-haspopup="dialog" title="Search the complete review">Find take <kbd>/</kbd></button><button id="help" title="Keyboard shortcuts (?)" aria-haspopup="dialog">Shortcuts <kbd>?</kbd></button><a id="back" href="/">← Back to game</a><button id="copy" disabled>Copy frame link</button><label class="withImages" title="Include footage for the offline template. Model views export both versions."><input type="checkbox" id="include">Include frames</label><button id="save" disabled>Export JSON ↓</button></nav>
+  <nav><button id="findTake" aria-keyshortcuts="/" aria-haspopup="dialog" title="Search the complete review">Find take <kbd>/</kbd></button><button id="help" title="Keyboard shortcuts (?)" aria-haspopup="dialog">Shortcuts <kbd>?</kbd></button><a id="back" href="/">← Back to game</a><button id="copy" disabled>Copy frame link</button><label class="withImages" title="Include footage for the offline template. Model views export both versions."><input type="checkbox" id="include">Include frames</label><button id="pack" disabled title="Save the selected take and camera as a portable review with the current frame">Save page ↓</button><button id="save" disabled>Export JSON ↓</button></nav>
 </div></header>
 <main class="wrap">
   <div class="bar heading">
@@ -30,19 +30,30 @@
         </div>
       </div>
       <label>Camera <kbd>C</kbd><select id="cam" aria-label="Camera" aria-keyshortcuts="C Shift+C"></select></label>
+      <button id="playList" type="button" title="Play from this take to the end of the list once">Play list</button>
       <button id="record" title="Run the same inputs again with a fresh game">↻ Record again</button>
     </div>
   </div>
   <div class="grid">
+      <div id="notesPanel" class="section panel">
+        <div class="bar"><label for="takeNotes">Take notes <kbd>N</kbd></label><span id="saved" role="status"></span></div>
+        <div class="bar noteTake"><b id="noteTake"></b><span class="frameActions"><button id="stampNote" title="Insert the current frame, actor, camera and view (Shift + N)">+ Frame</button><button type="button" id="autoFrame" aria-label="Auto frame" aria-pressed="false" title="Include the starting frame, actor, camera and version in each dictated note">Auto frame <span id="autoFrameState" aria-hidden="true">Off</span></button></span></div>
+        <div class="voiceRow"><button type="button" id="dictate" aria-pressed="false" aria-keyshortcuts="M" title="Dictate a note at this frame (M). Your browser may send audio to its speech service."><svg aria-hidden="true" viewBox="0 0 16 20" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round"><rect x="5" y="1" width="6" height="11" rx="3"/><path d="M2 9a6 6 0 0 0 12 0M8 15v4M5 19h6"/></svg><span id="micLabel">Dictate</span><kbd>M</kbd></button><span id="voiceState" role="status"></span></div>
+        <textarea id="takeNotes" rows="8" placeholder="What should change in this take?" aria-describedby="saved"></textarea>
+        <div class="bar noteActions">
+          <button id="copyNotes" title="Copy feedback for every take, grouped by title">Copy all for Codex <span id="noteCount"></span></button>
+          <button id="downloadNotes" title="Download all notes as a text file" aria-label="Download all notes">TXT ↓</button>
+        </div>
+      </div>
     <section class="panel brief" id="brief" aria-labelledby="briefTitle">
       <div class="bar"><h2 id="briefTitle">What to review</h2><span>Click to jump <kbd>R</kbd></span></div>
-      <div id="reviewPrompts" aria-live="polite"></div>
+      <section class="changeSummary"><div class="bar"><b>What changed</b><span id="vTag"></span></div><p id="changeCopy"></p></section><div id="reviewPrompts" aria-live="polite"></div>
     </section>
     <section class="panel monitor" aria-label="Take viewer">
       <div class="bar modelBar">
         <div id="views" role="group" aria-label="Model view">
           <button id="split" aria-pressed="false">Compare</button>
-          <button id="before" aria-pressed="false">Production</button>
+          <button id="swap" type="button" aria-keyshortcuts="B" title="Swap matched versions at this frame">A/B <kbd>B</kbd></button><button id="before" aria-pressed="false">Production</button>
           <button id="after" aria-pressed="false">Astra</button>
           <button id="wipe" aria-pressed="false" aria-keyshortcuts="W" title="Drag across the same frame to reveal the change (W)" hidden>Wipe</button>
           <button id="audit" aria-pressed="true">Rig audit</button>
@@ -134,17 +145,14 @@
         <div id="windows">Reading combat timing</div>
       </div>
       <div class="section" id="verdict" hidden>
-        <div class="bar"><span class="tiny">Your pick</span><span id="picked"></span><button id="unseen" aria-keyshortcuts="U">Next open <kbd>U</kbd></button></div>
-        <div class="bar choices"><button data-pick="keep" title="Keep Astra (K)" aria-keyshortcuts="K">Keep Astra</button><button data-pick="change" title="Revise (X)" aria-keyshortcuts="X">Revise</button><button data-pick="stock" title="Keep live (B)" aria-keyshortcuts="B">Keep live</button></div>
-      </div>
-      <div id="notesPanel" class="section">
-        <div class="bar"><label for="takeNotes">Take notes <kbd>N</kbd></label><span id="saved" role="status"></span></div>
-        <div class="bar noteTake"><b id="noteTake"></b><button id="stampNote" title="Insert the current frame, actor, camera and view (Shift + N)">+ Frame</button></div>
-        <textarea id="takeNotes" rows="3" placeholder="What should change in this take?" aria-describedby="saved"></textarea>
-        <div class="bar noteActions">
-          <button id="copyNotes" title="Copy feedback for every take, grouped by title">Copy all for Codex <span id="noteCount"></span></button>
-          <button id="downloadNotes" title="Download all notes as a text file" aria-label="Download all notes">TXT ↓</button>
+        <div class="bar"><span class="tiny">Decision</span><button id="unseen" aria-keyshortcuts="U">Next open <kbd>U</kbd></button></div>
+        <div class="bar choices verdict" role="group" aria-label="Decision for this take">
+          <button data-pick="keep" aria-pressed="false" title="Accept (K)" aria-keyshortcuts="K">Accept</button>
+          <button data-pick="change" aria-pressed="false" title="More edits (X)" aria-keyshortcuts="X">More edits</button>
+          <button data-pick="stock" aria-pressed="false">Keep original</button>
+          <button data-pick="revisit" aria-pressed="false">Revisit</button>
         </div>
+        <div class="bar verdictBar"><span id="picked" role="status">No decision</span><button id="undoVote" title="Clear the decision and keep your note" disabled>Clear</button></div>
       </div>
       <div class="section detail">
         <label>Track a point<select id="point" aria-label="Track a point"></select></label>
@@ -183,11 +191,11 @@
     <dt><kbd>0</kbd> <kbd>End</kbd></dt><dd>First or last frame</dd>
     <dt><kbd>J</kbd> <kbd>L</kbd></dt><dd>Previous or next guided review stop</dd>
     <dt><kbd>E</kbd> <kbd>Shift E</kbd></dt><dd>Next or previous combat event</dd>
-    <dt><kbd>R</kbd></dt><dd>What to review, including in Clean view</dd>
+    <dt><kbd>B</kbd></dt><dd>Swap versions at the same frame</dd><dt><kbd>R</kbd></dt><dd>What to review, including in Clean view</dd>
     <dt><kbd>C</kbd> <kbd>Shift C</kbd></dt><dd>Next or previous camera</dd>
     <dt><kbd>/</kbd></dt><dd>Search all takes by name, actor or question</dd>
     <dt><kbd>Z</kbd></dt><dd>4× detail or magnify the practice text</dd>
-    <dt><kbd>K</kbd> <kbd>X</kbd> <kbd>B</kbd></dt><dd>Keep Astra, request a revision or prefer production. Repeat to clear.</dd>
+    <dt><kbd>K</kbd> <kbd>X</kbd></dt><dd>Accept or request more edits. Clear keeps your note.</dd>
     <dt><kbd>U</kbd></dt><dd>Next take without a pick</dd>
     <dt><kbd>W</kbd></dt><dd>Drag the divider across two matched frames. Press W again to compare side by side.</dd>
     <dt><kbd>V</kbd></dt><dd>Compare, production or candidate</dd>
@@ -200,6 +208,7 @@
     <dt><kbd>N</kbd> <kbd>Shift N</kbd></dt><dd>Write a note, or tag this frame and write</dd>
     <dt><kbd>Esc</kbd></dt><dd>Leave notes, controls guide or clean view</dd>
     <dt><kbd>?</kbd></dt><dd>Show or hide these shortcuts</dd>
+    <dt><kbd>M</kbd></dt><dd>Start or stop dictation. Auto frame adds a frame tag to each voice note when enabled. Windows voice typing also works in notes with Win + H.</dd>
   </dl>
   <p>Notes save as you type in this browser. Use + Frame to tag a moment and TXT to keep a backup. Copy all for Codex puts every take’s feedback on your clipboard.</p>
 </dialog>

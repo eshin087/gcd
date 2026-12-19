@@ -10,7 +10,7 @@ import {gzipSync,gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import {shots,titles} from './takes.js';
 import {takeGuide} from './guide.js';
-import {queryFor,cameras,pairedCameras,isSurface} from './record.js';
+import {queryFor,cameras,pairedCameras,asciiViews,cameraView,isSurface} from './record.js';
 import {checkPair} from './pair.js';
 
 const here=path.dirname(fileURLToPath(import.meta.url));
@@ -162,22 +162,23 @@ async function main(){
   const dir=path.resolve(opt.out??'.moves/motion');
   const actor=name=>['crane','crescent'].includes(name)?'boss':'player';
   const names=opt.takes==='all'?Object.keys(shots):(opt.takes??'footwork').split(',');
-  const views=opt.angles==='all'?Object.keys(pairedCameras):(opt.angles??'game,close').split(',');
+  const views=opt.angles==='ascii-all'?Object.keys(asciiViews):opt.angles==='all'?Object.keys(pairedCameras):(opt.angles??'game,close').split(',');
+  const primary=views.find(a=>cameraView(a)==='game');
   const sides=opt.after?['before','after']:['before'];
   const flags=Object.fromEntries(new URLSearchParams(opt.flags));
-  const index={title:'Motion Lab',round:'Game audit',scope:'gcd-motion',takes:[]};
+  const index={title:'Motion Lab',round:'Game audit',scope:opt.scope||'gcd-motion',takes:[]};
   const recorder=await launch();
   try{
     for(const name of names){
       if(!Object.hasOwn(shots,name))throw Error('Unknown take '+name);
       const entry={name,title:titles[name],boss:'Shen Hui',actor:actor(name),review:takeGuide[name],angles:{}};
       const master={};
-      for(const angle of [...new Set([...(views.includes('game')?['game']:[]),...views])]){
+      for(const angle of [...new Set([...(primary?[primary]:[]),...views])]){
         const ids=[],pair=[];
         for(const build of sides){
-          const row=await recorder.capture(path.resolve(opt[build]??'.'),{name,build,angle,actor:entry.actor,traceDraws:angle==='game'},
-            shots[name],{flags:build==='after'?flags:{},referenceDraws:master[build]?.draws});
-          if(angle==='game')master[build]=row;
+          const row=await recorder.capture(path.resolve(opt[build]??'.'),{name,build,angle,actor:entry.actor,traceDraws:angle===primary},
+            shots[name],{flags:build==='after'?flags:{},referenceDraws:cameraView(angle)==='game'?undefined:master[build]?.draws});
+          if(angle===primary)master[build]=row;
           else if(master[build])checkPair(master[build],row,{acrossViews:true});
           const id=[name,angle,build].join('-');
           ids.push(id);

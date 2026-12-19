@@ -106,7 +106,11 @@ function unlean(m){
   return [x,z];
 }
 
+// Shared viewer recordings use these IDs. Keep original camera IDs in older archives and frame links.
+export const asciiViews={ascii:'game',asciiLeft:'left',asciiFront:'frontgame',asciiRight:'right'};
+export const cameraView=angle=>Object.hasOwn(asciiViews,angle)?asciiViews[angle]:angle;
 export const cameras = {
+  ascii:'ASCII · Player',asciiLeft:'ASCII · Left',asciiFront:'ASCII · Front',asciiRight:'ASCII · Right',
   ...pairedCameras, bodyFront:'Body · Front', bodyRight:'Body · Right', bodyBack:'Body · Back', bodyLeft:'Body · Left',
   anatomy:'Anatomy · surface', hand:'Right hand · inside', handBack:'Right hand · outside',
   handL:'Left hand · front', handLBack:'Left hand · reverse', front:'Model · Front', side:'Model · Side', back:'Model · Back', quarter:'Model · Three-quarter'
@@ -123,7 +127,7 @@ export function orbitGameplay({cameraRig,camera,THREE},angle){
 }
 
 export function cameraFor(g,spec,shot,at=()=>0){
-  const {angle,actor}=spec;
+  const {actor}=spec,angle=cameraView(spec.angle);
   if(angle==='game'||isSurface(angle))return;
   // A flying actor can leave both the floor and the fixed close view.
   // In that case both recordings can use the same vertical track from
@@ -379,7 +383,7 @@ export async function session(w,spec,shot=shots[spec.name],recipe={}) {
   const frames=[],images=[];
   const pipeline=g.pipeline,zoom=pipeline.updateZoomArt;
   const own=Object.hasOwn(pipeline,'updateZoomArt');
-  if(recipe.referenceDraws&&spec.angle==='game')throw Error('The gameplay camera owns the draw counts');
+  if(recipe.referenceDraws&&cameraView(spec.angle)==='game')throw Error('The gameplay camera owns the draw counts');
   const finishDraws=spec.traceDraws||recipe.referenceDraws?watchRenderRandom(pipeline,w.Math,recipe.referenceDraws):null;
   let row;
   pipeline.updateZoomArt=function(...args){

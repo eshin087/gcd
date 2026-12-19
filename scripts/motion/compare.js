@@ -19,6 +19,8 @@ async function embed(url) {
 export async function captureExport(take,selection,include=false,{signal,progress}={}) {
   signal?.throwIfAborted();
   const file=parts=>new Blob(parts,{type:'application/json'});
+  // Inline JSON must never terminate the script element in a portable page.
+  const json=value=>JSON.stringify(value).replaceAll('<','\\u003c');
   const {images,corrected,sizes,dispose,...data}=take;
   const report={...data,...selection,version:7};
   if(!include)return file([JSON.stringify(report)]);
@@ -51,13 +53,13 @@ export async function captureExport(take,selection,include=false,{signal,progres
   let done=0;
   for(const [i,list] of pictures.entries()){
     if(i)parts.push(',');
-    parts.push(file([JSON.stringify(build(i===1)).slice(0,-1),',"images":[']));
+    parts.push(file([json(build(i===1)).slice(0,-1),',"images":[']));
     for(let j=0;j<list.length;j+=8){
       signal?.throwIfAborted();
       const batch=await Promise.all(list.slice(j,j+8).map(embed));
       signal?.throwIfAborted();
       if(j)parts.push(',');
-      parts.push(file([JSON.stringify(batch).slice(1,-1)]));
+      parts.push(file([json(batch).slice(1,-1)]));
       done+=batch.length;
       progress?.(done,total);
     }

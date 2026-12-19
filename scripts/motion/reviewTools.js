@@ -23,11 +23,21 @@ export async function copyText(text) {
 }
 
 // One catalogue identity per take, even in a short list or an inspection route.
-export const pickLabels={keep:'Keep Astra',change:'Revise',stock:'Keep live'};
+export const pickLabels={keep:'Accept',change:'More edits',stock:'Keep original',revisit:'Revisit'};
 export const pickKeyFor=(scope,name)=>'astra.motion.pick.v1.'+JSON.stringify([scope,name]);
 export const noteKeyFor=(scope,name)=>'astra.motion.notes.v1.'+JSON.stringify([scope,name]);
 export const takeLabel=t=>[t.group,t.title,t.name].filter(Boolean).join(' · ');
-export const decisionText=key=>Object.hasOwn(pickLabels,key)?'Pick · '+pickLabels[key]:'';
+export const decisionKeyFor=(scope,name)=>'astra.motion.decision.v1.'+JSON.stringify([scope,name]);
+export function decisionDetails(scope,name,key){
+  if(!key)return null;
+  try{
+    const value=JSON.parse(localStorage.getItem(decisionKeyFor(scope,name)));
+    if(value?.status===pickLabels[key]&&[value.build,value.camera,value.frame].every(v=>typeof v==='string'))return value;
+  }catch{/* A legacy choice can still be read on its own. */}
+  return null;
+}
+export const decisionText=(key,detail)=>Object.hasOwn(pickLabels,key)?
+  [pickLabels[key],detail?.build,detail?.camera,detail?.frame].filter(Boolean).join(' · '):'';
 export function packetFor(title,entries){
   return [
     title+' · Motion Lab feedback',
@@ -47,6 +57,7 @@ export function downloadFeedback(text){
 // Shared by the live viewer and the self-contained audit. Store plain text
 // per take, independently of build, camera, actor and exact-frame URLs.
 export function installReviewTools({scope,title,context,play,stop,seek,showClean,stepStop,showReview,catalog,decision,changeView,nextOpen,choose}) {
+  const voice=installLabVoice({context,stop,showClean});
   const $=id=>document.getElementById(id);
   const picker=$('take'), notes=$('takeNotes'), help=$('shortcuts');
   const expanded=()=>document.body.classList.contains('clean');
@@ -78,8 +89,8 @@ export function installReviewTools({scope,title,context,play,stop,seek,showClean
   }
   function status() {
     const count=entries().length;
-    const failed=unavailable||unsaved.size>0;
-    $('saved').textContent=failed?'Unsaved · back up TXT':notes.value?'Saved locally':'Autosave on';
+    const failed=unavailable||unsaved.size>0||decision?.pending?.();
+    $('saved').textContent=failed?'Unsaved · back up TXT':(notes.value||decision?.(selected))?'Saved locally':'Autosave on';
     $('saved').classList.toggle('amber',failed);
     $('noteCount').textContent=count?'('+count+')':'';
     $('copyNotes').disabled=$('downloadNotes').disabled=!count;
@@ -167,6 +178,7 @@ export function installReviewTools({scope,title,context,play,stop,seek,showClean
     $('takeIndex').textContent=(picker.selectedIndex+1)+' / '+length;
     $('backTake').disabled=$('forwardTake').disabled=length<2;
     $('stampNote').disabled=loading;
+    voice.refresh(loading);
     $('inlineClean').disabled=!footage||loading;
     if(!footage&&!loading){setInline(false);showClean(false)}
     if(selected!==picker.value) {
@@ -226,6 +238,7 @@ export function installReviewTools({scope,title,context,play,stop,seek,showClean
     // Space must not re-click the most recently used button or pop a select.
     // Enter and the native select arrows stay available for keyboard access.
     const actions={
+      b:()=>$('swap').click(),
       ' ':play,'[':()=>cycle(picker,-1),']':()=>cycle(picker,1),
       '-':()=>speed(-1),'=':()=>speed(1),'+':()=>speed(1),'1':()=>speed(0),
       '0':()=>seek(0),home:()=>seek(0),end:()=>seek(+$('scrub').max),
@@ -254,7 +267,7 @@ export function installReviewTools({scope,title,context,play,stop,seek,showClean
       if(expanded())flash(back?'Compare':'Wipe');
     };
     if(nextOpen)actions.u=nextOpen;
-    if(choose&&!$('verdict').hidden)for(const [code,value] of [['k','keep'],['x','change'],['b','stock']])
+    if(choose&&!$('verdict').hidden)for(const [code,value] of [['k','keep'],['x','change']])
       actions[code]=()=>choose(document.querySelector('[data-pick='+value+']'));
     if(stepStop)for(const [key,dir] of [['j',-1],['l',1]])actions[key]=()=>{
       const label=stepStop(dir);
@@ -272,4 +285,167 @@ export function installReviewTools({scope,title,context,play,stop,seek,showClean
     actions[key]();
   });
   return {refresh,setInline,status,flash};
+}
+
+// Astra Motion Lab. Keep notes on the page's existing per-take input
+// path. The browser's Auto frame preference is shared across this origin.
+export function installLabVoice({context,stop,showClean,dictationLanguage}){
+  const $=id=>document.getElementById(id);
+  const notes=$('takeNotes'),picker=$('take'),stamp=$('stampNote');
+  // Older engines lack field-sizing. Reserve the panel height while measuring
+  // so shrinking the field to its minimum never scrolls the page mid-edit.
+  if(!CSS.supports('field-sizing','content')){
+    const panel=notes.parentElement;
+    let width;
+    function fit(){
+      if(!notes.clientWidth)return;
+      panel.style.minHeight=panel.offsetHeight+'px';
+      notes.style.height='auto';
+      const border=notes.offsetHeight-notes.clientHeight;
+      notes.style.height=(notes.scrollHeight+border)+'px';
+      panel.style.removeProperty('min-height');
+    }
+    // The review updates the save status after input, frame stamps, take
+    // changes and cross-tab reloads, including writes that emit no input.
+    new MutationObserver(fit).observe(document.getElementById('saved'),{childList:true});
+    new ResizeObserver(([entry])=>{
+      if(width===entry.contentRect.width)return;
+      width=entry.contentRect.width;
+      fit();
+    }).observe(notes);
+    fit();
+  }
+  const text=select=>select.selectedOptions[0]?.textContent||select.value;
+  const expanded=()=>document.body.classList.contains('clean');
+  function edit(){
+    notes.focus();
+    notes.setSelectionRange(notes.value.length,notes.value.length);
+  }
+  // Use the regular autosave, status, copy and TXT handlers. Do not
+  // write a parallel note, retain an audio stream or save interim words.
+  const store=()=>notes.dispatchEvent(new Event('input',{bubbles:true}));
+  // Speech is opt-in per note. A late result must never go to the next take.
+  const mic=$('dictate'), say=$('voiceState');
+  const autoFrame=$('autoFrame'), autoKey='astra.motion.autoFrame.v1';
+  function setAutoFrame(on){
+    autoFrame.setAttribute('aria-pressed',String(on));
+    $('autoFrameState').textContent=on?'On':'Off';
+  }
+  try{setAutoFrame(localStorage.getItem(autoKey)==='1')}catch{setAutoFrame(false)}
+  autoFrame.onclick=()=>{
+    const on=autoFrame.getAttribute('aria-pressed')!=='true';
+    setAutoFrame(on);
+    try{localStorage.setItem(autoKey,on?'1':'0')}catch{}
+  };
+  window.addEventListener('storage',e=>{if(e.key===autoKey||e.key===null)setAutoFrame(e.newValue==='1')});
+  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const windows=/Windows/i.test(navigator.userAgent);
+  const fallback=windows?'Click the notes box and press Win + H.':'Use your keyboard’s dictation in the notes box.';
+  const idle=Speech?'Your browser may process voice online.':fallback;
+  let voice=null;
+  function voiceUI(message=idle) {
+    mic.setAttribute('aria-pressed',String(!!voice));
+    $('micLabel').textContent=voice?'Stop':Speech?'Dictate':'Voice typing';
+    say.textContent=message;
+    say.scrollTop=say.scrollHeight;
+  }
+  function endVoice(message=idle) {
+    const old=voice;
+    voice=null;
+    clearTimeout(old?.timer);
+    if(old) {
+      old.input.onresult=old.input.onerror=old.input.onend=old.input.onstart=null;
+      try{old.input.abort()}catch{}
+    }
+    voiceUI(message);
+  }
+  function dictate(){
+    if(voice){
+      const current=voice;
+      if(current.stopping)return;
+      current.stopping=true;
+      voiceUI('Finishing…');
+      current.timer=setTimeout(()=>{if(voice===current)endVoice()},3000);
+      try{current.input.stop()}catch{endVoice()}
+      return;
+    }
+    const info=context();
+    if(!info||!picker.value||notes.disabled||mic.disabled||!$('busy').hidden)return;
+    stop();
+    if(expanded()){
+      if(showClean)showClean(false);
+      else $('stage').click();
+    }
+    const assist=reason=>{
+      endVoice(reason+' '+fallback);
+      edit();
+    };
+    if(!Speech){assist('Browser dictation unavailable.');return}
+    const stamp='['+[info.frame,info.actor,text($('cam')),info.view].join(' · ')+'] ';
+    try{
+      const input=new Speech();
+      const active=voice={input,name:picker.value,consumed:0,started:false};
+      input.lang=dictationLanguage||navigator.language||document.documentElement.lang||'en-US';
+      input.continuous=true;
+      input.interimResults=true;
+      input.maxAlternatives=1;
+      voiceUI('Waiting for microphone access…');
+      input.onstart=()=>{if(voice===active)voiceUI('Listening at '+info.frame+'…')};
+      input.onresult=e=>{
+        if(voice!==active||active.name!==picker.value)return;
+        let interim='';
+        for(let i=active.consumed;i<e.results.length;i++){
+          const result=e.results[i], words=result[0]?.transcript.trim();
+          if(!result.isFinal){if(words)interim+=' '+words;continue}
+          active.consumed=i+1;
+          if(!words)continue;
+          // Stamp only the first final phrase. Reuse a manual stamp already at the end.
+          let prefix=' ';
+          if(!active.started){
+            prefix='';
+            if(!notes.value.endsWith(stamp)){
+              if(notes.value&&!notes.value.endsWith('\n'))prefix='\n';
+              if(autoFrame.getAttribute('aria-pressed')==='true')prefix+=stamp;
+            }
+          }
+          notes.setRangeText(prefix+words,notes.value.length,notes.value.length,'end');
+          active.started=true;
+          store();
+        }
+        voiceUI(interim.trim()||'Listening at '+info.frame+'…');
+      };
+      input.onerror=e=>{
+        if(voice!==active)return;
+        const why={'audio-capture':'No microphone available.','not-allowed':'Microphone permission blocked.',
+          'service-not-allowed':'Speech service unavailable.',network:'Speech service offline.',
+          'no-speech':'No speech detected.','language-not-supported':'Language unavailable.'};
+        if(e.error==='aborted'||(e.error==='no-speech'&&active.started))endVoice();
+        else assist(why[e.error]||'Could not start dictation.');
+      };
+      input.onend=()=>{if(voice===active)endVoice(active.started?'Voice note added. '+idle:idle)};
+      input.start();
+    }catch{assist('Speech service unavailable.')}
+  }
+  mic.onclick=dictate;
+  voiceUI();
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&voice)endVoice()});
+  window.addEventListener('pagehide',()=>endVoice());
+
+  // The picker can also change programmatically via a shortcut or list.
+  // Call refresh from the review tool's refresh, before replacing the note.
+  function refresh(loading=false){
+    mic.disabled=loading;
+    if(voice&&(loading||voice.name!==picker.value))endVoice();
+  }
+  picker.addEventListener('change',()=>refresh(stamp.disabled));
+  new MutationObserver(()=>refresh(stamp.disabled)).observe(stamp,{attributes:true,attributeFilter:['disabled']});
+  refresh(stamp.disabled);
+  document.addEventListener('keydown',e=>{
+    if(e.key.toLowerCase()!=='m'||e.isComposing||e.altKey||e.metaKey||e.ctrlKey||e.shiftKey||e.defaultPrevented)return;
+    if(document.querySelector('dialog[open]')||e.target.isContentEditable||
+      e.target.matches?.('textarea,input:not([type=range])'))return;
+    e.preventDefault();
+    if(!e.repeat)dictate();
+  });
+  return {refresh,dictate,endVoice};
 }

@@ -128,3 +128,60 @@ footer{margin:16px 0 25px;gap:16px;flex-wrap:wrap}
 @media(max-width:540px){.options{display:grid;grid-template-columns:1fr 1fr;width:100%}.options select{padding:6px;font-size:13px}#record{font-size:13px}.detail,#checks{display:block}#meter,#note,#checks button{margin-top:10px}#checks button{width:100%}#stamp{font-size:10px;top:6px;left:6px}.keys button{font-size:11px}#meter{margin-bottom:12px}.summary{flex-wrap:wrap;gap:5px}.transport{gap:12px}.keys{gap:6px}#events button{font-size:11px}}
 
 #locate{display:block;width:100%;margin:8px 0;color:var(--amber);font-size:13px;white-space:normal}
+
+header .bar,header nav{flex-wrap:wrap;row-gap:6px}
+header nav{display:flex;align-items:center}
+#playList{border:1px solid #36665e;border-radius:6px}
+#views #swap{color:#86ecdf;border:1px solid #326563}
+#brief .changeSummary{border:1px solid #285755;background:#102629;margin:8px 0 10px;padding:10px 12px;border-radius:7px;font-size:13px;line-height:1.5;color:#dbeced}
+.changeSummary b{color:#80ecde;font-size:14px}.changeSummary #vTag{color:#aacdd3;font-size:11px}
+#changeCopy{margin:4px 0 0;overflow-wrap:anywhere}
+#compareHint{display:none}
+@media(max-width:960px){header nav{gap:6px;max-width:100%}#playList{min-width:0!important}}
+
+#verdict .verdict{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#verdict .verdict button{font:600 13px "Segoe UI",sans-serif;padding:7px 4px;white-space:normal}
+#verdict [data-pick=keep]{border-color:#3b8174;color:#8ef4d7}
+#verdict [data-pick=change]{border-color:#916438;color:#ffce97}
+#verdict .verdict button[aria-pressed=true]{background:#c1d5e4;color:#09131c;box-shadow:inset 0 0 0 1px #f3fcff}
+#verdict .verdict button[data-pick=keep][aria-pressed=true]{background:#66dec2;color:#05251d}
+#verdict .verdict button[data-pick=change][aria-pressed=true]{background:#ffc17e;color:#382614}
+#verdict .verdictBar{margin:7px 0 0;align-items:center;gap:6px}
+#verdict #picked{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere;letter-spacing:.01em}
+#undoVote{background:transparent;padding:2px 6px;font-size:12px}
+
+/* The note belongs to the take, independent of optional review prompts. */
+#notesPanel .bar{flex-wrap:wrap}
+#stampNote{flex:none}
+#takeNotes{field-sizing:content;resize:none;overflow:hidden;overflow-wrap:anywhere;
+  width:100%;min-width:0;min-height:calc(11.6em + 20px);font-size:15px;line-height:1.45}
+body.clean #notesPanel{display:none}
+@media(min-width:831px){
+  .grid{grid-template-columns:minmax(0,1fr) clamp(300px,30%,450px);grid-template-rows:auto 1fr}
+  .grid>.monitor{grid-area:1/1/-1/2}
+  .grid>#notesPanel{grid-area:1/2}
+  .grid:has(>#brief:not([hidden])){grid-template-rows:auto auto 1fr}
+  .grid>#brief{grid-area:2/2}
+}
+@media(max-width:830px){
+  #takeNotes{font-size:16px}
+}
+
+#notesPanel .noteTake{flex-wrap:wrap;gap:6px}
+#noteTake{flex:1 1 135px}
+.frameActions{display:inline-flex;align-items:center;gap:5px;flex:none;margin-left:auto}
+.frameActions button{font-size:12px;white-space:nowrap}
+#autoFrame{background:#122029;border-color:#345260;color:#bfe6ea;padding:3px 8px}
+#autoFrameState{display:inline-block;min-width:20px;color:var(--dim);font-weight:600}
+#autoFrame[aria-pressed=true]{background:#143940;border-color:#4d928e;color:var(--mint)}
+#autoFrame[aria-pressed=true] #autoFrameState{color:inherit}
+#dictate{border-color:#326563;color:var(--mint);background:#10272a;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px}
+#dictate[aria-pressed="true"]{background:#3a231b;color:#ffcb8d;border-color:#e19755}
+.voiceRow{display:flex;gap:9px;align-items:center;margin:7px 0}
+#voiceState{color:#a8bccb;font-size:12px;line-height:1.35;overflow-wrap:anywhere;max-height:4.2em;overflow:auto}
+#dictate{flex:none;padding:5px 9px;font-size:13px}
+#dictate svg{width:14px;height:16px}
+#dictate[aria-pressed="true"]+#voiceState{color:#ffd3a6}
+
+#playList{min-width:96px;min-height:34px;white-space:nowrap;align-self:end;color:var(--mint);background:#10272a}
+#playList[aria-pressed=true]{color:#ffcb8d;background:#3a231b;border-color:#e19755}

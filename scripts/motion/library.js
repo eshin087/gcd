@@ -1,4 +1,4 @@
-import {cameras,isSurface,record,solveRecording} from './record.js';
+import {asciiViews,cameras,isSurface,record,solveRecording} from './record.js';
 import {takeGuide} from './guide.js';
 import {shots,titles} from './takes.js';
 import {match} from './pair.js';
@@ -47,7 +47,7 @@ export function liveLibrary() {
   const takes=Object.keys(shots).map(name=>({
     name,title:titles[name],review:takeGuide[name],boss:'Shen Hui',
     actor:['crane','crescent'].includes(name)?'boss':'player',
-    angles:Object.fromEntries(Object.keys(cameras).filter(k=>!isSurface(k)).map(k=>[k,null]))
+    angles:Object.fromEntries(Object.keys(cameras).filter(k=>!isSurface(k)&&!Object.hasOwn(asciiViews,k)).map(k=>[k,null]))
   }));
   return {live:true,scope:'gcd-live-rig-v1',round:'Live recording',title:'Rig audit',takes};
 }

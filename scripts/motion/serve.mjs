@@ -10,7 +10,7 @@ import {pipeline} from 'node:stream';
 import {readCards} from './cards.mjs';
 
 const here=path.dirname(fileURLToPath(import.meta.url));
-const modules=['app','review','reviewTools','inspector','clean','compare','pair','library','guide','record',
+const modules=['app','portable','review','reviewTools','inspector','clean','compare','pair','library','guide','record',
   'rig','surface','detail','timeline','takes','retarget','constraints','home','search'];
 const styles=['motion','clean','tools','library','home'];
 const types={'.svg':'image/svg+xml','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8',
@@ -23,6 +23,7 @@ export function createReview(dir){
   const manifest=JSON.parse(fs.readFileSync(file,'utf8'));
   const films=new Set(manifest.takes.flatMap(t=>Object.values(t.angles).flat()));
   const files=new Map([['/',path.join(here,'home.html')],['/lab.html',path.join(here,'index.html')],['/library.json',file]]);
+  files.set('/portable.html',path.join(here,'portable.html'));
   files.set('/motion.svg',path.join(here,'motion.svg'));
   for(const name of modules)files.set('/'+name+'.js',path.join(here,name+'.js'));
   for(const name of styles)files.set('/'+name+'.css',path.join(here,name+'.css'));

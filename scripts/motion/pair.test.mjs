@@ -253,10 +253,10 @@ test('notes follow take identity across routes and remain separate between round
   assert.notEqual(noteKeyFor('review',t.name),noteKeyFor('previous',t.name));
   assert.notEqual(noteKeyFor('a.b','c'),noteKeyFor('a','b.c'));
   assert.notEqual(noteKeyFor('review',t.name),pickKeyFor('review',t.name));
-  assert.equal(decisionText('change'),'Pick · Revise');
+  assert.equal(decisionText('change'),'More edits');
   assert.equal(decisionText('toString'),'');
   const report=packetFor('Review',[[takeLabel(t),decisionText('change')+'\nF012 · Keep wrist visible'],['Second',decisionText('stock')]]);
-  assert.ok(report.endsWith('## Arm review · Entry · entry\nPick · Revise\nF012 · Keep wrist visible\n\n## Second\nPick · Keep live'));
+  assert.ok(report.endsWith('## Arm review · Entry · entry\nMore edits\nF012 · Keep wrist visible\n\n## Second\nKeep original'));
 });
 
 test('variable steps use their presentation intervals even when game time is frozen',()=>{

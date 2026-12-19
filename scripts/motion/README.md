@@ -2,6 +2,12 @@
 
 Use a clean source checkout with `npm ci`. Run `npm run dev`, then open `/scripts/motion/index.html` on that server. Pick a take, choose a camera and click a review question. The game runs in a separate page with its own in-memory storage. The source mode shows actual gameplay and a cyan proposal on the same image. No edits to a fighter are applied by this page.
 
+## Shared controls
+
+Use **Play list** for a single pass from the selected take. Pause to make a note and resume where you stopped. The regular player loops one take. **What changed** uses the take’s `changes` description, falling back to the original hint. Decisions and notes keep the same scope and take keys. Decisions also record the frame, view and camera when available.
+
+**Save page** packages the selected camera, both available recordings, measurements, prompts and starting frame in a self-contained HTML file. Open the file locally. It keeps its own notes. The page and frame JSON omit private feedback. Use **TXT** for feedback. The media-free portable shell in portable.html follows the shared master identified in portable.js. To refresh it, replace only the audit-config and audit-data script bodies with {} and [] respectively, then verify the master hash, live controls and offline round trip together.
+
 ## Compare two real builds
 
 From the checkout that contains these tools, run the following with a local Chrome or Edge installation. Supply real game roots with installed dependencies, and a new local output folder per round. Both roots may be the same for a feature flag comparison.
@@ -13,7 +19,7 @@ node scripts/motion/serve.mjs .moves/arms --port=5364
 
 Open the URL printed by the server. Leave out `--after` for a single reference with proposed corrections. The built-in takes are in `takes.js`. `--takes=all` runs the entire set. `--angles=all` records close-up and four gameplay views. `front,side,back,quarter` are model turnarounds. The optional surface renderer uses a separate rig audit checkout and requires an explicit mount when using the capture API. The server defaults to loopback. Use `--lan` only on a trusted network to make these named captures available to other devices. Each browser and origin keeps its own feedback.
 
-Every capture has a seeded frame table, receipt of the current checkout revision, game query, JPEG digest and image lengths. Use clean commits for release comparisons. Where multiple angles include gameplay, the recorder counts the renderer’s random calls in the back view. A new visible object can make that count differ on a side camera. The inspection render consumes the recorded count so it cannot change the next random reaction. Both game views run with their own original random stream. The tool checks the same seed, frame count, clock, movement, guard, health, invulnerability, event locations, action phases and camera before pairing. A frame comparison does not prove visual approval or a speed improvement. Hardware and scheduling can change individual pixels on repeated runs.
+Every capture has a seeded frame table, receipt of the current checkout revision, game query, JPEG digest and image lengths. Use clean commits for release comparisons. Set --scope to a distinct ID for a new round. Use --angles=ascii-all for the four matching ASCII camera IDs. Existing game, left, frontgame and right links still work. Where multiple angles include gameplay, the recorder counts the renderer’s random calls in the back view. A new visible object can make that count differ on a side camera. The inspection render consumes the recorded count so it cannot change the next random reaction. Both game views run with their own original random stream. The tool checks the same seed, frame count, clock, movement, guard, health, invulnerability, event locations, action phases and camera before pairing. A frame comparison does not prove visual approval or a speed improvement. Hardware and scheduling can change individual pixels on repeated runs.
 
 ## Review
 
@@ -37,7 +43,9 @@ On paired flat Training Room recordings, track **Left knee** or **Right knee** i
 | N and Shift+N | Write a note or insert a frame reference |
 | / | Search across phases, characters and review questions |
 | Z | Toggle detail or enlarge the instruction on a recorded interface |
-| K, X and B | Keep the new version, request a revision, keep production. Repeat the key to clear a pick. |
+| B | Swap the matched versions at the current frame |
+| K and X | Accept or request more edits. More edits focuses the note. Keep original and Revisit are available beside them. Clear preserves the note. |
+| M | Start or stop dictation. Auto frame tags the first phrase with the frame, actor, view and camera. Browser speech recognition can use an online service. |
 | U | Skip to the next take without a decision |
 
 For variable-rate simulation, pass an array of positive step durations in seconds as `shot.steps`. The recorder saves the interval that produced each frame as `displayDt`. The review player, motion path and diagnostic samplers use that timing. The two takes must have identical intervals. The frame slider always advances one recorded image at a time. A separate portable viewer that only reads `fps` may play these cases at an even rate.

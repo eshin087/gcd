@@ -1,5 +1,5 @@
 import {library,reviewRoute,playlists,markedFrame} from './library.js';
-import {copyText,pickLabels,pickKeyFor,noteKeyFor,decisionText,takeLabel,packetFor,downloadFeedback} from './reviewTools.js';
+import {copyText,pickLabels,pickKeyFor,decisionDetails,noteKeyFor,decisionText,takeLabel,packetFor,downloadFeedback} from './reviewTools.js';
 const $=id=>document.getElementById(id);
 const url=(t,stop=false,phase=t.phase??'all')=>{
   const q=new URLSearchParams({reel:'1',take:t.name,phase});
@@ -34,17 +34,17 @@ function playLinks(game){
 // feedback is listed here. No playback timestamps or storage values are sent.
 function feedback(lib){
   let rows=[];
-  const output=()=>packetFor(lib.title,rows.map(({t,pick,note})=>
-    [takeLabel(t),[decisionText(pick),note].filter(Boolean).join('\n')]));
+  const output=()=>packetFor(lib.title,rows.map(({t,pick,note,detail})=>
+    [takeLabel(t),[decisionText(pick,detail),note].filter(Boolean).join('\n')]));
   function show(){
     const key=$('filter').value;
     const list=rows.filter(row=>key==='all'||row.pick===key||(key==='notes'&&row.note));
-    $('items').replaceChildren(...list.map(({t,pick,note})=>{
+    $('items').replaceChildren(...list.map(({t,pick,note,detail})=>{
       const a=document.createElement('a'),label=document.createElement('span');
       a.href=url(t);
       a.textContent=t.title;
       a.dataset.pick=pick;
-      label.textContent=pick?pickLabels[pick]:'Note';
+      label.textContent=pick?decisionText(pick,detail):'Note';
       a.append(label);
       if(note){
         const body=document.createElement('small');
@@ -77,9 +77,10 @@ function feedback(lib){
       rows=lib.takes.flatMap(t=>{
         const key=localStorage.getItem(pickKeyFor(lib.scope,t.name));
         const pick=Object.hasOwn(pickLabels,key)?key:'';
+        const detail=decisionDetails(lib.scope,t.name,pick);
         if(pick)selected.add(t.name);
         const note=localStorage.getItem(noteKeyFor(lib.scope,t.name))?.trim()??'';
-        return pick||note?[{t,pick,note}]:[];
+        return pick||note?[{t,pick,note,detail}]:[];
       });
       $('myNotes').hidden=!rows.length;
       const changes=rows.filter(t=>t.pick==='change').length;
