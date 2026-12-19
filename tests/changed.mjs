@@ -50,6 +50,8 @@ export const RULES = [
   [file('.github/workflows/ci.yml'), ['movecheck', 'pagecheck']],
   // the release page: its policy, its notice, the site lock, the store build's stand-ins
   [/^(scripts\/(build|page|sitelock)\.mjs|tests\/pagecheck\.mjs|LICENSE|src\/dev\/labStub\.js)$/, ['pagecheck']],
+  [dir('scripts/astraCast'), ['astracast']],
+  [file('tests/integration/astraCastAll.mjs'), ['astracast']],
   [/^(docs|\.claude|\.github|scripts)\//, []],
   [/\.md$/, []],
   [/^(\.gitignore|\.gitattributes)$/, []],
@@ -75,6 +77,7 @@ export const RULES = [
     [file(`src/levels/${b.level}.js`), [b.suite, 'world']],
     ...b.sets.map((s) => [file(`src/world/${s}.js`), [b.suite, 'world']]),
   ]),
+  [dir('src/dev/astraCast'), ['astracast']],
   // the Hauler (ADR-hauler-proto) and its level, the Interchange (ADR-interchange; no suite of its own yet: the world's
   // walk every level, whiff and bossmotion too)
   [dir('src/entities/enemies/hauler'), ['glyphcheck', 'world', 'whiff', 'bossmotion', 'standard']],
