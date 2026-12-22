@@ -226,6 +226,41 @@ snaps. Check your reading against their eye early, with a film of what you think
     1290 -> 1428; Bai Wuji, Xin Yi and Halcyon improve). A better form would hold the striking hand's path in his
     own frame while the chest leads. **[owner, 2026-11-29: the boss motion default]** kept `a` (the repairs) over `b`;
     the overlap was not turned down as an idea, only its plain form, for the defects above.
+- *The bosses move like pieces on a board* (2026-12-22, ADR-boss-body, every move of all nine duelists traced frame by
+  frame against the hero's): **shared again, in the duelist engine and the animator's planner.** `?bossBody=` fixes them in
+  one drawn layer (`duelist/bossBody.js`); `0` is today's motion.
+  - **He starts by snapping round.** The root is turned onto the hero in the move's first frame and the whole body with it:
+    0 to 430 - 915 degrees a second in one frame. Turn the drawn body after the root (eyes, chest, hips, feet), on line again before the contact.
+  - **He slides into reach at one speed and stops dead.** A step gathers, springs and lands: the front foot down 0.02 - 0.03 s
+    before the blow, never after it.
+  - **A clip that leaves the floor to the root drags the feet.** Dashes with both feet flat pulled them 4 m an attack (Shen
+    Hui, Varr Nihil); a knock-back slid them 0.8 - 2.1 m. Past 3 m/s a foot is carried just off the floor and comes
+    down where he will stand; knocked back, he steps.
+  - **A dash keyed to the wind-up's clock freezes with it.** `dash.from` just before the cocked hold (which stretches a wind-up
+    to 0.7 s): he went 40 - 155 cm, stood still 0.15 - 0.20 s and shot off. Spread what lies before the hold over it.
+  - **A lunge is the front foot at the moment of the blow.** Off the floor a moment before he goes, down in its place in the stance
+    he strikes from as the blow lands. A step capped anywhere short of it (by his hips, by a top speed) takes the lunge away.
+  - **An ankle bends about 45 degrees; past that the heel comes up.** Drive a man forward over a back foot that stays flat
+    and his shin leans 50 - 90 degrees over it (a layer that drives him further makes it worse: Shen Hui 21 -> 38 % of the frames
+    before his heel came up, 1 after). Roll the foot up on its ball until the shin leans no more than that over the sole. The foot in
+    front has no heel to give: his hips stop where its shin leans 35 degrees, the reach the contact adds later counted in (Plum
+    Thrust 52 -> 35 at its deepest). Look at it move by move: a share of all frames hides one bad lunge.
+  - **Winding the body back must not take the tell along.** Keep a thrust's point on the hero, the other hand on the hilt and
+    his hips over his feet (a step comes down under him; a long way is two even steps). All three broke in the first version
+    with every number green: after a change to the body look at the other hand, the blade's aim, the balance, the front foot and
+    the front knee.
+  - **A pose looked at is a pose remembered.** The contact search poses the body at the blow to come and puts the joints back,
+    but the animator's memory (which side an elbow and a knee are on, the neck's turn, the cloth) stayed at the blow's:
+    0.14 s before every close blow the elbow jumped about 30 cm. Save and put back the memory with the pose (`keepMind`).
+  - **A knee's side turned "the short way" goes through the floor** in a deep crouch (Low Wind 21 cm under it, Sweeping
+    Brush 16). Turn it over the top (`kneeOver`).
+  - **A pose held at a contact comes home in 0.07 s** however far it fell behind: a kick's foot 1.2 m in a frame. Give the
+    catch-up the time it fell behind, times 2.6 (0.18 s at most), after a move's last blow. The hold itself is the owner's (ADR-259).
+  - **A model's clip that is cut short must leave as it came,** over 0.1 - 0.2 s: dropped, it put a kicking foot on the floor
+    in one frame (Wen Yao, 9 times in 2.3 minutes of fights).
+  - **How to measure it.** Read the joints at the drawn size: with `d.lean.on = false` the body is read at size 1 and a foot that
+    stands still seems to creep. Compare the feet with where the move itself puts them, not only with today's frame: in the
+    leaps today's feet were the ones 20 - 35 cm off. With the hero in reach the contact hold hides the follow-through: put him out of reach.
 - *A duelist's free hand: "the left hand anatomy is wrong and clipping through the chest"* (the owner on Shen Hui's
   Plum Thrust and walk and Varr Nihil's Starless Lunge, 2026-11-30; ADR-311). **Two shared causes:**
   - **No wrist.** The loose hand was built on the forearm joint, so it only continued the forearm's line: a flat
