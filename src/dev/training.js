@@ -855,7 +855,7 @@ export class Training {
       d.emitPosture?.(true);
     }
     if (s.ai && d.brain) {
-      d.brain.gapT = 99; // (his own moves held: only his answers to the hero)
+      if (!s.free) d.brain.gapT = 99; // (a situation holds his own moves, only his answers to the hero play; the free fight is a fight)
       d.brain.raiseT = 0;
     }
     this._phase('place');
