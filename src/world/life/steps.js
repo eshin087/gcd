@@ -241,6 +241,7 @@ export class Steps {
     const dl = Math.hypot(dx, dz) || 1;
     dx /= dl;
     dz /= dl;
+    L.game?.fx?.astra?.pass('@surface',surf)?.printStep?.(surf, x, z, dx, dz, o?.side, mode);
 
     if (A.bits) this._burst(A.bits, mode, q, x, z, 0);
     if (A.puff) this._burst(A.puff, mode, q * (heavy ? 1 : 1 + 0.6 * kick), x, z, A.puff.wind ?? 0);

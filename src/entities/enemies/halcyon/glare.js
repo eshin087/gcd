@@ -558,6 +558,11 @@ export class Glare {
 
   /** No one is watching: one short beam at (x, y, z) (a screen): it goes dark. */
   burn(x, y, z) {
+    const A=this.game.fx?.astra?.pass('@boss');
+    if(A?.ink?.uses('city-phase3')){
+      const q=A.sig.lens.add(A.clock,'burn05',x,y,z,A.ink.uses('city-phase3')?.78:this.T.burn.dur+.196);
+      q.a=this.T.burn.dur;
+    }
     const B = this.B, C = this.T.burn;
     this._light({ def: { tell: TELL.RED }, A: 0, S: C.dur }, null, 'burn');
     B.attack = 'burnScreens';

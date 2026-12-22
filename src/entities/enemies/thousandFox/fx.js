@@ -281,6 +281,12 @@ export class FoxFx extends DuelFx {
    * they come. It grows with `u`. ~70 blobs a frame at the end.
    */
   pearlCharge(x, y, z, u, dt) {
+    if (this.game.fx?.astra?.pass('foxPearl')?.revision >= 6 && this.game.dragon?.pearl?.attack === 'foxPearl' && u >= 0.79) {
+      // During the dash keep a single palm-sized core. The crescent opens on impact.
+      if (this.fire && dt > 0 && Number.isFinite(x + y + z))
+        this._blob(x,y,z,0,0,0,this._frame(),0.46,0.32,0.68,0.32,this.FOX);
+      return;
+    }
     if (!this.fire || !Number.isFinite(x + y + z + u) || !(dt > 0)) return;
     if (this.PL !== '0') return PEARL_OPT.charge(this, x, y, z, u, dt);
     u = Math.max(0, Math.min(1, u));
@@ -351,6 +357,8 @@ export class FoxFx extends DuelFx {
    *  to the Pearl (dim at the hand, bright at the Pearl), and two beads of foxfire running along it to
    *  the Pearl (the self feeds it). One blob per letter cell it crosses, + 2. */
   pearlThread(ax, ay, az, bx, by, bz, dt) {
+    const P5 = this.game.dragon?.pearl;
+    if (this.game.fx?.astra?.pass('foxPearl')?.revision >= 6 && P5?.attack === 'foxPearl' && P5.u >= 0.79) return;
     if (!this.fire || !Number.isFinite(ax + ay + az + bx + by + bz)) return;
     if (this.PL !== '0') return PEARL_OPT.feed(this, ax, ay, az, bx, by, bz, dt);
     // (stopped short of the Pearl: five threads meeting in one cell would print a white-hot knot)
@@ -467,6 +475,7 @@ export class FoxFx extends DuelFx {
    *  shock, kind void = foxfire here), the ball thrown apart, a heart that blinks, sparks, a light.
    *  ~150 - 250 blobs. */
   pearlBurst(x, z, r) {
+    this.game.fx?.astra?.pass('@boss')?.strike?.('sigil', x, 0.4, z);
     if (!this.fire || !Number.isFinite(x + z + r)) return;
     if (this.PL !== '0') return PEARL_OPT.burst(this, x, z, r);
     const F = this.FOX, Pd = this.d?.pearl;
@@ -926,15 +935,41 @@ export class FoxFx extends DuelFx {
     }
   }
 
-  /** The pounce lands (once): a front of foxfire, flames licking up off the ground where he came down,
-   *  sparks, dust, a light. ~200 blobs. */
+  // The claw strike is a line. Reuse the normal burst's emissions, light,
+  // dust, scorch and random streams but turn the leading row into two
+  // low rakes along that line. The tail keeps the full circular front.
+  _rake(x,y,z,vx,vy,vz,life,size,end,heat,tail,kind,drag,gravity) {
+    const dx=x-this._landX,dz=z-this._landZ;
+    const f=this._landDX,g=this._landDZ,side=dx*g-dz*f;
+    const hand=side<0?-1:1,along=dx*f+dz*g;
+    const speed=vx*f+vz*g,across=vx*g-vz*f;
+    const fire=kind===this.FIRE3;
+    const u=hand*(fire?.393:.62)+side*(fire?.32:.63);
+    const w=.17+along*.66;
+    const a=across*(fire?.173:.31)+hand*.051*Math.abs(speed);
+    const b=speed*(speed<0?.35:.51);
+    super._blob(this._landX+u*g+w*f,y*.81,this._landZ-u*f+w*g,
+      a*g+b*f,vy,-a*f+b*g,life*(fire?1.12:.91),size*.73,end*.59,
+      heat*(fire?.88:.61),tail*.79,kind,drag,gravity);
+  }
   pounceLand(x, z, r) {
     if (!this.fire || !Number.isFinite(x + z + r)) return;
     const F = this.FIRE3, R = Math.max(0.8, r);
-    this.shock(x, z, R * 1.7, this._opt(1.2, 1, this._front3, 0, false));
-    for (let i = 0; i < 24; i++) {
-      const a = this.kr() * TAU, rr = R * Math.sqrt(this.kr());
-      this._blob(x + Math.cos(a) * rr, this.krand(0.78, 1.0), z + Math.sin(a) * rr, 0, this.krand(1.5, 3.5), 0, this.krand(0.4, 0.7), 0.5, 0.28, 0.4, 0, F, 1, 1.5);
+    const claws=this.game.fx?.astra?.pass('foxPounce')?.allows?.('foxPounce');
+    const primary=this._blob;
+    if(claws){
+      this._landX=x;this._landZ=z;
+      this._landDX=Math.sin(this.d.yaw);this._landDZ=Math.cos(this.d.yaw);
+      this._blob=this._rake;
+    }
+    try {
+      this.shock(x, z, R * 1.7, this._opt(1.2, 1, this._front3, 0, false));
+      for (let i = 0; i < 24; i++) {
+        const a = this.kr() * TAU, rr = R * Math.sqrt(this.kr());
+        this._blob(x + Math.cos(a) * rr, this.krand(0.78, 1.0), z + Math.sin(a) * rr, 0, this.krand(1.5, 3.5), 0, this.krand(0.4, 0.7), 0.5, 0.28, 0.4, 0, F, 1, 1.5);
+      }
+    } finally {
+      if(claws)this._blob=primary;
     }
     this._sparks(x, 0.9, z, 14, 2.5, 6);
     this.dust(x, z, 1.0);

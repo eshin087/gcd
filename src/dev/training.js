@@ -1,3 +1,4 @@
+import { quickActive } from '../entities/player/combos.js';
 import { CONFIG } from '../core/config.js';
 import { riposteMode, setRiposteMode } from '../entities/player/riposteCut.js';
 import { dbLockMode, setDbLock } from '../entities/player/deathblow.js';
@@ -164,7 +165,9 @@ add('OFFENCE', [
     ['Mountain Splitter', 'Three lights, then heavy: a falling cut from over the left shoulder that crushes a raised guard.'],
     ['Earthbreaker', 'Four lights, then heavy: the slam with a higher leap and a wider ring of shards.'],
   ].map(([name, desc], n) => ({
-    id: `heavy${n}`, name: `${'L-'.repeat(n)}H · ${name}`, boss: 'any', desc, dist: 2.4, wyrmDist: 3.2, go: () => {},
+    id: `heavy${n}`, boss: 'any', dist: 2.4, wyrmDist: 3.2, go: () => {},
+    get name() { return `${'L-'.repeat(n)}H · ${quickActive() ? 'Piercing Gale' : name}`; },
+    get desc() { return n && quickActive() ? 'Finish the light sequence with the same forward heavy thrust.' : desc; },
     tick: (T) => { if (n) T.every(0.36, n, () => T.tap('@attack')); T.at(0.36 * n + 0.02, () => T.tap('@heavy')); },
     until: (T) => T.t > 0.36 * n + 1.6 && T.heroFree(), max: 8, expect: ['player:attack'],
   })),

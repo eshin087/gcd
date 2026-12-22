@@ -357,7 +357,9 @@ export class LordTerrain {
       const pc = F.piece;
       if (pc && W?.topple(pc, F.dx, F.dz, 'boss')) {
         const h = d._hand;
-        if (d._ptsOk) d.fx.arc(h.x, h.y, h.z, pc.x, Math.min(pc.h, 4) * 0.8, pc.z, 0.3, GRIP, GRIP_END, 7);
+        const arena = this.game.fx?.astra?.pass('crownFall')?.arena;
+        if (d._ptsOk && arena?.current) arena.arc(h, pc);
+        else if (d._ptsOk) d.fx.arc(h.x, h.y, h.z, pc.x, Math.min(pc.h, 4) * 0.8, pc.z, 0.3, GRIP, GRIP_END, 7);
         this.game.shake?.(0.25);
       }
       F.piece = null;

@@ -232,11 +232,19 @@ export class DragonFx {
    * metres across, heat / heatEnd what it adds at its centre (overlaps add up), gravity > 0 rises.
    */
   _blob(x, y, z, vx, vy, vz, life, size, sizeEnd, heat, heatEnd, drag = 0, gravity = 0, kind = 0) {
+    const zInk=this.game.fx?.astra?.pass(this.d.brain?.action?.name??'breath')?.ink;
+    if(zInk?.dimmer&&size+sizeEnd>.74){
+      const f=zInk.dimmer;heat*=f;heatEnd*=f;size*=.55+.45*f;sizeEnd*=.43+.57*f;
+    }
     const f = this.fire;
     if (!f) return;
     const b = this._b;
     b.x = x; b.y = y; b.z = z; b.vx = vx; b.vy = vy; b.vz = vz;
-    b.life = life; b.size = size; b.sizeEnd = sizeEnd; b.heat = heat; b.heatEnd = heatEnd;
+    // A held mark from bulletFx requests exactly one print. Clear the
+    // sentinel on reuse before sending the next ember to the pool.
+    b.oneFrame = life === Infinity;
+    b.priority = b.oneFrame;
+    b.life = b.oneFrame ? 0 : life; b.size = size; b.sizeEnd = sizeEnd; b.heat = heat; b.heatEnd = heatEnd;
     b.drag = drag; b.gravity = gravity; b.kind = kind;
     f.spawn(b);
   }
@@ -638,6 +646,8 @@ export class DragonFx {
   breathBody(dt, mouth, aimYaw, pitch, R, HA, k = 1) {
     mouth = this._jaws(mouth);
     if (!mouth || !(dt > 0) || !(R > 0) || !(k > 0) || !Number.isFinite(mouth.x + mouth.y + mouth.z + aimYaw + pitch + R + HA)) return;
+    const original = this.game.fx?.astra?.pass(this.d.brain?.action?.name??'breath')?.refined;
+    if (!original || this.game.fx?.astra?.pass(this.d.brain?.action?.name??'breath')?.revision === 11) this.game.fx?.astra?.pass(this.d.brain?.action?.name??'breath')?.plume?.(mouth, aimYaw, pitch, R, HA, k, dt);
     this._brT += dt;
     const look = BREATH_LOOK;
     if (look === 'c') {
@@ -659,9 +669,9 @@ export class DragonFx {
       }
     } else {
       // the torrent: the body fills the cone (most of it near the axis), it slows and swells
-      this._brStreams(dt, 1, TUNING.attacks.breath.particlesPerSec * 1.5 * k, mouth, aimYaw, pitch, 0, HA * 0.95, R * 0.5, R * 1.02, 0.6, 0.85, 1.6, 0.5, 3.0, 0.15, 0.19, 2.5, true);
+      this._brStreams(dt, 1, TUNING.attacks.breath.particlesPerSec * 1.5 * k, mouth, aimYaw, pitch, 0, HA * 0.95, R * 0.5, R * 1.02, 0.6, 0.85, original ? 1.78 : 1.6, 0.5, 3.0, 0.15, 0.19, original ? 3.1 : 2.5, true);
       // licks along the edges: slower, cooler, they curl up off the rim of the cone
-      this._brStreams(dt, 3, 90 * k, mouth, aimYaw, pitch, HA * 0.72, HA, R * 0.55, R * 0.95, 0.5, 0.7, 2.0, 0.45, 1.8, 0.3, 0.08, 6);
+      this._brStreams(dt, 3, 90 * k, mouth, aimYaw, pitch, HA * 0.72, HA, R * 0.55, R * 0.95, 0.5, 0.7, original ? 2.25 : 2.0, 0.45, 1.8, 0.3, 0.08, original ? 7.5 : 6);
       // billows: at the far end the fire has slowed; it rolls up and over in big cool balls
       this._brAcc[4] += dt * 26 * k;
       let n = Math.min(4, Math.floor(this._brAcc[4]));
@@ -919,6 +929,9 @@ export class DragonFx {
     const flight = Math.min(1.3, Math.max(0.7, dist / 18));
     slot.alive = true;
     slot.volley = volley;
+    // Visual ownership survives the end of this action. Reset the tag
+    // on reuse, including a ground shot after a flying barrage.
+    slot.inkMove = this.d.brain?.action?.name ?? 'fireball';
     slot.age = 0;
     slot.trail = 0;
     slot.smoke = 0;
@@ -1019,7 +1032,7 @@ export class DragonFx {
         pr.light = null;
         const volley = pr.volley;
         pr.volley = null;
-        this.explode(p.x, p.z, T.radius, volley);
+        this.explode(p.x, p.z, T.radius, volley, pr.inkMove);
       }
     }
   }
@@ -1035,13 +1048,13 @@ export class DragonFx {
     w?.ignite?.(x, z, r * ig[1], ig[0]);
   }
 
-  explode(x, z, radius, volley = null) {
+  explode(x, z, radius, volley = null, inkMove = 'fireball') {
     this._light({ x, y: 1.2, z, color: [1, 0.58, 0.22], intensity: 9, radius: 14, life: 0.6, fade: 0.45, flicker: 0.3 });
     if (Number.isFinite(x + z + radius)) this._fireBlast(x, z, radius, 1);
     this.dustRing(x, z, radius * 0.6, 26, 1);
     this.game.world?.scorch?.burnCircle?.(x, z, radius, 0.55, 1);
     this._landed(x, z, radius, TUNING.world.explosion, TUNING.world.ignite.explosion);
-    this.d.onExplosion?.(x, z, radius, volley);
+    this.d.onExplosion?.(x, z, radius, volley, inkMove);
   }
 
   /**
@@ -1154,6 +1167,8 @@ export class DragonFx {
    * line of it prints as the stroke that runs along it), so they read as air, not as fire.
    */
   roarWave(x, y, z, strength = 1) {
+    if (this.game.fx?.astra?.pass('flameRing')?.revision >= 6 && this.d?.hazards?.count('ring') &&
+        this.d.hazards.list.some(h => h.alive && h.attack === 'flameRing')) return;
     if (!Number.isFinite(x + y + z + strength)) return;
     // the sound is pressure on the ground, not rings in the air: ragged crisp ripples running out
     // along the ground from under the head, one after the other, and the dust they lift (no fire)
@@ -1298,6 +1313,7 @@ export class DragonFx {
 
   /** Embers drifting off the body (phase 2, death); `big` (phase 3, dying): it burns, licks of flame come off it too. points: array of {x,y,z,r}. */
   bodyEmbers(dt, points, rate, big = false) {
+    const aura=big&&this.game.fx?.astra?.pass(this.d.brain?.action?.name??'breath')?.ink?.active('cinderwood-phase3','phase3');
     if (!points.length) return;
     this._bodyAcc = (this._bodyAcc || 0) + dt * rate;
     let n = Math.min(80, Math.floor(this._bodyAcc));
@@ -1312,11 +1328,11 @@ export class DragonFx {
       o.drag = 0.6;
       o.gravity = big ? 1.5 : 0.6;
       o.flicker = 0.5;
-      this._col(EMBER_COL, big ? 1.1 : 0.8, DARK, 0.7);
+      this._col(EMBER_COL, aura?.29:big ? 1.1 : 0.8, DARK, 0.7);
       this._spawn(this.add, o);
       if (big && Math.random() < 0.22) {
         // a lick of flame off the hide: cool (red tongues), born on the upper side so the body does not hide it
-        this._blob(s.x + rand(-r, r), s.y + r * rand(0.5, 1), s.z + rand(-r, r), rand(-0.4, 0.4), rand(1.5, 3.5), rand(-0.4, 0.4), rand(0.4, 0.7), rand(0.45, 0.7) * S, 0.2 * S, 0.3, 0, 0.6, 1.5);
+        this._blob(s.x + rand(-r, r), s.y + r * rand(0.5, 1), s.z + rand(-r, r), rand(-0.4, 0.4), rand(1.5, 3.5), rand(-0.4, 0.4), rand(0.4, 0.7), rand(0.45, 0.7) * S, 0.2 * S, aura?0:0.3, 0, 0.6, 1.5);
       }
     }
   }
@@ -1486,7 +1502,8 @@ export class DragonFx {
     o.y = y;
     o.z = z;
     o.vx = o.vy = o.vz = 0;
-    o.life = life;
+    o.oneFrame = life === Infinity;
+    o.life = o.oneFrame ? 0 : life;
     o.size = size;
     o.sizeEnd = sizeEnd;
     o.glyph = glyph;
@@ -1897,15 +1914,18 @@ export class DragonFx {
    * its foot to the pillar's edge; molten drops fly; scorch.
    */
   pillarBurst(h, x, z, r) {
+    const narrow = h.attack === 'eruptions' && this.game.fx?.astra?.pass(h.attack)?.revision === 11;
     if (!Number.isFinite(x + z + r)) return;
     const g = this.game;
+    // Put the hottest part of the eruption above the player's shoulders.
+    // Keep the same stream of particles, lifetimes and simulation draws.
     // (the column stands at once: the blobs are born strung out up its height, most of them low,
     // smaller and cooler toward the top, all still climbing)
     for (let i = 0; i < 36; i++) {
       const u = Math.random(), a = Math.random() * Math.PI * 2, rr = r * 0.34 * Math.sqrt(Math.random()) * (1 - 0.5 * u);
       this._blob(
         x + Math.cos(a) * rr, 0.8 + u * u * 6, z + Math.sin(a) * rr, Math.cos(a) * rand(0, 1), rand(5, 11) * (0.6 + u), Math.sin(a) * rand(0, 1),
-        rand(0.55, 0.95), rand(1.2, 1.7) * (1 - 0.45 * u), rand(0.7, 1.0), 0.42 * (1 - 0.4 * u), 0.08, 0.6, -10,
+        rand(0.55, 0.95), rand(1.2, 1.7) * (1 - 0.45 * u) * (narrow ? .803 + .066 * u : 1), rand(0.7, 1.0), (narrow ? .32 + .19 * Math.min(1, 2.7 * u * u) : .42) * (1 - 0.4 * u), 0.08, 0.6, -10,
       );
     }
     this._shock(x, z, r * 0.3, r * 0.95, 0.35, 0.4, 0.8);
@@ -1932,6 +1952,7 @@ export class DragonFx {
 
   /** The erupting column (k 1 -> 0 as it dies down). */
   pillarBurn(h, dt, x, z, r, k) {
+    const narrow = h.attack === 'eruptions' && this.game.fx?.astra?.pass(h.attack)?.revision === 11;
     if (k <= 0) return;
     h.acc3 += dt * 100 * k;
     let m = Math.min(8, Math.floor(h.acc3));
@@ -1940,7 +1961,7 @@ export class DragonFx {
       const u = Math.random(), a = Math.random() * Math.PI * 2, rr = r * 0.34 * Math.sqrt(Math.random()) * (1 - 0.5 * u);
       this._blob(
         x + Math.cos(a) * rr, 0.8 + u * u * 5.5 * k, z + Math.sin(a) * rr, 0, rand(5, 11) * (0.5 + u) * (0.5 + 0.5 * k), 0,
-        rand(0.4, 0.65), rand(1.1, 1.6) * (1 - 0.45 * u), rand(0.7, 1.0), 0.38 * (1 - 0.4 * u) * (0.6 + 0.4 * k), 0.06, 0, -8,
+        rand(0.4, 0.65), rand(1.1, 1.6) * (1 - 0.45 * u) * (narrow ? .723 + .066 * u : 1), rand(0.7, 1.0), (narrow ? .269 + .164 * Math.min(1, 2.6 * u * u * k) : .38) * (1 - 0.4 * u) * (0.6 + 0.4 * k), 0.06, 0, -8,
       );
       if (m % 2 === 0) {
         // a lick torn off the side of the column: it leans out and climbs on its own
@@ -1960,8 +1981,8 @@ export class DragonFx {
   }
 
   /** A barrage shell the hazard drew itself (no free shell slot): the usual blast, no damage. */
-  shellImpact(x, z, r) {
-    this.explode(x, z, r, NO_HIT);
+  shellImpact(x, z, r, inkMove) {
+    this.explode(x, z, r, NO_HIT, inkMove);
   }
 
   /**
@@ -1980,6 +2001,7 @@ export class DragonFx {
    * rolls off it.
    */
   stripFire(h, dt, b0, f, front) {
+    const rake=h.attack==='cataclysm'&&this.game.fx?.astra?.pass(this.d.brain?.action?.name??'breath')?.ink?.uses('cinderwood-cataclysm');
     const L = f - b0;
     if (!(L > 0.01)) return;
     const hw = h.w / 2, dx = h.dx, dz = h.dz, qx = -dz, qz = dx;
@@ -1987,11 +2009,11 @@ export class DragonFx {
     let m = Math.min(14, Math.floor(h.acc));
     h.acc -= m;
     while (m-- > 0) {
-      const s = b0 + Math.random() * L, l = (Math.random() * 2 - 1) * hw * 0.8;
+      const s = b0 + Math.random() * L, l = (Math.random() * 2 - 1) * hw * (rake?.34:.8);
       const young = clamp01(1 - (f - s) / 6);
       this._blob(
-        h.ax + dx * s + qx * l, rand(0.7, 1.2), h.az + dz * s + qz * l, rand(-0.4, 0.4), rand(1.5, 3.2) * (1 + young), rand(-0.4, 0.4),
-        rand(0.45, 0.8), rand(1.5, 2.1) * (1 + 0.3 * young), 0.9, 0.5 + 0.15 * young, 0.2, 1.2, 1.5,
+        h.ax + dx * s + qx * l, rand(0.7, 1.2)*(rake?.28:1), h.az + dz * s + qz * l, rand(-0.4, 0.4), rand(1.5, 3.2) * (1 + young), rand(-0.4, 0.4),
+        rand(0.45, 0.8), rand(1.5, 2.1)*(rake?.58:1) * (1 + 0.3 * young), 0.9, 0.5 + 0.15 * young, 0.2, 1.2, 1.5,
       );
     }
     if (front) {
@@ -2005,7 +2027,7 @@ export class DragonFx {
         for (let i = 0; i < 4; i++) {
           // the front: flames of every height, one leaning ahead now and then
           const l = (Math.random() * 2 - 1) * hw * 0.9, tall = Math.random() < 0.3;
-          this._blob(fx + qx * l, rand(0.8, 1.3), fz + qz * l, dx * rand(1, 5), tall ? rand(6, 10) : rand(2, 5), dz * rand(1, 5), rand(0.35, 0.7), rand(1.0, 1.9), rand(0.4, 0.8), rand(0.38, 0.55), 0, 1.6, tall ? 3 : 1);
+          this._blob(fx + qx * l, rand(0.8, 1.3)*(rake?.29:1), fz + qz * l, dx * rand(1, 5), tall ? rand(6, 10) : rand(2, 5), dz * rand(1, 5), rand(0.35, 0.7), rand(1.0, 1.9)*(rake?.64:1), rand(0.4, 0.8), rand(0.38, 0.55), 0, 1.6, tall ? 3 : 1);
         }
         const l = (Math.random() * 2 - 1) * hw;
         const o = this._rec(fx + qx * l, 0.6, fz + qz * l, rand(0.5, 0.9), rand(0.2, 0.3), 0.05, EMBER_STAR);

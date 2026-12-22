@@ -688,6 +688,8 @@ export class Ablaze {
 
   /** this._b into the fire field (under the frame's cap unless `force`; never NaN). */
   _put(force = false) {
+    const z=this.game.fx?.astra?.pass('@boss')?.ink;
+    if(z?.uses('cinderwood-phase3')&&(this.mode==='igniting'||this.d.brain?.action?.name==='phase3'||z.key==='cinderwood-phase3'))return;
     const f = this.game.fx?.fire, b = this._b;
     if (!f || (!force && this.stamps >= this._cap)) return;
     if (!Number.isFinite(b.x + b.y + b.z + b.vx + b.vy + b.vz + b.heat + b.size + b.life)) return;

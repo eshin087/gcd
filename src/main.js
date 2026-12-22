@@ -1,3 +1,4 @@
+import { createDirector } from './combat/cinematic/director.js';
 import * as THREE from 'three';
 import { CONFIG } from './core/config.js';
 import { Input } from './core/input.js';
@@ -16,8 +17,10 @@ import { ImpactRipple } from './render/impactRipple.js';
 import { StreakFx } from './entities/player/streakFx.js';
 import { TimeRip } from './entities/player/timeRip.js';
 import { stampUpdate, stampClear } from './combat/impactStamp.js';
+import { DuelContact } from './combat/duelContact.js';
 import { World } from './world/world.js';
 import { Player } from './entities/player/player.js';
+import { HeroMotion } from './entities/player/motion/index.js';
 import { LEVELS, DEFAULT_LEVEL, getLevel, levelFromSearch, applyLevel, levelUrl, trainingUrl, withStage } from './levels/index.js';
 import { Rush } from './game/rush.js';
 import { Records } from './game/records.js';
@@ -35,7 +38,7 @@ import { lookOf } from './entities/enemies/duelist/lookSwitch.js';
 import { heroPrint } from './entities/enemies/duelist/heroPrint.js';
 import { PerfReadout, perfFromSearch } from './dev/perfReadout.js';
 import { bootStep, bootDone, bootFail, fontSheetReady, travelArrived, travelNote } from './ui/bootLoader.js';
-import { precompile, warmDraw } from './render/precompile.js';
+import { precompile, warmDraw, warmCombat } from './render/precompile.js';
 import { Prefs, applyPrefs } from './game/prefs.js';
 import { AutoQuality, FramePacer, gpuTimer, fpsCapOn, autoFromSearch, capFromSearch, floorFromSearch, autoShadowFromSearch, liteAutoFromSearch, asyncBenchFromSearch, createAutoBench } from './render/autoQuality.js';
 
@@ -64,10 +67,17 @@ async function boot() {
   } catch {
     ss = null;
   }
-  const rush = new Rush(ss, location.search);
-  const level0 = withStage((rush.active && getLevel(rush.level)) || levelFromSearch(location.search), location.search);
+  // ADR-astra-practice: isolate the session before Rush can abandon an existing run.
+  // Use the build define at the dynamic import so esbuild drops the entire Training dependency.
+  /* global __GCD_STORE__ */
+  const practice = typeof __GCD_STORE__ === 'undefined' && new URLSearchParams(location.search).get('astraPractice') === '1'
+    ? (await import('./dev/astraPractice.js')).practicePlan(location.search, getLevel) : null;
+  const rush = new Rush(practice ? practice.session(ss) : ss, location.search);
+  const level0 = practice?.lesson
+    ? withStage(getLevel(practice.lesson.level), '?stage=lab')
+    : withStage((rush.active && getLevel(rush.level)) || levelFromSearch(location.search), location.search);
   // the Hauler in the level's boss slot (`?boss=hauler`: a prototype fight, ADR-hauler-fight; dev only)
-  const level = !STORE_BUILD && /[?&]boss=hauler\b/.test(location.search) ? (await import('./entities/enemies/hauler/level.js')).withHauler(level0) : level0;
+  const level = !STORE_BUILD && !practice?.lesson && /[?&]boss=hauler\b/.test(location.search) ? (await import('./entities/enemies/hauler/level.js')).withHauler(level0) : level0;
   applyLevel(level);
   // the hero's outfit (`?heroLook=shroud`; gear/looks.js: the Tripo look when the URL names none, GAME_LOOK)
   const heroLook = heroLookFromSearch(location.search);
@@ -91,14 +101,16 @@ async function boot() {
     level,
     // the stage picker (title screen, Lab): every level, and a reload into one of them
     levels: LEVELS.map((L) => ({ id: L.id, name: L.name, sub: L.sub, boss: L.boss })),
+    practice,
     // this page came from the stage picker's travel: the flow skips the title, the fight starts at once
-    arrived: travelArrived(level?.id),
+    arrived: !practice?.lesson && travelArrived(level?.id),
     /** Reload into level `id`. The next page's loading screen names where the sword is going
      *  (index.html) and the page starts its fight without the title (bootLoader.travelArrived);
      *  `begin: false` (QUIT TO TITLE) opens on the title as before. */
     pickLevel(id, { begin = true } = {}) {
       travelNote(id, getLevel(id)?.name ?? null, begin);
-      location.assign(levelUrl(id, location.href));
+      const target = levelUrl(id, location.href);
+      location.assign(practice ? practice.fieldUrl(target) : target);
     },
     // the LAB buttons (title screen, pause menu): reload into the training room with the Cinder Wyrm
     openLab() {
@@ -184,20 +196,27 @@ async function boot() {
   pipeline.registerParticles(game.fx.alpha);
   pipeline.registerParticles(game.fx.add);
   pipeline.registerFire(game.fx.fire);
+  // The combat brush writes into the existing fire pass. Compare the native
+  // look in a development build without carrying a second frame pipeline.
+  const inkOptions = typeof __GCD_STORE__ === 'undefined' ? new URLSearchParams(location.search) : null;
+  if (inkOptions?.get('astraFx') !== '0') {
+    game.fx.fire.enableActorDepth(pipeline.sceneRT.texture);
+    game.fx.astra = createDirector(game, inkOptions?.get('astraFxReduced') === '1');
+  }
   game.fx.shed = new ShedDigits(game); // a struck or dissolving body sheds its letters (shedDigits.js)
   game.fx.ripple = new ImpactRipple(game); // a struck body's letters take the blow (impactRipple.js)
   game.fx.stamp = { clear: () => stampClear(game) }; // the hit printed at the contact (impactStamp.js)
 
   await step('world');
   try {
-    game.records = new Records(globalThis.localStorage ?? null);
+    game.records = new Records(practice ? null : globalThis.localStorage ?? null);
   } catch {
     game.records = new Records(null);
   }
   game.world = new World(game);
   await step('hero');
   // what the hero has learned (ADR-146: One Breath, the Sheathed's reward; ?tech=draw|none)
-  game.unlocks = new Unlocks();
+  game.unlocks = practice ? practice.unlocks() : new Unlocks();
   game.audio = new AudioEngine(game);
   game.player = new Player(game);
   game.fx.streak = new StreakFx(game); // the streak on the hero and in the world (player/streakFx.js)
@@ -207,12 +226,14 @@ async function boot() {
   // the boss slot (ARCHITECTURE.md → Levels): the wyrm or the level's own boss; game.boss is the same
   game.dragon = level.createBoss(game);
   game.boss = game.dragon;
+  if (STORE_BUILD || new URLSearchParams(location.search).get('duelContact') !== '0') game.duelContact = DuelContact.for(game);
   await step('interface');
   game.hud = new Hud(game);
   game.gamepad = new GamepadControls(game); // inert until a pad is connected and used
   game.touch = new TouchControls(game); // inert on desktop; may pick the touch quality preset
   game.flow = new GameFlow(game);
   game.lab = new Lab(game);
+  practice?.mount(game);
   // the settings that live in the audio, the camera rig and the HUD: now and on every change
   applyPrefs(game);
   game.prefs.onChange(() => applyPrefs(game));
@@ -252,12 +273,16 @@ async function boot() {
   // the first frame compiles every shader on screen: the loading screen's last step. They are started
   // all at once and compiled side by side first (render/precompile.js; `?precompile=0` as before)
   await step('shaders');
+  const hero = game.heroMotion = new HeroMotion(game);
+  const bolt = hero.trail.air?.mesh;
+  const strokes = game.fx.fire.strokes;
   if (lookOf('precompile', 'a') !== '0') {
     const pc0 = performance.now();
     const [n, nf] = await Promise.all([
       precompile(game.renderer, game.scene, game.camera, game.pipeline),
-      game.fxScene ? precompile(game.renderer, game.fxScene, game.camera, null) : 0,
+      game.fxScene ? precompile(game.renderer, game.fxScene, game.camera, null, undefined, [bolt, strokes?.scene]) : 0,
     ]);
+    if (lookOf('warm', 'a') !== '0') warmCombat(game.renderer, game.camera, game.pipeline, bolt, strokes);
     game.precompiled = { programs: n + nf, ms: Math.round(performance.now() - pc0) };
   }
   // the remains a break shows (a cracked floor, cut bamboo): on the GPU now, not in the fight (ADR-209)
@@ -500,6 +525,19 @@ async function boot() {
     if (perf) perf.add(name, performance.now() - t);
   };
 
+  // The contact pass owns the crossing. Pose the attacker's draw inside
+  // that pass so both temporary graphs unwind in reverse order.
+  const view = {
+    render() {
+      try {
+        safe('hero pose', () => hero.present());
+        pipeline.render();
+      } finally {
+        safe('hero restore', () => hero.restore());
+      }
+    },
+  };
+
   // One simulation step of `stepDt` real seconds: the clocks, then what the fight's timing hangs on
   // (the Lab, the flow, the hero, the boss). A frame runs one or more of them (core/timestep.js); the
   // world round them, the lights and the particles step once for every two (simulateWorld, ADR-199),
@@ -528,12 +566,15 @@ async function boot() {
     game.realDt = stepDt;
     worldDt += dt;
     worldFxDt += fxDt;
+    if (game.fx.astra) game.fx.astra.worldFxDt = worldFxDt;
     worldRealDt += stepDt;
 
     safe('lab', () => game.lab.update(stepDt));
     safe('flow', () => game.flow.update(dt, stepDt));
     safe('player', () => game.player.update(dt));
+    if (!game.visualStep && game.frameDt > 2 / 60 + 0.00001) safe('hero step', () => hero.advance());
     safe('dragon', () => game.dragon.update(dt));
+    if (game.duelContact) safe('contact', () => game.duelContact.step());
     if (game.hauler) safe('hauler', () => game.hauler.update(dt));
   };
 
@@ -553,6 +594,7 @@ async function boot() {
     // its marks step in real time)
     game.fx.rip?.update(fxDt, stepDt);
     game.lights.update(fxDt, lightsAt ?? game.player.position);
+    if (game.fx.astra && game.visualStep) safe('astraFx', () => game.fx.astra.update(fxDt));
     game.fx.alpha.update(fxDt, game.time);
     game.fx.add.update(fxDt, game.time);
     game.fx.fire.update(fxDt);
@@ -591,7 +633,8 @@ async function boot() {
 
     const tr = perf ? performance.now() : 0;
     pipeline.updateShadowCamera(viewAt ?? game.cameraRig.focus);
-    pipeline.render();
+    if (game.duelContact?.active) game.duelContact.render(view);
+    else view.render();
     if (perf) perf.add('render', performance.now() - tr);
     safe('lab', () => game.lab.postRender?.()); // the model viewer's sheet reads the frame back
     if (inspect.rect) inspect.draw();

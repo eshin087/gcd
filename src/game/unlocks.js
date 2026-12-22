@@ -1,3 +1,4 @@
+// ADR-rewards-paused. Keep the original store for the day the owner enables rewards.
 // What the hero has learned (ADR-146): the fixed rewards of the bosses, the smallest store the
 // technique system of ROADMAP M2 can later read. Saved per browser in localStorage (key
 // `gcd.unlocks.v1`, a JSON list of ids); a storage argument for tests (as Bindings takes one).
@@ -10,7 +11,9 @@ import { STORE_BUILD } from '../core/build.js';
 export const UNLOCK_KEY = 'gcd.unlocks.v1';
 const TECH = { draw: 'oneBreath', lean: 'longSecond' };
 
-export class Unlocks {
+export const BOSS_REWARDS_ENABLED = false;
+
+export class TechniqueStore {
   /** storage: a localStorage-like object, or null (nothing saved); search: the URL's query (?tech=). */
   constructor(storage = globalThis.localStorage ?? null, search = globalThis.location?.search ?? '') {
     this.storage = storage;
@@ -72,3 +75,14 @@ export class Unlocks {
     }
   }
 }
+
+// No storage or URL access while paused. In particular, never clear or overwrite a previous save.
+class PausedUnlocks {
+  has() { return false; }
+  grant() { return false; }
+  toggle() { return false; }
+  all() { return []; }
+  clear() {}
+}
+
+export const Unlocks = BOSS_REWARDS_ENABLED ? TechniqueStore : PausedUnlocks;

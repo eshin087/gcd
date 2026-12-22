@@ -539,14 +539,14 @@ export class LordFx extends DuelFx {
   // ---------------------------------------------------------------- Void lightning
   /** A small arc from a to b: a few jagged strokes (the Void crawling over him, a mark crackling).
    *  `w` 0.14 .. 0.3 = how bright; (`color` / `end`: the old glyph colours, unused: arcs are steel). */
-  arc(ax, ay, az, bx, by, bz, w = 0.22, color = null, end = null, steps = 4) {
+  arc(ax, ay, az, bx, by, bz, w = 0.22, color = null, end = null, steps = 4, gain = 1) {
     if (!this.fire || !Number.isFinite(ax + ay + az + bx + by + bz)) return;
     let px = ax, py = ay, pz = az;
-    const j = 0.18 * Math.hypot(bx - ax, by - ay, bz - az), h = Math.min(1.15, 0.35 + 2.4 * w);
+    const j = 0.18 * Math.hypot(bx - ax, by - ay, bz - az), h = Math.min(1.15, 0.35 + 2.4 * w) * gain;
     for (let i = 1; i <= steps; i++) {
       const t = i / steps, e = i < steps ? 1 : 0;
       const x = ax + (bx - ax) * t + this.rand(-j, j) * e, y = ay + (by - ay) * t + this.rand(-j, j) * e, z = az + (bz - az) * t + this.rand(-j, j) * e;
-      this._ink(px, py, pz, x, y, z, this.rand(0.06, 0.13), h, 0.2, h, i > 1 ? 1 : 0);
+      this._ink(px, py, pz, x, y, z, this.rand(0.06, 0.13), h, 0.2 * gain, h, i > 1 ? 1 : 0);
       px = x;
       py = y;
       pz = z;
@@ -1143,6 +1143,8 @@ export class LordFx extends DuelFx {
 
   /** A torn stone: a clump of small grey letters in the Void's grip (violet fire round it). */
   _drawStone(s, hang) {
+    const ink=this.game.fx?.astra?.pass('@boss')?.ink;
+    if(s.attack==='glassRain'&&ink?.uses('starless-glassRain')||s.attack==='unwriting'&&ink?.uses('code-unwriting'))return;
     if (look('void') === 'a') return this._drawStoneA(s, hang);
     const life = Math.max(0.02, (this.game.fxDt ?? this.game.dt ?? 0.016) * 1.6);
     const k = s.big ? 1.6 : 1, n = s.big ? 12 : 7;
@@ -1241,6 +1243,7 @@ export class LordFx extends DuelFx {
         continue;
       }
       s.alive = false;
+      d.game.fx?.astra?.pass(s.attack)?.starHit?.(s);
       const L = look(star ? 'star' : 'sky');
       if (star) {
         if (L === 'a' || L === 'b') this._starBurstA(s);
@@ -1315,7 +1318,11 @@ export class LordFx extends DuelFx {
       }
       if (s.t >= s.at - lead) {
         const u = clamp01((s.t - (s.at - lead)) / lead);
-        this.arc(s.x, Y - 0.1, s.z, s.x + this.rand(-0.3, 0.3), Y - (Y - 0.4) * u, s.z + this.rand(-0.3, 0.3), 0.3, null, null, 5);
+        // Strokes from each of the last 15 ticks linger into the next.
+        // Keep the stepped leader faint and high until the real hit.
+        // Leave warnRing and its flare, height query and RNG intact.
+        const waiting = (s.attack === 'thunderfall' || s.attack === 'starlessSky' || s.attack === 'storm') && this.game.fx?.astra?.pass(s.attack)?.allows?.(s.attack);
+        this.arc(s.x, Y - 0.1, s.z, s.x + this.rand(-0.3, 0.3), Y - (Y - (waiting ? 1.26 : 0.4)) * u, s.z + this.rand(-0.3, 0.3), 0.3, null, null, 5, waiting ? .065 + .124 * u : 1);
       }
     } else {
       for (let i = 0; i < 3; i++) {
@@ -1416,7 +1423,10 @@ export class LordFx extends DuelFx {
    *  the Void, short rays standing off it, the air spiralling in to it, arcs from it to the floor,
    *  and its reach on the floor in the Void's own colour. */
   _drawStar(s, k, dt) {
-    const life = Math.max(0.02, (this.game.fxDt ?? dt) * 1.6), y = 1.3 + 0.1 * Math.sin(s.t * 5), R = 0.6 + 0.55 * k;
+    const ink = this.game.fx?.astra?.pass('@boss');
+    const exposed = ink?.allows?.(s.attack) && this.game.visualStep !== false;
+    const life = Math.max(0.02, (this.game.fxDt ?? dt) * 1.6, exposed ? ink.worldFxDt * 1.12 : 0);
+    const y = 1.3 + 0.1 * Math.sin(s.t * 5), R = 0.6 + 0.55 * k;
     for (let i = 0; i < 4; i++) {
       const o = this._rec(s.x + this.rand(-0.1, 0.1) * R, y + this.rand(-0.1, 0.1) * R, s.z + this.rand(-0.1, 0.1) * R, life, R * 1.6, R * 1.6, '@#8M'[i], DARK, null);
       o.alphaEnd = 1;
@@ -1613,10 +1623,26 @@ export class LordFx extends DuelFx {
    *  red sparks thrown up, a light. Once, as the dying starts. ~320 blobs. */
   deathBurst(x, y, z) {
     if (!Number.isFinite(x + y + z)) return;
-    this._voidShock(x, z, 4.5, { k: 1.0, fire: 0.6, r0: 1.3, heat: 0.58, power: 0.9, n: 46, dust: 18 });
+    // The final dash travels through the dying star. Split the hot core
+    // around the actual path of the thrust so the player remains traceable.
+    const p = this.game.player;
+    const paint = this.game.fx?.astra?.pass('@boss');
+    const contacts = paint?.sig?.contacts;
+    let pass = null;
+    // A posture break can defer the lethal burst until after the dash.
+    // Use the recorded motion of that pass, even if the player has turned.
+    for (let i = 0; i < (contacts?.n ?? 0); i++) {
+      const q = contacts.latest(i);
+      if (q.live && q.age < 0.52 && q.move === 'fx-killDash') { pass = q; break; }
+    }
+    const dash = (pass || p?.atk?.killDash) && paint?.allows?.('fx-killDash');
+    const sx = dash ? Math.cos(pass?.yaw ?? p.yaw) : 0, sz = dash ? -Math.sin(pass?.yaw ?? p.yaw) : 0;
+    this._voidShock(x, z, 4.5, { k: 1.0, fire: dash ? 0.46 : 0.6, r0: dash ? 1.65 : 1.3, heat: 0.58, power: 0.9, n: 46, dust: 18 });
     for (let i = 0; i < 26; i++) {
       const a = this.rnd() * TAU, rr = this.rand(0, 0.5);
-      this._blob(x + Math.cos(a) * rr, this.rand(0.3, 2.4), z + Math.sin(a) * rr, 0, this.rand(5, 12), 0, this.rand(0.3, 0.6), 0.55, 0.3, 0.5, 0, K_VOID, 1);
+      const side = i % 2 ? 1 : -1, split = side * (0.67 + rr * 0.68);
+      this._blob(x + Math.cos(a) * rr + sx * split, this.rand(0.3, 2.4), z + Math.sin(a) * rr + sz * split,
+        sx * side * 2.19, this.rand(5, 12), sz * side * 2.19, this.rand(0.3, 0.6), dash ? 0.35 : 0.55, 0.3, dash ? 0.38 : 0.5, 0, K_VOID, 1);
     }
     for (let i = 0; i < 24; i++) {
       const a = this.rnd() * TAU, sp = this.rand(2, 8);

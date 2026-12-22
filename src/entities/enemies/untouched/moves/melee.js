@@ -513,6 +513,10 @@ export class WjMelee {
   }
   _onImpact(b, s, a) {
     const d = this.d, D = b.def, W = this.game.world;
+    if (D.wjSpark && a?.name === 'doubleSpark' && this.game.fx?.astra?.pass('doubleSpark')?.revision===11 && this.game.fx.astra?.pass('doubleSpark')?.allows('doubleSpark'))
+      this.game.fx.astra?.pass('doubleSpark')?.signatures?.spellOrigin(a.name, d.tellPoint('fistR', this._v));
+    if (D.wjSpark && a?.name === 'darkSpark' && this.game.fx?.astra?.pass('darkSpark')?.revision >= 8)
+      this.game.fx.astra?.pass('darkSpark')?.signatures?.spellOrigin('darkSpark', d.tellPoint('fistR', this._v));
     if (D.wjSpark) this.spark = { b, a, landed: false, x: d.position.x, z: d.position.z, yaw: d.yaw };
     const Q = D.wjQuake;
     if (!Q || !W?.impact) return;

@@ -92,7 +92,16 @@ export class SheathFx extends DuelFx {
 
   /** The cut: a white-hot line from a (the scabbard's mouth) to b (the blade's end), then the wake to c. */
   drawLine(ax, ay, az, bx, by, bz, cx, cy, cz) {
+    this.game.fx?.astra?.pass('@boss')?.inkCut?.('draw',ax,ay,az,bx,by,bz);
+    // The replacement follows the real edge. Keep the lane, fan and world interaction in _cut.
+    if (this.game.fx?.astra?.pass('@boss')?.revision >= 6 && this.game.dragon?.brain?.act?.name === 'oneBreath') return;
     if (!Number.isFinite(ax + ay + az + bx + by + bz + cx + cy + cz)) return;
+    this.game.fx?.astra?.pass('@boss')?.strike?.('sigil', bx, by, bz);
+    if(this.game.fx?.astra?.pass('@boss')?.ink?.active('grove-threeAutumns','threeAutumns')){
+      const app=this.game.fx.astra?.pass('@boss');
+      app.inkCut('autumn',ax,ay,az,bx,by,bz);
+      return;
+    }
     const L = this.drawFxLook();
     if (L === 'a') this._breathOut(ax, ay, az, bx, by, bz);
     else if (L === 'b') this._leaves(ax, ay, az, bx, by, bz, cx, cz);
@@ -102,9 +111,20 @@ export class SheathFx extends DuelFx {
       this._ink(bx, by, bz, cx, cy, cz, 0.5, 0.36, 0.04, 0.22, 1);
       return;
     }
-    this._ink(ax, ay, az, bx, by, bz, 0.5, 1.8, 0.3, 1.6);
-    // a second, cooler line a hair below it: the edge reads thick for the frame it lands
-    this._ink(ax, ay - 0.05, az, bx, by - 0.05, bz, 0.22, 1.0, 0, 0.9);
+    // One cut-height line. Keep the exact contact lane but expose its
+    // moving edge as soon as the click is past. The scabbard's blue
+    // warning, the displaced air and all three alternate looks are separate.
+    const name = this.game.dragon?.brain?.act?.name;
+    const long = name === 'thousandLi';
+    const scored = L === '0' && (long || name === 'moonRise' || name === 'refusalDraw' || name === 'answerDraw' || name === 'returning' || name === 'heldBreath') && this.game.fx?.astra?.pass('@boss')?.allows?.(name);
+    if (scored) {
+      this._ink(ax, ay, az, bx, by, bz, long ? .26 : .235, long ? 1.01 : .91, .048, .73);
+      this._ink(ax, ay - .05, az, bx, by - .05, bz, .102, .48, 0, .27);
+    } else {
+      this._ink(ax, ay, az, bx, by, bz, 0.5, 1.8, 0.3, 1.6);
+      // a second, cooler line a hair below it: the edge reads thick for the frame it lands
+      this._ink(ax, ay - 0.05, az, bx, by - 0.05, bz, 0.22, 1.0, 0, 0.9);
+    }
     // (the wake past the blade's end: `?airPulse=0` only; the air is not drawn before it moves, ADR-316)
     if (!airPulseOn()) this._ink(bx, by, bz, cx, cy, cz, 0.6, 0.5, 0.06, 0.3, 1);
     // a breath of cut air along it
@@ -324,6 +344,7 @@ export class SheathFx extends DuelFx {
 
   /** A hanging cut (lateCuts.js): its line on the ground, `k` 0..1 toward its cut (this frame only). */
   lateLine(ax, az, bx, bz, k) {
+    if(this.game.fx?.astra?.pass('@boss')?.ink?.uses('grove-lateRain'))return;
     if (!Number.isFinite(ax + az + bx + bz + k)) return;
     const y = 0.32;
     this._ink(ax, y, az, bx, y, bz, 0, 0.3 + 0.55 * k, 0, 0.3 + 0.55 * k);
@@ -331,7 +352,9 @@ export class SheathFx extends DuelFx {
 
   /** A hanging cut cuts: a white-hot line along it, at the height of a man's waist, and grit off the floor. */
   lateCut(ax, az, bx, bz) {
+    this.game.fx?.astra?.pass('lateRain')?.inkCut?.('late',ax,1.05,az,bx,1.05,bz);
     if (!Number.isFinite(ax + az + bx + bz)) return;
+    if(this.game.fx?.astra?.pass('@boss')?.ink?.uses('grove-lateRain'))return;
     this._ink(ax, 1.05, az, bx, 1.05, bz, 0.45, 1.7, 0.2, 1.7);
     for (let i = 0; i < 8; i++) {
       const t = this.lr();

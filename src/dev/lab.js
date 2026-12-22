@@ -1,3 +1,4 @@
+import { BOSS_REWARDS_ENABLED } from '../game/unlocks.js';
 import { CONFIG } from '../core/config.js';
 import { DEFENSE, TELL, PARRY_KIND, setParryKind } from '../combat/rules.js';
 import { ARTS } from '../entities/player/flurry.js';
@@ -46,6 +47,8 @@ import { PRESENCE_IDS, presenceMode, setPresence, FAIRY_IDS, fairyWays, setFairy
 import { ANTICS_IDS, ANTICS_LIST, anticsKey, setAntics } from '../entities/player/antics.js';
 import { FEEL_IDS, feelMode, setFeel } from '../entities/player/feel.js';
 import { COMBO_IDS, COMBOS, comboMode, setCombo } from '../entities/player/combos.js';
+import {followCombo} from '../combat/cinematic/form.js';
+followCombo(comboMode);
 import { COUNTER_IDS, counterMode, setCounterMode } from '../combat/flashChain.js';
 import { CONTACT_IDS, contactMode, setContactMode } from '../combat/contact.js';
 import { REACH_IDS, reachMode, setReachMode } from '../combat/reach.js';
@@ -1096,7 +1099,7 @@ export class Lab {
     }
     // the hero's One Breath (ADR-146; game/unlocks.js): learned or not
     const U = this.game.unlocks;
-    if (U) {
+    if (BOSS_REWARDS_ENABLED && U) {
       const ob = button(grid, `One Breath ${U.has('oneBreath') ? 'on' : 'off'}`, () => {
         ob.textContent = `One Breath ${U.toggle('oneBreath', !U.has('oneBreath')) ? 'on' : 'off'}`;
       });

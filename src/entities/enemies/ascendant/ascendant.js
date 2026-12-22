@@ -641,6 +641,7 @@ export class Ascendant extends Duelist {
     this.object3d.rotation.y = this.yaw;
     this.anim.teleported?.();
     this.fx.vanish?.(this, x0, z0, this.position.x, this.position.z, this.phase);
+    this.game.fx?.astra?.pass('@boss')?.depart?.(this, x0, z0);
   }
 
   /** Where the hero's knock-back will end (his slide decays exponentially: player.js _setKb). */
@@ -661,8 +662,13 @@ export class Ascendant extends Duelist {
    *                    snap of light at the hand marks the moment he goes (fx.signSnap)
    * Then a routed beat's own motion.
    */
+  moveBy(dx,dz) {
+    const b=this.ki?.beams?.B;
+    if(b?.on&&b.phase==='clash'&&b.attack==='heavenTide'&&this.game.fx?.astra?.pass('@boss')?.ink?.uses('fx-ascClash'))return;
+    return super.moveBy(dx,dz);
+  }
   beatMotion(b, u, s, dt) {
-    const K = b.def.blink;
+    const K = b.def.blink?.edge&&this.brain?.act?.name==='heavenTide'&&this.game.fx?.astra?.pass('@boss')?.ink?.uses('fx-ascClash')?null:b.def.blink;
     if (K && !b._blinked && u >= (K.sign ? fin(K.signAt, 0.5) : 0.1) && s) {
       b._blinked = true;
       if (K.sign) {

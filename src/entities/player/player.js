@@ -15,6 +15,7 @@ import { SlashFx, slashMode } from './slashFx.js';
 import './combos.js'; // (`?combo=`: four light combos for the ending slash, worn on LIGHT at load)
 import { DEFAULT_LOADOUT, swordFromUrl } from './gear/index.js';
 import { CLASH, clashBurst, clashGrind, closestOnSegments } from '../../combat/clashFx.js';
+import { crossingFx } from '../../combat/duelContact.js';
 import { CUT_LOOK } from '../../combat/cutFx.js';
 import { CONTACT, ContactBody, contactOn, findContact, newPin, pinAt, pinStep } from '../../combat/contact.js';
 import { HitReact } from '../enemies/duelist/react.js';
@@ -614,6 +615,7 @@ export class Player {
     const met = this._strikeMet(attacker, big || tell === TELL.BLUE, false, this._v) || (hit.melee === true && this._pointMet(hit.point, hasSrc ? sx : NaN, hasSrc ? sz : NaN, this._v));
     if (!met) this.getChestPos(this._v, true);
     this.fx.hurt(this._v.x, this._v.y, this._v.z, nx, nz, big);
+    if (hit.steel && !hit.bullet && !knockdown && attacker === this.game.dragon) this.game.duelContact?.hit(this, nx, nz, big);
     if (met) this._reactTo(this._v, this.struck, nx, nz, big || tell === TELL.BLUE);
     this._emit('player:hurt', { damage: dmg, kind, hp: this.hp });
 
@@ -1421,7 +1423,7 @@ export class Player {
     }
     // ?parryRiposte=deathblow, against a duelist: the parry builds posture, not the dodge streak (deathblow.js)
     const dbFoe = !light && riposteMode() === 'deathblow' && hit?.attacker ? hit.attacker : null;
-    const db = !!dbFoe && this.flurry.reach(dbFoe, true) === 'ground';
+    const db = !!dbFoe && !(attack==='heavenTide'&&g.fx?.astra?.ink?.uses('fx-ascClash')) && this.flurry.reach(dbFoe, true) === 'ground';
     const D = this.deflect;
     this.rmb.chain = true; // the next RMB press may parry again without the anti-mash re-arm
     D.n = this.time - D.t <= TUNE.deflectChainGap ? Math.min(99, D.n + 1) : 1;
@@ -1456,7 +1458,11 @@ export class Player {
     // today | sharp | cinema); `PM.T` null = today's numbers below. Nothing of the rules moves
     // (a parry moment ends his string: it counts as its last blow for cinema's full beat)
     const PM = perfect && !light ? this.fx.perfectMoment?.('parry', last || moment, fin(this.streak) + 1) : null, PT = PM?.T ?? null;
-    this.fx.parry(cv.x, cv.y, cv.z, big, D.n, -nx, -nz, { e1, e2, spray, perfect: !!perfect && !light, light, ring: light ? 0 : perfect || big ? 2 : last ? 1 : 0, met, feel: PM, last: !!last, streak: db ? this.parryRun + (perfect ? 1 : 0) : light ? undefined : fin(this.streak) + 1 });
+    const chain = D.n;
+    crossingFx(g, met && !light ? hit?.attacker : null, 'parry', cv.x, cv.y, cv.z,
+      { e1, e2, spray, perfect: !!perfect && !light, light, ring: light ? 0 : perfect || big ? 2 : last ? 1 : 0,
+        met, feel: PM, last: !!last, streak: db ? this.parryRun + (perfect ? 1 : 0) : light ? undefined : fin(this.streak) + 1 },
+      (x, y, z, o) => this.fx.parry(x, y, z, big, chain, -nx, -nz, o));
     if (moment) this.fx.flareParry?.(cv.x, cv.y, cv.z, -nx, -nz);
     if (ret) this.fx.perfectParry?.(cv.x, cv.y, cv.z, -nx, -nz);
     if (light) {
@@ -1920,7 +1926,9 @@ export class Player {
       e1 = M.e1;
       e2 = M.e2;
     }
-    clashBurst(g, cv.x, Math.max(0.75, cv.y), cv.z, { pal: counter ? CLASH.perfect : CLASH.trade, power: counter ? 2 : heavy ? 1.6 : 1.35, e1, e2, ring: 2 });
+    crossingFx(g, counter || crush ? null : att, 'trade', cv.x, cv.y, cv.z,
+      { pal: counter ? CLASH.perfect : CLASH.trade, power: counter ? 2 : heavy ? 1.6 : 1.35, e1, e2, ring: 2 },
+      (x, y, z, effects) => clashBurst(g, x, Math.max(0.75, y), z, effects));
     this._hitstop(counter ? K.stop : TUNE.tradeStop * (heavy ? 1.2 : 1), 0.02);
     g.shake?.(counter ? K.shake : heavy ? 0.5 : 0.4);
     g.punch?.(counter ? K.punch : TUNE.tradePunch);
@@ -2027,7 +2035,8 @@ export class Player {
     } else {
       this.recoil = heavy ? 1 : 0.7;
       if (heavy) this.blockStunT = TUNE.blockStun;
-      this.fx.block(this._v.x, this._v.y, this._v.z, nx, nz, heavy);
+      crossingFx(g, this._blowBy, 'guard', this._v.x, this._v.y, this._v.z, null,
+        (x, y, z) => this.fx.block(x, y, z, nx, nz, heavy));
       g.shake?.(heavy ? 0.28 : 0.14);
       this._hitstop(heavy ? 0.07 : 0.04);
     }
@@ -2831,6 +2840,7 @@ export class Player {
     this.anim.kickCoat(0.9, this.anim.noise);
     // (CONTACT: the burst where the drawn steel enters the head, not at the gameplay point under it)
     const E = this._plungeEntry(pl.att);
+    if (E) g.fx?.astra?.pass('gcd-plunge')?.plungeEntry?.(E);
     this.fx.plungeImpact(E ? E.x : hp.x, E ? E.y : hp.y, E ? E.z : hp.z, pl.dx, pl.dz, exec);
     if (dealt > 0) this._emit('player:hitDragon', { damage: dealt, part: 'head', point: { x: hp.x, y: hp.y, z: hp.z }, heavy: true, crit: exec, kind: 'plunge' });
     this._emit('player:plungeHit', { damage: dealt, execution: exec });
@@ -3072,6 +3082,9 @@ export class Player {
       pending: def.button === 'heavy' && this.hb.held,
       damage: fin(def.damage, 30), poise: fin(def.poise, 12), charge: 0, relT: 0, shaped: false, svx: 0, svz: 0,
     };
+    // RH shares its attack definition with the ordinary heavy. Remember
+    // the accepted sprint exit before _enter changes the locomotion state.
+    if (LIGHT[0].motionSpan && this.state === 'sprint' && def === HEAVY[0]) this.atk.runningHeavy = true;
     this.chargeK = 0;
     if (!def.keepYaw) this.yaw = this._aimYaw(this.yaw); // commit the swing direction
     // the cross-fade IS the windup: the body eases into the coil pose
@@ -3310,7 +3323,15 @@ export class Player {
     // lunge forward through the strike (stretched by the step-in assist); a dashing heavy's root
     // travel (the cleave, the execution's thrust) is front-loaded through its active frames
     let lv = 0, sv = 0, shaped = false;
-    if (d.dash) {
+    if (a.runningHeavy) {
+      // Push off during the swing and arrive with the catch. Exact step
+      // increments use the existing velocity integrator's shaped path.
+      // A held press can still become a charge, so spend no travel on it.
+      const start = W * 0.5, end = W + 1 / 60;
+      shaped = !a.pending;
+      if (shaped && dt > 1e-6 && t > start && t - dt < end)
+        lv = 0.56 * (smoothstep(start, end, t) - smoothstep(start, end, t - dt)) / dt;
+    } else if (d.dash) {
       if (t >= W && t <= W + A) lv = (a.travel / A) * (1.5 - (t - W) / A);
     } else if (a.travel > 0) {
       // a travelling light (the sprint slash): the run's momentum carries on through the windup and
@@ -3344,7 +3365,7 @@ export class Player {
         const next = d.kind === 'light' ? LIGHT[d.combo % LIGHT.length] : LIGHT[0];
         if (this._startAttack(next)) return;
       } else if (b === 'heavy' && r >= fin(d.chain, 0)) {
-        // the heavy branch: after the n-th light its own heavy (combat.js HEAVY); it ends the chain
+        // Quick hands every light off to the same heavy and resets the light chain.
         this.buf.action = null;
         if (this._tryExecution()) return;
         if (this._startAttack(heavyAfter(d))) return;
@@ -3802,6 +3823,8 @@ export class Player {
   _combat() {
     const sw = this.sweep;
     if (!sw.sample()) return;
+    const traced = (this.atk?.rip || this.atk?.exec || this.atk?.def?.name === 'oneBreath')
+      && this.game.fx?.astra?.pass('@hero')?.refined;
     this.slashFx?.update(); // (the straight line where the blade passed: slashFx.js)
     const a = this.atk;
     if (a && !a.pending && (this.state === 'attack' || this.state === 'heavy')) {
@@ -3817,9 +3840,13 @@ export class Player {
         if (!a.hit && prevT <= end) this._tryHit(a);
         // the blade meets the world too (ADR-107): what it sweeps through is chipped, cut down, felled
         if (prevT <= end) this._cutWorld(a, sw, prevT);
+        // Only after the last collision sample. A late hit, a stopped blade or a ground slam isn't a whiff.
+        if (prevT <= end && t > end && armed && !a.hit && !a.wstop && !a.exec && !a.rip && !d.shards) {
+          this.game.fx?.astra?.pass('gcd-miss')?.mark('miss', sw.b, sw.pb);
+        }
         // (the arc bites as a cut lands: white-hot for 0.06 s of the attack clock after the contact)
         // (the instant slash draws one straight line instead of the crescent: slashFx.js; ?slash=arc the crescent)
-        if (!this.slashFx?.owns(a)) this.fx.trail(sw.pa, sw.pb, sw.a, sw.b, d.kind, crit, true, a.hit && a.hitAt >= 0 && a.t - a.hitAt < 0.06);
+        if (!traced && !this.slashFx?.owns(a)) this.fx.trail(sw.pa, sw.pb, sw.a, sw.b, d.kind, crit, true, a.hit && a.hitAt >= 0 && a.t - a.hitAt < 0.06);
         // a glint on the arc's edge as the cut comes through (the cleave cuts late in its dash). The
         // edge runs just past the steel's point (fx.arcAt), not at the end of the reach. A landed
         // cut's core is the beat's one star: a whiff keeps the glint
@@ -3901,7 +3928,7 @@ export class Player {
     sw.point(1, this._tip);
     if (ph === PL.DIVE || (ph === PL.RIDE && pl.streak)) {
       // (the dive carries the blade: no turn to gate on. The instant slash look keeps only the straight streak)
-      if (slashMode() === 'arc') this.fx.trail(sw.pa, sw.pb, sw.a, sw.b, 'slam', pl.exec, false);
+      if (!this.game.fx?.astra?.pass('@hero')?.refined && slashMode() === 'arc') this.fx.trail(sw.pa, sw.pb, sw.a, sw.b, 'slam', pl.exec, false);
       this.fx.thrustStreak(this._tipPrev, this._tip, 1, pl.exec);
       pl.streak = ph === PL.DIVE;
     } else pl.streak = false;

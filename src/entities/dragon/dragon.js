@@ -895,9 +895,9 @@ export class Dragon {
   }
 
   /** `volley` ({hitDone}) caps a phase-2 volley at one hit; each shell must still be dodged. */
-  onExplosion(x, z, radius, volley = null) {
+  onExplosion(x, z, radius, volley = null, inkMove) {
     const g = this.game;
-    this.emit('dragon:explosion', { x, z, radius });
+    this.emit('dragon:explosion', { x, z, radius, inkMove });
     const p = g.player?.position;
     const dist = p ? Math.hypot(p.x - x, p.z - z) : 99;
     {
@@ -1308,6 +1308,9 @@ export class Dragon {
     // the GLB model's textured look (glbModel.js texLook): the same tells on its own material
     const gl = this.glb?.ready ? this.glb.look : null;
     if (gl) {
+      // A short moving light can be renewed by a live visual event later
+      // this step. An interruption or a switch to PREVIOUS ends it here.
+      gl.uCinderFold.value.w = 0;gl.uSail.value=0;
       gl.uFlash.value = flash;
       gl.uDissolve.value = this.dissolve;
       gl.uWarn.value.set(this.warnRGB[0], this.warnRGB[1], this.warnRGB[2], warn);

@@ -387,6 +387,7 @@ export class WjSpells {
     const R = this.rec, d = this.d, T = this.T.draw;
     if (!R || R.beat !== b || !R.knot) return;
     const K = R.knot;
+    d.game.fx?.astra?.pass('azureDraw')?.pressure?.('azureDraw',K.x,K.y,K.z,T.crush);
     d.fx?.drawCollapse?.(K);
     K.on = false;
     R.live = false;
@@ -437,7 +438,7 @@ export class WjSpells {
     seg.bz = R.bz;
     seg.w = T.half * 2;
     if (now < start) {
-      d.fx?.drawPath?.(seg, clamp01((now - R.tFix) / Math.max(0.05, start - R.tFix)));
+      if(!this.game.fx?.astra?.pass('@boss')?.ink?.uses('veil-wreckingKnot'))d.fx?.drawPath?.(seg, clamp01((now - R.tFix) / Math.max(0.05, start - R.tFix)));
       return;
     }
     // the knot runs the path (it crosses the hero's fixed place at the impact)
@@ -453,7 +454,7 @@ export class WjSpells {
       K.z = z;
       d.fx?.drawKnot?.(K, dt);
     }
-    d.fx?.drawPath?.(seg, 1);
+    if(!this.game.fx?.astra?.pass('@boss')?.ink?.uses('veil-wreckingKnot'))d.fx?.drawPath?.(seg, 1);
     // what is on its way is chewed (one blow a piece: one src for the whole run), the road furrowed
     const W = this.game.world, D = W?.destructibles;
     if (Number.isFinite(R.lastX) && D?.sweep) {
@@ -623,6 +624,7 @@ export class WjSpells {
     R.live = false;
     this.rec = null;
     this.stats.bursts++;
+    d.game.fx?.astra?.pass(a.name)?.pressure?.(a.name,x,.82,z,T.r);
     d.fx?.castBurst?.(x, z, T.worldR, T.power);
     const p = this._hero();
     if (p && Math.hypot(p.position.x - x, p.position.z - z) <= T.r + (p.radius ?? 0.45)) {
@@ -690,6 +692,7 @@ export class WjSpells {
     if (R.fixed) {
       d.yaw = R.ang;
       const k = clamp01(((a?.t ?? 0) - R.tFix) / Math.max(0.05, b.impact - R.tFix));
+      if(this.game.fx?.astra?.pass('@boss')?.ink?.uses(last?'veil-lastNull':'veil-violetNull'))return;
       d.fx?.nullLine?.(this._segAt(this._seg, R, R.a0, T), k);
       if (last) d.fx?.nullLine?.(this._segAt(this._seg2, R, R.a0 + R.turn, T), k * 0.6);
     }

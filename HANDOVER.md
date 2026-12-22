@@ -37,6 +37,8 @@ not stack history here (that is the devlog's job). Keep each section short.
 
 ## Combat and fairness
 
+- **[owner, 2026-12-13] All boss rewards are paused** (ADR-rewards-paused). Keep One Breath and The Long Second unavailable to the hero, including in practice. Preserve existing saves and the bosses’ own moves. Wait for the owner to reopen the system.
+
 - **[hard] Timing floors** (COMBAT.md): first melee windup ≥ 0.7 s in phase 1, hits of a string ≥ 0.45 s
   apart, the cue ~0.35 s before impact. A boss is made fast by links, gap-closers, dashes and short
   recoveries, never by going under these. The owner was asked on 2026-12-01 and said "keep the limits".
@@ -188,10 +190,14 @@ not stack history here (that is the devlog's job). Keep each section short.
   `?sword=today` the crystal blade); the other outfits keep theirs. Its grip is thinned to 1,065 triangles.
 - **[owner, 2026-12-01] The light step stops 1 m off the boss's hurt surface** (ADR-lunge-stop, `?lungeStop=`):
   before, the step-in assist only ever lengthened a step and pushed him into the boss's face.
-- **[owner, 2026-11-26] Attacks: combo A with the ending slash** (PR 167, `combos.js`, `slashFx.js`). The slash
-  follows the blade's path ON SCREEN; it is an ending slash, not a trace of the blade.
+- **[owner, 2026-12-18] Quick combo A and Wild Forks** (ADR-wild-forks). The default hero has five
+  lights and the same first heavy after every light. Keep the second rising hit, the charged walk and
+  broken lightning on the fitted blade path. Both opening thrusts bend in depth on one side of the
+  blade. Use `?heroMotion=0` to compare the old timing, heavy branches and ending slash (PR 167).
 - **[owner, 2026-11-30] The parry meets the blade in front and beats it away** (ADR-307, `?parryMove=b`). Do
   not bring back the rock-back or a contact beside the chest.
+  The visible crossing and spark adjustment in sword duels (ADR-duel-contact) runs after both actors.
+  Keep it out of the hit tests, event timings and next pose. Compare with `?duelContact=0` in development.
 - **[owner, 2026-12-02] Every parry shoves him back by its blow's weight** (ADR-parry-weight, `?parryWeight=b`):
   in five parries he moves five times (light 0.2 m, a string's last 0.3 m, a blue blow 0.95 m with a skid, dust
   and a furrow under each foot); the boss is thrown back to match. Picked over `a` (softer) and `0` (the even
@@ -427,6 +433,8 @@ not stack history here (that is the devlog's job). Keep each section short.
   rejected.
 
 ## The world and the look
+
+- **Combat effects (ADR-combat-ink).** Keep individual attack choices in `src/combat/cinematic/profiles.js`. Draw from live hands, projectiles and contacts. Wild Forks owns Quick sword trails. Tian Lei stays in place for Heaven-Splitting Tide. In development compare `?astraFx=0` or force the smaller budget with `?astraFxReduced=1`. Run `combatink` for all eleven arenas.
 
 - **[hard] One art design: the dragon look** (CLAUDE.md, STYLE.md "The house style"; ADR-093, 098, 100).
 - **[owner, 2026-11-25] The dragon print for ground, floors, grass, props and trees** (ADR-198): printed grass

@@ -168,6 +168,7 @@ const COL = {
   sparkEnd: [0.2, 0.45, 1.4],
   gold: [4.2, 3.0, 1.1], // a long flurry's last cuts run hot
   goldEnd: [1.3, 0.45, 0.08],
+  copper: [4.2, 1.54, 0.36],
   shard: [0.9, 1.9, 4.2],
   shardEnd: [0.1, 0.25, 1.0],
   mote: [0.7, 1.7, 3.0],
@@ -506,24 +507,31 @@ export class FlurryFx {
     // (the burst's level, flurryBurst.js: today null; every random draw is made at every level)
     const L = burstLook(), sa0 = L ? (L.speed ?? 1) : 1;
     const n = Math.round(30 * k);
+    // Retain the same cosmetic stream. The world-space blade supplies
+    // the foreground, so the projected spokes remain a short reflection.
+    const scored = this.game.fx?.astra?.pass('@hero')?.scoredArt?.();
+    const accent = scored ? 0.61 : 1;
+    const reply = scored && this.game.player?.flurry?.riposte;
+    const metal = reply && this.game.player.flurry.counter ? COL.copper : COL.gold;
     for (let i = 0; i < n; i++) {
       // two fans, along the cut and against it, a few strays all round
       const a = i % 5 === 0 ? R(0, Math.PI * 2) : base + (i % 2 ? Math.PI : 0) + R(-0.55, 0.55);
       const ca = Math.cos(a), sa = Math.sin(a);
       const wx = rx * ca + ux * sa, wy = ry * ca + uy * sa, wz = rz * ca + uz * sa;
-      const r0 = R(1.2, 3.2), sp = R(22, 46) * k, size = R(0.07, 0.13);
-      const life = R(0.09, 0.17), stretch = R(14, 30);
+      const r0 = R(1.2, 3.2) * accent, sp = R(22, 46) * k * accent, size = R(0.07, 0.13);
+      const life = R(0.09, 0.17), stretch = R(14, 30) * accent;
       if (sa0 > 0) {
         fx.spawn({
           x: x + wx * r0, y: y + wy * r0, z: z + wz * r0, vx: wx * sp, vy: wy * sp, vz: wz * sp,
           life, size, sizeEnd: size * 0.3, stretch, glyph: '|', rot: a - Math.PI / 2,
-          color: i % 3 ? COL.hot : COL.ice, colorEnd: COL.iceEnd, alpha: 0.85 * sa0, alphaEnd: 0, drag: 2,
+          color: reply ? (i % 4 ? metal : COL.hot) : i % 3 ? COL.hot : COL.ice,
+          colorEnd: reply ? COL.goldEnd : COL.iceEnd, alpha: (reply ? 0.54 : 0.85) * sa0 * accent, alphaEnd: 0, drag: 2,
         });
       }
     }
     // a hard white core for two frames, then nothing: the frame the blow lands on
     const st = lk(L, 'star');
-    if (st[0] > 0) fx.spawn({ x, y, z, life: 0.05, size: 2.2 * k * st[1], sizeEnd: 1.2 * k * st[1], glyph: '+', rot: base, color: COL.hot, colorEnd: COL.hot, alpha: st[0], alphaEnd: 0.4 * st[0] });
+    if (st[0] > 0) fx.spawn({ x, y, z, life: 0.05, size: 2.2 * k * st[1] * accent, sizeEnd: 1.2 * k * st[1] * accent, glyph: '+', rot: base, color: COL.hot, colorEnd: COL.hot, alpha: st[0], alphaEnd: 0.4 * st[0] });
   }
 
   /** He is THERE: an upright flash of cold light at (x, y, z: his chest), streaks thrown back
@@ -593,10 +601,13 @@ export class FlurryFx {
     }
     if (!(wk > 0) || !Number.isFinite(wk)) wk = 1;
     const k = n > 1 ? i / (n - 1) : 0, s = (1 + 0.5 * k) * this.k * (wk < 1 ? wk : 1);
-    const hot = k > 0.6, c0 = hot ? COL.gold : COL.spark, c1 = hot ? COL.goldEnd : COL.sparkEnd;
+    const scored = this.game.fx?.astra?.pass('@hero')?.scoredArt?.();
+    const last = i === n - 1 && scored && this.game.player?.flurry?.riposte;
+    const hot = k > 0.6, metal = last && this.game.player.flurry.counter ? COL.copper : COL.gold;
+    const c0 = last ? metal : hot ? COL.gold : COL.spark, c1 = last || hot ? COL.goldEnd : COL.sparkEnd;
     const rot = this._rot(dx, 0, dz);
     // the stroke: bright for two frames, along the cut
-    fx.spawn({ x, y, z, life: 0.07, size: 0.22 * s, sizeEnd: 0.05, stretch: 11, glyph: '|', rot, color: COL.hot, colorEnd: COL.ice, alpha: 1, alphaEnd: 0 });
+    fx.spawn({ x, y, z, life: 0.07, size: 0.22 * s, sizeEnd: 0.05, stretch: scored ? 7 : 11, glyph: '|', rot, color: COL.hot, colorEnd: last ? metal : COL.ice, alpha: last ? 0.77 : 1, alphaEnd: 0 });
     // the blade's own arc: a crescent through the target in the cut's plane, bowed to one side of
     // the line and up or down a little (each cut the other way)
     const sg = i % 2 ? -1 : 1, tilt = (i % 3) * 0.3 - 0.3;
@@ -611,10 +622,10 @@ export class FlurryFx {
       const sp = R(5, 13) * s, vx = dx * sp + R(-3, 3), vy = R(-1, 4.5), vz = dz * sp + R(-3, 3);
       fx.spawn({
         x, y, z, vx, vy, vz, life: R(0.14, 0.3), size: R(0.1, 0.18), sizeEnd: 0.03, stretch: 1.8,
-        glyph: "|'", rot: this._rot(vx, vy, vz), color: c0, colorEnd: c1, alpha: 1, alphaEnd: 0, drag: 3.5, gravity: -5,
+        glyph: "|'", rot: this._rot(vx, vy, vz), color: c0, colorEnd: c1, alpha: last ? 0.32 : 1, alphaEnd: 0, drag: 3.5, gravity: -5,
       });
     }
-    if (cl > 0) this._light({ x, y, z, color: hot ? [1.3, 0.95, 0.45] : [0.6, 0.85, 1.4], intensity: (2.4 + 1.2 * k) * cl * (wk < 1 ? wk : 1), radius: 5, life: 0.14, fade: 0.12 });
+    if (cl > 0) this._light({ x, y, z, color: hot ? [1.3, 0.95, 0.45] : [0.6, 0.85, 1.4], intensity: (last ? 1.5 : 2.4 + 1.2 * k) * cl * (wk < 1 ? wk : 1), radius: 5, life: 0.14, fade: 0.12 });
   }
 
   /** A storm cut bites: the stroke and a thin, short crescent (its line is the look), a small star,
@@ -756,7 +767,7 @@ export class FlurryFx {
       // the chain: the iai's lens is gone (two arcs beside the line, where he never ran); the split's
       // and the vault's crescent is the path his blade swept (`sw`: swN points, sampled)
       // (the instant slash, slashFx.js: the path's chord, one straight line; ?slash=arc the swept curve)
-      if (kind !== 'iai' && sw && swN >= 2) {
+      if (!this.game.fx?.astra?.pass('@hero')?.refined && kind !== 'iai' && sw && swN >= 2) {
         if (slashMode() === 'arc') this._swept(fx, sw, swN, 0.34, COL.hot, COL.last, 0.13);
         else {
           const o = (swN - 1) * 3;
@@ -893,6 +904,12 @@ export class FlurryFx {
     const heat = Math.min(1, n / 5);
     const BL = burstLook(), fl = lk(BL, 'flare'), sp = lk(BL, 'sparks'), sr = lk(BL, 'star'), lg = lk(BL, 'light'), TH = BL?.thin;
     const bs = this.burstStat;
+    // On a many-cut reply let the newest stroke carry the white edge.
+    // Older strokes show in gold beyond the contact. Keep the original
+    // positions, particle lifetimes and exact number of random draws.
+    const flow = this.game?.player?.flurry;
+    const answer = n >= 2 && flow?.riposte && this.game.fx?.astra?.pass('@hero')?.scoredArt?.();
+    const metal = flow?.counter ? COL.copper : COL.gold;
     bs.light = bs.thin = bs.flare = bs.star = 0;
     for (let li = 0; li < n; li++) {
       const L = lines[li];
@@ -901,16 +918,17 @@ export class FlurryFx {
       const ux = dx / len, uy = dy / len, uz = dz / len;
       const rot = this._rot(dx, dy, dz);
       const m = Math.max(3, Math.ceil(len / 0.6)), seg = len / m;
-      const c0 = L.last ? COL.last : li % 2 && heat > 0.5 ? COL.gold : COL.spark;
-      const c1 = L.last ? COL.lastVeil : li % 2 && heat > 0.5 ? COL.goldEnd : COL.sparkEnd;
+      const c0 = answer ? metal : L.last ? COL.last : li % 2 && heat > 0.5 ? COL.gold : COL.spark;
+      const c1 = answer ? COL.goldEnd : L.last ? COL.lastVeil : li % 2 && heat > 0.5 ? COL.goldEnd : COL.sparkEnd;
       for (let j = 0; j < m; j++) {
         const f = (j + 0.5) / m, taper = Math.sqrt(Math.max(0.05, Math.sin(Math.PI * f)));
         const px = L.ax + dx * f, py = L.ay + dy * f, pz = L.az + dz * f;
-        // the line flares: fat and white, thinning fast
+        const rim = answer ? Math.min(1, ((px-x)**2 + (py-y)**2 + (pz-z)**2) / 2.1) : 1;
+        const power = !answer ? 1 : li === n - 1 ? 0.34 + 0.62 * rim : 0.062 + (0.16 + 0.18 * li/n) * rim;
         const size = (L.last ? 0.3 : 0.22) * taper * this.k * fl[1], flife = R(0.13, 0.2);
         if (fl[0] > 0) {
-          fx.spawn({ x: px, y: py, z: pz, life: flife, size, sizeEnd: size * 0.08, stretch: (seg / size) * 1.4, glyph: '|', rot, color: COL.hot, colorEnd: c0, alpha: fl[0], alphaEnd: 0 });
-          bs.flare += fl[0] * size;
+          fx.spawn({ x: px, y: py, z: pz, life: flife, size, sizeEnd: size * 0.08, stretch: (seg / size) * 1.4, glyph: '|', rot, color: answer && li < n-1 ? metal : COL.hot, colorEnd: c0, alpha: fl[0] * power, alphaEnd: 0 });
+          bs.flare += fl[0] * size * power;
         }
         // sparks off both sides, across the line
         for (const sg of [-1, 1]) {
@@ -921,7 +939,7 @@ export class FlurryFx {
           if (sp[0] > 0) {
             fx.spawn({
               x: px, y: py, z: pz, vx, vy, vz, life, size: size * sp[1], sizeEnd: 0.03, stretch: 1.5,
-              glyph: "|'*", rot: this._rot(vx, vy, vz), color: c0, colorEnd: c1, alpha: sp[0], alphaEnd: 0, drag: 2.6, gravity: -7,
+              glyph: "|'*", rot: this._rot(vx, vy, vz), color: c0, colorEnd: c1, alpha: sp[0] * (answer ? 0.16 + 0.64 * rim : 1), alphaEnd: 0, drag: 2.6, gravity: -7,
             });
           }
         }
@@ -930,12 +948,12 @@ export class FlurryFx {
     // where they cross: a star, brighter with every cut
     const r0 = R(0, 3);
     if (sr[0] > 0) {
-      fx.spawn({ x, y, z, life: 0.12, size: (1.0 + 0.8 * heat) * this.k * sr[1], sizeEnd: 0.3 * sr[1], glyph: '*', color: COL.hot, colorEnd: COL.gold, alpha: sr[0], alphaEnd: 0, rot: r0, spin: 2 });
+      fx.spawn({ x, y, z, life: 0.12, size: (1.0 + 0.8 * heat) * this.k * sr[1] * (this.game.fx?.astra?.pass('@hero')?.scoredArt?.() ? 0.71 : 1), sizeEnd: 0.3 * sr[1], glyph: '*', color: COL.hot, colorEnd: COL.gold, alpha: sr[0], alphaEnd: 0, rot: r0, spin: 2 });
       bs.star = sr[0] * sr[1];
     }
     if (lg[0] > 0) {
-      this._light({ x, y, z, color: [0.9, 0.9, 1.4], intensity: (1.8 + 1.4 * heat) * lg[0], radius: 6 * lg[1], life: 0.2, fade: 0.16 });
-      bs.light = (1.8 + 1.4 * heat) * lg[0];
+      this._light({ x, y, z, color: [0.9, 0.9, 1.4], intensity: (answer ? 0.81 : 1.8 + 1.4 * heat) * lg[0], radius: 6 * lg[1], life: 0.2, fade: 0.16 });
+      bs.light = (answer ? 0.81 : 1.8 + 1.4 * heat) * lg[0];
     }
     // the lines (a burst level): each hanging cut flares THIN and long, snapping out past both its
     // ends to `ext` x its length, for a few frames (no random draws: the same at every level)
@@ -951,9 +969,12 @@ export class FlurryFx {
         for (let j = 0; j < m; j++) {
           const f = -e + ((j + 0.5) / m) * ext, tp = Math.sqrt(Math.max(0.05, Math.sin(Math.PI * (j + 0.5) / m)));
           const size = TH.size * this.k * tp;
+          const px = L.ax + dx * f, py = L.ay + dy * f, pz = L.az + dz * f;
+          const rim = answer ? Math.min(1, ((px-x)**2 + (py-y)**2 + (pz-z)**2) / 2.1) : 1;
+          const power = !answer ? 1 : li === n - 1 ? 0.34 + 0.66 * rim : 0.037 + (0.10 + 0.39 * li/n) * rim;
           fx.spawn({
-            x: L.ax + dx * f, y: L.ay + dy * f, z: L.az + dz * f, life: TH.life * (0.7 + 0.3 * tp), size, sizeEnd: size * 0.5, stretch: (seg / size) * 1.3, glyph: '|', rot,
-            color: L.last ? COL.last : COL.hot, colorEnd: L.last ? COL.lastVeil : COL.ice, alpha: TH.a, alphaEnd: 0,
+            x: px, y: py, z: pz, life: TH.life * (0.7 + 0.3 * tp), size, sizeEnd: size * 0.5, stretch: (seg / size) * 1.3, glyph: '|', rot,
+            color: answer ? (li === n-1 ? COL.hot : metal) : L.last ? COL.last : COL.hot, colorEnd: answer ? COL.goldEnd : L.last ? COL.lastVeil : COL.ice, alpha: TH.a * power, alphaEnd: 0,
           });
           bs.thin++;
         }

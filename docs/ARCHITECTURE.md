@@ -977,6 +977,30 @@ Render helpers for creature modules:
   (id `0x5c1a`) round the hit for a moment. Heat in the fire field only; no event.
 - `game/grade.js` `ScreenGrade.dimPulse(k = 0.4, hold = 0.4)` (ADR-167): the world dims to k (`uExposure` × (1 − 0.6 k)) over ~4 frames, holds `hold` s, comes back over ~0.25 s; the perfect parry's cinema beat uses it in place of the white flash (lines printed hotter than the scene still stand out). `resetInstant` clears it.
 
+### Combat effects at presentation (ADR-combat-ink)
+
+`game.fx.astra` receives short-lived signals from attacks, defenses and the world.
+`pass(key)` resolves the effect for the originating action. A native choice returns
+`undefined`, so callers keep the base effect and optional-chain extra work. Keep the
+attack key on any projectile that can outlive its cast. Actor sockets and world
+anchors are sampled at draw time. The director shares fire and glyph budgets across
+styles, updates on `visualStep` and clears its transient marks on retry.
+
+### Hero motion at presentation (ADR-wild-forks)
+
+`game.heroMotion` owns the pose graph and the Wild Forks mesh. On long frames
+`advance()` carries the filters through intermediate sim ticks. The view
+passed to `duelContact.render` calls `present()` before the pipeline and
+`restore()` in a finally block. Guard and recoil crossings own the player
+until the first release pose has elapsed. The attack clock writes the current
+motion to `game.heroAction` for the draw. Only presentation reads that record.
+
+`setCombo('a')` selects Quick on the default Tripo hero. A light with
+`motionSpan` enters `HEAVY[0]` at any chain depth. `atk.runningHeavy` records
+a sprint exit before the state changes. `SlashFx` reports its own additive
+particle indices to `heroMotion.trail.emitted` so a draw can hide those cells
+without changing the pool's lifetime, damage events or the random stream.
+
 ## Module contracts
 
 ### Player — `src/entities/player/player.js` exports `class Player`
@@ -1246,6 +1270,8 @@ cut, `flurry.reelT`); a cut passes `reel: 1` to `takeHit`, the last blow `reel: 
 `takeHit({ breaksGuard: true })` (ADR-144, the Sheathed's draw): a blockable blow met on a HELD guard runs
 `_guardOpen(attack, nx, nz, true)` (no health, the whole guard meter, the guard knocked open, thrown back, as a black
 blow does to a guard) and returns BLOCKED; a parry press still parries; god mode is untouched.
+**Boss rewards paused** (ADR-rewards-paused, 2026-12-13). The runtime `Unlocks` API gives an empty loadout and ignores grants, toggles and clears. It never accesses saved techniques or reads `?tech=`. The technique descriptions below document dormant behavior. The bosses still use their own moves.
+
 **One Breath** (ADR-146; combat.js `ONE_BREATH`): `game.unlocks` (`game/unlocks.js` `Unlocks`: `has(id)`,
 `grant(id)` → true when new, `toggle(id, on)`, `all()`, `clear()`; localStorage `gcd.unlocks.v1`; `?tech=draw|none`;
 absent in the tests' worlds = nothing learned). A HEAVY press begun with the guard up or within 0.2 s of lowering it

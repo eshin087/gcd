@@ -94,6 +94,7 @@ export class FoxPearl {
     const x = d.position.x + fx * 1.4, z = d.position.z + fz * 1.4;
     const r = Math.min(T.rMax, T.r0 + T.perClone * this.selves);
     this.radius = r;
+    d.game.fx?.astra?.pass(this.attack)?.pearlBreak?.(this.attack,x,z,r);
     d.fx.pearlBurst?.(x, z, r);
     d.game.shake?.(0.34);
     d.clones?.popWithin(x, z, r, 'pearl');
@@ -219,6 +220,8 @@ export class FoxPearl {
       S.z = z0;
     }
     this.flying = true;
+    if (this.attack === 'pearlRain' && !this.quiet && this.game.fx?.astra?.pass('pearlRain')?.revision >= 8)
+      this.game.fx.astra?.pass('pearlRain')?.signatures?.spellOrigin('pearlRain', this.shots[0]);
     d.game.shake?.(0.12);
   }
 
@@ -276,6 +279,7 @@ export class FoxPearl {
   _burst(S) {
     const d = this.d, r = this.radius, x = S.tx, z = S.tz;
     this.landed++;
+    d.game.fx?.astra?.pass(this.attack)?.pearlBreak?.(this.attack,x,z,r);
     d.fx.pearlBurst?.(x, z, r);
     d.game.shake?.(0.3);
     // his own blast tears his selves

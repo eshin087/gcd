@@ -108,6 +108,7 @@ export class IronMoves {
         fz = (p.z - h.z) / l;
         d.gunAim?.fire(false);
       }
+      this.game.fx?.astra?.pass(a?.name??'@boss')?.pointAccent?.(a?.name, h, fx, fz);
       d.fx.muzzle?.(h.x, h.y, h.z, fx, fz, 0.9, 2);
       this.game.events?.emit?.('dragon:shot', { attack: a?.name ?? 'closeIron', heavy: true });
       return false; // (the brain's blow decides the rest)

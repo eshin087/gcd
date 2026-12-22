@@ -556,7 +556,7 @@ function createHazards(ladles, tankDefs) {
     /** A tank's blast at (x, z) now (a thrown tank landing). */
     boom(x, z, by = 'boss') {
       if (!Number.isFinite(x + z)) return false;
-      explode(x, z, by, false);
+      explode(x, z, by, false, true);
       return true;
     },
     reset() {
@@ -673,13 +673,16 @@ function createHazards(ladles, tankDefs) {
   const dp = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 1, size: 0.15, sizeEnd: 0.08, glyph: '.', color: [1, 1, 1], colorEnd: [0, 0, 0], alpha: 1, alphaEnd: 0, drag: 1.2, flicker: 0.2, spin: 0, rot: 0, gravity: -12 };
   const DEBRIS = [0.5, 0.42, 0.34], DEBRIS_END = [0.1, 0.08, 0.06], SPARK = [1.6, 0.6, 0.15], SPARK_END = [0.4, 0.05, 0.01];
   /** A tank's blast at (x, z), caused by `by`: the world, the fire, the hero inside its reach, him. */
-  const explode = (x, z, by, quiet) => {
+  const explode = (x, z, by, quiet, thrown = false) => {
     const game = F._game;
     if (!game) return;
     const W = game.world, Fi = game.fx?.fire, q = W?.destructibles?.q ?? 1;
     blastO.by = by;
     blastO.src = W?.destructibles?.swing?.() ?? -1;
     W?.impact?.(x, z, B.blast.r, B.blast.power, blastO);
+    // Only a thrown offering. Ordinary fuses, hit checks and the frame
+    // of the blast do not depend on the player's choice of art.
+    const split = thrown && game.fx?.astra?.pass('foundry-offertory')?.arena?.shatterUrn?.(x, z);
     if (Fi) {
       const nn = Math.round(46 * q);
       for (let i = 0; i < nn; i++) {
@@ -698,6 +701,22 @@ function createHazards(ladles, tankDefs) {
         fb.drag = 2.4;
         fb.gravity = -1;
         fb.kind = i % 5 === 0 ? 'smoke' : 'fire';
+        if (split) {
+          // Preserve pool traffic and the random sequence. A hot low skirt
+          // opens around the actor while a few torn tongues climb apart.
+          const tall = i % 6 === 0, u = Math.cos(a), v = Math.sin(a);
+          const radius = tall ? .58 : .39;
+          fb.x = x + u * radius;
+          fb.z = z + v * radius;
+          fb.y = .14 + .31 * (fb.y - .6);
+          fb.vx = u * (3.96 + .59 * sp);
+          fb.vz = v * (3.96 + .59 * sp);
+          fb.vy = tall ? 2.82 + up * .89 : .18 + up * .34;
+          fb.size *= tall ? .58 : .44;
+          fb.sizeEnd = tall ? 1.08 : .57;
+          fb.heat *= tall ? .92 : .58;
+          fb.gravity = tall ? -2.01 : -1.55;
+        }
         Fi.spawn(fb);
       }
       fb.drag = fb.gravity = 0;
@@ -788,6 +807,8 @@ function makeAmbience(F, { ladles, beacons, press, vents, furnace, posts, light:
   F._burst = (x, y, z) => {
     const A = game?.fx?.add, q = game?.world?.destructibles?.q ?? 1;
     if (!A) return;
+    const age = game?.time - game?.fx?.astra?.pass('@chain')?.arena?.chainStart;
+    const chain = age >= 0 && age < 2.2;
     const nn = Math.round(28 * q);
     for (let i = 0; i < nn; i++) {
       const a = rnd() * TAU, sp = 2 + rnd() * 5;
@@ -799,6 +820,15 @@ function makeAmbience(F, { ladles, beacons, press, vents, furnace, posts, light:
       spark.vz = Math.sin(a) * sp;
       spark.life = 0.5 + rnd() * 0.6;
       spark.gravity = -12;
+      if (chain) {
+        // Same draws from the set's random stream. Only a few hot drops
+        // follow the oil downward after the chain tears away.
+        if (i % 4 !== 0) continue;
+        spark.vx *= 0.18;
+        spark.vy *= -0.7;
+        spark.vz *= 0.18;
+        spark.life *= 0.61;
+      }
       A.spawn(spark);
     }
     spark.gravity = -5;
@@ -1061,42 +1091,67 @@ function makeAmbience(F, { ladles, beacons, press, vents, furnace, posts, light:
             n++;
           }
         }
-        // ---- the pools: a hot rim, a crust that cools in from it as the pool ages; the last seconds go dark
-        for (const p of F.molten.pools) {
-          if (!p.alive) continue;
-          const age = clamp01(p.t / p.life), fade = clamp01((p.life - p.t) / M.fade), grow = clamp01(p.t / M.spread);
-          const R = p.r * (0.35 + 0.65 * grow);
-          const cell = M.cell / Math.max(0.5, Math.sqrt(q));
-          let budget = Math.round(M.cap * q);
-          // the rim
-          const nr = Math.max(6, Math.round((TAU * R) / cell));
-          for (let i = 0; i < nr && budget > 0; i++, budget--) {
-            const a = (i / nr) * TAU + p.id;
-            blob.x = p.x + Math.cos(a) * R * 0.92;
-            blob.y = 0.16;
-            blob.z = p.z + Math.sin(a) * R * 0.92;
-            blob.size = blob.sizeEnd = cell * 1.6;
-            blob.heat = blob.heatEnd = (M.rim[0] + (M.rim[1] - M.rim[0]) * age) * fade * (0.85 + 0.15 * Math.sin(t * 5 + i));
+      }
+      // Hit-stop can leave the world almost still while the fire field
+      // ages by a whole FX step. Paint a live patch for one presentation,
+      // independently of the candles. Historical patches keep their cadence.
+      // ---- the pools: a hot rim, a crust that cools in from it as the pool ages; the last seconds go dark
+      for (const p of F.molten.pools) {
+        if (!p.alive) continue;
+        const crater = p.why === 'verdict' && g.fx?.astra?.pass('verdict')?.allows?.('verdict');
+        const splash = p.why === 'boss' && g.fx?.astra?.pass('crucible')?.allows?.('crucible');
+        const spill = p.why !== 'verdict' && p.why !== 'boss' && g.fx?.astra?.pass('world-oil')?.responds?.('world-oil');
+        const redraw = !!(crater || splash || spill);
+        if (!redraw && life <= 0) continue;
+        blob.oneFrame = redraw;
+        const age = clamp01(p.t / p.life), fade = clamp01((p.life - p.t) / M.fade), grow = clamp01(p.t / M.spread);
+        const steel = g.fx?.astra?.pass('@boss')?.arena?.current && (p.why === 'boss' || p.why === 'ladle');
+        // A toppled chandelier spills oil across the flagstones. The floor
+        // soft-depth fade eats the lower half of a billboard at y=0.16.
+        // Keep the root above that cut, and overlap the small pools of heat.
+        const oil = nave && p.why === 'ladle' && g.fx?.astra?.pass('world-oil')?.revision >= 7;
+        const fresh = crater ? 1 - clamp01((p.t - 0.59) / 1.65) : 0;
+        const R = p.r * (0.35 + 0.65 * grow);
+        const cell = M.cell / Math.max(0.5, Math.sqrt(q));
+        let budget = Math.round(M.cap * q);
+        // the rim
+        const nr = Math.max(6, Math.round((TAU * R) / cell));
+        for (let i = 0; i < nr && budget > 0; i++, budget--) {
+          const a = (i / nr) * TAU + p.id;
+          const edge = oil ? 0.86 + 0.05 * Math.sin(a * 3) + 0.04 * Math.cos(a * 5) : 0.92;
+          blob.x = p.x + Math.cos(a) * R * edge;
+          blob.y = oil ? 0.23 : 0.16;
+          blob.z = p.z + Math.sin(a) * R * edge;
+          blob.size = blob.sizeEnd = cell * (oil ? 1.55 : steel ? 1.17 : 1.6);
+          blob.heat = blob.heatEnd = (oil ? 0.42 + 0.16 * Math.sin(a * 4 + t * 1.7) : steel ? 0.60 : 1) * (M.rim[0] + (M.rim[1] - M.rim[0]) * age) * fade * (0.85 + 0.15 * Math.sin(t * 5 + i));
+          Fi.spawn(blob);
+          n++;
+        }
+        // the middle: crust patches (darker) drifting over the hot steel
+        for (let gx = -R; gx <= R && budget > 0; gx += cell) {
+          for (let gz = -R; gz <= R && budget > 0; gz += cell) {
+            const d = Math.hypot(gx, gz);
+            if (d > R * 0.82) continue;
+            const crust = clamp01(0.5 + 0.5 * Math.sin(gx * 2.3 + p.id * 1.7 + t * 0.6) * Math.sin(gz * 2.1 - t * 0.5));
+            blob.x = p.x + gx;
+            // Raise only the hot seams of the new crater through the
+            // floor's soft depth band. Leave the physical rim, seeded
+            // samples and total parcel count exactly as they were.
+            const vein = fresh ? fresh * clamp01(2.5 * (crust - 0.42)) * (0.61 + 0.39 * grow) : 0;
+            blob.y = oil ? 0.25 + 0.04 * crust : 0.16 + 0.295 * vein;
+            blob.z = p.z + gz;
+            blob.size = blob.sizeEnd = cell * (oil ? 1.74 : steel ? 1.34 : 1.6 - 0.39 * vein);
+            const under = oil ? (0.42 + 0.32 * crust) * (0.52 + 0.48 * grow)
+              : steel ? (0.46 + 0.26 * Math.sin(crust * 6 + t * 1.7)) * (0.7 + 0.3 * grow) : 1;
+            blob.heat = blob.heatEnd = under * (M.heat[0] + (M.heat[1] - M.heat[0]) * age) * (1 - 0.45 * crust * age) * fade;
             Fi.spawn(blob);
             n++;
-          }
-          // the middle: crust patches (darker) drifting over the hot steel
-          for (let gx = -R; gx <= R && budget > 0; gx += cell) {
-            for (let gz = -R; gz <= R && budget > 0; gz += cell) {
-              const d = Math.hypot(gx, gz);
-              if (d > R * 0.82) continue;
-              const crust = clamp01(0.5 + 0.5 * Math.sin(gx * 2.3 + p.id * 1.7 + t * 0.6) * Math.sin(gz * 2.1 - t * 0.5));
-              blob.x = p.x + gx;
-              blob.y = 0.16;
-              blob.z = p.z + gz;
-              blob.size = blob.sizeEnd = cell * 1.6;
-              blob.heat = blob.heatEnd = (M.heat[0] + (M.heat[1] - M.heat[0]) * age) * (1 - 0.45 * crust * age) * fade;
-              Fi.spawn(blob);
-              n++;
-              budget--;
-            }
+            budget--;
           }
         }
+      }
+      blob.oneFrame = false;
+      if (life > 0) {
         // ---- the full ladles: the steel's face at their mouths
         for (const L of ladles) {
           if (!L.full || !standing(L.def)) continue;
@@ -1190,6 +1245,7 @@ function makeAmbience(F, { ladles, beacons, press, vents, furnace, posts, light:
       // ---- the steel pouring down from a burst crucible (a falling stream, not one-frame)
       for (const L of ladles) {
         if (!(L.pourT > 0)) continue;
+        const oil = L.flames && g.fx?.astra?.pass('world-oil')?.revision >= 7 && F.molten.at(L.x, L.z)?.why === 'ladle';
         L.pourAcc += dt * 40 * q;
         while (L.pourAcc >= 1) {
           L.pourAcc -= 1;
@@ -1205,6 +1261,34 @@ function makeAmbience(F, { ladles, beacons, press, vents, furnace, posts, light:
           blob.heat = 1.2;
           blob.heatEnd = 0.9;
           blob.gravity = -9;
+          if (oil) {
+            // Empty the fixture in one spill. Early drops start progressively
+            // lower on the falling front. Reuse the remaining samples as
+            // short, spreading tongues where the oil has landed.
+            const age = M.stream - L.pourT;
+            const flight = 0.34;
+            if (age < flight) {
+              blob.y = Math.max(0.23, blob.y - 6.9 * age - 4.5 * age * age);
+              blob.vy = -6.9 - 9 * age;
+              blob.life = Math.max(0.025, flight - age);
+              blob.heat = 0.72;
+              blob.heatEnd = 0.4;
+            } else {
+              const u = (age - flight) / (M.stream - flight);
+              const width = 1.25 + 4.8 * u;
+              blob.x = L.x + (blob.x - L.x) * width;
+              blob.z = L.z + (blob.z - L.z) * width;
+              blob.y = 0.19 + 0.1 * u;
+              blob.vx += (blob.x - L.x) * 0.55;
+              blob.vz += (blob.z - L.z) * 0.55;
+              blob.vy *= -0.095;
+              blob.gravity = 0;
+              blob.life = 0.35;
+              blob.size = 0.87;
+              blob.heat = 0.78 - 0.22 * u;
+              blob.heatEnd = 0;
+            }
+          }
           Fi.spawn(blob);
           n++;
         }

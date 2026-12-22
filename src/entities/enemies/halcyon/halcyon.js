@@ -67,6 +67,9 @@ export const HALCYON_KIT = Object.freeze({
     // (`?halModel=tripo`: the model's walk / run on the ground, then its skin follows the joints; tripo.js)
     if (d.rig?.root?.userData?.halSkin) {
       (d._tripoClip ??= HalTripoClip.for(d))?.step(d, dt);
+    }
+    if(d.game.fx?.astra?.pass('@boss')?.ink?.uses('city-phase3'))sight08(d);
+    if(d.rig?.root?.userData?.halSkin){
       skinHalcyon(d);
     }
   },
@@ -316,6 +319,7 @@ export class Halcyon extends Duelist {
     this.object3d.rotation.y = this.yaw;
     this.anim.teleported?.();
     this.fx.vanish?.(this, x0, z0, this.position.x, this.position.z, 1);
+    this.game.fx?.astra?.pass('@boss')?.depart?.(this, x0, z0);
   }
 
   /** The transitions' scripted moments (through the windup of their ring). */
@@ -348,6 +352,7 @@ export class Halcyon extends Duelist {
           this.yaw = Math.atan2(e.x - this.position.x, e.z - this.position.z);
         }
         M.burned++;
+        if(e&&this.game.fx?.astra?.pass('@boss')?.ink?.uses('city-phase3'))select08(this,M,e.x,e.y0+e.h*.6,e.z);
       }
       if (u >= 0.8 && !M.dark) {
         M.dark = true;
@@ -614,3 +619,66 @@ export class Halcyon extends Duelist {
 const dodgeAnswer = (tell) => tell === TELL.RED || tell === TELL.BLACK;
 
 export { HERO_SCALE };
+
+// Pose only. Preserve the four world hits and the instantaneous gameplay
+// yaw. The visible figure starts looking toward each intact screen early.
+function select08(d,m,x,y,z){
+ const w=d.game.world,des=w?.destructibles;
+ const n=w?.forest?.screens?.find(sc=>!sc._burnt&&des?.list?.some(p=>p.def===sc.def&&p.state===0));
+ const q=m.aim08??={a:new THREE.Vector3(),b:new THREE.Vector3(),pt:new THREE.Vector3(),
+   local:new THREE.Quaternion(),mat:new THREE.Matrix4(),
+   right:new THREE.Vector3(),forward:new THREE.Vector3(),up:new THREE.Vector3()};
+ q.index=m.burned;q.at=d.time;
+ if(x!=null)q.a.set(x,y,z);
+ else q.a.copy(d.game.player.position).y+=1.24;
+ q.final=!n||m.burned>=4;
+ if(n&&!q.final)q.b.set(n.x,n.y0+n.h*.6,n.z);
+ d._sight08=q;
+}
+// No integration in the draw loop. A repeated draw, a hit pause and a
+// side camera see the same heading at the same combat time.
+function sight08(d){
+ const act=d.brain?.act,m=act?._moment;
+ if(m?.n===3&&!m.aim08)select08(d,m);
+ const q=d._sight08;
+ if(!q)return;
+ const elapsed=d.time-q.at;
+ if((m?.aim08!==q&&!(q.final&&(!act||act.name==='fallingSky')))||elapsed<0||elapsed>1.48){
+   d._sight08=null;return;
+ }
+ const sat=x=>Math.min(1,Math.max(0,x)),ease=x=>{x=sat(x);return x*x*(3-2*x)};
+ const first=q.index===0,end=q.final,from=q.a,to=q.b;
+ if(end)to.copy(d.game.player.position).y+=1.24;
+ const begin=first?.055:end?.145:.119,finish=first?.616:end?.72:.478;
+ const turn=ease((elapsed-begin)/(finish-begin));
+ const look=ease((elapsed-begin+.041)/(finish-begin-.012));
+ const strength=(first?ease(elapsed/.22):1)*(end?1-ease((elapsed-1.02)/.32):1);
+ const center=d.position,az=p=>Math.atan2(p.x-center.x,p.z-center.z);
+ const src=az(from),arc=wrapAngle(az(to)-src);
+ const trunk=src+arc*turn;
+ d.object3d.rotation.y=d.yaw+wrapAngle(trunk-d.yaw)*strength;
+ const r=d.rig,h=r.head;
+ // Uncoil the upper body while sighting rather than shooting from the
+ // bowed head of the kneel or the upturned face of the scream.
+ const chest=r.chest;
+ if(chest){
+   chest.rotation.x*=1-.63*strength;
+   chest.rotation.y*=1-.74*strength;
+   chest.rotation.z*=1-.48*strength;
+ }
+ d.object3d.updateMatrixWorld(true);
+ const origin=q.pt.setFromMatrixPosition(h.matrixWorld);
+ const yaw=p=>Math.atan2(p.x-origin.x,p.z-origin.z);
+ const pitch=p=>Math.atan2(origin.y-p.y,Math.hypot(p.x-origin.x,p.z-origin.z));
+ const y=yaw(from)+wrapAngle(yaw(to)-yaw(from))*look;
+ const x=pitch(from)+(pitch(to)-pitch(from))*look;
+ // Transform the gaze vector through the complete parent, including
+ // the non-uniform scale of the Tripo torso, before orthogonalizing.
+ q.mat.copy(h.parent.matrixWorld).invert();
+ q.forward.set(Math.sin(y)*Math.cos(x),-Math.sin(x),Math.cos(y)*Math.cos(x)).transformDirection(q.mat);
+ q.right.set(0,1,0).transformDirection(q.mat).cross(q.forward).normalize();
+ q.up.crossVectors(q.forward,q.right);
+ q.local.setFromRotationMatrix(q.mat.makeBasis(q.right,q.up,q.forward));
+ h.quaternion.slerp(q.local,strength);
+ h.updateMatrixWorld(true);
+}

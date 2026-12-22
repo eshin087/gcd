@@ -609,6 +609,7 @@ export class TerrainMoves {
       }
       if (until > 0) continue;
       R.done[i] = 1;
+      this.game.fx?.astra?.pass(R.attack)?.splitTile?.(R, i, x, z);
       R.h[i]?.cancel?.();
       R.h[i] = null;
       // it bursts: the tile there torn up and thrown a little way, gold (dust in form 1) out of the hole

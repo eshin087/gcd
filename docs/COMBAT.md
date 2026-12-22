@@ -486,6 +486,8 @@ the sword wrist before a backhand and splits from it as the cut goes out, and en
 line through the body against the blade, out of its path (swings.js `FH`); he walks through them:
 the lead foot changes with every hit. The slam and the charged cleave are two-handed, the free fist
 shown on the grip only once the hand is there (`OFF_SNAP`).
+**Paused for the hero** (ADR-rewards-paused). Boss victories currently teach no techniques. The following draw counter is dormant. Lu Wusheng retains his own attack.
+
 **One Breath** (ADR-146; `ONE_BREATH`, learned by beating the Sheathed, `?tech=draw`): guard, then hold HEAVY
 (on touch: slide from BLOCK onto HEAVY and hold): the draw stance (the iai's coil at the right hip; no moving
 or guarding, a roll leaves it); release: a 5 m blink step along his aim, 46 damage, 0.55 s recovery. A white or
@@ -2430,7 +2432,7 @@ a guard from any side** (as the Lord's).
 | **Rising Tide, sweeping** (forms 2, 3) | red | 20 × 2 m lit 1.1 s; once lit it is dragged up to 40° toward the side you are on at 36°/s (first contact 24, ticks 8) | at range the answer is the ROLL through it (its edge moves 5 – 10 m/s at 8 – 16 m: faster than the hero's sprint, 7.2) |
 | **Twin Tide** (form 3) | red, red | a one-palm beam 16 × 1.4 m lit 0.5 s, then the other palm's, aimed where you are heading (20 each, ticks 8) | off the first line, then do not run straight on |
 | **Thousand-Li Tide** (form 3; 2026-11-22, ADR-150) | red | the sign (two fingers to the brow), and he is 4 m to your side (1.25 rad off your facing, a side drawn), both hands cupped at his hip with the light gathering between them; the line is fixed at 80 % of the 1.45 s windup (0.94 s after he arrives), then a beam 12 x 1.6 m lit 0.5 s (24, knockdown, thrown 6 m; ticks 8); always the cupped hands | roll or sprint off the line at its cue; a held guard pays guard only |
-| **Heaven-Splitting Tide** (form 3, the great spell) | blue (FLARE) | 14 s into form 3 at the earliest, then at most every 35 s: he vanishes to the ring's edge farthest from you; a 2.4 s charge (the light of the whole ring dims, stones rise, a short close look at him); at 80 % of it the line is fixed (its thread runs out); then both palms: a beam 26 × 3.4 m lit 2.2 s that follows you one way at 30°/s up to 40°. Its head: 26, knockdown, thrown 8 m; ticks 12 | **perfect-parry the head: THE CLASH** (below); a plain parry or a block holds it as a block; leave its line before the head (its head is not perfect-dodgeable: a roll through it is a plain dodge); a held guard pays guard only and slides ~3 m/s along it |
+| **Heaven-Splitting Tide** (form 3, the great spell) | blue (FLARE) | 14 s into form 3 at the earliest, then at most every 35 s: he plants his feet where he stands for a 2.4 s charge (ADR-combat-ink) (the light of the whole ring dims, stones rise, a short close look at him); at 80 % of it the line is fixed (its thread runs out); then both palms: a beam 26 × 3.4 m lit 2.2 s that follows you one way at 30°/s up to 40°. Its head: 26, knockdown, thrown 8 m; ticks 12 | **perfect-parry the head: THE CLASH** (below); a plain parry or a block holds it as a block; leave its line before the head (its head is not perfect-dodgeable: a roll through it is a plain dodge); a held guard pays guard only and slides ~3 m/s along it |
 
 **The beams' rules** (`kiBeam.js`). **[hard]** The line is fixed at the cue, never after: from the flare the hero
 has the whole 0.26 s to leave it. The drawn beam ends at a butte on its line (and its strip with it) or
@@ -2443,9 +2445,8 @@ guard opens. While a beam is lit he starts nothing that asks a guard, and the we
 **THE CLASH.** A PERFECT parry of the great beam's head locks the beam on the hero's blade where they
 stand (the blade lock at range: mash attack / guard to push the meter; start 0.5, +0.085 a press, -0.3 /
 s, 3 s, won at the end if at least 0.55); the camera draws back to frame both, his two palms held out,
-the beam grinding on the blade. **Won:** the beam splits past the hero and dies, his posture takes 2 × a
-won lock's (2 × 110 before the Sekiro factor), the blade lock's cinematic, he REELS for 4 s (the hero
-needs ~2.3 s to cross 17 m to him). **Lost:** the beam breaks through: 40 damage, knockdown, thrown 12 m
+the beam grinding on the blade. He holds his position through the lock. **Won:** light travels back up the beam and bursts on his chest. His posture takes 2 × a
+won lock's (2 × 110 before the Sekiro factor), the blade lock's cinematic, he REELS for 4 s. **Lost:** the beam breaks through: 40 damage, knockdown, thrown 12 m
 along it. **[hard]** The clash is never mandatory: leaving the line is always an answer.
 
 **THE PUSH** (the third wave, 2026-11-22). A PERFECT parry of Heaven's Lantern's orb stops it on the
@@ -3115,7 +3116,7 @@ damage. His blows are Tian Lei's strike builders; the limb that strikes is what 
 - **[hard]** **Fairness**: every shot, bolt and brick asks the fairness guard before it flies (it hangs a moment or
   goes uncued and harmless); everything in the air is in the cue ledger.
 
-### The Long Second (his reward, ADR-158)
+### The Long Second (paused for the hero, ADR-158, ADR-rewards-paused)
 Learned on his death. From a held guard, DODGE with no direction: the hero leans back in place (no travel,
 i-frames 0.03 – 0.34 s against the backstep's 0.03 – 0.22, free to cut after 0.24 s). A perfect one slows
 time 0.9 s (the Ghostep's 0.6) and leaves three afterimages; white and heavy blows give a streak pip and no

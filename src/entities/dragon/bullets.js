@@ -712,7 +712,7 @@ export class Bullets {
   /** A lobbed ember reaches the ground: a splash of fire, the ground scorched, the world struck. */
   _landed(b) {
     const d = this.d, K = this.K, W = K.world;
-    BFX.lobLand(d.fx, b.x, b.z);
+    BFX.lobLand(d.fx, b.x, b.z, b);
     const w = d.game.world;
     if (w) {
       LAND_BLOW.fire = W?.landFire ?? 0;

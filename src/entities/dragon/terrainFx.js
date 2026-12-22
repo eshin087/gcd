@@ -232,14 +232,22 @@ export function batBurst(fx, x, z, r, dx, dz, M) {
 
 /** A burning wreck: heat over its disc, climbing (live 1 → 0 as it burns down). */
 export function pyre(fx, st, dt, x, z, r, live) {
+  const split = st.attack === 'fireBrand' && fx.game?.fx?.astra?.pass(st.attack)?.revision === 11;
   st.acc += dt * 26 * r * live;
   let n = Math.min(14, Math.floor(st.acc));
   st.acc -= n;
   while (n-- > 0) {
     const a = Math.random() * 6.283, rr = r * Math.sqrt(Math.random()), hot = Math.random();
+    const px = Math.cos(a) * rr, pz = Math.sin(a) * rr;
+    // Let the fallen trunk carry a ragged, high crest. The whole field
+    // of hot ground still burns out to the actual edge. Same draws,
+    // timestamps and number of random samples as the original wreck.
+    const ridge = split ? Math.max(0, 1 - Math.abs(px * st.dz - pz * st.dx) * 1.65) : 0;
+    const height = split ? 0.48 + 0.93 * ridge : 1;
+    const width = split ? 0.73 + 0.23 * ridge : 1;
     fx._blob(
-      x + Math.cos(a) * rr, rand(0.4, 0.9), z + Math.sin(a) * rr, rand(-0.3, 0.3), rand(1.4, 3.4) * (0.5 + 0.5 * live), rand(-0.3, 0.3),
-      rand(0.35, 0.7), rand(0.9, 1.4) + hot * 0.4, 0.4, (0.42 + hot * 0.16) * (0.6 + 0.4 * live), 0, 1, 1.6,
+      x + px, rand(0.4, 0.9) * height, z + pz, rand(-0.3, 0.3), rand(1.4, 3.4) * (0.5 + 0.5 * live) * height, rand(-0.3, 0.3),
+      rand(0.35, 0.7), (rand(0.9, 1.4) + hot * 0.4) * width, 0.4, (0.42 + hot * 0.16) * (0.6 + 0.4 * live) * (split ? 0.74 + 0.49 * ridge : 1), 0, 1, 1.6,
     );
   }
   // smoke over it as it dies down

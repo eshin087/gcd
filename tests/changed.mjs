@@ -57,8 +57,8 @@ export const RULES = [
   [/^(\.gitignore|\.gitattributes)$/, []],
 
   // the move checks (opt-in, report-only, not in run.mjs; moveChecks.README.md): no task runs them, but
-  // tripohands builds its hero on their harness
-  [file('tests/integration/moveHarness.mjs'), ['tripohands']],
+  // the grip, duel contact and Wild Forks checks also use the move harness
+  [file('tests/integration/moveHarness.mjs'), ['tripohands', 'duelcontact', 'wildforks', 'combatink']],
   // the wyrm polish pass's tail probe (integ's tailflow scenario imports it)
   [file('tests/integration/tailFlow.mjs'), ['integ']],
   [/^tests\/integration\/move(Checks|Record|Metrics|Wyrm)\.mjs$/, []],
@@ -106,6 +106,8 @@ export const RULES = [
   [file('src/audio/deathblowSfx.js'), ['dbsfx']],
   [file('src/ui/changelog.js'), ['changelogcheck']],
   [file('src/ui/changelogPanel.js'), ['changelogcheck']],
+  [file('src/dev/astraLessons.js'), ['astrapractice']],
+  [file('src/dev/astraPractice.js'), ['astrapractice', 'integ', 'records']],
   [dir('src/dev'), ['integ']],
 
   // everything else under src/ (core, combat, the hero, the duelist engine, render, ui, audio, game,

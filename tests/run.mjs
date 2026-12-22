@@ -127,13 +127,18 @@ const TASKS = [
   ['dragonProps', ['tests/integration/dragonProps.mjs', '.', 'all'], {}, 39],
   ['dggrass', ['tests/integration/dgGrass.mjs', '.'], {}, 1],
   ['dpfloor', ['tests/integration/dpfloor.mjs', '.', 'all'], {}, 16],
+  ['astrapractice', ['tests/integration/astraPractice.mjs', '.'], {}, 8],
   ['records', ['tests/integration/records.mjs', '.', 'all'], {}, 1],
   // every boss against the combat standard's floors (ADR-combat-standard)
   ['standard', ['tests/integration/standard.mjs', '.'], {}, 3],
+  ['combatink', ['tests/integration/combatInk.mjs', '.'], {}, 18],
+  ['wildforks', ['tests/integration/wildForks.mjs', '.'], {}, 10],
+  ['duelcontact', ['tests/integration/duelContact.mjs', '.'], {}, 32],
   ['autoq', ['tests/integration/autoq.mjs', '.', 'all'], {}, 1],
   ['bosshero', ['tests/integration/bosshero.mjs', '.'], {}, 1],
   // the Tripo hero's hands: every hand and arm bug the owner found, held by a number (ADR-tripo-hands-test)
   ['tripohands', ['tests/integration/tripohands.mjs', '.'], {}, 6],
+  ['gripreset', ['tests/integration/reverseGripReset.mjs', '.'], {}, 3], // interrupted finisher, reset and next contact
   ['bodyskin', ['tests/integration/bodyskin.mjs', '.'], {}, 6], // (the Tripo hero's skinned body, ?tripoSkin=b: ADR-tripo-body-skin)
   // every level's boss through its suite's `bossmotion` with the hard bars asserted (ADR-302), in three parts of three
   // bosses so the shares can spread them: as one task (~8 min on a shared CI runner) it pushed a share past the

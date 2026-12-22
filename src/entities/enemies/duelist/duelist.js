@@ -15,6 +15,7 @@ import { DuelFx } from './fx.js';
 import { closestOnSegments } from '../../../combat/clashFx.js';
 import { counterChainOn } from '../../../combat/flashChain.js';
 import { impactK } from '../../../combat/impact.js';
+import { crossingFx } from '../../../combat/duelContact.js';
 import { calmBossFlash } from '../../../combat/impactCalm.js';
 import { HitReact } from './react.js';
 import { CONTACT as STRIKE, ContactBody, contactOn, contactReach, contactStep, findContact } from '../../../combat/contact.js';
@@ -354,6 +355,7 @@ export class Duelist {
       S.fresh = true; // the contact frame draws it at full strength: the countdown starts next frame
     }
     const px0 = this.position.x, pz0 = this.position.z;
+    if (o.swing && !(reel > 0) && !this.broken) this.game.duelContact?.hit(this, dx, dz, heavy || crit);
     // (a flurry's blows do not shove him: its cuts cross where he STANDS, and a shove from a new
     // side every quarter second read as him jumping about. He jolts, and reels where he is)
     if (this.mode !== 'broken' && this.position.y < 0.2 && !(reel > 0)) this.moveBy((dx / l) * hs.push, (dz / l) * hs.push);
@@ -409,6 +411,7 @@ export class Duelist {
     }
     if (this.mode === 'broken' || this.broken) return dmg;
     if (crushed) {
+      this.game.fx?.astra?.pass('fx-break')?.guardSplit?.(this._hilt);
       this.emit('dragon:stagger');
       this.fx.guard(this._hilt.x, this._hilt.y, this._hilt.z, { heavy: true, deflect: true });
       this.brain.startReact('stagger');
@@ -1199,7 +1202,8 @@ export class Duelist {
       y = point.y;
       z = point.z;
     }
-    this.fx.guard(x, y, z, { heavy, deflect, e1, e2, spray });
+    crossingFx(this.game, what === 'armor' ? null : this, 'ward', x, y, z, { heavy, deflect, e1, e2, spray },
+      (cx, cy, cz, effects) => this.fx.guard(cx, cy, cz, effects));
     this.emit('dragon:guard', { heavy, deflect });
     // steel on steel: a freeze, a kick, his blade jolted
     this.hitstop(deflect ? G.deflectStop ?? 0.1 : heavy ? G.clashStop * 1.6 : G.clashStop, 0.03);

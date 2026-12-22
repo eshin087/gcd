@@ -507,7 +507,14 @@ export function nullCharge(F, d, k, blue, red) {
   const ox = Math.cos(th) * sep, oz = Math.sin(th) * sep;
   const B = isPt(blue) ? S.v.set(Number(blue.x), Number(blue.y), Number(blue.z)) : S.v.set(C.x + ox, C.y, C.z + oz);
   const R = isPt(red) ? S.w.set(Number(red.x), Number(red.y), Number(red.z)) : S.w.set(C.x - ox, C.y, C.z - oz);
+  const ink05=F.game.fx?.astra?.pass('@null')?.ink;
+  if(ink05?.uses(d.brain?.act?.name==='lastNull'?'veil-lastNull':'veil-violetNull')){
+    d.handPoint('L',B);d.handPoint('R',R);
+    const w=clamp01((k-.33)/.67);
+    B.lerp(R,w*.67);R.lerp(B,w*.69);
+  }
   const bx = B.x, by = B.y, bz = B.z, rx = R.x, ry = R.y, rz = R.z;
+  F.game.fx?.astra?.pass('@null')?.converge?.(B, R, k);
   const mx = (bx + rx) / 2, my = (by + ry) / 2, mz = (bz + rz) / 2, lf = F._frame();
   const fdt = Math.max(0, Math.min(0.1, fin(F.game.fxDt, 0.016)));
   const p = d?.position, px = fin(p?.x, mx), pz = fin(p?.z, mz);
@@ -656,6 +663,7 @@ function segOf(seg, out) {
   return out;
 }
 
+const NULL_SKIN = [-.438, .438];
 export function nullBeam(F, seg, k) {
   tone();
   const S = F._spellState, G = segOf(seg, S?.seg);
@@ -667,10 +675,16 @@ export function nullBeam(F, seg, k) {
     F._say('wjNullBeam', (G.ax + G.bx) / 2, (G.az + G.bz) / 2, 1.2);
   }
   N.beamSeen = now;
+    const stage=F.game.fx?.astra?.pass('@null')?.ink;
+    if(stage?.uses(F.game.dragon?.parts?.spells?.lit?.last?'veil-lastNull':'veil-violetNull'))return;
   k = clamp01(fin(k, 0.5));
   const I = clamp01(k < 0.07 ? k / 0.07 : k > 0.86 ? (1 - k) / 0.14 : 1), ws = 0.35 + 0.65 * Math.sqrt(I);
   if (!(I > 0.005)) return;
-  const bore = nullLook() === 'b';
+  const em = F.game.fx?.astra?.pass('@null');
+  const lit = F.game.dragon?.parts?.spells?.lit;
+  const slit = !!(lit && em?.singleExposure && em.allows(lit.last ? 'lastNull' : 'violetNull'));
+  const bore = !slit && nullLook() === 'b';
+  const splitCore = slit && em.ink?.on && !em.ink.pick?.[lit.last?'veil-lastNull':'veil-violetNull'] && (!em.ink.key||em.ink.key===(lit.last?'veil-lastNull':'veil-violetNull'));
   const y = Number.isFinite(G.y) ? G.y : bore ? NUL.yBore : NUL.y;
   const { ax, az, bx, bz, L, w } = G, ux = (bx - ax) / L, uz = (bz - az) / L, cx = -uz, cz = ux;
   const V = visible(F, ax, y, az, bx, y, bz, S.vis);
@@ -681,15 +695,15 @@ export function nullBeam(F, seg, k) {
       // the pale core, written on the letter grid (lines one row apart across it, as the camera sees it)
       const C = F._across(ux, 0, uz), Sc = F._screen(ax + ux * (s0 + s1) * 0.5, y, az + uz * (s0 + s1) * 0.5);
       const row = Sc.ok ? Sc.mpp * Sc.ch : 0.2;
-      const half = bore ? 2 : 1;
+      const half = splitCore ? 0 : bore ? 2 : 1;
       for (let j = -half; j <= half; j++) {
-        const aj = Math.abs(j), h = (aj === 0 ? 1.15 : aj === 1 ? 0.72 : 0.5) * Math.min(1, I * 1.4), off = j * row * 0.98;
+        const aj = Math.abs(j), h = (splitCore ? 0.54 : aj === 0 ? 1.15 : aj === 1 ? 0.72 : 0.5) * Math.min(1, I * 1.4), off = j * row * 0.98;
         const x0 = ax + ux * s0 + C.x * off, y0 = y + C.y * off, z0 = az + uz * s0 + C.z * off;
         F._ink(x0, y0, z0, ax + ux * s1 + C.x * off, y + C.y * off, az + uz * s1 + C.z * off, 0, h, 0, h, 0, aj === 0 ? K_STEEL : K_VOID);
       }
       // the body: stations along it
       const step = Math.max(0.45, L / NUL.step), t = now;
-      const across = bore ? [-0.42, -0.2, 0.2, 0.42] : [-0.38, -0.13, 0.13, 0.38];
+      const across = slit ? NULL_SKIN : bore ? [-0.42, -0.2, 0.2, 0.42] : [-0.38, -0.13, 0.13, 0.38];
       const size = Math.max(0.5, w * ws * 0.34), ov = Math.min(1, (2.7 * step) / size);
       for (let s = s0 + step * 0.5, i = 0; s < s1; s += step, i++) {
         const flow = Math.sin(s * 0.7 - t * 30), x0 = ax + ux * s, z0 = az + uz * s;
@@ -701,12 +715,12 @@ export function nullBeam(F, seg, k) {
             const h = (0.2 - 0.1 * Math.abs(b) * 2 + 0.04 * flow) * I * ov;
             F._blob(x0 + C.x * off, y + C.y * off, z0 + C.z * off, 0, 0, 0, lf, size, size, h, h, K_VOID);
           } else {
-            const h = (0.16 + 0.04 * flow) * I * ov;
+            const h = (slit ? .067 + .035 * flow : .16 + .04 * flow) * I * ov;
             F._blob(x0 + cx * off, y, z0 + cz * off, 0, 0, 0, lf, size, size, h, h, K_VOID);
           }
         }
         // the floor along it lit violet
-        if (i % 2 === 0) for (const b of [-0.3, 0, 0.3]) F._blob(x0 + cx * b * 2 * hw, GROUND_Y, z0 + cz * b * 2 * hw, 0, 0, 0, lf, Math.min(2.4, w * 0.4), Math.min(2.4, w * 0.4), 0.1 * GROUND_GAIN * I, 0.1 * GROUND_GAIN * I, K_VOID);
+        if (!slit && i % 2 === 0) for (const b of [-0.3, 0, 0.3]) F._blob(x0 + cx * b * 2 * hw, GROUND_Y, z0 + cz * b * 2 * hw, 0, 0, 0, lf, Math.min(2.4, w * 0.4), Math.min(2.4, w * 0.4), 0.1 * GROUND_GAIN * I, 0.1 * GROUND_GAIN * I, K_VOID);
       }
       if (!bore) {
         // the slab's hard edges: crisp violet strokes along both sides, low and high
@@ -769,6 +783,7 @@ export function nullEnd(F, seg) {
     F._ink(ax + ux * s0, 0.9, az + uz * s0, ax + ux * s1, 0.9, az + uz * s1, 0.18, 1.0, 0, 1.0);
   }
   const tr = S.trenches.find((q) => !q.alive) ?? S.trenches[0];
+  tr.quiet=F.game.fx?.astra?.pass('@null')?.ink?.uses(F.game.dragon?.parts?.spells?.lit?.last?'veil-lastNull':'veil-violetNull');
   tr.alive = true;
   tr.t = 0;
   tr.T = 3.2;
@@ -784,6 +799,7 @@ export function nullEnd(F, seg) {
 }
 
 function trenchDraw(F, S, tr, fdt) {
+    if(tr.quiet)return;
   const f = clamp01(tr.t / tr.T), h0 = 0.3 * GROUND_GAIN * Math.pow(1 - f, 1.4);
   if (!(h0 > 0.01)) return;
   const L = Math.hypot(tr.bx - tr.ax, tr.bz - tr.az);
