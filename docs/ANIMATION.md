@@ -243,6 +243,22 @@ snaps. Check your reading against their eye early, with a film of what you think
     forearm lies level across the front of the chest at shoulder height (the hand 0.42 m ahead of it), so from the
     game camera, above and in front of him, the hand is drawn over the chest. That may be the "clipping" seen there;
     it is the pose (`COIL.lH`), untouched by `?freeWrist`, and left for the owner.
+- *A limb that crosses half a metre in ONE frame* (2026-12-22, ADR-limb-memory, `?limbs=a`; the owner's word: pops at the
+  joins). Every move of the nine duelists read joint by joint, frame by frame: 150 times in 174 moves. **None of the three causes is
+  in a move's keys**, so moving keys does not mend it:
+  - **A pose tried out leaves its memory behind.** The contact search poses the boss at another moment of his clip and
+    reads the strike. The animator then remembered THAT pose's elbow and knee sides and feet. Look 0.14 s before a close blow
+    and at the end of the hold after it: a jump at those two places is this. Fix: save and put back round every probe.
+  - **Too little time to draw back** in a string: the next wind-up's hold gives it (`followTime.js`), never the approach.
+  - **Feet let go in one frame** as a rush or a leap begins: over 0.1 s instead (`feetRelease`).
+  - **Look at a film before trusting the count.** Leaving the cloth out of the tried-out poses was "cleaner", and a cape then swung wide over
+    the body that strikes; every number was green. The cloth keeps reading them.
+  - Find one: a joint's step in this frame against the frames on both sides of it (a fast limb is fast for several frames, a jump for one).
+- *A punch that is a hook* (2026-12-22, ADR-straight-punch, `?straight=a`; the owner, 2026-11-30: Snap Jab "needs to be a straight
+  attack", Fox Bite "make the right arm be straight more"). The keys BEFORE the contact were straight. The arc came from
+  the keys after it, which turn with the chest as he draws back (the fist left its line by 34 degrees), and the bent elbow from
+  standing too close: the contact stops the fist at the hero's body and folds what is left of the arm. So key a straight punch from
+  the shoulder, on one line out AND back, and stop the step where the arm is long (here 24 cm further out).
 - *The hero's parry reads as backing away* (2026-11-30, ADR-307; the owner: "the motion should look like its
   knocking the sword away not retreating"). The cause is where the blades are drawn meeting, not the pose's keys:
   at the parry a duelist's blade already runs past the hero (his point up to 1.2 m behind the hero's chest), the

@@ -3238,7 +3238,7 @@ lit window and burns).
 | Meet and Greet | 1 | N 0.53 jab, 13 · N 0.36 slap, 13 · B+flare 0.42 straight right, 20 | 0 – 3.6 · 3 · [2.4, 1.6, 1.1] |
 | Backhand | 1 | B 0.62 + a bait hold of 0.08 – 0.3, 22, knockback 5 | 0 – 3.2 · 4 · [1.6, 1.1, 0.8] |
 | Smile for the Cameras | 1 | the counter stance (arms spread, chin up): a cut into it is caught; then N 0.50 cross, 14 · B 0.40 palm, 22. Nothing cut: he stands open 0.8 s | 0 – 3.2 · 11 · [0.8, 0.5, 0] |
-| The Stare | 1 | B 1.0 (fixed), his eyes: the line fixed at 0.76 of the windup, lit 0.9 s, 22 x 1.0 m; first contact 20, then ticks of 7 (3 at most). Guard: guard, never health. Parry: it turns off the blade and rakes the set beside the hero. PERFECT parry: back into his eyes (50, 34 posture, he drops and reels 1.6 s) | 2.5 – 14 · 7 · [1.5, 1.0, 0.8] |
+| The Stare | 1 | B 1.0 (fixed), his eyes: the line fixed at 0.76 of the windup (`?commit=a`: at its glint), lit 0.9 s, 22 x 1.0 m; first contact 20, then ticks of 7 (3 at most). Guard: guard, never health. Parry: it turns off the blade and rakes the set beside the hero. PERFECT parry: back into his eyes (50, 34 posture, he drops and reels 1.6 s) | 2.5 – 14 · 7 · [1.5, 1.0, 0.8] |
 | White Glare | 1 | R 1.1 (fixed): lit at the cue, swept level at 1.15 m through 110 deg so it crosses the hero's bearing (fixed at the cue) at the impact; 30 m; one hit, 24, knockdown. Safe: rolled through, behind cover, inside 2.2 m of him | 2.4 – 16 · 8 · [1.2, 1.1, 0.9] |
 | Fly-By | 1 | he backs off 14 – 18 m (0.55 s), then a pass at chest height, 40 m/s, through the hero's spot: B+flare 0.70, 22. Parried: the crash. Phase 2: two passes; phase 3: three, the last R 26 (a perfect dodge: the crash) | 0 – 12 · 6 / 7 / 8 · 1.6 / 1.6 / 1.4 (one move per phase) |
 | Curbside | 1 | he lands by the nearest car (a barrier, a lamp post, a slab of the road), lifts it one-handed (1.0 s), throws it: B, 22, cued on the car flashLead before it lands. Parried: cut in two, its halves go up behind the hero (the hero's: they hurt him if he stands there). Rolled: it lands and goes up | 3 – 16 · 9 · [1.2, 1.0, 0.8] |
@@ -3765,7 +3765,8 @@ combo and the player is really far, they look stupid ... hitting empty air and l
 movement, up to 0.5 s ahead) and checks what the blow can still reach. For the duelists that is the zone, the
 step-in left and the dash not yet spent. For the wyrm it is how far from its root that kind of hit has ever met
 the hero: claws 10.6 m, bites 12.2, the overhead and the wing slam 13, the tail 11.5 - 15.8, wings 15.5 (the most
-measured, `whiff.mjs` GCD_WREACH). Past it by the margin (0.5 m; the wyrm 0.6) the blow is **not thrown**: no
+measured, `whiff.mjs` GCD_WREACH). (With `?commit=a`, below, a duelist's straight blow is aimed at the hero himself, not
+ahead of him; this watch still leads him.) Past it by the margin (0.5 m; the wyrm 0.6) the blow is **not thrown**: no
 glint, no hit, as an unthrown feint. The glint is the line (**[hard]**, rule 2): a blow whose cue has shown is
 always thrown, so a hero who leaves after the glint still sees that one blow land on empty air, but never the
 next. The later blows of a string are watched from the first frame of their windup. A counter and a flurry's
@@ -3831,6 +3832,41 @@ defender who roams 2.5 - 9 m) hold their bounds.
   leaves after the glint still sees one blow at air, never two in a row.
 - **Bai Wuji against the stander, 6 %** (3 of 47 blows: Three Count, the Azure Yank): small samples. He watched
   before this pass (ADR-241), and so did Tian Lei, Xin Yi and the False Saint.
+
+## A straight blow keeps its line (2026-12-22, ADR-straight-line; `?commit=0|a`, `0` until the owner picks)
+*Kind:* a proposal behind a switch; its numbers are tuning. The nine duelists.
+
+**Today** a duelist aims every blow at where the hero will be, until its last moment. A thrust turns after a hero who runs
+round him as surely as a sweep does, so what a wind-up looks like does not say where it is safe to stand.
+
+**With `a`:**
+- a blow whose zone is a **line** (a thrust, a straight kick, a charge, a bolt or a shot along the floor) goes for the spot the hero
+  stood on at its glint, wherever it is thrown from. How far along that line the hero is, is still followed, so the step-in and the
+  dash go as deep as before. A step to the side is an answer;
+- up to the glint he faces the hero, not the place the hero runs to;
+- every straight blow, a move's first or the last of a string: one rule, so that a thrust means the same thing wherever it comes;
+- **arcs, rings, leaps, thrown and called things** are aimed as before: for a wide swing the answers stay the guard, the
+  parry and the roll;
+- **a hero who guards or parries is met as before**: he means to meet the blow, so it comes to him (the boss turns onto him over the time
+  that is left). A parry out of a run round him works as often as today. The same for a hero the blow before has staggered: being
+  thrown aside is no step aside;
+- **a roll at the last moment is a perfect dodge whichever way it goes**, though the blow no longer follows him: it is judged where he left
+  its line (`rolledOut`; a roll aside 73 -> 93 %, out of a run round him 64 -> 86 %);
+- a hero who runs **straight away** is caught as before (**[owner, 2026-11-12]**: he must not be kited).
+
+| % of 124 first blows that hurt a hero who ..., 0 -> `a` | stands | runs aside | sprints aside | turns back at the glint | runs away |
+|---|---|---|---|---|---|
+| straight (27) | 100 -> 100 | 81 / 85 -> 15 / 19 | 70 / 70 -> 4 / 4 | 81 / 78 -> 70 / 67 | 96 -> 96 |
+| wide (85) | 100 -> 100 | 82 / 82 -> 82 / 82 | 76 / 74 -> 75 / 73 | 84 / 81 -> 84 / 81 | 92 -> 92 |
+| rings and landings (12) | as before | | | | |
+
+(Left / right. Thrown from 2.6 m, the hero doing one thing from the first frame of the wind-up.) About one blow in four is straight.
+Whole fights in every phase, hits for every 100 blows: a hero who only circles and never guards 100 -> 90, one who sprints round him
+92 -> 80.
+
+**For a new move:** give a thrust `zone: { kind: 'line' }` and a sweep an arc, as they are drawn. That word now decides whether a
+step to the side is an answer. A line drawn broad still catches him: the Lord's Grasp and Sever and Crushing Dark (2.2 - 2.4 m
+across), Tian Lei's Rising Tide (a wave); so does Xin Yi's Borrowed Wall, which comes from behind him.
 
 ## The slam: a blow throws him into the set (2026-12-05, ADR-arena-throws; `?slam=a`, on by default, the owner's pick; `?slam=0` off)
 *Kind: **[owner, 2026-12-05: the slam] both blows throw him, on by default** (the charged cleave and the riposte's

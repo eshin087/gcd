@@ -1,0 +1,39 @@
+## ADR-limb-memory — A pose only tried out leaves nothing behind, behind a switch (2026-12-22)
+
+**Context.** Every move of the nine duelists (174) was read frame by frame, joint by joint. 150 times an elbow, a knee, a
+foot, a hand or the head crossed 22 cm (a hand or a foot 30) to 1.3 m in ONE frame with next to nothing before and after
+it. The owner's word for it is a pop at a join. Traced to the first wrong frame, three causes, all in the shared engine:
+
+1. **The pose tried out.** To find where a blow will meet the hero (CONTACT, ADR-259) the engine poses the boss at another
+   moment of his clip, reads the strike, then poses the frame. The animator remembers from pose to pose which side of its
+   line each elbow and knee was on, which foot stands where, which one is mid-step. The tried-out pose overwrote it, so
+   0.14 s before a close blow, and again as the hold after it let go, a limb started from where it had never been drawn.
+2. **Too little time to draw back.** A blow in a string whose follow-through is cut short by the next wind-up had one or two
+   frames to bring a limb back from full stretch.
+3. **Let go all at once.** As a rush passes 9 m/s or a leap leaves the floor, both feet became the clip's in one frame.
+
+**Decision.** `?limbs=0|a` (default `0`, awaiting the owner; read live, from his next move; the Lab's LOOKS row):
+
+- `duelist/limbMemory.js`: what the animator remembers of the last DRAWN pose is saved before a pose is tried out and put
+  back after it. While a blow is held at its contact, that memory and the frame's time belong to the held pose.
+- `duelist/followTime.js`: a limb that would be yanked back faster than 20 m/s gets the time to come back at 13, taken from
+  the hold of the next wind-up, never from its last approach to the hero.
+- `anim.js` `opts.feetRelease(fi)`: a foot leaves the floor over 0.1 s, never past the contact of a blow it strikes itself.
+- **His cloth is left as it was.** It reads the tried-out poses too, and that accident keeps a cape close behind him. The first
+  version left them out: the Lord's cape swung wide at every blow and hid the body that strikes, on a film, with every number
+  green. `HeroAnimator.update` has a fourth argument for it, `clothDt`.
+
+**Consequences.**
+
+- With `a`: 150 -> 81 jumps in the 174 moves, the longest 133 -> 100 cm. By cause: the pose itself 90 -> 56, a knee or an elbow
+  flipping over 41 -> 8, the contact's hold 19 -> 17. What is left is mostly Xin Yi's spins (30 of the 56) and the hold at a
+  contact, the owner's pick, left alone.
+- No blow moves: 334 contacts of all nine, the same moment, the same place under his feet, the same 324 hits on a standing hero. In
+  11 of them the striking hand or foot is drawn more than 2 cm from where it was, up to 76 cm along a fast blade's swing, as the
+  contact search meets the hero a hundredth of a second later on the way.
+- PR 368 (`?bossBody=`, its `joins` piece) mends the first cause too, inside its own layer. With both on, both save and put back the
+  same memory, one inside the other; which of the two stays is decided once the owner has picked there.
+- Three loops were used on this, as the animation rules allow. Blind readers of Xin Yi's Long Lesson no longer see its two worst
+  jumps, and still see two smaller ones at the hits.
+- `tests/integration/clarity.mjs` holds the worst moves of each boss: the same contacts and hits, no jump longer than before,
+  the memory untouched by a pose tried out.

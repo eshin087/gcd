@@ -1,0 +1,68 @@
+## 2026-12-22 — Boss fights that are clearer and fairer, four switches (claude/boss-clarity, ADR-fighters-apart, ADR-straight-line, ADR-limb-memory, ADR-straight-punch)
+
+**The goal.** The owner, away from the PC: "what other improvements can you make to this game in terms of animation, models, and
+combat ... focus on polishing all the existing content and making the game feel legit, fun, good visual and combat clarity". A PR of
+its own, beside PR 368 (the bosses' body) and PR 369 (Halcyon), based on `main`, nothing on until the owner has picked.
+
+**How the four were chosen.** Eleven fights were filmed at the game's camera and every duelist's every move read: the light of the
+letters, whether a wind-up shows, where each blow goes when the hero steps, how far each joint moves in each frame. Four things
+stood out for a player: boss and hero are equally dark in front of a brighter stage; a thrust turns after a hero who
+steps aside as surely as a sweep; limbs cross up to 1.3 m in one frame; and two of the owner's own notes (Snap Jab, Fox
+Bite) were still true. The models were looked at too and left alone.
+
+**What changed,** each behind its switch (default `0`, today's game):
+
+- `?apart=a|b` (`render/apart.js`, the ASCII pass): the boss lit in his own colours where he is dark, a dark gap round both
+  bodies; `b` also turns the scenery down while the fight is on. Ten levels, not the wyrm's.
+- `?commit=a` (`duelist/commit.js`): from its glint on a straight blow goes for the spot the hero stood on. Wide swings, rings and leaps
+  as before, and running straight away still saves no one. A roll out of it at the last moment is a perfect dodge whichever way it goes, and it still
+  comes to a raised guard or a parry: nothing a player does today stops working.
+- `?limbs=a` (`duelist/limbMemory.js`, `followTime.js`, `anim.js`): a pose only tried out leaves nothing behind, a yanked limb gets
+  the time to come back, a rush lets the feet go over 0.1 s.
+- `?straight=a` (`duelist/straight.js`): Tian Lei's Snap Jab goes out and back on one line; Wen Yao's Fox Bite lands and is held
+  with a long arm.
+
+**Measured** (today -> on): a straight blow hurts a hero who runs aside 81 - 85 % -> 15 - 19 %, one who sprints aside 70 -> 4 %; wide blows
+82 -> 82 %. About one blow in four is straight; whole fights against a hero who only circles: hits for every 100 blows 100 -> 90. A last-moment roll aside out of a straight blow is a perfect dodge 73 -> 93 % of the time. One-frame jumps in 174 moves 150 -> 81, the longest 133 -> 100 cm. Snap Jab side to side 49 -> 9 cm; Fox Bite's elbow at the blow
+119 -> 158 - 166 degrees. All 334 contacts of the nine at the same moment with the same result with `limbs`. No cost to the frame.
+
+**What the numbers missed.**
+- `limbs` first left the cloth out of the tried-out poses, which is cleaner. On the film Varr Nihil's cape then swung wide at every blow
+  and hid the arm that strikes. Every number was green. Today's cloth is close to him by the same accident that makes the elbow
+  jump; the cloth keeps it now.
+- "Every blow lands with the same result" was first checked by lost health, with the hero unable to lose any: zero against zero. It
+  counts the hurt events now. A check that cannot fail is not a check: break the thing once and see it go red.
+- The first `commit` held his heading from the glint on. The dodge table (first blows of phase 1) was fine; the full suites, run with
+  the switches ON, were not: Xin Yi's Turning Wheel cartwheels aside before it fires and went past a hero who had not moved. It aims at the
+  spot now, and a check walks every straight blow of every phase. Run the old suites with a new switch on, not only off.
+- The same run found the worst one: with a blow that no longer follows him, a hero who rolls aside at the last moment has left its line when
+  it lands, so the game never asked him and the perfect dodge was gone (73 -> 50 % aside, 76 -> 6 % for a roll back out of a run round
+  him). Anselm's training situations "Perfect dodge" went red; the dodge table called the same rolls a success, since nobody was hurt.
+  The parry had the same hole (out of a run round him 79 -> 10 % met). When a change lets the hero get away, count what he EARNS as well as
+  what hurts him. First tried: let the boss keep turning after the glint at 40 - 100 % of the hero's pace. It gave back a third of the
+  parries and up to 41 % of the hits. What the hero DOES is the better signal: running is leaving, a guard is staying.
+- `commit` first left out the quick blows inside a string. Counted in whole fights, that was most of Shen Hui's, Xin Yi's and Lu Wusheng's
+  thrusts: the rule reached 6 % of the blows of the first duelist a player meets, and the same thrust turned after him one time and
+  not the next. One rule for all of them passed every check the careful one did. And the "whole fights in every phase" were phase 1
+  four times over: the script asked for a phase the boss never took. Print the phase you are in.
+- The first strengths of `apart` looked right as numbers and did next to nothing at the game's camera.
+- With `limbs=a` Xin Yi's suite says his planted feet slide a third more. It builds the older figure; there a foot that was let go
+  jumped in one frame, which the measure skips, and now travels over six, which it counts. As the game ships, the feet of the nine slide
+  271 -> 250 m over all their moves. Measure what ships before believing a bar that was not made for it.
+
+**With the switches off** 130 of 132 pictures from eleven levels are the same to the pixel as before, and the other two the build before does not
+draw the same twice either; every fight goes the same way.
+
+**Read blind.** Six readers, one a version, who knew neither the move nor that there were two. Xin Yi's Long Lesson: the two
+worst jumps of today's are not in the new one's notes, two smaller ones at the hits are. Fox Bite: "flat, then a small upward hook" -> "a flat line
+... arm at full reach". Snap Jab: "the arm then swings out to his left" -> "goes straight out at shoulder height and back". Neither
+punch has a wind-up they could read; that is in the plan.
+
+**Open.** The owner's five picks (`?freeWrist=`, built before, is on the same page). `docs/roadmap/2026-12-22-boss-clarity.md`.
+
+**Files:** `src/render/apart.js`, `src/entities/enemies/duelist/{commit,limbMemory,followTime,straight}.js` (new);
+`src/render/pipeline.js`, `src/main.js`, `src/entities/player/anim.js`, `duelist/{brain,duelist,realise,lookSwitch}.js`,
+`ascendant/motion.js`, `thousandFox/{limbs,moves}.js`, `halcyon/glare.js`, `src/dev/labLooks.js`; `tests/{run,changed,changedcheck}.mjs`.
+
+**Tested by:** `node tests/integration/clarity.mjs .` (run.mjs `clarity 1/3 .. 3/3`), all nine duelists; the bosses' own suites with the
+switches off and on.
