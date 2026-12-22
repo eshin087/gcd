@@ -814,6 +814,9 @@ export class StarlessLord extends Duelist {
         _v.set(this.position.x + Math.sin(this.yaw) * r, 0.4, this.position.z + Math.cos(this.yaw) * r);
         this.fx.lightning(h.x, h.y, h.z, _v.x, _v.y, _v.z, 1.1, true);
       }
+      const ink = this.game.fx?.astra?.pass('@boss');
+      if (a?.name && (a.name === 'voidBolt' && ink?.revision >= 8 || ink?.allows?.(a.name)))
+        ink.signatures?.spellOrigin(a.name, h, _v);
       this.specialFx?.bolt(h, _v); // (?boltFx: its look over the bolt)
       this.emit('dragon:explosion', { x: h.x, z: h.z, radius: 2 });
     }
@@ -991,6 +994,7 @@ export class StarlessLord extends Duelist {
     this.yaw = Math.atan2(s.p.x - this.position.x, s.p.z - this.position.z);
     this.anim.teleported?.();
     this.fx.blinkTrail(x0, z0, this.position.x, this.position.z);
+    this.game.fx?.astra?.pass('@boss')?.depart?.(this, x0, z0);
   }
 
   // ---------------------------------------------------------------- the second pass (core)

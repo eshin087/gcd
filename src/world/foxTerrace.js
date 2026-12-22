@@ -249,8 +249,17 @@ function buildCharmPost(rng, x, z, yaw) {
   bar.translate(0, H - 0.32, 0.1);
   wood(bar, 1.25);
   // the strips: thin boards cut in steps, hanging from the bar
+  const ties = [], pose = new THREE.Matrix4().makeRotationY(yaw).multiply(new THREE.Matrix4().makeRotationX(lean));
   for (const sx of [-0.52, -0.2, 0.2, 0.52]) {
     const L = range(rng, 0.42, 0.62);
+    // Keep the two local edges of each slip through the geometry merge.
+    // Their anchors rotate with the real post until the timber lands.
+    const a = new THREE.Vector3(sx, H - 0.38, 0.15);
+    const b = a.clone();
+    b.y -= L;
+    a.applyMatrix4(pose);
+    b.applyMatrix4(pose);
+    ties.push(a, b);
     const s = prep(new THREE.BoxGeometry(0.075, L, 0.018, 1, 4, 1));
     const p = s.attributes.position;
     for (let i = 0; i < p.count; i++) {
@@ -278,7 +287,7 @@ function buildCharmPost(rng, x, z, yaw) {
   stub.rotateY(yaw);
   stub.translate(x, 0, z);
   carve(stub, { col: facetCol(WOOD, 0.8), ao: 0.7 });
-  return { geos, stub: [stub] };
+  return { geos, stub: [stub], ties };
 }
 
 // ---------- assembly ----------
@@ -424,7 +433,7 @@ function buildTerrace(U, colliders) {
     const p = at(a, T.postR);
     const c = buildCharmPost(rng, p.x, p.z, a + Math.PI + range(rng, -0.2, 0.2));
     breakables.push({
-      kind: 'charmPost', mat: 'wood', look: 'prop', x: p.x, z: p.z, r: 0.22, h: geosHeight(c.geos), geos: c.geos, colliders: [colliders.add(p.x, p.z, 0.2, 'trunk')],
+      kind: 'charmPost', ties: c.ties, mat: 'wood', look: 'prop', x: p.x, z: p.z, r: 0.22, h: geosHeight(c.geos), geos: c.geos, colliders: [colliders.add(p.x, p.z, 0.2, 'trunk')],
       broken: { geos: c.stub, r: 0.14 }, lift: 1, cover: false,
     });
   }

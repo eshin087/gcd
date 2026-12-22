@@ -278,6 +278,7 @@ export function passLine(F, S, ax, az, bx, bz, k) {
 /** The white-hot cutting line, his eye (a) → where it meets the floor (b), k its strength (every frame).
  *  A white core, a fainter steel stroke either side, the foot molten (fire), sparks spat back, smoke. */
 export function laser(F, S, ax, ay, az, bx, by, bz, k) {
+  F.game.fx?.astra?.pass('@beam')?.saintBeam?.('laser', ax, ay, az, bx, by, bz, .32, k);
   if (!F.fire || !Number.isFinite(ax + ay + az + bx + by + bz + k) || !(k > 0.01)) return;
   k = clamp01(k);
   const Q = A_.laser, dt = Math.max(0, fin(F.game.fxDt, F.game.dt ?? 0.016));
@@ -323,7 +324,7 @@ export function laser(F, S, ax, ay, az, bx, by, bz, k) {
 
 /** One long-lived line of heat on the floor, a → b (spawned ONCE: the field's own fade cools it):
  *  `rows` across w, `life` s, heat per blob; a short white-hot steel core first. */
-function hotLine(F, ax, az, bx, bz, w, life, heat, rows, steel) {
+function hotLine(F, ax, az, bx, bz, w, life, heat, rows, steel, burner=false) {
   const L = Math.hypot(bx - ax, bz - az), Q = A_.scar;
   if (!(L > 0.05) || !(life > 0)) return 0;
   const ux = (bx - ax) / L, uz = (bz - az) / L, n = Math.min(120, Math.max(1, Math.ceil(L / Q.step)));
@@ -335,14 +336,20 @@ function hotLine(F, ax, az, bx, bz, w, life, heat, rows, steel) {
   for (let i = 0; i <= n; i++) {
     const u = i / n, x = ax + (bx - ax) * u, z = az + (bz - az) * u;
     for (let r = 0; r < rows; r++) {
-      const off = rows > 1 ? (r / (rows - 1) - 0.5) * w * 0.8 : 0, j = F.lr();
+      const off = burner?0:rows > 1 ? (r / (rows - 1) - 0.5) * w * 0.8 : 0, j = F.lr();
+      if(burner){
+        const spread=(j-.5)*w*.54, h=u*u*(.24+j*.57);
+        F._blob(x-uz*spread,GROUND_Y,z+ux*spread,0,0,0,life*(.041+j*.146),.19+j*.36,.26,heat*GROUND_GAIN*h,0,K_FIRE);
+        spent++;
+        continue;
+      }
       const s = Math.max(0.3, (w / rows) * 1.1);
       F._blob(x - uz * off, GROUND_Y, z + ux * off, 0, 0, 0, life * (0.8 + 0.4 * j), s, s * 0.7, heat * GROUND_GAIN * (0.85 + 0.3 * j), 0, K_FIRE);
       spent++;
     }
     if (steel > 0 && i % 2 === 0) {
       F._blob(x, GROUND_Y + 0.05, z, 0, 0, 0, 0.45 + 0.3 * F.lr(), 0.3, 0.2, steel * GROUND_GAIN, 0, K_STEEL);
-      F._blob(x, GROUND_Y, z, 0, 0, 0, 0.35 + 0.2 * F.lr(), 0.3, 0.2, 0.3 * GROUND_GAIN, 0, K_FIRE);
+      F._blob(x, GROUND_Y, z, 0, 0, 0, 0.35 + 0.2 * F.lr(), 0.3, 0.2, (burner?.05:0.3) * GROUND_GAIN, 0, K_FIRE);
       spent += 2;
     }
     if (sc?.burnCircle && i % 2 === 0) sc.burnCircle(x, z, Math.max(0.35, w * 0.6), 0.35, 0.9);
@@ -458,6 +465,7 @@ export function cannonCharge(F, S, part, k) {
  *  off its edges and the floor at its foot molten. Its body's heat is held down so the hero and the
  *  cues still read through it. */
 export function cannonBeam(F, S, ax, ay, az, bx, by, bz, w, k) {
+  F.game.fx?.astra?.pass('@beam')?.saintBeam?.('shaft', ax, ay, az, bx, by, bz, w, k);
   if (!F.fire || !Number.isFinite(ax + ay + az + bx + by + bz + w + k) || !(k > 0.01)) return;
   k = clamp01(k);
   w = Math.max(0.4, Math.min(4.5, w));
@@ -504,11 +512,11 @@ export function cannonBeam(F, S, ax, ay, az, bx, by, bz, w, k) {
 
 /** The beam ends (once): its trench a → b glows and cools (wider and longer than a laser's scar), a puff
  *  of smoke along it, a hiss. */
-export function cannonEnd(F, S, ax, az, bx, bz, w) {
+export function cannonEnd(F, S, ax, az, bx, bz, w, burner=false) {
   if (!F.fire || !Number.isFinite(ax + az + bx + bz + w)) return 0;
   w = Math.max(0.4, Math.min(4.5, w));
   const Q = A_.trench;
-  const spent = hotLine(F, ax, az, bx, bz, w, Q.life, Q.heat, Q.rows, 0.7);
+  const spent = hotLine(F, ax, az, bx, bz, w, Q.life, Q.heat, Q.rows, burner?.075:0.7, burner);
   keepScar(S, ax, az, bx, bz, w, Q.life, true);
   const L = Math.hypot(bx - ax, bz - az), n = Math.min(24, Math.ceil(L / 1.2));
   for (let i = 0; i < n; i++) {
@@ -565,6 +573,8 @@ export function gunFlash(F, S, x, y, z, dx, dz) {
  *  (dx, dz), spreading to `w` m wide by `len` m and sinking toward the floor; a little smoke off the far end. k its
  *  strength 0..1 (the pilot flame through the windup: a short len, a low k). Heat in the fire field (STYLE.md). */
 export function flameJet(F, S, x, y, z, dx, dz, len, w, k) {
+  const woven = F.game.fx?.astra?.pass('@beam')?.saintBeam?.('flame', x, y, z, x + dx * len, .63, z + dz * len, w, k);
+  if(F.game.fx?.astra?.pass('@boss')?.ink?.uses('foundry-pentecost'))return;
   if (!F.fire || !Number.isFinite(x + y + z + dx + dz + len + w + k)) return;
   const l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, sx = -uz, sz = ux;
   const n = Math.round(3 + 9 * clamp01(k));
@@ -572,7 +582,7 @@ export function flameJet(F, S, x, y, z, dx, dz, len, w, k) {
     const v = F.lrand(7.5, 11) * (0.6 + 0.4 * clamp01(len / 5)), life = Math.min(0.75, len / v) * F.lrand(0.75, 1.05);
     const spread = (F.lr() - 0.5) * (w / Math.max(0.6, len)) * 1.15;
     const vy = ((0.55 - y) / Math.max(0.1, life)) * 0.55 + F.lrand(-0.2, 0.9);
-    F._blob(x + ux * 0.08, y, z + uz * 0.08, (ux + sx * spread) * v, vy, (uz + sz * spread) * v, life, 0.14, 0.32 + 0.45 * w * clamp01(len / 5), 1.05 * k, 0.25 * k, K_FIRE, 0.9);
+    F._blob(x + ux * 0.08, y, z + uz * 0.08, (ux + sx * spread) * v, vy, (uz + sz * spread) * v, life, 0.14, (0.32 + 0.45 * w * clamp01(len / 5)) * (woven ? 0.84 : 1), (woven ? 0.204 : 1.05) * k, (woven ? 0.044 : 0.25) * k, K_FIRE, 0.9);
   }
   if (len > 2 && F.lr() < 0.5 * k) {
     const t = F.lrand(0.6, 1);
@@ -873,6 +883,12 @@ export function shellMark(F, S, x, z, r, k) {
  *  `locked`: brighter and blinking (the shot is coming). Red: it belongs to a red attack, and it is drawn thin so
  *  the attack's own cue (the flash) stays the loudest red on screen. */
 export function aimLaser(F, S, ax, ay, az, bx, by, bz, k, locked = false) {
+     const a=F.game.fx?.astra?.pass('@boss'), z=a?.ink;
+     if(z?.active('foundry-verdict','verdict')||z?.active('foundry-crucible','crucible')){
+       const point=a.sig.lens.add(a.clock,'optic',ax,ay,az,.074);
+       point.to.set(bx,by,bz);point.a=k;point.b=locked;
+       return;
+     }
   if (!F.fire || !Number.isFinite(ax + ay + az + bx + by + bz + k)) return;
   k = clamp01(k);
   const t = now(F), blink = locked ? (Math.sin(t * 9 * TAU) > -0.2 ? 1 : 0.35) : 0.75 + 0.25 * Math.sin(t * 31);
@@ -924,16 +940,23 @@ export function shellFall(F, S, x, y, z, k) {
 
 /** A shell's burst (once; the great shell: a larger r and power): fire, a front of dust, earth and plate
  *  thrown, a crater (AscFx.crater), smoke hanging. */
-export function shellBurst(F, S, x, z, r = 2, power = 1) {
+export function shellBurst(F, S, x, z, r = 2, power = 1, source = null) {
+  // Verdict's brass plume opens around a standing figure. Keep the
+  // native parcels, lifetimes and random sequence, even on a miss.
+  if (source==='verdict'&&F.game.fx?.astra?.pass('@boss')?.ink?.uses('foundry-verdict')){ F._say('fsShellBurst',x,z,power);const a=F.game.fx.astra?.pass('@boss');a.sig.lens.add(a.clock,'landed',x,.19,z,1.05).a=r;return; }
+  const wings = source === 'verdict' && F.game.fx?.astra?.pass('verdict')?.allows?.('verdict');
   if (!Number.isFinite(x + z + r + power)) return;
   r = Math.max(0.6, Math.min(9, r));
   const p = Math.max(0.3, Math.min(4, power));
   if (F.fire) {
     for (let i = 0; i < Math.round(26 * p); i++) {
       const a = F.lr() * TAU, sp = F.lrand(0.6, 2.2) * Math.sqrt(r);
-      F._blob(x + Math.cos(a) * 0.3, 0.5, z + Math.sin(a) * 0.3, Math.cos(a) * sp, F.lrand(3, 9) * Math.sqrt(p), Math.sin(a) * sp, F.lrand(0.35, 0.6), 0.55, 1.2, F.lrand(0.9, 1.3), 0, K_FIRE, 2, 1.8);
+      const rim = wings ? 0.63 + 0.14 * Math.cos(4 * a) : 0.3, jet = wings ? sp * 1.48 : sp;
+      F._blob(x + Math.cos(a) * rim, 0.5, z + Math.sin(a) * rim, Math.cos(a) * jet,
+        F.lrand(3, 9) * Math.sqrt(p) * (wings ? 0.66 : 1), Math.sin(a) * jet, F.lrand(0.35, 0.6),
+        wings ? 0.34 : 0.55, wings ? 0.82 : 1.2, F.lrand(0.9, 1.3) * (wings ? 0.34 : 1), 0, K_FIRE, 2, 1.8);
     }
-    F._blob(x, 0.8, z, 0, 0.5, 0, 0.18, r * 0.5, r * 0.8, 1.6, 0, K_STEEL, 3);
+    F._blob(x, wings ? 0.21 : 0.8, z, 0, 0.5, 0, 0.18, r * (wings ? 0.29 : 0.5), r * (wings ? 0.6 : 0.8), wings ? 1.19 : 1.6, 0, K_STEEL, 3);
     for (let i = 0; i < Math.round(10 * p); i++) {
       const a = F.lr() * TAU, sp = F.lrand(0.3, 1.2);
       F._blob(x + Math.cos(a) * 0.6, F.lrand(1.2, 2.4), z + Math.sin(a) * 0.6, Math.cos(a) * sp, F.lrand(1.2, 2.6), Math.sin(a) * sp, F.lrand(1.4, 2.4), 0.8, 2.4, 0.55, 0, K_SMOKE, 1, 0.3);
@@ -1121,6 +1144,7 @@ export function fly(F, S, o = {}) {
   }
   f.alive = true;
   place(F, f, 0);
+  if (f.kind !== 'missile') F.game.fx?.astra?.pass(f.attack)?.saintFlight?.(f, false);
   return f;
 }
 
@@ -1221,7 +1245,8 @@ export function update(F, S, dt, d) {
         console.error('[saint] fx flight onLand', err);
       }
       if (f.burst) {
-        if (f.kind === 'missile') blast(F, S, f.tx, f.tz, f.r * 1.15, f.power);
+        F.game.fx?.astra?.pass(f.attack)?.saintFlight?.(f, true);
+        if (f.attack==='crucible'&&F.game.fx?.astra?.pass('@boss')?.ink?.uses('foundry-crucible')){} else if (f.kind === 'missile') blast(F, S, f.tx, f.tz, f.r * 1.15, f.power);
         else if (f.kind === 'shell') shellBurst(F, S, f.tx, f.tz, f.r * 1.2, f.power);
         else boltHit(F, S, f.x, f.y, f.z, f.power);
       }
@@ -1234,6 +1259,7 @@ export function update(F, S, dt, d) {
         // (out of the launcher: a spit of flame and smoke at the mouth, once)
         if (!f.launched) {
           f.launched = true;
+          F.game.fx?.astra?.pass(f.attack)?.saintFlight?.(f, false);
           launchPuff(F, f.x0, f.y0, f.z0, f.x - f.x0, f.y - f.y0, f.z - f.z0);
         }
         F.missile(f);
@@ -1241,8 +1267,8 @@ export function update(F, S, dt, d) {
       if (f.mark && f.T - f.t <= f.markLead) F.missileMark(f.tx, f.tz, f.r, u);
     } else if (f.kind === 'shell') {
       if (f.mark && f.T - f.t <= f.markLead) F.shellMark(f.tx, f.tz, f.r, u);
-      shellFly(F, S, f, u);
-    } else F.bolt(f);
+      if(f.attack!=='crucible'||!F.game.fx?.astra?.pass('@boss')?.ink?.uses('foundry-crucible'))shellFly(F, S, f, u);else if(u>.55&&fresh(F,S,'shellFall',f.tx,f.tz,1.2))F._say('fsWhistle',f.tx,f.tz,Math.max(.2,(1-u)*1.5));
+    } else if(!((f.attack==='crucible'||f.attack==='verdict')&&F.game.fx?.astra?.pass('@boss')?.ink?.uses('foundry-'+f.attack)))F.bolt(f);
   }
   S.live = live;
 }

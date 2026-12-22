@@ -22,37 +22,48 @@ function panel(mesh, root, bind, n, tag, configure) {
     normals = g.attributes.normal.array.slice(0, n * 3);
   const result = bind(mesh, root, points, normals);
   const raw = result.segments[0].original;
+  // Only the positions change here. Grip checks which normals are also
+  // used by other panels before it skips any upload.
+  result.fixedNormals = normals;
   const update = configure(mesh, raw, points);
   result.fit = (p, w, pose) => !!pose && mesh.visible && update();
   return result;
 }
 function cowl(rig) {
   return (mesh, raw, points) => {
-    const mask = [];
+    const mask = [], bands = [];
     for (let i = 0; i < raw.length; i += 3) {
       const y = raw[i + 1],
         z = raw[i + 2];
       const band = sat((0.114 - y) / 0.096) * sat((0.131 - z) / 0.071);
-      if (band > 0) mask.push([i, band]);
+      if (band > 0) {
+        mask.push(i);
+        bands.push(band);
+      }
     }
     const a = v(),
       relative = m(),
       inv = m(),
       P = v();
+    const shoulders = [rig.arms.R.upper, rig.arms.L.upper].map((arm, side) => ({
+      arm, socket: v(), axis: v(), normal: v(), along: v(), r: side ? 0.085 : 0.101,
+    }));
     return () => {
       inv.copy(mesh.matrixWorld).invert();
-      const shoulders = [rig.arms.R.upper, rig.arms.L.upper].map((arm, side) => {
+      for (const { arm, socket, axis, normal, along } of shoulders) {
         relative.multiplyMatrices(inv, arm.matrixWorld);
-        const socket = pt(relative, 0, 0.005, 0);
-        const axis = v(0, -1, 0).transformDirection(relative);
-        const normal = v(0, 0.095, -0.041).sub(socket).projectOnPlane(axis).normalize();
-        const along = axis.clone().cross(normal);
-        return { socket, axis, normal, along, r: side ? 0.085 : 0.101 };
-      });
+        socket.set(0, 0.005, 0).applyMatrix4(relative);
+        axis.set(0, -1, 0).transformDirection(relative);
+        normal.set(0, 0.095, -0.041).sub(socket).projectOnPlane(axis).normalize();
+        along.copy(axis).cross(normal);
+      }
+      // Keep both shoulder contacts in order. No tuple or iterator per vertex.
       let change = false;
-      for (const [k, band] of mask) {
+      for (let i = 0; i < mask.length; i++) {
+        const k = mask[i], band = bands[i];
         P.fromArray(raw, k);
-        for (const { socket, axis, normal, along, r } of shoulders) {
+        for (let side = 0; side < 2; side++) {
+          const { socket, axis, normal, along, r } = shoulders[side];
           a.subVectors(P, socket);
           const t = a.dot(axis);
           if (t < -0.005 || t > 0.396) continue;
@@ -68,7 +79,9 @@ function cowl(rig) {
             change = true;
           }
         }
-        P.toArray(points, k);
+        points[k] = P.x;
+        points[k + 1] = P.y;
+        points[k + 2] = P.z;
       }
       return change;
     };

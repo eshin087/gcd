@@ -977,6 +977,15 @@ Render helpers for creature modules:
   (id `0x5c1a`) round the hit for a moment. Heat in the fire field only; no event.
 - `game/grade.js` `ScreenGrade.dimPulse(k = 0.4, hold = 0.4)` (ADR-167): the world dims to k (`uExposure` × (1 − 0.6 k)) over ~4 frames, holds `hold` s, comes back over ~0.25 s; the perfect parry's cinema beat uses it in place of the white flash (lines printed hotter than the scene still stand out). `resetInstant` clears it.
 
+### Combat effects at presentation (ADR-combat-ink)
+
+`game.fx.astra` receives short-lived signals from attacks, defenses and the world.
+`pass(key)` resolves the effect for the originating action. A native choice returns
+`undefined`, so callers keep the base effect and optional-chain extra work. Keep the
+attack key on any projectile that can outlive its cast. Actor sockets and world
+anchors are sampled at draw time. The director shares fire and glyph budgets across
+styles, updates on `visualStep` and clears its transient marks on retry.
+
 ### Hero motion at presentation (ADR-wild-forks)
 
 `game.heroMotion` owns the pose graph and the Wild Forks mesh. On long frames

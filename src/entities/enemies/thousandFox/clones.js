@@ -931,6 +931,9 @@ export class FoxClones {
   }
 
   /** Where a self's Pearl hangs when no hand holds it (?foxPearl=a|b|c): before its chest. */
+  cinematicPearl(c, out) {
+    return out.copy(pearlLook() === '0' ? this._palmOf(c) : this._orbOf(c));
+  }
   _orbOf(c) {
     const v = this._v, y = fin(c.yaw);
     v.set(c.x + Math.sin(y) * 0.75, fin(c.y) + 1.35, c.z + Math.cos(y) * 0.75);

@@ -759,7 +759,9 @@ export class FsTerrain {
     if (!F.drop?.(L, 'boss')) return;
     this.stats.spills++;
     // (the chain cut: sparks where the shot met it)
-    d.fx?.boltHit?.(L.x, L.h + 1.5, L.z, 1.2);
+    const cut=this.game.fx?.astra?.pass('@boss')?.ink?.uses('foundry-crucible');
+    if(cut){d.fx._say('fsBoltHit',L.x,L.z,1.2);this.game.fx.astra?.pass('@boss')?.sig.lens.add(this.game.fx.astra?.pass('@boss')?.clock,'sever',L.x,L.h+1.5,L.z,.58);}
+    else d.fx?.boltHit?.(L.x, L.h + 1.5, L.z, 1.2);
     if (P.splash && Number.isFinite(P.mx + P.mz)) {
       F.molten?.add?.(P.mx, P.mz, { r: K.splash.r, life: K.splash.life, why: 'boss' });
       this.stats.splashes++;
@@ -768,7 +770,7 @@ export class FsTerrain {
       // the owner wanted what lands in a circle seen travelling there)
       const fx = d.fx;
       fx?.fly?.({ kind: 'shell', x: L.x, y: L.h, z: L.z, tx: P.mx, tz: P.mz, T: Math.max(0.3, fin(this.T.molten?.arm, 0.55)), arc: 1.2, mark: false, expect: false, burst: false, attack: 'crucible' });
-      if (fx?._blob) {
+      if (!cut&&fx?._blob) {
         for (let i = 0; i < 8; i++) {
           const k = (i + 0.5) / 8, sp = 0.6 + 0.5 * k;
           const vx = ((P.mx - L.x) / 0.55) * sp + fx.lrand(-0.6, 0.6), vz = ((P.mz - L.z) / 0.55) * sp + fx.lrand(-0.6, 0.6);
@@ -796,8 +798,17 @@ export class FsTerrain {
     P.h?.retime?.(Math.max(0.05, fin(c.T, 1.3) - fin(c.t)));
     const e = d.eyePoint?.(this._v3()) ?? null;
     if (e) d.fx?.laser?.(e.x, e.y, e.z, c.x, K.footY, c.z, 1);
-    d.fx?.sparks?.(c.x - dx * 0.4, K.footY, c.z - dz * 0.4, -dx, -dz, 22, 1.4);
-    d.fx?.boltHit?.(c.x, K.footY, c.z, 1.2);
+    const arena = d.game.fx?.astra?.pass('@chain')?.arena;
+    if (arena?.current) {
+      arena.chainStart = this.game.time;
+      // New visuals supplant the stock sparks, whose old draw method
+      // also dispatched the game's impact sound. Keep the native cue.
+      if (arena.keepImpactCue) d.fx?._say?.('fsBoltHit', c.x, c.z, 1.2);
+    }
+    else {
+      d.fx?.sparks?.(c.x - dx * 0.4, K.footY, c.z - dz * 0.4, -dx, -dz, 22, 1.4);
+      d.fx?.boltHit?.(c.x, K.footY, c.z, 1.2);
+    }
     this._mark(c.x, c.z, 'blast', 1.0, dx, dz, true);
     void s;
   }

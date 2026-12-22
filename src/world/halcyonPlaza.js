@@ -576,7 +576,7 @@ function buildPlaza(U, colliders) {
   carSpots.forEach(([x, z, ry], k) => {
     const c = buildCar(rng, x, z, ry, CAR_COLS[k % CAR_COLS.length]);
     const def = {
-      kind: 'car', mat: 'metal', look: 'prop', x, z, r: CITY.car.r, h: CITY.car.h, geos: c.geos, colliders: [colliders.add(x, z, CITY.car.r * 0.85, 'stone')],
+      kind: 'car', mat: 'metal', look: 'prop', x, z, carRy: ry, carHalf: CITY.car.len / 2, carSide: CITY.car.wid / 2, r: CITY.car.r, h: CITY.car.h, geos: c.geos, colliders: [colliders.add(x, z, CITY.car.r * 0.85, 'stone')],
       hp: CITY.car.hp, weight: 1.4, topples: false, burns: true, cover: true, lift: 1, broken: { geos: c.burnt, r: CITY.car.r * 0.8 }, wreck: false,
     };
     breakables.push(def);
@@ -676,7 +676,7 @@ function buildPlaza(U, colliders) {
     /** The city's light by the boss's phase (ADR-159; the boss calls it, the reset too). */
     setPhase: (n) => ambience.setPhase(n),
     /** A car-sized blast at (x, z) now (a thrown car landing): the explosion, its hurt, its fire. */
-    boom: (x, z, by = 'boss') => ambience.boom(x, z, by),
+    boom: (x, z, by = 'boss', split = false) => ambience.boom(x, z, by, split),
     cars, screens, neon,
     PLAZA, CITY,
   };
@@ -780,7 +780,7 @@ function makeCity({ L, opt, neon, screens, cars }) {
   };
 
   /** A car's blast at (x, z), caused by `by`: the world, the fire, the hero inside its reach, him. */
-  const explode = (x, z, by, quiet = false) => {
+  const explode = (x, z, by, quiet = false, split = false) => {
     if (!game) return;
     const B = CITY.car, W = game.world, F = game.fx?.fire, q = W?.destructibles?.q ?? 1;
     blastO.by = by;
@@ -805,6 +805,23 @@ function makeCity({ L, opt, neon, screens, cars }) {
         blob.drag = 2.4;
         blob.gravity = -1;
         blob.kind = i % 5 === 0 ? 'smoke' : 'fire';
+        // Only the selected vehicles. Blow hot gas sideways
+        // along the road with three gaps so the landing stays visible.
+        // Positions of gameplay events, fuse and random stream stand.
+        if (split) {
+          const hot = i % 5 !== 0, fan = Math.cos(a * 3) * 0.5 + 0.5;
+          const vented = split === 2, offset = 0.44 + 0.22 * fan;
+          blob.x += Math.cos(a) * offset;
+          blob.z += Math.sin(a) * offset;
+          blob.vx *= 1.22;
+          blob.vz *= 1.22;
+          blob.y = 0.15 + (blob.y - 0.6) * 0.57;
+          blob.vy *= hot ? 0.39 + (vented ? 0.79 : 0.43) * fan : 1.07;
+          blob.size *= hot ? 0.25 + (vented ? 0.34 : 0.26) * fan : 0.64;
+          blob.sizeEnd *= hot ? 0.34 + 0.33 * fan : 0.69;
+          blob.heat *= 0.52 + 0.29 * fan;
+          if (hot) blob.life *= 0.84;
+        }
         F.spawn(blob);
       }
       blob.vx = blob.vy = blob.vz = 0;
@@ -917,9 +934,9 @@ function makeCity({ L, opt, neon, screens, cars }) {
       return st.phase;
     },
     /** A blast now at (x, z) (a thrown car landing). */
-    boom(x, z, by = 'boss') {
+    boom(x, z, by = 'boss', split = false) {
       if (!Number.isFinite(x + z)) return false;
-      explode(x, z, by);
+      explode(x, z, by, false, split);
       return true;
     },
     update(dt, g) {
@@ -956,6 +973,7 @@ function makeCity({ L, opt, neon, screens, cars }) {
         const left = B.fuse - f.t;
         if (!f.told) {
           f.told = true;
+          g.fx?.astra?.pass('world-vehicle')?.vehicle?.(f, b, false, B.fuse);
           tellRec.impactIn = Math.max(0.05, left);
           tellRec.x = b.x;
           tellRec.z = b.z;
@@ -998,7 +1016,8 @@ function makeCity({ L, opt, neon, screens, cars }) {
           }
           f.state = 'done';
           st.booms.push(now);
-          explode(b.x, b.z, f.by, f.quiet);
+          const detail = g.fx?.astra?.pass('world-vehicle')?.vehicle?.(f, b, true, B.fuse);
+          explode(b.x, b.z, f.by, f.quiet, detail);
         }
       }
       // ---- the neon and the screens (steel; crimson screens in phase 2; dead in 3)

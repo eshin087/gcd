@@ -1183,6 +1183,9 @@ export class SlashFx {
       g?.shake?.(K.shake);
       this.kicks++;
     }
+    // Preserve camera kick and the stroke timing, retire only its glyphs.
+    if ((this.p.atk?.rip || this.p.atk?.exec || this.p.atk?.def?.name === 'oneBreath') &&
+        this.game?.fx?.astra?.pass('@hero')?.refined) return;
     const fx = this.p.fx?.add;
     if (!fx?.spawn) return;
     const cx = (ax + bx) / 2, cy = (ay + by) / 2, cz = (az + bz) / 2;

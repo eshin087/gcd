@@ -434,6 +434,8 @@ not stack history here (that is the devlog's job). Keep each section short.
 
 ## The world and the look
 
+- **Combat effects (ADR-combat-ink).** Keep individual attack choices in `src/combat/cinematic/profiles.js`. Draw from live hands, projectiles and contacts. Wild Forks owns Quick sword trails. Tian Lei stays in place for Heaven-Splitting Tide. In development compare `?astraFx=0` or force the smaller budget with `?astraFxReduced=1`. Run `combatink` for all eleven arenas.
+
 - **[hard] One art design: the dragon look** (CLAUDE.md, STYLE.md "The house style"; ADR-093, 098, 100).
 - **[owner, 2026-11-25] The dragon print for ground, floors, grass, props and trees** (ADR-198): printed grass
   tufts (a), a cut that visibly cuts the ground, leaves that do not read as letters, small chips (0.6x; 0.5x

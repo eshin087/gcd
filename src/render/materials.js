@@ -1044,6 +1044,12 @@ export function createSurfaceGlyphMaterial(U, o = {}) {
         if (uArtSolid * step(0.46, uFlag) * step(uFlag, 0.55) > 0.5) { wyrmMain(); return; } // wyrm art source
 #endif
 
+#ifdef SG_HERO_SELF
+        // A folded sliver can cover one sample with no valid normal.
+        // Let the layer underneath show. A single NaN here otherwise
+        // spreads through all bloom mip levels over the entire hero.
+        if (!(dot(vN, vN) > 0.0) || any(isnan(vN))) discard;
+#endif
         vec3 n = normalize(gl_FrontFacing ? vN : -vN);
         float sh = shadowAt(vW + n * 0.1);
         vec3 L = lightAt(vW, n, 0.25, sh);
@@ -1423,6 +1429,7 @@ export function createPropArtMaterial(U, o = {}) {
     uniforms: {
       ...pickShared(U, SHARED),
       uPlayerScreen: U.uPlayerScreen,
+      uBossScreen: U.uBossScreen ?? { value: new THREE.Vector4(0.5, 0.5, 1e9, 0) },
       uResolution: U.uResolution,
       uCamRight: U.uCamRight,
       uCamUp: U.uCamUp,
@@ -1465,6 +1472,7 @@ export function createPropArtMaterial(U, o = {}) {
       uniform vec2 uScriptCell;
       uniform vec2 uScriptAnchor;
       uniform vec4 uPlayerScreen;
+      uniform vec4 uBossScreen;
       uniform vec2 uResolution;
       uniform vec3 uCamRight;
       uniform vec3 uCamUp;
@@ -1483,6 +1491,20 @@ export function createPropArtMaterial(U, o = {}) {
           vec2 sp = gl_FragCoord.xy / uResolution;
           vec2 d = (sp - uPlayerScreen.xy) * vec2(uResolution.x / uResolution.y, 1.0);
           float viewDepth = 1.0 / gl_FragCoord.w;
+          // Halcyon's lifted block crosses the camera. Retain the
+          // falling mass around a small, clear centre for the player.
+          if (uFadeOn > 1.5) {
+            if (viewDepth < uPlayerScreen.z - 0.4 && dot(d,d) < 0.00372) discard;
+            // A close screen of windows passes between the carrier
+            // and the high camera. Scale the break with his depth.
+            if (uBossScreen.w > 0.5 && viewDepth < uBossScreen.z - 0.31) {
+              vec2 b = (sp - uBossScreen.xy) * vec2(uResolution.x / uResolution.y, 1.0);
+              b *= max(8.0, uBossScreen.z);
+              b.y -= 1.06 * uCamUp.y;
+              float t = 1.0 - smoothstep(1.08, 1.87, length(b));
+              if (bayer4(gl_FragCoord.xy * 0.5) < t) discard;
+            }
+          }
           if (viewDepth < uPlayerScreen.z - 1.5) {
             float t = smoothstep(0.17, 0.07, length(d));
             if (bayer4(gl_FragCoord.xy * 0.5) < t * 0.92) discard;
@@ -1566,6 +1588,7 @@ function dragonPropFrag() {
       uniform vec2 uScriptCell;
       uniform vec2 uScriptAnchor;
       uniform vec4 uPlayerScreen;
+      uniform vec4 uBossScreen;
       uniform vec2 uResolution;
       uniform float uFadeOn;
       uniform float uGain;
@@ -1590,13 +1613,35 @@ function dragonPropFrag() {
           vec2 sp = gl_FragCoord.xy / uResolution;
           vec2 d = (sp - uPlayerScreen.xy) * vec2(uResolution.x / uResolution.y, 1.0);
           float viewDepth = 1.0 / gl_FragCoord.w;
+          // Halcyon's lifted block crosses the camera. Retain the
+          // falling mass around a small, clear centre for the player.
+          if (uFadeOn > 1.5) {
+            if (viewDepth < uPlayerScreen.z - 0.4 && dot(d,d) < 0.00372) discard;
+            // A close screen of windows passes between the carrier
+            // and the high camera. Scale the break with his depth.
+            if (uBossScreen.w > 0.5 && viewDepth < uBossScreen.z - 0.31) {
+              vec2 b = (sp - uBossScreen.xy) * vec2(uResolution.x / uResolution.y, 1.0);
+              b *= max(8.0, uBossScreen.z);
+              b.y -= 1.06 * uCamUp.y;
+              float t = 1.0 - smoothstep(1.08, 1.87, length(b));
+              if (bayer4(gl_FragCoord.xy * 0.5) < t) discard;
+            }
+          }
           if (viewDepth < uPlayerScreen.z - 1.5) {
             float t = smoothstep(0.17, 0.07, length(d));
             if (bayer4(gl_FragCoord.xy * 0.5) < t * 0.92) discard;
           }
         }
-#endif
+        // A collapsed triangle in a moving prop can hit a single sample.
+        // Keep the gap transparent on the fading path.
+        if (!(dot(vN, vN) > 0.0) || any(isnan(vN))) discard;
         vec3 n = normalize(gl_FrontFacing ? vN : -vN);
+#else
+        // Fully opaque props must keep early depth rejection (ADR-312).
+        // Supply a finite normal even for a collapsed face.
+        vec3 n = dot(vN, vN) > 0.0 && !any(isnan(vN))
+          ? normalize(gl_FrontFacing ? vN : -vN) : vec3(0.0, 1.0, 0.0);
+#endif
         // the relief, in the piece's own space (it rides with a carried or falling piece)
         vec3 no = normalize(transpose(vR) * n);
         float crack;

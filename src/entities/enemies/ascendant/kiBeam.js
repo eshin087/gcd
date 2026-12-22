@@ -175,7 +175,7 @@ export class BeamMoves {
         const fx = Math.sin(d.yaw), fz = Math.cos(d.yaw), L = this._lineLen(d.position.x, d.position.z, fx, fz, C.len, C.w, great);
         d.fx._drawing++;
         try {
-          drawSight(d.fx, h.x, h.y, h.z, d.position.x + fx * L, Math.max(0.5, h.y - L * 0.03), d.position.z + fz * L, this.T.look.sight * (great ? 1.3 : 1), form);
+          if(!['thousandTide','heavenTide','risingTide'].includes(d.brain?.act?.name)||!this.game.fx?.astra?.pass('@boss')?.ink?.cleanTide(d.brain.act.name))drawSight(d.fx, h.x, h.y, h.z, d.position.x + fx * L, Math.max(0.5, h.y - L * 0.03), d.position.z + fz * L, this.T.look.sight * (great ? 1.3 : 1), form);
         } finally {
           d.fx._drawing--;
         }

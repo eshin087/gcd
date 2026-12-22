@@ -381,6 +381,17 @@ function setup(h, model, gltf, mode, userScale, dragon) {
       // elbow instead, the arm flipped 40-50 degrees in a frame whenever the drake's planted arm stood nearly
       // straight: its elbow crossed the shoulder-to-foot line from one side to the other.)
       _v.copy(L.bend).applyQuaternion(rootEntry.rel);
+      // ADR-combat-ink. Rotate the hind knee pole around the planted
+      // hip-to-toe axis. The foot target and gameplay skeleton stay fixed.
+      const stomp = dragon?.brain?.action;
+      if (L.kind === 'legs' && stomp?.name === 'stomp' && dragon.game?.fx?.astra?.pass('stomp')?.revision >= 3) {
+        const t = Math.max(0, Math.min(1, stomp.k || 0)), u = t * t * (3 - 2 * t);
+        const sign = L.k ? -1 : 1;
+        const load = stomp.phase === 'windup' ? 0.32 * u + 0.09 * Math.sin(Math.PI * t)
+          : stomp.phase === 'active' ? 0.32 - 0.51 * u
+          : -0.19 * (1 - u) + 0.12 * Math.sin(Math.PI * t) * (1 - t);
+        _v.applyAxisAngle(_d, load * sign * (L.k ? 0.84 : 1));
+      }
       if (aw > 0) {
         // the rig's elbow off the shoulder -> wrist line, unit, blended in
         const el = dragon.rig.pt.arms?.[L.k]?.elbow;
@@ -685,7 +696,7 @@ function setup(h, model, gltf, mode, userScale, dragon) {
   };
   h.ready = true;
   h.holder = holder;
-  h.tune = { TAIL, WING, SWAY }; // (the Lab / a console can tune these live; the springs read TAIL each frame)
+  h.heatFingers=fingers;h.tune = { TAIL, WING, SWAY }; // (the Lab / a console can tune these live; the springs read TAIL each frame)
   h.sync();
 }
 
@@ -1332,7 +1343,8 @@ function surfaceDistance(N, adj, pos, seeds) {
 const EMBER = { body: 0.4, down: 0.6, neck: 0.8, tail: 0.5, abs: [0.1, 0.35], cells: 38, width: 0.09, base: 0.6, dark: [0.005, 0.05], ring: 3, gain: 1.7 };
 function emberMask(mesh, B) {
   const geo = mesh.geometry, nrm = geo.attributes.normal, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
-  const n = geo.attributes.position.count, out = new Float32Array(n);
+  const n = geo.attributes.position.count, out = new Float32Array(2*n);
+   const wing07=mesh.skeleton.bones.map(b=>b.name.startsWith('wyrmFinger_')?1: /^bone_(1[6789]|2[1234])$/.test(b.name)?.84:0);
   const idx = (names) => new Set(names.map(B).filter(Boolean).map((b) => mesh.skeleton.bones.indexOf(b)));
   const body = idx(['Root', 'Spine_0', 'Spine_1', 'Spine_2']), neck = idx(['bone_4', 'bone_5']);
   const tail = new Set(mesh.skeleton.bones.map((b, i) => (b.name.startsWith('wyrmTail_') ? i : -1)).filter((i) => i >= 0));
@@ -1340,14 +1352,14 @@ function emberMask(mesh, B) {
     let wb = 0, wn = 0, wt = 0;
     for (let k = 0; k < 4; k++) {
       const b = si.getComponent(v, k), w = sw.getComponent(v, k);
-      if (body.has(b)) wb += w;
+      out[2*v+1]+=wing07[b]*w; if (body.has(b)) wb += w;
       else if (neck.has(b)) wn += w;
       else if (tail.has(b)) wt += w;
     }
     const down = nrm ? smooth(0.3, -0.5, nrm.getY(v)) : 0.5;
-    out[v] = Math.min(1, wb * (EMBER.body + EMBER.down * down) + wn * EMBER.neck * down + wt * EMBER.tail * down);
+    out[v*2] = Math.min(1, wb * (EMBER.body + EMBER.down * down) + wn * EMBER.neck * down + wt * EMBER.tail * down);
   }
-  geo.setAttribute('aEmber', new THREE.BufferAttribute(out, 1));
+  geo.setAttribute('aEmber', new THREE.BufferAttribute(out, 2));
 }
 /**
  * The textured GLB's material: its own texture (printed by the ASCII pass as a lit prop), plus everything the
@@ -1365,6 +1377,11 @@ function texLook(map, dragon) {
     uWarn: { value: new THREE.Vector4(1, 0.1, 0.05, 0) },
     uGlow: { value: 0 },
     uThroat: { value: 0 },
+    // A short-lived travelling light on the existing skin. Only the
+    // cinematic director can supply a positive radius / intensity.
+    uCinderChest: { value: new THREE.Vector4(0, 0, 0, 0) },
+    uCinderSnout: { value: new THREE.Vector4(0, 0, 0, 0) },
+    uSail:{value:0},uCinderFold: { value: new THREE.Vector4(0, 0, 0, 0) },
     uWyrmHeat: U?.uWyrmHeat ?? { value: new THREE.Vector4() },
     uWyrmHeatFrom: U?.uWyrmHeatFrom ?? { value: new THREE.Vector4() },
     // the line from the deep chest to the front (Dragon.heatLine): the glow keeps to the throat round it
@@ -1376,8 +1393,8 @@ function texLook(map, dragon) {
   material.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWyrmW;\nattribute float aEmber;\nvarying float vEmber;\nvarying vec3 vBind;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\n  vWyrmW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n  vEmber = aEmber;\n  vBind = position;');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWyrmW;\nattribute vec2 aEmber; varying float vSail;\nvarying float vEmber;\nvarying vec3 vBind;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\n  vWyrmW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n  vEmber = aEmber.x; vSail = aEmber.y;\n  vBind = position;');
     sh.fragmentShader = sh.fragmentShader
       .replace(
         '#include <common>',
@@ -1385,7 +1402,8 @@ function texLook(map, dragon) {
 varying vec3 vWyrmW;
 varying float vEmber;
 varying vec3 vBind;
-uniform float uFlash, uDissolve, uGlow, uThroat, uTime;
+varying float vSail; uniform float uSail; uniform float uFlash, uDissolve, uGlow, uThroat, uTime;
+uniform vec4 uCinderChest, uCinderSnout, uCinderFold;
 uniform vec4 uWarn, uWyrmHeat, uWyrmHeatFrom;
 uniform vec3 uHeatLine[12];
 uniform float uHeatLineN;
@@ -1469,6 +1487,51 @@ float heatLineDist(vec3 p) {
       rise = uWyrmHeatFrom.w * exp(-dot(hd, hd));
     }
     c += hot * uThroat * fill * (0.3 + 1.6 * ember) * (1.0 + 0.6 * rise);
+    // The ordinary warnings and hit flash stay above the travelling
+    // light. Use the neighbours already read for the ember mask. There
+    // are no extra texture reads, noise loops, draws or time sources.
+    if (uCinderFold.w > 2.5) {
+      // Two independent highlights anchored to the striking limb. Same
+      // surface and texture taps as the scorch wave. Falloffs are finite,
+      // so a wing crossing the camera doesn't pick up the claw beneath it.
+      vec3 da = vWyrmW - uCinderChest.xyz;
+      vec3 db = vWyrmW - uCinderSnout.xyz;
+      vec2 contact = max(vec2(0.0), vec2(1.0) - vec2(dot(da,da),dot(db,db)) * uCinderFold.xy);
+      float lit = dot(contact * contact, vec2(uCinderChest.w,uCinderSnout.w));
+      float stroke = smoothstep(0.008,0.107,abs(lum-ring));
+      vec3 tip = mix(vec3(1.0,0.82,0.61), vec3(1.0,0.203,0.027), uCinderFold.z);
+      c += tip * lit * (0.27 + 0.78 * stroke) * (1.0 - 0.91 * clamp(uWarn.a,0.0,1.0));
+    } else if (uCinderFold.w > 0.0) {
+      float rr = distance(vWyrmW, uCinderChest.xyz);
+      float nearFace = 1.0 - smoothstep(1.0, 4.6, distance(vWyrmW, uCinderSnout.xyz));
+      float across = 1.0 - smoothstep(0.19, uCinderFold.z, abs(rr - uCinderFold.x));
+      float hotWeb = smoothstep(0.42, 0.71, sat) * (1.0 - smoothstep(0.20, 0.54, gr));
+      float seam = smoothstep(0.006, 0.112, ring - lum);
+      float spot = uCinderChest.w * (1.0 - smoothstep(1.2, 6.0, rr));
+      float face = nearFace * uCinderSnout.w;
+      float waveFront = uCinderFold.y * across;
+      float through = (spot + face) * (0.086 + 0.69 * seam)
+                    + waveFront * (0.112 + 0.73 * seam + 0.34 * hotWeb);
+      float flecks = smoothstep(0.53, 0.89, cell) * (0.13 + 0.41 * seam);
+      float coals = through * (0.84 + 0.28 * flick) + flecks * waveFront;
+      vec3 lamp = mix(vec3(1.0,0.158,0.023), vec3(1.0,0.53,0.137), smoothstep(0.17,1.15,coals));
+      // A white-hot centre only for the third phase, along the same
+      // sweeping seam, underneath the red cue.
+      if (uCinderFold.w > 1.5) {
+        lamp = mix(lamp, vec3(1.34,1.18,0.88), smoothstep(0.25,1.14,coals));
+        coals += 0.42 * seam * waveFront;
+      }
+      c += lamp * coals * (1.0 - 0.86 * clamp(uWarn.a,0.0,1.0));
+    }
+    if(uSail>0.001 && vSail>0.015){
+      float sail=smoothstep(.09,.93,vSail);
+      float grad=dot(abs(vBind),vec3(3.1,1.9,1.6));
+      float breath=.82+.18*sin(grad-uTime*2.6);
+      float warm=sail*breath*uSail*(1.-.86*clamp(uWarn.a,0.,1.));
+      float fold=smoothstep(.009,.102,abs(lum-ring))*.22+.78*smoothstep(.036,.262,lum);
+      float edge=fold*fold*(.58+.42*breath);
+      c+=(vec3(.179,.024,.001)+vec3(.61,.139,.003)*fold+vec3(5.64,1.64,.093)*edge)*warm;
+    }
     c += vec3(1.0, 0.92, 0.85) * uFlash * 0.8;
     c += uWarn.rgb * uWarn.a * 0.45;
     diffuseColor.rgb = c;

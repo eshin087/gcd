@@ -29,6 +29,10 @@ export function snapFire(fx, st, dt, mouth, yaw, pitch, range, u, first) {
   if (!mouth || !Number.isFinite(mouth.x + mouth.y + mouth.z + yaw)) return;
   const sa = Math.sin(yaw), ca = Math.cos(yaw);
   const fade = u > 0.75 ? Math.max(0.2, 1 - (u - 0.75) / 0.25) : 1;
+  // A short gout has its own stream emitter, separate from Dragon.breath.
+  // Read only the resolved mouth and live shape. Leave the native puffs intact.
+  const lens = fx.game?.fx?.astra?.pass('@boss');
+  if (lens?.revision === 11) lens.plume?.(mouth, yaw, pitch, range * Math.min(1, 0.23 + 1.58 * u), st.spec?.halfAngle ?? 0.4, fade, dt);
   // speed so that drag 1.5 over the life carries a blob to ~range (v / drag x (1 - e^-drag life))
   const vMax = (range * 1.5) / 0.6;
   if (first && !mfSnapBurst(fx, mouth, yaw, pitch, vMax)) {

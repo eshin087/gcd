@@ -165,7 +165,7 @@ const blankShot = (i) => ({
   ax: 0, az: 0, len: 0, s: 0, hitS: 0, speed: 20, hop: 0, x: 0, y: 0, z: 0,
   fire: { acc: 0, emb: 0 }, grit: { acc: 0 }, light: null,
 });
-const blankPyre = () => ({ on: false, x: 0, z: 0, r: 2, t: 0, T: 3, tickT: 0, acc: 0, smoke: 0, heatT: 0, light: null, spec: null, attack: '' });
+const blankPyre = () => ({ on: false, x: 0, z: 0, dx: 0, dz: 1, r: 2, t: 0, T: 3, tickT: 0, acc: 0, smoke: 0, heatT: 0, light: null, spec: null, attack: '' });
 
 export class Terrain {
   constructor(d) {
@@ -528,8 +528,8 @@ export class Terrain {
       g.world?.scorch?.burnCircle?.(x, z, spec.radius * 0.8, 0.45, 1);
       const ig = spec.ignite;
       if (ig) g.world?.ignite?.(x, z, spec.radius * ig[1], ig[0]);
-      d.emit('dragon:explosion', { x, z, radius: spec.radius });
-      this._pyre(x, z, spec, s.attack);
+      d.emit('dragon:explosion', { x, z, radius: spec.radius, inkMove: s.attack });
+      this._pyre(x, z, spec, s.attack, s.dx, s.dz);
     } else s.light?.kill?.();
     // it carries on: one skid along the way it flew, tumbling, and comes apart there (the world's
     // fall: its crumble, its scar, its rubble). Its tumble goes on from where it is
@@ -592,7 +592,7 @@ export class Terrain {
   }
 
   // ------------------------------------------------------------------ the burning wreck
-  _pyre(x, z, spec, attack) {
+  _pyre(x, z, spec, attack, dx, dz) {
     const P = spec.pyre;
     if (!P) return;
     let p = null;
@@ -601,6 +601,10 @@ export class Terrain {
     p.on = true;
     p.x = x;
     p.z = z;
+    // The timber may be released before the fire dies. Copy only the
+    // direction for the embers. Damage still uses the original circle.
+    p.dx = dx;
+    p.dz = dz;
     p.r = P.radius;
     p.t = 0;
     p.T = P.time;

@@ -95,7 +95,7 @@ const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 function blank() {
   return {
-    alive: false, id: 0, kind: 'ground', follow: false, under: false, look: 'a', ink: 'fire',
+    alive: false, id: 0, attack: '', kind: 'ground', follow: false, under: false, look: 'a', ink: 'fire',
     x: 0, y: 0, z: 0, r: 4, dur: 3, t: 0, k: 0, kPrev: 0, flashT: 9, ending: false, endT: 0,
     // the plane: u (right) and v (up / outward) axes; ground: u = +x, v = +z
     ux: 1, uy: 0, uz: 0, vx: 0, vy: 0, vz: 1, rot0: 0, rot1: 0, seed: 0, lickAcc: 0,
@@ -133,6 +133,7 @@ export class Incantation {
     const d = this.d;
     c.alive = true;
     c.id = this._next++;
+    c.attack = o.attack ?? '';
     c.kind = o.kind === 'jaws' ? 'jaws' : 'ground';
     c.look = LOOK;
     c.ink = INKS.includes(o.color) ? o.color : INK;
@@ -375,6 +376,42 @@ export class Incantation {
     }
   }
 
+  // Each line starts at an existing letter or the middle of the seal.
+  // Keep the same glyphs and summoning footprint. Leave air between the
+  // vanes so a raised foot or a new creature reads against the floor.
+  _script(c, w, low, kind, heat, spin) {
+    const bird = c.attack === 'drakelings', coil = c.attack === 'fireSerpent';
+    const n = coil ? 1 : bird ? 3 : 6;
+    const steps = coil ? (low ? 12 : 24) : bird ? (low ? 5 : 8) : (low ? 3 : 5);
+    for (let arm = 0; arm < n; arm++) {
+      const ph = spin + TAU * arm / n;
+      const pct = clamp01(w * 1.31 - 0.24 * (arm & 1));
+      const dir = bird || coil ? 1 : -1;
+      const radius = coil ? 0.82 : bird ? 0.72 : 0.81;
+      let x = 0, y = 0;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps, share = pct * steps - i + 1;
+        if (share <= 0) break;
+        const a = ph + dir * (coil ? t * 8.45 : (1 - (1 - t) ** 2) * (bird ? 2.26 : 0.78));
+        const rr = c.r * (coil ? 0.14 + 0.59 * t :
+          bird ? 0.14 + (radius - 0.14) * t : radius - 0.5 * t);
+        const nx = Math.cos(a) * rr, ny = Math.sin(a) * rr;
+        if (i > 0) {
+          this._seg(c, x, y, nx, ny, share, heat * (0.45 + 0.47 * t), kind);
+          if (bird && t >= 0.46 && i % 2 === 0) {
+            // Three bundles of swept primaries. The quills brighten
+            // towards the outer mark that will hatch.
+            const s = a - 0.32 + 0.05 * Math.sin(c.t * 9 - i);
+            const end = rr + c.r * 0.15 * (1 - t * 0.62);
+            this._seg(c, nx, ny, Math.cos(s) * end, Math.sin(s) * end, share - 0.36, heat * 0.79, kind);
+          }
+        }
+        x = nx;
+        y = ny;
+      }
+    }
+  }
+
   _draw(c, dt) {
     const fx = this._fx;
     if (!fx || !this.game.fx?.fire) return;
@@ -386,10 +423,14 @@ export class Incantation {
     const jaws = c.kind === 'jaws';
     const segs = Math.max(12, Math.round((low ? I.segsLow : I.segs) * (jaws ? 0.7 : 1)));
     const spin0 = c.rot0 + c.t * I.spin[0], spin1 = c.rot1 + c.t * I.spin[1];
-    const hR = this._heat(c, 0.1);
+    const profile = c.attack && this.game.fx?.astra?.pass(c.attack);
+    const script = profile?.revision === 11 && profile.allows(c.attack);
+    const bird = script && c.attack === 'drakelings';
+    const wisp = script && c.attack === 'wisps';
+    const hR = this._heat(c, 0.1) * (script ? 0.67 : 1);
     // the outer ring and the band's inner ring (written round from the hero's side of it)
     this._ring(c, r, spin0, w * 1.35, segs, hR, kind);
-    this._ring(c, r * I.band, -spin0, w * 1.2 - 0.12, Math.round(segs * 0.8), hR * 0.8, kind);
+    if (!script || bird) this._ring(c, r * I.band, -spin0, w * 1.2 - 0.12, Math.round(segs * 0.8), hR * (bird ? 0.53 : 0.8), kind);
     // the sigils between them
     const ns = jaws ? I.jawSigils : I.sigils;
     const stand = c.look === 'b' && !jaws;
@@ -397,16 +438,20 @@ export class Incantation {
     for (let i = 0; i < ns; i++) {
       const on = w * (ns + 3) - i * 1.0 - 1; // they appear one by one as it is written
       if (on <= 0) break;
-      const hs = this._heat(c, i * 0.37 + c.seed);
+      const hs = this._heat(c, i * 0.37 + c.seed) * (script ? wisp ? 0.74 : 0.84 : 1);
       const shape = SIGILS[(i * 5 + (c.id | 0)) % SIGILS.length];
-      const a = spin0 + ((i + 0.5) / ns) * TAU;
+      // When the brood is called, set the rotating marks down exactly
+      // on the spawn sites before the first phoenix reaches the circle.
+      const a = (bird ? c.rot0 + c.t * I.spin[0] * (1 - w) : spin0) + ((i + 0.5) / ns) * TAU;
       const cu = Math.cos(a) * r * I.sigilAt, cv = Math.sin(a) * r * I.sigilAt;
       if (stand) this._sigilStanding(c, shape, cu, cv, size, Math.min(1, on), hs * 1.05, kind);
       else this._sigilFlat(c, shape, cu, cv, a, size, Math.min(1, on), hs * 1.25, kind);
     }
     // the seven-point star and the small ring at its heart
     const ws = clamp01(w * 1.6 - 0.45);
-    if (ws > 0) {
+    if (ws > 0 && script) {
+      this._script(c, ws, low, kind, this._heat(c, 0.71), spin1);
+    } else if (ws > 0) {
       const hS = this._heat(c, 0.71) * 0.8, rs = r * I.star;
       for (let i = 0; i < STAR; i++) {
         const a0 = spin1 + (i / STAR) * TAU, a1 = spin1 + (((i + STAR_STEP) % STAR) / STAR) * TAU;

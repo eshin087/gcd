@@ -3069,6 +3069,11 @@ const EMBER_RAKE = {
   active(d, a, h, k, dt) {
     CLAW.active(d, a, h, k, dt);
     const toe = d.rig.pt.arms[h.wi].toe;
+    const painter=d.game.fx?.astra?.pass('@boss');
+    if(a.name==='cataclysm'&&painter?.ink?.uses('cinderwood-cataclysm')){
+      const brush=painter.sig.lens.add(painter.clock,'rake04',toe.x,toe.y,toe.z,.52);
+      brush.a=h.wi;
+    }
     if (Number.isFinite(h.lastX)) rakeSparks(d.fx, toe, toe.x - h.lastX, toe.z - h.lastZ, d.phase >= (h.spec.ground?.phase ?? 2));
     h.lastX = toe.x;
     h.lastZ = toe.z;

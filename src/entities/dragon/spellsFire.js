@@ -509,7 +509,7 @@ const fireSerpent = {
     const c = circleAt(d, S_T.circle.ahead, _cc);
     a.cx = c.x;
     a.cz = c.z;
-    a.circle = d.incantation?.cast?.({ x: c.x, y: 0.05, z: c.z, r: S_T.circle.r, dur: S_T.windup + 1.5, kind: 'ground', color: 'fire' }) ?? 0;
+    a.circle = d.incantation?.cast?.({ attack: 'fireSerpent', x: c.x, y: 0.05, z: c.z, r: S_T.circle.r, dur: S_T.windup + 1.5, kind: 'ground', color: 'fire' }) ?? 0;
   },
   enter(d, a, phase) {
     const s = a.s;
@@ -697,7 +697,7 @@ function serpentStep(d, a, s, dt) {
       } catch (err) {
         console.error('[dragon] serpent burst failed', err);
       }
-      d.emit('dragon:explosion', { x: s.x, z: s.z, radius: R });
+      d.emit('dragon:explosion', { x: s.x, z: s.z, radius: R, inkMove: 'fireSerpent' });
       g.shake?.(0.3);
       F.serpentBurst(s.x, s.z, R, a.share);
       s.strikes++;
@@ -965,7 +965,7 @@ const firestorm = {
     a.cz = c.z;
     v.x = c.x;
     v.z = c.z;
-    a.circle = d.incantation?.cast?.({ x: c.x, y: 0.05, z: c.z, r: V_T.circle.r, dur: V_T.windup + V_T.rise + 1, kind: 'ground', color: 'fire' }) ?? 0;
+    a.circle = d.game.fx?.astra?.pass('@boss')?.ink?.uses('cinderwood-firestorm')?0:d.incantation?.cast?.({ x: c.x, y: 0.05, z: c.z, r: V_T.circle.r, dur: V_T.windup + V_T.rise + 1, kind: 'ground', color: 'fire' }) ?? 0;
   },
   enter(d, a, phase) {
     const v = a.v;
@@ -1088,7 +1088,7 @@ function vortexStep(d, a, v, dt) {
         console.error('[dragon] firestorm burst failed', err);
       }
       vortexRelease(d, v, spec.world.fling);
-      d.emit('dragon:explosion', { x: v.x, z: v.z, radius: R });
+      d.emit('dragon:explosion', { x: v.x, z: v.z, radius: R, inkMove: 'firestorm' });
       g.shake?.(0.55);
       g.world?.gust?.(v.x, v.z, 2, 22);
       F.vortexBurst(v, VL, R, a.share);
@@ -1134,4 +1134,3 @@ export const FIRE_SPELLS = { fireSerpent, firestorm };
 export function spellState(d) {
   return { serpent: SERP.get(d) ?? null, vortex: VORT.get(d) ?? null };
 }
-

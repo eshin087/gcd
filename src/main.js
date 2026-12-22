@@ -1,3 +1,4 @@
+import { createDirector } from './combat/cinematic/director.js';
 import * as THREE from 'three';
 import { CONFIG } from './core/config.js';
 import { Input } from './core/input.js';
@@ -37,7 +38,7 @@ import { lookOf } from './entities/enemies/duelist/lookSwitch.js';
 import { heroPrint } from './entities/enemies/duelist/heroPrint.js';
 import { PerfReadout, perfFromSearch } from './dev/perfReadout.js';
 import { bootStep, bootDone, bootFail, fontSheetReady, travelArrived, travelNote } from './ui/bootLoader.js';
-import { precompile, warmDraw } from './render/precompile.js';
+import { precompile, warmDraw, warmCombat } from './render/precompile.js';
 import { Prefs, applyPrefs } from './game/prefs.js';
 import { AutoQuality, FramePacer, gpuTimer, fpsCapOn, autoFromSearch, capFromSearch, floorFromSearch, autoShadowFromSearch, liteAutoFromSearch, asyncBenchFromSearch, createAutoBench } from './render/autoQuality.js';
 
@@ -195,6 +196,13 @@ async function boot() {
   pipeline.registerParticles(game.fx.alpha);
   pipeline.registerParticles(game.fx.add);
   pipeline.registerFire(game.fx.fire);
+  // The combat brush writes into the existing fire pass. Compare the native
+  // look in a development build without carrying a second frame pipeline.
+  const inkOptions = typeof __GCD_STORE__ === 'undefined' ? new URLSearchParams(location.search) : null;
+  if (inkOptions?.get('astraFx') !== '0') {
+    game.fx.fire.enableActorDepth(pipeline.sceneRT.texture);
+    game.fx.astra = createDirector(game, inkOptions?.get('astraFxReduced') === '1');
+  }
   game.fx.shed = new ShedDigits(game); // a struck or dissolving body sheds its letters (shedDigits.js)
   game.fx.ripple = new ImpactRipple(game); // a struck body's letters take the blow (impactRipple.js)
   game.fx.stamp = { clear: () => stampClear(game) }; // the hit printed at the contact (impactStamp.js)
@@ -265,12 +273,16 @@ async function boot() {
   // the first frame compiles every shader on screen: the loading screen's last step. They are started
   // all at once and compiled side by side first (render/precompile.js; `?precompile=0` as before)
   await step('shaders');
+  const hero = game.heroMotion = new HeroMotion(game);
+  const bolt = hero.trail.air?.mesh;
+  const strokes = game.fx.fire.strokes;
   if (lookOf('precompile', 'a') !== '0') {
     const pc0 = performance.now();
     const [n, nf] = await Promise.all([
       precompile(game.renderer, game.scene, game.camera, game.pipeline),
-      game.fxScene ? precompile(game.renderer, game.fxScene, game.camera, null) : 0,
+      game.fxScene ? precompile(game.renderer, game.fxScene, game.camera, null, undefined, [bolt, strokes?.scene]) : 0,
     ]);
+    if (lookOf('warm', 'a') !== '0') warmCombat(game.renderer, game.camera, game.pipeline, bolt, strokes);
     game.precompiled = { programs: n + nf, ms: Math.round(performance.now() - pc0) };
   }
   // the remains a break shows (a cracked floor, cut bamboo): on the GPU now, not in the fight (ADR-209)
@@ -515,7 +527,6 @@ async function boot() {
 
   // The contact pass owns the crossing. Pose the attacker's draw inside
   // that pass so both temporary graphs unwind in reverse order.
-  const hero = game.heroMotion = new HeroMotion(game);
   const view = {
     render() {
       try {
@@ -555,6 +566,7 @@ async function boot() {
     game.realDt = stepDt;
     worldDt += dt;
     worldFxDt += fxDt;
+    if (game.fx.astra) game.fx.astra.worldFxDt = worldFxDt;
     worldRealDt += stepDt;
 
     safe('lab', () => game.lab.update(stepDt));
@@ -582,6 +594,7 @@ async function boot() {
     // its marks step in real time)
     game.fx.rip?.update(fxDt, stepDt);
     game.lights.update(fxDt, lightsAt ?? game.player.position);
+    if (game.fx.astra && game.visualStep) safe('astraFx', () => game.fx.astra.update(fxDt));
     game.fx.alpha.update(fxDt, game.time);
     game.fx.add.update(fxDt, game.time);
     game.fx.fire.update(fxDt);

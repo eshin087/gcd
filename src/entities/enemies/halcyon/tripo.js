@@ -299,7 +299,7 @@ function buildBody(ctx) {
  * Where the skin reaches, for the letter pass. The pipeline draws a human boss's letters only inside a screen box made
  * from his batched (static) pieces (pipeline._updateActorBoxes); the skinned body is rewritten every frame, so it is not
  * one of them, and without these the box held only the head's eyes and the hands: nothing below his waist printed. One
- * mark per joint: three points in a line (no area, so nothing is drawn, lit or shadowed) from corner to corner of the
+ * mark per joint: three bounds samples with no drawable faces, from corner to corner of the
  * box, in the joint's own space, round the skin vertices that joint carries most; batched, it moves with its joint.
  */
 function reachMarks(ctx, joints, maps, rest, idx, wts) {
@@ -322,6 +322,11 @@ function reachMarks(ctx, joints, maps, rest, idx, wts) {
     const a = lo[j].subScalar(PAD), b = hi[j].addScalar(PAD), c = a.clone().add(b).multiplyScalar(0.5);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([a.x, a.y, a.z, c.x, c.y, c.z, b.x, b.y, b.z]), 3));
+    // The ASCII pass reads each source's bounding sphere. Retain all three
+    // positions but submit no indices to either the world or shadow pass.
+    // Even a nominally collinear triangle can touch a sample after projection.
+    // These bounds have no surface normals and must never enter HDR lighting.
+    geo.setIndex([]);
     const me = mesh(joints[j], geo, mat);
     if (me) out.push(me);
   }

@@ -257,7 +257,7 @@ export class AshMoveFx {
     const fx = this.d.fx, T = this.T;
     if (!fx?.fire) return;
     const fade = T.fade ?? 0.6;
-    const k = Math.min(1, L.age / 0.12) * Math.min(1, (L.life - L.age) / fade);
+    const k = (L.attack==='zigzag'&&this.game.fx?.astra?.pass('@boss')?.ink?.uses('ash-zigzag')?1:Math.min(1, L.age / 0.12)) * Math.min(1, (L.life - L.age) / fade);
     if (!(k > 0.02)) return;
     // the look (`?burn=`, new: a is the default): a = the seam only, glowing, with embers and a little
     // smoke off it (the shape of the ground to step off reads plainest); b = a thinner seam and a

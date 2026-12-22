@@ -79,6 +79,8 @@ function blank(kind) {
     slot: 0, wing: 0, swing: null, told: false, flashed: false, tell: TELL.NORMAL, hitDone: false,
     src: 0, delay: 0, acc: 0, seed: 0, held: 0, late: false,
     chain: kind === 'drakeling' ? new Float32Array(SEGS * 3) : null,
+    // Wing leading edges from drawPhoenix, actual last pose only.
+    edges: kind === 'drakeling' ? new Float32Array(18) : null, unfolded: false,
     phx: false, // a phoenix (phoenix.js; the move's summon read ?phoenix= as it spawned)
     pacc: kind === 'drakeling' ? new Float32Array(8) : null, // (its drawing's blob accumulators)
   };
@@ -142,6 +144,7 @@ export class Brood {
     const d = this.d, ph = d.phase ?? 1;
     c.alive = true;
     c.id = this._next++;
+    c.unfolded = false;
     c.t = 0;
     c.st = 0;
     c.x = fin(o.x, d.position?.x ?? 0);
@@ -656,7 +659,8 @@ export class Brood {
     // (a bullet of the other answer due beside it comes as a dud, without a cue)
     d.bullets?.bar?.(tell, TUNING.flashLead);
     d.emit?.('combat:flash', { source: 'dragon', attack: c.kind === 'wisp' ? 'wisps' : 'drakelings', tell, x, y, z, hazard: true, brood: true, phoenix: c.phx || undefined });
-    this.fx?.hazardFlash?.(tell, x, y, z, tell === TELL.RED ? 1.2 : 1.1);
+    const flash = this.game.fx?.astra?.pass(c.kind==='wisp'?'wisps':'drakelings')?.revision === 11;
+    this.fx?.hazardFlash?.(tell, x, y, z, tell === TELL.RED ? 1.2 : 1.1, false, flash);
   }
 
   _touches(c, p, r) {
@@ -1046,18 +1050,28 @@ export class Brood {
     if (!fx || !this.game.fx?.fire) return;
     const g = c.state === 'gather' ? clamp01(c.st / WP.gather) : 1;
     const hot = c.state === 'commit' ? 1.3 + 0.3 * Math.sin(c.st * 30) : 1;
-    const s = 0.4 + 0.3 * g;
+    const star = this.game.fx?.astra?.pass(c.kind==='wisp'?'wisps':'drakelings')?.revision === 11;
+    const s = star ? 0.32 + 0.24 * g : 0.4 + 0.3 * g;
     // a white-hot heart in an orange knot that boils round it
     fx._dot(c.x, c.y, c.z, s + 0.25, 1.05 * hot * (0.5 + 0.5 * g), K_FIRE);
     fx._dot(c.x + Math.sin(c.t * 13 + c.seed) * 0.16, c.y + 0.12, c.z + Math.cos(c.t * 11 + c.seed) * 0.16, s, 0.75 * hot * g, K_FIRE);
     fx._dot(c.x - Math.sin(c.t * 9 + c.seed) * 0.14, c.y - 0.08, c.z + Math.sin(c.t * 7 + c.seed) * 0.14, s * 0.8, 0.6 * hot * g, K_FIRE);
+    if (star) {
+      // A long seed pinched at either end. Keep its center over the
+      // creature. Its stalk bends to trail the direction of travel.
+      const sway = Math.sin(8 * c.t + c.seed) * 0.13;
+      const drift = c.state === 'gather' ? 0 : 0.039;
+      const u = 0.4 + 0.62 * g;
+      fx._ink(c.x, c.y - 0.26, c.z, c.x + sway - c.vx * drift, c.y + u, c.z - c.vz * drift,
+        0, 1.17 * hot, 0, 0.45 * hot, 0, K_FIRE);
+    }
     if (c.state === 'gather') return;
     // its burning tail
     c.acc += dt * (this.low ? 22 : 42);
     let k = 0;
     while (c.acc >= 1 && k++ < 8) {
       c.acc -= 1;
-      fx._blob(c.x + this.lrand(-0.1, 0.1), c.y, c.z + this.lrand(-0.1, 0.1), c.vx * -0.05, this.lrand(0.2, 0.9), c.vz * -0.05, this.lrand(0.32, 0.5), 0.55, 0.22, 0.72 * hot, 0, K_FIRE, 1.5, 1.2);
+      fx._blob(c.x + this.lrand(-0.1, 0.1), c.y, c.z + this.lrand(-0.1, 0.1), c.vx * -0.05, this.lrand(0.2, 0.9), c.vz * -0.05, this.lrand(0.32, 0.5), star ? 0.41 : 0.55, 0.22, (star ? 0.56 : 0.72) * hot, 0, K_FIRE, 1.5, 1.2);
     }
   }
 }

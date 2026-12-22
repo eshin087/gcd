@@ -135,6 +135,20 @@ export function shockUpdate(fx, dt) {
   }
 }
 
+// Read-only view of the native front. Extras sample this after the
+// frame update so hit-stop, fast recovery and the dome variant keep
+// the same clock. The returned slot is borrowed only for this draw.
+export function shockFront(fx, land) {
+  const state = ST.get(fx);
+  if (!state) return null;
+  let out = null;
+  for (let j = 0; j < state.list.length; ++j) {
+    const f = state.list[j];
+    if (f.alive && f.land === land && (!out || f.t < out.t)) out = f;
+  }
+  return out;
+}
+
 /** Nothing racing (a reset). */
 export function shockReset(fx) {
   const S = ST.get(fx);

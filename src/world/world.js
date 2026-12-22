@@ -225,6 +225,7 @@ export class World {
     if (o?.fire > 0) this.ignite(x, z, r, o.fire);
     // (the living world feels every blow: what stands near shakes, what lives near flees)
     this.life?.impact(x, z, r, power, o);
+    if (n || (o?.kind === 'blast' && !o.marked)) this.game.fx?.astra?.pass(o?.by==='player'?'@hero':'@boss')?.floor?.(x, z, o, power, r, n);
     return n;
   }
 
@@ -247,6 +248,7 @@ export class World {
     }
     this.life?.impact(x, z, Number.isFinite(o.r) ? o.r : 2, o.power, o);
     this.groundFx?.blow(x, z, o.power, o);
+    this.game.fx?.astra?.pass(o?.by==='player'?'@hero':'@boss')?.floor?.(x, z, o, o.power, o.r);
   }
 
   /** Fire lands on the disc (x, z, r): the grass in it (unless `grass` is false) and the wood catch. */

@@ -860,7 +860,7 @@ export class Hazards {
       if (h.announce && !h.flashed && h.told) this._announce(h, h.x, h.z, true); // (late tell: flash now)
       if (h.kind === 'meteor') skyImpact(fx, h, h.x, h.z, h.r);
       else if (h.kind === 'pillar') fx.pillarBurst(h, h.x, h.z, h.r);
-      else if (h.shell) fx.shellImpact(h.x, h.z, h.r);
+      else if (h.shell) fx.shellImpact(h.x, h.z, h.r, h.attack);
       if (h.kind === 'meteor' || h.kind === 'pillar') this.d.emit('dragon:hazard', { kind: h.kind, stage: 'hit', x: h.x, z: h.z, radius: h.r });
     }
     const since = h.t - h.impact;

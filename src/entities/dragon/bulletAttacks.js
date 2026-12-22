@@ -934,7 +934,7 @@ const fireWheel = {
     a.aim = rakeAim(a, 0);
     a.covered = false;
     a.breathing = false;
-    a.warm = { hold: 0, acc4: 0, heatT: 0 };
+    a.warm = { attack: 'fireWheel', hold: 0, acc4: 0, heatT: 0 };
     d.bullets.scour({
       attack: 'fireWheel', x: a.px, z: a.pz, times, angs, r0: a.r0, r1: FW.r1, speed: FW.speed, hold: perPhase(FW.hold, d.phase),
       width: FW.width, damage: FW.damage, burn: FW.burn, knockback: FW.knockback, grp: d.bullets.group(FW.maxHits), headline: true,
@@ -1034,7 +1034,7 @@ const fireLanes = {
     a.si = 0;
     a.kick = 0;
     a.covered = false;
-    a.warm = { hold: 0, acc4: 0, heatT: 0 };
+    a.warm = { attack: 'fireLanes', hold: 0, acc4: 0, heatT: 0 };
     d.bullets.scour({
       attack: 'fireLanes', x: a.px, z: a.pz, times, angs, r0: a.r0, r1: CL.r1, speed: CL.speed, hold: CL.hold,
       width: CL.width, damage: CL.damage, burn: CL.burn, knockback: CL.knockback, grp: d.bullets.group(CL.maxHits), headline: true,

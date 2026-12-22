@@ -5,7 +5,7 @@ import { GripContact } from './gripContact.js';
 // Draw-only curl on the segmented outfit's closed gloves. Work in the
 // right fist's frame, with grip Z through its origin. The left fist on this
 // outfit is the same cut with the two transverse axes interchanged.
-import { Vector3 } from 'three';
+import { DynamicDrawUsage, Vector3 } from 'three';
 import { elbowPanels } from './fold.js';
 import { Palm } from './palmSocket.js';
 import { ease } from './phrases.js';
@@ -165,6 +165,10 @@ function bind(mesh, root, points, normals, first = 0) {
   const run = mesh.userData.batchRun;
   if (run && run.n === position.count) {
     const attrs = run.mesh.geometry.attributes;
+    // The fitted panels stream into the same batch every displayed frame.
+    // Keep the source mesh static so rebatching still sees it as eligible.
+    attrs.position.setUsage(DynamicDrawUsage);
+    attrs.normal?.setUsage(DynamicDrawUsage);
     add(attrs.position, 3 * run.v0, points);
     add(attrs.normal, 3 * run.v0, normals);
     // The depth batch keeps the same rigid slot with its own vertex offset.
@@ -172,7 +176,10 @@ function bind(mesh, root, points, normals, first = 0) {
     const depth = shadow?.geometry.attributes;
     const slot = attrs.aRigid.getX(run.v0);
     const start = depth?.aRigid.array.indexOf(slot) ?? -1;
-    if (start >= 0 && depth.aRigid.getX(start + run.n - 1) === slot) add(depth.position, 3 * start, points);
+    if (start >= 0 && depth.aRigid.getX(start + run.n - 1) === slot) {
+      depth.position.setUsage(DynamicDrawUsage);
+      add(depth.position, 3 * start, points);
+    }
   }
   return { mesh, segments, points, normals };
 }
@@ -238,6 +245,22 @@ function articulation(p) {
   return ease((p.stateT ?? 0.08) / 0.08);
 }
 
+// The arm lining and the elbow fit can overlap. A later panel still
+// has to restore its own normals where the earlier fit changed them.
+// Resolve shared ranges once at bind time, including the rigid batches.
+function keepSharedNormals(panels) {
+  const all = panels.flatMap(panel => panel.segments);
+  for (const panel of panels) {
+    if (!panel.fixedNormals) continue;
+    panel.segments = panel.segments.filter(segment => {
+      const { attr, offset, original, values } = segment;
+      if (values !== panel.fixedNormals || values.some((n, i) => !Object.is(n, original[i]))) return true;
+      return all.some(s => s !== segment && s.attr === attr &&
+        s.offset < offset + values.length && offset < s.offset + s.values.length);
+    });
+  }
+}
+
 export class Grip {
   constructor(rig) {
     const opt = new URLSearchParams(globalThis.location?.search);
@@ -279,6 +302,7 @@ export class Grip {
         ...armLinings(rig),
         ...fitCollar(rig, bind),
       ].filter(Boolean);
+      keepSharedNormals([...this.slots, ...this.sleeves]);
     }
   }
   // Advance once per actual animation time step. A second eye, inspection

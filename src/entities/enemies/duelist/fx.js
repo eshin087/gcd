@@ -24,6 +24,7 @@ const COVER_BLOW = Object.freeze({ kind: 'cut', by: 'boss', y: 0.9 });
 // Cosmetic randomness uses its own stream: the seeded sims replay the AI's Math.random draws.
 
 export const K_FIRE = FIRE_KIND.fire, K_SMOKE = FIRE_KIND.smoke, K_VOID = FIRE_KIND.void, K_STEEL = FIRE_KIND.steel;
+const ONE_FRAME = -1; // A static stroke for the next fire-field update only (ADR-combat-ink).
 const TAU = Math.PI * 2;
 const ASH = [0.5, 0.48, 0.46];
 const EMBER = [3.2, 1.1, 0.25];
@@ -44,7 +45,7 @@ const DUST = [0.3, 0.28, 0.26];
 const DUST_END = [0.12, 0.11, 0.1];
 const EMBER_END = [0.5, 0.06, 0.01];
 const PALE = [1.6, 1.6, 1.75];
-const FRONT_LIGHT = Object.freeze({ fire: [1, 0.5, 0.2], void: [0.8, 0.35, 1], ash: [0.85, 0.85, 0.92], dust: [0.9, 0.7, 0.5] });
+const FRONT_LIGHT = Object.freeze({ bamboo: [0.42, 1, 0.76], fire: [1, 0.5, 0.2], void: [0.8, 0.35, 1], ash: [0.85, 0.85, 0.92], dust: [0.9, 0.7, 0.5] });
 const ASH_FROM = [0, 1, 1, 2, 2, 3, 4]; // the hurt spheres ash streams off (head, body x2, legs; duelist._hs)
 const GHOST_PTS = 260; // points of his body an afterimage is printed from (_bodyPts)
 const fin = (v, d = 0) => (Number.isFinite(v) ? v : d);
@@ -147,7 +148,7 @@ export class DuelFx {
     this.ashAcc = 0;
     this._r = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0.1, size: 0.3, sizeEnd: 0.3, glyph: '.', color: [1, 1, 1], colorEnd: null, alpha: 1, alphaEnd: 0, drag: 0, gravity: 0, spin: 0, rot: 0, flicker: 0, stretch: 0 };
     // the fire field's reused blob record (no allocation per spawn)
-    this._b = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 1, size: 1, sizeEnd: 1, heat: 0.5, heatEnd: 0, drag: 0, gravity: 0, kind: K_STEEL };
+    this._b = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 1, oneFrame: false, size: 1, sizeEnd: 1, heat: 0.5, heatEnd: 0, drag: 0, gravity: 0, kind: K_STEEL };
     this._fNow = -1; // the frame clock of what is re-drawn every frame (_frame)
     this._fHold = 0;
     this._fLife = 0.02;
@@ -155,7 +156,7 @@ export class DuelFx {
     this._pt = { x: 0, y: 0, z: 0 };
     this._scr = { mpp: 0.025, px: 0, py: 0, cw: 5, ch: 8, W: 0, H: 0, ok: false }; // _screen's result
     // the white glints alive (re-drawn on the letter grid every frame of their short life)
-    this.glints = Array.from({ length: 6 }, () => ({ alive: false, x: 0, y: 0, z: 0, age: 0, k: 1, frame: -1, style: TELL_GLINT.normal }));
+    this.glints = Array.from({ length: 6 }, () => ({ alive: false, x: 0, y: 0, z: 0, age: 0, k: 1, frame: -1, oneFrame: false, style: TELL_GLINT.normal }));
     // the flares alive (the same: re-drawn on the letter grid every frame, and their tint zone kept)
     this.flares = Array.from({ length: 4 }, () => ({ alive: false, x: 0, y: 0, z: 0, age: 0, k: 1, frame: -1, tell: TELL.RED, id: 0, look: TELL_FLARE.streak }));
     this._chargeAcc = 0;
@@ -249,7 +250,24 @@ export class DuelFx {
     b.vx = vx;
     b.vy = vy;
     b.vz = vz;
-    b.life = life;
+    // Held marks are submitted by the last simulation step. A movement step
+    // can be shorter than the fire field's single update for the whole frame.
+    // Keep real particle lifetimes, drawing clocks and RNG calls independent.
+    if (life === this._redraw && this.game.visualStep === false) return;
+    b.oneFrame = life === ONE_FRAME || life === this._redraw;
+    if (kind === K_SMOKE && this.game.level?.id === 'ring') {
+      const ink = this.game.fx?.astra?.pass('@boss'), move = this.game.dragon?.brain?.act?.name;
+      if ((move === 'cometHeel' || move === 'heavenfall') && ink?.allows?.(move)) {
+        // The landing, shock and crater each raised a separate grey cloud.
+        // Leave daylight around both fighters, retaining all native clocks.
+        size *= .68;
+        sizeEnd *= .54;
+        heat *= .43;
+        heatEnd *= .43;
+      }
+    }
+    b.priority = b.oneFrame ? this.game.fxDt > 0 : undefined;
+    b.life = b.oneFrame ? 0 : life;
     b.size = size;
     b.sizeEnd = sizeEnd;
     b.heat = heat;
@@ -275,6 +293,15 @@ export class DuelFx {
         this._fHold = this._fLife - dt;
       }
     }
+    // Positive duration keeps the original drawing paths (including their
+    // own local decorative RNG). Only _blob interprets this as one exposure.
+    // Ordinary single-step frames keep their exact previous hold cadence.
+    const a = g.fx?.astra?.pass('@boss');
+    if (this._fLife > 0 && a?.singleExposure && (g.visualStep === false || a.worldFxDt > g.fxDt + 1e-7)) {
+      this._redraw = this._fLife + 1e-10;
+      return this._redraw;
+    }
+    this._redraw = undefined;
     return this._fLife;
   }
 
@@ -291,7 +318,7 @@ export class DuelFx {
     const dx = bx - ax, dy = by - ay, dz = bz - az, l = Math.hypot(dx, dy, dz);
     if (!Number.isFinite(l)) return;
     const held = !(life > 0);
-    if (held) {
+    if (held && life !== ONE_FRAME) {
       life = this._frame();
       if (!(life > 0)) return;
     }
@@ -352,8 +379,8 @@ export class DuelFx {
    */
   _ink(ax, ay, az, bx, by, bz, life, heat, heatEnd = 0, h1 = heat, from = 0, kind = K_STEEL) {
     if (!this.fire || !Number.isFinite(ax + ay + az + bx + by + bz + heat + h1)) return;
-    const held = !(life > 0);
-    if (held) {
+    const held = !(life > 0), requested = life;
+    if (held && life !== ONE_FRAME) {
       life = this._frame();
       if (!(life > 0)) return;
     }
@@ -361,7 +388,7 @@ export class DuelFx {
     const ok0 = S.ok, p0x = S.px, p0y = S.py, m0 = S.mpp, cw = S.cw, ch = S.ch, W = S.W, H = S.H;
     this._screen(bx, by, bz);
     if (!ok0 || !S.ok) {
-      this._line(ax, ay, az, bx, by, bz, held ? 0 : life, 0.27, heat * 0.8, heatEnd, kind, 0.1, h1 * 0.8);
+      this._line(ax, ay, az, bx, by, bz, requested, 0.27, heat * 0.8, heatEnd, kind, 0.1, h1 * 0.8);
       return;
     }
     const p1x = S.px, p1y = S.py, m1 = S.mpp, A = this._axes();
@@ -436,6 +463,10 @@ export class DuelFx {
    *           line in it, red sparks, a red light. ~0.3 s.
    */
   tellFlash(tell, x, y, z, k = 1, flare = false) {
+    if(this.d?.brain?.act?.name==='scourge'&&this.game.fx?.astra?.pass('@boss')?.ink?.uses('foundry-scourgeReel')){
+      const hand=this.d.handPoint('R',this.lashAnchor07??=this.d.position.clone());
+      x=hand.x;y=hand.y;z=hand.z;
+    }
     if (!Number.isFinite(x + y + z)) return;
     // the red trail (?redTrail=): from a red cue to just past its impact the blade's cut is red; any
     // other cue ends it (the next blow of a string is its own colour)
@@ -454,10 +485,10 @@ export class DuelFx {
    * a bolt from the sky, a thrown stone, a felled pillar): never the flare, which is a boss's own
    * blow (ADR-118). Red keeps the ragged red blaze where it lands, the others their white glint.
    */
-  hazardFlash(tell, x, y, z, k = 1) {
+  hazardFlash(tell, x, y, z, k = 1, oneFrame = false, brood = false) {
     if (!Number.isFinite(x + y + z)) return;
-    if (tell === TELL.RED || tell === TELL.BLACK) this._redFlash(x, y, z, k);
-    else this._glint(x, y, z, tell === TELL.BLUE ? TELL_GLINT.blue : TELL_GLINT.normal, k);
+    if (tell === TELL.RED || tell === TELL.BLACK) this._redFlash(x, y, z, k, brood);
+    else this._glint(x, y, z, tell === TELL.BLUE ? TELL_GLINT.blue : TELL_GLINT.normal, k, oneFrame);
   }
 
   /** The flare: a record, drawn now and on every frame of its life (_drawFlare), a light in its
@@ -485,13 +516,17 @@ export class DuelFx {
     f.k = k;
     f.tell = tell;
     f.look = look;
+    f.shortCity08=this.d?.brain?.act?.name==='noOneWatching'&&this.game.fx?.astra?.pass('@boss')?.ink?.uses('city-phase3');
+    f.lash07=this.d?.brain?.act?.name==='scourge'&&this.game.fx?.astra?.pass('@boss')?.ink?.uses('foundry-scourgeReel');
+    const z=this.game.fx?.astra?.pass('@boss')?.ink;
+    f.pinpoint=!!(z?.uses('veil-lastNull')&&z.active('veil-lastNull','lastNull')||z?.uses('veil-violetNull')&&z.active('veil-violetNull','violetNull')||z?.active('ring-thousandTide','thousandTide')||z?.active('city-scorchedAvenue','scorchedAvenue')||z?.active('veil-wreckingKnot','wreckingKnot')||z?.active('ash-petals','petals')||z?.active('foundry-verdict','verdict')||z?.active('fx-ascTide','risingTide')||z?.active('fx-ascTideHit','risingTide'));
     f.frame = -1;
     f.id = FLARE_ID = (FLARE_ID % 100000) + 1;
     this._drawFlare(f);
     // strokes thrown out to both sides along the streak, in its colour (one letter cell each)
     const A = this._axes(), c = st.light, col = [c[0] * 4.2, c[1] * 4.2, c[2] * 4.2];
     for (let i = 0; i < look.sparks; i++) {
-      const sd = i & 1 ? 1 : -1, sp = this.rand(9, 22) * k, up = this.rand(-1.6, 1.6) * k;
+      const sd = i & 1 ? 1 : -1, sp = this.rand(9, 22) * k * (f.pinpoint?.083:1), up = this.rand(-1.6, 1.6) * k;
       const o = this._rec(P.x + A.rx * sd * 0.3 * k, P.y + A.ry * sd * 0.3 * k, P.z + A.rz * sd * 0.3 * k, this.rand(0.14, 0.26), 0.2, 0.05, '-', col, null);
       o.vx = A.rx * sd * sp + A.ux * up;
       o.vy = A.ry * sd * sp + A.uy * up;
@@ -524,6 +559,7 @@ export class DuelFx {
     if (!(life > 0)) return;
     if (this._fNow !== undefined && f.frame === this._fNow) return;
     f.frame = this._fNow;
+    if(f.lash07)this._onLashHand07(f);
     const L = f.look, t = Math.min(1, f.age / L.life), A = this._axes(), S = this._screen(f.x, f.y, f.z);
     const cw = S.cw * S.mpp, ch = S.ch * S.mpp, D = 12 * S.mpp;
     let x = f.x, y = f.y, z = f.z;
@@ -533,7 +569,7 @@ export class DuelFx {
       y += A.ry * ox + A.uy * oy;
       z += A.rz * ox + A.uz * oy;
     }
-    const k = f.k, u = t <= L.hold ? 0 : (t - L.hold) / (1 - L.hold);
+    const k = f.shortCity08?f.k*.235:f.lash07?f.k*.42:f.k, u = t <= L.hold ? 0 : (t - L.hold) / (1 - L.hold);
     const fade = 1 - u * u, keep = 1 - 0.9 * u;
     // the streak: cut where it leaves the frame (a cell is 5 px: a 1280 px frame is 256 cells across)
     let nR = Math.round(L.reach * k), nL = nR;
@@ -541,6 +577,7 @@ export class DuelFx {
       nR = Math.max(1, Math.min(nR, Math.ceil((S.W - S.px) / S.cw) + 1));
       nL = Math.max(1, Math.min(nL, Math.ceil(S.px / S.cw) + 1));
     } else nR = nL = Math.min(nR, 40);
+    if(f.pinpoint)nL=nR=1;
     const body = Math.max(2, Math.round(L.body * k));
     // the black flare: a bar of blacked-out cells (rows of low heat: the dye darkens what is behind
     // them) round a white-hot thread (heat past the dye: fireField keeps a heart white)
@@ -587,7 +624,7 @@ export class DuelFx {
       this._cell(A, x, y, z, -n * cw, n * ch, life, D, h);
     }
     // the halo: a soft cloud of letters round the heart (big soft blobs: they print as a body)
-    const hw = L.halo[0] * k * cw, hh = L.halo[1] * k * ch, hH = L.halo[2] * fade * (1 - 0.5 * u);
+    const hw = L.halo[0] * k * cw*(f.pinpoint?.15:1), hh = L.halo[1] * k * ch, hH = L.halo[2] * fade * (1 - 0.5 * u);
     if (hH > 0.06) {
       for (let i = -2; i <= 2; i++) this._blob(x + A.rx * (i / 2) * hw * 0.7, y + A.ry * (i / 2) * hw * 0.7, z + A.rz * (i / 2) * hw * 0.7, 0, 0, 0, life, hh * 2.4, hh * 2.4, hH * (1 - 0.25 * Math.abs(i)), hH, K_STEEL);
     }
@@ -708,17 +745,21 @@ export class DuelFx {
   }
 
   /** The red tell: fire at a low heat prints red (strokes at the rim, digits in the body). */
-  _redFlash(x0, y0, z0, k = 1) {
+  _redFlash(x0, y0, z0, k = 1, brood = false) {
     const c = TELL_STYLE.red.color, B = TELL_BLAZE, A = this._axes();
-    const P = this._toCamera(x0, y0, z0), x = P.x, y = P.y, z = P.z;
+    const P = this._toCamera(x0, y0, z0, brood ? 0.15 : 1), x = P.x, y = P.y, z = P.z;
+    // On a bird or a wisp the warning has to clear its own fire.
+    // Spread the original burst across more cells. The exact warning
+    // position, rhythm, spark count and lifetime are retained.
+    const spread = brood ? k * 1.36 : k;
     const a0 = this.rnd() * TAU;
     for (let i = 0; i < B.rays; i++) {
       const a = a0 + (i / B.rays) * TAU + this.rand(-0.14, 0.14), ca = Math.cos(a), sa = Math.sin(a);
       const dx = A.rx * ca + A.ux * sa, dy = A.ry * ca + A.uy * sa, dz = A.rz * ca + A.uz * sa;
       for (let j = 0; j < B.reach.length; j++) {
-        const sp = B.reach[j] * this.rand(0.8, 1.2) * k;
-        const r0 = (0.2 + 0.22 * j) * k; // (born along the ray, not stacked on the part: stacked heat is yellow, not red)
-        this._blob(x + dx * r0, y + dy * r0, z + dz * r0, dx * sp, dy * sp, dz * sp, this.rand(B.life[0], B.life[1]), B.size * k, B.size * 0.45 * k, B.heat, 0, K_FIRE, B.drag);
+        const sp = B.reach[j] * this.rand(0.8, 1.2) * spread;
+        const r0 = (0.2 + 0.22 * j) * spread; // (born along the ray, not stacked on the part: stacked heat is yellow, not red)
+        this._blob(x + dx * r0, y + dy * r0, z + dz * r0, dx * sp, dy * sp, dz * sp, this.rand(B.life[0], B.life[1]), B.size * spread, B.size * 0.45 * spread, B.heat, 0, K_FIRE, B.drag);
       }
     }
     this._blob(x, y, z, 0, 0, 0, 0.2, 0.6 * k, 0.3 * k, B.heart, 0, K_FIRE);
@@ -726,6 +767,18 @@ export class DuelFx {
     for (let i = 0; i < B.sparks; i++) {
       const a = a0 + ((i + 0.5) / B.sparks) * TAU, ca = Math.cos(a), sa = Math.sin(a), sp = this.rand(5, 8) * k;
       const dx = A.rx * ca + A.ux * sa, dy = A.ry * ca + A.uy * sa, dz = A.rz * ca + A.uz * sa;
+      if (brood && this.add?.warningStroke) {
+        // Preserve the world centre of the dive even from a side camera.
+        // Long and short cuts take turns just clear of the hot core.
+        const ray = (i & 1) === 0;
+        const ripple = Math.sin(2.5 * i + a0);
+        const size = (ray ? 0.474 : 0.296) + 0.036 * ripple;
+        const o = this._rec(x0, y0, z0, this.rand(0.16, 0.26), size, 0.128, '|', c, null);
+        o.alpha = ray ? 1.76 : 1.5;
+        o.rot = a - Math.PI / 2 + ripple * 0.131;
+        this.add.warningStroke(o, ((ray ? 0.373 : 0.458) + 0.056 * ripple) * k, sp);
+        continue;
+      }
       const o = this._rec(x + dx * 0.2 * k, y + dy * 0.2 * k, z + dz * 0.2 * k, this.rand(0.16, 0.26), 0.2, 0.05, '|', c, null);
       o.vx = dx * sp;
       o.vy = dy * sp;
@@ -739,7 +792,7 @@ export class DuelFx {
   }
 
   /** The white tell: a glint record, drawn now and on every frame of its life (_drawGlint). */
-  _glint(x0, y0, z0, style, k = 1) {
+  _glint(x0, y0, z0, style, k = 1, oneFrame = false) {
     const L = this._toCamera(x0, y0, z0); // (its light: 1 m off the part, as it always was)
     const lx = L.x, ly = L.y, lz = L.z;
     const P = this._toCamera(x0, y0, z0, GLINT_SEEN ? GLINT_PUSH * k : 1);
@@ -759,6 +812,9 @@ export class DuelFx {
     g.age = 0;
     g.k = k;
     g.style = style;
+    g.lash07=!oneFrame&&this.d?.brain?.act?.name==='scourge'&&this.game.fx?.astra?.pass('@boss')?.ink?.uses('foundry-scourgeReel');
+    if(g.lash07)g.k*=.76;
+    g.oneFrame = oneFrame; // copied before the projectile slot can be reused
     g.frame = -1;
     this._drawGlint(g);
     // the heart's sparkle: one small star of light (the only bloom in it)
@@ -786,13 +842,25 @@ export class DuelFx {
    * at full size on its first frame (the cue is a timing signal), dims late and draws back into its
    * heart.
    */
-  _drawGlint(g) {
-    const life = this._frame();
-    if (!(life > 0)) return;
+  _onLashHand07(f) {
+      const a=this.d.handPoint('R',this.lashAnchor07??=this.d.position.clone());
+      const p=this._toCamera(a.x,a.y,a.z);
+      p.x=a.x+.27*(p.x-a.x);p.y=a.y+.27*(p.y-a.y);p.z=a.z+.27*(p.z-a.z);
+      this._keepOnScreen(p);
+      f.x=p.x;f.y=p.y;f.z=p.z;
+    }
+    _drawGlint(g) {
+    const clock = this._frame(); // advance the shared clock even when this stroke is skipped
+    if (g.oneFrame ? this.game.visualStep === false : !(clock > 0)) return;
     // (once a frame: the frame a glint is born, tellFlash draws it and update comes after)
     if (this._fNow !== undefined && g.frame === this._fNow) return;
+    // A flash can be born on an intermediate step. Open at full size on its
+    // first visible frame without changing its age, expiry or combat:flash.
+    const opening = g.oneFrame && g.frame === -1;
     g.frame = this._fNow;
-    const st = g.style, t = Math.min(1, g.age / st.life), A = this._axes(), S = this._screen(g.x, g.y, g.z);
+    const life = g.oneFrame ? ONE_FRAME : clock;
+    if(g.lash07)this._onLashHand07(g);
+    const st = g.style, t = opening ? 0 : Math.min(1, g.age / st.life), A = this._axes(), S = this._screen(g.x, g.y, g.z);
     const cw = S.cw * S.mpp, ch = S.ch * S.mpp, D = 12 * S.mpp;
     let x = g.x, y = g.y, z = g.z;
     if (S.ok) {
@@ -890,7 +958,7 @@ export class DuelFx {
    * Cost: spawned once, about 40 blobs per metre of radius at k 1 (a 6 m front of fire ~ 230), then
    * grit glyphs while it runs.
    */
-  shock(x, z, r, o = SHOCK_DEF) {
+  shock(x, z, r, o = SHOCK_DEF, immediateGain = 1) {
     if (!(r > 0.3) || !Number.isFinite(x + z + r)) return;
     const k = Math.max(0.2, Math.min(2, fin(o.k, 1))), delay = Math.max(0, fin(o.delay, 0));
     // a front leaving now replaces one only waiting to leave from the same spot (a landing's dust,
@@ -927,7 +995,7 @@ export class DuelFx {
     w.p2 = this.lr() * TAU;
     w.p3 = this.lr() * TAU;
     w.p4 = this.lr() * TAU;
-    if (!(delay > 0)) this._frontSpawn(w);
+    if (!(delay > 0)) this._frontSpawn(w, immediateGain);
   }
 
   /** A heavy body meets the floor (a landing, a stomp): a front of dust, a little heat (k 1 = a leap's
@@ -943,11 +1011,20 @@ export class DuelFx {
   }
 
   /** A front leaves: its leading row (fire / pale steel / dust), the dust row behind it, a heart, a light. */
-  _frontSpawn(w) {
+  // Gain on the first, immediate print only. Tian Lei's nova can
+  // keep the complete front, ground response, scorch and seeded grit
+  // while making space for the change of form in the middle.
+  _frontSpawn(w, gain = 1) {
     w.spawned = true;
     const k = w.k, fk = w.fk, sz = Math.min(1.3, 0.62 + 0.34 * k);
+    // Keep the black blow's shock radius, speed, leading steel, grit,
+    // world calls and every draw. Thin only its trailing screen of smoke
+    // where the gold cross splits down the middle of the pressure front.
+    const split = w.kind === 'dust' && this.d?.brain?.act?.name === 'splitFist' && this.game.fx?.astra?.pass('splitFist')?.allows?.('splitFist');
+    const fx = split ? Math.sin(this.d.yaw) : 0, fz = split ? Math.cos(this.d.yaw) : 0;
     const n = Math.max(16, Math.min(112, Math.round((TAU * w.r1) / (0.34 * sz))));
-    const fire = w.kind === 'fire' ? K_FIRE : w.kind === 'void' ? K_VOID : -1, pale = w.kind === 'ash';
+    const bamboo = w.kind === 'bamboo';
+    const fire = bamboo ? K_STEEL : w.kind === 'fire' ? K_FIRE : w.kind === 'void' ? K_VOID : -1, pale = w.kind === 'ash';
     for (let i = 0; i < n; i++) {
       const a = ((i + this.lrand(-0.38, 0.38)) / n) * TAU;
       const lob = (1 + 0.07 * Math.sin(3 * a + w.p1) + 0.045 * Math.sin(5 * a + w.p2) + this.lrand(-0.03, 0.03)) / 1.115;
@@ -957,8 +1034,8 @@ export class DuelFx {
       const x = w.x + ca * w.r0, z = w.z + sa * w.r0;
       if (fire >= 0 && fk > 0.05) {
         // the front: fire low over the floor, tallest and hottest where it is strong
-        this._blob(x, this.lrand(0.72, 0.95), z, ca * v, 0, sa * v, w.T * this.lrand(0.9, 1.1), 0.5 * sz * this.lrand(0.8, 1.15), 1.05 * sz * this.lrand(0.75, 1.2), 0.56 * st * fk, 0.22 * st * fk, fire, w.D, 1.4);
-        if (this.lr() < 0.5) this._blob(x, this.lrand(0.8, 1.1), z, ca * v * 0.84, 0, sa * v * 0.84, w.T * this.lrand(1.0, 1.25), 0.6 * sz, 1.4 * sz, 0.3 * st * fk, 0.08 * fk, fire, w.D, 2);
+        this._blob(x, this.lrand(0.72, 0.95), z, ca * v, 0, sa * v, w.T * this.lrand(0.9, 1.1), 0.5 * sz * this.lrand(0.8, 1.15), 1.05 * sz * this.lrand(0.75, 1.2), 0.56 * st * fk * gain, 0.22 * st * fk * gain, fire, w.D, 1.4);
+        if (this.lr() < 0.5) this._blob(x, this.lrand(0.8, 1.1), z, ca * v * 0.84, 0, sa * v * 0.84, w.T * this.lrand(1.0, 1.25), 0.6 * sz, 1.4 * sz, 0.3 * st * fk * gain, 0.08 * fk * gain, fire, w.D, 2);
       } else if (pale ? this.lr() < 0.5 : this.lr() < fk * 2.5) {
         // a pressure front of pale strokes (ash: phase 3; a landing: a stroke here and there)
         const h = (pale ? 0.5 : 0.42) * st * Math.min(1.3, 0.7 + 0.3 * k), h0 = h * Math.max(0.35, Math.min(1, (1.4 * w.r0) / w.r1));
@@ -966,8 +1043,9 @@ export class DuelFx {
       }
       // the dust behind it: slower, taller; it hangs
       if (this.lr() < 0.72) {
-        const hh = (pale ? 0.62 : 0.52) * st * Math.min(1.4, 0.6 + 0.4 * k);
-        this._blob(x, this.lrand(0.75, 1.05), z, ca * v * 0.78, 0, sa * v * 0.78, w.T * this.lrand(1.7, 2.5), 0.75 * sz * this.lrand(0.8, 1.2), 2.3 * sz * this.lrand(0.8, 1.2), hh, 0, K_SMOKE, w.D * 1.1, 0.9);
+        const hh = (pale ? 0.62 : 0.52) * st * Math.min(1.4, 0.6 + 0.4 * k) *
+          (split ? 0.28 + 0.37 * Math.abs(ca * fz - sa * fx) : 1);
+        this._blob(x, this.lrand(0.75, 1.05), z, ca * v * 0.78, 0, sa * v * 0.78, w.T * this.lrand(1.7, 2.5), 0.75 * sz * this.lrand(0.8, 1.2), 2.3 * sz * this.lrand(0.8, 1.2), hh * gain, 0, K_SMOKE, w.D * 1.1, 0.9);
       }
     }
     // the heart: a blink of heat where it went off, torn apart at once
@@ -975,14 +1053,14 @@ export class DuelFx {
       const m = Math.round(4 + 3 * k);
       for (let i = 0; i < m; i++) {
         const a = this.lr() * TAU, sp = this.lrand(2, 5) * sz;
-        this._blob(w.x + this.lrand(-0.3, 0.3), this.lrand(0.8, 1.2), w.z + this.lrand(-0.3, 0.3), Math.cos(a) * sp, this.lrand(1, 3), Math.sin(a) * sp, this.lrand(0.16, 0.26), 0.5 * sz, 1.3 * sz, 0.34 * fk, 0, fire, 3, 2);
+        this._blob(w.x + this.lrand(-0.3, 0.3), this.lrand(0.8, 1.2), w.z + this.lrand(-0.3, 0.3), Math.cos(a) * sp, this.lrand(1, 3), Math.sin(a) * sp, this.lrand(0.16, 0.26), 0.5 * sz, 1.3 * sz, 0.34 * fk * gain, 0, fire, 3, 2);
       }
     }
     // the floor where it started: charred (and glowing a moment when it burns)
     this.game.world?.scorch?.burnCircle?.(w.x, w.z, w.r0 + 0.5 + 0.25 * k, (fire >= 0 ? 0.16 : 0.07) * (0.5 + 0.5 * k), fire >= 0 ? 0.55 * fk : 0);
     this.game.world?.gust?.(w.x, w.z, Math.min(2, 0.6 + 0.7 * k), w.r1 * 1.5);
-    const col = w.kind === 'fire' ? FRONT_LIGHT.fire : w.kind === 'void' ? FRONT_LIGHT.void : pale ? FRONT_LIGHT.ash : FRONT_LIGHT.dust;
-    this._lookLight({ x: w.x, y: 1.3, z: w.z, color: col, intensity: (0.8 + 1.6 * k) * (0.4 + 0.6 * Math.max(fk, pale ? 0.6 : 0.2)), radius: w.r1 + 3, life: w.T * 0.8, fade: w.T * 0.6 });
+    const col = bamboo ? FRONT_LIGHT.bamboo : w.kind === 'fire' ? FRONT_LIGHT.fire : w.kind === 'void' ? FRONT_LIGHT.void : pale ? FRONT_LIGHT.ash : FRONT_LIGHT.dust;
+    this._lookLight({ x: w.x, y: 1.3, z: w.z, color: col, intensity: gain * (0.8 + 1.6 * k) * (0.4 + 0.6 * Math.max(fk, pale ? 0.6 : 0.2)), radius: w.r1 + 3, life: w.T * 0.8, fade: w.T * 0.6 });
   }
 
   /** Follow every front: grit torn off the floor just behind it, the floor charred where fire passed, the echo. */
@@ -1009,11 +1087,12 @@ export class DuelFx {
       w.grit += dt * 1.6 * TAU * rc * (0.25 + 0.75 * share) * Math.min(2, w.k);
       let m = Math.min(8, Math.floor(w.grit));
       w.grit -= m;
-      const warm = w.kind === 'fire' && w.fk > 0.4;
+      const bamboo = w.kind === 'bamboo';
+      const warm = (bamboo || w.kind === 'fire') && w.fk > 0.4;
       while (m-- > 0) {
         const a = this.lr() * TAU, rr = rc * this.lrand(0.88, 1.01), ca = Math.cos(a), sa = Math.sin(a), sp = vf * this.lrand(0.2, 0.55);
         const ember = warm && m % 3 === 0;
-        const o = this._rec(w.x + ca * rr, this.lrand(0.12, 0.5), w.z + sa * rr, this.lrand(0.4, 0.9), this.lrand(0.2, 0.3), 0.08, ember ? "*'." : GRIT, ember ? EMBER : w.kind === 'ash' ? ASH : DUST, ember ? EMBER_END : DUST_END);
+        const o = this._rec(w.x + ca * rr, this.lrand(0.12, 0.5), w.z + sa * rr, this.lrand(0.4, 0.9), this.lrand(0.2, 0.3), 0.08, ember ? "*'." : GRIT, ember ? bamboo ? PALE : EMBER : w.kind === 'ash' ? ASH : DUST, ember && !bamboo ? EMBER_END : DUST_END);
         o.vx = ca * sp;
         o.vy = this.lrand(0.8, 2.8) * (0.6 + 0.3 * w.k);
         o.vz = sa * sp;
@@ -1091,6 +1170,10 @@ export class DuelFx {
     const d = this.d, hi = d?._hilt, tp = d?._tip, okB = !!hi && !!tp && Number.isFinite(hi.x + hi.y + hi.z + tp.x + tp.y + tp.z);
     if (n === 2) {
       const L = lookOf('kindle', 'a'), r = fin(d?.T?.transition?.ringRadius, 6);
+      // Lu shares the physical impulse with the Disciple. Retain the
+      // front's travel, floor marks, gust, echo and seeded draws while
+      // letting the cut catch the light of the grove instead of igniting it.
+      const bamboo = L === 'a' && this.game.level?.id === 'grove' && this.game.fx?.astra?.pass('phase2')?.allows?.('phase2');
       if (L === 'b') {
         // the ember storm: the blade bursts alight at once and throws a storm of embers out
         this.shock(x, z, r, this._opt(0.9, 0.35, 'fire', 0, true));
@@ -1104,20 +1187,30 @@ export class DuelFx {
         this._embers(x, 1.0, z, 20, 2, 7);
       } else {
         // a: the Kindling: a front of fire out to the ring's edge, a gout up off the blade
-        this.shock(x, z, r, this._opt(1.25, 1, 'fire', 0, true));
+        this.shock(x, z, r, this._opt(1.25, 1, bamboo ? 'bamboo' : 'fire', 0, true), bamboo ? .32 : 1);
         if (okB) for (let i = 0; i < 26; i++) {
           const u = this.lr();
-          this._blob(hi.x + (tp.x - hi.x) * u, hi.y + (tp.y - hi.y) * u, hi.z + (tp.z - hi.z) * u, this.lrand(-0.6, 0.6), this.lrand(2.5, 6), this.lrand(-0.6, 0.6), this.lrand(0.3, 0.55), 0.42, 0.9, 0.42, 0, K_FIRE, 1.8, 2.5);
+          this._blob(hi.x + (tp.x - hi.x) * u, hi.y + (tp.y - hi.y) * u, hi.z + (tp.z - hi.z) * u, this.lrand(-0.6, 0.6), this.lrand(2.5, 6), this.lrand(-0.6, 0.6), this.lrand(0.3, 0.55), bamboo ? .18 : .42, bamboo ? .31 : .9, bamboo ? .21 : .42, 0, bamboo ? K_STEEL : K_FIRE, 1.8, 2.5);
         }
-        this._embers(x, 1.1, z, 28, 2.5, 9);
+        this._embers(x, 1.1, z, 28, 2.5, 9, bamboo);
       }
-      this._lookLight({ x, y: 1.4, z, color: FRONT_LIGHT.fire, intensity: 6, radius: r * 1.6, life: 0.6, fade: 0.5 });
+      this._lookLight({ x, y: 1.4, z, color: bamboo ? FRONT_LIGHT.bamboo : FRONT_LIGHT.fire, intensity: bamboo ? 3.15 : 6, radius: r * 1.6, life: 0.6, fade: 0.5 });
       return;
     }
     if (n === 3) {
       // Three ideas, not three tints (the second round): the wind takes him (a), a column of ash
       // climbs out of him (b), the fire burns out and ash falls like snow (c). Each: his whole
       // figure comes apart (a dense afterimage that goes its own way) and he re-forms out of ash.
+      const arena = this.game.fx?.astra?.pass('ashWind')?.arena;
+      if (arena?.current && this.game.level.id === 'ash') {
+        this._windA = 0.6 + this.lrand(-0.5, 0.5);
+        // Preserve the old ash front's world impulse exactly. The cloth and
+        // grass both sample this wind even when the drawn front is replaced.
+        this.game.world?.scorch?.burnCircle?.(x, z, 0.9 + 0.5 + 0.25 * 1.2, 0.07 * (0.5 + 0.5 * 1.2), 0);
+        this.game.world?.gust?.(x, z, 0.6 + 0.7 * 1.2, 7 * 1.5);
+        arena.gale(x, z, this._windA);
+        return;
+      }
       const L = lookOf('ashp3', 'a');
       // the wind that takes the yard from now on: from the gate's side, across the courtyard
       this._windA = 0.6 + this.lrand(-0.5, 0.5);
@@ -1221,10 +1314,10 @@ export class DuelFx {
   }
 
   /** Embers thrown out of (x, y, z): n small glyph particles. */
-  _embers(x, y, z, n, s0, s1) {
+  _embers(x, y, z, n, s0, s1, bamboo = false) {
     for (let i = 0; i < n; i++) {
       const a = this.lr() * TAU, sp = this.lrand(s0, s1);
-      const o = this._rec(x + Math.cos(a) * 0.3, y + this.lrand(-0.4, 0.5), z + Math.sin(a) * 0.3, this.lrand(0.4, 1.0), this.lrand(0.14, 0.22), 0.04, "*'.", EMBER, EMBER_END);
+      const o = this._rec(x + Math.cos(a) * 0.3, y + this.lrand(-0.4, 0.5), z + Math.sin(a) * 0.3, this.lrand(0.4, 1.0), this.lrand(0.14, 0.22), 0.04, bamboo ? "^-,'" : "*'.", bamboo ? PALE : EMBER, bamboo ? DUST_END : EMBER_END);
       o.vx = Math.cos(a) * sp;
       o.vy = this.lrand(1, 5);
       o.vz = Math.sin(a) * sp;
@@ -1458,11 +1551,13 @@ export class DuelFx {
   }
 
   ashWind(d, dt, k = 1) {
+    if (this.game.fx?.astra?.pass('ashWind')?.revision >= 7 && d?.brain?.act?.name === 'ashWind') return;
     const hs = d?._hs;
     if (!hs?.length || !(dt > 0) || !(k > 0.02)) return;
     const L = lookOf('ashp3', 'a'), t = this.game.time ?? 0;
     const wa = this._windA + 0.35 * Math.sin(t * 0.23), wx = Math.cos(wa), wz = Math.sin(wa);
-    this._windAcc += dt * (L === 'b' ? 22 : 42) * k;
+    const gathering = this.game.fx?.astra?.pass('ashWind')?.arena?.current && d.brain?.act?.name === 'ashWind';
+    this._windAcc += dt * (L === 'b' ? 22 : 42) * k * (gathering ? 0.12 : 1);
     let guard = 0;
     if (L === 'b') {
       // b: the column's remnant: a low slow whirl of dust round his feet (kept under his knees: it
@@ -1530,7 +1625,10 @@ export class DuelFx {
     const ph = d.phase ?? 1;
     if (ring > 0 && (D.tell === TELL.RED || D.tell === TELL.BLACK || D.knockdown)) {
       const kind = ph >= 3 ? 'ash' : ph >= 2 ? 'fire' : 'dust';
-      this.shock(x, z, ring * 1.3, this._opt(0.55 + fin(D.damage, 20) / 50, ph >= 3 ? 0.1 : ph >= 2 ? 0.5 : 0.12, kind, 0, ph === 2));
+      // The low scabbard pass needs daylight under the moving foot.
+      // Preserve the radius, impulse, state, grit and seeded draw order.
+      const reed = a?.name === 'reedCutter' && this.game.level?.id === 'grove' && this.game.fx?.astra?.pass('@boss')?.allows?.('reedCutter');
+      this.shock(x, z, ring * 1.3, this._opt(0.55 + fin(D.damage, 20) / 50, ph >= 3 ? 0.1 : ph >= 2 ? 0.5 : 0.12, reed && ph === 2 ? 'bamboo' : kind, 0, ph === 2), reed ? .267 : 1);
     }
     // (a beat that flits has its afterimage where he was already: disciple.beatMotion / flit 'a')
     if (ph >= 3 && !D.release && !D.cast && !D.noSweep && !D.feint && !D.flit) {
@@ -1547,10 +1645,13 @@ export class DuelFx {
    * every other point, ox, oz m to move the figure by, ember 1 = a few embers in it }. Returns the
    * blobs spent (about 150 - 260; light about half).
    */
-  ghost(d, o = this._ghostO) {
+  ghost(d, o = this._ghostO, exposure = 1) {
     if (!d || !this.fire) return 0;
     const n = this._bodyPts(d), P = this._gp;
     if (n < 12) return 0;
+    // A clipped exposure keeps every pose sample and the same drawing
+    // RNG. The pass needs its ghosts to trail the leading fist clearly.
+    const persistence = exposure === 1 ? 1 : 0.44 + 0.56 * exposure;
     const S = this._screen(d.position.x, 1, d.position.z), mpp = S.mpp, cell = S.cw * mpp, D = 12 * mpp, A = this._axes();
     const q = 1 / Math.max(0.02, cell), cells = this._gCells, step = o.light ? 2 : 1, life0 = fin(o.life, 0.6);
     const dx = fin(o.dx, 0), dz = fin(o.dz, 0), ox = fin(o.ox, 0), oz = fin(o.oz, 0), rise = fin(o.rise, 0), spread = fin(o.spread, 0);
@@ -1575,7 +1676,7 @@ export class DuelFx {
       if (cells.has(key)) continue;
       cells.add(key);
       const h = Math.min(1, Math.max(0, (py - y0) / 1.8)); // 0 his feet .. 1 his head
-      const lf = life0 * (0.55 + 0.6 * h) + this.lrand(0.08, 0.2);
+      const lf = (life0 * (0.55 + 0.6 * h) + this.lrand(0.08, 0.2)) * persistence;
       const core = Math.abs(sx - ox * A.rx - oz * A.rz - sMid) < 0.45 * sHalf;
       // (spread: the figure comes apart as it goes; rise: it is taken up / settles)
       let vx = dx * this.lrand(0.1, 0.45), vy = this.lrand(0.05, 0.3), vz = dz * this.lrand(0.1, 0.45);
@@ -1585,10 +1686,10 @@ export class DuelFx {
         vz = dz * this.lrand(0.5, 1.2) + this.lrand(-1, 1) * spread;
       } else if (rise) vy = rise * this.lrand(0.5, 1.3);
       const hh = (o.light ? 0.42 : 0.55) * (core ? 1.6 : 1) * this.lrand(0.9, 1.15);
-      this._blob(px, py, pz, vx, vy, vz, lf, D * 1.25, D * 0.8, hh, 0, K_STEEL, spread > 0 ? 0.6 : 1);
+      this._blob(px, py, pz, vx, vy, vz, lf, D * 1.25, D * 0.8, hh * exposure, 0, K_STEEL, spread > 0 ? 0.6 : 1);
       spent++;
       if (spent % 3 === 0) {
-        this._blob(px, Math.max(0.75, py), pz, vx * 0.7, vy + this.lrand(0.2, 0.5), vz * 0.7, lf * 1.5, 0.32, 0.8, 0.5, 0, K_SMOKE, 0.8, 0.4);
+        this._blob(px, Math.max(0.75, py), pz, vx * 0.7, vy + this.lrand(0.2, 0.5), vz * 0.7, lf * 1.5, 0.32, 0.8, 0.5 * exposure, 0, K_SMOKE, 0.8, 0.4);
         spent++;
       }
       if (o.ember && spent % 9 === 0) {
@@ -1764,6 +1865,7 @@ export class DuelFx {
    * Lord: the Void's violet in the cut's wake), false (bare steel).
    */
   sweep(pa, pb, a, b, ember = false) {
+    if(this.game.fx?.astra?.pass('@boss')?.ink?.active('ash-petals','petals'))return;
     if (!this.fire) return;
     if (!Number.isFinite(pa.x + pa.y + pa.z + pb.x + pb.y + pb.z + a.x + a.y + a.z + b.x + b.y + b.z)) return;
     const tipStep = Math.hypot(b.x - pb.x, b.y - pb.y, b.z - pb.z);
@@ -2028,7 +2130,7 @@ export class DuelFx {
           c.flashed = c.age;
           const fy = 0.7;
           d.emit('combat:flash', { source: 'dragon', attack: c.attack, tell: c.tell, x: c.x, y: fy, z: c.z });
-          this.hazardFlash(c.tell, c.x, fy, c.z);
+          this.hazardFlash(c.tell, c.x, fy, c.z, 1, this._astraCrescent(c));
         }
       }
       if (across < half && Math.abs(along) <= reach) {
@@ -2049,6 +2151,15 @@ export class DuelFx {
     }
   }
 
+  // Only Shen Hui's thrown qi. A string ending in a close cut never comes
+  // through here. The last wave of Storm of Ash carries a blue tell.
+  _astraCrescent(c) {
+    if (!this.game.fx?.astra?.pass(c.attack) || this.game.level?.id !== 'ash' || this.d.kit?.id !== 'ashDisciple') return false;
+    if (c.attack === 'qiStorm') return c.tell === TELL.NORMAL || c.tell === TELL.BLUE;
+    return c.tell === TELL.NORMAL && (c.attack === 'ashCrescent' || c.attack === 'emberFan'
+      || c.attack === 'chaseRain' || c.attack === 'partingWind');
+  }
+
   /**
    * A bowed blade across a path, drawn this frame: a thin line of `kind` from one horn to the other
    * (`half` m to each side, bulging `bow` m forward, `y` up, lifted `lift` more in the middle, set
@@ -2056,7 +2167,8 @@ export class DuelFx {
    */
   _bow(c, half, bow, y, lift, size, heat, kind = K_STEEL, back = 0, step = 0.1) {
     const life = this._frame();
-    if (!(life > 0)) return;
+    const mark = kind === K_STEEL && this._astraCrescent(c);
+    if (mark ? this.game.visualStep === false : !(life > 0)) return;
     const px = -c.dz, pz = c.dx;
     if (kind === K_STEEL) {
       // (an edge: written on the grid, piece by piece)
@@ -2065,7 +2177,7 @@ export class DuelFx {
       for (let i = 0; i <= n; i++) {
         const u = (i / n) * 2 - 1, f = 1 - u * u, bw = bow * f - back, h = heat * (0.45 + 0.55 * f);
         const x = c.x + px * u * half + c.dx * bw, yy = y + lift * f, z = c.z + pz * u * half + c.dz * bw;
-        if (i) this._ink(lx, ly, lz, x, yy, z, 0, lh, 0, h, i > 1 ? 1 : 0);
+        if (i) this._ink(lx, ly, lz, x, yy, z, mark ? ONE_FRAME : 0, lh, 0, h, i > 1 ? 1 : 0);
         lx = x;
         ly = yy;
         lz = z;
@@ -2083,10 +2195,14 @@ export class DuelFx {
   /** The Ash Crescent: a bow of pale steel across its path, ash rolling off behind it; kindled
    *  (phase 2), flame in its wake. */
   _drawCrescent(c, ember) {
-    const L = lookOf('qi', '0');
+    const L = this.game.fx?.astra?.pass(c.attack)?.refined && c.attack === 'ashCrescent' ? '0' : lookOf('qi', '0');
     if (L === 'a' || L === 'b' || L === 'c') return this._drawQi(c, L);
-    this._bow(c, 0.9, 0.55, 0.55, 0.1, 0.27, 1.15);
-    this._bow(c, 0.65, 0.5, 0.55, 0.1, 0.27, 0.5, K_STEEL, 0.42);
+    if (this.game.fx?.astra?.pass(c.attack)?.refined && this.game.level.id === 'ash' && c.attack === 'ashCrescent') {
+      this._bow(c, 1.12, 0.81, 0.55, 0.16, 0.27, 1.34, K_STEEL, 0.26);
+    } else {
+      this._bow(c, 0.9, 0.55, 0.55, 0.1, 0.27, 1.15);
+      this._bow(c, 0.65, 0.5, 0.55, 0.1, 0.27, 0.5, K_STEEL, 0.42);
+    }
     const px = -c.dz, pz = c.dx, u = this.rand(-0.8, 0.8);
     if (ember) this._blob(c.x + px * u, 0.55, c.z + pz * u, -c.dx * 1.5, this.rand(0.2, 0.8), -c.dz * 1.5, this.rand(0.2, 0.32), 0.44, 0.2, 0.36, 0, K_FIRE, 1.5, 1.5);
     else if (this.rnd() < 0.5) this._blob(c.x + px * u - c.dx * 0.2, 0.5, c.z + pz * u - c.dz * 0.2, -c.dx * 1.5, this.rand(0.1, 0.5), -c.dz * 1.5, this.rand(0.3, 0.5), 0.45, 0.9, 0.6, 0, K_SMOKE, 1.5);

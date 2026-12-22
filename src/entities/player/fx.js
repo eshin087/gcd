@@ -36,6 +36,15 @@ export const SLAM_FX = {
   flash: { y: 0.4, life: 0.14, size: [1.2, 0.4], heat: [2.4, 0.4] },
   dust: 0.8,
 };
+// Pass 5 leaves the main impact to the blade. A thin, broken rim and
+// a few low fissures register the landing without a second full flash.
+const SOFT_SLAM = {
+  ring: { n: 22, r0: 0.28, y: 0.05, speed: [6.1, 7.3], life: 0.34, size: [0.41, 0.16], heat: [0.96, 0], drag: 2.7 },
+  inner: { n: 10, r0: 0.18, y: 0.06, speed: [3, 3.6], life: 0.28, size: [0.36, 0.16], heat: [0.56, 0], drag: 3.1 },
+  cracks: { n: 5, seg: 6, y: 0.05, len: [1.5, 2.4], life: [0.36, 0.56], size: [0.29, 0.15], heat: [1.08, 0], drag: 9 },
+  flash: { y: 0.18, life: 0.095, size: [0.72, 0.24], heat: [1.45, 0] },
+  dust: 0.48,
+};
 const SHOCK = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0.3, size: 0.3, sizeEnd: 0.2, heat: 1, heatEnd: 0, kind: 0, drag: 0, gravity: 0 };
 
 const COL = {
@@ -467,6 +476,14 @@ export class PlayerFx {
     if (!(len > 1e-3) || !Number.isFinite(len) || len > 8) return;
     const rot = alongRot(dx, dy, dz) + Math.PI / 2; // '-' laid along the line
     const col = crit ? COL.crit : COL.trailCore;
+    // The execution holds at the same few letters for several ticks.
+    // Keep one travelling edge at the point. Let the slowest overlapping
+    // samples die quickly while the exit sparks run down his arms.
+    const a = this.game.player?.atk;
+    const held = a?.exec && !a.killDash && (this.game.level?.id === 'ring' || this.game.level?.id === 'grove' || this.game.level?.id === 'city') && this.game.fx?.astra?.pass('@hero')?.allows?.('execute');
+    const passing = a?.killDash && this.game.level?.id === 'starless' && this.game.fx?.astra?.pass('@hero')?.allows?.('fx-killDash');
+    const ink = held ? 0.093 + 0.34 * Math.min(1, len * 2.5) : passing ? 0.26 + 0.48 * Math.min(1, len * 3.7) : 1;
+    const lifeK = held ? 0.38 : passing ? 0.45 : 1;
     const n = Math.min(24, Math.max(1, Math.ceil(len / 0.1)));
     for (let i = 0; i < n; i++) {
       const f = (i + rnd()) / n;
@@ -475,16 +492,16 @@ export class PlayerFx {
       fx.spawn({
         x, y, z,
         vx: (dx / len) * R(0.1, 0.5), vy: 0, vz: (dz / len) * R(0.1, 0.5),
-        life: R(0.3, 0.42) * (1 + 0.3 * k), size, sizeEnd: size * 0.6, stretch: 1.6,
-        glyph: '-=', rot, color: col, colorEnd: COL.trailEnd, alpha: 0.95, alphaEnd: 0, drag: 2,
+        life: R(0.3, 0.42) * (1 + 0.3 * k) * lifeK, size, sizeEnd: size * 0.6, stretch: 1.6,
+        glyph: '-=', rot, color: col, colorEnd: COL.trailEnd, alpha: 0.95 * ink, alphaEnd: 0, drag: 2,
       });
       if (rnd() < 0.5) {
         const L = LATTICE * 0.75;
         const side = rnd() < 0.5 ? -1 : 1;
         fx.spawn({
           x: Math.round(x / L) * L, y: Math.round((y + side * R(0.05, 0.1)) / L) * L, z: Math.round(z / L) * L,
-          life: R(0.3, 0.45), size: 0.09, sizeEnd: 0.04,
-          glyph: '·', color: COL.trail, colorEnd: COL.trailEnd, alpha: 0.8, alphaEnd: 0,
+          life: R(0.3, 0.45) * lifeK, size: 0.09, sizeEnd: 0.04,
+          glyph: '·', color: COL.trail, colorEnd: COL.trailEnd, alpha: 0.8 * ink, alphaEnd: 0,
         });
       }
     }
@@ -497,6 +514,8 @@ export class PlayerFx {
    *  ~1.2 m across, a cold flash; both throw the dark rock debris and the light. (dx, dz): the blow's way. */
   slamShards(x, z, crit = false, dx = 0, dz = 1) {
     const fx = this.add;
+    // The new landing is emitted from the player:slam contact.
+    if (this.game.fx?.astra?.pass('@hero')?.revision >= 6 && this.game.player?.atk?.def?.kind === 'slam' && SLAM_FX.mode !== 'old') return;
     if (SLAM_FX.mode !== 'old') this.slamShock(x, z, crit, dx, dz);
     else if (fx) {
       const c0 = crit ? COL.crit : COL.shard, c1 = crit ? COL.critEnd : COL.shardEnd;
@@ -553,7 +572,9 @@ export class PlayerFx {
       }
     }
     this.dust(x, z, 10, 1.3);
-    this._light({ x, y: 0.6, z, color: [0.35, 0.75, 1.5], intensity: 4.5, radius: 7, life: 0.35, fade: 0.3 });
+    const soft = this.game.fx?.astra?.pass('@hero')?.revision === 5 && this.game.player?.atk?.def?.kind === 'slam' && SLAM_FX.mode !== 'old';
+    this._light({ x, y: 0.6, z, color: [0.35, 0.75, 1.5], intensity: soft ? 2.3 : 4.5,
+      radius: soft ? 4.1 : 7, life: soft ? 0.24 : 0.35, fade: soft ? 0.21 : 0.3 });
   }
 
   /** THE SLAM'S SHOCK (the owner, 2026-11-29: "get rid of the impact As on the heavy attack after 4 light attacks.
@@ -567,7 +588,8 @@ export class PlayerFx {
    *    dust    the flurry's white-steel letter dust thrown along the blow (flurryFx.js DUST)
    *  The ground's own crack is the world's (world.impact, player.js _slamImpact). */
   slamShock(x, z, crit, dx, dz) {
-    const F = this.game.fx?.fire, S = SLAM_FX, kind = FIRE_KIND.steel;
+    const F = this.game.fx?.fire, kind = FIRE_KIND.steel;
+    const S = this.game.fx?.astra?.pass('@hero')?.revision === 5 && this.game.player?.atk?.def?.kind === 'slam' ? SOFT_SLAM : SLAM_FX;
     if (F?.spawn) {
       const o = SHOCK;
       o.kind = kind;
@@ -823,11 +845,12 @@ export class PlayerFx {
     this._calmAt(p, tier);
     try {
       const ks = impactK('stamp', o.target?.kind === 'duelist' ? 'duelist' : 'wyrm'), kr = impactK('ripple');
-      if (ks > 0) stampHit(this.game, p.x, p.y, p.z, o, ks);
+      if (ks > 0 && !this.game.fx?.astra?.pass('@hero')?.refined && !(tier === 'execute' && this.game.fx?.astra?.pass('@hero')?.revision === 3)) stampHit(this.game, p.x, p.y, p.z, o, ks);
       if (kr > 0) this.game.fx?.ripple?.hit?.(p.x, p.y, p.z, o, kr);
     } catch (err) {
       console.error('[impact] the contact failed', err);
     }
+    if (tier === 'execute' && this.game.fx?.astra?.pass('@hero')?.revision >= 3) return 0;
     return cutBurst(this.game, p.x, p.y, p.z, o);
   }
 
@@ -938,7 +961,14 @@ export class PlayerFx {
   parry(x, y, z, blue, chain = 1, dx = 0, dz = 0, o = null) {
     if (!this.add || !Number.isFinite(x + y + z)) return;
     // (never at the floor: a light ~0.3 m above the paving blows it out into a white disc)
-    y = Math.max(0.75, y);
+    const foot = !o && this.game.player?.state === 'mikiri' && this.game.fx?.astra?.pass('@parry')?.toe?.();
+    if (foot) { x = foot.x; z = foot.z; y = 0.21; }
+    else y = Math.max(0.75, y);
+    // Use the final crossing supplied by the contact pass. Mikiri has no parry options.
+    if (o && !o.light) {
+      this.game.fx?.astra?.observeParry({ x, y, z });
+      if (this.game.fx?.astra?.pass('@parry')?.revision >= 3) return;
+    }
     const n = Math.max(1, Math.min(6, Number.isFinite(chain) ? chain : 1));
     const fdx = Number.isFinite(dx) ? dx : 0, fdz = Number.isFinite(dz) ? dz : 0;
     const spray = o?.spray ?? (fdx || fdz ? SPRAY.set(fdx * 0.7, 0.6, fdz * 0.7) : null);
@@ -1075,6 +1105,7 @@ export class PlayerFx {
 
   /** Blocked blow: '#' sparks thrown off the guard, away from the attacker (nx, nz). */
   block(x, y, z, nx, nz, heavy) {
+    this.game.fx?.astra?.observeGuard({ x, y, z });
     const fx = this.add;
     if (!fx) return;
     const n = heavy ? 16 : 9;
@@ -1106,6 +1137,7 @@ export class PlayerFx {
 
   /** Guard break: the guard shatters — grey shards + a hot flash, thrown back with the hero. */
   guardBreak(x, y, z, nx, nz) {
+    this.game.fx?.astra?.pass('fx-guardBreak')?.recoil?.(x,y,z,nx,nz,true,true);
     const fx = this.add;
     if (fx) {
       for (let i = 0; i < 18; i++) {
@@ -1667,6 +1699,7 @@ export class PlayerFx {
 
   /** Spray away from the attacker when the hero is hit. (nx, nz) = push direction. */
   hurt(x, y, z, nx, nz, big) {
+    this.game.fx?.astra?.pass('fx-hit')?.recoil?.(x,y,z,nx,nz,big,false);
     const fa = this.alpha, fx = this.add;
     const n = big ? 14 : 8;
     if (fa) {

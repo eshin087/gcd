@@ -53,14 +53,14 @@ export function eyesAxis(fx, rx, rz) {
  * The beam lit this frame, (ax, ay, az) his eyes → (bx, by, bz) its end; `w` its width (0.7 the stare,
  * 1.0 Scorched Avenue), `k` 0..1 its strength (1 the white peak, then held, then the fade), dt the frame.
  */
-export function eyeBeam(fx, look, ax, ay, az, bx, by, bz, w, k, dt) {
-  const s = st(fx);
+export function eyeBeam(fx, look, ax, ay, az, bx, by, bz, w, k, dt, line) {
+  const s = st(fx), gain = line?.vx ?? 1;
   s.t += dt;
   const dx = bx - ax, dy = by - ay, dz = bz - az, L = Math.hypot(dx, dy, dz);
   if (!(L > 0.05)) return;
   const ux = dx / L, uy = dy / L, uz = dz / L;
   const life = fx._frame();
-  if (look === 'b') return pulse(fx, s, ax, ay, az, bx, by, bz, ux, uy, uz, L, w, k, dt, life);
+  if (look === 'b') return pulse(fx, s, ax, ay, az, bx, by, bz, ux, uy, uz, L, w, k, dt, life, line);
   // ---- a: heat vision
   // (crimson strokes, the void slot: his glare palette; white only at the core through the first peak, k 1)
   const C = fx._across(dx, dy, dz), cx = C.x, cy = C.y, cz = C.z;
@@ -68,10 +68,10 @@ export function eyeBeam(fx, look, ax, ay, az, bx, by, bz, w, k, dt) {
   const meet = Math.min(1.1, L * 0.3), mx = ax + ux * meet, my = ay + uy * meet, mz = az + uz * meet;
   for (const side of [-1, 1]) {
     const ex = ax + s.rx * 0.05 * side, ez = az + s.rz * 0.05 * side;
-    fx._ink(ex, ay, ez, mx, my, mz, 0, 1.05, 0, 1.0, 0, K_VOID);
+    fx._ink(ex, ay, ez, mx, my, mz, 0, 1.05 * gain, 0, gain, 0, K_VOID);
   }
   // one hard line on from there, two fainter strokes either side of it (the sheath), flickering
-  const fl = 0.85 + 0.15 * Math.sin(s.t * 47) * Math.sin(s.t * 13);
+  const fl = (0.85 + 0.15 * Math.sin(s.t * 47) * Math.sin(s.t * 13)) * gain;
   fx._ink(mx, my, mz, bx, by, bz, 0, 1.08 * fl, 0, 0.95 * fl, 1, K_VOID);
   if (k > 0.9) fx._ink(mx, my, mz, bx, by, bz, 0, 1.0, 0, 0.8, 1, K_STEEL);
   const off = 0.11 * w;
@@ -81,7 +81,7 @@ export function eyeBeam(fx, look, ax, ay, az, bx, by, bz, w, k, dt) {
     const n = Math.min(60, Math.ceil(L / 0.35));
     for (let i = 0; i <= n; i++) {
       const t = i / n, j = fx.lr();
-      fx._blob(ax + dx * t, ay + dy * t, az + dz * t, 0, 0, 0, life, 0.42 * w, 0.42 * w, (0.24 + 0.14 * j) * (0.6 + 0.4 * k), 0, K_VOID);
+      fx._blob(ax + dx * t, ay + dy * t, az + dz * t, 0, 0, 0, life, 0.42 * w, 0.42 * w, (0.24 + 0.14 * j) * (0.6 + 0.4 * k) * gain, 0, K_VOID);
     }
   }
   // the shimmer: tiny faint letters rising off the line (one letter cell, many, faint)
@@ -97,18 +97,19 @@ export function eyeBeam(fx, look, ax, ay, az, bx, by, bz, w, k, dt) {
     o.alpha = 0.55;
     fx._spawn(A, o);
   }
-  foot(fx, s, bx, by, bz, ux, uz, k, dt, life, 'a');
+  foot(fx, s, bx, by, bz, ux, uz, k, dt, life, 'a', line);
 }
 
 /** b: the crimson pulse (see the header). */
-function pulse(fx, s, ax, ay, az, bx, by, bz, ux, uy, uz, L, w, k, dt, life) {
+function pulse(fx, s, ax, ay, az, bx, by, bz, ux, uy, uz, L, w, k, dt, life, line) {
+  const gain = line?.vx ?? 1;
   const dx = bx - ax, dy = by - ay, dz = bz - az;
   // the core: a crimson stroke (white through the first peak), and the body: three crimson strokes
   // either side across its width, brighter at the centre
   const C = fx._across(dx, dy, dz), cx = C.x, cy = C.y, cz = C.z;
-  fx._ink(ax, ay, az, bx, by, bz, 0, 1.1, 0, 1.0, 0, k > 0.9 ? K_STEEL : K_VOID);
+  fx._ink(ax, ay, az, bx, by, bz, 0, 1.1 * gain, 0, gain, 0, k > 0.9 ? K_STEEL : K_VOID);
   for (let j = 1; j <= 3; j++) {
-    const o = 0.075 * j * w, h = (0.95 - 0.2 * j) * (0.7 + 0.3 * k);
+    const o = 0.075 * j * w, h = (0.95 - 0.2 * j) * (0.7 + 0.3 * k) * gain;
     for (const side of [-1, 1]) fx._ink(ax + cx * o * side * 0.5, ay + cy * o * side * 0.5, az + cz * o * side * 0.5, bx + cx * o * side, by + cy * o * side, bz + cz * o * side, 0, h, 0, h * 0.85, 0, K_VOID);
   }
   if (!(life > 0)) return;
@@ -119,21 +120,23 @@ function pulse(fx, s, ax, ay, az, bx, by, bz, ux, uy, uz, L, w, k, dt, life) {
     const t = d0 / L, cx = ax + dx * t, cy = ay + dy * t, cz = az + dz * t, R = (0.3 + 0.14 * Math.min(1, d0 / 4)) * w;
     for (let j = 0; j < 10; j++) {
       const a = (j / 10) * TAU, ca = Math.cos(a) * R, sa = Math.sin(a) * R;
-      fx._blob(cx + Ax.rx * ca + Ax.ux * sa, cy + Ax.ry * ca + Ax.uy * sa, cz + Ax.rz * ca + Ax.uz * sa, 0, 0, 0, life, 0.16, 0.16, 0.7 * k + 0.35, 0, K_VOID);
+      fx._blob(cx + Ax.rx * ca + Ax.ux * sa, cy + Ax.ry * ca + Ax.uy * sa, cz + Ax.rz * ca + Ax.uz * sa, 0, 0, 0, life, 0.16, 0.16, (0.7 * k + 0.35) * gain, 0, K_VOID);
     }
   }
-  foot(fx, s, bx, by, bz, ux, uz, k, dt, life, 'b');
+  foot(fx, s, bx, by, bz, ux, uz, k, dt, life, 'b', line);
 }
 
 /** Where the beam lands: a: the floor molten, sparks spat back, smoke; b: a scorch ring on the beat, ash. */
-function foot(fx, s, x, y, z, ux, uz, k, dt, life, look) {
-  const fy = Math.max(0.12, Math.min(y, 0.6));
+function foot(fx, s, x, y, z, ux, uz, k, dt, life, look, line) {
+  // Keep the hot spot, the source of the ejected letters and the end
+  // of the measured segment together, including car roofs and screens.
+  const fy = line?.vy ?? Math.max(0.12, Math.min(y, 0.6)), gain = line?.vx ?? 1;
   if (life > 0) {
     if (look === 'a') {
       // the molten spot: a low glow of fire, a white heart (?halHeat=a|b: in the heat's own colour, the void slot)
       for (let i = 0; i < 14; i++) {
         const a = i * 2.39996, r = 0.55 * Math.sqrt((i + 0.5) / 14);
-        fx._blob(x + Math.cos(a) * r, fy, z + Math.sin(a) * r, 0, 0, 0, life, 0.34, 0.34, 0.55 + 0.25 * fx.lr(), 0, fx.heat ? K_VOID : K_FIRE);
+        fx._blob(x + Math.cos(a) * r, fy, z + Math.sin(a) * r, 0, 0, 0, life, 0.34, 0.34, (0.55 + 0.25 * fx.lr()) * gain, 0, fx.heat ? K_VOID : K_FIRE);
       }
       fx._blob(x, fy + 0.05, z, 0, 0, 0, life, 0.22, 0.22, 1.25 * k, 0, K_STEEL);
     } else {
@@ -141,11 +144,11 @@ function foot(fx, s, x, y, z, ux, uz, k, dt, life, look) {
       const u = (s.t % 0.36) / 0.36, R = 0.2 + 1.1 * u;
       for (let i = 0; i < 18; i++) {
         const a = (i / 18) * TAU + u;
-        fx._blob(x + Math.cos(a) * R, 0.14, z + Math.sin(a) * R, 0, 0, 0, life, 0.24, 0.24, (0.8 - 0.6 * u) * k, 0, K_VOID);
+        fx._blob(x + Math.cos(a) * R, line?.vy ?? 0.14, z + Math.sin(a) * R, 0, 0, 0, life, 0.24, 0.24, (0.8 - 0.6 * u) * k, 0, K_VOID);
       }
       for (let i = 0; i < 8; i++) {
         const a = i * 2.39996, r = 0.35 * Math.sqrt((i + 0.5) / 8);
-        fx._blob(x + Math.cos(a) * r, fy, z + Math.sin(a) * r, 0, 0, 0, life, 0.3, 0.3, 0.7, 0, K_VOID);
+        fx._blob(x + Math.cos(a) * r, fy, z + Math.sin(a) * r, 0, 0, 0, life, 0.3, 0.3, 0.7 * gain, 0, K_VOID);
       }
       fx._blob(x, fy + 0.05, z, 0, 0, 0, life, 0.2, 0.2, 1.25 * k, 0, K_STEEL);
     }

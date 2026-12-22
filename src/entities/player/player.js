@@ -1423,7 +1423,7 @@ export class Player {
     }
     // ?parryRiposte=deathblow, against a duelist: the parry builds posture, not the dodge streak (deathblow.js)
     const dbFoe = !light && riposteMode() === 'deathblow' && hit?.attacker ? hit.attacker : null;
-    const db = !!dbFoe && this.flurry.reach(dbFoe, true) === 'ground';
+    const db = !!dbFoe && !(attack==='heavenTide'&&g.fx?.astra?.ink?.uses('fx-ascClash')) && this.flurry.reach(dbFoe, true) === 'ground';
     const D = this.deflect;
     this.rmb.chain = true; // the next RMB press may parry again without the anti-mash re-arm
     D.n = this.time - D.t <= TUNE.deflectChainGap ? Math.min(99, D.n + 1) : 1;
@@ -2840,6 +2840,7 @@ export class Player {
     this.anim.kickCoat(0.9, this.anim.noise);
     // (CONTACT: the burst where the drawn steel enters the head, not at the gameplay point under it)
     const E = this._plungeEntry(pl.att);
+    if (E) g.fx?.astra?.pass('gcd-plunge')?.plungeEntry?.(E);
     this.fx.plungeImpact(E ? E.x : hp.x, E ? E.y : hp.y, E ? E.z : hp.z, pl.dx, pl.dz, exec);
     if (dealt > 0) this._emit('player:hitDragon', { damage: dealt, part: 'head', point: { x: hp.x, y: hp.y, z: hp.z }, heavy: true, crit: exec, kind: 'plunge' });
     this._emit('player:plungeHit', { damage: dealt, execution: exec });
@@ -3822,6 +3823,8 @@ export class Player {
   _combat() {
     const sw = this.sweep;
     if (!sw.sample()) return;
+    const traced = (this.atk?.rip || this.atk?.exec || this.atk?.def?.name === 'oneBreath')
+      && this.game.fx?.astra?.pass('@hero')?.refined;
     this.slashFx?.update(); // (the straight line where the blade passed: slashFx.js)
     const a = this.atk;
     if (a && !a.pending && (this.state === 'attack' || this.state === 'heavy')) {
@@ -3837,9 +3840,13 @@ export class Player {
         if (!a.hit && prevT <= end) this._tryHit(a);
         // the blade meets the world too (ADR-107): what it sweeps through is chipped, cut down, felled
         if (prevT <= end) this._cutWorld(a, sw, prevT);
+        // Only after the last collision sample. A late hit, a stopped blade or a ground slam isn't a whiff.
+        if (prevT <= end && t > end && armed && !a.hit && !a.wstop && !a.exec && !a.rip && !d.shards) {
+          this.game.fx?.astra?.pass('gcd-miss')?.mark('miss', sw.b, sw.pb);
+        }
         // (the arc bites as a cut lands: white-hot for 0.06 s of the attack clock after the contact)
         // (the instant slash draws one straight line instead of the crescent: slashFx.js; ?slash=arc the crescent)
-        if (!this.slashFx?.owns(a)) this.fx.trail(sw.pa, sw.pb, sw.a, sw.b, d.kind, crit, true, a.hit && a.hitAt >= 0 && a.t - a.hitAt < 0.06);
+        if (!traced && !this.slashFx?.owns(a)) this.fx.trail(sw.pa, sw.pb, sw.a, sw.b, d.kind, crit, true, a.hit && a.hitAt >= 0 && a.t - a.hitAt < 0.06);
         // a glint on the arc's edge as the cut comes through (the cleave cuts late in its dash). The
         // edge runs just past the steel's point (fx.arcAt), not at the end of the reach. A landed
         // cut's core is the beat's one star: a whiff keeps the glint
@@ -3921,7 +3928,7 @@ export class Player {
     sw.point(1, this._tip);
     if (ph === PL.DIVE || (ph === PL.RIDE && pl.streak)) {
       // (the dive carries the blade: no turn to gate on. The instant slash look keeps only the straight streak)
-      if (slashMode() === 'arc') this.fx.trail(sw.pa, sw.pb, sw.a, sw.b, 'slam', pl.exec, false);
+      if (!this.game.fx?.astra?.pass('@hero')?.refined && slashMode() === 'arc') this.fx.trail(sw.pa, sw.pb, sw.a, sw.b, 'slam', pl.exec, false);
       this.fx.thrustStreak(this._tipPrev, this._tip, 1, pl.exec);
       pl.streak = ph === PL.DIVE;
     } else pl.streak = false;

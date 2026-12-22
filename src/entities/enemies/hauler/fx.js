@@ -71,6 +71,7 @@ export class HaulerFx {
 
   /** A blast on the floor: the world struck, fire, smoke, dust and chunks (k: its size). */
   blast(x, z, k = 1, fire = true) {
+    this.game.fx?.astra?.pass('@boss')?.strike?.('sigil', x, 0.35, z);
     const g = this.game, F = g.fx?.fire;
     g.world?.impact?.(x, z, 2.2 * k, 1.3 * k, { fire, mark: 'blast', by: 'boss' });
     g.cameraRig?.addTrauma?.(0.4 * k);
@@ -95,6 +96,10 @@ export class HaulerFx {
 
   /** The muzzle flash of a barrel at point m along unit a. */
   muzzle(m, a) {
+    if (this.game.fx?.astra?.pass('cannon')?.revision >= 6 && this.game.dragon?.move?.name === 'cannon') {
+      this.game.fx.astra?.pass('cannon')?.signatures?.muzzle(m, a);
+      return;
+    }
     const F = this.game.fx?.fire;
     if (!F) return;
     const sx = -a.z, sz = a.x;
@@ -121,7 +126,7 @@ export class HaulerFx {
   launch(kind, a, b, o) {
     const len = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
     const T = Math.max(0.05, o.T ?? len / Math.max(1, o.speed ?? 20));
-    this.flying.push({ kind, ax: a.x, ay: a.y, az: a.z, bx: b.x, by: b.y, bz: b.z, arc: o.arc ?? 0, t: 0, T, lead: o.lead ?? -1, onCue: o.onCue, onLand: o.onLand, cued: !(o.lead >= 0) });
+    this.flying.push({ kind, ax: a.x, ay: a.y, az: a.z, bx: b.x, by: b.y, bz: b.z, arc: o.arc ?? 0, t: 0, T, lead: o.lead ?? -1, onCue: o.onCue, onLand: o.onLand, cued: !(o.lead >= 0), visualMove: this.game.dragon?.move?.name });
   }
 
   /**
@@ -148,7 +153,15 @@ export class HaulerFx {
   }
 
   /** Where flight `s` is at u (0..1), into `out`. */
-  _at(s, u, out) {
+  _at(s, u, out, drawn = false) {
+    // Keep cover tests on the simulation path. Both the traveling flash
+    // and the short trail must use the same visual start for this shot.
+    if (drawn && s.visualX !== undefined) {
+      out.x = s.visualX + (s.bx - s.visualX) * u;
+      out.y = s.visualY + (s.by - s.visualY) * u;
+      out.z = s.visualZ + (s.bz - s.visualZ) * u;
+      return out;
+    }
     out.x = s.ax + (s.bx - s.ax) * u;
     out.y = s.ay + (s.by - s.ay) * u + s.arc * 4 * u * (1 - u);
     out.z = s.az + (s.bz - s.az) * u;
@@ -166,7 +179,7 @@ export class HaulerFx {
       if (!s.cued && s.T - s.t <= s.lead + 0.034) {
         s.cued = true;
         s.cuedT = s.t;
-        this._at(s, u1, q);
+        this._at(s, u1, q, true);
         try {
           s.onCue?.(q.x, q.y, q.z);
         } catch (err) {
@@ -179,6 +192,7 @@ export class HaulerFx {
         // (a shot the cover ends before its cue has led it fully blows up on the cover, harmless to the hero)
         const harmless = s.lead >= 0 && (!s.cued || s.t - (s.cuedT ?? s.t) < s.lead - 0.01);
         try {
+          this.game.fx?.astra?.pass(s.visualMove)?.roadContact?.(s, true);
           s.onLand?.(s.bx, s.by, s.bz, harmless);
         } catch (err) {
           console.error('[hauler] land', err);
@@ -187,10 +201,11 @@ export class HaulerFx {
       }
       if (F) {
         const smoky = s.kind === 'rocket' || s.kind === 'missile', bullet = s.kind === 'bullet';
-        const n = bullet ? 3 : 4;
+        const tracer = bullet && s.visualX !== undefined && this.game.fx?.astra?.pass(s.visualMove)?.revision >= 9;
+        const n = tracer&&s.visualMove==='cannon'&&this.game.fx?.astra?.pass('cannon')?.ink?.uses('interchange-cannon') ? 0 : tracer ? 1 : bullet ? 3 : 4;
         for (let k = 0; k < n; k++) {
-          this._at(s, u0 + ((u1 - u0) * (k + 0.5)) / n, q);
-          F.spawn({ x: q.x, y: q.y, z: q.z, vx: 0, vy: 0.2, vz: 0, life: bullet ? 0.06 : smoky ? 0.09 : 0.14, size: bullet ? 0.14 : 0.22, sizeEnd: 0.08, heat: 0.95, heatEnd: 0.3, kind: 'fire', drag: 3 });
+          this._at(s, u0 + ((u1 - u0) * (k + 0.5)) / n, q, true);
+          F.spawn({ x: q.x, y: q.y, z: q.z, vx: 0, vy: tracer ? 0 : 0.2, vz: 0, life: tracer ? 0.03 : bullet ? 0.06 : smoky ? 0.09 : 0.14, size: bullet ? 0.14 : 0.22, sizeEnd: 0.08, heat: 0.95, heatEnd: 0.3, kind: tracer ? 'steel' : 'fire', drag: 3 });
           if (smoky && k % 2 === 0) {
             F.spawn({ x: q.x, y: q.y, z: q.z, vx: (this.rnd() - 0.5) * 0.4, vy: 0.3, vz: (this.rnd() - 0.5) * 0.4, life: 0.9 + 0.4 * this.rnd(), size: 0.18, sizeEnd: 0.7, heat: 0.4, heatEnd: 0, kind: 'smoke', drag: 1.5 });
           }
@@ -199,6 +214,7 @@ export class HaulerFx {
       if (u1 < 1) continue;
       this.flying.splice(i, 1);
       try {
+        this.game.fx?.astra?.pass(s.visualMove)?.roadContact?.(s, false);
         s.onLand?.(s.bx, s.by, s.bz);
       } catch (err) {
         console.error('[hauler] land', err);

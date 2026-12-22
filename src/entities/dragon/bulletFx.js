@@ -29,6 +29,9 @@ const GLINT_STAR = '*';
 const WARN_MARK = '!';
 
 const RED = TELL_STYLE.red.color;
+// A saturated outer ring stays distinct from the ordinary gold stream.
+// The center and the existing tell keep the game's own warning color.
+const SHELL = [4.9, 0.12, 0.09];
 const GOLD = [4.4, 2.5, 0.6];
 const ORANGE = [3.2, 1.1, 0.2];
 const DARK = [0.8, 0.08, 0.012];
@@ -42,20 +45,55 @@ const TAU = Math.PI * 2;
 const rand = (a, b) => a + Math.random() * (b - a);
 const frac = (v) => v - Math.floor(v);
 
+// A paired 30 Hz update can age the pools by 33 ms after two 16.7 ms
+// steps. A 25 ms head would have expired before reaching the screen.
+// Send exactly one static print from the last pose. The old hold still
+// runs to keep the legacy branch and the timing of other cues intact.
+function exposure(fx, b, profile, held) {
+  if (profile?.revision !== 11 || !profile.allows(b.attack)) return held;
+  if (b.attack !== 'emberStorm' && b.attack !== 'fanVolley' &&
+      b.attack !== 'emberRain' && b.attack !== 'cinderSpit' &&
+      b.attack !== 'fireLanes' && b.attack !== 'fireWheel' &&
+      !(b.wait > 0 && b.launch > 0)) return held;
+  return fx.game.visualStep !== false && profile.worldFxDt > 0 ? Infinity : 0;
+}
+
 /** One bullet, every frame: a held core (+ halo) and a thin trail. */
 export function drawBullet(fx, b, dt) {
-  const life = fx._hold(b, 'hold', dt);
+  const profile = fx.game?.fx?.astra?.pass(b.attack);
+  const life = exposure(fx, b, profile, fx._hold(b, 'hold', dt));
+  // Retain an unbroken point at the collision center through the darker
+  // parts of the flame. This is the existing held ember, with no extra
+  // spawns or clock. Leave duds, reflections and historical shots alone.
+  const signed = profile?.revision === 11 && !b.dud && b.launched && profile.allows(b.attack);
+  const bright = signed && b.kind !== 2;
+  const alarm = signed && b.kind === 2 && !b.deflected && (b.attack === 'emberStorm' || b.attack === 'fanVolley');
   const dim = (b.dud ? 0.45 : 1) * (b.kind === 2 ? 1 : mfDim(b.t)); // (?fireMouth=a: an ember leaving the jaws grows)
+  const focussed = bright && !b.deflected;
+  const drops = focussed && b.attack === 'emberRain';
+  const swift = focussed && b.attack === 'cinderSpit';
+  const swept = focussed && b.attack === 'emberStorm';
+  const split = focussed && b.attack === 'fanVolley';
+  // Only the delayed flock from a paw or wing has a positive wait.
+  // Compress at the rim while drifting. Flare once on each real release.
+  const held = b.wait > 0 && !b.dud && !b.deflected && profile?.revision === 11 && profile.allows(b.attack);
+  const spark = held && b.launched;
+  const ready = held && !spark ? Math.max(0, 1 - (b.wait - b.t) * 4.4) : 0;
+  const lit = swept || split || swift || drops || spark;
   const pulse = 1 + 0.12 * Math.sin(b.t * 14 + b.seed);
   if (life > 0) {
     let o;
     if (b.kind === 2) {
-      fx._col(RED, 1.6 * dim, RED, 1.6 * dim);
-      o = fx._rec(b.x, b.y, b.z, life, 1.15 * pulse, 1.15 * pulse, ORB_CORE);
+      const hot = alarm ? 1.33 : 1.6 * dim;
+      const size = alarm ? 0.84 + 0.5 * (pulse - 1) : 1.15 * pulse;
+      fx._col(RED, hot, RED, hot);
+      o = fx._rec(b.x, b.y, b.z, life, size, size, ORB_CORE);
       o.alphaEnd = 1;
       fx._spawn(fx.add, o);
-      fx._col(RED, 0.75 * dim, RED, 0.75 * dim);
-      o = fx._rec(b.x, b.y, b.z, life, 1.75 * pulse, 1.75 * pulse, ORB_HALO);
+      const tint = alarm ? SHELL : RED, power = alarm ? 0.65 : 0.75 * dim;
+      const rim = (alarm ? 1.24 : 1.75) * pulse;
+      fx._col(tint, power, tint, power);
+      o = fx._rec(b.x, b.y, b.z, life, rim, rim, ORB_HALO);
       o.alphaEnd = 1;
       o.rot = b.t * 3 + b.seed;
       fx._spawn(fx.add, o);
@@ -64,18 +102,32 @@ export function drawBullet(fx, b, dt) {
       // body of fire, not a string of beads), drawn out a little along its flight, round a gold
       // point that marks exactly where it is (an ember still gathering before its launch flickers)
       const k = b.launched ? 1 : 0.6 + 0.25 * Math.sin(b.t * 30 + b.seed);
-      const s = (0.78 + 0.5 * frac(b.seed * 0.913)) * mfGrow(b.t); // its own size
-      const fl = 0.8 + 0.2 * Math.sin(b.t * 23 + b.seed * 3) + 0.12 * Math.sin(b.t * 41 + b.seed);
+      const native = (0.78 + 0.5 * frac(b.seed * 0.913)) * mfGrow(b.t);
+      // Across dozens of coexisting shots, change the held mark itself.
+      // No extra pool pressure when the second and third fans overlap.
+      const s = lit ? Math.max(0.48, native * (drops ? 0.86 : swift ? 1.22 : 1.09)) : native;
+      const heat = lit ? Math.max(swift ? 0.9 : 0.65, dim) : dim;
+      const flicker = 0.8 + 0.2 * Math.sin(b.t * 23 + b.seed * 3) + 0.12 * Math.sin(b.t * 41 + b.seed);
+      const fl = lit ? Math.max(0.89, flicker) * (swept ? 1.23 : 1.13) : flicker;
       const sp = Math.hypot(b.vx, b.vz, b.vy) || 1;
       const bx = (-b.vx / sp) * 0.32 * s, by = (-b.vy / sp) * 0.32 * s, bz = (-b.vz / sp) * 0.32 * s;
-      fx._blob(b.x, b.y, b.z, 0, 0, 0, life, (b.launched ? 0.95 : 0.8) * s * pulse, 0.95 * s * pulse, 1.05 * dim * k * fl, 1.05 * dim * k * fl);
+      // The collision point must read even if every detail stroke has
+      // been spent on something nearer. Do this in the held head itself.
+      const light = 1.05 * heat * k * fl;
+      const flame = swept || split;
+      const power = held ? (spark ? 1.32 + light * .25 : .60 + .46 * ready) : flame ? 1.15 + light * 0.24 : drops ? 1.12 + light * 0.21 : light;
+      const cap = (b.launched ? 0.95 : 0.8) * s * pulse;
+      const front = held ? (spark ? Math.max(.96, cap) : .68 + .22 * ready) : flame ? Math.max(0.83, cap * 0.89) : drops ? Math.max(0.79, cap) : cap;
+      fx._blob(b.x, b.y, b.z, 0, 0, 0, life, front, (lit || held) ? front : 0.95 * s * pulse, power, power);
       if (b.launched) {
         // drawn out behind: in a stream the comets overlap into one body of fire with a hotter core
         fx._blob(b.x + bx, b.y + by, b.z + bz, 0, 0, 0, life, 0.85 * s, 0.85 * s, 0.6 * dim * fl, 0.6 * dim * fl);
         fx._blob(b.x + 2.4 * bx, b.y + 2.4 * by + 0.08, b.z + 2.4 * bz, 0, 0, 0, life, 0.75 * s, 0.75 * s, 0.34 * dim, 0.34 * dim);
       }
-      fx._col(GOLD, 0.85 * dim * k, GOLD, 0.85 * dim * k);
-      o = fx._rec(b.x, b.y, b.z, life, 0.24 * s * pulse, 0.24 * s * pulse, EMBER_CORE);
+      const gain = held ? (spark ? 1.85 : .72 + .67 * ready) : lit ? (swift ? 1.93 : drops ? 1.03 : 1.16) : bright ? Math.max(1.09, 1.29 * dim) : 0.85 * dim * k;
+      const size = held ? (spark ? Math.max(.455, .41 * s * pulse) : .235 + .15 * ready) : lit ? Math.max(swift ? 0.53 : drops ? 0.36 : 0.38, (swift ? 0.43 : 0.31) * s * pulse) : bright ? Math.max(0.29, 0.31 * s * pulse) : 0.24 * s * pulse;
+      fx._col(GOLD, gain, GOLD, gain);
+      o = fx._rec(b.x, b.y, b.z, life, size, size, EMBER_CORE);
       o.alphaEnd = 1;
       o.rot = b.t * 5 + b.seed;
       fx._spawn(fx.add, o);
@@ -147,7 +199,8 @@ const endCol = () => DARK;
  * gold halo turning, a long orange trail. Reads apart from the plain deflect (the bullet's own look).
  */
 export function drawReturned(fx, b, dt, size = 1.8) {
-  const life = fx._hold(b, 'hold', dt);
+  const profile = fx.game?.fx?.astra?.pass(b.attack);
+  const life = exposure(fx, b, profile, fx._hold(b, 'hold', dt));
   const s = size;
   if (life > 0) {
     // a ball of fire `size` x a bullet's, white-hot through and through, round a white point
@@ -362,18 +415,25 @@ export function breathBeam(fx, m, sx, sz, dt, k = 1) {
 
 /** The windup of a breath into the ground: the spot it will strike heats up (k 0..1). */
 export function strikeWarn(fx, st, dt, x, z, r, k) {
-  const life = fx._hold(st, 'hold', dt);
+  const profile = st.attack && fx.game?.fx?.astra?.pass(st.attack);
+  const life = exposure(fx, st, profile, fx._hold(st, 'hold', dt));
   fx.heatDisc?.(life, st, dt, x, z, r, k, false, 4.1);
 }
 
 // ---------------------------------------------------------------- ground tongues
 /** A tongue leaves the strike point: flame bursts forward along its line, a spray of sparks. */
 export function tongueRelease(fx, tg) {
+  // Up to twelve simultaneous releases sweep over an arc shorter than
+  // a single body. Keep the sparks full size and the fire narrow until
+  // the individual seams have room to separate.
+  const profile = tg.attack && fx.game?.fx?.astra?.pass(tg.attack);
+  const lane = tg.attack === 'fireLanes' && profile?.revision === 11 && profile.allows(tg.attack);
+  const jet = lane ? 0.62 : 1;
   const x = tg.x + tg.sx * tg.r0, z = tg.z + tg.sz * tg.r0;
   if (!Number.isFinite(x + z)) return;
   for (let i = 0; i < 5; i++) {
     const sp = rand(5, 11);
-    fx._blob(x, rand(0.4, 0.8), z, tg.sx * sp + rand(-0.3, 0.3), rand(1, 3), tg.sz * sp + rand(-0.3, 0.3), rand(0.25, 0.4), rand(0.9, 1.2), rand(1.2, 1.5), 0.5, 0, 3, 1); // (along its line only)
+    fx._blob(x, rand(0.4, 0.8), z, tg.sx * sp + rand(-0.3, 0.3), rand(1, 3), tg.sz * sp + rand(-0.3, 0.3), rand(0.25, 0.4), rand(0.9, 1.2) * jet, rand(1.2, 1.5) * jet, lane ? 0.24 : 0.5, 0, 3, 1); // (along its line only)
   }
   for (let i = 0; i < 3; i++) {
     fx._col(HOT, 1, DARK, 1);
@@ -401,12 +461,15 @@ export function tongueRelease(fx, tg) {
  * The ground under it is charred (little heat), and wood the front crawls over catches.
  */
 export function tongueLive(fx, tg, dt) {
-  const life = fx._hold(tg, 'hf', dt);
+  const profile = tg.attack && fx.game?.fx?.astra?.pass(tg.attack);
+  const life = exposure(fx, tg, profile, fx._hold(tg, 'hf', dt));
   const span = tg.front - tg.tail;
   if (!(span > 0)) return;
   const t = tg.t, sd = tg.seed, sx = tg.sx, sz = tg.sz, qx = sz, qz = -sx;
   const W = Math.max(0.6, tg.width);
   const full = Math.max(0.5, tg.speed * tg.hold);
+  const stacked = life === Infinity && tg.attack === 'fireLanes';
+  const birth = stacked ? Math.max(0, 1 - (tg.front - tg.r0) / 5.5) : 0;
   const ending = tg.front >= tg.r1 - 0.01;
   if (life > 0) {
     // the core: a thread on the line, every 0.45 m (blobs 0.6 m across overlap: no beads)
@@ -414,7 +477,7 @@ export function tongueLive(fx, tg, dt) {
       const u = (tg.front - r) / full;
       const h = Math.max(0, 1 - u);
       if (h < 0.04) continue;
-      fx._blob(tg.x + sx * r, 0.35, tg.z + sz * r, 0, 0, 0, life, 0.9, 0.9, 0.75 + 0.65 * h, 0.75 + 0.65 * h);
+      fx._blob(tg.x + sx * r, 0.35, tg.z + sz * r, 0, 0, 0, life, 0.9 - 0.19 * birth, 0.9 - 0.19 * birth, 0.75 + 0.65 * h - 0.39 * birth, 0.75 + 0.65 * h - 0.39 * birth);
     }
     // the body: as wide as the hit, its edge licking a little along the line
     for (let r = tg.front - 0.2; r >= tg.tail; r -= 0.42) {
@@ -428,8 +491,15 @@ export function tongueLive(fx, tg, dt) {
     if (!ending) {
       // the front: a bright clump rolling forward, a short lick ahead of it (the way it travels)
       const fx0 = tg.x + sx * tg.front, fz0 = tg.z + sz * tg.front;
-      fx._blob(fx0, 0.75, fz0, 0, 0, 0, life, 1.3 * W, 1.3 * W, 1.6, 1.6);
-      fx._blob(fx0 + sx * 0.7, 0.5, fz0 + sz * 0.7, 0, 0, 0, life, 0.9 * W, 0.9 * W, 0.8, 0.8);
+      // These teeth launch shoulder to shoulder. Prevent their leading
+      // flares from merging into one white bar. Leave the hot line behind
+      // each tooth and the precise width of the body alone.
+      const crest = (stacked ? 1.04 - 0.35 * birth : 1.3) * W;
+      const heat = stacked ? 1.04 + 0.42 * Math.min(1, span / 6) - 0.45 * birth : 1.6;
+      const lick = (stacked ? 0.78 - 0.18 * birth : 0.9) * W;
+      const nose = stacked ? 0.61 - 0.23 * birth : 0.8;
+      fx._blob(fx0, 0.75, fz0, 0, 0, 0, life, crest, crest, heat, heat);
+      fx._blob(fx0 + sx * 0.7, 0.5, fz0 + sz * 0.7, 0, 0, 0, life, lick, lick, nose, nose);
     }
   }
   // flames licking straight up off the line (the most at the front), a few sparks
@@ -480,17 +550,22 @@ export function tongueLight(fx, tg) {
 // ---------------------------------------------------------------- lobbed embers
 /** Where a lobbed ember will land: the ground there glows hotter as it falls. */
 export function lobMark(fx, b, dt) {
-  const life = fx._hold(b, 'mk', dt);
+  const profile = fx.game?.fx?.astra?.pass(b.attack);
+  const life = exposure(fx, b, profile, fx._hold(b, 'mk', dt));
   const k = Math.min(1, b.t / Math.max(0.1, b.fall));
   fx.heatDisc?.(life, b, dt, b.tx, b.tz, 0.8, 0.25 + 0.6 * k, false, b.seed);
 }
 
 /** A lobbed ember lands: a splash of flame low on the ground, sparks thrown out, a blink of light. */
-export function lobLand(fx, x, z) {
+export function lobLand(fx, x, z, b) {
+  // The flash is low and short. Rising shots still cross it in the
+  // next volley, and the position of the next landing stays readable.
+  const ember = b?.attack === 'emberRain' && fx.game?.fx?.astra?.pass(b.attack)?.revision === 11;
   if (!Number.isFinite(x + z)) return;
   for (let i = 0; i < 7; i++) {
     const a = Math.random() * TAU, sp = rand(1.5, 4.5);
-    fx._blob(x, rand(0.2, 0.5), z, Math.cos(a) * sp, rand(1, 4), Math.sin(a) * sp, rand(0.3, 0.5), rand(0.8, 1.1), rand(1.3, 1.8), 0.45, 0, 2.4, 1.4);
+    const lip = ember ? (i === 0 ? 0 : 0.25) : 0;
+    fx._blob(x + lip * Math.cos(a), rand(0.2, 0.5), z + lip * Math.sin(a), Math.cos(a) * sp, rand(1, 4) * (ember ? 0.77 : 1), Math.sin(a) * sp, rand(0.3, 0.5), rand(0.8, 1.1) * (ember ? 0.79 : 1), rand(1.3, 1.8) * (ember ? 0.67 : 1), ember ? (i === 0 ? 1.14 : 0.31) : 0.45, 0, 2.4, 1.4);
   }
   sparks(fx, x, 0.4, z, 6, GOLD, DARK, 5, 0.34, EMBER_TAIL, 5);
   fx._light({ x, y: 0.8, z, color: FIRE_LIGHT, intensity: 2.6, radius: 5, life: 0.16, fade: 0.12 });

@@ -181,6 +181,7 @@ export class HaulerBoss {
     if (!AIR.has(h.mode) && h.alt < 1) this._bound();
     this._plough(dt);
     h.update(dt);
+    h.cannonVisual?.pose(dt, this.move, this.game.player?.position);
     this.fx.update(dt);
     this.fx.ambient(dt);
     this.tells.updateGlints(dt);
@@ -1286,9 +1287,12 @@ export class HaulerBoss {
         onCue: (x, y, z) => this._flash(m.name, b, { x, y, z }),
         onLand: (x, y, z, harmless) => {
           this.fx.spark(x, y, z);
+          const astra = this.game.fx?.astra?.pass('cannon');
+          if (astra?.revision >= 7) astra.signatures?.cannonContact(x, y, z);
           if (!harmless && this._reaches(x, z, def.radius)) this.hitPlayer({ attack: m.name, tell: TELL.NORMAL, damage: def.damage, knockback: def.knockback, light: true, perfect: false, bullet: true, last: false });
         },
       });
+      h.cannonVisual?.fire(this.fx.flying[this.fx.flying.length - 1]);
       this.game.cameraRig?.addTrauma?.(0.04);
       m.shot++;
     }

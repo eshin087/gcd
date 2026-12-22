@@ -309,6 +309,7 @@ export class FsFx extends AscFx {
     if (t - st.t > 0.2 && k > 0.15) this._say('fsJetLight', x, z, k);
     st.t = t;
     const D = this._jetDir(name, P), dx = D.x, dy = D.y, dz = D.z;
+    this.game.fx?.astra?.pass('@boss')?.saintExhaust?.(name, x, y, z, dx, dy, dz, k);
     const Q = B_.jet, L = Q.len[0] + (Q.len[1] - Q.len[0]) * k, W = Q.width[0] + (Q.width[1] - Q.width[0]) * k;
     const life = this._frame();
     if (life > 0) {
@@ -569,6 +570,7 @@ export class FsFx extends AscFx {
    *  chips that fade where it met, a puff of air. Small on purpose: the engine's white glint (combat:flash)
    *  stays the brightest thing at the contact. ~10 particles, 8 blobs, once. */
   palmHit(x, y, z, dx = 0, dz = 0, k = 1) {
+    this.game.fx?.astra?.pass('@boss')?.strike?.('sigil', x, y, z);
     if (!Number.isFinite(x + y + z + dx + dz + k)) return;
     k = Math.max(0.4, Math.min(2, k));
     const l = Math.hypot(dx, dz), ux = l > 1e-3 ? dx / l : 0, uz = l > 1e-3 ? dz / l : 0;
@@ -923,8 +925,8 @@ export class FsFx extends AscFx {
   cannonBeam(ax, ay, az, bx, by, bz, w, k) {
     ARSENAL_FX.cannonBeam(this, this._arsenalState, ax, ay, az, bx, by, bz, w, k);
   }
-  cannonEnd(ax, az, bx, bz, w = 1.2) {
-    return ARSENAL_FX.cannonEnd(this, this._arsenalState, ax, az, bx, bz, w);
+  cannonEnd(ax, az, bx, bz, w = 1.2, flame = false) {
+    return ARSENAL_FX.cannonEnd(this, this._arsenalState, ax, az, bx, bz, w, flame&&this.game.fx?.astra?.pass('@boss')?.ink?.uses('foundry-pentecost'));
   }
   gunFlash(x, y, z, dx, dz) {
     this._shot('gun', x, y, z);
@@ -945,7 +947,8 @@ export class FsFx extends AscFx {
     ARSENAL_FX.flameJet(this, this._arsenalState, x, y, z, dx, dz, len, w, k);
   }
   chainLash(ax, ay, az, bx, by, bz, k = 1, taut = 1) {
-    ARSENAL_FX.chainLash(this, this._arsenalState, ax, ay, az, bx, by, bz, k, taut);
+    if(!this.game.fx?.astra?.pass('@boss')?.ink?.uses('foundry-scourgeReel'))ARSENAL_FX.chainLash(this, this._arsenalState, ax, ay, az, bx, by, bz, k, taut);
+    this.game.fx?.astra?.pass('@boss')?.saintChain?.(ax, ay, az, bx, by, bz, k, taut);
   }
   boltHit(x, y, z, k = 1) {
     ARSENAL_FX.boltHit(this, this._arsenalState, x, y, z, k);
@@ -976,8 +979,8 @@ export class FsFx extends AscFx {
   shellFall(x, y, z, k) {
     ARSENAL_FX.shellFall(this, this._arsenalState, x, y, z, k);
   }
-  shellBurst(x, z, r = 2, power = 1) {
-    ARSENAL_FX.shellBurst(this, this._arsenalState, x, z, r, power);
+  shellBurst(x, z, r = 2, power = 1, source = null) {
+    ARSENAL_FX.shellBurst(this, this._arsenalState, x, z, r, power, source);
   }
   reticle(x, z, k, locked = false) {
     ARSENAL_FX.reticle(this, this._arsenalState, x, z, k, locked);
