@@ -1632,11 +1632,16 @@ function dragonPropFrag() {
             if (bayer4(gl_FragCoord.xy * 0.5) < t * 0.92) discard;
           }
         }
-#endif
-        // A collapsed triangle in a prop can still hit a single
-        // subpixel. Reject it before normalizing for the relief pass.
+        // A collapsed triangle in a moving prop can hit a single sample.
+        // Keep the gap transparent on the fading path.
         if (!(dot(vN, vN) > 0.0) || any(isnan(vN))) discard;
         vec3 n = normalize(gl_FrontFacing ? vN : -vN);
+#else
+        // Fully opaque props must keep early depth rejection (ADR-312).
+        // Supply a finite normal even for a collapsed face.
+        vec3 n = dot(vN, vN) > 0.0 && !any(isnan(vN))
+          ? normalize(gl_FrontFacing ? vN : -vN) : vec3(0.0, 1.0, 0.0);
+#endif
         // the relief, in the piece's own space (it rides with a carried or falling piece)
         vec3 no = normalize(transpose(vR) * n);
         float crack;

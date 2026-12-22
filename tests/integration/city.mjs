@@ -1359,9 +1359,17 @@ async function scenarioTripo() {
     const d = G.game.dragon, sk = d.rig.root.userData.halSkin;
     assert(!!sk && T.halTripoNow(), 'the switch on: his rig wears the skinned model');
     if (!sk) return;
-    const marks = [];
-    d.rig.root.traverse((m) => { if (m.isMesh && m.geometry.attributes.position.count === 3 && !m.geometry.index) marks.push(m); });
+    // The letter pass reads these source positions even though neither
+    // the original mesh nor its batch should send a triangle to lighting.
+    const marks = d.batch.sources.filter(m => sk.joints.includes(m.parent) && m.geometry.attributes.position.count === 3);
     assert(marks.length >= 14, `the letter pass's reach marks: ${marks.length} (one per skinned joint)`);
+    assert(marks.every(m => {
+      const p = m.geometry.attributes.position;
+      return m.visible && p.array.every(Number.isFinite) &&
+        p.getX(0) < p.getX(2) && p.getY(0) < p.getY(2) && p.getZ(0) < p.getZ(2);
+    }), 'reach marks give the ASCII pass finite bounds with volume');
+    assert(marks.every(m => m.geometry.index?.count === 0 && m.userData.batchRun.ic === 0),
+      'reach marks contribute no faces to the source or the rigid batch');
     {
       const t0 = performance.now();
       for (let i = 0; i < 200; i++) sk.update();
