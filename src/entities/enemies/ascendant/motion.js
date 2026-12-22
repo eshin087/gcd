@@ -1,6 +1,7 @@
 import { TELL } from '../../../combat/rules.js';
 import { DIM } from '../../player/model.js';
 import { lookOf } from '../duelist/lookSwitch.js';
+import { LINE, straightOn } from '../duelist/straight.js';
 import { TUNING } from './tuning.js';
 
 // The reworked motion of the bare-handed blows (ADR-225), played through the realiser's `keysOf`
@@ -123,6 +124,13 @@ export function makeMotion({ X, PUNCH, KICK, ELBOW, SHOULDER, stepMid, signKeys 
     return keys;
   }
 
+  const cacheS = new WeakMap();
+  /** `?straight=a` (duelist/straight.js): the Snap Jab's keys with the fist on one line, out and back. */
+  function straightKeysFor(beat) {
+    if (!cacheS.has(beat)) cacheS.set(beat, straightJab(limbKeysFor(beat)));
+    return cacheS.get(beat);
+  }
+
   const cacheB = new WeakMap();
   /** The straight-limb pass's keys of a beat (null: the beat's own): `a`'s keys, the limbs then made straight. */
   function limbKeysFor(beat) {
@@ -140,6 +148,7 @@ export function makeMotion({ X, PUNCH, KICK, ELBOW, SHOULDER, stepMid, signKeys 
     /** Tian Lei's realiser hook: his reworked keys under `?ascMotion=a`, and the straight limbs on top under `b`. */
     ascKeys: (beat) => {
       const m = lookOf('ascMotion', '0');
+      if (m === 'b' && beat.snap && beat.mo?.kind === 'jab' && straightOn()) return straightKeysFor(beat);
       return m === '0' ? null : m === 'b' ? limbKeysFor(beat) : keysFor(beat);
     },
   };
@@ -184,6 +193,22 @@ function aimHand(p, s, o, tx, tz, len) {
   const xr = dx * h * k, zr = dz * h * k;
   // (his frame to the chest's: the inverse of x' = x cos + z sin, z' = -x sin + z cos)
   return [xr * c - zr * n, y * k, xr * n + zr * c];
+}
+/** The hand offset (the chest's frame) that puts the fist of side `s` of pose p at (x, z) of his own frame, `up` m over
+ *  its shoulder. */
+function handTo(p, s, x, up, z) {
+  const S = shoulderOf(p, s), th = (p.yaw ?? 0) + (p.spY ?? 0), c = Math.cos(th), n = Math.sin(th), dx = x - S[0], dz = z - S[2];
+  return [dx * c - dz * n, up, dx * n + dz * c];
+}
+/** The lead jab's keys (the left fist) with the fist on his centre line at every key but the contact's own. */
+function straightJab(keys) {
+  if (!Array.isArray(keys)) return keys;
+  return keys.map(([u, p]) => {
+    const at = LINE.jab.find(([v]) => Math.abs(v - u) < 1e-6);
+    const q = { ...p, lP: [...LINE.elbow] };
+    if (at) q.lH = handTo(p, 1, 0, at[1], at[2]);
+    return [u, q];
+  });
 }
 /** A foot `f` of pose p carried out to `want` m from its hip along the same line (along the floor when the
  *  line would go under it). A foot near the hip (a tuck) is left. */

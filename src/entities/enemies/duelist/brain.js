@@ -10,6 +10,7 @@ import { newPin, pinAt, pinStep } from '../../../combat/contact.js';
 import { strikeGapFloor } from './strikeGap.js';
 import { airOn } from '../../../combat/air.js';
 import { slamStep } from './slam.js';
+import { commitOn, keepsLine, lineSense, rolledOut } from './commit.js';
 
 /** The turns (rad) he tries off a blocked line when closing on the hero (Brain's movement: going round what stands). */
 const DETOUR = [0.6, 1.1, 1.6, 2.1];
@@ -1414,7 +1415,9 @@ export class DuelBrain {
         continue;
       }
       this.zone = b.def.zone;
-      if (s && this._inZone(b.def.zone, s, !!b.def.air)) {
+      // (`?commit=a`: a straight blow he rolled out of at the last moment is still judged: commit.js)
+      const out = b._spot ? rolledOut(b, t, s, d.game.player) : null;
+      if (s && (this._inZone(b.def.zone, s, !!b.def.air) || (out && this._inZone(b.def.zone, out, !!b.def.air)))) {
         if (b.cover) {
           b.done = true; // the cover took it: the hero behind it is untouched
           continue;
@@ -1576,10 +1579,21 @@ export class DuelBrain {
   /** Root motion of the current beat: tracking the hero in the windup, travel, dash, leap. */
   _motion(b, t, dt, s) {
     const d = this.d, D = b.def, u = uAt(b, t);
+    // (?commit=a, commit.js: a straight blow faces the hero himself, and from the glint on goes for the spot he stood on)
+    const line = !!s && commitOn() && keepsLine(b);
+    if (line) s = lineSense(b, t, s, (this._cs ??= {}), d.game.player);
     const trackUntil = D.track ?? 0.75;
     const left = Math.max(b.impact - t, dt);
     const L = s ? this._lead(s, left) : null;
     if (L && u < trackUntil && !this.leap) d.yaw = turnToward(d.yaw, L.ang, perPhase(this.T.move.trackTurn, d.phase) * dt);
+    else if (L && line && b._spot?.meet && t < b.impact) {
+      // (a guard raised off its line: he turns onto it over the time that is left, and a dash bends with him)
+      d.yaw = turnToward(d.yaw, L.ang, Math.min(perPhase(this.T.move.trackTurn, d.phase), Math.abs(wrapAngle(L.ang - d.yaw)) / left) * dt);
+      if (b._dash) {
+        b._dash.dx = Math.sin(d.yaw);
+        b._dash.dz = Math.cos(d.yaw);
+      }
+    }
     const fx = Math.sin(d.yaw), fz = Math.cos(d.yaw);
     const x0 = d.position.x, z0 = d.position.z;
     // close-in: through the windup he steps in toward the hero (at most b.close m), arriving at the

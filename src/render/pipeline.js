@@ -283,6 +283,12 @@ export class Pipeline {
         // player's part tables (HERO_SELF: the dotted cloth rim round his plates too), z his ink lines at
         // the hero's line width uSelfPx (ADR-220, a boss's `?<boss>Hero=`: his outline the hero's, his letters his own)
         uBossLike: { value: new THREE.Vector4(0, 0, 0, 0) },
+        // the fighters set apart (?apart=, render/apart.js; main.js sets both every frame): x a human boss's letters'
+        // light, y their own colour, z how dark the gaps are (round him, and in him round the hero), w the scenery's light;
+        // 2: x the scenery's grey, y a creature boss's light, z 1 / the light no lift goes over, w 1 while any of it is
+        // up: at 0 nothing here is computed and the picture is what it always was, to the pixel
+        uApart: { value: new THREE.Vector4(1, 1, 0, 1) },
+        uApart2: { value: new THREE.Vector4(0, 1, 0, 0) },
         uSelfCell: { value: this.selfCell },
         uSelfPx: { value: 1 },
         uSelfBox: { value: new THREE.Vector4(0, 0, 0, 0) },
@@ -522,6 +528,8 @@ export class Pipeline {
         uniform vec2 uHeroCell;
         uniform sampler2D tSelfArt;
         uniform vec4 uBossLike;
+        uniform vec4 uApart;
+        uniform vec4 uApart2;
         uniform vec2 uSelfCell;
         uniform float uSelfPx;
         uniform vec4 uSelfBox;
@@ -875,6 +883,40 @@ export class Pipeline {
           }
           return uHeroHalo.w * uHeroHaloShape.z * max(step(0.5, n1), 0.55 * step(0.5, n2));
         }
+        // ---- the fighters set apart (?apart=, render/apart.js). How near this pixel lies to the player's own figure
+        // (self), or to a human boss's: 1 inside the hero's first ring, 0.55 inside his second (heroHalo's rings)
+        float apartRing(vec2 px, bool self) {
+          float r1 = uHeroHaloShape.x * uSelfPx, r2 = uHeroHaloShape.y * uSelfPx;
+          float n1 = 0.0, n2 = 0.0;
+          for (int i = 0; i < 8; i++) {
+            float a = float(i) * 0.7853982;
+            vec2 o = vec2(cos(a), sin(a));
+            float a1 = texture2D(tScene, (px + o * r1) / uRes).a, a2 = texture2D(tScene, (px + o * r2) / uRes).a;
+            n1 += (self ? isSelf(a1) : (a1 > 0.46 && a1 < 0.49)) ? 1.0 : 0.0;
+            n2 += (self ? isSelf(a2) : (a2 > 0.46 && a2 < 0.49)) ? 1.0 : 0.0;
+          }
+          return max(step(0.5, n1), 0.55 * step(0.5, n2));
+        }
+        // a letter's light lifted: a dark one by the whole gain, one at 1 / uApart2.z or over not at all (it never glows)
+        vec3 apartLift(vec3 c, float gain) { return c * max(1.0, gain / (1.0 + uApart2.z * (gain - 1.0) * luma(c))); }
+        // a human boss's printed pixel: brighter in his own colours, dark where the hero's outline crosses him
+        vec3 apartBoss(vec3 c, vec2 px) {
+          if (uApart2.w < 0.5) return c;
+          // (more of his own colour in his dark letters only: a lit blade, white hair and gold keep the colour they have)
+          float l = luma(c);
+          c = apartLift(max(mix(vec3(l), c, 1.0 + (uApart.y - 1.0) * (1.0 - smoothstep(0.3, 0.6, l))), vec3(0.0)), uApart.x);
+          vec2 d = px - uHeroHalo.xy * uRes;
+          if (uApart.z > 0.0 && dot(d, d) < uHeroHalo.z * uHeroHalo.z) c *= 1.0 - uApart.z * apartRing(px, true);
+          return c;
+        }
+        // the scenery's: its light and colour turned down, dark round the boss (inside his screen box only)
+        vec3 apartWorld(vec3 c, vec2 px) {
+          if (uApart2.w < 0.5) return c;
+          c = mix(c, vec3(luma(c)), uApart2.x) * uApart.w;
+          if (uApart.z > 0.0 && uHasHumanBoss > 0.5 && px.x >= uBossBox.x && px.x <= uBossBox.z && px.y >= uBossBox.y && px.y <= uBossBox.w)
+            c *= 1.0 - uApart.z * 0.8 * apartRing(px, false);
+          return c;
+        }
         // ---- the hero seen through what covers him (ADR-106). tSeen holds only the pixels of him
         // that something stands in front of, inside the box round his screen position (outside it
         // the texture is stale: never read)
@@ -1162,7 +1204,10 @@ export class Pipeline {
               rippleCell(hc0, linDepth(hc0 / uRes), gCell.x);
               pxB = px - gRip.xy;
             }
-            if (heroArtCell(pxB)) return;
+            if (heroArtCell(pxB)) {
+              gl_FragColor.rgb = apartBoss(gl_FragColor.rgb, px);
+              return;
+            }
             gRip = vec4(0.0); gRipS = -1.0; // (the wyrm's cells weigh their own)
           }
           // the wyrm (and other FLAG.ART creatures, e.g. FoxSpirit or dragon-look bosses): skipped when
@@ -1268,7 +1313,7 @@ export class Pipeline {
               // from the wyrm's letters, also over its glow)
               vec3 wc = wyrmCell(ca, cp, acell, (pa - abase) / AC, stroke);
               if (uArtUnder.x > 0.0 && isArt(sp.a) && !isHero(sp.a)) wc = max(wc * (1.0 - uArtUnder.y), sp.rgb * uArtUnder.x);
-              gl_FragColor = vec4(wc * (1.0 - seenHalo(px)), 1.0);
+              gl_FragColor = vec4((uApart2.w < 0.5 ? wc : apartLift(wc, uApart2.y)) * (1.0 - seenHalo(px)), 1.0);
               return;
             }
             gFine = false;
@@ -1333,7 +1378,7 @@ export class Pipeline {
               if (uFlame.z > 0.5) hazeCell(pbase + 0.5 * uArtCell, pcell);
               vec3 pc = artLetters(ca, cp, pcell, (px - pbase) / uArtCell, pstroke, uPropTone, uPropGlyph, uPropLum);
               if (pdp > 0.0 && pleaf * 2.0 > phits && luma(ca) < uDpLeaf.z) pc = vec3(0.0);
-              gl_FragColor = vec4(pc * (1.0 - heroHalo(px)), 1.0);
+              gl_FragColor = vec4(apartWorld(pc, px) * (1.0 - heroHalo(px)), 1.0);
               return;
             }
           }
@@ -1366,7 +1411,7 @@ export class Pipeline {
           } else {
             col = stoneCell(c, cell, local);
           }
-          gl_FragColor = vec4(col * (1.0 - heroHalo(px)), 1.0);
+          gl_FragColor = vec4(apartWorld(col, px) * (1.0 - heroHalo(px)), 1.0);
         }
 
         // ---- letting go (letGo.js; only while the wyrm dissolves): the letter of a cell that has

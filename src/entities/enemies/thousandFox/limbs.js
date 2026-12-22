@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { DIM } from '../../player/model.js';
 import { lookOf } from '../duelist/lookSwitch.js';
+import { LINE } from '../duelist/straight.js';
 
 // THE LIMBS AT THE CONTACT (ADR-249, `?foxLimbs=0|a`; the boss motion audit, 2026-11-26). The owner: "a lot
 // of the melee fighting bosses their kicks aren't straight during the attack and still bended". Measured on
@@ -66,13 +67,13 @@ function shoulderOf(p, side) {
   return _v.set(side * DIM.shoulder[0], DIM.shoulder[1], DIM.shoulder[2]).applyMatrix4(M).clone();
 }
 /** A hand offset (body axes, from its shoulder) for a straight blow from pose p: toward AIM, REACH x the arm. */
-function aimHand(p, side, h) {
+function aimHand(p, side, h, reach = LIMBS.reach) {
   const S = shoulderOf(p, side);
   // the aim in body axes from the shoulder (the body joint's rotation only: hand offsets are body axes)
   const d = _w.set(0, LIMBS.aim.y, LIMBS.aim.z).sub(S).applyMatrix4(new THREE.Matrix4().extractRotation(_b).invert()).normalize();
   // (the authored hand's sideways lean is kept a little: a cross still crosses toward the centre line)
   const len = Math.hypot(h[0], h[1], h[2]) || 1;
-  const k = LIMBS.reach * ARM;
+  const k = reach * ARM;
   const x = d.x * 0.8 + (h[0] / len) * 0.2, y = d.y * 0.8 + (h[1] / len) * 0.2, z = d.z * 0.8 + (h[2] / len) * 0.2, n = Math.hypot(x, y, z) || 1;
   return [(x / n) * k, (y / n) * k, (z / n) * k];
 }
@@ -129,9 +130,10 @@ function handsOf(kind, left) {
 
 /**
  * The beat with its contact key's limbs long (or the beat itself: a feint, a bent blow, a beat without
- * keys). `kind` for a beat with no `mo` (the Pearl's drive): 'palm'.
+ * keys). `kind` for a beat with no `mo` (the Pearl's drive): 'palm'. `line` (`?straight=a`, duelist/straight.js):
+ * a straight blow's hand keeps the contact's line after it too, long through the hold.
  */
-export function limbBeat(b0) {
+export function limbBeat(b0, line = false) {
   if (!b0 || b0.feint || !Array.isArray(b0.keys)) return b0;
   // a leap down onto the hero comes down short of him by what strikes ahead of him (the heel, the fists:
   // brain.js `leap.stop`): he landed ON the hero, his heel 0.8 m past him
@@ -141,9 +143,10 @@ export function limbBeat(b0) {
   if (fam === 'punch' && STRAIGHT.has(kind)) {
     const hands = handsOf(kind, left);
     const keys = b.keys.map(([u, p]) => {
-      if (Math.abs(u - 1) > 1e-6) return [u, p];
+      const after = line && u > 1 + 1e-6;
+      if (Math.abs(u - 1) > 1e-6 && !after) return [u, p];
       const o = { ...p };
-      for (const [f, s] of hands) if (Array.isArray(p[f])) o[f] = aimHand(p, s, p[f]);
+      for (const [f, s] of hands) if (Array.isArray(p[f])) o[f] = aimHand(p, s, p[f], after ? LINE.hold.find(([v]) => u <= v)[1] : LIMBS.reach);
       return [u, o];
     });
     return { ...b, keys };
@@ -178,10 +181,12 @@ export function limbBeat(b0) {
 }
 
 /** Every beat of every move through limbBeat (a `pick` list's choices too). */
-export function limbMoves(MOVES) {
+export function limbMoves(MOVES, line = false) {
   const out = {};
   for (const [name, def] of Object.entries(MOVES)) {
-    out[name] = { ...def, beats: def.beats.map((b) => (Array.isArray(b.pick) ? { ...b, pick: b.pick.map(limbBeat) } : limbBeat(b))) };
+    out[name] = { ...def, beats: def.beats.map((b) => (Array.isArray(b.pick) ? { ...b, pick: b.pick.map((c) => limbBeat(c, line)) } : limbBeat(b, line))) };
+    // (?straight=a: the bite's dash ends at arm's length)
+    if (line && name === 'foxBite') out[name].beats = out[name].beats.map((b) => (b.dash ? { ...b, dash: { ...b.dash, stop: LINE.biteStop } } : b));
     // (getters on a move, e.g. the quick blows' weight, read live: carried over as getters)
     for (const k of Object.keys(def)) {
       const g = Object.getOwnPropertyDescriptor(def, k);

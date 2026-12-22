@@ -36,6 +36,7 @@ import { STORE_BUILD } from './core/build.js';
 import { Unlocks } from './game/unlocks.js';
 import { lookOf } from './entities/enemies/duelist/lookSwitch.js';
 import { heroPrint } from './entities/enemies/duelist/heroPrint.js';
+import { apartStep } from './render/apart.js';
 import { PerfReadout, perfFromSearch } from './dev/perfReadout.js';
 import { bootStep, bootDone, bootFail, fontSheetReady, travelArrived, travelNote } from './ui/bootLoader.js';
 import { precompile, warmDraw, warmCombat } from './render/precompile.js';
@@ -366,6 +367,7 @@ async function boot() {
     return viewFocus.set(f.x, Number.isFinite(f.y) ? f.y : 0, f.z);
   };
 
+  const apart = { k: 0 }; // (how far ?apart='s light is up: render/apart.js)
   const updateSharedUniforms = (focusOverride) => {
     U.uTime.value = game.time;
     U.uCamPos.value.copy(camera.position);
@@ -414,6 +416,12 @@ async function boot() {
       // `kit.printShade`, 0..1, read live; undefined = 0 / the level's switch; Xin Yi's ?oneRef ink, ADR-298)
       const kit = game.dragon?.kit, own = +(kit?.printOwn ?? 0) || 0, shade = Math.max(hp.shade, +(kit?.printShade ?? 0) || 0);
       U.uBossHero.value.set(on ? shade : 0, on ? own : 0, 0, 0);
+    }
+    // the fighters set apart (?apart=, render/apart.js): the boss lit, the gaps round both, the scenery's light, while a
+    // boss is fought (real time: a hit's freeze never holds the light half way)
+    {
+      const u = pipeline.asciiMat?.uniforms;
+      if (u?.uApart) apartStep(apart, u.uApart.value, u.uApart2.value, level.id, game.state === 'boss', game.frameDt);
     }
   };
 

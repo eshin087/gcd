@@ -24,6 +24,7 @@ import { clashNext, clashMult, clashRegenK } from '../../../combat/clashDance.js
 import { bossMotionOn, BOSS_MOTION, bossAnimOpts } from './bossMotion.js';
 import { slamStart } from './slam.js';
 import { weightDef, PARRY_WEIGHT } from '../../../combat/parryWeight.js';
+import { LimbMemory, limbMemoryOn, RELEASE } from './limbMemory.js';
 
 // A duelist: a human boss on the hero's skeleton and animator (the Ash Disciple; the Starless Lord).
 // It fills a level's boss slot (game.dragon === game.boss) and offers the Dragon contract's surface
@@ -146,7 +147,7 @@ export class Duelist {
       groundVel: { x: 0, z: 0 }, kb: { x: 0, z: 0 }, chargeK: 0, releaseK: 0, recoil: 0, lockOn: false, guardHold: 0,
     };
     // (kit.animOpts: a boss's own animator options, e.g. its feet's release ease; ADR-223. None: as before)
-    this.anim = new HeroAnimator(this.rig, this.pilot, kit.poses, bossAnimOpts(kit.animOpts));
+    this.anim = new HeroAnimator(this.rig, this.pilot, kit.poses, { ...bossAnimOpts(kit.animOpts), feetRelease: (fi) => this._feetRelease(fi) });
     // his drawn size (kit.scale; HERO_SCALE by default): visual only, as the hero's
     this.drawScale = kit.scale > 0 ? kit.scale : HERO_SCALE;
     this.pilot.drawScale = this.drawScale;
@@ -676,6 +677,8 @@ export class Duelist {
       // crossed, then the last clear pose before that)
       const C = this._cp, c0 = C[0].set(chest.x, chest.y - 0.45, chest.z), c1 = C[1].set(chest.x, chest.y + 0.4, chest.z);
       const t1 = b.clipT, N = CONTACT.steps, ds = CONTACT_D;
+      const mem = this._limbMemory(); // (?limbs=a: the poses tried out on the way leave nothing behind)
+      mem?.save();
       let kmin = 0;
       for (let k = 0; k <= N; k++) {
         if (k) this._poseAt(t1 - (k / N) * CONTACT.max);
@@ -707,6 +710,7 @@ export class Duelist {
         const cross = (t.x - h.x) * dz - (t.z - h.z) * dx;
         this.yaw = wrapAngle(this.yaw + Math.asin(clamp(CONTACT.aside / Math.max(dist, 0.9), 0, 0.5)) * (cross >= 0 ? 1 : -1));
       }
+      mem?.restore();
       this._poseAt(t1 - off);
       b.setBack(off, !last);
       this._tipPrev.copy(t); // (no sweep stroke for the step back)
@@ -766,12 +770,15 @@ export class Duelist {
       if (kind0) return meet(SG[0], SG[1], r, P);
       return limb ? meet(tp, tp, r, P) : meet(h, tp, r, P);
     };
+    const mem = this._limbMemory(); // (?limbs=a: the poses tried out on the way leave nothing behind)
+    mem?.save();
     let tc = NaN;
     try {
       tc = findContact(at, t1, bite, STRIKE, 0);
     } catch (err) {
       console.error('[duelist] strikeContact failed', err);
     }
+    mem?.restore();
     if (!Number.isFinite(tc)) {
       this._poseAt(t1);
       this._tipPrev.copy(tp);
@@ -822,7 +829,10 @@ export class Duelist {
           sv[1].copy(this._tip);
           sv[2].copy(this._hiltPrev);
           sv[3].copy(this._tipPrev);
+          const mem = this._limbMemory(); // (?limbs=a: the pose is only tried out: his limbs forget it)
+          mem?.save();
           this._poseAt(b.clipT + (beat.impact - A.t));
+          mem?.restore();
           let h = this._hilt, t = this._tip;
           const Q = (this._reachQ ??= new THREE.Vector3()), M = (this._reachM ??= new THREE.Vector3());
           let seg = false;
@@ -953,6 +963,25 @@ export class Duelist {
     if (!this._tipOk) return null;
     const S = this._seg ?? (this._seg = { a: this._hilt, b: this._tip });
     return S;
+  }
+
+  /** What his animator remembers of the last drawn pose (?limbs=a, limbMemory.js), or null with the switch off. */
+  _limbMemory() {
+    return limbMemoryOn() ? (this._limbs ??= new LimbMemory(this.anim)) : null;
+  }
+
+  /** Seconds foot `fi` (0 right, 1 left) takes from the floor to its clip as a rush or a leap takes him off it
+   *  (?limbs=a, anim.js _feetClip): RELEASE, and never past the contact of the blow it strikes itself. */
+  _feetRelease(fi) {
+    if (!limbMemoryOn()) return 0;
+    const A = this.brain?.act;
+    if (!A?.beats) return RELEASE;
+    for (const b of A.beats) {
+      if (!(b.impact > A.t)) continue;
+      const p = b.def?.part;
+      return p === 'feet' || p === (fi ? 'footL' : 'footR') || p === (fi ? 'kneeL' : 'kneeR') ? Math.min(RELEASE, b.impact - A.t) : RELEASE;
+    }
+    return RELEASE;
   }
 
   /** Pose him at clip time t, now (no time passes): the blade's drawn points follow. */
@@ -1353,13 +1382,19 @@ export class Duelist {
     this.anim.neckMax = bossMotionOn() ? BOSS_MOTION.neckMax : 0;
     this.anim.kneeRate = bossMotionOn() ? BOSS_MOTION.kneeRate : 0;
     const visual = this.game?.visualStep !== false;
-    this.anim.update(dt, true, visual);
+    // (?limbs=a, limbMemory.js: while a blow is held at its contact, the frame's time and what his limbs remember belong
+    // to the held pose, the one drawn; the clip's own pose underneath is only tried out, for the gameplay points. His
+    // cloth takes its time where it always did, off the clip's own)
+    const held = b.pin.pin && b.pin.show !== 0, mem = held ? this._limbMemory() : null;
+    mem?.save();
+    this.anim.update(mem ? 0 : dt, true, visual, dt);
     this._gameplayPoints();
     // CONTACT (brain.pinAt): his blow drawn where it met the hero, a moment behind (or ahead of) its clip;
     // his gameplay points above stay on the clip's own time
-    if (b.pin.pin && b.pin.show !== 0) {
+    if (held) {
+      mem?.restore();
       pl.stateT = pl.animT = Math.max(0, b.clipT - b.back.off - b.pin.show);
-      this.anim.update(0, false, visual);
+      this.anim.update(mem ? dt : 0, false, visual, 0);
     }
     // the body answering a hit (react.js): over the upright pose, after every gameplay point
     this.hitReact.apply(dt);

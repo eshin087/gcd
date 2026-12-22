@@ -193,6 +193,13 @@ export const LOOK_SWITCHES = Object.freeze([
   // --- the slam (ADR-arena-throws; awaiting the owner's pick: 0 plays until then): the hero's charged cleave and his
   // riposte's last blow throw a duelist into the set
   ['slam', ['0', 'a'], '0', 'a', false, ['ash', 'starless', 'ring', 'fox', 'grove', 'code', 'city', 'veil', 'foundry'], 'the slam (live): a the charged cleave and the riposte last blow throw him 1.6 - 3 m back; a piece of the set in the way takes his body (a full charge breaks a pillar) and his stagger starts over, 0.25 s longer; 0 the stagger own step back'],
+  // --- the clarity pass (awaiting the owner's picks: 0 plays until then): the fighters lit and parted
+  // (ADR-fighters-apart), a straight blow that keeps its line (ADR-straight-line), limbs that never jump
+  // (ADR-limb-memory), two straight punches (ADR-straight-punch)
+  ['apart', ['0', 'a', 'b'], '0', 'b', false, ['ash', 'starless', 'ring', 'fox', 'grove', 'code', 'city', 'veil', 'foundry', 'interchange'], 'telling the two fighters apart in a fight (live): a the boss lit brighter in his own colours, a dark gap round both bodies; b the same, and the ground and walls turned down while you fight; 0 as before', 'awaiting'],
+  ['commit', ['0', 'a'], '0', 'a', false, ['ash', 'starless', 'ring', 'fox', 'grove', 'code', 'city', 'veil', 'foundry'], 'a straight blow keeps its line (live): a from its flash on it goes for the spot you stood on, so a step to the side is an answer; a guard, a parry, wide blows, rings and a hero who runs straight away are as before; 0 he turns with you until the blow lands', 'awaiting'],
+  ['limbs', ['0', 'a'], '0', 'a', false, ['ash', 'starless', 'ring', 'fox', 'grove', 'code', 'city', 'veil', 'foundry'], 'limbs that jump less (live, from his next move): a an arm or a leg no longer crosses up to 1.3 m in one frame just before a hit or as a rush starts (about half of all such jumps gone); every hit at the same moment and place; 0 as before', 'awaiting'],
+  ['straight', ['0', 'a'], '0', 'a', false, ['ring', 'fox'], 'straight punches (live, from his next move): a Tian Lei\'s Snap Jab goes out and comes back on one line, Wen Yao\'s Fox Bite lands and is held with a long arm; 0 as before', 'awaiting'],
   // --- every human boss (ADR-194)
   ['bossPrint', ['0', 'a', 'b'], '0', 'b', false, ['ash', 'starless', 'ring', 'fox', 'grove', 'code', 'city', 'veil'], 'the bosses printed the hero\'s way: b in their own colours (the default), a in the hero\'s greys, 0 as before (lit letter bodies, his strokes and dotted rims, the pale hem below the knee)'],
   // --- drawn in the hero's style (ADR-220): per boss, 0 as he shipped, a shaded as the hero is, b outlined as the
