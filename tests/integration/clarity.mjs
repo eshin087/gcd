@@ -10,7 +10,9 @@
 //             And every move with a straight blow, in every phase, from the middle of its band: a hero who stands still is hit
 //             by the same blows at the same moments (a heading held from the glint on sent the Turning Wheel past him). And a
 //             roll aside 0.12 s before a straight blow earns its perfect dodge at least as often as before, though the blow
-//             no longer follows him; a parry pressed then, out of a run round him, still meets it
+//             no longer follows him; a parry pressed then, out of a run round him, still meets it.
+//             And a beam runs where it was aimed from every side: the figures are drawn leaning to the camera, and a beam
+//             that started from the drawn eyes or palm passed a hero beside him on the screen by up to a metre
 //   limbs     the moves whose limbs jumped most: the same contacts (when, where he stands, who is hurt), no jump longer
 //             than today's, most of them gone; a pose only tried out leaves the animator's memory as it was
 //   straight  the Snap Jab's fist keeps to one line out and back; the Fox Bite lands and is held with a long arm, at the
@@ -44,8 +46,13 @@ const JUMPED = {
   city: ['meteor'], veil: ['axeHeel', 'longStep'], foundry: ['benediction', 'sanctus'],
 };
 /** Straight blows a step aside is no answer to, though they keep their line too: drawn broad (a grab 2.2 - 2.4 m across, a
- *  wave, a beam swept across), or thrown from behind him, so that a hero who runs round the boss runs along it. */
-const BROAD = new Set(['grasp', 'grip', 'risingTide', 'wallStep', 'redGlare']);
+ *  beam swept across), or thrown from behind him, so that a hero who runs round the boss runs along it. */
+const BROAD = new Set(['grasp', 'grip', 'wallStep', 'redGlare']);
+/** The beams that leave his eyes or his palm (duelist/beamLine.js), phase 1: move -> does its perfect parry send it back? */
+const BEAMS = { city: { stare: true, redGlare: false }, ring: { risingTide: false } };
+/** Later phases' straight blows that once turned after a hero who ran round him, each its own way: a bolt still live as the next one turned him
+ *  (one frame), a second palm aimed ahead of the hero, a wheel of guns fired out of a cartwheel to the side. level -> move -> its phase. */
+const LATE = { starless: { chain: 4 }, ring: { twinTide: 3 }, code: { turningWheel: 2 } };
 const LIMB = 0.22; // m: an elbow, a knee, the head or the trunk this far in one frame, with little before and after, is a jump
 const HAND = 0.3; // m: a hand or a foot
 
@@ -109,13 +116,13 @@ function stage(level) {
   p.takeHit = function (h) { const n = S.hurt, r = take.call(p, h); if (S.hurt > n) S.by.add(h?.attack); return r; };
   return S;
 }
-/** Back to the same start: he at the middle, the hero `dist` m in front of him, both at rest. */
-function reset({ G, d, p, input }, dist) {
+/** Back to the same start: he at the middle, the hero `dist` m in front of him (up the screen, or on the bearing `yaw`), both at rest. */
+function reset({ G, d, p, input }, dist, yaw = Math.PI, secs = 0.6) {
   input.axis = { x: 0, y: 0 };
   Math.random = mulberry32(77);
   d.position.set(0, 0, 0);
-  d.yaw = Math.PI;
-  G.run(0.6, () => p.debug.teleport(0, -dist));
+  d.yaw = yaw;
+  G.run(secs, () => p.debug.teleport(yaw === Math.PI ? 0 : Math.sin(yaw) * dist, yaw === Math.PI ? -dist : Math.cos(yaw) * dist));
 }
 /** A joint in his own frame (turned with him), or in the world's (`own` false), m. */
 function joint(d, o, y = 0, own = true) {
@@ -229,6 +236,40 @@ function answers(S, name, pre, side, act = 'roll') {
   return S.good > 0;
 }
 
+/** A beam at a hero `dist` m off on the bearing `yaw`: does it find him where he stands (`how` 'stand'), as he runs round (1, -1), or does he meet it with a parry pressed 0.12 s before (`parry`)? `whole`: every blow of the move, not only its first. */
+function beamAt(S, name, yaw, how, whole = false) {
+  const { G, game, d, p, input } = S, aim = () => { game.mouseGround?.set?.(d.position.x, 0, d.position.z); };
+  input.up(1);
+  reset(S, 5, yaw, 1.6);
+  const round = () => { const x = p.position.x - d.position.x, z = p.position.z - d.position.z, l = Math.hypot(x, z) || 1, k = Math.max(-0.6, Math.min(0.6, (l - 5) * 0.8)); input.axis = { x: (-z * how - x * k) / l, y: -(x * how - z * k) / l }; };
+  if (typeof how === 'number') G.run(0.25, round);
+  if (!d.debug.trigger(name)) return null;
+  const A = d.brain.act, b = A.beats.find((x) => !x.feint && (x.def.damage ?? 0) > 0);
+  let pressed = false;
+  S.by.clear();
+  S.good = 0;
+  for (let i = 0; i < 540 && d.brain.act === A && (whole || A.t <= b.end + 0.02); i++) {
+    input.axis = { x: 0, y: 0 };
+    aim();
+    if (typeof how === 'number') round();
+    else if (how === 'parry' && !pressed && A.t >= b.impact - 0.12 - DT) { pressed = true; input.press(1); }
+    G.tick(DT);
+  }
+  input.axis = { x: 0, y: 0 };
+  input.up(1);
+  d.brain.stop?.();
+  return how === 'parry' ? S.good > 0 : S.by.has(name);
+}
+
+/** On to phase `form`, one phase after the other (each `debug.phaseN` steps from the one before only). */
+function toPhase({ G, d, p }, form) {
+  for (let f = 2; f <= form; f++) {
+    if (d.phase >= f) continue;
+    d.debug[`phase${f}`]?.();
+    for (let i = 0; i < 1800 && (i < 30 || d.brain.act || d.phase < f); i++) { p.debug.teleport(d.position.x, d.position.z - 6); G.tick(DT); }
+  }
+}
+
 /** Every move of every phase with a straight blow in it, at a hero who stands still in the middle of its band: move -> what hit him, when. */
 function still(S) {
   const { G, d, p } = S, M = d.kit.MOVES, all = d.debug.abilities(), R = {};
@@ -236,10 +277,7 @@ function still(S) {
   const take = p.takeHit;
   p.takeHit = function (h) { const n = S.hurt, r = take.call(p, h); list.push([h?.attack, d.brain.act ? d.brain.act.t : -1, S.hurt > n]); return r; };
   for (let f = 1; f <= Math.max(...all.map((a) => a.phase ?? 1)); f++) {
-    if (f > 1) {
-      d.debug[`phase${f}`]?.();
-      for (let i = 0; i < 1800 && (i < 30 || d.brain.act || d.phase < f); i++) { p.debug.teleport(d.position.x, d.position.z - 6); G.tick(DT); }
-    }
+    toPhase(S, f);
     for (const { name, phase } of all) {
       const def = M[name];
       if ((phase ?? 1) !== f || !def || !(def.beats ?? []).flatMap((b) => b.pick ?? [b]).some((b) => b.zone?.kind === 'line' && !b.leap && !b.feint && !b.cast && !b.release)) continue;
@@ -333,11 +371,38 @@ for (const level of LEVELS) {
     T.perfectA += P.a;
     assert(P.a >= P['0'] && P.a >= n * 0.5, `commit: a roll aside 0.12 s before it lands is a perfect dodge as often as before or more: ${P['0']} -> ${P.a} of ${n}`);
   }
+  // --- commit: his beams, from the four sides of the screen
+  if (BEAMS[level]) {
+    const S2 = stage(level), SIDES = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
+    for (const [name, back] of Object.entries(BEAMS[level])) {
+      const N = {};
+      for (const v of ['0', 'a']) {
+        setLook('commit', v);
+        const n = (how) => SIDES.filter((y) => beamAt(S2, name, y, how)).length;
+        N[v] = { stand: n('stand'), run: BROAD.has(name) ? 0 : n(1) + n(-1), parry: back ? n('parry') : 4 };
+      }
+      setLook('commit', null);
+      assert(N.a.stand === 4 && N.a.run === 0 && N.a.parry === 4,
+        `commit: ${name}: it finds a hero who stands still from ${N['0'].stand} -> ${N.a.stand} of the 4 sides${BROAD.has(name) ? '' : `, one who runs round him from ${N['0'].run} -> ${N.a.run} of 8`}${back ? `, and a parry meets it from ${N['0'].parry} -> ${N.a.parry} of 4` : ''}`);
+    }
+  }
+  for (const [name, form] of Object.entries(LATE[level] ?? {})) {
+    const S2 = stage(level), N = {};
+    toPhase(S2, form);
+    for (const v of ['0', 'a']) {
+      setLook('commit', v);
+      const n = (how) => [0, Math.PI / 2, Math.PI, -Math.PI / 2].filter((y) => beamAt(S2, name, y, how, true)).length;
+      N[v] = { stand: n('stand'), run: n(1) + n(-1) };
+    }
+    setLook('commit', null);
+    assert(N.a.stand === 4 && N.a.run === 0 && N['0'].run > 0, `commit: ${name} (phase ${form}): one who stands is hit from ${N['0'].stand} -> ${N.a.stand} of the 4 sides, one who runs round him from ${N['0'].run} -> ${N.a.run} of 8`);
+  }
   const Q = {};
   for (const v of ['0', 'a']) { setLook('commit', v); Q[v] = still(stage(level)); }
   setLook('commit', null);
-  // (the same blows with the same result; a stagger moves him a little, and a burst's next slug may meet him a frame off)
-  const lines = Object.keys(Q['0']), odd2 = lines.filter((m) => { const x = Q['0'][m], y = Q.a[m]; return !y || x.length !== y.length || x.some((h, i) => h[0] !== y[i][0] || h[2] !== y[i][2] || Math.abs(h[1] - y[i][1]) > DT * 1.5); });
+  // (the same blows with the same result; a stagger moves him a little, and a burst's next slug may meet him a frame off. A beam he
+  // stands in finds him at least as often: it no longer runs beside him)
+  const lines = Object.keys(Q['0']), more = (m) => (S.d.kit.MOVES[m.split(' ')[0]].beats.flatMap((b) => b.pick ?? [b]).some((b) => b.halGlare || b.beam || b.fsCannon) ? 9 : 0), odd2 = lines.filter((m) => { const x = Q['0'][m], y = Q.a[m]; return !y || y.length < x.length || y.length > x.length + more(m) || x.some((h, i) => h[0] !== y[i][0] || h[2] !== y[i][2] || Math.abs(h[1] - y[i][1]) > DT * 1.5); });
   assert(lines.length > 3 && !odd2.length, `commit: a hero who stands still is hit by the same blows at the same moments, ${lines.length} moves with a straight blow in all his phases${odd2.length ? `; not: ${odd2.join(', ')}` : ''}`);
 
   // --- straight: the two punches

@@ -1407,7 +1407,9 @@ export class DuelBrain {
         continue;
       }
       // (a sustained beat's one result comes in its active frames: its lit window is the ticks')
-      if (t > b.end - (b.S || 0) + dt * 0.5) {
+      // (`?commit=a`: a straight blow is over when the string's next one begins: that one has turned him already, and its first
+      // frame swung a bolt that had gone past back across the hero, 1 m at 5 m)
+      if (t > b.end - (b.S || 0) + (b._spot && cur !== b ? 0 : dt * 0.5)) {
         b.done = true; // a whiff
         // (a blow of his flurry that reached nobody: the hero stood his ground and it fell short, or
         // he left: duelist.onStreakBlow settles which, so the flurry always ends one way or the other)
@@ -1586,8 +1588,9 @@ export class DuelBrain {
     const left = Math.max(b.impact - t, dt);
     const L = s ? this._lead(s, left) : null;
     if (L && u < trackUntil && !this.leap) d.yaw = turnToward(d.yaw, L.ang, perPhase(this.T.move.trackTurn, d.phase) * dt);
-    else if (L && line && b._spot?.meet && t < b.impact) {
-      // (a guard raised off its line: he turns onto it over the time that is left, and a dash bends with him)
+    else if (L && line && b._spot && t < b.impact) {
+      // (carried aside after he has stopped turning (Xin Yi's cartwheel), or a guard raised off his line: he turns onto the spot, or onto
+      // the guard, over the time that is left, and a dash bends with him)
       d.yaw = turnToward(d.yaw, L.ang, Math.min(perPhase(this.T.move.trackTurn, d.phase), Math.abs(wrapAngle(L.ang - d.yaw)) / left) * dt);
       if (b._dash) {
         b._dash.dx = Math.sin(d.yaw);

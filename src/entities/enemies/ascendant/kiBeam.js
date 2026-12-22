@@ -4,6 +4,8 @@ import { CONFIG } from '../../../core/config.js';
 import { TELL, RESULT, DEFENSE, GUARD, facingDelta } from '../../../combat/rules.js';
 import { RING } from '../../../world/skybreakRing.js';
 import { perPhase } from '../duelist/realise.js';
+import { commitOn } from '../duelist/commit.js';
+import { drawnOff } from '../duelist/beamLine.js';
 import { FORM_POSES } from './poses.js';
 import { MOVES } from './moves.js';
 import { BEAM_TUNING } from './tuningBeam.js';
@@ -19,7 +21,8 @@ import { drawSight } from './fxBeam.js';
 // HOW A BEAM PLAYS (a beat with `beam: { kind, side }`, `selfHit`, `sustain`: moves/kiBeam.js):
 //   motion(), the windup   he aims at the hero (the great beam: and the vanish to the far edge happened
 //                          at u 0.1, ascendant.js `blink.edge`); at `fix` of it the line is FIXED (the
-//                          cue: the brain's red flare at the palm, flashLead before the impact) and a
+//                          cue: the brain's red flare at the palm, flashLead before the impact; with
+//                          `?commit=a` on the spot the hero stood on at it, duelist/commit.js) and a
 //                          thread of light runs from his lead hand along it. The light gathers in the
 //                          drawn-back palm (fx.beamCharge); the great beam dims the ring's light
 //                          (ambience.dim), lifts stones (fx.transformGather) and holds the camera on him.
@@ -72,6 +75,7 @@ export class BeamMoves {
     this.game = d.game;
     this._v = new THREE.Vector3();
     this._w = new THREE.Vector3();
+    this._off = { x: 0, z: 0 };
     this._stations = new Set();
     this._wo = { kind: 'blast', by: 'boss', dx: 0, dz: 0, y: 1.2, src: -1 };
     this._to = { kind: 'blast', by: 'boss', dx: 0, dz: 0, src: -1, scar: true, mark: 'beam', hot: true, len: NaN }; // (its trench: scars.mark `beam`, a station's stretch)
@@ -137,16 +141,20 @@ export class BeamMoves {
     const C = this.T[bm.kind], great = bm.kind === 'great', form = d.phase;
     if (u < 1) {
       // aim: at the hero (the second palm of the twin: where he is heading) until the line is fixed
-      const fix = C.fix ?? 0.76;
-      if (!b._fixed && s) {
+      const fix = C.fix ?? 0.76, own = commitOn() && !great && bm.kind !== 'sweep';
+      if (own && b._spot) {
+        // (`?commit=a`: fixed at his glint, on the spot the hero stood on, or on his guard; duelist/commit.js. The swept beams are dragged after him: a roll is their answer)
+        b._fixed = true;
+        b._yaw = d.yaw = turnToward(d.yaw, Math.atan2(b._spot.x - d.position.x, b._spot.z - d.position.z), perPhase(d.T.move.trackTurn, form) * Math.max(dt, 1e-4));
+      } else if (!b._fixed && s) {
         let tx = s.p.x, tz = s.p.z;
-        if (bm.kind === 'twin' && bm.side === 'L') {
+        if (bm.kind === 'twin' && bm.side === 'L' && !own) {
           tx += fin(s.vx) * C.lead;
           tz += fin(s.vz) * C.lead;
         }
         const ang = Math.atan2(tx - d.position.x, tz - d.position.z);
         d.yaw = turnToward(d.yaw, ang, perPhase(d.T.move.trackTurn, form) * Math.max(dt, 1e-4));
-        if (u >= fix) {
+        if (u >= fix && !own) {
           b._fixed = true;
           b._yaw = d.yaw;
         }
@@ -283,14 +291,15 @@ export class BeamMoves {
     B.t += dt;
     this._origin();
     const great = B.kind === 'great';
-    B.len = this._lineLen(B.ox, B.oz, B.dx, B.dz, C.len, C.w, great);
+    B.len = this._lineLen(B.rx, B.rz, B.dx, B.dz, C.len, C.w, great);
     // the hero in its strip
     const p = this.game.player;
     B.guardAt = false;
     if (p?.alive && p.position) {
       const inside = this._inStrip(p.position.x, p.position.z, B.len, B.w);
       if (!B.first && B.t <= this.T.active + 1e-6 + dt * 0.5) {
-        if (inside) {
+        // (`?commit=a`: a roll out of it at the last moment is judged as if it had followed him: commit.js rolledOut)
+        if (inside || (commitOn() && B.beat?._spot && !great && B.kind !== 'sweep' && p.state === 'roll' && p.isInvulnerable?.())) {
           B.first = true;
           this._firstContact(p);
           if (B.phase !== 'lit') return; // (the clash)
@@ -310,7 +319,7 @@ export class BeamMoves {
     const k = B.t < L.peak ? 1 : L.held;
     let end = B.len;
     if (B.guardAt && p) {
-      const along = (p.position.x - B.ox) * B.dx + (p.position.z - B.oz) * B.dz;
+      const along = (p.position.x - B.rx) * B.dx + (p.position.z - B.rz) * B.dz;
       if (along > 0.6 && along < end) end = Math.max(0.6, along - 0.35);
     }
     this._draw(end, k, dt, B.guardAt ? 1 : B.top ? 1 : L.splash);
@@ -323,17 +332,21 @@ export class BeamMoves {
     const d = this.d, B = this.B;
     const p = d.tellPoint(B.cup || B.side === 'both' ? 'palms' : B.side === 'L' ? 'fistL' : 'fistR', this._v);
     const fx = Math.sin(d.yaw), fz = Math.cos(d.yaw);
+    // (as drawn, B.o; as it runs, B.r: without the lean he is drawn with, `?commit=a`, duelist/beamLine.js; else the same)
+    const o = drawnOff(d, p.y - d.position.y, this._off);
     // (the palm a hand's breadth out along the line, never behind his root)
-    const along = (p.x - d.position.x) * fx + (p.z - d.position.z) * fz;
+    const along = (p.x - o.x - d.position.x) * fx + (p.z - o.z - d.position.z) * fz;
     const push = Math.max(0, 0.35 - along);
     B.ox = p.x + fx * push;
     B.oz = p.z + fz * push;
+    B.rx = B.ox - o.x;
+    B.rz = B.oz - o.z;
     B.oy = clamp(fin(p.y, 1.25), 0.6, 2.2);
     B.dx = fx;
     B.dz = fz;
     if (!Number.isFinite(B.ox + B.oz)) {
-      B.ox = d.position.x + fx * 0.6;
-      B.oz = d.position.z + fz * 0.6;
+      B.ox = B.rx = d.position.x + fx * 0.6;
+      B.oz = B.rz = d.position.z + fz * 0.6;
     }
   }
 
@@ -358,14 +371,14 @@ export class BeamMoves {
   /** Is (x, z) in the strip from the palm, `len` long and `w` wide (the hero's radius added)? */
   _inStrip(x, z, len, w) {
     const B = this.B, pr = this.game.player?.radius ?? 0.45;
-    const ox = x - B.ox, oz = z - B.oz, along = ox * B.dx + oz * B.dz, across = -ox * B.dz + oz * B.dx;
+    const ox = x - B.rx, oz = z - B.rz, along = ox * B.dx + oz * B.dz, across = -ox * B.dz + oz * B.dx;
     return along >= -pr - 0.3 && along <= len + pr && Math.abs(across) <= w / 2 + pr;
   }
 
   /** The hero faces the beam's palm or him (his guard's arc: the player's own test). */
   _facing(p) {
     const B = this.B, d = this.d, half = DEFENSE.blockArc * 0.5, q = p.position;
-    return facingDelta(p.yaw, q.x, q.z, B.ox, B.oz) <= half || facingDelta(p.yaw, q.x, q.z, d.position.x, d.position.z) <= half;
+    return facingDelta(p.yaw, q.x, q.z, B.rx, B.rz) <= half || facingDelta(p.yaw, q.x, q.z, d.position.x, d.position.z) <= half;
   }
 
   /** The beam's first contact on the hero (its head): a blow. */
@@ -374,7 +387,7 @@ export class BeamMoves {
     this.stats.first++;
     const r = d.hitPlayer({
       damage: C.first.damage, knockback: C.first.knockback, knockdown: true, kind: 'beam', tell: B.tell, attack: B.attack,
-      from: { x: B.ox, z: B.oz }, projectile: true, parryable: great, blockable: true, flare: great, parryPosture: 0,
+      from: { x: B.rx, z: B.rz }, projectile: true, parryable: great, blockable: true, flare: great, parryPosture: 0,
       // (the great beam's head rolled through is a plain dodge: a perfect one's slow-mo would leave the
       // hero standing in its sweep; its moment is the parry)
       extra: great ? { perfect: false } : null,
@@ -405,12 +418,12 @@ export class BeamMoves {
     // 119 HP of ticks before it)
     const last = ++B.taken >= (this.T.maxTicks ?? Infinity);
     const scale = d.T.damageScale ?? 1, n = last ? 1 : Math.max(1, Math.ceil((C.tick * scale) / 4.8));
-    let from = { x: B.ox, z: B.oz };
+    let from = { x: B.rx, z: B.rz };
     if (last) {
       // (thrown from the nearest point of the beam's line: out of its side)
       B.taken = -1;
-      const q = p.position, along = (q.x - B.ox) * B.dx + (q.z - B.oz) * B.dz;
-      from = { x: B.ox + B.dx * along, z: B.oz + B.dz * along };
+      const q = p.position, along = (q.x - B.rx) * B.dx + (q.z - B.rz) * B.dz;
+      from = { x: B.rx + B.dx * along, z: B.rz + B.dz * along };
       if (Math.hypot(q.x - from.x, q.z - from.z) < 0.05) from = { x: from.x + B.dz * 0.3, z: from.z - B.dx * 0.3 };
     }
     for (let i = 0; i < n; i++) {
@@ -436,7 +449,7 @@ export class BeamMoves {
     if (!held) {
       d.hitPlayer({
         damage: dmg, knockback: 0.6, knockdown: false, kind: 'beam', tell: TELL.RED, attack: B.attack,
-        from: { x: B.ox, z: B.oz }, projectile: true, parryable: false, blockable: true, extra: { perfect: false },
+        from: { x: B.rx, z: B.rz }, projectile: true, parryable: false, blockable: true, extra: { perfect: false },
       });
       return;
     }
@@ -458,7 +471,8 @@ export class BeamMoves {
   _draw(end, k, dt, splash) {
     const B = this.B, d = this.d, L = this.T.look;
     const ey = Math.max(L.endY, B.oy - end * 0.045);
-    const ex = B.ox + B.dx * end, ez = B.oz + B.dz * end;
+    const o = drawnOff(d, B.top ? 0 : ey, this._off); // (a butte is drawn where it stands; what else it reaches leans as the hero does)
+    const ex = B.rx + B.dx * end + o.x, ez = B.rz + B.dz * end + o.z;
     B.ex = ex;
     B.ey = ey;
     B.ez = ez;
@@ -481,7 +495,7 @@ export class BeamMoves {
     const T = B.phase === 'split' ? 0.35 : B.phase === 'surge' ? 0.5 : L.fadeOut;
     if (B.phase === 'surge' && B.fadeT < T) {
       this._origin();
-      B.len = this._lineLen(B.ox, B.oz, B.dx, B.dz, B.C.len, B.C.w, true);
+      B.len = this._lineLen(B.rx, B.rz, B.dx, B.dz, B.C.len, B.C.w, true);
       this._draw(B.len, L.held, dt, 1);
       return;
     }
@@ -513,18 +527,18 @@ export class BeamMoves {
     o.y = W.y;
     if (D?.sweep) {
       o.src = D.swing?.() ?? -1;
-      const ax = B.ox + B.dx * 0.4, az = B.oz + B.dz * 0.4, ex = B.ox + B.dx * B.len, ez = B.oz + B.dz * B.len;
+      const ax = B.rx + B.dx * 0.4, az = B.rz + B.dz * 0.4, ex = B.rx + B.dx * B.len, ez = B.rz + B.dz * B.len;
       D.sweep(ax, az, ex, ez, B.w * 0.5 + 0.2, W.sweep, o);
       // on past the drawn end: the light carries on (the great beam reaches the buttes)
       const far = Math.max(B.len, W.carry);
-      if (far > B.len + 0.5) D.sweep(ex, ez, B.ox + B.dx * far, B.oz + B.dz * far, W.carryR, W.sweep, o);
+      if (far > B.len + 0.5) D.sweep(ex, ez, B.rx + B.dx * far, B.rz + B.dz * far, W.carryR, W.sweep, o);
     }
     // the trench: world.impact stations on a grid along the line (each spot once per beam)
     const t = this._to, step = W.step, power = great ? W.trenchGreat : W.trench, H = RING.half ?? 15;
     t.dx = B.dx;
     t.dz = B.dz;
     for (let s = 1.0; s <= B.len; s += step) {
-      const x = B.ox + B.dx * s, z = B.oz + B.dz * s;
+      const x = B.rx + B.dx * s, z = B.rz + B.dz * s;
       const key = Math.round(x / step) * 4096 + Math.round(z / step);
       if (this._stations.has(key)) continue;
       this._stations.add(key);
@@ -614,7 +628,7 @@ export class BeamMoves {
     B.fadeT = 0;
     d.hitPlayer({
       damage: K.lose.damage, knockback: K.lose.knockback, knockdown: true, kind: 'beam', tell: TELL.RED, attack: B.attack,
-      from: { x: B.ox, z: B.oz }, projectile: true, parryable: false, blockable: false, extra: { perfect: false },
+      from: { x: B.rx, z: B.rz }, projectile: true, parryable: false, blockable: false, extra: { perfect: false },
     });
     this.game.shake?.(0.5);
     d.brain._toFoot?.(0.5);
