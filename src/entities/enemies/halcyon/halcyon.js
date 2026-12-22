@@ -66,7 +66,9 @@ export const HALCYON_KIT = Object.freeze({
     dressHalcyon(d, dt);
     // (`?halModel=tripo`: the model's walk / run on the ground, then its skin follows the joints; tripo.js)
     if (d.rig?.root?.userData?.halSkin) {
-      (d._tripoClip ??= HalTripoClip.for(d))?.step(d, dt);
+      const C = (d._tripoClip ??= HalTripoClip.for(d));
+      C?.step(d, dt);
+      d.bodyQuiet = C ? Math.max(C.ws, C.w, C.pa) : 0; // (duelist/bossBody.js: his legs are the clip's)
     }
     if(d.game.fx?.astra?.pass('@boss')?.ink?.uses('city-phase3'))sight08(d);
     if(d.rig?.root?.userData?.halSkin){

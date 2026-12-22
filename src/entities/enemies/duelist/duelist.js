@@ -18,6 +18,7 @@ import { impactK } from '../../../combat/impact.js';
 import { crossingFx } from '../../../combat/duelContact.js';
 import { calmBossFlash } from '../../../combat/impactCalm.js';
 import { HitReact } from './react.js';
+import { BossBody } from './bossBody.js';
 import { CONTACT as STRIKE, ContactBody, contactOn, contactReach, contactStep, findContact } from '../../../combat/contact.js';
 import { reachOn } from '../../../combat/reach.js';
 import { clashNext, clashMult, clashRegenK } from '../../../combat/clashDance.js';
@@ -154,6 +155,9 @@ export class Duelist {
     // the body answers where it was hit (the impact pass's `react`: react.js): a drawn layer over the
     // pose, as the shudder; gameplay points never see it
     this.hitReact = new HitReact(this);
+    // the body behind his blows and in his holds (`?bossBody=`, bossBody.js): a drawn layer over the pose too, under
+    // the reaction's
+    this.bossBody = new BossBody(this);
     this.fx = this._makeFx();
     this.brain = this._makeBrain();
 
@@ -773,7 +777,9 @@ export class Duelist {
       console.error('[duelist] strikeContact failed', err);
     }
     if (!Number.isFinite(tc)) {
+      this.bossBody.asDrawn = true; // (nothing met: the frame as it was)
       this._poseAt(t1);
+      this.bossBody.asDrawn = false;
       this._tipPrev.copy(tp);
       this._hiltPrev.copy(h);
       return null;
@@ -807,6 +813,9 @@ export class Duelist {
           break;
         }
       }
+      // (`?bossBody=lunge`: his step in is not over yet: read from where he will stand at the blow)
+      const go = beat ? this.bossBody.toGo(beat) : null, ox = this.position.x, oz = this.position.z;
+      if (go) this.position.set(ox + go.x, this.position.y, oz + go.z);
       const s = beat ? b._sense() : null;
       if (beat && s && b._inZone(beat.def.zone, s, !!beat.def.air)) {
         const B = (this._heroBody ??= new ContactBody(THREE));
@@ -822,7 +831,9 @@ export class Duelist {
           sv[1].copy(this._tip);
           sv[2].copy(this._hiltPrev);
           sv[3].copy(this._tipPrev);
+          const kept = this.bossBody.keepMind(); // (`?bossBody=`: a look ahead, not a frame he lived)
           this._poseAt(b.clipT + (beat.impact - A.t));
+          if (kept) this.bossBody.giveMind();
           let h = this._hilt, t = this._tip;
           const Q = (this._reachQ ??= new THREE.Vector3()), M = (this._reachM ??= new THREE.Vector3());
           let seg = false;
@@ -858,6 +869,7 @@ export class Duelist {
           found = true;
         }
       }
+      if (go) this.position.set(ox, this.position.y, oz);
     }
     if (!found) {
       // past the impact: held while the blow is pinned on him and a moment after, then let go
@@ -870,8 +882,10 @@ export class Duelist {
     // (toward the target in the time left before the impact; back over K.back)
     const back = R.tx === 0 && R.tz === 0;
     const u = back ? Math.min(1, dt / K.back) : R.left > dt ? dt / R.left : 1;
-    R.x += (R.tx - R.x) * u;
-    R.z += (R.tz - R.z) * u;
+    // (`?bossBody=lunge`: a gap found a frame before the blow is not closed in that frame)
+    const by = Math.hypot(R.tx - R.x, R.tz - R.z) * u, most = this.bossBody.carries(dt), v = by > most ? (u * most) / by : u;
+    R.x += (R.tx - R.x) * v;
+    R.z += (R.tz - R.z) * v;
     if (Math.abs(R.x) + Math.abs(R.z) < 1e-4 && back) R.x = R.z = 0;
     // (up to K.max with his feet planted; past it, `c`, his whole drawn body steps: R.sx / sz, the lean's offset)
     const rl = Math.hypot(R.x, R.z), pk = rl > K.max ? K.max / rl : 1;
@@ -962,8 +976,12 @@ export class Duelist {
     pl.yaw = this.yaw;
     this.object3d.rotation.y = this.yaw;
     this.hitReact.restore(); // (the plain body: the blades' meeting is found on it; _animate re-applies)
+    this.bossBody.restore();
     this.lean.on = false;
+    const kept = this.bossBody.keepFeet();
     this.anim.update(0, false);
+    if (kept) this.bossBody.giveFeet();
+    this.bossBody.apply(0, true); // (as he is drawn: the hand that strikes, and its blade, where the clip has them)
     this.lean.on = true;
     this.object3d.updateMatrixWorld(true);
     const s = this.rig.sword, K = this.kit.blade;
@@ -1013,6 +1031,7 @@ export class Duelist {
     this._shud.t = 0;
     this.lean.ox = this.lean.oz = 0;
     this.hitReact.reset();
+    this.bossBody.reset();
     this.object3d.visible = true;
     this.fx.reset();
     // (the animator first: its reset goes back to the walking clip, and the brain's then starts the
@@ -1318,6 +1337,7 @@ export class Duelist {
   _animate(dt) {
     const pl = this.pilot, b = this.brain;
     this.hitReact.restore(); // (last frame's drawn reaction off the joints: the animator poses the body)
+    this.bossBody.restore();
     if (this._reach || contactReach()) this._reachStep(dt); // (CONTACT `b`: his body eased into a blow that would fall short)
     this.jolt = Math.max(0, this.jolt - dt * this.T.hitStun.joltDecay);
     if (pl.guardNudge?.k > 0) pl.guardNudge.k = Math.max(0, pl.guardNudge.k - dt / STRIKE.guard.nudgeBack); // (CONTACT: _wardOnto)
@@ -1353,6 +1373,7 @@ export class Duelist {
     this.anim.neckMax = bossMotionOn() ? BOSS_MOTION.neckMax : 0;
     this.anim.kneeRate = bossMotionOn() ? BOSS_MOTION.kneeRate : 0;
     const visual = this.game?.visualStep !== false;
+    this.bossBody.before(dt); // (_reachStep may have posed him; `?bossBody=turn`: the body comes round after the root)
     this.anim.update(dt, true, visual);
     this._gameplayPoints();
     // CONTACT (brain.pinAt): his blow drawn where it met the hero, a moment behind (or ahead of) its clip;
@@ -1361,7 +1382,9 @@ export class Duelist {
       pl.stateT = pl.animT = Math.max(0, b.clipT - b.back.off - b.pin.show);
       this.anim.update(0, false, visual);
     }
-    // the body answering a hit (react.js): over the upright pose, after every gameplay point
+    // the body behind his blow, his breath (bossBody.js), then the body answering a hit (react.js): over the upright
+    // pose, after every gameplay point
+    this.bossBody.apply(dt);
     this.hitReact.apply(dt);
     this.lean.on = true;
     this.object3d.updateMatrixWorld(true);

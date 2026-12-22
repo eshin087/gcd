@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { DIM } from '../../player/model.js';
 import { solveTwoBone } from '../../player/anim.js';
+import { onToe } from './bossBody.js';
 import { REACT } from './reactTuning.js';
 
 // THE BODY ANSWERS WHERE IT WAS HIT (the impact pass's `react`, combat/impact.js; numbers:
@@ -50,6 +51,7 @@ const _ax = new THREE.Vector3(), _v = new THREE.Vector3(), _S = new THREE.Vector
 const _mOld = new THREE.Matrix4(), _mNew = new THREE.Matrix4(), _mD = new THREE.Matrix4();
 const ACC = { b: [0, 0, 0], p: [0, 0, 0], s: [0, 0, 0], h: [0, 0, 0], t: [0, 0, 0] };
 const NO_LEGS = [];
+const R_LOW = 0.26; // a foot no higher than this stands, or is about to (its ankle, model m)
 const KEYS = ['b', 'p', 'pl', 's', 'h', 't'];
 
 const slot = () => ({ on: false, fresh: false, age: 0, s0: 0.4, rise: 0.07, back: 0.3, lag: 0, b: [0, 0, 0], p: [0, 0, 0], pl: [0, 0, 0], s: [0, 0, 0], h: [0, 0, 0], t: [0, 0, 0] });
@@ -459,6 +461,8 @@ export class HitReact {
       r.pelvis.getWorldQuaternion(_qI);
       for (let i = 0; i < 2; i++) {
         const lg = legs[i];
+        // (`?bossBody=ground`: a foot on the floor that his leg no longer reaches goes up on its toes: it does not hang)
+        if (this._footW[i].y - r.root.position.y < R_LOW) onToe(r.pelvis.localToWorld(_S.copy(lg.thigh.position)), this._footW[i], this._footQ[i]);
         _S.copy(lg.thigh.position);
         _T.copy(this._footW[i]);
         r.pelvis.worldToLocal(_T);

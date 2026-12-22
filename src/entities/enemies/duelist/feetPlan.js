@@ -1,6 +1,7 @@
 import { wrapAngle } from '../../../core/math.js';
 import { DIM } from '../../player/model.js';
 import { P } from '../../player/anim.js';
+import { strikeSteps } from './bossBody.js';
 
 // THE FEET'S PLANNER (ADR-162; lifted out of ascendant.js for every bare-handed duelist that opts in:
 // Tian Lei, Xin Yi). A move's clip keys the feet in the root's space, so a root that moves through a move
@@ -11,6 +12,9 @@ import { P } from '../../player/anim.js';
 // `poses.duel`, after the clip): it adds the offsets, lets them go smoothly while the clip lifts a foot
 // (a kick, a step) and lifts a foot the clip carries across the floor. Out of a move (footwork has the
 // animator's own planner), a jump of the root (a blink, a flit) or the root off the floor: the offsets go.
+//
+// With `?bossBody=` on (its `lunge` or `ground`: bossBody.js strikeSteps) the animator's planner does all of this for every
+// duelist, from the same spots: this one stands aside (two of them stepped the same foot at once).
 //
 // The numbers (one set; an actor may pass its own): a planted foot steps past `reach` m off its key (in
 // `time` s, lifted `lift` m) back under him, both at once past `both` x reach; out of a move the offsets
@@ -28,6 +32,10 @@ const foot = () => ({ x: 0, y: 0, z: 0, t: -1, x0: 0, z0: 0, lift: 0, w: 1, mx: 
  */
 export function planFeet(d, dt, FT = FEET) {
   const pl = d.pilot, pos = d.position;
+  if (strikeSteps()) {
+    pl.feetOff = d._feet = null;
+    return;
+  }
   const F = (d._feet ??= { px: pos.x, pz: pos.z, yaw: d.yaw, r: foot(), l: foot() });
   pl.feetOff = F;
   const dx = pos.x - F.px, dz = pos.z - F.pz, dy = wrapAngle(d.yaw - F.yaw);

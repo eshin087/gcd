@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { DIM } from '../../player/model.js';
 import { lookOf } from '../duelist/lookSwitch.js';
+import { bodyPieces } from '../duelist/bossBody.js';
 
 // WEN YAO ON HIS TRIPO MODEL (`?foxModel=tripo`; ADR-fox-tripo). The owner, 2026-12-05: a rigged Tripo AI model of him,
 // "use the new rigging and animation, make the existing attacks and moveset look good on the new model, and turn the
@@ -184,6 +185,9 @@ function sampleHip(C, x, loop, out) {
   return out.set(H[f0 * 3] + (H[f1 * 3] - H[f0 * 3]) * t, H[f0 * 3 + 1] + (H[f1 * 3 + 1] - H[f0 * 3 + 1]) * t, H[f0 * 3 + 2] + (H[f1 * 3 + 2] - H[f0 * 3 + 2]) * t);
 }
 
+/** How long a move's clip takes to go when the move is cut short (s; TripoMotion._leave). */
+const GONE = 0.16;
+
 /** The walk below WALK_RUN[0] m/s, the run above [1]; how fast the clip comes in and goes; the share of the gait shown by
  *  how straight forward (or back) he moves (a strafe stays the animator's: the clips only walk ahead). */
 export const TRIPO_MOTION = Object.freeze({ walkRun: [1.7, 3.4], fade: 0.15, mixFade: 0.25, minSpeed: 0.35, straight: [0.55, 0.85], attackFade: [0.12, 0.3] });
@@ -206,6 +210,22 @@ export class TripoMotion {
     this.last = null; // the move clip state of the last frame
     this.wMove = 0;
     this.k = 0; // the walk / run mix, eased (a stop from a run must not swap the clip in one frame)
+    this.left = { C: null, t: 0, t0: 0, w: 0, yaw: 0, k: 0 }; // a move's clip that was broken off, on its way out
+  }
+
+  /** A move cut short (the next one starts, he is staggered) takes its clip with it: with `?bossBody=joins` the pose it
+   *  was drawn in fades out over GONE s; before, a kick's foot was on the floor a frame later. How much of it is left. */
+  _leave(mv, dt) {
+    const L = this.left, was = this.last;
+    if (dt > 0) { // (0: a pose looked at, not a frame)
+      this.last = mv;
+      if (was && was !== mv && was.w > 0.05) {
+        const R = this.host.brain?.react?.kind;
+        L.k = bodyPieces().joins && (!R || R === 'stagger') ? 1 : 0; // (a guard, a clash: his pose is on your blade at once)
+        if (L.k > 0) Object.assign(L, was);
+      } else L.k = Math.max(0, L.k - dt / GONE);
+    }
+    return L.k > 0 ? L.w * smooth(0, 1, L.k) : 0;
   }
 
   /** After the animator's pose (installed on its update). */
@@ -213,6 +233,7 @@ export class TripoMotion {
     if (!T) return;
     const r = this.rig, pl = this.pilot;
     const mv = this.host ? moveNow(this.host, anim) : null;
+    const gone = this.host ? this._leave(mv, dt) : 0;
     // ---- the gait
     const g = pl?.groundVel, sp = g ? Math.hypot(g.x || 0, g.z || 0) : 0;
     const yaw = Number.isFinite(pl?.yaw) ? pl.yaw : r.root.rotation.y;
@@ -222,7 +243,7 @@ export class TripoMotion {
     if (dt > 0) this.wLoco += (loco - this.wLoco) * Math.min(1, dt / M.fade);
     if (loco > 0.01) this.dir = fwd < 0 ? -1 : 1;
     const wm = mv ? mv.w : 0;
-    if (this.wLoco < 0.003 && wm < 0.003) {
+    if (this.wLoco < 0.003 && wm < 0.003 && gone < 0.003) {
       this.wLoco = Math.max(0, this.wLoco);
       return;
     }
@@ -253,28 +274,10 @@ export class TripoMotion {
       r.body.position.y += (DIM.pivot + _h.y - r.body.position.y) * wl;
       r.body.position.x += (_h.x - r.body.position.x) * wl;
     }
-    if (wm > 0.003) {
-      const C = mv.C, x = frameAt(C, mv.t, false);
-      for (let j = 0; j < this.joints.length; j++) {
-        const J = this.joints[j];
-        if (J) J.quaternion.slerp(sampleQ(C, x, j, false, _q1), wm);
-      }
-      // the body: the clip's hips (from where they stood at its first key), turned by its heading; the animator's lean
-      // and heading faded out under it
-      sampleHip(C, x, false, _h);
-      sampleHip(C, frameAt(C, mv.t0, false), false, _h0);
-      _h.x -= _h0.x;
-      _h.z -= _h0.z;
-      const c = Math.cos(mv.yaw), s = Math.sin(mv.yaw);
-      const hx = _h.x * c + _h.z * s, hz = -_h.x * s + _h.z * c;
-      _qy.setFromAxisAngle(_y, mv.yaw);
-      r.body.quaternion.slerp(_qy, wm);
-      r.body.position.x += (hx - r.body.position.x) * wm;
-      r.body.position.z += (hz - r.body.position.z) * wm;
-      r.body.position.y += (DIM.pivot + _h.y - r.body.position.y) * wm;
-    }
+    if (gone > 0.003) this._lay(this.left, gone * (1 - wm));
+    if (wm > 0.003) this._lay(mv, wm);
     // ---- the right fist's joint at the right forearm's end, along it (the hits and cues read it: fox.js _limbSeg)
-    const w = Math.max(wl, wm);
+    const w = Math.max(wl, wm, gone);
     r.body.updateMatrixWorld(true);
     const fore = r.arms.R.fore;
     _m.copy(r.body.matrixWorld).invert().multiply(fore.matrixWorld);
@@ -284,6 +287,28 @@ export class TripoMotion {
     r.sword.quaternion.slerp(_qb, w);
     if (updateWorld) r.root.updateMatrixWorld(true);
     else r.body.updateMatrixWorld(true);
+  }
+
+  /** A move's clip (moveNow's state) over the pose, by `w`. */
+  _lay(mv, w) {
+    const r = this.rig, C = mv.C, x = frameAt(C, mv.t, false);
+    for (let j = 0; j < this.joints.length; j++) {
+      const J = this.joints[j];
+      if (J) J.quaternion.slerp(sampleQ(C, x, j, false, _q1), w);
+    }
+    // the body: the clip's hips (from where they stood at its first key), turned by its heading; the animator's lean
+    // and heading faded out under it
+    sampleHip(C, x, false, _h);
+    sampleHip(C, frameAt(C, mv.t0, false), false, _h0);
+    _h.x -= _h0.x;
+    _h.z -= _h0.z;
+    const c = Math.cos(mv.yaw), s = Math.sin(mv.yaw);
+    const hx = _h.x * c + _h.z * s, hz = -_h.x * s + _h.z * c;
+    _qy.setFromAxisAngle(_y, mv.yaw);
+    r.body.quaternion.slerp(_qy, w);
+    r.body.position.x += (hx - r.body.position.x) * w;
+    r.body.position.z += (hz - r.body.position.z) * w;
+    r.body.position.y += (DIM.pivot + _h.y - r.body.position.y) * w;
   }
 }
 

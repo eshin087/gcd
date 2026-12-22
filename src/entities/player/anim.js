@@ -1414,7 +1414,7 @@ function spinTurn(p, A, dir, t, W, Ac, mode = 'carry', lean = 1) {
   p[P.hdY] = clamp(p[P.hdY] - dir * SPIN_SPOT * Math.sin(TAU * e) - dir * 0.1 * w, -NECK_TURN, NECK_TURN);
 }
 const NECK_TURN = 1.0; // rad: the most the head turns on the chest in a whirl (it reached 76°)
-const _kA = new THREE.Vector3(), _kW = new THREE.Vector3(), _kP = new THREE.Vector3(), _kC = new THREE.Vector3();
+const _kA = new THREE.Vector3(), _kW = new THREE.Vector3(), _kP = new THREE.Vector3(), _kC = new THREE.Vector3(), _kG = new THREE.Vector3();
 const NECK_WHIP = 14; // rad/s: a duelist's head whipping round to the other side in a spin (_neckYaw, ADR-302)
 const SPIN_SPOT = 0.6; // rad: how far the head turns back toward the target (and then ahead of the body) in a whirl
 const SPIN_OV = { tau: 0.033, len: 0.2 }; // the whirl's overshoot: its spring's time constant (peak ~14° at 2 frames), how long it runs (s)
@@ -3126,7 +3126,11 @@ const LYING_KEYS = new Set(['knockdown', 'dead', 'deadDown']);
 // foot steps, `drag` m it is pulled along; a step lasts dur[0] + dur[1] × the distance (dur[2] at
 // most) and rises lift[0] + lift[1] × its size; `cool` s between two steps; a foot wanted `air` m
 // above the ankle's height, or a body carried faster than `free` m/s, is left to the clip
-const CLIP_STEP = { at: 0.14, drag: 0.5, dur: [0.07, 0.14, 0.15], lift: [0.03, 0.09], cool: 0.02, air: 0.035, free: 9 };
+export const CLIP_STEP = { at: 0.14, drag: 0.5, dur: [0.07, 0.14, 0.15], lift: [0.03, 0.09], cool: 0.02, air: 0.035, free: 9 };
+// (a boss's own numbers may add `reach`, `roll`, `stand` (m), `look`, `ease` (s) and `quick` (m/s): _feetClip)
+export const STEP_PACE = 1.5 / 14; // s a metre of a step he is told to take needs at least (its fastest moment 14 m/s)
+const BALL = 0.13; // where a foot rolls and turns, ahead of its ankle (m)
+const HIP_DOWN = -(DIM.pelvis[1] + DIM.hip[1]), LEG_MOST = 0.97 * (DIM.thigh + DIM.shin), _way = [0, 0];
 // clips whose feet the foot planner holds on the ground (and whose touchdowns are footsteps)
 const WALK_KEYS = new Set(['loco', 'heal', 'block', 'charge', 'parry']);
 
@@ -3490,6 +3494,7 @@ export class HeroAnimator {
     // (a duelist's knees, ADR-302: rad/s, the most a knee swings round its hip → ankle line, and each knee's
     // side last frame (pelvis space); 0 = at once, as before)
     this.kneeRate = 0;
+    this.kneeOver = false; // (… and round over the top, never through the floor: `?bossBody=ground`)
     this.kneeR = { v: new THREE.Vector3(), ok: false };
     this.kneeL = { v: new THREE.Vector3(), ok: false };
     this.frameDt = 0;
@@ -3560,7 +3565,7 @@ export class HeroAnimator {
     this.cycOn = false;
     this._pv = { x: 0, z: 0, h: 0, init: false };
     // foot planner (see _feet): per foot { init, lock, wx, wz, wyaw, mode, s, dur, lx, ly, lz, lyaw, cx, cz, cyaw, prevU }
-    this.feet = [0, 1].map(() => ({ init: false, lock: false, hold: false, wx: 0, wz: 0, wyaw: 0, mode: 0, s: 1, dur: 0.2, lift: 0, lx: 0, ly: ANK, lz: 0, lyaw: 0, cx: 0, cz: 0, cyaw: 0, prevU: 0, ox: 0, oy: ANK, oz: 0, oyaw: 0 }));
+    this.feet = [0, 1].map(() => ({ init: false, lock: false, hold: false, turn: false, wx: 0, wz: 0, wyaw: 0, mode: 0, s: 1, dur: 0.2, lift: 0, lx: 0, ly: ANK, lz: 0, lyaw: 0, cx: 0, cz: 0, cyaw: 0, prevU: 0, ox: 0, oy: ANK, oz: 0, oyaw: 0, led: false, told: false, tx: 0, tz: 0, tyaw: 0, qx: 0, qz: 0, qyaw: 0, aim: false, gx: 0, gz: 0, least: 0, own: false, up: 0, over: false, down: false }));
     // root travel since the current clip started (model space, drawn scale) and per-clip marks of
     // it (poses that hold feet on their spots while the root moves: push-offs, landings)
     this.clipX = 0;
@@ -3618,7 +3623,16 @@ export class HeroAnimator {
     ];
     // ?joins=a (joins.js, ADR-hero-joins): the hero's joins as an inertial offset instead of the cross-fade
     this.joins = this.freeHand ? new Joins(N, P.swD, ANGLES, dirPath) : null;
+    this.joinsSet = null; // (another animator's own numbers: joinsOwn)
     this.reset();
+  }
+
+  /** The hero's smooth joins for another animator (a duelist: `?bossBody=joins`, bossBody.js): `how` a row of joins.js
+   *  JOINS, or null for the plain cross-fade it is built with. */
+  joinsOwn(how) {
+    if (this.freeHand || this.joinsSet === how) return;
+    this.joinsSet = how;
+    this.joins = how ? (this.joins ?? new Joins(N, P.swD, ANGLES, dirPath)) : null;
   }
 
   /** The figure's drawn size (model metres → world): its owner's `drawScale` (the player's
@@ -3695,7 +3709,7 @@ export class HeroAnimator {
     this.rrFeet = this.rrEntry > 0.5;
     if (this.rrEntry > 0) this.blendDur = this.rrEntry >= 0.999 ? 0 : this.blendDur * (1 - this.rrEntry);
     this.rrK = 0;
-    if (this.joins) this.joins.start(this.blendDur, joinsTune()); // ?joins=a (joins.js)
+    if (this.joins) this.joins.start(this.blendDur, this.joinsSet ?? joinsTune()); // ?joins=a (joins.js)
     if (key === 'roll') {
       this.rrHold = -1;
       this.rrPhased = false;
@@ -4036,6 +4050,13 @@ export class HeroAnimator {
         const c0 = this.cur;
         const aR = c0[P.rF] * this.mx + c0[P.rF + 2] * this.mz, aL = c0[P.lF] * this.mx + c0[P.lF + 2] * this.mz;
         this.phase = aL < aR ? this.gait.beta : this.gait.beta + 0.5;
+        // (a boss turning round, bossBody.js footWay: a foot already on its way is that step, set down as the cycle has
+        // it: `turn`, _feet; it does not land and lift again)
+        const f = this.feet, up = pl.stepOn && f[0].init && f[1].init ? (f[1].mode === 1 && !f[1].lock && f[0].lock ? 1 : f[0].mode === 1 && !f[0].lock && f[1].lock ? 0 : -1) : -1;
+        if (up >= 0) {
+          f[up].hold = f[up].turn = true;
+          this.phase = this.gait.beta + (1 - this.gait.beta) * f[up].s + (up ? 0 : 0.5);
+        }
       }
     }
     const HS = this.drawScale;
@@ -4065,7 +4086,7 @@ export class HeroAnimator {
     this.poses[this.key](this.target, this);
     if (this.key === 'roll') this._rollRun(dt);
     if (this.freeHand) this._bearing(dt);
-    const JT = this.joins ? joinsTune() : null; // ?joins=a (joins.js): the inertial offset instead of the fade
+    const JT = this.joins ? this.joinsSet ?? joinsTune() : null; // ?joins=a (joins.js): the inertial offset instead of the fade
     if (JT && JT.kind !== 'dead' && this.joins.step(this.cur, this.from, this.target, dt, this.pathCh, JT)) {
       if (this.blendT < this.blendDur) this.blendT += dt;
     } else if (this.blendT < this.blendDur) {
@@ -4538,6 +4559,11 @@ export class HeroAnimator {
         } else if (dy < ANK + 0.04) this._plant(F, dx, dz, dyaw, px, pz, c, s, yaw);
         else this._lift(F, 1, dx, dy, dz, dyaw, 0.18);
       }
+      if (F.own) {
+        // (out of a clip with step numbers of its own, _feetClip: a foot still up comes down from where it is drawn)
+        if (!F.lock) this._lift(F, 1, fin(F.ox, dx), Math.max(ANK, fin(F.oy, ANK)), fin(F.oz, dz), fin(F.oyaw, dyaw), 0.16);
+        F.own = F.led = F.told = false;
+      }
       if (skid && F.lock) this._plant(F, dx, dz, dyaw, px, pz, c, s, yaw); // slides with the root
       // the planted spot in model space
       let mx = 0, mz = 0;
@@ -4595,6 +4621,11 @@ export class HeroAnimator {
         cur[iy] = dyaw + F.cyaw * k;
       } else {
         // a step: lift, carry, set down on the spot the clip wants (the stance or the cycle's)
+        if (F.turn) {
+          // (a boss's first step round: it comes down as the cycle's stance begins)
+          if (cyc && !inStance) F.dur = clamp(((1 - u) * Tcyc) / Math.max(0.05, 1 - F.s), 0.12, 0.8);
+          else F.turn = false;
+        }
         F.s = Math.min(1, F.s + dt / F.dur);
         const e = smoothstep(0, 1, F.s);
         cur[i] = lerp(F.lx, dx, e);
@@ -4625,11 +4656,17 @@ export class HeroAnimator {
    * a move starts from the feet he stood on and the walk resumes from where the move left them.
    */
   _feetClip(dt) {
-    const pl = this.player, cur = this.cur, S = CLIP_STEP;
+    // (a clip may bring its own step numbers: a duelist knocked back, bossBody.js reactSteps)
+    const pl = this.player, cur = this.cur, own = pl.atk.def.steps, S = own === true ? CLIP_STEP : own;
     const yaw = fin(pl.yaw), px = fin(pl.position.x), pz = fin(pl.position.z);
     const c = Math.cos(yaw), s = Math.sin(yaw), HS = this.drawScale;
     const sp = pl.groundVel ? Math.hypot(fin(pl.groundVel.x), fin(pl.groundVel.z)) : 0;
     const off = fin(pl.position.y) > 0.03 || sp > S.free;
+    // `skim` (a clip's own number, m): a foot that goes along with him is off the floor, it never glides over it: carried
+    // faster than `glide` m/s it is held this high, left behind further than his leg goes it takes off after him, and it
+    // comes down (`down` s) from where it is drawn to where he will be. (Carried `jump` m in one frame he is placed there,
+    // his feet with him)
+    const skim = S.skim > 0 ? Math.max(0, S.skim - Math.max(0, fin(pl.position.y)) / HS) : 0, placed = S.skim > 0 && sp * dt > S.jump;
     if (this.stepCool > 0) this.stepCool -= dt;
     const W = this.feetWant;
     for (let fi = 0; fi < 2; fi++) {
@@ -4639,36 +4676,147 @@ export class HeroAnimator {
       W[o + 2] = cur[i + 2];
       W[o + 3] = cur[iy];
     }
+    // `turnLag` (a pilot's own, rad): the body drawn trails the root's heading (bossBody.js `turn`): so do the spots its
+    // feet step to, as turnTwist turns the stance's
+    const lag = fin(pl.turnLag);
+    if (lag) {
+      const cl = Math.cos(lag), sl = Math.sin(lag);
+      for (let o = 0; o < 8; o += 4) {
+        const x = W[o], z = W[o + 2];
+        W[o] = x * cl + z * sl;
+        W[o + 2] = z * cl - x * sl;
+        W[o + 3] += lag;
+      }
+    }
+    // `look`: a step goes to where the body will be (`rootAhead`, the way it is still carried, world m), so he is not
+    // left behind his own feet; of two feet left behind alike, the one on the far side of him goes first
+    const led = S.look > 0 && !!pl.rootAhead;
+    let ax = 0, az = 0;
+    if (led) {
+      const x = fin(pl.rootAhead.x) / HS, z = fin(pl.rootAhead.z) / HS;
+      ax = x * c - z * s;
+      az = x * s + z * c;
+    }
+    // `reach`: no foot is set down, or left standing, further from under its hip than its leg can stand (`roll` m more for
+    // one that is left behind: its heel comes up, bossBody.js `ground`); further than that its toe drags after him
+    const within = (fi, x, z, more) => {
+      const cp = Math.cos(cur[P.pitch]), f = -HIP_DOWN * Math.sin(cur[P.pitch]), by = cur[P.yaw], cy = Math.cos(by), sy = Math.sin(by), sd = fi ? DIM.hip[0] : -DIM.hip[0];
+      const hx = cur[P.bodyX] + sd * cy + f * sy, hz = cur[P.bodyZ] - sd * sy + f * cy;
+      const up = Math.max(0.3, DIM.pivot + cur[P.bodyY] - HIP_DOWN * cp - ANK - S.reach), most = Math.max(0.16, Math.sqrt(Math.max(0, LEG_MOST * LEG_MOST - up * up))) + more;
+      const d = Math.hypot(x - hx, z - hz), k = d > most ? most / d : 1;
+      _way[0] = hx + (x - hx) * k;
+      _way[1] = hz + (z - hz) * k;
+      return k < 1;
+    };
+    // `stand` (m): he steps under himself. With the other foot in front of where his hips will be as this one comes down, it
+    // goes no further along his way than there (`stand` more, and three times as far as the other one is behind him by then):
+    // with both of them ahead of him he would hang back over his heels (`hipShift`, a pilot's own, m: his hips are drawn
+    // that much further forward than the clip has them)
+    const gv = pl.groundVel, vx = led && gv ? (fin(gv.x) * c - fin(gv.z) * s) / HS : 0, vz = led && gv ? (fin(gv.x) * s + fin(gv.z) * c) / HS : 0, al = Math.hypot(ax, az), hs = fin(pl.hipShift);
+    const under = (fi, x, z, left) => {
+      _way[0] = x;
+      _way[1] = z;
+      if (!led || !(S.stand >= 0) || al < 0.04) return;
+      // (his way until then: at the pace he has now, `ahead` of here in `look` s)
+      const O = this.feet[1 - fi], o = fi * 4, oo = 4 - o, u = Math.min(1.2, left / S.look), k = left * (1 - u), nx = ax / al, nz = az / al;
+      const hx = cur[P.bodyX] + hs * Math.sin(cur[P.yaw]) + vx * k + ax * u * u, hz = cur[P.bodyZ] + hs * Math.cos(cur[P.yaw]) + vz * k + az * u * u;
+      let back = 0;
+      if (O.lock) {
+        const wx = (O.wx - px) / HS, wz = (O.wz - pz) / HS;
+        back = (hx - wx * c + wz * s) * nx + (hz - wx * s - wz * c) * nz;
+      } else if ((W[o] - W[oo]) * nx + (W[o + 2] - W[oo + 2]) * nz > 0) return; // (both in the air: the one in front goes where it goes)
+      const over = (x - hx) * nx + (z - hz) * nz - S.stand - 3 * Math.max(0, back);
+      if (over <= 0) return;
+      _way[0] = x - nx * over;
+      _way[1] = z - nz * over;
+    };
+    // `stride`: a step he is told to take (bossBody.js step), and a foot that waits meanwhile
+    const St = led ? pl.stride : null;
+    const far = (o) => (led && (W[o] - W[4 - o]) * ax + (W[o + 2] - W[6 - o]) * az > 1e-4 ? 0.05 : 0);
     // how far each planted foot is from where the clip wants it (model space)
-    const drift = (F, o) => {
+    const drift = (F, o, x = 0, z = 0) => {
       if (!F.lock) return 0;
       const wx = (F.wx - px) / HS, wz = (F.wz - pz) / HS;
-      return Math.hypot(wx * c - wz * s - W[o], wx * s + wz * c - W[o + 2]) + 0.22 * Math.abs(wrapAngle(F.wyaw - yaw - W[o + 3]));
+      return Math.hypot(wx * c - wz * s - W[o] - x, wx * s + wz * c - W[o + 2] - z) + 0.22 * Math.abs(wrapAngle(F.wyaw - yaw - W[o + 3]));
+    };
+    // … from where it would step to
+    const behind = (F, o) => {
+      under(o >> 2, W[o] + ax, W[o + 2] + az, S.dur[1]);
+      return drift(F, o, _way[0] - W[o], _way[1] - W[o + 2]);
     };
     for (let fi = 0; fi < 2; fi++) {
       const F = this.feet[fi], O = this.feet[1 - fi];
       const i = fi ? P.lF : P.rF, iy = fi ? P.lFy : P.rFy, o = fi * 4;
       const dx = W[o], dy = W[o + 1], dz = W[o + 2], dyaw = W[o + 3];
-      const air = off || dy > ANK + S.air;
+      // (`swing`, a pilot's own, s: this foot strikes, a kick, a knee or a sweep across the floor: the clip's from when it
+      // leaves its place, whatever its height, and on the clip's path within that long. `land`, s: the dash it goes along
+      // with is about to end at the blow: it comes down by then. `place`: to its own place in the stance he strikes from,
+      // the spot x, z, yaw, however far ahead of him that is still; `dash`: in the time there is, off with him)
+      const T = St ? St[fi] : null, swing = fin(pl.swing?.[fi]), swung = swing > 0, flat = fin(pl.position.y) <= 0.03, dash = !!T?.dash && flat && !placed;
+      const told = !!T && T.go && (dash || !off) && !swung, lands = !!T && T.land > 0 && !F.lock && !swung && flat;
+      const air = (off && !lands && !(told && dash)) || swung || (dy > ANK + S.air && !((told || lands || T?.down) && dy < ANK + 0.2));
       if (!F.init) {
         F.init = true;
         F.hold = false;
         F.lock = false;
         F.mode = 2;
+      } else if (S.ease > 0 && !F.own && !F.lock) {
+        // (out of the walk with this foot still up: it goes on from where it is drawn)
+        const way = Math.hypot(dx + ax - F.ox, dz + az - F.oz);
+        this._lift(F, 1, F.ox, Math.max(ANK, F.oy), F.oz, F.oyaw, clamp(S.dur[0] + S.dur[1] * way, S.dur[0], S.dur[2]));
+        F.qx = F.wx = px + HS * (F.ox * c + F.oz * s);
+        F.qz = F.wz = pz + HS * (F.oz * c - F.ox * s);
+        F.qyaw = F.wyaw = yaw + F.oyaw;
+        F.lift = clamp((way - 0.1) / S.drag, 0, 1);
+        F.led = led;
+        F.down = true;
       }
-      const ease = this.liftEase ? fin(this.liftEase()) : 0;
+      // (`ease`, a clip's own number, s: a foot its clip lifts, or a dash takes along, leaves from where it is drawn)
+      const soft = S.ease > 0 && !placed, thrown = soft && sp > S.free * 2;
+      let ease = Math.max(this.liftEase ? fin(this.liftEase()) : 0, soft ? S.ease : 0);
+      if (swung) ease = Math.min(ease, swing);
+      if (told && !F.lock && F.mode === 1 && !F.told && Math.hypot(T.x - F.qx, T.z - F.qz) > 0.1 * HS) {
+        // on its way somewhere already: it goes on from where it is
+        F.wx = F.qx;
+        F.wz = F.qz;
+        F.wyaw = F.qyaw;
+        this._lift(F, 1, F.ox, F.oy, F.oz, F.oyaw, Math.max(0.08, T.left));
+        F.lift = clamp(Math.hypot(T.x - F.qx, T.z - F.qz) / HS, 0.2, 1);
+        F.least = dash ? 0 : Math.hypot(T.x - F.qx, T.z - F.qz) * STEP_PACE;
+        F.led = F.told = true;
+      }
+      if (F.told && !F.lock && F.mode === 1 && F.s < 0.75 && !(T && (T.go || T.hold || T.down))) {
+        // the step he was told to take is off (he was struck in the middle of it): the foot comes down from where it is
+        F.wx = F.qx;
+        F.wz = F.qz;
+        F.wyaw = F.qyaw;
+        this._lift(F, 1, F.ox, F.oy, F.oz, F.oyaw, S.dur[1]);
+        F.lift = 0.2;
+        F.led = led;
+      }
+      F.own = S.ease > 0;
+      // `pivot` (rad, out and in): his body turning over a standing foot takes it round on its ball
+      if (S.pivot && F.lock) {
+        const sd = fi ? 1 : -1, was = F.wyaw, rel = wrapAngle(was - yaw - lag - cur[P.yaw]) * sd, over = rel > S.pivot[0] ? rel - S.pivot[0] : rel < -S.pivot[1] ? rel + S.pivot[1] : 0;
+        if (over) {
+          F.wyaw = was - over * sd;
+          F.wx += BALL * HS * (Math.sin(was) - Math.sin(F.wyaw));
+          F.wz += BALL * HS * (Math.cos(was) - Math.cos(F.wyaw));
+        }
+      }
       if (air) {
         // the clip's own: a kick, a leap, a dash (a boss's: eased off the spot it stood on, ADR-223)
-        if (F.lock && ease > 0 && !off) {
+        if (F.lock && ease > 0 && (soft || !off)) {
           const wx = (F.wx - px) / HS, wz = (F.wz - pz) / HS;
-          F.rx = wx * c - wz * s;
-          F.rz = wx * s + wz * c;
+          // (a body thrown faster than a leg follows takes the foot along at once, from under him as it was)
+          F.rx = thrown ? fin(F.ox, dx) : wx * c - wz * s;
+          F.rz = thrown ? fin(F.oz, dz) : wx * s + wz * c;
           F.ryaw = wrapAngle(F.wyaw - yaw);
           F.ry = ANK;
           F.mode = 3;
           F.s = 0;
           F.dur = ease;
-        } else if (this.liftFromStep?.() && F.mode === 1 && ease > 0 && !off) {
+        } else if ((soft || this.liftFromStep?.()) && F.mode === 1 && ease > 0 && (soft || !off)) {
           // (mid-step: from where it was drawn last frame, its height too; model space, as the step's)
           F.rx = fin(F.ox, dx);
           F.rz = fin(F.oz, dz);
@@ -4677,8 +4825,15 @@ export class HeroAnimator {
           F.mode = 3;
           F.s = 0;
           F.dur = ease;
-        } else if (F.mode !== 3 || off) F.mode = 2;
+        } else if (F.mode !== 3 || (off && !soft)) F.mode = 2;
         F.lock = false;
+      } else if (!F.lock && F.mode !== 1 && S.skim > 0 && F.oy > ANK + 0.015 && (F.mode === 3 || F.over)) {
+        // (held up over the clip's own height, `over`, or still on its way to the clip's place: let down. One the clip itself
+        // brings down, a heel that falls, a somersault's feet, lands when the clip lands it: below)
+        const way = Math.hypot(dx + ax - F.ox, dz + az - F.oz);
+        this._lift(F, 1, F.ox, F.oy, F.oz, F.oyaw, lands ? Math.max(0.05, T.land) : Math.max(S.down, S.dur[0] + S.dur[1] * way));
+        F.lift = lands ? 0 : clamp((way - 0.1) / S.drag, 0, 1);
+        F.down = true;
       } else if (!F.lock && F.mode === 3) {
         // it comes down while still easing: planted where it is drawn
         const e = smoothstep(0, 1, Math.min(1, F.s + dt / F.dur));
@@ -4687,17 +4842,67 @@ export class HeroAnimator {
         this._plant(F, dx, dz, dyaw, px, pz, c, s, yaw); // it comes down: planted where it is
       } else if (F.lock) {
         let d = drift(F, o);
+        if (S.skim > 0) {
+          const wx = (F.wx - px) / HS, wz = (F.wz - pz) / HS, mx = wx * c - wz * s, mz = wx * s + wz * c;
+          if (!(led && (mx - dx) * ax + (mz - dz) * az > 0) && (d > S.drag || (S.reach > 0 && within(fi, mx, mz, S.roll)))) {
+            // left behind further than his leg goes: it takes off (the other may still be on its way: both feet are up)
+            if (told) this._tell(F, T, mx, mz, yaw);
+            else {
+              this._lift(F, 1, mx, ANK, mz, wrapAngle(F.wyaw - yaw), clamp(S.dur[0] + S.dur[1] * d, S.dur[0], S.dur[2]));
+              F.lift = clamp(d / S.drag, 0.2, 1);
+              F.led = led;
+            }
+            d = 0;
+          }
+        }
         if (d > S.drag) {
           // the leg has an end: the spot is pulled along behind the body
           const wx = (F.wx - px) / HS, wz = (F.wz - pz) / HS;
-          const mx = wx * c - wz * s, mz = wx * s + wz * c, k = 1 - S.drag / d;
+          const mx = wx * c - wz * s, mz = wx * s + wz * c;
+          let k = 1 - S.drag / d;
+          if (led) {
+            // (one set down ahead, on his way, is not left behind: `within` holds it to his leg; and none is pulled in
+            // faster than he goes and a drag of its own)
+            const by = Math.hypot(dx - mx, dz - mz) * k, most = ((sp + S.quick) * dt) / HS;
+            k = (mx - dx) * ax + (mz - dz) * az > 0 ? 0 : by > most ? (k * most) / by : k;
+          }
           this._plant(F, mx + (dx - mx) * k, mz + (dz - mz) * k, wrapAngle(F.wyaw - yaw) + wrapAngle(dyaw - wrapAngle(F.wyaw - yaw)) * k, px, pz, c, s, yaw);
           d = S.drag;
         }
-        if (d > S.at && O.lock && this.stepCool <= 0 && d >= drift(O, (1 - fi) * 4)) {
+        if (S.reach > 0 && F.lock) {
+          const wx = (F.wx - px) / HS, wz = (F.wz - pz) / HS;
+          if (within(fi, wx * c - wz * s, wx * s + wz * c, S.roll)) this._plant(F, _way[0], _way[1], wrapAngle(F.wyaw - yaw), px, pz, c, s, yaw);
+        }
+        // (a foot that waits, out in front of him further than its leg reaches: he does not hang back from it)
+        let wait = !!T?.hold;
+        if (wait && S.reach > 0) {
+          const wx = (F.wx - px) / HS, wz = (F.wz - pz) / HS, fx = wx * c - wz * s, fz = wx * s + wz * c, fy = F.wyaw - yaw;
+          if (within(fi, fx, fz, 0) && (fx - _way[0]) * Math.sin(fy) + (fz - _way[1]) * Math.cos(fy) > 0) wait = false;
+        }
+        const oo = (1 - fi) * 4;
+        if (led) d = behind(F, o);
+        if (!F.lock) {
+          // (it has just left)
+        } else if (told) {
+          const wx = (F.wx - px) / HS, wz = (F.wz - pz) / HS, go = Math.hypot(T.x - F.wx, T.z - F.wz) / HS;
+          if ((O.lock || T.hop) && go + 0.22 * Math.abs(wrapAngle(T.yaw - F.wyaw)) > 0.1) this._tell(F, T, wx * c - wz * s, wx * s + wz * c, yaw);
+        } else if (wait) {
+          // (it stands)
+        } else if (d > S.at && O.lock && this.stepCool <= 0 && d + far(o) >= behind(O, oo) + far(oo)) {
           const wx = (F.wx - px) / HS, wz = (F.wz - pz) / HS;
           this._lift(F, 1, wx * c - wz * s, ANK, wx * s + wz * c, wrapAngle(F.wyaw - yaw), clamp(S.dur[0] + S.dur[1] * d, S.dur[0], S.dur[2]));
           F.lift = clamp(d / S.drag, 0.2, 1);
+          F.led = led;
+        }
+      }
+      // (how far a dash has it off the floor, 0..1; its sole hangs no steeper than clears the floor)
+      let fly = 0;
+      if (S.skim > 0) {
+        F.up = placed ? 0 : clamp(F.up + ((swung || sp > S.glide) && !F.lock && F.mode !== 1 ? dt : -dt) / S.rise, 0, 1);
+        fly = smoothstep(0, 1, F.up);
+        if (fly > 0 && !F.lock && F.mode !== 1) {
+          const iff = fi ? P.lFf : P.rFf;
+          cur[iff] = Math.max(cur[iff], (0.6 * fly) / Math.max(0.3, cur[P.footFlat]));
         }
       }
       // write the foot
@@ -4712,28 +4917,107 @@ export class HeroAnimator {
         F.s = Math.min(1, F.s + dt / F.dur);
         const e = smoothstep(0, 1, F.s);
         cur[i] = lerp(F.rx, dx, e);
-        cur[i + 1] = lerp(fin(F.ry, ANK), dy, e);
+        cur[i + 1] = Math.max(lerp(fin(F.ry, ANK), dy, e), ANK + skim * fly);
         cur[i + 2] = lerp(F.rz, dz, e);
         cur[iy] = F.ryaw + wrapAngle(dyaw - F.ryaw) * e;
         if (F.s >= 1) F.mode = 2;
       } else if (F.mode === 1) {
         F.s = Math.min(1, F.s + dt / F.dur);
         const e = smoothstep(0, 1, F.s);
-        cur[i] = lerp(F.lx, dx, e);
-        cur[i + 1] = lerp(F.ly, Math.max(ANK, dy), e) + Math.sin(Math.PI * F.s) * (S.lift[0] + S.lift[1] * F.lift);
-        cur[i + 2] = lerp(F.lz, dz, e);
-        cur[iy] = F.lyaw + wrapAngle(dyaw - F.lyaw) * e;
+        if (led && F.led) {
+          // (it leaves the spot it stood on, not a spot carried along with him)
+          const wx = (F.wx - px) / HS, wz = (F.wz - pz) / HS;
+          F.lx = wx * c - wz * s;
+          F.lz = wx * s + wz * c;
+          F.lyaw = wrapAngle(F.wyaw - yaw);
+        }
+        let tx = dx + ax, tz = dz + az, ty = dyaw, rise = S.lift[0] + S.lift[1] * F.lift;
+        if (F.told) {
+          if (told) {
+            // (down when it is due)
+            F.tx = T.x;
+            F.tz = T.z;
+            F.tyaw = T.yaw;
+            F.dur = Math.max(0.06, F.least, (T.left + dt) / Math.max(0.05, 1 - F.s + dt / F.dur));
+          }
+          const wx = (F.tx - px) / HS, wz = (F.tz - pz) / HS;
+          tx = wx * c - wz * s;
+          tz = wx * s + wz * c;
+          ty = wrapAngle(F.tyaw - yaw);
+          if (S.step) rise = S.step[0] + S.step[1] * F.lift; // (a clip without: struck in the middle of the step he was told)
+        } else if (F.down) rise = S.lift[1] * F.lift;
+        if (lands) {
+          F.dur = Math.min(F.dur, Math.max(0.05, (T.land + dt) / Math.max(0.05, 1 - F.s + dt / F.dur))); // (a step on its way: in time too)
+          if (T.place && !F.told) {
+            const wx = (T.x - px) / HS, wz = (T.z - pz) / HS;
+            tx = wx * c - wz * s;
+            tz = wx * s + wz * c;
+            ty = wrapAngle(T.yaw - yaw);
+          }
+        }
+        if (!(T?.place && (F.told || lands))) {
+          under(fi, tx, tz, F.dur * (1 - F.s));
+          tx = _way[0];
+          tz = _way[1];
+        }
+        if (S.quick > 0) {
+          // `quick`: once it is on its way, the spot it goes to moves under it no faster than this carries the foot along
+          // (m/s: the hero has stepped off, a dash has begun or been cut short), and not at all as it comes down
+          const wx = px + HS * (tx * c + tz * s), wz = pz + HS * (tz * c - tx * s);
+          if (F.aim) {
+            const by = Math.hypot(wx - F.gx, wz - F.gz), most = ((S.quick * dt) / Math.max(0.15, e)) * (S.skim > 0 && !F.told ? 1 - e : 1), k = by > most ? most / by : 1;
+            F.gx += (wx - F.gx) * k;
+            F.gz += (wz - F.gz) * k;
+            const mx = (F.gx - px) / HS, mz = (F.gz - pz) / HS;
+            tx = mx * c - mz * s;
+            tz = mx * s + mz * c;
+          } else {
+            F.aim = true;
+            F.gx = wx;
+            F.gz = wz;
+          }
+        }
+        if (S.reach > 0 && within(fi, tx, tz, 0)) {
+          tx = _way[0];
+          tz = _way[1];
+        }
+        cur[i] = lerp(F.lx, tx, e);
+        cur[i + 1] = lerp(F.ly, F.told ? ANK : Math.max(ANK, dy), e) + Math.sin(Math.PI * F.s) * rise;
+        cur[i + 2] = lerp(F.lz, tz, e);
+        cur[iy] = F.lyaw + wrapAngle(ty - F.lyaw) * e;
         if (F.s >= 1) {
           this._plant(F, cur[i], cur[i + 2], cur[iy], px, pz, c, s, yaw);
           this.stepCool = S.cool;
         }
+      } else {
+        if (lag) {
+          // the clip's own (a kick, a leap), behind with the body
+          cur[i] = dx;
+          cur[i + 2] = dz;
+          cur[iy] = dyaw;
+        }
+        if (fly > 0) cur[i + 1] = Math.max(cur[i + 1], ANK + skim * fly);
       }
+      F.over = fly > 0 && cur[i + 1] > dy + 0.005;
       F.prevU = 0;
       F.ox = cur[i];
       F.oy = cur[i + 1];
       F.oz = cur[i + 2];
       F.oyaw = cur[iy];
+      F.qx = px + HS * (F.ox * c + F.oz * s);
+      F.qz = pz + HS * (F.oz * c - F.ox * s);
+      F.qyaw = yaw + F.oyaw;
     }
+  }
+
+  /** Foot F leaves the spot it stands on, model-space (x, z), for the one he is told to take (`stride` T). */
+  _tell(F, T, x, z, yaw) {
+    const go = Math.hypot(T.x - F.wx, T.z - F.wz);
+    this._lift(F, 1, x, ANK, z, wrapAngle(F.wyaw - yaw), Math.max(0.08, T.left));
+    F.lift = clamp(go / this.drawScale, 0.2, 1);
+    F.least = T.dash ? 0 : go * STEP_PACE;
+    F.dur = Math.max(F.dur, F.least);
+    F.led = F.told = true;
   }
 
   /** Plant foot F at model-space (x, z) with model yaw `fy`: store its drawn world spot. */
@@ -4757,6 +5041,8 @@ export class HeroAnimator {
     F.lz = z;
     F.lyaw = fin(fy);
     F.lift = 0;
+    F.led = F.told = F.aim = F.down = false;
+    F.least = 0;
   }
 
   /** The outfit's `follows` joints (model.js), from the arms and legs as posed now (apply; again after the Tripo
@@ -5740,7 +6026,7 @@ export class HeroAnimator {
   /** A hinge's side swung at most `rate` rad/s round its limb's line (ADR-302; the knees of a duelist): S → E
    *  the limb's line, K the hinge as solved, all in one parent's space; `st` { v, ok } its side last frame.
    *  Writes the side to use to `out` (a pole) and returns true when it had to turn it back. */
-  _hingeRate(st, S, E, K, rate, out) {
+  _hingeRate(st, S, E, K, rate, out, over = null) {
     const dt = this.frameDt;
     _kA.subVectors(E, S);
     const al = _kA.length();
@@ -5761,7 +6047,17 @@ export class HeroAnimator {
         if (ang > max) {
           _kC.crossVectors(_kA, _kP);
           // (a turn past 100° goes round through his front, +z: a knee swung the other way points backward)
-          const sg = ang > 1.75 ? (_kC.z >= 0 ? 1 : -1) : _kC.dot(_kW) < 0 ? -1 : 1;
+          let sg = ang > 1.75 ? (_kC.z >= 0 ? 1 : -1) : _kC.dot(_kW) < 0 ? -1 : 1;
+          if (over) {
+            // (`over`, its parent joint: the one way round of the two that does not go down through the floor)
+            const e = over.matrixWorld.elements, gA = e[1] * _kA.x + e[5] * _kA.y + e[9] * _kA.z;
+            _kG.set(e[1] - gA * _kA.x, e[5] - gA * _kA.y, e[9] - gA * _kA.z);
+            const l = _hU.subVectors(K, S).dot(_kA), low = e[1] * S.x + e[5] * S.y + e[9] * S.z + e[13] + gA * l - wl * _kG.length();
+            if (low < KNEE_FLOOR) {
+              const b = Math.atan2(-_kG.dot(_kC), -_kG.dot(_kP)), w = Math.atan2(_kW.dot(_kC), _kW.dot(_kP)), T2 = Math.PI * 2;
+              sg = (b + T2) % T2 < (w + T2) % T2 ? -1 : 1;
+            }
+          }
           _kW.copy(_kP).multiplyScalar(Math.cos(max)).addScaledVector(_kC, sg * Math.sin(max));
           out.copy(_kW);
           turned = true;
@@ -5938,7 +6234,17 @@ export class HeroAnimator {
     const kst = leg === r.legs.L ? this.kneeL : this.kneeR;
     if (this.kneeRate > 0) {
       _hK.set(0, -DIM.thigh, 0).applyQuaternion(leg.thigh.quaternion).add(_S);
-      if (this._hingeRate(kst, _S, _end, _hK, this.kneeRate, _pole)) beta = solveTwoBone(_S, _T, _pole, DIM.thigh, DIM.shin, -1, leg.thigh.quaternion, _end);
+      if (this._hingeRate(kst, _S, _end, _hK, this.kneeRate, _pole, this.kneeOver ? r.pelvis : null)) {
+        beta = solveTwoBone(_S, _T, _pole, DIM.thigh, DIM.shin, -1, leg.thigh.quaternion, _end);
+        if (this.kneeOver) {
+          // (`kneeOver`: turned back to where it was, over a hip or a foot that has moved: still not into the ground)
+          _hK.set(0, -DIM.thigh, 0).applyQuaternion(leg.thigh.quaternion).add(_S);
+          if (this._hingeFloor(r.pelvis, _S, _end, _hK, KNEE_FLOOR, _pole, leg === r.legs.L ? 1 : -1)) {
+            kst.v.copy(_pole);
+            beta = solveTwoBone(_S, _T, _pole, DIM.thigh, DIM.shin, -1, leg.thigh.quaternion, _end);
+          }
+        }
+      }
     } else kst.ok = false;
     leg.shin.rotation.set(beta, 0, 0);
     // ankle: keep the sole level with the ground by footFlat (0 = rigid with the shin)
