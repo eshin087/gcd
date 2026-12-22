@@ -34,6 +34,18 @@ stand, and the only answers were the guard, the parry and the roll.
   zone, so one that no longer follows him would pass a hero who rolls aside without ever asking him: the best answer in the game
   would earn nothing. A hero who is untouchable in a roll as the blow lands is judged where he left its line, as far along it as he
   is now; the roll's own rules say what it is worth (perfect in the last 0.2 s, else a plain dodge). It can never hurt him.
+- **A beam runs from his real eyes or palm** (`duelist/beamLine.js`). Every figure is DRAWN leaning away from the camera
+  (`player/model.js` `installLean`), so a boss's eyes are drawn about 1.1 m further up the screen than they are, his palm 0.7 m. No melee
+  blow is judged from a drawn point. The beams were: The Stare, White Glare, Crossed Glare, Tian Lei's tides and Anselm's Absolution,
+  Pentecost and Revelation left the drawn eye or palm and were judged along the line from there. Up or down the screen that is the same line; across
+  it, the beam ran up to a metre beside its mark and passed a hero who had not moved. With `a` the beam is judged from the real
+  point; it still leaves the drawn eye, and its far end is drawn with the lean of what stands there, so the light crosses the drawn hero where
+  the real beam crosses the real one.
+- **Tian Lei's straight beams keep the rule too:** Rising Tide, Twin Tide and Thousand-Li Tide fixed their own line a little before the
+  glint, the second palm of Twin Tide half a second ahead of a hero who runs; now at the glint, on the spot. The swept ones (Rising Tide
+  in forms 2 and 3, Heaven-Splitting Tide, White Glare, Crossed Glare, Wen Yao's Heaven-Devouring Howl) are dragged after the hero on purpose: a roll is their answer.
+- **A straight blow of a string is over when the next one begins.** Varr Nihil's Chained Lightning was live for one frame more, in which he had
+  already begun to turn for the next bolt: at 5 m that swung the one that had passed back across the hero.
 - Running straight away saves no one. **[owner, 2026-11-12]** "it should sprint and catch up ... instead of the player able
   to kite it out easily": kept.
 
@@ -42,25 +54,31 @@ the beat may see him, and the test of the blow asks `rolledOut` about the roll; 
 
 **Consequences.**
 
-- With `a`: a straight blow hurts a hero who runs aside 15 - 19 % of the time and one who sprints aside 4 %; one who turns back
+- With `a`: a straight blow hurts a hero who runs aside 7 - 11 % of the time and one who sprints aside 4 %; one who turns back
   at the glint 67 - 70 %; one who stands 100 %, one who runs away 96 %, as before. Arcs and rings move by 1 % at most.
 - A hero who stands still in the middle of a move's range is hit by the same blows at the same moments in every phase: all 145 moves
-  with a straight blow (in one, Iron Rain, two slugs of a burst meet him a frame earlier).
+  with a straight blow (in one, Iron Rain, two slugs of a burst meet him a frame earlier; the beams, which now run through him, as often or once more).
 - A roll begun 0.03 - 0.17 s before a straight blow is a perfect dodge more often than today, whichever way it goes: aside 73 -> 93 %,
-  back 86 -> 86 %, in 86 -> 87 %; out of a run round him aside 64 -> 86 %, back 76 -> 77 %, in 74 -> 82 %. (Without `rolledOut` it was 50, 86,
+  back 86 -> 86 %, in 86 -> 87 %; out of a run round him aside 64 -> 87 %, back 76 -> 82 %, in 74 -> 82 %. (Without `rolledOut` it was 50, 86,
   86, 37, 6 and 64 %.)
-- A parry pressed 0.04 - 0.18 s before a straight blow, out of a run round him, meets it as often as today: 130 -> 131 of 159. The one that
-  does not is pressed in the last two frames: he has run half round the boss by then.
-- About one blow in four is a straight one (17 % with Varr Nihil to 37 % with Anselm). The fight does not fall apart: whole fights in
-  every phase against a hero who only circles and never guards, hits for every 100 blows 100 -> 90; one who sprints round him 92 -> 80.
+- A parry pressed 0.05 - 0.2 s before a straight blow, out of a run round him, meets it as often as today: 59 of 73 -> 58 of 71.
+- About one blow in four is a straight one (17 % with Varr Nihil to 36 % with Anselm). The fight does not fall apart: whole fights in
+  every phase against a hero who only circles and never guards, hits for every 100 blows 100 -> 89; one who sprints round him 92 -> 79.
   The air meter's bar (ADR-301) holds on all nine.
 - His pace holds: cues a minute over 8 - 12 fights, all four switches on, are within 5 % of today's in every phase of every boss, 1 %
   lower on average (a blow that passes gets no follow-up). The suites' pace bars sit close to three fixed fights, and nine of their checks
   fall just under with everything on (Wen Yao, Tian Lei, the Lord, Anselm): the suites run `0`; the bars are measured again if `a`
   becomes the default.
-- What of the straight ones still catches a side-stepper: those drawn broad (the Lord's Grasp and Sever and Crushing Dark, 2.2 - 2.4 m
-  across; Tian Lei's Rising Tide, a wave), Xin Yi's Borrowed Wall (it comes from behind: he runs along its line), and a long wind-up at a
-  hero who runs on in one straight line (by the glint he is running away). Halcyon's The Stare aimed itself, its line fixed 0.24 s
-  before the impact; with `a` it is fixed at the glint like the others (`halcyon/glare.js`).
+- **From eight sides** (every move of every phase whose first blow is straight, 69 of them, 16 runs each): a hero who runs round him is hit 84 % of the time
+  today and 11 % with `a`; one who stands is hit from every side. The Stare found a hero who stood still from 6 of 8 sides, White Glare from 7
+  (from 4 at 2.4 m), and a parry met The Stare from 2 of the 4 sides of the screen; with `a` 8 of 8, 8 of 8 and 4 of 4. The first tests
+  only ever stood the hero straight up the screen, the one line on which the lean does not show.
+- What of the straight ones still catches a side-stepper, each for a reason of its own: the pull of Grasp and Sever and Drawn Under and the Lord's
+  Crushing Dark (2.2 - 2.4 m across), Bai Wuji's Point Blank (a burst round his palm) and The Last Null (7 m across), Wen Yao's Thousand-Body Round
+  (his copies stand all round), Xin Yi's Borrowed Wall (it comes from behind: he runs along
+  its line), and a long wind-up at a hero who runs on in one straight line (by the glint he is running away). Halcyon's The Stare aimed
+  itself, its line fixed 0.24 s before the impact; with `a` it is fixed at the glint like the others (`halcyon/glare.js`).
+- If the owner keeps today's aim, the beams' fault stays with it: then fix that alone, as a bug.
 - The headless suites have no page and run `0`; `tests/integration/clarity.mjs` (task `clarity`) holds each boss's
-  straight openers (standing and running away as before, running aside clear, the roll aside, the parry) and the standing hero in every phase.
+  straight openers (standing and running away as before, running aside clear, the roll aside, the parry), the standing hero in every phase, and
+  from the four sides of the screen the beams and the three blows that turned after him their own way.

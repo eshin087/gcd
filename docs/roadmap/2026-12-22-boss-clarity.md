@@ -8,8 +8,14 @@
 - [ ] `?freeWrist=` today, `a` or `b` (Shen Hui, Varr Nihil; built with ADR-311, still waiting)
 
 ### Found by the measuring, not built
-- [ ] **Straight blows a side-stepper cannot leave:** Grasp and Sever, Crushing Dark, Rising Tide (drawn broad), Borrowed Wall
+- [ ] **If `?commit=` stays today's:** the beams that pass a hero who stands still (Halcyon's The Stare and White Glare, Anselm's Absolution) are a plain
+      fault; fix them alone (`duelist/beamLine.js` without the switch)
+- [ ] **Straight blows a side-stepper cannot leave:** Grasp and Sever, Drawn Under and Crushing Dark (2.2 - 2.4 m across), Borrowed Wall
       (from behind him). They keep their line too; whether they should be narrower is the owner's question
+- [ ] **Shots thrown from too close touch gcd and do nothing.** The fairness rule (COMBAT.md: a shot announced less than 0.2 s before it lands
+      hurts nobody) turns Tian Lei's Spirit Shot into nothing inside about 7 m of its 5 - 16 m band, Xin Yi's Two Thunders at 2.4 m and
+      Pushing Hands at 6 m in phase 3. Fair, but it looks broken: throw them later or from further off. Varr Nihil's Returning
+      Blade misses a hero who stands at 2.4 m from one side
 - [ ] **A warning a player can read.** Ten of the first blows raise the arm so little that only the glint warns: Halcyon's Flick,
       Tap and The Stare, Bai Wuji's Too Slow, Tian Lei's Riposte, Tiger Descends and Hundred Hands, Anselm's Litany, Benediction and Scourge,
       Wen Yao's Fox Bite. PR 368's `b` doubles Anselm's; look again after that pick. The snap blows are thrown from the guard on

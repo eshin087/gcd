@@ -16,14 +16,15 @@ Bite) were still true. The models were looked at too and left alone.
   bodies; `b` also turns the scenery down while the fight is on. Ten levels, not the wyrm's.
 - `?commit=a` (`duelist/commit.js`): from its glint on a straight blow goes for the spot the hero stood on. Wide swings, rings and leaps
   as before, and running straight away still saves no one. A roll out of it at the last moment is a perfect dodge whichever way it goes, and it still
-  comes to a raised guard or a parry: nothing a player does today stops working.
+  comes to a raised guard or a parry: nothing a player does today stops working. The beams of Halcyon, Tian Lei and Anselm
+  run from their real eyes or palm (`duelist/beamLine.js`), so they reach a hero who stands still whichever way they are fired.
 - `?limbs=a` (`duelist/limbMemory.js`, `followTime.js`, `anim.js`): a pose only tried out leaves nothing behind, a yanked limb gets
   the time to come back, a rush lets the feet go over 0.1 s.
 - `?straight=a` (`duelist/straight.js`): Tian Lei's Snap Jab goes out and back on one line; Wen Yao's Fox Bite lands and is held
   with a long arm.
 
-**Measured** (today -> on): a straight blow hurts a hero who runs aside 81 - 85 % -> 15 - 19 %, one who sprints aside 70 -> 4 %; wide blows
-82 -> 82 %. About one blow in four is straight; whole fights against a hero who only circles: hits for every 100 blows 100 -> 90. A last-moment roll aside out of a straight blow is a perfect dodge 73 -> 93 % of the time. One-frame jumps in 174 moves 150 -> 81, the longest 133 -> 100 cm. Snap Jab side to side 49 -> 9 cm; Fox Bite's elbow at the blow
+**Measured** (today -> on): a straight blow hurts a hero who runs aside 81 - 85 % -> 7 - 11 %, one who sprints aside 70 -> 4 %; wide blows
+82 -> 82 %. About one blow in four is straight; whole fights against a hero who only circles: hits for every 100 blows 100 -> 89. A last-moment roll aside out of a straight blow is a perfect dodge 73 -> 93 % of the time. One-frame jumps in 174 moves 150 -> 81, the longest 133 -> 100 cm. Snap Jab side to side 49 -> 9 cm; Fox Bite's elbow at the blow
 119 -> 158 - 166 degrees. All 334 contacts of the nine at the same moment with the same result with `limbs`. No cost to the frame.
 
 **What the numbers missed.**
@@ -45,6 +46,13 @@ Bite) were still true. The models were looked at too and left alone.
   thrusts: the rule reached 6 % of the blows of the first duelist a player meets, and the same thrust turned after him one time and
   not the next. One rule for all of them passed every check the careful one did. And the "whole fights in every phase" were phase 1
   four times over: the script asked for a phase the boss never took. Print the phase you are in.
+- **The film showed a beam going through gcd.** The Stare said "clear" in the test and HIT in the picture, both before and after. Every figure is
+  drawn leaning away from the camera; the beam left the drawn eyes and was judged from there, up to a metre beside its mark when fired across the
+  screen. So it missed a hero who stood still from two sides of eight and hit one who had stepped aside. All my tests stood the hero
+  straight up the screen, the one line on which a lean along that line does not show. I had even written that Rising Tide "is drawn broad, a wave"
+  to explain why it still caught a side-stepper: it was this. Test a blow from eight sides, and never judge a hit from a drawn point.
+- The eight sides found two more. Tian Lei's beams fixed their own line before the glint, and Varr Nihil's Chained Lightning was live one frame
+  into the next bolt's turn, which swung it back over a hero who had stepped out of it.
 - The first strengths of `apart` looked right as numbers and did next to nothing at the game's camera.
 - With `limbs=a` Xin Yi's suite says his planted feet slide a third more. It builds the older figure; there a foot that was let go
   jumped in one frame, which the measure skips, and now travels over six, which it counts. As the game ships, the feet of the nine slide
@@ -60,9 +68,9 @@ punch has a wind-up they could read; that is in the plan.
 
 **Open.** The owner's five picks (`?freeWrist=`, built before, is on the same page). `docs/roadmap/2026-12-22-boss-clarity.md`.
 
-**Files:** `src/render/apart.js`, `src/entities/enemies/duelist/{commit,limbMemory,followTime,straight}.js` (new);
+**Files:** `src/render/apart.js`, `src/entities/enemies/duelist/{commit,beamLine,limbMemory,followTime,straight}.js` (new);
 `src/render/pipeline.js`, `src/main.js`, `src/entities/player/anim.js`, `duelist/{brain,duelist,realise,lookSwitch}.js`,
-`ascendant/motion.js`, `thousandFox/{limbs,moves}.js`, `halcyon/glare.js`, `src/dev/labLooks.js`; `tests/{run,changed,changedcheck}.mjs`.
+`ascendant/{motion,kiBeam}.js`, `thousandFox/{limbs,moves}.js`, `halcyon/glare.js`, `falseSaint/arsenal.js`, `src/dev/labLooks.js`; `tests/{run,changed,changedcheck}.mjs`.
 
 **Tested by:** `node tests/integration/clarity.mjs .` (run.mjs `clarity 1/3 .. 3/3`), all nine duelists; the bosses' own suites with the
 switches off and on.

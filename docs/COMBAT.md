@@ -3851,22 +3851,29 @@ round him as surely as a sweep does, so what a wind-up looks like does not say w
   that is left). A parry out of a run round him works as often as today. The same for a hero the blow before has staggered: being
   thrown aside is no step aside;
 - **a roll at the last moment is a perfect dodge whichever way it goes**, though the blow no longer follows him: it is judged where he left
-  its line (`rolledOut`; a roll aside 73 -> 93 %, out of a run round him 64 -> 86 %);
-- a hero who runs **straight away** is caught as before (**[owner, 2026-11-12]**: he must not be kited).
+  its line (`rolledOut`; a roll aside 73 -> 93 %, out of a run round him 64 -> 87 %);
+- a hero who runs **straight away** is caught as before (**[owner, 2026-11-12]**: he must not be kited);
+- **a beam runs from his real eyes or palm** (`duelist/beamLine.js`). Every figure is drawn leaning away from the camera, his eyes about 1.1 m
+  up the screen from where they are. Today Halcyon's eye beams, Tian Lei's tides and Anselm's cannon start from that drawn point: fired
+  across the screen they run up to a metre beside their mark, and The Stare passes a hero who stands still from 2 of 8 sides;
+- Tian Lei's straight beams (Rising Tide, Twin Tide, Thousand-Li Tide) are fixed at the glint, on the spot, like every straight blow. The
+  swept ones are dragged after the hero as before: a roll is their answer.
 
 | % of 124 first blows that hurt a hero who ..., 0 -> `a` | stands | runs aside | sprints aside | turns back at the glint | runs away |
 |---|---|---|---|---|---|
-| straight (27) | 100 -> 100 | 81 / 85 -> 15 / 19 | 70 / 70 -> 4 / 4 | 81 / 78 -> 70 / 67 | 96 -> 96 |
+| straight (27) | 100 -> 100 | 81 / 85 -> 7 / 11 | 70 / 70 -> 4 / 4 | 81 / 78 -> 70 / 67 | 96 -> 96 |
 | wide (85) | 100 -> 100 | 82 / 82 -> 82 / 82 | 76 / 74 -> 75 / 73 | 84 / 81 -> 84 / 81 | 92 -> 92 |
 | rings and landings (12) | as before | | | | |
 
 (Left / right. Thrown from 2.6 m, the hero doing one thing from the first frame of the wind-up.) About one blow in four is straight.
-Whole fights in every phase, hits for every 100 blows: a hero who only circles and never guards 100 -> 90, one who sprints round him
-92 -> 80.
+Whole fights in every phase, hits for every 100 blows: a hero who only circles and never guards 100 -> 89, one who sprints round him
+92 -> 79. From eight sides, every move of every phase whose first blow is straight: a hero who runs round him is hit 84 -> 11 % of the time.
 
 **For a new move:** give a thrust `zone: { kind: 'line' }` and a sweep an arc, as they are drawn. That word now decides whether a
-step to the side is an answer. A line drawn broad still catches him: the Lord's Grasp and Sever and Crushing Dark (2.2 - 2.4 m
-across), Tian Lei's Rising Tide (a wave); so does Xin Yi's Borrowed Wall, which comes from behind him.
+step to the side is an answer. These still catch him: a line drawn broad (the pull of Grasp and Sever and Drawn Under, Crushing Dark, 2.2 - 2.4 m
+across; The Last Null, 7 m), a swept beam, a burst (Point Blank), copies on every side (The Thousand-Body Round), and Xin Yi's Borrowed Wall,
+which comes from behind him. **Judge no hit from `eyePoint`, `handPoint`, `tellPoint` or `partPoint`:** they say where a point is DRAWN; take the lean off
+first (`drawnOff`), and test a new blow from at least four sides of the screen. Straight up the screen the fault does not show.
 
 ## The slam: a blow throws him into the set (2026-12-05, ADR-arena-throws; `?slam=a`, on by default, the owner's pick; `?slam=0` off)
 *Kind: **[owner, 2026-12-05: the slam] both blows throw him, on by default** (the charged cleave and the riposte's

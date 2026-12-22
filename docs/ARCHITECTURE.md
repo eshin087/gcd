@@ -6275,7 +6275,9 @@ tested from his position and facing through each beat's active frames (`sector`,
 result per beat. The brain (brain.js) **leads** the hero: `_sense()` carries his velocity (`vel`,
 capped 9 m/s) and every step-in, windup track and dash aims at where he will be at the impact (with `?commit=a` a
 straight blow goes for the spot he stood on at its glint: `duelist/commit.js` `keepsLine`, `lineSense`, asked once in `_motion`; it comes to a raised guard or a live parry press as before,
-and `rolledOut`, in the test of the blow, still judges a hero who rolls out of it); a
+and `rolledOut`, in the test of the blow, still judges a hero who rolls out of it. A `selfHit` beam aims itself: it reads `b._spot`,
+and with the switch on it is judged from the real eyes or palm, `duelist/beamLine.js` `drawnOff(d, y, out)`: how far from its real place a
+point `y` m above the feet is DRAWN; `eyePoint`, `handPoint`, `partPoint` and `tellPoint` return drawn points, for effects only); a
 string whose next hit can't reach (`_reach`) ends there. Footwork circles only inside
 `TUNING.move.band`, runs beyond it, sprints past `sprintAt`; a hero in state 'heal' is punished (no
 breather, ground-covering moves × `TUNING.punish.weight`). Numbers: tuning.js.
