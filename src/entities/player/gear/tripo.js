@@ -1596,6 +1596,34 @@ const WAVE_ON = (() => {
   }
 })();
 
+// The unindexed coat repeats thousands of identical corners. Share just the
+// skinning calculation, before leg contact and the individual seam corrections.
+// Compare all four inputs exactly. A crease can share a point but have two normals.
+function skinCorners(rest, restN, idx, wts) {
+  const count = rest.length / 3;
+  const source = new Uint32Array(count);
+  const byPoint = new Map();
+  const same = (a, i, j, width) => {
+    for (let k = 0; k < width; k++) if (!Object.is(a[i * width + k], a[j * width + k])) return false;
+    return true;
+  };
+  const bits = new Uint32Array(rest.buffer, rest.byteOffset, rest.length);
+  for (let i = 0; i < count; i++) {
+    const k = i * 3;
+    // Use a numeric bucket only to find a candidate. A collision costs an
+    // extra transform and can never make two different inputs share one.
+    const key = Math.imul(bits[k], 73856093) ^ Math.imul(bits[k + 1], 19349663) ^ bits[k + 2];
+    const j = byPoint.get(key);
+    if (j !== undefined && same(rest, i, j, 3) && same(restN, i, j, 3) && same(idx, i, j, 4) && same(wts, i, j, 4)) {
+      source[i] = j;
+    } else {
+      byPoint.set(key, i);
+      source[i] = i;
+    }
+  }
+  return { rest, restN, idx, wts, source };
+}
+
 /** THE CLOTH THAT BENDS (the owner, 2026-12-05: "theres still like a hole in the cape. i dont understand since the new
  *  tripo 3d model is 1 full cape"; "build it"). The model's mesh is ~1,300 loose pieces that only stay together because
  *  its rig bends every point smoothly between bones; cut into rigid pieces, one per joint, they parted wherever two
@@ -1612,6 +1640,12 @@ class TripoSkin {
 
   update() {
     const { root, joints, binv, S, rest, restN, idx, wts } = this;
+    // The displayed coat inherits this skin, then fits its own ties and
+    // weights. Build a separate map on first use of those new bind arrays.
+    const plan = this.corners;
+    if (!plan || plan.rest !== rest || plan.restN !== restN || plan.idx !== idx || plan.wts !== wts)
+      this.corners = skinCorners(rest, restN, idx, wts);
+    const source = this.corners.source;
     this._ri.copy(root.matrixWorld).invert();
     for (let j = 0; j < joints.length; j++) {
       const e = this._m.multiplyMatrices(this._ri, joints[j].matrixWorld).multiply(binv[j]).elements;
@@ -1623,6 +1657,13 @@ class TripoSkin {
     }
     const P = this.geo.attributes.position.array, N = this.geo.attributes.normal.array;
     for (let i = 0, n = rest.length / 3; i < n; i++) {
+      const j = source[i];
+      if (j !== i) {
+        const a = i * 3, b = j * 3;
+        P[a] = P[b]; P[a + 1] = P[b + 1]; P[a + 2] = P[b + 2];
+        N[a] = N[b]; N[a + 1] = N[b + 1]; N[a + 2] = N[b + 2];
+        continue;
+      }
       const x = rest[i * 3], y = rest[i * 3 + 1], z = rest[i * 3 + 2];
       const nx = restN[i * 3], ny = restN[i * 3 + 1], nz = restN[i * 3 + 2];
       let px = 0, py = 0, pz = 0, qx = 0, qy = 0, qz = 0;

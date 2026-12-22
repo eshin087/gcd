@@ -38,7 +38,7 @@ import { lookOf } from './entities/enemies/duelist/lookSwitch.js';
 import { heroPrint } from './entities/enemies/duelist/heroPrint.js';
 import { PerfReadout, perfFromSearch } from './dev/perfReadout.js';
 import { bootStep, bootDone, bootFail, fontSheetReady, travelArrived, travelNote } from './ui/bootLoader.js';
-import { precompile, warmDraw } from './render/precompile.js';
+import { precompile, warmDraw, warmCombat } from './render/precompile.js';
 import { Prefs, applyPrefs } from './game/prefs.js';
 import { AutoQuality, FramePacer, gpuTimer, fpsCapOn, autoFromSearch, capFromSearch, floorFromSearch, autoShadowFromSearch, liteAutoFromSearch, asyncBenchFromSearch, createAutoBench } from './render/autoQuality.js';
 
@@ -273,12 +273,16 @@ async function boot() {
   // the first frame compiles every shader on screen: the loading screen's last step. They are started
   // all at once and compiled side by side first (render/precompile.js; `?precompile=0` as before)
   await step('shaders');
+  const hero = game.heroMotion = new HeroMotion(game);
+  const bolt = hero.trail.air?.mesh;
+  const strokes = game.fx.fire.strokes;
   if (lookOf('precompile', 'a') !== '0') {
     const pc0 = performance.now();
     const [n, nf] = await Promise.all([
       precompile(game.renderer, game.scene, game.camera, game.pipeline),
-      game.fxScene ? precompile(game.renderer, game.fxScene, game.camera, null) : 0,
+      game.fxScene ? precompile(game.renderer, game.fxScene, game.camera, null, undefined, [bolt, strokes?.scene]) : 0,
     ]);
+    if (lookOf('warm', 'a') !== '0') warmCombat(game.renderer, game.camera, game.pipeline, bolt, strokes);
     game.precompiled = { programs: n + nf, ms: Math.round(performance.now() - pc0) };
   }
   // the remains a break shows (a cracked floor, cut bamboo): on the GPU now, not in the fight (ADR-209)
@@ -523,7 +527,6 @@ async function boot() {
 
   // The contact pass owns the crossing. Pose the attacker's draw inside
   // that pass so both temporary graphs unwind in reverse order.
-  const hero = game.heroMotion = new HeroMotion(game);
   const view = {
     render() {
       try {

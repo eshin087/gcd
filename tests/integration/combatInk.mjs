@@ -11,6 +11,70 @@ const { cutKey } = await imp('src/combat/cinematic/steel.js');
 const { LIGHT, HEAVY } = await imp('src/entities/player/combat.js');
 const { HeroMotion } = await imp('src/entities/player/motion/index.js');
 
+const { precompile, warmCombat } = await imp('src/render/precompile.js');
+
+// Both combat-only programs have to draw, even before a swing exists.
+// Use the real shader objects and geometry with a recording renderer.
+async function checkWarmup(g, motion) {
+  const bolt = motion.trail.air.mesh;
+  const layer = g.fx.fire.strokes;
+  const live = layer.fire.flameMat.uniforms.uStrokeLive;
+  const pipe = { sceneRT: {}, compRT: {} };
+  const prior = {};
+  const range = { ...bolt.geometry.drawRange };
+  const compiled = [], drawn = [];
+  const renderer = {
+    target: prior,
+    getRenderTarget() { return this.target; },
+    setRenderTarget(rt) { this.target = rt; },
+    compile(o) { compiled.push(o); },
+    render(o) {
+      drawn.push([this.target, o, o.visible, bolt.geometry.drawRange.count, layer.geo.instanceCount]);
+    },
+    getContext() { return { flush() {} }; },
+  };
+  await precompile(renderer, new THREE.Scene(), g.camera, null, 1000, [bolt, layer.scene]);
+  assert.deepEqual(compiled, [bolt, layer.scene]);
+  const size = layer.fire.alloc.clone();
+  layer.fire.alloc.set(320, 108);
+  const state = () => [renderer.target === prior, bolt.visible, layer.geo.instanceCount, live.value];
+  const before = state();
+  warmCombat(renderer, g.camera, pipe, bolt, layer);
+  assert.equal(drawn.length, 2);
+  assert.equal(drawn[0][0], layer.target);
+  assert.equal(drawn[0][1], layer.scene);
+  assert.equal(drawn[0][4], 1);
+  assert.equal(layer.target.width, 320);
+  assert.equal(layer.target.height, 108);
+  assert.equal(drawn[1][0], pipe.compRT);
+  assert.equal(drawn[1][1], bolt);
+  assert.equal(drawn[1][2], true);
+  assert.equal(drawn[1][3], 3);
+  assert.deepEqual(state(), before);
+  assert.deepEqual(bolt.geometry.drawRange, range);
+  layer.fire.alloc.copy(size);
+}
+
+// Compare the active mesh with a second pass evaluating every corner.
+// The temporary draw has its own weights, including the ties at the belt.
+function checkCoat(skin) {
+  const { position, normal } = skin.geo.attributes;
+  const before = [position.array.slice(), normal.array.slice()];
+  skin.update();
+  const points = position.array.slice(), normals = normal.array.slice();
+  const plan = skin.corners;
+  assert(plan.source.some((j, i) => j !== i));
+  assert.equal(plan.rest, skin.rest);
+  assert.equal(plan.wts, skin.wts);
+  skin.corners = { ...plan, source: plan.source.map((_, i) => i) };
+  skin.update();
+  assert.deepEqual(position.array, points);
+  assert.deepEqual(normal.array, normals);
+  skin.corners = plan;
+  position.array.set(before[0]);
+  normal.array.set(before[1]);
+}
+
 const levels = [
   'ash',
   'city',
@@ -51,6 +115,7 @@ for (const level of levels) {
   for (const [i, def] of LIGHT.entries()) assert.equal(cutKey({ atk: { def } }), 'quick-' + 'L'.repeat(i + 1));
   assert.equal(cutKey({ atk: { def: HEAVY[0], runningHeavy: true } }), 'quick-RH');
   const motion = (g.heroMotion = new HeroMotion(g));
+  if (level === 'ash') await checkWarmup(g, motion);
   if (level === 'city') {
     assert.equal(fx.which('wildGlare'), 'r5');
     assert.equal(fx.which('noOneWatching'), 'new');
@@ -81,6 +146,26 @@ for (const level of levels) {
     env.tick(DT);
     fx.update(DT);
     motion.present();
+    if (level === 'ash' && (i === 0 || i === 14 || i === 34)) {
+      const fitted = motion.pose.graph.surfaces.find(s => s.garment).skin;
+      const original = p.rig.skins.find(s => s.joints);
+      assert.notEqual(fitted.wts, original.wts);
+      // The fitted elbow overlaps another panel. It must still restore the
+      // intended lighting on both the source and the batched arm.
+      for (const panel of motion.pose.grip.sleeves) {
+        if (!panel.active || !panel.fixedNormals) continue;
+        const { mesh, fixedNormals } = panel;
+        const live = mesh.geometry.attributes.normal.array;
+        assert.deepEqual(live.subarray(0, fixedNormals.length), fixedNormals);
+        const run = mesh.userData.batchRun;
+        if (run) {
+          const ns = run.mesh.geometry.attributes.normal.array;
+          assert.deepEqual(ns.subarray(3 * run.v0, 3 * run.v0 + fixedNormals.length), fixedNormals);
+        }
+      }
+      checkCoat(fitted);
+      checkCoat(original);
+    }
     motion.restore();
     assert.equal(fx.low, i >= 24, level);
     assert(fx.pen.cells <= (fx.low ? 48 : 196));

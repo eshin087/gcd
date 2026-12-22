@@ -20,7 +20,7 @@ import * as THREE from 'three';
 //   are on the GPU and their bounds known before the fight. Drawn first in the fight, they cost that frame
 //   1 - 2.5 ms of bounds and the upload of a few MB of vertices (ADR-209). Never throws.
 
-export function precompile(renderer, scene, camera, pipeline, maxMs = 30000) {
+export function precompile(renderer, scene, camera, pipeline, maxMs = 30000, extra = []) {
   const mats = new Set();
   const add = (set) => {
     if (set) for (const m of set) mats.add(m);
@@ -31,6 +31,8 @@ export function precompile(renderer, scene, camera, pipeline, maxMs = 30000) {
       if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material) return;
       add(renderer.compile(o, camera, scene));
     });
+    // A hidden attack mesh can be detached from the scene until contact.
+    for (const mesh of extra) if (mesh) add(renderer.compile(mesh, camera, scene));
     // the pipeline's passes: full-screen quads of their own materials (their programs depend on the
     // material only, not on what they are drawn on)
     if (pipeline) {
@@ -105,4 +107,43 @@ export function warmDraw(renderer, scene, camera) {
     rt.dispose();
   }
   return n;
+}
+
+// The first Quick cut can otherwise link both programs in one combat frame.
+// Prime the actual formats and vertex layouts with empty geometry at boot.
+// Neither target is presented. The first real draw overwrites its contents.
+export function warmCombat(renderer, camera, pipeline, bolt, strokes) {
+  const previous = renderer.getRenderTarget();
+  try {
+    // Both shaders read the scene depth. Set up its texture before sampling.
+    renderer.setRenderTarget(pipeline.sceneRT);
+    if (strokes && !strokes.geo.instanceCount && strokes.fire.alloc.x && strokes.fire.alloc.y) {
+      const live = strokes.fire.flameMat.uniforms.uStrokeLive;
+      const value = live.value;
+      try {
+        strokes.geo.instanceCount = 1;
+        strokes.draw(renderer, camera);
+      } finally {
+        strokes.geo.instanceCount = 0;
+        live.value = value;
+      }
+    }
+    if (bolt && !bolt.visible) {
+      const { start, count } = bolt.geometry.drawRange;
+      try {
+        renderer.setRenderTarget(pipeline.compRT);
+        bolt.visible = true;
+        bolt.geometry.setDrawRange(0, 3);
+        renderer.render(bolt, camera);
+      } finally {
+        bolt.visible = false;
+        bolt.geometry.setDrawRange(start, count);
+      }
+    }
+    renderer.getContext().flush();
+  } catch (err) {
+    console.warn('[warmCombat] skipped', err);
+  } finally {
+    renderer.setRenderTarget(previous);
+  }
 }
