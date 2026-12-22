@@ -2800,7 +2800,12 @@ async function scenarioTraining() {
     T4.run('fight');
     let f = 0;
     while (T4.ph !== 'run' && f < Math.round(10 / DT)) { G4.tick(DT); f++; }
-    for (let i = 0; i < Math.round(3 / DT); i++) G4.tick(DT);
+    let own = null, wait = 0; // (the hero stands still: the first move is his)
+    for (let i = 0; i < Math.round(8 / DT); i++) {
+      G4.tick(DT);
+      if (!own && !(own = d4.brain.act?.name ?? null)) wait += DT;
+    }
+    assert(own && wait < 5, `he attacks a hero who only stands there, from the start (${own ?? 'nothing'} after ${wait.toFixed(1)} s)`);
     assert(T4.ph === 'run' && T4.cur?.id === 'fight' && g4.player.debug.god && d4.debug.aiEnabled !== false, `the free fight runs with his AI on and god on (${T4.ph}, AI ${d4.debug.aiEnabled})`);
     d4.hp = d4.maxHp * 0.05;
     for (let i = 0; i < Math.round(1 / DT); i++) G4.tick(DT);
