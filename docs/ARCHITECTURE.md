@@ -447,6 +447,8 @@ Render helpers for creature modules:
       hold it back), `pilot.stepOn` (footwork that plants), `pilot.turnLag` (rad: how far the drawn body trails the root's
       heading), `pilot.hipShift` (m: how much further forward his hips are drawn than the clip has them), `pilot.swing[R, L]` (s: a kick or sweep takes that foot, over this long), `anim.joinsOwn(how)` (this animator's own joins, null: the
       shared ones), `anim.kneeOver` (a knee's side turns over the top, never through the floor).
+    - *A beat's `part`* tells it who strikes: a side at its end (`fistR`, `footL`) is that limb alone; without one the other hand
+      is on the blow too where the clip has it go out with the first (`BODY.chain.pair`), so `palms` may be one hand.
     - *A boss whose model's clips are laid on after it* sets `d.bodyQuiet` (0..1, Halcyon, Anselm's `?saintModel=tripo`): the hips'
       part of the layer gives way. Wen Yao's `TripoMotion._leave` fades a clip that was cut short. `duelist/feetPlan.js` (Tian Lei, Xin
       Yi) stands aside while `strikeSteps()` is on. `react.js` puts a low foot through `onToe` before it solves a leg again.

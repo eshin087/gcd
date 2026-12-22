@@ -16,6 +16,8 @@
 //   JUMPS, BLOWS, KNEES, ANKLE  … through the same attacks, no more frames in which a joint jumps than without it; what
 //          strikes is where the move has it at the blow; no knee goes into the floor; the heel of the foot behind him comes
 //          up before its ankle bends further than an ankle does, and he drives no further over the one in front of him
+//   ELBOW  … the arm that strikes lands as straight as the move has it (his body comes up behind a hand that is held to its
+//          path: the elbow gave way by 10 - 20 degrees and every number above was green)
 //   POINT, HILT, STAND  … a blade that points at the hero in the wind-up stays on him (a thrust is read by it); two hands on
 //          one hilt stay on it; no foot comes down so far ahead of him that he hangs back over both his heels
 //   PLANT, DASH  … at the blow his front foot is in front, where he stands to strike; a dash does not lurch, stop and go
@@ -182,12 +184,14 @@ const endsOf = (part = '') => (/^feet$/.test(part) ? [] : /foot|calf/.test(part)
  *  floor and under him both); `knee`: the lowest a knee goes (m, he on the ground); `ends`: where the end that strikes is
  *  at each blow that is not held on what it met; `back`: the furthest his hips are behind both his feet, the two of them
  *  on the floor (m); `front`: at each blow but a kick, a sweep or a spin on one foot, how far each foot is ahead of his
- *  root along his line, and how high (m); `halts`: the dashes in which he comes to a stand before he is most of the way;
+ *  root along his line, and how high (m); `arms`: at each blow of a hand or a blade, how straight the arm is that strikes (deg at
+ *  the elbow, 180: straight); `idle`: at a blow of the palms, the hand that does not go out with the other one (pulled back to
+ *  the hip, held behind him): it strikes nothing; `halts`: the dashes in which he comes to a stand before he is most of the way;
  *  `blade`: where the blade points, frame by frame (rad off his line, up), before a blow (`wind`), and where the other hand
  *  is on its hilt (the blade's own frame; null: one hand). */
 function attacks(level, look) {
   const { G, d, p, put } = stage(level, look, 5), { game } = G, R = d.rig, size = d.drawScale ?? 1, low = 0.012 * size;
-  const o = { way: 0, n: 0, jumps: 0, bent: 0, stood: 0, knees: new Map(), knee: 9, back: 0, backAt: '', halts: 0, ends: new Map(), front: new Map(), blade: new Map() };
+  const o = { way: 0, n: 0, jumps: 0, bent: 0, stood: 0, knees: new Map(), knee: 9, back: 0, backAt: '', halts: 0, ends: new Map(), front: new Map(), arms: new Map(), idle: new Set(), blade: new Map() };
   const now = [new V(), new V()], was = [new V(), new V()], armed = (d.kit.blade?.tip ?? 0) > 0.3;
   for (const { name } of (d.debug.abilities?.() ?? []).filter((a) => (a.phase ?? 1) === 1)) {
     Math.random = mulberry32(77);
@@ -196,7 +200,7 @@ function attacks(level, look) {
     const A = d.brain.act;
     o.n++;
     let a = null, clock = -1;
-    const stops = new Map();
+    const stops = new Map(), past = []; // (his last poses, 0.06 s of them)
     for (let i = 0; i < 900 && d.brain.act === A; i++) {
       p.hp = p.maxHp;
       G.tick(DT);
@@ -240,6 +244,8 @@ function attacks(level, look) {
         was[j].copy(q);
       });
       if (d.position.y < 0.01) o.knee = Math.min(o.knee, r.kR.y, r.kL.y);
+      past.push(r);
+      while (past[0].t < r.t - 0.06) past.shift();
       r.v = {};
       r.g = {};
       if (a && r.root.distanceTo(a.root) < 0.5) {
@@ -256,6 +262,17 @@ function attacks(level, look) {
       A.beats.forEach((b, n) => {
         if (!a || !(a.t < b.impact - 1e-6 && r.t >= b.impact - 1e-6) || b.feint || !b.def?.zone || b.def.clip) return;
         for (const e of endsOf(b.def.part)) o.ends.set(`${name} ${n} ${e}`, d.brain.pin?.pin ? null : rel(r, e));
+        const part = b.def.part ?? '';
+        if (part === 'palms') {
+          const w = ['hR', 'hL'].map((e) => rel(r, e).sub(rel(past[0], e))), k = w[0].length() > w[1].length() ? 0 : 1;
+          if (w[1 - k].dot(w[k]) < 0.5 * w[k].lengthSq()) for (const e of ['h', '']) o.idle.add(`${name} ${n} ${e}${'RL'[1 - k]}`);
+        }
+        if (!/foot|feet|calf|knee|shoulder|elbow|eyes/.test(part)) {
+          for (const k of part === 'palms' ? ['R', 'L'] : [part.endsWith('L') ? 'L' : 'R']) {
+            const e = at(R.arms[k].fore);
+            o.arms.set(`${name} ${n} ${k}`, at(R.arms[k].upper).sub(e).angleTo(at(R.arms[k].fore, 0, -DIM.foreArm, 0).sub(e)) * 57.3);
+          }
+        }
         const s = Math.sin(d.yaw), c = Math.cos(d.yaw);
         if (d.position.y < 0.01 && !/foot|feet|calf|knee/.test(b.def.part ?? '')) o.front.set(`${name} ${n}`, ['fR', 'fL'].map((e) => ({ on: (r[e].x - r.root.x) * s + (r[e].z - r.root.z) * c, up: r[e].y })));
       });
@@ -299,10 +316,21 @@ function planted(A, B, size) {
   }
   return o;
 }
+/** How much further bent the arm that strikes is at the blows of one run (B) than at the other's (A), deg: the most, and where. */
+function folded(A, B) {
+  const o = { n: 0, most: 0, at: '', was: 0, is: 0 };
+  for (const [k, a] of A.arms) {
+    const b = B.arms.get(k);
+    if (b === undefined || A.idle.has(k)) continue;
+    o.n++;
+    if (a - b > o.most) { o.most = a - b; o.at = k; o.was = a; o.is = b; }
+  }
+  return o;
+}
 /** How far the ends that strike are, at their blows, from where the other run had them (m): the middle one of them all. */
 function apart(A, B) {
   const l = [];
-  for (const [k, q] of A.ends) if (q && B.ends.get(k)) l.push(q.distanceTo(B.ends.get(k)));
+  for (const [k, q] of A.ends) if (q && B.ends.get(k) && !A.idle.has(k)) l.push(q.distanceTo(B.ends.get(k)));
   l.sort((x, y) => x - y);
   return { n: l.length, mid: l[l.length >> 1] ?? 0 };
 }
@@ -551,6 +579,8 @@ for (const L of LEVELS) {
   assert(G1.way < (G0.way > 1 ? G0.way * 0.5 : Math.max(0.35, G0.way * 1.05)), `${id} SKATE: his feet slide ${(G0.way * 100).toFixed(0)} -> ${(G1.way * 100).toFixed(0)} cm over the floor in an attack`);
   assert(G1.jumps <= G0.jumps + 1, `${id} JUMPS: ${G0.jumps} -> ${G1.jumps} frames of his ${G1.n} attacks in which a joint jumps`);
   assert(E.n > 0 && E.mid < 0.03, `${id} BLOWS: the end that strikes is ${(E.mid * 100).toFixed(1)} cm from the move's own place at the blow (the middle one of ${E.n})`);
+  const B = folded(G0, G1);
+  if (B.n) assert(B.most < 8, `${id} ELBOW: the arm that strikes is ${B.most.toFixed(0)} deg more bent than the move has it at most, of ${B.n} blows${B.at ? ` (${B.at}: ${B.was.toFixed(0)} -> ${B.is.toFixed(0)})` : ''}`);
   assert(G1.knee > 0.05 * size(id), `${id} KNEES: ${(G0.knee * 100).toFixed(0)} -> ${(G1.knee * 100).toFixed(0)} cm over the floor at the lowest`);
   const K = [G0, G1].map((g) => g.bent / Math.max(1, g.stood));
   if (!FLIES.has(id)) assert(K[1] < Math.max(0.12, K[0] * 0.4), `${id} ANKLE: the foot he stands on behind him bends more than an ankle does in ${(K[0] * 100).toFixed(0)} -> ${(K[1] * 100).toFixed(0)} % of ${G1.stood} frames`);

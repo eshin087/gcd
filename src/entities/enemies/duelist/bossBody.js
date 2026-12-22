@@ -15,7 +15,9 @@ import { BODY } from './bossBodyTuning.js';
 //           away from the blow, drives into it from the hips and carries on past the contact. In the wind-up the
 //           striking hand and its blade are drawn back with him (`free`), a blade that points at the hero without turning
 //           off him (`aim`) and the other hand along with its hilt; as he drives they come onto the move's own path and are
-//           exactly on it at the contact, so the hit and the drawn contact are the move's own
+//           exactly on it at the contact, so the hit and the drawn contact are the move's own. The arm that strikes is as
+//           long there as the move has it: his trunk stays an arm behind the hand (_behind), and past the contact the hand
+//           goes on ahead of him (_arm)
 //   hold    nobody stands dead still: a breath in his guard, a hard one through a long recovery
 //   turn    he turns onto the hero with weight: the eyes first, then the chest, the hips and the feet (in a move or a
 //           reaction; his footwork has the hero's own, anim.js turnTwist); on line again before the contact
@@ -210,7 +212,7 @@ const _pose = new Float32Array(N);
 
 // scratch (one duelist poses at a time)
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
-const _v = V(), _w = V(), _a = V(), _b = V(), _end = V(), _pole = V(), _pole2 = V(), _tgt = V(), _miss = V();
+const _v = V(), _w = V(), _a = V(), _b = V(), _end = V(), _pole = V(), _pole2 = V(), _tgt = V(), _miss = V(), _dir = V();
 const _off = V(), _off2 = V(), _qo = Q(), _shin = V(), _knee = V();
 const _q = Q(), _q2 = Q(), _qa = Q(), _qb = Q(), _qt = Q(), _inv = Q(), _was = Q(), _bp = V(), _x = new THREE.Vector3(1, 0, 0), _z = new THREE.Vector3(0, 0, 1);
 
@@ -265,7 +267,9 @@ export class BossBody {
     this.limb = { R: { E: V(), H: V(), l: 0 }, L: { E: V(), H: V(), l: 0 }, FR: foot(), FL: foot() };
     this.fit = 1; // how much of the turn the limbs allowed last frame (the tests)
     this.go = new THREE.Vector3(); // how far the contact carries him to the hero after this (body space; duelist._reachStep, react.js)
-    this.lim = { fh: 1, f: 1, fold: 1, drop: 0, tip: 0, toe: 0, fore: 1, aft: -1, dt: 0 }; // … by part, the hips' drop to the feet, the hand held up off the floor, the hips kept back from the front foot: eased, never a step
+    this.lim = { fh: 1, f: 1, fold: 1, drop: 0, tip: 0, toe: 0, fore: 1, aft: -1, gx: 0, gz: 0, dt: 0 }; // … by part, the hips' drop to the feet, the hand held up off the floor, the hips kept back from the front foot, the trunk an arm behind the hand: eased, never a step
+    this.keep = this.loose = 0; // 0..1: how much the arm that strikes keeps its length: his trunk stays back for it (up to the contact), the hand goes on ahead of him (past it)
+    this.gx = this.gz = this.aft = this.fore = this.arm = 0; // … how far the trunk stays back now (m, level, root frame), the furthest back and forward his feet let it, and how much of that is asked in this pose
     this.leadK = 0; // 0..1: how much of the move's own turn is read ahead
     this.ah = { hy: 0, cy: 0, cp: 0 }; // … and what that comes to now (rad)
     this.trail = { y: 0, v: 0, yaw: fin(d.yaw), x: fin(d.position?.x), z: fin(d.position?.z) }; // `turn`: how far behind the root's heading he is drawn (rad), how fast he comes round
@@ -293,7 +297,8 @@ export class BossBody {
     this.S.FR.x = this.S.FR.t = this.S.FL.x = this.S.FL.t = 1;
     this.stand = this.spent = this.ph = this.strike = this.leadK = 0;
     this.lim.fh = this.lim.f = 1;
-    this.lim.drop = this.lim.tip = this.lim.toe = 0;
+    this.lim.drop = this.lim.tip = this.lim.toe = this.lim.gx = this.lim.gz = 0;
+    this.keep = this.loose = 0;
     this.lim.fold = this.lim.fore = 1;
     this.lim.aft = -1;
     this.pinR = this.pinL = false;
@@ -315,7 +320,7 @@ export class BossBody {
   /** Does the layer move him now? */
   get live() {
     const S = this.S;
-    return this.stood || Math.abs(this.trail.y) > 1e-3 || this.stand > 1e-3 || this.spent > 1e-3 || this.leadK > 1e-3 || this.lim.drop > 1e-4 || this.lim.toe > 1e-4 || Math.abs(S.hy.x) + Math.abs(S.cy.x) + Math.abs(S.cp.x) + Math.abs(S.cr.x) + Math.abs(S.sink.x) + Math.abs(S.shift.x) > 2e-4;
+    return this.stood || Math.abs(this.trail.y) > 1e-3 || this.stand > 1e-3 || this.spent > 1e-3 || this.leadK > 1e-3 || this.lim.drop > 1e-4 || this.lim.toe > 1e-4 || Math.abs(this.lim.gx) + Math.abs(this.lim.gz) > 1e-4 || Math.abs(S.hy.x) + Math.abs(S.cy.x) + Math.abs(S.cp.x) + Math.abs(S.cr.x) + Math.abs(S.sink.x) + Math.abs(S.shift.x) > 2e-4;
   }
 
   // ---------------------------------------------------------------- the frame
@@ -642,16 +647,20 @@ export class BossBody {
     const act = d.mode === 'act' ? b.act : null;
     if (act !== this.act) this._open(act);
     // the moment that is DRAWN (a parried or a landed blow is shown held at its contact), on the move's clock
-    const was = this.tau;
     if (act) this.tau = act.t - Math.max(0, fin(b.clipT) - fin(d.pilot.animT));
-    const held = !!b.pin?.pin && this.tau - was < dt * 0.35;
+    const held = !!b.pin?.pin && b.pin.rel < 0;
     // in the air the legs go with the hips; a kick's keeps its path there too (_chain)
     const air = d.position.y > 0.05;
     aim(S.FR, air ? 0 : 1, SP.pin);
     aim(S.FL, air ? 0 : 1, SP.pin);
     let spent = 0, stand = 0, busy = false;
+    const kept = this.keep - dt * 10, loose = this.loose - dt * 10;
+    this.keep = this.loose = 0;
     const moving = !!act && !act.def?.transition && on.chain;
     if (moving) busy = this._chain(act, b, dt, held);
+    this.keep = Math.max(this.keep, kept); // (let go of over a tenth of a second)
+    // (and as long as its blade's point rests on the floor while he is folded over it)
+    this.loose = Math.max(this.loose, loose, busy ? 0 : this.lim.tip);
     // (not while a blow is thrown back off his guard, nor over a blow played from the model's own clip)
     const lead = moving && !(b.back?.t > 0) && !this._clipAt(act) ? smooth(0.04, 0.16, fin(d.pilot.animT)) : 0;
     this.leadK += (lead - this.leadK) * (1 - Math.exp(-dt * 16));
@@ -727,9 +736,11 @@ export class BossBody {
   /** The blow's beats: false once the move is spent and nothing is coming. */
   _chain(act, b, dt, held) {
     const C = BODY.chain, SP = BODY.spring, beats = act.beats, n = Math.min(MAX, beats.length), t = this.tau;
+    // (held where it met him, a moment before its own time: it has struck, the move's own clock is past it)
+    const clock = held ? act.t : t;
     let cur = n;
     for (let i = 0; i < n; i++) {
-      if (t < beats[i].impact - 1e-6) {
+      if (clock < beats[i].impact - 1e-6) {
         cur = i;
         break;
       }
@@ -753,15 +764,17 @@ export class BossBody {
       const run = cur < n ? Math.min(C.through, C.share * next) : Math.max(C.through, fin(beats[last].F) + 0.06);
       from = beats[last].impact + run;
       if (t < from || held) {
-        const g = this._big(this._read(act, last));
-        if (held) {
-          // held on what it struck: the weight still behind it, the hand where it met it (it had let go a frame ago)
+        const g = this._big(this._read(act, last)), met = held || t - beats[last].impact < dt;
+        if (met) {
+          // the frame of the contact, and as long as it is held on what it struck: the weight behind it, the hand where it met it
           this._drive(g, SP.drive, true, true);
           this._hands(g, 1);
           if (this.pinR) settle(this.S.wR, 1);
           if (this.pinL) settle(this.S.wL, 1);
           this.strike = 1;
+          this.keep = g.kick ? 0 : 1;
         } else {
+          this.loose = g.kick ? 0 : 1;
           const T = C.carry, k = g.size, f = Math.max(0, g.down), r = Math.max(0, -g.down);
           this._go(SP.through, g.turn * T.hip * k * g.hip, g.turn * T.chest * k * g.chest,
             (T.pitch + f * C.fall.pitch + r * C.rise.pitch + g.fwd * C.out.pitch) * k * g.lean, g.turn * f * C.fall.roll * k,
@@ -769,7 +782,7 @@ export class BossBody {
           this._hands(g, 0);
           this.strike = Math.max(0, this.strike - dt * 14);
         }
-        this.now = held ? 'drive' : 'through';
+        this.now = met ? 'drive' : 'through';
         return true;
       }
     }
@@ -778,6 +791,7 @@ export class BossBody {
     const open = Math.max(x.start, from), W = Math.max(0.05, x.impact - open);
     const lead = clamp(C.lead * W, C.leadS[0], C.leadS[1]), go = x.impact - lead;
     this.strike = smooth(x.impact - 0.11, x.impact - 0.01, t);
+    if (!g.kick) this.keep = this.strike;
     // (how far the striking hand is still drawn back with the chest: all of `free` till he goes, none a moment before
     // the contact)
     const back = C.free * (1 - smooth(go - 0.02, x.impact - C.home, t));
@@ -873,19 +887,24 @@ export class BossBody {
     }
     if (part === 'off') who = 'L';
     const v = speed(who, who === 'R' ? tip : 0);
+    _dir.copy(_v).normalize(); // (the way it goes)
     evalTurn(clip, x, g, this.own);
     if (!(v > 0.05)) return g;
     const r = Math.hypot(_b.x, _b.z) || 1e-3, vx = _v.x / (h + 0.008), vy = _v.y / (h + 0.008), vz = _v.z / (h + 0.008);
     const out = Math.max(0, (vx * _b.x + vz * _b.z) / r) / v, round = (_b.z * vx - _b.x * vz) / r / v;
-    const side = who === 'L' || who === 'FL' ? -1 : 1, two = part === 'palms' || part === 'feet';
     g.fwd = clamp(out, 0, 1);
-    g.turn = clamp(round + (two ? 0 : side * g.fwd * 0.85), -1, 1);
     g.down = clamp(-vy / v, -1, 1);
     g.kick = who === 'FR' || who === 'FL' ? who : '';
-    // both hands on the blow: a grip, two palms, two blades swung as one
-    const two2 = _pose[P.twoHand] > 0.5;
-    g.right = who === 'R' || two || two2 || part === 'palms';
-    g.left = who === 'L' || part === 'palms' || two2 || (vL > vR * 0.6 && vL > 2.5);
+    // both hands on the blow: a grip, two palms, two blades swung as one (not a fist, which the move names by its side).
+    // The other one goes out with it: one pulled back to the hip as this one goes out, or held behind him, is not on it,
+    // whatever the move calls the part
+    const grip = _pose[P.twoHand] > 0.5, one = /[a-z][RL]$/.test(part);
+    const goes = (hand) => speed(hand, 0) > 2.5 && _v.dot(_dir) / (h + 0.008) > C.pair * v;
+    g.right = who === 'R' || part === 'feet' || grip || (part === 'palms' && goes('R'));
+    g.left = who === 'L' || grip || (!one && goes('L'));
+    // (a blow of one side turns him by that side; of two palms, of both feet, by its own way round him)
+    const side = who === 'L' || who === 'FL' ? -1 : 1, two = part === 'feet' || (part === 'palms' && g.left && g.right);
+    g.turn = clamp(round + (two ? 0 : side * g.fwd * 0.85), -1, 1);
     // how much of a turn the clip has of its own, the way of the blow
     const own = this.own, L = C.least;
     g.hip = mix(1, L, clamp((Math.sign(g.turn) * own[0]) / C.whole[0], 0, 1));
@@ -1078,11 +1097,16 @@ export class BossBody {
       lim.aft = aft = clamp(aft, lim.aft - q, Math.max(lim.aft, -X.far) + q);
     }
     T.shift = clamp(S.shift.x, aft, fore) * own;
+    this.aft = aft;
+    this.fore = fore;
     this.hipP = BODY.hipPitch * own;
     // as much of it as the limbs allow: a hand kept on its path bounds what the shoulder may do, a kicking leg the
     // hips. What they allow is eased from frame to frame (`lim`), except at the contact, where the hand comes first
     const sure = exact || this.strike > 0.5, step = BODY.limit.ease * lim.dt;
     const bend = mix(L.bend[0], L.bend[1], exact ? 1 : this.strike), kick = mix(L.kick[0], L.kick[1], exact ? 1 : this.strike);
+    this.gx = again ? lim.gx : 0;
+    this.gz = again ? lim.gz : 0;
+    this.arm = again ? 0 : exact ? 1 : this.keep;
     let fh = again ? lim.fh : 1;
     if (!again && !this._legsOk(T, 1, inv, bq, kick)) {
       let lo = 0, hi = 1;
@@ -1095,21 +1119,31 @@ export class BossBody {
     }
     if (lim.dt > 0) fh = clamp(fh, sure ? 0 : lim.fh - step, lim.fh + step);
     let f = again ? lim.f : 1;
-    this._place(T, fh, f, inv, bq);
+    this._place(T, fh, f, inv, bq, wR, wL);
     if (!again && !this._armsOk(r, wR, wL, bend, exact)) {
       let lo = 0, hi = 1;
       for (let i = 0; i < 6; i++) {
         const m = (lo + hi) / 2;
-        this._place(T, fh, m, inv, bq);
+        this._place(T, fh, m, inv, bq, wR, wL);
         if (this._armsOk(r, wR, wL, bend, exact)) lo = m;
         else hi = m;
       }
       f = lo;
     }
     if (lim.dt > 0) f = clamp(f, sure ? 0 : lim.f - step, lim.f + step);
-    this._place(T, fh, f, inv, bq);
+    this._place(T, fh, f, inv, bq, wR, wL);
     this.fit = Math.min(f, fh);
     if (lim.dt > 0) {
+      // (what the trunk stays back is eased too; the contact comes first)
+      const x = this.gx - lim.gx, z = this.gz - lim.gz, by = Math.hypot(x, z), more = Math.hypot(this.gx, this.gz) > Math.hypot(lim.gx, lim.gz);
+      const q = more && sure ? Infinity : L.backV[more ? 0 : 1] * lim.dt;
+      if (by > q) {
+        this.gx = lim.gx + (x * q) / by;
+        this.gz = lim.gz + (z * q) / by;
+        this._trunk(T, fh, f, inv, bq);
+      }
+      lim.gx = this.gx;
+      lim.gz = this.gz;
       lim.fh = fh;
       lim.f = f;
       lim.drop = this.drop;
@@ -1153,12 +1187,12 @@ export class BossBody {
       else if (lim.dt > 0) lim.tip = tip2 = Math.max(tip2, lim.tip - L.tipV * lim.dt); // (let go of slowly)
       w = Math.max(w, tip2);
     } else if (lim.dt > 0) lim.tip = 0;
-    this._arm(r.arms.R, M.R, s.armR, w);
+    this._arm(r.arms.R, M.R, s.armR, w, this.hitR ? this.loose : 0);
     this.slip.copy(_miss).multiplyScalar(both);
     this._carry(r.sword, w, this.aim);
     // (the other hand on that hilt stays on it: it keeps as much of the clip's path as the blade does)
     const w2 = mix(wL, w, both);
-    this._arm(r.arms.L, M.L, s.armL, w2);
+    this._arm(r.arms.L, M.L, s.armL, w2, this.hitL ? this.loose * (1 - both) : 0);
     _miss.add(this.slip);
     all.length = 0;
     const ch = r.body.children;
@@ -1254,7 +1288,7 @@ export class BossBody {
     const O = this.B1, A = this.B0, L = BODY.limit;
     _q.setFromAxisAngle(UP, T.hy * kt).multiply(_q2.setFromAxisAngle(_x, T.cp * km * this.hipP));
     O.p.copy(inv).multiply(_q).multiply(bq).multiply(A.p);
-    O.P.set(0, -T.sink * km, T.shift * km).applyQuaternion(inv).add(A.P);
+    O.P.set(this.gx, -T.sink * km, T.shift * km + this.gz).applyQuaternion(inv).add(A.P);
     let drop = 0;
     for (const k of FEET) {
       const m = this.limb[k], w = this.w[k] * stands(m.y);
@@ -1299,9 +1333,49 @@ export class BossBody {
     return true;
   }
 
-  /** The whole trunk: the hips at fh, the chest at f (body space, B1). The shoulders ride on the hips' drop and shift,
-   *  so those give way with the chest; the hips' turn does not reach them. */
-  _place(T, fh, f, inv, bq) {
+  /** The whole trunk (_trunk), an arm behind the hand that strikes. */
+  _place(T, fh, f, inv, bq, wR, wL) {
+    const arm = this.arm > 0.01, shift = T.shift * Math.min(fh, f);
+    if (arm) this.gx = this.gz = 0;
+    this._trunk(T, fh, f, inv, bq);
+    // (twice: how high his legs let his hips stand goes with where they are)
+    for (let i = 0; i < 2 && arm && this._behind(shift, wR, wL, bq); i++) this._trunk(T, fh, f, inv, bq);
+  }
+
+  /** The arm that strikes is as long at the contact as the move has it. His body comes up behind a hand that is held to its
+   *  path, and the elbow folded (a straight punch landed 10 - 20 degrees more bent than the move's own): the trunk stays
+   *  back over the floor instead, by as much as leaves that elbow no more than `limit.long` rad further bent, or comes after
+   *  a hand his turn would leave out of its reach (`gx`, `gz`). True when it moved. */
+  _behind(shift, wR, wL, bq) {
+    const r = this.d.rig, more = this._folds(), x0 = this.gx, z0 = this.gz;
+    for (const k of SIDES) {
+      const right = k === 'R';
+      if (!(right ? this.hitR : this.hitL)) continue;
+      const m = this.limb[k];
+      _v.copy(r.arms[k].upper.position).applyQuaternion(this.B1.c).add(this.B1.C);
+      this._hand(m, right ? wR : wL, _w).sub(_v).applyQuaternion(bq); // from the shoulder to the hand, level
+      _w.x -= this.gx - x0;
+      _w.z -= this.gz - z0;
+      const x = ahead(_w, armAt(m.l, more), _off) || -after(_w, Math.max(BODY.limit.arm * ARM, m.l), _off);
+      if (!x) continue;
+      this.gx -= _off.x * x;
+      this.gz -= _off.z * x;
+    }
+    // (no further than this, nor than his feet let him)
+    const l = Math.hypot(this.gx, this.gz), k = l > BODY.limit.back ? BODY.limit.back / l : 1;
+    this.gx *= k;
+    this.gz = clamp(this.gz * k, Math.min(0, this.aft - shift), Math.max(0, this.fore - shift));
+    return Math.abs(this.gx - x0) + Math.abs(this.gz - z0) > 1e-4;
+  }
+
+  /** How much further bent than the move has it the elbow that strikes may be in this pose (rad). */
+  _folds() {
+    return mix(BODY.limit.bend[0], BODY.limit.long, this.arm);
+  }
+
+  /** The trunk: the hips at fh, the chest at f (body space, B1). The shoulders ride on the hips' drop and shift, so those
+   *  give way with the chest; the hips' turn does not reach them. */
+  _trunk(T, fh, f, inv, bq) {
     const O = this.B1, A = this.B0, r = this.d.rig;
     this._hips(T, fh, Math.min(fh, f), inv, bq);
     _qa.setFromAxisAngle(UP, T.cy * f).multiply(_q2.setFromAxisAngle(_x, T.cp * f)).multiply(_q2.setFromAxisAngle(_z, T.cr * f));
@@ -1338,28 +1412,36 @@ export class BossBody {
       if (!(right ? (exact ? this.hitR : this.pinR) : exact ? this.hitL : this.pinL)) continue;
       const m = this.limb[k];
       _v.copy(r.arms[k].upper.position).applyQuaternion(this.B1.c).add(this.B1.C);
-      if (!gives(this._hand(m, right ? wR : wL, _w).distanceTo(_v), m.l, DIM.upperArm, DIM.foreArm, bend, Math.max(BODY.limit.arm * ARM, m.l))) return false;
+      // (3 mm short of its hand is nothing to see, _arm: it is no reason to leave the blow without its body)
+      if (!gives(this._hand(m, right ? wR : wL, _w).distanceTo(_v), m.l, DIM.upperArm, DIM.foreArm, bend, Math.max(BODY.limit.arm * ARM, m.l) + 0.003, this._folds() + 0.03)) return false;
     }
     return true;
   }
 
-  /** An arm solved again to its hand (nothing to do where the hand goes with the chest). `_miss`: how far short of its
-   *  place the arm leaves the hand (body space): what it holds goes with it. */
-  _arm(arm, m, sv, w) {
+  /** An arm solved again to its hand (nothing to do where the hand goes with the chest). `_miss`: how far from its place
+   *  the arm leaves the hand (body space): what it holds goes with it. `loose` 0..1: it has struck, and his body comes up
+   *  behind it: it goes on ahead of him, the arm as long as the move has it. */
+  _arm(arm, m, sv, w, loose = 0) {
     keep(arm.upper, sv[0]);
     keep(arm.fore, sv[1]);
     _miss.set(0, 0, 0);
     if (w < 1e-3) return;
     const O = this.B1, A = this.B0;
     this._hand(m, w, _w);
-    if (m === this.limb.L) _w.add(this.slip); // (… short of its place by as much as the hilt is)
+    if (m === this.limb.L) _w.add(this.slip); // (… off its place by as much as the hilt is)
+    if (loose > 0.01) {
+      const bq = this.d.rig.body.quaternion;
+      _v.copy(arm.upper.position).applyQuaternion(O.c).add(O.C);
+      const x = ahead(_a.subVectors(_w, _v).applyQuaternion(bq), armAt(m.l, mix(Math.PI, BODY.limit.long, loose)), _off);
+      if (x > 0) _w.add(_miss.copy(_off).multiplyScalar(x).applyQuaternion(_q.copy(bq).invert()));
+    }
     _tgt.copy(_w).sub(O.C).applyQuaternion(_q.copy(O.c).invert()); // chest space
     // (no further than an arm goes)
     const most = Math.max(BODY.limit.arm * ARM, m.l), d = _tgt.distanceTo(arm.upper.position);
     if (d > most) {
-      _miss.copy(_tgt);
+      _off.copy(_tgt);
       _tgt.sub(arm.upper.position).multiplyScalar(most / d).add(arm.upper.position);
-      _miss.subVectors(_tgt, _miss).applyQuaternion(O.c);
+      _miss.add(_off.subVectors(_tgt, _off).applyQuaternion(O.c));
     }
     _pole.set(0, 0, -1).applyQuaternion(arm.upper.quaternion); // the elbow's side, on the chest as it was
     _qt.identity().slerp(_q.multiply(A.c), 0.6 * w); // … more than half of the way to where it was in the room
@@ -1429,13 +1511,14 @@ export class BossBody {
 
   /** What hangs in body space (the sword, an off-hand blade), with its hand; `aim` 0..1: its point stays where it is. */
   _carry(o, w, aim = 0) {
+    if (w < 1) {
+      const A = this.B0, O = this.B1;
+      _v.copy(o.position).sub(A.C).applyQuaternion(this.dC).add(O.C);
+      _q.copy(this.dC).multiply(o.quaternion);
+      o.position.lerp(_v, 1 - w);
+      o.quaternion.slerp(_q, (1 - w) * (1 - aim));
+    }
     o.position.add(_miss);
-    if (w >= 1) return;
-    const A = this.B0, O = this.B1;
-    _v.copy(o.position).sub(A.C).applyQuaternion(this.dC).add(O.C);
-    _q.copy(this.dC).multiply(o.quaternion);
-    o.position.lerp(_v, 1 - w);
-    o.quaternion.slerp(_q, (1 - w) * (1 - aim));
   }
 }
 
@@ -1528,12 +1611,36 @@ export function onToe(hip, at, q) {
   return true;
 }
 
-/** Is a limb at distance d (l before) still inside its reach, its joint's bend changed by no more than `bend`? */
-function gives(d, l, a, b, bend, reach) {
+/** Is a limb at distance d (l before) still inside its reach, its joint's bend changed by no more than `bend` (`more`: that
+ *  way)? */
+function gives(d, l, a, b, bend, reach, more = bend) {
   if (!(d <= reach + 1e-6)) return false;
-  return Math.abs(bendAt(d, a, b) - bendAt(l, a, b)) <= bend;
+  const by = bendAt(d, a, b) - bendAt(l, a, b);
+  return by <= more && by >= -bend;
 }
 const bendAt = (d, a, b) => Math.PI - Math.acos(clamp((a * a + b * b - d * d) / (2 * a * b), -1, 1));
+/** How long (shoulder to wrist, m) an arm of length l is with its elbow bent by `more` rad on top. */
+const armAt = (l, more) => {
+  const a = DIM.upperArm, b = DIM.foreArm, k = Math.min(Math.PI, bendAt(l, a, b) + more);
+  return Math.sqrt(Math.max(0, a * a + b * b + 2 * a * b * Math.cos(k)));
+};
+/** How far over the floor (m; 0: not at all) a hand, `w` from its shoulder (level), has to go for the two to be `need` apart,
+ *  and which way (`out`, level: away from the shoulder, straight ahead when it is over or under it). */
+function ahead(w, need, out) {
+  const short = need * need - w.lengthSq();
+  if (!(short > 1e-7)) return 0;
+  out.set(w.x, 0, w.z + 0.1).normalize();
+  const on = w.x * out.x + w.z * out.z;
+  return fin(Math.sqrt(on * on + short) - on);
+}
+
+/** … and how far the shoulder has to come after a hand further than `most` from it (`out`: level, to the hand). */
+function after(w, most, out) {
+  const on = Math.hypot(w.x, w.z), far = most * most - w.y * w.y;
+  if (!(w.lengthSq() > most * most + 1e-7) || !(far > 0)) return 0;
+  out.set(w.x / on, 0, w.z / on);
+  return fin(on - Math.sqrt(far));
+}
 
 /** By the ankle's height (model m; 0.07 on the ground): 1 a foot he stands on, and 1 a foot that kicks. One between
  *  the two is on its way somewhere: it asks nothing of the hips, and may fall a little short. */

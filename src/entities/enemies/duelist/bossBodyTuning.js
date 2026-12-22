@@ -62,8 +62,9 @@ export const BODY = Object.freeze({
     // a blade whose point is on the hero keeps its line while the hand is drawn back (cos of the angle off his front: from,
     // whole at): a thrust is read by its point
     aim: Object.freeze([0.55, 0.95]),
-    // how much the hand that does not strike keeps to its own path (it trails the chest)
-    trail: 0.35,
+    // how much the hand that does not strike keeps to its own path (it trails the chest); the other hand is on the blow too
+    // where it goes out with it at this much of its speed
+    trail: 0.35, pair: 0.5,
     // a blow turned by the hero's guard: the body is thrown back the way it came
     rebound: { hip: -0.08, chest: -0.2, sink: 0.02, shift: -0.05, pitch: -0.09 },
     // a blow whose hand hardly moves (a spell, a stare): how fast (m/s) counts as nothing and as a whole blow
@@ -158,15 +159,17 @@ export const BODY = Object.freeze({
   foot: Object.freeze({ walk: 0.2, run: 0.26, brake: 0.2 }),
 
   // how far a joint may be asked: the bend of a striking arm's elbow and of a kicking leg's knee changed at most this
-  // much by the layer (rad: in the wind-up, at the contact: a straight punch stays straight), an arm's and a standing
-  // leg's reach (of their length), the hips lowered at most `drop` m to keep a long stance's feet down (at `dropV` m/s,
-  // and what the limbs allow changes by `ease` a second: never a step in one frame; a hand held up so its blade clears
-  // the floor is let go at `tipV` a second; hips over a leg folded shorter than `fold` m: nothing .. all of theirs), the twist
+  // much by the layer (rad: in the wind-up, at the contact), but from the contact on that elbow bent at most `long` more
+  // than the move has it: his trunk stays back for it, `back` m at most (at `backV` m/s, on and off; at once for the
+  // contact), and past it the hand goes on ahead of him; an arm's and a standing leg's reach (of their length), the hips
+  // lowered at most `drop` m to keep a long stance's feet down (at `dropV` m/s, and what the limbs allow changes by `ease`
+  // a second: never a step in one frame; a hand held up so its blade clears the floor is let go at `tipV` a second; hips
+  // over a leg folded shorter than `fold` m: nothing .. all of theirs), the twist
   // between the hips and the chest, the clip's own counted (rad), and the layer's own turn of either (its lean and travel: `how`).
   // Both feet on the floor, the layer carries his hips no further than over the ball of the front one and `heel` m behind the
   // ankle of the back one; what that allows changes at `over` m/s. Over a foot in front of him they come no further than where
   // its ankle bends `toe` rad (his knee just past his toes), met softly from `toeSoft` m before it, at most `toeV` m/s (on, off)
-  limit: Object.freeze({ bend: [0.6, 0.2], kick: [0.6, 0.12], arm: 0.985, leg: 0.994, drop: 0.08, dropV: 1, ease: 8, tipV: 5, heel: 0.05, over: 0.8, toe: 0.62, toeSoft: 0.05, toeV: [2.5, 0.8], fold: [0.26, 0.5], twist: 1.05, turn: 0.8 }),
+  limit: Object.freeze({ bend: [0.6, 0.45], long: 0.05, back: 0.2, backV: [2.5, 1.5], kick: [0.6, 0.12], arm: 0.985, leg: 0.994, drop: 0.08, dropV: 1, ease: 8, tipV: 5, heel: 0.05, over: 0.8, toe: 0.62, toeSoft: 0.05, toeV: [2.5, 0.8], fold: [0.26, 0.5], twist: 1.05, turn: 0.8 }),
   head: 0.22, // of the chest's turn the head takes (it keeps his eyes on the hero)
   hipPitch: 0.3, // of the chest's lean the hips take
 });
