@@ -165,6 +165,11 @@ const TASKS = [
   // lord fxlooks beside it) and a 16 GB runner was shut down mid-job four times while every task passed alone;
   // whiff itself peaks at 2.2 GB, a level at a time)
   ['whiff', ['tests/integration/whiff.mjs', '.', 'all', 'bar'], {}, 1],
+  // the bosses' body (ADR-boss-body, `?bossBody=`): every duelist off, on and bigger, in three parts of three (about 50 s
+  // each; est 1 as whiff's: dealt last, they leave the other tasks where they are)
+  ['bossbody 1/3', ['tests/integration/bossBody.mjs', '.', 'ash,starless,ring'], {}, 1],
+  ['bossbody 2/3', ['tests/integration/bossBody.mjs', '.', 'fox,grove,code'], {}, 1],
+  ['bossbody 3/3', ['tests/integration/bossBody.mjs', '.', 'rest'], {}, 1],
 ];
 // Run on their own once the tasks above are done, one at a time: checks that read wall-clock time.
 // world's `budget` times 3600 frames of the forest's destruction and reads the 99.9th percentile (the
