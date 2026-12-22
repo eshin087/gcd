@@ -1,5 +1,5 @@
 // Shared Motion Lab master SHA-256 (including its original example).
-export const masterHash='f8bc93514072f0d02abc956a80aaa14b46f57196c6dfca4784835c54d5d3db6b';
+export const masterHash='b399b365994359af3aa7d5a559ce53151b66ae7c41978606c93faa37f78df2ad';
 
 // A playlist alias can differ from the recorded name. Use the recording
 // for playback, and the existing library identity for separate offline notes.
@@ -32,7 +32,7 @@ export function embedPage(shell,config,data){
 }
 
 export async function portablePage(config,data,signal){
-  const response=await fetch(new URL('./portable.html',import.meta.url),{signal});
+  const response=await fetch(new URL('./portable.html',import.meta.url),{signal,cache:'no-store'});
   if(!response.ok)throw Error('Portable viewer unavailable');
   return embedPage(await response.text(),config,data);
 }

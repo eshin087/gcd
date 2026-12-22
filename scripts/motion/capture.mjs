@@ -1,3 +1,4 @@
+import {checkTemplate} from './template.mjs';
 // Seeded, frame-accurate captures from one or two local source checkouts.
 // Run from the game root. No changes to either game's source tree are needed.
 // The browser only visits loopback. Discard the profile and temporary modules.
@@ -154,6 +155,7 @@ export function readClip(dir,id,pictures=false){
 }
 
 async function main(){
+  checkTemplate();
   const opt=Object.fromEntries(process.argv.slice(2).map(arg=>{
     const i=arg.indexOf('=');
     if(i<3||!arg.startsWith('--'))throw Error('Use --option=value');

@@ -67,7 +67,6 @@ function choose(button){
   if(!entry||!take||!$('busy').hidden||$('verdict').hidden)return;
   const key=button?.dataset.pick||'',name=entry.name;
   if(key&&!Object.hasOwn(choices,key))return;
-  stop();
   const info=context(),cam=$('cam');
   const detail=key?{status:choices[key],build:info.view,frame:info.frame,camera:cam.selectedOptions[0]?.textContent||cam.value}:null;
   localPicks.set(name,key);
@@ -644,7 +643,7 @@ async function boot(){
     else return;
     if(entry)pickStatus();
   });
-  tools=installReviewTools({scope:lib.scope,title:lib.title,context,play:toggle,stop,seek,showClean,stepStop,showReview,changeView,nextOpen,catalog,decision,choose});
+  tools=installReviewTools({scope:lib.scope,title:lib.title,context,play:toggle,seek,showClean,stepStop,showReview,changeView,nextOpen,catalog,decision,choose});
   installSearch(lib,decision,stop,t=>{
     $('round').value=phaseOf(t);
     takeMenu(t.name);

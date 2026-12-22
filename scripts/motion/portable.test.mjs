@@ -1,3 +1,4 @@
+import {checkTemplate,stripExample,reviewHash} from './template.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -11,11 +12,14 @@ const shell=fs.readFileSync(new URL('./portable.html',import.meta.url),'utf8');
 const value=(html,id)=>JSON.parse(html.split('id="'+id+'">')[1].split('</script>')[0]);
 
 test('shared controls ship without example recordings or feedback',()=>{
+  checkTemplate(false);
+  assert.equal(reviewHash(shell),reviewHash(shell.replace(' hidden>', ' hidden="">')));
+  assert.notEqual(reviewHash(shell),reviewHash(shell.replace('undoAccept','oldButton')));
   assert.match(masterHash,/^[a-f0-9]{64}$/);
   assert.deepEqual(value(shell,'audit-config'),{});
   assert.deepEqual(value(shell,'audit-data'),[]);
   assert(!shell.includes('data:image/jpeg;base64,/9j/'));
-  for(const id of ['dictate','autoFrame','changeCopy','swap','wipe','tour','undoVote','pack'])
+  for(const id of ['dictate','autoFrame','changeCopy','swap','wipe','tour','undoVote','undoAccept','pack'])
     assert.ok(shell.includes('id="'+id+'"'),id);
   assert.throws(()=>embedPage('invalid',{},''),/Invalid portable/);
 });
@@ -30,6 +34,7 @@ test('portable pair retains the source ID and starting frame under a playlist al
     take,changes,guide:[],frame:0,point:'elbowL',actor:'boss',mode:'after',angle:spec.angle});
   const blob=await captureExport(take,{changes},true);
   const html=await embedPage(shell,config,blob).text();
+  assert.equal(stripExample(html)===shell,true);
   assert.equal(html.split('</script>').length,shell.split('</script>').length);
   assert(!html.includes('"note":"private"'));
   const c=value(html,'audit-config'),pair=value(html,'audit-data');

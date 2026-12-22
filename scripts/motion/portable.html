@@ -302,7 +302,9 @@ body.clean #pair,body.inline-clean #pair{display:none!important}
 .verdict button[data-pick="Accept"][aria-pressed="true"]{background:#66dec2;color:#05251d}
 .verdict button[data-pick="More edits"][aria-pressed="true"]{background:#ffc17e;color:#382614}
 .verdictBar{margin:7px 0 0}
-#undoVote{background:transparent;padding:2px 6px;font-size:12px}
+#undoVote,#undoAccept{background:transparent;padding:2px 6px;font-size:12px}
+#undoAccept{color:var(--mint);border-color:#438579;margin-left:auto}
+#undoAccept[hidden]{display:none}
 #decision{letter-spacing:.01em}
 #filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-3px 0 14px}
 #filters label{flex-direction:row;align-items:center;gap:8px;display:flex}
@@ -459,7 +461,7 @@ body.clean #notesPanel{display:none}
           <button data-pick="Keep original" aria-pressed="false">Keep original</button>
           <button data-pick="Revisit" aria-pressed="false">Revisit</button>
         </div>
-        <div class="bar verdictBar"><span id="decision" role="status">No decision</span><button id="undoVote" disabled>Clear</button></div>
+        <div class="bar verdictBar"><span id="decision" role="status">No decision</span><button id="undoAccept" type="button" title="Restore the note, flag and choice from before acceptance" hidden>Undo</button><button id="undoVote" title="Clear the decision and keep the note" disabled>Clear</button></div>
       </div>
 
       <div class="section detail">
@@ -496,7 +498,7 @@ body.clean #notesPanel{display:none}
     <dt><kbd>Esc</kbd></dt><dd>Leave notes, controls guide or clean view</dd>
     <dt><kbd>?</kbd></dt><dd>Show or hide these shortcuts</dd>
   </dl>
-  <p>Notes save as you type in this browser. Use + Frame to tag a moment and TXT to keep a backup. Copy all for Codex puts every take’s feedback on your clipboard.</p>
+  <p>Notes and decisions keep the video playing. Pause with Space outside text fields, or use the pause button. Use + Frame to tag the moment you click. TXT saves all your feedback.</p>
 </dialog>
 <dialog id="copyFallback" aria-labelledby="copyTitle">
   <div class="bar"><h2 id="copyTitle">Copy your notes</h2><button id="closeFallback" aria-label="Close notes preview">✕</button></div>
@@ -714,17 +716,34 @@ function draw(index) {
 }
 function stop() {
   if(touring)stopTour();
+  suspendClock();
+}
+// Changing clips may need a new frame source. Keep the playlist and the
+// user's play/pause choice while the requested pair is being prepared.
+function suspendClock() {
   cancelAnimationFrame(raf);
   $('play').textContent='▶';
   $('play').setAttribute('aria-label','Play');
   if(playing) remember();
   playing=false;
 }
-function seek(i) {stop();draw(i)}
+function rebaseClock(){
+  origin=frame;
+  started=performance.now();
+}
+function seek(i) {
+  if(!take||pending)return;
+  draw(i);
+  if(playing)rebaseClock();
+}
 function play() {
+  if(pending){
+    pending.resume=!(pending.resume||advanceTo);
+    if(!pending.resume){advanceTo='';if(touring)stopTour()}
+    return;
+  }
   if(!take) return;
   if(playing) {stop();return}
-  tools.endVoice();
   playing=true;
   $('play').textContent='Ⅱ';
   $('play').setAttribute('aria-label','Pause');
@@ -874,6 +893,9 @@ function installReviewTools({scope,title,context,play,stop,seek,showClean,collec
   }
   const pickKey=name=>'astra.motion.decision.v1.'+JSON.stringify([scope,name]);
   const transient=new Map(),allPicks=new Map();
+  // Only retain the last resolved feedback in this tab. It never enters
+  // browser storage, a feedback export or a saved comparison.
+  const undoByTake=new Map(),undoAccept=$('undoAccept');
   const votes=Array.from(document.querySelectorAll('[data-pick]'));
   function decision(name){
     if(allPicks.has(name))return allPicks.get(name);
@@ -897,26 +919,56 @@ function installReviewTools({scope,title,context,play,stop,seek,showClean,collec
     for(const b of votes)b.setAttribute('aria-pressed',String(v?.status===b.dataset.pick));
     $('undoVote').disabled=!v;
   }
-  function choose(status){
-    if(selected==null||!context()||!$('busy').hidden)return;
-    stop();
-    const ctx=context();
-    const v=collection?collection.choices.next(selected,status,decision(selected),{
-      build:ctx.view,frame:ctx.frame,camera:text($('cam')),version:$('build').value,angle:$('cam').value,role:ctx.role,point:$('point').value
-    }):status?{status,build:ctx.view,frame:ctx.frame,camera:text($('cam'))}:null;
+  function savePick(v,body){
     allPicks.set(selected,v);
+    if(body!==undefined)notes.value=body;
     try{
       if(v)localStorage.setItem(pickKey(selected),JSON.stringify(v));
       else localStorage.removeItem(pickKey(selected));
+      if(body!==undefined){
+        if(body)localStorage.setItem(storageKey(selected),body);
+        else localStorage.removeItem(storageKey(selected));
+        unsaved.delete(selected);
+      }
       transient.delete(selected);
-    }catch{transient.set(selected,v)}
-    decisionsUI();statusUI();
-    if(status==='More edits'&&(!collection||v?.followup===status))edit();
+    }catch{
+      transient.set(selected,v);
+      if(body!==undefined)unsaved.set(selected,body);
+    }
+    decisionsUI();status();
   }
-  const statusUI=()=>status();
+  function choose(action){
+    const ctx=context();
+    if(selected==null||!ctx||!$('busy').hidden)return;
+    const prior=decision(selected),accept=collection&&action==='Accept New';
+    const v=collection?collection.choices.next(selected,action,prior,{
+      build:ctx.view,frame:ctx.frame,camera:text($('cam')),version:$('build').value,angle:$('cam').value,role:ctx.role,point:$('point').value
+    }):action?{status:action,build:ctx.view,frame:ctx.frame,camera:text($('cam'))}:null;
+    if(accept){
+      if(!v)return;
+      if(voice)endVoice();
+      // A double click must not replace the recoverable note with an empty one.
+      if(!undoByTake.has(selected)||prior?.preferred!=='new'||prior.followup||notes.value){
+        undoByTake.set(selected,{prior,body:notes.value});
+      }
+    }else undoByTake.delete(selected);
+    savePick(v,accept?'':undefined);
+    if(action==='More edits'&&(!collection||v?.followup===action))edit();
+  }
+  undoAccept.onclick=()=>{
+    const undo=undoByTake.get(selected);
+    if(!undo||!$('busy').hidden||notes.value)return;
+    if(voice)endVoice();
+    undoByTake.delete(selected);
+    savePick(undo.prior,undo.body);
+  };
   for(const b of votes)b.onclick=()=>choose(b.dataset.pick);
   $('undoVote').onclick=()=>choose('');
   window.addEventListener('storage',e=>{
+    if(e.key===null)undoByTake.clear();
+    else for(const name of undoByTake.keys()){
+      if(e.key===storageKey(name)||e.key===pickKey(name))undoByTake.delete(name);
+    }
     if(e.key===null||e.key.startsWith('astra.motion.decision.v1.')){
       allPicks.clear();
       for(const [k,v] of transient)allPicks.set(k,v);
@@ -935,8 +987,19 @@ function installReviewTools({scope,title,context,play,stop,seek,showClean,collec
   function entries() {
     return decisionItems();
   }
+  // Keep typing off the expensive full-library export path during playback.
+  let noted;
   function status() {
-    const count=entries().length;
+    undoAccept.hidden=!undoByTake.has(selected);
+    let count;
+    if(collection){
+      if(!noted)noted=new Set(Object.keys(config.takes).filter(name=>read(name).trim()));
+      if(selected!=null){
+        if(notes.value.trim())noted.add(selected);else noted.delete(selected);
+      }
+      count=0;
+      for(const name in config.takes)if(noted.has(name)||decision(name))count++;
+    }else count=entries().length;
     const failed=unavailable||unsaved.size>0||transient.size>0;
     $('saved').textContent=failed?'Unsaved · back up TXT':(notes.value||decision(selected))?'Saved locally':'Autosave on';
     $('saved').classList.toggle('amber',failed);
@@ -945,6 +1008,7 @@ function installReviewTools({scope,title,context,play,stop,seek,showClean,collec
   }
   function store() {
     if(selected==null)return;
+    undoByTake.delete(selected);
     try {
       if(notes.value)localStorage.setItem(storageKey(selected),notes.value);
       else localStorage.removeItem(storageKey(selected));
@@ -980,11 +1044,14 @@ function installReviewTools({scope,title,context,play,stop,seek,showClean,collec
     fit();
   }
   notes.oninput=store;
-  notes.onfocus=()=>stop();
   window.addEventListener('storage',event=>{
     if(selected==null)return;
+    if(event.key===null)noted=null;
+    else if(event.key.startsWith('astra.motion.notes.v1.'))noted=null;
+    else return;
     if(event.key===storageKey(selected) || event.key===null) {
       const next=read(selected);
+      if(voice&&!next)endVoice();
       if(notes.value!==next)notes.value=next;
     }
     status();
@@ -1001,7 +1068,6 @@ function installReviewTools({scope,title,context,play,stop,seek,showClean,collec
     if(!selected)return;
     const wasClean=expanded();
     if(wasClean) showClean(false);
-    stop();
     notes.focus();
     returnToFilm=wasClean;
     notes.setSelectionRange(notes.value.length,notes.value.length);
@@ -1009,7 +1075,6 @@ function installReviewTools({scope,title,context,play,stop,seek,showClean,collec
   $('stampNote').onclick=()=>{
     const info=context();
     if(!info)return;
-    stop();
     const start=notes.selectionEnd;
     const prefix=start && notes.value[start-1]!=='\n'?'\n':'';
     notes.setRangeText(prefix+'['+[info.frame,info.actor,text($('cam')),info.view].join(' · ')+'] ',
@@ -1064,7 +1129,6 @@ function installReviewTools({scope,title,context,play,stop,seek,showClean,collec
     }
     const info=context();
     if(!info||!selected||notes.disabled||!$('busy').hidden)return;
-    stop();
     if(expanded())showClean(false);
     const assist=reason=>{
       endVoice(reason+' '+fallback);
@@ -1252,7 +1316,7 @@ const config=JSON.parse($('audit-config').textContent);
 const who={...config.actors};
 const originalPage='<!doctype html>\n'+document.documentElement.outerHTML.replace($('audit-data').textContent,'[]');
 // astra-collection-controls/v1. Set collection in audit-config for a versioned collection.
-// Opt-in collection choices are independent of review notes and follow-up.
+// Accept New resolves the active request. Other preferences retain the flag.
 function motionChoices(book){
  const names={previous:'Keep Previous',new:'Accept New',original:'Keep Original',latest:'Keep Latest'};
  const byTitle=Object.fromEntries(Object.entries(names).map(([k,v])=>[v,k]));
@@ -1275,6 +1339,7 @@ function motionChoices(book){
   const point={...where,time:new Date().toISOString()};
   if(Object.hasOwn(byTitle,action)){
     preferred=byTitle[action];selectedAt=point;
+    if(action==='Accept New'){followup='';requestedAt=null}
   }else if(action==='Undecided'){
     preferred=null;selectedAt=null;
   }else if(action==='More edits'||action==='Revisit'){
@@ -1384,11 +1449,14 @@ function installCollection(){
  for(const name of ['Keep Previous','Accept New','Keep Original','Keep Latest','More edits','Revisit','Undecided']){
   const b=el('button',{type:'button'},name);
   b.dataset.pick=name;b.setAttribute('aria-pressed','false');
-  b.title=['More edits','Revisit'].includes(name)?'Toggle follow-up. Keeps your preferred version and note.':
+  b.title=name==='Accept New'?'Accept the new version and clear this take’s note and follow-up. Undo restores them.':
+    ['More edits','Revisit'].includes(name)?'Toggle follow-up. Keeps your preferred version and note.':
     name==='Undecided'?'Remove preference. Keep any request and note.':'Choose this version regardless of which recording is on screen.';
   menu.append(b);
  }
  const bar=el('div',{id:'bookBar'});
+ const tip=el('p',{},'Accept New clears this take’s note and follow-up. Undo restores both and your previous choice until you edit the take again or reload.');
+ $('shortcuts').append(tip);
  const backup=el('button',{className:'primary',id:'bookBackup'},live?'All selections ↓':'Selection ↓');
  backup.title='Export choices, revision notes and pending decisions as JSON';
  const copy=el('button',{id:'copyClaude'},'Copy for Claude');
@@ -1630,13 +1698,14 @@ function showReview(cues){
   $('reviewCues').replaceChildren();
   for(const cue of cues){
     const button=jumpButton('reviewCues',cue.frame,()=>{
-      stop();
+      if(pending)return;
       actor=cue.actor;
       frame=cue.frame;
       const available=pointsFor(actor);
       const key=available.includes(cue.point)?cue.point:'pelvis';
       fill('point',available,k=>markers[k],key);
       inspect();
+      if(playing)rebaseClock();
     });
     button.append(cue.text);
     button.title=frameLabel(cue.frame)+' · '+who[cue.actor];
@@ -1756,7 +1825,14 @@ function playSequence(fromStart){
   tourUI();
   play();
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&touring)stop()});
+// Background tabs may throttle animation frames. Never change the user's
+// playback choice, restart a paused clip or skip a playlist on return.
+document.addEventListener('visibilitychange',()=>{
+  if(!take||pending)return;
+  if(document.hidden)remember();
+  else if(playing)rebaseClock();
+});
+window.addEventListener('pagehide',()=>{if(take&&!pending)remember()});
 listButton.onclick=()=>{
   if(touring){stop();return}
   if(!pausedList&&filtered.at(-1)===take?.spec.name&&frame===last()){
@@ -1821,11 +1897,16 @@ function initFilters(){
 let inputWait;
 function runSearch(first=false){
   clearTimeout(inputWait);
-  if(touring)stop();
-  stopTour(true);
   reduceList();
+  if(!touring||filtered.length<2)stopTour(true);
   if(!filtered.length){$('found').textContent='No matches · clear search';return}
   const k=first?filtered[0]:filtered.includes(take?.spec.name)?take.spec.name:filtered.find(x=>takeInfo(x).group===group)||filtered[0];
+  if(!pending&&k===take?.spec.name){
+    fill('take',filtered,shortName,k);
+    tools.refresh(!!take.images);
+    remember();
+    return;
+  }
   activate({take:k,cam:$('cam').value,build:config.candidate},false);
 }
 // Searching or choosing a group inspects the whole library.
@@ -1839,6 +1920,7 @@ function releaseFilm(){
 }
 function busy(flag,message){
   $('busy').hidden=!flag;
+  $('undoAccept').disabled=flag;
   $('dictate').disabled=flag; if(flag)tools.endVoice();tourUI();
   $('feedback').textContent=message||'';
   $('load').hidden=!flag;
@@ -1912,6 +1994,7 @@ async function openFilm(wanted,keep,resume){
       while(recent.size>2)recent.delete(recent.keys().next().value);
     }
     if(serial!==nonce)return;
+    resume=pending.resume;
     pending=null;library=clips;loadedPair=id;busy(false);
     if(!o.recorded&&!keep&&!resume){
       const hit=clips[0].frames.findIndex(f=>f.events.some(e=>['player:hitDragon','combat:flash','dragon:attack','player:parry','player:plungeHit'].includes(e.type)));
@@ -1919,7 +2002,7 @@ async function openFilm(wanted,keep,resume){
       keep=true;
     }
     showTake(wanted,keep);
-    if(resume)play();
+    if(resume&&!playing)play();
   }catch(e){
     if(serial!==nonce)return;
     $('renderError').hidden=false;
@@ -1931,14 +2014,14 @@ async function openFilm(wanted,keep,resume){
 $('retryFilm').onclick=()=>{if(pending)openFilm(pending.wanted,pending.keep,pending.resume)};
 function activate(wanted={},keep=false) {
   tools.endVoice();
-  if(advanceTo!==wanted.take)stopTour(true);
+  if(advanceTo!==wanted.take&&!touring)stopTour(true);
   if(!useCatalog())return showTake(wanted,keep);
   let k=wanted.take;
   if(!filtered.includes(k))k=filtered[0]||allNames()[0];
   const cam=Object.hasOwn(config.cameras,wanted.cam)?wanted.cam:Object.keys(config.cameras)[0];
-  const resume=playing;
+  const resume=playing||!!pending?.resume;
   if(loadedPair===k+'-'+cam&&!pending)return showTake({...wanted,take:k,cam},keep);
-  stop();
+  suspendClock();
   fill('take',filtered,shortName,k);
   fill('cam',Object.keys(config.cameras),x=>named(config.cameras,x),cam);
   openFilm({...wanted,take:k,cam},keep,resume);
@@ -1952,7 +2035,7 @@ window.addEventListener('hashchange',()=>{
 
 function showTake(wanted={},keep=false) {
   const resume=playing;
-  stop();
+  suspendClock();
   fill('take',filtered.length?filtered:allNames(),shortName,wanted.take);
   const byName=library.filter(c=>c.spec.name===$('take').value);
   fill('build',byName.map(c=>c.spec.build),k=>named(config.builds,k),wanted.build);
@@ -2020,7 +2103,7 @@ function download(name,contents,type) {
 }
 $('take').onchange=()=>activate({...(take?state():config.start),take:$('take').value,cam:$('cam').value});
 $('cam').onchange=$('build').onchange=()=>activate({...state(),build:$('build').value,cam:$('cam').value},true);
-$('record').onclick=()=>{stop();$('upload').click()};
+$('record').onclick=()=>$('upload').click();
 $('upload').onchange=async e=>{
   const files=Array.from(e.target.files);
   e.target.value='';
@@ -2039,13 +2122,12 @@ $('upload').onchange=async e=>{
   }catch(err){info('Could not open JSON. '+err.message,true)}
 };
 $('copy').onclick=async()=>{
-  stop();
-  try {await navigator.clipboard.writeText(link());$('copy').textContent='Link copied'}
-  catch {info('Copy this local frame link · '+link())}
+  const url=link();
+  try {await navigator.clipboard.writeText(url);$('copy').textContent='Link copied'}
+  catch {info('Copy this local frame link · '+url)}
   setTimeout(()=>$('copy').textContent='Copy frame link',1800);
 };
 $('save').onclick=()=>{
-  stop();
   const {images,...data}=take;
   const defaults=Object.hasOwn(config.takes,take.spec.name)?config.takes[take.spec.name]:{};
   const review={...data.review,guide:reviewCues(defaults),changes:$('changeCopy').textContent};
@@ -2054,7 +2136,17 @@ $('save').onclick=()=>{
   download(['motion',take.spec.build,take.spec.name,take.spec.angle,actor,frameLabel(frame)].join('-')+'.json',JSON.stringify(report),'application/json');
 };
 $('pack').onclick=async()=>{
-  stop();
+  // Freeze the export, not the viewer. A loop or a playlist can advance
+  // while both full-resolution tracks are being read.
+  const filename='audit-'+take.spec.name+'-'+frameLabel(frame)+'.html';
+  const snapshot={...config,start:state(),recorder:false,playRoot:null,reviewLists:undefined,startList:undefined};
+  if(config.recorder)snapshot.takes={[take.spec.name]:{...config.takes[take.spec.name],changes:$('changeCopy').textContent}};
+  if(bookInterface&&config.recorder){
+   const def=snapshot.takes[take.spec.name];
+   def.history={...def.history,record:[]};
+   snapshot.indexRoot=null;
+   snapshot.bookScope=[...config.bookScope,'offline',take.spec.name,take.spec.angle];
+  }
   const replace=(page,id,value,indent=0)=>{
     const marker='id="'+id+'">';
     const start=page.indexOf(marker)+marker.length;
@@ -2076,16 +2168,8 @@ $('pack').onclick=async()=>{
     packed.push(images.length?{...c,images}:c);
    }
   }catch(e){info('Offline save failed. '+e.message,true);return}finally{$('pack').disabled=false}
-  const snapshot={...config,start:state(),recorder:false,playRoot:null,reviewLists:undefined,startList:undefined};
-  if(config.recorder)snapshot.takes={[take.spec.name]:{...config.takes[take.spec.name],changes:$('changeCopy').textContent}};
-  if(bookInterface&&config.recorder){
-   const def=snapshot.takes[take.spec.name];
-   def.history={...def.history,record:[]};
-   snapshot.indexRoot=null;
-   snapshot.bookScope=[...config.bookScope,'offline',take.spec.name,take.spec.angle];
-  }
   const next=replace(replace(originalPage,'audit-config',snapshot,2),'audit-data',packed);
-  download('audit-'+take.spec.name+'-'+frameLabel(frame)+'.html',next,'text/html;charset=utf-8');
+  download(filename,next,'text/html;charset=utf-8');
 };
 
 try {
@@ -2110,7 +2194,7 @@ try {
   $('feedback').textContent='Could not open the embedded review. '+e.message;
 }
 
-$('point').onchange=()=>{if(take){if(!shown.pointer)$('pointer').click();trackPoint($('point').value);seek(frame)}};
+$('point').onchange=()=>{if(take){if(!shown.pointer)$('pointer').click();trackPoint($('point').value);draw(frame)}};
 for(const key of Object.keys(who)) $(key).onclick=()=>{
   if(actor===key) return;
   actor=key;
@@ -2126,7 +2210,7 @@ $('prev').onclick=()=>seek(frame-1);
 $('next').onclick=()=>seek(frame+1);
 $('scrub').oninput=e=>seek(+e.target.value);
 $('play').onclick=play;
-$('rate').onchange=()=>{if(playing){stop();play()}};
+$('rate').onchange=()=>{if(playing)rebaseClock()};
 
 </script>
 </body>

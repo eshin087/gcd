@@ -56,8 +56,8 @@ export function downloadFeedback(text){
 
 // Shared by the live viewer and the self-contained audit. Store plain text
 // per take, independently of build, camera, actor and exact-frame URLs.
-export function installReviewTools({scope,title,context,play,stop,seek,showClean,stepStop,showReview,catalog,decision,changeView,nextOpen,choose}) {
-  const voice=installLabVoice({context,stop,showClean});
+export function installReviewTools({scope,title,context,play,seek,showClean,stepStop,showReview,catalog,decision,changeView,nextOpen,choose}) {
+  const voice=installLabVoice({context,showClean});
   const $=id=>document.getElementById(id);
   const picker=$('take'), notes=$('takeNotes'), help=$('shortcuts');
   const expanded=()=>document.body.classList.contains('clean');
@@ -110,7 +110,6 @@ export function installReviewTools({scope,title,context,play,stop,seek,showClean
     status();
   }
   notes.oninput=store;
-  notes.onfocus=()=>stop();
   window.addEventListener('storage',event=>{
     if(selected==null)return;
     if(event.key!==null&&!event.key.startsWith('astra.motion.notes.v1.'))return;
@@ -133,7 +132,6 @@ export function installReviewTools({scope,title,context,play,stop,seek,showClean
     if(!selected)return;
     const wasClean=expanded();
     if(wasClean) showClean(false);
-    stop();
     notes.focus();
     returnToFilm=wasClean;
     notes.setSelectionRange(notes.value.length,notes.value.length);
@@ -141,7 +139,6 @@ export function installReviewTools({scope,title,context,play,stop,seek,showClean
   $('stampNote').onclick=()=>{
     const info=context();
     if(!info)return;
-    stop();
     const start=notes.selectionEnd;
     const prefix=start && notes.value[start-1]!=='\n'?'\n':'';
     notes.setRangeText(prefix+'['+[info.frame,info.actor,text($('cam')),info.view].join(' · ')+'] ',
@@ -289,7 +286,7 @@ export function installReviewTools({scope,title,context,play,stop,seek,showClean
 
 // Astra Motion Lab. Keep notes on the page's existing per-take input
 // path. The browser's Auto frame preference is shared across this origin.
-export function installLabVoice({context,stop,showClean,dictationLanguage}){
+export function installLabVoice({context,showClean,dictationLanguage}){
   const $=id=>document.getElementById(id);
   const notes=$('takeNotes'),picker=$('take'),stamp=$('stampNote');
   // Older engines lack field-sizing. Reserve the panel height while measuring
@@ -371,7 +368,6 @@ export function installLabVoice({context,stop,showClean,dictationLanguage}){
     }
     const info=context();
     if(!info||!picker.value||notes.disabled||mic.disabled||!$('busy').hidden)return;
-    stop();
     if(expanded()){
       if(showClean)showClean(false);
       else $('stage').click();

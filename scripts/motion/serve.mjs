@@ -1,3 +1,4 @@
+import {checkTemplate} from './template.mjs';
 // Read-only playback. The network option exposes only the viewer and the
 // manifest's own recordings. No checkout, paths, game saves or review notes.
 import http from 'node:http';
@@ -18,6 +19,7 @@ const types={'.svg':'image/svg+xml','.js':'text/javascript; charset=utf-8','.css
   '.json':'application/json; charset=utf-8','.gz':'application/json; charset=utf-8'};
 
 export function createReview(dir){
+  checkTemplate(false);
   const root=fs.realpathSync.native(dir);
   const file=path.join(root,'library.json');
   const manifest=JSON.parse(fs.readFileSync(file,'utf8'));
