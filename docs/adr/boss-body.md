@@ -34,7 +34,10 @@ traced to the first wrong frame. The causes are shared, in the duelist engine, n
   `b` the same with a bigger body in the attacks, because the game's camera looks 58 degrees down on a man 100 - 150 px tall.
 - **It is drawn, not played.** The animator poses the plain body, every gameplay point is read off it, then the layer
   goes on and comes off again before the next frame, as `react.js` does. The striking hand is on the move's own path
-  from the drive on and exactly on it at the contact. `chain` and `hold` leave whole fights identical. `lunge`, `steps` and `foot`
+  from the drive on and exactly on it at the contact, and its arm is as long there as the move has it (6 degrees more bent at
+  most, of 228 blows): his trunk stays an arm behind that hand, up to 20 cm, and past the contact the hand goes on ahead of
+  him. Only a hand that goes out with the blow is held to its path; one drawn back to the hip goes with the chest.
+  `chain` and `hold` leave whole fights identical. `lunge`, `steps` and `foot`
   change how the root travels between the same two places in the same time; every blow of the 151 first-phase attacks
   lands at the moment it did.
 - **What the player reads in a wind-up stays.** The body goes back, the tell does not: a thrust's point stays on the hero (10
@@ -49,12 +52,12 @@ traced to the first wrong frame. The causes are shared, in the duelist engine, n
 
 **Consequences.**
 
-- With the switch on (today → `b`): feet slide 406 → 25 cm an attack on Shen Hui, 427 → 46 on Varr Nihil, 306 → 27 on Lu
-  Wusheng, 252 → 95 on Wen Yao, 123 → 6 on Bai Wuji, 104 → 18 on Anselm; level on Tian Lei and Halcyon, 22 → 31 on Xin
+- With the switch on (today → `b`): feet slide 406 → 24 cm an attack on Shen Hui, 427 → 47 on Varr Nihil, 306 → 27 on Lu
+  Wusheng, 252 → 96 on Wen Yao, 123 → 6 on Bai Wuji, 104 → 19 on Anselm; level on Tian Lei and Halcyon, 22 → 30 on Xin
   Yi. Knocked back, feet slide 0.06 - 0.22 m. In all 212 blows thrown with both feet on the floor the front one is down and in
   its place as the blow lands. The back ankle bends more than 50 degrees in 0 - 3 % of its frames, the front one never where the
   move itself does not. Frames in which a joint
-  jumps by 30 cm or more in the first-phase attacks: 195 → 126 for all nine together.
+  jumps by 30 cm or more in the first-phase attacks: 195 → 132 for all nine together.
 - Where the drawn body is read by play, it moves with the drawing: shots and beams leave from drawn points (Halcyon's
   glare, Anselm's guns), so their start moves by a few centimetres.
 - A fight with `turn`, `joins` or `ground` on drifts from the same fight without them after some seconds (the hero's

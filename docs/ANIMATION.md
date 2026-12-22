@@ -249,6 +249,12 @@ snaps. Check your reading against their eye early, with a film of what you think
     his hips over his feet (a step comes down under him; a long way is two even steps). All three broke in the first version
     with every number green: after a change to the body look at the other hand, the blade's aim, the balance, the front foot and
     the front knee.
+  - **A body that comes up behind a hand held to its path folds the arm.** Straight punches landed with the elbow 10 - 20 degrees
+    more bent than the move has it (45 at worst), again with every number green. Keep his trunk an arm behind the hand that
+    strikes (20 cm at most) and let that hand go on ahead of him past the contact. Measure the elbow at the blow.
+  - **Hold only a hand that goes out.** 15 of the 18 blows named `palms` are one hand's, the other drawn back to the hip or resting
+    behind him: holding both to their paths let through no more than 0 - 59 % of the body. Ask the clip which hands move with
+    the blow.
   - **A pose looked at is a pose remembered.** The contact search poses the body at the blow to come and puts the joints back,
     but the animator's memory (which side an elbow and a knee are on, the neck's turn, the cloth) stayed at the blow's:
     0.14 s before every close blow the elbow jumped about 30 cm. Save and put back the memory with the pose (`keepMind`).
