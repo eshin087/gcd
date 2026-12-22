@@ -154,6 +154,7 @@ const TASKS = [
   ['servecheck', ['tests/servecheck.mjs', '.'], {}, 1],
   ['gatecheck', ['tests/gatecheck.mjs', '.'], {}, 1],
   ['movecheck', ['tests/movecheck.mjs', '.'], {}, 1],
+  ['motioncheck', ['tests/motioncheck.mjs', '.'], {}, 1],
   ['synccheck', ['tests/synccheck.mjs', '.'], {}, 5],
   ['pagecheck', ['tests/pagecheck.mjs', '.'], {}, 1],
   // the reach bar (ADR-304): every boss's blows on the hero, drawn where they land; each suite's `reachbar` on its own
