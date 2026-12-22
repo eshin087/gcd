@@ -514,6 +514,7 @@ export class WjFx extends AscFx {
     if (!point || !Number.isFinite(point.x + point.y + point.z)) return;
     const d = this.d, S = this._shell(d);
     if (!S.ok) return;
+    this.game.fx?.astra?.pass('@boss')?.strike?.('sigil', point.x, point.y, point.z);
     const dx = fin(dir?.x), dz = fin(dir?.z);
     // (a free ripple, else the oldest)
     let r = this._ripples[0];
@@ -883,6 +884,13 @@ export class WjFx extends AscFx {
     if (!this.fire || !Number.isFinite(x + y + z) || !(l > 1e-4)) return;
     const ux = dx / l, uz = dz / l, L = landed ? 3.2 : 8, A = this._axes();
     this._crimson(1.2);
+    const astra = this.game.fx?.astra?.pass('@boss');
+    if (astra?.revision >= 9 && (astra.signatures?.fired === 'darkSpark' || (astra.revision===11 && astra.signatures?.fired==='doubleSpark'))) {
+      astra.spark?.(x, y, z, ux, uz, landed);
+      this._light({ x, y, z, color: L_CRIMSON, intensity: landed ? 3 : 2.4, radius: 7, life: 0.22, fade: 0.2 });
+      this._say('wjSpark', x, z, landed ? 1 : 0);
+      return;
+    }
     // the line: black-red lightning along the punch, two strands
     for (let s = 0; s < 2; s++) {
       let px = x, py = y, pz = z;

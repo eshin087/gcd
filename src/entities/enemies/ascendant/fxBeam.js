@@ -30,15 +30,22 @@ const BODY_A = [-0.62, -0.21, 0.21, 0.62];
  * The beam's body a → b this frame. o: { muzzle (draw the bulb), light (a key for its light, or
  * null), floor (light the floor under it), flies (licks and sparks off it) }.
  */
-function beamBody(F, ax, ay, az, bx, by, bz, w, k, dt, form, o) {
+function beamBody(F, ax, ay, az, bx, by, bz, w, k, dt, form, o, inkGain = 1) {
   const dx = bx - ax, dy = by - ay, dz = bz - az, L = Math.hypot(dx, dy, dz);
   if (!(L > 0.3)) return;
   const ux = dx / L, uy = dy / L, uz = dz / L;
   const style = F.look('ascBeam'), braid = style === 'b';
   const t = F._now(), A = F._axes(), C = F._across(dx, dy, dz), cx = C.x, cy = C.y, cz = C.z;
   const S = F._screen(ax, ay, az), row = S.ok ? S.mpp * S.ch : 0.22;
-  const hw = 0.5 * w * Math.sqrt(k), life = F._frame();
-  if (life > 0) {
+  // Static heat on the *rendered* step only. During a clash the
+  // simulation steps can be far shorter than a particle's minimum
+  // lifetime. The legacy hold can skip frames after drawing once.
+  const held = F._frame(), live = inkGain !== 1;
+  const stamp = live ? -1 : 0; // ONE_FRAME in duelist/fx
+  const hw = 0.5 * w * Math.sqrt(k), life = live ? stamp : held;
+  if (live ? F.game.visualStep !== false : life > 0) {
+    const unattenuated = k;
+    k *= inkGain;
     // the core, written on the grid: lines one letter row apart
     let half = Math.max(0, Math.min(3, Math.round((0.36 * w * k) / (2 * row))));
     if (braid) half = Math.max(0, Math.min(1, half - 1));
@@ -51,7 +58,7 @@ function beamBody(F, ax, ay, az, bx, by, bz, w, k, dt, form, o) {
     for (let j = -half; j <= half; j++) {
       const aj = Math.abs(j), h = (aj === 0 ? (hot ? (braid ? 1.12 : 1.22) : 0.95) : aj === 1 ? 0.6 : aj === 2 ? 0.45 : 0.3) * kc;
       const off = j * row * 0.98;
-      F._ink(ax + ux * s0 + cx * off, ay + uy * s0 + cy * off, az + uz * s0 + cz * off, bx + cx * off, by + cy * off, bz + cz * off, 0, h, 0, h * 0.9, 0, aj === 0 && hot ? K_STEEL : K_VOID);
+      F._ink(ax + ux * s0 + cx * off, ay + uy * s0 + cy * off, az + uz * s0 + cz * off, bx + cx * off, by + cy * off, bz + cz * off, stamp, h, 0, h * 0.9, 0, aj === 0 && hot ? K_STEEL : K_VOID);
     }
     // the body: stations along it, its width swelling in bulges that run out, its edge boiling
     const step = Math.max(0.28, L / 110), n = Math.ceil(L / step), roll = Math.floor(t * 14);
@@ -63,17 +70,20 @@ function beamBody(F, ax, ay, az, bx, by, bz, w, k, dt, form, o) {
       if (s > L) break;
       const flow = Math.sin(s * 0.85 - t * 24), taper = Math.min(1, 0.5 + s / 1.6) * (1 - 0.45 * Math.max(0, (s - (L - 0.7)) / 0.7));
       const hf = hw * taper * (0.86 + 0.14 * flow);
+      // The strip and its cutoff never move. Travel in the incandescent
+      // middle reads as compressions riding a slower outer envelope.
+      const crest = live && o.muzzle && hw > 1.3 ? 0.98 + 0.42 * flow : 1;
       const x0 = ax + ux * s, y0 = ay + uy * s, z0 = az + uz * s;
       if (!braid) {
         for (let q = 0; q < 4; q++) {
           const b = BODY_A[q], jit = (hash(i * 3.7 + q * 11.1 + roll * 0.71) - 0.5) * 0.24 * hf;
-          const off = b * hf + jit, h = (0.2 + 0.05 * flow + 0.07 * (1 - Math.abs(b))) * k * ov;
+          const off = b * hf + jit, h = (0.2 + 0.05 * flow + 0.07 * (1 - Math.abs(b))) * k * ov * crest;
           F._blob(x0 + cx * off, y0 + cy * off, z0 + cz * off, 0, 0, 0, life, hf * 0.95, hf * 0.95, h, h, K_VOID);
         }
       } else {
         for (let st = 0; st < 2; st++) {
           const ph = s * 1.9 - t * 18 + st * Math.PI, sn = Math.sin(ph), front = Math.cos(ph);
-          const off = 0.72 * hf * sn, sz = 0.5 * hf + 0.18, h = (0.55 + 0.35 * Math.max(0, front)) * k * ovb;
+          const off = 0.72 * hf * sn, sz = 0.5 * hf + 0.18, h = (0.55 + 0.35 * Math.max(0, front)) * k * ovb * crest;
           F._blob(x0 + cx * off, y0 + cy * off, z0 + cz * off, 0, 0, 0, life, sz, sz, h, h, K_VOID);
         }
         const h0 = (0.2 + 0.05 * flow) * k * ov;
@@ -88,7 +98,7 @@ function beamBody(F, ax, ay, az, bx, by, bz, w, k, dt, form, o) {
       const s = ((t * sp + j / P) % 1) * L;
       if (s < 0.6) continue;
       const hf = hw * Math.min(1, 0.5 + s / 1.6) * 1.12, x0 = ax + ux * s, y0 = ay + uy * s, z0 = az + uz * s;
-      F._ink(x0 - cx * hf, y0 - cy * hf, z0 - cz * hf, x0 + cx * hf, y0 + cy * hf, z0 + cz * hf, 0, 0.9 * k, 0, 0.9 * k, 0, K_VOID);
+      F._ink(x0 - cx * hf, y0 - cy * hf, z0 - cz * hf, x0 + cx * hf, y0 + cy * hf, z0 + cz * hf, stamp, 0.9 * k, 0, 0.9 * k, 0, K_VOID);
     }
     // the bulb at the muzzle: a disc of light, a white heart, rays turning in it
     if (o.muzzle) {
@@ -101,9 +111,10 @@ function beamBody(F, ax, ay, az, bx, by, bz, w, k, dt, form, o) {
       for (let j = 0; j < 6; j++) {
         const a = t * 3 + (j / 6) * TAU + (hash(j + rf) - 0.5) * 0.4, len = R * (1.5 + 0.8 * hash(j * 3 + rf));
         const ex = A.rx * Math.cos(a) + A.ux * Math.sin(a), ey = A.ry * Math.cos(a) + A.uy * Math.sin(a), ez = A.rz * Math.cos(a) + A.uz * Math.sin(a);
-        F._ink(mx + ex * R * 0.5, my + ey * R * 0.5, mz + ez * R * 0.5, mx + ex * len, my + ey * len, mz + ez * len, 0, 0.8 * k, 0, 0.3 * k);
+        F._ink(mx + ex * R * 0.5, my + ey * R * 0.5, mz + ez * R * 0.5, mx + ex * len, my + ey * len, mz + ez * len, stamp, 0.8 * k, 0, 0.3 * k);
       }
     }
+    k = unattenuated;
   }
   if (o.flies && dt > 0) {
     // licks of heat torn off its edges, sparks
@@ -137,8 +148,8 @@ function beamBody(F, ax, ay, az, bx, by, bz, w, k, dt, form, o) {
 }
 
 /** The lit beam this frame (AscFx.beam). */
-export function drawBeam(F, ax, ay, az, bx, by, bz, w, k, dt, form) {
-  beamBody(F, ax, ay, az, bx, by, bz, w, k, dt, form, BEAM_O);
+export function drawBeam(F, ax, ay, az, bx, by, bz, w, k, dt, form, inkGain = 1) {
+  beamBody(F, ax, ay, az, bx, by, bz, w, k, dt, form, BEAM_O, inkGain);
   // the third form's beam crackles: arcs along its length now and then
   if (form >= 3 && dt > 0 && F.lr() < dt * 7 * k) {
     const L = Math.hypot(bx - ax, by - ay, bz - az), s0 = F.lrand(0.1, 0.8), s1 = Math.min(1, s0 + F.lrand(1.5, 3.5) / Math.max(1, L));
@@ -350,7 +361,8 @@ export function drawSplit(F, S, dt) {
   const k = fade * Math.min(1, S.t / 0.08), th = 0.2 + 0.04 * Math.sin(S.t * 9);
   for (let sd = -1; sd <= 1; sd += 2) {
     const c = Math.cos(th * sd), s = Math.sin(th * sd), vx = S.dx * c - S.dz * s, vz = S.dx * s + S.dz * c;
-    beamBody(F, S.x + vx * 0.7, S.y, S.z + vz * 0.7, S.x + vx * S.len, S.y, S.z + vz * S.len, 1.3, k, dt, S.form, SPLIT_O);
+    const gain = F.game.fx?.astra?.pass('fx-ascClash')?.partBeam?.(sd, vx, vz, k);
+    beamBody(F, S.x + vx * 0.7, S.y, S.z + vz * 0.7, S.x + vx * S.len, S.y, S.z + vz * S.len, 1.3, k, dt, S.form, SPLIT_O, gain);
     // the V: white lines where the beam is parted
     F._ink(S.x + vx * 0.25, S.y, S.z + vz * 0.25, S.x + vx * 1.8, S.y, S.z + vz * 1.8, 0, 1.42 * k, 0, 1.0 * k);
   }

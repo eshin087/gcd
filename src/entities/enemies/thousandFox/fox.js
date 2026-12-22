@@ -330,6 +330,7 @@ export class ThousandFox extends Duelist {
     } else if (D.pearl === 'great') {
       const r = D.zone?.r ?? 3.4;
       W?.impact?.(this.position.x, this.position.z, r, WT.greatPearl, o);
+      this.game.fx?.astra?.pass('greatPearl')?.pearlBreak?.('greatPearl',this.position.x,this.position.z,r);
       this.fx.greatBurst?.(this.position.x, this.position.z, r);
       this.clones.popWithin(this.position.x, this.position.z, r, 'pearl');
     }

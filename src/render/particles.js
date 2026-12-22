@@ -67,10 +67,15 @@ export class GlyphParticles {
         void main() {
           float c = cos(iData.z), s = sin(iData.z);
           vec2 p = position.xy * vec2(1.0, 1.0 + iData.w);
+          // An outward warning stroke keeps its world origin. Apply the
+          // radius along the local Y axis of the glyph in the current view.
+          bool cue = iData.w <= -2.0;
+          if (cue) p.y = position.y * 2.22 + (-2.0 - iData.w) / max(0.001, iData.x);
           p = vec2(c * p.x - s * p.y, s * p.x + c * p.y);
           vec3 wp = iPos + (uCamRight * p.x + uCamUp * p.y) * iData.x;
           vec4 mv = viewMatrix * vec4(wp, 1.0);
-          vViewZ = -mv.z;
+          // The warning can show through its own wing, like the native glint.
+          vViewZ = -mv.z - (cue ? 3.5 : 0.0);
           gl_Position = projectionMatrix * mv;
           vUv = uv;
           vColor = iColor;
@@ -131,7 +136,9 @@ export class GlyphParticles {
     const c1 = o.colorEnd ?? c0;
     d[k] = o.x ?? 0; d[k + 1] = o.y ?? 0; d[k + 2] = o.z ?? 0;
     d[k + 3] = o.vx ?? 0; d[k + 4] = o.vy ?? 0; d[k + 5] = o.vz ?? 0;
-    d[k + 6] = 0; d[k + 7] = Math.max(0.01, o.life ?? 1);
+    // Same single-print contract as the fire field. A held point follows
+    // the final pose even on a frame built from several simulation steps.
+    d[k + 6] = 0; d[k + 7] = o.oneFrame ? -1 : Math.max(0.01, o.life ?? 1);
     d[k + 8] = o.size ?? 0.4; d[k + 9] = o.sizeEnd ?? (o.size ?? 0.4);
     d[k + 10] = c0[0]; d[k + 11] = c0[1]; d[k + 12] = c0[2];
     d[k + 13] = c1[0]; d[k + 14] = c1[1]; d[k + 15] = c1[2];
@@ -140,6 +147,17 @@ export class GlyphParticles {
     d[k + 19] = o.rot ?? 0; d[k + 20] = o.spin ?? 0;
     d[k + 21] = o.drag ?? 0; d[k + 22] = o.gravity ?? 0;
     d[k + 23] = o.flicker ?? 0; d[k + 24] = prnd() * 100; d[k + 25] = o.stretch ?? 0;
+    return i;
+  }
+
+  // For brief, fixed-centre warning strokes only. Keep the position at
+  // the event. Use the unused flicker and stretch fields for -speed and
+  // initial radius. No additional buffers, material, upload or draw call.
+  warningStroke(o, radius, speed) {
+    const i = this.spawn(o);
+    if (i < 0) return i;
+    this.data[i * FIELDS + 23] = -speed;
+    this.data[i * FIELDS + 25] = radius;
     return i;
   }
 
@@ -165,6 +183,13 @@ export class GlyphParticles {
     let w = 0;
     for (let i = 0; i < this.count; i++) {
       const k = i * FIELDS;
+      if (d[k + 7] <= 0) {
+        if (d[k + 7] === 0 && dt > 0) continue;
+        if (w !== i) d.copyWithin(w * FIELDS, k, k + FIELDS);
+        d[w * FIELDS + 7] = 0;
+        w++;
+        continue;
+      }
       const age = d[k + 6] + dt;
       if (age >= d[k + 7]) continue;
       if (w !== i) d.copyWithin(w * FIELDS, k, k + FIELDS);
@@ -188,7 +213,7 @@ export class GlyphParticles {
     const P = this.iPos.array, D = this.iData.array, C = this.iColor.array;
     for (let i = 0; i < w; i++) {
       const k = i * FIELDS;
-      const t = d[k + 6] / d[k + 7];
+      const t = d[k + 7] === 0 ? 0 : d[k + 6] / d[k + 7];
       P[i * 3] = d[k]; P[i * 3 + 1] = d[k + 1]; P[i * 3 + 2] = d[k + 2];
       D[i * 4] = d[k + 8] + (d[k + 9] - d[k + 8]) * t;
       D[i * 4 + 1] = d[k + 18];
@@ -196,6 +221,11 @@ export class GlyphParticles {
       D[i * 4 + 3] = d[k + 25];
       let a = d[k + 16] + (d[k + 17] - d[k + 16]) * t;
       if (d[k + 23] > 0) a *= 1 - d[k + 23] * (0.5 + 0.5 * Math.sin(time * 23 + d[k + 24]));
+      else if (d[k + 23] < 0) {
+        // Ease to rest over the original life. GPU stretch values below
+        // -1 have no ordinary geometric meaning. -2 marks radial motion.
+        D[i * 4 + 3] = -2 - d[k + 25] + d[k + 23] * d[k + 6] * (1 - 0.5 * t);
+      }
       C[i * 4] = d[k + 10] + (d[k + 13] - d[k + 10]) * t;
       C[i * 4 + 1] = d[k + 11] + (d[k + 14] - d[k + 11]) * t;
       C[i * 4 + 2] = d[k + 12] + (d[k + 15] - d[k + 12]) * t;

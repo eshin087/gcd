@@ -317,6 +317,7 @@ export class Untouched extends Duelist {
     this.object3d.rotation.y = this.yaw;
     this.anim.teleported?.();
     this.fx.vanish?.(this, x0, z0, this.position.x, this.position.z, 1);
+    this.game.fx?.astra?.pass('@boss')?.depart?.(this, x0, z0);
     this.fx.blinkIn?.(this);
   }
 

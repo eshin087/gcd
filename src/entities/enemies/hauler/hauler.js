@@ -209,6 +209,7 @@ export class Hauler {
       this._swapT = 1;
       this._swapOn = true;
     }
+    if (g.fx?.astra?.pass('cannon')?.revision >= 8) this.cannonVisual = new CannonVisual(this, add);
     root.visible = false;
     g.scene?.add?.(root);
     root.updateMatrixWorld(true);
@@ -655,5 +656,134 @@ export class Hauler {
     // (the heels: the block's ankles; the Tripo body's own when it is drawn)
     for (let s = 0; s < 2; s++) J[s ? 'anR' : 'anL'].localToWorld(P.heel[s].set(0, -0.4, -0.2));
     if (this.tripo?.shown) this.tripo.points(P);
+  }
+}
+
+class CannonVisual {
+  constructor(h, add) {
+    this.h = h;
+    const t = h.tripo;
+    const bone = (name, fallback) => t ? t.bones[t.index[name]] : h.J[fallback];
+    this.upper = bone('RightArm', 'shR');
+    this.lower = bone('RightForeArm', 'elR');
+    this.hand = bone('RightHand', 'fistR');
+    // Only the geometry follows these offsets. The joint hierarchy is unchanged.
+    this.segments = [this.upper, this.lower, this.hand].map(b => {
+      const art = new THREE.Group();
+      art.matrixAutoUpdate = false;
+      for (const mesh of b.children.slice()) if (mesh.isMesh) art.add(mesh);
+      b.add(art);
+      return art;
+    });
+    // A recessed sleeve and bevelled lip in the existing rigid batch. Its open
+    // end is at (0,0,0), looking through the centre along local +Y.
+    const profile = [
+      [0.19, -0.55], [0.19, -0.34], [0.14, -0.31], [0.14, -0.17],
+      [0.185, -0.14], [0.185, -0.025], [0.16, 0], [0.098, 0], [0.098, -0.26],
+    ].map(([x,y]) => new THREE.Vector2(x,y));
+    this.sleeve = add(h.root, new THREE.LatheGeometry(profile, 10), 'rust');
+    this.sleeve.matrixAutoUpdate = this.sleeve.visible = false;
+    this.tip = new THREE.Vector3();
+    this.axis = new THREE.Vector3();
+    this.target = new THREE.Vector3();
+    this.shoulder = new THREE.Vector3();
+    this.elbow = new THREE.Vector3();
+    this.wrist = new THREE.Vector3();
+    this.joint = new THREE.Vector3();
+    this.end = new THREE.Vector3();
+    this.delta = new THREE.Vector3();
+    this.stretch = new THREE.Vector3();
+    this.turn = new THREE.Quaternion();
+    this.rot = new THREE.Quaternion();
+    this.offset = new THREE.Matrix4();
+    this.up = new THREE.Vector3(0,1,0);
+    this.active = false;
+    this.pending = null;
+    this.elapsed = Infinity;
+    this.shots = this.maxGap = this.maxAngle = 0;
+  }
+
+  fire(s) {
+    this.pending = s;
+    this.target.set(s.bx,s.by,s.bz);
+  }
+
+  offsetArt(i, before, after, scale) {
+    const g = this.segments[i], parent = g.parent.matrixWorld;
+    this.stretch.setScalar(scale);
+    this.offset.compose(after, this.rot, this.stretch);
+    this.delta.copy(before).multiplyScalar(-scale).applyQuaternion(this.rot).add(after);
+    this.offset.setPosition(this.delta);
+    g.matrix.copy(parent).invert().multiply(this.offset).multiply(parent);
+    g.matrixWorldNeedsUpdate = true;
+  }
+
+  pose(dt, m, player) {
+    const h = this.h, s = this.pending;
+    const on = m?.name === 'cannon' && h.mode === 'robot';
+    if (!on && !this.active && !s) return;
+    const firing = on && m.stage === 'fire';
+    if (!on && (!h._fade || h.mode !== 'robot' || m)) {
+      this.sleeve.visible = this.active = false;
+      this.pending = null;
+      this.elapsed = Infinity;
+      for (const g of this.segments) {
+        g.matrix.identity();
+        g.matrixWorldNeedsUpdate = true;
+      }
+      return;
+    }
+    this.active = true;
+    if (on && !firing && !s && player) {
+      this.target.set(player.x,1.1,player.z);
+      this.elapsed = Infinity;
+    }
+    this.elapsed = s ? 0 : this.elapsed + dt;
+    const phase = Math.min(1, this.elapsed / 0.095);
+    const kick = Math.sin(phase * Math.PI) * (1 - 0.4 * phase);
+    const u = firing || s ? 1 : on ? Math.min(1,m.st / Math.max(0.01,m.def.raise)) : h._fade.w;
+    const k = u * u * (3 - 2 * u);
+    const a = this.shoulder.setFromMatrixPosition(this.upper.matrixWorld);
+    const b = this.elbow.setFromMatrixPosition(this.lower.matrixWorld);
+    const c = this.wrist.setFromMatrixPosition(this.hand.matrixWorld);
+    // A braced elbow hangs a little low and outboard. The forearm turns
+    // independently onto the sampled endpoint of THIS round, including spread.
+    const v = this.axis.subVectors(this.target,a).normalize();
+    v.x -= 0.24 * Math.cos(h.yaw);
+    v.z += 0.24 * Math.sin(h.yaw);
+    v.y -= 0.29;
+    v.normalize();
+    this.turn.setFromUnitVectors(this.delta.subVectors(b,a).normalize(), v);
+    this.rot.identity().slerp(this.turn,k);
+    this.offsetArt(0,a,a,1);
+    const joint = this.joint.subVectors(b,a).applyQuaternion(this.rot).add(a);
+    v.subVectors(this.target,joint).normalize();
+    this.turn.setFromUnitVectors(this.delta.subVectors(c,b).normalize(), v);
+    this.rot.identity().slerp(this.turn,k);
+    this.offsetArt(1,b,joint,1);
+    const end = this.end.subVectors(c,b).applyQuaternion(this.rot).add(joint);
+    v.subVectors(end,joint).normalize();
+    this.offsetArt(2,c,end,1 - 0.94 * k);
+    // The sleeve slides back along the bore, so the visible direction does
+    // not wobble or kick up across the next projectile.
+    const size = h.scale / 0.43, extension = (0.42 - 0.14 * kick) * k * size;
+    this.tip.copy(end).addScaledVector(v,extension);
+    this.sleeve.visible = k > 0.02;
+    this.rot.setFromUnitVectors(this.up,v);
+    this.offset.compose(this.tip,this.rot,this.stretch.setScalar(k * size));
+    this.sleeve.matrix.copy(h.root.matrixWorld).invert().multiply(this.offset);
+    this.sleeve.matrixWorldNeedsUpdate = true;
+    if (s) {
+      // Freeze the visual start at discharge. Do not let rounds still in flight
+      // swing with the next aim or use a sword, reticle or camera position.
+      s.visualX = this.tip.x; s.visualY = this.tip.y; s.visualZ = this.tip.z;
+      this.pending = null;
+      this.shots++;
+      this.offset.multiplyMatrices(h.root.matrixWorld,this.sleeve.matrix);
+      const gap = this.delta.setFromMatrixPosition(this.offset).distanceTo(this.tip);
+      this.maxGap = Math.max(this.maxGap,gap);
+      this.delta.subVectors(this.target,this.tip).normalize();
+      this.maxAngle = Math.max(this.maxAngle,this.delta.angleTo(this.end.copy(this.up).transformDirection(this.offset)));
+    }
   }
 }

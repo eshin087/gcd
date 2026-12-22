@@ -190,6 +190,9 @@ export class GroundFire {
     // thick blaze has a yellow heart. (Born 0.7 m up: lower, the field's depth fade eats them.)
     const fx = this.game.fx?.fire;
     if (fx && this.count) {
+      const director = this.game.fx?.astra?.pass('world-kindling');
+      const reed = director?.revision === 11 && director.responds('world-kindling');
+      const hero = this.game.player?.position;
       const area = this.count * c * c;
       this._flame += dt * Math.min(FIRE.maxFlames, area * FIRE.flames);
       while (this._flame >= 1) {
@@ -215,6 +218,24 @@ export class GroundFire {
           b.heat *= q;
           b.size *= 0.5 + 0.5 * q;
           b.vy *= q;
+        }
+        if (reed) {
+          // Leave thin gaps between the hot stems. The established field adds
+          // overlapping heat, so small changes in footprint carry a long way.
+          // Keep the same stream, blob count, lifetime, burn and contact clocks.
+          const tip = Math.min(1, this.left[i] * 1.81);
+          const shelter = hero && (hero.x-b.x)**2 + (hero.z-b.z)**2 < 1 ? 0.68 : 1;
+          const draft = (0.21 + 0.26 * hot) * tall;
+          b.heat *= (0.46 + 0.29 * hot) * (0.51 + 0.49 * tip) * shelter;
+          b.size *= (0.55 + 0.13 * hot) * (0.71 + 0.29 * tip);
+          b.sizeEnd *= 0.54;
+          // Let the two sides roll inward in succession instead of
+          // putting the brightest point dead in the middle of a cell.
+          const rake = Math.sin(this._time * 5.1 + i * 2.23);
+          b.vy *= (0.77 + 0.56 * hot) * shelter;
+          b.y *= 0.55 + 0.13 * hot;
+          b.vx += 1.63 * draft * rake;
+          b.vz += draft * Math.cos(this._time * 5.5 - i * 1.27);
         }
         fx.spawn(b);
       }

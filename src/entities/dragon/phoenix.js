@@ -364,6 +364,17 @@ function tailOff(L, s, u, wave) {
 export function drawPhoenix(B, c, dt) {
   const fx = B.fx;
   if (!fx || !B.game.fx?.fire || !(dt > 0)) return;
+  const etched = B.game.fx?.astra?.pass('drakelings')?.revision === 11;
+  // A stroke is tied to a single wing pose. Settle the ordinary shared
+  // exposure clock first for any other tell in the same simulation step.
+  // Submit just the final pose once, including when coming out of a
+  // hit pause at a different frame rate. Still age the live fire below.
+  const print = !etched || (B.game.visualStep !== false && B.game.fxDt > 0);
+  const pose = etched ? -1 : 0;
+  if (etched) {
+    fx._frame();
+    B.game.fx.fire.recyclePrinted?.(B.game.fxDt);
+  }
   const L = PX.looks[LOOK] ?? PX.looks.a;
   const low = B.low, share = (low ? 0.5 : 1) * (L.dens ?? 1), HK = 1 / Math.sqrt(Math.max(0.25, share));
   const f = frame(c);
@@ -371,10 +382,17 @@ export function drawPhoenix(B, c, dt) {
   const wind = c.state === 'pwind' ? clamp01(c.st / (c.tell === TELL.BLUE ? PS.blue.windup : PS.red.windup)) : 0;
   const dive = c.state === 'strike';
   const hk = (1 + 0.35 * wind + (dive ? 0.3 : 0)) * (c.state === 'emerge' ? 0.7 + 0.3 * clamp01(c.st / PX.emerge) : 1);
-  const lk = Math.min(1.15, hk); // (a line's heat: above ~1.2 a stroke prints as a white digit)
+  // While the original warning plays, leave a dark edge around the
+  // new flight feathers and a clear gap between the signal and bill.
+  const hush = etched ? (dive ? 0.49 : 0.83 - 0.29 * wind) : 1;
+  const lk = Math.min(1.15, hk) * hush; // (a line's heat: above ~1.2 a stroke prints as a white digit)
   const ink = B._ink, fill = L.ink === 'fire' ? K_FIRE : ink;
   SC = L.scale ?? 1;
-  const SZ = (L.size ?? 0.7) * SC;
+  // Clear the space between the serrated feather tips and the fine
+  // lines on the shoulders, especially on the plunge. Retain the full
+  // sampling of the bill, crest and supporting flight feathers.
+  const SZ = (L.size ?? 0.7) * SC * (etched ? 0.73 : 1);
+  c.unfolded = etched;
   // the body moves with it for its short life (else it smears into a streak at speed)
   const bvx = c.vx * 0.9, bvy = c.vy * 0.9, bvz = c.vz * 0.9;
   O[0] = x;
@@ -400,7 +418,7 @@ export function drawPhoenix(B, c, dt) {
     for (let i = 2; i < SEGS - 3; i++) {
       const j = i * 3, u = i / (SEGS - 1), off = tailOff(L, s, u, wave);
       const nx = C[j] + f.rx * off, ny = C[j + 1] + 0.12 * Math.sin(wave * 1.3 + u * 6 + s), nz = C[j + 2] + f.rz * off;
-      fx._ink(px, py, pz, nx, ny, nz, 0, L.tailLine * lk * (1 - 0.45 * u), 0, L.tailLine * lk * (1 - 0.45 * (u + 1 / 8)), i > 2 ? 1 : 0, ink);
+      if (print) fx._ink(px, py, pz, nx, ny, nz, pose, L.tailLine * lk * (1 - 0.45 * u), 0, L.tailLine * lk * (1 - 0.45 * (u + 1 / 8)), i > 2 ? 1 : 0, ink);
       px = nx;
       py = ny;
       pz = nz;
@@ -414,7 +432,7 @@ export function drawPhoenix(B, c, dt) {
     const j0 = i0 * 3, j1 = j0 + 3, off = tailOff(L, s, u, wave);
     const px = C[j0] + (C[j1] - C[j0]) * tt + f.rx * off, py = C[j0 + 1] + (C[j1 + 1] - C[j0 + 1]) * tt, pz = C[j0 + 2] + (C[j1 + 2] - C[j0 + 2]) * tt + f.rz * off;
     const sz = SZ * (1 - 0.4 * u);
-    fx._blob(px + B.lrand(-0.1, 0.1), py, pz + B.lrand(-0.1, 0.1), bvx * (1 - u) * 0.6, B.lrand(0.3, 0.9), bvz * (1 - u) * 0.6, B.lrand(0.1, 0.16), sz, sz * 0.6, L.tail * HK * hk * (1 - 0.5 * u), 0.02, fill, 1, 0);
+    fx._blob(px + B.lrand(-0.1, 0.1), py, pz + B.lrand(-0.1, 0.1), bvx * (1 - u) * 0.6, B.lrand(0.3, 0.9), bvz * (1 - u) * 0.6, B.lrand(0.1, 0.16), sz, sz * 0.6, L.tail * HK * hk * hush * (1 - 0.5 * u), 0.02, fill, 1, 0);
   }
   // a burning trail left in the air behind it (fast flight: its dive draws a streak of fire)
   const spd = Math.hypot(c.vx, c.vy, c.vz);
@@ -441,7 +459,7 @@ export function drawPhoenix(B, c, dt) {
     open = 0.8 + 0.2 * Math.cos(ph);
     lift = 0.6 * Math.sin(ph);
   }
-  const span = L.span, chord = L.chord, NF = 6;
+  const span = L.span * (etched ? 1.08 : 1), chord = L.chord, NF = 6;
   for (let side = -1; side <= 1; side += 2) {
     // shoulder, wrist, tip, trailing middle, trailing root
     P(0.15, side * 0.2, 0.1, q);
@@ -450,6 +468,10 @@ export function drawPhoenix(B, c, dt) {
     Wg[3] = q[0]; Wg[4] = q[1]; Wg[5] = q[2];
     P(-sweep, side * span * open, lift, q);
     Wg[6] = q[0]; Wg[7] = q[1]; Wg[8] = q[2];
+    if (etched) {
+      const at = side < 0 ? 0 : 9;
+      for (let j = 0; j < 9; j++) c.edges[at + j] = Wg[j];
+    }
     P(-sweep * 0.5 - chord * 0.8, side * span * 0.5 * open, lift * 0.4 - 0.05, q);
     Wg[9] = q[0]; Wg[10] = q[1]; Wg[11] = q[2];
     P(-chord * 0.55, side * 0.16, 0, q);
@@ -465,31 +487,32 @@ export function drawPhoenix(B, c, dt) {
       const px = Wg[a] * wa + Wg[b] * wb + Wg[cc] * wc, py = Wg[a + 1] * wa + Wg[b + 1] * wb + Wg[cc + 1] * wc, pz = Wg[a + 2] * wa + Wg[b + 2] * wb + Wg[cc + 2] * wc;
       const leading = tri < 0.3 ? 1 - wc * 0.4 : 0.5 - 0.3 * wc;
       const bs = SZ * (0.85 + 0.3 * B.lr());
-      fx._blob(px, py, pz, bvx, bvy + B.lrand(0.1, 0.4), bvz, B.lrand(0.08, 0.12), bs, bs * 0.8, L.wing * HK * hk * (0.7 + 0.6 * leading), 0.02, fill, 0, 0);
+      fx._blob(px, py, pz, bvx, bvy + B.lrand(0.1, 0.4), bvz, B.lrand(0.08, 0.12), bs, bs * 0.8, L.wing * HK * hk * hush * (0.7 + 0.6 * leading), 0.02, fill, 0, 0);
       if (L.smoke > 0 && (n & 1) === 0) fx._blob(px, py - 0.05, pz, bvx, bvy, bvz, 0.12, bs * 1.5, bs * 1.3, 0.35 * L.smoke, 0.2, K_SMOKE, 0, 0);
     }
     // the outline: the leading edge (shoulder, wrist, tip) bright, then the feathers' jagged edge
     // from the tip back to the body: each primary a point thrown back off the trailing edge
-    fx._ink(Wg[0], Wg[1], Wg[2], Wg[3], Wg[4], Wg[5], 0, L.edge * lk * 0.85, 0, L.edge * lk, 0, ink);
-    fx._ink(Wg[3], Wg[4], Wg[5], Wg[6], Wg[7], Wg[8], 0, L.edge * lk, 0, L.edge * lk * 0.9, 1, ink);
+    if (print) fx._ink(Wg[0], Wg[1], Wg[2], Wg[3], Wg[4], Wg[5], pose, L.edge * lk * 0.85, 0, L.edge * lk, 0, ink);
+    if (print) fx._ink(Wg[3], Wg[4], Wg[5], Wg[6], Wg[7], Wg[8], pose, L.edge * lk, 0, L.edge * lk * 0.9, 1, ink);
     let ax = Wg[6], ay = Wg[7], az = Wg[8];
     for (let i = 1; i <= NF; i++) {
       const u = i / NF, a0 = u <= 0.5 ? 6 : 9, b0 = u <= 0.5 ? 9 : 12, t = u <= 0.5 ? u * 2 : (u - 0.5) * 2;
       const bx = Wg[a0] + (Wg[b0] - Wg[a0]) * t, by = Wg[a0 + 1] + (Wg[b0 + 1] - Wg[a0 + 1]) * t, bz = Wg[a0 + 2] + (Wg[b0 + 2] - Wg[a0 + 2]) * t;
       // (a ragged wing: feathers of every length, a few burnt short)
       const rag = L.ragged * (hashOf(c.seed, i + side * 9) - 0.5) * 2;
-      const len = L.feather * (1.15 - 0.6 * u) * (1 + rag) * (dive ? 1.4 : 1);
+      const len = L.feather * (1.15 - 0.6 * u) * (1 + rag) * (dive ? 1.4 : 1) *
+        (etched ? (i % 2 ? 1.71 : 0.82) : 1);
       const flick = 0.06 * Math.sin(c.t * 19 + i * 2.1 + side);
       // the feather's tip, back from the edge between this point and the last
       const mx = (ax + bx) / 2 - f.fx * len + f.rx * side * (0.1 * (1 - u) + flick), my = (ay + by) / 2 - f.fy * len - 0.04, mz = (az + bz) / 2 - f.fz * len + f.rz * side * (0.1 * (1 - u) + flick);
-      const e = L.edge * lk * (0.75 - 0.25 * u);
-      fx._ink(ax, ay, az, mx, my, mz, 0, e, 0, e * 0.8, 1, ink);
-      fx._ink(mx, my, mz, bx, by, bz, 0, e * 0.8, 0, e, 1, ink);
+      const e = L.edge * lk * (0.75 - 0.25 * u) * (etched ? (i % 2 ? 1.14 : 0.75) : 1);
+      if (print) fx._ink(ax, ay, az, mx, my, mz, pose, e, 0, e * 0.8, 1, ink);
+      if (print) fx._ink(mx, my, mz, bx, by, bz, pose, e * 0.8, 0, e, 1, ink);
       // and the feather filled to its tip
       let k = due(c, slot + 2, 30 * share, dt, 3);
       while (k-- > 0) {
         const w = B.lr() * 0.8;
-        fx._blob(bx + (mx - bx) * w, by + (my - by) * w, bz + (mz - bz) * w, bvx, bvy + 0.3, bvz, 0.1, SZ * 0.8, SZ * 0.5, L.wing * HK * hk * 0.9, 0.02, fill, 0, 0);
+        fx._blob(bx + (mx - bx) * w, by + (my - by) * w, bz + (mz - bz) * w, bvx, bvy + 0.3, bvz, 0.1, SZ * 0.8, SZ * 0.5, L.wing * HK * hk * hush * 0.9, 0.02, fill, 0, 0);
       }
       ax = bx;
       ay = by;
@@ -505,7 +528,7 @@ export function drawPhoenix(B, c, dt) {
     const cen = 1 - Math.abs(l) / Math.max(0.05, w);
     P(a, l, h, q);
     const bs = SZ * (0.8 + 0.4 * B.lr());
-    fx._blob(q[0], q[1], q[2], bvx, bvy + B.lrand(0.1, 0.4), bvz, B.lrand(0.09, 0.13), bs, bs * 0.75, L.body * HK * hk * (0.75 + 0.5 * cen), 0.02, fill, 0, 0);
+    fx._blob(q[0], q[1], q[2], bvx, bvy + B.lrand(0.1, 0.4), bvz, B.lrand(0.09, 0.13), bs, bs * 0.75, L.body * HK * hk * hush * (0.75 + 0.5 * cen), 0.02, fill, 0, 0);
     if (L.smoke > 0 && (n & 1) === 0) fx._blob(q[0], q[1] - 0.05, q[2], bvx, bvy, bvz, 0.12, bs * 1.6, bs * 1.4, 0.4 * L.smoke, 0.2, K_SMOKE, 0, 0);
   }
   // the head: raised on the neck, a ball of fire
@@ -517,7 +540,7 @@ export function drawPhoenix(B, c, dt) {
     const a = t < 0.35 ? 0.4 + (hdA - 0.4) * (t / 0.35) : hdA + B.lrand(-0.18, 0.16), hh = t < 0.35 ? hdH * (t / 0.35) : hdH + B.lrand(-0.12, 0.14);
     const l = B.lrand(-1, 1) * (t < 0.35 ? 0.15 : 0.2);
     P(a, l, hh, q);
-    fx._blob(q[0], q[1], q[2], bvx, bvy + B.lrand(0.1, 0.3), bvz, B.lrand(0.08, 0.12), SZ * 0.8, SZ * 0.6, L.head * HK * hk, 0.02, fill, 0, 0);
+    fx._blob(q[0], q[1], q[2], bvx, bvy + B.lrand(0.1, 0.3), bvz, B.lrand(0.08, 0.12), SZ * 0.8, SZ * 0.6, L.head * HK * hk * hush, 0.02, fill, 0, 0);
   }
   // the beak: a hooked wedge written on the grid (the upper bill out and down to the hook, the jaw under)
   const bk = L.beak * lk;
@@ -526,22 +549,24 @@ export function drawPhoenix(B, c, dt) {
   P(hdA + 0.55, 0, hdH - 0.02, q);
   const b1x = q[0], b1y = q[1], b1z = q[2];
   P(hdA + 0.48, 0, hdH - 0.24, q);
-  fx._ink(b0x, b0y, b0z, b1x, b1y, b1z, 0, bk * 0.9, 0, bk, 0, ink);
-  fx._ink(b1x, b1y, b1z, q[0], q[1], q[2], 0, bk, 0, bk * 0.8, 1, ink);
+  if (print) fx._ink(b0x, b0y, b0z, b1x, b1y, b1z, pose, bk * 0.9, 0, bk, 0, ink);
+  if (print) fx._ink(b1x, b1y, b1z, q[0], q[1], q[2], pose, bk, 0, bk * 0.8, 1, ink);
   P(hdA + 0.1, 0, hdH - 0.12, q2);
-  fx._ink(q2[0], q2[1], q2[2], q[0], q[1], q[2], 0, bk * 0.6, 0, bk * 0.7, 1, ink);
+  if (print) fx._ink(q2[0], q2[1], q2[2], q[0], q[1], q[2], pose, bk * 0.6, 0, bk * 0.7, 1, ink);
   // the scowl over each eye and the eyes: white-hot, one cell each
   const eye = L.eye * (1 + 0.2 * wind + (dive ? 0.25 : 0));
   for (let side = -1; side <= 1; side += 2) {
     P(hdA + 0.22, side * 0.06, hdH + 0.17, q);
     P(hdA - 0.04, side * 0.24, hdH + 0.27, q2);
-    fx._ink(q[0], q[1], q[2], q2[0], q2[1], q2[2], 0, L.brow * lk, 0, L.brow * lk * 0.7, 0, ink);
+    if (print) fx._ink(q[0], q[1], q[2], q2[0], q2[1], q2[2], pose, L.brow * lk, 0, L.brow * lk * 0.7, 0, ink);
     P(hdA + 0.1, side * 0.13, hdH + 0.07, q);
-    fx._dot(q[0], q[1], q[2], 0.14, eye, K_FIRE);
+    if (!etched) fx._dot(q[0], q[1], q[2], 0.14, eye, K_FIRE);
+    else if (print) fx._blob(q[0], q[1], q[2], 0, 0, 0, pose, 0.14, 0.14, eye, eye, K_FIRE);
   }
   // the heart: a white-hot knot in its breast, throbbing (faster as it rears)
   P(0.1, 0, 0.02, q);
-  fx._dot(q[0], q[1], q[2], 0.22, L.core * (0.85 + 0.15 * Math.sin(c.t * (9 + 14 * wind))) * lk, K_FIRE);
+  if (!etched) fx._dot(q[0], q[1], q[2], 0.22, L.core * (0.85 + 0.15 * Math.sin(c.t * (9 + 14 * wind))) * lk, K_FIRE);
+  else if (print) fx._blob(q[0], q[1], q[2], 0, 0, 0, pose, 0.22, 0.22, L.core * (0.85 + 0.15 * Math.sin(c.t * (9 + 14 * wind))) * lk, L.core * (0.85 + 0.15 * Math.sin(c.t * (9 + 14 * wind))) * lk, K_FIRE);
   // the crest: tongues of flame streaming back off the head
   n = due(c, 5, 150 * share * (L.crest > 0 ? 1 : 0), dt, 10);
   while (n-- > 0) {

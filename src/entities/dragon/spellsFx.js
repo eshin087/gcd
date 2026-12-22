@@ -79,6 +79,7 @@ class SpellFx {
     if (!f || !fin(x + y + z + vx + vy + vz + life + size + sizeEnd + heat + heatEnd)) return;
     const b = this._b;
     b.x = x; b.y = y; b.z = z; b.vx = vx; b.vy = vy; b.vz = vz;
+    if(this.fineFunnel){size*=.53;sizeEnd*=.48;heat*=.23;heatEnd*=.23;life*=.79}
     b.life = life; b.size = size; b.sizeEnd = sizeEnd; b.heat = heat; b.heatEnd = heatEnd;
     b.drag = drag; b.gravity = gravity; b.kind = kind;
     f.spawn(b);
@@ -138,6 +139,7 @@ class SpellFx {
     if (!(n > 1) || !(dt > 0)) return;
     const st = s.acc;
     const seg = !!look?.segmented;
+    const scales = this.game.fx?.astra?.pass('fireSerpent')?.revision === 11;
     const every = seg ? Math.max(1, Math.round((look.every ?? 1) / s.step)) : 1;
     const wd = this.wind(s.hx, s.hz);
     const ribs = (s.hl?.ribs ?? 1.35) / s.step, TWO = Math.PI * 2;
@@ -163,7 +165,11 @@ class SpellFx {
       while (m-- > 0) {
         const l = rand(-1, 1) * ww * 0.85, u = rand(-0.3, 0.45) * ww;
         const c = 1 - Math.abs(l) / Math.max(0.1, ww); // 1 on the spine, 0 at the rim
-        const bs = SZ * rand(0.8, 1.2) * Math.max(0.4, ww * (knot ? 1.0 : 0.85));
+        // A taper under the crown keeps the white chin separate from
+        // the first bend in the body. Same samples, world path and RNG.
+        const neck = Math.min(1, i * s.step * 0.61);
+        const taper = !scales ? 1 : (0.59 + 0.41 * neck) * (knot ? .91 : .82 + .14 * rib);
+        const bs = SZ * rand(0.8, 1.2) * Math.max(0.4, ww * (knot ? 1.0 : 0.85)) * taper;
         this.blob(x + nx * l, y + u, z + nz * l, 0, rand(0.2, 0.7), 0, rand(0.12, 0.19), bs, bs * 0.7, HK * (0.3 + 0.3 * c) * g * (knot ? 0.75 : 1), 0.08 * HK, 0.8);
       }
       // the hot spine (every other sample: overlaps build its heat), and flames licking up off its back
@@ -206,20 +212,25 @@ class SpellFx {
     sz /= sl;
     const ux = -fy * fx, uy = fx * fx + fz * fz, uz = -fy * fz; // (up, tipped with the head)
     const W = s.hl?.w ?? 1, L = s.hl?.len ?? 2.2, jaw = s.jaw, hot = 1 + 0.5 * (s.heat ?? 0);
+    // Open a dark seam between the jaws. Keep the number and location
+    // of all the sampled tongues, so their random sequence is unchanged.
+    const edged = this.game.fx?.astra?.pass('fireSerpent')?.revision === 11;
     let m = this.count(st, 'h', (s.hl?.dens ?? 1) * 230 * share * g, dt, 40);
     while (m-- > 0) {
       const a = rnd(); // 0 at the back of the skull, 1 at the snout
       // a wedge: the broad back of the skull, narrowing to the snout
       const half = W * (a < 0.2 ? 0.8 + a : 1 - 0.72 * ((a - 0.2) / 0.8));
-      const l = rand(-1, 1) * half;
+      const lat = rand(-1, 1);
+      // The center tapers to a V. Twin banks of fire ride each side.
+      const l = (edged ? Math.sign(lat) * (.44 + .51 * Math.abs(lat)) : lat) * half;
       // the jaws: the front half of the head splits into an upper and a lower jaw as it opens
       const open = jaw * a * a * 0.9;
       const u = rand(-0.25, 0.3) * half + (rnd() < 0.5 ? open : -open);
       const back = (a - 0.3) * L;
-      const sz2 = (s.hl?.size ?? 1) * rand(0.55, 0.8) * Math.max(0.32, half);
+      const sz2 = (s.hl?.size ?? 1) * rand(0.55, 0.8) * Math.max(0.32, half) * (edged ? 0.558 - 0.132 * jaw * a : 1);
       this.blob(
         hx + fx * back + sx * l + ux * u, hy + fy * back + uy * u, hz + fz * back + sz * l + uz * u,
-        0, rand(0.1, 0.4), 0, rand(0.09, 0.14), sz2, sz2 * 0.75, (s.hl?.headHeat ?? 1) * (0.42 + 0.3 * (1 - Math.abs(l) / Math.max(0.1, half))) * g * hot, 0.1, 0.6,
+        0, rand(0.1, 0.4), 0, rand(0.09, 0.14), sz2, sz2 * 0.75, (s.hl?.headHeat ?? 1) * (0.42 + 0.3 * (1 - Math.abs(l) / Math.max(0.1, half))) * g * hot * (edged ? 0.503 : 1), edged ? 0.052 : 0.1, 0.6,
       );
     }
     // the eyes: two small hot knots high on the skull, either side (they print as bright round digits)
@@ -305,6 +316,18 @@ class SpellFx {
    */
   vortex(v, dt, look, share) {
     if (!(dt > 0) || !(v.k > 0.01) || !fin(v.x + v.z)) return;
+    if(this.game.fx?.astra?.pass('firestorm')?.ink?.uses('cinderwood-firestorm')){
+      // A translucent rotating ember column below the two bright leading edges.
+      const h=6.66*v.up*(1+.14*v.gather),n=this.count(v.acc,'col',(this.game.settings?.quality===0?41:113)*share*v.k,dt,6);
+      for(let i=0;i<n;i++){
+        const u=rnd(),f=v.spin+Math.PI*(i%2)-9.11*u+rand(-.68,.68);
+        const r=.29+2.09*u*u*(1-v.gather*.36),x=Math.cos(f),z=Math.sin(f);
+        this.blob(v.x+x*r,.38+h*u,v.z+z*r-.39*h*u,-z*1.88,2.04,x*1.88,.24,.82+.53*u,.49,.41*v.k,.023,1.3);
+      }
+      return;
+    }
+    const fine=this.game.fx?.astra?.pass('firestorm')?.ink?.uses('cinderwood-firestorm');
+    this.fineFunnel=fine;
     const st = v.acc, k = v.k, G = v.gather ?? 0;
     const H = look.h * (0.25 + 0.75 * v.up) * (1 + 0.12 * G);
     const narrow = 1 - 0.45 * G;
@@ -364,7 +387,7 @@ class SpellFx {
       const ta = a + 1.2, tx = v.x + Math.cos(ta) * r0, tz = v.z + Math.sin(ta) * r0, ty = y + rand(2, 5);
       this.ember(x0, y, z0, (tx - x0) / T, (ty - y) / T, (tz - z0) / T, T * 0.95, 1);
     }
-    this.vortexDust(v, dt, look, share);
+    this.vortexDust(v, dt, look, share); this.fineFunnel=false;
   }
 
   /** The dust it sucks in: many tiny faint letters on spirals that tighten and climb into its wall. */
@@ -478,6 +501,7 @@ class SpellFx {
 
   /** The column climbing out of the circle: a gout of heat up the axis. */
   vortexRise(v, look, share) {
+    if(this.game.fx?.astra?.pass('firestorm')?.ink?.uses('cinderwood-firestorm'))return;
     const n = Math.round(50 * share);
     for (let i = 0; i < n; i++) {
       const a = rnd() * TAU, r = rand(0, look.r0 + 1);

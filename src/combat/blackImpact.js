@@ -155,9 +155,13 @@ export class BlackImpact {
     W?.gust?.(x, z, I.gust, I.shock * s * 1.4);
     // the shock front: a duelist's ragged front of dust, the wyrm's own recipe at its size
     const F = d.fx;
-    if (typeof F?.shock === 'function') F.shock(x, z, I.shock * s, { k: I.k, kind: 'dust', echo: true });
+    // In the grove the same patch of pale cobbles catches both the
+    // immediate pressure light and this one. Localise the extra glint
+    // to the contact. Preserve the wave, the blackout and its timing.
+    const quiet = this.act?.name === 'lightless' && g.fx?.astra?.pass('lightless')?.allows?.('lightless');
+    if (typeof F?.shock === 'function') F.shock(x, z, I.shock * s, { k: I.k, kind: 'dust', echo: true }, quiet ? .49 : 1);
     else F?.groundShock?.(x, z, I.shock * s, I.k);
-    g.lights?.add?.({ x, y: 1.2, z, color: I.light, intensity: I.lightK, radius: I.shock * s * 1.6, life: 0.32, fade: 0.28 });
+    g.lights?.add?.({ x, y: 1.2, z, color: I.light, intensity: quiet ? I.lightK * .194 : I.lightK, radius: I.shock * s * (quiet ? .69 : 1.6), life: quiet ? .263 : 0.32, fade: quiet ? .239 : 0.28 });
     // the hero feels it wherever he stands, more near it
     const h = g.player?.position, dist = h ? Math.hypot(h.x - x, h.z - z) : 99, near = Math.max(0, 1 - dist / (I.near * s));
     g.shake?.(I.shake[0] + (I.shake[1] - I.shake[0]) * near);

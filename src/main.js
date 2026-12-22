@@ -1,3 +1,4 @@
+import { createDirector } from './combat/cinematic/director.js';
 import * as THREE from 'three';
 import { CONFIG } from './core/config.js';
 import { Input } from './core/input.js';
@@ -195,6 +196,13 @@ async function boot() {
   pipeline.registerParticles(game.fx.alpha);
   pipeline.registerParticles(game.fx.add);
   pipeline.registerFire(game.fx.fire);
+  // The combat brush writes into the existing fire pass. Compare the native
+  // look in a development build without carrying a second frame pipeline.
+  const inkOptions = typeof __GCD_STORE__ === 'undefined' ? new URLSearchParams(location.search) : null;
+  if (inkOptions?.get('astraFx') !== '0') {
+    game.fx.fire.enableActorDepth(pipeline.sceneRT.texture);
+    game.fx.astra = createDirector(game, inkOptions?.get('astraFxReduced') === '1');
+  }
   game.fx.shed = new ShedDigits(game); // a struck or dissolving body sheds its letters (shedDigits.js)
   game.fx.ripple = new ImpactRipple(game); // a struck body's letters take the blow (impactRipple.js)
   game.fx.stamp = { clear: () => stampClear(game) }; // the hit printed at the contact (impactStamp.js)
@@ -555,6 +563,7 @@ async function boot() {
     game.realDt = stepDt;
     worldDt += dt;
     worldFxDt += fxDt;
+    if (game.fx.astra) game.fx.astra.worldFxDt = worldFxDt;
     worldRealDt += stepDt;
 
     safe('lab', () => game.lab.update(stepDt));
@@ -582,6 +591,7 @@ async function boot() {
     // its marks step in real time)
     game.fx.rip?.update(fxDt, stepDt);
     game.lights.update(fxDt, lightsAt ?? game.player.position);
+    if (game.fx.astra && game.visualStep) safe('astraFx', () => game.fx.astra.update(fxDt));
     game.fx.alpha.update(fxDt, game.time);
     game.fx.add.update(fxDt, game.time);
     game.fx.fire.update(fxDt);

@@ -643,16 +643,22 @@ function updateSource(fx, s, dt) {
 export function skyMeteor(fx, life, h, dt, x, y, z, vx, vy, vz, size = 1) {
   if (!Number.isFinite(x + y + z + vx + vy + vz)) return;
   const s = size;
+  // The returning stone and its boiling wake have different temperatures.
+  // Keep the actual position, update cadence and seeded parcel sequence.
+  const cinder = h.attack === 'meteorRain' && fx.game.fx?.astra?.pass(h.attack)?.revision === 11;
   const vl = Math.hypot(vx, vy, vz) || 1;
   const ux = vx / vl, uy = vy / vl, uz = vz / vl;
   if (life) {
-    fx._blob(x, y, z, 0, 0, 0, life, 0.9 * s, 0.9 * s, 0.42, 0.42);
+    const core = (cinder ? 0.67 : 0.9) * s;
+    fx._blob(x, y, z, 0, 0, 0, life, core, core, cinder ? 0.59 : 0.42, cinder ? 0.59 : 0.42);
     for (let i = 0; i < 7; i++) {
       const a = h.t * 6.5 + h.seed + i * 0.898, r = (0.5 + 0.12 * (i % 3)) * s;
       const back = i * 0.3 * s;
+      const tongue = (1.5 - i * 0.08) * s * (cinder ? (i % 2 ? 0.48 : 0.71) : 1);
+      const heat = (0.24 - i * 0.012) * (cinder ? 0.71 : 1);
       fx._blob(
         x + Math.cos(a) * r - ux * back, y + Math.sin(a * 1.7) * r * 0.8 - uy * back, z + Math.sin(a) * r - uz * back,
-        0, 0, 0, life, (1.5 - i * 0.08) * s, (1.5 - i * 0.08) * s, 0.24 - i * 0.012, 0.24 - i * 0.012,
+        0, 0, 0, life, tongue, tongue, heat, heat,
       );
     }
   }
@@ -662,10 +668,13 @@ export function skyMeteor(fx, life, h, dt, x, y, z, vx, vy, vz, size = 1) {
   h.acc -= m;
   while (m-- > 0) {
     const back = rand(0.8, 3.5) * s;
+    // Twin eddies break away in opposite directions behind the head.
+    const twist = h.seed + h.t * 7.1 + back * 0.39 + (m & 1) * Math.PI;
+    const width = cinder ? (0.41 * s + 0.21 * back) : 0;
     fx._blob(
-      x - ux * back + rand(-0.35, 0.35) * s, y - uy * back + rand(-0.35, 0.35) * s, z - uz * back + rand(-0.35, 0.35) * s,
+      x - ux * back + rand(-0.35, 0.35) * s + Math.cos(twist) * width, y - uy * back + rand(-0.35, 0.35) * s, z - uz * back + rand(-0.35, 0.35) * s + Math.sin(twist) * width,
       ux * 2 + rand(-0.8, 0.8), uy * 2 + rand(0, 1.5), uz * 2 + rand(-0.8, 0.8),
-      rand(0.4, 0.75), rand(1.1, 1.5) * s, rand(2.0, 2.8) * s, 0.3, 0, 1.6, 1.2,
+      rand(0.4, 0.75), rand(1.1, 1.5) * s * (cinder ? 0.55 : 1), rand(2.0, 2.8) * s * (cinder ? 0.48 : 1), cinder ? 0.14 : 0.3, 0, 1.6, 1.2,
     );
     if (m % 4 === 0) {
       const o = fx._rec(x + rand(-0.4, 0.4), y + rand(-0.4, 0.4), z + rand(-0.4, 0.4), rand(0.5, 0.9), rand(0.22, 0.3), 0.05, EMBER);
@@ -698,26 +707,32 @@ export function skyMeteor(fx, life, h, dt, x, y, z, vx, vy, vz, size = 1) {
 export function skyImpact(fx, h, x, z, r) {
   if (!Number.isFinite(x + z + r)) return;
   const g = fx.game, gr = !!h.great, q = Math.sqrt(r / 3), K = gr ? 2.6 : 1;
+  const cinder = h.attack === 'meteorRain' && g.fx?.astra?.pass(h.attack)?.revision === 11;
+  // Displace the fire out to the rim while keeping the sharp leading
+  // silhouette, smoke, crater, debris, player feedback and damage intact.
+  const grit = cinder ? (gr ? 0.5 : 0.67) : 1;
   h.l0?.kill?.();
   h.l0 = null;
   // the ball of fire: born together at the heart, each flying to its own spot of the disc
   let n = Math.round(30 * K);
   for (let i = 0; i < n; i++) {
     const a = Math.random() * TAU, sp = (r * 0.85 * Math.sqrt(Math.random())) / 0.3;
-    fx._blob(x, rand(0.8, 1.6), z, Math.cos(a) * sp, rand(1, 4) * q, Math.sin(a) * sp, rand(0.45, 0.8), rand(0.9, 1.3) * q, rand(2.0, 2.8) * q, 0.36, 0, 2.6, 2);
+    const bank = cinder ? r * (0.17 + 0.19 * (i % 5) / 4) : 0;
+    const throwSpeed = cinder ? sp * 0.74 : sp;
+    fx._blob(x + Math.cos(a) * bank, rand(0.8, 1.6), z + Math.sin(a) * bank, Math.cos(a) * throwSpeed, rand(1, 4) * q, Math.sin(a) * throwSpeed, rand(0.45, 0.8), rand(0.9, 1.3) * q * grit, rand(2.0, 2.8) * q * grit, cinder ? 0.15 : 0.36, 0, 2.6, 2);
   }
   // the ground wave out to the edge
   n = Math.round(7 * r);
   const a0 = Math.random() * TAU, v = (r * 0.75) / 0.24;
   for (let i = 0; i < n; i++) {
     const a = a0 + (i / n) * TAU, ca = Math.cos(a), sa = Math.sin(a);
-    fx._blob(x + ca * r * 0.2, 1.0, z + sa * r * 0.2, ca * v, 0, sa * v, 0.24, 0.9, 1.7, 0.42, 0.15);
+    fx._blob(x + ca * r * 0.2, 1.0, z + sa * r * 0.2, ca * v, 0, sa * v, 0.24, cinder ? 0.49 : 0.9, cinder ? 1.23 : 1.7, cinder ? 0.28 : 0.42, 0.15);
   }
   // the crater blast: a cone of fire and dirt thrown up and out of the hole
   n = Math.round(14 * K);
   for (let i = 0; i < n; i++) {
     const a = Math.random() * TAU, out = rand(2, 5) * q;
-    fx._blob(x + Math.cos(a) * 0.6, rand(0.9, 1.5), z + Math.sin(a) * 0.6, Math.cos(a) * out, rand(9, 16) * q, Math.sin(a) * out, rand(0.5, 0.9), rand(1.0, 1.4) * q, rand(1.6, 2.2) * q, 0.34, 0, 1.4, -6);
+    fx._blob(x + Math.cos(a) * 0.6, rand(0.9, 1.5), z + Math.sin(a) * 0.6, Math.cos(a) * out, rand(9, 16) * q, Math.sin(a) * out, rand(0.5, 0.9), rand(1.0, 1.4) * q * grit, rand(1.6, 2.2) * q * grit, cinder ? 0.21 : 0.34, 0, 1.4, -6);
   }
   let o;
   for (let i = 0; i < Math.round(26 * K); i++) {
@@ -758,11 +773,11 @@ export function skyImpact(fx, h, x, z, r) {
     const v2 = (r * 0.9) / 0.5;
     for (let i = 0; i < 56; i++) {
       const a = (i / 56) * TAU, ca = Math.cos(a), sa = Math.sin(a);
-      fx._blob(x + ca * r * 0.3, 1.2, z + sa * r * 0.3, ca * v2, 0, sa * v2, 0.5, 1.6, 2.8, 0.42, 0.15);
+      fx._blob(x + ca * r * 0.3, 1.2, z + sa * r * 0.3, ca * v2, 0, sa * v2, 0.5, cinder ? 0.72 : 1.6, cinder ? 1.36 : 2.8, cinder ? 0.2 : 0.42, 0.15);
     }
     for (let i = 0; i < 40; i++) {
       const a = Math.random() * TAU, rr = r * 0.3 * Math.sqrt(Math.random());
-      fx._blob(x + Math.cos(a) * rr, rand(0.8, 2), z + Math.sin(a) * rr, Math.cos(a) * rand(0.5, 2.5), rand(10, 24), Math.sin(a) * rand(0.5, 2.5), rand(0.6, 1.1), rand(1.6, 2.2), rand(2.4, 3.2), 0.36, 0, 0.8, -9);
+      fx._blob(x + Math.cos(a) * rr, rand(0.8, 2), z + Math.sin(a) * rr, Math.cos(a) * rand(0.5, 2.5), rand(10, 24), Math.sin(a) * rand(0.5, 2.5), rand(0.6, 1.1), rand(1.6, 2.2) * grit, rand(2.4, 3.2) * grit, cinder ? 0.15 : 0.36, 0, 0.8, -9);
     }
     fx._light({ x, y: 3, z, color: [1, 0.75, 0.45], intensity: 14, radius: 26, life: 0.7, fade: 0.6, flicker: 0.2 });
   }

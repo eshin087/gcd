@@ -211,6 +211,16 @@ const DUST_HINT = ",.`:'", CHIP_HINT = '/|-_=';
 // cosmetic noise from this module's own stream (the seeded sims replay Math.random)
 let seed = 0x3d9e42b1;
 const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+// Advance only this module's decorative generator past omitted dust. The
+// affine recurrence composes exactly modulo 2^32, including on long sweeps.
+function skipDust(n) {
+  let m = 1664525, b = 1013904223;
+  for (let k = 7 * n; k > 0; k >>>= 1) {
+    if (k & 1) seed = (Math.imul(seed, m) + b) >>> 0;
+    b = (Math.imul(b, m) + b) >>> 0;
+    m = Math.imul(m, m) >>> 0;
+  }
+}
 // (how a felled tree lies, BREAK.fell: a stream of its own, so the fire's spread and the leans above
 // draw what they drew before ADR-128)
 let lookSeed = 0x6a09e667;
@@ -2135,7 +2145,7 @@ export class Destructibles {
       p.drag = leaf ? 1.2 : 0.3;
       p.spin = (rnd() - 0.5) * (leaf ? 4 : 9);
       p.rot = rnd() * 6.283;
-      fx.spawn(p);
+      if (!this._chainRain(b, p, i)) this._printFall(fx, p, b, 'brick', i);
       // every few bricks one stays lying where it comes down, until the reset
       if (++this._lit % C.litter === 0) {
         const t = fall * 0.8;
@@ -2468,7 +2478,7 @@ export class Destructibles {
           const a = (i / b.blocks) * 6.283 + rnd() * 1.2, d = b.r * (0.9 + rnd() * 0.6);
           this.wreck?.block(b.x + Math.cos(a) * d, b.z + Math.sin(a) * d, 0.6 + rnd() * 0.5, b.M);
         }
-      } else if (b.wrecks && !b.stub && b.mat === 'stone' && b.h >= 0.4) this.wreck?.rubble(b.x, b.z, b.r * 0.85, b.M);
+      } else if (b.wrecks && !b.stub && b.mat === 'stone' && b.h >= 0.4) this.wreck?.rubble(b.x,b.z,b.r*.85,b.M,b.kind==='barrier'&&this.game.fx?.astra?.pass('@boss')?.ink?.uses('world-median'));
       // (a boulder leaves a pile of itself; a stone with a broken base of its own has that)
       // ... and a broken bone (a rib, a run of vertebrae, the skull, the nest's ribcage) a heap of its shards
       // (2026-11-16: a broken skeleton left nothing lying)
@@ -2654,6 +2664,23 @@ export class Destructibles {
         q.life = 0.4 + rnd() * 0.5;
         q.size = 1.1 + hot * 0.8;
         q.heat = 0.48 + hot * 0.16;
+        // A fallen pew burns among the pieces, below its former silhouette.
+        if (this.game.level?.id === 'foundry' && this.game.fx?.astra?.pass('@boss')?.arena?.current) {
+          q.y = 0.19 + hy * Math.min(0.45, b.h * 0.42);
+          q.vy *= 0.38;
+          q.life *= 0.8;
+          q.size *= 0.57;
+          q.heat *= 0.76;
+          if (b.kind === 'pew' && this.game.fx.astra?.pass('@boss')?.revision >= 7) {
+            // The pew runs along X. Keep the flame roots on the two
+            // long board edges instead of sampling a tree crown.
+            q.x = b.x + (q.x - b.x) * 0.79;
+            q.z = b.z + (q.z < b.z ? -0.30 : 0.31) + (q.z - b.z) * 0.06;
+            q.y = 0.19 + hy * 0.17;
+            q.vy *= 0.50;
+            q.vz *= 0.22;
+          }
+        }
         fx.spawn(q);
       }
     }
@@ -3395,11 +3422,44 @@ export class Destructibles {
     this._emit('crash', b, b.x + dx * (off + len * 0.5), 0.4, b.z + dz * (off + len * 0.5), b.weight, b.by);
   }
 
+  // A chandelier hit by a falling column sheds short, downward flakes
+  // from its chain. Keep them out of the additive metal-spark layer.
+  _chainRain(b, p, i) {
+    if (b.kind !== 'ladle') return false;
+    const age = this.game.time - this.game.fx?.astra?.pass('@chain')?.arena?.chainStart;
+    if (!(age >= 0 && age < 2.2)) return false;
+    if (i % 3 === 0) {
+      const o = this._chainChip ??= {};
+      Object.assign(o, p);
+      o.vx *= 0.31;
+      o.vy = -0.7 - 0.38 * Math.abs(p.vy);
+      o.vz *= 0.31;
+      o.life = Math.min(0.78, p.life);
+      o.color = b.M.colorEnd;
+      o.glyph = ',:|';
+      o.alpha = 0.78;
+      o.alphaEnd = 0;
+      o.flicker = 0;
+      o.size = 0.23;
+      o.sizeEnd = 0.12;
+      this.game.fx?.alpha?.spawn(o);
+    }
+    return true;
+  }
+
+  _printFall(pool, p, b, kind, i) {
+    const cue = this.game.fx?.astra?.impactDust(b);
+    if (cue) cue.write(pool, p, b, kind, i);
+    else pool.spawn(p);
+  }
+
   // ------------------------------------------------------------------ debris (glyph particles)
   /** Chips off a struck piece: they fly back off the face and to the sides. */
   _chips(b, x, y, z, dx, dz, power, bit = false) {
     const fx = b.M.sparks ? this.game.fx?.add : this.game.fx?.alpha;
     if (!fx) return;
+    const ash = b.floor && this.game.fx?.astra?.pass('ashWind')?.revision >= 7 && this.game.level?.id === 'ash'
+      && this.game.dragon?.brain?.act?.name === 'ashWind';
     const fq = this.q * (b.floor ? BREAK.floor.debris : 1);
     // (`bit`: its bricks fell as letters, _drop: only a few splinters with them)
     const n = Math.round(clamp(3 + power * 12, 3, 18) * fq * (bit ? 0.3 : 1));
@@ -3441,9 +3501,19 @@ export class Destructibles {
       }
       p.life = 0.45 + rnd() * 0.45;
       p.size = 0.3 + rnd() * 0.2 + power * 0.1;
+      // Keep the random sequence and physical strike. Just cool the grit
+      // into pinpoints while the Ash Disciple changes stance.
+      if (ash) {
+        p.glyph = '.,';
+        p.size = 0.105;
+        p.sizeEnd = 0.035;
+        p.life *= 0.48;
+        p.vy *= 0.24;
+        p.alpha = 0.48;
+      }
       p.spin = (rnd() - 0.5) * 12;
       p.rot = rnd() * 6.283;
-      fx.spawn(p);
+      if (!this._chainRain(b, p, i)) this._printFall(fx, p, b, 'chip', i);
     }
     // dust off stone, a breath of it off wood
     const dust = this.game.fx?.alpha;
@@ -3457,7 +3527,8 @@ export class Destructibles {
       p.sizeEnd = 0.5;
       p.spin = 0;
       p.rot = 0;
-      const m = Math.round((2 + power * 4) * fq);
+      const count = Math.round((2 + power * 4) * fq);
+      const m = this.game.fx?.astra?.pass('@material',b)?.grit?.dust(count) ?? count;
       for (let i = 0; i < m; i++) {
         p.x = x + (rnd() - 0.5) * 0.4;
         p.y = y + (rnd() - 0.5) * 0.4;
@@ -3466,8 +3537,9 @@ export class Destructibles {
         p.vy = 0.3 + rnd() * 0.6;
         p.vz = (along ? tz * 0.8 + nz * 0.3 : -dz * 0.6) + (rnd() - 0.5) * 0.8;
         p.life = 0.6 + rnd() * 0.6;
-        dust.spawn(p);
+        this._printFall(dust, p, b, 'dust', i);
       }
+      if (m < count) skipDust(count - m);
     }
   }
 
@@ -3498,7 +3570,7 @@ export class Destructibles {
       p.size = 0.3 + rnd() * 0.22;
       p.spin = (rnd() - 0.5) * 10;
       p.rot = rnd() * 6.283;
-      fx.spawn(p);
+      this._printFall(fx, p, b, 'burst', i);
     }
   }
 
@@ -3580,7 +3652,7 @@ export class Destructibles {
       p.spin = (rnd() - 0.5) * (leaf ? 4 : 9);
       p.rot = rnd() * 6.283;
       p.flicker = hot ? 0.4 : 0;
-      (hot && glow ? glow : solid).spawn(p);
+      if (!this._chainRain(b, p, i)) this._printFall(hot && glow ? glow : solid, p, b, 'fleck', i);
     }
     // the dust it raises
     p.glyph = M.dust;
@@ -3606,7 +3678,7 @@ export class Destructibles {
       p.vy = 0.4 + rnd() * 0.9;
       p.vz = (rnd() - 0.5) * 1.6;
       p.life = 0.9 + rnd() * 0.9;
-      solid.spawn(p);
+      this._printFall(solid, p, b, 'dust', i);
     }
   }
 

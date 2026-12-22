@@ -1,6 +1,6 @@
 import { TELL, RESULT } from '../../../combat/rules.js';
 import { LordFx } from '../starlessLord/fx.js';
-import { K_SMOKE, K_VOID, K_STEEL, GROUND_Y, GROUND_GAIN } from '../duelist/fx.js';
+import { K_FIRE, K_SMOKE, K_VOID, K_STEEL, GROUND_Y, GROUND_GAIN } from '../duelist/fx.js';
 import { perPhase } from '../duelist/realise.js';
 import { DUEL_WORLD } from '../duelist/worldTuning.js';
 import { lookOf } from '../duelist/lookSwitch.js';
@@ -210,6 +210,15 @@ export class AscFx extends LordFx {
    *  lightning draws. */
   _light(o) {
     if (o && violet(o.color)) o.color = this._storm > 0 ? L_STORM : L_GOLD;
+    if (o && this._storm > 0 && this.game.level?.id === 'ring') {
+      // The two counters discharge at point blank range. Keep the
+      // transient flash on the two fighters, off the distant tiles.
+      const step = this.d?.brain?.act?.name;
+      if ((step === 'thunderMirror' || step === 'riposteBolt') && this.game.fx?.astra?.pass(step)?.allows?.(step)) {
+        o.intensity *= 0.48;
+        o.radius *= 0.62;
+      }
+    }
     return super._light(o);
   }
 
@@ -225,6 +234,7 @@ export class AscFx extends LordFx {
   /** Lightning (LordFx's: steel strokes in a sheath of the void slot = gold here): its light and
    *  sparks are storm white. */
   lightning(ax, ay, az, bx, by, bz, k = 1, lit = true, gold = false) {
+    if (lit && k === 1.1) this.game.fx?.astra?.pass('@boss')?.lance?.(ax, ay, az, bx, by, bz);
     this._storm++;
     try {
       return super.lightning(ax, ay, az, bx, by, bz, k, lit, gold);
@@ -305,12 +315,23 @@ export class AscFx extends LordFx {
     if (!Number.isFinite(x + z)) return;
     const f3 = form >= 3, t = d.time ?? this._now(), A = this._axes(), B = this._toCam();
     const L = look('ascAura');
+    // At the last fall the standing mantle lets go. The hot material
+    // it has already shed can cool on its own schedule while he drops.
+    if (d.mode === 'dying' && this.game.fx?.astra?.pass('bossDeath')?.allows?.('bossDeath')) {
+      const left = 1 - d.brain.modeT / 0.28;
+      if (!(left > 0)) return;
+      dt *= left * left;
+    }
+    // His old form still shows until the nova. Kindle that mantle
+    // from within, without affecting idle or a single non-transition.
+    const rise = !f3 && d.phase === 3 && d.brain?.act?.def?.transition && this.game.fx?.astra?.pass('phase3')?.allows?.('phase3');
+    const flame = rise ? K_FIRE : K_VOID;
     // behind him: 0.7 m away from the camera
     const ox = x - B.x * 0.7, oy = -B.y * 0.7, oz = z - B.z * 0.7;
     const H = 2.05;
-    if (L === 'b') this._auraSheath(d, dt, f3, ox, oy, oz, H, A, B, t);
-    else if (L === 'c') this._auraBlaze(dt, f3, x, z, ox, oy, oz, H, A, t);
-    else this._auraFlame(dt, f3, x, z, ox, oy, oz, H, A, t);
+    if (L === 'b') this._auraSheath(d, dt, f3, ox, oy, oz, H, A, B, t, flame);
+    else if (L === 'c') this._auraBlaze(dt, f3, x, z, ox, oy, oz, H, A, t, flame);
+    else this._auraFlame(dt, f3, x, z, ox, oy, oz, H, A, t, flame);
     // grit and small stones lifting round his feet (all three)
     this._gritAcc += dt * (f3 ? 22 : 15);
     while (this._gritAcc >= 1) {
@@ -350,28 +371,28 @@ export class AscFx extends LordFx {
   }
 
   /** ?ascAura=a: a tall flame standing round him, its tongues drawn in to a point above his head. */
-  _auraFlame(dt, f3, x, z, ox, oy, oz, H, A, t) {
+  _auraFlame(dt, f3, x, z, ox, oy, oz, H, A, t, flame) {
     const W = f3 ? 0.66 : 0.86, up = f3 ? 1.3 : 1, hk = f3 ? 1.2 : 1;
     this._auraAcc += dt * (f3 ? 135 : 105);
     while (this._auraAcc >= 1) {
       this._auraAcc -= 1;
       // (hollow behind him: the flame stands round his outline, so its tongues do not lick over his body)
       const s = (this.lr() < 0.5 ? -1 : 1) * this.lrand(0.3, W), h = this.lrand(0.05, H * 0.92), edge = Math.abs(s) / W;
-      this._blob(ox + A.rx * s, oy + h, oz + A.rz * s, -A.rx * s * 0.22, this.lrand(2.2, 4.2) * up, -A.rz * s * 0.22, this.lrand(0.5, 0.9) * (f3 ? 1.1 : 1), f3 ? 0.7 : 0.82, f3 ? 0.3 : 0.36, (0.15 + 0.1 * edge) * hk, 0.07, K_VOID, 0.6, 1.4);
+      this._blob(ox + A.rx * s, oy + h, oz + A.rz * s, -A.rx * s * 0.22, this.lrand(2.2, 4.2) * up, -A.rz * s * 0.22, this.lrand(0.5, 0.9) * (f3 ? 1.1 : 1), f3 ? 0.7 : 0.82, f3 ? 0.3 : 0.36, (0.15 + 0.1 * edge) * hk, 0.07, flame, 0.6, 1.4);
     }
     // the tip: tongues licking up off the top of the flame
     this._trailAcc += dt * (f3 ? 22 : 15);
     while (this._trailAcc >= 1) {
       this._trailAcc -= 1;
       const s = this.lrand(-0.3, 0.3);
-      this._blob(ox + A.rx * s, oy + H * this.lrand(0.85, 1.05), oz + A.rz * s, -A.rx * s, this.lrand(3.5, 6) * up, -A.rz * s, this.lrand(0.3, 0.5), 0.46, 0.2, 0.34 * hk, 0.05, K_VOID, 0.4, 1);
+      this._blob(ox + A.rx * s, oy + H * this.lrand(0.85, 1.05), oz + A.rz * s, -A.rx * s, this.lrand(3.5, 6) * up, -A.rz * s, this.lrand(0.3, 0.5), 0.46, 0.2, 0.34 * hk, 0.05, flame, 0.4, 1);
     }
     // the wheel on the floor: a ring of gold, four hotter spokes of it turning
-    this._ring(x, GROUND_Y, z, f3 ? 1.25 : 1.45, f3 ? 30 : 34, 0.42, (f3 ? 0.5 : 0.44) * GROUND_GAIN, K_VOID, 4, t * (f3 ? 2.2 : 1.4));
+    if (flame !== K_FIRE && !this.game.fx?.astra?.pass('@boss')?.ink?.quietAura()) this._ring(x, GROUND_Y, z, f3 ? 1.25 : 1.45, f3 ? 30 : 34, 0.42, (f3 ? 0.5 : 0.44) * GROUND_GAIN, flame, 4, t * (f3 ? 2.2 : 1.4));
   }
 
   /** ?ascAura=b: a tight sheath along his outline and long streamers climbing off his shoulders. */
-  _auraSheath(d, dt, f3, ox, oy, oz, H, A, B, t) {
+  _auraSheath(d, dt, f3, ox, oy, oz, H, A, B, t, flame) {
     const n = this._bodyPts(d), P = this._gp, x = d.position.x, z = d.position.z, hk = f3 ? 1.25 : 1;
     if (n >= 12) {
       this._auraAcc += dt * (f3 ? 170 : 140);
@@ -381,7 +402,7 @@ export class AscFx extends LordFx {
         const px = P[i], py = P[i + 1], pz = P[i + 2];
         // pushed behind him and a little out from his middle on screen: a rim round the figure
         const sx = (px - x) * A.rx + (pz - z) * A.rz, out = sx >= 0 ? 0.2 : -0.2;
-        this._blob(px - B.x * 0.4 + A.rx * out, py - B.y * 0.4 + 0.05, pz - B.z * 0.4 + A.rz * out, A.rx * out, this.lrand(0.8, 1.7) * (f3 ? 1.3 : 1), A.rz * out, this.lrand(0.25, 0.42), 0.42, 0.22, 0.6 * hk, 0.05, K_VOID, 0.5, 0.8);
+        this._blob(px - B.x * 0.4 + A.rx * out, py - B.y * 0.4 + 0.05, pz - B.z * 0.4 + A.rz * out, A.rx * out, this.lrand(0.8, 1.7) * (f3 ? 1.3 : 1), A.rz * out, this.lrand(0.25, 0.42), 0.42, 0.22, 0.6 * hk, 0.05, flame, 0.5, 0.8);
       }
     }
     // the streamers: five, swaying, off his shoulders and head
@@ -389,23 +410,23 @@ export class AscFx extends LordFx {
     while (this._trailAcc >= 1) {
       this._trailAcc -= 1;
       const j = Math.floor(this.lr() * 5), s = (j - 2) * 0.24 + 0.08 * Math.sin(t * 3 + j * 1.7);
-      this._blob(ox + A.rx * s, oy + this.lrand(1.35, 1.85), oz + A.rz * s, A.rx * s * 0.3, this.lrand(6, 8) * (f3 ? 1.3 : 1), A.rz * s * 0.3, this.lrand(0.42, 0.6), 0.44, 0.2, 0.62 * hk, 0.12, K_VOID, 0, 1.5);
+      this._blob(ox + A.rx * s, oy + this.lrand(1.35, 1.85), oz + A.rz * s, A.rx * s * 0.3, this.lrand(6, 8) * (f3 ? 1.3 : 1), A.rz * s * 0.3, this.lrand(0.42, 0.6), 0.44, 0.2, 0.62 * hk, 0.12, flame, 0, 1.5);
     }
-    this._ring(x, GROUND_Y, z, 0.9, 20, 0.38, 0.42 * GROUND_GAIN, K_VOID, 3, t * 1.8);
+    if (flame !== K_FIRE && !this.game.fx?.astra?.pass('@boss')?.ink?.quietAura()) this._ring(x, GROUND_Y, z, 0.9, 20, 0.38, 0.42 * GROUND_GAIN, flame, 3, t * 1.8);
   }
 
   /** ?ascAura=c: a broad low blaze flaring out to his sides over a wide wheel that spins. */
-  _auraBlaze(dt, f3, x, z, ox, oy, oz, H, A, t) {
+  _auraBlaze(dt, f3, x, z, ox, oy, oz, H, A, t, flame) {
     const W = f3 ? 1.25 : 1.45, hk = f3 ? 1.2 : 1;
     this._auraAcc += dt * (f3 ? 125 : 100);
     while (this._auraAcc >= 1) {
       this._auraAcc -= 1;
       const s = this.lrand(-W, W), h = this.lrand(0.05, f3 ? 1.6 : 1.25);
-      this._blob(ox + A.rx * s, oy + h, oz + A.rz * s, A.rx * s * 0.7, this.lrand(0.9, 2.0) * (f3 ? 1.3 : 1), A.rz * s * 0.7, this.lrand(0.4, 0.7), 0.8, 0.38, 0.4 * hk, 0.08, K_VOID, 0.8, 0.8);
+      this._blob(ox + A.rx * s, oy + h, oz + A.rz * s, A.rx * s * 0.7, this.lrand(0.9, 2.0) * (f3 ? 1.3 : 1), A.rz * s * 0.7, this.lrand(0.4, 0.7), 0.8, 0.38, 0.4 * hk, 0.08, flame, 0.8, 0.8);
     }
     const sp = t * (f3 ? 5.5 : 3.8);
-    this._ring(x, GROUND_Y, z, 1.95, 44, 0.42, 0.48 * GROUND_GAIN * hk, K_VOID, 6, sp);
-    this._ring(x, GROUND_Y, z, 1.1, 24, 0.38, 0.42 * GROUND_GAIN * hk, K_VOID, 3, -sp * 1.4);
+    if (flame !== K_FIRE && !this.game.fx?.astra?.pass('@boss')?.ink?.quietAura()) this._ring(x, GROUND_Y, z, 1.95, 44, 0.42, 0.48 * GROUND_GAIN * hk, flame, 6, sp);
+    if (flame !== K_FIRE && !this.game.fx?.astra?.pass('@boss')?.ink?.quietAura()) this._ring(x, GROUND_Y, z, 1.1, 24, 0.38, 0.42 * GROUND_GAIN * hk, flame, 3, -sp * 1.4);
     if (f3 && this.lr() < dt * 6) {
       const a = this.lr() * TAU;
       this.arc(x + Math.cos(a) * 1.95, GROUND_Y, z + Math.sin(a) * 1.95, x + Math.cos(a + 0.6) * 1.1, GROUND_Y, z + Math.sin(a + 0.6) * 1.1, 0.3, null, null, 3);
@@ -534,7 +555,18 @@ export class AscFx extends LordFx {
    *  fades out by k). ?ascBeam=a|b. ~250 - 700 blobs a frame (the great beam at 26 m). */
   beam(ax, ay, az, bx, by, bz, w, k, dt, form = 1) {
     if (!this.fire || !Number.isFinite(ax + ay + az + bx + by + bz + w + k) || !(k > 0.01)) return;
-    drawBeam(this, ax, ay, az, bx, by, bz, Math.max(0.4, w), clamp01(k), Math.max(0, fin(dt)), form);
+    const director=this.game.fx?.astra?.pass('@boss'),z=director?.ink,bm=this.game.dragon?.ki?.beams?.B;
+    let damp=false;
+    if(bm&&z?.cleanTide(bm.attack)){
+     // Sample the rendered hand again in recovery, so the shaft contracts into
+     // the palm even when the collision segment has already frozen.
+     const p=this.game.dragon.tellPoint(bm.cup||bm.side==='both'?'palms':bm.side==='L'?'fistL':'fistR',z.beamPalm??=director.pen.points[511].clone());
+     if(p&&Number.isFinite(p.x+p.y+p.z)){ax=p.x;ay=p.y;az=p.z}
+     damp=true;
+    }
+    const gain=director?.beamLine?.(ax,ay,az,bx,by,bz,w,k),inkGain=damp?.26:gain;
+    if(damp&&(bm.attack==='heavenTide'&&z.uses('fx-ascClash')||bm.attack==='risingTide'&&(z.uses('fx-ascTide')||z.uses('fx-ascTideHit'))))return;
+    drawBeam(this, ax, ay, az, bx, by, bz, Math.max(0.4, w), clamp01(k), Math.max(0, fin(dt)), form, inkGain);
   }
 
   /** Where the beam ends on something this frame (the floor, a butte, a guard). ~40 blobs. */
@@ -554,6 +586,11 @@ export class AscFx extends LordFx {
   /** The clash won: the beam split in two round (x, z), on for `len` m along (dx, dz). Call once (it
    *  burns on and fades ~0.9 s) or every frame while it lasts (it holds). */
   beamSplit(x, y, z, dx, dz, len, form = 3) {
+    const A=this.game.fx?.astra?.pass('@boss');
+    if(A?.ink?.uses('fx-ascClash')&&Number.isFinite(x+y+z)){
+      A.sig.lens.add(A.clock,'break05',x,y,z,A.ink.uses('fx-ascClash')?.845:.47);
+      return;
+    }
     if (!Number.isFinite(x + y + z + dx + dz + len)) return;
     const S = this._split, l = Math.hypot(dx, dz) || 1, fresh = !S.alive;
     S.alive = true;
@@ -597,15 +634,25 @@ export class AscFx extends LordFx {
    *  lightning along the streak). ~200 - 330 blobs, once. Call it before or after he is moved: the
    *  shape is printed at (x0, z0) either way. */
   vanish(d, x0, z0, x1, z1, form = 1) {
+    const a=this.game.fx?.astra?.pass('@boss'),z=a?.ink;
+    if(z?.active('fx-ascClash','heavenTide')&&Number.isFinite(x0+z0+x1+z1)){
+     z.hopFrom.set(x0,1.1,z0);z.hopTo.set(x1,1.1,z1);z.hopAt=a.clock;return;
+    }
     if (!Number.isFinite(x0 + z0 + x1 + z1)) return;
     const dx = x1 - x0, dz = z1 - z0, len = Math.hypot(dx, dz), ux = len > 1e-3 ? dx / len : 0, uz = len > 1e-3 ? dz / len : 0;
     const gx = d?.position ? x0 - d.position.x : 0, gz = d?.position ? z0 - d.position.z : 0;
     if (form >= 2) {
-      if (d) this._ghostGold(d, ux * 1.6, uz * 1.6, 0.6, gx, gz, false, form);
+      // Let the true arrival outlive the image left on the other
+      // side. Keep every sample on the original drawing stream.
+      const step = d?.brain?.act?.name;
+      const fold = (step === 'stormWaltz' || step === 'mirage' || step === 'signStep' ||
+        step === 'threeSigns' || step === 'vanishStep' || step === 'goldenGates' ||
+        step === 'goldenMirror' || step === 'thunderMirror' || step === 'riposte3' || step === 'riposteVanish') && this.game.fx?.astra?.pass(step)?.allows?.(step);
+      if (d) this._ghostGold(d, ux * 1.6, uz * 1.6, fold ? .37 : .6, gx, gz, false, form, fold ? (step === 'mirage' || step === 'goldenGates' || step === 'goldenMirror' || step === 'riposteVanish' ? .44 : .66) : 1);
       const n = Math.min(30, Math.max(3, Math.round(len / 0.35)));
       for (let i = 0; i <= n; i++) {
         const u = i / n;
-        for (let h = 0; h < 3; h++) this._blob(x0 + dx * u + this.lrand(-0.12, 0.12), 0.75 + h * 0.55, z0 + dz * u + this.lrand(-0.12, 0.12), ux * 1.5, this.lrand(0, 0.4), uz * 1.5, this.lrand(0.14, 0.26) + 0.12 * u, 0.42, 0.22, 0.22 + 0.32 * u, 0, K_VOID, 1, 0.6);
+        for (let h = 0; h < 3; h++) this._blob(x0 + dx * u + this.lrand(-0.12, 0.12), 0.75 + h * 0.55, z0 + dz * u + this.lrand(-0.12, 0.12), ux * 1.5, this.lrand(0, 0.4), uz * 1.5, this.lrand(0.14, 0.26) + 0.12 * u, 0.42, 0.22, (0.22 + 0.32 * u) * (fold ? .49 : 1), 0, K_VOID, 1, 0.6);
       }
       for (let i = 0; i < 2; i++) this._ink(x0 + dx * 0.25, 0.95 + i * 0.6, z0 + dz * 0.25, x1, 0.95 + i * 0.6, z1, this.lrand(0.14, 0.2), 0.2, 0, i ? 0.9 : 1.15);
       if (form >= 3 && len > 1) this.lightning(x0 + dx * 0.2, 1.2, z0 + dz * 0.2, x1, 1.1, z1, 0.65, false);
@@ -623,10 +670,11 @@ export class AscFx extends LordFx {
       this._shock(x1, 0.85, z1, 1.8, 22, 0.22, 0.42, 0.75, 0.55, K_VOID, 0.25, 4);
       super._light({ x: x1, y: 1.2, z: z1, color: form >= 3 ? L_STORM : L_GOLD, intensity: 3.2, radius: 6, life: 0.2, fade: 0.18 });
     } else {
-      if (d) this.ghost(d, this._ghostOpt(ux * 1.4, uz * 1.4, 0.55, 0, gx, gz));
+      const exposure = this.ghostExposure?.(d) ?? 1;
+      if (d) this.ghost(d, this._ghostOpt(ux * 1.4, uz * 1.4, 0.55, 0, gx, gz), exposure);
       for (let i = 0; i < 3; i++) {
         const y = 0.6 + i * 0.5, w = i === 1 ? 1 : 0.6;
-        this._ink(x0 + dx * 0.3, y, z0 + dz * 0.3, x1, y, z1, this.lrand(0.16, 0.26), 0.15 * w, 0, 0.85 * w);
+        this._ink(x0 + dx * 0.3, y, z0 + dz * 0.3, x1, y, z1, this.lrand(0.16, 0.26), 0.15 * w * exposure, 0, 0.85 * w * exposure);
       }
     }
     this.dust(x0, z0, form >= 2 ? 0.9 : 0.7);
@@ -709,7 +757,7 @@ export class AscFx extends LordFx {
 
   /** An afterimage of him printed from his body's own points (DuelFx.ghost's recipe) in GOLD: a
    *  hotter core down his middle, coming apart from the feet up, gold wisps rising off it. */
-  _ghostGold(d, dx, dz, life0, ox, oz, light, form) {
+  _ghostGold(d, dx, dz, life0, ox, oz, light, form, gain = 1) {
     if (!d || !this.fire) return 0;
     const n = this._bodyPts(d), P = this._gp;
     if (n < 12) return 0;
@@ -738,10 +786,10 @@ export class AscFx extends LordFx {
       const core = Math.abs(sx - ox * A.rx - oz * A.rz - sMid) < 0.42 * sHalf;
       const vx = dx * this.lrand(0.1, 0.5), vy = this.lrand(0.1, 0.5), vz = dz * this.lrand(0.1, 0.5);
       const hh = (light ? 0.3 : 0.36) * (core ? 1.45 : 1) * hk * this.lrand(0.9, 1.15);
-      this._blob(px, py, pz, vx, vy, vz, lf, D * 1.3, D * 0.8, hh, 0, K_VOID, 1, 0.3);
+      this._blob(px, py, pz, vx, vy, vz, lf, D * 1.3, D * 0.8, hh * gain, 0, K_VOID, 1, 0.3);
       spent++;
       if (spent % 4 === 0) {
-        this._blob(px, Math.max(0.75, py), pz, vx * 0.6, vy + this.lrand(0.6, 1.4), vz * 0.6, lf * 1.2, 0.34, 0.16, 0.3, 0, K_VOID, 0.6, 1);
+        this._blob(px, Math.max(0.75, py), pz, vx * 0.6, vy + this.lrand(0.6, 1.4), vz * 0.6, lf * 1.2, 0.34, 0.16, 0.3 * gain, 0, K_VOID, 0.6, 1);
         spent++;
       }
     }
@@ -831,13 +879,16 @@ export class AscFx extends LordFx {
     if (!this.fire || !Number.isFinite(x + z + u) || !(dt > 0)) return;
     u = clamp01(u);
     const f3 = form >= 3, A = this._axes(), B = this._toCam(), t = this.d?.time ?? this._now();
+    // The great beam borrows this same gathering. Only the real
+    // change of form should draw heat from his clenched hands.
+    const temper = this.d?.brain?.act?.def?.transition && this.game.fx?.astra?.pass(form >= 3 ? 'phase3' : 'phase2')?.allows?.(form >= 3 ? 'phase3' : 'phase2');
     // energy drawn in along the floor
     this._gatherAcc += dt * (30 + 70 * u);
     while (this._gatherAcc >= 1) {
       this._gatherAcc -= 1;
       const a = this.lr() * TAU, r = this.lrand(2.2, 6.5), lf = this.lrand(0.35, 0.6);
       const sx = x + Math.cos(a) * r, sz = z + Math.sin(a) * r;
-      this._blob(sx, 0.78, sz, (x - sx) / lf, this.lrand(0, 0.6), (z - sz) / lf, lf, 0.5, 0.3, 0.42 + 0.35 * u, 0.6, K_VOID, 0);
+      this._blob(sx, 0.78, sz, (x - sx) / lf, this.lrand(0, 0.6), (z - sz) / lf, lf, temper ? 0.32 : 0.5, 0.3, temper ? 0.13 + 0.15 * u : 0.42 + 0.35 * u, 0.6, K_VOID, 0);
     }
     // stones and grit lifting
     this._stoneAcc += dt * (18 + 40 * u);
@@ -859,11 +910,11 @@ export class AscFx extends LordFx {
     while (this._pillarAcc >= 1) {
       this._pillarAcc -= 1;
       const s = this.lrand(-0.7, 0.7) * (1 - 0.4 * u);
-      this._blob(ox + A.rx * s, oy + this.lrand(0.1, 1.6), oz + A.rz * s, -A.rx * s * 0.6, this.lrand(2, 4) * (0.6 + u), -A.rz * s * 0.6, this.lrand(0.45, 0.85), 0.75, 0.3, 0.36 + 0.42 * u, 0.1, K_VOID, 0.4, 2);
+      this._blob(ox + A.rx * s, oy + this.lrand(0.1, 1.6), oz + A.rz * s, -A.rx * s * 0.6, this.lrand(2, 4) * (0.6 + u), -A.rz * s * 0.6, this.lrand(0.45, 0.85), temper ? 0.45 : 0.75, 0.3, temper ? 0.12 + 0.07 * u : 0.36 + 0.42 * u, 0.1, K_VOID, 0.4, 2);
     }
     // the floor: a wheel widening, cracks of light lengthening
     const life = this._frame();
-    if (life > 0) {
+    if (life > 0 && !temper) {
       this._ring(x, GROUND_Y, z, 0.8 + 1.4 * u, Math.round(18 + 22 * u), 0.34, (0.2 + 0.25 * u) * GROUND_GAIN, K_VOID, 5, t * (1.5 + 4 * u));
       for (let i = 0; i < 6; i++) {
         const a = (i / 6) * TAU + hash(i + 3.1) * 0.6, L = (0.6 + 3.2 * u) * (0.7 + 0.3 * hash(i));
@@ -890,7 +941,7 @@ export class AscFx extends LordFx {
       const a = this.lr() * TAU, r = this.lrand(2.5, 5.5);
       this.lightning(x + Math.cos(a) * r + this.lrand(-1, 1), 8, z + Math.sin(a) * r, x + Math.cos(a) * r, 0.1, z + Math.sin(a) * r, 1.3, true);
     }
-    this._keep('gather', x, 1.4, z, f3 ? L_STORM : L_GOLD, 1 + 3.5 * u, 5 + 6 * u, 0.2 + 0.3 * u);
+    this._keep('gather', x, 1.4, z, f3 ? L_STORM : L_GOLD, temper ? 0.44 + 1.62 * u : 1 + 3.5 * u, 5 + 6 * u, 0.2 + 0.3 * u);
   }
 
   /** The new form stands: a pillar of light 9 m (form 3: 12 m) through him that burns ~0.9 s, a
@@ -900,9 +951,10 @@ export class AscFx extends LordFx {
   transformNova(x, z, r, form = 2) {
     if (!Number.isFinite(x + z + r)) return;
     const f3 = form >= 3;
-    Object.assign(this._pillar, { alive: true, x, z, t: 0, T: f3 ? 1.0 : 0.85, H: f3 ? 12 : 9, form });
-    this.shock(x, z, r, this._opt(1.7, 0.9, 'void', 0, true));
-    this._shock(x, 0.9, z, r * 0.7, 48, 0.3, 0.6, 1.1, 0.6, K_VOID, 0.8, 1.2);
+    const temper = this.game.fx?.astra?.pass(form >= 3 ? 'phase3' : 'phase2')?.allows?.(form >= 3 ? 'phase3' : 'phase2');
+    Object.assign(this._pillar, { alive: true, x, z, temper, t: 0, T: f3 ? 1.0 : 0.85, H: f3 ? 12 : 9, form });
+    this.shock(x, z, r, this._opt(1.7, 0.9, 'void', 0, true), temper ? 0.39 : 1);
+    this._shock(x, temper ? 0.45 : 0.9, z, r * 0.7, 48, 0.3, temper ? 0.33 : 0.6, temper ? 0.53 : 1.1, temper ? 0.34 : 0.6, K_VOID, 0.8, 1.2);
     for (let i = 0; i < 9; i++) {
       const a = (i / 9) * TAU + this.lr() * 0.5, rr = r * this.lrand(0.5, 0.9);
       this.lightning(x, GROUND_Y, z, x + Math.cos(a) * rr, GROUND_Y, z + Math.sin(a) * rr, 0.65, false);
@@ -922,7 +974,7 @@ export class AscFx extends LordFx {
       o.gravity = stone ? -12 : -5;
       this._spawn(stone ? this.alpha : this.add, o);
     }
-    super._light({ x, y: 2, z, color: f3 ? L_STORM : L_GOLD, intensity: 7, radius: r * 2.2, life: 0.8, fade: 0.6 });
+    super._light({ x, y: 2, z, color: f3 ? L_STORM : L_GOLD, intensity: temper ? 1.58 : 7, radius: r * (temper ? 1.55 : 2.2), life: temper ? 0.49 : 0.8, fade: 0.6 });
   }
 
   /** The pillar of a transformation, drawn every frame of its life (update). */
@@ -935,7 +987,9 @@ export class AscFx extends LordFx {
     const u = p.t / p.T, k = u < 0.12 ? u / 0.12 : 1 - (u - 0.12) / 0.88, f3 = p.form >= 3, A = this._axes();
     const H = p.H * (0.5 + 0.5 * Math.min(1, u * 5));
     const life = this._frame();
-    if (life > 0 && k > 0.05) {
+    // The new stroke above his head is drawn by the cinematic layer.
+    // Keep the timing and the seeded sparks, including the sky arcs.
+    if (!p.temper && life > 0 && k > 0.05) {
       // the core: white lines written on the grid, the middle one white-hot
       const S = this._screen(p.x, 1, p.z), cs = (S.ok ? S.mpp * S.cw : 0.15) * 1.0;
       const nl = k > 0.5 ? 2 : 1;
@@ -954,10 +1008,10 @@ export class AscFx extends LordFx {
     while (this._pillarAcc >= 1) {
       this._pillarAcc -= 1;
       const a = this.lr() * TAU, rr = this.lrand(0, 0.7);
-      this._blob(p.x + Math.cos(a) * rr, this.lrand(0.3, 2.5), p.z + Math.sin(a) * rr, 0, this.lrand(9, 20), 0, this.lrand(0.3, 0.6), 0.6, 0.3, 0.5 * k, 0, K_VOID, 0.5, 2);
+      this._blob(p.x + Math.cos(a) * rr, this.lrand(0.3, 2.5), p.z + Math.sin(a) * rr, 0, this.lrand(9, 20), 0, this.lrand(0.3, 0.6), p.temper ? 0.38 : 0.6, 0.3, (p.temper ? 0.18 : 0.5) * k, 0, K_VOID, 0.5, 2);
     }
     if (f3 && this.lr() < dt * 14 * k) this.arc(p.x, this.lrand(1, H * 0.6), p.z, p.x + this.lrand(-1.4, 1.4), this.lrand(1, H * 0.7), p.z + this.lrand(-1.4, 1.4), 0.3, null, null, 4);
-    this._keep('pillar', p.x, 3, p.z, f3 ? L_STORM : L_GOLD, 6 * k, 14, 0.2);
+    this._keep('pillar', p.x, 3, p.z, f3 ? L_STORM : L_GOLD, (p.temper ? 1.35 : 6) * k, p.temper ? 8 : 14, 0.2);
   }
 
   // ---------------------------------------------------------------- thrown energy: blasts and the disc
@@ -1015,6 +1069,7 @@ export class AscFx extends LordFx {
       s.phase = 'fly';
       s.done = true; // (it is not the hero's to meet)
     }
+    if (s.phase === 'fly') this.game.fx?.astra?.pass(s.attack)?.shot('release', s);
     return s;
   }
 
@@ -1098,7 +1153,9 @@ export class AscFx extends LordFx {
           s.dx = dx / l;
           s.dz = dz / l;
         }
-        this.muzzle(s.x, s.y, s.z, s.dx, s.dz, 0.7 * s.size, s.form);
+        this.game.fx?.astra?.pass(s.attack)?.shot('release', s);
+        const quiet = s.done && s.attack === 'stormCage' && this.game.fx?.astra?.pass(s.attack)?.refined;
+        this.muzzle(s.x, s.y, s.z, s.dx, s.dz, (quiet ? 0.14 : 0.7) * s.size, s.form);
       }
       return;
     }
@@ -1145,7 +1202,7 @@ export class AscFx extends LordFx {
     if (W?.stop) {
       const WT = d.T?.world ?? {};
       if (W.stop(s.x - s.dx * step, s.z - s.dz * step, s.x, s.z, s.radius, s.size > 1.2 ? WT.bigBlast ?? ASC_WORLD.bigBlast : WT.blast ?? ASC_WORLD.blast, BLAST_BLOW)) {
-        this._blastBurst(s, false, false);
+        this._blastBurst(s, false, false, true);
         return;
       }
     }
@@ -1292,18 +1349,46 @@ export class AscFx extends LordFx {
    *  Charging (`hang`): it swells, motes drawn in. ~25 - 45 blobs a frame. */
   _drawBlast(s, hang) {
     if (s.lantern) return this.lanternDraw(s);
+    const g = this.game, ink = g.fx?.astra?.pass(s.attack);
+    if (!hang) ink?.shot('wake', s);
+    // ADR-combat-ink. At 30 Hz the pool ages two steps together. The last
+    // step's 1.5-step drawing would die before presentation. Keep just that
+    // copy through this update, including the disc, rim and strands that read
+    // the same cached _frame() life. Never extend the cue or the next draw.
+    if (ink && !ink.singleExposure && g.level?.id === 'ring' && (g.visualStep === false || ink.worldFxDt > g.fxDt)) {
+      const life = this._frame();
+      if (life > 0 && (!g.visualStep || life <= ink.worldFxDt)) {
+        // Discard only the one-frame body on intermediate steps. The moving
+        // motes, shot path and impact checks still run. FireField fades the
+        // last sixth, so keep the presented sample just outside it.
+        this._fLife = g.visualStep ? ink.worldFxDt * 1.21 : 0;
+        try {
+          return this._printBlast(s, hang);
+        } finally {
+          this._fLife = life;
+        }
+      }
+    }
+    this._printBlast(s, hang);
+  }
+
+  _printBlast(s, hang) {
     // (ADR-248, `?ascShot=a|b`: the redrawn blast, fxShot.js; '0' today's, below)
-    if (drawShot(this, s, hang)) return;
+    if (!(this.game.fx?.astra?.pass(s.attack)?.refined && this.game.level.id === 'ring' && s.attack === 'scatter') && drawShot(this, s, hang)) return;
     const life = this._frame(), k = s.size ?? 1, A = this._axes(), ret = s.returned;
+    // A hit disarms the remaining group. Preserve their flight and
+    // silhouettes. Dim only the heat and leave the visual RNG untouched.
+    const spent = s.done && s.attack === 'stormCage' && this.game.fx?.astra?.pass(s.attack)?.refined;
+    const glow = spent ? 0.34 : 1;
     const grow = hang ? Math.min(1, s.age / Math.max(0.15, s.delay)) : 1, R = 0.56 * k * (0.5 + 0.5 * grow);
     const P = this._toCamera(s.x, s.y, s.z), px = P.x, py = P.y, pz = P.z;
     if (life > 0) {
       const pulse = 1 + 0.12 * Math.sin((s.age + s.seed) * 38);
       for (let i = 0; i < 9; i++) {
         const rr = R * pulse * Math.sqrt((i + 0.5) / 9), a = i * 2.39996 + s.age * 9, ox = Math.cos(a) * rr, oy = Math.sin(a) * rr;
-        this._blob(px + A.rx * ox + A.ux * oy, py + A.ry * ox + A.uy * oy, pz + A.rz * ox + A.uz * oy, 0, 0, 0, life, R * 0.75, R * 0.75, 0.42, 0.42, K_VOID);
+        this._blob(px + A.rx * ox + A.ux * oy, py + A.ry * ox + A.uy * oy, pz + A.rz * ox + A.uz * oy, 0, 0, 0, life, R * 0.75, R * 0.75, 0.42 * glow, 0.42 * glow, K_VOID);
       }
-      this._blob(px, py, pz, 0, 0, 0, life, R * 0.55, R * 0.55, ret ? 1.5 : 1.25, ret ? 1.5 : 1.25, K_STEEL);
+      this._blob(px, py, pz, 0, 0, 0, life, R * 0.55, R * 0.55, ret ? 1.5 : 1.25 * glow, ret ? 1.5 : 1.25 * glow, K_STEEL);
     }
     if (hang) {
       if (this.lr() < 0.6) {
@@ -1318,12 +1403,13 @@ export class AscFx extends LordFx {
       }
       return;
     }
+    if (this.game.fx?.astra?.pass(s.attack)?.refined && this.game.level.id === 'ring' && s.attack === 'scatter') return;
     // the tail: a stroke back along the way it came (written on the grid), heat shed behind it
     const tl = Math.min(0.9 * k, 0.07 * s.speed * (0.4 + Math.min(1, s.age * 4))) + R;
     // (one thrown down from the air: its tail runs back UP the way it fell; sl = its fall a metre)
     const sl = !ret && Number.isFinite(s.yTo) ? (s.yTo - s.y0) / s.yLen : 0;
-    this._ink(s.x - s.dx * tl, s.y - sl * tl, s.z - s.dz * tl, s.x - s.dx * R * 0.9, s.y - sl * R * 0.9, s.z - s.dz * R * 0.9, 0, 0.2, 0, ret ? 0.75 : 0.55);
-    for (let i = 0; i < 3; i++) this._blob(s.x - s.dx * (0.25 + 0.25 * i) * k, s.y - sl * (0.25 + 0.25 * i) * k + this.lrand(-0.06, 0.06), s.z - s.dz * (0.25 + 0.25 * i) * k, -s.dx * 1.5 + this.lrand(-0.3, 0.3), this.lrand(0, 0.4), -s.dz * 1.5 + this.lrand(-0.3, 0.3), this.lrand(0.14, 0.24), 0.48 * k, 0.18, 0.42, 0, K_VOID, 2);
+    this._ink(s.x - s.dx * tl, s.y - sl * tl, s.z - s.dz * tl, s.x - s.dx * R * 0.9, s.y - sl * R * 0.9, s.z - s.dz * R * 0.9, 0, 0.2 * glow, 0, ret ? 0.75 : 0.55 * glow);
+    for (let i = 0; i < 3; i++) this._blob(s.x - s.dx * (0.25 + 0.25 * i) * k, s.y - sl * (0.25 + 0.25 * i) * k + this.lrand(-0.06, 0.06), s.z - s.dz * (0.25 + 0.25 * i) * k, -s.dx * 1.5 + this.lrand(-0.3, 0.3), this.lrand(0, 0.4), -s.dz * 1.5 + this.lrand(-0.3, 0.3), this.lrand(0.14, 0.24), 0.48 * k, 0.18, 0.42 * glow, 0, K_VOID, 2);
     if (this.lr() < 0.35) {
       const o = this._rec(s.x, s.y, s.z, this.lrand(0.15, 0.3), 0.13, 0.03, ".'", ret ? WHITE : GOLD, GOLD_END);
       o.vx = -s.dx * 3 + this.lrand(-1.5, 1.5);
@@ -1338,6 +1424,7 @@ export class AscFx extends LordFx {
    *  thrown out, strokes, sparks; on the floor a small ragged shock and a scorch. ~70 blobs. */
   _blastBurst(s, floor, onHim) {
     if (s.lantern) return this.lanternBurst(s, onHim ? 'him' : floor ? 'floor' : 'cover');
+    this.game.fx?.astra?.pass(s.attack)?.shot('decay', s);
     s.alive = false;
     // (ADR-248, `?ascShot=a|b`: the redrawn burst, fxShot.js; the world's share as today's)
     if (burstShot(this, s, floor, onHim)) {
@@ -1439,6 +1526,7 @@ export class AscFx extends LordFx {
    *  (a: a round ball of gold heat, a white heart, a few hot letters orbiting it) or a LANTERN (b: a
    *  bright rim round a darker heart that pulses). This frame only, facing the camera. ~25 - 55 blobs. */
   lanternOrb(x, y, z, R, k, t, seed = 0) {
+    this.game.fx?.astra?.pass('skyLantern')?.lanternOrb?.(x, y, z, R, k);
     const life = this._frame();
     if (!(life > 0) || !Number.isFinite(x + y + z + R + k + t + seed) || !(R > 0.02)) return;
     const A = this._axes(), P = this._toCamera(x, y, z), px = P.x, py = P.y, pz = P.z;
@@ -1673,6 +1761,7 @@ export class AscFx extends LordFx {
     const LA = this.d?.T?.shots?.lantern ?? {}, bx = fin(s.x), by = Math.max(0.6, fin(s.y, 1.2)), bz = fin(s.z);
     const gx = Number.isFinite(x) ? x : bx, gz = Number.isFinite(z) ? z : bz;
     const ground = how !== 'him', far = how === 'floor' || how === 'cover', r = far ? LA.crater ?? 4 : LA.guardCrater ?? 3;
+    this.game.fx?.astra?.pass('skyLantern')?.lantern?.(gx, ground ? 0.12 : by, gz, r, how);
     const A = this._axes(), P = this._toCamera(bx, by, bz);
     // (the great gathered sphere bursts pale: its heat the steel kind, its motes storm blue)
     const C = look('ascOrb') === 'c', KB = C ? K_STEEL : K_VOID, HB = C ? 0.7 : 1, MOTE = C ? ORB_C : GOLD, MOTE_END = C ? ORB_C_END : GOLD_END;

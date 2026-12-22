@@ -3,7 +3,7 @@ import { K_SMOKE, K_VOID, K_STEEL, K_FIRE } from '../duelist/fx.js';
 import { FIRE_PALETTES } from '../../../render/firePalettes.js';
 import { halLook } from './look.js';
 import { eyesLook, eyeBeam, eyeCharge, eyesAxis } from './fxEyes.js';
-import { shockwave, shockUpdate, shockReset } from './fxShock.js';
+import { shockwave, shockUpdate, shockReset, shockFront } from './fxShock.js';
 import { heatOf } from './heat.js';
 
 // Halcyon's effects: Tian Lei's (AscFx: the beam's body, the splash, the muzzle, the crater, the vanish,
@@ -63,15 +63,31 @@ export class HalFx extends AscFx {
   // ---------------------------------------------------------------- the redrawn options (ADR-254)
   /** A beam (glare.js): under `?halEyes=a|b` his eyes' own (fxEyes.js); '0' Tian Lei's, in his crimson. */
   beam(ax, ay, az, bx, by, bz, w, k, dt, form = 1) {
-    const L = eyesLook();
+    const L = eyesLook(), B = this.d?.glare?.B;
+    const a=this.game.fx?.astra?.pass('@boss');
+    if((B?.kind==='high'&&a?.ink?.uses('city-scorchedAvenue'))||(B?.kind==='burn'&&a?.ink?.uses('city-phase3'))){
+     if(B.phase!=='fade'&&k>.01)a.beamLine(ax,ay,az,bx,by,bz,w,k,true);
+     return;
+    }
+    if (B?.kind === 'stare' && B.phase === 'fade') {
+      const last = this.game.fx?.astra?.pass('@glare')?.glareTail?.();
+      if (last) {
+        ax = last.p.x; ay = last.p.y; az = last.p.z;
+        bx = last.to.x; by = last.to.y; bz = last.to.z;
+      }
+    }
     if (L === '0' || !this.fire || !Number.isFinite(ax + ay + az + bx + by + bz + w + k) || !(k > 0.01)) return super.beam(ax, ay, az, bx, by, bz, w, k, dt, form);
-    eyeBeam(this, L, ax, ay, az, bx, by, bz, Math.max(0.4, w), Math.min(1, k), Math.max(0, dt || 0));
+    const line = this.game.fx?.astra?.pass('@glare')?.beamLine?.(ax, ay, az, bx, by, bz, w, k, true);
+    eyeBeam(this, L, ax, ay, az, bx, by, bz, Math.max(0.4, w), Math.min(1, k), Math.max(0, dt || 0), line);
   }
   /** Its end: drawn by the beam's own foot under a / b. */
   beamSplash(x, y, z, k, dt, form = 1) {
     if (eyesLook() === '0') super.beamSplash(x, y, z, k, dt, form);
   }
   /** A shockwave (Applause, Meteor's landing): true when an option drew it (`?halShock=a|b`, fxShock.js). */
+  shockFront(land = false) {
+    return shockFront(this, land);
+  }
   shockwave(x, z, r, y, land = false) {
     return shockwave(this, x, z, r, y, land);
   }
@@ -103,10 +119,32 @@ export class HalFx extends AscFx {
     if (k > 0.3) this._keep('eyes', x, y, z, L_CRIMSON, 0.4 + 1.6 * k, 2 + 3 * k, 0.2);
   }
 
+  // The two prints on the first blink share a single exposure. Never
+  // let the departure or one of the high-speed scans drown the arrival.
+  // The three flits in Faster Than Sound are the inherited step,
+  // not blinkTo. Sample it at both ends before the pose advances.
+  flit(x0, z0, x1, z1) {
+    if (this.d?.brain?.act?.name === 'streakFlurry' && Math.hypot(x1-x0,z1-z0) > 0.2)
+      this.game.fx?.astra?.pass('@boss')?.depart?.(this.d, x0, z0);
+    return super.flit(x0, z0, x1, z1);
+  }
+  ghost(d, o, exposure = 1) {
+    if (d?.brain?.act?.name === 'streakFlurry' && this.game.fx?.astra?.pass('@boss')?.allows?.('streakFlurry')) exposure *= 0.215;
+    return super.ghost(d, o, exposure);
+  }
+  ghostExposure(d) {
+    const step = d?.brain?.act?.name;
+    if (step === 'throughTower' && this.game.fx?.astra?.pass('@boss')?.allows?.(step)) return 0.18;
+    const blink = step === 'blink';
+    if (!blink && step !== 'flyBy' && step !== 'flyBy2' && step !== 'flyBy3') return 1;
+    if (!this.game.fx?.astra?.pass('@boss')?.allows?.(step)) return 1;
+    return blink ? 0.136 : 0.224;
+  }
+
   /** A figure of steel left where he was (DuelFx.ghost), drifting the way he went. */
   afterimage(d, dx = 0, dz = 0, life = 0.4) {
     if (!d) return 0;
-    return this.ghost(d, this._ghostOpt(dx, dz, life, 0, 0, 0, 0, 0, 0));
+    return this.ghost(d, this._ghostOpt(dx, dz, life, 0, 0, 0, 0, 0, 0), this.ghostExposure(d));
   }
 
   /** The windows on a tower's face, lit along his line (Through the Tower's tell). */
@@ -142,6 +180,7 @@ export class HalFx extends AscFx {
 
   /** Scorched Avenue's line marked on the road: red strokes a → b, k 0..1. */
   avenueMark(ax, az, bx, bz, k) {
+    if(this.game.fx?.astra?.pass('@boss')?.ink?.active('city-scorchedAvenue','scorchedAvenue'))return;
     const A = this.add;
     if (!A || !Number.isFinite(ax + az + bx + bz + k)) return;
     this._markAcc += 1;

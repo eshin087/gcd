@@ -391,8 +391,9 @@ export class WokenFx extends AscFx {
   /** A blast of his bursts (the floor at the end of its way, cover, a guard, him): a flash of green,
    *  digits thrown out and falling, on the floor a small ragged ring and a scorch. The world's blow is
    *  AscFx's, unchanged. ~40 - 70 blobs. */
-  _blastBurst(s, floor, onHim) {
+  _blastBurst(s, floor, onHim, cover = false) {
     if (s.lantern) return super._blastBurst(s, floor, onHim);
+    if (!floor && !onHim) this.game.fx?.astra?.pass(cover&&s.attack==='ironRain'?'fx-wokeRain':s.attack)?.inkStop?.(s, cover);
     s.alive = false;
     const size = s.size ?? 1, k = s.iron ? (s.heavy ? 0.85 : 0.5) : size, x = s.x, y = Math.max(0.35, s.y), z = s.z, A = this._axes();
     if (!Number.isFinite(x + y + z)) return;
@@ -583,7 +584,10 @@ export class WokenFx extends AscFx {
    *  thrown up off the floor round his feet. ~300 blobs, once. */
   riseBurst(x, z, r) {
     if (!Number.isFinite(x + z + r) || !(r > 0)) return;
-    this.shock(x, z, r, this._opt(1.1, 0.85, 'void', 0, true));
+    const a=this.game.fx?.astra?.pass('@boss');
+    if(a?.ink?.uses('code-leaveFloor')||a?.ink?.uses('fx-wokeFist')){
+      a.sig.lens.add(a.clock,'updraft',x,.15,z,.94).a=r;
+    }else this.shock(x, z, r, this._opt(1.1, 0.85, 'void', 0, true));
     this._codeRipple(x, z, 0.85, 0.5, r * 1.05, 0.4, 0.5, 0.42);
     for (let i = 0; i < 24; i++) {
       const a = this.lr() * TAU, rr = this.lrand(0.2, 1.1);
@@ -599,6 +603,11 @@ export class WokenFx extends AscFx {
    * shed behind it, chips and loose digits thrown up where it passes. ~500 - 700 blobs alive at 11 m.
    */
   front(x, z, r, w, dt) {
+    const a=this.game.fx?.astra?.pass('@boss');
+    if(a?.ink?.uses('code-leaveFloor')||a?.ink?.uses('fx-wokeFist')){
+      a.sig.lens.add(a.clock,'pressure',x,.17,z,.568).a=r;
+      if(r>9.9)return;
+    }
     if (!Number.isFinite(x + z + r + w) || !(r > 0.2)) return;
     const life = this._frame(), t = this._now();
     if (life > 0) {

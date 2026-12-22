@@ -47,6 +47,8 @@ import { PRESENCE_IDS, presenceMode, setPresence, FAIRY_IDS, fairyWays, setFairy
 import { ANTICS_IDS, ANTICS_LIST, anticsKey, setAntics } from '../entities/player/antics.js';
 import { FEEL_IDS, feelMode, setFeel } from '../entities/player/feel.js';
 import { COMBO_IDS, COMBOS, comboMode, setCombo } from '../entities/player/combos.js';
+import {followCombo} from '../combat/cinematic/form.js';
+followCombo(comboMode);
 import { COUNTER_IDS, counterMode, setCounterMode } from '../combat/flashChain.js';
 import { CONTACT_IDS, contactMode, setContactMode } from '../combat/contact.js';
 import { REACH_IDS, reachMode, setReachMode } from '../combat/reach.js';

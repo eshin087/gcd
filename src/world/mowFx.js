@@ -336,6 +336,7 @@ export class MowFx {
         if (hr >= T.show[0] + T.show[1] * d) continue;
         const n = Math.floor(d * (st.h[0] + st.h[1] * 0.5) * (0.7 + 0.6 * fract(hr * 7.31 + 0.19)) + 0.5);
         if (n < 2) continue;
+        if (!this.idx && made < 3) this.game.fx?.astra?.pass('world-mow')?.cutGrass?.(x, n * C.cell[1] * 0.9, z, ux, uz);
         let k = C.chips * Math.pow(1 / Math.max(0.4, this._q()), 0.5);
         while (k > 0 && made < cap) {
           if (k < 1 && rnd() > k) break;
@@ -734,6 +735,7 @@ export class MowFx {
             this._cutAny = true;
             this._texDirty = true;
             if (this.sc.burnAt(x, z) > 0.55) continue;
+            if ((n & 7) === 0) this.game.fx?.astra?.pass('world-mow')?.cutGrass?.(x, B.root[k * 4 + 2], z, f.ux, f.uz);
             if (this.spray) this.spray.cut(x, B.root[k * 4 + 2], z, f.ux, f.uz);
             else if (this.chips) this._chip(k, x, z, f.ux, f.uz);
             const r2 = fract(B.root[k * 4 + 3] * 7.31);

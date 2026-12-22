@@ -411,6 +411,7 @@ export class Duelist {
     }
     if (this.mode === 'broken' || this.broken) return dmg;
     if (crushed) {
+      this.game.fx?.astra?.pass('fx-break')?.guardSplit?.(this._hilt);
       this.emit('dragon:stagger');
       this.fx.guard(this._hilt.x, this._hilt.y, this._hilt.z, { heavy: true, deflect: true });
       this.brain.startReact('stagger');

@@ -1,0 +1,203 @@
+// ADR-combat-ink. Sparse exceptions to the world-space cinematic brush.
+// r0 uses native effects. The other profiles share the same emitter code,
+// differing in stroke geometry, contact response and particle placement.
+// Keys are live attack names and interactions, never filenames or replay state.
+const common = {
+  'finish-interchange': 'r9',
+  'finish-grove': 'r9',
+  'gcd-deathblow3': 'r3',
+  'gcd-deathblow7': 'r3',
+  'gcd-deathblowBlue': 'r3',
+  'fx-ascSign': 'r0',
+  'fx-wokeLesson': 'r9',
+  'fx-wokeThunder': 'r9',
+  'world-shrine': 'r0',
+  'world-pillarCode': 'r0',
+  'surface-leaf': 'r0',
+  'surface-grass': 'r0',
+  'world-column': 'r0',
+  'world-mow': 'r0',
+  'surface-stone': 'r0',
+  'surface-sand': 'r0',
+  'world-tile': 'r9',
+  'fx-terr-fell': 'r9',
+  'fx-terr-fell-hit': 'r9',
+  'world-pillar': 'r9',
+  'world-wakeDust': 'r9',
+  'gcd-heavensplit': 'r3',
+  'gcd-sprint': 'r3',
+  'gcd-roll': 'r3',
+  'gcd-charge': 'r0',
+  'gcd-draw': 'r3',
+  'gcd-passing': 'r0',
+  'gcd-falling': 'r0',
+  'gcd-rising': 'r0',
+  'gcd-thrust': 'r0',
+  'gcd-art-max': 'r0',
+  'gcd-parryCounter': 'r3',
+  'gcd-critChain': 'r0',
+  'gcd-mikiri': 'r3',
+  'gcd-lock': 'r3',
+  'gcd-perfectParry': 'r6',
+  'fx-parryBlue': 'r9',
+  'fx-deflectLong': 'r9',
+  'fx-lean': 'r0',
+  'fx-guarded': 'r9',
+  'fx-fullCharge': 'r9',
+  'fx-hit': 'r0',
+  'fx-knockdown': 'r0',
+  'fx-guardBreak': 'r0',
+  'fx-stagger': 'r0',
+  'fx-empty': 'r0',
+  'fx-posture': 'r9',
+  'fx-retry': 'r0',
+  'quick-L': 'r0',
+  'quick-LL': 'r0',
+  'quick-LLL': 'r0',
+  'quick-LLLL': 'r0',
+  'quick-LLLLL': 'r0',
+  'quick-H': 'r0',
+  'quick-HH': 'r0',
+  'quick-RH': 'r0',
+  'quick-LLH': 'r0',
+  'quick-LLLC': 'r0',
+};
+const regional = {
+  starless: { 'starless-storm': 'r0', 'starless-starlessSky': 'r0' },
+  cinderwood: {
+    breath: 'r3',
+    'cinderwood-flameRing': 'r5',
+    'cinderwood-skyFurnace': 'r2',
+    'cinderwood-hurl': 'r2',
+    'cinderwood-bite': 'r0',
+    'cinderwood-hesitantMaw': 'r0',
+    'cinderwood-wingBuffet': 'r0',
+    'cinderwood-tailLash': 'r0',
+  },
+  grove: { 'grove-leaves': 'r7', 'grove-refusals': 'r0', 'grove-answer': 'r0' },
+  ring: {
+    scatter: 'r3',
+    'ring-auraBurst': 'r2',
+    'ring-phase2': 'r5',
+    'ring-thunderMirror': 'r0',
+    'ring-riposteBolt': 'r2',
+    'ring-goldenMirror-wait': 'r9',
+    'ring-thunderMirror-wait': 'r9',
+  },
+  veil: { 'veil-phase2': 'r5', 'veil-palm': 'r0', 'veil-feintPalm': 'r5' },
+  city: { 'city-phase2': 'r5', 'city-flyBy': 'r2', 'city-flyBy2': 'r2', 'city-blink': 'r0', 'city-flyBy3': 'r2' },
+  ash: { 'ash-plumThrust': 'r2' },
+  interchange: {
+    'interchange-stomp': 'r0',
+    'interchange-tJab': 'r0',
+    'interchange-tOverhand': 'r0',
+    'interchange-tString': 'r0',
+  },
+  code: { 'code-craneWater': 'r0', 'code-moonOver': 'r9' },
+  fox: { 'fox-brushstrokes': 'r0', 'fox-tripoJab': 'r2', 'fox-tripoSpin': 'r0' },
+};
+const attacks = {
+  ash: { phase2: 'ash-phase2', plumThrust: 'ash-plumThrust' },
+  cinderwood: {
+    breath: 'breath',
+    flameRing: 'cinderwood-flameRing',
+    skyFurnace: 'cinderwood-skyFurnace',
+    phase2: 'cinderwood-phase2',
+    phase3: 'cinderwood-phase3',
+    hurl: 'cinderwood-hurl',
+    bite: 'cinderwood-bite',
+    hesitantMaw: 'cinderwood-hesitantMaw',
+    wingBuffet: 'cinderwood-wingBuffet',
+    tailLash: 'cinderwood-tailLash',
+  },
+  interchange: {
+    phase2: 'interchange-phase2',
+    phase3: 'interchange-phase3',
+    stomp: 'interchange-stomp',
+    tJab: 'interchange-tJab',
+    tOverhand: 'interchange-tOverhand',
+    tString: 'interchange-tString',
+  },
+  code: { phase2: 'code-phase2', phase3: 'code-phase3', craneWater: 'code-craneWater', moonOver: 'code-moonOver' },
+  fox: {
+    phase2: 'fox-phase2',
+    phase3: 'fox-phase3',
+    brushstrokes: 'fox-brushstrokes',
+    tripoJab: 'fox-tripoJab',
+    tripoSpin: 'fox-tripoSpin',
+  },
+  veil: { phase2: 'veil-phase2', phase3: 'veil-phase3', palm: 'veil-palm', feintPalm: 'veil-feintPalm' },
+  ring: {
+    scatter: 'scatter',
+    auraBurst: 'ring-auraBurst',
+    phase2: 'ring-phase2',
+    phase3: 'ring-phase3',
+    goldenMirror: 'ring-goldenMirror',
+    thunderMirror: 'ring-thunderMirror',
+    riposteBolt: 'ring-riposteBolt',
+  },
+  grove: {
+    leaves: 'grove-leaves',
+    phase2: 'grove-phase2',
+    phase3: 'grove-phase3',
+    refusals: 'grove-refusals',
+    answer: 'grove-answer',
+  },
+  city: {
+    phase2: 'city-phase2',
+    phase3: 'city-phase3',
+    flyBy: 'city-flyBy',
+    flyBy2: 'city-flyBy2',
+    blink: 'city-blink',
+    flyBy3: 'city-flyBy3',
+  },
+  foundry: { phase2: 'foundry-phase2', phase3: 'foundry-phase3' },
+  starless: {
+    storm: 'starless-storm',
+    phase2: 'starless-phase2',
+    phase3: 'starless-phase3',
+    starlessSky: 'starless-starlessSky',
+  },
+};
+const rises = {
+  kindle: 2,
+  ashWind: 3,
+  phase2: 2,
+  phase3: 3,
+  ironSeeds: 2,
+  rising: 3,
+  thousandBodies: 2,
+  foxMantle: 3,
+  unveil: 2,
+  measureless: 3,
+  ascend2: 2,
+  ascend3: 3,
+  thumbWidth: 2,
+  heldBreath: 3,
+  smileDrops: 2,
+  noOneWatching: 3,
+  skinBreaks: 2,
+  weaponsFree: 3,
+  trueFrame: 4,
+  ignite2: 2,
+  ignite3: 3,
+  ignite4: 4,
+};
+
+export function stylesFor(id) {
+  const aliases = Object.assign(Object.create(null), attacks[id]);
+  const routes = Object.assign(Object.create(null), common, regional[id]);
+  const required = new Set(Object.values(routes));
+  required.delete('r0');
+  aliases.phase3 = id === 'ash' ? 'ash-phase3a' : id + '-phase3';
+  aliases.intro = id + '-intro';
+  aliases.execute = id === 'ash' ? 'finish' : id === 'cinderwood' ? 'gcd-execute' : 'finish-' + id;
+  for (const [name, n] of Object.entries(rises))
+    if (!aliases[name]) aliases[name] = aliases['phase' + n] || id + '-phase' + n;
+  if (id === 'code') aliases.executed = 'code-phase3';
+  if (id === 'city') {
+    aliases.wildGlare = 'city-phase2';
+    aliases.burnScreens = 'city-phase3';
+  }
+  return { aliases, routes, required };
+}

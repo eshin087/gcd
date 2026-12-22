@@ -289,7 +289,17 @@ export class Wreckage {
       m.position.set(e.x, e.y0 - e.sink * (e.r * 0.7 + 0.2), e.z);
       m.rotation.set(0, e.yaw, 0);
       if (e.kind === KIND.SHARDS) m.scale.set(e.r, 1, e.r);
-      else m.scale.set(e.r, e.r * 0.8, e.r);
+      else if(e.lowRubble){
+         const u=e.fallIn?Math.min(1,e.fallIn/.39):1;
+         m.position.y+=.115*Math.sin(u*Math.PI);
+         m.scale.set(e.r*.65,e.r*(.32-.21*u),e.r*.42);
+         m.rotation.y-=.39*(1-u);
+      }else if(e.fallIn){
+        const t=Math.min(1,e.fallIn/.39),r=e.r*(.24+.76*(1-(1-t)**3));
+        m.position.y+=.63*(1-t*t);
+        m.rotation.y-=.37*(1-t);
+        m.scale.set(r,r*(.8+.16*Math.sin(t*6.283)),r);
+      }else m.scale.set(e.r, e.r * 0.8, e.r);
     } else {
       // (rolled about its own axis, then its far end raised by `pitch`, then turned its way; a snag
       // standing on its stump sinks its whole height)
@@ -351,12 +361,12 @@ export class Wreckage {
   }
 
   /** A pile of rubble at (x, z), `r` across (a broken stone, a boulder, a thrown one's remains). */
-  rubble(x, z, r, M = BREAK.mats.stone) {
+  rubble(x, z, r, M = BREAK.mats.stone, settle=false) {
     if (!Number.isFinite(x + z + r) || !(r > 0.1)) return null;
     // (bone: a heap of shards, its own pool; stone and anything else: a rubble pile)
     const e = this._take(M === BREAK.mats.bone && this.pools[KIND.BONES].length ? KIND.BONES : KIND.RUBBLE);
     if (!e) return null;
-    this._start(e, x, z);
+    this._start(e, x, z);e.fallIn=settle?.001:0;e.lowRubble=!!(settle&&this.game?.fx?.astra?.pass('@boss')?.ink?.uses('world-median'));
     e.r = clamp(r, 0.3, 1.8);
     e.y0 = 0;
     e.yaw = rnd() * 6.283;
@@ -569,6 +579,7 @@ export class Wreckage {
       for (let i = 0; i < L.length; i++) {
         const e = L[i];
         if (e.kind !== k) continue;
+        if(e.fallIn){e.fallIn+=dt;if(e.fallIn>=.39)e.fallIn=0;this._place(e)}
         used++;
         if (e.sink > 0) sinking++;
         else if (!oldest || e.t < oldest.t) oldest = e;

@@ -414,6 +414,7 @@ export class Terrain {
     R.live = false;
     R.h?.cancel?.();
     R.h = null;
+    const split = this.game.fx?.astra?.pass(R.attack)?.cityDrop?.(x,z,R);
     const d = this.d, p = this.game.player, set = this.game.world?.forest;
     let parried = false;
     if (p?.position && p.alive !== false && R.flashed && !R.quiet && Math.hypot(p.position.x - x, p.position.z - z) <= this.T.curb.hit + (p.radius ?? 0.45)) {
@@ -426,9 +427,9 @@ export class Terrain {
       // the hero cuts it in two: the halves pass either side and burst behind him (his: by 'player')
       this.stats.split++;
       d.emit?.('dragon:split', { attack: R.attack, x, z });
-      if (R.car) for (const sg of [-1, 1]) set?.boom?.(x - R.dz * sg * 2.2 + R.dx * this.T.curb.halves, z + R.dx * sg * 2.2 + R.dz * this.T.curb.halves, 'player');
+      if (R.car) for (const sg of [-1, 1]) set?.boom?.(x - R.dz * sg * 2.2 + R.dx * this.T.curb.halves, z + R.dx * sg * 2.2 + R.dz * this.T.curb.halves, 'player', split);
       d.fx._ink?.(x - R.dz * 0.8, 1.0, z + R.dx * 0.8, x + R.dz * 0.8, 1.0, z - R.dx * 0.8, 0.2, 1.0, 0);
-    } else if (R.car) set?.boom?.(x, z, 'boss');
+    } else if (R.car) set?.boom?.(x, z, 'boss', split);
   }
 
   /** Every frame after the brain: what he holds follows his hands; what he threw is cued as it comes. */
@@ -443,6 +444,7 @@ export class Terrain {
         // right hand in the throw; otherwise between his hands, as before)
         const ref = halRefMoveOn() && (this.heldKind === 'curb' || (this.heldKind === 'arm' && act.beats.some((b) => b.def.halArm === 'throw' && act.t >= b.start)));
         const h = d.tellPoint(ref ? 'fistR' : 'palms', _v);
+        this.carryPalm = ref && this.heldKind === 'curb';
         if (ref && this.heldKind === 'curb') W?.carry?.(pc, h.x, h.y + 0.32, h.z, 0, d.yaw);
         else if (this.heldKind === 'sky') W?.carry?.(pc, d.position.x, d.position.y + 2.0, d.position.z, 0, d.yaw);
         else if (this.heldKind === 'arm') W?.carry?.(pc, h.x, Math.max(0.3, h.y - 0.3), h.z, Math.PI / 2, d.yaw + (d.brain.clipT % 1) * 0.0);

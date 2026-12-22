@@ -473,7 +473,7 @@ export class FsArsenal {
         else this._scar(B.ax, B.az, B.fx, B.fz, k.scarW, k.markPower);
         d.fx.scar?.(B.ax, B.az, B.fx, B.fz, k.scarW, 1);
       } else {
-        d.fx.cannonEnd?.(B.ox, B.oz, B.ex, B.ez, B.w);
+        d.fx.cannonEnd?.(B.ox, B.oz, B.ex, B.ez, B.w, B.kind==='flame');
         if (B.kind === 'twin') d.fx.cannonEnd?.(B.ox2, B.oz2, B.ex2, B.ez2, B.w);
       }
     } catch (err) {
@@ -1546,7 +1546,7 @@ export class FsArsenal {
         }
         this._blast(L.x, L.z, VD.worldR, VD.power, true, 1.0);
         // (the slug from his palm bursts where it lands: the pillar of light is gone, ADR-320)
-        d.fx.shellBurst?.(L.x, L.z, VD.r * 1.3, 2.4);
+        d.fx.shellBurst?.(L.x, L.z, VD.r * 1.3, 2.4, 'verdict');
         this.game.world?.forest?.ambience?.flare?.(1);
         this.game.shake?.(0.55);
       }

@@ -121,6 +121,7 @@ export class SourceMoves {
     const d = this.d, n = this.held.length, p = this.game.player;
     const c = p?.getChestPos?.(this._c, true) ?? p?.position;
     for (const h of this.held) {
+      if (c) d.game.fx?.astra?.pass('sentBack')?.returnCode?.(h,c);
       if (c) d.fx.sendBurst?.(c.x, fin(c.y, 1.2), c.z);
       h.s.alive = false;
     }
