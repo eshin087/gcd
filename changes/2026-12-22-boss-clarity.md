@@ -3,7 +3,7 @@
   that lights the boss in his own colours, cuts a dark gap round both fighters and, in `b`, turns the scenery down while they
   fight; a rule that a straight blow goes for the spot gcd stood on when it flashed, so a step to the side dodges it (a guard or
   a parry still meets it, and a well-timed roll out of it is a perfect dodge more often: aside 74 -> 93 %). *Fixed:* behind
-  their switches, bosses that turned their back on a gcd who runs straight at them (before 44 - 47 % of the blows in a whole fight, now none), the beams of Halcyon, Tian Lei and Anselm that ran up to a metre beside gcd when fired across the screen, limbs of the nine duelists that crossed up to 1.3 m in one frame (150 -> 81 such jumps), Tian Lei's Snap Jab
+  their switches, bosses that turned their back on a gcd who runs straight at them (before 47 % of the blows in a whole fight, now none), the beams of Halcyon, Tian Lei and Anselm that ran up to a metre beside gcd when fired across the screen, limbs of the nine duelists that crossed up to 1.3 m in one frame (150 -> 81 such jumps), Tian Lei's Snap Jab
   that flew as a hook and Wen Yao's Fox Bite that landed with a folded arm.
   For everyone: in Training's free fight the boss attacks from the start (he waited 99 s unless gcd struck first).
 

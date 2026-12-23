@@ -18,8 +18,8 @@ Bite) were still true. The models were looked at too and left alone. The fifth, 
   as before, and running straight away still saves no one. A roll out of it at the last moment is a perfect dodge whichever way it goes, and it still
   comes to a raised guard or a parry. The beams of Halcyon, Tian Lei and Anselm
   run from their real eyes or palm (`duelist/beamLine.js`), so they reach a hero who stands still whichever way they are fired.
-- `?face=a` (`duelist/facing.js`): the aim of every blow stops at the boss's own body and looks at most 60 degrees ahead, so he no longer turns
-  his back on a hero who runs at him.
+- `?face=a` (`duelist/facing.js`): the aim of every blow goes round the boss's own body, as the hero will, and looks at most 60 degrees ahead (85 in the last
+  tenth of a second), so he no longer turns his back on a hero who runs at him.
 - `?limbs=a` (`duelist/limbMemory.js`, `followTime.js`, `anim.js`): a pose only tried out leaves nothing behind, a yanked limb gets
   the time to come back, a rush lets the feet go over 0.1 s, in a step's arc when they have far to go.
 - `?straight=a` (`duelist/straight.js`): Tian Lei's Snap Jab goes out and back on one line; Wen Yao's Fox Bite lands and is held
@@ -27,7 +27,7 @@ Bite) were still true. The models were looked at too and left alone. The fifth, 
 
 **Measured** (today -> on): a straight blow hurts a hero who runs aside 81 - 85 % -> 7 - 11 %, one who sprints aside 70 -> 4 %; wide blows
 82 -> 82 %. About one blow in four is straight; whole fights against a hero who only circles: hits for every 100 blows 100 -> 88. A last-moment roll aside out of a straight blow is a perfect dodge 74 -> 93 % of the time. His back turned on a hero who
-runs straight at him: before 44 - 47 % of the blows -> 0; a well-timed parry by that hero meets a wide blow 21 -> 94 % of the time. One-frame jumps in 174 moves 150 -> 81, the longest 133 -> 100 cm;
+runs straight at him: before 47 % of the blows -> 0; a well-timed parry by that hero meets a wide blow 21 -> 94 % of the time. One-frame jumps in 174 moves 150 -> 81, the longest 133 -> 100 cm;
 feet drawn over the ground 159 -> 90 m over 549 moves. Snap Jab side to side 49 -> 9 cm; Fox Bite's elbow at the blow
 119 -> 158 - 166 degrees. All 334 contacts of the nine at the same moment with the same result with `limbs`. No cost to the frame.
 
@@ -63,6 +63,12 @@ feet drawn over the ground 159 -> 90 m over 549 moves. Snap Jab side to side 49 
 - The same review: a beat's own motion (`beatMotion`: a pounce, a vanish) was handed the changed hero and aimed itself wrong; a roll behind cover or
   after the blow was called perfect; the look faded behind the pause menu. And `d.brain.stop?.()` in my own suite did nothing, because there
   is no such method: a `?.` on a name that does not exist is a silent no.
+- **Dead centre is one line.** That test ran the hero exactly through the boss's middle, and so did mine for `face`. A second fresh reviewer ran him past, 10 cm
+  to 1 m beside it: he slides round the boss's body, the aim that waited in front of it let half of a sprinter's passes go by unhurt (75 of 143 blows, 129 in
+  today's game), and every bar was green. The lead goes round the body now, as he does. The test sends him past the shoulder too, and it was
+  broken on purpose to see it fail, with fourteen other breaks of these five switches: all fifteen are noticed.
+- The same reviewer found the one straight blow whose own hit test never asked about the roll (A Thousand Li, 20 -> 10 of 20 perfect dodges, 20 again), and tests that
+  could not fail: a jab out of reach, a pause that never paused. Read what a green line says, not only that it is green.
 - The first strengths of `apart` looked right as numbers and did next to nothing at the game's camera.
 - With `limbs=a` Xin Yi's suite said his planted feet slide a third more, and I put it down to the older figure it builds. Then every suite was run with
   everything on, and `bossMotionAll` had Anselm's sliding moves at 43 for 21: a foot let go near the floor was drawn over the ground to a spot half a metre
@@ -83,7 +89,7 @@ of this review start free fights, so the fix is here as well; whichever of the t
 
 **Files:** `src/render/apart.js`, `src/entities/enemies/duelist/{commit,facing,beamLine,limbMemory,followTime,straight}.js` (new);
 `src/render/pipeline.js`, `src/main.js`, `src/entities/player/anim.js`, `duelist/{brain,duelist,realise,lookSwitch}.js`,
-`ascendant/{motion,kiBeam,tripo}.js`, `thousandFox/{limbs,moves}.js`, `halcyon/glare.js`, `falseSaint/arsenal.js`, `src/dev/labLooks.js`; `tests/{run,changed,changedcheck}.mjs`.
+`ascendant/{motion,kiBeam,tripo}.js`, `thousandFox/{limbs,moves}.js`, `halcyon/glare.js`, `falseSaint/arsenal.js`, `sheathed/sheathed.js`, `src/dev/{labLooks,training}.js`; `tests/{run,changed,changedcheck}.mjs`.
 
 **Tested by:** `node tests/integration/clarity.mjs .` (run.mjs `clarity 1/3 .. 3/3`), all nine duelists; the bosses' own suites with the
 switches off and on.

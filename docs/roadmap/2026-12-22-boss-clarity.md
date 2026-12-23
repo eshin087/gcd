@@ -7,6 +7,7 @@
 - [ ] `?limbs=` today or `a`; if PR 368's body is picked too, keep one of the two ways to save the limbs' memory
 - [ ] `?straight=` today or `a`
 - [ ] `?freeWrist=` today, `a` or `b` (Shen Hui, Varr Nihil; built with ADR-311, still waiting)
+- [ ] After the picks: the `clarity` suite measures every switch against the game before it and takes a tenth of a full test run. Drop the side that lost
 
 ### Found by the measuring, not built
 - [ ] **If `?commit=` stays today's:** the beams that pass a hero who stands still (Halcyon's The Stare and White Glare, Anselm's Absolution) are a plain
@@ -34,5 +35,10 @@
       the bodies alone (28 and 16 frames, with `limbs` alone 20 and 11): look there first
 - [ ] **The cloth was not measured,** only the joints. On the film of Halcyon's Meteor his cape turns some 40 degrees in one frame as he starts
       down, with `limbs` and without. Read the capes frame by frame as the limbs were
+- [ ] **If `?commit=a` is picked: Bai Wuji's third phase** loses strings of close blows (91 -> 55 in twelve minutes), because he ends further from a hero who rolls out of his
+      red ones. Give Three Count, Four Sides and Five Sides some weight back, or a longer band, and measure `veil.mjs . mix` over eight seeds
+- [ ] **Two answers at once on Halcyon Plaza.** A burning car (`carBomb`) or falling debris flashes red within 0.3 s of a blow of his that wants a guard, mostly
+      the Monument, in 3 of 40 fights of three minutes, with these switches and without (COMBAT.md rule 10 says never). His fairness guard knows his own blows
+      and called strikes, not what the plaza throws. The suite's three fixed fights do not meet it
 - [ ] **Other straight punches** of Tian Lei and Wen Yao, if the two are liked
 - [ ] The Hauler is lit by `?apart=` and has nothing else of this pass: he has an engine of his own
