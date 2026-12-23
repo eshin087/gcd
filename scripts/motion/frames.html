@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marked frames · Motion Lab</title>
+<link rel="icon" href="./motion.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./motion.css">
+<link rel="stylesheet" href="./frames.css">
+<script type="module" src="./frames.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="brand"><b>gcd<span>_</span></b><span>ASTRA 6.3</span> <i>/</i> MOTION LAB</div>
+  <a href="./">← Review index</a>
+</div></header>
+<main class="wrap">
+  <div id="intro">
+    <div>
+      <div class="eyebrow">Visual index</div>
+      <h1>Marked frames</h1>
+      <p>Open a still to pause at that frame. <span class="helpKeys">Press <kbd>Space</kbd> to play and <kbd>L</kbd> for the next question. </span>Use Back to return.</p>
+    </div>
+    <div class="compareKey"><b>● Production</b><b>● Candidate</b><small>Phase 1 shows a rig guide on the original recording.</small></div>
+  </div>
+  <details id="drawer" open>
+    <summary>Search &amp; filters <span id="summary"></span></summary>
+  <form id="filters" role="search">
+    <label id="find">Search by take, character or joint<input type="search" id="query" placeholder="Try elbow, Shen Hui, roll…" maxlength="100" autocomplete="off"></label>
+    <label>Review<select id="section"><option value="all">All takes</option></select></label>
+    <label>Feedback<select id="feedback"><option value="all">Any feedback</option><option value="open">No pick yet</option><option value="noted">With notes</option><option value="change">More edits</option><option value="keep">Accept</option><option value="stock">Keep original</option><option value="revisit">Revisit</option></select></label>
+    <button id="clear" type="button">Reset filters</button>
+  </form>
+  </details>
+  <div class="bar pager"><p id="count" role="status">Loading frames…</p>
+    <div class="nav"><button data-prev aria-label="Previous page">← Prev</button><span class="at"></span><button data-next aria-label="Next page">Next →</button></div>
+  </div>
+  <section id="grid" aria-label="Take comparisons"></section>
+  <div class="bar end" hidden><span>Use <kbd>[</kbd> or <kbd>]</kbd> for pages</span>
+    <div class="nav"><button data-prev aria-label="Previous page">← Prev</button><span class="at"></span><button data-next aria-label="Next page">Next →</button></div>
+  </div>
+</main>
+<template id="card">
+  <a class="still">
+    <div class="meta"><b></b><span></span><i></i></div>
+    <h2></h2>
+    <img loading="lazy" alt="">
+    <p></p>
+    <div class="open"><span></span><strong>Open frame →</strong></div>
+  </a>
+</template>
+</body></html>

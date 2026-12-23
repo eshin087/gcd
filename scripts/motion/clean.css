@@ -1,0 +1,21 @@
+/* No permanent exit affordance over the film. Tap anywhere to restore. */
+.transport .keys:first-child{flex-wrap:wrap}
+#clean{display:inline-flex;align-items:center;gap:6px;color:var(--mint);border-color:#365861;background:#142d36;font-weight:600}
+#clean:hover{color:#ecffff;border-color:var(--mint);background:#1d404a}
+#clean svg{width:15px;height:15px}
+#clean kbd{font:11px var(--mono);border:1px solid #517680;padding:0 4px;border-radius:3px}
+@media(max-width:560px){#clean kbd{display:none}.transport .keys #clean{padding:5px 7px}}
+body.clean{background:black;overflow:hidden;cursor:none;overscroll-behavior:none}
+body.clean :is(header,footer,aside,.heading,#notice,.monitor>:not(#stage)),
+body:is(.clean,.inline-clean) #stage>:not(#image,#pair,#wipeStage,#busy),body:is(.clean,.inline-clean) #pair .half>:not(img){display:none!important}
+body:is(.clean,.inline-clean) #wipeStage>:not(img){display:none!important}
+body.clean :is(main.wrap,.grid){display:block;width:100%;margin:0}
+body.clean .monitor{position:fixed;inset:0;display:grid;place-items:center;z-index:1000;background:black;border:none;border-radius:0}
+body.clean #stage{width:min(100vw,177.777778vh);width:min(100vw,177.777778dvh);aspect-ratio:16/9;outline:none;background:black;user-select:none;touch-action:manipulation}
+body.clean #stage img{pointer-events:none}
+body:is(.clean,.inline-clean) #pair .half{box-shadow:none}
+body.inline-clean #compareHint,body.inline-clean .transport :is(#pointer,#actual,#solved){display:none!important}
+
+#traceHint{padding:6px 15px 9px;font-size:13px;line-height:1.45;color:#c9f2ec;background:#102128}
+body:is(.inline-clean,.clean) :is(#trace,#traceHint){display:none!important}
+@media(max-width:900px){#trace kbd{display:none}}
