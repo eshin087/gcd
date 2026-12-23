@@ -401,6 +401,10 @@ not stack history here (that is the devlog's job). Keep each section short.
   checked, and the headless suites keep the body before. On the model he lands on the street between some moves
   (`?halLand=0` he always hovers) and throws five blows from Tian Lei's model's boxing and kick clips, on the street,
   not hovering (`?halClips=0` none): both the owner's picks, 2026-12-05 ("Land him", "Yes, give him the five").
+  - **[owner, 2026-12-22] His Backhand comes from over his head, and he plants himself out of his dash** (ADR-hal-backhand,
+    `?halBackhand=b`; ADR-hal-touch, `?halTouch=b`, on the model only; `a` / `0` the options not taken). On purpose: the bent front
+    knee at that blow (his others keep a flier's long legs), the low landing held 0.32 s with nothing after it, and the walk
+    round you at 3 m/s where he circled at 7. Guarded by `tests/integration/halMotion.mjs`.
   - **[owner, 2026-12-05] The Hauler is 1.8x bigger in every form** ("he's a transformer"; `?haulerSize=b`, the
     default; `0` today's, `a` 1.4x; ADR-hauler-tripo). The Tripo robot is his robot form (the owner, 2026-12-05: "make
     the new body the default"; `?haulerBody=sheet` body B before it). It prints the cut's letters, as the live game always

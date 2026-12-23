@@ -3568,7 +3568,9 @@ ABILITIES `share` and the Training bar's `SHARE` copy such a link (on a dev host
 address, `LIVE_ORIGIN`). Not in the store build (no Lab there).
 **Review links** (ADR-review-links): `?show=dummy` (Training's DUMMY, `training.js` `DUMMY`, not in `SITUATIONS`) is
 free play on the boss loaded: AI off, his guard held down (`Training._guardDown`), health refilled under 30 %, set up
-again after a kill, the hero in god mode in sword reach with his own aim; it runs until stopped. On a local page with
+again after a kill, the hero in god mode in sword reach with his own aim; it runs until stopped. `?show=approach`
+(`APPROACH`, duelists only, not in `SITUATIONS` either) shows his footwork: 9 m off, he comes in and goes round, no attack,
+looped (ADR-hal-touch). On a local page with
 `?show=` or `&review=<label>` the review bar (`dev/reviewBar.js`) posts `{ verdict: 'approve' | 'changes', note,
 label, show, level, url }` to the dev server's `POST /__review` (`scripts/serve.mjs`: same origin, JSON, ≤ 8 KB),
 stored as `.review/verdict.json` (+ `t`, `at`) and appended to `.review/log.jsonl`; `scripts/review-wait.mjs` waits
@@ -7050,8 +7052,9 @@ HAL_FIST, scale, REACT { crashed, blinded }, OPEN ['crashed', 'blinded'] }`. Fil
 data; his beat fields are listed in its header, all prefixed `hal`), poses.js (`hoverLoco`: his footwork is
 flight), gear.js (`hal.*` items: the suit, the cape), look.js (`?halLook=`, `?glare=`, the dressing by
 phase), fx.js (`HalFx extends AscFx`: the void slot re-paletted to his glare), glare.js (`Glare`: his eyes'
-beams), flight.js (`Flight`: the hover, the pass, the crash, the carry), terrain.js (`Terrain`: Curbside,
-the towers, the falling sky, Monument), links.js.
+beams), flight.js (`Flight`: the hover, the pass, the crash, the carry), touch.js (`Touch`: his landing out of a
+dash), backhand.js (the Backhand's own keys), terrain.js (`Terrain`: Curbside, the towers, the falling sky,
+Monument), links.js.
 ```
 name = 'HALCYON, THE LAST SAVIOUR';  kind = 'duelist'
 glare / flight / terrain                // his three systems (each has reset(), frame(dt), stats)
@@ -7069,6 +7072,24 @@ transition's first part, a grounded move's recovery, an open reaction). `stats.o
 cover on his deflected line (`destructibles.coverAt`), the react 'crashed' held for the stun, `hurt` 60 /
 30, `dragon:crash`. The carry: `grab()` (See the World's hit), the hero held in his own knockdown and
 carried by `position.y`; the slam ends it, the get-up timed so control is gone at most `grab.cap` s.
+
+**His footwork with weight** (touch.js `Touch`, `d.touch`; `?halTouch=0|a|b`, live, `b` the owner's pick; ADR-hal-touch; numbers in
+`TUNING.touch`). `d.touch.o` is the option's numbers, null with the switch off, and then nothing below runs. `HalcyonBrain._foot`
+lets the brain take its step, then `touch.glide(dt, x0, z0)` takes it again from where he stood, with his weight in it (`moveBy`,
+`groundVelSet`: the speed his stride is drawn at). `flight._land` leaves `landed` to `touch.st` (`'air'`, `'flare'`, `'down'`) in
+footwork; `flight.frame` asks `touch.height(dt, want)`, true when it has set `position.y`. `brainFrame` ends with
+`touch.frame(dt)`, which writes what the pose reads (poses.js `touchLoco`) and two fields of the pilot:
+`pilot.touch` (the Touch, null off: `hoverLoco` hands over to `touchLoco`, tripoClip.js keeps the model's forward-only walk out)
+and **`pilot.aloft`** (true: he is off the floor, and `HeroAnimator._feet` plants no foot. Any duelist's pilot may set it; undefined
+is as before). At the touch-down he clears the foot planner's marks of his last move, and the stride starts on the foot that landed.
+
+**The Backhand's own keys** (backhand.js; `?halBackhand=0|a|b`, live, `b` the owner's pick; ADR-hal-backhand). `backhandKeys()` (null off) is what moves.js
+`keysOf` gives the realiser for that one beat. The arms are written there as angles of the upper arm and the forearm and solved into
+the clip's `rH / rP / lH / lP / sw / swF` once an option. While it plays, `Halcyon._reachStep` puts the animator's memory (neck, elbows) back
+after CONTACT's look ahead at the blow.
+
+**The skin's repairs** (tripo.js `halSkin.mend(on)`; on while either switch is): the boots' loose pieces ride the leg alone, and the
+few long triangles of the cape's inner cloth across its seam are folded away. Off restores every weight and index.
 
 ### Bai Wuji, the Untouched — `src/entities/enemies/untouched/untouched.js` exports `class Untouched` (ADR-241)
 A `Duelist` with `UNTOUCHED_KIT` and his own `UntouchedBrain` (`_reach` unbounded for a blow out of a blink, and a

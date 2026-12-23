@@ -77,6 +77,8 @@ export const PICKED = Object.freeze({
   halCapeSize: 'b', // the cape at about 65 %, past his knees (the owner's pick, 2026-11-23, of four; ADR-166)
   halSuit: 'c', // his colours: the navy suit and the gold kept, the cape gold, no red on him (the owner's pick, 2026-12-01, of three; ADR-halcyon-colours)
   halHeat: 'a', // his eyes' heat: white-gold (the owner's pick, 2026-12-01, of two; ADR-halcyon-colours)
+  halBackhand: 'b', // his Backhand from over his head: hips, chest, arm, and a follow-through (the owner's pick, 2026-12-22, of two; ADR-hal-backhand; a drawn straight across him, 0 as before)
+  halTouch: 'b', // out of his dash he plants himself on the street, rises and walks round (the owner's pick, 2026-12-22, of two; ADR-hal-touch; on his Tripo model only; a lands running, 0 as before)
   // the Hall of Falling Script and Xin Yi, the Keeper of the Page
   oneLetters: 'a', // his letters: the hero's size (the owner's pick, 2026-11-23, "Print a", ADR-170; 0 the bosses' fine cell)
   onePrint: 'a', // his print: the hero's quiet print and the simpler shapes (the owner's pick, 2026-11-23, "Print a", ADR-170; b one cell bolder on a phone, 0 as he shipped)

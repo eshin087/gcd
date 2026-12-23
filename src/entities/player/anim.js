@@ -4506,7 +4506,8 @@ export class HeroAnimator {
   _feet(dt) {
     const pl = this.player, cur = this.cur;
     this.wantOK = false;
-    if (!WALK_KEYS.has(this.key) || !pl.position) {
+    // (`aloft`: a flier off the floor, halcyon/touch.js: his legs hang or trail as posed, none of them stands on the air)
+    if (!WALK_KEYS.has(this.key) || !pl.position || pl.aloft) {
       // a clip that asks for it (a duelist's move: `steps`) keeps its feet on the ground too
       if (pl.position && pl.atk?.def?.steps) this._feetClip(dt);
       else if (pl.position && plantsFeet(this)) plantFeet(this, dt, P, ANK); // ?feetPlant=a (feetPlant.js)
