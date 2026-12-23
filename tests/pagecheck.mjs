@@ -210,6 +210,38 @@ for (const [where, line] of globalsSet) check(/STORE_BUILD/.test(line), `${where
 check(/STORE_BUILD \? null : new URLSearchParams\(search\)\.get\('tech'\)/.test(read('src/game/unlocks.js')), 'the store build does not read ?tech=');
 check(/npm run build:store/.test(read('.github/workflows/ci.yml')), 'CI builds the store build too, so the switch cannot rot');
 
+// 10. the one-file build starts. A module that waits while it loads (a top-level await: the hero's model, a boss's) inside a
+// circle of imports is fine when the page loads it at once. Reached by an import() it is wrapped to load late, and in a circle each
+// module then waits for the next until the first one waits for itself: the page stays on its loading screen with no error, and
+// only there (the dev page and every suite load the real modules). So: no such circle (ADR-boss-body, where one was made).
+const { build: bundle, transform } = await import('esbuild');
+const gen = { name: 'gen', setup(b) { b.onResolve({ filter: /whatsNew\.gen\.js$/ }, () => ({ path: 'gen', namespace: 'gen' })); b.onLoad({ filter: /.*/, namespace: 'gen' }, () => ({ contents: 'export default [];' })); } };
+const { metafile } = await bundle({ absWorkingDir: ROOT, entryPoints: ['src/main.js'], bundle: true, format: 'esm', target: 'es2022', write: false, metafile: true, plugins: [gen], logLevel: 'silent' });
+const inputs = Object.entries(metafile.inputs).filter(([f]) => f.startsWith('src/'));
+const now = new Map(inputs.map(([f, m]) => [f, m.imports.filter((i) => i.kind === 'import-statement' && i.path.startsWith('src/')).map((i) => i.path)]));
+const later = inputs.flatMap(([, m]) => m.imports.filter((i) => i.kind === 'dynamic-import').map((i) => i.path));
+/** Every module that loading `from` loads, each with the one that asked for it. */
+const loads = (from) => {
+  const by = new Map(from.map((f) => [f, null]));
+  for (const f of by.keys()) for (const g of now.get(f) ?? []) if (!by.has(g)) by.set(g, f); // (a Map's walk takes in what is added to it)
+  return by;
+};
+const waits = new Set();
+await Promise.all([...now.keys()].map(async (f) => {
+  const code = read(f);
+  // (esbuild itself says which module waits at its top level: as CommonJS it cannot be written)
+  if (/\bawait\b/.test(code)) await transform(code, { format: 'cjs', target: 'es2022', logLevel: 'silent' }).catch((e) => /top-level await/i.test(e.message) && waits.add(f));
+}));
+check(waits.has('src/entities/player/tripoModel.js') && later.length > 0 && now.size > 400, `the modules that wait while they load are found (${waits.size} of ${now.size})`);
+for (const f of loads(later).keys()) {
+  const by = loads(now.get(f) ?? []);
+  const w = by.has(f) ? [...waits].find((x) => by.has(x)) : null; // (it loads itself again: a circle)
+  if (!w) continue;
+  const way = [w];
+  while (by.get(way[0])) way.unshift(by.get(way[0]));
+  check(false, `the built page would never start: ${f} loads late, sits in a circle of imports and waits for ${w} (${[f, ...way].map((x) => path.basename(x)).join(' > ')})`);
+}
+
 if (fails.length) {
   console.error(`pagecheck: ${fails.length} failed`);
   for (const f of fails) console.error(`  ✗ ${f}`);

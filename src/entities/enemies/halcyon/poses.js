@@ -1,5 +1,5 @@
 import { DIM } from '../../player/model.js';
-import { P, to3 } from '../../player/anim.js';
+import { P, N, to3 } from '../../player/anim.js';
 import { createDuelPoses } from '../duelist/poses.js';
 import { GUARDS } from '../ascendant/poses.js';
 import { lookOf } from '../duelist/lookSwitch.js';
@@ -34,6 +34,7 @@ export const FOLDED = Object.freeze({ rH: [0.2, -0.12, 0.17], rP: [-0.9, -0.3, -
  * A.player.armsK (1 phase 1, 0 later).
  */
 export function hoverLoco(p, A) {
+  if (A.player?.touch) return touchLoco(p, A, A.player.touch); // (`?halTouch=a|b`)
   K.duelLoco(p, A);
   const pl = A.player ?? {};
   const t = A.time ?? 0;
@@ -133,6 +134,153 @@ function hoverLegs(p, t) {
   p[P.footFlat] = 0.05;
   p[P.rFy] = -0.08;
   p[P.lFy] = 0.08;
+}
+
+// ---- THE LANDING OUT OF HIS DASH (`?halTouch=a|b`, ADR-hal-touch): touch.js says how far he is through it, this draws it.
+const clamp01 = (v) => (v > 0 ? (v < 1 ? v : 1) : 0);
+// what the stride does to his body, still in the air (it ran on in a dash at fourteen strides a second)
+const STILL = [P.bodyX, P.bodyZ, P.pelvX, P.pelvY, P.pelvZ, P.spZ, P.hdZ];
+// how he lands on his left foot (on his right: the mirror): that foot out ahead and down, the other still up behind him;
+// then his arms out, the one across from the foot ahead of him in front, the other out behind
+const REACH = {
+  foot: [0.11, ANK, 0.3], knee: [0.12, 0, 1], other: [-0.1, ANK + 0.24, -0.2], knee2: [-0.12, 0.1, 1], bY: -0.05, bZ: -0.05,
+  fore: [-0.16, -0.32, 0.24], foreP: [-0.8, -0.5, -0.4], back: [0.27, -0.27, -0.14], backP: [0.6, -0.3, -0.8],
+};
+// both feet set, the first ahead ('b'): where he stands until he walks on
+const PLANT = { foot: [0.17, ANK, 0.2], other: [-0.18, ANK, -0.24], bY: -0.08 };
+const _aloft = new Float64Array(N);
+
+function folded(p, f) {
+  to3(p, P.rH, ...FOLDED.rH, f);
+  to3(p, P.rP, ...FOLDED.rP, f);
+  to3(p, P.lH, ...FOLDED.lH, f);
+  to3(p, P.lP, ...FOLDED.lP, f);
+}
+
+/** His pose off the floor: hung under him, long behind him along a dash (as hoverLoco has them), or reaching to land. */
+function aloft(p, A, T, fold) {
+  const z = T.fly, r = T.reach, t = A.time ?? 0, s = T.first ? 1 : -1;
+  for (const i of STILL) p[i] = 0;
+  p[P.pitch] = GUARD.pitch + T.pitch;
+  p[P.roll] = T.roll;
+  p[P.yaw] = GUARD.yaw;
+  p[P.spX] = GUARD.spX;
+  p[P.spY] = GUARD.spY;
+  p[P.hdX] = GUARD.hdX - 0.5 * z;
+  p[P.hdY] = GUARD.hdY;
+  p[P.bodyY] = -0.02 + REACH.bY * r;
+  p[P.bodyZ] = REACH.bZ * r;
+  to3(p, P.rH, ...GUARD.rH, 1);
+  to3(p, P.rP, ...GUARD.rP, 1);
+  to3(p, P.lH, ...GUARD.lH, 1);
+  to3(p, P.lP, ...GUARD.lP, 1);
+  folded(p, fold);
+  to3(p, P.rH, 0.1, 0.42, 0.42, z);
+  to3(p, P.rP, -0.8, 0.2, -0.3, z);
+  to3(p, P.lH, -0.02, -0.4, -0.2, z);
+  to3(p, P.lP, 0.8, -0.5, -0.3, z);
+  to3(p, P.rF, -0.1, ANK + 0.34, 0.12, 1);
+  to3(p, P.lF, 0.12, ANK - 0.02 + 0.02 * Math.sin(t * 1.3), -0.06, 1);
+  to3(p, P.rK, -0.1, 0.4, 1, 1);
+  to3(p, P.lK, 0.1, 0, 1, 1);
+  p[P.footFlat] = 0.2;
+  p[P.rFf] = p[P.lFf] = 1;
+  p[P.rFy] = -0.12;
+  p[P.lFy] = 0.1;
+  if (z > 1e-3) {
+    for (let i = 0; i < LEG_CH.length; i++) _legs[i] = p[LEG_CH[i]];
+    hoverLegs(p, t);
+    for (let i = 0; i < LEG_CH.length; i++) p[LEG_CH[i]] = _legs[i] + (p[LEG_CH[i]] - _legs[i]) * z;
+  }
+  if (r > 0) {
+    // (each foot along one curve, from where it trailed as he began to brake and at the speed it had)
+    const R = REACH, k = T.k, k2 = k * k, k3 = k2 * k, from = 2 * k3 - 3 * k2 + 1, went = (k3 - 2 * k2 + k) * T.T;
+    for (let i = 0; i < 2; i++) {
+      const to = i === T.first ? R.foot : R.other, f = i ? P.lF : P.rF;
+      for (let c = 0; c < 3; c++) p[f + c] = from * T.f0[i * 3 + c] + went * T.v0[i * 3 + c] + (1 - from) * (c ? to[c] : s * to[c]);
+    }
+    to3(p, s > 0 ? P.lK : P.rK, s * R.knee[0], R.knee[1], R.knee[2], r);
+    to3(p, s > 0 ? P.rK : P.lK, s * R.knee2[0], R.knee2[1], R.knee2[2], r);
+    p[P.footFlat] += (0.9 - p[P.footFlat]) * r;
+    p[s > 0 ? P.rFf : P.lFf] = 1 - 0.7 * r; // (the toe of the one still up hangs)
+  }
+}
+
+const AGAINST = 1.25; // how far his shoulders turn against his hips' swing (the hero's own, anim.js loco)
+/** How far the stride swings his hips to each side (rad): anim.js loco's `pelvY` without its turn to the way he goes. */
+function hipSwing(A) {
+  const k = clamp01((A.speedS - 1.7) / 2.5), w = A.moveW;
+  return (0.12 + 0.08 * k * k * (3 - 2 * k)) * Math.max(-1, Math.min(1, (A.mz + 0.2) / 0.25)) * w * w;
+}
+
+/** His footwork with his weight in it (touch.js): on his feet the duelists' stride, in the air the pose above, and what
+ *  a landing does to him: his knees give, his trunk folds after them, his arms go out for balance. No allocation. */
+function touchLoco(p, A, T) {
+  const fold = clamp01(A.player.armsK ?? 1), s = T.first ? 1 : -1;
+  K.duelLoco(p, A);
+  // (his arms folded at a walk, phase 1's; at a run they swing with the stride, one against the other)
+  const run = clamp01((A.speedS - 3.6) / 2) * A.moveW, cs = Math.cos(2 * Math.PI * A.phase);
+  folded(p, fold * (1 - run));
+  to3(p, P.rH, -0.07, -0.33, 0.08 + 0.15 * cs, run);
+  to3(p, P.rP, -0.6, -0.5, -0.7, run);
+  to3(p, P.lH, 0.07, -0.33, 0.08 - 0.15 * cs, run);
+  to3(p, P.lP, 0.6, -0.5, -0.7, run);
+  // the stride swings his hips; the shoulders turn against them and the head stays on the hero, as in the hero's own walk
+  // (duelLoco takes its hips and leaves its shoulders: hips, chest and eyes went 20 degrees to and fro as one block)
+  const swing = hipSwing(A) * cs;
+  p[P.spY] += AGAINST * swing;
+  p[P.hdY] -= (AGAINST - 1) * swing;
+  // his hips to the way he goes: what the stride already turns them (its pelvis), the rest his whole body; the chest half
+  // way back, the eyes on the hero; each foot in its own lane beside the other
+  const T1 = T.turn;
+  if (T1) {
+    const more = T1 - A.strafeYaw * A.moveW, c = Math.cos(T1), sn = Math.sin(T1);
+    p[P.yaw] += more;
+    p[P.spY] -= more * 0.62;
+    p[P.hdY] -= more * 0.36;
+    for (let i = 0; i < 2; i++) {
+      const f = i ? P.lF : P.rF, o = i ? 0.075 : -0.075;
+      p[f] += o * (c - 1);
+      p[f + 2] -= o * sn;
+      p[i ? P.lFy : P.rFy] += T1 * 0.9;
+    }
+  }
+  p[P.pitch] += T.pitch;
+  // (the stride banks into a curve as a runner does who faces the way he goes: he faces the hero he goes round)
+  p[P.roll] += T.roll + A.bank * A.moveW * (1 - clamp01(A.mz));
+  const w = T.plant;
+  if (w > 0) {
+    to3(p, s > 0 ? P.lF : P.rF, s * PLANT.foot[0], PLANT.foot[1], PLANT.foot[2], w);
+    to3(p, s > 0 ? P.rF : P.lF, s * PLANT.other[0], PLANT.other[1], PLANT.other[2], w);
+    p[P.bodyY] += PLANT.bY * w;
+  }
+  if (T.air > 0) {
+    for (let i = 0; i < N; i++) _aloft[i] = p[i];
+    aloft(_aloft, A, T, fold);
+    const a = T.air;
+    for (let i = 0; i < N; i++) p[i] += (_aloft[i] - p[i]) * a;
+  }
+  const k = T.arms;
+  if (k > 0) {
+    const R = REACH, f = s > 0 ? P.rH : P.lH, b = s > 0 ? P.lH : P.rH; // (the pole follows its hand)
+    to3(p, f, s * R.fore[0], R.fore[1], R.fore[2], k);
+    to3(p, f + 3, s * R.foreP[0], R.foreP[1], R.foreP[2], k);
+    to3(p, b, s * R.back[0], R.back[1], R.back[2], k);
+    to3(p, b + 3, s * R.backP[0], R.backP[1], R.backP[2], k);
+  }
+  p[P.bodyY] += T.sink;
+  p[P.bodyZ] += 0.3 * T.sink;
+  p[P.pitch] += 0.5 * T.fold;
+  p[P.spX] += 0.5 * T.fold;
+  p[P.hdX] -= 0.6 * T.fold;
+  if (T.rel > 0) {
+    // (off the floor: each foot from where it stood)
+    const e = T.rel * T.rel * (3 - 2 * T.rel), O = T.off;
+    to3(p, P.rF, O[0], O[1], O[2], e);
+    p[P.rFy] += (O[3] - p[P.rFy]) * e;
+    to3(p, P.lF, O[4], O[5], O[6], e);
+    p[P.lFy] += (O[7] - p[P.lFy]) * e;
+  }
 }
 
 /** The duel key: his clips, and between them (footwork in a fight: no clip) the stance, flown at speed. */

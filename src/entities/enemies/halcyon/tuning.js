@@ -146,6 +146,23 @@ export const TUNING = {
   // for `after` s, he settles to the floor and stands or walks (the model's own walk and run, tripoClip.js); faster
   // than `speed` x `lift`, or a move begun, and he is off again, rising at `liftEase` /s (a windup starts from the hover).
   land: { speed: 3.6, near: 4.5, after: 0.35, lift: 1.3, liftEase: 12, minLeft: 0.3 },
+  // ---- THE LANDING OUT OF HIS DASH (touch.js; `?halTouch=a|b` with `?halLand=a`, ADR-hal-touch; 'b' the owner's pick; '0': none of
+  // this). Shared: he gathers speed at `start` m/s² (his 34 m/s in 0.05 s) and turns in the air at `turn`; a dash that
+  // reached `from` m/s ends in a landing, `flare` s [least, most] from the start of the brake to the first foot (`settle`: out
+  // of the hover beside the hero); `lean` rad/s how fast his body follows [in the air, in the flare]; `rise` rad/s how
+  // fast his root climbs into a dash; `settleIn` s from the air's pose to his feet's; `feet` s both are down after.
+  // Going round the hero his hips turn up to `hips` rad to the way he goes, at `hipsAt` rad/s. Stopped dead by a wall or
+  // a car, his stride runs down at `bump` m/s2.
+  // Each: `end` m/s left at the touch-down, `in` m inside his band, `brake` m/s²; `fall` m/s his root comes down at, `give`
+  // m/s his hips go on down at and `sink` rad/s the spring under them (give / (sink x e) m deep); `fold` rad of his trunk a
+  // metre of that; `back` rad he leans back to land; `hold` s he stands planted, braking at `stop`; then `walk` m/s round
+  // the hero, gathered at `push` m/s²; `run` m/s to close a step or two on foot; `wide` 1 = both feet set wide; `arms` s
+  // [out for balance, coming in].
+  touch: {
+    start: 680, turn: 90, from: 9, flare: [0.18, 0.25], settle: 0.25, lean: [24, 23], rise: 13, settleIn: 0.1, feet: 0.2, hips: 1.05, hipsAt: 14, bump: 60,
+    a: { end: 7, in: 0.45, brake: 140, fall: 3, give: 2.7, sink: 8.5, fold: 1.3, back: -0.1, hold: 0, stop: 0, walk: 7, push: 95, run: 9, wide: 0, arms: [0.08, 0.35] },
+    b: { end: 2.4, in: 0.5, brake: 160, fall: 3.6, give: 3.7, sink: 6.5, fold: 1.5, back: -0.14, hold: 0.32, stop: 26, walk: 3, push: 9, run: 8, wide: 1, arms: [0.22, 0.45] },
+  },
   // ---- his boxing and kicks (`?halClips=a` with the model, ADR-hal-tripo; moves.js HAL_CLIP_MOVES): Tian Lei's model's five
   // fighting clips, thrown on the floor. Tian Lei's numbers (ascendant/tuning.js clips on his branch: the same clips on the
   // same rig at the same 1.8 m, zones measured there on the drawn model): windups >= COMBAT.md's 0.7 s for a first blow and

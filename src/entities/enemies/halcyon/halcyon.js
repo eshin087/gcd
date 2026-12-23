@@ -18,6 +18,8 @@ import { Flight } from './flight.js';
 import { Terrain } from './terrain.js';
 import { halTripoNow, halClipsOn, HAL_TRIPO_LOADOUT, skinHalcyon } from './tripo.js';
 import { HalTripoClip } from './tripoClip.js';
+import { halBackhand } from './backhand.js';
+import { Touch } from './touch.js';
 
 // Halcyon, the Last Saviour: the boss of Halcyon Plaza (`?level=city`; ADR-160). An evil flying strongman
 // from a future that has not happened yet, in a caped armoured suit, on the shared duelist engine
@@ -66,7 +68,9 @@ export const HALCYON_KIT = Object.freeze({
     dressHalcyon(d, dt);
     // (`?halModel=tripo`: the model's walk / run on the ground, then its skin follows the joints; tripo.js)
     if (d.rig?.root?.userData?.halSkin) {
-      (d._tripoClip ??= HalTripoClip.for(d))?.step(d, dt);
+      const C = (d._tripoClip ??= HalTripoClip.for(d));
+      C?.step(d, dt);
+      d.bodyQuiet = C ? Math.max(C.ws, C.w, C.pa) : 0; // (duelist/bossBody.js: his legs are the clip's)
     }
     if(d.game.fx?.astra?.pass('@boss')?.ink?.uses('city-phase3'))sight08(d);
     if(d.rig?.root?.userData?.halSkin){
@@ -103,6 +107,13 @@ export class HalcyonBrain extends DuelBrain {
     this.falling = false;
   }
 
+  /** His footwork's step, with his weight in it (`?halTouch=a|b`: touch.js; without it, as the brain takes it). */
+  _foot(dt) {
+    const d = this.d, x = d.position.x, z = d.position.z;
+    super._foot(dt);
+    if (d.mode === 'foot') d.touch?.glide(dt, x, z);
+  }
+
   startReact(kind) {
     const ok = super.startReact(kind);
     if (ok && !this.open.has(kind)) this.falling = false;
@@ -131,6 +142,7 @@ export class Halcyon extends Duelist {
   _setup() {
     this.glare = new Glare(this);
     this.flight = new Flight(this);
+    this.touch = new Touch(this);
     this.terrain = new Terrain(this);
     this.eyesK = 0;
     this.dressPhase = 1;
@@ -187,6 +199,7 @@ export class Halcyon extends Duelist {
     if (this.glare) {
       this.glare.reset();
       this.flight.reset();
+      this.touch.reset();
       this.terrain.reset();
       this.eyesK = 0;
       this.dressPhase = 1;
@@ -436,10 +449,13 @@ export class Halcyon extends Duelist {
     }
     // (ADR-289, `?halRefMove=a`) how much his footwork in a fight hangs the sheets' hover legs (poses.js
     // halDuel: the duel stance planted his feet on the air between his blows), eased in and out
-    const hk = this.pilot.halFoot ?? 0, hw = halRefMoveOn() && this.mode === 'foot' ? 1 : 0;
-    this.pilot.halFoot = hk + (hw - hk) * Math.min(1, dt * 6);
+    // (`?halTouch=a|b`: none of either on his feet)
+    this.touch.frame(dt);
+    const T = this.pilot.touch, feet = !!T && T.st === 'down';
+    const hk = this.pilot.halFoot ?? 0, hw = halRefMoveOn() && this.mode === 'foot' && !feet ? 1 : 0;
+    this.pilot.halFoot = hk + (hw - hk) * Math.min(1, dt * (feet ? 16 : 6));
     const fk = this.pilot.halFly ?? 0;
-    this.pilot.halFly = fk + (fly - fk) * Math.min(1, dt * (fly > fk ? 10 : 7));
+    this.pilot.halFly = T ? T.fly : fk + (fly - fk) * Math.min(1, dt * (fly > fk ? 10 : 7));
   }
 
   /** (ADR-289, `?halRefMove=a`) His glide's acceleration in his own axes, smoothed (pilot.halAcc: the
@@ -605,6 +621,27 @@ export class Halcyon extends Duelist {
   _poseAt(t) {
     super._poseAt(t);
     this._limbSeg(this._part ?? 'fistR', this._hilt, this._tip);
+  }
+
+  /** (`?halBackhand=`: backhand.js) CONTACT's reach poses him at the blow, every frame from 0.14 s before it, to see how
+   *  far he would fall short. That is a look ahead, not a frame he lived: what the animator remembers of the last one (the
+   *  side each elbow is on, the neck's turn) is put back, or his head and his elbow jump half way to the blow as it starts. */
+  _reachStep(dt) {
+    const A = this.anim, kept = halBackhand() !== '0' && this.mode === 'act' && this.brain.act?.name === 'backhand' && A?.neckYaw && A.elbowR && A.elbowL;
+    if (!kept) return super._reachStep(dt);
+    const S = (this._elbows ??= [{ v: new THREE.Vector3(), ok: false }, { v: new THREE.Vector3(), ok: false }]), E = [A.elbowR, A.elbowL];
+    const v = A.neckYaw.v, ok = A.neckYaw.ok;
+    for (let i = 0; i < 2; i++) {
+      S[i].v.copy(E[i].v);
+      S[i].ok = E[i].ok;
+    }
+    super._reachStep(dt);
+    A.neckYaw.v = v;
+    A.neckYaw.ok = ok;
+    for (let i = 0; i < 2; i++) {
+      E[i].v.copy(S[i].v);
+      E[i].ok = S[i].ok;
+    }
   }
 
   /** The kill: his eyes gutter out into smoke as he kneels (the death clip tries to rise twice). */

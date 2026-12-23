@@ -38,10 +38,12 @@ Lab's LOOKS row):
   his Three Steps of a Long Road). The first version had no arc, and Anselm's lunges drew the front foot 1.5 m along the floor at 1 - 3 cm: his moves past the
   bar went 21 -> 43 in `tests/integration/bossMotionAll.mjs` (its older figures), now 21 -> 9.
 - By that test's other bars `a` is level or better too (Xin Yi's snaps 32 -> 13, Bai Wuji's 8 -> 2 and twisted legs 5 -> 2), but for one: Bai Wuji's Axe Heel in
-  phase 3 comes out with the left knee 15 cm further in one frame (its takes past the bar 3 -> 4). If `a` becomes the default, that file is written again.
-- PR 368 (`?bossBody=`, its `joins` piece) mends the first cause too, inside its own layer. With both on, both save and put back the
-  same memory, one inside the other; which of the two stays is decided once the owner has picked there.
+  phase 3 comes out with the left knee 15 cm further in one frame (its takes past the bar 3 -> 4).
+- **With the bosses' body** (ADR-boss-body, the default since the same day) there is less left to mend: its `joins` piece mends the first cause too,
+  inside its own layer. Frames with a jump in the first phase's attacks: 195 with neither, 130 with the body, 103 with this, 102 with both. What this
+  adds to the body is mostly Xin Yi's (his first flurry 85 -> 0 cm, The Long Lesson 133 -> 40, Storm Step 111 -> 50) and Tian Lei's Riposte (54 -> 0). With both on,
+  both save and put back the same memory, one inside the other. Both stay: each switch can be turned off alone, and each has its test.
 - Three loops were used on this, as the animation rules allow, and a fourth for the arc. Blind readers of Xin Yi's Long Lesson no longer see its two worst
   jumps, and still see two smaller ones at the hits.
-- `tests/integration/clarity.mjs` holds the worst moves of each boss: the same contacts and hits, no jump longer than before,
-  feet that are drawn no further over the ground, the memory untouched by a pose tried out.
+- `tests/integration/clarity.mjs` holds the worst moves of each boss, once with the switch by itself and once as the game ships: the same contacts and
+  hits, no jump longer than before; by itself also feet that are drawn no further over the ground and the memory untouched by a pose tried out.

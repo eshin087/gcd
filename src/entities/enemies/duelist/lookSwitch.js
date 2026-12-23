@@ -77,6 +77,8 @@ export const PICKED = Object.freeze({
   halCapeSize: 'b', // the cape at about 65 %, past his knees (the owner's pick, 2026-11-23, of four; ADR-166)
   halSuit: 'c', // his colours: the navy suit and the gold kept, the cape gold, no red on him (the owner's pick, 2026-12-01, of three; ADR-halcyon-colours)
   halHeat: 'a', // his eyes' heat: white-gold (the owner's pick, 2026-12-01, of two; ADR-halcyon-colours)
+  halBackhand: 'b', // his Backhand from over his head: hips, chest, arm, and a follow-through (the owner's pick, 2026-12-22, of two; ADR-hal-backhand; a drawn straight across him, 0 as before)
+  halTouch: 'b', // out of his dash he plants himself on the street, rises and walks round (the owner's pick, 2026-12-22, of two; ADR-hal-touch; on his Tripo model only; a lands running, 0 as before)
   // the Hall of Falling Script and Xin Yi, the Keeper of the Page
   oneLetters: 'a', // his letters: the hero's size (the owner's pick, 2026-11-23, "Print a", ADR-170; 0 the bosses' fine cell)
   onePrint: 'a', // his print: the hero's quiet print and the simpler shapes (the owner's pick, 2026-11-23, "Print a", ADR-170; b one cell bolder on a phone, 0 as he shipped)
@@ -99,6 +101,7 @@ export const PICKED = Object.freeze({
   lordPace: 'a', // COMBAT rule 10's floor as a held cock (0: his fast pace before)
   // every boss's motion audit (ADR-302)
   bossMotion: 'a', // the five shared repairs (the owner kept a, 2026-11-29, from the films; b adds the overlap, 0 as before)
+  bossBody: 'b', // the body behind every duelist's blows: he turns, steps in, strikes from the hips and steps back with weight (the owner's pick, 2026-12-22, over a, the same with about half the lean; ADR-boss-body; 0 as before)
   boltFx: 'c', // Void Lightning: the storm (the floor answers, the bolt grounds three times)
   igniteFx: 'a', // a form's ignition: the cocoon (a column of letters, bursting out flat)
   // every human boss

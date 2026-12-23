@@ -58,7 +58,7 @@ export const RULES = [
 
   // the move checks (opt-in, report-only, not in run.mjs; moveChecks.README.md): no task runs them, but
   // the grip, duel contact and Wild Forks checks also use the move harness
-  [file('tests/integration/moveHarness.mjs'), ['tripohands', 'duelcontact', 'wildforks', 'combatink', 'clarity']],
+  [file('tests/integration/moveHarness.mjs'), ['tripohands', 'duelcontact', 'wildforks', 'combatink', 'bossbody', 'halmotion', 'clarity']],
   // the wyrm polish pass's tail probe (integ's tailflow scenario imports it)
   [file('tests/integration/tailFlow.mjs'), ['integ']],
   [/^tests\/integration\/move(Checks|Record|Metrics|Wyrm)\.mjs$/, []],
@@ -71,9 +71,11 @@ export const RULES = [
   [file('tests/changelogcheck.mjs'), ['changelogcheck']],
   [/^tests\/(changed|changedcheck)\.mjs$/, ['changedcheck']],
 
+  // Halcyon's folder: a boss's tasks (below), and his own motions
+  [dir('src/entities/enemies/halcyon'), ['city', 'bossmotion', 'whiff', 'standard', 'bossbody', 'halmotion', 'clarity']],
   // one boss: his folder, his level, his set
   ...BOSSES.flatMap((b) => [
-    [dir(`src/entities/enemies/${b.enemy}`), [b.suite, 'bossmotion', 'clarity', 'whiff', 'standard']], // (whiff: the air meter's bar walks every level, ADR-301)
+    [dir(`src/entities/enemies/${b.enemy}`), [b.suite, 'bossmotion', 'whiff', 'standard', 'bossbody', 'clarity']], // (whiff: the air meter's bar walks every level, ADR-301)
     [file(`src/levels/${b.level}.js`), [b.suite, 'world']],
     ...b.sets.map((s) => [file(`src/world/${s}.js`), [b.suite, 'world']]),
   ]),

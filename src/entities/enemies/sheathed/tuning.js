@@ -112,7 +112,12 @@ export const TUNING = {
     // 7 / 99: P1 56.0 / 60.9 / 53.9 (mean 56.9, was 50.9), P2 62.6 / 71.6 / 66.2 (66.8, was 72.2), P3 65.4 / 70.0 /
     // 69.8 (68.4, was 79.1); longest gap 3.05 s. The mean's phase 3 ramp 1.04 -> 1.02 (it reads 1.024); every
     // other floor as before)
-    meter: { ramp: [1, 1.08, 0.9], rampMean: [1, 1.15, 1.01], minRate: [40, 59, 62], maxGap: [3.8, 3.5, 3.3] }, // (2026-12-04, ADR-combat-standard: re-read at the readable pace; was rampMean P3 1.02, minRate [49, 59, 65])
+    // (2026-12-22, ADR-boss-body, as Shen Hui's: thirty fights of 60 s a phase without the body behind his blows and with
+    // it: 52.4 -> 52.5, 65.3 -> 63.8, 66.9 -> 67.8 cues a minute, one fight 4 either way; phase 3 over phase 2 x1.03 -> x1.06;
+    // the longest gap 4.3 / 4.15 / 3.4 s. One fight's floors and ceilings are the worst of the sixty; `meanRate` and
+    // `rampMean` hold the three fights' mean, two and a half of its own swings under the thirty's (phase 1 four: the three
+    // fixed fights are slow ones, 47.0 without the body, 46.1 with it))
+    meter: { ramp: [1, 0.99, 0.87], rampMean: [1, 1.05, 0.93], meanRate: [44, 58, 62], minRate: [40, 54, 58], maxGap: [4.4, 4.2, 3.5] }, // (2026-12-04, ADR-combat-standard: re-read at the readable pace; was rampMean P3 1.02, minRate [49, 59, 65])
   },
   punish: { weight: 4 },
 

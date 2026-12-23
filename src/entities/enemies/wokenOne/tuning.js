@@ -156,7 +156,11 @@ export const TUNING = {
     // bricks are torn and held before the first is thrown: a gap of 4.52 s; the phase-3 cap re-pinned from it with a
     // margin. On five other seeds (1 2 3 5 11) b's longest phase-3 gap is 2.91 s, a's 2.67, and a fails phase 2's cap
     // on seed 1 (4.02): the cap is the worst of three pinned seeds, not a property of the moves)
-    meter: { rampMean: [1, 1.0, 0.82, 0.82], minRate: [70, 75, 65, 62], maxGap: [6.2, 4.6, 3.5, 4.7], dodge: [0.05, 0.3] }, // (2026-12-04, ADR-combat-standard: re-read at the readable pace; was minRate g2 78, maxGap [3.3, 3.0, ...])
+    // (2026-12-22, ADR-boss-body, as Shen Hui's: thirty fights of 60 s a stage without the body behind his blows and with it:
+    // 69.7 -> 71.7, 80.5 -> 79.8, 73.5 -> 73.3, 75.1 -> 74.3 cues a minute, one fight 4 either way; the longest gap 6.83 /
+    // 6.77 / 3.79 / 4.82 s. One fight's floors and ceilings are the worst of the sixty; `meanRate` holds the three fights'
+    // mean, two and a half of its own swings under the thirty's)
+    meter: { rampMean: [1, 1.0, 0.82, 0.82], meanRate: [65, 74, 67, 69], minRate: [58, 71, 61, 62], maxGap: [6.9, 6.8, 3.8, 4.9], dodge: [0.05, 0.3] }, // (2026-12-04, ADR-combat-standard: re-read at the readable pace; was minRate g2 78, maxGap [3.3, 3.0, ...])
   },
   punish: { weight: 4 },
 

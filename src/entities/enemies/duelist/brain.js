@@ -11,6 +11,9 @@ import { strikeGapFloor } from './strikeGap.js';
 import { airOn } from '../../../combat/air.js';
 import { slamStep } from './slam.js';
 import { faceOn, leadRound } from './facing.js';
+import { reactSteps } from './bodyPieces.js';
+import { footWay, stepIn, edgeIn, actBlend } from './bossBody.js';
+import { BODY } from './bossBodyTuning.js';
 
 /** The turns (rad) he tries off a blocked line when closing on the hero (Brain's movement: going round what stands). */
 const DETOUR = [0.6, 1.1, 1.6, 2.1];
@@ -196,6 +199,12 @@ function uAt(b, t) {
 function timeAt(b, u) {
   const t = b.start + u * b.W + (u > (b.def.cock ?? 0.8) ? b.H : 0);
   return b.hl > 0 && t > b.hf ? t + b.hl : t;
+}
+/** The share (0..1) of beat b's dash that is done at move time t. */
+function dashShare(b, t) {
+  const D = b.def.dash, q = b._dash?.edge;
+  if (q && t < q.to) return q.k * clamp((t - q.from) / (q.to - q.from), 0, 1) ** 2;
+  return ease(clamp((uAt(b, t) - D.from) / Math.max(1e-4, D.to - D.from), 0, 1));
 }
 /** Piecewise-linear [[u, v], ...] at u. */
 function track(keys, u) {
@@ -864,7 +873,7 @@ export class DuelBrain {
    *  what it struck), `hold` s more after the freeze, then catches up with the clip over `follow` s. */
   pinAt(tc, hold, follow) {
     if (!(tc >= 0)) return;
-    pinAt(this.pin, tc, this.clipT, hold, follow);
+    pinAt(this.pin, tc, this.clipT, hold, this.d.bossBody.follow(follow, this.clipT - tc + hold));
   }
 
   setBack(off, rebound) {
@@ -949,7 +958,7 @@ export class DuelBrain {
     d.mode = 'act';
     d.state = 'combat';
     this.modeT = 0;
-    this._play(A.clip, 0.1);
+    this._play(A.clip, actBlend(A));
     const def = A.def;
     this.cooldowns[name] = perPhase(def.cooldown, d.phase) ?? 0;
     this.last[1] = this.last[0];
@@ -979,7 +988,10 @@ export class DuelBrain {
     d.warn = 0;
     const R = this.R[kind] ?? {};
     this.react = { kind, clip, t: 0, travel: R.travel ?? 0, side: R.side ? R.side * (Math.random() < 0.5 ? -1 : 1) : 0, moved: 0 };
+    clip.steps = reactSteps(this.K.id, kind); // (`?bossBody=steps`: knocked back, he steps; null: the feet are the clip's)
+    this._ahead(0);
     this.modeT = 0;
+    if (BODY.joins.stop.has(kind)) d.anim.joins?.reset(); // (his blade was stopped: nothing of its speed carries on)
     // (a guard's contact pose is its first frame, which a hit-stop holds: no cross-fade into it)
     this._play(clip, GUARD_KINDS.has(kind) ? 0 : kind === 'flinch' ? 0.05 : 0.08);
     return true;
@@ -1149,13 +1161,21 @@ export class DuelBrain {
       dirX = _way.x;
       dirZ = _way.z;
     }
-    d.moveBy(dirX * speed * dt, dirZ * speed * dt);
+    // (`?bossBody=foot`: he gathers way, pulls up and turns round with weight; else at once)
+    const room = speed > M.walk ? Math.max(0, s.dist > band[1] ? s.dist - band[1] : band[0] - s.dist) : -1;
+    const way = footWay(this, dirX * speed, dirZ * speed, room, M.walk, dt);
+    if (way) {
+      dirX = way.dx;
+      dirZ = way.dz;
+    }
+    const go = way ? way.v : speed;
+    d.moveBy(dirX * go * dt, dirZ * go * dt);
     // closing on him and something stands in the way (a pillar, a statue, a stall: the whole map is the fight's
     // since ADR-roam-whole-map, and he follows the hero round what stands in it): he goes round it, turning off
     // the line by more and more until a way moves him, and keeps to that side for a moment
     // (not a flier: Halcyon goes over the street's clutter, and a step aside there changes his hover)
     if (speed > M.walk && dt > 0 && s.dist > DETOUR_FAR && !d.flight) {
-      const want = speed * dt, got = Math.hypot(d.position.x - x0, d.position.z - z0);
+      const want = go * dt, got = Math.hypot(d.position.x - x0, d.position.z - z0);
       this._detourT = Math.max(0, (this._detourT ?? 0) - dt);
       if (got < want * 0.5) {
         const side = this._detourT > 0 ? this._detourS : (this._detourS = this.strafeDir || 1);
@@ -1182,7 +1202,10 @@ export class DuelBrain {
       }
     }
     // pressed against a wall while circling: circle the other way
-    if (speed > 0 && speed <= M.walk && Math.hypot(d.position.x - x0, d.position.z - z0) < speed * dt * 0.3) this.strafeDir = -this.strafeDir;
+    if (speed > 0 && speed <= M.walk && (!way || go > M.walk * 0.5) && Math.hypot(d.position.x - x0, d.position.z - z0) < go * dt * 0.3) {
+      this.strafeDir = -this.strafeDir;
+      if (way) way.x = way.z = 0;
+    }
     d.groundVelSet((d.position.x - x0) / dt, (d.position.z - z0) / dt);
   }
 
@@ -1239,6 +1262,8 @@ export class DuelBrain {
   // ---------------------------------------------------------------- the move timeline
   _act(dt) {
     const d = this.d, a = this.act;
+    if (d.pilot.rootAhead) d.pilot.rootAhead.x = d.pilot.rootAhead.z = 0;
+    if (d.pilot.stride) d.bossBody.step(null);
     a.t += dt;
     const t = a.t;
     const s = this._sense();
@@ -1587,6 +1612,10 @@ export class DuelBrain {
     const trackUntil = D.track ?? 0.75;
     const left = Math.max(b.impact - t, dt);
     const L = s ? this._lead(s, left, this._ld, timeAt(b, Math.min(1, trackUntil)) - t) : null;
+    // (where he will be a moment on: a step of his feet lands there, anim.js _feetClip `look`; `?bossBody=lunge`)
+    // (gx, gz: the way he still goes until the contact, for the step that takes him there: bossBody.js step)
+    const look = this.clip?.steps?.look, ahead = (d.pilot.rootAhead ??= { x: 0, z: 0 });
+    let gx = 0, gz = 0;
     if (L && u < trackUntil && !this.leap) d.yaw = turnToward(d.yaw, L.ang, perPhase(this.T.move.trackTurn, d.phase) * dt);
     const fx = Math.sin(d.yaw), fz = Math.cos(d.yaw);
     const x0 = d.position.x, z0 = d.position.z;
@@ -1602,10 +1631,19 @@ export class DuelBrain {
       const gap = L.dist - this._ideal(D.zone);
       // (pressure.pursue: a hero backing away is chased with closeK x the step-in)
       const budget = b.close * (this._chasing(s) ? perPhase(this.PU.closeK ?? 1, d.phase) : 1) - (b.closed ?? 0);
+      // (`?bossBody=lunge`: he gathers, springs and is planted by then; null: one speed all the way)
+      const way = stepIn(b, t, tc, dt, Math.min(gap, budget), d.drawScale);
       if (gap > 0.02 && budget > 0) {
-        const step = Math.min(Math.min(gap / Math.max(tc - t, dt), this.T.close.speed) * dt, budget, gap);
+        const left = way ? Math.min(gap, budget, this.T.close.speed * way.whole) : 0;
+        const step = way ? left * way.part : Math.min(Math.min(gap / Math.max(tc - t, dt), this.T.close.speed) * dt, budget, gap);
         b.closed = (b.closed ?? 0) + step;
         d.moveBy((L.dx / (L.dist || 1)) * step, (L.dz / (L.dist || 1)) * step);
+        if (way) {
+          ahead.x += (L.dx / (L.dist || 1)) * left * way.next;
+          ahead.z += (L.dz / (L.dist || 1)) * left * way.next;
+          gx += (L.dx / (L.dist || 1)) * (left - step);
+          gz += (L.dz / (L.dist || 1)) * (left - step);
+        }
       }
     }
     // a flurry's later blows: he is gone, and at another side of the hero (duelist.flit)
@@ -1617,25 +1655,51 @@ export class DuelBrain {
       const prev = b._trav ?? 0, now = track(D.travel, u);
       b._trav = now;
       d.moveBy(fx * (now - prev), fz * (now - prev));
+      if (look > 0) {
+        const n = track(D.travel, uAt(b, t + look)) - now;
+        ahead.x += fx * n;
+        ahead.z += fz * n;
+        const m = t < b.impact ? track(D.travel, 1) - now : 0;
+        gx += fx * m;
+        gz += fz * m;
+      }
     }
     if (D.dash && u >= D.dash.from) {
       if (!b._dash) {
         const ax = L ? L.dx : fx, az = L ? L.dz : fz, dist = L ? L.dist : 0;
         const l = Math.hypot(ax, az) || 1;
         if (s) d.yaw = Math.atan2(ax, az);
-        // (pressure.pursue: a hero backing away: the length cap x dashK)
-        const cap = D.dash.max * (this._chasing(s) ? perPhase(this.PU.dashK ?? 1, d.phase) : 1);
-        b._dash = { x: d.position.x, z: d.position.z, dx: ax / l, dz: az / l, len: clamp(dist - (D.dash.stop >= 0 ? Math.max(D.dash.stop, strikeGapFloor(d, D.zone)) : D.dash.stop), 0, cap), done: 0 }; // (?strikeGap: not a dash through him)
+        b._dash = { x: d.position.x, z: d.position.z, dx: ax / l, dz: az / l, len: this._dashLen(D, dist, s), done: 0, edge: edgeIn(b, D) };
       }
-      const k = ease(clamp((u - D.dash.from) / Math.max(1e-4, D.dash.to - D.dash.from), 0, 1));
-      const want = b._dash.len * k, step = want - b._dash.done;
+      const want = b._dash.len * dashShare(b, t), step = want - b._dash.done;
       b._dash.done = want;
       d.moveBy(b._dash.dx * step, b._dash.dz * step);
+      if (look > 0) {
+        const n = b._dash.len * dashShare(b, t + look) - want;
+        ahead.x += b._dash.dx * n;
+        ahead.z += b._dash.dz * n;
+        const m = t < b.impact ? b._dash.len * dashShare(b, b.impact) - want : 0;
+        gx += b._dash.dx * m;
+        gz += b._dash.dz * m;
+      }
+    } else if (D.dash && look > 0 && L) {
+      // (a dash to come: his front foot is off before he is)
+      const n = this._dashLen(D, L.dist, s) / (L.dist || 1);
+      gx += L.dx * n;
+      gz += L.dz * n;
     }
+    if (look > 0) d.bossBody.step(D.leap || D.blink ? null : b, t, gx, gz, !D.dash);
     if (D.leap) this._leap(b, u, s);
     else if (D.lift) d.position.y = Math.max(0, track(D.lift, u));
     d.beatMotion?.(b, u, s, dt);
     d.groundVelSet((d.position.x - x0) / Math.max(dt, 1e-4), (d.position.z - z0) / Math.max(dt, 1e-4));
+  }
+
+  /** How far beat def D's dash takes him with the hero `dist` m off (m). */
+  _dashLen(D, dist, s) {
+    // (pressure.pursue: a hero backing away: the length cap x dashK)
+    const cap = D.dash.max * (this._chasing(s) ? perPhase(this.PU.dashK ?? 1, this.d.phase) : 1);
+    return clamp(dist - (D.dash.stop >= 0 ? Math.max(D.dash.stop, strikeGapFloor(this.d, D.zone)) : D.dash.stop), 0, cap); // (?strikeGap: not a dash through him)
   }
 
   /** How far off a zone wants the hero at the impact (its centre of reach). */
@@ -1985,6 +2049,18 @@ export class DuelBrain {
   }
 
   // ---------------------------------------------------------------- reactions
+  /** How far a reaction still carries him over the next moment (world m): a step he takes in it lands where he will be
+   *  (anim.js _feetClip `look`; `?bossBody=steps`). `want`: how much of the travel is done. */
+  _ahead(want) {
+    const R = this.react, look = R?.clip.steps?.look, A = (this.d.pilot.rootAhead ??= { x: 0, z: 0 });
+    A.x = A.z = 0;
+    if (!(look > 0) || R.throw) return;
+    const e = ease(clamp((R.t + look) / Math.max(0.05, Math.min(R.clip.dur, 0.45)), 0, 1)) - want;
+    const fx = Math.sin(this.d.yaw), fz = Math.cos(this.d.yaw);
+    A.x = (fx * R.travel - fz * R.side) * e;
+    A.z = (fz * R.travel + fx * R.side) * e;
+  }
+
   _react(dt) {
     const d = this.d, R = this.react;
     R.t += dt;
@@ -1998,6 +2074,7 @@ export class DuelBrain {
     if (R.travel) d.moveBy(fx * R.travel * step, fz * R.travel * step);
     if (R.side) d.moveBy(-fz * R.side * step, fx * R.side * step);
     d.groundVelSet((d.position.x - x0) / Math.max(dt, 1e-4), (d.position.z - z0) / Math.max(dt, 1e-4));
+    this._ahead(want);
     if (R.kind === 'lock') {
       // held until the hero's push is decided (onLockEnd); a lock the hero never resolves times out
       if (R.t > this.T.lock.dur + 1.5) this._toFoot(0.2);

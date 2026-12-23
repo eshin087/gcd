@@ -1017,13 +1017,15 @@ column. What it found, beside ADR-259's two causes:
   fitter on the audit's rows and kept only where the beat came under the bar or improved by 10 cm or more. No
   knockback was changed. Kept as authored though short: Xin Yi's Close Iron (closer, his gun arm bent off the
   shot's line), the Saint's Thurible and Requiem (his phase 4 then asked fewer cues than its floor) and Wen Yao's
-  quick jab and knee (no step: trimmed, they whiffed from the band his AI throws them from).
+  quick jab and knee (no step: trimmed, they whiffed from the band his AI throws them from). (2026-12-22, ADR-boss-body:
+  Close Iron's shot is counted as what it is, a pistol fired point blank (`iron: 'point'`), which need not touch; woke
+  `line` holds the arm, the barrel and the muzzle. Anselm's Genuflect reaches now: his body goes with the fist.)
 - **The suites play the reach as it ships.** The headless suites run with `?reach=a`, like the game (`GCD_REACH=0|a|b` plays a whole run with another). At first they ran with it off, and the checks it moved were only listed; each is now settled:
   - *The False Saint's Long Walk, a fault of the fit.* Its fitted `close: 4` replaced the walk's own 7.5 m step-in, so from 7 m he stopped 3 m short and the straight met nothing (saint `mlwalk`). Now 7.69 m: his own walk plus the 0.19 m the trim took.
   - *Shen Hui's Ash Rain.* Fitted at r 1.7 / close 1.9, the thrust after it began 1.13 m from the hero and its lunge folded the back knee to 130° (duel `ashform` asks 140°). From 1.75 to 1.89 the lunge is so short that its front foot is still in the air at the impact. At 1.9 / 1.7: knee 163°, the foot down, the cut 0.27 m short in the audit's worst case (0.38 m before the reach; the bar holds).
   - *The longest gap between cues* (ten seeds each, off → on; cues a minute are the same). Shen Hui phase 3: 2.46 → 3.90 s in two seeds of ten (the other eight 1.35 - 2.46 s): both follow a dash thrust that now stops 1.46 m from the hero, not 0.8 m, from where he picks Pillar Fall and a storm of qi in a row; ceiling 3.7 → 4.4 s. Tian Lei form 2: 3.90 → 4.73 s on the worst seed (means 2.51 → 2.83 s; seed 11 was over the 3.8 s ceiling with the reach off); ceiling 3.8 → 5.0 s.
   - *The rim, open.* A hero standing past a boss's floor (on the Foxfire Terrace up to 1.8 m beyond Wen Yao's 12.2 m bound) is out of reach of that boss's trimmed blows: he spends his step-in against his own bound. Before the reach the long zones met the hero there from 1.7 - 2.2 m away. Found through fox `training` (`foeBlock`), which now plays each situation in the open, and again in the False Saint's `links` check (the foundry's bound is 13.8 m; his flow walked the pair to the rim and the hero stood up to 3 m beyond it), which now puts the pair back at the middle at the rim; not measured on the other levels.
-  - *Feet that slide under the longer step-in* (the motion audit's planted-feet bar, `tests/bossmotion-baseline.json`): Shen Hui 16 → 18 takes (Mirror Feint 0.21 → 0.30 m; Ash Rain, Chasing Rain and Petals slide less), Anselm 31 → 35 (Rosary 0.3 - 0.5 → 0.8 - 1.0 m, the Long Walk 0.2 - 0.4 → 0.7 m, Rebuke, Lauds and Anathema 0.2 - 0.4 m more). This is the reach's cost: the fist meets the hero because the body is carried further on feet whose keys were made for the shorter step. Open: the foot planning under a step-in (ROADMAP M1.106).
+  - *Feet that slide under the longer step-in* (the motion audit's planted-feet bar, `tests/bossmotion-baseline.json`): Shen Hui 16 → 18 takes (Mirror Feint 0.21 → 0.30 m; Ash Rain, Chasing Rain and Petals slide less), Anselm 31 → 35 (Rosary 0.3 - 0.5 → 0.8 - 1.0 m, the Long Walk 0.2 - 0.4 → 0.7 m, Rebuke, Lauds and Anathema 0.2 - 0.4 m more). This is the reach's cost: the fist meets the hero because the body is carried further on feet whose keys were made for the shorter step. Open: the foot planning under a step-in (ROADMAP M1.106). (2026-12-22, ADR-boss-body: the bodies step into it. Shen Hui 17 → 8 takes past the bar, Anselm 20 → 8, read at the part of the foot that stands.)
 - **The wyrm, `b`** (`dragon/tuningReach.js`; opt-in: its AI still throws some attacks from where the drawn part
   cannot reach, about 500 first hits missed in integ `timing` with it on): its bite, claw, charge and tail spheres the size of the drawn part (the
   hero's cylinder is the allowance); a rake's arc aimed at the hero as it begins and steered through the strike (at
@@ -3220,6 +3222,19 @@ deliberate exception to rule 10's floor; `a` stays behind its switch. Two effect
 `?halEyes` (his beams: a heat vision, the default; b a crimson pulse; 0 Tian Lei's beam; `fxEyes.js`) and
 `?halShock` (Applause's ring and Meteor's landing: a a thunderclap ring, the default; b a dome of pressure; 0 the
 dust front; `fxShock.js`).
+
+**Coming down out of his dash [owner, 2026-12-22: Halcyon's footwork] (ADR-hal-touch; `?halTouch=b`, the default; `0` is the
+footwork above).** On his Tripo model, with his landing between moves (`?halLand=a`): the dash that closes on the hero ends
+on the street. He rights himself over the last 0.18 - 0.25 s, one foot lands, the other after it, his knees give; he stands in it
+for 0.32 s and walks round at 3 m/s (`a` runs on round the hero at the 7 m/s he circled at before). From 9 m he is
+there in 0.30 s where he took 0.21 (his top speed is the same 34 m/s). Footwork only: every windup, cue, zone and hit is
+as it was, and a move called while he lands starts at once.
+
+**The Backhand's body [owner, 2026-12-22: this one blow] (ADR-hal-backhand; `?halBackhand=b`, the default; `0` as before).** The same
+blow: B 0.62 + its bait hold, the cue, 22, the zone and the frame it lands on. What changed is what the player has to read: the arm
+raised across him, the fist over his head, his body drawn back, then down across (`a`: the arm drawn straight across him, the fist
+out past his far shoulder, then level across). The wind-up is whole by 0.4 s, so the pose itself warns 0.45 s before the blow,
+where only the flash did (0.35 s).
 
 **The crash.** A parry of a flying blow (a Fly-By pass, Blink of an Eye's flying cross) or a perfect dodge
 of a red flying blow (Through the Tower, See the World, the last pass of phase 3) throws him off his line

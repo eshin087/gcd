@@ -956,7 +956,7 @@ async function scenarioFlow() {
 // the kit has), GCD_PSECS s each (default 120), seeds GCD_PSEEDS (default 4242,7,99): cues a
 // minute (combat:flash from 'dragon' or 'world'), the longest gap between cues (a black blow's charge
 // counts as activity), the mix by category, the moves chained (started straight out of another, no
-// footwork between) and the longest chain, conflicts (two flashes under 0.3 s apart needing
+// footwork between) and the longest chain, conflicts (two blows that land under 0.3 s apart needing
 // different answers, from different attacks; same attack: "inner"), the share of time something of
 // his is live on the floor, the blade holds and strike delays the fairness guard made. With a
 // `pressure` block in tuning.js it asserts pressure.meter; without one it only measures.
@@ -1088,9 +1088,12 @@ async function scenarioPace() {
         if (process.env.GCD_PGAP && g > 2.8) out(`      GAP P${ph} seed ${seed} ${g.toFixed(2)} s at ${(ts[i - 1] - t0).toFixed(2)}: ${dbg.filter((x) => x[0] > ts[i - 1] - 0.3 && x[0] < ts[i] + 0.1).map((x) => `${(x[0] - t0).toFixed(2)} ${x[1]}`).join(' | ')}`);
       }
       let conflicts = 0, inner = 0;
-      const conflictAt = [], innerAt = new Set();
+      const conflictAt = [], innerAt = new Set(), lands = (f) => f[0] + (f[3] === 'world' ? 0.3 : TUNING.flashLead);
       for (let i = 0; i < flashes.length; i++) {
-        for (let j = i + 1; j < flashes.length && flashes[j][0] - flashes[i][0] < 0.3; j++) {
+        // (by when the two LAND, what COMBAT.md's rule is about: his blow flashLead after its glint, the city's 0.3 s; two
+        // glints 0.29 s apart whose blows land 0.35 s apart are two answers in time, saint.mjs counts them so too)
+        for (let j = i + 1; j < flashes.length && flashes[j][0] - flashes[i][0] < 1; j++) {
+          if (Math.abs(lands(flashes[j]) - lands(flashes[i])) >= 0.3 - 1e-6) continue;
           if (answer(flashes[i][1]) === answer(flashes[j][1])) continue;
           if (flashes[i][2] === flashes[j][2]) { inner++; innerAt.add(flashes[i][2]); } else {
             conflicts++;
@@ -1847,12 +1850,15 @@ async function scenarioHalMotion() {
   }
   assert(n > 150 && !diff.length, `${n} realisations: the same beats, windups, impacts, flashes and ends with the switch on and off (${diff.slice(0, 6).join(', ') || 'all'})`);
   const names = ['meetAndGreet', 'backhand', 'riposte', 'flick', 'tap'];
+  // (halMotion's own Backhand: the one that ships has keys of its own, ?halBackhand=b, and halMotion.mjs checks those)
+  LS.setLook('halBackhand', '0');
   const res = {};
   for (const opt of ['0', 'a']) {
     LS.setLook('halMotion', opt);
     res[opt] = auditMoves(names, [false]).rows.flatMap((r) => r.contact.filter((c) => c.part !== 'palms' || true).map((c) => ({ ...c, name: r.name })));
   }
   LS.setLook('halMotion', null);
+  LS.setLook('halBackhand', (process.env.GCD_LOOK ?? '').match(/halBackhand=([^,]+)/)?.[1] ?? null); // (as the run forced it)
   const fmt = (L, k) => L.map((c) => (typeof c[k] === 'number' ? +c[k].toFixed(2) : c[k])).join(', ');
   out(`   fist height at the blow:  before ${fmt(res['0'], 'y')}  after ${fmt(res.a, 'y')}`);
   out(`   elbow at the blow (deg):  before ${fmt(res['0'], 'elbow')}  after ${fmt(res.a, 'elbow')}`);
@@ -2022,11 +2028,13 @@ async function scenarioLimbs() {
   }
   assert(n > 150 && !diff.length, `${n} realisations: the same beats, windups, impacts, flashes and ends as a (${diff.slice(0, 6).join(', ') || 'all'})`);
   LS.setLook('halMotion', 'b');
-  // (b's own legs: the reference pack's poses, ?halRefMove, draw the sheets' knee up instead; halref checks those)
+  // (b's own legs: the reference pack's poses, ?halRefMove, draw the sheets' knee up instead; halref checks those. And its
+  // own Backhand: the one that ships, ?halBackhand=b, steps into the blow on a bent knee; halMotion.mjs checks that one)
   LS.setLook('halRefMove', '0');
+  LS.setLook('halBackhand', '0');
   const rows = auditMoves(['meetAndGreet', 'backhand', 'tap', 'riposte', 'streakFlurry', 'flyBy', 'blink'], [false]).rows;
   LS.setLook('halMotion', null);
-  LS.setLook('halRefMove', (process.env.GCD_LOOK ?? '').match(/halRefMove=([^,]+)/)?.[1] ?? null); // (as the run forced it)
+  for (const k of ['halRefMove', 'halBackhand']) LS.setLook(k, (process.env.GCD_LOOK ?? '').match(new RegExp(`${k}=([^,]+)`))?.[1] ?? null); // (as the run forced them)
   const C = rows.flatMap((r) => r.contact.map((c) => ({ ...c, name: r.name })));
   const STRAIGHT = new Set(['meetAndGreet', 'backhand', 'tap', 'riposte']);
   const straight = C.filter((c) => STRAIGHT.has(c.name) || (c.name === 'blink' && c.i !== 1 && c.i !== 3) || (c.name === 'streakFlurry' && c.i === 0));

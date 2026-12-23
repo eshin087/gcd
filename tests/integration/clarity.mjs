@@ -8,7 +8,8 @@
 //             sprints PAST his shoulder (an aim that ended at his body let half of those go by unhurt), and the way he is led
 //             round that body is the way he then goes. The aim at one who stands, backs away or circles is the same to the last digit
 //   limbs     the moves whose limbs jumped most, against `0`: the same contacts (when, where he stands, who is hurt), no jump
-//             longer than it was, most of them gone; a pose only tried out leaves the animator's memory as it was
+//             longer than it was, most of them gone; a pose only tried out leaves the animator's memory as it was. Once by itself
+//             (the bosses' body and the straight punches off: they mend some of the same jumps), once as the game ships
 //   straight  the Snap Jab's fist keeps to one line out and back; the Fox Bite lands and is held with a long arm, at the
 //             same moment, and still hits
 //
@@ -235,10 +236,21 @@ for (const level of LEVELS) {
   out(`\n== ${level} ==`);
   const { LIMB_MEMORY } = await imp('src/entities/enemies/duelist/limbMemory.js');
 
-  // --- limbs: the same moves in the same order in two fresh fights
-  const moves = JUMPED[level] ?? [], R = {}, from = (m) => { const [n, at] = m.split('@'); return [n, +(at ?? 3)]; };
-  for (const v of ['0', 'a']) { setLook('limbs', v); const S = stage(level); R[v] = moves.map((m) => play(S, ...from(m))); R[v === 'a' ? 'kept' : 'left'] = moves.map((m) => memoryKept(S, LIMB_MEMORY, from(m)[0])).reduce((x, y) => ({ frames: x.frames + y.frames, changed: x.changed + y.changed })); }
-  setLook('limbs', null);
+  // --- limbs: the same moves in the same order in two fresh fights, `off` the switches put to `0` for both
+  const moves = JUMPED[level] ?? [], from = (m) => { const [n, at] = m.split('@'); return [n, +(at ?? 3)]; };
+  const twice = (off, memory) => {
+    const R = {};
+    for (const k of off) setLook(k, '0');
+    for (const v of ['0', 'a']) {
+      setLook('limbs', v);
+      const S = stage(level);
+      R[v] = moves.map((m) => play(S, ...from(m)));
+      if (memory) R[v === 'a' ? 'kept' : 'left'] = moves.map((m) => memoryKept(S, LIMB_MEMORY, from(m)[0])).reduce((x, y) => ({ frames: x.frames + y.frames, changed: x.changed + y.changed }));
+    }
+    for (const k of [...off, 'limbs']) setLook(k, null);
+    return R;
+  };
+  const R = twice(['bossBody', 'straight'], true), N = twice([], false), same = (x, y) => JSON.stringify([x.hits, x.hurt, x.end]) === JSON.stringify([y.hits, y.hurt, y.end]) && x.hurt > 0;
   moves.forEach((m, i) => {
     const x = R['0'][i], y = R.a[i];
     if (!x || !y) { assert(false, `${m} plays`); return; }
@@ -246,9 +258,14 @@ for (const level of LEVELS) {
     T.jumpsA += y.jumps;
     T.slide += x.slide;
     T.slideA += y.slide;
-    assert(JSON.stringify([x.hits, x.hurt, x.end]) === JSON.stringify([y.hits, y.hurt, y.end]) && x.hurt > 0 && x.jumps > 0 && y.worst < x.worst && y.jumps <= x.jumps,
+    assert(same(x, y) && x.jumps > 0 && y.worst < x.worst && y.jumps <= x.jumps,
       `limbs: ${m}: its ${x.hits.length} contacts when and where they were, ${x.hurt} hits; jumps ${x.jumps} -> ${y.jumps}, the longest ${x.worst} -> ${y.worst} cm`);
   });
+  {
+    const sum = (v) => N[v].reduce((n, q) => n + (q?.jumps ?? 99), 0), most = (v) => Math.max(...N[v].map((q) => q?.worst ?? 999));
+    assert(N['0'].every((x, i) => x && N.a[i] && same(x, N.a[i]) && N.a[i].worst <= x.worst + 2) && sum('a') <= sum('0') + 1,
+      `limbs: as the game ships, with the bosses' body: every contact where it was, no jump longer; jumps ${sum('0')} -> ${sum('a')}, the longest ${most('0')} -> ${most('a')} cm`);
+  }
   assert(R.kept.frames > 0 && R.kept.changed === 0 && R.left.changed > 0, `limbs: ${R.kept.frames} frames tried a pose out and left his limbs' memory alone (before: ${R.left.changed} of ${R.left.frames} changed it)`);
 
   // --- face: a hero who comes straight at him, at a run and at a sprint, or sprints past his shoulder, every move of phase 1

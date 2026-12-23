@@ -2811,6 +2811,22 @@ async function scenarioTraining() {
     for (let i = 0; i < Math.round(1 / DT); i++) G4.tick(DT);
     assert(d4.hp > d4.maxHp * 0.1 - 1e-6, `his health is refilled before he can die (${d4.hp.toFixed(0)} of ${d4.maxHp})`);
     T4.stop();
+    // he comes in (`?show=approach`): from 9 m, no attack, again and again
+    assert(!T4.list().some((s) => s.id === 'approach') && T4.find('approach')?.dist === 9, 'his approach is found by id but is not in the list the suites play');
+    T4.loop = true;
+    T4.run('approach');
+    let far = 0, near = 99, rounds = 0, acts = 0, ph = '';
+    for (let i = 0; i < Math.round(11 / DT); i++) {
+      G4.tick(DT);
+      const D = Math.hypot(g4.player.position.x - d4.position.x, g4.player.position.z - d4.position.z);
+      if (T4.ph === 'run' && ph !== 'run') { rounds++; far = Math.max(far, D); }
+      if (T4.ph === 'run') near = Math.min(near, D);
+      if (d4.brain.act) acts++;
+      ph = T4.ph;
+    }
+    assert(rounds >= 2 && far > 8.5 && near < 4 && acts === 0, `he comes in from ${far.toFixed(1)} m to ${near.toFixed(1)}, ${rounds} times in 11 s, and never attacks (${acts} frames of a move)`);
+    T4.loop = false;
+    T4.stop();
   }
   return G;
 }
@@ -3174,6 +3190,7 @@ async function scenarioPace() {
       assert(a1 >= a0 * pp(A.rampMean, ph), `the seeds' mean: P${ph} at least x${pp(A.rampMean, ph)} P${ph - 1}'s cues a minute (${a0.toFixed(1)} → ${a1.toFixed(1)}, x${(a1 / a0).toFixed(3)})`);
     }
   }
+  if (A.meanRate) for (let ph = 1; ph <= NPH; ph++) assert(mean(ph, 'perMin') >= pp(A.meanRate, ph), `the seeds' mean: P${ph} ${mean(ph, 'perMin').toFixed(1)} cues a minute >= ${pp(A.meanRate, ph)}`);
   for (const seed of SEEDS) {
     const r = rows.filter((x) => x.seed === seed).sort((x, y) => x.ph - y.ph);
     for (let i = 1; i < r.length; i++) assert(r[i].perMin >= r[i - 1].perMin * pp(A.ramp, r[i].ph), `seed ${seed}: P${r[i].ph} at least x${pp(A.ramp, r[i].ph)} P${r[i - 1].ph}'s cues a minute (${r[i - 1].perMin.toFixed(1)} → ${r[i].perMin.toFixed(1)} cues/min)`);

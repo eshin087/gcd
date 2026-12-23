@@ -303,6 +303,10 @@ not stack history here (that is the devlog's job). Keep each section short.
 - **[owner, 2026-11-26] Bosses are drawn like the hero in STYLE, not in colours** (ADR-193, ADR-220): each boss
   keeps his own colours, outfit and detail (Shen Hui's straw hat). Darkening a boss toward the hero's cloak
   was rejected.
+- **[owner, 2026-12-22] The nine duelists move with their whole body: `b`** (ADR-boss-body, `?bossBody=b`, the default; from
+  the films, "go with b"): he turns onto the hero with weight, steps into a blow, drives from the hips, steps back when he is
+  knocked back. `a` is the same with about half the lean, `0` the motion before. Drawn only: a blow's moment, place and
+  damage are the move's. Nobody is bigger in `b` (the page said "a bigger body", which misled the owner: say "leans further").
 - **[owner, 2026-12-05] The wyrm is the owner's own GLB model in its own texture** (ADR-wyrm-glb, `?wyrmModel=0`
   the drake, `tripo` the model in the wyrm's letters, which they liked less). The drake's rig still drives it: keep
   the GLB's points on the rig's (mouth, finger tips, feet, tail). Before it, **[owner, 2026-11-20] build C** of the
@@ -404,6 +408,10 @@ not stack history here (that is the devlog's job). Keep each section short.
   checked, and the headless suites keep the body before. On the model he lands on the street between some moves
   (`?halLand=0` he always hovers) and throws five blows from Tian Lei's model's boxing and kick clips, on the street,
   not hovering (`?halClips=0` none): both the owner's picks, 2026-12-05 ("Land him", "Yes, give him the five").
+  - **[owner, 2026-12-22] His Backhand comes from over his head, and he plants himself out of his dash** (ADR-hal-backhand,
+    `?halBackhand=b`; ADR-hal-touch, `?halTouch=b`, on the model only; `a` / `0` the options not taken). On purpose: the bent front
+    knee at that blow (his others keep a flier's long legs), the low landing held 0.32 s with nothing after it, and the walk
+    round you at 3 m/s where he circled at 7. Guarded by `tests/integration/halMotion.mjs`.
   - **[owner, 2026-12-05] The Hauler is 1.8x bigger in every form** ("he's a transformer"; `?haulerSize=b`, the
     default; `0` today's, `a` 1.4x; ADR-hauler-tripo). The Tripo robot is his robot form (the owner, 2026-12-05: "make
     the new body the default"; `?haulerBody=sheet` body B before it). It prints the cut's letters, as the live game always
@@ -522,7 +530,7 @@ measurement and say so in the PR.
 | Light step stop | 1 m off the hurt surface | ADR-lunge-stop | no face-planting into the boss |
 | Parry pushback | 0.2 / 0.3 / 0.95 m (light / last / blue) | `combat/parryWeight.js` `PARRY_WEIGHT_B` | owner picked b from a filmed five-blow string; `deflectPush` 0.16 m is `?parryWeight=0` |
 | Grove draw damage | 75 of 160 + knockdown | `sheathed/tuning.js` | owner: half health, not a kill |
-| Grove pace meter, P3 `rampMean` | 1.02 (was 1.04) | `sheathed/tuning.js` | the open grove; owner's call to raise |
+| Grove pace meter, P3 `rampMean` | 0.93 over three fights (was 1.01) | `sheathed/tuning.js` | thirty fights: phase 3 asks x1.06 of phase 2 with the bodies, x1.03 before; three cannot show it (ADR-boss-body). More pressure is the owner's call |
 | Fairy peak speed | ≤ 2.4 m/s (eased glides) | `player/presence.js` | springs at 6-10 m/s read "too fast" |
 | Wyrm bite contact | `biteEarly` 0.06 s | `dragon/tuning.js` | the motion fixes moved bites 100-133 ms early; `integ timing` holds ±85 ms |
 | Fight length | ≤ 180 s | `bench.mjs` (every suite's `bench`) | owner: 3-minute fights; why the Saint has 5400 HP and Halcyon 7000 |

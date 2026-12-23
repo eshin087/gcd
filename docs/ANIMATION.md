@@ -226,6 +226,80 @@ snaps. Check your reading against their eye early, with a film of what you think
     1290 -> 1428; Bai Wuji, Xin Yi and Halcyon improve). A better form would hold the striking hand's path in his
     own frame while the chest leads. **[owner, 2026-11-29: the boss motion default]** kept `a` (the repairs) over `b`;
     the overlap was not turned down as an idea, only its plain form, for the defects above.
+- *The bosses move like pieces on a board* (2026-12-22, ADR-boss-body, every move of all nine duelists traced frame by
+  frame against the hero's): **shared again, in the duelist engine and the animator's planner.** `?bossBody=` fixes them in
+  one drawn layer (`duelist/bossBody.js`). **[owner, 2026-12-22: how the duelists move]** picked `b`, the default; `0` is the
+  motion before, `a` the same with about half the lean.
+  - **He starts by snapping round.** The root is turned onto the hero in the move's first frame and the whole body with it:
+    0 to 430 - 915 degrees a second in one frame. Turn the drawn body after the root (eyes, chest, hips, feet), on line again before the contact.
+  - **He slides into reach at one speed and stops dead.** A step gathers, springs and lands: the front foot down 0.02 - 0.03 s
+    before the blow, never after it.
+  - **A clip that leaves the floor to the root drags the feet.** Dashes with both feet flat pulled them 4 m an attack (Shen
+    Hui, Varr Nihil); a knock-back slid them 0.8 - 2.1 m. Past 3 m/s a foot is carried just off the floor and comes
+    down where he will stand; knocked back, he steps.
+  - **A dash keyed to the wind-up's clock freezes with it.** `dash.from` just before the cocked hold (which stretches a wind-up
+    to 0.7 s): he went 40 - 155 cm, stood still 0.15 - 0.20 s and shot off. Spread what lies before the hold over it.
+  - **A lunge is the front foot at the moment of the blow.** Off the floor a moment before he goes, down in its place in the stance
+    he strikes from as the blow lands. A step capped anywhere short of it (by his hips, by a top speed) takes the lunge away.
+  - **An ankle bends about 45 degrees; past that the heel comes up.** Drive a man forward over a back foot that stays flat
+    and his shin leans 50 - 90 degrees over it (a layer that drives him further makes it worse: Shen Hui 21 -> 38 % of the frames
+    before his heel came up, 1 after). Roll the foot up on its ball until the shin leans no more than that over the sole. The foot in
+    front has no heel to give: his hips stop where its shin leans 35 degrees, the reach the contact adds later counted in (Plum
+    Thrust 52 -> 35 at its deepest). Look at it move by move: a share of all frames hides one bad lunge.
+  - **Winding the body back must not take the tell along.** Keep a thrust's point on the hero, the other hand on the hilt and
+    his hips over his feet (a step comes down under him; a long way is two even steps). All three broke in the first version
+    with every number green: after a change to the body look at the other hand, the blade's aim, the balance, the front foot and
+    the front knee.
+  - **A body that comes up behind a hand held to its path folds the arm.** Straight punches landed with the elbow 10 - 20 degrees
+    more bent than the move has it (45 at worst), again with every number green. Keep his trunk an arm behind the hand that
+    strikes (20 cm at most) and let that hand go on ahead of him past the contact. Measure the elbow at the blow.
+  - **Hold only a hand that goes out.** 15 of the 18 blows named `palms` are one hand's, the other drawn back to the hip or resting
+    behind him: holding both to their paths let through no more than 0 - 59 % of the body. Ask the clip which hands move with
+    the blow.
+  - **A pose looked at is a pose remembered.** The contact search poses the body at the blow to come and puts the joints back,
+    but the animator's memory (which side an elbow and a knee are on, the neck's turn, the cloth) stayed at the blow's:
+    0.14 s before every close blow the elbow jumped about 30 cm. Save and put back the memory with the pose (`keepMind`).
+  - **A rule about a joint holds only where its angle means something.** "A thigh turns no more than 60 degrees about its own
+    length" is right for a leg that hangs. On a raised one that angle runs through 180, and the rule threw the knee of
+    fifteen kicks half a metre round in one frame, hip and foot still. Read it while the thigh hangs, let it go by 80
+    degrees, count it from the move's own turn, and look for a joint that jumps while both its ends stay.
+  - **Run every check with the new look ON before anyone picks it.** `b` was offered with its own tests green; the joint bars
+    (`bossmotion`) and the bosses' own suites, which play the default, had never seen it. They found elbows and knees folded
+    shut, necks past 85 degrees and warned poses that were never held. All of it was fixed after the pick, before the merge.
+  - **A foot is not its ankle.** One that turns on its ball under turning hips carries the ankle 3 cm for every 13 degrees:
+    read there, it skates. Read the part of the foot that stands.
+  - **A knee's side turned "the short way" goes through the floor** in a deep crouch (Low Wind 21 cm under it, Sweeping
+    Brush 16). Turn it over the top (`kneeOver`).
+  - **A pose held at a contact comes home in 0.07 s** however far it fell behind: a kick's foot 1.2 m in a frame. Give the
+    catch-up the time it fell behind, times 2.6 (0.18 s at most), after a move's last blow. The hold itself is the owner's (ADR-259).
+  - **A model's clip that is cut short must leave as it came,** over 0.1 - 0.2 s: dropped, it put a kicking foot on the floor
+    in one frame (Wen Yao, 9 times in 2.3 minutes of fights).
+  - **How to measure it.** Read the joints at the drawn size: with `d.lean.on = false` the body is read at size 1 and a foot that
+    stands still seems to creep. Compare the feet with where the move itself puts them, not only with today's frame: in the
+    leaps today's feet were the ones 20 - 35 cm off. With the hero in reach the contact hold hides the follow-through: put him out of reach.
+- *Halcyon: the approach ("bad, stiff") and the Backhand ("stiff, hard to read, broken anatomy")* (the owner, 2026-11-30; traced
+  2026-12-22, ADR-hal-touch, ADR-hal-backhand; the owner's picks the same day, `?halTouch=b`, `?halBackhand=b`):
+  - **A pose read off a velocity jumps when the velocity steps.** His root went from 22 to 7 m/s, turned by 66 degrees, in one
+    frame; the lean is a function of it and the legs hang from the lean: an ankle 1.36 m in that frame. Give the ROOT an acceleration
+    and the lean a spring; smoothing the joints afterwards only smears the jump over the feet.
+  - **A foot planner plants on whatever height he has.** Off the floor it must be told so (`pilot.aloft`): it lets both feet go, and
+    takes them up afresh from where they are at the touch-down.
+  - **A foot that changes what it is aiming at jumps in speed even where it does not in place.** From the brake to the floor each foot
+    flies ONE curve, from where it was and at the speed it had (Hermite), not a blend of two poses.
+  - **Write an arm as an arm.** Keyed as a hand's place with a pole, the wind-up's elbow is whatever is left over (here: folded on the
+    chest, behind his own back). Keyed as the upper arm's and the forearm's directions, the pose is the one you drew; solve the
+    hand and the pole from them.
+  - **A cape hides everything behind it, and his own body everything before it.** From the side the wound-up arm must stand ahead of
+    the face or over the head; from the front, which the fixed camera sees whenever the hero is below him, it must stand out to
+    the side. A fist by the far ear did the first and not the second, and counting the arm's visible pixels called it better:
+    measure how far the fist reaches OUT of his outline in the game's picture, from all four sides (`halMotion.mjs` `clear`).
+  - **A bait hold that must live:** give the key at the cock one field that does not matter (`flat`). The realiser's hold repeats
+    only that key's fields; all others run on through it to the next key.
+  - **A loose piece of skin on two bones is a blade.** A trim piece half on the shin and half on the cape stretched 14 cm to 0.9 m.
+    Look for triangles that grow, not only for joints that jump.
+  - **A walk that swings the hips must turn the shoulders against them.** `duelLoco` takes the hero's hip swing and leaves out his
+    counter-turn, so a duelist's hips, chest and eyes go 20 degrees to and fro together: he walks as one block. Repaired for
+    Halcyon under `?halTouch=` only (`halcyon/poses.js` `hipSwing`); the other duelists still have it.
 - *A duelist's free hand: "the left hand anatomy is wrong and clipping through the chest"* (the owner on Shen Hui's
   Plum Thrust and walk and Varr Nihil's Starless Lunge, 2026-11-30; ADR-311). **Two shared causes:**
   - **No wrist.** The loose hand was built on the forearm joint, so it only continued the forearm's line: a flat
