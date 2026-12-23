@@ -1,4 +1,4 @@
-## ADR-limb-memory — A pose only tried out leaves nothing behind, behind a switch (2026-12-22)
+## ADR-limb-memory — A pose only tried out leaves nothing behind (2026-12-22)
 
 **Context.** Every move of the nine duelists (174) was read frame by frame, joint by joint. 150 times an elbow, a knee, a
 foot, a hand or the head crossed 22 cm (a hand or a foot 30) to 1.3 m in ONE frame with next to nothing before and after
@@ -12,7 +12,8 @@ it. The owner's word for it is a pop at a join. Traced to the first wrong frame,
    frames to bring a limb back from full stretch.
 3. **Let go all at once.** As a rush passes 9 m/s or a leap leaves the floor, both feet became the clip's in one frame.
 
-**Decision.** `?limbs=0|a` (default `0`, awaiting the owner; read live, from his next move; the Lab's LOOKS row):
+**Decision.** On by default: the owner's pick, 2026-12-22 ("Cleaner moves"). `?limbs=0` is the motion before (read live, from his next move; the
+Lab's LOOKS row):
 
 - `duelist/limbMemory.js`: what the animator remembers of the last DRAWN pose is saved before a pose is tried out and put
   back after it. While a blow is held at its contact, that memory and the frame's time belong to the held pose.
@@ -26,7 +27,7 @@ it. The owner's word for it is a pop at a join. Traced to the first wrong frame,
 
 **Consequences.**
 
-- With `a`: 150 -> 81 jumps in the 174 moves, the longest 133 -> 100 cm. By cause: the pose itself 90 -> 56, a knee or an elbow
+- 150 -> 81 jumps in the 174 moves, the longest 133 -> 100 cm. By cause: the pose itself 90 -> 56, a knee or an elbow
   flipping over 41 -> 8, the contact's hold 19 -> 17. What is left is mostly Xin Yi's spins (30 of the 56) and the hold at a
   contact, the owner's pick, left alone.
 - No blow moves: 334 contacts of all nine, the same moment, the same place under his feet, the same 324 hits on a standing hero. In

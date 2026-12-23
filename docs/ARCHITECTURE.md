@@ -425,8 +425,8 @@ Render helpers for creature modules:
     (run.mjs `bossmotion`: every level's boss, the hard bars asserted). With `?bossMotion=b` the duelists' `evalClip`
     (`duelist/poses.js`) reads each channel group at its own time (`BOSS_OVERLAP`; a track's `grp`, set in
     `compileClip`); the striking arm, the blade, the feet and the body's height stay on the clip's clock.
-  - **The duelists' free wrist** (ADR-311; `duelist/freeWrist.js`, `?freeWrist=0|a|b`, awaiting the owner, `0` until
-    then): `HeroAnimator` `opts.freeWrist` (`() => '0' | 'a' | 'b'`, read live; ignored with `opts.freeHand`) turns
+  - **The duelists' free wrist** (ADR-311; `duelist/freeWrist.js`, `?freeWrist=0|a|b`, `b` the default, the owner's
+    pick, 2026-12-22): `HeroAnimator` `opts.freeWrist` (`() => '0' | 'a' | 'b'`, read live; ignored with `opts.freeHand`) turns
     `rig.arms.L.wrist` after the free arm's solve (`_bossWrist`): it writes the fingers' way into the pose's `lD`
     (zeroes `lN`) and runs the hero's `_wristL`. Shen Hui's and Varr Nihil's kits pass `freeWristMode`; their gear
     hangs the loose hand on the wrist (`hangFreeHand`, the cuff on the forearm made on a private random stream). With
@@ -892,12 +892,6 @@ Render helpers for creature modules:
   `game.blackout?.beat()` every frame of it** (`DuelFx.charge` does, so every duelist and the wyrm get it; the Fox's
   Howl calls it in `thousandFox/beam.js`). Its numbers: `TELL_STYLE.black.out` / `.pale` (`rules.js`);
   `flareStyle(tell)` and `blackBody()` give the black flare's colours and the body's darkening for the switch.
-- The fighters set apart (ADR-fighters-apart, `?apart=0|a|b`, off until the owner picks): `uApart` (vec4: a human boss's
-  letters' light, their own colour, how dark the gaps are, the scenery's light) and `uApart2` (vec4: the scenery's grey, a
-  creature boss's light, 1 / the light no lift goes over, 1 while any of it is up: at 0 the pass skips all of it). **Owned by
-  `render/apart.js`** (`apartFrame(st, uniforms, game, levelId)`, called by `main.js` `updateSharedUniforms` on real
-  time: up over 0.7 s as the state becomes `boss`, down over 1.2 s after it). A level's row in `APART_BOSS` says how much its boss is
-  lit; **a level without one is left alone** (the wyrm's). A new boss gets a row, measured beside the hero.
 - The black impact (ADR-271, `?blackImpact=`): **`combat/blackImpact.js` `BlackImpact`** (`game.blackImpact`, built
   and stepped by `ui/tells.js` with the blackout). A black `combat:flash` arms it with the boss in the slot: a
   duelist's black beat in `brain.act` (it fires when `act.t` passes the beat's `impact`; the point
@@ -5911,8 +5905,7 @@ data and a subclass with a few hooks.
   walking clip's guard. Subclass hooks: `_tint(M)`, `_setup()`
   (extra meshes, before batching), `_makeFx()`, `_makeBrain()`, `_bladeMaterials(dt, M)`, `_onHpZero()`
   (default: he dies), `brainFrame(dt)`, `afterPose(dt, act)`, `onImpact(beat, sense, act)`,
-  `onRelease(beat, sense, act)`, `onCast(beat, sense, act)`, `beatMotion(beat, u, sense, dt)` (every `sense` is the hero as he really is,
-  whatever a switch does to the aim),
+  `onRelease(beat, sense, act)`, `onCast(beat, sense, act)`, `beatMotion(beat, u, sense, dt)`,
   `onTransitionEnd(act)`, `clampTarget(point)`, and two for moves that depend on the level (ADR-111):
   `weigh(name, def, w, dist)` → the weight his AI gives the move right now (`brain._choose` calls it for
   every move it could pick; 0 = not now: no piece in reach) and `onActStart(act, opts)` → `false` when the
@@ -6026,10 +6019,10 @@ data and a subclass with a few hooks.
   `_applyHit` (his drawn steel on the boss's drawn body: `ContactBody.fromRig` on a duelist, `fromSpheres` on the
   wyrm) and from `d._guardClash` (on the boss's blade, before the crossing is read); `player._limbNear(dr)`
   names the part for the boss's HitReact (`takeHit({ limb })`: 'head' | 'body' | 'armR' | 'armL' | 'legR' | 'legL').
-  **A pose that is only tried out must leave the animator as it found it** (ADR-limb-memory, `?limbs=a`, off until the owner
-  picks): the animator remembers from one drawn pose to the next which side each elbow and knee is on and where each foot
+  **A pose that is only tried out must leave the animator as it found it** (ADR-limb-memory; `?limbs=0`: it does not, as
+  before 2026-12-22): the animator remembers from one drawn pose to the next which side each elbow and knee is on and where each foot
   stands, so `d._limbMemory()` (`duelist/limbMemory.js` `LimbMemory`: `save()`, `restore()`) goes round every
-  `anim.update(0)` of a probe, and round the held pose while a blow is pinned. With `0` the probe's memory stays, as before.
+  `anim.update(0)` of a probe, and round the held pose while a blow is pinned.
 - **THE REACH** (ADR-304, `combat/reach.js`, `?reach=0|a|b`, `a` the default, `b` = `a` + the wyrm, the Lab's `reach`
   row): `reachMode()`, `reachOn()` (`a` or `b`), `reachWyrm()` (`b`), `setReachMode(m)` (live: every registered move table is mended or restored in place, the beat objects
   keep their identity), `registerReach(boss, MOVES)` (each boss's `moves.js`, at its end, once per table it builds:
@@ -6274,14 +6267,11 @@ the blades), `mikiri` (a perilous red thrust: its hitPlayer passes `mikiri: true
 function read live: the u of the windup the close-in is done by; default the impact; Tian Lei's sweep, ADR-248). Hits are zones
 tested from his position and facing through each beat's active frames (`sector`, `line`, `ring`), one
 result per beat. The brain (brain.js) **leads** the hero: `_sense()` carries his velocity (`vel`,
-capped 9 m/s) and every step-in, windup track and dash aims at where he will be at the impact, at most 0.5 s ahead (`_lead`; with `?face=a`,
-ADR-face-the-hero, `duelist/facing.js` `leadRound`, round the boss's own body as the hero will go, and at most 60 degrees to the side of where he is, 85 in the
-last tenth of a second that the boss turns; with `?commit=a` a
-straight blow goes for the spot he stood on at its glint: `duelist/commit.js` `keepsLine`, `lineSense`, asked once in `_motion`; it comes to a raised guard or a live parry press as before,
-and `rolledOut`, in the test of the blow (and in Lu Wusheng's own, `sheathed.js` `_pathHit`), still judges a hero who rolls out of it. A `selfHit` beam aims itself: it reads `b._spot`,
-and with the switch on it is judged from the real eyes or palm, `duelist/beamLine.js` `drawnOff(d, y, out)`: how far from its real place a
-point `y` m above the feet is DRAWN; `eyePoint`, `handPoint`, `partPoint` and `tellPoint` return drawn points, for effects only); a
-string whose next hit can't reach (`_reach`) ends there. Footwork circles only inside
+capped 9 m/s) and every step-in, windup track and dash aims at where he will be at the impact, at most 0.5 s ahead (`_lead`), round
+the boss's own body as the hero will go and at most 60 degrees to the side of where he is, 85 in the last tenth of a second that the boss
+turns (`duelist/facing.js` `leadRound`, ADR-face-the-hero; `?face=0`: as if nothing stood between them). `eyePoint`, `handPoint`, `partPoint` and
+`tellPoint` say where a point is DRAWN, and every figure is drawn leaning away from the camera: they are for effects, a blow judged from one
+misses to the side. A string whose next hit can't reach (`_reach`) ends there. Footwork circles only inside
 `TUNING.move.band`, runs beyond it, sprints past `sprintAt`; a hero in state 'heal' is punished (no
 breather, ground-covering moves × `TUNING.punish.weight`). Numbers: tuning.js.
 **The courtyard's moves (ADR-111, `ashDisciple/terrain.js` `class TerrainMoves`, `d.terrain`).** A move
@@ -6329,8 +6319,8 @@ only; a key of its own that is not a walking clip gets no foot planning: the Sta
 skips the trailing `rig.root.updateMatrixWorld(true)` when the caller immediately updates `object3d`;
 passing `visual = false` defers purely secondary cloth, hair and streamer simulation (`_coat`,
 `_hair`, `_streamers`) to the final rendered step (`game.visualStep`); `clothDt` is the time the cloth moves by when it is not
-the limbs' (a pose held at its contact with `?limbs=a`). `opts.feetRelease(fi)` (s, a duelist's `?limbs=a`): how long foot `fi`
-takes from the floor to its clip as a rush or a leap takes him off it (0: in one frame, as before); with it, a foot that has further to
+the limbs' (a duelist's pose held at its contact). `opts.feetRelease(fi)` (s, the duelists): how long foot `fi`
+takes from the floor to its clip as a rush or a leap takes him off it (0: in one frame, `?limbs=0`); with it, a foot that has further to
 go than a step to a spot near the floor is carried there in an arc. `opts.freeHand` (the player only, never a duelist): the free hand's wrist, the sword
 fingers, the gap-gated fist and the free elbow's `LOCK_REACH` (see Hands, above); `anim.freeHand`
 says which. Exported for other pose tables: `P, N, v3, to3, dirLerp, kf, guard, loco, turnTwist`

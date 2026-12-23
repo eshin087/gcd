@@ -10,8 +10,8 @@ import { lookOf } from './lookSwitch.js';
 //     119 degrees; then it carried on across his own centre line and stood there bent (124 degrees) for a fifth of a
 //     second, the pose the eye keeps. Every cross, jab and palm of his held that same bend.
 // `a`: the fist goes out and comes back along one line, his to the hero; a straight blow is held long before it is drawn
-// back; the bite stops at arm's length. Windups, impacts, zones and damage as they are. '0' = as before; the headless
-// suites have no page: '0'.
+// back; the bite stops at arm's length. Windups, impacts, zones and damage as they are. '0' = as before; `a` is the owner's
+// pick ("Cleaner moves", 2026-12-22).
 export const straightOn = () => lookOf('straight', '0') === 'a';
 
 export const LINE = Object.freeze({

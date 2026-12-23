@@ -214,8 +214,8 @@ snaps. Check your reading against their eye early, with a film of what you think
     (`_gripAlign`), knees flipping sides on a folded leg, no limit on the head's turn, poles that put an elbow
     ahead with the arm down, a foot lifted mid-step snapping. Repaired behind `?bossMotion=a` (ADR-302).
   - **What the rig cannot do at all:** no clavicle (the shoulders are fixed on the chest), two spine joints, one
-    neck joint, a free hand rigid on the forearm (its wrist stays at identity for every duelist; Shen Hui's and
-    Varr Nihil's now turn behind `?freeWrist`, ADR-311, below), the sword wrist
+    neck joint, a free hand rigid on the forearm (its wrist stays at identity for every duelist but
+    Shen Hui and Varr Nihil, whose hand turns: `?freeWrist=b`, ADR-311, below), the sword wrist
     only through the grip clamp, and arms that lock straight at full reach unless a boss sets `armSoft` (only
     Tian Lei, Xin Yi, Halcyon and Wen Yao do). Channels are Euler angles, each eased on its own cubic.
   - **Tried:** `?bossMotion=b`, the overlap: each group read off the clip at its own time (hips +0.06 s, chest
@@ -243,7 +243,7 @@ snaps. Check your reading against their eye early, with a film of what you think
     forearm lies level across the front of the chest at shoulder height (the hand 0.42 m ahead of it), so from the
     game camera, above and in front of him, the hand is drawn over the chest. That may be the "clipping" seen there;
     it is the pose (`COIL.lH`), untouched by `?freeWrist`, and left for the owner.
-- *A limb that crosses half a metre in ONE frame* (2026-12-22, ADR-limb-memory, `?limbs=a`; the owner's word: pops at the
+- *A limb that crosses half a metre in ONE frame* (2026-12-22, ADR-limb-memory; the owner's word: pops at the
   joins). Every move of the nine duelists read joint by joint, frame by frame: 150 times in 174 moves. **None of the three causes is
   in a move's keys**, so moving keys does not mend it:
   - **A pose tried out leaves its memory behind.** The contact search poses the boss at another moment of his clip and
@@ -254,7 +254,7 @@ snaps. Check your reading against their eye early, with a film of what you think
   - **Look at a film before trusting the count.** Leaving the cloth out of the tried-out poses was "cleaner", and a cape then swung wide over
     the body that strikes; every number was green. The cloth keeps reading them.
   - Find one: a joint's step in this frame against the frames on both sides of it (a fast limb is fast for several frames, a jump for one).
-- *A punch that is a hook* (2026-12-22, ADR-straight-punch, `?straight=a`; the owner, 2026-11-30: Snap Jab "needs to be a straight
+- *A punch that is a hook* (2026-12-22, ADR-straight-punch; the owner, 2026-11-30: Snap Jab "needs to be a straight
   attack", Fox Bite "make the right arm be straight more"). The keys BEFORE the contact were straight. The arc came from
   the keys after it, which turn with the chest as he draws back (the fist left its line by 34 degrees), and the bent elbow from
   standing too close: the contact stops the fist at the hero's body and folds what is left of the arm. So key a straight punch from

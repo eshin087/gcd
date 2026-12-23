@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { TELL, RESULT } from '../../../combat/rules.js';
 import { turnToward, wrapAngle } from '../../../core/math.js';
-import { drawnOff } from '../duelist/beamLine.js';
 import { TUNING_ARSENAL } from './tuningArsenal.js';
 import { formPoint, formsOn } from './forms.js';
 
@@ -122,7 +121,6 @@ export class FsArsenal {
     this.T = d.T?.arsenal ?? TUNING_ARSENAL;
     this._v = new THREE.Vector3();
     this._w = new THREE.Vector3();
-    this._off = { x: 0, z: 0 };
     this._e = new THREE.Vector3();
     // the world's blow records (reused)
     this._wo = { kind: 'cut', by: 'boss', dx: 0, dz: 0, y: 0.3, ya: undefined, yb: undefined, src: -1, scar: true, spare: undefined };
@@ -818,19 +816,15 @@ export class FsArsenal {
     const palm = kind === 'core' ? null : this._palm('R');
     const P = kind === 'core' ? d.partPoint('core', this._v) : palm ?? d.handPoint('R', this._v);
     const fx = Math.sin(d.yaw), fz = Math.cos(d.yaw);
-    // (as drawn, B.o; as it runs, B.r: without the lean he is drawn with, `?commit=a`, duelist/beamLine.js; else the same)
-    const o = drawnOff(d, P.y - d.position.y, this._off);
-    const along = (P.x - o.x - d.position.x) * fx + (P.z - o.z - d.position.z) * fz, push = palm ? 0 : Math.max(0, 0.35 - along);
+    const along = (P.x - d.position.x) * fx + (P.z - d.position.z) * fz, push = palm ? 0 : Math.max(0, 0.35 - along);
     B.ox = P.x + fx * push;
     B.oz = P.z + fz * push;
-    B.rx = B.ox - o.x;
-    B.rz = B.oz - o.z;
     B.oy = clamp(fin(P.y, 1.3), 0.6, 2.2);
     B.dx = fx;
     B.dz = fz;
     if (!Number.isFinite(B.ox + B.oz)) {
-      B.ox = B.rx = d.position.x + fx * 0.6;
-      B.oz = B.rz = d.position.z + fz * 0.6;
+      B.ox = d.position.x + fx * 0.6;
+      B.oz = d.position.z + fz * 0.6;
     }
   }
 
@@ -848,20 +842,19 @@ export class FsArsenal {
     const C = kind === 'palm' ? this.T.absolution : kind === 'flame' ? this.T.pentecost : this.T.revelation.core, Q = this.T.beams;
     const G = kind === 'palm' ? this.T.absolution : kind === 'flame' ? this.T.pentecost : this.T.revelation;
     this._origin(B, kind);
-    const len = this._coverLen(B, B.rx, B.rz, B.dx, B.dz, C.len, C.w, B.oy), qx = B.rx + B.dx * len, qz = B.rz + B.dz * len;
+    const len = this._coverLen(B, B.ox, B.oz, B.dx, B.dz, C.len, C.w, B.oy);
+    B.ex = B.ox + B.dx * len;
+    B.ez = B.oz + B.dz * len;
     B.ey = Math.max(0.3, B.oy - len * 0.05);
-    const o = drawnOff(d, B.cover ? 0 : B.ey, this._off); // (where that end is drawn; cover is drawn where it stands)
-    B.ex = qx + o.x;
-    B.ez = qz + o.z;
     // the hero in it (once)
     const p = this._hero();
-    if (p && !B.hit && a.t >= b.impact - Q.hitFrom && this._inStrip(p, B.rx, B.rz, B.dx, B.dz, len, C.w)) {
-      this._beamHit(B, a.name, C.damage, C.knockback, B.rx, B.rz);
+    if (p && !B.hit && a.t >= b.impact - Q.hitFrom && this._inStrip(p, B.ox, B.oz, B.dx, B.dz, len, C.w)) {
+      this._beamHit(B, a.name, C.damage, C.knockback, B.ox, B.oz);
     }
     // the world: what stands in it, its cover, the trench, a scar every markEvery s
     if (B.t >= B.next) {
       B.next += Q.every;
-      this._sweep(B.rx + B.dx * 0.4, B.rz + B.dz * 0.4, qx, qz, C.w * 0.5 + 0.2, C.sweep, 'blast', B.oy, B.ey, -1, B.cover ?? undefined);
+      this._sweep(B.ox + B.dx * 0.4, B.oz + B.dz * 0.4, B.ex, B.ez, C.w * 0.5 + 0.2, C.sweep, 'blast', B.oy, B.ey, -1, B.cover ?? undefined);
       const D = this.game.world?.destructibles;
       if (B.cover && B.cover.state === 0 && D?.strike) {
         const o = this._wo;
@@ -870,20 +863,17 @@ export class FsArsenal {
         o.src = D.swing?.() ?? -1;
         o.dx = B.dx;
         o.dz = B.dz;
-        this.stats.struck += D.strike(qx, qz, 0.35, Q.cover, o) | 0;
+        this.stats.struck += D.strike(B.ex, B.ez, 0.35, Q.cover, o) | 0;
         this.stats.covered++;
       }
-      this._trench(B.rx, B.rz, B.dx, B.dz, len, G.trenchR, G.trench, G.step, G.ignite);
+      this._trench(B.ox, B.oz, B.dx, B.dz, len, G.trenchR, G.trench, G.step, G.ignite);
     }
     if (B.t >= B.mark) {
       B.mark += G.markEvery;
-      this._scar(B.rx + B.dx * 0.8, B.rz + B.dz * 0.8, qx, qz, C.w, G.markPower);
+      this._scar(B.ox + B.dx * 0.8, B.oz + B.dz * 0.8, B.ex, B.ez, C.w, G.markPower);
     }
     const k = Math.min(1, B.t / 0.08) * (a.t > b.end - 0.1 ? clamp01((b.end - a.t) / 0.1) : 1);
-    if (kind === 'flame') {
-      const own = B.rx === B.ox && B.rz === B.oz, l = own ? len : Math.hypot(B.ex - B.ox, B.ez - B.oz) || 1; // (along the drawn line)
-      d.fx.flameJet?.(B.ox, B.oy, B.oz, own ? B.dx : (B.ex - B.ox) / l, own ? B.dz : (B.ez - B.oz) / l, l, C.w, Math.max(0.05, k));
-    }
+    if (kind === 'flame') d.fx.flameJet?.(B.ox, B.oy, B.oz, B.dx, B.dz, len, C.w, Math.max(0.05, k));
     else d.fx.cannonBeam?.(B.ox, B.oy, B.oz, B.ex, B.ey, B.ez, C.w, Math.max(0.05, k));
     if (a.t >= b.end - 1e-3) this._beamOff(true);
   }

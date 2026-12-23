@@ -2,8 +2,6 @@ import * as THREE from 'three';
 import { clamp, wrapAngle, turnToward } from '../../../core/math.js';
 import { TELL, RESULT, DEFENSE, GUARD, facingDelta } from '../../../combat/rules.js';
 import { perPhase } from '../duelist/realise.js';
-import { commitOn, rolledOff } from '../duelist/commit.js';
-import { drawnOff } from '../duelist/beamLine.js';
 
 // Halcyon's eyes (ADR-160; COMBAT.md → "Halcyon"): heat from two points at his eyes. Tian Lei's beam
 // (ascendant/kiBeam.js) is the reference: the same body (HalFx.beam), the same rules for a held guard (it
@@ -19,8 +17,7 @@ import { drawnOff } from '../duelist/beamLine.js';
 //           of the windup and lit at the impact. Guard: guard, never health. Parry: the beam turns off the
 //           blade and rakes the set beside the hero. PERFECT parry: it goes back into his eyes (50, 34
 //           posture, he drops and reels; `dragon:returned`). His first Stare's tail whips across his own
-//           statue's neck: the head comes off (once a fight; ADR-160's moment). `?commit=a` (duelist/commit.js): fixed
-//           at his glint, as every straight blow is, and it still comes to a raised guard or a parry.
+//           statue's neck: the head comes off (once a fight; ADR-160's moment).
 //   sweep   White Glare (red): level at y 1.15, LIT AT THE CUE, swept so it crosses the hero's bearing (fixed
 //           at the cue) at the impact, `flashLead` later; on through its arc. One hit (24, knockdown) on a
 //           hero in its strip from the impact on. Safe: rolled through, behind cover, inside `safe` m.
@@ -33,7 +30,7 @@ import { drawnOff } from '../duelist/beamLine.js';
 
 const DEG = Math.PI / 180;
 const fin = (v, d = 0) => (Number.isFinite(v) ? v : d);
-const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _o = { x: 0, z: 0 };
+const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 
 export class Glare {
   constructor(d) {
@@ -99,13 +96,6 @@ export class Glare {
       d.eyesK = Math.max(d.eyesK ?? 0, clamp(u * 1.15, 0, 1));
       const fix = C.fix ?? 0.76;
       if (kind === 'stare') {
-        const spot = commitOn() ? b._spot : null; // (the brain's: where the hero stood at the glint, or his guard)
-        if (spot) {
-          b._fixed = true;
-          b._yaw = Math.atan2(spot.x - d.position.x, spot.z - d.position.z);
-          b._tx = spot.x;
-          b._tz = spot.z;
-        }
         if (!b._fixed && s) {
           d.yaw = turnToward(d.yaw, s.ang, perPhase(d.T.move.trackTurn, d.phase) * Math.max(dt, 1e-4));
           if (u >= fix) {
@@ -278,38 +268,39 @@ export class Glare {
     d.eyesK = 1;
     const now = d.brain.act?.t ?? 0;
     const eye = this.eyePoint(_v);
-    const ox = eye.x, oy = eye.y, oz = eye.z;
-    let ex, ey, ez, gx = ox, gz = oz, len, y1;
-    // (where it really starts: his eyes without the lean they are drawn with, `?commit=a`, duelist/beamLine.js; else as drawn)
-    if (!moment) { const o = drawnOff(d, oy - d.position.y, _o); gx -= o.x; gz -= o.z; }
+    let ox = eye.x, oy = eye.y, oz = eye.z, ex, ey, ez, gx, gz, len, y1;
     if (B.kind === 'stare') {
       // the line from his eyes through the hero's spot (fixed), down to the floor or `len`; deflected aside by a parry
       const ang = B.ang + B.deflect;
       const dx = Math.sin(ang), dz = Math.cos(ang);
-      const dist = Math.max(1, Math.hypot(B.tx - gx, B.tz - gz));
+      const dist = Math.max(1, Math.hypot(B.tx - ox, B.tz - oz));
       const slope = (1.1 - oy) / dist; // to the hero's chest at his spot
       const flat = Math.max(-0.5, Math.min(0, slope));
       len = C.len;
       // where it meets the floor
       const floorAt = flat < -1e-3 ? (0.3 - oy) / flat : Infinity;
       len = Math.min(len, floorAt);
-      len = this._cover(gx, gz, dx, dz, len, B.w);
-      ex = gx + dx * len;
-      ez = gz + dz * len;
+      len = this._cover(ox, oz, dx, dz, len, B.w);
+      ex = ox + dx * len;
+      ez = oz + dz * len;
       ey = Math.max(0.3, oy + flat * len);
       B.dx = dx;
       B.dz = dz;
+      gx = ox;
+      gz = oz;
       y1 = ey;
     } else if (B.kind === 'sweep') {
       B.ang += B.w0 * dt;
       d.yaw = B.ang;
       const dx = Math.sin(B.ang), dz = Math.cos(B.ang);
-      len = this._cover(gx, gz, dx, dz, C.len, C.w);
-      ex = gx + dx * len;
-      ez = gz + dz * len;
+      len = this._cover(ox, oz, dx, dz, C.len, C.w);
+      ex = ox + dx * len;
+      ez = oz + dz * len;
       ey = C.y;
       B.dx = dx;
       B.dz = dz;
+      gx = ox;
+      gz = oz;
       y1 = C.y;
     } else if (B.kind === 'high') {
       // the foot runs along the line
@@ -319,7 +310,9 @@ export class Glare {
       ex = B.fx;
       ez = B.fz;
       ey = 0.35;
-      len = Math.hypot(ex - gx, ez - gz);
+      len = Math.hypot(ex - ox, ez - oz);
+      gx = ox;
+      gz = oz;
       y1 = 0.35;
       const run = Math.hypot(B.fx - B.beat._ax, B.fz - B.beat._az);
       if (run > C.len) this._toFade();
@@ -342,17 +335,13 @@ export class Glare {
         B.dz = (ez - oz) / l;
       }
       len = Math.hypot(ex - ox, ez - oz);
+      gx = ox;
+      gz = oz;
       y1 = ey;
     }
-    // the beam as drawn (B.o -> B.e: the fire, the inks) and as it runs (B.r -> B.q: the hits, the world)
     B.ox = ox;
     B.oy = oy;
     B.oz = oz;
-    B.rx = gx;
-    B.rz = gz;
-    B.qx = ex;
-    B.qz = ez;
-    if ((B.kind === 'stare' || B.kind === 'sweep') && !B.coverPiece) { const o = drawnOff(d, ey, _o); ex += o.x; ez += o.z; } // (cover is drawn where it stands)
     B.ex = ex;
     B.ey = ey;
     B.ez = ez;
@@ -394,8 +383,7 @@ export class Glare {
     }
     if (B.kind === 'stare') {
       if (!B.first && B.t <= this.T.active + 0.05) {
-        // (?commit=a: a roll out of it at the last moment is judged as if it had followed him: commit.js)
-        if (inside || rolledOff(B.beat, p, B.t, gx, gz, B.dx, B.dz, len)) {
+        if (inside) {
           B.first = true;
           this._firstContact(p);
         }
@@ -422,7 +410,7 @@ export class Glare {
     this.stats.first++;
     const r = d.hitPlayer({
       damage: C.first.damage, knockback: C.first.knockback, knockdown: false, kind: 'beam', tell: TELL.BLUE, attack: B.attack,
-      from: { x: B.rx, z: B.rz }, projectile: true, parryable: true, blockable: true, flare: true, parryPosture: 0,
+      from: { x: B.ox, z: B.oz }, projectile: true, parryable: true, blockable: true, flare: true, parryPosture: 0,
     });
     if (r === RESULT.PARRIED) {
       if (p.deflect?.perfect) this._returned(p);
@@ -469,11 +457,11 @@ export class Glare {
       return;
     }
     const last = ++B.taken >= (this.T.maxTicks ?? Infinity);
-    let from = { x: B.rx, z: B.rz };
+    let from = { x: B.ox, z: B.oz };
     if (last) {
       B.taken = -1;
-      const q = p.position, along = (q.x - B.rx) * B.dx + (q.z - B.rz) * B.dz;
-      from = { x: B.rx + B.dx * along, z: B.rz + B.dz * along };
+      const q = p.position, along = (q.x - B.ox) * B.dx + (q.z - B.oz) * B.dz;
+      from = { x: B.ox + B.dx * along, z: B.oz + B.dz * along };
       if (Math.hypot(q.x - from.x, q.z - from.z) < 0.05) from = { x: from.x + B.dz * 0.3, z: from.z - B.dx * 0.3 };
     }
     const scale = d.T.damageScale ?? 1, n = last ? 1 : Math.max(1, Math.ceil((C.tick * scale) / 4.8));
@@ -488,7 +476,7 @@ export class Glare {
 
   _facing(p) {
     const B = this.B, d = this.d, half = DEFENSE.blockArc * 0.5, q = p.position;
-    return facingDelta(p.yaw, q.x, q.z, B.rx, B.rz) <= half || facingDelta(p.yaw, q.x, q.z, d.position.x, d.position.z) <= half;
+    return facingDelta(p.yaw, q.x, q.z, B.ox, B.oz) <= half || facingDelta(p.yaw, q.x, q.z, d.position.x, d.position.z) <= half;
   }
 
   _blockTick(p, dmg, push) {
@@ -497,7 +485,7 @@ export class Glare {
     const cost = clamp(dmg * scale * GUARD.cost.normal, GUARD.costMin, GUARD.costMax);
     const held = typeof p.streamBlock === 'function' ? p.streamBlock(cost, push, B.dx, B.dz) : false;
     if (!held) {
-      d.hitPlayer({ damage: dmg, knockback: 0.6, knockdown: false, kind: 'beam', tell: TELL.RED, attack: B.attack, from: { x: B.rx, z: B.rz }, projectile: true, parryable: false, blockable: true, extra: { perfect: false } });
+      d.hitPlayer({ damage: dmg, knockback: 0.6, knockdown: false, kind: 'beam', tell: TELL.RED, attack: B.attack, from: { x: B.ox, z: B.oz }, projectile: true, parryable: false, blockable: true, extra: { perfect: false } });
       return;
     }
     const now = this.game.time ?? 0;
@@ -527,20 +515,20 @@ export class Glare {
       // (the cover at its end takes the cut apart: it is cut and set alight, and holds through the lit
       // window, so the hero behind it is safe while it stands)
       o.spare = c ?? undefined;
-      D.sweep(B.rx + B.dx * 0.5, B.rz + B.dz * 0.5, B.qx, B.qz, (B.kind === 'high' ? B.C.r : 0.5), power, o);
+      D.sweep(B.ox + B.dx * 0.5, B.oz + B.dz * 0.5, B.ex, B.ez, (B.kind === 'high' ? B.C.r : 0.5), power, o);
       o.spare = undefined;
       if (c && c.state === 0) {
         o.src = D.swing?.() ?? -1;
         const y = o.y;
         o.y = Math.min(c.y0 + c.h * 0.7, Math.max(yb, c.y0 + 0.3)); // (it meets the cover on its face)
-        D.strike(B.qx, B.qz, 0.3, W.cover, o);
+        D.strike(B.ex, B.ez, 0.3, W.cover, o);
         o.y = y;
       }
     }
     if (c) {
       this.stats.covered++;
-      this.d.fx.scorch?.(B.qx, B.qz);
-      wd.ignite?.(B.qx, B.qz, 0.8, W.ignite);
+      this.d.fx.scorch?.(B.ex, B.ez);
+      wd.ignite?.(B.ex, B.ez, 0.8, W.ignite);
     }
     // the trench under its foot (each spot once per beam)
     if (B.ey < 1.0 || B.kind === 'high') {
@@ -548,11 +536,11 @@ export class Glare {
       t.by = B.by;
       t.dx = B.dx;
       t.dz = B.dz;
-      const key = Math.round(B.qx / W.step) * 4096 + Math.round(B.qz / W.step);
+      const key = Math.round(B.ex / W.step) * 4096 + Math.round(B.ez / W.step);
       if (!this._stations.has(key)) {
         this._stations.add(key);
-        wd.impact?.(B.qx, B.qz, W.trenchR, B.kind === 'high' ? W.trench * 2 : W.trench, t);
-        wd.ignite?.(B.qx, B.qz, W.trenchR + 0.3, W.ignite);
+        wd.impact?.(B.ex, B.ez, W.trenchR, B.kind === 'high' ? W.trench * 2 : W.trench, t);
+        wd.ignite?.(B.ex, B.ez, W.trenchR + 0.3, W.ignite);
       }
     }
   }

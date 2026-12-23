@@ -21,8 +21,8 @@ import { lookOf } from './lookSwitch.js';
 //      in a step's arc where the way is long and near the floor (drawn straight there it skated), and one that comes
 //      down before it has arrived swings on to its place instead of being planted short and pulled.
 //
-// Where and when a blow lands never moves: the contact's own pose is drawn as before. '0' = as before. The headless suites
-// have no page: '0'.
+// Where and when a blow lands never moves: the contact's own pose is drawn as before. '0' = as before; `a` is the owner's
+// pick ("Cleaner moves", 2026-12-22).
 export const limbMemoryOn = () => lookOf('limbs', '0') === 'a';
 
 /** s: a foot from the floor to its clip as a rush or a leap takes him off it. */

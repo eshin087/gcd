@@ -9,7 +9,8 @@ import { lookOf } from './lookSwitch.js';
 // (`arms.L.wrist`, which every buildHero rig has) and the animator turns it (anim.js _bossWrist, the hero's wrist
 // range and spring):
 //   'a'  the fingertips kept out of the ribs and the hips; otherwise the forearm's line, as before.
-//   'b'  'a', and a raised hand cocked toward the foe (the jian's sword-finger hand, the Lord's casting hand).
+//   'b'  'a', and a raised hand cocked toward the foe (the jian's sword-finger hand, the Lord's casting hand): the
+//        owner's pick, 2026-12-22.
 //   '0'  the hand rigid on the forearm, as before (the walk's path below is also as before).
 // The same switch takes the walk's free arm round the shoulder (duelist/poses.js duelLoco): from the guard to a
 // run's swing it went in a straight line past the shoulder, through the flank and over to the face in one frame.

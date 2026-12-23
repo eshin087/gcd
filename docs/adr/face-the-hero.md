@@ -1,8 +1,8 @@
-## ADR-face-the-hero — He keeps facing a hero who comes at him, behind a switch (2026-12-22)
+## ADR-face-the-hero — He keeps facing a hero who comes at him (2026-12-22)
 
-**Context.** A review of ADR-straight-line sent the hero straight AT the boss, which none of its tests had done: they stood him still,
-ran him round, or ran him away. The boss spun round in the middle of his own wind-up and struck the other way. That was not the new
-rule. The game as it ships does it, on every kind of blow:
+**Context.** A review of the clarity pass sent the hero straight AT the boss, which none of its tests had done: they stood him still,
+ran him round, or ran him away. The boss spun round in the middle of his own wind-up and struck the other way. The game had always
+done it, on every kind of blow:
 
 `brain.js` `_lead` turns, steps and dashes at where the hero will be by the blow, up to 0.5 s ahead, as if nothing stood in his way.
 For a hero who runs in, something does: the boss. At 7.2 m/s half a second is 3.6 m, so from 3 m off the hero is "led" to a spot
@@ -18,7 +18,8 @@ In whole fights against a hero who runs in, breaks off and comes again, his back
 sprint alike; against one who circles, before 0 - 2 %. That is why it was never seen: the pressure meters stand or circle. Nothing in
 HANDOVER.md or COMBAT.md calls it intended.
 
-**Decision.** `?face=0|a` (`duelist/facing.js`, default `0`, awaiting the owner; read live; the Lab's LOOKS row). Inside `_lead`, for all nine:
+**Decision.** `duelist/facing.js`, on by default: the owner's pick, 2026-12-22 ("Running straight at a boss"). `?face=0` is the aim before (read live; the
+Lab's LOOKS row). Inside `_lead`, for all nine:
 
 - **The lead goes round his body** (`leadRound`): where the hero's own way runs into the boss he is followed as he will really go, pushed off
   the body step by step (the push of `player._collide`), round it and on. Dead centre he is stopped by it; beside its middle he slides past.
@@ -43,21 +44,20 @@ Shen Hui's Crane Descends and Varr Nihil's Falling Star, leaps a sprinting hero 
 way, and at 60 opening over the last 0.08 - 0.2 s. At 60 a sprinter past his shoulder is hit 5 - 9 % less often than today. At 85 the boss looks past the coming
 hero for 0.15 - 0.25 s of the average attack (today 0.4). Opening over the last 0.1 s has the hits of the 85 and 0.04 - 0.07 s of it.
 
-It is a switch and not a plain fix because it changes how hard he is: a hero who charges in without a guard is hit more often. The owner picks.
+It was shown as a choice and not made as a plain fix because it changes how hard he is: a hero who charges in without a guard is hit more often. The owner chose it.
 
-**Consequences.** With `a`:
+**Consequences.**
 
 - Straight in, the same 143 moves: his back is turned in 0 % of the straight blows and 1 - 2 % of the wide ones, and the blow hits 92 and 86 - 89 % of the
   time, at a run and at a sprint alike. What is left are moves that turn him themselves (Tian Lei's Comet Heel, Anselm's Pentecost).
 - Whole fights (phase 1 of all nine, four seeds): before 0 % of the blows. Hits for every 100 blows on a hero who runs in without a guard 108 -> 118 at a run and
   85 -> 95 at a sprint, on a slant 114 -> 117 and 80 -> 83; on one who circles 98 -> 98 and 81 -> 82.
-- **What he earns.** Today a hero who runs in, reads the glint and answers it in time gets nothing for it, because the blow goes the other way. A parry pressed
-  0.05 - 0.2 s before a wide first blow met it in 21 % of the trials, with `a` in 94 % (348 of them); before a straight one 46 -> 80 of 80. A roll begun
+- **What he earns.** Before, a hero who ran in, read the glint and answered it in time got nothing for it, because the blow went the other way. A parry pressed
+  0.05 - 0.2 s before a wide first blow met it in 21 % of the trials, now in 94 % (348 of them); before a straight one 46 -> 80 of 80. A roll begun
   0.03 - 0.17 s before it is a perfect dodge 17 - 22 -> 80 - 93 % of the time for the wide ones, 41 - 44 -> 67 - 84 % for the straight ones. Standing or
   circling, every one of these numbers is the same with and without.
 - A hero who stands, backs away, or circles at sword's reach (from 1.4 m off at a run, 2.1 at a sprint) is led exactly as before, to the last digit; no
   timing, reach or damage changes.
-- With `?commit=a` too, a straight blow has its own stop (`lineSense` never leads past the boss); the wide ones have only this one.
 - `tests/integration/clarity.mjs`: the rule by itself, the way he is led round the body against the way he then goes (within 4 cm), and for each boss every
   move of phase 1 at a hero who runs and who sprints straight in, and who sprints past his shoulder: with `a` his back is turned in next to
   none, and the blow hits at least as often as before. With the lead ended at the body again, the test fails.

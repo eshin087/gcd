@@ -1,4 +1,4 @@
-## ADR-straight-punch — Two punches on a straight line, behind a switch (2026-12-22)
+## ADR-straight-punch — Two punches on a straight line (2026-12-22)
 
 **Context.** Two of the owner's notes of 2026-11-30 were still true of the bosses' December models. Tian Lei's Snap Jab:
 "needs to be a straight attack, right now its an angle attack". Wen Yao's Fox Bite: "make the right arm be straight more,
@@ -10,8 +10,8 @@ not so curved". Measured in each fighter's own frame:
   contact (ADR-259) stops the fist early and folds the arm; and the keys after the blow turn with his body, so the fist
   leaves its line by 34 degrees on the way back.
 
-**Decision.** `?straight=0|a` (`duelist/straight.js`, default `0`, awaiting the owner; read live; the Lab's LOOKS row on
-the two levels):
+**Decision.** On by default: the owner's pick, 2026-12-22 ("Cleaner moves"). `?straight=0` is the two blows before (`duelist/straight.js`; read
+live; the Lab's LOOKS row on the two levels):
 
 - the Snap Jab's own keys (`ascendant/motion.js` `straightJab`): the fist leaves the shoulder, goes out along his centre
   line and comes back on it. The other jabs that share its clip are left alone;

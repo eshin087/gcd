@@ -14,7 +14,8 @@ import { lookOf } from './lookSwitch.js';
 //   and 60 degrees to the side    never so far ahead that the boss turns away from a hero who is still coming; only in the last
 //                                 tenth of a second that he turns, 85: he whirls round with one who runs past
 // A hero who stands, backs away or circles is led exactly as before; so is one under a boss in the air (he can run under
-// him). Its timing, reach and damage never change. Read live.
+// him). Its timing, reach and damage never change. Read live. `a` is the owner's pick ("Running straight at a boss",
+// 2026-12-22), '0' = as before.
 export const FACE = Object.freeze({
   /** rad: the furthest he looks ahead of where the hero is now. At sword's reach a hero who circles is led 44 degrees at a
    *  run and 56 at a sprint, so his aim at that one is untouched. */
