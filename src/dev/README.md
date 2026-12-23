@@ -29,6 +29,8 @@ status line instead of throwing.
   verdict in `.review/verdict.json`, and `node scripts/review-wait.mjs` (run by the agent that sent the link) prints it.
 - **Free fight:** Training's big gold **⚔ FREE FIGHT** button (or `?show=fight`) puts the boss in a real fight (his AI
   on) with the hero in god mode; neither dies, and it runs until ■ / Esc. The opposite of the DUMMY.
+- **He comes in:** `?show=approach` stands the hero 9 m off a duelist again and again: he comes in, goes round and never
+  attacks. For a link that has to land on his walk.
 - **Share a move:** select an ability, then ABILITIES → **share**: a link (`?level=<id>&show=move-<name>&answer=...`)
   is copied and shown below. Opened, it plays that move looped (the Training runner, panels shut). Training's
   **SHARE** does the same for any situation. Made on localhost the link points at the live site.

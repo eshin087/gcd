@@ -107,8 +107,16 @@ export class HalSkin {
     Object.assign(this, { root, joints, maps, rest, idx, wts, parts });
     this.S = new Float32Array(joints.length * 12);
     this.B = new Float32Array((rest.length / 3) * 12); // each skin vertex's blended 3x4
-    // (the weights packed: per vertex only its joints that carry weight, a joint named twice summed; a vertex on one
-    // joint alone reads that joint's matrix straight, with no blend: about half the frame's work was empty slots)
+    this.pack();
+    this._ri = new THREE.Matrix4();
+    this._m = new THREE.Matrix4();
+    this.frames = 0;
+  }
+
+  /** The weights packed: per vertex only its joints that carry weight, a joint named twice summed; a vertex on one joint
+   *  alone reads that joint's matrix straight, with no blend (about half the frame's work was empty slots). */
+  pack() {
+    const { rest, idx, wts } = this;
     const n = rest.length / 3, off = new Uint32Array(n + 1), jj = [], ww = [], acc = new Map();
     this.one = new Int32Array(n).fill(-1);
     for (let i = 0; i < n; i++) {
@@ -130,9 +138,6 @@ export class HalSkin {
     this.off = off;
     this.jj = Uint8Array.from(jj);
     this.ww = Float32Array.from(ww);
-    this._ri = new THREE.Matrix4();
-    this._m = new THREE.Matrix4();
-    this.frames = 0;
   }
 
   update() {
@@ -240,8 +245,9 @@ function buildBody(ctx) {
   // (a cape vertex's own body share moves off the limbs: CAPE_HANG.limbs)
   const J = HAL_TRIPO_JOINTS, iPelvis = J.indexOf('pelvis'), iChestBody = J.indexOf('chest');
   const isLeg = J.map((j) => /^(thigh|shin|foot)/.test(j)), isArm = J.map((j) => /^(upper|fore)/.test(j));
-  for (let i = 0; i < n; i++) {
-    const c = C8[i] / 255, move = smooth(CAPE_HANG.limbs[0], CAPE_HANG.limbs[1], c);
+  const weigh = (i, c) => {
+    const move = smooth(CAPE_HANG.limbs[0], CAPE_HANG.limbs[1], c);
+    for (let k = 0; k < NI; k++) idx[i * NI + k] = wts[i * NI + k] = 0;
     idx[i * NI + 7] = iChestBody;
     idx[i * NI + 8] = iPelvis;
     for (let k = 0; k < 4; k++) {
@@ -259,7 +265,8 @@ function buildBody(ctx) {
         wts[i * NI + 4 + k] = w * c;
       });
     }
-  }
+  };
+  for (let i = 0; i < n; i++) weigh(i, C8[i] / 255);
   // the parts
   const parts = [], keep = [];
   for (const [mat, Q] of Object.entries(HAL_TRIPO_PARTS)) {
@@ -280,7 +287,7 @@ function buildBody(ctx) {
     geo.setAttribute('aPart', new THREE.BufferAttribute(kk, 1));
     geo.setIndex(new THREE.BufferAttribute(new Uint16Array(bytes(Q.i).buffer), 1));
     geo.computeBoundingSphere();
-    parts.push({ geo, src, restN: nrm.slice() });
+    parts.push({ geo, src, restN: nrm.slice(), mat });
     for (const m of (MATS[mat] ?? MATS.suit)(M)) {
       const me = m && mesh(root, geo, m);
       if (!me) continue;
@@ -290,9 +297,75 @@ function buildBody(ctx) {
   }
   keep.push(...reachMarks(ctx, joints, maps, rest, idx, wts));
   const skin = new HalSkin(root, joints, maps, rest, idx, wts, parts);
+  // (ADR-hal-touch) two faults of the bake that show once he moves more: the boots' loose pieces, some of whose vertices
+  // hang on the cape, and the inner cloth that lies straight across the seam the cape bends at
+  const boots = bootPieces(parts, rest, J8, W8, C8, isLeg), cloth = parts.find((q) => q.mat === 'cape')?.geo.index;
+  const across = cloth ? acrossSeam(cloth.array, parts.find((q) => q.mat === 'cape').src, rest, top.y + down.y * cape.L0) : [];
+  skin.mended = false;
+  skin.mend = (on) => {
+    for (const i of boots) weigh(i, on ? 0 : C8[i] / 255);
+    skin.pack();
+    for (const [t, b, c] of across) {
+      cloth.array[t + 1] = on ? cloth.array[t] : b;
+      cloth.array[t + 2] = on ? cloth.array[t] : c;
+    }
+    if (across.length) cloth.needsUpdate = true;
+    skin.mended = on;
+  };
   skin.update();
   root.userData.halSkin = skin;
   return { streamers: [cape.S], keep };
+}
+
+/**
+ * The skin vertices of his boots' loose pieces (the model is ~1,850 pieces joined by nothing but their skin): a piece no part
+ * of which is higher than `BOOT` m, with a vertex that is a leg's for the most part (the cape's own hem has none). The bake
+ * read some of the cuffs' as cape (they lie far enough from their bone): half on the leg and half on the cape's hem, such a
+ * piece stretched into a blade up to 0.9 m long whenever the two parted.
+ */
+const BOOT = 0.3;
+function bootPieces(parts, rest, J8, W8, C8, isLeg) {
+  const n = rest.length / 3, up = new Int32Array(n).map((_, i) => i);
+  const top = (i) => {
+    while (up[i] !== i) i = up[i] = up[up[i]];
+    return i;
+  };
+  for (const { geo, src } of parts) {
+    const ix = geo.index.array;
+    for (let t = 0; t < ix.length; t += 3) {
+      const a = top(src[ix[t]]);
+      up[top(src[ix[t + 1]])] = a;
+      up[top(src[ix[t + 2]])] = a;
+    }
+  }
+  const high = new Float32Array(n), leg = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    const g = top(i);
+    high[g] = Math.max(high[g], rest[i * 3 + 1]);
+    let w = 0;
+    for (let k = 0; k < 4; k++) if (isLeg[J8[i * 4 + k]]) w += W8[i * 4 + k];
+    if (w * (1 - C8[i] / 255) > 127) leg[g] = 1;
+  }
+  const out = [];
+  for (let i = 0; i < n; i++) if (leg[top(i)] && high[top(i)] < BOOT) out.push(i);
+  return out;
+}
+
+/**
+ * The cape's inner cloth across its seam (`y`: where its sheet bends): the few triangles longer than `LONG` m that face his
+ * body there, as [index, second, third corner]. The folds outside them follow the bend and they cannot, so they cut the
+ * corner and came through the back of the cape as a dark hole. Nobody sees them from the front: his hips are before them.
+ */
+const LONG = 0.3;
+function acrossSeam(ix, src, rest, y) {
+  const out = [], P = [0, 1, 2].map(() => new THREE.Vector3()), u = new THREE.Vector3(), w = new THREE.Vector3();
+  for (let t = 0; t < ix.length; t += 3) {
+    P.forEach((q, k) => q.fromArray(rest, src[ix[t + k]] * 3));
+    const [a, b, c] = P;
+    if (Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)) < LONG || Math.min(a.y, b.y, c.y) > y || Math.max(a.y, b.y, c.y) < y) continue;
+    if (u.subVectors(b, a).cross(w.subVectors(c, a)).z > 0) out.push([t, ix[t + 1], ix[t + 2]]);
+  }
+  return out;
 }
 
 /**
@@ -372,6 +445,9 @@ export const HAL_TRIPO_LOADOUT = Object.freeze({
 export function skinHalcyon(d) {
   const sk = d?.rig?.root?.userData?.halSkin;
   if (!sk) return;
+  // (`?halTouch=a|b`, `?halBackhand=a|b`: his boots and his cape whole; ADR-hal-touch)
+  const mend = lookOf('halTouch', '0') !== '0' || lookOf('halBackhand', '0') !== '0';
+  if (mend !== sk.mended) sk.mend(mend);
   sk.root.updateMatrixWorld(true);
   sk.update();
 }

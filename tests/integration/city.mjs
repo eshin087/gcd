@@ -1847,12 +1847,15 @@ async function scenarioHalMotion() {
   }
   assert(n > 150 && !diff.length, `${n} realisations: the same beats, windups, impacts, flashes and ends with the switch on and off (${diff.slice(0, 6).join(', ') || 'all'})`);
   const names = ['meetAndGreet', 'backhand', 'riposte', 'flick', 'tap'];
+  // (halMotion's own Backhand: the one that ships has keys of its own, ?halBackhand=b, and halMotion.mjs checks those)
+  LS.setLook('halBackhand', '0');
   const res = {};
   for (const opt of ['0', 'a']) {
     LS.setLook('halMotion', opt);
     res[opt] = auditMoves(names, [false]).rows.flatMap((r) => r.contact.filter((c) => c.part !== 'palms' || true).map((c) => ({ ...c, name: r.name })));
   }
   LS.setLook('halMotion', null);
+  LS.setLook('halBackhand', (process.env.GCD_LOOK ?? '').match(/halBackhand=([^,]+)/)?.[1] ?? null); // (as the run forced it)
   const fmt = (L, k) => L.map((c) => (typeof c[k] === 'number' ? +c[k].toFixed(2) : c[k])).join(', ');
   out(`   fist height at the blow:  before ${fmt(res['0'], 'y')}  after ${fmt(res.a, 'y')}`);
   out(`   elbow at the blow (deg):  before ${fmt(res['0'], 'elbow')}  after ${fmt(res.a, 'elbow')}`);
@@ -2022,11 +2025,13 @@ async function scenarioLimbs() {
   }
   assert(n > 150 && !diff.length, `${n} realisations: the same beats, windups, impacts, flashes and ends as a (${diff.slice(0, 6).join(', ') || 'all'})`);
   LS.setLook('halMotion', 'b');
-  // (b's own legs: the reference pack's poses, ?halRefMove, draw the sheets' knee up instead; halref checks those)
+  // (b's own legs: the reference pack's poses, ?halRefMove, draw the sheets' knee up instead; halref checks those. And its
+  // own Backhand: the one that ships, ?halBackhand=b, steps into the blow on a bent knee; halMotion.mjs checks that one)
   LS.setLook('halRefMove', '0');
+  LS.setLook('halBackhand', '0');
   const rows = auditMoves(['meetAndGreet', 'backhand', 'tap', 'riposte', 'streakFlurry', 'flyBy', 'blink'], [false]).rows;
   LS.setLook('halMotion', null);
-  LS.setLook('halRefMove', (process.env.GCD_LOOK ?? '').match(/halRefMove=([^,]+)/)?.[1] ?? null); // (as the run forced it)
+  for (const k of ['halRefMove', 'halBackhand']) LS.setLook(k, (process.env.GCD_LOOK ?? '').match(new RegExp(`${k}=([^,]+)`))?.[1] ?? null); // (as the run forced them)
   const C = rows.flatMap((r) => r.contact.map((c) => ({ ...c, name: r.name })));
   const STRAIGHT = new Set(['meetAndGreet', 'backhand', 'tap', 'riposte']);
   const straight = C.filter((c) => STRAIGHT.has(c.name) || (c.name === 'blink' && c.i !== 1 && c.i !== 3) || (c.name === 'streakFlurry' && c.i === 0));

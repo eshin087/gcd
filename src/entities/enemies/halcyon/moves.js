@@ -8,6 +8,7 @@ import { halKeys, halRefMoveOn, HOVER_REACT, flyReactKeys } from './motion.js';
 import { buildPace, paceCue, paceOn } from './pace.js';
 import { SNAP_KEYS } from '../ascendant/motion.js';
 import { halClipsOn } from './tripo.js';
+import { backhandKeys } from './backhand.js';
 
 // Halcyon's moves and reaction clips, as data (ADR-160; COMBAT.md → "Halcyon"). Every name is his own
 // (the line on the homage). He fights BARE-HANDED: his blows are Tian Lei's exported strike builders
@@ -398,8 +399,10 @@ const LAND3 = F({ bY: -0.5, pitch: 0.42, spX: 0.12, hdX: -0.12, yaw: 0, rH: [-0.
 const LAND_UP = F({ ...LAND3, bY: -0.3, pitch: 0.2, hdX: -0.05, rH: [-0.1, -0.4, 0.2], lH: [0.2, -0.32, 0.1] });
 const REF_KEYS = new Map([[MOVES.meteor.beats[0], [[0.4, DIVE_TOP], [0.85, DIVE_TOP], [1.0, { ...DIVE_HIT, e: 'i' }], [1.6, LAND3], [2.0, LAND3]]]]);
 const REF_RECOVERY = new Map([[MOVES.meteor, [[0.75, LAND3], [0.95, LAND_UP]]]]);
+// (ADR-hal-backhand, `?halBackhand=a|b`: backhand.js) the Backhand's one beat, keyed anew
+const BACKHAND = MOVES.backhand.beats[0];
 const keysOf = (b) => {
-  const k = halKeys(b) ?? (halRefMoveOn() ? REF_KEYS.get(b) ?? null : null);
+  const k = (b === BACKHAND ? backhandKeys() : null) ?? halKeys(b) ?? (halRefMoveOn() ? REF_KEYS.get(b) ?? null : null);
   const h = paceOn() ? PACE[Math.min(3, Math.max(1, PH)) - 1].get(b) ?? 0 : 0;
   return h > 0 ? { keys: k, hold: h } : k;
 };

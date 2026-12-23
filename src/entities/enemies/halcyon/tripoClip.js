@@ -120,8 +120,11 @@ export class HalTripoClip {
     const wa = this.pa * this.pa * (3 - 2 * this.pa);
     if (A) this.atk = A;
     // 2. standing and walking on the floor
-    const sp = this._gate(d);
-    const still = !(sp > 0) && (d.mode === 'foot' || !!d.flight?.landed) && d.position.y < GATE.floorY;
+    // (`?halTouch=a|b`, touch.js: on his feet in footwork the game's own stride carries him, which knows which way he
+    // goes; this walk only goes forward, and he circles)
+    const own = d.mode === 'foot' && !!d.pilot?.touch;
+    const sp = own ? 0 : this._gate(d);
+    const still = !own && !(sp > 0) && (d.mode === 'foot' || !!d.flight?.landed) && d.position.y < GATE.floorY;
     this.ws += ((still ? 1 : 0) - this.ws) * Math.min(1, dt / STAND);
     if (this.ws < 0.002) this.ws = 0;
     else this._stand(this.ws * (1 - wa));

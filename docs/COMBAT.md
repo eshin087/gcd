@@ -3221,6 +3221,19 @@ deliberate exception to rule 10's floor; `a` stays behind its switch. Two effect
 `?halShock` (Applause's ring and Meteor's landing: a a thunderclap ring, the default; b a dome of pressure; 0 the
 dust front; `fxShock.js`).
 
+**Coming down out of his dash [owner, 2026-12-22: Halcyon's footwork] (ADR-hal-touch; `?halTouch=b`, the default; `0` is the
+footwork above).** On his Tripo model, with his landing between moves (`?halLand=a`): the dash that closes on the hero ends
+on the street. He rights himself over the last 0.18 - 0.25 s, one foot lands, the other after it, his knees give; he stands in it
+for 0.32 s and walks round at 3 m/s (`a` runs on round the hero at the 7 m/s he circled at before). From 9 m he is
+there in 0.30 s where he took 0.21 (his top speed is the same 34 m/s). Footwork only: every windup, cue, zone and hit is
+as it was, and a move called while he lands starts at once.
+
+**The Backhand's body [owner, 2026-12-22: this one blow] (ADR-hal-backhand; `?halBackhand=b`, the default; `0` as before).** The same
+blow: B 0.62 + its bait hold, the cue, 22, the zone and the frame it lands on. What changed is what the player has to read: the arm
+raised across him, the fist over his head, his body drawn back, then down across (`a`: the arm drawn straight across him, the fist
+out past his far shoulder, then level across). The wind-up is whole by 0.4 s, so the pose itself warns 0.45 s before the blow,
+where only the flash did (0.35 s).
+
 **The crash.** A parry of a flying blow (a Fly-By pass, Blink of an Eye's flying cross) or a perfect dodge
 of a red flying blow (Through the Tower, See the World, the last pass of phase 3) throws him off his line
 (0.45 rad away from the hero) into the first standing cover on it within 12 m: he slides in 0.25 s, breaks
