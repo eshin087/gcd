@@ -43,7 +43,7 @@ const JUMPED = {
 const LIMB = 0.22; // m: an elbow, a knee, the head or the trunk this far in one frame, with little before and after, is a jump
 const HAND = 0.3; // m: a hand or a foot
 /** The least share of his attacks that must find a hero who comes at him (`rush`) or by his shoulder (`by`): one boss, and a share of three. */
-const HITS = { rush: 0.5, by: 0.5, rushAll: 0.7, byAll: 0.7 };
+const HITS = { rush: 0.6, by: 0.65, rushAll: 0.75, byAll: 0.75 };
 
 // ---------------------------------------------------------------- the switches, and the aim by itself
 if (PARTS.includes('switches')) {

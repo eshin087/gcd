@@ -51,7 +51,9 @@ It was shown as a choice and not made as a plain fix because it changes how hard
 - Straight in, the same 143 moves: his back is turned in 0 % of the straight blows and 1 - 2 % of the wide ones, and the blow hits 92 and 86 - 89 % of the
   time, at a run and at a sprint alike. What is left are moves that turn him themselves (Tian Lei's Comet Heel, Anselm's Pentecost).
 - Whole fights (phase 1 of all nine, four seeds): before 0 % of the blows. Hits for every 100 blows on a hero who runs in without a guard 108 -> 118 at a run and
-  85 -> 95 at a sprint, on a slant 114 -> 117 and 80 -> 83; on one who circles 98 -> 98 and 81 -> 82.
+  85 -> 95 at a sprint, on a slant 114 -> 117 and 80 -> 83; on one who circles 98 -> 98 and 81 -> 82. With the bosses' body on, as they ship together
+  (ADR-boss-body; two seeds): his back turned before 44 % of the blows at a run and 35 at a sprint -> 0; 109 -> 118 and 91 -> 100 hits, on a slant
+  117 -> 117 and 71 -> 78, circling 99 -> 99 and 93 -> 93.
 - **What he earns.** Before, a hero who ran in, read the glint and answered it in time got nothing for it, because the blow went the other way. A parry pressed
   0.05 - 0.2 s before a wide first blow met it in 21 % of the trials, now in 94 % (348 of them); before a straight one 46 -> 80 of 80. A roll begun
   0.03 - 0.17 s before it is a perfect dodge 17 - 22 -> 80 - 93 % of the time for the wide ones, 41 - 44 -> 67 - 84 % for the straight ones. Standing or

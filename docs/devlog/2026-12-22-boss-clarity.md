@@ -30,6 +30,12 @@ colours, a dark gap round both, in `b` the scenery dimmed) and straight blows th
 dodges them (`?commit=`). With the second went the beams run from the boss's real eyes: Halcyon's and Anselm's can still pass a hero
 who stands still, a plain fault that is in the plan.
 
+**Joined with the bosses' body** (ADR-boss-body, picked in the same message, on by default since). Two things met. Both mend the elbow that
+jumped before a close blow: each saves and puts back what the animator remembers, one inside the other, and each has its own test, so
+`clarity.mjs` plays every limb take twice, with `limbs` alone and as the game ships (195 frames with a jump in the first phase's
+attacks today, 130 with the body, 103 with `limbs`, 102 with both). And a clip that has its own way off the floor keeps it, so
+`feetRelease` stands aside there. `face` does with the new bodies what it did without them.
+
 **What the numbers missed.**
 - `limbs` first left the cloth out of the tried-out poses, which is cleaner. On the film Varr Nihil's cape then swung wide at every
   blow and hid the arm that strikes. Every number was green. The cloth is as it was.
