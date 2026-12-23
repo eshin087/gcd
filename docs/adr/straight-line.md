@@ -65,10 +65,13 @@ the beat may see him, and the test of the blow asks `rolledOut` about the roll; 
 - About one blow in four is a straight one (17 % with Varr Nihil to 36 % with Anselm). The fight does not fall apart: whole fights in
   every phase against a hero who only circles and never guards, hits for every 100 blows 100 -> 89; one who sprints round him 92 -> 79.
   The air meter's bar (ADR-301) holds on all nine.
-- His pace holds: cues a minute over 8 - 12 fights, all four switches on, are within 5 % of today's in every phase of every boss, 1 %
-  lower on average (a blow that passes gets no follow-up). The suites' pace bars sit close to three fixed fights, and nine of their checks
-  fall just under with everything on (Wen Yao, Tian Lei, the Lord, Anselm): the suites run `0`; the bars are measured again if `a`
-  becomes the default.
+- His pace holds: cues a minute, all four switches on, are within 5 % of today's in every phase of all nine (Anselm over 33 fights, the
+  others over 8 - 9) and 1 % lower on average. Anselm, who has the most straight blows: 48.6 / 53.4 / 58.2 / 58.6 -> 46.6 / 52.7 / 57.3 /
+  58.6. (Nine fights had said - 8 % in his phase 4. It was chance: count thirty before believing a few percent.) The suites' pace bars
+  sit close to three fixed fights, and nine of their checks fall just under with everything on (Wen Yao, Tian Lei, the Lord, Anselm);
+  on 24 other fights today's Anselm misses 8 of 344 such checks, with everything on 14. The suites run `0`; the bars are measured
+  again if `a` becomes the default. One more bar is a single fixed shot: Heaven-Splitting Tide no longer takes
+  the top off that one butte; over 24 shots at six buttes it takes 40 tops where today's takes 42.
 - **From eight sides** (every move of every phase whose first blow is straight, 69 of them, 16 runs each): a hero who runs round him is hit 84 % of the time
   today and 11 % with `a`; one who stands is hit from every side. The Stare found a hero who stood still from 6 of 8 sides, White Glare from 7
   (from 4 at 2.4 m), and a parry met The Stare from 2 of the 4 sides of the screen; with `a` 8 of 8, 8 of 8 and 4 of 4. The first tests

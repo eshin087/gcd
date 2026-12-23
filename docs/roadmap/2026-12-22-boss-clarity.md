@@ -22,5 +22,7 @@
       purpose, so this is the owner's question first
 - [ ] **Held dead still before the blow:** 23 of 328 wind-ups stand 0.2 s or longer without a hair moving (PR 368's `hold` breathes in them)
 - [ ] **The jumps left:** 81 of 150. Xin Yi's spins (30), and the hold at a contact (17), which is the owner's pick and stays
+- [ ] **The cloth was not measured,** only the joints. On the film of Halcyon's Meteor his cape turns some 40 degrees in one frame as he starts
+      down, with `limbs` and without. Read the capes frame by frame as the limbs were
 - [ ] **Other straight punches** of Tian Lei and Wen Yao, if the two are liked
 - [ ] The Hauler is lit by `?apart=` and has nothing else of this pass: he has an engine of his own
