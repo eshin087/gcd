@@ -13,6 +13,7 @@ import { LateCuts } from './lateCuts.js';
 import { GroveFan, airPulseOn } from './fan.js';
 import { MOTION_FIX } from '../duelist/heldTells.js';
 import { lookOf } from '../duelist/lookSwitch.js';
+import { rolledOut } from '../duelist/commit.js';
 import { formOn } from './form.js';
 import { wsTripo, wsPrint, tintTripo, buildTripoOffSheath, installTripo } from './tripo.js';
 
@@ -479,7 +480,12 @@ export class Sheathed extends Duelist {
     const p = this.game.player, pp = p?.position, D = b._dash;
     if (!pp || !D || b.feint) return;
     const w = (b.def.zone?.w ?? 1.3) * 0.5 + (p.radius ?? 0.45);
-    if (segDist(pp.x, pp.z, D.x, D.z, this.position.x, this.position.z) > w) return;
+    const near = (x, z) => segDist(x, z, D.x, D.z, this.position.x, this.position.z) <= w;
+    if (!near(pp.x, pp.z)) {
+      // (`?commit=a`: a cut he rolled out of at the last moment is still judged, as the brain does for every other straight blow)
+      const o = rolledOut(b, a.t, s, p);
+      if (!o || !near(pp.x - s.dx + o.dx, pp.z - s.dz + o.dz)) return;
+    }
     const r = this.hitPlayer({ damage: b.def.damage, knockback: b.def.knockback, knockdown: !!b.def.knockdown, kind: 'slash', tell: b.def.tell, attack: a.name, from: { x: D.x, z: D.z }, beat: b });
     if (r !== RESULT.IGNORED) {
       b.done = true;

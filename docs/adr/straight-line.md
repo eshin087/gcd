@@ -63,6 +63,9 @@ the beat may see him, and the test of the blow asks `rolledOut` about the roll; 
 - Wen Yao's Fox-Fire Pounce flew past a hero who ran under it; Tian Lei's vanish no longer led the hero it follows, and Xin Yi's Iron Rain slid at
   another pace, because a beat's own motion was handed the changed hero. All three are as before.
 - A roll behind cover, or begun after the blow, was called a perfect dodge.
+- A Thousand Li tests its own hit along the path Lu Wusheng crossed (`sheathed.js` `_pathHit`), and that test did not ask `rolledOut`: 20 -> 10 of 20 last-moment
+  rolls earned their perfect dodge. It asks now, and all 20 do. Of the other 177 straight blows, every phase, none had lost any. **A new blow with a hit test
+  of its own (`selfHit`) asks `rolledOut`, or `rolledOff` for a beam.**
 
 **Consequences.**
 
@@ -78,13 +81,16 @@ the beat may see him, and the test of the blow asks `rolledOut` about the roll; 
 - About one blow in four is a straight one (17 % with Varr Nihil to 39 % with Anselm). The fight does not fall apart: whole fights in
   every phase against a hero who only circles and never guards, hits for every 100 blows 100 -> 88; one who sprints round him 92 -> 79.
   The air meter's bar (ADR-301) holds on all nine.
-- His pace holds: cues a minute, all five switches of the pass on, are within 5 % of today's in every phase of all nine (Anselm over 33
-  fights, Tian Lei over 32, the others over 8) and 1 % lower on average. Anselm, who has the most straight blows: 48.6 / 53.4 / 58.2 /
-  58.6 -> 47.1 / 52.0 / 57.5 / 57.8. (Nine fights had said - 8 % in his phase 4, eight - 6 % in Tian Lei's third form. It was chance:
-  count thirty before believing a few percent.) The suites' pace bars sit close to three fixed fights, and five of their checks fall
-  just under with everything on (Xin Yi, Wen Yao, the Lord). They do on other fights today too: of 1268 such checks today's game misses
-  30, everything on 47. The suites run `0`; the bars are measured again if `a` becomes the default. One more bar is a single fixed shot: Heaven-Splitting Tide no longer takes
-  the top off that one butte; over 24 shots at six buttes it takes 40 tops where today's takes 42.
+- His pace holds: cues a minute, all five switches of the pass on, are within 4 % of today's in every phase of all nine (48 one-minute fights a phase; Anselm
+  33, Tian Lei 32) and 1 % lower on average. Anselm, who has the most straight blows: 48.6 / 53.4 / 58.2 / 58.6 -> 47.1 / 52.2 / 57.6 / 58.1.
+  (Nine fights had said - 8 % in his phase 4, eight - 6 % in Tian Lei's third form and - 6 % in Lu Wusheng's second phase. It was chance: count thirty before
+  believing a few percent.) The share of his cues that wants a dodge moves by 3 points at most.
+- **Bai Wuji's third phase shifts the most** (66 -> 64 cues a minute). A red blow that goes where it was aimed leaves him further from a hero who rolled out of it (3.0
+  -> 3.9 m after Everywhere), so he throws his three strings of close blows less often (91 -> 55 times in twelve minutes) and his palms and sparks more: plain blows
+  26 -> 18 % of his cues, in one fight of eight under the suite's 12 %. If `a` is picked, his strings get some weight back.
+- The suites' bars on three fixed fights fall in five places with everything on (Xin Yi, Wen Yao, Varr Nihil, Anselm, Halcyon). They do on other fights today too: of 4600
+  such checks today's game misses 3.2 %, everything on 3.3 %. The suites run `0`; the bars are measured again if `a` becomes the default. One more bar is a single fixed
+  shot: Heaven-Splitting Tide no longer takes the top off that one butte; over 24 shots at six buttes it takes 40 tops where today's takes 42.
 - **One who runs straight away** is caught in the open as before: whole fights in which he does nothing else, straight blows that hit him 90 -> 97 % at a run,
   73 -> 71 % at a sprint. At the arena's edge he can only run along it, which is running round the boss: 77 -> 61 % and 40 -> 15 %. All blows together he is
   hurt 24.5 -> 23.5 times a minute at a run, 9.2 -> 7.0 at a sprint (most of it Varr Nihil's). Moves that bring the boss out at his side, like Tian Lei's
