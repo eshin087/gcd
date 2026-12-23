@@ -147,6 +147,11 @@ const TASKS = [
   ['bossmotion 1/3', ['tests/integration/bossMotionAll.mjs', '.', 'lord,saint,fox'], {}, 164],
   ['bossmotion 2/3', ['tests/integration/bossMotionAll.mjs', '.', 'duel,veil,city'], {}, 94],
   ['bossmotion 3/3', ['tests/integration/bossMotionAll.mjs', '.', 'woke,asc,sheath'], {}, 80],
+  // the fights' clarity switches (?face=, ?limbs=, ?straight=): what each does and what it may not touch
+  // (est 1 each, on purpose, like whiff below: the deal of the heavy suites stays as it is)
+  ['clarity 1/3', ['tests/integration/clarity.mjs', '.', 'switches,ash,ring,veil'], {}, 1],
+  ['clarity 2/3', ['tests/integration/clarity.mjs', '.', 'starless,fox,code'], {}, 1],
+  ['clarity 3/3', ['tests/integration/clarity.mjs', '.', 'grove,city,foundry'], {}, 1],
   ['cost', ['tests/integration/cost.mjs', '.', 'all'], {}, 24],
   ['glyphcheck', ['tests/glyphcheck.mjs', '.'], {}, 1],
   ['changelogcheck', ['tests/changelogcheck.mjs', '.'], {}, 1],
@@ -207,8 +212,8 @@ const MEM_GB = Number(process.env.ABYSS_MEM_GB) || (process.env.CI ? 18 : Infini
 // The order a share runs its tasks in: by est, except where the real seconds differ on purpose (whiff's est is 1:
 // see TASKS); run last, its seconds are the share's tail. 220 s until 2026-11; past 300 s on CI by 2026-12-01
 // (ten levels, the False Saint's the slowest), which the hang watchdog below reads, so keep it honest.
-// (bossbody: 60 - 110 s here, 0.9 GB; CI takes about twice as long, too near the watchdog's least, 300 s)
-const RUN_SECS = { whiff: 340, 'bossbody 1/3': 200, 'bossbody 2/3': 170, 'bossbody 3/3': 170 };
+// (bossbody: 60 - 110 s here, 0.9 GB; clarity: 75, 0.6 GB; CI takes about twice as long, too near the watchdog's least, 300 s)
+const RUN_SECS = { whiff: 340, 'bossbody 1/3': 200, 'bossbody 2/3': 170, 'bossbody 3/3': 170, 'clarity 1/3': 170, 'clarity 2/3': 170, 'clarity 3/3': 170 };
 
 // --shard I/N: deal every task (ALONE ones too) to N shares, longest first, each to the lightest share (PEAK_GB)
 function deal(n) {

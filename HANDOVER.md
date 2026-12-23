@@ -395,6 +395,13 @@ not stack history here (that is the devlog's job). Keep each section short.
   `?haulerBody=box|model`). Its forms are machines, never animals (the beast was rejected); every
   transformation is a quick strike, one every 6-8 s with a ~0.5 s opening on landing (ADR-hauler-strikes).
   The drill is gone. The owner wants the whole game fast-paced: speed from folds and chaining, not the floors.
+- **[owner, 2026-12-22] A boss keeps facing a hero who runs at him** ("Running straight at a boss"; ADR-face-the-hero,
+  `?face=a`, `0` before): his aim goes round his own body, at most 60 degrees ahead. Before it he turned his back on a hero
+  who ran in. Do not cap or cut it at his body's edge: a hero who sprints past his shoulder is then missed by half the blows.
+- **[owner, 2026-12-22] "Cleaner moves"**: limbs that no longer jump (`?limbs=a`, ADR-limb-memory; his cloth keeps reading the
+  tried-out poses on purpose: without it Varr Nihil's cape swings wide and hides the arm), Tian Lei's Snap Jab and Wen Yao's
+  Fox Bite straight (`?straight=a`, ADR-straight-punch), Shen Hui's and Varr Nihil's empty hand on a wrist, turned toward the
+  hero when raised (`?freeWrist=b`, ADR-311).
 - **[owner, 2026-12-05] Halcyon wears the Tripo model** (ADR-hal-tripo, `?halModel=0` the body before): one skinned
   body on his rig, his cape on its spring, his own colours, the beams from the model's eyes ("yes, right"). The game's
   default only on the dev server: the release build leaves `tripoParts.js` out until Tripo's output licence is
@@ -505,6 +512,9 @@ not stack history here (that is the devlog's job). Keep each section short.
 - The wyrm polish pass's bites' neck, wings' fold and leap arc (`biteNeck`, `wingFold`, `leapArc`; 2026-12-11), and
   its warning smoke: b "doesn't look like natural smoke ... it just scatters"; c (puffs) and d (a column) set aside
   ("we'll worry about it later"; local branch `wp/smoke-scrapped`).
+- The clarity pass's other two ideas (2026-12-22, "only do these 2" of four; local branch `claude/boss-clarity-full`): boss and
+  hero told apart by light (`?apart=`: the boss lit in his own colours, a dark gap round both, in `b` the scenery dimmed),
+  and straight blows that keep the line they had at their glint, so that a step aside dodges them (`?commit=`).
 
 ## Tuned on purpose
 

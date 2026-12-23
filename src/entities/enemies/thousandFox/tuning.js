@@ -159,7 +159,11 @@ export const TUNING = {
     // 0.91 per seed, 0.86 in the mean; the longest gap 2.88 / 3.62 / 3.62 s; 0 conflicts; a dodge in 11 /
     // 14 / 28 % of the cues. Phase 3 asks fewer cues and more dodges: the Howl is one red cue over ~9 s and
     // a 2.2 s kneel. The margins as before)
-    meter: { ramp: [1, 1.01, 0.76], rampMean: [1, 1.08, 0.82], minRate: [57, 70, 61], maxGap: [3.9, 4.1, 4.1] }, // (2026-12-04, ADR-combat-standard: re-read at the readable pace; was minRate P1 60)
+    // (2026-12-23, ADR-face-the-hero, as Shen Hui's: thirty fights of 120 s a phase without his aim round his own body and the
+    // cleaner limbs, thirty with them: 61.3 -> 61.4, 72.1 -> 72.7, 66.1 -> 65.6 cues a minute, one fight 2 - 4 either way; the longest
+    // gap 4.70 / 3.84 / 4.52 s. One fight's floors and ceilings are the worst of the sixty (they were three fixed fights' luck: the
+    // sixty have 56.5, 66.6 and 57.4); `meanRate` holds the three fights' mean, two and a half of its own swings under the thirty's)
+    meter: { ramp: [1, 1.01, 0.76], rampMean: [1, 1.08, 0.82], meanRate: [58, 68, 60], minRate: [56, 66, 57], maxGap: [4.7, 4.1, 4.6] }, // (2026-12-04, ADR-combat-standard: re-read at the readable pace; was minRate P1 60)
   },
   // a hero drinking a flask: no gap, and the moves that close distance are favoured × `weight`
   punish: { weight: 4 },

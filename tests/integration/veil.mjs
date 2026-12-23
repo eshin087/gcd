@@ -3136,13 +3136,15 @@ async function scenarioPolish() {
       const b = r.beats.find((x) => x.aim != null && /^fist/.test(x.part));
       if (b) lines[pol].push([`${name}`, Math.round(b.aim), Math.round(b.elbow)]);
     }
-    const t = run1('threeCount', 2, { wjPolish: pol });
-    pops[pol] = t.pop;
+    // (his own clips: the limb memory mends the same dead stop without it, ADR-limb-memory)
+    pops[pol] = run1('threeCount', 2, { wjPolish: pol, limbs: '0' }).pop;
   }
+  setLook('limbs', null);
+  pops.now = run1('threeCount', 2, { wjPolish: 'a' }).pop;
   const fmt = (L) => L.map(([n, a, e]) => `${n} ${a}°/${e}°`).join(', ');
   assert(lines.a.length === 5 && lines.a.every(([, a, e]) => a <= 12 && e >= 150), `?wjPolish=a: every straight hand blow on the line to the hero, off <= 12 deg, elbow >= 150 (${fmt(lines.a)})`);
   assert(lines['0'].some(([, a]) => a >= 20), `?wjPolish=0: round 3's lines as built (Dark Spark / the Yank 20+ deg off: ${fmt(lines['0'])})`);
-  assert(pops.a < pops['0'] - 0.08 && pops.a <= 0.4, `?wjPolish=a: Three Count's worst one-frame jump ${pops['0'].toFixed(2)} -> ${pops.a.toFixed(2)} m (<= 0.4)`);
+  assert(pops.a < pops['0'] - 0.08 && Math.max(pops.a, pops.now) <= 0.4, `?wjPolish=a: Three Count's worst one-frame jump ${pops['0'].toFixed(2)} -> ${pops.a.toFixed(2)} m, as it ships ${pops.now.toFixed(2)} (<= 0.4)`);
   // the casting hand (phase 1)
   const cast = {};
   for (const ch of ['0', 'a', 'b']) {

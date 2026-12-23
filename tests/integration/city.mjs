@@ -1151,6 +1151,7 @@ async function scenarioPace() {
       assert(a1 >= a0 * pp(A.rampMean, ph), `the seeds' mean: P${ph} at least x${pp(A.rampMean, ph)} P${ph - 1}'s cues a minute (${a0.toFixed(1)} → ${a1.toFixed(1)}, x${(a1 / a0).toFixed(3)})`);
     }
   }
+  if (A.meanRate) for (let ph = 1; ph <= NPH; ph++) assert(mean(ph, 'perMin') >= pp(A.meanRate, ph), `the seeds' mean: P${ph} ${mean(ph, 'perMin').toFixed(1)} cues a minute >= ${pp(A.meanRate, ph)}`);
   for (const seed of SEEDS) {
     const r = rows.filter((x) => x.seed === seed).sort((x, y) => x.ph - y.ph);
     for (let i = 1; i < r.length; i++) assert(r[i].perMin >= r[i - 1].perMin * pp(A.ramp, r[i].ph), `seed ${seed}: P${r[i].ph} at least x${pp(A.ramp, r[i].ph)} P${r[i - 1].ph}'s cues a minute (${r[i - 1].perMin.toFixed(1)} → ${r[i].perMin.toFixed(1)} cues/min)`);

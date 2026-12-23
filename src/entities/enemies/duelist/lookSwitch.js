@@ -165,12 +165,18 @@ export const PICKED = Object.freeze({
   wsModel: 'tripo',
   wsPrint: 'a',
   wsDeath: '0',
+  // every duelist (the owner's picks, 2026-12-22, from the clarity page: "only do these 2", "Running straight at a boss" and
+  // "Cleaner moves"; 0 each as before)
+  face: 'a', // his aim goes round his own body: he keeps facing a hero who runs at him (ADR-face-the-hero)
+  limbs: 'a', // no arm or leg crosses half a metre in one frame: a pose only tried out is forgotten (ADR-limb-memory)
+  straight: 'a', // Tian Lei's Snap Jab and Wen Yao's straight blows on one line (ADR-straight-punch)
+  freeWrist: 'b', // Shen Hui's and Varr Nihil's empty hand on a wrist, cocked toward the hero when it is raised (ADR-311; a without that)
 });
 
 /** Switches the owner has not picked yet (their rendered options wait for the owner): in the Lab's LOOKS
  *  rows, deliberately NOT in PICKED; each draws its call site's default until picked. When the
  *  owner picks, the switch moves from here into PICKED. */
-export const PENDING = Object.freeze(['foxLook', 'foxfire', 'clones', 'foxLetters', 'foxFire3', 'foxSpirit', 'oneLook', 'hall', 'script', 'lordRef', 'lordRefMove', 'freeWrist']); // (halRef / halRefMove: Halcyon after his reference pack, ADR-289; halZip: his super speed, ADR-295); Wen Yao (ADR-147, ADR-154); Xin Yi and his hall (ADR-156, ADR-157; his figure and moves rebuilt and picked, ADR-221); Halcyon and his city: all picked (ADR-161, ADR-164, ADR-166); Varr Nihil after the reference pack, his look and his motion (ADR-277); Xin Yi's: picked (ADR-296, ADR-298)
+export const PENDING = Object.freeze(['foxLook', 'foxfire', 'clones', 'foxLetters', 'foxFire3', 'foxSpirit', 'oneLook', 'hall', 'script', 'lordRef', 'lordRefMove']); // (halRef / halRefMove: Halcyon after his reference pack, ADR-289; halZip: his super speed, ADR-295); Wen Yao (ADR-147, ADR-154); Xin Yi and his hall (ADR-156, ADR-157; his figure and moves rebuilt and picked, ADR-221); Halcyon and his city: all picked (ADR-161, ADR-164, ADR-166); Varr Nihil after the reference pack, his look and his motion (ADR-277); Xin Yi's: picked (ADR-296, ADR-298)
 
 const fromUrl = new Map();
 const forced = new Map();

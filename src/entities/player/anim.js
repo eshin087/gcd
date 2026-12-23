@@ -3429,6 +3429,9 @@ export class HeroAnimator {
      *  Hand to Hand jab: it jumped 0.43 m in a frame; ADR-249). Off: as before (a stepping foot is the
      *  clip's at once). A function: read live (a duelist's ?bossMotion, ADR-302). */
     this.liftFromStep = typeof opts?.liftFromStep === 'function' ? opts.liftFromStep : opts?.liftFromStep ? () => true : null;
+    /** Seconds a planted or stepping foot (0 right, 1 left) takes to the clip's own as a rush or a leap takes the body off
+     *  the floor (_feetClip; a duelist, `?limbs=a`: limbMemory.js). null or 0: in one frame, as before. */
+    this.feetRelease = typeof opts?.feetRelease === 'function' ? opts.feetRelease : null;
     /** [from, to, add, lift0, lift1] or null: a boss whose kicks land with the leg straight (Xin Yi,
      *  ADR-221; _leg). A lifted foot asked for past `from` of the leg's length is carried out, by up to
      *  `add` of it at `to`, so the leg reaches its full length at a kick's extension. */
@@ -3917,7 +3920,7 @@ export class HeroAnimator {
     }
   }
 
-  update(dt, updateWorld = true, visual = true) {
+  update(dt, updateWorld = true, visual = true, clothDt = dt) {
     const pl = this.player;
     this.frameDt = dt;
     this.time += dt;
@@ -4124,13 +4127,13 @@ export class HeroAnimator {
     if (this.tripoFeet === undefined) this.tripoFeet = TripoFeet.for(this.rig);
     this.tripoFeet?.step();
     if (visual) {
-      const vdt = this._visDt > 0 ? Math.min(0.1, dt + this._visDt) : dt;
+      const vdt = this._visDt > 0 ? Math.min(0.1, clothDt + this._visDt) : clothDt;
       this._visDt = 0;
       this._coat(vdt);
       this._hair(vdt);
       this._streamers(vdt);
     } else {
-      this._visDt = (this._visDt || 0) + dt;
+      this._visDt = (this._visDt || 0) + clothDt;
     }
     if (updateWorld) this.rig.root.updateMatrixWorld(true);
     // meshes that bend on the joints just posed (rig.skins: the Tripo model's cloth)
@@ -4808,9 +4811,21 @@ export class HeroAnimator {
           F.wz += BALL * HS * (Math.cos(was) - Math.cos(F.wyaw));
         }
       }
+      // (`?limbs=a`: a rush or a leap takes both feet off at once: `feetRelease(fi)` s from where the foot was drawn to the
+      // clip's key; 0 = there in one frame, as before: a foot left 0.5 m behind a boss who starts a rush jumped all of it.
+      // A clip with its own `ease` sees to that itself)
+      const freed = soft || !this.feetRelease ? 0 : fin(this.feetRelease(fi)), let_ = off ? freed : 0;
       if (air) {
         // the clip's own: a kick, a leap, a dash (a boss's: eased off the spot it stood on, ADR-223)
-        if (F.lock && ease > 0 && (soft || !off)) {
+        if (let_ > 0 && (F.lock || F.mode === 1)) {
+          F.rx = fin(F.ox, dx);
+          F.rz = fin(F.oz, dz);
+          F.ryaw = fin(F.oyaw, dyaw);
+          F.ry = Math.max(ANK, fin(F.oy, ANK));
+          F.mode = 3;
+          F.s = 0;
+          F.dur = let_;
+        } else if (F.lock && ease > 0 && (soft || !off)) {
           const wx = (F.wx - px) / HS, wz = (F.wz - pz) / HS;
           // (a body thrown faster than a leg follows takes the foot along at once, from under him as it was)
           F.rx = thrown ? fin(F.ox, dx) : wx * c - wz * s;
@@ -4829,7 +4844,7 @@ export class HeroAnimator {
           F.mode = 3;
           F.s = 0;
           F.dur = ease;
-        } else if (F.mode !== 3 || (off && !soft)) F.mode = 2;
+        } else if (F.mode !== 3 || (off && !soft && !(let_ > 0))) F.mode = 2;
         F.lock = false;
       } else if (!F.lock && F.mode !== 1 && S.skim > 0 && F.oy > ANK + 0.015 && (F.mode === 3 || F.over)) {
         // (held up over the clip's own height, `over`, or still on its way to the clip's place: let down. One the clip itself
@@ -4838,6 +4853,9 @@ export class HeroAnimator {
         this._lift(F, 1, F.ox, F.oy, F.oz, F.oyaw, lands ? Math.max(0.05, T.land) : Math.max(S.down, S.dur[0] + S.dur[1] * way));
         F.lift = clamp((way - 0.1) / S.drag, 0, 1); // (a long way: over the floor, not along it)
         F.down = true;
+      } else if (!F.lock && F.mode === 3 && freed > 0 && Math.hypot(dx - fin(F.ox, dx), dz - fin(F.oz, dz)) > S.at) {
+        // (… and still further from its spot than a step: it swings on to it and is planted there. Set down where it was,
+        // the clip's own spot more than the leg's `drag` ahead, it was pulled the rest of the way in one frame)
       } else if (!F.lock && F.mode === 3) {
         // it comes down while still easing: planted where it is drawn
         const e = smoothstep(0, 1, Math.min(1, F.s + dt / F.dur));
@@ -4925,6 +4943,11 @@ export class HeroAnimator {
         cur[i + 1] = Math.max(lerp(fin(F.ry, ANK), dy, e), ANK + over * fly);
         cur[i + 2] = lerp(F.rz, dz, e);
         cur[iy] = F.ryaw + wrapAngle(dyaw - F.ryaw) * e;
+        if (freed > 0) {
+          // (far to go to a spot near the floor: carried there in a step's arc, not drawn over the ground; a kick is above it)
+          const far = clamp((Math.hypot(dx - F.rx, dz - F.rz) - S.at) / (S.drag - S.at), 0, 1);
+          cur[i + 1] = Math.max(cur[i + 1], ANK + Math.sin(Math.PI * F.s) * (S.lift[0] + S.lift[1]) * far);
+        }
         if (F.s >= 1) F.mode = 2;
       } else if (F.mode === 1) {
         F.s = Math.min(1, F.s + dt / F.dur);

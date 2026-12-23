@@ -10,6 +10,7 @@ import { newPin, pinAt, pinStep } from '../../../combat/contact.js';
 import { strikeGapFloor } from './strikeGap.js';
 import { airOn } from '../../../combat/air.js';
 import { slamStep } from './slam.js';
+import { faceOn, leadRound } from './facing.js';
 import { reactSteps } from './bodyPieces.js';
 import { footWay, stepIn, edgeIn, actBlend } from './bossBody.js';
 import { BODY } from './bossBodyTuning.js';
@@ -194,6 +195,11 @@ function uAt(b, t) {
   if (s <= cock * W + H) return cock;
   return clamp(cock + (s - cock * W - H) / Math.max(1e-4, W), 0, 1);
 }
+/** The other way round: the move time at which beat b's windup gets to `u` (0..1), its holds included. */
+function timeAt(b, u) {
+  const t = b.start + u * b.W + (u > (b.def.cock ?? 0.8) ? b.H : 0);
+  return b.hl > 0 && t > b.hf ? t + b.hl : t;
+}
 /** The share (0..1) of beat b's dash that is done at move time t. */
 function dashShare(b, t) {
   const D = b.def.dash, q = b._dash?.edge;
@@ -370,9 +376,11 @@ export class DuelBrain {
   }
 
   /** Where the hero will be `secs` from now if he keeps moving (relative to him): leads every
-   *  step-in, windup track and dash, so a running hero is met, not chased. */
-  _lead(s, secs, out = this._ld) {
-    const k = clamp(secs, 0, 0.5);
+   *  step-in, windup track and dash, so a running hero is met, not chased. `togo`: how long the boss turns yet. */
+  _lead(s, secs, out = this._ld, togo = Infinity) {
+    const d = this.d, k = clamp(secs, 0, 0.5);
+    // (?face=a, facing.js: he is not led through the boss's own body, nor so far round that the boss turns away from him)
+    if (faceOn() && d.position.y <= 0.6) return leadRound(s, k, (d.radius ?? 0.45) + (d.game.player?.radius ?? 0.45), togo, out);
     out.dx = s.dx + s.vx * k;
     out.dz = s.dz + s.vz * k;
     out.dist = Math.hypot(out.dx, out.dz);
@@ -1603,7 +1611,7 @@ export class DuelBrain {
     const d = this.d, D = b.def, u = uAt(b, t);
     const trackUntil = D.track ?? 0.75;
     const left = Math.max(b.impact - t, dt);
-    const L = s ? this._lead(s, left) : null;
+    const L = s ? this._lead(s, left, this._ld, timeAt(b, Math.min(1, trackUntil)) - t) : null;
     // (where he will be a moment on: a step of his feet lands there, anim.js _feetClip `look`; `?bossBody=lunge`)
     // (gx, gz: the way he still goes until the contact, for the step that takes him there: bossBody.js step)
     const look = this.clip?.steps?.look, ahead = (d.pilot.rootAhead ??= { x: 0, z: 0 });

@@ -9,6 +9,8 @@
 //                                 everything after it wait; `S` on the realised beat: brain.js)
 
 import { lookOf } from './lookSwitch.js';
+import { limbMemoryOn } from './limbMemory.js';
+import { followTime, homeBy } from './followTime.js';
 import { strikeSteps } from './bodyPieces.js'; // (never bossBody.js: that imports the hero)
 
 /** Value for the phase (1-based) from a per-phase array, or the value itself. */
@@ -141,10 +143,11 @@ export function makeRealise({ TUNING, MOVES, compileClip, completeBeat = null, k
       const nb = beats[i + 1];
       const mine = own(b, i > 0, !!nb);
       // when the next pose after this beat is due: the next beat's first key, else the recovery's
-      let next = end;
+      let next = end, due = null; // (`due`: that pose itself, for followTime)
       if (nb) {
         const nk = own(nb, true);
         next = nk.length ? nb.at(Math.min(...nk.map(([u]) => u))) : nb.impact;
+        due = nk.length ? nk.reduce((a, k) => (k[0] < a[0] ? k : a))[1] : null;
       } else if (recKeys?.length) next = t + Math.min(...recKeys.map(([r]) => r)) * recovery;
       else next = t + recovery * 0.75;
       // a sustained beat (a beam held lit): its keys past the impact span the whole lit time
@@ -161,6 +164,9 @@ export function makeRealise({ TUNING, MOVES, compileClip, completeBeat = null, k
         }
       }
       list.sort((x, y) => x.t - y.t);
+      if (!nb && recKeys?.length) due = recKeys.reduce((a, k) => (k[0] < a[0] ? k : a))[1];
+      // (?limbs=a: the keys after the contact get the time their way needs, followTime.js; a pose held lit, a beam, keeps its clock)
+      if (limbMemoryOn() && !(b.S > 0)) followTime(list, b.impact, nb || due ? next : homeBy(list, next, end), due);
       keys.push(...(completeBeat ? completeBeat(list) : list));
     });
     for (const [r, pose] of recKeys ?? []) keys.push({ t: t + r * recovery, ...pose });

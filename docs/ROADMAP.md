@@ -57,7 +57,7 @@ ticking a box here is an edit in place.
 - [x] The cause measured: the loose hand built on the forearm (no wrist), the walk's free arm lerped past the shoulder
 - [x] The hand on a wrist joint, the fingertips out of the ribs and hips, the walk's arm round the shoulder (`?freeWrist=a`)
 - [x] A raised hand cocked toward the foe (`?freeWrist=b`); before / after films of the Plum Thrust, the walk, the Lunge
-- [ ] The owner's pick (`0` draws until then; the switch moves from PENDING to PICKED)
+- [x] The owner's pick: `b` (2026-12-22, from the clarity page; the default)
 - [ ] Lu Wusheng's hand on the scabbard (5 - 7 cm into his hip) and Xin Yi's: measured, not named, left as they are
 
 ## M1.106 — Every boss's motion audited on the rig; five shared repairs (2026-11-29, `claude/enemies-boss-motion-audit-bd271f`, ADR-302)

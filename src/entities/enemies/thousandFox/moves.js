@@ -7,6 +7,7 @@ import { makeHeldKeys } from '../duelist/heldTells.js';
 import { lookOf } from '../duelist/lookSwitch.js';
 import { X as ASC, CLIPS as ASC_CLIPS } from '../ascendant/moves.js';
 import { limbMoves, limbsOn } from './limbs.js';
+import { straightOn } from '../duelist/straight.js';
 import { foxTripo } from './tripo.js';
 
 // Wen Yao's moves and reaction clips, as data (ADR-147; COMBAT.md → "The Thousand-Body Fox"). He fights
@@ -490,21 +491,25 @@ const CUE_MOVES = Object.freeze({
   streakFlurry: { ...MOVES.streakFlurry, beats: [...MOVES.streakFlurry.beats.slice(0, 3), { ...punch('backfist', N, 0.48, 14), flit: { r: 2.4 } }] },
 });
 export const cuesOn = () => lookOf('foxCues', '0') !== '0';
-const SETS = [false, true].flatMap((cues) => [false, true].map((on) => {
+const makeSet = (cues, on, line = false) => {
   const M0 = cues ? CUE_MOVES : MOVES;
-  const L = on ? limbMoves : (m) => m;
+  const L = on ? (m) => limbMoves(m, line) : (m) => m;
   // the Round realised for each live count (its own windup per count; FoxBrain.startAct passes `opts.selves`)
   const rounds = {};
   for (let n = 1; n <= TUNING.clones.pool; n++) rounds[n] = realiser(L({ foxRing: { ...MOVES.foxRing, beats: roundBeats(n) } }));
   const T = L(M0);
   if (T !== M0) registerReach('fox', T); // (the long limbs' own copy of the beats)
   return { base: realiser(T), rounds };
-}));
+};
+const SETS = [false, true].flatMap((cues) => [false, true].map((on) => makeSet(cues, on)));
+// (`?straight=a`, duelist/straight.js: the straight limbs' set with every straight blow held along its line; made the
+// first time it is asked for)
+const LINE_SETS = [null, null];
 
 /** A move as it will play this time (duelist/realise.js). The Round is realised for its pack's n this
  *  phase (`opts.selves`, FoxBrain.startAct; ROUND_PACK.n). */
 export function realise(name, phase = 1, rnd = Math.random, opts = null) {
-  const K = SETS[(cuesOn() ? 2 : 0) + (limbsOn() ? 1 : 0)];
+  const K = limbsOn() && straightOn() ? (LINE_SETS[cuesOn() ? 1 : 0] ??= makeSet(cuesOn(), true, true)) : SETS[(cuesOn() ? 2 : 0) + (limbsOn() ? 1 : 0)];
   if (name === 'foxRing') {
     const n = Math.max(1, Math.min(TUNING.clones.pool, Math.round(Number(opts?.selves) || perPhaseN(ROUND_PACK.n, phase))));
     return K.rounds[n](name, phase, rnd, opts);
