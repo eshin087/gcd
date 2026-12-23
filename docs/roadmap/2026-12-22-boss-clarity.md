@@ -37,8 +37,9 @@
       down, with `limbs` and without. Read the capes frame by frame as the limbs were
 - [ ] **If `?commit=a` is picked: Bai Wuji's third phase** loses strings of close blows (91 -> 55 in twelve minutes), because he ends further from a hero who rolls out of his
       red ones. Give Three Count, Four Sides and Five Sides some weight back, or a longer band, and measure `veil.mjs . mix` over eight seeds
-- [ ] **Two answers at once on Halcyon Plaza.** A burning car (`carBomb`) or falling debris flashes red within 0.3 s of a blow of his that wants a guard, mostly
-      the Monument, in 3 of 40 fights of three minutes, with these switches and without (COMBAT.md rule 10 says never). His fairness guard knows his own blows
-      and called strikes, not what the plaza throws. The suite's three fixed fights do not meet it
+- [ ] **The PACE meters compare flashes; the rule is about landings** (COMBAT.md rule 10; `city`, `duel`, `lord`, `asc`, `fox`, `veil`, `woke`). The world's cue
+      leads its blow by 0.30 s, a boss's by 0.35 s, so a blow that his fairness guard holds to 0.36 s after a burning car or a falling piece flashes a frame
+      less than 0.3 s after it, and the meter calls that a conflict: 3 of 40 of Halcyon's fights of three minutes, with these switches and without. All six
+      land 0.35 s apart, so the game keeps the rule. Compare flash + lead (as `saint.mjs` does) when one of these goes red on another seed
 - [ ] **Other straight punches** of Tian Lei and Wen Yao, if the two are liked
 - [ ] The Hauler is lit by `?apart=` and has nothing else of this pass: he has an engine of his own
