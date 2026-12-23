@@ -425,6 +425,40 @@ Render helpers for creature modules:
     (run.mjs `bossmotion`: every level's boss, the hard bars asserted). With `?bossMotion=b` the duelists' `evalClip`
     (`duelist/poses.js`) reads each channel group at its own time (`BOSS_OVERLAP`; a track's `grp`, set in
     `compileClip`); the striking arm, the blade, the feet and the body's height stay on the clip's clock.
+  - **The bosses' body** (ADR-boss-body; `duelist/bossBody.js`, numbers `bossBodyTuning.js` `BODY`; `?bossBody=0|a|b|<pieces>`,
+    default `b`, the owner's pick 2026-12-22): every duelist's drawn layer (`d.bossBody`), pieces `chain, hold, turn, joins, lunge,
+    ground, steps, foot` (`duelist/bodyPieces.js` `bodyPieces()`, read live; `BODY.kits` scales a boss, a kit without a row is 1). `Duelist._animate`
+    runs it: `hitReact.restore` → `bossBody.restore` → `_reachStep` → `bossBody.before(dt)` → `anim.update` →
+    `_gameplayPoints()` → the contact pin → `bossBody.apply(dt)` → `hitReact.apply(dt)` → `_drawnPoints()`. So hurt spheres
+    and zones never see it; the drawn points (the contact search, and the shots and beams that leave from them) do.
+    - *The brain* asks it for the numbers of the root's own travel: `actBlend(A)` (a move's cross-fade), `stepIn(b, t, tc, dt)`
+      (the way into a blow, the same length by the same moment), `edgeIn(b, D)` (a dash whose wind-up holds still in the
+      middle of it; brain.js `dashShare`), `footWay(...)` (footwork), `reactSteps(kitId, kind)`,
+      `bossBody.follow(s, lag)` (how long a pinned pose takes to catch up). Every frame of a wind-up it is told the way still to
+      go until the contact (`bossBody.step(b, t, gx, gz, on)`, `on` false: a dash).
+    - *The contact search* (duelist.js) wraps a pose it only looks at: `_reachStep` in `keepMind()` / `giveMind()` (the
+      animator's memory), `_poseAt` in `keepFeet()` / `giveFeet()` (the planner's feet). `toGo(b)` is the way he will still
+      travel before that blow, `carries(dt)` how far the reach may move him this frame; `strikeContact` sets `asDrawn` when
+      nothing was met, so the frame stays the one on screen.
+    - *The animator* (`player/anim.js`; the hero sets none of these): `clip.steps` may be an object of step numbers over
+      `CLIP_STEP` (`player/clipStep.js`; `look reach roll stand step ease quick skim low glide rise down jump pivot whirl` ...), `STEP_PACE` (s a metre a step
+      needs at least); `pilot.rootAhead` (where the root will be at the look-ahead), `pilot.stride[R, L]` (`{ go hold down hop place
+      dash far land x z yaw left }`: what each foot is told; `place`: x, z is its own in the stance he strikes from, so `stand` does not
+      hold it back; `far`: at the end of a leg that is all but straight, its heel up), `pilot.stepOn` (footwork that plants), `pilot.turnLag` (rad: how far the drawn body trails the root's
+      heading), `pilot.hipShift` (m: how much further forward his hips are drawn than the clip has them), `pilot.swing[R, L]` (s: a kick or sweep takes that foot, over this long), `anim.joinsOwn(how)` (this animator's own joins, null: the
+      shared ones), `anim.kneeOver` (a knee's side turns over the top, never through the floor).
+    - *A beat's `part`* tells it who strikes: a side at its end (`fistR`, `footL`) is that limb alone; without one the other hand
+      is on the blow too where the clip has it go out with the first (`BODY.chain.pair`), so `palms` may be one hand.
+    - *A boss whose model's clips are laid on after it* sets `d.bodyQuiet` (0..1, Halcyon, Anselm's `?saintModel=tripo`): the hips'
+      part of the layer gives way. Wen Yao's `TripoMotion._leave` fades a clip that was cut short. `duelist/feetPlan.js` (Tian Lei, Xin
+      Yi) stands aside while `strikeSteps()` is on. `react.js` puts a low foot through `onToe` before it solves a leg again.
+    - *What a joint may do* is `BODY.limit` (elbow, knee, neck, wrist, a thigh's turn, a forearm off his trunk, the thighs off each
+      other), always "or as far as the move itself has it". `kneeIn` (react.js calls it too) reads a thigh's turn only while it hangs.
+    - **`realise.js`, `fx.js` and whatever they read never import the hero** (`player/anim.js`, `player/model.js`): modules that load late and the
+      wyrm's attacks read them, and the hero's model waits while it loads. That wait inside a circle of imports that loads late stops the
+      built page on its loading screen, with no error (`pagecheck` 10). So the switch and its step numbers sit in `bodyPieces.js`.
+    - Held by `tests/integration/bossBody.mjs` (run.mjs `bossbody`): a new duelist's level is walked with no change there; and by
+      the joint bars of every boss (`bossmotion`), which run with it on.
   - **The duelists' free wrist** (ADR-311; `duelist/freeWrist.js`, `?freeWrist=0|a|b`, awaiting the owner, `0` until
     then): `HeroAnimator` `opts.freeWrist` (`() => '0' | 'a' | 'b'`, read live; ignored with `opts.freeHand`) turns
     `rig.arms.L.wrist` after the free arm's solve (`_bossWrist`): it writes the fingers' way into the pose's `lD`
@@ -6118,8 +6152,9 @@ data and a subclass with a few hooks.
     roll), `openingGap` (the footwork after a recoil, stagger, reeling, trampled, executed and a break,
     whatever `idleGap` is), and `pressure.{ chainDepth, chainRest, linkCut, chainCut, near, far, front,
     behind, away, maxRun, overRun, sameCat, bias, density, floorAfter, floorBoost, floorForce, seek { max,
-    every }, farDist, closerBoost, maxLive, mixed, holdGap, guard {...}, meter { ramp, rampMean, minRate,
-    maxGap } }` (`meter`: what the PACE scenario asserts).
+    every }, farDist, closerBoost, maxLive, mixed, holdGap, guard {...}, meter { ramp, rampMean,
+    meanRate?, minRate, maxGap } }` (`meter`: what the PACE scenario asserts: per fight `ramp`, `minRate`, `maxGap`; in the
+    seeds' mean `rampMean`, `meanRate`).
   - **New beat fields** (any duelist): `cat` (on a move), `hazard` (a beat that leaves something lingering),
     `release.speed` (its crescents' own speed), `flit` inside a string (he comes apart and strikes from
     another side, as in his flurry). A `release` beat that carries a `zone` is decided once, as its cue
@@ -7046,7 +7081,7 @@ footwork; `flight.frame` asks `touch.height(dt, want)`, true when it has set `po
 `touch.frame(dt)`, which writes what the pose reads (poses.js `touchLoco`) and two fields of the pilot:
 `pilot.touch` (the Touch, null off: `hoverLoco` hands over to `touchLoco`, tripoClip.js keeps the model's forward-only walk out)
 and **`pilot.aloft`** (true: he is off the floor, and `HeroAnimator._feet` plants no foot. Any duelist's pilot may set it; undefined
-is as before). At the touch-down the planner takes both feet from where they are, and the stride starts on the foot that landed.
+is as before). At the touch-down he clears the foot planner's marks of his last move, and the stride starts on the foot that landed.
 
 **The Backhand's own keys** (backhand.js; `?halBackhand=0|a|b`, live, `b` the owner's pick; ADR-hal-backhand). `backhandKeys()` (null off) is what moves.js
 `keysOf` gives the realiser for that one beat. The arms are written there as angles of the upper arm and the forearm and solved into

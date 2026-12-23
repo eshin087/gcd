@@ -166,6 +166,11 @@ const TASKS = [
   // lord fxlooks beside it) and a 16 GB runner was shut down mid-job four times while every task passed alone;
   // whiff itself peaks at 2.2 GB, a level at a time)
   ['whiff', ['tests/integration/whiff.mjs', '.', 'all', 'bar'], {}, 1],
+  // the bosses' body (ADR-boss-body, `?bossBody=`): every duelist with 0, a and b, in three parts of three (about 50 s
+  // each; est 1 as whiff's: dealt last, they leave the other tasks where they are)
+  ['bossbody 1/3', ['tests/integration/bossBody.mjs', '.', 'ash,starless,ring'], {}, 1],
+  ['bossbody 2/3', ['tests/integration/bossBody.mjs', '.', 'fox,grove,code'], {}, 1],
+  ['bossbody 3/3', ['tests/integration/bossBody.mjs', '.', 'rest'], {}, 1],
   // Halcyon's Backhand and his landing out of the dash (`?halBackhand=`, `?halTouch=`; ADR-hal-backhand, ADR-hal-touch), on his
   // own model: 10 - 30 s and 0.5 GB each (est 1 as whiff's: dealt last, they leave the other tasks where they are)
   ['halmotion 1/3', ['tests/integration/halMotion.mjs', '.', 'backhand'], {}, 1],
@@ -202,7 +207,8 @@ const MEM_GB = Number(process.env.ABYSS_MEM_GB) || (process.env.CI ? 18 : Infini
 // The order a share runs its tasks in: by est, except where the real seconds differ on purpose (whiff's est is 1:
 // see TASKS); run last, its seconds are the share's tail. 220 s until 2026-11; past 300 s on CI by 2026-12-01
 // (ten levels, the False Saint's the slowest), which the hang watchdog below reads, so keep it honest.
-const RUN_SECS = { whiff: 340 };
+// (bossbody: 60 - 110 s here, 0.9 GB; CI takes about twice as long, too near the watchdog's least, 300 s)
+const RUN_SECS = { whiff: 340, 'bossbody 1/3': 200, 'bossbody 2/3': 170, 'bossbody 3/3': 170 };
 
 // --shard I/N: deal every task (ALONE ones too) to N shares, longest first, each to the lightest share (PEAK_GB)
 function deal(n) {

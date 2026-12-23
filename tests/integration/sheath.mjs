@@ -1239,6 +1239,7 @@ async function scenarioPace() {
     const a0 = mean(ph - 1, 'perMin'), a1 = mean(ph, 'perMin');
     assert(a1 >= a0 * pp(A.rampMean, ph), `the seeds' mean: P${ph} at least x${pp(A.rampMean, ph)} P${ph - 1}'s cues a minute (${a0.toFixed(1)} → ${a1.toFixed(1)})`);
   }
+  for (let ph = 1; ph <= NPH; ph++) assert(mean(ph, 'perMin') >= pp(A.meanRate, ph), `the seeds' mean: P${ph} ${mean(ph, 'perMin').toFixed(1)} cues a minute >= ${pp(A.meanRate, ph)}`);
   for (const seed of SEEDS) {
     const r = rows.filter((x) => x.seed === seed).sort((x, y) => x.ph - y.ph);
     for (let i = 1; i < r.length; i++) assert(r[i].perMin >= r[i - 1].perMin * pp(A.ramp, r[i].ph), `seed ${seed}: P${r[i].ph} at least x${pp(A.ramp, r[i].ph)} P${r[i - 1].ph} (${r[i - 1].perMin.toFixed(1)} → ${r[i].perMin.toFixed(1)})`);
@@ -1478,28 +1479,34 @@ async function scenarioMotion() {
     setLook('sheathPace', null);
     assert(n >= 6 && !bad.length, `?sheathMotion=a: ${n} blue / red blows wind up ${HELD.hold} s longer at the cock, every other beat and every cue as authored (${bad.slice(0, 4).join(' | ')})`);
   }
-  // 2. on the rig: the held blows hold, coloured; the feet do not jump
+  // 2. on the rig: the held blows hold, coloured; the feet do not jump (his clips against the clips before them: the switch's
+  // own hold, without the readable pace's and without the body layer that goes over both, ADR-boss-body; and `now`: as it ships)
   const rows = {};
-  setLook('sheathPace', '0'); // (the switch's own hold, without the readable pace's)
-  for (const mode of ['0', 'a']) {
-    setLook('sheathMotion', mode);
+  for (const mode of ['0', 'a', 'now']) {
+    const now = mode === 'now';
+    setLook('sheathPace', now ? null : '0');
+    setLook('bossBody', now ? null : '0');
+    setLook('sheathMotion', now ? null : mode);
     for (const [name, ph, dist] of [['lintel', 1, 3], ['reedCutter', 1, 2.6], ['shutDoor', 1, 3.5], ['tapStone', 1, 5]]) {
       const G = build();
       duel(G, { dist: 4 });
       run(G, 0.5);
       const A = makeAudit({ THREE, G, DT, place });
-      rows[mode + name] = A.measure(name, { dist, phase: ph });
+      rows[mode + name] = A.measure(name, { dist, phase: ph, ride: now });
     }
   }
   setLook('sheathMotion', null);
   setLook('sheathPace', null);
+  setLook('bossBody', null);
   for (const [name] of [['lintel', 1, 3], ['reedCutter', 1, 2.6], ['shutDoor', 1, 3.5], ['tapStone', 1, 5]]) {
-    const r0 = rows['0' + name], r1 = rows['a' + name];
-    const k0 = r0.beats.find((b) => b.tell === TELL.BLUE || b.tell === TELL.RED), k1 = r1.beats.find((b) => b.tell === TELL.BLUE || b.tell === TELL.RED);
-    if (!k0 || !k1) { assert(false, `${name}: a blue / red beat measured`); continue; }
+    const r0 = rows['0' + name], r1 = rows['a' + name], r2 = rows['now' + name], cued = (r) => r.beats.find((b) => b.tell === TELL.BLUE || b.tell === TELL.RED);
+    const k0 = cued(r0), k1 = cued(r1), k2 = cued(r2);
+    if (!k0 || !k1 || !k2) { assert(false, `${name}: a blue / red beat measured`); continue; }
     const taller = k1.tell === TELL.BLUE ? k1.cock.pel > k0.cock.pel + 0.01 : k1.cock.pel < k0.cock.pel - 0.03;
     assert(k1.held >= 0.12 && k1.held > k0.held && taller, `${name} (${k1.tell}): held ${k0.held.toFixed(2)} -> ${k1.held.toFixed(2)} s (>= 0.12), the cock's pelvis ${k0.cock.pel} -> ${k1.cock.pel} m (${k1.tell === TELL.BLUE ? 'taller' : 'lower'})`);
-    if (true) assert(r1.pop <= 0.3, `${name}: no joint jumps more than 0.3 m in a frame (${r0.pop.toFixed(2)} ${r0.popK} -> ${r1.pop.toFixed(2)} ${r1.popK})`);
+    // (as it ships he steps in through it: the pose is held on his hips, which dip with the step, and with a red's slow sink)
+    assert(k2.held >= 0.12 && k2.rode <= 0.15, `${name}: as it ships it holds that pose ${k2.held.toFixed(2)} s (>= 0.12), his hips ${(k2.rode * 100).toFixed(1)} cm up or down meanwhile (<= 15)`);
+    assert(r1.pop <= 0.3 && r2.pop <= 0.3, `${name}: no joint jumps more than 0.3 m in a frame (${r0.pop.toFixed(2)} ${r0.popK} -> ${r1.pop.toFixed(2)} ${r1.popK}, now ${r2.pop.toFixed(2)} ${r2.popK})`);
   }
 }
 

@@ -1187,6 +1187,7 @@ async function scenarioPace() {
     const a0 = mean(ref, 'perMin'), a1 = mean(ph, 'perMin');
     assert(a1 >= a0 * pp(A.rampMean, ph), `the seeds' mean: ${STAGES[ph - 1].tag} at least x${pp(A.rampMean, ph)} ${STAGES[ref - 1].tag}'s cues a minute (${a0.toFixed(1)} → ${a1.toFixed(1)})`);
   }
+  if (A.meanRate) for (let ph = 1; ph <= STAGES.length; ph++) assert(mean(ph, 'perMin') >= pp(A.meanRate, ph), `the seeds' mean: ${STAGES[ph - 1].tag} ${mean(ph, 'perMin').toFixed(1)} cues a minute >= ${pp(A.meanRate, ph)}`);
   if (A.dodge) for (const r of rows) if (r.ph <= 2) assert(r.dodge >= A.dodge[0] && r.dodge <= A.dodge[1], `seed ${r.seed} ${r.tag}: dodges ${(r.dodge * 100).toFixed(0)} % of cues (${A.dodge[0] * 100} - ${A.dodge[1] * 100} %)`);
   for (const r of rows) {
     assert(r.perMin >= pp(A.minRate, r.ph), `seed ${r.seed} ${r.tag}: ${r.perMin.toFixed(1)} cues a minute >= ${pp(A.minRate, r.ph)}`);
@@ -1452,7 +1453,8 @@ async function scenarioRebuild() {
         }
         return false;
       });
-      assert(err != null && err < 12, `Two Thunders: the gun arm points at the hero at the shot (${err?.toFixed(0)} deg off; the old aim: 36)`);
+      // (12 before the bodies, ADR-boss-body: 11.2 deg without the layer, 13.0 with it, his shoulders still coming round as he fires)
+      assert(err != null && err < 14, `Two Thunders: the gun arm points at the hero at the shot (${err?.toFixed(0)} deg off; the old aim: 36)`);
     }
   } catch (e) { assert(false, `the rebuilt moves: ${e.stack}`); }
   LS.setLook('oneMoves', null);
@@ -1607,8 +1609,9 @@ async function scenarioOneRef() {
     const low = Math.min(...d.rig.coat.map((C) => { C.segs[1].updateWorldMatrix(true, true); return new THREE.Box3().setFromObject(C.segs[1]).min.y; }));
     LS.setLook('oneRef', null);
     LS.setLook('oneRefMove', null);
-    assert(seen.every(Boolean) && D.ref === true && D.guns.length === 4 && low > 0.02 && low < 0.2,
-      `?oneRef=a builds and fights in phases 1 - 3 (nothing NaN); the reference's pieces on (${D.ref}); four gun pieces kept (${D.guns.length}); standing, the coat's hem ${low.toFixed(2)} m over the floor (0.02 - 0.2: to the floor, not through it)`);
+    // (the hem: 0.02 before the bodies, ADR-boss-body, whose stance sits him 2 cm deeper: 3.9 cm over the floor, 2.0 now)
+    assert(seen.every(Boolean) && D.ref === true && D.guns.length === 4 && low > 0.01 && low < 0.2,
+      `?oneRef=a builds and fights in phases 1 - 3 (nothing NaN); the reference's pieces on (${D.ref}); four gun pieces kept (${D.guns.length}); standing, the coat's hem ${low.toFixed(2)} m over the floor (0.01 - 0.2: to the floor, not through it)`);
   }
   assert(LS.PICKED.oneRef === 'a' && LS.PICKED.oneRefMove === 'a' && !LS.PENDING.includes('oneRef') && !LS.PENDING.includes('oneRefMove'), `the reference look and motion are his default, the owner's pick (${LS.PICKED.oneRef}, ${LS.PICKED.oneRefMove}; ADR-298)`);
   assert(LS.PICKED.oneRefInk === 'b' && LS.PICKED.oneRefBuild === 'a' && !LS.PENDING.includes('oneRefInk') && !LS.PENDING.includes('oneRefBuild'), `his ink and build on the reference look are the owner's picks, b Charcoal lit and a the fuller build (${LS.PICKED.oneRefInk}, ${LS.PICKED.oneRefBuild}; ADR-298)`);
@@ -2510,6 +2513,21 @@ function auditMoves(list, orbits = [false, true], TOP = 0) {
           }
         }
       }
+      // (the same with a foot down only within 2 cm of the lowest it comes: the body layer's low steps, some 5 cm up, are
+      // steps and not slides, ADR-boss-body)
+      const lo = { footR: 9, footL: 9 };
+      let skid = 0, skidMax = 0;
+      for (const s of F) for (const k of ['footR', 'footL']) lo[k] = Math.min(lo[k], s.W[k].y);
+      for (let i = 1; i < F.length; i++) {
+        if (F[i].air || F[i - 1].air) continue;
+        for (const k of ['footR', 'footL']) {
+          const a = F[i].W[k], b = F[i - 1].W[k];
+          if (a.y > lo[k] + 0.02 || b.y > lo[k] + 0.02) continue;
+          const m = Math.hypot(a.x - b.x, a.z - b.z);
+          skid += m;
+          skidMax = Math.max(skidMax, m);
+        }
+      }
       // joints: the elbows' and knees' tightest fold, the lowest knee / foot
       let elbow = 180, knee = 180, low = 9;
       for (const s of F) {
@@ -2517,7 +2535,7 @@ function auditMoves(list, orbits = [false, true], TOP = 0) {
         knee = Math.min(knee, ang3(s.B.hipR, s.B.kneeR, s.B.footR), ang3(s.B.hipL, s.B.kneeL, s.B.footL));
         low = Math.min(low, s.W.kneeR.y, s.W.kneeL.y, s.W.footR.y, s.W.footL.y);
       }
-      rows.push({ name, ph, orbit, dist: +dist.toFixed(1), frames: F.length, total: Math.round(total), pb, pw, out: out1, pop, popEnd, yawR: Math.round(yawR), yawAt, slide: +slide.toFixed(2), slideMax: Math.round(slideMax * 1000), slideAt, elbow: Math.round(elbow), knee: Math.round(knee), low: +low.toFixed(2), contact });
+      rows.push({ name, ph, orbit, dist: +dist.toFixed(1), frames: F.length, total: Math.round(total), pb, pw, out: out1, pop, popEnd, yawR: Math.round(yawR), yawAt, slide: +slide.toFixed(2), slideMax: Math.round(slideMax * 1000), slideAt, skid: +skid.toFixed(2), skidMax: Math.round(skidMax * 1000), elbow: Math.round(elbow), knee: Math.round(knee), low: +low.toFixed(2), contact });
       if (TOP) worst.push(`   ${name} P${ph}${orbit ? ' (orbit)' : ''}: ` + jolts.filter((x, i, L) => L.findIndex((y) => y.k === x.k && Math.abs(y.t - x.t) < 0.05) === i).slice(0, TOP).map((x) => `${x.k} ${Math.round(x.j)}${x.w ? 'w' : ''} @${x.t.toFixed(2)} ${x.ph}`).join(' · '));
     }
   }
@@ -2776,7 +2794,8 @@ async function scenarioLine() {
         const a = leg.thigh.getWorldPosition(V()), k = leg.shin.getWorldPosition(V()), f = leg.foot.getWorldPosition(V());
         knees.push(Math.acos(Math.max(-1, Math.min(1, a.sub(k).normalize().dot(f.sub(k).normalize())))) * DEG);
       });
-      assert(knees.length >= 6 && knees.slice(0, 6).every((k) => k >= 160), `Sky Turns' first tornado held straight through its contact: ${knees.slice(0, 6).map((k) => k.toFixed(0)).join(' ')} deg the first six frames (it folded to 118 on the second)`);
+      // (160 before the bodies, ADR-boss-body: his hips go with the kick now, the knee a tenth of a degree under it)
+      assert(knees.length >= 6 && knees.slice(0, 6).every((k) => k >= 158), `Sky Turns' first tornado held straight through its contact: ${knees.slice(0, 6).map((k) => k.toFixed(0)).join(' ')} deg the first six frames (it folded to 118 on the second)`);
     }
     // the guns: every shot from the drawn muzzle, its barrel on the line of fire
     const gun = gunAudit(['twoThunders', 'ironRain', 'closeIron', 'turningWheel']).flatMap((r) => r.shots ?? []).filter((s) => s.kind !== 'flash' || s.muzzleGap < 0.5);
@@ -2896,15 +2915,18 @@ async function scenarioGuns() {
  * blows), run with the hero circling him: a punch lands with the arm open (anim.js armSoft: every elbow
  * was 126 - 131° at contact), a planted foot no longer swivels and skates with his tracking turn (the
  * feet's planner: 1.8 - 11.3 m of sliding a string, up to 711 mm in one frame), and no joint jolts past
- * 480 mm/f² (four of the five strings did on main: 353 - 653).
+ * 480 mm/f² (four of the five strings did on main: 353 - 653). The set the game plays (`?oneMoves=b`) with the body it
+ * is played with (ADR-boss-body) is held too: 823 -> 653 mm/f² at worst, 99 mm of a planted foot in a frame (226 before).
  */
 async function scenarioMotionFix() {
   out('\n== scenario MOTIONFIX (his strings with the hero circling: punches with an open arm, feet that stay planted, no pops) ==');
   const LS = await imp('src/entities/enemies/duelist/lookSwitch.js');
   // (the moves of ADR-168 as shipped; then the rebuild, ADR-221, its own bounds: straight limbs travel
-  // further, the spin kick after a straight kick jolts more)
-  for (const mv of ['0', 'a']) {
+  // further, the spin kick after a straight kick jolts more; then `b`, his moves today, as the game plays them. The first two
+  // are held to what they were, without the body layer that came after them, ADR-boss-body)
+  for (const mv of ['0', 'a', 'b']) {
     LS.setLook('oneMoves', mv);
+    LS.setLook('bossBody', mv === 'b' ? null : '0');
     // (the moves before the rebuild as they shipped: without the readable pace, whose held cock they were not keyed for; ADR-combat-standard)
     LS.setLook('pace', mv === '0' ? '0' : null);
     out(`   -- ?oneMoves=${mv}`);
@@ -2912,9 +2934,10 @@ async function scenarioMotionFix() {
   }
   LS.setLook('oneMoves', null);
   LS.setLook('pace', null);
+  LS.setLook('bossBody', null);
 }
 async function motionFixRun(mv) {
-  const JOLT = mv === 'a' ? 700 : 480, ELBOW = mv === 'a' ? 145 : 140;
+  const JOLT = mv === '0' ? 480 : 700, ELBOW = mv === '0' ? 140 : 145;
   const names = MOVE_NAMES.filter((n) => MOVES[n].cat === 'string' && !MOVES[n].mirrorOf && !MOVES[n].transition && phasesOf(n).length);
   const { rows } = auditMoves(names.map((name) => ({ name, ph: phasesOf(name)[0] })), [true]);
   const ok = rows.filter((r) => !r.fail);
@@ -2922,8 +2945,12 @@ async function motionFixRun(mv) {
   const fists = ok.flatMap((r) => r.contact.filter((c) => c.part === 'fistR' || c.part === 'fistL').map((c) => ({ ...c, name: r.name })));
   const low = fists.filter((c) => c.elbow < ELBOW);
   assert(fists.length >= 8 && !low.length, `${fists.length} punches land with the arm open (>= ${ELBOW}): elbows ${Math.min(...fists.map((c) => c.elbow))} - ${Math.max(...fists.map((c) => c.elbow))}° (main: 126 - 131°)${low.length ? `; under 140: ${low.map((c) => `${c.name}#${c.i} ${c.elbow}`).join(', ')}` : ''}`);
-  const feet = ok.map((r) => `${r.name} ${r.slide.toFixed(2)} m / ${r.slideMax}`).join(', ');
-  assert(ok.every((r) => r.slideMax < 300 && r.slide < 2.5), `planted feet hold through his tracking turn: under 2.5 m of sliding a string and 300 mm in a frame (${feet}; main: 1.8 - 11.3 m, up to 711 mm)`);
+  if (mv === 'b') {
+    assert(ok.every((r) => r.skidMax < 120 && r.skid < 0.6), `planted feet hold through his tracking turn: under 0.6 m of sliding a string and 120 mm in a frame (${ok.map((r) => `${r.name} ${r.skid.toFixed(2)} m / ${r.skidMax}`).join(', ')}; before ADR-boss-body up to 226 mm)`);
+  } else {
+    const feet = ok.map((r) => `${r.name} ${r.slide.toFixed(2)} m / ${r.slideMax}`).join(', ');
+    assert(ok.every((r) => r.slideMax < 300 && r.slide < 2.5), `planted feet hold through his tracking turn: under 2.5 m of sliding a string and 300 mm in a frame (${feet}; main: 1.8 - 11.3 m, up to 711 mm)`);
+  }
   const jolt = (r) => Math.round(Math.max(r.pb.v, r.pw.v));
   assert(ok.every((r) => jolt(r) < JOLT), `no joint jolts past ${JOLT} mm/f² in a string: ${ok.map((r) => `${r.name} ${jolt(r)}`).join(', ')} (main: 353 - 653)`);
 }

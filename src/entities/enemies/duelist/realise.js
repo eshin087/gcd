@@ -9,6 +9,7 @@
 //                                 everything after it wait; `S` on the realised beat: brain.js)
 
 import { lookOf } from './lookSwitch.js';
+import { strikeSteps } from './bodyPieces.js'; // (never bossBody.js: that imports the hero)
 
 /** Value for the phase (1-based) from a per-phase array, or the value itself. */
 export function perPhase(v, phase) {
@@ -165,7 +166,7 @@ export function makeRealise({ TUNING, MOVES, compileClip, completeBeat = null, k
     for (const [r, pose] of recKeys ?? []) keys.push({ t: t + r * recovery, ...pose });
     const clip = compileClip(keys, end, phase);
     clip.name = name;
-    clip.steps = true; // (anim.js _feetClip: the feet hold their ground and step under the root motion)
+    clip.steps = strikeSteps() ?? true; // (anim.js _feetClip: the feet hold their ground and step under the root motion)
     return { name, def, beats, hits, recoveryStart: t, end, clip, phase };
   };
 }

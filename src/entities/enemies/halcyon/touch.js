@@ -235,9 +235,10 @@ export class Touch {
     d.flight.landed = true;
     this.sink = 0;
     this.sinkV = -o.give;
-    // the stride takes over from this foot: its stance begins now (anim.js: the left's phase; the right's is half on), and
-    // the planner, which left his feet alone in the air (pilot.aloft), takes both from where they are
+    // the stride takes over from this foot: its stance begins now (anim.js: the left's phase; the right's is half on); and
+    // from where his feet are now, not from where his last move left them (the planner's marks of it)
     d.anim.phase = this.first ? 0 : 0.5;
+    for (const F of d.anim.feet) F.own = F.led = F.told = F.turn = F.hold = false;
   }
 
   /** Every frame, last of his brainFrame: what the pose reads. */

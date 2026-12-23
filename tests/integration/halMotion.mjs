@@ -12,7 +12,7 @@
 //   LAND      in from 9 m: no joint moves or jolts 30 cm in a frame (before, 95 cm and more), one foot is down first and
 //             the other after it, none of them stands on the air, his hips give on his knees and come up again, and he
 //             goes on round the hero from there, on the street
-//   FIGHT     the same in a fight with his AI on, in each phase
+//   FIGHT     the same in a fight with his AI on, in each phase, with the bosses' shared body on (as shipped) and off (`?bossBody=0`)
 //   CUT       a move, a stagger, a reset in the middle of the landing: he goes on from there
 //   SKIN      his boots and his cape stay whole while either option is on, and are as before again with both off
 //
@@ -51,9 +51,9 @@ const elbow = (r) => { const a = r.sR.clone().sub(r.eR), b = r.hR.clone().sub(r.
 
 /** The switches of a take (one not named plays what the game ships). */
 function looks(o = {}) {
-  for (const k of ['halBackhand', 'halTouch', 'halModel']) setLook(k, o[k] ?? null);
+  for (const k of ['halBackhand', 'halTouch', 'bossBody', 'halModel']) setLook(k, o[k] ?? null);
 }
-const BEFORE = Object.freeze({ halBackhand: '0', halTouch: '0' });
+const BEFORE = Object.freeze({ halBackhand: '0', halTouch: '0', bossBody: '0' });
 
 /** The fight up, his AI off, the hero `dist` m from him, his model's clips decoded. */
 async function stage(look, dist, seed = 1234) {
@@ -196,9 +196,9 @@ const shows = (o) => SIDES.map(([, az]) => Math.min(...heldOf(o).map((r) => clea
 const wasShows = shows(was), cm = (v) => v.map((x, i) => `${SIDES[i][0]} ${(Math.max(0, x) * 100).toFixed(0)}`).join(', ');
 out(`   before: hips ${(was.top.hip[0] * 57.3).toFixed(0)} deg/s at ${was.top.hip[1].toFixed(3)} s, chest ${(was.top.chest[0] * 57.3).toFixed(0)} at ${was.top.chest[1].toFixed(3)}, hand ${was.top.hand[0].toFixed(1)} m/s at ${was.top.hand[1].toFixed(3)}; the blow at ${was.impact.toFixed(3)}; wound up, his fist out of his outline: ${cm(wasShows)} cm`);
 const bare = await backhand({ ...BEFORE, halModel: '0' }); // (before, on the body without the model)
-for (const look of [{ halBackhand: 'b' }, { halBackhand: 'a' }, { halBackhand: 'b', halModel: '0' }]) {
+for (const look of [{ halBackhand: 'b' }, { halBackhand: 'a' }, { halBackhand: 'b', bossBody: '0' }, { halBackhand: 'a', bossBody: '0' }, { halBackhand: 'b', halModel: '0' }]) {
   const o = await backhand(look), T = o.top, now = look.halModel ? bare : was, nowShows = look.halModel ? shows(bare) : wasShows;
-  const name = `${look.halBackhand}${look.halModel ? ' on the body without the model' : ''}`;
+  const name = `${look.halBackhand}${look.bossBody ? ' with the shared body off' : ''}${look.halModel ? ' on the body without the model' : ''}`;
   assert(T.hip[1] < T.chest[1] - 0.012 && T.chest[1] < T.hand[1] - 0.012 && T.hand[1] >= o.impact - 0.04,
     `${name}: hips at ${T.hip[1].toFixed(3)} s, chest at ${T.chest[1].toFixed(3)}, the hand at ${T.hand[1].toFixed(3)}, the blow at ${o.impact.toFixed(3)}`);
   assert(T.hand[0] > now.top.hand[0] * 1.4 && T.hand[0] < 30, `${name}: the hand arrives at speed (${T.hand[0].toFixed(1)} m/s; before ${now.top.hand[0].toFixed(1)})`);
@@ -278,8 +278,8 @@ async function approach(look, dist = 9, secs = 2.4) {
 }
 const was = await approach(BEFORE);
 out(`   before: ${was.M.move.toFixed(2)} m in a frame (${was.M.who}), a jolt of ${was.M.jolt.toFixed(2)} m (${was.M.whoJ}); a foot planted on the air in ${was.air} frames`);
-for (const look of [{ halTouch: 'b' }, { halTouch: 'a' }]) {
-  const o = await approach(look), name = look.halTouch;
+for (const look of [{ halTouch: 'b' }, { halTouch: 'a' }, { halTouch: 'b', bossBody: '0' }, { halTouch: 'a', bossBody: '0' }]) {
+  const o = await approach(look), name = `${look.halTouch}${look.bossBody ? ' with the shared body off' : ''}`;
   assert(o.M.bad === 0 && o.M.move < FAR && o.M.jolt < FAR && was.M.move > 2 * FAR, `${name}: no joint moves 30 cm in a frame (${o.M.move.toFixed(2)} m, ${o.M.who}; the largest jolt ${o.M.jolt.toFixed(2)}, ${o.M.whoJ})`);
   assert(o.first > 0 && !o.both && o.second > o.first + 0.08 && o.second < o.first + 0.5, `${name}: one foot down at ${o.first.toFixed(2)} s, the other at ${o.second.toFixed(2)}`);
   assert(o.air === 0, `${name}: no foot stands on the air`);
@@ -323,8 +323,8 @@ async function fight(look, secs, phase, seed) {
   o.phase = d.phase;
   return o;
 }
-for (const [look, phase, seed, secs] of [[{}, 1, 1234, 30], [{ halTouch: 'a' }, 1, 1234, 30], [{}, 1, 21, 20], [{}, 2, 5, 20], [{}, 3, 5, 25]]) {
-  const o = await fight(look, secs, phase, seed), name = `${look.halTouch ?? 'as shipped'}, phase ${o.phase}`;
+for (const [look, phase, seed, secs] of [[{}, 1, 1234, 30], [{ halTouch: 'a' }, 1, 1234, 30], [{ bossBody: '0' }, 1, 21, 20], [{}, 2, 5, 20], [{}, 3, 5, 25]]) {
+  const o = await fight(look, secs, phase, seed), name = `${look.halTouch ?? 'as shipped'}${look.bossBody ? ' with the shared body off' : ''}, phase ${o.phase}`;
   // (an arm coming out of a move as his next dash begins may touch the line)
   assert(o.M.bad === 0 && o.M.move < FAR + 0.02 && o.M.jolt < FAR + 0.05 && o.moves > secs / 5 && o.phase === phase, `${name}: ${secs} s, ${o.moves} moves, ${o.lands} landings: the largest move of a joint in a frame ${o.M.move.toFixed(2)} m (${o.M.who}), jolt ${o.M.jolt.toFixed(2)} (${o.M.whoJ})`);
   if (phase === 1) assert(o.lands > 0, `${name}: he lands`);

@@ -171,7 +171,12 @@ export const TUNING = {
     // (3.90 s seed 4242, 3.77 s seed 99; the other eight seeds 1.35 - 2.46 s) both follow a dash thrust that now
     // stops 1.46 m from the hero, not 0.8 m (the point no longer runs through him): from there he picks Pillar
     // Fall and a storm of qi in a row. Phase 3's ceiling by the rule above: half a second over the longest seen)
-    meter: { ramp: [1, 1.05, 0.95], rampMean: [1, 1.12, 1.02], minRate: [68, 75, 82], maxGap: [3.9, 3.4, 4.4] }, // (2026-12-04, ADR-combat-standard: re-read at the readable pace; was rampMean P2 1.14, minRate [68, 82, 90])
+    // (2026-12-22, ADR-boss-body: the body behind his blows changes the course of a seeded fight, not its pace. Thirty
+    // fights of 120 s a phase without it and with it: 69.0 -> 68.4, 82.0 -> 81.1, 89.5 -> 89.0 cues a minute, one fight 3
+    // either way; the longest gap 3.35 / 3.19 / 3.20 s. So a single fight's floors are the least of those sixty (they were
+    // three fixed fights' luck: 68, 75), and what three fights can hold is their mean, `meanRate`, and `rampMean`: two and a
+    // half of the mean's own swings under the thirty's)
+    meter: { ramp: [1, 1.05, 0.95], rampMean: [1, 1.09, 1.02], meanRate: [64, 76, 84], minRate: [62, 73, 82], maxGap: [3.9, 3.4, 4.4] }, // (2026-12-04, ADR-combat-standard: re-read at the readable pace; was rampMean P2 1.14, minRate [68, 82, 90])
   },
   // a hero drinking a flask: no gap, and the moves that close distance are favoured × `weight`
   punish: { weight: 4 },

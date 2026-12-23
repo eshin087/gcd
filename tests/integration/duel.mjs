@@ -2800,7 +2800,12 @@ async function scenarioTraining() {
     T4.run('fight');
     let f = 0;
     while (T4.ph !== 'run' && f < Math.round(10 / DT)) { G4.tick(DT); f++; }
-    for (let i = 0; i < Math.round(3 / DT); i++) G4.tick(DT);
+    let own = null, wait = 0; // (the hero stands still: the first move is his)
+    for (let i = 0; i < Math.round(8 / DT); i++) {
+      G4.tick(DT);
+      if (!own && !(own = d4.brain.act?.name ?? null)) wait += DT;
+    }
+    assert(own && wait < 5, `he attacks a hero who only stands there, from the start (${own ?? 'nothing'} after ${wait.toFixed(1)} s)`);
     assert(T4.ph === 'run' && T4.cur?.id === 'fight' && g4.player.debug.god && d4.debug.aiEnabled !== false, `the free fight runs with his AI on and god on (${T4.ph}, AI ${d4.debug.aiEnabled})`);
     d4.hp = d4.maxHp * 0.05;
     for (let i = 0; i < Math.round(1 / DT); i++) G4.tick(DT);
@@ -3185,6 +3190,7 @@ async function scenarioPace() {
       assert(a1 >= a0 * pp(A.rampMean, ph), `the seeds' mean: P${ph} at least x${pp(A.rampMean, ph)} P${ph - 1}'s cues a minute (${a0.toFixed(1)} → ${a1.toFixed(1)}, x${(a1 / a0).toFixed(3)})`);
     }
   }
+  if (A.meanRate) for (let ph = 1; ph <= NPH; ph++) assert(mean(ph, 'perMin') >= pp(A.meanRate, ph), `the seeds' mean: P${ph} ${mean(ph, 'perMin').toFixed(1)} cues a minute >= ${pp(A.meanRate, ph)}`);
   for (const seed of SEEDS) {
     const r = rows.filter((x) => x.seed === seed).sort((x, y) => x.ph - y.ph);
     for (let i = 1; i < r.length; i++) assert(r[i].perMin >= r[i - 1].perMin * pp(A.ramp, r[i].ph), `seed ${seed}: P${r[i].ph} at least x${pp(A.ramp, r[i].ph)} P${r[i - 1].ph}'s cues a minute (${r[i - 1].perMin.toFixed(1)} → ${r[i].perMin.toFixed(1)} cues/min)`);

@@ -101,6 +101,7 @@ export const PICKED = Object.freeze({
   lordPace: 'a', // COMBAT rule 10's floor as a held cock (0: his fast pace before)
   // every boss's motion audit (ADR-302)
   bossMotion: 'a', // the five shared repairs (the owner kept a, 2026-11-29, from the films; b adds the overlap, 0 as before)
+  bossBody: 'b', // the body behind every duelist's blows: he turns, steps in, strikes from the hips and steps back with weight (the owner's pick, 2026-12-22, over a, the same with about half the lean; ADR-boss-body; 0 as before)
   boltFx: 'c', // Void Lightning: the storm (the floor answers, the bolt grounds three times)
   igniteFx: 'a', // a form's ignition: the cocoon (a column of letters, bursting out flat)
   // every human boss

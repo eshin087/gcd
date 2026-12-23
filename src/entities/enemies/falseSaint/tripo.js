@@ -562,6 +562,7 @@ export function tripoPose(d, D, dt) {
   T.actW = T.act.step(d, T.J, kind, dt, FADE);
   // (the walk only where no blow's clip is drawn)
   T.locoW = T.actW > 0.5 ? 0 : T.loco.step(d, T.J, kind, dt, formsOn() && D.formHideR ? KEEP_GUN : null);
+  d.bodyQuiet = Math.max(T.actW || 0, T.locoW || 0); // (duelist/bossBody.js: the hips are the clip's)
 }
 const FADE = Object.freeze({ in: TUNING_TRIPO.fadeIn, out: TUNING_TRIPO.fadeOut });
 
