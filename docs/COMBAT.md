@@ -3766,8 +3766,8 @@ movement, up to 0.5 s ahead) and checks what the blow can still reach. For the d
 step-in left and the dash not yet spent. For the wyrm it is how far from its root that kind of hit has ever met
 the hero: claws 10.6 m, bites 12.2, the overhead and the wing slam 13, the tail 11.5 - 15.8, wings 15.5 (the most
 measured, `whiff.mjs` GCD_WREACH). (With `?commit=a`, below, a duelist's straight blow is aimed at the hero himself, not
-ahead of him; this watch still leads him. With `?face=a` the lead stops at the boss's own body: a hero who runs in is no longer
-"out of reach" behind his back.) Past it by the margin (0.5 m; the wyrm 0.6) the blow is **not thrown**: no
+ahead of him; this watch still leads him. With `?face=a` the lead goes round the boss's own body: a hero who runs straight in is no
+longer "out of reach" behind his back.) Past it by the margin (0.5 m; the wyrm 0.6) the blow is **not thrown**: no
 glint, no hit, as an unthrown feint. The glint is the line (**[hard]**, rule 2): a blow whose cue has shown is
 always thrown, so a hero who leaves after the glint still sees that one blow land on empty air, but never the
 next. The later blows of a string are watched from the first frame of their windup. A counter and a flurry's
@@ -3885,12 +3885,13 @@ first (`drawnOff`), and test a new blow from at least four sides of the screen. 
 spot behind the boss's own back, so he turns away from the hero in the middle of his wind-up: in 4 of 10 blows at a run and 8 of 10 at a sprint, for up to
 1.9 s, and most of those miss.
 
-**With `a`** the aim stops where the hero would run into the boss, and never looks more than 60 degrees ahead of where he is. His back is turned in 0 - 2 %. A
-hero who runs in without a guard is hit about a tenth more often in a whole fight (107 -> 118 for every 100 blows at a run, 93 -> 93 at a sprint); one who
-stands, backs away or circles sees no change. And his answers count again: a parry pressed in time out of a run straight at him met a wide blow in 21 % of the
-trials today, in 94 % with `a`.
+**With `a`** the aim goes round the boss's body, as the hero will, and never looks more than 60 degrees ahead of where he is (85 in the last tenth of a second
+that he turns: he whirls round with one who runs past his shoulder). His back is turned in 0 - 2 %. A hero who runs in without a guard is hit about a tenth more
+often in a whole fight (108 -> 118 for every 100 blows at a run, 85 -> 95 at a sprint); one who runs past him, at whatever distance beside him, as often as
+today; one who stands, backs away or circles sees no change. And his answers count again: a parry pressed in time out of a run straight at him met a wide blow
+in 21 % of the trials today, in 94 % with `a`.
 
-**For a new blow:** try it at a hero who runs straight in as well.
+**For a new blow:** try it at a hero who runs straight in as well, and at one who runs close past him on either side.
 
 ## The slam: a blow throws him into the set (2026-12-05, ADR-arena-throws; `?slam=a`, on by default, the owner's pick; `?slam=0` off)
 *Kind: **[owner, 2026-12-05: the slam] both blows throw him, on by default** (the charged cleave and the riposte's

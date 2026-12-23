@@ -895,7 +895,7 @@ Render helpers for creature modules:
 - The fighters set apart (ADR-fighters-apart, `?apart=0|a|b`, off until the owner picks): `uApart` (vec4: a human boss's
   letters' light, their own colour, how dark the gaps are, the scenery's light) and `uApart2` (vec4: the scenery's grey, a
   creature boss's light, 1 / the light no lift goes over, 1 while any of it is up: at 0 the pass skips all of it). **Owned by
-  `render/apart.js`** (`apartStep(st, U1, U2, levelId, fighting, dt)`, called by `main.js` `updateSharedUniforms` on real
+  `render/apart.js`** (`apartFrame(st, uniforms, game, levelId)`, called by `main.js` `updateSharedUniforms` on real
   time: up over 0.7 s as the state becomes `boss`, down over 1.2 s after it). A level's row in `APART_BOSS` says how much its boss is
   lit; **a level without one is left alone** (the wyrm's). A new boss gets a row, measured beside the hero.
 - The black impact (ADR-271, `?blackImpact=`): **`combat/blackImpact.js` `BlackImpact`** (`game.blackImpact`, built
@@ -6275,9 +6275,10 @@ function read live: the u of the windup the close-in is done by; default the imp
 tested from his position and facing through each beat's active frames (`sector`, `line`, `ring`), one
 result per beat. The brain (brain.js) **leads** the hero: `_sense()` carries his velocity (`vel`,
 capped 9 m/s) and every step-in, windup track and dash aims at where he will be at the impact, at most 0.5 s ahead (`_lead`; with `?face=a`,
-ADR-face-the-hero, `duelist/facing.js`, no further than the boss's own body and at most 60 degrees to the side of where the hero is; with `?commit=a` a
+ADR-face-the-hero, `duelist/facing.js` `leadRound`, round the boss's own body as the hero will go, and at most 60 degrees to the side of where he is, 85 in the
+last tenth of a second that the boss turns; with `?commit=a` a
 straight blow goes for the spot he stood on at its glint: `duelist/commit.js` `keepsLine`, `lineSense`, asked once in `_motion`; it comes to a raised guard or a live parry press as before,
-and `rolledOut`, in the test of the blow, still judges a hero who rolls out of it. A `selfHit` beam aims itself: it reads `b._spot`,
+and `rolledOut`, in the test of the blow (and in Lu Wusheng's own, `sheathed.js` `_pathHit`), still judges a hero who rolls out of it. A `selfHit` beam aims itself: it reads `b._spot`,
 and with the switch on it is judged from the real eyes or palm, `duelist/beamLine.js` `drawnOff(d, y, out)`: how far from its real place a
 point `y` m above the feet is DRAWN; `eyePoint`, `handPoint`, `partPoint` and `tellPoint` return drawn points, for effects only); a
 string whose next hit can't reach (`_reach`) ends there. Footwork circles only inside

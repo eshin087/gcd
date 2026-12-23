@@ -18,7 +18,9 @@
 //             that started from the drawn eyes or palm passed a hero beside him on the screen by up to a metre
 //   face      a hero who runs or sprints straight at him, every move of phase 1: today his back is turned to that hero in
 //             a good part of them (his aim ran through his own body), with `a` in next to none, and his blow lands at least as
-//             often. The aim at one who stands, backs away or circles is the same to the last digit
+//             often. The same for one who sprints PAST his shoulder (an aim that ended at his body let half of those go by
+//             unhurt), and the way he is led round that body is the way he then goes. The aim at one who stands, backs away or
+//             circles is the same to the last digit
 //   limbs     the moves whose limbs jumped most: the same contacts (when, where he stands, who is hurt), no jump longer
 //             than today's, most of them gone; a pose only tried out leaves the animator's memory as it was
 //   straight  the Snap Jab's fist keeps to one line out and back; the Fox Bite lands and is held with a long arm, at the
@@ -26,6 +28,7 @@
 //
 // usage: node tests/integration/clarity.mjs <repoRoot> [switches,<level>,<level>...]   (default: all of it)
 globalThis.location = new URL('http://localhost/?clarity');
+import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -45,9 +48,9 @@ const PARTS = WHAT === 'all' ? ['switches', ...DUELISTS] : WHAT.split(','), LEVE
 const odd = LEVELS.filter((l) => !DUELISTS.includes(l));
 if (odd.length) { out(`FAIL no such level: ${odd.join(', ')}`); process.exit(1); }
 
-/** The moves whose limbs jumped most before `?limbs=a` (2026-12-22), by level. */
+/** The moves whose limbs jumped most before `?limbs=a` (2026-12-22), by level (`@`: from how far, m, where 3 m shows no jump). */
 const JUMPED = {
-  ash: ['twinEmbers', 'fallingStar', 'windSpin'], starless: ['pushOpening', 'skyfall', 'litany'], ring: ['ironMountain', 'snapJab'],
+  ash: ['twinEmbers', 'fallingStar', 'windSpin'], starless: ['pushOpening', 'skyfall', 'litany'], ring: ['ironMountain@2.2', 'riposte@1.9'],
   fox: ['foxBite', 'foxPearl'], grove: ['tapStone', 'lintel'], code: ['longLesson', 'streakHands', 'stormStep', 'skyTurns'],
   city: ['meteor'], veil: ['axeHeel', 'longStep'], foundry: ['benediction', 'sanctus'],
 };
@@ -65,6 +68,8 @@ const BEAMS = { city: { stare: true, redGlare: false }, ring: { risingTide: fals
 /** Later phases' straight blows that once turned after a hero who ran round him, each its own way: a bolt still live as the next one turned him
  *  (one frame), a second palm aimed ahead of the hero, a wheel of guns fired out of a cartwheel to the side. level -> move -> its phase. */
 const LATE = { starless: { chain: 4 }, ring: { twinTide: 3 }, code: { turningWheel: 2 } };
+/** Later phases' straight blows that test their own hit (sheathed.js _pathHit): level -> move -> its phase. */
+const OWN_HIT = { grove: { thousandLi: 2 } };
 const LIMB = 0.22; // m: an elbow, a knee, the head or the trunk this far in one frame, with little before and after, is a jump
 const HAND = 0.3; // m: a hand or a foot
 
@@ -72,12 +77,13 @@ const HAND = 0.3; // m: a hand or a foot
 if (PARTS.includes('switches')) {
   out('\n== the switches ==');
   const { LOOK_SWITCHES } = await imp('src/dev/labLooks.js');
-  const { apartLook, apartStep, APART, APART_BOSS } = await imp('src/render/apart.js');
+  const { apartLook, apartStep, apartFrame, APART, APART_BOSS } = await imp('src/render/apart.js');
   const { commitOn } = await imp('src/entities/enemies/duelist/commit.js');
   const { limbMemoryOn } = await imp('src/entities/enemies/duelist/limbMemory.js');
   const { straightOn } = await imp('src/entities/enemies/duelist/straight.js');
-  const { faceOn, untilMet, capTurn, FACE } = await imp('src/entities/enemies/duelist/facing.js');
-  assert(!apartLook() && !commitOn() && !faceOn() && !limbMemoryOn() && !straightOn(), 'with no query all five are off');
+  const { faceOn, leadRound, FACE } = await imp('src/entities/enemies/duelist/facing.js');
+  const ON = { apart: () => !!apartLook(), commit: commitOn, face: faceOn, limbs: limbMemoryOn, straight: straightOn };
+  assert(Object.entries(ON).every(([k, on]) => on() === (PICKED[k] != null && PICKED[k] !== '0')), 'with no query each of the five is as the owner picked it: off while it waits');
   for (const [name, levels] of [['apart', [...DUELISTS, 'interchange']], ['commit', DUELISTS], ['face', DUELISTS], ['limbs', DUELISTS], ['straight', ['ring', 'fox']]]) {
     const row = LOOK_SWITCHES.find((s) => s[0] === name), picked = PICKED[name];
     assert(row && levels.every((l) => row[5].includes(l)) && !row[5].includes('cinderwood') && row[2] === '0' && (picked != null || (PENDING.includes(name) && row[7] === 'awaiting' && lookOf(name, '0') === '0')),
@@ -110,12 +116,14 @@ if (PARTS.includes('switches')) {
   assert(rolledOut(B0, 0.72, at(roll(0.1, 4, 2)), roll(0.1, 4, 2)) && !rolledOut(B0, 0.78, at(roll(0.05, 4, 2)), roll(0.05, 4, 2)) && !rolledOff(B0, roll(0.05, 4, 2), 0.08, 0, 0, 0, 1, 20), 'only a roll under way as the blow lands counts: one begun after it has gone by earns nothing');
   setLook('commit', null);
 
-  out('\n== the aim that stops at his own body, by itself ==');
-  const led = (x, z, vx, vz, k = 0.5) => { const m = untilMet({ dx: x, dz: z, vx, vz }, k, 0.9), o = { dx: x + vx * m, dz: z + vz * m }; o.dist = Math.hypot(o.dx, o.dz); o.ang = Math.atan2(o.dx, o.dz); return capTurn(o, Math.atan2(x, z)); };
-  const deg = (o) => (o.ang * 180) / Math.PI;
-  assert([1, 1.5, 2, 3, 4.5].every((z) => [4.6, 7.2, 9].every((v) => { const o = led(0, z, 0, -v); return Math.abs(deg(o)) < 1e-6 && o.dist >= 0.9 - 1e-9; })), 'a hero who runs straight at him, from 1 to 4.5 m: he is led up to the body and no further');
-  assert([[0.9, 2, 0, -7.2], [-0.9, 2, 0, -7.2], [1.2, 1.5, 0, -7.2], [0.3, 1, 1, -7]].every(([x, z, vx, vz]) => Math.abs(deg(led(x, z, vx, vz)) - (Math.atan2(x, z) * 180) / Math.PI) <= (FACE.cap * 180) / Math.PI + 1e-6), 'one who runs past close by: never looked for more than 60 degrees ahead of where he is');
-  assert([[0, 2, 0, 0], [0, 2, 0, 7.2], [0, 2.4, 4.6, 0], [0, 2.4, 7.2, 0], [0, 3, 4, 2]].every(([x, z, vx, vz]) => { const o = led(x, z, vx, vz); return o.dx === x + vx * 0.5 && o.dz === z + vz * 0.5; }), 'one who stands, backs away or circles is led exactly as before');
+  out('\n== the aim that goes round his own body, by itself ==');
+  // (the hero `x` m beside him and `z` m in front, 0.5 s ahead; the boss turns for `togo` s more)
+  const led = (x, z, vx, vz, togo = 1) => leadRound({ dx: x, dz: z, vx, vz, ang: Math.atan2(x, z) }, 0.5, 0.9, togo, {});
+  const ahead = (x, z, vx, vz, togo) => (Math.abs(led(x, z, vx, vz, togo).ang - Math.atan2(x, z)) * 180) / Math.PI, PASS = [[0.9, 2, 0, -7.2], [-0.9, 2, 0, -7.2], [1.2, 1.5, 0, -7.2], [0.3, 1.5, 0, -7.2], [0.3, 1, 1, -7]];
+  assert([1, 1.5, 2, 3, 4.5].every((z) => [4.6, 7.2, 9].every((v) => { const o = led(0, z, 0, -v); return Math.abs(o.ang) < 1e-9 && o.dist >= 0.9 - 1e-9; })), 'a hero who runs straight at him, from 1 to 4.5 m: he is led up to the body and no further');
+  assert(PASS.every((q) => Math.abs(ahead(...q) - 60) < 1e-6 && led(...q).dist >= 0.9 - 1e-9), 'one who runs past close by is led round it, and looked for 60 degrees ahead of where he is, no more');
+  assert(PASS.every((q) => { const n = [1, FACE.late, 0.05, 0].map((t) => ahead(...q, t)); return n[0] === n[1] && n[1] < n[2] && n[2] < n[3] && n[3] < 90; }), 'but in the last tenth of a second that he turns he whirls round with him, still not so far that his back is to him');
+  assert([[0, 2, 0, 0], [0, 2, 0, 7.2], [0, 2.4, 4.6, 0], [0, 2.4, 7.2, 0], [0, 3, 4, 2]].every(([x, z, vx, vz]) => [1, 0].every((t) => { const o = led(x, z, vx, vz, t); return o.dx === x + vx * 0.5 && o.dz === z + vz * 0.5; })), 'one who stands, backs away or circles is led exactly as before');
 
   out('\n== the fighters set apart ==');
   const vec = () => ({ v: null, set(...a) { this.v = a; } }), U = vec(), W = vec();
@@ -134,9 +142,18 @@ if (PARTS.includes('switches')) {
   let last = U.v[3], smooth = true;
   for (let t = 0; t < 2; t += DT) { apartStep(st, U, W, 'ash', false, DT); if (U.v[3] < last - 1e-9 || U.v[3] - last > 0.05) smooth = false; last = U.v[3]; }
   assert(off() && smooth, 'after the fight the light comes back smoothly, all the way');
-  st = run('b', 'ash', 1.5, true);
-  apartStep(st, U, W, 'ash', false, 0);
-  assert(U.v[3] === APART.b.world, 'behind the pause menu (no time passes for it) it stays as it is');
+  // (as main.js asks for it once a frame: behind the pause menu the page goes on drawing, and the state is no fight's)
+  const ask = (secs, state) => { for (let t = 0; t < secs; t += DT) apartFrame(st, { uApart: { value: U }, uApart2: { value: W } }, { state, frameDt: DT }, 'ash'); };
+  st = { k: 0 };
+  setLook('apart', 'b');
+  ask(1.5, 'boss');
+  const lit = U.v[3];
+  ask(2, 'paused');
+  assert(lit === APART.b.world && U.v[3] === lit, 'behind the pause menu it stays as it is');
+  ask(2, 'victory');
+  assert(off(), 'and once the boss is beaten it goes');
+  assert(/\n    apartFrame\(apart, pipeline\.asciiMat\?\.uniforms, game, level\.id\);/.test(fs.readFileSync(path.join(ROOT, 'src/main.js'), 'utf8').replace(/\r\n/g, '\n')), 'main.js asks for it every frame');
+  apartFrame({ k: 0 }, undefined, { state: 'boss', frameDt: DT }, 'ash'); // (before the picture's materials exist)
   run('b', 'cinderwood', 2, true);
   assert(off(), "the wyrm's level is left alone");
   st = { k: 0 };
@@ -199,9 +216,9 @@ function posed(d, read) {
 }
 
 /** One move of a stage: its contacts, and every jump of a limb. */
-function play(S, name) {
+function play(S, name, dist = 3) {
   const { G, d, p } = S;
-  reset(S, 3);
+  reset(S, dist);
   if (!d.debug.trigger(name)) return null;
   const A = d.brain.act, seen = new Set(), hits = [], F = [], L = [];
   let b = null, rx = 0, rz = 0, was = -1;
@@ -302,11 +319,13 @@ function trip(S, name, way, dist) {
   return { hurt: S.hurt, step, blinks };
 }
 
-/** A hero who runs (or sprints) straight at him from 4.5 m off, from 0.25 s before the move to its first real blow: how long the boss had his
- *  back to him (more than 90 degrees off, the hero still on the side he came from), s, and whether the blow hit. */
-function rush(S, name, sprint) {
+/** A hero who runs (or sprints) straight at him from `dist` m off, or past him `side` m beside his middle, from 0.25 s before the move to its
+ *  first real blow: how long the boss had his back to him (more than 90 degrees off, the hero still on the side he came from), s, and whether
+ *  the blow hit. */
+function rush(S, name, sprint, dist = 4.5, side = 0) {
   const { G, d, p, input } = S, go = () => { if (sprint) input.hold('ShiftLeft'); input.axis = { x: 0, y: -1 }; };
-  reset(S, 4.5);
+  reset(S, dist);
+  if (side) p.debug.teleport(side, -dist);
   G.run(0.25, go);
   const b = d.debug.trigger(name) ? d.brain.act?.beats.find((x) => !x.feint && (x.def.damage ?? 0) > 0) : null, A = d.brain.act;
   let back = 0;
@@ -314,12 +333,32 @@ function rush(S, name, sprint) {
   for (let i = 0; b?.def.zone && i < 480 && d.brain.act === A && A.t <= b.end + 0.02; i++) {
     go();
     G.tick(DT);
-    if (d.position.z - p.position.z < 0.25) break; // (he has run past him, or under him)
-    if (A.t < b.impact && offHim(S) > 90) back += DT;
+    const coming = d.position.z - p.position.z >= 0.25;
+    if (!coming && !side) break; // (he has run past him, or under him)
+    if (coming && A.t < b.impact && offHim(S) > 90) back += DT;
   }
   input.axis = { x: 0, y: 0 };
   input.release('ShiftLeft');
   return b?.def.zone ? { back, hit: S.by.has(name) } : null;
+}
+
+/** A hero who sprints past him, `side` m beside his middle, he standing still: where leadRound looks for him 0.2 s ahead against where he then
+ *  is, m, at worst (while he is looked for less far round than FACE says). */
+function ledTrue(S, leadRound, side) {
+  const { G, d, p, input } = S, L = [], N = Math.round(0.2 / DT);
+  const go = () => { d.position.set(0, 0, 0); input.hold('ShiftLeft'); input.axis = { x: 0, y: -1 }; };
+  reset(S, 5);
+  p.debug.teleport(side, -5);
+  G.run(0.4, go); // (up to his full speed)
+  for (let i = 0; i < 1 / DT; i++) {
+    go();
+    const s = d.brain._sense(), o = leadRound(s, 0.2, d.radius + p.radius, 1, {});
+    L.push({ x: p.position.x, z: p.position.z, o: Math.abs(wrap(o.ang - s.ang)) < 1 ? o : null });
+    G.tick(DT);
+  }
+  input.axis = { x: 0, y: 0 };
+  input.release('ShiftLeft');
+  return Math.max(...L.slice(0, -N).map((q, i) => (q.o ? Math.hypot(L[i + N].x - q.o.dx, L[i + N].z - q.o.dz) : 0)));
 }
 
 /** A roll to `side`, or a parry (`act`), 0.12 s before the first blow lands, from standing or from running round him: a perfect dodge, a parry? */
@@ -426,15 +465,17 @@ function memoryKept(S, LIMB_MEMORY, name) {
   return { frames, changed };
 }
 
-const T = { ins: 0, insA: 0, rush: 0, back: 0, backA: 0, met: 0, metA: 0, ran: 0, ranNow: 0, ranA: 0, jumps: 0, jumpsA: 0, slide: 0, slideA: 0, rolls: 0, perfect: 0, perfectA: 0, parries: 0, parry: 0, parryA: 0 };
+const T = { ins: 0, insA: 0, rush: 0, back: 0, backA: 0, met: 0, metA: 0, ran: 0, ranNow: 0, ranA: 0, jumps: 0, jumpsA: 0, slide: 0, slideA: 0, by: 0, byHit: 0, byHitA: 0, rolls: 0, perfect: 0, perfectA: 0, parries: 0, parry: 0, parryA: 0 };
+// (each of the five is measured by itself, the other four held off whatever the game draws by then)
+for (const k of ['apart', 'commit', 'face', 'limbs', 'straight']) setLook(k, '0');
 for (const level of LEVELS) {
   out(`\n== ${level} ==`);
   const { LIMB_MEMORY } = await imp('src/entities/enemies/duelist/limbMemory.js');
 
   // --- limbs: the same moves in the same order in two fresh fights
-  const moves = JUMPED[level] ?? [], R = {};
-  for (const v of ['0', 'a']) { setLook('limbs', v); const S = stage(level); R[v] = moves.map((m) => play(S, m)); R[v === 'a' ? 'kept' : 'left'] = moves.map((m) => memoryKept(S, LIMB_MEMORY, m)).reduce((x, y) => ({ frames: x.frames + y.frames, changed: x.changed + y.changed })); }
-  setLook('limbs', null);
+  const moves = JUMPED[level] ?? [], R = {}, from = (m) => { const [n, at] = m.split('@'); return [n, +(at ?? 3)]; };
+  for (const v of ['0', 'a']) { setLook('limbs', v); const S = stage(level); R[v] = moves.map((m) => play(S, ...from(m))); R[v === 'a' ? 'kept' : 'left'] = moves.map((m) => memoryKept(S, LIMB_MEMORY, from(m)[0])).reduce((x, y) => ({ frames: x.frames + y.frames, changed: x.changed + y.changed })); }
+  setLook('limbs', '0');
   moves.forEach((m, i) => {
     const x = R['0'][i], y = R.a[i];
     if (!x || !y) { assert(false, `${m} plays`); return; }
@@ -442,7 +483,7 @@ for (const level of LEVELS) {
     T.jumpsA += y.jumps;
     T.slide += x.slide;
     T.slideA += y.slide;
-    assert(JSON.stringify([x.hits, x.hurt, x.end]) === JSON.stringify([y.hits, y.hurt, y.end]) && y.worst <= x.worst && y.jumps <= x.jumps,
+    assert(JSON.stringify([x.hits, x.hurt, x.end]) === JSON.stringify([y.hits, y.hurt, y.end]) && x.hurt > 0 && x.jumps > 0 && y.worst < x.worst && y.jumps <= x.jumps,
       `limbs: ${m}: its ${x.hits.length} contacts when and where they were, ${x.hurt} hits; jumps ${x.jumps} -> ${y.jumps}, the longest ${x.worst} -> ${y.worst} cm`);
   });
   assert(R.kept.frames > 0 && R.kept.changed === 0 && R.left.changed > 0, `limbs: ${R.kept.frames} frames tried a pose out and left his limbs' memory alone (before: ${R.left.changed} of ${R.left.frames} changed it)`);
@@ -455,7 +496,7 @@ for (const level of LEVELS) {
     if (one?.zone?.kind !== 'line' || one.leap) continue;
     const W = {};
     for (const v of ['0', 'a']) { setLook('commit', v); W[v] = {}; for (const way of ['stand', 'run', 'away', 'in']) W[v][way] = opener(S, name, way); }
-    setLook('commit', null);
+    setLook('commit', '0');
     if (!W['0'].stand?.hit) continue; // (it does not find even one who stands: a set-up, not a blow to step out of)
     T.ran++;
     if (W['0'].run.hit) T.ranNow++;
@@ -464,7 +505,7 @@ for (const level of LEVELS) {
     const O = W['0'].in, N = W.a.in;
     T.ins += O.hit;
     T.insA += N.hit;
-    assert(N.hit >= O.hit && N.lost <= Math.max(30, O.lost), `commit: ${name}: one who runs straight at him is ${O.hit ? 'hit' : 'clear'} -> ${N.hit ? 'hit' : 'clear'}; from the flash to the blow he was turned off him by ${O.lost.toFixed(0)} -> ${N.lost.toFixed(0)} degrees at most`);
+    assert(N.hit >= O.hit && N.lost < 5, `commit: ${name}: one who runs straight at him is ${O.hit ? 'hit' : 'clear'} -> ${N.hit ? 'hit' : 'clear'}; from the flash to the blow he was turned off him by ${O.lost.toFixed(0)} -> ${N.lost.toFixed(0)} degrees at most`);
     assert(W.a.stand.hit && W.a.away.hit === W['0'].away.hit && W.a.run.off !== null && W['0'].run.off !== null && (W.a.run.off < 0.25 || W.a.run.turn < 1), `commit: ${name}: one who stands is hit, one who runs away as before; against one who runs aside its line passes ${(W['0'].run.off * 100).toFixed(0)} -> ${(W.a.run.off * 100).toFixed(0)} cm from where he stood at the glint${W.a.run.off < 0.25 ? '' : ' (his aim was fixed before it: he turns no more)'}, and he is ${W['0'].run.hit ? 'hit' : 'clear'} -> ${W.a.run.hit ? 'hit' : 'clear'}`);
   }
   assert(S.own > 0 && S.bent === 0, `commit: his own motion is told the hero's real way in all ${S.own} frames of a straight beat`);
@@ -478,7 +519,7 @@ for (const level of LEVELS) {
       // (after the rolls: a parry throws him back, and the next one would start from there)
       for (const name of seen) for (const side of [1, -1]) { if (answers(S, name, 'circle', side, 'parry')) Y[v]++; S.G.run(1.2); }
     }
-    setLook('commit', null);
+    setLook('commit', '0');
     const n = seen.length * 4;
     T.parries += n / 2;
     T.parry += Y['0'];
@@ -499,7 +540,7 @@ for (const level of LEVELS) {
         const n = (how) => SIDES.filter((y) => beamAt(S2, name, y, how)).length;
         N[v] = { stand: n('stand'), run: BROAD.has(name) ? 0 : n(1) + n(-1), parry: back ? n('parry') : 4 };
       }
-      setLook('commit', null);
+      setLook('commit', '0');
       assert(N.a.stand === 4 && N.a.run === 0 && N.a.parry === 4,
         `commit: ${name}: it finds a hero who stands still from ${N['0'].stand} -> ${N.a.stand} of the 4 sides${BROAD.has(name) ? '' : `, one who runs round him from ${N['0'].run} -> ${N.a.run} of 8`}${back ? `, and a parry meets it from ${N['0'].parry} -> ${N.a.parry} of 4` : ''}`);
     }
@@ -508,9 +549,9 @@ for (const level of LEVELS) {
     const S2 = stage(level), N = {};
     toPhase(S2, form);
     for (const v of ['0', 'a']) { setLook('commit', v); const r = dists.map((m) => trip(S2, name, way, m)); N[v] = { hurt: r.reduce((a, q) => a + q.hurt, 0), step: Math.max(...r.map((q) => q.step)), blinks: r.flatMap((q) => q.blinks) }; }
-    setLook('commit', null);
+    setLook('commit', '0');
     const B0 = N['0'].blinks, B1 = N.a.blinks;
-    assert((off || N.a.hurt >= N['0'].hurt) && N.a.step <= N['0'].step + 0.06, `commit: ${name} (phase ${form}) at a hero who keeps running ${{ in: 'straight in', away: 'straight away', aside: 'aside' }[way]}${off && way !== 'aside' ? ' (he comes out beside him: to run on is to step aside)' : ''}: ${N['0'].hurt} -> ${N.a.hurt} hits, his longest step in a frame ${(N['0'].step * 100).toFixed(0)} -> ${(N.a.step * 100).toFixed(0)} cm`);
+    assert(N['0'].hurt > 0 && (off ? N.a.hurt <= N['0'].hurt : N.a.hurt >= N['0'].hurt) && N.a.step <= N['0'].step + 0.06, `commit: ${name} (phase ${form}) at a hero who keeps running ${{ in: 'straight in', away: 'straight away', aside: 'aside' }[way]}${off && way !== 'aside' ? ' (he comes out beside him: to run on is to step aside)' : ''}: ${N['0'].hurt} -> ${N.a.hurt} hits, his longest step in a frame ${(N['0'].step * 100).toFixed(0)} -> ${(N.a.step * 100).toFixed(0)} cm`);
     if (B0.length) assert(B0.length === B1.length && B0.every((q, i) => Math.abs(q - B1[i]) < 0.02), `commit: ${name}: he comes out of his ${B0.length / 2} blinks where he did before`);
   }
   for (const [name, form] of Object.entries(LATE[level] ?? {})) {
@@ -521,26 +562,34 @@ for (const level of LEVELS) {
       const n = (how) => [0, Math.PI / 2, Math.PI, -Math.PI / 2].filter((y) => beamAt(S2, name, y, how, true)).length;
       N[v] = { stand: n('stand'), run: n(1) + n(-1) };
     }
-    setLook('commit', null);
+    setLook('commit', '0');
     assert(N.a.stand === 4 && N.a.run === 0 && N['0'].run > 0, `commit: ${name} (phase ${form}): one who stands is hit from ${N['0'].stand} -> ${N.a.stand} of the 4 sides, one who runs round him from ${N['0'].run} -> ${N.a.run} of 8`);
+  }
+  for (const [name, form] of Object.entries(OWN_HIT[level] ?? {})) {
+    const S2 = stage(level), N = {};
+    toPhase(S2, form);
+    for (const v of ['0', 'a']) { setLook('commit', v); N[v] = ['stand', 'circle'].flatMap((pre) => [1, -1].filter((side) => answers(S2, name, pre, side))).length; }
+    setLook('commit', '0');
+    assert(N['0'] === 4 && N.a === 4, `commit: ${name} (phase ${form}), which tests its own hit: a roll aside 0.12 s before it lands is a perfect dodge ${N['0']} -> ${N.a} times of 4`);
   }
   const Q = {};
   for (const v of ['0', 'a']) { setLook('commit', v); Q[v] = still(stage(level)); }
-  setLook('commit', null);
+  setLook('commit', '0');
   // (the same blows with the same result; a stagger moves him a little, and a burst's next slug may meet him a frame off. A beam he
   // stands in finds him at least as often: it no longer runs beside him)
   const lines = Object.keys(Q['0']), more = (m) => (S.d.kit.MOVES[m.split(' ')[0]].beats.flatMap((b) => b.pick ?? [b]).some((b) => b.halGlare || b.beam || b.fsCannon) ? 9 : 0), odd2 = lines.filter((m) => { const x = Q['0'][m], y = Q.a[m]; return !y || y.length < x.length || y.length > x.length + more(m) || x.some((h, i) => h[0] !== y[i][0] || h[2] !== y[i][2] || Math.abs(h[1] - y[i][1]) > DT * 1.5); });
   assert(lines.length > 3 && !odd2.length, `commit: a hero who stands still is hit by the same blows at the same moments, ${lines.length} moves with a straight blow in all his phases${odd2.length ? `; not: ${odd2.join(', ')}` : ''}`);
 
-  // --- face: a hero who comes straight at him, at a run and at a sprint, every move of phase 1
+  // --- face: a hero who comes straight at him, at a run and at a sprint, or sprints past his shoulder, every move of phase 1
   {
+    const { leadRound } = await imp('src/entities/enemies/duelist/facing.js');
     const S3 = stage(level), list = S3.d.debug.abilities().filter((a) => (a.phase ?? 1) <= 1 && !S3.d.kit.MOVES[a.name]?.transition).map((a) => a.name), N = {};
     for (const v of ['0', 'a']) {
       setLook('face', v);
-      const r = list.flatMap((m) => [rush(S3, m, false), rush(S3, m, true)]).filter(Boolean);
-      N[v] = { n: r.length, back: r.filter((q) => q.back >= 0.1).length, hit: r.filter((q) => q.hit).length, worst: Math.max(...r.map((q) => q.back)) };
+      const r = list.flatMap((m) => [rush(S3, m, false), rush(S3, m, true)]).filter(Boolean), by = list.map((m) => [m, rush(S3, m, true, 4, 0.3)]).filter((q) => q[1]);
+      N[v] = { n: r.length, back: r.filter((q) => q.back >= 0.1).length, hit: r.filter((q) => q.hit).length, worst: Math.max(...r.map((q) => q.back)), by };
     }
-    setLook('face', null);
+    setLook('face', '0');
     const O = N['0'], A = N.a;
     T.rush += A.n;
     T.back += O.back;
@@ -548,6 +597,14 @@ for (const level of LEVELS) {
     T.met += O.hit;
     T.metA += A.hit;
     assert(A.n > 8 && A.back <= Math.max(1, A.n * 0.05) && A.hit >= O.hit, `face: of ${A.n} attacks at a hero who runs or sprints straight at him, he has his back to him in ${O.back} -> ${A.back} (for up to ${O.worst.toFixed(1)} -> ${A.worst.toFixed(1)} s), and the blow hits in ${O.hit} -> ${A.hit}`);
+    const hits = (q) => q.by.filter((m) => m[1].hit).map((m) => m[0]), turned = (q) => q.by.filter((m) => m[1].back >= 0.1).length, was = hits(O), now = hits(A), gone = was.filter((m) => !now.includes(m));
+    T.by += A.by.length;
+    T.byHit += was.length;
+    T.byHitA += now.length;
+    // (a leap from nearer than it needs goes over one who sprints on: one a boss)
+    assert(A.by.length > 4 && now.length >= was.length - 1 && gone.length <= 1 && turned(A) <= 1, `face: of ${A.by.length} attacks at one who sprints past his shoulder, 30 cm off his middle, from 4 m off, the blow hits in ${was.length} -> ${now.length}${gone.length ? ` (no longer: ${gone.join(', ')})` : ''}; his back turned while he comes in ${turned(O)} -> ${turned(A)}`);
+    const far = [0.1, 0.3, 0.7].map((x) => ledTrue(S3, leadRound, x));
+    assert(far.every((x) => x < 0.1), `face: he is led round the boss's body as he then goes: ${far.map((x) => (x * 100).toFixed(0)).join(', ')} cm off at most, 0.2 s ahead, passing 10, 30 and 70 cm off his middle`);
   }
 
   // --- straight: the two punches
@@ -568,7 +625,7 @@ for (const level of LEVELS) {
       const span = (a, b) => rows.filter((q) => q.t >= a && q.t <= b), mm = (l, f) => [Math.min(...l.map(f)), Math.max(...l.map(f))];
       P[v] = { impact: +imp0.toFixed(4), hurt: S.by.has(name), wide: mm(span(-0.25, 0.4), (q) => q.x), high: mm(span(-0.25, 0.4), (q) => q.y), hit: Math.max(...span(0, 0.06).map((q) => q.elbow)), hold: Math.min(...span(0.02, 0.2).map((q) => q.elbow)) };
     }
-    setLook('straight', null);
+    setLook('straight', '0');
     const { 0: O, a: N } = P, w = (q) => ((q.wide[1] - q.wide[0]) * 100).toFixed(0);
     if (level === 'ring') assert(N.impact === O.impact && N.hurt === O.hurt && N.wide[1] - N.wide[0] < 0.12 && N.high[1] - N.high[0] < 0.12 && O.wide[1] - O.wide[0] > 0.3, `straight: the Snap Jab's fist stays on one line, out and back: ${w(O)} -> ${w(N)} cm from side to side`);
     else assert(N.impact === O.impact && N.hurt && O.hurt && N.hit > 155 && N.hold > 145 && O.hold < 135, `straight: the Fox Bite is held with a long arm: its elbow ${O.hold.toFixed(0)} -> ${N.hold.toFixed(0)} degrees after the hit, at the same moment, and it still hits`);
@@ -579,6 +636,8 @@ if (LEVELS.length > 2) {
   assert(T.ran >= 5 && T.ranNow > T.ran * 0.6 && T.ranA <= T.ran * 0.3, `commit: of ${T.ran} straight blows, ${T.ranNow} find a hero who runs aside with the switch off, ${T.ranA} with it on`);
   assert(T.insA >= T.ins && T.insA >= T.ran * 0.8, `commit: of those ${T.ran} blows, ${T.ins} hit a hero who runs straight at him with the switch off, ${T.insA} with it on`);
   assert(T.back > T.rush * 0.25 && T.backA <= T.rush * 0.03 && T.metA > T.met, `face: of ${T.rush} attacks at a hero who comes straight at him, his back is turned in ${T.back} with the switch off, ${T.backA} with it on; the blow hits in ${T.met} -> ${T.metA}`);
+  // (all nine: 124 -> 124 of 143. A leap he sprints under is lost here and there, another blow won: a share of three bosses may be one down)
+  assert(T.byHit > T.by * 0.7 && T.byHitA >= T.byHit * 0.97, `face: of ${T.by} attacks at a hero who sprints past his shoulder, ${T.byHit} hit with the switch off, ${T.byHitA} with it on`);
   assert(T.perfectA >= T.rolls * 0.8, `commit: of ${T.rolls} rolls aside at the last moment ${T.perfect} are perfect dodges with the switch off, ${T.perfectA} with it on`);
   assert(T.parry > 0 && T.parryA >= T.parry * 0.85, `commit: of ${T.parries} parries out of a run round him ${T.parry} meet the blow with the switch off, ${T.parryA} with it on (red and black ones cannot be parried)`);
   assert(T.jumps > 5 && T.jumpsA <= T.jumps * 0.7, `limbs: ${T.jumps} jumps -> ${T.jumpsA}`);

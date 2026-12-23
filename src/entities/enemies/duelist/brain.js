@@ -11,7 +11,7 @@ import { strikeGapFloor } from './strikeGap.js';
 import { airOn } from '../../../combat/air.js';
 import { slamStep } from './slam.js';
 import { commitOn, keepsLine, lineSense, rolledOut } from './commit.js';
-import { capTurn, faceOn, untilMet } from './facing.js';
+import { faceOn, leadRound } from './facing.js';
 
 /** The turns (rad) he tries off a blocked line when closing on the hero (Brain's movement: going round what stands). */
 const DETOUR = [0.6, 1.1, 1.6, 2.1];
@@ -193,6 +193,11 @@ function uAt(b, t) {
   if (s <= cock * W + H) return cock;
   return clamp(cock + (s - cock * W - H) / Math.max(1e-4, W), 0, 1);
 }
+/** The other way round: the move time at which beat b's windup gets to `u` (0..1), its holds included. */
+function timeAt(b, u) {
+  const t = b.start + u * b.W + (u > (b.def.cock ?? 0.8) ? b.H : 0);
+  return b.hl > 0 && t > b.hf ? t + b.hl : t;
+}
 /** Piecewise-linear [[u, v], ...] at u. */
 function track(keys, u) {
   if (!keys?.length) return 0;
@@ -363,17 +368,16 @@ export class DuelBrain {
   }
 
   /** Where the hero will be `secs` from now if he keeps moving (relative to him): leads every
-   *  step-in, windup track and dash, so a running hero is met, not chased. */
-  _lead(s, secs, out = this._ld) {
+   *  step-in, windup track and dash, so a running hero is met, not chased. `togo`: how long the boss turns yet. */
+  _lead(s, secs, out = this._ld, togo = Infinity) {
+    const d = this.d, k = clamp(secs, 0, 0.5);
     // (?face=a, facing.js: he is not led through the boss's own body, nor so far round that the boss turns away from him)
-    const d = this.d, face = faceOn() && d.position.y <= 0.6;
-    let k = clamp(secs, 0, 0.5);
-    if (face) k = untilMet(s, k, (d.radius ?? 0.45) + (d.game.player?.radius ?? 0.45));
+    if (faceOn() && d.position.y <= 0.6) return leadRound(s, k, (d.radius ?? 0.45) + (d.game.player?.radius ?? 0.45), togo, out);
     out.dx = s.dx + s.vx * k;
     out.dz = s.dz + s.vz * k;
     out.dist = Math.hypot(out.dx, out.dz);
     out.ang = Math.atan2(out.dx, out.dz);
-    return face ? capTurn(out, s.ang) : out;
+    return out;
   }
 
   // ---------------------------------------------------------------- frame
@@ -1591,7 +1595,7 @@ export class DuelBrain {
     if (line) s = lineSense(b, t, s, (this._cs ??= {}), d.game.player);
     const trackUntil = D.track ?? 0.75;
     const left = Math.max(b.impact - t, dt);
-    const L = s ? this._lead(s, left) : null;
+    const L = s ? this._lead(s, left, this._ld, timeAt(b, Math.min(1, trackUntil)) - t) : null;
     if (L && u < trackUntil && !this.leap) d.yaw = turnToward(d.yaw, L.ang, perPhase(this.T.move.trackTurn, d.phase) * dt);
     else if (L && line && b._spot && t < b.impact) {
       // (carried aside after he has stopped turning (Xin Yi's cartwheel), or a guard raised off his line: he turns onto the spot, or onto
