@@ -15,7 +15,8 @@ stand, and the only answers were the guard, the parry and the roll.
 
 **Decision.** `?commit=0|a` (`duelist/commit.js`, default `0`, awaiting the owner; read live; the Lab's LOOKS row):
 
-- **Up to the glint** he faces the hero himself, not the place the hero is running to. A hero who backs away is still led.
+- **Up to the glint** he faces the hero himself, not the place the hero is running to. One who backs away or runs in is still led along that
+  line, but never past the boss.
 - **From the glint** (0.35 s before the blow, COMBAT.md) he goes for the spot the hero stood on as it flashed. How far along that
   line the hero is, is still followed, so a step-in, a lunge or a dash goes as deep as before.
 - The spot, not his heading. The first version held the heading; Xin Yi's Turning Wheel, fired at the end of a cartwheel to the
@@ -33,7 +34,10 @@ stand, and the only answers were the guard, the parry and the roll.
 - **A roll at the last moment still earns its perfect dodge** (`rolledOut`). A blow is judged only when it finds the hero in its
   zone, so one that no longer follows him would pass a hero who rolls aside without ever asking him: the best answer in the game
   would earn nothing. A hero who is untouchable in a roll as the blow lands is judged where he left its line, as far along it as he
-  is now; the roll's own rules say what it is worth (perfect in the last 0.2 s, else a plain dodge). It can never hurt him.
+  is now; the roll's own rules say what it is worth (perfect in the last 0.2 s, else a plain dodge). It can never hurt him. It counts only if the
+  roll was under way as the blow landed and the blow could have reached him there: a roll begun after it has gone by, or behind the
+  cover that stops a beam, earns nothing.
+- **Only his aim is this.** A beat's own motion (`d.beatMotion`: a vanish, a strafe, a beam's mouth) is handed the hero as he really is.
 - **A beam runs from his real eyes or palm** (`duelist/beamLine.js`). Every figure is DRAWN leaning away from the camera
   (`player/model.js` `installLean`), so a boss's eyes are drawn about 1.1 m further up the screen than they are, his palm 0.7 m. No melee
   blow is judged from a drawn point. The beams were: The Stare, White Glare, Crossed Glare, Tian Lei's tides and Anselm's Absolution,
@@ -49,8 +53,16 @@ stand, and the only answers were the guard, the parry and the roll.
 - Running straight away saves no one. **[owner, 2026-11-12]** "it should sprint and catch up ... instead of the player able
   to kite it out easily": kept.
 
-So nothing a player does today stops working: stepping aside is one answer more. In `brain.js`, `_motion` asks `lineSense` for the hero as
+Standing, a guard, a parry, a roll and running straight away do what they do today; stepping aside is one answer more. In `brain.js`, `_motion` asks `lineSense` for the hero as
 the beat may see him, and the test of the blow asks `rolledOut` about the roll; the timing, reach, zone and damage of every blow are untouched, and the air watch (ADR-301) still reads the real hero.
+
+**What a review found** (a fresh reader, the same day; every one of these had passed all of the above):
+
+- Sent straight AT him, a hero was led past the boss, who spun round in the middle of his own warning (more than 30 degrees off at the
+  blow in 33 of 50). Half of it was the first version's own doing, half the game's (ADR-face-the-hero). Now 1 of 50.
+- Wen Yao's Fox-Fire Pounce flew past a hero who ran under it; Tian Lei's vanish no longer led the hero it follows, and Xin Yi's Iron Rain slid at
+  another pace, because a beat's own motion was handed the changed hero. All three are as before.
+- A roll behind cover, or begun after the blow, was called a perfect dodge.
 
 **Consequences.**
 
@@ -58,12 +70,13 @@ the beat may see him, and the test of the blow asks `rolledOut` about the roll; 
   at the glint 67 - 70 %; one who stands 100 %, one who runs away 96 %, as before. Arcs and rings move by 1 % at most.
 - A hero who stands still in the middle of a move's range is hit by the same blows at the same moments in every phase: all 145 moves
   with a straight blow (in one, Iron Rain, two slugs of a burst meet him a frame earlier; the beams, which now run through him, as often or once more).
-- A roll begun 0.03 - 0.17 s before a straight blow is a perfect dodge more often than today, whichever way it goes: aside 73 -> 93 %,
-  back 86 -> 86 %, in 86 -> 87 %; out of a run round him aside 64 -> 87 %, back 76 -> 82 %, in 74 -> 82 %. (Without `rolledOut` it was 50, 86,
-  86, 37, 6 and 64 %.)
-- A parry pressed 0.05 - 0.2 s before a straight blow, out of a run round him, meets it as often as today: 59 of 73 -> 58 of 71.
-- About one blow in four is a straight one (17 % with Varr Nihil to 36 % with Anselm). The fight does not fall apart: whole fights in
-  every phase against a hero who only circles and never guards, hits for every 100 blows 100 -> 89; one who sprints round him 92 -> 79.
+- A roll begun 0.03 - 0.17 s before a straight blow is a perfect dodge as often as today or more, whichever way it goes: aside 74 -> 93 %,
+  back 85 -> 85 %, in 84 -> 85 %; out of a run round him aside 65 -> 87 %, back 75 -> 81 %, in 70 -> 81 %; out of a run straight at him aside 42 -> 93 %,
+  back 41 -> 83 %, in 44 -> 81 %. (Without `rolledOut` the first six were 50, 86, 86, 37, 6 and 64 %.)
+- A parry pressed 0.05 - 0.2 s before a straight blow meets it as often as today out of a run round him, 76 -> 76 of 80, and more often out of a run straight at
+  him, 46 -> 80 of 80: today he has turned his back.
+- About one blow in four is a straight one (17 % with Varr Nihil to 39 % with Anselm). The fight does not fall apart: whole fights in
+  every phase against a hero who only circles and never guards, hits for every 100 blows 100 -> 88; one who sprints round him 92 -> 79.
   The air meter's bar (ADR-301) holds on all nine.
 - His pace holds: cues a minute, all four switches on, are within 5 % of today's in every phase of all nine (Anselm over 33 fights, the
   others over 8 - 9) and 1 % lower on average. Anselm, who has the most straight blows: 48.6 / 53.4 / 58.2 / 58.6 -> 46.6 / 52.7 / 57.3 /
@@ -72,7 +85,11 @@ the beat may see him, and the test of the blow asks `rolledOut` about the roll; 
   on 24 other fights today's Anselm misses 8 of 344 such checks, with everything on 14. The suites run `0`; the bars are measured
   again if `a` becomes the default. One more bar is a single fixed shot: Heaven-Splitting Tide no longer takes
   the top off that one butte; over 24 shots at six buttes it takes 40 tops where today's takes 42.
-- **From eight sides** (every move of every phase whose first blow is straight, 69 of them, 16 runs each): a hero who runs round him is hit 84 % of the time
+- **One who runs straight away** is caught in the open as before: whole fights in which he does nothing else, straight blows that hit him 90 -> 97 % at a run,
+  73 -> 71 % at a sprint. At the arena's edge he can only run along it, which is running round the boss: 77 -> 61 % and 40 -> 15 %. All blows together he is
+  hurt 24.5 -> 23.5 times a minute at a run, 9.2 -> 7.0 at a sprint (most of it Varr Nihil's). Moves that bring the boss out at his side, like Tian Lei's
+  Mirage, are the same case: to run on is to step aside.
+- **From eight sides** (every move of every phase whose first blow is straight, 70 of them, 16 runs each): a hero who runs round him is hit 84 % of the time
   today and 11 % with `a`; one who stands is hit from every side. The Stare found a hero who stood still from 6 of 8 sides, White Glare from 7
   (from 4 at 2.4 m), and a parry met The Stare from 2 of the 4 sides of the screen; with `a` 8 of 8, 8 of 8 and 4 of 4. The first tests
   only ever stood the hero straight up the screen, the one line on which the lean does not show.

@@ -18,7 +18,8 @@ it. The owner's word for it is a pop at a join. Traced to the first wrong frame,
   back after it. While a blow is held at its contact, that memory and the frame's time belong to the held pose.
 - `duelist/followTime.js`: a limb that would be yanked back faster than 20 m/s gets the time to come back at 13, taken from
   the hold of the next wind-up, never from its last approach to the hero.
-- `anim.js` `opts.feetRelease(fi)`: a foot leaves the floor over 0.1 s, never past the contact of a blow it strikes itself.
+- `anim.js` `opts.feetRelease(fi)`: a foot leaves the floor over 0.1 s, never past the contact of a blow it strikes itself. One that has further to go than a
+  step (0.14 m, the whole of it from 0.5 m on) to a spot near the floor is carried there in a step's arc, up to 12 cm high.
 - **His cloth is left as it was.** It reads the tried-out poses too, and that accident keeps a cape close behind him. The first
   version left them out: the Lord's cape swung wide at every blow and hid the body that strikes, on a film, with every number
   green. `HeroAnimator.update` has a fourth argument for it, `clothDt`.
@@ -31,9 +32,15 @@ it. The owner's word for it is a pop at a join. Traced to the first wrong frame,
 - No blow moves: 334 contacts of all nine, the same moment, the same place under his feet, the same 324 hits on a standing hero. In
   11 of them the striking hand or foot is drawn more than 2 cm from where it was, up to 76 cm along a fast blade's swing, as the
   contact search meets the hero a hundredth of a second later on the way.
+- **The feet skate less.** Over 549 moves of all nine, every phase, on the figures that ship, the feet are drawn 159 -> 90 m over the ground outside
+  a dash or a leap, and the moves with more than 0.3 m of it are 150 -> 86 (Shen Hui 35 -> 9, Varr Nihil 44 -> 28, Anselm 29 -> 7; Lu Wusheng 3 -> 6, in
+  his Three Steps of a Long Road). The first version had no arc, and Anselm's lunges drew the front foot 1.5 m along the floor at 1 - 3 cm: his moves past the
+  bar went 21 -> 43 in `tests/integration/bossMotionAll.mjs` (its older figures), now 21 -> 9.
+- By that test's other bars `a` is level or better too (Xin Yi's snaps 32 -> 13, Bai Wuji's 8 -> 2 and twisted legs 5 -> 2), but for one: Bai Wuji's Axe Heel in
+  phase 3 comes out with the left knee 15 cm further in one frame (its takes past the bar 3 -> 4). If `a` becomes the default, that file is written again.
 - PR 368 (`?bossBody=`, its `joins` piece) mends the first cause too, inside its own layer. With both on, both save and put back the
   same memory, one inside the other; which of the two stays is decided once the owner has picked there.
-- Three loops were used on this, as the animation rules allow. Blind readers of Xin Yi's Long Lesson no longer see its two worst
+- Three loops were used on this, as the animation rules allow, and a fourth for the arc. Blind readers of Xin Yi's Long Lesson no longer see its two worst
   jumps, and still see two smaller ones at the hits.
 - `tests/integration/clarity.mjs` holds the worst moves of each boss: the same contacts and hits, no jump longer than before,
-  the memory untouched by a pose tried out.
+  feet that are drawn no further over the ground, the memory untouched by a pose tried out.

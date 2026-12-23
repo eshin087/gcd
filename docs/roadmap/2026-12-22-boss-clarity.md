@@ -1,8 +1,9 @@
-## Boss fights: what the clarity pass left open (2026-12-22, claude/boss-clarity, ADR-fighters-apart, ADR-straight-line, ADR-limb-memory, ADR-straight-punch)
+## Boss fights: what the clarity pass left open (2026-12-22, claude/boss-clarity, ADR-fighters-apart, ADR-straight-line, ADR-face-the-hero, ADR-limb-memory, ADR-straight-punch)
 
 ### The owner's picks
 - [ ] `?apart=` today, `a` or `b`; then the strengths per boss (`APART_BOSS`) with their eye, not only the meter's
 - [ ] `?commit=` today or `a` (it also answers "Stepping aside should work on everyone" in the plan of PR 368)
+- [ ] `?face=` today or `a`: bosses that turn their back on a hero who runs at them. It makes them a little harder for one who charges in
 - [ ] `?limbs=` today or `a`; if PR 368's body is picked too, keep one of the two ways to save the limbs' memory
 - [ ] `?straight=` today or `a`
 - [ ] `?freeWrist=` today, `a` or `b` (Shen Hui, Varr Nihil; built with ADR-311, still waiting)
@@ -10,6 +11,8 @@
 ### Found by the measuring, not built
 - [ ] **If `?commit=` stays today's:** the beams that pass a hero who stands still (Halcyon's The Stare and White Glare, Anselm's Absolution) are a plain
       fault; fix them alone (`duelist/beamLine.js` without the switch)
+- [ ] **Running away along the arena's edge** is running round the boss, so with `?commit=a` a sprinter there is hurt 7 times a minute instead of 9 (Varr
+      Nihil loses most). If the owner finds bosses easier to run from, this is where to look first
 - [ ] **Straight blows a side-stepper cannot leave:** Grasp and Sever, Drawn Under and Crushing Dark (2.2 - 2.4 m across), Borrowed Wall
       (from behind him). They keep their line too; whether they should be narrower is the owner's question
 - [ ] **Shots thrown from too close touch gcd and do nothing.** The fairness rule (COMBAT.md: a shot announced less than 0.2 s before it lands
@@ -22,6 +25,8 @@
       purpose, so this is the owner's question first
 - [ ] **Held dead still before the blow:** 23 of 328 wind-ups stand 0.2 s or longer without a hair moving (PR 368's `hold` breathes in them)
 - [ ] **The jumps left:** 81 of 150. Xin Yi's spins (30), and the hold at a contact (17), which is the owner's pick and stays
+- [ ] **Feet that are pulled over the ground** by a body that leaves them behind (90 m over 549 moves with `limbs`, 159 today): Wen Yao's Under the
+      Willow, Varr Nihil's Veiled Hand and Starless Dirge, Tian Lei's Turning Kick. They need one more step in the move itself
 - [ ] **The cloth was not measured,** only the joints. On the film of Halcyon's Meteor his cape turns some 40 degrees in one frame as he starts
       down, with `limbs` and without. Read the capes frame by frame as the limbs were
 - [ ] **Other straight punches** of Tian Lei and Wen Yao, if the two are liked

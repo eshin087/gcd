@@ -5911,7 +5911,8 @@ data and a subclass with a few hooks.
   walking clip's guard. Subclass hooks: `_tint(M)`, `_setup()`
   (extra meshes, before batching), `_makeFx()`, `_makeBrain()`, `_bladeMaterials(dt, M)`, `_onHpZero()`
   (default: he dies), `brainFrame(dt)`, `afterPose(dt, act)`, `onImpact(beat, sense, act)`,
-  `onRelease(beat, sense, act)`, `onCast(beat, sense, act)`, `beatMotion(beat, u, sense, dt)`,
+  `onRelease(beat, sense, act)`, `onCast(beat, sense, act)`, `beatMotion(beat, u, sense, dt)` (every `sense` is the hero as he really is,
+  whatever a switch does to the aim),
   `onTransitionEnd(act)`, `clampTarget(point)`, and two for moves that depend on the level (ADR-111):
   `weigh(name, def, w, dist)` → the weight his AI gives the move right now (`brain._choose` calls it for
   every move it could pick; 0 = not now: no piece in reach) and `onActStart(act, opts)` → `false` when the
@@ -6273,7 +6274,8 @@ the blades), `mikiri` (a perilous red thrust: its hitPlayer passes `mikiri: true
 function read live: the u of the windup the close-in is done by; default the impact; Tian Lei's sweep, ADR-248). Hits are zones
 tested from his position and facing through each beat's active frames (`sector`, `line`, `ring`), one
 result per beat. The brain (brain.js) **leads** the hero: `_sense()` carries his velocity (`vel`,
-capped 9 m/s) and every step-in, windup track and dash aims at where he will be at the impact (with `?commit=a` a
+capped 9 m/s) and every step-in, windup track and dash aims at where he will be at the impact, at most 0.5 s ahead (`_lead`; with `?face=a`,
+ADR-face-the-hero, `duelist/facing.js`, no further than the boss's own body and at most 60 degrees to the side of where the hero is; with `?commit=a` a
 straight blow goes for the spot he stood on at its glint: `duelist/commit.js` `keepsLine`, `lineSense`, asked once in `_motion`; it comes to a raised guard or a live parry press as before,
 and `rolledOut`, in the test of the blow, still judges a hero who rolls out of it. A `selfHit` beam aims itself: it reads `b._spot`,
 and with the switch on it is judged from the real eyes or palm, `duelist/beamLine.js` `drawnOff(d, y, out)`: how far from its real place a
@@ -6327,7 +6329,8 @@ skips the trailing `rig.root.updateMatrixWorld(true)` when the caller immediatel
 passing `visual = false` defers purely secondary cloth, hair and streamer simulation (`_coat`,
 `_hair`, `_streamers`) to the final rendered step (`game.visualStep`); `clothDt` is the time the cloth moves by when it is not
 the limbs' (a pose held at its contact with `?limbs=a`). `opts.feetRelease(fi)` (s, a duelist's `?limbs=a`): how long foot `fi`
-takes from the floor to its clip as a rush or a leap takes him off it (0: in one frame, as before). `opts.freeHand` (the player only, never a duelist): the free hand's wrist, the sword
+takes from the floor to its clip as a rush or a leap takes him off it (0: in one frame, as before); with it, a foot that has further to
+go than a step to a spot near the floor is carried there in an arc. `opts.freeHand` (the player only, never a duelist): the free hand's wrist, the sword
 fingers, the gap-gated fist and the free elbow's `LOCK_REACH` (see Hands, above); `anim.freeHand`
 says which. Exported for other pose tables: `P, N, v3, to3, dirLerp, kf, guard, loco, turnTwist`
 (and, for the tests, `WRIST_L`, `OFF_SNAP`). A pilot

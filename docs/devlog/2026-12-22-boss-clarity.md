@@ -1,14 +1,14 @@
-## 2026-12-22 — Boss fights that are clearer and fairer, four switches (claude/boss-clarity, ADR-fighters-apart, ADR-straight-line, ADR-limb-memory, ADR-straight-punch)
+## 2026-12-22 — Boss fights that are clearer and fairer, five switches (claude/boss-clarity, ADR-fighters-apart, ADR-straight-line, ADR-face-the-hero, ADR-limb-memory, ADR-straight-punch)
 
 **The goal.** The owner, away from the PC: "what other improvements can you make to this game in terms of animation, models, and
 combat ... focus on polishing all the existing content and making the game feel legit, fun, good visual and combat clarity". A PR of
 its own, beside PR 368 (the bosses' body) and PR 369 (Halcyon), based on `main`, nothing on until the owner has picked.
 
-**How the four were chosen.** Eleven fights were filmed at the game's camera and every duelist's every move read: the light of the
+**How they were chosen.** Eleven fights were filmed at the game's camera and every duelist's every move read: the light of the
 letters, whether a wind-up shows, where each blow goes when the hero steps, how far each joint moves in each frame. Four things
 stood out for a player: boss and hero are equally dark in front of a brighter stage; a thrust turns after a hero who
 steps aside as surely as a sweep; limbs cross up to 1.3 m in one frame; and two of the owner's own notes (Snap Jab, Fox
-Bite) were still true. The models were looked at too and left alone.
+Bite) were still true. The models were looked at too and left alone. The fifth, `face`, came out of a review of the second.
 
 **What changed,** each behind its switch (default `0`, today's game):
 
@@ -16,15 +16,19 @@ Bite) were still true. The models were looked at too and left alone.
   bodies; `b` also turns the scenery down while the fight is on. Ten levels, not the wyrm's.
 - `?commit=a` (`duelist/commit.js`): from its glint on a straight blow goes for the spot the hero stood on. Wide swings, rings and leaps
   as before, and running straight away still saves no one. A roll out of it at the last moment is a perfect dodge whichever way it goes, and it still
-  comes to a raised guard or a parry: nothing a player does today stops working. The beams of Halcyon, Tian Lei and Anselm
+  comes to a raised guard or a parry. The beams of Halcyon, Tian Lei and Anselm
   run from their real eyes or palm (`duelist/beamLine.js`), so they reach a hero who stands still whichever way they are fired.
+- `?face=a` (`duelist/facing.js`): the aim of every blow stops at the boss's own body and looks at most 60 degrees ahead, so he no longer turns
+  his back on a hero who runs at him.
 - `?limbs=a` (`duelist/limbMemory.js`, `followTime.js`, `anim.js`): a pose only tried out leaves nothing behind, a yanked limb gets
-  the time to come back, a rush lets the feet go over 0.1 s.
+  the time to come back, a rush lets the feet go over 0.1 s, in a step's arc when they have far to go.
 - `?straight=a` (`duelist/straight.js`): Tian Lei's Snap Jab goes out and back on one line; Wen Yao's Fox Bite lands and is held
   with a long arm.
 
 **Measured** (today -> on): a straight blow hurts a hero who runs aside 81 - 85 % -> 7 - 11 %, one who sprints aside 70 -> 4 %; wide blows
-82 -> 82 %. About one blow in four is straight; whole fights against a hero who only circles: hits for every 100 blows 100 -> 89. A last-moment roll aside out of a straight blow is a perfect dodge 73 -> 93 % of the time. One-frame jumps in 174 moves 150 -> 81, the longest 133 -> 100 cm. Snap Jab side to side 49 -> 9 cm; Fox Bite's elbow at the blow
+82 -> 82 %. About one blow in four is straight; whole fights against a hero who only circles: hits for every 100 blows 100 -> 88. A last-moment roll aside out of a straight blow is a perfect dodge 74 -> 93 % of the time. His back turned on a hero who
+runs straight at him: before 44 - 47 % of the blows -> 0; a well-timed parry by that hero meets a wide blow 21 -> 94 % of the time. One-frame jumps in 174 moves 150 -> 81, the longest 133 -> 100 cm;
+feet drawn over the ground 159 -> 90 m over 549 moves. Snap Jab side to side 49 -> 9 cm; Fox Bite's elbow at the blow
 119 -> 158 - 166 degrees. All 334 contacts of the nine at the same moment with the same result with `limbs`. No cost to the frame.
 
 **What the numbers missed.**
@@ -53,10 +57,17 @@ Bite) were still true. The models were looked at too and left alone.
   to explain why it still caught a side-stepper: it was this. Test a blow from eight sides, and never judge a hit from a drawn point.
 - The eight sides found two more. Tian Lei's beams fixed their own line before the glint, and Varr Nihil's Chained Lightning was live one frame
   into the next bolt's turn, which swung it back over a hero who had stepped out of it.
+- **Nobody had run straight AT him.** A fresh reviewer did, and `commit` made him spin round in the middle of his own wind-up: led half a second ahead, a
+  hero who runs in ends up behind the boss. All my trials stood the hero still, ran him round or ran him away, and so do the pressure meters. With the
+  rule mended he still did it, on the wide blows, and so did the game before any of this: that is `face`. Send the hero in every direction.
+- The same review: a beat's own motion (`beatMotion`: a pounce, a vanish) was handed the changed hero and aimed itself wrong; a roll behind cover or
+  after the blow was called perfect; the look faded behind the pause menu. And `d.brain.stop?.()` in my own suite did nothing, because there
+  is no such method: a `?.` on a name that does not exist is a silent no.
 - The first strengths of `apart` looked right as numbers and did next to nothing at the game's camera.
-- With `limbs=a` Xin Yi's suite says his planted feet slide a third more. It builds the older figure; there a foot that was let go
-  jumped in one frame, which the measure skips, and now travels over six, which it counts. As the game ships, the feet of the nine slide
-  271 -> 250 m over all their moves. Measure what ships before believing a bar that was not made for it.
+- With `limbs=a` Xin Yi's suite said his planted feet slide a third more, and I put it down to the older figure it builds. Then every suite was run with
+  everything on, and `bossMotionAll` had Anselm's sliding moves at 43 for 21: a foot let go near the floor was drawn over the ground to a spot half a metre
+  on. A jump mended by spreading it over six frames is a skate. It is carried in an arc now, and all nine skate less than before. A bar that
+  goes red is read to its cause, also when the first excuse is true.
 
 **With the switches off** 130 of 132 pictures from eleven levels are the same to the pixel as before, and the other two the build before does not
 draw the same twice either; every fight goes the same way.
@@ -66,11 +77,11 @@ worst jumps of today's are not in the new one's notes, two smaller ones at the h
 ... arm at full reach". Snap Jab: "the arm then swings out to his left" -> "goes straight out at shoulder height and back". Neither
 punch has a wind-up they could read; that is in the plan.
 
-**Open.** The owner's five picks (`?freeWrist=`, built before, is on the same page). `docs/roadmap/2026-12-22-boss-clarity.md`.
+**Open.** The owner's six picks (`?freeWrist=`, built before, is on the same page). `docs/roadmap/2026-12-22-boss-clarity.md`.
 
-**Files:** `src/render/apart.js`, `src/entities/enemies/duelist/{commit,beamLine,limbMemory,followTime,straight}.js` (new);
+**Files:** `src/render/apart.js`, `src/entities/enemies/duelist/{commit,facing,beamLine,limbMemory,followTime,straight}.js` (new);
 `src/render/pipeline.js`, `src/main.js`, `src/entities/player/anim.js`, `duelist/{brain,duelist,realise,lookSwitch}.js`,
-`ascendant/{motion,kiBeam}.js`, `thousandFox/{limbs,moves}.js`, `halcyon/glare.js`, `falseSaint/arsenal.js`, `src/dev/labLooks.js`; `tests/{run,changed,changedcheck}.mjs`.
+`ascendant/{motion,kiBeam,tripo}.js`, `thousandFox/{limbs,moves}.js`, `halcyon/glare.js`, `falseSaint/arsenal.js`, `src/dev/labLooks.js`; `tests/{run,changed,changedcheck}.mjs`.
 
 **Tested by:** `node tests/integration/clarity.mjs .` (run.mjs `clarity 1/3 .. 3/3`), all nine duelists; the bosses' own suites with the
 switches off and on.

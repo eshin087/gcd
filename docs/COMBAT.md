@@ -3766,7 +3766,8 @@ movement, up to 0.5 s ahead) and checks what the blow can still reach. For the d
 step-in left and the dash not yet spent. For the wyrm it is how far from its root that kind of hit has ever met
 the hero: claws 10.6 m, bites 12.2, the overhead and the wing slam 13, the tail 11.5 - 15.8, wings 15.5 (the most
 measured, `whiff.mjs` GCD_WREACH). (With `?commit=a`, below, a duelist's straight blow is aimed at the hero himself, not
-ahead of him; this watch still leads him.) Past it by the margin (0.5 m; the wyrm 0.6) the blow is **not thrown**: no
+ahead of him; this watch still leads him. With `?face=a` the lead stops at the boss's own body: a hero who runs in is no longer
+"out of reach" behind his back.) Past it by the margin (0.5 m; the wyrm 0.6) the blow is **not thrown**: no
 glint, no hit, as an unthrown feint. The glint is the line (**[hard]**, rule 2): a blow whose cue has shown is
 always thrown, so a hero who leaves after the glint still sees that one blow land on empty air, but never the
 next. The later blows of a string are watched from the first frame of their windup. A counter and a flurry's
@@ -3843,7 +3844,7 @@ round him as surely as a sweep does, so what a wind-up looks like does not say w
 - a blow whose zone is a **line** (a thrust, a straight kick, a charge, a bolt or a shot along the floor) goes for the spot the hero
   stood on at its glint, wherever it is thrown from. How far along that line the hero is, is still followed, so the step-in and the
   dash go as deep as before. A step to the side is an answer;
-- up to the glint he faces the hero, not the place the hero runs to;
+- up to the glint he faces the hero, not the place the hero runs to (one who backs away or runs in is led along that line, never past the boss);
 - every straight blow, a move's first or the last of a string: one rule, so that a thrust means the same thing wherever it comes;
 - **arcs, rings, leaps, thrown and called things** are aimed as before: for a wide swing the answers stay the guard, the
   parry and the roll;
@@ -3851,8 +3852,10 @@ round him as surely as a sweep does, so what a wind-up looks like does not say w
   that is left). A parry out of a run round him works as often as today. The same for a hero the blow before has staggered: being
   thrown aside is no step aside;
 - **a roll at the last moment is a perfect dodge whichever way it goes**, though the blow no longer follows him: it is judged where he left
-  its line (`rolledOut`; a roll aside 73 -> 93 %, out of a run round him 64 -> 87 %);
-- a hero who runs **straight away** is caught as before (**[owner, 2026-11-12]**: he must not be kited);
+  its line (`rolledOut`; a roll aside 74 -> 93 %, out of a run round him 65 -> 87 %). A roll begun after the blow has gone by, or behind the cover
+  that stops a beam, earns nothing;
+- a hero who runs **straight away** is caught as before (**[owner, 2026-11-12]**: he must not be kited). At the arena's edge he can only run
+  along it, which is running round the boss, and there he gets away more often;
 - **a beam runs from his real eyes or palm** (`duelist/beamLine.js`). Every figure is drawn leaning away from the camera, his eyes about 1.1 m
   up the screen from where they are. Today Halcyon's eye beams, Tian Lei's tides and Anselm's cannon start from that drawn point: fired
   across the screen they run up to a metre beside their mark, and The Stare passes a hero who stands still from 2 of 8 sides;
@@ -3866,7 +3869,7 @@ round him as surely as a sweep does, so what a wind-up looks like does not say w
 | rings and landings (12) | as before | | | | |
 
 (Left / right. Thrown from 2.6 m, the hero doing one thing from the first frame of the wind-up.) About one blow in four is straight.
-Whole fights in every phase, hits for every 100 blows: a hero who only circles and never guards 100 -> 89, one who sprints round him
+Whole fights in every phase, hits for every 100 blows: a hero who only circles and never guards 100 -> 88, one who sprints round him
 92 -> 79. From eight sides, every move of every phase whose first blow is straight: a hero who runs round him is hit 84 -> 11 % of the time.
 
 **For a new move:** give a thrust `zone: { kind: 'line' }` and a sweep an arc, as they are drawn. That word now decides whether a
@@ -3874,6 +3877,20 @@ step to the side is an answer. These still catch him: a line drawn broad (the pu
 across; The Last Null, 7 m), a swept beam, a burst (Point Blank), copies on every side (The Thousand-Body Round), and Xin Yi's Borrowed Wall,
 which comes from behind him. **Judge no hit from `eyePoint`, `handPoint`, `tellPoint` or `partPoint`:** they say where a point is DRAWN; take the lean off
 first (`drawnOff`), and test a new blow from at least four sides of the screen. Straight up the screen the fault does not show.
+
+## He keeps facing a hero who comes at him (2026-12-22, ADR-face-the-hero; `?face=0|a`, `0` until the owner picks)
+*Kind:* a proposal behind a switch; its numbers are tuning. The nine duelists, every kind of blow.
+
+**Today** a duelist aims at where the hero will be in up to half a second, as if nothing stood in between. For a hero who runs at him that is a
+spot behind the boss's own back, so he turns away from the hero in the middle of his wind-up: in 4 of 10 blows at a run and 8 of 10 at a sprint, for up to
+1.9 s, and most of those miss.
+
+**With `a`** the aim stops where the hero would run into the boss, and never looks more than 60 degrees ahead of where he is. His back is turned in 0 - 2 %. A
+hero who runs in without a guard is hit about a tenth more often in a whole fight (107 -> 118 for every 100 blows at a run, 93 -> 93 at a sprint); one who
+stands, backs away or circles sees no change. And his answers count again: a parry pressed in time out of a run straight at him met a wide blow in 21 % of the
+trials today, in 94 % with `a`.
+
+**For a new blow:** try it at a hero who runs straight in as well.
 
 ## The slam: a blow throws him into the set (2026-12-05, ADR-arena-throws; `?slam=a`, on by default, the owner's pick; `?slam=0` off)
 *Kind: **[owner, 2026-12-05: the slam] both blows throw him, on by default** (the charged cleave and the riposte's
