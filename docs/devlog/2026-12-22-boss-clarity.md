@@ -76,6 +76,9 @@ worst jumps of today's are not in the new one's notes, two smaller ones at the h
 ... arm at full reach". Snap Jab: "the arm then swings out to his left" -> "goes straight out at shoulder height and back". Neither
 punch has a wind-up they could read; that is in the plan.
 
+**Also fixed (its own commit, the same lines as in PR 368).** Training's free fight (`?show=fight`) held the boss's own attacks for 99 s. The links
+of this review start free fights, so the fix is here as well; whichever of the two merges second drops its line in `changes/`.
+
 **Open.** The owner's six picks (`?freeWrist=`, built before, is on the same page). `docs/roadmap/2026-12-22-boss-clarity.md`.
 
 **Files:** `src/render/apart.js`, `src/entities/enemies/duelist/{commit,facing,beamLine,limbMemory,followTime,straight}.js` (new);
