@@ -350,10 +350,11 @@ export class AscTripo {
     // the clips go over the pose right after the animator's every pose (and the CONTACT re-pose), before the duelist
     // reads the joints for his gameplay points
     const anim = d.anim, up = anim.update.bind(anim);
-    anim.update = (dt, live, visual) => {
-      const out = up(dt, live, visual);
+    // (the frame's time once, with the live pose: held at a contact under `?limbs=a` that pose is handed none of it, and says so in `clothDt`)
+    anim.update = (dt, live, visual, clothDt = dt) => {
+      const out = up(dt, live, visual, clothDt);
       try {
-        this._overPose(live ? fin(dt) : 0);
+        this._overPose(live ? fin(clothDt) : 0);
       } catch (e) {
         if (!this._warned) console.warn('tripo clip', e), (this._warned = true);
       }

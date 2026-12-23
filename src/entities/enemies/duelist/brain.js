@@ -11,6 +11,7 @@ import { strikeGapFloor } from './strikeGap.js';
 import { airOn } from '../../../combat/air.js';
 import { slamStep } from './slam.js';
 import { commitOn, keepsLine, lineSense, rolledOut } from './commit.js';
+import { capTurn, faceOn, untilMet } from './facing.js';
 
 /** The turns (rad) he tries off a blocked line when closing on the hero (Brain's movement: going round what stands). */
 const DETOUR = [0.6, 1.1, 1.6, 2.1];
@@ -364,12 +365,15 @@ export class DuelBrain {
   /** Where the hero will be `secs` from now if he keeps moving (relative to him): leads every
    *  step-in, windup track and dash, so a running hero is met, not chased. */
   _lead(s, secs, out = this._ld) {
-    const k = clamp(secs, 0, 0.5);
+    // (?face=a, facing.js: he is not led through the boss's own body, nor so far round that the boss turns away from him)
+    const d = this.d, face = faceOn() && d.position.y <= 0.6;
+    let k = clamp(secs, 0, 0.5);
+    if (face) k = untilMet(s, k, (d.radius ?? 0.45) + (d.game.player?.radius ?? 0.45));
     out.dx = s.dx + s.vx * k;
     out.dz = s.dz + s.vz * k;
     out.dist = Math.hypot(out.dx, out.dz);
     out.ang = Math.atan2(out.dx, out.dz);
-    return out;
+    return face ? capTurn(out, s.ang) : out;
   }
 
   // ---------------------------------------------------------------- frame
@@ -1582,7 +1586,8 @@ export class DuelBrain {
   _motion(b, t, dt, s) {
     const d = this.d, D = b.def, u = uAt(b, t);
     // (?commit=a, commit.js: a straight blow faces the hero himself, and from the glint on goes for the spot he stood on)
-    const line = !!s && commitOn() && keepsLine(b);
+    // (his aim only: the beat's own motion below gets the hero as he is)
+    const line = !!s && commitOn() && keepsLine(b), hero = s;
     if (line) s = lineSense(b, t, s, (this._cs ??= {}), d.game.player);
     const trackUntil = D.track ?? 0.75;
     const left = Math.max(b.impact - t, dt);
@@ -1643,7 +1648,7 @@ export class DuelBrain {
     }
     if (D.leap) this._leap(b, u, s);
     else if (D.lift) d.position.y = Math.max(0, track(D.lift, u));
-    d.beatMotion?.(b, u, s, dt);
+    d.beatMotion?.(b, u, hero, dt);
     d.groundVelSet((d.position.x - x0) / Math.max(dt, 1e-4), (d.position.z - z0) / Math.max(dt, 1e-4));
   }
 

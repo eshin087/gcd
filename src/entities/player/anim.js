@@ -4732,6 +4732,11 @@ export class HeroAnimator {
         cur[i + 1] = lerp(fin(F.ry, ANK), dy, e);
         cur[i + 2] = lerp(F.rz, dz, e);
         cur[iy] = F.ryaw + wrapAngle(dyaw - F.ryaw) * e;
+        if (this.feetRelease && this.feetRelease(fi) > 0) {
+          // (far to go to a spot near the floor: carried there in a step's arc, not drawn over the ground; a kick is above it)
+          const far = clamp((Math.hypot(dx - F.rx, dz - F.rz) - S.at) / (S.drag - S.at), 0, 1);
+          cur[i + 1] = Math.max(cur[i + 1], ANK + Math.sin(Math.PI * F.s) * (S.lift[0] + S.lift[1]) * far);
+        }
         if (F.s >= 1) F.mode = 2;
       } else if (F.mode === 1) {
         F.s = Math.min(1, F.s + dt / F.dur);

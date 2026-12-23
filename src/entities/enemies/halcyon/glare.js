@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { clamp, wrapAngle, turnToward } from '../../../core/math.js';
 import { TELL, RESULT, DEFENSE, GUARD, facingDelta } from '../../../combat/rules.js';
 import { perPhase } from '../duelist/realise.js';
-import { commitOn } from '../duelist/commit.js';
+import { commitOn, rolledOff } from '../duelist/commit.js';
 import { drawnOff } from '../duelist/beamLine.js';
 
 // Halcyon's eyes (ADR-160; COMBAT.md → "Halcyon"): heat from two points at his eyes. Tian Lei's beam
@@ -394,8 +394,8 @@ export class Glare {
     }
     if (B.kind === 'stare') {
       if (!B.first && B.t <= this.T.active + 0.05) {
-        // (?commit=a: a roll out of it at the last moment is judged as if it had followed him: commit.js rolledOut)
-        if (inside || (commitOn() && B.beat?._spot && p.state === 'roll' && p.isInvulnerable?.())) {
+        // (?commit=a: a roll out of it at the last moment is judged as if it had followed him: commit.js)
+        if (inside || rolledOff(B.beat, p, B.t, gx, gz, B.dx, B.dz, len)) {
           B.first = true;
           this._firstContact(p);
         }

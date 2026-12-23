@@ -18,7 +18,8 @@ import { lookOf } from './lookSwitch.js';
 //   2. TOO LITTLE TIME TO DRAW BACK (followTime.js, the same switch).
 //   3. LET GO ALL AT ONCE. As a rush passes 9 m/s, or a leap leaves the floor, the feet are the clip's (anim.js
 //      _feetClip): a foot still standing half a metre behind him was there in one frame. It swings there over RELEASE s,
-//      and one that comes down before it has arrived swings on to its place instead of being planted short and pulled.
+//      in a step's arc where the way is long and near the floor (drawn straight there it skated), and one that comes
+//      down before it has arrived swings on to its place instead of being planted short and pulled.
 //
 // Where and when a blow lands never moves: the contact's own pose is drawn as before. '0' = as before. The headless suites
 // have no page: '0'.

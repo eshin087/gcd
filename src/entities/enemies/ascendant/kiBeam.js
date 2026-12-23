@@ -4,7 +4,7 @@ import { CONFIG } from '../../../core/config.js';
 import { TELL, RESULT, DEFENSE, GUARD, facingDelta } from '../../../combat/rules.js';
 import { RING } from '../../../world/skybreakRing.js';
 import { perPhase } from '../duelist/realise.js';
-import { commitOn } from '../duelist/commit.js';
+import { commitOn, rolledOff } from '../duelist/commit.js';
 import { drawnOff } from '../duelist/beamLine.js';
 import { FORM_POSES } from './poses.js';
 import { MOVES } from './moves.js';
@@ -298,8 +298,8 @@ export class BeamMoves {
     if (p?.alive && p.position) {
       const inside = this._inStrip(p.position.x, p.position.z, B.len, B.w);
       if (!B.first && B.t <= this.T.active + 1e-6 + dt * 0.5) {
-        // (`?commit=a`: a roll out of it at the last moment is judged as if it had followed him: commit.js rolledOut)
-        if (inside || (commitOn() && B.beat?._spot && !great && B.kind !== 'sweep' && p.state === 'roll' && p.isInvulnerable?.())) {
+        // (`?commit=a`: a roll out of it at the last moment is judged as if it had followed him: commit.js)
+        if (inside || (!great && B.kind !== 'sweep' && rolledOff(B.beat, p, B.t, B.rx, B.rz, B.dx, B.dz, B.len))) {
           B.first = true;
           this._firstContact(p);
           if (B.phase !== 'lit') return; // (the clash)

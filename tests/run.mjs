@@ -147,7 +147,7 @@ const TASKS = [
   ['bossmotion 1/3', ['tests/integration/bossMotionAll.mjs', '.', 'lord,saint,fox'], {}, 164],
   ['bossmotion 2/3', ['tests/integration/bossMotionAll.mjs', '.', 'duel,veil,city'], {}, 94],
   ['bossmotion 3/3', ['tests/integration/bossMotionAll.mjs', '.', 'woke,asc,sheath'], {}, 80],
-  // the fights' clarity switches (?apart=, ?commit=, ?limbs=, ?straight=): what each does and what it may not touch
+  // the fights' clarity switches (?apart=, ?commit=, ?face=, ?limbs=, ?straight=): what each does and what it may not touch
   // (est 1 each, on purpose, like whiff below: the deal of the heavy suites stays as it is)
   ['clarity 1/3', ['tests/integration/clarity.mjs', '.', 'switches,ash,ring,veil'], {}, 1],
   ['clarity 2/3', ['tests/integration/clarity.mjs', '.', 'starless,fox,code'], {}, 1],

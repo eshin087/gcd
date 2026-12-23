@@ -421,7 +421,8 @@ async function boot() {
     // boss is fought (real time: a hit's freeze never holds the light half way)
     {
       const u = pipeline.asciiMat?.uniforms;
-      if (u?.uApart) apartStep(apart, u.uApart.value, u.uApart2.value, level.id, game.state === 'boss', game.frameDt);
+      // (behind the pause menu it waits as it is: no time passes for it)
+      if (u?.uApart) apartStep(apart, u.uApart.value, u.uApart2.value, level.id, game.state === 'boss', game.state === 'paused' ? 0 : game.frameDt);
     }
   };
 
