@@ -78,12 +78,12 @@ the beat may see him, and the test of the blow asks `rolledOut` about the roll; 
 - About one blow in four is a straight one (17 % with Varr Nihil to 39 % with Anselm). The fight does not fall apart: whole fights in
   every phase against a hero who only circles and never guards, hits for every 100 blows 100 -> 88; one who sprints round him 92 -> 79.
   The air meter's bar (ADR-301) holds on all nine.
-- His pace holds: cues a minute, all four switches on, are within 5 % of today's in every phase of all nine (Anselm over 33 fights, the
-  others over 8 - 9) and 1 % lower on average. Anselm, who has the most straight blows: 48.6 / 53.4 / 58.2 / 58.6 -> 46.6 / 52.7 / 57.3 /
-  58.6. (Nine fights had said - 8 % in his phase 4. It was chance: count thirty before believing a few percent.) The suites' pace bars
-  sit close to three fixed fights, and nine of their checks fall just under with everything on (Wen Yao, Tian Lei, the Lord, Anselm);
-  on 24 other fights today's Anselm misses 8 of 344 such checks, with everything on 14. The suites run `0`; the bars are measured
-  again if `a` becomes the default. One more bar is a single fixed shot: Heaven-Splitting Tide no longer takes
+- His pace holds: cues a minute, all five switches of the pass on, are within 5 % of today's in every phase of all nine (Anselm over 33
+  fights, Tian Lei over 32, the others over 8) and 1 % lower on average. Anselm, who has the most straight blows: 48.6 / 53.4 / 58.2 /
+  58.6 -> 47.1 / 52.0 / 57.5 / 57.8. (Nine fights had said - 8 % in his phase 4, eight - 6 % in Tian Lei's third form. It was chance:
+  count thirty before believing a few percent.) The suites' pace bars sit close to three fixed fights, and five of their checks fall
+  just under with everything on (Xin Yi, Wen Yao, the Lord). They do on other fights today too: of 1268 such checks today's game misses
+  30, everything on 47. The suites run `0`; the bars are measured again if `a` becomes the default. One more bar is a single fixed shot: Heaven-Splitting Tide no longer takes
   the top off that one butte; over 24 shots at six buttes it takes 40 tops where today's takes 42.
 - **One who runs straight away** is caught in the open as before: whole fights in which he does nothing else, straight blows that hit him 90 -> 97 % at a run,
   73 -> 71 % at a sprint. At the arena's edge he can only run along it, which is running round the boss: 77 -> 61 % and 40 -> 15 %. All blows together he is

@@ -69,8 +69,7 @@ feet drawn over the ground 159 -> 90 m over 549 moves. Snap Jab side to side 49 
   on. A jump mended by spreading it over six frames is a skate. It is carried in an arc now, and all nine skate less than before. A bar that
   goes red is read to its cause, also when the first excuse is true.
 
-**With the switches off** 130 of 132 pictures from eleven levels are the same to the pixel as before, and the other two the build before does not
-draw the same twice either; every fight goes the same way.
+**With the switches off** 132 of 132 pictures from eleven levels are the same to the pixel as before; every fight goes the same way.
 
 **Read blind.** Six readers, one a version, who knew neither the move nor that there were two. Xin Yi's Long Lesson: the two
 worst jumps of today's are not in the new one's notes, two smaller ones at the hits are. Fox Bite: "flat, then a small upward hook" -> "a flat line

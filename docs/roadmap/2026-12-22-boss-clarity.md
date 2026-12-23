@@ -27,6 +27,11 @@
 - [ ] **The jumps left:** 81 of 150. Xin Yi's spins (30), and the hold at a contact (17), which is the owner's pick and stays
 - [ ] **Feet that are pulled over the ground** by a body that leaves them behind (90 m over 549 moves with `limbs`, 159 today): Wen Yao's Under the
       Willow, Varr Nihil's Veiled Hand and Starless Dirge, Tian Lei's Turning Kick. They need one more step in the move itself
+- [ ] **Together with the bosses' bodies (PR 368, `?bossBody=`) and Halcyon's moves (PR 369):** tried in one tree. With every switch off each side's own
+      tests pass; with all of them on every blow lands when and where it did, the aim rules hold on the new bodies, and the frames in which a limb jumps
+      (every phase 1 attack of the nine) are 195 today, 132 with the bodies, 103 with `limbs`, 102 with both. Seven files clash. Where a clip brings its
+      own step numbers (`S.ease`, PR 368) its way off the floor wins and `feetRelease` stands aside. Varr Nihil and Bai Wuji then jump as they do with
+      the bodies alone (28 and 16 frames, with `limbs` alone 20 and 11): look there first
 - [ ] **The cloth was not measured,** only the joints. On the film of Halcyon's Meteor his cape turns some 40 degrees in one frame as he starts
       down, with `limbs` and without. Read the capes frame by frame as the limbs were
 - [ ] **Other straight punches** of Tian Lei and Wen Yao, if the two are liked
