@@ -76,6 +76,7 @@ traced to the first wrong frame. The causes are shared, in the duelist engine, n
   glare, Anselm's guns), so their start moves by a few centimetres.
 - A fight with `turn`, `joins` or `ground` on drifts from the same fight without them after some seconds (the hero's
   cut lands a frame earlier or later): the plain pose itself then differs a little. Rules, clocks and damage do not.
+- It costs 0.03 - 0.04 ms of script a frame in a fight (Shen Hui, Anselm), and no draw call, triangle or shader.
 - Not reached by it: the wyrm and the Hauler (their own rigs), Wen Yao's paper selves, the poses themselves. What is
   still open is in `docs/roadmap/2026-12-22-boss-body.md`.
 - **The built page never started with this branch in it,** with every test green and no error on the page: `realise.js` imported
