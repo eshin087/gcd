@@ -416,6 +416,30 @@ export const FIGHT = Object.freeze({
 });
 
 /**
+ * He comes in (ADR-hal-touch; `?show=approach`): a duelist's footwork and no attack, for a review link that has to land on
+ * his walk. The hero is stood 9 m off, then his AI goes on with no move chosen (`gapT` held, as the film tool's `walk` does): he
+ * comes in and goes round the hero, and the loop stands the hero 9 m off again. Found by id, not in `SITUATIONS`.
+ */
+const APPROACH_SECS = 4;
+export const APPROACH = Object.freeze({
+  id: 'approach', cat: 'FREE PLAY', name: 'He comes in', boss: 'duel', god: true, clear: true, dist: 9, tail: 0, max: APPROACH_SECS + 1, answer: 'none', expect: [],
+  desc: 'He comes in from 9 m and goes round you, and never attacks; then you stand 9 m off again.',
+  at: (T) => { // (from the middle: he has his 9 m whichever way he looks)
+    if (!T.d) return;
+    T.d.position.x = 0;
+    T.d.position.z = 0;
+  },
+  go: (T) => T.d?.debug?.setAI?.(true),
+  tick: (T) => {
+    const b = T.d?.brain;
+    if (!b) return;
+    b.gapT = 99;
+    if (b.counter) b.counter.pending = false;
+  },
+  until: (T) => T.t > APPROACH_SECS,
+});
+
+/**
  * The slam's dummy (ADR-arena-throws; `?show=slam&slam=a`): the target dummy stood `SLAM_GAP` m in front of the
  * standing piece of the set nearest the arena's middle (a pillar, a colossus, a car ...), facing in, the hero in
  * front of him: hold HEAVY to the full charge and let go to throw him into it. Each run stands the world again.
@@ -574,6 +598,7 @@ export class Training {
     if (id === DUMMY.id) return DUMMY;
     if (id === LASTCUT.id) return LASTCUT;
     if (id === FIGHT.id) return FIGHT;
+    if (id === APPROACH.id) return bossKinds(this.game).has(APPROACH.boss) ? APPROACH : null;
     if (id === SLAM_DUMMY.id) return SLAM_DUMMY;
     if (id === SLAM_RIPOSTE.id) return SLAM_RIPOSTE;
     return this.list().find((s) => s.id === id) ?? null;

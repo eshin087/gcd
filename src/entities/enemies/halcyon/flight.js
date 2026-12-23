@@ -126,6 +126,12 @@ export class Flight {
       this._landT = 0;
       return;
     }
+    // (`?halTouch=a|b`: in footwork the landing is touch.js's)
+    if (d.mode === 'foot' && d.touch?.o && !d.touch.fresh) {
+      this.landed = d.touch.st === 'down';
+      this._landT = 0;
+      return;
+    }
     const v = d.pilot?.groundVel, pl = this.game?.player?.position;
     const sp = v ? Math.hypot(fin(v.x), fin(v.z)) : 0, dist = pl ? Math.hypot(pl.x - d.position.x, pl.z - d.position.z) : Infinity;
     if (d.mode === 'act') {
@@ -192,7 +198,8 @@ export class Flight {
       let ez = halZipOn() && this.T.zip ? Math.max(F.ease, this.T.zip.lift) : F.ease;
       if ((halLandOn() && want > p.y && p.y < F.hover * 0.8) || d.brain.act?.def?.halClip) ez = Math.max(ez, this.T.land?.liftEase ?? ez);
       const k = 1 - Math.exp(-dt * (want < p.y ? ez * 1.6 : ez));
-      p.y += (want + bob - p.y) * k;
+      // (`?halTouch=a|b`: in footwork he climbs, comes down and lands by touch.js)
+      if (!d.touch?.height(dt, want + bob)) p.y += (want + bob - p.y) * k;
       if (!(p.y >= 0)) p.y = 0;
     }
     d.state = d.mode === 'act' && p.y > 1.5 ? 'airborne' : d.state === 'airborne' ? 'combat' : d.state;

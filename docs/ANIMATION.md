@@ -226,6 +226,29 @@ snaps. Check your reading against their eye early, with a film of what you think
     1290 -> 1428; Bai Wuji, Xin Yi and Halcyon improve). A better form would hold the striking hand's path in his
     own frame while the chest leads. **[owner, 2026-11-29: the boss motion default]** kept `a` (the repairs) over `b`;
     the overlap was not turned down as an idea, only its plain form, for the defects above.
+- *Halcyon: the approach ("bad, stiff") and the Backhand ("stiff, hard to read, broken anatomy")* (the owner, 2026-11-30; traced
+  2026-12-22, ADR-hal-touch, ADR-hal-backhand; the owner's picks the same day, `?halTouch=b`, `?halBackhand=b`):
+  - **A pose read off a velocity jumps when the velocity steps.** His root went from 22 to 7 m/s, turned by 66 degrees, in one
+    frame; the lean is a function of it and the legs hang from the lean: an ankle 1.36 m in that frame. Give the ROOT an acceleration
+    and the lean a spring; smoothing the joints afterwards only smears the jump over the feet.
+  - **A foot planner plants on whatever height he has.** Off the floor it must be told so (`pilot.aloft`): it lets both feet go, and
+    takes them up afresh from where they are at the touch-down.
+  - **A foot that changes what it is aiming at jumps in speed even where it does not in place.** From the brake to the floor each foot
+    flies ONE curve, from where it was and at the speed it had (Hermite), not a blend of two poses.
+  - **Write an arm as an arm.** Keyed as a hand's place with a pole, the wind-up's elbow is whatever is left over (here: folded on the
+    chest, behind his own back). Keyed as the upper arm's and the forearm's directions, the pose is the one you drew; solve the
+    hand and the pole from them.
+  - **A cape hides everything behind it, and his own body everything before it.** From the side the wound-up arm must stand ahead of
+    the face or over the head; from the front, which the fixed camera sees whenever the hero is below him, it must stand out to
+    the side. A fist by the far ear did the first and not the second, and counting the arm's visible pixels called it better:
+    measure how far the fist reaches OUT of his outline in the game's picture, from all four sides (`halMotion.mjs` `clear`).
+  - **A bait hold that must live:** give the key at the cock one field that does not matter (`flat`). The realiser's hold repeats
+    only that key's fields; all others run on through it to the next key.
+  - **A loose piece of skin on two bones is a blade.** A trim piece half on the shin and half on the cape stretched 14 cm to 0.9 m.
+    Look for triangles that grow, not only for joints that jump.
+  - **A walk that swings the hips must turn the shoulders against them.** `duelLoco` takes the hero's hip swing and leaves out his
+    counter-turn, so a duelist's hips, chest and eyes go 20 degrees to and fro together: he walks as one block. Repaired for
+    Halcyon under `?halTouch=` only (`halcyon/poses.js` `hipSwing`); the other duelists still have it.
 - *A duelist's free hand: "the left hand anatomy is wrong and clipping through the chest"* (the owner on Shen Hui's
   Plum Thrust and walk and Varr Nihil's Starless Lunge, 2026-11-30; ADR-311). **Two shared causes:**
   - **No wrist.** The loose hand was built on the forearm joint, so it only continued the forearm's line: a flat
