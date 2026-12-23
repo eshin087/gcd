@@ -118,7 +118,11 @@ export const TUNING = {
     // density, chains and gaps above it runs at x1.04 in the mean (x1.03 - 1.07 per seed): phase 3
     // must never be the slower one
     // (P1 48.1, P2 61.2, P3 63.9 cues a minute; seeds 4242, 7, 99 x 120 s)
-    meter: { ramp: [1, 0.95, 0.85], rampMean: [1, 1.0, 0.9], minRate: [42, 46, 46], maxGap: [4.6, 4.4, 4.4] },
+    // (2026-12-23, ADR-face-the-hero, as Shen Hui's: thirty fights of 120 s a phase without his aim round his own body and the
+    // cleaner limbs, thirty with them: 48.2 -> 48.3, 56.3 -> 58.0, 58.7 -> 59.4 cues a minute, one fight 3 - 4 either way; the longest
+    // gap 5.40 / 4.57 / 3.80 s. One fight's ceilings are the worst of the sixty (they were three fixed fights' luck); `meanRate` holds
+    // the three fights' mean, two and a half of its own swings under the thirty's)
+    meter: { ramp: [1, 0.95, 0.85], rampMean: [1, 1.0, 0.9], meanRate: [44, 53, 54], minRate: [41, 46, 46], maxGap: [5.4, 4.6, 4.4] },
   },
   punish: { weight: 4 },
   fullDeflect: { minHits: 5, posture: 70 },

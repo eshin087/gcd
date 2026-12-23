@@ -3243,7 +3243,18 @@ async function scenarioWin() {
 }
 
 // ================================================================== scenario: pressure
+const { WRIST_L } = await imp('src/entities/player/anim.js');
+/** His empty hand, frame by frame (ADR-311): how far its wrist turned from the forearm's line (`least`: the smallest |w| of
+ *  its turn, 1: rigid) and the frames in which it was past a hand's range (anim.js WRIST_L, 3 degrees of room). */
+function freeHandOf(rig, o = { least: 1, past: 0 }) {
+  const w = rig.arms.L.wrist, e = w.rotation, m = 3 * Math.PI / 180, L = WRIST_L;
+  o.least = Math.min(o.least, Math.abs(w.quaternion.w));
+  if (!(e.x > L.rad - m && e.x < L.uln + m && e.y > L.pro - m && e.y < L.sup + m && e.z > L.flex - m && e.z < L.ext + m)) o.past++;
+  return o;
+}
+
 async function scenarioPressure() {
+  const { setLook } = await imp('src/entities/enemies/duelist/lookSwitch.js');
   out('\n== scenario PRESSURE (he never cuts at air; he runs a kiting hero down; strings stop; a flask is punished) ==');
   const G = build();
   duel(G, { dist: 3, ai: true });
@@ -3256,19 +3267,20 @@ async function scenarioPressure() {
   // with, scenario STREAK, holds the world still while the hero cuts)
   p.debug.noRiposte = true;
   G.defend = makeDefender(G);
-  let flashes = 0, wMin = 1;
+  let flashes = 0;
+  const hand = freeHandOf(d.rig);
   const h0 = G.hits.length;
   G.watch = (n, e) => { if (n === 'combat:flash' && e?.source === 'dragon' && e.tell !== TELL.RED && e.tell !== TELL.BLACK && e.attack !== 'ashCrescent' && !e.hazard) flashes++; };
   run(G, 60, (GG) => {
     input.axis = { x: 0, y: 0 };
     game.mouseGround.set(d.position.x, 0, d.position.z);
     GG.defend.act();
-    wMin = Math.min(wMin, Math.abs(d.rig.arms.L.wrist.quaternion.w));
+    freeHandOf(d.rig, hand);
   });
-  // (his free hand stays a duelist's: rigid on the forearm, no sword fingers; anim.js opts.freeHand
-  // is the hero's alone)
-  assert(d.anim.freeHand === false && d.rig.offHand?.fingers === undefined && p.anim.freeHand === true && wMin > 0.99999,
-    `through 60 s of his strings his free wrist never turns (|w| ≥ ${wMin.toFixed(6)}) and he has no sword fingers (the hero's free hand alone)`);
+  // (his empty hand stays a duelist's: no sword fingers, no hand of its own keys; anim.js opts.freeHand is the hero's alone.
+  // It hangs on a wrist that turns, inside a hand's range: the owner's pick `?freeWrist=b`, ADR-311; rigid under 0: below)
+  assert(d.anim.freeHand === false && d.rig.offHand?.fingers === undefined && p.anim.freeHand === true && hand.least < 0.98 && hand.past === 0,
+    `through 60 s of his strings his free wrist turns up to ${(2 * Math.acos(hand.least) * 180 / Math.PI).toFixed(0)}°, past a hand's range in ${hand.past} frames, and he has no sword fingers (the hero's free hand alone)`);
   G.watch = null;
   G.defend = null;
   p.debug.noRiposte = false;
@@ -3356,6 +3368,15 @@ async function scenarioPressure() {
     return !!punished;
   });
   assert(!!punished && punished.t < 1.4, `a flask drunk 7 m away is punished: ${punished ? `${punished.name} after ${punished.t.toFixed(2)} s` : 'nothing'} (his breather was 4 s)`);
+  // (5) `?freeWrist=0`: the empty hand rigid on the forearm, as before the pick
+  setLook('freeWrist', '0');
+  const G0 = build();
+  duel(G0, { dist: 3, ai: true });
+  G0.game.player.debug.god = true;
+  const stiff = freeHandOf(G0.game.dragon.rig);
+  run(G0, 12, () => freeHandOf(G0.game.dragon.rig, stiff));
+  setLook('freeWrist', null);
+  assert(stiff.least > 0.99999, `?freeWrist=0: his free wrist never turns (|w| ≥ ${stiff.least.toFixed(6)})`);
   return G;
 }
 

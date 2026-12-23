@@ -59,6 +59,10 @@ It was shown as a choice and not made as a plain fix because it changes how hard
   0.05 - 0.2 s before a wide first blow met it in 21 % of the trials, now in 94 % (348 of them); before a straight one 46 -> 80 of 80. A roll begun
   0.03 - 0.17 s before it is a perfect dodge 17 - 22 -> 80 - 93 % of the time for the wide ones, 41 - 44 -> 67 - 84 % for the straight ones. Standing or
   circling, every one of these numbers is the same with and without.
+- **The rhythm is the same.** Sixty fights a boss (Wen Yao, Varr Nihil, Halcyon; 120 s a phase), thirty without this and the cleaner limbs, thirty with them:
+  cues a minute within 1 % in nine of the ten phases, Halcyon's second 56.3 -> 58.0 (3 %); the longest gap as before. Three of the pace meters' limits sat
+  at the edge of three fixed fights and tripped by a hair (69.4 for 70, 71.9 for 72 a minute, 4.72 s for 4.6): their floors come from the sixty now, per
+  fight and in the mean (`meanRate`), as Shen Hui's, Lu Wusheng's and Xin Yi's do since ADR-boss-body.
 - A hero who stands, backs away, or circles at sword's reach (from 1.4 m off at a run, 2.1 at a sprint) is led exactly as before, to the last digit; no
   timing, reach or damage changes.
 - `tests/integration/clarity.mjs`: the rule by itself, the way he is led round the body against the way he then goes (within 4 cm), and for each boss every

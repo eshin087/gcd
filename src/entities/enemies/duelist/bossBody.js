@@ -143,6 +143,7 @@ const ARM = DIM.upperArm + DIM.foreArm, LEG = DIM.thigh + DIM.shin;
 const FLOOR = 0.015; // m: the blade's point is never carried lower than this
 const KICK = 0.24; // m: a foot this high at the contact is the one that strikes
 const KNEE = 0.07; // m: a knee's centre is never carried lower than this (anim.js KNEE_FLOOR)
+const KNEE_OUT = 0.3; // rad: swung up from under the floor, a knee opens outward unless the way inward is this much shorter
 const HIP_DOWN = -(DIM.pelvis[1] + DIM.hip[1]); // m: a hip joint under the waist pivot
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -1675,9 +1676,9 @@ export class BossBody {
     kneeIn(leg.thigh, T, was);
   }
 
-  /** A knee carried under the floor is swung up to it round its own leg (hip to ankle, `T`: the foot stays), the short way; on
-   *  the side it came up on (`m.side`) for as long as that is not far the longer one (kneeling, right over it, it went from
-   *  one to the other and back). */
+  /** A knee carried under the floor is swung up to it round its own leg (hip to ankle, `T`: the foot stays), the short way
+   *  (outward where the two are about as long); on the side it came up on (`m.side`) for as long as that is not far the longer
+   *  one (kneeling, right over it, it went from one to the other and back). */
   _kneeUp(leg, T, m) {
     const side = m.side;
     if (this.lim.dt > 0) m.side = 0;
@@ -1698,7 +1699,11 @@ export class BossBody {
     const top = Math.atan2(b, a);
     let phi = turnOf(top);
     if (A > Math.abs(need)) {
-      const half = Math.acos(need / A), p1 = turnOf(top - half), p2 = turnOf(top + half), by = Math.abs(p1) - Math.abs(p2), to = side && by * side < 1.4 ? side : by <= 0 ? 1 : -1;
+      const half = Math.acos(need / A), p1 = turnOf(top - half), p2 = turnOf(top + half);
+      // (shorter by a hair, the way inward took it across under him, and from there it went half a metre back in one frame
+      // as he rose: Varr Nihil's Veiled Hand)
+      const out = (f) => (_w.x * Math.cos(f) + _b.x * Math.sin(f)) * S.x, by = Math.abs(p1) - Math.abs(p2) - KNEE_OUT * Math.sign(out(p1) - out(p2));
+      const to = side && by * side < 1.4 ? side : by <= 0 ? 1 : -1;
       phi = to > 0 ? p1 : p2;
       if (this.lim.dt > 0) m.side = to;
     }

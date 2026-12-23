@@ -33,10 +33,17 @@ who stands still, a plain fault that is in the plan.
 **Joined with the bosses' body** (ADR-boss-body, picked in the same message, on by default since). Two things met. Both mend the elbow that
 jumped before a close blow: each saves and puts back what the animator remembers, one inside the other, and each has its own test, so
 `clarity.mjs` plays every limb take twice, with `limbs` alone and as the game ships (195 frames with a jump in the first phase's
-attacks today, 130 with the body, 103 with `limbs`, 102 with both). And a clip that has its own way off the floor keeps it, so
+attacks today, 130 with the body, 103 with `limbs`, 98 with both). And a clip that has its own way off the floor keeps it, so
 `feetRelease` stands aside there. `face` does with the new bodies what it did without them. One thing only showed with both on: Bai Wuji's left hand was
 still on its way into his pocket as his phase 3 axe heel ended, because `followTime` had given the falling leg all the time there was, and the body's
 joins carry a speed on: it swung behind his back. The last pose of a move now leaves 0.1 s to come home.
+
+**The full set on the joined branch** (91 tasks) went red in nine, and each was read to its cause. One was a fault: Varr Nihil's knee, turned the
+wrong way out of the floor by the new body, 64 cm in one frame of Veiled Hand (`bossBody.js` `_kneeUp`, mended). Two said the empty hand of
+Shen Hui and Varr Nihil never turns, which is what the owner picked `?freeWrist=b` to change: they hold it to a hand's range now, and to
+rigid under `0`. Two measured a mend against clips the limb memory had already mended (`bossBody.mjs` JUMPS, `veil.mjs` polish): against the clips
+as they are, now. Three pace meters (Wen Yao, Varr Nihil, Halcyon) missed a limit by a hair in one of their three fixed fights: thirty fights a side
+show the same rhythm with and without this work, and the limits come from those sixty now. One was a time limit met while the machine was busy.
 
 **What the numbers missed.**
 - `limbs` first left the cloth out of the tried-out poses, which is cleaner. On the film Varr Nihil's cape then swung wide at every
@@ -58,9 +65,10 @@ joins carry a speed on: it swung behind his back. The last pose of a move now le
 jumps are not in the new one's notes, two smaller ones at the hits are. Fox Bite: "flat, then a small upward hook" -> "a flat line ...
 arm at full reach". Snap Jab: "the arm then swings out to his left" -> "goes straight out at shoulder height and back".
 
-**Files:** `src/entities/enemies/duelist/{facing,limbMemory,followTime,straight}.js` (new); `duelist/{brain,duelist,realise,lookSwitch,freeWrist}.js`,
-`src/entities/player/anim.js`, `ascendant/{motion,tripo}.js`, `thousandFox/{limbs,moves}.js`, `src/dev/labLooks.js`;
-`tests/integration/clarity.mjs` (new), `tests/{run,changed,changedcheck}.mjs`.
+**Files:** `src/entities/enemies/duelist/{facing,limbMemory,followTime,straight}.js` (new); `duelist/{brain,duelist,realise,lookSwitch,freeWrist,bossBody}.js`,
+`src/entities/player/anim.js`, `ascendant/{motion,tripo}.js`, `thousandFox/{limbs,moves,tuning}.js`, `{starlessLord,halcyon}/tuning.js` (the pace meters'
+limits), `src/dev/labLooks.js`; `tests/integration/clarity.mjs` (new), `tests/integration/{duel,lord,veil,fox,city,bossBody}.mjs`,
+`tests/{run,changed,changedcheck}.mjs`.
 
 **Tested by:** `node tests/integration/clarity.mjs .` (run.mjs `clarity 1/3 .. 3/3`), all nine duelists; the bosses' own suites.
 

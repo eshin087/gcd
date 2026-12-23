@@ -1175,7 +1175,18 @@ async function scenarioSpells() {
 }
 
 // ================================================================== scenario: bounds
+const { WRIST_L } = await imp('src/entities/player/anim.js');
+/** His empty hand, frame by frame (ADR-311): how far its wrist turned from the forearm's line (`least`: the smallest |w| of
+ *  its turn, 1: rigid) and the frames in which it was past a hand's range (anim.js WRIST_L, 3 degrees of room). */
+function freeHandOf(rig, o = { least: 1, past: 0 }) {
+  const w = rig.arms.L.wrist, e = w.rotation, m = 3 * Math.PI / 180, L = WRIST_L;
+  o.least = Math.min(o.least, Math.abs(w.quaternion.w));
+  if (!(e.x > L.rad - m && e.x < L.uln + m && e.y > L.pro - m && e.y < L.sup + m && e.z > L.flex - m && e.z < L.ext + m)) o.past++;
+  return o;
+}
+
 async function scenarioBounds() {
+  const { setLook } = await imp('src/entities/enemies/duelist/lookSwitch.js');
   out('\n== scenario BOUNDS (he keeps to the crater\'s floor, and a hero backed against the rim is still in his reach) ==');
   const G = build();
   const { game } = G;
@@ -1192,21 +1203,29 @@ async function scenarioBounds() {
   assert(d.bound === B && outside === 0, `45 s of form 3 against a hero at the rim: never off his floor, a circle of ${B} m south of the dais (${outside} frames outside)`);
   assert(melee >= 3, `his blade reaches the rim (${melee} blows landed there)`);
   // every form, AI on, a hero who stands in the middle: no errors, no NaN (G.tick throws), the particle pool holds
-  // (and his free hand stays the duelists': rigid on the forearm, no wrist turn, no sword fingers;
-  // the hero's alone has them, anim.js opts.freeHand)
-  let peak = 0, wMin = 1, plain = true;
+  // (and his empty hand stays a duelist's: no sword fingers, no hand of its own keys; anim.js opts.freeHand is the hero's
+  // alone. It hangs on a wrist that turns, inside a hand's range: the owner's pick `?freeWrist=b`, ADR-311; rigid under 0)
+  let peak = 0, plain = true;
+  const hand = { least: 1, past: 0 }, stiff = { least: 1, past: 0 };
   for (let f = 1; f <= FORMS; f++) {
     const Gf = build();
     duel(Gf, { dist: 3, ai: true, form: f });
     Gf.game.player.debug.god = true;
     const df = Gf.game.dragon;
-    run(Gf, 30, () => { wMin = Math.min(wMin, Math.abs(df.rig.arms.L.wrist.quaternion.w)); });
+    run(Gf, 30, () => freeHandOf(df.rig, hand));
     plain &&= df.anim.freeHand === false && df.rig.offHand?.fingers === undefined && Gf.game.player.anim.freeHand === true;
     peak = Math.max(peak, Gf.peakAdd);
     if (Gf.payload.size) assert(false, `form ${f}: finite event payloads (${[...Gf.payload].join(', ')})`);
   }
   assert(peak < 6500, `30 s of every form with the AI on: the additive particle pool peaks at ${peak} of 7000`);
-  assert(plain && wMin > 0.99999, `his free hand is a duelist's: no free-hand animator, no sword fingers, the wrist never turns (|w| ≥ ${wMin.toFixed(6)})`);
+  assert(plain && hand.least < 0.98 && hand.past === 0, `his free hand is a duelist's: no free-hand animator, no sword fingers; its wrist turns up to ${(2 * Math.acos(hand.least) * 180 / Math.PI).toFixed(0)}°, past a hand's range in ${hand.past} frames`);
+  setLook('freeWrist', '0');
+  const G0 = build();
+  duel(G0, { dist: 3, ai: true, form: 1 });
+  G0.game.player.debug.god = true;
+  run(G0, 12, () => freeHandOf(G0.game.dragon.rig, stiff));
+  setLook('freeWrist', null);
+  assert(stiff.least > 0.99999, `?freeWrist=0: his free wrist never turns (|w| ≥ ${stiff.least.toFixed(6)})`);
 }
 
 // ================================================================== scenario: flow
@@ -2137,6 +2156,7 @@ async function scenarioPace() {
       assert(a1 >= a0 * pp(A.rampMean, ph), `the seeds' mean: P${ph} at least x${pp(A.rampMean, ph)} P${ph - 1}'s cues a minute (${a0.toFixed(1)} → ${a1.toFixed(1)}, x${(a1 / a0).toFixed(3)})`);
     }
   }
+  if (A.meanRate) for (let ph = 1; ph <= NPH; ph++) assert(mean(ph, 'perMin') >= pp(A.meanRate, ph), `the seeds' mean: P${ph} ${mean(ph, 'perMin').toFixed(1)} cues a minute >= ${pp(A.meanRate, ph)}`);
   for (const seed of SEEDS) {
     const r = rows.filter((x) => x.seed === seed).sort((x, y) => x.ph - y.ph);
     for (let i = 1; i < r.length; i++) assert(r[i].perMin >= r[i - 1].perMin * pp(A.ramp, r[i].ph), `seed ${seed}: P${r[i].ph} at least x${pp(A.ramp, r[i].ph)} P${r[i - 1].ph}'s cues a minute (${r[i - 1].perMin.toFixed(1)} → ${r[i].perMin.toFixed(1)} cues/min)`);

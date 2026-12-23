@@ -42,11 +42,14 @@ Lab's LOOKS row):
 - By that test's other bars `a` is level or better too (Xin Yi's snaps 32 -> 13, Bai Wuji's 8 -> 2 and twisted legs 5 -> 2), but for one: Bai Wuji's Axe Heel in
   phase 3 comes out with the left knee 15 cm further in one frame (its takes past the bar 3 -> 4).
 - **With the bosses' body** (ADR-boss-body, the default since the same day) there is less left to mend: its `joins` piece mends the first cause too,
-  inside its own layer. Frames with a jump in the first phase's attacks: 195 with neither, 130 with the body, 103 with this, 102 with both. What this
+  inside its own layer. Frames with a jump in the first phase's attacks: 195 with neither, 130 with the body, 103 with this, 98 with both. What this
   adds to the body is mostly Xin Yi's (his first flurry 85 -> 0 cm, The Long Lesson 133 -> 40, Storm Step 111 -> 50) and Tian Lei's Riposte (54 -> 0). With both on,
   both save and put back the same memory, one inside the other. Both stay: each switch can be turned off alone, and each has its test.
   `tests/bossmotion-baseline.json` is rewritten with both: takes with a joint that snaps 95 -> 73 (Xin Yi 28 -> 13, Bai Wuji 6 -> 1), twisted legs 26 as before
   (Bai Wuji one fewer, Wen Yao one more: a single frame of his phase 3 Burning Brush, the leg folded under him in a sweep on the floor), the rest level.
+- **A knee that turned the wrong way out of the floor** (the body's own, `bossBody.js` `_kneeUp`; found as the two were joined): sunk deep over a foot on its
+  way under him, Varr Nihil's right knee was swung up across under his body, the shorter way by 6 degrees, and went back 64 cm in one frame as he
+  rose (Veiled Hand, the hero 5 m off). Where the two ways are within 17 degrees of each other a knee opens outward now, as a man squats.
 - Three loops were used on this, as the animation rules allow, and a fourth for the arc. Blind readers of Xin Yi's Long Lesson no longer see its two worst
   jumps, and still see two smaller ones at the hits.
 - `tests/integration/clarity.mjs` holds the worst moves of each boss, once with the switch by itself and once as the game ships: the same contacts and

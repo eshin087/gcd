@@ -153,7 +153,12 @@ export const TUNING = {
     // wood in the crater falls off the blow's line now, and the default seeds' F3 step fell to x1.043
     // while nine seeds (4242, 7, 99, 1, 2, 3, 5, 11, 13) gave x1.082 against main's x1.089: rampMean F3
     // 1.05 -> 1.035, the default seeds' luck, not a slower form)
-    meter: { ramp: [1, 0.93, 0.93, 0.95], rampMean: [1, 1.03, 1.025, 1.04], minRate: [72, 76, 77, 93], maxGap: [4.0, 4.0, 4.2, 3.6] }, // (2026-12-04, ADR-combat-standard: re-read at the readable pace; was rampMean F3 1.035, minRate F3 82, maxGap F3 3.8)
+    // (2026-12-23, ADR-face-the-hero, as Shen Hui's: thirty fights of 120 s a form without his aim round his own body and the cleaner
+    // limbs, thirty with them: 73.7 -> 74.2, 82.5 -> 82.9, 87.8 -> 87.4, 100.4 -> 100.1 cues a minute, one fight 3 - 4 either way; the
+    // longest gap 3.47 / 3.97 / 3.93 / 3.92 s. One fight's floors and ceilings are the worst of the sixty (they were three fixed
+    // fights' luck: the sixty have 67.6, 74.2, 75.1 and 93.9); `meanRate` holds the three fights' mean, two and a half of its own swings
+    // under the thirty's)
+    meter: { ramp: [1, 0.93, 0.92, 0.95], rampMean: [1, 1.03, 1.025, 1.04], meanRate: [69, 77, 81, 95], minRate: [67, 74, 75, 93], maxGap: [4.0, 4.0, 4.2, 4.0] }, // (2026-12-04, ADR-combat-standard: re-read at the readable pace; was rampMean F3 1.035, minRate F3 82, maxGap F3 3.8)
   },
   punish: { weight: 4 }, // a hero drinking a flask: the moves that close distance × this
 

@@ -13,7 +13,7 @@
 //   STEPS  knocked back, he steps: his planted feet slide less than half of what they did
 //   SKATE  through every attack of his first phase, a foot on the floor stands: it glides or is dragged no further than it
 //          was, and not half as far where it was dragged more than a metre an attack
-//   JUMPS, BLOWS, KNEES, ANKLE  … through the same attacks, no more frames in which a joint jumps than without it; what
+//   JUMPS, BLOWS, KNEES, ANKLE  … through the same attacks, no more frames in which a joint jumps than his clips have; what
 //          strikes is where the move has it at the blow; no knee goes into the floor; the heel of the foot behind him comes
 //          up before its ankle bends further than an ankle does, and he drives no further over the one in front of him
 //   ELBOW  … the arm that strikes lands as straight as the move has it (his body comes up behind a hand that is held to its
@@ -585,7 +585,12 @@ for (const L of LEVELS) {
   const G0 = attacks(id, '0'), G1 = attacks(id, 'b'), E = apart(G0, G1);
   // (under 0.35: a low kick, a sweep over the floor, is the move's own)
   assert(G1.way < (G0.way > 1 ? G0.way * 0.5 : Math.max(0.35, G0.way * 1.05)), `${id} SKATE: his feet slide ${(G0.way * 100).toFixed(0)} -> ${(G1.way * 100).toFixed(0)} cm over the floor in an attack`);
-  assert(G1.jumps <= G0.jumps + 1, `${id} JUMPS: ${G0.jumps} -> ${G1.jumps} frames of his ${G1.n} attacks in which a joint jumps`);
+  // (his clips' own jumps: the limb memory mends the same ones, ADR-limb-memory, so the two together are held to his clips as they
+  // are, with neither)
+  setLook('limbs', '0');
+  const own = attacks(id, '0').jumps;
+  setLook('limbs', null);
+  assert(G1.jumps <= own + 1, `${id} JUMPS: ${own} -> ${G1.jumps} frames of his ${G1.n} attacks in which a joint jumps (${G0.jumps} with the limb memory alone)`);
   assert(E.n > 0 && E.mid < 0.03, `${id} BLOWS: the end that strikes is ${(E.mid * 100).toFixed(1)} cm from the move's own place at the blow (the middle one of ${E.n})`);
   const B = folded(G0, G1);
   if (B.n) assert(B.most < 8, `${id} ELBOW: the arm that strikes is ${B.most.toFixed(0)} deg more bent than the move has it at most, of ${B.n} blows${B.at ? ` (${B.at}: ${B.was.toFixed(0)} -> ${B.is.toFixed(0)})` : ''}`);
