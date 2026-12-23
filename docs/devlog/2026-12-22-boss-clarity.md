@@ -34,7 +34,9 @@ who stands still, a plain fault that is in the plan.
 jumped before a close blow: each saves and puts back what the animator remembers, one inside the other, and each has its own test, so
 `clarity.mjs` plays every limb take twice, with `limbs` alone and as the game ships (195 frames with a jump in the first phase's
 attacks today, 130 with the body, 103 with `limbs`, 102 with both). And a clip that has its own way off the floor keeps it, so
-`feetRelease` stands aside there. `face` does with the new bodies what it did without them.
+`feetRelease` stands aside there. `face` does with the new bodies what it did without them. One thing only showed with both on: Bai Wuji's left hand was
+still on its way into his pocket as his phase 3 axe heel ended, because `followTime` had given the falling leg all the time there was, and the body's
+joins carry a speed on: it swung behind his back. The last pose of a move now leaves 0.1 s to come home.
 
 **What the numbers missed.**
 - `limbs` first left the cloth out of the tried-out poses, which is cleaner. On the film Varr Nihil's cape then swung wide at every

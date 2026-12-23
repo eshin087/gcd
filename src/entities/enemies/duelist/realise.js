@@ -10,7 +10,7 @@
 
 import { lookOf } from './lookSwitch.js';
 import { limbMemoryOn } from './limbMemory.js';
-import { followTime } from './followTime.js';
+import { followTime, homeBy } from './followTime.js';
 import { strikeSteps } from './bodyPieces.js'; // (never bossBody.js: that imports the hero)
 
 /** Value for the phase (1-based) from a per-phase array, or the value itself. */
@@ -166,7 +166,7 @@ export function makeRealise({ TUNING, MOVES, compileClip, completeBeat = null, k
       list.sort((x, y) => x.t - y.t);
       if (!nb && recKeys?.length) due = recKeys.reduce((a, k) => (k[0] < a[0] ? k : a))[1];
       // (?limbs=a: the keys after the contact get the time their way needs, followTime.js; a pose held lit, a beam, keeps its clock)
-      if (limbMemoryOn() && !(b.S > 0)) followTime(list, b.impact, next, due);
+      if (limbMemoryOn() && !(b.S > 0)) followTime(list, b.impact, nb || due ? next : homeBy(list, next, end), due);
       keys.push(...(completeBeat ? completeBeat(list) : list));
     });
     for (const [r, pose] of recKeys ?? []) keys.push({ t: t + r * recovery, ...pose });

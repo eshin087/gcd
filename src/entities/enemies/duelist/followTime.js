@@ -19,7 +19,11 @@ export const FOLLOW_TIME = Object.freeze({
   yank: 20, // m/s: a hand or foot faster than this on its way back is a snap (33 cm in a frame at 60)
   top: 13, // m/s: what it is given time for (22 cm in its fastest frame)
   hold: 0.034, // s: the least a pose held at its contact keeps
+  home: 0.1, // s: the least the last pose of a move leaves him to come back to his stand
 });
+/** When the last pose of a move is due at the latest (nothing keyed after it; the move is over at `end`). Any later and a
+ *  hand was still on its way home as the move ended: the join carries what speed it has, and it swung on behind him. */
+export const homeBy = (list, next, end, K = FOLLOW_TIME) => Math.max(Math.min(next, end - K.home), list[list.length - 1]?.t ?? next);
 /** A way's fastest moment against its average: one speed all along, or out of rest and into it. */
 const PEAK = (e) => (e === 'l' ? 1 : 1.5);
 

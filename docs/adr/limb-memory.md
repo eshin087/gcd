@@ -18,7 +18,9 @@ Lab's LOOKS row):
 - `duelist/limbMemory.js`: what the animator remembers of the last DRAWN pose is saved before a pose is tried out and put
   back after it. While a blow is held at its contact, that memory and the frame's time belong to the held pose.
 - `duelist/followTime.js`: a limb that would be yanked back faster than 20 m/s gets the time to come back at 13, taken from
-  the hold of the next wind-up, never from its last approach to the hero.
+  the hold of the next wind-up, never from its last approach to the hero. The last pose of a move leaves him 0.1 s to come home (`homeBy`): later than
+  that, Bai Wuji's left hand was still on its way into its pocket as his phase 3 axe heel ended, and with the new body's joins, which carry a speed on, it
+  swung 17 cm past it, behind his back.
 - `anim.js` `opts.feetRelease(fi)`: a foot leaves the floor over 0.1 s, never past the contact of a blow it strikes itself. One that has further to go than a
   step (0.14 m, the whole of it from 0.5 m on) to a spot near the floor is carried there in a step's arc, up to 12 cm high.
 - **His cloth is left as it was.** It reads the tried-out poses too, and that accident keeps a cape close behind him. The first
@@ -43,6 +45,8 @@ Lab's LOOKS row):
   inside its own layer. Frames with a jump in the first phase's attacks: 195 with neither, 130 with the body, 103 with this, 102 with both. What this
   adds to the body is mostly Xin Yi's (his first flurry 85 -> 0 cm, The Long Lesson 133 -> 40, Storm Step 111 -> 50) and Tian Lei's Riposte (54 -> 0). With both on,
   both save and put back the same memory, one inside the other. Both stay: each switch can be turned off alone, and each has its test.
+  `tests/bossmotion-baseline.json` is rewritten with both: takes with a joint that snaps 95 -> 73 (Xin Yi 28 -> 13, Bai Wuji 6 -> 1), twisted legs 26 as before
+  (Bai Wuji one fewer, Wen Yao one more: a single frame of his phase 3 Burning Brush, the leg folded under him in a sweep on the floor), the rest level.
 - Three loops were used on this, as the animation rules allow, and a fourth for the arc. Blind readers of Xin Yi's Long Lesson no longer see its two worst
   jumps, and still see two smaller ones at the hits.
 - `tests/integration/clarity.mjs` holds the worst moves of each boss, once with the switch by itself and once as the game ships: the same contacts and
