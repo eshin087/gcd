@@ -228,7 +228,8 @@ snaps. Check your reading against their eye early, with a film of what you think
     the overlap was not turned down as an idea, only its plain form, for the defects above.
 - *The bosses move like pieces on a board* (2026-12-22, ADR-boss-body, every move of all nine duelists traced frame by
   frame against the hero's): **shared again, in the duelist engine and the animator's planner.** `?bossBody=` fixes them in
-  one drawn layer (`duelist/bossBody.js`); `0` is today's motion.
+  one drawn layer (`duelist/bossBody.js`). **[owner, 2026-12-22: how the duelists move]** picked `b`, the default; `0` is the
+  motion before, `a` the same with about half the lean.
   - **He starts by snapping round.** The root is turned onto the hero in the move's first frame and the whole body with it:
     0 to 430 - 915 degrees a second in one frame. Turn the drawn body after the root (eyes, chest, hips, feet), on line again before the contact.
   - **He slides into reach at one speed and stops dead.** A step gathers, springs and lands: the front foot down 0.02 - 0.03 s
@@ -258,6 +259,15 @@ snaps. Check your reading against their eye early, with a film of what you think
   - **A pose looked at is a pose remembered.** The contact search poses the body at the blow to come and puts the joints back,
     but the animator's memory (which side an elbow and a knee are on, the neck's turn, the cloth) stayed at the blow's:
     0.14 s before every close blow the elbow jumped about 30 cm. Save and put back the memory with the pose (`keepMind`).
+  - **A rule about a joint holds only where its angle means something.** "A thigh turns no more than 60 degrees about its own
+    length" is right for a leg that hangs. On a raised one that angle runs through 180, and the rule threw the knee of
+    fifteen kicks half a metre round in one frame, hip and foot still. Read it while the thigh hangs, let it go by 80
+    degrees, count it from the move's own turn, and look for a joint that jumps while both its ends stay.
+  - **Run every check with the new look ON before anyone picks it.** `b` was offered with its own tests green; the joint bars
+    (`bossmotion`) and the bosses' own suites, which play the default, had never seen it. They found elbows and knees folded
+    shut, necks past 85 degrees and warned poses that were never held. All of it was fixed after the pick, before the merge.
+  - **A foot is not its ankle.** One that turns on its ball under turning hips carries the ankle 3 cm for every 13 degrees:
+    read there, it skates. Read the part of the foot that stands.
   - **A knee's side turned "the short way" goes through the floor** in a deep crouch (Low Wind 21 cm under it, Sweeping
     Brush 16). Turn it over the top (`kneeOver`).
   - **A pose held at a contact comes home in 0.07 s** however far it fell behind: a kick's foot 1.2 m in a frame. Give the

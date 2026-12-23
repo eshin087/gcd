@@ -71,10 +71,10 @@ ticking a box here is an edit in place.
       (`tests/bossmotion-baseline.json`), no owl's neck anywhere, a level with no audited boss fails
 - [x] Systemic or not, measured: shared (every channel on one clock, holds frozen); ANIMATION.md "Diagnoses on file"
 - [x] One engine change as an option, `?bossMotion=b` (the overlap: hips lead, head and free hand trail), on film
-- [~] The overlap in a form that keeps the striking hand's path: built, `?bossBody=` `chain` (ADR-boss-body), awaiting the owner
+- [x] The overlap in a form that keeps the striking hand's path: `?bossBody=` `chain` (ADR-boss-body; the owner's pick, 2026-12-22)
 - [x] The owner's look at the films: `a` kept as the default (2026-11-29); `b` stays an option
-- [~] Planted feet that skate when the planner hands a foot to the clip (the Starless Lord 38 takes, Anselm 40): built,
-      `?bossBody=` `lunge`, `steps`, `ground` (ADR-boss-body), awaiting the owner
+- [x] Planted feet that skate when the planner hands a foot to the clip (the Starless Lord 38 takes, Anselm 40):
+      `?bossBody=` `lunge`, `steps`, `ground` (ADR-boss-body; the owner's pick, 2026-12-22)
 - [ ] Pose fixes the shared repairs cannot make: Anselm's back elbow through his ribs, Bai Wuji's axe heel folding
       the knee past his hip, the Lord's and Shen Hui's remaining elbows ahead, dead-stop clip ends (`swallow`)
 - [ ] The wyrm in the same bar (its own audit: integ `wyrmmotion`); its tail spins stay on M1's list (ADR-281)
