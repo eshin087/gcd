@@ -9,7 +9,7 @@
 //                                 everything after it wait; `S` on the realised beat: brain.js)
 
 import { lookOf } from './lookSwitch.js';
-import { strikeSteps } from './bossBody.js';
+import { strikeSteps } from './bodyPieces.js'; // (never bossBody.js: that imports the hero)
 
 /** Value for the phase (1-based) from a per-phase array, or the value itself. */
 export function perPhase(v, phase) {

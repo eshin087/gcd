@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { DIM } from '../../player/model.js';
 import { solveTwoBone } from '../../player/anim.js';
-import { onToe } from './bossBody.js';
+import { onToe, kneeIn } from './bossBody.js';
 import { REACT } from './reactTuning.js';
 
 // THE BODY ANSWERS WHERE IT WAS HIT (the impact pass's `react`, combat/impact.js; numbers:
@@ -476,6 +476,7 @@ export class HitReact {
           continue;
         }
         lg.shin.rotation.set(beta, 0, 0);
+        kneeIn(lg.thigh, _T, _qJ); // (… and no thigh is turned about its own length further than the pose had it, or than a hip goes)
         // the sole keeps its turn in the world
         _qJ.copy(_qI).multiply(lg.thigh.quaternion).multiply(lg.shin.quaternion).invert();
         lg.foot.quaternion.copy(_qJ.multiply(this._footQ[i]));

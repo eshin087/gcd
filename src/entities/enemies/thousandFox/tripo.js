@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { DIM } from '../../player/model.js';
 import { lookOf } from '../duelist/lookSwitch.js';
-import { bodyPieces } from '../duelist/bossBody.js';
+import { bodyPieces } from '../duelist/bodyPieces.js';
 
 // WEN YAO ON HIS TRIPO MODEL (`?foxModel=tripo`; ADR-fox-tripo). The owner, 2026-12-05: a rigged Tripo AI model of him,
 // "use the new rigging and animation, make the existing attacks and moveset look good on the new model, and turn the

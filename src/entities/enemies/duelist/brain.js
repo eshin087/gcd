@@ -10,7 +10,8 @@ import { newPin, pinAt, pinStep } from '../../../combat/contact.js';
 import { strikeGapFloor } from './strikeGap.js';
 import { airOn } from '../../../combat/air.js';
 import { slamStep } from './slam.js';
-import { reactSteps, footWay, stepIn, edgeIn, actBlend } from './bossBody.js';
+import { reactSteps } from './bodyPieces.js';
+import { footWay, stepIn, edgeIn, actBlend } from './bossBody.js';
 import { BODY } from './bossBodyTuning.js';
 
 /** The turns (rad) he tries off a blocked line when closing on the hero (Brain's movement: going round what stands). */

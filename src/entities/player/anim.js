@@ -17,6 +17,7 @@ import { anticsList, anticsKey, ANTICS } from './antics.js';
 import { rollRunTune } from './rollRun.js';
 import { Joins, joinsTune } from './joins.js'; // ?joins= (ADR-hero-joins)
 import { plantsFeet, plantFeet } from './feetPlant.js'; // ?feetPlant= (ADR-hero-feet-plant)
+import { CLIP_STEP } from './clipStep.js'; // a posed clip's feet under root motion (_feetClip)
 import { TripoClip, TripoGrip, TripoFeet } from './tripoClip.js';
 import { tripoGuard, tripoCharge, tripoChargeFlat, guardCharge } from './tripoPose.js';
 
@@ -3122,12 +3123,6 @@ const POSES = {
 };
 // clips that lay him on the ground (the cloth obeys gravity there instead of wrapping the body)
 const LYING_KEYS = new Set(['knockdown', 'dead', 'deadDown']);
-// a posed clip's feet under root motion (HeroAnimator._feetClip): `at` m off its wanted spot a planted
-// foot steps, `drag` m it is pulled along; a step lasts dur[0] + dur[1] × the distance (dur[2] at
-// most) and rises lift[0] + lift[1] × its size; `cool` s between two steps; a foot wanted `air` m
-// above the ankle's height, or a body carried faster than `free` m/s, is left to the clip
-export const CLIP_STEP = { at: 0.14, drag: 0.5, dur: [0.07, 0.14, 0.15], lift: [0.03, 0.09], cool: 0.02, air: 0.035, free: 9 };
-// (a boss's own numbers may add `reach`, `roll`, `stand` (m), `look`, `ease` (s) and `quick` (m/s): _feetClip)
 export const STEP_PACE = 1.5 / 14; // s a metre of a step he is told to take needs at least (its fastest moment 14 m/s)
 const BALL = 0.13; // where a foot rolls and turns, ahead of its ankle (m)
 const HIP_DOWN = -(DIM.pelvis[1] + DIM.hip[1]), LEG_MOST = 0.97 * (DIM.thigh + DIM.shin), _way = [0, 0];
@@ -3283,8 +3278,8 @@ const HERO_SOFT = [0.93, 0.99];
 // joint limits (ADR-078): the least angle an elbow / a knee closes to, as the nearest a hand / a foot
 // may come to its shoulder / hip (the law of cosines on the two bones)
 const ARM_FOLD = 40 * (Math.PI / 180), LEG_FOLD = 32 * (Math.PI / 180);
-const ARM_NEAR = Math.sqrt(DIM.upperArm ** 2 + DIM.foreArm ** 2 - 2 * DIM.upperArm * DIM.foreArm * Math.cos(ARM_FOLD));
-const LEG_NEAR = Math.sqrt(DIM.thigh ** 2 + DIM.shin ** 2 - 2 * DIM.thigh * DIM.shin * Math.cos(LEG_FOLD));
+export const ARM_NEAR = Math.sqrt(DIM.upperArm ** 2 + DIM.foreArm ** 2 - 2 * DIM.upperArm * DIM.foreArm * Math.cos(ARM_FOLD));
+export const LEG_NEAR = Math.sqrt(DIM.thigh ** 2 + DIM.shin ** 2 - 2 * DIM.thigh * DIM.shin * Math.cos(LEG_FOLD));
 const TORSO_R = [0.15, 0.115]; // m: the ribs' half-width and half-depth round the chest's axis (a hand stays outside)
 // the reverse grip's turn of the blade in the fist (_bladeRevPose): round the flat's normal (the blade spins in its own
 // plane), and how long it takes to spin back with no hold (s)
@@ -4656,7 +4651,7 @@ export class HeroAnimator {
    * a move starts from the feet he stood on and the walk resumes from where the move left them.
    */
   _feetClip(dt) {
-    // (a clip may bring its own step numbers: a duelist knocked back, bossBody.js reactSteps)
+    // (a clip may bring its own step numbers: a duelist knocked back, bodyPieces.js reactSteps)
     const pl = this.player, cur = this.cur, own = pl.atk.def.steps, S = own === true ? CLIP_STEP : own;
     const yaw = fin(pl.yaw), px = fin(pl.position.x), pz = fin(pl.position.z);
     const c = Math.cos(yaw), s = Math.sin(yaw), HS = this.drawScale;
@@ -4666,7 +4661,7 @@ export class HeroAnimator {
     // faster than `glide` m/s it is held this high, left behind further than his leg goes it takes off after him, and it
     // comes down (`down` s) from where it is drawn to where he will be. (Carried `jump` m in one frame he is placed there,
     // his feet with him)
-    const skim = S.skim > 0 ? Math.max(0, S.skim - Math.max(0, fin(pl.position.y)) / HS) : 0, placed = S.skim > 0 && sp * dt > S.jump;
+    const skim = S.skim > 0 ? Math.max(0, S.skim - Math.max(0, fin(pl.position.y)) / HS) : 0, placed = S.skim > 0 && (sp * dt > S.jump || this.feet[0].init === false); // (a blink: `teleported`)
     if (this.stepCool > 0) this.stepCool -= dt;
     const W = this.feetWant;
     for (let fi = 0; fi < 2; fi++) {
@@ -4795,10 +4790,18 @@ export class HeroAnimator {
         F.led = led;
       }
       F.own = S.ease > 0;
-      // `pivot` (rad, out and in): his body turning over a standing foot takes it round on its ball
+      // `pivot` (rad, out and in; or as far as the clip itself points it: turned off its spot and stepping back to it, it
+      // tapped the floor seven times a second): his body turning over a standing foot takes it round on its ball
       if (S.pivot && F.lock) {
-        const sd = fi ? 1 : -1, was = F.wyaw, rel = wrapAngle(was - yaw - lag - cur[P.yaw]) * sd, over = rel > S.pivot[0] ? rel - S.pivot[0] : rel < -S.pivot[1] ? rel + S.pivot[1] : 0;
-        if (over) {
+        const sd = fi ? 1 : -1, was = F.wyaw, at = lag + cur[P.yaw], own = (F.out = wrapAngle(dyaw - at) * sd), rel = wrapAngle(was - yaw - at) * sd, hi = Math.max(S.pivot[0], own), lo = Math.min(-S.pivot[1], own);
+        const over = rel > hi ? rel - hi : rel < lo ? rel - lo : 0;
+        if (S.whirl && !air && Math.abs(over) > S.whirl[0] * dt && Math.abs(cur[P.yaw]) > S.whirl[1]) {
+          // (`whirl`, rad/s and rad: in a spin, past that far round, he steps round: his foot is not wound up under him)
+          const wx = (F.wx - px) / HS, wz = (F.wz - pz) / HS;
+          this._lift(F, 1, wx * c - wz * s, ANK, wx * s + wz * c, wrapAngle(was - yaw), S.dur[1]);
+          F.lift = 0.6;
+          F.led = led;
+        } else if (over) {
           F.wyaw = was - over * sd;
           F.wx += BALL * HS * (Math.sin(was) - Math.sin(F.wyaw));
           F.wz += BALL * HS * (Math.cos(was) - Math.cos(F.wyaw));
@@ -4830,9 +4833,9 @@ export class HeroAnimator {
       } else if (!F.lock && F.mode !== 1 && S.skim > 0 && F.oy > ANK + 0.015 && (F.mode === 3 || F.over)) {
         // (held up over the clip's own height, `over`, or still on its way to the clip's place: let down. One the clip itself
         // brings down, a heel that falls, a somersault's feet, lands when the clip lands it: below)
-        const way = Math.hypot(dx + ax - F.ox, dz + az - F.oz);
+        const way = lands && T.place ? Math.hypot(T.x - px - HS * (F.ox * c + F.oz * s), T.z - pz - HS * (F.oz * c - F.ox * s)) / HS : Math.hypot(dx + ax - F.ox, dz + az - F.oz);
         this._lift(F, 1, F.ox, F.oy, F.oz, F.oyaw, lands ? Math.max(0.05, T.land) : Math.max(S.down, S.dur[0] + S.dur[1] * way));
-        F.lift = lands ? 0 : clamp((way - 0.1) / S.drag, 0, 1);
+        F.lift = clamp((way - 0.1) / S.drag, 0, 1); // (a long way: over the floor, not along it)
         F.down = true;
       } else if (!F.lock && F.mode === 3) {
         // it comes down while still easing: planted where it is drawn
@@ -4897,6 +4900,7 @@ export class HeroAnimator {
       }
       // (how far a dash has it off the floor, 0..1; its sole hangs no steeper than clears the floor)
       let fly = 0;
+      const over = swung && S.low > 0 ? Math.min(skim, S.low) : skim; // (`low`: one that sweeps across the floor)
       if (S.skim > 0) {
         F.up = placed ? 0 : clamp(F.up + ((swung || sp > S.glide) && !F.lock && F.mode !== 1 ? dt : -dt) / S.rise, 0, 1);
         fly = smoothstep(0, 1, F.up);
@@ -4917,7 +4921,7 @@ export class HeroAnimator {
         F.s = Math.min(1, F.s + dt / F.dur);
         const e = smoothstep(0, 1, F.s);
         cur[i] = lerp(F.rx, dx, e);
-        cur[i + 1] = Math.max(lerp(fin(F.ry, ANK), dy, e), ANK + skim * fly);
+        cur[i + 1] = Math.max(lerp(fin(F.ry, ANK), dy, e), ANK + over * fly);
         cur[i + 2] = lerp(F.rz, dz, e);
         cur[iy] = F.ryaw + wrapAngle(dyaw - F.ryaw) * e;
         if (F.s >= 1) F.mode = 2;
@@ -4977,7 +4981,7 @@ export class HeroAnimator {
             F.gz = wz;
           }
         }
-        if (S.reach > 0 && within(fi, tx, tz, 0)) {
+        if (S.reach > 0 && within(fi, tx, tz, T?.far && T.place ? S.roll : 0)) {
           tx = _way[0];
           tz = _way[1];
         }
@@ -4996,7 +5000,7 @@ export class HeroAnimator {
           cur[i + 2] = dz;
           cur[iy] = dyaw;
         }
-        if (fly > 0) cur[i + 1] = Math.max(cur[i + 1], ANK + skim * fly);
+        if (fly > 0) cur[i + 1] = Math.max(cur[i + 1], ANK + over * fly);
       }
       F.over = fly > 0 && cur[i + 1] > dy + 0.005;
       F.prevU = 0;

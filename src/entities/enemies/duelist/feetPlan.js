@@ -1,7 +1,7 @@
 import { wrapAngle } from '../../../core/math.js';
 import { DIM } from '../../player/model.js';
 import { P } from '../../player/anim.js';
-import { strikeSteps } from './bossBody.js';
+import { strikeSteps } from './bodyPieces.js';
 
 // THE FEET'S PLANNER (ADR-162; lifted out of ascendant.js for every bare-handed duelist that opts in:
 // Tian Lei, Xin Yi). A move's clip keys the feet in the root's space, so a root that moves through a move
@@ -13,7 +13,7 @@ import { strikeSteps } from './bossBody.js';
 // (a kick, a step) and lifts a foot the clip carries across the floor. Out of a move (footwork has the
 // animator's own planner), a jump of the root (a blink, a flit) or the root off the floor: the offsets go.
 //
-// With `?bossBody=` on (its `lunge` or `ground`: bossBody.js strikeSteps) the animator's planner does all of this for every
+// With `?bossBody=` on (its `lunge` or `ground`: bodyPieces.js strikeSteps) the animator's planner does all of this for every
 // duelist, from the same spots: this one stands aside (two of them stepped the same foot at once).
 //
 // The numbers (one set; an actor may pass its own): a planted foot steps past `reach` m off its key (in
