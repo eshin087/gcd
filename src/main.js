@@ -36,7 +36,7 @@ import { STORE_BUILD } from './core/build.js';
 import { Unlocks } from './game/unlocks.js';
 import { lookOf } from './entities/enemies/duelist/lookSwitch.js';
 import { heroPrint } from './entities/enemies/duelist/heroPrint.js';
-import { apartStep } from './render/apart.js';
+import { apartFrame } from './render/apart.js';
 import { PerfReadout, perfFromSearch } from './dev/perfReadout.js';
 import { bootStep, bootDone, bootFail, fontSheetReady, travelArrived, travelNote } from './ui/bootLoader.js';
 import { precompile, warmDraw, warmCombat } from './render/precompile.js';
@@ -418,12 +418,8 @@ async function boot() {
       U.uBossHero.value.set(on ? shade : 0, on ? own : 0, 0, 0);
     }
     // the fighters set apart (?apart=, render/apart.js): the boss lit, the gaps round both, the scenery's light, while a
-    // boss is fought (real time: a hit's freeze never holds the light half way)
-    {
-      const u = pipeline.asciiMat?.uniforms;
-      // (behind the pause menu it waits as it is: no time passes for it)
-      if (u?.uApart) apartStep(apart, u.uApart.value, u.uApart2.value, level.id, game.state === 'boss', game.state === 'paused' ? 0 : game.frameDt);
-    }
+    // boss is fought
+    apartFrame(apart, pipeline.asciiMat?.uniforms, game, level.id);
   };
 
   // --- loop

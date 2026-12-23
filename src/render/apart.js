@@ -44,7 +44,16 @@ const EASE = [0.7, 1.2];
 export const apartLook = () => APART[lookOf('apart', '0')] ?? null;
 
 /**
- * Once a frame (main.js, before the picture is drawn): the art pass's two vectors. `U1` = (his letters' gain, their
+ * Once a frame (main.js, before the picture is drawn), from the art pass's uniforms and the game: the light comes up while a boss
+ * is fought and goes back after it. In real time (a hit's freeze never holds it half way), but behind the pause menu it waits as
+ * it is: no time passes for it there.
+ */
+export function apartFrame(st, u, game, id) {
+  if (u?.uApart) apartStep(st, u.uApart.value, u.uApart2.value, id, game.state === 'boss', game.state === 'paused' ? 0 : game.frameDt);
+}
+
+/**
+ * The step itself, `dt` s of it: the art pass's two vectors. `U1` = (his letters' gain, their
  * colour, the gaps' darkness, the scenery's light), `U2` = (the scenery's grey, a creature boss's gain, 1 / FULL, 1 while
  * any of it is up). `st.k` keeps how far the look is in (0..1). With the switch at '0' the shader skips all of it.
  */
