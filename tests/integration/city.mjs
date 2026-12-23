@@ -956,7 +956,7 @@ async function scenarioFlow() {
 // the kit has), GCD_PSECS s each (default 120), seeds GCD_PSEEDS (default 4242,7,99): cues a
 // minute (combat:flash from 'dragon' or 'world'), the longest gap between cues (a black blow's charge
 // counts as activity), the mix by category, the moves chained (started straight out of another, no
-// footwork between) and the longest chain, conflicts (two flashes under 0.3 s apart needing
+// footwork between) and the longest chain, conflicts (two blows that land under 0.3 s apart needing
 // different answers, from different attacks; same attack: "inner"), the share of time something of
 // his is live on the floor, the blade holds and strike delays the fairness guard made. With a
 // `pressure` block in tuning.js it asserts pressure.meter; without one it only measures.
@@ -1088,9 +1088,12 @@ async function scenarioPace() {
         if (process.env.GCD_PGAP && g > 2.8) out(`      GAP P${ph} seed ${seed} ${g.toFixed(2)} s at ${(ts[i - 1] - t0).toFixed(2)}: ${dbg.filter((x) => x[0] > ts[i - 1] - 0.3 && x[0] < ts[i] + 0.1).map((x) => `${(x[0] - t0).toFixed(2)} ${x[1]}`).join(' | ')}`);
       }
       let conflicts = 0, inner = 0;
-      const conflictAt = [], innerAt = new Set();
+      const conflictAt = [], innerAt = new Set(), lands = (f) => f[0] + (f[3] === 'world' ? 0.3 : TUNING.flashLead);
       for (let i = 0; i < flashes.length; i++) {
-        for (let j = i + 1; j < flashes.length && flashes[j][0] - flashes[i][0] < 0.3; j++) {
+        // (by when the two LAND, what COMBAT.md's rule is about: his blow flashLead after its glint, the city's 0.3 s; two
+        // glints 0.29 s apart whose blows land 0.35 s apart are two answers in time, saint.mjs counts them so too)
+        for (let j = i + 1; j < flashes.length && flashes[j][0] - flashes[i][0] < 1; j++) {
+          if (Math.abs(lands(flashes[j]) - lands(flashes[i])) >= 0.3 - 1e-6) continue;
           if (answer(flashes[i][1]) === answer(flashes[j][1])) continue;
           if (flashes[i][2] === flashes[j][2]) { inner++; innerAt.add(flashes[i][2]); } else {
             conflicts++;

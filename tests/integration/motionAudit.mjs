@@ -50,8 +50,10 @@ export function makeAudit({ THREE, G, DT, place, prep = null }) {
     return { W, B };
   }
 
-  /** Run `name` once and measure it. `opts`: dist (m to the hero), phase, ang (the hero's bearing off his facing). */
-  function measure(name, { dist = 3, phase = 1, ang = 0, maxFrames = 900 } = {}) {
+  /** Run `name` once and measure it. `opts`: dist (m to the hero), phase, ang (the hero's bearing off his facing), ride: the
+   *  held pose is read on his hips (the body layer steps him in through the windup, ADR-boss-body: his hips dip with the step
+   *  and the pose with them; how far they rode through the hold is each beat's `rode`, m). */
+  function measure(name, { dist = 3, phase = 1, ang = 0, maxFrames = 900, ride = false } = {}) {
     const { game } = G;
     const d = game.dragon, p = game.player;
     p.debug.god = true;
@@ -110,16 +112,19 @@ export function makeAudit({ THREE, G, DT, place, prep = null }) {
       if (iS < 0) continue;
       const i1 = iI < 0 ? F.length - 1 : iI;
       let run = 0, best = 0, bestEnd = iS;
+      const own = V(), hip = V();
       for (let i = Math.max(iS, 1); i <= i1; i++) {
         let mv = 0;
-        for (const k of HOLD) mv = Math.max(mv, F[i].B[k].distanceTo(F[i - 1].B[k]) / DT);
+        if (ride) hip.copy(F[i].B.pelvis).sub(F[i - 1].B.pelvis);
+        for (const k of HOLD) mv = Math.max(mv, own.copy(F[i].B[k]).sub(F[i - 1].B[k]).sub(hip).length() / DT);
         run = mv < STILL ? run + 1 : 0;
         if (run > best) { best = run; bestEnd = i; }
       }
+      const hold = F.slice(Math.max(0, bestEnd - best), bestEnd + 1).map((s) => s.B.pelvis.y);
       const c = F[Math.max(iS, bestEnd)];
       per.push({
         tell: b.tell, W: +b.W.toFixed(2), H: +(b.H ?? 0).toFixed(2), draw: b.draw,
-        held: +(best * DT).toFixed(2), heldEnd: +((i1 - bestEnd) * DT).toFixed(2),
+        held: +(best * DT).toFixed(2), heldEnd: +((i1 - bestEnd) * DT).toFixed(2), rode: +(Math.max(...hold) - Math.min(...hold)).toFixed(3),
         face: Math.round((Math.abs(wrap(F[i1].toHero - F[i1].yaw)) * 180) / Math.PI),
         faceTell: Math.round((Math.abs(wrap(F[iS].toHero - F[iS].yaw)) * 180) / Math.PI),
         cock: { pel: +c.B.pelvis.y.toFixed(2), hand: +c.B.wrR.y.toFixed(2), reach: +c.B.wrR.z.toFixed(2), lhand: +c.B.wrL.y.toFixed(2) },
@@ -335,6 +340,7 @@ export function makeBodyAudit({ THREE, DIM, DT, P = null }) {
     }
     return best;
   };
+  const BALL = [0, -0.066, 0.13]; // the ball of a foot, in the foot's own frame (m, model)
   const R_TORSO = 0.11, R_HEAD = 0.085, R_THIGH = 0.065, R_SHIN = 0.045, R_FORE = 0.032, R_BLADE = 0.008;
   const lerpV = (p, q, t) => V().lerpVectors(p, q, t);
 
@@ -361,7 +367,7 @@ export function makeBodyAudit({ THREE, DIM, DT, P = null }) {
       foreR: Q(R.arms.R.fore), foreL: Q(R.arms.L.fore), thR: Q(R.legs.R.thigh), thL: Q(R.legs.L.thigh), shR: Q(R.legs.R.shin), shL: Q(R.legs.L.shin),
     };
     const rel = (p, c) => tq.copy(q[p]).invert().multiply(q[c]).clone();
-    const W = { anR: tmp.set(0, 0, 0).applyMatrix4(R.legs.R.foot.matrixWorld).clone(), anL: tmp.set(0, 0, 0).applyMatrix4(R.legs.L.foot.matrixWorld).clone(), root: tmp.set(0, 0, 0).applyMatrix4(R.root.matrixWorld).clone() };
+    const W = { anR: tmp.set(0, 0, 0).applyMatrix4(R.legs.R.foot.matrixWorld).clone(), anL: tmp.set(0, 0, 0).applyMatrix4(R.legs.L.foot.matrixWorld).clone(), baR: tmp.set(...BALL).applyMatrix4(R.legs.R.foot.matrixWorld).clone(), baL: tmp.set(...BALL).applyMatrix4(R.legs.L.foot.matrixWorld).clone(), root: tmp.set(0, 0, 0).applyMatrix4(R.root.matrixWorld).clone() };
     const sp = rel('pelvis', 'chest'), nk = rel('chest', 'head'), cq = q.chest.clone().invert();
     const J = {
       elbowR: ang3(B.shR, B.elR, B.wrR), elbowL: ang3(B.shL, B.elL, B.wrL),
@@ -575,7 +581,11 @@ export function makeBodyAudit({ THREE, DIM, DT, P = null }) {
         if (beats?.some((b) => b.dash && F[i].t >= b.dash[0] && F[i].t <= b.dash[1])) continue; // (a dash: a lunge's feet skid)
         for (const k of ['R', 'L']) {
           const a1 = F[i].W['an' + k], b1 = F[i - 1].W['an' + k];
-          if (a1.y < lo[k] + 0.02 && b1.y < lo[k] + 0.02) sl += Math.hypot(a1.x - b1.x, a1.z - b1.z);
+          if (!(a1.y < lo[k] + 0.02 && b1.y < lo[k] + 0.02)) continue;
+          // (by the ankle or the ball of the foot, whichever goes less: a foot turned on its ball, his hips coming round over
+          // it, stands. Read at the ankle alone it skated 3 cm for every 13 degrees)
+          const a2 = F[i].W['ba' + k], b2 = F[i - 1].W['ba' + k];
+          sl += Math.min(Math.hypot(a1.x - b1.x, a1.z - b1.z), Math.hypot(a2.x - b2.x, a2.z - b2.z));
         }
       }
       r.slide = +sl.toFixed(2);

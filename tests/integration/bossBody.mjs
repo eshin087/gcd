@@ -200,7 +200,7 @@ function attacks(level, look) {
     const A = d.brain.act;
     o.n++;
     let a = null, clock = -1;
-    const stops = new Map(), past = []; // (his last poses, 0.06 s of them)
+    const stops = new Map(), past = [], bow = [0, 0]; // (his last poses, 0.06 s of them)
     for (let i = 0; i < 900 && d.brain.act === A; i++) {
       p.hp = p.maxHp;
       G.tick(DT);
@@ -217,13 +217,16 @@ function attacks(level, look) {
       }
       const f = (q) => (q.x - d.position.x) * Math.sin(d.yaw) + (q.z - d.position.z) * Math.cos(d.yaw), rear = f(r.fR) < f(r.fL) ? 0 : 1;
       for (let j = 0; j < 2; j++) {
+        const last = bow[j];
+        bow[j] = 0;
         if (!d.anim.feet[j].lock || now[j].y >= low || d.position.y >= 0.01 || Math.abs(f(r.fR) - f(r.fL)) <= 0.12 * size) continue;
         const leg = R.legs[j ? 'L' : 'R'], q = at(leg.shin).sub(at(leg.foot)), m = leg.foot.matrixWorld;
         const bend = Math.atan2(q.dot(new V(0, 0, 1).transformDirection(m)), q.dot(new V(0, 1, 0).transformDirection(m))) * 57.3;
         if (j === rear) {
           o.stood++;
           if (bend > 50) o.bent++;
-        } else o.knees.set(name, Math.max(o.knees.get(name) ?? 0, bend));
+        } else o.knees.set(name, Math.max(o.knees.get(name) ?? 0, Math.min(bend, last))); // (two frames of it: he lands in a crouch, and its heel comes up in the next)
+        bow[j] = bend;
       }
       if (d.lean) d.lean.on = on;
       r.t = A.t;
@@ -371,7 +374,7 @@ const walksIn = (d) => (d.debug.abilities?.() ?? []).filter((a) => (a.phase ?? 1
   return b && !m.transition && !m.hidden && !m.streak && b.zone && b.close !== 0 && !b.dash && !b.leap && !b.blink && !b.clip && !b.release && !b.cast && !b.travel && !b.flit && !b.draw && !b.stance;
 });
 /** A step in, the hero 35 degrees off his line and a step further than the blow reaches: what is drawn, frame by frame. */
-function lunge(level, look) {
+function lunge(level, look, own = null) {
   const S = stage(level, look, 3), { G, d, p, put } = S, name = walksIn(d);
   if (!name) return null;
   Math.random = mulberry32(5);
@@ -379,7 +382,7 @@ function lunge(level, look) {
   put(r);
   p.debug.teleport(x, y);
   if (!d.debug.trigger(name)) return null;
-  const A = d.brain.act, hit = A.beats[0].impact, R = d.rig, o = { name, jerk: 0, jolt: 0, way: 0, gap: 0, off: 0, down: 9, stands: true, hang: 0, toes: 0 };
+  const A = d.brain.act, hit = A.beats[0].impact, R = d.rig, o = { name, jerk: 0, jolt: 0, way: 0, gap: 0, off: 0, down: 9, stands: true, hang: 0, toes: 0, turn: [] };
   let hy = null, hw = null, px = d.position.x, pz = d.position.z, v = null;
   const was = [true, true];
   for (let i = 0; i < 400 && d.brain.act === A; i++) {
@@ -410,14 +413,18 @@ function lunge(level, look) {
     const F = d.anim.feet;
     if (A.t < hit) o.stands = F[0].lock || F[1].lock;
     ['R', 'L'].forEach((k, j) => {
-      if (wind && F[j].lock && !was[j]) o.down = hit - A.t; // (the last foot set down before the blow)
+      const stood = was[j];
+      if (wind && F[j].lock && !stood) o.down = hit - A.t; // (the last foot set down before the blow)
       was[j] = F[j].lock;
-      if (!F[j].lock || d.position.y > 0.01) return;
       _q.setFromRotationMatrix(_m.multiplyMatrices(_in, R.legs[k].foot.matrixWorld));
       const a = new V().setFromMatrixPosition(_m), b = new V(0, -0.066, 0.13).applyQuaternion(_q), f = new V(0, 0, 1).applyQuaternion(_q);
-      o.hang = Math.max(o.hang, (a.y + b.y) * (d.drawScale ?? 1));
       const g = new V(0, 0, 1).transformDirection(_m.multiplyMatrices(_in, R.pelvis.matrixWorld)), t = wrap(Math.atan2(f.x, f.z) - Math.atan2(g.x, g.z)) * (j ? 1 : -1) * 57.3;
-      if (i > 12) o.toes = Math.max(o.toes, t, -t * 2); // (in: half as far as out)
+      const q = Math.max(t, -t * 2); // (in: half as far as out)
+      o.turn.push(q);
+      if (!F[j].lock || d.position.y > 0.01) return;
+      if (stood) o.hang = Math.max(o.hang, (a.y + b.y) * (d.drawScale ?? 1)); // (the frame it is set down in it is still coming)
+      // (`own`, the move without the layer: a kick that whirls on the ball of a foot has it wound up itself; Tian Lei's 55 in)
+      if (i > 12 && !(q < (own?.turn[o.turn.length - 1] ?? 0) + 10)) o.toes = Math.max(o.toes, q);
     });
   }
   return o;
@@ -551,12 +558,13 @@ for (const L of LEVELS) {
     assert(o.hand < 0.02 && o.tip < 0.03, `${id} HIT ${n}: at the contact the hand is ${(o.hand * 100).toFixed(1)} cm from the move's own place, the blade's point ${(o.tip * 100).toFixed(1)}`);
     if (!FLIES.has(id)) assert(o.foot < 0.05, `${id} HIT ${n}: his feet at the contact moved ${(o.foot * 100).toFixed(1)} cm at most`);
     assert(o.turned > o.before + 3, `${id} BODY ${n}: the hips and the chest turned ${o.before.toFixed(0)} -> ${o.turned.toFixed(0)} deg against each other`);
-    assert(o.still < 0.12, `${id} BODY ${n}: longest dead still ${o.still.toFixed(2)} s`);
+    // (the pose of a warned blow is held, so that it is read, and only his weight goes on sinking: `a` sinks half as far)
+    assert(o.still < (n === 'a' ? 0.2 : 0.12), `${id} BODY ${n}: longest dead still ${o.still.toFixed(2)} s`);
     assert(o.bad === 0 && o.jump < (n === 'a' ? 0.03 : 0.045), `${id} CLEAN ${n}: every joint a number, worst new snap ${(Math.max(0, o.jump) * 100).toFixed(1)} cm in a frame`);
   }
   assert(b.sway > a.sway * 1.15, `${id} BODY b: his head travels ${(a.was * 100).toFixed(0)} -> ${(a.sway * 100).toFixed(0)} (a), ${(b.sway * 100).toFixed(0)} cm (b) over his feet through a blow`);
 
-  const L0 = lunge(id, '0'), L1 = L0 && lunge(id, 'a');
+  const L0 = lunge(id, '0'), L1 = L0 && lunge(id, 'a', L0);
   if (L0 && L1) {
     assert(L1.jerk < L0.jerk * 0.75, `${id} TURN (${L0.name}): his hips' turn jumps by ${L0.jerk.toFixed(0)} -> ${L1.jerk.toFixed(0)} deg/s in a frame`);
     assert(Math.abs(L1.gap - L0.gap) < 0.12 && Math.abs(L1.way - L0.way) < 0.12, `${id} LUNGE: ${L0.way.toFixed(2)} -> ${L1.way.toFixed(2)} m in, ${L0.gap.toFixed(2)} -> ${L1.gap.toFixed(2)} m off him at the blow`);

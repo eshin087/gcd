@@ -68,7 +68,9 @@ export async function reachAudit(H) {
     if (b && !o.projectile && !o.crescent && (r === RESULT.HIT || r === RESULT.BLOCKED) && cur) {
       const A = d.brain.act;
       const D = b.def, z = D.zone ?? {};
-      const ranged = !!(D.cast || D.release || (D.selfHit && !D.flurry) || D.bolt || D.projectile || D.pull || D.grip) || (z.r ?? 0) > 5; // (a line 5 m+ long: a beam, a lance of ki; a held burst of blows, `sustain`, is melee)
+      // (a line 5 m+ long: a beam, a lance of ki; a held burst of blows, `sustain`, is melee; Xin Yi's pistol fired point
+      // blank, `iron: 'point'`: a shot, its flash goes the rest of the way: woke `line` holds the barrel, the arm and the muzzle)
+      const ranged = !!(D.cast || D.release || (D.selfHit && !D.flurry) || D.bolt || D.projectile || D.pull || D.grip || D.iron === 'point') || (z.r ?? 0) > 5;
       const area = z.kind === 'ring' || !!D.ring;
       // (the beat's place in the MOVE DATA, as reachTuning.js keys it: a beat left out by its `chance`, a flurry's
       // repeats and a `pick` of alternatives map back to their own entry)
@@ -156,6 +158,12 @@ export async function reachAudit(H) {
         d.position.set(home.x, 0, home.z);
         d.yaw = 0;
         place(G, Math.max(1.0, reach * e));
+        // (he was put home on this very frame: his body's circles are still where he stood, and a hero put down on them is
+        // shoved up to a metre off the distance asked for: put down again once he is home)
+        if (Math.abs(Math.hypot(p.position.x - d.position.x, p.position.z - d.position.z) - Math.max(1.0, reach * e)) > 0.02) {
+          run(G, 1 / 60, still);
+          place(G, Math.max(1.0, reach * e));
+        }
         run(G, 0.25, still);
         if (d.mode !== 'foot' || !d.debug.trigger(name)) {
           settle(G);
@@ -376,12 +384,10 @@ export const REACH_OPEN = Object.freeze({
   // (2026-12-04, ADR-combat-standard: at the readable pace the blow before pushes him back during the held cock; more
   // step-in (close 1.65 / 1.9) changed nothing, 0.26 - 0.27 m short: the pose)
   ash: { 'ashRain#5': 'the held cock lets the blow before push him back; more step-in changed nothing (the pose)', 'petals#3': 'the same' },
-  // (Xin Yi's Close Iron: its zone trimmed brought him so close his gun arm bent off the shot's line, woke `line`: kept as authored)
-  code: { 'closeIron#3': 'trimming its zone brings him so close that his gun arm bends off the shot line (woke line): kept as authored', 'closeIronM#3': 'the same, the mirror image' },
   fox: { 'snapJab#0': 'a snap from his guard with no step: its zone is the band his AI throws it from (trimmed, it whiffed there: fox timing)', 'snapKnee#0': SHORT_LIMB, 'streakFlurry#3': SHORT_LIMB },
   grove: { 'lightless#0': DRAW, 'moonRise#0': DRAW, 'refusalDraw#3': DRAW, 'answerDraw#1': DRAW, 'threeAutumns#0': DRAW },
   veil: { 'fourSides#0': SHORT_LIMB },
-  foundry: { 'thurible#0': SHORT_LIMB, 'thurible#1': SHORT_LIMB, 'genuflect#1': SHORT_LIMB, 'requiem#0': 'kept as authored: mended, his phase 4 asked fewer cues than its floor (saint tunePace)' }, // (Thurible and Requiem kept as authored: mended, phase 4 asked fewer cues than its floor, saint tunePace)
+  foundry: { 'thurible#0': SHORT_LIMB, 'thurible#1': SHORT_LIMB, 'requiem#0': 'kept as authored: mended, his phase 4 asked fewer cues than its floor (saint tunePace)' }, // (Thurible and Requiem kept as authored: mended, phase 4 asked fewer cues than its floor, saint tunePace)
 });
 
 /** The wyrm's bar: wyrmReachAudit standing, where its AI throws each attack; the same limits and REACH_OPEN.cinderwood. */

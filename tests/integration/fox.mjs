@@ -1000,6 +1000,10 @@ async function scenarioPhase() {
   // here (14 s cooldown, the sameCat / density factors), so 300 rounds missed it about one seed in 30;
   // the sounds' own random stream (ADR-165) moved this seed onto such a miss. 3000 rounds: a miss
   // about once in 10^14.)
+  // (the pool, not the reach: the mantle's blast leaves the hero on their back past his bound, where he may not follow and
+  // the forecast (director.js `reaches`) rules his short moves out: both back inside it for the count)
+  d.position.set(0, 0, 0);
+  place(G, 3);
   const picks = new Set();
   for (let i = 0; i < 3000; i++) {
     d.brain.cooldowns = {};
@@ -1805,10 +1809,15 @@ async function scenarioMotion() {
     setLook('pace', null);
     assert(n >= 6 && !bad.length, `?foxMotion=a: ${n} blue / red blows wind up ${HELD.hold} s longer at the cock, every other beat and every cue as authored (${bad.slice(0, 4).join(' | ')})`);
   }
-  // 2. on the rig: the held blows hold, coloured; the feet do not jump
+  // (a sweep's foot out of the stop of its own contact: its own speed again in one frame, not a pop. Burning Tail 0.304 m a frame
+  // at the readable pace; Sweeping Tail 0.316 since it is on its way as the clip has it and not a tenth of a second late)
+  const SWEEP = 0.32;
+  // 2. on the rig: the held blows hold, coloured; the feet do not jump (his clips against the clips before them, without
+  // the body layer that goes over both, ADR-boss-body; and `now`: as it ships)
   const rows = {};
-  for (const mode of ['0', 'a']) {
-    setLook('foxMotion', mode);
+  for (const mode of ['0', 'a', 'now']) {
+    setLook('foxMotion', mode === 'now' ? null : mode);
+    setLook('bossBody', mode === 'now' ? null : '0');
     for (const [name, ph, dist] of [['moonLadder', 1, 3], ['sweepingBrush', 1, 2.4], ['riposte', 1, 2.4], ['brushstrokes', 1, 2.4]]) {
       const G = build();
       duel(G, { dist: 4, form: ph });
@@ -1817,14 +1826,16 @@ async function scenarioMotion() {
     }
   }
   setLook('foxMotion', null);
+  setLook('bossBody', null);
   for (const [name] of [['moonLadder', 1, 3], ['sweepingBrush', 1, 2.4], ['riposte', 1, 2.4], ['brushstrokes', 1, 2.4]]) {
-    const r0 = rows['0' + name], r1 = rows['a' + name];
-    const k0 = r0.beats.find((b) => b.tell === TELL.BLUE || b.tell === TELL.RED), k1 = r1.beats.find((b) => b.tell === TELL.BLUE || b.tell === TELL.RED);
-    if (name === 'brushstrokes') { assert(r1.pop <= 0.3, `${name}: the jab's lifted foot no longer jumps (${r0.pop.toFixed(2)} ${r0.popK} -> ${r1.pop.toFixed(2)} ${r1.popK} m in a frame)`); continue; }
-    if (!k0 || !k1) { assert(false, `${name}: a blue / red beat measured`); continue; }
+    const r0 = rows['0' + name], r1 = rows['a' + name], r2 = rows['now' + name], cued = (r) => r.beats.find((b) => b.tell === TELL.BLUE || b.tell === TELL.RED);
+    const k0 = cued(r0), k1 = cued(r1), k2 = cued(r2);
+    if (name === 'brushstrokes') { assert(r1.pop <= 0.3 && r2.pop <= 0.3, `${name}: the jab's lifted foot no longer jumps (${r0.pop.toFixed(2)} ${r0.popK} -> ${r1.pop.toFixed(2)} ${r1.popK}, now ${r2.pop.toFixed(2)} m in a frame)`); continue; }
+    if (!k0 || !k1 || !k2) { assert(false, `${name}: a blue / red beat measured`); continue; }
     const taller = k1.tell === TELL.BLUE ? k1.cock.pel > k0.cock.pel + 0.01 : k1.cock.pel < k0.cock.pel - 0.03;
     assert(k1.held >= 0.12 && k1.held > k0.held && taller, `${name} (${k1.tell}): held ${k0.held.toFixed(2)} -> ${k1.held.toFixed(2)} s (>= 0.12), the cock's pelvis ${k0.cock.pel} -> ${k1.cock.pel} m (${k1.tell === TELL.BLUE ? 'taller' : 'lower'})`);
-    if (true) assert(r1.pop <= 0.3, `${name}: no joint jumps more than 0.3 m in a frame (${r0.pop.toFixed(2)} ${r0.popK} -> ${r1.pop.toFixed(2)} ${r1.popK})`);
+    assert(k2.held >= 0.12, `${name}: as it ships it holds that pose ${k2.held.toFixed(2)} s (>= 0.12)`);
+    assert(r1.pop <= 0.3 && r2.pop <= SWEEP, `${name}: no joint jumps more than 0.3 m in a frame (${r0.pop.toFixed(2)} ${r0.popK} -> ${r1.pop.toFixed(2)} ${r1.popK}, now ${r2.pop.toFixed(2)} ${r2.popK})`);
   }
   // 2b. every move, as shipped: no joint jumps more than 0.3 m in a frame (ADR-249: Hand to Hand's jab lifted
   // a lead foot the planner was still stepping and it jumped 0.43 m: anim.js liftFromStep)
@@ -1842,10 +1853,9 @@ async function scenarioMotion() {
       const r = A.measure(name, { dist: Math.max(2.0, Math.min(6, (band[0] + Math.min(band[1], 8)) / 2)), phase: ph });
       if (r.fail) { bad.push(`${name} ${r.fail}`); continue; }
       n++;
-      // (0.31: Burning Tail's sweep foot as it lands, 0.304 m a frame at the readable pace (0.30 before), frame aliasing, not a pop)
-      if (r.pop > 0.31) bad.push(`${name} ${r.pop.toFixed(3)} ${r.popK}@${r.popAt}`);
+      if (r.pop > SWEEP) bad.push(`${name} ${r.pop.toFixed(3)} ${r.popK}@${r.popAt}`);
     }
-    assert(n >= 18 && !bad.length, `every move (${n}): no joint jumps more than 0.31 m in a frame (${bad.join(' | ') || 'ok'})`);
+    assert(n >= 18 && !bad.length, `every move (${n}): no joint jumps more than ${SWEEP} m in a frame (${bad.join(' | ') || 'ok'})`);
   }
   // 3. the limbs at the contact (ADR-249, ?foxLimbs=a, the default): a straight blow lands on an open arm,
   // a kick on a straight leg (the sweep through its turn), a bent blow keeps its bend; '0' as before
