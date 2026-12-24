@@ -132,6 +132,7 @@ const TASKS = [
   // every boss against the combat standard's floors (ADR-combat-standard)
   ['standard', ['tests/integration/standard.mjs', '.'], {}, 3],
   ['combatink', ['tests/integration/combatInk.mjs', '.'], {}, 18],
+  ['sprintpose', ['tests/integration/sprintPose.mjs', '.'], {}, 22],
   ['wildforks', ['tests/integration/wildForks.mjs', '.'], {}, 10],
   ['duelcontact', ['tests/integration/duelContact.mjs', '.'], {}, 32],
   ['autoq', ['tests/integration/autoq.mjs', '.', 'all'], {}, 1],

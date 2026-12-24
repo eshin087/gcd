@@ -155,7 +155,10 @@ function plant(h, p, leg, cache, s, weight, dt, study, c) {
     const beat = c.atk.t * 60;
     const enter = left ? 9.6 : 0.95,
       exit = left ? 16.2 : 10.7;
-    const stabilise = smooth((beat - enter) / (left ? 2 : 2.5)) * smooth(1 - (beat - exit) / (left ? 3.9 : 5.7));
+    // The right boot may still be behind the hip on a native stride.
+    // Allow it to swing through before pinning the heavy's first plant.
+    const load = left ? 2 : c.fromSprint ? 5.7 : 2.5;
+    const stabilise = smooth((beat - enter) / load) * smooth(1 - (beat - exit) / (left ? 3.9 : 5.7));
     if (stabilise > 0) {
       const root = h.rig.root.matrixWorld;
       if (!cache.brake || cache.brake.owner !== c.atk) {
@@ -342,6 +345,29 @@ export class SwordPerformance {
     this.clock = new AttackClock(game);
     this.reset();
   }
+  // Same actor-space inputs as the idle-to-action blend below. Cache
+  // the actual stride, since a slash can start on either foot at any time.
+  rememberSprint(h, bridged) {
+    this.nodes ??= anchors(h);
+    const dst = (this.sprint ??= {
+      nodes: this.nodes.map(() => mat()),
+      world: this.nodes.map(() => q()),
+      hand: q(),
+      offset: v(),
+      slot: q(),
+      socket: v(),
+    });
+    for (let i = 0; i < this.nodes.length; i++) {
+      const bone = this.nodes[i][0];
+      dst.nodes[i].copy(bridged ? bone.local : bone.node.matrix);
+      dst.world[i].setFromRotationMatrix(bone.solved).normalize();
+    }
+    const glove = h.right.glove;
+    dst.hand.setFromRotationMatrix(glove.source).normalize();
+    dst.offset.copy(glove.position).sub(dst.socket.copy(edge).applyMatrix4(h.right.lower.source));
+    dst.slot.setFromRotationMatrix(glove.node.matrix).normalize();
+    dst.z = glove.node.matrix.elements[14];
+  }
   fold(h, p, dt) {
     const previous = this.moving;
     this.moving = null;
@@ -433,6 +459,7 @@ export class SwordPerformance {
     this.seated = false;
     this.ordinary = null;
     this.clock.reset();
+    this.stride = null;
     this.motion = null;
     this.cache = [{}, {}];
     this.last = null;
@@ -444,8 +471,9 @@ export class SwordPerformance {
   repaint(h) {
     if (this.open || this.seated) h.actionPose.present(h, this.seated);
   }
-  apply(h, p, dt, fresh, fingers) {
+  apply(h, p, dt, fresh, fingers, fromSprint) {
     if (fresh) this.reset();
+    if (fromSprint) this.idle = this.sprint;
     this.seated = false;
     h.grip.poseJoin = null;
     h.approachWeight = 0;
@@ -453,6 +481,12 @@ export class SwordPerformance {
     h.grip.gripRelease = 0;
     const c = this.clock.sample(p, dt);
     this.stride = c;
+    // Preserve the last real support and sword orientation through the
+    // opening seven ticks. The authored strike clock continues underneath.
+    if (fromSprint && (c?.token === 'RL' || c?.token === 'RH')) {
+      c.fromSprint = true;
+      c.enter = 7;
+    }
     // A tap while slowing down must start at the visible pose, even after
     // the game state has already changed to idle.
     if (c?.switched && this.moving?.braking && ['L', 'H', 'RL'].includes(c.token)) {

@@ -114,6 +114,42 @@ function placeBoot(c, h, leg, hip, shoe, boot, shape) {
   shoe.copy(shot.next);
   boot.copy(shot.q);
 }
+
+// During a sharp turn the procedural backstep can hand the ankle to
+// the forward clip half a metre away in one tick. Only bridge that gap.
+// Use the existing 13 m/s departure limit and the native knee plane.
+export function sprintStep(h, p, dt) {
+  let changed = false;
+  for (const leg of h.feet) {
+    const { upper, lower, foot, ankle, a, b } = leg;
+    const previousKnee = (leg.sprintKnee ??= V());
+    const d = Math.max(ankle.distanceTo(foot.position), previousKnee.distanceTo(lower.position));
+    if (dt > 0 && d > 13 * dt) {
+      if (!changed) {
+        for (const f of h.graph.frames) f.local.copy(f.node.matrix);
+        changed = true;
+      }
+      const hip = upper.position,
+        knee = lower.position,
+        boot = foot.position;
+      const t = (13 * dt) / d;
+      const goal = ankle.lerp(boot, t);
+      const sole = p.anim.tripoFeet?.soles?.[leg.left ? 1 : 0] ?? leg.skin;
+      if (sole?.length) goal.y = Math.max(goal.y, floor(sole, orient(foot)));
+      const mid = reach(hip, previousKnee.lerp(knee, t), goal, a, b, 0, 0, 1);
+      align(upper, h.pelvis, hip, knee.clone().sub(hip), mid.clone().sub(hip));
+      align(lower, upper, mid, boot.clone().sub(knee), goal.clone().sub(mid));
+      foot.solved.setPosition(goal);
+      foot.relative(lower);
+      previousKnee.copy(mid);
+    } else {
+      ankle.copy(foot.position);
+      previousKnee.copy(lower.position);
+    }
+  }
+  return changed;
+}
+
 export function fitGait(h, p, c) {
   if (!c) return;
   const run = c.token === 'RL' || c.token === 'RH';
