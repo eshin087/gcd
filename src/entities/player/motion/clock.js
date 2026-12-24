@@ -6,6 +6,11 @@ import { dance } from './clips.js';
 const limits = (x, a, b) => Math.max(a, Math.min(x, b));
 const sat = (x) => limits(x, 0, 1);
 const smooth = (x) => sat(x) ** 2 * (3 - 2 * sat(x));
+// ADR-sprint-pose. Compare the distance-driven Tripo gait to the
+// running-light approach without disabling Quick combat or its effects.
+const originalSprint =
+  typeof location === 'undefined' || new URLSearchParams(location.search).get('sprintPose') !== 'attack';
+export const nativeSprint = (p) => originalSprint && p.state === 'sprint' && !p.anim.toss?.eff;
 const titles = {
   L: 'Light 1',
   LL: 'Light 2',
@@ -245,7 +250,7 @@ export class AttackClock {
     const legit = a && !a.rip && !a.exec && !p.anim.toss?.eff;
     const previous = this.previous;
     let title = '';
-    if (phase === 'sprint' && !p.anim.toss?.eff) {
+    if (!originalSprint && phase === 'sprint' && !p.anim.toss?.eff) {
       if (c?.stage !== 'run') c = this.start('RL', 'run', time, null, 4);
       // A shared approach. Only a real button press selects the exit.
       let idx = c.age * 1.06;

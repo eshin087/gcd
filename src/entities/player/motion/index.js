@@ -78,7 +78,7 @@ export class HeroMotion {
     this.pending = true;
     this.effects.read(p);
     this.pose.apply(p, this.meta, true, true);
-    if (!this.meta.applied) return;
+    if (!this.meta.applied || this.pose.sprinting) return;
     this.pose.grip.show(p, true);
     this.effects.show(this.game, p);
     this.trail.sample(p, this.action);

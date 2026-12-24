@@ -179,6 +179,9 @@ not stack history here (that is the devlog's job). Keep each section short.
   game's), picked over the game's on film (walk, run up and across the screen), though the blade drops out of view
   beside the leg in them. The look is named "Tripo segmented" in the game (was "Tripo assassin"; the owner: to tell
   it from "0 - tripo gcd", the planned look that is not segmented). The default look since 2026-12-06 (ADR-tripo-default; the owner: "Yes, follow-up PR" to make it the default): `GAME_LOOK` = `tripo`, its fixes on (`?tripoFix=0` the raw model), costume 11 behind `?heroLook=ref11`.
+- **[owner, 2026-12-24] Keep the original Tripo sprint** (ADR-sprint-pose). Follow the distance travelled
+  until the player attacks. Keep the Quick strikes and Wild Forks. Use `?sprintPose=attack` to compare
+  the previous looping running-light approach.
 - **[owner, 2026-12-01] Sword length B, 1.12 m** (ADR-sword-b); the glacier blade look (deep cold blue, soft
   bloom at rest; ADR-318, `?blade=`). Hit reach did not change with the look.
 - **[owner, 2026-12-07] The knight sword (`?sword=knight`, ADR-knight-sword) at size E**: the owner's
