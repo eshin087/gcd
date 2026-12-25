@@ -13,6 +13,13 @@ goal is 60 fps on every device (ADR-206). Nothing about how he looks, moves or p
 | three.js objects the hero makes | 998 | 471 |
 | Chrome 159 on a second level (the Hall of Falling Script), everything | 2,488 KB | 325 KB |
 | Chrome 159 on that level, the hero's code | 2,234 KB | 176 KB |
+| Chrome 159, the time its script takes on this PC | 6.3 ms | 4.8 ms |
+| Chrome 159, stops to collect the garbage | one in 10 frames | one in about 80 |
+
+The time is the mean of three runs of each code, by turns, over the same 600 frames (headless, 640x360, an
+i9-14900KF; before 6.2 to 6.5 ms, after 4.7 to 4.9). The stops were short here, 0.04 ms a frame before and 0.01
+after, so the gain is in the frame's own work: numbers no longer put into objects, and the cloak's fixed weights worked
+out once.
 
 **What it was.** Hardly any of it was written as `new`. V8 makes a small object of a number with a fraction when
 it is handed to a function, or comes back from one, that was not built into its caller, and of every
@@ -71,5 +78,4 @@ collector held off. What the change must not break is held by the suites that bu
 **Open.**
 - Less for an iPhone than the table says, and not measured on one. Safari, and Chrome on an iPhone too, run WebKit's
   engine, which stores a fraction inside the value itself (NaN-boxing) and never makes an object of it, so most of this
-  garbage never existed there. What it does gain is the halved number of real objects.
-- The frame's time was not measured (a game was running on the PC). Only the garbage was.
+  garbage never existed there. What it does gain is the halved number of real objects. The 1.5 ms is Chrome's, on a PC.
