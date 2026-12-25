@@ -34,6 +34,9 @@ const file = (p) => new RegExp(`^${esc(p)}$`);
 // the world's shared pieces: what every level stands on
 const WORLD = ['world', 'integ', 'life', 'groundfx', 'dpfloor', 'dragonProps', 'dggrass'];
 const PRINT = ['dpfloor', 'dragonProps', 'dggrass', 'groundfx', 'world'];
+// what runs in the garbage budget's fight on the Ashfall Courtyard (tests/integration/garbage.mjs), of the files the
+// rules below give to a few suites only
+const GARBAGE_FIGHT = /^src\/((combat|game|audio|dev|entities\/enemies\/ashDisciple)\/|(levels\/ashfall|world\/(colliders|life\/(letterBatch|ship)))\.js$)/;
 
 export const RULES = [
   // docs and repo housekeeping: CI passes a docs-only PR at once; the WHAT'S NEW check reads CHANGELOG.md
@@ -58,7 +61,7 @@ export const RULES = [
 
   // the move checks (opt-in, report-only, not in run.mjs; moveChecks.README.md): no task runs them, but
   // the grip, duel contact and Wild Forks checks also use the move harness
-  [file('tests/integration/moveHarness.mjs'), ['tripohands', 'duelcontact', 'sprintpose', 'wildforks', 'combatink', 'bossbody', 'halmotion', 'clarity']],
+  [file('tests/integration/moveHarness.mjs'), ['tripohands', 'duelcontact', 'sprintpose', 'wildforks', 'combatink', 'bossbody', 'halmotion', 'clarity', 'garbage']],
   // the wyrm polish pass's tail probe (integ's tailflow scenario imports it)
   [file('tests/integration/tailFlow.mjs'), ['integ']],
   [/^tests\/integration\/move(Checks|Record|Metrics|Wyrm)\.mjs$/, []],
@@ -66,6 +69,7 @@ export const RULES = [
   // (suiteRule, before these rules); a test file no suite reads falls through to ALL
   [dir('tests/integration/life'), ['life']],
   [file('tests/cost-baseline.json'), ['cost']],
+  [file('tests/garbage-baseline.json'), ['garbage']],
   [file('tests/bossmotion-baseline.json'), ['bossmotion']],
   [file('tests/glyphcheck.mjs'), ['glyphcheck']],
   [file('tests/changelogcheck.mjs'), ['changelogcheck']],
@@ -155,6 +159,7 @@ export function pickTasks(files, tasks, root = '.') {
     // whatever touches the game's code may change what a level costs (the cost budget, ADR-206), and
     // every source file is read by the glyph check; both take a second or so
     if (f.startsWith('src/')) { add('cost', f); add('glyphcheck', f); }
+    if (GARBAGE_FIGHT.test(f)) add('garbage', f);
   }
   if (files.length) add('changelogcheck', '(always)');
   return { all, names, why };

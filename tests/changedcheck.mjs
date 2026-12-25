@@ -50,6 +50,8 @@ const expect = (files, want) => {
   if (got !== want) fail(`pick for ${files.join(' + ')}: got ${got}, want ${want}`);
 };
 expect(['src/entities/enemies/halcyon/halcyon.js'], 'bossbody,bossmotion,changelogcheck,city,clarity,cost,glyphcheck,halmotion,standard,whiff');
+expect(['src/entities/enemies/ashDisciple/disciple.js'], 'bossbody,bossmotion,changelogcheck,clarity,cost,duel,garbage,glyphcheck,standard,whiff');
+expect(['tests/garbage-baseline.json'], 'changelogcheck,garbage');
 expect(['docs/DEVLOG.md', 'CHANGELOG.md'], 'changelogcheck');
 expect(['changes/2026-11-30-a.md', 'docs/devlog/2026-11-30-a.md', 'docs/adr/a.md', 'docs/roadmap/2026-11-30-a.md'], 'changelogcheck');
 expect(['scripts/history.mjs'], 'changelogcheck,pagecheck,servecheck');
