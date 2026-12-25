@@ -27,7 +27,8 @@ This doc is different from the others: nearly everything in it is a contract, an
   - The destruction checklist for a new object ("Destruction" → "Making a new object destructible"; world
     test `bite`): listed in `breakables`, non-indexed triangles, what hits calls the world. NOT the list of
     objects that stay whole: that is an owner's pick (step 7).
-  - The performance budget per level (ADR-206; `tests/integration/cost.mjs`, `tests/cost-baseline.json`).
+  - The performance budget per level (ADR-206; `tests/integration/cost.mjs`, `tests/cost-baseline.json`) and the
+    garbage budget of a frame (`tests/integration/garbage.mjs`, `tests/garbage-baseline.json`).
   - Any rule a test in `tests/` holds as an invariant, where this doc names the suite.
 - **[owner, date: what it was about]**: narrow, each about one thing (nearly all the default of a look
   switch; also which objects stay whole, a feel the owner chose on a film). It binds that one thing as the default; a new idea shown
@@ -53,8 +54,12 @@ owner which rule it bends. When the owner turns something down, write down WHY i
   with a fraction when it is handed to a function, or comes back from one, that was not built into its caller, and of
   every `Math.hypot` result. In a loop over many points hand over vectors, lists and whole numbers, do the sums in
   place and use `Math.sqrt` (`entities/player/points.js`). In such code never give `Vector3.fromArray` a plain list:
-  it also reads the matrices' columns, and once V8 has seen it take one it turns every matrix it reads into a list of
-  objects, so each matrix product in the game makes garbage (1.6 MB a frame on the Ashfall Courtyard).
+  it also reads the matrices' columns, and once V8 has seen it take one that V8 keeps as a list of objects (anything but
+  a number in it is enough: `Path`'s rows in `bladeEffects.js` hold two yes / no values) it turns every matrix it reads
+  into one too, so each matrix product in the game makes garbage (1.6 MB a frame on the Ashfall Courtyard). A list that
+  V8 keeps as numbers does no harm, but the code does not show which it is, so read every row by hand:
+  `new Vector3(row[0], row[1], row[2])`. Make vectors and matrices once, outside the loop, and reuse them. `npm test`
+  (`garbage`) holds this over one fight ("Tests — the garbage budget").
 
 ## Frame order (src/main.js)
 ```
@@ -5476,6 +5481,24 @@ A level with no row fails (a new level adds one). The hero, the boss and the eff
 fixed fight in the page (`__game`, `__tick`) and returns draw calls / triangles by pass, GPU ms by pass and frame
 (`EXT_disjoint_timer_query_webgl2`) per size, and script ms by module; `.perf/baseline.json` (git-ignored) is the
 machine's own.
+
+### Tests — the garbage budget (ADR-206)
+*Kind: **[hard]**, held as the cost budget is: over the limit fails, and the limit moves only on purpose, with `update`, said in the PR.*
+
+`tests/integration/garbage.mjs` plays one seeded fight on the Ashfall Courtyard without the picture (the Tripo hero, a
+light chain, a held heavy, the guard, a run, a roll): 600 frames to warm up, then 600 in which it counts what a frame
+leaves for the browser to clean up. It counts and never times, so a busy PC and CI read the same.
+- `KB`: how much the heap grows in a frame while the collector is held off, everything the frame makes included. The
+  limit is 1.45 times the baseline, wide enough for ordinary changes.
+- `heroObjects`: the three.js objects made inside `hero.update`, `HeroMotion.present` and `HeroMotion.restore`, an exact
+  count. The limit is 1.25 times the baseline.
+- No plain list handed to `Vector3.fromArray` in those frames ("Conventions"), with no baseline: the test names the file
+  and line that did it.
+
+`tests/garbage-baseline.json` holds the two baselines and `node tests/integration/garbage.mjs . update` rewrites them.
+Over the `KB` limit the test also samples the heap and lists where the garbage is made now: a hint, since node's figure
+for a single function swings from run to run, which is why no function has a limit of its own. The picture's own share
+(`render/pipeline.js`) and the other levels are not counted.
 
 ### Tests — the `life` suite (`tests/integration/life.mjs` + `tests/integration/life/<piece>.mjs`)
 `node tests/integration/life.mjs . <scenario>` (`all`, a file name, or `<file>.<name>`; in `npm test` as

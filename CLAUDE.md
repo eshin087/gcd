@@ -264,6 +264,9 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   also runs `npm run perf` before and after (`--save` before, then compare) and reports the GPU ms and
   script ms it adds in the PR; the target is a frame under 16.7 ms of GPU and of script on a weak device,
   and AUTO quality (ADR-200) is the safety net, not a licence to spend. A new level gets a baseline row.
+  `npm test` also holds what one frame leaves for the browser to clean up (`tests/integration/garbage.mjs`,
+  `tests/garbage-baseline.json`: KB of garbage and the hero's three.js objects, counted over one fight). When it fails,
+  mend the line first (the usual causes: `docs/ARCHITECTURE.md` "Conventions"); its `update` is for a cost you mean.
 - **Go easy on the owner's PC (ADR-205).** Many agents share one machine, and the owner games on it.
   - While working, test only what you changed: one suite (`node tests/integration/<suite>.mjs . <scenario>`)
     or `npm test -- --only <names>`. Before opening the PR, run `npm test -- --changed` (the tasks

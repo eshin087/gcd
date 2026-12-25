@@ -538,3 +538,4 @@ measurement and say so in the PR.
 | Wyrm bite contact | `biteEarly` 0.06 s | `dragon/tuning.js` | the motion fixes moved bites 100-133 ms early; `integ timing` holds ±85 ms |
 | Fight length | ≤ 180 s | `bench.mjs` (every suite's `bench`) | owner: 3-minute fights; why the Saint has 5400 HP and Halcyon 7000 |
 | Cost per level | +3 % max | `tests/cost-baseline.json` | 60 fps on every device (ADR-206) |
+| Garbage a frame leaves (one Ashfall fight, no picture) | 690 KB and 471 of the hero's objects, fails over +45 % / +25 % | `tests/garbage-baseline.json`, `ROOM` in `garbage.mjs` | wide on purpose: ordinary changes pass, the one line that brings back a megabyte does not (ADR-206) |

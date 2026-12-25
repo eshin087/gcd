@@ -182,6 +182,9 @@ const TASKS = [
   ['halmotion 1/3', ['tests/integration/halMotion.mjs', '.', 'backhand'], {}, 1],
   ['halmotion 2/3', ['tests/integration/halMotion.mjs', '.', 'landing'], {}, 1],
   ['halmotion 3/3', ['tests/integration/halMotion.mjs', '.', 'fights'], {}, 1],
+  // what one frame leaves for the browser to clean up, counted over a fight (tests/garbage-baseline.json; ADR-206): about 10 s
+  // here, two processes side by side (est 1 as whiff's and last in this list: it leaves the other tasks where they are)
+  ['garbage', ['tests/integration/garbage.mjs', '.', 'all'], {}, 1],
 ];
 // Run on their own once the tasks above are done, one at a time: checks that read wall-clock time.
 // world's `budget` times 3600 frames of the forest's destruction and reads the 99.9th percentile (the
