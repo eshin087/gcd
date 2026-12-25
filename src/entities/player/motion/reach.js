@@ -1,6 +1,7 @@
 // Draw-only elbow circles. Use the solved wrist centres, including any
 // previous grip adjustment, and keep this history out of the animator.
 import { Matrix4, Quaternion, Vector3 } from 'three';
+import { put, take } from '../points.js';
 import { ease, cap } from './phrases.js';
 
 const v = () => new Vector3(),
@@ -214,7 +215,7 @@ class Shoulder {
     y.set(0, -1, 0).transformDirection(h.chest.solved);
     const underarm = this.clearance && !arm.left ? this.clearance * ease((axis.dot(y) - 0.44) / 0.34) : 0;
     for (let i = 0; i < positions.length; i += 3) {
-      radial.fromArray(positions, i).sub(start);
+      take(radial, positions, i).sub(start);
       const t = radial.dot(axis);
       if (t <= 0.023 || t >= 0.338) continue;
       radial.addScaledVector(axis, -t);
@@ -228,7 +229,7 @@ class Shoulder {
       const strength = this.strength;
       const k = (strength * 0.064 * w * Math.sqrt(w)) / div,
         scale = k * ease(s);
-      to.fromArray(positions, i).addScaledVector(radial, scale);
+      take(to, positions, i).addScaledVector(radial, scale);
       // Only on the shared pose pass, move folds still inside the
       // padded sleeve out of its core. Vanish at the sleeve boundary.
       if (this.clearance && r > 1e-6) {
@@ -240,20 +241,20 @@ class Shoulder {
         const behind = to.sub(start).dot(x);
         to.add(start).addScaledVector(x, underarm * fold * Math.max(0, 0.06 - behind));
       }
-      to.toArray(positions, i);
+      put(to, positions, i);
       const dr = -scale * (1.5 / (0.14 - r) + r / (div * div));
       const dt = k * 6 * s * (1 - s) * (t < 0.101 ? 1 / 0.078 : -1 / 0.06);
       guide
         .copy(radial)
         .multiplyScalar(dr / Math.max(0.000001, r))
         .addScaledVector(axis, dt);
-      from.fromArray(normals, i);
+      take(from, normals, i);
       const q = from.dot(radial) / (1 + scale + dr * r);
       from
         .addScaledVector(guide, -q)
         .addScaledVector(axis, scale * from.dot(axis))
-        .normalize()
-        .toArray(normals, i);
+        .normalize();
+      put(from, normals, i);
     }
   }
 }

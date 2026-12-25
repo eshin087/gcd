@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { partGeometry, mergeGeometries } from '../heroGeo.js';
+import { vertexNormals } from '../points.js';
 import * as FIXED from '../tripoParts.js';
 import * as RAW from '../tripoPartsRaw.js';
 import { buildFreeHand } from './hands.js';
@@ -378,7 +379,7 @@ class WristFill {
       }
     }
     mesh.geometry.attributes.position.needsUpdate = true;
-    mesh.geometry.computeVertexNormals();
+    vertexNormals(mesh.geometry);
   }
 }
 /** The wrist's tube: `rings` x (`seg` + 1) points (the last column the first again, its letters a full turn on), indexed. */
@@ -1680,7 +1681,8 @@ class TripoSkin {
       }
       if (!(Number.isFinite(px) && Number.isFinite(py) && Number.isFinite(pz))) continue; // (never a NaN on screen)
       P[i * 3] = px; P[i * 3 + 1] = py; P[i * 3 + 2] = pz;
-      const l = Math.hypot(qx, qy, qz) || 1;
+      // (not Math.hypot: with three numbers it makes garbage on every call, and this runs for every point, every frame)
+      const l = Math.sqrt(qx * qx + qy * qy + qz * qz) || 1;
       N[i * 3] = qx / l; N[i * 3 + 1] = qy / l; N[i * 3 + 2] = qz / l;
     }
     if (this.push) this._push(P);
@@ -1725,10 +1727,9 @@ class TripoSkin {
       q.x = e[0] * dx + e[1] * dy + e[2] * dz;
       q.y = e[4] * dx + e[5] * dy + e[6] * dz;
       q.z = e[8] * dx + e[9] * dy + e[10] * dz;
-      const c = clearance(leg, q);
-      if (c == null || c >= F[i] - 1e-4) continue;
+      if (!clearance(leg, q) || leg._c >= F[i] - 1e-4) continue;
       // out along the radial by the shortfall, back into the root's space
-      const k = (F[i] - c) / leg._d;
+      const k = (F[i] - leg._c) / leg._d;
       q.x += leg._rx * k; q.y += leg._ry * k; q.z += leg._rz * k;
       P[i * 3] = e[0] * q.x + e[4] * q.y + e[8] * q.z + tx;
       P[i * 3 + 1] = e[1] * q.x + e[5] * q.y + e[9] * q.z + ty;
@@ -1758,15 +1759,16 @@ const PUSH = TRIPO_FIX && (() => {
     return true;
   }
 })();
-/** Point `q` (the leg joint's space) against `leg`'s surface: its clearance (m, < 0 inside), or null off the leg; the
- *  radial (`leg._rx/_ry/_rz`) and its length (`leg._d`) kept for the push. */
+/** Point `q` (the leg joint's space) against `leg`'s surface: false off the leg, else true with its clearance (m, < 0
+ *  inside) in `leg._c`, the radial (`leg._rx/_ry/_rz`) and its length (`leg._d`) for the push. (The clearance is not
+ *  what it returns: that made an object of every point near a leg, every frame; points.js.) */
 function clearance(leg, q) {
   const { ax, u, w, len, k0, k1, rows, seg, tab, rMax } = leg;
   const along = q.x * ax.x + q.y * ax.y + q.z * ax.z, k = along / len;
-  if (k < k0 || k > k1) return null;
+  if (k < k0 || k > k1) return false;
   const rx = q.x - ax.x * along, ry = q.y - ax.y * along, rz = q.z - ax.z * along;
   const d2 = rx * rx + ry * ry + rz * rz;
-  if (d2 > (rMax + TRIPO_PUSH.reach) ** 2 || d2 < 1e-10) return null;
+  if (d2 > (rMax + TRIPO_PUSH.reach) ** 2 || d2 < 1e-10) return false;
   const d = Math.sqrt(d2);
   let a = Math.atan2(rx * w.x + ry * w.y + rz * w.z, rx * u.x + ry * u.y + rz * u.z);
   if (a < 0) a += Math.PI * 2;
@@ -1775,7 +1777,8 @@ function clearance(leg, q) {
   const r0 = tab[i0 * seg + j0] + (tab[i0 * seg + j1] - tab[i0 * seg + j0]) * tj;
   const r1 = tab[(i0 + 1) * seg + j0] + (tab[(i0 + 1) * seg + j1] - tab[(i0 + 1) * seg + j0]) * tj;
   leg._rx = rx; leg._ry = ry; leg._rz = rz; leg._d = d;
-  return d - (r0 + (r1 - r0) * ti);
+  leg._c = d - (r0 + (r1 - r0) * ti);
+  return true;
 }
 /** The legs' surfaces for the coat's push (TRIPO_PUSH), each point's floor read at rest (`P`, root space; `rel`). A
  *  leg looks only at the places that can reach it: within its length and girth of its joint, however it turns. */
@@ -1802,13 +1805,14 @@ function legPush(legs, P, rel) {
         const A = G.rings[b - 1], B = G.rings[b], f = Math.min(1, Math.max(0, (k - A.k) / (B.k - A.k)));
         for (let jj = 0; jj < seg; jj++) tab[i * seg + jj] = A.r[jj] + (B.r[jj] - A.r[jj]) * f;
       }
-      const leg = { joint: at, ax: G.ax, u: G.u, w: G.w, len: G.len, k0, k1, rows, seg, tab, rMax: Math.max(...tab), floor: new Float32Array(n) };
+      const leg = { joint: at, ax: G.ax, u: G.u, w: G.w, len: G.len, k0, k1, rows, seg, tab, rMax: Math.max(...tab), floor: new Float32Array(n), ids: null };
+      // (clearance's scratch, from the start and as fractions, so that every leg is one shape to the browser)
+      leg._rx = leg._ry = leg._rz = leg._d = leg._c = NaN;
       const inv = rel(at).invert(), q = new THREE.Vector3(), ids = [];
       const R = Math.max(Math.abs(k0), Math.abs(k1)) * G.len + leg.rMax + T.reach + T.slack;
       for (const i of reps) {
         q.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]).applyMatrix4(inv);
-        const c = clearance(leg, q);
-        leg.floor[i] = c == null ? T.margin : Math.min(c, T.margin);
+        leg.floor[i] = clearance(leg, q) ? Math.min(leg._c, T.margin) : T.margin;
         if (q.length() < R) ids.push(i);
       }
       leg.ids = Uint32Array.from(ids);

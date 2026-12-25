@@ -2,6 +2,7 @@
 // batches share the cut, but Three bones or new drawables would change
 // the scene graph and consume the simulation's random stream.
 import { Matrix4, Vector3 } from 'three';
+import { put, take } from '../points.js';
 import { ease } from './phrases.js';
 import { tips } from './relax.js';
 
@@ -117,8 +118,12 @@ class Joint {
     this.ring = ring;
   }
   measure(points) {
-    this.bind.set(0, 0, 0);
-    for (const { offset, w } of this.ring) this.bind.addScaledVector(a.fromArray(points, offset), w);
+    const bind = this.bind.set(0, 0, 0);
+    for (const { offset, w } of this.ring) {
+      bind.x += points[offset] * w;
+      bind.y += points[offset + 1] * w;
+      bind.z += points[offset + 2] * w;
+    }
   }
   solve(angle) {
     // Local translation from the parent, then rotation at this pivot.
@@ -131,6 +136,19 @@ class Joint {
     this.position.setFromMatrixPosition(this.world);
     this.skin.multiplyMatrices(this.world, rotation.makeTranslation(-this.bind.x, -this.bind.y, -this.bind.z));
   }
+}
+
+// Between the two joints of a skin entry (`current`, `next`) by its blend,
+// then `a` that way by its mask. The entry goes over whole, so that neither
+// number becomes an object on the way (points.js).
+function settle(s) {
+  const { blend, mask } = s;
+  current.x += (next.x - current.x) * blend;
+  current.y += (next.y - current.y) * blend;
+  current.z += (next.z - current.z) * blend;
+  a.x += (current.x - a.x) * mask;
+  a.y += (current.y - a.y) * mask;
+  a.z += (current.z - a.z) * mask;
 }
 
 // Additive bends in radians in the local rest frame of the three parented
@@ -181,19 +199,21 @@ export class Digits {
         this.normals.set(normals);
         active = true;
       }
-      for (const { k, j, blend, mask } of c.skin) {
-        const bone = joints[j],
+      for (const s of c.skin) {
+        const bone = joints[s.j],
           parent = bone.parent;
-        a.fromArray(points, k);
+        take(a, points, s.k);
         current.copy(a);
         if (parent) current.applyMatrix4(parent.skin);
-        current.lerp(next.copy(a).applyMatrix4(bone.skin), blend);
-        a.lerp(current, mask).toArray(this.points, k);
-        a.fromArray(normals, k);
+        next.copy(a).applyMatrix4(bone.skin);
+        settle(s);
+        put(a, this.points, s.k);
+        take(a, normals, s.k);
         current.copy(a);
         if (parent) current.transformDirection(parent.skin);
-        current.lerp(next.copy(a).transformDirection(bone.skin), blend);
-        a.lerp(current, mask).normalize().toArray(this.normals, k);
+        next.copy(a).transformDirection(bone.skin);
+        settle(s);
+        put(a.normalize(), this.normals, s.k);
       }
     }
     return active;

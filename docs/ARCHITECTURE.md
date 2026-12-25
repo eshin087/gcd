@@ -49,6 +49,12 @@ owner which rule it bends. When the owner turns something down, write down WHY i
 - Arena: clearing of radius 30 around the origin. Player clamp 31, dragon clamp 26.
   Bonfire (spawn) at (0, 25.5) south; stone circle r≈19.5; bone pile around (−3, −15.5);
   dragon sleeps at `CONFIG.world.dragonSleep` (3, −10).
+- **Garbage in code that runs every frame** (measured in Chrome 159, 2026-12-25). V8 makes an object of a number
+  with a fraction when it is handed to a function, or comes back from one, that was not built into its caller, and of
+  every `Math.hypot` result. In a loop over many points hand over vectors, lists and whole numbers, do the sums in
+  place and use `Math.sqrt` (`entities/player/points.js`). In such code never give `Vector3.fromArray` a plain list:
+  it also reads the matrices' columns, and once V8 has seen it take one it turns every matrix it reads into a list of
+  objects, so each matrix product in the game makes garbage (1.6 MB a frame on the Ashfall Courtyard).
 
 ## Frame order (src/main.js)
 ```

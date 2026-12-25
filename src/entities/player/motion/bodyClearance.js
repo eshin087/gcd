@@ -10,6 +10,18 @@ const point = (m, x, y, z) => v(x, y, z).applyMatrix4(m);
 const rot = (q) => new Matrix4().makeRotationFromQuaternion(q);
 const max = (x, a, b) => Math.max(a, Math.min(b, x));
 const near = (d, r) => (d < -r ? 0 : d > r ? d : (r + d) ** 2 / (4 * r));
+// Reused by the sampling loops. They try every sample on an arm against
+// every part of the body, several times a frame: new vectors for each pair
+// were half of all the objects the hero made.
+const sample = v(),
+  away = v(),
+  lever = v(),
+  swing = v(),
+  tangent = v(),
+  limb = v(),
+  lifted = v();
+// How far the turn found so far (`d`, about `base`) already carries `at`.
+const carried = (d, at, base) => swing.crossVectors(d, lever.subVectors(at, base));
 const end = [
   [0, -0.154, 0.03],
   [0, -0.121, 0.038],
@@ -56,7 +68,7 @@ function displace(change, origin, at, normal, reach, soft) {
   const d = normal.length();
   if (d < 1e-6 || d >= reach + soft) return;
   normal.multiplyScalar(1 / d);
-  const tangent = at.clone().sub(origin).cross(normal);
+  tangent.subVectors(at, origin).cross(normal);
   const m = tangent.lengthSq();
   const step = near(reach - d, soft);
   change.addScaledVector(tangent, step / (m + 0.007));
@@ -77,12 +89,12 @@ function hipClear(h, mount) {
     const d = v(),
       matrix = mount.solved;
     for (const [x, z, r] of end) {
-      const p = point(matrix, x, 0, z);
+      const p = sample.set(x, 0, z).applyMatrix4(matrix);
       for (const { root, dir } of nearHip) {
-        const u = p.clone().sub(root);
+        const u = away.subVectors(p, root);
         const t = max(u.dot(dir), 0, 0.345);
         u.addScaledVector(dir, -t);
-        u.addScaledVector(d.clone().cross(p.clone().sub(base)), 1);
+        u.add(carried(d, p, base));
         displace(d, base, p, u, 0.142 + r, 0.014);
       }
     }
@@ -91,10 +103,7 @@ function hipClear(h, mount) {
     for (const x of [-0.111, 0.111]) {
       const p = point(matrix, x, 0, 0.153);
       for (const [o, r] of targets(h.pelvis.solved, buckle)) {
-        const u = p
-          .clone()
-          .sub(o)
-          .add(d.clone().cross(p.clone().sub(base)));
+        const u = away.subVectors(p, o).add(carried(d, p, base));
         displace(d, base, p, u, r + 0.026, 0.017);
       }
     }
@@ -427,30 +436,24 @@ function sleeves(h, arm, early = 0) {
       elbow = arm.lower.solved;
     const scan = (m, samples, belt) => {
       for (const [x, y, z, r] of samples) {
-        const p = point(m, x, y, z);
+        const p = sample.set(x, y, z).applyMatrix4(m);
 
         if (belt)
           for (const [o, w] of balls) {
-            const d = p
-              .clone()
-              .sub(o)
-              .add(delta.clone().cross(p.clone().sub(base)));
+            const d = away.subVectors(p, o).add(carried(delta, p, base));
             displace(delta, base, p, d, r + w, 0.017);
           }
         for (let i = 0; i < foot.length; i += 2) {
           const [a, w] = foot[i],
-            axis = foot[i + 1][0].clone().sub(a);
-          const u = p
-            .clone()
-            .sub(a)
-            .add(delta.clone().cross(p.clone().sub(base)));
+            axis = limb.subVectors(foot[i + 1][0], a);
+          const u = away.subVectors(p, a).add(carried(delta, p, base));
           u.addScaledVector(axis, -max(u.dot(axis) / axis.lengthSq(), 0, 1));
           // On an early release the elbow passes directly above the bent
           // knee. A radial push can reverse sides there. Keep its distance
           // and turn up and out, leaving space under the free sleeve.
           if (early && u.y > 0) {
             const d = u.length();
-            u.lerp(v(0.92 * d, d, 0), 0.87 * early * easeRange(0, 0.104, u.y)).setLength(d);
+            u.lerp(lifted.set(0.92 * d, d, 0), 0.87 * early * easeRange(0, 0.104, u.y)).setLength(d);
           }
           displace(delta, base, p, u, r + w, 0.018);
         }

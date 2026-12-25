@@ -6395,8 +6395,9 @@ export class HeroAnimator {
         this._lowerFrame(nb, st[0].x, st[0].z, D.len[0]);
         for (let s = 0; s < 2; s++) {
           const Q = s ? QB : QA, L = s ? L1 : D.len[0], R = s ? R1 : C.r0;
+          const hw0 = coatHW(D, s), hw1 = coatHW(D, s + 1);
           for (let k = 0; k < nb; k++) {
-            if (!segLocal(Q, k, st[s].x, st[s].z, L, coatHW(D, s), coatHW(D, s + 1), R)) continue;
+            if (!segLocal(Q, k, st[s].x, st[s].z, L, hw0, hw1, R)) continue;
             near = true;
             if (k === 0) {
               if (SEG[2] < gh) gh = SEG[2];
@@ -6446,8 +6447,9 @@ export class HeroAnimator {
         if (steel) {
           if (s === 1) this._lowerFrame(nb, st[0].x, st[0].z, D.len[0]);
           const Q = s ? QB : QA, L = s ? L1 : D.len[0], R = s ? R1 : C.r0;
+          const hw0 = coatHW(D, s), hw1 = coatHW(D, s + 1);
           for (let k = 0; k < nb; k++) {
-            if (!segLocal(Q, k, c.x, c.z, L, coatHW(D, s), coatHW(D, s + 1), R)) continue;
+            if (!segLocal(Q, k, c.x, c.z, L, hw0, hw1, R)) continue;
             const d = -Q[k * 3 + 1], qz = Q[k * 3 + 2];
             if (d < 0.03) continue;
             const rho = Math.hypot(d, qz), phi = Math.atan2(qz, d);

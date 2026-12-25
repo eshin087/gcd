@@ -335,10 +335,15 @@ class Path {
     const src = segments(s, s.lines > h.oldLines ? s.last : null);
     const dst = segments(h, h.first);
     for (let i = 0; i < Math.min(src.length, dst.length); i++) {
-      const from = v().fromArray(src[i]),
-        to = v().fromArray(dst[i]);
-      const axis = v().fromArray(src[i], 3).sub(from),
-        next = v().fromArray(dst[i], 3).sub(to);
+      // Read these plain rows by hand. Vector3.fromArray also reads matrix
+      // columns, and once V8 has seen it take a plain array it re-types the
+      // matrices too: every matrix product in the game then makes garbage.
+      const row = src[i],
+        moved = dst[i];
+      const from = new Vector3(row[0], row[1], row[2]),
+        to = new Vector3(moved[0], moved[1], moved[2]);
+      const axis = new Vector3(row[3], row[4], row[5]).sub(from),
+        next = new Vector3(moved[3], moved[4], moved[5]).sub(to);
       if (!(axis.lengthSq() > 1e-6 && next.lengthSq() > 1e-6)) continue;
       if (arc) paintedArc(h, to, next);
       if (s.kind === 2) hoodRoom(h, to, next);
