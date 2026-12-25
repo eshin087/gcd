@@ -61,13 +61,12 @@ export class GripContact {
           dz = q[b + 2] - q[a + 2];
         let t = Math.max(0, Math.min(1, -(q[a] * dx + q[a + 1] * dy) / (dx * dx + dy * dy || 1)));
         if (iter % 2 && dz) {
-          for (const slice of [-0.132, iter === 1 ? -0.101 : -0.1002]) {
-            const s = (slice - q[a + 2]) / dz;
-            if (s >= 0 && s <= 1) {
-              t = s;
-              break;
-            }
-          }
+          // Where the grip is widest: its end, then a lip of the raised seam.
+          // Not a list to loop over: that is a new one for every edge.
+          const end = (-0.132 - q[a + 2]) / dz,
+            lip = ((iter === 1 ? -0.101 : -0.1002) - q[a + 2]) / dz;
+          if (end >= 0 && end <= 1) t = end;
+          else if (lip >= 0 && lip <= 1) t = lip;
         }
         const x = q[a] + t * dx,
           y = q[a + 1] + t * dy,

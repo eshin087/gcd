@@ -943,11 +943,13 @@ export function tread(h, p, c, dt) {
       K = pos(lower),
       F = pos(foot),
       O = orient(foot);
-    const read = (n) =>
-      V()
-        .fromArray(A, j * 6 + n)
-        .lerp(V().fromArray(B, j * 6 + n), t)
+    // (plain rows, so not Vector3.fromArray: see bladeEffects.js, Path)
+    const read = (n) => {
+      const k = j * 6 + n;
+      return V(A[k], A[k + 1], A[k + 2])
+        .lerp(V(B[k], B[k + 1], B[k + 2]), t)
         .multiplyScalar(1 / 4096);
+    };
     const inc = amount ? read(3) : V();
     const prev = old?.[j] ?? V();
     if (amount) {

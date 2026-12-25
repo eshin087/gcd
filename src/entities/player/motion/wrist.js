@@ -3,6 +3,7 @@
 // as the wrist folds. Transport the cuff's frame to the glove by the
 // shortest rotation, independent of how short the visible span becomes.
 import { Matrix4, Quaternion, Vector3 } from 'three';
+import { put, vertexNormals } from '../points.js';
 import { ease } from './phrases.js';
 
 const local = new Matrix4(),
@@ -118,10 +119,10 @@ export function seatCuff(fill, weight, shift) {
         a.fromBufferAttribute(attr, k).addScaledVector(shift, 1 - t);
         point.lerp(a, 1 - weight);
       }
-      point.toArray(attr.array, 3 * k);
+      put(point, attr.array, 3 * k);
     }
   }
   attr.needsUpdate = true;
-  mesh.geometry.computeVertexNormals();
+  vertexNormals(mesh.geometry);
   return true;
 }

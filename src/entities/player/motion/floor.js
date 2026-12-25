@@ -2,6 +2,7 @@
 // springs still run on their original clock. Bend the part that reaches
 // the ground about a soft tangent rather than flattening all its vertices.
 import { Matrix4, Vector3 } from 'three';
+import { put, take } from '../points.js';
 const squeeze = (a, b, x) => Math.max(0, Math.min(1, (x - a) / (b - a)));
 const ease = (x) => x * x * (3 - 2 * x);
 // The mantle span was weighted to the chest even over the arms.
@@ -32,7 +33,7 @@ function mantle(s, rig, inv) {
   for (const k of s.seams.crease) {
     const { at, axis, normal, tangent, gate } = sleeves[s.rest[k] > 0 ? 1 : 0];
     if (!gate) continue;
-    P.fromArray(p, k);
+    take(P, p, k);
     D.subVectors(P, at);
     const t = axis.dot(D);
     if (t <= -0.04 || t >= 0.406) continue;
@@ -50,7 +51,7 @@ function mantle(s, rig, inv) {
       ease(squeeze(1.52, 1.41, s.rest[k + 1]));
     const over = y + pad;
     const press = over > 0.028 ? over : over < -0.028 ? 0 : (over + 0.028) ** 2 / 0.112;
-    if (press > 0) P.addScaledVector(normal, -Math.min(0.1, press) * weight).toArray(p, k);
+    if (press > 0) put(P.addScaledVector(normal, -Math.min(0.1, press) * weight), p, k);
   }
   // The back edge of the cape is shared with the pauldron. Let this
   // large panel roll up over the shoulder when the elbow draws back.
@@ -66,7 +67,7 @@ function mantle(s, rig, inv) {
     if (s.rest[k] < 0) continue;
     const { at, axis, up, tangent, gate } = crests[1];
     if (!gate) continue;
-    P.fromArray(p, k);
+    take(P, p, k);
     D.subVectors(P, at);
     const t = axis.dot(D);
     if (t <= -0.013 || t >= 0.432) continue;
@@ -86,20 +87,274 @@ function mantle(s, rig, inv) {
       ease(squeeze(1.013, 1.18, s.rest[k + 1]));
     const over = pad - y;
     const press = over > 0.025 ? over : over < -0.025 ? 0 : (over + 0.025) ** 2 / 0.1;
-    if (press > 0)
-      P.addScaledVector(up, Math.min(0.105, press) * weight)
-        .addScaledVector(axis, -0.22 * Math.min(0.105, press) * weight)
-        .toArray(p, k);
+    if (press > 0) {
+      P.addScaledVector(up, Math.min(0.105, press) * weight);
+      P.addScaledVector(axis, -0.22 * Math.min(0.105, press) * weight);
+      put(P, p, k);
+    }
+  }
+}
+// Lists that hang on the rest pose alone, worked out once: the points of
+// the front layer, how much of a sleeve wrap each point of the other
+// layers takes (beside `wings`, `gussets` and `crease`, in their order),
+// and where the narrow ribbon lies in the space of its sleeve.
+function weigh({ rest, restN, seams }) {
+  seams.front = [[], []];
+  for (let k = 0; k < rest.length; k += 3) {
+    const x = rest[k],
+      y = rest[k + 1],
+      z = rest[k + 2];
+    if (Math.abs(x) > 0.056 && z > -0.087 && y > 1.126 && y < 1.478) seams.front[x > 0 ? 1 : 0].push(k);
+  }
+  const each = (ids, weight) => Float64Array.from(ids, (k) => weight(rest[k], rest[k + 1], rest[k + 2]));
+  seams.rearWrap = each(
+    seams.wings,
+    (x, y, z) =>
+      ease(squeeze(0.886, 1.05, y)) *
+      ease(squeeze(1.354, 1.239, y)) *
+      ease(squeeze(-0.022, -0.149, z)) *
+      ease(squeeze(0.114, 0.181, Math.abs(x)))
+  );
+  seams.sideWrap = each(
+    seams.gussets,
+    (x, y, z) =>
+      ease(squeeze(0.993, 1.099, y)) *
+      ease(squeeze(1.33, 1.2, y)) *
+      ease(squeeze(0.068, 0.136, Math.abs(x))) *
+      ease(squeeze(-0.165, -0.041, z))
+  );
+  seams.frontWrap = each(
+    seams.crease,
+    (x, y, z) => ease(squeeze(0.008, 0.068, z)) * ease(squeeze(1.427, 1.275, y))
+  );
+  const onto = (x, y, z) => [
+    0.76419 * x - 0.16618 * y + 0.60039 * z,
+    0.18173 * x + 0.98678 * y + 0.10152 * z,
+    -0.57173 * x + 0.07487 * y + 0.87191 * z,
+  ];
+  const ribbon = [];
+  for (const k of seams.strip) {
+    let [x, y, z] = onto(rest[k], rest[k + 1], rest[k + 2]);
+    x += 0.37013;
+    y -= 1.37451;
+    z -= 0.20851;
+    const radius = Math.hypot(x, z),
+      scale = Math.min(1, 0.041 / Math.max(0.004, radius));
+    ribbon.push(x * scale, y, z * scale, ...onto(restN[k], restN[k + 1], restN[k + 2]));
+  }
+  seams.ribbon = new Float64Array(ribbon);
+}
+// The folds of finishMantle, each a function of its own on purpose. As one
+// long function they made an object of nearly every number they worked out
+// (node 22: 400 KB a frame, 40 like this). Each fold moves the points of
+// `p` on from where the one before left them.
+const P = new Vector3(),
+  D = new Vector3();
+function wrap(p, k, guide, weights, i, pad, limit) {
+  const { at, axis, deflect, tan, gate } = guide;
+  const w = weights[i];
+  if (!gate || !w) return;
+  take(P, p, k);
+  D.subVectors(P, at);
+  const t = axis.dot(D);
+  if (t < -0.175 || t > 0.357) return;
+  const y = deflect.dot(D),
+    z = Math.abs(tan.dot(D));
+  if (z > 0.247 || y < -0.185 || y > 0.152) return;
+  const a = Math.max(0, -t, t - 0.241);
+  const over = pad - 0.042 * ((z / 0.153) ** 2 + (a / 0.123) ** 2) - y;
+  if (over <= -0.024) return;
+  const weight =
+    gate * w * ease(squeeze(0.247, 0.137, z)) * ease(squeeze(0.175, 0.064, a)) * ease(squeeze(-0.185, -0.04, y));
+  const press = over >= 0.024 ? over : (over + 0.024) ** 2 / 0.096;
+  put(P.addScaledVector(deflect, Math.min(limit, press) * weight), p, k);
+}
+function drapeWings(s, p, hems) {
+  const weave = s.seams;
+  for (let i = 0; i < weave.wings.length; i++) {
+    const k = weave.wings[i];
+    const arm = hems[s.rest[k] > 0 ? 1 : 0];
+    wrap(p, k, arm.rear, weave.rearWrap, i, 0.124, 0.144);
+    // Keep the free tip of the right shoulder mantle above the cuff
+    // on full extension. The crest has a different shape on the two sides.
+    if (s.rest[k] > -0.208 || s.rest[k + 1] < 1.212) continue;
+    take(P, p, k);
+    D.subVectors(P, arm.at);
+    const t = arm.upAxis.dot(D),
+      u = arm.inward.dot(D);
+    const distance = D.addScaledVector(arm.upAxis, -t).length();
+    const gain =
+      arm.tuck *
+      ease(squeeze(1.212, 1.282, s.rest[k + 1])) *
+      ease(squeeze(0.208, 0.297, -s.rest[k])) *
+      ease(squeeze(-0.009, -0.055, s.rest[k + 2])) *
+      ease(squeeze(0.167, 0.064, distance)) *
+      ease(squeeze(-0.19, -0.063, t));
+    const correction = Math.min(0.122, Math.max(0, 0.114 - u)) * gain;
+    if (correction > 0) {
+      P.addScaledVector(arm.inward, correction);
+      P.addScaledVector(arm.upAxis, -0.46 * correction);
+      put(P, p, k);
+    }
+  }
+}
+function drawBack(s, p, lead, normal, turn) {
+  for (const k of s.seams.wings) {
+    const x = -s.rest[k],
+      z = -s.rest[k + 2],
+      y = s.rest[k + 1];
+    if (x < 0.206 || y < 1.19 || y > 1.46) continue;
+    take(P, p, k);
+    D.subVectors(P, lead.at);
+    const t = D.dot(lead.upAxis),
+      u = D.dot(normal);
+    const tangent = D.addScaledVector(lead.upAxis, -t).addScaledVector(normal, -u).length();
+    const gain =
+      turn *
+      ease(squeeze(0.206, 0.269, x)) *
+      ease(squeeze(0.009, 0.041, z)) *
+      ease(squeeze(1.19, 1.28, y)) *
+      ease(squeeze(1.46, 1.375, y)) *
+      ease(squeeze(-0.232, -0.132, t)) *
+      ease(squeeze(0.05, -0.045, t)) *
+      ease(squeeze(0.143, 0.062, tangent)) *
+      ease(squeeze(-0.099, -0.03, u));
+    const pad = 0.11 - 0.047 * (tangent / 0.11) ** 2;
+    const tuck = gain * Math.min(0.117, Math.max(0, pad - u));
+    if (tuck > 0) {
+      P.addScaledVector(normal, tuck);
+      P.addScaledVector(lead.upAxis, -0.32 * tuck);
+      put(P, p, k);
+    }
+  }
+}
+function clearFront(s, p, i, arm, side, gate) {
+  for (const k of s.seams.front[i]) {
+    const x = Math.abs(s.rest[k]),
+      z = s.rest[k + 2],
+      y = s.rest[k + 1];
+    const cut = i ? 0.008 : -0.087;
+    if (z <= cut) continue;
+    const width = i ? 1 : ease(squeeze(-0.087, -0.022, z)) * ease(squeeze(0.255, 0.197, x));
+    if (width <= 0) continue;
+    take(P, p, k);
+    D.subVectors(P, arm.at);
+    const t = D.dot(arm.upAxis),
+      u = D.dot(side);
+    const b = D.addScaledVector(arm.upAxis, -t).addScaledVector(side, -u).length();
+    const gain =
+      gate *
+      width *
+      ease(squeeze(0.057, 0.131, x)) *
+      ease(squeeze(i ? 0.008 : -0.082, i ? 0.047 : -0.005, z)) *
+      ease(squeeze(1.126, 1.229, y)) *
+      ease(squeeze(1.478, 1.37, y)) *
+      ease(squeeze(-0.268, -0.165, t)) *
+      ease(squeeze(0.073, -0.032, t)) *
+      ease(squeeze(0.154, 0.08, b)) *
+      ease(squeeze(-0.162, -0.064, u));
+    const pad = (i ? 0.098 : 0.106) - 0.032 * (b / 0.095) ** 2;
+    const push = gain * Math.min(0.131, Math.max(0, pad - u));
+    if (push > 0) put(P.addScaledVector(side, push), p, k);
+  }
+}
+function rollOut(s, p, lead, outer, hang) {
+  for (const k of s.seams.wings) {
+    const x = -s.rest[k],
+      z = -s.rest[k + 2],
+      y = s.rest[k + 1];
+    if (x < 0.173 || y < 1.17 || y > 1.48) continue;
+    take(P, p, k);
+    D.subVectors(P, lead.at);
+    const t = D.dot(lead.upAxis),
+      u = D.dot(outer);
+    const gap = D.addScaledVector(lead.upAxis, -t).addScaledVector(outer, -u).length();
+    const gain =
+      hang *
+      ease(squeeze(0.173, 0.256, x)) *
+      ease(squeeze(0.009, 0.037, z)) *
+      ease(squeeze(1.17, 1.25, y)) *
+      ease(squeeze(1.48, 1.384, y)) *
+      ease(squeeze(-0.268, -0.196, t)) *
+      ease(squeeze(0.023, -0.07, t)) *
+      ease(squeeze(0.166, 0.064, gap)) *
+      ease(squeeze(-0.087, -0.009, u));
+    const pad = 0.104 - 0.038 * (gap / 0.108) ** 2;
+    const fold = gain * Math.min(0.072, Math.max(0, pad - u));
+    if (fold > 0) put(P.addScaledVector(outer, fold), p, k);
+  }
+}
+function pressSides(s, p, hems) {
+  const weave = s.seams;
+  for (let i = 0; i < weave.gussets.length; i++) {
+    const k = weave.gussets[i];
+    const g = hems[s.rest[k] > 0 ? 1 : 0];
+    wrap(p, k, g.side, weave.sideWrap, i, 0.093, 0.051);
+  }
+}
+function pressCrease(s, p, hems) {
+  const weave = s.seams;
+  for (const g of hems) {
+    if (!g.front.gate) continue;
+    for (let i = 0; i < weave.crease.length; i++) wrap(p, weave.crease[i], g.front, weave.frontWrap, i, 0.096, 0.061);
+  }
+}
+function clearGrip(s, p, base, along) {
+  for (const k of s.seams.wings) {
+    take(P, p, k);
+    D.subVectors(P, base);
+    const z = D.x * along.x + D.y * along.y + D.z * along.z;
+    if (z <= -0.186 || z >= -0.096) continue;
+    const dx = D.x + along.x * -z,
+      dy = D.y + along.y * -z,
+      dz = D.z + along.z * -z;
+    const radial = dx * dx + dy * dy + dz * dz;
+    if (radial >= 0.035 * 0.035) continue;
+    const push =
+      0.013 *
+      ease(squeeze(-0.186, -0.166, z)) *
+      ease(squeeze(-0.096, -0.142, z)) *
+      ease(squeeze(0.035 * 0.035, 0.012 * 0.012, radial));
+    put(P.addScaledVector(along, -push), p, k);
+  }
+}
+// Narrow ribbon over the upper sleeve (`m`). Retain the scanned fabric
+// and carry it with the sleeve at its original local placement.
+function carryRibbon(s, p, n, m) {
+  const { strip, ribbon } = s.seams;
+  for (let i = 0; i < strip.length; i++) {
+    const k = strip[i],
+      j = 6 * i;
+    P.x = ribbon[j];
+    P.y = ribbon[j + 1];
+    P.z = ribbon[j + 2];
+    put(P.applyMatrix4(m), p, k);
+    P.x = ribbon[j + 3];
+    P.y = ribbon[j + 4];
+    P.z = ribbon[j + 5];
+    put(P.transformDirection(m), n, k);
+  }
+}
+// Keep the underside of each small tab against its moving backing.
+function seatTabs(s, p) {
+  for (const { a, patch } of s.seams.tabs) {
+    for (let j = 0; j < 3; j++) {
+      const b = a + j;
+      let sum = 0;
+      for (const k of patch) sum += p[k + j];
+      const shift = (p[b] + p[b + 3] + p[b + 6]) / 3 - sum / patch.length;
+      for (const k of patch) p[k + j] += shift;
+    }
   }
 }
 // After the sleeve projection, place the bound ribbon exactly once.
 // Projecting all cloth out of the jacket includes its own lining.
 export function finishMantle(s, rig, inv) {
   if (!s?.seams) return;
+  const weave = s.seams;
+  if (!weave.front) weigh(s);
   const p = s.geo.attributes.position.array;
   const n = s.geo.attributes.normal.array;
-  const P = new Vector3(),
-    D = new Vector3();
   // Guide the side drape inwards and behind the elbow. A nearest-point
   // projection alone pushes folded sections through to opposite sides of
   // the sleeve. Use one material direction over the width of each fold.
@@ -137,53 +392,7 @@ export function finishMantle(s, rig, inv) {
       front: guide(back.clone(), ease(squeeze(-0.034, -0.14, depth))),
     };
   });
-  function wrap(k, guide, w, pad, limit) {
-    const { at, axis, deflect, tan, gate } = guide;
-    if (!gate || !w) return;
-    P.fromArray(p, k);
-    D.subVectors(P, at);
-    const t = axis.dot(D);
-    if (t < -0.175 || t > 0.357) return;
-    const y = deflect.dot(D),
-      z = Math.abs(tan.dot(D));
-    if (z > 0.247 || y < -0.185 || y > 0.152) return;
-    const a = Math.max(0, -t, t - 0.241);
-    const over = pad - 0.042 * ((z / 0.153) ** 2 + (a / 0.123) ** 2) - y;
-    if (over <= -0.024) return;
-    const weight =
-      gate * w * ease(squeeze(0.247, 0.137, z)) * ease(squeeze(0.175, 0.064, a)) * ease(squeeze(-0.185, -0.04, y));
-    const press = over >= 0.024 ? over : (over + 0.024) ** 2 / 0.096;
-    P.addScaledVector(deflect, Math.min(limit, press) * weight).toArray(p, k);
-  }
-  for (const k of s.seams.wings) {
-    const w =
-      ease(squeeze(0.886, 1.05, s.rest[k + 1])) *
-      ease(squeeze(1.354, 1.239, s.rest[k + 1])) *
-      ease(squeeze(-0.022, -0.149, s.rest[k + 2])) *
-      ease(squeeze(0.114, 0.181, Math.abs(s.rest[k])));
-    const arm = hems[s.rest[k] > 0 ? 1 : 0];
-    wrap(k, arm.rear, w, 0.124, 0.144);
-    // Keep the free tip of the right shoulder mantle above the cuff
-    // on full extension. The crest has a different shape on the two sides.
-    if (s.rest[k] > -0.208 || s.rest[k + 1] < 1.212) continue;
-    P.fromArray(p, k);
-    D.subVectors(P, arm.at);
-    const t = arm.upAxis.dot(D),
-      u = arm.inward.dot(D);
-    const distance = D.addScaledVector(arm.upAxis, -t).length();
-    const gain =
-      arm.tuck *
-      ease(squeeze(1.212, 1.282, s.rest[k + 1])) *
-      ease(squeeze(0.208, 0.297, -s.rest[k])) *
-      ease(squeeze(-0.009, -0.055, s.rest[k + 2])) *
-      ease(squeeze(0.167, 0.064, distance)) *
-      ease(squeeze(-0.19, -0.063, t));
-    const correction = Math.min(0.122, Math.max(0, 0.114 - u)) * gain;
-    if (correction > 0)
-      P.addScaledVector(arm.inward, correction)
-        .addScaledVector(arm.upAxis, -0.46 * correction)
-        .toArray(p, k);
-  }
+  drapeWings(s, p, hems);
   // Under a rising rearward arm, draw the cape's free fold toward the
   // back of the shoulder. Move a continuous band of the bind surface
   // together, including each copy of the corners on the lower lining.
@@ -196,47 +405,11 @@ export function finishMantle(s, rig, inv) {
     ease(squeeze(0.071, 0.125, reach));
   if (turn > 0) {
     normal.normalize();
-    for (const k of s.seams.wings) {
-      const x = -s.rest[k],
-        z = -s.rest[k + 2],
-        y = s.rest[k + 1];
-      if (x < 0.206 || y < 1.19 || y > 1.46) continue;
-      P.fromArray(p, k);
-      D.subVectors(P, lead.at);
-      const t = D.dot(lead.upAxis),
-        u = D.dot(normal);
-      const tangent = D.addScaledVector(lead.upAxis, -t).addScaledVector(normal, -u).length();
-      const gain =
-        turn *
-        ease(squeeze(0.206, 0.269, x)) *
-        ease(squeeze(0.009, 0.041, z)) *
-        ease(squeeze(1.19, 1.28, y)) *
-        ease(squeeze(1.46, 1.375, y)) *
-        ease(squeeze(-0.232, -0.132, t)) *
-        ease(squeeze(0.05, -0.045, t)) *
-        ease(squeeze(0.143, 0.062, tangent)) *
-        ease(squeeze(-0.099, -0.03, u));
-      const pad = 0.11 - 0.047 * (tangent / 0.11) ** 2;
-      const tuck = gain * Math.min(0.117, Math.max(0, pad - u));
-      if (tuck > 0)
-        P.addScaledVector(normal, tuck)
-          .addScaledVector(lead.upAxis, -0.32 * tuck)
-          .toArray(p, k);
-    }
+    drawBack(s, p, lead, normal, turn);
   }
   // The front layer continues around the arm openings into the
   // padding. Move coincident corners and linings together, including
   // the narrow vertical seam along the ribs.
-  const weave = s.seams;
-  if (!weave.front) {
-    weave.front = [[], []];
-    for (let k = 0; k < s.rest.length; k += 3) {
-      const x = s.rest[k],
-        y = s.rest[k + 1],
-        z = s.rest[k + 2];
-      if (Math.abs(x) > 0.056 && z > -0.087 && y > 1.126 && y < 1.478) weave.front[x > 0 ? 1 : 0].push(k);
-    }
-  }
   for (const [i, arm] of hems.entries()) {
     const side = V(0, 0.17, 0).applyMatrix4(root).sub(arm.at).projectOnPlane(arm.upAxis);
     const gate =
@@ -244,34 +417,7 @@ export function finishMantle(s, rig, inv) {
       ease(squeeze(i ? 0.12 : 0.51, i ? -0.38 : 0.1, arm.upAxis.dot(back)));
     if (gate <= 0) continue;
     side.normalize();
-    for (const k of weave.front[i]) {
-      const x = Math.abs(s.rest[k]),
-        z = s.rest[k + 2],
-        y = s.rest[k + 1];
-      const cut = i ? 0.008 : -0.087;
-      if (z <= cut) continue;
-      const width = i ? 1 : ease(squeeze(-0.087, -0.022, z)) * ease(squeeze(0.255, 0.197, x));
-      if (width <= 0) continue;
-      P.fromArray(p, k);
-      D.subVectors(P, arm.at);
-      const t = D.dot(arm.upAxis),
-        u = D.dot(side);
-      const b = D.addScaledVector(arm.upAxis, -t).addScaledVector(side, -u).length();
-      const gain =
-        gate *
-        width *
-        ease(squeeze(0.057, 0.131, x)) *
-        ease(squeeze(i ? 0.008 : -0.082, i ? 0.047 : -0.005, z)) *
-        ease(squeeze(1.126, 1.229, y)) *
-        ease(squeeze(1.478, 1.37, y)) *
-        ease(squeeze(-0.268, -0.165, t)) *
-        ease(squeeze(0.073, -0.032, t)) *
-        ease(squeeze(0.154, 0.08, b)) *
-        ease(squeeze(-0.162, -0.064, u));
-      const pad = (i ? 0.098 : 0.106) - 0.032 * (b / 0.095) ** 2;
-      const push = gain * Math.min(0.131, Math.max(0, pad - u));
-      if (push > 0) P.addScaledVector(side, push).toArray(p, k);
-    }
+    clearFront(s, p, i, arm, side, gate);
   }
   // Roll the back of the short shoulder panel outward when the arm
   // hangs. This trailing edge sits over the sleeve in the rest mesh.
@@ -281,50 +427,11 @@ export function finishMantle(s, rig, inv) {
     ease(squeeze(0.064, 0.48, outer.length()));
   if (hang > 0) {
     outer.normalize();
-    for (const k of s.seams.wings) {
-      const x = -s.rest[k],
-        z = -s.rest[k + 2],
-        y = s.rest[k + 1];
-      if (x < 0.173 || y < 1.17 || y > 1.48) continue;
-      P.fromArray(p, k);
-      D.subVectors(P, lead.at);
-      const t = D.dot(lead.upAxis),
-        u = D.dot(outer);
-      const gap = D.addScaledVector(lead.upAxis, -t).addScaledVector(outer, -u).length();
-      const gain =
-        hang *
-        ease(squeeze(0.173, 0.256, x)) *
-        ease(squeeze(0.009, 0.037, z)) *
-        ease(squeeze(1.17, 1.25, y)) *
-        ease(squeeze(1.48, 1.384, y)) *
-        ease(squeeze(-0.268, -0.196, t)) *
-        ease(squeeze(0.023, -0.07, t)) *
-        ease(squeeze(0.166, 0.064, gap)) *
-        ease(squeeze(-0.087, -0.009, u));
-      const pad = 0.104 - 0.038 * (gap / 0.108) ** 2;
-      const fold = gain * Math.min(0.072, Math.max(0, pad - u));
-      if (fold > 0) P.addScaledVector(outer, fold).toArray(p, k);
-    }
+    rollOut(s, p, lead, outer, hang);
   }
   // Compress the padded side seam under the returning inner elbow.
-  for (const k of s.seams.gussets) {
-    const y = s.rest[k + 1],
-      x = s.rest[k];
-    const w =
-      ease(squeeze(0.993, 1.099, y)) *
-      ease(squeeze(1.33, 1.2, y)) *
-      ease(squeeze(0.068, 0.136, Math.abs(x))) *
-      ease(squeeze(-0.165, -0.041, s.rest[k + 2]));
-    const g = hems[x > 0 ? 1 : 0];
-    wrap(k, g.side, w, 0.093, 0.051);
-  }
-  for (const g of hems) {
-    if (!g.front.gate) continue;
-    for (const k of s.seams.crease) {
-      const w = ease(squeeze(0.008, 0.068, s.rest[k + 2])) * ease(squeeze(1.427, 1.275, s.rest[k + 1]));
-      wrap(k, g.front, w, 0.096, 0.061);
-    }
-  }
+  pressSides(s, p, hems);
+  pressCrease(s, p, hems);
 
   // The final sleeve wraps can carry the loose side panel back over
   // the grip end during a long settle. Recheck the finite end after both
@@ -332,57 +439,10 @@ export function finishMantle(s, rig, inv) {
   const prop = new Matrix4().multiplyMatrices(inv, rig.sword.matrixWorld);
   const base = V().setFromMatrixPosition(prop);
   const along = V(0, 0, 1).transformDirection(prop);
-  for (const k of s.seams.wings) {
-    P.fromArray(p, k);
-    D.subVectors(P, base);
-    const z = D.dot(along);
-    if (z <= -0.186 || z >= -0.096) continue;
-    const radial = D.addScaledVector(along, -z).lengthSq();
-    if (radial >= 0.035 * 0.035) continue;
-    const push =
-      0.013 *
-      ease(squeeze(-0.186, -0.166, z)) *
-      ease(squeeze(-0.096, -0.142, z)) *
-      ease(squeeze(0.035 * 0.035, 0.012 * 0.012, radial));
-    P.addScaledVector(along, -push).toArray(p, k);
-  }
+  clearGrip(s, p, base, along);
 
-  // Narrow ribbon over the upper sleeve. Retain the scanned fabric
-  // and carry it with the sleeve at its original local placement.
-  const m = new Matrix4().multiplyMatrices(inv, rig.arms.R.upper.matrixWorld);
-  const transform = (x, y, z) =>
-    P.set(
-      0.76419 * x - 0.16618 * y + 0.60039 * z,
-      0.18173 * x + 0.98678 * y + 0.10152 * z,
-      -0.57173 * x + 0.07487 * y + 0.87191 * z
-    );
-  for (const k of s.seams.strip) {
-    const x = s.rest[k],
-      y = s.rest[k + 1],
-      z = s.rest[k + 2];
-    transform(x, y, z);
-    P.x += 0.37013;
-    P.y -= 1.37451;
-    P.z -= 0.20851;
-    const radius = Math.hypot(P.x, P.z),
-      scale = Math.min(1, 0.041 / Math.max(0.004, radius));
-    P.x *= scale;
-    P.z *= scale;
-    P.applyMatrix4(m).toArray(p, k);
-    transform(s.restN[k], s.restN[k + 1], s.restN[k + 2])
-      .transformDirection(m)
-      .toArray(n, k);
-  }
-  // Keep the underside of each small tab against its moving backing.
-  for (const { a, patch } of s.seams.tabs) {
-    for (let j = 0; j < 3; j++) {
-      const b = a + j;
-      let sum = 0;
-      for (const k of patch) sum += p[k + j];
-      const shift = (p[b] + p[b + 3] + p[b + 6]) / 3 - sum / patch.length;
-      for (const k of patch) p[k + j] += shift;
-    }
-  }
+  carryRibbon(s, p, n, new Matrix4().multiplyMatrices(inv, rig.arms.R.upper.matrixWorld));
+  seatTabs(s, p);
 }
 export function foldHem(s, rig, inv, dt) {
   if (!s?.joints || !s.rest || !s.geo) return;
@@ -575,11 +635,15 @@ export class RollContact {
       // facet shortens as the knuckles take the weight.
       const closure = n === this.free ? 0.009 * (this.curl ?? 0) : 0;
       const z = p.array;
+      // Compare in a variable of this function's own. Every write to one
+      // that is shared with place() makes an object in Chrome.
+      let least = low;
       for (const i of ids.pts) {
         const j = 3 * i,
           y = e[1] * z[j] + e[5] * z[j + 1] + e[9] * z[j + 2] + e[13] + closure;
-        low = Math.min(low, y);
+        least = Math.min(least, y);
       }
+      low = least;
     });
     if (low < 0.048) {
       const a = Math.max(0, 0.048 - low);
