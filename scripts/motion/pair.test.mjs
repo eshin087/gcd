@@ -5,8 +5,8 @@ import {decisionText,noteKeyFor,pickKeyFor,takeLabel,packetFor} from './reviewTo
 import assert from 'node:assert/strict';
 import {match,checkPair,validateTake} from './pair.js';
 import {searchTakes} from './search.js';
-import {openTake,reviewRoute,playlists} from './library.js';
-import {landmark,measure} from './review.js';
+import {openTake,reviewRoute,playlists,reviewLists,listCamera,sceneView} from './library.js';
+import {landmark,measure,overlay} from './review.js';
 import {captureExport,placement,visibleInView,jointTrace,drawSplit} from './compare.js';
 
 test('chest-relative elbow steps and seam spans share anchors without altering the points',async()=>{
@@ -224,8 +224,51 @@ test('specialist playlists keep note identity and search reaches checks across p
   assert.equal(item.angle,'anatomy');
   assert.deepEqual(searchTakes(lib,'SLEEVE 3 huí').map(h=>h.take.name),['spin']);
   assert.deepEqual(searchTakes(lib,'Wyrm'),[]);
+  assert.equal(searchTakes(lib,'crane')[0].section,'Phase 3 · Cast · Shen Hui');
+  const card={phases:[{id:'cast',short:'Shen Hui',title:'Shen Hui, The Ash Disciple'}],takes:[{...t,group:'Combos'}]};
+  assert.equal(searchTakes(card,'crane')[0].section,'Shen Hui, The Ash Disciple · Combos');
   lib.routes[0].items[0].angle='wrong';
   assert.throws(()=>playlists(lib));
+});
+
+test('playlists follow the phases unless the review puts them first',()=>{
+  const t={name:'spin',angles:{game:['a','b']}},cards=[{id:'cast'},{id:'cut'}];
+  const lib={phases:cards,takes:[t],routes:[{id:'hands',items:[{name:'spin'}]}]};
+  assert.deepEqual(reviewLists(lib,cards).map(r=>r.id),['cast','cut','hands']);
+  assert.deepEqual(reviewLists({...lib,routesFirst:true},cards).map(r=>r.id),['hands','cast','cut']);
+  assert.deepEqual(reviewLists({takes:[t]},cards),cards);
+});
+
+test('a playing list takes each camera a take names, and keeps the one picked by hand',()=>{
+  const angles={ascii:['a','b'],bodyLeft:['c','d'],bodyRight:['e','f']};
+  const from={angles,angle:'bodyLeft'},to={angles,angle:'bodyRight'};
+  assert.equal(listCamera(from,to,'bodyLeft',true),'bodyRight');
+  assert.equal(listCamera(from,to,'ascii',true),'ascii');
+  assert.equal(listCamera(from,{angles:{game:['g','h']},angle:'game'},'ascii',true),'game');
+  // Everything of a phase, and a library that names no camera, play on as before.
+  assert.equal(listCamera(from,to,'bodyLeft',false),'bodyLeft');
+  assert.equal(listCamera({angles},{angles},'bodyLeft',true),'bodyLeft');
+});
+
+test('leaving a body view goes to a scene camera the take has',()=>{
+  const film=names=>Object.fromEntries(names.map(k=>[k,[k+'-a',k+'-b']]));
+  const five=film(['ascii','bodyFront','bodyRight','bodyBack','bodyLeft']);
+  assert.equal(sceneView(five),'ascii');
+  assert.equal(sceneView(five,'game'),'ascii');
+  const full=film(['bodyFront','anatomy','close','game','left']);
+  assert.equal(sceneView(full),'close');
+  assert.equal(sceneView(full,'game'),'game');
+  assert.equal(sceneView(film(['anatomy','bodyFront','left'])),'left');
+});
+
+test('the callout names the two versions as the review does, and Game and New without names',()=>{
+  const view=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],pose=x=>({points:{palmR:[x,0,0]},metrics:{},contact:{}});
+  const frame={view,boss:{...pose(0),ik:{...pose(.1),supported:true}}};
+  const text=names=>[...overlay(frame,'boss','palmR',{actual:false,solved:true,pointer:true,names}).matchAll(/>([^<>]+)<\/text>/g)].map(m=>m[1]);
+  assert.deepEqual(text(),['Right hand','Game','New']);
+  assert.deepEqual(text(['PREVIOUS','NEW']),['Right hand','PREVIOUS','NEW']);
+  delete frame.boss.ik;
+  assert.match(overlay(frame,'boss','palmR',{actual:false,solved:false,pointer:true}),/Right hand/);
 });
 
 test('paired crops keep both poses visible while hand cameras ignore the hip',()=>{

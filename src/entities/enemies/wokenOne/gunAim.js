@@ -38,6 +38,7 @@ export class GunAim {
     this.ok = [false, false];
     this.touched = false;
     this.home = null; // the guns' own transforms (as built), put back when the pass is off
+    this.twin = null; // the drawn body's (over)
   }
 
   /** On: `?oneMoves=b` and his guns showing. */
@@ -49,6 +50,16 @@ export class GunAim {
   /** A shot leaves the right (left: the left) gun: its arm kicks. */
   fire(left) {
     this.k[left ? 1 : 0] = 1;
+    this.twin?.fire(left);
+  }
+
+  /** The same for the body he is drawn with (duelist/drawnBody.js): its arms kick with these. */
+  over(d) {
+    const T = (this.twin = new GunAim(d));
+    T.home = this.home;
+    T.touched = this.touched;
+    T.k = [...this.k];
+    return T;
   }
 
   /** Where the drawn muzzle of a gun is (false: not known this frame; the hand's point then). */

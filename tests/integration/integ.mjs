@@ -121,7 +121,6 @@ const PAYLOAD = {
   'dragon:hurt': { damage: 'n', part: 's', hp: 'n', crit: 'b' },
   'dragon:parried': { attack: 's', tell: 't', hit: 'n', last: 'b' },
   'dragon:returned': { kind: 'n', damage: 'n', x: 'n', y: 'n', z: 'n' },
-  'combat:deflectChain': { count: 'n' },
   'dragon:phase': { n: 'n' },
   'dragon:plunged': { execution: 'b' },
   'dragon:posture': { posture: 'n', max: 'n' },

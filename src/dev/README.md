@@ -91,6 +91,66 @@ On the Obsidian Throne a **TERRAIN** category stages each of the Starless Lord's
 crater's pieces where it works (ADR-109), on a crater put back whole; the same moves under BOSS MOVES
 start from where he stands and take what there is. Not on the lab stage: it has no pieces.
 
+## Boss practice (`?bossPractice=1`)
+One thing a boss does, again and again, with the hero in your hands and the body that ships and the one before it on one key. It is the
+playable twin of a take of the Motion Lab: same boss, phase, marks and start (`scripts/bosses/film.js`). Dev only.
+```
+/?bossPractice=1&level=ash&phase=2&do=move:plumThrust&loop=1&anatomy=a&stage=lab
+```
+The page opens in the fight, plays what `do=` names and keeps its address up to date, so a reload, **COPY LINK** or the address bar
+gives the same thing back. Without `do=` it opens on the menu: every move, state and reaction of the boss, with a search. A level, a
+row or a version there is none of is said over the strip (an unknown `level` opens the default one, an unknown `anatomy` draws PREVIOUS).
+
+| Parameter | Values (the first is the default) |
+|---|---|
+| `level` | the boss, as everywhere (`ash`, `starless`, `ring`, `fox`, `grove`, `code`, `city`, `veil`, `foundry`, `cinderwood`, `interchange`) |
+| `phase` | the phase or form he stands in (left out: the first the row is played in). A move he learns later is played in the phase he learns it in |
+| `do` | `move:<ability>`, `state:<name>`, `react:<name>` or `seq:<name>` (below) |
+| `loop` | `0`, `1`: again from the marks each time it ends |
+| `anatomy` | `a` NEW (what ships), `0` PREVIOUS (the bosses before the overhaul), or a piece of NEW (`walk`, `twin,...`: `duelist/anatomy.js`) |
+| `foe` | `passive`: he stands, turns to you and takes your cuts; `fight`: the fight as it is played |
+| `hero` | `page`: the page runs the hero in the movement rows until you take the stick; `me`: he is yours from the start |
+| `part` | `whole`: the whole string; `first`: up to its first blow (out of the air he comes down first; a move of one blow is played whole); `chain`: with the moves he follows it with in a fight, until he takes a breather (after 20 s he starts no other) |
+| `dist` | m between the two at the start (default: each row's own) |
+| `speed` | `1`, `0.5`, `0.25` |
+| `cam` | the game's camera; `front`, `left`, `back`, `right`: from that side of him, low and near |
+| `stage` | `lab`: the training room (quick to load). Left out: his own arena |
+
+**What `do=` takes.** The menu lists it all; a name with a kind that does not fit is still found.
+- `move:` an ability's id (`debug.abilities()`, a duelist's `MOVES`), the phase changes among them.
+- `state:` `stand`, `approach`, `circle`, `chase`, `pass`, `behind`, `crowd`, `intro`, `hitLight`, `hitHeavy`, `stagger`, `break`, `death`.
+- `react:` a duelist's own reactions: `ward`, `wardR`, `wardHigh`, `clash`, `deflect`, `backstep`, `sidestep`, `recoil`, `reeling`,
+  `trampled`, `caught`, and what one boss alone has (`bend`, `stop`, `crashed`, `blinded`, `surprised`).
+- `seq:` `execute` (all); the wyrm: `phase2`, `phase3`, `recoil`, `plunged`, `fall`, `taunt`; the Hauler: `phase2`, `phase3`, `recoil`,
+  `robot-<form>`, `<form>-robot` and `<form>` (there and back), for `truck`, `jet`, `tank`, `heli`, `bike`, `missile`, `car`.
+
+**Keys** (a key you have bound to the hero stays his): **Q** PREVIOUS / NEW · **C** again · **X** loop · **Z** slower · **P** pause · **.** one
+frame · **V** camera side · **G** normal fight / passive · **B** reset · **[** **]** last / next row · **T** the menu. **Pad**: D-pad left the version;
+right a tap plays it again, held it opens the menu (D-pad or stick, A; B or START to leave). **Touch**: the strip has the version, AGAIN,
+PAUSE and MENU; the rest is in the menu, which makes room as soon as a row is picked.
+
+- **PREVIOUS / NEW** changes the body that is drawn, never the fight, so it can be thrown in the middle of a blow. It is orange for
+  PREVIOUS and cyan for NEW, as in the Motion Lab. An actor whose new body is built once, at boot, says so (`anatomyLive = false`):
+  the page then loads again at the same row.
+- **One instant in both**: play NEW, stop time, throw the switch: both bodies are exact (the wyrm moves a frame on each time). The
+  other way round only PREVIOUS is. NEW lives by what it did before (feet that stand, weight that follows), so switched on in the
+  middle of a move it starts from the pose it finds and is its own from the next round; over a still picture the strip says so.
+  Cloth and hair stay as they hung on the version that was being played, and a glow where it was, until time runs on.
+- **The hero** has god mode and flasks without end, and nothing is saved: no record, no reward, no rush. In a movement row the page
+  runs him round the boss; move, cut or roll and he is yours (**AGAIN** gives him back). In every row you may block, parry and dodge.
+- **In the normal fight** a move from the list is thrown where the two stand, in the phase the fight has come to. A phase button, a move
+  of another phase or a distance sets the two up new and he fights on from there. A movement, a hit or a fold makes him passive again.
+- **A stance** (Smile for the Cameras, The Still Hand, ...) has its blows for a hero who cuts into it: the strip says so while it stands.
+- **Moves that need the arena** (a pillar, a car, a boulder) say so in the training room and offer the arena. There the page looks for
+  a place where the boss himself would use the move, and puts the arena whole again when it has run out of pieces. A move he refuses in
+  the phase it was asked for in (no street in Bai Wuji's void) plays in the last phase before it that has it.
+- **A phase put on** is the phase as its change leaves him (bar, eyes, shell, arena light), without the change. The change itself is a row.
+- **Out of it**: another boss from the game's own list opens his practice; QUIT TO TITLE and the pause menu's LAB open the game itself.
+- **On a phone**: `PORT=<port> node scripts/serve.mjs --lan`, then the link with the address it prints. Held upright, the strip lies under
+  the touch pad (above the fight when the pad is set low, or when a `review=` bar is there).
+- Console: `__game.practice` (`pick('move:x', phase)`, `again()`, `flip()`, `reset()`, `now()`).
+- Tests: `node tests/integration/bossPractice.mjs . [names,boss,dress,arena,switch,page] [levels]` (`npm test -- --only bosspractice`).
+
 ## Model viewer
 Renders the hero or the dragon from the angles of a character sheet, for comparing the models with
 concept art (the game camera is a fixed 58° top-down view). Console API (exact contract in
@@ -164,6 +224,9 @@ windows, so the numbers stay true at any time scale.
 | File | Role |
 |---|---|
 | `lab.js` | `class Lab`: the contract surface (`constructor(game)`, `update(realDt)`, `open`), keys, actions, panel build + refresh. Optional extras: `postUpdate()` (see below), `postRender()` (after the frame is drawn: the sheet's read-back), `dispose()`. |
+| `bossPractice.js` | `class BossPractice` (`game.practice`): what `main.js` and the flow ask of a practice, the address, the runner (marks, start, loop, passive / fight, pause and frame), the camera's sides. |
+| `bossPracticeMoves.js` | What there is to play, read off the live actor (`catalogue`, `find`), how each is staged (`stage`), the passive opponent (`hold`, `calm`), a phase put on (`dress`). A move added to a boss needs no line here; a new state or a new rig does. |
+| `bossPracticePanel.js` | `class PracticePanel`: the strip, the menu, the keys, the pad. |
 | `timingTrainer.js` | `class TimingTrainer`: event + input bookkeeping, pure data (no DOM), testable headless. |
 | `hitboxOverlay.js` | `class HitboxOverlay`: the wireframe overlay in `fxScene`. |
 | `modelView.js` | `class ModelViewer` + `VIEW_ANGLES`, `VIEW_LOOKS`, `SHEET_VIEWS`: the model viewer (framing, auto-fit, dark / solo / HUD / AI / god handling, turntable, the live sheet overlay, the hero's look-dev renders). |

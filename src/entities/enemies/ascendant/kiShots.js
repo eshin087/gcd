@@ -403,8 +403,8 @@ export class ShotMoves {
       if (fd === 0 && d.fx.callStrike?.(m.x, m.z, V.radius, V.warn, { damage: V.damage, knockback: V.knockback, attack: Vo.attack, style: 'bolt' })) this.stats.volleyCalls++;
       else this.stats.volleySkips++;
       // (a stroke of light from his raised hands down to the mark)
-      const h = d._hs?.[0];
-      if (h) d.fx.arc?.(h.x, h.y + 0.4, h.z, m.x, 1.5, m.z, 0.26, null, null, 6);
+      const h = d._hs?.[0], q = d.drawn && d.lightPoint('palms', d._v2);
+      if (h) d.fx.arc?.(q ? q.x : h.x, q ? q.y + 0.1 : h.y + 0.4, q ? q.z : h.z, m.x, 1.5, m.z, 0.26, null, null, 6);
     }
     Vo.i++;
     Vo.t += V.gap;
@@ -592,7 +592,15 @@ export class ShotMoves {
     const L = this.lantern, d = this.d, LA = this.T.lantern;
     if (!(u < 1) || L.phase !== 'gather') return;
     this._lanternAt();
-    d.fx.lanternGather?.(L.x, L.y, L.z, u, fin(dt, 0), d.phase);
+    let { x, y, z } = L;
+    if (d.drawn && u < 1) {
+      // (seen over the palms he is drawn with; it leaves from the fight's)
+      const k = 1 - ease(clamp((u - 0.7) / 0.3, 0, 1)), p = d.tellPoint('palms', d._v2), px = p.x, py = p.y, pz = p.z, q = d.lightPoint('palms', d._v2);
+      x += (q.x - px) * k;
+      y += (q.y - py) * k;
+      z += (q.z - pz) * k;
+    }
+    d.fx.lanternGather?.(x, y, z, u, fin(dt, 0), d.phase);
     this.game.world?.forest?.ambience?.dim?.(ease(clamp(u * 1.2, 0, 1)) * LA.dim);
     const a = d.brain?.act;
     if (L.h && a) L.h.retime?.(Math.max(0, b.impact - a.t) + this._lanternFlight());

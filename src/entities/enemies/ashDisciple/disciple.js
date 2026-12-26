@@ -1,3 +1,4 @@
+import { DRAWN } from './drawnKeys.js';
 import { damp } from '../../../core/math.js';
 import { Duelist, HERO_SCALE } from '../duelist/duelist.js';
 import { perPhase } from '../duelist/realise.js';
@@ -12,6 +13,7 @@ import { AshSpecialFx } from './specialFx.js';
 import { lookOf } from '../duelist/lookSwitch.js';
 import { freeWristMode } from '../duelist/freeWrist.js';
 import { dressFrame } from './look.js';
+import { drawnSkin } from './drawnSkin.js';
 import { TELL } from '../../../combat/rules.js';
 
 // the crescents in flight at once (DuelFx pools 6; the Storm of Ash throws nine within a second and a half)
@@ -31,6 +33,7 @@ export const ASH_KIT = Object.freeze({
   transitions: Object.freeze({ 2: 'kindle', 3: 'ashWind' }),
   loadout: ASH_LOADOUT,
   poses: DUEL_POSES,
+  drawnPoses: DRAWN.POSES,
   blade: JIAN,
   dress: dressFrame,
   // the sword motion pass behind `?ashMotion=` (ADR-226): its numbers while on, null ('0') as before
@@ -151,6 +154,19 @@ export class AshDisciple extends Duelist {
     if (this.phase >= 2 && !this.brain.act?.def?.transition) this.kindle = Math.min(1, this.kindle + dt * 1.5);
     this.terrain.frame(dt);
     this.moveFx?.frame(dt);
+  }
+
+  // ---------------------------------------------------------------- the body he is drawn with (?anatomy=)
+  /** His skin with it: whole on the drawn body, as built on the other (drawnSkin.js). */
+  _drawnPoints() {
+    if (this.anim?.pieces?.any) {
+      drawnSkin(this, true);
+    } else if (!this.drawn) drawnSkin(this, false);
+    super._drawnPoints();
+  }
+  stepBegin() {
+    super.stepBegin();
+    if (!this.drawn) drawnSkin(this, false);
   }
 
   onTransitionEnd() {

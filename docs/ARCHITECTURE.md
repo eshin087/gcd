@@ -58,8 +58,11 @@ owner which rule it bends. When the owner turns something down, write down WHY i
   a number in it is enough: `Path`'s rows in `bladeEffects.js` hold two yes / no values) it turns every matrix it reads
   into one too, so each matrix product in the game makes garbage (1.6 MB a frame on the Ashfall Courtyard). A list that
   V8 keeps as numbers does no harm, but the code does not show which it is, so read every row by hand:
-  `new Vector3(row[0], row[1], row[2])`. Make vectors and matrices once, outside the loop, and reuse them. `npm test`
-  (`garbage`) holds this over one fight ("Tests — the garbage budget").
+  `new Vector3(row[0], row[1], row[2])`. `Vector3.toArray` has the same trap: called without a list it stores another way
+  than into the hero's Float32Arrays, and a few thousand such calls while a level loads (Shen Hui's drawn keys made them)
+  left his sleeves and collar making an object of every number, 166 KB a frame. For any list but a Float32Array use `listOf`
+  and `layInto` (`core/math.js`). Make vectors and matrices once, outside the loop, and reuse them. `npm test` (`garbage`)
+  holds this over one fight ("Tests — the garbage budget").
 
 ## Frame order (src/main.js)
 ```
@@ -470,6 +473,46 @@ Render helpers for creature modules:
       built page on its loading screen, with no error (`pagecheck` 10). So the switch and its step numbers sit in `bodyPieces.js`.
     - Held by `tests/integration/bossBody.mjs` (run.mjs `bossbody`): a new duelist's level is walked with no change there; and by
       the joint bars of every boss (`bossmotion`), which run with it on.
+  - **The bosses' anatomy** (ADR-boss-anatomy; `duelist/anatomy.js` `anatomy()`, read live; `?anatomy=0|a|twin|<pieces>`, `a` the default, the
+    owner's pick, 2026-12-25; `0` the bosses before it): what is DRAWN of a duelist is a second animator on the same skeleton (`duelist/drawnBody.js`). A = `d.anim` with `bossBody` and
+    `hitReact`, exactly as before, and all the fight reads; B = `d.drawn.B` (`DrawnAnimator`), with a `bossBody` and a `hitReact` of its own. With every
+    piece off (`0`) no B is made; `twin` makes one that must be A to the last digit.
+    - *The step* (main.js): `dragon.stepBegin?.()` before the fighters (B off, A on), `dragon.stepEnd?.()` after the boss (B on, even in a step in which he did
+      not live). In `Duelist.update` A is posed, `_gameplayPoints()` and `_fromPose()` read it, then `drawn.put()` poses B and leaves it on: trails, blade
+      fire, his materials, his `fx.update`, the CONTACT pass, the world's step and the HUD find the drawn one. A headless suite never calls `stepBegin`: it plays
+      the fight's body alone, whatever the switch says; one that is about the drawn body calls both itself (`anatomy.mjs` `stage`) and names its look. It sees the older figures
+      of Tian Lei, Wen Yao, Lu Wusheng and Halcyon as well (their models are loaded in a page only): a fault of a model's skin, hand or cloth is found on film. Whoever poses him outside `update` (a flow shot, a death) calls `drawn.live()` after it.
+    - **[contract] What is read off him after his pose and strikes, breaks, cues or hurts must ask for the fight's body:** `d.fightPoint(part, out)` (the striking
+      part, a black blow's crater), `d.drawn?.at('_hilt') ?? d._hilt` (one of his points; a thrown blade on its way home). His drawn points are for what is only
+      seen. `node scripts/bosses/parity.mjs <level> --moves --aside=1` draws him a metre beside himself and tells whatever reads the wrong one.
+    - *A kit's parts of a pose* are hooks both bodies run: `_poseParts(dt)` (between the animator and the layers: a scabbard, an off-hand blade), `_poseLate(dt)` /
+      `_poseUndo()` (after his drawn points: guns on their line), `_poseLook(dt)` (what his look turns after the pose), `_fromPose(dt, act)` (what the fight takes off
+      A), `_drawnNodes(add)` (joints of his own that a pose writes), `_drawnKit(D)` (what B needs of its own), `eachAnim(fn)`. Only the joints in that list change hands:
+      a kit that writes one outside them is drawn wrong with the switch on.
+    - *Keys for the eye* (`duelist/twin.js`, `realise.js`): `makeRealise({ …, drawn: { set(phase), each, moves: { <move>: { beats: { <i>: keys | (old, beat, beats, phase) => keys },
+      recovery } } } })`, or `drawnKeys` on a beat, `drawnRecovery` on a move; `hangTwins(CLIP, (name, clip) => clip | null)` for guards and reactions. A twin is as long
+      as its clip (`hangTwins` throws otherwise) and strikes where and when the clip does. A key may carry two fields more than a pose has: `s` (seconds from the beat's
+      contact, instead of its share) and `up` (m his body is drawn over the floor). `kit.drawnPoses` is the drawn body's own pose set (guard, stance, walk).
+    - *The pieces*, a file each: `walk.js` (`walk`, `stand`), `soles.js` and `clipGait.js` (`feet`: what lies on the floor; the models' own walks), `footwork.js` and
+      `strides.js` (`legs`: his feet in a move), `joints.js` (`arms`, `legs`), `drawnClock.js` (`contact`: a blow meets him once, in the frame the fight tells it), `trunk.js`
+      (`trunk`), `drawnReact.js` and `reactPoses.js` (`react`), `drawnCloth.js` and `clothBody.js` (`cloth`), `thousandFox/clones.js` (`selves`); each boss's own keys and
+      hands in `<boss>/drawn*.js`. Asked of the brain: `brain.dashDone(b, t)` (0..1: how much of a beat's dash is behind him).
+    - *What the layers ask of one another* (all on B; a kit must not write these names on it). `d.carries` (0..1, a getter of the boss): how far what is in his
+      hands is the fight's (Anselm's bench): the trunk gives the hands back to it. `B.hovers` (0..1): nothing of him strides. `B.rides` (m): something of his own
+      carries his root that high over the street: his feet hang to the street, not to his root. A clip's `up`: its own height; every part of him is taken at
+      the height of its own moment. **The order:** the feet are placed (`_feet`), then the reach shift moves the body onto the hero (react.js), then the joints have the last
+      word. So the planner counts that shift for a foot only where it brings the hip nearer to it (`footwork._onto`), and react.js sets back only a foot
+      that came down with it. A dash is known by its own clock (`footwork` `runs`: one step of each foot however long it is), a blink by a root that goes
+      further than `S.jump` in a frame with no dash on: there the feet are put down where he is. Who comes out of a leap falls as one body until his feet are
+      down, stays in his legs `TRUNK.home.sit`, and only then goes home (`trunk._wayHome`).
+    - *Vaelgrim* (`wyrm`): `dragon/drawn/body.js` lays the owner's model anew after `glbModel.js` `sync` and takes it off again before the next (the hidden drake is the
+      fight's). *The Hauler* (`hauler`): `hauler/drawn.js`, a second set of joints his plates hang on, posed at the end of `Hauler.update`; `h.tail` is where his burners are drawn.
+    - `anatomy.js`, `realise.js`, `twin.js`, `soles.js`, `drawnParts.js`, `copyState.js` are read by files that load late: none of them may import the hero (as
+      `bodyPieces.js` above).
+    - *Tools:* `scripts/bosses/README.md` (films, meters, the same fight on two builds, the review's recorder); `/?bossPractice=1` (`src/dev/README.md`).
+    - Held by `tests/integration/anatomy.mjs` (run.mjs `anatomy`: `twin`, `snaps`, `fight`, `joints`, `legs`: every move's soles, standing legs, kicks at the hit,
+      hips on the way up, how fast a foot flies and how fast the clock makes up a freeze; `walks`: his feet after a hero who turns about; `options`: every move laid out under every option of every look switch), `wyrmDrawn.mjs`, `haulerMotion.mjs`: a new duelist's level is walked with no change there. `tests/namecheck.mjs`: no class and no object
+      literal gives a name twice (the second quietly replaced the first).
   - **The duelists' free wrist** (ADR-311; `duelist/freeWrist.js`, `?freeWrist=0|a|b`, `b` the default, the owner's
     pick, 2026-12-22): `HeroAnimator` `opts.freeWrist` (`() => '0' | 'a' | 'b'`, read live; ignored with `opts.freeHand`) turns
     `rig.arms.L.wrist` after the free arm's solve (`_bossWrist`): it writes the fingers' way into the pose's `lD`
@@ -916,10 +959,14 @@ Render helpers for creature modules:
     wing membranes), morph targets, a partial `drawRange`, a mesh with `onBeforeRender` /
     `onAfterRender`, `userData.noBatch = true`, and meshes added to an actor after its
     `batchRigid` call. A source's geometry and material must not be swapped or edited after the
-    build (rebuild the set instead); mirroring (a negative scale above a source) is baked into the
-    batch's winding at build time. Each batched source gets `userData.batchRun` `{ mesh, i0, ic, v0, n }`:
-    its run of its batch's index and of its vertices (the breakables move and fold single triangles
-    there: "Bites", below; nothing else may write there).
+    build: what is on the screen is the batch's copy, while everything that reads the meshes (the tests, the
+    Lab's plain views) shows the change, so nobody notices. Rebuild the set instead (Shen Hui's and Bai Wuji's
+    `drawnSkin.js`), or, for points moved in place and as many as before, call `recopyPoints(mesh)` (Anselm's
+    `drawnModel.js`); a shape that comes and goes in a fight is a mesh of its own in the batch, shown and hidden.
+    `node tests/integration/anatomy.mjs . skin` compares the two on every duelist. Mirroring (a negative scale above
+    a source) is baked into the batch's winding at build time. Each batched source gets `userData.batchRun`
+    `{ mesh, i0, ic, v0, n }`: its run of its batch's index and of its vertices (the breakables move and fold single
+    triangles there: "Bites", below).
   - `CONFIG.render.batch` (default `true`; `false` when the page URL has `?nobatch`, read once in
     `core/config.js`): with it off `batchRigid` returns an empty set and every mesh is drawn as
     before — an A/B switch for frame rate and image checks.
@@ -5486,8 +5533,8 @@ machine's own.
 *Kind: **[hard]**, held as the cost budget is: over the limit fails, and the limit moves only on purpose, with `update`, said in the PR.*
 
 `tests/integration/garbage.mjs` plays one seeded fight on the Ashfall Courtyard without the picture (the Tripo hero, a
-light chain, a held heavy, the guard, a run, a roll): 600 frames to warm up, then 600 in which it counts what a frame
-leaves for the browser to clean up. It counts and never times, so a busy PC and CI read the same.
+light chain, a held heavy, the guard, a run, a roll; Shen Hui in the body he is drawn with): 600 frames to warm up, then 600
+in which it counts what a frame leaves for the browser to clean up. It counts and never times, so a busy PC and CI read the same.
 - `KB`: how much the heap grows in a frame while the collector is held off, everything the frame makes included. The
   limit is 1.45 times the baseline, wide enough for ordinary changes.
 - `heroObjects`: the three.js objects made inside `hero.update`, `HeroMotion.present` and `HeroMotion.restore`, an exact

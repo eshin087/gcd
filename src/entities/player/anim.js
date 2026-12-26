@@ -4040,7 +4040,7 @@ export class HeroAnimator {
     this.turnLag = clamp(wrapAngle(this.visYaw - fin(pl.yaw)), -TURN_LAG_MAX, TURN_LAG_MAX);
     // the gait cycle: its length is matched to the speed, so a stance foot moves back at exactly the
     // drawn ground speed (the drawn figure is drawScale tall: the player's PLAYER_SCALE)
-    gaitParams(this.gait, sp, this.sprintW);
+    this._gait(sp);
     if (this.cycOn ? sp < 0.22 : sp > 0.4) {
       this.cycOn = !this.cycOn;
       if (this.cycOn) {
@@ -4496,6 +4496,11 @@ export class HeroAnimator {
     return M;
   }
 
+  /** This frame's gait numbers from the ground speed (a boss's drawn animator has its own: duelist/drawnAnim.js). */
+  _gait(sp) {
+    gaitParams(this.gait, sp, this.sprintW);
+  }
+
   /**
    * Foot planner (walking clips: loco, block, charge, heal). A planted foot stays put in the WORLD
    * (drawn position, drawScale) while the root moves and turns under it, so nothing skates on run
@@ -4628,7 +4633,7 @@ export class HeroAnimator {
         F.s = Math.min(1, F.s + dt / F.dur);
         const e = smoothstep(0, 1, F.s);
         cur[i] = lerp(F.lx, dx, e);
-        cur[i + 1] = lerp(F.ly, Math.max(ANK, Math.min(dy, ANK + 0.02)), e) + Math.sin(Math.PI * F.s) * (0.05 + 0.25 * F.lift);
+        cur[i + 1] = lerp(F.ly, Math.max(ANK, Math.min(dy, ANK + 0.02)), e) + Math.sin(Math.PI * F.s) * ((this.stepRise ? this.stepRise(dx - F.lx, dz - F.lz) : 0.05) + 0.25 * F.lift);
         cur[i + 2] = lerp(F.lz, dz, e);
         cur[iy] = F.lyaw + wrapAngle(dyaw - F.lyaw) * e;
         if (F.s >= 1) {
@@ -6217,7 +6222,7 @@ export class HeroAnimator {
   _leg(leg, p, fi, ki, yi, ffi) {
     const r = this.rig;
     _S.copy(leg.thigh.position);
-    _T.set(p[fi], Math.max(FOOT_FLOOR, p[fi + 1]), p[fi + 2]); // model y == height above ground
+    _T.set(p[fi], Math.max(FOOT_FLOOR - (this.air || 0), p[fi + 1]), p[fi + 2]); // model y == height above ground (`air`: trunk.js, his root that far up)
     r.root.localToWorld(_T);
     r.pelvis.worldToLocal(_T);
     // a knee never closes past LEG_FOLD (the roll's tuck asked for a heel against the hip, 10°)

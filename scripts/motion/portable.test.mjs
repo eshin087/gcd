@@ -6,7 +6,7 @@ import {captureExport} from './compare.js';
 import {portableConfig,embedPage,masterHash} from './portable.js';
 import {prefetchViews} from './library.js';
 import {cameraView,asciiViews} from './record.js';
-import {pickKeyFor,noteKeyFor,decisionText,decisionKeyFor} from './reviewTools.js';
+import {pickKeyFor,noteKeyFor,decisionText,decisionKeyFor,decisionDetails,pickLabels,pickWords} from './reviewTools.js';
 
 const shell=fs.readFileSync(new URL('./portable.html',import.meta.url),'utf8');
 const value=(html,id)=>JSON.parse(html.split('id="'+id+'">')[1].split('</script>')[0]);
@@ -65,6 +65,18 @@ test('existing per-take notes and picks retain their keys and old decisions need
   assert.equal(decisionText('keep'),'Accept');
   assert.equal(decisionText('stock'),'Keep original');
   assert.equal(decisionText('revisit',{frame:'F022',camera:'Left',build:'New'}),'Revisit · New · Left · F022');
+});
+
+test('a review may name its decisions while the saved ones keep their words',t=>{
+  const words=pickWords({picks:{keep:'Accept New',stock:'Keep Previous'}});
+  assert.deepEqual(pickWords(),pickLabels);
+  assert.deepEqual(words,{...pickLabels,keep:'Accept New',stock:'Keep Previous'});
+  assert.equal(decisionText('keep',{frame:'F022',camera:'Left',build:'NEW'},words),'Accept New · NEW · Left · F022');
+  assert.equal(decisionText('other',null,words),'');
+  const saved=JSON.stringify({status:'Accept',build:'NEW',camera:'Left',frame:'F022'});
+  globalThis.localStorage={getItem:()=>saved};
+  t.after(()=>{delete globalThis.localStorage});
+  assert.equal(decisionDetails('round','move','keep').frame,'F022');
 });
 
 test('background camera reads stay on this take and stop on a new selection',async()=>{

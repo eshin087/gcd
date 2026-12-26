@@ -4,7 +4,7 @@ import { GUARD_KINDS } from '../duelist/guard.js';
 import { DIM } from '../../player/model.js';
 import { DuelBrain } from '../duelist/brain.js';
 import { TELL, RESULT, POSTURE } from '../../../combat/rules.js';
-import { wrapAngle } from '../../../core/math.js';
+import { lerp, smoothstep, wrapAngle } from '../../../core/math.js';
 import { HAL_LOADOUT, HAL_FIST } from './gear.js';
 import { HAL_POSES } from './poses.js';
 import { MOVES, MOVE_NAMES, CLIP, TRANSITIONS, AFTER, REACT, OPEN, realise } from './moves.js';
@@ -18,6 +18,16 @@ import { Flight } from './flight.js';
 import { Terrain } from './terrain.js';
 import { halTripoNow, halClipsOn, HAL_TRIPO_LOADOUT, skinHalcyon } from './tripo.js';
 import { HalTripoClip } from './tripoClip.js';
+import { ClipGround } from './clipGround.js';
+import { AirLegs } from './airLegs.js';
+import { Facing } from './facing.js';
+import { Held } from './held.js';
+import { Kneel } from './kneel.js';
+import { struck } from './drawnClips.js';
+import { Palms } from './palms.js';
+import { Carry } from './carry.js';
+import { DrawnTouch } from './bounds.js';
+import { POSES as DRAWN_POSES } from './drawnKeys.js';
 import { halBackhand } from './backhand.js';
 import { Touch } from './touch.js';
 
@@ -61,18 +71,13 @@ export const HALCYON_KIT = Object.freeze({
     return halTripoNow() ? HAL_TRIPO_LOADOUT : HAL_LOADOUT;
   },
   poses: HAL_POSES,
+  drawnPoses: DRAWN_POSES,
   blade: HAL_FIST,
   scale: TUNING.scale,
   REACT, OPEN,
   dress: (d, dt) => {
     dressHalcyon(d, dt);
-    // (`?halModel=tripo`: the model's walk / run on the ground, then its skin follows the joints; tripo.js)
-    if (d.rig?.root?.userData?.halSkin) {
-      const C = (d._tripoClip ??= HalTripoClip.for(d));
-      C?.step(d, dt);
-      d.bodyQuiet = C ? Math.max(C.ws, C.w, C.pa) : 0; // (duelist/bossBody.js: his legs are the clip's)
-    }
-    if(d.game.fx?.astra?.pass('@boss')?.ink?.uses('city-phase3'))sight08(d);
+    lookPose(d, dt);
     if(d.rig?.root?.userData?.halSkin){
       skinHalcyon(d);
     }
@@ -87,6 +92,28 @@ export const HALCYON_KIT = Object.freeze({
     return HAL_ASCII[halAsciiNow()]?.bold ?? 0;
   },
 });
+
+/** What his look turns on his joints once he is posed: the model's walk / run on the ground (`?halModel=tripo`; its skin follows
+ *  the joints after it, tripo.js), the gaze of phase 3. */
+function lookPose(d, dt) {
+  // (the body that is drawn has its clips by now, on its own ground: clipGround.js, _drawnKit)
+  if (d.rig?.root?.userData?.halSkin && !drawnPoses(d)) {
+    const C = (d._tripoClip ??= HalTripoClip.for(d));
+    C?.step(d, dt);
+    d.bodyQuiet = C ? Math.max(C.ws, C.w, C.pa) : 0; // (duelist/bossBody.js: his legs are the clip's)
+  }
+  // (what he has lifted: held.js; his face: facing.js)
+  if (drawnPoses(d)) {
+    d.drawnHeld?.put(dt);
+    d.drawnCarry?.hold(); // (the hero, caught: carry.js)
+    d.drawnPalms?.step(dt);
+    return;
+  }
+  if (!d.drawn?.B.pieces?.poses) d.drawnHeld?.reset(), d.drawnPalms?.reset();
+  if (d.game.fx?.astra?.pass('@boss')?.ink?.uses('city-phase3')) sight08(d);
+}
+/** The body on the rig now is the one that is drawn, with poses of its own (`?anatomy=poses`). */
+const drawnPoses = (d) => !!(d.drawn?.on && d.drawn.B.pieces?.poses);
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 const beatNow = (a) => (a ? a.beats.find((b) => a.t < b.end + 1e-6) ?? null : null);
@@ -616,6 +643,90 @@ export class Halcyon extends Duelist {
     this._partPrev = part;
     this._tipOk = ok;
     this._ptsOk = ok;
+  }
+
+  /** The body the fight is played on wears his look's own turns too (duelist/drawnBody.js: his `dress` poses the drawn one). */
+  _poseLook(dt) {
+    lookPose(this, dt);
+  }
+
+  /** What the drawn body has of its own (`D`: duelist/drawnBody.js): his boxing and his kicks, laid on it over its body's layers as
+   *  they were, but on the feet its planner has (clipGround.js). */
+  _drawnKit(D) {
+    const G = new ClipGround(this.rig), body = D.body, apply = body.apply, to = D.reactA.reach, own = (D.react.reach = [0, 0, 0]), spots = [0, 0, 0, 0];
+    // (`look`: posed for the drawn clock to look ahead, nothing is kept of it)
+    body.apply = (dt, look) => {
+      for (let i = 0; i < 3; i++) own[i] = to[i];
+      const kept = look || !D.B.pieces?.poses ? 0 : smoothstep(0.05, 0.6, G.w), f = D.B.feet;
+      if (kept > 0) (spots[0] = f[0].wx), (spots[1] = f[0].wz), (spots[2] = f[1].wx), (spots[3] = f[1].wz);
+      apply.call(body, dt, look);
+      if (look || !D.B.pieces?.poses) return;
+      L.square(body);
+      // (a foot his leg ran out on is drawn in there (bossBody.js); a clip's legs are laid below, to where its feet stand)
+      for (let i = 0; kept > 0 && i < 2; i++) (f[i].wx = lerp(f[i].wx, spots[i * 2], kept)), (f[i].wz = lerp(f[i].wz, spots[i * 2 + 1], kept));
+      const w = (this.bodyQuiet = G.lay(D.B, D.pilot.atk.def, D.pilot.animT, dt));
+      // (a clip strikes where the fight has it: CONTACT's reach moves him no more than this under it)
+      const k = 1 - w * (1 - Math.min(1, 0.04 / Math.max(1e-6, Math.hypot(to[0], to[2]))));
+      for (let i = 0; i < 3; i++) own[i] *= k;
+      L.keep();
+    };
+    // (a clap turns him to neither side: bossBody.js reads his right hand's way round him off it. A hand that throws goes with him: there
+    // is nothing in front of it to hold it where it struck, and his hips were pulled back 14 cm behind it in the frame it let go)
+    const read = body._read;
+    body._read = (act, i) => {
+      const g = read.call(body, act, i), D0 = act.beats[i]?.def;
+      if (!g || !D.B.pieces?.poses) return g;
+      if (D0.halClap) g.turn = 0;
+      if (D0.halCurb || D0.halArm) g.right = g.left = false;
+      return g;
+    };
+    // his landing on feet of its own (bounds.js)
+    const T = (this.drawnTouch = new DrawnTouch(D)), before = body.before, pilot = Object.getPrototypeOf(D.pilot);
+    Object.defineProperty(D.pilot, 'touch', { get: () => (pilot.touch && D.B.pieces?.poses ? T : pilot.touch) });
+    Object.defineProperty(D.pilot, 'wardClip', { get: () => D.clipOf(pilot.wardClip) }); // (the guard he holds up over his footwork: poses.js raiseWard)
+    // which way he faces: his heading, his eyes (facing.js)
+    const H = (this.drawnFace = new Facing(D));
+    this.drawnHeld = new Held(D);
+    this.drawnPalms = new Palms(D); // (hands that open: palms.js)
+    const C = (this.drawnCarry = new Carry(D)), rise = D._rise; // (the hero in his hand: carry.js)
+    if (rise) D._rise = (clip, dt) => (D.B.pieces?.poses ? C.high(rise.call(D, clip, dt)) : rise.call(D, clip, dt));
+    body.before = (dt) => {
+      const own = D.B.pieces?.poses;
+      if (own) H.step(dt), C.step(dt);
+      else H.reset(), C.reset();
+      before.call(body, dt);
+      if (own) T.step(dt);
+    };
+    // his legs between the street and the air (airLegs.js)
+    const B = D.B, L = (this.airLegs = new AirLegs(D)), K = new Kneel(D), feet = B._feet, finish = B.finish; // (kneel.js: a knee on the street)
+    const put = B.apply, play = B.play, trunk = B.trunk, follow = trunk?.follow;
+    // (his body comes round after that heading (trunk.js) as long as he flies: at 40 m/s it took him for put there, and it all stood on line in one frame)
+    if (follow) trunk.follow = (dt) => {
+      if (B.pieces?.poses && !H.put && trunk.round) (trunk.round.x = fin(D.pilot.position?.x)), (trunk.round.z = fin(D.pilot.position?.z));
+      follow.call(trunk, dt);
+    };
+    // (how he goes down to what he lifts and up with it is in the keys (lifts.js) and in his legs (airLegs.js): trunk.js makes no leap of it
+    // on top. It put his rear foot flat for the landing and let it go again in one frame, and a way up with no way down was no number in it)
+    if (trunk?._ups) trunk._ups = () => {};
+    B.apply = (p) => (B.pieces?.poses ? L.solve(p, put) : put.call(B, p));
+    B.play = (...a) => {
+      if (B.pieces?.poses) L.untold(B.cur);
+      play.apply(B, a);
+    };
+    B._feet = (dt) => {
+      feet.call(B, dt);
+      if (B.pieces?.look) return; // (posed for the drawn clock to look ahead: no time has passed for his legs)
+      if (B.pieces?.poses) T.free(dt), L.step(dt);
+      else L.reset();
+    };
+    B.finish = (dt) => {
+      if (B.pieces?.poses) L.along();
+      finish.call(B, dt);
+      if (B.pieces?.poses) K.seat(L.h, H.v, dt), L.plant(dt, K.w), H.look(dt), K.lean(L.h, dt), H.wrapBeam(this.fx);
+      H.back();
+    };
+    struck(D);
+    return { _tripoClip: HalTripoClip.over(this._tripoClip), bodyQuiet: this.bodyQuiet ?? 0 };
   }
 
   _poseAt(t) {

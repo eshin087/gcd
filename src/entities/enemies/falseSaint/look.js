@@ -6,6 +6,7 @@ import { FS_ART } from './bodyArt.js';
 import { setFormsSwitch, setGunsSwitch, formsOn, formsFrame, formPoint, formsReset } from './forms.js';
 import { PART_NAMES, HIT_CURVE, HIT_RING } from './shell.js';
 import { tripoDress, tripoPose } from './tripo.js';
+import { fitModel } from './drawnModel.js';
 
 const PART_IDX = Object.freeze(Object.fromEntries(PART_NAMES.map((n, i) => [n, i])));
 /** How much broader his frame is drawn once a part's skin is all gone (`?fsBody=ref`; ADR-saint-forms-v2). */
@@ -699,6 +700,7 @@ export function dressSaint(d, dt) {
     for (const k of FS_WEAPON_KEYS) if (d[k] === undefined) d[k] = 0;
   }
   const step = Number.isFinite(dt) ? dt : fin(d.game?.dt, 1 / 60);
+  fitModel(d, D.fit);
   // the Tripo models' own clips on the pose (`?saintModel=tripo`; tripo.js), before anything reads the joints
   if (D.tripo) tripoPose(d, D, step);
   // (his inks: on his first frame, then twice a second, against a rig built later writing the hero's

@@ -70,8 +70,11 @@ async function boot() {
   // ADR-astra-practice: isolate the session before Rush can abandon an existing run.
   // Use the build define at the dynamic import so esbuild drops the entire Training dependency.
   /* global __GCD_STORE__ */
-  const practice = typeof __GCD_STORE__ === 'undefined' && new URLSearchParams(location.search).get('astraPractice') === '1'
-    ? (await import('./dev/astraPractice.js')).practicePlan(location.search, getLevel) : null;
+  const asks = (page) => new URLSearchParams(location.search).get(page) === '1';
+  const practice = typeof __GCD_STORE__ !== 'undefined' ? null
+    // (`?bossPractice=1`: one thing a boss does, again and again; dev/README.md)
+    : asks('bossPractice') ? (await import('./dev/bossPractice.js')).bossPracticePlan(location.search, getLevel)
+    : asks('astraPractice') ? (await import('./dev/astraPractice.js')).practicePlan(location.search, getLevel) : null;
   const rush = new Rush(practice ? practice.session(ss) : ss, location.search);
   const level0 = practice?.lesson
     ? withStage(getLevel(practice.lesson.level), '?stage=lab')
@@ -110,13 +113,13 @@ async function boot() {
     pickLevel(id, { begin = true } = {}) {
       travelNote(id, getLevel(id)?.name ?? null, begin);
       const target = levelUrl(id, location.href);
-      location.assign(practice ? practice.fieldUrl(target) : target);
+      location.assign(practice ? practice.fieldUrl(target, begin) : target);
     },
     // the LAB buttons (title screen, pause menu): reload into the training room with the Cinder Wyrm
     openLab() {
       travelNote(DEFAULT_LEVEL.id);
       travelNote(DEFAULT_LEVEL.id, 'Training Room');
-      location.assign(trainingUrl(location.href));
+      location.assign(trainingUrl(practice?.gameUrl?.(location.href) ?? location.href));
     },
     // saved records, whether this page's run counts, the boss rush (game/records.js, eligibility.js,
     // rush.js; ADR-179): the flow's recorder reads them, the title shows the bests
@@ -569,11 +572,15 @@ async function boot() {
     if (game.fx.astra) game.fx.astra.worldFxDt = worldFxDt;
     worldRealDt += stepDt;
 
+    // (a duelist drawn with a body of his own, `?anatomy=`: the one the fight is played on is his from here to his update,
+    // the drawn one from there to the next step; enemies/duelist/drawnBody.js)
+    safe('body', () => game.dragon.stepBegin?.());
     safe('lab', () => game.lab.update(stepDt));
     safe('flow', () => game.flow.update(dt, stepDt));
     safe('player', () => game.player.update(dt));
     if (!game.visualStep && game.frameDt > 2 / 60 + 0.00001) safe('hero step', () => hero.advance());
     safe('dragon', () => game.dragon.update(dt));
+    safe('body', () => game.dragon.stepEnd?.());
     if (game.duelContact) safe('contact', () => game.duelContact.step());
     if (game.hauler) safe('hauler', () => game.hauler.update(dt));
   };

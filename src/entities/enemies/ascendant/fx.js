@@ -560,7 +560,7 @@ export class AscFx extends LordFx {
     if(bm&&z?.cleanTide(bm.attack)){
      // Sample the rendered hand again in recovery, so the shaft contracts into
      // the palm even when the collision segment has already frozen.
-     const p=this.game.dragon.tellPoint(bm.cup||bm.side==='both'?'palms':bm.side==='L'?'fistL':'fistR',z.beamPalm??=director.pen.points[511].clone());
+     const p=this.game.dragon.lightPoint(bm.cup||bm.side==='both'?'palms':bm.side==='L'?'fistL':'fistR',z.beamPalm??=director.pen.points[511].clone());
      if(p&&Number.isFinite(p.x+p.y+p.z)){ax=p.x;ay=p.y;az=p.z}
      damp=true;
     }
@@ -714,9 +714,9 @@ export class AscFx extends LordFx {
     const gold = form >= 2, kind = gold ? K_VOID : K_STEEL, col = form >= 3 ? STORM : gold ? GOLD : PALE, end = gold ? GOLD_END : DUST_END;
     const life = this._frame(), v = d._v2 ?? d._q;
     if (!v?.set) return;
-    const R = d.tellPoint('fistR', v);
+    const at = d.lightPoint ? 'lightPoint' : 'tellPoint', R = d[at]('fistR', v);
     const rx = R.x, ry = R.y, rz = R.z;
-    const L = d.tellPoint('fistL', v);
+    const L = d[at]('fistL', v);
     const lx = L.x, ly = L.y, lz = L.z;
     if (!Number.isFinite(rx + ry + rz + lx + ly + lz)) return;
     // (form 1 has no aura to carry it: its pale glow is larger and hotter, steel-white, or it is lost at
@@ -1248,7 +1248,7 @@ export class AscFx extends LordFx {
       s.path += step;
       if (s.path >= s.range || Math.hypot(s.x, s.z) > (d.bound ?? 30) + 6) this._discTurn(s, d, pp);
     } else if (s.phase === 'back') {
-      const h = d._hand ?? d._hilt ?? this._chest(d);
+      const h = d._homeHand ?? d._hand ?? d._hilt ?? this._chest(d);
       let gx = h.x, gz = h.z;
       if (s.leg === 0 && Number.isFinite(s.tx + s.tz)) {
         gx = s.tx;

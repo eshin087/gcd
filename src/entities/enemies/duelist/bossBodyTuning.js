@@ -12,6 +12,8 @@ export const BODY = Object.freeze({
     ashDisciple: 1, starlessLord: 1.1, ascendant: 0.9, thousandFox: 0.95, sheathed: 0.6,
     wokenOne: 0.9, halcyon: 0.9, untouched: 0.6, saint: 1,
   }),
+  // the drawn body: his lean goes out of the sword arm as the point it digs into the floor comes round, over so much of its height (m)
+  round: 0.3,
   // how far the body goes behind a blow (nobody changes size): `a` close to the moves as they are, `b` the same movement, so far that it reads
   // from the game's camera (58 degrees down: a lean, a shift and a drop show there, a twist hardly). x of `chain`'s
   // turns, leans, drops and shifts, and the most each may come to (`tilt` rad, `drop` and `far` m); `kick`: behind a kick,
@@ -26,8 +28,9 @@ export const BODY = Object.freeze({
   // both hands belong to one thing whatever the pose says (Lu Wusheng: the hilt and the scabbard)
   bothHands: Object.freeze(new Set(['sheathed'])),
 
-  // the springs that carry each part: [rad/s, damping]. `drive`: a step is 70 % done in 0.1 s
-  spring: Object.freeze({ coil: [10, 1], drive: [25, 1], through: [16, 0.72], rest: [7.5, 0.85], off: [15, 1], pin: [26, 1], land: [36, 1] }),
+  // the springs that carry each part: [rad/s, damping]. `drive`: a step is 70 % done in 0.1 s. `home` (`?anatomy=trunk`): `by` over
+  // the time the hips, the chest take to go home (trunk.js), rad/s, no less than `least`, no more than `most`
+  spring: Object.freeze({ coil: [10, 1], drive: [25, 1], through: [16, 0.72], rest: [7.5, 0.85], home: Object.freeze({ by: 3.9, least: 11, most: 24 }), off: [15, 1], pin: [26, 1], land: [36, 1] }),
 
   // ---- `chain`, first half: the move's own turn read ahead, s: the hips, then the chest, then the hand on the move's
   // clock. `most`: the furthest that takes them (rad: the hips' turn, the chest's, the chest's lean)
@@ -135,7 +138,7 @@ export const BODY = Object.freeze({
   //           the foot is not wound up under him. `stand`: he steps under himself: with the other foot in front of him too,
   //           this one comes down no further than this (m) ahead of his hips, or he would hang back over both his heels
   lunge: Object.freeze({
-    two: [0.45, 0.9], least: 0.2, gather: 0.42, slack: 0.3, land: 0.035, after: 0.035, touch: 0.11, front: 0.46, times: [0.22, 0.36], carry: 4.5,
+    two: [0.45, 0.9], least: 0.2, early: 0.8, gather: 0.42, slack: 0.3, land: 0.035, after: 0.035, touch: 0.11, front: 0.46, times: [0.22, 0.36], carry: 4.5,
     hop: Object.freeze({ air: 0.2, down: 0.1, up: 0.045 }),
     dash: Object.freeze({ air: Object.freeze([0.16, 0.24]), pace: 1.6, least: 0.06, hold: 0.08, edge: 0.55 }),
     sweep: Object.freeze({ fast: 6, slow: 2.5, most: 0.7, join: 0.6 }),
@@ -154,7 +157,7 @@ export const BODY = Object.freeze({
   // the foot turns on its ball. The back foot of a lunge (`drive`) stays down that much longer as he strikes. In the air his
   // legs go with his hips until he is `lands` s off the floor. Rising to his full height (`tall`, of his leg) he goes up on
   // his toes, `toes` rad, the front foot too
-  ground: Object.freeze({ ankle: 0.75, drive: 0.35, lands: 0.2, toes: 0.6, tall: [0.9, 0.98], ahead: 0.06, out: 1.08, inn: 0.52, flat: 14, heel: 1.05, first: 0.45, up: 16, down: 9, leg: 0.985, ball: [0, -0.066, 0.13], reach: 0.06, roll: 0.09 }),
+  ground: Object.freeze({ ankle: 0.75, drive: 0.35, lands: 0.2, toes: 0.6, tall: [0.9, 0.98], ahead: 0.06, out: 1.08, inn: 0.52, flat: 14, heel: 1.05, first: 0.45, up: 16, down: 9, leg: 0.985, last: 0.9985, ball: [0, -0.066, 0.13], reach: 0.06, roll: 0.09 }),
 
   // ---- `steps`: a man knocked back steps back. CLIP_STEP's numbers (anim.js) for the reactions, and `look` s of
   // the travel still to come: the foot goes where he will be (the rest as `lunge.how`)

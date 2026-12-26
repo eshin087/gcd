@@ -7,7 +7,9 @@ export function searchTakes(lib,query){
   for(const t of lib.takes){
     const phase=lib.phases?.find(p=>p.id===t.phase);
     const name=plain([t.title,t.name].join(' '));
-    const section=[phase?.short,phase?.title,t.group,t.boss].filter(Boolean).join(' · ');
+    const names=[phase?.short,phase?.title,t.group,t.boss].filter(Boolean);
+    // (a card may carry the character's name: it is said once)
+    const section=names.filter((n,i)=>!names.some((m,j)=>j!==i&&m.includes(n)&&(m!==n||j<i))).join(' · ');
     const details=plain([section,t.actor==='player'?lib.player??'gcd':'',t.hint,...(t.review??[]).map(r=>r.text)].join(' '));
     if(terms.every(w=>name.includes(w)||details.includes(w)))
       hits.push({take:t,section,weight:terms.filter(w=>name.includes(w)).length});
@@ -20,7 +22,7 @@ export function installSearch(lib,decision,stop,open){
   const dialog=$('catalog'),input=$('lookup'),rows=$('matches');
   function update(){
     const results=searchTakes(lib,input.value);
-    $('matchCount').textContent=results.length?results.length+' results · ↑ ↓ to move · Enter to open':'Try a shorter name or a body part.';
+    $('matchCount').textContent=results.length?results.length+(results.length===1?' result':' results')+' · ↑ ↓ to move · Enter to open':'Try a shorter name or a body part.';
     rows.replaceChildren(...results.map(({take:t,section})=>{
       const b=document.createElement('button');
       const line=document.createElement('small');

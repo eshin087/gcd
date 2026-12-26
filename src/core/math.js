@@ -21,6 +21,16 @@ export const wrapAngle = (a) => {
   return a - Math.PI;
 };
 export const angleDiff = (from, to) => wrapAngle(to - from);
+/** Angle `a`, as many whole turns on or back as bring it nearest to `to`. */
+export const nearestTurn = (a, to) => a + TAU * Math.round((to - a) / TAU);
+/** A vector as a plain list, and into any list at `i`. Not `Vector3.toArray`: the hero's cloth goes through that one every frame, and once it
+ *  has been called without a list, or with another kind than his, it makes an object of every number (ARCHITECTURE "Conventions"). */
+export const listOf = (v) => [v.x, v.y, v.z];
+export const layInto = (v, a, i) => {
+  a[i] = v.x;
+  a[i + 1] = v.y;
+  a[i + 2] = v.z;
+};
 export const dampAngle = (a, b, lambda, dt) => a + wrapAngle(b - a) * (1 - Math.exp(-lambda * dt));
 /** Rotate `a` toward `b` by at most `maxStep` radians. */
 export const turnToward = (a, b, maxStep) => {

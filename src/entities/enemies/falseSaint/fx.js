@@ -5,6 +5,7 @@ import { FIRE_PALETTES } from '../../../render/firePalettes.js';
 import { PARTS } from './shell.js';
 import * as ARSENAL_FX from './fxArsenal.js';
 import * as FX_DEBUG from './fxDebug.js';
+import { nozzleWay } from './drawnFlight.js';
 
 // The False Saint's effects (the FX AGENT's file): Tian Lei's AscFx (the beam's helpers, the crater, the
 // kept lights, every draw on its own stream) under his own surface. Everything that glows or strikes as a
@@ -299,6 +300,7 @@ export class FsFx extends AscFx {
     const name = JET_KEY[part] ? part : 'elbowR';
     const P = this._part(name);
     if (!P) return;
+    const D = nozzleWay(this.d, name, P, this._jetDir(name, P)), dx = D.x, dy = D.y, dz = D.z;
     const x = P.x, y = P.y, z = P.z, t = this._now(), st = this._jets[name];
     k = clamp01(k);
     // the stutter: the jet cut in and out on an uneven beat (the flurry)
@@ -308,7 +310,6 @@ export class FsFx extends AscFx {
     }
     if (t - st.t > 0.2 && k > 0.15) this._say('fsJetLight', x, z, k);
     st.t = t;
-    const D = this._jetDir(name, P), dx = D.x, dy = D.y, dz = D.z;
     this.game.fx?.astra?.pass('@boss')?.saintExhaust?.(name, x, y, z, dx, dy, dz, k);
     const Q = B_.jet, L = Q.len[0] + (Q.len[1] - Q.len[0]) * k, W = Q.width[0] + (Q.width[1] - Q.width[0]) * k;
     const life = this._frame();

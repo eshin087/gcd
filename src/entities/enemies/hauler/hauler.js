@@ -10,6 +10,8 @@ import { lookOf } from '../duelist/lookSwitch.js';
 import { HAULER_PARTS } from './haulerParts.js';
 import { HAULER_MODEL_PARTS } from './haulerModel.js';
 import { makePoses, CLIPS, sampleKeys, ROTOR_HUB } from './fold.js';
+import { anatomy } from '../duelist/anatomy.js';
+import { HaulerDrawn } from './drawn.js';
 
 // The Hauler (ADR-hauler-proto, ADR-hauler-strikes): a robot about 4 m tall that folds into a cab-over truck,
 // a jet, a tank, a helicopter, a motorcycle, a cruise missile and a sports car, and back. Only the body and the folds: no fight, no colliders, no hurt spheres, not a boss
@@ -42,6 +44,9 @@ import { makePoses, CLIPS, sampleKeys, ROTOR_HUB } from './fold.js';
 //   hurtPoints(out) the hurt spheres where the body is now ({ x, y, z, r, part, mult } into `out`, reused)
 //   onBeat(name)   optional: 'land' 'plant' 'visor' (truck folds), 'leap' 'ignite' 'slam' (jet folds), 'lock' (tank),
 //                  'leap' 'spin' 'touch' (helicopter)
+//   drawn          the second set of joints his plates hang on while `?anatomy=` has the piece `hauler` (drawn.js; null
+//                  when it is off): for the eye only, everything below is read off the joints of this file, but the
+//                  wheels and the burners, which only effects read: those are where they are drawn
 //   P              world points after update(): foot[2], wheel[6], head, chest, stack[2] (the stacks' tops, the
 //                  tank's muzzles), aim[2] (unit: the way each stack points), burner[2], pod[2] / podAim[2] (the
 //                  forearms' ends and their way: the helicopter's rocket pods)
@@ -120,6 +125,7 @@ export class Hauler {
     this._lamps = 0;
     this._burn = 0;
     this._beats = new Set();
+    this.drawn = null;
     this.P = {
       foot: [new THREE.Vector3(), new THREE.Vector3()], wheel: [], head: new THREE.Vector3(), chest: new THREE.Vector3(),
       stack: [new THREE.Vector3(), new THREE.Vector3()], aim: [new THREE.Vector3(), new THREE.Vector3()],
@@ -228,6 +234,7 @@ export class Hauler {
     this.z = fin(z);
     this.yaw = fin(yaw);
     if (this.root) this.root.visible = true;
+    this.drawn?.restart(); // (put down: nothing of where he was is left)
   }
 
   hide() {
@@ -286,6 +293,7 @@ export class Hauler {
     if (!this.visible || !this.root) return;
     dt = Math.max(0, Math.min(0.1, fin(dt)));
     this.t += dt;
+    if (this.drawn) this.drawn.idle = true; // (its joints wait for the end of this frame)
     const c = this.clip;
     if (c) {
       this.clipT += dt * this.clipRate;
@@ -407,6 +415,14 @@ export class Hauler {
       if (this.tripoPlain?.ready) this.tripoPlain.update();
     }
     this._points();
+    // the drawn body last: all the fight reads is final, and none of it is touched
+    if (T && anatomy().hauler) {
+      this.drawn ??= new HaulerDrawn(this);
+      this.drawn.update(dt);
+    } else if (this.drawn) {
+      this.drawn.dispose();
+      this.drawn = null;
+    }
   }
 
   /** Whether the Tripo body is the one drawn now: the robot form, the first moments of a fold out of it, the last of one
@@ -469,6 +485,11 @@ export class Hauler {
   /** How bright the engines burn (0..1): the show's afterburner reads it. */
   get burn() {
     return this._burn;
+  }
+
+  /** How much higher than its root the missile's nozzles are drawn (0: the old body): its fire comes out there. */
+  get tail() {
+    return this.drawn?.tail ?? 0;
   }
 
   _beat(name, at) {

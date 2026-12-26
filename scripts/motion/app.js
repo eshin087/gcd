@@ -2,11 +2,11 @@ import {portablePage,portableConfig} from './portable.js';
 import {playbackClock} from './timeline.js';
 import {cameras,isSurface,isBody} from './record.js';
 import {installSearch} from './search.js';
-import {library,openTake,prefetchViews,findView,reviewRoute,playlists} from './library.js';
+import {library,openTake,prefetchViews,findView,reviewRoute,reviewLists,listCamera,sceneView} from './library.js';
 import {inspector,jump,canTransfer,frameLabel} from './inspector.js';
 import {captureExport,visibleInView,canTrace} from './compare.js';
 import {installCleanView} from './clean.js';
-import {installReviewTools,copyText,pickLabels as choices,pickKeyFor,decisionKeyFor,decisionDetails,decisionText,takeLabel} from './reviewTools.js';
+import {installReviewTools,copyText,pickLabels as choices,pickWords,pickKeyFor,decisionKeyFor,decisionDetails,decisionText,takeLabel} from './reviewTools.js';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
@@ -25,7 +25,9 @@ const entries=()=>shortList()?route:phase()?.entries??lib.takes.filter(t=>phaseO
 const pickKey=name=>pickKeyFor(lib.scope,name);
 const pick=name=>localPicks.get(name)||'';
 const pickContext=new Map(),pendingDecisions=new Set();
-const decision=name=>decisionText(pick(name),pickContext.get(name));
+const words=()=>pickWords(lib);
+const named=()=>entry?.labels??lib?.labels;
+const decision=name=>decisionText(pick(name),pickContext.get(name),words());
 decision.pending=()=>pendingDecisions.size>0;
 function loadDecision(name){
   if(pendingDecisions.has(name))return;
@@ -82,7 +84,7 @@ function choose(button){
     pendingDecisions.delete(name);
   }catch{pendingDecisions.add(name)}
   pickStatus();
-  tools.flash(pendingDecisions.has(name)?'Saved in this tab only · back up TXT':key?choices[key]+' · saved here':'Decision cleared');
+  tools.flash(pendingDecisions.has(name)?'Saved in this tab only · back up TXT':key?words()[key]+' · saved here':'Decision cleared');
   if(key==='change'){
     const field=$('takeNotes');
     if(document.body.classList.contains('clean'))showClean(false);
@@ -204,9 +206,9 @@ function stopList(reset=false){
   listUI();
 }
 function nextList(row){
-  const cam=$('cam').value;
+  const angle=listCamera(entry,row,$('cam').value,!!(shortList()||phase()?.entries));
   $('take').value=row.name;
-  load({listAdvance:true,angle:Object.hasOwn(row.angles,cam)?cam:row.angle});
+  load({listAdvance:true,angle});
 }
 function advanceList(){
   const rows=entries(), index=rows.findIndex(t=>t.name===entry.name);
@@ -298,6 +300,15 @@ function reviewList(parent){
     b.disabled=!take;
   }
 }
+// A long list shows the question the film stands on. The page stays where
+// it is, and playback leaves the reader's place alone.
+function followStop(){
+  const list=$('reviewPrompts'),row=playing?null:list.querySelector('[aria-current=true]');
+  if(!row)return;
+  const r=row.getBoundingClientRect(),l=list.getBoundingClientRect();
+  if(r.top<l.top)list.scrollTop+=r.top-l.top;
+  else if(r.bottom>l.bottom)list.scrollTop+=r.bottom-l.bottom;
+}
 function showReview(){
   const dlg=$('reviewDialog');
   if(dlg.open){dlg.close();return}
@@ -325,11 +336,11 @@ function focus(i,key,actor,cam,zoom=true){
   const next=Object.hasOwn(entry.angles,cam)?cam:current;
   // Only a guided jump may bring an off-screen point back into view.
   // Manual angle changes and frame stepping keep the requested camera.
-  let angle=isSurface(next)&&actor!==entry.actor?'close':next;
+  let angle=isSurface(next)&&actor!==entry.actor?sceneView(entry.angles):next;
   if(!cam&&angle===current&&entry.kind!=='interface'&&
       !visibleInView(take.frames[frame],actor,key,current,mode==='split')){
     const preferred=current.startsWith('hand')?'anatomy':entry.angle;
-    const fallback=[preferred,'close','game'].find(a=>a!==current&&Object.hasOwn(entry.angles,a)&&
+    const fallback=[preferred,sceneView(entry.angles),'game'].find(a=>a!==current&&Object.hasOwn(entry.angles,a)&&
       (!isSurface(a)||actor===entry.actor));
     if(fallback)angle=fallback;
   }
@@ -338,6 +349,7 @@ function focus(i,key,actor,cam,zoom=true){
     return;
   }
   inspect();
+  followStop();
 }
 function inspect(){
   if(!take)return;
@@ -363,7 +375,7 @@ function inspect(){
   for(const key of modes)pressed($(key),mode===key);
   for(const key of ['player','boss']){
     pressed($(key),role===key);
-    $(key).title=surface&&key!==role?'Switch to Close-up to inspect the other actor':'Inspect this actor';
+    $(key).title=surface&&key!==role?'Switch to '+cameras[sceneView(entry.angles)]+' to inspect the other actor':'Inspect this actor';
   }
   $('image').hidden=$('stamp').hidden=$('guides').hidden=split||wipe;
   $('pair').hidden=!split;
@@ -371,21 +383,23 @@ function inspect(){
   $('stage').classList.toggle('split',split);
   $('actual').hidden=split||wipe||hud;
   $('solved').hidden=split||wipe||solo;
-  $('actual').textContent=solo?'Skeleton':'Game rig';
-  $('solved').textContent=mode==='transfer'?'Transfer':take.corrected?'Astra rig':'IK guide';
+  const pairNames=take.corrected&&named();
+  $('actual').textContent=solo?'Skeleton':pairNames?pairNames[0]+' rig':'Game rig';
+  $('solved').textContent=mode==='transfer'?'Transfer':pairNames?pairNames[1]+' rig':take.corrected?'Astra rig':'IK guide';
   $('stage').classList.toggle('interface',entry.kind==='interface');
   $('geometryKey').hidden=!surface;
   const support=take.surface==='wyrm'||take.surface==='hauler';
-  const colors=support?
+  // A recording made by another renderer brings the key to its own colors.
+  const colors=take.legend?.colors??(support?
     [...take.surface==='wyrm'?[['#459fff','Front paws'],['#f6cc58','Hind paws']]:
       [['#459fff','Right leg'],['#f6cc58','Left leg'],['#62dfb4','Boots and wheels']],
       ['#6de4e2','Floor'],['#fe8275','Below floor']]:
     take.surface==='skin'?[]:
       [['#459fff','Right arm'],['#ff8a49','Glove'],['#62dfb4','Wrist seam'],['#f6cc58','Left arm'],
-        ...$('cam').value.startsWith('hand')?[['#b987f4','Prop']]:[]];
+        ...$('cam').value.startsWith('hand')?[['#b987f4','Prop']]:[]]);
   const key=$('geometryKey');
   const badge=document.createElement('b');
-  badge.textContent=take.surface==='skin'?'Rendered skin · neutral material':'Diagnostic surface';
+  badge.textContent=take.legend?.title??(take.surface==='skin'?'Rendered skin · neutral material':'Diagnostic surface');
   key.replaceChildren(badge,...colors.map(([color,text])=>{
     const label=document.createElement('span');
     label.style.setProperty('--key',color);
@@ -394,9 +408,11 @@ function inspect(){
   }));
   $('compareHint').hidden=!entry.hint;
   $('compareHint').textContent=entry.hint??'';
-  $('changeCopy').textContent=entry.changes||entry.hint||(take.corrected?
+  const copy=$('changeCopy'),said=entry.changes||entry.hint||(take.corrected?
     (take.comparison.identical?'Both recordings are identical.':'Compare the two recorded versions at the same frame.'):
     'Game footage with a proposed IK guide. The guide does not change the rendered model.');
+  // A long text keeps the reader's place until the take changes.
+  if(copy.textContent!==said){copy.textContent=said;copy.scrollTop=0}
   $('vTag').textContent=take.corrected?(entry.labels??take.labels??['Original','Candidate']).join(' → '):'Recorded pose';
   display=inspector(take,role,point,mode,seek,focus);
   point=display.key;
@@ -440,7 +456,7 @@ function camerasFor(wanted){
   const paired=angles.find(k=>bearings[k]===angle);
   if(!solo)sceneReturn=angle;
   else if(!angles.includes(sceneReturn)||bearings[sceneReturn]&&bearings[sceneReturn]!==angle)
-    sceneReturn=paired??'game';
+    sceneReturn=paired??sceneView(entry.angles,'game');
   isolate.hidden=!angles.some(isBody);
   isolate.dataset.target=solo?sceneReturn:angles.includes(bearings[angle])?bearings[angle]:
     angles.includes('bodyFront')?'bodyFront':angles.find(isBody)??'';
@@ -454,6 +470,34 @@ function camerasFor(wanted){
     b.dataset.target=view;
     b.hidden=!angles.includes(view);
     pressed(b,view===angle);
+  }
+}
+
+// The names of the two versions wherever the page says which is which.
+function nameVersions(){
+  const names=[$('before'),$('after')].map(b=>b.textContent);
+  for(const [i,id] of ['oldFilm','newFilm'].entries()){
+    $(id).alt=names[i];
+    $('wipeStage').querySelector(i?'.mint':'.amber').textContent=names[i];
+  }
+  $('divider').setAttribute('aria-label','Reveal '+names[0]+' on the left and '+names[1]+' on the right');
+  $('divider').setAttribute('aria-valuetext',$('divider').value+'% '+names[0]);
+}
+// The take's own scene in the running game, as in the shared master. The
+// review gives the server's port and each version's query, so the links
+// follow the address this page was opened at, on a phone too.
+function playScene(){
+  const port=lib.play?.after,links=entry.play;
+  const ready=Number.isInteger(port)&&port>0&&port<=65535&&!!links;
+  $('playLinks').hidden=!ready;
+  if(!ready)return;
+  for(const [id,key,label] of [['full','new',$('after').textContent],['old','previous',$('before').textContent]]){
+    const u=new URL('/',location.href);
+    u.port=port;
+    u.search=links[key]??'';
+    $(id).hidden=!links[key];
+    $(id).href=u.href;
+    $(id).textContent=label+' ↗';
   }
 }
 
@@ -473,6 +517,7 @@ async function load({angle,first=false,same=false,listAdvance=false}={}){
   const pair=Object.values(entry.angles)[0]?.length===2;
   if(!same){
     sceneReturn=undefined;
+    $('reviewPrompts').scrollTop=0;
     if(!first&&entry.kind==='interface')guidedUI=focusUI=false;
     role=first&&['player','boss'].includes(params.get('actor'))?params.get('actor'):entry.actor??'player';
     point=first&&params.get('point')||entry.point||prompts()[0]?.point||'palmR';
@@ -483,8 +528,10 @@ async function load({angle,first=false,same=false,listAdvance=false}={}){
   $('boss').textContent=entry.boss??'Opponent';
   $('record').hidden=!lib.live;
   $('wipe').hidden=$('after').hidden=$('split').hidden=!pair;
-  $('before').textContent=pair?(entry.labels??lib.labels)?.[0]??'Production':'Game';
-  $('after').textContent=(entry.labels??lib.labels)?.[1]??'Astra';
+  $('before').textContent=pair?named()?.[0]??'Production':'Game';
+  $('after').textContent=named()?.[1]??'Astra';
+  nameVersions();
+  playScene();
   $('verdict').hidden=!pair;
   $('briefTitle').hidden=$('briefTitle').nextElementSibling.hidden=!prompts().length;
   for(const b of $('tour').children)b.setAttribute('aria-current',String(b.dataset.take===entry.name));
@@ -504,7 +551,8 @@ async function load({angle,first=false,same=false,listAdvance=false}={}){
     timing=playbackClock(take);
     warm=lookAhead(take);
     take.section=entry.kind;
-    take.labels=entry.labels??lib.labels??['Before · Game','After · Astra'];
+    take.named=named();
+    take.labels=take.named??['Before · Game','After · Astra'];
     $('transfer').hidden=!canTransfer(take)||entry.kind==='interface'||isSurface($('cam').value);
     $('scrub').max=last();
     const cadence=timing.variable?'Variable steps':take.fps+' fps';
@@ -517,6 +565,7 @@ async function load({angle,first=false,same=false,listAdvance=false}={}){
     if(first&&params.get('inline')==='1')tools.setInline(true);
     listUI();
     if(resume)run();
+    else followStop();
     if(!lib.live&&!navigator.connection?.saveData){
       const camera=$('cam').value,active=entry;
       // Let a direct link or a quick camera change settle before any extra I/O.
@@ -619,8 +668,7 @@ async function download(portable=false){
 async function boot(){
   lib=await library(params.has('reel'));
   route=reviewRoute(lib);
-  phases=lib.phases?.slice()??[{id:'all',title:lib.round}];
-  phases.push(...playlists(lib));
+  phases=reviewLists(lib,lib.phases?.slice()??[{id:'all',title:lib.round}]);
   if(route.length)phases.unshift({id:'first',title:'Start here · '+route.length+' checks',short:'First review'});
   $('round').replaceChildren(...phases.map(p=>new Option(p.title,p.id)));
   $('buildLabel').hidden=phases.length<2;
@@ -662,7 +710,7 @@ async function boot(){
   for(const key of ['player','boss'])$(key).onclick=()=>{
     if(!take)return;
     role=key;
-    if(isSurface($('cam').value)&&key!==entry.actor)load({angle:'close',same:true});
+    if(isSurface($('cam').value)&&key!==entry.actor)load({angle:sceneView(entry.angles),same:true});
     else inspect();
   };
   for(const key in shown){
@@ -681,7 +729,12 @@ async function boot(){
       draw(frame);
     };
   }
-  for(const button of document.querySelectorAll('[data-pick]'))button.onclick=()=>choose(button);
+  for(const button of document.querySelectorAll('[data-pick]')){
+    button.onclick=()=>choose(button);
+    if(!lib.picks)continue;
+    button.textContent=words()[button.dataset.pick];
+    button.title=button.title.replace(choices[button.dataset.pick],button.textContent);
+  }
   $('undoVote').onclick=()=>choose(null);
   $('record').onclick=()=>load({same:true});
   $('play').onclick=toggle;
@@ -690,7 +743,7 @@ async function boot(){
   const slider=$('divider');
   function placeDivider(){
     $('wipeStage').style.setProperty('--cut',slider.value+'%');
-    slider.setAttribute('aria-valuetext',slider.value+'% production');
+    slider.setAttribute('aria-valuetext',slider.value+'% '+$('before').textContent);
   }
   if(params.has('cut'))slider.value=params.get('cut');
   placeDivider();

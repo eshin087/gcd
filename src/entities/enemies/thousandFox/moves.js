@@ -9,6 +9,8 @@ import { X as ASC, CLIPS as ASC_CLIPS } from '../ascendant/moves.js';
 import { limbMoves, limbsOn } from './limbs.js';
 import { straightOn } from '../duelist/straight.js';
 import { foxTripo } from './tripo.js';
+import { DRAWN } from './drawnKeys.js';
+import { hangTwins } from '../duelist/twin.js';
 
 // Wen Yao's moves and reaction clips, as data (ADR-147; COMBAT.md → "The Thousand-Body Fox"). He fights
 // BARE-HANDED (the owner, 2026-11-22: "a fist fighter, no sword"): his blows are built with Tian Lei's
@@ -476,12 +478,13 @@ export const CLIPS = {
 /** Compiled reaction clips (build time). */
 export const CLIP = Object.fromEntries(Object.entries(CLIPS).map(([k, c]) => [k, compileClip(c.keys.map(([t, pose]) => ({ t, ...pose })), c.dur, { hold: !!c.hold })]));
 for (const [k, c] of Object.entries(CLIP)) c.name = k;
+hangTwins(CLIP, DRAWN.clips); // (as they are drawn: drawnKeys.js)
 
 // ---------------------------------------------------------------- realising a move
 const perPhaseN = (v, ph) => (Array.isArray(v) ? v[Math.min(v.length, Math.max(1, ph)) - 1] : v) || 5;
 // (`?foxMotion=a|b`: his blue and red blows hold their cock, coloured / not; ADR-223, duelist/heldTells.js)
 const HELD_KEYS = makeHeldKeys('foxMotion', GUARD);
-const realiser = (M) => makeRealise({ TUNING, pace: TUNING.pace, MOVES: M, compileClip: (keys, dur) => compileClip(keys, dur), completeBeat, keysOf: HELD_KEYS });
+const realiser = (M) => makeRealise({ TUNING, pace: TUNING.pace, MOVES: M, compileClip: (keys, dur) => compileClip(keys, dur), completeBeat, keysOf: HELD_KEYS, drawn: DRAWN });
 // (`?foxLimbs=a`, ADR-249: every beat's contact key with the limbs long, limbs.js; '0' as authored. Both
 // sets are built once; the switch is read live as a move is realised)
 // (`?foxCues=a`, ADR-249: one cue, one meaning: his uppercut is the blue flare of Hand to Hand, so Paper

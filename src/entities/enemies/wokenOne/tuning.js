@@ -35,7 +35,6 @@ export const TUNING = {
   windupScale: [1, 0.96, 0.92], // (the first windups are authored >= 0.46 s: x 0.92 keeps them over minFirstWindup)
   recoveryScale: [0.8, 0.82, 0.76],
   close: { first: 3.0, next: 1.5, speed: 13 },
-  reach: { fist: 1.7, kick: 2.1, line: 2.2, lineW: 0.8 },
   // ADR-162's kit, as Tian Lei's (his use of it: ADR-168): his arms open as the hero's do at the end of a blow (anim.js `armSoft`: the
   // bosses' shared soft reach left every punch landing with the elbow at ~130°) and his kicks keep a little
   // bend at full stretch (`legSoft`)
