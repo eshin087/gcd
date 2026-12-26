@@ -5,6 +5,7 @@ import { Matrix4, Quaternion, Vector3 } from 'three';
 
 import { carrySole, fitKnee } from './footing.js';
 import { seatWrist, clearProp } from './handClearance.js';
+import { runFlow } from '../runFlow.js';
 const v = (...x) => new Vector3(...x),
   q = () => new Quaternion(),
   m = () => new Matrix4();
@@ -573,6 +574,7 @@ export function fitRest(h, p, dt) {
 export function blendDeparture(h, p, dt, c, prior) {
   if (p.anim.stow > 0.05 || !h.right.glove || !h.graph.wrist || h.pair.hand?.node.visible) return;
   const relax = (!c || c.stage === 'run') && ['idle', 'run', 'sprint'].includes(p.state);
+  const RF = runFlow();
   const next = {};
   for (const [key, a] of [
     ['right', h.right],
@@ -589,7 +591,41 @@ export function blendDeparture(h, p, dt, c, prior) {
     const pin = left ? null : rightEdge.clone().applyMatrix4(a.lower.solved);
     const dir = left ? null : at(mount.solved.clone().multiply(loc)).sub(pin).normalize();
     const twist = left ? null : rot(loc);
-    if (relax && last) {
+    // `?runFlow=a`: the fitting of the moving sword arm (off the thigh, the
+    // ribs, a straight elbow) comes on within a frame where its rule does. Let
+    // it drift from where it was in relation to the simulated arm instead.
+    // (Not while a cut still blends back: the simulated arm leaps there.)
+    const from = !left && RF && !h.performance.tail && { upper: rot(a.upper.source), lower: rot(a.lower.source), hand: rot(mount.source) };
+    if (relax && last?.from && from) {
+      const held = (key) => from[key].clone().multiply(last.from[key].clone().invert()).multiply(last[key]);
+      const was = { upper: held('upper'), lower: held('lower'), hand: held('hand') };
+      const wide = Math.max(upper.angleTo(was.upper), lower.angleTo(was.lower), hand.angleTo(was.hand));
+      const share = wide > 0 ? Math.min(1, Math.max((dt * RF.drift) / wide, 1 - Math.exp(-dt * RF.settle))) : 1;
+      if (share < 1) {
+        const start = at(a.upper.solved);
+        upper.slerp(was.upper, 1 - share);
+        lower.slerp(was.lower, 1 - share);
+        hand.slerp(was.hand, 1 - share);
+        twist.slerp(last.twist, 1 - share);
+        const elbow = a.lower.node.position.clone().applyQuaternion(upper).add(start);
+        actor(a.upper, h.chest, start, upper);
+        actor(a.lower, a.upper, elbow, lower);
+        pin.copy(rightEdge).applyMatrix4(a.lower.solved);
+        const fore = rightEdge.clone().transformDirection(a.lower.solved);
+        dir.copy(steer(fore, dir, 0.633));
+        seatWrist(hand, twist, dir, fore, 1);
+        const prop = hand.clone().multiply(twist.clone().invert());
+        const slide = at(loc);
+        const origin = pin.clone().addScaledVector(dir, 0.116).sub(slide.clone().applyQuaternion(prop));
+        actor(mount, h.body, origin, prop);
+        slot.local.compose(slide, twist, unit);
+        base(slot, mount);
+        wrist(h, false, hand, dir.clone().negate(), 1);
+      }
+    }
+    // (`?runFlow=a`: a cut's return to the run is smooth by itself. Held to these
+    // speeds the arm fell behind it, and caught up through the hip.)
+    if (relax && last && !h.performance.tail?.flow) {
       const start = at(a.upper.solved);
       // After a sprint stop the stock gait clock can rephase twice
       // as forward movement restarts. Keep both arms in the last
@@ -640,7 +676,7 @@ export function blendDeparture(h, p, dt, c, prior) {
         }
       }
     }
-    next[key] = { upper, lower, hand, dir, twist, pin };
+    next[key] = { upper, lower, hand, dir, twist, pin, from };
   }
   next.feet = h.feet.map((leg, j) => {
     const last = prior?.feet[j];

@@ -4,6 +4,7 @@ import { DIM } from './heroDims.js';
 import { solveTwoBone } from './anim.js';
 import * as GCD1 from './tripoParts.js';
 import { TRIPO_MODEL, TRIPO_MODEL_PARTS } from './tripoModel.js';
+import { RUN_LAND, runFlow } from './runFlow.js';
 import { diagRun, guardCharge, runSwing, tripoCharge, tripoChargeFlat, tripoGuard, tripoRunSword } from './tripoPose.js';
 
 // the clips of the model worn: gcd.glb's, or another's (`?tripoModel=`, tripoModel.js)
@@ -74,6 +75,7 @@ const _qm = new THREE.Quaternion(), _qc = new THREE.Quaternion(), _qd = new THRE
 const DEG = Math.PI / 180;
 const _xAx = new THREE.Vector3(1, 0, 0);
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const _swE = new THREE.Vector3(), _swS = new THREE.Vector3();
 const FP_RATE = 1.5; // 1/s: the forearm's running mean pitch (`?runSwing=b`) follows his stride's
 /** A joint's turn mirrored left for right (x → -x): the arms' joints rest unturned, mirror images of each other. */
 const mirrorQ = (q) => q.set(q.x, -q.y, -q.z, q.w);
@@ -87,6 +89,28 @@ function meanQ(qs) {
   return m.normalize();
 }
 
+/** `?runFlow=a`: a clip's loop closed. A cycle holds two strides, and the pose of the last frame does not run on into the
+ *  first; round that seam each frame takes the other stride's pose at the same step, which does (RF.seam: frames of fade).
+ *  RF.centre: his hips over his own middle (the run's went along 8 cm to his right, the walk's 3). */
+function closeLoop(C, RF) {
+  const n = C.n, F = C.frames;
+  if (RF.seam && n % 2 === 0) {
+    const other = F.map((f) => ({ q: f.q.map((q) => q.clone()), hip: f.hip.clone() }));
+    for (let i = 0; i < n; i++) {
+      const d = Math.min(i + 0.5, n - i - 0.5), t = Math.min(1, Math.max(0, (d - 1) / RF.seam)), w = 1 - t * t * (3 - 2 * t);
+      if (!(w > 0)) continue;
+      const O = other[(i + n / 2) % n];
+      F[i].q.forEach((q, j) => q.slerp(O.q[j], w));
+      F[i].hip.lerp(O.hip, w);
+    }
+  }
+  if (RF.centre) {
+    const x = F.reduce((a, f) => a + f.hip.x, 0) / n;
+    for (const f of F) f.hip.x -= x * RF.centre;
+  }
+  return C;
+}
+
 export class TripoClip {
   /** For a rig wearing the Tripo model (unless `?tripoAnim=0`), else null. */
   static for(rig) {
@@ -98,6 +122,10 @@ export class TripoClip {
     this.rig = rig;
     this.walk = decode(TRIPO_CLIPS.walk);
     this.run = decode(TRIPO_CLIPS.run);
+    const RF = runFlow();
+    if (RF) [this.walk, this.run].forEach((C) => closeLoop(C, RF));
+    this.round = RF ? RF.round : null;
+    this.kMix = -1;
     this.u = 0; // the cycle's phase, 0..1 (one for both: the walk and the run start on the same foot)
     this.w = 0; // how much of the clip is shown
     const r = rig;
@@ -121,6 +149,56 @@ export class TripoClip {
       this.armMeanL = [this.walk, this.run].map((C) => this.iArmL.map((j) => mirrorQ(meanQ(C.frames.map((f) => f.q[j])))));
     }
     this.pitch = [0, 0]; // (the upper arm's and the forearm's swing round their side-to-side axis, rad, this frame)
+    if (this.sw?.carry) this.shoulder = [this.walk, this.run].map((C) => this._shoulderOf(C));
+  }
+
+  /** `?runSwing=c|d`: where a clip carries the sword shoulder, body axes, the mean over its cycle (m). Built once. */
+  _shoulderOf(C) {
+    const r = this.rig, js = ['pelvis', 'spine', 'chest'].map((n) => TRIPO_CLIP_JOINTS.indexOf(n)), on = [r.pelvis, r.spine, r.chest], m = new THREE.Vector3(), p = new THREE.Vector3();
+    for (const f of C.frames) {
+      p.copy(r.arms.R.upper.position);
+      for (let i = js.length - 1; i >= 0; i--) p.applyQuaternion(f.q[js[i]]).add(on[i].position);
+      m.add(p);
+    }
+    return m.divideScalar(C.frames.length);
+  }
+
+  /** `?runSwing=c|d` (tripoPose.js RUN_SWING): THE SWORD ARM CARRIES THE BLADE. The fist swings on the stride's own beat
+   *  (one smooth swing a step pair, no clip in it) on a path hung from where the clip carries the shoulder, and the arm is
+   *  solved to it, so the elbow takes up the chest's twist and bob and the fist stays calm. `g`: the gait phase of the
+   *  walk and of the run (0: the left foot furthest ahead), mixed by k. After the body; allocates nothing. */
+  _carryArm(SW, gw, gr, k, wu) {
+    const r = this.rig, A = r.arms.R;
+    r.body.updateWorldMatrix(true, false);
+    r.chest.updateWorldMatrix(true, false);
+    // the shoulder now, body axes: `follow` of its way off the mean goes with the fist
+    r.body.worldToLocal(r.chest.localToWorld(_swS.copy(A.upper.position)));
+    _v.set(0, 0, 0);
+    _h2.set(0, 0, 0);
+    for (let c = 0; c < 2; c++) {
+      const C = SW.carry[c], S = this.shoulder[c], w = c ? k : 1 - k;
+      if (!(w > 0)) continue;
+      const th = 2 * Math.PI * ((c ? gr : gw) + C.lead), cs = Math.cos(th);
+      _v.x += w * (S.x + (_swS.x - S.x) * C.follow + C.at[0] + C.across * cs);
+      _v.y += w * (S.y + (_swS.y - S.y) * C.follow + C.at[1] + C.rise * cs + C.dip * Math.cos(2 * th));
+      _v.z += w * (S.z + (_swS.z - S.z) * C.follow + C.at[2] + C.reach * cs);
+      _h2.x += w * C.pole[0];
+      _h2.y += w * C.pole[1];
+      _h2.z += w * C.pole[2];
+    }
+    r.chest.worldToLocal(r.body.localToWorld(_v));
+    r.chest.getWorldQuaternion(_qc).invert();
+    _h2.applyQuaternion(r.body.getWorldQuaternion(_qd)).applyQuaternion(_qc);
+    const beta = solveTwoBone(A.upper.position, _v, _h2, DIM.upperArm, DIM.foreArm, 1, _qb, _swE);
+    if (!Number.isFinite(beta) || !Number.isFinite(_qb.w)) return;
+    A.upper.quaternion.slerp(_qb, wu);
+    A.fore.quaternion.slerp(_qc.setFromAxisAngle(_xAx, -beta), wu);
+  }
+
+  /** `?runSwing=c|d`: the blade's pitch (deg, + up) on the same beat, `lag` of a stride behind the fist. */
+  _carryPitch(SW, gw, gr, k) {
+    const at = (C, g) => C.pitch[0] + C.pitch[1] * Math.cos(2 * Math.PI * (g + C.lead - C.lag));
+    return (1 - k) * at(SW.carry[0], gw) + k * at(SW.carry[1], gr);
   }
 
   /** THE DIAGONAL RUN (`?diagRun=a|b`, ADR-diag-run, tripoPose.js DIAG_RUN): the clip runs forward along his facing; when
@@ -175,15 +253,59 @@ export class TripoClip {
   /** One joint of the clip at phase u into out. */
   _sampleJ(C, u, j, out) {
     const x = (((u % 1) + 1) % 1) * C.n, f0 = Math.floor(x) % C.n, f1 = (f0 + 1) % C.n;
+    if (this.round != null) return this._curve(C, f0, x - Math.floor(x), j, out);
     return out.slerpQuaternions(C.frames[f0].q[j], C.frames[f1].q[j], x - Math.floor(x));
+  }
+
+  /** `?runFlow=a`: a joint (or the hips, j < 0) between frames f0 and f0 + 1 on one smooth curve through their neighbours
+   *  too: joined by straight turns, the clip's 24 poses a second change every limb's speed in a corner at each of them.
+   *  this.round: 0 the curve passes through every pose, 1 it rounds them off. */
+  _curve(C, f0, t, j, out) {
+    const n = C.n, F = C.frames, B = this.round, t2 = t * t, t3 = t2 * t;
+    const w = (this.cw ??= [0, 0, 0, 0]);
+    w[0] = (1 - B) * (-0.5 * t3 + t2 - 0.5 * t) + (B * (1 - 3 * t + 3 * t2 - t3)) / 6;
+    w[1] = (1 - B) * (1.5 * t3 - 2.5 * t2 + 1) + (B * (4 - 6 * t2 + 3 * t3)) / 6;
+    w[2] = (1 - B) * (-1.5 * t3 + 2 * t2 + 0.5 * t) + (B * (1 + 3 * t + 3 * t2 - 3 * t3)) / 6;
+    w[3] = (1 - B) * (0.5 * t3 - 0.5 * t2) + (B * t3) / 6;
+    if (j < 0) {
+      out.set(0, 0, 0);
+      for (let i = 0; i < 4; i++) out.addScaledVector(F[(f0 + n - 1 + i) % n].hip, w[i]);
+      return out;
+    }
+    const m = F[f0].q[j];
+    let X = 0, Y = 0, Z = 0, W = 0;
+    for (let i = 0; i < 4; i++) {
+      const q = F[(f0 + n - 1 + i) % n].q[j], g = q.dot(m) < 0 ? -w[i] : w[i];
+      X += g * q.x;
+      Y += g * q.y;
+      Z += g * q.z;
+      W += g * q.w;
+    }
+    return out.set(X, Y, Z, W).normalize();
   }
 
   /** The clip's pose at phase u into qs[] and hip. */
   _sample(C, u, out, hip) {
     const x = (((u % 1) + 1) % 1) * C.n, f0 = Math.floor(x) % C.n, f1 = (f0 + 1) % C.n, t = x - Math.floor(x);
     const A = C.frames[f0], B = C.frames[f1];
+    if (this.round != null) {
+      for (let j = 0; j < out.length; j++) this._curve(C, f0, t, j, out[j]);
+      this._curve(C, f0, t, -1, hip);
+      return;
+    }
     for (let j = 0; j < out.length; j++) out[j].slerpQuaternions(A.q[j], B.q[j], t);
     hip.lerpVectors(A.hip, B.hip, t);
+  }
+
+  /** `?runFlow=a`: how far (m) each foot, [right, left], is still held off the floor at this point of the run's step
+   *  (runFlow.js RUN_LAND: from, highest, down, in phases of a step). None in the walk, and none as the clip fades. */
+  landing(out) {
+    const s = (2 * this.u) % 1, on = this.w * Math.max(0, this.kMix ?? 0);
+    for (let k = 0; k < 2; k++) {
+      const L = RUN_LAND[k ? 'L' : 'R'], t = Math.min(1, Math.max(0, s < L.top ? (s - L.from) / (L.top - L.from) : (L.down - s) / (L.down - L.top)));
+      out[k] = L.up * on * t * t * (3 - 2 * t);
+    }
+    return out;
   }
 
   step(anim, dt) {
@@ -205,11 +327,16 @@ export class TripoClip {
     if (this.w < 0.002) {
       this.w = 0;
       this.dth = 0;
+      this.kMix = -1; // (none yet)
       anim.tripoArmW = 0;
       anim.tripoRunW = 0;
       return;
     }
     let k = Math.min(1, Math.max(0, (sp - WALK_RUN[0]) / (WALK_RUN[1] - WALK_RUN[0])));
+    // (`?runFlow=a`: the mix follows his speed over a few frames. Turning right round his speed passes through nothing, and
+    // the run's whole lean was dropped to the walk's and taken up again within four frames)
+    const RF = runFlow();
+    if (RF) k = this.kMix = this.kMix >= 0 ? this.kMix + (k - this.kMix) * (1 - Math.exp(-dt * RF.mix)) : k;
     // (handing over to the stop the walk / run mix holds where it was: the two clips put the feet at different phases)
     // (the mix of the last frame he ran: the speed has already dropped in the frame the stick is let go)
     if (stopOn && want === 0) k = this.kStop ??= this.kLast ?? k;
@@ -256,6 +383,7 @@ export class TripoClip {
       const ai = RS ? this.iArm.indexOf(j) : -1;
       if (ai >= 0) {
         if (RS.game) continue; // (`b`: the game's own sword arm, ?runSword's carry)
+        if (this.shoulder) continue; // (`?runSwing=c|d`: set from its fist below, once the body stands)
         // (`a`: the clip's swing kept RS.swing of the way out from its own mean)
         _qm.copy(this.armMean[0][ai]).slerp(this.armMean[1][ai], k);
         const SW = this.sw;
@@ -301,7 +429,7 @@ export class TripoClip {
     // (and first the upper arm turned back by SW.steady of the chest's twist on his hips: the clip's chest turns ±16° a
     // stride, and the arm hanging from it swung its forearm 12 cm across him with it)
     // (`b`: the free arm's motion is set in the joints above; no swing here)
-    if (this.sw && !this.sw.mirror && wu > 0.002) {
+    if (this.sw && !this.sw.mirror && !this.shoulder && wu > 0.002) {
       r.body.getWorldQuaternion(_qc);
       for (let i = 0; i < 2; i++) {
         const J = i ? r.arms.R.fore : r.arms.R.upper;
@@ -324,6 +452,7 @@ export class TripoClip {
     r.body.rotation.z *= 1 - w;
     r.body.position.y += (DIM.pivot + _h.y - r.body.position.y) * w;
     r.body.position.x += (_h.x - r.body.position.x) * w;
+    if (this.shoulder && wu > 0.002) this._carryArm(this.sw, 2 * this.u - gw, 2 * this.u - gr, k, wu);
     r.root.updateMatrixWorld(true);
     // the sword joint (posed in body space): at the right forearm's end, turned as the clip's right hand
     _qb.copy(this.qa[this.iSword]).slerp(this.qb[this.iSword], k);
@@ -332,7 +461,7 @@ export class TripoClip {
       // (`?runSwing=a`: the carry pitched with the upper arm's swing; `b`: with the forearm's, SW.pitch of its swing
       // about its running mean (a wrist holds a blade only so far off its forearm); held SW.hold of the way)
       const SW = this.sw;
-      let lean = SW ? -this.pitch[0] * SW.arm * SW.pitch : 0;
+      let lean = SW && !this.shoulder ? -this.pitch[0] * SW.arm * SW.pitch : 0;
       if (SW?.mirror) {
         r.arms.R.fore.getWorldQuaternion(_qd);
         r.body.getWorldQuaternion(_qc).invert();
@@ -343,7 +472,8 @@ export class TripoClip {
           lean = Math.max(-SW.low * DEG - RS.carry[1] * DEG, wrapA(fp - this.fpMean) * SW.pitch);
         } else lean = 0;
       }
-      const az = RS.carry[0] * DEG, el = RS.carry[1] * DEG + lean + (SW?.lift ?? 0) * DEG; // (SW.lift: deg, the carry raised)
+      // (`c|d`: the blade's own pitch on the stride's beat, _carryPitch)
+      const az = RS.carry[0] * DEG, el = this.shoulder ? this._carryPitch(SW, 2 * this.u - gw, 2 * this.u - gr, k) * DEG : RS.carry[1] * DEG + lean + (SW?.lift ?? 0) * DEG; // (SW.lift: deg, the carry raised)
       _qc.setFromUnitVectors(_v.set(0, 0, 1).applyQuaternion(_qb), _h2.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)));
       _qb.premultiply(_qm.identity().slerp(_qc, SW ? SW.hold : RS.hold));
     }
@@ -666,15 +796,17 @@ export class TripoFeet {
     }
     return new Float32Array(out);
   }
-  step() {
+  step(clip) {
     const r = this.rig, F = TRIPO_SOLE_FLOOR;
     const g = _sfA.setFromMatrixPosition(r.root.matrixWorld).y;
+    // (`?runFlow=a`: how far each foot is still held off the floor as it comes down in the run, runFlow.js RUN_LAND)
+    const land = runFlow()?.land ? clip?.landing(this.up ??= [0, 0]) : null;
     for (let k = 0; k < 2; k++) {
       const leg = r.legs[k ? 'L' : 'R'], sole = this.soles[k];
       leg.thigh.updateWorldMatrix(true, true);
       // 1. the ankle no lower than the game's own: the leg re-solved to the lifted ankle (pelvis space)
       leg.foot.getWorldPosition(_sfE);
-      const need = g + DIM.ankle * F.ank - _sfE.y;
+      const need = (land ? Math.max(g + DIM.ankle * F.ank, _sfE.y) + land[k] : g + DIM.ankle * F.ank) - _sfE.y;
       if (need > F.eps && Number.isFinite(need)) {
         leg.foot.getWorldQuaternion(_sfQ3); // (the foot keeps its turn in the world)
         _sfT.copy(_sfE);
@@ -762,7 +894,9 @@ export class TripoGrip {
     // (`?tripoRunSword=a`, tripoPose.js: in the clip's run the wrist may bend further, to hold the carry)
     const RS = tripoRunSword(this.rig), arm = Math.min(1, Math.max(0, anim.tripoArmW || 0));
     const bend = RS ? REST_BEND + (RS.bend - REST_BEND) * (RS.game ? Math.min(1, Math.max(0, anim.tripoRunW || 0)) : arm) : REST_BEND;
-    if (restOn && this.w > 0.002 && !(anim.toss?.eff > 0.001)) this._restHand(dt, bend);
+    // (`?runSwing=c|d`: the arm is set to its fist's path, the forearm not hung straighter off it)
+    const hang = runSwing(this.rig)?.carry ? 1 - arm : 1;
+    if (restOn && this.w > 0.002 && !(anim.toss?.eff > 0.001)) this._restHand(dt, bend, hang);
     else this.restTw = null; // (not run this frame: next time it starts from its own turn, the solver's not carried over)
     // the sword set so the hand's wrist (gear/tripo.js gripAnchor) stays where the arm put the grip: the forearm's end;
     // the free hand's place on the grip follows next frame (anim.gripShift)
@@ -967,7 +1101,7 @@ export class TripoGrip {
    *  (TRIPO_WRIST), the forearm turned round its own line by the angle that lays the blade closest to where the pose
    *  holds it (REST_TWIST: candidates, then one refinement, never faster than REST_RATE). Weighted by this.w (1 outside the
    *  cuts, 0 in one). Allocates nothing. */
-  _restHand(dt, bendMax = REST_BEND) {
+  _restHand(dt, bendMax = REST_BEND, hang = 1) {
     const r = this.rig, A = r.arms?.R, sw = r.sword;
     if (!A || !sw.parent) return;
     sw.parent.updateWorldMatrix(true, false);
@@ -978,7 +1112,7 @@ export class TripoGrip {
     // (the forearm hung REST_DROP straighter at the elbow, the sword carried to its new end)
     // (never past REST_STRAIGHT short of a straight arm: the elbow's bend now, the forearm's line against the upper arm's)
     const bend = Math.acos(Math.max(-1, Math.min(1, -_rT.set(0, -1, 0).applyQuaternion(A.fore.quaternion).y)));
-    const drop = Math.min(REST_DROP, Math.max(0, bend - REST_STRAIGHT)) * this.w;
+    const drop = Math.min(REST_DROP, Math.max(0, bend - REST_STRAIGHT)) * this.w * hang;
     if (drop > 1e-4) {
       A.fore.localToWorld(_rP0.set(0, -DIM.foreArm, 0));
       A.fore.quaternion.premultiply(_qr.setFromAxisAngle(_xAxis, drop));
@@ -1051,7 +1185,13 @@ export class TripoGrip {
     const TG = anim.key === 'block' ? tripoGuard(this.rig) : null;
     const off = anim.key === 'charge' && tripoCharge(this.rig) ? 1 : TG ? 1 - TG.solver : 0;
     this.chargeOff = off > (this.chargeOff ?? 0) ? Math.min(off, (this.chargeOff ?? 0) + dt / CHARGE_ELBOW_FADE) : Math.max(off, (this.chargeOff ?? 0) - dt / CHARGE_ELBOW_FADE);
-    const c0 = (1 - Math.min(1, Math.max(0, anim.tripoArmW || 0))) * (1 - this.chargeOff);
+    // (`?runFlow=a`: out of a cut into the run the clip has the arm RF.solver times as soon. Half in charge, the solver's turn
+    // of the forearm still changed sides at its cap, and threw the blade 25 - 40° aside for a frame or two)
+    const RF = runFlow(), armW = Math.min(1, Math.max(0, anim.tripoArmW || 0));
+    this.sinceCut = CUT_KEYS.has(anim.key) ? 0 : (this.sinceCut ?? 1) + dt;
+    const back = RF && this.sinceCut < 0.5 && armW >= (this.armW0 ?? 0) ? RF.solver : 1;
+    this.armW0 = armW;
+    const c0 = (1 - Math.min(1, armW * back)) * (1 - this.chargeOff);
     // (eased in, ELBOW_IN s: from the stand, where the model's own clip holds the arm, the solver took the arm in one frame
     // and the elbow jumped 18 cm; the owner, 2026-12-08: "the right arm and elbow animation and movement looks unnatural and
     // buggy" in the charge-up. `?elbowEase=0`: as before)

@@ -1,5 +1,6 @@
 import { settleKnots } from './settle.js';
 import { swingFlow } from './flow.js';
+import { runFlow } from '../runFlow.js';
 // Presentation clock only. No movement distances, input buffers, action definitions,
 // contact samples, effects lifetimes or damage parameters are changed here.
 import { dance } from './clips.js';
@@ -305,6 +306,12 @@ export class AttackClock {
           c.walking = true;
           c.enter = 4.89;
         }
+        const RF = runFlow();
+        if (RF && token === 'H' && !c.gather && previous?.state === 'run') {
+          c.enter = Math.max(c.enter, RF.heavy);
+          c.legsIn = RF.legs;
+        }
+        if (RF && token === 'L' && previous?.state === 'run') c.enter = Math.max(c.enter, RF.light);
       }
       if (c.token === 'CC' && !a.pending) {
         const now = c.frame - spacing;

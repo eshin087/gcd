@@ -4125,7 +4125,7 @@ export class HeroAnimator {
     this.tripoGrip?.step(this, dt); // (the Tripo fist's quarter turn on the grip, back out of the cuts)
     // (the Tripo boots' soles kept on the floor, last of the pose; read off the boots on the first frame they are posed)
     if (this.tripoFeet === undefined) this.tripoFeet = TripoFeet.for(this.rig);
-    this.tripoFeet?.step();
+    this.tripoFeet?.step(this.tripoClip);
     if (visual) {
       const vdt = this._visDt > 0 ? Math.min(0.1, clothDt + this._visDt) : clothDt;
       this._visDt = 0;

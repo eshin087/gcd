@@ -185,9 +185,35 @@ export const DIAG_RUN = Object.freeze({
 // the wrist could not hold the blade on that forearm, it swung 35° and popped 23° in two frames; the blade pitched with
 // the upper arm (as a): its whole swing stood the point on the ground; a blade lagging the arm 0.07 s: as a at the game
 // camera)
+// (the owner, 2026-12-26, of b: "i dont like how the sword is moving during the run". Measured as drawn: the sword arm
+// swings as hard as the empty one with the blade tied to its forearm, so each stride the fist goes 83 cm fore and aft, 43 up
+// and down and 41 across him, the elbow flies up behind his back with the point at the ground, then the blade whips up past
+// his head: 79° in all, 12° a frame, 19° in a sprint; from the game camera it is hidden behind him, then not.) carry: he
+// carries it. The fist has a path of its own, one smooth swing a stride hung from where the clip holds the shoulder, and
+// the arm is solved to it (tripoClip.js _carryArm): the elbow works under a blade that stays ahead of him, beside the leg.
+// [the walk's, the run's], body axes, m: at the fist's middle from the shoulder; reach, across, rise half its swing ahead,
+// inward, up; dip its bob twice a stride; lead its phase (of a stride); follow the share of the shoulder's own way it goes
+// along; pole the elbow's side; pitch the blade's [middle, swing either way], deg, lag of a stride behind the fist.
+//     c  steady: the fist 54 cm fore and aft, 17 up and down, 14 across him, the elbow 31° .. 79°, the blade level within 9°
+//     d  livelier: 63, 22 and 19 cm, the elbow 29° .. 89°, the blade within 15°
+//        (both: the blade's heading as b's, 1.5° / 2.4° a frame at most, its forearm 50° .. 90° off it)
 export const RUN_SWING = Object.freeze({
   a: Object.freeze({ arm: 0.45, steady: 1, pitch: 1.0, hold: 1 }),
   b: Object.freeze({ mirror: true, shift: 0.25, arm: 0.7, fore: 0.7, side: 1, pitch: 0.7, low: 55, lift: 12, hold: 1 }),
+  c: Object.freeze({
+    hold: 1,
+    carry: Object.freeze([
+      Object.freeze({ at: [-0.12, -0.5, 0.03], reach: 0.12, across: 0.02, rise: 0.01, dip: 0.012, lead: 0.07, pitch: [-10, 5], lag: 0.06, follow: 0.6, pole: [-0.5, 0.1, -1] }),
+      Object.freeze({ at: [-0.127, -0.463, 0.031], reach: 0.216, across: 0.053, rise: 0.016, dip: 0.035, lead: 0.098, pitch: [-4, 9], lag: 0.06, follow: 0.529, pole: [-0.693, 0.249, -1] }),
+    ]),
+  }),
+  d: Object.freeze({
+    hold: 1,
+    carry: Object.freeze([
+      Object.freeze({ at: [-0.12, -0.5, 0.03], reach: 0.12, across: 0.02, rise: 0.01, dip: 0.012, lead: 0.07, pitch: [-10, 5], lag: 0.06, follow: 0.6, pole: [-0.5, 0.1, -1] }),
+      Object.freeze({ at: [-0.126, -0.435, -0.016], reach: 0.254, across: 0.078, rise: 0.01, dip: 0.05, lead: 0.11, pitch: [-4.251, 15], lag: 0.06, follow: 0.611, pole: [-0.88, -0.131, -1] }),
+    ]),
+  }),
 });
 
 // the owner's picks, 2026-12-07 (the decision page): guard b, run sword a; neither charge (a new one is being made)

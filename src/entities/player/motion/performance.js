@@ -10,6 +10,7 @@ import { solePlant, transfer, fitStance, fitKnee } from './footing.js';
 import { seatWrist } from './handClearance.js';
 import { clearance } from './bodyClearance.js';
 import { AttackClock } from './clock.js';
+import { runFlow } from '../runFlow.js';
 const v = (...x) => new Vector3(...x),
   q = () => new Quaternion(),
   mat = () => new Matrix4();
@@ -53,6 +54,34 @@ function recoverGrip(h, c, hand, slot, dir, distal, save) {
   lower.relative(h.right.upper);
   save.nodes[15] = lower.local.clone();
   save.world[15] = sleeve;
+}
+
+// `?runFlow=a`: a cut that ends behind his back (the second light hit) brings
+// the sword hand home round the outside of his hip. Blended joint by joint it
+// cut the corner through the hip, and the cloth's rules threw it forward.
+function roundHip(h, tail, target, a, save) {
+  const { upper, lower } = h.right,
+    hip = pos(h.pelvis.solved),
+    base = pos(upper.solved),
+    hand = edge.clone().applyMatrix4(lower.solved);
+  const from = (tail.from ??= hand.clone().sub(hip));
+  const behind = smooth((-from.z - 0.15) / 0.2);
+  if (!behind) return;
+  const start = Math.atan2(from.x, from.z),
+    turn = (Math.atan2(target.x, target.z) - start + 4 * Math.PI) % (2 * Math.PI);
+  if (turn > 3.6) return; // (the way home is not round his back)
+  const far = Math.hypot(from.x, from.z) * (1 - a) + Math.hypot(target.x, target.z) * a,
+    at = start + turn * a;
+  const goal = v(hip.x + far * Math.sin(at), hand.y, hip.z + far * Math.cos(at)).sub(base).normalize();
+  const move = q().slerp(uq(hand.sub(base).normalize(), goal), behind * smooth(a / 0.25) * smooth((1 - a) / 0.25));
+  const around = mat().makeRotationFromQuaternion(move);
+  around.setPosition(base.clone().sub(base.clone().applyMatrix4(around)));
+  upper.solved.premultiply(around);
+  lower.solved.premultiply(around);
+  upper.relative(h.chest);
+  save.nodes[14] = upper.local.clone();
+  save.world[14] = rot(upper.solved);
+  save.world[15] = rot(lower.solved);
 }
 
 const one = 1 / 16384;
@@ -384,6 +413,7 @@ export class SwordPerformance {
       this.steps = null;
       this.wasHeld = false;
       this.handoff = null;
+      this.sleevePush = null;
       this.planes = null;
       this.contacts = null;
       this.marks = null;
@@ -420,12 +450,15 @@ export class SwordPerformance {
       h.right.glove.solved.multiplyMatrices(blade.solved, h.right.glove.local);
     }
     this.handoff = blendDeparture(h, p, dt, this.stride, this.handoff);
-    clearance(h);
+    clearance(h, dt);
     // A walking cancel can start a new chain on the first frame after
     // a release finishes. The last seated pose and the idle solver's
     // unblended target can both be stale. Keep the actual drawn one.
     const early = this.stride?.stage === 'settle' && this.stride.token[0] === 'L' && this.stride.elapsed <= 2;
-    const braking = !this.stride && this.contacts?.[0]?.runOut;
+    // (`?runFlow=a`: any run let go, for as long as he still coasts or the run's own clip fades out)
+    this.coast = p.state === 'run' || p.state === 'sprint' ? 0.4 : p.state === 'idle' ? Math.max(0, (this.coast || 0) - dt) : 0;
+    const coasts = this.coast > 0 && p.state === 'idle' && (Math.hypot(p.vel.x, p.vel.z) > 0.4 || p.anim.tripoClip?.w > 0.1);
+    const braking = !this.stride && (this.contacts?.[0]?.runOut || (runFlow() && coasts));
     if (((!this.stride && p.state === 'run') || early || braking) && this.nodes) {
       const grip = h.right.glove.local,
         held = h.entry.mount.solved.clone().multiply(grip);
@@ -455,6 +488,7 @@ export class SwordPerformance {
     this.ground = null;
     this.wasHeld = false;
     this.handoff = null;
+    this.sleevePush = null;
     this.planes = null;
     this.seated = false;
     this.ordinary = null;
@@ -473,7 +507,10 @@ export class SwordPerformance {
   }
   apply(h, p, dt, fresh, fingers, fromSprint) {
     if (fresh) this.reset();
-    if (fromSprint) this.idle = this.sprint;
+    if (fromSprint) {
+      this.idle = this.sprint;
+      this.coast = 0.4;
+    }
     this.seated = false;
     h.grip.poseJoin = null;
     h.approachWeight = 0;
@@ -486,13 +523,17 @@ export class SwordPerformance {
     if (fromSprint && (c?.token === 'RL' || c?.token === 'RH')) {
       c.fromSprint = true;
       c.enter = 7;
+      const RF = runFlow();
+      if (RF && c.token === 'RL') c.enter = RF.slash;
     }
     // A tap while slowing down must start at the visible pose, even after
     // the game state has already changed to idle.
     if (c?.switched && this.moving?.braking && ['L', 'H', 'RL'].includes(c.token)) {
       c.fromBrake = true;
       if (c.token === 'L') c.walking = true;
-      c.enter = Math.max(c.enter, 4.89);
+      const RF = runFlow();
+      c.enter = Math.max(c.enter, RF ? (c.token === 'H' ? RF.heavy : RF.light) : 4.89);
+      if (RF && c.token === 'H') c.legsIn = RF.legs;
     }
     // Free glove closes as the actor bears weight, then opens for balance.
     h.grip.gatherWeight = c?.stage === 'roll' ? smooth((c.frame - 17) / 21) * smooth((64 - c.frame) / 20) : 0;
@@ -557,16 +598,18 @@ export class SwordPerformance {
       }
       if (!this.tail) {
         const unwind = this.last.world[3].angleTo(rot(h.chest.solved));
+        const flow = ['run', 'sprint'].includes(p.state) ? runFlow() : null; // (`?runFlow=a`: back into the run only)
         this.tail = {
           old: this.last,
           path: [],
           t: 0,
+          flow,
           n:
             p.state === 'idle'
               ? 4
               : p.state === 'roll' || p.state === 'parry'
                 ? 3
-                : 7 + 5 * smooth((unwind - 0.35) / 1.25),
+                : Math.max(flow?.out ?? 0, 7 + 5 * smooth((unwind - 0.35) / 1.25)),
         };
       }
       this.tail.t += dt * 60;
@@ -627,12 +670,15 @@ export class SwordPerformance {
     const blend = u < ramp ? (u * u) / (2 * ramp) : u > 1 - ramp ? 1 - ramp - (1 - u) ** 2 / (2 * ramp) : u - ramp / 2;
     const a = this.tail ? smooth(this.tail.t / this.tail.n) : c?.gather ? blend / (1 - ramp) : smooth(u);
     if (!old) w *= a;
+    // (`?runFlow=a`: out of a run the legs gather under him sooner than the body follows)
+    const legIn = c?.legsIn && old && this.cross ? smooth(clamp(this.cross.time / c.legsIn)) : 1;
     const mixIn = (prev, target) => (old && a < 1 ? mix(prev, target, a) : target);
     const force = this.tail ? 1 - a : w;
     const baseG = mat().multiplyMatrices(mount.solved, grip.local);
     const returning = c?.stage === 'settle' && w < 1;
     const exit = this.tail ? rot(h.chest.solved).invert() : null;
     const inlet0 = returning || exit ? pos(baseG).sub(edge.clone().applyMatrix4(h.right.lower.solved)) : null;
+    const home = exit && this.tail.flow ? edge.clone().applyMatrix4(h.right.lower.solved).sub(pos(h.pelvis.solved)) : null;
     const baseZ = grip.local.elements[14],
       baseTwist = rot(grip.local);
     const save = { nodes: [], world: [], frame: c?.frame },
@@ -688,7 +734,8 @@ export class SwordPerformance {
         // a half-turn during the blend. Do not pass through the guard pose.
         const last = old.nodes[i];
         m = mat().compose(pos(last).lerp(pos(m), a), sweep((this.cross.path ??= []), i, rot(last), rot(m), a), unit);
-      } else m = mixIn(old?.nodes[i], m);
+      } else if (c?.legsIn && old && idx >= 19 && idx < 43) m = legIn < 1 ? mix(old.nodes[i], m, legIn) : m;
+      else m = mixIn(old?.nodes[i], m);
       if (idx < 0 && c?.stage === 'run' && c.age > 55) {
         // Lower the pelvis into the loaded leg between additional strides.
         // This affects the displayed body only.
@@ -815,6 +862,7 @@ export class SwordPerformance {
       save.nodes.push(node.local.clone());
       save.world.push(rot(node.solved));
     }
+    if (exit && home) roundHip(h, this.tail, home, a, save);
     if (legs)
       for (let j = 0; j < 2; j++)
         plant(h, p, h.feet[j], this.cache[j], c ? r.float(74 + j) : 1, force, legs, c?.study, c);

@@ -4,6 +4,7 @@
 // stretch or change to the movement of a planted foot is needed.
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { DIM } from '../heroDims.js';
+import { runFlow } from '../runFlow.js';
 const v = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
 const world = (m) => v().setFromMatrixPosition(m);
 const point = (m, x, y, z) => v(x, y, z).applyMatrix4(m);
@@ -356,7 +357,7 @@ export function gatherRoom(h, p) {
   const angle = Math.min(0.268, force / 0.462);
   rotateArm(h, h.right, base, axis.multiplyScalar(angle));
 }
-function sleeves(h, arm, early = 0) {
+function sleeves(h, arm, early = 0, dt = 0) {
   const right = arm === h.right;
   const balls = targets(h.pelvis.solved, ribbon);
   if (right) {
@@ -431,6 +432,16 @@ function sleeves(h, arm, early = 0) {
   const limit = sweep ? 0.293 : right ? 0.151 : foot.length && h.performance.stride?.token === 'Roll' ? 0.455 : 0.249;
   const free = arm.wrist,
     pass = right ? sleeveR : sleeveL;
+  // `?runFlow=a`: twice a stride the free hand passes the coat, and the push
+  // that clears it came and went within two frames. At a run it is carried
+  // over and let go slowly, so the hand passes a little further out instead.
+  const RF = right ? null : runFlow();
+  const calm = RF?.sleeve && !h.performance.stride && (h.performance.game.player.state === 'run' || h.performance.game.player.state === 'idle');
+  const push = calm ? (h.performance.sleevePush ??= v()) : null;
+  if (push) {
+    push.multiplyScalar(Math.exp(-dt * RF.sleeve));
+    if (push.lengthSq() > 1e-8) rotateArm(h, arm, base, sample.copy(push));
+  } else if (!right) h.performance.sleevePush = null;
   for (let j = 0; j < 4; j++) {
     const delta = v(),
       elbow = arm.lower.solved;
@@ -464,6 +475,7 @@ function sleeves(h, arm, early = 0) {
     if (delta.lengthSq() < 1e-10) break;
     delta.clampLength(0, Math.max(0, limit - total));
     total += delta.length();
+    push?.add(delta).clampLength(0, limit);
     if (right && !h.graph.inversion) swivel(h, arm, base, delta);
     else rotateArm(h, arm, base, delta);
     if (total >= limit) break;
@@ -582,7 +594,7 @@ function crossLoad(h, step) {
     rotateArm(h, arm, pivot, arc.clampLength(0, 0.425).multiplyScalar(press));
   }
 }
-export function clearance(h) {
+export function clearance(h, dt = 0) {
   if (!h.right.glove) return;
   if (h.pair.hand?.node.visible) return raiseHold(h);
   // A short second charge compresses up to 35 source ticks into the
@@ -602,7 +614,7 @@ export function clearance(h) {
   }
   const carry = early ? cue.carryUp : 0;
   sleeves(h, h.right, early);
-  sleeves(h, h.left);
+  sleeves(h, h.left, 0, dt);
   hipClear(h, h.entry.mount);
   coverKnee(h, carry);
   // A strafe can finish the charged chain before the next button press.
