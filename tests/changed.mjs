@@ -63,7 +63,7 @@ export const RULES = [
 
   // the move checks (opt-in, report-only, not in run.mjs; moveChecks.README.md): no task runs them, but
   // the grip, duel contact and Wild Forks checks also use the move harness
-  [file('tests/integration/moveHarness.mjs'), ['tripohands', 'duelcontact', 'sprintpose', 'wildforks', 'combatink', 'bossbody', 'halmotion', 'clarity', 'anatomy', 'cloth', 'haulermotion', 'bosspractice', 'garbage']],
+  [file('tests/integration/moveHarness.mjs'), ['tripohands', 'duelcontact', 'sprintpose', 'runflow', 'wildforks', 'combatink', 'bossbody', 'halmotion', 'clarity', 'anatomy', 'cloth', 'haulermotion', 'bosspractice', 'garbage']],
   // the wyrm polish pass's tail probe (integ's tailflow scenario imports it)
   [file('tests/integration/tailFlow.mjs'), ['integ']],
   [/^tests\/integration\/move(Checks|Record|Metrics|Wyrm)\.mjs$/, []],

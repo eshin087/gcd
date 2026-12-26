@@ -472,7 +472,8 @@ out('\n== the diagonal run (ADR-diag-run) ==');
 assert(slide.diag <= 4, `W+A with the cursor ahead: the planted foot slides ${f1(slide.diag)} cm a frame (≤ 4; the straight run ${f1(slide.straight)}) ("he looks like he's running straight": ?diagRun)`);
 
 out("\n== the run's sword arm (ADR-run-swing) ==");
-// (?runSwing=0: the blade turns 17.8° left and right a stride, the elbow bends 39° (27..67); ?runSwing=a: 6.2°, 35°)
+// (?runSwing=0: the blade turns 17.8° left and right a stride, the elbow bends 39° (27..67); ?runSwing=a: 6.2°, 35°; c: 3.1°,
+// 66°; d: 3.1°, 81°)
 const az = RA.az[1] - RA.az[0], bend = RA.bend[1] - RA.bend[0];
 assert(az <= 12, `running: the blade turns ${f1(az)}° left and right a stride (≤ 12) ("the sword moves left and right ... while gcd is running": ?runSwing)`);
 assert(bend >= 60, `running: the sword elbow bends ${f0(bend)}° a stride, ${f0(RA.bend[0])}° .. ${f0(RA.bend[1])}° (≥ 60) ("the right hand arm and forearm ... stiff ... get the right arm to move like [the left]": ?runSwing=b)`);

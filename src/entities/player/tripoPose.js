@@ -194,9 +194,10 @@ export const DIAG_RUN = Object.freeze({
 // [the walk's, the run's], body axes, m: at the fist's middle from the shoulder; reach, across, rise half its swing ahead,
 // inward, up; dip its bob twice a stride; lead its phase (of a stride); follow the share of the shoulder's own way it goes
 // along; pole the elbow's side; pitch the blade's [middle, swing either way], deg, lag of a stride behind the fist.
-//     c  steady: the fist 54 cm fore and aft, 17 up and down, 14 across him, the elbow 31° .. 79°, the blade level within 9°
-//     d  livelier: 63, 22 and 19 cm, the elbow 29° .. 89°, the blade within 15°
-//        (both: the blade's heading as b's, 1.5° / 2.4° a frame at most, its forearm 50° .. 90° off it)
+//     c  steady: the fist 60 cm fore and aft, 18 up and down, 18 across him, the elbow 32° .. 85°, the blade level within 9°
+//     d  livelier: 67, 22 and 19 cm, the elbow 28° .. 94°, the blade within 19°
+//        (both: the blade's heading as b's, 1.5° / 3.1° a frame at most, its forearm 50° .. 91° off it, the steel 11 cm and
+//        more off every part of him, b's own; a first c bent the elbow 48°, under tripohands' limit for "stiff")
 export const RUN_SWING = Object.freeze({
   a: Object.freeze({ arm: 0.45, steady: 1, pitch: 1.0, hold: 1 }),
   b: Object.freeze({ mirror: true, shift: 0.25, arm: 0.7, fore: 0.7, side: 1, pitch: 0.7, low: 55, lift: 12, hold: 1 }),
@@ -204,14 +205,14 @@ export const RUN_SWING = Object.freeze({
     hold: 1,
     carry: Object.freeze([
       Object.freeze({ at: [-0.12, -0.5, 0.03], reach: 0.12, across: 0.02, rise: 0.01, dip: 0.012, lead: 0.07, pitch: [-10, 5], lag: 0.06, follow: 0.6, pole: [-0.5, 0.1, -1] }),
-      Object.freeze({ at: [-0.127, -0.463, 0.031], reach: 0.216, across: 0.053, rise: 0.016, dip: 0.035, lead: 0.098, pitch: [-4, 9], lag: 0.06, follow: 0.529, pole: [-0.693, 0.249, -1] }),
+      Object.freeze({ at: [-0.14, -0.445, 0.015], reach: 0.246, across: 0.071, rise: 0.016, dip: 0.05, lead: 0.108, pitch: [-4, 9], lag: 0.06, follow: 0.56, pole: [-0.728, 0.352, -1] }),
     ]),
   }),
   d: Object.freeze({
     hold: 1,
     carry: Object.freeze([
       Object.freeze({ at: [-0.12, -0.5, 0.03], reach: 0.12, across: 0.02, rise: 0.01, dip: 0.012, lead: 0.07, pitch: [-10, 5], lag: 0.06, follow: 0.6, pole: [-0.5, 0.1, -1] }),
-      Object.freeze({ at: [-0.126, -0.435, -0.016], reach: 0.254, across: 0.078, rise: 0.01, dip: 0.05, lead: 0.11, pitch: [-4.251, 15], lag: 0.06, follow: 0.611, pole: [-0.88, -0.131, -1] }),
+      Object.freeze({ at: [-0.133, -0.424, -0.038], reach: 0.264, across: 0.079, rise: 0.009, dip: 0.057, lead: 0.08, pitch: [-4.263, 19], lag: 0.06, follow: 0.676, pole: [-0.861, -0.226, -1] }),
     ]),
   }),
 });

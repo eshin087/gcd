@@ -144,6 +144,9 @@ const TASKS = [
   ['standard', ['tests/integration/standard.mjs', '.'], {}, 3],
   ['combatink', ['tests/integration/combatInk.mjs', '.'], {}, 18],
   ['sprintpose', ['tests/integration/sprintPose.mjs', '.'], {}, 22],
+  // the run and its ways into and out of the attacks, as drawn (?runFlow=, ?runSwing=; est 1, about 30 s: the deal of the
+  // other tasks stays as it is)
+  ['runflow', ['tests/integration/runFlow.mjs', '.'], {}, 1],
   ['wildforks', ['tests/integration/wildForks.mjs', '.'], {}, 10],
   ['duelcontact', ['tests/integration/duelContact.mjs', '.'], {}, 32],
   ['autoq', ['tests/integration/autoq.mjs', '.', 'all'], {}, 1],
